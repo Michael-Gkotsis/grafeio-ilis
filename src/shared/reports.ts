@@ -2,6 +2,7 @@
 // εφαρμογής. Πρότυπο = το αρχείο (εμφάνιση)· Έντυπο = πρότυπο + τι αφορά + ποια στήλη παίρνει τι + ποιοι μπαίνουν.
 // Εδώ ό,τι είναι κοινό για οθόνη και main: τα στοιχεία, η μαντεψιά από τις επικεφαλίδες, ποιοι μπαίνουν και η τυχαία επιλογή.
 import { dayCode } from './dayCode';
+import { lvStart, preOf } from './hours';
 import { PKEYS } from './personal';
 import { absenceOfCadre, absenceOfPerson } from './absence';
 import { addDays, dayFor, daysBetween, dm, dmy, parseD, MON_SHORT, type ISODate } from './dates';
@@ -143,12 +144,13 @@ export const ST_TAGS: { tag: string; help: string }[] = [
   { tag: 'ΚΩΔ', help: 'ΕΑ, ΚΑ, ΠΕΡΙΟΡΙΣΜΟΣ' }, { tag: 'ΣΥΝΤΟΜΑ', help: 'ΕΑ, ΕΥ, ΑΔΕΙΑ, ΠΟΙΝΗ' }, { tag: 'ΟΝΟΜΑ', help: 'ΕΛΕΥΘΕΡΟΣ ΑΣΚΗΣΕΩΝ' },
   { tag: 'ΚΑΤΗΓΟΡΙΑ', help: 'ΙΑΤΡΙΚΟ, ΑΔΕΙΑ, ΠΟΙΝΗ' }, { tag: 'ΑΠΟ', help: '20/10' }, { tag: 'ΕΩΣ', help: '24/10' }, { tag: 'ΗΜΕΡΕΣ', help: '5' },
   { tag: 'ΜΕΝΟΥΝ', help: '2' },   // μέρες που μένουν από τη μέρα του εντύπου, με τη σημερινή
-  { tag: 'ΚΑΤΕΥΘΥΝΣΗ', help: 'ΚΟΡΙΝΘΟΣ (άδειες)' }   // κατεύθυνση της άδειας (1/11), κενό αν δεν έχει
+  { tag: 'ΚΑΤΕΥΘΥΝΣΗ', help: 'ΚΟΡΙΝΘΟΣ (άδειες)' },   // κατεύθυνση της άδειας (1/11), κενό αν δεν έχει
+  { tag: 'ΠΡΟΑΝΑΧΩΡΗΣΗ', help: '30/11 14:00 (άδειες)' }   // προαναχώρηση της άδειας (28/11), κενό αν δεν έχει
 ];
 // έτοιμες μορφές· ό,τι άλλο γράψεις είναι «δική σου»
 export const ST_FMTS = ['{ΚΩΔ}', '{ΣΥΝΤΟΜΑ}', '{ΟΝΟΜΑ}', '{ΚΑΤΗΓΟΡΙΑ}', '{ΚΩΔ} ΕΩΣ {ΕΩΣ}', '{ΚΩΔ} {ΑΠΟ}-{ΕΩΣ}', '{ΚΩΔ} ({ΗΜΕΡΕΣ} ΗΜ.)', 'ΝΑΙ', '{ΚΩΔ} X{ΜΕΝΟΥΝ}'];   // στο τέλος: οι παλιές θέσεις μένουν ίδιες
 // Μία κατάσταση με τη μορφή fmt (χωρίς: ΕΑ, ΚΑ, ΠΕΡΙΟΡΙΣΜΟΣ, όπως πριν)
-export function stText(st: Pick<Status, 'type' | 'kind' | 'from' | 'to' | 'open' | 'dest'>, fmt: string | undefined, lists?: AppState['settings']['lists'], d?: ISODate): string {
+export function stText(st: Pick<Status, 'type' | 'kind' | 'from' | 'to' | 'open' | 'dest' | 'leaveFrom' | 'fromTime'>, fmt: string | undefined, lists?: AppState['settings']['lists'], d?: ISODate): string {
   const lbl = statusLbl(st, lists); if (!fmt || fmt === '{ΚΩΔ}') return lbl;
   const t = TYPES[st.type]; const cat = t?.cat || '';
   const tag = (name: string): string | null => {
@@ -158,10 +160,12 @@ export function stText(st: Pick<Status, 'type' | 'kind' | 'from' | 'to' | 'open'
       case 'ΟΝΟΜΑ': return st.type === 'PUN' ? lbl : st.type === 'LEAVE' && st.kind ? leavePhrase(st) : lbl !== t?.label ? lbl : t?.long || lbl;
       case 'ΚΑΤΗΓΟΡΙΑ': return CAT_WORD[cat] || lbl;
       case 'ΚΑΤΕΥΘΥΝΣΗ': return st.dest?.trim() || '';   // της άδειας (κενό αν δεν έχει)
-      case 'ΑΠΟ': return dm(st.from);
+      // με προαναχώρηση οι μέρες της άδειας μετρούν από την επίσημη πρώτη μέρα (lvStart), όχι από την προαναχώρηση
+      case 'ΑΠΟ': return dm(lvStart(st));
       case 'ΕΩΣ': return st.open ? '…' : dm(st.to);
-      case 'ΗΜΕΡΕΣ': return st.open ? '…' : String(daysBetween(st.from, st.to));
-      case 'ΜΕΝΟΥΝ': case 'ΜΕΝΟΥΝΗΜΕΡΕΣ': return st.open ? '…' : String(Math.max(0, daysBetween(d && d > st.from ? d : st.from, st.to)));   // από τη μέρα d, με αυτήν
+      case 'ΗΜΕΡΕΣ': return st.open ? '…' : String(daysBetween(lvStart(st), st.to));
+      case 'ΜΕΝΟΥΝ': case 'ΜΕΝΟΥΝΗΜΕΡΕΣ': return st.open ? '…' : String(Math.max(0, daysBetween(d && d > lvStart(st) ? d : lvStart(st), st.to)));   // από τη μέρα d, με αυτήν
+      case 'ΠΡΟΑΝΑΧΩΡΗΣΗ': { const pre = preOf(st); return pre ? dm(pre.date) + (pre.time ? ' ' + pre.time : '') : ''; }
     }
     return null;
   };
@@ -600,8 +604,8 @@ export function fieldValue(s: AppState, kind: RepKind, x: Row, f: string, i: num
   if (kind === 'status') {
     const r = x as StatusRow; const st = r.st;
     switch (f) {
-      case 'stype': return stText(st, o?.sf, s.settings.lists, d); case 'from': return dmy(st.from); case 'to': return st.open ? '' : dmy(st.to);
-      case 'days': return st.open ? '' : daysBetween(st.from, st.to); case 'note': return st.note || ''; case 'by': return st.by || ''; case 'reason': return st.reason || '';
+      case 'stype': return stText(st, o?.sf, s.settings.lists, d); case 'from': return dmy(lvStart(st)); case 'to': return st.open ? '' : dmy(st.to);
+      case 'days': return st.open ? '' : daysBetween(lvStart(st), st.to); case 'note': return st.note || ''; case 'by': return st.by || ''; case 'reason': return st.reason || '';
       case 'on': return st.type === 'PUN' ? dmy(st.on || st.from) : '';
     }
     return fieldValue(s, 'people', r.p, f, i, d, text, o);

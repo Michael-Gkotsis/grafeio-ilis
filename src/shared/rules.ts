@@ -1633,7 +1633,7 @@ export function whyText(s: AppState, date: ISODate, k: string, avgs?: { hol: num
 // --------------------------- «Τι θα αλλάξει» για μια δήλωση (dry-run) ---------------------------
 // unlockPast: ο χρήστης ξεκλείδωσε τις περασμένες μέρες· υπηρεσίες που έγιναν και δεν επιτρέπονται πια φεύγουν κι αυτές
 // force: ο χρήστης είδε ότι κάποιος δεν βγαίνει έξοδο (ποινή, υπηρεσία…) και το δήλωσε παρ' όλα αυτά (Michael, 17/10)
-export interface StatusCmd { type: TypeKey; pids: number[]; from: ISODate; to: ISODate; kind?: string; note?: string; by?: string; reason?: string; on?: ISODate; fromTime?: string; toTime?: string; unlockPast?: boolean; force?: boolean; open?: boolean; minus?: boolean; hkCol?: string; noOut?: boolean; dest?: string }
+export interface StatusCmd { type: TypeKey; pids: number[]; from: ISODate; to: ISODate; kind?: string; note?: string; by?: string; reason?: string; on?: ISODate; fromTime?: string; toTime?: string; unlockPast?: boolean; force?: boolean; open?: boolean; minus?: boolean; hkCol?: string; noOut?: boolean; dest?: string; leaveFrom?: ISODate }   // leaveFrom: επίσημη πρώτη μέρα άδειας με προαναχώρηση (το from/fromTime είναι η προαναχώρηση, hours.ts preOf)
 // «Χωρίς λήξη» στη δήλωση (Michael, 19/10: «στα ΣΤΕΠ και καταστάσεις»): ιατρικά, ΣΤΕΠ και νοσοκομείο, όχι άδειες, ποινές,
 // εξοδούχοι. Ισχύει μέχρι «Σταμάτησε» (endStatus)· στο Excel το «έως» μένει κενό, όπως στις εγγραφές X4 από το Excel.
 export const canOpen = (type: TypeKey) => TYPES[type].cat === 'med' || TYPES[type].cat === 'other';
@@ -1767,11 +1767,11 @@ export function planStatusChanges(s: AppState, cmds: StatusCmd[], today?: ISODat
 }
 
 // Αίτηση άδειας → η δήλωση που γίνεται με το «Εγκρίθηκε»
-export const leaveCmdOf = (r: PersonRequest): StatusCmd | null => (r.leave ? { type: r.leave.type, pids: [r.pid], from: r.leave.from, to: r.leave.to, ...(r.leave.kind ? { kind: r.leave.kind } : {}), ...(r.leave.fromTime ? { fromTime: r.leave.fromTime } : {}), ...(r.leave.toTime ? { toTime: r.leave.toTime } : {}), ...(r.leave.dest ? { dest: r.leave.dest } : {}) } : null);
+export const leaveCmdOf = (r: PersonRequest): StatusCmd | null => (r.leave ? { type: r.leave.type, pids: [r.pid], from: r.leave.from, to: r.leave.to, ...(r.leave.kind ? { kind: r.leave.kind } : {}), ...(r.leave.fromTime ? { fromTime: r.leave.fromTime } : {}), ...(r.leave.toTime ? { toTime: r.leave.toTime } : {}), ...(r.leave.dest ? { dest: r.leave.dest } : {}), ...(r.leave.leaveFrom ? { leaveFrom: r.leave.leaveFrom } : {}) } : null);
 // Η ίδια άδεια υπάρχει ήδη, δηλωμένη απευθείας (Λ3: ίδιο άτομο, τύπος, είδος, από, έως): το «Εγκρίθηκε» τη δένει με την αίτηση αντί να δηλώσει δεύτερη
 export function sameLeave(s: Pick<AppState, 'statuses'>, r: PersonRequest): Status | undefined {
   const lv = r.leave; if (!lv) return undefined;
-  return s.statuses.find(x => !x.req && x.pid === r.pid && x.type === lv.type && x.from === lv.from && x.to === lv.to && !x.open && (lv.type !== 'LEAVE' || leaveNameKey(x.kind) === leaveNameKey(lv.kind)));
+  return s.statuses.find(x => !x.req && x.pid === r.pid && x.type === lv.type && x.from === lv.from && (x.leaveFrom || '') === (lv.leaveFrom || '') && x.to === lv.to && !x.open && (lv.type !== 'LEAVE' || leaveNameKey(x.kind) === leaveNameKey(lv.kind)));
 }
 // Έλεγχος πριν το «Εγκρίθηκε» (Λ1, Λ2): τα ίδια μηνύματα με τη Δήλωση (επικαλύψεις με άλλη άδεια, υπηρεσίες που αδειάζουν, μέρες στο παρελθόν).
 // null = αίτηση χωρίς άδεια ή η άδεια υπάρχει ήδη (δεν αλλάζει τίποτα)

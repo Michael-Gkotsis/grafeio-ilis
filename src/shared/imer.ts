@@ -5,6 +5,7 @@ import { addDays, parseD, type ISODate } from './dates';
 import { ADIK_APS_TYPES, KIND_CODE, TYPES, platoonsOf, platoonShort, unitOf, type AppState, type DutyKind, type Person, type Settings } from './domain';
 import { dayStatus, codeOfStatus } from './dayCode';
 import { postOf } from './rules';
+import { PRE_CODE } from './hours';
 import { dayTimes } from './returns';
 import { collator, normGreek, upper } from './text';
 
@@ -23,6 +24,7 @@ export interface ImerRow { key: string; label: string; def: string; count: Count
 export const IMER_ROWS: ImerRow[] = [
   { key: 'Κ.Α', label: 'Κανονική άδεια', def: 'Κ.Α', count: 'A', from: 'Άδειες', edit: true },
   { key: 'ΑΝ.ΑΔ', label: 'Αναρρωτική άδεια', def: 'ΑΝ.ΑΔ', count: 'A', from: 'Άδειες', edit: true },
+  { key: PRE_CODE, label: 'Προαναχώρηση', def: PRE_CODE, count: 'P', from: 'Άδειες', edit: true },
   { key: 'ΝΟΣ', label: 'Νοσοκομείο', def: 'ΝΟΣ', count: 'A', from: 'Ιατρικά', edit: true },
   { key: 'Ε.Υ', label: 'Ελεύθερος υπηρεσίας', def: 'Ε.Υ', count: 'P', from: 'Ιατρικά', edit: true },
   { key: 'Ε.Α', label: 'Ελεύθερος ασκήσεων', def: 'Ε.Α', count: 'P', from: 'Ιατρικά', edit: true },
@@ -58,7 +60,7 @@ export function autoCell(s: AppState, p: Person, d: ISODate): ImerCell | null {
   if ((p.inOn && d < p.inOn) || (!p.active && p.outOn && d >= p.outOn)) return { code: imerCode(st, DASH), key: DASH, count: imerCount(st, DASH) };
   const x = dayStatus(s, p, d);
   if (x) {
-    const def = codeOfStatus(x, st.lists); const known = ROW.has(def) ? def : '';
+    const def = codeOfStatus(x, st.lists, d); const known = ROW.has(def) ? def : '';
     const away = TYPES[x.type].cat === 'abs' || x.type === 'NOS' || ADIK_APS_TYPES.includes(x.type);
     return { code: known ? imerCode(st, def) : def, key: known || def, count: known ? imerCount(st, def) : cfg(st).codes?.[def]?.count || (away ? 'A' : 'P') };
   }

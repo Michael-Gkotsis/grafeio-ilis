@@ -3,6 +3,7 @@
 import { TYPES, type AppState, type Status } from './domain';
 import { postOf, postSpan } from './rules';
 import { addDays, dm, parseD, DOW_FULL, type ISODate } from './dates';
+import { preOf } from './hours';
 
 // Το είδος («kind») της ΔΝ του Σαββάτου και της ΔΝ της Κυριακής που μπήκε μόνη της από αυτήν (πριν 24/10 ήταν έξοδος)
 export const WK = 'ΣΚ';
@@ -21,7 +22,12 @@ export const leaveStart = (s: Pick<AppState, 'statuses'>, d: ISODate, pid: numbe
   const nx = addDays(d, 1);
   return s.statuses.find(x => x.pid === pid && TYPES[x.type].cat === 'abs' && !x.pending && (x.from === d || x.from === nx));
 };
-export const leaveText = (x: Pick<Status, 'from' | 'fromTime'>) => 'ΑΔΕΙΑ ΑΠΟ ' + DOW_FULL[parseD(x.from).getDay()] + ' ' + dm(x.from) + (x.fromTime ? ' ' + x.fromTime : '');
+// Με προαναχώρηση (Michael, 28/11): «ΠΡΟΑΝΑΧΩΡΗΣΗ ΔΕΥΤΕΡΑ 30/11 14:00 (ΑΔΕΙΑ ΑΠΟ ΤΡΙΤΗ 01/12)»
+export const leaveText = (x: Pick<Status, 'from' | 'fromTime'> & { leaveFrom?: ISODate }) => {
+  const day = (d: ISODate) => DOW_FULL[parseD(d).getDay()] + ' ' + dm(d);
+  if (preOf(x)) return 'ΠΡΟΑΝΑΧΩΡΗΣΗ ' + day(x.from) + (x.fromTime ? ' ' + x.fromTime : '') + ' (ΑΔΕΙΑ ΑΠΟ ' + day(x.leaveFrom!) + ')';
+  return 'ΑΔΕΙΑ ΑΠΟ ' + day(x.from) + (x.fromTime ? ' ' + x.fromTime : '');
+};
 
 // Η υπηρεσία του τη μέρα d και από τι ώρα (της θέσης· η μαγειρεία και η ΤΑΕ δεν έχουν ώρα: «πρωί»)
 export function dutyAt(s: AppState, d: ISODate, pid: number): { label: string; time: string } | null {

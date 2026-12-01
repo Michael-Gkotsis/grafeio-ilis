@@ -7,10 +7,13 @@ import { statusesOn } from './rules';
 import { live, statusLbl } from './ranks';
 import { weaponInfo } from './weapons';
 import { upper } from './text';
+import { PRE_CODE, isPreDay } from './hours';
 
 const NAMES: Partial<Record<string, string>> = { NOS: 'ΝΟΣ', HON: 'Τ.Α', STEP: 'ΣΤΕΠ' };
 // ο κωδικός μιας κατάστασης: κωδικός του είδους, αλλιώς το όνομά του· δικό σου είδος άδειας/ιατρικού με το όνομά του
-export function codeOfStatus(st: Pick<Status, 'type' | 'kind' | 'note'>, lists?: AppState['settings']['lists']): string {
+// d: η μέρα· μέρα προαναχώρησης (πριν από την επίσημη άδεια) δίνει τον κωδικό ΠΡΟΑΝ. αντί για Κ.Α (Michael, 28/11)
+export function codeOfStatus(st: Pick<Status, 'type' | 'kind' | 'note' | 'from' | 'fromTime' | 'leaveFrom'>, lists?: AppState['settings']['lists'], d?: ISODate): string {
+  if (d && isPreDay(st, d)) return PRE_CODE;
   const lbl = statusLbl(st, lists); const t = TYPES[st.type];
   if (lbl !== t.label) return upper(lbl);
   return upper(NAMES[st.type] || t.code || lbl);
@@ -29,6 +32,6 @@ export function dayStatus(s: AppState, p: Person, d: ISODate): Status | undefine
 }
 export function dayCode(s: AppState, p: Person, d: ISODate): string {
   const st = dayStatus(s, p, d);
-  if (st) return codeOfStatus(st, s.settings.lists);
+  if (st) return codeOfStatus(st, s.settings.lists, d);
   return unarmedOf(s, d).has(p.id) ? 'ΑΟΠΛΟΣ' : '';
 }

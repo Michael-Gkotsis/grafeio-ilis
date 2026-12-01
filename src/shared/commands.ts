@@ -19,7 +19,7 @@ import { clearRange, setNoDuty } from './cadrePlan';
 import { assetCfgOf, newAssetCatId, catOf, cleanAsset, doMaint, heldBy, heldWarn, holderText, itemsTxt, primaryWeapons, registry, sameHolder, STATE_TXT } from './assets';
 import { doVehMaint, driverText, kmTxt, numTxt, vehName, withKm } from './vehicles';
 import { cleanPerson, dutyCfgOf, serviceOf, syncLinked } from './cadreDuty';
-import { hasTimes, mins, normTime, rangeHm, timeNames, timesTxt } from './hours';
+import { hasTimes, lvStart, mins, normTime, rangeHm, timeNames, timesTxt } from './hours';
 import { fitDeprivations, isDeprivation, punLbl, servedDays } from './punish';
 import { normPos, normRack, normWeapon, weaponKey, WT_CAT } from './weapons';
 import { normExtra, normPersonal, PKEYS, XKEYS, type PKey } from './personal';
@@ -77,7 +77,7 @@ export type Command =
   | { t: 'importCadres'; adds: CadreNew[]; updates: { id: string; patch: Partial<Cadre> }[]; source: string }
   | { t: 'importCadreAbs'; adds: AbsNew[]; updates: { id: string; note: string }[]; deletes: string[]; source: string }
   | { t: 'setPunInfo'; id: string; by: string; reason: string; on: ISODate }
-  | { t: 'setTimes'; id: string; fromTime: string; toTime: string; dest?: string }   // dest: άδειες μόνο· λείπει = δεν αλλάζει, κενό = σβήνεται
+  | { t: 'setTimes'; id: string; fromTime: string; toTime: string; dest?: string; preFrom?: ISODate }   // dest: άδειες μόνο· λείπει = δεν αλλάζει, κενό = σβήνεται
   | { t: 'addRequest'; req: Omit<PersonRequest, 'id'> }
   | { t: 'updateRequest'; req: PersonRequest }
   | { t: 'deleteRequest'; id: string }
@@ -360,6 +360,18 @@ const range = (from: ISODate, to: ISODate) => (from === to ? dm(from) : dm(from)
 const roomsOnly = (r?: number[]) => { const v = [...new Set((r || []).filter(n => Number.isInteger(n) && n > 0))].sort((a, b) => a - b); return v.length ? v : null; };
 const roomsTxt = (r: number[] | null) => (r ? ' μόνο από ' + (r.length === 1 ? 'τον θάλαμο ' : 'τους θαλάμους ') + r.map(n => 'Θ' + n).join(', ') : '');
 
+// Προαναχώρηση (Michael, 28/11): μόνο άδεια και τιμητική στρατιώτη. c.from = η μέρα που φεύγει, c.leaveFrom = η επίσημη πρώτη μέρα.
+// Υπάρχει μόνο όταν η επίσημη μέρα είναι μετά την αναχώρηση (ίδια μέρα = καμία προαναχώρηση)· ως 3 μέρες πριν (προστασία από λάθος πληκτρολόγησης).
+function checkPre(c: { type: TypeKey; from: ISODate; to: ISODate; leaveFrom?: ISODate }): { leaveFrom?: ISODate } {
+  if (!c.leaveFrom || (c.type !== 'LEAVE' && c.type !== 'HON')) return {};
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(c.leaveFrom)) throw new Error('Διάλεξε ημερομηνία για την πρώτη μέρα της άδειας');
+  if (c.leaveFrom === c.from) return {};
+  if (c.leaveFrom < c.from) throw new Error('Η ημερομηνία προαναχώρησης (' + dm(c.from) + ') πρέπει να είναι πριν από την πρώτη μέρα της άδειας (' + dm(c.leaveFrom) + ')');
+  if (c.leaveFrom > c.to) throw new Error('Η πρώτη μέρα της άδειας είναι μετά το «έως»');
+  if (daysBetween(c.from, c.leaveFrom) - 1 > 3) throw new Error('Η προαναχώρηση μπορεί να είναι ως 3 μέρες πριν από την πρώτη μέρα της άδειας');
+  return { leaveFrom: c.leaveFrom };
+}
+
 // Ώρες: μόνο στα είδη με ώρες (άδειες, νοσοκομείο, ΣΤΕΠ, hours.ts), σε μορφή ΩΩ:ΛΛ· την ίδια μέρα η επιστροφή μετά την αναχώρηση. Χωρίς λήξη δεν έχει ώρα επιστροφής.
 function checkTimes(c: { type: TypeKey; from: ISODate; to: ISODate; fromTime?: string; toTime?: string; open?: boolean }): { fromTime?: string; toTime?: string } {
   if (!hasTimes(c.type)) return {};
@@ -638,10 +650,11 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       const open = !!cmd.open; const to = open ? (cmd.from > ctx.today ? cmd.from : ctx.today) : cmd.to;
       if (!open && cmd.to < cmd.from) throw new Error('Το «έως» είναι πριν από το «από»');
       const tm = checkTimes({ ...cmd, open });
+      const pre = checkPre({ ...cmd, to });
       if (plan.blocked.length && !cmd.force) { const b = plan.blocked[0]; throw new Error(shortName(pm.get(b.pid)!) + ' δεν βγαίνει έξοδο ' + dm(b.date) + ': ' + b.reason); }
       // η ίδια δήλωση δεύτερη φορά (π.χ. διπλό κλικ): δεν γράφεται διπλή
       const twin = s.statuses.find(x => cmd.pids.includes(x.pid) && x.type === cmd.type && x.from === cmd.from && (open ? !!x.open : !x.open && x.to === cmd.to) && (TYPES[x.type].cat !== 'med' || sameMed(x, cmd, s.settings.lists)) && (!kol || ((x.note || '') === kNote && (x.fromTime || '') === (tm.fromTime || '') && (x.toTime || '') === (tm.toTime || ''))));
-      const when = open ? 'από ' + dm(cmd.from) + ' χωρίς λήξη' : range(cmd.from, cmd.to);
+      const when = open ? 'από ' + dm(cmd.from) + ' χωρίς λήξη' : pre.leaveFrom ? range(pre.leaveFrom, cmd.to) + ' με προαναχώρηση ' + dm(cmd.from) + (tm.fromTime ? ' ' + tm.fromTime : '') : range(cmd.from, cmd.to);
       if (twin) throw new Error(shortName(pm.get(twin.pid)!) + ' έχει ήδη ' + (cmd.type === 'PUN' ? 'την ίδια ποινή' : statusLbl(cmd, s.settings.lists)) + ' ' + when);
       const drop = new Set(plan.cancels.map(x => x.id));
       let next: AppState = {
@@ -652,7 +665,7 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
           if (cmd.note) st.note = kol ? kNote : cmd.note;
           if (cmd.kind) st.kind = cmd.kind;
           if (kol) { if (cmd.minus) { st.minus = true; st.hkCol = kolColOf(cmd, s.settings.lists); } if (cmd.noOut) st.noOut = true; }
-          Object.assign(st, tm);
+          Object.assign(st, tm, pre);
           const dest = cleanDest(cmd.dest); if (dest && TYPES[cmd.type].cat === 'abs') st.dest = dest;
           if (cmd.type === 'PUN') { st.kind = cmd.kind || PUN_KINDS[0]; if (cmd.by?.trim()) st.by = cmd.by.trim(); if (cmd.reason?.trim()) st.reason = cmd.reason.trim(); if (cmd.on) st.on = cmd.on; }
           if (isDeprivation(st)) st.days = daysBetween(cmd.from, cmd.to);   // οι ημέρες της ποινής· το «έως» μετακινείται στο apply
@@ -927,11 +940,12 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       if (lv && (!/^\d{4}-\d{2}-\d{2}$/.test(lv.from || '') || !/^\d{4}-\d{2}-\d{2}$/.test(lv.to || ''))) throw new Error('Διάλεξε από πότε έως πότε είναι η άδεια');
       if (lv && lv.to < lv.from) throw new Error('Το «έως» είναι πριν από το «από»');
       const tm = lv ? checkTimes({ type: lv.type === 'HON' ? 'HON' : 'LEAVE', from: lv.from, to: lv.to, fromTime: lv.fromTime, toTime: lv.toTime }) : {};
+      const pre = lv ? checkPre({ type: lv.type === 'HON' ? 'HON' : 'LEAVE', from: lv.from, to: lv.to, leaveFrom: lv.leaveFrom }) : {};
       const old = c.t === 'updateRequest' ? s.requests.find(x => x.id === c.req.id) : undefined;
       if (c.t === 'updateRequest' && !old) throw new Error('Δεν βρέθηκε η αίτηση');
       if (old?.decision) throw new Error('Η αίτηση έχει ήδη ' + (old.decision === 'ok' ? 'εγκριθεί' : 'απορριφθεί') + '. Αναίρεσε πρώτα την απόφαση.');
       const req: PersonRequest = { id: old?.id || 'r' + ctx.newId(), pid: p.id, date: c.req.date, text };
-      if (lv) req.leave = { type: lv.type === 'HON' ? 'HON' : 'LEAVE', ...(lv.type !== 'HON' && lv.kind ? { kind: lv.kind } : {}), from: lv.from, to: lv.to, ...tm, ...(cleanDest(lv.dest) ? { dest: cleanDest(lv.dest) } : {}) };
+      if (lv) req.leave = { type: lv.type === 'HON' ? 'HON' : 'LEAVE', ...(lv.type !== 'HON' && lv.kind ? { kind: lv.kind } : {}), from: lv.from, to: lv.to, ...tm, ...pre, ...(cleanDest(lv.dest) ? { dest: cleanDest(lv.dest) } : {}) };
       if (old?.old) req.old = true;
       const same = (x: PersonRequest) => x.pid === req.pid && x.date === req.date && x.text === req.text && JSON.stringify(x.leave || null) === JSON.stringify(req.leave || null);
       // διπλό κλικ στην αποθήκευση: η ίδια αίτηση δεν γράφεται δεύτερη φορά
@@ -990,18 +1004,24 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
     }
     case 'setTimes': {
       const st = s.statuses.find(x => x.id === c.id); if (!st || !hasTimes(st.type)) throw new Error('Δεν βρέθηκε η καταχώρηση');
-      const tm = checkTimes({ ...st, fromTime: c.fromTime, toTime: c.toTime });
-      const next: Status = { ...st, ...tm };
+      // προαναχώρηση: preFrom = η μέρα που φεύγει· κενό = καμία προαναχώρηση (η άδεια ξεκινά την επίσημη μέρα)· λείπει = δεν αλλάζει
+      let base: Status = st;
+      if (c.preFrom !== undefined && (st.type === 'LEAVE' || st.type === 'HON')) {
+        const pre = c.preFrom ? checkPre({ type: st.type, from: c.preFrom, to: st.to, leaveFrom: lvStart(st) }) : {};
+        base = { ...st, from: pre.leaveFrom ? c.preFrom : lvStart(st) }; delete base.leaveFrom; if (pre.leaveFrom) base.leaveFrom = pre.leaveFrom;
+      }
+      const tm = checkTimes({ ...base, fromTime: c.fromTime, toTime: c.toTime });
+      const next: Status = { ...base, ...tm };
       if (!tm.fromTime) delete next.fromTime;
       if (!tm.toTime) delete next.toTime;
       if (c.dest !== undefined && TYPES[st.type].cat === 'abs') { const d = cleanDest(c.dest); if (d) next.dest = d; else delete next.dest; }
       // υπηρεσίες που δεν γίνονται πια με τις νέες ώρες: η θέση μένει κενή, όπως στη δήλωση
-      const plan = planStatusChange({ ...s, statuses: s.statuses.filter(x => x !== st) }, { type: st.type, pids: [st.pid], from: st.from, to: st.to, ...tm }, ctx.today);
+      const plan = planStatusChange({ ...s, statuses: s.statuses.filter(x => x !== st) }, { type: st.type, pids: [st.pid], from: next.from, to: st.to, ...tm }, ctx.today);
       let out: AppState = { ...s, statuses: s.statuses.map(x => (x === st ? next : x)) };
       plan.conflicts.forEach(x => { out = setGuard(out, x.date, x.k, null); });
       const t = timesTxt(next), lv = TYPES[st.type].cat === 'abs';
       const dt = lv && (next.dest || '') !== (st.dest || '') ? (next.dest ? ', κατεύθυνση ' + next.dest : ', χωρίς κατεύθυνση') : '';
-      return { state: out, text: 'Ώρες ' + (lv ? 'άδειας' : TYPES[st.type].label) + ' ' + range(st.from, st.to) + ' του ' + shortName(pm.get(st.pid)!) + ': ' + (t || 'χωρίς ώρες') + dt, files: [leaveFile(st), ...plan.files.filter(f => f.fn.startsWith('Υπηρεσίες')).map(f => f.fn)] };
+      return { state: out, text: 'Ώρες ' + (lv ? 'άδειας' : TYPES[st.type].label) + ' ' + range(lvStart(next), next.to) + ' του ' + shortName(pm.get(st.pid)!) + ': ' + (t || 'χωρίς ώρες') + dt, files: [leaveFile(st), ...plan.files.filter(f => f.fn.startsWith('Υπηρεσίες')).map(f => f.fn)] };
     }
     case 'endStatus': {
       const st = s.statuses.find(x => x.id === c.id); if (!st) throw new Error('Δεν βρέθηκε η καταχώρηση');
@@ -1020,7 +1040,7 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       if (!c.cmds.length) throw new Error('Δεν διάλεξες κατάσταση');
       const base: AppState = { ...s, statuses: s.statuses.filter(x => x !== st) };
       const r = run(base, c.cmds.length > 1 ? { t: 'declareMany', cmds: c.cmds } : { t: 'declare', cmd: c.cmds[0] }, ctx);
-      const was = (st.type === 'PUN' ? 'ποινή (' + punLbl(st.kind || PUN_KINDS[0]) + ')' : statusLbl(st, s.settings.lists)) + ' ' + (st.open ? 'από ' + dm(st.from) + ' χωρίς λήξη' : range(st.from, st.to));
+      const was = (st.type === 'PUN' ? 'ποινή (' + punLbl(st.kind || PUN_KINDS[0]) + ')' : statusLbl(st, s.settings.lists)) + ' ' + (st.open ? 'από ' + dm(st.from) + ' χωρίς λήξη' : range(lvStart(st), st.to));
       // άδεια από αίτηση (Λ9): η σύνδεση με την αίτηση μένει, στη νέα άδεια
       let state = r.state;
       if (leave && st.req) {

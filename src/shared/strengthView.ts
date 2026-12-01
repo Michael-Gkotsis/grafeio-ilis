@@ -6,7 +6,7 @@
 // Ίδια στιγμή και ίδιοι κανόνες με το strengthOf (statusesAt), ώστε τα νούμερα να βγαίνουν ίδια με το «Σήμερα».
 import { ADIK_IN, TYPES, TYPE_KEYS, kolColName, type AppState, type Person, type Status } from './domain';
 import { dm, type ISODate } from './dates';
-import { hasTimes } from './hours';
+import { hasTimes, isPreDay, lvStart, preOf } from './hours';
 import { activePeople, dutyColsOn, hasSvcAway, kolView, statusesAt, svcAwayOf, type KolRow } from './rules';
 import { leaveBack, outHeldBy, retLine, returnOf, type Ret } from './returns';
 import { isAway, leaveMode, statusLbl } from './ranks';
@@ -29,15 +29,17 @@ const PRESENT_SUBS: [string, string, string?][] = [
   ['duty', 'Σε υπηρεσία', 'Δική μας υπηρεσία της μέρας'], ['ey', 'ΕΥ'], ['pun', 'Τιμωρημένοι'], ['med', 'Άλλα ιατρικά (ΕΑ, ΕΟ…)'], ['rest', 'Υπόλοιποι']
 ];
 // από–έως με τις ώρες όπου υπάρχουν: «24/10–26/10», «24/10 08:00–12:00», «από 24/10 (χωρίς λήξη)»
-export function spanTxt(x: Pick<Status, 'type' | 'from' | 'to' | 'fromTime' | 'toTime' | 'open'>): string {
+export function spanTxt(x0: Pick<Status, 'type' | 'from' | 'to' | 'fromTime' | 'toTime' | 'open' | 'leaveFrom'>): string {
+  // με προαναχώρηση φαίνεται η επίσημη άδεια (η ώρα προαναχώρησης γράφεται στο «τι έχει»)
+  const x = preOf(x0) ? { ...x0, from: lvStart(x0), fromTime: undefined } : x0;
   const ft = hasTimes(x.type) && x.fromTime ? ' ' + x.fromTime : '', tt = hasTimes(x.type) && x.toTime ? ' ' + x.toTime : '';
   if (x.open) return 'από ' + dm(x.from) + ft + ' (χωρίς λήξη)';
   if (x.from === x.to) return dm(x.from) + (ft || tt ? ' ' + (ft.trim() || '…') + '–' + (tt.trim() || '…') : '');
   return dm(x.from) + ft + '–' + dm(x.to) + tt;
 }
 // το statusLbl λέει ήδη το είδος της άδειας (Michael, 3/11): δεν ξαναγράφεται
-const what = (s: AppState, x: Status) => {
-  const base = TYPES[x.type].cat === 'out' ? outLbl(x) : statusLbl(x, s.settings.lists);
+const what = (s: AppState, x: Status, d?: ISODate) => {
+  const base = TYPES[x.type].cat === 'out' ? outLbl(x) : statusLbl(x, s.settings.lists) + (d && isPreDay(x, d) ? ' (προαναχώρηση' + (x.fromTime && d === x.from ? ' ' + x.fromTime : '') + ')' : '');
   return [base, x.type !== 'KOL' && x.note?.trim()].filter(Boolean).join(' · ');
 };
 const retKey = (r: Ret | null) => (!r ? '9' : r.open ? '9' : r.day + (r.duty ? '0' : r.pending ? '2' : '1') + (r.time || '23:59'));
@@ -66,7 +68,7 @@ export function strengthView(s: AppState, date: ISODate, at: number): StrengthVi
       // εξοδούχος/ΔΝ: από την επιστροφή που τον κρατά έξω· άδεια/νοσοκομείο: από τη λήξη της
       const h = TYPES[a.type].cat === 'out' ? outHeldBy(s, p.id, date, at) : null;
       const r = TYPES[a.type].cat === 'out' ? (h && h.r) || returnOf(s, p.id, date) || leaveBack(s, p.id, date) : leaveBack(s, p.id, date);
-      push(away, a.type, { key: retKey(r), row: { p, what: what(s, a), tone: TYPES[a.type].tone, range: spanTxt(a), ret: retLine(r), retBad: !!(r.duty || r.pending) } });
+      push(away, a.type, { key: retKey(r), row: { p, what: what(s, a, date), tone: TYPES[a.type].tone, range: spanTxt(a), ret: retLine(r), retBad: !!(r.duty || r.pending) } });
       continue;
     }
     const m = minus.get(p.id);
@@ -75,7 +77,7 @@ export function strengthView(s: AppState, date: ISODate, at: number): StrengthVi
       // άδεια δικού σου είδους με στήλη κωλυομένων: υποομάδα με το όνομα του είδους (Michael, 3/11)
       const step = m.st.type === 'STEP', lv = m.st.type === 'LEAVE', lvl = lv ? statusLbl(m.st, s.settings.lists) : '';
       const k = step ? 'step' : lv ? 'leave:' + norm(lvl) : svcKey(m.st), g = kolG.get(k) || { label: step ? STEP_LBL : lv ? lvl : svcLbl(m.st), rows: [] };
-      g.rows.push({ p, what: step ? [STEP_LBL, m.st.note?.trim()].filter(Boolean).join(' · ') : lv ? what(s, m.st) : m.st.note?.trim() || 'Κωλυόμενος', tone: TYPES.KOL.tone, range: spanTxt(m.st), ret: '', retBad: false, tag: m.col ? kolColName(m.col, s.settings.lists) : undefined }); kolG.set(k, g);
+      g.rows.push({ p, what: step ? [STEP_LBL, m.st.note?.trim()].filter(Boolean).join(' · ') : lv ? what(s, m.st, date) : m.st.note?.trim() || 'Κωλυόμενος', tone: TYPES.KOL.tone, range: spanTxt(m.st), ret: '', retBad: false, tag: m.col ? kolColName(m.col, s.settings.lists) : undefined }); kolG.set(k, g);
       continue;
     }
     if (awaySvc && svcAwayOf(s, ss, dmap.get(p.id), date, at)) {
@@ -91,7 +93,7 @@ export function strengthView(s: AppState, date: ISODate, at: number): StrengthVi
       : ss.some(x => TYPES[x.type].cat === 'med') ? 'med' : pl ? 'pl:' + norm(statusLbl(pl, s.settings.lists)) : 'rest';
     if (sub.startsWith('pl:')) plLbl.set(sub, 'Με ' + statusLbl(pl!, s.settings.lists));
     // τι έχει: όλες οι καταστάσεις του και η υπηρεσία του· το πρώτο δίνει το χρώμα
-    const labels = [...ss.map(x => what(s, x)), ...(duty ? [duty.label + (duty.time ? ' ' + duty.time : '')] : [])];
+    const labels = [...ss.map(x => what(s, x, date)), ...(duty ? [duty.label + (duty.time ? ' ' + duty.time : '')] : [])];
     const main = kp?.st || ss[0];
     const row: SvRow = { p, what: labels.join(' · '), tone: main ? TYPES[main.type].tone : 'ok', range: main ? spanTxt(main) : '', ret: '', retBad: false };
     if (kp) { const k = svcKey(kp.st), g = keepG.get(k) || { label: svcLbl(kp.st), rows: [] }; g.rows.push(row); keepG.set(k, g); } else push(pres, sub, row);

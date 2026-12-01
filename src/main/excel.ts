@@ -20,6 +20,7 @@ import { activePeople, allPosts, isHol, postBy, statusesFrom, dutyMin } from '..
 import { colName, fitBook, sheetSafe } from './xlsx';
 import { fileNameOf } from '../shared/fileNames';
 import { DUTY_CODES, IMER_ROWS, imerCode, imerDays, imerGrid, imerRowOn, imerSheets, imerTitle, sumTotals, type ImerPart, type ImerReq } from '../shared/imer';
+import { PRE_CODE, isPreDay } from '../shared/hours';
 import { currentEsso, essoName } from '../shared/esso';
 import type { MadeMark } from './exports';
 import { widthChars } from './textfit';
@@ -117,7 +118,8 @@ export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
       }
       // απουσία: μικρός κωδικός του ημερολογίου κωλυομένων (Κ.Α, ΑΝ.ΑΔ, Ε.Υ…) για να φαίνεται γιατί δεν έχει υπηρεσία
       const st = statusesFrom(live(s), p.id, d, dutyMin(s.settings)).find(t => absCode(t, s.settings.lists));
-      vals.push(st ? absCode(st, s.settings.lists)! : '');
+      // μέρα προαναχώρησης: ο κωδικός ΠΡΟΑΝ. αντί για Κ.Α (Michael, 28/11)
+      vals.push(st ? (isPreDay(st, d) ? imerCode(s.settings, PRE_CODE) : absCode(st, s.settings.lists)!) : '');
     }
     vals.push(p.room ?? '', nDuty, hol, c.th || '', c.mg || '', c.ly || '', ...OWN.map(n => o[n] || ''));
     vals.forEach((v, j) => {

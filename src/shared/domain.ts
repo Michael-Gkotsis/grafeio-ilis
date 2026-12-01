@@ -187,6 +187,7 @@ export interface Status {
   open?: boolean;     // χωρίς λήξη: στο Excel το «έως» είναι κενό· το «to» πάει μαζί με τη σημερινή μέρα (X4)
   fromTime?: string;  // άδεια: ώρα αναχώρησης την πρώτη μέρα (ΩΩ:ΛΛ), shared/hours.ts
   toTime?: string;    // άδεια: ώρα επιστροφής την τελευταία μέρα (ΩΩ:ΛΛ)
+  leaveFrom?: ISODate;  // άδεια στρατιώτη με προαναχώρηση: η επίσημη πρώτη μέρα της άδειας· το from/fromTime είναι τότε η προαναχώρηση (shared/hours.ts preOf)
   req?: string;       // άδεια που εγκρίθηκε από αίτηση της ΗΚΑΙ (PersonRequest.id)
   dest?: string;      // άδεια: κατεύθυνση (Κόρινθος, Αθήνα…), προαιρετική· γράφεται στην ΗΚΑΙ μόνο αν το είδος έχει τη ρύθμιση (ranks.ts leaveText)
   minus?: boolean;    // κωλυόμενος: αφαιρείται από τους παρόντες και μπαίνει στην ΗΚΑΙ, στη στήλη hkCol
@@ -733,7 +734,8 @@ export type DutyLog = Record<ISODate, SeatlessDuty[]>;
 // text: ό,τι αιτείται· στην άδεια η αιτιολόγηση (μπορεί να είναι κενή)
 // Ώρες αναχώρησης/επιστροφής προαιρετικές (Michael, 21/10): γράφονται στην αίτηση και περνούν στην άδεια με το «Εγκρίθηκε»
 // dest: κατεύθυνση (προαιρετική), περνά στην άδεια με το «Εγκρίθηκε»
-export interface LeaveAsk { type: 'LEAVE' | 'HON'; kind?: string; from: ISODate; to: ISODate; fromTime?: string; toTime?: string; dest?: string }
+// leaveFrom: επίσημη πρώτη μέρα όταν υπάρχει προαναχώρηση (τότε το from/fromTime είναι η προαναχώρηση, όπως στο Status)
+export interface LeaveAsk { type: 'LEAVE' | 'HON'; kind?: string; from: ISODate; to: ISODate; fromTime?: string; toTime?: string; dest?: string; leaveFrom?: ISODate }
 // Έγκριση σε όλες τις αιτήσεις (1/11): η άλλη αίτηση κρατά μόνο decision και decided. old: παλιά αίτηση χωρίς απάντηση (πριν την έκδοση που έφερε
 // την έγκριση σε όλες): φαίνεται «χωρίς απάντηση (παλιά)» και δεν μετρά στα «περιμένουν» (db.ts oldRequests)
 export interface PersonRequest { id: string; pid: number; date: ISODate; text: string; leave?: LeaveAsk; decision?: 'ok' | 'no'; decided?: ISODate; sid?: string; old?: boolean }
