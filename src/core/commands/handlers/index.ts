@@ -38,6 +38,12 @@ import {
   handleClearCadrePlan,
 } from './cadreLeave';
 import {
+  handleSaveCadreDuty,
+  handleDeleteCadreDuty,
+  handleSetCadreDuties,
+  handleSetCadreDutyOf,
+} from './cadreDuty';
+import {
   handleAssign,
   handleSwapPosts,
   handleAutofillRange,
@@ -121,6 +127,10 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   setCadreNoDuty: handleSetCadreNoDuty,
   deleteCadreNoDuty: handleDeleteCadreNoDuty,
   clearCadrePlan: handleClearCadrePlan,
+  saveCadreDuty: handleSaveCadreDuty,
+  deleteCadreDuty: handleDeleteCadreDuty,
+  setCadreDuties: handleSetCadreDuties,
+  setCadreDutyOf: handleSetCadreDutyOf,
   addRequest: handleSaveRequest,
   updateRequest: handleSaveRequest,
   deleteRequest: handleDeleteRequest,

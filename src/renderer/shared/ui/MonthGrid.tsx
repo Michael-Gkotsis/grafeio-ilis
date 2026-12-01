@@ -1,6 +1,6 @@
 // The month grid: rows × days of one month with weekend and holiday shading, and a range pick inside one row.
 // Purpose: `MonthGrid` draws the table, lets the person drag over the days of ONE row (or click and Shift+click) and shows the
-//   menu the caller gives, next to the last picked day. Used by «Στελέχη › Πρόγραμμα αδειών» (Michael 17/11).
+//   menu the caller gives, next to the last picked day. Used by «Στελέχη › Πρόγραμμα αδειών» and «Υπηρεσίες στελεχών» (Michael 17/11).
 // Does NOT: know cadre members or statuses (the caller draws each cell and the menu), or save anything. The rows are `memo`:
 //   a drag redraws only the row of the pick, not the 60 × 31 cells.
 // Owner layer: renderer/shared/ui. Why: the same grid is meant to be reused by other month plans.
@@ -34,14 +34,17 @@ export interface GridCell {
 
 /**
  * One row. Keep the same object while nothing in the row changes: the row is `memo`, so a new object redraws it.
- * `head` and `tail` go in the first and the last column.
+ * `head` and `tail` go in the first and the last column; `tails` are more narrow columns at the end (Σ, Όριο, Μεταφ.).
+ * `band`: a heading row of a group (one cell over the full width, no days, never picked).
  */
 export interface GridRow {
   id: string;
   head: ReactNode;
   tail?: ReactNode;
+  tails?: ReactNode[];
   cells: GridCell[];
   cls?: string;
+  band?: ReactNode;
 }
 
 /** The picked range of one row. `from <= to` are day indexes (0 = the 1st of the month). */
@@ -56,9 +59,19 @@ interface RowProps {
   days: GridDay[];
   lo: number;
   hi: number;
+  /** Number of columns of the table (for a band row). */
+  wide: number;
 }
 
-const Row = memo(function Row({ row, days, lo, hi }: RowProps) {
+const Row = memo(function Row({ row, days, lo, hi, wide }: RowProps) {
+  if (row.band !== undefined)
+    return (
+      <tr className={cx('mg-band', row.cls)} data-band={row.id}>
+        <th colSpan={wide} scope="colgroup">
+          {row.band}
+        </th>
+      </tr>
+    );
   return (
     <tr data-row={row.id} className={row.cls}>
       <th className="mg-name" scope="row">
@@ -89,6 +102,12 @@ const Row = memo(function Row({ row, days, lo, hi }: RowProps) {
         );
       })}
       {row.tail !== undefined && <td className="mg-tail">{row.tail}</td>}
+      {row.tails?.map((t, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the narrow columns have a fixed order; the place is the identity
+        <td key={'t' + i} className="mg-tail mg-tail--n">
+          {t}
+        </td>
+      ))}
     </tr>
   );
 });
@@ -97,9 +116,10 @@ interface HeadProps {
   days: GridDay[];
   headLabel: string;
   tailLabel?: string;
+  tailLabels?: string[];
 }
 
-const Head = memo(function Head({ days, headLabel, tailLabel }: HeadProps) {
+const Head = memo(function Head({ days, headLabel, tailLabel, tailLabels }: HeadProps) {
   return (
     <thead>
       <tr>
@@ -111,6 +131,12 @@ const Head = memo(function Head({ days, headLabel, tailLabel }: HeadProps) {
           </th>
         ))}
         {tailLabel != null && <th className="mg-tail">{tailLabel}</th>}
+        {tailLabels?.map((t, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the narrow columns have a fixed order; the place is the identity
+          <th key={'t' + i} className="mg-tail mg-tail--n">
+            {t}
+          </th>
+        ))}
       </tr>
     </thead>
   );
@@ -223,6 +249,8 @@ export interface MonthGridProps {
   headLabel: string;
   /** Text of the last column heading; no last column when absent. */
   tailLabel?: string;
+  /** Headings of more narrow columns at the end (they match `GridRow.tails`). */
+  tailLabels?: string[];
   /** Accessible name of the table. */
   label?: string;
   /** The menu for the picked range; it gets a function that closes it. */
@@ -230,13 +258,13 @@ export interface MonthGridProps {
 }
 
 /** The grid with its pick. The menu is drawn only after the mouse is released over a day. */
-export function MonthGrid({ days, rows, headLabel, tailLabel, label, menu }: MonthGridProps) {
+export function MonthGrid({ days, rows, headLabel, tailLabel, tailLabels, label, menu }: MonthGridProps) {
   const { sel, at, boxRef, menuRef, down, over, close } = useMonthPick();
   return (
     <div className="mg" ref={boxRef}>
       <div className="mg__scroll">
         <table className="mg-table" aria-label={label}>
-          <Head days={days} headLabel={headLabel} tailLabel={tailLabel} />
+          <Head days={days} headLabel={headLabel} tailLabel={tailLabel} tailLabels={tailLabels} />
           {/* biome-ignore lint/a11y/useKeyWithMouseEvents: a mouse pick over the day cells; the grid has no keyboard pick (the card of a member has the statuses as a list) */}
           <tbody onMouseDown={down} onMouseOver={over}>
             {rows.map((r) => (
@@ -244,6 +272,7 @@ export function MonthGrid({ days, rows, headLabel, tailLabel, label, menu }: Mon
                 key={r.id}
                 row={r}
                 days={days}
+                wide={days.length + 1 + (tailLabel != null ? 1 : 0) + (tailLabels?.length || 0)}
                 lo={sel && sel.row === r.id ? sel.from : -1}
                 hi={sel && sel.row === r.id ? sel.to : -1}
               />

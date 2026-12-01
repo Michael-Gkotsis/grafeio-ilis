@@ -11,7 +11,7 @@
 //   the worker (see src/core/ambient.ts).
 // Covering tests: test/rules.test.ts, test/epop.test.ts, test/cadre-duty.test.ts, test/golden-outputs.test.ts.
 import type { ISODate } from '../lib/dates';
-import type { Cadre, CadreAbs } from '../model/cadreRecord';
+import type { Cadre, CadreAbs, CadreDuty } from '../model/cadreRecord';
 import type { UserLists } from '../model/lists';
 import { noteNamesakes, type Person } from '../model/person';
 import type { AppState } from '../model/state';
@@ -197,6 +197,40 @@ export function seatMap(s: Pick<AppState, 'people' | 'cadreList'>): Map<number, 
   return m;
 }
 
+const rosterIdx = new WeakMap<CadreDuty[], Map<ISODate, CadreDuty[]>>();
+const NO_ROSTER: CadreDuty[] = [];
+/**
+ * The duties of the cadre schedule (core/cadre/duty.ts) of one day, from an index per array (no scan for every member of
+ * the ΗΚΑΙ). Empty when there is none.
+ */
+export function rosterOn(s: Pick<AppState, 'cadreDuties'>, d: ISODate): CadreDuty[] {
+  const all = s.cadreDuties;
+  if (!all || !all.length) return NO_ROSTER;
+  let m = rosterIdx.get(all);
+  if (!m) {
+    m = new Map();
+    for (const x of all) {
+      const l = m.get(x.date);
+      if (l) l.push(x);
+      else m.set(x.date, [x]);
+    }
+    rosterIdx.set(all, m);
+  }
+  return m.get(d) || NO_ROSTER;
+}
+/** The «ΗΚΑΙ» column the member counts in on day `d` from a duty of the schedule ('' = no duty, or it counts in no column). */
+export function rosterCol(s: Pick<AppState, 'cadreDuties' | 'settings'>, cid: string, d: ISODate): string {
+  const l = rosterOn(s, d);
+  if (!l.length) return '';
+  const groups = s.settings.cadreDuty?.groups || [];
+  for (const x of l)
+    if (x.cid === cid)
+      for (const g of groups) {
+        const v = g.services?.find((y) => y.id === x.svc);
+        if (v?.hkCol) return v.hkCol;
+      }
+  return '';
+}
 /** The status of a cadre member on a day (the first, if they overlap by mistake). */
 export const cadreAbsOn = (s: Pick<AppState, 'cadreAbs'>, cid: string, date: ISODate): CadreAbs | undefined =>
   (s.cadreAbs || []).find((x) => x.cid === cid && x.from <= date && date <= x.to);

@@ -39,6 +39,10 @@ export function applyKv(s: AppState, kv: KvValues): void {
   s.lastExpire = get('lastExpire', '');
   const noDuty = kv.get('cadreNoDuty');
   if (noDuty) s.cadreNoDuty = noDuty as AppState['cadreNoDuty']; // an old database has none: stays as before
+  const duties = kv.get('cadreDuties');
+  if (duties) s.cadreDuties = duties as AppState['cadreDuties']; // an old database has none: stays as before
+  const dutyOf = kv.get('cadreDutyOf');
+  if (dutyOf) s.cadreDutyOf = dutyOf as AppState['cadreDutyOf'];
   const grants = kv.get('cadreGrants');
   if (grants) s.cadreGrants = grants as AppState['cadreGrants']; // an old database has none: stays as before
 }

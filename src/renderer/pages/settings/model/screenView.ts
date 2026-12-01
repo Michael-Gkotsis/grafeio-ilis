@@ -22,7 +22,7 @@ export interface SetGroup {
  */
 export const SET_GROUPS: SetGroup[] = [
   { key: 'me', label: 'Η μονάδα μου', sections: ['unit', 'heads', 'brand', 'rooms', 'esso'] },
-  { key: 'duty', label: 'Υπηρεσίες', sections: ['duty'] },
+  { key: 'duty', label: 'Υπηρεσίες', sections: ['duty', 'cadreDuty'] },
   { key: 'outs', label: 'Έξοδοι και ΗΚΑΙ', sections: ['hkrows'] },
   { key: 'lists', label: 'Λίστες και κωδικοί', sections: ['lists'] },
   { key: 'files', label: 'Αρχεία Excel', sections: ['import', 'files', 'names', 'templates', 'excel'] },
@@ -41,6 +41,7 @@ const SECTION_LABELS: Record<string, string> = {
   rooms: 'Θάλαμοι και ουλαμοί',
   esso: 'ΕΣΣΟ',
   duty: 'Υπηρεσίες και αργίες',
+  cadreDuty: 'Υπηρεσίες στελεχών',
   hkrows: 'Γραμμές και ονόματα ΗΚΑΙ',
   lists: 'Λίστες',
   import: 'Εισαγωγή Δυναμολογίου',

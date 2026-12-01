@@ -5,7 +5,7 @@
 // Η λέξη ΗΚΑΙ γίνεται ΗΚΑΛ μόνη της σε λόχο.
 
 import { TYPES, TYPE_KEYS, STEP_COL, effects, kolColName } from '../shared/domain';
-import { HD_TOPIC } from './guideHd'; import { HEADS_TOPIC } from './guideHeads'; import { FORMS_TOPIC } from './guideForms'; import { MODE_TOPIC } from './guideMode'; import { CADRE_LEAVE_GUIDE } from './guideCadre';
+import { HD_TOPIC } from './guideHd'; import { HEADS_TOPIC } from './guideHeads'; import { FORMS_TOPIC } from './guideForms'; import { MODE_TOPIC } from './guideMode'; import { CADRE_LEAVE_GUIDE } from './guideCadre'; import { CADRE_DUTY_GUIDE, CADRE_DUTY_TOPIC } from './guideCadreDuty';
 
 export type GuideGroup = 'start' | 'menu' | 'settings' | 'more';
 export interface GuideTopic {
@@ -277,7 +277,7 @@ ${legendRows}
 - **Γράφεται και διαβάζεται:** ό,τι αλλάζεις στην εφαρμογή γράφεται εκεί, και ό,τι αλλάζεις στο Excel περνά στην εφαρμογή με προεπισκόπηση. Το ταίριασμα γίνεται με τον ΑΜ, αλλιώς με επώνυμο και όνομα.
 - Στέλεχος που σβήστηκε από το Excel **δεν σβήνεται** από την εφαρμογή (ξαναγράφεται). Για να φύγει, γράψε ΟΧΙ στο «ΣΕ ΔΥΝΑΜΗ».
 
-${CADRE_LEAVE_GUIDE}## Τι επηρεάζει
+${CADRE_LEAVE_GUIDE}${CADRE_DUTY_GUIDE}## Τι επηρεάζει
 - Η **ΗΚΑΙ** μετρά μόνη της τα στελέχη ανά βαθμό, τους κωλυόμενους και τους απόντες. Κάθε κατάσταση στελέχους πάει στη στήλη της ΗΚΑΙ που ορίζει η λίστα.
 - Όποιος αξιωματικός έχει κατάσταση **«Υπηρεσία»** γράφεται μόνος του ως **αξιωματικός υπηρεσίας** στην ΗΚΑΙ, εκτός αν γράψεις άλλον με το χέρι.
 - Αν δεν περάσεις στελέχη με ονόματα, η ΗΚΑΙ παίρνει τους αριθμούς ανά βαθμό από τις [[set-unit|Ρυθμίσεις › Μονάδα και έντυπα]].
@@ -779,7 +779,7 @@ ${CADRE_LEAVE_GUIDE}## Τι επηρεάζει
 - Οι **αργίες** μετρούν στη σειρά δικαιοσύνης, στον κανόνα «όχι αργία δύο φορές» και στα γκρι κελιά του ελέγχου υπηρεσιών.
 
 > Οι αλλαγές ισχύουν από εδώ και πέρα. Οι θέσεις που έχουν ήδη μπει δεν αλλάζουν· όσες πάνε κόντρα φαίνονται με ⚠.`
-  },
+  }, CADRE_DUTY_TOPIC,
   {
     id: 'set-lists', group: 'settings', title: 'Λίστες',
     go: { view: 'templates', params: { tab: 'lists' }, label: 'Λίστες' },

@@ -7,8 +7,11 @@ import type { Cadre } from '../../../../shared/domain';
 import { HK, hkRowLabel } from '../../../../shared/unit';
 import { Button } from '../../../shared/ui';
 
-/** The tab. @param wtxt weapon text, from `cadreSheetView` */
-export function infoTab(c: Cadre, wtxt: string, onDelete: () => void) {
+/**
+ * The tab. @param wtxt weapon text, from `cadreSheetView` @param dutyOf the duty options of the member as a line ('' = none)
+ * @param onDuty opens «Στοιχεία υπηρεσιών»
+ */
+export function infoTab(c: Cadre, wtxt: string, onDelete: () => void, dutyOf: string, onDuty: () => void) {
   return (
     <>
       <dl className="kv">
@@ -36,8 +39,17 @@ export function infoTab(c: Cadre, wtxt: string, onDelete: () => void) {
         <dd>{wtxt || '—'}</dd>
         <dt>Σε δύναμη</dt>
         <dd>{c.active ? 'Ναι' : 'Όχι'}</dd>
+        {dutyOf && <dt>Υπηρεσίες στελεχών</dt>}
+        {dutyOf && <dd data-cadre-dutyof="">{dutyOf}</dd>}
       </dl>
-      <div>
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <Button
+          variant="outline"
+          onClick={onDuty}
+          data-tip="Ομάδα υπηρεσιών, όριο του μήνα και περιορισμοί (ελαφράς, μητέρα…)"
+        >
+          Στοιχεία υπηρεσιών…
+        </Button>
         <Button variant="ghost" onClick={() => onDelete()}>
           Διαγραφή στελέχους…
         </Button>

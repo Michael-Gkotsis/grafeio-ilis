@@ -14,7 +14,7 @@ import { upper } from '../shared/text';
 import type { AppState } from '../shared/domain';
 import { fileNameOf } from '../shared/fileNames';
 import { fitBook } from './xlsx';
-import { addSheets, lookOf, newBook, type Made } from './excelKit';
+import { addSheets, border, GREY, lookOf, newBook, type Made } from './excelKit';
 
 // Άδειες και απαλλαγές στελεχών (Michael, 17/11): ΝΕΟ αρχείο, χωριστό από το ΣΤΕΛΕΧΗ.xlsx· υπόλοιπα όλων και, από την καρτέλα, η καρτέλα του στελέχους
 export async function cadreLeaveBook(s: AppState, year: number, d: ISODate, cid?: string): Promise<Made> {
@@ -30,10 +30,6 @@ type PlanSheetData = ReturnType<typeof planSheet>;
 type PlanLook = ReturnType<typeof lookOf>;
 
 const PLAN_FIX = 3; // the fixed columns: Α/Α, ΒΑΘΜΟΣ, ΟΝΟΜΑΤΕΠΩΝΥΜΟ
-const thin = { style: 'thin' as const };
-const border = { top: thin, left: thin, bottom: thin, right: thin };
-const fill = (argb: string) => ({ type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb } });
-const GREY = { we: fill('FFD9D9D9'), hol: fill('FFBFBFBF') };
 
 // Η κεφαλίδα (ΑΑ, βαθμός, όνομα, μέρες, υπόλοιπο) και μία γραμμή ανά στέλεχος, με γκρι ΣΚ/αργίες· «ΚΑΝΕΝΑΣ» όταν δεν υπάρχει γραμμή
 function planGrid(ws: ExcelJS.Worksheet, sh: PlanSheetData, { F, Z, al, FT }: PlanLook, W: number): void {
@@ -166,3 +162,5 @@ export async function cadrePlanBook(s: AppState, ym: string, d: ISODate, filter 
     marks: [{ sheet: ws.name, key: 'main', head: [], date: [], title: ['A1'], foot: foot + 1, cols: W }],
   };
 }
+
+export { cadreDutyBook } from './excelCadreDuty';

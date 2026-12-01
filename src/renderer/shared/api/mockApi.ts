@@ -122,9 +122,10 @@ const noFiles: Pick<Api, 'pickHdTpl' | 'pickRoster' | 'pickImage' | 'readImage'>
 };
 
 // The three cadre Excel exports (the list of the day, the leave balances, the monthly leave plan) always «work».
-const cadreExports: Pick<Api, 'exportCadre' | 'exportCadreLeave' | 'exportCadrePlan'> = {
+const cadreExports: Pick<Api, 'exportCadre' | 'exportCadreLeave' | 'exportCadrePlan' | 'exportCadreDuty'> = {
   exportCadreLeave: async year => ({ ok: true, file: '(δοκιμή) ΑΔΕΙΕΣ-ΑΠΑΛΛΑΓΕΣ ΣΤΕΛΕΧΩΝ ' + year + '.xlsx', warnings: [] }),
   exportCadrePlan: async ym => ({ ok: true, file: '(δοκιμή) ΠΡΟΓΡΑΜΜΑ ΑΔΕΙΩΝ ΣΤΕΛΕΧΩΝ ' + ym + '.xlsx', warnings: [] }),
+  exportCadreDuty: async ym => ({ ok: true, file: '(δοκιμή) ΥΠΗΡΕΣΙΕΣ ΣΤΕΛΕΧΩΝ ' + ym + '.xlsx', warnings: [] }),
   exportCadre: async date => ({ ok: true, file: '(δοκιμή) ΔΥΝΑΜΙΚΟ ΣΤΕΛΕΧΩΝ ' + date + '.xlsx', warnings: [] }),
 };
 

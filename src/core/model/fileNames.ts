@@ -23,6 +23,7 @@ export type FileId =
   | 'cadre'
   | 'cadreLeave'
   | 'cadrePlan'
+  | 'cadreDuty'
   | 'imer'
   | 'check'
   | 'report';

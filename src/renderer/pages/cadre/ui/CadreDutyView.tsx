@@ -1,0 +1,256 @@
+// «Στελέχη › Υπηρεσίες στελεχών» (Michael, 17/11, a sergeant's proposal): the duty schedule of the month for the cadre.
+// Purpose: `CadreDutyView` shows members × days («Ανά άτομο») or services × days («Ανά υπηρεσία») in the shared `MonthGrid`.
+//   A click on a cell (or a drag over one row) picks a service or a member, or removes. What does not fit (leave, restriction,
+//   limit, rest, a second duty) shows as ⚠ and asks for a cause; it never blocks. The month and the filters live in the nav
+//   params `cmonth`, `cdm` and `cdg`.
+// Does NOT: compute the rules (core/cadre/duty*.ts), write by itself (model/useDutyWrite.tsx) or touch the soldiers' duties.
+// Owner layer: renderer/pages/cadre. Why: ported from main (screens/cadreDuty.ts, #344).
+// Covering test: test/cadre-duty-screens.test.ts, test/cadre-duty-roster.test.ts.
+import type { ReactNode } from 'react';
+import { monthLabel, shiftMonth } from '../../../../shared/cadrePlan';
+import { rankTxt } from '../../../../shared/ranks';
+import type { Cadre, CadreService } from '../../../../shared/domain';
+import { serviceOf, type Reason } from '../../../../shared/cadreDuty';
+import { useNav, useStore } from '../../../shared/model';
+import { Button, GoLink, MonthGrid, Segmented, Strip, type GridSel } from '../../../shared/ui';
+import { usePersonRows, useSvcRows } from '../model/dutyRows';
+import { useDutyData } from '../model/useDutyData';
+import { useDutyWrite } from '../model/useDutyWrite';
+import { PersonMenu, SvcMenu } from './DutyMenus';
+import { DutySide } from './DutySide';
+import { DutyWhyDialog } from './DutyWhyDialog';
+
+const MODES = [
+  { value: 'person', label: 'Ανά άτομο' },
+  { value: 'svc', label: 'Ανά υπηρεσία' },
+];
+
+/** The legend of the cells and the hint under the grid. */
+function DutyLegend() {
+  return (
+    <>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would add border and legend styling to the legend */}
+      <div className="mg-legend" role="group" aria-label="Υπόμνημα">
+        <span>
+          <i className="mg-sw mg-duty">ΑΥ</i>Υπηρεσία του προγράμματος
+        </span>
+        <span>
+          <i className="mg-sw mg-seat">Σ</i>Υπηρεσία στρατιωτών (με το χέρι)
+        </span>
+        <span>
+          <i className="mg-sw mg-ka mg-faint">ΚΑ</i>Άδεια ή κατάσταση
+        </span>
+        <span>
+          <i className="mg-sw mg-no">✕</i>Δεν θέλει υπηρεσία
+        </span>
+        <span>
+          <i className="mg-sw mg-we" />
+          ΣΚ
+        </span>
+        <span>
+          <i className="mg-sw mg-hol" />
+          Αργία
+        </span>
+      </div>
+      <p className="mg-hint">
+        Κλικ σε κελί (ή σύρε σε μια γραμμή για πολλές μέρες): διάλεξε υπηρεσία ή «Βγάλε». Το ⚠ δείχνει άδεια,
+        περιορισμό, όριο, ανάπαυση ή διπλή υπηρεσία· αν το βάλεις, ζητά αιτία. Οι υπηρεσίες των στρατιωτών που έκανε με
+        το χέρι (Σ) μετρούν στο ίδιο όριο.
+      </p>
+    </>
+  );
+}
+
+/** The bar: month arrows, the two modes, and the two exports. */
+function DutyBar({
+  d,
+  w,
+  none,
+}: {
+  d: ReturnType<typeof useDutyData>;
+  w: ReturnType<typeof useDutyWrite>;
+  none: boolean;
+}) {
+  const { today } = useStore();
+  const nav = useNav();
+  const { ym, mode, filters, gf } = d;
+  const go = (n: number) =>
+    nav.set({ cmonth: shiftMonth(ym, n) === today.slice(0, 7) ? undefined : shiftMonth(ym, n) });
+  const noSvc = none ? 'Δεν υπάρχουν υπηρεσίες στελεχών' : undefined;
+  return (
+    <>
+      <div className="plan__bar">
+        <div className="plan__month">
+          <Button variant="outline" size="icon" aria-label="Προηγούμενος μήνας" onClick={() => go(-1)}>
+            ‹
+          </Button>
+          <b>{monthLabel(ym)}</b>
+          <Button variant="outline" size="icon" aria-label="Επόμενος μήνας" onClick={() => go(1)}>
+            ›
+          </Button>
+          {ym !== today.slice(0, 7) && (
+            <Button variant="ghost" size="sm" onClick={() => nav.set({ cmonth: undefined })}>
+              Σήμερα
+            </Button>
+          )}
+        </div>
+        <Segmented
+          small={true}
+          label="Προβολή"
+          value={mode}
+          onChange={(v: string) => nav.set({ cdm: v === 'svc' ? 'svc' : undefined })}
+          items={MODES}
+        />
+        <span style={{ flex: 1 }} />
+        <span className="duty__slot" data-slot="autofill" />
+        <Button
+          variant="outline"
+          disabled={!!w.xl || none}
+          why={noSvc}
+          onClick={() => w.exportXl(false)}
+          data-tip="Νέο Excel: ο μήνας ανά άτομο και ανά ημέρα"
+        >
+          {w.xl === 'xl' ? 'Δημιουργία…' : 'Βγάλε Excel'}
+        </Button>
+        <Button
+          variant="outline"
+          disabled={!!w.xl || none}
+          why={noSvc}
+          onClick={() => w.exportXl(true)}
+          data-tip="Άνοιγμα της εκτύπωσης (A4 οριζόντια, μία σελίδα φάρδος)"
+        >
+          {w.xl === 'print' ? 'Άνοιγμα…' : 'Εκτύπωση'}
+        </Button>
+      </div>
+      {filters.length > 1 && !none && (
+        <div className="plan__bar" style={{ marginTop: '-4px' }}>
+          <Strip role="group" aria-label="Ομάδες">
+            <button
+              type="button"
+              className="ui-chip"
+              aria-pressed={gf === 'all'}
+              onClick={() => nav.set({ cdg: undefined })}
+            >
+              Όλες
+            </button>
+            {filters.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                className="ui-chip"
+                aria-pressed={gf === f.id}
+                onClick={() => nav.set({ cdg: f.id })}
+              >
+                {f.label}
+              </button>
+            ))}
+          </Strip>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Props of `CadreDutyView`. `onInfo` opens «Στοιχεία υπηρεσιών» of a member. */
+export interface CadreDutyViewProps {
+  onInfo: (c: Cadre) => void;
+}
+
+/** The page body of the «Υπηρεσίες στελεχών» view. */
+export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
+  const { state } = useStore();
+  const d = useDutyData();
+  const { ym, mode, index, secs, check, visibleSecs, total, cfg, gf, dep } = d;
+  const w = useDutyWrite(ym);
+  const personRows = usePersonRows(visibleSecs, index, ym, dep, onInfo);
+  const svcRows = useSvcRows(index, gf, ym);
+  const days = index.days.map((x) => x.d);
+  const none = !cfg.groups.length;
+  const menu = (sel: GridSel, close: () => void): ReactNode => {
+    const ds = days.slice(sel.from, sel.to + 1);
+    if (mode === 'person') {
+      const c = state.cadreList.find((x) => x.id === sel.row);
+      if (!c) return null;
+      const remove = () => {
+        close();
+        const ids = (state.cadreDuties || []).filter((x) => x.cid === c.id && ds.includes(x.date)).map((x) => x.id);
+        w.removeIds(ids, rankTxt(c) + ' ' + c.last + ': βγήκαν οι υπηρεσίες ' + ds[0] + '–' + ds[ds.length - 1]);
+      };
+      return (
+        <PersonMenu
+          key={c.id + ds[0] + ds.length}
+          c={c}
+          days={ds}
+          onPick={(v: CadreService, r: Reason[]) => w.choose(c, v, ds, r, close)}
+          onRemove={remove}
+          onInfo={() => {
+            close();
+            onInfo(c);
+          }}
+        />
+      );
+    }
+    const v = serviceOf(cfg, sel.row)?.svc;
+    if (!v) return null;
+    return (
+      <SvcMenu
+        key={v.id + ds[0] + ds.length}
+        svc={v}
+        days={ds}
+        onPick={(c: Cadre, r: Reason[]) => w.choose(c, v, ds, r, close)}
+        onRemove={(ids: string[]) => {
+          close();
+          w.removeIds(ids, v.name + ': βγήκαν υπηρεσίες');
+        }}
+      />
+    );
+  };
+  const rows = mode === 'person' ? personRows : svcRows;
+  const nobody = rows.length === 0 || (mode === 'person' && !total && !secs.some((x) => x.kind === 'group'));
+  return (
+    <div className="plan duty" data-cadre-duty="">
+      <DutyBar d={d} w={w} none={none} />
+      {none ? (
+        <div className="ui-card empty">
+          Δεν έχουν οριστεί υπηρεσίες στελεχών. Φτιάξε ομάδες και υπηρεσίες (π.χ. ΑΥΔΜ, Πύλη) στις Ρυθμίσεις.{' '}
+          <GoLink view="templates" params={{ tab: 'cadreDuty' }}>
+            Άνοιξε τις Ρυθμίσεις
+          </GoLink>
+        </div>
+      ) : (
+        <div className="duty__main">
+          <div className="duty__grid">
+            {nobody ? (
+              <div className="ui-card empty">
+                Δεν υπάρχουν στελέχη στις ομάδες. Βάλε στελέχη σε ομάδα από τα «Στοιχεία υπηρεσιών» (κλικ στο όνομα, ή
+                στην καρτέλα του στελέχους).
+              </div>
+            ) : (
+              <MonthGrid
+                days={index.days}
+                rows={rows}
+                headLabel={mode === 'person' ? 'Στελέχη' : 'Υπηρεσίες'}
+                tailLabels={mode === 'person' ? ['Σ', 'Όριο', 'Μεταφ.'] : ['Σ', 'Κενά']}
+                label={'Υπηρεσίες στελεχών ' + monthLabel(ym)}
+                menu={menu}
+              />
+            )}
+            <DutyLegend />
+          </div>
+          <DutySide check={check} cfg={cfg} ym={ym} />
+        </div>
+      )}
+      {w.ask && (
+        <DutyWhyDialog
+          ask={w.ask}
+          onClose={() => w.setAsk(null)}
+          onSave={(why: string) => {
+            const a = w.ask;
+            w.setAsk(null);
+            if (a) w.assign(a.c, a.svc, a.days, why);
+          }}
+        />
+      )}
+    </div>
+  );
+}

@@ -2,3 +2,4 @@
 // Import from here only (the architecture test rejects deep imports from other layers).
 export { CadreDialog } from './ui/CadreDialog';
 export { StatusDialog } from './ui/StatusDialog';
+export { DutyPersonDialog, DOW_FULL, type DutyPersonDialogProps } from './ui/DutyPersonDialog';

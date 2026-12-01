@@ -33,6 +33,7 @@ export function useCadreSheet({ cid, list, onMove }: CadreSheetProps) {
   const [stFor, setStFor] = useState<{ abs?: CadreAbs; apal?: boolean } | null>(null);
   const [lvYear, setLvYear] = useState(Number(today.slice(0, 4)));
   const [del, setDel] = useState(false);
+  const [dutyDlg, setDutyDlg] = useState(false);
   const order: string[] = useMemo(
     () => list || orderedCadre(state.cadreList).map((x) => x.id),
     [list, state.cadreList],
@@ -42,6 +43,7 @@ export function useCadreSheet({ cid, list, onMove }: CadreSheetProps) {
     setEdit(false);
     setStFor(null);
     setDel(false);
+    setDutyDlg(false);
     const b = document.querySelector('.ui-sheet__body');
     if (b) b.scrollTop = 0;
   }, [cid]);
@@ -63,6 +65,8 @@ export function useCadreSheet({ cid, list, onMove }: CadreSheetProps) {
     setLvYear,
     del,
     setDel,
+    dutyDlg,
+    setDutyDlg,
     at,
     total,
     move,

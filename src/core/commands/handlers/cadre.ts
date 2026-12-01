@@ -272,6 +272,12 @@ export function handleDeleteCadre(s: AppState, c: CommandOf<'deleteCadre'>): Res
       ...(s.cadreNoDuty?.some((g) => g.cid === x.id)
         ? { cadreNoDuty: s.cadreNoDuty.filter((g) => g.cid !== x.id) }
         : {}),
+      ...(s.cadreDuties?.some((g) => g.cid === x.id)
+        ? { cadreDuties: s.cadreDuties.filter((g) => g.cid !== x.id) }
+        : {}),
+      ...(s.cadreDutyOf?.[x.id]
+        ? { cadreDutyOf: Object.fromEntries(Object.entries(s.cadreDutyOf).filter(([k]) => k !== x.id)) }
+        : {}),
     },
     text: 'Διαγράφηκε το στέλεχος ' + rankTxt(x) + ' ' + x.last,
     files: [HK()],

@@ -27,6 +27,7 @@ import { HeadsSection } from './heads/HeadsSection';
 import { ImportCard } from './sections/ImportCard';
 import { ListsCard } from './sections/ListsCard';
 import { RoomsCard } from './sections/RoomsCard';
+import { CadreDutyCard } from './sections/CadreDutyCard';
 import { CadreLeaveCard } from './sections/CadreLeaveCard';
 import { SettingsCard } from './sections/SettingsCard';
 import { SigsCard } from './sections/SigsCard';
@@ -55,6 +56,8 @@ function sectionBody(tab: string, templates: ReactNode) {
     <RoomsCard />
   ) : tab === 'duty' ? (
     <DutySection />
+  ) : tab === 'cadreDuty' ? (
+    <CadreDutyCard />
   ) : tab === 'lists' ? (
     <ListsCard />
   ) : tab === 'import' ? (
