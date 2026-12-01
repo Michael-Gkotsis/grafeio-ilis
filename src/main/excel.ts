@@ -16,8 +16,8 @@ import { norm, collator, upperOrd } from '../shared/text';
 import { fatherTxt, type AppState, type DutyKind } from '../shared/domain';
 import { live, rankTxt } from '../shared/ranks';
 import { bareOf, codeOf } from '../shared/codes';
-import { activePeople, allPosts, isHol, postBy } from '../shared/rules';
-import { dayCell } from '../shared/dayCell';
+import { allPosts, isHol, postBy } from '../shared/rules';
+import { dayCell, monthPeople } from '../shared/dayCell';
 import { checkColsOf, checkFormsOf, checkOwnCols, checkOwnOf } from '../shared/checkCols';
 import { colName, fitBook, sheetSafe } from './xlsx';
 import { fileNameOf } from '../shared/fileNames';
@@ -77,7 +77,7 @@ export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
   const rost = rosterCodes(s, ym);
   const codeAt = (p: { id: number; cid?: string }, d: ISODate) => [...(per.get(p.id)?.get(d)?.map(v => v.code) || []), ...(p.cid ? rost.get(p.cid)?.get(d) || [] : [])].join('/') || undefined;
   // στελέχη που έκαναν υπηρεσία τον μήνα (Michael, 26/10): μετά τους στρατιώτες, με βαθμό
-  const people = [...activePeople(s).slice().sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || collator.compare(a.last, b.last)), ...checkCadres(s, rost, pid => per.has(pid))];
+  const people = [...monthPeople(s, days).sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || collator.compare(a.last, b.last)), ...checkCadres(s, rost, pid => per.has(pid))];
   // πρώτα οι τιμές όλων (χωρίς να γράφεται τίποτα στο φύλλο): από τα σύνολα φαίνεται ποιες στήλες υπηρεσιών έχουν υπηρεσίες τον μήνα
   const ls = live(s);
   const built = people.map((p, i) => {
@@ -93,7 +93,7 @@ export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
         nDuty += countOf(s.dutyOnce, d, p.cid ? onceKeyOfCadre(p.cid) : onceKeyOfPid(p.id), n);   // «Μετρά για 1»: η μέρα με 2+ υπηρεσίες μετρά μία
       }
       // υπηρεσία, αλλιώς λόγος απουσίας (Κ.Α, ΑΝ.ΑΔ, Ε.Υ…, ΠΡΟΑΝ.): ίδιος κανόνας με την οθόνη (shared/dayCell.ts)
-      head.push(dayCell(s, ls, p.id, d, code).text);
+      head.push(dayCell(s, ls, p.id, d, code, p).text);
     }
     return { head, room: p.room ?? '', nDuty, hol, c, o };
   });

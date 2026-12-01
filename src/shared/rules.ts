@@ -3,7 +3,7 @@ import { HK } from './unit';
 import { isUnit, leavingBlock } from './mode';
 import { collator, upper } from './text';
 import { addDays, daysBetween, dm, dmy, greekHolidays, isWeekend, parseD, weekday, DOW_FULL, type ISODate } from './dates';
-import { cadreAbsOf, guessHk, hkClaimOf, hkOfRank, hkRowList, hkRowsOf, HK_COL_KEY, absKeysOf, hkColsOf, isAbsCol, isKolCol, kolKeysOf, isAway, svcAbsent, svcColOf, svcDefault, isEpopOrigin, LEAVE_AWAY_NO_COL, LEAVE_NO_COL, leaveCol, typeHkOf, leaveMode, leaveNameKey, live, medNote, medNoteXl, medWarns, notesOf, noDutyOf, originRow, statusLbl, type UserLists } from './ranks';
+import { apsMove, cadreAbsOf, guessHk, hkClaimOf, hkOfRank, hkRowList, hkRowsOf, HK_COL_KEY, absKeysOf, hkColsOf, isAbsCol, isKolCol, kolKeysOf, isAway, svcAbsent, svcColOf, svcDefault, isEpopOrigin, LEAVE_AWAY_NO_COL, LEAVE_NO_COL, leaveCol, typeHkOf, leaveMode, leaveNameKey, live, medNote, medNoteXl, medWarns, notesOf, noDutyOf, originRow, statusLbl, type UserLists } from './ranks';
 import { siAllows, siIsUnarmed, siOf } from './si';
 import { STAT_ROWS, statDefault, statIsUnarmed, statNoOut, statOn, type StatCell } from './stat';
 import { backBy, hasTimes, mins } from './hours';
@@ -1848,7 +1848,7 @@ export function svcAwayOf(s: AppState, ss: Status[], dc: DutyCol | undefined, da
 function soldierCol(s: AppState, ss: Status[], dc: DutyCol | undefined, date: ISODate, at: number, noCol?: Status[]): string | null {
   const lists = s.settings.lists;
   const abs = ss.find(x => isAway(x, lists) && TYPES[x.type].hkai);
-  if (abs) { const lc = abs.type === 'LEAVE' ? leaveCol(abs.kind, lists) : typeHkOf(abs.type, lists)!; if (lc === LEAVE_AWAY_NO_COL) noCol?.push(abs);   // απών στην εφαρμογή, σε καμία στήλη (Michael, 3/11)
+  if (abs) { const lc = abs.type === 'LEAVE' ? leaveCol(abs.kind, lists) : apsMove(abs, lists) || typeHkOf(abs.type, lists)!; if (lc === LEAVE_AWAY_NO_COL) noCol?.push(abs);   // απών στην εφαρμογή, σε καμία στήλη (Michael, 3/11)· η κίνηση δύναμης με λόγο που μένει σε δύναμη παίρνει τη στήλη του λόγου (apsMove, Michael, 1/12)
     return lc === LEAVE_NO_COL || lc === LEAVE_AWAY_NO_COL ? null : lc; }
   const kol = kolMinus(ss, date, at, lists), kc = kol && (kol.type === 'LEAVE' ? leaveCol(kol.kind, lists) : kolHk(kol, lists));   // άδεια δικού σου είδους με στήλη κωλυομένων: σαν δήλωση κωλυόμενου με αφαίρεση (Michael, 3/11)   // hkCol '-' (Michael, 29/10): σαν να μην υπήρχε η δήλωση ως προς τη στήλη
   // υπηρεσία εκτός στρατοπέδου: μετρά απούσα μόνο αν δεν υπερισχύει κάτι άλλο (απουσία: επάνω, κωλυόμενος, ΣΤΕΠ)· αλλιώς όπως πάντα. Η έξοδος/ΔΝ δεν μετρά στην ΗΚΑΙ

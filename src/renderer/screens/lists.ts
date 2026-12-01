@@ -11,7 +11,7 @@ import { isUnit } from '../../shared/mode';
 import { requestLeave } from '../pending';
 import { collator, normGreek, upper } from '../../shared/text';
 import { CADRE_ABS, TYPES, type Person, type TypeKey } from '../../shared/domain';
-import { OWN_COL_TAG, hkColsOf, leaveColOpts, LEAVE_NO_COL, LIST_BASE, LIST_NAME, MED_LIKE, cadreAbsOf, cadreLeaveKey, guessHk, hkCadreRows, hkRowsOf, siUnarmed, itemKey, itemName, leaveCol, leaveEffect, leaveKey, leaveNameKey, listRows, rankTxt, weaponBack, type LeaveText, type ListId, type ListItem, type ListRow, type UserLists } from '../../shared/ranks';
+import { MOVE_CODE_MAX, OWN_COL_TAG, hkColsOf, leaveColOpts, moveChoice, moveCodeDefault, moveColOpts, moveEffect, LEAVE_NO_COL, LIST_BASE, LIST_NAME, MED_LIKE, cadreAbsOf, cadreLeaveKey, guessHk, hkCadreRows, hkRowsOf, siUnarmed, itemKey, itemName, leaveCol, leaveEffect, leaveKey, leaveNameKey, listRows, rankTxt, weaponBack, type LeaveText, type ListId, type ListItem, type ListRow, type UserLists } from '../../shared/ranks';
 import { PLAN_CODE_MAX, planCode, planCodeSet } from '../../shared/cadrePlan';
 import { cadreLeaveHk, hkRange, leaveDest, leaveHk } from '../../shared/hkaiText';
 import { HK_A, HK_K, hkRankOf, personMap } from '../../shared/rules';
@@ -20,7 +20,7 @@ import { punAcc, punMax } from '../../shared/punish';
 
 const IDS: ListId[] = ['soldierRanks', 'cadreRanks', 'origins', 'specs', 'eids', 'religions', 'medKinds', 'punKinds', 'leaveKinds', 'cadreAbs', 'weaponTypes', 'weaponOut', 'siUnarmed', 'subUnits', 'moveWhys'];
 const HELP = (): Record<ListId, string> => ({
-  moveWhys: 'Στο «Λόγος» της Κίνησης δύναμης (καρτέλα στρατιώτη, λειτουργία μονάδας). Οι βασικοί (Μετάθεση, Απόσπαση, Απόλυση) μένουν πάντα· ό,τι γράφεις στο «Άλλο…» μπορεί να μπει εδώ.',
+  moveWhys: 'Στο «Λόγος» της Κίνησης δύναμης (καρτέλα στρατιώτη, λειτουργία μονάδας). Οι βασικοί (Μετάθεση, Απόσπαση, Απόλυση) μένουν πάντα· ό,τι γράφεις στο «Άλλο…» μπορεί να μπει εδώ. Για κάθε δικό σου λόγο διαλέγεις «Μετρά ως / Στήλη ' + HK() + '»: «Απών, πουθενά» (προεπιλογή: μένει σε δύναμη, απών στη Δύναμη και στο Σήμερα, σε καμία στήλη της ' + HK() + '), μια στήλη απόντων της ' + HK() + ' (και γραμμή «ΣΕ <ΛΟΓΟΣ> (<ΠΟΥ>)» στο 6. ΛΟΙΠΑ), «Παρών» ή «Εκτός δύναμης» (όπως πάντα: 2. ΔΙΑΓΡΑΦΕΣ). Όσο λείπει δεν μπαίνει σε υπηρεσίες ούτε βγαίνει έξοδο. Ο «Κωδικός» γράφεται στο Ημερολόγιο κωλυομένων και στον Έλεγχο υπηρεσιών τις μέρες που λείπει. Οι κινήσεις που έχουν ήδη γίνει μένουν όπως ήταν.',
   eids: 'Στο πεδίο «Ειδικότητα» της καρτέλας στοιχείων (στρατιώτη και στελέχους), ως φίλτρο στο Προσωπικό και στα Έντυπα και ως στήλη στα Έντυπα. Είναι άλλο πράγμα από το Ο/Σ (όπλο/σώμα). Δεν επηρεάζει υπηρεσίες, έξοδο ή ΗΚΑΙ και δεν γράφεται στο Excel του Δυναμολογίου. Γράφεται με κεφαλαία· ό,τι κρύψεις δεν προτείνεται πια, αλλά μένει σε όσους το έχουν.',
   religions: 'Στο πεδίο «Θρήσκευμα» της καρτέλας στοιχείων (στρατιώτη και στελέχους), ως φίλτρο στο Προσωπικό και στα Έντυπα και ως στήλη στα Έντυπα. Δεν επηρεάζει υπηρεσίες, έξοδο ή ΗΚΑΙ. Πρόσθεσε ό,τι χρειάζεσαι, π.χ. «Ορθόδοξος Μουσουλμάνος»· ό,τι κρύψεις δεν προτείνεται πια, αλλά μένει σε όσους το έχουν.',
   subUnits: 'Μόνο στη λειτουργία μονάδας. Στο πεδίο «Λόχος / Ίλη» του στρατιώτη (νέος στρατιώτης, Γρήγορη εισαγωγή, καρτέλα) και στο Δυναμολόγιο, όπου υπάρχει στήλη και φίλτρο. Γράψε τα ονόματα όπως τα θες, π.χ. 1ος ΛΟΧΟΣ, 4η ΙΛΗ. Με τα βέλη αλλάζει η σειρά, με το «Μετονομασία» αλλάζει το όνομα και στους στρατιώτες που το έχουν. Όποιο το έχει κάποιος δεν σβήνεται, μόνο κρύβεται.',
@@ -47,18 +47,22 @@ const pickOf = (id: ListId, lists?: UserLists): Pick | undefined => (id === 'sol
   : id === 'cadreRanks' ? { f: 'hk', label: 'Γραμμή στην ' + HK(), opts: rowsOf(hkCadreRows(lists)) } : PICK(lists)[id]);
 const PICK = (lists?: UserLists): Partial<Record<ListId, Pick>> => ({
   leaveKinds: { f: 'col', label: 'Στήλη στην ' + HK(), opts: leaveColOpts(lists) },
+  moveWhys: { f: 'col', label: 'Μετρά ως / Στήλη ' + HK(), opts: moveColOpts(lists, HK()) },
   cadreAbs: { f: 'col', label: 'Στήλη στην ' + HK(), opts: [['', 'Μόνο στη λίστα (δεν μετρά)'], ...hkColsPick(lists)] }
 });
 // ιατρικά: «ΕΛ.ΓΥΜΝ» και «ΕΛ ΓΥΜΝ» είναι το ίδιο, όπως στο Excel
 const keyOf = (id: ListId) => (id === 'medKinds' ? (v: string) => itemKey(v).replace(/[^Α-ΩA-Z0-9]/g, '') : itemKey);
 // κωδικός ημερολογίου: με τελεία ή κάθετο, όπως Κ.Α, Ε.Υ, για να μη μοιάζει με κωδικό υπηρεσίας
 const codeOk = (c: string) => !c || (/[./]/.test(c) && c.length <= 8 && !/[,"]/.test(c));
+// κωδικός λόγου κίνησης: ως 8 χαρακτήρες, χωρίς τελεία (ΣΧΟΛ, ΝΟΣΗ401)
+const moveCodeOk = (c: string) => c.length <= MOVE_CODE_MAX && !/[,"]/.test(c);
 // τι ισχύει για ένα στοιχείο (βασικό ή δικό σου), όπως το βλέπει η εφαρμογή
 function current(id: ListId, r: ListItem, lists: UserLists): string {
   switch (id) {
     case 'soldierRanks': return hkRankOf(r.name, lists);
     case 'cadreRanks': return guessHk(r.name, lists);
     case 'leaveKinds': return leaveCol(r.name, lists);
+    case 'moveWhys': return moveChoice(r.name, lists);
     case 'cadreAbs': return CADRE_ABS.find(x => x[1] === r.name)?.[2] ?? (r.col || '');
     default: return '';
   }
@@ -119,12 +123,13 @@ export function ListsCard() {
     if (!n) return;
     if (/[,"]/.test(n)) { setErr('Χωρίς κόμμα ή εισαγωγικά: το Excel τα χρησιμοποιεί για να χωρίζει τις τιμές της λίστας.'); return; }
     if (id === 'siUnarmed' && normGreek(n).replace(/[^Α-ΩA-Z0-9]/g, '').length < 2) { setErr('Γράψε ολόκληρο το Σ.Ι. (π.χ. Ι5): ένα γράμμα μόνο θα έκανε άοπλους σχεδόν όλους.'); return; }
+    if (id === 'moveWhys' && !moveCodeOk(cd)) { setErr('Ο κωδικός θέλει ως ' + MOVE_CODE_MAX + ' χαρακτήρες, χωρίς κόμμα και εισαγωγικά.'); return; }
     if ((id === 'medKinds' || id === 'leaveKinds') && !codeOk(cd)) { setErr('Ο κωδικός θέλει τελεία ή κάθετο, π.χ. Ε.Γ, για να μη μοιάζει με κωδικό υπηρεσίας (ως 8 χαρακτήρες).'); return; }
     const k = itemKey(n); const same = rows.find(r => key(r.name) === key(n));
     if (same && !same.hidden) { setErr('Το «' + same.name + '» υπάρχει ήδη στη λίστα.'); return; }
     const m = Math.floor(+max); if (max.trim() && !(m > 0)) { setErr('Οι ανώτατες ημέρες θέλουν αριθμό πάνω από 0 (ή άφησέ το κενό).'); return; }
     // νέο ιατρικό: βασικός τύπος ΕΑΡΒ (χωρίς περιορισμούς), τι κάνει ορίζεται στις Υπηρεσίες και αργίες
-    const item0: ListItem = { name: n, ...(pick && curChoice ? { [pick.f]: curChoice } : {}), ...(id === 'medKinds' ? { like: 'EARV' as TypeKey, ...(warn && !note ? { warn: true } : {}), ...(note ? { note: true, ...(nBadge ? { noteBadge: true } : {}), ...(nXl ? { noteXl: true } : {}) } : {}) } : {}), ...(id === 'punKinds' && acc.trim() ? { acc: acc.trim() } : {}), ...(id === 'punKinds' && m > 0 ? { max: m } : {}), ...((id === 'medKinds' || id === 'leaveKinds') && cd ? { code: cd } : {}), ...(id === 'leaveKinds' && curChoice === LEAVE_NO_COL ? { ...(lduty ? { duty: true } : {}), ...(lout ? { out: true } : {}) } : {}), ...(id === 'weaponOut' && back.trim() ? { back: back.trim().replace(/\s+/g, ' ').toUpperCase() } : {}) };
+    const item0: ListItem = { name: n, ...(pick && curChoice ? { [pick.f]: curChoice } : {}), ...(id === 'medKinds' ? { like: 'EARV' as TypeKey, ...(warn && !note ? { warn: true } : {}), ...(note ? { note: true, ...(nBadge ? { noteBadge: true } : {}), ...(nXl ? { noteXl: true } : {}) } : {}) } : {}), ...(id === 'punKinds' && acc.trim() ? { acc: acc.trim() } : {}), ...(id === 'punKinds' && m > 0 ? { max: m } : {}), ...((id === 'medKinds' || id === 'leaveKinds' || id === 'moveWhys') && cd ? { code: cd } : {}), ...(id === 'leaveKinds' && curChoice === LEAVE_NO_COL ? { ...(lduty ? { duty: true } : {}), ...(lout ? { out: true } : {}) } : {}), ...(id === 'weaponOut' && back.trim() ? { back: back.trim().replace(/\s+/g, ' ').toUpperCase() } : {}) };
     const item = JSON.parse(JSON.stringify(item0)) as ListItem;   // χωρίς κενά πεδία
     // κρυμμένο: ξαναφαίνεται (κι αν είναι δικό σου, με ό,τι διάλεξες τώρα)
     const next0 = withList(u => {
@@ -163,7 +168,7 @@ export function ListsCard() {
   // «μόνο σημείωση» ενός ιατρικού (Michael, 4/11): η σημείωση δεν προειδοποιεί, οπότε το «μόνο προειδοποίηση» σβήνει
   const setNoteOf = (r: ListRow, on: boolean) => save(withList(u => { u.add = u.add.map(x => { if (itemKey(x.name) !== itemKey(r.name)) return x; const y: ListItem = { ...x, note: true }; if (on) delete y.warn; else { delete y.note; delete y.noteBadge; delete y.noteXl; } return y; }); }), r.name + ': ' + (on ? 'μόνο σημείωση' : 'όχι πια μόνο σημείωση'));
   const setNoteFlag = (r: ListRow, f: 'noteBadge' | 'noteXl', on: boolean) => save(withList(u => { u.add = u.add.map(x => { if (itemKey(x.name) !== itemKey(r.name)) return x; const y: ListItem = { ...x, [f]: true }; if (!on) delete y[f]; return y; }); }), r.name + ': ' + (f === 'noteBadge' ? (on ? 'φαίνεται και σαν σήμα στις οθόνες' : 'δεν φαίνεται σαν σήμα') : (on ? 'γράφεται και στο Excel ΕΑ-ΕΥ' : 'δεν γράφεται στο Excel ΕΑ-ΕΥ')));
-  const setCodeOf = (r: ListRow, v: string) => { const c = v.trim().toUpperCase(); if (c === (r.code || '')) return; if (!codeOk(c)) { setErr('Ο κωδικός του «' + r.name + '» θέλει τελεία ή κάθετο, π.χ. Ε.Γ.'); return; } setErr(null); setRow(r, 'code', c, c ? 'κωδικός ' + c : 'κωδικός του βασικού'); };
+  const setCodeOf = (r: ListRow, v: string) => { const c = v.trim().toUpperCase(); if (c === (r.code || '')) return; if (id === 'moveWhys' ? !moveCodeOk(c) : !codeOk(c)) { setErr('Ο κωδικός του «' + r.name + '» θέλει τελεία ή κάθετο, π.χ. Ε.Γ.'); return; } setErr(null); setRow(r, 'code', c, c ? 'κωδικός ' + c : 'κωδικός του βασικού'); };
   // Λ5: «Κωδικός στο Πρόγραμμα αδειών» ανά κατάσταση στελέχους (βασική ή δική σου)· κενό = προεπιλεγμένος
   const planKeyOf = (r: ListRow) => cadreAbsOf(r.name, lists)?.[0] || r.name;
   const setPlanCode = (r: ListRow, v: string) => {
@@ -184,6 +189,7 @@ export function ListsCard() {
     }
     if (id === 'medKinds') { const t = TYPES[MED_LIKE.find(k => TYPES[k].label === r.name) || 'EA']; return t.long + (t.code ? ' · κωδικός ' + t.code : ''); }
     if (id === 'leaveKinds') return leaveEffect(r.name, lists, HK());
+    if (id === 'moveWhys') return moveEffect(r.name, lists, HK());
     return pick ? HK() + ': ' + optLbl(pick, current(id, r, lists)) : '';
   };
 
@@ -221,6 +227,10 @@ export function ListsCard() {
           <label className="ui-checkrow"><input type="checkbox" className="ui-check" checked=${!!r.out} onChange=${(e: any) => setFlag(r, 'out', e.target.checked)}/> Βγαίνει έξοδο</label>`}
         <input key=${r.name + '|' + (r.code || '')} className="ui-input" style=${{ width: '110px' }} aria-label=${'Κωδικός στον Έλεγχο υπηρεσιών: ' + r.name} data-tip="Κωδικός στις μέρες του Excel «Έλεγχος υπηρεσιών». Κενό = το όνομα του είδους" placeholder=${upper(r.name).slice(0, 8)} defaultValue=${r.code || ''} onBlur=${(e: any) => setCodeOf(r, e.target.value)} onKeyDown=${(e: any) => { if (e.key === 'Enter') e.target.blur(); }}/>
       </div>`}
+      ${id === 'moveWhys' && !r.builtin && !r.hidden && html`<div className="lists__lt">
+        <span className="lists__prev"><b>${moveEffect(r.name, lists, HK())}</b></span>
+        <input key=${r.name + '|' + (r.code || '')} className="ui-input" style=${{ width: '110px' }} maxLength=${MOVE_CODE_MAX} aria-label=${'Κωδικός στα πλέγματα: ' + r.name} data-tip="Κωδικός στο Ημερολόγιο κωλυομένων και στον Έλεγχο υπηρεσιών τις μέρες που λείπει. Κενό = από το όνομα" placeholder=${moveCodeDefault(r.name)} defaultValue=${r.code || ''} onBlur=${(e: any) => setCodeOf(r, e.target.value)} onKeyDown=${(e: any) => { if (e.key === 'Enter') e.target.blur(); }}/>
+      </div>`}
       ${id === 'leaveKinds' && !r.hidden && html`<${LeaveTextEdit} key=${'lt|' + r.name + '|' + (lists.leaveText?.[leaveNameKey(r.name)]?.t || '')} lk=${leaveNameKey(r.name)} name=${r.name} st=${{ type: 'LEAVE' as const, kind: r.name }} auto=${leaveHk({ type: 'LEAVE', kind: r.name })} lists=${lists} save=${saveLeaveText}/>`}
       ${id === 'cadreAbs' && !r.hidden && ['ka', 'eid', 'an'].includes(current(id, r, lists)) && html`<${LeaveTextEdit} key=${'lt|' + r.name + '|' + (lists.leaveText?.[cadreLeaveKey(cadreAbsOf(r.name, lists)![0])]?.t || '')} lk=${cadreLeaveKey(cadreAbsOf(r.name, lists)![0])} name=${r.name} cadre=${{ kind: r.name, label: cadreAbsOf(r.name, lists)![1] }} auto=${cadreLeaveHk(r.name, cadreAbsOf(r.name, lists)![1])} lists=${lists} save=${saveLeaveText}/>`}
       ${who === key(r.name) && html`<${WhoHas} e=${used.get(key(r.name))}/>`}
@@ -239,6 +249,7 @@ export function ListsCard() {
         <div className="field" style=${{ flex: 'none' }}><label className="ui-checkrow" style=${{ height: '38px' }}><input type="checkbox" className="ui-check" checked=${lout} onChange=${(e: any) => setLout(e.target.checked)}/> Βγαίνει έξοδο</label></div>`}
       ${id === 'leaveKinds' && html`<div className="field" style=${{ maxWidth: '130px' }}><label className="field__label" htmlFor="ls-k">Κωδικός</label><input id="ls-k" className="ui-input" placeholder="π.χ. Α.Ι" value=${code} onChange=${(e: any) => { setCode(e.target.value); setErr(null); }} onKeyDown=${(e: any) => { if (e.key === 'Enter') add(); }}/></div>`}
       ${id === 'leaveKinds' && html`<div className="field"><label className="field__label" htmlFor="ls-t">Κείμενο στην ${HK()}</label><input id="ls-t" className="ui-input" placeholder=${n ? leaveHk({ type: 'LEAVE', kind: n }) : 'κενό = αυτόματο'} value=${ltext} onChange=${(e: any) => setLtext(e.target.value)} onKeyDown=${(e: any) => { if (e.key === 'Enter') add(); }}/></div>`}
+      ${id === 'moveWhys' && html`<div className="field" style=${{ maxWidth: '130px' }}><label className="field__label" htmlFor="ls-k">Κωδικός</label><input id="ls-k" className="ui-input" maxLength=${MOVE_CODE_MAX} placeholder=${n ? moveCodeDefault(n) : 'π.χ. ΣΧΟΛ'} value=${code} onChange=${(e: any) => { setCode(e.target.value); setErr(null); }} onKeyDown=${(e: any) => { if (e.key === 'Enter') add(); }}/></div>`}
       ${id === 'weaponOut' && html`<div className="field"><label className="field__label" htmlFor="ls-b">Λόγος εισαγωγής</label><input id="ls-b" className="ui-input" placeholder=${n ? 'ΛΗΞ ' + n : 'π.χ. ΛΗΞ ΦΡΟΥΡΑΣ'} value=${back} onChange=${(e: any) => setBack(e.target.value)} onKeyDown=${(e: any) => { if (e.key === 'Enter') add(); }}/></div>`}
       ${id === 'medKinds' && html`<div className="field" style=${{ maxWidth: '130px' }}><label className="field__label" htmlFor="ls-k">Κωδικός</label><input id="ls-k" className="ui-input" placeholder="π.χ. Ε.Γ" value=${code} onChange=${(e: any) => { setCode(e.target.value); setErr(null); }} onKeyDown=${(e: any) => { if (e.key === 'Enter') add(); }}/></div>
         <div className="field" style=${{ flex: 'none' }}><label className="ui-checkrow" style=${{ height: '38px' }}><input id="ls-w" type="checkbox" className="ui-check" checked=${warn && !note} disabled=${note} onChange=${(e: any) => setWarn(e.target.checked)}/> Μόνο προειδοποίηση</label></div>

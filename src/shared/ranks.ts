@@ -326,12 +326,64 @@ export function leaveMode(st: Pick<Status, 'type' | 'kind'>, lists?: UserLists):
 }
 // Απών; Όπως το TYPES[...].away, εκτός από την άδεια δικού σου είδους που μετρά κωλυόμενη ή παρούσα
 export const isAway = (st: Pick<Status, 'type' | 'kind'>, lists?: UserLists): boolean =>
-  !!TYPES[st.type].away && (st.type !== 'LEAVE' || leaveMode(st, lists) === 'away');
+  !!TYPES[st.type].away && (st.type !== 'LEAVE' || leaveMode(st, lists) === 'away') && !(st.type === 'APS' && st.kind && apsMove(st, lists) === LEAVE_NO_COL);
 // Άδεια «Πουθενά» (παρούσα): μπαίνει σε υπηρεσίες / βγαίνει έξοδο μόνο αν το όρισες· οι άλλες καταστάσεις όπως τα TYPES
 export const noDutyOf = (st: Pick<Status, 'type' | 'kind'>, lists?: UserLists): boolean =>
   !!TYPES[st.type].noDuty && !(st.type === 'LEAVE' && leaveMode(st, lists) === 'present' && ownLeave(st.kind, lists)?.duty);
 export const noOutOf = (st: Pick<Status, 'type' | 'kind'>, lists?: UserLists): boolean =>
   !!TYPES[st.type].noOut && !(st.type === 'LEAVE' && leaveMode(st, lists) === 'present' && ownLeave(st.kind, lists)?.out);
+// ---------------------------------------------------------------------------
+// Λόγοι κίνησης που μένουν σε δύναμη (Michael, 1/12): ένας δικός σου λόγος κίνησης (ListItem.col) λέει πώς μετρά ο στρατιώτης όσο λείπει:
+// στήλη απόντων της ΗΚΑΙ (απών εκεί) · '-a' «Απών, πουθενά στην ΗΚΑΙ» (προεπιλογή των νέων) · '-' «Παρών» · 'out' «Εκτός δύναμης» (το παλιό:
+// 2. ΔΙΑΓΡΑΦΕΣ). Όσοι λόγοι δεν έχουν col (παλιοί) και οι βασικοί ΜΕΤΑΘΕΣΗ/ΑΠΟΛΥΣΗ είναι «Εκτός δύναμης». Η ΑΠΟΣΠΑΣΗ μένει όπως ήταν.
+// Αν μείνει σε δύναμη, γράφεται κατάσταση APS με kind = ο λόγος· κωδικός στα πλέγματα: ListItem.code (κενό = από το όνομα).
+// ---------------------------------------------------------------------------
+export const MOVE_OUT = 'out';
+export const MOVE_CODE_MAX = 8;
+// ο δικός σου λόγος κίνησης (όχι οι βασικοί)
+export function moveItem(why: string | undefined, lists?: UserLists): ListItem | undefined {
+  const k = itemKey(why || ''); if (!k || MOVE_WHYS.some(b => itemKey(b) === k)) return undefined;
+  return userItem(lists, 'moveWhys', why);
+}
+// τι διάλεξες για τον λόγο: στήλη απόντων, '-a', '-' ή 'out'· άκυρη στήλη (π.χ. σβήστηκε η δική σου) = '-a'
+export function moveChoice(why: string | undefined, lists?: UserLists): string {
+  const c = moveItem(why, lists)?.col; if (!c) return MOVE_OUT;
+  return c === MOVE_OUT || c === LEAVE_NO_COL || c === LEAVE_AWAY_NO_COL || isAbsCol(c, lists) ? c : LEAVE_AWAY_NO_COL;
+}
+export const moveStays = (why: string | undefined, lists?: UserLists): boolean => moveChoice(why, lists) !== MOVE_OUT;
+// ο κωδικός που προτείνεται από το όνομα: η πρώτη λέξη ως 4 γράμματα, και οι αριθμοί που ακολουθούν (ΣΧΟΛΕΙΟ → ΣΧΟΛ, ΝΟΣΗΛΕΙΑ ΣΕ 401 → ΝΟΣΗ401)
+export function moveCodeDefault(name: string): string {
+  const w = upper(name).replace(/[^Α-ΩA-Z0-9 ]/g, ' ').split(' ').filter(Boolean); if (!w.length) return '';
+  return (w[0].slice(0, 4) + w.slice(1).filter(x => /^\d+$/.test(x)).join('')).slice(0, MOVE_CODE_MAX);
+}
+// ο κωδικός του λόγου στα πλέγματα (Ημερολόγιο κωλυομένων, Έλεγχος υπηρεσιών): αυτός που έγραψες· χωρίς, για λόγο που μένει σε δύναμη ο προτεινόμενος· «Εκτός δύναμης» χωρίς κωδικό: κενό (= «-»)
+export function moveCode(why: string | undefined, lists?: UserLists): string {
+  const it = moveItem(why, lists); if (!it) return '';
+  const c = upper(it.code || '').trim(); if (c) return c;
+  return moveChoice(why, lists) === MOVE_OUT ? '' : moveCodeDefault(it.name);
+}
+// η κατάσταση APS που φτιάχνει μια κίνηση με λόγο που μένει σε δύναμη (kind = ο λόγος)· η ΑΠΟΣΠΑΣΗ και οι παλιές δεν έχουν kind
+export function apsMove(st: Pick<Status, 'type' | 'kind'>, lists?: UserLists): string | undefined {
+  if (st.type !== 'APS' || !st.kind?.trim()) return undefined;
+  const c = moveChoice(st.kind, lists); return c === MOVE_OUT ? undefined : c;
+}
+// η στήλη απόντων της ΗΚΑΙ μιας τέτοιας κατάστασης (null: πουθενά ή παρών)
+export const apsMoveCol = (st: Pick<Status, 'type' | 'kind'>, lists?: UserLists): string | null => { const c = apsMove(st, lists); return c && isAbsCol(c, lists) ? c : null; };
+// οι επιλογές «Μετρά ως / Στήλη ΗΚΑΙ» του λόγου: η προεπιλογή πρώτη
+export function moveColOpts(lists?: Pick<UserLists, 'hkCols'> | null, hk = 'ΗΚΑΙ'): [string, string][] {
+  const own = hkColsOf(lists).filter(x => x.grp === 'abs');
+  return [[LEAVE_AWAY_NO_COL, 'Απών, πουθενά στην ' + hk], ...HK_A.map(([k, , full]) => [k, 'Απ.: ' + full] as [string, string]), ...own.map(x => [x.key, 'Απ.: ' + x.name + OWN_COL_TAG] as [string, string]), [LEAVE_NO_COL, 'Παρών'], [MOVE_OUT, 'Εκτός δύναμης (2. ΔΙΑΓΡΑΦΕΣ)']];
+}
+// Τι κάνει ένας λόγος κίνησης, σε μία γραμμή
+export function moveEffect(why: string | undefined, lists?: UserLists, hk = 'ΗΚΑΙ'): string {
+  if (itemKey(why || '') === itemKey('ΑΠΟΣΠΑΣΗ')) return 'Μένει σε δύναμη ως απών, στη στήλη «Αποσπασμένοι σε άλλη μονάδα» της ' + hk;
+  const c = moveChoice(why, lists), code = moveCode(why, lists);
+  if (c === MOVE_OUT) return 'Εκτός δύναμης: γράφεται στις 2. ΔΙΑΓΡΑΦΕΣ της ' + hk + (code ? ' · κωδικός ' + code : '');
+  const tail = ' · χωρίς υπηρεσίες και έξοδο · κωδικός ' + code;
+  if (c === LEAVE_NO_COL) return 'Μένει σε δύναμη, παρών, σε καμία στήλη της ' + hk + tail;
+  if (c === LEAVE_AWAY_NO_COL) return 'Μένει σε δύναμη, απών στην εφαρμογή, σε καμία στήλη της ' + hk + tail;
+  return 'Μένει σε δύναμη, απών, στην ' + hk + ' στη στήλη ' + hkColShortOf(c, lists) + ' (και γραμμή στο 6. ΛΟΙΠΑ)' + tail;
+}
 // Τι κάνει ένα είδος άδειας, σε μία γραμμή (Λίστες › Είδη άδειας): hk = το όνομα της ΗΚΑΙ στη μονάδα
 export function leaveEffect(kind: string | undefined, lists?: UserLists, hk = 'ΗΚΑΙ'): string {
   const m = leaveMode({ type: 'LEAVE', kind }, lists), col = leaveCol(kind, lists), short = hkColShortOf(col, lists);
@@ -418,6 +470,7 @@ export const notesOf = (statuses: Status[], lists: UserLists | undefined): Statu
 // Όνομα κατάστασης σε σήματα και λίστες: η ποινή με το είδος της, το δικό σου ιατρικό με το όνομά του
 export function statusLbl(s: Pick<Status, 'type' | 'kind'> & { note?: string }, lists?: UserLists): string {
   if (s.type === 'PUN') return upper(s.kind || TYPES.PUN.label);   // οι ποινές με κεφαλαία παντού (Michael, 13/10)
+  if (s.type === 'APS' && apsMove(s, lists)) return s.kind!.trim();   // «ΣΧΟΛΕΙΟ» αντί για «Απόσπαση»
   if (s.type === 'KOL') return TYPES.KOL.label + (s.note?.trim() ? ': ' + s.note.trim() : '');   // ο κωλυόμενος με το «τι υπηρεσία» που έγραψες
   // η άδεια με το είδος της όπως το έγραψες, «ΚΑ» μόνο η Κανονική (Michael, 3/11: τα δικά μου είδη δεν γράφονται «ΚΑ»)
   if (s.type === 'LEAVE') { const k = s.kind?.trim(); if (k && leaveNameKey(k) !== leaveNameKey(LEAVE_KINDS[0])) return k; }
@@ -430,6 +483,7 @@ export const badgeLbl = statusLbl;
 // Ειδική «ΕΙΔ», ΑΜΔ, ΥΕΘΑ, και το δικό σου είδος με κωδικό ή με το όνομά του (Michael, 3/11)
 const LEAVE_CODES: Record<string, string> = { 'ΕΙΔΙΚΗ': 'ΕΙΔ', 'ΑΜΔ': 'ΑΜΔ', 'ΥΕΘΑ': 'ΥΕΘΑ' };
 export function absCode(s: Pick<Status, 'type' | 'kind'>, lists?: UserLists): string | undefined {
+  if (apsMove(s, lists)) return moveCode(s.kind, lists);   // κατάσταση από κίνηση με λόγο που μένει σε δύναμη
   if (s.type === 'LEAVE') {
     const k = s.kind?.trim(), n = leaveNameKey(k);
     if (!k || n === leaveNameKey(LEAVE_KINDS[0])) return TYPES.LEAVE.code;

@@ -9,7 +9,7 @@ import { genitive } from './greek';
 import { HK } from './unit';
 import { lvStart, preOf } from './hours';
 import { isUnit } from './mode';
-import { live, cadreAbsOf, cadreLeaveKey, hkColOwn, leaveName, leavePhrase, leaveTextOf, rankTxt, type UserLists } from './ranks';
+import { live, apsMove, apsMoveCol, cadreAbsOf, cadreLeaveKey, hkColOwn, leaveName, leavePhrase, leaveTextOf, rankTxt, type UserLists } from './ranks';
 import { cadreStatusOf, orderedCadre } from './cadre';
 
 // Κομμάτι κειμένου· u = υπογραμμισμένο (η διάρκεια της ποινής)
@@ -41,12 +41,16 @@ export function hkaiAdikLines(s: AppState, d: ISODate): Line[] {
   const rows: { st: Status; p: Person; back: boolean }[] = [];
   for (const x of s.statuses) {
     if (!ADIK_APS_TYPES.includes(x.type) || x.pending) continue; const p = pm.get(x.pid); if (!p?.active) continue;
+    if (apsMove(x, s.settings.lists) && !apsMoveCol(x, s.settings.lists)) continue;   // λόγος κίνησης «πουθενά» ή «Παρών»: καμία γραμμή (Michael, 1/12)
     if (x.from === d) rows.push({ st: x, p, back: false });
     else if (!x.open && x.to === prev && x.to >= x.from) rows.push({ st: x, p, back: true });
   }
   rows.sort((a, b) => Number(a.back) - Number(b.back) || byName(a.p, b.p) || a.st.id.localeCompare(b.st.id));
-  const note = (x: Status) => { const n = (x.note || '').trim().replace(/[.\s]+$/, ''); return n ? ' ' + n : ''; };
-  return numbered(rows.map(({ st, p, back }): Line => [{ t: upper(hkWho(p) + ': ' + (back ? 'ΕΠΕΣΤΡΕΨΕ ΤΗΝ ' + hkDate(d) + ' ΑΠΟ ' + ADIK_WORD[st.type] : 'ΣΕ ' + ADIK_WORD[st.type] + ' ΤΗΝ ' + hkDate(d) + note(st)) + '.') }]));
+  // λόγος κίνησης που μένει σε δύναμη: «ΣΕ ΣΧΟΛΕΙΟ ΤΗΝ 15 ΟΚΤ 26 (ΠΟΥ).» (το «πού» είναι η σημείωση της κατάστασης)
+  const mv = (x: Status) => !!apsMove(x, s.settings.lists);
+  const note = (x: Status) => { const n = (x.note || '').trim().replace(/[.\s]+$/, ''); return n ? (mv(x) ? ' (' + n + ')' : ' ' + n) : ''; };
+  const word = (x: Status) => (mv(x) ? x.kind!.trim() : ADIK_WORD[x.type]);
+  return numbered(rows.map(({ st, p, back }): Line => [{ t: upper(hkWho(p) + ': ' + (back ? 'ΕΠΕΣΤΡΕΨΕ ΤΗΝ ' + hkDate(d) + ' ΑΠΟ ' + word(st) : 'ΣΕ ' + word(st) + ' ΤΗΝ ' + hkDate(d) + note(st)) + '.') }]));
 }
 
 // Τι αιτείται: «ΚΑΝΟΝΙΚΗ ΑΔΕΙΑ ΓΙΑ ΤΗΝ ΠΑΡ 16 ΟΚΤ 26 <αιτιολόγηση>» ή το κείμενο της αίτησης. Με lists: το «Κείμενο στην ΗΚΑΙ» του είδους
