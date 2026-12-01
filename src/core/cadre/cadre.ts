@@ -18,7 +18,7 @@ import { cadreAbsOf } from '../people/kinds';
 import { hkRowsOf, HK_A, HK_K, HK_NCO, HK_OFFICERS } from '../people/hkRows';
 import { rankTxt } from '../people/ranks';
 import type { UserLists } from '../model/lists';
-import { cadreAbsOn } from '../duty/indexes';
+import { cadreAbsOn, rosterCol } from '../duty/indexes';
 import { collator, normGreek } from '../lib/text';
 import type { RosterSheet } from '../model/rosterSheet';
 
@@ -114,15 +114,21 @@ export function cadreMatch(f: CadreFilter, c: Cadre, st: CadreStatus | undefined
  * ΗΚΑΙ, «Όργανα υπηρεσίας › Αξιωματικοί»: the officers (officers, warrant officers, ΔΕΑ) of the Στελέχη sheet who have
  * «Υπηρεσία εντός στρατοπέδου» on the day, in the order of the sheet, as «rank last first, …».
  */
-export function dutyOfficers(s: Pick<AppState, 'cadreList' | 'cadreAbs' | 'settings'>, d: ISODate): string {
+export function dutyOfficers(
+  s: Pick<AppState, 'cadreList' | 'cadreAbs' | 'settings' | 'cadreDuties'>,
+  d: ISODate,
+): string {
   const off = hkRowsOf(s.settings.lists).off;
   return orderedCadre(s.cadreList || [])
-    .filter((c) => c.active && off.includes(c.hk) && cadreStatusOn(s, c.id, d)?.col === 'yp')
+    .filter((c) => c.active && off.includes(c.hk) && (cadreStatusOn(s, c.id, d)?.col || rosterCol(s, c.id, d)) === 'yp')
     .map((c) => [rankTxt(c), c.last, c.first].filter(Boolean).join(' '))
     .join(', ');
 }
 /** The text of the duty officers on the ΗΚΑΙ: what was written on the ΗΚΑΙ screen, otherwise `dutyOfficers`. */
-export const hkOffText = (s: Pick<AppState, 'cadreList' | 'cadreAbs' | 'settings' | 'hkaiManual'>, d: ISODate) =>
+export const hkOffText = (
+  s: Pick<AppState, 'cadreList' | 'cadreAbs' | 'settings' | 'hkaiManual' | 'cadreDuties'>,
+  d: ISODate,
+) =>
   s.hkaiManual?.[d]?.text?.off?.trim() || dutyOfficers(s, d);
 /** Search without accents: rank, Ο/Σ, name, ΑΜ, role, phone. */
 export const cadreSearch = (c: Cadre, q: string) => {

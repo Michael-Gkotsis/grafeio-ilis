@@ -8,7 +8,7 @@
 // Covering tests: test/hkai.test.ts, test/hkai-auto.test.ts, test/golden-outputs.test.ts.
 import type { ISODate } from '../lib/dates';
 import { upper } from '../lib/text';
-import { activePeople, cadreAbsOn, hkRankOf } from './indexes';
+import { activePeople, cadreAbsOn, hkRankOf, rosterCol } from './indexes';
 import { soldierCol } from './kolyomenoi';
 import { postBy } from './posts';
 import { hkMin, notLeftYet, statusesFrom } from './statuses';
@@ -63,6 +63,20 @@ export interface Hkai {
 }
 
 /**
+ * The ΗΚΑΙ column of a cadre member on a day: his written status, then the roster of the duties of the cadre, else the post
+ * of the day in Υπηρεσίες for ΕΠΟΠ/ΟΒΑ with duties (an exemption only by hand).
+ */
+function cadreColumn(s: AppState, c: Cadre, date: ISODate, onDuty: Map<number, DutyKind>): string | undefined {
+  const a = cadreAbsOn(s, c.id, date);
+  const dk = c.pid != null ? onDuty.get(c.pid) : undefined;
+  return (
+    (a && cadreAbsOf(a.kind, s.settings.lists)?.[2]) ||
+    rosterCol(s, c.id, date) ||
+    (dk ? (dk === 'mg' ? 'mag' : 'yp') : undefined)
+  );
+}
+
+/**
  * The ΗΚΑΙ count of a day (Κ-17): every person is counted in ONE column: first absence, then duty, ΕΥ, penalty. The
  * posts do not count in the ΗΚΑΙ; the Ο/Σ column is written by hand.
  * @decision Michael 13/10: the posts do not count in the ΗΚΑΙ.
@@ -89,10 +103,7 @@ export function hkaiCounts(s: AppState, date: ISODate): Hkai {
     const hk = rank[c.hk] ? c.hk : guessHk(c.rank, lists, c.origin);
     const r = rank[hk] ? hk : 'Λοχίες';
     rank[r].n++;
-    const a = cadreAbsOn(s, c.id, date);
-    // ΕΠΟΠ/ΟΒΑ with duties: his written status, else the post of the day in Υπηρεσίες (exemption only by hand)
-    const dk = c.pid != null ? onDuty.get(c.pid) : undefined;
-    const col = (a && cadreAbsOf(a.kind, s.settings.lists)?.[2]) || (dk ? (dk === 'mg' ? 'mag' : 'yp') : undefined);
+    const col = cadreColumn(s, c, date, onDuty);
     if (col) {
       rank[r].c[col] = (rank[r].c[col] || 0) + 1;
       (cadreCols[col] ||= []).push(c);

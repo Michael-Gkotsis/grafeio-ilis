@@ -16,7 +16,7 @@ import { SigsMenu } from '../../../widgets/export';
 import { CADRE_VIEWS, GRID_LV } from '../model/view';
 import { useCadre } from '../model/useCadre';
 import { cadreRow } from './CadreRow';
-import { CadrePlanView } from './CadrePlanView';
+import { CadreAltView } from './CadreAltView';
 
 /** The header row of the roster table; `dateLbl` is the shown day (empty for today), `year` the year of the leave column. */
 function rosterHead(dateLbl: string, year: number) {
@@ -52,22 +52,13 @@ export function CadreScreen() {
   const m = useCadre();
   const { today, q, setQ, filter, date, days, edit, setEdit, stFor, setStFor, xl, all, counts, rows, active } = m;
   const { setFilter, clear, dateLbl, exportXl, sub, parts, nav, year, xlLv, exportLeave } = m;
-  // two views (Michael 17/11): the list and the monthly leave plan; the choice stays like the other screens (nav param `cview`)
-  const view: string = nav.params.cview === 'plan' ? 'plan' : 'list';
+  // three views (Michael 17/11): the list, the monthly leave plan and the duties of the cadre; the choice stays like the
+  // other screens (nav param `cview`)
+  const view: string = nav.params.cview === 'plan' ? 'plan' : nav.params.cview === 'duty' ? 'duty' : 'list';
   const tabs = (
     <Tabs value={view} onChange={(v: string) => nav.set({ cview: v === 'list' ? undefined : v })} items={CADRE_VIEWS} />
   );
-  if (view === 'plan')
-    return (
-      <div>
-        <PageHeader
-          title="Στελέχη"
-          sub="Πρόγραμμα αδειών του μήνα: ποιος λείπει και πότε. Σύρε πάνω στις μέρες για να βάλεις άδεια ή απαλλαγή."
-        />
-        {tabs}
-        <CadrePlanView onOpen={(id: string, ids: string[]) => nav.openCadre(id, ids)} />
-      </div>
-    );
+  if (view !== 'list') return <CadreAltView view={view} tabs={tabs} />;
   return (
     <div>
       <PageHeader title="Στελέχη" sub={sub}>

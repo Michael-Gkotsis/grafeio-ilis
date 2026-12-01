@@ -161,3 +161,9 @@ export const ROSTER_W: Record<string, number> = {
   'ΣΤΗΛΗ ΗΚΑΙ': 18,
   'ΣΤΗΛΗ ΗΚΑΛ': 18,
 };
+
+// Thin borders and the two greys of the cadre books (light: weekend, dark: holiday); shared by the plan and the duty book
+const thin = { style: 'thin' as const };
+export const border = { top: thin, left: thin, bottom: thin, right: thin };
+const fill = (argb: string) => ({ type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb } });
+export const GREY = { we: fill('FFD9D9D9'), hol: fill('FFBFBFBF') };

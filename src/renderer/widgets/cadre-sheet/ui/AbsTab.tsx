@@ -44,7 +44,7 @@ function absLine(m: CadreSheetModel, lists: CadreSheetView['lists'], a: CadreAbs
 /** The tab: a plain function the sheet calls, not a component (so it adds no render of its own). */
 export function absTab(m: CadreSheetModel, c: Cadre, view: CadreSheetView) {
   const { state, today } = m;
-  const { lists, next, past, month, noDuty } = view;
+  const { lists, next, past, month, both, noDuty } = view;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
       <div className="field">
@@ -102,7 +102,7 @@ export function absTab(m: CadreSheetModel, c: Cadre, view: CadreSheetView) {
           <div data-cadre-month="">
             {month}{' '}
             <span className="muted" style={{ fontSize: '12px' }}>
-              (μόνο με το χέρι, στις Υπηρεσίες)
+              {both ? '(μαζί: πρόγραμμα στελεχών και θέσεις στρατιωτών)' : '(μόνο με το χέρι, στις Υπηρεσίες)'}
             </span>
           </div>
         </div>

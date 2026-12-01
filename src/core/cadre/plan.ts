@@ -167,9 +167,9 @@ export function monthIndex(s: Pick<AppState, 'cadreAbs' | 'cadreNoDuty' | 'setti
   return { ym, days, cells, noDuty };
 }
 
-// ---- φίλτρα γραμμών (η φάση 3 προσθέτει εδώ τις ομάδες υπηρεσιών στελεχών) ----
+// ---- φίλτρα γραμμών ----
 export interface PlanFilterCtx {
-  s: Pick<AppState, 'settings'>;
+  s: Pick<AppState, 'settings' | 'cadreDutyOf'>;
   index: MonthIndex;
 }
 export interface PlanFilter {
@@ -179,20 +179,31 @@ export interface PlanFilter {
 }
 const hasLeave = (c: Cadre, x: PlanFilterCtx) =>
   (x.index.cells.get(c.id) || []).some((v) => v && (v.fam === 'ka' || v.fam === 'amd' || v.fam === 'leave'));
-export function planFilters(): PlanFilter[] {
+// the groups of the cadre duties (Settings › Υπηρεσίες στελεχών) are filters with the id «g:» + the id of the group
+export function planFilters(settings?: Pick<Settings, 'cadreDuty'>): PlanFilter[] {
+  const groups = (settings?.cadreDuty?.groups || [])
+    .filter((g) => g?.id)
+    .map(
+      (g): PlanFilter => ({
+        id: 'g:' + g.id,
+        label: g.name || g.id,
+        match: (c, x) => x.s.cadreDutyOf?.[c.id]?.group === g.id,
+      }),
+    );
   return [
     { id: 'all', label: 'Όλοι', match: () => true },
     { id: 'off', label: 'Αξιωματικοί', match: (c, x) => hkRowsOf(x.s.settings.lists).off.includes(c.hk) },
     { id: 'nco', label: 'Υπαξιωματικοί', match: (c, x) => hkRowsOf(x.s.settings.lists).nco.includes(c.hk) },
     { id: 'leave', label: 'Με άδεια τον μήνα', match: hasLeave },
+    ...groups,
   ];
 }
 // οι γραμμές του πλέγματος: ενεργά στελέχη με τη σειρά τους, μετά το φίλτρο
 export function planRows(
-  s: Pick<AppState, 'cadreList' | 'settings'>,
+  s: Pick<AppState, 'cadreList' | 'settings' | 'cadreDutyOf'>,
   index: MonthIndex,
   filter: string,
-  filters: PlanFilter[] = planFilters(),
+  filters: PlanFilter[] = planFilters(s.settings),
 ): Cadre[] {
   const f = filters.find((x) => x.id === filter) || filters[0];
   const ctx: PlanFilterCtx = { s, index };

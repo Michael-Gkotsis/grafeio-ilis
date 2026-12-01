@@ -1,0 +1,6 @@
+// Deprecated path, re-exports src/core/...; imports are migrated in later PRs.
+export * from '../core/cadre/dutyCfg';
+export * from '../core/cadre/dutyCount';
+export * from '../core/cadre/dutyEligible';
+export * from '../core/cadre/dutyView';
+export * from '../core/cadre/dutySheet';

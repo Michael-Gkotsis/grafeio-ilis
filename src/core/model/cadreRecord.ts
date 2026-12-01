@@ -92,6 +92,57 @@ export interface CadreGrant {
   note?: string;
 }
 /**
+ * Duties of the cadre (Michael, 17/11, a sergeant's proposal): an own month schedule next to the by-hand duties on the
+ * soldiers' posts (both count together). Groups and services are data the user writes (e.g. ΑΥΔΜ, Πύλη), not code.
+ * short: the code in the cell · perDay: people per day · h24: 24 hours (a rest follows) · hkCol: column of the «ΗΚΑΙ»
+ * ('' = none) · days: weekdays (0 = Sunday), empty = every day.
+ */
+export interface CadreService {
+  id: string;
+  name: string;
+  short: string;
+  perDay: number;
+  h24: boolean;
+  hkCol: string;
+  offOnly?: boolean;
+  days?: number[];
+}
+/** A group of services of the cadre (e.g. officers on duty). */
+export interface CadreDutyGroup {
+  id: string;
+  name: string;
+  services: CadreService[];
+}
+/** The settings of the duties of the cadre: groups, limits per month, rest days, carry and holiday fairness. */
+export interface CadreDutyCfg {
+  groups: CadreDutyGroup[];
+  limits: { off: { base: number; extra: number }; nco: { base: number; extra: number } };
+  rest: number;
+  carry: boolean;
+  fairHol: boolean;
+}
+/**
+ * Per member: none = light duties, no duty · only = light duties, only these · no24 = no 24-hour duties (e.g. a mother) ·
+ * until = up to which day (empty = no end) · noDow = weekdays the member does not want (0 = Sunday).
+ */
+export interface CadreDutyPerson {
+  group?: string;
+  limit?: number;
+  none?: { until?: ISODate };
+  only?: { services: string[]; until?: ISODate };
+  no24?: { until?: ISODate; why?: string };
+  noDow?: number[];
+}
+/** One duty of the schedule: member `cid` does service `svc` on `date`. `auto`: put by the auto-fill. */
+export interface CadreDuty {
+  id: string;
+  date: ISODate;
+  svc: string;
+  cid: string;
+  auto?: boolean;
+  why?: string;
+}
+/**
  * Cadre statuses = the columns of the «ΗΚΑΙ» (Michael, 17/10: «οι καταστάσεις τους να αφορούν τις καταστάσεις της
  * ΗΚΑΙ»):
  * [code, name, «ΗΚΑΙ» column]. The prevented first, then the absent, as in the form; «Άλλο» stays in the list only.

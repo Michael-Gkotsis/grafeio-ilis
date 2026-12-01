@@ -215,6 +215,25 @@ function apalEvents(s: AppState, c: Cadre, today?: ISODate): ApalEv[] {
       });
     }
   }
+  // duties of the cadre schedule (core/cadre/duty.ts) give exemptions like the duties on the posts, with the name of the duty
+  if (cfg.apalPerDuty + cfg.apalHolExtra > 0 && s.cadreDuties?.length) {
+    const names = new Map<string, string>(); // no import of duty.ts (import cycle)
+    for (const g of s.settings.cadreDuty?.groups || []) for (const v of g.services || []) names.set(v.id, v.name);
+    for (const x of s.cadreDuties) {
+      if (x.cid !== c.id || (today && x.date > today)) continue;
+      const h = isHol(s.settings, x.date);
+      const g = cfg.apalPerDuty + (h ? cfg.apalHolExtra : 0);
+      if (g <= 0) continue;
+      ev.push({
+        d: x.date,
+        ord: 1,
+        what: 'Υπηρεσία ' + (names.get(x.svc) || x.svc) + (h ? ' (ΣΚ/αργία)' : ''),
+        gain: g,
+        take: 0,
+        kind: 'duty',
+      });
+    }
+  }
   for (const a of absOf(s, c.id)) {
     const k = cadreAbsOf(a.kind, lists);
     if (a.kind !== APAL && k?.[0] !== APAL) continue;

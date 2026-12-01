@@ -8,7 +8,7 @@
 import type { Cadre } from '../../../../shared/domain';
 import { HK, hkRowLabel } from '../../../../shared/unit';
 import { rankTxt } from '../../../../shared/ranks';
-import { CadreDialog, StatusDialog } from '../../../features/cadre-edit';
+import { CadreDialog, DutyPersonDialog, StatusDialog } from '../../../features/cadre-edit';
 import { NotesTab } from '../../../features/note-compose';
 import { PersonalTab } from '../../../features/personal-data';
 import { TodayAlert, notesTabLabel } from '../../../entities/note';
@@ -106,10 +106,11 @@ export function CadreSheet(props: CadreSheetProps) {
           onApal={() => setStFor({ apal: true })}
         />
       )}
-      {tab === 'info' && infoTab(c, wtxt, () => m.setDel(true))}
+      {tab === 'info' && infoTab(c, wtxt, () => m.setDel(true), view.dutyOfText, () => m.setDutyDlg(true))}
       {tab === 'notes' && <NotesTab key={cid} who={{ cid }} />}
       {tab === 'pers' && <PersonalTab key={cid} who={{ cid }} rec={c} />}
       {edit && <CadreDialog c={c} onClose={() => setEdit(false)} />}
+      {m.dutyDlg && <DutyPersonDialog c={c} onClose={() => m.setDutyDlg(false)} />}
       {stFor && <StatusDialog c={c} abs={stFor.abs} apal={stFor.apal} onClose={() => setStFor(null)} />}
       {del && deleteDialog(m, c, onClose)}
     </Sheet>

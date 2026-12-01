@@ -20,7 +20,7 @@ import type { Person } from '../model/person';
 import type { BlockDef, DutyKind, Phase } from '../model/duty';
 import type { ShiftDef } from '../model/shifts';
 import type { AppState, Baseline } from '../model/state';
-import type { Cadre, CadreAbs, CadreGrant } from '../model/cadreRecord';
+import type { Cadre, CadreAbs, CadreDuty, CadreDutyPerson, CadreGrant } from '../model/cadreRecord';
 import type { PersonRequest, WeaponMove } from '../model/records';
 import type { HkaiManual } from '../model/hkaiSettings';
 import type { Settings } from '../model/settings';
@@ -61,6 +61,11 @@ export type Command =
   | { t: 'setCadreNoDuty'; cid: string; from: ISODate; to: ISODate; note?: string }
   | { t: 'deleteCadreNoDuty'; id: string }
   | { t: 'clearCadrePlan'; cid: string; from: ISODate; to: ISODate }
+  // Duties of the cadre (core/cadre/duty*.ts): one (with id: a change), many at once (auto-fill: adds and deletes), options per member (null: clear)
+  | { t: 'saveCadreDuty'; duty: Omit<CadreDuty, 'id'> & { id?: string } }
+  | { t: 'deleteCadreDuty'; id: string }
+  | { t: 'setCadreDuties'; add: Omit<CadreDuty, 'id'>[]; del: string[]; text: string }
+  | { t: 'setCadreDutyOf'; cid: string; person: CadreDutyPerson | null }
   // From their own Excel (3/11): new cadre and changes of data (with the same rules as the card), and statuses
   | { t: 'importCadres'; adds: CadreNew[]; updates: { id: string; patch: Partial<Cadre> }[]; source: string }
   | { t: 'importCadreAbs'; adds: AbsNew[]; updates: { id: string; note: string }[]; deletes: string[]; source: string }

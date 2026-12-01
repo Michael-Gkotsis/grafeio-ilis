@@ -34,10 +34,11 @@ export const GRID =
  */
 export const GRID_LV = GRID.replace(/ 118px$/, ' 66px 62px 118px');
 
-/** The two views of the screen (nav param `cview`): the list and the monthly leave plan. */
+/** The three views of the screen (nav param `cview`): the list, the monthly leave plan and the duties of the cadre. */
 export const CADRE_VIEWS = [
   { value: 'list', label: 'Λίστα' },
   { value: 'plan', label: 'Πρόγραμμα αδειών' },
+  { value: 'duty', label: 'Υπηρεσίες στελεχών' },
 ];
 
 /** The status of every member of `all` on `date` (ISODate, local time). */
