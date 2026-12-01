@@ -6,7 +6,7 @@ import { dutyAt, isWk, leaveStart, leaveText, outLbl, outNoteOf, withNote } from
 import { norm } from '../shared/text';
 import { backBy } from '../shared/hours';
 import { byName, hkOrgans, hkaiAdikLines, hkaiDiaLines, hkaiEgrLines, hkaiLeaveLines, hkaiPunLines, hkaiReqLines } from '../shared/hkaiText';
-import { TYPES, DEFAULT_DUTY_START, isOutsAll, blocksOf, coversDay, dutyStartOf, hkOn, fatherTxt, fullName, groupKey, hasShift, phaseBase, phaseName, PHASE_NAME, type AppState, type BlockDef, type Person, type Phase, type Post, type Status } from '../shared/domain';
+import { TYPES, DEFAULT_BLOCKS, DEFAULT_BLOCKS_SPEN, DEFAULT_DUTY_START, isOutsAll, blocksOf, coversDay, dutyStartOf, hkOn, fatherTxt, fullName, groupKey, hasShift, phaseBase, phaseName, PHASE_NAME, type AppState, type BlockDef, type Person, type Phase, type Post, type Status } from '../shared/domain';
 import { live, absKeysOf, hkColsOf, hkRowsOf, isAway, itemKey, kolKeysOf, rankTxt, statusLbl, type HkColDef, type HkRows } from '../shared/ranks';
 import { fileNameOf, frouraName } from '../shared/fileNames';
 import { formText, hkRowLabel, reportOf, unitKindOf, unitText } from '../shared/unit';
@@ -280,12 +280,13 @@ function extendFroura(wb: Workbook, ws: Sheet, map: FrouraMap, over: Map<FTable,
 // στο template: πίνακας του οποίου το είδος έχει ανενεργό μπλοκ και δεν κάθισε σε αυτόν καμία θέση, ΤΑΕ, Λ/Υ, Δ/Υ. Αν η περιοχή είναι
 // μόνη της στις γραμμές της σβήνονται οι γραμμές (μαζί με τις κενές που ακολουθούν αν από πάνω υπάρχει κενή) και ό,τι είναι από κάτω
 // ανεβαίνει· αλλιώς (πίνακας δίπλα σε άλλον) αδειάζει μόνο η περιοχή. Καλείται όταν έχουν γραφτεί όλα· down() = πού πήγε μια γραμμή του template.
-async function dropHiddenBlocks(wb: Workbook, ws: Sheet, name: string, map: FrouraMap, seats: Map<string, Seat>, blocks: BlockDef[], down: (r: number) => number): Promise<DropOut> {
+// trim: γραμμές (στις θέσεις που είναι τώρα) των κενών νούμερων που περισσεύουν (frouraTrim)· σβήνονται μαζί με τις υπόλοιπες
+async function dropHiddenBlocks(wb: Workbook, ws: Sheet, name: string, map: FrouraMap, seats: Map<string, Seat>, blocks: BlockDef[], down: (r: number) => number, trim: number[] = []): Promise<DropOut> {
   const none: DropOut = { rows: [], boxes: [] };
   const hidden = blocks.filter(b => b.hidden && !b.keep);   // keep: ανενεργή που μένει στο έντυπο, άγραφη (οι διαγραμμένες, gone, δεν έχουν keep)
   // Λ/Υ και Δ/Υ ανενεργά ή διαγραμμένα το καθένα μόνο του (θέση κρυμμένη μέσα στο μπλοκ Λ/Υ-Δ/Υ)
   const lyOff = (k: string) => hidden.some(b => b.posts.some(p => p.k === k)) || blocks.some(b => b.kind === 'ly' && b.posts.some(p => p.k === k && p.hidden));
-  if (!hidden.length && !lyOff('ly') && !lyOff('dy')) return none;
+  if (!hidden.length && !lyOff('ly') && !lyOff('dy') && !trim.length) return none;
   const keyOf = (b: BlockDef) => (b.custom || !['ly', 'th', 'op', 'mg', 'sk', 'tae'].includes(b.kind) ? 'b:' + b.id : b.kind);
   const offKinds = new Set(hidden.map(keyOf));
   const used = new Set([...seats.values()].map(x => x.ref)), usedTabs = new Set([...seats.values()].map(x => x.t).filter(Boolean));
@@ -307,7 +308,7 @@ async function dropHiddenBlocks(wb: Workbook, ws: Sheet, name: string, map: Frou
   }
   const ly = lyOff('ly'), dy = lyOff('dy');
   for (const [on, cell] of [[ly, map.ly], [dy, map.dy]] as const) if (on && cell) boxes.push(widen({ r1: down(cell.r), r2: down(cell.r), c1: cell.c, c2: cell.c, spacer: false }));
-  if (!boxes.length) return none;
+  if (!boxes.length && !trim.length) return none;
   // «μόνη της»: στις γραμμές της δεν υπάρχει τίποτα έξω από τις περιοχές που φεύγουν (ούτε συγχώνευση που περνά έξω από αυτές)
   let alone = boxes.slice();
   for (let again = true; again;) {
@@ -326,6 +327,7 @@ async function dropHiddenBlocks(wb: Workbook, ws: Sheet, name: string, map: Frou
     const blank = (r: number) => r >= 1 && !merges.some(m => r >= m.r1 && r <= m.r2) && Array.from({ length: 40 }, (_, i) => has(r, i + 1)).every(v => !v);
     if (b.spacer && b.r1 > 1 && blank(b.r1 - 1)) for (let r = b.r2 + 1; blank(r) && !alone.some(x => x !== b && r >= x.r1 && r <= x.r2); r++) gone.add(r);
   }
+  for (const r of trim) gone.add(r);
   const rows = [...gone].sort((a, b) => b - a);
   // ο πρώτος έλεγχος αποτυγχάνει πριν αλλάξει κάτι (φύλλο με πίνακα Excel ή σχέδιο): τότε αδειάζουν οι περιοχές
   const done = rows.length > 0 && ws.deleteRow(rows[0], wb);
@@ -344,6 +346,42 @@ const afterDrop = (ref: string, d: DropOut): string | null => {
   if (d.rows.includes(r) || d.boxes.some(b => r >= b.r1 && r <= b.r2 && c >= b.c1 && c <= b.c2)) return null;
   return colName(c) + (r - d.rows.filter(x => x < r).length);
 };
+// Βασική υπηρεσία που μετονομάστηκε (Michael, 1/12: «το έντυπο να ακολουθεί τις υπηρεσίες πιστά»): ο τίτλος του πίνακα γίνεται το όνομά της.
+// Μόνο για πίνακα που τον γεμίζει ένα μόνο βασικό μπλοκ· αν το όνομα είναι το προεπιλεγμένο (ή το ίδιο με τον τίτλο), το template μένει όπως είναι.
+function frouraTitles(map: FrouraMap, seats: Map<string, Seat>, posts: Post[], blocks: BlockDef[], base: string): Map<FTable, string> {
+  const out = new Map<FTable, string>();
+  const defs = base === 'spen' ? DEFAULT_BLOCKS_SPEN : DEFAULT_BLOCKS;
+  for (const t of map.tables) {
+    const ids = new Set(posts.filter(x => seats.get(x.k)?.t === t).map(x => x.block));
+    if (ids.size !== 1) continue;
+    const b = blocks.find(x => x.id === [...ids][0]); const def = b && defs.find(x => x.id === b.id);
+    const nm = b?.name.replace(/\s+/g, ' ').trim();
+    if (!b || b.custom || !def || !nm || nm === def.name || tnorm(nm) === tnorm(t.title)) continue;
+    out.set(t, nm);
+  }
+  return out;
+}
+// Κενά νούμερα στο τέλος ενός πίνακα (λιγότερες θέσεις από τα νούμερα του template): οι γραμμές τους φεύγουν, αρκεί να μην έχουν
+// τίποτα άλλο (πίνακας δίπλα που τα χρειάζεται, κείμενο, συγχώνευση που περνά έξω)· αλλιώς μένουν όπως πάντα. Επιστρέφει γραμμές του template.
+function frouraTrim(map: FrouraMap, seats: Map<string, Seat>, vals: XlValue[][], merges: { r1: number; r2: number; c1: number; c2: number }[]): number[] {
+  const used = new Set<FNum>(), seated = new Set<FTable>();
+  for (const st of seats.values()) { if (st.n) used.add(st.n); if (st.t) seated.add(st.t); }
+  const free = new Map<FNum, FTable>();
+  for (const t of map.tables) if (seated.has(t)) for (let i = t.nums.length - 1; i >= 1 && !used.has(t.nums[i]); i--) free.set(t.nums[i], t);
+  const all = map.tables.flatMap(t => t.nums.map(n => ({ n, t })));
+  const cols = (t: FTable) => [Math.min(t.aa ?? t.name, t.name), Math.max(t.name, t.hours ?? t.name, t.note ?? t.name)];
+  const rows = new Set<number>();
+  for (const n of free.keys()) {
+    const r1 = n.r, r2 = n.r + n.h - 1;
+    const touch = all.filter(x => x.n.r <= r2 && x.n.r + x.n.h - 1 >= r1);
+    if (!touch.every(x => free.has(x.n))) continue;
+    const cs = touch.map(x => cols(x.t)); const c1 = Math.min(...cs.map(c => c[0])), c2 = Math.max(...cs.map(c => c[1]));
+    let ok = !merges.some(m => m.r2 >= r1 && m.r1 <= r2 && (m.r1 < r1 || m.r2 > r2));
+    for (let r = r1; r <= r2 && ok; r++) for (let c = 1; c <= 40 && ok; c++) if ((c < c1 || c > c2) && String(vals[r - 1]?.[c - 1] ?? '').trim() !== '') ok = false;
+    if (ok) for (let r = r1; r <= r2; r++) rows.add(r);
+  }
+  return [...rows];
+}
 export async function fillFroura(tpl: Buffer, s: AppState, d: ISODate, phase: Phase = s.settings.phase || 'sven', sheet?: string, sigs?: Sig[] | null, headId?: string | null): Promise<ExportResult> {
   // κατάσταση υπηρεσιών της μονάδας σε λίστα (Αντιστοίχιση… στο έντυπο ΦΡΟΥΡΑ): αν υπάρχει αποθηκευμένη αντιστοίχιση για αυτό το αρχείο γεμίζει με αυτήν, αλλιώς ό,τι ήταν πάντα
   if (s.settings.tplProfiles?.length) {
@@ -368,7 +406,7 @@ export async function fillFroura(tpl: Buffer, s: AppState, d: ISODate, phase: Ph
   if (ext?.rows) {
     stretched = ext.stretched; vals = await wb.values(name, 400, 40); map = mapFroura(vals, ws.merges(), ownNames); seated = seatFroura(map, posts, custom);
   }
-  const seats = seated.seats;
+  const seats = seated.seats; const tplMerges = ws.merges();   // συγχωνεύσεις στις γραμμές του template, πριν μπουν γραμμές
   // γραμμές που μπαίνουν (σε γραμμές του template): down() = πού πήγε μια γραμμή του template
   const ins: { after: number; n: number }[] = [];
   const down = (r: number) => r + ins.filter(x => x.after < r).reduce((a, x) => a + x.n, 0);
@@ -456,7 +494,10 @@ export async function fillFroura(tpl: Buffer, s: AppState, d: ISODate, phase: Ph
     }
   }
   // δικό σου έντυπο υπηρεσιών: το φύλλο του template («ΦΡΟΥΡΑ ΣΒΕΝ») παίρνει το όνομά του
-  const dropped = await dropHiddenBlocks(wb, ws, name, map, seats, blocks, down);
+  // μετονομασμένες βασικές υπηρεσίες: ο τίτλος του πίνακα· κενά νούμερα που περισσεύουν: οι γραμμές τους φεύγουν
+  frouraTitles(map, seats, posts, blocks, phaseBase(s.settings, phase)).forEach((nm, t) => ws.set(refOf(t.name, down(t.hr)), nm));
+  const trim = frouraTrim(map, seats, vals, tplMerges).map(down);
+  const dropped = await dropHiddenBlocks(wb, ws, name, map, seats, blocks, down, trim);
   const base = phaseBase(s.settings, phase);
   const shName = base !== phase && name === 'ΦΡΟΥΡΑ ' + PHASE_NAME[base] ? wb.renameSheet(name, 'ΦΡΟΥΡΑ ' + phaseName(s.settings, phase)) : name;
   const headRefs = head.slice(0, Math.max(map.head.length, s.settings.unit.filter(Boolean).length)).map(h => refOf(h.c, h.r));
