@@ -187,6 +187,7 @@ export interface Status {
   open?: boolean;     // χωρίς λήξη: στο Excel το «έως» είναι κενό· το «to» πάει μαζί με τη σημερινή μέρα (X4)
   fromTime?: string;  // άδεια: ώρα αναχώρησης την πρώτη μέρα (ΩΩ:ΛΛ), shared/hours.ts
   toTime?: string;    // άδεια: ώρα επιστροφής την τελευταία μέρα (ΩΩ:ΛΛ)
+  top?: number;       // επικάλυψη αδειών: ποια φαίνεται στα πλέγματα (Michael, 28/11)· ψηλότερο = πρώτη, λείπει = 0 (rules.ts statusesOn, commands.ts setLeaveTop)
   leaveFrom?: ISODate;  // άδεια στρατιώτη με προαναχώρηση: η επίσημη πρώτη μέρα της άδειας· το from/fromTime είναι τότε η προαναχώρηση (shared/hours.ts preOf)
   req?: string;       // άδεια που εγκρίθηκε από αίτηση της ΗΚΑΙ (PersonRequest.id)
   dest?: string;      // άδεια: κατεύθυνση (Κόρινθος, Αθήνα…), προαιρετική· γράφεται στην ΗΚΑΙ μόνο αν το είδος έχει τη ρύθμιση (ranks.ts leaveText)

@@ -82,7 +82,8 @@ export type Command =
   | { t: 'updateRequest'; req: PersonRequest }
   | { t: 'deleteRequest'; id: string }
   // αίτηση άδειας: ok = εγκρίθηκε (γίνεται άδεια), false = απορρίφθηκε, null = αναίρεση της απόφασης
-  | { t: 'decideRequest'; id: string; ok: boolean | null }
+  | { t: 'decideRequest'; id: string; ok: boolean | null; top?: boolean }   // top: η νέα άδεια φαίνεται στα πλέγματα όπου επικαλύπτει άλλη
+  | { t: 'setLeaveTop'; id: string }   // επικάλυψη αδειών: αυτή η άδεια φαίνεται στα πλέγματα (top = 1 + το μεγαλύτερο top του ατόμου)
   | { t: 'deleteStatus'; id: string }
   // σημειώσεις του γραφείου (shared/notes.ts): who χωρίς pids/cids = γενική· μία σημείωση δένεται σε πολλά άτομα· rem '' = χωρίς υπενθύμιση
   | { t: 'addNote'; note: { text: string; pids?: number[]; cids?: string[]; rem?: ISODate; star?: boolean } }
@@ -360,6 +361,8 @@ const range = (from: ISODate, to: ISODate) => (from === to ? dm(from) : dm(from)
 const roomsOnly = (r?: number[]) => { const v = [...new Set((r || []).filter(n => Number.isInteger(n) && n > 0))].sort((a, b) => a - b); return v.length ? v : null; };
 const roomsTxt = (r: number[] | null) => (r ? ' μόνο από ' + (r.length === 1 ? 'τον θάλαμο ' : 'τους θαλάμους ') + r.map(n => 'Θ' + n).join(', ') : '');
 
+// Το επόμενο «top» ενός ατόμου: ψηλότερο από όλα τα δικά του, ώστε αυτή η κατάσταση να φαίνεται πρώτη (statusesOn)
+const nextTop = (statuses: Status[], pid: number) => 1 + Math.max(0, ...statuses.filter(x => x.pid === pid).map(x => x.top || 0));
 // Προαναχώρηση (Michael, 28/11): μόνο άδεια και τιμητική στρατιώτη. c.from = η μέρα που φεύγει, c.leaveFrom = η επίσημη πρώτη μέρα.
 // Υπάρχει μόνο όταν η επίσημη μέρα είναι μετά την αναχώρηση (ίδια μέρα = καμία προαναχώρηση)· ως 3 μέρες πριν (προστασία από λάθος πληκτρολόγησης).
 function checkPre(c: { type: TypeKey; from: ISODate; to: ISODate; leaveFrom?: ISODate }): { leaveFrom?: ISODate } {
@@ -666,6 +669,7 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
           if (cmd.kind) st.kind = cmd.kind;
           if (kol) { if (cmd.minus) { st.minus = true; st.hkCol = kolColOf(cmd, s.settings.lists); } if (cmd.noOut) st.noOut = true; }
           Object.assign(st, tm, pre);
+          if (cmd.top) st.top = nextTop(s.statuses, pid);
           const dest = cleanDest(cmd.dest); if (dest && TYPES[cmd.type].cat === 'abs') st.dest = dest;
           if (cmd.type === 'PUN') { st.kind = cmd.kind || PUN_KINDS[0]; if (cmd.by?.trim()) st.by = cmd.by.trim(); if (cmd.reason?.trim()) st.reason = cmd.reason.trim(); if (cmd.on) st.on = cmd.on; }
           if (isDeprivation(st)) st.days = daysBetween(cmd.from, cmd.to);   // οι ημέρες της ποινής· το «έως» μετακινείται στο apply
@@ -982,7 +986,7 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
         return { state: { ...s, statuses: s.statuses.map(x => (x === same ? { ...x, req: r.id } : x)), requests: decide({ sid: same.id }) }, text: 'Εγκρίθηκε η αίτηση άδειας του ' + of + ': η άδεια υπήρχε ήδη, δένεται με την αίτηση', files: [HK(), 'Άδειες'] };
       }
       // εγκρίθηκε: ίδια δήλωση με το «Δήλωσε κατάσταση» (ίδιοι έλεγχοι, βγαίνει από υπηρεσίες και εξόδους)
-      const d = run(s, { t: 'declare', cmd: leaveCmdOf(r)! }, ctx);
+      const d = run(s, { t: 'declare', cmd: { ...leaveCmdOf(r)!, ...(c.top ? { top: true } : {}) } }, ctx);
       const had = new Set(s.statuses.map(x => x.id));
       const st = d.state.statuses.find(x => !had.has(x.id) && x.pid === p.id && x.type === lv.type && x.from === lv.from);
       if (!st) throw new Error('Δεν έγινε η άδεια');
@@ -1001,6 +1005,11 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       const next: Status = { ...st, on: c.on || undefined, by: c.by.trim() || undefined, reason: c.reason.trim() || undefined };
       (['on', 'by', 'reason'] as const).forEach(k => { if (next[k] === undefined) delete next[k]; });
       return { state: { ...s, statuses: s.statuses.map(x => (x === st ? next : x)) }, text: 'Στοιχεία ποινής: ' + shortName(pm.get(st.pid)!) + (next.by ? ', από ' + next.by : '') + (next.reason ? ', διότι ' + next.reason : ''), files: [] };
+    }
+    case 'setLeaveTop': {
+      const st = s.statuses.find(x => x.id === c.id); if (!st || !(TYPES[st.type].cat === 'abs' || st.type === 'NOS')) throw new Error('Δεν βρέθηκε η άδεια');
+      const top = nextTop(s.statuses, st.pid);
+      return { state: { ...s, statuses: s.statuses.map(x => (x === st ? { ...x, top } : x)) }, text: 'Στα πλέγματα φαίνεται ' + statusLbl(st, s.settings.lists).toLowerCase() + ' ' + range(lvStart(st), st.to) + ' του ' + shortName(pm.get(st.pid)!) + ' (επικάλυψη αδειών)', files: [leaveFile(st), HK()] };
     }
     case 'setTimes': {
       const st = s.statuses.find(x => x.id === c.id); if (!st || !hasTimes(st.type)) throw new Error('Δεν βρέθηκε η καταχώρηση');

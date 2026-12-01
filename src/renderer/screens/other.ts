@@ -12,7 +12,7 @@ import { LeaveEndDialog, StatusFixDialog } from './people';
 import { hasTimes, normTime, timeNames } from '../../shared/hours';
 import { DayFormsDialog } from './dayForms';
 import { HdTab } from './hd';
-import { ActiveFilter, ChangePlanList, DateBar, DateField, DateRangeField, ExportButton, PersonPicker, PreField, StatusBadge, TemplateNote, TimeField, useUsbCopy } from '../common';
+import { ActiveFilter, ChangePlanList, DateBar, DateField, DateRangeField, ExportButton, OverlapPick, PersonPicker, PreField, StatusBadge, TemplateNote, TimeField, useUsbCopy } from '../common';
 import { USB_DAYS, cadreDutyGaps, maintDueRows, newsSince, usbAge, usbDue } from '../../shared/reminders';
 import { noteDue, noteGroups, noteHead, noteSearch, noteWho } from '../../shared/notes';
 import { frouraEmpty } from '../sheets';
@@ -21,6 +21,7 @@ import { useHeadPick } from '../headPick';
 import { HK_SECTIONS, kolColName, dutyStartOf, hkLvOn, hkOn, hkToggle, type HkaiManual, type HkaiSettings, type HkSection, type HkVehicle, TYPES, TYPE_KEYS, RECORD_CATS, coversDay, effects, fullName, shortName, unitOf, isWaiting, type LeaveAsk, type Person, type PersonRequest, type Status, platoonsOf, platoonShort, roomTxt } from '../../shared/domain';
 import { ReturnsList } from './guard';
 import { HK_MANUAL, approvalPlan, planNeedsOk, awayNow, activePeople, hkaiCounts, kolView, isRecordExpiredOn, personMap, statusesAt, statusesOn, strengthOf, strengthAt, awayText, SVC_AWAY_LBL, type StatusPlan } from '../../shared/rules';
+import { isAbsence } from '../../shared/overlap';
 import { addDays, daysBetween, dayName, dm, dmy, dow, nowHM, parseD, DOW_GEN } from '../../shared/dates';
 import { outCountOn } from '../../shared/weaponView';
 import { returnOf } from '../../shared/returns';
@@ -515,8 +516,8 @@ function RequestsCard({ date }: { date: string }) {
   const waitN = other.filter(isWaiting).length;
   const [ask, setAsk] = useState<{ r: PersonRequest; plan: StatusPlan } | null>(null);
   const del = async (r: PersonRequest) => { if (await run({ t: 'deleteRequest', id: r.id }, false)) toast({ text: 'Διαγράφηκε η αίτηση του ' + rkShort(pm.get(r.pid)!), actions: [undoMark()] }); };
-  const decide = async (r: PersonRequest, ok: boolean | null) => {
-    if (!(await run({ t: 'decideRequest', id: r.id, ok }, false))) return;
+  const decide = async (r: PersonRequest, ok: boolean | null, top?: boolean) => {
+    if (!(await run({ t: 'decideRequest', id: r.id, ok, ...(top ? { top: true } : {}) }, false))) return;
     const who = rkShort(pm.get(r.pid)!); const what = r.leave ? 'άδεια' : 'αίτηση';
     toast({ text: ok === null ? 'Αναιρέθηκε η απόφαση για την ' + what + ' του ' + who : ok ? (r.leave ? 'Εγκρίθηκε η άδεια του ' + who + ' και μπήκε στις Άδειες.' : 'Εγκρίθηκε η αίτηση του ' + who + '.') : 'Απορρίφθηκε η αίτηση ' + (r.leave ? 'άδειας ' : '') + 'του ' + who, actions: [undoMark()] });
   };
@@ -535,16 +536,23 @@ function RequestsCard({ date }: { date: string }) {
       : html`<p className="note" style=${{ margin: 0 }}>Καμία αίτηση για ${dm(date)}. Γράφονται στην ${HK()} ως «1. ΣΤΡ (ΠΖ) … : ΑΙΤΕΙΤΑΙ …». Γράφονται μία φορά· με το «Εγκρίθηκε» η άδεια μπαίνει στις Άδειες χωρίς να ξαναγραφτεί.</p>`}
     ${other.length > 0 && html`<div className="field" style=${{ marginTop: '10px' }}><span className="field__label">Αιτήσεις άλλων ημερών που περιμένουν απάντηση${waitN < other.length ? (waitN ? ' και παλιές χωρίς απάντηση' : ': μόνο παλιές χωρίς απάντηση') : ''}</span><ul className="hk-req" style=${{ listStyle: 'none', paddingLeft: 0 }}>${other.map(r => item(r, true))}</ul></div>`}
     ${edit && html`<${RequestDialog} req=${edit} onClose=${() => setEdit(null)}/>`}
-    ${ask && html`<${ApproveDialog} r=${ask.r} plan=${ask.plan} onClose=${() => setAsk(null)} onGo=${() => { const r = ask.r; setAsk(null); decide(r, true); }}/>`}
+    ${ask && html`<${ApproveDialog} r=${ask.r} plan=${ask.plan} onClose=${() => setAsk(null)} onGo=${(top: boolean) => { const r = ask.r; setAsk(null); decide(r, true, top); }}/>`}
   <//>`;
 }
 // Έγκριση αίτησης άδειας που θέλει προσοχή (Λ1, Λ2): τα ίδια μηνύματα με τη Δήλωση, και «Έγκριση παρ' όλα αυτά» / «Άκυρο»
-function ApproveDialog({ r, plan, onClose, onGo }: { r: PersonRequest; plan: StatusPlan; onClose: () => void; onGo: () => void }) {
+function ApproveDialog({ r, plan, onClose, onGo }: { r: PersonRequest; plan: StatusPlan; onClose: () => void; onGo: (top: boolean) => void }) {
   const { state } = useStore(); const pm = personMap(state.people); const lv = r.leave!;
+  // επικάλυψη με άλλη άδεια: ποια φαίνεται στα πλέγματα (Michael, 28/11), προεπιλογή η νέα
+  const ov = plan.overlaps.filter(o => isAbsence(o.status)); const [topNew, setTopNew] = useState(true);
+  const lists = state.settings.lists, mine = lv.type === 'HON' ? 'Τιμητική' : lv.kind || 'Κανονική';
+  const oFrom = ov.map(o => (o.status.from > lv.from ? o.status.from : lv.from)).sort()[0], oTo = ov.map(o => (o.status.to < lv.to ? o.status.to : lv.to)).sort().reverse()[0];
   const files = plan.files.filter(f => f.fn.startsWith('Υπηρεσίες'));
   return html`<${Dialog} role="alertdialog" title=${'Έγκριση: ' + rkShort(pm.get(r.pid)!) + ', άδεια ' + (lv.from === lv.to ? dm(lv.from) : dm(lv.from) + '–' + dm(lv.to))} onClose=${onClose}
-    footer=${html`<${Button} variant="outline" data-autofocus="" onClick=${onClose}>Άκυρο<//><${Button} onClick=${onGo}>Έγκριση παρ' όλα αυτά<//>`}>
+    footer=${html`<${Button} variant="outline" data-autofocus="" onClick=${onClose}>Άκυρο<//><${Button} onClick=${() => onGo(ov.length > 0 && topNew)}>Έγκριση παρ' όλα αυτά<//>`}>
     ${plan.overlaps.length > 0 && html`<${Alert} tone="warn"><span>${plan.overlaps.map((o, i) => html`<span key=${i}>${i > 0 && html`<br/>`}<b><${RkName} p=${pm.get(o.pid)!}/></b> έχει ήδη ${statusLbl(o.status, state.settings.lists)} ${dm(o.status.from)}–${dm(o.status.to)}. Αν εγκριθεί, θα έχει δύο άδειες μαζί· στην ${HK()} θα μετρά μόνο η μία.</span>`)}</span><//>`}
+    ${ov.length > 0 && html`<${OverlapPick} range=${oFrom === oTo ? dm(oFrom) : dm(oFrom) + '–' + dm(oTo)} value=${topNew ? 'new' : 'old'} onChange=${(k: string) => setTopNew(k === 'new')} opts=${[
+      { key: 'new', title: 'Η νέα: ' + mine, sub: 'Ημερολόγιο κωλυομένων, Έλεγχος υπηρεσιών, Δυναμολόγιο αξιολόγησης, στήλη της ' + HK() + ', Δύναμη και Σήμερα' },
+      { key: 'old', title: (ov.length > 1 ? 'Οι παλιές' : 'Η παλιά') + ': ' + [...new Set(ov.map(o => statusLbl(o.status, lists)))].join(', '), sub: 'Η νέα φαίνεται μόνο στις μέρες που δεν επικαλύπτονται' }]}/>`}
     ${files.length > 0 && html`<${ChangePlanList} plan=${{ files }}/>`}
     <span className="note">Με την έγκριση γίνεται άδεια· στην ${HK()} μένει μόνο η αίτηση.</span>
   <//>`;
