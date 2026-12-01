@@ -139,7 +139,7 @@ export type Command =
   | { t: 'delPhase'; id: Phase }
   | { t: 'addBlock'; phase: Phase; name: string; kind?: DutyKind; armed: boolean; n: number; per?: number; hrs: string; off?: boolean; shift?: ShiftDef | null; armWeapon?: 'own' | 'post'; hkCol?: string; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string }
   // nums/per (Michael, 4/11): νούμερα και άτομα ανά νούμερο· το παλιό n = nums. armed/hidden/armWeapon αλλάζουν και από εδώ (όχι στον Λ/Υ-Δ/Υ)
-  | { t: 'editBlock'; phase: Phase; id: string; name: string; n?: number; nums?: number; per?: number; hrs: Record<string, string>; hrsNum?: string[]; move?: number; codes?: Record<string, string>; shift?: ShiftDef | null; armed?: boolean; hidden?: boolean; hkCol?: string; armWeapon?: 'own' | 'post'; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string }
+  | { t: 'editBlock'; phase: Phase; id: string; name: string; n?: number; nums?: number; per?: number; hrs: Record<string, string>; hrsNum?: string[]; move?: number; codes?: Record<string, string>; shift?: ShiftDef | null; armed?: boolean; hidden?: boolean; hkCol?: string; armWeapon?: 'own' | 'post'; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string; unarmed?: string[] }
   | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon' | 'keep'>> }
   // Διαγραφή υπηρεσίας (Michael, 1/12): μένει κρυμμένη στα δεδομένα (BlockDef.gone) ώστε οι περασμένες υπηρεσίες να κρατούν τον κωδικό τους· k = ο Λ/Υ ή ο Δ/Υ μόνος του
   | { t: 'delBlock'; phase: Phase; id: string; k?: 'ly' | 'dy' }
@@ -1735,6 +1735,8 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       // ώρες ανά νούμερο (Michael, 4/11): όλα τα άτομα του νούμερου έχουν τις ίδιες, και τα νέα νούμερα παίρνουν τις δικές τους
       if (!ly && c.hrsNum) { const hs = blockGroups(posts).flatMap((g, i) => (g[0].rot == null && c.hrsNum![i] != null ? g.map(p => [p.k, c.hrsNum![i].trim() || 'ημέρα'] as const) : [])); const m = new Map(hs); posts = posts.map(p => (m.has(p.k) ? { ...p, hrs: m.get(p.k) } : p)); }
       if (c.codes) posts = posts.map(p => (c.codes![p.k] != null ? { ...p, code: c.codes![p.k].trim() } : p));
+      // άοπλες θέσεις (PR 7): η πλήρης λίστα των κλειδιών θέσεων που είναι άοπλες· οι υπηρεσίες που έχουν ήδη μπει μένουν, μετρά από την επόμενη συμπλήρωση
+      if (!ly && c.unarmed) { const u = new Set(c.unarmed); posts = posts.map(p => { const { unarmed: _u, ...q } = p; return u.has(p.k) ? { ...q, unarmed: true } : q; }); }
       const nb: BlockDef = { ...b, name, posts };
       if (!ly) {
         if (c.armed != null) nb.armed = c.armed;

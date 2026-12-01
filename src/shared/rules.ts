@@ -1137,7 +1137,7 @@ function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null):
     if (g[x.k]) continue;
     const list = candidates(work, date, x, people, fair, idx, fixed, memo);
     const cand = strict ? strictPick(work, date, x, list, people, idx, fixed, memo) : list[0];
-    if (!cand) { if (strict && x.kind === 'sk' && list.length) skNone.add(x.k); continue; }
+    if (!cand) { if (strict && skBar(x) && list.length) skNone.add(x.k); continue; }
     g[x.k] = cand.id; n++; mine.add(x.k); setDay(); mark(cand.id);
   }
   n += repair(s, date, g, mine, order, people, fair, idx, fixed);
@@ -1198,7 +1198,7 @@ function repair(s: AppState, date: ISODate, g: Record<string, number>, mine: Set
   // μπαίνει στη θέση (χωρίς να μετράμε πού είναι σήμερα: αυτό το ξέρει η αλυσίδα)
   const ok = (pid: number, x: Post) => {
     const key = pid + '|' + x.k; let v = okMemo.get(key);
-    if (v == null) { v = !fixed.has(pid) && !(x.kind === 'ly' && pm.get(pid)?.post) && !dutyBlock(live(s), date, pid, x, lists) && !capBlock(s, date, pid, x) && !seatlessOn(s, date, pid) && !ruleBlock(s, date, pid, idx, x.k) && !(strict && x.kind === 'sk' && isUnarmed(s, date, pid)); okMemo.set(key, v); }
+    if (v == null) { v = !fixed.has(pid) && !(x.kind === 'ly' && pm.get(pid)?.post) && !dutyBlock(live(s), date, pid, x, lists) && !capBlock(s, date, pid, x) && !seatlessOn(s, date, pid) && !ruleBlock(s, date, pid, idx, x.k) && !(strict && skBar(x) && isUnarmed(s, date, pid)); okMemo.set(key, v); }
     return v;
   };
   const byFair = (x: Post) => { const cmp = fairCompare(h, fairKey(s, x), date); return (a: number, b: number) => cmp(fair.get(a)!, fair.get(b)!); };
@@ -1260,7 +1260,7 @@ function secondPass(s: AppState, date: ISODate, g: Record<string, number>, mine:
     const today = new Map<number, number>(); for (const k in g) today.set(g[k], (today.get(g[k]) || 0) + 1);
     const w: AppState = { ...s, guards: { ...s.guards, [date]: { ...g } } };
     const cmp = fairCompare(isHol(s.settings, date), fairKey(s, x), date);
-    const c = people.filter(p => today.has(p.id) && !fixed.has(p.id) && !(x.kind === 'ly' && p.post) && !(strict && x.kind === 'sk' && isUnarmed(s, date, p.id)))
+    const c = people.filter(p => today.has(p.id) && !fixed.has(p.id) && !(x.kind === 'ly' && p.post) && !(strict && skBar(x) && isUnarmed(s, date, p.id)))
       .filter(p => !guardUnavailable(w, date, p.id, x.k, idx) && !lastResort(live(s), date, p.id, x, s.settings.lists) && !statusWarn(s, date, p.id))
       .sort((a, b) => today.get(a.id)! - today.get(b.id)! || cmp(fair.get(a.id)!, fair.get(b.id)!))[0];
     if (!c) continue;
@@ -1279,7 +1279,7 @@ function fillAfterHoliday(s: AppState, date: ISODate, g: Record<string, number>,
     const busy = new Set(Object.values(g));
     const w: AppState = { ...s, guards: { ...s.guards, [date]: { ...g } } }, wf: AppState = { ...free, guards: w.guards };
     const cmp = fairCompare(true, fairKey(s, x), date);
-    const c = people.filter(p => !busy.has(p.id) && !fixed.has(p.id) && !(x.kind === 'ly' && p.post) && !(strict && x.kind === 'sk' && isUnarmed(s, date, p.id)))
+    const c = people.filter(p => !busy.has(p.id) && !fixed.has(p.id) && !(x.kind === 'ly' && p.post) && !(strict && skBar(x) && isUnarmed(s, date, p.id)))
       .filter(p => !guardUnavailable(wf, date, p.id, x.k, idx) && guardUnavailable(w, date, p.id, x.k, idx)?.startsWith('Έκανε αργία'))
       .map(p => fair.get(p.id)!).sort(cmp)[0];
     if (!c) continue;
@@ -1300,7 +1300,7 @@ function strictTopUp(s: AppState, date: ISODate, g: Record<string, number>, mine
   for (const x of posts) {
     if (!free.length) return;
     const pid = g[x.k];
-    if (!pid || !mine.has(x.k) || x.kind === 'sk' || x.kind === 'ly' || strictTier(x, ks) > ks.length || isUnarmed(s, date, pid)) continue;
+    if (!pid || !mine.has(x.k) || skBar(x) || x.kind === 'ly' || strictTier(x, ks) > ks.length || isUnarmed(s, date, pid)) continue;
     const gg = { ...g }; delete gg[x.k]; const w: AppState = { ...s, guards: { ...s.guards, [date]: gg } };
     const u = free.find(p => !guardUnavailable(w, date, p.id, x.k, idx) && !lastResort(live(s), date, p.id, x, lists) && !statusWarn(s, date, p.id));
     if (!u) continue;
@@ -1323,7 +1323,7 @@ function balanceNums(s: AppState, date: ISODate, g: Record<string, number>, mine
     const gg = { ...g }; for (const x of xs) delete gg[x.k];
     const w: AppState = { ...s, guards: { ...s.guards, [date]: gg } };
     // ok[i][j]: ο j μπαίνει στη θέση i (στη δική του πάντα)· cost[i][j]: τετράγωνο των φορών του j σε αυτές τις ώρες
-    const ok = xs.map((x, i) => pids.map((pid, j) => i === j || (!guardUnavailable(w, date, pid, x.k, idx) && !lastResort(live(s), date, pid, x, lists) && !statusWarn(s, date, pid) && !(strict && x.kind === 'sk' && isUnarmed(s, date, pid)))));
+    const ok = xs.map((x, i) => pids.map((pid, j) => i === j || (!guardUnavailable(w, date, pid, x.k, idx) && !lastResort(live(s), date, pid, x, lists) && !statusWarn(s, date, pid) && !(strict && skBar(x) && isUnarmed(s, date, pid)))));
     const cost = xs.map((x, i) => pids.map((_, j) => { const c = done[j].get(x.hours) || 0; return c * c; }));
     let best = xs.map((_, i) => i), bestC = best.reduce((a, j, i) => a + cost[i][j], 0);
     const cur: number[] = [], used = new Array(n).fill(false);
@@ -1351,6 +1351,8 @@ export function isUnarmed(s: AppState, date: ISODate, pid: number): boolean {
 // Η σειρά των «Αυστηρά Άοπλοι» (Michael, 1/11: rules.strictOrder, προεπιλογή μαγειρεία → 2ο-3ο → 1ο-4ο νούμερο): κλειδιά
 // 'mg' μαγειρεία · 'mid' θαλαμοφύλακας (και άοπλος οπλοφύλακας) 2ο-3ο νούμερο · 'edge' το ίδιο 1ο-4ο · 'b:' + id δική σου άοπλη υπηρεσία
 export const strictKeys = (r: Pick<Rules, 'strictOrder'>): readonly string[] => (r.strictOrder && r.strictOrder.length ? r.strictOrder : DEFAULT_STRICT_ORDER);
+// Σκοπιά που κόβει τους άοπλους με «Αυστηρά Άοπλοι»: σκοπός με όπλο (άοπλη θέση σκοπού, PR 7, δεν τους κόβει)
+const skBar = (x: Post) => x.kind === 'sk' && !x.unarmed;
 const tierOf = (x: Post, key: string): boolean => {
   if (key === 'mg') return x.kind === 'mg';
   if (key === 'mid' || key === 'edge') return (x.kind === 'th' || (x.kind === 'op' && !x.armed)) && x.rot != null && (key === 'mid') === (x.rot === 1 || x.rot === 2);
@@ -1359,7 +1361,7 @@ const tierOf = (x: Post, key: string): boolean => {
 // Η βαθμίδα μιας θέσης: η θέση της στη σειρά (1, 2, 3…), ή μία πάνω από το τέλος για όλες τις άλλες (προεπιλογή: 1 μαγειρεία · 2 · 3 · 4 οι άλλες)
 export function strictTier(x: Post, order: readonly string[] = DEFAULT_STRICT_ORDER): number {
   const i = order.findIndex(k => tierOf(x, k));
-  return i < 0 ? order.length + 1 : i + 1;
+  return i < 0 ? (x.unarmed ? 1 : order.length + 1) : i + 1;   // άοπλη θέση ένοπλης υπηρεσίας (PR 7) που δεν είναι στη σειρά: πρώτη, όπως οι άοπλοι
 }
 export const STRICT_SK = 'Αυστηρά Άοπλοι: σκοπιά μόνο ένοπλοι';
 // Πώς λέγεται ένα κλειδί της σειράς («Μαγειρεία», «2ο-3ο νούμερο», το όνομα της δικής σου υπηρεσίας)· κενό αν η υπηρεσία δεν υπάρχει πια
@@ -1371,7 +1373,7 @@ export function strictKeyTxt(st: Settings, key: string): string {
 // Άοπλος που χρειάζεται για να γεμίσει ένοπλη θέση της μέρας (π.χ. ΤΑΕ) δεν παίρνει προτεραιότητα, ώστε να μη μείνει κενή.
 // Σε σκοπιά κανένας άοπλος, ούτε ως τελευταία λύση.
 function strictOrder(s: AppState, date: ISODate, x: Post, list: Person[], people: Person[], idx: Map<number, Set<ISODate>>, fixed: Set<number>, memo?: Map<string, number[]>): Person[] {
-  if (x.kind === 'sk') return list.filter(p => !isUnarmed(s, date, p.id));
+  if (skBar(x)) return list.filter(p => !isUnarmed(s, date, p.id));
   const tiers = strictKeys(s.rules);
   if (strictTier(x, tiers) > tiers.length) return list;
   const need = armedLeft(s, date, x.k);
