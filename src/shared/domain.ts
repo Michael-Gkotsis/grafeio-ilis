@@ -307,7 +307,9 @@ export interface PostDef { k: string; label: string; short: string; rot?: number
 // «post» = ένα όπλο της θέσης, που περνά από χέρι σε χέρι στις αλλαγές (armed.ts)
 // hkCol (Michael, 17/11): η στήλη της ΗΚΑΙ όπου μετρούν όσοι είναι στην υπηρεσία (κλειδί από HK_K ή HK_A, ranks.ts svcColOf). Λείπει = όπως πάντα
 // (μαγειρεία 'mag', οι άλλες 'yp'). Στήλη απόντων = η υπηρεσία είναι εκτός στρατοπέδου: απόντες στην ΗΚΑΙ, στη Δύναμη και στο Σήμερα, και το όπλο ΑΠΩΝ
-export interface BlockDef { id: string; kind: DutyKind; name: string; armed: boolean; posts: PostDef[]; custom?: boolean; hidden?: boolean; gone?: ISODate; keep?: boolean; shift?: ShiftDef | null; armWeapon?: 'own' | 'post'; hkCol?: string; who?: 'cadre'; cadreGroup?: string; cadreAs?: string; from?: ISODate; to?: ISODate; of?: string }
+export interface StayDef { days: number; from: ISODate }
+export interface BlockDef { id: string; kind: DutyKind; name: string; armed: boolean; posts: PostDef[]; custom?: boolean; hidden?: boolean; gone?: ISODate; keep?: boolean; shift?: ShiftDef | null; armWeapon?: 'own' | 'post'; hkCol?: string; who?: 'cadre'; cadreGroup?: string; cadreAs?: string; from?: ISODate; to?: ISODate; of?: string; stay?: StayDef }
+// stay (Michael, 1/12): «Ίδια άτομα για X μέρες» = περίοδοι X μερών που μετριούνται από τη μέρα from· την 1η μέρα της περιόδου διαλέγει η δικαιοσύνη, τις άλλες κάθε θέση κρατά το ίδιο άτομο. Λείπει = όπως πάντα
 // from/to (Michael, 1/12): «Πότε ισχύει: Από–έως» (και τα δύο ή το ένα). Έξω από τις μέρες η υπηρεσία δεν υπάρχει εκείνη τη μέρα (Θέσεις, αυτόματη συμπλήρωση, ΦΡΟΥΡΑ, Οπλισμός)· οι περασμένες υπηρεσίες μένουν
 // of: «Νέα έκδοση από…» = το id της αρχικής υπηρεσίας (πάντα η πρώτη, ποτέ αντίγραφο αντιγράφου). Μετρά μαζί με την αρχική στη δικαιοσύνη και έχει την ίδια στήλη στον Έλεγχο υπηρεσιών
 // gone (Michael, 1/12): διαγραμμένη υπηρεσία = η μέρα που διαγράφηκε. Είναι πάντα και hidden (ανενεργή, χωρίς keep): όλα τα υπάρχοντα φίλτρα την αφήνουν έξω από θέσεις,
@@ -322,7 +324,7 @@ export type Phase = string;
 export const PHASE_NAME: Record<BasePhase, string> = { sven: 'ΣΒΕΝ', spen: 'ΣΠΕΝ' };
 // gone (Michael, 1/12): διαγραμμένο έντυπο που είχε ιστορικό: κρύβεται παντού και μένει στα δεδομένα, ώστε οι περασμένες υπηρεσίες να κρατούν τους κωδικούς τους
 export interface PhaseDef { id: string; name: string; base: BasePhase; blocks: BlockDef[]; gone?: ISODate }
-export interface Post extends PostDef { block: string; kind: DutyKind; armed: boolean; slots: string[] | null; hours: string; cyc?: number; hkCol?: string; of?: string }   // of: id της αρχικής υπηρεσίας (BlockDef.of)
+export interface Post extends PostDef { block: string; kind: DutyKind; armed: boolean; slots: string[] | null; hours: string; cyc?: number; hkCol?: string; of?: string; stay?: StayDef }   // of: id της αρχικής υπηρεσίας (BlockDef.of)
 
 // Προεπιλογή = το πραγματικό έντυπο «ΦΡΟΥΡΑ ΣΒΕΝ» (δείγμα 01): Λ/Υ, Δ/Υ, 2 μπλοκ θαλαμοφυλάκων 4×3, μαγειρεία ×5.
 // Ποιες θέσεις είναι ένοπλες θέλει επιβεβαίωση από τον λοχία: ρυθμίζεται.
@@ -450,7 +452,7 @@ export function buildPosts(blocks: BlockDef[], start: string = DEFAULT_DUTY_STAR
       const mine = sl ? sl[groups.indexOf(groupKey(p))] : undefined;
       const slots = sl ? (sh!.list?.length && !mine?.length ? null : mine || null) : p.rot != null ? def[p.rot] : null;
       const hrs = p.hrs === '14:00 → 14:00' ? start + ' → ' + start : p.hrs;   // Λ/Υ, Δ/Υ: όλος ο κύκλος
-      return { ...p, ...(hrs !== p.hrs ? { hrs } : {}), ...(b.hkCol ? { hkCol: b.hkCol } : {}), ...(b.of ? { of: b.of } : {}), block: b.id, kind: b.kind, armed: b.armed && !unarmed, ...(b.armed && unarmed ? { unarmed: true } : {}), slots, hours: slots ? slots.join(' · ') : (hrs || ''), cyc: toMin(start) };
+      return { ...p, ...(hrs !== p.hrs ? { hrs } : {}), ...(b.hkCol ? { hkCol: b.hkCol } : {}), ...(b.of ? { of: b.of } : {}), ...(b.stay ? { stay: b.stay } : {}), block: b.id, kind: b.kind, armed: b.armed && !unarmed, ...(b.armed && unarmed ? { unarmed: true } : {}), slots, hours: slots ? slots.join(' · ') : (hrs || ''), cyc: toMin(start) };
     });
   });
 }
