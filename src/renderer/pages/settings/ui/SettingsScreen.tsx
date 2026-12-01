@@ -23,6 +23,7 @@ import { DutySection } from './sections/DutySection';
 import { EssoCards } from './sections/EssoCards';
 import { FileNamesCard } from './sections/FileNamesCard';
 import { FoldersCard } from './sections/FoldersCard';
+import { HeadsSection } from './heads/HeadsSection';
 import { ImportCard } from './sections/ImportCard';
 import { ListsCard } from './sections/ListsCard';
 import { RoomsCard } from './sections/RoomsCard';
@@ -40,6 +41,8 @@ function sectionBody(tab: string, templates: ReactNode) {
     <div className="stack">
       <SettingsCard />
     </div>
+  ) : tab === 'heads' ? (
+    <HeadsSection />
   ) : tab === 'brand' ? (
     <BrandCard />
   ) : tab === 'sigs' ? (

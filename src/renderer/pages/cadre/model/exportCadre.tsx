@@ -17,11 +17,11 @@ export interface CadreExportCtx {
   setXl: (busy: boolean) => void;
 }
 
-/** Makes the Excel of the shown day (`sigs` only for this time) and toasts its name, or why it failed. */
-export async function exportCadreXl({ date, today, all, toast, setXl }: CadreExportCtx, sigs?: Sig[]) {
+/** Makes the Excel of the shown day (`sigs` and `headId` only for this time) and toasts its name, or why it failed. */
+export async function exportCadreXl({ date, today, all, toast, setXl }: CadreExportCtx, sigs?: Sig[], headId?: string) {
   setXl(true);
   try {
-    const r = await window.api.exportCadre(date, sigs);
+    const r = await window.api.exportCadre(date, sigs, headId);
     toast({
       text: r.ok ? (
         exportToastText(

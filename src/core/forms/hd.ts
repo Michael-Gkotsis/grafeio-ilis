@@ -3,7 +3,7 @@
 //
 // Purpose: `hdAuto`/`hdDocOf` (the page from the data: duty officers, cadre leaves, soldier entries/removals/leaves/
 //   penalties exactly as on the back of the «ΗΚΑΙ», and what the user writes: ΛΟΙΠΑ, Τμήμα 2 and 3), `cleanHd`,
-//   the Word tags (`HD_TAGS`, `hdTags`, `hdSigLines`) and the HTML page (`hdPageHtml`).
+//   the Word tags (`HD_TAGS`, `hdTags`, `hdSigLines`, `hdHeadDate`) and the HTML page (`hdPageHtml`).
 // Does NOT: write the .docx (src/main/hdDocx.ts does) or store the order (AppState.hd does: the order that was
 //   issued is kept as it was issued).
 // Owner layer: core/forms (pure: no fs, no Electron, no React); imports core/hkai, core/cadre, core/statuses.
@@ -30,6 +30,8 @@ import type { Settings } from '../model/settings';
 import type { Sig } from './sigs';
 import { sigsFor } from './sigs';
 import type { HdDoc } from '../model/documents';
+import { type HdHeadView, hdHeadHtml } from './hdHead';
+export { type HdHeadView, hdHeadHtml };
 export type { HdDoc } from '../model/documents';
 
 /** The five sections of the soldiers' and officers' changes, in the order of the form. */
@@ -146,6 +148,8 @@ const or0 = (t: string) => t.trim() || 'Ø';
 /** The signature lines: «- Ο -», post, name (whatever is set in Settings › Υπογραφές). */
 export const hdSigLines = (st: Pick<Settings, 'unitKind'>, sigs: Sig[]): string[] =>
   sigsFor(st, sigs).flatMap((x) => [x.art ? '- ' + x.art + ' -' : '', x.title, x.name || ''].filter(Boolean));
+/** The place and date of the order as they go into a designed header (the «τόπος και ημερομηνία» item). */
+export const hdHeadDate = (st: Pick<Settings, 'place'>, d: ISODate) => (st.place ? st.place + ', ' : '') + hdDate(d);
 /** The value of every tag of the Word template for day `d` (`Ø` for an empty value). */
 export function hdTags(
   st: Pick<Settings, 'unit' | 'unitName' | 'unitKind'>,
@@ -168,6 +172,8 @@ export function hdTags(
     ΤΜΗΜΑ3: or0(x.t3),
     ΥΠΟΓΡΑΦΗ: hdSigLines(st, sigs).join('\n'),
   };
+  // for an own Word template: the place of the header; a designed header replaces it
+  t['ΚΕΦΑΛΙΔΑ'] = t['ΜΟΝΑΔΑ'];
   x.ax.forEach((ls, i) => {
     t['ΑΞ' + (i + 1)] = or0(ls.join('\n'));
   });
@@ -185,7 +191,7 @@ export function hdTags(
  */
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ml = (s: string) => s.split('\n').map(esc).join('<br>');
-export function hdPageHtml(t: Record<string, string>, fs: number): string {
+export function hdPageHtml(t: Record<string, string>, fs: number, head?: HdHeadView | null): string {
   const row = (a: string, b: string) =>
     `<tr><td class="l"></td><td class="a">${a}</td><td class="c">:</td><td class="v">${ml(b)}</td></tr>`;
   const mid = (h: string, cls = '') => `<tr><td class="l"></td><td colspan="3" class="m ${cls}">${h}</td></tr>`;
@@ -197,7 +203,7 @@ export function hdPageHtml(t: Record<string, string>, fs: number): string {
 .hdp td.m{text-align:center}.hdp td.u{text-decoration:underline}.hdp td.ul{text-decoration:underline;text-align:left}.hdp td.g{height:1.2em}.hdp tr:last-child td{border-bottom:1px solid #000}
 .hdp .top{display:flex;justify-content:space-between;font-weight:700}.hdp h1{font-size:1em;text-align:center;margin:.5em 0 .3em}.hdp .sig{text-align:center;padding-left:40%}
 .hdp tr.h td{border:1px solid #000;text-align:center}
-</style><div class="top"><span>ΜΟΝΑΔΑ: ${esc(t['ΜΟΝΑΔΑ'])}</span></div><div class="top" style="justify-content:flex-end;font-size:.8em">1ο ΕΓ/68/80</div>
+</style>${head ? hdHeadHtml(head, fs) : `<div class="top"><span>ΜΟΝΑΔΑ: ${esc(t['ΜΟΝΑΔΑ'])}</span></div>`}<div class="top" style="justify-content:flex-end;font-size:.8em">1ο ΕΓ/68/80</div>
 <h1>ΗΜΕΡΗΣΙΑ ΔΙΑΤΑΓΗ ΤΗΣ ${esc(t['ΗΜΕΡΟΜΗΝΙΑ'])}</h1><table><colgroup><col style="width:12%"><col style="width:20%"><col style="width:3%"><col></colgroup>
 <tr class="h"><td class="l" style="width:12%;border-bottom:1px solid #000">ΣΥΝΟΠΤΙΚΗ ΠΕΡΙΓΡΑΦΗ</td><td colspan="3" style="border-bottom:1px solid #000">ΑΝΑΛΥΤΙΚΗ ΠΕΡΙΓΡΑΦΗ</td></tr>
 ${mid('ΤΜΗΜΑ 1°', 'u')}${mid('1° ΓΡΑΦΕΙΟ - ΣΤΡΑΤΟΛΟΓΙΑ', 'u')}${mid('ΟΡΓΑΝΑ ΥΠΗΡΕΣΙΑΣ', 'ul')}

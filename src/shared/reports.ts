@@ -22,3 +22,4 @@ export * from '../core/reports/randomDraw';
 export * from '../core/reports/groups';
 export * from '../core/reports/picks';
 export * from '../core/reports/builder';
+export * from '../core/reports/images';

@@ -4,16 +4,25 @@
 // Owner layer: renderer/features/sigs-edit. Why: moved verbatim from renderer/sigs.ts (Phase 5.3b).
 // Covering test: test/sigs.test.ts, test/report-sigs-fix.test.ts.
 import { useState } from 'react';
-import { sigsClean, type Sig } from '../../../../shared/sigs';
+import { headPickOf, headPickShown } from '../../../../shared/docHead';
+import { sigsClean, type Sig, type SigForm } from '../../../../shared/sigs';
+import { HeadPick } from '../../../entities/doc-head';
+import { useStore } from '../../../shared/model';
 import { Button, Dialog, Icon } from '../../../shared/ui';
 import { SigEditor } from './SigEditor';
 
-/** Props of `SigsDialog`. `onGo(list, keep, print)`: keep = also for the next times; print = print instead of Excel. */
+/**
+ * Props of `SigsDialog`. `onGo(list, keep, print, headId)`: keep = also for the next times; print = print instead of Excel.
+ * `form` (and `own` for an own report) shows the «Επικεφαλίδα:» picker; `headId` is the header picked on the screen.
+ */
 export interface SigsDialogProps {
   title: string;
+  form?: SigForm;
+  headId?: string;
+  own?: string;
   initial: Sig[];
   keepText: string;
-  onGo: (sigs: Sig[], keep: boolean, print: boolean) => unknown;
+  onGo: (sigs: Sig[], keep: boolean, print: boolean, headId?: string) => unknown;
   onClose: () => void;
   print?: boolean;
   reset?: { text: string; onClick: () => unknown };
@@ -65,6 +74,9 @@ function sigsFoot(p: SigsDialogProps, list: Sig[], go: (pr: boolean) => void) {
 export function SigsDialog(props: SigsDialogProps) {
   const {
     title,
+    form,
+    headId,
+    own,
     initial,
     keepText,
     onGo,
@@ -72,10 +84,14 @@ export function SigsDialog(props: SigsDialogProps) {
     onceText = 'Αλλιώς ισχύουν μόνο για αυτό το αρχείο (και όταν ενημερώνεται μόνο του).',
   } = props;
   const [list, setList] = useState<Sig[]>(() => initial.map((x) => ({ ...x })));
+  const {
+    state: { settings: st },
+  } = useStore();
   const [keep, setKeep] = useState(false);
+  const [hid, setHid] = useState<string | undefined>(headId);
   const go = (pr: boolean) => {
     onClose();
-    onGo(sigsClean(list), keep, pr);
+    onGo(sigsClean(list), keep, pr, hid);
   };
   return (
     <Dialog
@@ -85,6 +101,11 @@ export function SigsDialog(props: SigsDialogProps) {
       size="lg"
       footer={sigsFoot(props, list, go)}
     >
+      {form && headPickShown(headPickOf(st, form, own)) && (
+        <div className="headpick-row">
+          <HeadPick form={form} own={own} value={hid} onChange={setHid} id="sgd-head" hint />
+        </div>
+      )}
       <SigEditor value={list} onChange={setList} id="sgd" />
       <label className="rule" style={{ marginTop: '12px' }}>
         <input type="checkbox" className="ui-check" checked={keep} onChange={(e) => setKeep(e.target.checked)} />

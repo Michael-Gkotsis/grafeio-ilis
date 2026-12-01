@@ -17,6 +17,9 @@ import { formPart, xlLook, type XlPart } from '../../../shared/xlLook';
 import { applyMoves, blockOf, swapHeadDate } from '../../layout';
 import type { Block, LayoutForm, LayoutSheet, Moves } from '../../../shared/layout';
 import type { SheetPart, MadeMark } from './types';
+import { hkDate, type ISODate } from '../../../core/lib/dates';
+import { headFor } from '../../../core/forms/docHead';
+import { applyHead, headBlocks, type HeadDone } from './headWrite';
 
 /**
  * The signatures of a form: those given at the moment it is made (`over`), else the user's own from the Settings;
@@ -59,12 +62,13 @@ export async function signSheets(
     const blocks = [...x.more.filter((b): b is Block => !!b), ...sg];
     // letters of the heading and of the signatures (Settings > Γράμματα Excel), before they are moved
     for (const b of blocks) {
+      if (x.designed && b.id === 'head') continue;
       const o = b.id === 'head' ? hdr : /^s\d/.test(b.id) ? sig : null;
       if (o) await restyle(wb, x.ws, b, o);
     }
     // date on the left and heading on the right (unless hdLeft); the positions the user dragged count AFTER, from the
     // new place (Michael, 29/10 22:04: the ΗΚΑΙ keeps the heading on the left)
-    const sw = s.settings.hdLeft || form === 'hkai' ? blocks : await swapHeadDate(wb, x.ws, blocks);
+    const sw = s.settings.hdLeft || form === 'hkai' || x.designed ? blocks : await swapHeadDate(wb, x.ws, blocks);
     out.push({ key: x.key, sheet: x.ws.name, blocks: applyMoves(wb, x.ws, sw, mv(x.key)) });
   }
   return out;
@@ -73,7 +77,9 @@ export async function signSheets(
 /**
  * The Excel files the app makes itself (excel.ts: Έλεγχος υπηρεσιών, Δυναμολόγιο, Στελέχη, Οπλισμός) like all forms:
  * the signatures of their list one empty row under each sheet, over its whole width, and then whatever the user moved
- * (heading, date, title, signatures). Without signatures and moves the sheet stays as it was.
+ * (heading, date, title, signatures). Without signatures and moves the sheet stays as it was. `headId`: a designed
+ * header for this time only (else the document's default); `date`: the date of the document for the «τόπος και
+ * ημερομηνία» item when the sheet has no date yet.
  * @decision Michael 22/10: the made Excel files get signatures and moves like the forms.
  */
 export async function signMade(
@@ -82,6 +88,8 @@ export async function signMade(
   form: SigForm,
   marks: MadeMark[],
   over?: Sig[] | null,
+  headId?: string | null,
+  date?: ISODate,
 ): Promise<{ data: Buffer; warnings: string[]; layout: LayoutSheet[] }> {
   const wb = await Workbook.open(data);
   wb.widen = true;
@@ -91,9 +99,26 @@ export async function signMade(
   const L = xlLook(s.settings);
   const st = list.length ? await wb.style({ font: L.font, sz: L.sz, b: true, h: 'center', v: 'center' }) : 0;
   const parts: SheetPart[] = [];
-  for (const m of marks) {
-    if (!wb.hasSheet(m.sheet)) continue;
-    const ws = await wb.sheet(m.sheet);
+  const hd = headFor(s.settings, form, headId);
+  for (const m0 of marks) {
+    if (!wb.hasSheet(m0.sheet)) continue;
+    const ws = await wb.sheet(m0.sheet);
+    let m = m0;
+    let hdone: HeadDone | null = null;
+    if (hd) {
+      const dateText =
+        (m0.date[0] && ws.get(m0.date[0])) ||
+        (date ? (s.settings.place ? s.settings.place + ', ' : '') + hkDate(date) : '');
+      const r = await applyHead(wb, ws, s, hd, { cols: m0.cols, old: m0.head, dates: m0.date, dateText });
+      hdone = r;
+      m = {
+        ...m0,
+        head: r.head,
+        date: r.date,
+        title: m0.title.map((t) => t.replace(/\d+$/, (n) => String(r.shift(+n)))),
+        foot: r.shift(m0.foot),
+      };
+    }
     if (list.length) {
       const r = m.foot + 2;
       ws.set('A' + r, SIG_TAG).setStyle('A' + r, st);
@@ -102,16 +127,33 @@ export async function signMade(
         ws.addMerge('A' + r + ':' + colName(m.cols) + r);
       }
     }
-    parts.push({
-      ws,
-      key: m.key,
-      tagOnly: true,
-      more: [blockOf(ws, 'head', m.head), blockOf(ws, 'date', m.date), blockOf(ws, 'title', m.title)],
-    });
+    const top = hdone ? headBlocks(wb, ws, hdone) : [blockOf(ws, 'head', m.head), blockOf(ws, 'date', m.date)];
+    parts.push({ ws, key: m.key, tagOnly: true, designed: !!hd, more: [...top, blockOf(ws, 'title', m.title)] });
   }
   const layout = await signSheets(wb, parts, s, form, over, warnings);
   for (const p of parts) p.ws.markAll();
   return { data: await wb.save(), warnings, layout };
+}
+
+/**
+ * Only the designed header, without signatures (the Ημερήσια Διαταγή for print: the signatures are already on the
+ * page). `headId`: a header for this time only (else the document's default, Settings › Επικεφαλίδες εγγράφων).
+ */
+export async function designMade(
+  data: Buffer,
+  s: AppState,
+  form: SigForm,
+  marks: MadeMark[],
+  headId: string | null | undefined,
+  dateText: string,
+): Promise<Buffer> {
+  const hd = headFor(s.settings, form, headId);
+  if (!hd) return data;
+  const wb = await Workbook.open(data);
+  for (const m of marks)
+    if (wb.hasSheet(m.sheet))
+      await applyHead(wb, await wb.sheet(m.sheet), s, hd, { cols: m.cols, old: m.head, dates: m.date, dateText });
+  return wb.save();
 }
 
 /**

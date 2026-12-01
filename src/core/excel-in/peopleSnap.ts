@@ -113,15 +113,7 @@ export interface PeoplePlan {
   warn?: string[];
 }
 const snapVal = (k: string, v: string): WVal =>
-  v === ''
-    ? null
-    : k === 'inOn'
-      ? { date: v }
-      : k === 'room'
-        ? Number(v)
-        : k === 'asm' || k === 'phone'
-          ? num(v)
-          : v;
+  v === '' ? null : k === 'inOn' ? { date: v } : k === 'room' ? Number(v) : k === 'asm' || k === 'phone' ? num(v) : v;
 /** The value that is written in the cell: the rank without the origin when the table has a column of its own for it. */
 export const outVal = (k: string, cur: PersonSnap, p: Person, b: SourceBinding): WVal =>
   k === 'rank' ? rankCell(p, b) : snapVal(k, cur[k]);

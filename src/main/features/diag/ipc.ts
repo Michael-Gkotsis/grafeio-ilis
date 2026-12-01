@@ -15,6 +15,7 @@ import fs from 'fs';
 import path from 'path';
 import { app, dialog } from 'electron';
 import { listBackups } from '../../shared/db';
+import { copyImages } from '../../shared/images';
 import { writeJson } from '../../files';
 import { workerUp } from '../../offload';
 import { nowHM, today } from '../../../shared/dates';
@@ -86,6 +87,12 @@ export function registerDiagIpc({ startupMs }: DiagDeps) {
         return { ok: false, error: 'Το αντίγραφο δεν γράφτηκε σωστά (' + bad + '). Δοκίμασε άλλο USB.' };
       }
       for (const b of listBackups(dir).slice(USB_KEEP)) fs.rmSync(path.join(dir, b.name), { force: true });
+      // the pictures of the headers (only those missing)
+      try {
+        copyImages(DATA, dir);
+      } catch (e) {
+        console.error('eikones', e);
+      }
       const day = today();
       writeMeta({ lastUsb: day, usbDir: chosen });
       store.addAudit(

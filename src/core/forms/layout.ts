@@ -54,13 +54,16 @@ export interface LayoutSheet {
   key: string;
   sheet: string;
   blocks: Block[];
+  /** The last row of the table («Έντυπα»: pictures «under the table» count from there). */
+  end?: number;
 }
 
-/** The label of a block id: `head`, `date`, `title` or `s<n>` (signature n+1, with its post when known). */
+/** The label of a block id: `head`, `date`, `title`, `img<n>` (picture n+1) or `s<n>` (signature n+1, with its post when known). */
 export const blockLabel = (id: string, sigs?: Sig[]) => {
   if (id === 'head') return 'Κεφαλίδα';
   if (id === 'date') return 'Τόπος και ημερομηνία';
   if (id === 'title') return 'Τίτλος';
+  if (/^img\d+$/.test(id)) return 'Εικόνα ' + (Number(id.slice(3)) + 1);
   const i = Number(id.slice(1));
   const x = sigs?.[i];
   return 'Υπογραφή ' + (i + 1) + (x?.title ? ': ' + x.title : '');

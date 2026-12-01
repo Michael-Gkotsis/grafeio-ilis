@@ -59,7 +59,7 @@ export async function checkTemplate(buf: Buffer): Promise<string | null> {
     const text = [...xml.replace(P_RE, (p) => p + '\n').matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>|\n/g)]
       .map((m) => (m[1] === undefined ? '\n' : unesc(m[1])))
       .join('');
-    return /\{(ΗΜΕΡΟΜΗΝΙΑ|ΑΥΔΜ|ΔΝ|ΙΛΧΟΣ|ΑΞ\d|ΟΠ\d|ΤΜΗΜΑ[23]|ΥΠΟΓΡΑΦΗ)\}/.test(text)
+    return /\{(ΗΜΕΡΟΜΗΝΙΑ|ΑΥΔΜ|ΔΝ|ΙΛΧΟΣ|ΑΞ\d|ΟΠ\d|ΤΜΗΜΑ[23]|ΥΠΟΓΡΑΦΗ|ΚΕΦΑΛΙΔΑ)\}/.test(text)
       ? null
       : 'Το αρχείο δεν έχει καμία ετικέτα, π.χ. {ΗΜΕΡΟΜΗΝΙΑ} ή {ΟΠ3}.';
   } catch {
@@ -82,7 +82,10 @@ const R = W[1] + W[2] + W[3];
 const full = (p: string) => tr(cell(W[0], par('')) + cell(R, p, { span: 3 }));
 const lab = (a: string, tag: string) =>
   tr(cell(W[0], par('')) + cell(W[1], par(a)) + cell(W[2], par(':', { jc: 'center' })) + cell(W[3], par(tag)));
-export async function builtinTemplate(): Promise<Buffer> {
+/** The tag of the place where a designed header goes (hdDocxHead.ts). */
+export const HEAD_TAG = 'ΚΕΦΑΛΙΔΑ';
+/** designed: the «ΜΟΝΑΔΑ: …» line becomes the tag {ΚΕΦΑΛΙΔΑ} (the designed header goes there); else unchanged. */
+export async function builtinTemplate(designed = false): Promise<Buffer> {
   const gap = full(par(''));
   const sec = (k: string) =>
     ['ΕΓΓΡΑΦΕΣ', 'ΔΙΑΓΡΑΦΕΣ', 'ΑΔΕΙΕΣ', 'ΠΟΙΝΕΣ', 'ΛΟΙΠΑ']
@@ -124,7 +127,7 @@ export async function builtinTemplate(): Promise<Buffer> {
     );
   const doc =
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>` +
-    par('ΜΟΝΑΔΑ: {ΜΟΝΑΔΑ}', { b: true }) +
+    (designed ? par('{' + HEAD_TAG + '}') : par('ΜΟΝΑΔΑ: {ΜΟΝΑΔΑ}', { b: true })) +
     par('1ο ΕΓ/68/80', { b: true, jc: 'right', sz: 18 }) +
     par('ΗΜΕΡΗΣΙΑ ΔΙΑΤΑΓΗ ΤΗΣ {ΗΜΕΡΟΜΗΝΙΑ}', { b: true, jc: 'center' }) +
     `<w:tbl><w:tblPr><w:tblW w:w="${W.reduce((a, b) => a + b, 0)}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="108" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${W.map((x) => `<w:gridCol w:w="${x}"/>`).join('')}</w:tblGrid>${body}</w:tbl>` +

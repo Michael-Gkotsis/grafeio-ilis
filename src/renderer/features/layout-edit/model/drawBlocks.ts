@@ -5,8 +5,11 @@
 // Owner layer: renderer/features/layout-edit. Why: moved verbatim from renderer/layout.ts (Phase 5.3b); plain DOM code,
 // so it is plain functions and not a component.
 // Covering test: test/layout.test.ts, test/layout-fit.test.ts.
-import { blockLabel } from '../../../../shared/layout';
+import type { Dispatch, SetStateAction } from 'react';
 import type { LayoutPv } from '../../../../shared/api';
+import { CM_PX } from '../../../../shared/headLayout';
+import { blockLabel } from '../../../../shared/layout';
+import type { RepImage } from '../../../../shared/reports';
 import type { Sig } from '../../../../shared/sigs';
 
 /** The shadow-DOM stylesheet of the boxes. Colours stay as they were (this is not an app theme). */
@@ -14,6 +17,9 @@ export const LAY_CSS = `.wrap{transform-origin:0 0;width:max-content;margin:0 au
 .blk{position:absolute;pointer-events:auto;cursor:grab;border:2px dashed #2f6fd6;background:rgba(47,111,214,.10);border-radius:3px;touch-action:none;outline:none}
 .blk:hover,.blk:focus-visible,.blk.on{background:rgba(47,111,214,.2);border-style:solid}.blk.drag{cursor:grabbing;border-color:#d97a00;background:rgba(217,122,0,.18)}
 .blk span{display:none;position:absolute;left:-2px;top:-17px;z-index:1;font:600 11px/15px Arial,sans-serif;background:#2f6fd6;color:#fff;padding:0 5px;border-radius:3px 3px 0 0;white-space:nowrap}
+.blk.img{border-color:#c99a1a;background:rgba(224,170,40,.12)}.blk.img span{background:#c99a1a}.blk.img.on,.blk.img:hover{background:rgba(224,170,40,.22)}
+.blk .hd{position:absolute;width:9px;height:9px;background:#fff;border:2px solid #c99a1a;border-radius:2px;display:none;touch-action:none}.blk.on .hd{display:block}
+.blk .hd.nw{left:-6px;top:-6px;cursor:nwse-resize}.blk .hd.ne{right:-6px;top:-6px;cursor:nesw-resize}.blk .hd.sw{left:-6px;bottom:-6px;cursor:nesw-resize}.blk .hd.se{right:-6px;bottom:-6px;cursor:nwse-resize}
 .blk.drag span{background:#d97a00}.blk:hover span,.blk:focus-visible span,.blk.on span,.blk.drag span{display:block}`;
 
 /** «B12» to `{ c: 2, r: 12 }` (column letters to a 1-based number), or null when it is not a cell address. */
@@ -28,10 +34,21 @@ type Box = { left: number; top: number; width: number; height: number };
 /** One sheet of the preview. */
 export type PvSheet = LayoutPv['sheets'][number];
 
-/** What the boxes need from the dialog: which box is selected and how to report a move (delta rows, delta columns). */
+/** The own pictures of an «Έντυπα» report: the list now, how to change it, and how to tell the dialog which one is selected. */
+export interface DrawImages {
+  list: { current: RepImage[] };
+  set: Dispatch<SetStateAction<RepImage[]>>;
+  select: (id: string) => void;
+}
+
+/**
+ * What the boxes need from the dialog: which box is selected and how to report a move (delta rows, delta columns).
+ * `img` is set only for a report; its pictures (`img0`, `img1`…) get corner handles that change the height.
+ */
 export interface DrawCtx {
   sel: { current: string };
   moveRef: { current: (id: string, dr: number, dc: number) => void };
+  img?: DrawImages;
 }
 
 /** Where cells are on screen: the rectangle of a cell range, a box placed on the page, and the cell under a point. */
@@ -72,7 +89,7 @@ type PvBlock = PvSheet['blocks'][number];
 
 /** Dragging one box: it follows the pointer cell by cell, and the move is reported when the pointer is released. */
 function dragBox(e: PointerEvent, d: HTMLElement, b: PvBlock, g: Geo, ctx: DrawCtx) {
-  if (e.button !== 0) return;
+  if (e.button !== 0 || (e.target as HTMLElement).classList?.contains('hd')) return;
   e.preventDefault();
   d.focus();
   d.setPointerCapture(e.pointerId);
@@ -100,11 +117,50 @@ function dragBox(e: PointerEvent, d: HTMLElement, b: PvBlock, g: Geo, ctx: DrawC
   d.addEventListener('pointercancel', up);
 }
 
-/** One box over its cells, with its label, focus, arrow keys and drag. */
-function addBox(lay: HTMLElement, b: PvBlock, q: Box, g: Geo, sigs: Sig[] | undefined, ctx: DrawCtx) {
-  const { sel, moveRef } = ctx;
+const IMG_ID = /^img\d+$/;
+const cmRound = (cm: number) => Math.round(Math.min(12, Math.max(0.3, cm)) * 10) / 10;
+
+/**
+ * A corner of a picture box: dragging it changes the picture height (cm) and keeps the ratio; the picture stays at its
+ * top left corner. `k` is the scale of the page on screen, so the pointer distance is turned back into paper pixels.
+ */
+function addHandle(d: HTMLElement, pos: string, b: PvBlock, q: Box, k: number, img: DrawImages) {
+  const hdl = document.createElement('i');
+  hdl.className = 'hd ' + pos;
+  d.appendChild(hdl);
+  hdl.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    hdl.setPointerCapture(e.pointerId);
+    const i = +b.id.slice(3);
+    const y0 = e.clientY;
+    const h0 = img.list.current[i]?.h || 2;
+    const sign = pos[0] === 'n' ? -1 : 1;
+    const heightAt = (ev: PointerEvent) => cmRound(h0 + (sign * (ev.clientY - y0)) / k / CM_PX);
+    const mv = (ev: PointerEvent) => {
+      d.style.height = Math.max(10, (q.height * heightAt(ev)) / h0) + 'px';
+    };
+    const fin = (ev: PointerEvent) => {
+      hdl.removeEventListener('pointermove', mv);
+      hdl.removeEventListener('pointerup', fin);
+      hdl.removeEventListener('pointercancel', fin);
+      const nh = heightAt(ev);
+      if (nh !== h0) img.set((a) => a.map((x, j) => (j === i ? { ...x, h: nh } : x)));
+    };
+    hdl.addEventListener('pointermove', mv);
+    hdl.addEventListener('pointerup', fin);
+    hdl.addEventListener('pointercancel', fin);
+  });
+  hdl.addEventListener('keydown', (e) => e.stopPropagation());
+}
+
+/** One box over its cells, with its label, focus, arrow keys and drag. A picture box also has its four corner handles. */
+function addBox(lay: HTMLElement, b: PvBlock, q: Box, g: Geo, sigs: Sig[] | undefined, ctx: DrawCtx, k: number) {
+  const { sel, moveRef, img } = ctx;
+  const isImg = !!img && IMG_ID.test(b.id);
   const d = document.createElement('div');
-  d.className = 'blk' + (b.id === sel.current ? ' on' : '');
+  d.className = 'blk' + (isImg ? ' img' : '') + (b.id === sel.current ? ' on' : '');
   d.tabIndex = 0;
   d.setAttribute('role', 'button');
   d.setAttribute('aria-label', blockLabel(b.id, sigs) + ': σύρε το ή μετακίνησέ το με τα βελάκια');
@@ -113,8 +169,10 @@ function addBox(lay: HTMLElement, b: PvBlock, q: Box, g: Geo, sigs: Sig[] | unde
   d.appendChild(lbl);
   g.place(d, q);
   lay.appendChild(d);
+  if (img && isImg) for (const pos of ['nw', 'ne', 'sw', 'se']) addHandle(d, pos, b, q, k, img);
   d.addEventListener('focus', () => {
     sel.current = b.id;
+    img?.select(isImg ? b.id : '');
     for (const x of lay.querySelectorAll('.blk')) x.classList.toggle('on', x === d);
   });
   d.addEventListener('keydown', (e) => {
@@ -155,7 +213,7 @@ export function drawBlocks(
   for (const b of sheet.blocks) {
     const q = g.rectOf(b);
     if (!q) continue;
-    addBox(lay, b, q, g, sigs, ctx);
+    addBox(lay, b, q, g, sigs, ctx, k);
   }
   if (ctx.sel.current) (lay.querySelector('.blk.on') as HTMLElement | null)?.focus({ preventScroll: true });
 }

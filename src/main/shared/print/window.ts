@@ -77,7 +77,7 @@ export function previewHtml(
     duplex: !!init.duplex,
   };
   return `<!doctype html><html lang="el"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-${SCRIPT_HASH}'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-${SCRIPT_HASH}'">
 <title>Εκτύπωση · ${esc(file)}</title>
 <style>
 *{box-sizing:border-box}

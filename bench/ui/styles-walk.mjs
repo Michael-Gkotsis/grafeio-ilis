@@ -226,7 +226,7 @@ const notes = screen('Σημειώσεις', segments);
 // so base and current states pair up and the differences are the moved markup only.
 const SETTINGS = ':is(.setnav, .settings__nav)';
 const GROUP_OF = new Map([
-  ...['Μονάδα και έντυπα', 'Τίτλος και λογότυπο', 'Θάλαμοι και ουλαμοί', 'ΕΣΣΟ'].map(l => [l, 'Η μονάδα μου']),
+  ...['Μονάδα και έντυπα', 'Επικεφαλίδες εγγράφων', 'Τίτλος και λογότυπο', 'Θάλαμοι και ουλαμοί', 'ΕΣΣΟ'].map(l => [l, 'Η μονάδα μου']),
   ['Υπηρεσίες και αργίες', 'Υπηρεσίες'],
   ['Γραμμές και ονόματα ΗΚΑΙ', 'Έξοδοι και ΗΚΑΙ'],
   ['Λίστες', 'Λίστες και κωδικοί'],
@@ -250,9 +250,15 @@ const settings = {
     await S.nav('Ρυθμίσεις'); await S.snap('screen');
     for (const [i, label] of OLD_SECTIONS.entries()) await S.state(`section ${i + 1} ${label}`, () => openSection(S, label), { close: false });
     if (await isGrouped(S)) {
-      for (const [i, label] of ['Τίτλος και λογότυπο', 'Γραμμές και ονόματα ΗΚΑΙ', 'Υπογραφές', 'Ονόματα αρχείων'].entries()) {
+      for (const [i, label] of ['Τίτλος και λογότυπο', 'Γραμμές και ονόματα ΗΚΑΙ', 'Υπογραφές', 'Ονόματα αρχείων', 'Επικεφαλίδες εγγράφων'].entries()) {
         await S.state(`new section ${i + 1} ${label}`, () => openSection(S, label), { close: false });
       }
+      // «Επικεφαλίδες εγγράφων» (Michael, 13/11): its second tab, the table «Πού μπαίνει»
+      await S.state('heads: where tab', async () => {
+        await openSection(S, 'Επικεφαλίδες εγγράφων');
+        await S.page.getByRole('tab', { name: 'Πού μπαίνει' }).click();
+        await S.quiet();
+      }, { close: false });
     }
     // U11c: the overview page («Όλες οι ρυθμίσεις») and a group opened by clicking its card (current tree only)
     const homeItem = S.page.locator('.settings__navitem').filter({ hasText: /^Όλες οι ρυθμίσεις$/ });

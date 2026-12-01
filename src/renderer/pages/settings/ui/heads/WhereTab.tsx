@@ -1,0 +1,106 @@
+// «Πού μπαίνει»: a table of which headers each document may use, and which one comes first (★).
+// Purpose: `WhereTab` writes the choice at once (`setSettings`), so it can be undone from the history.
+// Does NOT: design a header (DesignTab.tsx).
+// Owner layer: renderer/pages/settings. Why: ported from main (screens/docHeads.ts WhereTab).
+// Covering test: test/screens-settings-guide.test.ts, test/doc-head.test.ts.
+import { TODAY_NAME, headName, headUseOf, headsOf, setDefault, toggleUse } from '../../../../../shared/docHead';
+import { useStore } from '../../../../shared/model';
+import { Badge } from '../../../../shared/ui';
+import { HEAD_FORMS, formLabel } from '../../model/headsView';
+
+/** The table. */
+export function WhereTab() {
+  const { state, run } = useStore();
+  const st = state.settings;
+  const all = headsOf(st);
+  const save = (headUse: typeof st.headUse, text: string) => {
+    if (headUse === st.headUse) return;
+    run({ t: 'setSettings', settings: { headUse }, text }, false);
+  };
+  return (
+    <div className="hd-where">
+      <p className="note" style={{ margin: '0 0 10px' }}>
+        Τσέκαρε <b>✓</b> ποιες επικεφαλίδες μπορεί να πάρει κάθε έγγραφο. Το αστέρι <b className="hd-star-on">★</b>{' '}
+        είναι η αρχική: με αυτήν βγαίνει αν δεν διαλέξεις άλλη τη στιγμή που το βγάζεις.
+      </p>
+      <div className="hd-tbl-wrap">
+        <table className="hd-tbl">
+          <thead>
+            <tr>
+              <th scope="col">Έγγραφο</th>
+              {all.map((h) => (
+                <th key={h.id} scope="col" className="hd-tbl__h">
+                  {h.name}
+                </th>
+              ))}
+              <th scope="col" className="hd-tbl__def">
+                Αρχική
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {HEAD_FORMS.map((f) => {
+              const u = headUseOf(st, f);
+              return (
+                <tr key={f}>
+                  <th scope="row">
+                    <span className="hd-doc">{formLabel(f)}</span>{' '}
+                    <Badge tone={f === 'hd' ? 'info' : 'ok'}>{f === 'hd' ? 'Word' : 'Excel'}</Badge>
+                    {f === 'reports' && (
+                      <small className="muted" style={{ display: 'block', fontWeight: 400 }}>
+                        αρχική για νέα έντυπα
+                      </small>
+                    )}
+                  </th>
+                  {all.map((h) => {
+                    const on = u.on.includes(h.id);
+                    const def = u.def === h.id;
+                    const only = on && u.on.length === 1;
+                    return (
+                      <td key={h.id} className={def ? 'is-def' : ''}>
+                        <span className="hd-cell">
+                          <input
+                            type="checkbox"
+                            className="ui-check"
+                            checked={on}
+                            disabled={only}
+                            data-tip={only ? 'Κάθε έγγραφο χρειάζεται τουλάχιστον μία επικεφαλίδα' : undefined}
+                            aria-label={formLabel(f) + ': επιτρέπεται η «' + h.name + '»'}
+                            onChange={() => save(toggleUse(st, f, h.id), formLabel(f) + ': επικεφαλίδες')}
+                          />
+                          {on ? (
+                            <button
+                              type="button"
+                              className={'hd-star' + (def ? ' is-on' : '')}
+                              aria-pressed={def}
+                              aria-label={formLabel(f) + ': αρχική η «' + h.name + '»'}
+                              data-tip={def ? 'Η αρχική' : 'Κάν’ τη αρχική'}
+                              onClick={() =>
+                                save(setDefault(st, f, h.id), formLabel(f) + ': αρχική επικεφαλίδα «' + h.name + '»')
+                              }
+                            >
+                              {def ? '★' : '☆'}
+                            </button>
+                          ) : (
+                            <span className="hd-star hd-star--off" aria-hidden="true">
+                              ☆
+                            </span>
+                          )}
+                        </span>
+                      </td>
+                    );
+                  })}
+                  <td className="hd-tbl__def">{headName(st, u.def)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="note" style={{ margin: '10px 0 0' }}>
+        Νέα επικεφαλίδα δεν μπαίνει πουθενά μόνη της· την τσεκάρεις εδώ. Τα έγγραφα με αστέρι στην «{TODAY_NAME}»
+        βγαίνουν ακριβώς όπως τώρα.
+      </p>
+    </div>
+  );
+}

@@ -9,9 +9,11 @@ import { useMemo, useState } from 'react';
 import type { ISODate } from '../../../../shared/dates';
 import { hdAuto, hdCadreNames, hdDefaultDay, hdTags, type HdDoc } from '../../../../shared/hd';
 import { sigsSaved } from '../../../../shared/sigs';
+import { useHeadPick } from '../../../entities/doc-head';
 import { useNav, useStore } from '../../../shared/model';
 import { useMedia, useToast } from '../../../shared/ui';
 import { hdActions } from './hdActions';
+import { useHeadView } from './useHeadView';
 import { hdDays } from './view';
 
 /** All the state, derived data and actions `HdTab` draws from. */
@@ -27,6 +29,7 @@ export function useHd() {
   const [busy, setBusy] = useState(false);
   const [prev, setPrev] = useState(false);
   const [sigs, setSigs] = useState(false);
+  const hp = useHeadPick('hd');
   const saved = state.hd?.[date];
   const auto = useMemo(
     () => hdAuto(state, date),
@@ -39,7 +42,9 @@ export function useHd() {
   const sigList = sigsSaved(state.settings, 'hd');
   const tags = hdTags(state.settings, date, doc, sigList);
   const days = hdDays(today, date);
-  const { go, again, pickTpl } = hdActions({ date, doc, saved, run, undoMark, toast, setEdit, setBusy });
+  const { go, again, pickTpl } = hdActions({ date, doc, saved, run, undoMark, toast, setEdit, setBusy, hp });
+  // a designed header: the screen shows what will be printed («Όπως σήμερα»: the page as always)
+  const view = useHeadView(state.settings, date, hp.headId);
   const dirty = !!edit && edit.date === date;
   return {
     state,
@@ -54,6 +59,8 @@ export function useHd() {
     setPrev,
     sigs,
     setSigs,
+    hp,
+    view,
     saved,
     auto,
     doc,

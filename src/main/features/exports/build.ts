@@ -32,12 +32,23 @@ export const excel = (): typeof import('../../excel') => nodeRequire(path.join(_
 // The heavy form work on the Excel thread (offload.ts), with state s; when the thread is not running, here as before
 /** The form fillers and hashes, each run on the Excel worker thread when it is up, else in this process. */
 export const X = {
-  froura: (buf: Buffer, s: AppState, d: ISODate, sheet?: string, sigs?: Sig[] | null) =>
-    off('fillFroura', [buf, d, undefined, sheet, sigs], () => fillFroura(buf, s, d, undefined, sheet, sigs), s),
+  froura: (buf: Buffer, s: AppState, d: ISODate, sheet?: string, sigs?: Sig[] | null, headId?: string | null) =>
+    off(
+      'fillFroura',
+      [buf, d, undefined, sheet, sigs, headId],
+      () => fillFroura(buf, s, d, undefined, sheet, sigs, headId),
+      s,
+    ),
   hkai: (buf: Buffer, s: AppState, d: ISODate, opts: Parameters<typeof fillHkai>[3]) =>
     off('fillHkai', [buf, d, opts], () => fillHkai(buf, s, d, opts), s),
-  outs: (buf: Buffer, s: AppState, d: ISODate, sheets: Parameters<typeof fillOuts>[3], sigs?: Sig[] | null) =>
-    off('fillOuts', [buf, d, sheets, sigs], () => fillOuts(buf, s, d, sheets, sigs), s),
+  outs: (
+    buf: Buffer,
+    s: AppState,
+    d: ISODate,
+    sheets: Parameters<typeof fillOuts>[3],
+    sigs?: Sig[] | null,
+    headId?: string | null,
+  ) => off('fillOuts', [buf, d, sheets, sigs, headId], () => fillOuts(buf, s, d, sheets, sigs, headId), s),
   merge: (bufs: Buffer[], names: string[], pick?: string) =>
     off('mergeFirstSheets', [bufs, names, pick], () => mergeFirstSheets(bufs, names, pick)),
   mergeSheets: (bufs: Buffer[], picks: string[][], names: string[][]) =>
@@ -57,6 +68,7 @@ export async function made(
   s: AppState,
   sigs?: Sig[] | null,
   imer?: ImerReq,
+  headId?: string | null,
 ): Promise<{ name: string; data: Buffer; warnings: string[]; layout: LayoutSheet[] }> {
   const m =
     what === 'check'
@@ -73,7 +85,12 @@ export async function made(
                 ? await excel().imerBook(s, imer!)
                 : await excel().weaponsBook(s, date);
   const form = MADE_FORM[what];
-  const r = await off('signMade', [m.data, form, m.marks, sigs], () => signMade(m.data, s, form, m.marks, sigs), s);
+  const r = await off(
+    'signMade',
+    [m.data, form, m.marks, sigs, headId, date],
+    () => signMade(m.data, s, form, m.marks, sigs, headId, date),
+    s,
+  );
   return { name: m.name, ...r };
 }
 // The filled form (without writing it): the same for the button and for the automatic refresh of those already made
@@ -84,9 +101,10 @@ export async function produce(
   date: ISODate,
   s: AppState,
   sigs?: Sig[] | null,
+  headId?: string,
 ): Promise<{ name: string; data: Buffer; warnings?: string[]; layout?: LayoutSheet[] }> {
   const form = formOf(kind, s);
-  if (kind === 'check') return made('check', date, s, sigs);
+  if (kind === 'check') return made('check', date, s, sigs, undefined, headId);
   const b = formBinding(form);
   const buf = await fs.promises.readFile(formTpl(form as Exclude<FormKind, 'check'>));
   if (kind === 'frouraPsk' || kind === 'outsPsk') {
@@ -95,7 +113,9 @@ export async function produce(
     const days = pskDays(date);
     const parts = await Promise.all(
       days.map((d) =>
-        fr ? X.froura(buf, s, d, b.sheet, sigs) : X.outs(buf, s, d, { outs: b.sheet, stay: b.sheet2 }, sigs),
+        fr
+          ? X.froura(buf, s, d, b.sheet, sigs, headId)
+          : X.outs(buf, s, d, { outs: b.sheet, stay: b.sheet2 }, sigs, headId),
       ),
     );
     const tabs = days.map((d) => dow(d).toUpperCase() + ' ' + dm(d).replace('/', '-'));
@@ -120,9 +140,9 @@ export async function produce(
       warnings: [...new Set(parts.flatMap((x) => x.warnings || []))],
     };
   }
-  if (kind === 'froura') return X.froura(buf, s, date, b.sheet, sigs);
+  if (kind === 'froura') return X.froura(buf, s, date, b.sheet, sigs, headId);
   // ΗΚΑΙ: the positions are found from the texts of the form (and of your own in the templates folder), and on top of
   // that whatever you corrected
-  if (kind === 'hkai') return X.hkai(buf, s, date, { front: b.sheet, back: b.sheet2, cells: b.cells, sigs });
-  return X.outs(buf, s, date, { outs: b.sheet, stay: b.sheet2 }, sigs);
+  if (kind === 'hkai') return X.hkai(buf, s, date, { front: b.sheet, back: b.sheet2, cells: b.cells, sigs, headId });
+  return X.outs(buf, s, date, { outs: b.sheet, stay: b.sheet2 }, sigs, headId);
 }

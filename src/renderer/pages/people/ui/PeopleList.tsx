@@ -37,9 +37,10 @@ type PeopleModel = ReturnType<typeof usePeople>;
 
 // The page header: title, the counts line and the buttons that add, import, export and declare.
 function header(m: PeopleModel) {
-  const { nav, narrow, xl, total, today, setAdding, exportXl, printRoster, unitMode, essoList } = m;
+  const { nav, narrow, xl, total, today, setAdding, exportXl, printRoster, unitMode, essoList, hp } = m;
   return (
     <PageHeader title="Δυναμολόγιο" sub={peopleSub(total, unitMode, essoList.length)}>
+      {hp.node}
       <Button
         variant="outline"
         onClick={() => setAdding('one')}
@@ -77,7 +78,8 @@ function header(m: PeopleModel) {
         date={today}
         label="το Δυναμολόγιο"
         disabled={xl}
-        go={(pr: boolean, sigs?: Sig[]) => (pr ? printRoster(sigs) : exportXl(sigs))}
+        headId={hp.headId}
+        go={(pr: boolean, sigs?: Sig[], hid?: string) => (pr ? printRoster(sigs, hid) : exportXl(sigs, hid))}
       />
       <Button
         onClick={() => nav.declare({})}

@@ -55,6 +55,8 @@ export const ROOT = DEV
 export const DATA_AT = dataDirOf(path.join(ROOT, 'data'), path.join(app.getPath('userData'), 'data'), writableDir);
 /** The `data/` folder: `ilh.db`, `meta.json`, `flags.json`, `forms.json`, `sources.json` (frozen names). */
 export const DATA = DATA_AT.dir;
+// for the Excel files with header pictures (shared/images), also on the Excel worker thread
+process.env.GRAFEIO_DATA = DATA;
 /** `data/backups`: backup files `ilh_YYYY-MM-DD_*.db` (frozen names). */
 export const BACKUPS = path.join(DATA, 'backups');
 /** Folder name of the USB backup copies, created inside the folder the user picks (frozen). */

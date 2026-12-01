@@ -25,12 +25,16 @@ const geoCache = new WeakMap<Book, Map<string, Geo>>();
  * rows and columns, title rows, blocks, tables and fixed parts. The sheet and the sheets its formulas refer to are
  * loaded first.
  */
-export async function geoOf(book: Book, name: string, idx: number): Promise<Geo> {
+const cacheOf = (book: Book) => {
   let m = geoCache.get(book);
   if (!m) {
     m = new Map();
     geoCache.set(book, m);
   }
+  return m;
+};
+export async function geoOf(book: Book, name: string, idx: number): Promise<Geo> {
+  const m = cacheOf(book);
   const hit = m.get(name);
   if (hit) return hit;
   const sh = (await book.load(name))!;
@@ -244,6 +248,7 @@ export async function geoOf(book: Book, name: string, idx: number): Promise<Geo>
     framed,
     tables: tablesOf(book, sh, unitsOf(withHidden), colsAll, framedT, noHead),
     regroup,
+    pics: await book.pictures(sh),
   };
   const fixed = areasOf(definedName(book.wbXml, FIXED_MARK, idx));
   if (fixed.length) {

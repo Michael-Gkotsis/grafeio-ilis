@@ -10,6 +10,7 @@ import { orderedCadre, type CadreFilter } from '../../../../shared/cadre';
 import { addDays } from '../../../../shared/dates';
 import { noteIndex } from '../../../../shared/notes';
 import type { Sig } from '../../../../shared/sigs';
+import { useHeadPick } from '../../../entities/doc-head';
 import { useNav, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { exportCadreXl } from './exportCadre';
@@ -31,11 +32,12 @@ function useCadreBase() {
   const [edit, setEdit] = useState<Partial<Cadre> | null>(null);
   const [stFor, setStFor] = useState<{ c: Cadre; abs?: CadreAbs } | null>(null);
   const [xl, setXl] = useState(false);
+  const hp = useHeadPick('cadre');
   const all = useMemo(() => orderedCadre(state.cadreList), [state.cadreList]);
   const marks = useMemo(() => noteIndex(state.notes, today), [state.notes, today]);
   const store = { state, today, run, nav, toast };
   const search = { q, setQ, dq, filter, date, days };
-  return { ...store, ...search, edit, setEdit, stFor, setStFor, xl, setXl, all, marks };
+  return { ...store, ...search, edit, setEdit, stFor, setStFor, xl, setXl, hp, all, marks };
 }
 
 /**
@@ -71,7 +73,8 @@ export function useCadre() {
     nav.set({ filter: undefined });
   };
   const dateLbl = dateLabel(date, today);
-  const exportXl = (sigs?: Sig[]) => exportCadreXl({ date, today, all, toast, setXl }, sigs);
+  const exportXl = (sigs?: Sig[], hid?: string) =>
+    exportCadreXl({ date, today, all, toast, setXl }, sigs, hid ?? b.hp.take());
   // The member's card is a side card of the Shell (above every screen); here only the selected row and the ↑/↓ order.
   const card: string | null = nav.params.cadre ?? null;
   const openCard = (id: string) =>

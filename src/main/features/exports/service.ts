@@ -90,7 +90,7 @@ async function exportFile(kind: ExportKind, date: ISODate, opts: ExportOpts): Pr
       return { ok: false, error: 'Ο προέλεγχος βρήκε λάθη που πρέπει να διορθωθούν πρώτα', checks };
     if (checks.length && !opts.ack) return { ok: false, error: 'Θέλει επιβεβαίωση', checks, needAck: true };
     const { r, out } = await serial(async () => {
-      const r = await produce(kind, date, s, opts.sigs);
+      const r = await produce(kind, date, s, opts.sigs, opts.headId);
       const [out] = await writeAll([{ dir: formDir(formOf(kind, s), date), name: r.name, data: r.data }]);
       // the signatures of this time stay for the automatic refreshes of the same file too
       rememberOut({
@@ -103,6 +103,7 @@ async function exportFile(kind: ExportKind, date: ISODate, opts: ExportOpts): Pr
         vhash: await X.valuesHash(r.data),
         ...(stamp(out) || {}),
         ...(opts.sigs ? { sigs: opts.sigs } : {}),
+        ...(opts.headId ? { headId: opts.headId } : {}),
       });
       return { r, out };
     });

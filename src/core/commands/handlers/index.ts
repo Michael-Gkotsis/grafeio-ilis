@@ -92,13 +92,7 @@ import {
 } from './weapons';
 import { handleSetHd, handleSetImer, handleSetHkaiManual, handleSetHkaiLv, handleFreezeHkaiLv } from './hdHkai';
 import { handleExtendOpen, handleExpire } from './auto';
-import {
-  handleAddMove,
-  handleApplyMoves,
-  handleCancelMove,
-  handleDischargeEsso,
-  handleRenameSub,
-} from './unitMoves';
+import { handleAddMove, handleApplyMoves, handleCancelMove, handleDischargeEsso, handleRenameSub } from './unitMoves';
 
 /**
  * Every command type and the function that runs it. The mapped type makes a missing or misspelled key a compile error.

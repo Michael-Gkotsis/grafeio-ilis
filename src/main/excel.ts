@@ -882,6 +882,6 @@ export async function hdBook(s: AppState, d: ISODate, t: Record<string, string>,
   return {
     name: fileNameOf(s.settings, 'hd', d),
     data,
-    marks: [],
+    marks: [{ sheet: ws.name, key: 'main', head: ['A1'], date: [], title: ['A3'], foot: r, cols: 4 }],
   };
 }

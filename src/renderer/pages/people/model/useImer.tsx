@@ -9,6 +9,7 @@ import { addDays, type ISODate } from '../../../../shared/dates';
 import { platoonShort, platoonsOf, type Person } from '../../../../shared/domain';
 import { imerGrid, imerRange, sumTotals } from '../../../../shared/imer';
 import type { Sig } from '../../../../shared/sigs';
+import { useHeadPick } from '../../../entities/doc-head';
 import { useNav, useStore } from '../../../shared/model';
 import { useToast, type Toast } from '../../../shared/ui';
 
@@ -19,10 +20,11 @@ async function exportImer(
   req: { from: ISODate; to: ISODate; all: boolean },
   print: boolean,
   sigs?: Sig[],
+  headId?: string,
 ) {
   setXl(true);
   try {
-    const r = await window.api.exportImer(req, print, sigs);
+    const r = await window.api.exportImer(req, print, sigs, headId);
     if (!r.ok) {
       toast({
         text: (
@@ -48,6 +50,7 @@ export function useImer() {
   const nav = useNav();
   const toast = useToast();
   const [xl, setXl] = useState(false);
+  const hp = useHeadPick('imer');
   const [codes, setCodes] = useState(false);
   const [pick, setPick] = useState<{ p: Person; d: ISODate } | null>(null);
   const all: boolean = !!nav.params.imAll;
@@ -77,7 +80,7 @@ export function useImer() {
   const move = (k: number) => nav.set({ imFrom: addDays(from, 7 * k) });
   const isDefault = !nav.params.imFrom;
   const req = { from, to, all };
-  const go = (print: boolean, sigs?: Sig[]) => exportImer(toast, setXl, req, print, sigs);
+  const go = (print: boolean, sigs?: Sig[], hid?: string) => exportImer(toast, setXl, req, print, sigs, hid ?? hp.take());
   const sections = grid.groups;
   const total = sections.length > 1 ? sumTotals(sections.map((g) => g.tot)) : null;
   const cols = 5 + grid.days.length;
@@ -89,6 +92,7 @@ export function useImer() {
     nav,
     toast,
     xl,
+    hp,
     codes,
     setCodes,
     pick,

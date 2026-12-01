@@ -8,6 +8,7 @@ import { dayName, dm } from '../../../../shared/dates';
 import { unitOf, type SavedView } from '../../../../shared/domain';
 import type { Sig } from '../../../../shared/sigs';
 import type { Nav, StoreValue } from '../../../shared/model';
+import type { HeadPickState } from '../../../entities/doc-head';
 import type { Toast } from '../../../shared/ui';
 import type { SubRow } from '../../../../shared/mode';
 import { filterLabel } from './view';
@@ -20,6 +21,8 @@ export type PeopleActionsCtx = Pick<StoreValue, 'state' | 'today' | 'run' | 'und
   setQ: (q: string) => void;
   setSaving: (on: boolean) => void;
   setXl: (busy: boolean) => void;
+  /** This time's header choice of the roster (`take` gives it and forgets it). */
+  hp: Pick<HeadPickState, 'take'>;
   unit: string;
   room: number | null;
   filter: string;
@@ -114,12 +117,12 @@ export function peopleActions(c: PeopleActionsCtx) {
   };
 }
 
-// The Excel and the print of the roster. `sigs` = signatures for this time only («Υπογραφές…»).
-function exportActions({ today, date, toast, setXl }: PeopleActionsCtx) {
-  const exportXl = async (sigs?: Sig[]) => {
+// The Excel and the print of the roster. `sigs` = signatures and `hid` = header for this time only («Υπογραφές…»).
+function exportActions({ today, date, toast, setXl, hp }: PeopleActionsCtx) {
+  const exportXl = async (sigs?: Sig[], hid?: string) => {
     setXl(true);
     try {
-      const r = await window.api.exportLists(date, sigs);
+      const r = await window.api.exportLists(date, sigs, hid ?? hp.take());
       toast({
         text: r.ok ? (
           exportedText(r.file, date, today)
@@ -134,10 +137,10 @@ function exportActions({ today, date, toast, setXl }: PeopleActionsCtx) {
     }
   };
   // Συνολικό Δυναμολόγιο με την κεφαλίδα της ΗΚΑΙ, για εκτύπωση (Michael, 17/10)
-  const printRoster = async (sigs?: Sig[]) => {
+  const printRoster = async (sigs?: Sig[], hid?: string) => {
     setXl(true);
     try {
-      const r = await window.api.exportRoster(today, true, sigs);
+      const r = await window.api.exportRoster(today, true, sigs, hid ?? hp.take());
       if (!r.ok) {
         toast({
           text: (

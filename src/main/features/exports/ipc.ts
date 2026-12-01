@@ -15,11 +15,14 @@ import { dialog, shell } from 'electron';
 import { LockedError, writeAll } from '../../files';
 import type { ISODate } from '../../../shared/dates';
 import type { ExportKind } from '../../../shared/api';
-import { cleanHd, hdTags, HD_SECTIONS, type HdDoc } from '../../../shared/hd';
+import { cleanHd, hdHeadDate, hdTags, HD_SECTIONS, type HdDoc } from '../../../shared/hd';
+import { headFor } from '../../../shared/docHead';
+import { xlLook } from '../../../shared/xlLook';
 import type { ImerReq } from '../../../shared/imer';
 import type { Sig } from '../../../shared/sigs';
-import { sigsOf } from '../../exports';
-import { builtinTemplate, checkTemplate, fillDocx } from '../../hdDocx';
+import { designMade, sigsOf } from '../../exports';
+import { checkTemplate } from '../../hdDocx';
+import { makeHdDocx } from '../../hdDocxHead';
 import { handle } from '../../ipc/handle';
 import { outputDir } from '../../app/dirs';
 import { TPL_DIR, TPL_MAX } from '../../app/paths';
@@ -34,9 +37,9 @@ import { fileNameOf } from '../../../shared/fileNames';
 export function registerExportsIpc() {
   handle('exportFile', (_e, kind: ExportKind, date: ISODate, opts) => exportGuarded(kind, date, opts || {}));
   // sigs: signatures for this time only (else Settings')
-  handle('exportLists', async (_e, date: ISODate, sigs?: Sig[]) => {
+  handle('exportLists', async (_e, date: ISODate, sigs?: Sig[], headId?: string) => {
     try {
-      const r = await made('lists', date, store.state, sigs);
+      const r = await made('lists', date, store.state, sigs, undefined, headId);
       const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
       shell.openPath(out);
       return { ok: true, file: out, warnings: r.warnings };
@@ -44,9 +47,9 @@ export function registerExportsIpc() {
       return e instanceof LockedError ? { ok: false, error: e.message, locked: true } : fail(e);
     }
   });
-  handle('exportCadre', async (_e, date: ISODate, sigs?: Sig[]) => {
+  handle('exportCadre', async (_e, date: ISODate, sigs?: Sig[], headId?: string) => {
     try {
-      const r = await made('cadre', date, store.state, sigs);
+      const r = await made('cadre', date, store.state, sigs, undefined, headId);
       const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
       shell.openPath(out);
       return { ok: true, file: out, warnings: r.warnings };
@@ -54,9 +57,9 @@ export function registerExportsIpc() {
       return e instanceof LockedError ? { ok: false, error: e.message, locked: true } : fail(e);
     }
   });
-  handle('exportRoster', async (_e, date: ISODate, print?: boolean, sigs?: Sig[]) => {
+  handle('exportRoster', async (_e, date: ISODate, print?: boolean, sigs?: Sig[], headId?: string) => {
     try {
-      const r = await made('rosterPrint', date, store.state, sigs);
+      const r = await made('rosterPrint', date, store.state, sigs, undefined, headId);
       const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
       const warnings = r.warnings;
       if (print) {
@@ -69,9 +72,9 @@ export function registerExportsIpc() {
     }
   });
   // Weapons: one Excel, a sheet per filter; print: print preview of the weapons statement
-  handle('exportWeapons', async (_e, date: ISODate, print?: boolean, sigs?: Sig[]) => {
+  handle('exportWeapons', async (_e, date: ISODate, print?: boolean, sigs?: Sig[], headId?: string) => {
     try {
-      const r = await made('weapons', date, store.state, sigs);
+      const r = await made('weapons', date, store.state, sigs, undefined, headId);
       const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
       const warnings = r.warnings;
       if (print) {
@@ -88,7 +91,7 @@ export function registerExportsIpc() {
 export function registerHdIpc() {
   // Ημερήσια Διαταγή: Word from the template (your own or the built-in one), or printing without Word in the app's
   // print preview
-  handle('exportHd', async (_e, req: { date: ISODate; doc: HdDoc; print?: boolean; sigs?: Sig[] }) => {
+  handle('exportHd', async (_e, req: { date: ISODate; doc: HdDoc; print?: boolean; sigs?: Sig[]; headId?: string }) => {
     try {
       const s = store.state;
       const g = sigsOf(s, 'hd', req.sigs);
@@ -96,7 +99,8 @@ export function registerHdIpc() {
       if (req.print) {
         // the same print preview as the Excel files (Michael, 4/11): the page becomes an Excel and opens there
         const r = await excel().hdBook(s, req.date, tags, HD_SECTIONS);
-        const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
+        const hdata = await designMade(r.data, s, 'hd', r.marks, req.headId, hdHeadDate(s.settings, req.date));
+        const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: hdata }]));
         const p = await printPreview(out);
         return p.ok ? { ok: true, file: out, warnings: [] } : { ok: false, error: 'Δεν άνοιξε η εκτύπωση: ' + p.error };
       }
@@ -110,7 +114,13 @@ export function registerHdIpc() {
           warnings.push('Το δικό σου πρότυπο Word δεν βρέθηκε: βγήκε με το έτοιμο.');
         }
       }
-      const data = await fillDocx(buf || (await builtinTemplate()), tags);
+      // a designed header: at the {ΚΕΦΑΛΙΔΑ} place of the template (the built-in one has the «ΜΟΝΑΔΑ» line there), else
+      // the first item of the document
+      const hd = headFor(s.settings, 'hd', req.headId);
+      const data = await makeHdDocx(buf, tags, hd, {
+        dateText: hdHeadDate(s.settings, req.date),
+        font: xlLook(s.settings).font,
+      });
       const [out] = await serial(() =>
         writeAll([
           {
@@ -152,9 +162,9 @@ export function registerHdIpc() {
 export function registerImerIpc() {
   // Ημερολόγιο κωλυομένων: Excel with a sheet per platoon from the screen (Δυναμολόγιο › Ημερολόγιο);
   // print: print preview
-  handle('exportImer', async (_e, req: ImerReq, print?: boolean, sigs?: Sig[]) => {
+  handle('exportImer', async (_e, req: ImerReq, print?: boolean, sigs?: Sig[], headId?: string) => {
     try {
-      const r = await made('imer', req.to, store.state, sigs, req);
+      const r = await made('imer', req.to, store.state, sigs, req, headId);
       const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
       const warnings = r.warnings;
       if (print) {

@@ -6,6 +6,7 @@
 //   the order the screen always called them.
 // Covering test: test/screens-main.test.ts, test/perf.test.ts.
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useHeadPick } from '../../../entities/doc-head';
 import { useNav, useStore } from '../../../shared/model';
 import { useToast, useViewportHeight } from '../../../shared/ui';
 import { nowHM } from '../../../../shared/dates';
@@ -45,6 +46,7 @@ export function useWeaponBase() {
   const height = useViewportHeight(360);
   const [ask, setAsk] = useState<WeaponAsk | null>(null);
   const [xl, setXl] = useState(false);
+  const hp = useHeadPick('weapons');
   const lists = state.settings.lists;
   // Today the armed duties are judged by the hour (the number running, before, after); the hour renews itself.
   const [hm, setHm] = useState(nowHM());
@@ -92,6 +94,7 @@ export function useWeaponBase() {
     setAsk,
     xl,
     setXl,
+    hp,
     lists,
     info,
     pm,

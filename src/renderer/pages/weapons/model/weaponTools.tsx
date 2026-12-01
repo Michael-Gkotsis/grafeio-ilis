@@ -13,13 +13,13 @@ import { emptyText } from './view';
 
 /** The small actions, built from the state of the other hooks. */
 export function weaponTools(base: WeaponBase, selection: WeaponSelection, list: WeaponList, save: SaveWeapons) {
-  const { nav, toast, date, today, filter, setXl, setQ } = base;
+  const { nav, toast, date, today, filter, setXl, setQ, hp } = base;
   const { setOnlySel } = selection;
   const { rows } = list;
-  const exportXl = async (print: boolean, sigs?: Sig[]) => {
+  const exportXl = async (print: boolean, sigs?: Sig[], hid?: string) => {
     setXl(true);
     try {
-      const r = await window.api.exportWeapons(date, print, sigs);
+      const r = await window.api.exportWeapons(date, print, sigs, hid ?? hp.take());
       if (!r.ok)
         toast({
           text: (

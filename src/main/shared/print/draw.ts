@@ -18,6 +18,7 @@ import type { Plan } from './plan';
 import { richHtml } from './richtext';
 import type { Geo } from './types';
 import { esc, key } from './xml';
+import { picsHtml } from './pictures';
 
 /**
  * Draws the pages of one sheet as HTML (`<div class="pg">` per page) from its geometry and plan. `used` collects the
@@ -193,7 +194,7 @@ export function drawSheet(
     const data = fit
       ? ` data-n="${no}" data-sheet="${esc(sh.name)}" data-first="${rp[0] ?? 0}" data-land="${P.landscape ? 1 : 0}" data-paper="${P.paper.name}"`
       : '';
-    return `<div class="pg"${data} style="width:${pw.toFixed(2)}px;height:${ph.toFixed(2)}px">${hf(g.oddH, true)}<div class="ar" style="left:${left.toFixed(2)}px;top:${top.toFixed(2)}px;transform:scale(${scale})"><table class="${g.grid ? 'grid' : ''}" style="width:${tw.toFixed(2)}px">${cg}<tbody>${body}</tbody></table></div>${hf(g.oddF, false)}${pno}</div>`;
+    return `<div class="pg"${data} style="width:${pw.toFixed(2)}px;height:${ph.toFixed(2)}px">${hf(g.oddH, true)}<div class="ar" style="left:${left.toFixed(2)}px;top:${top.toFixed(2)}px;transform:scale(${scale})"><table class="${g.grid ? 'grid' : ''}" style="width:${tw.toFixed(2)}px">${cg}<tbody>${body}</tbody></table>${picsHtml(g, rows, rp, cp, colW, rowH, tw, th)}</div>${hf(g.oddF, false)}${pno}</div>`;
   });
   return {
     name: sh.name,

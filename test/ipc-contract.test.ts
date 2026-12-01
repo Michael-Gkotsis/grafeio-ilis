@@ -65,7 +65,7 @@ describe('the contract tables', () => {
       ...Object.values(PRINT).map((s) => s.channel),
     ];
     expect(new Set(channels).size).toBe(channels.length);
-    expect(Object.keys(INVOKE)).toHaveLength(74);
+    expect(Object.keys(INVOKE)).toHaveLength(76);
     expect(Object.keys(EVENTS)).toEqual(['onUpdate', 'onBusy', 'onSources']);
     expect(Object.keys(PRINT)).toHaveLength(7);
   });
@@ -145,8 +145,8 @@ describe('window.api (preload built from the contract)', () => {
     expect(last()).toEqual(['rep:run', 'R', 'F', 'IDS', 'D', false, false, {}]);
     await api.repRun('R', 'F', 'IDS', 'D', 1, 'x', { quiet: true });
     expect(last()).toEqual(['rep:run', 'R', 'F', 'IDS', 'D', true, true, { quiet: true }]);
-    await api.exportRoster('D', true, 'SIGS', 'dropped');
-    expect(last()).toEqual(['export:roster', 'D', true, 'SIGS']);
+    await api.exportRoster('D', true, 'SIGS', 'HEAD', 'dropped' as never);
+    expect(last()).toEqual(['export:roster', 'D', true, 'SIGS', 'HEAD']);
   });
 
   it.each(Object.entries(EVENTS))(

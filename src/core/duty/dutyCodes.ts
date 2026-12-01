@@ -99,8 +99,8 @@ export function readDuties(raw: string, settings: Settings): CellDuty[] | 'abs' 
   const x = readDuty(raw, settings);
   const one = (): CellDuty[] | 'abs' | 'unknown' | null => (x === 'abs' || x === 'unknown' || x == null ? x : [x]);
   if ((x !== 'unknown' && x !== 'abs') || settings.mode !== 'unit' || !raw.includes('/')) return one();
-  const parts = raw.split('/').map(part => readDuty(part, settings));
-  if (parts.some(y => !y || y === 'abs' || y === 'unknown')) return one();
+  const parts = raw.split('/').map((part) => readDuty(part, settings));
+  if (parts.some((y) => !y || y === 'abs' || y === 'unknown')) return one();
   return parts as CellDuty[];
 }
 /** The code written for a post: the one of the form in force, else of the other forms, else the letter of the kind. */

@@ -1,6 +1,6 @@
 // The «Υπογραφές…» button of a form, with its two dialogs.
 // Purpose: `SigsMenu` opens the signatures dialog (this time only, or for good) and, from it, «Θέσεις στο χαρτί…».
-// Does NOT: make the file: it calls `go(print, sigs)` and the caller exports.
+// Does NOT: make the file: it calls `go(print, sigs, headId)` and the caller exports.
 // Owner layer: renderer/widgets/export. Why: moved verbatim from renderer/common.ts (Phase 5.3b); it composes the
 // sigs-edit and layout-edit features, which is why it is a widget and not a feature.
 // Covering test: test/sigs.test.ts, test/sigs-all-forms.test.ts.
@@ -13,29 +13,31 @@ import { SigsDialog } from '../../../features/sigs-edit';
 import { useStore } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
 
-/** Props of `SigsMenu`. `go(print, sigs)`: `sigs` is set only when the change is for this time. */
+/** Props of `SigsMenu`. `go(print, sigs, headId)`: `sigs` is set only when the change is for this time; `headId` is the header picked. */
 export interface SigsMenuProps {
   form: LayoutForm;
   date: ISODate;
   label: string;
-  go: (print: boolean, sigs?: Sig[]) => unknown;
+  go: (print: boolean, sigs?: Sig[], headId?: string) => unknown;
   print?: boolean;
   variant?: string;
   size?: string;
   disabled?: boolean;
+  /** The header picked on the screen, which the dialog shows first. */
+  headId?: string;
 }
 
 /**
  * Το ίδιο σε κάθε έντυπο (Michael, 22/10): βάζεις, βγάζεις ή αλλάζεις σειρά στις υπογραφές, και «Θέσεις στο χαρτί…» για να
  * σύρεις κεφαλίδα, ημερομηνία, τίτλο και υπογραφές. go(εκτύπωση, υπογραφές μόνο για αυτή τη φορά)· print: έχει και εκτύπωση.
  */
-export function SigsMenu({ form, date, label, go, print = true, variant = 'ghost', size, disabled }: SigsMenuProps) {
+export function SigsMenu({ form, date, label, go, print = true, variant = 'ghost', size, disabled, headId }: SigsMenuProps) {
   const { state, run } = useStore();
   const [open, setOpen] = useState(false);
   const [lay, setLay] = useState<Sig[] | null>(null); // «Θέσεις στο χαρτί…» με τις υπογραφές που βλέπεις στον διάλογο
   const cur = sigsSaved(state.settings, form);
   const name = label.replace(/^(η|οι|το) /, '');
-  const onGo = async (sigs: Sig[], keep: boolean, pr: boolean) => {
+  const onGo = async (sigs: Sig[], keep: boolean, pr: boolean, hid?: string) => {
     // άλλο πλήθος υπογραφών: οι θέσεις που είχες σύρει για τις υπογραφές δεν ταιριάζουν πια
     const l =
       sigs.length !== cur.length && state.settings.layout?.[form]
@@ -53,7 +55,7 @@ export function SigsMenu({ form, date, label, go, print = true, variant = 'ghost
       ))
     )
       return;
-    go(pr, keep ? undefined : sigs);
+    go(pr, keep ? undefined : sigs, hid);
   };
   const saveLayout = async (l: Layout | undefined) => {
     const all = { ...(state.settings.layout || {}) };
@@ -82,6 +84,8 @@ export function SigsMenu({ form, date, label, go, print = true, variant = 'ghost
       {open && (
         <SigsDialog
           title={name}
+          form={form}
+          headId={headId}
           initial={cur}
           print={print}
           keepText="Να μείνουν έτσι και για τις επόμενες φορές (Ρυθμίσεις › Υπογραφές)"
@@ -98,7 +102,7 @@ export function SigsMenu({ form, date, label, go, print = true, variant = 'ghost
           initial={state.settings.layout?.[form]}
           onClose={() => setLay(null)}
           onSave={saveLayout}
-          req={(l: Layout) => ({ form, date, sigs: lay, layout: l })}
+          req={(l: Layout) => ({ form, date, sigs: lay, layout: l, headId })}
         />
       )}
     </>

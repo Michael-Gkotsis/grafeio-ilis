@@ -33,7 +33,8 @@ export interface ExportResult {
  * A sheet to sign. `more`: the other pieces of the sheet (heading, place and date); `key`: which sheet of the form
  * (LAYOUT_SHEETS); `tagOnly`: signatures only at {ΥΠΟΓΡΑΦΕΣ} (the Excel the app makes itself, without signatures of its
  * own); `after`, `names`: Έντυπα (placeSigs); `sigs`: the own signatures of this sheet (page 2 of the Εξοδούχοι "Όλη η
- * δύναμη"), else the signatures of the form.
+ * δύναμη"), else the signatures of the form. `designed`: a designed header (its own letters and places: no restyle and
+ * no header/date swap).
  */
 export interface SheetPart {
   ws: Sheet;
@@ -43,6 +44,7 @@ export interface SheetPart {
   after?: number;
   names?: string[];
   sigs?: { sigs: Sig[] | null; def: Sig[] };
+  designed?: boolean;
 }
 
 /**

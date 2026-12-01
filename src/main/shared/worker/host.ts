@@ -29,10 +29,10 @@ const nodeRequire: NodeRequire = require;
 
 /** The job table: for each name, the function the worker runs with the wire arguments (Buffers arrive as bytes). */
 export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerResult<K>> } = {
-  fillFroura: (tpl, d, phase, sheet, sigs) => fillFroura(buf(tpl), state, d, phase, sheet, sigs),
+  fillFroura: (tpl, d, phase, sheet, sigs, headId) => fillFroura(buf(tpl), state, d, phase, sheet, sigs, headId),
   fillHkai: (tpl, d, opts) => fillHkai(buf(tpl), state, d, opts),
-  fillOuts: (tpl, d, sheets, sigs) => fillOuts(buf(tpl), state, d, sheets, sigs),
-  signMade: (data, form, marks, sigs) => signMade(buf(data), state, form, marks, sigs),
+  fillOuts: (tpl, d, sheets, sigs, headId) => fillOuts(buf(tpl), state, d, sheets, sigs, headId),
+  signMade: (data, form, marks, sigs, headId, date) => signMade(buf(data), state, form, marks, sigs, headId, date),
   mergeFirstSheets: (bufs, names, pick) => mergeFirstSheets(bufs.map(buf), names, pick),
   mergeSheets: (bufs, picks, names) => mergeSheets(bufs.map(buf), picks, names),
   fillReport: (tpl, r, ids, d, o) => fillReport(buf(tpl), state, r, ids, d, o),

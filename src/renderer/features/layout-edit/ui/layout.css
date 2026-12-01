@@ -1,0 +1,79 @@
+/*
+ * «Θέσεις στο χαρτί»: the header picker in the title and the side panel of a report (pieces on the paper, own pictures).
+ *
+ * Purpose: the look of features/layout-edit/ui/LayoutDialog.tsx and LayoutSide.tsx when it is opened from «Έντυπα».
+ * Does NOT: style the boxes over the page (they live in a shadow DOM: LAY_CSS in model/drawBlocks.ts).
+ * Owner layer: renderer/features/layout-edit. Imported by features/features.css into layer(features).
+ * Why: ported from main's legacy rules (13/11, 17/11); tokens only.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+.lay-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.lay-head__sel {
+  font-size: 13px;
+  font-weight: 400;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lay-head__sel select {
+  width: auto;
+  min-width: 160px;
+}
+.lay-row {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.lay-row > .lay-pv {
+  flex: 1;
+  min-width: 0;
+}
+.lay-side {
+  flex: 0 0 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+}
+.lay-side__l {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lay-side__l li {
+  padding: 3px 6px;
+  border-radius: 4px;
+}
+.lay-side__l li.on {
+  background: var(--warn-bg);
+  font-weight: 600;
+}
+.lay-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lay-card__r {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lay-card__r > span {
+  width: 56px;
+  font-weight: 600;
+}
+.lay-card__r input[type="range"] {
+  flex: 1;
+  min-width: 0;
+}

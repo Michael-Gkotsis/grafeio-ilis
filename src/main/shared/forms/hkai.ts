@@ -24,7 +24,7 @@ import { hkOn, type AppState } from '../../../shared/domain';
 import { hkRowsOf } from '../../../shared/ranks';
 import { reportOf } from '../../../shared/unit';
 import { seatMap, hkaiCounts, postBy } from '../../../shared/rules';
-import { Workbook } from '../excel/xlsx';
+import { Workbook, type Sheet } from '../excel/xlsx';
 import { HK_COLS, detectHkai, type HkaiMap } from '../../../shared/sources';
 import { hkOffText } from '../../../shared/cadre';
 import { mapHkBack, textCells } from '../../tplmap';
@@ -33,6 +33,7 @@ import { blockOf } from '../../layout';
 import type { ExportResult, SheetPart } from './types';
 import { who, unitWords } from './common';
 import { signSheets } from './sign';
+import { headPart } from './headWrite';
 import { TemplateError } from './templateError';
 import { addHkRows, hkRowLabels, hkHead } from './hkaiRows';
 import { fileNameOf } from '../../../shared/fileNames';
@@ -60,6 +61,43 @@ const HK_KEYS = [
   'allh',
 ];
 
+/** What the caller may give `fillHkai`: its own front/back sheets, cell map, signatures and the header to use. */
+export interface HkaiOpts {
+  front?: string;
+  back?: string;
+  map?: HkaiMap;
+  cells?: Partial<HkaiMap>;
+  sigs?: Sig[] | null;
+  headId?: string | null;
+}
+
+/** Where the front and the back keep the header rows (`hr`) and the place/date cells (`fd`, `bd`). */
+interface HkaiSheets {
+  fr: Sheet;
+  bk: Sheet;
+  hr: string[];
+  fd: string[];
+  bd: string[];
+}
+
+/**
+ * The sheet parts for the signatures. A designed header replaces the 2 header rows and the place/date of the front
+ * (else the current code); the back gets the same header at its top (rows above the content) only then.
+ */
+async function hkaiParts(wb: Workbook, x: HkaiSheets, s: AppState, d: ISODate, headId?: string | null): Promise<SheetPart[]> {
+  const { fr, bk } = x;
+  const f = await headPart(wb, fr, s, 'hkai', headId, { key: 'front', head: x.hr, dates: x.fd, d }, () => [
+    blockOf(fr, 'head', x.hr),
+    blockOf(fr, 'date', x.fd),
+  ]);
+  if (fr === bk) return [f.part];
+  const plainBack = () => [blockOf(bk, 'date', x.bd)];
+  const back: SheetPart = f.dh
+    ? (await headPart(wb, bk, s, 'hkai', headId, { key: 'back', head: [], dates: x.bd, d }, plainBack)).part
+    : { ws: bk, key: 'back', more: plainBack() };
+  return [f.part, back];
+}
+
 /**
  * Fills the ΗΚΑΙ (specimen 15) for day `d`. `front`/`back`: the sheets of the front and the back page (empty: the ones
  * that look most like them). `map`: where each number goes; without it, it is found from the texts of the form
@@ -71,7 +109,7 @@ export async function fillHkai(
   tpl: Buffer,
   s: AppState,
   d: ISODate,
-  opts: { front?: string; back?: string; map?: HkaiMap; cells?: Partial<HkaiMap>; sigs?: Sig[] | null } = {},
+  opts: HkaiOpts = {},
 ): Promise<ExportResult> {
   const wb = await Workbook.open(tpl);
   await unitWords(wb, s);
@@ -232,19 +270,8 @@ export async function fillHkai(
   if (B.date && (bk !== fr || B.date !== m.date)) bk.set(B.date, place + ', ' + hkDate(d));
   const t = /^([A-Z]+)(\d+)$/.exec(m.title);
   const hr = t && Number(t[2]) >= 3 ? [t[1] + (Number(t[2]) - 3), t[1] + (Number(t[2]) - 2)] : [];
-  const front: SheetPart = {
-    ws: fr,
-    key: 'front',
-    more: [blockOf(fr, 'head', hr), blockOf(fr, 'date', m.date ? [m.date] : [])],
-  };
-  const layout = await signSheets(
-    wb,
-    fr === bk ? [front] : [front, { ws: bk, key: 'back', more: [blockOf(bk, 'date', B.date ? [B.date] : [])] }],
-    s,
-    'hkai',
-    opts.sigs,
-    warnings,
-  );
+  const parts = await hkaiParts(wb, { fr, bk, hr, fd: m.date ? [m.date] : [], bd: B.date ? [B.date] : [] }, s, d, opts.headId);
+  const layout = await signSheets(wb, parts, s, 'hkai', opts.sigs, warnings);
   return {
     name: fileNameOf(s.settings, 'hkai', d),
     data: await wb.save(),

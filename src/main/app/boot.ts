@@ -27,6 +27,7 @@ import { HOLD_UNDO, daily, hold, kindsOf, retryPending, runAuto, scheduleAuto } 
 import { registerBackupFoldersIpc, registerBackupsIpc } from '../features/backups';
 import { registerCommandsIpc, reply, type runCmd, snapshot } from '../features/commands';
 import { registerDiagIpc } from '../features/diag';
+import { registerImagesIpc } from '../features/images';
 import { registerDirsIpc } from '../features/dirs';
 import { registerEssoIpc } from '../features/esso';
 import { registerExportsIpc, registerHdIpc, registerImerIpc, templates } from '../features/exports';
@@ -182,6 +183,7 @@ function registerAllIpc(t0: number): void {
   registerBackupsIpc();
   // `ready` is assigned after createWindow, in showWindow: the diag handler reads it when it is asked.
   registerDiagIpc({ startupMs: () => ready - t0 });
+  registerImagesIpc();
   registerBackupFoldersIpc();
   registerDirsIpc();
   registerEssoIpc();

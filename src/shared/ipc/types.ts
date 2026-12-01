@@ -13,8 +13,10 @@ import type { Esso } from '../esso';
 import type { RawSheet } from '../roster';
 import type { Sig } from '../sigs';
 import type { ImerReq } from '../imer';
+import type { ImagesApi } from './images';
 import type { HdDoc } from '../hd';
-import type { Block, Layout, LayoutForm, LayoutSheet } from '../layout';
+import type { Block } from '../layout';
+import type { LayoutPv, LayoutReq } from './layout';
 import type { BuildOpts, BuiltOut, RepCell, RepKind, Report, RepTpl } from '../reports';
 import type {
   FormBinding,
@@ -33,6 +35,7 @@ export interface ExportOpts {
   ack?: boolean;
   print?: boolean;
   sigs?: Sig[];
+  headId?: string; // document header for this export only (Ρυθμίσεις › Επικεφαλίδες εγγράφων: the default)
 }
 // Folder choice in Settings: the general one, the one of a single form, or the one for the new Excel files of a kind
 export type DirTarget = 'output' | { form: FormKind } | { kind: ListKind };
@@ -264,23 +267,14 @@ export interface RepPreview {
   pages: number;
   counts?: { shown: number; total: number }[];
 }
-// Positions on the paper: the form as it will come out (with the layout/sigs positions if given), or one of the Έντυπα
-export type LayoutReq =
-  | { form: LayoutForm; date: ISODate; sigs?: Sig[]; layout?: Layout }
-  | { report: Report; file?: string; build?: BuildOpts; ids: (number | string)[]; date: ISODate };
-export interface LayoutPv {
-  css: string;
-  sheets: (LayoutSheet & { html: string; pages: number })[];
-  warnings: string[];
-}
-export type { Block };
+export type { Block, LayoutPv, LayoutReq };
 export interface TplFile {
   exists: boolean;
   mtime: number;
 }
 // Draft of a form for the preview: from a template file, or from the options of «Φτιάξ' το εδώ» (no file yet)
 export type RepSource = { file: string } | { build: BuildOpts };
-export interface Api {
+export interface Api extends ImagesApi {
   boot(): Promise<Boot>;
   run(cmd: Command): Promise<CmdResult>;
   undo(id?: number): Promise<CmdResult>; // id: undoes only if that is still the last action
@@ -288,16 +282,16 @@ export interface Api {
   // the day changed with the app open: expiries, the day's backup, and whatever main changed without a UI command
   dayCheck(): Promise<CmdResult>;
   exportFile(kind: ExportKind, date: ISODate, opts?: ExportOpts): Promise<ExportResult>;
-  // sigs: signatures for this one time only (otherwise Settings › Signatures)
-  exportLists(date: ISODate, sigs?: Sig[]): Promise<ExportResult>; // Δυναμολόγιο: a sheet per filter (rosterLists.ts)
+  // sigs, headId: signatures and document header for this one time only (otherwise Settings)
+  exportLists(date: ISODate, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Δυναμολόγιο: a sheet per filter (rosterLists.ts)
   // Ημερήσια Διαταγή: Word (your own template or the built-in one) or print without Word
-  exportHd(req: { date: ISODate; doc: HdDoc; print?: boolean; sigs?: Sig[] }): Promise<ExportResult>;
+  exportHd(req: { date: ISODate; doc: HdDoc; print?: boolean; sigs?: Sig[]; headId?: string }): Promise<ExportResult>;
   // your own Word template with {…} tags
   pickHdTpl(): Promise<{ ok: true; file: string; name: string } | { ok: false; error: string } | null>;
-  exportImer(req: ImerReq, print?: boolean, sigs?: Sig[]): Promise<ExportResult>; // Ημερολόγιο κωλυομένων
-  exportRoster(date: ISODate, print?: boolean, sigs?: Sig[]): Promise<ExportResult>; // total Δυναμολόγιο, ΗΚΑΙ header
-  exportWeapons(date: ISODate, print?: boolean, sigs?: Sig[]): Promise<ExportResult>; // Οπλισμός (weapons.ts)
-  exportCadre(date: ISODate, sigs?: Sig[]): Promise<ExportResult>; // Στελέχη: cadre, statuses, out of strength
+  exportImer(req: ImerReq, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Ημερολόγιο κωλυομένων
+  exportRoster(date: ISODate, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // total Δυναμολόγιο, ΗΚΑΙ header
+  exportWeapons(date: ISODate, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Οπλισμός (weapons.ts)
+  exportCadre(date: ISODate, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Στελέχη: cadre, statuses, out of strength
   pickRoster(): Promise<ImportPreview | { ok: false; error: string } | null>;
   applyRoster(token: string, deactivateMissing: boolean): Promise<CmdResult>;
   backup(): Promise<{ ok: boolean; file?: string; error?: string }>;
@@ -384,7 +378,7 @@ export interface Api {
     date: ISODate,
     print?: boolean,
     force?: boolean,
-    opts?: { quiet?: boolean; again?: boolean },
+    opts?: { quiet?: boolean; again?: boolean; headId?: string },
   ): Promise<RepRunResult>;
   repHist(id: string): Promise<RepHistEntry[]>; // history of versions: the last 10, newest first
   repTimes(id: string): Promise<Record<string, number>>; // random picks: times each came out in this ΕΣΣΟ

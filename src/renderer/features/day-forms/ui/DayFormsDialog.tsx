@@ -6,6 +6,9 @@
 // Owner layer: renderer/features/day-forms. Why: moved verbatim from screens/dayForms.ts (Phase 5.3b); opened from Σήμερα and Έντυπα.
 // Covering test: test/reports-flow.test.ts, test/reports-phase3.test.ts.
 import { dayName, dmy } from '../../../../shared/dates';
+import { sigFormOf } from '../../../../shared/sigs';
+import type { ExportKind } from '../../../../shared/api';
+import { HeadPick } from '../../../entities/doc-head';
 import { cx } from '../../../shared/lib/cx';
 import { Button, Dialog, Icon, Why } from '../../../shared/ui';
 import type { Item } from '../model/items';
@@ -62,7 +65,7 @@ function dayFormsFoot(d: Day, onClose: () => void) {
 
 /** One form: its tick, its status, its warnings (each with «Δείξε μου») and what happened when it ran. */
 function dayFormsItem(d: Day, it: Item, i: number) {
-  const { today, checks, bad, on, setOn, busy, done, show } = d;
+  const { today, checks, bad, on, setOn, busy, done, show, hids, setHids } = d;
   const cs = checks[i];
   const dn = done[i];
   return (
@@ -87,6 +90,14 @@ function dayFormsItem(d: Day, it: Item, i: number) {
               : '✓ έτοιμο'}
         </span>
       </label>
+      <HeadPick
+        box="dayforms__pick"
+        form={it.rep ? 'reports' : sigFormOf(it.kind as ExportKind)}
+        own={it.rep?.hdId}
+        value={hids[i]}
+        onChange={(v) => setHids((h) => ({ ...h, [i]: v }))}
+        id={'dfh' + i}
+      />
       {cs.length > 0 && (
         <ul className="preflight">
           {cs.map((c, k) => (

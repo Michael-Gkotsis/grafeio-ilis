@@ -1,0 +1,11 @@
+/*
+ * Aggregator of the co-located CSS of the features layer.
+ *
+ * Purpose: one file that index.css imports into layer(features), so no feature imports CSS itself.
+ * Does NOT: hold any rule. CSS is not imported from TSX because the CSS tests (test/support/css.ts) follow
+ *   @import from index.css and the SSR tests do not load CSS.
+ * Owner layer: renderer/features.
+ * Why: the features layer is filled one slice at a time (so far: layout-edit).
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+@import url("./layout-edit/ui/layout.css");
