@@ -109,7 +109,7 @@ describe('Λ/Υ και Δ/Υ μόνοι τους', () => {
     const g = { ...s, guards: {} };
     expect(hkOrgans(g, D)).toEqual({ ly: 1, dy: 2 });   // χωρίς αλλαγή: ο μόνιμος γράφεται όπως πάντα
     const off = run(s, { t: 'setLyPost', phase: 'sven', k: 'ly', hidden: true });
-    expect(hkOrgans(off, D)).toEqual({ dy: 4 });
+    expect(hkOrgans(off, D)).toEqual({ ly: 3, dy: 4 });   // όποιος ήταν ήδη γραμμένος (ως σήμερα) μένει στην ΗΚΑΙ εκείνης της μέρας
     expect(hkOrgans({ ...off, guards: {} }, D)).toEqual({ dy: 2 });
     expect(postsOf(off.settings).map(x => x.k)).not.toContain('ly'); expect(postsOf(off.settings).map(x => x.k)).toContain('dy');
     // ξανά ενεργός
