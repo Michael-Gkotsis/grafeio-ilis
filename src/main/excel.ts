@@ -16,8 +16,8 @@ import { norm, collator, upperOrd } from '../shared/text';
 import { fatherTxt, type AppState, type DutyKind } from '../shared/domain';
 import { live, rankTxt } from '../shared/ranks';
 import { bareOf, codeOf } from '../shared/codes';
-import { activePeople, allPosts, isHol, postBy } from '../shared/rules';
-import { dayCell } from '../shared/dayCell';
+import { allPosts, isHol, postBy } from '../shared/rules';
+import { dayCell, monthPeople } from '../shared/dayCell';
 import { checkColsOf, checkFormsOf, checkOwnCols, checkOwnOf } from '../shared/checkCols';
 import { colName, fitBook, sheetSafe } from './xlsx';
 import { fileNameOf } from '../shared/fileNames';
@@ -77,13 +77,13 @@ export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
   const rost = rosterCodes(s, ym);
   const codeAt = (p: { id: number; cid?: string }, d: ISODate) => [...(per.get(p.id)?.get(d)?.map(v => v.code) || []), ...(p.cid ? rost.get(p.cid)?.get(d) || [] : [])].join('/') || undefined;
   // στελέχη που έκαναν υπηρεσία τον μήνα (Michael, 26/10): μετά τους στρατιώτες, με βαθμό
-  const people = [...activePeople(s).slice().sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || collator.compare(a.last, b.last)), ...checkCadres(s, rost, pid => per.has(pid))];
+  const people = [...monthPeople(s, days).sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || collator.compare(a.last, b.last)), ...checkCadres(s, rost, pid => per.has(pid))];
   // πρώτα οι τιμές όλων (χωρίς να γράφεται τίποτα στο φύλλο): από τα σύνολα φαίνεται ποιες στήλες υπηρεσιών έχουν υπηρεσίες τον μήνα
   const ls = live(s);
   const built = people.map((p, i) => {
     const x = per.get(p.id) || new Map<ISODate, V[]>(); let nDuty = 0;
     let hol = 0; const c: Record<string, number> = {}; const o: Record<string, number> = {};
-    const head: (string | number)[] = [i + 1, upperOrd(rankTxt(p)), upperOrd(p.last), upperOrd(p.first + fatherTxt(p))];
+    const head: (string | number)[] = [i + 1, upperOrd(rankTxt(p)), upperOrd(p.last), upperOrd(p.first + fatherTxt(p))]; const mv = new Set<number>();
     for (const d of days) {
       const v = x.get(d); const code = codeAt(p, d);
       if (code) {
@@ -93,9 +93,9 @@ export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
         nDuty += countOf(s.dutyOnce, d, p.cid ? onceKeyOfCadre(p.cid) : onceKeyOfPid(p.id), n);   // «Μετρά για 1»: η μέρα με 2+ υπηρεσίες μετρά μία
       }
       // υπηρεσία, αλλιώς λόγος απουσίας (Κ.Α, ΑΝ.ΑΔ, Ε.Υ…, ΠΡΟΑΝ.): ίδιος κανόνας με την οθόνη (shared/dayCell.ts)
-      head.push(dayCell(s, ls, p.id, d, code).text);
+      const dc = dayCell(s, ls, p.id, d, code, p); if (dc.move) mv.add(head.length); head.push(dc.text);
     }
-    return { head, room: p.room ?? '', nDuty, hol, c, o };
+    return { head, mv, room: p.room ?? '', nDuty, hol, c, o };
   });
   // στήλες υπηρεσιών στο τέλος: Θ, Μ, ΛΥ και οι δικές σου υπηρεσίες· ανάλογα με το έντυπο και το «μόνο όσες έχουν υπηρεσίες» (Ρυθμίσεις checkCols, Michael 1/12)
   const { onlyUsed } = checkColsOf(s.settings);
@@ -132,7 +132,8 @@ export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
       cell.alignment = al;
       if (j >= FIX.length && j < FIX.length + nd) {
         if (isHol(s.settings, days[j - FIX.length])) cell.fill = gray;
-        if (typeof v === 'string' && v.includes('.')) cell.font = { name: F, size: Math.max(6, Z - 2), italic: true, color: { argb: 'FF666666' } };
+        // πλάγια γκρι: λόγος απουσίας με τελεία (Κ.Α…) και ο κωδικός λόγου κίνησης (Michael, 1/12), όχι κωδικός υπηρεσίας
+        if (typeof v === 'string' && (v.includes('.') || r.mv.has(j))) cell.font = { name: F, size: Math.max(6, Z - 2), italic: true, color: { argb: 'FF666666' } };
         else if (v) cell.font = { ...FT.data, bold: true };
       }
     });

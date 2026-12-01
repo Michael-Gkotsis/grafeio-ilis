@@ -2,9 +2,10 @@
 // Το γεμίζει μόνη της η εφαρμογή (άδειες, ιατρικά, υπηρεσίες, πόστα) και ό,τι γράφεις με το χέρι (AppState.imer) μένει πάνω από
 // το αυτόματο, μόνο στο ημερολόγιο. Τα σύνολα Π (παρόντες) και Α (απόντες) βγαίνουν από το «Μετρά ως» κάθε κωδικού.
 import { addDays, parseD, type ISODate } from './dates';
-import { ADIK_APS_TYPES, KIND_CODE, TYPES, platoonsOf, platoonShort, unitOf, type AppState, type DutyKind, type Person, type Settings } from './domain';
+import { ADIK_APS_TYPES, KIND_CODE, TYPES, platoonsOf, platoonShort, unitOf, type AppState, type DutyKind, type Move, type Person, type Settings } from './domain';
 import { dayStatus, codeOfStatus } from './dayCode';
 import { postOf } from './rules';
+import { isAway, moveCode } from './ranks';
 import { PRE_CODE } from './hours';
 import { dayTimes } from './returns';
 import { collator, normGreek, upper } from './text';
@@ -55,13 +56,32 @@ export function postCode(p: Pick<Person, 'post' | 'role'>): string {
 }
 // ο κωδικός που βγαίνει μόνος του, με σειρά προτεραιότητας (ο πρώτος κερδίζει): πριν την κατάταξη / μετά τη διαγραφή «-»,
 // άδεια/νοσοκομείο, ΣΤΕΠ, ιατρικό (dayCode.ts), υπηρεσία της μέρας, πόστο· αλλιώς κενό (= στην εκπαίδευση)
+// Η κίνηση δύναμης «Εκτός δύναμης» που κρατά τον στρατιώτη έξω τη μέρα d, και αφού γυρίσει (Michael, 1/12): από την ημέρα της ως την επιστροφή
+// (η κίνηση in με of, αλλιώς η πρώτη επόμενη). Όσες κινήσεις κράτησαν τον στρατιώτη σε δύναμη (m.st) δεν μετρούν: τις δείχνει η κατάστασή τους
+export function outMoveAt(p: Pick<Person, 'moves'>, d: ISODate): Move | undefined {
+  const mv = p.moves; if (!mv?.length) return undefined;
+  for (const m of mv) {
+    if (m.dir !== 'out' || !m.done || m.st || m.on > d) continue;
+    const back = mv.find(x => x.dir === 'in' && x.done && x.of === m.id) || mv.filter(x => x.dir === 'in' && x.done && x.on > m.on).sort((a, b) => a.on.localeCompare(b.on))[0];
+    if (!back || d < back.on) return m;
+  }
+  return undefined;
+}
+// Έξω από τη δύναμη τη μέρα d: πριν την κατάταξη, μετά τη διαγραφή ή ανάμεσα σε διαγραφή και επιστροφή· ο κωδικός του λόγου (αν έχει), αλλιώς «-»
+export function outCell(s: Pick<AppState, 'settings'>, p: Person, d: ISODate): { code: string; key: string; count: Count } | null {
+  const st = s.settings; const mv = outMoveAt(p, d);
+  const was = !!p.moves?.some(m => m.dir === 'out' && m.done && !m.st);   // γύρισε από κίνηση: το inOn είναι η επιστροφή, όχι η κατάταξη
+  if (!mv && !(p.inOn && d < p.inOn && !was) && !(!p.active && p.outOn && d >= p.outOn)) return null;
+  const c = mv ? moveCode(mv.why, st.lists) : '';
+  return c ? { code: c, key: c, count: cfg(st).codes?.[c]?.count || 'A' } : { code: imerCode(st, DASH), key: DASH, count: imerCount(st, DASH) };
+}
 export function autoCell(s: AppState, p: Person, d: ISODate): ImerCell | null {
   const st = s.settings;
-  if ((p.inOn && d < p.inOn) || (!p.active && p.outOn && d >= p.outOn)) return { code: imerCode(st, DASH), key: DASH, count: imerCount(st, DASH) };
+  const oc = outCell(s, p, d); if (oc) return oc;
   const x = dayStatus(s, p, d);
   if (x) {
     const def = codeOfStatus(x, st.lists, d); const known = ROW.has(def) ? def : '';
-    const away = TYPES[x.type].cat === 'abs' || x.type === 'NOS' || ADIK_APS_TYPES.includes(x.type);
+    const away = TYPES[x.type].cat === 'abs' || x.type === 'NOS' || (ADIK_APS_TYPES.includes(x.type) && isAway(x, st.lists));
     return { code: known ? imerCode(st, def) : def, key: known || def, count: known ? imerCount(st, def) : cfg(st).codes?.[def]?.count || (away ? 'A' : 'P') };
   }
   const post = postOf(s, d, p.id);

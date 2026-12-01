@@ -4,7 +4,7 @@
 import type { ISODate } from './dates';
 import { ADIK_APS_TYPES, TYPES, type AppState, type Person, type Status } from './domain';
 import { statusesOn } from './rules';
-import { live, statusLbl } from './ranks';
+import { apsMove, live, moveCode, statusLbl } from './ranks';
 import { weaponInfo } from './weapons';
 import { upper } from './text';
 import { PRE_CODE, isPreDay } from './hours';
@@ -14,6 +14,7 @@ const NAMES: Partial<Record<string, string>> = { NOS: 'ΝΟΣ', HON: 'Τ.Α', ST
 // d: η μέρα· μέρα προαναχώρησης (πριν από την επίσημη άδεια) δίνει τον κωδικό ΠΡΟΑΝ. αντί για Κ.Α (Michael, 28/11)
 export function codeOfStatus(st: Pick<Status, 'type' | 'kind' | 'note' | 'from' | 'fromTime' | 'leaveFrom'>, lists?: AppState['settings']['lists'], d?: ISODate): string {
   if (d && isPreDay(st, d)) return PRE_CODE;
+  if (apsMove(st, lists)) return moveCode(st.kind, lists);   // κίνηση δύναμης με λόγο που μένει σε δύναμη (Michael, 1/12)
   const lbl = statusLbl(st, lists); const t = TYPES[st.type];
   if (lbl !== t.label) return upper(lbl);
   return upper(NAMES[st.type] || t.code || lbl);

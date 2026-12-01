@@ -69,7 +69,9 @@ export interface Person {
 
 // Κίνηση δύναμης (μονάδα): out = βγαίνει εκτός δύναμης, in = ξαναμπαίνει. on: η μέρα που ισχύει (και μελλοντική)· done: έχει εφαρμοστεί·
 // back (μόνο στο out): πότε επιστρέφει, ο οποίος γράφεται και ως δεύτερη κίνηση in (of = id του out)
-export interface Move { id: string; dir: 'out' | 'in'; why: string; where?: string; on: ISODate; back?: ISODate; done?: boolean; of?: string }
+// st (μόνο στο out): λόγος που μένει σε δύναμη (Michael, 1/12): ο στρατιώτης μένει σε δύναμη με κατάσταση APS (kind = ο λόγος)· το st είναι το id της κατάστασης,
+// η κίνηση είναι done από την αρχή και η επιστροφή (in, of = id του out) κλείνει το «έως» της κατάστασης
+export interface Move { id: string; dir: 'out' | 'in'; why: string; where?: string; on: ISODate; back?: ISODate; done?: boolean; of?: string; st?: string }
 // Αρχή των σημειώσεων όσων βγήκαν εκτός δύναμης από φύλλο «ΕΚΤΟΣ ΔΥΝΑΜΗΣ» (όχι με το χέρι)
 export const OUT_NOTE = 'Εκτός δύναμης';
 // Συνονόματοι (ίδιο επώνυμο και όνομα): όπου η εφαρμογή δείχνει ή γράφει όνομα μπαίνει και «του <πατρώνυμο>»

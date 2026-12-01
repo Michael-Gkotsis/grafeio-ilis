@@ -13,7 +13,7 @@ import { essoPersonTxt, parseEsso } from './esso';
 import { mergeDuties, type DutyCell } from './sources';
 import type { AbsNew, CadreNew } from './cadreSource';
 import { cadreOf, leaveCmdOf, sameLeave, nextCadrePid, seatMap, skipTxt, capBlock, capCell, capCols, dutyBlock, lastResort, rosterSameDay, secondDuty, alreadyOn, twoMode, swapCheck, fillDay, postsOf, outBlock, personMap, planStatusChange, postBy, postOf, ruleBlock, isRecordExpiredOn, sameMed, splitOut, outCutTo, planTo, canOpen, statusesOn, statusWarn, type StatusCmd } from './rules';
-import { noNotes, svcColOk, svcDefault, cadreAbsOf, guessHk, hkClaimOf, hkRowList, itemKey, isAway, itemName, LIST_BASE, leavePhrase, listRows, rankTxt, statusLbl, weaponBack, withOrigin, type HkRowDef, type ListId, type UserLists } from './ranks';
+import { moveEffect, moveStays, noNotes, svcColOk, svcDefault, cadreAbsOf, guessHk, hkClaimOf, hkRowList, itemKey, isAway, itemName, LIST_BASE, leavePhrase, listRows, rankTxt, statusLbl, weaponBack, withOrigin, type HkRowDef, type ListId, type UserLists } from './ranks';
 import { insertCadre, isManualOrder } from './cadre';
 import { clearRange, setNoDuty } from './cadrePlan';
 import { assetCfgOf, newAssetCatId, catOf, cleanAsset, doMaint, heldBy, heldWarn, holderText, itemsTxt, primaryWeapons, registry, sameHolder, STATE_TXT } from './assets';
@@ -444,6 +444,15 @@ const moveWhy = (why?: string, where?: string) => upper([(why || '').replace(/\s
 // Η κίνηση εφαρμόζεται στο άτομο: εκτός δύναμης (ημερομηνία διαγραφής, σημείωση «Εκτός δύναμης: <λόγος>» όπως από την καρτέλα) ή ξανά σε δύναμη
 // Σ9: όποιος βγαίνει εκτός δύναμης και έχει ακόμα χρεωμένα στο Μητρώο (όπλο, υλικό, όχημα): προειδοποίηση στο κείμενο, τίποτα δεν ξεχρεώνεται μόνο του
 const heldNote = (s: AppState, pid: number) => { const w = heldWarn(s, [pid]); return w ? ' · ' + w.replace(/^ΠΡΟΣΟΧΗ: μένουν χρεωμένα σε άτομο εκτός δύναμης: /, 'ΠΡΟΣΟΧΗ: χρεωμένα ') : ''; };
+// Η ανοιχτή κίνηση που κράτησε τον στρατιώτη σε δύναμη (λόγος που μένει σε δύναμη): η κίνηση, η κατάστασή της, και ότι δεν έχει ήδη επιστρέψει
+export function openStay(s: Pick<AppState, 'statuses'>, p: Person): { m: Move; st: Status } | undefined {
+  for (const m of [...(p.moves || [])].reverse()) {
+    if (m.dir !== 'out' || !m.st || (p.moves || []).some(x => x.of === m.id && x.dir === 'in')) continue;   // με επιστροφή (ήδη ορισμένη ή γραμμένη) δεν είναι ανοιχτή
+    const st = s.statuses.find(x => x.id === m.st);
+    if (st?.open) return { m, st };
+  }
+  return undefined;
+}
 const APS_WHY = 'ΑΠΟΣΠΑΣΗ';   // ο λόγος της «Κίνησης δύναμης» που δηλώνει κατάσταση APS αντί για έξοδο από τη δύναμη
 function applyMove(p: Person, m: Move): Person {
   const q: Person = { ...p, moves: (p.moves || []).map(x => (x.id === m.id ? { ...x, done: true } : x)) };
@@ -1826,12 +1835,35 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       if (c.dir === 'out' && !(c.why || '').trim()) throw new Error('Διάλεξε τον λόγο');
       const pend = (p.moves || []).filter(x => !x.done);
       if (c.dir === 'out' && !p.active && !pend.some(x => x.dir === 'in')) throw new Error(shortName(p) + ' είναι ήδη εκτός δύναμης');
-      if (c.dir === 'in' && p.active && !pend.some(x => x.dir === 'out')) throw new Error(shortName(p) + ' είναι ήδη σε δύναμη');
+      // Επιστροφή από λόγο που μένει σε δύναμη (Michael, 1/12): κλείνει το «έως» της κατάστασης την προηγούμενη μέρα (ή τη σβήνει, αν δεν είχε αρχίσει)
+      const stay = c.dir === 'in' && p.active ? openStay(s, p) : undefined;
+      if (c.dir === 'in' && p.active && !pend.some(x => x.dir === 'out') && !stay) throw new Error(shortName(p) + ' είναι ήδη σε δύναμη');
+      if (stay && !pend.some(x => x.dir === 'out')) {
+        if (c.on <= stay.st.from) {   // δεν είχε αρχίσει: σαν να μην έγινε η κίνηση
+          const people = s.people.map(x => (x === p ? { ...p, moves: p.moves!.filter(m => m.id !== stay.m.id && m.of !== stay.m.id) } : x));
+          return { state: { ...s, people, statuses: s.statuses.filter(x => x.id !== stay.st.id) }, text: 'Κίνηση δύναμης: ' + shortName(p) + ' δεν φεύγει πια (' + stay.m.why + ')', files: ['Υπηρεσίες', 'Έλεγχος υπηρεσιών'] };
+        }
+        const statuses = s.statuses.map(x => { if (x.id !== stay.st.id) return x; const y: Status = { ...x, to: addDays(c.on, -1) }; delete y.open; return y; });
+        const moves = p.moves!.map(m => (m.id === stay.m.id ? { ...m, back: c.on } : m)); moves.push({ id: ctx.newId(), dir: 'in', why: 'ΕΠΙΣΤΡΟΦΗ', on: c.on, of: stay.m.id, done: true });
+        return { state: { ...s, statuses, people: s.people.map(x => (x === p ? { ...p, moves } : x)) }, text: 'Κίνηση δύναμης: ' + shortName(p) + ' ξαναγυρνά ' + dm(c.on) + ' (' + stay.m.why + ' ως ' + dm(addDays(c.on, -1)) + ')', files: ['Υπηρεσίες', 'Έλεγχος υπηρεσιών'] };
+      }
       const id = ctx.newId(); const why = upper((c.why || '').replace(/\s+/g, ' ').trim()); const where = upper((c.where || '').replace(/\s+/g, ' ').trim());
       // Απόσπαση (Michael, 18/11): μένει σε δύναμη ως απών (κατάσταση APS, στήλη «Αποσπασμένοι σε άλλη μονάδα» της ΗΚΑΙ), από την ημέρα της κίνησης ως την προηγούμενη της επιστροφής (χωρίς επιστροφή: χωρίς λήξη). Οι παλιές κινήσεις Απόσπασης μένουν όπως ήταν
       if (c.dir === 'out' && why === APS_WHY) {
         const r = run(s, { t: 'declare', cmd: { type: 'APS', pids: [p.id], from: c.on, to: c.back ? addDays(c.back, -1) : c.on, open: !c.back, ...(where ? { note: where } : {}) } }, ctx);
         return { ...r, text: 'Απόσπαση: ' + shortName(p) + (c.on > ctx.today ? ' φεύγει σε απόσπαση στις ' + dm(c.on) : ' σε απόσπαση από ' + dm(c.on)) + (where ? ' (' + where + ')' : '') + (c.back ? ', επιστρέφει ' + dm(c.back) : ', χωρίς λήξη') + ' · μένει σε δύναμη, απών' };
+      }
+      // Νέος λόγος κίνησης που μένει σε δύναμη (Michael, 1/12, Ρυθμίσεις › Λίστες › Λόγοι κίνησης): κατάσταση APS με kind = ο λόγος, όπως η Απόσπαση (απών, χωρίς υπηρεσίες και έξοδο)·
+      // πώς μετρά στην ΗΚΑΙ το λέει ο λόγος. Η κίνηση γράφεται στο ιστορικό ως done· οι παλιές κινήσεις και οι λόγοι «Εκτός δύναμης» μένουν όπως ήταν
+      if (c.dir === 'out' && moveStays(why, s.settings.lists)) {
+        const r = run(s, { t: 'declare', cmd: { type: 'APS', kind: why, pids: [p.id], from: c.on, to: c.back ? addDays(c.back, -1) : c.on, open: !c.back, ...(where ? { note: where } : {}) } }, ctx);
+        const old = new Set(s.statuses.map(x => x.id)); const made = r.state.statuses.find(x => !old.has(x.id) && x.pid === p.id && x.type === 'APS' && x.kind === why);
+        const moves: Move[] = [...(p.moves || []), { id, dir: 'out', why, ...(where ? { where } : {}), on: c.on, ...(c.back ? { back: c.back } : {}), done: true, ...(made ? { st: made.id } : {}) }];
+        if (c.back) moves.push({ id: ctx.newId(), dir: 'in', why: 'ΕΠΙΣΤΡΟΦΗ', on: c.back, of: id, done: true });
+        // όσο λείπει δεν κάνει υπηρεσία: φεύγει από τις υπηρεσίες που είχε από την ημέρα της κίνησης (ή από σήμερα) ως την επιστροφή, όπως όποιος βγαίνει εκτός δύναμης
+        let st2 = r.state; let gone = 0; const first = c.on > ctx.today ? c.on : ctx.today; const last = c.back ? addDays(c.back, -1) : '9999-12-31';
+        for (const d of Object.keys(st2.guards).filter(d => d >= first && d <= last)) for (const [k, pid] of Object.entries(st2.guards[d] || {})) if (pid === p.id) { st2 = setGuard(st2, d, k, null); gone++; }
+        return { ...r, files: gone ? [...new Set([...r.files, 'Υπηρεσίες', 'Έλεγχος υπηρεσιών'])] : r.files, state: { ...st2, people: st2.people.map(x => (x.id === p.id ? { ...x, moves } : x)) }, text: 'Κίνηση δύναμης: ' + shortName(p) + (c.on > ctx.today ? ' φεύγει στις ' + dm(c.on) : ' από ' + dm(c.on)) + ' (' + moveWhy(why, where) + ')' + (c.back ? ', επιστρέφει ' + dm(c.back) : ', χωρίς λήξη') + ' · ' + moveEffect(why, s.settings.lists, HK()) + (gone ? ' (βγήκε από ' + gone + (gone === 1 ? ' υπηρεσία)' : ' υπηρεσίες)') : '') };
       }
       const mv: Move = c.dir === 'out' ? { id, dir: 'out', why, ...(where ? { where } : {}), on: c.on, ...(c.back ? { back: c.back } : {}) } : { id, dir: 'in', why: why || 'ΕΠΙΣΤΡΟΦΗ', ...(where ? { where } : {}), on: c.on };
       const moves = [...(p.moves || []), mv];
