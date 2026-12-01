@@ -11,7 +11,7 @@ import { DAY_GROUPS } from '../../shared/outsDay';
 import { AddBlockDialog, PhaseDialog, PhaseSelect } from './guard';
 import { useBlockForm, BlockForm } from '../blockForm';
 import { phaseDelWhy } from '../../shared/commands';
-import { DEFAULT_TZ, DOW_FULL, FIX_MAX, appVsOs, dmy, dow, durLabel, greekHolidays, nowParts, osParts, utcLabel, weekday, zoneLabel, zoneOffset, type Parts } from '../../shared/dates';
+import { addDays, DEFAULT_TZ, DOW_FULL, FIX_MAX, appVsOs, dmy, dow, durLabel, greekHolidays, nowParts, osParts, utcLabel, weekday, zoneLabel, zoneOffset, type Parts } from '../../shared/dates';
 import { useNowMin } from '../clock';
 import { SCREEN_TABLE, hiddenNow, hideNext, isShown, lastTab, settingShown } from '../shown';
 import { codeErrors } from '../../shared/codes';
@@ -279,7 +279,7 @@ export function SigsCard() {
 // Υπηρεσίες ανά έντυπο (ΣΒΕΝ, ΣΠΕΝ, δικά σου, από λίστα: Michael 22/10): ενεργές ή όχι (Michael, 20/10), ένοπλες ή άοπλες (Κ-Υ1), νέες υπηρεσίες
 function BlocksCard() {
   const { state, run } = useStore(); const toast = useToast();
-  const [pick, setPick] = useState<Phase>(state.settings.phase || 'sven'); const [add, setAdd] = useState(false); const [ed, setEd] = useState<string | null>(null); const [ren, setRen] = useState(false); const [dl, setDl] = useState<{ id: string; k?: 'ly' | 'dy'; name: string } | null>(null);
+  const [pick, setPick] = useState<Phase>(state.settings.phase || 'sven'); const [add, setAdd] = useState(false); const [ed, setEd] = useState<string | null>(null); const [ver, setVer] = useState<string | null>(null); const [ren, setRen] = useState(false); const [dl, setDl] = useState<{ id: string; k?: 'ly' | 'dy'; name: string } | null>(null);
   const phases = phaseList(state.settings); const cur = phases.find(x => x.id === pick) || phases[0]; const phase = cur.id;
   const list = blocksOf(state.settings, phase) || [];
   const bad = useMemo(() => codeErrors(state.settings), [state.settings]);
@@ -303,12 +303,13 @@ function BlocksCard() {
       <label className="ui-checkrow" data-tip=${x.hidden ? 'Ανενεργός: δεν γράφεται στην ΗΚΑΙ (πίσω όψη), στη ΦΡΟΥΡΑ και δεν μπαίνει μόνιμο άτομο. Οι υπηρεσίες που έγιναν μένουν στον έλεγχο. Τσέκαρε για να ξαναμπεί.' : 'Ξετσέκαρε για να μη γράφεται στην ΗΚΑΙ και στη ΦΡΟΥΡΑ, χωρίς να σβηστεί.'}><input type="checkbox" className="ui-check" aria-label=${'Ενεργός: ' + x.label} checked=${!x.hidden} onChange=${(e: any) => run({ t: 'setLyPost', phase, k: x.k as 'ly' | 'dy', hidden: !e.target.checked })}/> Ενεργός</label>
       <span style=${{ display: 'flex' }}><${Button} size="sm" variant="ghost" onClick=${() => setEd(b.id)}>Επεξεργασία<//><${Button} size="sm" variant="ghost" onClick=${() => setDl({ id: b.id, k: x.k as 'ly' | 'dy', name: x.label })}>Διαγραφή<//></span></div>`))}
     ${list.filter(b => !b.gone && b.kind !== 'ly').map(b => { const ps = b.posts.filter(x => !x.hidden); const ly = false;
-      return html`<div key=${b.id} className="rule" style=${{ alignItems: 'center', padding: '3px 0', flexWrap: 'wrap', rowGap: '4px' }}><span style=${{ flex: '1 1 200px', minWidth: 0, ...(b.hidden ? { opacity: 0.6 } : {}) }}><b>${b.name}</b><small>${ps.length} ${ps.length === 1 ? 'θέση' : 'θέσεις'}${blockShape(b).per > 1 ? ' (' + blockShape(b).nums + ' νούμερα × ' + blockShape(b).per + ')' : ''} · ${b.hidden ? 'ανενεργή' : b.armed ? 'ένοπλη' : 'άοπλη'}${b.custom ? ' · δική σου' : ''}${b.who === 'cadre' ? ' · μόνο στελέχη' : ''} · κωδικοί ${ps.map(x => x.code || '?').join(', ')}</small></span>
+      return html`<div key=${b.id} className="rule" style=${{ alignItems: 'center', padding: '3px 0', flexWrap: 'wrap', rowGap: '4px' }}><span style=${{ flex: '1 1 200px', minWidth: 0, ...(b.hidden ? { opacity: 0.6 } : {}) }}><b>${b.name}</b><small>${ps.length} ${ps.length === 1 ? 'θέση' : 'θέσεις'}${blockShape(b).per > 1 ? ' (' + blockShape(b).nums + ' νούμερα × ' + blockShape(b).per + ')' : ''} · ${b.hidden ? 'ανενεργή' : b.armed ? 'ένοπλη' : 'άοπλη'}${b.custom ? ' · δική σου' : ''}${b.who === 'cadre' ? ' · μόνο στελέχη' : ''}${b.from || b.to ? ' · ισχύει ' + (b.from ? 'από ' + dmy(b.from) : '') + (b.from && b.to ? ' ' : '') + (b.to ? 'έως ' + dmy(b.to) : '') : ''} · κωδικοί ${ps.map(x => x.code || '?').join(', ')}</small></span>
       <label className="ui-checkrow" data-tip=${ly ? 'Ο Λ/Υ και ο Δ/Υ μένουν πάντα ενεργοί (χρειάζονται στην ΗΚΑΙ)' : b.hidden ? 'Ανενεργή: δεν μπαίνει στις θέσεις, στην αυτόματη συμπλήρωση και στο έντυπο. Οι υπηρεσίες που έγιναν μένουν στον έλεγχο υπηρεσιών. Τσέκαρε για να ξαναμπεί.' : 'Ξετσέκαρε για να μη μπαίνει πια στις θέσεις, στην αυτόματη συμπλήρωση και στο έντυπο, χωρίς να σβηστεί. Οι υπηρεσίες που έγιναν μένουν στον έλεγχο υπηρεσιών.'}><input type="checkbox" className="ui-check" aria-label=${'Ενεργή: ' + b.name} disabled=${ly} checked=${!b.hidden} onChange=${(e: any) => run({ t: 'setBlock', phase, id: b.id, patch: { hidden: !e.target.checked } })}/> Ενεργή</label>
       ${b.hidden && !ly && html`<label className="ui-checkrow" data-tip="Η ανενεργή υπηρεσία δεν μπαίνει στο πρόγραμμα, αλλά το μπλοκ της μένει στο έντυπο (άγραφο, χωρίς ονόματα). Ξετσέκαρε για να φεύγει από το έντυπο."><input type="checkbox" className="ui-check" aria-label=${'Να μένει στο έντυπο: ' + b.name} checked=${!!b.keep} onChange=${(e: any) => run({ t: 'setBlock', phase, id: b.id, patch: { keep: e.target.checked } })}/> Να μένει στο έντυπο</label>`}
       <label className="ui-checkrow" data-tip=${ly ? undefined : 'Σε ένοπλη θέση δεν μπαίνουν ΕΑ, ΕΥ, ΕΟ, ΝΟΣ, ΣΤΕΠ, ούτε οι άοπλοι (Σ.Ι.)'}><input type="checkbox" className="ui-check" aria-label=${'Ένοπλη: ' + b.name} disabled=${b.hidden || ly} checked=${b.armed} onChange=${(e: any) => run({ t: 'setBlock', phase, id: b.id, patch: { armed: e.target.checked } })}/> Ένοπλη</label>
       ${b.armed && !b.hidden && !ly && html`<${Select} className="ui-select" aria-label=${'Όπλο: ' + b.name} value=${b.armWeapon === 'post' ? 'post' : 'own'} data-tip="Δικό του: κάθε άτομο βγάζει το δικό του όπλο στο νούμερό του. Της θέσης: βγαίνει το όπλο του 1ου νούμερου και περνά από χέρι σε χέρι στις αλλαγές· τα όπλα των άλλων μένουν ΕΝΤΟΣ." onChange=${(e: any) => run({ t: 'setBlock', phase, id: b.id, patch: { armWeapon: e.target.value } })}><option value="own">Όπλο: δικό του</option><option value="post">Όπλο: της θέσης</option><//>`}
       <span style=${{ display: 'flex', ...(ly || b.hidden ? { visibility: 'hidden' } : {}) }}><${Button} size="sm" variant="ghost" aria-label=${'Πιο πάνω: ' + b.name} data-tip="Πιο πάνω (μπαίνει νωρίτερα στην αυτόματη συμπλήρωση)" onClick=${() => run({ t: 'editBlock', phase, id: b.id, name: b.name, n: 0, hrs: {}, move: -1 })}>↑<//><${Button} size="sm" variant="ghost" onClick=${() => setEd(b.id)}>Επεξεργασία<//></span>
+      <${Button} size="sm" variant="ghost" aria-label=${'Νέα έκδοση: ' + b.name} data-tip="Αντίγραφο της υπηρεσίας με άλλες ρυθμίσεις από μια μέρα και μετά· η παλιά τελειώνει την προηγούμενη μέρα" disabled=${b.hidden} onClick=${() => setVer(b.id)}>Νέα έκδοση από…<//>
       <${Button} size="sm" variant="ghost" aria-label=${'Διαγραφή: ' + b.name} onClick=${() => setDl({ id: b.id, name: b.name })}>Διαγραφή<//></div>`; })}
     ${(goneList.length > 0 || hiddenPh.length > 0) && html`<p className="note" style=${{ marginBottom: 0 }}>${goneList.length > 0 && html`<span>Διαγραμμένες: ${goneList.map((g, i) => html`<span key=${g.id + (g.k || '')}>${i ? ', ' : ''}${g.name} (${dmy(g.day)}) · <a href="#" onClick=${(e: any) => { e.preventDefault(); restore(g); }}>Επαναφορά</a></span>`)}. Οι περασμένες υπηρεσίες τους μένουν στον Έλεγχο.</span>`}
       ${hiddenPh.length > 0 && html`<span> Κρυμμένα έντυπα: ${hiddenPh.map((id, i) => html`<span key=${id}>${i ? ', ' : ''}ΦΡΟΥΡΑ ${PHASE_NAME[id]} · <a href="#" onClick=${(e: any) => { e.preventDefault(); hide(id, false); }}>Επαναφορά</a></span>`)}</span>`}</p>`}
@@ -318,6 +319,18 @@ function BlocksCard() {
       footer=${html`<${Button} variant="outline" onClick=${() => setDl(null)}>Άκυρο<//><${Button} onClick=${async () => { const d = dl; setDl(null); if (await run({ t: 'delBlock', phase, id: d.id, k: d.k }, false)) toast({ text: 'Διαγράφηκε: ' + d.name }); }}>Διαγραφή<//>`}><span/><//>`}
     ${ren && html`<${PhaseDialog} edit=${phase} onClose=${() => setRen(false)}/>`}
     ${ed && html`<${EditBlockDialog} phase=${phase} b=${list.find(x => x.id === ed)} onClose=${() => setEd(null)}/>`}
+    ${ver && html`<${VersionDialog} phase=${phase} b=${list.find(x => x.id === ver)} onClose=${() => setVer(null)}/>`}
+  <//>`;
+}
+// «Νέα έκδοση από…» (Michael, 1/12): αντίγραφο της υπηρεσίας από μια μέρα και μετά· η παλιά τελειώνει την προηγούμενη. Μετά αλλάζεις τις ρυθμίσεις του αντιγράφου με «Επεξεργασία»
+function VersionDialog({ phase, b, onClose }: P) {
+  const { run, today } = useStore(); const toast = useToast(); const min = addDays(today, 1);
+  const [d, setD] = useState<string>(b.from && b.from >= min ? addDays(b.from, 1) : min);
+  const why = !d ? 'Λείπει: Μέρα' : d < min ? 'Από αύριο και μετά' : b.from && d <= b.from ? 'Μετά την πρώτη μέρα της υπηρεσίας (' + dmy(b.from) + ')' : b.to && d > b.to ? 'Μέχρι την τελευταία μέρα της υπηρεσίας (' + dmy(b.to) + ')' : '';
+  const save = async () => { if (await run({ t: 'blockVersion', phase, id: b.id, from: d }, false)) { onClose(); toast({ text: b.name + ': νέα έκδοση από ' + dmy(d) }); } };
+  return html`<${Dialog} title=${'Νέα έκδοση: ' + b.name} description="Φτιάχνει αντίγραφο της υπηρεσίας που ισχύει από αυτή τη μέρα και μετά. Η παλιά τελειώνει την προηγούμενη μέρα. Μετρούν μαζί στη δικαιοσύνη και έχουν την ίδια στήλη στον Έλεγχο υπηρεσιών." onClose=${onClose}
+    footer=${html`<${Why} text=${why}/><${Button} variant="outline" onClick=${onClose}>Άκυρο<//><${Button} disabled=${!!why} why=${why} onClick=${save}>Δημιουργία<//>`}>
+    <div className="field"><label className="field__label" htmlFor="vb-d">Από τη μέρα</label><${DateField} id="vb-d" className="ui-input" min=${min} value=${d} onChange=${(e: any) => setD(e.target.value || '')}/></div>
   <//>`;
 }
 function EditBlockDialog({ phase, b, onClose }: P) {

@@ -10,7 +10,7 @@ import { backBy, hasTimes, mins } from './hours';
 import { onceDays, onceKeyOfCadre, onceKeyOfPid } from './dutyOnce';
 import { dayTimes, leaveOut, outHeld } from './returns';   // κυκλική εξάρτηση: καλείται μέσα σε συναρτήσεις (returns.ts)
 import {
-  ADIK_APS_TYPES, TYPES, TYPE_KEYS, RECORD_CATS, DEFAULT_NUM_ROTS, DEFAULT_STRICT_ORDER, STEP_COL, stepColOf, kolColName, kolColOf, kolColsOf, kolHk, coversDay, CAP_KINDS, CAP_ACC, buildPosts, blocksOf, everyBlock, phaseBlocks, dutyStartOf, DEFAULT_BLOCKS, DEFAULT_BLOCKS_SPEN, postTxt, shortName, noteNamesakes,
+  ADIK_APS_TYPES, TYPES, TYPE_KEYS, RECORD_CATS, DEFAULT_NUM_ROTS, DEFAULT_STRICT_ORDER, STEP_COL, stepColOf, kolColName, kolColOf, kolColsOf, kolHk, coversDay, CAP_KINDS, CAP_ACC, buildPosts, blocksOf, everyBlock, phaseBlocks, blockOn, rootOf, withBlocks, dutyStartOf, DEFAULT_BLOCKS, DEFAULT_BLOCKS_SPEN, postTxt, shortName, noteNamesakes,
   KIND_NAME, type AppState, type CapKey, type Caps, type Phase, type Baseline, type DutyHandRow, type Cadre, type CadreAbs, type CadreDuty, type DutyLog, type Person, type PersonRequest, type Post, type Skip, type Status, type TypeKey, type DutyKind, type Guards, type Settings, type Rules, type BlockDef
 } from './domain';
 
@@ -209,6 +209,38 @@ export function postsOf(settings: Settings): Post[] {
   let c = postsIdx.get(blocks);
   if (!c || c.start !== start) { c = { start, p: buildPosts(blocks.filter(b => !b.hidden), start).filter(x => !x.hidden) }; postsIdx.set(blocks, c); }
   return c.p;
+}
+// Θέσεις μιας μέρας (Michael, 1/12): όσες υπηρεσίες ισχύουν εκείνη τη μέρα (BlockDef.from/to). Χωρίς ημερομηνίες σε καμία υπηρεσία είναι ακριβώς η postsOf
+// (ίδιος πίνακας, χωρίς κόστος): στην αυτόματη συμπλήρωση μήνα καλείται μία φορά ανά μέρα. Ό,τι δεν έχει μέρα μένει στην postsOf.
+const datedIdx = new WeakMap<Settings['blocks'], boolean>();
+const postsDayIdx = new WeakMap<Post[], Map<string, Post[]>>();
+export function postsOn(settings: Settings, day: ISODate): Post[] {
+  const all = postsOf(settings); const blocks = blocksOf(settings) || settings.blocks;
+  let dated = datedIdx.get(blocks); if (dated === undefined) { dated = blocks.some(b => b.from || b.to); datedIdx.set(blocks, dated); }
+  if (!dated) return all;
+  const off = blocks.filter(b => !blockOn(b, day)).map(b => b.id).join(',');
+  if (!off) return all;
+  let m = postsDayIdx.get(all); if (!m) { m = new Map(); postsDayIdx.set(all, m); }
+  let p = m.get(off); if (!p) { const gone = new Set(off.split(',')); p = all.filter(x => !gone.has(x.block)); m.set(off, p); }
+  return p;
+}
+// Η κατάσταση όπως τη βλέπει το έντυπο μιας μέρας (ΦΡΟΥΡΑ): υπηρεσία εκτός ημερομηνιών = ανενεργή (δεν μπαίνει στο έντυπο)· η έκδοση που ισχύει
+// (BlockDef.of) παίρνει τη θέση της αρχικής με τα κλειδιά θέσεων της αρχικής, ώστε να πέφτει στα κουτιά του template, και οι υπηρεσίες της μέρας μεταφέρονται στα ίδια κλειδιά.
+// Χωρίς ημερομηνίες επιστρέφει την ίδια κατάσταση (τίποτα δεν αλλάζει).
+export function stateOn(s: AppState, phase: Phase, day: ISODate): AppState {
+  const list = blocksOf(s.settings, phase) || [];
+  if (!list.some(b => b.from || b.to)) return s;
+  const guards = { ...(s.guards[day] || {}) }; let moved = false;
+  const out = list.filter(b => !b.of).map(b => {
+    if (b.gone) return b;
+    const act = list.find(x => (x.of || x.id) === b.id && blockOn(x, day));
+    if (act === b) return b;
+    if (!act) { const { keep: _k, ...r } = b; return { ...r, hidden: true }; }
+    for (let i = 0; i < act.posts.length && i < b.posts.length; i++) { const k = act.posts[i].k; if (guards[k] != null) { guards[b.posts[i].k] = guards[k]; delete guards[k]; moved = true; } }
+    const { of: _o, ...r } = act;
+    return { ...r, id: b.id, posts: act.posts.map((p, i) => (b.posts[i] ? { ...p, k: b.posts[i].k } : p)) } as BlockDef;
+  });
+  return { ...s, settings: withBlocks(s.settings, phase, out), guards: moved ? { ...s.guards, [day]: guards } : s.guards };
 }
 // Όλες οι θέσεις που έχουν υπάρξει (όλων των εντύπων, και όσες αφαιρέθηκαν): για το ιστορικό και τον έλεγχο υπηρεσιών
 const allIdx = new WeakMap<Settings, Post[]>();
@@ -466,9 +498,9 @@ export function capCols(st: Settings): CapCol[] {
   const kinds = new Map<DutyKind, CapCol>(); const own = new Map<string, CapCol>();
   for (const [ph, bs] of phaseBlocks(st)) for (const b of bs) {
     if (b.hidden || b.kind === 'ly') continue;
-    const m = b.custom ? own : kinds; const id = b.custom ? b.id : b.kind;
+    const m = b.custom ? own : kinds; const id = b.custom ? rootOf(st, b.id) : b.kind;
     let c = (m as Map<string, CapCol>).get(id);
-    if (!c) { c = b.custom ? { key: ('b:' + b.id) as CapKey, kind: b.kind, label: b.name, short: b.name, armed: b.armed, phases: [], block: b } : { key: b.kind, kind: b.kind, label: capLabel(b.kind), short: CAP_SHORT[b.kind] || capLabel(b.kind), armed: false, phases: [] }; (m as Map<string, CapCol>).set(id, c); }
+    if (!c) { c = b.custom ? { key: ('b:' + id) as CapKey, kind: b.kind, label: b.name, short: b.name, armed: b.armed, phases: [], block: b } : { key: b.kind, kind: b.kind, label: capLabel(b.kind), short: CAP_SHORT[b.kind] || capLabel(b.kind), armed: false, phases: [] }; (m as Map<string, CapCol>).set(id, c); }
     if (!b.custom && b.armed) c.armed = true;
     if (!c.phases.includes(ph)) c.phases.push(ph);
   }
@@ -484,7 +516,7 @@ export function capDefault(s: AppState, p: Person, col: CapCol): string | null {
   return defaultCaps(p, s.settings.lists, allBlocks(s.settings).filter(b => !b.custom))[col.kind] || null;
 }
 export function capCell(s: AppState, p: Person, col: CapCol): CapCell {
-  const v = manOf(s.caps[p.id] || {}, col.block?.id, col.kind, !!col.block);
+  const v = manOf(s.caps[p.id] || {}, col.block && rootOf(s.settings, col.block.id), col.kind, !!col.block);
   if (typeof v === 'string') return { on: false, src: 'man', why: v };
   const def = capDefault(s, p, col);
   if (def) return v === null ? { on: true, src: 'force', why: def } : { on: false, src: 'auto', why: def };
@@ -509,7 +541,7 @@ export function capBlock(s: AppState, date: ISODate, pid: number, post?: Post | 
   const b = post.block ? allBlocks(s.settings).find(x => x.id === post.block) : undefined; const custom = !!b?.custom;
   const no = (why: string) => 'Δεν κάνει ' + (custom ? b!.name : CAP_ACC[post.kind] || post.kind) + ' (' + why + ')';
   // «Δυνατότητα υπηρεσιών» του ατόμου: «δεν κάνει» με αιτία, ή ρητά «κάνει» (null) που περνά πάνω από πόστο και Σ.Ι.
-  const man = manOf(s.caps[pid] || {}, post.block, post.kind, custom);
+  const man = manOf(s.caps[pid] || {}, rootOf(s.settings, post.block), post.kind, custom);
   if (man) return no(man);
   if (man === null) return null;
   const p = personMap(s.people).get(pid); if (!p) return null;
@@ -629,7 +661,7 @@ export const postOf = (s: AppState, date: ISODate, pid: number, exceptKey?: stri
   return allPosts(s.settings).find(x => x.k !== exceptKey && ks.includes(x.k));
 };
 // Όλες οι άλλες θέσεις του ατόμου την ίδια μέρα (για τις δύο υπηρεσίες της μονάδας)
-const postsOn = (s: AppState, date: ISODate, pid: number, exceptKey?: string): Post[] => {
+const personPostsOn = (s: AppState, date: ISODate, pid: number, exceptKey?: string): Post[] => {
   const g = s.guards[date]; const ks = g && keysOn(g, pid); if (!ks) return [];
   return ks.filter(k => k !== exceptKey).map(k => postBy(s, k)).filter((x): x is Post => !!x);
 };
@@ -668,7 +700,7 @@ export function rosterSameDay(s: AppState, date: ISODate, pid: number): string |
 export function secondDuty(s: AppState, date: ISODate, pid: number, k: string | null): string | null {
   const rs = rosterSameDay(s, date, pid); if (rs) return rs;
   if (twoMode(s) === 'never') return null;
-  const o = postsOn(s, date, pid, k || undefined)[0];
+  const o = personPostsOn(s, date, pid, k || undefined)[0];
   return o ? '2η υπηρεσία σήμερα: ' + o.label + (o.hours ? ' ' + o.hours.replace(/ · /g, ', ') : '') : null;
 }
 
@@ -770,7 +802,7 @@ export function alreadyOn(s: AppState, date: ISODate, pid: number, k: string | n
   if (twoMode(s) !== 'never' && (!autoFill || secondOn)) {
     // μονάδα: 2η υπηρεσία μόνο χωρίς επικάλυψη και με κενό τουλάχιστον twoGap ωρών
     const me = k ? postBy(s, k) : undefined; const gap = twoGapMin(s.rules);
-    for (const o of postsOn(s, date, pid, k || undefined)) if (!me || !twoFits(me, o, gap)) return 'Ήδη ' + postTxt(o) + (me ? ' (ώρες που πέφτουν μαζί ή κενό κάτω από ' + (s.rules.twoGap ?? 2) + ' ώρες)' : '');
+    for (const o of personPostsOn(s, date, pid, k || undefined)) if (!me || !twoFits(me, o, gap)) return 'Ήδη ' + postTxt(o) + (me ? ' (ώρες που πέφτουν μαζί ή κενό κάτω από ' + (s.rules.twoGap ?? 2) + ' ώρες)' : '');
   } else {
     const o = postOf(s, date, pid, k || undefined);
     if (o) return 'Ήδη ' + postTxt(o);
@@ -981,7 +1013,7 @@ export interface Fair { total: number; hol: number; byKind: Record<string, numbe
 const typeIdx = new WeakMap<Settings, Map<string, string>>();
 export function dutyType(s: AppState, k: string, kind: DutyKind): string {
   let m = typeIdx.get(s.settings);
-  if (!m) { const own = new Set(allBlocks(s.settings).filter(b => b.custom).map(b => b.id)); m = new Map(allPosts(s.settings).map(p => [p.k, own.has(p.block) ? 'b:' + p.block : p.kind])); typeIdx.set(s.settings, m); }
+  if (!m) { const own = new Set(allBlocks(s.settings).filter(b => b.custom).map(b => b.id)); m = new Map(allPosts(s.settings).map(p => [p.k, own.has(p.block) ? 'b:' + rootOf(s.settings, p.block) : p.kind])); typeIdx.set(s.settings, m); }
   return (k && m.get(k)) || kind;
 }
 // Οι νέοι ξεκινούν από τον μέσο όρο (rules.newAvg, Michael 1/11): όποιος μπήκε στη δύναμη τη μέρα inOn (νέα ΕΣΣΟ, μετάθεση) μετρά σαν να είχε
@@ -1109,7 +1141,9 @@ function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null):
   const unmark = (id: number) => { if (own.has(id)) idx.get(id)!.delete(date); };
   let n = 0; const skNone = new Set<string>();
   // θέσεις μόνο για στελέχη: οι στρατιώτες δεν τις αγγίζουν (γεμίζουν παρακάτω από το πρόγραμμα στελεχών)
-  const co = cadreOnlyOf(s.settings); const posts = co.size ? postsOf(s.settings).filter(x => !co.has(x.k)) : postsOf(s.settings);
+  const dayPosts = postsOn(s.settings, date); const co0 = cadreOnlyOf(s.settings);
+  // υπηρεσία μόνο για στελέχη εκτός ημερομηνιών (BlockDef.from/to): δεν γεμίζει εκείνη τη μέρα
+  const co = dayPosts === postsOf(s.settings) ? co0 : new Map([...co0].filter(([k]) => dayPosts.some(x => x.k === k))); const posts = co.size ? dayPosts.filter(x => !co.has(x.k)) : dayPosts;
   // 1. οι μόνιμοι Λ/Υ και Δ/Υ μπαίνουν πάντα στην κενή θέση (Michael, 18/10), και παρά τους κανόνες (ανάπαυση, ΣΚ, μέρες
   // χωρίς υπηρεσία, «Τι κάνει»), με προειδοποίηση. Όχι μόνο όταν τον κρατά κατάσταση (άδεια, ΕΥ…) ή είναι ήδη σε άλλη θέση:
   // τότε η θέση γεμίζει με τη σειρά, όπως όλες, και η προειδοποίηση λέει γιατί.
@@ -1164,14 +1198,14 @@ function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null):
   if (co.size && !rooms?.length) {
     const r = cadreFiller ? cadreFiller({ ...s, guards: { ...s.guards, [date]: g } }, date) : { put: [], empty: [...co].filter(([k]) => !g[k]).map(([k, v]) => ({ k, group: v.group })), extra: [] };
     let cl = s.cadreList || [];
-    for (const x of r.put) {
+    for (const x of r.put.filter(y => co.has(y.k))) {
       let c = cl.find(y => y.id === x.cid); if (!c) continue;
       if (c.pid == null) { const np = nextCadrePid(cl); const c0 = c; c = { ...c0, pid: np }; cl = cl.map(y => (y === c0 ? c! : y)); cadreList = cl; }
       g[x.k] = c.pid!; n++;
     }
     const nm = (cid: string) => { const c = cl.find(y => y.id === cid); return c ? [c.last, c.first].filter(Boolean).join(' ') : '?'; };
-    for (const x of r.extra) coWarn.push(dm(date) + ': ' + co.get(x.k)!.label + ': ' + nm(x.cid) + ' μπήκε πάνω από το όριο (μέσα στο έξτρα «αν χρειαστεί»)');
-    for (const x of r.empty) { coEmpty.push(x.k); coWarn.push(dm(date) + ': ' + co.get(x.k)!.label + ': κανένα στέλεχος ' + (x.group ? 'της ομάδας δεν μπορεί' : 'δεν έχει οριστεί ομάδα')); }
+    for (const x of r.extra.filter(y => co.has(y.k))) coWarn.push(dm(date) + ': ' + co.get(x.k)!.label + ': ' + nm(x.cid) + ' μπήκε πάνω από το όριο (μέσα στο έξτρα «αν χρειαστεί»)');
+    for (const x of r.empty.filter(y => co.has(y.k))) { coEmpty.push(x.k); coWarn.push(dm(date) + ': ' + co.get(x.k)!.label + ': κανένα στέλεχος ' + (x.group ? 'της ομάδας δεν μπορεί' : 'δεν έχει οριστεί ομάδα')); }
   }
   // κενές θέσεις και «χωρίς άλλη επιλογή» όπως έμειναν μετά την επιδιόρθωση
   const fin: AppState = { ...s, guards: { ...s.guards, [date]: g } };
@@ -1343,10 +1377,10 @@ export function isUnarmed(s: AppState, date: ISODate, pid: number): boolean {
   if (statusesFrom(live(s), pid, date, dutyMin(s.settings)).some(x => statIsUnarmed(x, blocks, s.settings.lists))) return true;
   const p = personMap(s.people).get(pid); if (!p) return false;
   if (siIsUnarmed(p, blocks, s.settings.lists)) return true;
-  const armed = postsOf(s.settings).filter(x => x.armed && x.kind !== 'ly');
+  const armed = postsOn(s.settings, date).filter(x => x.armed && x.kind !== 'ly');
   const c = s.caps[pid] || {};
   const own = new Set(allBlocks(s.settings).filter(b => b.custom).map(b => b.id));
-  return armed.length > 0 && armed.every(x => !!manOf(c, x.block, x.kind, !!x.block && own.has(x.block)));
+  return armed.length > 0 && armed.every(x => !!manOf(c, rootOf(s.settings, x.block), x.kind, !!x.block && own.has(x.block)));
 }
 // Η σειρά των «Αυστηρά Άοπλοι» (Michael, 1/11: rules.strictOrder, προεπιλογή μαγειρεία → 2ο-3ο → 1ο-4ο νούμερο): κλειδιά
 // 'mg' μαγειρεία · 'mid' θαλαμοφύλακας (και άοπλος οπλοφύλακας) 2ο-3ο νούμερο · 'edge' το ίδιο 1ο-4ο · 'b:' + id δική σου άοπλη υπηρεσία
@@ -1356,7 +1390,7 @@ const skBar = (x: Post) => x.kind === 'sk' && !x.unarmed;
 const tierOf = (x: Post, key: string): boolean => {
   if (key === 'mg') return x.kind === 'mg';
   if (key === 'mid' || key === 'edge') return (x.kind === 'th' || (x.kind === 'op' && !x.armed)) && x.rot != null && (key === 'mid') === (x.rot === 1 || x.rot === 2);
-  return key.startsWith('b:') && !x.armed && x.block === key.slice(2);
+  return key.startsWith('b:') && !x.armed && (x.of || x.block) === key.slice(2);
 };
 // Η βαθμίδα μιας θέσης: η θέση της στη σειρά (1, 2, 3…), ή μία πάνω από το τέλος για όλες τις άλλες (προεπιλογή: 1 μαγειρεία · 2 · 3 · 4 οι άλλες)
 export function strictTier(x: Post, order: readonly string[] = DEFAULT_STRICT_ORDER): number {
@@ -1437,7 +1471,7 @@ function turnOrder(s: AppState, date: ISODate, fair: Map<number, Fair & { pid: n
 function rotate(s: AppState, date: ISODate, x: Post, list: Cand[], people: Person[], fair: Map<number, Fair & { pid: number }>, idx: Map<number, Set<ISODate>>, fixed: Set<number>, due: Set<number> | null, memo = new Map<string, number[]>()): Cand[] {
   if (s.rules.rotate === false || list.length < 2) return list;
   const g = s.guards[date] || {}; const busy = new Set(Object.values(g));
-  const open = postsOf(s.settings).filter(y => !g[y.k] && y.k !== x.k);
+  const open = postsOn(s.settings, date).filter(y => !g[y.k] && y.k !== x.k);
   const ty = dutyType(s, x.k, x.kind);
   const byTy = new Map<string, Set<number>>();   // οι άλλοι τύποι υπηρεσίας με κενή θέση σήμερα → ποιοι μπαίνουν
   for (const y of open) {
@@ -1503,8 +1537,7 @@ function weekendDue(s: AppState, date: ISODate, people: Person[], fair: Map<numb
   if (ahead) {
     const days: ISODate[] = []; for (let d = ahead; isHol(s.settings, d) && days.length < 5; d = addDays(d, 1)) days.push(d);
     // μόνο οι κενές θέσεις: όσους έβαλες ήδη στο ΣΚ (με το χέρι) δεν τους «χρωστά» κανείς άλλος
-    const posts = postsOf(s.settings).filter(x => x.kind !== 'ly');
-    const seats = days.reduce((a, d) => a + posts.filter(x => !(s.guards[d] || {})[x.k]).length, 0);
+    const seats = days.reduce((a, d) => a + postsOn(s.settings, d).filter(x => x.kind !== 'ly' && !(s.guards[d] || {})[x.k]).length, 0);
     const cmp = fairCompare(true, '', ahead);
     const placed = (pid: number) => days.some(d => idx.get(pid)?.has(d));
     // όσοι μπορούν να μπουν την αργία (καταστάσεις, μέρες χωρίς υπηρεσία, κανόνες), χωρίς τη σημερινή μέρα που κρίνεται τώρα
@@ -1515,7 +1548,7 @@ function weekendDue(s: AppState, date: ISODate, people: Person[], fair: Map<numb
   return out;
 }
 // Οι κενές ένοπλες θέσεις της μέρας (εκτός από την except)
-const armedLeft = (s: AppState, date: ISODate, except: string) => { const g = s.guards[date] || {}; return postsOf(s.settings).filter(y => y.armed && y.k !== except && !g[y.k]); };
+const armedLeft = (s: AppState, date: ISODate, except: string) => { const g = s.guards[date] || {}; return postsOn(s.settings, date).filter(y => y.armed && y.k !== except && !g[y.k]); };
 // Ποιοι χρειάζονται για τις ένοπλες θέσεις: όσοι, αν πάνε αλλού, γεμίζουν λιγότερες ένοπλες (μέγιστη αντιστοίχιση
 // ατόμων σε θέσεις· για καθέναν από την αντιστοίχιση δοκιμάζεται αν τη θέση του την παίρνει άλλος)
 // memo: ποιοι περνούν τους κανόνες κάθε θέσης, μία φορά ανά μέρα (αλλάζει μόνο για όποιον μπήκε ήδη σε θέση εκείνη τη μέρα)
@@ -1547,7 +1580,7 @@ function armedNeeded(s: AppState, date: ISODate, seats: Post[], people: Person[]
 }
 // «Επόμενος στη σειρά» για μια θέση: ο πρώτος που επιτρέπεται, εκτός από όσους ήδη προτάθηκαν (skip)
 export function nextFor(s: AppState, date: ISODate, k: string, skip: number[]): number | null {
-  const x = postsOf(s.settings).find(p => p.k === k) || postBy(s, k); if (!x) return null;
+  const x = postsOn(s.settings, date).find(p => p.k === k) || postBy(s, k); if (!x) return null;
   const g = { ...(s.guards[date] || {}) }; delete g[k];
   const work: AppState = { ...s, guards: { ...s.guards, [date]: g } };
   const people = dutyPool(s);
@@ -1583,7 +1616,7 @@ export function whyAll(s: AppState, date: ISODate): Record<string, string> {
 // Τον διάλεξε η κράτηση των ενόπλων (candidates: armedNeeded); Ναι, αν δεν κάνει καμία ένοπλη θέση και κάποιος πριν από
 // αυτόν στη σειρά, που μπορούσε να πάει εδώ, είναι σε ένοπλη θέση που δεν την έπαιρνε κανείς από όσους δεν έχουν θέση σήμερα
 function reservedFor(s: AppState, date: ISODate, post: Post, pid: number, fair: Map<number, Fair>): boolean {
-  const g = s.guards[date] || {}; const lists = s.settings.lists; const all = postsOf(s.settings).filter(y => y.armed && y.kind !== 'ly');
+  const g = s.guards[date] || {}; const lists = s.settings.lists; const all = postsOn(s.settings, date).filter(y => y.armed && y.kind !== 'ly');
   const no = (q: number, y: Post) => !!(dutyBlock(live(s), date, q, y, lists) || capBlock(s, date, q, y));
   if (!all.length || !all.every(y => no(pid, y))) return false;
   const can = (q: number, y: Post) => !no(q, y) && !ruleBlock(s, date, q, undefined, y.k);

@@ -307,7 +307,9 @@ export interface PostDef { k: string; label: string; short: string; rot?: number
 // «post» = ένα όπλο της θέσης, που περνά από χέρι σε χέρι στις αλλαγές (armed.ts)
 // hkCol (Michael, 17/11): η στήλη της ΗΚΑΙ όπου μετρούν όσοι είναι στην υπηρεσία (κλειδί από HK_K ή HK_A, ranks.ts svcColOf). Λείπει = όπως πάντα
 // (μαγειρεία 'mag', οι άλλες 'yp'). Στήλη απόντων = η υπηρεσία είναι εκτός στρατοπέδου: απόντες στην ΗΚΑΙ, στη Δύναμη και στο Σήμερα, και το όπλο ΑΠΩΝ
-export interface BlockDef { id: string; kind: DutyKind; name: string; armed: boolean; posts: PostDef[]; custom?: boolean; hidden?: boolean; gone?: ISODate; keep?: boolean; shift?: ShiftDef | null; armWeapon?: 'own' | 'post'; hkCol?: string; who?: 'cadre'; cadreGroup?: string; cadreAs?: string }
+export interface BlockDef { id: string; kind: DutyKind; name: string; armed: boolean; posts: PostDef[]; custom?: boolean; hidden?: boolean; gone?: ISODate; keep?: boolean; shift?: ShiftDef | null; armWeapon?: 'own' | 'post'; hkCol?: string; who?: 'cadre'; cadreGroup?: string; cadreAs?: string; from?: ISODate; to?: ISODate; of?: string }
+// from/to (Michael, 1/12): «Πότε ισχύει: Από–έως» (και τα δύο ή το ένα). Έξω από τις μέρες η υπηρεσία δεν υπάρχει εκείνη τη μέρα (Θέσεις, αυτόματη συμπλήρωση, ΦΡΟΥΡΑ, Οπλισμός)· οι περασμένες υπηρεσίες μένουν
+// of: «Νέα έκδοση από…» = το id της αρχικής υπηρεσίας (πάντα η πρώτη, ποτέ αντίγραφο αντιγράφου). Μετρά μαζί με την αρχική στη δικαιοσύνη και έχει την ίδια στήλη στον Έλεγχο υπηρεσιών
 // gone (Michael, 1/12): διαγραμμένη υπηρεσία = η μέρα που διαγράφηκε. Είναι πάντα και hidden (ανενεργή, χωρίς keep): όλα τα υπάρχοντα φίλτρα την αφήνουν έξω από θέσεις,
 // αυτόματη συμπλήρωση, έντυπο και επιλογές, ενώ μένει στα δεδομένα: οι περασμένες υπηρεσίες κρατούν τον κωδικό τους και τα κλειδιά/κωδικοί θέσεων μένουν πιασμένα (δεν ξαναδίνονται)
 // keep (Michael, 24/11): ανενεργή υπηρεσία (hidden) που ΜΕΝΕΙ στο έντυπο: δεν μπαίνει στο πρόγραμμα, αλλά το μπλοκ της φαίνεται άγραφο (χωρίς keep, η ανενεργή φεύγει από το έντυπο)
@@ -320,7 +322,7 @@ export type Phase = string;
 export const PHASE_NAME: Record<BasePhase, string> = { sven: 'ΣΒΕΝ', spen: 'ΣΠΕΝ' };
 // gone (Michael, 1/12): διαγραμμένο έντυπο που είχε ιστορικό: κρύβεται παντού και μένει στα δεδομένα, ώστε οι περασμένες υπηρεσίες να κρατούν τους κωδικούς τους
 export interface PhaseDef { id: string; name: string; base: BasePhase; blocks: BlockDef[]; gone?: ISODate }
-export interface Post extends PostDef { block: string; kind: DutyKind; armed: boolean; slots: string[] | null; hours: string; cyc?: number; hkCol?: string }
+export interface Post extends PostDef { block: string; kind: DutyKind; armed: boolean; slots: string[] | null; hours: string; cyc?: number; hkCol?: string; of?: string }   // of: id της αρχικής υπηρεσίας (BlockDef.of)
 
 // Προεπιλογή = το πραγματικό έντυπο «ΦΡΟΥΡΑ ΣΒΕΝ» (δείγμα 01): Λ/Υ, Δ/Υ, 2 μπλοκ θαλαμοφυλάκων 4×3, μαγειρεία ×5.
 // Ποιες θέσεις είναι ένοπλες θέλει επιβεβαίωση από τον λοχία: ρυθμίζεται.
@@ -343,6 +345,8 @@ export const DEFAULT_BLOCKS_SPEN: BlockDef[] = [
   { id: 'tae', kind: 'tae', name: 'ΤΑΕ', armed: true, posts: [{ k: 'tae', label: 'ΤΑΕ', short: 'ΤΑΕ', hrs: '', code: 'ΤΑΕ' }] }
 ];
 const ownPhase = (st: Settings, ph: Phase) => (ph === 'sven' || ph === 'spen' ? undefined : (st.phases || []).find(x => x.id === ph));
+// Ισχύει η υπηρεσία τη μέρα day; (χωρίς from/to: πάντα)
+export const blockOn = (b: Pick<BlockDef, 'from' | 'to'>, day: ISODate): boolean => (!b.from || day >= b.from) && (!b.to || day <= b.to);
 export const blocksOf = (settings: Settings, phase: Phase = settings.phase): BlockDef[] => (phase === 'spen' ? settings.blocksSpen : ownPhase(settings, phase)?.blocks || settings.blocks);
 // Με ποιο έντυπο της εφαρμογής βγαίνει (ΣΒΕΝ ή ΣΠΕΝ): για το template, τα κελιά, τις υπογραφές
 export const phaseBase = (st: Settings, ph: Phase = st.phase): BasePhase => (ph === 'spen' ? 'spen' : ownPhase(st, ph)?.base || 'sven');
@@ -362,6 +366,15 @@ export const frouraFile = (st: Settings, ph: Phase = st.phase || 'sven') => 'Φ�
 // Οι υπηρεσίες κάθε εντύπου (ΣΒΕΝ, ΣΠΕΝ, δικά σου), για ό,τι κοιτά όλα τα έντυπα μαζί (κωδικοί, ιστορικό, στήλες)
 export const phaseBlocks = (st: Settings): [Phase, BlockDef[]][] => [['sven', st.blocks || []], ['spen', st.blocksSpen || []], ...(st.phases || []).map(x => [x.id, x.blocks || []] as [Phase, BlockDef[]])];
 export const everyBlock = (st: Settings): BlockDef[] => phaseBlocks(st).flatMap(([, b]) => b);
+// Νέες εκδόσεις υπηρεσιών (BlockDef.of): id αντιγράφου → id της αρχικής. Άδειο όταν δεν υπάρχει καμία (το συνηθισμένο)
+const rootIdx = new WeakMap<Settings, Map<string, string>>();
+const NO_ROOTS = new Map<string, string>();
+export function blockRoots(st: Settings): Map<string, string> {
+  let m = rootIdx.get(st); if (m) return m;
+  for (const b of everyBlock(st)) if (b.of) { if (!m) m = new Map(); m.set(b.id, b.of); }
+  m = m || NO_ROOTS; rootIdx.set(st, m); return m;
+}
+export const rootOf = (st: Settings, id: string): string => blockRoots(st).get(id) ?? id;
 // Οι ρυθμίσεις με νέες υπηρεσίες σε ένα έντυπο
 export function withBlocks(st: Settings, ph: Phase, list: BlockDef[]): Settings {
   if (ph === 'spen') return { ...st, blocksSpen: list };
@@ -437,7 +450,7 @@ export function buildPosts(blocks: BlockDef[], start: string = DEFAULT_DUTY_STAR
       const mine = sl ? sl[groups.indexOf(groupKey(p))] : undefined;
       const slots = sl ? (sh!.list?.length && !mine?.length ? null : mine || null) : p.rot != null ? def[p.rot] : null;
       const hrs = p.hrs === '14:00 → 14:00' ? start + ' → ' + start : p.hrs;   // Λ/Υ, Δ/Υ: όλος ο κύκλος
-      return { ...p, ...(hrs !== p.hrs ? { hrs } : {}), ...(b.hkCol ? { hkCol: b.hkCol } : {}), block: b.id, kind: b.kind, armed: b.armed && !unarmed, ...(b.armed && unarmed ? { unarmed: true } : {}), slots, hours: slots ? slots.join(' · ') : (hrs || ''), cyc: toMin(start) };
+      return { ...p, ...(hrs !== p.hrs ? { hrs } : {}), ...(b.hkCol ? { hkCol: b.hkCol } : {}), ...(b.of ? { of: b.of } : {}), block: b.id, kind: b.kind, armed: b.armed && !unarmed, ...(b.armed && unarmed ? { unarmed: true } : {}), slots, hours: slots ? slots.join(' · ') : (hrs || ''), cyc: toMin(start) };
     });
   });
 }

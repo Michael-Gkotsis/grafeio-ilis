@@ -4,14 +4,14 @@
 // Καθαρή λογική: δοκιμάζεται χωρίς οθόνη.
 import { addDays, daysBetween, type ISODate } from './dates';
 import type { AppState, Cadre } from './domain';
-import { fillDay, postsOf } from './rules';
+import { fillDay, postsOn } from './rules';
 
 export const MONTH_MAX = 62;   // μέγιστο «δικό μου διάστημα», σε μέρες
 export type MonthKind = 'rest' | 'next' | 'own';
 export interface MonthDay { date: ISODate; seats: Record<string, number> }
 
 // πόσες θέσεις της μέρας είναι κενές
-export const emptySeats = (s: AppState, d: ISODate): number => { const g = s.guards[d] || {}; return postsOf(s.settings).filter(x => !g[x.k]).length; };
+export const emptySeats = (s: AppState, d: ISODate): number => { const g = s.guards[d] || {}; return postsOn(s.settings, d).filter(x => !g[x.k]).length; };
 
 const monthEnd = (d: ISODate): ISODate => { const y = +d.slice(0, 4), m = +d.slice(5, 7); return addDays(m === 12 ? (y + 1) + '-01-01' : y + '-' + String(m + 1).padStart(2, '0') + '-01', -1); };
 const nextMonthStart = (d: ISODate): ISODate => addDays(monthEnd(d), 1);

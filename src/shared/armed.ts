@@ -10,7 +10,7 @@
 //    του 1ου νούμερου της γραμμής της, που περνά στα επόμενα νούμερα της ίδιας γραμμής.
 import { addDays, daysBetween, type ISODate } from './dates';
 import { everyBlock, type AppState, type BlockDef, type DutyFix, type Post, type Rules } from './domain';
-import { dutyMin, postBy, postSpan, postsOf, slotSpans } from './rules';
+import { dutyMin, postBy, postSpan, postsOn, slotSpans } from './rules';
 import { upper } from './text';
 import { svcAbsent, svcColOk } from './ranks';
 
@@ -68,7 +68,7 @@ function stepsOf(s: ArmState, day: ISODate): Step[] {
   const g = s.guards?.[day] || {};
   // γραμμή (lane) = η σειρά της θέσης ανάμεσα σε όσες της υπηρεσίας ξεκινούν την ίδια ώρα (α=0, β=1)· σταθερή για όλα τα νούμερά της
   const seen = new Map<string, number>(); const lane = (block: string, start: number) => { const q = block + '|' + start, n = seen.get(q) || 0; seen.set(q, n + 1); return n; };
-  const order = new Map(postsOf(s.settings).map((x, i) => [x.k, i] as const));
+  const order = new Map(postsOn(s.settings, day).map((x, i) => [x.k, i] as const));
   for (const k of Object.keys(g).sort((x, y) => (order.get(x) ?? 1e9) - (order.get(y) ?? 1e9))) {
     const x = postBy(s as AppState, k); if (!x?.armed || g[k] == null) continue;
     const bd = blocks.find(b => b.id === x.block), mode = armModeOf(bd); const ws = windowsOf(x, cyc); const ln = lane(x.block, ws[0].start);
@@ -77,7 +77,7 @@ function stepsOf(s: ArmState, day: ISODate): Step[] {
     ord++;
   }
   // υπηρεσία χωρίς θέση (σκέτο «Σ» από Excel) σε ένοπλο είδος: όλος ο κύκλος
-  const kinds = new Map(postsOf(s.settings).filter(x => x.armed).map(x => [x.kind, x] as const));
+  const kinds = new Map(postsOn(s.settings, day).filter(x => x.armed).map(x => [x.kind, x] as const));
   for (const e of s.dutyLog?.[day] || []) {
     const x = kinds.get(e.kind); if (!x) continue;
     const bd = blocks.find(b => b.id === x.block);

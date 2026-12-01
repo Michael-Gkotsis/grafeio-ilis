@@ -4,7 +4,7 @@ import { norm } from './text';
 import type { ISODate } from './dates';
 import { TYPES, blockShape, blocksOf, buildPosts, dutyStartOf, fullName, groupKey, phaseBase, type AppState, type BasePhase, type Person, type Phase, type Status } from './domain';
 import { leaveName } from './hkaiText';
-import { seatMap, postsOf } from './rules';
+import { seatMap, postsOn } from './rules';
 import { rankTxt } from './ranks';
 
 export interface FrouraForm {
@@ -46,7 +46,7 @@ export interface FrouraLayout { cells: Map<string, string[]>; extra: { label: st
 export function frouraLayout(s: AppState, date: ISODate, phase: Phase = phaseOf(s), pos: Record<string, string> = frouraForm(s, phase).pos): FrouraLayout {
   const g = s.guards[date] || {}; const pm = seatMap(s);
   const cells = new Map<string, string[]>(); const extra: FrouraLayout['extra'] = [];
-  const posts = postsOf(s.settings);
+  const posts = postsOn(s.settings, date);
   for (const x of posts) {
     if (x.k === 'ly' || x.k === 'dy') continue;
     const person = g[x.k] ? pm.get(g[x.k]) : undefined;

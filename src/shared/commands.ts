@@ -6,13 +6,13 @@ import { applyHkCols, type HkColInput } from './hkCols';
 import { cleanHd, type HdDoc } from './hd';
 import { addDays, dayName, daysBetween, dm, dmy, DOW_FULL, MONTHS, weekday, type ISODate } from './dates';
 import { norm, normGreek, upper } from './text';
-import { noPending, PHASE_NAME, TYPES, DEFAULT_NUM_ROTS, DEFAULT_STRICT_ORDER, RECORD_CATS, kolColOf, WEEK, CAP_ACC, OUT_NOTE, PUN_KINDS, KIND_NAME, blocksOf, blockGroups, blockShape, cleanShift, everyBlock, hasShift, MAX_NUMS, MAX_PER, reshapeBlock, phaseBase, phaseList, phaseName, shiftGroups, withBlocks, postTxt, shortName, fullName, type AppState, type Asset, type AssetEvent, type AssetHolder, type Baseline, type Cadre, type CadreAbs, type CadreGrant, type CadreDuty, type CadreDutyPerson, type DutyFix, type Note, type BlockDef, type ShiftDef, type BackFix, type CapKey, type DayPlan, type DutyHandRow, type DutyKind, type HkaiManual, type Move, type Person, type PersonRequest, type Phase, type Rules, type Settings, type Skip, type Status, type TypeKey, type WeaponMove } from './domain';
+import { noPending, PHASE_NAME, TYPES, DEFAULT_NUM_ROTS, DEFAULT_STRICT_ORDER, RECORD_CATS, kolColOf, WEEK, CAP_ACC, OUT_NOTE, PUN_KINDS, KIND_NAME, blocksOf, blockOn, blockGroups, blockShape, cleanShift, everyBlock, hasShift, MAX_NUMS, MAX_PER, reshapeBlock, phaseBase, phaseList, phaseName, shiftGroups, withBlocks, postTxt, shortName, fullName, type AppState, type Asset, type AssetEvent, type AssetHolder, type Baseline, type Cadre, type CadreAbs, type CadreGrant, type CadreDuty, type CadreDutyPerson, type DutyFix, type Note, type BlockDef, type ShiftDef, type BackFix, type CapKey, type DayPlan, type DutyHandRow, type DutyKind, type HkaiManual, type Move, type Person, type PersonRequest, type Phase, type Rules, type Settings, type Skip, type Status, type TypeKey, type WeaponMove } from './domain';
 import { codeErrors, freeCode } from './codes';
 import { cleanEke, ekeWhy, isUnit } from './mode';
 import { essoPersonTxt, parseEsso } from './esso';
 import { mergeDuties, type DutyCell } from './sources';
 import type { AbsNew, CadreNew } from './cadreSource';
-import { cadreOf, leaveCmdOf, sameLeave, nextCadrePid, seatMap, skipTxt, capBlock, capCell, capCols, dutyBlock, lastResort, rosterSameDay, secondDuty, alreadyOn, twoMode, swapCheck, fillDay, postsOf, outBlock, personMap, planStatusChange, postBy, postOf, ruleBlock, isRecordExpiredOn, sameMed, splitOut, outCutTo, planTo, canOpen, statusesOn, statusWarn, type StatusCmd } from './rules';
+import { cadreOf, leaveCmdOf, sameLeave, nextCadrePid, seatMap, skipTxt, capBlock, capCell, capCols, dutyBlock, lastResort, rosterSameDay, secondDuty, alreadyOn, twoMode, swapCheck, fillDay, postsOn, postsOf, outBlock, personMap, planStatusChange, postBy, postOf, ruleBlock, isRecordExpiredOn, sameMed, splitOut, outCutTo, planTo, canOpen, statusesOn, statusWarn, type StatusCmd } from './rules';
 import { moveEffect, moveStays, noNotes, svcColOk, svcDefault, cadreAbsOf, guessHk, hkClaimOf, hkRowList, itemKey, isAway, itemName, LIST_BASE, leavePhrase, listRows, rankTxt, statusLbl, weaponBack, withOrigin, type HkRowDef, type ListId, type UserLists } from './ranks';
 import { insertCadre, isManualOrder } from './cadre';
 import { clearRange, setNoDuty } from './cadrePlan';
@@ -139,7 +139,9 @@ export type Command =
   | { t: 'delPhase'; id: Phase }
   | { t: 'addBlock'; phase: Phase; name: string; kind?: DutyKind; armed: boolean; n: number; per?: number; hrs: string; off?: boolean; shift?: ShiftDef | null; armWeapon?: 'own' | 'post'; hkCol?: string; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string }
   // nums/per (Michael, 4/11): νούμερα και άτομα ανά νούμερο· το παλιό n = nums. armed/hidden/armWeapon αλλάζουν και από εδώ (όχι στον Λ/Υ-Δ/Υ)
-  | { t: 'editBlock'; phase: Phase; id: string; name: string; n?: number; nums?: number; per?: number; hrs: Record<string, string>; hrsNum?: string[]; move?: number; codes?: Record<string, string>; shift?: ShiftDef | null; armed?: boolean; hidden?: boolean; hkCol?: string; armWeapon?: 'own' | 'post'; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string; unarmed?: string[] }
+  | { t: 'editBlock'; phase: Phase; id: string; name: string; n?: number; nums?: number; per?: number; hrs: Record<string, string>; hrsNum?: string[]; move?: number; codes?: Record<string, string>; shift?: ShiftDef | null; armed?: boolean; hidden?: boolean; hkCol?: string; armWeapon?: 'own' | 'post'; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string; unarmed?: string[]; from?: ISODate | null; to?: ISODate | null }
+  // Νέα έκδοση υπηρεσίας από μέρα (Michael, 1/12): αντίγραφο με δικές του ρυθμίσεις από τη μέρα from· η παλιά τελειώνει την προηγούμενη (BlockDef.of)
+  | { t: 'blockVersion'; phase: Phase; id: string; from: ISODate }
   | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon' | 'keep'>> }
   // Διαγραφή υπηρεσίας (Michael, 1/12): μένει κρυμμένη στα δεδομένα (BlockDef.gone) ώστε οι περασμένες υπηρεσίες να κρατούν τον κωδικό τους· k = ο Λ/Υ ή ο Δ/Υ μόνος του
   | { t: 'delBlock'; phase: Phase; id: string; k?: 'ly' | 'dy' }
@@ -286,11 +288,11 @@ const hkColFor = (kind: string, v: unknown, lists?: UserLists): string | undefin
 const usedKeys = (st: Settings) => new Set(everyBlock(st).flatMap(b => b.posts.map(p => p.k)));
 const shapeTxt = (n: number, per: number) => n + (n === 1 ? ' νούμερο' : ' νούμερα') + (per > 1 ? ' × ' + per + ' άτομα' : n === 1 ? ' άτομο' : ' άτομα');
 // Από αύριο και μετά βγαίνουν οι υπηρεσίες των θέσεων keys (όταν κρύβονται), μόνο στο έντυπο που ισχύει: οι θέσεις του άλλου εντύπου μπορεί να έχουν τα ίδια κλειδιά
-function dropFutureGuards(s: AppState, ctx: Ctx, phase: Phase, keys: Set<string>): { guards: AppState['guards']; gone: number } {
+function dropFutureGuards(s: AppState, ctx: Ctx, phase: Phase, keys: Set<string>, outside?: (d: ISODate) => boolean): { guards: AppState['guards']; gone: number } {
   let guards = s.guards, gone = 0;
   if (keys.size && phase === (s.settings.phase || 'sven')) {
     guards = { ...s.guards };
-    for (const d in guards) if (d > ctx.today) {
+    for (const d in guards) if (d > ctx.today && (!outside || outside(d))) {
       const g = guards[d]; const left = Object.fromEntries(Object.entries(g).filter(([k]) => !keys.has(k)));
       const n = Object.keys(g).length - Object.keys(left).length;
       if (n) { gone += n; if (Object.keys(left).length) guards[d] = left; else delete guards[d]; }
@@ -1151,11 +1153,12 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       for (const x of [...c.days].sort((a, b) => (a.date < b.date ? -1 : 1))) {
         if (x.date < ctx.today) continue;
         const g = { ...(guards[x.date] || {}) }; let k0 = 0;
-        for (const k in x.seats) { const pid = x.seats[k]; if (!g[k] && Number.isInteger(pid) && postBy(s, k)) { g[k] = pid; k0++; } }
+        const dp = postsOn(s.settings, x.date); const off = dp === postsOf(s.settings) ? null : new Set(postsOf(s.settings).filter(p => !dp.includes(p)).map(p => p.k));   // υπηρεσίες εκτός ημερομηνιών εκείνη τη μέρα
+        for (const k in x.seats) { const pid = x.seats[k]; if (!g[k] && Number.isInteger(pid) && postBy(s, k) && !off?.has(k)) { g[k] = pid; k0++; } }
         if (k0) { guards[x.date] = g; n += k0; used.push(x.date); }
       }
       if (!n) throw new Error('Οι θέσεις δεν είναι πια κενές');
-      const empty = used.reduce((a, d) => a + postsOf(s.settings).filter(x => !guards[d][x.k]).length, 0);
+      const empty = used.reduce((a, d) => a + postsOn(s.settings, d).filter(x => !guards[d][x.k]).length, 0);
       return { state: { ...s, guards, ...(c.cadreList ? { cadreList: c.cadreList } : {}) }, text: 'Υπηρεσίες ' + range(used[0], used[used.length - 1]) + ': συμπλήρωση μήνα, ' + n + ' θέσεις σε ' + used.length + (used.length === 1 ? ' μέρα' : ' μέρες') + (empty ? ', ' + empty + ' έμειναν κενές (κανείς δεν επιτρέπεται)' : '') + (c.warn?.length ? '. Χωρίς άλλη επιλογή: ' + c.warn.join('· ') : ''), files: used.map(d => 'Υπηρεσίες ' + dm(d)).concat('Έλεγχος υπηρεσιών') };
     }
     case 'autofill': {
@@ -1738,6 +1741,16 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       // άοπλες θέσεις (PR 7): η πλήρης λίστα των κλειδιών θέσεων που είναι άοπλες· οι υπηρεσίες που έχουν ήδη μπει μένουν, μετρά από την επόμενη συμπλήρωση
       if (!ly && c.unarmed) { const u = new Set(c.unarmed); posts = posts.map(p => { const { unarmed: _u, ...q } = p; return u.has(p.k) ? { ...q, unarmed: true } : q; }); }
       const nb: BlockDef = { ...b, name, posts };
+      // «Πότε ισχύει» (Michael, 1/12): Από–έως, και τα δύο ή το ένα· δύο εκδόσεις της ίδιας υπηρεσίας δεν ισχύουν ποτέ την ίδια μέρα
+      if (!ly && (c.from !== undefined || c.to !== undefined)) {
+        const ok = (v: unknown) => (v == null || v === '' ? undefined : /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : (() => { throw new Error('Η μέρα δεν είναι σωστή'); })());
+        if (c.from !== undefined) { const v = ok(c.from); if (v) nb.from = v; else delete nb.from; }
+        if (c.to !== undefined) { const v = ok(c.to); if (v) nb.to = v; else delete nb.to; }
+        if (nb.from && nb.to && nb.from > nb.to) throw new Error('Το «Από» είναι μετά το «Έως»');
+        const root = b.of || b.id;
+        const lap = list.find(x => x.id !== b.id && !x.gone && (x.of || x.id) === root && (!nb.to || !x.from || x.from <= nb.to) && (!x.to || !nb.from || x.to >= nb.from));
+        if (lap) throw new Error('Οι μέρες πέφτουν πάνω στην άλλη έκδοση της υπηρεσίας (' + (lap.from ? dmy(lap.from) : 'πάντα') + ' – ' + (lap.to ? dmy(lap.to) : 'πάντα') + ')');
+      }
       if (!ly) {
         if (c.armed != null) nb.armed = c.armed;
         if (c.armWeapon != null) { if (c.armWeapon === 'post') nb.armWeapon = 'post'; else delete nb.armWeapon; }
@@ -1757,8 +1770,35 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       // θα μετρούσαν στη δικαιοσύνη και θα έκαναν το άτομο «Ήδη» απασχολημένο)· όπως στο setBlock, η σημερινή μένει και μόνο στο έντυπο που ισχύει
       const nowHidden = new Set(posts.filter(p => p.hidden && !b.posts.find(o => o.k === p.k)?.hidden).map(p => p.k));
       if (nb.hidden && !b.hidden) for (const p of b.posts) nowHidden.add(p.k);
-      const { guards, gone } = dropFutureGuards(s, ctx, c.phase, nowHidden);
+      let { guards, gone } = dropFutureGuards(s, ctx, c.phase, nowHidden);
+      // νέες μέρες ισχύος: όσες υπηρεσίες έχουν μπει για μέρες εκτός τους (από αύριο και μετά) βγαίνουν, όπως στην «Ανενεργή»
+      if ((nb.from !== b.from || nb.to !== b.to) && (nb.from || nb.to)) {
+        const r = dropFutureGuards({ ...s, guards }, ctx, c.phase, new Set(nb.posts.map(p => p.k)), d => !blockOn(nb, d)); guards = r.guards; gone += r.gone;
+      }
       return { state: { ...s, guards, settings }, text: 'ΦΡΟΥΡΑ ' + phaseName(s.settings, c.phase) + ', ' + name + ': άλλαξαν τα στοιχεία' + (gone ? ', βγήκαν ' + gone + (gone === 1 ? ' υπηρεσία' : ' υπηρεσίες') + ' από αύριο και μετά' : ''), files: [] };
+    }
+    case 'blockVersion': {
+      const list = blocksOf(s.settings, c.phase); const i = list.findIndex(x => x.id === c.id); const b = list[i];
+      if (!b || b.gone) throw new Error('Δεν βρέθηκε η υπηρεσία');
+      if (b.kind === 'ly') throw new Error('Ο Λ/Υ και ο Δ/Υ δεν έχουν εκδόσεις');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(c.from)) throw new Error('Η μέρα δεν είναι σωστή');
+      if (c.from <= ctx.today) throw new Error('Η νέα έκδοση ξεκινά από αύριο και μετά (οι περασμένες υπηρεσίες δεν αλλάζουν)');
+      if (!blockOn(b, c.from) || (b.from && b.from >= c.from)) throw new Error('Η μέρα πρέπει να είναι μέσα στις μέρες της υπηρεσίας, μετά την πρώτη τους');
+      const id = 'x' + ctx.newId().replace(/[^a-z0-9]/gi, '').slice(0, 8); const used = usedKeys(s.settings);
+      const keys = b.posts.map((p, q) => { let k = id + '_' + (q + 1); while (used.has(k)) k += 'x'; used.add(k); return k; });
+      const copy: BlockDef = { ...b, id, of: b.of || b.id, from: c.from, posts: b.posts.map((p, q) => ({ ...p, k: keys[q] })) };
+      delete copy.gone;
+      const old: BlockDef = { ...b, to: addDays(c.from, -1) };
+      const nl = [...list]; nl[i] = old; nl.splice(i + 1, 0, copy);
+      // οι υπηρεσίες που έχουν μπει από τη μέρα και μετά περνούν στα κλειδιά της νέας έκδοσης (ίδια θέση, ίδιο άτομο)· ο μόνιμος της θέσης το ίδιο
+      let guards = s.guards;
+      if (c.phase === (s.settings.phase || 'sven')) {
+        guards = { ...s.guards };
+        for (const d in guards) if (d >= c.from) { const g = { ...guards[d] }; let m = false; b.posts.forEach((p, q) => { if (g[p.k] != null) { g[keys[q]] = g[p.k]; delete g[p.k]; m = true; } }); if (m) guards[d] = g; }
+      }
+      let settings = withBlocks(s.settings, c.phase, nl);
+      const fx = s.settings.fixed; if (fx && b.posts.some(p => fx[p.k])) settings = { ...settings, fixed: { ...fx, ...Object.fromEntries(b.posts.filter(p => fx[p.k]).map((p, q) => [keys[b.posts.indexOf(p)], fx[p.k]])) } };
+      return { state: { ...s, guards, settings }, text: 'ΦΡΟΥΡΑ ' + phaseName(s.settings, c.phase) + ', ' + b.name + ': νέα έκδοση από ' + dmy(c.from) + ' (η παλιά τελειώνει ' + dmy(old.to!) + ')', files: [] };
     }
     case 'delBlock': {
       const list = blocksOf(s.settings, c.phase); const b = list.find(x => x.id === c.id); if (!b || b.gone) throw new Error('Δεν βρέθηκε η υπηρεσία');

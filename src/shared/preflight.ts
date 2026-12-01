@@ -3,7 +3,7 @@
 import { dm, dow, pskDays, type ISODate } from './dates';
 import { KIND_NAME, TYPES, postTxt, shortName, type AppState, type TypeKey } from './domain';
 import {
-  activePeople, alreadyOn, secondDuty, twoMode, seatMap, capBlock, dutyBlock, lastResort, hkaiCounts, outBlock, outRoomsOn, personMap, postsOf, ruleBlock, seatlessOn, statusWarn, statusesOn, statusesFrom, outMinOn
+  activePeople, alreadyOn, secondDuty, twoMode, seatMap, capBlock, dutyBlock, lastResort, hkaiCounts, outBlock, outRoomsOn, personMap, postsOn, ruleBlock, seatlessOn, statusWarn, statusesOn, statusesFrom, outMinOn
 } from './rules';
 import { hkaiDiaLines, hkaiEgrLines, hkaiLeaveLines, hkaiPunLines, hkaiReqLines, paperLines } from './hkaiText';
 import { absKeysOf, kolKeysOf, live, hkRowList, isAway, leavePhrase, rankTxt } from './ranks';
@@ -27,7 +27,7 @@ const fromOut = (s: AppState, pid: number, date: ISODate) => statusesFrom(live(s
 
 export function frouraChecks(s: AppState, date: ISODate): Check[] {
   const out: Check[] = []; const pm = seatMap(s);
-  const g = s.guards[date] || {}; const posts = postsOf(s.settings);
+  const g = s.guards[date] || {}; const posts = postsOn(s.settings, date);
   const empty = posts.filter(x => !g[x.k]);
   if (empty.length === posts.length) out.push({ level: 'warn', text: 'Δεν έχει οριστεί καμία υπηρεσία για ' + dm(date) + '. Θα βγει κενό έντυπο.', go: 'guard' });
   else if (empty.length) out.push({ level: 'warn', text: empty.length + ' κενές θέσεις (θα μείνουν κενές στο Excel): ' + empty.map(x => x.label).join(', '), go: 'guard' });

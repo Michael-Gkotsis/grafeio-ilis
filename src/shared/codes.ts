@@ -93,7 +93,7 @@ export function outCode(settings: Settings, k: string | undefined, kind: DutyKin
 // only: μόνο όσα αφορούν μία υπηρεσία (την επεξεργασία της)· παλιό λάθος σε άλλη υπηρεσία δεν την εμποδίζει, φαίνεται
 // ως προειδοποίηση στις Ρυθμίσεις. Ο κωδικός του εντύπου (π.χ. «ΤΑΕ») μένει σωστός και με δεύτερη υπηρεσία του είδους.
 export function codeErrors(settings: Settings, only?: { phase: Phase; id: string }): string[] {
-  const out: string[] = []; const seen = new Map<string, { k: string; label: string; mine: boolean }>();
+  const out: string[] = []; const seen = new Map<string, { k: string; label: string; mine: boolean; root: string; block: string }>();
   const all = phaseBlocks(settings).flatMap(([ph, bs]) => bs.map(b => [ph, b] as const));
   const perKind = new Map<DutyKind, Set<string>>();
   for (const [, b] of all) for (const p of b.posts) { if (!perKind.has(b.kind)) perKind.set(b.kind, new Set()); perKind.get(b.kind)!.add(p.k); }
@@ -108,8 +108,9 @@ export function codeErrors(settings: Settings, only?: { phase: Phase; id: string
       if (isBareCode(code) && bare && bare.pref !== p.k && !(def && codeKey(def) === codeKey(code)) && !(bare.kind === b.kind && perKind.get(b.kind)!.size === 1))
         err(lbl + ': το «' + code + '» είναι το σκέτο γράμμα για ' + KIND_NAME[bare.kind] + ' (βάλε και αριθμό, π.χ. ' + codePrefix(b.kind) + '2)');
       const key = codeKey(code); const o = seen.get(key);
-      if (o && o.k !== p.k) { if (mine || o.mine) out.push('Ο κωδικός «' + code + '» είναι και στο ' + o.label + ' και στο ' + lbl); }
-      else if (!o) seen.set(key, { k: p.k, label: lbl, mine });
+      // δύο εκδόσεις της ίδιας υπηρεσίας (BlockDef.of) δεν ισχύουν ποτέ την ίδια μέρα: μπορούν να έχουν τον ίδιο κωδικό
+      if (o && o.k !== p.k && !(o.root === (b.of || b.id) && o.block !== b.id)) { if (mine || o.mine) out.push('Ο κωδικός «' + code + '» είναι και στο ' + o.label + ' και στο ' + lbl); }
+      else if (!o) seen.set(key, { k: p.k, label: lbl, mine, root: b.of || b.id, block: b.id });
     }
   }
   return [...new Set(out)];
