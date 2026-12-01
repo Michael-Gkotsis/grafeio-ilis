@@ -227,13 +227,13 @@ const X = {
   valuesHash: (b: Buffer) => off('valuesHash', [b], () => valuesHash(b))
 };
 // Τα Excel που φτιάχνει η εφαρμογή (excel.ts), με τις υπογραφές τους και ό,τι μετακίνησες πάνω στο χαρτί (Michael, 22/10)
-type MadeKind = 'check' | 'lists' | 'rosterPrint' | 'rosterPreview' | 'cadre' | 'weapons' | 'imer' | 'cadreLeave' | 'cadrePlan' | 'cadreDuty' | 'assets' | 'vehicles';
-const MADE_FORM: Record<MadeKind, SigForm> = { check: 'check', lists: 'roster', rosterPrint: 'roster', rosterPreview: 'roster', cadre: 'cadre', weapons: 'weapons', imer: 'imer', cadreLeave: 'cadreLeave', cadrePlan: 'cadrePlan', cadreDuty: 'cadreDuty', assets: 'assets', vehicles: 'vehicles' };
+type MadeKind = 'check' | 'lists' | 'rosterPrint' | 'rosterPreview' | 'cadre' | 'weapons' | 'imer' | 'cadreLeave' | 'cadrePlan' | 'cadreDuty' | 'monthCal' | 'assets' | 'vehicles';
+const MADE_FORM: Record<MadeKind, SigForm> = { check: 'check', lists: 'roster', rosterPrint: 'roster', rosterPreview: 'roster', cadre: 'cadre', weapons: 'weapons', imer: 'imer', cadreLeave: 'cadreLeave', cadrePlan: 'cadrePlan', cadreDuty: 'cadreDuty', monthCal: 'monthCal', assets: 'assets', vehicles: 'vehicles' };
 // Ό,τι χρειάζεται το κάθε Excel πέρα από την ημερομηνία: Ημερολόγιο (ImerReq), Άδειες (έτος, στέλεχος), Πρόγραμμα αδειών (μήνας, φίλτρο), Μητρώο οπλισμού (γραμμές της οθόνης)
 type MadeArg = ImerReq | { year: number; cid?: string } | { ym: string; filter?: string } | { rows: AssetRow[] };
 // Οι τιμές της προεπισκόπησης «Θέσεις στο χαρτί»: ο μήνας/έτος της ημέρας και όλο το μητρώο
 function previewArg(f: MadeKind, date: ISODate, s: AppState): MadeArg | undefined {
-  return f === 'cadreLeave' ? { year: +date.slice(0, 4) } : f === 'cadrePlan' ? { ym: date.slice(0, 7) } : f === 'cadreDuty' ? { ym: date.slice(0, 7) }
+  return f === 'cadreLeave' ? { year: +date.slice(0, 4) } : f === 'cadrePlan' ? { ym: date.slice(0, 7) } : f === 'cadreDuty' || f === 'monthCal' ? { ym: date.slice(0, 7) }
     : f === 'assets' ? { rows: assetView(s, { filter: 'all', q: '' }, date, registry(s, { day: date, hm: nowHM() })) } : undefined;
 }
 async function made(what: MadeKind, date: ISODate, s: AppState, sigs?: Sig[] | null, arg?: MadeArg, headId?: string | null): Promise<{ name: string; data: Buffer; warnings: string[]; layout: LayoutSheet[] }> {
@@ -244,6 +244,7 @@ async function made(what: MadeKind, date: ISODate, s: AppState, sigs?: Sig[] | n
     : what === 'cadreLeave' ? await x.cadreLeaveBook(s, (arg as { year: number }).year, date, (arg as { cid?: string }).cid)
     : what === 'cadrePlan' ? await x.cadrePlanBook(s, (arg as { ym: string }).ym, date, (arg as { filter?: string }).filter)
     : what === 'cadreDuty' ? await x.cadreDutyBook(s, (arg as { ym: string }).ym, date)
+    : what === 'monthCal' ? await x.monthCalBook(s, (arg as { ym: string }).ym, date)
     : what === 'assets' ? await x.assetBook(s, (arg as { rows: AssetRow[] }).rows, date)
     : what === 'vehicles' ? await x.vehicleBook(s, date) : await x.weaponsBook(s, date);
   const form = MADE_FORM[what];
@@ -1171,6 +1172,17 @@ else {
       try {
         const m = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(ym)) ? String(ym) : today().slice(0, 7);
         const r = await made('cadrePlan', today(), store.state, sigs, { ym: m, filter: typeof filter === 'string' ? filter : 'all' }, headId);
+        const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
+        const warnings: string[] = [...r.warnings];
+        if (print) { const p = await printPreview(out); if (!p.ok) warnings.push('Δεν άνοιξε η εκτύπωση: ' + p.error); } else shell.openPath(out);
+        return { ok: true, file: out, warnings };
+      } catch (e) { return e instanceof LockedError ? { ok: false, error: e.message, locked: true } : fail(e); }
+    });
+    // Ημερολόγιο μήνα στρατιωτών: νέο αρχείο για τον μήνα ym, ένα φύλλο ανά ουλαμό· print: προεπισκόπηση εκτύπωσης
+    ipcMain.handle('export:monthCal', async (_e, ym: string, print?: boolean, sigs?: Sig[], headId?: string) => {
+      try {
+        const m = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(ym)) ? String(ym) : today().slice(0, 7);
+        const r = await made('monthCal', today(), store.state, sigs, { ym: m }, headId);
         const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
         const warnings: string[] = [...r.warnings];
         if (print) { const p = await printPreview(out); if (!p.ok) warnings.push('Δεν άνοιξε η εκτύπωση: ' + p.error); } else shell.openPath(out);

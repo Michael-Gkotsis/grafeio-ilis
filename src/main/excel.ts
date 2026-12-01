@@ -8,6 +8,7 @@ import { W_NUM, weaponSheets } from '../shared/weapons';
 import { cadreSheets } from '../shared/cadre';
 import { leaveSheets } from '../shared/cadreBalance';
 import { planSheet } from '../shared/cadrePlan';
+import { calBook } from '../shared/monthCal';
 import { checkCadres, dutySheet, linkedSvc, rosterCodes } from '../shared/cadreDuty';
 import { countOf, onceKeyOfCadre, onceKeyOfPid } from '../shared/dutyOnce';
 import { assetSheets, type AssetRow, type AssetSheet } from '../shared/assets';
@@ -207,6 +208,50 @@ export async function cadrePlanBook(s: AppState, ym: string, d: ISODate, filter 
   ws.getColumn(W).width = Math.min(30, colWidth(14, 'ΥΠΟΛΟΙΠΟ ΑΔΕΙΩΝ', sh.rows.map(r => r.left)));
   ws.pageSetup.printTitlesRow = '3:3';
   return { name: fileNameOf(s.settings, 'cadrePlan', { text: upperOrd(MONTHS[+ym.slice(5, 7) - 1]) + ' ' + ym.slice(0, 4) }), data: await fitBook(Buffer.from(await wb.xlsx.writeBuffer())), marks: [{ sheet: ws.name, key: 'main', head: [], date: [], title: ['A1'], foot: foot + 1, cols: W }] };
+}
+// Ημερολόγιο μήνα στρατιωτών (Michael, 1/12, 7a): ΝΕΟ αρχείο, ένα φύλλο ανά ουλαμό (A4 οριζόντια, φάρδος μία σελίδα) και φύλλο υπομνήματος.
+// Τα κελιά είναι ίδια με την οθόνη και τον Έλεγχο υπηρεσιών (shared/monthCal.ts → shared/dayCell.ts): οι κωδικοί θέσεων γράφονται όπως είναι (Θ1α)
+export async function monthCalBook(s: AppState, ym: string, d: ISODate): Promise<Made> {
+  const wb = newBook(d); const bk = calBook(s, ym); const { F, Z, al, colWidth, FT } = lookOf(s);
+  const thin = { style: 'thin' as const }; const border = { top: thin, left: thin, bottom: thin, right: thin };
+  const fill = (argb: string) => ({ type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb } });
+  const GREY = { we: fill('FFD9D9D9'), hol: fill('FFBFBFBF') };
+  const marks: Made['marks'] = []; const FIX = 3;
+  for (const sh of bk.sheets) {
+    const ws = wb.addWorksheet(sheetSafe(sh.name), {
+      pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 } },
+      views: [{ state: 'frozen', xSplit: FIX, ySplit: 3 }]
+    });
+    const nd = sh.days.length; const W = FIX + nd + 1;
+    ws.mergeCells(1, 1, 1, W); const t = ws.getCell(1, 1); t.value = sh.title; t.font = FT.title; t.alignment = { horizontal: 'center' };
+    const head = ws.getRow(3);
+    ['Α/Α', 'ΒΑΘΜΟΣ', 'ΟΝΟΜΑΤΕΠΩΝΥΜΟ', ...sh.days.map(x => x.n + '\n' + x.dow), 'ΥΠ.'].forEach((h, i) => {
+      const c = head.getCell(i + 1); c.value = h; c.font = FT.head; c.alignment = { ...al, wrapText: true }; c.border = border;
+      const sd = i >= FIX && i < FIX + nd ? sh.shade[i - FIX] : ''; if (sd) c.fill = GREY[sd];
+    });
+    sh.rows.forEach((r, j) => {
+      const row = ws.getRow(4 + j);
+      [j + 1, r.rank, r.name, ...r.cells, r.total].forEach((v, i) => {
+        const c = row.getCell(i + 1); c.value = v; c.border = border; c.font = FT.data; c.alignment = i === 2 ? { ...al, horizontal: 'left' as const } : al;
+        if (i >= FIX && i < FIX + nd) { const sd = sh.shade[i - FIX]; if (sd) c.fill = GREY[sd]; if (v) c.font = { ...FT.data, bold: true }; }
+      });
+    });
+    if (!sh.rows.length) { ws.mergeCells(4, 1, 4, W); const c = ws.getCell(4, 1); c.value = 'ΚΑΝΕΝΑΣ'; c.alignment = { horizontal: 'center' }; c.font = { name: F, italic: true, size: Z }; }
+    const foot = 4 + Math.max(1, sh.rows.length) + 1;
+    ws.mergeCells(foot, 1, foot, W); const lg = ws.getCell(foot, 1); lg.value = 'ΥΠΟΜΝΗΜΑ: ΚΩΔΙΚΟΣ ΘΕΣΗΣ = ΥΠΗΡΕΣΙΑ' + bk.legend.map(l => ' · ' + l.code + ' = ' + l.name).join('') + ' · ΥΠ. = ΥΠΗΡΕΣΙΕΣ ΤΟΥ ΜΗΝΑ';
+    lg.font = { name: F, size: Math.max(7, Z - 2), italic: true }; lg.alignment = { horizontal: 'left', wrapText: true }; ws.getRow(foot).height = Math.max(16, Math.ceil(String(lg.value).length / (W * 3)) * 14);
+    ws.getColumn(1).width = colWidth(4, 'Α/Α', [sh.rows.length]); ws.getColumn(2).width = Math.min(14, colWidth(8, 'ΒΑΘΜΟΣ', sh.rows.map(r => r.rank)));
+    ws.getColumn(3).width = Math.min(30, colWidth(18, 'ΟΝΟΜΑΤΕΠΩΝΥΜΟ', sh.rows.map(r => r.name)));
+    for (let j = 0; j < nd; j++) ws.getColumn(FIX + 1 + j).width = Math.min(8, colWidth(3.2, String(sh.days[j].n), sh.rows.map(r => r.cells[j]), true));
+    ws.getColumn(W).width = 6; ws.pageSetup.printTitlesRow = '3:3';
+    marks.push({ sheet: ws.name, key: 'main', head: [], date: [], title: ['A1'], foot, cols: W });
+  }
+  // φύλλο υπομνήματος: κάθε κωδικός και τι σημαίνει
+  const lw = wb.addWorksheet('ΥΠΟΜΝΗΜΑ'); lw.getColumn(1).width = 12; lw.getColumn(2).width = 48;
+  const rowsL: [string, string][] = [['ΘΕΣΗ', 'ΚΩΔΙΚΟΣ ΘΕΣΗΣ ΥΠΗΡΕΣΙΑΣ'], ...bk.legend.map(l => [l.code, l.name] as [string, string]), ['ΥΠ.', 'ΥΠΗΡΕΣΙΕΣ ΤΟΥ ΜΗΝΑ (ΜΕΤΡΑ ΓΙΑ 1 ΚΑΙ ΜΕ ΤΟ ΧΕΡΙ ΟΠΩΣ ΣΤΟΝ ΕΛΕΓΧΟ ΥΠΗΡΕΣΙΩΝ)'], ['ΑΝΟΙΧΤΟ ΓΚΡΙ', 'ΣΑΒΒΑΤΟ ΚΑΙ ΚΥΡΙΑΚΗ'], ['ΣΚΟΥΡΟ ΓΚΡΙ', 'ΑΡΓΙΑ'], ['*', 'ΕΞΑΙΡΕΣΗ ΑΠΟ ΥΠΗΡΕΣΙΕΣ ΤΗ ΜΕΡΑ ΑΥΤΗ']];
+  rowsL.forEach(([a, b], i) => { const r = lw.getRow(i + 1); const c1 = r.getCell(1), c2 = r.getCell(2); c1.value = a; c2.value = b; c1.font = { ...FT.head }; c2.font = FT.data; c1.border = border; c2.border = border; });
+  lw.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+  return { name: fileNameOf(s.settings, 'monthCal', { text: upperOrd(MONTHS[+ym.slice(5, 7) - 1]) + ' ' + ym.slice(0, 4) }), data: await fitBook(Buffer.from(await wb.xlsx.writeBuffer())), marks };
 }
 // Υπηρεσίες στελεχών (Michael, 17/11): ΝΕΟ αρχείο με δύο φύλλα για τον μήνα: «ΑΝΑ ΑΤΟΜΟ» (πλέγμα με κωδικούς, Σ και όριο) και «ΑΝΑ ΗΜΕΡΑ»
 // (ποιος κάνει κάθε υπηρεσία κάθε μέρα). A4 οριζόντια, φάρδος μία σελίδα, γκρι ΣΚ και αργίες. Τα δεδομένα βγαίνουν από το shared/cadreDuty.ts

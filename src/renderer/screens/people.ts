@@ -37,6 +37,7 @@ import { dischargeLabel, essoMonthsOf, personDischarge } from '../../shared/mode
 import { NoteDot, NotesTab, TodayAlert, notesTabLabel } from './notes';
 import { PersonalTab } from './personal';
 import { ImerTab } from './imerologio';
+import { MonthCalView } from './monthCal';
 import { noteIndex, personGroups, remLine } from '../../shared/notes';
 import { OnceToggle } from '../dutyOnce';
 type P = any;
@@ -109,11 +110,11 @@ type Filt = { unit: string; room: number | null; filter: string };
 const DEF_SORT = { k: 'last', dir: 1 };
 // φίλτρα αποθηκευμένων λιστών από πριν (Παρόντες, ΕΥ…): ισχύουν ακόμα, απλώς δεν είναι πια κουμπιά
 const legacyMatch = (f: string, ss: Status[], lists?: UserLists) => { const away = ss.some(s => isAway(s, lists)); return f === 'present' ? !away : f === 'absent' ? away : (TYPES as any)[f] ? ss.some(s => s.type === f) : true; };
-// Δυναμολόγιο: δύο καρτέλες, η Λίστα και το Ημερολόγιο κωλυομένων (imerologio.ts)
+// Στρατιώτες: τρεις καρτέλες, η Λίστα, το Ημερολόγιο κωλυομένων (imerologio.ts) και το Ημερολόγιο μήνα (monthCal.ts)
 export function PeopleScreen() {
-  const { state } = useStore(); const nav = useNav(); const tab = pickTab(state.settings, 'people', nav.params.ptab === 'imer' ? 'imer' : 'list');
-  return html`<div><div style=${{ marginBottom: '14px' }}><${Tabs} value=${tab} onChange=${(v: string) => nav.set({ ptab: v === 'imer' ? 'imer' : undefined })} items=${shownTabs(state.settings, 'people', [{ value: 'list', label: 'Λίστα (' + state.people.filter(p => p.active).length + ')' }, { value: 'imer', label: 'Ημερολόγιο κωλυομένων' }])}/></div>
-    ${tab === 'imer' ? html`<${ImerTab}/>` : html`<${PeopleList}/>`}</div>`;
+  const { state } = useStore(); const nav = useNav(); const tab = pickTab(state.settings, 'people', nav.params.ptab === 'imer' ? 'imer' : nav.params.ptab === 'cal' ? 'cal' : 'list');
+  return html`<div><div style=${{ marginBottom: '14px' }}><${Tabs} value=${tab} onChange=${(v: string) => nav.set({ ptab: v === 'imer' || v === 'cal' ? v : undefined })} items=${shownTabs(state.settings, 'people', [{ value: 'list', label: 'Λίστα (' + state.people.filter(p => p.active).length + ')' }, { value: 'imer', label: 'Ημερολόγιο κωλυομένων' }, { value: 'cal', label: 'Ημερολόγιο μήνα' }])}/></div>
+    ${tab === 'imer' ? html`<${ImerTab}/>` : tab === 'cal' ? html`<${MonthCalView}/>` : html`<${PeopleList}/>`}</div>`;
 }
 function PeopleList() {
   const { state, today, run, undoMark } = useStore(); const nav = useNav(); const toast = useToast(); const mobile = useMedia('(max-width: 767px)');
