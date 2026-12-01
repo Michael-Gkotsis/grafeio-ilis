@@ -127,6 +127,25 @@ export function TimeField({ id, label, value, onChange, help, quick, now }: P) {
       onChange=${(e: any) => onChange(e.target.value)} onBlur=${() => { const t = normTime(value); if (t != null && t !== value) onChange(t); }}/>
     <span className="field__help">${bad ? 'Γράψε την ώρα, π.χ. 14:00' : help}</span></div>`;
 }
+// Προαναχώρηση (Michael, 28/11): φεύγει πριν από την πρώτη μέρα της άδειας. Μόνο άδεια και τιμητική στρατιώτη.
+// first: η επίσημη πρώτη μέρα («Από»)· on/date/time: το τικ, η μέρα και η ώρα προαναχώρησης· onChange παίρνει { pre, preDate, preTime }.
+// Ίδια πεδία στη Δήλωση (και Διόρθωση), στις Ώρες και κατεύθυνση και στην Αίτηση.
+export function PreField({ id, first, to, on, date, time, onChange }: P) {
+  const { state } = useStore();
+  const hk = state.rules.hkTime || DEFAULT_HK_TIME, t = normTime(time);
+  const n = daysBetween(first, to), ok = !!date && date < first;
+  const when = ok ? dow(date) + ' ' + dm(date) : '';
+  return html`<div className="field prefield">
+    <label className="rule"><input type="checkbox" className="ui-check" checked=${on} onChange=${(e: any) => onChange({ pre: e.target.checked, ...(e.target.checked && !(date && date < first) ? { preDate: addDays(first, -1) } : {}) })}/><span><b>Προαναχώρηση</b><small>Φεύγει πριν από την πρώτη μέρα της άδειας.</small></span></label>
+    ${on && html`<${Fragment}><div className="field-row">
+      <div className="field"><label className="field__label" htmlFor=${id + '-d'}>Ημερομηνία προαναχώρησης</label><${DateField} id=${id + '-d'} className="ui-input" max=${addDays(first, -1)} value=${date} onChange=${(e: any) => e.target.value && onChange({ preDate: e.target.value })}/>
+        <span className="field__help">${date && date >= first ? 'Πρέπει να είναι πριν από ' + dow(first) + ' ' + dm(first) : date && daysBetween(date, first) - 1 > 3 ? 'Ως 3 μέρες πριν από την άδεια' : 'Πριν από ' + dow(first) + ' ' + dm(first)}</span></div>
+      <${TimeField} id=${id + '-t'} label="Ώρα προαναχώρησης" value=${time} onChange=${(v: string) => onChange({ preTime: v })} help="Προαιρετικό · κενό = όλη τη μέρα"/></div>
+    ${ok && html`<span className="field__help">Οι ημέρες άδειας μετρούν από <b>${dow(first)} ${dm(first)}</b> (${n} ${n === 1 ? 'ημέρα' : 'ημέρες'}). ${t
+      ? html`<${Fragment}>Τη <b>${when}</b> από τις ${t} λείπει: δεν μπαίνει σε υπηρεσία που τελειώνει μετά τις ${t} και δεν βγαίνει έξοδο. Στην ${HK()} της ${when} μετρά ${t > hk ? html`<${Fragment}><b>παρών</b> (φεύγει μετά τις ${hk})<//>` : html`<${Fragment}><b>απών</b> (φεύγει ως τις ${hk})<//>`}.<//>`
+      : html`<${Fragment}>Τη <b>${when}</b> λείπει όλη τη μέρα: δεν μπαίνει σε υπηρεσία και δεν βγαίνει έξοδο.<//>`}</span>`}<//>`}
+  </div>`;
+}
 // Ώρες μιας θέσης «ΑΠΟ-ΕΩΣ» (π.χ. 08:00-20:00): οι συνηθισμένες σε λίστα, γράφονται και με το χέρι
 const HOUR_RANGES = ['06:00-08:00', '06:00-14:00', '07:30-08:00', '08:00-14:00', '08:00-16:00', '08:00-20:00', '14:00-20:00', '14:00-22:00', '16:00-24:00', '20:00-08:00', '22:00-06:00'];
 export const RangeField = (props: P) => html`<${Combo} className="ui-input" options=${HOUR_RANGES} ...${props}/>`;
