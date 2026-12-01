@@ -10,7 +10,7 @@ import { TYPES, DEFAULT_BLOCKS, DEFAULT_BLOCKS_SPEN, DEFAULT_DUTY_START, isOutsA
 import { live, absKeysOf, hkColsOf, hkRowsOf, isAway, itemKey, kolKeysOf, rankTxt, statusLbl, type HkColDef, type HkRows } from '../shared/ranks';
 import { fileNameOf, frouraName } from '../shared/fileNames';
 import { formText, hkRowLabel, reportOf, unitKindOf, unitText } from '../shared/unit';
-import { seatMap, dutyMin, hkaiCounts, outMinOn, postBy, postsOf, statusesFrom } from '../shared/rules';
+import { seatMap, dutyMin, hkaiCounts, outMinOn, postBy, postsOf, stateOn, statusesFrom } from '../shared/rules';
 import { DAY_GROUPS, dayBook, whenList, type DayGroup, type DayRow } from '../shared/outsDay';
 import { Workbook, colName, colNum, sheetSafe, splitRef, toSerial, unesc, type Sheet, type XlValue } from './xlsx';
 import { HK_COLS, cleanHkaiCells, detectHkai, type HkaiMap } from '../shared/sources';
@@ -383,6 +383,7 @@ function frouraTrim(map: FrouraMap, seats: Map<string, Seat>, vals: XlValue[][],
   return [...rows];
 }
 export async function fillFroura(tpl: Buffer, s: AppState, d: ISODate, phase: Phase = s.settings.phase || 'sven', sheet?: string, sigs?: Sig[] | null, headId?: string | null): Promise<ExportResult> {
+  s = stateOn(s, phase, d);   // υπηρεσίες με ημερομηνίες (BlockDef.from/to): εκτός ημερομηνιών δεν μπαίνουν στο έντυπο της μέρας
   // κατάσταση υπηρεσιών της μονάδας σε λίστα (Αντιστοίχιση… στο έντυπο ΦΡΟΥΡΑ): αν υπάρχει αποθηκευμένη αντιστοίχιση για αυτό το αρχείο γεμίζει με αυτήν, αλλιώς ό,τι ήταν πάντα
   if (s.settings.tplProfiles?.length) {
     const ad = await listsFill(tpl, s, d, { kind: 'services', sigs });

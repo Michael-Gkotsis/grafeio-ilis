@@ -2,7 +2,7 @@
 import { E, type Cell, type SheetModel } from './common';
 import { TYPES, coversDay, hkOn, lyOff, fullName, phaseBase, type AppState, type DutyKind, type Status } from '../shared/domain';
 import { bareOf, codeOf } from '../shared/codes';
-import { allPosts, isHol, dutyMin, seatMap, postBy, postsOf, type Hkai } from '../shared/rules';
+import { allPosts, isHol, dutyMin, seatMap, postBy, postsOn, type Hkai, stateOn } from '../shared/rules';
 import { goneWithDuty } from '../shared/personDelete';
 import { absKeysOf, hkColShortOf, kolKeysOf, hkRowsOf, isAway, live, rankTxt } from '../shared/ranks';
 import { dayCell, monthPeople } from '../shared/dayCell';
@@ -33,6 +33,7 @@ function sigRows(s: AppState, form: SigForm, W: number, dash: boolean, base: (Ce
 
 // ΦΡΟΥΡΑ ΣΒΕΝ (δείγμα 01) ή ΣΠΕΝ (φωτογραφία γραφέα), και τα δικά σου έντυπα με τη διάταξη ενός από τα δύο: ίδια διάταξη με το template που θα βγει
 export function frouraSheet(s: AppState, date: ISODate): SheetModel {
+  s = stateOn(s, phaseOf(s), date);   // υπηρεσίες με ημερομηνίες (BlockDef.from/to): όπως το Excel (fillFroura), η έκδοση που ισχύει τη μέρα
   const g = s.guards[date] || {}; const pm = seatMap(s); const phase = phaseOf(s); const spen = phaseBase(s.settings, phase) === 'spen';
   const lay = frouraLayout(s, date, phase); const pos = frouraForm(s, phase).pos;
   const P = (k: string) => (g[k] ? pm.get(g[k]) : undefined);
@@ -101,7 +102,7 @@ export function frouraSheet(s: AppState, date: ISODate): SheetModel {
   rows.push([E('', '', W)], ...sigRows(s, 'froura', W, false, [[E(''), E('-Ο-', 'c', 2), E('-Ο-', 'c', 2), E('', '', 2), E('ΤΟ', 'c', 3), E('-Ο-', 'c', 3)], [E(''), E(formText(s.settings, 'ΑΛΧΙΑΣ ΙΛΗΣ'), 'ttl', 2), E(formText(s.settings, 'ΔΚΤΗΣ ΙΛΗΣ'), 'ttl', 2), E('', '', 2), E('2ο ΓΡΑΦΕΙΟ', 'ttl', 3), E(formText(s.settings, 'ΔΚΤΗΣ ΕΠΧΙΑΣ'), 'ttl', 3)]]));
   return { cols: [30, 34, 150, 78, 54, 8, 8, 8, 34, 150, 78, 54, 30], rows };
 }
-export const frouraEmpty = (s: AppState, date: ISODate) => postsOf(s.settings).filter(x => !(s.guards[date] || {})[x.k]).length;
+export const frouraEmpty = (s: AppState, date: ISODate) => postsOn(s.settings, date).filter(x => !(s.guards[date] || {})[x.k]).length;
 
 // ΗΚΑΙ μπροστινό (δείγμα 15)
 export function hkaiFront(s: AppState, date: ISODate, h: Hkai): SheetModel {
@@ -133,7 +134,7 @@ export function hkaiFront(s: AppState, date: ISODate, h: Hkai): SheetModel {
 }
 // ΗΚΑΙ πίσω: ίδιοι κανόνες με την εξαγωγή (main/exports.ts)
 export function hkaiBack(s: AppState, date: ISODate): SheetModel {
-  const g = s.guards[date] || {}; const pm = seatMap(s); const posts = postsOf(s.settings);
+  const g = s.guards[date] || {}; const pm = seatMap(s); const posts = postsOn(s.settings, date);
   let night = 0, day24 = 0;
   for (const k in g) { const p = posts.find(x => x.k === k); if (!p) continue; if (p.kind === 'th' || p.kind === 'sk' || p.kind === 'op') night++; else day24++; }
   const name = (pid: number) => { const p = pm.get(pid); return p ? [rankTxt(p), p.spec ? '(' + p.spec + ')' : '', fullName(p)].filter(Boolean).join(' ') : '?'; };

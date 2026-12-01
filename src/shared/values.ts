@@ -6,7 +6,7 @@
 import { dayFor, type ISODate } from './dates';
 import type { TabLay } from './reports';
 import { kolColsOf, isWaiting, TYPES, TYPE_KEYS, blocksOf, unitOf, type AppState, type Person, type TypeKey } from './domain';
-import { HK_A, HK_K, activePeople, isHol, cadreSeats, hkMin, hkaiCounts, kolView, outMinOn, postsOf, seatMap, statusesAt, statusesFrom, strengthAt, strengthOf } from './rules';
+import { HK_A, HK_K, activePeople, isHol, cadreSeats, hkMin, hkaiCounts, kolView, outMinOn, postsOn, seatMap, statusesAt, statusesFrom, strengthAt, strengthOf } from './rules';
 import { listOf, medNote, MED_LIKE, ownMed, hkRowList, hkColsOf, kolKeysOf, absKeysOf } from './ranks';
 import { siCombos, siOf } from './si';
 import { outsTables } from './returns';
@@ -168,18 +168,18 @@ export function metricsOf(s: AppState): Metric[] {
   // ---- Υπηρεσίες της μέρας (guards + dutyLog της μέρας)
   const picks = (c: VCtx) => memo(c, 'picks', () => dutyPicks(c.s, c.d));
   const guard = (c: VCtx) => c.s.guards?.[c.d] || {};
-  const filled = (c: VCtx, f: (p: ReturnType<typeof postsOf>[number]) => boolean) => postsOf(c.s.settings).filter(p => f(p) && guard(c)[p.k] != null).length;
+  const filled = (c: VCtx, f: (p: ReturnType<typeof postsOn>[number]) => boolean) => postsOn(c.s.settings, c.d).filter(p => f(p) && guard(c)[p.k] != null).length;
   m.push(S('duty.people', G.duty, 'Σε υπηρεσία (άτομα)', c => pidKeys(c, picks(c).flatMap(x => x.pids)), 'Στρατιώτες και στελέχη με θέση τη μέρα'));
   m.push(S('duty.armed', G.duty, 'Σε ένοπλη υπηρεσία (άτομα)', c => pidKeys(c, picks(c).filter(x => x.armed).flatMap(x => x.pids))));
-  m.push(N('duty.posts', G.duty, 'Θέσεις υπηρεσιών (σύνολο)', c => postsOf(c.s.settings).length));
+  m.push(N('duty.posts', G.duty, 'Θέσεις υπηρεσιών (σύνολο)', c => postsOn(c.s.settings, c.d).length));
   m.push(N('duty.filled', G.duty, 'Θέσεις γεμάτες', c => filled(c, () => true)));
-  m.push(N('duty.empty', G.duty, 'Θέσεις κενές', c => postsOf(c.s.settings).length - filled(c, () => true)));
-  m.push(N('duty.aposts', G.duty, 'Ένοπλες θέσεις (σύνολο)', c => postsOf(c.s.settings).filter(p => p.armed).length));
+  m.push(N('duty.empty', G.duty, 'Θέσεις κενές', c => postsOn(c.s.settings, c.d).length - filled(c, () => true)));
+  m.push(N('duty.aposts', G.duty, 'Ένοπλες θέσεις (σύνολο)', c => postsOn(c.s.settings, c.d).filter(p => p.armed).length));
   m.push(N('duty.afilled', G.duty, 'Ένοπλες θέσεις γεμάτες', c => filled(c, p => p.armed)));
-  m.push(N('duty.aempty', G.duty, 'Ένοπλες θέσεις κενές', c => postsOf(c.s.settings).filter(p => p.armed).length - filled(c, p => p.armed)));
+  m.push(N('duty.aempty', G.duty, 'Ένοπλες θέσεις κενές', c => postsOn(c.s.settings, c.d).filter(p => p.armed).length - filled(c, p => p.armed)));
   for (const b of (blocksOf(s.settings) || s.settings.blocks).filter(x => !x.hidden)) {
     m.push(S('duty.b:' + b.id, G.duty, b.name + ' (άτομα)', c => pidKeys(c, picks(c).filter(x => x.block === b.id).flatMap(x => x.pids))));
-    m.push(N('duty.be:' + b.id, G.duty, b.name + ' (κενές θέσεις)', c => postsOf(c.s.settings).filter(p => p.block === b.id).length - filled(c, p => p.block === b.id)));
+    m.push(N('duty.be:' + b.id, G.duty, b.name + ' (κενές θέσεις)', c => postsOn(c.s.settings, c.d).filter(p => p.block === b.id).length - filled(c, p => p.block === b.id)));
   }
   // ---- Στελέχη (ΗΚΑΙ): κωλυόμενοι στις στήλες υπηρεσίας/ΕΥ…, απόντες στις στήλες αδειών…
   m.push(S('cadre.all', G.cadre, 'Στελέχη σε δύναμη', c => (cadreActive(c).length ? keys(cadreActive(c).map(x => ({ id: 0, cid: x.id }))) : hk(c).cadreN), 'Η λίστα Στελέχη· αν δεν την έχεις συμπληρώσει, οι αριθμοί των Ρυθμίσεων'));

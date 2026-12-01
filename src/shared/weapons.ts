@@ -7,7 +7,7 @@ import { dm, dmy, type ISODate } from './dates';
 import { blocksOf, type AppState, type Asset, type Cadre, type Person, type WeaponMove } from './domain';
 import { ARM_BACK, armedLive, armedRows, armWhen, calDay, hmOf, rowById, type ArmRow, type ArmState } from './armed';
 import { weaponBack } from './ranks';
-import { postBy, postsOf, seatMap } from './rules';
+import { postBy, postsOn, seatMap } from './rules';
 import { siIsUnarmed, siOf } from './si';
 import { byRoomName } from './rosterLists';
 import { collator, normGreek, upper } from './text';
@@ -306,7 +306,7 @@ export function dutyPicks(s: Pick<AppState, 'guards' | 'dutyLog' | 'settings'>, 
   };
   const g = s.guards?.[d] || {};
   for (const k in g) { const x = postBy(s as AppState, k); if (x && g[k] != null) add(x.block, x.armed, g[k]); }
-  const posts = postsOf(s.settings);
+  const posts = postsOn(s.settings, d);
   for (const e of s.dutyLog?.[d] || []) { const x = posts.find(y => y.kind === e.kind); if (x) add(x.block, x.armed, e.pid); }
   return [...by.values()].sort((a, b) => Number(b.armed) - Number(a.armed));
 }

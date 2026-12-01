@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { html, Alert, Segmented } from './ui';
 import { Select } from './select';
 import { useStore } from './store';
-import { HoursField, RangeField, shiftForm, shiftOf, shiftWhy, GoLink, type HoursMode, type ShiftForm } from './common';
+import { DateField, HoursField, RangeField, shiftForm, shiftOf, shiftWhy, GoLink, type HoursMode, type ShiftForm } from './common';
 import { codeErrors } from '../shared/codes';
 import { dutyCfgOf, personOf } from '../shared/cadreDuty';
 import { normTime } from '../shared/hours';
@@ -15,7 +15,7 @@ type P = any;
 const GR = [...'αβγδεζηθικ'];
 // Κουτιά του template ΦΡΟΥΡΑ ανά είδος: πέρα από αυτά ο πίνακας μεγαλώνει προς τα κάτω (exports.ts extendFroura)
 export const TPL_BOXES: Record<string, number> = { th: 4, op: 4, mg: 5, sk: 2, tae: 1 };
-export interface BlockF { name: string; nums: number; per: number; armed: boolean; weapon: 'own' | 'post'; hkCol: string; who: 'soldiers' | 'cadre'; cadreGroup: string; cadreAs: string; active: boolean; mode: HoursMode; sh: ShiftForm; hrs: string[]; codes: Record<string, string>; unarmed: string[] }
+export interface BlockF { name: string; nums: number; per: number; armed: boolean; weapon: 'own' | 'post'; hkCol: string; who: 'soldiers' | 'cadre'; cadreGroup: string; cadreAs: string; active: boolean; mode: HoursMode; sh: ShiftForm; hrs: string[]; codes: Record<string, string>; unarmed: string[]; when: 'always' | 'dates'; from: string; to: string }
 const real = (h?: string) => (h && h !== 'ημέρα' ? h : '');
 const clamp = (v: number, max: number) => Math.max(1, Math.min(max, Math.floor(v) || 1));
 const isSk = (b?: BlockDef) => !!b && b.kind === 'sk' && !b.custom;
@@ -24,9 +24,9 @@ export function useBlockForm(b: BlockDef | undefined, phase: Phase) {
   const { state } = useStore(); const st = state.settings; const start = dutyStartOf(st);
   const rotB = !!b && b.posts.some(p => p.rot != null);
   const [f, setF] = useState<BlockF>(() => {
-    if (!b) return { name: '', nums: 1, per: 1, armed: false, weapon: 'own', hkCol: '', who: 'soldiers', cadreGroup: '', cadreAs: '', active: true, mode: 'day', sh: shiftForm(), hrs: [''], codes: {}, unarmed: [] };
+    if (!b) return { name: '', nums: 1, per: 1, armed: false, weapon: 'own', hkCol: '', who: 'soldiers', cadreGroup: '', cadreAs: '', active: true, mode: 'day', sh: shiftForm(), hrs: [''], codes: {}, unarmed: [], when: 'always', from: '', to: '' };
     const sh = blockShape(b); const hrs = blockGroups(b.posts).map(g => (g[0].rot == null ? real(g[0].hrs) : ''));
-    return { name: b.name, nums: sh.nums, per: sh.per, armed: b.armed, weapon: b.armWeapon === 'post' ? 'post' : 'own', hkCol: svcColOk(b.hkCol, st.lists) && svcColOk(b.hkCol, st.lists) !== svcDefault(b.kind) ? b.hkCol! : '', who: b.who === 'cadre' ? 'cadre' : 'soldiers', cadreGroup: b.cadreGroup || '', cadreAs: b.cadreAs || '', active: !b.hidden, mode: rotB || b.shift ? 'shift' : hrs.some(Boolean) ? 'fixed' : 'day', sh: shiftForm(b), hrs, codes: Object.fromEntries(b.posts.map(x => [x.k, x.code || ''])), unarmed: b.posts.filter(x => x.unarmed).map(x => x.k) };
+    return { name: b.name, nums: sh.nums, per: sh.per, armed: b.armed, weapon: b.armWeapon === 'post' ? 'post' : 'own', hkCol: svcColOk(b.hkCol, st.lists) && svcColOk(b.hkCol, st.lists) !== svcDefault(b.kind) ? b.hkCol! : '', who: b.who === 'cadre' ? 'cadre' : 'soldiers', cadreGroup: b.cadreGroup || '', cadreAs: b.cadreAs || '', active: !b.hidden, mode: rotB || b.shift ? 'shift' : hrs.some(Boolean) ? 'fixed' : 'day', sh: shiftForm(b), hrs, codes: Object.fromEntries(b.posts.map(x => [x.k, x.code || ''])), unarmed: b.posts.filter(x => x.unarmed).map(x => x.k), when: b.from || b.to ? 'dates' : 'always', from: b.from || '', to: b.to || '' };
   });
   const set = (patch: Partial<BlockF>) => setF(x => ({ ...x, ...patch }));
   const used = useMemo(() => new Set(everyBlock(st).flatMap(x => x.posts.map(p => p.k))), [st]);
@@ -47,12 +47,12 @@ export function useBlockForm(b: BlockDef | undefined, phase: Phase) {
   const nums = Array.from({ length: f.nums }, (_, i) => (sk ? first + i + 'η' : i + 1 + 'ος'));
   const labels = nums.map(x => x + (f.per > 1 ? ' (' + GR.slice(0, f.per).join(' + ') + ')' : ''));
   const shiftOut = (): ShiftDef | null => (f.mode !== 'shift' ? null : rotB && !f.sh.own && f.sh.every === 120 && !normTime(f.sh.from) && !normTime(f.sh.to) ? null : shiftOf(f.sh));
-  const why = !f.name.trim() ? 'Λείπει: Όνομα' : f.who === 'cadre' && !f.cadreGroup ? 'Λείπει: Ομάδα στελεχών' : errs[0] || (f.mode === 'shift' ? shiftWhy(f.sh) : '');
+  const why = !f.name.trim() ? 'Λείπει: Όνομα' : f.who === 'cadre' && !f.cadreGroup ? 'Λείπει: Ομάδα στελεχών' : f.when === 'dates' && !f.from && !f.to ? 'Λείπει: Από ή Έως (ή διάλεξε «Πάντα»)' : f.when === 'dates' && f.from && f.to && f.from > f.to ? 'Το «Από» είναι μετά το «Έως»' : errs[0] || (f.mode === 'shift' ? shiftWhy(f.sh) : '');
   // οι ώρες ανά νούμερο: όσα νούμερα δεν έχουν δικές τους παίρνουν του 1ου
   const hrsNum = f.mode === 'day' ? Array.from({ length: MAX_NUMS }, () => '') : f.mode === 'fixed' ? Array.from({ length: f.nums }, (_, i) => f.hrs[i] ?? f.hrs[0] ?? '') : undefined;
   const cadreCmd = f.who === 'cadre' ? { who: 'cadre' as const, cadreGroup: f.cadreGroup, ...(f.cadreAs ? { cadreAs: f.cadreAs } : {}) } : { who: 'soldiers' as const };
   const cmd = () => (b
-    ? { t: 'editBlock' as const, phase, id: b.id, name: f.name, nums: f.nums, per: f.per, hrs: {}, ...(hrsNum ? { hrsNum } : {}), codes: f.codes, unarmed: f.unarmed, shift: shiftOut(), armed: f.armed, armWeapon: f.weapon, hkCol: f.hkCol, hidden: !f.active, ...cadreCmd }
+    ? { t: 'editBlock' as const, phase, id: b.id, name: f.name, nums: f.nums, per: f.per, hrs: {}, ...(hrsNum ? { hrsNum } : {}), codes: f.codes, unarmed: f.unarmed, shift: shiftOut(), armed: f.armed, armWeapon: f.weapon, hkCol: f.hkCol, hidden: !f.active, ...cadreCmd, from: f.when === 'dates' && f.from ? f.from : null, to: f.when === 'dates' && f.to ? f.to : null }
     : { t: 'addBlock' as const, phase, name: f.name, kind: 'other' as const, armed: f.armed, n: f.nums, per: f.per, hrs: f.mode === 'fixed' ? f.hrs[0] || '' : '', off: !f.active, shift: f.mode === 'shift' ? shiftOf(f.sh) : null, armWeapon: f.weapon, ...(f.hkCol ? { hkCol: f.hkCol } : {}), ...(f.who === 'cadre' ? cadreCmd : {}) });
   return { b, phase, f, set, posts, shown, errs, others, labels, nums, rotB, start, why, cmd };
 }
@@ -105,6 +105,12 @@ export function BlockForm({ form, id }: { form: ReturnType<typeof useBlockForm>;
       <optgroup label="Απόντες · εκτός στρατοπέδου">${HK_A.map(([k, , full]) => html`<option key=${k} value=${k}>${full}</option>`)}${own.filter(x => x.grp === 'abs').map(x => html`<option key=${x.key} value=${x.key}>${x.name + OWN_COL_TAG}</option>`)}</optgroup><//>
       <span className="field__help">Με στήλη απόντων η υπηρεσία είναι εκτός στρατοπέδου: όσοι είναι σε αυτήν μετρούν απόντες στην ΗΚΑΙ (στη στήλη που διάλεξες), στη Δύναμη και στο Σήμερα, και το όπλο που παίρνουν μαζί τους γράφεται ΑΠΩΝ στην Κατάσταση οπλισμού.</span></div>
     <label className="rule"><input type="checkbox" className="ui-check" checked=${f.active} onChange=${(e: any) => set({ active: e.target.checked })}/><span><b>Ενεργή</b><small>Ανενεργή δεν μπαίνει στις θέσεις, στην αυτόματη συμπλήρωση και στο έντυπο, ώσπου να την ενεργοποιήσεις στις <${GoLink} view="templates" params=${{ tab: 'duty', dsub: 'blocks' }}>Ρυθμίσεις › Υπηρεσίες<//>.</small></span></label>
+    ${b && html`<div className="field" style=${{ marginBottom: '12px' }}><span className="field__label">Πότε ισχύει</span>
+      <${Segmented} label="Πότε ισχύει" value=${f.when} onChange=${(v: 'always' | 'dates') => set({ when: v })} items=${[{ value: 'always', label: 'Πάντα' }, { value: 'dates', label: 'Από–έως' }]}/>
+      ${f.when === 'dates' && html`<div className="field-row" style=${{ alignItems: 'flex-end', marginTop: '8px' }}>
+        <div className="field"><label className="field__label" htmlFor=${id + '-vf'}>Από</label><${DateField} id=${id + '-vf'} className="ui-input" clearable value=${f.from} onChange=${(e: any) => set({ from: e.target.value || '' })}/></div>
+        <div className="field"><label className="field__label" htmlFor=${id + '-vt'}>Έως</label><${DateField} id=${id + '-vt'} className="ui-input" clearable min=${f.from || undefined} value=${f.to} onChange=${(e: any) => set({ to: e.target.value || '' })}/></div></div>
+      <span className="field__help">Έξω από αυτές τις μέρες η υπηρεσία δεν υπάρχει: δεν μπαίνει στις Θέσεις, στην αυτόματη συμπλήρωση και στη ΦΡΟΥΡΑ. Οι περασμένες υπηρεσίες μένουν στον Έλεγχο και στη δικαιοσύνη. Όσες έχουν μπει για μέρες έξω από αυτές (από αύριο και μετά) βγαίνουν.</span>`}</div>`}
     ${b && codes}
   </div>`;
 }

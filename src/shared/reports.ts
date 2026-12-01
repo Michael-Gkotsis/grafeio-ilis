@@ -9,7 +9,7 @@ import { addDays, dayFor, daysBetween, dm, dmy, parseD, MON_SHORT, type ISODate 
 import { collator, norm, normGreek, upper } from './text';
 import { fileName, safeName } from './fileNames';
 import { TYPES, blocksOf, everyBlock, fullName, shortName, unitOf, roomCfg, type AppState, type Cadre, type Settings, type Person, type Post, type Status, type TypeKey, type WeaponMove } from './domain';
-import { activePeople, isHol, personMap, seatMap, postBy, postsOf, statusesOn, strengthOf } from './rules';
+import { activePeople, isHol, personMap, seatMap, postBy, postsOn, statusesOn, strengthOf } from './rules';
 import { WEAPON_FILTERS, byOut, inOutText, moveById, moveInCell, moveOutCell, movesAll, isAuto, weaponInfo, weaponMatch, type WeaponFilter, type WeaponInfo } from './weapons';
 import { itemKey, live, leavePhrase, listOf, rankTxt, statusLbl } from './ranks';
 import { cadreStateOn, dutyOfficers, orderedCadre } from './cadre';
@@ -708,7 +708,7 @@ export function candidates(s: AppState, r: Pick<Report, 'kind' | 'pick'> & Pick<
     const filtered = !!(pk.view || pk.si?.length || pk.rooms?.length || pk.religions?.length || pk.eids?.length || ekeOn(s, pk));
     const ok = filtered ? soldiersOf(s, pk, d) : null; const pm = seatMap(s);   // και στελέχη σε θέση (Michael, 26/10)
     const blocks = pk.blocks?.length ? new Set(pk.blocks) : null;
-    const g = s.guards[d] || {}; const posts = postsOf(s.settings); const have = new Set(posts.map(x => x.k));
+    const g = s.guards[d] || {}; const posts = postsOn(s.settings, d); const have = new Set(posts.map(x => x.k));
     const out: DutyRow[] = [];
     for (const po of [...posts, ...Object.keys(g).filter(k => !have.has(k)).map(k => postBy(s, k)).filter((x): x is Post => !!x)]) {
       if (blocks && !blocks.has(po.block)) continue;

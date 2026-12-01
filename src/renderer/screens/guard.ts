@@ -16,12 +16,12 @@ import { checkSheet } from '../sheets';
 import { checkColsOf, checkFormsOf } from '../../shared/checkCols';
 import { RealPreview } from '../realPreview';
 import { fileNameOf, frouraName } from '../../shared/fileNames';
-import { roomCfg, blockShape, groupKey, TYPES, KIND_LBL, KIND_NAME, OUTS_FMT, isOutsAll, PHASE_NAME, DEFAULT_NUM_ROTS, DEFAULT_STRICT_ORDER, blocksOf, everyBlock, dutyStartOf, phaseBase, phaseList, phaseName, fullName, shortName, unitOf, roomTxt, postTxt, type DutyKind, type OutsFmt, type Rules, type Person, type Phase, type Post, type Status, type TypeKey } from '../../shared/domain';
+import { roomCfg, blockShape, groupKey, TYPES, KIND_LBL, KIND_NAME, OUTS_FMT, isOutsAll, PHASE_NAME, DEFAULT_NUM_ROTS, DEFAULT_STRICT_ORDER, blocksOf, everyBlock, rootOf, dutyStartOf, phaseBase, phaseList, phaseName, fullName, shortName, unitOf, roomTxt, postTxt, type DutyKind, type OutsFmt, type Rules, type Person, type Phase, type Post, type Status, type TypeKey } from '../../shared/domain';
 import { cadreCheckTotal } from '../../shared/cadreDuty';
 import { onceKeyOfCadre, onceKeyOfPid } from '../../shared/dutyOnce';
 import { useDutyOnce } from '../dutyOnce';
 import { MonthFillDialog } from './monthFill';
-import { cadreOf, dutyPool, dutyLimitInfo, secondDuty, whyAll, fairKey, isEpop, monthTxt, lastResort, monthStats, dutyMonths, nextFor, swapCheck, capBlock, capCell, capCols, dutyBlock, dutyStats, emptyStat, guardUnavailable, holName, offDayBlock, isHol, outBlock, outRoomsOn, personMap, seatMap, seatPeople, pickPeople, postOf, postsOf, ruleBlock, statusesFrom, outMinOn, dutyMin, DEFAULT_HK_TIME, statusWarn, strengthOf, activePeople, strictKeys, aheadDays } from '../../shared/rules';
+import { cadreOf, dutyPool, dutyLimitInfo, secondDuty, whyAll, fairKey, isEpop, monthTxt, lastResort, monthStats, dutyMonths, nextFor, swapCheck, capBlock, capCell, capCols, dutyBlock, dutyStats, emptyStat, guardUnavailable, holName, offDayBlock, isHol, outBlock, outRoomsOn, personMap, seatMap, seatPeople, pickPeople, postOf, postsOf, postsOn, ruleBlock, statusesFrom, outMinOn, dutyMin, DEFAULT_HK_TIME, statusWarn, strengthOf, activePeople, strictKeys, aheadDays } from '../../shared/rules';
 import { goneWithDuty } from '../../shared/personDelete';
 import { addDays, dayName, daysBetween, dm, dmy, dow, parseD, pskDays, weekday, DOW_FULL, DOW_GEN, MONTHS } from '../../shared/dates';
 import { collator, norm } from '../../shared/text';
@@ -91,12 +91,12 @@ function DutyCheck({ onOpen, m, onHand }: P) {
   // υπηρεσίες στο διάστημα (δεν χάνονται)· «Άλλη» μόνο για υπηρεσίες χωρίς θέση (π.χ. «Υ» από το Excel)
   const kinds = useMemo(() => {
     const on = new Set(postsOf(state.settings).map(p => fairKey(state, p)));
-    for (const b of blocksOf(state.settings) || []) { const k = b.custom ? 'b:' + b.id : b.kind; if (b.hidden && !on.has(k) && [...st.values()].some(d => d.byKind[k])) on.add(k); }
+    for (const b of blocksOf(state.settings) || []) { const k = b.custom ? 'b:' + rootOf(state.settings, b.id) : b.kind; if (b.hidden && !on.has(k) && [...st.values()].some(d => d.byKind[k])) on.add(k); }
     if ([...st.values()].some(d => d.log.some(e => e.kind === 'other' && !e.t))) on.add('other');
     // «Όλα τα έντυπα» (Michael, 1/12): και οι υπηρεσίες των άλλων εντύπων (ΣΒΕΝ, ΣΠΕΝ, δικά σου), μία στήλη ανά όνομα
     if (checkFormsOf(state.settings, 'list') === 'all') {
       const seen = new Set([...on].map(k => (k.startsWith('b:') ? everyBlock(state.settings).find(b => 'b:' + b.id === k)?.name || '?' : KIND_LBL[k as DutyKind])));
-      for (const b of everyBlock(state.settings)) { if (b.gone) continue; const k = b.custom ? 'b:' + b.id : b.kind; if (!on.has(k) && !seen.has(b.custom ? b.name : KIND_LBL[b.kind])) { on.add(k); seen.add(b.custom ? b.name : KIND_LBL[b.kind]); } }
+      for (const b of everyBlock(state.settings)) { if (b.gone) continue; const k = b.custom ? 'b:' + rootOf(state.settings, b.id) : b.kind; if (!on.has(k) && !seen.has(b.custom ? b.name : KIND_LBL[b.kind])) { on.add(k); seen.add(b.custom ? b.name : KIND_LBL[b.kind]); } }
     }
     // «Μόνο όσες έχουν υπηρεσίες τον μήνα»: σε «Όλοι οι μήνες» όσες έχουν υπηρεσίες ποτέ
     return [...on].filter(k => !checkColsOf(state.settings).onlyUsed || [...st.values()].some(d => d.byKind[k]));
@@ -337,7 +337,7 @@ export function GuardScreen() {
   const [who, setWho] = useState<{ pid: number | null; n: number }>({ pid: null, n: 0 });
   const setProf = (pid: number) => { setWho(w => ({ pid: pid >= 0 ? pid : null, n: w.n + 1 })); setTab('who'); };
   const g = state.guards[date] || {}; const seatless = state.dutyLog?.[date] || [];
-  const posts = postsOf(state.settings);
+  const posts = postsOn(state.settings, date);
   const pm = seatMap(state);
   const blocks = blocksOf(state.settings) || state.settings.blocks; const phase = state.settings.phase || 'sven';
   const empty = posts.filter(x => !g[x.k]);
@@ -395,7 +395,7 @@ export function GuardScreen() {
   }, [date, state]);
   const swap = useCallback(async (a: string, b: string, reason?: string) => {
     const pa = g[a], pb = g[b];
-    if (await run({ t: 'swapPosts', date, a, b, force: reason }, false)) toast({ text: 'Ανταλλαγή: ' + rkShort(pm.get(pb)!) + ' σε ' + postTxt(postsOf(state.settings).find(q => q.k === a)!) + ', ' + rkShort(pm.get(pa)!) + ' σε ' + postTxt(postsOf(state.settings).find(q => q.k === b)!), actions: [undoMark()] });
+    if (await run({ t: 'swapPosts', date, a, b, force: reason }, false)) toast({ text: 'Ανταλλαγή: ' + rkShort(pm.get(pb)!) + ' σε ' + postTxt(postsOn(state.settings, date).find(q => q.k === a)!) + ', ' + rkShort(pm.get(pa)!) + ' σε ' + postTxt(postsOn(state.settings, date).find(q => q.k === b)!), actions: [undoMark()] });
   }, [date, state]);
   // «Επόμενος»: ο επόμενος στη σειρά δικαιοσύνης, με τους ίδιους κανόνες· ξαναπατάς για τον μεθεπόμενο
   const next = useCallback(async (k: string) => {
@@ -410,7 +410,7 @@ export function GuardScreen() {
   const psk = [5, 6, 0].includes(parseD(date).getDay()) ? pskDays(date) : null;
   const pskEmpty = (d: string) => posts.filter(x => !(state.guards[d] || {})[x.k]).length;
   const pill = (list: P[]) => html`<div className="avail">${list.map(({ p, s }: P) => html`<button key=${p.id} type="button" className="na linkish" onClick=${() => nav.openPerson(p.id)}>${rkShort(p)} <${Badge} tone=${TYPES[s.type as TypeKey].tone} data-tip=${s.type === 'KOL' && s.note ? 'Κωλυόμενος: ' + s.note : TYPES[s.type as TypeKey].long}>${s.type === 'LEAVE' ? statusLbl(s, state.settings.lists) : TYPES[s.type as TypeKey].label}<//></button>`)}</div>`;
-  const autofill = async () => { const ns = await run({ t: 'autofill', date, ...rArg }, false); once.ask(state, ns, [date]); const left = ns ? postsOf(ns.settings).filter(x => !(ns.guards[date] || {})[x.k]).length : 0; if (ns) { setOnlyRooms([]); toast({ text: left ? 'Συμπληρώθηκαν όσες θέσεις γινόταν' + fromTxt + '. ' + left + (left === 1 ? ' έμεινε κενή' : ' έμειναν κενές') + ' γιατί κανείς' + (onlyRooms.length ? ' από αυτούς τους θαλάμους' : '') + ' δεν επιτρέπεται εκεί με τους κανόνες.' : 'Συμπληρώθηκαν οι κενές θέσεις' + fromTxt + ' με τη σειρά δικαιοσύνης, τηρώντας όλους τους κανόνες', actions: [undoMark()] }); } };
+  const autofill = async () => { const ns = await run({ t: 'autofill', date, ...rArg }, false); once.ask(state, ns, [date]); const left = ns ? postsOn(ns.settings, date).filter(x => !(ns.guards[date] || {})[x.k]).length : 0; if (ns) { setOnlyRooms([]); toast({ text: left ? 'Συμπληρώθηκαν όσες θέσεις γινόταν' + fromTxt + '. ' + left + (left === 1 ? ' έμεινε κενή' : ' έμειναν κενές') + ' γιατί κανείς' + (onlyRooms.length ? ' από αυτούς τους θαλάμους' : '') + ' δεν επιτρέπεται εκεί με τους κανόνες.' : 'Συμπληρώθηκαν οι κενές θέσεις' + fromTxt + ' με τη σειρά δικαιοσύνης, τηρώντας όλους τους κανόνες', actions: [undoMark()] }); } };
   const [preview, setPreview] = useState(false);
   // «Επόμενη κενή» (κουμπί ή πλήκτρο Ν): πάει στην επόμενη κενή θέση, ανοίγει την ομάδα της και την επιλογή ατόμου
   // Συνεχίζει μετά την τελευταία θέση που πήγες (ή που γράφεις τώρα), αλλιώς από όσα φαίνονται στην οθόνη
