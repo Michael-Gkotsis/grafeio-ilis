@@ -52,6 +52,46 @@ export interface CadreAbs {
   note?: string;
 }
 /**
+ * «Δεν θέλει υπηρεσία» (Michael, 17/11, a sergeant's proposal): days when the cadre member asks not to be put on
+ * duty. It is NOT a status (CadreAbs): it shows only in the leave plan and on his sheet, and the cadre duty plan reads it.
+ */
+export interface CadreNoDuty {
+  id: string;
+  cid: string;
+  from: ISODate;
+  to: ISODate;
+  note?: string;
+}
+/**
+ * One kind of yearly leave (Κανονική 30, ΑΜΔ 10, Γονική…). kinds: codes of cadre statuses (or names of the user's own)
+ * that use it · all: false = only members who were given days (e.g. Γονική).
+ */
+export interface LeaveQuota {
+  id: string;
+  name: string;
+  perYear: number;
+  kinds: string[];
+  all: boolean;
+}
+/** Leave and exemptions of the cadre (Settings › Μονάδα και έντυπα). Everything is optional: the defaults of core/cadre/balance.ts. */
+export interface CadreLeaveCfg {
+  quotas: LeaveQuota[];
+  count: 'calendar' | 'working';
+  apalPerDuty: number;
+  apalHolExtra: number;
+  apalExpire: 'never' | 'year';
+}
+/** extra: extra days of the year · carry: balance from last year · start: opening balance of the exemptions (quota 'apal'). */
+export interface CadreGrant {
+  id: string;
+  cid: string;
+  year: number;
+  quota: string;
+  days: number;
+  kind: 'extra' | 'carry' | 'start';
+  note?: string;
+}
+/**
  * Cadre statuses = the columns of the «ΗΚΑΙ» (Michael, 17/10: «οι καταστάσεις τους να αφορούν τις καταστάσεις της
  * ΗΚΑΙ»):
  * [code, name, «ΗΚΑΙ» column]. The prevented first, then the absent, as in the form; «Άλλο» stays in the list only.
@@ -66,6 +106,7 @@ export const CADRE_ABS: [string, string, string][] = [
   ['sid', 'Σιδηρουργείο', 'sid'],
   ['kin', 'Σε κίνηση', 'kin'],
   ['ka', 'Κανονική άδεια', 'ka'],
+  ['amd', 'Άδεια μικρής διάρκειας', 'ka'],
   ['an', 'Αναρρωτική άδεια', 'an'],
   ['eid', 'Ειδική άδεια', 'eid'],
   ['nos', 'Νοσοκομείο', 'nos'],

@@ -20,7 +20,7 @@ import type { Person } from '../model/person';
 import type { BlockDef, DutyKind, Phase } from '../model/duty';
 import type { ShiftDef } from '../model/shifts';
 import type { AppState, Baseline } from '../model/state';
-import type { Cadre, CadreAbs } from '../model/cadreRecord';
+import type { Cadre, CadreAbs, CadreGrant } from '../model/cadreRecord';
 import type { PersonRequest, WeaponMove } from '../model/records';
 import type { HkaiManual } from '../model/hkaiSettings';
 import type { Settings } from '../model/settings';
@@ -54,6 +54,13 @@ export type Command =
   // id: change · replace: cuts those that fall on the same days
   | { t: 'addCadreAbs'; abs: Omit<CadreAbs, 'id'> & { id?: string }; replace?: boolean }
   | { t: 'deleteCadreAbs'; id: string }
+  // Cadre leave (core/cadre/balance.ts): extra days, balance from last year, opening exemptions; id: change
+  | { t: 'saveCadreGrant'; grant: Omit<CadreGrant, 'id'> & { id?: string } }
+  | { t: 'deleteCadreGrant'; id: string }
+  // Leave plan (core/cadre/plan.ts): «Δεν θέλει υπηρεσία» (NOT a status), and clearing statuses and those in a range
+  | { t: 'setCadreNoDuty'; cid: string; from: ISODate; to: ISODate; note?: string }
+  | { t: 'deleteCadreNoDuty'; id: string }
+  | { t: 'clearCadrePlan'; cid: string; from: ISODate; to: ISODate }
   // From their own Excel (3/11): new cadre and changes of data (with the same rules as the card), and statuses
   | { t: 'importCadres'; adds: CadreNew[]; updates: { id: string; patch: Partial<Cadre> }[]; source: string }
   | { t: 'importCadreAbs'; adds: AbsNew[]; updates: { id: string; note: string }[]; deletes: string[]; source: string }

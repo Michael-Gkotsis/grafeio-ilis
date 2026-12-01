@@ -12,7 +12,7 @@ import type { BackFix, Caps, DayPlan, Guards, Rules } from './dutyRules';
 import { DEFAULT_RULES } from './dutyRules';
 import type { DutyKind } from './duty';
 import type { HkaiManual } from './hkaiSettings';
-import type { Cadre, CadreAbs } from './cadreRecord';
+import type { Cadre, CadreAbs, CadreGrant, CadreNoDuty } from './cadreRecord';
 import type { Person } from './person';
 import type { DutyFix, DutyLog, Note, PersonRequest, WeaponMove } from './records';
 import type { Settings } from './settings';
@@ -51,6 +51,8 @@ export interface AppState {
   hkaiManual: Record<ISODate, HkaiManual>;
   cadreList: Cadre[]; // cadre with names (if empty, the «ΗΚΑΙ» takes the numbers of Settings)
   cadreAbs: CadreAbs[]; // cadre absences
+  cadreNoDuty?: CadreNoDuty[]; // «Δεν θέλει υπηρεσία» (leave plan): NOT a status; kv «cadreNoDuty»
+  cadreGrants?: CadreGrant[]; // extra leave, balance from last year and opening exemptions per member; kv «cadreGrants»
   requests: PersonRequest[]; // soldiers' requests («ΗΚΑΙ», 5. ΑΙΤΗΣΕΙΣ)
   dutyLog: DutyLog; // duties with a date but no post (from an Excel with a bare «Θ», «Μ», «Σ»)
   nightTraining: Record<ISODate, true>; // days with night training: they do not count in an out ban

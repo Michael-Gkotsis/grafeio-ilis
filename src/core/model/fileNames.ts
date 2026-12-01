@@ -21,6 +21,8 @@ export type FileId =
   | 'roster'
   | 'lists'
   | 'cadre'
+  | 'cadreLeave'
+  | 'cadrePlan'
   | 'imer'
   | 'check'
   | 'report';

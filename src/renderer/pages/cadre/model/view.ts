@@ -28,6 +28,18 @@ export type StatusMap = Map<string, CadreStatus | undefined>;
 export const GRID =
   '24px 40px 92px 44px minmax(110px,1.4fr) minmax(80px,1fr) 66px 100px minmax(56px,.6fr) minmax(110px,1.4fr) 118px';
 
+/**
+ * The same columns with two narrow ones before the buttons: «Άδειες» and «Απαλλ.» (Michael 17/11). Below 1280 px they
+ * hide (`.cadre-tbl` in legacy.css) and the table goes back to `GRID`.
+ */
+export const GRID_LV = GRID.replace(/ 118px$/, ' 66px 62px 118px');
+
+/** The two views of the screen (nav param `cview`): the list and the monthly leave plan. */
+export const CADRE_VIEWS = [
+  { value: 'list', label: 'Λίστα' },
+  { value: 'plan', label: 'Πρόγραμμα αδειών' },
+];
+
 /** The status of every member of `all` on `date` (ISODate, local time). */
 export const cadreStatusMap = (all: Cadre[], state: AppState, date: string): StatusMap =>
   new Map(all.map((c): [string, CadreStatus | undefined] => [c.id, cadreStatusOn(state, c.id, date)]));

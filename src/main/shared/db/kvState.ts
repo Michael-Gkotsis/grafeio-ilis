@@ -1,0 +1,44 @@
+// What `Store.load` reads from the `kv` table: the part of the app state that is kept as one JSON value per key.
+//
+// Purpose: `applyKv` puts every kv value into the state, with the default for a key that is missing (an old database
+//   has no `cadreNoDuty` and no `cadreGrants`: they stay undefined, as before).
+// Does NOT: read the database (store.ts does), write anything, or list the keys (kv.ts).
+// Owner layer: main (architecture), `shared/db`. Why: moved out of `Store.load`, so the oversize store.ts does not grow
+//   with every new kv key.
+// Covering test: test/db.test.ts.
+import { DEFAULT_RULES, DEFAULT_SETTINGS, migrateSettings, type AppState } from '../../../shared/domain';
+import { normNote } from '../../../shared/notes';
+
+/** The kv rows by key, the JSON already parsed. */
+export type KvValues = ReadonlyMap<string, unknown>;
+
+/** Sets the kv-kept fields of `s` from `kv`. `s` is the fresh state of `emptyState()`. */
+export function applyKv(s: AppState, kv: KvValues): void {
+  const get = <T>(key: string, fallback: T): T => (kv.get(key) as T | undefined) || fallback;
+  s.rules = { ...DEFAULT_RULES, ...get('rules', {}) };
+  s.settings = migrateSettings({
+    ...JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
+    rev: 0,
+    ...get('settings', {}),
+  });
+  s.printed = get('printed', {});
+  s.baseline = get('baseline', {});
+  s.hkaiManual = get('hkaiManual', {});
+  s.cadreList = get('cadreList', []);
+  s.cadreAbs = get('cadreAbs', []);
+  s.dutyLog = get('dutyLog', {});
+  s.nightTraining = get('nightTraining', {});
+  s.weaponLog = get('weaponLog', []);
+  s.dutyFix = get('dutyFix', []);
+  s.notes = get<Parameters<typeof normNote>[0][]>('notes', []).map(normNote);
+  s.outNotes = get('outNotes', {});
+  s.imer = get('imer', {});
+  s.hd = get('hd', {});
+  s.dayPlan = get('dayPlan', {});
+  s.backFix = get('backFix', []);
+  s.lastExpire = get('lastExpire', '');
+  const noDuty = kv.get('cadreNoDuty');
+  if (noDuty) s.cadreNoDuty = noDuty as AppState['cadreNoDuty']; // an old database has none: stays as before
+  const grants = kv.get('cadreGrants');
+  if (grants) s.cadreGrants = grants as AppState['cadreGrants']; // an old database has none: stays as before
+}

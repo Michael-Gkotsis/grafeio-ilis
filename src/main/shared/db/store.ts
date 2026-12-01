@@ -15,14 +15,10 @@ import initSqlJs, { type Database } from 'sql.js';
 import {
   emptyState,
   markOldRequests,
-  migrateSettings,
   noPending,
-  DEFAULT_RULES,
-  DEFAULT_SETTINGS,
   type AppState,
   type AuditEntry,
 } from '../../../shared/domain';
-import { normNote } from '../../../shared/notes';
 import { nowParts, today } from '../../../shared/dates';
 import { STORE_AMBIENT, applyAmbient } from '../../../core/ambient';
 import { capsPerService, ownKinds } from '../../../shared/rules';
@@ -33,6 +29,7 @@ import { CorruptDbError, quickCheck } from './errors';
 import { backupsToDelete, listBackups } from './backups';
 import { MIGRATIONS, SCHEMA_VERSION, UNDO_KEEP } from './schema';
 import { KV_ENTRIES, KV_KEYS, entriesOf } from './kv';
+import { applyKv } from './kvState';
 import { diffMap, emptyPatch, type Patch } from './patch';
 
 /**
@@ -180,28 +177,7 @@ export class Store {
     const kv = new Map(
       this.all<{ key: string; value: string }>('SELECT key, value FROM kv').map((r) => [r.key, JSON.parse(r.value)]),
     );
-    s.rules = { ...DEFAULT_RULES, ...(kv.get('rules') || {}) };
-    s.settings = migrateSettings({
-      ...JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
-      rev: 0,
-      ...(kv.get('settings') || {}),
-    });
-    s.printed = kv.get('printed') || {};
-    s.baseline = kv.get('baseline') || {};
-    s.hkaiManual = kv.get('hkaiManual') || {};
-    s.cadreList = kv.get('cadreList') || [];
-    s.cadreAbs = kv.get('cadreAbs') || [];
-    s.dutyLog = kv.get('dutyLog') || {};
-    s.nightTraining = kv.get('nightTraining') || {};
-    s.weaponLog = kv.get('weaponLog') || [];
-    s.dutyFix = kv.get('dutyFix') || [];
-    s.notes = (kv.get('notes') || []).map(normNote);
-    s.outNotes = kv.get('outNotes') || {};
-    s.imer = kv.get('imer') || {};
-    s.hd = kv.get('hd') || {};
-    s.dayPlan = kv.get('dayPlan') || {};
-    s.backFix = kv.get('backFix') || [];
-    s.lastExpire = kv.get('lastExpire') || '';
+    applyKv(s, kv);
     s.requests = this.all<{ data: string }>('SELECT data FROM request').map((r) => JSON.parse(r.data));
     this.state = s;
     applyAmbient(s, STORE_AMBIENT);

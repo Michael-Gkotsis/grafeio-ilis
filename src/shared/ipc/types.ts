@@ -292,6 +292,8 @@ export interface Api extends ImagesApi {
   exportRoster(date: ISODate, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // total Δυναμολόγιο, ΗΚΑΙ header
   exportWeapons(date: ISODate, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Οπλισμός (weapons.ts)
   exportCadre(date: ISODate, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Στελέχη: cadre, statuses, out of strength
+  exportCadreLeave(year: number, cid?: string): Promise<ExportResult>; // Άδειες και απαλλαγές στελεχών: a new Excel (balances of all, and the sheet of the member), opens when written
+  exportCadrePlan(ym: string, print?: boolean, filter?: string): Promise<ExportResult>; // Πρόγραμμα αδειών στελεχών: a new Excel for the month ym (YYYY-MM); print: print preview instead of Excel
   pickRoster(): Promise<ImportPreview | { ok: false; error: string } | null>;
   applyRoster(token: string, deactivateMissing: boolean): Promise<CmdResult>;
   backup(): Promise<{ ok: boolean; file?: string; error?: string }>;

@@ -20,6 +20,7 @@ import type { RoomSettings } from './rooms';
 import type { XlLook } from './xlLook';
 import type { FileNames } from './fileNames';
 import type { DocHead, HeadUse } from './docHead';
+import type { CadreLeaveCfg } from './cadreRecord';
 
 /** Ίλη/Επιλαρχία (ΗΚΑΙ) or Λόχος/Τάγμα (ΗΚΑΛ); see unit.ts for the readers. */
 export type UnitKind = 'ili' | 'lochos';
@@ -37,6 +38,7 @@ export const OUTS_FMT: [OutsFmt, string][] = [
 export const isOutsAll = (st: { outsFmt?: OutsFmt | 'tab4' }) => st.outsFmt === 'all' || st.outsFmt === 'tab4';
 /** All settings. Each field says what it is and where it is read; optional ones are written when first set. */
 export interface Settings {
+  cadreLeave?: Partial<CadreLeaveCfg>; // cadre leave and exemptions (Settings › Μονάδα και έντυπα); missing = defaults of core/cadre/balance.ts
   fileNames?: FileNames; // file names: name, separator and date format (fileNames.ts)
   unit: [string, string, string]; // header of 3 lines
   unitName: string; // e.g. 4ης ΙΛΗΣ

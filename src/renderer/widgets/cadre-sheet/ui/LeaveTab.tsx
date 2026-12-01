@@ -1,0 +1,256 @@
+// The «Άδειες και απαλλαγές» tab of the cadre card (Michael, 17/11, a sergeant's proposal).
+// Purpose: `LeaveTab` shows the leave balances of one year (a tile per kind), the extra leaves and the balance from last year,
+//   and the exemptions card (what each duty gave, what each «Απαλλαγή» status took).
+// Does NOT: compute the numbers (core/cadre/balance.ts) or write the Excel file (main does).
+// Owner layer: renderer/widgets/cadre-sheet. Why: ported from main (screens/cadreLeave.ts); the settings box moved to
+//   pages/settings/ui/sections/CadreLeaveCard.tsx.
+// Covering test: test/cadre-leave-screens.test.ts, test/cadre-balance.test.ts.
+import { useMemo, useState } from 'react';
+import { APAL, apalCard, apalLedger, daysTxt, leaveCfgOf, quotaBalances } from '../../../../shared/cadreBalance';
+import { dm } from '../../../../shared/dates';
+import type { Cadre, CadreGrant } from '../../../../shared/domain';
+import { useStore } from '../../../shared/model';
+import { Badge, Button, Select, useToast, type ValueEvent } from '../../../shared/ui';
+import { GrantDialog, type GrantKind } from './GrantDialog';
+import { LeaveTile } from './LeaveTile';
+import { UnitSettingsLink } from './UnitSettingsLink';
+
+/** Props of `LeaveTab`. `onApal` opens the status dialog on «Απαλλαγή». */
+export interface LeaveTabProps {
+  c: Cadre;
+  year: number;
+  setYear: (year: number) => void;
+  years: number[];
+  onApal: () => void;
+}
+
+type GrantAsk = { kind: GrantKind; grant?: CadreGrant } | null;
+
+/** The year picker and the button of the Excel card of the member. */
+function LeaveTop({ c, year, setYear, years }: Omit<LeaveTabProps, 'onApal'>) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const exportXl = async () => {
+    setBusy(true);
+    try {
+      const r = await window.api.exportCadreLeave(year, c.id);
+      toast({
+        text: r.ok ? (
+          'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': υπόλοιπα αδειών και καρτέλα απαλλαγών.'
+        ) : (
+          <span>
+            <b>Δεν βγήκε.</b> {r.error}
+          </span>
+        ),
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="lv__top">
+      {/* biome-ignore lint/a11y/noLabelWithoutControl: the Select inside the label is its control */}
+      <label className="lv__year">
+        <b>Έτος</b>
+        <Select
+          className="ui-select"
+          aria-label="Έτος"
+          value={String(year)}
+          onChange={(e: ValueEvent) => setYear(Number(e.target.value))}
+        >
+          {years.map((y) => (
+            <option key={y} value={String(y)}>
+              {y}
+            </option>
+          ))}
+        </Select>
+      </label>
+      <Button variant="outline" size="sm" disabled={busy} onClick={exportXl}>
+        {busy ? 'Δημιουργία…' : 'Βγάλε Excel καρτέλας'}
+      </Button>
+    </div>
+  );
+}
+
+/** The extra leaves and the balances from last year of the year, each with «Αλλαγή» and «Διαγραφή». */
+function GrantList({ grants, onChange }: { grants: CadreGrant[]; onChange: (g: CadreGrant) => void }) {
+  const { state, run, undoMark } = useStore();
+  const toast = useToast();
+  const cfg = leaveCfgOf(state.settings);
+  const qname = (id: string) => cfg.quotas.find((q) => q.id === id)?.name || id;
+  const del = async (g: CadreGrant) => {
+    if (await run({ t: 'deleteCadreGrant', id: g.id }, false)) toast({ text: 'Διαγράφηκε', actions: [undoMark()] });
+  };
+  return (
+    <ul className="rec lv__grants">
+      {grants.map((g) => (
+        <li key={g.id}>
+          <div>
+            <b>{qname(g.quota)}</b> · {g.kind === 'carry' ? 'από πέρσι' : 'έξτρα'}{' '}
+            <b>
+              {g.days > 0 ? '+' : ''}
+              {daysTxt(g.days)}
+            </b>
+            {g.note ? <small>{g.note}</small> : ''}
+          </div>
+          <Button size="sm" variant="ghost" onClick={() => onChange(g)}>
+            Αλλαγή
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => del(g)}>
+            Διαγραφή
+          </Button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The table of the exemptions card: opening balance, then one row per move with the running balance. */
+function LedgerTable({
+  card,
+  year,
+  onStart,
+}: {
+  card: ReturnType<typeof apalCard>;
+  year: number;
+  onStart: (id?: string) => void;
+}) {
+  return (
+    <div style={{ overflowX: 'auto' }}>
+      <table className="lv-table">
+        <thead>
+          <tr>
+            <th>Μέρα</th>
+            <th>Τι έγινε</th>
+            <th className="r">Κέρδισε</th>
+            <th className="r">Πήρε</th>
+            <th className="r">Μένουν</th>
+          </tr>
+        </thead>
+        <tbody>
+          {card.opening !== 0 && (
+            <tr className="lv-open">
+              <td />
+              <td>Υπόλοιπο από πέρσι</td>
+              <td />
+              <td />
+              <td className="r">{daysTxt(card.opening)}</td>
+            </tr>
+          )}
+          {card.rows.map((r, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: the rows of the card have no id of their own; the place is the identity
+            <tr key={i}>
+              <td className="num">{dm(r.d)}</td>
+              <td>
+                {r.what}
+                {r.kind === 'start' && r.id && (
+                  <>
+                    {' '}
+                    <button type="button" className="linkish" onClick={() => onStart(r.id)}>
+                      Αλλαγή
+                    </button>
+                  </>
+                )}
+              </td>
+              <td className="r">{r.gain ? '+' + daysTxt(r.gain) : ''}</td>
+              <td className="r">{r.take ? '−' + daysTxt(r.take) : ''}</td>
+              <td className={'r' + (r.left < 0 ? ' lv-neg' : '')}>{daysTxt(r.left)}</td>
+            </tr>
+          ))}
+          {!card.rows.length && (
+            <tr>
+              <td colSpan={5} className="muted" style={{ textAlign: 'center', padding: '12px' }}>
+                Καμία κίνηση το {year}.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** The exemptions card of the year: the table of moves and the line that explains the rules. */
+function ApalLedger({
+  c,
+  year,
+  onApal,
+  ask,
+}: Pick<LeaveTabProps, 'c' | 'year' | 'onApal'> & { ask: (a: GrantAsk) => void }) {
+  const { state, today } = useStore();
+  const cfg = leaveCfgOf(state.settings);
+  const ledger = useMemo(
+    () => apalLedger(state, c, today),
+    [state.guards, state.dutyLog, state.cadreAbs, state.cadreGrants, state.settings, state.cadreList, c, today],
+  );
+  const card = useMemo(() => apalCard(ledger, year, cfg.apalExpire), [ledger, year, cfg.apalExpire]);
+  const grantOf = (id?: string) => (state.cadreGrants || []).find((g) => g.id === id);
+  const start = (state.cadreGrants || []).find((g) => g.cid === c.id && g.quota === APAL && g.year === year);
+  return (
+    <section className="lv-led" data-cadre-apal="">
+      <div className="lv-led__head">
+        <h3>Καρτέλα απαλλαγών</h3>
+        <Badge tone={card.left < 0 ? 'bad' : 'ok'}>{daysTxt(card.left)} μένουν</Badge>
+        <span style={{ flex: 1 }} />
+        <Button size="sm" onClick={onApal}>
+          + Πήρε απαλλαγή…
+        </Button>
+      </div>
+      <LedgerTable card={card} year={year} onStart={(id) => ask({ kind: 'start', grant: grantOf(id) })} />
+      <div className="lv-led__foot">
+        <span>
+          Κάθε υπηρεσία δίνει {daysTxt(cfg.apalPerDuty)} απαλλαγ{cfg.apalPerDuty === 1 ? 'ή' : 'ές'}
+          {cfg.apalHolExtra ? ' (+' + daysTxt(cfg.apalHolExtra) + ' σε ΣΚ/αργία)' : ''} μόνη της. Η «Απαλλαγή» που
+          γράφεις στις Καταστάσεις την αφαιρεί
+          {cfg.apalExpire === 'year' ? '. Στο τέλος της χρονιάς οι απαλλαγές που έμειναν λήγουν' : ''}. Για ό,τι έγινε
+          πριν από την εφαρμογή:{' '}
+        </span>
+        <Button size="sm" variant="outline" onClick={() => ask({ kind: 'start', grant: start })}>
+          Αρχικό υπόλοιπο…
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+/** The tab: tiles of the year, the grants, the exemptions card and the dialog. */
+export function LeaveTab({ c, year, setYear, years, onApal }: LeaveTabProps) {
+  const { state } = useStore();
+  const [dlg, setDlg] = useState<GrantAsk>(null);
+  const bals = useMemo(
+    () => quotaBalances(state, c.id, year),
+    [state.cadreAbs, state.cadreGrants, state.settings, c.id, year],
+  );
+  const grants = (state.cadreGrants || []).filter((g) => g.cid === c.id && g.year === year && g.quota !== APAL);
+  const carry = grants.filter((g) => g.kind === 'carry').reduce((sum, g) => sum + g.days, 0);
+  return (
+    <div className="lv" data-cadre-leave="">
+      <LeaveTop c={c} year={year} setYear={setYear} years={years} />
+      {bals.length ? (
+        <div className="lv-tiles">
+          {bals.map((b) => (
+            <LeaveTile key={b.quota.id} bal={b} />
+          ))}
+        </div>
+      ) : (
+        <p className="note" style={{ margin: 0 }}>
+          Δεν υπάρχει είδος άδειας για το {year}. Όρισέ τα στις <UnitSettingsLink />.
+        </p>
+      )}
+      <div className="lv__acts">
+        <Button variant="outline" size="sm" onClick={() => setDlg({ kind: 'extra' })}>
+          + Έξτρα άδεια σε αυτόν…
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setDlg({ kind: 'carry' })}>
+          Υπόλοιπο από πέρσι: {daysTxt(carry)}
+        </Button>
+        <span className="muted" style={{ fontSize: '12px' }}>
+          Οι μέρες του κάθε είδους αλλάζουν στις <UnitSettingsLink />.
+        </span>
+      </div>
+      {grants.length > 0 && <GrantList grants={grants} onChange={(g) => setDlg({ kind: g.kind, grant: g })} />}
+      <ApalLedger c={c} year={year} onApal={onApal} ask={setDlg} />
+      {dlg && <GrantDialog c={c} year={year} kind={dlg.kind} grant={dlg.grant} onClose={() => setDlg(null)} />}
+    </div>
+  );
+}

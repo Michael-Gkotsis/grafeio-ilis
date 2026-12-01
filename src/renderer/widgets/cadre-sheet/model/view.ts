@@ -7,13 +7,14 @@ import { cadreAbsFrom } from '../../../../shared/cadre';
 import { dm, dow, type ISODate } from '../../../../shared/dates';
 import type { AppState, Cadre } from '../../../../shared/domain';
 import { personGroups, remLine } from '../../../../shared/notes';
+import { noDutyOf } from '../../../../shared/cadrePlan';
 import { cadreSeat, dutyStats, monthTxt } from '../../../../shared/rules';
 import { seatTxt } from '../../../../shared/weapons';
 
 const lastDuty = (s: AppState, pid: number) => dutyStats(s).get(pid)?.last || null;
 
-/** The derived values of the sheet. @param today ISODate, local time */
-export function cadreSheetView(state: AppState, c: Cadre, today: ISODate) {
+/** The derived values of the sheet. @param today ISODate, local time @param lvYear the year picked in the leave tab */
+export function cadreSheetView(state: AppState, c: Cadre, today: ISODate, lvYear: number) {
   const cid = c.id;
   const lists = state.settings.lists;
   const next = cadreAbsFrom(state, c.id, today);
@@ -35,7 +36,22 @@ export function cadreSheetView(state: AppState, c: Cadre, today: ISODate) {
   const wtxt = [c.wtype, c.weapon && 'αριθμός ' + c.weapon, (c.rack || c.wpos) && 'θέση ' + seatTxt(c.rack, c.wpos)]
     .filter(Boolean)
     .join(' · ');
-  return { lists, next, past, ng, rem, month, wtxt };
+  // the years the leave tab can show: around today, the picked one, and every year the member has a grant or a status in
+  const ty = Number(today.slice(0, 4));
+  const leaveYears = [
+    ...new Set([
+      ty - 1,
+      ty,
+      ty + 1,
+      lvYear,
+      ...(state.cadreGrants || []).filter((g) => g.cid === c.id).map((g) => g.year),
+      ...state.cadreAbs
+        .filter((a) => a.cid === c.id)
+        .flatMap((a) => [Number(a.from.slice(0, 4)), Number(a.to.slice(0, 4))]),
+    ]),
+  ].sort();
+  const noDuty = noDutyOf(state, c.id);
+  return { lists, next, past, ng, rem, month, wtxt, leaveYears, noDuty };
 }
 
 /** What `cadreSheetView` returns. */

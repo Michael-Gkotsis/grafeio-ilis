@@ -27,6 +27,7 @@ import { HeadsSection } from './heads/HeadsSection';
 import { ImportCard } from './sections/ImportCard';
 import { ListsCard } from './sections/ListsCard';
 import { RoomsCard } from './sections/RoomsCard';
+import { CadreLeaveCard } from './sections/CadreLeaveCard';
 import { SettingsCard } from './sections/SettingsCard';
 import { SigsCard } from './sections/SigsCard';
 import { SourcesView } from './sections/SourcesView';
@@ -40,6 +41,7 @@ function sectionBody(tab: string, templates: ReactNode) {
   return tab === 'unit' ? (
     <div className="stack">
       <SettingsCard />
+      <CadreLeaveCard />
     </div>
   ) : tab === 'heads' ? (
     <HeadsSection />
