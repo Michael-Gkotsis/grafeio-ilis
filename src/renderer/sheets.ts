@@ -3,6 +3,7 @@ import { E, type Cell, type SheetModel } from './common';
 import { TYPES, coversDay, hkOn, fullName, phaseBase, type AppState, type DutyKind, type Status } from '../shared/domain';
 import { bareOf, codeOf } from '../shared/codes';
 import { allPosts, isHol, dutyMin, seatMap, postBy, postsOf, type Hkai } from '../shared/rules';
+import { goneWithDuty } from '../shared/personDelete';
 import { absKeysOf, hkColShortOf, kolKeysOf, hkRowsOf, isAway, live, rankTxt } from '../shared/ranks';
 import { dayCell, monthPeople } from '../shared/dayCell';
 import { checkColsOf, checkFormsOf, checkOwnCols, checkOwnOf } from '../shared/checkCols';
@@ -186,7 +187,7 @@ export function checkSheet(s: AppState, ym: string, only?: Set<number>): SheetMo
   });
   // στελέχη που έκαναν υπηρεσία τον μήνα (Michael, 26/10), και όσα έχουν υπηρεσία στο πρόγραμμα στελεχών (26/11): μετά τους στρατιώτες, με βαθμό
   const rost = rosterCodes(s, ym);
-  const everyone = [...monthPeople(s, days).sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || byName(a, b)), ...checkCadres(s, rost, pid => per.has(pid))];
+  const everyone = [...monthPeople(s, days).sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || byName(a, b)), ...checkCadres(s, rost, pid => per.has(pid)), ...goneWithDuty(s, pid => per.has(pid))];
   // στήλες υπηρεσιών (Ρυθμίσεις checkCols, Michael 1/12): όπως στο Excel· «μόνο όσες έχουν υπηρεσίες» κρίνεται από όλα τα άτομα, όχι από την αναζήτηση
   const { onlyUsed } = checkColsOf(s.settings);
   const cnt = (f: (u: V) => boolean) => everyone.some(p => { const x = per.get(p.id); if (x) for (const l of x.values()) if (l.some(f)) return true; return false; });

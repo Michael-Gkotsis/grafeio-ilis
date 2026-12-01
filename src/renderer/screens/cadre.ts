@@ -1,6 +1,7 @@
 // features/cadre · «Στελέχη» (Michael, 17/10): δική τους καρτέλα στο μενού, χωριστά από το Δυναμολόγιο των οπλιτών.
 // Οι καταστάσεις τους είναι οι στήλες της ΗΚΑΙ (κωλυόμενοι, απόντες) και ταΐζουν την ΗΚΑΙ όπως πριν.
 import { HeldBlock } from './assets';
+import { DeletePersonDialog } from './personDelete';
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { html, cx, Alert, Badge, Button, Why, Dialog, PageHeader, Sheet, SheetNav, Strip, Tabs, useDirty, useSheetNav, useToast } from '../ui';
 import { Select } from '../select';
@@ -159,7 +160,6 @@ export function CadreSheet({ cid, list, onMove, onClose }: P) {
   const line = (a: CadreAbs, edit: boolean) => { const st = cadreStatusOf(a, lists); return html`<li key=${a.id}><div><${Badge} tone=${TONE[st.group]}>${st.label}<//> <b>${dow(a.from)} ${range(a)}</b>
       <small>${st.group === 'list' ? 'Δεν μετρά στην ' + HK() : GROUP_NAME[st.group] + ', στήλη «' + colShort(st.col, lists) + '»'}${a.note ? ' · ' + a.note : ''}</small></div>
     ${edit && html`<${Button} size="sm" variant="ghost" onClick=${() => setStFor({ abs: a })}>Αλλαγή<//>`}<${Button} size="sm" variant="ghost" onClick=${() => delAbs(a)}>Διαγραφή<//></li>`; };
-  const doDelete = async () => { setDel(false); onClose(); if (await run({ t: 'deleteCadre', id: c.id }, false)) toast({ text: 'Διαγράφηκε: ' + rankTxt(c) + ' ' + c.last, actions: [undoMark()] }); };
   // μετρητής υπηρεσιών του μήνα: κάθε ενεργό στέλεχος (και το «0» όσο δεν έχει μπει ποτέ σε θέση)· ΕΠΟΠ/ΟΒΑ «2 από 4 τον μήνα»
   const ym0 = today.slice(0, 7); const dl = c.active ? monthLimit(state, c, ym0) : null;
   const month0 = c.active ? (c.pid != null ? monthTxt(state, today, cadreSeat(c), true) + (lastDuty(state, c.pid) ? ' · τελευταία ' + dow(lastDuty(state, c.pid)!) + ' ' + dm(lastDuty(state, c.pid)!) : '') : '0 τον μήνα') : '';
@@ -196,8 +196,7 @@ export function CadreSheet({ cid, list, onMove, onClose }: P) {
     ${edit && html`<${CadreDialog} c=${c} onClose=${() => setEdit(false)}/>`}
     ${dutyDlg && html`<${DutyPersonDialog} c=${c} onClose=${() => setDutyDlg(false)}/>`}
     ${stFor && html`<${StatusDialog} c=${c} abs=${stFor.abs} apal=${stFor.apal} onClose=${() => setStFor(null)}/>`}
-    ${del && html`<${Dialog} role="alertdialog" title=${'Διαγραφή: ' + rankTxt(c) + ' ' + c.last + ';'} description="Φεύγει από τη λίστα και από την ${HK()}, μαζί με τις καταστάσεις του. Αν απλώς έφυγε από τη μονάδα, βάλ' τον «εκτός δύναμης» από τα «Στοιχεία»." onClose=${() => setDel(false)}
-      footer=${html`<${Button} variant="outline" data-autofocus="" onClick=${() => setDel(false)}>Άκυρο<//><${Button} onClick=${doDelete}>Διαγραφή<//>`}><//>`}
+    ${del && html`<${DeletePersonDialog} who=${{ cid: c.id }} last=${c.last} onClose=${() => setDel(false)} onDone=${() => { onClose(); toast({ text: 'Διαγράφηκε: ' + rankTxt(c) + ' ' + c.last, actions: [undoMark()] }); }}/>`}
   <//>`;
 }
 

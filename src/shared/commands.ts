@@ -19,6 +19,7 @@ import { clearRange, setNoDuty } from './cadrePlan';
 import { assetCfgOf, newAssetCatId, catOf, cleanAsset, doMaint, heldBy, heldWarn, holderText, itemsTxt, primaryWeapons, registry, sameHolder, STATE_TXT } from './assets';
 import { doVehMaint, driverText, kmTxt, numTxt, vehName, withKm } from './vehicles';
 import { cleanPerson, dutyCfgOf, serviceOf, syncLinked } from './cadreDuty';
+import { dropPerson, nextPersonId } from './personDelete';
 import { hasTimes, lvStart, mins, normTime, rangeHm, timeNames, timesTxt } from './hours';
 import { fitDeprivations, isDeprivation, punLbl, servedDays } from './punish';
 import { normPos, normRack, normWeapon, weaponKey, WT_CAT } from './weapons';
@@ -41,6 +42,7 @@ export type Command =
   | { t: 'endStatus'; id: string }
   | { t: 'saveCadre'; cadre: Omit<Cadre, 'id' | 'active'> & { id?: string; active?: boolean } }
   | { t: 'deleteCadre'; id: string }
+  | { t: 'deletePerson'; pid: number }   // «Διαγραφή…» στρατιώτη (personDelete.ts): όχι «Εκτός δύναμης»
   | { t: 'orderCadre'; ids: string[] }   // η σειρά των στελεχών, όλα τα id με τη νέα σειρά
   | { t: 'addCadreAbs'; abs: Omit<CadreAbs, 'id'> & { id?: string }; replace?: boolean }   // id: αλλαγή · replace: κόβει όσες πέφτουν στις ίδιες μέρες
   | { t: 'deleteCadreAbs'; id: string }
@@ -426,7 +428,7 @@ export function shapePerson(x: NewPerson, id: number, lists?: UserLists): Person
 // διπλός: ίδιο ΑΣΜ, ή ίδιο ονοματεπώνυμο και πατρώνυμο
 export const twinText = (twin: Person, asm: string) => 'Υπάρχει ήδη ' + (twin.asm && twin.asm === asm ? 'άτομο με ΑΣΜ ' + asm + ': ' : 'ο ') + rankTxt(twin) + ' ' + twin.last + ' ' + twin.first + (twin.father ? ' του ' + twin.father : '') + (twin.active ? '' : ' (εκτός δύναμης)');
 function makePerson(s: AppState, x: NewPerson, today?: ISODate): Person {
-  const p = shapePerson(x, s.people.reduce((a, y) => Math.max(a, y.id), 0) + 1, s.settings.lists);
+  const p = shapePerson(x, nextPersonId(s), s.settings.lists);
   if (!p.last || !p.first) throw new Error('Γράψε επώνυμο και όνομα');
   // ημερομηνία εισαγωγής (μονάδα): μπορεί να είναι παλιά, όχι πάνω από ένα χρόνο μπροστά
   if (p.inOn && (!/^\d{4}-\d{2}-\d{2}$/.test(p.inOn) || (today && p.inOn > addDays(today, 366)))) throw new Error('Η ημερομηνία εισαγωγής δεν μπορεί να είναι πάνω από ένα χρόνο μπροστά');
@@ -753,7 +755,7 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       for (const k of ['iban', 'amka', 'afm', 'religion'] as const) if (old?.[k]) x[k] = old[k];   // έξτρα στοιχεία: αλλάζουν μόνο από το tab τους (setPersonal)
       // ΕΠΟΠ/ΟΒΑ με υπηρεσίες τον μήνα: αριθμός θέσης μία φορά (αρνητικός), και μένει ακόμα κι αν σβήσεις το όριο
       const mx = Math.floor(Number(c0.monthMax)); if (mx > 0) x.monthMax = mx;
-      if (old?.pid != null) x.pid = old.pid; else if (mx > 0) x.pid = nextCadrePid(s.cadreList);
+      if (old?.pid != null) x.pid = old.pid; else if (mx > 0) x.pid = nextCadrePid(s.cadreList, s.gone);
       // όπλο στελέχους (ένοπλες θέσεις): ίδια κανονικοποίηση με τον Οπλισμό
       const wv = { weapon: normWeapon, wtype: (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim().toUpperCase(), rack: normRack, wpos: normPos } as const;
       for (const f of ['weapon', 'wtype', 'rack', 'wpos'] as const) { const v = wv[f](c0[f]); if (v) x[f] = v; }
@@ -809,13 +811,14 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       return { state: { ...s, cadreList: c.ids.map((id, pos) => ({ ...by.get(id)!, pos })) }, text: 'Άλλαξε η σειρά των στελεχών', files: [] };
     }
     case 'deleteCadre': {
-      const x = s.cadreList.find(y => y.id === c.id); if (!x) throw new Error('Δεν βρέθηκε το στέλεχος');
-      if (x.pid != null && (Object.values(s.guards).some(g => Object.values(g || {}).includes(x.pid!)) || Object.values(s.dutyLog || {}).some(l => l.some(e => e.pid === x.pid))))
-        throw new Error('Ο ' + rankTxt(x) + ' ' + x.last + ' έχει υπηρεσίες στο ημερολόγιο. Βάλ\' τον «εκτός δύναμης» από τα «Στοιχεία», για να μείνει το ιστορικό.');
-      // χρεωμένα ή οδηγός οχήματος: θα έμεναν σε «άγνωστο στέλεχος» (και το κύριο όπλο θα έφευγε από το Μητρώο)
-      { const h = { k: 'cadre', cid: x.id } as const; const rows = registry(s); const held = heldBy(rows, h); const drv = rows.filter(r => !r.a.gone && r.a.driver && sameHolder(r.a.driver, h));
-        if (held.length || drv.length) throw new Error('Ο ' + rankTxt(x) + ' ' + x.last + ' έχει ' + [held.length && 'χρεωμένα: ' + itemsTxt(held), drv.length && 'οδηγός σε: ' + itemsTxt(drv)].filter(Boolean).join(' · ') + '. Ξεχρέωσέ τα από τον Οπλισμό ή το Μητρώο, ή βάλ\' τον «εκτός δύναμης» από τα «Στοιχεία».'); }
-      return { state: { ...s, cadreList: s.cadreList.filter(y => y !== x), cadreAbs: s.cadreAbs.filter(a => a.cid !== x.id), ...(s.cadreGrants?.some(g => g.cid === x.id) ? { cadreGrants: s.cadreGrants.filter(g => g.cid !== x.id) } : {}), ...(s.cadreNoDuty?.some(g => g.cid === x.id) ? { cadreNoDuty: s.cadreNoDuty.filter(g => g.cid !== x.id) } : {}), ...(s.cadreDuties?.some(g => g.cid === x.id) ? { cadreDuties: s.cadreDuties.filter(g => g.cid !== x.id) } : {}), ...(s.cadreDutyOf?.[x.id] ? { cadreDutyOf: Object.fromEntries(Object.entries(s.cadreDutyOf).filter(([k]) => k !== x.id)) } : {}) }, text: 'Διαγράφηκε το στέλεχος ' + rankTxt(x) + ' ' + x.last, files: [HK()] };
+      const r = dropPerson(s, { cid: c.id }, ctx.today);
+      if (r.impact.blocked) throw new Error(r.impact.name + ': ' + r.impact.blocked);
+      return { state: r.state, text: 'Διαγράφηκε το στέλεχος ' + r.impact.name, files: [HK(), 'Υπηρεσίες', 'Έλεγχος υπηρεσιών'] };
+    }
+    case 'deletePerson': {
+      const r = dropPerson(s, { pid: c.pid }, ctx.today);
+      if (r.impact.blocked) throw new Error(r.impact.name + ': ' + r.impact.blocked);
+      return { state: r.state, text: 'Διαγράφηκε ο ' + r.impact.name + ' (όχι «εκτός δύναμης»)', files: [HK(), 'Υπηρεσίες', 'Έλεγχος υπηρεσιών'] };
     }
     case 'addCadreAbs': {
       const x = s.cadreList.find(y => y.id === c.abs.cid); if (!x) throw new Error('Δεν βρέθηκε το στέλεχος');
@@ -1937,7 +1940,7 @@ const newPerson = (r: ImportRow, id: number): Person => { const p: Person = { po
 function importPeople(s: AppState, rows: ImportRow[], source: string, deactivateMissing: boolean): Result {
   const byAsm = new Map(s.people.filter(p => p.asm).map(p => [p.asm, p]));
   const byName = new Map(s.people.map(p => [personKey(p), p]));
-  let nextId = s.people.reduce((a, p) => Math.max(a, p.id), 0) + 1;
+  let nextId = nextPersonId(s);
   const seen = new Set<number>();
   const updated = new Map<number, Person>();
   const added: Person[] = [];
