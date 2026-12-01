@@ -168,8 +168,8 @@ export function MonthCalView() {
       <button type="button" className="ui-chip" aria-pressed=${tramp} onClick=${() => { setTramp(!tramp); setFirst(null); }} data-tip="Άλλαξε υπηρεσίες ανάμεσα σε δύο στρατιώτες: πάτα μια υπηρεσία, μετά την άλλη">${tramp ? '✓ ' : ''}Ανταλλαγή υπηρεσιών</button>
       ${tramp && html`<span className="note" style=${{ margin: 0 }}>${first ? 'Τώρα πάτα το δεύτερο κελί (άλλη υπηρεσία, ή κενό κελί της ίδιας μέρας).' : 'Πάτα μια υπηρεσία, μετά την άλλη.'}</span>`}
       <span style=${{ flex: 1 }}></span>
-      <${Button} variant="outline" disabled=${!!xl || !base.rows.length} why=${!base.rows.length ? 'Δεν υπάρχουν στρατιώτες' : undefined} onClick=${() => exportXl(false)} data-tip="Νέο Excel: ένα φύλλο ανά ουλαμό">${xl === 'xl' ? 'Δημιουργία…' : 'Βγάλε Excel'}<//>
-      <${Button} variant="outline" disabled=${!!xl || !base.rows.length} why=${!base.rows.length ? 'Δεν υπάρχουν στρατιώτες' : undefined} onClick=${() => exportXl(true)} data-tip="Άνοιγμα της εκτύπωσης (A4 οριζόντια)">${xl === 'print' ? 'Άνοιγμα…' : 'Εκτύπωση'}<//>
+      <span className="plan__acts"><${Button} variant="outline" disabled=${!!xl || !base.rows.length} why=${!base.rows.length ? 'Δεν υπάρχουν στρατιώτες' : undefined} onClick=${() => exportXl(false)} data-tip="Νέο Excel: ένα φύλλο ανά ουλαμό">${xl === 'xl' ? 'Δημιουργία…' : 'Βγάλε Excel'}<//>
+      <${Button} variant="outline" disabled=${!!xl || !base.rows.length} why=${!base.rows.length ? 'Δεν υπάρχουν στρατιώτες' : undefined} onClick=${() => exportXl(true)} data-tip="Άνοιγμα της εκτύπωσης (A4 οριζόντια)">${xl === 'print' ? 'Άνοιγμα…' : 'Εκτύπωση'}<//></span>
     </div>
     ${model.rows.length > 0 && warnBar}
     ${!model.rows.length ? html`<div className="ui-card empty">Κανείς σε αυτόν τον ουλαμό τον μήνα αυτό.</div>`

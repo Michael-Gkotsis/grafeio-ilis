@@ -9,17 +9,18 @@ import { Select } from './select';
 import { useDutyOnce } from './dutyOnce';
 import { rkShort } from './rankName';
 import { dm, dow, type ISODate } from '../shared/dates';
-import { postTxt, shortName, type Person } from '../shared/domain';
+import { postTxt, shortName, type AppState, type Person } from '../shared/domain';
 import { onceKeyOfPid } from '../shared/dutyOnce';
 import { calSeats, daysDefault, daysPlan, inStrength, seatEffect, seatGroups, seatHours, type SeatChoice } from '../shared/monthCal';
-import { guardUnavailable, isHol, nextFor, pickPeople, postBy, postsOn, stayPos } from '../shared/rules';
+import { guardUnavailable, isHol, nextFor, pickPeople, postBy, postsOn, seatMap, stayPos } from '../shared/rules';
 
 type SeatAsk = { pid: number; date: ISODate; move?: string };   // move: η θέση που αφήνει («Άλλη θέση…»)
 type DaysAsk = { pid: number; dates: ISODate[] };
 type ReplAsk = { date: ISODate; k: string };
 type Args = { date: ISODate; k: string; pid: number; reason?: string; move?: string; toEnd?: boolean };
 
-const nmOf = (people: Person[], id: number | null) => { const p = people.find(x => x.id === id); return p ? rkShort(p) : '?'; };
+// στη θέση μπορεί να είναι και στέλεχος ή διαγραμμένος (όπως οι Θέσεις: seatMap + pickPeople)
+const nmOf = (s: AppState, id: number | null) => { const p = id == null ? undefined : seatMap(s).get(id) || pickPeople(s).find(x => x.id === id); return p ? rkShort(p) : '?'; };
 const dayTxt = (d: ISODate) => dow(d) + ' ' + dm(d);
 
 // ---- μία μέρα: οι θέσεις της μέρας με έλεγχο για τον στρατιώτη ----
@@ -35,7 +36,7 @@ function SeatDialog({ ask, onClose, onGo }: { ask: SeatAsk; onClose: () => void;
   const eff = useMemo(() => (sel && sel.state !== 'here' ? seatEffect(state, pid, date, sel.post.k, moveK) : null), [state, pid, date, sel?.post.k, moveK]);
   const past = date < today;
   const need = !sel ? 'Διάλεξε θέση' : sel.state === 'warn' && !reason.trim() ? 'Λείπει: Αιτία' : past && !unlock ? 'Περασμένη μέρα: ξεκλείδωσέ την πρώτα' : '';
-  const names = (id: number | null) => nmOf(state.people, id);
+  const names = (id: number | null) => nmOf(state, id);
   const go = (toEnd?: boolean) => { if (sel) onGo({ date, k: sel.post.k, pid, ...(sel.state === 'warn' && reason.trim() ? { reason: reason.trim() } : {}), ...(moveK ? { move: moveK } : {}), ...(toEnd !== undefined ? { toEnd } : {}) }); };
   const shown = groups.map(g => ({ ...g, seats: g.seats.filter(x => !onlyEmpty || !x.holder) })).filter(g => g.seats.length);
   return html`<${Dialog} size="lg" title=${(ask.move ? 'Άλλη θέση: ' : 'Υπηρεσία: ') + rkShort(p) + ' · ' + dayTxt(date)} onClose=${onClose}
@@ -72,7 +73,7 @@ function DaysDialog({ ask, onClose, onGo }: { ask: DaysAsk; onClose: () => void;
   const base = useMemo(() => daysDefault(state, pid, k, dates, warnToo), [state, pid, k, dates, warnToo]);
   const on = useMemo(() => { const s = new Set(base); for (const d of dates) { if (off[d] === true) s.add(d); else if (off[d] === false) s.delete(d); } return s; }, [base, off, dates]);
   const plan = useMemo(() => daysPlan(state, pid, k, dates, on), [state, pid, k, dates, on]);
-  const post = postBy(state, k); const names = (id: number | null) => nmOf(state.people, id);
+  const post = postBy(state, k); const names = (id: number | null) => nmOf(state, id);
   const rows = plan.filter(r => on.has(r.date));
   const warnDays = rows.filter(r => r.state === 'warn'); const pastDays = rows.filter(r => r.date < today);
   const need = !rows.length ? 'Διάλεξε μέρες' : warnDays.length && !reason.trim() ? 'Λείπει: Αιτία' : pastDays.length && !unlock ? 'Περασμένη μέρα: ξεκλείδωσέ την πρώτα' : '';
@@ -105,9 +106,9 @@ function ReplDialog({ ask, onClose, onGo }: { ask: ReplAsk; onClose: () => void;
   const past = date < today;
   const go = (pid: number, why?: string, move?: string) => onGo({ date, k, pid, ...(why ? { reason: why } : {}), ...(move ? { move } : {}) });
   const need = past && !unlock ? 'Περασμένη μέρα: ξεκλείδωσέ την πρώτα' : '';
-  return html`<${Dialog} title=${'Βάλε άλλον στη θέση ' + post.short + ' · ' + dayTxt(date)} description=${was ? 'Τώρα: ' + nmOf(state.people, was) : undefined} onClose=${onClose}
+  return html`<${Dialog} title=${'Βάλε άλλον στη θέση ' + post.short + ' · ' + dayTxt(date)} description=${was ? 'Τώρα: ' + nmOf(state, was) : undefined} onClose=${onClose}
     footer=${html`<${Button} variant="outline" onClick=${onClose}>Άκυρο<//>${blk && html`<${Why} text=${need || (!reason.trim() && 'Λείπει: Αιτία')}/><${Button} disabled=${!reason.trim() || !!need} why=${need || 'Λείπει: Αιτία'} onClick=${() => go(blk.p.id, reason.trim(), mv ? other : undefined)}>Βάλ' τον<//>`}`}>
-    <${PersonPicker} id="cd-p" autoFocus=${true} placeholder=${was ? 'Αντί για ' + nmOf(state.people, was) + '…' : 'Διάλεξε άτομο…'} date=${date} people=${pickPeople(state).filter(q => q.id !== was)}
+    <${PersonPicker} id="cd-p" autoFocus=${true} placeholder=${was ? 'Αντί για ' + nmOf(state, was) + '…' : 'Διάλεξε άτομο…'} date=${date} people=${pickPeople(state).filter(q => q.id !== was)}
       unavailable=${(q: Person) => guardUnavailable(state, date, q.id, k)} onBlocked=${(q: Person, why: string) => setBlk({ p: q, why })} onChange=${(id: number) => { if (!(past && !unlock)) go(id); else setBlk({ p: pickPeople(state).find(q => q.id === id)!, why: '' }); }}/>
     ${blk && html`<div style=${{ marginTop: '12px' }}><${Alert} tone="warn"><span><b>${rkShort(blk.p)}</b>: ${blk.why || 'Περασμένη μέρα'}</span><//>
       <div className="field"><label className="field__label" htmlFor="cd-why">Αιτία (απαραίτητη, γράφεται στο Ιστορικό) *</label><input id="cd-why" className="ui-input" data-autofocus="" value=${reason} onChange=${(e: any) => setReason(e.target.value)}/></div>
@@ -121,7 +122,7 @@ export function useCalDuty() {
   const { state, today, run, undoMark } = useStore(); const toast = useToast(); const once = useDutyOnce();
   const [seat, setSeat] = useState<SeatAsk | null>(null); const [days, setDays] = useState<DaysAsk | null>(null); const [repl, setRepl] = useState<ReplAsk | null>(null);
   const [stay, setStay] = useState<(Args & { left: number }) | null>(null); const [del, setDel] = useState<{ pid: number; date: ISODate; k: string; unlock: boolean } | null>(null);
-  const names = (id: number) => nmOf(state.people, id);
+  const names = (id: number) => nmOf(state, id);
   // μία υπηρεσία: ίδια με το assign των Θέσεων (ρωτά «Ίδια άτομα» όταν χρειάζεται, μετά «Μετρά για 1»)
   const assign = async (a: Args) => {
     const x = postBy(state, a.k)!; const ps = a.toEnd === undefined && x.stay ? stayPos(x.stay, a.date) : null;

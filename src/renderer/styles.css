@@ -1719,6 +1719,7 @@ div[style*="center"] > .hd-img{margin:0 auto}div[style*="right"] > .hd-img{margi
 /* Στελέχη › Πρόγραμμα αδειών (17/11): πλέγμα μήνα (monthGrid.ts), μενού επιλογής, υπόμνημα */
 .plan{display:flex;flex-direction:column;gap:12px;margin-top:12px}
 .plan__bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.plan__acts{display:flex;gap:10px;margin-left:auto}
 .plan__month{display:flex;align-items:center;gap:8px}.plan__month b{font-size:16px;min-width:150px;text-align:center}
 .mg{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--card);overflow:hidden}
 .mg__scroll{overflow-x:auto}
