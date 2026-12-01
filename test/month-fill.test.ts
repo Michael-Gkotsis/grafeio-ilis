@@ -92,3 +92,14 @@ describe('Συμπλήρωση μήνα: το γέμισμα', () => {
     st.close();
   });
 });
+
+describe('Συμπλήρωση μήνα: προειδοποιήσεις', () => {
+  it('οι προειδοποιήσεις των ημερών (fillStep.warn) γράφονται στο ιστορικό με την ημερομηνία', () => {
+    const s = fakeState(60); const k = postsOf(s.settings)[0].k;
+    const st = fillStep(s, '2026-12-02').state; const { days } = monthDays(s, st, ['2026-12-02']);
+    expect(Array.isArray(fillStep(s, '2026-12-02').warn)).toBe(true);
+    const r = run(s, { t: 'fillMonth', days, warn: ['02/12 Α: μπήκε πάνω από το όριο υπηρεσιών (5/4)'] });
+    expect(r.text).toContain('Χωρίς άλλη επιλογή: 02/12 Α: μπήκε πάνω από το όριο');
+    expect(r.state.guards['2026-12-02'][k]).toBeDefined();
+  });
+});

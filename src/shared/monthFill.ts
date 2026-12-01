@@ -35,9 +35,9 @@ export function monthRange(s: AppState, kind: MonthKind, today: ISODate, own?: {
 }
 
 // Ένα βήμα: η μέρα γεμίζει όπως ακριβώς στην autofillRange (η επόμενη μέρα βλέπει τη νέα κατάσταση)
-export function fillStep(s: AppState, d: ISODate, rooms?: readonly number[] | null): { state: AppState; n: number; empty: number } {
+export function fillStep(s: AppState, d: ISODate, rooms?: readonly number[] | null): { state: AppState; n: number; empty: number; warn: string[] } {
   const r = fillDay(s, d, rooms);
-  return { state: { ...s, guards: r.guards, ...(r.cadreList ? { cadreList: r.cadreList } : {}) }, n: r.n, empty: r.empty.length };
+  return { state: { ...s, guards: r.guards, ...(r.cadreList ? { cadreList: r.cadreList } : {}) }, n: r.n, empty: r.empty.length, warn: r.warn };
 }
 
 // Τι να σταλεί στην εντολή: μόνο οι θέσεις που ήταν κενές πριν και γέμισαν

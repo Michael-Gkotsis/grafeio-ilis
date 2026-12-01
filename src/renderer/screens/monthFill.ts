@@ -11,7 +11,7 @@ import type { AppState } from '../../shared/domain';
 import { emptySeats, fillStep, monthDays, monthRange, MONTH_MAX, type MonthKind } from '../../shared/monthFill';
 
 const pause = () => new Promise<void>(r => setTimeout(r, 0));
-interface Done { date: ISODate; n: number; empty: number }
+interface Done { date: ISODate; n: number; empty: number; warn: string[] }
 const plural = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many);
 
 export function MonthFillDialog({ onClose, onDone }: { onClose: () => void; onDone: (before: AppState, after: AppState, dates: ISODate[]) => void }) {
@@ -37,14 +37,16 @@ export function MonthFillDialog({ onClose, onDone }: { onClose: () => void; onDo
     let st = state; const filled: ISODate[] = []; const list: Done[] = []; const t0 = Date.now();
     for (const d of dates) {
       if (stop.current) break;
-      const r = fillStep(st, d); st = r.state; filled.push(d); list.push({ date: d, n: r.n, empty: r.empty });
+      const r = fillStep(st, d); st = r.state; filled.push(d); list.push({ date: d, n: r.n, empty: r.empty, warn: r.warn });
       setDone([...list]); setLeft(Math.round((Date.now() - t0) / list.length * (dates.length - list.length) / 1000));
       await pause();
     }
     setStopped(stop.current && filled.length < dates.length);
     const { days, cadreList } = monthDays(state, st, filled);
     if (days.length) {
-      const ns = await run({ t: 'fillMonth', days, ...(cadreList ? { cadreList } : {}) }, false);
+      // οι προειδοποιήσεις κάθε μέρας (μόνιμο άτομο, όριο, αργία…) με την ημερομηνία, όπως στην απλή αυτόματη συμπλήρωση
+      const warn = list.flatMap(x => x.warn.map(w => dm(x.date) + ' ' + w));
+      const ns = await run({ t: 'fillMonth', days, ...(cadreList ? { cadreList } : {}), ...(warn.length ? { warn } : {}) }, false);
       if (ns) { onDone(state, ns, filled); toast({ text: 'Συμπληρώθηκαν ' + plural(days.length, 'μέρα', 'μέρες') + '. Όλο μαζί αναιρείται με μία αναίρεση.', actions: [undoMark()] }); }
     }
     setPhase('done');
@@ -63,7 +65,7 @@ export function MonthFillDialog({ onClose, onDone }: { onClose: () => void; onDo
     <p style=${{ margin: '8px 0' }}>Μία μέρα μετά την άλλη, με όλους τους κανόνες (ανάπαυση, νούμερα, ΣΚ, όρια).</p>
     <${Alert} tone="warn"><span><b>Βάλε πρώτα ό,τι ξέρεις:</b> άδειες, εξόδους, εξαιρέσεις. Άδεια ή έξοδος που μπαίνει μετά βγάζει τον στρατιώτη από την υπηρεσία της μέρας και η θέση μένει κενή.</span><//><//>`;
 
-  const n = done.reduce((a, x) => a + x.n, 0); const emp = done.filter(x => x.empty);
+  const n = done.reduce((a, x) => a + x.n, 0); const emp = done.filter(x => x.empty); const wl = done.flatMap(x => x.warn.map(w => dm(x.date) + ' ' + w));
   const run_ = phase === 'run'; const last = done[done.length - 1];
   const pct = total ? Math.round(done.length / total * 100) : 0;
   const rows = html`<ul className="mflist">${[...done].reverse().slice(0, run_ ? 4 : 400).map(x => html`<li key=${x.date}><span aria-hidden="true">✓</span> ${dow(x.date)} ${dm(x.date)}: ${plural(x.n, 'θέση', 'θέσεις')}${x.empty ? ', ' + plural(x.empty, 'κενή', 'κενές') + ' (κανείς δεν επιτρέπεται)' : ''}</li>`)}</ul>`;
@@ -72,6 +74,7 @@ export function MonthFillDialog({ onClose, onDone }: { onClose: () => void; onDo
     <div className="updbar" role="progressbar" aria-valuemin=${0} aria-valuemax=${100} aria-valuenow=${pct}><i style=${{ width: pct + '%' }}></i></div>
     ${run_ ? html`<p style=${{ margin: '0 0 8px' }}>${last ? html`Τώρα: <b>${dow(last.date)} ${dm(last.date)}</b> · ` : ''}${plural(n, 'θέση γεμάτη', 'θέσεις γεμάτες')} ως εδώ${left != null ? ' · περίπου ' + (left < 1 ? 'λιγότερο από ένα δευτερόλεπτο' : left + ' δευτερόλεπτα') + ' ακόμα' : ''}</p>`
       : html`<p style=${{ margin: '0 0 8px' }}><b>${plural(done.length, 'μέρα', 'μέρες')}</b>, ${plural(n, 'θέση γεμάτη', 'θέσεις γεμάτες')}${emp.length ? ', ' + plural(emp.reduce((a, x) => a + x.empty, 0), 'έμεινε κενή', 'έμειναν κενές') + ' σε ' + plural(emp.length, 'μέρα', 'μέρες') : ', καμία κενή'}.${stopped ? ' Οι υπόλοιπες μέρες έμειναν όπως ήταν.' : ''}</p>${emp.length ? html`<p className="note is-warn" style=${{ margin: '0 0 8px' }}>Κενές θέσεις: ${emp.map(x => dow(x.date) + ' ' + dm(x.date) + ' (' + x.empty + ')').join(', ')}. Κανείς δεν επιτρεπόταν εκεί με τους κανόνες.</p>` : ''}`}
+    ${!run_ && wl.length ? html`<${Alert} tone="warn"><span><b>Χωρίς άλλη επιλογή:</b> ${wl.join(' · ')}</span><//>` : ''}
     ${rows}
     <p className="note" style=${{ margin: '8px 0 0' }}>${run_ ? 'Με «Σταμάτα» μένουν οι μέρες που γέμισαν. Όλο μαζί αναιρείται με μία αναίρεση.' : 'Όλο μαζί αναιρείται με μία αναίρεση.'}</p><//>`;
 }

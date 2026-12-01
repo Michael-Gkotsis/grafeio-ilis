@@ -140,7 +140,7 @@ export type Command =
   | { t: 'editBlock'; phase: Phase; id: string; name: string; n?: number; nums?: number; per?: number; hrs: Record<string, string>; hrsNum?: string[]; move?: number; codes?: Record<string, string>; shift?: ShiftDef | null; armed?: boolean; hidden?: boolean; hkCol?: string; armWeapon?: 'own' | 'post'; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string }
   | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon' | 'keep'>> }
   | { t: 'autofillRange'; dates: ISODate[]; rooms?: number[] }
-  | { t: 'fillMonth'; days: { date: ISODate; seats: Record<string, number> }[]; cadreList?: Cadre[] }
+  | { t: 'fillMonth'; days: { date: ISODate; seats: Record<string, number> }[]; cadreList?: Cadre[]; warn?: string[] }
   | { t: 'swapPosts'; date: ISODate; a: string; b: string; force?: string }
   | { t: 'importRecords'; adds: Omit<Status, 'id'>[]; updates: { id: string; patch: Partial<Status> }[]; deletes?: string[]; source: string; what: string }
   | { t: 'setPeopleFields'; changes: { pid: number; patch: Partial<Pick<Person, 'post' | 'active' | 'notes'>> }[]; source: string; what: string }
@@ -1140,7 +1140,7 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       }
       if (!n) throw new Error('Οι θέσεις δεν είναι πια κενές');
       const empty = used.reduce((a, d) => a + postsOf(s.settings).filter(x => !guards[d][x.k]).length, 0);
-      return { state: { ...s, guards, ...(c.cadreList ? { cadreList: c.cadreList } : {}) }, text: 'Υπηρεσίες ' + range(used[0], used[used.length - 1]) + ': συμπλήρωση μήνα, ' + n + ' θέσεις σε ' + used.length + (used.length === 1 ? ' μέρα' : ' μέρες') + (empty ? ', ' + empty + ' έμειναν κενές (κανείς δεν επιτρέπεται)' : ''), files: used.map(d => 'Υπηρεσίες ' + dm(d)).concat('Έλεγχος υπηρεσιών') };
+      return { state: { ...s, guards, ...(c.cadreList ? { cadreList: c.cadreList } : {}) }, text: 'Υπηρεσίες ' + range(used[0], used[used.length - 1]) + ': συμπλήρωση μήνα, ' + n + ' θέσεις σε ' + used.length + (used.length === 1 ? ' μέρα' : ' μέρες') + (empty ? ', ' + empty + ' έμειναν κενές (κανείς δεν επιτρέπεται)' : '') + (c.warn?.length ? '. Χωρίς άλλη επιλογή: ' + c.warn.join('· ') : ''), files: used.map(d => 'Υπηρεσίες ' + dm(d)).concat('Έλεγχος υπηρεσιών') };
     }
     case 'autofill': {
       const rm = roomsOnly(c.rooms); const r = fillDay(s, c.date, rm);
