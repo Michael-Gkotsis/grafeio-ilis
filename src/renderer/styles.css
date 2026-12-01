@@ -2039,3 +2039,13 @@ thead .mg-tail--n{font-size:11px}
 .mg-c.mg-skip,.mg-sw.mg-skip{background-image:repeating-linear-gradient(45deg,transparent 0 3px,var(--border) 3px 5px)}
 .mg-c.mg-mv,.mg-sw.mg-mv{box-shadow:inset 0 -3px 0 var(--dn)}
 .cal-seats{margin:8px 0 0;padding-left:18px}
+/* Τράμπα υπηρεσιών (7b) */
+.mg--pick .mg-c{cursor:pointer}
+.mg-c.mg-pick{outline:2px solid var(--primary);outline-offset:-2px;background:var(--secondary)}
+.swp__mv{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13px}
+.swp__mv>div{border:1px solid var(--border);border-radius:var(--radius, 6px);padding:8px 10px}
+.swp__mv small{color:var(--muted-fg);margin-right:4px}
+.swp__ls{list-style:none;margin:10px 0 0;padding:0;font-size:13px}.swp__ls li{padding:2px 0}
+.swp__ok{color:var(--ok);font-weight:700}.swp__w{color:var(--warn);font-weight:700}
+.swp__pick{margin-bottom:10px}.swp__has{margin:4px 0 8px}.swp__why{margin-top:10px}
+@media (max-width:640px){.swp__mv{grid-template-columns:1fr}}

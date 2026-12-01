@@ -22,8 +22,9 @@ const Head = memo(function Head({ days, headLabel, tailLabel, tailLabels }: { da
   return html`<thead><tr><th className="mg-name">${headLabel}</th>${days.map(d => html`<th key=${d.n} data-tip=${d.hol || undefined} className=${cx('mg-d', d.hol ? 'is-hol' : d.we && 'is-we')}><b>${d.n}</b><span>${d.dow}</span></th>`)}${tailLabel != null && html`<th className="mg-tail">${tailLabel}</th>`}${tailLabels?.map((t, i) => html`<th key=${'t' + i} className="mg-tail mg-tail--n">${t}</th>`)}</tr></thead>`;
 });
 
-interface Props { days: PlanDay[]; rows: GridRow[]; headLabel: string; tailLabel?: string; tailLabels?: string[]; label?: string; menu: (sel: GridSel, close: () => void) => any }
-export function MonthGrid({ days, rows, headLabel, tailLabel, tailLabels, label, menu }: Props) {
+// onPick (Τράμπα, 7b): όταν υπάρχει, το κλικ σε κελί το δίνει εδώ και δεν ξεκινά επιλογή διαστήματος ούτε μενού
+interface Props { days: PlanDay[]; rows: GridRow[]; headLabel: string; tailLabel?: string; tailLabels?: string[]; label?: string; menu: (sel: GridSel, close: () => void) => any; onPick?: (row: string, i: number) => void }
+export function MonthGrid({ days, rows, headLabel, tailLabel, tailLabels, label, menu, onPick }: Props) {
   const [sel, setSel] = useState<(GridSel & { a: number }) | null>(null);   // a: από πού ξεκίνησε το σύρσιμο
   const [at, setAt] = useState<{ x: number; y: number; up: boolean } | null>(null);
   const drag = useRef(false); const boxRef = useRef<HTMLDivElement>(null); const menuRef = useRef<HTMLDivElement>(null); const selRef = useRef(sel); selRef.current = sel;
@@ -32,6 +33,7 @@ export function MonthGrid({ days, rows, headLabel, tailLabel, tailLabels, label,
   const down = (e: any) => {
     if (e.button !== 0) return; const c = cellOf(e.target); if (!c) return;
     e.preventDefault(); setAt(null);
+    if (onPick) { onPick(c.row, c.i); return; }
     const cur = selRef.current;
     // Shift+κλικ: επεκτείνει από το κελί που διάλεξες πριν, στην ίδια γραμμή
     const a = e.shiftKey && cur && cur.row === c.row ? cur.a : c.i;
@@ -61,7 +63,7 @@ export function MonthGrid({ days, rows, headLabel, tailLabel, tailLabels, label,
     document.addEventListener('mousedown', md); document.addEventListener('keydown', key, true);
     return () => { document.removeEventListener('mousedown', md); document.removeEventListener('keydown', key, true); };
   }, [!!sel, close]);
-  return html`<div className="mg" ref=${boxRef}><div className="mg__scroll"><table className="mg-table" aria-label=${label}>
+  return html`<div className=${onPick ? "mg mg--pick" : "mg"} ref=${boxRef}><div className="mg__scroll"><table className="mg-table" aria-label=${label}>
     <${Head} days=${days} headLabel=${headLabel} tailLabel=${tailLabel} tailLabels=${tailLabels}/>
     <tbody onMouseDown=${down} onMouseOver=${over}>${rows.map(r => html`<${Row} key=${r.id} row=${r} days=${days} wide=${days.length + 1 + (tailLabel != null ? 1 : 0) + (tailLabels?.length || 0)} lo=${sel && sel.row === r.id ? sel.from : -1} hi=${sel && sel.row === r.id ? sel.to : -1}/>`)}</tbody></table></div>
     ${sel && at && html`<div className="mg-menu" ref=${menuRef} style=${{ left: at.x, top: at.y, transform: at.up ? 'translateY(-100%)' : undefined }} role="menu">${menu({ row: sel.row, from: sel.from, to: sel.to }, close)}</div>`}</div>`;

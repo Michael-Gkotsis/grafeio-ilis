@@ -6,6 +6,8 @@ import { html, Alert, Button, Dialog, Strip, useToast } from '../ui';
 import { useNav, useStore } from '../store';
 import { MonthGrid, type GridRow, type GridSel } from '../monthGrid';
 import { StatusFixDialog } from './people';
+import { useSwapDuties } from '../swapDuties';
+import type { SwapCell } from '../../shared/swapDuties';
 import { RkName, rkShort } from '../rankName';
 import { monthLabel, rangeTxt, shiftMonth } from '../../shared/cadrePlan';
 import { CAL_DN, CAL_OUT, calInUnit, calModel, calSeats, type CalCell } from '../../shared/monthCal';
@@ -44,23 +46,26 @@ export function MonthCalView() {
   const unit: string = nav.params.calUnit === 'all' ? 'all' : base.units.some(u => u.id === nav.params.calUnit) ? nav.params.calUnit : base.units[0]?.id || 'all';
   const model = useMemo(() => ({ ...base, unit, rows: unit === 'all' ? base.rows : base.rows.filter(r => calInUnit(state, r.p, unit)) }), [base, unit, state.settings]);
   const [ask, setAsk] = useState<{ pick: Pick; kind: Kind; seats: { date: ISODate; k: string }[] } | null>(null); const [why, setWhy] = useState('');
+  // «Τράμπα» (7b): πρώτο κελί που πατήθηκε· το δεύτερο ανοίγει το παράθυρο με τι αλλάζει
+  const [tramp, setTramp] = useState(false); const [first, setFirst] = useState<SwapCell | null>(null); const sw = useSwapDuties();
   const [fix, setFix] = useState<Status | null>(null); const [xl, setXl] = useState<'' | 'xl' | 'print'>('');
   const cache = useRef(new Map<number, { sig: string; row: GridRow }>());
   const rows: GridRow[] = useMemo(() => {
     const old = cache.current; const next = new Map<number, { sig: string; row: GridRow }>();
     const out = model.rows.map(r => {
-      const sig = [r.p.last, r.p.first, r.p.rank, r.total, r.cells.map(c => c.text + c.kind + (c.move ? 'm' : '') + (c.skip ? 's' : '')).join('|')].join('~');
+      const pi = first && first.pid === r.p.id ? first.date : '';
+      const sig = [pi, r.p.last, r.p.first, r.p.rank, r.total, r.cells.map(c => c.text + c.kind + (c.move ? 'm' : '') + (c.skip ? 's' : '')).join('|')].join('~');
       const hit = old.get(r.p.id); if (hit && hit.sig === sig) { next.set(r.p.id, hit); return hit.row; }
       const row: GridRow = {
         id: String(r.p.id),
         head: html`<button type="button" className="mg-who" onClick=${() => nav.openPerson(r.p.id)} data-tip=${fullName(r.p)} data-tip-side="right"><${RkName} p=${r.p} fn=${fullName}/></button>`,
-        cells: r.cells.map(c => (c.text || c.skip ? { text: c.text, cls: clsOf(c), tip: tipOf(c) || undefined } : {})),
+        cells: r.cells.map((c, i) => { const pk = pi && model.days[i].d === pi; return c.text || c.skip || pk ? { text: c.text, cls: clsOf(c) + (pk ? ' mg-pick' : ''), tip: tipOf(c) || undefined } : {}; }),
         tail: html`<b data-tip="Υπηρεσίες του μήνα (όπως στον Έλεγχο υπηρεσιών)" data-tip-side="left">${r.total}</b>`
       };
       next.set(r.p.id, { sig, row }); return row;
     });
     cache.current = next; return out;
-  }, [model]);
+  }, [model, first]);
   const go = (d: number) => nav.set({ calmonth: shiftMonth(ym, d) === today.slice(0, 7) ? undefined : shiftMonth(ym, d) });
 
   // τι γράφεται: αν έχει υπηρεσία στο διάστημα, πρώτα η ερώτηση «Βγάλ' τον από την υπηρεσία;»
@@ -107,18 +112,26 @@ export function MonthCalView() {
     return html`<${CalMenu} key=${r.p.id + from + to} pick=${pk} empty=${empty} edits=${edits} go=${(op: string, st?: Status) => choose(pk, op, close, st)}/>`;
   };
   const posts = useMemo(() => new Map(allPosts(state.settings).map(x => [x.k, x])), [state.settings]);
-  // Εδώ μπαίνει ο διακόπτης «Τράμπα» (7b), δίπλα στους ουλαμούς
+  const pickCell = (rid: string, i: number) => {
+    const day = model.days[i].d; const pid = +rid; const k = calSeats(state, pid, day, day)[0]?.k;
+    const c: SwapCell = { pid, date: day, ...(k ? { k } : {}) };
+    if (!first) { setFirst(c); return; }
+    if (first.pid === c.pid && first.date === c.date) { setFirst(null); return; }
+    setFirst(null); sw.open(first, c);
+  };
   return html`<div className="plan" data-month-cal="">
     <div className="plan__bar">
       <div className="plan__month"><${Button} variant="outline" size="icon" aria-label="Προηγούμενος μήνας" onClick=${() => go(-1)}>‹<//><b>${monthLabel(ym)}</b><${Button} variant="outline" size="icon" aria-label="Επόμενος μήνας" onClick=${() => go(1)}>›<//>
         ${ym !== today.slice(0, 7) && html`<${Button} variant="ghost" size="sm" onClick=${() => nav.set({ calmonth: undefined })}>Σήμερα<//>`}</div>
       <${Strip} role="group" aria-label="Ουλαμός">${[...base.units.map(u => ({ id: u.id, label: u.label })), { id: 'all', label: 'Όλη η Ίλη' }].map(u => html`<button key=${u.id} type="button" className="ui-chip" aria-pressed=${unit === u.id} onClick=${() => nav.set({ calUnit: u.id })}>${u.label}</button>`)}<//>
+      <button type="button" className="ui-chip" aria-pressed=${tramp} onClick=${() => { setTramp(!tramp); setFirst(null); }} data-tip="Άλλαξε υπηρεσίες ανάμεσα σε δύο στρατιώτες: πάτα μια υπηρεσία, μετά την άλλη">${tramp ? '✓ ' : ''}Τράμπα υπηρεσιών</button>
+      ${tramp && html`<span className="note" style=${{ margin: 0 }}>${first ? 'Τώρα πάτα το δεύτερο κελί (άλλη υπηρεσία, ή κενό κελί της ίδιας μέρας).' : 'Πάτα μια υπηρεσία, μετά την άλλη.'}</span>`}
       <span style=${{ flex: 1 }}></span>
       <${Button} variant="outline" disabled=${!!xl || !base.rows.length} why=${!base.rows.length ? 'Δεν υπάρχουν στρατιώτες' : undefined} onClick=${() => exportXl(false)} data-tip="Νέο Excel: ένα φύλλο ανά ουλαμό">${xl === 'xl' ? 'Δημιουργία…' : 'Βγάλε Excel'}<//>
       <${Button} variant="outline" disabled=${!!xl || !base.rows.length} why=${!base.rows.length ? 'Δεν υπάρχουν στρατιώτες' : undefined} onClick=${() => exportXl(true)} data-tip="Άνοιγμα της εκτύπωσης (A4 οριζόντια)">${xl === 'print' ? 'Άνοιγμα…' : 'Εκτύπωση'}<//>
     </div>
     ${!model.rows.length ? html`<div className="ui-card empty">Κανείς σε αυτόν τον ουλαμό τον μήνα αυτό.</div>`
-      : html`<${MonthGrid} days=${model.days} rows=${rows} headLabel="Στρατιώτης" tailLabel="Υπ." label=${'Ημερολόγιο μήνα ' + monthLabel(ym)} menu=${menu}/>`}
+      : html`<${MonthGrid} days=${model.days} rows=${rows} headLabel="Στρατιώτης" tailLabel="Υπ." label=${'Ημερολόγιο μήνα ' + monthLabel(ym)} menu=${menu} onPick=${tramp ? pickCell : undefined}/>`}
     <div className="mg-legend" aria-label="Υπόμνημα"><span><i className="mg-sw mg-duty"></i>Υπηρεσία (κωδικός θέσης)</span><span><i className="mg-sw mg-abs"></i>Άδεια / ιατρικό</span><span><i className="mg-sw mg-out"></i>${CAL_OUT} / ${CAL_DN}</span>
       <span><i className="mg-sw mg-skip"></i>Εξαίρεση από υπηρεσίες</span><span><i className="mg-sw mg-mv"></i>Κίνηση (κωδικός λόγου)</span><span><i className="mg-sw mg-we"></i>ΣΚ</span><span><i className="mg-sw mg-hol"></i>Αργία</span></div>
     <p className="mg-hint">Σύρε πάνω στις μέρες ενός στρατιώτη και διάλεξε. Η Άδεια… ανοίγει το ίδιο παράθυρο με τις Άδειες· η Έξοδος γράφεται όπως στους Εξοδούχους. Υπ. = υπηρεσίες του μήνα, όπως στον Έλεγχο υπηρεσιών.</p>
@@ -128,5 +141,6 @@ export function MonthCalView() {
         <ul className="cal-seats">${ask.seats.map(x => html`<li key=${x.date + x.k}>${dm(x.date)}: ${posts.get(x.k) ? postTxt(posts.get(x.k)!) : x.k}</li>`)}</ul>`}
       ${ask.kind === 'skip' && html`<div className="field" style=${{ marginTop: '10px' }}><label className="field__label" htmlFor="cal-why">Αιτία (προαιρετικά)</label><input id="cal-why" className="ui-input" value=${why} onChange=${(e: any) => setWhy(e.target.value)}/></div>`}<//>`}
     ${fix && html`<${StatusFixDialog} st=${fix} onClose=${() => setFix(null)}/>`}
+    ${sw.node}
   </div>`;
 }
