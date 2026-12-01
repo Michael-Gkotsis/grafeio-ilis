@@ -9,6 +9,7 @@ import { unitOf, type SavedView } from '../../../../shared/domain';
 import type { Sig } from '../../../../shared/sigs';
 import type { Nav, StoreValue } from '../../../shared/model';
 import type { Toast } from '../../../shared/ui';
+import type { SubRow } from '../../../../shared/mode';
 import { filterLabel } from './view';
 
 /** What the handlers read from the list's state. `date` and `today` are ISODate, local time. */
@@ -25,6 +26,8 @@ export type PeopleActionsCtx = Pick<StoreValue, 'state' | 'today' | 'run' | 'und
   dq: string;
   curView: SavedView | undefined;
   views: SavedView[];
+  /** Unit mode: the sub-units, for the label of a `sub:` filter. */
+  subList: SubRow[];
 };
 
 /** The text of the toast after the Excel: the file name and the day, or why it did not come out. */
@@ -95,7 +98,7 @@ export function peopleActions(c: PeopleActionsCtx) {
   };
   const dateLbl = date === today ? '' : dayName(date, today);
   const filtered = unit !== 'all' || room != null || filter !== 'all' || !!dq.trim();
-  const fLabel = filterLabel(filter);
+  const fLabel = filterLabel(filter, c.subList);
   return {
     setFilter,
     setUnit,

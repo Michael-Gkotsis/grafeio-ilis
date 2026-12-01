@@ -322,3 +322,52 @@ export function balanceNums(
     xs.forEach((x, i) => (g[x.k] = pids[best[i]]));
   }
 }
+
+/**
+ * Second duty (unit mode): each empty post takes someone who already has a duty today, first in the fairness order
+ * (fewer duties today first) and passing every rule (hours without overlap and with the gap, rest, statuses, no
+ * «only if nobody else»). It counts as usual in the fairness (dutyStats counts every post). Returns how many posts were
+ * filled. Runs inside `duringSecondPass` (twoPerDay.ts).
+ * @decision Michael 13/11: two duties on the same day in a unit.
+ * @see test/unit-duties.test.ts
+ */
+export function secondPass(
+  s: AppState,
+  date: ISODate,
+  g: Record<string, number>,
+  mine: Set<string>,
+  posts: Post[],
+  people: Person[],
+  fair: Map<number, Fair & { pid: number }>,
+  idx: Map<number, Set<ISODate>>,
+  fixed: Set<number>,
+  strict: boolean,
+  mark: (id: number) => void,
+): number {
+  let added = 0;
+  for (const x of posts) {
+    if (g[x.k]) continue;
+    const today = new Map<number, number>();
+    for (const k in g) today.set(g[k], (today.get(g[k]) || 0) + 1);
+    const w: AppState = { ...s, guards: { ...s.guards, [date]: { ...g } } };
+    const cmp = fairCompare(isHol(s.settings, date), fairKey(s, x), date);
+    const c = people
+      .filter(
+        (p) =>
+          today.has(p.id) &&
+          !fixed.has(p.id) &&
+          !(x.kind === 'ly' && p.post) &&
+          !(strict && x.kind === 'sk' && isUnarmed(s, date, p.id)) &&
+          !guardUnavailable(w, date, p.id, x.k, idx) &&
+          !lastResort(live(s), date, p.id, x, s.settings.lists) &&
+          !statusWarn(s, date, p.id),
+      )
+      .sort((a, b) => today.get(a.id)! - today.get(b.id)! || cmp(fair.get(a.id)!, fair.get(b.id)!))[0];
+    if (!c) continue;
+    g[x.k] = c.id;
+    mine.add(x.k);
+    mark(c.id);
+    added++;
+  }
+  return added;
+}

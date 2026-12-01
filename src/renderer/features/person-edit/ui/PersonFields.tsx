@@ -7,11 +7,13 @@ import { useMemo, type ChangeEvent } from 'react';
 import { HK } from '../../../../shared/unit';
 import { listOf, optionsOf } from '../../../../shared/ranks';
 import { isEpop } from '../../../../shared/rules';
+import { isUnit } from '../../../../shared/mode';
 import type { Cadre, Person } from '../../../../shared/domain';
 import { useStore } from '../../../shared/model';
 import { ChoiceField } from '../../../shared/ui';
 import { RoomField } from './RoomField';
 import { SiField } from './SiField';
+import { UnitFields } from './UnitFields';
 
 // Τα πεδία ενός στρατιώτη: ίδια στη διόρθωση και στον νέο
 /** Props of `PersonFields`. */
@@ -182,6 +184,7 @@ function flagRules({ x, setX }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>, is
 
 export function PersonFields({ x, setX, id, isNew }: PersonFieldsProps) {
   const { state } = useStore();
+  const unit = isUnit(state.settings);
   const ranks = useMemo(
     () =>
       optionsOf(
@@ -220,6 +223,7 @@ export function PersonFields({ x, setX, id, isNew }: PersonFieldsProps) {
         {F('phone', 'Τηλέφωνο')}
         <RoomField id={id + '-room'} value={x.room} onChange={(v: number | null) => setX({ ...x, room: v })} />
       </div>
+      {unit && <UnitFields x={x} setX={setX} id={id} />}
       <div className="field-row">
         <SiField
           id={id + '-si'}
@@ -231,7 +235,7 @@ export function PersonFields({ x, setX, id, isNew }: PersonFieldsProps) {
       </div>
       <div className="field-row">
         {F('role', 'Ρόλος', { nullable: true })}
-        {isNew && F('essos', 'ΕΣΣΟ', { placeholder: 'π.χ. 2026 Γ΄' })}
+        {isNew && !unit && F('essos', 'ΕΣΣΟ', { placeholder: 'π.χ. 2026 Γ΄' })}
         {F('weapon', 'Αριθμός όπλου (γράφεται μόνο όταν είναι Λ/Υ ή Δ/Υ)')}
       </div>
       {isEpop(x, state.settings.lists) && monthMaxField({ x, setX, id })}

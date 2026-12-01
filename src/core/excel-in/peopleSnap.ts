@@ -11,6 +11,10 @@
 // Covering tests: test/roster-sync.test.ts, test/personal-excel.test.ts, test/new-soldier.test.ts,
 //   test/origin.test.ts.
 import type { Person } from '../model/person';
+import type { AppState } from '../model/state';
+import { isUnit } from '../model/mode';
+import { upper } from '../lib/text';
+import { essoPersonTxt, parseEsso } from '../esso/esso';
 import { stripDn } from './rosterColumns';
 import { rankTxt } from '../people/ranks';
 import { PKEYS } from '../people/personal';
@@ -36,11 +40,21 @@ export const PEOPLE_SYNC = [
   'dn',
   ...PKEYS,
 ];
+/** Unit mode: ΕΣΣΟ, date of entry and Λόχος/Ίλη are synced too. */
+export const UNIT_SYNC = ['essos', 'inOn', 'sub'];
+/** The synced fields for the mode in force: `PEOPLE_SYNC`, plus `UNIT_SYNC` in unit mode. */
+export const syncKeys = (s: Pick<AppState, 'settings'>): string[] =>
+  isUnit(s.settings) ? [...PEOPLE_SYNC, ...UNIT_SYNC] : PEOPLE_SYNC;
 /** A person as the roster holds it: field key → text (see `personVals`). */
 export type PersonSnap = Record<string, string>;
 /** Without a ΔΝ column, the ΔΝ right is written as the word ΔΝ in the remarks (as the import reads it). */
 export const remarksOf = (role: string, dn: boolean, inRemarks: boolean) =>
   [stripDn(role), inRemarks && dn ? 'ΔΝ' : ''].filter(Boolean).join(' ');
+/** An ΕΣΣΟ as the roster holds it: «2026 Γ΄» when it reads as one, else the text in capitals. */
+export const essoKey = (v: string) => {
+  const e = parseEsso(v);
+  return e ? essoPersonTxt(e) : upper(v.trim());
+};
 /**
  * The values of a person as the roster holds them (`PEOPLE_SYNC` and the extra fields). `rank` has the origin in
  * front, as written where the table has no «Προέλευση» column (in its own column only the rank: `outVal`). `b`: the
@@ -58,6 +72,10 @@ export const personVals = (p: Person, b?: SourceBinding): PersonSnap => ({
   room: p.room == null ? '' : String(p.room),
   si: p.si || '',
   remarks: remarksOf(p.role || '', !!p.dn, !!b && b.cols.dn == null),
+  // unit mode: capitals, ISO date (in the cell: an Excel date)
+  essos: p.essos ? essoKey(p.essos) : '',
+  inOn: p.inOn || '',
+  sub: upper(p.sub || ''),
   dn: p.dn ? 'ΝΑΙ' : '',
   iban: p.iban || '',
   amka: p.amka || '',
@@ -95,7 +113,15 @@ export interface PeoplePlan {
   warn?: string[];
 }
 const snapVal = (k: string, v: string): WVal =>
-  v === '' ? null : k === 'room' ? Number(v) : k === 'asm' || k === 'phone' ? num(v) : v;
+  v === ''
+    ? null
+    : k === 'inOn'
+      ? { date: v }
+      : k === 'room'
+        ? Number(v)
+        : k === 'asm' || k === 'phone'
+          ? num(v)
+          : v;
 /** The value that is written in the cell: the rank without the origin when the table has a column of its own for it. */
 export const outVal = (k: string, cur: PersonSnap, p: Person, b: SourceBinding): WVal =>
   k === 'rank' ? rankCell(p, b) : snapVal(k, cur[k]);

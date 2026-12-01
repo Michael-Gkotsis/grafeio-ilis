@@ -86,7 +86,7 @@ export const INVOKE = {
   srcPeople: { channel: 'src:people', n: 1 },
   srcPlan: { channel: 'src:plan', n: 1 },
   srcWrite: { channel: 'src:write', n: 1 },
-  srcNewFile: { channel: 'src:new', n: 1 },
+  srcNewFile: { channel: 'src:new', n: 2 },
   srcStatus: { channel: 'src:status', n: 0 },
   formPick: { channel: 'form:pick', n: 1 },
   formInfo: { channel: 'form:info', n: 1 },

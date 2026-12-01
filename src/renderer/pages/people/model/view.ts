@@ -12,6 +12,8 @@ import { autoCell, type ImerCell } from '../../../../shared/imer';
 import { ROSTER_FILTERS, rosterMatch, statusKind, type RosterFilter } from '../../../../shared/rosterLists';
 import { statusesAt, statusesOn } from '../../../../shared/rules';
 import { siOf } from '../../../../shared/si';
+import { essoKeyOf, subKeyOf, type SubRow } from '../../../../shared/mode';
+import { itemKey } from '../../../../shared/ranks';
 import { collator } from '../../../../shared/text';
 import { rkOn } from '../../../entities/person';
 import { UNIT } from '../../../../shared/unit';
@@ -59,6 +61,12 @@ export const COL_W: Record<string, [string, number]> = {
   si: ['96px', 96],
   dn: ['40px', 40],
 };
+/** Unit mode columns, wide layout. */
+const UNIT_W: Record<string, [string, number]> = {
+  essos: ['72px', 72],
+  inOn: ['88px', 88],
+  sub: ['minmax(90px,.8fr)', 90],
+};
 
 // σε στενή οθόνη (π.χ. 1024) φεύγουν Πατρώνυμο και Τηλέφωνο, που φαίνονται στην καρτέλα, για να χωρά ο πίνακας χωρίς κύλιση
 /** Columns dropped on a narrow screen (they are on the person's card). */
@@ -77,10 +85,33 @@ export const COL_WN: Record<string, [string, number]> = {
   si: ['64px', 64],
   dn: ['38px', 38],
 };
+/** Unit mode columns, narrow layout. */
+const UNIT_WN: Record<string, [string, number]> = {
+  essos: ['72px', 72],
+  inOn: ['82px', 82],
+  sub: ['minmax(64px,.8fr)', 64],
+};
 
-/** The columns shown: all of them, or on a narrow screen without `NARROW_HIDE` and with «Θάλ.» for the room. */
-export const colsOf = (narrow: boolean): [string, string][] =>
-  narrow ? COLS.filter(([k]) => !NARROW_HIDE.includes(k)).map(([k, l]) => [k, k === 'room' ? 'Θάλ.' : l]) : COLS;
+/** Unit mode: the columns ΕΣΣΟ and «Ήρθε» (and «Λόχος/Ίλη» when the unit has sub-units), after the room. */
+const UNIT_COLS = (sub: boolean): [string, string][] => [
+  ['essos', 'ΕΣΣΟ'],
+  ['inOn', 'Ήρθε'],
+  ...(sub ? [['sub', 'Λόχος/Ίλη'] as [string, string]] : []),
+];
+const short = ([k, l]: [string, string]): [string, string] => [k, k === 'room' ? 'Θάλ.' : l];
+
+/**
+ * The columns shown: all of them, or on a narrow screen without `NARROW_HIDE` and with «Θάλ.» for the room.
+ * @param unit - unit mode: the `UNIT_COLS` after the room
+ * @param withSub - unit mode: the unit has sub-units (the «Λόχος/Ίλη» column)
+ * @param noPR - unit mode below 1600px: without «Πόστο» and «Ρόλος» (they are on the card), so the unit columns fit
+ */
+export const colsOf = (narrow: boolean, unit = false, withSub = false, noPR = false): [string, string][] => {
+  const at = COLS.findIndex(([k]) => k === 'room') + 1;
+  const all = unit ? [...COLS.slice(0, at), ...UNIT_COLS(withSub), ...COLS.slice(at)] : COLS;
+  const shown = unit && noPR ? all.filter(([k]) => k !== 'post' && k !== 'role').map(short) : all;
+  return narrow ? shown.filter(([k]) => !NARROW_HIDE.includes(k)).map(short) : shown;
+};
 
 /** The columns left of the status column (the status goes after the father's name). */
 export const HEAD_KEYS = ['rank', 'spec', 'last', 'first', 'father'];
@@ -91,11 +122,12 @@ export const HEAD_KEYS = ['rank', 'spec', 'last', 'first', 'father'];
  * @param withSt - true when the «Άδεια» / «Ποινή» column is shown
  * @returns `[gridTemplateColumns, minWidthPx]`
  */
-export function gridOf(narrow: boolean, withSt: boolean): [string, number] {
-  const ks = colsOf(narrow).map(([k]) => k);
+export function gridOf(narrow: boolean, withSt: boolean, unit = false, withSub = false, noPR = false): [string, number] {
+  const ks = colsOf(narrow, unit, withSub, noPR).map(([k]) => k);
   const head = ks.filter((k) => HEAD_KEYS.includes(k));
   const tail = ks.filter((k) => !HEAD_KEYS.includes(k));
-  const w = (k: string) => (narrow && COL_WN[k]) || COL_W[k];
+  const w = (k: string) =>
+    ((narrow || (unit && noPR && k === 'room')) && (COL_WN[k] || UNIT_WN[k])) || COL_W[k] || UNIT_W[k];
   const aa = narrow ? 38 : 44;
   const cols = [
     `${aa}px`,
@@ -123,11 +155,17 @@ export const legacyMatch = (f: string, ss: Status[], lists?: UserLists): boolean
 export const inPlace = (p: Person, f: Filt, unitOfPerson: (p: Person) => string): boolean =>
   (f.unit === 'all' || unitOfPerson(p) === f.unit) && (f.room == null || p.room === f.room);
 
-/** Whether a person, already in place, passes the quick filter given his statuses of the shown day. */
-export const passesFilter = (p: Person, filter: string, ss: Status[], lists?: UserLists): boolean =>
-  ROSTER_FILTERS.some(([k]) => k === filter)
+/**
+ * Whether a person, already in place, passes the quick filter given his statuses of the shown day. Unit mode adds
+ * `sub:<key>` (one sub-unit) and `esso:<ΕΣΣΟ>` (one ΕΣΣΟ), both for the people in strength only.
+ */
+export const passesFilter = (p: Person, filter: string, ss: Status[], lists?: UserLists): boolean => {
+  if (filter.startsWith('sub:')) return p.active && subKeyOf(p) === filter.slice(4);
+  if (filter.startsWith('esso:')) return p.active && essoKeyOf(p) === filter.slice(5);
+  return ROSTER_FILTERS.some(([k]) => k === filter)
     ? rosterMatch(filter as RosterFilter, p, ss)
     : p.active && legacyMatch(filter, ss, lists);
+};
 
 /** The value a column sorts by (room 99 = none, ΔΝ yes first, the Σ.Ι. as written). */
 const sortValue = (p: Person, k: string, lists?: UserLists): string => {
@@ -169,12 +207,21 @@ export function countFilters(
   people: Person[],
   ssOf: Map<number, Status[]>,
   place: (p: Person) => boolean,
+  unitMode = false,
 ): Record<string, number> {
   const n: Record<string, number> = {};
+  const add = (k: string) => {
+    n[k] = (n[k] || 0) + 1;
+  };
   for (const p of people) {
     if (!place(p)) continue;
     const ss = ssOf.get(p.id) || [];
-    for (const [k] of ROSTER_FILTERS) if (rosterMatch(k, p, ss)) n[k] = (n[k] || 0) + 1;
+    for (const [k] of ROSTER_FILTERS) if (rosterMatch(k, p, ss)) add(k);
+    // unit mode: the ΕΣΣΟ and sub-unit chips count the people in strength
+    if (unitMode && p.active) {
+      add('esso:' + essoKeyOf(p));
+      if (p.sub) add('sub:' + subKeyOf(p));
+    }
   }
   return n;
 }
@@ -186,12 +233,18 @@ export const roomCounts = (active: Person[]): [number, number][] => {
   return [...m].sort((a, b) => a[0] - b[0]);
 };
 
-/** Subtitle under the page title. `total` = people in the force. */
-export const peopleSub = (total: number): string =>
-  `Δύναμη ${UNIT().gen}: ${total} άτομα. Πάτα ένα όνομα για την καρτέλα του.`;
+/** Subtitle under the page title. `total` = people in the force; unit mode: `essoN` = how many ΕΣΣΟ they come from. */
+export const peopleSub = (total: number, unitMode = false, essoN = 0): string =>
+  unitMode
+    ? `Δύναμη μονάδας: ${total} άτομα από ${essoN} ΕΣΣΟ. Πάτα ένα όνομα για την καρτέλα του.`
+    : `Δύναμη ${UNIT().gen}: ${total} άτομα. Πάτα ένα όνομα για την καρτέλα του.`;
 
 /** The label of a quick filter (the key itself for an old saved filter that is no longer a button). */
-export const filterLabel = (filter: string): string => ROSTER_FILTERS.find(([k]) => k === filter)?.[1] ?? filter;
+export const filterLabel = (filter: string, subList: SubRow[] = []): string => {
+  if (filter.startsWith('sub:')) return subList.find((r) => itemKey(r.name) === filter.slice(4))?.name || filter.slice(4);
+  if (filter.startsWith('esso:')) return 'ΕΣΣΟ ' + filter.slice(5);
+  return ROSTER_FILTERS.find(([k]) => k === filter)?.[1] ?? filter;
+};
 
 /** Tooltip of the «Άδεια» / «Ποινή» chips; `dateLbl` is '' for today. */
 export const chipTip = (k: string, dateLbl: string): string | undefined =>

@@ -6,8 +6,7 @@
 // Covering test: test/dialog-cases.test.ts.
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import type { Person } from '../../../../shared/domain';
-import { essoPersonTxt } from '../../../../shared/esso';
-import { currentEssos } from '../../../../shared/rosterLists';
+import { isUnit, newEssoOf } from '../../../../shared/mode';
 import { useNav, useStore } from '../../../shared/model';
 import { missingOf } from '../../../shared/lib/missingOf';
 import { useToast } from '../../../shared/ui';
@@ -34,29 +33,37 @@ function blankPerson(essos: string | undefined, c: Partial<Person>) {
   } as Person;
 }
 
+/** The required fields with their values (unit mode also ΕΣΣΟ and date in). */
+const required = (x: Person, unit: boolean): [string, unknown][] => [
+  ['Επώνυμο', x.last.trim()],
+  ['Όνομα', x.first.trim()],
+  ...(unit
+    ? ([
+        ['ΕΣΣΟ', (x.essos || '').trim()],
+        ['Ημερομηνία εισαγωγής', x.inOn],
+      ] as [string, unknown][])
+    : []),
+];
+const DIRTY_KEYS = ['last', 'first', 'father', 'asm', 'phone', 'notes', 'weapon', 'post', 'role', 'came', 'sub'] as const;
+
 /** The state of the dialog and its actions. */
 export function useNewPerson(onClose: () => void) {
-  const { run, state, undoMark } = useStore();
+  const { run, state, undoMark, today } = useStore();
   const toast = useToast();
   const nav = useNav();
-  // η πιο συχνή ΕΣΣΟ όσων είναι σε δύναμη
-  const essos = useMemo(
-    () => (state.settings.essos ? essoPersonTxt(state.settings.essos) : currentEssos(state.people)),
-    [state.settings.essos, state.people],
-  );
-  const blank = (c: Partial<Person> = {}) => blankPerson(essos, c);
+  const unit = isUnit(state.settings);
+  const essos = useMemo(() => newEssoOf(state.settings, state.people, today), [state.settings, state.people, today]);
+  // unit mode: also the date in (today) and «Ήρθε από»
+  const blank = (c: Partial<Person> = {}) =>
+    blankPerson(essos, { ...(unit ? { inOn: today, came: '', sub: undefined } : {}), ...c });
   const [x, setX] = useState<Person>(blank);
   const [done, setDone] = useState<string[]>([]); // όσοι μπήκαν με «Προσθήκη και επόμενος»
   const [gen, setGen] = useState(0);
-  const ok = !!x.last.trim() && !!x.first.trim();
-  const miss = missingOf([
-    ['Επώνυμο', x.last.trim()],
-    ['Όνομα', x.first.trim()],
-  ]);
+  const fields = required(x, unit);
+  const ok = fields.every(([, v]) => !!v);
+  const miss = missingOf(fields);
   // γράφτηκε κάτι που δεν προστέθηκε: πριν κλείσει ρωτά (Michael, 19/10)
-  const dirty = (['last', 'first', 'father', 'asm', 'phone', 'notes', 'weapon', 'post', 'role'] as const).some((k) =>
-    String(x[k] ?? '').trim(),
-  );
+  const dirty = DIRTY_KEYS.some((k) => String(x[k] ?? '').trim());
   const [asking, setAsking] = useState<null | (() => void)>(null);
   const close = (after?: () => void) => {
     if (dirty)
@@ -89,7 +96,8 @@ export function useNewPerson(onClose: () => void) {
     if (!ok) return;
     if (!(await run({ t: 'addPerson', person: x }, false))) return;
     setDone((d) => [...d, name]);
-    setX(blank({ rank: x.rank, origin: x.origin, spec: x.spec, room: x.room, essos: x.essos }));
+    const keep = unit ? { inOn: x.inOn, came: x.came, sub: x.sub } : {};
+    setX(blank({ rank: x.rank, origin: x.origin, spec: x.spec, room: x.room, essos: x.essos, ...keep }));
     setGen((g) => g + 1);
   };
   useEffect(() => {
@@ -101,7 +109,7 @@ export function useNewPerson(onClose: () => void) {
       saveNext();
     }
   };
-  return { state, x, setX, done, gen, ok, miss, dirty, asking, setAsking, close, name, toExcel, save, saveNext, keys };
+  return { state, unit, x, setX, done, gen, ok, miss, dirty, asking, setAsking, close, name, toExcel, save, saveNext, keys };
 }
 
 /** What `useNewPerson` returns. */

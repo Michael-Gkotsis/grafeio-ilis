@@ -18,6 +18,7 @@ import type { BlockDef, Phase, PhaseDef } from './duty';
 import type { HkaiSettings } from './hkaiSettings';
 import type { RoomSettings } from './rooms';
 import type { XlLook } from './xlLook';
+import type { FileNames } from './fileNames';
 
 /** Ίλη/Επιλαρχία (ΗΚΑΙ) or Λόχος/Τάγμα (ΗΚΑΛ); see unit.ts for the readers. */
 export type UnitKind = 'ili' | 'lochos';
@@ -35,6 +36,7 @@ export const OUTS_FMT: [OutsFmt, string][] = [
 export const isOutsAll = (st: { outsFmt?: OutsFmt | 'tab4' }) => st.outsFmt === 'all' || st.outsFmt === 'tab4';
 /** All settings. Each field says what it is and where it is read; optional ones are written when first set. */
 export interface Settings {
+  fileNames?: FileNames; // file names: name, separator and date format (fileNames.ts)
   unit: [string, string, string]; // header of 3 lines
   unitName: string; // e.g. 4ης ΙΛΗΣ
   unitKind?: UnitKind; // Ίλη/Επιλαρχία («ΗΚΑΙ», default) or Λόχος/Τάγμα («ΗΚΑΛ»), unit.ts
@@ -75,6 +77,9 @@ export interface Settings {
   brand?: BrandSettings; // title and logo of the app (empty = «Γραφείο Λοχία»)
   reportTpls?: RepTpl[]; // «Έντυπα»: the user's templates (files in the folder «Πρότυπα εντύπων»), shared/reports.ts
   reports?: Report[]; // «Έντυπα»: the ready forms (template, columns, who goes in, where it goes out)
+  // «Λειτουργία»: training centre (one ΕΣΣΟ at a time, default) or unit (constant flow, many ΕΣΣΟ); missing = centre
+  // (core/model/mode.ts)
+  mode?: 'centre' | 'unit';
   // the current ΕΣΣΟ (Settings › ΕΣΣΟ, «Νέα ΕΣΣΟ»); without it, the most common one of the people (esso.ts)
   essos?: Esso;
   // when the duty cycle starts (HH:MM, empty = 14:00): the duty day runs from then to the same hour next day

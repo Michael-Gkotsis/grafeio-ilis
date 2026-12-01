@@ -12,7 +12,8 @@ import { type ISODate, dm } from '../lib/dates';
 import type { DutyKind } from '../model/duty';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
-import { bareOf, codeOf, readDuty, type CellDuty } from '../duty/dutyCodes';
+import { bareOf, codeOf, readDuties, type CellDuty } from '../duty/dutyCodes';
+import { isUnit } from '../model/mode';
 import { isPersonRow } from './rosterColumns';
 import type { RawSheet } from './roster';
 import { postBy } from '../duty/posts';
@@ -25,6 +26,27 @@ import { nameOf } from './sheetPeople';
 import { tableRows } from './tableRows';
 import type { SourcePlan } from './writeCells';
 
+/** A duty the app wants in a cell; `more`: the 2nd duty of the same day (unit mode, «Θ3/Μ2»). */
+type Want = { k?: string; kind: DutyKind; code: string; more?: Want[] };
+/**
+ * Adds a wanted duty of person `pid` on day `i`. A seat wins over a bare kind; in unit mode a second different seat
+ * joins as `more` and the code becomes «Θ3/Μ2».
+ */
+function addWant(want: Map<number, Map<number, Want>>, pid: number, i: number, w: Want, unit: boolean): void {
+  if (pid < 0) return;
+  const x = want.get(pid) || new Map<number, Want>();
+  const cur = x.get(i);
+  if (unit && cur?.k && w.k && cur.k !== w.k) {
+    cur.more = [...(cur.more || []), w];
+    cur.code += '/' + w.code;
+  } else if (!cur?.k) x.set(i, w);
+  want.set(pid, x);
+}
+/** The cell already says every wanted duty of the day, and no other one (`ok1` judges one duty). */
+const cellOk = (cur: CellDuty[], w: Want, ok1: (c: CellDuty, w: Want) => boolean) => {
+  const ws = [w, ...(w.more || [])];
+  return cur.length === ws.length && ws.every((x) => cur.some((c) => ok1(c, x)));
+};
 /**
  * Writes the duty check (your own monthly file): the seat code (Θ1α, Μ2…) in the cell of the day, for the days the app
  * has duties; for a duty without a seat the bare letter. If the sheet counts with COUNTIF(…, "Θ"), the bare letter is
@@ -70,16 +92,10 @@ export function planDutiesWrite(
   const seenBefore = new Set(synced);
   const dateOf = (i: number) => month + '-' + String(i + 1).padStart(2, '0');
   const seenDays = new Set(synced.map((x) => x.split('|')[0]));
-  type Want = { k?: string; kind: DutyKind; code: string };
   const pm = new Map(s.people.map((p) => [p.id, p]));
   const want = new Map<number, Map<number, Want>>();
   const days: number[] = [];
-  const put = (pid: number, i: number, w: Want) => {
-    if (pid < 0) return;
-    const x = want.get(pid) || new Map<number, Want>();
-    if (!x.get(i)?.k) x.set(i, w);
-    want.set(pid, x);
-  };
+  const put = (pid: number, i: number, w: Want) => addWant(want, pid, i, w, isUnit(s.settings));
   for (let i = 0; i < nDays; i++) {
     const d = dateOf(i);
     const g = s.guards[d] || {};
@@ -96,7 +112,7 @@ export function planDutiesWrite(
   if (!days.length) return plan;
   // does the cell already say what the app wants? (bare letter: the kind is enough, unless the cell says a seat the app
   // has given to someone else; seat: the same seat, and a bare letter when we write letters)
-  const ok = (cur: CellDuty, w: Want, i: number, pid: number) =>
+  const ok1 = (cur: CellDuty, w: Want, i: number, pid: number) =>
     cur.kind === w.kind &&
     (w.k
       ? cur.k === w.k || (!exact && !cur.k)
@@ -114,11 +130,8 @@ export function planDutiesWrite(
   const twice = (i: number) => {
     const k = new Set<string>();
     return recs.some(({ r }) => {
-      const x = readDuty(cellText((sheet.rows[r] || [])[cols[i]]), s.settings);
-      if (!x || typeof x !== 'object' || !x.k) return false;
-      if (k.has(x.k)) return true;
-      k.add(x.k);
-      return false;
+      const x = readDuties(cellText((sheet.rows[r] || [])[cols[i]]), s.settings);
+      return Array.isArray(x) && x.some((y) => !!y.k && (k.has(y.k) || !k.add(y.k)));
     });
   };
   const bad = days.filter(twice);
@@ -159,13 +172,13 @@ export function planDutiesWrite(
     let ch = false;
     for (const i of days) {
       const raw = cellText((sheet.rows[r] || [])[cols[i]]);
-      const cur = readDuty(raw, s.settings);
+      const cur = readDuties(raw, s.settings);
       const wnt = x?.get(i);
-      const duty = cur && typeof cur === 'object' ? cur : null;
+      const duty = Array.isArray(cur) ? cur : null;
       const key = dateOf(i) + '|' + pid;
       if (wnt) {
         plan.keys.push(key);
-        if (!duty || !ok(duty, wnt, i, pid)) {
+        if (!duty || !cellOk(duty, wnt, (c, w) => ok1(c, w, i, pid))) {
           plan.sets.push({ r, c: cols[i], v: wnt.code });
           ch = true;
         }

@@ -23,7 +23,8 @@ export type ListId =
   | 'medKinds'
   | 'siUnarmed'
   | 'weaponTypes'
-  | 'weaponOut';
+  | 'weaponOut'
+  | 'subUnits';
 // hk: «ΗΚΑΙ» row where the rank counts · col: «ΗΚΑΙ» column (leave, cadre absence; empty = in the list only)
 // acc: how the penalty is written in the text («με δύο (02) ημέρες …») · max: maximum days (a warning)
 // like: base medical type (ΕΑ/ΕΥ/ΕΟ/ΕΑΡΒ): in the «ΗΚΑΙ» only ΕΥ counts; duties and out are in the Καταστάσεις table.

@@ -5,7 +5,7 @@
 // Η λέξη ΗΚΑΙ γίνεται ΗΚΑΛ μόνη της σε λόχο.
 
 import { TYPES, TYPE_KEYS, STEP_COL, effects, kolColName } from '../shared/domain';
-import { HD_TOPIC } from './guideHd';
+import { HD_TOPIC } from './guideHd'; import { MODE_TOPIC } from './guideMode';
 
 export type GuideGroup = 'start' | 'menu' | 'settings' | 'more';
 export interface GuideTopic {
@@ -879,7 +879,7 @@ ${legendRows}
 
 ## Διόρθωση
 Αλλάζει μόνο το όνομα της ΕΣΣΟ που φαίνεται πάνω δεξιά και στα νέα Excel.`
-  },
+  }, MODE_TOPIC,
   {
     id: 'set-backup', group: 'settings', title: 'Αντίγραφα ασφαλείας',
     go: { view: 'templates', params: { tab: 'backup' }, label: 'Αντίγραφα ασφαλείας' },

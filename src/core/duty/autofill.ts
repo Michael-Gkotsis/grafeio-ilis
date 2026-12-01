@@ -6,7 +6,7 @@
 // Why: One function so that the order of the steps stays visible in one place.
 // Covering tests: test/fill-repair.test.ts, test/duty-fuzz.test.ts, test/golden-outputs.test.ts.
 import { dm, type ISODate } from '../lib/dates';
-import { balanceNums, fillAfterHoliday, repair, strictTopUp } from './autofillRepair';
+import { balanceNums, fillAfterHoliday, repair, secondPass, strictTopUp } from './autofillRepair';
 import { alreadyOn, guardUnavailable } from './dutyCheck';
 import { dutyIndexOf, monthBlock } from './dutyIndex';
 import { fairMap } from './fairness';
@@ -16,6 +16,8 @@ import { dutyBlock, lastResort, statusWarn } from './leaveHours';
 import { fixedIds, postsOf } from './posts';
 import { candidates } from './rotation';
 import { STRICT_SK, strictKeys, strictPick, strictTier } from './strictUnarmed';
+import { duringAutoFill, duringSecondPass, secondDuty, twoMode } from './twoPerDay';
+import type { Post } from '../model/duty';
 import type { Guards } from '../model/dutyRules';
 import { shortName } from '../model/person';
 import type { AppState } from '../model/state';
@@ -33,7 +35,23 @@ import { live } from '../people/kinds';
  * times in the same kind of post.
  * 5. Tie: a draw with the date as a fixed seed (same day, same suggestion, not alphabetical).
  */
-export function fillDay(s: AppState, date: ISODate): { guards: Guards; n: number; empty: string[]; warn: string[] } {
+export function fillDay(
+  s: AppState,
+  date: ISODate,
+  rooms?: readonly number[] | null,
+): { guards: Guards; n: number; empty: string[]; warn: string[] } {
+  return duringAutoFill(() => fillOne(s, date, rooms));
+}
+
+/**
+ * One fill; `rooms` (Michael, 13/11): only for this fill, takes only the people of these rooms (empty = all). The
+ * fairness order is measured as always over the whole strength; the permanent Λ/Υ-Δ/Υ enter as always.
+ */
+function fillOne(
+  s: AppState,
+  date: ISODate,
+  rooms?: readonly number[] | null,
+): { guards: Guards; n: number; empty: string[]; warn: string[] } {
   const g: Record<string, number> = { ...(s.guards[date] || {}) };
   // its own copy of the calendar, where only the day changes (not a new copy of the whole year for every post)
   const wg: Guards = { ...s.guards, [date]: { ...g } };
@@ -43,11 +61,12 @@ export function fillDay(s: AppState, date: ISODate): { guards: Guards; n: number
     work = { ...work, guards: wg };
   };
   // ΕΠΟΠ/ΟΒΑ: by hand only (unless he is the permanent Λ/Υ or Δ/Υ)
-  const people = dutyPool(s);
-  const all = activePeople(s);
-  const fair = fairMap(s, people, date);
+  const pool = dutyPool(s);
+  const fair = fairMap(s, pool, date);
+  const people = rooms?.length ? pool.filter((p) => p.room != null && rooms.includes(p.room)) : pool;
   // the index of the baseline is shared (not a copy for each total); a copy only for the ones who enter today
   const idx = new Map(dutyIndexOf(s));
+  let n = 0;
   const own = new Set<number>();
   const mark = (id: number) => {
     if (!own.has(id)) {
@@ -59,34 +78,15 @@ export function fillDay(s: AppState, date: ISODate): { guards: Guards; n: number
   const unmark = (id: number) => {
     if (own.has(id)) idx.get(id)!.delete(date);
   };
-  let n = 0;
   const skNone = new Set<string>();
   const posts = postsOf(s.settings);
-  // 1. the permanent Λ/Υ and Δ/Υ always enter the empty post (Michael, 18/10), and despite the rules (rest, weekend,
-  // days without duty, «Τι κάνει»), with a warning. Not only when a status holds him (leave, ΕΥ…) or he is already in
-  // another post: then the post is filled in the order, like all of them, and the warning says why.
-  const fixedWarn: string[] = [];
-  const pm0 = personMap(s.people);
-  for (const x of posts) {
-    const f = x.k === 'ly' || x.k === 'dy' ? s.settings.fixed?.[x.k] : undefined;
-    if (g[x.k] || !f || !all.some((p) => p.id === f)) continue;
-    const who = 'Μόνιμος ' + x.label + ' ' + shortName(pm0.get(f)!);
-    // «Already in another post» is judged on its own: another reason must not hide it, or he would enter twice
-    const st =
-      dutyBlock(live(work), date, f, x, s.settings.lists) ||
-      monthBlock(work, date, f, idx) ||
-      alreadyOn(work, date, f, x.k);
-    if (st) {
-      fixedWarn.push(who + ': δεν μπήκε (' + st + ')');
-      continue;
-    }
-    const r = guardUnavailable(work, date, f, x.k, idx);
-    g[x.k] = f;
+  const put = (k: string, id: number) => {
+    g[k] = id;
     n++;
     setDay();
-    mark(f);
-    if (r) fixedWarn.push(who + ': μπήκε παρά τον κανόνα (' + r + ')');
-  }
+    mark(id);
+  };
+  const fixedWarn = placeFixed(s, date, g, idx, () => work, put);
   const fixed = fixedIds(s);
   const memo = new Map<string, number[]>();
   const mine = new Set<string>(); // the posts this fill put in (only these are moved in the repair)
@@ -102,33 +102,83 @@ export function fillDay(s: AppState, date: ISODate): { guards: Guards; n: number
       if (strict && x.kind === 'sk' && list.length) skNone.add(x.k);
       continue;
     }
-    g[x.k] = cand.id;
-    n++;
+    put(x.k, cand.id);
     mine.add(x.k);
-    setDay();
-    mark(cand.id);
   }
   n += repair(s, date, g, mine, order, people, fair, idx, fixed);
   if (s.rules.rotate !== false) balanceNums(s, date, g, mine, posts, idx);
   if (strict) strictTopUp(s, date, g, mine, order, people, fair, idx, fixed, mark, unmark);
   // holiday: posts nobody could take as all had done a holiday recently (Michael, 1/11: «γεμίζει με ειδοποίηση»)
-  const holWarn: string[] = [];
   const nHol =
     s.rules.noConsecHol && isHol(s.settings, date)
       ? fillAfterHoliday(s, date, g, mine, order, people, fair, idx, fixed, strict, mark)
       : 0;
   n += nHol;
-  if (nHol)
-    holWarn.push(
-      dm(date) +
-        ': ' +
-        (nHol === 1 ? 'μπήκε 1 που είχε' : 'μπήκαν ' + nHol + ' που είχαν') +
-        ' κάνει αργία πρόσφατα (δεν έφταναν οι υπόλοιποι)',
-    );
-  // empty posts and «no other choice» as they stayed after the repair
-  const pm = pm0;
+  const holWarn = nHol ? [holText(date, nHol)] : [];
+  // unit mode: a 2nd duty for someone who already has one today, only for posts left empty (all got one first)
+  if (twoMode(s) !== 'never')
+    n += duringSecondPass(() => secondPass(s, date, g, mine, order, people, fair, idx, fixed, strict, mark));
+  const { empty, warn } = emptyAndWarn(s, date, g, mine, order, skNone, [...fixedWarn, ...holWarn]);
+  return { guards: { ...s.guards, [date]: g }, n, empty, warn };
+}
+
+/**
+ * 1. The permanent Λ/Υ and Δ/Υ always enter the empty post (Michael, 18/10), and despite the rules (rest, weekend,
+ * days without duty, «Τι κάνει»), with a warning. Not only when a status holds him (leave, ΕΥ…) or he is already in
+ * another post: then the post is filled in the order, like all of them, and the warning says why.
+ * @returns the warnings; `put` writes the post into the day.
+ */
+function placeFixed(
+  s: AppState,
+  date: ISODate,
+  g: Record<string, number>,
+  idx: ReturnType<typeof dutyIndexOf>,
+  work: () => AppState,
+  put: (k: string, id: number) => void,
+): string[] {
+  const all = activePeople(s);
+  const warn: string[] = [];
+  const pm0 = personMap(s.people);
+  for (const x of postsOf(s.settings)) {
+    const f = x.k === 'ly' || x.k === 'dy' ? s.settings.fixed?.[x.k] : undefined;
+    if (g[x.k] || !f || !all.some((p) => p.id === f)) continue;
+    const who = 'Μόνιμος ' + x.label + ' ' + shortName(pm0.get(f)!);
+    // «Already in another post» is judged on its own: another reason must not hide it, or he would enter twice
+    const st =
+      dutyBlock(live(work()), date, f, x, s.settings.lists) ||
+      monthBlock(work(), date, f, idx) ||
+      alreadyOn(work(), date, f, x.k);
+    if (st) {
+      warn.push(who + ': δεν μπήκε (' + st + ')');
+      continue;
+    }
+    const r = guardUnavailable(work(), date, f, x.k, idx);
+    put(x.k, f);
+    if (r) warn.push(who + ': μπήκε παρά τον κανόνα (' + r + ')');
+  }
+  return warn;
+}
+
+/** Holiday: «dd/mm: μπήκαν N που είχαν κάνει αργία πρόσφατα» (Michael, 1/11: «γεμίζει με ειδοποίηση»). */
+const holText = (date: ISODate, nHol: number) =>
+  dm(date) +
+  ': ' +
+  (nHol === 1 ? 'μπήκε 1 που είχε' : 'μπήκαν ' + nHol + ' που είχαν') +
+  ' κάνει αργία πρόσφατα (δεν έφταναν οι υπόλοιποι)';
+
+/** The empty posts and the «no other choice» warnings as they stayed after the repair. */
+function emptyAndWarn(
+  s: AppState,
+  date: ISODate,
+  g: Record<string, number>,
+  mine: Set<string>,
+  order: Post[],
+  skNone: Set<string>,
+  warn: string[],
+): { empty: string[]; warn: string[] } {
+  const pm = personMap(s.people);
+  const fin: AppState = { ...s, guards: { ...s.guards, [date]: g } };
   const empty: string[] = [];
-  const warn: string[] = [...fixedWarn, ...holWarn];
   for (const x of order) {
     const pid = g[x.k];
     if (!pid) {
@@ -137,8 +187,11 @@ export function fillDay(s: AppState, date: ISODate): { guards: Guards; n: number
       continue;
     }
     if (!mine.has(x.k)) continue;
-    const lr = lastResort(live(s), date, pid, x, s.settings.lists) || statusWarn(s, date, pid);
+    const lr =
+      lastResort(live(s), date, pid, x, s.settings.lists) ||
+      statusWarn(s, date, pid) ||
+      secondDuty(fin, date, pid, x.k);
     if (lr) warn.push(shortName(pm.get(pid)!) + ' (' + x.label + '): ' + lr);
   }
-  return { guards: { ...s.guards, [date]: g }, n, empty, warn };
+  return { empty, warn };
 }

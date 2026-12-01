@@ -10,7 +10,8 @@
 import fs from 'fs';
 import path from 'path';
 import { dm, dow, pskDays, type ISODate } from '../../../shared/dates';
-import { frouraFile, isOutsAll, type AppState } from '../../../shared/domain';
+import { isOutsAll, type AppState } from '../../../shared/domain';
+import { fileNameOf, frouraName } from '../../../shared/fileNames';
 import type { ImerReq } from '../../../shared/imer';
 import type { LayoutSheet } from '../../../shared/layout';
 import type { Sig } from '../../../shared/sigs';
@@ -112,16 +113,9 @@ export async function produce(
           tabs,
           parts[0].sheet || (fr ? b.sheet : undefined),
         );
+    const when = { from: days[0], to: days[2], psk: true as const };
     return {
-      name:
-        (fr ? frouraFile(s.settings) : isOutsAll(s.settings) ? 'ΕΞΟΔΟΥΧΟΙ-ΔΥΝΑΜΗ ' : 'ΕΞΟΔΟΥΧΟΙ-ΠΑΡΑΜΕΝΟΝΤΕΣ ') +
-        'ΠΣΚ ' +
-        dm(days[0]).replace('/', '-') +
-        ' έως ' +
-        dm(days[2]).replace('/', '-') +
-        '-' +
-        days[2].slice(0, 4) +
-        '.xlsx',
+      name: fr ? frouraName(s.settings, s.settings.phase || 'sven', when) : fileNameOf(s.settings, 'outs', when),
       data,
       warnings: [...new Set(parts.flatMap((x) => x.warnings || []))],
     };

@@ -28,6 +28,7 @@ import { ctx, fail, runCmd } from '../commands';
 import { markSynced } from './binding';
 import { notReports, ovOf, sheetOf } from './book';
 import { notify } from './status';
+import { isUnit } from '../../../core/model/mode';
 
 /**
  * Personnel import: from the button (auto-detection) or from the Αρχεία Excel (with the user's mapping). Keeps the
@@ -47,6 +48,7 @@ export async function rosterPreview(
       book.sheets,
       { main: ovOf(b || undefined), posts: ovOf(src.posts, file), outside: ovOf(src.outside, file) },
       store.state.settings.lists,
+      isUnit(store.state.settings),
     );
     // e-mail, relative's e-mail, blood group from the sheet ΘΑΛΑΜΟΙ
     r.rows = withRoomExtras(r.rows, book.sheets, r.main, store.state.people, srcMeta.get('people')?.psnap);

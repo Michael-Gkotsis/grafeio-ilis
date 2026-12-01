@@ -14,6 +14,8 @@ import { unitOf } from '../model/settingsAccess';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import type { Report, RepKind, RepSplit } from '../model/reportTypes';
+import type { Settings } from '../model/settings';
+import { fileName } from '../forms/fileNames';
 import { splitOk } from './kinds';
 import type { Row } from './rowTypes';
 
@@ -69,16 +71,19 @@ export function groupsOf(
   return [...by.values()].sort(byGroup);
 }
 /**
- * The Excel file name of a form on day `d`: the name in capitals, forbidden characters replaced, the date as
- * dd-mm-yyyy.
+ * The Excel file name of a form on day `d`: the name in capitals, forbidden characters replaced, the date in the
+ * format of Ρυθμίσεις › Ονόματα αρχείων (default dd-mm-yyyy, e.g. 19-10-2026).
  */
-export const repFileName = (r: Pick<Report, 'name'>, d: ISODate) =>
-  upper(r.name || 'ΕΝΤΥΠΟ')
-    .replace(/[\\/:*?"<>|]/g, '-')
-    .trim() +
-  ' ' +
-  d.split('-').reverse().join('-') +
-  '.xlsx';
+export const repFileName = (r: Pick<Report, 'name'>, d: ISODate, st?: Pick<Settings, 'fileNames'>) =>
+  fileName(
+    st || {},
+    'report',
+    upper(r.name || 'ΕΝΤΥΠΟ')
+      .replace(/[\\/:*?"<>|]/g, '-')
+      .trim(),
+    d,
+    'xlsx',
+  );
 const baseName = (f?: string) => (f || '').split(/[\\/]/).pop() || '';
 /** The word for a split in the singular and the plural, for the text of the plan. */
 export const SPLIT_NOUN: Record<RepSplit, [string, string]> = {
@@ -105,7 +110,7 @@ export function outPlan(
       .map((g) => f(g) + ' (' + g.rows.length + ')')
       .join(', ') + (groups.length > 6 ? ' κ.ά.' : '');
   const one = SPLIT_NOUN[r.split || 'none'][0];
-  const file = repFileName(r, d);
+  const file = repFileName(r, d, s.settings);
   const parts = (page: boolean) =>
     (groups.length === 1 ? (page ? '1 σελίδα' : '1 φύλλο') : groups.length + (page ? ' σελίδες' : ' φύλλα')) +
     (page ? ', μία' : ', ένα') +

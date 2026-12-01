@@ -10,7 +10,7 @@
 //   is longer than 80 lines and stays one function in this PR.
 // Covering test: test/hkai.test.ts, test/hkai-auto.test.ts, test/print-layout.test.ts and the golden hashes of `npm run
 //   bench:golden`.
-import { dmyy, hkDate, type ISODate } from '../../../shared/dates';
+import { hkDate, type ISODate } from '../../../shared/dates';
 import { norm } from '../../../shared/text';
 import {
   hkOrgans,
@@ -35,6 +35,7 @@ import { who, unitWords } from './common';
 import { signSheets } from './sign';
 import { TemplateError } from './templateError';
 import { addHkRows, hkRowLabels, hkHead } from './hkaiRows';
+import { fileNameOf } from '../../../shared/fileNames';
 
 /** Columns per kind of impeded/absent (the keys of hkaiCounts). */
 const HK_KEYS = [
@@ -245,7 +246,7 @@ export async function fillHkai(
     warnings,
   );
   return {
-    name: reportOf(s.settings) + ' ' + dmyy(d).replace(/\//g, '.') + '.xlsx',
+    name: fileNameOf(s.settings, 'hkai', d),
     data: await wb.save(),
     warnings,
     layout,

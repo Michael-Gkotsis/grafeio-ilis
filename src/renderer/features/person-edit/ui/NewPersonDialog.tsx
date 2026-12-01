@@ -43,7 +43,7 @@ function newPersonFooter(m: NewPersonModel) {
 
 /** The line above the fields: who was added so far, or the link to the quick table. */
 function newPersonTop(m: NewPersonModel, onMany: (() => void) | undefined) {
-  const { done, toExcel, close } = m;
+  const { done, toExcel, close, unit } = m;
   return done.length > 0 ? (
     <Alert tone="info">
       <span>
@@ -54,7 +54,7 @@ function newPersonTop(m: NewPersonModel, onMany: (() => void) | undefined) {
   ) : (
     onMany && (
       <span className="note" style={{ margin: 0 }}>
-        Πολλοί μαζί, π.χ. στη νέα ΕΣΣΟ;{' '}
+        {unit ? 'Ήρθαν πολλοί μαζί;' : 'Πολλοί μαζί, π.χ. στη νέα ΕΣΣΟ;'}{' '}
         <Button variant="link" onClick={() => close(onMany)}>
           Γρήγορη εισαγωγή σε πίνακα
         </Button>

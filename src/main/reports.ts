@@ -444,7 +444,7 @@ export async function fillReport(
     }
     names.push(first, ...uniq.slice(1));
   }
-  const name = repFileName(r, d);
+  const name = repFileName(r, d, s.settings);
   return {
     name,
     data: await wb.save(),

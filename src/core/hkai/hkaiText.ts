@@ -24,6 +24,7 @@ import { hkWho, punGroupKey, punText } from '../statuses/punish';
 import { collator, upper } from '../lib/text';
 import { genitive } from '../lib/greek';
 import { HK } from '../model/unit';
+import { isUnit } from '../model/mode';
 import { live, cadreAbsOf, cadreLeaveKey, leaveName, leavePhrase, leaveTextOf } from '../people/kinds';
 import { rankTxt } from '../people/ranks';
 import type { UserLists } from '../model/lists';
@@ -235,9 +236,10 @@ export const movesOn = (s: AppState, field: 'inOn' | 'outOn', d: ISODate) =>
   s.people.filter((p) => p[field] === d).sort(byName);
 // the people who moved, and then whatever was written freely on the ΗΚΑΙ screen: «1. ΣΤΡ (ΠΖ) …: <reason>.»
 function moveLines(s: AppState, d: ISODate, field: 'inOn' | 'outOn', free: 'egr' | 'dia'): Line[] {
+  const unit = isUnit(s.settings); // unit mode: «ΗΡΘΕ ΑΠΟ <where from>» in the ΕΓΓΡΑΦΕΣ
   const out = numbered(
     movesOn(s, field, d).map((p) => {
-      const why = field === 'outOn' ? outReason(p) : '';
+      const why = field === 'outOn' ? outReason(p) : unit && p.came ? 'ΗΡΘΕ ΑΠΟ ' + p.came : '';
       return [{ t: personLine(p) + (why ? ': ' + upper(why.replace(/[.\s]+$/, '')) : '') + '.' }];
     }),
   );

@@ -17,6 +17,7 @@ import { dutyBlock } from './leaveHours';
 import { fixedIds, isFixed, postBy, postsOf } from './posts';
 import { isUnarmed, strictKeys, strictKeyTxt, strictTier } from './strictUnarmed';
 import { capBlock } from './whoDoes';
+import { secondDuty } from './twoPerDay';
 import type { DutyKind, Post } from '../model/duty';
 import type { AppState } from '../model/state';
 import { live } from '../people/kinds';
@@ -129,6 +130,8 @@ export function whyText(
     );
   }
   if (f.avg) parts.push('νέος: από μ.ό.');
+  const two = secondDuty(s, date, pid, k);
+  if (two) parts.push('⚠ ' + two);
   const ah = isFixed(s, pid, k) ? null : dutyAhead(s, date, pid);
   if (ah) parts.push('έχει ήδη υπηρεσία ' + dm(ah));
   if (s.rules.rotate !== false) {

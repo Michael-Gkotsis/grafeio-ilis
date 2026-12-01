@@ -51,9 +51,19 @@ const roomOf = (v: string) => {
   return m && +m[0] > 0 ? +m[0] : null;
 };
 
-/** A row as a new soldier for the `addPeople` command (`essos` is the ΕΣΣΟ the sergeant is adding to). */
-export function toNewPerson(r: QaRow, essos: string): NewPerson {
+/**
+ * A row as a new soldier for the `addPeople` command (`essos` is the ΕΣΣΟ the sergeant is adding to).
+ * @param extra unit mode: the date of entry, «Ήρθε από» and «Λόχος / Ίλη» for all rows
+ */
+export function toNewPerson(r: QaRow, essos: string, extra?: { inOn: string; came: string; sub?: string }): NewPerson {
   return {
+    ...(extra
+      ? {
+          inOn: extra.inOn,
+          ...(clean(extra.came) ? { came: clean(extra.came) } : {}),
+          ...(clean(extra.sub || '') ? { sub: clean(extra.sub!) } : {}),
+        }
+      : {}),
     rank: clean(r.rank),
     spec: clean(r.spec),
     last: clean(r.last),

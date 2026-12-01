@@ -14,6 +14,8 @@ import { awayText } from '../../../../shared/rules';
 import { HK } from '../../../../shared/unit';
 import { useToday } from '../model/useToday';
 import { endRows, todaySub, todayTasks } from '../model/view';
+import { isUnit } from '../../../../shared/mode';
+import { TodayMoves } from '../../../features/unit-moves';
 import { awayCard, endsCard, kolCard, newsCard, onboarding, returnsCard, tasksCard } from './TodayCards';
 
 /** The «Σήμερα» page. */
@@ -115,6 +117,7 @@ export function TodayScreen() {
       <div className="cols cols--b">
         {kol.man.length > 0 && kolCard(t)}
         {t.away.length > 0 && returnsCard(t)}
+        {isUnit(t.state.settings) && <TodayMoves />}
         {ends.length > 0 && endsCard(t, ends)}
         {t.news.length > 0 && newsCard(t)}
       </div>

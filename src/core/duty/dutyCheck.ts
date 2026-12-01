@@ -13,10 +13,11 @@ import { dutyIndexOf, monthBlock, seatlessOn } from './dutyIndex';
 import { holName, isHol } from './holidays';
 import { cadreOf, isEpop } from './indexes';
 import { dutyBlock } from './leaveHours';
-import { isFixed, postBy, postOf } from './posts';
+import { isFixed, postBy, postOf, postsOn } from './posts';
 import { outMinOn } from './presence';
 import { statusesFrom, statusesOf, untilTxt } from './statuses';
 import { capBlock } from './whoDoes';
+import { twoAllowedNow, twoFits, twoGapMin, twoMode } from './twoPerDay';
 import { postTxt } from '../model/blocks';
 import { KIND_NAME } from '../model/duty';
 import { DEFAULT_NUM_ROTS, type Rules } from '../model/dutyRules';
@@ -74,11 +75,23 @@ function numBlock(s: AppState, date: ISODate, pid: number, k: string, ds: Set<IS
 
 /**
  * Already in another post that day (or a duty without a post from Excel), whatever the other reasons; `k`: the post
- * being judged (it does not count).
+ * being judged (it does not count). Unit mode: a 2nd duty is fine without overlap and with the gap (twoPerDay.ts).
  */
 export function alreadyOn(s: AppState, date: ISODate, pid: number, k: string | null): string | null {
-  const o = postOf(s, date, pid, k || undefined);
-  if (o) return 'Ήδη ' + postTxt(o);
+  if (twoMode(s) !== 'never' && twoAllowedNow()) {
+    const me = k ? postBy(s, k) : undefined;
+    const gap = twoGapMin(s.rules);
+    const clash = postsOn(s, date, pid, k || undefined).find((o) => !me || !twoFits(me, o, gap));
+    if (clash)
+      return (
+        'Ήδη ' +
+        postTxt(clash) +
+        (me ? ' (ώρες που πέφτουν μαζί ή κενό κάτω από ' + (s.rules.twoGap ?? 2) + ' ώρες)' : '')
+      );
+  } else {
+    const o = postOf(s, date, pid, k || undefined);
+    if (o) return 'Ήδη ' + postTxt(o);
+  }
   const sl = seatlessOn(s, date, pid);
   return sl ? 'Ήδη ' + KIND_NAME[sl.kind].toLowerCase() + ' χωρίς θέση (από Excel)' : null;
 }

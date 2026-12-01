@@ -23,7 +23,8 @@ import { activePeople, personMap, seatMap } from '../duty/indexes';
 import { capBlock } from '../duty/whoDoes';
 import { dutyBlock, lastResort, statusWarn } from '../duty/leaveHours';
 import { hkaiCounts } from '../duty/hkaiCount';
-import { outBlock, outRoomsOn, ruleBlock } from '../duty/dutyCheck';
+import { alreadyOn, outBlock, outRoomsOn, ruleBlock } from '../duty/dutyCheck';
+import { secondDuty, twoMode } from '../duty/twoPerDay';
 import { postsOf } from '../duty/posts';
 import { seatlessOn } from '../duty/dutyIndex';
 import { statusesFrom, statusesOn } from '../duty/statuses';
@@ -93,12 +94,15 @@ export function frouraChecks(s: AppState, date: ISODate): Check[] {
     }
     // two posts, a status, an out: ⚠, not ✕; the user may have chosen it with a reason
     // (@decision Michael 17/10: never a full block)
-    if (seen.has(pid))
+    if (seen.has(pid)) {
+      // unit mode: a 2nd duty that fits (no overlap, with the gap) is ⚠ «2η υπηρεσία σήμερα»
+      const two = twoMode(s) !== 'never' && !alreadyOn(s, date, pid, x.k) ? secondDuty(s, date, pid, x.k) : null;
       out.push({
         level: 'warn',
-        text: name + ' είναι σε δύο θέσεις: ' + seen.get(pid) + ' και ' + x.label,
+        text: two ? name + ' (' + postTxt(x) + '): ' + two : name + ' είναι σε δύο θέσεις: ' + seen.get(pid) + ' και ' + x.label,
         go: 'guard',
       });
+    }
     seen.set(pid, x.label);
     const hard = dutyBlock(live(s), date, pid, x, s.settings.lists);
     if (hard) out.push({ level: 'warn', text: name + ' (' + postTxt(x) + '): ' + hard, go: 'guard' });

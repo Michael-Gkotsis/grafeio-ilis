@@ -59,6 +59,7 @@ export function Shell() {
               help={help}
               title={title}
               essos={info.essos}
+              unitN={info.unitN}
               hm={info.hm}
               clockTip={info.clockTip}
               lastUndo={info.lastUndo}

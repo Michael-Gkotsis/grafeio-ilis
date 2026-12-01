@@ -108,6 +108,31 @@ export function slotSpans(post: DutyPost): { start: number; end: number }[] {
   return r;
 }
 
+const twoIdx = new WeakMap<object, { start: number; end: number }[] | null>();
+
+/**
+ * The hours of a post in minutes from the midnight of the duty day, for the two duties of a unit: the shifts, else the
+ * hours of the post (before the start of the cycle = next day). null = unknown hours.
+ * @see test/unit-duties.test.ts
+ */
+export function twoSpans(post: Post): { start: number; end: number }[] | null {
+  const c = twoIdx.get(post);
+  if (c !== undefined) return c;
+  let r: { start: number; end: number }[] | null = slotSpans(post);
+  if (!r.length) {
+    r = null;
+    if (post.hrs) {
+      const [a, b] = timesIn(post.hrs);
+      if (a != null && b != null) {
+        const d = a < (post.cyc ?? 0) ? 1440 : 0;
+        r = [{ start: a + d, end: b + d + (b <= a ? 1440 : 0) }];
+      }
+    }
+  }
+  twoIdx.set(post, r);
+  return r;
+}
+
 /**
  * When a post starts and ends, in minutes from the midnight of the duty day: from the shifts (14:00-16:00, 22:00-00:00,
  * 06:00-08:00 -> 14:00 to 08:00 of the next day) or from the hours of the post («14:00 → 14:00»). null = unknown
@@ -142,10 +167,8 @@ export const fixedIds = (s: AppState) => new Set(Object.values(s.settings.fixed 
 
 const dayIdx = new WeakMap<object, Map<number, string[]>>();
 
-/** The post of someone on a day: an index person to posts per day object (called for every candidate in every post). */
-export const postOf = (s: AppState, date: ISODate, pid: number, exceptKey?: string): Post | undefined => {
-  const g = s.guards[date];
-  if (!g) return undefined;
+/** The post keys of a person in one day object, from an index person to posts kept per day object. */
+const keysOn = (g: Record<string, number>, pid: number): string[] | undefined => {
   let m = dayIdx.get(g);
   if (!m) {
     m = new Map();
@@ -156,7 +179,25 @@ export const postOf = (s: AppState, date: ISODate, pid: number, exceptKey?: stri
     }
     dayIdx.set(g, m);
   }
-  const ks = m.get(pid);
+  return m.get(pid);
+};
+
+/** The post of someone on a day (called for every candidate in every post). */
+export const postOf = (s: AppState, date: ISODate, pid: number, exceptKey?: string): Post | undefined => {
+  const g = s.guards[date];
+  if (!g) return undefined;
+  const ks = keysOn(g, pid);
   if (!ks) return undefined;
   return allPosts(s.settings).find((x) => x.k !== exceptKey && ks.includes(x.k));
+};
+
+/** All the other posts of a person on the same day (for the two duties of a unit, twoPerDay.ts). */
+export const postsOn = (s: AppState, date: ISODate, pid: number, exceptKey?: string): Post[] => {
+  const g = s.guards[date];
+  const ks = g && keysOn(g, pid);
+  if (!ks) return [];
+  return ks
+    .filter((k) => k !== exceptKey)
+    .map((k) => postBy(s, k))
+    .filter((x): x is Post => !!x);
 };

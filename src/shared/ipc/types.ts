@@ -237,8 +237,12 @@ export interface EssoStart {
   archiveRoot: string;
   newDir?: string;
   roster?: string;
+  rosterName?: string; // file name of the new empty Δυναμολόγιο (optional)
   unit?: Pick<Settings, 'unitKind' | 'unit' | 'unitName'>;
 }
+// «Νέο αρχείο…»: sheet: the sheet created; inRoster: it went into the Δυναμολόγιο as a sheet; found: Δυναμολόγιο had
+// such a table; sheets: the sheets that went together into the new Δυναμολόγιο
+export type NewFile = { ok: true; file: string; sheet: string; inRoster?: boolean; found?: boolean; sheets?: string[] };
 export type EssoResult = { ok: true; archive: string; dir: string; files: string[]; warnings: string[] } | Fail;
 
 // Forms: a template as the app found it (sheets, header row, columns, {TAGS})
@@ -337,12 +341,8 @@ export interface Api {
   srcPeople(b: SourceBinding): Promise<ImportPreview | Fail>;
   srcPlan(kind: ListKind): Promise<WritePreview | Fail>;
   srcWrite(kind: ListKind): Promise<{ ok: true; text: string; file: string } | Fail>;
-  // sheet: the sheet created; inRoster: it went into the Δυναμολόγιο as a sheet; found: Δυναμολόγιο had such a table
-  srcNewFile(
-    kind: ListKind,
-  ): Promise<
-    { ok: true; file: string; sheet: string; inRoster?: boolean; found?: boolean; sheets?: string[] } | Fail | null
-  >; // sheets: the sheets that went together into the new Δυναμολόγιο
+  // name: own file name (optional, else the default)
+  srcNewFile(kind: ListKind, name?: string): Promise<NewFile | Fail | null>;
   srcStatus(): Promise<{ sources: SourceStatus[]; forms: FormOut[] }>;
   onSources(cb: (st: { sources: SourceStatus[]; forms: FormOut[] }) => void): () => void;
   onBusy(cb: (b: ExcelBusy) => void): () => void;

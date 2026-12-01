@@ -19,6 +19,24 @@ export type UnitForm = {
   unitName: string;
 };
 
+/** Asks for a folder, starting at `def`; a picked folder goes to `set`. */
+const choose = async (def: string, set: (d: string) => void) => {
+  const d = await window.api.essoDir(def);
+  if (d) set(d);
+};
+
+/** «Διάλεξε Δυναμολόγιο»: reads the file the user picks; a failure shows in `err`. */
+const rosterPicker = (setErr: (s: string | null) => void, setRos: (r: ImportPreview) => void) => async () => {
+  const r = await window.api.essoRoster();
+  if (!r) return;
+  if (!r.ok) {
+    setErr(r.error);
+    return;
+  }
+  setErr(null);
+  setRos(r);
+};
+
 /**
  * Everything `NewEssoWizard` reads and calls.
  * @param info - what the main process knows about the archive and the Excel files
@@ -42,31 +60,20 @@ export function useNewEsso(info: EssoInfo, onDone: (r: EssoStarted) => void) {
   // The sergeant's own folder for the new ΕΣΣΟ; null means newRoot\<name>.
   const [dir, setDir] = useState<string | null>(null);
   const [ros, setRos] = useState<ImportPreview | null>(null);
+  // the file name of the new empty roster (optional)
+  const [rosName, setRosName] = useState('');
   const [ack, setAck] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const same = cur && cur.s === e.s && cur.y === e.y;
   const target = dir || joinDir(info.newRoot, essoName(e));
   const rosEsso = ros?.essos ? parseEsso(ros.essos) : null;
-  const choose = async (def: string, set: (d: string) => void) => {
-    const d = await window.api.essoDir(def);
-    if (d) set(d);
-  };
-  const pickRoster = async () => {
-    const r = await window.api.essoRoster();
-    if (!r) return;
-    if (!r.ok) {
-      setErr(r.error);
-      return;
-    }
-    setErr(null);
-    setRos(r);
-  };
+  const pickRoster = rosterPicker(setErr, setRos);
   const start = async () => {
     setBusy(true);
     setErr(null);
     try {
-      const r = await window.api.essoStart(essoStartArgs(e, root, dir, ros, u));
+      const r = await window.api.essoStart(essoStartArgs(e, root, dir, ros, u, rosName));
       if (!r.ok) {
         setErr(r.error);
         return;
@@ -80,6 +87,9 @@ export function useNewEsso(info: EssoInfo, onDone: (r: EssoStarted) => void) {
   };
   return {
     today,
+    settings: state.settings,
+    rosName,
+    setRosName,
     cur,
     step,
     setStep,

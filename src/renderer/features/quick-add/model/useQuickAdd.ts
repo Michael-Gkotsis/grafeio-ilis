@@ -18,7 +18,7 @@ import {
   type MutableRefObject,
 } from 'react';
 import { roomCfg, type Person } from '../../../../shared/domain';
-import { essoPersonTxt } from '../../../../shared/esso';
+import { essoChoices, isUnit, newEssoOf } from '../../../../shared/mode';
 import { listOf, optionsOf } from '../../../../shared/ranks';
 import {
   QA_COLS,
@@ -31,15 +31,36 @@ import {
   type QaKey,
   type QaRow,
 } from '../../../../shared/quickAdd';
-import { currentEssos } from '../../../../shared/rosterLists';
 import { siCombos } from '../../../../shared/si';
 import { useNav, useStore } from '../../../shared/model';
+import { missingOf } from '../../../shared/lib/missingOf';
 import { useToast } from '../../../shared/ui';
 import type { QaLists } from '../ui/QuickAddRow';
 import { LISTED, isCarried, loadDraft, range, saveDraft, withTail } from './draft';
 
 /** Which cell takes the focus after the next render. */
 type FocusAt = { r: number; c: number } | null;
+
+/** Unit mode: the ΕΣΣΟ choices and the date in, «Ήρθε από» and sub-unit for all rows. */
+export interface QuickAddUnit {
+  choices: string[];
+  /** ISODate. */
+  inOn: string;
+  setInOn: (s: string) => void;
+  came: string;
+  setCame: (s: string) => void;
+  sub: string;
+  setSub: (s: string) => void;
+}
+
+/** The unit mode fields for all rows (date in: today). */
+function useQuickAddUnit(people: Person[], today: string): QuickAddUnit {
+  const choices = useMemo(() => essoChoices(people, today), [people, today]);
+  const [inOn, setInOn] = useState<string>(today);
+  const [came, setCame] = useState('');
+  const [sub, setSub] = useState('');
+  return { choices, inOn, setInOn, came, setCame, sub, setSub };
+}
 
 /** State, lists and checks of the dialog. */
 export interface QuickAddData {
@@ -64,6 +85,11 @@ export interface QuickAddData {
   n: number;
   /** Rows that need a correction. */
   bad: number;
+  /** Unit mode on. */
+  unit: boolean;
+  uni: QuickAddUnit;
+  /** Unit mode: «Λείπει: …» for ΕΣΣΟ and date in; else ''. */
+  miss: string;
 }
 
 /** State hooks, in the order the component had them. */
@@ -71,14 +97,13 @@ export function useQuickAddData(): QuickAddData {
   const store = useStore();
   const toast = useToast();
   const nav = useNav();
-  const { state } = store;
-  const defEssos = useMemo(
-    () => (state.settings.essos ? essoPersonTxt(state.settings.essos) : currentEssos(state.people)),
-    [state.settings.essos, state.people],
-  );
+  const { state, today } = store;
+  const unit = isUnit(state.settings);
+  const defEssos = useMemo(() => newEssoOf(state.settings, state.people, today), [state.settings, state.people, today]);
   const [draft] = useState(loadDraft);
   const [rows, setRows] = useState<QaRow[]>(() => withTail(draft?.rows || []));
   const [essos, setEssos] = useState(draft?.essos || defEssos);
+  const uni = useQuickAddUnit(state.people, today);
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const focus = useRef<FocusAt>(null);
@@ -109,7 +134,16 @@ export function useQuickAddData(): QuickAddData {
   const errs = useMemo(() => checkRows(state.people, dRows), [state.people, dRows]);
   const n = rows.filter(isFilled).length;
   const bad = errs.filter(Boolean).length;
+  const miss = unit
+    ? missingOf([
+        ['ΕΣΣΟ', essos.trim()],
+        ['Ημερομηνία εισαγωγής', uni.inOn],
+      ])
+    : '';
   return {
+    unit,
+    uni,
+    miss,
     store,
     toast,
     nav,
@@ -184,13 +218,14 @@ const pasteRows = (rs: QaRow[], i: number, got: Partial<QaRow>[]): QaRow[] => {
 
 /** «Πρόσθεσε»: adds all filled rows in one command (one undo), clears the draft, and goes to the people list. */
 const saveOf = (d: QuickAddData, onClose: () => void) => async () => {
-  const { store, toast, nav, rows, essos, busy, setBusy, bad } = d;
+  const { store, toast, nav, rows, essos, busy, setBusy, bad, miss, unit, uni } = d;
   const { state, run, undoMark } = store;
   const list = rows.filter(isFilled);
-  if (!list.length || bad || busy) return;
+  if (!list.length || bad || busy || miss) return;
   setBusy(true);
+  const extra = unit ? { inOn: uni.inOn, came: uni.came, sub: uni.sub } : undefined;
   try {
-    const next = await run({ t: 'addPeople', people: list.map((r) => toNewPerson(r, essos)) }, false);
+    const next = await run({ t: 'addPeople', people: list.map((r) => toNewPerson(r, essos, extra)) }, false);
     if (!next) return;
     saveDraft([], essos);
     onClose();

@@ -133,7 +133,9 @@ export function registerSourcesWriteIpc() {
     notify();
     return r.ok ? { ok: true, text: r.text, file: r.file } : r;
   });
-  handle('srcNewFile', (_e, kind: ListKind) => createNew(kind));
+  handle('srcNewFile', (_e, kind: ListKind, name?: string) =>
+    createNew(kind, typeof name === 'string' ? name.slice(0, 120) : undefined),
+  );
   handle('srcStatus', async () => {
     retryPending();
     return statusAll();

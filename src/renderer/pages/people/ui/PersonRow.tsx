@@ -5,6 +5,7 @@
 //   same props, so a click on one row, or a scroll, redraws only the rows whose props changed.
 // Covering test: test/perf.test.ts (rows in the page), test/screens-main.test.ts (markup), test/notes.test.ts.
 import { memo, type CSSProperties, type KeyboardEvent } from 'react';
+import { dmy, dmyy } from '../../../../shared/dates';
 import { TYPES, plainName, type Person, type Status, type TypeKey } from '../../../../shared/domain';
 import { rankTxt, type UserLists } from '../../../../shared/ranks';
 import { siOf, siShort } from '../../../../shared/si';
@@ -31,6 +32,25 @@ export interface PersonRowProps {
   onOpen: (id: number) => void;
   narrow: boolean;
   nm: NoteMark | undefined;
+  /** Unit mode: the ΕΣΣΟ and «Ήρθε» cells after the room. */
+  unit?: boolean;
+  /** Unit mode: the «Λόχος/Ίλη» cell. */
+  withSub?: boolean;
+  /** Unit mode below 1600px: no «Πόστο» and «Ρόλος» cells. */
+  noPR?: boolean;
+}
+
+/** Unit mode cells: ΕΣΣΟ, «Ήρθε» (dd/mm/yy, with the full date and «από» in the tip) and the sub-unit. */
+function unitCells(p: Person, withSub: boolean | undefined) {
+  return (
+    <>
+      <span>{p.essos}</span>
+      <span className="num" data-tip={p.inOn ? dmy(p.inOn) + (p.came ? ' από ' + p.came : '') : undefined}>
+        {p.inOn ? dmyy(p.inOn) : ''}
+      </span>
+      {withSub && <span data-tip={p.sub && p.sub.length > 8 ? p.sub : undefined}>{p.sub || ''}</span>}
+    </>
+  );
 }
 
 /** A table row; Enter or a click opens the soldier's card. */
@@ -46,6 +66,9 @@ export const PersonRow = memo(function PersonRow({
   onOpen,
   narrow,
   nm,
+  unit,
+  withSub,
+  noPR,
 }: PersonRowProps) {
   const si = p.si ? siOf(p, lists).text : '';
   return (
@@ -77,8 +100,13 @@ export const PersonRow = memo(function PersonRow({
       <span className="num">{p.asm}</span>
       {!narrow && <span className="num">{p.phone}</span>}
       <span>{p.room ?? ''}</span>
-      <span data-tip={longTip(p.post)}>{p.post || ''}</span>
-      <span data-tip={longTip(p.role)}>{p.role || ''}</span>
+      {unit && unitCells(p, withSub)}
+      {!(unit && noPR) && (
+        <>
+          <span data-tip={longTip(p.post)}>{p.post || ''}</span>
+          <span data-tip={longTip(p.role)}>{p.role || ''}</span>
+        </>
+      )}
       <span data-tip={si !== siShort(si) ? si : undefined}>{siShort(si)}</span>
       <span>{p.dn ? '✓' : ''}</span>
     </div>

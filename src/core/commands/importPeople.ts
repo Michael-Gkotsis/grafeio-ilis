@@ -7,6 +7,7 @@
 //   folders.
 // Why: Match with ΑΣΜ, else with name + father name; the people keep their other fields.
 // Covering tests: test/roster-sync.test.ts.
+import { isUnit } from '../model/mode';
 import { OUT_NOTE, fullName, type Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { PKEYS, XKEYS, type PKey } from '../people/personal';
@@ -113,6 +114,13 @@ const ROSTER_FIELDS: [keyof ImportRow, string][] = [
   ['blood', 'ομάδα αίματος'],
 ];
 const rv = (v: unknown) => (v == null || v === '' ? '—' : v === true ? 'ναι' : v === false ? 'όχι' : String(v));
+// unit mode: ΕΣΣΟ, date of entry and Λόχος/Ίλη from the Δυναμολόγιο (only in unit mode, so the preview of a
+// training centre does not change)
+const UNIT_ROSTER_FIELDS: [keyof ImportRow, string][] = [
+  ['essos', 'ΕΣΣΟ'],
+  ['inOn', 'ημ. εισαγωγής'],
+  ['sub', 'λόχος'],
+];
 /**
  * What a personnel import would change for each person, for the preview (`ROSTER_FIELDS`; no IBAN/ΑΜΚΑ/ΑΦΜ numbers).
  */
@@ -129,7 +137,7 @@ export function rosterChanges(
     if (!ex) continue;
     const next = mergeRow(ex, r) as unknown as Record<string, unknown>;
     const cur = ex as unknown as Record<string, unknown>;
-    const what = ROSTER_FIELDS.filter(
+    const what = (isUnit(s.settings) ? [...ROSTER_FIELDS, ...UNIT_ROSTER_FIELDS] : ROSTER_FIELDS).filter(
       ([k]) =>
         (r[k] !== undefined || k === 'active') &&
         rv(cur[k] ?? (k === 'dn' ? false : null)) !== rv(next[k] ?? (k === 'dn' ? false : null)),

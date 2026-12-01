@@ -14,7 +14,8 @@ import { normGreek } from '../lib/text';
 import { KIND_NAME, type DutyKind } from '../model/duty';
 import type { AppState } from '../model/state';
 import type { SeatlessDuty } from '../model/records';
-import { readDuty } from '../duty/dutyCodes';
+import { readDuties } from '../duty/dutyCodes';
+import { isUnit } from '../model/mode';
 import type { RawSheet } from './roster';
 import { postBy } from '../duty/posts';
 import { seatMap } from '../duty/indexes';
@@ -65,6 +66,14 @@ export interface DutyMerge {
 const dutyLabel = (s: AppState, k: string | undefined, kind: DutyKind) =>
   k ? postBy(s, k)?.label || k : KIND_NAME[kind] + ' χωρίς θέση';
 const dkey = (d: ISODate, pid: number) => d + '|' + pid;
+/** Unit mode: a free second seat of someone who already has a seat today, when his Excel cell has two codes. */
+const secondSeat = (s: AppState, cells: DutyCell[], seats: string[], taken: Set<string>, e: DutyCell): boolean =>
+  !!seats.length &&
+  !!e.k &&
+  !seats.includes(e.k) &&
+  !taken.has(e.k) &&
+  isUnit(s.settings) &&
+  cells.filter((c) => c.pid === e.pid).length > 1;
 /**
  * Merges the cells of one day into the day of the app. The app is kept: what the Excel has and the app lacks comes in
  * (in its seat if it is free, otherwise without a seat); where they differ, the app's stays. The preview and the
@@ -93,6 +102,13 @@ export function mergeDuties(s: AppState, d: ISODate, cells: DutyCell[], seen?: S
   for (const e of cells) {
     const seats = Object.keys(g0).filter((k) => g0[k] === e.pid);
     const sl = log0.filter((x) => x.pid === e.pid);
+    // unit mode: the Excel has two codes in one cell and the app one: the second seat (free) comes in too
+    if (secondSeat(s, cells, seats, taken, e)) {
+      out.day.seats[e.k!] = e.pid;
+      taken.add(e.k!);
+      out.adds.push({ pid: e.pid, k: e.k, kind: e.kind, label: dutyLabel(s, e.k, e.kind) });
+      continue;
+    }
     if (seats.length || sl.length) {
       const same = e.k
         ? seats.includes(e.k) || (!seats.length && sl.some((x) => x.kind === e.kind))
@@ -238,7 +254,7 @@ export function planDuties(
     cols.forEach((c, i) => {
       if (i >= nDays) return;
       const raw = cellText((sheet.rows[row.r] || [])[c]);
-      const x = readDuty(raw, s.settings);
+      const x = readDuties(raw, s.settings); // unit mode: «Θ3/Μ2» = two duties
       if (x === 'unknown') {
         unk.set(normGreek(raw), raw);
         return;
@@ -246,7 +262,7 @@ export function planDuties(
       if (!x || x === 'abs') return;
       const d = month + '-' + String(i + 1).padStart(2, '0');
       const l = byDay.get(d) || [];
-      l.push({ pid: row.pid, ...x, raw: raw.trim() });
+      l.push(...x.map((y) => ({ pid: row.pid, ...y, raw: raw.trim() })));
       byDay.set(d, l);
     });
   plan.unknown = [...unk.values()];
