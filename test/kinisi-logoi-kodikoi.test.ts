@@ -130,7 +130,7 @@ describe('Κωδικοί στα πλέγματα', () => {
     for (const pid of [1, 4]) for (let d = 1; d <= 30; d++) expect(scr(s.people[pid - 1].last, d), pid + ' ' + d).toBe(cell(s.people[pid - 1].last, d));
     expect([4, 5, 8, 9].map(d => cell(s.people[0].last, d))).toEqual(['', 'ΣΧΟΛ', 'ΣΧΟΛ', '']);
     expect([4, 5, 8, 9].map(d => cell(s.people[3].last, d))).toEqual(['', '-', '-', '']);
-    expect(dayCell(s, live(s), 1, '2026-11-06', undefined, s.people[0])).toEqual({ text: 'ΣΧΟΛ', abs: true });
+    expect(dayCell(s, live(s), 1, '2026-11-06', undefined, s.people[0])).toEqual({ text: 'ΣΧΟΛ', abs: true, move: true });
   });
   it('E2: ο Έλεγχος δείχνει όσους ήταν σε δύναμη τον μήνα, με «-» τις μέρες που λείπουν', async () => {
     let s = mk(); s = run(s, { t: 'addMove', pid: 5, dir: 'out', why: 'ΜΕΤΑΘΕΣΗ', on: '2026-11-10' }, '2026-11-10');

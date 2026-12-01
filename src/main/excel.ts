@@ -83,7 +83,7 @@ export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
   const built = people.map((p, i) => {
     const x = per.get(p.id) || new Map<ISODate, V[]>(); let nDuty = 0;
     let hol = 0; const c: Record<string, number> = {}; const o: Record<string, number> = {};
-    const head: (string | number)[] = [i + 1, upperOrd(rankTxt(p)), upperOrd(p.last), upperOrd(p.first + fatherTxt(p))];
+    const head: (string | number)[] = [i + 1, upperOrd(rankTxt(p)), upperOrd(p.last), upperOrd(p.first + fatherTxt(p))]; const mv = new Set<number>();
     for (const d of days) {
       const v = x.get(d); const code = codeAt(p, d);
       if (code) {
@@ -93,9 +93,9 @@ export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
         nDuty += countOf(s.dutyOnce, d, p.cid ? onceKeyOfCadre(p.cid) : onceKeyOfPid(p.id), n);   // «Μετρά για 1»: η μέρα με 2+ υπηρεσίες μετρά μία
       }
       // υπηρεσία, αλλιώς λόγος απουσίας (Κ.Α, ΑΝ.ΑΔ, Ε.Υ…, ΠΡΟΑΝ.): ίδιος κανόνας με την οθόνη (shared/dayCell.ts)
-      head.push(dayCell(s, ls, p.id, d, code, p).text);
+      const dc = dayCell(s, ls, p.id, d, code, p); if (dc.move) mv.add(head.length); head.push(dc.text);
     }
-    return { head, room: p.room ?? '', nDuty, hol, c, o };
+    return { head, mv, room: p.room ?? '', nDuty, hol, c, o };
   });
   // στήλες υπηρεσιών στο τέλος: Θ, Μ, ΛΥ και οι δικές σου υπηρεσίες· ανάλογα με το έντυπο και το «μόνο όσες έχουν υπηρεσίες» (Ρυθμίσεις checkCols, Michael 1/12)
   const { onlyUsed } = checkColsOf(s.settings);
@@ -132,7 +132,8 @@ export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
       cell.alignment = al;
       if (j >= FIX.length && j < FIX.length + nd) {
         if (isHol(s.settings, days[j - FIX.length])) cell.fill = gray;
-        if (typeof v === 'string' && v.includes('.')) cell.font = { name: F, size: Math.max(6, Z - 2), italic: true, color: { argb: 'FF666666' } };
+        // πλάγια γκρι: λόγος απουσίας με τελεία (Κ.Α…) και ο κωδικός λόγου κίνησης (Michael, 1/12), όχι κωδικός υπηρεσίας
+        if (typeof v === 'string' && (v.includes('.') || r.mv.has(j))) cell.font = { name: F, size: Math.max(6, Z - 2), italic: true, color: { argb: 'FF666666' } };
         else if (v) cell.font = { ...FT.data, bold: true };
       }
     });
