@@ -13,6 +13,7 @@ import { ActiveFilter, DateBar, ExcelSheet, ExportButton, GoLink, PersonPicker, 
 import { useHeadPick } from '../headPick';
 import { mins, normTime } from '../../shared/hours';
 import { checkSheet } from '../sheets';
+import { checkColsOf, checkFormsOf } from '../../shared/checkCols';
 import { RealPreview } from '../realPreview';
 import { fileNameOf, frouraName } from '../../shared/fileNames';
 import { roomCfg, blockShape, groupKey, TYPES, KIND_LBL, KIND_NAME, OUTS_FMT, isOutsAll, PHASE_NAME, DEFAULT_NUM_ROTS, DEFAULT_STRICT_ORDER, blocksOf, everyBlock, dutyStartOf, phaseBase, phaseList, phaseName, fullName, shortName, unitOf, roomTxt, postTxt, type DutyKind, type OutsFmt, type Rules, type Person, type Phase, type Post, type Status, type TypeKey } from '../../shared/domain';
@@ -76,7 +77,7 @@ type DutyMonth = ReturnType<typeof useDutyMonth>;
 const MonthSelect = ({ m, width = '190px', small }: { m: DutyMonth; width?: string; small?: boolean }) => html`<${Select} className="ui-input" style=${{ flex: '0 0 ' + width, width, ...(small ? { height: '32px', fontSize: '13px' } : {}) }} aria-label="Μήνας" data-tip="Υπηρεσίες μόνο αυτού του μήνα· «Όλοι οι μήνες» μετρά και τις προηγούμενες υπηρεσίες" value=${m.allM ? '' : m.ym} onChange=${(e: any) => { const v = e.target.value; m.setAllM(!v); if (v) m.setYm(v); }}><option value="">Όλοι οι μήνες</option>${m.months.map(x => html`<option key=${x} value=${x}>${monLbl(x)}</option>`)}<//>`;
 
 function DutyCheck({ onOpen, m, onHand }: P) {
-  const { state, today } = useStore();
+  const { state, today, run } = useStore();
   const [q, setQ] = useState(''); const dq = useDeferredValue(q); const [hol, setHol] = useState(false); const [view, setView] = useState('list'); const [pvOpen, setPvOpen] = useState(false);
   // μέρες χωρίς υπηρεσία: από την τελευταία υπηρεσία του, όποιου μήνα (όχι μόνο του μήνα που βλέπεις)
   const allSt = dutyStats(state);
@@ -90,11 +91,23 @@ function DutyCheck({ onOpen, m, onHand }: P) {
     const on = new Set(postsOf(state.settings).map(p => fairKey(state, p)));
     for (const b of blocksOf(state.settings) || []) { const k = b.custom ? 'b:' + b.id : b.kind; if (b.hidden && !on.has(k) && [...st.values()].some(d => d.byKind[k])) on.add(k); }
     if ([...st.values()].some(d => d.log.some(e => e.kind === 'other' && !e.t))) on.add('other');
-    return [...on];
+    // «Όλα τα έντυπα» (Michael, 1/12): και οι υπηρεσίες των άλλων εντύπων (ΣΒΕΝ, ΣΠΕΝ, δικά σου), μία στήλη ανά όνομα
+    if (checkFormsOf(state.settings, 'list') === 'all') {
+      const seen = new Set([...on].map(k => (k.startsWith('b:') ? everyBlock(state.settings).find(b => 'b:' + b.id === k)?.name || '?' : KIND_LBL[k as DutyKind])));
+      for (const b of everyBlock(state.settings)) { const k = b.custom ? 'b:' + b.id : b.kind; if (!on.has(k) && !seen.has(b.custom ? b.name : KIND_LBL[b.kind])) { on.add(k); seen.add(b.custom ? b.name : KIND_LBL[b.kind]); } }
+    }
+    // «Μόνο όσες έχουν υπηρεσίες τον μήνα»: σε «Όλοι οι μήνες» όσες έχουν υπηρεσίες ποτέ
+    return [...on].filter(k => !checkColsOf(state.settings).onlyUsed || [...st.values()].some(d => d.byKind[k]));
   }, [state.settings, st]);
   const kindLbl = (k: string) => (k.startsWith('b:') ? everyBlock(state.settings).find(b => 'b:' + b.id === k)?.name || '?' : KIND_LBL[k as DutyKind]);
   // το πλέγμα διαβάζει μόνο υπηρεσίες, προσωπικό και ρυθμίσεις: δεν ξαναχτίζεται για άλλες αλλαγές (π.χ. εξοδούχοι, ιατρικά)
   const grid = useMemo(() => (view === 'grid' ? checkSheet(state, ym, dq.trim() ? new Set(searchPeople(state.people, dq).map(p => p.id)) : undefined) : null), [view, state.guards, state.dutyLog, state.people, state.settings, ym, dq]);
+  // επιλογές στηλών υπηρεσιών (λίστα, πλέγμα, Excel): μένουν στις Ρυθμίσεις (checkCols)· ό,τι δεν έχει επιλεγεί μένει όπως ήταν
+  const colsCfg = checkColsOf(state.settings);
+  const setCols = (v: { onlyUsed?: boolean; forms?: string }) => {
+    const n = { onlyUsed: colsCfg.onlyUsed || undefined, forms: colsCfg.forms, ...v }; const cc = { ...(n.onlyUsed ? { onlyUsed: true } : {}), ...(n.forms ? { forms: n.forms as 'active' | 'all' } : {}) };
+    run({ t: 'setSettings', settings: { checkCols: cc }, text: 'στήλες υπηρεσιών στον έλεγχο' }, false);
+  };
   // ταξινόμηση με κλικ στην επικεφαλίδα της στήλης (ξανά κλικ: αντίστροφα)
   const [sk, setSk] = useState<{ k: string; dir: number } | null>(null);
   const val = (r: P, k: string): number | string => (k === 'name' ? r.p.last + ' ' + r.p.first : k === 'total' ? r.d.total : k === 'hol' ? r.d.hol : k === 'last' ? r.d.last || '' : k === 'idle' ? r.idle : k === 'lim' ? (r.lim ? r.lim.n - (+r.lim.limit.split('+')[0]) : -1e9) : r.d.byKind[k] || 0);
@@ -108,11 +121,14 @@ function DutyCheck({ onOpen, m, onHand }: P) {
   const chkMin = 140 + kinds.length * 84 + 52 + 52 + 78 + 62 + (limOn ? 84 : 0);
   const chkHead = kinds.some(k => kindLbl(k).length > 9) ? 58 : 34;
   return html`<${Card} title="Έλεγχος υπηρεσιών" actions=${html`<${Button} size="sm" variant="outline" onClick=${onHand} data-tip="Γράψε πόσες υπηρεσίες έκανε ο καθένας τον μήνα που βλέπεις, ανά υπηρεσία" data-tip-side="left">✎ Γράψε με το χέρι…<//><${Badge} tone="ok" data-tip="Βγαίνει από το ημερολόγιο υπηρεσιών (ποιος, ποια μέρα, ποια θέση) (Κ-03)" data-tip-side="left">Ενημερώνεται αυτόματα<//>`}>
+    <div className="toolbar" style=${{ marginBottom: 0 }}>
+      <label className="rule" data-tip="Κρύψε τη στήλη υπηρεσίας που δεν έχει καμία υπηρεσία στον μήνα που βλέπεις («Όλοι οι μήνες»: καμία ποτέ)"><input type="checkbox" className="ui-check" checked=${colsCfg.onlyUsed} onChange=${(e: any) => setCols({ onlyUsed: e.target.checked || undefined })}/><span>Μόνο όσες έχουν υπηρεσίες τον μήνα</span></label>
+      <span className="note" style=${{ margin: 0 }}>Έντυπο:</span><${Segmented} value=${colsCfg.forms || (view === 'grid' ? '' : 'active')} onChange=${(v: string) => setCols({ forms: v })} items=${[{ value: 'active', label: 'Αυτό που ισχύει', tip: 'Στήλες μόνο των υπηρεσιών του εντύπου που ισχύει τώρα' }, { value: 'all', label: 'Όλα τα έντυπα', tip: 'Στήλες των υπηρεσιών όλων των εντύπων (ΣΒΕΝ, ΣΠΕΝ, δικά σου). Ισχύει και για το Excel' }]}/></div>
     <div className="toolbar"><${Segmented} value=${view} onChange=${setView} items=${[{ value: 'list', label: 'Λίστα' }, { value: 'grid', label: 'Μηνιαίο πλέγμα (Excel)' }]}/>
       ${view === 'grid' && html`<input type="search" className="ui-input" style=${{ width: '240px' }} aria-label="Αναζήτηση στο πλέγμα" placeholder="Όνομα (χωρίς τόνους) · Ctrl+F" value=${q} onChange=${(e: any) => setQ(e.target.value)}/><${MonthField} aria-label="Μήνας" style=${{ width: '170px' }} value=${ym} onChange=${(e: any) => { if (e.target.value) { setYm(e.target.value); setAllM(false); } }}/><${ExportButton} kind="check" date=${ym + '-01'} label=${'Έλεγχος υπηρεσιών ' + mon} size="sm"/><${Button} size="sm" variant="outline" onClick=${() => setPvOpen(true)} data-tip="Το ίδιο αρχείο που βγαίνει στο Excel, σε σελίδες όπως θα τυπωθεί">Προεπισκόπηση αρχείου<//>`}</div>
     ${pvOpen && html`<${Dialog} size="xl" title=${'Προεπισκόπηση · ' + fileNameOf(state.settings, 'check', { text: norm(mon) })} description="Είναι το ίδιο αρχείο που βγαίνει στο Excel (το πλέγμα εδώ πάνω φιλτράρεται, το αρχείο έχει πάντα όλους)." onClose=${() => setPvOpen(false)}
       footer=${html`<${Button} variant="outline" onClick=${() => setPvOpen(false)}>Κλείσε<//>`}><${RealPreview} req=${{ kind: 'check', date: ym + '-01' }} watch=${state}/><//>`}
-    ${view === 'grid' ? html`<${ExcelSheet} model=${grid} fileName=${fileNameOf(state.settings, 'check', { text: norm(mon) })} sheetName="ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ" meta="A4 οριζόντιο" footer="Γκρι στήλες: ΣΚ και αργίες, από το ημερολόγιο. Θ θαλαμοφύλακας · Μ μαγειρεία · ΛΥ Λ/Υ-Δ/Υ. Στο Excel γράφεται και ο λόγος απουσίας."/>` : html`<div>
+    ${view === 'grid' ? html`<${ExcelSheet} model=${grid} fileName=${fileNameOf(state.settings, 'check', { text: norm(mon) })} sheetName="ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ" meta="A4 οριζόντιο" footer="Γκρι στήλες: ΣΚ και αργίες, από το ημερολόγιο. Θ θαλαμοφύλακας · Μ μαγειρεία · ΛΥ Λ/Υ-Δ/Υ. Πλάγια γκρι: ο λόγος απουσίας (Κ.Α, ΑΝ.ΑΔ, Ε.Υ…), όπως στο Excel."/>` : html`<div>
     <div className="toolbar" style=${{ marginBottom: 0 }}><input type="search" className="ui-input" aria-label="Αναζήτηση στον έλεγχο" placeholder="Όνομα (χωρίς τόνους) · Ctrl+F" value=${q} onChange=${(e: any) => setQ(e.target.value)}/>
       <${MonthSelect} m=${m}/>
       <${Segmented} value=${hol ? 'hol' : 'all'} onChange=${(v: string) => { setSk(null); setHol(v === 'hol'); }} items=${[{ value: 'all', label: 'Σειρά δικαιοσύνης', tip: 'Περισσότερες μέρες χωρίς υπηρεσία, μετά λιγότερες συνολικά, μετά λιγότερες αργίες' }, { value: 'hol', label: 'Λιγότερες αργίες' }]}/><${ActiveFilter} parts=${[dq && '«' + dq + '»']} onClear=${() => setQ('')}/><span className="toolbar__count">${rows.length} άτομα</span></div>
