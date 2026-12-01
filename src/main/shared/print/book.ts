@@ -7,7 +7,7 @@
 //   reused by every layout request (Phase 4.8a, verbatim).
 // Covering test: test/print.test.ts, test/print-sheets.test.ts and test/perf.test.ts.
 import JSZip from 'jszip';
-import { texts } from '../excel/xlsx';
+import { parseDrawings, sniffImage, texts } from '../excel/xlsx';
 import { nowParts } from '../../../shared/dates';
 import { themeColors } from './colors';
 import { XErr, Unsupported, crit, parseFormula, toBool, toNum, toStr, type Arg, type Node, type Val } from './formula';
@@ -15,13 +15,17 @@ import { richOf, type Rich } from './richtext';
 import { parseSheet, type ParsedSheet } from './sheet';
 import { parseStyles, type Styles } from './styles';
 import { attr, key, num } from './xml';
+import type { Pic } from './types';
 
 /**
  * The opened workbook: sheets by name, shared strings, styles, and cell values with the simple formulas recalculated.
  * Open it with `Book.open`; sheets are parsed on first use (`load`) and their formula values are memoized per
  * instance.
  */
+// bigger pictures do not print (memory)
+const PIC_MAX = 4e6;
 export class Book {
+  private media = new Map<string, string | null>();
   private parsed = new Map<string, ParsedSheet>();
   private memo = new Map<string, Map<number, Val>>();
   private busy = new Set<string>();
@@ -75,6 +79,26 @@ export class Book {
     this.parsed.set(e.name, sh);
     if (e.name !== name) this.parsed.set(name, sh);
     return sh;
+  }
+  /** The pictures of a sheet, ready for the print (data URI); each file is read once per book; only PNG, JPEG, GIF. */
+  async pictures(sh: ParsedSheet): Promise<Pic[]> {
+    const e = this.sheets.find((x) => x.name === sh.name);
+    if (!e || !/<drawing\s/.test(sh.xml)) return [];
+    const out: Pic[] = [];
+    for (const p of await parseDrawings(this.zip, e.path, sh.xml)) {
+      // ordered await: one read per file, cached for the next sheet
+      if (!this.media.has(p.media)) this.media.set(p.media, await this.dataUri(p.media));
+      const uri = this.media.get(p.media);
+      if (uri) out.push({ ...p, uri });
+    }
+    return out;
+  }
+  private async dataUri(path: string): Promise<string | null> {
+    const f = this.zip.file(path);
+    if (!f) return null;
+    const b = await f.async('uint8array');
+    const mime = b.length <= PIC_MAX ? sniffImage(b) : null;
+    return mime ? 'data:' + mime + ';base64,' + Buffer.from(b.buffer, b.byteOffset, b.length).toString('base64') : null;
   }
   // all sheets the formulas refer to, before the (synchronous) calculation
   async loadRefs(sh: ParsedSheet) {

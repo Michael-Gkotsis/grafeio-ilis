@@ -17,9 +17,29 @@ import { outsSig2Of, sigsFor, sigsPage2, type Sig } from '../../../shared/sigs';
 import { blockOf } from '../../layout';
 import type { ExportResult, SheetPart, OutsLoc } from './types';
 import { signSheets } from './sign';
+import { headPart } from './headWrite';
 import { outsPlaces, dropStay } from './outsPlaces';
 import { DYN, allLines } from './outsAllLines';
 import { allSheet } from './outsAllSheet';
+
+type AllSheet = NonNullable<Awaited<ReturnType<typeof allSheet>>>;
+
+/** One sheet of «Όλη η δύναμη» for the signatures: a designed header (`headId`) in place of the head and date rows. */
+async function outsPart(
+  wb: Workbook,
+  s: AppState,
+  d: ISODate,
+  headId: string | null | undefined,
+  p: AllSheet,
+  key: string,
+  sg?: SheetPart['sigs'],
+): Promise<SheetPart> {
+  const dates = p.dateRef ? [p.dateRef] : [];
+  const o = { key, head: p.headRefs, dates, d, sigs: sg };
+  return (
+    await headPart(wb, p.ws, s, 'outs', headId, o, () => [blockOf(p.ws, 'head', p.headRefs), blockOf(p.ws, 'date', dates)])
+  ).part;
+}
 
 /**
  * Fills the Εξοδούχοι in the "Όλη η δύναμη" format (two sheets): finds the sheets (the outs sheet; the stay sheet that
@@ -33,6 +53,7 @@ export async function fillOutsAll(
   want: { outs?: string; stay?: string },
   sigs: Sig[] | null | undefined,
   warnings: string[],
+  headId?: string | null,
 ): Promise<ExportResult> {
   const place = s.settings.place;
   const [loc, stay0] = await outsPlaces(wb, want, place, DYN);
@@ -91,12 +112,7 @@ export async function fillOutsAll(
   if (!p1) return { name, data: await wb.save(), warnings, sheet: loc.sheet };
   if (!p2)
     warnings.push('Στο φύλλο «' + loc2.sheet + '» δεν βρέθηκαν οι επικεφαλίδες της λίστας: η ΔΥΝΑΜΗ δεν γράφτηκε');
-  const part = (p: NonNullable<typeof p1>, key: string, sg?: SheetPart['sigs']): SheetPart => ({
-    ws: p.ws,
-    key,
-    sigs: sg,
-    more: [blockOf(p.ws, 'head', p.headRefs), blockOf(p.ws, 'date', p.dateRef ? [p.dateRef] : [])],
-  });
+  const part = (p: AllSheet, key: string, sg?: SheetPart['sigs']) => outsPart(wb, s, d, headId, p, key, sg);
   // signatures: sheet 1 with the form's; sheet 2 with the same, none or its own (Settings > Υπογραφές > Εξοδούχοι)
   const mode = outsSig2Of(s.settings);
   const g2 =
@@ -108,8 +124,8 @@ export async function fillOutsAll(
             return { sigs: l, def: l };
           })()
         : undefined;
-  const parts: SheetPart[] = [part(p1, 'outs')];
-  if (p2) parts.push(part(p2, 'stay', g2));
+  const parts: SheetPart[] = [await part(p1, 'outs')];
+  if (p2) parts.push(await part(p2, 'stay', g2));
   const layout = await signSheets(wb, parts, s, 'outs', sigs, warnings);
   return {
     name,

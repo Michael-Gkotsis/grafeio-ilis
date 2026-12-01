@@ -14,6 +14,7 @@ import { strengthAt } from '../../../../shared/rules';
 import { filterStatus, type RosterFilter } from '../../../../shared/rosterLists';
 import { collator, normGreek } from '../../../../shared/text';
 import { UNIT } from '../../../../shared/unit';
+import { useHeadPick } from '../../../entities/doc-head';
 import { searchPeople } from '../../../entities/person';
 import { useRowH } from '../../../shared/lib/prefs';
 import { useNowMin } from '../../../shared/lib/clock';
@@ -60,6 +61,7 @@ function usePeopleBase() {
   const [saving, setSaving] = useState(false);
   const [adding, setAdding] = useState<false | 'one' | 'many'>(false);
   const [xl, setXl] = useState(false);
+  const hp = useHeadPick('roster');
   // από το τέλος της Νέας ΕΣΣΟ: ανοίγει κατευθείαν η γρήγορη εισαγωγή (και από το Ctrl+K)
   useEffect(() => {
     if (nav.params.quickAdd) {
@@ -68,7 +70,7 @@ function usePeopleBase() {
     }
   }, [nav.params.quickAdd]);
   const route = { filter, unit, room, date, sort, unitMode };
-  const dialogs = { saving, setSaving, adding, setAdding, xl, setXl };
+  const dialogs = { saving, setSaving, adding, setAdding, xl, setXl, hp };
   return { state, today, run, undoMark, nav, toast, mobile, q, setQ, dq, marks, ...route, ...dialogs };
 }
 

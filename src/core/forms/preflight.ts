@@ -99,7 +99,9 @@ export function frouraChecks(s: AppState, date: ISODate): Check[] {
       const two = twoMode(s) !== 'never' && !alreadyOn(s, date, pid, x.k) ? secondDuty(s, date, pid, x.k) : null;
       out.push({
         level: 'warn',
-        text: two ? name + ' (' + postTxt(x) + '): ' + two : name + ' είναι σε δύο θέσεις: ' + seen.get(pid) + ' και ' + x.label,
+        text: two
+          ? name + ' (' + postTxt(x) + '): ' + two
+          : name + ' είναι σε δύο θέσεις: ' + seen.get(pid) + ' και ' + x.label,
         go: 'guard',
       });
     }

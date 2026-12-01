@@ -9,6 +9,7 @@
 // Covering test: test/exports.test.ts (mergeFirstSheets), test/outs-all.test.ts and test/outs-fmt.test.ts
 //   (mergeSheets).
 import JSZip from 'jszip';
+import { resolveTarget, sheetRelsPath } from './drawings';
 import { attr, setAttr } from './refs';
 import { esc } from './text';
 import { Workbook } from './workbook';
@@ -23,6 +24,70 @@ export async function fitBook(buf: Buffer | Uint8Array): Promise<Buffer> {
   wb.widen = true;
   for (const n of wb.sheetNames()) (await wb.sheet(n)).markAll();
   return wb.save();
+}
+
+const DRAWING_CT = 'application/vnd.openxmlformats-officedocument.drawing+xml';
+const imageCt = (ext: string) => (ext === 'png' ? 'image/png' : ext === 'gif' ? 'image/gif' : 'image/jpeg');
+/** The sheet XML without other references (printer, comments); its drawing (if any) points at `rIdPic`. */
+const stripRefs = (s: string) =>
+  s
+    .replace(/<legacyDrawing\b[^>]*\/>/g, '')
+    .replace(/<drawing\b[^>]*\/>/g, (d) => d.replace(/\sr:id="[^"]*"/, ' r:id="rIdPic"'))
+    .replace(/\s(?!r:id="rIdPic")r:id="[^"]*"/g, '')
+    .replace(/\stabSelected="1"/g, '');
+
+/** Copies the pictures of a drawing (`dsrc` in zip `z`) into `base` with names from `tag`; returns the new rels. */
+async function carryMedia(z: JSZip, dsrc: string, base: JSZip, tag: string, ct: string) {
+  const drf = z.file(sheetRelsPath(dsrc));
+  if (!drf) return ct;
+  let dr = await drf.async('string');
+  let n = 0;
+  for (const m of [...dr.matchAll(/<Relationship\b[^>]*>/g)].map((q) => q[0])) {
+    const tg = attr(m, 'Target');
+    if (!tg || attr(m, 'TargetMode') === 'External') continue;
+    const ms = resolveTarget(dsrc, tg);
+    const mf = z.file(ms);
+    if (!mf) continue;
+    const np = `xl/media/${tag}_${n++}${ms.includes('.') ? ms.slice(ms.lastIndexOf('.')) : ''}`;
+    // ordered await: the file numbers follow the order of the relationships
+    base.file(np, await mf.async('nodebuffer'));
+    dr = dr.replace(m, setAttr(m, 'Target', '../media/' + np.split('/').pop()));
+    const ext = np.slice(np.lastIndexOf('.') + 1).toLowerCase();
+    if (!new RegExp('<Default\\b[^>]*Extension="' + ext + '"', 'i').test(ct))
+      ct = ct.replace(/(<Types\b[^>]*>)/, `$1<Default Extension="${ext}" ContentType="${imageCt(ext)}"/>`);
+  }
+  base.file(`xl/drawings/_rels/drawing_${tag}.xml.rels`, dr);
+  return ct;
+}
+
+/**
+ * The pictures of a sheet that comes from another file (ΠΣΚ: one file per day): its drawing and media are copied into
+ * `base` with new names, and the sheet gets its own rels with `<drawing r:id="rIdPic">`.
+ * @returns the sheet XML without other references (printer, comments) and the updated content types
+ */
+async function carryOver(z: JSZip, src: string, base: JSZip, path: string, tag: string, ct: string) {
+  const x = await z.file(src)!.async('string');
+  const rf = z.file(sheetRelsPath(src));
+  const rid = /<drawing\b[^>]*\sr:id="([^"]+)"/.exec(x)?.[1];
+  const none = { xml: stripRefs(x).replace(/<drawing\b[^>]*\/>/g, ''), ct };
+  if (!rf || !rid) return none;
+  const rel = [...(await rf.async('string')).matchAll(/<Relationship\b[^>]*>/g)]
+    .map((m) => m[0])
+    .find((r) => attr(r, 'Id') === rid);
+  const dsrc = rel && attr(rel, 'Target') ? resolveTarget(src, attr(rel, 'Target')!) : null;
+  const df = dsrc && z.file(dsrc);
+  if (!df || !dsrc) return none;
+  const dpath = `xl/drawings/drawing_${tag}.xml`;
+  base.file(dpath, await df.async('string'));
+  const ct2 = (await carryMedia(z, dsrc, base, tag, ct)).replace(
+    '</Types>',
+    `<Override PartName="/${dpath}" ContentType="${DRAWING_CT}"/></Types>`,
+  );
+  base.file(
+    sheetRelsPath(path),
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdPic" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing_${tag}.xml"/></Relationships>`,
+  );
+  return { xml: stripRefs(x), ct: ct2 };
 }
 
 /**
@@ -67,12 +132,10 @@ export async function mergeFirstSheets(bufs: Buffer[], names: string[], pick?: s
     )!;
     const src = target.startsWith('/') ? target.slice(1) : 'xl/' + target;
     // copy of the sheet without its own relations (printer, drawings): else references to nothing would remain
-    let x = (await z.file(src)!.async('string'))
-      .replace(/<drawing\b[^>]*\/>|<legacyDrawing\b[^>]*\/>/g, '')
-      .replace(/\sr:id="[^"]*"/g, '')
-      .replace(/\stabSelected="1"/g, '');
     const path = `xl/worksheets/sheet_m${i + 1}.xml`;
-    base.file(path, x);
+    const c1 = await carryOver(z, src, base, path, 'm' + (i + 1), ct);
+    ct = c1.ct;
+    base.file(path, c1.xml);
     maxId++;
     maxRid++;
     newSheets.push(
@@ -180,12 +243,10 @@ export async function mergeSheets(bufs: Buffer[], picks: string[][], names: stri
         'Target',
       )!;
       const src = target.startsWith('/') ? target.slice(1) : 'xl/' + target;
-      const x = (await z.file(src)!.async('string'))
-        .replace(/<drawing\b[^>]*\/>|<legacyDrawing\b[^>]*\/>/g, '')
-        .replace(/\sr:id="[^"]*"/g, '')
-        .replace(/\stabSelected="1"/g, '');
       const path = `xl/worksheets/sheet_m${i + 1}_${j + 1}.xml`;
-      base.file(path, x);
+      const c2 = await carryOver(z, src, base, path, `m${i + 1}_${j + 1}`, ct);
+      ct = c2.ct;
+      base.file(path, c2.xml);
       maxId++;
       maxRid++;
       newSheets.push(

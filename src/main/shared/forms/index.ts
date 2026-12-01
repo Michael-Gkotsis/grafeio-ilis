@@ -22,6 +22,6 @@ export { fillHkai } from './hkai';
 export { allLines } from './outsAllLines';
 export { fillOuts } from './outs';
 export { outsNote } from './outsNote';
-export { signMade, signSheets, sigsOf } from './sign';
+export { designMade, signMade, signSheets, sigsOf } from './sign';
 export { TemplateError } from './templateError';
 export type { ExportResult, MadeMark, SheetPart } from './types';

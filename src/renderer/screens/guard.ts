@@ -9,7 +9,7 @@ import { ARM_MAX, armMargin } from '../../shared/armed';
 import { RULE_TXT, strictOrderTxt, strictTxt } from '../../shared/rulesText';
 import { useNav, useStore, searchPeople } from '../store';
 import { ActiveFilter, DateBar, ExcelSheet, ExportButton, GoLink, PersonPicker, PrintButton, SigsButton, TemplateNote, TimeField, MonthField, useExport, useExportBusy } from '../common';
-import { normTime } from '../../shared/hours';
+import { normTime } from '../../shared/hours'; import { useHeadPick } from '../entities/doc-head';
 import { frouraSheet, checkSheet } from '../sheets';
 import { fileNameOf, frouraName } from '../../shared/fileNames';
 import { blockShape, groupKey, TYPES, KIND_LBL, KIND_NAME, isOutsAll, DEFAULT_NUM_ROTS, DEFAULT_STRICT_ORDER, blocksOf, everyBlock, dutyStartOf, phaseName, fullName, shortName, postTxt, type DutyKind, type Rules, type Person, type Phase, type Post, type TypeKey } from '../../shared/domain';
@@ -258,7 +258,7 @@ export function RulesDialog({ onClose, onTab, onFixed }: P) {
 
 export function GuardScreen() {
   const { state, run, today, tomorrow, undoMark } = useStore(); const toast = useToast(); const nav = useNav(); const mobile = useMedia('(max-width: 767px)');
-  const ex = useExport(); const xb = useExportBusy();
+  const ex = useExport(); const xb = useExportBusy(); const hpF = useHeadPick('froura'); const hpPf = useHeadPick('froura'); const hpPo = useHeadPick('outs');
   const date = nav.params.guardDate || tomorrow; const setDate = (d: string) => nav.set({ guardDate: d });
   const [tab, setTab] = useState('posts'); const [rules, setRules] = useState(false); const fr = useFillRooms();
   // από το Ctrl+K: ανοίγει κατευθείαν μια καρτέλα ή τους Κανόνες
@@ -334,7 +334,7 @@ export function GuardScreen() {
     setSkipped({ ...skipped, [k]: skip });
     await assign(k, pid, cur);
   }, [date, state, skipped]);
-  const exportX = () => ex('froura', date, 'η κατάσταση υπηρεσιών');
+  const exportX = () => ex('froura', date, 'η κατάσταση υπηρεσιών', false, undefined, hpF.take());
   // ΠΣΚ: όταν η μέρα είναι Παρασκευή, Σάββατο ή Κυριακή
   const psk = [5, 6, 0].includes(parseD(date).getDay()) ? pskDays(date) : null;
   const pskEmpty = (d: string) => posts.filter(x => !(state.guards[d] || {})[x.k]).length;
@@ -388,7 +388,7 @@ export function GuardScreen() {
     ${printed && html`<${Alert} tone="info"><span>Βγήκε Excel για αυτή τη μέρα στις <b>${printed}</b>. Αν αλλάξεις κάτι, βγάλ' το ξανά.</span><//>`}
     <div ref=${sentinel} aria-hidden="true"></div>
     <div className=${cx('guard__bar', stuck && 'is-stuck')}><span className="gb-stuck"><b>${dow(date)} ${dm(date)}</b></span><${PhaseSelect} value=${phase} onChange=${(v: Phase) => run({ t: 'setPhase', phase: v })} prefix="ΦΡΟΥΡΑ "/>${empty.length ? html`<${Badge} tone="bad">${empty.length} κενές από ${posts.length}<//>` : html`<${Badge} tone="ok">Πλήρης<//>`}${!locked && empty.length > 0 && html`<${Button} size="sm" variant="outline" className="gb-keep" onClick=${nextEmpty} data-tip="Πάει στην επόμενη κενή θέση και ανοίγει την επιλογή ατόμου (πλήκτρο Ν)">Επόμενη κενή<//>`}
-      <span className="gb-stuck"><${Button} size="sm" disabled=${!!afWhy} why=${afWhy} onClick=${autofill}>Αυτόματη συμπλήρωση${fr.tag}<//><${Button} size="sm" variant="outline" disabled=${!!xb} onClick=${exportX}>${xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}<//></span>
+      <span className="gb-stuck"><${Button} size="sm" disabled=${!!afWhy} why=${afWhy} onClick=${autofill}>Αυτόματη συμπλήρωση${fr.tag}<//>${hpF.nodeAt('bar')}<${Button} size="sm" variant="outline" disabled=${!!xb} onClick=${exportX}>${xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}<//></span>
       <span className="guard__rules">${isHol(state.settings, date) && html`<${Badge} tone="warn" data-tip="Μετρά ως αργία στον έλεγχο υπηρεσιών">Αργία: ${holName(state.settings, date)}<//>`}</span>
       <span className="gb-mon"><span className="gb-mon__lbl" data-tip="Από ποιον μήνα μετρά τις υπηρεσίες (στήλη Είδ./Σύν. και σειρά)">Μετρά:</span><${MonthSelect} m=${mon} width="150px" small=${true}/></span><${Button} variant="outline" size="sm" onClick=${() => setAddOpen(true)} data-tip="Π.χ. σκοπιά, πύλη, ΤΑΕ. Μπαίνει στο έντυπο σε δική της γραμμή.">+ Νέα υπηρεσία<//></div>
     ${clearAsk && html`<${Dialog} role="alertdialog" title=${'Να αδειάσει η ' + dow(date) + ' ' + dm(date) + ';'} onClose=${() => setClearAsk(false)}
@@ -396,8 +396,8 @@ export function GuardScreen() {
       <p style=${{ margin: 0 }}>Βγαίνουν και οι <b>${Object.values(g).filter(Boolean).length}</b> από τις θέσεις αυτής της μέρας (μένουν κενές). Μπορείς να το αναιρέσεις αμέσως μετά.</p><//>`}
     ${psk && html`<div className="psk"><div><b>Φρουρά ΠΣΚ</b><small>${psk.map(d => dow(d) + ' ' + dm(d) + ': ' + (pskEmpty(d) ? pskEmpty(d) + ' κενές' : 'πλήρης')).join(' · ')}</small></div>
       <span className="psk__acts"><${Button} size="sm" variant="outline" disabled=${!people.length || psk.every(d => !pskEmpty(d)) || psk.some(d => d < today && !unlocked[d])} why=${!people.length ? 'Δεν υπάρχουν στρατιώτες στο Δυναμολόγιο' : psk.every(d => !pskEmpty(d)) ? 'Δεν υπάρχουν κενές θέσεις στο ΠΣΚ' : 'Μια μέρα του ΠΣΚ πέρασε: ξεκλείδωσέ τη πρώτα'} onClick=${async () => { if (await run({ t: 'autofillRange', dates: psk.filter(d => pskEmpty(d)), ...fr.arg }, false)) { fr.reset(); toast({ text: 'Συμπληρώθηκε το ΠΣΚ ' + dm(psk[0]) + '–' + dm(psk[2]) + fr.from + ', μία μέρα μετά την άλλη, με τους κανόνες και ανάμεσά τους.', actions: [undoMark()] }); } }} data-tip="Γεμίζει Παρασκευή, Σάββατο και Κυριακή μαζί. Οι κανόνες (ανάπαυση, νούμερα, ΣΚ) ισχύουν και ανάμεσα στις τρεις μέρες.">Συμπλήρωση ΠΣΚ${fr.tag}<//>
-      <${Button} size="sm" variant="outline" disabled=${!!xb} onClick=${() => ex('frouraPsk', psk[0], 'η ΦΡΟΥΡΑ του ΠΣΚ')} data-tip="Ένα Excel με τρία φύλλα: Παρ, Σαβ, Κυρ">${xb === 'frouraPsk' ? 'Δημιουργία…' : 'Excel ΠΣΚ'}<//>
-      <${Button} size="sm" variant="ghost" disabled=${!!xb} onClick=${() => ex('outsPsk', psk[0], 'οι εξοδούχοι του ΠΣΚ')} data-tip=${'Εξοδούχοι' + (isOutsAll(state.settings) ? ' (όλη η δύναμη)' : '-παραμένοντες') + ' για τις τρεις μέρες, ένα φύλλο ανά μέρα' + (isOutsAll(state.settings) ? ' (στην «Όλη η δύναμη» δύο: σελίδα 1 οι εξοδούχοι, σελίδα 2 η υπόλοιπη δύναμη)' : '') + '. Η μορφή αλλάζει από τους Εξοδούχους.'}>${xb === 'outsPsk' ? 'Δημιουργία…' : 'Εξοδούχοι ΠΣΚ'}<//></span></div>`}
+      ${hpPf.nodeAt('psk')}<${Button} size="sm" variant="outline" disabled=${!!xb} onClick=${() => ex('frouraPsk', psk[0], 'η ΦΡΟΥΡΑ του ΠΣΚ', false, undefined, hpPf.take())} data-tip="Ένα Excel με τρία φύλλα: Παρ, Σαβ, Κυρ">${xb === 'frouraPsk' ? 'Δημιουργία…' : 'Excel ΠΣΚ'}<//>
+      ${hpPo.nodeAt('psk')}<${Button} size="sm" variant="ghost" disabled=${!!xb} onClick=${() => ex('outsPsk', psk[0], 'οι εξοδούχοι του ΠΣΚ', false, undefined, hpPo.take())} data-tip=${'Εξοδούχοι' + (isOutsAll(state.settings) ? ' (όλη η δύναμη)' : '-παραμένοντες') + ' για τις τρεις μέρες, ένα φύλλο ανά μέρα' + (isOutsAll(state.settings) ? ' (στην «Όλη η δύναμη» δύο: σελίδα 1 οι εξοδούχοι, σελίδα 2 η υπόλοιπη δύναμη)' : '') + '. Η μορφή αλλάζει από τους Εξοδούχους.'}>${xb === 'outsPsk' ? 'Δημιουργία…' : 'Εξοδούχοι ΠΣΚ'}<//></span></div>`}
     <div className="gtable">
       <div className="gtable__head post" aria-hidden="true"><span>Θέση · ώρες</span><span>Ποιος</span><span data-tip=${'Υπηρεσίες αυτού του είδους / σύνολο · ' + (mon.allM ? 'όλοι οι μήνες, μαζί με τις προηγούμενες' : monLbl(mon.ym)) + ' (αλλάζει από τον μήνα πάνω δεξιά)'}>Είδ./Σύν.</span><span></span></div>
       ${blocks.filter(b => !b.hidden).map(b => { const ps = posts.filter(x => x.block === b.id); const emp = ps.filter(x => !g[x.k]).length; const open = fold[b.id] ?? emp > 0;
@@ -439,13 +439,13 @@ export function GuardScreen() {
     <section className="xlcard">
       <h2 className="xlcard__hd">Excel</h2>
       <p><span className="mono">${fileName}</span> · A4 οριζόντιο. ${empty.length ? 'Με ' + empty.length + (empty.length === 1 ? ' κενή γράφεται' : ' κενές γράφεται') + ' «ΚΕΝΗ».' : 'Πλήρες.'}</p>
-      <${Button} variant="outline" onClick=${() => setPreview(true)}>Προεπισκόπηση<//>
-      <${PrintButton} kind="froura" date=${date} label="η κατάσταση υπηρεσιών"/>
-      <${SigsButton} kind="froura" date=${date} label="η κατάσταση υπηρεσιών"/>
+      <${Button} variant="outline" onClick=${() => setPreview(true)}>Προεπισκόπηση<//>${hpF.node}
+      <${PrintButton} kind="froura" date=${date} label="η κατάσταση υπηρεσιών" take=${hpF.take}/>
+      <${SigsButton} kind="froura" date=${date} label="η κατάσταση υπηρεσιών" headId=${hpF.headId} take=${hpF.take}/>
       <${TemplateNote} ids=${['froura', 'check']}/>
     </section>
   </div>`;
-  const xl = html`<div className="guard__xl">${sheet()}<div className="toolbar" style=${{ marginTop: '10px' }}><${Button} disabled=${!!xb} onClick=${exportX}>${xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}<//><${PrintButton} kind="froura" date=${date} label="η κατάσταση υπηρεσιών" variant="outline"/><${SigsButton} kind="froura" date=${date} label="η κατάσταση υπηρεσιών"/></div><${TemplateNote} ids=${['froura', 'check']}/></div>`;
+  const xl = html`<div className="guard__xl">${sheet()}<div className="toolbar" style=${{ marginTop: '10px' }}>${hpF.node}<${Button} disabled=${!!xb} onClick=${exportX}>${xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}<//><${PrintButton} kind="froura" date=${date} label="η κατάσταση υπηρεσιών" variant="outline" take=${hpF.take}/><${SigsButton} kind="froura" date=${date} label="η κατάσταση υπηρεσιών" headId=${hpF.headId} take=${hpF.take}/></div><${TemplateNote} ids=${['froura', 'check']}/></div>`;
   const check = html`<${DutyCheck} onOpen=${nav.openPerson} m=${mon}/>`;
   const skipN = useMemo(() => state.people.reduce((n, p) => n + (p.skips?.filter(k => k.to >= today).length || 0), 0), [state.people, today]);   // ισχύουν τώρα ή έρχονται
   const whoTab = html`<${WhoDoes} key=${who.n} date=${date} pid=${who.pid}/>`;
@@ -454,12 +454,12 @@ export function GuardScreen() {
   const emptyOn = (d: string) => { const gd = state.guards[d] || {}; let n = 0; for (const x of posts) if (!gd[x.k]) n++; return n; };
   return html`<div>
     <${PageHeader} title=${'Υπηρεσίες ' + DOW_GEN[parseD(date).getDay()] + ' ' + dm(date)} sub=${html`Κύκλος <b className="mono-lg">${dow(date)} ${dm(date)} ${dutyStartOf(state.settings)} → ${dow(addDays(date, 1))} ${dm(addDays(date, 1))} ${dutyStartOf(state.settings)}</b>`}>
-      <div className="page-head__acts"><${Button} variant="outline" onClick=${() => setRules(true)} data-tip=${'Ισχύουν: ' + RULE_TXT(state.rules, state.settings)}>Κανόνες<//><label className="strict-sw" data-tip=${strictTxt(state.rules, state.settings) + (opState(state) ? ' Τώρα: ' + opState(state) + '.' : '')} data-tip-side="bottom"><input type="checkbox" className="ui-check" checked=${!!state.rules.strictUnarmed} onChange=${async (e: any) => { const on = e.target.checked; const nr = { ...state.rules, strictUnarmed: on }; if (await run({ t: 'setRules', rules: nr, text: RULE_TXT(nr, state.settings) }, false)) toast({ text: 'Αυστηρά Άοπλοι: ' + (on ? 'ανοιχτό. Ισχύει στην αυτόματη συμπλήρωση και στο «Επόμενος».' : 'κλειστό, κανονική σειρά.') }); }}/>Αυστηρά Άοπλοι</label><${Button} disabled=${!!afWhy} why=${afWhy} onClick=${autofill} data-tip="Γεμίζει τις κενές θέσεις μόνο με όσους επιτρέπουν οι κανόνες. Σειρά: αργίες (Πέμπτη-Παρασκευή κρατά στην άκρη όσους χρωστάνε ΣΚ), μέρες χωρίς υπηρεσία, λιγότερες υπηρεσίες· από όσους είναι η σειρά τους, η υπηρεσία πάει σε όποιον δεν την έχει κάνει (εναλλαγή υπηρεσιών), μετά κλήρωση. Λεπτομέρειες στο «Κανόνες»." data-tip-side="left">Αυτόματη συμπλήρωση${fr.tag}<//><${Button} variant="ghost" size="sm" className="rooms-btn" onClick=${() => fr.open()} data-tip="Προαιρετικά: η επόμενη αυτόματη συμπλήρωση (της μέρας ή του ΠΣΚ) παίρνει μόνο από όσους θαλάμους διαλέξεις. Δεν αποθηκεύεται.">${fr.onlyRooms.length ? 'Θάλαμοι: ' + fr.lbl : 'Θάλαμοι…'}<//>${!mobile && html`<${Button} variant="outline" disabled=${!!xb} onClick=${exportX}>${xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}<//>`}</div><//>
+      <div className="page-head__acts"><${Button} variant="outline" onClick=${() => setRules(true)} data-tip=${'Ισχύουν: ' + RULE_TXT(state.rules, state.settings)}>Κανόνες<//><label className="strict-sw" data-tip=${strictTxt(state.rules, state.settings) + (opState(state) ? ' Τώρα: ' + opState(state) + '.' : '')} data-tip-side="bottom"><input type="checkbox" className="ui-check" checked=${!!state.rules.strictUnarmed} onChange=${async (e: any) => { const on = e.target.checked; const nr = { ...state.rules, strictUnarmed: on }; if (await run({ t: 'setRules', rules: nr, text: RULE_TXT(nr, state.settings) }, false)) toast({ text: 'Αυστηρά Άοπλοι: ' + (on ? 'ανοιχτό. Ισχύει στην αυτόματη συμπλήρωση και στο «Επόμενος».' : 'κλειστό, κανονική σειρά.') }); }}/>Αυστηρά Άοπλοι</label><${Button} disabled=${!!afWhy} why=${afWhy} onClick=${autofill} data-tip="Γεμίζει τις κενές θέσεις μόνο με όσους επιτρέπουν οι κανόνες. Σειρά: αργίες (Πέμπτη-Παρασκευή κρατά στην άκρη όσους χρωστάνε ΣΚ), μέρες χωρίς υπηρεσία, λιγότερες υπηρεσίες· από όσους είναι η σειρά τους, η υπηρεσία πάει σε όποιον δεν την έχει κάνει (εναλλαγή υπηρεσιών), μετά κλήρωση. Λεπτομέρειες στο «Κανόνες»." data-tip-side="left">Αυτόματη συμπλήρωση${fr.tag}<//><${Button} variant="ghost" size="sm" className="rooms-btn" onClick=${() => fr.open()} data-tip="Προαιρετικά: η επόμενη αυτόματη συμπλήρωση (της μέρας ή του ΠΣΚ) παίρνει μόνο από όσους θαλάμους διαλέξεις. Δεν αποθηκεύεται.">${fr.onlyRooms.length ? 'Θάλαμοι: ' + fr.lbl : 'Θάλαμοι…'}<//>${hpF.nodeAt('hd')}${!mobile && html`<${Button} variant="outline" disabled=${!!xb} onClick=${exportX}>${xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}<//>`}</div><//>
     <div className="guard__days"><${DateBar} value=${date} onChange=${setDate} days=${[0, 1, 2, 3, 4, 5, 6].map(i => addDays(today, i))} count=${emptyOn}/></div>
     <div style=${{ marginBottom: '14px' }}><${Tabs} value=${cur} onChange=${setTab} items=${tabs}/></div>
     ${cur === 'skips' ? html`<${SkipsView} onPerson=${setProf}/>` : cur === 'who' ? whoTab : mobile ? (cur === 'posts' ? left : cur === 'check' ? check : xl) : (cur === 'posts' ? html`<div className="guard">${left}${side}</div>` : check)}
     ${preview && html`<${Dialog} size="xl" title=${'Προεπισκόπηση · ' + fileName} description="Ό,τι βλέπεις εδώ βγαίνει ίδιο στο Excel." onClose=${() => setPreview(false)}
-      footer=${html`<${Button} variant="outline" onClick=${() => setPreview(false)}>Κλείσε<//><${PrintButton} kind="froura" date=${date} label="η κατάσταση υπηρεσιών" variant="outline"/><${Button} disabled=${!!xb} onClick=${exportX}>${xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}<//>`}>${sheet()}<//>`}
+      footer=${html`<${Button} variant="outline" onClick=${() => setPreview(false)}>Κλείσε<//><${PrintButton} kind="froura" date=${date} label="η κατάσταση υπηρεσιών" variant="outline" take=${hpF.take}/>${hpF.nodeAt('pv')}<${Button} disabled=${!!xb} onClick=${exportX}>${xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}<//>`}>${sheet()}<//>`}
     ${rules && html`<${RulesDialog} onClose=${() => setRules(false)} onTab=${setTab} onFixed=${() => { setTab('posts'); setFixedOpen(true); }}/>`}
     ${fixedOpen && html`<${FixedDialog} onClose=${() => setFixedOpen(false)}/>`}${addOpen && html`<${AddBlockDialog} onClose=${() => setAddOpen(false)}/>`}${fr.dialog}
     ${force && html`<${Dialog} title=${force.swapWith ? 'Ανταλλαγή παρά τον κανόνα;' : force.move ? rkShort(force.p) + ' είναι ήδη σε άλλη θέση' : 'Βάλε τον ' + rkShort(force.p) + ' παρά τον κανόνα;'} description=${force.why} onClose=${() => setForce(null)}

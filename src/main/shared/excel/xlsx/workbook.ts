@@ -15,8 +15,11 @@ import { digitPx, fitText, minSize, textPx, type Box, type Fit, type FontSpec } 
 import { tablePart, type XlLook, type XlPart } from '../../../../shared/xlLook';
 import { DATE_IDS, DAY, EPOCH, EPOCH_1904, isDateCode } from './dates';
 import { FIXED_MARK, REPORT_MARK, sheetSafe } from './marks';
-import { attr, colName, colNum, setAttr, shiftFormula, shiftRef, splitRef } from './refs';
+import { attr, colName, colNum, setAttr, shiftFormula, splitRef } from './refs';
 import { Sheet } from './sheet';
+import { type PicIn, PictureQueue, readPictures } from './pictures';
+import { sheetRelsPath } from './drawings';
+import { limitTableParts, shiftTableParts } from './tables';
 import { FONT_ORDER, RPR_ORDER, withAlign } from './styles';
 import { esc, text, texts, unesc } from './text';
 import type { XlValue } from './types';
@@ -51,10 +54,24 @@ export class Workbook {
   // form with «Σταθερό μέγεθος γραμμάτων» (fixed letter size): what is written does not shrink (fitText keep), wraps
   // and the row grows taller
   keepSize = false;
+  // pictures written on save (xl/drawings): their place is final only after every row insert
+  private pictures: PictureQueue;
   private constructor(
     private zip: JSZip,
     private workbookXml: string,
-  ) {}
+  ) {
+    this.pictures = new PictureQueue(zip);
+  }
+  addPicture(ws: Sheet, p: PicIn) {
+    this.pictures.add(ws, p);
+  }
+  /** The waiting pictures of a part of the paper ('head', 'date'); movePics: they move with that part. */
+  picsOf(ws: Sheet, tag: string): PicIn[] {
+    return this.pictures.of(ws, tag);
+  }
+  movePics(ws: Sheet, tag: string, dr: number, dc: number) {
+    this.pictures.move(ws, tag, dr, dc);
+  }
 
   static async open(buf: Buffer | Uint8Array): Promise<Workbook> {
     const zip = await JSZip.loadAsync(buf);
@@ -92,6 +109,7 @@ export class Workbook {
   private moved: { sheet: string; after: number; n: number }[] = [];
   shiftForeign(from: Sheet, after: number, n: number) {
     this.moved.push({ sheet: from.name, after, n });
+    this.pictures.shift(from, after, n);
     for (const s of this.sheets.values()) if (s !== from) s.shiftForeign(from.name, after, n);
   }
   // New rows at the end of the list of sheet ws: the formulas (in this and in other sheets) that count up to the last
@@ -411,10 +429,15 @@ export class Workbook {
       `<xf numFmtId="0" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0" applyFont="1"${fill ? ' applyFill="1"' : ''}${border ? ' applyBorder="1"' : ''} applyAlignment="1"><alignment ${al}/></xf>`,
     );
   }
-  // Rows repeated on every printed page (Print_Titles), if the sheet does not have them yet; false: it had them
-  setPrintTitles(sheet: string, r1: number, r2: number): boolean {
+  // Rows repeated on every printed page (Print_Titles), if the sheet does not have them yet; false: it had them.
+  // force: the old title rows of the sheet are replaced
+  setPrintTitles(sheet: string, r1: number, r2: number, force = false): boolean {
     const i = this.names.findIndex((x) => x.name === sheet);
     if (i < 0) return false;
+    if (force)
+      this.workbookXml = this.workbookXml.replace(/<definedName\b[^>]*>[^<]*<\/definedName>/g, (m) =>
+        attr(m, 'name') === '_xlnm.Print_Titles' && attr(m, 'localSheetId') === String(i) ? '' : m,
+      );
     if (
       [...this.workbookXml.matchAll(/<definedName\b([^>]*)>/g)].some(
         (m) => attr(m[1], 'name') === '_xlnm.Print_Titles' && attr(m[1], 'localSheetId') === String(i),
@@ -974,12 +997,24 @@ export class Workbook {
     let ws: Sheet;
     if (this.hasSheet(safe)) {
       const e = this.names.find((x) => x.name === safe)!;
+      // the sheet is written over: the drawing of its old pictures leaves its relationships (addPicture adds the new)
+      const rp = sheetRelsPath(e.path);
+      const rf = this.zip.file(rp);
+      if (rf)
+        this.zip.file(rp, (await rf.async('string')).replace(/<Relationship\b[^>]*Type="[^"]*\/drawing"[^>]*\/>/g, ''));
       this.zip.file(e.path, xml);
       ws = new Sheet(safe, e.path, xml);
       this.sheets.set(e.path, ws);
     } else ws = await this.newSheet(safe, xml);
     this.setLocalNames(this.sheetIndex(safe), dns);
+    // pictures (a designed header, the pictures of an Έντυπο) go in again with new drawing, picture and relationship
+    // names above those the target file has (the pictures of its other sheets are not touched)
+    for (const p of await src.picturesOf(from)) this.addPicture(ws, p);
     return ws;
+  }
+  /** The plain pictures of a sheet (one anchor cell and a size) with their bytes, to copy into another book. */
+  async picturesOf(name: string): Promise<PicIn[]> {
+    return readPictures(this.zip, await this.sheet(name));
   }
   // Sheets that the Έντυπα wrote: a mark inside the file (hidden name of the sheet), so that any part of the app that
   // looks for sheets by their name (e.g. «ΘΑΛΑΜΟΙ» for the new soldiers) does not run into them
@@ -1205,6 +1240,22 @@ export class Workbook {
     this.names.splice(i, 1);
     return true;
   }
+  // The print area of the sheet starts at row `row` (rows went in above its first row)
+  printFromRow(sheet: string, row: number) {
+    const i = this.names.findIndex((x) => x.name === sheet);
+    if (i < 0) return;
+    this.workbookXml = this.workbookXml.replace(
+      /(<definedName\b([^>]*)>)([^<]*)(<\/definedName>)/g,
+      (m, a: string, at: string, body: string, c: string) => {
+        if (attr(at, 'name') !== '_xlnm.Print_Area' || attr(at, 'localSheetId') !== String(i)) return m;
+        return (
+          a +
+          body.replace(/(!\$?[A-Z]+\$?)(\d+)(?=:)/, (x, p: string, n: string) => (Number(n) > row ? p + row : x)) +
+          c
+        );
+      },
+    );
+  }
   printDownTo(sheet: string, row: number) {
     const i = this.names.findIndex((x) => x.name === sheet);
     if (i < 0) return;
@@ -1248,94 +1299,13 @@ export class Workbook {
         await this.fitSheet(s, s.wrote);
         s.wrote.clear();
       }
+    await this.pictures.plan();
     for (const [path, s] of this.sheets) this.zip.file(path, s.toXml());
     if (this.styles?.dirty) this.zip.file('xl/styles.xml', this.styles.xml);
     // tables: those that contain the row grow, those that are lower move down whole
-    for (const ed of this.tableEdits) {
-      const relPath = ed.path.replace(/([^/]+)$/, '_rels/$1.rels');
-      const rel = this.zip.file(relPath);
-      if (!rel) continue;
-      const relXml = await rel.async('string');
-      // comments (and their box in the VML) and images/drawings below the new rows move down with them
-      // (in the VML and in drawings rows count from 0)
-      const down = (r0: number) => (r0 >= ed.after ? r0 + ed.n : r0);
-      for (const m of relXml.matchAll(/<Relationship\b[^>]*>/g)) {
-        const target = attr(m[0], 'Target') || '';
-        const type = attr(m[0], 'Type') || '';
-        const p = target.startsWith('/') ? target.slice(1) : ed.path.replace(/[^/]+$/, '') + target;
-        const part = p
-          .split('/')
-          .reduce((a: string[], x) => (x === '..' ? a.slice(0, -1) : x === '.' ? a : [...a, x]), [])
-          .join('/');
-        const f = this.zip.file(part);
-        if (!f) continue;
-        if (/\/comments$/.test(type))
-          this.zip.file(
-            part,
-            (await f.async('string')).replace(
-              /(<comment\b[^>]*\sref=")([^"]+)"/g,
-              (_x, a: string, r: string) => a + shiftRef(r, ed.after, ed.n) + '"',
-            ),
-          );
-        else if (/\/vmlDrawing$/.test(type))
-          this.zip.file(
-            part,
-            (await f.async('string'))
-              .replace(/(<x:Row>)(\d+)(<\/x:Row>)/g, (_x, a: string, r: string, b: string) => a + down(+r) + b)
-              .replace(
-                /(<x:Anchor>)([^<]*)(<\/x:Anchor>)/g,
-                (_x, a: string, l: string, b: string) =>
-                  a +
-                  l
-                    .split(',')
-                    .map((v, i) => (i === 2 || i === 6 ? ' '.repeat(i ? 1 : 0) + down(+v) : v))
-                    .join(',') +
-                  b,
-              ),
-          );
-        else if (/\/drawing$/.test(type))
-          this.zip.file(
-            part,
-            (await f.async('string')).replace(
-              /(<xdr:row>)(\d+)(<\/xdr:row>)/g,
-              (_x, a: string, r: string, b: string) => a + down(+r) + b,
-            ),
-          );
-      }
-      for (const m of relXml.matchAll(/Target="(?:\.\.\/|\/xl\/)tables\/([^"]+)"/g)) {
-        const tp = 'xl/tables/' + m[1];
-        const f = this.zip.file(tp);
-        if (!f) continue;
-        const x = (await f.async('string'))
-          .replace(/\sref="([^"]+)"/g, (_m2, r: string) => {
-            const [a, b] = r.split(':');
-            if (!b) return _m2;
-            const ra = splitRef(a).r,
-              rb = splitRef(b).r;
-            return ` ref="${a.replace(/\d+$/, String(ra > ed.after ? ra + ed.n : ra))}:${b.replace(/\d+$/, String(rb >= ed.after ? rb + ed.n : rb))}"`;
-          })
-          .replace(/<sortState[\s\S]*?<\/sortState>/, '');
-        this.zip.file(tp, x);
-      }
-    }
-    for (const lim of this.tableLimits) {
-      const rel = this.zip.file(lim.path.replace(/([^/]+)$/, '_rels/$1.rels'));
-      if (!rel) continue;
-      for (const m of (await rel.async('string')).matchAll(/Target="(?:\.\.\/|\/xl\/)tables\/([^"]+)"/g)) {
-        const tp = 'xl/tables/' + m[1];
-        const f = this.zip.file(tp);
-        if (!f) continue;
-        this.zip.file(
-          tp,
-          (await f.async('string')).replace(/\sref="([^"]+)"/g, (x, r: string) => {
-            const [a, b] = r.split(':');
-            return b
-              ? ` ref="${a}:${b.replace(/\d+$/, (v) => String(Math.max(splitRef(a).r, Math.min(+v, lim.last))))}"`
-              : x;
-          }),
-        );
-      }
-    }
+    for (const ed of this.tableEdits) await shiftTableParts(this.zip, ed);
+    await this.pictures.write();
+    for (const lim of this.tableLimits) await limitTableParts(this.zip, lim);
     // Excel recalculates all formulas on open; the calcChain would now be wrong
     if (this.zip.file('xl/calcChain.xml')) {
       this.zip.remove('xl/calcChain.xml');

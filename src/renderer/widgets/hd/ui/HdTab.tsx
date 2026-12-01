@@ -24,13 +24,14 @@ type ComboEvent = ChangeEvent<HTMLInputElement> | ValueEvent;
 
 /** Title, the four buttons, the day bar and the two notices («κρατιέται όπως βγήκε» / «αλλαγές που δεν έχουν βγει»). */
 function hdHead(m: HdModel) {
-  const { date, today, nav, busy, go, setSigs, setPrev, setEdit, days, saved, dirty, again, sigList } = m;
+  const { date, today, nav, busy, go, setSigs, setPrev, setEdit, days, saved, dirty, again, sigList, hp } = m;
   return (
     <>
       <PageHeader
         title={'Ημερήσια Διαταγή της ' + dm(date) + '/' + date.slice(0, 4)}
         sub="Γεμίζει μόνη της από τις υπηρεσίες και τις μεταβολές της μέρας. Γράφεις μόνο ό,τι δεν ξέρει η εφαρμογή."
       >
+        {hp.node}
         <Button
           disabled={busy}
           onClick={() => go(false)}
@@ -232,14 +233,16 @@ function templateCard(m: HdModel) {
 
 /** «Υπογραφή…»: saves the signatures for the next times when asked, then comes out. */
 function sigsDialog(m: HdModel) {
-  const { state, run, sigList, setSigs, go } = m;
+  const { state, run, sigList, setSigs, go, hp } = m;
   return (
     <SigsDialog
       title="Ημερήσια Διαταγή"
+      form="hd"
+      headId={hp.headId}
       initial={sigList}
       keepText={KEEP_SIGS_TEXT}
       onClose={() => setSigs(false)}
-      onGo={async (l: Sig[], keep: boolean, pr: boolean) => {
+      onGo={async (l: Sig[], keep: boolean, pr: boolean, hid?: string) => {
         if (keep)
           await run(
             {
@@ -249,7 +252,7 @@ function sigsDialog(m: HdModel) {
             },
             false,
           );
-        go(pr, keep ? undefined : l);
+        go(pr, keep ? undefined : l, hid);
       }}
     />
   );
@@ -257,8 +260,8 @@ function sigsDialog(m: HdModel) {
 
 export function HdTab() {
   const m = useHd();
-  const { narrow, tags, prev, setPrev, sigs } = m;
-  const pageHtml = (fs: number) => hdPageHtml(tags, fs);
+  const { narrow, tags, prev, setPrev, sigs, view } = m;
+  const pageHtml = (fs: number) => hdPageHtml(tags, fs, view);
   return (
     <div>
       {hdHead(m)}

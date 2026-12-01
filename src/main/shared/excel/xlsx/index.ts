@@ -16,3 +16,13 @@ export { attrRe, colName, colNum, growFormula, shiftFormula, splitRef } from './
 export { toSerial } from './dates';
 export type { XlValue } from './types';
 export { Sheet } from './sheet';
+export { addDrawing, drawingRid, shiftPane, type PicIn } from './pictures';
+export {
+  EMU_PX,
+  parseDrawings,
+  resolveTarget,
+  sheetRelsPath,
+  sniffImage,
+  type DrawingPic,
+  type ImgMime,
+} from './drawings';

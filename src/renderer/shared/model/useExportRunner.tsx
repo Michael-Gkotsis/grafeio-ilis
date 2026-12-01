@@ -20,6 +20,7 @@ export type Gate = {
   label: string;
   print: boolean;
   sigs?: Sig[];
+  headId?: string;
   checks: Check[];
   resolve: (ok: boolean) => void;
 };
@@ -40,67 +41,18 @@ type ExecFn = (
   ack: boolean,
   print?: boolean,
   sigs?: Sig[],
+  headId?: string,
 ) => Promise<boolean>;
 
-/** One export. A failure with checks opens the gate and waits for the answer; a locked file offers «Ξανά» (`again`). */
-async function exportOnce(
-  c: RunCtx,
-  again: ExecFn,
-  kind: ExportKind,
-  date: ISODate,
-  label: string,
-  ack: boolean,
-  print = false,
-  sigs?: Sig[],
-): Promise<boolean> {
-  if (c.busyRef.current) return false;
-  c.busyRef.current = true;
-  c.setBusy(kind);
-  let r: Awaited<ReturnType<typeof window.api.exportFile>>;
-  try {
-    r = await window.api.exportFile(kind, date, { open: !print, print, ack, ...(sigs ? { sigs } : {}) });
-  } catch (e) {
-    r = { ok: false, error: String(e) } as typeof r;
-  } finally {
-    c.busyRef.current = false;
-    c.setBusy(null);
-  }
-  if (!r.ok) {
-    if (r.checks?.length)
-      return new Promise<boolean>((resolve) =>
-        c.setGate((g) => {
-          g?.resolve(false);
-          return { kind, date, label, print, sigs, checks: r.checks!, resolve };
-        }),
-      );
-    c.toast({
-      text: (
-        <span>
-          <b>Δεν βγήκε {label}.</b> {r.error}
-        </span>
-      ),
-      actions: r.locked
-        ? [
-            {
-              label: 'Ξανά',
-              fn: () => {
-                again(kind, date, label, ack, print, sigs);
-              },
-            },
-          ]
-        : undefined,
-    });
-    return false;
-  }
-  await c.sync(); // «βγήκε» και ιστορικό: μόνο ό,τι άλλαξε
-  const file = r.file;
-  c.toast({
+/** The toast after a file came out: its name, the warnings, and the buttons to print it or open the folder. */
+function doneToast(c: RunCtx, label: string, file: string, warnings: string[], print: boolean) {
+  return {
     text: (
       <span>
         Βγήκε {label}: <b>{file.split(/[\\/]/).pop()}</b>
-        {r.warnings.length ? (
+        {warnings.length ? (
           <>
-            <br />⚠ {r.warnings.join(' · ')}
+            <br />⚠ {warnings.join(' · ')}
           </>
         ) : (
           ''
@@ -120,7 +72,62 @@ async function exportOnce(
           ]),
       { label: 'Φάκελος', fn: () => window.api.openFolder('output') },
     ],
-  });
+  };
+}
+
+/** One export. A failure with checks opens the gate and waits for the answer; a locked file offers «Ξανά» (`again`). */
+async function exportOnce(
+  c: RunCtx,
+  again: ExecFn,
+  kind: ExportKind,
+  date: ISODate,
+  label: string,
+  ack: boolean,
+  print = false,
+  sigs?: Sig[],
+  headId?: string,
+): Promise<boolean> {
+  if (c.busyRef.current) return false;
+  c.busyRef.current = true;
+  c.setBusy(kind);
+  let r: Awaited<ReturnType<typeof window.api.exportFile>>;
+  try {
+    r = await window.api.exportFile(kind, date, { open: !print, print, ack, ...(sigs ? { sigs } : {}), ...(headId ? { headId } : {}) });
+  } catch (e) {
+    r = { ok: false, error: String(e) } as typeof r;
+  } finally {
+    c.busyRef.current = false;
+    c.setBusy(null);
+  }
+  if (!r.ok) {
+    if (r.checks?.length)
+      return new Promise<boolean>((resolve) =>
+        c.setGate((g) => {
+          g?.resolve(false);
+          return { kind, date, label, print, sigs, headId, checks: r.checks!, resolve };
+        }),
+      );
+    c.toast({
+      text: (
+        <span>
+          <b>Δεν βγήκε {label}.</b> {r.error}
+        </span>
+      ),
+      actions: r.locked
+        ? [
+            {
+              label: 'Ξανά',
+              fn: () => {
+                again(kind, date, label, ack, print, sigs, headId);
+              },
+            },
+          ]
+        : undefined,
+    });
+    return false;
+  }
+  await c.sync(); // «βγήκε» και ιστορικό: μόνο ό,τι άλλαξε
+  c.toast(doneToast(c, label, r.file, r.warnings, print));
   return true;
 }
 
@@ -137,13 +144,13 @@ export function useExportRunner() {
   const [busy, setBusy] = useState<ExportKind | null>(null);
   const busyRef = useRef(false);
   const exec: ExecFn = useCallback(
-    (kind: ExportKind, date: ISODate, label: string, ack: boolean, print = false, sigs?: Sig[]) =>
-      exportOnce({ toast, sync, printFile, busyRef, setBusy, setGate }, exec, kind, date, label, ack, print, sigs),
+    (kind: ExportKind, date: ISODate, label: string, ack: boolean, print = false, sigs?: Sig[], headId?: string) =>
+      exportOnce({ toast, sync, printFile, busyRef, setBusy, setGate }, exec, kind, date, label, ack, print, sigs, headId),
     [toast, sync, printFile],
   );
   const start = useCallback(
-    (kind: ExportKind, date: ISODate, label: string, print?: boolean, sigs?: Sig[]) =>
-      exec(kind, date, label, false, !!print, sigs),
+    (kind: ExportKind, date: ISODate, label: string, print?: boolean, sigs?: Sig[], headId?: string) =>
+      exec(kind, date, label, false, !!print, sigs, headId),
     [exec],
   );
   return { gate, setGate, busy, exec, start };

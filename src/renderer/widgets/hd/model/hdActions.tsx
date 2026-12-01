@@ -7,6 +7,7 @@
 import type { ISODate } from '../../../../shared/dates';
 import type { HdDoc } from '../../../../shared/hd';
 import type { Sig } from '../../../../shared/sigs';
+import type { HeadPickState } from '../../../entities/doc-head';
 import type { StoreValue } from '../../../shared/model';
 import type { useToast } from '../../../shared/ui';
 
@@ -21,17 +22,26 @@ export interface HdActionDeps {
   toast: ReturnType<typeof useToast>;
   setEdit: (e: { date: ISODate; doc: HdDoc } | null) => void;
   setBusy: (b: boolean) => void;
+  /** This time's header choice (`take` gives it and forgets it). */
+  hp: Pick<HeadPickState, 'take'>;
 }
 
 /** «Βγάλε Word» / «Εκτύπωση» (`go`), «Ξανά από τα δεδομένα» (`again`) and «Δικό μου πρότυπο Word…» (`pickTpl`). */
-export function hdActions({ date, doc, saved, run, undoMark, toast, setEdit, setBusy }: HdActionDeps) {
-  const go = async (print: boolean, over?: Sig[]) => {
+export function hdActions({ date, doc, saved, run, undoMark, toast, setEdit, setBusy, hp }: HdActionDeps) {
+  const go = async (print: boolean, over?: Sig[], hid?: string) => {
     setBusy(true);
     try {
       // kept as it came out: it comes out the same even if the data changes
       if (!(await run({ t: 'setHd', date, doc }, false))) return;
       setEdit(null);
-      const r = await window.api.exportHd({ date, doc, print, ...(over ? { sigs: over } : {}) });
+      const headId = hid ?? hp.take();
+      const r = await window.api.exportHd({
+        date,
+        doc,
+        print,
+        ...(over ? { sigs: over } : {}),
+        ...(headId ? { headId } : {}),
+      });
       if (!r.ok)
         toast({
           text: (

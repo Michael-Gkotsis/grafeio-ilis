@@ -34,11 +34,7 @@ const roomsOnly = (r?: number[]) => {
 };
 /** « μόνο από τον θάλαμο Θ3» / « μόνο από τους θαλάμους Θ1, Θ2» for the history text; '' = all rooms. */
 const roomsTxt = (r: number[] | null) =>
-  r
-    ? ' μόνο από ' +
-      (r.length === 1 ? 'τον θάλαμο ' : 'τους θαλάμους ') +
-      r.map((n) => 'Θ' + n).join(', ')
-    : '';
+  r ? ' μόνο από ' + (r.length === 1 ? 'τον θάλαμο ' : 'τους θαλάμους ') + r.map((n) => 'Θ' + n).join(', ') : '';
 
 /** Handler of the command `assign`. */
 export function handleAssign(s: AppState, c: CommandOf<'assign'>): Result {

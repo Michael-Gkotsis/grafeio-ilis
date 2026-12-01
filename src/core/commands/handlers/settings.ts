@@ -12,10 +12,36 @@
 import type { AppState } from '../../model/state';
 import { guessHk, hkClaimOf, hkRowList } from '../../people/hkRows';
 import type { CommandOf, Result } from '../types';
+import type { Settings } from '../../model/settings';
+import { cleanHeads, cleanHeadUse } from '../../forms/docHead';
+import { cleanImages } from '../../reports/images';
+
+/**
+ * Document headers and «Έντυπα» pictures in a `setSettings`: the headers are cleaned and keep only what exists; a form
+ * whose header no longer exists (removed) goes back to «Όπως σήμερα»; its pictures are cleaned.
+ * @decision Michael 13/11: document headers.
+ */
+function cleanHeadSettings(changed: Partial<Settings>, settings: Settings): void {
+  if ('heads' in changed || 'headUse' in changed) {
+    settings.heads = cleanHeads(settings.heads);
+    settings.headUse = cleanHeadUse(settings.headUse, settings.heads);
+    if (!settings.heads) delete settings.heads;
+    if (!settings.headUse) delete settings.headUse;
+  }
+  if (('heads' in changed || 'reports' in changed) && settings.reports?.some((r) => r.hdId || r.images)) {
+    const known = new Set((settings.heads || []).map((h) => h.id));
+    settings.reports = settings.reports.map((r) => {
+      const { hdId, images, ...rest } = r;
+      const im = cleanImages(images);
+      return { ...rest, ...(hdId && known.has(hdId) ? { hdId } : {}), ...(im ? { images: im } : {}) };
+    });
+  }
+}
 
 /** Handler of the command `setSettings`. */
 export function handleSetSettings(s: AppState, c: CommandOf<'setSettings'>): Result {
   const settings = { ...s.settings, ...c.settings };
+  cleanHeadSettings(c.settings, settings);
   const toUnit = c.settings.mode === 'unit' && s.settings.mode !== 'unit';
   // first time in unit mode: the duty form starts from the «ΦΡΟΥΡΑ» form (the ΣΠΕΝ one, with all posts); own forms stay
   if (toUnit && settings.phase === 'sven') settings.phase = 'spen';

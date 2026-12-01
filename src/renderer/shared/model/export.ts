@@ -8,13 +8,14 @@ import type { ExportKind } from '../../../shared/api';
 import type { ISODate } from '../../../shared/dates';
 import type { Sig } from '../../../shared/sigs';
 
-/** Makes a form: `(kind, date, label, print?, sigs?)`; resolves true when a file was made. `sigs`: only for this time. */
+/** Makes a form: `(kind, date, label, print?, sigs?, headId?)`; resolves true when a file was made. `sigs` and `headId`: only for this time. */
 export type ExportFn = (
   kind: ExportKind,
   date: ISODate,
   label: string,
   print?: boolean,
   sigs?: Sig[],
+  headId?: string,
 ) => Promise<boolean>;
 
 /** The kind being made now, or null. */

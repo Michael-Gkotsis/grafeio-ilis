@@ -90,8 +90,8 @@ export function registerLayoutPreviewIpc() {
         const rep = b ? withBuilt(q.report, b, bo!) : savedSigs(q.report, q.file || '');
         out = await off(
           'fillReport',
-          [buf, rep, q.ids.slice(0, 120), q.date],
-          () => fillReport(buf, s, rep, q.ids.slice(0, 120), q.date),
+          [buf, rep, q.ids.slice(0, 120), q.date, { headId: q.headId }],
+          () => fillReport(buf, s, rep, q.ids.slice(0, 120), q.date, { headId: q.headId }),
           s,
         );
       } else {
@@ -101,8 +101,8 @@ export function registerLayoutPreviewIpc() {
         const f = q.form;
         out =
           f === 'hkai' || f === 'froura' || f === 'outs' || f === 'check'
-            ? await produce(f, q.date, s2, q.sigs)
-            : await made((f === 'roster' ? 'rosterPreview' : f) as MadeKind, q.date, s2, q.sigs);
+            ? await produce(f, q.date, s2, q.sigs, q.headId)
+            : await made((f === 'roster' ? 'rosterPreview' : f) as MadeKind, q.date, s2, q.sigs, undefined, q.headId);
       }
       // sheets with the same layout (same key, e.g. one per filter): only the first is shown
       const ls = (out.layout || []).filter((l, i, a) => a.findIndex((x) => x.key === l.key) === i);

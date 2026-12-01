@@ -25,6 +25,7 @@ export function CadreScreen() {
   return (
     <div>
       <PageHeader title="Στελέχη" sub={sub}>
+        {m.hp.node}
         <Button
           variant="outline"
           disabled={xl || !all.length}
@@ -40,7 +41,8 @@ export function CadreScreen() {
           label="τα Στελέχη"
           print={false}
           disabled={xl || !all.length}
-          go={(_: boolean, sigs?: Sig[]) => exportXl(sigs)}
+          headId={m.hp.headId}
+          go={(_: boolean, sigs?: Sig[], hid?: string) => exportXl(sigs, hid)}
         />
         <Button onClick={() => setEdit({ hk: 'Λοχίες' })}>+ Νέο στέλεχος</Button>
       </PageHeader>

@@ -23,7 +23,7 @@ import { pickBar, weaponToolbar } from './WeaponToolbar';
 /** The «Οπλισμός» page. */
 export function WeaponsScreen() {
   const s = useWeapons();
-  const { nav, date, today, tomorrow, xl, exportXl, tab, armedN, total, outN, info, pm } = s;
+  const { nav, date, today, tomorrow, xl, exportXl, tab, armedN, total, outN, info, pm, hp } = s;
   const { outFor, setOutFor, outReason, setLastReason, setSel, setOnlySel, inFor, setInFor } = s;
   return (
     <div>
@@ -48,6 +48,7 @@ export function WeaponsScreen() {
             onChange={(d: string) => nav.set({ wdate: d === today ? null : d })}
             days={[today, tomorrow]}
           />
+          {hp.node}
           <Button
             variant="outline"
             disabled={xl}
@@ -65,7 +66,7 @@ export function WeaponsScreen() {
           >
             {Icon.print}Εκτύπωση
           </Button>
-          <SigsMenu form="weapons" date={date} label="ο Οπλισμός" disabled={xl} go={exportXl} />
+          <SigsMenu form="weapons" date={date} label="ο Οπλισμός" disabled={xl} headId={hp.headId} go={exportXl} />
         </div>
       </PageHeader>
       <div style={{ marginBottom: '12px' }}>

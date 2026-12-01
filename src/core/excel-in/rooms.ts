@@ -203,16 +203,16 @@ export function snapFromSheet(sheet: RawSheet, b: SourceBinding, people: Person[
                 : k === 'sub'
                   ? upper(norm(x))
                   : PKEYS.includes(k as PKey)
-              ? personalFromCell(k as PKey, x)
-              : k === 'dn'
-                ? isDnYes(x)
-                  ? 'ΝΑΙ'
-                  : ''
-                : k === 'remarks'
-                  ? remarksOf(x, DN_WORD.test(norm(x)), b.cols.dn == null)
-                  : k === 'rank' || k === 'spec' || k === 'si'
-                    ? normGreek(x)
-                    : norm(x); // norm(x); // as the roster reads them (roster.ts)
+                    ? personalFromCell(k as PKey, x)
+                    : k === 'dn'
+                      ? isDnYes(x)
+                        ? 'ΝΑΙ'
+                        : ''
+                      : k === 'remarks'
+                        ? remarksOf(x, DN_WORD.test(norm(x)), b.cols.dn == null)
+                        : k === 'rank' || k === 'spec' || k === 'si'
+                          ? normGreek(x)
+                          : norm(x); // norm(x); // as the roster reads them (roster.ts)
     }
     out[m.pid] = snap;
   }

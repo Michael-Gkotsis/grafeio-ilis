@@ -75,11 +75,14 @@ src/core/        pure rules shared by main + renderer (duty, outs, hkai, statuse
                  reports, excel-in, model, lib, commands with undo); no fs, Electron, React or htm
 src/shared/ipc/  the one IPC contract; preload and mockApi derive from it
 src/main/        main.ts + app/ (boot, windows), features/<topic>/ (ipc.ts + service), ipc/handle.ts,
-                 shared/ (db, worker, excel/xlsx, forms, print)
+                 shared/ (db, worker, excel/xlsx, forms, print, images)
 src/preload/     built from the IPC contract
 src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer order) > pages/<screen>/ > widgets/
                  > features/ > entities/ > shared/ (ui, lib, model, api)
 ```
+- Document headers («Επικεφαλίδες εγγράφων»): pictures on disk `main/shared/images` (IPC in `main/features/images`); the
+  picker every export uses is `renderer/entities/doc-head`; the settings section is `renderer/pages/settings/ui/heads/`;
+  pictures inside Excel are `main/shared/excel/xlsx/{pictures,drawings}.ts`.
 - Enforced by `test/architecture.test.ts`: imports only go downwards in that renderer order; no slice-to-slice
   import within a layer; import a slice only through its `index.ts`; renderer never imports main; core and shared
   stay free of Node, Electron, React and htm; no new import cycle.

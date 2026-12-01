@@ -43,12 +43,13 @@ type ImerModel = ReturnType<typeof useImer>;
 
 // Title, the buttons that make the Excel or the print, the codes dialog and the signatures.
 function header(m: ImerModel) {
-  const { xl, go, setCodes, today } = m;
+  const { xl, go, setCodes, today, hp } = m;
   return (
     <PageHeader
       title="Ημερολόγιο κωλυομένων και απόντων"
       sub="Γεμίζει μόνο του από άδειες, ιατρικά, υπηρεσίες και πόστα. Πάτα ένα κελί για να το αλλάξεις με το χέρι."
     >
+      {hp.node}
       <Button disabled={xl} onClick={() => go(false)} data-tip="Ένα Excel με φύλλο ανά ουλαμό, όπως το έχεις στο χαρτί">
         {xl ? 'Δημιουργία…' : 'Βγάλε το Excel'}
       </Button>
@@ -65,7 +66,7 @@ function header(m: ImerModel) {
       <Button variant="outline" onClick={() => setCodes(true)} data-tip="Τίτλος, φύλλα, κωδικοί και τι μετρά ως Π ή Α">
         Κωδικοί…
       </Button>
-      <SigsMenu form="imer" date={today} label="το Ημερολόγιο" disabled={xl} variant="outline" go={go} />
+      <SigsMenu form="imer" date={today} label="το Ημερολόγιο" disabled={xl} variant="outline" headId={hp.headId} go={go} />
     </PageHeader>
   );
 }

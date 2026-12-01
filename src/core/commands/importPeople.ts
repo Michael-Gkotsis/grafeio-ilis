@@ -137,15 +137,17 @@ export function rosterChanges(
     if (!ex) continue;
     const next = mergeRow(ex, r) as unknown as Record<string, unknown>;
     const cur = ex as unknown as Record<string, unknown>;
-    const what = (isUnit(s.settings) ? [...ROSTER_FIELDS, ...UNIT_ROSTER_FIELDS] : ROSTER_FIELDS).filter(
-      ([k]) =>
-        (r[k] !== undefined || k === 'active') &&
-        rv(cur[k] ?? (k === 'dn' ? false : null)) !== rv(next[k] ?? (k === 'dn' ? false : null)),
-    ).map(([k, label]) =>
-      PKEYS.includes(k as PKey)
-        ? label + ' άλλαξε'
-        : label + ' ' + rv(cur[k] ?? (k === 'dn' ? false : null)) + ' → ' + rv(next[k]),
-    ); // IBAN/ΑΜΚΑ/ΑΦΜ: without the numbers in the preview.
+    const what = (isUnit(s.settings) ? [...ROSTER_FIELDS, ...UNIT_ROSTER_FIELDS] : ROSTER_FIELDS)
+      .filter(
+        ([k]) =>
+          (r[k] !== undefined || k === 'active') &&
+          rv(cur[k] ?? (k === 'dn' ? false : null)) !== rv(next[k] ?? (k === 'dn' ? false : null)),
+      )
+      .map(([k, label]) =>
+        PKEYS.includes(k as PKey)
+          ? label + ' άλλαξε'
+          : label + ' ' + rv(cur[k] ?? (k === 'dn' ? false : null)) + ' → ' + rv(next[k]),
+      ); // IBAN/ΑΜΚΑ/ΑΦΜ: without the numbers in the preview.
     if (what.length) changes.push({ who: fullName(ex), what: what.join(', ') });
     else same++;
   }

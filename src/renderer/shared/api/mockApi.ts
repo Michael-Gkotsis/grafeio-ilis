@@ -112,6 +112,15 @@ function fakeBook(s: AppState): SourceBook {
   return { ok: true, file: 'C:\\Γραφείο\\ΔΥΝΑΜΟΛΟΓΙΟ Β ΕΣΣΟ 2026.xlsm', name: 'ΔΥΝΑΜΟΛΟΓΙΟ Β ΕΣΣΟ 2026.xlsm', mtime: 0, size: 0, sheets, hits: detectTables(sheets) };
 }
 
+// The browser cannot read files: every file picker says so, and no picture is found.
+const noFileMsg = 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.';
+const noFiles: Pick<Api, 'pickHdTpl' | 'pickRoster' | 'pickImage' | 'readImage'> = {
+  pickHdTpl: async () => ({ ok: false, error: noFileMsg }),
+  pickRoster: async () => ({ ok: false, error: noFileMsg }),
+  pickImage: async () => ({ ok: false, error: noFileMsg }),
+  readImage: async () => null,
+};
+
 export function mockApi(): Api {
   let state = seed(); let seq = 0; const audit: AuditEntry[] = []; const undo: { id: number; prev: AppState }[] = [];
   const setDirMock = (t: DirTarget, d: string | undefined) => {
@@ -154,11 +163,10 @@ export function mockApi(): Api {
     exportLists: async date => ({ ok: true, file: '(δοκιμή) ΔΥΝΑΜΟΛΟΓΙΟ ΚΑΤΑΣΤΑΣΕΙΣ ' + date + '.xlsx', warnings: [] }),
     exportCadre: async date => ({ ok: true, file: '(δοκιμή) ΔΥΝΑΜΙΚΟ ΣΤΕΛΕΧΩΝ ' + date + '.xlsx', warnings: [] }),
     exportHd: async req => ({ ok: true, file: '(δοκιμή) ΗΜΕΡΗΣΙΑ ΔΙΑΤΑΓΗ ' + req.date + '.docx', warnings: [] }),
-    pickHdTpl: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.' }),
     exportImer: async req => ({ ok: true, file: '(δοκιμή) ΗΜΕΡΟΛΟΓΙΟ ΚΩΛΥΟΜΕΝΩΝ ' + req.from + '.xlsx', warnings: [] }),
     exportRoster: async date => ({ ok: true, file: '(δοκιμή) ΣΥΝΟΛΙΚΟ ΔΥΝΑΜΟΛΟΓΙΟ ' + date + '.xlsx', warnings: [] }),
-    pickRoster: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.' }),
     applyRoster: async () => ({ ok: false, error: 'δοκιμή' }),
+    ...noFiles,
     backup: async () => ({ ok: true, file: '(δοκιμή)' }),
     openFolder: async () => {},
     chooseOutputDir: async () => null,

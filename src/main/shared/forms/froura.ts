@@ -39,6 +39,7 @@ import { blockOf } from '../../layout';
 import type { ExportResult } from './types';
 import { titleDate, withDate, refOf, headCells, sheetWith, unitWords } from './common';
 import { signSheets } from './sign';
+import { headPart } from './headWrite';
 import { frouraTablesInto } from './frouraTables';
 import { seatFroura, extendFroura } from './frouraSeats';
 import { frouraName } from '../../../shared/fileNames';
@@ -75,6 +76,7 @@ export async function fillFroura(
   phase: Phase = s.settings.phase || 'sven',
   sheet?: string,
   sigs?: Sig[] | null,
+  headId?: string | null,
 ): Promise<ExportResult> {
   // the columns widen as needed: the form prints on one page (fitToPage), just a little smaller
   const wb = await Workbook.open(tpl);
@@ -286,14 +288,9 @@ export async function fillFroura(
   const headRefs = head
     .slice(0, Math.max(map.head.length, s.settings.unit.filter(Boolean).length))
     .map((h) => refOf(h.c, h.r));
-  const layout = await signSheets(
-    wb,
-    [{ ws, key: 'main', more: [blockOf(ws, 'head', headRefs)] }],
-    s,
-    'froura',
-    sigs,
-    warnings,
-  );
+  const fx = { key: 'main', head: headRefs, dates: [], d };
+  const { part } = await headPart(wb, ws, s, 'froura', headId, fx, () => [blockOf(ws, 'head', headRefs)]);
+  const layout = await signSheets(wb, [part], s, 'froura', sigs, warnings);
   return {
     name: frouraName(s.settings, phase, d),
     data: await wb.save(),

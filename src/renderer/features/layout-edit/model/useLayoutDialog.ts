@@ -10,20 +10,33 @@ import type { Layout, LayoutForm, Move } from '../../../../shared/layout';
 import type { Sig } from '../../../../shared/sigs';
 import { PAGE_CSS } from '../../../shared/lib/pageCss';
 import { LAY_CSS, drawBlocks } from './drawBlocks';
+import { useLayImages, type LayExtra } from './useLayImages';
 
-/** What the dialog is given. `req` builds the preview request for a layout. */
+export type { LayExtra };
+
+/**
+ * What the dialog is given. `req` builds the preview request for a layout. `extra` and `heads` are given only by
+ * «Έντυπα»: the report's header and own pictures (`x` in `req` and `onSave`), and the headers it may choose from.
+ */
 export interface LayoutDialogProps {
   title: string;
-  req: (l: Layout) => LayoutReq;
+  req: (l: Layout, x?: LayExtra) => LayoutReq;
   initial?: Layout;
   sigs?: Sig[];
   form?: LayoutForm;
-  onSave: (l: Layout | undefined) => unknown;
+  onSave: (l: Layout | undefined, x?: LayExtra) => unknown;
   onClose: () => void;
+  extra?: LayExtra;
+  heads?: { value: string; label: string }[];
 }
 
 /** The layout, the preview and the sheet tab; the first part of the hooks (up to the preview request). */
-function usePreview(req: LayoutDialogProps['req'], initial: Layout | undefined) {
+function usePreview(
+  req: LayoutDialogProps['req'],
+  initial: Layout | undefined,
+  xRef: { current: LayExtra | undefined },
+  redo: unknown[],
+) {
   // a deep copy: the dialog edits it and the caller's object must stay as it was
   const [layout, setLayout] = useState<Layout>(() => JSON.parse(JSON.stringify(initial || {})));
   const [pv, setPv] = useState<LayoutPv | null>(null);
@@ -39,7 +52,7 @@ function usePreview(req: LayoutDialogProps['req'], initial: Layout | undefined) 
   useEffect(() => {
     const n = ++seq.current;
     setBusy(true);
-    window.api.layoutPreview(reqRef.current(layout)).then(
+    window.api.layoutPreview(reqRef.current(layout, xRef.current)).then(
       (x) => {
         if (n !== seq.current) return;
         if ('ok' in x) {
@@ -59,17 +72,36 @@ function usePreview(req: LayoutDialogProps['req'], initial: Layout | undefined) 
         }
       },
     );
-  }, [layout]);
+    // biome-ignore lint/correctness/useExhaustiveDependencies: a new header or picture list asks for a new preview
+  }, [layout, xRef, ...redo]);
   return { layout, setLayout, pv, busy, err, tab, setTab, sel, host, root };
 }
 
 /** The dialog's whole state: the preview, the move handler and the effects that keep the boxes on the page. */
-export function useLayoutDialog({ req, initial, sigs }: LayoutDialogProps) {
-  const { layout, setLayout, pv, busy, err, tab, setTab, sel, host, root } = usePreview(req, initial);
+export function useLayoutDialog({ req, initial, sigs, extra }: LayoutDialogProps) {
+  const im = useLayImages(extra);
+  const { layout, setLayout, pv, busy, err, tab, setTab, sel, host, root } = usePreview(req, initial, im.extraRef, [
+    im.hd,
+    im.imgs,
+  ]);
   const sheet = pv?.sheets.find((s) => s.key === tab);
   const moveBy = useCallback(
     (id: string, dr: number, dc: number) => {
       if (!dr && !dc) return;
+      const pic = /^img(\d+)$/.exec(id);
+      if (pic) {
+        // a picture: a new cell; below the table it is counted from the last row of the table, else from the top
+        const b = sheet?.blocks.find((x) => x.id === id);
+        const end = sheet?.end ?? 0;
+        if (!b) return;
+        const r1 = Math.max(1, b.r1 + dr);
+        const c1 = Math.max(1, b.c1 + dc);
+        const foot = end > 0 && r1 > end;
+        im.setImgs((a) =>
+          a.map((x, i) => (i === +pic[1] ? { ...x, at: { rel: foot ? 'foot' : 'top', r: foot ? r1 - end : r1, c: c1 } } : x)),
+        );
+        return;
+      }
       setLayout((l) => {
         const ms = { ...(l[tab] || {}) };
         const m: Move = ms[id] || [0, 0];
@@ -77,11 +109,16 @@ export function useLayoutDialog({ req, initial, sigs }: LayoutDialogProps) {
         return { ...l, [tab]: ms };
       });
     },
-    [tab],
+    [tab, sheet, im.setImgs],
   );
   const moveRef = useRef(moveBy);
   moveRef.current = moveBy;
-  const draw = useCallback(() => drawBlocks(root.current, host.current, sheet, sigs, { sel, moveRef }), [sheet, sigs]);
+  const img = extra ? { list: im.imgsRef, set: im.setImgs, select: im.setSelI } : undefined;
+  const draw = useCallback(
+    () => drawBlocks(root.current, host.current, sheet, sigs, { sel, moveRef, img }),
+    // biome-ignore lint/correctness/useExhaustiveDependencies: `img` is rebuilt each render from stable setters
+    [sheet, sigs],
+  );
   useEffect(() => {
     const el = host.current;
     if (el && !root.current) root.current = el.attachShadow({ mode: 'open' });
@@ -100,5 +137,5 @@ export function useLayoutDialog({ req, initial, sigs }: LayoutDialogProps) {
     ro.observe(el.parentElement || el);
     return () => ro.disconnect();
   }, [draw]);
-  return { layout, setLayout, pv, busy, err, tab, setTab, sel, host, sheet };
+  return { layout, setLayout, pv, busy, err, tab, setTab, sel, host, sheet, im };
 }

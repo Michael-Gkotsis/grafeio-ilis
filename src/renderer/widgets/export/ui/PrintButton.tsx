@@ -8,7 +8,7 @@ import type { ISODate } from '../../../../shared/dates';
 import { useExport, useExportBusy } from '../../../shared/model';
 import { Button, Icon } from '../../../shared/ui';
 
-/** Props of `PrintButton`. `date` is an ISODate (local time); `label` is the form's name as in «η ΗΚΑΙ». */
+/** Props of the export buttons. `date` is an ISODate (local time); `label` is the form's name as in «η ΗΚΑΙ». */
 export interface ExportButtonProps {
   kind: ExportKind;
   date: ISODate;
@@ -16,10 +16,14 @@ export interface ExportButtonProps {
   variant?: string;
   size?: string;
   disabled?: boolean;
+  /** The header picked on the screen (`useHeadPick().headId`); the Excel button does not need it. */
+  headId?: string;
+  /** `useHeadPick().take`: gives this time's header choice and forgets it. */
+  take?: () => string | undefined;
 }
 
 /** Εκτύπωση: βγαίνει το Excel όπως πάντα και ανοίγει προεπισκόπηση με τον διάλογο εκτυπωτή των Windows (χωρίς Excel). */
-export function PrintButton({ kind, date, label, variant = 'ghost', size, disabled }: ExportButtonProps) {
+export function PrintButton({ kind, date, label, variant = 'ghost', size, disabled, take }: ExportButtonProps) {
   const ex = useExport();
   const busy = useExportBusy();
   return (
@@ -27,7 +31,7 @@ export function PrintButton({ kind, date, label, variant = 'ghost', size, disabl
       variant={variant}
       size={size}
       disabled={!!busy || disabled}
-      onClick={() => ex(kind, date, label, true)}
+      onClick={() => ex(kind, date, label, true, undefined, take?.())}
       data-tip="Βγαίνει το Excel και ανοίγει προεπισκόπηση εκτύπωσης. Δεν χρειάζεται Excel."
     >
       {Icon.print}Εκτύπωση

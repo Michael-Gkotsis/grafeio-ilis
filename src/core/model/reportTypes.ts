@@ -125,6 +125,24 @@ export interface Report {
   // the 1st table comes out without a header row (the row stays in the template so the columns can be found, it is
   // hidden in the form); set by «Φτιάξ' το εδώ»
   nohead?: boolean;
+  // document header (Ρυθμίσεις › Επικεφαλίδες εγγράφων): missing = «Όπως σήμερα» (old forms come out as always); new
+  // forms start with the default of the «Έντυπα» row
+  hdId?: string;
+  images?: RepImage[]; // the user's own pictures on the paper («Θέσεις στο χαρτί…» › + Εικόνα…)
+}
+/**
+ * A picture on the paper: `id` = sha1 of the file in eikones/, `h` = height in centimetres. The position is a cell (it
+ * snaps): rel 'top' = row r from the top of the page (pictures above the table, they stay there however long the form
+ * gets); rel 'foot' = r rows under the last row of the table (pictures under the table or next to the signatures, they
+ * follow the table when it grows). c = column from A (1). pages 'all': repeated on every page when its position is in
+ * the repeated rows (above the table); else only on the first.
+ */
+export interface RepImage {
+  id: string;
+  at: { rel: 'top' | 'foot'; r: number; c: number };
+  h: number;
+  pages?: 'all';
+  gray?: boolean;
 }
 // Table 2, 3… of the form (Michael, 22/10: «παραπάνω από ένα table με διαφορετικές στήλες»): its own kind, header row,
 // columns, filters and order. No random ones (the draw belongs to the first): everyone or the first N come out.

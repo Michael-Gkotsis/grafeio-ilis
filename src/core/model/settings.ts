@@ -19,6 +19,7 @@ import type { HkaiSettings } from './hkaiSettings';
 import type { RoomSettings } from './rooms';
 import type { XlLook } from './xlLook';
 import type { FileNames } from './fileNames';
+import type { DocHead, HeadUse } from './docHead';
 
 /** Ίλη/Επιλαρχία (ΗΚΑΙ) or Λόχος/Τάγμα (ΗΚΑΛ); see unit.ts for the readers. */
 export type UnitKind = 'ili' | 'lochos';
@@ -94,6 +95,10 @@ export interface Settings {
   // true: header top left and date top right (old layout); empty = date left, header right (layout.ts swapHeadDate);
   // the «ΗΚΑΙ» never changes (header left)
   hdLeft?: boolean;
+  // document headers the sergeant designed (without «Όπως σήμερα»), core/forms/docHead.ts
+  heads?: DocHead[];
+  // per document: the headers it may use and its default; missing = only «Όπως σήμερα»
+  headUse?: Partial<Record<SigForm, HeadUse>>;
   // fonts and alignment of everything the app makes in Excel (empty = Arial 12, centred), xlLook.ts
   xl?: Partial<XlLook>;
 }
