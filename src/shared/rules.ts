@@ -672,6 +672,11 @@ function stayLink(s: AppState, k: string | null | undefined, date: ISODate, d: I
   for (const kk in g) if (g[kk] === pid && postBy(s, kk)?.block === post.block) return true;
   return false;
 }
+// Ο pid είναι η ομάδα της περιόδου στη θέση k (από τη 2η μέρα της περιόδου)
+function stayKeeps(s: AppState, k: string | null | undefined, date: ISODate, pid: number): boolean {
+  const post = k ? postBy(s, k) : undefined;
+  return !!post?.stay && stayTeam(s, post, date) === pid;
+}
 // Η θέση κάποιου μια μέρα: ευρετήριο άτομο → θέσεις ανά αντικείμενο μέρας (καλείται για κάθε υποψήφιο σε κάθε θέση)
 const dayIdx = new WeakMap<object, Map<number, string[]>>();
 const keysOn = (g: Record<string, number>, pid: number): string[] | undefined => {
@@ -781,7 +786,8 @@ export function ruleBlock(s: AppState, date: ISODate, pid: number, idx?: Map<num
   if (ds) {
     for (let i = 1; i <= r.restDays; i++) for (const d of [addDays(date, -i), addDays(date, i)]) if (ds.has(d) && !stayLink(s, k, date, d, pid)) return 'Υπηρεσία ' + dm(d) + ' (ανάπαυση)';
     // από 2 μέρες: Παρασκευή αργία και Κυριακή είναι δύο αργίες στη σειρά (η 1 μέρα είναι ήδη ανάπαυση)
-    if (r.noConsecHol && isHol(s.settings, date))
+    // «Ίδια άτομα»: η ομάδα της περιόδου κρατά τη θέση και στην αργία μέσα στην περίοδο (τη διάλεξε η δικαιοσύνη την 1η μέρα)
+    if (r.noConsecHol && isHol(s.settings, date) && !stayKeeps(s, k, date, pid))
       for (let i = 2; i <= 9; i++) for (const d of [addDays(date, -i), addDays(date, i)]) if (ds.has(d) && isHol(s.settings, d) && !stayLink(s, k, date, d, pid)) return 'Έκανε αργία ' + holName(s.settings, d) + ' ' + dm(d);
     const nb = k ? numBlock(s, date, pid, k, ds) : null; if (nb) return nb;
   }
