@@ -11,7 +11,7 @@ import { onceDays, onceKeyOfCadre, onceKeyOfPid } from './dutyOnce';
 import { dayTimes, leaveOut, outHeld } from './returns';   // κυκλική εξάρτηση: καλείται μέσα σε συναρτήσεις (returns.ts)
 import {
   ADIK_APS_TYPES, TYPES, TYPE_KEYS, RECORD_CATS, DEFAULT_NUM_ROTS, DEFAULT_STRICT_ORDER, STEP_COL, stepColOf, kolColName, kolColOf, kolColsOf, kolHk, coversDay, CAP_KINDS, CAP_ACC, buildPosts, blocksOf, everyBlock, phaseBlocks, blockOn, rootOf, withBlocks, dutyStartOf, DEFAULT_BLOCKS, DEFAULT_BLOCKS_SPEN, postTxt, shortName, noteNamesakes,
-  KIND_NAME, type AppState, type CapKey, type Caps, type Phase, type Baseline, type DutyHandRow, type Cadre, type CadreAbs, type CadreDuty, type DutyLog, type Person, type PersonRequest, type Post, type Skip, type Status, type TypeKey, type DutyKind, type Guards, type Settings, type Rules, type BlockDef
+  KIND_NAME, type AppState, type CapKey, type Caps, type Phase, type Baseline, type DutyHandRow, type Cadre, type CadreAbs, type CadreDuty, type DutyLog, type Person, type PersonRequest, type Post, type Skip, type Status, type TypeKey, type DutyKind, type Guards, type Settings, type Rules, type BlockDef, type StayDef
 } from './domain';
 
 // --------------------------- ευρετήρια (cache ανά αντικείμενο) ---------------------------
@@ -649,6 +649,29 @@ export const fixedIds = (s: AppState) => {
   for (const [k, v] of Object.entries(f)) if (v && live.has(k)) out.add(v);
   return out;
 };
+// «Ίδια άτομα για X μέρες» (Michael, 1/12): η περίοδος της μέρας day: n = η σειρά της μέρας μέσα στην περίοδο (1..days), start/end = πρώτη και τελευταία μέρα.
+// null = η υπηρεσία δεν έχει «ίδια άτομα» ή η μέρα είναι πριν από το «από»
+export function stayPos(st: StayDef | undefined, day: ISODate): { n: number; days: number; start: ISODate; end: ISODate } | null {
+  if (!st || !(st.days >= 2) || !st.from || day < st.from) return null;
+  const n = (daysBetween(st.from, day) - 1) % st.days + 1; const start = addDays(day, 1 - n);
+  return { n, days: st.days, start, end: addDays(start, st.days - 1) };
+}
+// Η ομάδα της περιόδου σε μια θέση: όποιος είχε τη θέση την πρώτη μέρα της περιόδου που είχε κάποιον (όχι ο αντικαταστάτης μιας μέρας: αυτός μπαίνει αργότερα).
+// null = πρώτη μέρα της περιόδου, ή η θέση δεν έχει «ίδια άτομα», ή κανείς μέχρι τώρα
+export function stayTeam(s: AppState, x: Pick<Post, 'k' | 'stay'>, day: ISODate): number | null {
+  const ps = stayPos(x.stay, day); if (!ps || ps.n === 1) return null;
+  for (let i = 0; i < ps.n - 1; i++) { const p = (s.guards[addDays(ps.start, i)] || {})[x.k]; if (p) return p; }
+  return null;
+}
+// Ο κανόνας ανάπαυσης (και τα ίδια νούμερα/αργίες) δεν σταματά τον ίδιο άνθρωπο μέσα στην ίδια περίοδο «ίδια άτομα»: η υπηρεσία τον θέλει κάθε μέρα.
+// d = η διπλανή μέρα που έχει υπηρεσία του pid: ισχύει όταν είναι στην ίδια περίοδο και ήταν σε θέση της ίδιας υπηρεσίας
+function stayLink(s: AppState, k: string | null | undefined, date: ISODate, d: ISODate, pid: number): boolean {
+  const post = k ? postBy(s, k) : undefined; if (!post?.stay) return false;
+  const a = stayPos(post.stay, date), b = stayPos(post.stay, d); if (!a || !b || a.start !== b.start) return false;
+  const g = s.guards[d]; if (!g) return false;
+  for (const kk in g) if (g[kk] === pid && postBy(s, kk)?.block === post.block) return true;
+  return false;
+}
 // Η θέση κάποιου μια μέρα: ευρετήριο άτομο → θέσεις ανά αντικείμενο μέρας (καλείται για κάθε υποψήφιο σε κάθε θέση)
 const dayIdx = new WeakMap<object, Map<number, string[]>>();
 const keysOn = (g: Record<string, number>, pid: number): string[] | undefined => {
@@ -756,10 +779,10 @@ export function ruleBlock(s: AppState, date: ISODate, pid: number, idx?: Map<num
   if (isFixed(s, pid, k)) return null;
   const ds = (idx || dutyIndexOf(s)).get(pid);
   if (ds) {
-    for (let i = 1; i <= r.restDays; i++) for (const d of [addDays(date, -i), addDays(date, i)]) if (ds.has(d)) return 'Υπηρεσία ' + dm(d) + ' (ανάπαυση)';
+    for (let i = 1; i <= r.restDays; i++) for (const d of [addDays(date, -i), addDays(date, i)]) if (ds.has(d) && !stayLink(s, k, date, d, pid)) return 'Υπηρεσία ' + dm(d) + ' (ανάπαυση)';
     // από 2 μέρες: Παρασκευή αργία και Κυριακή είναι δύο αργίες στη σειρά (η 1 μέρα είναι ήδη ανάπαυση)
     if (r.noConsecHol && isHol(s.settings, date))
-      for (let i = 2; i <= 9; i++) for (const d of [addDays(date, -i), addDays(date, i)]) if (ds.has(d) && isHol(s.settings, d)) return 'Έκανε αργία ' + holName(s.settings, d) + ' ' + dm(d);
+      for (let i = 2; i <= 9; i++) for (const d of [addDays(date, -i), addDays(date, i)]) if (ds.has(d) && isHol(s.settings, d) && !stayLink(s, k, date, d, pid)) return 'Έκανε αργία ' + holName(s.settings, d) + ' ' + dm(d);
     const nb = k ? numBlock(s, date, pid, k, ds) : null; if (nb) return nb;
   }
   return limitBlock(s, date, pid, idx);   // όριο υπηρεσιών (Michael, 24/11): τελευταίο, ώστε να φαίνονται πρώτα οι άλλοι λόγοι
@@ -789,7 +812,7 @@ function numBlock(s: AppState, date: ISODate, pid: number, k: string, ds: Set<IS
   const n = s.rules.numRest || 0; const post = postBy(s, k);
   if (n < 2 || !post || post.rot == null || !(s.rules.numRots ?? DEFAULT_NUM_ROTS).includes(post.rot)) return null;
   for (let i = 1; i < n; i++) for (const d of [addDays(date, -i), addDays(date, i)]) {
-    if (!ds.has(d)) continue;
+    if (!ds.has(d) || stayLink(s, k, date, d, pid)) continue;
     const g = s.guards[d] || {};
     for (const kk in g) if (g[kk] === pid && postBy(s, kk)?.rot === post.rot) return (post.rot + 1) + 'ο νούμερο στις ' + dm(d) + ' (ξανά μετά από ' + n + ' μέρες)';
   }
@@ -1162,10 +1185,18 @@ function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null):
     const fl = dutyLimitOf(s.rules, pm0.get(f));
     if (fl && !limited(pm0.get(f)!, s.settings.lists)) { const c = (limitGate?.date === date ? limitGate.n.get(f) : undefined) ?? dutyCount(s, date, f, fl.per, idx); if (c >= fl.max) fixedWarn.push(who + ': μπήκε πάνω από το όριο υπηρεσιών (' + (c + 1) + '/' + fl.max + ')'); }
   }
-  const fixed = fixedIds(s); const memo = new Map<string, number[]>();
+  const fixed = fixedIds(s); const memo = new Map<string, number[]>(); const strict = !!s.rules.strictUnarmed;
+  // «Ίδια άτομα για X μέρες»: από τη 2η μέρα της περιόδου κάθε θέση παίρνει την ομάδα της, αν μπορεί εκείνη τη μέρα· αλλιώς μένει για τη σειρά δικαιοσύνης (αντικαταστάτης μόνο για τη μέρα).
+  // Ο μόνιμος της θέσης προηγείται. Δεν μπαίνουν στο mine: η επιδιόρθωση δεν τους μετακινεί.
+  for (const x of posts) {
+    if (g[x.k] || !x.stay || s.settings.fixed?.[x.k]) continue;
+    const pid = stayTeam(work, x, date); if (!pid || fixed.has(pid) || over.has(pid) || !people.some(p => p.id === pid)) continue;
+    if (guardUnavailable(work, date, pid, x.k, idx) || seatlessOn(work, date, pid) || lastResort(live(s), date, pid, x, s.settings.lists) || statusWarn(s, date, pid) || (strict && skBar(x) && isUnarmed(s, date, pid))) continue;
+    g[x.k] = pid; n++; setDay(); mark(pid);
+  }
   const mine = new Set<string>();   // οι θέσεις που γέμισε αυτή η συμπλήρωση (μόνο αυτές μετακινούνται στην επιδιόρθωση)
   // «Αυστηρά Άοπλοι»: πρώτα οι θέσεις όπου μπαίνουν οι άοπλοι (μαγειρεία, 2ο-3ο, 1ο-4ο νούμερο), μετά όλες οι άλλες
-  const strict = !!s.rules.strictUnarmed; const tiers = strictKeys(s.rules);
+  const tiers = strictKeys(s.rules);
   const order = strict ? [...posts].sort((a, b) => strictTier(a, tiers) - strictTier(b, tiers)) : posts;
   for (const x of order) {
     if (g[x.k]) continue;

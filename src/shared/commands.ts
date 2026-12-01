@@ -12,7 +12,7 @@ import { cleanEke, ekeWhy, isUnit } from './mode';
 import { essoPersonTxt, parseEsso } from './esso';
 import { mergeDuties, type DutyCell } from './sources';
 import type { AbsNew, CadreNew } from './cadreSource';
-import { cadreOf, leaveCmdOf, sameLeave, nextCadrePid, seatMap, skipTxt, capBlock, capCell, capCols, dutyBlock, lastResort, rosterSameDay, secondDuty, alreadyOn, twoMode, swapCheck, fillDay, postsOn, postsOf, outBlock, personMap, planStatusChange, postBy, postOf, ruleBlock, isRecordExpiredOn, sameMed, splitOut, outCutTo, planTo, canOpen, statusesOn, statusWarn, type StatusCmd } from './rules';
+import { cadreOf, leaveCmdOf, sameLeave, nextCadrePid, seatMap, skipTxt, capBlock, capCell, capCols, dutyBlock, lastResort, rosterSameDay, secondDuty, alreadyOn, twoMode, swapCheck, fillDay, postsOn, postsOf, outBlock, personMap, planStatusChange, postBy, postOf, ruleBlock, isRecordExpiredOn, sameMed, splitOut, outCutTo, planTo, canOpen, stayPos, stayTeam, statusesOn, statusWarn, type StatusCmd } from './rules';
 import { moveEffect, moveStays, noNotes, svcColOk, svcDefault, cadreAbsOf, guessHk, hkClaimOf, hkRowList, itemKey, isAway, itemName, LIST_BASE, leavePhrase, listRows, rankTxt, statusLbl, weaponBack, withOrigin, type HkRowDef, type ListId, type UserLists } from './ranks';
 import { insertCadre, isManualOrder } from './cadre';
 import { clearRange, setNoDuty } from './cadrePlan';
@@ -99,7 +99,7 @@ export type Command =
   | { t: 'cancelLeave'; id: string }
   | { t: 'endLeave'; id: string; date: ISODate; time: string }
   | { t: 'approvePun'; id: string }
-  | { t: 'assign'; date: ISODate; k: string; pid: number | null; force?: string; move?: string; cid?: string }   // cid: στέλεχος (παίρνει pid όταν μπει πρώτη φορά σε θέση)
+  | { t: 'assign'; date: ISODate; k: string; pid: number | null; force?: string; move?: string; cid?: string; toEnd?: boolean }   // toEnd: «Ως το τέλος της περιόδου» («Ίδια άτομα για X μέρες»)· cid: στέλεχος (παίρνει pid όταν μπει πρώτη φορά σε θέση)
   | { t: 'autofill'; date: ISODate; rooms?: number[] }   // rooms: μόνο αυτοί οι θάλαμοι, μόνο για αυτή τη συμπλήρωση
   | { t: 'clearDay'; date: ISODate }
   | { t: 'setRules'; rules: Rules; text: string }
@@ -143,7 +143,7 @@ export type Command =
   | { t: 'delPhase'; id: Phase }
   | { t: 'addBlock'; phase: Phase; name: string; kind?: DutyKind; armed: boolean; n: number; per?: number; hrs: string; off?: boolean; shift?: ShiftDef | null; armWeapon?: 'own' | 'post'; hkCol?: string; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string }
   // nums/per (Michael, 4/11): νούμερα και άτομα ανά νούμερο· το παλιό n = nums. armed/hidden/armWeapon αλλάζουν και από εδώ (όχι στον Λ/Υ-Δ/Υ)
-  | { t: 'editBlock'; phase: Phase; id: string; name: string; n?: number; nums?: number; per?: number; hrs: Record<string, string>; hrsNum?: string[]; move?: number; codes?: Record<string, string>; shift?: ShiftDef | null; armed?: boolean; hidden?: boolean; hkCol?: string; armWeapon?: 'own' | 'post'; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string; unarmed?: string[]; from?: ISODate | null; to?: ISODate | null }
+  | { t: 'editBlock'; phase: Phase; id: string; name: string; n?: number; nums?: number; per?: number; hrs: Record<string, string>; hrsNum?: string[]; move?: number; codes?: Record<string, string>; shift?: ShiftDef | null; armed?: boolean; hidden?: boolean; hkCol?: string; armWeapon?: 'own' | 'post'; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string; unarmed?: string[]; from?: ISODate | null; to?: ISODate | null; stay?: { days: number; from: ISODate } | null }
   // Νέα έκδοση υπηρεσίας από μέρα (Michael, 1/12): αντίγραφο με δικές του ρυθμίσεις από τη μέρα from· η παλιά τελειώνει την προηγούμενη (BlockDef.of)
   | { t: 'blockVersion'; phase: Phase; id: string; from: ISODate }
   | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon' | 'keep'>> }
@@ -1127,11 +1127,24 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
         if (soft) note += ' (παρά τον κανόνα: ' + soft + '. Αιτία: ' + c.force + ')';
         const lr = lastResort(s.statuses, c.date, pid, post, s.settings.lists) || statusWarn(s, c.date, pid) || rosterSameDay(base, c.date, pid) || secondDuty(s, c.date, pid, post.k); if (lr) note += ' (' + lr + ')';
       }
+      const was = (s.guards[c.date] || {})[c.k];
       let next = setGuard(base, c.date, c.k, pid || null);
+      // «Ως το τέλος της περιόδου»: το ίδιο άτομο στην ίδια θέση και στις επόμενες μέρες της περιόδου που είναι κενές ή τις έχει ο παλιός της ομάδας
+      let toEndTxt = '';
+      const ps = c.toEnd && pid ? stayPos(post.stay, c.date) : null;
+      if (ps) {
+        const old = new Set<number>([...(was ? [was] : []), ...(stayTeam(s, post, c.date) ? [stayTeam(s, post, c.date)!] : [])]); let m = 0;
+        for (let d = addDays(c.date, 1); d <= ps.end; d = addDays(d, 1)) {
+          const h = (next.guards[d] || {})[c.k];
+          if ((h != null && !old.has(h)) || postOf(next, d, pid!, c.k)) continue;
+          next = setGuard(next, d, c.k, pid!); m++;
+        }
+        if (m) toEndTxt = ' και ως το τέλος της περιόδου (' + m + (m === 1 ? ' μέρα' : ' μέρες') + ')';
+      }
       // είχε την ίδια μέρα υπηρεσία του ίδιου είδους χωρίς θέση (από Excel): τώρα έχει θέση
       const sl = pid ? (s.dutyLog[c.date] || []).filter(e => !(e.pid === pid && e.kind === post.kind)) : null;
       if (sl && sl.length !== (s.dutyLog[c.date] || []).length) { const dutyLog = { ...s.dutyLog, [c.date]: sl }; if (!sl.length) delete dutyLog[c.date]; next = { ...next, dutyLog }; }
-      return { state: next, text: 'Υπηρεσίες ' + dm(c.date) + ': ' + (pid ? shortName(pm.get(pid)!) + ' σε ' : 'κενή η θέση ') + postTxt(post) + note, files: ['Υπηρεσίες ' + dm(c.date), 'Έλεγχος υπηρεσιών'] };
+      return { state: next, text: 'Υπηρεσίες ' + dm(c.date) + ': ' + (pid ? shortName(pm.get(pid)!) + ' σε ' : 'κενή η θέση ') + postTxt(post) + toEndTxt + note, files: ['Υπηρεσίες ' + dm(c.date), 'Έλεγχος υπηρεσιών'] };
     }
     case 'swapPosts': {
       const A = postBy(s, c.a), B = postBy(s, c.b); const g = s.guards[c.date] || {};
@@ -1787,6 +1800,16 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
         const root = b.of || b.id;
         const lap = list.find(x => x.id !== b.id && !x.gone && (x.of || x.id) === root && (!nb.to || !x.from || x.from <= nb.to) && (!x.to || !nb.from || x.to >= nb.from));
         if (lap) throw new Error('Οι μέρες πέφτουν πάνω στην άλλη έκδοση της υπηρεσίας (' + (lap.from ? dmy(lap.from) : 'πάντα') + ' – ' + (lap.to ? dmy(lap.to) : 'πάντα') + ')');
+      }
+      // «Ίδια άτομα για X μέρες» (Michael, 1/12): null = κλειστό. Οι υπηρεσίες που έχουν ήδη μπει δεν αλλάζουν· ισχύει από την επόμενη συμπλήρωση
+      if (!ly && c.stay !== undefined) {
+        if (c.stay === null) delete nb.stay;
+        else {
+          const d = c.stay.days;
+          if (!Number.isInteger(d) || d < 2 || d > 31) throw new Error('Οι μέρες πρέπει να είναι από 2 ως 31');
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(String(c.stay.from))) throw new Error('Η μέρα έναρξης δεν είναι σωστή');
+          nb.stay = { days: d, from: c.stay.from };
+        }
       }
       if (!ly) {
         if (c.armed != null) nb.armed = c.armed;

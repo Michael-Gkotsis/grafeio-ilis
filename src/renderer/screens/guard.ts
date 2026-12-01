@@ -21,7 +21,7 @@ import { cadreCheckTotal } from '../../shared/cadreDuty';
 import { onceKeyOfCadre, onceKeyOfPid } from '../../shared/dutyOnce';
 import { useDutyOnce } from '../dutyOnce';
 import { MonthFillDialog } from './monthFill';
-import { cadreOf, dutyPool, dutyLimitInfo, secondDuty, whyAll, fairKey, isEpop, monthTxt, lastResort, monthStats, dutyMonths, nextFor, swapCheck, capBlock, capCell, capCols, dutyBlock, dutyStats, emptyStat, guardUnavailable, holName, offDayBlock, isHol, outBlock, outRoomsOn, personMap, seatMap, seatPeople, pickPeople, postOf, postsOf, postsOn, ruleBlock, statusesFrom, outMinOn, dutyMin, DEFAULT_HK_TIME, statusWarn, strengthOf, activePeople, strictKeys, aheadDays } from '../../shared/rules';
+import { cadreOf, dutyPool, dutyLimitInfo, secondDuty, whyAll, fairKey, isEpop, monthTxt, lastResort, monthStats, dutyMonths, nextFor, swapCheck, capBlock, capCell, capCols, dutyBlock, dutyStats, emptyStat, guardUnavailable, holName, offDayBlock, isHol, outBlock, outRoomsOn, personMap, seatMap, seatPeople, pickPeople, postOf, postsOf, postsOn, ruleBlock, statusesFrom, outMinOn, dutyMin, DEFAULT_HK_TIME, statusWarn, strengthOf, activePeople, strictKeys, aheadDays, stayPos } from '../../shared/rules';
 import { goneWithDuty } from '../../shared/personDelete';
 import { addDays, dayName, daysBetween, dm, dmy, dow, parseD, pskDays, weekday, DOW_FULL, DOW_GEN, MONTHS } from '../../shared/dates';
 import { collator, norm } from '../../shared/text';
@@ -373,10 +373,14 @@ export function GuardScreen() {
   // κάρτες που κλείνουν: πλήρη μπλοκ κλειστά, με κενά ανοιχτά. Ό,τι αλλάξεις με το χέρι μένει όσο δουλεύεις.
   const [fold, setFold] = useState<Record<string, boolean>>({});
   const flip = (id: string, open: boolean) => setFold(f => ({ ...f, [id]: !open }));
-  const assign = useCallback(async (k: string, pid: number | null, instead?: number, reason?: string, move?: string) => {
+  // «Ίδια άτομα για X μέρες»: αλλαγή με το χέρι μέσα στην περίοδο ρωτά «Μόνο αυτή τη μέρα / Ως το τέλος της περιόδου»
+  const [stayAsk, setStayAsk] = useState<{ k: string; pid: number; instead?: number; reason?: string; move?: string; left: number } | null>(null);
+  const assign = useCallback(async (k: string, pid: number | null, instead?: number, reason?: string, move?: string, toEnd?: boolean) => {
     const x = posts.find(q => q.k === k)!;
+    const ps = pid && toEnd === undefined ? stayPos(x.stay, date) : null;
+    if (ps && ps.n < ps.days && g[k] !== pid) { setStayAsk({ k, pid: pid!, instead, reason, move, left: ps.days - ps.n }); return; }
     const who = pid ? pm.get(pid) || pickPeople(state).find(q => q.id === pid) : undefined;   // στέλεχος χωρίς αριθμό θέσης ακόμα: τον δίνει το assign
-    const ns = await run({ t: 'assign', date, k, pid, force: reason, move, ...(who?.cid ? { cid: who.cid } : {}) }, false);
+    const ns = await run({ t: 'assign', date, k, pid, force: reason, move, ...(toEnd ? { toEnd: true } : {}), ...(who?.cid ? { cid: who.cid } : {}) }, false);
     if (ns && pid) once.ask(state, ns, [date], [who?.cid ? onceKeyOfCadre(who.cid) : onceKeyOfPid(pid)]);   // 2η υπηρεσία την ίδια μέρα: ρωτά πόσες μετρούν
     if (ns) toast({ text: (pid ? rkShort(who!) + (instead ? ' αντί για ' + rkShort(pm.get(instead)!) : '') + ' σε ' : 'Κενή η θέση ') + postTxt(x) + (printed ? ' · Είχε βγει Excel: χρειάζεται νέα εκτύπωση' : ''), actions: [undoMark()] });
   }, [date, printed, state]);
@@ -476,7 +480,7 @@ export function GuardScreen() {
       ${blocks.filter(b => !b.hidden).map(b => { const ps = posts.filter(x => x.block === b.id); const emp = ps.filter(x => !g[x.k]).length; const open = fold[b.id] ?? emp > 0;
         const names = ps.map(x => (g[x.k] ? shortName(pm.get(g[x.k])!) : null)).filter(Boolean).join(', ');
         return html`<section key=${b.id} className=${cx('gblock', !open && 'is-closed')}>
-          <h2 className="gblock__hd"><button type="button" aria-expanded=${open} onClick=${() => flip(b.id, open)}>${Icon.chev}<span>${b.name}</span><span className="gblock__meta" data-tip=${b.armed ? 'Ένοπλη: δεν μπαίνουν ΕΑ, ΕΥ, ΕΟ, ΝΟΣ, ΣΤΕΠ (Κ-01)' : 'Άοπλη: μπαίνουν και όσοι έχουν ΕΑ, ΕΟ'}>· ${b.armed ? 'Ένοπλη' : 'Άοπλη'}</span>${blockShape(b).per > 1 && html`<span className="gblock__meta" data-tip="Κάθε νούμερο έχει περισσότερα από ένα άτομα, με τις ίδιες ώρες">· ${blockShape(b).nums} ${blockShape(b).nums === 1 ? 'νούμερο' : 'νούμερα'} × ${blockShape(b).per}</span>`}<span className=${cx('gblock__meta', emp && 'is-bad')}>· ${emp ? emp + ' ' + (emp === 1 ? 'κενή' : 'κενές') : 'πλήρης'}</span></button>${!open && names && html`<span className="gblock__sum">${names}</span>`}</h2>
+          <h2 className="gblock__hd"><button type="button" aria-expanded=${open} onClick=${() => flip(b.id, open)}>${Icon.chev}<span>${b.name}</span><span className="gblock__meta" data-tip=${b.armed ? 'Ένοπλη: δεν μπαίνουν ΕΑ, ΕΥ, ΕΟ, ΝΟΣ, ΣΤΕΠ (Κ-01)' : 'Άοπλη: μπαίνουν και όσοι έχουν ΕΑ, ΕΟ'}>· ${b.armed ? 'Ένοπλη' : 'Άοπλη'}</span>${blockShape(b).per > 1 && html`<span className="gblock__meta" data-tip="Κάθε νούμερο έχει περισσότερα από ένα άτομα, με τις ίδιες ώρες">· ${blockShape(b).nums} ${blockShape(b).nums === 1 ? 'νούμερο' : 'νούμερα'} × ${blockShape(b).per}</span>`}${b.stay && stayPos(b.stay, date) && html`<span className="gblock__meta" data-tip=${'Ίδια άτομα για ' + b.stay.days + ' μέρες, από ' + dmy(b.stay.from)}>· Μέρα ${stayPos(b.stay, date)!.n} από ${b.stay.days}</span>`}<span className=${cx('gblock__meta', emp && 'is-bad')}>· ${emp ? emp + ' ' + (emp === 1 ? 'κενή' : 'κενές') : 'πλήρης'}</span></button>${!open && names && html`<span className="gblock__sum">${names}</span>`}</h2>
           ${open && html`<ul className="posts">${ps.map((x: Post) => { const pid = g[x.k]; const d = pid ? st.get(pid) || emptyStat() : null; const first = ps.find((y: Post) => groupKey(y) === groupKey(x)); return html`<${PostRow} key=${x.k} onOpen=${nav.openPerson} x=${x} same=${first && first !== x ? first.short : ''} pid=${pid} pm=${pm} date=${date} lists=${state.settings.lists} statuses=${live(state)} duty=${d ? (d.byKind[fairKey(state, x)] || 0) + ' / ' + d.total : ''} ruleWarn=${pid ? capBlock(state, date, pid, x) || ruleBlock(state, date, pid, undefined, x.k) || lastResort(state.statuses, date, pid, x, state.settings.lists) || statusWarn(state, date, pid) || secondDuty(state, date, pid, x.k) : null} why=${pid ? why[x.k] || '' : ''} locked=${locked} onAssign=${assign} onNext=${next} onBlocked=${blocked} unavailable=${(p: Person) => guardUnavailable(state, date, p.id, x.k)} hint=${epopHint} pickFrom=${pickPeople(state)}/>`; })}</ul>${b.who !== 'cadre' && html`<${FixedLine} posts=${ps} ly=${b.id === 'ly'} onEdit=${() => setFixedOpen(b.id)}/>`}`}
         </section>`; })}
     </div>
@@ -535,6 +539,9 @@ export function GuardScreen() {
     ${cur === 'skips' ? html`<${SkipsView} onPerson=${setProf}/>` : cur === 'who' ? whoTab : mobile ? (cur === 'posts' ? left : cur === 'check' ? check : xl) : (cur === 'posts' ? html`<div className="guard">${left}${side}</div>` : check)}
     ${preview && html`<${Dialog} size="xl" title=${'Προεπισκόπηση · ' + fileName} description="Είναι το ίδιο αρχείο που βγαίνει στο Excel." onClose=${() => setPreview(false)}
       footer=${html`<${Button} variant="outline" onClick=${() => setPreview(false)}>Κλείσε<//><${PrintButton} kind="froura" date=${date} label="η κατάσταση υπηρεσιών" variant="outline" take=${hpF.take}/>${hpF.nodeAt('pv')}<${Button} disabled=${!!xb} onClick=${exportX}>${xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}<//>`}>${sheet()}<//>`}
+    ${stayAsk && html`<${Dialog} size="sm" title="Αλλαγή μέσα στην περίοδο" description=${'Η υπηρεσία έχει ίδια άτομα για ' + posts.find(q => q.k === stayAsk.k)!.stay!.days + ' μέρες. Έμειναν ' + stayAsk.left + (stayAsk.left === 1 ? ' μέρα' : ' μέρες') + ' ως το τέλος της περιόδου.'} onClose=${() => setStayAsk(null)}
+      footer=${html`<${Button} variant="outline" onClick=${() => setStayAsk(null)}>Άκυρο<//><${Button} variant="outline" onClick=${async () => { const a = stayAsk; setStayAsk(null); await assign(a.k, a.pid, a.instead, a.reason, a.move, false); }}>Μόνο αυτή τη μέρα<//><${Button} onClick=${async () => { const a = stayAsk; setStayAsk(null); await assign(a.k, a.pid, a.instead, a.reason, a.move, true); }}>Ως το τέλος της περιόδου<//>`}>
+      <p style=${{ marginTop: 0 }}>«Ως το τέλος» βάζει τον ίδιο στη θέση και τις επόμενες μέρες της περιόδου που είναι κενές ή τις έχει ο προηγούμενος της ομάδας.</p><//>`}
     ${once.dialog}
     ${monthOpen && html`<${MonthFillDialog} onClose=${() => setMonthOpen(false)} onDone=${(before: any, after: any, dates: string[]) => once.ask(before, after, dates)}/>`}
     ${rules && html`<${RulesDialog} onClose=${() => setRules(false)} onTab=${setTab} onFixed=${() => { setTab('posts'); setFixedOpen('ly'); }}/>`}
