@@ -62,6 +62,7 @@ function layoutTitle(title: string, d: Dlg, heads: LayoutDialogProps['heads']) {
   return (
     <span className="lay-head">
       <span>Θέσεις στο χαρτί: {title}</span>
+      {/* biome-ignore lint/a11y/noLabelWithoutControl: the Select inside the label is its control */}
       <label className="lay-head__sel">
         Επικεφαλίδα:{' '}
         <Select
