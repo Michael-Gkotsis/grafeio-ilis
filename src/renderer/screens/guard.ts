@@ -100,8 +100,8 @@ function DutyCheck({ onOpen, m, onHand }: P) {
     return [...on].filter(k => !checkColsOf(state.settings).onlyUsed || [...st.values()].some(d => d.byKind[k]));
   }, [state.settings, st]);
   const kindLbl = (k: string) => (k.startsWith('b:') ? everyBlock(state.settings).find(b => 'b:' + b.id === k)?.name || '?' : KIND_LBL[k as DutyKind]);
-  // το πλέγμα διαβάζει μόνο υπηρεσίες, προσωπικό και ρυθμίσεις: δεν ξαναχτίζεται για άλλες αλλαγές (π.χ. εξοδούχοι, ιατρικά)
-  const grid = useMemo(() => (view === 'grid' ? checkSheet(state, ym, dq.trim() ? new Set(searchPeople(state.people, dq).map(p => p.id)) : undefined) : null), [view, state.guards, state.dutyLog, state.people, state.settings, ym, dq]);
+  // το πλέγμα διαβάζει υπηρεσίες, προσωπικό, καταστάσεις (λόγος απουσίας) και ρυθμίσεις: δεν ξαναχτίζεται για άλλες αλλαγές (π.χ. εξοδούχοι)
+  const grid = useMemo(() => (view === 'grid' ? checkSheet(state, ym, dq.trim() ? new Set(searchPeople(state.people, dq).map(p => p.id)) : undefined) : null), [view, state.guards, state.dutyLog, state.people, state.statuses, state.settings, ym, dq]);
   // επιλογές στηλών υπηρεσιών (λίστα, πλέγμα, Excel): μένουν στις Ρυθμίσεις (checkCols)· ό,τι δεν έχει επιλεγεί μένει όπως ήταν
   const colsCfg = checkColsOf(state.settings);
   const setCols = (v: { onlyUsed?: boolean; forms?: string }) => {
