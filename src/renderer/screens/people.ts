@@ -8,9 +8,10 @@ import { html, cx, Alert, Badge, Button, Why, missingOf, Dialog, Icon, PageHeade
 import { Combo, Select } from '../select';
 import { useNav, useOpenFrom, useStore, searchPeople } from '../store';
 import { pickTab, shownTabs } from '../shown';
-import { ActiveFilter, ChangePlanList, ChoiceField, SubField, SigsMenu, UnsavedDialog, DateField, DateRangeField, PersonPicker, PreField, StatusBadge, timesHelp, TimeField } from '../common';
+import { ActiveFilter, ChangePlanList, ChoiceField, SubField, SigsMenu, UnsavedDialog, DateField, DateRangeField, OverlapPick, PersonPicker, PreField, StatusBadge, timesHelp, TimeField } from '../common';
 import { useHeadPick } from '../headPick';
 import type { Sig } from '../../shared/sigs';
+import { isAbsence } from '../../shared/overlap';
 import { backBy, hasTimes, lvStart, normTime, preOf, timeNames, timesTxt } from '../../shared/hours';
 import { badgeLbl, live, medNote, isAway, leavePhrase, listOf, medKinds, optionsOf, rankTxt, statusLbl, type UserLists } from '../../shared/ranks';
 import { TYPES, TYPE_KEYS, RECORD_CATS, KOL_COLS, KOL_NO_COL, kolColOf, kolColName, KIND_LBL, KIND_NAME, blocksOf, fullName, plainName, unitOf, roomTxt, platoonsOf, platoonShort, type BlockDef, type Cadre, type DutyKind, type Person, type SavedView, type TypeKey, type Status } from '../../shared/domain';
@@ -595,7 +596,9 @@ export function DeclareStatusDialog({ initial, onClose }: P) {
   const pre0 = !!initial.leaveFrom && initial.leaveFrom > (initial.from || '');   // άδεια με προαναχώρηση: «Από» = η επίσημη μέρα, η προαναχώρηση στα δικά της πεδία
   const [cmd, setCmd] = useState(() => ({ pids: (initial.pids || []) as number[], type: (initial.type || 'EY') as TypeKey, from: pre0 ? initial.leaveFrom : initial.from || today, to: initial.to || initial.from || today, pre: pre0, preDate: (pre0 ? initial.from : '') as string, preTime: (pre0 ? initial.fromTime || '' : '') as string, note: initial.note || '', kind: initial.kind || (initial.type === 'LEAVE' ? leaveKinds[0] : initial.type === 'PUN' ? punKinds[0] : ''), by: initial.by || '', reason: initial.reason || '', on: initial.on || today, fromTime: pre0 ? '' : initial.fromTime || '', toTime: initial.toTime || '', open: !!initial.open, minus: initial.minus ?? true, hkCol: (initial.hkCol || KOL_NO_COL) as string, noOut: initial.noOut ?? true, dest: (initial.dest || '') as string }));
   const [err, setErr] = useState<any>(null);
-  const set = (patch: P) => { setCmd(c => ({ ...c, ...patch, ...(patch.type ? { kind: patch.type === 'LEAVE' ? leaveKinds[0] : punKinds[0] } : {}) })); setErr(null); setAck(false); };
+  // επικάλυψη αδειών: ποια φαίνεται στα πλέγματα (Michael, 28/11)· ρωτά στην προειδοποίηση, προεπιλογή η νέα
+  const [ovAsk, setOvAsk] = useState<{ pid: number; status: Status }[]>([]); const [topNew, setTopNew] = useState(true);
+  const set = (patch: P) => { setCmd(c => ({ ...c, ...patch, ...(patch.type ? { kind: patch.type === 'LEAVE' ? leaveKinds[0] : punKinds[0] } : {}) })); setErr(null); setAck(false); setOvAsk([]); };
   const t = TYPES[cmd.type];
   const hasKind = cmd.type === 'PUN' || cmd.type === 'LEAVE';
   const isPun = cmd.type === 'PUN';
@@ -619,7 +622,7 @@ export function DeclareStatusDialog({ initial, onClose }: P) {
   // προαναχώρηση (Michael, 28/11): μόνο άδεια/τιμητική· η εντολή παίρνει from = η μέρα που φεύγει, fromTime = η ώρα της, leaveFrom = η επίσημη μέρα
   const preOn = cmd.pre && !open && (cmd.type === 'LEAVE' || cmd.type === 'HON'), tPre = preOn ? normTime(cmd.preTime) : '';
   const { pre: _pre, preDate: _preDate, preTime: _preTime, ...cmdBase } = cmd;
-  const full = { ...cmdBase, open: open || undefined, kind: hasKind ? cmd.kind : med ? med.name : undefined, note: cmd.note || undefined, by: isPun ? cmd.by : undefined, reason: isPun ? cmd.reason : undefined, on: isPun ? cmd.on : undefined, fromTime: (preOn ? tPre : tOut) || undefined, toTime: tBack || undefined, ...(preOn && cmd.preDate && cmd.preDate < cmd.from ? { from: cmd.preDate, leaveFrom: cmd.from } : {}), unlockPast: unlock || undefined, force: ack || undefined, minus: isKol && cmd.minus || undefined, hkCol: isKol && cmd.minus ? cmd.hkCol : undefined, noOut: isKol && cmd.noOut || undefined, dest: t.cat === 'abs' && cmd.dest.trim() ? cmd.dest : undefined };
+  const full = { ...cmdBase, open: open || undefined, kind: hasKind ? cmd.kind : med ? med.name : undefined, note: cmd.note || undefined, by: isPun ? cmd.by : undefined, reason: isPun ? cmd.reason : undefined, on: isPun ? cmd.on : undefined, fromTime: (preOn ? tPre : tOut) || undefined, toTime: tBack || undefined, ...(preOn && cmd.preDate && cmd.preDate < cmd.from ? { from: cmd.preDate, leaveFrom: cmd.from } : {}), unlockPast: unlock || undefined, force: ack || undefined, top: (ack && ovAsk.length > 0 && topNew) || undefined, minus: isKol && cmd.minus || undefined, hkCol: isKol && cmd.minus ? cmd.hkCol : undefined, noOut: isKol && cmd.noOut || undefined, dest: t.cat === 'abs' && cmd.dest.trim() ? cmd.dest : undefined };
   const cmds = medPicks.length > 1 ? medPicks.map(x => ({ ...full, type: x.type, kind: x.key.startsWith('m:') ? x.kind : undefined })) : [full];
   const byList = useMemo(() => punBySuggestions(state), [state.statuses, state.cadreList]);
   const max = isPun ? overMax(cmd.kind, daysBetween(cmd.from, cmd.to), state.settings.lists) : 0;
@@ -641,9 +644,16 @@ export function DeclareStatusDialog({ initial, onClose }: P) {
     const p = planStatusChanges(base, cmds, today);
     const warn = [...p.overlaps.map((o, i) => html`<span key=${'o' + i}><br/><b><${RkName} p=${pm.get(o.pid)!}/></b> έχει ήδη ${statusLbl(o.status, state.settings.lists)} ${dm(o.status.from)}–${dm(o.status.to)}</span>`),
       ...p.blocked.map(b => html`<span key=${'b' + b.pid}><br/><b><${RkName} p=${pm.get(b.pid)!}/></b> δεν βγαίνει έξοδο (${dayName(b.date, today).toLowerCase()}): ${b.reason}</span>`)];
-    if (warn.length && !ack) { setAck(true); setErr(html`<b>Προσοχή:</b>${warn}<br/>Πάτα ξανά «Συνέχεια» για να το δηλώσεις παρ' όλα αυτά, ή άλλαξε άτομα και ημερομηνίες.`); return; }
+    if (warn.length && !ack) { setOvAsk(isAbsence(full) ? p.overlaps.filter(o => isAbsence(o.status)) : []); setTopNew(true); setAck(true); setErr(html`<b>Προσοχή:</b>${warn}<br/>Πάτα ξανά «Συνέχεια» για να το δηλώσεις παρ' όλα αυτά, ή άλλαξε άτομα και ημερομηνίες.`); return; }
     setStep(4);
   };
+  // οι μέρες που επικαλύπτονται (από την πρώτη ως την τελευταία από όσες πέφτουν πάνω στη νέα)
+  const ovRange = (() => {
+    if (!ovAsk.length) return '';
+    const END = '9999-12-31', myTo = open ? END : full.to; const f = ovAsk.map(o => (o.status.from > full.from ? o.status.from : full.from)).sort()[0];
+    const t = ovAsk.map(o => { const e = o.status.open ? END : o.status.to; return e < myTo ? e : myTo; }).sort().reverse()[0];
+    return t === END ? 'από ' + dm(f) : f === t ? dm(f) : dm(f) + '–' + dm(t);
+  })();
   const names = medPicks.length > 1 ? medPicks.map(x => x.short).join(' + ') : med ? med.name : t.label;
   const apply = async () => {
     if (!(await run(fix ? { t: 'replaceStatus', id: fix.id, cmds } : cmds.length > 1 ? { t: 'declareMany', cmds } : { t: 'declare', cmd: full }, false))) return;
@@ -725,6 +735,9 @@ export function DeclareStatusDialog({ initial, onClose }: P) {
       <label className="rule"><input type="checkbox" className="ui-check" checked=${cmd.noOut} onChange=${(e: any) => set({ noOut: e.target.checked })}/><span><b>Χωρίς έξοδο</b><small>Δεν βγαίνει έξοδο τις μέρες αυτές. Αλλιώς βγαίνει κανονικά.</small></span></label>`}
     ${!isKol && html`<div className="field"><label className="field__label" htmlFor="dsn">${isPun ? 'Παρατήρηση' : 'Παρατήρηση (λόγος)'}</label><input id="dsn" className="ui-input" placeholder=${isPun ? 'Προαιρετικό, π.χ. αριθμός διαταγής' : 'Προαιρετικό, π.χ. γιατί ή αριθμός διαταγής'} value=${cmd.note} onChange=${(e: any) => set({ note: e.target.value })}/></div>`}
     ${err && html`<${Alert} tone=${ack ? 'warn' : 'bad'}><span>${err}</span><//>`}
+    ${ack && ovAsk.length > 0 && html`<${OverlapPick} range=${ovRange} value=${topNew ? 'new' : 'old'} onChange=${(k: string) => setTopNew(k === 'new')} opts=${[
+      { key: 'new', title: 'Η νέα: ' + statusLbl(full, state.settings.lists), sub: 'Ημερολόγιο κωλυομένων, Έλεγχος υπηρεσιών, Δυναμολόγιο αξιολόγησης, στήλη της ' + HK() + ', Δύναμη και Σήμερα' },
+      { key: 'old', title: (ovAsk.length > 1 ? 'Οι παλιές' : 'Η παλιά') + ': ' + [...new Set(ovAsk.map(o => statusLbl(o.status, state.settings.lists)))].join(', '), sub: 'Η νέα φαίνεται μόνο στις μέρες που δεν επικαλύπτονται' }]}/>`}
   <//>`;
   const one = cmd.pids.length === 1 && pm.get(cmd.pids[0]);
   // μία γραμμή στα Ιατρικά για κάθε ιατρικό και κάθε στρατιώτη
@@ -743,6 +756,7 @@ export function DeclareStatusDialog({ initial, onClose }: P) {
     ${isKol && html`<span className="note"><b>${cmd.note.trim()}</b>. ${cmd.minus ? 'Αφαιρείται από τους παρόντες' + (cmd.hkCol === KOL_NO_COL ? ' και μετρά στους κωλυόμενους της Δύναμης, δεν μπαίνει στην ' + HK() + '.' : ' και μετρά στην ' + HK() + ', στη στήλη «' + kolColName(cmd.hkCol, state.settings.lists) + '».') : 'Μένει στους παρόντες και δεν μπαίνει στην ' + HK() + '.'} ${cmd.noOut ? 'Δεν βγαίνει έξοδο.' : 'Βγαίνει κανονικά έξοδο.'} Δεν μπαίνει στις δικές μας υπηρεσίες.</span>`}
     ${RECORD_CATS.includes(t.cat) && cmd.type !== 'PUN' && html`<span className="note">${open ? 'Χωρίς λήξη: μένει μέχρι να πατήσεις «Λήξη νωρίτερα…» στα Ιατρικά.' : 'Στις ' + dm(addDays(cmd.to, 1)) + ' αφαιρείται αυτόματα και γράφεται στο Ιστορικό.'}</span>`}
     ${ack && html`<${Alert} tone="warn"><span>Δηλώνεται παρά την προειδοποίηση (επικάλυψη ή «δεν βγαίνει έξοδο»).</span><//>`}
+    ${ack && ovAsk.length > 0 && html`<span className="note">Στα πλέγματα φαίνεται ${topNew ? 'η νέα άδεια' : 'η παλιά άδεια'} στις μέρες ${ovRange}.</span>`}
     <span className="note">Μπορείς να το αναιρέσεις αμέσως μετά ή από το Ιστορικό.</span>
   <//>`;
 }

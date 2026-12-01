@@ -146,6 +146,13 @@ export function PreField({ id, first, to, on, date, time, onChange }: P) {
       : html`<${Fragment}>Τη <b>${when}</b> λείπει όλη τη μέρα: δεν μπαίνει σε υπηρεσία και δεν βγαίνει έξοδο.<//>`}</span>`}<//>`}
   </div>`;
 }
+// Επικάλυψη αδειών (Michael, 28/11): ποια φαίνεται στα πλέγματα. opts: [{ key, title, sub }], value: το key που διαλέχτηκε.
+// Στη Δήλωση, στη Διόρθωση και στο «Εγκρίθηκε» της αίτησης (και στην οθόνη Άδειες με την «Άλλαξε…»).
+export function OverlapPick({ range, opts, value, onChange, note = true }: P) {
+  return html`<div className="field overlap-pick"><span className="field__label">Στις μέρες ${range}, ποια άδεια φαίνεται στα πλέγματα;</span>
+    ${opts.map((o: P) => html`<label key=${o.key} className=${cx('rule', value === o.key && 'is-on')}><input type="radio" className="ui-check" name="ovpick" checked=${value === o.key} onChange=${() => onChange(o.key)}/><span><b>${o.title}</b><small>${o.sub}</small></span></label>`)}
+    ${note && html`<span className="field__help">Και με τις δύο επιλογές δεν μπαίνει σε υπηρεσία ή έξοδο σε καμία από τις μέρες. Αλλάζεις την επιλογή αργότερα από τις Άδειες.</span>`}</div>`;
+}
 // Ώρες μιας θέσης «ΑΠΟ-ΕΩΣ» (π.χ. 08:00-20:00): οι συνηθισμένες σε λίστα, γράφονται και με το χέρι
 const HOUR_RANGES = ['06:00-08:00', '06:00-14:00', '07:30-08:00', '08:00-14:00', '08:00-16:00', '08:00-20:00', '14:00-20:00', '14:00-22:00', '16:00-24:00', '20:00-08:00', '22:00-06:00'];
 export const RangeField = (props: P) => html`<${Combo} className="ui-input" options=${HOUR_RANGES} ...${props}/>`;

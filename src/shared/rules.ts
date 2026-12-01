@@ -304,7 +304,7 @@ export function statusesOn(statuses: Status[], pid: number, date: ISODate): Stat
   let r = byPid.get(pid);
   if (!r) {
     r = statusesOf(statuses, pid).filter(s => !s.pending && coversDay(s, date));
-    r = r.length ? r.sort((a, b) => (Number(!!TYPES[b.type].away) - Number(!!TYPES[a.type].away)) || ORDER(a.type) - ORDER(b.type)) : NONE;
+    r = r.length ? r.sort((a, b) => (Number(!!TYPES[b.type].away) - Number(!!TYPES[a.type].away)) || (b.top || 0) - (a.top || 0) || ORDER(a.type) - ORDER(b.type)) : NONE;
     byPid.set(pid, r);
   }
   return r;
@@ -1633,7 +1633,7 @@ export function whyText(s: AppState, date: ISODate, k: string, avgs?: { hol: num
 // --------------------------- «Τι θα αλλάξει» για μια δήλωση (dry-run) ---------------------------
 // unlockPast: ο χρήστης ξεκλείδωσε τις περασμένες μέρες· υπηρεσίες που έγιναν και δεν επιτρέπονται πια φεύγουν κι αυτές
 // force: ο χρήστης είδε ότι κάποιος δεν βγαίνει έξοδο (ποινή, υπηρεσία…) και το δήλωσε παρ' όλα αυτά (Michael, 17/10)
-export interface StatusCmd { type: TypeKey; pids: number[]; from: ISODate; to: ISODate; kind?: string; note?: string; by?: string; reason?: string; on?: ISODate; fromTime?: string; toTime?: string; unlockPast?: boolean; force?: boolean; open?: boolean; minus?: boolean; hkCol?: string; noOut?: boolean; dest?: string; leaveFrom?: ISODate }   // leaveFrom: επίσημη πρώτη μέρα άδειας με προαναχώρηση (το from/fromTime είναι η προαναχώρηση, hours.ts preOf)
+export interface StatusCmd { type: TypeKey; pids: number[]; from: ISODate; to: ISODate; kind?: string; note?: string; by?: string; reason?: string; on?: ISODate; fromTime?: string; toTime?: string; unlockPast?: boolean; force?: boolean; open?: boolean; minus?: boolean; hkCol?: string; noOut?: boolean; dest?: string; leaveFrom?: ISODate; top?: boolean }   // top: η νέα άδεια φαίνεται στα πλέγματα πάνω από όσες επικαλύπτει (Michael, 28/11)· leaveFrom: επίσημη πρώτη μέρα άδειας με προαναχώρηση (το from/fromTime είναι η προαναχώρηση, hours.ts preOf)
 // «Χωρίς λήξη» στη δήλωση (Michael, 19/10: «στα ΣΤΕΠ και καταστάσεις»): ιατρικά, ΣΤΕΠ και νοσοκομείο, όχι άδειες, ποινές,
 // εξοδούχοι. Ισχύει μέχρι «Σταμάτησε» (endStatus)· στο Excel το «έως» μένει κενό, όπως στις εγγραφές X4 από το Excel.
 export const canOpen = (type: TypeKey) => TYPES[type].cat === 'med' || TYPES[type].cat === 'other';
