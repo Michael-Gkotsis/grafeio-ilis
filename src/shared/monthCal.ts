@@ -3,16 +3,16 @@
 // (shared/dayCell.ts: υπηρεσία, αλλιώς απουσία, αλλιώς κίνηση)· πάνω σε αυτό η Έξοδος/ΔΝ και η εξαίρεση από υπηρεσίες. Καμία νέα αποθήκευση:
 // όλα διαβάζονται από υπηρεσίες, καταστάσεις και εξαιρέσεις· οι αλλαγές γίνονται με τις υπάρχουσες εντολές (calMark → outs, setSkip, delSkip).
 import { MONTHS, addDays, type ISODate } from './dates';
-import { coversDay, platoonsOf, platoonShort, unitOf, type AppState, type Person, type Status, type TypeKey } from './domain';
+import { blockOn, blocksOf, coversDay, KIND_LBL, platoonsOf, platoonShort, unitOf, type AppState, type BlockDef, type Person, type Post, type Status, type TypeKey } from './domain';
 import { absCode, live, rankTxt, statusLbl } from './ranks';
 import { bareOf, codeOf } from './codes';
-import { allPosts, dutyStats, monthStats, postBy, postsOf } from './rules';
+import { allPosts, capBlock, dutyBlock, dutyIndexOf, dutyLimitInfo, dutyStats, fairKey, guardUnavailable, lastResort, monthStats, postBy, postsOf, postsOn, ruleBlock, secondDuty, stayPos, statusWarn } from './rules';
 import { dayCell, monthPeople } from './dayCell';
 import { linkedSvc } from './cadreDuty';
 import { planDays, PLAN_X, type PlanDay } from './cadrePlan';
 import { byName } from './hkaiText';
 import { upper, upperOrd } from './text';
-import { imerCode, DASH } from './imer';
+import { imerCode, DASH, outCell } from './imer';
 
 export type CalKind = '' | 'duty' | 'abs' | 'out' | 'skip';
 export interface CalCell { text: string; kind: CalKind; move?: true; skip?: true; tip?: string }
@@ -98,4 +98,88 @@ export function calBook(s: AppState, ym: string): CalBook {
   const legend = [...seen].filter(([, n]) => n).map(([code, name]) => ({ code, name }));
   if (all.rows.some(r => r.cells.some(c => c.skip))) legend.push({ code: PLAN_X, name: 'ΕΞΑΙΡΕΣΗ ΑΠΟ ΥΠΗΡΕΣΙΕΣ' });
   return { sheets, legend };
+}
+
+// ---- Υπηρεσία από το ημερολόγιο (Michael, 1/12): θέσεις μιας μέρας με έλεγχο για έναν στρατιώτη, σχέδιο πολλών ημερών, προειδοποιήσεις ----
+// Οι έλεγχοι είναι ίδιοι με τις Θέσεις: guardUnavailable = θέλει αιτία (⚠), lastResort/statusWarn/secondDuty = απλή σημείωση.
+export const inStrength = (s: AppState, p: Person | undefined, d: ISODate): boolean => !!p && p.active && !outCell(s, p, d);
+export const withSeat = (s: AppState, date: ISODate, k: string, pid: number | null): AppState => {
+  const g = { ...(s.guards[date] || {}) };
+  if (pid) g[k] = pid; else delete g[k];
+  return { ...s, guards: { ...s.guards, [date]: g } };
+};
+export type SeatState = 'ok' | 'warn' | 'here';   // here: είναι ήδη εκεί
+export interface SeatChoice { post: Post; holder: number | null; state: SeatState; why: string; note: string; stayLeft: number }   // stayLeft: μέρες ως το τέλος της περιόδου «Ίδια άτομα» (0 = δεν ισχύει)
+export interface SeatGroup { block: BlockDef; seats: SeatChoice[] }
+export const seatHours = (x: Pick<Post, 'slots' | 'hours'>) => (x.slots?.length ? x.slots.map(t => t.replace(/:00/g, '')).join(' · ') : x.hours);
+// Ό,τι δείχνουν οι Θέσεις εκείνη τη μέρα (ορατές υπηρεσίες μέσα στις ημερομηνίες τους), με τον έλεγχο κάθε θέσης για τον pid.
+// moveK: η θέση που αφήνει (μετακίνηση), οπότε οι έλεγχοι γίνονται χωρίς αυτήν, όπως στην εντολή assign
+export function seatGroups(s: AppState, date: ISODate, pid: number, moveK?: string): SeatGroup[] {
+  const base = moveK ? withSeat(s, date, moveK, null) : s;
+  const idx = dutyIndexOf(base); const g = s.guards[date] || {}; const posts = postsOn(s.settings, date); const lists = s.settings.lists; const out: SeatGroup[] = [];
+  for (const b of blocksOf(s.settings) || s.settings.blocks) {
+    if (b.hidden || !blockOn(b, date)) continue;
+    const seats = posts.filter(x => x.block === b.id).map((x): SeatChoice => {
+      const holder = g[x.k] ?? null; const ps = x.stay ? stayPos(x.stay, date) : null; const stayLeft = ps && ps.n < ps.days ? ps.days - ps.n : 0;
+      if (holder === pid) return { post: x, holder, state: 'here', why: 'Είναι ήδη εδώ', note: '', stayLeft };
+      const why = guardUnavailable(base, date, pid, x.k, idx) || '';
+      const note = why ? '' : lastResort(base.statuses, date, pid, x, lists) || statusWarn(base, date, pid) || secondDuty(base, date, pid, x.k) || '';
+      return { post: x, holder, state: why ? 'warn' : 'ok', why, note, stayLeft };
+    });
+    if (seats.length) out.push({ block: b, seats });
+  }
+  return out;
+}
+// «Μήνας: Θαλ. 2 → 3 · Σύν. 6 → 7»: οι υπηρεσίες του μήνα του πριν και μετά
+export interface SeatEffect { kind: string; kb: number; ka: number; tb: number; ta: number }
+export function seatEffect(s: AppState, pid: number, date: ISODate, k: string, moveK?: string): SeatEffect | null {
+  const post = postBy(s, k); if (!post) return null; const ym = date.slice(0, 7); const key = fairKey(s, post);
+  const b = monthStats(dutyStats(s), ym).get(pid);
+  const next = withSeat(moveK ? withSeat(s, date, moveK, null) : s, date, k, pid); const a = monthStats(dutyStats(next), ym).get(pid);
+  return { kind: key.startsWith('b:') ? post.label : KIND_LBL[post.kind], kb: b?.byKind[key] || 0, ka: a?.byKind[key] || 0, tb: b?.total || 0, ta: a?.total || 0 };
+}
+
+// Πολλές μέρες, ίδια θέση: έλεγχος μέρα-μέρα, κάθε μέρα πάνω στην κατάσταση μετά τις προηγούμενες που είναι τικαρισμένες (on)
+export type DayState = 'ok' | 'warn' | 'no';
+export interface DayRow { date: ISODate; holder: number | null; state: DayState; why: string; note: string }
+export function daysPlan(s: AppState, pid: number, k: string, dates: ISODate[], on: ReadonlySet<ISODate>): DayRow[] {
+  const p = s.people.find(x => x.id === pid); let w = s;
+  return dates.map((date): DayRow => {
+    const post = postsOn(w.settings, date).find(x => x.k === k); const holder = (w.guards[date] || {})[k] ?? null;
+    const row = (state: DayState, why: string, note = ''): DayRow => ({ date, holder, state, why, note });
+    if (!post) return row('no', 'Η θέση δεν υπάρχει αυτή τη μέρα');
+    if (!inStrength(w, p, date)) return row('no', 'Εκτός δύναμης');
+    if (holder === pid) return row('no', 'Είναι ήδη εδώ');
+    const why = guardUnavailable(w, date, pid, k);
+    const out = why ? row('warn', why) : row('ok', '', lastResort(w.statuses, date, pid, post, w.settings.lists) || statusWarn(w, date, pid) || secondDuty(w, date, pid, k) || '');
+    if (on.has(date)) w = withSeat(w, date, k, pid);
+    return out;
+  });
+}
+
+// Ποιες μέρες τικάρονται αρχικά: όσες μπορεί (και όσες θέλουν αιτία, αν warnToo), όχι οι γεμάτες· κάθε μέρα κρίνεται πάνω στις τικαρισμένες πριν από αυτήν
+export function daysDefault(s: AppState, pid: number, k: string, dates: ISODate[], warnToo: boolean): Set<ISODate> {
+  const on = new Set<ISODate>();
+  for (let i = 0; i < dates.length; i++) { const r = daysPlan(s, pid, k, dates.slice(0, i + 1), on)[i]; if (r.state === 'no' || r.holder || (r.state === 'warn' && !warnToo)) continue; on.add(r.date); }
+  return on;
+}
+
+// Προειδοποιήσεις του μήνα: υπηρεσία που σπάει κανόνα ΤΩΡΑ, με τους ελέγχους του PostRow των Θέσεων (dutyBlock, capBlock, ruleBlock, lastResort, statusWarn, secondDuty).
+// Μόνο για κελιά με υπηρεσία (θέση). cells: κλειδί pid|ημερομηνία → λόγος· over: pid → «Πάνω από το όριο» για τη στήλη «Υπ.»
+export interface CalWarns { cells: Map<string, string>; over: Map<number, string> }
+export const warnKey = (pid: number, d: ISODate) => pid + '|' + d;
+export function calWarns(s: AppState, days: ISODate[], people: Person[]): CalWarns {
+  const cells = new Map<string, string>(); const over = new Map<number, string>();
+  const ls = live(s); const idx = dutyIndexOf(s); const lists = s.settings.lists; const ids = new Set(people.map(p => p.id));
+  for (const d of days) {
+    const g = s.guards[d]; if (!g) continue;
+    for (const k in g) {
+      const pid = g[k]; if (!ids.has(pid)) continue;
+      const post = postBy(s, k); if (!post) continue;
+      const w = dutyBlock(ls, d, pid, post, lists) || capBlock(s, d, pid, post) || ruleBlock(s, d, pid, idx, k) || lastResort(s.statuses, d, pid, post, lists) || statusWarn(s, d, pid) || secondDuty(s, d, pid, k);
+      if (w) { const key = warnKey(pid, d); const o = cells.get(key); cells.set(key, o ? o + ' · ' + w : w); }
+    }
+  }
+  if (days.length) for (const p of people) { const li = dutyLimitInfo(s, days[0], p, true); if (li?.over) over.set(p.id, 'Πάνω από το όριο υπηρεσιών: ' + li.txt + (li.per === 'month' ? ' τον μήνα' : '')); }
+  return { cells, over };
 }
