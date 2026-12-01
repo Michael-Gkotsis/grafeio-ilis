@@ -12,7 +12,7 @@ import { cleanEke, ekeWhy, isUnit } from './mode';
 import { essoPersonTxt, parseEsso } from './esso';
 import { mergeDuties, type DutyCell } from './sources';
 import type { AbsNew, CadreNew } from './cadreSource';
-import { cadreOf, leaveCmdOf, sameLeave, nextCadrePid, seatMap, skipTxt, capBlock, capCell, capCols, dutyBlock, lastResort, rosterSameDay, secondDuty, alreadyOn, twoMode, swapCheck, fillDay, outBlock, personMap, planStatusChange, postBy, postOf, ruleBlock, isRecordExpiredOn, sameMed, splitOut, outCutTo, planTo, canOpen, statusesOn, statusWarn, type StatusCmd } from './rules';
+import { cadreOf, leaveCmdOf, sameLeave, nextCadrePid, seatMap, skipTxt, capBlock, capCell, capCols, dutyBlock, lastResort, rosterSameDay, secondDuty, alreadyOn, twoMode, swapCheck, fillDay, postsOf, outBlock, personMap, planStatusChange, postBy, postOf, ruleBlock, isRecordExpiredOn, sameMed, splitOut, outCutTo, planTo, canOpen, statusesOn, statusWarn, type StatusCmd } from './rules';
 import { noNotes, svcColOk, svcDefault, cadreAbsOf, guessHk, hkClaimOf, hkRowList, itemKey, isAway, itemName, LIST_BASE, leavePhrase, listRows, rankTxt, statusLbl, weaponBack, withOrigin, type HkRowDef, type ListId, type UserLists } from './ranks';
 import { insertCadre, isManualOrder } from './cadre';
 import { clearRange, setNoDuty } from './cadrePlan';
@@ -140,6 +140,7 @@ export type Command =
   | { t: 'editBlock'; phase: Phase; id: string; name: string; n?: number; nums?: number; per?: number; hrs: Record<string, string>; hrsNum?: string[]; move?: number; codes?: Record<string, string>; shift?: ShiftDef | null; armed?: boolean; hidden?: boolean; hkCol?: string; armWeapon?: 'own' | 'post'; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string }
   | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon' | 'keep'>> }
   | { t: 'autofillRange'; dates: ISODate[]; rooms?: number[] }
+  | { t: 'fillMonth'; days: { date: ISODate; seats: Record<string, number> }[]; cadreList?: Cadre[] }
   | { t: 'swapPosts'; date: ISODate; a: string; b: string; force?: string }
   | { t: 'importRecords'; adds: Omit<Status, 'id'>[]; updates: { id: string; patch: Partial<Status> }[]; deletes?: string[]; source: string; what: string }
   | { t: 'setPeopleFields'; changes: { pid: number; patch: Partial<Pick<Person, 'post' | 'active' | 'notes'>> }[]; source: string; what: string }
@@ -1125,6 +1126,21 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       const rm = roomsOnly(c.rooms);
       for (const d of c.dates) { const r = fillDay(st, d, rm); st = { ...st, guards: r.guards, ...(r.cadreList ? { cadreList: r.cadreList } : {}) }; parts.push(dayName(d, ctx.today).toLowerCase() + ' ' + r.n); empty += r.empty.length; warn.push(...r.warn); }
       return { state: st, text: 'Υπηρεσίες ΠΣΚ ' + range(c.dates[0], c.dates[c.dates.length - 1]) + ': αυτόματη συμπλήρωση' + roomsTxt(rm) + ' (' + parts.join(', ') + ')' + (empty ? ', ' + empty + ' έμειναν κενές (κανείς δεν επιτρέπεται)' : '') + (warn.length ? '. Χωρίς άλλη επιλογή: ' + warn.join('· ') : ''), files: c.dates.map(d => 'Υπηρεσίες ' + dm(d)).concat('Έλεγχος υπηρεσιών') };
+    }
+    case 'fillMonth': {
+      // «Συμπλήρωση μήνα…»: η οθόνη έχει γεμίσει τις μέρες μία-μία (shared/monthFill.ts) και στέλνει το αποτέλεσμα μαζί, για μία μόνο αναίρεση.
+      // Μπαίνουν μόνο κενές θέσεις μελλοντικών ημερών· ό,τι είναι ήδη γραμμένο μένει.
+      if (!c.days.length) throw new Error('Δεν υπάρχει τίποτα να συμπληρωθεί');
+      const guards = { ...s.guards }; let n = 0; const used: ISODate[] = [];
+      for (const x of [...c.days].sort((a, b) => (a.date < b.date ? -1 : 1))) {
+        if (x.date < ctx.today) continue;
+        const g = { ...(guards[x.date] || {}) }; let k0 = 0;
+        for (const k in x.seats) { const pid = x.seats[k]; if (!g[k] && Number.isInteger(pid) && postBy(s, k)) { g[k] = pid; k0++; } }
+        if (k0) { guards[x.date] = g; n += k0; used.push(x.date); }
+      }
+      if (!n) throw new Error('Οι θέσεις δεν είναι πια κενές');
+      const empty = used.reduce((a, d) => a + postsOf(s.settings).filter(x => !guards[d][x.k]).length, 0);
+      return { state: { ...s, guards, ...(c.cadreList ? { cadreList: c.cadreList } : {}) }, text: 'Υπηρεσίες ' + range(used[0], used[used.length - 1]) + ': συμπλήρωση μήνα, ' + n + ' θέσεις σε ' + used.length + (used.length === 1 ? ' μέρα' : ' μέρες') + (empty ? ', ' + empty + ' έμειναν κενές (κανείς δεν επιτρέπεται)' : ''), files: used.map(d => 'Υπηρεσίες ' + dm(d)).concat('Έλεγχος υπηρεσιών') };
     }
     case 'autofill': {
       const rm = roomsOnly(c.rooms); const r = fillDay(s, c.date, rm);
