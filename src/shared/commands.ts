@@ -20,6 +20,7 @@ import { assetCfgOf, newAssetCatId, catOf, cleanAsset, doMaint, heldBy, heldWarn
 import { doVehMaint, driverText, kmTxt, numTxt, vehName, withKm } from './vehicles';
 import { cleanPerson, dutyCfgOf, serviceOf, syncLinked } from './cadreDuty';
 import { dropPerson, nextPersonId } from './personDelete';
+import { calSeats } from './monthCal';
 import { hasTimes, lvStart, mins, normTime, rangeHm, timeNames, timesTxt } from './hours';
 import { fitDeprivations, isDeprivation, punLbl, servedDays } from './punish';
 import { normPos, normRack, normWeapon, weaponKey, WT_CAT } from './weapons';
@@ -108,6 +109,9 @@ export type Command =
   // εφάπαξ εξαίρεση από υπηρεσίες από–έως (id: αλλαγή υπάρχουσας)· delSkip: σβήσιμο
   | { t: 'setSkip'; pid: number; id?: string; from: ISODate; to: ISODate; why?: string }
   | { t: 'delSkip'; pid: number; id: string }
+  // Ημερολόγιο μήνα (shared/monthCal.ts): έξοδος/ΔΝ (όπως οι Εξοδούχοι: εντολή outs ανά μέρα), εξαίρεση από υπηρεσίες ή σβήσιμο των δύο, για διάστημα, με ΜΙΑ αναίρεση.
+  // free: βγάζει τον στρατιώτη από τις θέσεις που έχει στο διάστημα (η θέση μένει κενή)· χωρίς free και με υπηρεσία η εντολή αποτυγχάνει
+  | { t: 'calMark'; pid: number; from: ISODate; to: ISODate; kind: 'OUT' | 'DN' | 'skip' | 'clear'; why?: string; free?: boolean }
   // συντομεύσεις της καρτέλας (π.χ. «Όχι ΣΚ», «Μόνο μαγειρεία»): ίδια δεδομένα με τα κουτάκια, μία αναίρεση.
   // off: είδη που δεν κάνει (από τον λοχία)· on: είδη που ξανακάνει (φεύγει η εξαίρεση του λοχία)· reset: χωρίς καμία εξαίρεση του λοχία
   | { t: 'setDutyProfile'; pid: number; off?: DutyKind[]; on?: DutyKind[]; days?: number[]; reset?: boolean; text: string }
@@ -1221,6 +1225,39 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       const k: Skip = { id: old?.id || ctx.newId(), from: c.from, to: c.to, ...(why ? { why } : {}) };
       const skips = [...(p.skips || []).filter(x => x.id !== k.id), k].sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : a.to < b.to ? -1 : a.to > b.to ? 1 : 0));
       return { state: { ...s, people: s.people.map(x => (x.id === p.id ? { ...p, skips } : x)) }, text: (old ? 'Άλλαξε η εξαίρεση από υπηρεσίες: ' : 'Εξαίρεση από υπηρεσίες: ') + shortName(p) + ' ' + skipTxt(k), files: [] };
+    }
+    case 'calMark': {
+      const p = pm.get(c.pid); if (!p) throw new Error('Δεν βρέθηκε το άτομο');
+      if (!c.from || !c.to || c.to < c.from) throw new Error('Βάλε από ποια μέρα και έως ποια');
+      let next = s; const files: string[] = []; const texts: string[] = [];
+      const seats = c.kind === 'clear' ? [] : calSeats(s, c.pid, c.from, c.to);
+      if (seats.length) {
+        if (!c.free) throw new Error(shortName(p) + ' έχει υπηρεσία ' + dm(seats[0].date) + ' (' + postTxt(postBy(s, seats[0].k)!) + ')');
+        seats.forEach(x => { next = setGuard(next, x.date, x.k, null); });
+        texts.push('βγήκε από ' + seats.length + (seats.length === 1 ? ' υπηρεσία' : ' υπηρεσίες'));
+        files.push('Υπηρεσίες ' + dm(seats[0].date), 'Έλεγχος υπηρεσιών');
+      }
+      const step = (cmd: Command) => { const r = run(next, cmd, ctx); next = r.state; files.push(...r.files); return r; };
+      let n = 0, blocked = 0;
+      if (c.kind === 'OUT' || c.kind === 'DN') {
+        for (let d = c.from; d <= c.to; d = addDays(d, 1)) { if (outBlock(next, d, c.pid)) { blocked++; continue; } step({ t: 'outs', date: d, changes: [{ pid: c.pid, from: null, to: c.kind }] }); n++; }
+        if (!n) throw new Error(shortName(p) + ' δεν βγαίνει έξοδο: ' + outBlock(next, c.from, c.pid));
+        texts.unshift((c.kind === 'DN' ? 'ΔΝ ' : 'Έξοδος ') + n + (n === 1 ? ' μέρα' : ' μέρες'));
+        if (blocked) texts.push(blocked + ' μέρες χωρίς έξοδο (λείπει ή έχει κάτι που τον κρατά μέσα)');
+      } else if (c.kind === 'skip') {
+        step({ t: 'setSkip', pid: c.pid, from: c.from, to: c.to, ...(c.why ? { why: c.why } : {}) }); texts.unshift('εξαίρεση από υπηρεσίες ' + range(c.from, c.to));
+      } else {
+        for (let d = c.from; d <= c.to; d = addDays(d, 1)) if (next.statuses.some(x => x.pid === c.pid && TYPES[x.type].cat === 'out' && x.from <= d && d <= x.to)) { step({ t: 'outs', date: d, changes: [{ pid: c.pid, from: null, to: null }] }); n++; }
+        const hit = (next.people.find(x => x.id === c.pid)?.skips || []).filter(k => k.from <= c.to && c.from <= k.to);
+        for (const k of hit) {
+          step({ t: 'delSkip', pid: c.pid, id: k.id });
+          if (k.from < c.from) step({ t: 'setSkip', pid: c.pid, from: k.from, to: addDays(c.from, -1), ...(k.why ? { why: k.why } : {}) });
+          if (k.to > c.to) step({ t: 'setSkip', pid: c.pid, from: addDays(c.to, 1), to: k.to, ...(k.why ? { why: k.why } : {}) });
+        }
+        if (!n && !hit.length) throw new Error('Δεν υπάρχει έξοδος ή εξαίρεση σε αυτές τις μέρες');
+        texts.unshift('σβήστηκαν ' + (n ? n + ' έξοδοι' : '') + (n && hit.length ? ' και ' : '') + (hit.length ? hit.length + ' εξαιρέσεις' : ''));
+      }
+      return { state: next, text: 'Ημερολόγιο μήνα: ' + shortName(p) + ' ' + range(c.from, c.to) + ': ' + texts.join(' · '), files: [...new Set(files)] };
     }
     case 'delSkip': {
       const p = pm.get(c.pid); const old = p?.skips?.find(k => k.id === c.id); if (!p || !old) throw new Error('Δεν βρέθηκε η εξαίρεση');

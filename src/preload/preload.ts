@@ -17,6 +17,7 @@ const api: Api = {
   exportWeapons: (date, print, sigs, headId) => ipcRenderer.invoke('export:weapons', date, print, sigs, headId),
   exportCadreLeave: (year, cid, sigs, headId) => ipcRenderer.invoke('export:cadreLeave', year, cid, sigs, headId),
   exportCadrePlan: (ym, print, filter, sigs, headId) => ipcRenderer.invoke('export:cadrePlan', ym, print, filter, sigs, headId),
+  exportMonthCal: (ym, print, sigs, headId) => ipcRenderer.invoke('export:monthCal', ym, print, sigs, headId),
   exportCadreDuty: (ym, print, sigs, headId) => ipcRenderer.invoke('export:cadreDuty', ym, print, sigs, headId),
   exportAssets: (print, view, sigs, headId) => ipcRenderer.invoke('export:assets', print, view, sigs, headId),
   exportVehicles: (print, sigs, headId) => ipcRenderer.invoke('export:vehicles', print, sigs, headId),
