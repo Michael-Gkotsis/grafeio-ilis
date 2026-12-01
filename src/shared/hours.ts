@@ -53,9 +53,25 @@ export function timesTxt(s: Pick<Status, 'fromTime' | 'toTime' | 'open'> & { typ
 export const backBy = (s: Pick<Status, 'type' | 'to' | 'toTime' | 'open'>, d: string, m: number) =>
   !!s.toTime && !s.open && s.to === d && hasTimes(s.type) && mins(s.toTime) <= m;
 // «14/10–17/10», με ώρες «14/10 14:00–17/10 22:00» (την ίδια μέρα «14/10 08:00–12:00»)
-export function rangeHm(s: Pick<Status, 'from' | 'to' | 'fromTime' | 'toTime' | 'open'>, dm: (d: string) => string): string {
+export function rangeHm(s: Pick<Status, 'from' | 'to' | 'fromTime' | 'toTime' | 'open' | 'leaveFrom'>, dm: (d: string) => string): string {
+  // με προαναχώρηση: η επίσημη άδεια και μετά η προαναχώρηση, «01/12–07/12 22:00 (προαναχώρηση 30/11 14:00)»
+  const pre = preOf(s);
+  if (pre && !s.open) return dm(lvStart(s)) + '–' + dm(s.to) + (s.toTime ? ' ' + s.toTime : '') + ' (προαναχώρηση ' + dm(pre.date) + (pre.time ? ' ' + pre.time : '') + ')';
   const back = s.toTime && !s.open ? s.toTime : '';
   const a = dm(s.from) + (s.fromTime ? ' ' + s.fromTime : '');
   if (s.to === s.from) return a + (back ? '–' + back : '');
   return a + '–' + dm(s.to) + (back ? ' ' + back : '');
 }
+
+// Προαναχώρηση (Michael, 28/11): ο στρατιώτης φεύγει πριν από την επίσημη πρώτη μέρα της άδειας. Το from/fromTime της άδειας μένει η
+// πραγματική αναχώρηση (έτσι οι κανόνες υπηρεσιών, εξόδων, ΗΚΑΙ τον βλέπουν απόντα από εκείνη τη στιγμή)· το leaveFrom είναι η επίσημη μέρα.
+type PreSt = Pick<Status, 'from' | 'fromTime'> & { leaveFrom?: string };
+// επίσημη πρώτη μέρα της άδειας
+export const lvStart = (st: Pick<Status, 'from'> & { leaveFrom?: string }): string => st.leaveFrom || st.from;
+// η προαναχώρηση (ημερομηνία και προαιρετική ώρα), ή null
+export const preOf = (st: PreSt): { date: string; time?: string } | null =>
+  (st.leaveFrom && st.leaveFrom > st.from ? { date: st.from, ...(st.fromTime ? { time: st.fromTime } : {}) } : null);
+// η μέρα d είναι μέρα προαναχώρησης (πριν από την επίσημη άδεια)
+export const isPreDay = (st: PreSt, d: string): boolean => !!preOf(st) && d >= st.from && d < st.leaveFrom!;
+// Ο κωδικός της μέρας στο Ημερολόγιο κωλυομένων / Έλεγχο υπηρεσιών
+export const PRE_CODE = 'ΠΡΟΑΝ.';

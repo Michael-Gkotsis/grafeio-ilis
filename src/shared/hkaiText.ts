@@ -7,6 +7,7 @@ import { hkWho, punGroupKey, punText } from './punish';
 import { collator, upper } from './text';
 import { genitive } from './greek';
 import { HK } from './unit';
+import { lvStart, preOf } from './hours';
 import { isUnit } from './mode';
 import { live, cadreAbsOf, cadreLeaveKey, hkColOwn, leaveName, leavePhrase, leaveTextOf, rankTxt, type UserLists } from './ranks';
 import { cadreStatusOf, orderedCadre } from './cadre';
@@ -82,7 +83,13 @@ export const cadreLeaveHk = (kind: string, label: string, lists?: UserLists): st
   return t ? upper(t) : leaveName({ type: 'LEAVE', kind: label });
 };
 // «ΓΙΑ ΤΗΝ ΠΑΡ 16 ΟΚΤ 26» ή «ΑΠΟ ΠΑΡ 16 ΟΚΤ 26 ΕΩΣ ΚΥΡ 18 ΟΚΤ 26», με τις ώρες αν γράφτηκαν
-export function hkRange(x: Pick<Status, 'from' | 'to' | 'fromTime' | 'toTime' | 'open'>): string {
+export function hkRange(x: Pick<Status, 'from' | 'to' | 'fromTime' | 'toTime' | 'open' | 'leaveFrom'>): string {
+  // προαναχώρηση: η άδεια γράφεται από την επίσημη πρώτη μέρα (χωρίς ώρα) και στο τέλος η προαναχώρηση: «… ΜΕ ΠΡΟΑΝΑΧΩΡΗΣΗ ΔΕΥ 30 ΝΟΕ 26 14:00»
+  const pre = preOf(x);
+  if (pre && !x.open) {
+    const back0 = x.toTime ? ' ' + x.toTime : '';
+    return 'ΑΠΟ ' + hkDay(lvStart(x)) + ' ΕΩΣ ' + hkDay(x.to) + back0 + ' ΜΕ ΠΡΟΑΝΑΧΩΡΗΣΗ ' + hkDay(pre.date) + (pre.time ? ' ' + pre.time : '');
+  }
   const a = hkDay(x.from) + (x.fromTime ? ' ' + x.fromTime : ''), back = x.toTime && !x.open ? ' ' + x.toTime : '';
   if (x.open) return 'ΑΠΟ ' + a + ' (ΧΩΡΙΣ ΛΗΞΗ)';
   if (x.from === x.to && !x.fromTime && !back) return 'ΓΙΑ ΤΗΝ ' + a;
