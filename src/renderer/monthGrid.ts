@@ -22,7 +22,7 @@ const Head = memo(function Head({ days, headLabel, tailLabel, tailLabels }: { da
   return html`<thead><tr><th className="mg-name">${headLabel}</th>${days.map(d => html`<th key=${d.n} data-tip=${d.hol || undefined} className=${cx('mg-d', d.hol ? 'is-hol' : d.we && 'is-we')}><b>${d.n}</b><span>${d.dow}</span></th>`)}${tailLabel != null && html`<th className="mg-tail">${tailLabel}</th>`}${tailLabels?.map((t, i) => html`<th key=${'t' + i} className="mg-tail mg-tail--n">${t}</th>`)}</tr></thead>`;
 });
 
-// onPick (Τράμπα, 7b): όταν υπάρχει, το κλικ σε κελί το δίνει εδώ και δεν ξεκινά επιλογή διαστήματος ούτε μενού
+// onPick (Ανταλλαγή, 7b): όταν υπάρχει, το κλικ σε κελί το δίνει εδώ και δεν ξεκινά επιλογή διαστήματος ούτε μενού
 interface Props { days: PlanDay[]; rows: GridRow[]; headLabel: string; tailLabel?: string; tailLabels?: string[]; label?: string; menu: (sel: GridSel, close: () => void) => any; onPick?: (row: string, i: number) => void }
 export function MonthGrid({ days, rows, headLabel, tailLabel, tailLabels, label, menu, onPick }: Props) {
   const [sel, setSel] = useState<(GridSel & { a: number }) | null>(null);   // a: από πού ξεκίνησε το σύρσιμο

@@ -46,7 +46,7 @@ export function MonthCalView() {
   const unit: string = nav.params.calUnit === 'all' ? 'all' : base.units.some(u => u.id === nav.params.calUnit) ? nav.params.calUnit : base.units[0]?.id || 'all';
   const model = useMemo(() => ({ ...base, unit, rows: unit === 'all' ? base.rows : base.rows.filter(r => calInUnit(state, r.p, unit)) }), [base, unit, state.settings]);
   const [ask, setAsk] = useState<{ pick: Pick; kind: Kind; seats: { date: ISODate; k: string }[] } | null>(null); const [why, setWhy] = useState('');
-  // «Τράμπα» (7b): πρώτο κελί που πατήθηκε· το δεύτερο ανοίγει το παράθυρο με τι αλλάζει
+  // «Ανταλλαγή» (7b): πρώτο κελί που πατήθηκε· το δεύτερο ανοίγει το παράθυρο με τι αλλάζει
   const [tramp, setTramp] = useState(false); const [first, setFirst] = useState<SwapCell | null>(null); const sw = useSwapDuties();
   const [fix, setFix] = useState<Status | null>(null); const [xl, setXl] = useState<'' | 'xl' | 'print'>('');
   const cache = useRef(new Map<number, { sig: string; row: GridRow }>());
@@ -124,7 +124,7 @@ export function MonthCalView() {
       <div className="plan__month"><${Button} variant="outline" size="icon" aria-label="Προηγούμενος μήνας" onClick=${() => go(-1)}>‹<//><b>${monthLabel(ym)}</b><${Button} variant="outline" size="icon" aria-label="Επόμενος μήνας" onClick=${() => go(1)}>›<//>
         ${ym !== today.slice(0, 7) && html`<${Button} variant="ghost" size="sm" onClick=${() => nav.set({ calmonth: undefined })}>Σήμερα<//>`}</div>
       <${Strip} role="group" aria-label="Ουλαμός">${[...base.units.map(u => ({ id: u.id, label: u.label })), { id: 'all', label: 'Όλη η Ίλη' }].map(u => html`<button key=${u.id} type="button" className="ui-chip" aria-pressed=${unit === u.id} onClick=${() => nav.set({ calUnit: u.id })}>${u.label}</button>`)}<//>
-      <button type="button" className="ui-chip" aria-pressed=${tramp} onClick=${() => { setTramp(!tramp); setFirst(null); }} data-tip="Άλλαξε υπηρεσίες ανάμεσα σε δύο στρατιώτες: πάτα μια υπηρεσία, μετά την άλλη">${tramp ? '✓ ' : ''}Τράμπα υπηρεσιών</button>
+      <button type="button" className="ui-chip" aria-pressed=${tramp} onClick=${() => { setTramp(!tramp); setFirst(null); }} data-tip="Άλλαξε υπηρεσίες ανάμεσα σε δύο στρατιώτες: πάτα μια υπηρεσία, μετά την άλλη">${tramp ? '✓ ' : ''}Ανταλλαγή υπηρεσιών</button>
       ${tramp && html`<span className="note" style=${{ margin: 0 }}>${first ? 'Τώρα πάτα το δεύτερο κελί (άλλη υπηρεσία, ή κενό κελί της ίδιας μέρας).' : 'Πάτα μια υπηρεσία, μετά την άλλη.'}</span>`}
       <span style=${{ flex: 1 }}></span>
       <${Button} variant="outline" disabled=${!!xl || !base.rows.length} why=${!base.rows.length ? 'Δεν υπάρχουν στρατιώτες' : undefined} onClick=${() => exportXl(false)} data-tip="Νέο Excel: ένα φύλλο ανά ουλαμό">${xl === 'xl' ? 'Δημιουργία…' : 'Βγάλε Excel'}<//>
