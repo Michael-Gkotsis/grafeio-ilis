@@ -300,8 +300,9 @@ export function shiftReport(start: string, list: ShiftOwn[], count: number): Shi
 }
 // code: ο κωδικός της θέσης στον έλεγχο υπηρεσιών (Θ1α, Μ2, ΛΥ…), αλλάζει στις Ρυθμίσεις
 // grp (Michael, 4/11): νούμερο (από 0) σε υπηρεσίες χωρίς rot που έχουν 2+ άτομα στο ίδιο νούμερο· θέσεις με το ίδιο grp = ένα νούμερο, με ίδιες ώρες
-export interface PostDef { k: string; label: string; short: string; rot?: number | null; grp?: number; hrs?: string; hidden?: boolean; gone?: ISODate; code?: string }
+export interface PostDef { k: string; label: string; short: string; rot?: number | null; grp?: number; hrs?: string; hidden?: boolean; gone?: ISODate; code?: string; unarmed?: boolean }
 // gone (Michael, 1/12): μόνο για τον Λ/Υ και τον Δ/Υ (κάθε θέση μόνη της): διαγράφηκε τη μέρα gone· είναι και hidden, μένει στα δεδομένα για τα περασμένα. Ανενεργός Λ/Υ-Δ/Υ = hidden χωρίς gone
+// unarmed (άοπλες θέσεις, PR 7): θέση ένοπλης υπηρεσίας που λειτουργεί σαν θέση άοπλης (Σ.Ι., ΕΑ, ΕΟ μπαίνουν, χωρίς όπλο)· μόνο όταν η υπηρεσία είναι ένοπλη, αλλιώς αγνοείται
 // armWeapon (Michael, 24/10): στις ένοπλες υπηρεσίες, «own» (προεπιλογή, χωρίς πεδίο) = κάθε άτομο βγάζει το δικό του όπλο στο νούμερό του·
 // «post» = ένα όπλο της θέσης, που περνά από χέρι σε χέρι στις αλλαγές (armed.ts)
 // hkCol (Michael, 17/11): η στήλη της ΗΚΑΙ όπου μετρούν όσοι είναι στην υπηρεσία (κλειδί από HK_K ή HK_A, ranks.ts svcColOf). Λείπει = όπως πάντα
@@ -431,12 +432,12 @@ export function buildPosts(blocks: BlockDef[], start: string = DEFAULT_DUTY_STAR
   return blocks.flatMap(b => {
     const sh = hasShift(b.shift) ? b.shift : null;
     const groups = sh ? shiftGroups(b) : []; const sl = sh ? shiftSlots(start, sh, groups.length) : null;
-    return b.posts.map(p => {
+    return b.posts.map(({ unarmed, ...p }) => {
       // με δικές μου βάρδιες, νούμερο χωρίς καμία βάρδια δεν έχει ώρες (null), όχι άδεια λίστα
       const mine = sl ? sl[groups.indexOf(groupKey(p))] : undefined;
       const slots = sl ? (sh!.list?.length && !mine?.length ? null : mine || null) : p.rot != null ? def[p.rot] : null;
       const hrs = p.hrs === '14:00 → 14:00' ? start + ' → ' + start : p.hrs;   // Λ/Υ, Δ/Υ: όλος ο κύκλος
-      return { ...p, ...(hrs !== p.hrs ? { hrs } : {}), ...(b.hkCol ? { hkCol: b.hkCol } : {}), block: b.id, kind: b.kind, armed: b.armed, slots, hours: slots ? slots.join(' · ') : (hrs || ''), cyc: toMin(start) };
+      return { ...p, ...(hrs !== p.hrs ? { hrs } : {}), ...(b.hkCol ? { hkCol: b.hkCol } : {}), block: b.id, kind: b.kind, armed: b.armed && !unarmed, ...(b.armed && unarmed ? { unarmed: true } : {}), slots, hours: slots ? slots.join(' · ') : (hrs || ''), cyc: toMin(start) };
     });
   });
 }
