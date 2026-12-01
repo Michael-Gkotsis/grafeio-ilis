@@ -87,7 +87,7 @@ describe('προαναχώρηση: κείμενα', () => {
   });
   it('5. ΑΙΤΗΣΕΙΣ: ίδιο κείμενο στο τέλος', () => {
     let s = base();
-    s = run(s, { t: 'addRequest', req: { id: '', pid: 1, date: EARLY, text: '', leave: { type: 'LEAVE', from: EARLY, to: LAST, fromTime: '14:00', toTime: '22:00', leaveFrom: FIRST } } });
+    s = run(s, { t: 'addRequest', req: { pid: 1, date: EARLY, text: '', leave: { type: 'LEAVE', from: EARLY, to: LAST, fromTime: '14:00', toTime: '22:00', leaveFrom: FIRST } } });
     s.hkaiManual = { [EARLY]: { cells: {}, text: {}, lv: true } } as any;
     expect(hkaiReqLines(s, EARLY).map(lineText).join(' ')).toMatch(/ΜΕ ΠΡΟΑΝΑΧΩΡΗΣΗ ΔΕΥ 30 ΝΟΕ 26 14:00/);
   });
@@ -149,13 +149,13 @@ describe('προαναχώρηση: Ώρες και κατεύθυνση (setTim
 
 describe('προαναχώρηση: αίτηση και διόρθωση', () => {
   it('«Εγκρίθηκε» δηλώνει άδεια με προαναχώρηση', () => {
-    let s = run(base(), { t: 'addRequest', req: { id: '', pid: 2, date: TODAY, text: '', leave: { type: 'LEAVE', from: EARLY, to: LAST, fromTime: '14:00', leaveFrom: FIRST } } });
+    let s = run(base(), { t: 'addRequest', req: { pid: 2, date: TODAY, text: '', leave: { type: 'LEAVE', from: EARLY, to: LAST, fromTime: '14:00', leaveFrom: FIRST } } });
     expect(s.requests[0].leave).toMatchObject({ leaveFrom: FIRST });
     s = run(s, { t: 'decideRequest', id: s.requests[0].id, ok: true });
     expect(s.statuses[0]).toMatchObject({ pid: 2, from: EARLY, leaveFrom: FIRST, fromTime: '14:00' });
   });
   it('η αίτηση ελέγχει την προαναχώρηση', () => {
-    expect(() => run(base(), { t: 'addRequest', req: { id: '', pid: 2, date: TODAY, text: '', leave: { type: 'LEAVE', from: '2026-11-20', to: LAST, leaveFrom: FIRST } } })).toThrow(/ως 3 μέρες/);
+    expect(() => run(base(), { t: 'addRequest', req: { pid: 2, date: TODAY, text: '', leave: { type: 'LEAVE', from: '2026-11-20', to: LAST, leaveFrom: FIRST } } })).toThrow(/ως 3 μέρες/);
   });
   it('διόρθωση (replaceStatus) κρατά την προαναχώρηση', () => {
     let s = declare(base()); const id = s.statuses[0].id;
