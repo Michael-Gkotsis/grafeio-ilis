@@ -1,5 +1,5 @@
-// «Τράμπα υπηρεσιών» (Michael, 1/12, 7b): το παράθυρο που δείχνει τι αλλάζει (ποιος πάει πού, αργίες/ΣΚ, κανόνες) και κάνει την εντολή swapDuties.
-// Το ανοίγουν το Ημερολόγιο μήνα (δύο κελιά) και οι Θέσεις («Τράμπα με άλλη μέρα…»: διαλέγεις μέρα και άτομο). Η λογική είναι στο shared/swapDuties.ts.
+// «Ανταλλαγή υπηρεσιών» (Michael, 1/12, 7b): το παράθυρο που δείχνει τι αλλάζει (ποιος πάει πού, αργίες/ΣΚ, κανόνες) και κάνει την εντολή swapDuties.
+// Το ανοίγουν το Ημερολόγιο μήνα (δύο κελιά) και οι Θέσεις («Ανταλλαγή με άλλη μέρα…»: διαλέγεις μέρα και άτομο). Η λογική είναι στο shared/swapDuties.ts.
 import { useCallback, useMemo, useState } from 'react';
 import { html, Alert, Button, Dialog, useToast } from './ui';
 import { useStore } from './store';
@@ -33,7 +33,7 @@ function Body({ a, b, setB, pick }: { a: SwapCell; b: SwapCell | null; setB: (c:
     ${pick && html`<div className="swp__pick">
       <div className="field"><label className="field__label" htmlFor="sw-d">Με ποια μέρα</label><${DateField} id="sw-d" value=${date} onChange=${(e: any) => choose(e.target.value, pid)}/></div>
       <div className="field"><label className="field__label" htmlFor="sw-p">Με ποιον στρατιώτη</label><${PersonPicker} id="sw-p" autoFocus=${true} placeholder="Επώνυμο, όνομα ή ΑΣΜ…" date=${date} people=${people} onChange=${(id: number) => choose(date, id)}/></div>
-      ${b && html`<p className="note swp__has">${who(b.pid)} ${dow(b.date)} ${dm(b.date)}: ${b.k ? 'έχει υπηρεσία ' + (postBy(state, b.k) ? postTxt(postBy(state, b.k)!) : b.k) + (bk > 1 ? ' (και άλλη μία)' : '') : 'δεν έχει υπηρεσία' + (date !== a.date ? ' (κενό κελί: γίνεται τράμπα μόνο την ίδια μέρα)' : '')}</p>`}
+      ${b && html`<p className="note swp__has">${who(b.pid)} ${dow(b.date)} ${dm(b.date)}: ${b.k ? 'έχει υπηρεσία ' + (postBy(state, b.k) ? postTxt(postBy(state, b.k)!) : b.k) + (bk > 1 ? ' (και άλλη μία)' : '') : 'δεν έχει υπηρεσία' + (date !== a.date ? ' (κενό κελί: γίνεται ανταλλαγή μόνο την ίδια μέρα)' : '')}</p>`}
     </div>`}
     ${plan && plan.hard && html`<${Alert} tone="bad"><span>${plan.hard}</span><//>`}
     ${plan && !plan.hard && html`<div className="swp">
@@ -64,13 +64,13 @@ export function useSwapDuties() {
       if (!ns) return;
       close();
       const pm = new Map(state.people.map(p => [p.id, p])); const names = plan.moves.map(m => (pm.get(m.pid) ? rkShort(pm.get(m.pid)!) : '?'));
-      toast({ text: 'Τράμπα υπηρεσιών: ' + names.join(' ↔ '), actions: [undoMark()] });
+      toast({ text: 'Ανταλλαγή υπηρεσιών: ' + names.join(' ↔ '), actions: [undoMark()] });
       once.ask(state, ns, [...new Set(plan.moves.flatMap(m => [m.from?.date, m.to?.date]).filter((d): d is ISODate => !!d))], plan.moves.map(m => { const p = pm.get(m.pid) as Person | undefined; return p?.cid ? onceKeyOfCadre(p.cid) : onceKeyOfPid(m.pid); }));
     } finally { setBusy(false); }
   };
   const node = html`<div style=${{ display: 'contents' }}>
-    ${ask && html`<${Dialog} title="Τράμπα υπηρεσιών" onClose=${close}
-      footer=${html`<${Button} variant="outline" onClick=${close}>Άκυρο<//><${Button} data-autofocus="" disabled=${!plan || need || busy} why=${!plan ? 'Διάλεξε με ποιον' : plan.hard ? undefined : plan.soft.length > 0 && !why.trim() ? 'Γράψε τον λόγο' : plan.past.length > 0 && !unlock ? 'Ξεκλείδωσε τη μέρα που πέρασε' : undefined} onClick=${go}>Κάνε την τράμπα<//>`}>
+    ${ask && html`<${Dialog} title="Ανταλλαγή υπηρεσιών" onClose=${close}
+      footer=${html`<${Button} variant="outline" onClick=${close}>Άκυρο<//><${Button} data-autofocus="" disabled=${!plan || need || busy} why=${!plan ? 'Διάλεξε με ποιον' : plan.hard ? undefined : plan.soft.length > 0 && !why.trim() ? 'Γράψε τον λόγο' : plan.past.length > 0 && !unlock ? 'Ξεκλείδωσε τη μέρα που πέρασε' : undefined} onClick=${go}>Κάνε την ανταλλαγή<//>`}>
       <${Body} a=${ask.a} b=${b} setB=${setB} pick=${ask.pick}/>
       ${plan && !plan.hard && html`<div className="swp__why">
         ${plan.past.length > 0 && html`<${Alert} tone="info"><label className="check"><input type="checkbox" checked=${unlock} onChange=${(e: any) => setUnlock(e.target.checked)}/><span>Περασμένη μέρα (${plan.past.map(dm).join(', ')}): ξεκλείδωσέ την για διόρθωση</span></label><//>`}

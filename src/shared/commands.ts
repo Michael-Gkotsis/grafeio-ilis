@@ -156,9 +156,10 @@ export type Command =
   // «Κρύψε» ΣΒΕΝ/ΣΠΕΝ από τις λίστες (settings.phasesOff): μένουν ως βάση των δικών σου εντύπων
   | { t: 'hidePhase'; id: 'sven' | 'spen'; hide: boolean }
   | { t: 'autofillRange'; dates: ISODate[]; rooms?: number[] }
+  | { t: 'assignDays'; pid: number; k: string; dates: ISODate[]; force?: string }   // Ημερολόγιο μήνα: ο ίδιος στρατιώτης στην ίδια θέση πολλές μέρες, μία αναίρεση
   | { t: 'fillMonth'; days: { date: ISODate; seats: Record<string, number> }[]; cadreList?: Cadre[]; warn?: string[] }
   | { t: 'swapPosts'; date: ISODate; a: string; b: string; force?: string }
-  // «Τράμπα υπηρεσιών» (Michael, 1/12, 7b): δύο κελιά {pid, date, k?} (k = η θέση· χωρίς k = κενό κελί). Δύο υπηρεσίες (ίδια ή άλλη μέρα) ανταλλάσσονται· υπηρεσία + κενό κελί της ΙΔΙΑΣ μέρας περνά στον άλλον.
+  // «Ανταλλαγή υπηρεσιών» (Michael, 1/12, 7b): δύο κελιά {pid, date, k?} (k = η θέση· χωρίς k = κενό κελί). Δύο υπηρεσίες (ίδια ή άλλη μέρα) ανταλλάσσονται· υπηρεσία + κενό κελί της ΙΔΙΑΣ μέρας περνά στον άλλον.
   // force = αιτία όταν σπάει κανόνας (όπως η swapPosts)· unlock = ξεκλείδωμα περασμένης μέρας (όπως στις Θέσεις)
   | { t: 'swapDuties'; a: SwapCell; b: SwapCell; force?: string; unlock?: boolean }
   | { t: 'importRecords'; adds: Omit<Status, 'id'>[]; updates: { id: string; patch: Partial<Status> }[]; deletes?: string[]; source: string; what: string }
@@ -1161,12 +1162,20 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
     }
     case 'swapDuties': {
       const pl = swapPlan(s, c.a, c.b, ctx.today);
-      if (pl.hard) throw new Error('Δεν γίνεται η τράμπα: ' + pl.hard);
-      if (pl.past.length && !c.unlock) throw new Error('Δεν γίνεται η τράμπα: ' + pl.past.map(dm).join(', ') + ' πέρασε (ξεκλείδωσέ τη πρώτα)');
-      if (pl.soft.length && !c.force?.trim()) throw new Error('Δεν γίνεται η τράμπα: ' + pl.soft.join(' · '));
+      if (pl.hard) throw new Error('Δεν γίνεται η ανταλλαγή: ' + pl.hard);
+      if (pl.past.length && !c.unlock) throw new Error('Δεν γίνεται η ανταλλαγή: ' + pl.past.map(dm).join(', ') + ' πέρασε (ξεκλείδωσέ τη πρώτα)');
+      if (pl.soft.length && !c.force?.trim()) throw new Error('Δεν γίνεται η ανταλλαγή: ' + pl.soft.join(' · '));
       const dutyOnce = swapOnce(s, pl.guards!, pl.moves);
       const dates = [...new Set([c.a.date, c.b.date])];
-      return { state: { ...s, guards: pl.guards!, ...(dutyOnce !== s.dutyOnce ? { dutyOnce } : {}) }, text: 'Τράμπα υπηρεσιών: ' + swapText(s, pl.moves) + (pl.soft.length ? ' (παρά τον κανόνα: ' + pl.soft.join(' · ') + '. Αιτία: ' + c.force!.trim() + ')' : c.force?.trim() ? ' (Λόγος: ' + c.force.trim() + ')' : ''), files: dates.map(d => 'Υπηρεσίες ' + dm(d)).concat('Έλεγχος υπηρεσιών') };
+      return { state: { ...s, guards: pl.guards!, ...(dutyOnce !== s.dutyOnce ? { dutyOnce } : {}) }, text: 'Ανταλλαγή υπηρεσιών: ' + swapText(s, pl.moves) + (pl.soft.length ? ' (παρά τον κανόνα: ' + pl.soft.join(' · ') + '. Αιτία: ' + c.force!.trim() + ')' : c.force?.trim() ? ' (Λόγος: ' + c.force.trim() + ')' : ''), files: dates.map(d => 'Υπηρεσίες ' + dm(d)).concat('Έλεγχος υπηρεσιών') };
+    }
+    case 'assignDays': {
+      // μία μέρα μετά την άλλη με την assign (κάθε μέρα ελέγχεται πάνω στις προηγούμενες), όλα μαζί ένα βήμα αναίρεσης
+      const dates = [...new Set(c.dates)].sort(); if (!dates.length) throw new Error('Διάλεξε μέρες');
+      const post = postBy(s, c.k); if (!post) throw new Error('Άγνωστη θέση');
+      let st = s;
+      for (const d of dates) st = run(st, { t: 'assign', date: d, k: c.k, pid: c.pid, ...(c.force?.trim() ? { force: c.force.trim() } : {}) }, ctx).state;
+      return { state: st, text: 'Υπηρεσίες ' + range(dates[0], dates[dates.length - 1]) + ': ' + shortName(pm.get(c.pid)!) + ' σε ' + postTxt(post) + ' (' + dates.length + (dates.length === 1 ? ' μέρα' : ' μέρες') + ')' + (c.force?.trim() ? ' (Αιτία: ' + c.force.trim() + ')' : ''), files: ['Υπηρεσίες ' + dm(dates[0]), 'Έλεγχος υπηρεσιών'] };
     }
     case 'autofillRange': {
       // ΠΣΚ: μία μέρα μετά την άλλη, ώστε οι κανόνες (ανάπαυση, νούμερα, ΣΚ) να ισχύουν και ανάμεσά τους
