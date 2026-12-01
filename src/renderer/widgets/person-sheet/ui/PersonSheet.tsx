@@ -5,7 +5,9 @@
 //   «Προσωπικά» tabs and the dialogs come from features.
 // Owner layer: renderer/widgets/person-sheet. Why: moved verbatim from screens/people.ts (Phase 5.3c); `app/Overlays.tsx` drops it in.
 // Covering test: test/people.test.ts, test/sheet-nav.test.ts, test/dialog-cases.test.ts.
-import { plainName, unitOf } from '../../../../shared/domain';
+import { dmy } from '../../../../shared/dates';
+import { plainName, unitOf, type Person, type Settings } from '../../../../shared/domain';
+import { isUnit } from '../../../../shared/mode';
 import { rankTxt } from '../../../../shared/ranks';
 import { noteTxt } from '../../../../shared/rules';
 import { RkName, StatusBadge, rkOn } from '../../../entities/person';
@@ -15,6 +17,7 @@ import { LeaveEndDialog, LeaveTimesDialog } from '../../../features/leave-end';
 import { NotesTab } from '../../../features/note-compose';
 import { EditPersonDialog } from '../../../features/person-edit';
 import { PersonalTab } from '../../../features/personal-data';
+import { MoveDialog, MovesHistory } from '../../../features/unit-moves';
 import { Button, Sheet, SheetNav, Tabs } from '../../../shared/ui';
 import { type PersonSheetProps, usePersonSheet } from '../model/usePersonSheet';
 import { personSheetView } from '../model/view';
@@ -30,11 +33,19 @@ const SHEET_TABS = [
   { value: 'pers', label: 'Προσωπικά' },
 ];
 
+/** Unit mode: « · λόχος · ΕΣΣΟ … · ήρθε dd/mm/yyyy από …» after the platoon; else ''. */
+const unitTxt = (st: Settings, p: Person) =>
+  isUnit(st)
+    ? (p.sub ? ' · ' + p.sub : '') +
+      (p.essos ? ' · ΕΣΣΟ ' + p.essos : '') +
+      (p.inOn ? ' · ήρθε ' + dmy(p.inOn) + (p.came ? ' από ' + p.came : '') : '')
+    : '';
+
 // list: η λίστα από την οποία άνοιξε η καρτέλα (Δυναμολόγιο με τα φίλτρα του, Οπλισμός, Εξοδούχοι…)· αλλιώς όλοι σε δύναμη αλφαβητικά
 export function PersonSheet(props: PersonSheetProps) {
   const { pid, onClose } = props;
   const m = usePersonSheet(props);
-  const { state, today, nav, p, tab, setTab, edit, setEdit, fix, setFix, times, setTimes, end, setEnd } = m;
+  const { state, today, nav, p, tab, setTab, edit, setEdit, mv, setMv, fix, setFix, times, setTimes, end, setEnd } = m;
   const { nowM, at, total, move } = m;
   if (!p) return null;
   const view = personSheetView(state, p, pid, today, nowM);
@@ -55,6 +66,7 @@ export function PersonSheet(props: PersonSheetProps) {
           <div className="muted" style={{ fontSize: '13px' }}>
             του {p.father || '—'} · {rkOn() ? '' : rankTxt(p) + ' · '}
             {unitOf(p, state.settings)}
+            {unitTxt(state.settings, p)}
             {p.active ? '' : ' · ΕΚΤΟΣ ΔΥΝΑΜΗΣ'}
           </div>
           <div style={{ marginTop: '6px' }}>
@@ -74,6 +86,11 @@ export function PersonSheet(props: PersonSheetProps) {
         <Button variant="outline" onClick={() => setEdit(true)}>
           Διόρθωση στοιχείων
         </Button>
+        {isUnit(state.settings) && (
+          <Button variant="outline" onClick={() => setMv(true)}>
+            Κίνηση…
+          </Button>
+        )}
       </div>
       <Tabs
         value={tab}
@@ -91,11 +108,13 @@ export function PersonSheet(props: PersonSheetProps) {
         }))}
       />
       {tab === 'info' && infoTab(m, view)}
+      {tab === 'info' && isUnit(state.settings) && <MovesHistory p={p} />}
       {tab === 'duty' && dutyTab(m, view)}
       {tab === 'hist' && histTab(m, view)}
       {tab === 'notes' && <NotesTab key={pid} who={{ pid }} />}
       {tab === 'pers' && <PersonalTab key={pid} who={{ pid }} rec={p} />}
       {edit && <EditPersonDialog p={p} onClose={() => setEdit(false)} />}
+      {mv && <MoveDialog p={p} onClose={() => setMv(false)} />}
       {times && <LeaveTimesDialog st={times} onClose={() => setTimes(null)} />}
       {end && <LeaveEndDialog st={end} onClose={() => setEnd(null)} />}
       {fix && <StatusFixDialog st={fix} onClose={() => setFix(null)} />}

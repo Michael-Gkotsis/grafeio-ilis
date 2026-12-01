@@ -31,14 +31,15 @@ import { usePeople } from '../model/usePeople';
 import { HEAD_KEYS, ariaSort, chipTip, colsOf, gridOf, nextSort, peopleSub, sortArrow } from '../model/view';
 import { PersonCard, PersonRow } from './PersonRow';
 import { SaveViewDialog } from './SaveViewDialog';
+import { subSelect, unitChips } from './UnitFilters';
 
 type PeopleModel = ReturnType<typeof usePeople>;
 
 // The page header: title, the counts line and the buttons that add, import, export and declare.
 function header(m: PeopleModel) {
-  const { nav, narrow, xl, total, today, setAdding, exportXl, printRoster } = m;
+  const { nav, narrow, xl, total, today, setAdding, exportXl, printRoster, unitMode, essoList } = m;
   return (
-    <PageHeader title="Δυναμολόγιο" sub={peopleSub(total)}>
+    <PageHeader title="Δυναμολόγιο" sub={peopleSub(total, unitMode, essoList.length)}>
       <Button
         variant="outline"
         onClick={() => setAdding('one')}
@@ -116,6 +117,7 @@ function toolbar(m: PeopleModel) {
           </option>
         ))}
       </Select>
+      {m.unitMode && !m.subChips && subSelect(m)}
       <Select
         className="ui-select"
         aria-label="Άδειες και ποινές στην ημερομηνία"
@@ -182,6 +184,7 @@ function filters(m: PeopleModel) {
             <span className="cnt">{counts[k] || 0}</span>
           </button>
         ))}
+        {unitChips(m)}
         {views.map((v: SavedView, i: number) => (
           <button
             key={v.id}
@@ -279,8 +282,9 @@ function cards(m: PeopleModel) {
 // Desktop: the table with its sortable headings and the virtual rows.
 function table(m: PeopleModel) {
   const { rows, height, rowH, stOf, lists, open, narrow, withSt, filter, unit, room, dq, sort, nav, marks } = m;
-  const [grid, gridMin] = gridOf(narrow, withSt);
-  const cols = colsOf(narrow);
+  const { unitMode, withSub, noPR } = m;
+  const [grid, gridMin] = gridOf(narrow, withSt, unitMode, withSub, noPR);
+  const cols = colsOf(narrow, unitMode, withSub, noPR);
   return (
     // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="table" as before
     <div className="ptable ptable--roster" role="table" aria-rowcount={rows.length}>
@@ -308,6 +312,9 @@ function table(m: PeopleModel) {
                 style={style}
                 grid={grid}
                 narrow={narrow}
+                noPR={noPR}
+                unit={unitMode}
+                withSub={withSub}
                 st={stOf(p)}
                 lists={lists}
                 selected={nav.params.person === p.id}

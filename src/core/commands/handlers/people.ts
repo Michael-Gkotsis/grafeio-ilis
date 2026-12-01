@@ -12,6 +12,7 @@
 //   test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz.test.ts.
 import { HK } from '../../model/unit';
 import { dm } from '../../lib/dates';
+import { upper } from '../../lib/text';
 import { OUT_NOTE, shortName, type Person } from '../../model/person';
 import { KIND_NAME, type DutyKind } from '../../model/duty';
 import type { AppState, Baseline } from '../../model/state';
@@ -38,6 +39,17 @@ export function handleUpdatePerson(s: AppState, c: CommandOf<'updatePerson'>, ct
   if (old.active && !person.active && !nt.startsWith(OUT_NOTE)) person.notes = OUT_NOTE + (nt ? ': ' + nt : '');
   else if (!old.active && person.active && nt.startsWith(OUT_NOTE))
     person.notes = nt.slice(OUT_NOTE.length).replace(/^[:\s]+/, '');
+  // «Ήρθε από» in capitals; the date of entry only when valid (unit mode)
+  const came = upper((person.came || '').replace(/\s+/g, ' ').trim());
+  if (came) person.came = came;
+  else delete person.came;
+  person.sub = (person.sub || '').replace(/\s+/g, ' ').trim();
+  if (!person.sub) delete person.sub;
+  if (person.inOn && !/^\d{4}-\d{2}-\d{2}$/.test(person.inOn)) delete person.inOn;
+  // the strength moves change only through their own commands; 9 months of service or nothing (12)
+  if (old.moves) person.moves = old.moves;
+  else delete person.moves;
+  if (person.serve !== 9) delete person.serve;
   let next: AppState = {
     ...s,
     people: s.people.map((p) => (p.id === person.id ? person : p)),
@@ -68,8 +80,8 @@ export function handleUpdatePerson(s: AppState, c: CommandOf<'updatePerson'>, ct
   return { state: next, text, files: gone.length ? ['Υπηρεσίες', 'Έλεγχος υπηρεσιών'] : [] };
 }
 /** Handler of the command `addPerson`. */
-export function handleAddPerson(s: AppState, c: CommandOf<'addPerson'>): Result {
-  const p = makePerson(s, c.person);
+export function handleAddPerson(s: AppState, c: CommandOf<'addPerson'>, ctx: Ctx): Result {
+  const p = makePerson(s, c.person, ctx.today);
   return {
     state: { ...s, people: [...s.people, p], settings: rememberChoices(s.settings, p) },
     text: 'Νέος στρατιώτης: ' + (rankTxt(p) ? rankTxt(p) + ' ' : '') + p.last + ' ' + p.first,
@@ -77,7 +89,7 @@ export function handleAddPerson(s: AppState, c: CommandOf<'addPerson'>): Result 
   };
 }
 /** Handler of the command `addPeople`. */
-export function handleAddPeople(s: AppState, c: CommandOf<'addPeople'>): Result {
+export function handleAddPeople(s: AppState, c: CommandOf<'addPeople'>, ctx: Ctx): Result {
   // Quick add (Νέα ΕΣΣΟ): all together, one undo and one entry in the Δυναμολόγιο; if one does not go in, none does
   if (!c.people.length) throw new Error('Δεν έγραψες κανέναν στρατιώτη');
   let st = s;
@@ -85,7 +97,7 @@ export function handleAddPeople(s: AppState, c: CommandOf<'addPeople'>): Result 
   c.people.forEach((x, i) => {
     let p: Person;
     try {
-      p = makePerson(st, x);
+      p = makePerson(st, x, ctx.today);
     } catch (e) {
       throw new Error('Γραμμή ' + (i + 1) + ': ' + (e instanceof Error ? e.message : String(e)));
     }

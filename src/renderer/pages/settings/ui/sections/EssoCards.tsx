@@ -6,6 +6,8 @@
 // Covering test: test/screens-settings-guide.test.ts, test/settings-esso-view.test.ts.
 import { dmy } from '../../../../../shared/dates';
 import { essoName, nextEsso } from '../../../../../shared/esso';
+import { isUnit } from '../../../../../shared/mode';
+import { ScheduledMoves } from '../../../../features/unit-moves';
 import { Button, Card } from '../../../../shared/ui';
 import { atTxt } from '../../model/essoView';
 import { useEsso } from '../../model/useEsso';
@@ -13,6 +15,7 @@ import { EssoDone } from './EssoDone';
 import { EssoFields } from './EssoFields';
 import { NewEssoWizard } from './NewEssoWizard';
 import { RestoreDialog } from './RestoreDialog';
+import { UnitEssoTable } from './UnitEssoTable';
 
 type EssoModel = ReturnType<typeof useEsso>;
 
@@ -128,7 +131,14 @@ export function EssoCards() {
   const { info, wiz, setWiz, done, setDone, restore, setRestore, load } = m;
   return (
     <div className="stack">
-      {currentCard(m)}
+      {isUnit(m.state.settings) ? (
+        <>
+          <UnitEssoTable />
+          <ScheduledMoves />
+        </>
+      ) : (
+        currentCard(m)
+      )}
       {restoreCard(m)}
       {wiz && info && (
         <NewEssoWizard

@@ -5,10 +5,11 @@
 // Covering test: test/screens-dialogs-forms.test.ts (quickAdd-QuickAddDialog), test/ux-names.test.ts.
 import type { ChangeEvent } from 'react';
 import { QA_COLS, isFilled } from '../../../../shared/quickAdd';
-import { Alert, Button, Dialog, UnsavedDialog } from '../../../shared/ui';
+import { Alert, Button, Dialog, UnsavedDialog, Why } from '../../../shared/ui';
 import { LABEL } from '../model/draft';
 import { useQuickAdd, type QuickAdd } from '../model/useQuickAdd';
 import { QuickAddRow } from './QuickAddRow';
+import { quickAddUnitFields } from './QuickAddUnitTop';
 
 /** Props of `QuickAddDialog`. */
 export interface QuickAddDialogProps {
@@ -17,7 +18,7 @@ export interface QuickAddDialogProps {
 
 /** The footer: the count (or the problems), «Καθάρισμα», «Κλείσιμο» and the add button. */
 function quickAddFoot(d: QuickAdd) {
-  const { n, bad, busy, clear, close, save } = d;
+  const { n, bad, busy, clear, close, save, miss } = d;
   return (
     <>
       <span className="qa__sum">
@@ -29,6 +30,7 @@ function quickAddFoot(d: QuickAdd) {
           ''
         )}
       </span>
+      <Why text={n > 0 ? miss : ''} />
       {n > 0 && (
         <Button variant="ghost" disabled={busy} onClick={clear}>
           Καθάρισμα
@@ -37,7 +39,7 @@ function quickAddFoot(d: QuickAdd) {
       <Button variant="outline" disabled={busy} onClick={close}>
         Κλείσιμο
       </Button>
-      <Button disabled={!n || bad > 0 || busy} onClick={save} data-tip="Ctrl+Enter">
+      <Button disabled={!n || bad > 0 || busy || !!miss} why={miss} onClick={save} data-tip="Ctrl+Enter">
         {busy ? 'Γίνεται…' : n ? 'Πρόσθεσε ' + (n === 1 ? '1 στρατιώτη' : n + ' στρατιώτες') : 'Πρόσθεσε'}
       </Button>
     </>
@@ -46,9 +48,12 @@ function quickAddFoot(d: QuickAdd) {
 
 /** The ΕΣΣΟ field and the list of keys. */
 function quickAddTop(d: QuickAdd) {
-  const { essos, setEssos } = d;
+  const { essos, setEssos, unit } = d;
   return (
     <div className="qa__top">
+      {unit ? (
+        quickAddUnitFields(d)
+      ) : (
       <div className="field" style={{ width: '150px', flex: 'none' }}>
         <label className="field__label" htmlFor="qa-essos">
           ΕΣΣΟ για όλους
@@ -61,6 +66,7 @@ function quickAddTop(d: QuickAdd) {
           onChange={(e: ChangeEvent<HTMLInputElement>) => setEssos(e.target.value)}
         />
       </div>
+      )}
       <ul className="qa__keys">
         <li>
           <kbd className="ui-kbd">Tab</kbd> επόμενο κελί

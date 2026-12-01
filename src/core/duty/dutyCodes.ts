@@ -90,6 +90,19 @@ export function readDuty(raw: string, settings: Settings): CellDuty | 'abs' | 'u
   if (b) return b.pref ? { k: b.pref, kind: 'ly' } : { kind: b.kind };
   return isAbsCode(t) ? 'abs' : 'unknown';
 }
+/**
+ * A cell with one or two duties on the same day, «Θ3/Μ2»: a list of duties; 'abs'/'unknown'/null as in `readDuty`.
+ * @decision Michael 13/11: only in unit mode. In a training centre a cell with «/» that is not a code stays «unknown».
+ * @see test/unit-duties.test.ts
+ */
+export function readDuties(raw: string, settings: Settings): CellDuty[] | 'abs' | 'unknown' | null {
+  const x = readDuty(raw, settings);
+  const one = (): CellDuty[] | 'abs' | 'unknown' | null => (x === 'abs' || x === 'unknown' || x == null ? x : [x]);
+  if ((x !== 'unknown' && x !== 'abs') || settings.mode !== 'unit' || !raw.includes('/')) return one();
+  const parts = raw.split('/').map(part => readDuty(part, settings));
+  if (parts.some(y => !y || y === 'abs' || y === 'unknown')) return one();
+  return parts as CellDuty[];
+}
 /** The code written for a post: the one of the form in force, else of the other forms, else the letter of the kind. */
 export function codeOf(settings: Settings, k: string, kind: DutyKind): string {
   const x = codeIdx(settings);

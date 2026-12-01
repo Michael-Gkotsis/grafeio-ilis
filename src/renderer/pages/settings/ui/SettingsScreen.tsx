@@ -12,6 +12,7 @@ import { UpdatesCard } from '../../../features/update';
 import { requestLeave } from '../../../shared/lib/pending';
 import { useNav, useStore } from '../../../shared/model';
 import { PageHeader, Tabs } from '../../../shared/ui';
+import { isUnit } from '../../../../shared/mode';
 import { HOME_SECTION, SET_GROUPS, groupOf, sectionLabel, sectionOf } from '../model/screenView';
 import { useSettingsSearch } from '../model/useSettingsSearch';
 import { AppearanceCard } from './sections/AppearanceCard';
@@ -20,6 +21,7 @@ import { BrandCard } from './sections/BrandCard';
 import { ClockCard } from './sections/ClockCard';
 import { DutySection } from './sections/DutySection';
 import { EssoCards } from './sections/EssoCards';
+import { FileNamesCard } from './sections/FileNamesCard';
 import { FoldersCard } from './sections/FoldersCard';
 import { ImportCard } from './sections/ImportCard';
 import { ListsCard } from './sections/ListsCard';
@@ -57,6 +59,8 @@ function sectionBody(tab: string, templates: ReactNode) {
       <SourcesView />
       <FoldersCard />
     </div>
+  ) : tab === 'names' ? (
+    <FileNamesCard />
   ) : tab === 'excel' ? (
     <XlLookCard />
   ) : tab === 'look' ? (
@@ -76,7 +80,7 @@ function sectionBody(tab: string, templates: ReactNode) {
 
 /** «Ρυθμίσεις»: 7 groups on the left, the sections of the open group as tabs, then the open section. */
 export function TemplatesScreen() {
-  const { boot } = useStore();
+  const { boot, state } = useStore();
   const nav = useNav();
   const tab = sectionOf(nav.params.tab);
   const home = tab === HOME_SECTION;
@@ -129,7 +133,7 @@ export function TemplatesScreen() {
                   <Tabs
                     value={tab}
                     onChange={(section) => tab !== section && open(section)}
-                    items={group.sections.map((value) => ({ value, label: sectionLabel(value) }))}
+                    items={group.sections.map((value) => ({ value, label: sectionLabel(value, isUnit(state.settings)) }))}
                   />
                 </div>
               )}

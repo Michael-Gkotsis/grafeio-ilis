@@ -12,6 +12,7 @@ import fs from 'fs';
 import path from 'path';
 import { today } from '../../../shared/dates';
 import { STATUS_KINDS, type ListKind } from '../../../shared/sources';
+import { isUnit } from '../../../core/model/mode';
 import { bindingOf } from '../../app/bindings';
 import { DATA } from '../../app/paths';
 import { autoTimer, dirty, setAutoTimer, store } from '../../app/state';
@@ -31,6 +32,9 @@ export function daily() {
   const d = today();
   if (store.state.statuses.some((x) => x.open && x.to < d)) runCmd({ t: 'extendOpen' });
   if (!store.hasAuditToday(d, 'auto')) runCmd({ t: 'expire' });
+  // strength moves (unit mode) whose day has come
+  if (isUnit(store.state.settings) && store.state.people.some((p) => p.moves?.some((m) => !m.done && m.on <= d)))
+    runCmd({ t: 'applyMoves' });
   if (dayOf && dayOf !== d) {
     // the Δυναμολόγιο too: the totals under the ΣΥΝΟΛΙΚΟ are of today
     const ks: ListKind[] = [

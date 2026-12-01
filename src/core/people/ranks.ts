@@ -98,6 +98,7 @@ export const LIST_BASE: Record<ListId, readonly string[]> = {
   siUnarmed: ['ΑΟΠΛ', 'Ι4'], // a Σ.Ι. that contains «ΑΟΠΛ» or starts with «Ι4» (as before Λίστες existed)
   weaponTypes: WEAPON_TYPES,
   weaponOut: WEAPON_OUT.map((x) => x[0]),
+  subUnits: [], // «Λόχοι / Ίλες» of the unit: only the user's own (unit mode)
 };
 /** Greek screen name of every list (Λίστες screen). */
 export const LIST_NAME: Record<ListId, string> = {
@@ -112,6 +113,7 @@ export const LIST_NAME: Record<ListId, string> = {
   siUnarmed: 'Σ.Ι. άοπλων',
   weaponTypes: 'Τύποι όπλων',
   weaponOut: 'Λόγοι εξόδου όπλου',
+  subUnits: 'Λόχοι / Ίλες',
 };
 /**
  * Same key for «Ε.Π.Ο.Π στρ» and «ΕΠΟΠ ΣΤΡ»: no accents, dots or double spaces, Latin look-alikes turned into Greek.

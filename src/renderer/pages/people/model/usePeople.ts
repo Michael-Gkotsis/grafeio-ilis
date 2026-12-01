@@ -8,6 +8,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { addDays } from '../../../../shared/dates';
 import { platoonShort, platoonsOf, unitOf, type Person } from '../../../../shared/domain';
+import { SUB_CHIPS_MAX, essoRows, isUnit, subRows } from '../../../../shared/mode';
 import { noteIndex } from '../../../../shared/notes';
 import { strengthAt } from '../../../../shared/rules';
 import { filterStatus, type RosterFilter } from '../../../../shared/rosterLists';
@@ -45,7 +46,10 @@ function usePeopleBase() {
   // ένδειξη «έχει σημειώσεις» δίπλα στο όνομα
   const marks = useMemo(() => noteIndex(state.notes, today), [state.notes, today]);
   // φίλτρα στα params της οθόνης, ώστε να τα θυμάται όταν γυρνάς (Shell)
-  const filter: string = nav.params.filter || 'all';
+  const unitMode = isUnit(state.settings);
+  // why: a ΕΣΣΟ or sub-unit filter kept from unit mode does not apply after a switch back to a centre
+  const keep = nav.params.filter && (unitMode || !/^(esso|sub):/.test(String(nav.params.filter)));
+  const filter: string = keep ? nav.params.filter : 'all';
   const unitP: string = nav.params.unit || 'all';
   // ουλαμός που θυμόταν η οθόνη αλλά δεν υπάρχει πια (άλλαξε όνομα στις Ρυθμίσεις): όλη η Ίλη
   const unit =
@@ -63,7 +67,7 @@ function usePeopleBase() {
       nav.set({ quickAdd: undefined });
     }
   }, [nav.params.quickAdd]);
-  const route = { filter, unit, room, date, sort };
+  const route = { filter, unit, room, date, sort, unitMode };
   const dialogs = { saving, setSaving, adding, setAdding, xl, setXl };
   return { state, today, run, undoMark, nav, toast, mobile, q, setQ, dq, marks, ...route, ...dialogs };
 }
@@ -74,7 +78,7 @@ function usePeopleBase() {
  * saved-list counts and the rows depend on their identity.
  */
 function useRoster(b: ReturnType<typeof usePeopleBase>) {
-  const { state, today, dq, filter, unit, room, date, sort } = b;
+  const { state, today, dq, filter, unit, room, date, sort, unitMode } = b;
   // ουλαμοί από τις Ρυθμίσεις › Θάλαμοι και ουλαμοί (προεπιλογή 1–4 → 1ος, 5–8 → 2ος)
   const UNITS = useMemo(
     () => [
@@ -112,8 +116,14 @@ function useRoster(b: ReturnType<typeof usePeopleBase>) {
   );
   // πόσοι ταιριάζουν σε κάθε φίλτρο (στον επιλεγμένο ουλαμό/θάλαμο), για να φαίνεται πριν πατήσεις
   const counts = useMemo(
-    () => countFilters(state.people, ssOf, (p) => place(p, { unit, room, filter: 'all' })),
-    [state.people, ssOf, unit, room, state.settings.rooms],
+    () => countFilters(state.people, ssOf, (p) => place(p, { unit, room, filter: 'all' }), unitMode),
+    [state.people, ssOf, unit, room, state.settings.rooms, unitMode],
+  );
+  const essoList = useMemo(() => (unitMode ? essoRows(active) : []), [unitMode, active]);
+  // Λόχοι / Ίλες: ως 6 ονόματα κουμπιά με πλήθος, περισσότερα dropdown δίπλα στον θάλαμο
+  const subList = useMemo(
+    () => (unitMode ? subRows(state.people, state.settings.lists) : []),
+    [unitMode, state.people, state.settings.lists],
   );
   const rooms = useMemo(() => roomCounts(active), [active]);
   const viewN = useMemo(() => views.map((v) => listFor(v, v.q).length), [views, listFor]);
@@ -125,7 +135,8 @@ function useRoster(b: ReturnType<typeof usePeopleBase>) {
     [dq, filter, unit, room, sort, listFor, lists],
   );
   const total = active.length;
-  return { UNITS, days, active, total, views, lists, withSt, ssOf, counts, rooms, viewN, curView, rows };
+  const sub = { essoList, subList, withSub: subList.length > 0, subChips: subList.length <= SUB_CHIPS_MAX };
+  return { UNITS, days, active, total, views, lists, withSt, ssOf, counts, rooms, viewN, curView, rows, ...sub };
 }
 
 /** The hooks of the «Δυναμολόγιο» list, in the order the screen always called them. */
@@ -136,7 +147,8 @@ export function usePeople() {
   const height = useViewportHeight(b.mobile ? 380 : 350);
   const rowH = useRowH(40, 32);
   const narrow = useMedia('(max-width: 1279px)');
+  const noPR = useMedia('(max-width: 1599px)');
   const actions = peopleActions({ ...b, ...r });
   const stOf = (p: Person) => (r.withSt ? filterStatus(b.filter as RosterFilter, r.ssOf.get(p.id) || []) : undefined);
-  return { ...b, ...r, open, height, rowH, narrow, stOf, ...actions };
+  return { ...b, ...r, open, height, rowH, narrow, noPR, stOf, ...actions };
 }

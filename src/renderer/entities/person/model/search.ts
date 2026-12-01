@@ -36,6 +36,7 @@ function indexOf(people: Person[]): Indexed[] {
           p.post,
           p.spec,
           p.essos,
+          p.sub,
         ]
           .filter(Boolean)
           .join(' '),

@@ -48,6 +48,9 @@ export type Field =
   | 'remarks'
   | 'post'
   | 'dn'
+  | 'essos'
+  | 'inOn'
+  | 'sub'
   | PKey;
 /** Header patterns, tried in this order on the normalised header cell. */
 export const HEADERS: [Field, RegExp][] = [
@@ -64,6 +67,13 @@ export const HEADERS: [Field, RegExp][] = [
   ['remarks', /^ΠΑΡΑΤΗΡΗΣΕΙΣ$/],
   ['post', /^ΠΟΣΤΟ$/],
   ['dn', DN_HEAD],
+  // unit mode: ΕΣΣΟ, date of entry and Λόχος/Ίλη per row (read only when the app is in unit mode)
+  ['essos', /^ΕΣΣΟ$|^Ε\.?\s?Σ\.?\s?Σ\.?\s?Ο\.?$/],
+  [
+    'inOn',
+    /^ΗΜ\.?\s*(\/\s*ΝΙΑ\s*)?(ΕΙΣΑΓΩΓΗΣ|ΠΑΡΟΥΣΙΑΣΗΣ)$|^ΗΜΕΡΟΜΗΝΙΑ\s+(ΕΙΣΑΓΩΓΗΣ|ΠΑΡΟΥΣΙΑΣΗΣ)$|^ΗΜ\/ΝΙΑ\s+(ΕΙΣΑΓΩΓΗΣ|ΠΑΡΟΥΣΙΑΣΗΣ)$/,
+  ],
+  ['sub', /^ΛΟΧΟΣ$|^ΙΛΗ$|^ΥΠΟΜΟΝΑΔΑ$|^ΛΟΧΟΣ\s*\/\s*ΙΛΗ$|^ΙΛΗ\s*\/\s*ΛΟΧΟΣ$/],
   // IBAN, ΑΜΚΑ, ΑΦΜ (@decision Michael 3/11): both Latin and Greek letters are accepted in the header
   ['iban', /^[ΙI]BAN$/],
   ['amka', /^[ΑA][ΜM][ΚK][ΑA]$/],

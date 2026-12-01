@@ -14,6 +14,7 @@ import {
   type UserLists,
 } from '../../../../shared/ranks';
 import { HK } from '../../../../shared/unit';
+import { isUnit } from '../../../../shared/mode';
 import { useNav, useStore } from '../../../shared/model';
 import { requestLeave } from '../../../shared/lib/pending';
 import { useToast } from '../../../shared/ui';
@@ -24,6 +25,7 @@ import {
   leaveTextChange,
   noteChange,
   noteFlagChange,
+  orderChange,
   pickChange,
   planAdd,
   removeChange,
@@ -85,6 +87,29 @@ function useAddForm() {
 }
 type AddFormState = ReturnType<typeof useAddForm>;
 
+/** A rename of a sub-unit that is being typed: the key of the row and the new name. */
+type Rename = { key: string; name: string } | null;
+
+/**
+ * «Λόχοι / Ίλες»: order (▲▼) and rename (also on the soldiers who have it).
+ * @decision Michael 13/11: a rename changes the name on every soldier too (the `renameSub` command).
+ */
+function subActions(env: Env, ren: Rename, setRen: (r: Rename) => void, run: ReturnType<typeof useStore>['run']) {
+  return {
+    ren,
+    setRen,
+    moveSub: (r: ListRow, d: -1 | 1) => env.save(orderChange(env.lists, env.id, r, d)),
+    renameSub: async (r: ListRow) => {
+      const to = (ren?.name || '').trim();
+      if (!to || to === r.name) {
+        setRen(null);
+        return;
+      }
+      if (await run({ t: 'renameSub', from: r.name, to }, false)) setRen(null);
+    },
+  };
+}
+
 interface Env {
   id: ListId;
   lists: UserLists;
@@ -132,12 +157,14 @@ export function useLists() {
   const { state, run } = useStore();
   const toast = useToast();
   const nav = useNav();
-  const [id, setId] = useState<ListId>('soldierRanks');
+  const [id, setId] = useState<ListId>(() => (IDS.includes(nav.params.list) ? nav.params.list : 'soldierRanks'));
+  const [ren, setRen] = useState<Rename>(null);
   // The list «Σ.Ι. άοπλων» became the Σ.Ι. table: it shows only for whoever already changed something there.
   const ids = IDS.filter(
     (v) =>
-      v !== 'siUnarmed' ||
-      !!(state.settings.lists?.siUnarmed?.add?.length || state.settings.lists?.siUnarmed?.hide?.length),
+      (v !== 'subUnits' || isUnit(state.settings)) &&
+      (v !== 'siUnarmed' ||
+        !!(state.settings.lists?.siUnarmed?.add?.length || state.settings.lists?.siUnarmed?.hide?.length)),
   );
   const form = useAddForm();
   const lists: UserLists = state.settings.lists || {};
@@ -203,5 +230,6 @@ export function useLists() {
     add,
     toDuty,
     ...rowActions({ id, lists, save, form }, pick),
+    ...subActions({ id, lists, save, form }, ren, setRen, run),
   };
 }

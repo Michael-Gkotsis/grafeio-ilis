@@ -86,7 +86,8 @@ export type Command =
   | { t: 'approvePun'; id: string }
   // cid: cadre member (gets a pid when he first enters a post)
   | { t: 'assign'; date: ISODate; k: string; pid: number | null; force?: string; move?: string; cid?: string }
-  | { t: 'autofill'; date: ISODate }
+  // rooms: only these rooms, only for this fill (Michael, 13/11)
+  | { t: 'autofill'; date: ISODate; rooms?: number[] }
   | { t: 'clearDay'; date: ISODate }
   | { t: 'setRules'; rules: Rules; text: string }
   // v: off = does not do it (sergeant), on = explicitly does it (even against Σ.Ι./post), clear = whatever Σ.Ι. and
@@ -114,6 +115,8 @@ export type Command =
   | { t: 'printed'; date: ISODate; at: string; files: string[] }
   | { t: 'importPeople'; rows: ImportRow[]; source: string; deactivateMissing: boolean }
   | { t: 'updatePerson'; person: Person }
+  // rename a «Λόχος / Ίλη» in the list and in the soldiers (unit mode)
+  | { t: 'renameSub'; from: string; to: string }
   | { t: 'addPerson'; person: NewPerson }
   | { t: 'addPeople'; people: NewPerson[] }
   | { t: 'setBaseline'; pid: number; baseline: Baseline }
@@ -159,7 +162,7 @@ export type Command =
       armWeapon?: 'own' | 'post';
     }
   | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon'>> }
-  | { t: 'autofillRange'; dates: ISODate[] }
+  | { t: 'autofillRange'; dates: ISODate[]; rooms?: number[] }
   | { t: 'swapPosts'; date: ISODate; a: string; b: string; force?: string }
   | {
       t: 'importRecords';
@@ -178,6 +181,14 @@ export type Command =
   | { t: 'importCaps'; changes: { pid: number; kind: CapKey; reason: string | null }[]; source: string }
   | { t: 'importDuties'; days: Record<ISODate, DutyCell[]>; source: string }
   | { t: 'expire' }
+  // Strength moves (unit mode): leaves (why: Μετάθεση, Απόσπαση, Απόλυση…) or re-enters the strength on day `on` (may be
+  // in the future); back = when he returns
+  | { t: 'addMove'; pid: number; dir: 'out' | 'in'; why?: string; where?: string; on: ISODate; back?: ISODate }
+  | { t: 'cancelMove'; pid: number; id: string }
+  // Discharge of an ΕΣΣΟ: those of `pids` (of ΕΣΣΟ `esso`) leave together on day `on` with reason ΑΠΟΛΥΣΗ, one undo
+  | { t: 'dischargeEsso'; esso: string; on: ISODate; pids: number[] }
+  // every day: the planned moves whose day has come
+  | { t: 'applyMoves' }
   | { t: 'extendOpen' }
   | { t: 'setNightTraining'; date: ISODate; on: boolean }
   // Outing/return hours and morning training per weekday (Michael, 24/10): week[getDay] = what changes

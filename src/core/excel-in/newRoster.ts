@@ -17,7 +17,7 @@ import { essoName } from '../esso/esso';
 import type { SourceBinding } from '../model/bindings';
 import { colLetter } from './cellText';
 import { byNameCmp } from './peopleSlot';
-import { type FullPlan, type PersonSnap, type Extra, type Span, personVals, PEOPLE_SYNC, outVal } from './peopleSnap';
+import { type FullPlan, type PersonSnap, type Extra, type Span, personVals, syncKeys, outVal } from './peopleSnap';
 import { type WVal, num } from './writeCells';
 import { newHeader } from './writePlan';
 
@@ -62,7 +62,7 @@ export function planPeopleNew(b: SourceBinding, s: AppState): Omit<FullPlan, 'ps
     const r = b.header + 1 + i;
     const cur = personVals(p, b);
     if (b.cols.aa != null) plan.sets.push({ r, c: b.cols.aa, v: i + 1 });
-    for (const f of PEOPLE_SYNC)
+    for (const f of syncKeys(s))
       if (b.cols[f] != null && cur[f] !== '') plan.sets.push({ r, c: b.cols[f], v: outVal(f, cur, p, b) });
     plan.snap[p.id] = cur;
     if (p.added) plan.keys.push(String(p.id));

@@ -15,7 +15,19 @@ import type { CommandOf, Result } from '../types';
 
 /** Handler of the command `setSettings`. */
 export function handleSetSettings(s: AppState, c: CommandOf<'setSettings'>): Result {
-  return { state: { ...s, settings: { ...s.settings, ...c.settings } }, text: 'Ρυθμίσεις: ' + c.text, files: [] };
+  const settings = { ...s.settings, ...c.settings };
+  const toUnit = c.settings.mode === 'unit' && s.settings.mode !== 'unit';
+  // first time in unit mode: the duty form starts from the «ΦΡΟΥΡΑ» form (the ΣΠΕΝ one, with all posts); own forms stay
+  if (toUnit && settings.phase === 'sven') settings.phase = 'spen';
+  // first time in unit mode: newcomers start from the average, only if it was never set (Michael, 13/11)
+  if (toUnit && s.rules.newAvg === undefined)
+    return {
+      state: { ...s, settings, rules: { ...s.rules, newAvg: true } },
+      text:
+        'Ρυθμίσεις: ' + c.text + ' (άνοιξε και το «Οι νέοι ξεκινούν από τον μέσο όρο», γιατί δεν είχε οριστεί ποτέ)',
+      files: [],
+    };
+  return { state: { ...s, settings }, text: 'Ρυθμίσεις: ' + c.text, files: [] };
 }
 /** Handler of the command `setHkRows`. */
 export function handleSetHkRows(s: AppState, c: CommandOf<'setHkRows'>): Result {

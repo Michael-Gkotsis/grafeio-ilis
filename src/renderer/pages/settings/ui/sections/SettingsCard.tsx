@@ -9,7 +9,7 @@ import type { ChangeEvent } from 'react';
 import { cadreCountRows } from '../../../../../shared/ranks';
 import { HK, hkRowLabel } from '../../../../../shared/unit';
 import { HkHeadFields, HkRowsButton, UnitKindField } from '../../../../features/hk-rows';
-import { Button, Card } from '../../../../shared/ui';
+import { Button, Card, Segmented } from '../../../../shared/ui';
 import { useUnit } from '../../model/useUnit';
 
 type UnitModel = ReturnType<typeof useUnit>;
@@ -18,6 +18,26 @@ type UnitModel = ReturnType<typeof useUnit>;
 const BACKUP_NOTE =
   'Κάθε μέρα αυτόματα και πριν από κάθε εισαγωγή (όλα των 14 τελευταίων ημερών, 1 ανά εβδομάδα για 8 εβδομάδες, ' +
   '1 ανά μήνα). ';
+
+const MODES = [
+  { value: 'centre' as const, label: 'Κέντρο εκπαίδευσης (ΕΣΣΟ)' },
+  { value: 'unit' as const, label: 'Μονάδα (συνεχής ροή)' },
+];
+
+/** «Λειτουργία»: training centre (one ΕΣΣΟ at a time) or unit (steady flow); it applies at once. */
+function modeField(m: UnitModel) {
+  return (
+    <div className="field">
+      <span className="field__label">Λειτουργία</span>
+      <Segmented value={m.mode} onChange={m.setMode} items={MODES} />
+      <span className="field__help">
+        <b>Κέντρο:</b> όπως σήμερα, μία ΕΣΣΟ τη φορά και «Νέα ΕΣΣΟ» όταν έρχεται η επόμενη σειρά. <b>Μονάδα:</b> σταθερό
+        Δυναμολόγιο με στρατιώτες από πολλές ΕΣΣΟ, που μπαίνουν και βγαίνουν από τη δύναμη όποτε χρειαστεί (μετάθεση,
+        απόσπαση, απόλυση). Η αλλαγή δεν σβήνει τίποτα· γυρνάς πίσω όποτε θέλεις.
+      </span>
+    </div>
+  );
+}
 
 /** The three header lines of the forms. */
 function headerLines(m: UnitModel) {
@@ -119,6 +139,7 @@ export function SettingsCard() {
   const { s, setS, setKind, save } = m;
   return (
     <Card title="Μονάδα και έντυπα">
+      {modeField(m)}
       <UnitKindField value={s.unitKind} onChange={setKind} />
       {headerLines(m)}
       <HkHeadFields

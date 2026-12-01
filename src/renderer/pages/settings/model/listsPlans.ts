@@ -50,6 +50,15 @@ export const toggleChange = (lists: UserLists, id: ListId, r: ListRow): ListChan
   }),
   text: (r.hidden ? 'ξανά το ' : 'κρυφό το ') + r.name,
 });
+/** «▲» / «▼» of a sub-unit: the own item `r` moves one place up (`d` = -1) or down (1); at an end nothing moves. */
+export const orderChange = (lists: UserLists, id: ListId, r: ListRow, d: -1 | 1): ListChange => ({
+  next: withList(lists, id, (u) => {
+    const i = u.add.findIndex((x) => itemKey(x.name) === itemKey(r.name));
+    const j = i + d;
+    if (i >= 0 && j >= 0 && j < u.add.length) [u.add[i], u.add[j]] = [u.add[j], u.add[i]];
+  }),
+  text: 'σειρά: ' + r.name,
+});
 /** «✕»: an own item nobody has is deleted. */
 export const removeChange = (lists: UserLists, id: ListId, r: ListRow): ListChange => ({
   next: withList(lists, id, (u) => {

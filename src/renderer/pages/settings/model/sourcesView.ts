@@ -157,13 +157,22 @@ export const withOwn = (st: Settings, phaseBase: string, label: string): string 
   return o.length ? label + ' (και ' + o.join(', ') + ')' : label;
 };
 
+/** ΦΡΟΥΡΑ ΣΒΕΝ: in unit mode only when an own phase still uses it, named «ΦΡΟΥΡΑ (απλό έντυπο)». */
+const svenForm = (st: Settings): [FormKind, string][] =>
+  st.mode === 'unit'
+    ? (st.phases || []).some((x) => x.base === 'sven')
+      ? [['froura', withOwn(st, 'sven', 'ΦΡΟΥΡΑ (απλό έντυπο)')]]
+      : []
+    : [['froura', withOwn(st, 'sven', 'ΦΡΟΥΡΑ ΣΒΕΝ')]];
+
 /**
  * The forms with their labels, in the order of the «Έντυπα» and «Φάκελοι αρχείων» cards.
  * @param st - the settings (the own phases show next to ΦΡΟΥΡΑ ΣΒΕΝ / ΣΠΕΝ)
+ * @decision Michael 13/11: a unit has one guard form, «ΦΡΟΥΡΑ» (the ΣΠΕΝ one).
  */
 export const formList = (st: Settings): [FormKind, string][] => [
-  ['froura', withOwn(st, 'sven', 'ΦΡΟΥΡΑ ΣΒΕΝ')],
-  ['frouraSpen', withOwn(st, 'spen', 'ΦΡΟΥΡΑ ΣΠΕΝ')],
+  ...svenForm(st),
+  ['frouraSpen', withOwn(st, 'spen', st.mode === 'unit' ? 'ΦΡΟΥΡΑ' : 'ΦΡΟΥΡΑ ΣΠΕΝ')],
   ['hkai', HK()],
   ['outs', 'Εξοδούχοι / Παραμένοντες'],
   ['check', 'Έλεγχος υπηρεσιών (μηνιαίο)'],

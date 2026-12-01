@@ -37,6 +37,10 @@ export interface Person {
   post: string | null; // post (ΚΨΜ, ΙΑΤΡΟΣ ΣΤΕΠ…)
   role: string | null; // ΘΑΛΑΜΑΡΧΗΣ, ΓΡΑΦΕΑΣ…
   essos: string; // e.g. 2026 Γ΄
+  // «Λόχος / Ίλη» of the unit (unit mode): a name from the list «Λόχοι / Ίλες» (Ρυθμίσεις › Λίστες)
+  sub?: string;
+  // «Ήρθε από» (unit mode): e.g. ΚΕΝ ΑΥΛΩΝΑ, transfer from…; written in «ΗΚΑΙ» 1. ΕΓΓΡΑΦΕΣ (hkaiText.ts)
+  came?: string;
   attached: boolean; // attached (not posted)
   active: boolean; // false = out of the strength
   notes: string;
@@ -51,6 +55,8 @@ export interface Person {
   skips?: Skip[]; // one-off exclusions from duties with dates (Υπηρεσίες › Εξαιρέσεις), in date order
   inOn?: ISODate; // joined the strength on this day («Νέος στρατιώτης» or a new strength row): «ΗΚΑΙ» 1. ΕΓΓΡΑΦΕΣ
   outOn?: ISODate; // left the strength on this day: «ΗΚΑΙ» 2. ΔΙΑΓΡΑΦΕΣ (dropped if he re-enters the strength)
+  moves?: Move[]; // strength moves (unit mode): planned and past ones, in the order entered
+  serve?: 9 | 12; // months of service for the approximate discharge (unit mode); missing = 12
   added?: boolean; // created in the app («Νέος στρατιώτης»): gets a new strength row until the next import
   // extra data (shared/personal.ts): IBAN/ΑΜΚΑ/ΑΦΜ columns of «ΣΥΝΟΛΙΚΟ» (from 3/11) and of «Έντυπα» (Michael, 4/11);
   // compact, no spaces
@@ -63,6 +69,21 @@ export interface Person {
   blood?: string; // Α+, Α-, Β+, Β-, ΑΒ+, ΑΒ-, 0+, 0- (or text as it came from the Excel)
 }
 
+/**
+ * A strength move (unit mode): out = leaves the strength, in = comes back. on: the day it applies (may be in the
+ * future); done: already applied; back (only on out): when he returns, also written as a second move `in` (of = id of
+ * the out).
+ */
+export interface Move {
+  id: string;
+  dir: 'out' | 'in';
+  why: string;
+  where?: string;
+  on: ISODate;
+  back?: ISODate;
+  done?: boolean;
+  of?: string;
+}
 /** Start of the notes of people removed from the strength by a sheet «ΕΚΤΟΣ ΔΥΝΑΜΗΣ» (not by hand). */
 export const OUT_NOTE = 'Εκτός δύναμης';
 // Namesakes (same last and first name): wherever the app shows or writes a name «του <father's name>» is added

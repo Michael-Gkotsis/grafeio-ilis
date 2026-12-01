@@ -28,6 +28,22 @@ import { afterRoster, createNew, notify } from '../sources';
 import { archiveNow, copyInto, newRoot, settleAuto } from './archive';
 import { essoBusy, okEssoDir, setEssoBusy } from './guard';
 
+/** The unit kind and header of the wizard's first step, when they are well formed; else undefined. */
+function unitHead(o: EssoStart) {
+  return o.unit &&
+    (o.unit.unitKind === 'ili' || o.unit.unitKind === 'lochos') &&
+    Array.isArray(o.unit.unit) &&
+    o.unit.unit.length === 3 &&
+    o.unit.unit.every((x) => typeof x === 'string') &&
+    typeof o.unit.unitName === 'string'
+    ? {
+        unitKind: o.unit.unitKind,
+        unit: o.unit.unit.map((x) => x.trim()) as [string, string, string],
+        unitName: o.unit.unitName.trim(),
+      }
+    : undefined;
+}
+
 /**
  * Starts a new ΕΣΣΟ series. 1. Archive the current one (if that cannot be written, nothing changes). 2. Start the
  * database for the new one (`freshState`) without the old one's history. 3. Create the new series' Excel files in its
@@ -66,19 +82,7 @@ export async function startEsso(o: EssoStart): Promise<EssoResult> {
       console.error('backup', err);
     } // the database is already in the archive
     // unit kind and header from the first step: they already apply to the new Excel files made below
-    const u =
-      o.unit &&
-      (o.unit.unitKind === 'ili' || o.unit.unitKind === 'lochos') &&
-      Array.isArray(o.unit.unit) &&
-      o.unit.unit.length === 3 &&
-      o.unit.unit.every((x) => typeof x === 'string') &&
-      typeof o.unit.unitName === 'string'
-        ? {
-            unitKind: o.unit.unitKind,
-            unit: o.unit.unit.map((x) => x.trim()) as [string, string, string],
-            unitName: o.unit.unitName.trim(),
-          }
-        : undefined;
+    const u = unitHead(o);
     try {
       store.transact(() => {
         store.commit(freshState(prev, e, today(), dir, u));
@@ -148,7 +152,11 @@ export async function startEsso(o: EssoStart): Promise<EssoResult> {
       if (bindingOf('people'))
         for (const k of NEW_KINDS.filter((x) => inRoster(x) && !bindingOf(x))) made(k, await createNew(k));
       else made('people', await createNew('people'));
-    } else made('people', await createNew('people'));
+    } else
+      made(
+        'people',
+        await createNew('people', typeof o.rosterName === 'string' ? o.rosterName.slice(0, 120) : undefined),
+      );
     made('duties', await createNew('duties'));
     notify();
     return { ok: true, archive: arch.dir, dir, files: [...new Set(files)], warnings };

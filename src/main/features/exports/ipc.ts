@@ -28,6 +28,7 @@ import { store, win } from '../../app/state';
 import { fail } from '../commands';
 import { excel, made } from './build';
 import { exportGuarded, printPreview } from './service';
+import { fileNameOf } from '../../../shared/fileNames';
 
 /** Registers `exportFile`, `exportLists`, `exportCadre`, `exportRoster` and `exportWeapons`. */
 export function registerExportsIpc() {
@@ -114,14 +115,7 @@ export function registerHdIpc() {
         writeAll([
           {
             dir: outputDir(),
-            name:
-              'ΗΜΕΡΗΣΙΑ ΔΙΑΤΑΓΗ ' +
-              req.date.slice(8, 10) +
-              '-' +
-              req.date.slice(5, 7) +
-              '-' +
-              req.date.slice(0, 4) +
-              '.docx',
+            name: fileNameOf(s.settings, 'hd', req.date, 'docx'),
             data,
           },
         ]),

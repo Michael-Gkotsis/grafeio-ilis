@@ -4,11 +4,29 @@
 // Owner layer: renderer/widgets/person-sheet. Why: moved verbatim from screens/people.ts (Phase 5.3c).
 // Covering test: test/people.test.ts.
 import type { ChangeEvent } from 'react';
-import { roomTxt, unitOf } from '../../../../shared/domain';
+import { roomTxt, unitOf, type Person, type Settings } from '../../../../shared/domain';
+import { dischargeLabel, isUnit, personDischarge } from '../../../../shared/mode';
 import { isEpop, monthTxt } from '../../../../shared/rules';
 import { rkShort } from '../../../entities/person';
 import type { PersonSheetModel } from '../model/usePersonSheet';
 import type { PersonSheetView } from '../model/view';
+
+/** Unit mode: the «Απόλυση περίπου» row (month and year), from the ΕΣΣΟ and the service time; else nothing. */
+function dischargeRow(settings: Settings, p: Person) {
+  const d = isUnit(settings) ? personDischarge(p) : null;
+  if (!d) return null;
+  return (
+    <>
+      <dt>Απόλυση περίπου</dt>
+      <dd>
+        {dischargeLabel(d)}{' '}
+        <span className="muted" style={{ fontSize: '12px' }}>
+          ({p.serve === 9 ? '9' : '12'} μήνες θητεία)
+        </span>
+      </dd>
+    </>
+  );
+}
 
 /** The tab: a plain function the sheet calls, not a component (so it adds no render of its own). */
 export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
@@ -84,6 +102,7 @@ export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
           <dd>{p.notes}</dd>
         </>
       )}
+      {dischargeRow(state.settings, p)}
     </dl>
   );
 }

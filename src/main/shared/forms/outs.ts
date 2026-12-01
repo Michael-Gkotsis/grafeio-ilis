@@ -23,6 +23,7 @@ import { signSheets } from './sign';
 import { outsNote } from './outsNote';
 import { outsPlaces } from './outsPlaces';
 import { fillOutsAll } from './outsAll';
+import { fileNameOf } from '../../../shared/fileNames';
 
 /**
  * Fills the Εξοδούχοι / Παραμένοντες (specimen 10) for day `d`. `sheets`: the sheets of the outs and of the stay in the
@@ -158,7 +159,7 @@ export async function fillOuts(
   }));
   const layout = await signSheets(wb, done, s, 'outs', sigs, warnings);
   return {
-    name: 'ΕΞΟΔΟΥΧΟΙ-ΠΑΡΑΜΕΝΟΝΤΕΣ ' + dmy(d).replace(/\//g, '-') + '.xlsx',
+    name: fileNameOf(s.settings, 'outs', d),
     data: await wb.save(),
     warnings,
     layout,

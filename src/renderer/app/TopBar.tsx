@@ -26,6 +26,8 @@ interface TopBarProps {
   title: string;
   /** ESSO of the unit, empty when unknown. */
   essos: string;
+  /** Unit mode: [people in strength, how many ΕΣΣΟ they come from]; null in a training centre. */
+  unitN: [number, number] | null;
   /** hh:mm, app time. */
   hm: string;
   clockTip: string;
@@ -148,7 +150,13 @@ export function TopBar(p: TopBarProps) {
         <span>Βρες άνθρωπο, οθόνη ή ενέργεια…</span>
         <Kbd>Ctrl K</Kbd>
       </button>
-      {p.essos && (
+      {p.unitN ? (
+        <span className="essochip" data-tip={'Σε δύναμη τώρα, από ' + p.unitN[1] + ' ΕΣΣΟ'} data-tip-side="bottom">
+          <small>ΜΟΝΑΔΑ</small>
+          <b>{p.unitN[0]}</b>
+        </span>
+      ) : (
+        p.essos && (
         <span
           className="essochip"
           data-tip={
@@ -159,6 +167,7 @@ export function TopBar(p: TopBarProps) {
           <small>ΕΣΣΟ</small>
           <b>{p.essos}</b>
         </span>
+        )
       )}
       <TopBarTools {...p} />
     </header>

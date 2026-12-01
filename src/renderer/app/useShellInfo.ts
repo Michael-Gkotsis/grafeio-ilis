@@ -9,6 +9,7 @@ import { isWaiting } from '../../shared/domain';
 import { dueCount } from '../../shared/notes';
 import { currentEssos } from '../../shared/rosterLists';
 import { essoPersonTxt } from '../../shared/esso';
+import { essoRows, isUnit } from '../../shared/mode';
 import { useNowMin } from '../clock';
 import { frouraEmpty } from '../sheets';
 import { useToastPrune } from '../ui';
@@ -23,7 +24,7 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 /**
  * @returns `hm` (hh:mm app time), `clockTip` (zone, correction and, if different, the Windows time), `lastUndo`
  *   (what the undo button would undo), `essos` (Settings › New ESSO, else the most common among people in strength) and
- *   `badges` (numbers on menu entries)
+ *   `badges` (numbers on menu entries); unit mode: `unitN` = [people in strength, how many ΕΣΣΟ they come from]
  */
 export function useShellInfo() {
   const { state, audit, today, tomorrow } = useStore();
@@ -59,6 +60,13 @@ export function useShellInfo() {
         .find((a) => !a.undone),
     [audit],
   );
+  // unit mode: «ΜΟΝΑΔΑ 140» (in strength) instead of the ΕΣΣΟ
+  const unitMode = isUnit(state.settings);
+  const unitN = useMemo((): [number, number] | null => {
+    if (!unitMode) return null;
+    const active = state.people.filter((p) => p.active);
+    return [active.length, essoRows(active).length];
+  }, [unitMode, state.people]);
   const essos = useMemo(
     () => (state.settings.essos ? essoPersonTxt(state.settings.essos) : currentEssos(state.people)),
     [state.settings.essos, state.people],
@@ -73,5 +81,5 @@ export function useShellInfo() {
   );
   const notes = useMemo(() => dueCount(state.notes, today), [state.notes, today]);
   const badges: NavBadges = { guard, requests, notes };
-  return { hm, clockTip, lastUndo, essos, badges };
+  return { hm, clockTip, lastUndo, essos, unitN, badges };
 }

@@ -22,6 +22,7 @@ import { Badge, Button, Select, type ValueEvent } from '../../../../shared/ui';
 import { STAT_IDS, current, isUsed, rowInfo, usedCount } from '../../model/listsView';
 import type { useLists } from '../../model/useLists';
 import { LeaveTextEdit } from './LeaveTextEdit';
+import { subUnitTools } from './SubUnitTools';
 import { WhoHas } from './WhoHas';
 
 type ListsModel = ReturnType<typeof useLists>;
@@ -302,6 +303,7 @@ export function listRow(m: ListsModel, r: ListRow) {
       <b style={r.hidden ? { textDecoration: 'line-through' } : undefined}>{r.name}</b>
       {r.builtin ? <Badge tone="outline">βασικό</Badge> : <Badge tone="info">δικό σου</Badge>}
       {rowEditor(m, r)}
+      {id === 'subUnits' && !r.builtin && subUnitTools(m, r)}
       <span style={{ flex: 1 }} />
       {id !== 'siUnarmed' && holdersButton(m, r)}
       {hideOrRemove(m, r)}

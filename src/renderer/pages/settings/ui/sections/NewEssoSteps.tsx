@@ -7,6 +7,7 @@
 import type { ChangeEvent } from 'react';
 import { dmy } from '../../../../../shared/dates';
 import { essoName } from '../../../../../shared/esso';
+import { newStem } from '../../../../../shared/fileNames';
 import type { EssoInfo } from '../../../../../shared/api';
 import { HK, UNIT_KINDS, reportOf, unitSettingsFor, type UnitKind } from '../../../../../shared/unit';
 import { UnitKindField } from '../../../../features/hk-rows';
@@ -132,6 +133,27 @@ export function stepTwo(m: WizardModel, info: EssoInfo) {
 }
 
 /** Step 3 «Excel νέας»: the folder of the new Excel files and the Δυναμολόγιο (empty, or the sergeant's file). */
+/** The optional file name of the new empty roster; empty = the default name (shown in the box). */
+function rosterNameField(m: WizardModel) {
+  const { settings, e, u, today, rosName, setRosName } = m;
+  return (
+    <>
+      <label className="field__label" htmlFor="ne-name" style={{ marginTop: '8px' }}>
+        Όνομα αρχείου (προαιρετικό)
+      </label>
+      <input
+        id="ne-name"
+        className="ui-input"
+        maxLength={120}
+        placeholder={newStem({ ...settings, essos: e, unitName: u.unitName }, 'people', today)}
+        value={rosName}
+        onChange={(ev: ChangeEvent<HTMLInputElement>) => setRosName(ev.target.value)}
+      />
+      <span className="field__help">Κενό = το προκαθορισμένο όνομα (στο πεδίο).</span>
+    </>
+  );
+}
+
 export function stepThree(m: WizardModel, info: EssoInfo) {
   const { e, setE, dir, setDir, ros, setRos, target, rosEsso, choose, pickRoster } = m;
   return (
@@ -183,6 +205,7 @@ export function stepThree(m: WizardModel, info: EssoInfo) {
             τον έναν κάτω από τον άλλον (Γρήγορη εισαγωγή), ή με εισαγωγή.
           </span>
         )}
+        {!ros && rosterNameField(m)}
         {ros?.warnings.map((w) => (
           <Alert key={w} tone="warn">
             <span>{w}</span>

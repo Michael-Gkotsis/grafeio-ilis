@@ -43,6 +43,7 @@ export const IDS: ListId[] = [
   'weaponTypes',
   'weaponOut',
   'siUnarmed',
+  'subUnits',
 ];
 /** Lists whose items are «declared» (statuses, leaves, absences, weapon moves) rather than just held. */
 export const STAT_IDS: ListId[] = ['punKinds', 'leaveKinds', 'medKinds', 'weaponOut', 'cadreAbs'];
@@ -59,10 +60,16 @@ export const PH: Record<ListId, string> = {
   siUnarmed: 'π.χ. Ι5',
   weaponTypes: 'π.χ. M1911',
   weaponOut: 'π.χ. ΦΡΟΥΡΑ',
+  subUnits: 'π.χ. 1ος ΛΟΧΟΣ',
 };
 
 /** Help text under the title of each list (a function: the ΗΚΑΙ name depends on the unit kind). */
 export const listHelp = (): Record<ListId, string> => ({
+  subUnits:
+    'Μόνο στη λειτουργία μονάδας. Στο πεδίο «Λόχος / Ίλη» του στρατιώτη (νέος στρατιώτης, Γρήγορη εισαγωγή, ' +
+    'καρτέλα) και στο Δυναμολόγιο, όπου υπάρχει στήλη και φίλτρο. Γράψε τα ονόματα όπως τα θες, π.χ. 1ος ΛΟΧΟΣ, ' +
+    '4η ΙΛΗ. Με τα βέλη αλλάζει η σειρά, με το «Μετονομασία» αλλάζει το όνομα και στους στρατιώτες που το έχουν. ' +
+    'Όποιο το έχει κάποιος δεν σβήνεται, μόνο κρύβεται.',
   soldierRanks:
     'Στη φόρμα στρατιώτη και στο dropdown «Βαθμός» του Δυναμολογίου. Κάθε δικός σου βαθμός ' +
     'λέει σε ποια γραμμή της ' +
@@ -202,6 +209,7 @@ function holdings(id: ListId, state: AppState): Holding[] {
   if (id === 'weaponTypes') return people((p) => p.wtype);
   if (id === 'weaponOut') return (state.weaponLog || []).map((w) => [w.reason, w.pid] as Holding);
   if (id === 'siUnarmed') return [];
+  if (id === 'subUnits') return people((p) => p.sub);
   return people((p) => (id === 'specs' ? p.spec : p.rank));
 }
 

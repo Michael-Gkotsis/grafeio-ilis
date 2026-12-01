@@ -5,7 +5,7 @@
 // Covering test: test/settings-sources-view.test.ts, test/screens-settings-guide.test.ts.
 import { useState } from 'react';
 import type { ImportPreview, SourceBook } from '../../../../shared/api';
-import { KIND, type ListKind, type SourceBinding, type StatusKind } from '../../../../shared/sources';
+import { KIND, sheetHost, type ListKind, type SourceBinding, type StatusKind } from '../../../../shared/sources';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { useSourceStatus } from '../../../widgets/sources-alert';
@@ -18,7 +18,8 @@ export type Layer =
   | { kind: 'import'; list: StatusKind; book: SourceBook; b: SourceBinding }
   | { kind: 'sheet'; list: ListKind; book: SourceBook; b: SourceBinding }
   | { kind: 'people'; pv: ImportPreview }
-  | { kind: 'write'; list: ListKind };
+  | { kind: 'write'; list: ListKind }
+  | { kind: 'name'; list: ListKind };
 
 /** What the row actions need: the store, the toast, the stored bindings and the setters of the section. */
 interface Env {
@@ -90,10 +91,10 @@ async function readSource(env: Env, kind: ListKind, fresh?: SourceBinding, book?
   else setLayer({ kind: 'import', list: kind as StatusKind, book: r, b });
 }
 
-/** «Νέο αρχείο…» / «Νέο φύλλο…» / «Νέος μήνας»: let the app make the file or sheet. */
-async function makeNewFile(env: Env, kind: ListKind) {
+/** «Νέο αρχείο…» / «Νέο φύλλο…» / «Νέος μήνας»: let the app make the file or sheet; `name` = own file name. */
+async function makeNewFile(env: Env, kind: ListKind, name?: string) {
   const { toast, refresh } = env;
-  const r = await window.api.srcNewFile(kind);
+  const r = await window.api.srcNewFile(kind, name);
   if (!r) return;
   if (!r.ok) {
     toast({ text: r.error });
@@ -139,6 +140,7 @@ export function useSources() {
   const [saving, setSaving] = useState<ListKind | null>(null);
   const env: Env = { toast, refresh, sources, setLayer, setBusy, saving, setSaving };
   return {
+    settings: state.settings,
     sources,
     st,
     layer,
@@ -149,7 +151,13 @@ export function useSources() {
     pick: (kind: ListKind | null) => pickFile(env, kind),
     edit: (kind: ListKind) => editBinding(env, kind),
     read: (kind: ListKind, fresh?: SourceBinding, book?: SourceBook) => readSource(env, kind, fresh, book),
-    newFile: (kind: ListKind) => makeNewFile(env, kind),
+    // a separate file asks first for its name (optional); a sheet in the Δυναμολόγιο is made at once
+    newFile: (kind: ListKind) => {
+      const host = sheetHost(kind);
+      if (host && sources[host]) return makeNewFile(env, kind);
+      setLayer({ kind: 'name', list: kind });
+    },
+    makeFile: (kind: ListKind, name?: string) => makeNewFile(env, kind, name),
     remove: (kind: ListKind) => removeSource(env, kind),
     toggle: (kind: ListKind, patch: Partial<SourceBinding>) => toggleOption(env, kind, patch),
   };

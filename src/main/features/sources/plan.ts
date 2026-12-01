@@ -12,7 +12,6 @@ import { today } from '../../../shared/dates';
 import type { NewOut } from '../../app/types';
 import type { WritePreview } from '../../../shared/api';
 import { freeName } from '../../files';
-import { essoName } from '../../../shared/esso';
 import { normGreek } from '../../../shared/text';
 import type { CellValue } from '../../../shared/roster';
 import {
@@ -49,12 +48,15 @@ import { fail } from '../commands';
 import { saveBinding } from './binding';
 import { notReports, sheetOf } from './book';
 import { notify } from './status';
+import { newStem, safeName } from '../../../shared/fileNames';
+import { isUnit } from '../../../core/model/mode';
 
 // Where a new kind is made: as a sheet in the Δυναμολόγιο (as in the Ίλη's file), if it is set, exists and the
 // app writes there; otherwise a separate file in the kind's folder. If the Δυναμολόγιο already has a table of this
 // kind, that one is set (found) instead of making a second. An existing sheet or file is never written over.
 async function newPlace(
   kind: ListKind,
+  own?: string,
 ): Promise<{ b: SourceBinding; found?: boolean; inRoster?: boolean } | { error: string }> {
   const host = sheetHost(kind);
   const ros = host ? bindingOf(host) : undefined; // a sheet inside the «host» file: Δυναμολόγιο or cadres
@@ -103,29 +105,19 @@ async function newPlace(
   const dir = newDir(kind);
   if (!writableDir(dir))
     return { error: 'Δεν γράφεται ο φάκελος ' + dir + '. Διάλεξε άλλο στις Ρυθμίσεις → Φάκελοι αρχείων.' };
-  // with a known ΕΣΣΟ (Settings › ΕΣΣΟ) its name goes into the file name: «ΔΥΝΑΜΟΛΟΓΙΟ Γ΄ ΕΣΣΟ 2026 4ης ΙΛΗΣ»
-  const es = store.state.settings.essos ? essoName(store.state.settings.essos) : '';
+  // the user's own name (optional) instead of the default one (with a known ΕΣΣΟ: «ΔΥΝΑΜΟΛΟΓΙΟ Γ΄ ΕΣΣΟ 2026 4ης
+  // ΙΛΗΣ», newStem); freeName never writes over an existing file
+  const name = safeName(own || '') || newStem(store.state.settings, kind, today());
   if (kind === 'duties')
-    return {
-      b: dutiesBinding(
-        freeName(dir, 'ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ ' + (es || today().slice(0, 4))),
-        today().slice(0, 7),
-        undefined,
-        store.state.settings,
-      ),
-    };
-  const name =
-    kind === 'people'
-      ? ('ΔΥΝΑΜΟΛΟΓΙΟ ' + es + ' ' + (store.state.settings.unitName || '')).replace(/\s+/g, ' ').trim()
-      : KIND[kind].title;
-  return { b: { ...defaultBinding(kind, freeName(dir, name)), write: true } };
+    return { b: dutiesBinding(freeName(dir, name), today().slice(0, 7), undefined, store.state.settings) };
+  return { b: { ...defaultBinding(kind, freeName(dir, name), undefined, isUnit(store.state.settings)), write: true } };
 }
 /** «Νέο αρχείο…» of a kind (Αρχεία Excel) and the Excel files of the new ΕΣΣΟ. */
-export async function createNew(kind: ListKind): Promise<NewOut> {
+export async function createNew(kind: ListKind, name?: string): Promise<NewOut> {
   if (!KIND[kind] || !canCreate(kind)) return fail('Αυτό το είδος δεν φτιάχνεται ακόμα από την εφαρμογή');
   const prev = bindingOf(kind);
   const prevMeta = srcMeta.keep(kind);
-  const at = await newPlace(kind);
+  const at = await newPlace(kind, name);
   if ('error' in at) return fail(at.error);
   if (at.found) {
     saveBinding(kind, at.b);

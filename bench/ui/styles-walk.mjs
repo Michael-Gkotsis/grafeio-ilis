@@ -94,6 +94,8 @@ const cadre = screen('Στελέχη', async S => {
 const guard = screen('Υπηρεσίες', async S => {
   await segments(S);
   await S.dialog('preview dialog (Προεπισκόπηση)', () => S.click('Προεπισκόπηση'));
+  // main #328: the next auto-fill only from some rooms (the base build has no such button)
+  if (await S.page.locator('.main .rooms-btn').count()) await S.dialog('rooms dialog (Θάλαμοι)', () => S.page.locator('.main .rooms-btn').first().click());
   await tabs(S);
   await S.state('check: list', () => S.tab('Έλεγχος'));
   await segments(S, 'check filter');
@@ -228,7 +230,7 @@ const GROUP_OF = new Map([
   ['Υπηρεσίες και αργίες', 'Υπηρεσίες'],
   ['Γραμμές και ονόματα ΗΚΑΙ', 'Έξοδοι και ΗΚΑΙ'],
   ['Λίστες', 'Λίστες και κωδικοί'],
-  ...['Εισαγωγή Δυναμολογίου', 'Αρχεία Excel', 'Πρότυπα εφαρμογής', 'Γράμματα Excel'].map(l => [l, 'Αρχεία Excel']),
+  ...['Εισαγωγή Δυναμολογίου', 'Αρχεία Excel', 'Ονόματα αρχείων', 'Πρότυπα εφαρμογής', 'Γράμματα Excel'].map(l => [l, 'Αρχεία Excel']),
   ['Υπογραφές', 'Χαρτιά: υπογραφές και θέσεις'],
   ...['Εμφάνιση', 'Ώρα και ζώνη ώρας', 'Αντίγραφα ασφαλείας', 'Ενημερώσεις'].map(l => [l, 'Αυτό το PC']),
 ]);
@@ -248,7 +250,7 @@ const settings = {
     await S.nav('Ρυθμίσεις'); await S.snap('screen');
     for (const [i, label] of OLD_SECTIONS.entries()) await S.state(`section ${i + 1} ${label}`, () => openSection(S, label), { close: false });
     if (await isGrouped(S)) {
-      for (const [i, label] of ['Τίτλος και λογότυπο', 'Γραμμές και ονόματα ΗΚΑΙ', 'Υπογραφές'].entries()) {
+      for (const [i, label] of ['Τίτλος και λογότυπο', 'Γραμμές και ονόματα ΗΚΑΙ', 'Υπογραφές', 'Ονόματα αρχείων'].entries()) {
         await S.state(`new section ${i + 1} ${label}`, () => openSection(S, label), { close: false });
       }
     }
