@@ -10,7 +10,7 @@ import { TYPES, fullName, type Status } from '../../shared/domain';
 import { awayNow, personMap } from '../../shared/rules';
 import { useNowMin } from '../clock';
 import { badgeLbl, statusLbl } from '../../shared/ranks';
-import { hasTimes, timesTxt } from '../../shared/hours';
+import { hasTimes, lvStart, preOf, timesTxt } from '../../shared/hours';
 import { addDays, dayName, daysBetween, dm, dow } from '../../shared/dates';
 import { normGreek } from '../../shared/text';
 
@@ -48,9 +48,9 @@ export function LeavesTab() {
       ${isShown(state.settings, 'hkai', 'req') && html`<${Button} variant="outline" onClick=${() => nav.set({ hkTab: 'req' })}>Αιτήσεις<//>`}<${Button} onClick=${() => nav.declare({ cat: 'abs' })}>+ Άδεια<//><//>
     <div style=${{ marginBottom: '12px' }}><${Segmented} value=${view} onChange=${(v: string) => nav.set({ leaveTab: v })} items=${[{ value: 'now', label: 'Τώρα (' + nNow + (nSoon ? ' + ' + nSoon + ' φεύγουν' : '') + ')', tip: nNow + ' σε άδεια τώρα' + (nSoon ? ' και ' + nSoon + ' που φεύγουν τις επόμενες μέρες (δεν μετρούν ακόμα στους απόντες)' : '') }, { value: 'back', label: 'Έληξαν', tip: 'Όσοι γύρισαν τις τελευταίες 14 μέρες' }]}/></div>
     <div className="toolbar"><input type="search" className="ui-input" aria-label="Αναζήτηση" placeholder="Όνομα, είδος άδειας, κατεύθυνση ή σημείωση · Ctrl+F" value=${q} onChange=${(e: any) => setQ(e.target.value)}/>${dq.trim() && html`<span className="toolbar__count">${list.length} ${list.length === 1 ? 'βρέθηκε' : 'βρέθηκαν'}</span>`}</div>
-    <div className="ui-card">${list.length ? html`<ul className="rec">${list.map(s => { const t = TYPES[s.type]; const p = pm.get(s.pid)!; const tt = timesTxt(s); return html`<li key=${s.id}>
+    <div className="ui-card">${list.length ? html`<ul className="rec">${list.map(s => { const t = TYPES[s.type]; const p = pm.get(s.pid)!; const pre = preOf(s); const tt = timesTxt(pre ? { ...s, fromTime: undefined } : s); return html`<li key=${s.id}>
       <div><button type="button" className="linkish who" onClick=${() => nav.openPerson(s.pid)}><${RkName} p=${p} fn=${fullName}/></button> <${Badge} tone=${t.tone} data-tip=${t.long}>${badgeLbl(s, state.settings.lists)}<//>
-        <small>${dow(s.from)} ${dm(s.from)} – ${s.open ? '…' : dow(s.to) + ' ' + dm(s.to)} · ${when(s)}${tt ? ' · ' + tt : ''}${s.dest ? ' · → ' + s.dest : ''}${s.req ? ' · από αίτηση' : ''}${s.note ? ' · ' + s.note : ''}</small></div>
+        <small>${dow(lvStart(s))} ${dm(lvStart(s))} – ${s.open ? '…' : dow(s.to) + ' ' + dm(s.to)}${pre ? ' · προαναχώρηση ' + dow(pre.date) + ' ' + dm(pre.date) + (pre.time ? ' ' + pre.time : '') : ''} · ${when(s)}${tt ? ' · ' + tt : ''}${s.dest ? ' · → ' + s.dest : ''}${s.req ? ' · από αίτηση' : ''}${s.note ? ' · ' + s.note : ''}</small></div>
       ${view === 'now' && hasTimes(s.type) && html`<${Button} size="sm" variant="ghost" onClick=${() => setTimes(s)} data-tip="Ώρα αναχώρησης την πρώτη μέρα, ώρα επιστροφής την τελευταία και κατεύθυνση" data-tip-side="left">Ώρες και κατεύθυνση…<//>`}
       ${view === 'now' && html`<${Button} size="sm" variant="ghost" onClick=${() => setFix(s)} data-tip="Μπήκε λάθος; Άλλαξε είδος, ημερομηνίες, ώρες και κατεύθυνση" data-tip-side="left">Διόρθωση…<//>`}
       ${view === 'now' && (leaveStarted(s, today) ? html`<${Button} size="sm" variant="ghost" onClick=${() => setEnd(s)} data-tip="Γύρισε νωρίτερα: η άδεια τελειώνει τη μέρα και ώρα που λες" data-tip-side="left">Λήξη νωρίτερα…<//>` : html`<${Button} size="sm" variant="ghost" onClick=${() => setEnd(s)} data-tip="Δεν θα φύγει: η άδεια φεύγει ολόκληρη" data-tip-side="left">Ακύρωση…<//>`)}

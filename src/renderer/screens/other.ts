@@ -12,7 +12,7 @@ import { LeaveEndDialog, StatusFixDialog } from './people';
 import { hasTimes, normTime, timeNames } from '../../shared/hours';
 import { DayFormsDialog } from './dayForms';
 import { HdTab } from './hd';
-import { ActiveFilter, ChangePlanList, DateBar, DateField, DateRangeField, ExportButton, PersonPicker, StatusBadge, TemplateNote, TimeField, useUsbCopy } from '../common';
+import { ActiveFilter, ChangePlanList, DateBar, DateField, DateRangeField, ExportButton, PersonPicker, PreField, StatusBadge, TemplateNote, TimeField, useUsbCopy } from '../common';
 import { USB_DAYS, cadreDutyGaps, maintDueRows, newsSince, usbAge, usbDue } from '../../shared/reminders';
 import { noteDue, noteGroups, noteHead, noteSearch, noteWho } from '../../shared/notes';
 import { frouraEmpty } from '../sheets';
@@ -555,16 +555,19 @@ export function RequestDialog({ req, onClose }: { req: Partial<PersonRequest>; o
   const { state, run, today, undoMark } = useStore(); const toast = useToast();
   const kinds = [...listOf(state.settings.lists, 'leaveKinds'), HON];
   const lv0 = req.leave; const next = addDays(req.date || today, 1);
-  const [f, setF] = useState({ pid: req.pid ?? null as number | null, date: req.date || today, text: req.text || '', isLeave: !!lv0, kind: lv0?.type === 'HON' ? HON : lv0?.kind || kinds[0], from: lv0?.from || next, to: lv0?.to || next, fromTime: lv0?.fromTime || '', toTime: lv0?.toTime || '', dest: lv0?.dest || '' });
+  const pre0 = !!lv0?.leaveFrom && lv0.leaveFrom > lv0.from;   // αίτηση με προαναχώρηση: «Από» = η επίσημη μέρα
+  const [f, setF] = useState({ pid: req.pid ?? null as number | null, date: req.date || today, text: req.text || '', isLeave: !!lv0, kind: lv0?.type === 'HON' ? HON : lv0?.kind || kinds[0], from: (pre0 ? lv0!.leaveFrom : lv0?.from) || next, to: lv0?.to || next, fromTime: pre0 ? '' : lv0?.fromTime || '', toTime: lv0?.toTime || '', dest: lv0?.dest || '', pre: pre0, preDate: (pre0 ? lv0!.from : '') as string, preTime: (pre0 ? lv0!.fromTime || '' : '') as string });
   const [f0] = useState(() => JSON.stringify(f)); const dirty = JSON.stringify(f) !== f0;
   const p = f.pid != null ? personMap(state.people).get(f.pid) : undefined;
   const text = reqText(f.text);
   // ώρες προαιρετικές: γράφονται στην αίτηση μόνο αν μπήκαν (και διαβάζονται)
-  const ft = normTime(f.fromTime), tt = normTime(f.toTime);
+  const preOn = f.isLeave && f.pre && !!f.preDate && f.preDate < f.from;
+  const ft = normTime(f.pre && f.isLeave ? f.preTime : f.fromTime), tt = normTime(f.toTime);
   const tms = { ...(ft ? { fromTime: ft } : {}), ...(tt ? { toTime: tt } : {}) };
-  const leave: LeaveAsk | undefined = f.isLeave ? { type: f.kind === HON ? 'HON' : 'LEAVE', ...(f.kind === HON ? {} : { kind: f.kind }), from: f.from, to: f.to, ...tms, ...(f.dest.trim() ? { dest: f.dest.trim() } : {}) } : undefined;
-  const ok = !!p && (f.isLeave || !!text) && (!f.isLeave || (ft != null && tt != null));
-  const miss = ok ? '' : !p ? 'Λείπει: Στρατιώτης' : !f.isLeave ? 'Λείπει: Τι αιτείται' : 'Μια ώρα δεν είναι σωστή (π.χ. 14:00)';
+  const leave: LeaveAsk | undefined = f.isLeave ? { type: f.kind === HON ? 'HON' : 'LEAVE', ...(f.kind === HON ? {} : { kind: f.kind }), from: preOn ? f.preDate : f.from, to: f.to, ...tms, ...(preOn ? { leaveFrom: f.from } : {}), ...(f.dest.trim() ? { dest: f.dest.trim() } : {}) } : undefined;
+  const preBad = f.isLeave && f.pre && (!f.preDate || f.preDate >= f.from || daysBetween(f.preDate, f.from) - 1 > 3);
+  const ok = !!p && (f.isLeave || !!text) && (!f.isLeave || (ft != null && tt != null && !preBad));
+  const miss = ok ? '' : !p ? 'Λείπει: Στρατιώτης' : !f.isLeave ? 'Λείπει: Τι αιτείται' : preBad ? 'Η προαναχώρηση πρέπει να είναι ως 3 μέρες πριν από την πρώτη μέρα' : 'Μια ώρα δεν είναι σωστή (π.χ. 14:00)';
   const save = async () => {
     if (!ok) return;
     const body = { pid: p!.id, date: f.date, text, ...(leave ? { leave } : {}) };
@@ -582,9 +585,11 @@ export function RequestDialog({ req, onClose }: { req: Partial<PersonRequest>; o
     ${f.isLeave && html`<div className="field"><label className="field__label" htmlFor="rq-k">Είδος άδειας</label><${Select} id="rq-k" className="ui-input" value=${f.kind} onChange=${(e: any) => setF({ ...f, kind: e.target.value })}>${kinds.map(k => html`<option key=${k} value=${k}>${k}</option>`)}<//></div>
       <${DateRangeField} from=${f.from} to=${f.to} onChange=${(from: string, to: string) => setF({ ...f, from, to })}/>
       <div className="field"><div className="field-row">
-        <${TimeField} id="rq-out" label="Ώρα αναχώρησης" value=${f.fromTime} onChange=${(v: string) => setF({ ...f, fromTime: v })} help=${'Προαιρετικό · ' + dow(f.from) + ' ' + dm(f.from)}/>
+        ${f.pre ? html`<div className="field"><span className="field__label">Ώρα αναχώρησης</span><span className="ui-input ui-input--static">—</span><span className="field__help">με προαναχώρηση: η ώρα μπαίνει κάτω</span></div>`
+          : html`<${TimeField} id="rq-out" label="Ώρα αναχώρησης" value=${f.fromTime} onChange=${(v: string) => setF({ ...f, fromTime: v })} help=${'Προαιρετικό · ' + dow(f.from) + ' ' + dm(f.from)}/>`}
         <${TimeField} id="rq-in" label="Ώρα επιστροφής" value=${f.toTime} onChange=${(v: string) => setF({ ...f, toTime: v })} help=${'Προαιρετικό · ' + dow(f.to) + ' ' + dm(f.to)}/>
       </div><span className="field__help">Αν μπουν, γράφονται στην αίτηση της ${HK()} και περνούν στην άδεια με το «Εγκρίθηκε». Κενές = ολόκληρες μέρες.</span></div>
+      <${PreField} id="rqpre" first=${f.from} to=${f.to} on=${f.pre} date=${f.preDate} time=${f.preTime} onChange=${(patch: P) => setF({ ...f, ...patch })}/>
       <div className="field"><label className="field__label" htmlFor="rq-dest">Κατεύθυνση (προαιρετικό)</label><input id="rq-dest" className="ui-input" placeholder="π.χ. Κόρινθος" value=${f.dest} onChange=${(e: any) => setF({ ...f, dest: e.target.value })}/><span className="field__help">${destNote({ type: f.kind === HON ? 'HON' : 'LEAVE', kind: f.kind === HON ? undefined : f.kind }, f.dest, state.settings.lists)}</span></div>`}
     <div className="field"><label className="field__label" htmlFor="rq-t">${f.isLeave ? 'Αιτιολόγηση (προαιρετικό)' : 'Αιτείται'}</label><input id="rq-t" className="ui-input" placeholder=${f.isLeave ? 'π.χ. για οικογενειακούς λόγους' : 'π.χ. μετάθεση στην 2η ΕΠΧΙΑ'} value=${f.text} data-autofocus=${p ? '' : undefined} onChange=${(e: any) => setF({ ...f, text: e.target.value })} onKeyDown=${(e: any) => { if (e.key === 'Enter') { e.preventDefault(); save(); } }}/>
       <span className="field__help">${line || (f.isLeave ? 'Γράφεται μία φορά, στις αιτήσεις. Όταν εγκριθεί, γίνεται άδεια χωρίς να ξαναγραφτεί στην ' + HK() + '.' : 'Γράψε μόνο το τι ζητά· το «αιτείται» και η τελεία μπαίνουν μόνα τους.')}</span></div>

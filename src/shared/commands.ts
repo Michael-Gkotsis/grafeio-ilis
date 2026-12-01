@@ -1317,7 +1317,7 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       const del = new Set((c.deletes || []).filter(id => s.statuses.some(x => x.id === id)));
       if (!adds.length && !byId.size && !del.size) return { state: s, text: '', files: [] };
       // ώρα άδειας που σβήστηκε στο Excel: έρχεται κενή και φεύγει από την εγγραφή
-      const tidy = (x: Status) => { if (x.fromTime === '') delete x.fromTime; if (x.toTime === '') delete x.toTime; if (x.dest === '') delete x.dest; return x; };
+      const tidy = (x: Status) => { if (x.fromTime === '') delete x.fromTime; if (x.toTime === '') delete x.toTime; if (x.leaveFrom === '') delete x.leaveFrom; if (x.dest === '') delete x.dest; return x; };
       // στέρηση εξόδου από Excel: η λήξη του Excel μένει όπως είναι, και μετακινείται μόνο για όσες υπηρεσίες ή βραδινές
       // εκπαιδεύσεις μπουν αργότερα μέσα στο διάστημα (οι ημέρες = όσες μετράνε τώρα από το «από» ως το «έως»)
       const days = (x: Status) => { if (!isDeprivation(x) || x.open) { delete x.days; return x; } const n = servedDays(s, x.pid, x.from, x.to); if (n > 0) x.days = n; else delete x.days; return x; };

@@ -7,12 +7,12 @@ import { norm, normGreek, collator, upper } from './text';
 import { ADIK_TYPES, ADIK_WORD, CAP_ACC, KIND_NAME, OUT_NOTE, PUN_KINDS, TYPES, codeKey, everyBlock, fatherTxt, fullName, roomCfg, type AppState, type CapKey, type Settings, type DutyKind, type Person, type SeatlessDuty, type Status, type TypeKey } from './domain';
 import { bareOf, codeOf, isBareCode, outCode, readDuties, type CellDuty } from './codes';
 import { withUnit } from './dutyUnit';
-import { dm, MONTHS as MONTH_NAMES } from './dates';
+import { dm, dmy, MONTHS as MONTH_NAMES } from './dates';
 import { DN_HEAD, DN_WORD, HEADERS, isDnYes, isPersonRow, stripDn, type CellValue, type RawSheet } from './roster';
 import { capCols, isHol, postBy, seatMap } from './rules';
 import { listOf, medNote, medNoteXl, medTypeOf, optionsOf, rankTxt, type ListId, type UserLists } from './ranks';
 import { parseSi, siCombos, siLabel } from './si';
-import { cellTime, timeNames } from './hours';
+import { cellTime, lvStart, normTime, preOf, timeNames } from './hours';
 import { essoName, essoPersonTxt, parseEsso } from './esso';
 import { isUnit } from './mode';
 import { hkRowNames } from './unit';
@@ -81,6 +81,9 @@ const HOUT = F('tout', 'Ώρα εισαγωγής', 'ΩΡΑ ΕΙΣΑΓΩΓΗΣ',
 const HIN = F('tin', 'Ώρα εξόδου', 'ΩΡΑ ΕΞΟΔΟΥ', /^ΩΡΑ ΕΞ|^ΩΡΑ ΕΩΣ$/);
 // Κατεύθυνση άδειας (1/11): προαιρετική στήλη, μπαίνει στο τέλος μόνο όταν κάποια άδεια έχει κατεύθυνση (όπως οι ώρες, timeCols)
 const DEST = F('dest', 'Κατεύθυνση', 'ΚΑΤΕΥΘΥΝΣΗ', /ΚΑΤΕΥΘΥΝΣ|ΠΡΟΟΡΙΣΜ/);
+// Προαναχώρηση (Michael, 28/11): προαιρετική στήλη «30/11/2026 14:00», μπαίνει στο τέλος μόνο όταν κάποια άδεια έχει προαναχώρηση.
+// Το «ΑΠΟ» είναι τότε η επίσημη πρώτη μέρα της άδειας· η προαναχώρηση (μέρα και ώρα) είναι εδώ και η «Ώρα αναχώρησης» μένει κενή.
+const PRE = F('pre', 'Προαναχώρηση (ημερομηνία και ώρα)', 'ΠΡΟΑΝΑΧΩΡΗΣΗ', /^ΠΡΟΑΝΑΧ/);
 
 export interface KindDef {
   id: ListKind; label: string; help: string; fields: FieldDef[]; sheetRe: RegExp; titleRe?: RegExp;
@@ -106,7 +109,7 @@ export const KINDS: KindDef[] = [
   { id: 'step', label: 'Εισαγωγές ΣΤΕΠ', help: 'Είσοδος, έξοδος', title: 'ΕΙΣΑΓΩΓΕΣ ΣΤΕΠ', write: true, types: ['STEP'],
     sheetRe: /IATR|ΙΑΤΡ|ΣΤΕΠ/, titleRe: /ΣΤΕΠ/, fields: [FROM('ΕΙΣ'), HOUT, TO('ΕΞ'), HIN, NOTE] },
   { id: 'leave', label: 'Άδειες', help: 'Είδος άδειας, από, έως', title: 'ΑΔΕΙΕΣ', write: true, types: ['LEAVE', 'HON'],
-    sheetRe: /ΑΔΕΙ/, titleRe: /ΑΔΕΙ/, fields: [F('kind', 'Είδος άδειας', 'ΕΙΔΟΣ ΑΔΕΙΑΣ', /ΕΙΔΟΣ ΑΔΕΙΑΣ|^ΑΔΕΙΑ$/), FROM(), TOUT, TO(), TIN, NOTE, DEST] },
+    sheetRe: /ΑΔΕΙ/, titleRe: /ΑΔΕΙ/, fields: [F('kind', 'Είδος άδειας', 'ΕΙΔΟΣ ΑΔΕΙΑΣ', /ΕΙΔΟΣ ΑΔΕΙΑΣ|^ΑΔΕΙΑ$/), FROM(), TOUT, TO(), TIN, NOTE, DEST, PRE] },
   { id: 'dn', label: 'ΔΝ (διανυκτερεύσεις)', help: 'Από, έως', title: 'ΔΝ', write: true, types: ['DN'],
     sheetRe: /^Δ\s?\.?\s?Ν(?![Α-Ω])|ΔΙΑΝΥΚΤ/, titleRe: /^Δ\s?\.?\s?Ν(?![Α-Ω])|ΔΙΑΝΥΚΤ/, fields: [FROM(), TO(), NOTE] },
   { id: 'posts', label: 'Πόστα', help: 'Μόνιμες αναθέσεις (ΚΨΜ, ιατρείο…)· διαβάζονται μαζί με το προσωπικό', title: 'ΠΟΣΤΑ', write: false,
@@ -480,7 +483,7 @@ export function makeMatcher(people: Person[]): Matcher {
 export const rowName = (v: Record<string, CellValue>) => (cellText(v.name) || [cellText(v.origin), cellText(v.rank), cellText(v.last), cellText(v.first)].filter(Boolean).join(' ')) || '(χωρίς όνομα)';
 
 // ------------------------------------------------------------------ καταστάσεις από Excel
-export interface Cand { r: number; who: string; pid: number | null; cands: Person[]; type: TypeKey | null; raw: string; from: ISODate; to: ISODate; kind?: string; note?: string; by?: string; reason?: string; noEnd?: boolean; fromTime?: string; toTime?: string; dest?: string }
+export interface Cand { r: number; who: string; pid: number | null; cands: Person[]; type: TypeKey | null; raw: string; from: ISODate; to: ISODate; kind?: string; note?: string; by?: string; reason?: string; noEnd?: boolean; fromTime?: string; toTime?: string; dest?: string; leaveFrom?: ISODate }
 export interface ParseOut { cands: Cand[]; skipped: { r: number; who: string; why: string }[]; unknown: string[] }
 const vk = (s: string) => normGreek(s).replace(/[^Α-ΩA-Z0-9]/g, '');
 // Τιμή στη στήλη «είδος» → είδος κατάστασης. null = άγνωστο (το διαλέγει ο χρήστης· ως τότε μπαίνει η προεπιλογή του είδους).
@@ -509,6 +512,14 @@ export const DEFAULT_TYPE: Record<StatusKind, TypeKey> = { punish: 'PUN', medica
 // και τα δικά σου είδη (Λίστες): το Excel τα έχει με κεφαλαία, η εφαρμογή κρατά το όνομα όπως το έγραψες
 const punKind = (raw: string, lists?: UserLists) => { const v = vk(raw); return PUN_KINDS.find(k => vk(k) === v || v.startsWith(vk(k).slice(0, 5))) || listOf(lists, 'punKinds').find(k => vk(k) === v) || (raw ? raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase() : ''); };
 
+// «30/11/2026 14:00», «30/11/2026» ή ημερομηνία του Excel (με ώρα) → μέρα και προαιρετική ώρα
+export function parsePre(v: CellValue): { date: ISODate; time: string } | null {
+  if (v == null || v === '') return null;
+  if (v instanceof Date) { const d = parseDate(v); const t = cellTime(v); return d ? { date: d, time: t && t !== '00:00' ? t : '' } : null; }
+  const m = /^(.*?)\s+(\d{1,2}\s*[:.]\s*\d{2})$/.exec(String(v).trim());
+  const date = parseDate(m ? m[1] : v); if (!date) return null;
+  return { date, time: m ? normTime(m[2].replace(/\s+/g, '')) || '' : '' };
+}
 export function parseStatuses(kind: StatusKind, sheet: RawSheet, b: SourceBinding, people: Person[], today: ISODate, lists?: UserLists): ParseOut {
   const scan = tableRows(sheet, b.header, b.cols); const match = makeMatcher(people);
   const out: ParseOut = { cands: [], skipped: [], unknown: [] }; const unk = new Map<string, string>();
@@ -532,6 +543,11 @@ export function parseStatuses(kind: StatusKind, sheet: RawSheet, b: SourceBindin
     if (cellText(v.note)) c.note = cellText(v.note);
     if (kind === 'leave' && cellText(v.dest)) c.dest = cellText(v.dest);
     if (TIME_KINDS.includes(kind)) { const f = cellTime(v.tout), t = cellTime(v.tin); if (f) c.fromTime = f; if (t && !noEnd) c.toTime = t; }
+    // προαναχώρηση: το «ΑΠΟ» είναι η επίσημη μέρα, η προαναχώρηση στη δική της στήλη (πριν από το «ΑΠΟ», ως 3 μέρες)
+    if (kind === 'leave' && b.cols.pre != null) {
+      const pre = parsePre(v.pre);
+      if (pre && pre.date < from && Date.parse(from) - Date.parse(pre.date) <= 4 * 86400000) { c.leaveFrom = from; c.from = pre.date; if (pre.time) c.fromTime = pre.time; else delete c.fromTime; }
+    }
     out.cands.push(c);
   }
   out.unknown = [...unk.values()];
@@ -542,15 +558,16 @@ export function parseStatuses(kind: StatusKind, sheet: RawSheet, b: SourceBindin
 // είδος, γιατί ο ίδιος μπορεί να έχει την ίδια μέρα και ΕΑ και ΕΟ (ή «ΕΛ ΑΡΒ») σε χωριστές γραμμές.
 export const identity = (pid: number, kind: StatusKind, from: ISODate, sub = '') => pid + '|' + kind + '|' + from + (sub ? '|' + sub : '');
 const subOf = (kind: StatusKind, text: string) => (kind === 'medical' ? vk(text) : '');
-const statusId = (kind: StatusKind, x: Status) => identity(x.pid, kind, x.from, subOf(kind, x.kind || TYPES[x.type].label));
-const candId = (kind: StatusKind, pid: number, c: Cand) => identity(pid, kind, c.from, subOf(kind, c.raw || TYPES[c.type || DEFAULT_TYPE[kind]].label));
+const statusId = (kind: StatusKind, x: Status) => identity(x.pid, kind, lvStart(x), subOf(kind, x.kind || TYPES[x.type].label));
+const candId = (kind: StatusKind, pid: number, c: Cand) => identity(pid, kind, c.leaveFrom || c.from, subOf(kind, c.raw || TYPES[c.type || DEFAULT_TYPE[kind]].label));
 // Μια εγγραφή όπως τη γράφει και τη διαβάζει το Excel: για να φαίνεται τι άλλαξε στην εφαρμογή από την τελευταία
 // ανάγνωση/εγγραφή (base), ώστε στην ανάγνωση να ξεχωρίζουν όσες άλλαξαν και στις δύο πλευρές
 // χωρίς λήξη: «open» αντί για ημερομηνία, ώστε η καθημερινή επέκταση να μη μετρά ως αλλαγή στην εφαρμογή
 // οι ώρες της άδειας μπαίνουν στο τέλος μόνο όταν υπάρχουν: χωρίς ώρες η τιμή μένει ίδια με των παλιότερων εκδόσεων
 // και η κατεύθυνση της άδειας, μόνο όταν υπάρχει
-export const recVal = (x: Pick<Status, 'to' | 'type' | 'kind' | 'note' | 'by' | 'reason' | 'open' | 'fromTime' | 'toTime' | 'dest'>) =>
-  [x.open ? 'open' : x.to, x.type, x.kind || '', x.note || '', x.by || '', x.reason || '', ...(x.fromTime || x.toTime || x.dest ? [x.fromTime || '', x.toTime || ''] : []), ...(x.dest ? [x.dest] : [])].join('\u0001');
+// και η προαναχώρηση (επίσημη μέρα και μέρα αναχώρησης), μόνο όταν υπάρχει: χωρίς αυτήν η τιμή μένει ίδια με των παλιότερων εκδόσεων
+export const recVal = (x: Pick<Status, 'to' | 'type' | 'kind' | 'note' | 'by' | 'reason' | 'open' | 'fromTime' | 'toTime' | 'dest'> & Partial<Pick<Status, 'from' | 'leaveFrom'>>) =>
+  [x.open ? 'open' : x.to, x.type, x.kind || '', x.note || '', x.by || '', x.reason || '', ...(x.fromTime || x.toTime || x.dest || x.leaveFrom ? [x.fromTime || '', x.toTime || ''] : []), ...(x.dest || x.leaveFrom ? [x.dest || ''] : []), ...(x.leaveFrom ? [x.leaveFrom, x.from || ''] : [])].join('\u0001');
 export function baseOf(kind: StatusKind, s: AppState, keys: string[]): Record<string, string> {
   const want = new Set(keys); const out: Record<string, string> = {}; const types = KIND[kind].types!;
   for (const x of s.statuses) if (types.includes(x.type)) { const id = statusId(kind, x); if (want.has(id)) out[id] = recVal(x); }
@@ -583,10 +600,13 @@ export function diffStatuses(kind: StatusKind, s: AppState, parsed: ParseOut, b:
   const cols = { to: has('to'), type: has('kind') || has('where'), kind: has('kind') || has('where'), note: has('note'), by: has('by'), reason: has('reason'), fromTime: has('tout'), toTime: has('tin'), dest: has('dest') };
   const excelMoved = (cur: Status, patch: Partial<Status>) => {
     const v = base[statusId(kind, cur)]; if (v == null) return true;
-    const [to, type, k, note, by, reason, fromTime = '', toTime = '', dest = ''] = v.split('\u0001'); const was: Record<keyof typeof cols, string> = { to, type, kind: k, note, by, reason, fromTime, toTime, dest };
+    const [to, type, k, note, by, reason, fromTime = '', toTime = '', dest = '', leaveFrom = '', preFrom = ''] = v.split('\u0001'); const was: Record<keyof typeof cols, string> = { to, type, kind: k, note, by, reason, fromTime, toTime, dest };
     const now = { ...was }; for (const f of Object.keys(cols) as (keyof typeof cols)[]) if (cols[f]) now[f] = String(((f === 'fromTime' || f === 'toTime') && f in patch ? patch[f] : patch[f] ?? cur[f]) ?? '');
     if (cols.to) { const open = 'open' in patch ? patch.open : cur.open; now.to = open ? 'open' : String(patch.to ?? cur.to); }
-    return recVal({ ...now, type: now.type as TypeKey, open: now.to === 'open' }) !== v;
+    // προαναχώρηση: μετρά μόνο αν το Excel έχει τη στήλη, αλλιώς μένει όπως ήταν
+    let lf = leaveFrom, pf = preFrom;
+    if (kind === 'leave' && has('pre')) { lf = String(('leaveFrom' in patch ? patch.leaveFrom : cur.leaveFrom) || ''); pf = lf ? String(patch.from ?? cur.from) : ''; }
+    return recVal({ ...now, type: now.type as TypeKey, open: now.to === 'open', ...(lf ? { leaveFrom: lf, from: pf } : {}) }) !== v;
   };
   for (const c of parsed.cands) {
     const pid = c.pid ?? (c.r in choices ? choices[c.r] : null);
@@ -602,6 +622,7 @@ export function diffStatuses(kind: StatusKind, s: AppState, parsed: ParseOut, b:
       if (c.kind && !(ADIK_TYPES.includes(type) && sameText(c.kind, ADIK_WORD[type]))) st.kind = c.kind; if (c.note) st.note = c.note;   // η λέξη της Άγνοιας κ.λπ. είναι το προεπιλεγμένο κείμενο, δεν αποθηκεύεται
       if (c.fromTime) st.fromTime = c.fromTime; if (c.toTime) st.toTime = c.toTime;
       if (c.dest) st.dest = c.dest;
+      if (c.leaveFrom) st.leaveFrom = c.leaveFrom;
       if (kind === 'punish') { st.kind = c.kind || PUN_KINDS[0]; if (c.by) st.by = c.by; if (c.reason) st.reason = c.reason; }
       d.add.push(st); continue;
     }
@@ -615,7 +636,14 @@ export function diffStatuses(kind: StatusKind, s: AppState, parsed: ParseOut, b:
     if ((has('kind') || has('where')) && c.kind && !sameText(c.kind, cur.kind || (ADIK_TYPES.includes(cur.type) ? ADIK_WORD[cur.type] : ''))) { patch.kind = c.kind; what.push(c.kind); }
     if (has('note') && !sameText(c.note, cur.note)) { patch.note = c.note || ''; what.push('παρατηρήσεις'); }
     const tn = timeNames(type), timed = TIME_KINDS.includes(kind);
-    if (timed && has('tout') && (c.fromTime || '') !== (cur.fromTime || '')) { patch.fromTime = c.fromTime || ''; what.push(c.fromTime ? tn.from + ' ' + c.fromTime : 'χωρίς ώρα ' + tn.fromG); }
+    // προαναχώρηση: αλλάζει η μέρα αναχώρησης (from), η επίσημη μέρα (leaveFrom) και η ώρα της αναχώρησης μαζί
+    const curPre = preOf(cur), newPre = c.leaveFrom ? { date: c.from, time: c.fromTime || '' } : null;
+    const preCh = kind === 'leave' && has('pre') && ((curPre?.date || '') !== (newPre?.date || '') || (curPre?.time || '') !== (newPre?.time || ''));
+    if (preCh) {
+      patch.from = newPre ? newPre.date : lvStart(cur); patch.leaveFrom = newPre ? c.leaveFrom! : ''; patch.fromTime = newPre ? newPre.time : has('tout') ? c.fromTime || '' : '';
+      what.push(newPre ? 'προαναχώρηση ' + newPre.date.slice(8) + '/' + newPre.date.slice(5, 7) + (newPre.time ? ' ' + newPre.time : '') : 'χωρίς προαναχώρηση');
+    }
+    if (timed && has('tout') && !preCh && (c.fromTime || '') !== (cur.fromTime || '')) { patch.fromTime = c.fromTime || ''; what.push(c.fromTime ? tn.from + ' ' + c.fromTime : 'χωρίς ώρα ' + tn.fromG); }
     if (timed && has('tin') && !c.noEnd && (c.toTime || '') !== (cur.toTime || '')) { patch.toTime = c.toTime || ''; what.push(c.toTime ? tn.to + ' ' + c.toTime : 'χωρίς ώρα ' + tn.toG); }
     if (kind === 'leave' && has('dest') && !sameText(c.dest, cur.dest)) { patch.dest = c.dest || ''; what.push(c.dest ? 'κατεύθυνση ' + c.dest : 'χωρίς κατεύθυνση'); }
     if (kind === 'punish' && has('by') && c.by && !sameText(c.by, cur.by)) { patch.by = c.by; what.push('ποιος την επέβαλε'); }
@@ -662,6 +690,7 @@ export function diffStatuses(kind: StatusKind, s: AppState, parsed: ParseOut, b:
       if (has('tout') && (a.fromTime || '') !== (x.fromTime || '')) patch.fromTime = a.fromTime || '';
       if (has('tin') && (a.toTime || '') !== (x.toTime || '')) patch.toTime = a.toTime || '';
       if (kind === 'leave' && has('dest') && (a.dest || '') !== (x.dest || '')) patch.dest = a.dest || '';
+      if (kind === 'leave' && has('pre') && (a.leaveFrom || '') !== (x.leaveFrom || '')) patch.leaveFrom = a.leaveFrom || '';
       if (x.pending && kind === 'punish') { patch.pending = false; what.push('εγκρίθηκε'); }
       d.update.push({ id: x.id, patch, who: pm.get(x.pid) ? fullName(pm.get(x.pid)!) : '', what: what.join(', '), ...(changedInApp(x) ? { conflict: appText(x) } : {}) });
     }
@@ -716,13 +745,14 @@ export function fieldValue(k: string, kind: StatusKind, st: Status, p: Person | 
     case 'asm': return p?.asm ? num(p.asm) : null;
     case 'phone': return p?.phone ? num(p.phone) : null;
     case 'room': return p?.room ?? null;
-    case 'from': return { date: st.from };
+    case 'from': return { date: lvStart(st) };
     case 'to': return st.open ? null : { date: st.to };
-    case 'days': return st.open ? null : st.days || Math.round((Date.parse(st.to) - Date.parse(st.from)) / 86400000) + 1;   // στέρηση εξόδου: οι ημέρες της ποινής
+    case 'days': return st.open ? null : st.days || Math.round((Date.parse(st.to) - Date.parse(lvStart(st))) / 86400000) + 1;   // στέρηση εξόδου: οι ημέρες της ποινής
     case 'kind': return kind === 'medical' ? (st.kind || TYPES[st.type].label) : kind === 'leave' ? (st.kind || (st.type === 'HON' ? 'ΤΙΜΗΤΙΚΗ' : 'ΚΑΝΟΝΙΚΗ')) : kind === 'punish' ? (st.kind ? upper(st.kind) : null) : (st.kind || null);
     case 'where': return st.kind || (ADIK_TYPES.includes(st.type) ? ADIK_WORD[st.type] : st.type === 'SICK' ? 'ΑΝ.ΑΔ' : 'ΝΟΣΟΚΟΜΕΙΟ');
     case 'note': return st.note || null;
-    case 'tout': return st.fromTime || null;
+    case 'tout': return preOf(st) ? null : st.fromTime || null;   // με προαναχώρηση η ώρα είναι στη στήλη της προαναχώρησης
+    case 'pre': { const x = preOf(st); return x ? dmy(x.date) + (x.time ? ' ' + x.time : '') : null; }
     case 'tin': return st.open ? null : st.toTime || null;
     case 'dest': return st.dest || null;
     case 'by': return st.by || null;
@@ -827,7 +857,7 @@ export function timeCols(kind: ListKind, sheet: RawSheet | null, b: SourceBindin
   const want = timed ? wanted(kind as StatusKind, s, b, today) : [];
   // ώρες: όταν κάποια εγγραφή έχει ώρα· κατεύθυνση (μόνο στις άδειες): όταν κάποια άδεια έχει κατεύθυνση
   // Δυναμολόγιο: IBAN, ΑΜΚΑ, ΑΦΜ όταν κάποιος σε δύναμη έχει τιμή και ο πίνακας δεν έχει τη στήλη
-  const need = [...(want.some(x => x.fromTime || (x.toTime && !x.open)) ? TIME_FIELDS.filter(k => b.cols[k] == null) : []), ...(kind === 'leave' && b.cols.dest == null && want.some(x => x.dest) ? ['dest'] : []),
+  const need = [...(want.some(x => (x.fromTime && !preOf(x)) || (x.toTime && !x.open)) ? TIME_FIELDS.filter(k => b.cols[k] == null) : []), ...(kind === 'leave' && b.cols.dest == null && want.some(x => x.dest) ? ['dest'] : []), ...(kind === 'leave' && b.cols.pre == null && want.some(x => preOf(x)) ? ['pre'] : []),
     ...(kind === 'people' ? PKEYS.filter(k => b.cols[k] == null && s.people.some(p => p.active && p[k])) : []),
     // στελέχη: όπλο, όριο υπηρεσιών, IBAN… μόνο όταν κάποιο στέλεχος έχει τιμή
     ...(kind === 'cadres' ? CADRE_OPT.filter(k => b.cols[k] == null && (s.cadreList || []).some(c => c[k])) : [])];
@@ -902,7 +932,7 @@ const CADRE_DEFAULT: Partial<Record<ListKind, string[]>> = {
 export function defaultBinding(kind: ListKind, file: string, sheet = KIND[kind].title.slice(0, 31), unit = false): SourceBinding {
   const own = CADRE_DEFAULT[kind];
   if (own) return { file, sheet, header: 1, cols: Object.fromEntries(own.map((k, i) => [k, i])), write: true, scope: 'active' };
-  const keys = ['aa', 'rank', 'spec', 'last', 'first', 'father', 'asm', 'phone', 'room', ...KIND[kind].fields.filter(f => f.k !== 'days' && f.k !== 'dest' && !PKEYS.includes(f.k as PKey)).map(f => f.k), ...(unit && kind === 'people' ? UNIT_SYNC : [])];   // η κατεύθυνση και τα IBAN/ΑΜΚΑ/ΑΦΜ μπαίνουν αργότερα, μόνο όταν υπάρχουν τιμές (timeCols)
+  const keys = ['aa', 'rank', 'spec', 'last', 'first', 'father', 'asm', 'phone', 'room', ...KIND[kind].fields.filter(f => f.k !== 'days' && f.k !== 'dest' && f.k !== 'pre' && !PKEYS.includes(f.k as PKey)).map(f => f.k), ...(unit && kind === 'people' ? UNIT_SYNC : [])];   // η κατεύθυνση και τα IBAN/ΑΜΚΑ/ΑΦΜ μπαίνουν αργότερα, μόνο όταν υπάρχουν τιμές (timeCols)
   return { file, sheet, header: 1, cols: Object.fromEntries(keys.map((k, i) => [k, i])), write: isStatusKind(kind), scope: 'active' };
 }
 // Τι λείπει από μια αντιστοίχιση για να δουλέψει
