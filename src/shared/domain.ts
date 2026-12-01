@@ -519,6 +519,7 @@ export interface Settings {
   assets?: Partial<AssetCfg>;            // μητρώο οπλισμού και υλικού: κατηγορίες, λέξεις θέσης, μέρες προειδοποίησης· ό,τι λείπει παίρνει την προεπιλογή (shared/assets.ts)
   cadreDuty?: Partial<CadreDutyCfg>;     // υπηρεσίες στελεχών: ομάδες, υπηρεσίες, όρια (Ρυθμίσεις › Υπηρεσίες στελεχών)· ό,τι λείπει παίρνει την προεπιλογή (shared/cadreDuty.ts)
   cadreLeave?: Partial<CadreLeaveCfg>;   // άδειες και απαλλαγές στελεχών (Ρυθμίσεις › Μονάδα και έντυπα)· ό,τι λείπει παίρνει την προεπιλογή (shared/cadreBalance.ts)
+  checkCols?: { onlyUsed?: boolean; forms?: 'active' | 'all' };   // Έλεγχος υπηρεσιών: «Μόνο όσες έχουν υπηρεσίες τον μήνα» και «Έντυπο: Αυτό που ισχύει / Όλα» για τις στήλες υπηρεσιών (λίστα, πλέγμα, Excel)· ό,τι λείπει = όπως πριν (shared/checkCols.ts)
   fileNames?: FileNames;                 // ονόματα αρχείων: όνομα, διαχωριστικό και μορφή ημερομηνίας (fileNames.ts)
   unit: [string, string, string];        // κεφαλίδα 3 γραμμών
   unitName: string;                      // π.χ. 4ης ΙΛΗΣ

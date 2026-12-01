@@ -13,14 +13,15 @@ import { countOf, onceKeyOfCadre, onceKeyOfPid } from '../shared/dutyOnce';
 import { assetSheets, type AssetRow, type AssetSheet } from '../shared/assets';
 import { vehicleSheets } from '../shared/vehicles';
 import { norm, collator, upperOrd } from '../shared/text';
-import { everyBlock, fatherTxt, type AppState, type DutyKind } from '../shared/domain';
-import { live, absCode, rankTxt } from '../shared/ranks';
+import { fatherTxt, type AppState, type DutyKind } from '../shared/domain';
+import { live, rankTxt } from '../shared/ranks';
 import { bareOf, codeOf } from '../shared/codes';
-import { activePeople, allPosts, isHol, postBy, statusesFrom, dutyMin } from '../shared/rules';
+import { activePeople, allPosts, isHol, postBy } from '../shared/rules';
+import { dayCell } from '../shared/dayCell';
+import { checkColsOf, checkFormsOf, checkOwnCols, checkOwnOf } from '../shared/checkCols';
 import { colName, fitBook, sheetSafe } from './xlsx';
 import { fileNameOf } from '../shared/fileNames';
 import { DUTY_CODES, IMER_ROWS, imerCode, imerDays, imerGrid, imerRowOn, imerSheets, imerTitle, sumTotals, type ImerPart, type ImerReq } from '../shared/imer';
-import { PRE_CODE, isPreDay } from '../shared/hours';
 import { currentEsso, essoName } from '../shared/esso';
 import type { MadeMark } from './exports';
 import { widthChars } from './textfit';
@@ -53,7 +54,6 @@ type MadeSheet = MadeMark;
 export interface Made { name: string; data: Buffer; marks: MadeSheet[] }
 const unitRefs = (s: AppState) => s.settings.unit.map((_, i) => 'A' + (i + 1));
 
-const BASE_KINDS: DutyKind[] = ['th', 'mg', 'ly'];
 // Μηνιαίο πλέγμα «Έλεγχος υπηρεσιών» (δείγμα 03): άτομα × ημέρες με κωδικό θέσης, γκρι ΣΚ/αργίες
 export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
   const [y, m] = ym.split('-').map(Number);
@@ -62,9 +62,7 @@ export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
   // ο κωδικός της θέσης (Θ1α, Μ2…) και το είδος της, για τα σύνολα· υπηρεσία χωρίς θέση (από Excel): το σκέτο γράμμα
   // δικές σου υπηρεσίες που δεν μετρούν σε καμία από τις στήλες Θ, Μ, ΛΥ (π.χ. «Πύλη»): δική τους στήλη στο τέλος, με το
   // όνομά τους (ίδιο όνομα σε δύο έντυπα = μία στήλη)· και οι ανενεργές, για να μη χάνονται οι υπηρεσίες που έγιναν
-  const ownOf = new Map<string, string>();
-  for (const b of everyBlock(s.settings)) if (b.custom && !BASE_KINDS.includes(b.kind)) ownOf.set(b.id, norm(b.name));
-  const OWN = [...new Set(ownOf.values())];
+  const ownOf = checkOwnOf(s.settings);
   type V = { code: string; kind: DutyKind; own?: string };
   // δύο υπηρεσίες την ίδια μέρα γράφονται και οι δύο στο κελί («Θ3/Μ2»), με τη σειρά των θέσεων (Michael, 26/11: και σε Κέντρο)
   const order = new Map(allPosts(s.settings).map((p, i) => [p.k, i]));
@@ -78,6 +76,31 @@ export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
   // στελέχη: και οι υπηρεσίες του προγράμματος στελεχών (ΑΥΔΜ, ΕΕΑΣ…) που δεν είναι ήδη θέση, μετά τους κωδικούς των θέσεων
   const rost = rosterCodes(s, ym);
   const codeAt = (p: { id: number; cid?: string }, d: ISODate) => [...(per.get(p.id)?.get(d)?.map(v => v.code) || []), ...(p.cid ? rost.get(p.cid)?.get(d) || [] : [])].join('/') || undefined;
+  // στελέχη που έκαναν υπηρεσία τον μήνα (Michael, 26/10): μετά τους στρατιώτες, με βαθμό
+  const people = [...activePeople(s).slice().sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || collator.compare(a.last, b.last)), ...checkCadres(s, rost, pid => per.has(pid))];
+  // πρώτα οι τιμές όλων (χωρίς να γράφεται τίποτα στο φύλλο): από τα σύνολα φαίνεται ποιες στήλες υπηρεσιών έχουν υπηρεσίες τον μήνα
+  const ls = live(s);
+  const built = people.map((p, i) => {
+    const x = per.get(p.id) || new Map<ISODate, V[]>(); let nDuty = 0;
+    let hol = 0; const c: Record<string, number> = {}; const o: Record<string, number> = {};
+    const head: (string | number)[] = [i + 1, upperOrd(rankTxt(p)), upperOrd(p.last), upperOrd(p.first + fatherTxt(p))];
+    for (const d of days) {
+      const v = x.get(d); const code = codeAt(p, d);
+      if (code) {
+        const rc = p.cid ? rost.get(p.cid)?.get(d)?.length || 0 : 0; const n = (v?.length || 0) + rc;
+        for (const u of v || []) { c[u.kind] = (c[u.kind] || 0) + 1; if (u.own) o[u.own] = (o[u.own] || 0) + 1; }
+        if (isHol(s.settings, d)) hol += n;
+        nDuty += countOf(s.dutyOnce, d, p.cid ? onceKeyOfCadre(p.cid) : onceKeyOfPid(p.id), n);   // «Μετρά για 1»: η μέρα με 2+ υπηρεσίες μετρά μία
+      }
+      // υπηρεσία, αλλιώς λόγος απουσίας (Κ.Α, ΑΝ.ΑΔ, Ε.Υ…, ΠΡΟΑΝ.): ίδιος κανόνας με την οθόνη (shared/dayCell.ts)
+      head.push(dayCell(s, ls, p.id, d, code).text);
+    }
+    return { head, room: p.room ?? '', nDuty, hol, c, o };
+  });
+  // στήλες υπηρεσιών στο τέλος: Θ, Μ, ΛΥ και οι δικές σου υπηρεσίες· ανάλογα με το έντυπο και το «μόνο όσες έχουν υπηρεσίες» (Ρυθμίσεις checkCols, Michael 1/12)
+  const { onlyUsed } = checkColsOf(s.settings);
+  const BASE = ([['Θ', 'th'], ['Μ', 'mg'], ['ΛΥ', 'ly']] as const).filter(([, k]) => !onlyUsed || built.some(r => r.c[k]));
+  const OWN = checkOwnCols(s.settings, checkFormsOf(s.settings, 'excel')).map(x => x.name).filter(n => !onlyUsed || built.some(r => r.o[n]));
   const { F, Z, al, fitWidth, colWidth, FT } = lookOf(s);
   const wb = new ExcelJS.Workbook(); wb.creator = 'Γραφείο Λοχία';
   // Σταθερή ημερομηνία στις ιδιότητες του αρχείου: με τα ίδια δεδομένα βγαίνει το ίδιο αρχείο, οπότε η αυτόματη
@@ -88,7 +111,7 @@ export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
     views: [{ state: 'frozen', xSplit: 4, ySplit: 3 }]
   });
   const FIX = ['Α/Α', 'ΒΑΘΜΟΣ', 'ΕΠΩΝΥΜΟ', 'ΟΝΟΜΑ'];
-  const TAIL = ['ΘΑΛ.', 'ΣΥΝ.', 'ΑΡΓ.', 'Θ', 'Μ', 'ΛΥ', ...OWN];
+  const TAIL = ['ΘΑΛ.', 'ΣΥΝ.', 'ΑΡΓ.', ...BASE.map(([l]) => l), ...OWN];
   const W = FIX.length + nd + TAIL.length;
   ws.mergeCells(1, 1, 1, W);
   ws.getCell(1, 1).value = 'ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ ' + norm(MONTHS[m - 1]) + ' ' + y;
@@ -101,27 +124,9 @@ export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
     const c = head.getCell(i + 1); c.value = t; c.font = FT.head; c.alignment = { ...al, wrapText: true }; c.border = border;
     if (i >= FIX.length && i < FIX.length + nd && isHol(s.settings, days[i - FIX.length])) c.fill = gray;
   });
-  // στελέχη που έκαναν υπηρεσία τον μήνα (Michael, 26/10): μετά τους στρατιώτες, με βαθμό
-  const people = [...activePeople(s).slice().sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || collator.compare(a.last, b.last)), ...checkCadres(s, rost, pid => per.has(pid))];
-  people.forEach((p, i) => {
-    const row = ws.getRow(4 + i); const x = per.get(p.id) || new Map<ISODate, V[]>(); let nDuty = 0;
-    let hol = 0; const c: Record<string, number> = {}; const o: Record<string, number> = {};
-    const vals: (string | number)[] = [i + 1, upperOrd(rankTxt(p)), upperOrd(p.last), upperOrd(p.first + fatherTxt(p))];
-    for (const d of days) {
-      const v = x.get(d); const code = codeAt(p, d);
-      if (code) {
-        const rc = p.cid ? rost.get(p.cid)?.get(d)?.length || 0 : 0; const n = (v?.length || 0) + rc;
-        for (const u of v || []) { c[u.kind] = (c[u.kind] || 0) + 1; if (u.own) o[u.own] = (o[u.own] || 0) + 1; }
-        if (isHol(s.settings, d)) hol += n;
-        nDuty += countOf(s.dutyOnce, d, p.cid ? onceKeyOfCadre(p.cid) : onceKeyOfPid(p.id), n);   // «Μετρά για 1»: η μέρα με 2+ υπηρεσίες μετρά μία
-        vals.push(code); continue;
-      }
-      // απουσία: μικρός κωδικός του ημερολογίου κωλυομένων (Κ.Α, ΑΝ.ΑΔ, Ε.Υ…) για να φαίνεται γιατί δεν έχει υπηρεσία
-      const st = statusesFrom(live(s), p.id, d, dutyMin(s.settings)).find(t => absCode(t, s.settings.lists));
-      // μέρα προαναχώρησης: ο κωδικός ΠΡΟΑΝ. αντί για Κ.Α (Michael, 28/11)
-      vals.push(st ? (isPreDay(st, d) ? imerCode(s.settings, PRE_CODE) : absCode(st, s.settings.lists)!) : '');
-    }
-    vals.push(p.room ?? '', nDuty, hol, c.th || '', c.mg || '', c.ly || '', ...OWN.map(n => o[n] || ''));
+  built.forEach((r, i) => {
+    const row = ws.getRow(4 + i);
+    const vals: (string | number)[] = [...r.head, r.room, r.nDuty, r.hol, ...BASE.map(([, k]) => r.c[k] || ''), ...OWN.map(n => r.o[n] || '')];
     vals.forEach((v, j) => {
       const cell = row.getCell(j + 1); cell.value = v; cell.border = border; cell.font = FT.data;
       cell.alignment = al;
@@ -135,7 +140,7 @@ export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
   ws.getColumn(1).width = fitWidth(4, [people.length]); [7, 18, 13].forEach((w, j) => { ws.getColumn(j + 2).width = Math.min(30, colWidth(w, FIX[j + 1], people.map(p => [rankTxt(p), p.last, p.first + fatherTxt(p)][j]))); });
   // ημέρες: όσο θέλει ο μεγαλύτερος κωδικός της στήλης (έντονος), ως 8
   for (let j = 0; j < nd; j++) { const d = days[j]; ws.getColumn(FIX.length + 1 + j).width = fitWidth(3.2, people.map(p => codeAt(p, d)), 8, true); }
-  for (let j = 0; j < TAIL.length; j++) ws.getColumn(FIX.length + nd + 1 + j).width = j < 6 ? fitWidth(4.5, [TAIL[j]], 8, true) : fitWidth(4.5, [TAIL[j]], 14, true);
+  for (let j = 0; j < TAIL.length; j++) ws.getColumn(FIX.length + nd + 1 + j).width = j < 3 + BASE.length ? fitWidth(4.5, [TAIL[j]], 8, true) : fitWidth(4.5, [TAIL[j]], 14, true);
   const foot = 5 + people.length;
   ws.getCell(foot, 1).value = 'Θ1α… θαλαμοφύλακας (θέση) · Μ1… μαγειρεία · ΛΥ / ΔΥ · σκέτο γράμμα: χωρίς θέση · γκρι: ΣΚ και αργίες · πλάγια: λόγος απουσίας (Κ.Α άδεια, ΑΝ.ΑΔ αναρρωτική, Ε.Υ, Ε.Α)';
   ws.getCell(foot, 1).font = { name: F, size: Math.max(7, Z - 2), italic: true };

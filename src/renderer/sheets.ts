@@ -3,7 +3,9 @@ import { E, type Cell, type SheetModel } from './common';
 import { TYPES, coversDay, hkOn, fullName, phaseBase, type AppState, type DutyKind, type Status } from '../shared/domain';
 import { bareOf, codeOf } from '../shared/codes';
 import { activePeople, allPosts, isHol, dutyMin, seatMap, postBy, postsOf, type Hkai } from '../shared/rules';
-import { absKeysOf, hkColShortOf, kolKeysOf, hkRowsOf, isAway, rankTxt } from '../shared/ranks';
+import { absKeysOf, hkColShortOf, kolKeysOf, hkRowsOf, isAway, live, rankTxt } from '../shared/ranks';
+import { dayCell } from '../shared/dayCell';
+import { checkColsOf, checkFormsOf, checkOwnCols, checkOwnOf } from '../shared/checkCols';
 import { formText, hkHeadOf, hkRowLabel } from '../shared/unit';
 import { MON_SHORT, MONTHS, dm, hkDate, parseD, type ISODate } from '../shared/dates';
 import { norm } from '../shared/text';
@@ -170,30 +172,41 @@ export function checkSheet(s: AppState, ym: string, only?: Set<number>): SheetMo
   const days = Array.from({ length: nd }, (_, i) => ym + '-' + String(i + 1).padStart(2, '0'));
   const hol = days.map(d => isHol(s.settings, d));   // μία φορά ανά μέρα, όχι ανά κελί
   const order = new Map(allPosts(s.settings).map((p, i) => [p.k, i]));   // η σειρά των θέσεων, όπως στο Excel
-  const codes = new Map<string, { code: string; kind: DutyKind } | null>();    // κωδικός ανά θέση (Θ1α, Μ2, ΛΥ), όχι αναζήτηση σε κάθε ανάθεση
-  const per = new Map<number, Map<string, { code: string; kind: DutyKind }[]>>();
+  type V = { code: string; kind: DutyKind; own?: string };
+  const ownOf = checkOwnOf(s.settings);
+  const codes = new Map<string, V | null>();    // κωδικός ανά θέση (Θ1α, Μ2, ΛΥ), όχι αναζήτηση σε κάθε ανάθεση
+  const per = new Map<number, Map<string, V[]>>();
   // δύο υπηρεσίες την ίδια μέρα: και οι δύο κωδικοί στο κελί, όπως στο Excel (Michael, 26/11)
-  const set = (pid: number, d: string, v: { code: string; kind: DutyKind }) => { if (!per.has(pid)) per.set(pid, new Map()); const m = per.get(pid)!; const l = m.get(d); if (l) l.push(v); else m.set(d, [v]); };
+  const set = (pid: number, d: string, v: V) => { if (!per.has(pid)) per.set(pid, new Map()); const m = per.get(pid)!; const l = m.get(d); if (l) l.push(v); else m.set(d, [v]); };
   // όλες οι θέσεις που έχουν υπάρξει (και του άλλου εντύπου), και οι υπηρεσίες χωρίς θέση (σκέτο γράμμα): ίδια με την εξαγωγή
   days.forEach(d => {
     for (const e of s.dutyLog?.[d] || []) set(e.pid, d, { code: bareOf(undefined, e.kind), kind: e.kind });
     const g = s.guards[d] || {};
-    for (const k of Object.keys(g).sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))) { let v = codes.get(k); if (v === undefined) { const p = postBy(s, k); v = p ? { code: linkedSvc(s.settings, k)?.short || codeOf(s.settings, k, p.kind), kind: p.kind } : null; codes.set(k, v); } if (v) set(g[k], d, v); }
+    for (const k of Object.keys(g).sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))) { let v = codes.get(k); if (v === undefined) { const p = postBy(s, k); v = p ? { code: linkedSvc(s.settings, k)?.short || codeOf(s.settings, k, p.kind), kind: p.kind, own: ownOf.get(p.block) } : null; codes.set(k, v); } if (v) set(g[k], d, v); }
   });
-  const W = 8 + nd;
-  const rows: (Cell | null)[][] = [[E('ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ ' + norm(MONTHS[m - 1]) + ' ' + y, 'ttl big', W)],
-    [...['Α/Α', 'ΟΝΟΜΑΤΕΠΩΝΥΜΟ', 'ΘΑΛ.', 'ΑΡΓ.', 'ΣΥΝ.', 'Θ', 'Μ', 'ΛΥ'].map(x => E(x, 'b hdr sm')), ...days.map((d, j) => E(j + 1, 'b hdr sm' + (hol[j] ? ' we' : '')))]];
   // στελέχη που έκαναν υπηρεσία τον μήνα (Michael, 26/10), και όσα έχουν υπηρεσία στο πρόγραμμα στελεχών (26/11): μετά τους στρατιώτες, με βαθμό
   const rost = rosterCodes(s, ym);
-  const cad = checkCadres(s, rost, pid => per.has(pid)).filter(c => !only || only.has(c.id));
-  [...activePeople(s).filter(p => !only || only.has(p.id)).sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || byName(a, b)), ...cad].forEach((p, i) => {
-    const x = per.get(p.id); let nh = 0, nAll = 0; const c: Record<string, number> = {}; const who = p.cid ? onceKeyOfCadre(p.cid) : onceKeyOfPid(p.id);
+  const everyone = [...activePeople(s).slice().sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || byName(a, b)), ...checkCadres(s, rost, pid => per.has(pid))];
+  // στήλες υπηρεσιών (Ρυθμίσεις checkCols, Michael 1/12): όπως στο Excel· «μόνο όσες έχουν υπηρεσίες» κρίνεται από όλα τα άτομα, όχι από την αναζήτηση
+  const { onlyUsed } = checkColsOf(s.settings);
+  const cnt = (f: (u: V) => boolean) => everyone.some(p => { const x = per.get(p.id); if (x) for (const l of x.values()) if (l.some(f)) return true; return false; });
+  const BASE = ([['Θ', 'th'], ['Μ', 'mg'], ['ΛΥ', 'ly']] as const).filter(([, k]) => !onlyUsed || cnt(u => u.kind === k));
+  const OWN = checkOwnCols(s.settings, checkFormsOf(s.settings, 'grid')).map(x => x.name).filter(n => !onlyUsed || cnt(u => u.own === n));
+  const FX = 5 + BASE.length + OWN.length;
+  const W = FX + nd;
+  const ls = live(s);
+  const rows: (Cell | null)[][] = [[E('ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ ' + norm(MONTHS[m - 1]) + ' ' + y, 'ttl big', W)],
+    [...['Α/Α', 'ΟΝΟΜΑΤΕΠΩΝΥΜΟ', 'ΘΑΛ.', 'ΑΡΓ.', 'ΣΥΝ.', ...BASE.map(([l]) => l), ...OWN].map(x => E(x, 'b hdr sm')), ...days.map((d, j) => E(j + 1, 'b hdr sm' + (hol[j] ? ' we' : '')))]];
+  everyone.filter(p => !only || only.has(p.id)).forEach((p, i) => {
+    const x = per.get(p.id); let nh = 0, nAll = 0; const c: Record<string, number> = {}; const o: Record<string, number> = {}; const who = p.cid ? onceKeyOfCadre(p.cid) : onceKeyOfPid(p.id);
     const cells = days.map((d, j) => {
       const v = x?.get(d); const rc = p.cid ? rost.get(p.cid)?.get(d) : undefined; const n = (v?.length || 0) + (rc?.length || 0);
-      if (n) { if (hol[j]) nh += n; for (const u of v || []) c[u.kind] = (c[u.kind] || 0) + 1; nAll += countOf(s.dutyOnce, d, who, n); }
-      return E(n ? [...(v || []).map(u => u.code), ...(rc || [])].join('/') : '', hol[j] ? 'b code we' : 'b code');
+      if (n) { if (hol[j]) nh += n; for (const u of v || []) { c[u.kind] = (c[u.kind] || 0) + 1; if (u.own) o[u.own] = (o[u.own] || 0) + 1; } nAll += countOf(s.dutyOnce, d, who, n); }
+      // υπηρεσία, αλλιώς λόγος απουσίας (πλάγια): ίδιος κανόνας με το Excel (shared/dayCell.ts)
+      const dc = dayCell(s, ls, p.id, d, n ? [...(v || []).map(u => u.code), ...(rc || [])].join('/') : '');
+      return E(dc.text, (hol[j] ? 'b code we' : 'b code') + (dc.abs ? ' ab' : ''));
     });
-    rows.push([E(i + 1, 'b c'), E(p.cid ? rankTxt(p) + ' ' + fullName(p) : fullName(p), 'b'), E(p.room ?? '', 'b c'), E(nh, 'b c'), E(nAll, 'b c bold'), E(c.th || '', 'b c'), E(c.mg || '', 'b c'), E(c.ly || '', 'b c'), ...cells]);
+    rows.push([E(i + 1, 'b c'), E(p.cid ? rankTxt(p) + ' ' + fullName(p) : fullName(p), 'b'), E(p.room ?? '', 'b c'), E(nh, 'b c'), E(nAll, 'b c bold'), ...BASE.map(([, k]) => E(c[k] || '', 'b c')), ...OWN.map(n => E(o[n] || '', 'b c')), ...cells]);
   });
-  return { cols: [30, 172, 34, 34, 34, 26, 26, 26, ...days.map(() => 24)], rows };
+  return { cols: [30, 172, 34, 34, 34, ...BASE.map(() => 26), ...OWN.map(() => 44), ...days.map(() => 24)], rows };
 }
