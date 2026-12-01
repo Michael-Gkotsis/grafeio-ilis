@@ -1,6 +1,6 @@
 // Προεπισκόπηση των εντύπων στην οθόνη: ίδια διάταξη με τα templates, ίδια δεδομένα με την εξαγωγή.
 import { E, type Cell, type SheetModel } from './common';
-import { TYPES, coversDay, hkOn, fullName, phaseBase, type AppState, type DutyKind, type Status } from '../shared/domain';
+import { TYPES, coversDay, hkOn, lyOff, fullName, phaseBase, type AppState, type DutyKind, type Status } from '../shared/domain';
 import { bareOf, codeOf } from '../shared/codes';
 import { allPosts, isHol, dutyMin, seatMap, postBy, postsOf, type Hkai } from '../shared/rules';
 import { goneWithDuty } from '../shared/personDelete';
@@ -44,7 +44,7 @@ export function frouraSheet(s: AppState, date: ISODate): SheetModel {
     [E('', '', 11), E(s.settings.unit[0], 'u', 2)], [E('', '', 11), E(s.settings.unit[1], 'u', 2)], [E('', '', 11), E(s.settings.unit[2], 'u', 2)],
     [E('ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ ΤΗΝ ' + String(d.getDate()).padStart(2, '0') + ' ' + MON_SHORT[d.getMonth()] + ' ' + d.getFullYear(), 'ttl big', W)], [E('', '', W)]
   ];
-  for (const [k, l] of [['ly', 'Λ/Υ'], ['dy', 'Δ/Υ']]) { const p = P(k); rows.push([p ? E(l + ': ' + lyLine(p), '', 8) : E(l + ': ΚΕΝΗ', 'kenh', 8), E('', '', 5)]); }
+  for (const [k, l] of [['ly', 'Λ/Υ'], ['dy', 'Δ/Υ']]) { if (lyOff(s.settings, k)) continue; const p = P(k); rows.push([p ? E(l + ': ' + lyLine(p), '', 8) : E(l + ': ΚΕΝΗ', 'kenh', 8), E('', '', 5)]); }
   rows.push([E('', '', W)]);
   const right = spen ? 'op' : 'th', off = spen ? 1 : 5;
   rows.push([E(''), ...hdr('Α/Α', 'ΘΑΛΑΜΟΦΥΛΑΚΕΣ', 'ΩΡΕΣ', 'ΠΑΡ/ΣΕΙΣ'), E('', '', 3), ...hdr('Α/Α', spen ? 'ΟΠΛΟΦΥΛΑΚΕΣ' : 'ΘΑΛΑΜΟΦΥΛΑΚΕΣ', 'ΩΡΕΣ', 'ΠΑΡ/ΣΕΙΣ'), E('')]);

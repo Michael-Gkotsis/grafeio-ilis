@@ -300,12 +300,15 @@ export function shiftReport(start: string, list: ShiftOwn[], count: number): Shi
 }
 // code: ο κωδικός της θέσης στον έλεγχο υπηρεσιών (Θ1α, Μ2, ΛΥ…), αλλάζει στις Ρυθμίσεις
 // grp (Michael, 4/11): νούμερο (από 0) σε υπηρεσίες χωρίς rot που έχουν 2+ άτομα στο ίδιο νούμερο· θέσεις με το ίδιο grp = ένα νούμερο, με ίδιες ώρες
-export interface PostDef { k: string; label: string; short: string; rot?: number | null; grp?: number; hrs?: string; hidden?: boolean; code?: string }
+export interface PostDef { k: string; label: string; short: string; rot?: number | null; grp?: number; hrs?: string; hidden?: boolean; gone?: ISODate; code?: string }
+// gone (Michael, 1/12): μόνο για τον Λ/Υ και τον Δ/Υ (κάθε θέση μόνη της): διαγράφηκε τη μέρα gone· είναι και hidden, μένει στα δεδομένα για τα περασμένα. Ανενεργός Λ/Υ-Δ/Υ = hidden χωρίς gone
 // armWeapon (Michael, 24/10): στις ένοπλες υπηρεσίες, «own» (προεπιλογή, χωρίς πεδίο) = κάθε άτομο βγάζει το δικό του όπλο στο νούμερό του·
 // «post» = ένα όπλο της θέσης, που περνά από χέρι σε χέρι στις αλλαγές (armed.ts)
 // hkCol (Michael, 17/11): η στήλη της ΗΚΑΙ όπου μετρούν όσοι είναι στην υπηρεσία (κλειδί από HK_K ή HK_A, ranks.ts svcColOf). Λείπει = όπως πάντα
 // (μαγειρεία 'mag', οι άλλες 'yp'). Στήλη απόντων = η υπηρεσία είναι εκτός στρατοπέδου: απόντες στην ΗΚΑΙ, στη Δύναμη και στο Σήμερα, και το όπλο ΑΠΩΝ
-export interface BlockDef { id: string; kind: DutyKind; name: string; armed: boolean; posts: PostDef[]; custom?: boolean; hidden?: boolean; keep?: boolean; shift?: ShiftDef | null; armWeapon?: 'own' | 'post'; hkCol?: string; who?: 'cadre'; cadreGroup?: string; cadreAs?: string }
+export interface BlockDef { id: string; kind: DutyKind; name: string; armed: boolean; posts: PostDef[]; custom?: boolean; hidden?: boolean; gone?: ISODate; keep?: boolean; shift?: ShiftDef | null; armWeapon?: 'own' | 'post'; hkCol?: string; who?: 'cadre'; cadreGroup?: string; cadreAs?: string }
+// gone (Michael, 1/12): διαγραμμένη υπηρεσία = η μέρα που διαγράφηκε. Είναι πάντα και hidden (ανενεργή, χωρίς keep): όλα τα υπάρχοντα φίλτρα την αφήνουν έξω από θέσεις,
+// αυτόματη συμπλήρωση, έντυπο και επιλογές, ενώ μένει στα δεδομένα: οι περασμένες υπηρεσίες κρατούν τον κωδικό τους και τα κλειδιά/κωδικοί θέσεων μένουν πιασμένα (δεν ξαναδίνονται)
 // keep (Michael, 24/11): ανενεργή υπηρεσία (hidden) που ΜΕΝΕΙ στο έντυπο: δεν μπαίνει στο πρόγραμμα, αλλά το μπλοκ της φαίνεται άγραφο (χωρίς keep, η ανενεργή φεύγει από το έντυπο)
 // who (Michael, 24/11): «Μόνο στελέχη» = η υπηρεσία γεμίζει μόνο με στελέχη της ομάδας cadreGroup (id από τις ομάδες του προγράμματος στελεχών, shared/cadreDuty.ts)·
 // cadreAs = η υπηρεσία του προγράμματος στελεχών που μετρά ως (π.χ. 24ωρη με ανάπαυση), από προεπιλογή η πρώτη της ομάδας. Λείπει = στρατιώτες, όπως πάντα
@@ -314,7 +317,8 @@ export interface BlockDef { id: string; kind: DutyKind; name: string; armed: boo
 export type BasePhase = 'sven' | 'spen';
 export type Phase = string;
 export const PHASE_NAME: Record<BasePhase, string> = { sven: 'ΣΒΕΝ', spen: 'ΣΠΕΝ' };
-export interface PhaseDef { id: string; name: string; base: BasePhase; blocks: BlockDef[] }
+// gone (Michael, 1/12): διαγραμμένο έντυπο που είχε ιστορικό: κρύβεται παντού και μένει στα δεδομένα, ώστε οι περασμένες υπηρεσίες να κρατούν τους κωδικούς τους
+export interface PhaseDef { id: string; name: string; base: BasePhase; blocks: BlockDef[]; gone?: ISODate }
 export interface Post extends PostDef { block: string; kind: DutyKind; armed: boolean; slots: string[] | null; hours: string; cyc?: number; hkCol?: string }
 
 // Προεπιλογή = το πραγματικό έντυπο «ΦΡΟΥΡΑ ΣΒΕΝ» (δείγμα 01): Λ/Υ, Δ/Υ, 2 μπλοκ θαλαμοφυλάκων 4×3, μαγειρεία ×5.
@@ -345,8 +349,13 @@ export const phaseBase = (st: Settings, ph: Phase = st.phase): BasePhase => (ph 
 const UNIT_FROURA = 'ΦΡΟΥΡΑ';
 export const phaseName = (st: Settings, ph: Phase = st.phase): string => (ph === 'sven' || ph === 'spen' ? (st.mode === 'unit' && ph === 'spen' ? UNIT_FROURA : PHASE_NAME[ph]) : ownPhase(st, ph)?.name || PHASE_NAME.sven);
 // Όλα τα έντυπα υπηρεσιών με τη σειρά: ΣΒΕΝ, ΣΠΕΝ, τα δικά σου
-export const phaseList = (st: Settings): { id: Phase; name: string; base: BasePhase; custom: boolean }[] =>
-  [...(st.mode === 'unit' && st.phase !== 'sven' ? [] : [{ id: 'sven' as Phase, name: PHASE_NAME.sven, base: 'sven' as BasePhase, custom: false }]), { id: 'spen', name: phaseName(st, 'spen'), base: 'spen' as BasePhase, custom: false }, ...(st.phases || []).map(x => ({ id: x.id, name: x.name, base: x.base, custom: true }))];
+// Διαγραμμένα (PhaseDef.gone) και κρυμμένα (settings.phasesOff, «Κρύψε» ΣΒΕΝ/ΣΠΕΝ) έντυπα δεν φαίνονται· με all = true φαίνονται όλα (για αντίγραφο ως βάση)
+export const phaseList = (st: Settings, all = false): { id: Phase; name: string; base: BasePhase; custom: boolean }[] => {
+  const off = (id: Phase) => !all && id !== st.phase && !!st.phasesOff?.includes(id as BasePhase);
+  return [...(st.mode === 'unit' && st.phase !== 'sven' || off('sven') ? [] : [{ id: 'sven' as Phase, name: PHASE_NAME.sven, base: 'sven' as BasePhase, custom: false }]), ...(off('spen') ? [] : [{ id: 'spen', name: phaseName(st, 'spen'), base: 'spen' as BasePhase, custom: false }]), ...(st.phases || []).filter(x => !x.gone).map(x => ({ id: x.id, name: x.name, base: x.base, custom: true }))];
+};
+// Λ/Υ ή Δ/Υ (k = 'ly' | 'dy') ανενεργός ή διαγραμμένος στο έντυπο που ισχύει: ούτε στην ΗΚΑΙ (πίσω όψη) ούτε στη ΦΡΟΥΡΑ ούτε μόνιμο άτομο
+export const lyOff = (st: Settings, k: string, phase: Phase = st.phase || 'sven'): boolean => (blocksOf(st, phase) || []).some(b => b.kind === 'ly' && b.posts.some(p => p.k === k && p.hidden));
 // Αρχή του ονόματος του Excel: «ΦΡΟΥΡΑ », «ΦΡΟΥΡΑ ΣΠΕΝ », «ΦΡΟΥΡΑ ΑΣΚΗΣΗ »
 export const frouraFile = (st: Settings, ph: Phase = st.phase || 'sven') => 'ΦΡΟΥΡΑ ' + (ph === 'sven' || (st.mode === 'unit' && ph === 'spen') ? '' : phaseName(st, ph) + ' ');   // μονάδα: σκέτο «ΦΡΟΥΡΑ», όχι «ΦΡΟΥΡΑ ΦΡΟΥΡΑ»
 // Οι υπηρεσίες κάθε εντύπου (ΣΒΕΝ, ΣΠΕΝ, δικά σου), για ό,τι κοιτά όλα τα έντυπα μαζί (κωδικοί, ιστορικό, στήλες)
@@ -532,6 +541,7 @@ export interface Settings {
   clockFix?: number;                     // διόρθωση ρολογιού σε λεπτά (−720..720), 0 = καμία
   blocks: BlockDef[];                    // ΣΒΕΝ
   blocksSpen: BlockDef[];                // ΣΠΕΝ
+  phasesOff?: BasePhase[];               // ΣΒΕΝ/ΣΠΕΝ που έκρυψες από τις λίστες (Michael, 1/12): μένουν ως βάση των δικών σου εντύπων· λείπει = καμία
   phases?: PhaseDef[];                   // δικά σου έντυπα υπηρεσιών (αντίγραφο της ΣΒΕΝ ή της ΣΠΕΝ στην αρχή)
   phase: Phase;                          // ποιο έντυπο υπηρεσιών ισχύει τώρα
   holidays: Record<ISODate, string>;     // αργίες που πρόσθεσες (οι επίσημες βγαίνουν μόνες τους κάθε χρονιά, rules.ts)

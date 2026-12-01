@@ -282,7 +282,10 @@ function extendFroura(wb: Workbook, ws: Sheet, map: FrouraMap, over: Map<FTable,
 // ανεβαίνει· αλλιώς (πίνακας δίπλα σε άλλον) αδειάζει μόνο η περιοχή. Καλείται όταν έχουν γραφτεί όλα· down() = πού πήγε μια γραμμή του template.
 async function dropHiddenBlocks(wb: Workbook, ws: Sheet, name: string, map: FrouraMap, seats: Map<string, Seat>, blocks: BlockDef[], down: (r: number) => number): Promise<DropOut> {
   const none: DropOut = { rows: [], boxes: [] };
-  const hidden = blocks.filter(b => b.hidden && !b.keep); if (!hidden.length) return none;   // keep: ανενεργή που μένει στο έντυπο, άγραφη
+  const hidden = blocks.filter(b => b.hidden && !b.keep);   // keep: ανενεργή που μένει στο έντυπο, άγραφη (οι διαγραμμένες, gone, δεν έχουν keep)
+  // Λ/Υ και Δ/Υ ανενεργά ή διαγραμμένα το καθένα μόνο του (θέση κρυμμένη μέσα στο μπλοκ Λ/Υ-Δ/Υ)
+  const lyOff = (k: string) => hidden.some(b => b.posts.some(p => p.k === k)) || blocks.some(b => b.kind === 'ly' && b.posts.some(p => p.k === k && p.hidden));
+  if (!hidden.length && !lyOff('ly') && !lyOff('dy')) return none;
   const keyOf = (b: BlockDef) => (b.custom || !['ly', 'th', 'op', 'mg', 'sk', 'tae'].includes(b.kind) ? 'b:' + b.id : b.kind);
   const offKinds = new Set(hidden.map(keyOf));
   const used = new Set([...seats.values()].map(x => x.ref)), usedTabs = new Set([...seats.values()].map(x => x.t).filter(Boolean));
@@ -302,7 +305,7 @@ async function dropHiddenBlocks(wb: Workbook, ws: Sheet, name: string, map: Frou
     const r = down(x.r); let c1 = x.c; for (let c = Math.max(1, x.c - 4); c < x.c; c++) if (has(r, c)) { c1 = c; break; }   // η ετικέτα είναι αριστερά από το όνομα
     boxes.push(widen({ r1: r, r2: r, c1, c2: x.c, spacer: false }));
   }
-  const ly = hidden.some(b => b.posts.some(p => p.k === 'ly')), dy = hidden.some(b => b.posts.some(p => p.k === 'dy'));
+  const ly = lyOff('ly'), dy = lyOff('dy');
   for (const [on, cell] of [[ly, map.ly], [dy, map.dy]] as const) if (on && cell) boxes.push(widen({ r1: down(cell.r), r2: down(cell.r), c1: cell.c, c2: cell.c, spacer: false }));
   if (!boxes.length) return none;
   // «μόνη της»: στις γραμμές της δεν υπάρχει τίποτα έξω από τις περιοχές που φεύγουν (ούτε συγχώνευση που περνά έξω από αυτές)
@@ -401,8 +404,8 @@ export async function fillFroura(tpl: Buffer, s: AppState, d: ISODate, phase: Ph
   const pos: Record<string, string> = {}; seats.forEach((st, k) => { pos[k] = st.ref; });
   const lay = frouraLayout(s, d, phase, pos);
   for (const k of lay.foreign) {
-    const x = postBy(s, k); const off = x && blocks.find(b => b.id === x.block)?.hidden;
-    warnings.push(off ? 'Η υπηρεσία ' + x!.label + ' είναι ανενεργή (Ρυθμίσεις › Υπηρεσίες) και δεν γράφτηκε' : 'Η θέση ' + (x?.label || k) + ' δεν ανήκει στη ΦΡΟΥΡΑ ' + phaseName(s.settings, phase) + ' και δεν γράφτηκε');
+    const x = postBy(s, k); const ob = x && blocks.find(b => b.id === x.block); const off = ob?.hidden;
+    warnings.push(off ? 'Η υπηρεσία ' + x!.label + (ob!.gone ? ' έχει διαγραφεί (Ρυθμίσεις › Υπηρεσίες) και δεν γράφτηκε' : ' είναι ανενεργή (Ρυθμίσεις › Υπηρεσίες) και δεν γράφτηκε') : 'Η θέση ' + (x?.label || k) + ' δεν ανήκει στη ΦΡΟΥΡΑ ' + phaseName(s.settings, phase) + ' και δεν γράφτηκε');
   }
   lay.cells.forEach((names, ref) => { if (names.length) ws.set(at(ref), names.join('\n')); });
   // ώρες των νούμερων με βάρδιες: στη στήλη ΩΡΕΣ του πίνακα, μία γραμμή ανά βάρδια. Με τις βάρδιες του εντύπου (2 ώρες από

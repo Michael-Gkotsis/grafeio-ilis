@@ -6,7 +6,7 @@ import { applyHkCols, type HkColInput } from './hkCols';
 import { cleanHd, type HdDoc } from './hd';
 import { addDays, dayName, daysBetween, dm, dmy, DOW_FULL, MONTHS, weekday, type ISODate } from './dates';
 import { norm, normGreek, upper } from './text';
-import { noPending, TYPES, DEFAULT_NUM_ROTS, DEFAULT_STRICT_ORDER, RECORD_CATS, kolColOf, WEEK, CAP_ACC, OUT_NOTE, PUN_KINDS, KIND_NAME, blocksOf, blockGroups, blockShape, cleanShift, everyBlock, hasShift, MAX_NUMS, MAX_PER, reshapeBlock, phaseBase, phaseList, phaseName, shiftGroups, withBlocks, postTxt, shortName, fullName, type AppState, type Asset, type AssetEvent, type AssetHolder, type Baseline, type Cadre, type CadreAbs, type CadreGrant, type CadreDuty, type CadreDutyPerson, type DutyFix, type Note, type BlockDef, type ShiftDef, type BackFix, type CapKey, type DayPlan, type DutyHandRow, type DutyKind, type HkaiManual, type Move, type Person, type PersonRequest, type Phase, type Rules, type Settings, type Skip, type Status, type TypeKey, type WeaponMove } from './domain';
+import { noPending, PHASE_NAME, TYPES, DEFAULT_NUM_ROTS, DEFAULT_STRICT_ORDER, RECORD_CATS, kolColOf, WEEK, CAP_ACC, OUT_NOTE, PUN_KINDS, KIND_NAME, blocksOf, blockGroups, blockShape, cleanShift, everyBlock, hasShift, MAX_NUMS, MAX_PER, reshapeBlock, phaseBase, phaseList, phaseName, shiftGroups, withBlocks, postTxt, shortName, fullName, type AppState, type Asset, type AssetEvent, type AssetHolder, type Baseline, type Cadre, type CadreAbs, type CadreGrant, type CadreDuty, type CadreDutyPerson, type DutyFix, type Note, type BlockDef, type ShiftDef, type BackFix, type CapKey, type DayPlan, type DutyHandRow, type DutyKind, type HkaiManual, type Move, type Person, type PersonRequest, type Phase, type Rules, type Settings, type Skip, type Status, type TypeKey, type WeaponMove } from './domain';
 import { codeErrors, freeCode } from './codes';
 import { cleanEke, ekeWhy, isUnit } from './mode';
 import { essoPersonTxt, parseEsso } from './esso';
@@ -141,6 +141,13 @@ export type Command =
   // nums/per (Michael, 4/11): νούμερα και άτομα ανά νούμερο· το παλιό n = nums. armed/hidden/armWeapon αλλάζουν και από εδώ (όχι στον Λ/Υ-Δ/Υ)
   | { t: 'editBlock'; phase: Phase; id: string; name: string; n?: number; nums?: number; per?: number; hrs: Record<string, string>; hrsNum?: string[]; move?: number; codes?: Record<string, string>; shift?: ShiftDef | null; armed?: boolean; hidden?: boolean; hkCol?: string; armWeapon?: 'own' | 'post'; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string }
   | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon' | 'keep'>> }
+  // Διαγραφή υπηρεσίας (Michael, 1/12): μένει κρυμμένη στα δεδομένα (BlockDef.gone) ώστε οι περασμένες υπηρεσίες να κρατούν τον κωδικό τους· k = ο Λ/Υ ή ο Δ/Υ μόνος του
+  | { t: 'delBlock'; phase: Phase; id: string; k?: 'ly' | 'dy' }
+  | { t: 'restoreBlock'; phase: Phase; id: string; k?: 'ly' | 'dy' }
+  // ανενεργός/ενεργός Λ/Υ ή Δ/Υ (κάθε ένας μόνος του, PostDef.hidden)
+  | { t: 'setLyPost'; phase: Phase; k: 'ly' | 'dy'; hidden: boolean }
+  // «Κρύψε» ΣΒΕΝ/ΣΠΕΝ από τις λίστες (settings.phasesOff): μένουν ως βάση των δικών σου εντύπων
+  | { t: 'hidePhase'; id: 'sven' | 'spen'; hide: boolean }
   | { t: 'autofillRange'; dates: ISODate[]; rooms?: number[] }
   | { t: 'fillMonth'; days: { date: ISODate; seats: Record<string, number> }[]; cadreList?: Cadre[]; warn?: string[] }
   | { t: 'swapPosts'; date: ISODate; a: string; b: string; force?: string }
@@ -316,17 +323,14 @@ function phaseNameOk(st: Settings, raw: string, self?: Phase): string {
   if (phaseList(st).some(x => x.id !== self && norm(x.name) === norm(name))) throw new Error('Υπάρχει ήδη έντυπο υπηρεσιών ' + name);
   return name;
 }
-// Γιατί δεν διαγράφεται ένα δικό σου έντυπο υπηρεσιών ('' = διαγράφεται): όχι αυτό που ισχύει, όχι αν υπηρεσίες που
-// έχει μόνο αυτό έχουν μπει σε κάποια μέρα (θα χανόταν το όνομά τους από το ιστορικό)
+// Γιατί δεν διαγράφεται ένα δικό σου έντυπο υπηρεσιών ('' = διαγράφεται): μόνο το έντυπο που ισχύει τώρα. Με ιστορικό (Michael, 1/12)
+// διαγράφεται κι αυτό: μένει κρυμμένο στα δεδομένα, ώστε οι περασμένες υπηρεσίες να κρατούν τους κωδικούς τους
 export function phaseDelWhy(s: AppState, id: Phase): string {
   if ((s.settings.phase || 'sven') === id) return 'Ισχύει τώρα: διάλεξε πρώτα άλλο έντυπο στις Θέσεις';
-  const mine = new Set(blocksOf(s.settings, id).flatMap(b => b.posts.map(p => p.k)));
-  const rest = { ...s.settings, phases: (s.settings.phases || []).filter(x => x.id !== id) };
-  for (const b of everyBlock(rest)) for (const p of b.posts) mine.delete(p.k);
-  if (!mine.size) return '';
-  const used = Object.values(s.guards).some(g => Object.keys(g).some(k => mine.has(k)));
-  return used ? 'Έχει υπηρεσίες που έγιναν και υπάρχουν μόνο σε αυτό· μένει για το ιστορικό' : '';
+  return '';
 }
+// Μια υπηρεσία (ή ο Λ/Υ-Δ/Υ μόνος του) ως διαγραμμένη: κρυμμένη, χωρίς keep, με τη μέρα που διαγράφηκε
+const goneBlock = (b: BlockDef, day: ISODate): BlockDef => { const { keep: _k, ...r } = b; return { ...r, hidden: true, gone: day, posts: b.posts.map(p => ({ ...p })) }; };
 const setGuard = (s: AppState, date: ISODate, k: string, pid: number | null): AppState => {
   const g = { ...(s.guards[date] || {}) };
   if (pid) g[k] = pid; else delete g[k];
@@ -1666,9 +1670,9 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
     // (ίδια κλειδιά = ίδιο ιστορικό και δικαιοσύνη), και βγαίνουν στο Excel με το έντυπο εκείνου (ΣΒΕΝ ή ΣΠΕΝ)
     case 'addPhase': {
       const name = phaseNameOk(s.settings, c.name);
-      if (!phaseList(s.settings).some(x => x.id === c.from)) throw new Error('Δεν βρέθηκε το έντυπο υπηρεσιών');
+      if (!phaseList(s.settings, true).some(x => x.id === c.from)) throw new Error('Δεν βρέθηκε το έντυπο υπηρεσιών');
       const id = 'f' + ctx.newId().replace(/[^a-z0-9]/gi, '').slice(0, 8);
-      const phases = [...(s.settings.phases || []), { id, name, base: phaseBase(s.settings, c.from), blocks: blocksOf(s.settings, c.from).map(b => ({ ...b, posts: b.posts.map(p => ({ ...p })) })) }];
+      const phases = [...(s.settings.phases || []), { id, name, base: phaseBase(s.settings, c.from), blocks: blocksOf(s.settings, c.from).filter(b => !b.gone).map(b => ({ ...b, posts: b.posts.map(p => ({ ...p })) })) }];
       return { state: { ...s, settings: { ...s.settings, phases } }, text: 'Νέο έντυπο υπηρεσιών: ΦΡΟΥΡΑ ' + name + ' (αντίγραφο της ΦΡΟΥΡΑ ' + phaseName(s.settings, c.from) + ')', files: [] };
     }
     case 'renamePhase': {
@@ -1677,9 +1681,29 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       return { state: { ...s, settings: { ...s.settings, phases: s.settings.phases!.map(x => (x.id === c.id ? { ...x, name } : x)) } }, text: 'ΦΡΟΥΡΑ ' + f.name + ': λέγεται πια ΦΡΟΥΡΑ ' + name, files: [] };
     }
     case 'delPhase': {
-      const f = (s.settings.phases || []).find(x => x.id === c.id); if (!f) throw new Error('Η ΣΒΕΝ και η ΣΠΕΝ δεν διαγράφονται');
+      const f = (s.settings.phases || []).find(x => x.id === c.id && !x.gone); if (!f) throw new Error('Η ΣΒΕΝ και η ΣΠΕΝ δεν διαγράφονται (μόνο «Κρύψε»)');
       const why = phaseDelWhy(s, c.id); if (why) throw new Error(why);
-      return { state: { ...s, settings: { ...s.settings, phases: s.settings.phases!.filter(x => x.id !== c.id) } }, text: 'Διαγράφηκε το έντυπο υπηρεσιών ΦΡΟΥΡΑ ' + f.name, files: [] };
+      // θέσεις που έχει μόνο αυτό το έντυπο: αν έχουν μπει σε κάποια μέρα, το έντυπο μένει κρυμμένο (gone) για το ιστορικό, αλλιώς σβήνεται όπως πριν
+      const mine = new Set(f.blocks.flatMap(b => b.posts.map(p => p.k)));
+      for (const b of everyBlock({ ...s.settings, phases: (s.settings.phases || []).filter(x => x.id !== c.id) })) for (const p of b.posts) mine.delete(p.k);
+      const used = mine.size > 0 && Object.values(s.guards).some(g => Object.keys(g).some(k => mine.has(k)));
+      if (!used) return { state: { ...s, settings: { ...s.settings, phases: s.settings.phases!.filter(x => x.id !== c.id) } }, text: 'Διαγράφηκε το έντυπο υπηρεσιών ΦΡΟΥΡΑ ' + f.name, files: [] };
+      // οι υπηρεσίες του από αύριο και μετά βγαίνουν (δεν φαίνονται πια πουθενά)· οι περασμένες μένουν
+      const guards = { ...s.guards }; let gone = 0;
+      for (const d in guards) if (d > ctx.today) {
+        const g = guards[d]; const left = Object.fromEntries(Object.entries(g).filter(([k]) => !mine.has(k))); const n = Object.keys(g).length - Object.keys(left).length;
+        if (n) { gone += n; if (Object.keys(left).length) guards[d] = left; else delete guards[d]; }
+      }
+      const phases = s.settings.phases!.map(x => (x.id === c.id ? { ...x, gone: ctx.today, blocks: x.blocks.map(b => goneBlock(b, ctx.today)) } : x));
+      return { state: { ...s, guards: gone ? guards : s.guards, settings: { ...s.settings, phases } }, text: 'Διαγράφηκε το έντυπο υπηρεσιών ΦΡΟΥΡΑ ' + f.name + ' (μένει κρυμμένο για το ιστορικό' + (gone ? ', ' + (gone === 1 ? 'βγήκε 1 υπηρεσία' : 'βγήκαν ' + gone + ' υπηρεσίες') + ' από αύριο και μετά' : '') + ')', files: [] };
+    }
+    case 'hidePhase': {
+      const cur = s.settings.phasesOff || []; if (c.hide === cur.includes(c.id)) return { state: s, text: '', files: [] };
+      if (c.hide && (s.settings.phase || 'sven') === c.id) throw new Error('Ισχύει τώρα: διάλεξε πρώτα άλλο έντυπο στις Θέσεις');
+      if (c.hide && phaseList(s.settings).length < 2) throw new Error('Πρέπει να μείνει τουλάχιστον ένα έντυπο υπηρεσιών');
+      const list = c.hide ? [...cur, c.id] : cur.filter(x => x !== c.id); const settings = { ...s.settings };
+      if (list.length) settings.phasesOff = list; else delete settings.phasesOff;
+      return { state: { ...s, settings }, text: 'ΦΡΟΥΡΑ ' + PHASE_NAME[c.id] + (c.hide ? ': κρύφτηκε από τις λίστες (μένει ως βάση των δικών σου εντύπων)' : ': φαίνεται ξανά στις λίστες'), files: [] };
     }
     case 'addBlock': {
       const name = c.name.trim(); if (!name) throw new Error('Γράψε όνομα για τη νέα υπηρεσία');
@@ -1695,7 +1719,7 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
     case 'editBlock': {
       // Επεξεργασία υπηρεσίας (Michael, 4/11: όλες εκτός Λ/Υ-Δ/Υ): όνομα, νούμερα, άτομα ανά νούμερο, ώρες, κωδικοί, βάρδιες, ένοπλη, ενεργή, όπλο
       const list = [...blocksOf(s.settings, c.phase)]; const i = list.findIndex(x => x.id === c.id); if (i < 0) throw new Error('Δεν βρέθηκε η υπηρεσία');
-      const b = list[i]; const ly = b.kind === 'ly';
+      const b = list[i]; const ly = b.kind === 'ly'; if (b.gone) throw new Error('Η υπηρεσία έχει διαγραφεί');
       if (c.move) {
         const j = i + c.move; if (j < 0 || j >= list.length || list[j].kind === 'ly' || b.kind === 'ly') return { state: s, text: '', files: [] };
         [list[i], list[j]] = [list[j], list[i]];
@@ -1734,13 +1758,43 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       const { guards, gone } = dropFutureGuards(s, ctx, c.phase, nowHidden);
       return { state: { ...s, guards, settings }, text: 'ΦΡΟΥΡΑ ' + phaseName(s.settings, c.phase) + ', ' + name + ': άλλαξαν τα στοιχεία' + (gone ? ', βγήκαν ' + gone + (gone === 1 ? ' υπηρεσία' : ' υπηρεσίες') + ' από αύριο και μετά' : ''), files: [] };
     }
+    case 'delBlock': {
+      const list = blocksOf(s.settings, c.phase); const b = list.find(x => x.id === c.id); if (!b || b.gone) throw new Error('Δεν βρέθηκε η υπηρεσία');
+      let nb: BlockDef, name = b.name, keys: string[];
+      if (c.k) {
+        // ο Λ/Υ ή ο Δ/Υ μόνος του: η θέση του κρύβεται και μένει με τη μέρα διαγραφής
+        const p = b.kind === 'ly' ? b.posts.find(x => x.k === c.k) : undefined; if (!p || p.gone) throw new Error('Δεν βρέθηκε ο ' + (c.k === 'ly' ? 'Λ/Υ' : 'Δ/Υ'));
+        nb = { ...b, posts: b.posts.map(x => (x.k === c.k ? { ...x, hidden: true, gone: ctx.today } : x)) }; name = p.label; keys = [p.k];
+      } else {
+        if (b.kind === 'ly') throw new Error('Ο Λ/Υ και ο Δ/Υ διαγράφονται ένας-ένας');
+        nb = goneBlock(b, ctx.today); keys = b.posts.map(x => x.k);
+      }
+      // οι υπηρεσίες της από αύριο και μετά βγαίνουν (όπως στην «Ανενεργή»)· οι περασμένες μένουν στον Έλεγχο, με τους κωδικούς τους
+      const { guards, gone } = dropFutureGuards(s, ctx, c.phase, new Set(keys));
+      return { state: { ...s, guards, settings: withBlocks(s.settings, c.phase, list.map(x => (x.id === c.id ? nb : x))) }, text: 'ΦΡΟΥΡΑ ' + phaseName(s.settings, c.phase) + ': διαγράφηκε η υπηρεσία ' + name + (gone ? ', ' + (gone === 1 ? 'βγήκε 1 υπηρεσία' : 'βγήκαν ' + gone + ' υπηρεσίες') + ' από αύριο και μετά' : ''), files: [] };
+    }
+    case 'restoreBlock': {
+      const list = blocksOf(s.settings, c.phase); const b = list.find(x => x.id === c.id);
+      if (!b || (c.k ? !b.posts.find(x => x.k === c.k)?.gone : !b.gone)) throw new Error('Δεν βρέθηκε διαγραμμένη υπηρεσία');
+      const nb: BlockDef = c.k ? { ...b, posts: b.posts.map(x => { if (x.k !== c.k) return x; const { gone: _g, hidden: _h, ...r } = x; return r; }) } : (({ gone: _g, hidden: _h, ...r }) => r as BlockDef)(b);
+      return { state: { ...s, settings: withBlocks(s.settings, c.phase, list.map(x => (x.id === c.id ? nb : x))) }, text: 'ΦΡΟΥΡΑ ' + phaseName(s.settings, c.phase) + ': ξαναμπήκε η υπηρεσία ' + (c.k ? (c.k === 'ly' ? 'Λ/Υ' : 'Δ/Υ') : b.name), files: [] };
+    }
+    case 'setLyPost': {
+      const list = blocksOf(s.settings, c.phase); const b = list.find(x => x.kind === 'ly' && x.posts.some(p => p.k === c.k)); const p = b?.posts.find(x => x.k === c.k);
+      if (!b || !p) throw new Error('Δεν βρέθηκε ο ' + (c.k === 'ly' ? 'Λ/Υ' : 'Δ/Υ')); if (p.gone) throw new Error('Έχει διαγραφεί');
+      if (!!p.hidden === c.hidden) return { state: s, text: '', files: [] };
+      const nb: BlockDef = { ...b, posts: b.posts.map(x => { if (x.k !== c.k) return x; const { hidden: _h, ...r } = x; return c.hidden ? { ...r, hidden: true } : r; }) };
+      const { guards, gone } = c.hidden ? dropFutureGuards(s, ctx, c.phase, new Set([c.k])) : { guards: s.guards, gone: 0 };
+      return { state: { ...s, guards, settings: withBlocks(s.settings, c.phase, list.map(x => (x.id === b.id ? nb : x))) }, text: 'ΦΡΟΥΡΑ ' + phaseName(s.settings, c.phase) + ', ' + p.label + ': ' + (c.hidden ? 'ανενεργός' + (gone ? ', ' + (gone === 1 ? 'βγήκε 1 υπηρεσία' : 'βγήκαν ' + gone + ' υπηρεσίες') + ' από αύριο και μετά' : '') : 'ενεργός'), files: [] };
+    }
     case 'setBlock': {
       const list = blocksOf(s.settings, c.phase); const b = list.find(x => x.id === c.id); if (!b) throw new Error('Δεν βρέθηκε η υπηρεσία');
       // «Ενεργή» (Michael, 20/10): ανενεργή = hidden, δεν σβήνεται. Δεν μπαίνει στις θέσεις, στην αυτόματη συμπλήρωση και
       // στο έντυπο· οι υπηρεσίες που έγιναν μένουν στον έλεγχο υπηρεσιών, στη δικαιοσύνη και στην καρτέλα. Όσες είχαν
       // μπει για αύριο και μετά βγαίνουν (αλλιώς θα μετρούσαν χωρίς να φαίνονται)· η σημερινή μένει, μπορεί να έγινε ήδη.
       // Μόνο στο έντυπο που ισχύει: οι θέσεις του άλλου εντύπου μπορεί να έχουν τα ίδια κλειδιά (θαλαμοφύλακες, μαγειρεία).
-      if (c.patch.hidden && b.kind === 'ly') throw new Error('Ο Λ/Υ και ο Δ/Υ μένουν πάντα ενεργοί (χρειάζονται στην ΗΚΑΙ)');
+      if (b.gone) throw new Error('Η υπηρεσία έχει διαγραφεί');
+      if (b.kind === 'ly') throw new Error('Ο Λ/Υ και ο Δ/Υ αλλάζουν ένας-ένας (ανενεργός ή διαγραφή)');
       const { guards, gone } = c.patch.hidden && !b.hidden ? dropFutureGuards(s, ctx, c.phase, new Set(b.posts.map(p => p.k))) : { guards: s.guards, gone: 0 };
       const what = c.patch.keep != null && c.patch.hidden == null ? (c.patch.keep ? 'ανενεργή, μένει στο έντυπο' : 'ανενεργή, φεύγει από το έντυπο') : c.patch.hidden != null ? (c.patch.hidden ? 'ανενεργή' + (gone ? ', βγήκαν ' + gone + (gone === 1 ? ' υπηρεσία' : ' υπηρεσίες') + ' από αύριο και μετά' : '') : 'ενεργή') : c.patch.armed != null ? (c.patch.armed ? 'ένοπλη' : 'άοπλη') : c.patch.armWeapon != null ? (c.patch.armWeapon === 'post' ? 'το όπλο είναι της θέσης (περνά από χέρι σε χέρι)' : 'το κάθε άτομο βγάζει το δικό του όπλο') : 'άλλαξε';
       // «δικό του» είναι η προεπιλογή: δεν γράφεται στις ρυθμίσεις

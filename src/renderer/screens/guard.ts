@@ -96,7 +96,7 @@ function DutyCheck({ onOpen, m, onHand }: P) {
     // «Όλα τα έντυπα» (Michael, 1/12): και οι υπηρεσίες των άλλων εντύπων (ΣΒΕΝ, ΣΠΕΝ, δικά σου), μία στήλη ανά όνομα
     if (checkFormsOf(state.settings, 'list') === 'all') {
       const seen = new Set([...on].map(k => (k.startsWith('b:') ? everyBlock(state.settings).find(b => 'b:' + b.id === k)?.name || '?' : KIND_LBL[k as DutyKind])));
-      for (const b of everyBlock(state.settings)) { const k = b.custom ? 'b:' + b.id : b.kind; if (!on.has(k) && !seen.has(b.custom ? b.name : KIND_LBL[b.kind])) { on.add(k); seen.add(b.custom ? b.name : KIND_LBL[b.kind]); } }
+      for (const b of everyBlock(state.settings)) { if (b.gone) continue; const k = b.custom ? 'b:' + b.id : b.kind; if (!on.has(k) && !seen.has(b.custom ? b.name : KIND_LBL[b.kind])) { on.add(k); seen.add(b.custom ? b.name : KIND_LBL[b.kind]); } }
     }
     // «Μόνο όσες έχουν υπηρεσίες τον μήνα»: σε «Όλοι οι μήνες» όσες έχουν υπηρεσίες ποτέ
     return [...on].filter(k => !checkColsOf(state.settings).onlyUsed || [...st.values()].some(d => d.byKind[k]));
