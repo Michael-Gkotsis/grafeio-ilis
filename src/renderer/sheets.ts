@@ -2,7 +2,7 @@
 import { E, type Cell, type SheetModel } from './common';
 import { TYPES, coversDay, hkOn, lyOff, fullName, phaseBase, type AppState, type DutyKind, type Status } from '../shared/domain';
 import { bareOf, codeOf } from '../shared/codes';
-import { allPosts, isHol, dutyMin, seatMap, postBy, postsOn, type Hkai } from '../shared/rules';
+import { allPosts, isHol, dutyMin, seatMap, postBy, postsOn, type Hkai, stateOn } from '../shared/rules';
 import { goneWithDuty } from '../shared/personDelete';
 import { absKeysOf, hkColShortOf, kolKeysOf, hkRowsOf, isAway, live, rankTxt } from '../shared/ranks';
 import { dayCell, monthPeople } from '../shared/dayCell';
@@ -33,6 +33,7 @@ function sigRows(s: AppState, form: SigForm, W: number, dash: boolean, base: (Ce
 
 // ΦΡΟΥΡΑ ΣΒΕΝ (δείγμα 01) ή ΣΠΕΝ (φωτογραφία γραφέα), και τα δικά σου έντυπα με τη διάταξη ενός από τα δύο: ίδια διάταξη με το template που θα βγει
 export function frouraSheet(s: AppState, date: ISODate): SheetModel {
+  s = stateOn(s, phaseOf(s), date);   // υπηρεσίες με ημερομηνίες (BlockDef.from/to): όπως το Excel (fillFroura), η έκδοση που ισχύει τη μέρα
   const g = s.guards[date] || {}; const pm = seatMap(s); const phase = phaseOf(s); const spen = phaseBase(s.settings, phase) === 'spen';
   const lay = frouraLayout(s, date, phase); const pos = frouraForm(s, phase).pos;
   const P = (k: string) => (g[k] ? pm.get(g[k]) : undefined);

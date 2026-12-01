@@ -91,6 +91,14 @@ describe('Πότε ισχύει: από–έως', () => {
 });
 
 describe('Νέα έκδοση από…', () => {
+  it('προεπισκόπηση ΦΡΟΥΡΑ στις Θέσεις: η νέα έκδοση δεν βγάζει επιπλέον γραμμές, ίδιες με πριν την έκδοση', async () => {
+    const { frouraSheet } = await import('../src/renderer/sheets');
+    const { s: s0, id, ks } = gate();
+    const s1 = { ...s0, guards: { '2026-10-20': { [ks[0]]: 5, [ks[1]]: 6 } } };
+    const s = apply(s1, { t: 'blockVersion', phase: 'sven', id, from: '2026-10-18' }, ctx).state;
+    expect(frouraSheet(s, '2026-10-20').rows.length).toBe(frouraSheet(s1, '2026-10-20').rows.length);
+    expect(JSON.stringify(frouraSheet(s, '2026-10-20').rows)).toBe(JSON.stringify(frouraSheet(s1, '2026-10-20').rows));
+  });
   it('η παλιά τελειώνει την προηγούμενη μέρα, το αντίγραφο ξεκινά, οι υπηρεσίες από τη μέρα περνούν στα νέα κλειδιά', () => {
     const { s: s0, id, ks } = gate();
     const s1 = { ...s0, guards: { '2026-10-13': { [ks[0]]: 3 }, '2026-10-20': { [ks[0]]: 5, [ks[1]]: 6 } } };
