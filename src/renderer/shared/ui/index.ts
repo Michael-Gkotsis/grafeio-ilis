@@ -16,6 +16,7 @@ export { Icon, type IconName } from './Icon';
 export { LegendDialog, type LegendDialogProps } from './LegendDialog';
 export { Logo, type LogoProps } from './Logo';
 export { MonthField, type MonthFieldProps } from './MonthField';
+export { MonthGrid, type GridCell, type GridDay, type GridRow, type GridSel, type MonthGridProps } from './MonthGrid';
 export { PageHeader, type PageHeaderProps } from './PageHeader';
 export { RangeField } from './RangeField';
 export { Select, type SelectProps } from './Select';

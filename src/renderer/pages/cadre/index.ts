@@ -2,7 +2,9 @@
 // Import from here only (the architecture test rejects deep imports from other layers).
 export { CadreScreen } from './ui/CadreScreen';
 export {
+  CADRE_VIEWS,
   GRID,
+  GRID_LV,
   activeParts,
   cadreStatusMap,
   cadreSub,

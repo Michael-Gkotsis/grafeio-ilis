@@ -1,0 +1,266 @@
+// The month grid: rows × days of one month with weekend and holiday shading, and a range pick inside one row.
+// Purpose: `MonthGrid` draws the table, lets the person drag over the days of ONE row (or click and Shift+click) and shows the
+//   menu the caller gives, next to the last picked day. Used by «Στελέχη › Πρόγραμμα αδειών» (Michael 17/11).
+// Does NOT: know cadre members or statuses (the caller draws each cell and the menu), or save anything. The rows are `memo`:
+//   a drag redraws only the row of the pick, not the 60 × 31 cells.
+// Owner layer: renderer/shared/ui. Why: the same grid is meant to be reused by other month plans.
+// Covering test: test/cadre-leave-screens.test.ts.
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+} from 'react';
+import { cx } from '../lib/cx';
+
+/** One day column: `n` day of the month, `dow` the short weekday, `we` weekend, `hol` the name of a holiday. */
+export interface GridDay {
+  n: number;
+  dow: string;
+  we: boolean;
+  hol?: string;
+}
+
+/** One cell: the text, a colour class, the tooltip, and `mark` for the small «✕» (does not want duty). */
+export interface GridCell {
+  text?: string;
+  cls?: string;
+  tip?: string;
+  mark?: boolean;
+}
+
+/**
+ * One row. Keep the same object while nothing in the row changes: the row is `memo`, so a new object redraws it.
+ * `head` and `tail` go in the first and the last column.
+ */
+export interface GridRow {
+  id: string;
+  head: ReactNode;
+  tail?: ReactNode;
+  cells: GridCell[];
+  cls?: string;
+}
+
+/** The picked range of one row. `from <= to` are day indexes (0 = the 1st of the month). */
+export interface GridSel {
+  row: string;
+  from: number;
+  to: number;
+}
+
+interface RowProps {
+  row: GridRow;
+  days: GridDay[];
+  lo: number;
+  hi: number;
+}
+
+const Row = memo(function Row({ row, days, lo, hi }: RowProps) {
+  return (
+    <tr data-row={row.id} className={row.cls}>
+      <th className="mg-name" scope="row">
+        {row.head}
+      </th>
+      {days.map((d, i) => {
+        const cell: GridCell | undefined = row.cells[i];
+        return (
+          <td
+            // biome-ignore lint/suspicious/noArrayIndexKey: one cell per day; the day index is the identity
+            key={i}
+            data-i={i}
+            data-tip={cell?.tip || undefined}
+            className={cx(
+              'mg-c',
+              d.hol ? 'is-hol' : d.we && 'is-we',
+              cell?.cls,
+              hi >= 0 && i >= lo && i <= hi && 'is-sel',
+            )}
+          >
+            {cell?.text}
+            {cell?.mark && (
+              <i className="mg-x" role="img" aria-label="Δεν θέλει υπηρεσία">
+                ✕
+              </i>
+            )}
+          </td>
+        );
+      })}
+      {row.tail !== undefined && <td className="mg-tail">{row.tail}</td>}
+    </tr>
+  );
+});
+
+interface HeadProps {
+  days: GridDay[];
+  headLabel: string;
+  tailLabel?: string;
+}
+
+const Head = memo(function Head({ days, headLabel, tailLabel }: HeadProps) {
+  return (
+    <thead>
+      <tr>
+        <th className="mg-name">{headLabel}</th>
+        {days.map((d) => (
+          <th key={d.n} data-tip={d.hol || undefined} className={cx('mg-d', d.hol ? 'is-hol' : d.we && 'is-we')}>
+            <b>{d.n}</b>
+            <span>{d.dow}</span>
+          </th>
+        ))}
+        {tailLabel != null && <th className="mg-tail">{tailLabel}</th>}
+      </tr>
+    </thead>
+  );
+});
+
+/** A day cell found under an event target: the cell, the id of its row and its day index. */
+interface CellAt {
+  td: HTMLElement;
+  row: string;
+  i: number;
+}
+
+function cellOf(target: EventTarget | null): CellAt | null {
+  const td = (target as Element | null)?.closest?.('td[data-i]') as HTMLElement | null;
+  const tr = td?.parentElement as HTMLElement | null;
+  return td && tr?.dataset.row != null ? { td, row: tr.dataset.row, i: Number(td.dataset.i) } : null;
+}
+
+/** Where the menu opens: next to the last picked day, above it when the page has no room below. */
+interface MenuAt {
+  x: number;
+  y: number;
+  up: boolean;
+}
+
+/** The pick state: the drag, the picked range and the menu place. `a` is the day where the drag started. */
+function useMonthPick() {
+  const [sel, setSel] = useState<(GridSel & { a: number }) | null>(null);
+  const [at, setAt] = useState<MenuAt | null>(null);
+  const drag = useRef(false);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const selRef = useRef(sel);
+  selRef.current = sel;
+  const close = useCallback(() => {
+    setAt(null);
+    setSel(null);
+    drag.current = false;
+  }, []);
+  const down = (e: ReactMouseEvent<HTMLTableSectionElement>) => {
+    if (e.button !== 0) return;
+    const c = cellOf(e.target);
+    if (!c) return;
+    e.preventDefault();
+    setAt(null);
+    const cur = selRef.current;
+    // Shift+click extends from the day picked before, in the same row
+    const a = e.shiftKey && cur && cur.row === c.row ? cur.a : c.i;
+    drag.current = true;
+    setSel({ row: c.row, a, from: Math.min(a, c.i), to: Math.max(a, c.i) });
+  };
+  const over = (e: ReactMouseEvent<HTMLTableSectionElement>) => {
+    if (!drag.current) return;
+    const c = cellOf(e.target);
+    const cur = selRef.current;
+    if (!c || !cur || c.row !== cur.row) return;
+    const from = Math.min(cur.a, c.i);
+    const to = Math.max(cur.a, c.i);
+    if (from !== cur.from || to !== cur.to) setSel({ ...cur, from, to });
+  };
+  useEffect(() => {
+    const up = (e: MouseEvent) => {
+      if (!drag.current) return;
+      drag.current = false;
+      const cur = selRef.current;
+      if (!cur) return;
+      const c = cellOf(e.target);
+      const found =
+        c && c.row === cur.row
+          ? c.td
+          : boxRef.current?.querySelector(`tr[data-row="${CSS.escape(cur.row)}"] td[data-i="${cur.to}"]`);
+      if (!found) return;
+      const r = found.getBoundingClientRect();
+      // why 260 and 280: the menu is about 260px tall; open upward only when it does not fit below and fits above
+      const up2 = r.bottom + 260 > window.innerHeight && r.top > 280;
+      setAt({ x: Math.max(8, Math.min(r.left, window.innerWidth - 268)), y: up2 ? r.top - 4 : r.bottom + 4, up: up2 });
+    };
+    document.addEventListener('mouseup', up);
+    return () => document.removeEventListener('mouseup', up);
+  }, []);
+  // a press outside the menu and the grid body, or Esc, closes
+  useEffect(() => {
+    if (!sel) return;
+    const press = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (menuRef.current?.contains(t) || boxRef.current?.querySelector('tbody')?.contains(t)) return;
+      close();
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        close();
+      }
+    };
+    document.addEventListener('mousedown', press);
+    document.addEventListener('keydown', key, true);
+    return () => {
+      document.removeEventListener('mousedown', press);
+      document.removeEventListener('keydown', key, true);
+    };
+  }, [!!sel, close]);
+  return { sel, at, boxRef, menuRef, down, over, close };
+}
+
+/** Props of `MonthGrid`. */
+export interface MonthGridProps {
+  days: GridDay[];
+  rows: GridRow[];
+  /** Text of the first column heading. */
+  headLabel: string;
+  /** Text of the last column heading; no last column when absent. */
+  tailLabel?: string;
+  /** Accessible name of the table. */
+  label?: string;
+  /** The menu for the picked range; it gets a function that closes it. */
+  menu: (sel: GridSel, close: () => void) => ReactNode;
+}
+
+/** The grid with its pick. The menu is drawn only after the mouse is released over a day. */
+export function MonthGrid({ days, rows, headLabel, tailLabel, label, menu }: MonthGridProps) {
+  const { sel, at, boxRef, menuRef, down, over, close } = useMonthPick();
+  return (
+    <div className="mg" ref={boxRef}>
+      <div className="mg__scroll">
+        <table className="mg-table" aria-label={label}>
+          <Head days={days} headLabel={headLabel} tailLabel={tailLabel} />
+          {/* biome-ignore lint/a11y/useKeyWithMouseEvents: a mouse pick over the day cells; the grid has no keyboard pick (the card of a member has the statuses as a list) */}
+          <tbody onMouseDown={down} onMouseOver={over}>
+            {rows.map((r) => (
+              <Row
+                key={r.id}
+                row={r}
+                days={days}
+                lo={sel && sel.row === r.id ? sel.from : -1}
+                hi={sel && sel.row === r.id ? sel.to : -1}
+              />
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {sel && at && (
+        <div
+          className="mg-menu"
+          ref={menuRef}
+          style={{ left: at.x, top: at.y, transform: at.up ? 'translateY(-100%)' : undefined }}
+          role="menu"
+        >
+          {menu({ row: sel.row, from: sel.from, to: sel.to }, close)}
+        </div>
+      )}
+    </div>
+  );
+}

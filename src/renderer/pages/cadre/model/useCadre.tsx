@@ -14,6 +14,7 @@ import { useHeadPick } from '../../../entities/doc-head';
 import { useNav, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { exportCadreXl } from './exportCadre';
+import { useLeaveCols } from './useLeaveCols';
 import { activeParts, cadreStatusMap, cadreSub, countsPerFilter, dateLabel, filterRows, reorderIds } from './view';
 
 /**
@@ -45,11 +46,12 @@ function useCadreBase() {
  * member's card is a side card of the Shell, so only its id (`card`) is read here.
  * @returns the store `state` and `today`, `nav`, search `q`/`dq`, `date`, `filter`, `days`, the dialogs `edit`/`stFor`,
  *   `xl` (export running), `all`, `marks`, the drag state `drag`/`over`, `stOf`, `counts`, `rows`, `active`, `sub`,
- *   `dateLbl`, `parts` and the handlers
+ *   `dateLbl`, `parts`, the leave columns (`year`, `sums`, `xlLv`, `exportLeave`) and the handlers
  */
 export function useCadre() {
   const b = useCadreBase();
   const { state, today, run, nav, toast, setQ, dq, filter, date, setXl, all } = b;
+  const leave = useLeaveCols();
   // Manual order (hierarchy): drag a row or Alt+↑/↓. The position counts in the whole list, also under a filter.
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState<{ id: string; after: boolean } | null>(null);
@@ -86,5 +88,5 @@ export function useCadre() {
   const parts = activeParts(filter, dateLbl, dq);
   const dragging = { drag, setDrag, over, setOver, move, end };
   const view = { stOf, counts, rows, active, sub, parts, dateLbl, card, openCard };
-  return { ...b, ...dragging, ...view, setFilter, clear, exportXl };
+  return { ...b, ...dragging, ...view, ...leave, setFilter, clear, exportXl };
 }

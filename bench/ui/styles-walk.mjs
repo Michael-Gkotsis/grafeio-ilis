@@ -89,6 +89,8 @@ const cadre = screen('Στελέχη', async S => {
   await tabs(S, '.ui-sheet', 'sheet tab', false);
   await S.dialog('cadre delete dialog', async () => { await S.tab('Στοιχεία', '.ui-sheet'); await S.click('Διαγραφή στελέχους', '.ui-sheet'); });
   await S.closeLayers();
+  // main #341/#342: the leave plan view (month grid) next to the list; the «Άδειες και απαλλαγές» sheet tab is walked by tabs() above
+  await S.state('leave plan view', () => S.tab('Πρόγραμμα αδειών'));
 });
 
 const guard = screen('Υπηρεσίες', async S => {

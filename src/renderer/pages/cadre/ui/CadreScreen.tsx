@@ -11,17 +11,63 @@ import { CADRE_FILTERS } from '../../../../shared/cadre';
 import { dayName } from '../../../../shared/dates';
 import { HK } from '../../../../shared/unit';
 import { CadreDialog, StatusDialog } from '../../../features/cadre-edit';
-import { ActiveFilter, Button, PageHeader, Select, Strip, type ValueEvent } from '../../../shared/ui';
+import { ActiveFilter, Button, PageHeader, Select, Strip, Tabs, type ValueEvent } from '../../../shared/ui';
 import { SigsMenu } from '../../../widgets/export';
-import { GRID } from '../model/view';
+import { CADRE_VIEWS, GRID_LV } from '../model/view';
 import { useCadre } from '../model/useCadre';
 import { cadreRow } from './CadreRow';
+import { CadrePlanView } from './CadrePlanView';
+
+/** The header row of the roster table; `dateLbl` is the shown day (empty for today), `year` the year of the leave column. */
+function rosterHead(dateLbl: string, year: number) {
+  return (
+    <>
+      {/* biome-ignore lint/a11y/useFocusableInteractive: frozen DOM, the header row is not focusable */}
+      {/* biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="row" as before */}
+      <div className="ptable__head" role="row" style={{ gridTemplateColumns: GRID_LV }}>
+        <span />
+        <span>Α/Α</span>
+        <span>Βαθμός</span>
+        <span>Ο/Σ</span>
+        <span>Επίθετο</span>
+        <span>Όνομα</span>
+        <span>ΑΜ</span>
+        <span>Τηλέφωνο</span>
+        <span>Θέση</span>
+        <span>{'Κατάσταση' + (dateLbl ? ' · ' + dateLbl : '')}</span>
+        <span className="cadre-lv" data-tip={'Άδειες που μένουν από όσες δικαιούται το ' + year}>
+          Άδειες
+        </span>
+        <span className="cadre-lv" data-tip="Απαλλαγές που μένουν">
+          Απαλλ.
+        </span>
+        <span />
+      </div>
+    </>
+  );
+}
 
 /** The «Στελέχη» page: header with the exports, search and day, filter chips and the roster table. */
 export function CadreScreen() {
   const m = useCadre();
   const { today, q, setQ, filter, date, days, edit, setEdit, stFor, setStFor, xl, all, counts, rows, active } = m;
-  const { setFilter, clear, dateLbl, exportXl, sub, parts, nav } = m;
+  const { setFilter, clear, dateLbl, exportXl, sub, parts, nav, year, xlLv, exportLeave } = m;
+  // two views (Michael 17/11): the list and the monthly leave plan; the choice stays like the other screens (nav param `cview`)
+  const view: string = nav.params.cview === 'plan' ? 'plan' : 'list';
+  const tabs = (
+    <Tabs value={view} onChange={(v: string) => nav.set({ cview: v === 'list' ? undefined : v })} items={CADRE_VIEWS} />
+  );
+  if (view === 'plan')
+    return (
+      <div>
+        <PageHeader
+          title="Στελέχη"
+          sub="Πρόγραμμα αδειών του μήνα: ποιος λείπει και πότε. Σύρε πάνω στις μέρες για να βάλεις άδεια ή απαλλαγή."
+        />
+        {tabs}
+        <CadrePlanView onOpen={(id: string, ids: string[]) => nav.openCadre(id, ids)} />
+      </div>
+    );
   return (
     <div>
       <PageHeader title="Στελέχη" sub={sub}>
@@ -35,6 +81,15 @@ export function CadreScreen() {
         >
           {xl ? 'Δημιουργία…' : 'Βγάλε το Excel'}
         </Button>
+        <Button
+          variant="outline"
+          disabled={xlLv || !all.length}
+          why={!all.length ? 'Δεν υπάρχουν στελέχη' : undefined}
+          onClick={exportLeave}
+          data-tip="Νέο Excel: πόσες μέρες άδειας και απαλλαγές μένουν σε κάθε στέλεχος"
+        >
+          {xlLv ? 'Δημιουργία…' : 'Άδειες σε Excel'}
+        </Button>
         <SigsMenu
           form="cadre"
           date={date}
@@ -46,6 +101,7 @@ export function CadreScreen() {
         />
         <Button onClick={() => setEdit({ hk: 'Λοχίες' })}>+ Νέο στέλεχος</Button>
       </PageHeader>
+      {tabs}
       <div className="toolbar">
         <input
           type="search"
@@ -117,22 +173,8 @@ export function CadreScreen() {
         // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="table" as before
         <div className="ptable ptable--roster" role="table" aria-rowcount={rows.length}>
           <div style={{ overflowX: 'auto' }}>
-            <div style={{ minWidth: '840px' }}>
-              {/* biome-ignore lint/a11y/useFocusableInteractive: frozen DOM, the header row is not focusable */}
-              {/* biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="row" as before */}
-              <div className="ptable__head" role="row" style={{ gridTemplateColumns: GRID }}>
-                <span />
-                <span>Α/Α</span>
-                <span>Βαθμός</span>
-                <span>Ο/Σ</span>
-                <span>Επίθετο</span>
-                <span>Όνομα</span>
-                <span>ΑΜ</span>
-                <span>Τηλέφωνο</span>
-                <span>Θέση</span>
-                <span>{'Κατάσταση' + (dateLbl ? ' · ' + dateLbl : '')}</span>
-                <span />
-              </div>
+            <div className="cadre-tbl">
+              {rosterHead(dateLbl, year)}
               {rows.map((c, i) => cadreRow(c, i, m))}
             </div>
           </div>

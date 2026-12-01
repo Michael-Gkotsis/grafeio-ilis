@@ -11,11 +11,22 @@
     <button type="button" class="ui-btn ui-btn--outline" data-tip="Ένα Excel: στελέχη με την κατάσταση της μέρας, όλες οι καταστάσεις από τη μέρα αυτή και μετά, εκτός δύναμης">
       Βγάλε το Excel
     </button>
+    <button type="button" class="ui-btn ui-btn--outline" data-tip="Νέο Excel: πόσες μέρες άδειας και απαλλαγές μένουν σε κάθε στέλεχος">
+      Άδειες σε Excel
+    </button>
     <button type="button" class="ui-btn ui-btn--ghost" data-tip="Υπογραφές: καμία. Βάλε, βγάλε ή άλλαξε σειρά, για αυτή τη φορά ή για πάντα, ή σύρε κεφαλίδα και υπογραφές αλλού πάνω στο χαρτί.">
       Υπογραφές…
     </button>
     <button type="button" class="ui-btn ui-btn--default">
       + Νέο στέλεχος
+    </button>
+  </div>
+  <div class="ui-tabs" role="tablist">
+    <button type="button" role="tab" aria-selected="true">
+      Λίστα
+    </button>
+    <button type="button" role="tab" aria-selected="false">
+      Πρόγραμμα αδειών
     </button>
   </div>
   <div class="toolbar">
@@ -71,8 +82,8 @@
   </div>
   <div class="ptable ptable--roster" role="table" aria-rowcount="1">
     <div style="overflow-x:auto">
-      <div style="min-width:840px">
-        <div class="ptable__head" role="row" style="grid-template-columns:24px 40px 92px 44px minmax(110px,1.4fr) minmax(80px,1fr) 66px 100px minmax(56px,.6fr) minmax(110px,1.4fr) 118px">
+      <div class="cadre-tbl">
+        <div class="ptable__head" role="row" style="grid-template-columns:24px 40px 92px 44px minmax(110px,1.4fr) minmax(80px,1fr) 66px 100px minmax(56px,.6fr) minmax(110px,1.4fr) 66px 62px 118px">
           <span>
           </span>
           <span>
@@ -102,10 +113,16 @@
           <span>
             Κατάσταση
           </span>
+          <span class="cadre-lv" data-tip="Άδειες που μένουν από όσες δικαιούται το 2026">
+            Άδειες
+          </span>
+          <span class="cadre-lv" data-tip="Απαλλαγές που μένουν">
+            Απαλλ.
+          </span>
           <span>
           </span>
         </div>
-        <div class="ptable__row" style="grid-template-columns:24px 40px 92px 44px minmax(110px,1.4fr) minmax(80px,1fr) 66px 100px minmax(56px,.6fr) minmax(110px,1.4fr) 118px" role="row" tabindex="0" draggable="true">
+        <div class="ptable__row" style="grid-template-columns:24px 40px 92px 44px minmax(110px,1.4fr) minmax(80px,1fr) 66px 100px minmax(56px,.6fr) minmax(110px,1.4fr) 66px 62px 118px" role="row" tabindex="0" draggable="true">
           <span class="drag-h" aria-hidden="true" data-tip="Σύρε για να αλλάξεις σειρά (ή Alt+↑/↓)">
             ⠿
           </span>
@@ -144,6 +161,12 @@
             <span class="ui-badge ui-badge--warn" data-tip="Κανονική άδεια · 09/11–11/11 · Απών στην ΗΚΑΙ, στήλη «Κ.Άδ.»">
               Κανονική άδεια · 09/11–11/11
             </span>
+          </span>
+          <span class="cadre-lv num" data-tip="Άδειες που μένουν: 7 από 40 το 2026">
+            7/40
+          </span>
+          <span class="cadre-lv num" data-tip="Απαλλαγές που μένουν">
+            0
           </span>
           <span>
             <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-label="Κατάσταση: ΙΛΧΟΣ ΥΠΟΘΕΤΙΚΟΣ" data-tip="Κατάσταση της ΗΚΑΙ: υπηρεσία, ΕΥ, άδεια, νοσοκομείο…" data-tip-side="left">

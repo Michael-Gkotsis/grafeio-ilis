@@ -5,11 +5,12 @@
 // Covering test: test/cadre.test.ts.
 import { GROUP_NAME, cadreStatusOf, cadreStatusOn, colShort } from '../../../../shared/cadre';
 import { dow } from '../../../../shared/dates';
+import { rangeTxt } from '../../../../shared/cadrePlan';
 import type { Cadre, CadreAbs } from '../../../../shared/domain';
 import { HK } from '../../../../shared/unit';
 import { CADRE_TONE, absRange, cadreStatusBadge } from '../../../entities/person';
 import { Badge, Button } from '../../../shared/ui';
-import { deleteAbs } from '../model/actions';
+import { deleteAbs, deleteNoDuty } from '../model/actions';
 import type { CadreSheetModel } from '../model/useCadreSheet';
 import type { CadreSheetView } from '../model/view';
 
@@ -43,7 +44,7 @@ function absLine(m: CadreSheetModel, lists: CadreSheetView['lists'], a: CadreAbs
 /** The tab: a plain function the sheet calls, not a component (so it adds no render of its own). */
 export function absTab(m: CadreSheetModel, c: Cadre, view: CadreSheetView) {
   const { state, today } = m;
-  const { lists, next, past, month } = view;
+  const { lists, next, past, month, noDuty } = view;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
       <div className="field">
@@ -70,6 +71,29 @@ export function absTab(m: CadreSheetModel, c: Cadre, view: CadreSheetView) {
         <div className="field">
           <span className="field__label">Προηγούμενες</span>
           <ul className="rec">{past.map((a) => absLine(m, lists, a, false))}</ul>
+        </div>
+      )}
+      {noDuty.length > 0 && (
+        <div className="field" data-cadre-noduty="">
+          <span className="field__label">Δεν θέλει υπηρεσία</span>
+          <ul className="rec">
+            {noDuty.map((x) => (
+              <li key={x.id}>
+                <div>
+                  <b>
+                    {dow(x.from)} {rangeTxt(x)}
+                  </b>
+                  <small>
+                    Μόνο για το πρόγραμμα, δεν είναι κατάσταση και δεν μπαίνει στην {HK()}
+                    {x.note ? ' · ' + x.note : ''}
+                  </small>
+                </div>
+                <Button size="sm" variant="ghost" onClick={() => deleteNoDuty(m, x.id)}>
+                  Διαγραφή
+                </Button>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       {month && (

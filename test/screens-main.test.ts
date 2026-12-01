@@ -67,6 +67,7 @@ const NOTE_KEYS = NOTE_FILTERS.map(([filter]) => filter).filter(filter => filter
 const TABS: Case[] = [
   { name: 'people--imer', view: 'people', comp: PeopleScreen, params: { ptab: 'imer' } },
   ...byParam('cadre', 'cadre', CadreScreen, 'filter', ['kol', 'apo', 'inactive']),
+  ...byParam('cadre', 'cadre', CadreScreen, 'cview', ['plan']),
   { name: 'guard--date-today', view: 'guard', comp: GuardScreen, params: { guardDate: H.TODAY } },
   { name: 'guard--skips', view: 'guard', comp: SkipsView as Comp, props: {} },
   { name: 'guard--whodoes', view: 'guard', comp: WhoDoes as Comp, props: { date: H.TOMORROW } },

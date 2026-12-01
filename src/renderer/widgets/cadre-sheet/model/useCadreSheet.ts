@@ -30,7 +30,8 @@ export function useCadreSheet({ cid, list, onMove }: CadreSheetProps) {
   const c: Cadre | undefined = state.cadreList.find((x) => x.id === cid);
   const [tab, setTab] = useState('abs');
   const [edit, setEdit] = useState(false);
-  const [stFor, setStFor] = useState<{ abs?: CadreAbs } | null>(null);
+  const [stFor, setStFor] = useState<{ abs?: CadreAbs; apal?: boolean } | null>(null);
+  const [lvYear, setLvYear] = useState(Number(today.slice(0, 4)));
   const [del, setDel] = useState(false);
   const order: string[] = useMemo(
     () => list || orderedCadre(state.cadreList).map((x) => x.id),
@@ -58,6 +59,8 @@ export function useCadreSheet({ cid, list, onMove }: CadreSheetProps) {
     setEdit,
     stFor,
     setStFor,
+    lvYear,
+    setLvYear,
     del,
     setDel,
     at,

@@ -13,7 +13,7 @@ import fs from 'fs';
 import path from 'path';
 import { dialog, shell } from 'electron';
 import { LockedError, writeAll } from '../../files';
-import type { ISODate } from '../../../shared/dates';
+import { today, type ISODate } from '../../../shared/dates';
 import type { ExportKind } from '../../../shared/api';
 import { cleanHd, hdHeadDate, hdTags, HD_SECTIONS, type HdDoc } from '../../../shared/hd';
 import { headFor } from '../../../shared/docHead';
@@ -53,6 +53,33 @@ export function registerExportsIpc() {
       const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
       shell.openPath(out);
       return { ok: true, file: out, warnings: r.warnings };
+    } catch (e) {
+      return e instanceof LockedError ? { ok: false, error: e.message, locked: true } : fail(e);
+    }
+  });
+  // Cadre leave and exemptions: a NEW file (year, and the member's cid from his card)
+  handle('exportCadreLeave', async (_e, year: number, cid?: string) => {
+    try {
+      const r = await excel().cadreLeaveBook(store.state, Math.floor(+year) || +today().slice(0, 4), today(), cid);
+      const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
+      shell.openPath(out);
+      return { ok: true, file: out, warnings: [] };
+    } catch (e) {
+      return e instanceof LockedError ? { ok: false, error: e.message, locked: true } : fail(e);
+    }
+  });
+  // Cadre leave plan: a NEW file for the month ym; print: the print preview opens instead of Excel
+  handle('exportCadrePlan', async (_e, ym: string, print?: boolean, filter?: string) => {
+    try {
+      const m = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(ym)) ? String(ym) : today().slice(0, 7);
+      const r = await excel().cadrePlanBook(store.state, m, today(), typeof filter === 'string' ? filter : 'all');
+      const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
+      const warnings: string[] = [];
+      if (print) {
+        const p = await printPreview(out);
+        if (!p.ok) warnings.push('Δεν άνοιξε η εκτύπωση: ' + p.error);
+      } else shell.openPath(out);
+      return { ok: true, file: out, warnings };
     } catch (e) {
       return e instanceof LockedError ? { ok: false, error: e.message, locked: true } : fail(e);
     }

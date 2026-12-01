@@ -389,7 +389,7 @@ describe('σύνδεση στην εφαρμογή', () => {
     const soldier = H.renderIn(bw.world, 'people', {}, createElement(PersonSheet as never, { pid: personOf(0).id, onClose: () => {}, onMove: () => {} }));
     expect(tabsOf(soldier)).toEqual(['Στοιχεία', 'Υπηρεσίες', 'Ιστορικό', 'Σημειώσεις', 'Προσωπικά']);   // the 4th is the notes
     const cadreHtml = renderCaseOf(bw, 'cadre-CadreSheet');
-    expect(tabsOf(cadreHtml)).toEqual(['Καταστάσεις', 'Στοιχεία', 'Σημειώσεις', 'Προσωπικά']);
+    expect(tabsOf(cadreHtml)).toEqual(['Καταστάσεις', 'Άδειες και απαλλαγές', 'Στοιχεία', 'Σημειώσεις', 'Προσωπικά']);
     // a side sheet (not the large dialog), over any screen: the app opens it on top of whatever is shown
     expect(cadreHtml).toContain('class="ui-sheet');
     expect(cadreHtml).not.toContain('ui-sheet--lg');

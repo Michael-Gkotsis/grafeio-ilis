@@ -1,0 +1,203 @@
+// «Στελέχη › Πρόγραμμα αδειών» (Michael, 17/11, a sergeant's proposal): cadre members × days of the month.
+// Purpose: `CadrePlanView` shows the status of every day of the month. Drag over the days of one row (or click and Shift+click)
+//   and pick a leave kind, «Απαλλαγή», another status, «Δεν θέλει υπηρεσία», or clear. The month and the filter live in the
+//   nav params `cmonth` and `cpf`.
+// Does NOT: compute the rules (core/cadre/plan.ts, balance.ts) or write by itself (model/usePlanWrite.tsx).
+// Owner layer: renderer/pages/cadre. Why: ported from main (screens/cadrePlan.ts); the grid is the shared `MonthGrid`.
+// Covering test: test/cadre-leave-screens.test.ts, test/cadre-plan.test.ts.
+import { useMemo } from 'react';
+import { monthIndex, monthLabel, planFilters, planRows, shiftMonth } from '../../../../shared/cadrePlan';
+import { HK } from '../../../../shared/unit';
+import { useNav, useStore } from '../../../shared/model';
+import { Button, MonthGrid, Strip, type GridSel } from '../../../shared/ui';
+import { FAM_NAME, type PlanOp } from '../model/planOps';
+import { usePlanRows } from '../model/usePlanRows';
+import { usePlanWrite } from '../model/usePlanWrite';
+import { PlanAskDialog } from './PlanAskDialog';
+import { PlanMenu } from './PlanMenu';
+
+/** Props of `CadrePlanView`. `onOpen` opens the card of a member with the ids of the rows (for the Up/Down walk). */
+export interface CadrePlanViewProps {
+  onOpen: (id: string, ids: string[]) => void;
+}
+
+const LEGEND = (['ka', 'amd', 'leave', 'apal', 'other'] as const).map((fam) => ({
+  cls: 'mg-' + fam,
+  label: FAM_NAME[fam],
+}));
+
+/** The month, the data and the filters read from the state and the nav params. */
+function usePlanData() {
+  const { state, today } = useStore();
+  const nav = useNav();
+  const ym: string = /^\d{4}-\d{2}$/.test(nav.params.cmonth || '') ? nav.params.cmonth : today.slice(0, 7);
+  const filter: string = nav.params.cpf || 'all';
+  const index = useMemo(() => monthIndex(state, ym), [state.cadreAbs, state.cadreNoDuty, state.settings, ym]);
+  const filters = useMemo(() => planFilters(), []);
+  const all = useMemo(() => planRows(state, index, 'all', filters), [state.cadreList, state.settings, index, filters]);
+  const counts = useMemo(
+    () => Object.fromEntries(filters.map((f) => [f.id, planRows(state, index, f.id, filters).length])),
+    [state.cadreList, state.settings, index, filters],
+  );
+  const people = useMemo(
+    () => planRows(state, index, filter, filters),
+    [state.cadreList, state.settings, index, filter, filters],
+  );
+  return { ym, filter, index, filters, all, counts, people };
+}
+
+/** The bar: month arrows, the row filters and the two exports. */
+function PlanBar({ d, w }: { d: ReturnType<typeof usePlanData>; w: ReturnType<typeof usePlanWrite> }) {
+  const { today } = useStore();
+  const nav = useNav();
+  const { ym, filter, filters, counts, people } = d;
+  const go = (n: number) =>
+    nav.set({ cmonth: shiftMonth(ym, n) === today.slice(0, 7) ? undefined : shiftMonth(ym, n) });
+  const noRows = people.length ? undefined : 'Δεν υπάρχουν στελέχη';
+  return (
+    <div className="plan__bar">
+      <div className="plan__month">
+        <Button variant="outline" size="icon" aria-label="Προηγούμενος μήνας" onClick={() => go(-1)}>
+          ‹
+        </Button>
+        <b>{monthLabel(ym)}</b>
+        <Button variant="outline" size="icon" aria-label="Επόμενος μήνας" onClick={() => go(1)}>
+          ›
+        </Button>
+        {ym !== today.slice(0, 7) && (
+          <Button variant="ghost" size="sm" onClick={() => nav.set({ cmonth: undefined })}>
+            Σήμερα
+          </Button>
+        )}
+      </div>
+      <Strip role="group" aria-label="Φίλτρα γραμμών">
+        {filters.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            className="ui-chip"
+            aria-pressed={filter === f.id || (f.id === 'all' && !filters.some((x) => x.id === filter))}
+            onClick={() => nav.set({ cpf: f.id === 'all' ? undefined : f.id })}
+          >
+            {f.label}
+            <span className="cnt">{counts[f.id] || 0}</span>
+          </button>
+        ))}
+      </Strip>
+      <span style={{ flex: 1 }} />
+      <Button
+        variant="outline"
+        disabled={!!w.xl || !people.length}
+        why={noRows}
+        onClick={() => w.exportXl(false)}
+        data-tip="Νέο Excel: το πρόγραμμα αυτού του μήνα (όπως το βλέπεις)"
+      >
+        {w.xl === 'xl' ? 'Δημιουργία…' : 'Βγάλε Excel'}
+      </Button>
+      <Button
+        variant="outline"
+        disabled={!!w.xl || !people.length}
+        why={noRows}
+        onClick={() => w.exportXl(true)}
+        data-tip="Άνοιγμα της εκτύπωσης (A4 οριζόντια, μία σελίδα φάρδος)"
+      >
+        {w.xl === 'print' ? 'Άνοιγμα…' : 'Εκτύπωση'}
+      </Button>
+    </div>
+  );
+}
+
+/** The legend of the colours and the hint under the grid. */
+function PlanLegend() {
+  return (
+    <>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would add border and legend styling to the legend */}
+      <div className="mg-legend" role="group" aria-label="Υπόμνημα">
+        {LEGEND.map((l) => (
+          <span key={l.cls}>
+            <i className={'mg-sw ' + l.cls} />
+            {l.label}
+          </span>
+        ))}
+        <span>
+          <i className="mg-sw mg-no">✕</i>Δεν θέλει υπηρεσία (μόνο για το πρόγραμμα, όχι στην {HK()})
+        </span>
+        <span>
+          <i className="mg-sw mg-we" />
+          ΣΚ
+        </span>
+        <span>
+          <i className="mg-sw mg-hol" />
+          Αργία
+        </span>
+      </div>
+      <p className="mg-hint">
+        Σύρε πάνω στις μέρες ενός στελέχους (ή κλικ και Shift+κλικ) και διάλεξε τι είναι. Οι άδειες γράφονται ως
+        κανονικές καταστάσεις στελεχών ({HK()}, ΣΤΕΛΕΧΗ.xlsx όπως όταν τις βάζεις από την καρτέλα) και κόβουν τις μέρες
+        από το υπόλοιπο.
+      </p>
+    </>
+  );
+}
+
+/** The page body of the «Πρόγραμμα αδειών» view. */
+export function CadrePlanView({ onOpen }: CadrePlanViewProps) {
+  const nav = useNav();
+  const d = usePlanData();
+  const { ym, index, people, all } = d;
+  const w = usePlanWrite(ym, d.filter);
+  const rows = usePlanRows(people, index, Number(ym.slice(0, 4)), onOpen);
+  const menu = (sel: GridSel, close: () => void) => {
+    const c = people.find((x) => x.id === sel.row);
+    if (!c) return null;
+    const from = index.days[sel.from].d;
+    const to = index.days[sel.to].d;
+    const cs = index.cells.get(c.id);
+    const nd = index.noDuty.get(c.id);
+    const days = index.days.slice(sel.from, sel.to + 1);
+    const empty = !days.some((_, k) => cs?.[sel.from + k] || nd?.[sel.from + k]);
+    return (
+      <PlanMenu
+        key={c.id + from + to}
+        pick={{ c, from, to }}
+        empty={empty}
+        go={(op: PlanOp) => w.choose({ c, from, to }, op, close)}
+      />
+    );
+  };
+  return (
+    <div className="plan" data-cadre-plan="">
+      <PlanBar d={d} w={w} />
+      {!all.length ? (
+        <div className="ui-card empty">Δεν υπάρχουν ενεργά στελέχη. Πέρασέ τα από τη «Λίστα».</div>
+      ) : !people.length ? (
+        <div className="ui-card empty">
+          Κανείς δεν ταιριάζει στο φίλτρο.{' '}
+          <Button variant="link" onClick={() => nav.set({ cpf: undefined })}>
+            Δες όλους
+          </Button>
+        </div>
+      ) : (
+        <MonthGrid
+          days={index.days}
+          rows={rows}
+          headLabel="Στελέχη"
+          tailLabel={'Μένουν ' + ym.slice(0, 4)}
+          label={'Πρόγραμμα αδειών ' + monthLabel(ym)}
+          menu={menu}
+        />
+      )}
+      <PlanLegend />
+      {w.ask && (
+        <PlanAskDialog
+          ask={w.ask}
+          onClose={() => w.setAsk(null)}
+          onSave={(a) => {
+            w.setAsk(null);
+            w.write(a.pick, { t: 'state', kind: a.kind }, true);
+          }}
+        />
+      )}
+    </div>
+  );
+}
