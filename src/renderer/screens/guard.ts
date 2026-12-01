@@ -20,6 +20,7 @@ import { roomCfg, blockShape, groupKey, TYPES, KIND_LBL, KIND_NAME, OUTS_FMT, is
 import { cadreCheckTotal } from '../../shared/cadreDuty';
 import { onceKeyOfCadre, onceKeyOfPid } from '../../shared/dutyOnce';
 import { useDutyOnce } from '../dutyOnce';
+import { MonthFillDialog } from './monthFill';
 import { cadreOf, dutyPool, dutyLimitInfo, secondDuty, whyAll, fairKey, isEpop, monthTxt, lastResort, monthStats, dutyMonths, nextFor, swapCheck, capBlock, capCell, capCols, dutyBlock, dutyStats, emptyStat, guardUnavailable, holName, offDayBlock, isHol, outBlock, outRoomsOn, personMap, seatMap, seatPeople, pickPeople, postOf, postsOf, ruleBlock, statusesFrom, outMinOn, dutyMin, DEFAULT_HK_TIME, statusWarn, strengthOf, activePeople, strictKeys, aheadDays } from '../../shared/rules';
 import { addDays, dayName, daysBetween, dm, dmy, dow, parseD, pskDays, weekday, DOW_FULL, DOW_GEN, MONTHS } from '../../shared/dates';
 import { collator, norm } from '../../shared/text';
@@ -324,6 +325,7 @@ export function GuardScreen() {
   const date = nav.params.guardDate || tomorrow; const setDate = (d: string) => nav.set({ guardDate: d });
   const [tab, setTab] = useState('posts'); const [rules, setRules] = useState(false); const [handOpen, setHandOpen] = useState(false);
   // θάλαμοι μόνο για την επόμενη αυτόματη συμπλήρωση (κενό = όλοι)· μετά τη συμπλήρωση ξαναγυρίζει σε όλους
+  const [monthOpen, setMonthOpen] = useState(false);
   const [onlyRooms, setOnlyRooms] = useState<number[]>([]); const [roomsOpen, setRoomsOpen] = useState(false);
   const roomsLbl = onlyRooms.map(n => 'Θ' + n).join(', '); const rTag = onlyRooms.length ? ' · ' + roomsLbl : '';
   const rArg = onlyRooms.length ? { rooms: onlyRooms } : {};
@@ -458,7 +460,7 @@ export function GuardScreen() {
     ${printed && html`<${Alert} tone="info"><span>Βγήκε Excel για αυτή τη μέρα στις <b>${printed}</b>. Αν αλλάξεις κάτι, βγάλ' το ξανά.</span><//>`}
     <div ref=${sentinel} aria-hidden="true"></div>
     <div className=${cx('guard__bar', stuck && 'is-stuck')}><span className="gb-stuck"><b>${dow(date)} ${dm(date)}</b></span><${PhaseSelect} value=${phase} onChange=${(v: Phase) => run({ t: 'setPhase', phase: v })} prefix="ΦΡΟΥΡΑ "/>${empty.length ? html`<${Badge} tone="bad">${empty.length} κενές από ${posts.length}<//>` : html`<${Badge} tone="ok">Πλήρης<//>`}${!locked && empty.length > 0 && html`<${Button} size="sm" variant="outline" className="gb-keep" onClick=${nextEmpty} data-tip="Πάει στην επόμενη κενή θέση και ανοίγει την επιλογή ατόμου (πλήκτρο Ν)">Επόμενη κενή<//>`}
-      <span className="gb-stuck"><${Button} size="sm" disabled=${!!afWhy} why=${afWhy} onClick=${autofill}>Αυτόματη συμπλήρωση${rTag}<//>${hpF.nodeAt('bar')}<${Button} size="sm" variant="outline" disabled=${!!xb} onClick=${exportX}>${xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}<//></span>
+      <span className="gb-stuck"><${Button} size="sm" disabled=${!!afWhy} why=${afWhy} onClick=${autofill}>Αυτόματη συμπλήρωση${rTag}<//><${Button} size="sm" variant="outline" disabled=${!people.length} why=${!people.length ? 'Δεν έχουν μπει στρατιώτες (μενού Στρατιώτες)' : ''} onClick=${() => setMonthOpen(true)} data-tip="Γεμίζει τις κενές θέσεις πολλών ημερών, μία μέρα μετά την άλλη">Συμπλήρωση μήνα…<//>${hpF.nodeAt('bar')}<${Button} size="sm" variant="outline" disabled=${!!xb} onClick=${exportX}>${xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}<//></span>
       <span className="guard__rules">${isHol(state.settings, date) && html`<${Badge} tone="warn" data-tip="Μετρά ως αργία στον έλεγχο υπηρεσιών">Αργία: ${holName(state.settings, date)}<//>`}</span>
       <span className="gb-mon"><span className="gb-mon__lbl" data-tip="Από ποιον μήνα μετρά τις υπηρεσίες (στήλη Είδ./Σύν. και σειρά)">Μετρά:</span><${MonthSelect} m=${mon} width="150px" small=${true}/></span><${Button} variant="outline" size="sm" onClick=${() => setAddOpen(true)} data-tip="Π.χ. σκοπιά, πύλη, ΤΑΕ. Μπαίνει στο έντυπο σε δική της γραμμή.">+ Νέα υπηρεσία<//></div>
     ${clearAsk && html`<${Dialog} role="alertdialog" title=${'Να αδειάσει η ' + dow(date) + ' ' + dm(date) + ';'} onClose=${() => setClearAsk(false)}
@@ -533,6 +535,7 @@ export function GuardScreen() {
     ${preview && html`<${Dialog} size="xl" title=${'Προεπισκόπηση · ' + fileName} description="Είναι το ίδιο αρχείο που βγαίνει στο Excel." onClose=${() => setPreview(false)}
       footer=${html`<${Button} variant="outline" onClick=${() => setPreview(false)}>Κλείσε<//><${PrintButton} kind="froura" date=${date} label="η κατάσταση υπηρεσιών" variant="outline" take=${hpF.take}/>${hpF.nodeAt('pv')}<${Button} disabled=${!!xb} onClick=${exportX}>${xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}<//>`}>${sheet()}<//>`}
     ${once.dialog}
+    ${monthOpen && html`<${MonthFillDialog} onClose=${() => setMonthOpen(false)} onDone=${(before: any, after: any, dates: string[]) => once.ask(before, after, dates)}/>`}
     ${rules && html`<${RulesDialog} onClose=${() => setRules(false)} onTab=${setTab} onFixed=${() => { setTab('posts'); setFixedOpen('ly'); }}/>`}
     ${roomsOpen && html`<${RoomsDialog} value=${onlyRooms} onSave=${setOnlyRooms} onClose=${() => setRoomsOpen(false)}/>`}
     ${fixedOpen && html`<${FixedDialog} block=${fixedOpen} onClose=${() => setFixedOpen(false)}/>`}${addOpen && html`<${AddBlockDialog} onClose=${() => setAddOpen(false)}/>`}
