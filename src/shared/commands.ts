@@ -21,6 +21,7 @@ import { doVehMaint, driverText, kmTxt, numTxt, vehName, withKm } from './vehicl
 import { cleanPerson, dutyCfgOf, serviceOf, syncLinked } from './cadreDuty';
 import { dropPerson, nextPersonId } from './personDelete';
 import { calSeats } from './monthCal';
+import { swapOnce, swapPlan, swapText, type SwapCell } from './swapDuties';
 import { hasTimes, lvStart, mins, normTime, rangeHm, timeNames, timesTxt } from './hours';
 import { fitDeprivations, isDeprivation, punLbl, servedDays } from './punish';
 import { normPos, normRack, normWeapon, weaponKey, WT_CAT } from './weapons';
@@ -157,6 +158,9 @@ export type Command =
   | { t: 'autofillRange'; dates: ISODate[]; rooms?: number[] }
   | { t: 'fillMonth'; days: { date: ISODate; seats: Record<string, number> }[]; cadreList?: Cadre[]; warn?: string[] }
   | { t: 'swapPosts'; date: ISODate; a: string; b: string; force?: string }
+  // «Τράμπα υπηρεσιών» (Michael, 1/12, 7b): δύο κελιά {pid, date, k?} (k = η θέση· χωρίς k = κενό κελί). Δύο υπηρεσίες (ίδια ή άλλη μέρα) ανταλλάσσονται· υπηρεσία + κενό κελί της ΙΔΙΑΣ μέρας περνά στον άλλον.
+  // force = αιτία όταν σπάει κανόνας (όπως η swapPosts)· unlock = ξεκλείδωμα περασμένης μέρας (όπως στις Θέσεις)
+  | { t: 'swapDuties'; a: SwapCell; b: SwapCell; force?: string; unlock?: boolean }
   | { t: 'importRecords'; adds: Omit<Status, 'id'>[]; updates: { id: string; patch: Partial<Status> }[]; deletes?: string[]; source: string; what: string }
   | { t: 'setPeopleFields'; changes: { pid: number; patch: Partial<Pick<Person, 'post' | 'active' | 'notes'>> }[]; source: string; what: string }
   | { t: 'importCaps'; changes: { pid: number; kind: CapKey; reason: string | null }[]; source: string }
@@ -1154,6 +1158,15 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       const pa = g[c.a], pb = g[c.b];
       const guards = { ...s.guards, [c.date]: { ...g, [c.a]: pb, [c.b]: pa } };
       return { state: { ...s, guards }, text: 'Υπηρεσίες ' + dm(c.date) + ': ανταλλαγή ' + shortName(pm.get(pa)!) + ' (' + postTxt(A!) + ') ↔ ' + shortName(pm.get(pb)!) + ' (' + postTxt(B!) + ')' + (chk.soft ? ' (παρά τον κανόνα: ' + chk.soft + '. Αιτία: ' + c.force + ')' : ''), files: ['Υπηρεσίες ' + dm(c.date), 'Έλεγχος υπηρεσιών'] };
+    }
+    case 'swapDuties': {
+      const pl = swapPlan(s, c.a, c.b, ctx.today);
+      if (pl.hard) throw new Error('Δεν γίνεται η τράμπα: ' + pl.hard);
+      if (pl.past.length && !c.unlock) throw new Error('Δεν γίνεται η τράμπα: ' + pl.past.map(dm).join(', ') + ' πέρασε (ξεκλείδωσέ τη πρώτα)');
+      if (pl.soft.length && !c.force?.trim()) throw new Error('Δεν γίνεται η τράμπα: ' + pl.soft.join(' · '));
+      const dutyOnce = swapOnce(s, pl.guards!, pl.moves);
+      const dates = [...new Set([c.a.date, c.b.date])];
+      return { state: { ...s, guards: pl.guards!, ...(dutyOnce !== s.dutyOnce ? { dutyOnce } : {}) }, text: 'Τράμπα υπηρεσιών: ' + swapText(s, pl.moves) + (pl.soft.length ? ' (παρά τον κανόνα: ' + pl.soft.join(' · ') + '. Αιτία: ' + c.force!.trim() + ')' : c.force?.trim() ? ' (Λόγος: ' + c.force.trim() + ')' : ''), files: dates.map(d => 'Υπηρεσίες ' + dm(d)).concat('Έλεγχος υπηρεσιών') };
     }
     case 'autofillRange': {
       // ΠΣΚ: μία μέρα μετά την άλλη, ώστε οι κανόνες (ανάπαυση, νούμερα, ΣΚ) να ισχύουν και ανάμεσά τους
