@@ -1,7 +1,7 @@
 // ΗΚΑΙ, πίσω σελίδα: οι «Αποφάσεις Διοικητή» (3. ΑΔΕΙΕΣ, 4. ΠΟΙΝΕΣ, 5. ΑΙΤΗΣΕΙΣ) ως αριθμημένες προτάσεις, μία ανά γραμμή,
 // «1. …» (Michael, 17/10). Ίδιες γραμμές για την προεπισκόπηση στην οθόνη και για το Excel (main/exports.ts).
 import { addDays, hkDate, hkDay, type ISODate } from './dates';
-import { ADIK_APS_TYPES, ADIK_WORD, OUT_NOTE, hkLvOn, type AppState, type Person, type PersonRequest, type Status } from './domain';
+import { ADIK_APS_TYPES, ADIK_WORD, OUT_NOTE, hkLvOn, lyOff, type AppState, type Person, type PersonRequest, type Status } from './domain';
 import { dutyBlock, personMap, postBy } from './rules';
 import { hkWho, punGroupKey, punText } from './punish';
 import { collator, upper } from './text';
@@ -171,6 +171,7 @@ export const paperLines = (ls: Line[], chars = HK_LINE_CHARS) => ls.reduce((a, l
 export function hkOrgans(s: AppState, d: ISODate): { ly?: number; dy?: number } {
   const g = s.guards[d] || {}; const pm = personMap(s.people); const out: { ly?: number; dy?: number } = {};
   for (const k of ['ly', 'dy'] as const) {
+    if (lyOff(s.settings, k)) continue;   // Λ/Υ ή Δ/Υ ανενεργός ή διαγραμμένος: η γραμμή μένει κενή και ο μόνιμος δεν γράφεται (Michael, 1/12)
     const f = s.settings.fixed?.[k]; const post = postBy(s, k);
     const id = g[k] ?? (f && pm.get(f)?.active && !dutyBlock(live(s), d, f, post, s.settings.lists) ? f : undefined);
     if (id != null) out[k] = id;
