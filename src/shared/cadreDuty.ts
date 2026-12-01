@@ -130,7 +130,7 @@ export function syncLinked(prev: AppState, next: AppState, newId: () => string):
     const k = mine || ks.find(q => guards[x.date]?.[q] == null); if (!k) continue;
     if (!mine) {
       const cd = cadreList.find(y => y.id === x.cid); if (!cd) continue;
-      let pid = cd.pid; if (pid == null) { pid = nextCadrePid(cadreList); cadreList = cadreList.map(y => (y === cd ? { ...cd, pid } : y)); }
+      let pid = cd.pid; if (pid == null) { pid = nextCadrePid(cadreList, next.gone); cadreList = cadreList.map(y => (y === cd ? { ...cd, pid } : y)); }
       guards = { ...guards, [x.date]: { ...(guards[x.date] || {}), [k]: pid } };
     }
     setList(y => (y === x ? { ...y, via: k } : y));

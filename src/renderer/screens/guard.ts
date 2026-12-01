@@ -22,6 +22,7 @@ import { onceKeyOfCadre, onceKeyOfPid } from '../../shared/dutyOnce';
 import { useDutyOnce } from '../dutyOnce';
 import { MonthFillDialog } from './monthFill';
 import { cadreOf, dutyPool, dutyLimitInfo, secondDuty, whyAll, fairKey, isEpop, monthTxt, lastResort, monthStats, dutyMonths, nextFor, swapCheck, capBlock, capCell, capCols, dutyBlock, dutyStats, emptyStat, guardUnavailable, holName, offDayBlock, isHol, outBlock, outRoomsOn, personMap, seatMap, seatPeople, pickPeople, postOf, postsOf, ruleBlock, statusesFrom, outMinOn, dutyMin, DEFAULT_HK_TIME, statusWarn, strengthOf, activePeople, strictKeys, aheadDays } from '../../shared/rules';
+import { goneWithDuty } from '../../shared/personDelete';
 import { addDays, dayName, daysBetween, dm, dmy, dow, parseD, pskDays, weekday, DOW_FULL, DOW_GEN, MONTHS } from '../../shared/dates';
 import { collator, norm } from '../../shared/text';
 import { useRowH } from '../prefs';
@@ -102,7 +103,7 @@ function DutyCheck({ onOpen, m, onHand }: P) {
   }, [state.settings, st]);
   const kindLbl = (k: string) => (k.startsWith('b:') ? everyBlock(state.settings).find(b => 'b:' + b.id === k)?.name || '?' : KIND_LBL[k as DutyKind]);
   // το πλέγμα διαβάζει υπηρεσίες, προσωπικό, καταστάσεις (λόγος απουσίας) και ρυθμίσεις: δεν ξαναχτίζεται για άλλες αλλαγές (π.χ. εξοδούχοι)
-  const grid = useMemo(() => (view === 'grid' ? checkSheet(state, ym, dq.trim() ? new Set(searchPeople(state.people, dq).map(p => p.id)) : undefined) : null), [view, state.guards, state.dutyLog, state.people, state.statuses, state.settings, ym, dq]);
+  const grid = useMemo(() => (view === 'grid' ? checkSheet(state, ym, dq.trim() ? new Set(searchPeople(state.people, dq).map(p => p.id)) : undefined) : null), [view, state.guards, state.dutyLog, state.people, state.gone, state.statuses, state.settings, ym, dq]);
   // επιλογές στηλών υπηρεσιών (λίστα, πλέγμα, Excel): μένουν στις Ρυθμίσεις (checkCols)· ό,τι δεν έχει επιλεγεί μένει όπως ήταν
   const colsCfg = checkColsOf(state.settings);
   const setCols = (v: { onlyUsed?: boolean; forms?: string }) => {
@@ -112,8 +113,8 @@ function DutyCheck({ onOpen, m, onHand }: P) {
   // ταξινόμηση με κλικ στην επικεφαλίδα της στήλης (ξανά κλικ: αντίστροφα)
   const [sk, setSk] = useState<{ k: string; dir: number } | null>(null);
   const val = (r: P, k: string): number | string => (k === 'name' ? r.p.last + ' ' + r.p.first : k === 'total' ? r.d.total : k === 'hol' ? r.d.hol : k === 'last' ? r.d.last || '' : k === 'idle' ? r.idle : k === 'lim' ? (r.lim ? r.lim.n - (+r.lim.limit.split('+')[0]) : -1e9) : r.d.byKind[k] || 0);
-  const rows = useMemo(() => searchPeople(seatPeople(state), dq).map(p => ({ p, d: cadreTotal(p, st.get(p.id) || emptyStat()), idle: idle(p.id), lim: dutyLimitInfo(state, today, p) })).sort((a, b) => { if (sk) { const x = val(a, sk.k), y = val(b, sk.k); const c = typeof x === 'number' ? x - (y as number) : collator.compare(x, y as string); if (c) return c * sk.dir; } // σειρά δικαιοσύνης (Michael, 17/10): πρώτα όσοι έχουν τις περισσότερες μέρες χωρίς υπηρεσία, μετά οι λιγότερες συνολικά, μετά οι λιγότερες αργίες
-    return (hol ? a.d.hol - b.d.hol : 0) || b.idle - a.idle || a.d.total - b.d.total || a.d.hol - b.d.hol || collator.compare(a.p.last, b.p.last); }), [dq, st, hol, state.people, state.cadreList, state.rules, state.cadreDuties, state.cadreDutyOf, state.dutyOnce, state.settings, sk, allSt, today, ym, allM]);
+  const rows = useMemo(() => searchPeople([...seatPeople(state), ...goneWithDuty(state, pid => !!st.get(pid)?.total)], dq).map(p => ({ p, d: cadreTotal(p, st.get(p.id) || emptyStat()), idle: idle(p.id), lim: dutyLimitInfo(state, today, p) })).sort((a, b) => { if (sk) { const x = val(a, sk.k), y = val(b, sk.k); const c = typeof x === 'number' ? x - (y as number) : collator.compare(x, y as string); if (c) return c * sk.dir; } // σειρά δικαιοσύνης (Michael, 17/10): πρώτα όσοι έχουν τις περισσότερες μέρες χωρίς υπηρεσία, μετά οι λιγότερες συνολικά, μετά οι λιγότερες αργίες
+    return (hol ? a.d.hol - b.d.hol : 0) || b.idle - a.idle || a.d.total - b.d.total || a.d.hol - b.d.hol || collator.compare(a.p.last, b.p.last); }), [dq, st, hol, state.people, state.gone, state.cadreList, state.rules, state.cadreDuties, state.cadreDutyOf, state.dutyOnce, state.settings, sk, allSt, today, ym, allM]);
   const limOn = rows.some(r => r.lim);   // «Όριο»: μόνο όταν κάποιος έχει όριο (Michael, 24/11)
   const H = (k: string, l: string, tip?: string) => html`<button type="button" className="chk__sort" data-tip=${tip} aria-sort=${sk?.k === k ? (sk.dir > 0 ? 'ascending' : 'descending') : 'none'} onClick=${() => setSk(sk?.k === k ? { k, dir: -sk.dir } : { k, dir: k === 'name' ? 1 : -1 })}>${l}${sk?.k === k ? (sk.dir > 0 ? ' ▲' : ' ▼') : ''}</button>`;
   const mon = MONTHS[+ym.slice(5) - 1];

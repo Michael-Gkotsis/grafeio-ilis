@@ -1,5 +1,6 @@
 // features/people και features/status: προσωπικό, καρτέλα ατόμου, δήλωση κατάστασης
 import { HeldBlock } from './assets';
+import { DeletePersonDialog } from './personDelete';
 import { RkName, rkFull, rkOn, rkShort } from '../rankName';
 import { HK, UNIT } from '../../shared/unit';
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
@@ -277,9 +278,9 @@ function SaveViewDialog({ onClose, onSave }: P) {
 const SHEET_TABS = [{ value: 'info', label: 'Στοιχεία' }, { value: 'duty', label: 'Υπηρεσίες' }, { value: 'hist', label: 'Ιστορικό' }, { value: 'notes', label: 'Σημειώσεις' }, { value: 'pers', label: 'Προσωπικά' }];
 // list: η λίστα από την οποία άνοιξε η καρτέλα (Δυναμολόγιο με τα φίλτρα του, Οπλισμός, Εξοδούχοι…)· αλλιώς όλοι σε δύναμη αλφαβητικά
 export function PersonSheet({ pid, list, onMove, onClose }: P) {
-  const { state, today, run } = useStore(); const nav = useNav(); const toast = useToast();
+  const { state, today, run, undoMark } = useStore(); const nav = useNav(); const toast = useToast();
   const p = personMap(state.people).get(pid);
-  const [edit, setEdit] = useState(false); const [mv, setMv] = useState(false);
+  const [edit, setEdit] = useState(false); const [mv, setMv] = useState(false); const [delP, setDelP] = useState(false);
   const [fix, setFix] = useState<Status | null>(null);
   const [times, setTimes] = useState<Status | null>(null);
   const [end, setEnd] = useState<Status | null>(null);
@@ -311,7 +312,7 @@ export function PersonSheet({ pid, list, onMove, onClose }: P) {
   return html`<${Sheet} onClose=${onClose} actions=${html`<${SheetNav} at=${at} n=${total} move=${move}/>`} title=${html`<h2 style=${{ fontSize: '18px' }}><${RkName} p=${p} fn=${plainName} keep=${true}/></h2>`} subtitle=${html`<div className="muted" style=${{ fontSize: '13px' }}>του ${p.father || '—'} · ${rkOn() ? '' : rankTxt(p) + ' · '}${unitOf(p, state.settings)}${isUnit(state.settings) && p.sub ? ' · ' + p.sub : ''}${isUnit(state.settings) && p.essos ? ' · ΕΣΣΟ ' + p.essos : ''}${isUnit(state.settings) && p.inOn ? ' · ήρθε ' + dmy(p.inOn) + (p.came ? ' από ' + p.came : '') : ''}${p.active ? '' : ' · ΕΚΤΟΣ ΔΥΝΑΜΗΣ'}</div><div style=${{ marginTop: '6px' }}><${StatusBadge} statuses=${state.statuses} pid=${pid} date=${today} lists=${state.settings.lists}/></div>`}>
     <${TodayAlert} rules=${rules} rem=${rem} onRem=${() => setTab('notes')}/>
     ${hn.length > 0 && html`<div className="healthnote"><b>Σημειώσεις υγείας:</b> ${hn.map(x => noteTxt(x, lists)).join(' · ')}</div>`}
-    <div style=${{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}><${Button} onClick=${() => nav.declare({ pids: [pid] })}>Δήλωσε κατάσταση<//><${Button} variant="outline" onClick=${() => setEdit(true)}>Διόρθωση στοιχείων<//>${isUnit(state.settings) && html`<${Button} variant="outline" onClick=${() => setMv(true)}>Κίνηση…<//>`}</div>
+    <div style=${{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}><${Button} onClick=${() => nav.declare({ pids: [pid] })}>Δήλωσε κατάσταση<//><${Button} variant="outline" onClick=${() => setEdit(true)}>Διόρθωση στοιχείων<//>${isUnit(state.settings) && html`<${Button} variant="outline" onClick=${() => setMv(true)}>Κίνηση…<//>`}<${Button} variant="ghost" onClick=${() => setDelP(true)} data-tip="Φεύγει από την εφαρμογή (όχι «Εκτός δύναμης»)">Διαγραφή…<//></div>
     <${Tabs} value=${tab} onChange=${(t: string) => nav.guard(() => setTab(t))} items=${SHEET_TABS.map(t => ({ ...t, label: t.value === 'duty' ? t.label + ' (' + dd.total + ')' : t.value === 'hist' ? t.label + ' (' + hist.length + ')' : t.value === 'notes' ? notesTabLabel(ng) : t.label }))}/>
     ${tab === 'info' && html`
     <dl className="kv"><dt>Βαθμός</dt><dd>${p.rank || '—'}</dd><dt>Προέλευση</dt><dd>${p.origin || '—'}</dd><dt>Ο/Σ</dt><dd>${p.spec || '—'}</dd><dt>Επίθετο</dt><dd>${p.last || '—'}</dd><dt>Όνομα</dt><dd>${p.first || '—'}</dd><dt>Πατρώνυμο</dt><dd>${p.father || '—'}</dd>
@@ -338,6 +339,7 @@ export function PersonSheet({ pid, list, onMove, onClose }: P) {
     ${tab === 'pers' && html`<${PersonalTab} key=${pid} who=${{ pid }} rec=${p}/>`}
     ${edit && html`<${EditPersonDialog} p=${p} onClose=${() => setEdit(false)}/>`}
     ${mv && html`<${MoveDialog} p=${p} onClose=${() => setMv(false)}/>`}
+    ${delP && html`<${DeletePersonDialog} who=${{ pid }} last=${p.last} onClose=${() => setDelP(false)} onDone=${() => { onClose(); toast({ text: 'Διαγράφηκε: ' + rkShort(p), actions: [undoMark()] }); }}/>`}
     ${times && html`<${LeaveTimesDialog} st=${times} onClose=${() => setTimes(null)}/>`}
     ${end && html`<${LeaveEndDialog} st=${end} onClose=${() => setEnd(null)}/>`}
     ${fix && html`<${StatusFixDialog} st=${fix} onClose=${() => setFix(null)}/>`}
