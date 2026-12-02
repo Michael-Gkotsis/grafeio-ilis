@@ -4,7 +4,7 @@
 // όλα διαβάζονται από υπηρεσίες, καταστάσεις και εξαιρέσεις· οι αλλαγές γίνονται με τις υπάρχουσες εντολές (calMark → outs, setSkip, delSkip).
 import { MONTHS, addDays, type ISODate } from './dates';
 import { blockOn, blocksOf, coversDay, KIND_LBL, platoonsOf, platoonShort, unitOf, type AppState, type BlockDef, type Person, type Post, type Status, type TypeKey } from './domain';
-import { absCode, live, rankTxt, statusLbl } from './ranks';
+import { absCode, listRows, live, moveStays, rankTxt, statusLbl } from './ranks';
 import { bareOf, codeOf } from './codes';
 import { allPosts, capBlock, dutyBlock, dutyIndexOf, dutyLimitInfo, dutyStats, fairKey, guardUnavailable, lastResort, monthStats, postBy, postsOf, postsOn, ruleBlock, secondDuty, stayPos, statusWarn } from './rules';
 import { dayCell, monthPeople } from './dayCell';
@@ -108,6 +108,12 @@ export const withSeat = (s: AppState, date: ISODate, k: string, pid: number | nu
   if (pid) g[k] = pid; else delete g[k];
   return { ...s, guards: { ...s.guards, [date]: g } };
 };
+// «Κίνηση δύναμης…» από το ημερολόγιο (Michael, 2/12): ο δικός σου λόγος κίνησης δεν είναι κατάσταση της δήλωσης· ανοίγει το παράθυρο
+// της κίνησης με τις μέρες της επιλογής (φεύγει την πρώτη, επιστρέφει τη μέρα μετά την τελευταία) και τον πρώτο δικό σου λόγο που μένει σε δύναμη
+export function calMoveInit(s: Pick<AppState, 'settings'>, from: ISODate, to: ISODate): { on: ISODate; back: ISODate; why?: string } {
+  const why = listRows(s.settings.lists, 'moveWhys').find(r => !r.builtin && !r.hidden && moveStays(r.name, s.settings.lists))?.name;
+  return { on: from, back: addDays(to, 1), ...(why ? { why } : {}) };
+}
 export type SeatState = 'ok' | 'warn' | 'here';   // here: είναι ήδη εκεί
 export interface SeatChoice { post: Post; holder: number | null; state: SeatState; why: string; note: string; stayLeft: number }   // stayLeft: μέρες ως το τέλος της περιόδου «Ίδια άτομα» (0 = δεν ισχύει)
 export interface SeatGroup { block: BlockDef; seats: SeatChoice[] }

@@ -35,7 +35,7 @@ import { GUIDE_TITLES } from '../guideTopic';
 import { SourcesAlert } from './srcStatus';
 import { appTitle } from '../../shared/brand';
 import { LeavesTab } from './leaves';
-import { absKeysOf, hkColLabel, kolKeysOf, live, medNote, notesOf, hasNoteKinds, cadreCountRows, hkRowList, isAway, listOf, noDutyOf, rankTxt, statusLbl } from '../../shared/ranks';
+import { absKeysOf, hkColLabel, kolKeysOf, live, medNote, medRecord, notesOf, hasNoteKinds, cadreCountRows, hkRowList, isAway, listOf, noDutyOf, rankTxt, statusLbl } from '../../shared/ranks';
 import { UNIT, hkRowLabel, HK } from '../../shared/unit';
 import { HkHeadCard, HkRowsButton } from './hkrows';
 import { dutyOfficers, orderedCadre } from '../../shared/cadre';
@@ -187,7 +187,7 @@ function RecordList({ mode }: { mode: 'med' | 'pun' }) {
   const y = addDays(today, -1);
   // «Μόνο σημείωση» (Michael, 4/11): δεν μετρά στα Τώρα / Μεταβολές / Έληξαν, έχει τη δική της καρτέλα
   const nl = state.settings.lists; const hasNotes = hasNoteKinds(nl);
-  const isMed = (s: Status) => ['med', 'other'].includes(TYPES[s.type].cat) && !medNote(s, nl);
+  const isMed = (s: Status) => medRecord(s, nl);   // όχι οι λόγοι κίνησης (Michael, 2/12)
   const list = useMemo(() => {
     // αναζήτηση σε όλες τις καρτέλες: όνομα, κωδικός, είδος ποινής, σημείωση, ποιος τιμώρησε, λόγος
     const qq = normGreek(dpq.trim());
