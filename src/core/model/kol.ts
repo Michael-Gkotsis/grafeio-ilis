@@ -17,7 +17,7 @@ export const KOL_DEFAULT_COL = 'yp';
  */
 export const KOL_NO_COL = '-';
 /** The own ΗΚΑΙ columns of the unit (`UserLists.hkCols`), as far as this file needs them. */
-type OwnCols = { hkCols?: { key: string; name: string; grp: string; short?: string }[] };
+type OwnCols = { hkCols?: { key: string; name: string; grp: string; short?: string }[]; stepCol?: string };
 /** Is `k` an own prevented column (group 'kol') that is still in the settings? */
 const ownKol = (k: string | undefined, lists?: OwnCols | null) =>
   !!k && !!lists?.hkCols?.some((x) => x.key === k && x.grp === 'kol' && x.name?.trim());
@@ -52,3 +52,12 @@ export const kolColsOf = (lists?: OwnCols | null): [string, string][] => [
  * «ΗΚΑΙ» column as prevented. One line to change.
  */
 export const STEP_COL = null as string | null;
+/**
+ * «Στήλη ΗΚΑΙ για ΣΤΕΠ» (`lists.stepCol`): a key of the prevented columns (base or own). Missing or invalid (the column
+ * was deleted) = `dflt` (now nowhere).
+ * @decision Michael 18/11
+ */
+export const stepColOf = (lists?: OwnCols | null, dflt: string | null = STEP_COL): string | null => {
+  const c = lists?.stepCol;
+  return c && kolColsOf(lists).some((x) => x[0] === c) ? c : dflt;
+};

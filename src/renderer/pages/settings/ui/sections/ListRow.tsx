@@ -16,9 +16,11 @@ import {
   leaveNameKey,
   type ListRow,
 } from '../../../../../shared/ranks';
+import { PLAN_CODE_MAX, planCode, planCodeSet } from '../../../../../shared/cadrePlan';
 import { upper } from '../../../../../shared/text';
 import { HK } from '../../../../../shared/unit';
 import { Badge, Button, Select, type ValueEvent } from '../../../../shared/ui';
+import { planKeyOf } from '../../model/listsPlans';
 import { STAT_IDS, current, isUsed, rowInfo, usedCount } from '../../model/listsView';
 import type { useLists } from '../../model/useLists';
 import { LeaveTextEdit } from './LeaveTextEdit';
@@ -185,13 +187,34 @@ function hideTip(m: ListsModel, r: ListRow) {
         (id === 'soldierRanks' || id === 'origins' || id === 'specs' ? ' και στο Excel' : '');
 }
 
+// The editor of the code a cadre status gets in the «Πρόγραμμα αδειών» (empty = the automatic code).
+function planCodeInput(m: ListsModel, r: ListRow) {
+  const { id, lists } = m;
+  if (id !== 'cadreAbs' || r.hidden) return null;
+  const k = planKeyOf(r, lists);
+  return (
+    <input
+      key={r.name + '|' + planCodeSet(lists, k)}
+      className="ui-input"
+      style={{ width: '90px' }}
+      maxLength={PLAN_CODE_MAX}
+      aria-label={'Κωδικός στο Πρόγραμμα αδειών: ' + r.name}
+      data-tip="Ο σύντομος κωδικός της κατάστασης στο Πρόγραμμα αδειών (οθόνη και Excel). Κενό = αυτόματος"
+      placeholder={planCode(k, { lists: { ...lists, planCodes: undefined }, cadreLeave: m.cadreLeave }).code}
+      defaultValue={planCodeSet(lists, k)}
+      onBlur={(e: FocusEvent<HTMLInputElement>) => m.setPlanCode(r, e.target.value)}
+      onKeyDown={blurOnEnter}
+    />
+  );
+}
+
 // «Απόκρυψη» for a basic item or one somebody has; «✕» for an own item nobody has.
 function hideOrRemove(m: ListsModel, r: ListRow) {
   const { id, used } = m;
-  if (id === 'medKinds' && r.builtin)
+  if ((id === 'medKinds' || id === 'moveWhys') && r.builtin)
     return (
       <span className="muted" style={{ fontSize: '12px' }}>
-        βασικός τύπος
+        {id === 'moveWhys' ? 'βασικός λόγος' : 'βασικός τύπος'}
       </span>
     );
   if (r.builtin || isUsed(used, id, r))
@@ -304,6 +327,7 @@ export function listRow(m: ListsModel, r: ListRow) {
       {r.builtin ? <Badge tone="outline">βασικό</Badge> : <Badge tone="info">δικό σου</Badge>}
       {rowEditor(m, r)}
       {id === 'subUnits' && !r.builtin && subUnitTools(m, r)}
+      {planCodeInput(m, r)}
       <span style={{ flex: 1 }} />
       {id !== 'siUnarmed' && holdersButton(m, r)}
       {hideOrRemove(m, r)}

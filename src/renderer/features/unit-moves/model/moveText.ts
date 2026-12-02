@@ -1,5 +1,5 @@
 // The texts of the moves of strength (unit mode): reasons, one line per move, and what a move will do.
-// Purpose: `WHYS`/`WHY_LBL` (the reason buttons), `moveTxt` (one line of the history), `moveInfo` (the note under
+// Purpose: `WHY_LBL` (the labels of the base reasons), `moveTxt` (one line of the history), `moveInfo` (the note under
 //   the form), `moveToast`.
 // Does NOT: apply a move (core/commands/handlers/unitMoves.ts) or show anything.
 // Owner layer: renderer/features/unit-moves. Why: the dialog and the history show the same lines.
@@ -8,8 +8,6 @@ import { addDays, dm, dmy, type ISODate } from '../../../../shared/dates';
 import type { Move } from '../../../../shared/domain';
 import { HK } from '../../../../shared/unit';
 
-/** The reasons of a move out, as stored (capitals). */
-export const WHYS = ['ΜΕΤΑΘΕΣΗ', 'ΑΠΟΣΠΑΣΗ', 'ΑΠΟΛΥΣΗ', 'ΑΛΛΟ'];
 /** The button labels of the reasons (with accents). */
 export const WHY_LBL: Record<string, string> = {
   ΜΕΤΑΘΕΣΗ: 'Μετάθεση',

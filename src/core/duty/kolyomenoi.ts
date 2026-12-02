@@ -11,7 +11,7 @@ import { activePeople } from './indexes';
 import { statusesAt } from './presence';
 import { hkMin } from './statuses';
 import { dutyColsOn, kolMinus, kolStarted, soldierCol, stepOn } from './svcCol';
-import { kolColOf, kolColsOf, STEP_COL } from '../model/kol';
+import { kolColOf, kolColsOf, STEP_COL, stepColOf } from '../model/kol';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import type { Status } from '../model/status';
@@ -72,7 +72,7 @@ export function kolView(s: AppState, date: ISODate, at = hkMin(s.rules)): KolVie
       man.push({
         p,
         st: k,
-        col: sp ? STEP_COL || '' : k.type === 'LEAVE' ? leaveCol(k.kind, s.settings.lists) : kolColOf(k, s.settings.lists),
+        col: sp ? stepColOf(s.settings.lists, STEP_COL) || '' : k.type === 'LEAVE' ? leaveCol(k.kind, s.settings.lists) : kolColOf(k, s.settings.lists),
         minus: !!(k.minus || sp || k.type === 'LEAVE'),
       });
   }

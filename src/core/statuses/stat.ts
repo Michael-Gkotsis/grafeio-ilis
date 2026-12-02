@@ -156,7 +156,7 @@ export function statSummary(
     );
   const r = statRowOf(s, lists);
   const bs = blocks.filter((b) => b.kind !== 'ly' && !b.hidden);
-  if (!r || !bs.length) return effects(TYPES[s.type]);
+  if (!r || !bs.length) return effects(TYPES[s.type], lists);
   const of = (v: StatCell) => bs.filter((b) => statCellOf(lists, r.type, r.own, b).v === v).map((b) => b.name);
   const no = of('no'),
     last = of('last');

@@ -10,7 +10,8 @@ import type { Move, Person } from '../../../../shared/domain';
 import { RkName, rkShort } from '../../../entities/person';
 import { useStore } from '../../../shared/model';
 import { Alert, Button, DateField, Dialog, Segmented, Why, useToast, type ValueEvent } from '../../../shared/ui';
-import { WHYS, WHY_LBL, moveInfo, moveToast, moveTxt } from '../model/moveText';
+import { WHY_LBL, moveInfo, moveToast, moveTxt } from '../model/moveText';
+import { rememberWhy, useMoveWhy } from '../model/useMoveWhy';
 import { MovesHistory } from './MovesHistory';
 
 /** Props of `MoveDialog`. */
@@ -25,20 +26,32 @@ const DIRS = [
 ];
 
 /** The «Λόγος» buttons, with a text box for «Άλλο…». */
-function WhyField(a: { why: string; setWhy: (v: string) => void; other: string; setOther: (v: string) => void }) {
+function WhyField({ w }: { w: ReturnType<typeof useMoveWhy> }) {
   return (
     <div className="field">
       <span className="field__label">Λόγος</span>
-      <Segmented value={a.why} onChange={a.setWhy} items={WHYS.map((w) => ({ value: w, label: WHY_LBL[w] }))} />
-      {a.why === 'ΑΛΛΟ' && (
-        <input
-          className="ui-input"
-          aria-label="Λόγος"
-          data-autofocus=""
-          placeholder="π.χ. ΝΟΣΟΚΟΜΕΙΟ"
-          value={a.other}
-          onChange={(e) => a.setOther(e.target.value)}
-        />
+      <Segmented value={w.why} onChange={w.setWhy} items={w.whys.map((x) => ({ value: x, label: WHY_LBL[x] || x }))} />
+      {w.why === 'ΑΛΛΟ' && (
+        <>
+          <input
+            className="ui-input"
+            aria-label="Λόγος"
+            data-autofocus=""
+            placeholder="π.χ. ΝΟΣΟΚΟΜΕΙΟ"
+            value={w.other}
+            onChange={(e) => w.setOther(e.target.value)}
+          />
+          <label className="ui-checkrow">
+            <input
+              type="checkbox"
+              className="ui-check"
+              checked={w.remember}
+              disabled={w.known}
+              onChange={(e) => w.setRemember(e.target.checked)}
+            />{' '}
+            {w.known ? 'Υπάρχει ήδη στη λίστα «Λόγοι κίνησης»' : 'Πρόσθεσέ το στη λίστα «Λόγοι κίνησης»'}
+          </label>
+        </>
       )}
     </div>
   );
@@ -105,16 +118,15 @@ function WhenFields(a: {
  * @decision Michael 13/11: a move on a later day waits and applies by itself on that day.
  */
 export function MoveDialog({ p, onClose }: MoveDialogProps) {
-  const { run, today } = useStore();
+  const { state, run, today } = useStore();
   const toast = useToast();
+  const w = useMoveWhy(state);
+  const { reason } = w;
   const pend = (p.moves || []).filter((m: Move) => !m.done);
   const [dir, setDir] = useState<'out' | 'in'>(p.active ? 'out' : 'in');
-  const [why, setWhy] = useState('ΜΕΤΑΘΕΣΗ');
-  const [other, setOther] = useState('');
   const [where, setWhere] = useState('');
   const [on, setOn] = useState<ISODate>(today);
   const [back, setBack] = useState('');
-  const reason = why === 'ΑΛΛΟ' ? other.trim() : why;
   const miss =
     dir === 'out' && !reason
       ? 'Λείπει: Λόγος'
@@ -124,7 +136,10 @@ export function MoveDialog({ p, onClose }: MoveDialogProps) {
   const save = async () => {
     const out = dir === 'out';
     const move = { pid: p.id, dir, why: out ? reason : undefined, where: where.trim() || undefined, on };
-    if (!(await run({ t: 'addMove', ...move, back: out && back ? back : undefined }, false))) return;
+    const ok = await run({ t: 'addMove', ...move, back: out && back ? back : undefined }, false);
+    if (!ok) return;
+    // a reason written under «Άλλο…» that the list «Λόγοι κίνησης» keeps
+    if (out && w.why === 'ΑΛΛΟ' && w.remember && reason && !w.known) await run(rememberWhy(state, reason), false);
     toast({ text: rkShort(p) + moveToast(dir, on, today) });
     onClose();
   };
@@ -144,7 +159,7 @@ export function MoveDialog({ p, onClose }: MoveDialogProps) {
       <div className="field">
         <Segmented value={dir} onChange={setDir} items={DIRS} />
       </div>
-      {dir === 'out' && <WhyField why={why} setWhy={setWhy} other={other} setOther={setOther} />}
+      {dir === 'out' && <WhyField w={w} />}
       <WhenFields {...{ dir, today, where, setWhere, on, setOn, back, setBack }} />
       <div className="note">{moveInfo(dir, on, back, today)}</div>
       {pend.length > 0 && (

@@ -8,7 +8,7 @@
 // @decision Michael 17/10: penalties take effect at once, without approval (noPending).
 // Covering tests: test/status-fix.test.ts, test/kolyomenoi.test.ts, test/rules.test.ts.
 import type { ISODate } from '../lib/dates';
-import { STEP_COL, kolColName } from './kol';
+import { kolColName, stepColOf } from './kol';
 
 /** Key of a status kind. */
 export type TypeKey =
@@ -152,13 +152,15 @@ export const ADIK_WORD: Record<string, string> = { AGN: 'ΑΓΝΟΙΑ', LIP: 'Λ
 /** All status keys, in table order. */
 export const TYPE_KEYS = Object.keys(TYPES) as TypeKey[];
 /** The effects of a kind as one screen line («Απών · Καμία υπηρεσία · …»). */
-export const effects = (t: TypeDef) =>
+export const effects = (t: TypeDef, lists?: Parameters<typeof stepColOf>[0]) =>
   [
     t.away && 'Απών',
     t.noDuty ? 'Καμία υπηρεσία' : t.noArmed && 'Όχι σε ένοπλη θέση',
     !t.noDuty && t.light && 'Όχι μαγειρεία, σκοπιά μόνο αν δεν υπάρχει άλλος',
     t.noOut && 'Δεν βγαίνει έξοδο',
-    t.kolAuto && 'Κωλυόμενος' + (STEP_COL ? ' (ΗΚΑΙ: ' + kolColName(STEP_COL) + ')' : ' (δεν μετρά σε στήλη της ΗΚΑΙ)'),
+    t.kolAuto &&
+      'Κωλυόμενος' +
+        (stepColOf(lists) ? ' (ΗΚΑΙ: ' + kolColName(stepColOf(lists)!, lists) + ')' : ' (δεν μετρά σε στήλη της ΗΚΑΙ)'),
     t.cat === 'kol' && 'Έξοδος και ΗΚΑΙ όπως τα ορίζεις στη δήλωση',
   ]
     .filter(Boolean)

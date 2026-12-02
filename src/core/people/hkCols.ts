@@ -13,6 +13,7 @@ import type { BlockDef } from '../model/duty';
 import type { HkColDef, UserLists } from '../model/lists';
 import type { Settings } from '../model/settings';
 import type { AppState } from '../model/state';
+import { TYPES } from '../model/status';
 import { HK_A, HK_K, hkColsOf, HK_COLS_MAX } from './hkRows';
 import { itemKey } from './ranks';
 
@@ -72,6 +73,14 @@ function dropRefs(s: AppState, gone: HkColDef[], lists: UserLists): { state: App
   if (cd?.groups?.some(x => x.services?.some(v => v.hkCol && g.has(v.hkCol)))) {
     st.cadreDuty = { ...cd, groups: cd.groups.map(x => ({ ...x, services: (x.services || []).map(v => { if (!v.hkCol || !g.has(v.hkCol)) return v; svc.push(v.name); return { ...v, hkCol: g.get(v.hkCol)!.grp === 'abs' ? 'ka' : 'yp' }; }) })) };
   }
+  // «Στήλη ΗΚΑΙ ανά κατάσταση» and the ΣΤΕΠ column (Settings) go back to the default
+  const typeFell: string[] = [];
+  if (lists.stepCol && g.has(lists.stepCol)) { delete lists.stepCol; typeFell.push('ΣΤΕΠ'); }
+  if (lists.typeCols) {
+    const tc = { ...lists.typeCols };
+    for (const k of Object.keys(tc) as (keyof typeof tc)[]) if (tc[k] && g.has(tc[k]!)) { delete tc[k]; typeFell.push(TYPES[k].label); }
+    if (Object.keys(tc).length) lists.typeCols = tc; else delete lists.typeCols;
+  }
   let stN = 0;
   const statuses = s.statuses.some(x => x.hkCol && g.has(x.hkCol)) ? s.statuses.map(x => { if (!x.hkCol || !g.has(x.hkCol)) return x; stN++; const { hkCol, ...r } = x; return r; }) : s.statuses;
   const uniq = (l: string[]) => [...new Set(l)];
@@ -79,6 +88,7 @@ function dropRefs(s: AppState, gone: HkColDef[], lists: UserLists): { state: App
   if (leave.length) fell.push('τα είδη άδειας ' + join(uniq(leave)) + ' (στις Κανονικές)');
   if (cadreAbs.length) fell.push('οι απουσίες στελεχών ' + join(uniq(cadreAbs)));
   if (svc.length) fell.push('οι υπηρεσίες στελεχών ' + join(uniq(svc)));
+  if (typeFell.length) fell.push('η στήλη ανά κατάσταση ' + join(typeFell));
   if (stN) fell.push(stN === 1 ? 'μία δήλωση κωλυόμενου' : stN + ' δηλώσεις κωλυόμενου');
   return { state: { ...s, statuses, settings: st }, fell };
 }

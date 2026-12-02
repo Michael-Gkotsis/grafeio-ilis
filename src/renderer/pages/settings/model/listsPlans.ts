@@ -9,6 +9,7 @@ import type { TypeKey } from '../../../../shared/domain';
 import { normGreek, upper } from '../../../../shared/text';
 import {
   LEAVE_NO_COL,
+  cadreAbsOf,
   itemKey,
   leaveNameKey,
   weaponBack,
@@ -18,6 +19,7 @@ import {
   type ListRow,
   type UserLists,
 } from '../../../../shared/ranks';
+import { planCodeSet } from '../../../../shared/cadrePlan';
 import { punAcc } from '../../../../shared/punish';
 import { HK } from '../../../../shared/unit';
 import { codeOk, keyOf, optLbl, type Pick } from './listsView';
@@ -184,6 +186,24 @@ export function codeChange(lists: UserLists, id: ListId, r: ListRow, v: string):
   if (c === (r.code || '')) return null;
   if (!codeOk(c)) return { ok: false, error: 'Ο κωδικός του «' + r.name + '» θέλει τελεία ή κάθετο, π.χ. Ε.Γ.' };
   return { ok: true, change: setRowChange(lists, id, r, 'code', c, c ? 'κωδικός ' + c : 'κωδικός του βασικού') };
+}
+/** The key of a cadre status in `lists.planCodes`: the base status id, or the name of an own one. */
+export const planKeyOf = (r: ListRow, lists: UserLists): string => cadreAbsOf(r.name, lists)?.[0] || r.name;
+/**
+ * The «Κωδικός στο Πρόγραμμα αδειών» box of a cadre status; empty = the automatic code. `null`: nothing changed.
+ * @see test/audit-1811-phase5.test.ts
+ */
+export function planCodeChange(lists: UserLists, r: ListRow, v: string): ListChange | null {
+  const k = planKeyOf(r, lists);
+  const c = planCodeSet({ planCodes: { [k]: v } }, k);
+  if (c === planCodeSet(lists, k)) return null;
+  const all = { ...(lists.planCodes || {}) };
+  if (c) all[k] = c;
+  else delete all[k];
+  const next: UserLists = { ...lists };
+  if (Object.keys(all).length) next.planCodes = all;
+  else delete next.planCodes;
+  return { next, text: r.name + ': κωδικός στο Πρόγραμμα αδειών ' + (c ? '«' + c + '»' : 'αυτόματος') };
 }
 /** The «Λόγος εισαγωγής» box of an own weapon exit reason. `null`: nothing changed. */
 export function backChange(lists: UserLists, id: ListId, r: ListRow, v: string): ListChange | null {
