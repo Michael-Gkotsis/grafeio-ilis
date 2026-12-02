@@ -9,6 +9,7 @@
 //   home.
 // Covering tests: test/rules.test.ts, test/rules-fixes.test.ts, test/rules-options.test.ts, test/duty-fuzz.test.ts.
 import { addDays, dm, type ISODate, parseD } from '../lib/dates';
+import { cadreOnlyOf } from './cadreOnly';
 import { seatBlock } from './cadreSeat';
 import { dutyIndexOf, monthBlock, seatlessOn } from './dutyIndex';
 import { limitBlock } from './dutyLimit';
@@ -37,6 +38,8 @@ export function ruleBlock(
   idx?: Map<number, Set<ISODate>>,
   k?: string | null,
 ): string | null {
+  // @decision Michael 24/11: a «Μόνο στελέχη» post takes a soldier only with a reason (by hand)
+  if (pid > 0 && k && cadreOnlyOf(s.settings).has(k)) return 'Υπηρεσία μόνο για στελέχη';
   const lim = monthBlock(s, date, pid, idx);
   if (lim) return lim;
   const c = pid < 0 ? cadreOf(s, pid) : undefined;

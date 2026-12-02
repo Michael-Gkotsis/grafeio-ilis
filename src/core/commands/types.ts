@@ -69,7 +69,7 @@ export type Command =
   // Duties of the cadre (core/cadre/duty*.ts): one (with id: a change), many at once (auto-fill: adds and deletes), options per member (null: clear)
   | { t: 'saveCadreDuty'; duty: Omit<CadreDuty, 'id'> & { id?: string } }
   | { t: 'deleteCadreDuty'; id: string }
-  | { t: 'setCadreDuties'; add: Omit<CadreDuty, 'id'>[]; del: string[]; text: string }
+  | { t: 'setCadreDuties'; add: Omit<CadreDuty, 'id'>[]; del: string[]; text: string; seats?: { date: ISODate; k: string; cid: string }[] }
   | { t: 'setCadreDutyOf'; cid: string; person: CadreDutyPerson | null }
   // Register of weapons and material (core/assets): id = a real record, or base = the virtual row (from the people list) that becomes a record with the first change
   | { t: 'saveAsset'; asset: Omit<Asset, 'id'> & { id?: string }; date: ISODate }
@@ -176,6 +176,9 @@ export type Command =
       shift?: ShiftDef | null;
       armWeapon?: 'own' | 'post';
       hkCol?: string;
+      who?: 'cadre' | 'soldiers';
+      cadreGroup?: string;
+      cadreAs?: string;
     }
   // nums/per (Michael, 4/11): numbers and people per number; the old n = nums. armed/hidden/armWeapon change from here
   // too (not in Λ/Υ-Δ/Υ)
@@ -196,6 +199,9 @@ export type Command =
       hidden?: boolean;
       hkCol?: string;
       armWeapon?: 'own' | 'post';
+      who?: 'cadre' | 'soldiers';
+      cadreGroup?: string;
+      cadreAs?: string;
     }
   | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon'>> }
   | { t: 'autofillRange'; dates: ISODate[]; rooms?: number[] }

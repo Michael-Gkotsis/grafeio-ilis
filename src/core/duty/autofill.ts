@@ -7,7 +7,9 @@
 // Covering tests: test/fill-repair.test.ts, test/duty-fuzz.test.ts, test/golden-outputs.test.ts.
 import { dm, type ISODate } from '../lib/dates';
 import { balanceNums, fillAfterHoliday, repair, secondPass, strictTopUp } from './autofillRepair';
+import { fillCadreOnly } from './autofillCadre';
 import { fillOverLimit, limitPlan, type OverMap, withoutOver } from './autofillLimit';
+import { type CadreFiller, soldierPosts } from './cadreOnly';
 import { alreadyOn, guardUnavailable } from './dutyCheck';
 import { dutyIndexOf, monthBlock } from './dutyIndex';
 import { withLimitGate } from './dutyLimit';
@@ -19,11 +21,21 @@ import { fixedIds, postsOf } from './posts';
 import { candidates } from './rotation';
 import { STRICT_SK, strictKeys, strictPick, strictTier } from './strictUnarmed';
 import { duringAutoFill, duringSecondPass, secondDuty, twoMode } from './twoPerDay';
+import type { Cadre } from '../model/cadreRecord';
 import type { Post } from '../model/duty';
 import type { Guards } from '../model/dutyRules';
 import { shortName } from '../model/person';
 import type { AppState } from '../model/state';
 import { live } from '../people/kinds';
+
+/** The result of a fill: the new day, how many were filled, the empty posts, the warnings; `cadreList` when a member got a seat number. */
+export interface FillResult {
+  guards: Guards;
+  n: number;
+  empty: string[];
+  warn: string[];
+  cadreList?: Cadre[];
+}
 
 /**
  * Fills the empty posts of a day with the fairness order and the rules. Returns the new day, how many were filled, the
@@ -36,15 +48,18 @@ import { live } from '../people/kinds';
  * 4. Rotation of the services (`rotate`): among the ones whose turn it is today, whoever owes this service. Then: fewer
  * times in the same kind of post.
  * 5. Tie: a draw with the date as a fixed seed (same day, same suggestion, not alphabetical).
+ * 6. The «Μόνο στελέχη» posts (Michael 24/11) are never taken by soldiers: `filler` (core/cadre/dutyFill.ts `fillSeats`) fills
+ * them in the same run, and a member who has no seat number yet gets one (`cadreList` in the result).
  */
 export function fillDay(
   s: AppState,
   date: ISODate,
   rooms?: readonly number[] | null,
-): { guards: Guards; n: number; empty: string[]; warn: string[] } {
+  filler?: CadreFiller,
+): FillResult {
   // the limit of duties (Michael 24/11): who reached it stays out while somebody else exists
   const { over, counts } = limitPlan(s, date);
-  return duringAutoFill(() => withLimitGate(date, counts, () => fillOne(s, date, rooms, over)));
+  return duringAutoFill(() => withLimitGate(date, counts, () => fillOne(s, date, rooms, over, filler)));
 }
 
 /**
@@ -56,7 +71,8 @@ function fillOne(
   date: ISODate,
   rooms: readonly number[] | null | undefined,
   over: OverMap,
-): { guards: Guards; n: number; empty: string[]; warn: string[] } {
+  filler?: CadreFiller,
+): FillResult {
   const g: Record<string, number> = { ...(s.guards[date] || {}) };
   // its own copy of the calendar, where only the day changes (not a new copy of the whole year for every post)
   const wg: Guards = { ...s.guards, [date]: { ...g } };
@@ -85,7 +101,7 @@ function fillOne(
     if (own.has(id)) idx.get(id)!.delete(date);
   };
   const skNone = new Set<string>();
-  const posts = postsOf(s.settings);
+  const posts = soldierPosts(s.settings);
   const put = (k: string, id: number) => {
     g[k] = id;
     n++;
@@ -126,8 +142,9 @@ function fillOne(
   // unit mode: a 2nd duty for someone who already has one today, only for posts left empty (all got one first)
   if (twoMode(s) !== 'never')
     n += duringSecondPass(() => secondPass(s, date, g, mine, order, people, fair, idx, fixed, strict, mark));
-  const { empty, warn } = emptyAndWarn(s, date, g, mine, order, skNone, [...fixedWarn, ...holWarn, ...lim.warn]);
-  return { guards: { ...s.guards, [date]: g }, n, empty, warn };
+  const co = fillCadreOnly(s, date, g, rooms, filler);
+  const { empty, warn } = emptyAndWarn(s, date, g, mine, order, skNone, [...fixedWarn, ...holWarn, ...lim.warn, ...co.warn]);
+  return { guards: { ...s.guards, [date]: g }, n: n + co.n, empty: [...empty, ...co.empty], warn, ...(co.cadreList ? { cadreList: co.cadreList } : {}) };
 }
 
 /**

@@ -11,6 +11,8 @@ import type { AppState } from '../../model/state';
 import type { CadreDuty } from '../../model/cadreRecord';
 import { rankTxt } from '../../people/ranks';
 import { cleanPerson, dutyCfgOf, serviceOf } from '../../cadre/dutyCfg';
+import { nextCadrePid } from '../../duty/indexes';
+import { postBy } from '../../duty/posts';
 import type { CommandOf, Ctx, Result } from '../types';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -74,6 +76,27 @@ export function handleDeleteCadreDuty(s: AppState, c: CommandOf<'deleteCadreDuty
     files: sv?.svc.hkCol ? [HK()] : [],
   };
 }
+/**
+ * The posts of the «Μόνο στελέχη» services (Michael 24/11): written into the duties of the soldiers like a pick by hand, only into
+ * empty posts; a member who has no seat number yet gets one. Returns the new calendar, the new list and the days that changed.
+ */
+function putSeats(s: AppState, seats: { date: string; k: string; cid: string }[]) {
+  let guards = s.guards;
+  let cadreList = s.cadreList;
+  const days = new Set<string>();
+  for (const x of seats) {
+    const cd = cadreList.find((y) => y.id === x.cid);
+    if (!cd || !postBy(s, x.k) || !ISO.test(x.date) || guards[x.date]?.[x.k]) continue;
+    let pid = cd.pid;
+    if (pid == null) {
+      pid = nextCadrePid(cadreList);
+      cadreList = cadreList.map((y) => (y === cd ? { ...cd, pid } : y));
+    }
+    guards = { ...guards, [x.date]: { ...(guards[x.date] || {}), [x.k]: pid } };
+    days.add(x.date);
+  }
+  return { guards, cadreList, days };
+}
 /** Handler of the command `setCadreDuties`: many additions and deletions at once (the auto-fill). */
 export function handleSetCadreDuties(s: AppState, c: CommandOf<'setCadreDuties'>, ctx: Ctx): Result {
   const dels = new Set(c.del);
@@ -97,15 +120,16 @@ export function handleSetCadreDuties(s: AppState, c: CommandOf<'setCadreDuties'>
     if (dup >= 0 && dup < list.length) list[dup] = { ...duty, id: list[dup].id };
     else if (dup < 0) adds.push(duty);
   }
-  if (!dels.size && !adds.length) throw new Error('Δεν υπάρχει αλλαγή');
+  const sd = putSeats(s, c.seats || []);
+  if (!dels.size && !adds.length && !sd.days.size) throw new Error('Δεν υπάρχει αλλαγή');
   const hk = [
     ...c.add.map((d) => d.svc),
     ...(s.cadreDuties || []).filter((y) => dels.has(y.id)).map((y) => y.svc),
   ].some((id) => serviceOf(cfg, id)?.svc.hkCol);
   return {
-    state: { ...s, cadreDuties: [...list, ...adds] },
+    state: { ...s, cadreDuties: [...list, ...adds], ...(sd.days.size ? { guards: sd.guards, cadreList: sd.cadreList } : {}) },
     text: 'Υπηρεσίες στελεχών: ' + c.text,
-    files: hk ? [HK()] : [],
+    files: [...(hk || sd.days.size ? [HK()] : []), ...[...sd.days].sort().map((d) => 'Υπηρεσίες ' + dm(d))],
   };
 }
 /** Handler of the command `setCadreDutyOf`: the options of a member (null clears them). */

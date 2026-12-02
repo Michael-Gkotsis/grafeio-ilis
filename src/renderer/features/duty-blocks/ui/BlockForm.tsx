@@ -8,6 +8,7 @@ import { MAX_NUMS, MAX_PER } from '../../../../shared/domain';
 import { HoursField, type HoursMode, type ShiftForm } from '../../../common';
 import { Alert, GoLink, RangeField, Select, type ValueEvent } from '../../../shared/ui';
 import type { BlockFormState } from '../model/useBlockForm';
+import { WhoField } from './WhoField';
 import { HK_A, OWN_COL_TAG, SVC_KOL_COLS, svcDefault, type HkColDef } from '../../../../shared/ranks';
 import { GR, clampCount, shapeInfo } from '../model/view';
 
@@ -341,6 +342,7 @@ export function BlockForm({ form, id }: BlockFormProps) {
       {nameRow(form, id)}
       {shapePreview(form, info)}
       {boxHints(form, info)}
+      <WhoField form={form} id={id} />
       <HoursField
         id={id}
         mode={f.mode}

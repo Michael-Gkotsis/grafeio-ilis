@@ -43,7 +43,8 @@ function blockRow(m: BlocksModel, b: BlockDef) {
           {shapeText(b)}
           {' · '}
           {stateWord(b)}
-          {b.custom ? ' · δική σου' : ''} · κωδικοί {codesText(ps)}
+          {b.custom ? ' · δική σου' : ''}
+          {b.who === 'cadre' ? ' · μόνο στελέχη' : ''} · κωδικοί {codesText(ps)}
         </small>
       </span>
       <label className="ui-checkrow" data-tip={activeTip(b)}>
