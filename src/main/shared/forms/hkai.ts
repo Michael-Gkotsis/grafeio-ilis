@@ -14,6 +14,7 @@ import { hkDate, type ISODate } from '../../../shared/dates';
 import { norm } from '../../../shared/text';
 import {
   hkOrgans,
+  hkaiAdikLines,
   hkaiDiaLines,
   hkaiEgrLines,
   hkaiLeaveLines,
@@ -139,6 +140,30 @@ async function putLines(wb: Workbook, bk: Sheet, lines: [string | undefined, unk
 }
 
 /**
+ * 6. ΛΟΙΠΑ: the numbered lines of unknown whereabouts / desertion / unexcused absence, then the free text. Without such a
+ * status the free text goes in as before.
+ */
+async function putLoi(
+  wb: Workbook,
+  bk: Sheet,
+  ref: string | undefined,
+  adik: ReturnType<typeof hkaiAdikLines>,
+  free: string | undefined,
+  put: ReturnType<typeof backPut>,
+  warnings: string[],
+): Promise<void> {
+  if (!adik.length) {
+    if (free) put(ref, free, '6. ΛΟΙΠΑ');
+    return;
+  }
+  const ls = free?.trim() ? [...adik, [{ t: free.trim() }]] : adik;
+  if (ref && isDecision(bk.get(ref) || ''))
+    warnings.push('Το κελί ' + ref + ' του «6. ΛΟΙΠΑ» είναι στήλη απόφασης: ' + ls.length + ' δεν γράφτηκαν');
+  else if (ref) await wb.setRich(bk, ref, ls as Parameters<Workbook['setRich']>[2]);
+  else warnings.push('Το template δεν έχει «6. ΛΟΙΠΑ»: ' + ls.length + ' δεν γράφτηκαν');
+}
+
+/**
  * Fills the ΗΚΑΙ (specimen 15) for day `d`. `front`/`back`: the sheets of the front and the back page (empty: the ones
  * that look most like them). `map`: where each number goes; without it, it is found from the texts of the form
  * (detectHkai), and on top of that what the user corrected (`cells`, Αρχεία Excel > ΗΚΑΙ). The back page from its
@@ -252,7 +277,7 @@ export async function fillHkai(
   const B = mapHkBack(await wb.values(bk.name, 400, 40), bk.merges(), place);
   const put = backPut(bk, warnings);
   const tx = s.hkaiManual?.[d]?.text || {};
-  if (tx.loi) put(B.loi, tx.loi, '6. ΛΟΙΠΑ');
+  await putLoi(wb, bk, B.loi, hkaiAdikLines(s, d), tx.loi, put, warnings);
   const off = hkOffText(s, d);
   if (off) put(B.off, off, 'Αξιωματικοί:');
   // guards of the day, decisions of the Commander, service organs

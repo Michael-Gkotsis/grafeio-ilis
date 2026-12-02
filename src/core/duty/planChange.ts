@@ -20,7 +20,8 @@ import { kolColName, kolColOf, kolHk } from '../model/kol';
 import type { UserLists } from '../model/lists';
 import { shortName } from '../model/person';
 import type { AppState } from '../model/state';
-import { type Status, type TypeKey, TYPES } from '../model/status';
+import { ADIK_TYPES, type Status, type TypeKey, TYPES } from '../model/status';
+import { HK_A } from '../people/hkRows';
 import { HK } from '../model/unit';
 import {
   isAway,
@@ -147,6 +148,11 @@ export function conflictFiles(s: AppState, conflicts: StatusPlan['conflicts']): 
 
 const rangeTxt = (from: ISODate, to: ISODate) => (from === to ? dm(from) : dm(from) + '–' + dm(to));
 
+/** The word before a status in the file list: unknown whereabouts / desertion / unexcused absence count in the column of the absent, the rest in the column of the prevented. */
+function hkaiGroup(col: string, type: TypeKey): string {
+  return HK_A.some((x) => x[0] === col) && ADIK_TYPES.includes(type) ? 'Απόντες: ' : 'Κωλυόμενοι: ';
+}
+
 /**
  * The plan of one declaration (dry-run). `today`: the duties before today are not deleted (they were done), they are
  * only reported. A leave of the «absent in the app, in no column» kind says so in the ΗΚΑΙ line.
@@ -261,7 +267,7 @@ export function planStatusChange(s: AppState, cmd0: StatusCmd, today?: ISODate):
         : 'Μένει στους παρόντες: δεν μπαίνει στους κωλυόμενους',
     });
   if (t.hkai && cmd.type !== 'PUN' && t.cat !== 'abs' && !isNote)
-    files.push({ fn: HK(), desc: 'Κωλυόμενοι: ' + t.long + ' ' + rows(n) });
+    files.push({ fn: HK(), desc: hkaiGroup(t.hkai, cmd.type) + t.long + ' ' + rows(n) });
   const keep = (x: Status) =>
     splitOut(x, cmd.from, outCutTo(s, cmd), () => '')
       .map((y) => rangeTxt(y.from, y.to))

@@ -9,7 +9,7 @@
 //   TYPES (Κ.Α, ΑΝ.ΑΔ, Ε.Υ, Ε.Α) or the name (the user's own leave/medical kinds, Τ.Α = honorary, ΝΟΣ, ΣΤΕΠ).
 // Covering tests: test/axiologisi.test.ts, test/imer.test.ts, test/note-only.test.ts.
 import type { ISODate } from '../lib/dates';
-import { TYPES, type Status } from '../model/status';
+import { ADIK_TYPES, TYPES, type Status } from '../model/status';
 import type { AppState } from '../model/state';
 import type { Person } from '../model/person';
 import { statusesOn } from '../duty/statuses';
@@ -44,7 +44,7 @@ const unarmedOf = (s: AppState, d: ISODate): Set<number> => {
   return u;
 };
 const RANK = (st: Status): number =>
-  TYPES[st.type].cat === 'abs' || st.type === 'NOS' ? 0 : st.type === 'STEP' ? 1 : TYPES[st.type].cat === 'med' ? 2 : 9;
+  TYPES[st.type].cat === 'abs' || st.type === 'NOS' || ADIK_TYPES.includes(st.type) ? 0 : st.type === 'STEP' ? 1 : TYPES[st.type].cat === 'med' ? 2 : 9;
 /**
  * The status that wins on day `d` (leave/hospital, ΣΤΕΠ, medical) or undefined. The Ημερολόγιο κωλυομένων (imer.ts)
  * uses it without the ΑΟΠΛΟΣ.

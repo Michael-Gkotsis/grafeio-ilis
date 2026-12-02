@@ -9,7 +9,7 @@
 // Covering tests: test/outs-combos.test.ts, test/one-exit-time.test.ts, test/outs-screen-leave.test.ts,
 //   test/values.test.ts.
 import type { ISODate } from '../lib/dates';
-import { TYPES, coversDay, type Status } from '../model/status';
+import { ADIK_IN, TYPES, coversDay, type Status } from '../model/status';
 import type { AppState } from '../model/state';
 import type { Person } from '../model/person';
 import { activePeople } from '../duty/indexes';
@@ -60,7 +60,7 @@ export const awayIn = (ss: Status[], lists?: UserLists): Status | null => {
 export const awayAtOut = (s: AppState, d: ISODate, pid: number): Status | null =>
   awayIn(statusesFrom(live(s), pid, d, outMinOn(s, d)), s.settings.lists);
 /** The first button of the Εξοδούχοι for whoever is on leave: in the place of «Μένει». */
-export const awayName = (st: Pick<Status, 'type'>) => (st.type === 'NOS' ? 'Νοσοκομείο' : 'Σε άδεια');
+export const awayName = (st: Pick<Status, 'type'>) => (st.type === 'NOS' ? 'Νοσοκομείο' : ADIK_IN[st.type] || 'Σε άδεια');
 /** «Κανονική άδεια ως 05/11 · γυρνά Πέμ 06/11 πρωί»: a neutral note on his row (not a warning). */
 export function awayNote(s: AppState, d: ISODate, pid: number, st: Status): string {
   // leave: named with its kind, not «ΚΑ»
