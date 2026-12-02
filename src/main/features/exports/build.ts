@@ -122,7 +122,7 @@ export async function produce(
   s: AppState,
   sigs?: Sig[] | null,
   headId?: string,
-): Promise<{ name: string; data: Buffer; warnings?: string[]; layout?: LayoutSheet[] }> {
+): Promise<{ name: string; data: Buffer; warnings?: string[]; layout?: LayoutSheet[]; empty?: string[]; sheet?: string }> {
   const form = formOf(kind, s);
   if (kind === 'check') return made('check', date, s, sigs, undefined, headId);
   const b = formBinding(form);

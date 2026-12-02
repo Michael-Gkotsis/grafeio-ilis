@@ -7,7 +7,7 @@ import { apply, type Command } from '../../../shared/commands';
 import { emptyState, type AppState, type AuditEntry, type Person } from '../../../shared/domain';
 import { addDays, nowHM, nowMin, today } from '../../../shared/dates';
 import { fillDay } from '../../../shared/rules';
-import type { Api, CmdResult, DirTarget, SourceBook, UpdInfo } from '../../../shared/api';
+import type { Api, CmdResult, DirTarget, FormPv, FormPvReq, SourceBook, UpdInfo } from '../../../shared/api';
 import type { RawSheet } from '../../../shared/roster';
 import { KIND, ambiguousLines, describeSets, detectTables, diffStatuses, hkaiMapOf, parseStatuses, planSource, type ListKind, type SourceBinding } from '../../../shared/sources';
 import { preflight, hasErrors } from '../../../shared/preflight';
@@ -86,6 +86,20 @@ function seed(): AppState {
 }
 
 // Made-up book with the structure of the Δυναμολόγιο (ΣΥΝΟΛΙΚΟ, ΤΙΜΩΡΗΜΕΝΟΙ, IATRIKA with 3 tables): fake names only
+/** The preview of a form in the browser: there is no real file, one page with a note is enough. */
+const fakeFormPv = (q: FormPvReq): FormPv => ({
+  css: '',
+  warnings: [],
+  marks: [],
+  ms: 0,
+  sheets: [
+    {
+      name: 'δοκιμή',
+      pages: 1,
+      html: '<div class="pg" style="width:794px;height:240px;padding:24px;font:14px Arial">Δοκιμαστική προεπισκόπηση (' + q.kind + ' ' + q.date + '): το πραγματικό αρχείο φαίνεται μόνο στην εφαρμογή.</div>',
+    },
+  ],
+});
 function fakeBook(s: AppState): SourceBook {
   const head = ['Α/Α', 'Βαθμός', 'Ο/Σ', 'Επώνυμο', 'Όνομα', 'Πατρώνυμο', 'ΑΣΜ', 'Τηλέφωνο', 'Θάλαμος'];
   const pr = (p: AppState['people'][number], i: number) => [i + 1, rankTxt(p), p.spec, p.last, p.first, p.father, p.asm || null, p.phone || null, p.room];
@@ -324,7 +338,7 @@ export function mockApi(): Api {
         return { key: x.key, sheet: x.label, blocks, html: html + '</table></div>', pages: 1 };
       }) };
     },
-    repRun: async (r, _f, ids) => ({ ok: true, file: '(δοκιμή) ' + r.name + ' (' + ids.length + ').xlsx', warnings: [] }),
+    formPreview: async q => fakeFormPv(q), repRun: async (r, _f, ids) => ({ ok: true, file: '(δοκιμή) ' + r.name + ' (' + ids.length + ').xlsx', warnings: [] }),
     repTimes: async () => ({}),
     repHist: async () => [],
     repPickFile: async () => null,

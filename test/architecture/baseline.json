@@ -78,7 +78,7 @@
     "src/main/sources.ts::writeGroup": 111,
     "src/main/tplmap.ts::mapFroura": 97,
     "src/main/updater.ts::createUpdater": 364,
-    "src/renderer/screens/guard.ts::GuardScreen": 215,
+    "src/renderer/screens/guard.ts::GuardScreen": 214,
     "src/renderer/screens/reports.ts::ReportPage": 262,
     "src/renderer/shared/api/mockApi.ts::mockApi": 191
   },
@@ -138,7 +138,7 @@
     "src/main/shared/excel/xlsx/merge.ts": 1,
     "src/main/shared/excel/xlsx/sheet.ts": 1,
     "src/main/shared/excel/xlsx/workbook.ts": 1,
-    "src/main/shared/forms/froura.ts": 4,
+    "src/main/shared/forms/froura.ts": 3,
     "src/main/shared/forms/frouraSeats.ts": 2,
     "src/main/shared/forms/hkaiRows.ts": 2,
     "src/main/shared/forms/outs.ts": 2,

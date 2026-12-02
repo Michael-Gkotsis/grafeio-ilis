@@ -7,3 +7,4 @@
 // Covering test: test/architecture.test.ts (layers, no cycle).
 export { registerPrintIpc, registerPrintJobIpc, registerPrintOutputIpc } from './ipc';
 export { printPreview } from './preview';
+export { previewOf, printSetup, type Produced } from './formPreview';
