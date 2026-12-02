@@ -30,6 +30,51 @@ import { type Row, blankIdx, type WhoAt, type StatusRow, type DutyRow, type Move
 import { stText, isStatusField, stCol, ST_FIELD } from './statusCols';
 import { extraField } from './extraFields';
 
+/** The value of field `f` for a member of the cadre on day `d` (the cadre forms). */
+function cadreValue(s: AppState, c: Cadre, x: Row, f: string, d: ISODate): string | number | null {
+  const nm = [c.last, c.first].filter(Boolean).join(' ');
+  switch (f) {
+    case 'rank':
+      return rankTxt(c);
+    case 'rank1':
+      return c.rank;
+    case 'origin':
+      return c.origin || '';
+    case 'spec':
+      return c.spec || '';
+    case 'name':
+      return nm;
+    case 'who':
+      return [rankTxt(c), c.spec ? '(' + c.spec + ')' : '', nm].filter(Boolean).join(' ');
+    case 'last':
+      return c.last;
+    case 'first':
+      return c.first;
+    case 'am':
+      return c.am || '';
+    case 'phone':
+      return c.phone || '';
+    case 'role':
+      return c.role || '';
+    case 'iban':
+    case 'amka':
+    case 'afm':
+      return c[f] || '';
+    case 'religion':
+      return upper(c.religion);
+    case 'status':
+      return cadreStateOn(s, c.id, d)?.label || '';
+    case 'cspec':
+    case 'eid':
+      return c.eid || '';
+    case 'absent':
+    case 'areason':
+    case 'aret':
+      return absField(absenceOfCadre(s, c, d), f);
+  }
+  return extraField(s, true, x, f, d);
+}
+
 /**
  * The value of field `f` of row `x` for the cell of a report on day `d` (`i`: the place of the row; `text`: the fixed
  * text of a «text» column; `o`: the format of the column, for statuses and combinations). A number, a text, or null
@@ -130,49 +175,7 @@ export function fieldValue(
     return fieldValue(s, 'people', r.p, f, i, d, text, o);
   }
   if (kind === 'weapon' && f === 'inout') return inOutText(x as Person, wInfo(s, d));
-  if (kind === 'cadre') {
-    const c = x as Cadre;
-    const nm = [c.last, c.first].filter(Boolean).join(' ');
-    switch (f) {
-      case 'rank':
-        return rankTxt(c);
-      case 'rank1':
-        return c.rank;
-      case 'origin':
-        return c.origin || '';
-      case 'spec':
-        return c.spec || '';
-      case 'name':
-        return nm;
-      case 'who':
-        return [rankTxt(c), c.spec ? '(' + c.spec + ')' : '', nm].filter(Boolean).join(' ');
-      case 'last':
-        return c.last;
-      case 'first':
-        return c.first;
-      case 'am':
-        return c.am || '';
-      case 'phone':
-        return c.phone || '';
-      case 'role':
-        return c.role || '';
-      case 'iban':
-      case 'amka':
-      case 'afm':
-        return c[f] || '';
-      case 'religion':
-        return upper(c.religion);
-      case 'status':
-        return cadreStateOn(s, c.id, d)?.label || '';
-      case 'cspec':
-        return c.eid || '';
-      case 'absent':
-      case 'areason':
-      case 'aret':
-        return absField(absenceOfCadre(s, c, d), f);
-    }
-    return extraField(s, true, x, f, d);
-  }
+  if (kind === 'cadre') return cadreValue(s, x as Cadre, x, f, d);
   const p = x as Person;
   if (f !== 'stype' && isStatusField(f)) return stCol(s, p.id, d, ST_FIELD[f], o?.sf, o?.st);
   switch (f) {
@@ -222,6 +225,8 @@ export function fieldValue(
       return p[f] || '';
     case 'religion':
       return upper(p.religion);
+    case 'eid':
+      return upper(p.eid);
     case 'si':
       return p.si;
     case 'post':

@@ -163,6 +163,7 @@ export const passesFilter = (p: Person, filter: string, ss: Status[], lists?: Us
   if (filter.startsWith('sub:')) return p.active && subKeyOf(p) === filter.slice(4);
   if (filter.startsWith('esso:')) return p.active && essoKeyOf(p) === filter.slice(5);
   if (filter.startsWith('rel:')) return p.active && !!p.religion && itemKey(p.religion) === filter.slice(4); // Michael 18/11
+  if (filter.startsWith('eid:')) return p.active && !!p.eid && itemKey(p.eid) === filter.slice(4); // specialty (Michael 24/11)
   return ROSTER_FILTERS.some(([k]) => k === filter)
     ? rosterMatch(filter as RosterFilter, p, ss)
     : p.active && legacyMatch(filter, ss, lists);
@@ -220,6 +221,7 @@ export function countFilters(
     for (const [k] of ROSTER_FILTERS) if (rosterMatch(k, p, ss)) add(k);
     // unit mode: the ΕΣΣΟ and sub-unit chips count the people in strength
     if (p.active && p.religion) add('rel:' + itemKey(p.religion));
+    if (p.active && p.eid) add('eid:' + itemKey(p.eid));
     if (unitMode && p.active) {
       add('esso:' + essoKeyOf(p));
       if (p.sub) add('sub:' + subKeyOf(p));
@@ -257,10 +259,29 @@ export function religionRows(active: Person[], lists?: UserLists): RelRow[] {
   return [...base.map((g) => ({ key: itemKey(g), name: g })), ...rest];
 }
 
+/**
+ * The specialties of the dropdown filter: only those somebody in strength has, in the order of the list, then the ones
+ * written another way.
+ * @decision Michael 24/11
+ */
+export function eidRows(active: Person[], lists?: UserLists): RelRow[] {
+  const used = new Map<string, string>();
+  for (const p of active) if (p.eid && !used.has(itemKey(p.eid))) used.set(itemKey(p.eid), p.eid);
+  const base = listOf(lists, 'eids').filter((g) => used.has(itemKey(g)));
+  const rest = [...used].filter(([k]) => !base.some((g) => itemKey(g) === k)).map(([key, name]) => ({ key, name }));
+  return [...base.map((g) => ({ key: itemKey(g), name: g })), ...rest];
+}
+
 /** The label of a quick filter (the key itself for an old saved filter that is no longer a button). */
-export const filterLabel = (filter: string, subList: SubRow[] = [], relList: RelRow[] = []): string => {
+export const filterLabel = (
+  filter: string,
+  subList: SubRow[] = [],
+  relList: RelRow[] = [],
+  eidList: RelRow[] = [],
+): string => {
   if (filter.startsWith('sub:')) return subList.find((r) => itemKey(r.name) === filter.slice(4))?.name || filter.slice(4);
   if (filter.startsWith('esso:')) return 'ΕΣΣΟ ' + filter.slice(5);
+  if (filter.startsWith('eid:')) return 'Ειδικότητα: ' + (eidList.find((r) => r.key === filter.slice(4))?.name || filter.slice(4));
   if (filter.startsWith('rel:')) return 'Θρήσκευμα: ' + (relList.find((r) => r.key === filter.slice(4))?.name || filter.slice(4));
   return ROSTER_FILTERS.find(([k]) => k === filter)?.[1] ?? filter;
 };

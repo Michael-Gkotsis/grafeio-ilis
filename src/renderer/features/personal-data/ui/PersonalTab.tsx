@@ -21,17 +21,20 @@ import { usePersonal, type Personal_, type PersonalWho } from '../model/usePerso
 export interface PersonalTabProps {
   who: PersonalWho;
   /** The person or the cadre member (mount with a key per person, so it starts again for each). */
-  rec: Personal & Extras & { religion?: string };
+  rec: Personal & Extras & { religion?: string; eid?: string };
 }
+
+/** The link «Ρυθμίσεις › Λίστες › <name>» under a list field (one place for the text, before any hint that uses it). */
+const settingsListLink = (list: string, name: string) => (
+  <GoLink view="templates" params={{ tab: 'lists', list }}>
+    Ρυθμίσεις › Λίστες › {name}
+  </GoLink>
+);
 
 /** The religion, chosen from the list; saved at once. */
 function personalReligion(d: Personal_, who: PersonalWho) {
   const { run, saved, setSaved, rel, setRel, religions, relOutside } = d;
-  const listLink = (
-    <GoLink view="templates" params={{ tab: 'lists', list: 'religions' }}>
-      Ρυθμίσεις › Λίστες › Θρησκεύματα
-    </GoLink>
-  );
+  const listLink = settingsListLink('religions', 'Θρησκεύματα');
   return (
     <div className="field" data-religion="">
       <label className="field__label" htmlFor="pr-religion">
@@ -57,6 +60,43 @@ function personalReligion(d: Personal_, who: PersonalWho) {
         {relOutside ? <option value={rel}>{rel}</option> : null}
       </Select>
       {saved === 'religion' ? (
+        <span className="field__help">Αποθηκεύτηκε</span>
+      ) : (
+        <span className="field__help">Η λίστα συμπληρώνεται στις {listLink}. Δεν επηρεάζει υπηρεσίες ή ΗΚΑΙ.</span>
+      )}
+    </div>
+  );
+}
+
+/** The specialty, chosen from the list; saved at once (Michael 24/11). */
+function personalEid(d: Personal_, who: PersonalWho) {
+  const { run, saved, setSaved, eid, setEid, eids, eidOutside } = d;
+  const listLink = settingsListLink('eids', 'Ειδικότητες');
+  return (
+    <div className="field" data-eid="">
+      <label className="field__label" htmlFor="pr-eid">
+        Ειδικότητα
+      </label>
+      <Select
+        id="pr-eid"
+        className="ui-input"
+        value={eid}
+        onChange={async (e: ValueEvent) => {
+          const v = e.target.value;
+          setSaved(null);
+          setEid(v);
+          if (await run({ t: 'setPersonal', ...who, eid: v }, false)) setSaved('eid');
+        }}
+      >
+        <option value="">— (δεν έχει δηλωθεί)</option>
+        {eids.map((g) => (
+          <option key={g} value={g}>
+            {g}
+          </option>
+        ))}
+        {eidOutside ? <option value={eid}>{eid}</option> : null}
+      </Select>
+      {saved === 'eid' ? (
         <span className="field__help">Αποθηκεύτηκε</span>
       ) : (
         <span className="field__help">Η λίστα συμπληρώνεται στις {listLink}. Δεν επηρεάζει υπηρεσίες ή ΗΚΑΙ.</span>
@@ -184,6 +224,7 @@ export function PersonalTab({ who, rec }: PersonalTabProps) {
       {personalBasic(d)}
       {soldier && personalExtra(d, who)}
       {personalReligion(d, who)}
+      {personalEid(d, who)}
       <p className="note" style={{ margin: 0 }}>
         {who.cid != null
           ? 'Γράφονται στο δικό τους Excel των στελεχών (Ρυθμίσεις › Αρχεία Excel › Στελέχη), στις στήλες IBAN, ΑΜΚΑ, ΑΦΜ που μπαίνουν μόνες τους στο τέλος του πίνακα. Δεν μπαίνουν σε εκτυπώσεις και δεν εμφανίζονται σε άλλη οθόνη.'

@@ -52,6 +52,27 @@ export function religionSelect(m: PeopleModel) {
   );
 }
 
+// The specialty filter: a dropdown, only when somebody in strength has one declared (Michael 24/11).
+export function eidSelect(m: PeopleModel) {
+  const { filter, setFilter, eidList, counts } = m;
+  if (!eidList.length) return null;
+  return (
+    <Select
+      className="ui-select"
+      aria-label="Ειδικότητα"
+      value={filter.startsWith('eid:') ? filter : ''}
+      onChange={(e: ValueEvent) => setFilter(e.target.value || 'all')}
+    >
+      <option value="">Όλες οι ειδικότητες</option>
+      {eidList.map((r) => (
+        <option key={r.key} value={'eid:' + r.key}>
+          {r.name} · {counts['eid:' + r.key] || 0}
+        </option>
+      ))}
+    </Select>
+  );
+}
+
 // Unit mode: one chip per ΕΣΣΟ, and one per sub-unit when they are few.
 export function unitChips(m: PeopleModel) {
   const { filter, setFilter, curView, counts, essoList, subList, unitMode, subChips } = m;

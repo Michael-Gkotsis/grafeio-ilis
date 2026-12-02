@@ -61,6 +61,8 @@ const PERS = [
   F('afm', 'ΑΦΜ', 'ΑΦΜ', 11),
   F('religion', 'Θρήσκευμα', 'ΘΡΗΣΚΕΥΜΑ', 24, 'left'),
 ];
+// Specialty (Michael 24/11): a column for soldiers (the cadre already have it as `cspec`), always in capitals
+const EID = F('eid', 'Ειδικότητα', 'ΕΙΔΙΚΟΤΗΤΑ', 18, 'left');
 // Unit mode (Michael, 13–17/11): the soldier's «Λόχος / Ίλη», the date of entry into the strength and the approximate
 // discharge month. Empty when not set.
 const UNITF = [
@@ -89,6 +91,7 @@ const SOLDIER = [
   F('si', 'Σ.Ι.', 'Σ.Ι.', 8),
   ...MAILS,
   ...PERS,
+  EID,
   ...UNITF,
 ];
 // The statuses of the day as a column, each category apart (Michael, 22/10: «να διαλέξω ιατρικές καταστάσεις, άδεια
@@ -128,6 +131,7 @@ export const FIELDS: Record<RepKind, FieldDef[]> = {
     ...ABS,
     ...MAILS,
     ...PERS,
+    EID,
     F('post', 'Πόστο', 'ΠΟΣΤΟ', 14),
     F('role', 'Ρόλος', 'ΡΟΛΟΣ', 14),
     F('essos', 'ΕΣΣΟ', 'ΕΣΣΟ', 10),

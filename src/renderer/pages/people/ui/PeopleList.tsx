@@ -31,7 +31,7 @@ import { usePeople } from '../model/usePeople';
 import { HEAD_KEYS, ariaSort, chipTip, colsOf, gridOf, nextSort, peopleSub, sortArrow } from '../model/view';
 import { PersonCard, PersonRow } from './PersonRow';
 import { SaveViewDialog } from './SaveViewDialog';
-import { religionSelect, subSelect, unitChips } from './UnitFilters';
+import { eidSelect, religionSelect, subSelect, unitChips } from './UnitFilters';
 
 type PeopleModel = ReturnType<typeof usePeople>;
 
@@ -121,6 +121,7 @@ function toolbar(m: PeopleModel) {
       </Select>
       {m.unitMode && !m.subChips && subSelect(m)}
       {religionSelect(m)}
+      {eidSelect(m)}
       <Select
         className="ui-select"
         aria-label="Άδειες και ποινές στην ημερομηνία"

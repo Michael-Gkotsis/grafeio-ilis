@@ -283,7 +283,8 @@ export type Command =
       relEmail?: string;
       blood?: string;
       religion?: string;
-    } // religion (soldier or cadre, Michael 18/11); IBAN/ΑΜΚΑ/ΑΦΜ from the card (soldier or cadre); e-mail, relative's e-mail, blood group for soldiers only
+      eid?: string;
+    } // specialty (soldier or cadre, Michael 24/11); religion (soldier or cadre, Michael 18/11); IBAN/ΑΜΚΑ/ΑΦΜ from the card (soldier or cadre); e-mail, relative's e-mail, blood group for soldiers only
   // Weapons out and in from the armory (Michael, 18/10). Time ΩΩ:ΛΛ (the form puts the current one). Entry without
   // reason: the entry reason of each exit from the list (ΕΚΠ → ΛΗΞ ΕΚΠ)
   | { t: 'weaponOut'; pids: number[]; reason: string; day: ISODate; time: string; note?: string }

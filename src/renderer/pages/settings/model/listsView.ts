@@ -38,6 +38,7 @@ export const IDS: ListId[] = [
   'cadreRanks',
   'origins',
   'specs',
+  'eids',
   'religions',
   'medKinds',
   'punKinds',
@@ -66,9 +67,16 @@ export const PH: Record<ListId, string> = {
   weaponOut: 'π.χ. ΦΡΟΥΡΑ',
   subUnits: 'π.χ. 1ος ΛΟΧΟΣ',
   religions: 'π.χ. Σιχ',
+  eids: 'π.χ. ΟΔΗΓΟΣ',
   moveWhys: 'π.χ. ΝΟΣΟΚΟΜΕΙΟ',
 };
 
+/** The help of the list «Ειδικότητες» (Michael 24/11). */
+const EIDS_HELP =
+  'Στο πεδίο «Ειδικότητα» της καρτέλας στοιχείων (στρατιώτη και στελέχους), ως φίλτρο στο Προσωπικό και στα Έντυπα και ' +
+  'ως στήλη στα Έντυπα. Είναι άλλο πράγμα από το Ο/Σ (όπλο/σώμα). Δεν επηρεάζει υπηρεσίες, έξοδο ή ΗΚΑΙ και δεν ' +
+  'γράφεται στο Excel του Δυναμολογίου. Γράφεται με κεφαλαία· ό,τι κρύψεις δεν προτείνεται πια, αλλά μένει σε όσους ' +
+  'το έχουν.';
 /** Help text under the title of each list (a function: the ΗΚΑΙ name depends on the unit kind). */
 export const listHelp = (): Record<ListId, string> => ({
   moveWhys:
@@ -94,6 +102,7 @@ export const listHelp = (): Record<ListId, string> => ({
     HK() +
     '.',
   specs: 'Στη φόρμα στρατιώτη και στο dropdown «Ο/Σ» του Δυναμολογίου.',
+  eids: EIDS_HELP,
   religions:
     'Στο πεδίο «Θρήσκευμα» της καρτέλας στοιχείων (στρατιώτη και στελέχους), ως φίλτρο στο Προσωπικό και στα Έντυπα και ' +
     'ως στήλη στα Έντυπα. Δεν επηρεάζει υπηρεσίες, έξοδο ή ΗΚΑΙ. Πρόσθεσε ό,τι χρειάζεσαι, π.χ. «Ορθόδοξος ' +
@@ -234,6 +243,7 @@ function holdings(id: ListId, state: AppState): Holding[] {
   if (id === 'moveWhys') return state.people.flatMap((p) => (p.moves || []).map((m) => [m.why, p.id] as Holding));
   if (id === 'subUnits') return people((p) => p.sub);
   if (id === 'religions') return [...people((p) => p.religion), ...cadre((c) => c.religion)];
+  if (id === 'eids') return [...people((p) => p.eid), ...cadre((c) => c.eid)];
   return people((p) => (id === 'specs' ? p.spec : p.rank));
 }
 
