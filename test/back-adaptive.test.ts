@@ -12,6 +12,7 @@ import { fillHkai } from '../src/main/exports';
 import { Workbook } from '../src/main/xlsx';
 import fs from 'fs';
 import {
+  hkaiAdikLines,
   hkaiDiaLines,
   hkaiEgrLines,
   hkaiLeaveLines,
@@ -75,6 +76,12 @@ function expected(m: BackMock): Expect[] {
     .map((x) => upper(hkWho(s.people.find((p) => p.id === x.pid)!)));
   const misc: string[] = [];
   let k = 0;
+  // Άγνοια / Λιποταξία / Αδικ. απουσία (17/11, #352) come first in ΛΟΙΠΑ, numbered with the hospital lines (sweep 17/11: the generator now makes them, FUZZ_ADIK=1)
+  for (const l of hkaiAdikLines(s, d)) {
+    const t = lineText(l).replace(/^\d+\.\s+/, '');
+    const i = t.indexOf(': ');
+    misc.push(dateIn(number(k++) + ' ' + (person && i > 0 ? t.slice(0, i) + ' : ' + t.slice(i + 2) : t)));
+  }
   for (const w of nos)
     misc.push(dateIn(number(k++) + ' ' + w + (person ? ' : ' : ': ') + 'ΕΙΣΗΧΘΗ ΣΕ ΝΟΣΟΚΟΜΕΙΟ ΤΗΝ ' + hkDate(d) + '.'));
   const loi = s.hkaiManual?.[d]?.text?.loi?.trim();

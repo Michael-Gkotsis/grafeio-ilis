@@ -12,6 +12,7 @@
 //   `WeaponInfo`.
 // Covering tests: test/weapons.test.ts, test/weaponView.test.ts, test/armed.test.ts.
 import { dm, type ISODate } from '../lib/dates';
+import { upper } from '../lib/text';
 import { blocksOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import type { Person } from '../model/person';
@@ -55,6 +56,8 @@ export interface WeaponInfo {
   out: Map<number, string>;
   /** Left the rack (Έξοδος όπλων) and not back yet: pid → the move. */
   moves: Map<number, WeaponMove>;
+  /** The weapon is «Προς επισκευή» or in «Ακινησία» in the Μητρώο (sweep 17/11): pid → «ΠΡΟΣ ΕΠΙΣΚΕΥΗ: reason». */
+  repair: Map<number, string>;
   /** The armed duties per number (armed.ts). */
   arm: ArmInfo;
 }
@@ -93,7 +96,7 @@ export function openMoves(log: WeaponMove[] | undefined): Map<number, WeaponMove
 /** «ΕΚΠ από 18/10 08:15». */
 export const moveOutTxt = (m: WeaponMove) => m.reason + ' από ' + dm(m.outDay) + ' ' + m.outTime;
 /** Is the weapon of `pid` out of the rack (a move or an armed duty)? */
-export const isOut = (info: WeaponInfo, pid: number) => info.moves.has(pid) || info.out.has(pid);
+export const isOut = (info: WeaponInfo, pid: number) => info.moves.has(pid) || info.repair.has(pid) || info.out.has(pid);
 /**
  * Those who are out (in force): a move or an armed duty, once each. The header, the chip and the card Κινήσεις all
  * count from here.
@@ -104,9 +107,11 @@ export const outPeople = (people: Person[], info: WeaponInfo) => people.filter((
  * move (the move wins, it counts once).
  */
 export const AUTO_KEY = '@auto';
+/** The reason shown for a weapon that is in repair or immobile in the Μητρώο. */
+export const REPAIR_KEY = 'ΠΡΟΣ ΕΠΙΣΚΕΥΗ';
 /** The reason of `pid`: the manual one, `AUTO_KEY` for an armed duty, or empty when the weapon is in. */
 export const outReasonOf = (info: WeaponInfo, pid: number) =>
-  info.moves.get(pid)?.reason ?? (info.out.has(pid) ? AUTO_KEY : '');
+  info.moves.get(pid)?.reason ?? (info.repair.has(pid) ? REPAIR_KEY : info.out.has(pid) ? AUTO_KEY : '');
 /** The reasons with a count: by count (most first), `AUTO_KEY` last. */
 export function outReasons(people: Person[], info: WeaponInfo): [string, number][] {
   const n = new Map<string, number>();
@@ -144,7 +149,7 @@ function armInfo(st: ArmState, d: ISODate, now?: string): ArmInfo {
  */
 export function weaponInfo(
   s: Pick<AppState, 'people' | 'settings'> &
-    Partial<Pick<AppState, 'guards' | 'dutyLog' | 'weaponLog' | 'rules' | 'dutyFix'>>,
+    Partial<Pick<AppState, 'guards' | 'dutyLog' | 'weaponLog' | 'rules' | 'dutyFix' | 'assets'>>,
   d?: ISODate,
   now?: string,
 ): WeaponInfo {
@@ -182,7 +187,29 @@ export function weaponInfo(
     }
     by.forEach((l, pid) => out.set(pid, armTxt(l)));
   }
-  return { unarmed, holders, racks, out, moves: openMoves(s.weaponLog), arm };
+  return { unarmed, holders, racks, out, moves: openMoves(s.weaponLog), repair: repairOf(s), arm };
+}
+/** The weapon categories of a settings without own categories. */
+const WEAPON_CATS = ['tyfekia', 'pistolia', 'polyvola', 'antiarm', 'pyrovola'];
+/** Weapons of the Μητρώο «Προς επισκευή» or in «Ακινησία» (not deleted): they are not in the rack. Weapon categories only. */
+function repairOf(s: Pick<AppState, 'people' | 'settings'> & Partial<Pick<AppState, 'assets'>>): Map<number, string> {
+  const m = new Map<number, string>();
+  if (!s.assets?.length) return m;
+  const cats = s.settings.assets?.cats?.length
+    ? new Set(s.settings.assets.cats.filter((c) => c.kind === 'weapon').map((c) => c.id))
+    : new Set(WEAPON_CATS);
+  const bad = new Map<string, string>();
+  for (const a of s.assets)
+    if (!a.gone && (a.state === 'repair' || a.state === 'immobile') && cats.has(a.cat)) {
+      const k = weaponKey(a.no);
+      if (k) bad.set(k, upper(REPAIR_KEY + (a.why ? ': ' + a.why : '')));
+    }
+  if (bad.size)
+    for (const p of s.people) {
+      const t = bad.get(weaponKey(p.weapon));
+      if (t) m.set(p.id, t);
+    }
+  return m;
 }
 /** The others (in force) with the same seat (rack + seat). */
 export const sameRack = (info: WeaponInfo, p: Pick<Person, 'id' | 'rack' | 'wpos'>, rack = p.rack, wpos = p.wpos) =>
@@ -194,11 +221,13 @@ export const sameRack = (info: WeaponInfo, p: Pick<Person, 'id' | 'rack' | 'wpos
 export const inOutText = (p: Person, info: WeaponInfo) =>
   info.moves.has(p.id)
     ? 'ΕΚΤΟΣ: ' + moveOutTxt(info.moves.get(p.id)!)
-    : info.out.has(p.id)
-      ? 'ΕΚΤΟΣ: ' + info.out.get(p.id)
-      : weaponKey(p.weapon) && p.active
-        ? 'ΕΝΤΟΣ'
-        : '';
+    : info.repair.has(p.id)
+      ? 'ΕΚΤΟΣ: ' + info.repair.get(p.id)
+      : info.out.has(p.id)
+        ? 'ΕΚΤΟΣ: ' + info.out.get(p.id)
+        : weaponKey(p.weapon) && p.active
+          ? 'ΕΝΤΟΣ'
+          : '';
 /** The others who have the same number. */
 export const sameWeapon = (info: WeaponInfo, p: Pick<Person, 'id' | 'weapon'>, weapon = p.weapon) =>
   (info.holders.get(weaponKey(weapon)) || []).filter((x) => x.id !== p.id);

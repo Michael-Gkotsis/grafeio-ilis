@@ -12,7 +12,7 @@
 // Covering test: test/cadre-plan.test.ts.
 import { MONTHS, addDays, dmy, weekday, type ISODate } from '../lib/dates';
 import { rankTxt } from '../people/ranks';
-import { cadreAbsOf } from '../people/kinds';
+import { cadreAbsKinds, cadreAbsOf } from '../people/kinds';
 import { hkRowsOf } from '../people/hkRows';
 import type { AppState } from '../model/state';
 import type { Settings } from '../model/settings';
@@ -67,11 +67,36 @@ export function shortOf(name: string): string {
         .map((x) => x[0])
         .join('');
 }
+// One code per kind, never two kinds with the same one (sweep 17/11: «Άδεια αιμοδοσίας» and «Άδεια ασθενείας» both came out ΑΑ, «Εκτός
+// Υπηρεσίας» came out ΕΥ like the base kind): first the base kinds with their fixed codes, then your own in their order; a kind
+// that falls on a taken code gets a number (ΑΑ2, ΑΑ3…)
+const codeIdx = new WeakMap<object, Map<string, string>>();
+const NO_LISTS = {};
+function codeMap(lists: Settings['lists']): Map<string, string> {
+  const key = lists || NO_LISTS;
+  let m = codeIdx.get(key);
+  if (m) return m;
+  const codes = new Map<string, string>();
+  const used = new Set<string>();
+  const all = cadreAbsKinds(lists, true);
+  const put = (id: string, want: string) => {
+    let c = want;
+    let i = 2;
+    while (used.has(c)) c = want + i++;
+    used.add(c);
+    codes.set(id, c);
+  };
+  for (const [id] of all) if (SHORT[id]) put(id, SHORT[id]);
+  for (const [id, name] of all) if (!SHORT[id] && !codes.has(id)) put(id, shortOf(name));
+  m = codes;
+  codeIdx.set(key, m);
+  return m;
+}
 export function planCode(kind: string, settings: Pick<Settings, 'lists' | 'cadreLeave'>): PlanCode {
   const k = cadreAbsOf(kind, settings.lists);
   const base = k?.[0] || '';
   const name = k?.[1] || kind;
-  const code = SHORT[base] || shortOf(name);
+  const code = (k && codeMap(settings.lists).get(k[0])) || SHORT[base] || shortOf(name);
   const fam: PlanFam =
     base === 'ka'
       ? 'ka'

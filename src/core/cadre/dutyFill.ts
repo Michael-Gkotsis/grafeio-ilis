@@ -145,12 +145,21 @@ function free(r: FillRun, x: FillMember, d: ISODate, i: number): boolean {
   return true;
 }
 
-/** The best of `ok` that is under `max(x)`, or undefined. */
+/**
+ * The best of `ok` that is under `max(x)`, or undefined. On a weekend or holiday (sweep 17/11) «fewest duties first» locked into a
+ * cycle and 2 of 7 members did all 8 weekends of February: now everybody who is within +1 duty of the least loaded one is in
+ * the balance, and the one with fewer weekends and holidays in 3 months wins.
+ */
 function best(r: FillRun, ok: FillMember[], max: (x: FillMember) => number, h: boolean, d: ISODate) {
-  return ok.reduce<FillMember | undefined>(
-    (b, x) => (x.done < max(x) && (!b || compare(r, x, b, h, d) < 0) ? x : b),
-    undefined,
-  );
+  const under = ok.filter((x) => x.done < max(x));
+  const least = Math.min(...under.map((x) => x.done));
+  const pool = h && under.length ? under.filter((x) => x.done <= least + 1) : under;
+  const before = (a: FillMember, b: FillMember) => {
+    const x = h ? holidays3(r, a) : 0;
+    const y = h ? holidays3(r, b) : 0;
+    return x !== y ? x - y : compare(r, a, b, h, d);
+  };
+  return pool.reduce<FillMember | undefined>((b, x) => (!b || before(x, b) < 0 ? x : b), undefined);
 }
 
 /** Takes one place of service `v` on day `d` (day number `i`); returns the member, or undefined when nobody can. */
