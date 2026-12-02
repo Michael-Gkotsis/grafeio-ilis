@@ -59,7 +59,7 @@ function HolderCell({ state, a }: { state: Pick<AppState, 'people' | 'cadreList'
   const out = holderOut(state, a.holder);
   const text = holderText(state, a.holder);
   return (
-    <span className={cx(!a.holder && 'muted')} data-tip={text + (out ? ' · εκτός δύναμης' : '')}>
+    <span className={cx(!a.holder && 'muted')} data-tip={text + (out ? ' · χρεωμένο σε άτομο εκτός δύναμης' : '')}>
       {a.holder ? (
         <>
           {text.replace(/ \((στέλεχος|άλλη μονάδα|φυσικό πρόσωπο)\)$/, '')}

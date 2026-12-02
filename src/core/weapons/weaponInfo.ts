@@ -226,16 +226,23 @@ export function weaponInfo(
 }
 /** The weapon categories of a settings without own categories. */
 const WEAPON_CATS = ['tyfekia', 'pistolia', 'polyvola', 'antiarm', 'pyrovola'];
+/** The categories made on their own for a weapon type (Λίστες › Τύποι όπλων, or an unknown type; assets.ts `assetCfgOf`) start with this. */
+export const WT_CAT = 'wt:';
+/** The ids of the weapon categories of the settings (the default five when there are no own categories). */
+export const weaponCats = (s: Pick<AppState, 'settings'>) =>
+  s.settings.assets?.cats?.length
+    ? new Set(s.settings.assets.cats.filter((c) => c.kind === 'weapon').map((c) => c.id))
+    : new Set(WEAPON_CATS);
+/** Is category `id` a weapon category? */
+export const isWeaponCat = (cats: Set<string>, id: string) => cats.has(id) || id.startsWith(WT_CAT);
 /** Weapons of the Μητρώο «Προς επισκευή» or in «Ακινησία» (not deleted): they are not in the rack. Weapon categories only. */
 function repairOf(s: Pick<AppState, 'people' | 'settings'> & Partial<Pick<AppState, 'assets'>>): Map<number, string> {
   const m = new Map<number, string>();
   if (!s.assets?.length) return m;
-  const cats = s.settings.assets?.cats?.length
-    ? new Set(s.settings.assets.cats.filter((c) => c.kind === 'weapon').map((c) => c.id))
-    : new Set(WEAPON_CATS);
+  const cats = weaponCats(s);
   const bad = new Map<string, string>();
   for (const a of s.assets)
-    if (!a.gone && (a.state === 'repair' || a.state === 'immobile') && cats.has(a.cat)) {
+    if (!a.gone && (a.state === 'repair' || a.state === 'immobile') && isWeaponCat(cats, a.cat)) {
       const k = weaponKey(a.no);
       if (k) bad.set(k, upper(REPAIR_KEY + (a.why ? ': ' + a.why : '')));
     }

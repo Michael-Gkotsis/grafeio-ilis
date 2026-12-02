@@ -10,11 +10,52 @@ import { useOpenFrom } from '../../../shared/model';
 import { UNIT } from '../../../../shared/unit';
 import { cadreSeats } from '../../../../shared/rules';
 import { listOf } from '../../../../shared/ranks';
+import type { Asset } from '../../../../core/model/assets';
 import { platoonShort, platoonsOf, type Person } from '../../../../shared/domain';
-import { canOut, awayPeople, outPeople, outReasons as byReason, outSplit, weaponKey } from '../../../../shared/weapons';
+import {
+  canOut,
+  awayPeople,
+  outPeople,
+  outReasons as byReason,
+  outSplit,
+  secondShown,
+  secondWeapons,
+  weaponKey,
+  type WeaponFilter,
+  type WeaponInfo,
+} from '../../../../shared/weapons';
 import { filterCounts, roomCounts, weaponPlace, weaponRows } from './view';
 import type { WeaponBase } from './useWeaponBase';
 import type { WeaponSelection } from './useWeaponSelection';
+
+/**
+ * The list that scrolls: the lines of the people (`ri` = place in `rows`) and under each the second weapons that fit the
+ * filter (`items`, `null` when there are none), and how many second weapons the people in strength hold (`secN`).
+ */
+function useSecondLines(
+  rows: Person[],
+  seconds: Map<number, Asset[]>,
+  filter: WeaponFilter,
+  info: WeaponInfo,
+  onlyS: boolean,
+  people: Person[],
+) {
+  const items = useMemo(() => {
+    if (!seconds.size) return null;
+    const out = rows.flatMap((p, ri): { p: Person; ri: number; a?: Asset }[] => [
+      { p, ri },
+      ...(onlyS
+        ? []
+        : (seconds.get(p.id) || []).filter((a) => secondShown(filter, p, a, info)).map((a) => ({ p, ri, a }))),
+    ]);
+    return out.length > rows.length ? out : null;
+  }, [rows, seconds, filter, info, onlyS]);
+  const secN = useMemo(
+    () => [...seconds].reduce((n, [pid, l]) => n + (people.find((x) => x.id === pid)?.active ? l.length : 0), 0),
+    [seconds, people],
+  );
+  return { items, secN };
+}
 
 /** The rows and the numbers around them. */
 export function useWeaponList(base: WeaponBase, selection: WeaponSelection) {
@@ -33,16 +74,19 @@ export function useWeaponList(base: WeaponBase, selection: WeaponSelection) {
     [state.settings.rooms],
   );
   const place = (p: Person) => weaponPlace(p, unit, room, state.settings);
+  // the second weapons of the register: a line under the person, read-only (they change in the register)
+  const seconds = useMemo(() => secondWeapons(state), [state.people, state.cadreList, state.assets, state.settings]);
   const counts = useMemo(
-    () => filterCounts(state.people, place, info),
-    [state.people, info, unit, room, state.settings.rooms],
+    () => filterCounts(state.people, place, info, seconds),
+    [state.people, info, unit, room, state.settings.rooms, seconds],
   );
   const rooms = useMemo(() => roomCounts(state.people), [state.people]);
   const onlyS = onlySel && sel.size > 0;
   const rows = useMemo(
-    () => weaponRows({ people: state.people, place, filter, info, dq, reasonF, onlySel: onlyS, sel, sort }),
-    [state.people, info, filter, dq, unit, room, sort, state.settings.rooms, onlyS, onlyS && sel, reasonF],
+    () => weaponRows({ people: state.people, place, filter, info, dq, reasonF, onlySel: onlyS, sel, sort, seconds }),
+    [state.people, info, filter, dq, unit, room, sort, state.settings.rooms, onlyS, onlyS && sel, reasonF, seconds],
   );
+  const { items, secN } = useSecondLines(rows, seconds, filter, info, onlyS, state.people);
   rowsRef.current = rows;
   const openP = useOpenFrom(rows);
   const total = state.people.filter((p) => p.active).length;
@@ -74,6 +118,8 @@ export function useWeaponList(base: WeaponBase, selection: WeaponSelection) {
     rooms,
     onlyS,
     rows,
+    items,
+    secN,
     openP,
     total,
     outN,

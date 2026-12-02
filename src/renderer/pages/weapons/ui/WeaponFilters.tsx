@@ -45,7 +45,7 @@ export function reasonStrip(s: WeaponsApi) {
 
 /** The filter chips with their counts, the active-filter line and the number of people shown. */
 export function filtersBar(s: WeaponsApi) {
-  const { filter, counts, nav, onlyS, unit, room, fLabel, reasonF, dq, clear, rows } = s;
+  const { filter, counts, nav, onlyS, unit, room, fLabel, reasonF, dq, clear, rows, items } = s;
   return (
     <div className="filters">
       <Strip role="group" aria-label="Φίλτρα οπλισμού">
@@ -79,6 +79,7 @@ export function filtersBar(s: WeaponsApi) {
       />
       <span className="toolbar__count">
         {rows.length} {rows.length === 1 ? 'άτομο' : 'άτομα'}
+        {items ? ' · ' + (items.length - rows.length) + (items.length - rows.length === 1 ? ' δεύτερο όπλο' : ' δεύτερα όπλα') : ''}
       </span>
     </div>
   );

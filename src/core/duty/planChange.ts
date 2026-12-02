@@ -20,7 +20,7 @@ import { kolColName, kolColOf, kolHk } from '../model/kol';
 import type { UserLists } from '../model/lists';
 import { shortName } from '../model/person';
 import type { AppState } from '../model/state';
-import { ADIK_TYPES, type Status, type TypeKey, TYPES } from '../model/status';
+import { ADIK_APS_TYPES, type Status, type TypeKey, TYPES } from '../model/status';
 import { isAbsCol, typeHkOf } from '../people/hkRows';
 import { HK } from '../model/unit';
 import {
@@ -155,7 +155,7 @@ const rangeTxt = (from: ISODate, to: ISODate) => (from === to ? dm(from) : dm(fr
  */
 function hkaiDesc(type: TypeKey, lists: UserLists | undefined, long: string, rows: string): string | undefined {
   const col = typeHkOf(type, lists);
-  return col && (isAbsCol(col, lists) && ADIK_TYPES.includes(type) ? 'Απόντες: ' : 'Κωλυόμενοι: ') + long + ' ' + rows;
+  return col && (isAbsCol(col, lists) && ADIK_APS_TYPES.includes(type) ? 'Απόντες: ' : 'Κωλυόμενοι: ') + long + ' ' + rows;
 }
 
 /**

@@ -11,13 +11,13 @@
 //   Α. go out today (were inside): A1 ΔΝ, A2 outs, A3 leave today
 //   Β. already out (left before): B1 leave, B2 hospital, B3 ΔΝ/out since yesterday that did not return,
 //     B4 duty outside the camp (BlockDef.hkCol in an absent column, Michael 17/11), B5 Άγνοια/Λιποταξία/Αδικαιολόγητη
-//     απουσία (or another group Β of the user's choice, settings.outsAdik)
+//     απουσία (or another group Β of the user's choice, settings.outsAdik), B6 Αποσπασμένοι (secondment, Michael 18/11)
 //   Γ. stay in tonight: G1 duty, G2 penalty, G3 ΣΤΕΠ/blocked/medical, G4 return today and stay, G5 did not go out
 // Covering tests: test/outs-day.test.ts, test/outs-combos.test.ts, test/outs-all.test.ts,
 //   test/strength-consistency.test.ts.
 import type { ISODate } from '../lib/dates';
 import { addDays, dm } from '../lib/dates';
-import { ADIK_TYPES, TYPES, adikGroupOf, type Status } from '../model/status';
+import { ADIK_APS_TYPES, TYPES, adikGroupOf, type Status } from '../model/status';
 import type { AppState } from '../model/state';
 import type { Person } from '../model/person';
 import { mins } from '../statuses/hours';
@@ -36,7 +36,7 @@ import { dutyAt } from './weekend';
 import { upper } from '../lib/text';
 
 /** The groups: Α (go out today), Β (already out), Γ (stay in tonight). */
-export type DayGroup = 'A1' | 'A2' | 'A3' | 'B1' | 'B2' | 'B3' | 'B4' | 'B5' | 'G1' | 'G2' | 'G3' | 'G4' | 'G5';
+export type DayGroup = 'A1' | 'A2' | 'A3' | 'B1' | 'B2' | 'B3' | 'B4' | 'B5' | 'B6' | 'G1' | 'G2' | 'G3' | 'G4' | 'G5';
 /**
  * One person of the day. `st`: the out/ΔΝ of the day (otherwise the leave, or the out/ΔΝ that still holds him out);
  * `lv`: the leave/hospital of the day; `warn`: ΠΡΟΣΟΧΗ for the office.
@@ -60,6 +60,7 @@ export const DAY_GROUPS: [DayGroup, 'A' | 'B' | 'G', string][] = [
   ['B3', 'B', 'ΔΝ ΑΠΟ ΧΘΕΣ / ΔΕΝ ΓΥΡΙΣΑΝ'],
   ['B4', 'B', 'ΥΠΗΡΕΣΙΑ ΕΚΤΟΣ ΣΤΡΑΤΟΠΕΔΟΥ'],
   ['B5', 'B', 'ΑΓΝΟΙΑ / ΛΙΠΟΤΑΞΙΑ / ΑΔΙΚ. ΑΠΟΥΣΙΑ'],
+  ['B6', 'B', 'ΑΠΟΣΠΑΣΜΕΝΟΙ'],
   ['G1', 'G', 'ΥΠΗΡΕΣΙΑ'],
   ['G2', 'G', 'ΠΟΙΝΗ'],
   ['G3', 'G', 'ΣΤΕΠ / ΚΩΛΥΟΜΕΝΟΙ / ΙΑΤΡΙΚΑ'],
@@ -73,7 +74,7 @@ const back = (s: AppState, pid: number, x: ISODate) =>
 
 // Άγνοια/Λιποταξία/Αδικαιολόγητη απουσία are never «leave today»: they go to the group the office chose (default B5)
 const leaveGrp = (s: AppState, nos: boolean, atT: Status[]) => {
-  const ad = nos ? undefined : atT.find((x) => ADIK_TYPES.includes(x.type));
+  const ad = nos ? undefined : atT.find((x) => ADIK_APS_TYPES.includes(x.type));
   return { g: nos ? 'B2' : ad ? adikGroupOf(s.settings, ad.type) : ('B1' as DayGroup), ad };
 };
 // on duty: B4 when it is outside the camp (absent at the out time, like in the strength: same function `svcAwayOf`), else G1

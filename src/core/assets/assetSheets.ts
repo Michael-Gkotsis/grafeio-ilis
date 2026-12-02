@@ -21,7 +21,7 @@ const holderXl = (s: Pick<AppState, 'people' | 'cadreList'>, h?: AssetHolder): [
 };
 const dateXl = (d?: ISODate) => (d ? dmy(d) : '');
 export function assetSheets(s: Pick<AppState, 'people' | 'cadreList' | 'assets' | 'settings'>, rows: AssetRow[], d: ISODate): AssetSheet[] {
-  const cfg = assetCfgOf(s.settings); const out: AssetSheet[] = []; const used = new Set<string>();
+  const cfg = assetCfgOf(s.settings, s); const out: AssetSheet[] = []; const used = new Set<string>();
   const uniq = (n: string) => { let x = upper(n).replace(/[\\/?*[\]:]/g, '-').slice(0, 31) || 'ΦΥΛΛΟ'; let i = 2; const base = x; while (used.has(x)) x = base.slice(0, 28) + ' (' + i++ + ')'; used.add(x); return x; };
   const wk = rows.filter(r => r.cat?.kind === 'weapon'); const mat = rows.filter(r => r.cat?.kind === 'material');
   const order = new Map(cfg.cats.map((c, i) => [c.id, i]));

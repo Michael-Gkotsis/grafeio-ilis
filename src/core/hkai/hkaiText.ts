@@ -16,7 +16,7 @@ import { addDays, hkDate, hkDay, type ISODate } from '../lib/dates';
 import { OUT_NOTE, type Person } from '../model/person';
 import { hkLvOn, type AppState } from '../model/state';
 import type { PersonRequest } from '../model/records';
-import { ADIK_TYPES, ADIK_WORD, type Status } from '../model/status';
+import { ADIK_APS_TYPES, ADIK_WORD, type Status } from '../model/status';
 import { dutyBlock } from '../duty/leaveHours';
 import { personMap } from '../duty/indexes';
 import { postBy } from '../duty/posts';
@@ -80,7 +80,7 @@ export function hkaiAdikLines(s: AppState, d: ISODate): Line[] {
   const prev = addDays(d, -1);
   const rows: { st: Status; p: Person; back: boolean }[] = [];
   for (const x of s.statuses) {
-    if (!ADIK_TYPES.includes(x.type) || x.pending) continue;
+    if (!ADIK_APS_TYPES.includes(x.type) || x.pending) continue;
     const p = pm.get(x.pid);
     if (!p?.active) continue;
     if (x.from === d) rows.push({ st: x, p, back: false });

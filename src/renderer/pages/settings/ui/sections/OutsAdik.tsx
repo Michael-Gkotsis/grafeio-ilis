@@ -5,9 +5,9 @@
 // Covering test: test/audit-1811-phase1.test.ts, test/screens-settings-guide.test.ts.
 import {
   ADIK_GROUPS,
-  ADIK_GROUP_DEFAULT,
-  ADIK_TYPES,
+  ADIK_APS_TYPES,
   TYPES,
+  adikGroupDefault,
   adikGroupOf,
   type AdikGroup,
 } from '../../../../../shared/domain';
@@ -22,7 +22,7 @@ export function OutsAdik() {
   const { state, run } = useStore();
   const pick = (type: string, g: AdikGroup) => {
     const cur = { ...(state.settings.outsAdik ?? {}) };
-    if (g === ADIK_GROUP_DEFAULT) delete cur[type];
+    if (g === adikGroupDefault(type)) delete cur[type];
     else cur[type] = g;
     return run(
       {
@@ -41,7 +41,7 @@ export function OutsAdik() {
       <div style={{ marginBottom: '6px' }}>
         <b>Στη ΔΥΝΑΜΗ των Εξοδούχων μπαίνει στην ομάδα</b>
       </div>
-      {ADIK_TYPES.map((ty) => (
+      {ADIK_APS_TYPES.map((ty) => (
         <div key={ty} className="toolbar" style={{ alignItems: 'center', marginBottom: '4px' }}>
           <span style={{ minWidth: '170px' }}>{TYPES[ty].label}</span>
           <Select
@@ -59,7 +59,7 @@ export function OutsAdik() {
         </div>
       ))}
       <p className="note" style={{ marginTop: 0 }}>
-        Ισχύει στη μορφή «Όλη η δύναμη», στη σελίδα 2 (ΔΥΝΑΜΗ). Η ομάδα Β5 γράφεται μόνο όταν υπάρχει κάποιος σε αυτήν.
+        Ισχύει στη μορφή «Όλη η δύναμη», στη σελίδα 2 (ΔΥΝΑΜΗ). Οι ομάδες Β5 και Β6 γράφονται μόνο όταν υπάρχει κάποιος σε αυτήν.
       </p>
     </div>
   );

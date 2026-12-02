@@ -8,6 +8,7 @@
 // Why: @decision Michael 13/11: a unit has a constant flow of soldiers; a move can be planned for a future day and is
 //   applied when its day comes (`applyMoves` runs every day, without a history line and without undo).
 // Covering tests: test/unit-moves.test.ts, test/unit-mode.test.ts.
+import { heldWarn } from '../../assets/assets';
 import { addDays, dm, type ISODate } from '../../lib/dates';
 import { upper } from '../../lib/text';
 import { OUT_NOTE, shortName, type Move, type Person } from '../../model/person';
@@ -17,11 +18,19 @@ import { essoPersonTxt, parseEsso } from '../../esso/esso';
 import { itemKey, listRows } from '../../people/ranks';
 import type { CommandOf, Ctx, Result, SeatMap } from '../types';
 import { setGuard } from '../guards';
+import { run } from '../run';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const oneLine = (v?: string) => (v || '').replace(/\s+/g, ' ').trim();
 /** «ΜΕΤΑΘΕΣΗ: 501 ΤΠ» in capitals: the reason and where to, as written into the note and the «ΗΚΑΙ». */
 const moveWhy = (why?: string, where?: string) => upper([oneLine(why), oneLine(where)].filter(Boolean).join(': '));
+/** Whoever leaves the strength and still has things charged in the register: a warning in the text; nothing is handed in by itself. */
+const heldNote = (s: AppState, pid: number) => {
+  const w = heldWarn(s, [pid]);
+  return w ? ' · ' + w.replace(/^ΠΡΟΣΟΧΗ: μένουν χρεωμένα σε άτομο εκτός δύναμης: /, 'ΠΡΟΣΟΧΗ: χρεωμένα ') : '';
+};
+/** The reason of «Κίνηση δύναμης» that declares the status APS instead of taking the person out of the strength. */
+const APS_WHY = 'ΑΠΟΣΠΑΣΗ';
 const dutiesTxt = (n: number) => ' (βγήκε από ' + n + (n === 1 ? ' υπηρεσία' : ' υπηρεσίες') + ')';
 const dutyFiles = (gone: number) => (gone ? ['Υπηρεσίες', 'Έλεγχος υπηρεσιών'] : []);
 
@@ -80,7 +89,7 @@ export function applyDueMoves(
         shortName(p) +
           ': ' +
           (m.dir === 'out'
-            ? 'εκτός δύναμης (' + (moveWhy(m.why, m.where) || 'χωρίς λόγο') + ') από ' + dm(m.on)
+            ? 'εκτός δύναμης (' + (moveWhy(m.why, m.where) || 'χωρίς λόγο') + ') από ' + dm(m.on) + heldNote(next, p.id)
             : 'ξανά σε δύναμη από ' + dm(m.on)),
       );
     }
@@ -113,6 +122,18 @@ export function handleAddMove(s: AppState, c: CommandOf<'addMove'>, ctx: Ctx, pm
   const id = ctx.newId();
   const why = upper(oneLine(c.why));
   const where = upper(oneLine(c.where));
+  // Secondment (Michael 18/11): stays in the strength as absent (status APS, ΗΚΑΙ column «Αποσπασμένοι σε άλλη μονάδα»), from
+  // the day of the move to the day before the return (no return: no end). Old secondment moves stay as they were.
+  if (c.dir === 'out' && why === APS_WHY) {
+    const note = where ? { note: where } : {};
+    const r = run(s, { t: 'declare', cmd: { type: 'APS', pids: [p.id], from: c.on, to: c.back ? addDays(c.back, -1) : c.on, open: !c.back, ...note } }, ctx);
+    return {
+      ...r,
+      text:
+        'Απόσπαση: ' + shortName(p) + (c.on > ctx.today ? ' φεύγει σε απόσπαση στις ' + dm(c.on) : ' σε απόσπαση από ' + dm(c.on)) +
+        (where ? ' (' + where + ')' : '') + (c.back ? ', επιστρέφει ' + dm(c.back) : ', χωρίς λήξη') + ' · μένει σε δύναμη, απών',
+    };
+  }
   const mv: Move =
     c.dir === 'out'
       ? { id, dir: 'out', why, ...(where ? { where } : {}), on: c.on, ...(c.back ? { back: c.back } : {}) }
@@ -127,7 +148,8 @@ export function handleAddMove(s: AppState, c: CommandOf<'addMove'>, ctx: Ctx, pm
     ' στις ' +
     dm(c.on) +
     (c.dir === 'out' ? ' (' + moveWhy(why, where) + ')' : '') +
-    back;
+    back +
+    heldNote(state, p.id);
   const text = r.texts.length
     ? 'Κίνηση δύναμης: ' + r.texts.join('; ') + (r.gone ? dutiesTxt(r.gone) : '') + back
     : 'Κίνηση δύναμης: ' + sched;
@@ -169,6 +191,7 @@ export function handleDischargeEsso(s: AppState, c: CommandOf<'dischargeEsso'>, 
   });
   if (ids.some((id) => !pm.has(id))) throw new Error('Δεν βρέθηκε το άτομο');
   const r = applyDueMoves({ ...s, people }, ctx.today, ids);
+  const held = heldWarn(s, ids); // the register items of those who leave (also when the discharge is in the future)
   return {
     state: r.state,
     text:
@@ -179,7 +202,8 @@ export function handleDischargeEsso(s: AppState, c: CommandOf<'dischargeEsso'>, 
       (ids.length === 1 ? ' στρατιώτης' : ' στρατιώτες') +
       ' ' +
       (c.on <= ctx.today ? 'εκτός δύναμης από ' : 'εκτός δύναμης στις ') +
-      dm(c.on),
+      dm(c.on) +
+      (held ? ' · ' + held : ''),
     files: dutyFiles(r.gone),
   };
 }

@@ -351,7 +351,7 @@ export async function weaponsBook(s: AppState, d: ISODate): Promise<Made> {
       const armed = sh.rows.filter((r) => r[W_NUM]).length;
       ws.mergeCells(T + 1, 1, T + 1, W);
       const n = ws.getCell(T + 1, 1);
-      n.value = 'ΔΥΝΑΜΗ: ' + sh.rows.length + ' · ΜΕ ΟΠΛΟ: ' + armed;
+      n.value = 'ΔΥΝΑΜΗ: ' + (sh.people ?? sh.rows.length) + ' · ΜΕ ΟΠΛΟ: ' + armed;
       n.font = { name: F, size: Z };
       n.alignment = { horizontal: 'center' };
     } else {

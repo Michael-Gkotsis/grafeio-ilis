@@ -4,7 +4,8 @@
 // Does NOT: apply the move (the `addMove` command does, and `applyMoves` on the day it falls due).
 // Owner layer: renderer/features/unit-moves. Why: a unit has soldiers that come and go every week.
 // Covering test: test/unit-moves.test.ts.
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { heldOf, itemsTxt } from '../../../../core/assets/assets';
 import { addDays, type ISODate } from '../../../../shared/dates';
 import type { Move, Person } from '../../../../shared/domain';
 import { RkName, rkShort } from '../../../entities/person';
@@ -127,6 +128,13 @@ export function MoveDialog({ p, onClose }: MoveDialogProps) {
   const [where, setWhere] = useState('');
   const [on, setOn] = useState<ISODate>(today);
   const [back, setBack] = useState('');
+  // a secondment stays in the strength as absent (status «Σε απόσπαση»)
+  const aps = dir === 'out' && reason.toUpperCase() === 'ΑΠΟΣΠΑΣΗ';
+  // what is charged to the person in the register and stays charged to a person out of the strength (not handed in by itself)
+  const held = useMemo(
+    () => (dir === 'out' && !aps ? heldOf(state, [p.id]) : []),
+    [state.people, state.assets, state.cadreList, state.settings, p.id, dir, aps],
+  );
   const miss =
     dir === 'out' && !reason
       ? 'Λείπει: Λόγος'
@@ -140,7 +148,7 @@ export function MoveDialog({ p, onClose }: MoveDialogProps) {
     if (!ok) return;
     // a reason written under «Άλλο…» that the list «Λόγοι κίνησης» keeps
     if (out && w.why === 'ΑΛΛΟ' && w.remember && reason && !w.known) await run(rememberWhy(state, reason), false);
-    toast({ text: rkShort(p) + moveToast(dir, on, today) });
+    toast({ text: rkShort(p) + moveToast(dir, on, today, aps) });
     onClose();
   };
   const footer = (
@@ -161,7 +169,15 @@ export function MoveDialog({ p, onClose }: MoveDialogProps) {
       </div>
       {dir === 'out' && <WhyField w={w} />}
       <WhenFields {...{ dir, today, where, setWhere, on, setOn, back, setBack }} />
-      <div className="note">{moveInfo(dir, on, back, today)}</div>
+      <div className="note">{moveInfo(dir, on, back, today, aps)}</div>
+      {held.length > 0 && (
+        <Alert tone="warn">
+          <span>
+            Έχει χρεωμένα στο Μητρώο: <b>{itemsTxt(held[0].rows, 8)}</b>. Αν βγει εκτός δύναμης θα μείνουν χρεωμένα σε άτομο
+            εκτός δύναμης (δεν ξεχρεώνονται μόνα τους).
+          </span>
+        </Alert>
+      )}
       {pend.length > 0 && (
         <Alert tone="warn">
           <span>Έχει ήδη προγραμματισμένη κίνηση: {pend.map(moveTxt).join(' · ')}</span>

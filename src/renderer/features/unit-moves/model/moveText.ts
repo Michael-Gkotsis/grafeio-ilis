@@ -23,7 +23,16 @@ export const moveTxt = (m: Move) =>
   (m.done ? '' : ' · προγραμματισμένη');
 
 /** What the move will do, for the note under the form. `on`, `back`, `today`: ISODate (`back` may be ''). */
-export function moveInfo(dir: 'out' | 'in', on: ISODate, back: string, today: ISODate): string {
+export function moveInfo(dir: 'out' | 'in', on: ISODate, back: string, today: ISODate, aps = false): string {
+  if (aps)
+    return (
+      'Μένει σε δύναμη ως απών, στη στήλη «Αποσπασμένοι σε άλλη μονάδα» της ' +
+      HK() +
+      ', από ' +
+      dm(on) +
+      (back ? ' ως ' + dm(addDays(back, -1)) : ' χωρίς λήξη (τη σταματάς από την καρτέλα)') +
+      '. Δεν γράφεται στις 2. ΔΙΑΓΡΑΦΕΣ.'
+    );
   if (on <= today)
     return dir === 'out'
       ? 'Βγαίνει εκτός δύναμης από τώρα, φεύγει από τις υπηρεσίες από ' +
@@ -48,10 +57,14 @@ export function moveInfo(dir: 'out' | 'in', on: ISODate, back: string, today: IS
   );
 }
 
-/** The toast after a saved move, after the short name. */
-export const moveToast = (dir: 'out' | 'in', on: ISODate, today: ISODate) =>
+/** The toast after a saved move, after the short name (`aps`: a secondment, the person stays in the strength). */
+export const moveToast = (dir: 'out' | 'in', on: ISODate, today: ISODate, aps = false) =>
   dir === 'out'
-    ? on <= today
+    ? aps
+      ? on <= today
+        ? ': σε απόσπαση'
+        : ': φεύγει σε απόσπαση στις ' + dm(on)
+      : on <= today
       ? ': εκτός δύναμης'
       : ': φεύγει στις ' + dm(on)
     : on <= today

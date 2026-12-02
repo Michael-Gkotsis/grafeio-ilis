@@ -30,7 +30,7 @@ export interface MitrooDialog {
 export function useMitroo() {
   const { state, today } = useStore();
   const nav = useNav();
-  const cfg = useMemo(() => assetCfgOf(state.settings), [state.settings]);
+  const cfg = useMemo(() => assetCfgOf(state.settings, state), [state.settings, state.people, state.cadreList]);
   const [cat, setCat] = useState<string>(nav.params.acat || '');
   const [filter, setFilter] = useState<AssetFilter>('all');
   const [q, setQ] = useState<string>(nav.params.aq || '');
