@@ -77,12 +77,16 @@ export function handleAssetState(s: AppState, c: CommandOf<'assetState'>, ctx: C
 
 /** Handler of `assetGone`: the item is removed for good (the history stays). */
 export function handleAssetGone(s: AppState, c: CommandOf<'assetGone'>, ctx: Ctx): Result {
-  const { cur, a0 } = assetTarget(s, c, ctx);
+  const { cur, a0, linkOf } = assetTarget(s, c, ctx);
   const a: Asset = { ...a0, gone: c.date, state: 'writeoff' };
   const why = (c.why || '').trim();
   if (why) a.why = why;
   const ev = assetEvent(ctx, a.id, c.date, 'writeoff', 'διαγράφηκε οριστικά' + (why ? ': ' + why : ''));
-  return { state: putAsset(s, cur, a, ev), text: 'Μητρώο: διαγράφηκε ' + assetLabel(a0), files: [] };
+  // the main weapon of a person or member (sweep 17/11): it leaves the Δυναμολόγιο too, or the Κατάσταση οπλισμού would still show it ΕΝΤΟΣ
+  const link = linkOf();
+  const st = link ? releaseLink(s, link, ctx) : s;
+  const from = link ? ' (βγήκε και από τον Οπλισμό του ' + holderText(s, link) + ')' : '';
+  return { state: putAsset(st, cur, a, ev), text: 'Μητρώο: διαγράφηκε ' + assetLabel(a0) + from, files: [] };
 }
 
 /** The main weapon moves between the people list and the register: the old holder loses the number there. */

@@ -1,7 +1,7 @@
 // The commands module: `apply`, the one entry point for every user action.
 //
 // Purpose: `apply(s, c, ctx)` runs the command (`run`), stamps the ΗΚΑΙ «ΕΓΓΡΑΦΕΣ / ΔΙΑΓΡΑΦΕΣ» moves of people who
-//   joined or left, fits the deprivations (στέρηση εξόδου) and adds the file «Ποινές» when the fit changed the state.
+//   joined or left, fits the deprivations (στέρηση εξόδου), keeps the Μητρώο in step with the weapon numbers (`syncAssets`) and adds the file «Ποινές» when the fit changed the state.
 //   Also re-exports the public names of the old `shared/commands.ts`.
 // Does NOT: make undo patches: commands only return a new state; the database stores the difference (08 §3.7,
 //   `src/main/db.ts`).
@@ -15,6 +15,7 @@ import type { AppState } from '../model/state';
 import { fitDeprivations } from '../statuses/punish';
 import type { Command, Ctx, Result } from './types';
 import { stampMoves } from './stamp';
+import { syncAssets } from './syncAssets';
 import { HANDLERS } from './handlers';
 import { installHandlers, run } from './run';
 
@@ -31,7 +32,7 @@ installHandlers(HANDLERS);
 /**
  * Applies a command to a state: `run`, then the ΗΚΑΙ moves stamp (`stampMoves`) and the fit of the deprivations
  * (`fitDeprivations`: after every action the end of each outing deprivation is recomputed from its days, with duties
- * and night training). When the fit changed the state the file «Ποινές» is added to `files`. An unknown `c.t`
+ * and night training), then `syncAssets`. When the fit changed the state the file «Ποινές» is added to `files`. An unknown `c.t`
  * (impossible through the typed API) throws a TypeError.
  * @param s The state before the command.
  * @param c The command.
@@ -41,6 +42,6 @@ installHandlers(HANDLERS);
  */
 export function apply(s: AppState, c: Command, ctx: Ctx): Result {
   const r = run(s, c, ctx);
-  const state = fitDeprivations(noPending(stampMoves(s, r.state, c, ctx.today)));
+  const state = syncAssets(s, fitDeprivations(noPending(stampMoves(s, r.state, c, ctx.today))), ctx);
   return state === r.state ? r : { ...r, state, files: r.files.includes('Ποινές') ? r.files : [...r.files, 'Ποινές'] };
 }
