@@ -26,4 +26,11 @@ export {
   type DrawingPic,
   type ImgMime,
 } from './drawings';
-export { definedNameMap, sheetStates, sheetValidations, type SheetValidation } from './inspect';
+export {
+  cellStyleOf,
+  definedNameMap,
+  sheetComments,
+  sheetStates,
+  sheetValidations,
+  type SheetValidation,
+} from './inspect';

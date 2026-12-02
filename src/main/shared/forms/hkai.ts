@@ -38,6 +38,8 @@ import { headPart } from './headWrite';
 import { TemplateError } from './templateError';
 import { addHkRows, hkRowLabels, hkHead } from './hkaiRows';
 import { fileNameOf } from '../../../shared/fileNames';
+import { isDecision } from '../../../core/excel-in/backForm';
+import { foreignBack, hkaiAdaptive } from '../../tplAdapt';
 
 /** Columns per kind of impeded/absent (the keys of hkaiCounts). */
 const HK_KEYS = [
@@ -100,6 +102,43 @@ async function hkaiParts(wb: Workbook, x: HkaiSheets, s: AppState, d: ISODate, h
 }
 
 /**
+ * The adaptive engine fills a unit's own template when it has a saved mapping, or a back side the bundled path does not
+ * know, and the bundled path cannot fill it completely. `null` = the bundled path fills it (the bundled templates stay
+ * byte-identical).
+ */
+async function adaptiveFirst(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts): Promise<ExportResult | null> {
+  if (!(s.settings.tplProfiles?.length || (await foreignBack(tpl)))) return null;
+  const ad = await hkaiAdaptive(tpl, s, d, { front: opts.front, cells: opts.cells, sigs: opts.sigs });
+  if (!ad) return null;
+  return { name: fileNameOf(s.settings, 'hkai', d), data: ad.data, warnings: ad.warnings, ...(ad.sheet ? { sheet: ad.sheet } : {}) };
+}
+
+/**
+ * The writer of the back page: a text goes at the place of its label. The column ΕΙΣΗΓΗΣΗ / ΑΠΟΦΑΣΗ / ΕΛΑΒΑ ΓΝΩΣΗ is
+ * never written (the cell right of a label may be that column).
+ */
+function backPut(bk: Sheet, warnings: string[]) {
+  const taken = (ref: string) => isDecision(bk.get(ref) || '');
+  return (ref: string | undefined, v: string | number | null, what: string) => {
+    if (ref && taken(ref)) {
+      if (v != null && v !== '') warnings.push('Το κελί ' + ref + ' του «' + what + '» είναι στήλη απόφασης: δεν γράφτηκε');
+    } else if (ref) bk.set(ref, v);
+    else if (v != null && v !== '') warnings.push('Το template δεν έχει «' + what + '»: δεν γράφτηκε');
+  };
+}
+
+/** Writes the numbered lines of one back-page section; a cell that already holds text is left alone, and it says so. */
+async function putLines(wb: Workbook, bk: Sheet, lines: [string | undefined, unknown[], string][], warnings: string[]): Promise<void> {
+  const taken = (ref: string) => isDecision(bk.get(ref) || '');
+  for (const [ref, ls, w] of lines)
+    if (ls.length) {
+      if (ref && taken(ref)) warnings.push('Το κελί ' + ref + ' του «' + w + ':» έχει ήδη κείμενο: ' + ls.length + ' δεν γράφτηκαν');
+      else if (ref) await wb.setRich(bk, ref, ls as Parameters<Workbook['setRich']>[2]);
+      else warnings.push('Το template δεν έχει «' + w + ':»: ' + ls.length + ' δεν γράφτηκαν');
+    }
+}
+
+/**
  * Fills the ΗΚΑΙ (specimen 15) for day `d`. `front`/`back`: the sheets of the front and the back page (empty: the ones
  * that look most like them). `map`: where each number goes; without it, it is found from the texts of the form
  * (detectHkai), and on top of that what the user corrected (`cells`, Αρχεία Excel > ΗΚΑΙ). The back page from its
@@ -112,6 +151,8 @@ export async function fillHkai(
   d: ISODate,
   opts: HkaiOpts = {},
 ): Promise<ExportResult> {
+  const adaptive = await adaptiveFirst(tpl, s, d, opts);
+  if (adaptive) return adaptive;
   const wb = await Workbook.open(tpl);
   await unitWords(wb, s);
   const names = wb.sheetNames();
@@ -209,10 +250,7 @@ export async function fillHkai(
   }
   // back side: each text at the place of its label
   const B = mapHkBack(await wb.values(bk.name, 400, 40), bk.merges(), place);
-  const put = (ref: string | undefined, v: string | number | null, what: string) => {
-    if (ref) bk.set(ref, v);
-    else if (v != null && v !== '') warnings.push('Το template δεν έχει «' + what + '»: δεν γράφτηκε');
-  };
+  const put = backPut(bk, warnings);
   const tx = s.hkaiManual?.[d]?.text || {};
   if (tx.loi) put(B.loi, tx.loi, '6. ΛΟΙΠΑ');
   const off = hkOffText(s, d);
@@ -258,11 +296,7 @@ export async function fillHkai(
     [B.puns, hkaiPunLines(s, d), '4. ΠΟΙΝΕΣ'],
     [B.reqs, hkaiReqLines(s, d), '5. ΑΙΤΗΣΕΙΣ'],
   ];
-  for (const [ref, ls, w] of lines)
-    if (ls.length) {
-      if (ref) await wb.setRich(bk, ref, ls);
-      else warnings.push('Το template δεν έχει «' + w + ':»: ' + ls.length + ' δεν γράφτηκαν');
-    }
+  await putLines(wb, bk, lines, warnings);
   const og = hkOrgans(s, d);
   const ly = og.ly && pm.get(og.ly),
     dy = og.dy && pm.get(og.dy);

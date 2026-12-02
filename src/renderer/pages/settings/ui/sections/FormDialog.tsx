@@ -19,6 +19,8 @@ export interface FormDialogProps {
   current: FormBinding;
   onClose: () => void;
   onSave: (b: FormBinding) => void;
+  /** Opens the mapping screen «Πρότυπο μονάδας» for this file (ΗΚΑΙ / ΗΚΑΛ of the unit). */
+  onMap?: (b: FormBinding) => void;
 }
 
 type HkInfo = NonNullable<FormInfo['hkai']>;
@@ -100,8 +102,27 @@ function hkaiMapFields(hk: HkInfo, map: HkaiMap, setMap: (m: HkaiMap) => void) {
   );
 }
 
+/** What the engine understood of the unit's own ΗΚΑΙ / ΗΚΑΛ file, with the button to the mapping screen. */
+function adaptNote(a: NonNullable<FormInfo['adapt']>, map: () => void) {
+  const word = a.saved
+    ? 'Το έντυπο της μονάδας έχει αντιστοίχιση.'
+    : a.needs
+      ? 'Το έντυπο της μονάδας έχει στήλες ή γραμμές που η εφαρμογή δεν κατάλαβε.'
+      : 'Η εφαρμογή κατάλαβε όλο το έντυπο.';
+  return (
+    <Alert tone={a.needs && !a.saved ? 'warn' : 'info'}>
+      <span>
+        {word} Σίγουρες: {a.sure}, προτάσεις: {a.suggest}, δεν τις ξέρω: {a.unknown}.
+      </span>
+      <Button size="sm" variant="outline" onClick={map}>
+        Αντιστοίχιση…
+      </Button>
+    </Alert>
+  );
+}
+
 /** The dialog for the template of one form. */
-export function FormDialog({ form, info: i, current, onClose, onSave }: FormDialogProps) {
+export function FormDialog({ form, info: i, current, onClose, onSave, onMap }: FormDialogProps) {
   const [sheet, setSheet] = useState(i.sheet);
   const [sheet2, setSheet2] = useState(i.sheet2 || '');
   const [map, setMap] = useState<HkaiMap | null>(i.hkai ? i.hkai.map : null);
@@ -168,6 +189,7 @@ export function FormDialog({ form, info: i, current, onClose, onSave }: FormDial
           όπως στο έντυπο της μονάδας.
         </p>
       ) : null}
+      {form === 'hkai' && i.custom && i.adapt && adaptNote(i.adapt, () => onMap?.({ ...current, file: i.file, sheet, sheet2 }))}
       {form === 'hkai' && hk && map && hkaiMapFields(hk, map, setMap)}
     </Dialog>
   );

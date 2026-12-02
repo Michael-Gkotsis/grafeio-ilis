@@ -14,6 +14,9 @@ import type { RawSheet } from '../roster';
 import type { Sig } from '../sigs';
 import type { ImerReq } from '../imer';
 import type { ImagesApi } from './images';
+import type { FormInfo, TplApi } from './tpl';
+import type { CmdResult, Fail } from './results';
+
 import type { HdDoc } from '../hd';
 import type { Block } from '../layout';
 import type { LayoutPv, LayoutReq } from './layout';
@@ -21,14 +24,13 @@ import type { BuildOpts, BuiltOut, RepCell, RepKind, Report, RepTpl } from '../r
 import type {
   FormBinding,
   FormKind,
-  HkaiMap,
   ListKind,
   PlanLine,
   SourceBinding,
   StatusKind,
   TableHit,
 } from '../sources';
-export type { ExportKind };
+export type { ExportKind, FormInfo, CmdResult, Fail };
 // print: print preview instead of Excel · sigs: signatures for this export only (Settings › Signatures: permanent)
 export interface ExportOpts {
   open?: boolean;
@@ -59,11 +61,6 @@ export interface TemplateInfo {
   ok: boolean;
   custom: boolean;
 }
-// After every action main sends only the changed parts of the state (changes) and the new audit rows (newAudit); the
-// whole audit only when an old row changed (undo). A year of state is over 400 KB: it must not travel on every click.
-export type CmdResult =
-  | { ok: true; changes: Partial<AppState>; newAudit: AuditEntry[]; audit?: AuditEntry[]; text: string }
-  | { ok: false; error: string };
 export type ExportResult =
   | { ok: true; file: string; warnings: string[] }
   | { ok: false; error: string; checks?: Check[]; needAck?: boolean; locked?: boolean };
@@ -170,7 +167,6 @@ export interface SourceBook {
   hits: TableHit[];
   binding?: SourceBinding;
 } // binding: the mapping as it is now in the file
-export type Fail = { ok: false; error: string; locked?: boolean };
 // State of each kind: file found, changed outside the app, write pending (e.g. it was open)
 export interface SourceStatus {
   kind: ListKind;
@@ -198,15 +194,6 @@ export interface WritePreview {
   warn?: string[];
   tidy?: string[];
 } // tidy: formatting that is missing (title, choice lists)
-export interface FormInfo {
-  ok: true;
-  file: string;
-  custom: boolean;
-  sheets: string[];
-  sheet: string;
-  sheet2?: string;
-  hkai?: { map: HkaiMap; found: number; total: number; missing: string[] };
-}
 export interface FormOut {
   form: FormKind;
   date: string;
@@ -274,7 +261,7 @@ export interface TplFile {
 }
 // Draft of a form for the preview: from a template file, or from the options of «Φτιάξ' το εδώ» (no file yet)
 export type RepSource = { file: string } | { build: BuildOpts };
-export interface Api extends ImagesApi {
+export interface Api extends ImagesApi, TplApi {
   boot(): Promise<Boot>;
   run(cmd: Command): Promise<CmdResult>;
   undo(id?: number): Promise<CmdResult>; // id: undoes only if that is still the last action

@@ -83,6 +83,9 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
 - Document headers («Επικεφαλίδες εγγράφων»): pictures on disk `main/shared/images` (IPC in `main/features/images`); the
   picker every export uses is `renderer/entities/doc-head`; the settings section is `renderer/pages/settings/ui/heads/`;
   pictures inside Excel are `main/shared/excel/xlsx/{pictures,drawings}.ts`.
+- Unit template mapping («Πρότυπο μονάδας»): the engine is pure in `core/excel-in/{tplMap,sheetEval,backForm,hkRules}.ts`;
+  main reads and fills in `main/{tplAdapt,fillAdaptive,backFill}.ts` and `main/features/forms/tplIpc.ts`; the dialog is
+  `renderer/features/tpl-map`; its IPC part is `shared/ipc/tpl.ts`.
 - Enforced by `test/architecture.test.ts`: imports only go downwards in that renderer order; no slice-to-slice
   import within a layer; import a slice only through its `index.ts`; renderer never imports main; core and shared
   stay free of Node, Electron, React and htm; no new import cycle.

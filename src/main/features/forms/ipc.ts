@@ -20,6 +20,7 @@ import { fail, reply, runCmd } from '../commands';
 import { formBinding } from '../exports';
 import { formInfo } from './info';
 import { knownPath } from './known';
+import { registerTplIpc } from './tplIpc';
 
 /** Registers the five form-template channels; `pickXlsx` opens the Excel file dialog (and allows the file). */
 export function registerFormsIpc(pickXlsx: (title: string) => Promise<string | null>) {
@@ -45,6 +46,7 @@ export function registerFormsIpc(pickXlsx: (title: string) => Promise<string | n
     });
     return r.ok ? reply(r.text, false) : r;
   });
+  registerTplIpc(); // between formSave and formDir, where main registered them
   handle('formDir', async (_e, f: FormKind) => {
     const r = await dialog.showOpenDialog(win!, {
       title: 'Φάκελος για το έντυπο',

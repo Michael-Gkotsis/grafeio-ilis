@@ -76,70 +76,105 @@ function cadreColumn(s: AppState, c: Cadre, date: ISODate, onDuty: Map<number, D
   );
 }
 
+/** One person of the ΗΚΑΙ: the row and the column he counts in (`col` null = nowhere). */
+export interface HkWho {
+  kind: 'soldier' | 'cadre';
+  p?: Person;
+  c?: Cadre;
+  row: string;
+  col: string | null;
+  attached: boolean;
+  origin: string;
+  rank: string;
+}
+/** The classification of a day: who is in which row and column at the ΗΚΑΙ time. */
+export interface HkClass {
+  who: HkWho[];
+  rows: string[];
+  fixed: Record<string, number>;
+  manual: Record<string, Record<string, number>>;
+  noCol: { p: Person; kind: string }[];
+}
+
 /**
- * The ΗΚΑΙ count of a day (Κ-17): every person is counted in ONE column: first absence, then duty, ΕΥ, penalty. The
- * posts do not count in the ΗΚΑΙ; the Ο/Σ column is written by hand.
- * @decision Michael 13/10: the posts do not count in the ΗΚΑΙ.
+ * Who is in which row and which column of the ΗΚΑΙ at the ΗΚΑΙ time: ONE classification, shared by `hkaiCounts` (the
+ * numbers of the bundled form) and the adaptive rule engine (core/excel-in/hkRules.ts).
+ * @see test/hkai.test.ts
  */
-export function hkaiCounts(s: AppState, date: ISODate): Hkai {
+export function hkaiClassify(s: AppState, date: ISODate): HkClass {
   const g = s.guards[date] || {};
   const onDuty = new Map<number, DutyKind>();
   for (const k in g) {
     const p = postBy(s, k);
     if (p) onDuty.set(g[k], p.kind);
   }
-  const cols: Record<string, Person[]> = {};
-  [...HK_K, ...HK_A].forEach(([k]) => (cols[k] = []));
-  const rank: Record<string, HkaiRow> = {};
   // cadre: from the list with names if there is one, otherwise the numbers of the Ρυθμίσεις
   const cl = (s.cadreList || []).filter((c) => c.active);
   const lists = s.settings.lists;
-  hkRowList(lists).forEach((r) => (rank[r] = { n: cl.length ? 0 : s.settings.cadre[r] || 0, attached: 0, c: {} }));
+  const rows = hkRowList(lists);
+  const known = new Set(rows);
+  const fixed: Record<string, number> = {};
+  for (const r of rows) fixed[r] = cl.length ? 0 : s.settings.cadre[r] || 0;
+  const who: HkWho[] = [];
   // status of a cadre member = a ΗΚΑΙ column: in the κωλυόμενοι (duty, ΕΥ…) or in the absent (leaves…)
-  let cadreKol = 0,
-    cadreAway = 0;
-  const cadreCols: Record<string, Cadre[]> = {};
   for (const c of cl) {
-    const hk = rank[c.hk] ? c.hk : guessHk(c.rank, lists, c.origin);
-    const r = rank[hk] ? hk : 'Λοχίες';
-    rank[r].n++;
+    const hk = known.has(c.hk) ? c.hk : guessHk(c.rank, lists, c.origin);
+    const row = known.has(hk) ? hk : 'Λοχίες';
     const col = cadreColumn(s, c, date, onDuty);
-    if (col) {
-      rank[r].c[col] = (rank[r].c[col] || 0) + 1;
-      (cadreCols[col] ||= []).push(c);
-      if (HK_K.some((x) => x[0] === col)) cadreKol++;
-      else cadreAway++;
-    }
+    who.push({ kind: 'cadre', c, row, col: col || null, attached: false, origin: c.origin || '', rank: c.rank });
   }
-  let soldiers = 0;
   const at = hkMin(s.rules);
-  const noCol: { p: Person; kind: string }[] = [],
-    nc: Status[] = [];
+  const noCol: { p: Person; kind: string }[] = [];
+  const nc: Status[] = [];
   for (const p of activePeople(s)) {
-    soldiers++;
-    const r = hkRankOf(p.rank, s.settings.lists, p.origin);
-    rank[r].n++;
-    if (p.attached) rank[r].attached++;
+    const row = hkRankOf(p.rank, s.settings.lists, p.origin);
     // returned by the ΗΚΑΙ time: present (Michael, 18/10); leaves after it: present until he leaves (Michael, 1/11)
     nc.length = 0;
-    const col = soldierCol(
-      s,
-      notLeftYet(statusesFrom(live(s), p.id, date, at), date, at),
-      onDuty.get(p.id),
-      date,
-      at,
-      nc,
-    );
+    const col = soldierCol(s, notLeftYet(statusesFrom(live(s), p.id, date, at), date, at), onDuty.get(p.id), date, at, nc);
     if (nc.length) noCol.push({ p, kind: upper(nc[0].kind || '') });
-    if (col) {
-      cols[col].push(p);
-      rank[r].c[col] = (rank[r].c[col] || 0) + 1;
+    who.push({ kind: 'soldier', p, row, col, attached: !!p.attached, origin: p.origin || '', rank: p.rank });
+  }
+  return { who, rows, fixed, manual: s.hkaiManual?.[date]?.cells || {}, noCol };
+}
+
+/**
+ * The ΗΚΑΙ count of a day (Κ-17): every person is counted in ONE column: first absence, then duty, ΕΥ, penalty. The
+ * posts do not count in the ΗΚΑΙ; the Ο/Σ column is written by hand.
+ * @decision Michael 13/10: the posts do not count in the ΗΚΑΙ.
+ */
+export function hkaiCounts(s: AppState, date: ISODate): Hkai {
+  const cls = hkaiClassify(s, date);
+  const cols: Record<string, Person[]> = {};
+  [...HK_K, ...HK_A].forEach(([k]) => (cols[k] = []));
+  const rank: Record<string, HkaiRow> = {};
+  const lists = s.settings.lists;
+  const cl = (s.cadreList || []).filter((c) => c.active);
+  cls.rows.forEach((r) => (rank[r] = { n: cls.fixed[r], attached: 0, c: {} }));
+  let cadreKol = 0;
+  let cadreAway = 0;
+  let soldiers = 0;
+  const cadreCols: Record<string, Cadre[]> = {};
+  for (const w of cls.who) {
+    rank[w.row].n++;
+    if (w.kind === 'cadre') {
+      if (!w.col) continue;
+      rank[w.row].c[w.col] = (rank[w.row].c[w.col] || 0) + 1;
+      (cadreCols[w.col] ||= []).push(w.c!);
+      if (HK_K.some((x) => x[0] === w.col)) cadreKol++;
+      else cadreAway++;
+    } else {
+      soldiers++;
+      if (w.attached) rank[w.row].attached++;
+      if (w.col) {
+        cols[w.col].push(w.p!);
+        rank[w.row].c[w.col] = (rank[w.row].c[w.col] || 0) + 1;
+      }
     }
   }
   let kol = HK_K.reduce((a, [k]) => a + cols[k].length, 0) + cadreKol,
     apo = HK_A.reduce((a, [k]) => a + cols[k].length, 0) + cadreAway;
   // whatever the user writes by hand (σιδηρουργείο, πρατήριο, φυλάκια, αποσπασμένοι…, μισθοτροφοδοτηθέντες «ab»)
-  const man = s.hkaiManual?.[date]?.cells || {};
+  const man = cls.manual;
   for (const r of Object.keys(man)) {
     if (!rank[r]) continue;
     for (const [k, v] of Object.entries(man[r])) {
@@ -154,12 +189,12 @@ export function hkaiCounts(s: AppState, date: ISODate): Hkai {
     cols,
     cadre: cadreCols,
     rank,
-    noCol,
+    noCol: cls.noCol,
     kol,
     apo,
     total: soldiers + cadre,
     avail: soldiers + cadre - apo,
-    guardsN: Object.keys(g).length,
+    guardsN: Object.keys(s.guards[date] || {}).length,
     soldiers,
     cadreN: cadre,
   };

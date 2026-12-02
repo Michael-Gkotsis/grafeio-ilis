@@ -74,24 +74,73 @@ function headerScan(g: Grid, c: number, startRow: number) {
   return { top, numbering, lastDense };
 }
 
-/** The last data column: filled in the band, a single empty column inside is allowed. */
-function lastDataCol(g: Grid, c: number, band: [number, number]): number {
+/** True when the band holds text in column `cc`. */
+const filledIn = (g: Grid, band: [number, number], cc: number): boolean => {
+  for (let r = band[0]; r <= band[1]; r++) if (g.textThrough(r, cc) !== '') return true;
+  return false;
+};
+
+/**
+ * After 2–4 blank columns: does the table go on? It does when the columns beyond are columns of the ΗΚΑΙ (a SURE column
+ * word) with cells lined up in the same rows. Returns the first filled column beyond the gap, or -1.
+ */
+function continuesAfterGap(
+  lex: Lexicon,
+  g: Grid,
+  from: number,
+  cEnd: number,
+  band: [number, number],
+  textBand: [number, number],
+  rows: [number, number],
+): number {
+  let nx = -1;
+  for (let k = from; k < Math.min(g.nCols, cEnd + 6); k++)
+    if (filledIn(g, band, k)) {
+      nx = k;
+      break;
+    }
+  if (nx < 0) return -1;
+  let sureHk = 0;
+  let any = 0;
+  for (let k = nx; k < Math.min(g.nCols, nx + 4); k++) {
+    if (!filledIn(g, band, k)) continue;
+    const mm = colInfo(lex, g, textBand, k, COL_KINDS).match;
+    if (usable(mm)) any++;
+    if (/^hkcol:/.test(mm.concept || '') && mm.confidence === 'sure') sureHk++;
+  }
+  let rowsWith = 0;
+  for (let r = rows[0]; r <= rows[1]; r++) {
+    let b = false;
+    for (let k = nx; k < Math.min(g.nCols, nx + 4); k++) if (g.value(r, k) != null || g.isFormula(r, k)) b = true;
+    if (b) rowsWith++;
+  }
+  const ok = sureHk >= 2 || ((sureHk >= 1 || any >= 2) && rowsWith >= Math.max(2, (rows[1] - rows[0] + 1) * 0.3));
+  return ok ? nx : -1;
+}
+
+/** The last data column: filled in the band, a single empty column inside is allowed (more only when the table goes on). */
+function lastDataCol(
+  lex: Lexicon,
+  g: Grid,
+  c: number,
+  band: [number, number],
+  textBand: [number, number],
+  rows: [number, number],
+): number {
   let cEnd = c;
   let gapc = 0;
   for (let cc = c + 1; cc < g.nCols; cc++) {
-    let f = false;
-    for (let r = band[0]; r <= band[1]; r++)
-      if (g.textThrough(r, cc) !== '') {
-        f = true;
-        break;
-      }
-    if (f) {
+    if (filledIn(g, band, cc)) {
       cEnd = cc;
       gapc = 0;
-    } else {
-      gapc++;
-      if (gapc > 1) break;
+      continue;
     }
+    gapc++;
+    if (gapc <= 1) continue;
+    const nx = continuesAfterGap(lex, g, cc, cEnd, band, textBand, rows);
+    if (nx < 0) break;
+    cc = nx - 1;
+    gapc = 0;
   }
   return cEnd;
 }
@@ -128,7 +177,7 @@ function matrixAt(
   const textBand: [number, number] =
     numbering != null && numbering === lastDense ? [band[0], lastDense - 1] : [band[0], lastDense];
   if (textBand[1] < textBand[0]) return null;
-  const cEnd = lastDataCol(g, c, band);
+  const cEnd = lastDataCol(lex, g, c, band, textBand, [startRow, endRow]);
   const cols = matrixCols(lex, g, c, cEnd, textBand);
   if (cols.length < 4) return null; // a lookup list of rank words next to a table is not a matrix
   const rowsInfo: RowInfo[] = [];

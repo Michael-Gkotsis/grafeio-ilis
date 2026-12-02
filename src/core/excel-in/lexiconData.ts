@@ -86,6 +86,9 @@ export const HKROWS: Concept[] = HK_RANKS.map((k) => {
   });
   return { id: 'hkrow:' + k, kind: 'hkrow' as const, label: k, names: [k, ...d.names, ...ranks], weak: d.weak || [] };
 });
+// The ΗΚΑΙ row (key of HK_RANKS) that counts a rank concept («rank:ΛΟΧΑΓΟΣ» → «Ίλαρχοι»), or null
+export const hkRowOfRankId = (rankId: string): string | null =>
+  HKROWS.find((c) => HKROW_NAMES[c.label]?.ranks?.includes(rankId.slice(5)))?.label ?? null;
 // Totals and groups of the ΗΚΑΙ rows/columns
 const TOTALS: Concept[] = [
   C('total', 'sum', 'Σύνολο', ['ΑΘΡΟΙΣΗ', 'ΑΘΡΟΙΣΜΑ', 'ΣΥΝ', 'ΣΥΝΟΛΙΚΑ', 'TOTAL']),
@@ -321,6 +324,7 @@ const LABELS: Concept[] = [
   C('label', 'requests', 'Αιτήσεις', ['ΑΙΤΗΣΕΙΣ', 'ΑΙΤΗΣΕΙΣ ΑΝΑΦΟΡΕΣ']),
   C('label', 'misc', 'Λοιπά', ['ΛΟΙΠΑ', 'ΛΟΙΠΕΣ ΜΕΤΑΒΟΛΕΣ']),
   C('label', 'reports', 'Αναφορές', ['ΑΝΑΦΟΡΕΣ']),
+  C('label', 'absences', 'Απουσίες', ['ΑΠΟΥΣΙΕΣ']),
   C('label', 'attach', 'Προσκολλήσεις', ['ΠΡΟΣΚΟΛΛΗΘΗΚΑΝ', 'ΠΡΟΣΚΟΛΗΘΗΚΑΝ']),
   C('label', 'notes', 'Παρατηρήσεις', ['ΠΑΡΑΤΗΡΗΣΕΙΣ']),
   C('label', 'changes', 'Μεταβολές', ['ΜΕΤΑΒΟΛΕΣ', 'ΜΕΤΑΒΟΛΕΣ ΤΗΣ ΠΡΟΗΓΟΥΜΕΝΗΣ ΗΜΕΡΑΣ']),

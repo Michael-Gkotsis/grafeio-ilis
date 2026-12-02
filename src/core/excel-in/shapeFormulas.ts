@@ -108,9 +108,10 @@ export function findFormulas(lex: Lexicon, g: Grid): FormulaSource[] {
     const byCol = new Map<number, Map<string, number>>();
     for (const cell of cells)
       for (const cd of cell.conds) {
-        if (cd.crit == null) continue;
+        const w = condWord(g, cd);
+        if (w == null) continue;
         const mm = byCol.get(cd.col) || new Map<string, number>();
-        mm.set(cd.crit, (mm.get(cd.crit) || 0) + 1);
+        mm.set(w, (mm.get(w) || 0) + 1);
         byCol.set(cd.col, mm);
       }
     const critCols: Driven['critCols'] = [...byCol.entries()]
@@ -130,6 +131,13 @@ export function findFormulas(lex: Lexicon, g: Grid): FormulaSource[] {
     out.push({ sheet: g.sheet.name, dataSheet, cells, critCols });
   }
   return out;
+}
+/** The word a condition counts: the quoted text, or the text of the single cell it points at («$A7» = the row label). */
+export function condWord(g: Grid, cd: CountCond): string | null {
+  if (cd.crit != null) return cd.crit;
+  const m = cd.ref ? /^\$?([A-Z]{1,3})\$?(\d+)$/.exec(cd.ref.trim()) : null;
+  if (!m) return null;
+  return g.textThrough(Number(m[2]) - 1, colIndex(m[1])) || null;
 }
 const critText = (s: string): string | null => {
   const m = /^"((?:[^"]|"")*)"$/.exec(s.trim());
