@@ -54,7 +54,7 @@ export function handleSaveCadre(s: AppState, c: CommandOf<'saveCadre'>, ctx: Ctx
   // specialty (Δυναμολόγιο-Παρουσιολόγιο of the cadre)
   if (c0.eid?.trim()) x.eid = upper(c0.eid.trim().replace(/\s+/g, ' '));
   // extra data: they change only from their tab (setPersonal)
-  for (const k of ['iban', 'amka', 'afm'] as const) if (old?.[k]) x[k] = old[k];
+  for (const k of ['iban', 'amka', 'afm', 'religion'] as const) if (old?.[k]) x[k] = old[k];
   // ΕΠΟΠ/ΟΒΑ with duties in the month: the post number once (negative), and it stays even if you delete the limit
   const mx = Math.floor(Number(c0.monthMax));
   if (mx > 0) x.monthMax = mx;

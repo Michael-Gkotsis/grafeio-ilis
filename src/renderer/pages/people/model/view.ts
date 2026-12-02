@@ -13,7 +13,7 @@ import { ROSTER_FILTERS, rosterMatch, statusKind, type RosterFilter } from '../.
 import { statusesAt, statusesOn } from '../../../../shared/rules';
 import { siOf } from '../../../../shared/si';
 import { essoKeyOf, subKeyOf, type SubRow } from '../../../../shared/mode';
-import { itemKey } from '../../../../shared/ranks';
+import { itemKey, listOf } from '../../../../shared/ranks';
 import { collator } from '../../../../shared/text';
 import { rkOn } from '../../../entities/person';
 import { UNIT } from '../../../../shared/unit';
@@ -162,6 +162,7 @@ export const inPlace = (p: Person, f: Filt, unitOfPerson: (p: Person) => string)
 export const passesFilter = (p: Person, filter: string, ss: Status[], lists?: UserLists): boolean => {
   if (filter.startsWith('sub:')) return p.active && subKeyOf(p) === filter.slice(4);
   if (filter.startsWith('esso:')) return p.active && essoKeyOf(p) === filter.slice(5);
+  if (filter.startsWith('rel:')) return p.active && !!p.religion && itemKey(p.religion) === filter.slice(4); // Michael 18/11
   return ROSTER_FILTERS.some(([k]) => k === filter)
     ? rosterMatch(filter as RosterFilter, p, ss)
     : p.active && legacyMatch(filter, ss, lists);
@@ -218,6 +219,7 @@ export function countFilters(
     const ss = ssOf.get(p.id) || [];
     for (const [k] of ROSTER_FILTERS) if (rosterMatch(k, p, ss)) add(k);
     // unit mode: the ΕΣΣΟ and sub-unit chips count the people in strength
+    if (p.active && p.religion) add('rel:' + itemKey(p.religion));
     if (unitMode && p.active) {
       add('esso:' + essoKeyOf(p));
       if (p.sub) add('sub:' + subKeyOf(p));
@@ -239,10 +241,27 @@ export const peopleSub = (total: number, unitMode = false, essoN = 0): string =>
     ? `Δύναμη μονάδας: ${total} άτομα από ${essoN} ΕΣΣΟ. Πάτα ένα όνομα για την καρτέλα του.`
     : `Δύναμη ${UNIT().gen}: ${total} άτομα. Πάτα ένα όνομα για την καρτέλα του.`;
 
+/** One religion of the dropdown filter: the list key and the name shown. */
+export type RelRow = { key: string; name: string };
+
+/**
+ * The religions of the dropdown filter: only those somebody in strength has; first the ones of the list, then the ones
+ * written another way.
+ * @decision Michael 18/11
+ */
+export function religionRows(active: Person[], lists?: UserLists): RelRow[] {
+  const used = new Map<string, string>();
+  for (const p of active) if (p.religion && !used.has(itemKey(p.religion))) used.set(itemKey(p.religion), p.religion);
+  const base = listOf(lists, 'religions').filter((g) => used.has(itemKey(g)));
+  const rest = [...used].filter(([k]) => !base.some((g) => itemKey(g) === k)).map(([key, name]) => ({ key, name }));
+  return [...base.map((g) => ({ key: itemKey(g), name: g })), ...rest];
+}
+
 /** The label of a quick filter (the key itself for an old saved filter that is no longer a button). */
-export const filterLabel = (filter: string, subList: SubRow[] = []): string => {
+export const filterLabel = (filter: string, subList: SubRow[] = [], relList: RelRow[] = []): string => {
   if (filter.startsWith('sub:')) return subList.find((r) => itemKey(r.name) === filter.slice(4))?.name || filter.slice(4);
   if (filter.startsWith('esso:')) return 'ΕΣΣΟ ' + filter.slice(5);
+  if (filter.startsWith('rel:')) return 'Θρήσκευμα: ' + (relList.find((r) => r.key === filter.slice(4))?.name || filter.slice(4));
   return ROSTER_FILTERS.find(([k]) => k === filter)?.[1] ?? filter;
 };
 

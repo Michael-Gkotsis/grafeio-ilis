@@ -17,7 +17,7 @@ import { OUT_NOTE, shortName, type Person } from '../../model/person';
 import { KIND_NAME, type DutyKind } from '../../model/duty';
 import type { AppState, Baseline } from '../../model/state';
 import type { Cadre } from '../../model/cadreRecord';
-import { rankTxt, withOrigin } from '../../people/ranks';
+import { itemName, rankTxt, withOrigin } from '../../people/ranks';
 import { normExtra, normPersonal, XKEYS } from '../../people/personal';
 import type { CommandOf, Ctx, SeatMap, Result } from '../types';
 import { rememberChoices, makePerson } from '../personShape';
@@ -184,10 +184,15 @@ export function handleSetPersonal(s: AppState, c: CommandOf<'setPersonal'>): Res
       if (v) q[k] = v;
       else delete q[k];
     }
+    if (c.religion !== undefined) {
+      const v = itemName(c.religion, 'religions');
+      if (v) q.religion = v;
+      else delete q.religion;
+    }
     return q;
   };
   const same = (a: Person | Cadre, b: Person | Cadre) =>
-    keys.every((k) => a[k] === b[k]) && XKEYS.every((k) => (a as Person)[k] === (b as Person)[k]);
+    keys.every((k) => a[k] === b[k]) && a.religion === b.religion && XKEYS.every((k) => (a as Person)[k] === (b as Person)[k]);
   if (c.cid) {
     const o = s.cadreList.find((x) => x.id === c.cid);
     if (!o) throw new Error('Δεν βρέθηκε το στέλεχος');

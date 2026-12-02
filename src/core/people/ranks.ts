@@ -46,6 +46,26 @@ export const CADRE_RANKS = [
  */
 export const ORIGINS = ['ΕΠΟΠ', 'ΟΒΑ', 'ΣΜΥ', 'ΣΣΕ'];
 /**
+ * Religions: a field of the personal-data card, a filter and a column. Empty = not declared; «Δεν δηλώνει» = the person
+ * chose not to say.
+ * @decision Michael 18/11: no effect on duties, outs or the ΗΚΑΙ.
+ */
+export const RELIGIONS = [
+  'Χριστιανός Ορθόδοξος',
+  'Ρωμαιοκαθολικός',
+  'Προτεστάντης',
+  'Μάρτυρας του Ιεχωβά',
+  'Άλλο χριστιανικό δόγμα',
+  'Μουσουλμάνος',
+  'Εβραίος',
+  'Βουδιστής',
+  'Ινδουιστής',
+  'Άθεος',
+  'Αγνωστικιστής',
+  'Άλλο',
+  'Δεν δηλώνει',
+];
+/**
  * ΕΠΟΠ and ΟΒΑ: duties by hand only, up to the month limit (rules.ts isEpop); on the ΗΚΑΙ they count as soldiers, on
  * their own row.
  */
@@ -99,6 +119,7 @@ export const LIST_BASE: Record<ListId, readonly string[]> = {
   weaponTypes: WEAPON_TYPES,
   weaponOut: WEAPON_OUT.map((x) => x[0]),
   subUnits: [], // «Λόχοι / Ίλες» of the unit: only the user's own (unit mode)
+  religions: RELIGIONS,
 };
 /** Greek screen name of every list (Λίστες screen). */
 export const LIST_NAME: Record<ListId, string> = {
@@ -114,6 +135,7 @@ export const LIST_NAME: Record<ListId, string> = {
   weaponTypes: 'Τύποι όπλων',
   weaponOut: 'Λόγοι εξόδου όπλου',
   subUnits: 'Λόχοι / Ίλες',
+  religions: 'Θρησκεύματα',
 };
 /**
  * Same key for «Ε.Π.Ο.Π στρ» and «ΕΠΟΠ ΣΤΡ»: no accents, dots or double spaces, Latin look-alikes turned into Greek.

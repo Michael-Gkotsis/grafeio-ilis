@@ -5,6 +5,7 @@
 // Owner layer: renderer/features/personal-data. Why: moved verbatim from screens/personal.ts (Phase 5.3c).
 // Covering test: test/personal.test.ts.
 import { useEffect, useRef, useState } from 'react';
+import { itemKey, listOf } from '../../../../shared/ranks';
 import { useStore } from '../../../shared/model';
 import {
   normExtra,
@@ -20,7 +21,7 @@ import {
 
 /** Field key: personal (IBAN, ΑΜΚΑ, ΑΦΜ) or extra (soldiers only). */
 export type PersonalKey = PKey | XKey;
-type Rec = Personal & Extras;
+type Rec = Personal & Extras & { religion?: string };
 
 /** Who the data belongs to: a soldier or a cadre member. */
 export type PersonalWho = { pid: number; cid?: undefined } | { cid: string; pid?: undefined };
@@ -38,9 +39,13 @@ const norm1 = (k: PersonalKey, v: unknown) => (isX(k) ? normExtra(k, v) : normPe
 
 /** State of the tab. `rec` is the person or cadre member; the parent mounts the tab with a key per person. */
 export function usePersonal(who: PersonalWho, rec: Rec) {
-  const { run } = useStore();
+  const { state, run } = useStore();
   const [f, setF] = useState(() => draftOf(rec));
-  const [saved, setSaved] = useState<PersonalKey | null>(null);
+  const [saved, setSaved] = useState<PersonalKey | 'religion' | null>(null);
+  // religion (Michael 18/11): picked from Settings › Λίστες › Θρησκεύματα; saved as soon as it is chosen
+  const [rel, setRel] = useState(rec.religion || '');
+  const religions = listOf(state.settings.lists, 'religions');
+  const relOutside = !!rel && !religions.some((g) => itemKey(g) === itemKey(rel));
   const soldier = who.pid != null; // e-mail και ομάδα αίματος: μόνο οπλίτες
   const live = useRef({ f, rec, who, run });
   live.current = { f, rec, who, run };
@@ -63,7 +68,7 @@ export function usePersonal(who: PersonalWho, rec: Rec) {
     },
     [],
   );
-  return { run, f, setF, saved, setSaved, soldier, save };
+  return { run, f, setF, saved, setSaved, soldier, save, rel, setRel, religions, relOutside };
 }
 
 /** What `usePersonal` returns. */

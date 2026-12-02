@@ -42,7 +42,7 @@
     "src/core/forms/preflight.ts::hkaiChecks": 82,
     "src/core/outs/outsDay.ts::dayBook": 97,
     "src/core/outs/strengthView.ts::strengthView": 146,
-    "src/core/reports/candidates.ts::candidates": 130,
+    "src/core/reports/candidates.ts::candidates": 127,
     "src/core/reports/fieldValue.ts::fieldValue": 216,
     "src/core/reports/metrics.ts::metricsOf": 351,
     "src/core/reports/picks.ts::pickText": 114,

@@ -38,6 +38,7 @@ export const IDS: ListId[] = [
   'cadreRanks',
   'origins',
   'specs',
+  'religions',
   'medKinds',
   'punKinds',
   'leaveKinds',
@@ -63,6 +64,7 @@ export const PH: Record<ListId, string> = {
   weaponTypes: 'π.χ. M1911',
   weaponOut: 'π.χ. ΦΡΟΥΡΑ',
   subUnits: 'π.χ. 1ος ΛΟΧΟΣ',
+  religions: 'π.χ. Σιχ',
 };
 
 /** Help text under the title of each list (a function: the ΗΚΑΙ name depends on the unit kind). */
@@ -87,6 +89,10 @@ export const listHelp = (): Record<ListId, string> => ({
     HK() +
     '.',
   specs: 'Στη φόρμα στρατιώτη και στο dropdown «Ο/Σ» του Δυναμολογίου.',
+  religions:
+    'Στο πεδίο «Θρήσκευμα» της καρτέλας στοιχείων (στρατιώτη και στελέχους), ως φίλτρο στο Προσωπικό και στα Έντυπα και ' +
+    'ως στήλη στα Έντυπα. Δεν επηρεάζει υπηρεσίες, έξοδο ή ΗΚΑΙ. Πρόσθεσε ό,τι χρειάζεσαι, π.χ. «Ορθόδοξος ' +
+    'Μουσουλμάνος»· ό,τι κρύψεις δεν προτείνεται πια, αλλά μένει σε όσους το έχουν.',
   weaponTypes: 'Στη στήλη «Τύπος» της καρτέλας Οπλισμός και στο Excel «Οπλισμός».',
   weaponOut:
     'Στην «Έξοδο όπλων» της καρτέλας Οπλισμός. Κάθε λόγος εξόδου έχει τον λόγο εισαγωγής του ' +
@@ -221,6 +227,7 @@ function holdings(id: ListId, state: AppState): Holding[] {
   if (id === 'weaponOut') return (state.weaponLog || []).map((w) => [w.reason, w.pid] as Holding);
   if (id === 'siUnarmed') return [];
   if (id === 'subUnits') return people((p) => p.sub);
+  if (id === 'religions') return [...people((p) => p.religion), ...cadre((c) => c.religion)];
   return people((p) => (id === 'specs' ? p.spec : p.rank));
 }
 

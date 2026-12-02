@@ -5,7 +5,7 @@
 // Owner layer: renderer/features/personal-data. Why: moved verbatim from screens/personal.ts (Phase 5.3c); both sheets use it.
 // Covering test: test/personal.test.ts.
 import type { ChangeEvent, KeyboardEvent } from 'react';
-import { Select, type ValueEvent } from '../../../shared/ui';
+import { GoLink, Select, type ValueEvent } from '../../../shared/ui';
 import {
   BLOOD_GROUPS,
   PFIELDS,
@@ -21,7 +21,48 @@ import { usePersonal, type Personal_, type PersonalWho } from '../model/usePerso
 export interface PersonalTabProps {
   who: PersonalWho;
   /** The person or the cadre member (mount with a key per person, so it starts again for each). */
-  rec: Personal & Extras;
+  rec: Personal & Extras & { religion?: string };
+}
+
+/** The religion, chosen from the list; saved at once. */
+function personalReligion(d: Personal_, who: PersonalWho) {
+  const { run, saved, setSaved, rel, setRel, religions, relOutside } = d;
+  const listLink = (
+    <GoLink view="templates" params={{ tab: 'lists', list: 'religions' }}>
+      Ρυθμίσεις › Λίστες › Θρησκεύματα
+    </GoLink>
+  );
+  return (
+    <div className="field" data-religion="">
+      <label className="field__label" htmlFor="pr-religion">
+        Θρήσκευμα
+      </label>
+      <Select
+        id="pr-religion"
+        className="ui-input"
+        value={rel}
+        onChange={async (e: ValueEvent) => {
+          const v = e.target.value;
+          setSaved(null);
+          setRel(v);
+          if (await run({ t: 'setPersonal', ...who, religion: v }, false)) setSaved('religion');
+        }}
+      >
+        <option value="">— (δεν έχει δηλωθεί)</option>
+        {religions.map((g) => (
+          <option key={g} value={g}>
+            {g}
+          </option>
+        ))}
+        {relOutside ? <option value={rel}>{rel}</option> : null}
+      </Select>
+      {saved === 'religion' ? (
+        <span className="field__help">Αποθηκεύτηκε</span>
+      ) : (
+        <span className="field__help">Η λίστα συμπληρώνεται στις {listLink}. Δεν επηρεάζει υπηρεσίες ή ΗΚΑΙ.</span>
+      )}
+    </div>
+  );
 }
 
 /** The IBAN, ΑΜΚΑ and ΑΦΜ fields, each with its warning or «Αποθηκεύτηκε». */
@@ -142,6 +183,7 @@ export function PersonalTab({ who, rec }: PersonalTabProps) {
     >
       {personalBasic(d)}
       {soldier && personalExtra(d, who)}
+      {personalReligion(d, who)}
       <p className="note" style={{ margin: 0 }}>
         {who.cid != null
           ? 'Γράφονται στο δικό τους Excel των στελεχών (Ρυθμίσεις › Αρχεία Excel › Στελέχη), στις στήλες IBAN, ΑΜΚΑ, ΑΦΜ που μπαίνουν μόνες τους στο τέλος του πίνακα. Δεν μπαίνουν σε εκτυπώσεις και δεν εμφανίζονται σε άλλη οθόνη.'

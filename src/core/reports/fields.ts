@@ -54,7 +54,13 @@ const MAILS = [
   F('relEmail', 'E-mail συγγενή', 'E-MAIL ΣΥΓΓΕΝΗ', 28, 'left'),
   F('blood', 'Ομάδα αίματος', 'ΟΜΑΔΑ ΑΙΜΑΤΟΣ', 10),
 ];
-const PERS = [F('iban', 'IBAN', 'IBAN', 29), F('amka', 'ΑΜΚΑ', 'ΑΜΚΑ', 13), F('afm', 'ΑΦΜ', 'ΑΦΜ', 11)];
+// Religion (Michael 18/11): with the other personal data, in every kind that has them (soldiers and cadre), always in capitals
+const PERS = [
+  F('iban', 'IBAN', 'IBAN', 29),
+  F('amka', 'ΑΜΚΑ', 'ΑΜΚΑ', 13),
+  F('afm', 'ΑΦΜ', 'ΑΦΜ', 11),
+  F('religion', 'Θρήσκευμα', 'ΘΡΗΣΚΕΥΜΑ', 24, 'left'),
+];
 // the soldier's details in the kinds with one row per status, post or weapon
 const SOLDIER = [
   F('name', 'Επώνυμο Όνομα (του πατρώνυμο, μόνο σε συνονόματους)', 'ΟΝΟΜΑΤΕΠΩΝΥΜΟ', 28, 'left'),
