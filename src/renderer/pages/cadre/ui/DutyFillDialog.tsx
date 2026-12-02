@@ -7,6 +7,7 @@
 import { MONTHS, dm, type ISODate } from '../../../../shared/dates';
 import { monthLabel } from '../../../../shared/cadrePlan';
 import { dutyCfgOf, nameOf, serviceOf, type AutoFillResult } from '../../../../shared/cadreDuty';
+import { postBy } from '../../../../shared/rules';
 import { useStore } from '../../../shared/model';
 import { Alert, Button, Dialog, Why } from '../../../shared/ui';
 
@@ -29,13 +30,58 @@ function emptyByService(fill: AutoFillResult): [string, ISODate[]][] {
   return [...by];
 }
 
+/**
+ * The posts of the «Μόνο στελέχη» services of the form (Michael 24/11): they go in together with the schedule and count
+ * together. What went in, who got «+1» and which posts stay empty.
+ */
+function SeatNotes({ fill }: { fill: AutoFillResult }) {
+  const { state } = useStore();
+  const names = new Map(state.cadreList.map((c) => [c.id, c]));
+  const seats = fill.seats || [];
+  const extra = fill.seatExtra || [];
+  const empty = fill.seatEmpty || [];
+  const label = (k: string) => postBy(state, k)?.label || k;
+  const by = new Map<string, ISODate[]>();
+  for (const e of empty) by.set(e.k, [...(by.get(e.k) || []), e.date]);
+  return (
+    <>
+      {seats.length > 0 && (
+        <p className="note" style={{ margin: '0 0 8px' }}>
+          Από αυτές {seats.length} στις υπηρεσίες «Μόνο στελέχη» του εντύπου ({[...new Set(seats.map((x) => label(x.k)))].join(', ')}).
+        </p>
+      )}
+      {extra.length > 0 && (
+        <Alert tone="warn">
+          <span>
+            <b>«+1» στις θέσεις του εντύπου:</b> {extra.map((e) => nameOf(names.get(e.cid)) + ' ' + dm(e.date)).join(', ')}
+          </span>
+        </Alert>
+      )}
+      {empty.length > 0 && (
+        <Alert tone="warn">
+          <span>
+            <b>Θα μείνουν κενές {empty.length} θέσεις του εντύπου:</b>
+            {[...by].map(([k, ds]) => (
+              <span key={k} style={{ display: 'block' }}>
+                {label(k)}: {ds.map((d) => dm(d)).join(', ')}
+              </span>
+            ))}
+          </span>
+        </Alert>
+      )}
+    </>
+  );
+}
+
 /** The preview of the auto-fill. */
 export function DutyFillDialog({ fill, ym, onClose, onApply }: DutyFillDialogProps) {
   const { state } = useStore();
   const cfg = dutyCfgOf(state.settings);
   const names = new Map(state.cadreList.map((c) => [c.id, c]));
-  const people = new Set(fill.add.map((x) => x.cid)).size;
-  const none = !fill.add.length && 'Δεν υπάρχει τίποτα να μπει';
+  const seats = fill.seats || [];
+  const total = fill.add.length + seats.length;
+  const people = new Set([...fill.add, ...seats].map((x) => x.cid)).size;
+  const none = !total && 'Δεν υπάρχει τίποτα να μπει';
   return (
     <Dialog
       title={'Αυτόματη συμπλήρωση · ' + monthLabel(ym)}
@@ -46,16 +92,17 @@ export function DutyFillDialog({ fill, ym, onClose, onApply }: DutyFillDialogPro
           <Button variant="outline" onClick={onClose}>
             Άκυρο
           </Button>
-          <Button disabled={!fill.add.length} why="Δεν υπάρχει τίποτα να μπει" onClick={onApply}>
+          <Button disabled={!total} why="Δεν υπάρχει τίποτα να μπει" onClick={onApply}>
             Εφαρμογή
           </Button>
         </>
       }
     >
       <p style={{ margin: '0 0 8px' }}>
-        <b>{fill.add.length}</b> {fill.add.length === 1 ? 'υπηρεσία θα μπει' : 'υπηρεσίες θα μπουν'} σε {people}{' '}
+        <b>{total}</b> {total === 1 ? 'υπηρεσία θα μπει' : 'υπηρεσίες θα μπουν'} σε {people}{' '}
         {people === 1 ? 'στέλεχος' : 'στελέχη'}. Ό,τι υπάρχει ήδη μένει όπως είναι. Αναιρείται με ένα κλικ.
       </p>
+      <SeatNotes fill={fill} />
       {fill.extra.length > 0 && (
         <Alert tone="warn">
           <span>

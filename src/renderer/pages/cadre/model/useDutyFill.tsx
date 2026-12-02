@@ -23,12 +23,15 @@ export function useDutyFill(ym: string) {
   const applyFill = async () => {
     const f = fill;
     setFill(null);
-    if (!f || !f.add.length) return;
-    const text = 'αυτόματη συμπλήρωση ' + monthLabel(ym).toLowerCase() + ' (' + f.add.length + ')';
-    if (await run({ t: 'setCadreDuties', add: f.add, del: [], text }, false))
+    // the posts of the «Μόνο στελέχη» services go in with the same command (one undo)
+    const sn = f?.seats?.length || 0;
+    if (!f || !(f.add.length + sn)) return;
+    const n = f.add.length + sn;
+    const text = 'αυτόματη συμπλήρωση ' + monthLabel(ym).toLowerCase() + ' (' + n + ')';
+    const left = f.empty.length + (f.seatEmpty?.length || 0);
+    if (await run({ t: 'setCadreDuties', add: f.add, del: [], ...(sn ? { seats: f.seats } : {}), text }, false))
       toast({
-        text:
-          'Μπήκαν ' + f.add.length + ' υπηρεσίες' + (f.empty.length ? ', έμειναν ' + f.empty.length + ' κενές' : ''),
+        text: 'Μπήκαν ' + n + ' υπηρεσίες' + (left ? ', έμειναν ' + left + ' κενές' : ''),
         actions: [undoMark()],
       });
   };

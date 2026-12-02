@@ -18,7 +18,7 @@ import type { AppState } from '../../model/state';
 import { codeErrors } from '../../duty/dutyCodes';
 import type { CommandOf, Result, Ctx } from '../types';
 import { phaseNameOk, phaseDelWhy } from '../phases';
-import { blockShift, hkColFor, setHiddenAndHkCol, usedKeys, fillCodes, shapeTxt } from '../blocks';
+import { blockShift, cadreOnlyFor, hkColFor, setBlockFlags, usedKeys, fillCodes, shapeTxt } from '../blocks';
 import { dropFutureGuards } from '../guards';
 
 /** Handler of the command `setPhase`. */
@@ -116,6 +116,7 @@ export function handleAddBlock(s: AppState, c: CommandOf<'addBlock'>, ctx: Ctx):
     ...seed,
     ...(c.off ? { hidden: true } : {}),
     ...(sh ? { shift: sh } : {}),
+    ...(cadreOnlyFor(s, c.who, c.cadreGroup, c.cadreAs) || {}),
     posts: reshapeBlock(seed, n, per, name, usedKeys(s.settings)),
   };
   return {
@@ -187,7 +188,7 @@ export function handleEditBlock(s: AppState, c: CommandOf<'editBlock'>, ctx: Ctx
       if (c.armWeapon === 'post') nb.armWeapon = 'post';
       else delete nb.armWeapon;
     }
-    setHiddenAndHkCol(nb, c.hidden, c.hkCol, s.settings.lists);
+    setBlockFlags(s, nb, c);
   }
   // shifts (Michael, 20/10): null = as before (the 2-hour shifts of the form, or the hours of each post); own shifts
   // (Michael, 24/10): the number of each shift inside the numbers of the service

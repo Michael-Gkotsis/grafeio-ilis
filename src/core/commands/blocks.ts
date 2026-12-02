@@ -11,7 +11,9 @@ import type { BlockDef, Phase } from '../model/duty';
 import { blocksOf, everyBlock, withBlocks } from '../model/settingsAccess';
 import { cleanShift, type ShiftDef } from '../model/shifts';
 import type { Settings } from '../model/settings';
+import type { AppState } from '../model/state';
 import type { UserLists } from '../model/lists';
+import { dutyCfgOf } from '../cadre/dutyCfg';
 import { freeCode } from '../duty/dutyCodes';
 import { svcColOk, svcDefault } from '../people/hkRows';
 
@@ -31,6 +33,35 @@ export function setHiddenAndHkCol(b: BlockDef, hidden: boolean | null | undefine
   const hk = hkColFor(b.kind, hkCol, lists);
   if (hk) b.hkCol = hk;
   else delete b.hkCol;
+}
+/**
+ * «Ποιοι την κάνουν» (Michael 24/11): «Μόνο στελέχη» needs a group that exists in the cadre schedule, and (optionally) a service
+ * of that group that it counts as. Returns the fields to store, or null for soldiers. Throws the Greek message when the group is missing.
+ */
+export function cadreOnlyFor(
+  s: Pick<AppState, 'settings'>,
+  who: 'cadre' | 'soldiers' | undefined,
+  group?: string,
+  as?: string,
+): Pick<BlockDef, 'who' | 'cadreGroup' | 'cadreAs'> | null {
+  if (who !== 'cadre') return null;
+  const g = dutyCfgOf(s.settings).groups.find((x) => x.id === group);
+  if (!g) throw new Error('Διάλεξε ομάδα στελεχών για την υπηρεσία «Μόνο στελέχη» (Ρυθμίσεις › Υπηρεσίες στελεχών)');
+  return { who: 'cadre', cadreGroup: g.id, ...(as && g.services.some((v) => v.id === as) ? { cadreAs: as } : {}) };
+}
+/** The edit of a block: `hidden`, `hkCol` (see `setHiddenAndHkCol`) and «Ποιοι την κάνουν» (`who` undefined = keep). */
+export function setBlockFlags(
+  s: Pick<AppState, 'settings'>,
+  nb: BlockDef,
+  c: { hidden?: boolean | null; hkCol?: unknown; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string },
+): void {
+  setHiddenAndHkCol(nb, c.hidden, c.hkCol, s.settings.lists);
+  if (c.who === undefined) return;
+  const co = cadreOnlyFor(s, c.who, c.cadreGroup, c.cadreAs);
+  delete nb.who;
+  delete nb.cadreGroup;
+  delete nb.cadreAs;
+  if (co) Object.assign(nb, co);
 }
 export const usedKeys = (st: Settings) => new Set(everyBlock(st).flatMap((b) => b.posts.map((p) => p.k)));
 /** The shape of a service as text: «N νούμερα × M άτομα» (the «× M» only when more than one person per number). */

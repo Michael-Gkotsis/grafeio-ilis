@@ -20,6 +20,7 @@ import { capBlock } from '../../duty/whoDoes';
 import { dutyBlock, lastResort, statusWarn } from '../../duty/leaveHours';
 import { swapCheck } from '../../duty/nextFor';
 import { fillDay } from '../../duty/autofill';
+import { fillSeats } from '../../cadre/dutyFill';
 import { postBy, postOf } from '../../duty/posts';
 import { alreadyOn, ruleBlock } from '../../duty/dutyCheck';
 import { rosterSameDay } from '../../duty/cadreSeat';
@@ -141,8 +142,8 @@ export function handleAutofillRange(s: AppState, c: CommandOf<'autofillRange'>, 
   const warn: string[] = [];
   const rm = roomsOnly(c.rooms);
   for (const d of c.dates) {
-    const r = fillDay(st, d, rm);
-    st = { ...st, guards: r.guards };
+    const r = fillDay(st, d, rm, fillSeats);
+    st = { ...st, guards: r.guards, ...(r.cadreList ? { cadreList: r.cadreList } : {}) };
     parts.push(dayName(d, ctx.today).toLowerCase() + ' ' + r.n);
     empty += r.empty.length;
     warn.push(...r.warn);
@@ -165,9 +166,9 @@ export function handleAutofillRange(s: AppState, c: CommandOf<'autofillRange'>, 
 /** Handler of the command `autofill`. */
 export function handleAutofill(s: AppState, c: CommandOf<'autofill'>): Result {
   const rm = roomsOnly(c.rooms);
-  const r = fillDay(s, c.date, rm);
+  const r = fillDay(s, c.date, rm, fillSeats);
   return {
-    state: { ...s, guards: r.guards },
+    state: { ...s, guards: r.guards, ...(r.cadreList ? { cadreList: r.cadreList } : {}) },
     text:
       'Υπηρεσίες ' +
       dm(c.date) +

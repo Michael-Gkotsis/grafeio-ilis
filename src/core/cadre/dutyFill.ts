@@ -13,8 +13,9 @@
 //   on the Atom.
 // Covering test: test/cadre-duty-fill.test.ts.
 import { addDays, weekday, type ISODate } from '../lib/dates';
-import type { Cadre, CadreDuty, CadreDutyPerson, CadreService } from '../model/cadreRecord';
+import type { Cadre, CadreDuty, CadreDutyCfg, CadreDutyPerson, CadreService } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
+import { type CadreOnly, type CadreSeatFill, cadreOnlyOf } from '../duty/cadreOnly';
 import { isHol } from '../duty/holidays';
 import { cadreStatusOn, orderedCadre } from './cadre';
 import { dutyCfgOf, isOff, live, personOf, runsOn } from './dutyCfg';
@@ -22,11 +23,25 @@ import { dutyIndex, monthLimit } from './dutyCount';
 import { duByDay } from './dutyView';
 import { daysOfMonth, monthIndex, shiftMonth, type MonthIndex } from './plan';
 
-/** The result of the auto-fill: `add` the duties to write, `empty` the places nobody could take, `extra` the «+1». */
+/** A post of a «Μόνο στελέχη» service that got a member: written into the duties of the soldiers like a pick by hand. */
+export interface SeatFill {
+  date: ISODate;
+  k: string;
+  cid: string;
+}
+
+/**
+ * The result of the auto-fill: `add` the duties to write, `empty` the places nobody could take, `extra` the «+1». With
+ * «Μόνο στελέχη» services (Michael 24/11): `seats` the posts filled, `seatEmpty` the ones nobody could take, `seatExtra`
+ * the «+1» among them; same fairness, limits and rest as the schedule, together, no two duties on one day.
+ */
 export interface AutoFillResult {
   add: Omit<CadreDuty, 'id'>[];
   empty: { date: ISODate; svc: string }[];
   extra: { cid: string; date: ISODate }[];
+  seats?: SeatFill[];
+  seatEmpty?: { date: ISODate; k: string }[];
+  seatExtra?: SeatFill[];
 }
 
 /** What the run knows about one member: his count, his limit and the last day he served. */
@@ -187,12 +202,36 @@ function groupMembers(s: AppState, people: Cadre[]): Map<string, Cadre[]> {
   return out;
 }
 
+/** The service of the schedule that a «Μόνο στελέχη» post counts as: `as`, else the first of the group; no days, no limit of people. */
+export function seatService(cfg: CadreDutyCfg, co: CadreOnly): CadreService {
+  const g = cfg.groups.find((x) => x.id === co.group);
+  const v = g?.services.find((x) => x.id === co.as) || g?.services[0];
+  return v
+    ? { ...v, perDay: 1e6, days: undefined }
+    : { id: '_seat', name: co.label, short: co.label, perDay: 1e6, h24: true, hkCol: '' };
+}
+
+/** Writes down that member `t.x` took a place on day `d`. */
+function took(r: FillRun, t: { x: FillMember }, d: ISODate): void {
+  t.x.done++;
+  if (holiday(r, d)) t.x.hol++;
+  const ps = r.picked.get(t.x.c.id) || new Set<ISODate>();
+  ps.add(d);
+  r.picked.set(t.x.c.id, ps);
+}
+
 /**
  * Fills the empty places of the duties of the cadre for month `ym`. `opts.fairHol` overrides the setting «Δίκαιες ΣΚ/αργίες».
- * Same data gives the same result. Existing duties are never touched.
+ * `opts.only` = only that day; `opts.seatsOnly` = only the «Μόνο στελέχη» posts (what the auto-fill of a day of the soldiers
+ * asks for). Same data gives the same result. Existing duties are never touched.
  * @see test/cadre-duty-fill.test.ts
+ * @see test/cadre-service.test.ts
  */
-export function autoFill(s: AppState, ym: string, opts: { fairHol?: boolean } = {}): AutoFillResult {
+export function autoFill(
+  s: AppState,
+  ym: string,
+  opts: { fairHol?: boolean; only?: ISODate; seatsOnly?: boolean } = {},
+): AutoFillResult {
   const cfg = dutyCfgOf(s.settings);
   const fairHol = opts.fairHol ?? cfg.fairHol;
   const people = orderedCadre(s.cadreList || []).filter((c) => c.active);
@@ -212,14 +251,22 @@ export function autoFill(s: AppState, ym: string, opts: { fairHol?: boolean } = 
   const by = duByDay(s, ym);
   const groups = groupMembers(s, people);
   const out: AutoFillResult = { add: [], empty: [], extra: [] };
-  for (let i = 1; i <= index.days.length; i++) {
+  const seats: SeatFill[] = [];
+  const seatEmpty: { date: ISODate; k: string }[] = [];
+  const seatExtra: SeatFill[] = [];
+  const co = cadreOnlyOf(s.settings);
+  const seatsBy = new Map<string, { k: string; svc: CadreService }[]>();
+  for (const [k, v] of co) seatsBy.set(v.group, [...(seatsBy.get(v.group) || []), { k, svc: seatService(cfg, v) }]);
+  const first = opts.only ? Number(opts.only.slice(8)) : 1;
+  const last = opts.only ? first : index.days.length;
+  for (let i = first; i <= last; i++) {
     const d = ym + '-' + String(i).padStart(2, '0');
     const h = fairHol && holiday(r, d);
     // the «last duty» of everybody moves to the day before when he served on it
     if (i > 1) for (const x of r.members.values()) if (busy(r, x.c.id, addDays(d, -1))) x.last = addDays(d, -1);
     r.today = d;
-    for (const g of cfg.groups)
-      for (const v of g.services.filter((v) => runsOn(v, d))) {
+    for (const g of cfg.groups) {
+      for (const v of opts.seatsOnly ? [] : g.services.filter((v) => runsOn(v, d))) {
         const missing = v.perDay - (by.get(d + '|' + v.id)?.length || 0);
         for (let slot = 0; slot < missing; slot++) {
           const t = takePlace(r, groups.get(g.id) || [], v, d, i - 1, h);
@@ -229,13 +276,39 @@ export function autoFill(s: AppState, ym: string, opts: { fairHol?: boolean } = 
           }
           out.add.push({ date: d, svc: v.id, cid: t.x.c.id, auto: true });
           if (t.plus) out.extra.push({ cid: t.x.c.id, date: d });
-          t.x.done++;
-          if (holiday(r, d)) t.x.hol++;
-          const ps = r.picked.get(t.x.c.id) || new Set<ISODate>();
-          ps.add(d);
-          r.picked.set(t.x.c.id, ps);
+          took(r, t, d);
         }
       }
+      // the posts of the «Μόνο στελέχη» services of this group, after its services: only the empty ones
+      for (const sp of seatsBy.get(g.id) || []) {
+        if (s.guards[d]?.[sp.k]) continue;
+        const t = takePlace(r, groups.get(g.id) || [], sp.svc, d, i - 1, h);
+        if (!t) {
+          seatEmpty.push({ date: d, k: sp.k });
+          continue;
+        }
+        seats.push({ date: d, k: sp.k, cid: t.x.c.id });
+        if (t.plus) seatExtra.push({ date: d, k: sp.k, cid: t.x.c.id });
+        took(r, t, d);
+      }
+    }
+    // a post of a group that does not exist any more stays empty
+    for (const [k, v] of co) if (!cfg.groups.some((x) => x.id === v.group) && !s.guards[d]?.[k]) seatEmpty.push({ date: d, k });
   }
-  return out;
+  return co.size ? { ...out, seats, seatEmpty, seatExtra } : out;
+}
+
+/**
+ * The cadre-only posts of one day for the auto-fill of the soldiers (`fillDay`): only the empty posts, with the rules and
+ * the fairness of the schedule. The caller (a command) hands this function to `fillDay`.
+ * @see test/cadre-service.test.ts
+ */
+export function fillSeats(s: AppState, date: ISODate): CadreSeatFill {
+  const r = autoFill(s, date.slice(0, 7), { only: date, seatsOnly: true });
+  const co = cadreOnlyOf(s.settings);
+  return {
+    put: (r.seats || []).map((x) => ({ k: x.k, cid: x.cid })),
+    empty: (r.seatEmpty || []).map((x) => ({ k: x.k, group: co.get(x.k)?.group || '' })),
+    extra: (r.seatExtra || []).map((x) => ({ k: x.k, cid: x.cid })),
+  };
 }

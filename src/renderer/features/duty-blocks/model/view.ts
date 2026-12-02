@@ -38,6 +38,10 @@ export interface BlockF {
   weapon: 'own' | 'post';
   /** The ΗΚΑΙ column of the duty (`BlockDef.hkCol`); `''` = the default of the kind. */
   hkCol: string;
+  /** «Ποιοι την κάνουν» (Michael 24/11): soldiers, or only the cadre of the group `cadreGroup`, counting as the service `cadreAs` ('' = the first of the group). */
+  who: 'soldiers' | 'cadre';
+  cadreGroup: string;
+  cadreAs: string;
   active: boolean;
   mode: HoursMode;
   sh: ShiftForm;
@@ -66,6 +70,9 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists): BlockF 
       armed: false,
       weapon: 'own',
       hkCol: '',
+      who: 'soldiers',
+      cadreGroup: '',
+      cadreAs: '',
       active: true,
       mode: 'day',
       sh: shiftForm(),
@@ -83,6 +90,9 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists): BlockF 
     armed: b.armed,
     weapon: b.armWeapon === 'post' ? 'post' : 'own',
     hkCol: svcColOk(b.hkCol, lists) && svcColOk(b.hkCol, lists) !== svcDefault(b.kind) ? (b.hkCol as string) : '',
+    who: b.who === 'cadre' ? 'cadre' : 'soldiers',
+    cadreGroup: b.cadreGroup || '',
+    cadreAs: b.cadreAs || '',
     active: !b.hidden,
     mode,
     sh: shiftForm(b),
@@ -115,7 +125,9 @@ export function numberLabels(b: BlockDef | undefined, nums: number, per: number)
 
 /** Why «Αποθήκευση» is off ('' = it is on): no name, a code error of this service, or bad shifts. */
 export function blockWhy(f: BlockF, codeErrs: string[]): string {
-  return !f.name.trim() ? 'Λείπει: Όνομα' : codeErrs[0] || (f.mode === 'shift' ? shiftWhy(f.sh) : '');
+  if (!f.name.trim()) return 'Λείπει: Όνομα';
+  if (f.who === 'cadre' && !f.cadreGroup) return 'Λείπει: Ομάδα στελεχών';
+  return codeErrs[0] || (f.mode === 'shift' ? shiftWhy(f.sh) : '');
 }
 
 /** Facts for the shape line under the three fields: total posts, template boxes and which hints show. */
@@ -150,6 +162,12 @@ export function hoursPerNumber(f: BlockF): string[] | undefined {
   return undefined;
 }
 
+/** «Ποιοι την κάνουν» in a command: the group and (when picked) the service it counts as. */
+const cadreCmd = (f: BlockF) =>
+  f.who === 'cadre'
+    ? { who: 'cadre' as const, cadreGroup: f.cadreGroup, ...(f.cadreAs ? { cadreAs: f.cadreAs } : {}) }
+    : { who: 'soldiers' as const };
+
 /** The command a save runs: «editBlock» for an existing block, «addBlock» for a new one. */
 export function blockCommand(b: BlockDef | undefined, phase: Phase, f: BlockF, rotating: boolean): Command {
   if (!b) {
@@ -166,6 +184,7 @@ export function blockCommand(b: BlockDef | undefined, phase: Phase, f: BlockF, r
       shift: f.mode === 'shift' ? shiftOf(f.sh) : null,
       armWeapon: f.weapon,
       ...(f.hkCol ? { hkCol: f.hkCol } : {}),
+      ...(f.who === 'cadre' ? cadreCmd(f) : {}),
     };
   }
   const hrsNum = hoursPerNumber(f);
@@ -184,6 +203,7 @@ export function blockCommand(b: BlockDef | undefined, phase: Phase, f: BlockF, r
     armWeapon: f.weapon,
     hkCol: f.hkCol,
     hidden: !f.active,
+    ...cadreCmd(f),
   };
 }
 

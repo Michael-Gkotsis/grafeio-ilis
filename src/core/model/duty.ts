@@ -89,6 +89,11 @@ export interface BlockDef {
   shift?: ShiftDef | null;
   armWeapon?: 'own' | 'post';
   hkCol?: string;
+  // «Ποιοι την κάνουν» (Michael 24/11): 'cadre' = «Μόνο στελέχη»: filled only with members of the group `cadreGroup` (an id of the groups
+  // of the cadre schedule); `cadreAs` = the service of the cadre schedule it counts as (default: the first of the group). Missing = soldiers.
+  who?: 'cadre';
+  cadreGroup?: string;
+  cadreAs?: string;
 }
 // Duty form: ΣΒΕΝ, ΣΠΕΝ or the user's own (Michael, 22/10: «dropdown και λίστα»). His own has duties of its own and is
 // written to Excel with the ΣΒΕΝ or ΣΠΕΝ form (base), under its own name.
