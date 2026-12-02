@@ -25,7 +25,8 @@ import { ownSnap, planSourceOwn } from '../../../core/excel-in/rosterUnitWrite';
 import { current, srcMeta, stampNow } from '../../app/bindings';
 import { pending, store } from '../../app/state';
 import { handle } from '../../ipc/handle';
-import { OldFormatError, readBook, syncStamp } from '../../sources';
+import { MAX_COLS, OldFormatError, readBook, syncStamp } from '../../sources';
+import { DEFAULT_CONVERTERS } from '../../xlsConvert';
 import { retryPending, syncOut } from '../autowrite';
 import { fail, reply, runCmd } from '../commands';
 import { saveBinding } from './binding';
@@ -52,6 +53,16 @@ export function registerRosterIpc(answer: (r: ReturnType<typeof runCmd>) => CmdR
     return answer(r);
   });
 }
+/** The weapons file of another unit: read only, with the formulas (fx) of each sheet and a converted copy of an .xls. */
+async function weaponBook(file: string) {
+  try {
+    const r = await readBook(file, 2000, MAX_COLS, DEFAULT_CONVERTERS);
+    const sheets = r.sheets.map((x) => ({ name: x.name, rows: x.rows.slice(0, 1000), fx: x.fx }));
+    return { ok: true as const, file, name: path.basename(file), mtime: r.mtime, size: r.size, sheets, hits: [] };
+  } catch (e) {
+    return fail(e instanceof OldFormatError ? e.message : e);
+  }
+}
 /** Registers the Αρχεία Excel handlers. @param pickXlsx the Excel file dialog of main.ts */
 export function registerSourcesIpc(pickXlsx: (title: string) => Promise<string | null>) {
   handle('srcPick', async (_e, kind: ListKind | null) => {
@@ -62,6 +73,10 @@ export function registerSourcesIpc(pickXlsx: (title: string) => Promise<string |
     } catch (e) {
       return fail(e instanceof OldFormatError ? e.message : e);
     }
+  });
+  handle('wpnPick', async () => {
+    const file = await pickXlsx('Αρχείο οπλισμού της μονάδας');
+    return file ? weaponBook(file) : null;
   });
   handle('srcRead', async (_e, kind: ListKind) => {
     try {

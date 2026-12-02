@@ -14,6 +14,7 @@ import { Button, VirtualList, useViewportHeight } from '../../../../shared/ui';
 import { useMitroo, type MitrooModel } from '../../model/useMitroo';
 import { AssetCard } from './AssetCard';
 import { AssetTableRow } from './AssetRows';
+import { WeaponFileButton } from './WeaponFileButton';
 
 const ROW_H = 40;
 const HEAD_H = 36;
@@ -69,6 +70,7 @@ function Toolbar({ m }: { m: MitrooModel }) {
       >
         Excel
       </Button>
+      <WeaponFileButton />
       <Button
         variant="outline"
         disabled={xl}

@@ -95,6 +95,9 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
 - Roster of another unit («Αντιστοίχιση…» of the Δυναμολόγιο: cadre inside the list, own ranks, ΙΛΗ, ΚΑΤΑΣΤΑΣΗ, lists of absent / present):
   read in `core/excel-in/{rosterUnit,rosterUnitModel}.ts`, written back in `core/excel-in/rosterUnitWrite.ts` (only when the binding
   has `own`); main passes the plan to `safeWrite` in `main/unitWrite.ts`; dialog `renderer/features/roster-map`.
+- Weapons file of another unit («Αρχείο οπλισμού μονάδας…» in the Μητρώο; read only): `core/excel-in/weaponUnit*.ts` (read, resolve, plan),
+  command `importWeapons` in `core/commands/handlers/assetsImport.ts`, the new categories / types / place words of a «Δημιουργία» in
+  `handlers/adaptAssets.ts`; main reads the file in `main/features/sources/ipc.ts` (`wpn:pick`); dialog `renderer/features/weapon-map`.
 - Enforced by `test/architecture.test.ts`: imports only go downwards in that renderer order; no slice-to-slice
   import within a layer; import a slice only through its `index.ts`; renderer never imports main; core and shared
   stay free of Node, Electron, React and htm; no new import cycle.

@@ -96,6 +96,25 @@ export interface RosterProfile {
   subs: Record<string, string>;
   ranks: Record<string, 'cadre' | 'soldier'>;
 }
+/** What the user said about a sheet of the weapons file of another unit. */
+export type WeaponSheetRole = 'items' | 'derived' | 'skip';
+/**
+ * The weapons file of ANOTHER unit (kind 'weapons', phase 5): only what the user chose; the rest is found again each time.
+ * roles: sheet -> items (a weapons list) | derived (comes from another sheet with formulas, not touched) | skip.
+ * cats: sheet -> category of the register (`AssetCat.id`, or «new:name» until it is made) for a sheet whose types do not say it.
+ * cols: role of a column (no, type, name, place, barrel, spare, note, rank, aa) -> the header the user picked; ignore: headers that are not read.
+ * types: weapon type (phraseKey) -> id of a category | ignore. places: place word (phraseKey) -> `PlaceWord.means` | ignore.
+ * holders: text in the name column that is not a person (phraseKey) -> free (not charged, the text stays in the note) | place | skip.
+ */
+export interface WeaponProfile {
+  roles: Record<string, WeaponSheetRole>;
+  cats: Record<string, string>;
+  cols: Record<string, string>;
+  ignore: string[];
+  types: Record<string, string>;
+  places: Record<string, string>;
+  holders: Record<string, string>;
+}
 export interface TplProfile {
   v: number;
   id: string;
@@ -108,6 +127,7 @@ export interface TplProfile {
   rules?: HkRulesStore; // the unit's own columns/rows mapped to counting rules (hkRules.ts); until mapped they are warnings and never written
   back?: { num?: 'arabic' | 'greek'; date?: 'hk' | 'slash' | 'slash4'; line?: 'app' | 'person'; accepted?: string[] }; // the back side: format of a line, and the section words the user accepted as a proposal
   ignoreWords?: string[]; // words of the data sheet the user chose to ignore (phraseKey), kept between sessions
+  wpn?: WeaponProfile; // kind 'weapons': the unit's own weapons file (core/excel-in/weaponUnit.ts)
   ros?: RosterProfile; // kind 'roster': the unit's own roster file (core/excel-in/rosterUnit.ts)
   duty?: DutyProfile; // kind 'duties': the unit's code vocabulary and the columns the user chose
   lst?: ListProfile; // kinds services / outs / rooms: the unit's own list layouts (see ListProfile)
@@ -182,6 +202,25 @@ function cleanRos(x: Record<string, unknown>): RosterProfile {
   };
 }
 
+// The weapons file of another unit: only strings and the known roles survive
+function cleanWpn(x: Record<string, unknown>): WeaponProfile {
+  const roles = Object.fromEntries(
+    Object.entries(strs(x.roles)).filter(([, v]) => ['items', 'derived', 'skip'].includes(v)),
+  ) as Record<string, WeaponSheetRole>;
+  const holders = Object.fromEntries(
+    Object.entries(strs(x.holders)).filter(([, v]) => ['free', 'place', 'skip'].includes(v)),
+  );
+  return {
+    roles,
+    cats: strs(x.cats),
+    cols: strs(x.cols),
+    ignore: Array.isArray(x.ignore) ? x.ignore.filter(str) : [],
+    types: strs(x.types),
+    places: strs(x.places),
+    holders,
+  };
+}
+
 // The list layouts: only strings and whole non-negative column numbers survive
 function cleanLst(x: Record<string, unknown>): ListProfile {
   const posts = strs(x.posts);
@@ -233,6 +272,7 @@ export function sanitizeProfiles(x: unknown): TplProfile[] {
       ...(Array.isArray(p.ignoreWords) ? { ignoreWords: p.ignoreWords.filter((x): x is string => typeof x === 'string') } : {}),
       ...(isDuty(p.duty) ? { duty: cleanDuty(p.duty) } : {}),
       ...(isObj(p.ros) && typeof p.ros.sheet === 'string' ? { ros: cleanRos(p.ros) } : {}),
+      ...(isObj(p.wpn) ? { wpn: cleanWpn(p.wpn) } : {}),
       ...(isObj(p.lst) && typeof p.lst.sheet === 'string' ? { lst: cleanLst(p.lst) } : {}),
       ...(isObj(p.ours)
         ? {
