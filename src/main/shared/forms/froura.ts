@@ -41,6 +41,7 @@ import { titleDate, withDate, refOf, headCells, sheetWith, unitWords } from './c
 import { signSheets } from './sign';
 import { headPart } from './headWrite';
 import { frouraTablesInto } from './frouraTables';
+import { afterDrop, dropHiddenBlocks } from './frouraHidden';
 import { seatFroura, extendFroura } from './frouraSeats';
 import { frouraName } from '../../../shared/fileNames';
 
@@ -277,7 +278,8 @@ export async function fillFroura(
       }
     }
   }
-  // a services form of the user: the sheet of the template ("ΦΡΟΥΡΑ ΣΒΕΝ") takes its name
+  // a switched-off service does not stay in the form (Michael 24/11); a services form of the user: the sheet of the template ("ΦΡΟΥΡΑ ΣΒΕΝ") takes its name
+  const dropped = await dropHiddenBlocks(wb, ws, name, map, seats, blocks, down);
   const base = phaseBase(s.settings, phase);
   const shName =
     base !== phase && name === 'ΦΡΟΥΡΑ ' + PHASE_NAME[base]
@@ -289,15 +291,11 @@ export async function fillFroura(
   const fx = { key: 'main', head: headRefs, dates: [], d };
   const { part } = await headPart(wb, ws, s, 'froura', headId, fx, () => [blockOf(ws, 'head', headRefs)]);
   const layout = await signSheets(wb, [part], s, 'froura', sigs, warnings);
-  const empty = [...lay.cells].filter(([, names]) => !names.length).map(([ref]) => at(ref));
-  return {
-    name: frouraName(s.settings, phase, d),
-    data: await wb.save(),
-    warnings,
-    layout,
-    sheet: shName,
-    empty,
-  };
+  const empty = [...lay.cells]
+    .filter(([, names]) => !names.length)
+    .map(([ref]) => afterDrop(at(ref), dropped))
+    .filter((x): x is string => !!x);
+  return { name: frouraName(s.settings, phase, d), data: await wb.save(), warnings, layout, sheet: shName, empty };
 }
 
 /** Shifts in `n` rows: fewer leave blank, more are joined ("14:00-16:00 · 22:00-00:00"). */
