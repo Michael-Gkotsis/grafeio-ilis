@@ -186,15 +186,17 @@ export const drivenBy = (rows: AssetRow[], h: AssetHolder): AssetRow[] =>
 // ---------- «ΗΚΑΙ» vehicle state from the register ----------
 /**
  * prov: not deleted · kin: moved that day · maint: in repair or maintenance overdue · dmg: immobile (a vehicle counts in only
- * one of maint/dmg). No vehicle record = undefined (what was typed by hand stays).
+ * one of maint/dmg). No vehicle record = undefined (what was typed by hand stays). `only`: count just the vehicles it
+ * accepts (one row of the table of another unit, `vehRowOf`); then no vehicle gives zeros, not undefined.
  */
 export function vehHkai(
   s: Pick<AppState, 'people' | 'cadreList' | 'assets' | 'assetLog' | 'settings'>,
   d: ISODate,
+  only?: (r: AssetRow) => boolean,
 ): HkVehicle | undefined {
   const cfg = assetCfgOf(s.settings);
-  const rows = vehicleRows(s);
-  if (!rows.length) return undefined;
+  const rows = vehicleRows(s).filter((r) => !only || only(r));
+  if (!rows.length) return only ? { type: '', prov: 0, kin: 0, maint: 0, dmg: 0 } : undefined;
   const h: HkVehicle = { type: '', prov: rows.length, kin: 0, maint: 0, dmg: 0 };
   for (const r of rows) {
     if (movedOn(r.a, s.assetLog, d)) h.kin!++;
@@ -228,4 +230,44 @@ export function hkaiVeh(
     maint: man?.maint ?? c.maint,
     dmg: man?.dmg ?? c.dmg,
   };
+}
+
+// The vehicle table of another unit has rows of its own by kind («1/4 τόνων», «3/4 τόνων», «2 1/2 τόνων», «Ειδικά»): the row
+// a vehicle goes to. It matches when the word of the row (without «τόνων») is its type, its category or the value of one of
+// its fields (e.g. an own field «Τόνοι»), or stands inside the type as a word of its own («JEEP 1/4»).
+const vnorm = (t: string) =>
+  upper(t)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+/** The label of a table row without the unit word («2 1/2 τόνων» → «2 1/2»). */
+export const vehRowCore = (label: string) =>
+  vnorm(label)
+    .replace(/\s*(ΤΟΝΩΝ|ΤΟΝΟΙ|ΤΟΝ\.?|TN|T)$/u, '')
+    .trim();
+/**
+ * The index of the row of `labels` that vehicle `r` belongs to; null = no row, -1 = more than one row (it counts nowhere).
+ * @param catName - the name of the category of the vehicle
+ */
+export function vehRowOf(r: AssetRow, labels: string[], catName: string): number | null {
+  const texts = [r.a.type, catName, ...Object.values(r.a.extra || {})]
+    .filter((x): x is string => typeof x === 'string' && !!x.trim())
+    .map(vnorm);
+  const hits: number[] = [];
+  for (const [i, l] of labels.entries()) {
+    const full = vnorm(l),
+      core = vehRowCore(l);
+    if (!core) continue;
+    const word = core.length >= 2 && (/\d/.test(core) || core.length >= 4);
+    const esc = core.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+    if (
+      texts.some(
+        (t) =>
+          t === full || t === core || (word && new RegExp('(^|[^\\p{L}\\d/])' + esc + '($|[^\\p{L}\\d/])', 'u').test(t)),
+      )
+    )
+      hits.push(i);
+  }
+  return hits.length === 1 ? hits[0] : hits.length ? -1 : null;
 }
