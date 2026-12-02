@@ -10,6 +10,7 @@
 //   same places of the boot closure). The file picker stays in main.ts and is passed in, as before.
 // Covering test: test/ipc-contract.test.ts (channels); the Electron comparison in the PR description.
 import path from 'path';
+import { today } from '../../../shared/dates';
 import type { CmdResult } from '../../../shared/api';
 import type { Command } from '../../../shared/commands';
 import {
@@ -20,6 +21,7 @@ import {
   type SourceBinding,
   type StatusKind,
 } from '../../../shared/sources';
+import { ownSnap, planSourceOwn } from '../../../core/excel-in/rosterUnitWrite';
 import { current, srcMeta, stampNow } from '../../app/bindings';
 import { pending, store } from '../../app/state';
 import { handle } from '../../ipc/handle';
@@ -82,13 +84,11 @@ export function registerSourcesIpc(pickXlsx: (title: string) => Promise<string |
         const book = await readBook(b.file);
         const sh = sheetOf(book.sheets, b.sheet);
         if (sh) {
-          const snap = snapFromSheet(sh, b, store.state.people);
-          srcMeta.set('people', {
-            snap,
-            keys: [],
-            ...syncStamp(b, book),
-            at: planPeopleWrite(sh, b, store.state, snap).sets.length ? '' : stampNow(),
-          });
+          const snap = (b.own ? ownSnap : snapFromSheet)(sh, b, store.state.people);
+          const sets = b.own
+            ? planSourceOwn('people', sh, b, store.state, { snap }, today(), book.sheets).sets
+            : planPeopleWrite(sh, b, store.state, snap).sets;
+          srcMeta.set('people', { snap, keys: [], ...syncStamp(b, book), at: sets.length ? '' : stampNow() });
         }
       }
       notify();

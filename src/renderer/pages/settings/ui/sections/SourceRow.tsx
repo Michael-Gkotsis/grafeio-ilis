@@ -33,6 +33,7 @@ export interface SourceRowProps {
   onPick: () => void;
   onEdit: () => void;
   onDutyMap?: () => void; // duty check only: «Αντιστοίχιση…» of the codes of the unit
+  onRosterMap?: () => void; // personnel only: «Αντιστοίχιση…» of the roster of another unit
   onRead: () => void;
   onWrite: () => void;
   onNew: () => void;
@@ -150,9 +151,23 @@ function dutyButtons(s: SourceStatus | undefined, today: string, onNew: () => vo
   );
 }
 
+/** «Αντιστοίχιση…» of the personnel: highlighted when the file has cadre, ranks or ΙΛΗ the app's own reader does not know. */
+function rosterButton(s: SourceStatus | undefined, b: SourceBinding, onRosterMap?: () => void) {
+  return (
+    <Button
+      size="sm"
+      variant={s?.rosterNeeds || b.own ? 'default' : 'outline'}
+      data-tip="Το Δυναμολόγιό σου έχει στελέχη μέσα στη λίστα, δικούς του βαθμούς, ΙΛΗ ή ΚΑΤΑΣΤΑΣΗ; Δείξε τι είναι το κάθε φύλλο, στήλη και λέξη"
+      onClick={onRosterMap}
+    >
+      Αντιστοίχιση…
+    </Button>
+  );
+}
+
 /** The buttons of a kind with a file: read, write, edit columns, change file, open, print and remove. */
 function fileButtons(
-  { kind, onPick, onEdit, onDutyMap, onRead, onWrite, onNew, onRemove }: SourceRowProps,
+  { kind, onPick, onEdit, onDutyMap, onRosterMap, onRead, onWrite, onNew, onRemove }: SourceRowProps,
   b: SourceBinding,
   s: SourceStatus | undefined,
   today: string,
@@ -185,6 +200,7 @@ function fileButtons(
         </Button>
       )}
       {kind === 'duties' && dutyButtons(s, today, onNew, onDutyMap)}
+      {kind === 'people' && rosterButton(s, b, onRosterMap)}
       <Button size="sm" variant="ghost" onClick={onEdit}>
         Στήλες…
       </Button>

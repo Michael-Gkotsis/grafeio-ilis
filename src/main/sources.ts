@@ -9,16 +9,14 @@ import { writeAll, writeJson, LockedError } from './files';
 import { readOldXls, type XlsConverter } from './xlsConvert';
 import { widthChars } from './textfit';
 import { upper } from '../shared/text';
-import { isPersonRow, type RawSheet } from '../shared/roster';
+import type { RawSheet } from '../shared/roster';
 import { exactCountif } from '../shared/codes';
-import { movedBinding, putUnitSets, resultOf } from './unitWrite';
+import { movedBinding, planForKind, putOwnSets, putUnitSets, resultOf, totalsFor } from './unitWrite';
 import { itemKey, type UserLists } from '../shared/ranks';
 import type { AppState } from '../shared/domain';
 import { tablePart, xlLook, type XlLook } from '../shared/xlLook';
 import type { ISODate } from '../shared/dates';
 import { planRoomExtras } from '../shared/roomExtra';
-import { planTotals } from '../shared/totals';
-import { sheetTotals } from '../shared/strengthView';
 import {
   HASH_V,
   ROOM_HEAD,
@@ -33,7 +31,6 @@ import {
   remapNeed,
   planRoomSheet,
   roomBlocks,
-  planSource,
   stepFin,
   stepRows,
   refitCols,
@@ -742,7 +739,7 @@ async function applyKind(
     const tc = { b: tc1.b, head: [...tc0.head, ...tc1.head] };
     const grown = tc.b !== b;
     b = tc.b;
-    const plan = planSource(kind, had ? sheet : null, b, s, meta, today);
+    const plan = await planForKind(wb, kind, had ? sheet : null, b, s, meta, today);
     const fresh = plan.header.length > 0; // καινούργιος πίνακας: δικό μας στυλ με πλαίσια, όλα στο κέντρο
     const tidy = tidyOf(kind, b, ws, sheet, s.settings.lists);
     if (fresh) tidy.titles = [];
@@ -764,28 +761,19 @@ async function applyKind(
       const fx = new Set<string>();
       return planRoomExtras({ name, rows: await wb.values(name, 2000, MAX_COLS, fx), fx }, s.people, meta?.psnap);
     };
-    const rxName = kind === 'people' && had ? roomName() : undefined;
+    const rxName = kind === 'people' && had && !b.own ? roomName() : undefined;
     const rx0 = rxName ? await roomExtras(rxName) : [];
     // σύνολα κάτω από τον πίνακα του ΣΥΝΟΛΙΚΟ (ΣΤΕΠ, αναρρωτικές, άδειες, νοσοκομείο): τα ίδια νούμερα με τη σελίδα Δύναμη
     const tot =
-      kind === 'people' && had
-        ? planTotals(
-            sheet,
-            sheetTotals(s, today, opts.at ?? nowMin()),
-            Math.max(
-              b.header,
-              ...tableRows(sheet, b.header, b.cols)
-                .records.filter((x) => isPersonRow(cellText(x.v.last), cellText(x.v.first), cellText(x.v.father)))
-                .map((x) => x.r),
-            ) + 1,
-            (r, c) => ws.hasFormula(ref(r, c)),
-          )
+      kind === 'people' && had && !b.own
+        ? totalsFor(s, sheet, b, today, opts.at ?? nowMin(), (r, c) => ws.hasFormula(ref(r, c)))
         : [];
     if (
       !plan.sets.length &&
       !plan.insert &&
       !steps.length &&
       !plan.deletes?.length &&
+      !plan.other?.length &&
       !fresh &&
       !tc.head.length &&
       !rx0.length &&
@@ -870,6 +858,7 @@ async function applyKind(
       }
     // file of another unit: the writes go through the safe writer, only inside the day cells
     if (kind === 'duties' && b.unit && plan.sets.length) res.warn = await putUnitSets(wb, b, sheet, plan);
+    else if (kind === 'people' && b.own) res.warn = await putOwnSets(wb, b, plan);
     else for (const x of plan.sets) await put(x.r, x.c, x.v, data);
     // νέο Δυναμολόγιο: τα σύνολα θαλάμων κάτω από τον πίνακα και το φύλλο ΘΑΛΑΜΟΙ (αν δεν υπάρχει ήδη)
     if (fresh && plan.extra?.length) {
@@ -925,7 +914,7 @@ async function applyKind(
     // Όταν αλλάζει θάλαμος κάποιου που υπήρχε, ή δεν βρέθηκε πίνακας για τον θάλαμο, θυμίζουμε να γίνει με το χέρι.
     const rc = kind === 'people' ? b.cols.room : undefined;
     const roomSheet =
-      kind === 'people' ? wb.sheetNames().find((x) => x !== b.sheet && !reps.has(x) && /ΘΑΛΑΜ/i.test(x)) : undefined;
+      kind === 'people' && !b.own ? wb.sheetNames().find((x) => x !== b.sheet && !reps.has(x) && /ΘΑΛΑΜ/i.test(x)) : undefined;
     const pm = new Map(s.people.map((p) => [p.id, p]));
     const add = (plan.fresh || []).map((id) => pm.get(id)!).filter(Boolean);
     let placed = 0,

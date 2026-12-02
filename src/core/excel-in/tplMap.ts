@@ -36,6 +36,7 @@ export const emptyChoices = (): Choices => ({ cols: {}, rows: {}, words: {} });
 export type TplCreate =
   | { k: 'hkRow'; name: string; grp: 'off' | 'nco'; after?: string; ranks?: string[] }
   | { k: 'leaveKind'; name: string; col: string }
+  | { k: 'subUnit'; name: string } // roster of another unit: a new Λόχος / Ίλα in the list of Ρυθμίσεις
   | { k: 'service'; name: string }; // duty check: a new service (inactive, kind «other», with its own column in the capabilities); in the profile its post is «@new:name»
 
 // ------------------------------------------------------------------ names on screen

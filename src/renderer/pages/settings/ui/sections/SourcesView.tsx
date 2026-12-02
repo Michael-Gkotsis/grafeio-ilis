@@ -8,6 +8,7 @@
 import type { ListKind, SourceBinding } from '../../../../../shared/sources';
 import { KINDS, sheetHost } from '../../../../../shared/sources';
 import { DutyMapDialog } from '../../../../features/duty-map';
+import { RosterMapDialog } from '../../../../features/roster-map';
 import { Button, Card, Dialog } from '../../../../shared/ui';
 import { useSources } from '../../model/useSources';
 import { FormsCard } from './FormsCard';
@@ -54,6 +55,16 @@ function layerDialogs(m: ReturnType<typeof useSources>) {
           onClose={close}
           onSaved={(b: SourceBinding) => {
             read('duties', b, layer.book);
+          }}
+        />
+      )}
+      {layer?.kind === 'rostermap' && (
+        <RosterMapDialog
+          book={layer.book}
+          b={layer.b}
+          onClose={close}
+          onSaved={(b: SourceBinding) => {
+            read('people', b);
           }}
         />
       )}
@@ -111,6 +122,7 @@ export function SourcesView() {
               onPick={() => pick(k.id)}
               onEdit={() => edit(k.id)}
               onDutyMap={m.mapDuties}
+              onRosterMap={m.mapRoster}
               onRead={() => read(k.id)}
               onWrite={() => setLayer({ kind: 'write', list: k.id })}
               onNew={() => newFile(k.id)}

@@ -41,6 +41,14 @@ function addLeaveKind(s: AppState, m: Extract<Create, { k: 'leaveKind' }>, name:
   return { ...s, settings: { ...s.settings, lists } };
 }
 
+/** Adds the Λόχος / Ίλα of a roster of another unit to the list of Ρυθμίσεις; one that exists already is skipped. */
+function addSubUnit(s: AppState, name: string): AppState {
+  if (listRows(s.settings.lists, 'subUnits').some((x) => itemKey(x.name) === itemKey(name))) return s;
+  const u = s.settings.lists?.subUnits || {};
+  const lists = { ...(s.settings.lists || {}), subUnits: { ...u, add: [...(u.add || []), { name }] } };
+  return { ...s, settings: { ...s.settings, lists } };
+}
+
 /** Adds the new service of a duty check: as from Ρυθμίσεις (its own column in the capabilities), inactive so that it does not enter the programme by itself. */
 function addService(s: AppState, name: string, ctx: Ctx): AppState {
   const ph = s.settings.phase;
@@ -82,8 +90,15 @@ export function handleAdaptTpl(s: AppState, c: CommandOf<'adaptTpl'>, ctx: Ctx):
     const name = (m.name || '').trim().replace(/\s+/g, ' ');
     if (!name) continue;
     const next =
-      m.k === 'hkRow' ? addHkRow(st, m, name) : m.k === 'service' ? addService(st, name, ctx) : addLeaveKind(st, m, name);
-    if (next !== st) made.push((m.k === 'hkRow' ? 'γραμμή «' : m.k === 'service' ? 'υπηρεσία «' : 'κατάσταση «') + name + '»');
+      m.k === 'hkRow'
+        ? addHkRow(st, m, name)
+        : m.k === 'service'
+          ? addService(st, name, ctx)
+          : m.k === 'subUnit'
+            ? addSubUnit(st, name)
+            : addLeaveKind(st, m, name);
+    const what = { hkRow: 'γραμμή «', service: 'υπηρεσία «', subUnit: 'Λόχος / Ίλα «', leaveKind: 'κατάσταση «' }[m.k];
+    if (next !== st) made.push(what + name + '»');
     st = next;
   }
   const prof = sanitizeProfiles([withNewBlocks(st, withNewPosts(st, c.profile))])[0];
