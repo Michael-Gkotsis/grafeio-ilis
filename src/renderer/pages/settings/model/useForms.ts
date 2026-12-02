@@ -14,7 +14,7 @@ import { formList } from './sourcesView';
 /**
  * Everything `FormsCard` reads and calls.
  * @returns the store `state` and `boot`, the bindings `forms`, `printFile`, the open template dialog `dlg` with
- *   `setDlg`, the open mapping screen `mapDlg` with `setMapDlg`, and the actions `save`, `pickTpl`, `editTpl`, `pickDir` and `saveTemplate` (the dialog's save)
+ *   `setDlg`, the open mapping screen `mapDlg` with `setMapDlg`, the open list mapping `listDlg` with `setListDlg` (#371), and the actions `save`, `pickTpl`, `editTpl`, `pickDir` and `saveTemplate` (the dialog's save)
  */
 export function useForms() {
   const { state, boot, refresh } = useStore();
@@ -22,6 +22,7 @@ export function useForms() {
   const printFile = usePrintFile();
   const [dlg, setDlg] = useState<{ form: FormKind; info: FormInfo } | null>(null);
   const [mapDlg, setMapDlg] = useState<{ form: FormKind; file?: string; sheet?: string } | null>(null);
+  const [listDlg, setListDlg] = useState<{ form: FormKind; file?: string; sheet?: string } | null>(null);
   const forms = state.settings.forms || {};
   const save = async (f: FormKind, b: FormBinding | null, text: string) => {
     const r = await window.api.formSave(f, b);
@@ -61,5 +62,5 @@ export function useForms() {
     setDlg(null);
     if (form === 'hkai' && b.file && a && a.needs && !a.saved) setMapDlg({ form, file: b.file, sheet: b.sheet });
   };
-  return { state, boot, forms, printFile, dlg, setDlg, mapDlg, setMapDlg, save, pickTpl, editTpl, pickDir, saveTemplate };
+  return { state, boot, forms, printFile, dlg, setDlg, mapDlg, setMapDlg, listDlg, setListDlg, save, pickTpl, editTpl, pickDir, saveTemplate };
 }

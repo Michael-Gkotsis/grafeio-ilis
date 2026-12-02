@@ -1,12 +1,13 @@
 // The unit's own ΗΚΑΙ/ΗΚΑΛ template («Πρότυπο μονάδας»): part of `Api`.
 //
-// Purpose: `TplApi` (`tplModel`, `tplTry`, `tplSave`, `tplRestore`) and `AdaptInfo`, what the form dialog shows about
+// Purpose: `TplApi` (`tplModel`, `tplTry`, `tplSave`, `tplRestore`, `listModel`, `listTry`) and `AdaptInfo`, what the form dialog shows about
 //   the template.
 // Does NOT: read or fill a file (src/main/tplAdapt.ts does) or save the mapping (the command `adaptTpl` does).
 // Owner layer: shared/ipc (architecture).
 // Why: ported from main (#349–#351); kept out of types.ts, which is at its size limit.
 // Covering test: test/tpl-map.test.ts, test/ipc-contract.test.ts.
 import type { ModelRes, TplReq, TryRes } from '../../core/excel-in/tplMap';
+import type { ListModel, ListReq, ListTryRes } from '../../core/excel-in/listMap';
 import type { FormKind, HkaiMap } from '../sources';
 import type { CmdResult, Fail } from './results';
 
@@ -43,4 +44,8 @@ export interface TplApi {
   tplSave(form: FormKind, req: TplReq): Promise<CmdResult>;
   /** A copy of the file with the lost formulas back (save dialog; `null` = cancelled). The original never changes. */
   tplRestore(form: FormKind, req: TplReq): Promise<{ ok: true; file: string; applied: number } | Fail | null>;
+  /** The model of the screen «Αντιστοίχιση…» for the lists of another unit (service list, outs and leaves, rooms); saving is the command `adaptTpl`. */
+  listModel(form: FormKind, file?: string, sheet?: string): Promise<ListModel | Fail>;
+  /** A trial fill of such a list with today's data. */
+  listTry(form: FormKind, req: ListReq): Promise<ListTryRes | Fail>;
 }

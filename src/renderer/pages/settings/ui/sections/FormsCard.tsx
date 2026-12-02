@@ -11,6 +11,7 @@ import { Badge, Button, Card } from '../../../../shared/ui';
 import { base } from '../../../../widgets/sources-alert';
 import { formList } from '../../model/sourcesView';
 import { useForms } from '../../model/useForms';
+import { ListMapDialog } from '../../../../features/list-map';
 import { TplMapDialog } from '../../../../features/tpl-map';
 import { FormDialog } from './FormDialog';
 
@@ -19,7 +20,7 @@ type FormBinding = NonNullable<FormsModel['forms'][FormKind]>;
 
 /** One form: its template and folder, the files it made, the buttons and the month-subfolder box. */
 function formActions(m: FormsModel, f: FormKind, label: string, b: FormBinding) {
-  const { save, pickTpl, editTpl, pickDir, setMapDlg } = m;
+  const { save, pickTpl, editTpl, pickDir, setMapDlg, setListDlg } = m;
   return (
     <div className="srcrow__act">
       {f !== 'check' && (
@@ -38,6 +39,20 @@ function formActions(m: FormsModel, f: FormKind, label: string, b: FormBinding) 
           variant="ghost"
           data-tip="Πες στην εφαρμογή τι σημαίνει κάθε στήλη και γραμμή του εντύπου της μονάδας"
           onClick={() => setMapDlg({ form: f, file: b.file, sheet: b.sheet })}
+        >
+          Αντιστοίχιση…
+        </Button>
+      )}
+      {(f === 'froura' || f === 'frouraSpen' || f === 'outs') && b.file && (
+        <Button
+          size="sm"
+          variant="ghost"
+          data-tip={
+            f === 'outs'
+              ? 'Πες στην εφαρμογή ποιες είναι οι λίστες εξοδούχων και αδειούχων του αρχείου της μονάδας'
+              : 'Πες στην εφαρμογή ποια θέση της εφαρμογής είναι κάθε θέση της λίστας του αρχείου της μονάδας'
+          }
+          onClick={() => setListDlg({ form: f, file: b.file, sheet: b.sheet })}
         >
           Αντιστοίχιση…
         </Button>
@@ -122,7 +137,7 @@ function formRow(m: FormsModel, outs: FormOut[], f: FormKind, label: string) {
 /** The card with one row per form and the template dialog. */
 export function FormsCard({ outs }: { outs: FormOut[] }) {
   const m = useForms();
-  const { state, forms, dlg, setDlg, mapDlg, setMapDlg, saveTemplate } = m;
+  const { state, forms, dlg, setDlg, mapDlg, setMapDlg, listDlg, setListDlg, saveTemplate } = m;
   return (
     <Card title="Έντυπα: template και φάκελος">
       <p className="note" style={{ marginTop: 0 }}>
@@ -141,6 +156,15 @@ export function FormsCard({ outs }: { outs: FormOut[] }) {
             setDlg(null);
             setMapDlg({ form: dlg.form, file: b.file, sheet: b.sheet });
           }}
+        />
+      )}
+      {listDlg && (
+        <ListMapDialog
+          form={listDlg.form}
+          file={listDlg.file}
+          sheet={listDlg.sheet}
+          onClose={() => setListDlg(null)}
+          onSaved={() => setListDlg(null)}
         />
       )}
       {mapDlg && (

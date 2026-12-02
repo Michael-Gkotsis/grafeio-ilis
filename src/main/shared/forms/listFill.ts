@@ -1,0 +1,52 @@
+// The ΦΡΟΥΡΑ and Εξοδούχοι fills of the form engine, with the lists of another unit tried first.
+//
+// Purpose: `fillFroura` and `fillOuts` (the names the importers know): when the user saved a list mapping for the file
+//   (`settings.tplProfiles`), the file is filled from it (src/main/tplLists.ts); otherwise, or when no mapping fits the file,
+//   the old fill of `froura.ts` / `outs.ts` runs as before.
+// Does NOT: fill any cell itself or change the old fills; with no saved profile it only calls them.
+// Owner layer: main (architecture), `shared/forms`.
+// Why: ported from main (#371), where `fillFroura` / `fillOuts` start with this check. Here it sits in its own file because
+//   `fillFroura` and `fillOuts` are at their size limit in architecture/baseline.json and may not grow.
+// Covering test: test/unit-lists.test.ts (the fill through these functions), test/exports.test.ts (the old way).
+import type { AppState } from '../../../core/model/state';
+import type { Phase } from '../../../core/model/duty';
+import type { ISODate } from '../../../core/lib/dates';
+import type { Sig } from '../../../core/forms/sigs';
+import { fileNameOf, frouraName } from '../../../core/forms/fileNames';
+import { listsFill } from '../../tplLists';
+import { fillFroura as fillFrouraOwn } from './froura';
+import { fillOuts as fillOutsOwn } from './outs';
+import type { ExportResult } from './types';
+
+/** ΦΡΟΥΡΑ: the unit's service list when a mapping is saved for the file, else the usual fill. Same arguments as `froura.ts`. */
+export async function fillFroura(
+  tpl: Buffer,
+  s: AppState,
+  d: ISODate,
+  phase: Phase = s.settings.phase || 'sven',
+  sheet?: string,
+  sigs?: Sig[] | null,
+  headId?: string | null,
+): Promise<ExportResult> {
+  if (s.settings.tplProfiles?.length) {
+    const ad = await listsFill(tpl, s, d, { kind: 'services', sigs });
+    if (ad) return { name: frouraName(s.settings, phase, d), data: ad.data, warnings: ad.warnings, sheet: ad.sheet };
+  }
+  return fillFrouraOwn(tpl, s, d, phase, sheet, sigs, headId);
+}
+
+/** Εξοδούχοι: the unit's outs and leaves lists when a mapping is saved for the file, else the usual fill. Same arguments as `outs.ts`. */
+export async function fillOuts(
+  tpl: Buffer,
+  s: AppState,
+  d: ISODate,
+  sheets: { outs?: string; stay?: string } = {},
+  sigs?: Sig[] | null,
+  headId?: string | null,
+): Promise<ExportResult> {
+  if (s.settings.tplProfiles?.length) {
+    const ad = await listsFill(tpl, s, d, { kind: 'outs', sigs });
+    if (ad) return { name: fileNameOf(s.settings, 'outs', d), data: ad.data, warnings: ad.warnings, sheet: ad.sheet };
+  }
+  return fillOutsOwn(tpl, s, d, sheets, sigs, headId);
+}

@@ -86,6 +86,12 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
 - Unit template mapping («Πρότυπο μονάδας»): the engine is pure in `core/excel-in/{tplMap,sheetEval,backForm,hkRules}.ts`;
   main reads and fills in `main/{tplAdapt,fillAdaptive,backFill,frontBoxes}.ts` and `main/features/forms/tplIpc.ts`; the dialog is
   `renderer/features/tpl-map`; its IPC part is `shared/ipc/tpl.ts`.
+- Other-unit lists («Αντιστοίχιση…» of ΦΡΟΥΡΑ and Εξοδούχοι: a service list, outs and leaves side by side, rooms with VLOOKUP): the
+  engine is pure in `core/excel-in/{unitLists,listCommon,listSvc,listOuts,listRooms,listMap}.ts` (`unitLists.ts` re-exports the four
+  list files); main fills in `main/tplLists.ts` and `main/shared/forms/listFill.ts` (the `fillFroura` / `fillOuts` of the engine
+  try the saved list mapping first); the dialog is `renderer/features/list-map`; its IPC part is in `shared/ipc/tpl.ts`.
+- Duty check of another unit («Αντιστοίχιση…» of the monthly grid): `core/excel-in/{dutyGrid,dutyUnit}.ts`, dialog
+  `renderer/features/duty-map`.
 - Enforced by `test/architecture.test.ts`: imports only go downwards in that renderer order; no slice-to-slice
   import within a layer; import a slice only through its `index.ts`; renderer never imports main; core and shared
   stay free of Node, Electron, React and htm; no new import cycle.

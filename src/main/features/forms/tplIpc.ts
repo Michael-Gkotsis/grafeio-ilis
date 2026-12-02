@@ -1,7 +1,8 @@
 // The IPC handlers of the unit's own ΗΚΑΙ/ΗΚΑΛ template («Πρότυπο μονάδας»).
 //
 // Purpose: `registerTplIpc` registers `tplModel`, `tplTry`, `tplSave` and `tplRestore`: the model of the mapping
-//   screen, the trial fill, the save (the command `adaptTpl`) and the copy with the formulas back.
+//   screen, the trial fill, the save (the command `adaptTpl`) and the copy with the formulas back; and `listModel` and
+//   `listTry` for the lists of another unit (#371).
 // Does NOT: read or fill a file (src/main/tplAdapt.ts does), decide the mapping (core/excel-in/tplMap.ts) or change the
 //   original template: only the one copy the user saves is written.
 // Owner layer: main (architecture), `features/forms`. Imports app/*, `ipc/handle`, `features/exports`,
@@ -18,7 +19,9 @@ import { today } from '../../../core/lib/dates';
 import { win, store } from '../../app/state';
 import { srcMeta } from '../../app/bindings';
 import { handle } from '../../ipc/handle';
+import type { ListReq } from '../../../core/excel-in/listMap';
 import { modelOfFile, profileFor, restoreCopy, tryFill } from '../../tplAdapt';
+import { listModelOf, listTry } from '../../tplLists';
 import { fail, reply, runCmd } from '../commands';
 import { formBinding, formTpl } from '../exports';
 
@@ -29,6 +32,37 @@ function tplFile(f: FormKind, file?: string): string {
     throw new Error('Άγνωστο αρχείο: διάλεξέ το με το «Template…»');
   return file || formTpl(f);
 }
+
+/** The file of a list mapping (ΦΡΟΥΡΑ or Εξοδούχοι): the bound template, or a file the user picked with «Template…». Throws otherwise. */
+function listFile(f: FormKind, file?: string): string {
+  if (f !== 'froura' && f !== 'frouraSpen' && f !== 'outs')
+    throw new Error('Η αντιστοίχιση λίστας αφορά τα έντυπα ΦΡΟΥΡΑ και Εξοδούχοι');
+  const own = formBinding(f).file;
+  if (file && file !== own && !srcMeta.allowed(file)) throw new Error('Άγνωστο αρχείο: διάλεξέ το με το «Template…»');
+  const x = file || own;
+  if (!x) throw new Error('Το έντυπο δεν έχει δικό σου template: διάλεξε πρώτα «Template…»');
+  return x;
+}
+
+/** The list request from the renderer cleaned to its shape (it comes over IPC: nothing is trusted). */
+const asListReq = (r: ListReq): ListReq => ({
+  posts: Object.fromEntries(
+    Object.entries(r?.posts || {}).filter(([k, v]) => typeof k === 'string' && typeof v === 'string'),
+  ) as Record<string, string>,
+  creates: Array.isArray(r?.creates)
+    ? r.creates.filter((x) => typeof x?.name === 'string').map((x) => ({ name: x.name.slice(0, 60) }))
+    : [],
+  cols: Object.fromEntries(Object.entries(r?.cols || {}).filter(([, v]) => typeof v === 'number')) as Record<
+    string,
+    number
+  >,
+  rooms: Array.isArray(r?.rooms)
+    ? r.rooms
+        .filter((x) => typeof x?.sheet === 'string')
+        .map((x) => ({ sheet: x.sheet, who: String(x.who || ''), on: !!x.on }))
+    : [],
+  ...(typeof r?.sheet === 'string' ? { sheet: r.sheet } : {}),
+});
 
 /** The request from the renderer cleaned to its shape (it comes over IPC: nothing is trusted). */
 const asReq = (r: TplReq): TplReq => ({
@@ -58,8 +92,30 @@ async function restoreToCopy(f: FormKind, req: TplReq) {
   return { ok: true as const, file: pick.filePath, applied: out.applied };
 }
 
-/** Registers the four template-mapping channels. */
+/** Registers the list-mapping channels `listModel` and `listTry` (lists of another unit). */
+function registerListIpc() {
+  handle('listModel', async (_e, f: FormKind, file?: string, sheet?: string) => {
+    try {
+      return (await listModelOf(listFile(f, file), store.state, f === 'outs' ? 'outs' : 'froura', sheet)).model;
+    } catch (e) {
+      return fail(e);
+    }
+  });
+  handle('listTry', async (_e, f: FormKind, req: ListReq) => {
+    try {
+      const r = asListReq(req);
+      const form = f === 'outs' ? 'outs' : 'froura';
+      const m = await listModelOf(listFile(f, req?.file), store.state, form, r.sheet);
+      return await listTry(m.sheets, m.buf, store.state, today(), form, m.model.sheet, r);
+    } catch (e) {
+      return fail(e);
+    }
+  });
+}
+
+/** Registers the template-mapping channels (the ΗΚΑΙ / ΗΚΑΛ mapping and the list mapping). */
 export function registerTplIpc() {
+  registerListIpc();
   handle('tplModel', async (_e, f: FormKind, file?: string, sheet?: string) => {
     try {
       return (await modelOfFile(tplFile(f, file), store.state, today(), sheet)).model;

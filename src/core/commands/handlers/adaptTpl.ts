@@ -48,6 +48,19 @@ function addService(s: AppState, name: string, ctx: Ctx): AppState {
   return handleAddBlock(s, { t: 'addBlock', phase: ph, name, kind: 'other', armed: false, n: 1, per: 1, hrs: '', off: true }, ctx).state;
 }
 
+/** The service list of a unit file («blk:@new:name») gets the id of the block that was just made; a service that was not made is ignored. */
+function withNewBlocks(s: AppState, profile: CommandOf<'adaptTpl'>['profile']): CommandOf<'adaptTpl'>['profile'] {
+  if (!profile.lst?.posts) return profile;
+  const posts = Object.fromEntries(
+    Object.entries(profile.lst.posts).map(([key, v]) => {
+      if (!v.startsWith('blk:@new:')) return [key, v];
+      const b = blocksOf(s.settings, s.settings.phase).find((x) => itemKey(x.name) === itemKey(v.slice(9)));
+      return [key, b ? 'blk:' + b.id : 'ignore'];
+    }),
+  );
+  return { ...profile, lst: { ...profile.lst, posts } };
+}
+
 /** The post of a new service goes into the profile in place of «@new:name»; if the service was not made, the code is ignored. */
 function withNewPosts(s: AppState, profile: CommandOf<'adaptTpl'>['profile']): CommandOf<'adaptTpl'>['profile'] {
   if (!profile.duty) return profile;
@@ -73,7 +86,7 @@ export function handleAdaptTpl(s: AppState, c: CommandOf<'adaptTpl'>, ctx: Ctx):
     if (next !== st) made.push((m.k === 'hkRow' ? 'γραμμή «' : m.k === 'service' ? 'υπηρεσία «' : 'κατάσταση «') + name + '»');
     st = next;
   }
-  const prof = sanitizeProfiles([withNewPosts(st, c.profile)])[0];
+  const prof = sanitizeProfiles([withNewBlocks(st, withNewPosts(st, c.profile))])[0];
   if (!prof) throw new Error('Το πρότυπο δεν αποθηκεύεται (λάθος μορφή)');
   const all = profilesOf(st.settings);
   const at = all.findIndex((x) => x.id === prof.id);
@@ -81,6 +94,6 @@ export function handleAdaptTpl(s: AppState, c: CommandOf<'adaptTpl'>, ctx: Ctx):
   return {
     state: { ...st, settings: { ...st.settings, tplProfiles } },
     text: 'Πρότυπο μονάδας: ' + c.text + (made.length ? ' (νέα: ' + made.join(', ') + ')' : ''),
-    files: prof.kind === 'duties' ? [] : [HK()],
+    files: ['duties', 'services', 'outs', 'rooms'].includes(prof.kind) ? [] : [HK()],
   };
 }
