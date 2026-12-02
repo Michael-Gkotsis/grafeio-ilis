@@ -102,6 +102,8 @@ export const INVOKE = {
   tplTry: { channel: 'tpl:try', n: 2 },
   tplSave: { channel: 'tpl:save', n: 2 },
   tplRestore: { channel: 'tpl:restore', n: 2 },
+  listModel: { channel: 'list:model', n: 3 },
+  listTry: { channel: 'list:try', n: 2 },
   formDir: { channel: 'form:dir', n: 1 },
   openPath: { channel: 'open:path', n: 1 },
   printFile: { channel: 'print:file', n: 2 },
