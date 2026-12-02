@@ -1,7 +1,7 @@
 // Duty posts of the current form and of all forms, the post of a person on a day, and the time span of a post.
 //
 // Purpose: `postsOf` / `allPosts` / `postBy` (post lists and the lookup by key), `slotSpans` / `postSpan` (start and
-//   end of a post in minutes), `isFixed` / `fixedIds` (permanent Λ/Υ and Δ/Υ), `postOf` (the post someone holds on a
+//   end of a post in minutes), `isFixed` / `fixedIds` (the permanent person of a post), `postOf` (the post someone holds on a
 //   day).
 // Does NOT: import from core/outs: core/outs imports this file (returns.ts uses `postOf`, weekend.ts uses `postOf` and
 //   `postSpan`).
@@ -158,12 +158,24 @@ export function postSpan(post: DutyPost): { start: number | null; end: number | 
   return r;
 }
 
-/** A permanent Λ/Υ or Δ/Υ: enters by himself every day, without rest rules and without the fairness order. */
-export const isFixed = (s: AppState, pid: number, k?: string | null) =>
-  !!k && (k === 'ly' || k === 'dy') && s.settings.fixed?.[k] === pid;
+/**
+ * The permanent person of a post (Λ/Υ, Δ/Υ and, from 24/11, every post of every service): enters by himself every day,
+ * without rest rules and without the fairness order.
+ */
+export const isFixed = (s: AppState, pid: number, k?: string | null) => !!k && s.settings.fixed?.[k] === pid;
 
-/** The person ids of the permanent Λ/Υ and Δ/Υ. */
-export const fixedIds = (s: AppState) => new Set(Object.values(s.settings.fixed || {}).filter((x): x is number => !!x));
+/**
+ * The person ids of the permanent persons. Only posts that exist in the form in force count: a forgotten entry of another form
+ * or of a deleted post does not take anybody out of the order.
+ */
+export const fixedIds = (s: AppState) => {
+  const out = new Set<number>();
+  const f = s.settings.fixed;
+  if (!f) return out;
+  const live = new Set(postsOf(s.settings).map((x) => x.k));
+  for (const [k, v] of Object.entries(f)) if (v && live.has(k)) out.add(v);
+  return out;
+};
 
 const dayIdx = new WeakMap<object, Map<number, string[]>>();
 
