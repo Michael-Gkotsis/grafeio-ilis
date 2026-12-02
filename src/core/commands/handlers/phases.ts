@@ -18,7 +18,7 @@ import type { AppState } from '../../model/state';
 import { codeErrors } from '../../duty/dutyCodes';
 import type { CommandOf, Result, Ctx } from '../types';
 import { phaseNameOk, phaseDelWhy } from '../phases';
-import { blockShift, usedKeys, fillCodes, shapeTxt } from '../blocks';
+import { blockShift, hkColFor, setHiddenAndHkCol, usedKeys, fillCodes, shapeTxt } from '../blocks';
 import { dropFutureGuards } from '../guards';
 
 /** Handler of the command `setPhase`. */
@@ -109,6 +109,7 @@ export function handleAddBlock(s: AppState, c: CommandOf<'addBlock'>, ctx: Ctx):
     armed: c.armed,
     custom: true,
     ...(c.armed && c.armWeapon === 'post' ? { armWeapon: 'post' as const } : {}),
+    ...(hkColFor(c.kind || 'other', c.hkCol) ? { hkCol: hkColFor(c.kind || 'other', c.hkCol) } : {}),
     posts: [{ k: id + '_1', label: name, short: name, hrs: c.hrs.trim() || 'ημέρα' }],
   };
   const b: BlockDef = {
@@ -186,10 +187,7 @@ export function handleEditBlock(s: AppState, c: CommandOf<'editBlock'>, ctx: Ctx
       if (c.armWeapon === 'post') nb.armWeapon = 'post';
       else delete nb.armWeapon;
     }
-    if (c.hidden != null) {
-      if (c.hidden) nb.hidden = true;
-      else delete nb.hidden;
-    }
+    setHiddenAndHkCol(nb, c.hidden, c.hkCol);
   }
   // shifts (Michael, 20/10): null = as before (the 2-hour shifts of the form, or the hours of each post); own shifts
   // (Michael, 24/10): the number of each shift inside the numbers of the service

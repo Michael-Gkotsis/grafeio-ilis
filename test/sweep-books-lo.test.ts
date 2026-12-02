@@ -9,7 +9,7 @@ import { execFileSync } from 'child_process';
 import ExcelJS from 'exceljs';
 import { apply, type Command } from '../src/shared/commands';
 import { addDays } from '../src/shared/dates';
-import type { AppState } from '../src/shared/domain';
+import { blocksOf, type AppState } from '../src/shared/domain';
 import { registry } from '../src/core/assets/assets';
 import { autoFill } from '../src/shared/cadreDuty';
 import { assetBook, cadreDutyBook, cadreLeaveBook, cadrePlanBook, vehicleBook, weaponsBook } from '../src/main/excel';
@@ -138,7 +138,23 @@ function state(seed: number): AppState {
     s = run(s, { t: 'assetFuel', id: v.key, date: D, litres: 40, km: 12000 + Math.floor(r() * 5000) });
     s = run(s, { t: 'assetMaint', id: v.key, date: '2026-06-01', km: 9000, note: 'αλλαγή λαδιών' });
   }
-  const w = registry(s).find((x) => x.link);
+  // a duty outside the camp (ΗΚΑΙ column «Φυλάκια»): the weapon of its two people counts ΑΠΩΝ, sheet ΑΠΟΝΤΑ in the ΟΠΛΙΣΜΟΣ and in the register
+  s = run(s, { t: 'setWeapons', changes: [3, 4].map((pid) => ({ pid, weapon: 'φυλ ' + pid, wtype: 'G3A3' })) });
+  s = run(s, {
+    t: 'addBlock',
+    phase: s.settings.phase,
+    name: 'Φυλάκιο Ποταμού',
+    kind: 'other',
+    armed: true,
+    n: 1,
+    per: 2,
+    hrs: '15:00-22:00',
+    hkCol: 'fyl',
+  });
+  const fylBlock = blocksOf(s.settings).find((b) => b.name === 'Φυλάκιο Ποταμού')!;
+  s = { ...s, guards: { ...s.guards, [D]: { [fylBlock.posts[0].k]: 3, [fylBlock.posts[1].k]: 4 } } };
+  // («προς επισκευή» does not go to a weapon of the duty outside: there the repair's ΕΚΤΟΣ wins)
+  const w = registry(s).find((x) => x.link && !(x.link.k === 'person' && (x.link.pid === 3 || x.link.pid === 4)));
   if (w)
     s = run(s, {
       t: 'assetState',
@@ -192,7 +208,7 @@ describe('Τα νέα Excel της 17/11: ανοίγουν στο LibreOffice ί
             await cadreLeaveBook(s, 2026, D, s.cadreList[0].id),
             await cadrePlanBook(s, '2026-12', D),
             await cadreDutyBook(s, '2026-12', D),
-            await assetBook(s, registry(s), D),
+            await assetBook(s, registry(s, { day: D, hm: '18:00' }), D),
             await vehicleBook(s, D),
             await weaponsBook(s, D),
           ];
@@ -229,6 +245,25 @@ describe('Τα νέα Excel της 17/11: ανοίγουν στο LibreOffice ί
             if (/[a-zα-ωά-ώ]/.test(v)) expect(v.replace(/ Ή /g, ' Η '), x.what + ' ' + k).toBe(upper(v));
           }
         }
+        // the ΟΠΛΙΣΜΟΣ has a sheet ΑΠΟΝΤΑ with the two weapons; the register has ΘΕΣΗ «ΑΠΩΝ (…)» and ΑΠΟΝΤΑ in ΣΥΝΟΛΑ
+        let wk = 0,
+          reg = 0;
+        for (const x of files) {
+          const b = await cells(fs.readFileSync(path.join(dir, 'out', path.basename(x.f))));
+          const ab = [...b].filter(([k]) => k.startsWith('ΑΠΟΝΤΑ!')).map(([, v]) => v);
+          if (ab.length) {
+            wk++;
+            expect(ab.filter((v) => v === 'ΑΠΩΝ: ΥΠΗΡΕΣΙΑ ΦΥΛΑΚΙΟ ΠΟΤΑΜΟΥ 14:45–22:15'), x.what).toHaveLength(2);
+          }
+          const th = [...b.values()].filter((v) => v === 'ΑΠΩΝ (ΦΥΛΑΚΙΟ ΠΟΤΑΜΟΥ)');
+          if (th.length) {
+            reg++;
+            expect(th, x.what).toHaveLength(2);
+            expect([...b].some(([k, v]) => k.startsWith('ΣΥΝΟΛΑ!') && v === 'ΑΠΟΝΤΑ'), x.what).toBe(true);
+          }
+        }
+        expect(wk).toBe(4);
+        expect(reg).toBe(4);
       } finally {
         fs.rmSync(dir, { recursive: true, force: true });
       }

@@ -11,7 +11,7 @@ import { UNIT } from '../../../../shared/unit';
 import { cadreSeats } from '../../../../shared/rules';
 import { listOf } from '../../../../shared/ranks';
 import { platoonShort, platoonsOf, type Person } from '../../../../shared/domain';
-import { canOut, outPeople, outReasons as byReason, outSplit, weaponKey } from '../../../../shared/weapons';
+import { canOut, awayPeople, outPeople, outReasons as byReason, outSplit, weaponKey } from '../../../../shared/weapons';
 import { filterCounts, roomCounts, weaponPlace, weaponRows } from './view';
 import type { WeaponBase } from './useWeaponBase';
 import type { WeaponSelection } from './useWeaponSelection';
@@ -49,6 +49,7 @@ export function useWeaponList(base: WeaponBase, selection: WeaponSelection) {
   // The header, the «Εκτός οπλοβαστού» chip and the «Κινήσεις» tab count the same people: moves and armed duties, once each.
   const armPpl = useMemo(() => [...state.people, ...cadreSeats(state)], [state.people, state.cadreList]); // out now: also cadre in an armed duty
   const outN = useMemo(() => outPeople(armPpl, info).length, [armPpl, info]);
+  const awayN = useMemo(() => awayPeople(armPpl, info).length, [armPpl, info]); // a duty outside the camp: «ΑΠΩΝ», a part of outN
   const reasons = useMemo(() => byReason(armPpl, info), [armPpl, info]);
   const selP = state.people.filter((p) => sel.has(p.id));
   const sp = outSplit(selP, info);
@@ -76,6 +77,7 @@ export function useWeaponList(base: WeaponBase, selection: WeaponSelection) {
     openP,
     total,
     outN,
+    awayN,
     reasons,
     selP,
     sp,

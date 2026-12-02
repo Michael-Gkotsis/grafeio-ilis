@@ -60,7 +60,9 @@ export function weaponSheets(s: AppState, d: ISODate): WeaponSheet[] {
   const info = weaponInfo(s, d);
   const lists = s.settings.lists;
   const people = [...s.people].sort(byRoomName);
-  return WEAPON_FILTERS.map(([f, , name, note], i) => {
+  // «ΑΠΟΝΤΑ» gets a sheet only when somebody is away (the old workbooks keep their sheets).
+  const filters = WEAPON_FILTERS.filter(([f]) => f !== 'away' || people.some((p) => weaponMatch(f, p, info)));
+  return filters.map(([f, , name, note], i) => {
     const rows = people
       .filter((p) => weaponMatch(f, p, info))
       .map((p, j) => [

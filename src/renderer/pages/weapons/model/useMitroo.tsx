@@ -16,6 +16,7 @@ import {
   type AssetFilter,
   type AssetRow,
 } from '../../../../core/assets/assets';
+import { nowHM } from '../../../../core/lib/dates';
 import { useNav, useStore } from '../../../shared/model';
 import { useMitrooExport } from './useMitrooExport';
 
@@ -40,7 +41,11 @@ export function useMitroo() {
   useEffect(() => {
     if (nav.params.aq != null || nav.params.acat != null) nav.set({ aq: null, acat: null });
   }, []);
-  const all = useMemo(() => registry(state), [state.people, state.cadreList, state.assets, state.settings]);
+  // `live`: «ΑΠΩΝ» in the place when the weapon is with a duty outside the camp
+  const all = useMemo(
+    () => registry(state, { day: today, hm: nowHM() }),
+    [state.people, state.cadreList, state.assets, state.settings, state.guards, state.dutyLog, state.rules, state.dutyFix, today],
+  );
   const kinds = useMemo(() => cfg.cats.filter((c) => c.kind !== 'vehicle'), [cfg]);
   const rows = useMemo(
     () => assetView(state, { cat: cat || undefined, filter, q: dq }, today, all),

@@ -21,14 +21,10 @@ import { medNote, MED_LIKE, ownMed } from '../people/kinds';
 import { siCombos, siOf } from '../people/si';
 import { outsTables } from '../outs/outsTables';
 import { outsAndStay } from '../outs/outsStay';
-import { AUTO_KEY, isOut, outPeople, outReasonOf, weaponMatch } from '../weapons/weaponInfo';
 import { dutyPicks } from '../weapons/weaponPick';
-import { movesOn } from '../weapons/weaponSheets';
-import { noSeat, weaponKey } from '../weapons/weaponKeys';
-import type { WeaponFilter } from '../model/lists';
-import { norm } from '../lib/text';
 import { reportOf } from '../model/unit';
 import { type Metric, S, G, CAT_LBL, N } from './metricDefs';
+import { weaponMetrics } from './metricsWeapons';
 import {
   total,
   minus,
@@ -47,8 +43,6 @@ import {
   pidKeys,
   hk,
   cadreKeys,
-  winfo,
-  armPpl,
 } from './valueCtx';
 
 const MET_CACHE = new WeakMap<object, Metric[]>();
@@ -377,76 +371,7 @@ export function metricsOf(s: AppState): Metric[] {
       'Στελέχη στις στήλες απόντων της ' + HKN + ' (άδειες, νοσοκομείο…)',
     ),
   );
-  // ---- Weapons (as the «Οπλισμός» page: today with the time, other days all the numbers of the day)
-  const wm = (c: VCtx, f: WeaponFilter) => keys(c.s.people.filter((p) => weaponMatch(f, p, winfo(c))));
-  const outs = (c: VCtx) => memo(c, 'wout', () => outPeople(armPpl(c), winfo(c)));
-  m.push(S('w.with', G.w, 'Δύναμη όπλων (σε δύναμη, με αριθμό όπλου)', (c) => wm(c, 'with')));
-  for (const t of listOf(lists, 'weaponTypes'))
-    m.push(
-      S('w.type:' + t, G.w, 'Δύναμη όπλων: ' + t, (c) =>
-        keys(c.s.people.filter((p) => weaponMatch('with', p, winfo(c)) && norm(p.wtype) === norm(t))),
-      ),
-    );
-  m.push(
-    S('w.type:', G.w, 'Δύναμη όπλων: χωρίς τύπο', (c) =>
-      keys(c.s.people.filter((p) => weaponMatch('with', p, winfo(c)) && !norm(p.wtype))),
-    ),
-  );
-  m.push(
-    S(
-      'w.in',
-      G.w,
-      'ΕΝΤΟΣ (στον οπλοβαστό)',
-      (c) => keys(c.s.people.filter((p) => p.active && weaponKey(p.weapon) && !isOut(winfo(c), p.id))),
-      'Με όπλο και όχι εκτός οπλοβαστού',
-    ),
-  );
-  m.push(
-    S(
-      'w.out',
-      G.w,
-      'ΕΚΤΟΣ (σύνολο)',
-      (c) => keys(outs(c)),
-      'Κινήσεις και ένοπλες υπηρεσίες, μία φορά ο καθένας, όπως η κεφαλίδα του Οπλισμού (και στελέχη σε ένοπλη υπηρεσία)',
-    ),
-  );
-  m.push(
-    S('w.out.man', G.w, 'ΕΚΤΟΣ με έξοδο όπλου (χειροκίνητη κίνηση)', (c) =>
-      keys(outs(c).filter((p) => outReasonOf(winfo(c), p.id) !== AUTO_KEY)),
-    ),
-  );
-  m.push(
-    S('w.out.duty', G.w, 'ΕΚΤΟΣ λόγω ένοπλης υπηρεσίας', (c) =>
-      keys(outs(c).filter((p) => outReasonOf(winfo(c), p.id) === AUTO_KEY)),
-    ),
-  );
-  for (const r of listOf(lists, 'weaponOut'))
-    m.push(
-      S('w.out.r:' + r, G.w, 'ΕΚΤΟΣ λόγω «' + r + '»', (c) =>
-        keys(outs(c).filter((p) => norm(outReasonOf(winfo(c), p.id)) === norm(r))),
-      ),
-    );
-  m.push(S('w.without', G.w, 'Χωρίς όπλο (ένοπλοι κατά Σ.Ι.)', (c) => wm(c, 'without')));
-  m.push(S('w.unarmed', G.w, 'Άοπλοι με όπλο', (c) => wm(c, 'unarmed')));
-  m.push(S('w.dup', G.w, 'Ίδιος αριθμός ή ίδια θέση', (c) => wm(c, 'dup')));
-  m.push(S('w.noseat', G.w, 'Χωρίς θέση στον οπλοβαστό', (c) => keys(c.s.people.filter(noSeat))));
-  m.push(S('w.return', G.w, 'Να παραδώσουν (εκτός δύναμης με όπλο)', (c) => wm(c, 'return')));
-  m.push(
-    N(
-      'w.moves.out',
-      G.w,
-      'Έξοδοι όπλων της μέρας',
-      (c) => movesOn(c.s.weaponLog, c.d).filter((x) => x.outDay === c.d).length,
-    ),
-  );
-  m.push(
-    N(
-      'w.moves.in',
-      G.w,
-      'Είσοδοι όπλων της μέρας',
-      (c) => movesOn(c.s.weaponLog, c.d).filter((x) => x.inDay === c.d).length,
-    ),
-  );
+  weaponMetrics(m, lists);
   // ---- ΗΚΑΙ totals (ΗΚΑΙ time, as the form): soldiers and cadres, and what is written by hand
   const col = (c: VCtx, k: string) => Object.values(hk(c).rank).reduce((a, r) => a + (r.c[k] || 0), 0);
   m.push(N('hk.total', G.hk, HKN + ': Δύναμη', (c) => hk(c).total, 'Στρατιώτες και στελέχη, όπως η ' + HKN));

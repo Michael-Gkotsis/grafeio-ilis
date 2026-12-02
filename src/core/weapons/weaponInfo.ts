@@ -33,6 +33,12 @@ export const WEAPON_FILTERS: [WeaponFilter, string, string, string][] = [
     'ΕΚΤΟΣ ΟΠΛΟΒΑΣΤΟΥ',
     'Το όπλο τους βγήκε με λόγο (ΕΚΠ, βολή…) και δεν μπήκε ακόμα, ή έχουν ένοπλη υπηρεσία τη μέρα',
   ],
+  [
+    'away',
+    'Απόντα',
+    'ΑΠΟΝΤΑ',
+    'Το όπλο το έχουν μαζί τους σε υπηρεσία εκτός στρατοπέδου (στήλη απόντων της ΗΚΑΙ): δεν είναι στον οπλοβαστό, μετρά απόν και όχι εκτός',
+  ],
   ['without', 'Χωρίς όπλο', 'ΧΩΡΙΣ ΟΠΛΟ', 'Σε δύναμη, ένοπλοι κατά τη Σ.Ι., χωρίς αριθμό όπλου'],
   [
     'unarmed',
@@ -52,6 +58,13 @@ export interface WeaponInfo {
   holders: Map<string, Person[]>;
   /** seatKey (rack + seat) → those who have this seat (only those in force). */
   racks: Map<string, Person[]>;
+  /**
+   * Away: on a duty outside the camp (`BlockDef.hkCol` in an absent column), pid → «ΥΠΗΡΕΣΙΑ ΦΥΛΑΚΙΟ ΠΟΤΑΜΟΥ 14:00–14:00».
+   * Never also in `out`.
+   */
+  away: Map<number, string>;
+  /** pid → the name of that duty in capitals («ΦΥΛΑΚΙΟ ΠΟΤΑΜΟΥ»), for the Μητρώο οπλισμού. */
+  awayName: Map<number, string>;
   /** Out of the rack because of an armed duty: pid → «Σκοπός 3ης (α) 15:45–18:15» (now, or all numbers of the day). */
   out: Map<number, string>;
   /** Left the rack (Έξοδος όπλων) and not back yet: pid → the move. */
@@ -95,27 +108,38 @@ export function openMoves(log: WeaponMove[] | undefined): Map<number, WeaponMove
 }
 /** «ΕΚΠ από 18/10 08:15». */
 export const moveOutTxt = (m: WeaponMove) => m.reason + ' από ' + dm(m.outDay) + ' ' + m.outTime;
-/** Is the weapon of `pid` out of the rack (a move or an armed duty)? */
-export const isOut = (info: WeaponInfo, pid: number) => info.moves.has(pid) || info.repair.has(pid) || info.out.has(pid);
+/** Is the weapon of `pid` out of the rack (a move, an armed duty or a duty outside the camp)? */
+export const isOut = (info: WeaponInfo, pid: number) =>
+  info.moves.has(pid) || info.repair.has(pid) || info.out.has(pid) || info.away.has(pid);
+/** Only «ΑΠΩΝ»: the weapon is with a duty outside the camp, and no move or repair holds it out. */
+export const isAbsent = (info: WeaponInfo, pid: number) =>
+  info.away.has(pid) && !info.moves.has(pid) && !info.repair.has(pid);
 /**
  * Those who are out (in force): a move or an armed duty, once each. The header, the chip and the card Κινήσεις all
  * count from here.
  */
 export const outPeople = (people: Person[], info: WeaponInfo) => people.filter((p) => p.active && isOut(info, p.id));
+/** The absent part of `outPeople`, for the header «N εκτός, εκ των οποίων M απόντα». */
+export const awayPeople = (people: Person[], info: WeaponInfo) => people.filter((p) => p.active && isAbsent(info, p.id));
+/** The others out (not absent). */
+export const exOutPeople = (people: Person[], info: WeaponInfo) =>
+  people.filter((p) => p.active && isOut(info, p.id) && !isAbsent(info, p.id));
 /**
  * The reason shown for each person who is out: the manual one (as written) or AUTO_KEY for an armed duty without a
  * move (the move wins, it counts once).
  */
 export const AUTO_KEY = '@auto';
+/** The reason of a weapon that is with a duty outside the camp («ΑΠΩΝ»). */
+export const AWAY_KEY = '@away';
 /** The reason shown for a weapon that is in repair or immobile in the Μητρώο. */
 export const REPAIR_KEY = 'ΠΡΟΣ ΕΠΙΣΚΕΥΗ';
 /** The reason of `pid`: the manual one, `AUTO_KEY` for an armed duty, or empty when the weapon is in. */
 export const outReasonOf = (info: WeaponInfo, pid: number) =>
-  info.moves.get(pid)?.reason ?? (info.repair.has(pid) ? REPAIR_KEY : info.out.has(pid) ? AUTO_KEY : '');
+  info.moves.get(pid)?.reason ?? (info.repair.has(pid) ? REPAIR_KEY : info.away.has(pid) ? AWAY_KEY : info.out.has(pid) ? AUTO_KEY : '');
 /** The reasons with a count: by count (most first), `AUTO_KEY` last. */
 export function outReasons(people: Person[], info: WeaponInfo): [string, number][] {
   const n = new Map<string, number>();
-  for (const p of outPeople(people, info)) {
+  for (const p of exOutPeople(people, info)) {
     const r = outReasonOf(info, p.id);
     n.set(r, (n.get(r) || 0) + 1);
   }
@@ -128,13 +152,13 @@ export function outReasons(people: Person[], info: WeaponInfo): [string, number]
  * first exit to the last entry).
  */
 export function armTxt(rows: ArmRow[]): string {
-  const r = rows[0];
-  return (
-    r.label +
-    ' ' +
-    (r.mode === 'post' ? armWhen({ out: r.out, in: rows[rows.length - 1].in }) : rows.map(armWhen).join(', '))
-  );
+  return rows[0].label + ' ' + armHours(rows);
 }
+/** The hours of the rows of one owner. */
+export const armHours = (rows: ArmRow[]): string =>
+  rows[0].mode === 'post' ? armWhen({ out: rows[0].out, in: rows[rows.length - 1].in }) : rows.map(armWhen).join(', ');
+/** «ΥΠΗΡΕΣΙΑ ΦΥΛΑΚΙΟ ΠΟΤΑΜΟΥ 14:00–14:00»: the name of the duty (not of the post), same hours as «ΕΚΤΟΣ». */
+export const awayTxt = (rows: ArmRow[]): string => 'ΥΠΗΡΕΣΙΑ ' + upper(rows[0].away || rows[0].label) + ' ' + armHours(rows);
 // Armed duties: with now («ΩΩ:ΛΛ», d is today) those out at this moment; without, those with a number on day d
 function armInfo(st: ArmState, d: ISODate, now?: string): ArmInfo {
   if (now) return { live: true, ...armedLive(st, d, now) };
@@ -177,7 +201,18 @@ export function weaponInfo(
       )
     : NO_ARM;
   const out = new Map<number, string>();
-  if (arm.live) arm.cur.forEach((r, pid) => out.set(pid, armTxt([r])));
+  const away = new Map<number, string>();
+  const awayName = new Map<number, string>();
+  // A row of a duty outside the camp (ArmRow.away) = «ΑΠΩΝ», not «ΕΚΤΟΣ»; if the owner has both, «ΑΠΩΝ» wins.
+  const put = (pid: number, l: ArmRow[]) => {
+    const a = l.filter((r) => r.away);
+    if (a.length) {
+      away.set(pid, awayTxt(a));
+      awayName.set(pid, upper(a[0].away!));
+      out.delete(pid);
+    } else if (!away.has(pid)) out.set(pid, armTxt(l));
+  };
+  if (arm.live) arm.cur.forEach((r, pid) => put(pid, [r]));
   else {
     const by = new Map<number, ArmRow[]>();
     for (const r of arm.rows) {
@@ -185,9 +220,9 @@ export function weaponInfo(
       if (l) l.push(r);
       else by.set(r.owner, [r]);
     }
-    by.forEach((l, pid) => out.set(pid, armTxt(l)));
+    by.forEach((l, pid) => put(pid, l));
   }
-  return { unarmed, holders, racks, out, moves: openMoves(s.weaponLog), repair: repairOf(s), arm };
+  return { unarmed, holders, racks, away, awayName, out, moves: openMoves(s.weaponLog), repair: repairOf(s), arm };
 }
 /** The weapon categories of a settings without own categories. */
 const WEAPON_CATS = ['tyfekia', 'pistolia', 'polyvola', 'antiarm', 'pyrovola'];
@@ -223,11 +258,13 @@ export const inOutText = (p: Person, info: WeaponInfo) =>
     ? 'ΕΚΤΟΣ: ' + moveOutTxt(info.moves.get(p.id)!)
     : info.repair.has(p.id)
       ? 'ΕΚΤΟΣ: ' + info.repair.get(p.id)
-      : info.out.has(p.id)
-        ? 'ΕΚΤΟΣ: ' + info.out.get(p.id)
-        : weaponKey(p.weapon) && p.active
-          ? 'ΕΝΤΟΣ'
-          : '';
+      : info.away.has(p.id)
+        ? 'ΑΠΩΝ: ' + info.away.get(p.id)
+        : info.out.has(p.id)
+          ? 'ΕΚΤΟΣ: ' + info.out.get(p.id)
+          : weaponKey(p.weapon) && p.active
+            ? 'ΕΝΤΟΣ'
+            : '';
 /** The others who have the same number. */
 export const sameWeapon = (info: WeaponInfo, p: Pick<Person, 'id' | 'weapon'>, weapon = p.weapon) =>
   (info.holders.get(weaponKey(weapon)) || []).filter((x) => x.id !== p.id);
@@ -239,7 +276,8 @@ export function weaponMatch(f: WeaponFilter, p: Person, info: WeaponInfo): boole
   if (!p.active) return false;
   if (f === 'all') return true;
   if (f === 'with') return has;
-  if (f === 'out') return isOut(info, p.id);
+  if (f === 'out') return isOut(info, p.id) && !isAbsent(info, p.id);
+  if (f === 'away') return isAbsent(info, p.id);
   if (f === 'without') return !has && !info.unarmed.has(p.id);
   if (f === 'unarmed') return has && info.unarmed.has(p.id);
   return (has && sameWeapon(info, p).length > 0) || (!!rackKey(p.rack) && sameRack(info, p).length > 0);

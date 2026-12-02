@@ -86,7 +86,7 @@ export const total = (c: VCtx) => memo(c, 'total', () => keys(activePeople(c.s))
 export const away = (c: VCtx) =>
   memo(c, 'away', () => {
     const g = stg(c);
-    return keys(TYPE_KEYS.flatMap((k) => g.awayLists[k]));
+    return keys([...TYPE_KEYS.flatMap((k) => g.awayLists[k]), ...g.awaySvc]);
   });
 /** The soldiers the strength removes because they are prevented (declared). */
 export const kolMinus = (c: VCtx) => memo(c, 'kolm', () => keys(kol(c).minus.map((x) => x.p)));

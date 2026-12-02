@@ -22,7 +22,7 @@ import type { Person } from '../model/person';
 import { dm, type ISODate } from '../lib/dates';
 import { hasTimes } from '../statuses/hours';
 import { activePeople } from '../duty/indexes';
-import { kolView, type KolRow } from '../duty/kolyomenoi';
+import { dutyColsOn, hasSvcAway, kolView, svcAwayOf, type KolRow } from '../duty/kolyomenoi';
 import { statusesAt } from '../duty/presence';
 import { leaveBack, outHeldBy, returnOf, type Ret } from './returns';
 import { retLine } from './retText';
@@ -72,6 +72,8 @@ export interface StrengthView {
 /** Minutes from midnight as «ΩΩ:ΛΛ» (hours taken modulo 24). */
 export const hhmm = (m: number) =>
   String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+/** The group of the absent because their duty is outside the camp (`BlockDef.hkCol` in an absent column). */
+export const SVC_AWAY_KEY = 'svc';
 const AWAY_LBL: Record<string, string> = {
   NOS: 'Νοσοκομείο',
   LEAVE: 'Άδειες',
@@ -118,6 +120,40 @@ const bySvc = (m: Map<string, { label: string; rows: SvRow[] }>, pre = ''): SvGr
     .sort((a, b) => b.rows.length - a.rows.length || collator.compare(a.label, b.label));
 const cmp = (a: Person, b: Person) => a.last.localeCompare(b.last, 'el') || a.first.localeCompare(b.first, 'el');
 
+/** The row of an absent person in the group of his status, with the key that sorts it by return. */
+function awayEntry(s: AppState, p: Person, a: Status, date: ISODate, at: number): { row: SvRow; key: string } {
+  // out / ΔΝ: from the return that holds the person out; leave / hospital: from its end
+  const h = TYPES[a.type].cat === 'out' ? outHeldBy(s, p.id, date, at) : null;
+  const r =
+    TYPES[a.type].cat === 'out'
+      ? (h && h.r) || returnOf(s, p.id, date) || leaveBack(s, p.id, date)
+      : leaveBack(s, p.id, date);
+  return {
+    key: retKey(r),
+    row: {
+      p,
+      what: what(s, a),
+      tone: TYPES[a.type].tone,
+      range: spanTxt(a),
+      ret: retLine(r),
+      retBad: !!(r.duty || r.pending),
+    },
+  };
+}
+
+/** The row of a person absent because his duty is outside the camp (`BlockDef.hkCol` in an absent column). */
+function svcAwayRow(s: AppState, p: Person, date: ISODate): SvRow {
+  const du = dutyAt(s, date, p.id);
+  return {
+    p,
+    what: du ? du.label + (du.time ? ' ' + du.time : '') : 'Υπηρεσία εκτός στρατοπέδου',
+    tone: TYPES.KOL.tone,
+    range: '',
+    ret: '',
+    retBad: false,
+  };
+}
+
 /**
  * The strength at `date` and minute `at`: present + prevented + away = strength.
  * @param at minutes from midnight, local time
@@ -142,29 +178,16 @@ export function strengthView(s: AppState, date: ISODate, at: number): StrengthVi
     present = 0,
     kol = 0,
     absent = 0;
+  const svcRows: SvRow[] = [];
+  const dmap = dutyColsOn(s, date);
+  const awaySvc = hasSvcAway(s.settings);
   for (const p of activePeople(s)) {
     total++;
     const ss = statusesAt(s, p.id, date, at),
       a = ss.find((x) => isAway(x, s.settings.lists));
     if (a) {
       absent++;
-      // out / ΔΝ: from the return that holds the person out; leave / hospital: from its end
-      const h = TYPES[a.type].cat === 'out' ? outHeldBy(s, p.id, date, at) : null;
-      const r =
-        TYPES[a.type].cat === 'out'
-          ? (h && h.r) || returnOf(s, p.id, date) || leaveBack(s, p.id, date)
-          : leaveBack(s, p.id, date);
-      push(away, a.type, {
-        key: retKey(r),
-        row: {
-          p,
-          what: what(s, a),
-          tone: TYPES[a.type].tone,
-          range: spanTxt(a),
-          ret: retLine(r),
-          retBad: !!(r.duty || r.pending),
-        },
-      });
+      push(away, a.type, awayEntry(s, p, a, date, at));
       continue;
     }
     const m = minus.get(p.id);
@@ -192,6 +215,11 @@ export function strengthView(s: AppState, date: ISODate, at: number): StrengthVi
       kolG.set(k, g);
       continue;
     }
+    if (awaySvc && svcAwayOf(s, ss, dmap.get(p.id), date, at)) {
+      absent++;
+      svcRows.push(svcAwayRow(s, p, date));
+      continue;
+    }
     present++;
     const duty = dutyAt(s, date, p.id),
       c = col.get(p.id),
@@ -200,7 +228,7 @@ export function strengthView(s: AppState, date: ISODate, at: number): StrengthVi
     const pl = ss.find((x) => x.type === 'LEAVE' && leaveMode(x, s.settings.lists) === 'present');
     const sub = kp
       ? 'keep'
-      : c === 'yp' || c === 'mag'
+      : c === 'yp' || c === 'mag' || (c && c === dmap.get(p.id)?.col)
         ? 'duty'
         : c === 'ey'
           ? 'ey'
@@ -245,6 +273,7 @@ export function strengthView(s: AppState, date: ISODate, at: number): StrengthVi
       .sort((x, y) => x.key.localeCompare(y.key) || cmp(x.row.p, y.row.p))
       .map((x) => x.row),
   }));
+  if (svcRows.length) awayG.push({ key: SVC_AWAY_KEY, label: 'Υπηρεσία εκτός στρατοπέδου', rows: sorted(svcRows) });
   const kolGroups = bySvc(kolG).map((g) => ({ ...g, rows: sorted(g.rows) }));
   const presG: SvGroup[] = PRESENT_SUBS.flatMap(([key, label, tip]): SvGroup[] =>
     key === 'keep'

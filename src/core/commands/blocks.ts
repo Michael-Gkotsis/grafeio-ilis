@@ -7,13 +7,30 @@
 //   folders.
 // Why: New post keys are unique across all forms (Michael 4/11).
 // Covering tests: test/own-phases.test.ts, test/codes.test.ts, test/shifts.test.ts.
-import type { Phase } from '../model/duty';
+import type { BlockDef, Phase } from '../model/duty';
 import { blocksOf, everyBlock, withBlocks } from '../model/settingsAccess';
 import { cleanShift, type ShiftDef } from '../model/shifts';
 import type { Settings } from '../model/settings';
 import { freeCode } from '../duty/dutyCodes';
+import { svcColOk, svcDefault } from '../people/hkRows';
 
 /** All post keys of all forms (new keys are unique, Michael 4/11). */
+/** The ΗΚΑΙ column of a duty (`BlockDef.hkCol`): invalid, or the same as the default of the kind = not written (undefined). */
+export const hkColFor = (kind: string, v: unknown): string | undefined => {
+  const c = svcColOk(v);
+  return c && c !== svcDefault(kind) ? c : undefined;
+};
+/** Edit of a block: `hidden` (null/undefined = keep) and `hkCol` (undefined = keep; invalid or default = cleared). */
+export function setHiddenAndHkCol(b: BlockDef, hidden: boolean | null | undefined, hkCol: unknown): void {
+  if (hidden != null) {
+    if (hidden) b.hidden = true;
+    else delete b.hidden;
+  }
+  if (hkCol === undefined) return;
+  const hk = hkColFor(b.kind, hkCol);
+  if (hk) b.hkCol = hk;
+  else delete b.hkCol;
+}
 export const usedKeys = (st: Settings) => new Set(everyBlock(st).flatMap((b) => b.posts.map((p) => p.k)));
 /** The shape of a service as text: «N νούμερα × M άτομα» (the «× M» only when more than one person per number). */
 export const shapeTxt = (n: number, per: number) =>

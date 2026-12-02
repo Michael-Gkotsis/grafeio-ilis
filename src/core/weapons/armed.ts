@@ -28,6 +28,7 @@ import type { Rules } from '../model/dutyRules';
 import { dutyMin } from '../duty/statuses';
 import { postBy, postSpan, postsOf, slotSpans } from '../duty/posts';
 import { upper } from '../lib/text';
+import { svcAbsent, svcColOk } from '../people/hkRows';
 
 /** Whose weapon comes out: the person's own, or the weapon of the post. */
 export type ArmWeapon = 'own' | 'post';
@@ -78,6 +79,7 @@ export interface ArmRow {
   give: boolean; // «of the post»: gives it to the next one (otherwise it goes back to the armourer)
   next?: number; // the next one who takes it
   fix?: DutyFix;
+  away?: string; // a duty outside the camp (BlockDef.hkCol in an absent column): the name of the duty; the weapon counts ΑΠΩΝ, not ΕΚΤΟΣ
 }
 /** The text written when the weapon goes back at the end of the duty. */
 export const ARM_BACK = 'ΛΗΞ ΥΠΗΡΕΣΙΑΣ';
@@ -102,6 +104,7 @@ const dayNo = (d: ISODate) => daysBetween('2000-01-01', d);
 export const armWhen = (r: Pick<ArmRow, 'out' | 'in'>) => hmOf(r.out) + '–' + hmOf(r.in);
 
 interface Step {
+  away?: string;
   k: string;
   label: string;
   block: string;
@@ -143,11 +146,13 @@ function stepsOf(s: ArmState, day: ISODate): Step[] {
   for (const k of Object.keys(g).sort((x, y) => (order.get(x) ?? 1e9) - (order.get(y) ?? 1e9))) {
     const x = postBy(s as AppState, k);
     if (!x?.armed || g[k] == null) continue;
-    const mode = armModeOf(blocks.find((b) => b.id === x.block));
+    const bd = blocks.find((b) => b.id === x.block);
+    const mode = armModeOf(bd);
     const ws = windowsOf(x, cyc);
     const ln = lane(x.block, ws[0].start);
+    const away = svcAbsent(svcColOk(bd?.hkCol)) ? { away: bd!.name } : {};
     ws.forEach((w, n) =>
-      out.push({ k, label: x.label, block: x.block, mode, pid: g[k], n, from: w.start, to: w.end, ord, lane: ln }),
+      out.push({ ...away, k, label: x.label, block: x.block, mode, pid: g[k], n, from: w.start, to: w.end, ord, lane: ln }),
     );
     ord++;
   }
@@ -162,6 +167,7 @@ function stepsOf(s: ArmState, day: ISODate): Step[] {
     if (!x) continue;
     const bd = blocks.find((b) => b.id === x.block);
     out.push({
+      ...(svcAbsent(svcColOk(bd?.hkCol)) ? { away: bd!.name } : {}),
       k: '~' + e.kind + ':' + e.pid,
       label: (bd?.name || x.kind) + ' (χωρίς θέση)',
       block: x.block,
@@ -193,6 +199,7 @@ function rowOf(
   const f = g.first,
     id = day + '|' + f.k + '|' + f.n;
   const r: ArmRow = {
+    ...(f.away ? { away: f.away } : {}),
     id,
     day,
     post: f.k,
@@ -234,14 +241,18 @@ export function armedRows(s: ArmState, day: ISODate): ArmRow[] {
   const fixes = new Map((s.dutyFix || []).filter((f) => f.day === day).map((f) => [f.post + '|' + f.n, f] as const));
   const rows: ArmRow[] = [];
   // own: per person, the numbers that touch or overlap (with the margin) are joined
-  const by = new Map<number, Step[]>();
+  // (the numbers of a duty outside the camp do not join the others: they are another kind of row, ΑΠΩΝ)
+  const by = new Map<string, Step[]>();
+  const ak = (x: Step) => (x.away ? 'a' : '');
   for (const x of steps)
     if (x.mode === 'own') {
-      const l = by.get(x.pid);
+      const q = x.pid + ak(x);
+      const l = by.get(q);
       if (l) l.push(x);
-      else by.set(x.pid, [x]);
+      else by.set(q, [x]);
     }
-  for (const [pid, list] of by) {
+  for (const list of by.values()) {
+    const pid = list[0].pid;
     list.sort((a, b) => a.from - b.from || a.ord - b.ord);
     let cur: Grp | null = null;
     for (const x of list) {
