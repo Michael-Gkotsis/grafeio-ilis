@@ -117,6 +117,35 @@
         </section>
         <section class="rl-grp">
           <h3>
+            Όριο υπηρεσιών
+          </h3>
+          <div class="rl-two">
+            <div class="field">
+              <label class="field__label" for="rdmax">
+                Στρατιώτες: το πολύ (υπηρεσίες)
+              </label>
+              <input id="rdmax" type="number" min="1" max="999" class="ui-input" style="max-width:120px" placeholder="χωρίς όριο" value=""/>
+            </div>
+            <div class="field">
+              <label class="field__label" for="rdper">
+                Μετρά
+              </label>
+              <button id="rdper" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" disabled="" class="ui-dd ui-input">
+                <span class="ui-dd__v">
+                  Συνολικά
+                </span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                  <path d="M6 9l6 6 6-6"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <span class="note">
+            Όποιος φτάσει το όριο δεν μπαίνει από την αυτόματη συμπλήρωση όσο υπάρχουν άλλοι, ώστε οι υπόλοιποι να τον φτάσουν. Αν δεν υπάρχει άλλος, μπαίνει όποιος είναι λιγότερο πάνω από το όριο, με ειδοποίηση. Με το χέρι ζητά επιβεβαίωση. «Συνολικά» μετρά όσες υπηρεσίες ξέρει η εφαρμογή (όπως «Όλοι οι μήνες» στον Έλεγχο υπηρεσιών, και από Excel)· «Τον μήνα» τον μήνα της μέρας. Δικό του όριο ανά στρατιώτη: στην καρτέλα του › Διόρθωση στοιχείων. Κενό = χωρίς όριο.
+          </span>
+        </section>
+        <section class="rl-grp">
+          <h3>
             Μοίρασμα
           </h3>
           <label class="rule">

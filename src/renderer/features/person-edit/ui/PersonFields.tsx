@@ -114,6 +114,34 @@ function rankRow({ x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>, 
   );
 }
 
+/** The own limit of duties of a soldier (Michael 24/11); the rules' limit shows as the placeholder. */
+function dutyMaxField({ x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>, rulesMax?: number) {
+  return (
+    <div className="field">
+      <label className="field__label" htmlFor={id + '-dm'}>
+        Όριο υπηρεσιών (δικό του)
+      </label>
+      <input
+        id={id + '-dm'}
+        className="ui-input"
+        type="number"
+        min="1"
+        max="999"
+        style={{ maxWidth: '120px' }}
+        placeholder={rulesMax ? 'όπως οι κανόνες: ' + rulesMax : 'χωρίς όριο'}
+        value={x.dutyMax ?? ''}
+        onChange={(e: ChangeEvent<HTMLInputElement>) =>
+          setX({ ...x, dutyMax: e.target.value ? Math.max(1, Math.floor(+e.target.value) || 1) : undefined })
+        }
+      />
+      <span className="field__help">
+        Προαιρετικό: υπερισχύει του ορίου των κανόνων υπηρεσιών (Υπηρεσίες › Κανόνες). Όποιος το φτάσει δεν μπαίνει από
+        την αυτόματη συμπλήρωση όσο υπάρχουν άλλοι· με το χέρι ζητά επιβεβαίωση. Κενό = ισχύουν οι κανόνες.
+      </span>
+    </div>
+  );
+}
+
 /** The «Υπηρεσίες τον μήνα» limit of a ΕΠΟΠ/ΟΒΑ soldier. */
 function monthMaxField({ x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>) {
   return (
@@ -238,7 +266,7 @@ export function PersonFields({ x, setX, id, isNew }: PersonFieldsProps) {
         {isNew && !unit && F('essos', 'ΕΣΣΟ', { placeholder: 'π.χ. 2026 Γ΄' })}
         {F('weapon', 'Αριθμός όπλου (γράφεται μόνο όταν είναι Λ/Υ ή Δ/Υ)')}
       </div>
-      {isEpop(x, state.settings.lists) && monthMaxField({ x, setX, id })}
+      {isEpop(x, state.settings.lists) ? monthMaxField({ x, setX, id }) : dutyMaxField({ x, setX, id }, state.rules.dutyMax)}
       {flagRules({ x, setX, id }, isNew)}
       {F('notes', 'Σημειώσεις')}
     </>

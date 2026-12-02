@@ -84,6 +84,8 @@ export function shapePerson(x: NewPerson, id: number, lists?: UserLists): Person
   if (!p.offDays?.length) delete p.offDays;
   if (!(Number(x.monthMax) > 0)) delete p.monthMax;
   else p.monthMax = Math.floor(Number(x.monthMax));
+  if (!(Number(x.dutyMax) >= 1)) delete p.dutyMax;
+  else p.dutyMax = Math.floor(Number(x.dutyMax));
   return p;
 }
 /** twin: same ΑΣΜ, or same full name and father name. */

@@ -11,6 +11,7 @@
 import { addDays, dm, type ISODate, parseD } from '../lib/dates';
 import { seatBlock } from './cadreSeat';
 import { dutyIndexOf, monthBlock, seatlessOn } from './dutyIndex';
+import { limitBlock } from './dutyLimit';
 import { holName, isHol } from './holidays';
 import { cadreOf, isEpop } from './indexes';
 import { dutyBlock } from './leaveHours';
@@ -36,7 +37,6 @@ export function ruleBlock(
   idx?: Map<number, Set<ISODate>>,
   k?: string | null,
 ): string | null {
-  const r = s.rules;
   const lim = monthBlock(s, date, pid, idx);
   if (lim) return lim;
   const c = pid < 0 ? cadreOf(s, pid) : undefined;
@@ -46,7 +46,14 @@ export function ruleBlock(
   if (c && !c.monthMax && !isEpop(c, s.settings.lists)) return null;
   if (isFixed(s, pid, k)) return null;
   const ds = (idx || dutyIndexOf(s)).get(pid);
-  if (!ds) return null;
+  const rest = ds && restBlock(s, date, pid, k, ds);
+  // the limit of duties (Michael 24/11) comes last, so the other reasons show first; also for someone without any duty
+  return rest || limitBlock(s, date, pid, idx);
+}
+
+/** Rest after a duty, holiday after holiday and the same number again, for a person who has duties (`ds`). */
+function restBlock(s: AppState, date: ISODate, pid: number, k: string | null | undefined, ds: Set<ISODate>) {
+  const r = s.rules;
   for (let i = 1; i <= r.restDays; i++)
     for (const d of [addDays(date, -i), addDays(date, i)]) if (ds.has(d)) return 'Υπηρεσία ' + dm(d) + ' (ανάπαυση)';
   // from 2 days: a Friday holiday and a Sunday are two holidays in a row (1 day is already rest)

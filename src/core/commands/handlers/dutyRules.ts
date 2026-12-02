@@ -47,6 +47,13 @@ export function handleSetRules(s: AppState, c: CommandOf<'setRules'>): Result {
     if (v.join() === DEFAULT_STRICT_ORDER.join()) delete rules.strictOrder;
     else rules.strictOrder = v;
   }
+  // limit of duties per soldier (Michael, 24/11): 1..999; «per month» only together with a limit
+  if (rules.dutyMax != null) {
+    const n = Math.floor(Number(rules.dutyMax));
+    if (!(n >= 1 && n <= 999)) throw new Error('Το όριο υπηρεσιών είναι από 1 έως 999');
+    rules.dutyMax = n;
+  } else delete rules.dutyMax;
+  if (rules.dutyMaxPer !== 'month' || !rules.dutyMax) delete rules.dutyMaxPer;
   if (rules.newAvg != null) {
     if (rules.newAvg) rules.newAvg = true;
     else delete rules.newAvg;

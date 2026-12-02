@@ -4,15 +4,23 @@
 // Owner layer: renderer/widgets/cadre-sheet. Why: moved verbatim from screens/cadre.ts (Phase 5.3c).
 // Covering test: test/cadre.test.ts.
 import type { Cadre } from '../../../../shared/domain';
+import type { LimitInfo } from '../../../../core/duty/dutyLimit';
 import { HK, hkRowLabel } from '../../../../shared/unit';
 import { HeldBlock } from '../../../entities/asset';
 import { Button } from '../../../shared/ui';
 
 /**
  * The tab. @param wtxt weapon text, from `cadreSheetView` @param dutyOf the duty options of the member as a line ('' = none)
- * @param onDuty opens «Στοιχεία υπηρεσιών»
+ * @param onDuty opens «Στοιχεία υπηρεσιών» @param lim the monthly limit in the soldiers' posts (null = nothing to show)
  */
-export function infoTab(c: Cadre, wtxt: string, onDelete: () => void, dutyOf: string, onDuty: () => void) {
+export function infoTab(
+  c: Cadre,
+  wtxt: string,
+  onDelete: () => void,
+  dutyOf: string,
+  onDuty: () => void,
+  lim: LimitInfo | null,
+) {
   return (
     <>
       <dl className="kv">
@@ -36,6 +44,16 @@ export function infoTab(c: Cadre, wtxt: string, onDelete: () => void, dutyOf: st
         <dd>{hkRowLabel(c.hk)}</dd>
         {c.monthMax != null && <dt>Υπηρεσίες τον μήνα</dt>}
         {c.monthMax != null && <dd>το πολύ {c.monthMax}</dd>}
+        {lim && <dt>Όριο σε θέσεις στρατιωτών</dt>}
+        {lim && (
+          <dd data-cadre-limit="">
+            <span className={lim.over ? 'lim is-over' : 'lim'}>{lim.txt} τον μήνα</span>{' '}
+            <span className="muted" style={{ fontSize: '12px' }}>
+              ({lim.own ? 'δικό του όριο' : 'όριο κατηγορίας, όπως στο πρόγραμμα στελεχών'}
+              {lim.over ? ' · πάνω από το όριο' : ''})
+            </span>
+          </dd>
+        )}
         <dt>Όπλο</dt>
         <dd>{wtxt || '—'}</dd>
         <dt>Σε δύναμη</dt>
