@@ -9,7 +9,8 @@
 //   the screen and the other Excel files already use (returnOf, leaveEnd, retFor, stillOut, outHeldBy, postOf,
 //   statusesFrom, dayTimes): one source.
 //   Α. go out today (were inside): A1 ΔΝ, A2 outs, A3 leave today
-//   Β. already out (left before): B1 leave, B2 hospital, B3 ΔΝ/out since yesterday that did not return
+//   Β. already out (left before): B1 leave, B2 hospital, B3 ΔΝ/out since yesterday that did not return,
+//     B4 duty outside the camp (BlockDef.hkCol in an absent column, Michael 17/11)
 //   Γ. stay in tonight: G1 duty, G2 penalty, G3 ΣΤΕΠ/blocked/medical, G4 return today and stay, G5 did not go out
 // Covering tests: test/outs-day.test.ts, test/outs-combos.test.ts, test/outs-all.test.ts,
 //   test/strength-consistency.test.ts.
@@ -22,6 +23,8 @@ import { mins } from '../statuses/hours';
 import { activePeople } from '../duty/indexes';
 import { postOf } from '../duty/posts';
 import { statusesFrom } from '../duty/statuses';
+import { statusesAt } from '../duty/presence';
+import { dutyColsOn, hasSvcAway, svcAwayOf } from '../duty/svcCol';
 import { awayOn, leaveEnd, leaveOut, outHeldBy, retFor, retOrd, returnOf, stillOut, type Ret } from './returns';
 import { dayTimes } from './dayTimes';
 import { retDay } from './retText';
@@ -32,7 +35,7 @@ import { dutyAt } from './weekend';
 import { upper } from '../lib/text';
 
 /** The groups: Α (go out today), Β (already out), Γ (stay in tonight). */
-export type DayGroup = 'A1' | 'A2' | 'A3' | 'B1' | 'B2' | 'B3' | 'G1' | 'G2' | 'G3' | 'G4' | 'G5';
+export type DayGroup = 'A1' | 'A2' | 'A3' | 'B1' | 'B2' | 'B3' | 'B4' | 'G1' | 'G2' | 'G3' | 'G4' | 'G5';
 /**
  * One person of the day. `st`: the out/ΔΝ of the day (otherwise the leave, or the out/ΔΝ that still holds him out);
  * `lv`: the leave/hospital of the day; `warn`: ΠΡΟΣΟΧΗ for the office.
@@ -54,6 +57,7 @@ export const DAY_GROUPS: [DayGroup, 'A' | 'B' | 'G', string][] = [
   ['B1', 'B', 'ΣΕ ΑΔΕΙΑ'],
   ['B2', 'B', 'ΝΟΣΟΚΟΜΕΙΟ'],
   ['B3', 'B', 'ΔΝ ΑΠΟ ΧΘΕΣ / ΔΕΝ ΓΥΡΙΣΑΝ'],
+  ['B4', 'B', 'ΥΠΗΡΕΣΙΑ ΕΚΤΟΣ ΣΤΡΑΤΟΠΕΔΟΥ'],
   ['G1', 'G', 'ΥΠΗΡΕΣΙΑ'],
   ['G2', 'G', 'ΠΟΙΝΗ'],
   ['G3', 'G', 'ΣΤΕΠ / ΚΩΛΥΟΜΕΝΟΙ / ΙΑΤΡΙΚΑ'],
@@ -65,11 +69,21 @@ const isOut = (x: Status) => TYPES[x.type].cat === 'out';
 const back = (s: AppState, pid: number, x: ISODate) =>
   returnOf(s, pid, x) ?? leaveEnd(s, pid, x, awayOn(s, pid, x))?.r ?? null;
 
+// B4: duty outside the camp is absent at the out time, like in the strength (strengthOf, same function `svcAwayOf`)
+// held out: a correction «returns later/does not return», or a ΔΝ whose return is not declared yet
+const heldOut = (s: AppState, pid: number, d: ISODate, T: number) =>
+  stillOut(s, pid, d) ||
+  (() => {
+    const x = outHeldBy(s, pid, d, T);
+    return x && x.r && x.r.pending ? { st: x.st, r: x.r } : null;
+  })();
+
 /** The group of every active person on day `d`, by room and name. */
 export function dayBook(s: AppState, d: ISODate): DayRow[] {
   const y = addDays(d, -1),
     T = mins(dayTimes(s, d).out),
     rows: DayRow[] = [];
+  const dmap = hasSvcAway(s.settings) ? dutyColsOn(s, d) : null;
   for (const p of activePeople(s)) {
     const now = awayOn(s, p.id, d),
       outs = now.filter(isOut),
@@ -133,18 +147,17 @@ export function dayBook(s: AppState, d: ISODate): DayRow[] {
       continue;
     }
     // nothing today, but held out: correction «returns later/does not return», or a ΔΝ whose return is not declared yet
-    const h =
-      stillOut(s, p.id, d) ||
-      (() => {
-        const x = outHeldBy(s, p.id, d, T);
-        return x && x.r && x.r.pending ? { st: x.st, r: x.r } : null;
-      })();
+    const h = heldOut(s, p.id, d, T);
     const post = postOf(s, d, p.id);
     if (h && !post) {
       R('B3', h.r, 'held', { st: h.st });
       continue;
     }
     if (post) {
+      if (dmap && svcAwayOf(s, statusesAt(s, p.id, d, T), dmap.get(p.id), d, T)) {
+        R('B4', null, 'υπηρεσία εκτός στρατοπέδου');
+        continue;
+      }
       // the duty counts above the correction, but the office must know
       R('G1', null, '', stillOut({ ...s, guards: {} }, p.id, d) ? { warn: 'ΠΡΟΣΟΧΗ: Η ΔΙΟΡΘΩΣΗ ΛΕΕΙ ΕΞΩ' } : {});
       continue;
