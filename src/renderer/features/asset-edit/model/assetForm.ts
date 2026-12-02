@@ -28,3 +28,11 @@ export const HOLDER_KINDS: [string, string][] = [
  * (The first port of main passed the setter itself, so the state became the event object: fixed here.)
  */
 export const onDate = (set: (v: string) => void) => (e: { target: { value: string } }) => set(e.target.value);
+/**
+ * Same as `onDate` for a date the dialog needs (the date of a change, of a fuel stop…): an empty value (the user cleared
+ * the field) is ignored, so the old date stays and «Αποθήκευση» never gets an empty one.
+ * @decision Michael 24/11: Οπλισμός / Οχήματα broke with «slice» when the setter got the event; every DateField reads `.target.value`.
+ * @see test/date-field-onchange.test.ts
+ */
+export const onDateRequired = (set: (v: string) => void) => (e: { target: { value: string } }) =>
+  e.target.value && set(e.target.value);

@@ -10,7 +10,7 @@ import type { AssetHolder } from '../../../../core/model/assets';
 import { weaponKey } from '../../../../core/weapons/weaponKeys';
 import { useStore } from '../../../shared/model';
 import { Button, DateField, Dialog, Select, type ValueEvent } from '../../../shared/ui';
-import { HOLDER_KINDS, assetName, onDate } from '../model/assetForm';
+import { HOLDER_KINDS, assetName, onDateRequired } from '../model/assetForm';
 import { assetRef, useAssetDo } from '../model/useAssetDo';
 import { PickWho, type Picked } from './PickWho';
 
@@ -113,7 +113,7 @@ function AssignFields(p: AssignFieldsProps) {
         <label className="field__label" htmlFor="ag-d">
           Ημερομηνία
         </label>
-        <DateField id="ag-d" value={date} onChange={onDate(p.setDate)} />
+        <DateField id="ag-d" value={date} onChange={onDateRequired(p.setDate)} />
       </div>
       {note && (
         <p className="note" style={{ margin: 0 }}>

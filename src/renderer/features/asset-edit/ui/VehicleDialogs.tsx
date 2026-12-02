@@ -12,7 +12,7 @@ import type { Asset } from '../../../../core/model/assets';
 import { missingOf } from '../../../shared/lib/missingOf';
 import { useStore } from '../../../shared/model';
 import { Alert, Button, DateField, Dialog, Select, type ValueEvent } from '../../../shared/ui';
-import { numOr, onDate } from '../model/assetForm';
+import { numOr, onDateRequired } from '../model/assetForm';
 import { assetRef, useAssetDo } from '../model/useAssetDo';
 import { PickWho, type Picked } from './PickWho';
 import type { RowDialogProps } from './MaintDialog';
@@ -40,7 +40,7 @@ function DateRow({ id, label, value, set }: { id: string; label: string; value: 
       <label className="field__label" htmlFor={id}>
         {label}
       </label>
-      <DateField id={id} value={value} onChange={onDate(set)} />
+      <DateField id={id} value={value} onChange={onDateRequired(set)} />
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { addMonths, type AssetRow } from '../../../../core/assets/assets';
 import { dmy } from '../../../../core/lib/dates';
 import { useStore } from '../../../shared/model';
 import { Button, DateField, Dialog } from '../../../shared/ui';
-import { assetName, onDate } from '../model/assetForm';
+import { assetName, onDateRequired } from '../model/assetForm';
 import { assetRef, useAssetDo } from '../model/useAssetDo';
 
 /** Props of the dialogs of one row. */
@@ -50,7 +50,7 @@ export function MaintDialog({ row, onClose }: RowDialogProps) {
           <label className="field__label" htmlFor="am-d">
             Ημερομηνία συντήρησης
           </label>
-          <DateField id="am-d" value={date} onChange={onDate(setDate)} />
+          <DateField id="am-d" value={date} onChange={onDateRequired(setDate)} />
         </div>
         <div className="field">
           <label className="field__label" htmlFor="am-n">
@@ -124,7 +124,7 @@ export function StateDialog({ row, mode, onClose }: RowDialogProps & { mode: Sta
           <label className="field__label" htmlFor="as-d">
             Ημερομηνία
           </label>
-          <DateField id="as-d" value={date} onChange={onDate(setDate)} />
+          <DateField id="as-d" value={date} onChange={onDateRequired(setDate)} />
         </div>
         <div className="field">
           <label className="field__label" htmlFor="as-w">
