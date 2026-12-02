@@ -19,6 +19,8 @@ export interface AssetCat {
   kind: 'weapon' | 'material' | 'vehicle';
   types: string[];
   fields: { id: string; name: string }[];
+  /** The accessories the category usually has (`qty` = the default quantity); missing in old data. */
+  accs?: { name: string; qty?: number }[];
   every?: number;
   everyKm?: number;
   hours?: boolean;
@@ -62,7 +64,10 @@ export interface Asset {
   warOnly?: boolean;
   maint?: { last?: ISODate; next?: ISODate; every?: number; lastKm?: number; nextKm?: number };
   extra?: Record<string, string>;
+  /** The accessories as text: Excel writes from here; when `accs` exists it is written from that (`accsToText`). */
   acc?: string;
+  /** The accessories as a list (a quantity per kind); missing in old data. */
+  accs?: { name: string; qty: number }[];
   note?: string;
   plate?: string;
   driver?: { k: 'person'; pid: number } | { k: 'cadre'; cid: string };

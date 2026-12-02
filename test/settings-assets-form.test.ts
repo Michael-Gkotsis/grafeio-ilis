@@ -1,10 +1,10 @@
-// The form of «Ρυθμίσεις › Μητρώο οπλισμού»: text to categories and back.
+// The form of «Ρυθμίσεις › Οπλισμός και υλικό»: lists to categories and back.
 //
-// Purpose: a field keeps its id when only its neighbours change (records hold the values by field id); the lines of a text
-//   box are cleaned (spaces, doubles); vehicle numbers exist only for vehicles.
+// Purpose: a field keeps its id when only its neighbours change (records hold the values by field id); the names of a list
+//   are cleaned (spaces, doubles); the accessories keep a quantity only above 1; vehicle numbers exist only for vehicles.
 // Does NOT: render the card (test/screens-assets.test.ts).
 import { describe, expect, it } from 'vitest';
-import { catToForm, cfgToForm, formToCat, lines } from '../src/renderer/pages/settings/model/assetsForm';
+import { catToForm, cfgToForm, formToCat, newFieldId, uniq } from '../src/renderer/pages/settings/model/assetsForm';
 import type { AssetCat } from '../src/core/model/assets';
 
 const CAT: AssetCat = {
@@ -19,9 +19,9 @@ const CAT: AssetCat = {
   ],
 };
 
-describe('lines', () => {
-  it('drops empty lines, cuts spaces to one and drops doubles of any case', () => {
-    expect(lines('G3A3\n\n  g3a3 \nΜ4  A1\n')).toEqual(['G3A3', 'Μ4 A1']);
+describe('uniq', () => {
+  it('drops empty names, cuts spaces to one and drops doubles of any case', () => {
+    expect(uniq(['G3A3', '', '  g3a3 ', 'Μ4  A1', ' '])).toEqual(['G3A3', 'Μ4 A1']);
   });
 });
 
@@ -31,11 +31,35 @@ describe('category form', () => {
   });
   it('gives a new field the first free id, and an old field keeps its id when another is added or removed', () => {
     const f = catToForm(CAT);
-    const added = formToCat({ ...f, fields: 'Σκοπευτικό\nΝέο πεδίο\nΑριθμός κάνης' });
+    expect(newFieldId(f)).toBe('f2');
+    const added = formToCat({
+      ...f,
+      fields: [f.fields[1], { id: newFieldId(f), name: 'Νέο πεδίο' }, f.fields[0]],
+    });
     expect(added.fields).toEqual([
       { id: 'f4', name: 'Σκοπευτικό' },
       { id: 'f2', name: 'Νέο πεδίο' },
       { id: 'f1', name: 'Αριθμός κάνης' },
+    ]);
+    expect(formToCat({ ...f, fields: [f.fields[1]] }).fields).toEqual([{ id: 'f4', name: 'Σκοπευτικό' }]);
+  });
+  it('keeps a renamed field under its id and drops a field with an empty name', () => {
+    const f = catToForm(CAT);
+    const fields = [{ id: 'f1', name: ' Κάνη  νέα ' }, { id: 'f4', name: ' ' }];
+    expect(formToCat({ ...f, fields }).fields).toEqual([{ id: 'f1', name: 'Κάνη νέα' }]);
+  });
+  it('writes the accessories with a quantity only above 1, without doubles, and none when the list is empty', () => {
+    const f = catToForm(CAT);
+    const accs = [
+      { name: ' Γεμιστήρας ', qty: '2' },
+      { name: 'γεμιστήρας', qty: '' },
+      { name: 'Λόγχη', qty: '1' },
+    ];
+    expect(formToCat({ ...f, accs }).accs).toEqual([{ name: 'Γεμιστήρας', qty: 2 }, { name: 'Λόγχη' }]);
+    expect(formToCat(f)).not.toHaveProperty('accs');
+    expect(catToForm(formToCat({ ...f, accs })).accs).toEqual([
+      { name: 'Γεμιστήρας', qty: '2' },
+      { name: 'Λόγχη', qty: '' },
     ]);
   });
   it('writes the maintenance km and the hours only for vehicles', () => {

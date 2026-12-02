@@ -8,12 +8,50 @@
 // Covering test: test/assets.test.ts.
 import { assetCfgOf, catOf, cleanAsset, doMaint, holderText, sameHolder, STATE_TXT } from '../../assets/assets';
 import { doVehMaint, withKm } from '../../assets/vehicles';
+import { normGreek } from '../../lib/text';
 import type { Asset, AssetEvent } from '../../model/assets';
 import type { AppState } from '../../model/state';
 import { normWeapon, weaponKey } from '../../weapons/weaponKeys';
 import { run } from '../run';
 import type { CommandOf, Ctx, Result } from '../types';
 import { assetEvent, assetLabel, assetTarget, putAsset } from './assetsKit';
+
+/** Handler of `renameAssetType`: the type in the category and in every record that has it (a main weapon too), one undo. */
+export function handleRenameAssetType(s: AppState, c: CommandOf<'renameAssetType'>): Result {
+  const one = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim();
+  const to = one(c.to);
+  const from = one(c.from);
+  if (!to) throw new Error('Γράψε το νέο όνομα του τύπου');
+  const cfg = assetCfgOf(s.settings);
+  const cat = catOf(cfg, c.cat);
+  if (!cat) throw new Error('Δεν βρέθηκε η κατηγορία');
+  const fk = normGreek(from);
+  const i = cat.types.findIndex((x) => normGreek(x) === fk);
+  if (i < 0) throw new Error('Δεν βρέθηκε ο τύπος «' + from + '»');
+  if (normGreek(to) !== fk && cat.types.some((x) => normGreek(x) === normGreek(to)))
+    throw new Error('Υπάρχει ήδη ο τύπος «' + to + '» στην κατηγορία');
+  const cats = cfg.cats.map((x) => (x === cat ? { ...x, types: x.types.map((t, j) => (j === i ? to : t)) } : x));
+  let n = 0;
+  const assets = (s.assets || []).map((a) =>
+    a.cat === cat.id && normGreek(a.type) === fk && a.type !== to ? (n++, { ...a, type: to }) : a,
+  );
+  // the main weapon of people and cadre (the virtual rows of the register): weapons only, the type in capitals as `setWeapons` writes it
+  const up = to.toUpperCase();
+  const hit = (x: { wtype?: string }) => cat.kind === 'weapon' && normGreek(x.wtype) === fk && x.wtype !== up;
+  const people = s.people.map((p) => (hit(p) ? (n++, { ...p, wtype: up }) : p));
+  const cadreList = s.cadreList.map((p) => (hit(p) ? (n++, { ...p, wtype: up }) : p));
+  return {
+    state: {
+      ...s,
+      settings: { ...s.settings, assets: { ...s.settings.assets, cats } },
+      assets: s.assets ? assets : s.assets,
+      people,
+      cadreList,
+    },
+    text: 'Μητρώο: ο τύπος «' + from + '» της κατηγορίας ' + cat.name + ' έγινε «' + to + '»' + (n ? ' (' + n + ' εγγραφές)' : ''),
+    files: [],
+  };
+}
 
 /** Handler of `deleteAsset`: the record and its history go. */
 export function handleDeleteAsset(s: AppState, c: CommandOf<'deleteAsset'>): Result {

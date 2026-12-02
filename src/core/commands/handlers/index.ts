@@ -97,6 +97,7 @@ import {
 import {
   handleSaveAsset,
   handleDeleteAsset,
+  handleRenameAssetType,
   handleAssetMaint,
   handleAssetState,
   handleAssetHolder,
@@ -144,6 +145,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   setCadreDutyOf: handleSetCadreDutyOf,
   saveAsset: handleSaveAsset,
   deleteAsset: handleDeleteAsset,
+  renameAssetType: handleRenameAssetType,
   importWeapons: handleImportWeapons,
   assetMaint: handleAssetMaint,
   assetState: handleAssetState,
