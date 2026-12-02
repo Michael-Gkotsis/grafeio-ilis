@@ -8,7 +8,7 @@ import { MAX_NUMS, MAX_PER } from '../../../../shared/domain';
 import { HoursField, type HoursMode, type ShiftForm } from '../../../common';
 import { Alert, GoLink, RangeField, Select, type ValueEvent } from '../../../shared/ui';
 import type { BlockFormState } from '../model/useBlockForm';
-import { HK_A, SVC_KOL_COLS, svcDefault } from '../../../../shared/ranks';
+import { HK_A, OWN_COL_TAG, SVC_KOL_COLS, svcDefault, type HkColDef } from '../../../../shared/ranks';
 import { GR, clampCount, shapeInfo } from '../model/view';
 
 type Input = ChangeEvent<HTMLInputElement>;
@@ -213,8 +213,18 @@ function fixedHours({ b, f, set, nums, labels }: BlockFormState, id: string) {
   );
 }
 
+/** The user's own ΗΚΑΙ columns of one group as options (Michael 17/11), tagged so they are not mistaken for the base ones. */
+const ownOptions = (own: HkColDef[], grp: 'kol' | 'abs') =>
+  own
+    .filter((x) => x.grp === grp)
+    .map((x) => (
+      <option key={x.key} value={x.key}>
+        {x.name + OWN_COL_TAG}
+      </option>
+    ));
+
 /** «Στήλη ΗΚΑΙ»: where the people of this duty count; an absent column makes the duty outside the camp. */
-function hkColRow({ b, f, set }: BlockFormState, id: string) {
+function hkColRow({ b, f, set, own }: BlockFormState, id: string) {
   return (
     <div className="field" style={{ maxWidth: '360px' }}>
       <label className="field__label" htmlFor={id + '-k'}>
@@ -233,6 +243,7 @@ function hkColRow({ b, f, set }: BlockFormState, id: string) {
               {full}
             </option>
           ))}
+          {ownOptions(own, 'kol')}
         </optgroup>
         <optgroup label="Απόντες · εκτός στρατοπέδου">
           {HK_A.map(([k, , full]) => (
@@ -240,6 +251,7 @@ function hkColRow({ b, f, set }: BlockFormState, id: string) {
               {full}
             </option>
           ))}
+          {ownOptions(own, 'abs')}
         </optgroup>
       </Select>
       <span className="field__help">

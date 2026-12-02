@@ -6,6 +6,7 @@
 import { dm, dow, daysBetween } from '../../../../shared/dates';
 import { punLbl } from '../../../../shared/punish';
 import { KOL_COLS, KOL_NO_COL } from '../../../../shared/domain';
+import { OWN_COL_TAG, hkColsOf } from '../../../../shared/ranks';
 import { canOpen } from '../../../../shared/rules';
 import { timeNames } from '../../../../shared/hours';
 import { destNote } from '../../../../shared/hkaiText';
@@ -156,7 +157,7 @@ function punFields(d: Declare) {
 
 /** The fields of a ΣΤΕΠ / κωλυόμενος declaration. */
 function kolFields(d: Declare) {
-  const { cmd, set, isKol } = d;
+  const { cmd, set, isKol, state } = d;
   return (
     <>
       {isKol && (
@@ -207,6 +208,13 @@ function kolFields(d: Declare) {
                     {l}
                   </option>
                 ))}
+                {hkColsOf(state.settings.lists)
+                  .filter((x) => x.grp === 'kol')
+                  .map((x) => (
+                    <option key={x.key} value={x.key}>
+                      {x.name + OWN_COL_TAG}
+                    </option>
+                  ))}
               </Select>
             </div>
           )}

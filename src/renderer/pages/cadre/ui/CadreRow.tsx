@@ -114,7 +114,7 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
       <span className="num">{c.am || ''}</span>
       <span className="num">{c.phone || ''}</span>
       <span data-tip={c.role || undefined}>{c.role || ''}</span>
-      <span className="badges">{c.active ? cadreStatusBadge(st) : <Badge tone="outline">Εκτός δύναμης</Badge>}</span>
+      <span className="badges">{c.active ? cadreStatusBadge(st, m.state.settings.lists) : <Badge tone="outline">Εκτός δύναμης</Badge>}</span>
       {leaveCells(sm, year)}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: frozen DOM, the span only stops the row click */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: frozen DOM, the span only stops the row click */}

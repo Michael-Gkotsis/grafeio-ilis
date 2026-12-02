@@ -122,9 +122,9 @@ export class PictureQueue {
       p.col0 = Math.max(0, p.col0 + dc);
     }
   }
-  /** Rows went in above a waiting picture: it moves down. */
-  shift(from: Sheet, after: number, n: number) {
-    for (const x of this.pics) if (x.sheet === from && x.p.row0 >= after) x.p.row0 += n;
+  /** Rows went in above a waiting picture: it moves down (`cols`: columns went in to its left: it moves right). */
+  shift(from: Sheet, after: number, n: number, cols = false) {
+    for (const x of this.pics) if (x.sheet === from && (cols ? x.p.col0 : x.p.row0) >= after) x.p[cols ? 'col0' : 'row0'] += n;
   }
   /** Step 1: every sheet that gets pictures and has no drawing gets `<drawing r:id>`. */
   async plan() {

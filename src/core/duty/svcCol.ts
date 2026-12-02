@@ -53,13 +53,14 @@ export interface DutyCol {
 export function dutyColsOn(s: AppState, date: ISODate): Map<number, DutyCol> {
   const g = s.guards[date] || {};
   const m = new Map<number, DutyCol>();
+  const lists = s.settings.lists; // the own columns (hkCols)
   for (const k in g) {
     const p = postBy(s, k);
     if (!p) continue;
     const def = svcDefault(p.kind);
-    const col = svcColOf(p.kind, p.hkCol);
+    const col = svcColOf(p.kind, p.hkCol, lists);
     const prev = m.get(g[k]);
-    if (prev && svcAbsent(prev.col) && !svcAbsent(col)) continue;
+    if (prev && svcAbsent(prev.col, lists) && !svcAbsent(col, lists)) continue;
     m.set(g[k], { col, def });
   }
   return m;
@@ -70,7 +71,7 @@ const absIdx = new WeakMap<Settings, boolean>();
 export function hasSvcAway(st: Settings): boolean {
   let r = absIdx.get(st);
   if (r === undefined) {
-    r = allBlocks(st).some((b) => svcAbsent(svcColOf(b.kind, b.hkCol)));
+    r = allBlocks(st).some((b) => svcAbsent(svcColOf(b.kind, b.hkCol, st.lists), st.lists));
     absIdx.set(st, r);
   }
   return r;
@@ -84,7 +85,7 @@ export function svcAwayOf(
   date: ISODate,
   at: number,
 ): string | null {
-  if (!dc || !svcAbsent(dc.col)) return null;
+  if (!dc || !svcAbsent(dc.col, s.settings.lists)) return null;
   return soldierCol(s, ss, dc, date, at) === dc.col ? dc.col : null;
 }
 
@@ -112,10 +113,10 @@ export function soldierCol(
   const kol = kolMinus(ss, date, at, lists),
     // a leave of the user's own kind with a column of the κωλυόμενοι: like a declared κωλυόμενος with subtraction
     // (Michael, 3/11); hkCol '-' (Michael, 29/10): as if the declaration did not exist as far as the column goes
-    kc = kol && (kol.type === 'LEAVE' ? leaveCol(kol.kind, lists) : kolHk(kol));
+    kc = kol && (kol.type === 'LEAVE' ? leaveCol(kol.kind, lists) : kolHk(kol, lists));
   // a duty outside the camp counts absent only when nothing else wins (absence above, κωλυόμενος, ΣΤΕΠ); otherwise as always.
   // The out / ΔΝ does not count in the ΗΚΑΙ
-  const duty = dc ? (svcAbsent(dc.col) && (kol || stepOn(ss, date, at)) ? dc.def : dc.col) : undefined;
+  const duty = dc ? (svcAbsent(dc.col, lists) && (kol || stepOn(ss, date, at)) ? dc.def : dc.col) : undefined;
   return kc
     ? kc
     : STEP_COL && stepOn(ss, date, at)

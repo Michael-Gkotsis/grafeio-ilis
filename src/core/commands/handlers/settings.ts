@@ -11,6 +11,8 @@
 // Covering tests: test/lists.test.ts, test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz.test.ts.
 import type { AppState } from '../../model/state';
 import { guessHk, hkClaimOf, hkRowList } from '../../people/hkRows';
+import { applyHkCols } from '../../people/hkCols';
+import { HK } from '../../model/unit';
 import type { CommandOf, Result } from '../types';
 import type { Settings } from '../../model/settings';
 import { cleanHeads, cleanHeadUse } from '../../forms/docHead';
@@ -84,6 +86,11 @@ export function handleSetHkRows(s: AppState, c: CommandOf<'setHkRows'>): Result 
     text: 'Ρυθμίσεις: ' + c.text,
     files: [],
   };
+}
+/** Handler of the command `setHkCols`: the unit's own ΗΚΑΙ columns. */
+export function handleSetHkCols(s: AppState, c: CommandOf<'setHkCols'>): Result {
+  const r = applyHkCols(s, c.cols, HK());
+  return { state: r.state, text: r.text, files: [] };
 }
 /** Handler of the command `printed`. */
 export function handlePrinted(s: AppState, c: CommandOf<'printed'>): Result {

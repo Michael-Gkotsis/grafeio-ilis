@@ -28,7 +28,7 @@ export function useHkai() {
   const front = useMemo(() => hkaiFront(state, date, h), [state, date, h]);
   const back = useMemo(() => hkaiBack(state, date), [state, date]);
   // Soldiers and cadre (the «Στελέχη» tab, in its order) in every column.
-  const src = hkaiSources(h);
+  const src = hkaiSources(h, state.settings.lists);
   const cOrd = useMemo(() => new Map(orderedCadre(state.cadreList).map((c, i) => [c.id, i])), [state.cadreList]);
   const cadreOf = (k: string) => cadreInColumn(h, k, cOrd);
   // ▲▼ in the cadre card: the cadre as seen here, in the order of the columns.

@@ -150,7 +150,7 @@ function stepsOf(s: ArmState, day: ISODate): Step[] {
     const mode = armModeOf(bd);
     const ws = windowsOf(x, cyc);
     const ln = lane(x.block, ws[0].start);
-    const away = svcAbsent(svcColOk(bd?.hkCol)) ? { away: bd!.name } : {};
+    const away = svcAbsent(svcColOk(bd?.hkCol, s.settings.lists), s.settings.lists) ? { away: bd!.name } : {};
     ws.forEach((w, n) =>
       out.push({ ...away, k, label: x.label, block: x.block, mode, pid: g[k], n, from: w.start, to: w.end, ord, lane: ln }),
     );
@@ -167,7 +167,7 @@ function stepsOf(s: ArmState, day: ISODate): Step[] {
     if (!x) continue;
     const bd = blocks.find((b) => b.id === x.block);
     out.push({
-      ...(svcAbsent(svcColOk(bd?.hkCol)) ? { away: bd!.name } : {}),
+      ...(svcAbsent(svcColOk(bd?.hkCol, s.settings.lists), s.settings.lists) ? { away: bd!.name } : {}),
       k: '~' + e.kind + ':' + e.pid,
       label: (bd?.name || x.kind) + ' (χωρίς θέση)',
       block: x.block,

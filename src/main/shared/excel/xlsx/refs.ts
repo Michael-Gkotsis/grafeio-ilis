@@ -93,9 +93,9 @@ export const shiftRef = (ref: string, after: number, n: number) =>
   );
 // The same inside a formula: only references to the sheet that changed. In its own sheet (own) references that name
 // no sheet count too; in other sheets only those that name it. Quoted texts and function names stay as they are.
-const REF_RE =
+export const REF_RE =
   /(?<![\p{L}\p{N}_.$])((?:'(?:[^']|'')+'|[\p{L}\p{N}_.]+)!)?(\$?[A-Z]{1,3}\$?\d+)(?::(\$?[A-Z]{1,3}\$?\d+))?(?![\p{L}\p{N}_(!])/gu;
-const sheetOf = (q: string) => (q.startsWith("'") ? q.slice(1, -2).replace(/''/g, "'") : q.slice(0, -1)).toLowerCase();
+export const sheetOf = (q: string) => (q.startsWith("'") ? q.slice(1, -2).replace(/''/g, "'") : q.slice(0, -1)).toLowerCase();
 /**
  * Shifts the references in a formula that point at rows of `sheet` (own = the formula lives in that sheet).
  * Quoted texts and function names stay as they are.
@@ -163,4 +163,81 @@ export function shiftXmlRefs(xml: string, after: number, n: number) {
     .replace(/(<autoFilter\b[^>]*\sref=")([^"]+)"/g, (_m, p, r) => p + shiftRef(r, after, n) + '"')
     .replace(/(<xm:sqref>)([^<]+)(<\/xm:sqref>)/g, (_m, a, r, b) => a + shiftRef(r, after, n) + b)
     .replace(/<brk id="(\d+)"/g, (_m, r) => `<brk id="${Number(r) > after ? Number(r) + n : r}"`);
+}
+
+// ---------- the same for COLUMNS (Sheet.insertCols) ----------
+/** The last column of a sheet (XFD). */
+export const MAX_COL = 16384;
+const shiftColRange = (a: string, b: string | undefined, after: number, n: number) => {
+  const at = (x: string) => {
+    const m = /^(\$?)([A-Z]+)(\$?\d+)$/.exec(x);
+    if (!m) return x;
+    const c = colNum(m[2]);
+    return m[1] + colName(c > after ? Math.min(MAX_COL, c + n) : c) + m[3];
+  };
+  return b == null ? at(a) : at(a) + ':' + at(b);
+};
+/**
+ * Shifts every reference in a `ref` text: each column greater than `after` goes `n` to the right (up to XFD). The
+ * start and the end of a range move on their own, so a range that holds the place of the new column grows, as in
+ * Excel; one that ends just before it stays (see `growColFormula`).
+ */
+export const shiftColRef = (ref: string, after: number, n: number) =>
+  ref.replace(/(\$?[A-Z]+\$?\d+)(?::(\$?[A-Z]+\$?\d+))?/g, (_m, a: string, b: string | undefined) =>
+    shiftColRange(a, b, after, n),
+  );
+/** `shiftFormula` for columns: only references to `sheet` move. */
+export function shiftColFormula(f: string, sheet: string, own: boolean, after: number, n: number): string {
+  const name = sheet.toLowerCase();
+  const plain = unesc(f);
+  const out = plain
+    .split(/("(?:[^"]|"")*")/)
+    .map((part, i) =>
+      i % 2
+        ? part
+        : part.replace(REF_RE, (m, q: string | undefined, a: string, b: string | undefined) => {
+            if (q ? sheetOf(q) !== name : !own) return m;
+            return (q || '') + shiftColRange(a, b, after, n);
+          }),
+    )
+    .join('');
+  return out === plain ? f : out.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+/** Ranges of a formula that end at column `last` (and start before it) reach column `to`: `SUM(F17:M17)` → `SUM(F17:N17)`. */
+export function growColFormula(f: string, sheet: string, own: boolean, last: number, to: number): string {
+  const name = sheet.toLowerCase();
+  const plain = unesc(f);
+  const out = plain
+    .split(/("(?:[^"]|"")*")/)
+    .map((part, i) =>
+      i % 2
+        ? part
+        : part.replace(REF_RE, (m, q: string | undefined, a: string, b: string | undefined) => {
+            if (!b || (q ? sheetOf(q) !== name : !own)) return m;
+            const ca = splitRef(a).c,
+              cb = splitRef(b).c;
+            return ca < last && cb === last ? (q || '') + a + ':' + b.replace(/^(\$?)[A-Z]+/, '$1' + colName(to)) : m;
+          }),
+    )
+    .join('');
+  return out === plain ? f : out.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+/** `shiftCellFormulas` for columns. */
+export const shiftCellFormulasCols = (inner: string, sheet: string, own: boolean, after: number, n: number) =>
+  inner.replace(/<f(\s[^>]*?)?(?:\/>|>([\s\S]*?)<\/f>)/g, (_m, fa = '', body: string | undefined) => {
+    const a = own ? fa.replace(/\sref="([^"]+)"/, (_x: string, r: string) => ` ref="${shiftColRef(r, after, n)}"`) : fa;
+    return body == null ? `<f${a}/>` : `<f${a}>${shiftColFormula(body, sheet, own, after, n)}</f>`;
+  });
+/** Moves the column references outside the cells of a sheet part (dimension, formats, lists, links, filter, breaks). */
+export function shiftColXmlRefs(xml: string, after: number, n: number) {
+  return xml
+    .replace(/<dimension ref="([^"]+)"/, (_m, r) => `<dimension ref="${shiftColRef(r, after, n)}"`)
+    .replace(/(<conditionalFormatting[^>]*sqref=")([^"]+)"/g, (_m, p, r) => p + shiftColRef(r, after, n) + '"')
+    .replace(/(<dataValidation[^>]*sqref=")([^"]+)"/g, (_m, p, r) => p + shiftColRef(r, after, n) + '"')
+    .replace(/(<hyperlink\b[^>]*\sref=")([^"]+)"/g, (_m, p, r) => p + shiftColRef(r, after, n) + '"')
+    .replace(/(<autoFilter\b[^>]*\sref=")([^"]+)"/g, (_m, p, r) => p + shiftColRef(r, after, n) + '"')
+    .replace(/(<xm:sqref>)([^<]+)(<\/xm:sqref>)/g, (_m, a, r, b) => a + shiftColRef(r, after, n) + b)
+    .replace(/<colBreaks\b[\s\S]*?<\/colBreaks>/g, (blk) =>
+      blk.replace(/<brk id="(\d+)"/g, (_m, c) => `<brk id="${Number(c) > after ? Number(c) + n : c}"`),
+    );
 }

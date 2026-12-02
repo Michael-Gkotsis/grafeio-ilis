@@ -14,6 +14,7 @@ import {
   type BlockDef,
   type Phase,
 } from '../../../../shared/domain';
+import { hkColsOf } from '../../../../shared/ranks';
 import { useStore } from '../../../shared/model';
 import { SEED_BLOCK, blockCommand, blockWhy, initialForm, isRotating, numberLabels, type BlockF } from './view';
 
@@ -31,7 +32,7 @@ export function useBlockForm(b: BlockDef | undefined, phase: Phase) {
   const st = state.settings;
   const start = dutyStartOf(st);
   const rotB = isRotating(b);
-  const [f, setF] = useState<BlockF>(() => initialForm(b));
+  const [f, setF] = useState<BlockF>(() => initialForm(b, st.lists));
   const set = (patch: Partial<BlockF>) => setF((x) => ({ ...x, ...patch }));
   const used = useMemo(() => new Set(everyBlock(st).flatMap((x) => x.posts.map((p) => p.k))), [st]);
   const seed: BlockDef = b || SEED_BLOCK;
@@ -54,5 +55,6 @@ export function useBlockForm(b: BlockDef | undefined, phase: Phase) {
   const { nums, labels } = numberLabels(b, f.nums, f.per);
   const why = blockWhy(f, errs);
   const cmd = () => blockCommand(b, phase, f, rotB);
-  return { b, phase, f, set, posts, shown, errs, others, labels, nums, rotB, start, why, cmd };
+  const own = hkColsOf(st.lists); // the user's own ΗΚΑΙ columns (Ρυθμίσεις › Μονάδα και έντυπα)
+  return { b, phase, f, set, posts, shown, errs, others, labels, nums, rotB, start, why, cmd, own };
 }

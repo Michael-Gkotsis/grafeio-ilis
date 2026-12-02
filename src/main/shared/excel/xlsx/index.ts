@@ -11,6 +11,7 @@
 export { FIXED_MARK, NOHEAD_MARK, REPORT_MARK, sheetSafe } from './marks';
 export { texts, unesc } from './text';
 export { Workbook } from './workbook';
+export { growCols, insertCols } from './cols';
 export { fitBook, mergeFirstSheets, mergeSheets } from './merge';
 export { attrRe, colName, colNum, growFormula, shiftFormula, splitRef } from './refs';
 export { toSerial } from './dates';
