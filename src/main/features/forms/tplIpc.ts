@@ -20,7 +20,8 @@ import { win, store } from '../../app/state';
 import { srcMeta } from '../../app/bindings';
 import { handle } from '../../ipc/handle';
 import type { ListReq } from '../../../core/excel-in/listMap';
-import { modelOfFile, profileFor, restoreCopy, tryFill } from '../../tplAdapt';
+import { modelOfFile, profileFor, restoreCopy, tryFill, xlsxFile } from '../../tplAdapt';
+import { off } from '../../offload';
 import { listModelOf, listTry } from '../../tplLists';
 import { fail, reply, runCmd } from '../commands';
 import { formBinding, formTpl } from '../exports';
@@ -127,15 +128,30 @@ export function registerTplIpc() {
   registerListIpc();
   handle('tplModel', async (_e, f: FormKind, file?: string, sheet?: string) => {
     try {
-      return (await modelOfFile(tplFile(f, file), store.state, today(), sheet)).model;
+      // heavy work (reading, trial fill) on the Excel thread: the window does not freeze on a slow PC; an .xls is converted here (queue, cache)
+      const x = await xlsxFile(tplFile(f, file));
+      const st = store.state;
+      const d = today();
+      return await off('tplModel', [x, d, sheet], async () => (await modelOfFile(x, st, d, sheet)).model, st);
     } catch (e) {
       return fail(e);
     }
   });
   handle('tplTry', async (_e, f: FormKind, req: TplReq) => {
     try {
-      const m = await modelOfFile(tplFile(f, req?.file), store.state, today(), req?.sheet);
-      return await tryFill(m.sheets, m.buf, store.state, today(), asReq(req));
+      const x = await xlsxFile(tplFile(f, req?.file));
+      const st = store.state;
+      const d = today();
+      const r = asReq(req);
+      return await off(
+        'tplTry',
+        [x, d, r],
+        async () => {
+          const m = await modelOfFile(x, st, d, r.sheet);
+          return tryFill(m.sheets, m.buf, st, d, r);
+        },
+        st,
+      );
     } catch (e) {
       return fail(e);
     }
