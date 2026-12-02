@@ -156,11 +156,11 @@ export function fieldValue(
       case 'role':
         return c.role || '';
       case 'iban':
-        return c.iban || '';
       case 'amka':
-        return c.amka || '';
       case 'afm':
-        return c.afm || '';
+        return c[f] || '';
+      case 'religion':
+        return upper(c.religion);
       case 'status':
         return cadreStatusOn(s, c.id, d)?.label || '';
       case 'cspec':
@@ -216,11 +216,11 @@ export function fieldValue(
     case 'blood':
       return p.blood || '';
     case 'iban':
-      return p.iban || '';
     case 'amka':
-      return p.amka || '';
     case 'afm':
-      return p.afm || '';
+      return p[f] || '';
+    case 'religion':
+      return upper(p.religion);
     case 'si':
       return p.si;
     case 'post':

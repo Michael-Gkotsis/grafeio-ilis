@@ -41,6 +41,7 @@ export interface Cadre {
   iban?: string;
   amka?: string;
   afm?: string;
+  religion?: string;
 }
 /** An absence of a cadre member (kind: a code of CADRE_ABS), from–to both days included. */
 export interface CadreAbs {

@@ -11,7 +11,7 @@ import type { Nav, StoreValue } from '../../../shared/model';
 import type { HeadPickState } from '../../../entities/doc-head';
 import type { Toast } from '../../../shared/ui';
 import type { SubRow } from '../../../../shared/mode';
-import { filterLabel } from './view';
+import { filterLabel, type RelRow } from './view';
 
 /** What the handlers read from the list's state. `date` and `today` are ISODate, local time. */
 export type PeopleActionsCtx = Pick<StoreValue, 'state' | 'today' | 'run' | 'undoMark'> & {
@@ -31,6 +31,8 @@ export type PeopleActionsCtx = Pick<StoreValue, 'state' | 'today' | 'run' | 'und
   views: SavedView[];
   /** Unit mode: the sub-units, for the label of a `sub:` filter. */
   subList: SubRow[];
+  /** The religions of the dropdown, for the label of a `rel:` filter. */
+  relList: RelRow[];
 };
 
 /** The text of the toast after the Excel: the file name and the day, or why it did not come out. */
@@ -101,7 +103,7 @@ export function peopleActions(c: PeopleActionsCtx) {
   };
   const dateLbl = date === today ? '' : dayName(date, today);
   const filtered = unit !== 'all' || room != null || filter !== 'all' || !!dq.trim();
-  const fLabel = filterLabel(filter, c.subList);
+  const fLabel = filterLabel(filter, c.subList, c.relList);
   return {
     setFilter,
     setUnit,

@@ -23,6 +23,7 @@ import { statusesOn } from '../duty/statuses';
 import { weaponMatch } from '../weapons/weaponInfo';
 import { movesAll } from '../weapons/weaponSheets';
 import { live } from '../people/kinds';
+import { byPlace } from './religions';
 import { cadreStatusOn, orderedCadre } from '../cadre/cadre';
 import { rosterMatch } from '../people/rosterLists';
 import type { RosterFilter } from '../model/lists';
@@ -90,7 +91,7 @@ export function candidates(
   }
   // Duties: the posts of the day in the ΦΡΟΥΡΑ order (and those that have someone but are no longer in the form)
   if (r.kind === 'duty') {
-    const filtered = !!(pk.view || pk.si?.length || pk.rooms?.length);
+    const filtered = !!(pk.view || pk.si?.length || pk.rooms?.length || pk.religions?.length);
     const ok = filtered ? soldiersOf(s, pk, d) : null;
     const pm = seatMap(s); // and cadres in a post (Michael, 26/10)
     const blocks = pk.blocks?.length ? new Set(pk.blocks) : null;
@@ -115,7 +116,7 @@ export function candidates(
   if (r.kind === 'wmove') {
     const ok = soldiersOf(s, pk, d);
     const pm = seatMap(s);
-    const all = !(pk.view || pk.si?.length || pk.rooms?.length); // cadres (armed duty) only without a soldier filter
+    const all = !(pk.view || pk.si?.length || pk.rooms?.length || pk.religions?.length); // cadres (armed duty) only without a soldier filter
     const out: MoveRow[] = [];
     for (const m of movesAll(s, d)) {
       if (pk.open && m.inDay && m.inDay <= d) continue;
@@ -170,10 +171,7 @@ export function candidates(
     const si = new Set(pk.si.map(norm));
     list = list.filter((p) => si.has(norm(p.si)));
   }
-  if (pk.rooms?.length) {
-    const rs = new Set(pk.rooms);
-    list = list.filter((p) => p.room != null && rs.has(p.room));
-  }
+  list = byPlace(list, pk);
   return [...list].sort((a, b) => collator.compare(a.last, b.last) || collator.compare(a.first, b.first));
 }
 // soldiers who pass the «Δυναμολόγιο» filters (list, rooms, Σ.Ι.): for the kinds with one row per status, post or move

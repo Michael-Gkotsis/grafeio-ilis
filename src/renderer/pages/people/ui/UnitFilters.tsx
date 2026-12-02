@@ -31,6 +31,27 @@ export function subSelect(m: PeopleModel) {
   );
 }
 
+// The religion filter: a dropdown next to the room, only when somebody in strength has one declared (Michael 18/11).
+export function religionSelect(m: PeopleModel) {
+  const { filter, setFilter, relList, counts } = m;
+  if (!relList.length) return null;
+  return (
+    <Select
+      className="ui-select"
+      aria-label="Θρήσκευμα"
+      value={filter.startsWith('rel:') ? filter : ''}
+      onChange={(e: ValueEvent) => setFilter(e.target.value || 'all')}
+    >
+      <option value="">Όλα τα θρησκεύματα</option>
+      {relList.map((r) => (
+        <option key={r.key} value={'rel:' + r.key}>
+          {r.name} · {counts['rel:' + r.key] || 0}
+        </option>
+      ))}
+    </Select>
+  );
+}
+
 // Unit mode: one chip per ΕΣΣΟ, and one per sub-unit when they are few.
 export function unitChips(m: PeopleModel) {
   const { filter, setFilter, curView, counts, essoList, subList, unitMode, subChips } = m;

@@ -18,6 +18,11 @@ import { condGroups, condsOf, REP_CONDS } from './conds';
 import { blankN, manualKind, BLANK_ROWS, isLinked, sortsOf } from './kinds';
 import { DEF_CATS, ST_CATS } from './options';
 
+/** The words for the room and religion filters of a pick, when set. */
+const placeWords = (pk: RepPick): string[] => [
+  ...(pk.rooms?.length ? [(pk.rooms.length === 1 ? 'θάλαμος ' : 'θάλαμοι ') + pk.rooms.join(', ')] : []),
+  ...(pk.religions?.length ? ['θρήσκευμα ' + pk.religions.join(', ')] : []),
+];
 /** The default pick: everyone; for 'random', 10 of the present who have no duty. */
 export const defaultPick = (mode: RepPick['mode'] = 'all'): RepPick =>
   mode === 'random'
@@ -54,7 +59,7 @@ export function pickText(
   const rest = [
     pk.view && 'λίστα «' + ((s.settings.views || []).find((v) => v.id === pk.view)?.name || '') + '»',
     pk.si?.length && 'Σ.Ι. ' + pk.si.join(', '),
-    pk.rooms?.length && (pk.rooms.length === 1 ? 'θάλαμος ' : 'θάλαμοι ') + pk.rooms.join(', '),
+    ...placeWords(pk),
   ]
     .filter(Boolean)
     .join(', ');
@@ -113,7 +118,7 @@ export function pickText(
     gtxt,
     ...need.filter((c) => c !== 'present').map((c) => word(c, true)),
     pk.si?.length && 'Σ.Ι. ' + pk.si.join(', '),
-    pk.rooms?.length && (pk.rooms.length === 1 ? 'θάλαμος ' : 'θάλαμοι ') + pk.rooms.join(', '),
+    ...placeWords(pk),
     ...not.map((c) => word(c, false)),
     !cadre && pk.stNew && 'μόνο όσα δηλώθηκαν τη μέρα',
     pk.mode === 'random' && pk.gap

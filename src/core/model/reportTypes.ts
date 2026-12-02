@@ -53,6 +53,7 @@ export interface RepPick {
   gap?: number; // random: not those picked for this form in the last `gap` days (from the history)
   si?: string[];
   rooms?: number[]; // only these Σ.Ι. / these rooms (empty = all)
+  religions?: string[]; // only these religions (Michael 18/11); empty = all
   mode: 'all' | 'first' | 'random';
   n?: number;
   even?: boolean; // random: evenly from every room

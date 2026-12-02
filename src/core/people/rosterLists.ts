@@ -14,7 +14,7 @@ import type { AppState } from '../model/state';
 import type { Person } from '../model/person';
 import { siOf } from './si';
 import { live, statusLbl, leavePhrase } from './kinds';
-import { rankTxt } from './ranks';
+import { itemKey, rankTxt } from './ranks';
 import { collator } from '../lib/text';
 import { backBy } from '../statuses/hours';
 import type { RosterFilter } from '../model/lists';
@@ -62,6 +62,7 @@ export function rosterMatch(f: RosterFilter, p: Person, on: Status[]): boolean {
   if (f === 'inactive') return !p.active;
   if (!p.active) return false;
   if (f === 'all') return true;
+  if ((f as string).startsWith('rel:')) return !!p.religion && itemKey(p.religion) === f.slice(4); // saved list with a religion (Προσωπικό)
   if (f === 'post') return !!p.post;
   if (f === 'dnright') return !!p.dn;
   return !!filterStatus(f, on);

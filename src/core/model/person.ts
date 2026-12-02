@@ -63,6 +63,9 @@ export interface Person {
   iban?: string;
   amka?: string;
   afm?: string;
+  // Religion (Michael 18/11): from Settings › Λίστες › Θρησκεύματα; card, filter in Προσωπικό and Έντυπα, column in Έντυπα;
+  // no effect on duties or the ΗΚΑΙ; not written into the Δυναμολόγιο Excel
+  religion?: string;
   // E-mail, relative's e-mail, blood group (shared/personal.ts): sheet «ΘΑΛΑΜΟΙ» of the strength and «Έντυπα» columns
   email?: string;
   relEmail?: string;
