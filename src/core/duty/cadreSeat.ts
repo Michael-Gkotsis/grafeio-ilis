@@ -46,7 +46,11 @@ export function seatBlock(s: AppState, c: Cadre, date: ISODate): string | null {
   if (p.none && ok(p.none)) return 'Ελαφράς: καμία υπηρεσία' + until(p.none);
   const svcs = (s.settings.cadreDuty?.groups || []).flatMap((g) => g.services || []);
   if (p.only && ok(p.only))
-    return 'Ελαφράς: μόνο ' + p.only.services.map((id) => svcs.find((v) => v.id === id)?.short || id).join(', ') + until(p.only);
+    return (
+      'Ελαφράς: μόνο ' +
+      p.only.services.map((id) => svcs.find((v) => v.id === id)?.short || id).join(', ') +
+      until(p.only)
+    );
   if (p.no24 && ok(p.no24)) return 'Όχι 24ωρες' + (p.no24.why ? ' (' + p.no24.why + ')' : '') + until(p.no24);
   const mine = (s.cadreDuties || []).filter((x) => x.cid === c.id);
   if (!mine.length) return null;
