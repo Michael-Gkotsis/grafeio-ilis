@@ -15,7 +15,7 @@
     "src/main/sources.ts": 959,
     "src/main/updater.ts": 478,
     "src/renderer/guideText.ts": 994,
-    "src/renderer/screens/guard.ts": 500,
+    "src/renderer/screens/guard.ts": 481,
     "src/renderer/screens/reports.ts": 1284
   },
   "oversizeFunctions": {

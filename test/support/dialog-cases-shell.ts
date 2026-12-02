@@ -128,7 +128,7 @@ export const SHELL_CASES: DialogCase[] = [
     name: 'guard-RulesDialog', sites: ['guard.ts:255'],
     build: () => el(RulesDialog, { onClose: noop, onTab: noop, onFixed: noop }),
   },
-  { name: 'guard-FixedDialog', sites: ['guard.ts:496'], build: () => el(FixedDialog, { onClose: noop }) },
+  { name: 'guard-FixedDialog', sites: ['guard.ts:496'], build: () => el(FixedDialog, { onClose: noop, block: 'ly' }) },
   { name: 'guard-PhaseDialog-new', sites: ['guard.ts:526'], build: () => el(PhaseDialog, { onClose: noop }) },
   {
     name: 'guard-PhaseDialog-rename', sites: ['guard.ts:526'],

@@ -165,7 +165,7 @@ function placeFixed(
   const warn: string[] = [];
   const pm0 = personMap(s.people);
   for (const x of postsOf(s.settings)) {
-    const f = x.k === 'ly' || x.k === 'dy' ? s.settings.fixed?.[x.k] : undefined;
+    const f = s.settings.fixed?.[x.k];
     if (g[x.k] || !f || !all.some((p) => p.id === f)) continue;
     const who = 'Μόνιμος ' + x.label + ' ' + shortName(pm0.get(f)!);
     // «Already in another post» is judged on its own: another reason must not hide it, or he would enter twice
