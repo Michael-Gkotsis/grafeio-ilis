@@ -16,7 +16,7 @@ import { dutyCheckCells, type CheckCell } from '../core/duty/dutyCheckCells';
 import {
   DUTY_CODES,
   IMER_ROWS,
-  imerCode,
+  imerCode, imerRowOn,
   imerDays,
   imerGrid,
   imerSheets,
@@ -447,7 +447,7 @@ export async function imerBook(s: AppState, o: ImerReq): Promise<Made> {
   const title = upper(imerTitle(s.settings) + (esso ? ' ' + essoName(esso) : ''));
   const used = new Set<string>();
   const legend: [string, string][] = [
-    ...IMER_ROWS.filter((r) => r.edit).map((r) => [imerCode(s.settings, r.key), r.label] as [string, string]),
+    ...IMER_ROWS.filter((r) => imerRowOn(s.settings, r)).map((r) => [imerCode(s.settings, r.key), r.label] as [string, string]),
     ...[
       ['th', 'Θαλαμοφύλακας'],
       ['op', 'Οπλοφύλακας'],

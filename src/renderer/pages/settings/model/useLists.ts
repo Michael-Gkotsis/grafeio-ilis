@@ -28,6 +28,7 @@ import {
   orderChange,
   pickChange,
   planAdd,
+  planCodeChange,
   removeChange,
   toggleChange,
   warnChange,
@@ -140,6 +141,10 @@ function rowActions({ id, lists, save, form }: Env, pick: ReturnType<typeof pick
       setErr(null);
       save(res.change);
     },
+    setPlanCode: (r: ListRow, v: string) => {
+      const c = planCodeChange(lists, r, v);
+      if (c) save(c);
+    },
     setBackOf: (r: ListRow, v: string) => {
       const c = backChange(lists, id, r, v);
       if (c) save(c);
@@ -216,7 +221,7 @@ export function useLists() {
     id,
     ids,
     select,
-    people: state.people,
+    people: state.people, cadreLeave: state.settings.cadreLeave,
     rows,
     pick,
     lists,

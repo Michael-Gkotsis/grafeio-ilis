@@ -17,8 +17,8 @@ import {
   type KeyboardEvent,
   type MutableRefObject,
 } from 'react';
-import { roomCfg, type Person } from '../../../../shared/domain';
-import { essoChoices, isUnit, newEssoOf } from '../../../../shared/mode';
+import { roomCfg, type Person, type Settings } from '../../../../shared/domain';
+import { essoChoices, essoMonthsOf, isUnit, newEssoOf } from '../../../../shared/mode';
 import { listOf, optionsOf } from '../../../../shared/ranks';
 import {
   QA_COLS,
@@ -54,8 +54,11 @@ export interface QuickAddUnit {
 }
 
 /** The unit mode fields for all rows (date in: today). */
-function useQuickAddUnit(people: Person[], today: string): QuickAddUnit {
-  const choices = useMemo(() => essoChoices(people, today), [people, today]);
+function useQuickAddUnit(people: Person[], today: string, settings: Settings): QuickAddUnit {
+  const choices = useMemo(
+    () => essoChoices(people, today, essoMonthsOf(settings)),
+    [people, today, settings.essoMonth],
+  );
   const [inOn, setInOn] = useState<string>(today);
   const [came, setCame] = useState('');
   const [sub, setSub] = useState('');
@@ -103,7 +106,7 @@ export function useQuickAddData(): QuickAddData {
   const [draft] = useState(loadDraft);
   const [rows, setRows] = useState<QaRow[]>(() => withTail(draft?.rows || []));
   const [essos, setEssos] = useState(draft?.essos || defEssos);
-  const uni = useQuickAddUnit(state.people, today);
+  const uni = useQuickAddUnit(state.people, today, state.settings);
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const focus = useRef<FocusAt>(null);

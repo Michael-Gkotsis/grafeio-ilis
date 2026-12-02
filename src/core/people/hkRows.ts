@@ -8,6 +8,7 @@
 // Why: the columns are here and not in rules.ts so that leaves can see them too (it would be a circular dependency).
 // @decision Michael 18/10: the user can add ΗΚΑΙ rows («Ίλαρχος, Λοχαγός, Ταγματάρχης…»).
 // Covering tests: test/lists.test.ts, test/origin.test.ts, test/cadre-tab.test.ts.
+import { TYPES, type TypeKey } from '../model/status';
 import { itemKey, originRow, rankTxt } from './ranks';
 import type { HkColDef, UserLists, ListId, ListItem } from '../model/lists';
 
@@ -210,6 +211,29 @@ export const svcDefault = (kind: string): string => (kind === 'mg' ? 'mag' : 'yp
 /** The ΗΚΑΙ column of a person on a duty of `kind` with `hkCol`. */
 export const svcColOf = (kind: string, hkCol?: string, lists?: Pick<UserLists, 'hkCols'> | null): string =>
   svcColOk(hkCol, lists) || svcDefault(kind);
+/**
+ * The ΗΚΑΙ column of a base status: the user's choice (`lists.typeCols`), else the one of `TYPES`. Only a column of the
+ * same group (prevented or absent, base or own) counts; an invalid one (an own column that was deleted) gives the
+ * default. undefined = the status has no column.
+ * @decision Michael 18/11: «Στήλη ΗΚΑΙ ανά κατάσταση» in Settings.
+ */
+export function typeHkOf(type: TypeKey, lists?: Pick<UserLists, 'hkCols' | 'typeCols'> | null): string | undefined {
+  const def = TYPES[type].hkai;
+  const ov = lists?.typeCols?.[type];
+  if (!def || !ov || ov === def) return def;
+  return (isAbsCol(def, lists) ? isAbsCol(ov, lists) : isKolCol(def, lists) && isKolCol(ov, lists)) ? ov : def;
+}
+/** The columns a base status can take: those of the group of its default (absent or prevented), base and own. */
+export function typeHkChoices(type: TypeKey, lists?: Pick<UserLists, 'hkCols'> | null): [string, string][] {
+  const def = TYPES[type].hkai;
+  if (!def) return [];
+  const abs = isAbsCol(def, lists);
+  const own = hkColsOf(lists).filter((x) => x.grp === (abs ? 'abs' : 'kol'));
+  return [
+    ...(abs ? HK_A : SVC_KOL_COLS).map(([k, , full]) => [k, full] as [string, string]),
+    ...own.map((x) => [x.key, x.name + OWN_COL_TAG] as [string, string]),
+  ];
+}
 /**
  * The user's own row that collects someone: by rank and origin together («ΕΠΟΠ ΛΧΙΑΣ»), by rank only or by origin
  * only.

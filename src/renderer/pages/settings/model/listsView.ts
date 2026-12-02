@@ -47,6 +47,7 @@ export const IDS: ListId[] = [
   'weaponOut',
   'siUnarmed',
   'subUnits',
+  'moveWhys',
 ];
 /** Lists whose items are «declared» (statuses, leaves, absences, weapon moves) rather than just held. */
 export const STAT_IDS: ListId[] = ['punKinds', 'leaveKinds', 'medKinds', 'weaponOut', 'cadreAbs'];
@@ -65,10 +66,14 @@ export const PH: Record<ListId, string> = {
   weaponOut: 'π.χ. ΦΡΟΥΡΑ',
   subUnits: 'π.χ. 1ος ΛΟΧΟΣ',
   religions: 'π.χ. Σιχ',
+  moveWhys: 'π.χ. ΝΟΣΟΚΟΜΕΙΟ',
 };
 
 /** Help text under the title of each list (a function: the ΗΚΑΙ name depends on the unit kind). */
 export const listHelp = (): Record<ListId, string> => ({
+  moveWhys:
+    'Στο «Λόγος» της Κίνησης δύναμης (καρτέλα στρατιώτη, λειτουργία μονάδας). Οι βασικοί (Μετάθεση, Απόσπαση, ' +
+    'Απόλυση) μένουν πάντα· ό,τι γράφεις στο «Άλλο…» μπορεί να μπει εδώ.',
   subUnits:
     'Μόνο στη λειτουργία μονάδας. Στο πεδίο «Λόχος / Ίλη» του στρατιώτη (νέος στρατιώτης, Γρήγορη εισαγωγή, ' +
     'καρτέλα) και στο Δυναμολόγιο, όπου υπάρχει στήλη και φίλτρο. Γράψε τα ονόματα όπως τα θες, π.χ. 1ος ΛΟΧΟΣ, ' +
@@ -226,6 +231,7 @@ function holdings(id: ListId, state: AppState): Holding[] {
   if (id === 'weaponTypes') return people((p) => p.wtype);
   if (id === 'weaponOut') return (state.weaponLog || []).map((w) => [w.reason, w.pid] as Holding);
   if (id === 'siUnarmed') return [];
+  if (id === 'moveWhys') return state.people.flatMap((p) => (p.moves || []).map((m) => [m.why, p.id] as Holding));
   if (id === 'subUnits') return people((p) => p.sub);
   if (id === 'religions') return [...people((p) => p.religion), ...cadre((c) => c.religion)];
   return people((p) => (id === 'specs' ? p.spec : p.rank));

@@ -18,7 +18,7 @@ import { LEAVE_KINDS, TYPES, type Status, type TypeKey } from '../model/status';
 import type { AppState } from '../model/state';
 import type { UserLists, ListItem, LeaveText } from '../model/lists';
 import { itemKey, listRows } from './ranks';
-import { HK_A, HK_K, hkColOwn, hkColShortOf, hkColsOf, isKolCol, OWN_COL_TAG, userItem } from './hkRows';
+import { HK_A, HK_K, hkColOwn, hkColShortOf, hkColsOf, isKolCol, OWN_COL_TAG, typeHkOf, userItem } from './hkRows';
 
 /**
  * Leave → ΗΚΑΙ column: «Ειδική» goes to the Ειδικές, the other base kinds to the Κανονικές. The user's own kinds
@@ -68,7 +68,7 @@ export function leaveCol(kind: string | undefined, lists?: UserLists): string {
   const k = itemKey(kind || '');
   if (k === itemKey('Ειδική') || k === itemKey('Ειδική άδεια')) return 'eid';
   const own = ownLeave(kind, lists)?.col;
-  return own && (LEAVE_COLS.some((c) => c[0] === own) || !!hkColOwn(own, lists)) ? own : 'ka';
+  return own && (LEAVE_COLS.some((c) => c[0] === own) || !!hkColOwn(own, lists)) ? own : typeHkOf('LEAVE', lists)!;
 }
 // How a leave counts: 'away' absent (the base kinds and those with an absent column), 'kol' prevented, 'present'
 // present; undefined: not a leave. It is asked for every person on every count, so it is cached per kind and per the

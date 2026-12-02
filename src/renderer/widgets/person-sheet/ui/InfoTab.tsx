@@ -5,7 +5,7 @@
 // Covering test: test/people.test.ts.
 import type { ChangeEvent } from 'react';
 import { roomTxt, unitOf, type Person, type Settings } from '../../../../shared/domain';
-import { dischargeLabel, isUnit, personDischarge } from '../../../../shared/mode';
+import { dischargeLabel, essoMonthsOf, isUnit, personDischarge } from '../../../../shared/mode';
 import { isEpop, monthTxt } from '../../../../shared/rules';
 import { HeldBlock } from '../../../entities/asset';
 import { rkShort } from '../../../entities/person';
@@ -14,7 +14,7 @@ import type { PersonSheetView } from '../model/view';
 
 /** Unit mode: the «Απόλυση περίπου» row (month and year), from the ΕΣΣΟ and the service time; else nothing. */
 function dischargeRow(settings: Settings, p: Person) {
-  const d = isUnit(settings) ? personDischarge(p) : null;
+  const d = isUnit(settings) ? personDischarge(p, essoMonthsOf(settings)) : null;
   if (!d) return null;
   return (
     <>

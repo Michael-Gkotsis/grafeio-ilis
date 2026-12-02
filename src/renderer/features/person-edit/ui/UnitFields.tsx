@@ -7,7 +7,7 @@
 import { type ChangeEvent, useMemo } from 'react';
 import { addDays } from '../../../../shared/dates';
 import type { Person } from '../../../../shared/domain';
-import { essoChoices } from '../../../../shared/mode';
+import { essoChoices, essoMonthsOf } from '../../../../shared/mode';
 import { HK } from '../../../../shared/unit';
 import { SubField } from '../../../entities/person';
 import { useStore } from '../../../shared/model';
@@ -65,7 +65,10 @@ function arrivalRow({ x, setX, id }: UnitFieldsProps, choices: string[], today: 
 /** The unit mode block of the soldier form. */
 export function UnitFields({ x, setX, id }: UnitFieldsProps) {
   const { state, today } = useStore();
-  const choices = useMemo(() => essoChoices(state.people, today), [state.people, today]);
+  const choices = useMemo(
+    () => essoChoices(state.people, today, essoMonthsOf(state.settings)),
+    [state.people, today, state.settings.essoMonth],
+  );
   return (
     <div className="field">
       {arrivalRow({ x, setX, id }, choices, today)}

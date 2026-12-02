@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { addDays, dm, type ISODate } from '../../../../shared/dates';
 import { fullName, type Person } from '../../../../shared/domain';
 import { parseEsso } from '../../../../shared/esso';
-import { essoDischarge, essoKeyOf, monthEnd } from '../../../../shared/mode';
+import { essoDischarge, essoKeyOf, essoMonthsOf, monthEnd } from '../../../../shared/mode';
 import { HK } from '../../../../shared/unit';
 import { useStore } from '../../../shared/model';
 import { Button, DateField, Dialog, Why, useToast, type ValueEvent } from '../../../shared/ui';
@@ -31,7 +31,7 @@ export function DischargeDialog({ esso, onClose }: DischargeDialogProps) {
     [state.people, esso],
   );
   const e = parseEsso(esso);
-  const def = e ? monthEnd(essoDischarge(e)) : today;
+  const def = e ? monthEnd(essoDischarge(e, 12, essoMonthsOf(state.settings))) : today;
   const [on, setOn] = useState<ISODate>(def < today ? today : def);
   const [keep, setKeep] = useState<Set<number>>(new Set());
   const pids = people.filter((p) => !keep.has(p.id)).map((p) => p.id);

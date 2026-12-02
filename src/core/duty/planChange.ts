@@ -21,7 +21,7 @@ import type { UserLists } from '../model/lists';
 import { shortName } from '../model/person';
 import type { AppState } from '../model/state';
 import { ADIK_TYPES, type Status, type TypeKey, TYPES } from '../model/status';
-import { HK_A } from '../people/hkRows';
+import { isAbsCol, typeHkOf } from '../people/hkRows';
 import { HK } from '../model/unit';
 import {
   isAway,
@@ -148,9 +148,14 @@ export function conflictFiles(s: AppState, conflicts: StatusPlan['conflicts']): 
 
 const rangeTxt = (from: ISODate, to: ISODate) => (from === to ? dm(from) : dm(from) + '–' + dm(to));
 
-/** The word before a status in the file list: unknown whereabouts / desertion / unexcused absence count in the column of the absent, the rest in the column of the prevented. */
-function hkaiGroup(col: string, type: TypeKey): string {
-  return HK_A.some((x) => x[0] === col) && ADIK_TYPES.includes(type) ? 'Απόντες: ' : 'Κωλυόμενοι: ';
+/**
+ * The ΗΚΑΙ line of a status in the file list, in the column the user chose for it (Settings › Στήλη ΗΚΑΙ ανά κατάσταση).
+ * Unknown whereabouts / desertion / unexcused absence count in the column of the absent, the rest in the column of the
+ * prevented. `undefined`: the status has no column.
+ */
+function hkaiDesc(type: TypeKey, lists: UserLists | undefined, long: string, rows: string): string | undefined {
+  const col = typeHkOf(type, lists);
+  return col && (isAbsCol(col, lists) && ADIK_TYPES.includes(type) ? 'Απόντες: ' : 'Κωλυόμενοι: ') + long + ' ' + rows;
 }
 
 /**
@@ -266,8 +271,8 @@ export function planStatusChange(s: AppState, cmd0: StatusCmd, today?: ISODate):
           : 'Κωλυόμενος στη Δύναμη, όχι στην ΗΚΑΙ'
         : 'Μένει στους παρόντες: δεν μπαίνει στους κωλυόμενους',
     });
-  if (t.hkai && cmd.type !== 'PUN' && t.cat !== 'abs' && !isNote)
-    files.push({ fn: HK(), desc: hkaiGroup(t.hkai, cmd.type) + t.long + ' ' + rows(n) });
+  const hkDesc = hkaiDesc(cmd.type, lists, t.long, rows(n));
+  if (hkDesc && cmd.type !== 'PUN' && t.cat !== 'abs' && !isNote) files.push({ fn: HK(), desc: hkDesc });
   const keep = (x: Status) =>
     splitOut(x, cmd.from, outCutTo(s, cmd), () => '')
       .map((y) => rangeTxt(y.from, y.to))

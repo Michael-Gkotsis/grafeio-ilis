@@ -18,9 +18,22 @@ import { ESSO_SERIES, essoPersonTxt, nextEsso, parseEsso, type Esso } from '../e
 /** Month (1–12) each series enlists, from 2026: Α΄ February, Β΄ May, Γ΄ August, Δ΄ November. */
 export const ESSO_MONTH: Record<Esso['s'], number> = { Α: 2, Β: 5, Γ: 8, Δ: 11 };
 
+/** The enlist month of each series as set in Settings (`settings.essoMonth`); invalid or missing = `ESSO_MONTH`. */
+export type EssoMonths = Record<Esso['s'], number>;
+/** @decision Michael 18/11: the enlist month of each series is a setting. */
+export function essoMonthsOf(st?: Pick<Settings, 'essoMonth'> | null): EssoMonths {
+  const o = st?.essoMonth;
+  if (!o) return ESSO_MONTH;
+  const r = { ...ESSO_MONTH };
+  for (const s of ESSO_SERIES) {
+    const v = o[s];
+    if (Number.isInteger(v) && v! >= 1 && v! <= 12) r[s] = v!;
+  }
+  return r;
+}
 /** Year and month (1–12) a series is discharged: the enlist month + `months` (12, or 9 for Thrace, the islands…). */
-export function essoDischarge(e: Esso, months = 12): { y: number; m: number } {
-  const t = e.y * 12 + (ESSO_MONTH[e.s] - 1) + months;
+export function essoDischarge(e: Esso, months = 12, em: EssoMonths = ESSO_MONTH): { y: number; m: number } {
+  const t = e.y * 12 + (em[e.s] - 1) + months;
   return { y: Math.floor(t / 12), m: (t % 12) + 1 };
 }
 /** «Αύγουστος 2027». */
@@ -43,11 +56,13 @@ export const essoKeyOf = (p: Pick<Person, 'essos'>): string => {
 const eKey = (e: Esso) => e.y * 4 + ESSO_SERIES.indexOf(e.s);
 
 /** The series that started last until `today`; before February, the Δ΄ of the year before. */
-export function seasonEsso(today: ISODate): Esso {
+export function seasonEsso(today: ISODate, em: EssoMonths = ESSO_MONTH): Esso {
   const y = +today.slice(0, 4);
   const m = +today.slice(5, 7);
-  const s = [...ESSO_SERIES].reverse().find((x) => ESSO_MONTH[x] <= m);
-  return s ? { s, y } : { s: 'Δ', y: y - 1 };
+  // from the biggest month down; the order of the series breaks a tie
+  const by = [...ESSO_SERIES].sort((a, b) => em[b] - em[a] || ESSO_SERIES.indexOf(b) - ESSO_SERIES.indexOf(a));
+  for (const s of by) if (em[s] <= m) return { s, y };
+  return { s: by[0], y: y - 1 };
 }
 
 /** One ΕΣΣΟ of the people, with how many are in strength and how many are out. */
@@ -72,9 +87,9 @@ export function essoRows(people: Person[]): EssoRow[] {
   return [...m.values()].sort((a, b) => eKey(a.esso) - eKey(b.esso));
 }
 /** ΕΣΣΟ choices of a new soldier: the ones the people have, plus the current series and the next 2; newest first. */
-export function essoChoices(people: Person[], today: ISODate): string[] {
+export function essoChoices(people: Person[], today: ISODate, em: EssoMonths = ESSO_MONTH): string[] {
   const set = new Map<number, Esso>(essoRows(people).map((r) => [eKey(r.esso), r.esso]));
-  let e = seasonEsso(today);
+  let e = seasonEsso(today, em);
   set.set(eKey(e), e);
   for (let i = 0; i < 2; i++) {
     e = nextEsso(e, today);
@@ -83,9 +98,9 @@ export function essoChoices(people: Person[], today: ISODate): string[] {
   return [...set.values()].sort((a, b) => eKey(b) - eKey(a)).map(essoPersonTxt);
 }
 /** Default ΕΣΣΟ of a new soldier: the newest one the people have, else the current series of the calendar. */
-export function defaultEsso(people: Person[], today: ISODate): string {
+export function defaultEsso(people: Person[], today: ISODate, em: EssoMonths = ESSO_MONTH): string {
   const r = essoRows(people);
-  return r.length ? r[r.length - 1].txt : essoPersonTxt(seasonEsso(today));
+  return r.length ? r[r.length - 1].txt : essoPersonTxt(seasonEsso(today, em));
 }
 
 /**
@@ -93,7 +108,7 @@ export function defaultEsso(people: Person[], today: ISODate): string {
  * frequent one of the people in strength.
  */
 export const newEssoOf = (settings: Settings, people: Person[], today: ISODate): string =>
-  isUnit(settings) ? defaultEsso(people, today) : settings.essos ? essoPersonTxt(settings.essos) : currentEssos(people);
+  isUnit(settings) ? defaultEsso(people, today, essoMonthsOf(settings)) : settings.essos ? essoPersonTxt(settings.essos) : currentEssos(people);
 
 /** One sub-unit (λόχος / ίλη) with how many in strength belong to it. */
 export interface SubRow {
@@ -118,9 +133,12 @@ export const SUB_CHIPS_MAX = 6;
 export const subKeyOf = (p: Pick<Person, 'sub'>): string => itemKey(p.sub || '');
 
 /** About when a person is discharged: 12 months from the enlistment of their ΕΣΣΟ, or 9 when the card says so. */
-export function personDischarge(p: Pick<Person, 'essos' | 'serve'>): { y: number; m: number } | null {
+export function personDischarge(
+  p: Pick<Person, 'essos' | 'serve'>,
+  em: EssoMonths = ESSO_MONTH,
+): { y: number; m: number } | null {
   const e = parseEsso(p.essos);
-  return e ? essoDischarge(e, p.serve === 9 ? 9 : 12) : null;
+  return e ? essoDischarge(e, p.serve === 9 ? 9 : 12, em) : null;
 }
 
 /** A move that waits, with its person. */

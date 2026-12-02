@@ -25,7 +25,8 @@ export type ListId =
   | 'weaponTypes'
   | 'weaponOut'
   | 'subUnits'
-  | 'religions';
+  | 'religions'
+  | 'moveWhys';
 // hk: «ΗΚΑΙ» row where the rank counts · col: «ΗΚΑΙ» column (leave, cadre absence; empty = in the list only)
 // acc: how the penalty is written in the text («με δύο (02) ημέρες …») · max: maximum days (a warning)
 // like: base medical type (ΕΑ/ΕΥ/ΕΟ/ΕΑΡΒ): in the «ΗΚΑΙ» only ΕΥ counts; duties and out are in the Καταστάσεις table.
@@ -75,6 +76,12 @@ export type UserLists = Partial<Record<ListId, UserList>> & {
   hkCols?: HkColDef[];
   hkNames?: Record<string, string>;
   leaveText?: Record<string, LeaveText>;
+  /** «Κωδικός» in the Πρόγραμμα αδειών per cadre status (key = the status code, or the name of your own); missing = default. */
+  planCodes?: Record<string, string>;
+  /** «Στήλη ΗΚΑΙ για ΣΤΕΠ»: a prevented column; missing = nowhere (core/model/kol.ts `stepColOf`). */
+  stepCol?: string;
+  /** Another ΗΚΑΙ column for a base status (only those changed; missing = the one of `TYPES`, `typeHkOf`). */
+  typeCols?: Partial<Record<TypeKey, string>>;
 };
 /**
  * A user's own ΗΚΑΙ column (UserLists.hkCols, Michael 17/11). key = 'u1', 'u2'… (made by the app, stable, never a base

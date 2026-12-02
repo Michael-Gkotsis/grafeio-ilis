@@ -10,12 +10,12 @@
 import type { ISODate } from '../lib/dates';
 import { allBlocks } from './capability';
 import { postBy } from './posts';
-import { STEP_COL, kolHk } from '../model/kol';
+import { STEP_COL, kolHk, stepColOf } from '../model/kol';
 import type { UserLists } from '../model/lists';
 import type { Settings } from '../model/settings';
 import type { AppState } from '../model/state';
 import { type Status, TYPES } from '../model/status';
-import { svcAbsent, svcColOf, svcDefault } from '../people/hkRows';
+import { svcAbsent, svcColOf, svcDefault, typeHkOf } from '../people/hkRows';
 import { isAway, LEAVE_AWAY_NO_COL, LEAVE_NO_COL, leaveCol, leaveMode } from '../people/kinds';
 import { mins } from '../statuses/hours';
 
@@ -106,7 +106,7 @@ export function soldierCol(
   const lists = s.settings.lists;
   const abs = ss.find((x) => isAway(x, lists) && TYPES[x.type].hkai);
   if (abs) {
-    const lc = abs.type === 'LEAVE' ? leaveCol(abs.kind, lists) : TYPES[abs.type].hkai!;
+    const lc = abs.type === 'LEAVE' ? leaveCol(abs.kind, lists) : typeHkOf(abs.type, lists)!;
     if (lc === LEAVE_AWAY_NO_COL) noCol?.push(abs); // absent in the app, in no column (Michael, 3/11)
     return lc === LEAVE_NO_COL || lc === LEAVE_AWAY_NO_COL ? null : lc;
   }
@@ -117,15 +117,16 @@ export function soldierCol(
   // a duty outside the camp counts absent only when nothing else wins (absence above, κωλυόμενος, ΣΤΕΠ); otherwise as always.
   // The out / ΔΝ does not count in the ΗΚΑΙ
   const duty = dc ? (svcAbsent(dc.col, lists) && (kol || stepOn(ss, date, at)) ? dc.def : dc.col) : undefined;
+  const sc = stepColOf(lists, STEP_COL);
   return kc
     ? kc
-    : STEP_COL && stepOn(ss, date, at)
-      ? STEP_COL
+    : sc && stepOn(ss, date, at)
+      ? sc
       : duty
         ? duty
         : ss.find((x) => x.type === 'EY')
-          ? 'ey'
+          ? typeHkOf('EY', lists)!
           : ss.find((x) => x.type === 'PUN')
-            ? 'tim'
+            ? typeHkOf('PUN', lists)!
             : null;
 }

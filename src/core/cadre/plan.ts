@@ -53,6 +53,12 @@ const SHORT: Record<string, string> = {
   allh: 'ΑΠΟΣ',
   other: 'ΑΛΛ',
 };
+// The code you chose for a status (`lists.planCodes`); empty = the default one
+export const PLAN_CODE_MAX = 6;
+export const planCodeSet = (lists: Settings['lists'], id: string): string =>
+  upper(String(lists?.planCodes?.[id] || ''))
+    .replace(/\s+/g, '')
+    .slice(0, PLAN_CODE_MAX);
 // σύντομη μορφή δικού σου ονόματος: μία λέξη → τα 3 πρώτα γράμματα, περισσότερες → τα αρχικά (ως 3)
 export function shortOf(name: string): string {
   const w = upper(name)
@@ -86,7 +92,11 @@ function codeMap(lists: Settings['lists']): Map<string, string> {
     used.add(c);
     codes.set(id, c);
   };
-  for (const [id] of all) if (SHORT[id]) put(id, SHORT[id]);
+  for (const [id] of all) {
+    const c = planCodeSet(lists, id);
+    if (c) put(id, c); // the codes you set come first; two equal ones get a number (ΑΑ2…)
+  }
+  for (const [id] of all) if (SHORT[id] && !codes.has(id)) put(id, SHORT[id]);
   for (const [id, name] of all) if (!SHORT[id] && !codes.has(id)) put(id, shortOf(name));
   m = codes;
   codeIdx.set(key, m);
@@ -96,7 +106,7 @@ export function planCode(kind: string, settings: Pick<Settings, 'lists' | 'cadre
   const k = cadreAbsOf(kind, settings.lists);
   const base = k?.[0] || '';
   const name = k?.[1] || kind;
-  const code = (k && codeMap(settings.lists).get(k[0])) || SHORT[base] || shortOf(name);
+  const code = (k && codeMap(settings.lists).get(k[0])) || planCodeSet(settings.lists, base) || SHORT[base] || shortOf(name);
   const fam: PlanFam =
     base === 'ka'
       ? 'ka'
@@ -110,7 +120,8 @@ export function planCode(kind: string, settings: Pick<Settings, 'lists' | 'cadre
   return { code, fam, name };
 }
 // κωδικός ενός είδους άδειας (Κανονική → ΚΑ, ΑΜΔ → ΑΜΔ, δικό σου → σύντομο όνομα)
-export const quotaShort = (q: QuotaBal['quota']): string => SHORT[q.kinds[0]] || shortOf(q.name);
+export const quotaShort = (q: QuotaBal['quota'], lists?: Settings['lists']): string =>
+  planCodeSet(lists, q.kinds[0]) || SHORT[q.kinds[0]] || shortOf(q.name);
 
 // ---- ημέρες του μήνα ----
 export interface PlanDay {
@@ -244,7 +255,7 @@ export function leaveLeftText(
 ): { text: string; neg: boolean; tip: string } {
   const b = quotaBalances(s, cid, year);
   return {
-    text: b.map((x) => quotaShort(x.quota) + ' ' + num(x.left)).join(' · '),
+    text: b.map((x) => quotaShort(x.quota, s.settings.lists) + ' ' + num(x.left)).join(' · '),
     neg: b.some((x) => x.left < 0),
     tip: b.map((x) => x.quota.name + ': μένουν ' + num(x.left) + ' από ' + num(x.entitled)).join('\n'),
   };

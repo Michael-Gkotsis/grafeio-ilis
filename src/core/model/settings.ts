@@ -90,6 +90,8 @@ export interface Settings {
   mode?: 'centre' | 'unit';
   // the current ΕΣΣΟ (Settings › ΕΣΣΟ, «Νέα ΕΣΣΟ»); without it, the most common one of the people (esso.ts)
   essos?: Esso;
+  /** Unit mode: the month (1–12) each ΕΣΣΟ series enlists, only those changed; missing = ESSO_MONTH (unitMode.ts). */
+  essoMonth?: Partial<Record<'Α' | 'Β' | 'Γ' | 'Δ', number>>;
   // when the duty cycle starts (HH:MM, empty = 14:00): the duty day runs from then to the same hour next day
   dutyStart?: string;
   // outs Excel: 'cur' = current (default), 'all' = whole strength (old 'tab4' reads as 'all', isOutsAll); the last

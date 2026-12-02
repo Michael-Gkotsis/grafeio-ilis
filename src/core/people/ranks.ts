@@ -105,6 +105,11 @@ export function optionsOf(base: readonly string[], seen: Iterable<string | null 
   return [...base, ...extra.sort(collator.compare)];
 }
 
+/**
+ * The reasons of a strength move (unit mode): the fixed values written in `Move.why`; the Discharge and the Detachment
+ * know them by these.
+ */
+export const MOVE_WHYS = ['ΜΕΤΑΘΕΣΗ', 'ΑΠΟΣΠΑΣΗ', 'ΑΠΟΛΥΣΗ'];
 /** Base items of every list, by list id; the user's hide/add changes are layered on top by listRows. */
 export const LIST_BASE: Record<ListId, readonly string[]> = {
   soldierRanks: SOLDIER_RANKS,
@@ -120,6 +125,7 @@ export const LIST_BASE: Record<ListId, readonly string[]> = {
   weaponOut: WEAPON_OUT.map((x) => x[0]),
   subUnits: [], // «Λόχοι / Ίλες» of the unit: only the user's own (unit mode)
   religions: RELIGIONS,
+  moveWhys: MOVE_WHYS,
 };
 /** Greek screen name of every list (Λίστες screen). */
 export const LIST_NAME: Record<ListId, string> = {
@@ -136,6 +142,7 @@ export const LIST_NAME: Record<ListId, string> = {
   weaponOut: 'Λόγοι εξόδου όπλου',
   subUnits: 'Λόχοι / Ίλες',
   religions: 'Θρησκεύματα',
+  moveWhys: 'Λόγοι κίνησης',
 };
 /**
  * Same key for «Ε.Π.Ο.Π στρ» and «ΕΠΟΠ ΣΤΡ»: no accents, dots or double spaces, Latin look-alikes turned into Greek.
@@ -152,6 +159,7 @@ const UPPER: ListId[] = [
   'siUnarmed',
   'weaponTypes',
   'weaponOut',
+  'moveWhys',
 ];
 /** Display/storage form of a list item: trimmed, single spaces, capitals for the lists in UPPER. */
 export const itemName = (v: string, id: ListId = 'specs') => {
