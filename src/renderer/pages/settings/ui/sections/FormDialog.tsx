@@ -25,6 +25,13 @@ export interface FormDialogProps {
 
 type HkInfo = NonNullable<FormInfo['hkai']>;
 
+/** A cell like «B2»: only «2» or «B» is not enough. */
+const badCell = (v: string): boolean => !!v && !/^[A-Z]+[1-9]\d*$/.test(v);
+
+/** The map has a value that the export would refuse. */
+const badMapOf = (map: HkaiMap | null): boolean =>
+  !!map && (badCell(map.title) || badCell(map.date) || Object.values(map.cols).some((v) => !!v && !/^[A-Z]{1,3}$/.test(v)));
+
 /** The ΗΚΑΙ cell map: a row per rank, the title and date cells and a column per kind. */
 function hkaiMapFields(hk: HkInfo, map: HkaiMap, setMap: (m: HkaiMap) => void) {
   return (
@@ -66,6 +73,8 @@ function hkaiMapFields(hk: HkInfo, map: HkaiMap, setMap: (m: HkaiMap) => void) {
             <input
               className="ui-input"
               value={map.title}
+              aria-invalid={badCell(map.title) || undefined}
+              placeholder="π.χ. Β2"
               onChange={(e: ChangeEvent<HTMLInputElement>) =>
                 setMap({ ...map, title: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })
               }
@@ -76,6 +85,8 @@ function hkaiMapFields(hk: HkInfo, map: HkaiMap, setMap: (m: HkaiMap) => void) {
             <input
               className="ui-input"
               value={map.date}
+              aria-invalid={badCell(map.date) || undefined}
+              placeholder="π.χ. Β9"
               onChange={(e: ChangeEvent<HTMLInputElement>) =>
                 setMap({ ...map, date: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })
               }
@@ -128,6 +139,7 @@ export function FormDialog({ form, info: i, current, onClose, onSave, onMap }: F
   const [map, setMap] = useState<HkaiMap | null>(i.hkai ? i.hkai.map : null);
   const hk = i.hkai;
   const two = form === 'hkai' || form === 'outs';
+  const badMap = badMapOf(map);
   const save = () => onSave(formBindingOf(form, i, current, sheet, sheet2, map));
   return (
     <Dialog
@@ -140,7 +152,13 @@ export function FormDialog({ form, info: i, current, onClose, onSave, onMap }: F
           <Button variant="outline" onClick={onClose}>
             Άκυρο
           </Button>
-          <Button onClick={save}>Αποθήκευση</Button>
+          <Button
+            disabled={badMap}
+            why={badMap ? 'Γράψε κελί σαν Β2 στον Τίτλο και στον Τόπο/ημερομηνία, και γράμμα στήλης σαν Β' : undefined}
+            onClick={save}
+          >
+            Αποθήκευση
+          </Button>
         </>
       }
     >

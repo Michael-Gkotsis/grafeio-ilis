@@ -27,7 +27,7 @@ import { hkaiVeh } from '../../../core/assets/vehicles';
 import { reportOf } from '../../../shared/unit';
 import { seatMap, hkaiCounts, postBy } from '../../../shared/rules';
 import { Workbook, type Sheet } from '../excel/xlsx';
-import { HK_COLS, detectHkai, type HkaiMap } from '../../../shared/sources';
+import { HK_COLS, cleanHkaiCells, detectHkai, type HkaiMap } from '../../../shared/sources';
 import { hkOffText } from '../../../shared/cadre';
 import { mapHkBack, textCells } from '../../tplmap';
 import type { Sig } from '../../../shared/sigs';
@@ -113,6 +113,18 @@ async function adaptiveFirst(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpt
   const ad = await hkaiAdaptive(tpl, s, d, { front: opts.front, cells: opts.cells, sigs: opts.sigs });
   if (!ad) return null;
   return { name: fileNameOf(s.settings, 'hkai', d), data: ad.data, warnings: ad.warnings, ...(ad.sheet ? { sheet: ad.sheet } : {}) };
+}
+
+/** The cells the user saved, without the invalid ones; the invalid ones go to `warnings` (the form is still written). */
+function savedCells(cells: Partial<HkaiMap> | undefined, warnings: string[]): Partial<HkaiMap> | undefined {
+  const { cells: ok, bad } = cleanHkaiCells(cells);
+  if (bad.length)
+    warnings.push(
+      'Η αντιστοίχιση κελιών της ΗΚΑΙ έχει μη έγκυρες τιμές (' +
+        bad.join(', ') +
+        '): χρησιμοποιήθηκαν αυτές που βρέθηκαν μόνες τους. Διόρθωσέ τες στα Αρχεία Excel › Template.',
+    );
+  return ok;
 }
 
 /**
@@ -202,7 +214,8 @@ export async function fillHkai(
   if (!bkName) bkName = names.find((n) => n !== frName && det.get(n)!.found === 0) || frName;
   const fr = await wb.sheet(frName);
   const bk = await wb.sheet(bkName);
-  const c = opts.cells;
+  const warnings: string[] = [];
+  const c = savedCells(opts.cells, warnings);
   const m0 = opts.map || det.get(frName)!.map;
   const m: HkaiMap = {
     title: c?.title || m0.title,
@@ -211,7 +224,6 @@ export async function fillHkai(
     cols: { ...m0.cols, ...(c?.cols || {}) },
   };
   const pm = seatMap(s);
-  const warnings: string[] = [];
   const hk = hkaiCounts(s, d);
   const ownCols = addHkCols(fr, m, hkColsOf(s.settings.lists), s, warnings, wb); // own columns first, so the new rows get them too
   const R = hkRowsOf(s.settings.lists);
