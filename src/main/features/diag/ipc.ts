@@ -15,7 +15,7 @@ import fs from 'fs';
 import path from 'path';
 import { app, dialog } from 'electron';
 import { listBackups } from '../../shared/db';
-import { copyImages } from '../../shared/images';
+import { copyImages, copyTemplates } from '../../shared/images';
 import { writeJson } from '../../files';
 import { workerUp } from '../../offload';
 import { nowHM, today } from '../../../shared/dates';
@@ -32,6 +32,20 @@ export type DiagDeps = {
   /** Milliseconds from `T0` (top of main.ts) to `ready` (set after `createWindow`); 0-based, read on every call. */
   startupMs: () => number;
 };
+
+/** The header pictures and the form templates of other units go to the USB (those missing or changed); a failure only logs. */
+function copyExtras(dir: string) {
+  try {
+    copyImages(DATA, dir);
+  } catch (e) {
+    console.error('eikones', e);
+  }
+  try {
+    copyTemplates(DATA, dir);
+  } catch (e) {
+    console.error('πρότυπα εντύπων', e);
+  }
+}
 
 /**
  * Registers `diag`, `setGpu` and `usbCopy`.
@@ -87,12 +101,7 @@ export function registerDiagIpc({ startupMs }: DiagDeps) {
         return { ok: false, error: 'Το αντίγραφο δεν γράφτηκε σωστά (' + bad + '). Δοκίμασε άλλο USB.' };
       }
       for (const b of listBackups(dir).slice(USB_KEEP)) fs.rmSync(path.join(dir, b.name), { force: true });
-      // the pictures of the headers (only those missing)
-      try {
-        copyImages(DATA, dir);
-      } catch (e) {
-        console.error('eikones', e);
-      }
+      copyExtras(dir);
       const day = today();
       writeMeta({ lastUsb: day, usbDir: chosen });
       store.addAudit(

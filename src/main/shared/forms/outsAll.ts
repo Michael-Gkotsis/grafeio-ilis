@@ -8,7 +8,8 @@
 // Why: called by fillOuts when the setting asks for the whole force; it moved verbatim from src/main/exports.ts (Phase
 //   4.9a).
 // Covering test: test/outs-all.test.ts and the golden hashes of `npm run bench:golden`.
-import { dmy, type ISODate } from '../../../shared/dates';
+import type { ISODate } from '../../../shared/dates';
+import { fileNameOf } from '../../../shared/fileNames';
 import type { AppState } from '../../../shared/domain';
 import { dayBook } from '../../../shared/outsDay';
 import { type Workbook, sheetSafe } from '../excel/xlsx';
@@ -57,7 +58,7 @@ export async function fillOutsAll(
 ): Promise<ExportResult> {
   const place = s.settings.place;
   const [loc, stay0] = await outsPlaces(wb, want, place, DYN);
-  const name = 'ΕΞΟΔΟΥΧΟΙ-ΔΥΝΑΜΗ ' + dmy(d).replace(/\//g, '-') + '.xlsx';
+  const name = fileNameOf(s.settings, 'outs', d); // Ρυθμίσεις › Ονόματα αρχείων; default «ΕΞΟΔΟΥΧΟΙ-ΔΥΝΑΜΗ ηη-μμ-εεεε.xlsx»
   const freeName = () => {
     let n = sheetSafe(DYN),
       i = 2;

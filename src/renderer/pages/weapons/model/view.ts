@@ -8,7 +8,6 @@
 //   it is testable without a render.
 // Covering test: test/weapons-page-view.test.ts.
 import { rkShort } from '../../../entities/person';
-import { armWhen, hmOf } from '../../../../shared/armed';
 import { dm, dmy } from '../../../../shared/dates';
 import type { Person, Settings } from '../../../../shared/domain';
 import { shortName, unitOf } from '../../../../shared/domain';
@@ -35,6 +34,7 @@ import {
   type WeaponFilter,
   type WeaponInfo,
 } from '../../../../shared/weapons';
+import { dutyNotes, type WeaponNote } from './dutyNotes';
 import { personMatch, statusHint, type StatusHint } from '../../../../shared/weaponView';
 import type { Status } from '../../../../shared/domain';
 
@@ -53,12 +53,7 @@ export const LBL: Record<WeaponField, string> = {
   wpos: 'Θέση όπλου',
 };
 
-/** One remark of a row: tone of the badge, its text and the tooltip. */
-export interface WeaponNote {
-  tone: string;
-  text: string;
-  tip: string;
-}
+export type { WeaponNote };
 
 /** The remarks of a row before they become badges. */
 export interface WeaponNotes {
@@ -105,38 +100,6 @@ function numberNotes(p: Person, info: WeaponInfo, lists: Lists): WeaponNote[] {
       text: 'Χωρίς θέση',
       tip: 'Έχει οπλοβαστό (' + normRack(p.rack) + ') αλλά όχι θέση: γράψε τη Θέση',
     });
-  return items;
-}
-
-/** Remarks about armed duties: armed without a weapon (also before the number starts), and holding a post weapon. */
-function dutyNotes(p: Person, info: WeaponInfo, pm: Map<number, Person>): WeaponNote[] {
-  const items: WeaponNote[] = [];
-  // Armed duty without a weapon, also before the number starts, so there is time to hand one out (Michael, 24/10).
-  const soon = info.arm.next.get(p.id);
-  if (!weaponKey(p.weapon) && p.active && (isOut(info, p.id) || soon))
-    items.push({
-      tone: 'bad',
-      text: 'Ένοπλη χωρίς όπλο',
-      tip:
-        'Ένοπλη υπηρεσία (' +
-        (info.out.get(p.id) || info.away.get(p.id) || (soon ? soon.label + ' ' + armWhen(soon) : '')) +
-        ') χωρίς αριθμό όπλου',
-    });
-  const hold = info.arm.holding.get(p.id);
-  if (hold) {
-    const owner = pm.get(hold.owner);
-    items.push({
-      tone: 'info',
-      text: 'Κρατά όπλο θέσης',
-      tip:
-        'Κρατά το όπλο της θέσης (' +
-        hold.label +
-        ') του ' +
-        (owner ? rkShort(owner) : '—') +
-        ' ως τις ' +
-        hmOf(hold.in),
-    });
-  }
   return items;
 }
 

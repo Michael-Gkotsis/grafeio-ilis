@@ -14,6 +14,7 @@ import { SigEditor } from '../../../../features/sigs-edit';
 import { Button, Card, Select, type ValueEvent } from '../../../../shared/ui';
 import { formOptionText, movedAny, sigLabelOf, sigsNoteTail } from '../../model/sigsView';
 import { useSigs } from '../../model/useSigs';
+import { OutsAdik } from './OutsAdik';
 import { OutsSig2 } from './OutsSig2';
 
 type SigsModel = ReturnType<typeof useSigs>;
@@ -125,6 +126,7 @@ export function SigsCard() {
       </p>
       <SigEditor value={list} onChange={setList} id={'sg-' + form} />
       {form === 'outs' && isOutsAll(state.settings) && <OutsSig2 />}
+      {form === 'outs' && isOutsAll(state.settings) && <OutsAdik />}
       {headerSide(m)}
       {toolbar(m)}
       {lay && lf && (

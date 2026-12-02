@@ -10,13 +10,14 @@
 //   statusesFrom, dayTimes): one source.
 //   Α. go out today (were inside): A1 ΔΝ, A2 outs, A3 leave today
 //   Β. already out (left before): B1 leave, B2 hospital, B3 ΔΝ/out since yesterday that did not return,
-//     B4 duty outside the camp (BlockDef.hkCol in an absent column, Michael 17/11)
+//     B4 duty outside the camp (BlockDef.hkCol in an absent column, Michael 17/11), B5 Άγνοια/Λιποταξία/Αδικαιολόγητη
+//     απουσία (or another group Β of the user's choice, settings.outsAdik)
 //   Γ. stay in tonight: G1 duty, G2 penalty, G3 ΣΤΕΠ/blocked/medical, G4 return today and stay, G5 did not go out
 // Covering tests: test/outs-day.test.ts, test/outs-combos.test.ts, test/outs-all.test.ts,
 //   test/strength-consistency.test.ts.
 import type { ISODate } from '../lib/dates';
 import { addDays, dm } from '../lib/dates';
-import { TYPES, type Status } from '../model/status';
+import { ADIK_TYPES, TYPES, adikGroupOf, type Status } from '../model/status';
 import type { AppState } from '../model/state';
 import type { Person } from '../model/person';
 import { mins } from '../statuses/hours';
@@ -35,7 +36,7 @@ import { dutyAt } from './weekend';
 import { upper } from '../lib/text';
 
 /** The groups: Α (go out today), Β (already out), Γ (stay in tonight). */
-export type DayGroup = 'A1' | 'A2' | 'A3' | 'B1' | 'B2' | 'B3' | 'B4' | 'G1' | 'G2' | 'G3' | 'G4' | 'G5';
+export type DayGroup = 'A1' | 'A2' | 'A3' | 'B1' | 'B2' | 'B3' | 'B4' | 'B5' | 'G1' | 'G2' | 'G3' | 'G4' | 'G5';
 /**
  * One person of the day. `st`: the out/ΔΝ of the day (otherwise the leave, or the out/ΔΝ that still holds him out);
  * `lv`: the leave/hospital of the day; `warn`: ΠΡΟΣΟΧΗ for the office.
@@ -58,6 +59,7 @@ export const DAY_GROUPS: [DayGroup, 'A' | 'B' | 'G', string][] = [
   ['B2', 'B', 'ΝΟΣΟΚΟΜΕΙΟ'],
   ['B3', 'B', 'ΔΝ ΑΠΟ ΧΘΕΣ / ΔΕΝ ΓΥΡΙΣΑΝ'],
   ['B4', 'B', 'ΥΠΗΡΕΣΙΑ ΕΚΤΟΣ ΣΤΡΑΤΟΠΕΔΟΥ'],
+  ['B5', 'B', 'ΑΓΝΟΙΑ / ΛΙΠΟΤΑΞΙΑ / ΑΔΙΚ. ΑΠΟΥΣΙΑ'],
   ['G1', 'G', 'ΥΠΗΡΕΣΙΑ'],
   ['G2', 'G', 'ΠΟΙΝΗ'],
   ['G3', 'G', 'ΣΤΕΠ / ΚΩΛΥΟΜΕΝΟΙ / ΙΑΤΡΙΚΑ'],
@@ -69,7 +71,23 @@ const isOut = (x: Status) => TYPES[x.type].cat === 'out';
 const back = (s: AppState, pid: number, x: ISODate) =>
   returnOf(s, pid, x) ?? leaveEnd(s, pid, x, awayOn(s, pid, x))?.r ?? null;
 
-// B4: duty outside the camp is absent at the out time, like in the strength (strengthOf, same function `svcAwayOf`)
+// Άγνοια/Λιποταξία/Αδικαιολόγητη απουσία are never «leave today»: they go to the group the office chose (default B5)
+const leaveGrp = (s: AppState, nos: boolean, atT: Status[]) => {
+  const ad = nos ? undefined : atT.find((x) => ADIK_TYPES.includes(x.type));
+  return { g: nos ? 'B2' : ad ? adikGroupOf(s.settings, ad.type) : ('B1' as DayGroup), ad };
+};
+// on duty: B4 when it is outside the camp (absent at the out time, like in the strength: same function `svcAwayOf`), else G1
+// (the duty counts above a correction, but the office must know)
+const dutyRow = (
+  s: AppState,
+  d: ISODate,
+  T: number,
+  pid: number,
+  dmap: ReturnType<typeof dutyColsOn> | null,
+): [DayGroup, null, string, Partial<DayRow>] =>
+  dmap && svcAwayOf(s, statusesAt(s, pid, d, T), dmap.get(pid), d, T)
+    ? ['B4', null, 'υπηρεσία εκτός στρατοπέδου', {}]
+    : ['G1', null, '', stillOut({ ...s, guards: {} }, pid, d) ? { warn: 'ΠΡΟΣΟΧΗ: Η ΔΙΟΡΘΩΣΗ ΛΕΕΙ ΕΞΩ' } : {}];
 // held out: a correction «returns later/does not return», or a ΔΝ whose return is not declared yet
 const heldOut = (s: AppState, pid: number, d: ISODate, T: number) =>
   stillOut(s, pid, d) ||
@@ -107,7 +125,8 @@ export function dayBook(s: AppState, d: ISODate): DayRow[] {
           R(o.type === 'DN' ? 'A1' : 'A2', r, 'τέλος άδειας + έξοδος', { st: o, lv: lv[0], ...duty() });
           continue;
         }
-        R(lv.some((x) => x.type === 'NOS') ? 'B2' : 'B1', r, 'άδεια + έξοδος', { st: o, lv: lv[0] });
+        const lg = leaveGrp(s, lv.some((x) => x.type === 'NOS'), atT);
+        R(lg.g, r, 'άδεια + έξοδος', { st: o, lv: lg.ad || lv[0] });
         continue;
       }
       if (!atT.length) {
@@ -126,7 +145,8 @@ export function dayBook(s: AppState, d: ISODate): DayRow[] {
       // continues from yesterday: a ΔΝ/out that did not return, or another leave that ends after yesterday's
       const contFromOut = !!yb && !yb.leaveAt && (!!yb.open || !!yb.pending || yb.day > d);
       const contFromLeave = yAway.some((x) => !isOut(x) && x.to > y);
-      if (l.from === d && !contFromOut && !contFromLeave) {
+      const lg = leaveGrp(s, l.type === 'NOS', atT);
+      if (l.from === d && !contFromOut && !contFromLeave && !lg.ad) {
         R('A3', r, '', { lv: l });
         continue;
       }
@@ -134,7 +154,7 @@ export function dayBook(s: AppState, d: ISODate): DayRow[] {
         R('G4', r, 'γυρνά απόψε', { lv: l });
         continue;
       }
-      R(l.type === 'NOS' ? 'B2' : 'B1', r, '', { lv: l });
+      R(lg.g, r, '', { lv: lg.ad || l });
       continue;
     }
     if (outs.length) {
@@ -154,12 +174,7 @@ export function dayBook(s: AppState, d: ISODate): DayRow[] {
       continue;
     }
     if (post) {
-      if (dmap && svcAwayOf(s, statusesAt(s, p.id, d, T), dmap.get(p.id), d, T)) {
-        R('B4', null, 'υπηρεσία εκτός στρατοπέδου');
-        continue;
-      }
-      // the duty counts above the correction, but the office must know
-      R('G1', null, '', stillOut({ ...s, guards: {} }, p.id, d) ? { warn: 'ΠΡΟΣΟΧΗ: Η ΔΙΟΡΘΩΣΗ ΛΕΕΙ ΕΞΩ' } : {});
+      R(...dutyRow(s, d, T, p.id, dmap));
       continue;
     }
     const ss = statusesFrom(live(s), p.id, d, T);

@@ -12,6 +12,7 @@ import type { ISODate } from '../lib/dates';
 import type { FormBinding, FormKind, ListKind, SourceBinding } from './bindings';
 import type { Esso, ImerSettings, Layout, LayoutForm, Sig, SigForm } from './documents';
 import type { UserLists } from './lists';
+import type { AdikGroup } from './status';
 import type { Report, RepTpl } from './reportTypes';
 import { DEFAULT_BLOCKS, DEFAULT_BLOCKS_SPEN } from './defaultBlocks';
 import type { BlockDef, Phase, PhaseDef } from './duty';
@@ -97,6 +98,8 @@ export interface Settings {
   // outs «Όλη η δύναμη», page 2 (ΔΥΝΑΜΗ): 'same' = same signatures as page 1 (default), 'none' = none, 'own' = its own
   // list (outsSigs2)
   outsSig2?: 'same' | 'none' | 'own';
+  // outs «Όλη η δύναμη»: the group Β of the ΔΥΝΑΜΗ each status AGN, LIP, ADK goes to; missing = B5
+  outsAdik?: Partial<Record<string, AdikGroup>>;
   outsSigs2?: Sig[]; // the signatures of page 2 when outsSig2 = 'own' (empty = as the signatures of the outs)
   // true: header top left and date top right (old layout); empty = date left, header right (layout.ts swapHeadDate);
   // the «ΗΚΑΙ» never changes (header left)
