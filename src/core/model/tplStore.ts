@@ -82,6 +82,20 @@ export interface ListProfile {
   who?: Record<string, string>;
   sheets?: string[];
 }
+/** The role the user gave to a sheet of another unit's roster file (the master sheet is `RosterProfile.sheet`). */
+export type RosterRole = 'abs' | 'pres' | 'summary' | 'skip';
+/** The roster file of ANOTHER unit (kind 'roster'): only what the user chose; the rest is found again each time. */
+export interface RosterProfile {
+  sheet: string;
+  cols: Record<string, string>;
+  ignore: string[];
+  order?: 'last-first' | 'first-last';
+  roles: Record<string, RosterRole>;
+  refill: string[];
+  status: Record<string, string>;
+  subs: Record<string, string>;
+  ranks: Record<string, 'cadre' | 'soldier'>;
+}
 export interface TplProfile {
   v: number;
   id: string;
@@ -94,6 +108,7 @@ export interface TplProfile {
   rules?: HkRulesStore; // the unit's own columns/rows mapped to counting rules (hkRules.ts); until mapped they are warnings and never written
   back?: { num?: 'arabic' | 'greek'; date?: 'hk' | 'slash' | 'slash4'; line?: 'app' | 'person'; accepted?: string[] }; // the back side: format of a line, and the section words the user accepted as a proposal
   ignoreWords?: string[]; // words of the data sheet the user chose to ignore (phraseKey), kept between sessions
+  ros?: RosterProfile; // kind 'roster': the unit's own roster file (core/excel-in/rosterUnit.ts)
   duty?: DutyProfile; // kind 'duties': the unit's code vocabulary and the columns the user chose
   lst?: ListProfile; // kinds services / outs / rooms: the unit's own list layouts (see ListProfile)
   ours?: Record<string, string>; // cells the safe writer filled: 'sheet|r:c' -> the text written (a cell that still holds it may be overwritten)
@@ -143,10 +158,32 @@ function cleanDuty(d: { codes: Record<string, unknown>; cols?: unknown }): DutyP
   return { codes, ...(Object.keys(cols).length ? { cols } : {}) };
 }
 
+const strs = (o: unknown): Record<string, string> =>
+  isObj(o) ? (Object.fromEntries(Object.entries(o).filter(([, v]) => str(v))) as Record<string, string>) : {};
+
+// The roster of another unit: only strings and the known roles survive
+function cleanRos(x: Record<string, unknown>): RosterProfile {
+  const roles = Object.fromEntries(
+    Object.entries(strs(x.roles)).filter(([, v]) => ['abs', 'pres', 'summary', 'skip'].includes(v)),
+  ) as Record<string, RosterRole>;
+  const ranks = Object.fromEntries(
+    Object.entries(strs(x.ranks)).filter(([, v]) => v === 'cadre' || v === 'soldier'),
+  ) as Record<string, 'cadre' | 'soldier'>;
+  return {
+    sheet: x.sheet as string,
+    cols: strs(x.cols),
+    ignore: Array.isArray(x.ignore) ? x.ignore.filter(str) : [],
+    ...(x.order === 'last-first' || x.order === 'first-last' ? { order: x.order } : {}),
+    roles,
+    refill: Array.isArray(x.refill) ? x.refill.filter(str) : [],
+    status: strs(x.status),
+    subs: strs(x.subs),
+    ranks,
+  };
+}
+
 // The list layouts: only strings and whole non-negative column numbers survive
 function cleanLst(x: Record<string, unknown>): ListProfile {
-  const strs = (o: unknown): Record<string, string> =>
-    isObj(o) ? (Object.fromEntries(Object.entries(o).filter(([, v]) => str(v))) as Record<string, string>) : {};
   const posts = strs(x.posts);
   const who = strs(x.who);
   const cols = isObj(x.cols)
@@ -195,6 +232,7 @@ export function sanitizeProfiles(x: unknown): TplProfile[] {
       ...(isObj(p.back) ? { back: cleanBack(p.back) } : {}),
       ...(Array.isArray(p.ignoreWords) ? { ignoreWords: p.ignoreWords.filter((x): x is string => typeof x === 'string') } : {}),
       ...(isDuty(p.duty) ? { duty: cleanDuty(p.duty) } : {}),
+      ...(isObj(p.ros) && typeof p.ros.sheet === 'string' ? { ros: cleanRos(p.ros) } : {}),
       ...(isObj(p.lst) && typeof p.lst.sheet === 'string' ? { lst: cleanLst(p.lst) } : {}),
       ...(isObj(p.ours)
         ? {

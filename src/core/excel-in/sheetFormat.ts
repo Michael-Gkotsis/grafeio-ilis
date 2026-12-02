@@ -42,6 +42,7 @@ export function timeCols(
   s: AppState,
   today: ISODate,
 ): { b: SourceBinding; head: { r: number; c: number; v: string }[] } {
+  if (b.own) return { b, head: [] }; // a roster of another unit keeps its own columns: nothing is added (#372)
   const timed = isStatusKind(kind) && TIME_KINDS.includes(kind);
   const want = timed ? wanted(kind as StatusKind, s, b, today) : [];
   // hours: when some record has a time; direction (leave only): when some leave has a direction

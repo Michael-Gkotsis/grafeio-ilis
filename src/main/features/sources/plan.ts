@@ -29,7 +29,6 @@ import {
   dutiesBinding,
   dutiesSheet,
   isStatusKind,
-  planSource,
   rowName,
   sheetHost,
   stepRows,
@@ -50,6 +49,7 @@ import { notReports, sheetOf } from './book';
 import { notify } from './status';
 import { newStem, safeName } from '../../../shared/fileNames';
 import { isUnit } from '../../../core/model/mode';
+import { planSourceOwn } from '../../../core/excel-in/rosterUnitWrite';
 
 // Where a new kind is made: as a sheet in the Δυναμολόγιο (as in the Ίλη's file), if it is set, exists and the
 // app writes there; otherwise a separate file in the kind's folder. If the Δυναμολόγιο already has a table of this
@@ -171,7 +171,7 @@ export async function planOut(kind: ListKind): Promise<WritePreview | { ok: fals
         ...tc1.head.map((h) => ({ ...h, why: 'για όσους δεν κάνουν αυτή την υπηρεσία' })),
       ],
     };
-    const plan = planSource(kind, had ? sheet : null, b, store.state, srcMeta.get(kind), today());
+    const plan = planSourceOwn(kind, had ? sheet : null, b, store.state, srcMeta.get(kind), today(), book ? book.sheets : []);
     const steps = plan.inserts || [],
       sheet2 = steps.length ? withRows(sheet, steps) : sheet;
     const lines = describeSets(

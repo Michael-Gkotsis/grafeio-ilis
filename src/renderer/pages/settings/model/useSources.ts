@@ -16,6 +16,7 @@ export type Layer =
   | { kind: 'match'; book: SourceBook }
   | { kind: 'map'; list: ListKind; book: SourceBook; b: SourceBinding; back?: Layer }
   | { kind: 'dutymap'; book: SourceBook; b: SourceBinding }
+  | { kind: 'rostermap'; book: SourceBook; b: SourceBinding }
   | { kind: 'import'; list: StatusKind; book: SourceBook; b: SourceBinding }
   | { kind: 'sheet'; list: ListKind; book: SourceBook; b: SourceBinding }
   | { kind: 'people'; pv: ImportPreview }
@@ -75,6 +76,17 @@ async function mapDuties(env: Env) {
     return;
   }
   setLayer({ kind: 'dutymap', book: r, b: r.binding || sources.duties! });
+}
+
+/** «Αντιστοίχιση…» of the personnel: open the mapping of the roster of another unit with the binding as it is now. */
+async function mapRoster(env: Env) {
+  const { toast, setLayer, sources } = env;
+  const r = await window.api.srcRead('people');
+  if (!r.ok) {
+    toast({ text: r.error });
+    return;
+  }
+  setLayer({ kind: 'rostermap', book: r, b: r.binding || sources.people! });
 }
 
 /**
@@ -167,6 +179,7 @@ export function useSources() {
     pick: (kind: ListKind | null) => pickFile(env, kind),
     edit: (kind: ListKind) => editBinding(env, kind),
     mapDuties: () => mapDuties(env),
+    mapRoster: () => mapRoster(env),
     read: (kind: ListKind, fresh?: SourceBinding, book?: SourceBook) => readSource(env, kind, fresh, book),
     // a separate file asks first for its name (optional); a sheet in the Δυναμολόγιο is made at once
     newFile: (kind: ListKind) => {

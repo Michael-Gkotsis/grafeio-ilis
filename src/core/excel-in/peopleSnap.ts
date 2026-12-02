@@ -146,6 +146,7 @@ export interface FullPlan extends SourcePlan {
   deletes?: number[];
   fresh?: number[];
   gone?: PersonSnap[]; // only the personnel (planPeopleWrite)
+  other?: { sheet: string; r: number; c: number; v: WVal }[]; // roster of another unit: cells in other sheets (lists of absent / present)
   extra?: Extra[];
   merges?: Span[]; // new roster: the room totals below the table
   base?: Record<string, string>;

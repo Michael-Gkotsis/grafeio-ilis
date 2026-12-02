@@ -26,6 +26,7 @@ import {
   type StatusKind,
 } from '../../../shared/sources';
 import { unresolvedCodes } from '../../../core/excel-in/dutyGrid';
+import { rosterNeeds } from '../../../core/excel-in/rosterUnitModel';
 import { bindingOf, moveBinding, srcMeta, stampNow } from '../../app/bindings';
 import { autoTimer, dirty, setAutoTimer, store, win } from '../../app/state';
 import { bookNow, locateCheck, readBook, syncStamp, tableState } from '../../sources';
@@ -51,6 +52,16 @@ async function dutyFacts(kind: ListKind, b: SourceBinding, exists: boolean) {
     /* try again later */
   }
   return out;
+}
+/** Personnel only: how many things in the file the app's own roster reader would get wrong (the button «Αντιστοίχιση…»); 0 for a file already mapped (`b.own`). */
+async function rosterFacts(kind: ListKind, b: SourceBinding, exists: boolean): Promise<number> {
+  if (kind !== 'people' || !exists) return 0;
+  try {
+    const bk = await bookNow(b.file);
+    return bk && !b.own ? rosterNeeds(bk.sheets, store.state.settings) : 0;
+  } catch {
+    return 0; /* try again later */
+  }
 }
 async function sourceStatus(): Promise<SourceStatus[]> {
   const metas = srcMeta.all();
@@ -89,6 +100,7 @@ async function sourceStatus(): Promise<SourceStatus[]> {
       }
     }
     const { month, dutyNeeds } = await dutyFacts(kind, bindingOf(kind) || b, t.exists);
+    const rosterNeed = await rosterFacts(kind, bindingOf(kind) || b, t.exists);
     out.push({
       kind,
       file: b.file,
@@ -103,6 +115,7 @@ async function sourceStatus(): Promise<SourceStatus[]> {
       month,
       ...(loc.need ? { remap: loc.need } : {}),
       ...(dutyNeeds ? { dutyNeeds } : {}),
+      ...(rosterNeed ? { rosterNeeds: rosterNeed } : {}),
     });
   }
   return out;

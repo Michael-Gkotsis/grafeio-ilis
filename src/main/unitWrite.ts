@@ -2,19 +2,71 @@
 //
 // Purpose: `putUnitSets` writes the planned cells through the safe writer, only inside the day cells of the people;
 //   `movedBinding` finds the table again after rows or columns moved (the grid of another unit follows its shape);
-//   `resultOf` is the count part of a write result.
-// Does NOT: plan what is written (core/excel-in/dutyCheckBack.ts) or open the file (main/sources.ts).
-// Owner layer: main (Node: needs the Workbook). Why: ported from main (#370); `applyKind` and `src/main/sources.ts`
-//   are over the size limit and may not grow, so the new code lives here.
-// Covering test: test/duty-unit-grid.test.ts.
+//   `resultOf` is the count part of a write result. For the roster of another unit: `planForKind` (the plan, with the
+//   sheets of the lists to refill), `putOwnSets` (the safe write of its cells) and `totalsFor` (the totals below the table).
+// Does NOT: plan what is written (core/excel-in/dutyCheckBack.ts, rosterUnitWrite.ts) or open the file (main/sources.ts).
+// Owner layer: main (Node: needs the Workbook). Why: ported from main (#370, #372); `applyKind` and
+//   `src/main/sources.ts` are over the size limit and may not grow, so the new code lives here.
+// Covering tests: test/duty-unit-grid.test.ts, test/roster-unit.test.ts.
 import type { SourceBinding, ListKind } from '../core/model/bindings';
 import { dutyDays } from '../core/excel-in/columns';
 import { relocateUnit } from '../core/excel-in/dutyGrid';
 import type { RawSheet } from '../core/excel-in/roster';
 import { tableRows } from '../core/excel-in/tableRows';
 import type { SourcePlan } from '../core/excel-in/writeCells';
-import { safeWrite } from './safeWrite';
+import type { FullPlan } from '../core/excel-in/peopleSnap';
+import type { SyncMeta } from '../core/excel-in/planSource';
+import { cellText } from '../core/excel-in/cellText';
+import { isPersonRow } from '../core/excel-in/rosterColumns';
+import { rosterProfileOf } from '../core/excel-in/rosterUnit';
+import { planSourceOwn } from '../core/excel-in/rosterUnitWrite';
+import { planTotals } from '../core/excel-in/totals';
+import { sheetTotals } from '../core/outs/strengthView';
+import type { AppState } from '../core/model/state';
+import type { ISODate } from '../core/lib/dates';
+import { safeWrite, type WriteReport } from './safeWrite';
 import type { Workbook } from './xlsx';
+
+const MAX_COLS = 64; // the same as `MAX_COLS` of main/sources.ts (the columns read for the lists to refill)
+
+/** The plan of a write; for the roster of another unit it also reads the sheets of the lists the user ticked to refill. */
+export async function planForKind(
+  wb: Workbook,
+  kind: ListKind,
+  sheet: RawSheet | null,
+  b: SourceBinding,
+  s: AppState,
+  meta: SyncMeta | undefined,
+  today: ISODate,
+): Promise<FullPlan> {
+  const refill = kind === 'people' && b.own ? rosterProfileOf(s.settings)?.ros?.refill || [] : [];
+  const others: RawSheet[] = [];
+  for (const n of refill) if (n !== b.sheet && wb.hasSheet(n)) others.push({ name: n, rows: await wb.values(n, 2000, MAX_COLS) });
+  return planSourceOwn(kind, sheet, b, s, meta, today, others);
+}
+
+/** The totals under the table of the ΣΥΝΟΛΙΚΟ (ΣΤΕΠ, sick leave, leaves, hospital): the same numbers as the page Δύναμη. */
+export function totalsFor(
+  s: AppState,
+  sheet: RawSheet,
+  b: SourceBinding,
+  today: ISODate,
+  at: number,
+  hasFormula: (r: number, c: number) => boolean,
+) {
+  const last = tableRows(sheet, b.header, b.cols)
+    .records.filter((x) => isPersonRow(cellText(x.v.last), cellText(x.v.first), cellText(x.v.father)))
+    .map((x) => x.r);
+  return planTotals(sheet, sheetTotals(s, today, at), Math.max(b.header, ...last) + 1, hasFormula);
+}
+
+/** The warnings of a plan, plus one line for the cells the safe writer refused. */
+function withRefused(warn: string[] | undefined, rep: WriteReport): string[] | undefined {
+  if (!rep.refused.length) return warn;
+  const n = rep.refused.length;
+  const why = [...new Set(rep.refused.map((x) => x.detail))].join(', ');
+  return [...(warn || []), (n === 1 ? '1 κελί δεν γράφτηκε' : n + ' κελιά δεν γράφτηκαν') + ': ' + why + '.'];
+}
 
 /** The binding with the header row at `h`; for a grid of another unit it also follows the grid when it moved. */
 export function movedBinding(kind: ListKind, sheet: RawSheet, b: SourceBinding, h: number): SourceBinding {
@@ -54,9 +106,23 @@ export async function putUnitSets(
     value: typeof x.v === 'string' || x.v == null ? x.v : String(x.v),
     exact: true,
   }));
-  const rep = await safeWrite(wb, writes, { dataBoxes: [box] });
-  if (!rep.refused.length) return plan.warn;
-  const n = rep.refused.length;
-  const why = [...new Set(rep.refused.map((x) => x.detail))].join(', ');
-  return [...(plan.warn || []), (n === 1 ? '1 κελί δεν γράφτηκε' : n + ' κελιά δεν γράφτηκαν') + ': ' + why + '.'];
+  return withRefused(plan.warn, await safeWrite(wb, writes, { dataBoxes: [box] }));
+}
+
+/**
+ * Writes the planned cells of the roster of another unit (its table and the lists of absent / present) through
+ * `safeWrite`: formulas, labels and the children of merges are not touched. The plan has already checked that each
+ * cell holds what the app read. Each cell is its own data box.
+ * @returns the warnings of the plan, plus one for each kind of cell that was refused
+ */
+export async function putOwnSets(wb: Workbook, b: SourceBinding, plan: FullPlan): Promise<string[] | undefined> {
+  const all = [...plan.sets.map((x) => ({ sheet: b.sheet, ...x })), ...(plan.other || [])];
+  const writes = all.map((x) => ({
+    sheet: x.sheet,
+    r: x.r,
+    c: x.c,
+    value: x.v == null || typeof x.v === 'string' || typeof x.v === 'number' ? x.v : String(x.v.date),
+  }));
+  const dataBoxes = all.map((x) => ({ sheet: x.sheet, r1: x.r, c1: x.c, r2: x.r, c2: x.c }));
+  return withRefused(plan.warn, await safeWrite(wb, writes, { dataBoxes, margin: 60 }));
 }
