@@ -77,7 +77,7 @@ export function frouraChecks(s: AppState, date: ISODate): Check[] {
   else if (empty.length)
     out.push({
       level: 'warn',
-      text: empty.length + ' κενές θέσεις (θα γραφτεί «ΚΕΝΗ»): ' + empty.map((x) => x.label).join(', '),
+      text: empty.length + ' κενές θέσεις (θα μείνουν κενές στο Excel): ' + empty.map((x) => x.label).join(', '),
       go: 'guard',
     });
   const seen = new Map<number, string>();
