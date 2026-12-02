@@ -30,7 +30,19 @@ export const FORM_FILE: Record<Exclude<FormKind, 'check'>, string> = {
 };
 
 /** The Excel files the app builds itself (excel.ts), by what they are. */
-export type MadeKind = 'check' | 'lists' | 'rosterPrint' | 'rosterPreview' | 'cadre' | 'weapons' | 'imer';
+export type MadeKind =
+  | 'check'
+  | 'lists'
+  | 'rosterPrint'
+  | 'rosterPreview'
+  | 'cadre'
+  | 'weapons'
+  | 'imer'
+  | 'cadreLeave'
+  | 'cadrePlan'
+  | 'cadreDuty'
+  | 'assets'
+  | 'vehicles';
 /** Which signature set (Ρυθμίσεις › Υπογραφές) each made Excel uses. */
 export const MADE_FORM: Record<MadeKind, SigForm> = {
   check: 'check',
@@ -40,6 +52,11 @@ export const MADE_FORM: Record<MadeKind, SigForm> = {
   cadre: 'cadre',
   weapons: 'weapons',
   imer: 'imer',
+  cadreLeave: 'cadreLeave',
+  cadrePlan: 'cadrePlan',
+  cadreDuty: 'cadreDuty',
+  assets: 'assets',
+  vehicles: 'vehicles',
 };
 
 /** The command that applies a sheet read from Excel, for the kinds that are not the personnel list or a status. */
