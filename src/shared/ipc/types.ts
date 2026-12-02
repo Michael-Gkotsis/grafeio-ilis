@@ -279,11 +279,16 @@ export interface Api extends ImagesApi, TplApi {
   exportRoster(date: ISODate, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // total Δυναμολόγιο, ΗΚΑΙ header
   exportWeapons(date: ISODate, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Οπλισμός (weapons.ts)
   exportCadre(date: ISODate, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Στελέχη: cadre, statuses, out of strength
-  exportCadreLeave(year: number, cid?: string): Promise<ExportResult>; // Άδειες και απαλλαγές στελεχών: a new Excel (balances of all, and the sheet of the member), opens when written
-  exportCadreDuty(ym: string, print?: boolean): Promise<ExportResult>; // Υπηρεσίες στελεχών: a new Excel for the month ym (YYYY-MM), sheets per person and per day; print: print preview
-  exportAssets(print?: boolean, view?: { cat?: string; filter?: string; q?: string }): Promise<ExportResult>; // Μητρώο οπλισμού και υλικού: a new Excel («ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ») with what the screen shows; print: print preview
-  exportVehicles(print?: boolean): Promise<ExportResult>; // Οχήματα: a new Excel («ΚΑΤΑΣΤΑΣΗ ΟΧΗΜΑΤΩΝ»), a sheet per category, ΚΑΥΣΙΜΑ and ΣΥΝΤΗΡΗΣΕΙΣ; print: print preview
-  exportCadrePlan(ym: string, print?: boolean, filter?: string): Promise<ExportResult>; // Πρόγραμμα αδειών στελεχών: a new Excel for the month ym (YYYY-MM); print: print preview instead of Excel
+  exportCadreLeave(year: number, cid?: string, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Άδειες και απαλλαγές στελεχών: a new Excel (balances of all, and the sheet of the member), opens when written
+  exportCadreDuty(ym: string, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Υπηρεσίες στελεχών: a new Excel for the month ym (YYYY-MM), sheets per person and per day; print: print preview
+  exportAssets(
+    print?: boolean,
+    view?: { cat?: string; filter?: string; q?: string },
+    sigs?: Sig[],
+    headId?: string,
+  ): Promise<ExportResult>; // Μητρώο οπλισμού και υλικού: a new Excel («ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ») with what the screen shows; print: print preview
+  exportVehicles(print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Οχήματα: a new Excel («ΚΑΤΑΣΤΑΣΗ ΟΧΗΜΑΤΩΝ»), a sheet per category, ΚΑΥΣΙΜΑ and ΣΥΝΤΗΡΗΣΕΙΣ; print: print preview
+  exportCadrePlan(ym: string, print?: boolean, filter?: string, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Πρόγραμμα αδειών στελεχών: a new Excel for the month ym (YYYY-MM); print: print preview instead of Excel
   pickRoster(): Promise<ImportPreview | { ok: false; error: string } | null>;
   applyRoster(token: string, deactivateMissing: boolean): Promise<CmdResult>;
   backup(): Promise<{ ok: boolean; file?: string; error?: string }>;

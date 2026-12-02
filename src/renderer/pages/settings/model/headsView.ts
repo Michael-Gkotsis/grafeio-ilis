@@ -15,7 +15,23 @@ export { HEAD_MAX };
 export const formLabel = (f: SigForm) => sigLabel(f, HK());
 
 // the official forms first (they do not change), then the rest
-const ORDER: SigForm[] = ['hkai', 'froura', 'outs', 'hd', 'roster', 'cadre', 'weapons', 'check', 'imer', 'reports'];
+const ORDER: SigForm[] = [
+  'hkai',
+  'froura',
+  'outs',
+  'hd',
+  'roster',
+  'cadre',
+  'weapons',
+  'cadreLeave',
+  'cadrePlan',
+  'cadreDuty',
+  'assets',
+  'vehicles',
+  'check',
+  'imer',
+  'reports',
+];
 
 /** Every form that has a header, in the order of the «Πού μπαίνει» table. */
 export const HEAD_FORMS: SigForm[] = [

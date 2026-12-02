@@ -30,10 +30,32 @@ export const SIG_FORMS: SigForm[] = [
   'weapons',
   'imer',
   'hd',
+  'cadreLeave',
+  'cadrePlan',
+  'cadreDuty',
+  'assets',
+  'vehicles',
   'reports',
 ];
-/** The Excel files the app builds from scratch (excel.ts): no signatures until the user adds some. */
-export const MADE_FORMS: SigForm[] = ['check', 'roster', 'cadre', 'weapons', 'imer', 'hd'];
+/**
+ * The Excel files the app builds from scratch (excel.ts): no signatures until the user adds some. The last five (leave,
+ * leave plan, cadre duties, weapons register, vehicles) start empty and with «Όπως σήμερα» in the header; their
+ * `sigs`/`headUse`/`layout` keys are additions.
+ * @decision Michael 18/11
+ */
+export const MADE_FORMS: SigForm[] = [
+  'check',
+  'roster',
+  'cadre',
+  'weapons',
+  'imer',
+  'hd',
+  'cadreLeave',
+  'cadrePlan',
+  'cadreDuty',
+  'assets',
+  'vehicles',
+];
 /** The words that can stand above a post («Ο», «Η», «ΤΟ») or nothing. */
 export const ARTS = ['Ο', 'Η', 'ΤΟ', ''];
 
@@ -47,6 +69,11 @@ const BASE: Record<Exclude<SigForm, 'reports'>, Sig[]> = {
   roster: [],
   cadre: [],
   weapons: [],
+  cadreLeave: [],
+  cadrePlan: [],
+  cadreDuty: [],
+  assets: [],
+  vehicles: [],
   imer: [S('Ο', 'ΟΥΛΑΜΑΓΟΣ'), S('Ο', 'ΔΚΤΗΣ ΙΛΗΣ')],
   hd: [S('Ο', 'ΔΚΤΗΣ ΙΛΗΣ')],
 };
@@ -65,6 +92,11 @@ export const sigLabel = (f: SigForm, hk = 'ΗΚΑΙ') =>
     weapons: 'Οπλισμός',
     imer: 'Ημερολόγιο κωλυομένων',
     hd: 'Ημερήσια Διαταγή',
+    cadreLeave: 'Άδειες και απαλλαγές στελεχών',
+    cadrePlan: 'Πρόγραμμα αδειών στελεχών',
+    cadreDuty: 'Υπηρεσίες στελεχών',
+    assets: 'Μητρώο οπλισμού και υλικού',
+    vehicles: 'Κατάσταση οχημάτων',
     reports: 'Έντυπα',
   })[f];
 

@@ -30,7 +30,6 @@ import { serial } from '../../app/serial';
 import { store, win } from '../../app/state';
 import { fail } from '../commands';
 import { excel, made } from './build';
-import type { Made } from '../../excelKit';
 import { exportGuarded, printPreview } from './service';
 import { fileNameOf } from '../../../shared/fileNames';
 
@@ -38,12 +37,16 @@ import { fileNameOf } from '../../../shared/fileNames';
  * A month book of the cadre (plan, duties): a NEW file for the month `ym` (this month when `ym` is not YYYY-MM). With
  * `print` the print preview opens instead of Excel.
  */
-async function monthExport(ym: string, print: boolean | undefined, build: (ym: string) => Promise<Made>) {
+async function monthExport(
+  ym: string,
+  print: boolean | undefined,
+  build: (ym: string) => Promise<{ name: string; data: Buffer; warnings: string[] }>,
+) {
   try {
     const m = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(ym)) ? String(ym) : today().slice(0, 7);
     const r = await build(m);
     const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
-    const warnings: string[] = [];
+    const warnings: string[] = [...r.warnings];
     if (print) {
       const p = await printPreview(out);
       if (!p.ok) warnings.push('Δεν άνοιξε η εκτύπωση: ' + p.error);
@@ -79,25 +82,26 @@ export function registerExportsIpc() {
     }
   });
   // Cadre leave and exemptions: a NEW file (year, and the member's cid from his card)
-  handle('exportCadreLeave', async (_e, year: number, cid?: string) => {
+  handle('exportCadreLeave', async (_e, year: number, cid?: string, sigs?: Sig[], headId?: string) => {
     try {
-      const r = await excel().cadreLeaveBook(store.state, Math.floor(+year) || +today().slice(0, 4), today(), cid);
+      const arg = { year: Math.floor(+year) || +today().slice(0, 4), cid };
+      const r = await made('cadreLeave', today(), store.state, sigs, arg, headId);
       const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
       shell.openPath(out);
-      return { ok: true, file: out, warnings: [] };
+      return { ok: true, file: out, warnings: r.warnings };
     } catch (e) {
       return e instanceof LockedError ? { ok: false, error: e.message, locked: true } : fail(e);
     }
   });
   // Cadre leave plan: a NEW file for the month ym; print: the print preview opens instead of Excel
-  handle('exportCadrePlan', (_e, ym: string, print?: boolean, filter?: string) =>
+  handle('exportCadrePlan', (_e, ym: string, print?: boolean, filter?: string, sigs?: Sig[], headId?: string) =>
     monthExport(ym, print, (m) =>
-      excel().cadrePlanBook(store.state, m, today(), typeof filter === 'string' ? filter : 'all'),
+      made('cadrePlan', today(), store.state, sigs, { ym: m, filter: typeof filter === 'string' ? filter : 'all' }, headId),
     ),
   );
   // Cadre duties: a NEW file for the month ym with two sheets (per person, per day); print: the print preview opens
-  handle('exportCadreDuty', (_e, ym: string, print?: boolean) =>
-    monthExport(ym, print, (m) => excel().cadreDutyBook(store.state, m, today())),
+  handle('exportCadreDuty', (_e, ym: string, print?: boolean, sigs?: Sig[], headId?: string) =>
+    monthExport(ym, print, (m) => made('cadreDuty', today(), store.state, sigs, { ym: m }, headId)),
   );
   handle('exportRoster', async (_e, date: ISODate, print?: boolean, sigs?: Sig[], headId?: string) => {
     try {
