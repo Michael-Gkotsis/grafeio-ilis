@@ -20,6 +20,7 @@ import { PeopleScreen } from '../pages/people';
 import { GuardScreen } from '../screens/guard';
 import { OutsScreen } from '../pages/outs';
 import { NotesScreen } from '../pages/notes';
+import { VehiclesScreen } from '../pages/vehicles';
 import { WeaponsScreen } from '../pages/weapons';
 import { SCREEN_SOURCES } from './loaders';
 import { SCREEN_IDS, type ScreenId } from './screenId';
@@ -50,6 +51,7 @@ const TABLE: Record<ScreenId, Omit<ScreenEntry, 'id'>> = {
   strength: { name: 'Δύναμη', icon: Icon.strength, component: StrengthScreen },
   hkai: { name: 'ΗΚΑΙ', icon: Icon.file, component: HkaiScreen },
   weapons: { name: 'Οπλισμός', icon: Icon.weapon, component: WeaponsScreen },
+  vehicles: { name: 'Οχήματα', icon: Icon.vehicle, component: VehiclesScreen },
   reports: { name: 'Έντυπα', icon: Icon.print, component: lazyScreen('reports') },
   hd: { name: 'Ημερήσια Διαταγή', icon: Icon.notes, component: HdTab },
   notes: { name: 'Σημειώσεις', icon: Icon.notes, component: NotesScreen },
@@ -87,7 +89,7 @@ export interface NavGroup {
 export const NAV_GROUPS: readonly NavGroup[] = [
   { label: 'ΗΜΕΡΑ', items: ['home', 'guard', 'outs', 'strength', 'hkai'] },
   { label: 'ΑΝΘΡΩΠΟΙ', items: ['people', 'cadre', 'records'] },
-  { label: 'ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ', items: ['reports', 'hd', 'weapons'] },
+  { label: 'ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ', items: ['reports', 'hd', 'weapons', 'vehicles'] },
   { label: '', items: ['notes'] },
 ];
 /** Every screen of the top block of the side menu, flat. */
@@ -130,6 +132,7 @@ export const MOBILE_MORE: readonly ScreenId[] = [
   'strength',
   'hkai',
   'weapons',
+  'vehicles',
   'reports',
   'hd',
   'notes',

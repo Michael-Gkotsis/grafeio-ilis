@@ -21,6 +21,7 @@ vi.mock('react-dom', async (orig) => (await import('./support/ssr-shims')).mockR
 vi.mock('react/jsx-runtime', async (orig) => (await import('./support/ssr-shims')).mockJsxRuntime(orig));
 vi.mock('react/jsx-dev-runtime', async (orig) => (await import('./support/ssr-shims')).mockJsxRuntime(orig));
 
+// the old menu, plus «Οχήματα» (the vehicles screen, Michael 17/11)
 const OLD_MENU = [
   'home',
   'people',
@@ -31,6 +32,7 @@ const OLD_MENU = [
   'strength',
   'hkai',
   'weapons',
+  'vehicles',
   'reports',
   'hd',
   'notes',
@@ -56,7 +58,7 @@ describe('routes: NAV_ALL and NAV_GROUPS', () => {
     expect(NAV_GROUPS.map((g) => [g.label, [...g.items]])).toEqual([
       ['ΗΜΕΡΑ', ['home', 'guard', 'outs', 'strength', 'hkai']],
       ['ΑΝΘΡΩΠΟΙ', ['people', 'cadre', 'records']],
-      ['ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ', ['reports', 'hd', 'weapons']],
+      ['ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ', ['reports', 'hd', 'weapons', 'vehicles']],
       ['', ['notes']],
     ]);
   });

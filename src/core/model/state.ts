@@ -12,6 +12,7 @@ import type { BackFix, Caps, DayPlan, Guards, Rules } from './dutyRules';
 import { DEFAULT_RULES } from './dutyRules';
 import type { DutyKind } from './duty';
 import type { HkaiManual } from './hkaiSettings';
+import type { Asset, AssetEvent } from './assets';
 import type { Cadre, CadreAbs, CadreDuty, CadreDutyPerson, CadreGrant, CadreNoDuty } from './cadreRecord';
 import type { Person } from './person';
 import type { DutyFix, DutyLog, Note, PersonRequest, WeaponMove } from './records';
@@ -54,6 +55,8 @@ export interface AppState {
   cadreNoDuty?: CadreNoDuty[]; // «Δεν θέλει υπηρεσία» (leave plan): NOT a status; kv «cadreNoDuty»
   cadreDuties?: CadreDuty[]; // duties of the cadre schedule (kv «cadreDuties», core/cadre/duty.ts): apart from the posts of the soldiers
   cadreDutyOf?: Record<string, CadreDutyPerson>; // per member (cid): group, limit, restrictions (kv «cadreDutyOf»); NOT in the Cadre record, so ΣΤΕΛΕΧΗ.xlsx stays the same
+  assets?: Asset[]; // register of weapons, material and vehicles (kv «assets», core/assets): a person's weapon with no record shows as a virtual row
+  assetLog?: AssetEvent[]; // history of the register (kv «assetLog»)
   cadreGrants?: CadreGrant[]; // extra leave, balance from last year and opening exemptions per member; kv «cadreGrants»
   requests: PersonRequest[]; // soldiers' requests («ΗΚΑΙ», 5. ΑΙΤΗΣΕΙΣ)
   dutyLog: DutyLog; // duties with a date but no post (from an Excel with a bare «Θ», «Μ», «Σ»)

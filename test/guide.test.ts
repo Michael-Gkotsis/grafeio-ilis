@@ -45,7 +45,7 @@ beforeAll(async () => {
   } finally { app.stop(); keys.restore(); keys = null; }
   // sections of Ρυθμίσεις: the section list has one button per section; pressing one asks the screen to set {tab}
   const found = new Set<string>();
-  for (const current of ['unit', 'files', 'look', 'duty', 'sigs']) {
+  for (const current of ['unit', 'files', 'look', 'duty', 'sigs', 'lists']) {
     const set = vi.fn();
     const s = startSession(() => H.renderIn(bw.world, 'templates', { tab: current }, createElement(TemplatesScreen as never), {}, { set }));
     try {

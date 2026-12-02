@@ -5,6 +5,7 @@
 // Covering test: test/cadre.test.ts.
 import type { Cadre } from '../../../../shared/domain';
 import { HK, hkRowLabel } from '../../../../shared/unit';
+import { HeldBlock } from '../../../entities/asset';
 import { Button } from '../../../shared/ui';
 
 /**
@@ -39,6 +40,7 @@ export function infoTab(c: Cadre, wtxt: string, onDelete: () => void, dutyOf: st
         <dd>{wtxt || '—'}</dd>
         <dt>Σε δύναμη</dt>
         <dd>{c.active ? 'Ναι' : 'Όχι'}</dd>
+        <HeldBlock cid={c.id} />
         {dutyOf && <dt>Υπηρεσίες στελεχών</dt>}
         {dutyOf && <dd data-cadre-dutyof="">{dutyOf}</dd>}
       </dl>

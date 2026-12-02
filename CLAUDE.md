@@ -71,8 +71,8 @@ All user-facing texts (screens, Excel, Word, guide) are Greek. Code, identifiers
 
 ## Architecture (adapted Feature-Sliced Design; Phase 7 deletes the old re-export paths)
 ```
-src/core/        pure rules shared by main + renderer (duty, outs, hkai, statuses, people, cadre, weapons, forms,
-                 reports, excel-in, model, lib, commands with undo); no fs, Electron, React or htm
+src/core/        pure rules shared by main + renderer (duty, outs, hkai, statuses, people, cadre, weapons, assets,
+                 forms, reports, excel-in, model, lib, commands with undo); no fs, Electron, React or htm
 src/shared/ipc/  the one IPC contract; preload and mockApi derive from it
 src/main/        main.ts + app/ (boot, windows), features/<topic>/ (ipc.ts + service), ipc/handle.ts,
                  shared/ (db, worker, excel/xlsx, forms, print, images)

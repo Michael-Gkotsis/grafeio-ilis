@@ -209,6 +209,8 @@ const hkai = {
 };
 
 const weapons = screen('Οπλισμός', async S => { await segments(S); await tabs(S); });
+// «Οχήματα» (new screen, #348): the empty state, the KPIs and the category chips; the «Μητρώο» tab of «Οπλισμός» is one of `tabs(S)` above
+const vehicles = screen('Οχήματα');
 const weaponsAsk = {
   name: 'Οπλισμός (όπλο ήδη χρεωμένο)',
   run: async S => {
@@ -434,6 +436,6 @@ const today = screen('Σήμερα', async S => {
 
 export const GROUPS = [
   today, people, cadre, guard, guardClear, guardWho, guardExport, outs, outsSave, outsMore, medical, strength,
-  hkai, weapons, weaponsAsk, forms, notes, settings, settingsBackups, settingsUpdates, settingsFiles, settingsPending, settingsCards, settingsSourcesEsso, dutyBlocks, history, guide,
+  hkai, weapons, vehicles, weaponsAsk, forms, notes, settings, settingsBackups, settingsUpdates, settingsFiles, settingsPending, settingsCards, settingsSourcesEsso, dutyBlocks, history, guide,
   diag, more
 ];

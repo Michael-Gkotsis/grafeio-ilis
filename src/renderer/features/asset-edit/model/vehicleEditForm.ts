@@ -1,0 +1,84 @@
+// The data of the «Νέο όχημα» form.
+// Purpose: `VehicleForm` (the form as typed), `formOf` (record → form) and `vehicleOf` (form → record to save).
+// Does NOT: draw anything (ui/VehicleEditDialog.tsx) or run the command.
+// Owner layer: renderer/features/asset-edit. Why: ported from main (screens/vehicles.ts VehicleEditDialog, #348). The
+//   «km on» date is set only when the reading changes, so an old reading keeps its own date.
+// Covering test: test/screens-assets.test.ts, test/vehicles.test.ts.
+import type { AssetRow } from '../../../../core/assets/assets';
+import type { Asset } from '../../../../core/model/assets';
+import { numOr } from './assetForm';
+
+/** The form as typed: everything is text until it is saved. */
+export interface VehicleForm {
+  cat: string;
+  type: string;
+  plate: string;
+  km: string;
+  every: string;
+  last: string;
+  next: string;
+  lastKm: string;
+  nextKm: string;
+  acc: string;
+  note: string;
+  extra: Record<string, string>;
+}
+export type VehicleTextKey = Exclude<keyof VehicleForm, 'extra'>;
+
+const textOf = (n: number | undefined): string => (n != null ? String(n) : '');
+
+export const formOf = (a0: Asset | undefined, first: string): VehicleForm => ({
+  cat: a0?.cat || first,
+  type: a0?.type || '',
+  plate: a0?.plate || a0?.no || '',
+  km: textOf(a0?.km),
+  every: String(a0?.maint?.every || ''),
+  last: a0?.maint?.last || '',
+  next: a0?.maint?.next || '',
+  lastKm: textOf(a0?.maint?.lastKm),
+  nextKm: textOf(a0?.maint?.nextKm),
+  acc: a0?.acc || '',
+  note: a0?.note || '',
+  extra: { ...(a0?.extra || {}) },
+});
+
+/** The record to save from the form (keeps the holder, the driver and the state of the old record). */
+export function vehicleOf(
+  f: VehicleForm,
+  row: AssetRow | undefined,
+  today: string,
+): Omit<Asset, 'id'> & { id?: string } {
+  const a0 = row?.a;
+  const km = numOr(f.km);
+  const every = Math.floor(Number(f.every));
+  const maint = {
+    ...(a0?.maint || {}),
+    last: f.last || undefined,
+    next: f.next || undefined,
+    every: every > 0 ? every : undefined,
+    lastKm: numOr(f.lastKm),
+    nextKm: numOr(f.nextKm),
+  };
+  const asset: Omit<Asset, 'id'> & { id?: string } = {
+    ...(a0 || {}),
+    cat: f.cat,
+    type: f.type,
+    no: f.plate,
+    plate: f.plate.trim(),
+    km,
+    maint,
+    acc: f.acc,
+    note: f.note,
+    extra: f.extra,
+    state: a0?.state || 'ok',
+    holder: a0?.holder,
+    driver: a0?.driver,
+  };
+  if (row?.key) asset.id = row.key;
+  else delete asset.id;
+  if (km !== a0?.km) {
+    if (km != null) asset.kmOn = today;
+    else delete asset.kmOn;
+  }
+  return asset;
+}

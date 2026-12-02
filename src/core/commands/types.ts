@@ -20,6 +20,7 @@ import type { Person } from '../model/person';
 import type { BlockDef, DutyKind, Phase } from '../model/duty';
 import type { ShiftDef } from '../model/shifts';
 import type { AppState, Baseline } from '../model/state';
+import type { Asset, AssetHolder } from '../model/assets';
 import type { Cadre, CadreAbs, CadreDuty, CadreDutyPerson, CadreGrant } from '../model/cadreRecord';
 import type { PersonRequest, WeaponMove } from '../model/records';
 import type { HkaiManual } from '../model/hkaiSettings';
@@ -66,6 +67,17 @@ export type Command =
   | { t: 'deleteCadreDuty'; id: string }
   | { t: 'setCadreDuties'; add: Omit<CadreDuty, 'id'>[]; del: string[]; text: string }
   | { t: 'setCadreDutyOf'; cid: string; person: CadreDutyPerson | null }
+  // Register of weapons and material (core/assets): id = a real record, or base = the virtual row (from the people list) that becomes a record with the first change
+  | { t: 'saveAsset'; asset: Omit<Asset, 'id'> & { id?: string }; date: ISODate }
+  | { t: 'assetMaint'; id: string; base?: Asset; date: ISODate; note?: string; km?: number }
+  | { t: 'assetState'; id: string; base?: Asset; state: 'ok' | 'repair' | 'writeoff' | 'immobile'; why?: string; date: ISODate }
+  // Vehicles (core/assets/vehicles.ts): fuel (litres + km), kilometres, driver
+  | { t: 'assetFuel'; id: string; base?: Asset; date: ISODate; litres: number; km?: number }
+  | { t: 'assetKm'; id: string; base?: Asset; date: ISODate; km: number }
+  | { t: 'assetDriver'; id: string; base?: Asset; date: ISODate; driver: Asset['driver'] | null }
+  | { t: 'assetHolder'; id: string; base?: Asset; holder: AssetHolder | null; date: ISODate }
+  | { t: 'assetGone'; id: string; base?: Asset; why?: string; date: ISODate }
+  | { t: 'deleteAsset'; id: string }
   // From their own Excel (3/11): new cadre and changes of data (with the same rules as the card), and statuses
   | { t: 'importCadres'; adds: CadreNew[]; updates: { id: string; patch: Partial<Cadre> }[]; source: string }
   | { t: 'importCadreAbs'; adds: AbsNew[]; updates: { id: string; note: string }[]; deletes: string[]; source: string }

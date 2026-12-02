@@ -44,6 +44,7 @@ export interface HkaiSettings {
   off?: HkSection[];
   on?: HkSection[];
   veh?: HkVehicle;
+  vehReg?: boolean; // «Από το μητρώο οχημάτων» (default off): empty cells of the vehicle table are filled from the register; what is typed wins
   prov?: Record<string, number>;
   head?: string[];
 }

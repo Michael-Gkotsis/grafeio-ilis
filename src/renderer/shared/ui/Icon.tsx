@@ -73,6 +73,10 @@ export const Icon = {
     '<circle cx="12" cy="12" r="7.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle ' +
       'cx="12" cy="12" r="1.2" fill="currentColor"/>',
   ),
+  // lorry: «Οχήματα» (vehicles)
+  vehicle: svg(
+    '<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+  ),
   notes: svg(
     '<path d="M5 4h14a1 1 0 0 1 1 1v9l-6 6H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M14 ' +
       '20v-5a1 1 0 0 1 1-1h5M8 9h8M8 13h4"/>',

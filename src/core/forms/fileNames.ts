@@ -71,6 +71,8 @@ const stemOf: Record<FileId, (st: Settings) => string> = {
   cadreLeave: () => 'ΑΔΕΙΕΣ-ΑΠΑΛΛΑΓΕΣ ΣΤΕΛΕΧΩΝ',
   cadrePlan: () => 'ΠΡΟΓΡΑΜΜΑ ΑΔΕΙΩΝ ΣΤΕΛΕΧΩΝ',
   cadreDuty: () => 'ΥΠΗΡΕΣΙΕΣ ΣΤΕΛΕΧΩΝ',
+  assets: () => 'ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ',
+  vehicles: () => 'ΚΑΤΑΣΤΑΣΗ ΟΧΗΜΑΤΩΝ',
   imer: (st) => imerTitle(st),
   check: () => 'ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ',
   report: () => 'ΕΝΤΥΠΟ',
@@ -92,6 +94,8 @@ export const FILE_ROWS = (st: Settings): { id: FileId; label: string; ext: strin
   { id: 'cadreLeave', label: 'Άδειες και απαλλαγές στελεχών', ext: 'xlsx' },
   { id: 'cadrePlan', label: 'Πρόγραμμα αδειών στελεχών', ext: 'xlsx' },
   { id: 'cadreDuty', label: 'Υπηρεσίες στελεχών', ext: 'xlsx' },
+  { id: 'assets', label: 'Μητρώο οπλισμού και υλικού', ext: 'xlsx' },
+  { id: 'vehicles', label: 'Κατάσταση οχημάτων', ext: 'xlsx' },
   { id: 'imer', label: 'Ημερολόγιο κωλυομένων', ext: 'xlsx' },
   { id: 'check', label: 'Έλεγχος υπηρεσιών (μήνας)', ext: 'xlsx' },
 ];

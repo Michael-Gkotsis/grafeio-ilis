@@ -9,9 +9,12 @@ import { greekHolidays } from '../lib/dates';
 import { DEFAULT_BLOCKS_SPEN } from './defaultBlocks';
 import { withCodes } from './codes';
 import type { Settings } from './settings';
+import { sanitizeProfiles } from './tplStore';
 
 /** Changes of defaults in settings that were already saved. Pure: returns a new object for every rev applied. */
 export function migrateSettings(st: Settings): Settings {
+  // template profiles: a broken one, or one from a newer version, is dropped; no profiles = nothing is added
+  if (st.tplProfiles) st = { ...st, tplProfiles: sanitizeProfiles(st.tplProfiles) };
   if ((st.rev || 0) < 2) {
     // rev 2: ΤΑΕ is armed and has no hours (sergeant, 10/10)
     const blocksSpen = (st.blocksSpen || DEFAULT_BLOCKS_SPEN).map((b) =>

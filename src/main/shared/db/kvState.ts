@@ -43,6 +43,10 @@ export function applyKv(s: AppState, kv: KvValues): void {
   if (duties) s.cadreDuties = duties as AppState['cadreDuties']; // an old database has none: stays as before
   const dutyOf = kv.get('cadreDutyOf');
   if (dutyOf) s.cadreDutyOf = dutyOf as AppState['cadreDutyOf'];
+  const assets = kv.get('assets');
+  if (assets) s.assets = assets as AppState['assets']; // an old database has none: stays as before
+  const assetLog = kv.get('assetLog');
+  if (assetLog) s.assetLog = assetLog as AppState['assetLog'];
   const grants = kv.get('cadreGrants');
   if (grants) s.cadreGrants = grants as AppState['cadreGrants']; // an old database has none: stays as before
 }

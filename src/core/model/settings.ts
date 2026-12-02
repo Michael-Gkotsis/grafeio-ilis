@@ -21,6 +21,8 @@ import type { XlLook } from './xlLook';
 import type { FileNames } from './fileNames';
 import type { DocHead, HeadUse } from './docHead';
 import type { CadreDutyCfg, CadreLeaveCfg } from './cadreRecord';
+import type { AssetCfg } from './assets';
+import type { TplProfile } from './tplStore';
 
 /** Ίλη/Επιλαρχία (ΗΚΑΙ) or Λόχος/Τάγμα (ΗΚΑΛ); see unit.ts for the readers. */
 export type UnitKind = 'ili' | 'lochos';
@@ -38,6 +40,7 @@ export const OUTS_FMT: [OutsFmt, string][] = [
 export const isOutsAll = (st: { outsFmt?: OutsFmt | 'tab4' }) => st.outsFmt === 'all' || st.outsFmt === 'tab4';
 /** All settings. Each field says what it is and where it is read; optional ones are written when first set. */
 export interface Settings {
+  assets?: Partial<AssetCfg>; // register of weapons, material and vehicles: categories, place words, warning days; missing = defaults of core/assets/assets.ts
   cadreDuty?: Partial<CadreDutyCfg>; // duties of the cadre: groups, services, limits (Settings › Υπηρεσίες στελεχών); missing = defaults of core/cadre/duty.ts
   cadreLeave?: Partial<CadreLeaveCfg>; // cadre leave and exemptions (Settings › Μονάδα και έντυπα); missing = defaults of core/cadre/balance.ts
   fileNames?: FileNames; // file names: name, separator and date format (fileNames.ts)
@@ -103,6 +106,7 @@ export interface Settings {
   // per document: the headers it may use and its default; missing = only «Όπως σήμερα»
   headUse?: Partial<Record<SigForm, HeadUse>>;
   // fonts and alignment of everything the app makes in Excel (empty = Arial 12, centred), xlLook.ts
+  tplProfiles?: TplProfile[]; // template engine: what the app learned about the unit's own template files (core/excel-in/tplProfile.ts); missing = []
   xl?: Partial<XlLook>;
 }
 /**

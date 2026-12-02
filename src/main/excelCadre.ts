@@ -164,3 +164,5 @@ export async function cadrePlanBook(s: AppState, ym: string, d: ISODate, filter 
 }
 
 export { cadreDutyBook } from './excelCadreDuty';
+// the registers of weapons and vehicles are books of the same kind: a NEW file written from sheet models
+export { assetBook, vehicleBook } from './excelAssets';

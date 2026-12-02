@@ -16,6 +16,7 @@ import { HK } from '../../../../shared/unit';
 import { useWeapons } from '../model/useWeapons';
 import { askDialog } from './AskDialog';
 import { MovesView } from './MovesView';
+import { MitrooView } from './mitroo/MitrooView';
 import { bulkBar, filtersBar, reasonStrip } from './WeaponFilters';
 import { weaponTable } from './WeaponTable';
 import { pickBar, weaponToolbar } from './WeaponToolbar';
@@ -76,10 +77,13 @@ export function WeaponsScreen() {
           items={[
             { value: 'weapons', label: 'Όπλα (' + armedN + ')' },
             { value: 'moves', label: 'Κινήσεις' + (outN ? ' · εκτός ' + outN : '') },
+            { value: 'mitroo', label: 'Μητρώο' },
           ]}
         />
       </div>
-      {tab === 'moves' ? (
+      {tab === 'mitroo' ? (
+        <MitrooView />
+      ) : tab === 'moves' ? (
         <MovesView date={date} info={info} pm={pm} outN={outN} />
       ) : (
         <Fragment>

@@ -122,6 +122,10 @@ const noFiles: Pick<Api, 'pickHdTpl' | 'pickRoster' | 'pickImage' | 'readImage'>
 };
 
 // The three cadre Excel exports (the list of the day, the leave balances, the monthly leave plan) always «work».
+const assetExports: Pick<Api, 'exportAssets' | 'exportVehicles'> = {
+  exportAssets: async () => ({ ok: true, file: '(δοκιμή) ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ.xlsx', warnings: [] }),
+  exportVehicles: async () => ({ ok: true, file: '(δοκιμή) ΚΑΤΑΣΤΑΣΗ ΟΧΗΜΑΤΩΝ.xlsx', warnings: [] }),
+};
 const cadreExports: Pick<Api, 'exportCadre' | 'exportCadreLeave' | 'exportCadrePlan' | 'exportCadreDuty'> = {
   exportCadreLeave: async year => ({ ok: true, file: '(δοκιμή) ΑΔΕΙΕΣ-ΑΠΑΛΛΑΓΕΣ ΣΤΕΛΕΧΩΝ ' + year + '.xlsx', warnings: [] }),
   exportCadrePlan: async ym => ({ ok: true, file: '(δοκιμή) ΠΡΟΓΡΑΜΜΑ ΑΔΕΙΩΝ ΣΤΕΛΕΧΩΝ ' + ym + '.xlsx', warnings: [] }),
@@ -168,7 +172,7 @@ export function mockApi(): Api {
       return { ok: true, file: '(δοκιμή) ' + kind + ' ' + date + '.xlsx', warnings: [] };
     },
     exportWeapons: async date => ({ ok: true, file: '(δοκιμή) ΟΠΛΙΣΜΟΣ ' + date + '.xlsx', warnings: [] }),
-    ...cadreExports,
+    ...cadreExports, ...assetExports,
     exportLists: async date => ({ ok: true, file: '(δοκιμή) ΔΥΝΑΜΟΛΟΓΙΟ ΚΑΤΑΣΤΑΣΕΙΣ ' + date + '.xlsx', warnings: [] }),
     exportHd: async req => ({ ok: true, file: '(δοκιμή) ΗΜΕΡΗΣΙΑ ΔΙΑΤΑΓΗ ' + req.date + '.docx', warnings: [] }),
     exportImer: async req => ({ ok: true, file: '(δοκιμή) ΗΜΕΡΟΛΟΓΙΟ ΚΩΛΥΟΜΕΝΩΝ ' + req.from + '.xlsx', warnings: [] }),
