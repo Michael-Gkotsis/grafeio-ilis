@@ -11,7 +11,7 @@
 // Covering tests: test/new-soldier.test.ts, test/personal.test.ts, test/origin.test.ts, test/namesakes.test.ts,
 //   test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz.test.ts.
 import { HK } from '../../model/unit';
-import { dm } from '../../lib/dates';
+import { dm, dmy } from '../../lib/dates';
 import { upper } from '../../lib/text';
 import { OUT_NOTE, shortName, type Person } from '../../model/person';
 import { KIND_NAME, type DutyKind } from '../../model/duty';
@@ -19,6 +19,7 @@ import type { AppState, Baseline } from '../../model/state';
 import type { Cadre } from '../../model/cadreRecord';
 import { itemName, rankTxt, withOrigin } from '../../people/ranks';
 import { normExtra, normPersonal, XKEYS } from '../../people/personal';
+import { cleanEke, ekeWhy } from '../../people/unitMode';
 import type { CommandOf, Ctx, SeatMap, Result } from '../types';
 import { rememberChoices, makePerson } from '../personShape';
 import { setGuard } from '../guards';
@@ -228,6 +229,20 @@ export function handleSetPersonal(s: AppState, c: CommandOf<'setPersonal'>): Res
     text: 'Έξτρα στοιχεία: ' + shortName(o),
     files: [],
   };
+}
+/** Handler of the command `setEke`: sets or clears the «Σε ΕΚΕ» period of a soldier (Michael 24/11). */
+export function handleSetEke(s: AppState, c: CommandOf<'setEke'>, _ctx: Ctx, pm: SeatMap): Result {
+  const p = pm.get(c.pid);
+  if (!p) throw new Error('Δεν βρέθηκε το άτομο');
+  const why = ekeWhy(c.from, c.to);
+  if (why) throw new Error(why);
+  const e = cleanEke(c.from, c.to);
+  if (e?.from === p.eke?.from && e?.to === p.eke?.to) return { state: s, text: '', files: [] };
+  const q: Person = { ...p };
+  if (e) q.eke = e;
+  else delete q.eke;
+  const when = e ? [e.from && 'από ' + dmy(e.from), e.to && 'έως ' + dmy(e.to)].filter(Boolean).join(' ') : 'βγήκε από ΕΚΕ';
+  return { state: { ...s, people: s.people.map((x) => (x === p ? q : x)) }, text: 'ΕΚΕ ' + shortName(p) + ': ' + when, files: [] };
 }
 /** Handler of the command `setPersonMove`. */
 export function handleSetPersonMove(s: AppState, c: CommandOf<'setPersonMove'>, _ctx: Ctx, pm: SeatMap): Result {

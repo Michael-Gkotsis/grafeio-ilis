@@ -15,7 +15,7 @@ import { HeadPick } from '../headPick'; import { LayoutDialog, type LayExtra } f
 import { ValueTableEditor, alignSeg } from './valueEditor';
 import { hasVals, metricGroups, newValueTable, noPeople, rowTag, tagId, tagText, tagsOf, valsUsed, type TAlign, type ValueTable } from '../../shared/values';
 import { MAIN, bandsOf, keepBands } from '../../shared/repBands';
-import { BandsPanel } from './repBands'; import { ReligionChips } from './repReligion'; import { EidChips } from './repEid';
+import { BandsPanel } from './repBands'; import { ReligionChips } from './repReligion'; import { EidChips, EkeChips } from './repEid';
 import { dropSigMoves, type Layout } from '../../shared/layout';
 import { sigsClean, sigsCustom, sigsSaved, sigsText, type Sig } from '../../shared/sigs';
 import { DAY_CHOICES, addDays, dayName, dm } from '../../shared/dates';
@@ -1174,7 +1174,7 @@ function StepPick({ r, upd, p, sub, bsrc }: P) {
   const stNewBox = html`<label className="ui-checkrow" data-tip="Τα φίλτρα ιατρικό, ποινή, άδεια, εισαγωγή και οι στήλες καταστάσεων κοιτάνε μόνο όσα ξεκινούν τη μέρα του εντύπου, όχι ό,τι ισχύει γενικά."><input type="checkbox" className="ui-check" checked=${!!pk.stNew} onChange=${(e: any) => upd({ pick: { ...pk, stNew: e.target.checked ? true : undefined } })}/>Μόνο όσα δηλώθηκαν τη μέρα του εντύπου (ιατρικά, ποινές, άδειες, εισαγωγές)</label>`;
   // τυχαίοι: από προεπιλογή μόνο όσοι είναι παρόντες χωρίς υπηρεσία σήμερα και αύριο (μπορείς να το αλλάξεις)
   const noConds = () => condGroups(pk).every(c => !c.need.length && !c.not.length);
-  const setMode = (mode: RepPick['mode']) => set(mode === 'random' && pk.mode !== 'random' && people && pk.from === 'all' && !pk.view && noConds() ? { ...defaultPick('random'), n: pk.n || 10, si: pk.si, rooms: pk.rooms, religions: pk.religions, eids: pk.eids } : { mode, n: mode === 'all' ? pk.n : pk.n || 10 });
+  const setMode = (mode: RepPick['mode']) => set(mode === 'random' && pk.mode !== 'random' && people && pk.from === 'all' && !pk.view && noConds() ? { ...defaultPick('random'), n: pk.n || 10, si: pk.si, rooms: pk.rooms, religions: pk.religions, eids: pk.eids, eke: pk.eke } : { mode, n: mode === 'all' ? pk.n : pk.n || 10 });
   const toggle = <T,>(list: T[] | undefined, x: T) => { const s = new Set(list || []); if (s.has(x)) s.delete(x); else s.add(x); return [...s]; };
   return html`<div className="rep-pick">
     <div className="stack">
@@ -1215,7 +1215,7 @@ function StepPick({ r, upd, p, sub, bsrc }: P) {
         <button type="button" className="rep-addg" onClick=${() => copyG(og)}>+ Ή άλλη ομάδα</button>
         <span className="field__label rep-gall">Για όλες τις ομάδες</span>${stNewBox}</div>`}
       ${soldiers && html`<div><span className="field__label">Θάλαμοι <small className="muted">(κανένας = όλοι)</small></span><div className="rep-chips">${roomList(state).map(n => html`<button key=${n} type="button" className="ui-chip ui-chip--sm" aria-pressed=${!!pk.rooms?.includes(n)} onClick=${() => set({ rooms: toggle(pk.rooms, n) })}>Θ${n}</button>`)}</div></div>`}
-      ${soldiers && html`<div><span className="field__label">Σ.Ι. <small className="muted">(κανένα = όλα)</small></span><div className="rep-chips">${siCombos(state.settings.lists?.si).map(s => html`<button key=${s} type="button" className="ui-chip ui-chip--sm" aria-pressed=${!!pk.si?.includes(s)} onClick=${() => set({ si: toggle(pk.si, s) })}>${s}</button>`)}</div></div>`}${soldiers && html`<${ReligionChips} pk=${pk} set=${set}/>`}<${EidChips} pk=${pk} set=${set} cadre=${!soldiers}/>
+      ${soldiers && html`<div><span className="field__label">Σ.Ι. <small className="muted">(κανένα = όλα)</small></span><div className="rep-chips">${siCombos(state.settings.lists?.si).map(s => html`<button key=${s} type="button" className="ui-chip ui-chip--sm" aria-pressed=${!!pk.si?.includes(s)} onClick=${() => set({ si: toggle(pk.si, s) })}>${s}</button>`)}</div></div>`}<${EidChips} pk=${pk} set=${set} cadre=${!soldiers}/><${EkeChips} pk=${pk} set=${set} on=${soldiers}/>${soldiers && html`<${ReligionChips} pk=${pk} set=${set}/>`}
       ${people && html`<div className="field-row">
         <div className="field"><label className="field__label" htmlFor="p-always">Πάντα μέσα <small className="muted">(ό,τι κι αν λένε τα φίλτρα)</small></label><${PersonPicker} id="p-always" multiple=${true} value=${pk.always || []} onChange=${(always: number[]) => set({ always, never: (pk.never || []).filter(x => !always.includes(x)) })}/></div>
         <div className="field"><label className="field__label" htmlFor="p-never">Ποτέ σε αυτό το έντυπο</label><${PersonPicker} id="p-never" multiple=${true} value=${pk.never || []} onChange=${(never: number[]) => set({ never, always: (pk.always || []).filter(x => !never.includes(x)) })}/></div>

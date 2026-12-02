@@ -251,7 +251,7 @@ export function PersonFields({ x, setX, id, isNew }: PersonFieldsProps) {
         {F('phone', 'Τηλέφωνο')}
         <RoomField id={id + '-room'} value={x.room} onChange={(v: number | null) => setX({ ...x, room: v })} />
       </div>
-      {unit && <UnitFields x={x} setX={setX} id={id} />}
+      {unit && <UnitFields x={x} setX={setX} id={id} isNew={isNew} />}
       <div className="field-row">
         <SiField
           id={id + '-si'}

@@ -51,7 +51,7 @@ function usePeopleBase() {
   // φίλτρα στα params της οθόνης, ώστε να τα θυμάται όταν γυρνάς (Shell)
   const unitMode = isUnit(state.settings);
   // why: a ΕΣΣΟ or sub-unit filter kept from unit mode does not apply after a switch back to a centre
-  const keep = nav.params.filter && (unitMode || !/^(esso|sub):/.test(String(nav.params.filter)));
+  const keep = nav.params.filter && (unitMode || !/^(esso|sub):|^eke$/.test(String(nav.params.filter)));
   const filter: string = keep ? nav.params.filter : 'all';
   const unitP: string = nav.params.unit || 'all';
   // ουλαμός που θυμόταν η οθόνη αλλά δεν υπάρχει πια (άλλαξε όνομα στις Ρυθμίσεις): όλη η Ίλη
@@ -107,8 +107,8 @@ function useRoster(b: ReturnType<typeof usePeopleBase>) {
   const ssOf = useMemo(() => statusMap(active, state, date, today, at), [active, state, date, today, at]);
   const place = (p: Person, f: Filt) => inPlace(p, f, (x) => unitOf(x, state.settings));
   const matches = useCallback(
-    (p: Person, f: Filt) => place(p, f) && passesFilter(p, f.filter, ssOf.get(p.id) || [], state.settings.lists),
-    [ssOf, state.settings.rooms],
+    (p: Person, f: Filt) => place(p, f) && passesFilter(p, f.filter, ssOf.get(p.id) || [], state.settings.lists, date),
+    [ssOf, state.settings.rooms, date],
   );
   const listFor = useCallback(
     (f: Filt, text: string) =>
@@ -120,8 +120,8 @@ function useRoster(b: ReturnType<typeof usePeopleBase>) {
   );
   // πόσοι ταιριάζουν σε κάθε φίλτρο (στον επιλεγμένο ουλαμό/θάλαμο), για να φαίνεται πριν πατήσεις
   const counts = useMemo(
-    () => countFilters(state.people, ssOf, (p) => place(p, { unit, room, filter: 'all' }), unitMode),
-    [state.people, ssOf, unit, room, state.settings.rooms, unitMode],
+    () => countFilters(state.people, ssOf, (p) => place(p, { unit, room, filter: 'all' }), unitMode, date),
+    [state.people, ssOf, unit, room, state.settings.rooms, unitMode, date],
   );
   const essoList = useMemo(() => (unitMode ? essoRows(active) : []), [unitMode, active]);
   // Λόχοι / Ίλες: ως 6 ονόματα κουμπιά με πλήθος, περισσότερα dropdown δίπλα στον θάλαμο

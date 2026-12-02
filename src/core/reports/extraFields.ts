@@ -45,6 +45,10 @@ export function extraField(s: AppState, isCadre: boolean, x: Row, f: string, d: 
       const g = personDischarge(p);
       return g ? upper(dischargeLabel(g)) : '';
     }
+    case 'ekeFrom':
+      return p.eke?.from ? dmy(p.eke.from) : '';
+    case 'ekeTo':
+      return p.eke?.to ? dmy(p.eke.to) : '';
   }
   return null;
 }

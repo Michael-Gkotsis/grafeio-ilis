@@ -13,6 +13,7 @@ import { addDays, type ISODate } from '../lib/dates';
 import { norm, normGreek, upper } from '../lib/text';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
+import { cleanEke, ekeWhy } from '../people/unitMode';
 import type { Settings } from '../model/settings';
 import { itemKey, itemName, listRows, rankTxt, withOrigin } from '../people/ranks';
 import type { ListId, UserLists } from '../model/lists';
@@ -81,6 +82,11 @@ export function shapePerson(x: NewPerson, id: number, lists?: UserLists): Person
   if (!x.siCat?.trim()) delete p.siCat;
   else p.siCat = normGreek(t(x.siCat));
   if (!p.dn) delete p.dn;
+  {
+    const e = cleanEke(x.eke?.from, x.eke?.to); // ΕΚΕ (Michael 24/11): only from–to
+    if (e) p.eke = e;
+    else delete p.eke;
+  }
   if (!p.offDays?.length) delete p.offDays;
   if (!(Number(x.monthMax) > 0)) delete p.monthMax;
   else p.monthMax = Math.floor(Number(x.monthMax));
@@ -109,6 +115,10 @@ export function makePerson(s: AppState, x: NewPerson, today?: ISODate): Person {
   if (!p.last || !p.first) throw new Error('Γράψε επώνυμο και όνομα');
   if (p.inOn && (!/^\d{4}-\d{2}-\d{2}$/.test(p.inOn) || (today && p.inOn > addDays(today, 366))))
     throw new Error('Η ημερομηνία εισαγωγής δεν μπορεί να είναι πάνω από ένα χρόνο μπροστά');
+  {
+    const why = ekeWhy(p.eke?.from, p.eke?.to);
+    if (why) throw new Error(why);
+  }
   const twin = (p.asm && s.people.find((y) => y.asm === p.asm)) || s.people.find((y) => personKey(y) === personKey(p));
   if (twin) throw new Error(twinText(twin, p.asm));
   return p;

@@ -70,6 +70,9 @@ export interface Person {
   // Specialty (Michael 24/11): from Settings › Λίστες › Ειδικότητες (as for the cadre, `Cadre.eid`); card, filter and column in
   // Έντυπα, filter in Προσωπικό; no effect on duties or the ΗΚΑΙ; not written into the Δυναμολόγιο Excel
   eid?: string;
+  // «Σε ΕΚΕ» = training for a specialty (Michael 24/11, unit mode only): from–to (a missing `to` = open); the specialty being trained
+  // is `eid`; a badge in the list, a filter and columns in Έντυπα; no effect on duties/ΗΚΑΙ/outs; not written into the Δυναμολόγιο Excel
+  eke?: { from?: ISODate; to?: ISODate };
   // E-mail, relative's e-mail, blood group (shared/personal.ts): sheet «ΘΑΛΑΜΟΙ» of the strength and «Έντυπα» columns
   email?: string;
   relEmail?: string;

@@ -85,6 +85,7 @@ import {
   handleSetBaseline,
   handleSetBaselines,
   handleSetPersonal,
+  handleSetEke,
   handleSetPersonMove,
 } from './people';
 import {
@@ -195,6 +196,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   updatePerson: handleUpdatePerson,
   renameSub: handleRenameSub,
   setPersonal: handleSetPersonal,
+  setEke: handleSetEke,
   setWeapons: handleSetWeapons,
   weaponOut: handleWeaponOut,
   weaponIn: handleWeaponIn,

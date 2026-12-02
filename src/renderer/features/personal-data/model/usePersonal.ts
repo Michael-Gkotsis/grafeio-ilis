@@ -5,6 +5,7 @@
 // Owner layer: renderer/features/personal-data. Why: moved verbatim from screens/personal.ts (Phase 5.3c).
 // Covering test: test/personal.test.ts.
 import { useEffect, useRef, useState } from 'react';
+import { isUnit } from '../../../../shared/mode';
 import { itemKey, listOf } from '../../../../shared/ranks';
 import { useStore } from '../../../shared/model';
 import {
@@ -21,7 +22,7 @@ import {
 
 /** Field key: personal (IBAN, ΑΜΚΑ, ΑΦΜ) or extra (soldiers only). */
 export type PersonalKey = PKey | XKey;
-type Rec = Personal & Extras & { religion?: string; eid?: string };
+type Rec = Personal & Extras & { religion?: string; eid?: string; eke?: { from?: string; to?: string } };
 
 /** Who the data belongs to: a soldier or a cadre member. */
 export type PersonalWho = { pid: number; cid?: undefined } | { cid: string; pid?: undefined };
@@ -39,9 +40,9 @@ const norm1 = (k: PersonalKey, v: unknown) => (isX(k) ? normExtra(k, v) : normPe
 
 /** State of the tab. `rec` is the person or cadre member; the parent mounts the tab with a key per person. */
 export function usePersonal(who: PersonalWho, rec: Rec) {
-  const { state, run } = useStore();
+  const { state, run, today } = useStore();
   const [f, setF] = useState(() => draftOf(rec));
-  const [saved, setSaved] = useState<PersonalKey | 'religion' | 'eid' | null>(null);
+  const [saved, setSaved] = useState<PersonalKey | 'religion' | 'eid' | 'eke' | null>(null);
   // religion (Michael 18/11): picked from Settings › Λίστες › Θρησκεύματα; saved as soon as it is chosen
   const [rel, setRel] = useState(rec.religion || '');
   const religions = listOf(state.settings.lists, 'religions');
@@ -51,6 +52,13 @@ export function usePersonal(who: PersonalWho, rec: Rec) {
   const eids = listOf(state.settings.lists, 'eids');
   const eidOutside = !!eid && !eids.some((g) => itemKey(g) === itemKey(eid));
   const soldier = who.pid != null; // e-mail και ομάδα αίματος: μόνο οπλίτες
+  // «Σε ΕΚΕ» (Michael 24/11): only soldiers, only in unit mode; saved as soon as it changes
+  const eke = soldier && isUnit(state.settings);
+  const setEke = async (from?: string, to?: string) => {
+    setSaved(null);
+    if (await run({ t: 'setEke', pid: who.pid as number, ...(from ? { from } : {}), ...(to ? { to } : {}) }, false))
+      setSaved('eke');
+  };
   const live = useRef({ f, rec, who, run });
   live.current = { f, rec, who, run };
   const save = async (k: PersonalKey) => {
@@ -72,7 +80,7 @@ export function usePersonal(who: PersonalWho, rec: Rec) {
     },
     [],
   );
-  return { run, f, setF, saved, setSaved, soldier, save, rel, setRel, religions, relOutside, eid, setEid, eids, eidOutside };
+  return { run, f, setF, saved, setSaved, soldier, save, rel, setRel, religions, relOutside, eid, setEid, eids, eidOutside, eke, setEke, today };
 }
 
 /** What `usePersonal` returns. */

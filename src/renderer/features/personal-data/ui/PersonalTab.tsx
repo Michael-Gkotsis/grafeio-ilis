@@ -5,7 +5,7 @@
 // Owner layer: renderer/features/personal-data. Why: moved verbatim from screens/personal.ts (Phase 5.3c); both sheets use it.
 // Covering test: test/personal.test.ts.
 import type { ChangeEvent, KeyboardEvent } from 'react';
-import { GoLink, Select, type ValueEvent } from '../../../shared/ui';
+import { Button, DateField, GoLink, Select, type ValueEvent } from '../../../shared/ui';
 import {
   BLOOD_GROUPS,
   PFIELDS,
@@ -21,7 +21,7 @@ import { usePersonal, type Personal_, type PersonalWho } from '../model/usePerso
 export interface PersonalTabProps {
   who: PersonalWho;
   /** The person or the cadre member (mount with a key per person, so it starts again for each). */
-  rec: Personal & Extras & { religion?: string; eid?: string };
+  rec: Personal & Extras & { religion?: string; eid?: string; eke?: { from?: string; to?: string } };
 }
 
 /** The link «Ρυθμίσεις › Λίστες › <name>» under a list field (one place for the text, before any hint that uses it). */
@@ -100,6 +100,66 @@ function personalEid(d: Personal_, who: PersonalWho) {
         <span className="field__help">Αποθηκεύτηκε</span>
       ) : (
         <span className="field__help">Η λίστα συμπληρώνεται στις {listLink}. Δεν επηρεάζει υπηρεσίες ή ΗΚΑΙ.</span>
+      )}
+    </div>
+  );
+}
+
+/** «Σε ΕΚΕ» of a soldier in unit mode; saved at once (Michael 24/11). Only a mark for the Έντυπα. */
+function personalEke(d: Personal_, rec: PersonalTabProps['rec']) {
+  const { saved, setEke } = d;
+  const eke = rec.eke;
+  return (
+    <div className="field" data-eke="">
+      <label className="ui-checkrow">
+        <input
+          type="checkbox"
+          className="ui-check"
+          checked={!!eke}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => (e.target.checked ? setEke(d.today) : setEke())}
+        />
+        Σε ΕΚΕ (εκπαίδευση ειδικότητας)
+      </label>
+      {eke && (
+        <div className="field-row">
+          <div className="field">
+            <label className="field__label" htmlFor="pr-eke-from">
+              Από
+            </label>
+            <DateField
+              id="pr-eke-from"
+              className="ui-input"
+              max={eke.to}
+              value={eke.from || ''}
+              onChange={(e: ValueEvent) => e.target.value && setEke(e.target.value, eke.to)}
+            />
+          </div>
+          <div className="field">
+            <label className="field__label" htmlFor="pr-eke-to">
+              Έως <small className="muted">(προαιρετικό)</small>
+            </label>
+            <DateField
+              id="pr-eke-to"
+              className="ui-input"
+              min={eke.from}
+              value={eke.to || ''}
+              onChange={(e: ValueEvent) => e.target.value && setEke(eke.from, e.target.value)}
+            />
+            {eke.to && eke.from && (
+              <Button variant="link" onClick={() => setEke(eke.from)}>
+                Χωρίς «Έως»
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+      {saved === 'eke' ? (
+        <span className="field__help">Αποθηκεύτηκε</span>
+      ) : (
+        <span className="field__help">
+          Μόνο για να ξέρουμε και να το βγάζεις στα Έντυπα. Δεν αλλάζει υπηρεσίες, έξοδο ή ΗΚΑΙ. Το «Έως» είναι
+          προαιρετικό (αν δεν το ξέρεις ακόμα).
+        </span>
       )}
     </div>
   );
@@ -223,8 +283,9 @@ export function PersonalTab({ who, rec }: PersonalTabProps) {
     >
       {personalBasic(d)}
       {soldier && personalExtra(d, who)}
-      {personalReligion(d, who)}
       {personalEid(d, who)}
+      {d.eke && personalEke(d, rec)}
+      {personalReligion(d, who)}
       <p className="note" style={{ margin: 0 }}>
         {who.cid != null
           ? 'Γράφονται στο δικό τους Excel των στελεχών (Ρυθμίσεις › Αρχεία Excel › Στελέχη), στις στήλες IBAN, ΑΜΚΑ, ΑΦΜ που μπαίνουν μόνες τους στο τέλος του πίνακα. Δεν μπαίνουν σε εκτυπώσεις και δεν εμφανίζονται σε άλλη οθόνη.'
