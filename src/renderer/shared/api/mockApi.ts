@@ -215,7 +215,7 @@ export function mockApi(): Api {
     importBackup: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.' }),
     // Excel files: a made-up Δυναμολόγιο from the fake people, to try the matching in the browser
     srcPick: async () => fakeBook(state),
-    srcRead: async () => fakeBook(state),
+    srcRead: async () => fakeBook(state), wpnPick: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.' }),
     srcSave: async (kind, b) => { const sources = { ...(state.settings.sources || {}) }; if (b) sources[kind] = b; else delete sources[kind]; state = { ...state, settings: { ...state.settings, sources } }; return res(''); },
     srcKeys: async () => ({ keys: [], base: {} }),
     srcApply: async (kind, b, cmd) => {

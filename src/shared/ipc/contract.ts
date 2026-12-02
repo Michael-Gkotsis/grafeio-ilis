@@ -86,6 +86,7 @@ export const INVOKE = {
   importBackup: { channel: 'backups:import', n: 0 },
   srcPick: { channel: 'src:pick', n: 1 },
   srcRead: { channel: 'src:read', n: 1 },
+  wpnPick: { channel: 'wpn:pick', n: 0 },
   srcSave: { channel: 'src:save', n: 2 },
   srcImport: { channel: 'src:import', n: 5, coerce: { 3: toBool, 4: orEmptyList } },
   srcKeys: { channel: 'src:keys', n: 1 },

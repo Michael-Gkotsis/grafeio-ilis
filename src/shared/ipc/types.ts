@@ -319,6 +319,8 @@ export interface Api extends ImagesApi, TplApi {
   importBackup(): Promise<{ ok: boolean; error?: string; name?: string } | null>;
   srcPick(kind: ListKind | null): Promise<SourceBook | Fail | null>;
   srcRead(kind: ListKind): Promise<SourceBook | Fail>;
+  // the weapons file of another unit (an .xls through the converter), with the formulas of each sheet: read only
+  wpnPick(): Promise<SourceBook | Fail | null>;
   srcSave(kind: ListKind, b: SourceBinding | null): Promise<CmdResult>;
   // keepApp: records changed on both sides where the app's value is kept (written to Excel afterwards)
   srcImport(

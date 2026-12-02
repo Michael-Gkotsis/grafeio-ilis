@@ -18,6 +18,7 @@ import { itemKey, listRows } from '../../people/ranks';
 import type { CommandOf, Ctx, Result } from '../types';
 import { handleAddBlock } from './phases';
 import { handleSetHkRows } from './settings';
+import { addAssetCat, addAssetType, addPlaceWord, type Made } from './adaptAssets';
 
 type Create = NonNullable<CommandOf<'adaptTpl'>['create']>[number];
 
@@ -82,6 +83,19 @@ function withNewPosts(s: AppState, profile: CommandOf<'adaptTpl'>['profile']): C
   return { ...profile, duty: { ...profile.duty, codes } };
 }
 
+/** One «Δημιουργία»: the new state and the history text, or null when the thing exists already. */
+function applyCreate(st: AppState, m: Create, name: string, ctx: Ctx): Made | null {
+  const done = (next: AppState, what: string): Made | null =>
+    next === st ? null : { state: next, made: what + name + '»' };
+  if (m.k === 'hkRow') return done(addHkRow(st, m, name), 'γραμμή «');
+  if (m.k === 'service') return done(addService(st, name, ctx), 'υπηρεσία «');
+  if (m.k === 'subUnit') return done(addSubUnit(st, name), 'Λόχος / Ίλα «');
+  if (m.k === 'placeWord') return addPlaceWord(st, m, name);
+  if (m.k === 'assetCat') return addAssetCat(st, m, name);
+  if (m.k === 'assetType') return addAssetType(st, m, name);
+  return done(addLeaveKind(st, m, name), 'κατάσταση «');
+}
+
 /** Handler of the command `adaptTpl`. Throws when the profile has a wrong shape (the caller shows the error). */
 export function handleAdaptTpl(s: AppState, c: CommandOf<'adaptTpl'>, ctx: Ctx): Result {
   let st = s;
@@ -89,17 +103,11 @@ export function handleAdaptTpl(s: AppState, c: CommandOf<'adaptTpl'>, ctx: Ctx):
   for (const m of c.create || []) {
     const name = (m.name || '').trim().replace(/\s+/g, ' ');
     if (!name) continue;
-    const next =
-      m.k === 'hkRow'
-        ? addHkRow(st, m, name)
-        : m.k === 'service'
-          ? addService(st, name, ctx)
-          : m.k === 'subUnit'
-            ? addSubUnit(st, name)
-            : addLeaveKind(st, m, name);
-    const what = { hkRow: 'γραμμή «', service: 'υπηρεσία «', subUnit: 'Λόχος / Ίλα «', leaveKind: 'κατάσταση «' }[m.k];
-    if (next !== st) made.push(what + name + '»');
-    st = next;
+    const r = applyCreate(st, m, name, ctx);
+    if (r) {
+      made.push(r.made);
+      st = r.state;
+    }
   }
   const prof = sanitizeProfiles([withNewBlocks(st, withNewPosts(st, c.profile))])[0];
   if (!prof) throw new Error('Το πρότυπο δεν αποθηκεύεται (λάθος μορφή)');

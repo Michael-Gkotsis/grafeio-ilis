@@ -16,6 +16,7 @@ import type { UserLists } from '../people/ranks';
 import { HK_MANUAL } from '../duty/hkaiCount';
 import { hkRowLabel } from '../model/unit';
 import type { Settings } from '../model/settings';
+import type { PlaceWord } from '../model/assets';
 
 // ------------------------------------------------------------------ the choices of the user (plain JSON; keys are column / row numbers, 0-based)
 export type ColChoice =
@@ -36,6 +37,9 @@ export const emptyChoices = (): Choices => ({ cols: {}, rows: {}, words: {} });
 export type TplCreate =
   | { k: 'hkRow'; name: string; grp: 'off' | 'nco'; after?: string; ranks?: string[] }
   | { k: 'leaveKind'; name: string; col: string }
+  | { k: 'placeWord'; name: string; means: PlaceWord['means'] } // weapons file of another unit: a new place word of the register (Ρυθμίσεις)
+  | { k: 'assetType'; name: string; cat: string } // a new type in a category of the register
+  | { k: 'assetCat'; name: string; kind: 'weapon' | 'material' } // a new category of the register
   | { k: 'subUnit'; name: string } // roster of another unit: a new Λόχος / Ίλα in the list of Ρυθμίσεις
   | { k: 'service'; name: string }; // duty check: a new service (inactive, kind «other», with its own column in the capabilities); in the profile its post is «@new:name»
 

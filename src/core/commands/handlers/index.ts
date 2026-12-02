@@ -103,6 +103,7 @@ import {
   handleAssetGone,
 } from './assets';
 import { handleAssetFuel, handleAssetKm, handleAssetDriver } from './assetsVeh';
+import { handleImportWeapons } from './assetsImport';
 import { handleNote } from './notes';
 import {
   handleSetWeapons,
@@ -143,6 +144,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   setCadreDutyOf: handleSetCadreDutyOf,
   saveAsset: handleSaveAsset,
   deleteAsset: handleDeleteAsset,
+  importWeapons: handleImportWeapons,
   assetMaint: handleAssetMaint,
   assetState: handleAssetState,
   assetHolder: handleAssetHolder,

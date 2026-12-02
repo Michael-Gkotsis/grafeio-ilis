@@ -33,6 +33,7 @@ import type { HkRowDef } from '../model/lists';
 import type { HkColInput } from '../people/hkCols';
 import type { TplProfile } from '../model/tplStore';
 import type { TplCreate } from '../excel-in/tplMap';
+import type { WeaponApply } from '../excel-in/weaponUnitPlan';
 
 /**
  * Every user action, as data. `t` is the type; the other fields are its arguments. Frozen: the IPC messages and the
@@ -81,6 +82,8 @@ export type Command =
   | { t: 'assetHolder'; id: string; base?: Asset; holder: AssetHolder | null; date: ISODate }
   | { t: 'assetGone'; id: string; base?: Asset; why?: string; date: ISODate }
   | { t: 'deleteAsset'; id: string }
+  // The weapons file of another unit (core/excel-in/weaponUnit*.ts): main weapon into the people list and new records of the register, only what does not exist yet
+  | { t: 'importWeapons'; apply: WeaponApply; source: string; date: ISODate }
   // From their own Excel (3/11): new cadre and changes of data (with the same rules as the card), and statuses
   | { t: 'importCadres'; adds: CadreNew[]; updates: { id: string; patch: Partial<Cadre> }[]; source: string }
   | { t: 'importCadreAbs'; adds: AbsNew[]; updates: { id: string; note: string }[]; deletes: string[]; source: string }
