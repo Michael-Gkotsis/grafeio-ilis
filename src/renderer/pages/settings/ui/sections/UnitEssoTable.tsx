@@ -63,7 +63,7 @@ function essoRow(
           disabled={!r.active}
           why={why}
           onClick={() => go(r.txt)}
-          data-tip="Δυναμολόγιο, μόνο αυτή η ΕΣΣΟ"
+          data-tip="Στρατιώτες, μόνο αυτή η ΕΣΣΟ"
         >
           Ποιοι
         </Button>

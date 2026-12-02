@@ -4,7 +4,7 @@ export { CadreScreen } from './ui/CadreScreen';
 export {
   CADRE_VIEWS,
   GRID,
-  GRID_LV,
+  gridLv,
   activeParts,
   cadreStatusMap,
   cadreSub,

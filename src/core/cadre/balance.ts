@@ -377,3 +377,15 @@ export function cadreSummary(s: AppState, c: Cadre, year: number, today?: ISODat
 export function summaries(s: AppState, year: number, today?: ISODate): Map<string, CadreSummary> {
   return new Map((s.cadreList || []).map((c) => [c.id, cadreSummary(s, c, year, today)]));
 }
+/**
+ * The kinds of leave that get a column in the «Στελέχη» list: the same rule as the Excel sheets (the ones for everyone,
+ * or that an active member has). One narrow column per kind (ΚΑ, ΑΜΔ…) instead of one total.
+ * @param sums - `summaries(...)` of the same year
+ * @see test/cadre-leave-cols.test.ts
+ */
+export function leaveCols(s: AppState, sums: Map<string, CadreSummary>): LeaveQuota[] {
+  const act = (s.cadreList || []).filter((c) => c.active);
+  return leaveCfgOf(s.settings).quotas.filter(
+    (q) => q.all || act.some((c) => sums.get(c.id)?.quotas.some((b) => b.quota.id === q.id)),
+  );
+}

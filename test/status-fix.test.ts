@@ -185,13 +185,13 @@ describe('οθόνες: τίποτα δεν χάνεται σιωπηλά', () =
       session = startSession(render);
       expect(h1(session.render())).toBe('Σήμερα');
       session.flushEffects();
-      session.press('Δυναμολόγιο', { index: 0 });
+      session.press('Στρατιώτες', { index: 0 });
       const asked = session.render();
       expect(h1(asked)).toBe('Σήμερα');   // did not leave
       expect(textOfHtml(asked)).toContain('Δεν αποθηκεύτηκαν οι αλλαγές');
       session.press('Πέτα τις αλλαγές');
       expect(fx.discard).toHaveBeenCalled();
-      expect(h1(session.render())).toBe('Δυναμολόγιο');
+      expect(h1(session.render())).toBe('Στρατιώτες');
     });
     it('οι Ρυθμίσεις ρωτούν πριν αλλάξει ενότητα, η ΗΚΑΙ πριν αλλάξει μέρα', () => {
       for (const [view, params, comp, label, expected] of [

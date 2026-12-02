@@ -29,10 +29,12 @@ export const GRID =
   '24px 40px 92px 44px minmax(110px,1.4fr) minmax(80px,1fr) 66px 100px minmax(56px,.6fr) minmax(110px,1.4fr) 118px';
 
 /**
- * The same columns with two narrow ones before the buttons: «Άδειες» and «Απαλλ.» (Michael 17/11). Below 1280 px they
- * hide (`.cadre-tbl` in legacy.css) and the table goes back to `GRID`.
+ * The same columns with narrow ones before the buttons: one for each kind of leave (ΚΑ, ΑΜΔ…) and «Απαλλ.»
+ * (Michael 17/11; one column per kind: comment of a colleague, #369). Below 1280 px they hide (`.cadre-tbl` in
+ * legacy.css) and the table goes back to `GRID`.
+ * @param nq - how many kinds of leave have a column
  */
-export const GRID_LV = GRID.replace(/ 118px$/, ' 66px 62px 118px');
+export const gridLv = (nq: number) => GRID.replace(/ 118px$/, ' 58px'.repeat(nq) + ' 62px 118px');
 
 /** The three views of the screen (nav param `cview`): the list, the monthly leave plan and the duties of the cadre. */
 export const CADRE_VIEWS = [

@@ -40,7 +40,7 @@ export function EssoDone({ r, onClose }: EssoDoneProps) {
               else nav.go('people', { quickAdd: true });
             }}
           >
-            {n ? 'Στο Δυναμολόγιο (' + n + ')' : 'Γράψε τους στρατιώτες'}
+            {n ? 'Στους Στρατιώτες (' + n + ')' : 'Γράψε τους στρατιώτες'}
           </Button>
         </>
       }

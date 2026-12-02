@@ -36,10 +36,11 @@ describe('Στελέχη › Πρόγραμμα αδειών (nav param cview=pl
     expect(out).toContain('Δεν θέλει υπηρεσία (μόνο για το πρόγραμμα');
     expect(out).toContain('>ΣΚ<');
   });
-  it('the list view has the two new columns and the «Άδειες σε Excel» button', () => {
+  it('the list view has one column per kind of leave and the Απαλλ. column and the «Άδειες σε Excel» button', () => {
     const out = flat(render('cadre', {}, CadreScreen));
     expect(out).toContain('Άδειες σε Excel');
-    expect(out).toContain('>Άδειες<');
+    expect(out).toContain('>ΚΑ<');
+    expect(out).toContain('>ΑΜΔ<');
     expect(out).toContain('>Απαλλ.<');
     expect(out).toContain('class="cadre-tbl"');
   });

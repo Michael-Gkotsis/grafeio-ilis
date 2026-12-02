@@ -43,7 +43,7 @@ export interface ScreenEntry {
 /** Keyed by `ScreenId`, so a missing or misspelled key is a compile error. The id is added below. */
 const TABLE: Record<ScreenId, Omit<ScreenEntry, 'id'>> = {
   home: { name: 'Σήμερα', icon: Icon.home, component: TodayScreen },
-  people: { name: 'Δυναμολόγιο', icon: Icon.people, component: PeopleScreen },
+  people: { name: 'Στρατιώτες', icon: Icon.people, component: PeopleScreen },
   cadre: { name: 'Στελέχη', icon: Icon.cadre, component: CadreScreen },
   guard: { name: 'Υπηρεσίες', icon: Icon.guard, component: GuardScreen },
   outs: { name: 'Εξοδούχοι', icon: Icon.out, component: OutsScreen },

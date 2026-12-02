@@ -13,18 +13,20 @@ import { HK } from '../../../../shared/unit';
 import { CadreDialog, StatusDialog } from '../../../features/cadre-edit';
 import { ActiveFilter, Button, PageHeader, Select, Strip, Tabs, type ValueEvent } from '../../../shared/ui';
 import { SigsMenu } from '../../../widgets/export';
-import { CADRE_VIEWS, GRID_LV } from '../model/view';
+import { CADRE_VIEWS } from '../model/view';
 import { useCadre } from '../model/useCadre';
 import { cadreRow } from './CadreRow';
 import { CadreAltView } from './CadreAltView';
 
-/** The header row of the roster table; `dateLbl` is the shown day (empty for today), `year` the year of the leave column. */
-function rosterHead(dateLbl: string, year: number) {
+type CadreModel = ReturnType<typeof useCadre>;
+
+/** The header row of the roster table; `dateLbl` is the shown day (empty for today), `year` the year of the leave columns. */
+function rosterHead(dateLbl: string, year: number, lvCols: CadreModel['lvCols'], grid: string) {
   return (
     <>
       {/* biome-ignore lint/a11y/useFocusableInteractive: frozen DOM, the header row is not focusable */}
       {/* biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="row" as before */}
-      <div className="ptable__head" role="row" style={{ gridTemplateColumns: GRID_LV }}>
+      <div className="ptable__head" role="row" style={{ gridTemplateColumns: grid }}>
         <span />
         <span>Α/Α</span>
         <span>Βαθμός</span>
@@ -35,9 +37,11 @@ function rosterHead(dateLbl: string, year: number) {
         <span>Τηλέφωνο</span>
         <span>Θέση</span>
         <span>{'Κατάσταση' + (dateLbl ? ' · ' + dateLbl : '')}</span>
-        <span className="cadre-lv" data-tip={'Άδειες που μένουν από όσες δικαιούται το ' + year}>
-          Άδειες
-        </span>
+        {lvCols.map((q) => (
+          <span key={q.id} className="cadre-lv" data-tip={q.name + ': μένουν από όσες δικαιούται το ' + year}>
+            {q.short}
+          </span>
+        ))}
         <span className="cadre-lv" data-tip="Απαλλαγές που μένουν">
           Απαλλ.
         </span>
@@ -51,7 +55,7 @@ function rosterHead(dateLbl: string, year: number) {
 export function CadreScreen() {
   const m = useCadre();
   const { today, q, setQ, filter, date, days, edit, setEdit, stFor, setStFor, xl, all, counts, rows, active } = m;
-  const { setFilter, clear, dateLbl, exportXl, sub, parts, nav, year, xlLv, exportLeave } = m;
+  const { setFilter, clear, dateLbl, exportXl, sub, parts, nav, year, xlLv, exportLeave, lvCols, grid } = m;
   // three views (Michael 17/11): the list, the monthly leave plan and the duties of the cadre; the choice stays like the
   // other screens (nav param `cview`)
   const view: string = nav.params.cview === 'plan' ? 'plan' : nav.params.cview === 'duty' ? 'duty' : 'list';
@@ -165,7 +169,7 @@ export function CadreScreen() {
         <div className="ptable ptable--roster" role="table" aria-rowcount={rows.length}>
           <div style={{ overflowX: 'auto' }}>
             <div className="cadre-tbl">
-              {rosterHead(dateLbl, year)}
+              {rosterHead(dateLbl, year, lvCols, grid)}
               {rows.map((c, i) => cadreRow(c, i, m))}
             </div>
           </div>
