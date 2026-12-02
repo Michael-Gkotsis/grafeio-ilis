@@ -15,18 +15,9 @@ import { app, BrowserWindow } from 'electron';
 import { readMeta } from '../../app/meta';
 import { win } from '../../app/state';
 import type { PrintJob } from '../../app/types';
-import {
-  cleanOpts,
-  openBook,
-  previewHtml,
-  printDefaults,
-  printKey,
-  rememberedSheets,
-  renderOpen,
-  sheetFontSize,
-} from '../../print';
+import { openBook, previewHtml, printKey, renderOpen } from '../../print';
 import { fail } from '../commands';
-import { printPrefs } from './prefs';
+import { printSetup } from './formPreview';
 
 /** The open print windows, by the id of their webContents; the window's IPC handlers find their job here. */
 export const printJobs = new Map<number, PrintJob>();
@@ -39,22 +30,8 @@ export const printJobs = new Map<number, PrintJob>();
  */
 async function printPage(file: string, sheets?: string[], fix?: boolean): Promise<Omit<PrintJob, 'file'>> {
   const book = await openBook(await fs.promises.readFile(file));
-  const key = printKey(file);
-  const visible = book.sheets.filter((x) => !x.hidden).map((x) => x.name);
-  let base = printDefaults(key, sheets && sheets.length ? sheets : visible);
-  const { opts, remember } = printPrefs(key, base);
-  if (fix) {
-    const sz = await sheetFontSize(book, (sheets && sheets[0]) || visible[0] || '');
-    const f = cleanOpts({ pages: 'auto', size: sz }, base);
-    base = { ...base, pages: f.pages, size: f.size };
-    opts.pages = f.pages;
-    opts.size = f.size;
-  }
-  // the sheets chosen last time (unless specific ones were asked for); if one is missing, the initial choice
-  const rem = rememberedSheets(opts.sheets, visible);
-  if (rem) opts.sheets = rem;
-  else delete opts.sheets;
-  const want = sheets && sheets.length ? sheets : rem;
+  const { key, base, opts, want } = await printSetup(book, file, readMeta().printPrefs?.[printKey(file)], sheets, fix);
+  const remember = true;
   const doc = await renderOpen(book, { file: path.basename(file), sheets: want, layout: opts });
   const tmp = path.join(app.getPath('temp'), 'grafeio-print-' + crypto.randomUUID() + '.html');
   await fs.promises.writeFile(

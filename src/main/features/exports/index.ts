@@ -7,7 +7,7 @@
 // Why: one entry point per slice, as the target layout in CLAUDE.md asks.
 // Covering test: test/architecture.test.ts (layers, no cycle).
 export { X, excel, made, produce, type MadeArg } from './build';
-export { formBinding, formDir, formTpl, templates } from './forms';
+export { formBinding, formDir, formOf, formTpl, templates } from './forms';
 export { lastDay, readOuts, regenForms, writeOuts } from './outs';
 export { onPrintPreview } from './service';
 export { registerExportsIpc, registerHdIpc, registerImerIpc } from './ipc';
