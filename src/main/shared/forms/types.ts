@@ -18,7 +18,7 @@ import type { Block, LayoutSheet } from '../../../shared/layout';
 /**
  * The filled form: file name, the bytes of the .xlsx, the warnings for the user (Greek), the layout of the sheets,
  * `sheet` = the sheet of the form (ΠΣΚ: this one is kept) and `sheets` = the two sheets of the "Όλη η δύναμη" (outs,
- * force).
+ * force); `empty` = the empty seats of the ΦΡΟΥΡΑ (screen preview only).
  */
 export interface ExportResult {
   name: string;
@@ -27,6 +27,8 @@ export interface ExportResult {
   layout?: LayoutSheet[];
   sheet?: string;
   sheets?: string[];
+  /** The cells (as they came out) of the empty seats of the ΦΡΟΥΡΑ: only for the preview on the screen (pink). */
+  empty?: string[];
 }
 
 /**

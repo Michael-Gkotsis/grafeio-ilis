@@ -80,6 +80,9 @@ src/preload/     built from the IPC contract
 src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer order) > pages/<screen>/ > widgets/
                  > features/ > entities/ > shared/ (ui, lib, model, api)
 ```
+- Preview of a form on the screen (Υπηρεσίες › ΦΡΟΥΡΑ, the check, ΗΚΑΙ): it is the SAME file the export writes (`produce`), as pages as
+  they will be printed (@decision Michael 24/11). Main: `main/features/print/formPreview.ts` (`printSetup` is shared with the print
+  window, `previewOf`) and the handler `main/features/reports/formPreviewIpc.ts` (`formPreview`); renderer: `renderer/widgets/real-preview`.
 - Document headers («Επικεφαλίδες εγγράφων»): pictures on disk `main/shared/images` (IPC in `main/features/images`); the
   picker every export uses is `renderer/entities/doc-head`; the settings section is `renderer/pages/settings/ui/heads/`;
   pictures inside Excel are `main/shared/excel/xlsx/{pictures,drawings}.ts`.

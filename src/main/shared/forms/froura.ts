@@ -181,9 +181,7 @@ export async function fillFroura(
         : 'Η θέση ' + (x?.label || k) + ' δεν ανήκει στη ΦΡΟΥΡΑ ' + phaseName(s.settings, phase) + ' και δεν γράφτηκε',
     );
   }
-  lay.cells.forEach((names, ref) => {
-    if (names.length) ws.set(at(ref), names.join('\n'));
-  });
+  for (const [ref, names] of lay.cells) if (names.length) ws.set(at(ref), names.join('\n'));
   // hours of the numbers with shifts: in the ΩΡΕΣ column of the table, one row per shift. With the shifts of the form
   // (2 hours from 14:00) they stay as in the template, unless the template has them blank.
   const done = new Set<string>();
@@ -291,12 +289,14 @@ export async function fillFroura(
   const fx = { key: 'main', head: headRefs, dates: [], d };
   const { part } = await headPart(wb, ws, s, 'froura', headId, fx, () => [blockOf(ws, 'head', headRefs)]);
   const layout = await signSheets(wb, [part], s, 'froura', sigs, warnings);
+  const empty = [...lay.cells].filter(([, names]) => !names.length).map(([ref]) => at(ref));
   return {
     name: frouraName(s.settings, phase, d),
     data: await wb.save(),
     warnings,
     layout,
     sheet: shName,
+    empty,
   };
 }
 

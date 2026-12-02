@@ -1,25 +1,15 @@
 // The remembered print settings of each form.
 //
-// Purpose: `printPrefs` (the saved settings of a form, or its defaults) and `savePrintPrefs` (remember or forget them
-//   in `meta.json`, keeping the last 200 forms).
+// Purpose: `savePrintPrefs` (remember or forget the settings of a form in `meta.json`, keeping the last 200 forms). The
+//   saved settings are read by `printSetup` (formPreview.ts), for the print window and for the screen preview.
 // Does NOT: open the print window (preview.ts) or answer the window's IPC (ipc.ts).
 // Owner layer: main (architecture), `features/print`. Imports app/meta and the print engine (`main/print.ts`).
 // Why: moved verbatim from main.ts (Phase 4.5). `printPrefs` in `meta.json` is a frozen data contract (CLAUDE.md
 //   rule 3): the same keys and the same order of keys (the oldest are dropped first).
 // Covering test: test/print-sheets.test.ts, test/print*.test.ts; `npm run bench:golden` (print geometry).
 import { readMeta, writeMeta } from '../../app/meta';
-import { cleanOpts, type PrintOpts } from '../../print';
+import type { PrintOpts } from '../../print';
 
-/**
- * The settings of a form: the saved ones (without the page breaks, which hold for today's print only), else its
- * defaults.
- * @param key `printKey(file)`
- * @param base the defaults of the form
- */
-export function printPrefs(key: string, base: PrintOpts): { opts: PrintOpts; remember: boolean } {
-  const saved = readMeta().printPrefs?.[key];
-  return { opts: cleanOpts({ ...(saved || {}), breaks: undefined }, base), remember: true };
-}
 /**
  * Remembers the settings of a form, or forgets them.
  * @param o the settings to remember; `null` forgets the saved ones

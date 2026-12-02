@@ -26,6 +26,7 @@ import { buildTemplate, fillReport, previewReport, previewTemplate } from '../..
 import { Workbook } from '../../xlsx';
 import { fail } from '../commands';
 import { made, produce, type MadeArg } from '../exports';
+import { registerFormPreviewIpc } from './formPreviewIpc';
 import { savedSigs } from './sheet';
 
 /** Registers `repPreview`: the report preview (a saved template, or one built on the fly). */
@@ -145,5 +146,5 @@ export function registerLayoutPreviewIpc() {
     } catch (e) {
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
-  });
+  });  registerFormPreviewIpc();
 }

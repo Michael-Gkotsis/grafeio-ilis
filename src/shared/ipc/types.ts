@@ -19,7 +19,7 @@ import type { CmdResult, Fail } from './results';
 
 import type { HdDoc } from '../hd';
 import type { Block } from '../layout';
-import type { LayoutPv, LayoutReq } from './layout';
+import type { FormPv, FormPvReq, LayoutPv, LayoutReq } from './layout';
 import type { BuildOpts, BuiltOut, RepCell, RepKind, Report, RepTpl } from '../reports';
 import type {
   FormBinding,
@@ -256,7 +256,7 @@ export interface RepPreview {
   pages: number;
   counts?: { shown: number; total: number }[];
 }
-export type { Block, LayoutPv, LayoutReq };
+export type { Block, FormPv, FormPvReq, LayoutPv, LayoutReq };
 export interface TplFile {
   exists: boolean;
   mtime: number;
@@ -371,6 +371,7 @@ export interface Api extends ImagesApi, TplApi {
     opts?: { sample?: number },
   ): Promise<RepPreview | Fail>;
   layoutPreview(q: LayoutReq): Promise<LayoutPv | Fail>;
+  formPreview(q: FormPvReq): Promise<FormPv | Fail>; // the same file as the export, as pages (the preview on the screen)
   // out 'sheet': writes a sheet into the Δυναμολόγιο/another Excel; confirm: same-name sheets the form did not make
   repRun(
     r: Report,
