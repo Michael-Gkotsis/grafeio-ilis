@@ -71,7 +71,7 @@ export interface DutyProfile {
  * (the outs and the leaves side by side), 'rooms' (people in rooms, with VLOOKUP into a data list). Only what the user
  * chose; what the file shows by itself is found again each time.
  *   sheet  the sheet of the mapping (found again by its words if it has another name)
- *   posts  (services) «word of the file#N» → blk:<service> | post:<seat> | ignore   (N = the Nth time the word appears)
+ *   posts  (services) «word of the file#N» → blk:<service> | post:<seat> | st:<state> (a list of people: ΑΠΕΣΠΑΣΜΕΝΟΙ, ΝΟΣΟΚΟΜΕΙΟ, Ε.Υ…) | ignore   (N = the Nth time the word appears)
  *   cols   role of a column → column (0-based); for outs with the prefix «o.» (outs) or «l.» (leaves)
  *   who    (rooms) sheet → who goes in: '' everyone with a room, else the name of the squadron/company
  */

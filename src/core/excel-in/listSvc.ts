@@ -13,12 +13,16 @@ import { Grid, key as cellKey, type SheetModel } from './sheetModel';
 import type { Lexicon } from './lexicon';
 import { blocksOf } from '../model/settingsAccess';
 import { blockGroups } from '../model/blocks';
+import { TYPES, coversDay, type Status, type TypeKey } from '../model/status';
 import { fullName, type Person } from '../model/person';
 import type { Post } from '../model/duty';
 import type { AppState } from '../model/state';
 import type { ListProfile } from '../model/tplStore';
-import { seatMap } from '../duty/indexes';
+import { activePeople, seatMap } from '../duty/indexes';
+import { dutyMin } from '../duty/statuses';
 import { rankTxt } from '../people/ranks';
+import { isAway } from '../people/kinds';
+import { backBy } from '../statuses/hours';
 import type { ISODate } from '../lib/dates';
 import { NUM_LABEL, TIMEY, lexOf, mergeStart, nk, oursKey, rankLike, txt, type ColPick, type Sure, type Write } from './listCommon';
 
@@ -144,6 +148,55 @@ export function svcTargets(s: AppState, posts: Post[], phase?: string): SvcTarge
   for (const k of ['ly', 'dy']) { const p = posts.find(x => x.k === k); if (p) out.push({ value: 'post:' + k, label: k === 'ly' ? 'Λ/Υ' : 'Δ/Υ', kind: 'ly', groups: [[p]], posts: [p] }); }
   return out;
 }
+// ---- states: lists of PEOPLE under the services (ΑΠΕΣΠΑΣΜΕΝΟΙ, ΝΟΣΟΚΟΜΕΙΟ, Ε.Υ…), like the ΤΙΜΩΡΗΜΕΝΟΙ / ΑΠΟΝΤΕΣ of our own ΦΡΟΥΡΑ.
+// They are not services: they have no posts of the app and are filled with everybody who is in that state on the day of the form
+// (values «st:…» in the profile). @decision Michael 24/11 (#390)
+export const ST = 'st:';
+export interface StateTarget { value: string; label: string; types: TypeKey[] | 'abs' }
+export const STATE_TARGETS: StateTarget[] = [
+  { value: 'st:APS', label: 'Αποσπασμένοι', types: ['APS'] },
+  { value: 'st:NOS', label: 'Νοσοκομείο', types: ['NOS'] },
+  { value: 'st:EY', label: 'Ε.Υ (ελεύθεροι υπηρεσίας)', types: ['EY'] },
+  { value: 'st:EA', label: 'Ε.Α (ελεύθεροι ασκήσεων)', types: ['EA'] },
+  { value: 'st:EO', label: 'Ε.Ο (ελεύθεροι ορθοστασίας)', types: ['EO'] },
+  { value: 'st:STEP', label: 'Εισαγωγή ΣΤΕΠ', types: ['STEP'] },
+  { value: 'st:PUN', label: 'Τιμωρημένοι', types: ['PUN'] },
+  { value: 'st:LEAVE', label: 'Σε κανονική άδεια', types: ['LEAVE'] },
+  { value: 'st:SICK', label: 'Σε αναρρωτική άδεια', types: ['SICK'] },
+  { value: 'st:ADIK', label: 'Άγνοια, λιποταξία, αδικαιολόγητη απουσία', types: ['AGN', 'LIP', 'ADK'] },
+  { value: 'st:ABS', label: 'Όλοι οι απόντες (άδειες, αναρρωτικές, νοσοκομείο…)', types: 'abs' }
+];
+// The words of the file (after nk and without punctuation): the exact word = sure, a word inside a phrase = suggestion («ΚΙΧΝΕ- ΕΥ» is not known whole)
+const STATE_WORDS: [string, RegExp, RegExp][] = [
+  ['st:APS', /^(ΑΠΕΣΠΑΣΜΕΝΟΙ|ΑΠΟΣΠΑΣΜΕΝΟΙ|ΑΠΕΣΠΑΣΜΕΝΟΙ ΣΕ ΑΛΛΗ ΜΟΝΑΔΑ|ΑΠΟΣΠΑΣΗ|ΑΠΟΣΠΑΣΕΙΣ)$/, /ΑΠΕΣΠΑΣΜ|ΑΠΟΣΠΑΣΜ|ΑΠΟΣΠΑΣ/],
+  ['st:NOS', /^(ΝΟΣΟΚΟΜΕΙΟ|ΝΟΣΟΚΟΜΕΙΑ|ΝΟΣΗΛΕΥΟΜΕΝΟΙ|ΝΟΣ|ΕΙΣΑΓΩΓΗ ΣΕ ΝΟΣΟΚΟΜΕΙΟ|ΝΟΣΗΛΕΙΑ)$/, /ΝΟΣΟΚΟΜ|ΝΟΣΗΛΕΥ|ΝΟΣΗΛΕΙΑ/],
+  ['st:EY', /^(Ε Υ|ΕΥ|ΕΛΕΥΘΕΡΟΙ ΥΠΗΡΕΣΙΑΣ|ΕΛΕΥΘΕΡΟΙ ΥΠΗΡΕΣΙΑΣ Ε Υ)$/, /(^| )(Ε Υ|ΕΥ)( |$)|ΕΛΕΥΘΕΡΟΙ ΥΠΗΡ/],
+  ['st:EA', /^(Ε Α|ΕΑ|ΕΛΕΥΘΕΡΟΙ ΑΣΚΗΣΕΩΝ)$/, /(^| )(Ε Α|ΕΑ)( |$)|ΕΛΕΥΘΕΡΟΙ ΑΣΚ/],
+  ['st:EO', /^(Ε Ο|ΕΟ|ΕΛΕΥΘΕΡΟΙ ΟΡΘΟΣΤΑΣΙΑΣ)$/, /(^| )(Ε Ο|ΕΟ)( |$)|ΕΛΕΥΘΕΡΟΙ ΟΡΘΟΣΤ/],
+  ['st:STEP', /^(ΣΤΕΠ|ΕΙΣΑΓΩΓΗ ΣΤΕΠ)$/, /(^| )ΣΤΕΠ( |$)/],
+  ['st:PUN', /^(ΤΙΜΩΡΗΜΕΝΟΙ|ΤΙΜΩΡΙΕΣ|ΠΟΙΝΕΣ)$/, /ΤΙΜΩΡ|ΠΟΙΝΕΣ/],
+  ['st:LEAVE', /^(ΑΔΕΙΟΥΧΟΙ|ΣΕ ΑΔΕΙΑ|ΑΔΕΙΕΣ|ΣΕ ΚΑΝΟΝΙΚΗ ΑΔΕΙΑ)$/, /ΑΔΕΙΟΥΧ|ΑΔΕΙΑ|ΑΔΕΙΕΣ/],
+  ['st:SICK', /^(ΑΝΑΡΡΩΤΙΚΗ|ΑΝΑΡΡΩΤΙΚΕΣ|ΣΕ ΑΝΑΡΡΩΤΙΚΗ ΑΔΕΙΑ)$/, /ΑΝΑΡΡΩΤ/],
+  ['st:ADIK', /^(ΑΓΝΟΟΥΜΕΝΟΙ|ΑΔΙΚΑΙΟΛΟΓΗΤΗ ΑΠΟΥΣΙΑ|ΛΙΠΟΤΑΚΤΕΣ)$/, /ΑΓΝΟΟΥΜ|ΑΔΙΚΑΙΟΛΟΓΗΤ|ΛΙΠΟΤΑΚΤ/],
+  ['st:ABS', /^(ΑΠΟΝΤΕΣ|ΑΠΟΝΤΕΣ ΑΔΕΙΕΣ|ΑΠΟΥΣΙΕΣ)$/, /ΑΠΟΝΤ/]
+];
+const stateLabel = (v: string): string => STATE_TARGETS.find(x => x.value === v)?.label || '';
+/** Who is in this state on day `d`: soldiers (not cadre), not those who come back by the start of the duties (as the ΑΠΟΝΤΕΣ of the ΦΡΟΥΡΑ). */
+export function stateWho(s: AppState, d: ISODate, value: string): Person[] {
+  const t = STATE_TARGETS.find(x => x.value === value); if (!t) return [];
+  const pm = new Map(activePeople(s).map(p => [p.id, p])); const dm = dutyMin(s.settings);
+  const ok = (x: Status) => !x.pending && coversDay(x, d) && !(TYPES[x.type].away && backBy(x, d, dm));
+  const pick = (x: Status) => (t.types === 'abs' ? isAway(x, s.settings.lists) && TYPES[x.type].cat !== 'out' : t.types.includes(x.type));
+  const ids = new Set<number>(); for (const x of s.statuses) if (ok(x) && pick(x) && pm.has(x.pid)) ids.add(x.pid);
+  return [...ids].map(id => pm.get(id)!).sort((a, b) => a.last.localeCompare(b.last, 'el') || a.first.localeCompare(b.first, 'el'));
+}
+/** The rows of a state block: the ones the detection saw and the ones the merged cell of the word covers (rows with nothing in them, e.g. a clean template). */
+export function stateRows(g: Grid, b: SvcBlock, labelCol: number | null, end: number): number[] {
+  const rs = new Set(b.rows.map(x => x.r));
+  const m = labelCol != null ? g.mergeOf(b.r, labelCol) : null;
+  if (m && m.r1 === b.r) for (let r = m.r1; r <= Math.min(m.r2, end - 1); r++) rs.add(r);
+  return [...rs].sort((a, c) => a - c);
+}
 const KIND_WORDS: [string, RegExp, RegExp][] = [
   ['th', /^ΘΑΛΑΜΟΦΥΛΑΚ(ΕΣ|ΑΣ)?$/, /ΘΑΛΑΜΟΦΥΛΑΚ/], ['op', /^ΟΠΛΟΦΥΛΑΚ(ΕΣ|ΑΣ)?$/, /ΟΠΛΟΦΥΛΑΚ/], ['mg', /^(ΜΑΓΕΙΡΕΙΑ|ΜΑΓΕΙΡΟΙ)$/, /ΜΑΓΕΙΡ/], ['sk', /^(ΣΚΟΠΟΙ|ΣΚΟΠΙΕΣ)$/, /ΣΚΟΠ(ΟΣ|ΟΙ|ΙΕΣ|ΙΑ)/], ['tae', /^ΤΑΕ$/, /(^|\s)ΤΑΕ($|\s)/]
 ];
@@ -178,6 +231,8 @@ export function matchSvc(det: SvcSheet, targets: SvcTarget[], profile: ListProfi
         }
       }
     }
+    // a list of people in a state (ΑΠΕΣΠΑΣΜΕΝΟΙ, ΝΟΣΟΚΟΜΕΙΟ…) and not a service
+    if (!value && !ly && !dy) { const sw = STATE_WORDS.find(([, strict, loose]) => strict.test(k) || loose.test(k)); if (sw) { value = sw[0]; sure = sw[1].test(k) ? 'sure' : 'suggest'; why = sure === 'sure' ? '' : 'Η λέξη μοιάζει με κατάσταση ατόμων («' + stateLabel(sw[0]) + '»), όχι με υπηρεσία. Έλεγξε αν είναι αυτή.'; } }
     // the same block of the app is not «sure» for two words of the file
     if (value) { const n = (taken.get(value) || 0) + 1; taken.set(value, n); if (n > 1 && sure === 'sure') { sure = 'suggest'; why = 'Την ίδια υπηρεσία της εφαρμογής την έδειξε ήδη άλλη λέξη του αρχείου.'; } }
     // fewer or more numbers than the app has: not enough for «sure»
@@ -188,7 +243,7 @@ export function matchSvc(det: SvcSheet, targets: SvcTarget[], profile: ListProfi
 }
 
 export interface SvcPlan {
-  writes: Write[]; placed: { post: string; pid: number; sheet: string; r: number }[];
+  writes: Write[]; placed: { post: string; pid: number; sheet: string; r: number; block?: string }[];
   unplaced: { post: string; label: string; who: string }[];      // the app puts a person in a post that the unit's list does not have (or that was not mapped)
   cleared: number; kept: number; warnings: string[];
 }
@@ -237,12 +292,30 @@ export function planSvc(sh: SheetModel, det: SvcSheet, matches: SvcMatch[], targ
       }
     }
   }
+  // state blocks: everybody in that state on the day, from top to bottom. A row with your own text or a formula in the name is skipped (the next person takes the next row);
+  // those who do not fit are reported, rows are never added to your file
+  for (const m of matches) {
+    if (!m.value.startsWith(ST) || !STATE_TARGETS.some(x => x.value === m.value)) continue;
+    const b = m.block; const who = stateWho(s, date, m.value); let i = 0;
+    for (const r of stateRows(g2, b, det.cols.label.c, det.end)) {
+      if (done.has(r + '')) continue; done.add(r + '');
+      const own = nc != null ? (() => { const at = sit(r, nc); const cur = txt(sh.rows[at.r]?.[at.c]); return sh.fx.has(cellKey(at.r, at.c)) || (!!cur && cur !== ours[oursKey(sh.name, at.r, at.c)]); })() : true;
+      if (own) { plan.kept++; continue; }
+      const p = who[i++];
+      if (p) { put(r, rc, rankTxt(p), 'rank'); put(r, nc, seatName(p), 'name'); plan.placed.push({ post: m.value, pid: p.id, sheet: sh.name, r, block: b.label }); }
+      else for (const c of [rc, nc]) {
+        if (c == null) continue; const at = sit(r, c); const cur = txt(sh.rows[at.r]?.[at.c]);
+        if (cur && cur === ours[oursKey(sh.name, at.r, at.c)]) { plan.writes.push({ sheet: sh.name, r: at.r, c: at.c, value: null }); plan.cleared++; } else if (cur) plan.kept++;
+      }
+    }
+    for (; i < who.length; i++) plan.unplaced.push({ post: m.value, label: b.label, who: seatName(who[i]) });
+  }
   // people of the app in posts that no block took
   for (const k of Object.keys(g)) {
     if (assigned.has(k)) continue; const p = pm.get(g[k]); if (!p) continue;
     if (plan.unplaced.some(x => x.post === k)) continue;
     const post = posts.find(x => x.k === k); plan.unplaced.push({ post: k, label: post?.label || k, who: seatName(p) });
   }
-  for (const u of plan.unplaced) plan.warnings.push('Η θέση «' + u.label + '» (' + u.who + ') δεν γράφτηκε: δεν υπάρχει στη λίστα της μονάδας, δεν αντιστοιχίστηκε ή το κελί έχει δικό σου κείμενο.');
+  for (const u of plan.unplaced) if (u.post.startsWith(ST)) plan.warnings.push('Στη λίστα «' + u.label + '» δεν υπάρχει γραμμή για τον/την ' + u.who + ' (δεν προστίθενται γραμμές στο αρχείο σου): δεν γράφτηκε.'); else plan.warnings.push('Η θέση «' + u.label + '» (' + u.who + ') δεν γράφτηκε: δεν υπάρχει στη λίστα της μονάδας, δεν αντιστοιχίστηκε ή το κελί έχει δικό σου κείμενο.');
   return plan;
 }
