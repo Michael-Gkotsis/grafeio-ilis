@@ -301,7 +301,7 @@ describe('σύνδεση στην εφαρμογή', () => {
     const out = s.render();
     const side = flat(out).match(/<nav class="sidenav"[^>]*>(.*?)<\/nav>/)![1];
     const labels = [...side.matchAll(/<span class="navbtn__lbl">([^<]*)</g)].map(m => m[1]);
-    expect(labels.indexOf('Σημειώσεις')).toBe(labels.indexOf('Οπλισμός') + 1);   // U4: Notes follow the last group (ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ)
+    expect(labels.indexOf('Σημειώσεις')).toBe(labels.indexOf('Οχήματα') + 1);   // U4: Notes follow the last group (ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ)
     // the badge on «Σημειώσεις» is the number of reminders that arrived
     const due = dueCount(bw.world.state.notes, H.TODAY);
     expect(due).toBeGreaterThan(0);

@@ -11,3 +11,4 @@ export { formBinding, formDir, formTpl, templates } from './forms';
 export { lastDay, readOuts, regenForms, writeOuts } from './outs';
 export { onPrintPreview } from './service';
 export { registerExportsIpc, registerHdIpc, registerImerIpc } from './ipc';
+export { registerAssetsIpc } from './assetsIpc';

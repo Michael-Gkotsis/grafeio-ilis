@@ -103,8 +103,11 @@ export function officerNames(state: Pick<AppState, 'cadreList'>): string[] {
   return state.cadreList.filter((c) => c.active).map((c) => (rankTxt(c) + ' ' + c.last + ' ' + c.first).trim());
 }
 
-/** The vehicle line of the settings; the type defaults to `1/4 τόνων`. */
-export const vehicleOf = (cur: HkaiSettings): HkVehicle => ({ type: '1/4 τόνων', ...(cur.veh || {}) });
+/**
+ * The vehicle line of the settings; the type defaults to `1/4 τόνων`, or to empty when the section reads the vehicle
+ * register (`vehReg`): an empty type is then filled from the register.
+ */
+export const vehicleOf = (cur: HkaiSettings): HkVehicle => ({ type: cur.vehReg ? '' : '1/4 τόνων', ...(cur.veh || {}) });
 
 /** A number field: empty text is `undefined`, anything else a whole number >= 0 (bad text is 0). */
 export const parseCount = (v: string): number | undefined => (v.trim() === '' ? undefined : Math.max(0, +v || 0));

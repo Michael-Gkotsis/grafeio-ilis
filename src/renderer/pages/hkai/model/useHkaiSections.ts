@@ -3,7 +3,7 @@
 // Does NOT: draw anything (ui/HkaiSectionsCard.tsx) or hold the number rules (model/view.ts).
 // Owner layer: renderer/pages/hkai. Why: moved verbatim from screens/other.ts (Phase 6).
 // Covering test: test/screens-main.test.ts, test/hkai-view.test.ts.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { HK_SECTIONS, hkToggle, type HkaiSettings, type HkSection, type HkVehicle } from '../../../../shared/domain';
@@ -19,6 +19,10 @@ export function useHkaiSections() {
   const toast = useToast();
   const cur: HkaiSettings = state.settings.hkai || {};
   const [veh, setVeh] = useState<HkVehicle>(() => vehicleOf(cur));
+  // The default type depends on `vehReg`: switching it resets the typed line.
+  useEffect(() => {
+    setVeh(vehicleOf(cur));
+  }, [cur.vehReg]);
   const [prov, setProv] = useState<Record<string, number>>(() => ({ ...(cur.prov || {}) }));
   const save = (hkai: HkaiSettings, text: string) =>
     run({ t: 'setSettings', settings: { hkai }, text: HK() + ', ' + text }, false);

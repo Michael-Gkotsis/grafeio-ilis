@@ -21,6 +21,7 @@ import {
   type Line,
 } from '../../../../shared/hkaiText';
 import { hkOffText } from '../../../../shared/cadre';
+import { hkaiVeh } from '../../../../core/assets/vehicles';
 import { E, type Cell, type SheetModel } from './model';
 import { sigRows } from './sigRows';
 
@@ -228,7 +229,7 @@ export function hkaiBack(s: AppState, date: ISODate): SheetModel {
     reqs = hkaiReqLines(s, date);
   // ενότητες που η Ίλη έκλεισε: κενές, όπως στο έντυπο
   const grd = hkOn(s.settings, 'grd'),
-    v = hkOn(s.settings, 'veh') ? s.settings.hkai?.veh : undefined,
+    v = hkOn(s.settings, 'veh') ? hkaiVeh(s, date) : undefined,
     acc = hkOn(s.settings, 'acc');
   if (!grd) {
     night = 0;

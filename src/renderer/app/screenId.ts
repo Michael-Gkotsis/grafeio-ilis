@@ -16,6 +16,7 @@ export const SCREEN_IDS = [
   'strength',
   'hkai',
   'weapons',
+  'vehicles',
   'reports',
   'hd',
   'notes',

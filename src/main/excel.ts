@@ -29,7 +29,7 @@ import { currentEsso, essoName } from '../shared/esso';
 import { widthChars } from './textfit';
 import { ROSTER_W, addSheets, lookOf, newBook, type Made, type MadeSheet } from './excelKit';
 export type { Made } from './excelKit';
-export { cadreLeaveBook, cadrePlanBook, cadreDutyBook } from './excelCadre';
+export * from './excelCadre';
 
 const unitRefs = (s: AppState) => s.settings.unit.map((_, i) => 'A' + (i + 1));
 

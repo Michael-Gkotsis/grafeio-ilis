@@ -7,6 +7,7 @@ import type { ChangeEvent } from 'react';
 import { roomTxt, unitOf, type Person, type Settings } from '../../../../shared/domain';
 import { dischargeLabel, isUnit, personDischarge } from '../../../../shared/mode';
 import { isEpop, monthTxt } from '../../../../shared/rules';
+import { HeldBlock } from '../../../entities/asset';
 import { rkShort } from '../../../entities/person';
 import type { PersonSheetModel } from '../model/usePersonSheet';
 import type { PersonSheetView } from '../model/view';
@@ -102,6 +103,7 @@ export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
           <dd>{p.notes}</dd>
         </>
       )}
+      <HeldBlock pid={p.id} />
       {dischargeRow(state.settings, p)}
     </dl>
   );

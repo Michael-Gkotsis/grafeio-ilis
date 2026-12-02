@@ -7,6 +7,7 @@ import path from 'path';
 import { readBookModel } from '../src/main/bookModel';
 import { detectBook, describeShape, type Region } from '../src/shared/shape';
 import type { Match } from '../src/shared/lexicon';
+import { readRoster, countKinds } from '../src/core/excel-in/rosterRead';
 
 const dir = process.env.REAL_TEMPLATES_DIR;
 function files(d: string, depth = 0): string[] {
@@ -54,6 +55,12 @@ describe.skipIf(!dir)('real unit files (local only)', () => {
           '\n' +
           shape.sheets.map(describeShape).join('\n'),
       );
+      // the people list of every roster-like sheet (counts only; names never printed)
+      for (const sh of book.sheets) {
+        const x = readRoster(sh); if (!x.found) continue;
+        const k = countKinds(x);
+        console.log('   roster «sheet ' + (book.sheets.indexOf(sh) + 1) + '»: people=' + x.people.length + ' (cadre ' + k.cadre + ', soldier ' + k.soldier + ', ask ' + k.ask + ') positions-without-name=' + x.vacant + ' skipped=' + x.skipped.length + ' groups=' + x.groups.length + (x.stoppedAt ? ' stopped: ' + x.stoppedAt.why : ''));
+      }
       expect(book.sheets.length).toBeGreaterThan(0);
     }
     console.log('TOTAL sure=' + tot.sure + ' suggest=' + tot.suggest + ' unknown=' + tot.unknown);

@@ -22,6 +22,7 @@ import {
 } from '../../../shared/hkaiText';
 import { hkOn, type AppState } from '../../../shared/domain';
 import { hkRowsOf } from '../../../shared/ranks';
+import { hkaiVeh } from '../../../core/assets/vehicles';
 import { reportOf } from '../../../shared/unit';
 import { seatMap, hkaiCounts, postBy } from '../../../shared/rules';
 import { Workbook, type Sheet } from '../excel/xlsx';
@@ -231,7 +232,7 @@ export async function fillHkai(
     put(B.day24, day24 || null, '24ώρες');
   }
   // state of the vehicles (one row in the form) and accidents, when the squadron uses them
-  const v = s.settings.hkai?.veh;
+  const v = hkaiVeh(s, d); // register closed (default): what was typed by hand
   if (hkOn(s.settings, 'veh') && v) {
     if (v.type) put(B.vType, v.type, 'Είδη οχημάτων');
     for (const [ref, x, w] of [
