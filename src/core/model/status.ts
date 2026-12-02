@@ -24,7 +24,10 @@ export type TypeKey =
   | 'SICK'
   | 'OUT'
   | 'DN'
-  | 'KOL';
+  | 'KOL'
+  | 'AGN'
+  | 'LIP'
+  | 'ADK';
 /** Category of a status kind: medical, absence, out, other, penalty, prevented. */
 export type Cat = 'med' | 'abs' | 'out' | 'other' | 'pun' | 'kol';
 /**
@@ -119,6 +122,11 @@ export const TYPES: Record<TypeKey, TypeDef> = {
     hkai: 'an',
     code: 'ΑΝ.ΑΔ',
   },
+  // Unknown whereabouts / desertion / unexcused absence (Michael, 17/11): absent, on no duty, no out; in the «ΗΚΑΙ» in the
+  // column «Αγνοούμενοι / Αδικαιολογήτως Απών» (adik) and in 6. ΛΟΙΠΑ of the back page
+  AGN: { label: 'Άγνοια', long: 'Σε άγνοια', tone: 'bad', cat: 'other', away: true, noDuty: true, noOut: true, hkai: 'adik', code: 'ΑΓ' },
+  LIP: { label: 'Λιποταξία', long: 'Σε λιποταξία', tone: 'bad', cat: 'other', away: true, noDuty: true, noOut: true, hkai: 'adik', code: 'ΛΙΠ' },
+  ADK: { label: 'Αδικαιολ. απουσία', long: 'Αδικαιολόγητη απουσία', tone: 'bad', cat: 'other', away: true, noDuty: true, noOut: true, hkai: 'adik', code: 'Α/Α' },
   OUT: { label: 'Εξοδούχος', long: 'Εξοδούχος', tone: 'warn', cat: 'out', away: true, noDuty: true },
   DN: { label: 'ΔΝ', long: 'Εξοδούχος με ΔΝ', tone: 'dn', cat: 'out', away: true, noDuty: true },
   // Prevented (Michael, 24/10): a duty that is not ours (e.g. ΣΤΕΠ). Present, on none of our duties; the out, the
@@ -126,6 +134,12 @@ export const TYPES: Record<TypeKey, TypeDef> = {
   // from the present and the «ΗΚΑΙ» column are set per declaration (Status.noOut, minus, hkCol, rules.ts kolView)
   KOL: { label: 'Κωλυόμενος', long: 'Κωλυόμενος (υπηρεσία εκτός δικών μας)', tone: 'warn', cat: 'kol', noDuty: true },
 };
+/** The three kinds of the column adik: the back page of the «ΗΚΑΙ» lists them in 6. ΛΟΙΠΑ. */
+export const ADIK_TYPES: TypeKey[] = ['AGN', 'LIP', 'ADK'];
+/** How the screens name them (Σήμερα, Δύναμη, Εξοδούχοι). */
+export const ADIK_IN: Record<string, string> = { AGN: 'Σε άγνοια', LIP: 'Σε λιποταξία', ADK: 'Σε αδικαιολόγητη απουσία' };
+/** The word in the back-page sentence («ΣΕ ΑΓΝΟΙΑ», "ΕΠΕΣΤΡΕΨΕ … ΑΠΟ ΑΓΝΟΙΑ»). */
+export const ADIK_WORD: Record<string, string> = { AGN: 'ΑΓΝΟΙΑ', LIP: 'ΛΙΠΟΤΑΞΙΑ', ADK: 'ΑΔΙΚΑΙΟΛΟΓΗΤΗ ΑΠΟΥΣΙΑ' };
 /** All status keys, in table order. */
 export const TYPE_KEYS = Object.keys(TYPES) as TypeKey[];
 /** The effects of a kind as one screen line («Απών · Καμία υπηρεσία · …»). */

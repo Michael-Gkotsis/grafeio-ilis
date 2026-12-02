@@ -12,7 +12,7 @@
 // Covering tests: test/imer.test.ts.
 import { addDays, parseD, type ISODate } from '../lib/dates';
 import { KIND_CODE, type DutyKind } from '../model/duty';
-import { TYPES } from '../model/status';
+import { ADIK_TYPES, TYPES } from '../model/status';
 import { platoonsOf, unitOf } from '../model/settingsAccess';
 import { platoonShort } from '../model/rooms';
 import type { AppState } from '../model/state';
@@ -124,7 +124,7 @@ export function autoCell(s: AppState, p: Person, d: ISODate): ImerCell | null {
   if (x) {
     const def = codeOfStatus(x, st.lists);
     const known = ROW.has(def) ? def : '';
-    const away = TYPES[x.type].cat === 'abs' || x.type === 'NOS';
+    const away = TYPES[x.type].cat === 'abs' || x.type === 'NOS' || ADIK_TYPES.includes(x.type);
     return {
       code: known ? imerCode(st, def) : def,
       key: known || def,

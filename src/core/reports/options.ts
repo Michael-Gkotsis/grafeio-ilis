@@ -15,7 +15,7 @@ export const ST_CATS: { id: StCat; label: string }[] = [
   { id: 'med', label: 'Ιατρικά' },
   { id: 'pun', label: 'Ποινές' },
   { id: 'abs', label: 'Άδειες' },
-  { id: 'other', label: 'ΣΤΕΠ, νοσοκομείο' },
+  { id: 'other', label: 'ΣΤΕΠ, νοσοκομείο, άγνοια…' },
   { id: 'out', label: 'Έξοδοι' },
 ];
 /** The categories a «Καταστάσεις» table starts with (medical, penalties, leaves). */

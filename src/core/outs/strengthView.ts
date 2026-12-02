@@ -15,7 +15,7 @@
 //   @decision Michael 29/10: Εισαγωγή ΣΤΕΠ is prevented automatically.
 // Covering tests: test/strength-view.test.ts, test/strength-consistency.test.ts, test/step-col.test.ts,
 //   test/own-leave-modes.test.ts.
-import { TYPES, TYPE_KEYS, type Status } from '../model/status';
+import { ADIK_IN, TYPES, TYPE_KEYS, type Status } from '../model/status';
 import { kolColName } from '../model/kol';
 import type { AppState } from '../model/state';
 import type { Person } from '../model/person';
@@ -79,6 +79,7 @@ const AWAY_LBL: Record<string, string> = {
   SICK: 'Αναρρωτικές',
   OUT: 'Εξοδούχοι',
   DN: 'ΔΝ',
+  ...ADIK_IN,
 };
 // Subgroups of the present, in the order they show; each person goes into the first that fits (like the ΗΚΑΙ column)
 const PRESENT_SUBS: [string, string, string?][] = [
