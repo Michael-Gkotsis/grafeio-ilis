@@ -1,26 +1,32 @@
-// The form of «Ρυθμίσεις › Μητρώο οπλισμού»: categories, place words and the warning days, as typed text.
-// Purpose: `CatForm` and the conversions between it and `AssetCat` (`catToForm`, `formToCat`), `cfgToForm`, and `lines`
-//   (a text box with one item per line → a clean list).
-// Does NOT: read the store, save or draw (useAssetsCard.ts and ui/sections/AssetsCard.tsx do).
-// Owner layer: renderer/pages/settings. Why: ported from main (screens/assetsSet.ts, #346–#348). A field keeps its id
-//   when you rename nothing, so the values already written in the records stay with it.
+// The form of «Ρυθμίσεις › Οπλισμός και υλικό»: categories, place words and the warning days, as the screen edits them.
+// Purpose: `CatForm` and the conversions between it and `AssetCat` (`catToForm`, `formToCat`), `cfgToForm`, and `uniq`
+//   (a list of names → a clean list). Types, accessories and fields are lists; numbers are text until they are saved.
+// Does NOT: read the store, save or draw (useAssetsCard.ts, useCatLists.ts and ui/sections/* do).
+// Owner layer: renderer/pages/settings. Why: ported from main (screens/assetsSet.ts, #346–#348, #381). A field keeps its
+//   id when you rename it, so the values already written in the records stay with it.
 // Covering test: test/settings-assets-form.test.ts.
-import { assetCfgOf } from '../../../../core/assets/assets';
+import { ASSET_WARN_DAYS, assetCfgOf, cleanAccs, DEFAULT_PLACES, defaultCats } from '../../../../core/assets/assets';
 import type { AssetCat, PlaceWord } from '../../../../core/model/assets';
 import type { Settings } from '../../../../core/model/settings';
+import { normGreek } from '../../../../core/lib/text';
 
-/** One category as typed: numbers and lists are text until they are saved. */
+/** One usual accessory as typed: the quantity is text (empty = 1). */
+export interface AccForm {
+  name: string;
+  qty: string;
+}
+
+/** One category as edited. */
 export interface CatForm {
   id: string;
   name: string;
   kind: AssetCat['kind'];
   every: string;
-  types: string;
-  fields: string;
+  types: string[];
+  accs: AccForm[];
+  fields: { id: string; name: string }[];
   everyKm: string;
   hours: boolean;
-  /** Field name → id, so that renaming nothing keeps the id of a field. */
-  fieldIds: Record<string, string>;
 }
 
 /** The whole form. */
@@ -30,12 +36,15 @@ export interface AssetsForm {
   warn: string;
 }
 
-/** The kinds a category can have, with the words of the menu. */
+/** The kinds a category can have, with the words of the lists. */
 export const CAT_KINDS: [AssetCat['kind'], string][] = [
   ['weapon', 'Όπλα'],
   ['material', 'Υλικό'],
-  ['vehicle', 'Οχήματα (οθόνη «Οχήματα»)'],
+  ['vehicle', 'Οχήματα'],
 ];
+
+/** @returns a text with its spaces cut to one */
+export const clean = (v: string): string => v.replace(/\s+/g, ' ').trim();
 
 /** A category as a form. */
 export const catToForm = (c: AssetCat): CatForm => ({
@@ -43,42 +52,39 @@ export const catToForm = (c: AssetCat): CatForm => ({
   name: c.name,
   kind: c.kind,
   every: c.every ? String(c.every) : '',
-  types: c.types.join('\n'),
-  fields: c.fields.map((x) => x.name).join('\n'),
+  types: [...c.types],
+  accs: (c.accs || []).map((x) => ({ name: x.name, qty: x.qty && x.qty > 1 ? String(x.qty) : '' })),
+  fields: c.fields.map((x) => ({ ...x })),
   everyKm: c.everyKm ? String(c.everyKm) : '',
   hours: !!c.hours,
-  fieldIds: Object.fromEntries(c.fields.map((x) => [x.name, x.id])),
 });
 
-/** @returns the non-empty lines of a text, spaces cut to one, without doubles (upper or lower case does not matter) */
-export function lines(text: string): string[] {
+/** @returns the non-empty names, spaces cut to one, without doubles (upper or lower case and accents do not matter) */
+export function uniq(names: string[]): string[] {
   const out: string[] = [];
-  for (const line of text.split('\n')) {
-    const v = line.replace(/\s+/g, ' ').trim();
-    if (v && !out.some((x) => x.toLowerCase() === v.toLowerCase())) out.push(v);
-  }
+  for (const x of names.map(clean)) if (x && !out.some((y) => normGreek(y) === normGreek(x))) out.push(x);
   return out;
 }
 
-/** The fields of a category: an old name keeps its id, a new name gets the first free `f<n>`. */
-function fieldsOf(f: CatForm): AssetCat['fields'] {
-  const used = new Set<string>();
-  return lines(f.fields).map((name) => {
-    let id = f.fieldIds[name];
-    if (!id || used.has(id)) {
-      let n = 1;
-      while (used.has('f' + n) || Object.values(f.fieldIds).includes('f' + n)) n++;
-      id = 'f' + n;
-    }
-    used.add(id);
-    return { id, name };
-  });
+/** The first free field id `f<n>` of a category. */
+export function newFieldId(c: Pick<CatForm, 'fields'>): string {
+  let n = 1;
+  while (c.fields.some((y) => y.id === 'f' + n)) n++;
+  return 'f' + n;
 }
 
-/** The category to save. `everyKm` and `hours` only exist for vehicles. */
+/** The category to save. `everyKm` and `hours` only exist for vehicles; `accs` only when there are some. */
 export function formToCat(f: CatForm): AssetCat {
   const every = Math.floor(Number(String(f.every).replace(',', '.')));
-  const c: AssetCat = { id: f.id, name: f.name.trim(), kind: f.kind, types: lines(f.types), fields: fieldsOf(f) };
+  const c: AssetCat = {
+    id: f.id,
+    name: f.name.trim(),
+    kind: f.kind,
+    types: uniq(f.types),
+    fields: f.fields.filter((x) => clean(x.name)).map((x) => ({ id: x.id, name: clean(x.name) })),
+  };
+  const accs = cleanAccs(f.accs.map((x) => ({ name: x.name, qty: Number(x.qty) })));
+  if (accs.length) c.accs = accs;
   const km = Math.floor(Number(String(f.everyKm).replace(/\./g, '').replace(',', '.')));
   if (every > 0) c.every = every;
   if (f.kind === 'vehicle') {
@@ -92,4 +98,26 @@ export function formToCat(f: CatForm): AssetCat {
 export function cfgToForm(settings: Pick<Settings, 'assets' | 'lists'> | undefined): AssetsForm {
   const c = assetCfgOf(settings);
   return { cats: c.cats.map(catToForm), places: c.places.map((p) => ({ ...p })), warn: String(c.warnDays) };
+}
+
+/** The form of the defaults of the app (the button «Επαναφορά προεπιλογών»). */
+export function defaultsForm(lists: Settings['lists']): AssetsForm {
+  return {
+    cats: defaultCats(lists).map(catToForm),
+    places: DEFAULT_PLACES.map((p) => ({ ...p })),
+    warn: String(ASSET_WARN_DAYS),
+  };
+}
+
+/** The setting to save: the place words in capitals, the warning days as a whole number. */
+export function formToCfg(f: AssetsForm) {
+  return {
+    cats: f.cats.map(formToCat),
+    places: f.places.map((p) => ({
+      word: p.word.trim().toUpperCase(),
+      means: p.means,
+      ...(p.note?.trim() ? { note: p.note.trim() } : {}),
+    })),
+    warnDays: Math.floor(Number(f.warn)),
+  };
 }

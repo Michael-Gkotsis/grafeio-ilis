@@ -133,18 +133,30 @@ describe('«Χρεωμένα» in the sheets', () => {
   });
 });
 
-describe('«Ρυθμίσεις › Μητρώο οπλισμού»', () => {
-  it('shows every category with its item count, the place words and the warning days', () => {
+describe('«Ρυθμίσεις › Οπλισμός και υλικό»', () => {
+  it('lists every category in three groups, then the place words and the warning days', () => {
     const out = text(html(withAssets, 'templates', { tab: 'assets' }, AssetsCard as never));
     for (const word of [
+      'Όπλα',
+      'Υλικό',
+      'Οχήματα',
       'Τροχοφόρα',
       'Ερπυστριοφόρα',
-      'Μετρά ώρες κινητήρα',
       'Λέξεις θέσης',
       'Προειδοποίηση συντήρησης',
       '+ Κατηγορία',
       'Επαναφορά προεπιλογών',
     ])
       expect(out, word).toContain(word);
+  });
+  it('shows the hours box and the km of a vehicle category when it is the chosen one', () => {
+    const settings = {
+      ...withAssets.state.settings,
+      assets: { cats: [{ id: 'erpystr', name: 'Ερπυστριοφόρα', kind: 'vehicle', types: [], fields: [] }] },
+    };
+    const state = { ...withAssets.state, settings } as AppState;
+    const out = text(html({ ...withAssets, state, store: { ...withAssets.store, state } }, 'templates', { tab: 'assets' }, AssetsCard as never));
+    expect(out).toContain('Μετρά ώρες κινητήρα');
+    expect(out).toContain('Συντήρηση κάθε N χλμ');
   });
 });

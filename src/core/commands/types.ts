@@ -82,6 +82,8 @@ export type Command =
   | { t: 'assetHolder'; id: string; base?: Asset; holder: AssetHolder | null; date: ISODate }
   | { t: 'assetGone'; id: string; base?: Asset; why?: string; date: ISODate }
   | { t: 'deleteAsset'; id: string }
+  // Settings of the register: renames a type of a category; it changes the type of every record (and main weapon) that has it, one undo
+  | { t: 'renameAssetType'; cat: string; from: string; to: string }
   // The weapons file of another unit (core/excel-in/weaponUnit*.ts): main weapon into the people list and new records of the register, only what does not exist yet
   | { t: 'importWeapons'; apply: WeaponApply; source: string; date: ISODate }
   // From their own Excel (3/11): new cadre and changes of data (with the same rules as the card), and statuses
