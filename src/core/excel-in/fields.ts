@@ -151,7 +151,7 @@ export const KINDS: KindDef[] = [
     help: 'Πού (νοσοκομείο ή ΑΝ.ΑΔ), είσοδος, έξοδος',
     title: 'ΕΙΣΑΓΩΓΕΣ ΝΟΣΟΚΟΜΕΙΟ-ΑΝ.ΑΔ.',
     write: true,
-    types: ['NOS', 'SICK'],
+    types: ['NOS', 'SICK', 'AGN', 'LIP', 'ADK'], // Άγνοια, Λιποταξία, Αδικ. απουσία: same sheet, their word in «Εισαγωγή» (17/11)
     sheetRe: /IATR|ΙΑΤΡ|ΝΟΣΟΚ/,
     titleRe: /ΝΟΣΟΚΟΜ|ΑΝ\s*\.?\s*ΑΔ|ΑΝΑΡΡΩΤ/,
     fields: [

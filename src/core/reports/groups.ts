@@ -16,6 +16,7 @@ import type { AppState } from '../model/state';
 import type { Report, RepKind, RepSplit } from '../model/reportTypes';
 import type { Settings } from '../model/settings';
 import { fileName } from '../forms/fileNames';
+import { itemKey } from '../people/ranks';
 import { splitOk } from './kinds';
 import type { Row } from './rowTypes';
 
@@ -26,7 +27,7 @@ export interface RepGroup {
   short: string;
   rows: Row[];
 }
-/** The group of a row (the soldier's room, platoon or Σ.Ι.). */
+/** The group of a row (the soldier's room, platoon, Σ.Ι. or company). */
 export function groupOf(s: Pick<AppState, 'settings'>, x: Row, split: RepSplit): Omit<RepGroup, 'rows'> {
   const p = x as Person;
   let key: string, label: string, short: string;
@@ -39,6 +40,11 @@ export function groupOf(s: Pick<AppState, 'settings'>, x: Row, split: RepSplit):
     key = u === '—' ? '~' : u;
     label = u === '—' ? 'ΧΩΡΙΣ ΟΥΛΑΜΟ' : 'ΟΥΛΑΜΟΣ ' + u;
     short = u === '—' ? 'ΧΩΡΙΣ ΟΥΛ' : u;
+  } else if (split === 'sub') {
+    const u = (p.sub || '').trim();
+    key = u ? itemKey(u) : '~';
+    label = upper(u) || 'ΧΩΡΙΣ ΛΟΧΟ';
+    short = label;
   } else {
     const si = (p.si || '').trim();
     key = si || '~';
@@ -91,6 +97,7 @@ export const SPLIT_NOUN: Record<RepSplit, [string, string]> = {
   room: ['θάλαμο', 'θαλάμους'],
   unit: ['ουλαμό', 'ουλαμούς'],
   si: ['Σ.Ι.', 'Σ.Ι.'],
+  sub: ['λόχο', 'λόχους'],
 };
 /**
  * What will happen when «Βγάλε» is pressed, in plain words (guide, «Βγάλε…»): how many sheets or pages, which, and

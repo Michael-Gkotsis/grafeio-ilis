@@ -5,7 +5,7 @@
 // Η λέξη ΗΚΑΙ γίνεται ΗΚΑΛ μόνη της σε λόχο.
 
 import { TYPES, TYPE_KEYS, STEP_COL, effects, kolColName } from '../shared/domain';
-import { HD_TOPIC } from './guideHd'; import { HEADS_TOPIC } from './guideHeads'; import { FORMS_TOPIC } from './guideForms'; import { MODE_TOPIC } from './guideMode'; import { CADRE_LEAVE_GUIDE } from './guideCadre'; import { CADRE_DUTY_GUIDE, CADRE_DUTY_TOPIC } from './guideCadreDuty'; import { ASSETS_GUIDE, SET_ASSETS_TOPIC, VEHICLES_TOPIC } from './guideAssets';
+import { HD_TOPIC } from './guideHd'; import { HEADS_TOPIC } from './guideHeads'; import { FORMS_TOPIC } from './guideForms'; import { MODE_TOPIC } from './guideMode'; import { CADRE_LEAVE_GUIDE } from './guideCadre'; import { CADRE_DUTY_GUIDE, CADRE_DUTY_TOPIC } from './guideCadreDuty'; import { ASSETS_GUIDE, SET_ASSETS_TOPIC, VEHICLES_TOPIC } from './guideAssets'; import { MORE_TOPICS } from './guideMore';
 
 export type GuideGroup = 'start' | 'menu' | 'settings' | 'more';
 export interface GuideTopic {
@@ -963,7 +963,7 @@ ${ASSETS_GUIDE}## Τι επηρεάζει
 - Αν το Excel ρωτήσει «Αποθήκευση αλλαγών;» όταν το κλείνεις, είναι φυσικό: ξαναϋπολογίζει τους τύπους του.
 
 ! Αν το «Σήμερα» ή τα Αρχεία Excel λένε **«Περιμένει αντιστοίχιση»**, η εφαρμογή δεν είναι σίγουρη για μια στήλη (π.χ. άλλαξε επικεφαλίδα). Δεν γράφει σε εκείνο το αρχείο μέχρι να πατήσεις «Στήλες…» και να τη δείξεις.`
-  },
+  }, ...MORE_TOPICS,
   {
     id: 'problems', group: 'more', title: 'Κάτι δεν πάει καλά',
     keys: 'ΠΡΟΒΛΗΜΑ ΛΑΘΟΣ ΔΕΝ ΓΡΑΦΤΗΚΕ ΚΕΝΗ ΘΕΣΗ ΔΕΝ ΒΓΑΙΝΕΙ ΑΡΓΟ ΒΟΗΘΕΙΑ',

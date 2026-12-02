@@ -14,7 +14,7 @@ import { awayNow, activePeople, isRecordExpiredOn, statusesAt, statusesOn, stren
 import { punLbl } from '../../../../shared/punish';
 import { HK } from '../../../../shared/unit';
 import { returnOf } from '../../../../shared/returns';
-import { USB_DAYS, usbAge } from '../../../../shared/reminders';
+import { USB_DAYS, usbAge, type cadreDutyGaps, type maintDueRows } from '../../../../shared/reminders';
 import { noteDue, noteGroups, noteHead, noteWho } from '../../../../shared/notes';
 import type { Nav } from '../../../shared/model';
 import { reqWaiting } from '../../../shared/lib/reqWaiting';
@@ -154,14 +154,73 @@ export interface TodayTaskInput {
   nav: Nav;
   /** «Αντίγραφο σε USB». */
   usb: () => void;
+  /** Maintenance of vehicles, weapons and material that is over or due soon (`maintDueRows`). */
+  maint?: ReturnType<typeof maintDueRows>;
+  /** Cadre services of tomorrow with nobody (`cadreDutyGaps`). */
+  cgaps?: ReturnType<typeof cadreDutyGaps>;
+}
+
+const itemName = (m: { row: { a: { type: string; no: string } } }) =>
+  (m.row.a.type + ' ' + m.row.a.no).trim() || '(χωρίς αριθμό)';
+
+/**
+ * The tasks for the maintenance (vehicles in the screen Οχήματα; weapons and material in Οπλισμός › Μητρώο; the overdue first) and for the cadre services with nobody tomorrow.
+ * @see test/audit-1811-phase6.test.ts
+ */
+export function reminderTasks({ tomorrow, nav, maint = [], cgaps = [] }: TodayTaskInput): TodayTask[] {
+  const maintTask = (key: string, vehicle: boolean): TodayTask[] => {
+    const l = maint
+      .filter((m) => (m.row.cat?.kind === 'vehicle') === vehicle)
+      .sort((a, b) => Number(b.overdue) - Number(a.overdue));
+    if (!l.length) return [];
+    const od = l.filter((m) => m.overdue).length;
+    return [
+      {
+        key,
+        title: vehicle ? 'Συντήρηση οχημάτων' : 'Συντήρηση οπλισμού και υλικού',
+        urgent: od > 0,
+        sub:
+          (od ? od + (od === 1 ? ' καθυστερημένη' : ' καθυστερημένες') + ' · ' : '') +
+          l.length +
+          (l.length === 1 ? ' είδος' : ' είδη') +
+          ' με συντήρηση: ' +
+          l.slice(0, 3).map(itemName).join(', ') +
+          (l.length > 3 ? ' κ.ά.' : ''),
+        btn: 'Άνοιξε',
+        fn: () => (vehicle ? nav.go('vehicles') : nav.go('weapons', { wtab: 'mitroo' })),
+      },
+    ];
+  };
+  return [
+    ...maintTask('maintV', true),
+    ...maintTask('maintA', false),
+    ...(cgaps.length
+      ? [
+          {
+            key: 'cduty',
+            title: 'Υπηρεσίες στελεχών αύριο, ' + dow(tomorrow) + ' ' + dm(tomorrow),
+            sub:
+              'Χωρίς κανέναν: ' +
+              cgaps
+                .slice(0, 4)
+                .map((v) => v.name)
+                .join(', ') +
+              (cgaps.length > 4 ? ' κ.ά.' : ''),
+            btn: 'Συμπλήρωσε',
+            fn: () => nav.go('cadre', { cview: 'duty', cmonth: tomorrow.slice(0, 7), cdm: 'svc' }),
+          },
+        ]
+      : []),
+  ];
 }
 
 /**
  * What must be done today, numbered on the screen: empty seats tomorrow, requests waiting for an answer, notes whose
- * reminder has come, and a USB copy that is due.
+ * reminder has come, a USB copy that is due, maintenance that is due and cadre services nobody has tomorrow.
  * @param a - state, today, and the pieces the screen already computed
  */
-export function todayTasks({ state, pm, today, tomorrow, empty, due, boot, nav, usb }: TodayTaskInput): TodayTask[] {
+export function todayTasks(a: TodayTaskInput): TodayTask[] {
+  const { state, pm, today, tomorrow, empty, due, boot, nav, usb } = a;
   const tasks: TodayTask[] = [];
   if (empty > 0)
     tasks.push({
@@ -222,7 +281,7 @@ export function todayTasks({ state, pm, today, tomorrow, empty, due, boot, nav, 
       btn: 'Αντίγραφο σε USB',
       fn: usb,
     });
-  return tasks;
+  return [...tasks, ...reminderTasks(a)];
 }
 
 /** One line of «Λήγουν»: the record, when it ends, and the tooltip. */

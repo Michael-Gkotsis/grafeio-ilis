@@ -196,10 +196,50 @@ function settingsActions({ nav }: PaletteContext): PaletteAction[] {
   ];
 }
 
+/** Weapons register, cadre duties and the newer Settings tabs (ported from main #368). */
+function moreActions({ nav }: PaletteContext): PaletteAction[] {
+  const to = (t: string, k: string, view: ScreenId, params?: RouteParams) => act(t, k, () => nav.go(view, params));
+  return [
+    to('Οπλισμός › Μητρώο οπλισμού και υλικού', 'ΜΗΤΡΩΟ ΜΗΤΡΩΟΥ ΟΠΛΙΣΜΟΥ ΥΛΙΚΟΥ ΥΛΙΚΟ ΣΥΝΤΗΡΗΣΗ ΧΡΕΩΣΗ ΟΠΛΑ', 'weapons', { wtab: 'mitroo' }),
+    to('Στελέχη › Υπηρεσίες στελεχών (πρόγραμμα μήνα)', 'ΥΠΗΡΕΣΙΕΣ ΣΤΕΛΕΧΩΝ ΠΡΟΓΡΑΜΜΑ ΜΗΝΑ ΑΥΔΜ ΠΥΛΗ ΦΥΛΑΚΙΟ ΟΜΑΔΕΣ ΟΡΙΑ', 'cadre', {
+      cview: 'duty',
+    }),
+    to('Στελέχη › Πρόγραμμα αδειών', 'ΠΡΟΓΡΑΜΜΑ ΑΔΕΙΩΝ ΣΤΕΛΕΧΩΝ ΑΔΕΙΕΣ ΑΠΑΛΛΑΓΕΣ ΜΗΝΑΣ', 'cadre', { cview: 'plan' }),
+    to('Ρυθμίσεις › Άδειες και απαλλαγές στελεχών', 'ΑΔΕΙΕΣ ΑΠΑΛΛΑΓΕΣ ΣΤΕΛΕΧΩΝ ΥΠΟΛΟΙΠΟ ΚΑΝΟΝΙΚΗ ΑΜΔ ΚΑΡΤΕΛΑ', 'templates', {
+      tab: 'unit',
+    }),
+    to('Ρυθμίσεις › Υπηρεσίες στελεχών', 'ΥΠΗΡΕΣΙΕΣ ΣΤΕΛΕΧΩΝ ΟΜΑΔΕΣ ΑΥΔΜ ΟΡΙΑ ΑΝΑΠΑΥΣΗ ΠΡΟΓΡΑΜΜΑ', 'templates', {
+      tab: 'cadreDuty',
+    }),
+    to('Ρυθμίσεις › Μητρώο οπλισμού και υλικού', 'ΜΗΤΡΩΟ ΚΑΤΗΓΟΡΙΕΣ ΤΥΠΟΙ ΟΠΛΙΣΜΟΥ ΥΛΙΚΟΥ ΟΧΗΜΑΤΩΝ ΘΕΣΕΙΣ ΛΕΞΕΙΣ', 'templates', {
+      tab: 'assets',
+    }),
+    to('Ρυθμίσεις › Επικεφαλίδες εγγράφων', 'ΕΠΙΚΕΦΑΛΙΔΕΣ ΕΓΓΡΑΦΩΝ ΕΠΙΚΕΦΑΛΙΔΑ ΛΟΓΟΤΥΠΟ ΗΜΕΡΗΣΙΑ ΔΙΑΤΑΓΗ ΕΝΤΥΠΑ', 'templates', {
+      tab: 'heads',
+    }),
+    to('Ρυθμίσεις › Ονόματα αρχείων', 'ΟΝΟΜΑΤΑ ΑΡΧΕΙΩΝ ΟΝΟΜΑ ΑΡΧΕΙΟΥ ΗΜΕΡΟΜΗΝΙΑ ΜΟΡΦΗ ΣΥΜΒΑΣΗ', 'templates', { tab: 'names' }),
+    to('Ρυθμίσεις › Δικές μου στήλες ' + HK(), 'ΔΙΚΕΣ ΜΟΥ ΣΤΗΛΕΣ ΣΤΗΛΗ ' + HK() + ' ΚΩΛΥΟΜΕΝΟΙ ΑΠΟΝΤΕΣ ΝΕΑ ΣΤΗΛΗ', 'templates', {
+      tab: 'unit',
+    }),
+    to(
+      'Αρχεία Excel › Αντιστοίχιση προτύπου',
+      'ΑΝΤΙΣΤΟΙΧΙΣΗ ΠΡΟΤΥΠΟΥ ΑΛΛΗΣ ΜΟΝΑΔΑΣ ΣΤΗΛΕΣ ΕΝΤΥΠΟ ' + HK() + ' ΠΡΟΣΑΡΜΟΓΗ',
+      'templates',
+      { tab: 'files' },
+    ),
+    to(
+      'Ρυθμίσεις › Κινήσεις δύναμης (ΕΣΣΟ και κινήσεις)',
+      'ΚΙΝΗΣΕΙΣ ΔΥΝΑΜΗΣ ΑΠΟΛΥΣΗ ΕΣΣΟ ΜΕΤΑΘΕΣΗ ΠΡΟΓΡΑΜΜΑΤΙΣΜΕΝΕΣ ΑΚΥΡΩΣΗ',
+      'templates',
+      { tab: 'esso' },
+    ),
+  ];
+}
+
 /**
  * All palette commands, in the order they are listed.
  * @param ctx - navigation, state, dates and the USB copy
  */
 export function paletteActions(ctx: PaletteContext): PaletteAction[] {
-  return [...workActions(ctx), ...outputActions(ctx), ...screenActions(ctx), ...settingsActions(ctx)];
+  return [...workActions(ctx), ...outputActions(ctx), ...screenActions(ctx), ...settingsActions(ctx), ...moreActions(ctx)];
 }
