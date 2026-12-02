@@ -216,9 +216,9 @@
   z-index: 1;
   background: var(--info);
   color: var(--paper);
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1;
-  padding: 2px 3px;
+  padding: 2px 4px;
   border-radius: 2px;
   cursor: grab;
 }
