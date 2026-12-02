@@ -38,13 +38,17 @@ export function dutyCell(x: DutyCell): GridCell {
   const tips: string[] = x.roster.map(
     (r) => (r.svc?.name || r.id) + (r.duty.why ? ' · αιτία: ' + r.duty.why : '') + (r.duty.auto ? ' (αυτόματη)' : ''),
   );
-  for (const q of x.seat) tips.push('Υπηρεσία στρατιωτών: ' + q.label);
+  for (const q of x.seat)
+    tips.push(
+      q.svc ? q.svc.name + ' (από τις υπηρεσίες των στρατιωτών: ' + q.label + ')' : 'Υπηρεσία στρατιωτών: ' + q.label,
+    );
   if (x.state) tips.push(x.state.name + ' · ' + rangeTxt(x.state));
   if (x.noDuty) tips.push('Δεν θέλει υπηρεσία');
   const tip = tips.join('\n') || undefined;
-  if (x.roster.length) {
+  // a post «Μόνο στελέχη» shows and counts as the service of the schedule that it matches (ΑΥΔΜ), not as «Σ»
+  if (x.roster.length || x.seat.some((q) => q.svc)) {
     const code = cellCode(x);
-    const dbl = x.seat.length || x.roster.length > 1 ? ' mg-dbl' : '';
+    const dbl = x.seat.length + x.roster.length > 1 ? ' mg-dbl' : '';
     const why = x.roster.some((r) => r.duty.why) ? ' mg-why' : '';
     return { text: code, cls: 'mg-duty ' + sizeClass(code) + dbl + why, tip, mark: x.noDuty };
   }
