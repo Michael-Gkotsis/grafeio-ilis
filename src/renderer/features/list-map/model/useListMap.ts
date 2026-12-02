@@ -33,12 +33,16 @@ export function useListMap(
   const ed = useListEdits(() => setTrial(null));
   const { e } = ed;
   const load = async (sh?: string) => {
-    const m = await window.api.listModel(form, file, sh);
-    if (!m.ok) setErr(m.error);
-    else {
-      setErr('');
-      setModel(m);
-      setStep(m.svc ? 'posts' : 'cols');
+    try {
+      const m = await window.api.listModel(form, file, sh);
+      if (!m.ok) setErr(m.error);
+      else {
+        setErr('');
+        setModel(m);
+        setStep(m.svc ? 'posts' : 'cols');
+      }
+    } catch (x) {
+      setErr('Δεν διαβάστηκε το αρχείο: ' + (x instanceof Error ? x.message : String(x)));
     }
   };
   useEffect(() => {

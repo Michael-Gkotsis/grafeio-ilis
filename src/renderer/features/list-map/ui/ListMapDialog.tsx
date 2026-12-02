@@ -74,7 +74,7 @@ export function ListMapDialog({ form, file, sheet, onClose, onSaved }: ListMapDi
           <span>{m.err}</span>
         </Alert>
       ) : !model ? (
-        <p className="note">Διαβάζεται το αρχείο…</p>
+        <p className="note">Διαβάζεται το αρχείο… (ένα παλιό .xls μετατρέπεται πρώτα με το Excel, μπορεί να πάρει λίγο)</p>
       ) : (
         <ListMapBody
           model={model}

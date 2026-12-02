@@ -40,14 +40,19 @@ function useLoadedModel(t: TplMapTarget, setCh: (c: Choices) => void): { model: 
   const [err, setErr] = useState('');
   useEffect(() => {
     let live = true;
-    void window.api.tplModel(t.form, t.file, t.sheet).then((m) => {
-      if (!live) return;
-      if ('error' in m) setErr(m.error);
-      else {
-        setModel(m);
-        setCh(m.choices);
-      }
-    });
+    void window.api
+      .tplModel(t.form, t.file, t.sheet)
+      .then((m) => {
+        if (!live) return;
+        if ('error' in m) setErr(m.error);
+        else {
+          setModel(m);
+          setCh(m.choices);
+        }
+      })
+      .catch((x: unknown) => {
+        if (live) setErr('Δεν διαβάστηκε το αρχείο: ' + (x instanceof Error ? x.message : String(x)));
+      });
     return () => {
       live = false;
     };

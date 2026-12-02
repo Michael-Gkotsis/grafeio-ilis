@@ -57,7 +57,7 @@ export function TplMapDialog({ form, file, sheet, onClose, onSaved }: TplMapDial
           <span>{m.err}</span>
         </Alert>
       ) : !body ? (
-        <p className="note">Διαβάζεται το αρχείο…</p>
+        <p className="note">Διαβάζεται το αρχείο… (ένα παλιό .xls μετατρέπεται πρώτα με το Excel, μπορεί να πάρει λίγο)</p>
       ) : (
         <TplMapBody {...body} />
       )}
