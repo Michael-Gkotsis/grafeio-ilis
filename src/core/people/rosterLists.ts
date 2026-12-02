@@ -15,6 +15,7 @@ import type { Person } from '../model/person';
 import { siOf } from './si';
 import { live, statusLbl, leavePhrase } from './kinds';
 import { itemKey, rankTxt } from './ranks';
+import { ekeState } from './eke';
 import { collator } from '../lib/text';
 import { backBy } from '../statuses/hours';
 import type { RosterFilter } from '../model/lists';
@@ -57,12 +58,13 @@ const isPun = (s: Status) => s.type === 'PUN';
 export function filterStatus(f: RosterFilter, on: Status[]): Status | undefined {
   return f === 'leave' ? on.find(isLeave) : f === 'pun' ? on.find(isPun) : undefined;
 }
-/** Does the person pass the filter? `on`: the statuses of the person on the day (`statusesOn`). */
-export function rosterMatch(f: RosterFilter, p: Person, on: Status[]): boolean {
+/** Does the person pass the filter? `on`: the statuses of the person on the day (`statusesOn`); `day`: the day for the filter «eke» (in ΕΚΕ that day). */
+export function rosterMatch(f: RosterFilter, p: Person, on: Status[], day?: ISODate): boolean {
   if (f === 'inactive') return !p.active;
   if (!p.active) return false;
   if (f === 'all') return true;
   if ((f as string).startsWith('rel:')) return !!p.religion && itemKey(p.religion) === f.slice(4); // saved list with a religion (Προσωπικό)
+  if ((f as string) === 'eke') return !!day && ekeState(p, day) === 'now'; // saved list «Σε ΕΚΕ» (Στρατιώτες, Michael 24/11)
   if ((f as string).startsWith('eid:')) return !!p.eid && itemKey(p.eid) === f.slice(4); // saved list with a specialty (Προσωπικό, Michael 24/11)
   if (f === 'post') return !!p.post;
   if (f === 'dnright') return !!p.dn;

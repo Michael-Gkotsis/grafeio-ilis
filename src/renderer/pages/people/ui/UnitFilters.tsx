@@ -109,6 +109,18 @@ export function unitChips(m: PeopleModel) {
             </button>
           );
         })}
+      {unitMode && (counts.eke > 0 || filter === 'eke') && (
+        <button
+          type="button"
+          className="ui-chip"
+          aria-pressed={!curView && filter === 'eke'}
+          data-tip="Όσοι είναι σε εκπαίδευση ειδικότητας (ΕΚΕ)"
+          onClick={() => setFilter(filter === 'eke' ? 'all' : 'eke')}
+        >
+          Σε ΕΚΕ
+          <span className="cnt">{counts.eke || 0}</span>
+        </button>
+      )}
     </>
   );
 }

@@ -11,13 +11,15 @@ import { essoChoices, essoMonthsOf } from '../../../../shared/mode';
 import { HK } from '../../../../shared/unit';
 import { SubField } from '../../../entities/person';
 import { useStore } from '../../../shared/model';
-import { ChoiceField, DateField, Select, type ValueEvent } from '../../../shared/ui';
+import { Button, ChoiceField, DateField, Select, type ValueEvent } from '../../../shared/ui';
 
 /** Props of `UnitFields`. */
 export interface UnitFieldsProps {
   x: Person;
   setX: (x: Person) => void;
   id: string;
+  /** A new soldier: the ΕΚΕ choice is part of the form (an existing soldier has it in «Προσωπικά»). */
+  isNew?: boolean;
 }
 
 /** ΕΣΣΟ, date in and «Ήρθε από». */
@@ -62,8 +64,62 @@ function arrivalRow({ x, setX, id }: UnitFieldsProps, choices: string[], today: 
   );
 }
 
+/** «Σε ΕΚΕ» with its dates, for a new soldier (@decision Michael 24/11: only a mark for the Έντυπα). */
+function ekeBlock({ x, setX, id }: UnitFieldsProps, today: string) {
+  const eke = x.eke;
+  return (
+    <div className="field">
+      <label className="ui-checkrow">
+        <input
+          type="checkbox"
+          className="ui-check"
+          checked={!!eke}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => setX({ ...x, eke: e.target.checked ? { from: today } : undefined })}
+        />
+        Σε ΕΚΕ (εκπαίδευση ειδικότητας)
+      </label>
+      {eke && (
+        <div className="field-row">
+          <div className="field">
+            <label className="field__label" htmlFor={id + '-eke-from'}>
+              Από
+            </label>
+            <DateField
+              id={id + '-eke-from'}
+              className="ui-input"
+              max={eke.to}
+              value={eke.from || ''}
+              onChange={(e: ValueEvent) => e.target.value && setX({ ...x, eke: { ...eke, from: e.target.value } })}
+            />
+          </div>
+          <div className="field">
+            <label className="field__label" htmlFor={id + '-eke-to'}>
+              Έως <small className="muted">(προαιρετικό)</small>
+            </label>
+            <DateField
+              id={id + '-eke-to'}
+              className="ui-input"
+              min={eke.from}
+              value={eke.to || ''}
+              onChange={(e: ValueEvent) => e.target.value && setX({ ...x, eke: { ...eke, to: e.target.value } })}
+            />
+            {eke.to && eke.from && (
+              <Button variant="link" onClick={() => setX({ ...x, eke: { from: eke.from } })}>
+                Χωρίς «Έως»
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+      <span className="field__help">
+        Μόνο για να ξέρουμε και να το βγάζεις στα Έντυπα. Δεν αλλάζει υπηρεσίες, έξοδο ή ΗΚΑΙ.
+      </span>
+    </div>
+  );
+}
+
 /** The unit mode block of the soldier form. */
-export function UnitFields({ x, setX, id }: UnitFieldsProps) {
+export function UnitFields({ x, setX, id, isNew }: UnitFieldsProps) {
   const { state, today } = useStore();
   const choices = useMemo(
     () => essoChoices(state.people, today, essoMonthsOf(state.settings)),
@@ -94,6 +150,7 @@ export function UnitFields({ x, setX, id }: UnitFieldsProps) {
         Ημερομηνία εισαγωγής: πότε ήρθε στη μονάδα (και παλιότερη, για όσους είναι ήδη εδώ). Μπαίνει στις ΕΓΓΡΑΦΕΣ της{' '}
         {HK()} εκείνης της μέρας. «Ήρθε από» προαιρετικό.
       </span>
+      {isNew && ekeBlock({ x, setX, id }, today)}
     </div>
   );
 }

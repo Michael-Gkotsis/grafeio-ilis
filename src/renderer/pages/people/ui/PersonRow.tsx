@@ -5,7 +5,7 @@
 //   same props, so a click on one row, or a scroll, redraws only the rows whose props changed.
 // Covering test: test/perf.test.ts (rows in the page), test/screens-main.test.ts (markup), test/notes.test.ts.
 import { memo, type CSSProperties, type KeyboardEvent } from 'react';
-import { dmy, dmyy } from '../../../../shared/dates';
+import { dmy, dmyy, type ISODate } from '../../../../shared/dates';
 import { TYPES, plainName, type Person, type Status, type TypeKey } from '../../../../shared/domain';
 import { rankTxt, type UserLists } from '../../../../shared/ranks';
 import { siOf, siShort } from '../../../../shared/si';
@@ -13,6 +13,7 @@ import { NoteDot, type NoteMark } from '../../../entities/note';
 import { RkName } from '../../../entities/person';
 import { cx } from '../../../shared/lib/cx';
 import { Badge } from '../../../shared/ui';
+import { ekeBadge } from '../../../../shared/mode';
 import { cardLine, longTip, stTxt } from '../model/view';
 
 /** Props of {@link PersonRow}. */
@@ -38,6 +39,8 @@ export interface PersonRowProps {
   withSub?: boolean;
   /** Unit mode below 1600px: no «Πόστο» and «Ρόλος» cells. */
   noPR?: boolean;
+  /** The day of the list, for the «Σε ΕΚΕ» badge (unit mode). */
+  day?: ISODate;
 }
 
 /** Unit mode cells: ΕΣΣΟ, «Ήρθε» (dd/mm/yy, with the full date and «από» in the tip) and the sub-unit. */
@@ -69,7 +72,9 @@ export const PersonRow = memo(function PersonRow({
   unit,
   withSub,
   noPR,
+  day,
 }: PersonRowProps) {
+  const eke = unit && day ? ekeBadge(p, day) : null; // «Σε ΕΚΕ» (Michael 24/11): blue while it lasts, grey if it starts later
   const si = p.si ? siOf(p, lists).text : '';
   return (
     // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="row" as before
@@ -89,6 +94,7 @@ export const PersonRow = memo(function PersonRow({
       <span data-tip={p.last}>
         <b>{p.last}</b>
         {nm && <NoteDot m={nm} />}
+        {eke && <> <Badge tone={eke.now ? 'info' : undefined}>{eke.text}</Badge></>}
       </span>
       <span data-tip={p.first}>{p.first}</span>
       {!narrow && <span>{p.father}</span>}
@@ -120,10 +126,14 @@ export interface PersonCardProps {
   st: Status | undefined;
   lists: UserLists | undefined;
   onOpen: (id: number) => void;
+  /** Unit mode and the day of the list, for the «Σε ΕΚΕ» badge. */
+  unit?: boolean;
+  day?: ISODate;
 }
 
 /** The phone version of a row: name and one line of details. */
-export const PersonCard = memo(function PersonCard({ p, style, st, lists, onOpen }: PersonCardProps) {
+export const PersonCard = memo(function PersonCard({ p, style, st, lists, onOpen, unit, day }: PersonCardProps) {
+  const eke = unit && day ? ekeBadge(p, day) : null;
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: frozen DOM, the card is a plain div as before
     // biome-ignore lint/a11y/useKeyWithClickEvents: frozen DOM, no key handler on the phone card as before
@@ -135,6 +145,7 @@ export const PersonCard = memo(function PersonCard({ p, style, st, lists, onOpen
         <small>{cardLine(p, lists)}</small>
       </div>
       {st && <Badge tone={TYPES[st.type as TypeKey].tone}>{stTxt(st, lists)}</Badge>}
+      {eke && <Badge tone={eke.now ? 'info' : undefined}>{eke.text}</Badge>}
     </div>
   );
 });

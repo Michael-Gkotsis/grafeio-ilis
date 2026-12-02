@@ -268,7 +268,7 @@ function heading(m: PeopleModel, k: string, l: string) {
 
 // Phone: one card per soldier.
 function cards(m: PeopleModel) {
-  const { rows, height, stOf, lists, open } = m;
+  const { rows, height, stOf, lists, open, unitMode, date } = m;
   return (
     <div className="ui-card" style={{ overflow: 'hidden' }}>
       <VirtualList
@@ -276,7 +276,7 @@ function cards(m: PeopleModel) {
         rowHeight={68}
         height={height}
         renderRow={(p: Person, _i, style) => (
-          <PersonCard key={p.id} p={p} style={style} st={stOf(p)} lists={lists} onOpen={open} />
+          <PersonCard key={p.id} p={p} style={style} unit={unitMode} day={date} st={stOf(p)} lists={lists} onOpen={open} />
         )}
       />
     </div>
@@ -286,7 +286,7 @@ function cards(m: PeopleModel) {
 // Desktop: the table with its sortable headings and the virtual rows.
 function table(m: PeopleModel) {
   const { rows, height, rowH, stOf, lists, open, narrow, withSt, filter, unit, room, dq, sort, nav, marks } = m;
-  const { unitMode, withSub, noPR } = m;
+  const { unitMode, withSub, noPR, date } = m;
   const [grid, gridMin] = gridOf(narrow, withSt, unitMode, withSub, noPR);
   const cols = colsOf(narrow, unitMode, withSub, noPR);
   return (
@@ -319,6 +319,7 @@ function table(m: PeopleModel) {
                 noPR={noPR}
                 unit={unitMode}
                 withSub={withSub}
+                day={date}
                 st={stOf(p)}
                 lists={lists}
                 selected={nav.params.person === p.id}

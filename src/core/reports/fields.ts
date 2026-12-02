@@ -38,7 +38,7 @@ const ABS = [
   F('aret', 'Ημερομηνία επιστροφής', 'ΗΜ/ΝΙΑ ΕΠΙΣΤΡΟΦΗΣ', 13),
 ];
 /** The fields whose cell holds a real date in the Excel, not text. */
-export const DATE_FIELDS = new Set(['aret', 'inOn']);
+export const DATE_FIELDS = new Set(['aret', 'inOn', 'ekeFrom', 'ekeTo']);
 // Rank: with the origin in front (ΕΠΟΠ ΛΧΙΑΣ), as the full name joins surname and name; and apart (Michael, 22/10)
 const COMMON = [
   F('aa', 'Α/Α (αύξων αριθμός)', 'Α/Α', 5),
@@ -63,6 +63,11 @@ const PERS = [
 ];
 // Specialty (Michael 24/11): a column for soldiers (the cadre already have it as `cspec`), always in capitals
 const EID = F('eid', 'Ειδικότητα', 'ΕΙΔΙΚΟΤΗΤΑ', 18, 'left');
+// «Σε ΕΚΕ» (Michael 24/11): from and to as typed on the card (empty when none), dd/mm/yyyy
+const EKE = [
+  F('ekeFrom', 'ΕΚΕ από (εκπαίδευση ειδικότητας)', 'ΕΚΕ ΑΠΟ', 12),
+  F('ekeTo', 'ΕΚΕ έως (κενό αν δεν έχει οριστεί)', 'ΕΚΕ ΕΩΣ', 12),
+];
 // Unit mode (Michael, 13–17/11): the soldier's «Λόχος / Ίλη», the date of entry into the strength and the approximate
 // discharge month. Empty when not set.
 const UNITF = [
@@ -92,6 +97,7 @@ const SOLDIER = [
   ...MAILS,
   ...PERS,
   EID,
+  ...EKE,
   ...UNITF,
 ];
 // The statuses of the day as a column, each category apart (Michael, 22/10: «να διαλέξω ιατρικές καταστάσεις, άδεια
@@ -132,6 +138,7 @@ export const FIELDS: Record<RepKind, FieldDef[]> = {
     ...MAILS,
     ...PERS,
     EID,
+    ...EKE,
     F('post', 'Πόστο', 'ΠΟΣΤΟ', 14),
     F('role', 'Ρόλος', 'ΡΟΛΟΣ', 14),
     F('essos', 'ΕΣΣΟ', 'ΕΣΣΟ', 10),

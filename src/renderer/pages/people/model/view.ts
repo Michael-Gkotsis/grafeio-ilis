@@ -12,7 +12,7 @@ import { autoCell, type ImerCell } from '../../../../shared/imer';
 import { ROSTER_FILTERS, rosterMatch, statusKind, type RosterFilter } from '../../../../shared/rosterLists';
 import { statusesAt, statusesOn } from '../../../../shared/rules';
 import { siOf } from '../../../../shared/si';
-import { essoKeyOf, subKeyOf, type SubRow } from '../../../../shared/mode';
+import { ekeState, essoKeyOf, subKeyOf, type SubRow } from '../../../../shared/mode';
 import { itemKey, listOf } from '../../../../shared/ranks';
 import { collator } from '../../../../shared/text';
 import { rkOn } from '../../../entities/person';
@@ -159,13 +159,14 @@ export const inPlace = (p: Person, f: Filt, unitOfPerson: (p: Person) => string)
  * Whether a person, already in place, passes the quick filter given his statuses of the shown day. Unit mode adds
  * `sub:<key>` (one sub-unit) and `esso:<ΕΣΣΟ>` (one ΕΣΣΟ), both for the people in strength only.
  */
-export const passesFilter = (p: Person, filter: string, ss: Status[], lists?: UserLists): boolean => {
+export const passesFilter = (p: Person, filter: string, ss: Status[], lists?: UserLists, day?: ISODate): boolean => {
+  if (filter === 'eke') return p.active && !!day && ekeState(p, day) === 'now'; // in ΕΚΕ on the day of the list (Michael 24/11)
   if (filter.startsWith('sub:')) return p.active && subKeyOf(p) === filter.slice(4);
   if (filter.startsWith('esso:')) return p.active && essoKeyOf(p) === filter.slice(5);
   if (filter.startsWith('rel:')) return p.active && !!p.religion && itemKey(p.religion) === filter.slice(4); // Michael 18/11
   if (filter.startsWith('eid:')) return p.active && !!p.eid && itemKey(p.eid) === filter.slice(4); // specialty (Michael 24/11)
   return ROSTER_FILTERS.some(([k]) => k === filter)
-    ? rosterMatch(filter as RosterFilter, p, ss)
+    ? rosterMatch(filter as RosterFilter, p, ss, day)
     : p.active && legacyMatch(filter, ss, lists);
 };
 
@@ -210,6 +211,7 @@ export function countFilters(
   ssOf: Map<number, Status[]>,
   place: (p: Person) => boolean,
   unitMode = false,
+  day?: ISODate,
 ): Record<string, number> {
   const n: Record<string, number> = {};
   const add = (k: string) => {
@@ -218,10 +220,11 @@ export function countFilters(
   for (const p of people) {
     if (!place(p)) continue;
     const ss = ssOf.get(p.id) || [];
-    for (const [k] of ROSTER_FILTERS) if (rosterMatch(k, p, ss)) add(k);
+    for (const [k] of ROSTER_FILTERS) if (rosterMatch(k, p, ss, day)) add(k);
     // unit mode: the ΕΣΣΟ and sub-unit chips count the people in strength
     if (p.active && p.religion) add('rel:' + itemKey(p.religion));
     if (p.active && p.eid) add('eid:' + itemKey(p.eid));
+    if (unitMode && p.active && day && ekeState(p, day) === 'now') add('eke'); // in ΕΚΕ on the day of the list
     if (unitMode && p.active) {
       add('esso:' + essoKeyOf(p));
       if (p.sub) add('sub:' + subKeyOf(p));
@@ -279,6 +282,7 @@ export const filterLabel = (
   relList: RelRow[] = [],
   eidList: RelRow[] = [],
 ): string => {
+  if (filter === 'eke') return 'Σε ΕΚΕ';
   if (filter.startsWith('sub:')) return subList.find((r) => itemKey(r.name) === filter.slice(4))?.name || filter.slice(4);
   if (filter.startsWith('esso:')) return 'ΕΣΣΟ ' + filter.slice(5);
   if (filter.startsWith('eid:')) return 'Ειδικότητα: ' + (eidList.find((r) => r.key === filter.slice(4))?.name || filter.slice(4));
