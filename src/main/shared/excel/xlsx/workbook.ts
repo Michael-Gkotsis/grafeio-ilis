@@ -19,7 +19,7 @@ import { attr, colName, colNum, setAttr, shiftColFormula, shiftFormula, splitRef
 import { Sheet } from './sheet';
 import { type PicIn, PictureQueue, readPictures } from './pictures';
 import { sheetRelsPath } from './drawings';
-import { limitTableParts, shiftTableParts } from './tables';
+import { dropCachedValues, limitTableParts, shiftTableParts } from './tables';
 import { FONT_ORDER, RPR_ORDER, withAlign } from './styles';
 import { esc, text, texts, unesc } from './text';
 import type { XlValue } from './types';
@@ -1283,7 +1283,7 @@ export class Workbook {
     this.tableEdits.push({ path: sheet.path, after, n });
   }
 
-  async save(): Promise<Buffer> {
+  async save(o: { dropCached?: boolean } = {}): Promise<Buffer> {
     // sheets that were not opened but have formulas toward a sheet where rows went in
     if (this.moved.length)
       for (const e of this.names) {
@@ -1315,13 +1315,13 @@ export class Workbook {
       const rels = await this.zip.file(rp)!.async('string');
       this.zip.file(rp, rels.replace(/<Relationship[^>]*calcChain[^>]*\/>/, ''));
     }
+    if (o.dropCached) await dropCachedValues(this.zip, this.names.map((e) => e.path));
     let wbx = this.workbookXml;
     if (/<calcPr\b/.test(wbx))
       wbx = wbx.replace(/<calcPr\b([^>]*?)\/?>/, (_m, a: string) => `<calcPr${setAttr(a, 'fullCalcOnLoad', '1')}/>`);
     else wbx = wbx.replace('</workbook>', '<calcPr fullCalcOnLoad="1"/></workbook>');
     this.zip.file('xl/workbook.xml', wbx);
-    // fixed time on the zip parts: the same book comes out byte for byte identical whenever it is saved
-    // (otherwise the save time goes into the file and two identical forms differ)
+    // fixed zip part time: the same book comes out byte for byte identical when saved again
     this.zip.forEach((_p, f) => {
       f.date = ZIP_DATE;
     });

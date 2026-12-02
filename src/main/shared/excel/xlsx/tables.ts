@@ -1,7 +1,8 @@
 // Excel tables (ListObject) and the parts that hang on a sheet (comments, VML boxes, drawings) when rows go in.
 //
 // Purpose: `shiftTableParts` (rows went in: tables that contain the row grow, lower ones move down whole; comments,
-//   VML boxes and drawings below move down) and `limitTableParts` (the tables do not reach below a row).
+//   VML boxes and drawings below move down), `limitTableParts` (the tables do not reach below a row) and
+//   `dropCachedValues` (the stored value of every formula goes, #359).
 // Does NOT: shift cells or formulas (Sheet does) or decide where rows go in (the forms engine does).
 // Owner layer: main (architecture), `shared/excel/xlsx`. Pure string work on OOXML text; no Electron, no fs.
 // Why: moved verbatim out of `Workbook.save` so that workbook.ts can take the picture code without growing.
@@ -95,5 +96,21 @@ export async function limitTableParts(zip: JSZip, lim: { path: string; last: num
           : x;
       }),
     );
+  }
+}
+
+/**
+ * Removes `<v>…</v>` after `<f …/>` and `</f>` in every sheet of `paths`; sheets without formulas stay as they are.
+ * Why: ported from main (#359). Forms of other units count what the app wrote (e.g. COUNTIF in the Παρουσιολόγιο); with the
+ * old values kept, LibreOffice showed the template's numbers (ΓΕΝΙΚΟ ΣΥΝΟΛΟ 21 instead of 66). Excel recalculates on open anyway.
+ */
+export async function dropCachedValues(zip: JSZip, paths: string[]): Promise<void> {
+  for (const path of paths) {
+    const f = zip.file(path);
+    if (!f) continue;
+    const xml = await f.async('string');
+    if (!xml.includes('<f')) continue;
+    const out = xml.replace(/(<f\b[^>]*\/>|<\/f>)\s*<v>[^<]*<\/v>/g, '$1');
+    if (out !== xml) zip.file(path, out);
   }
 }
