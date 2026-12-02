@@ -28,15 +28,16 @@ export function MovesHistory({ p }: P) {
     ${!m.done && html` <${Button} size="sm" variant="ghost" onClick=${async () => { if (await run({ t: 'cancelMove', pid: p.id, id: m.id }, false)) toast({ text: 'Ακυρώθηκε η κίνηση' }); }}>Ακύρωση<//>`}</li>`)}</ul></section>`;
 }
 
-export function MoveDialog({ p, onClose }: P) {
+// init (Ημερολόγιο μήνα, Michael 2/12): μέρες της επιλογής (on, back = η μέρα μετά την τελευταία) και ο πρώτος δικός σου λόγος που μένει σε δύναμη
+export function MoveDialog({ p, onClose, init }: P) {
   const { state, run, today } = useStore(); const toast = useToast();
   const whys = [...listRows(state.settings.lists, 'moveWhys').filter(r => r.builtin || !r.hidden).map(r => r.name), 'ΑΛΛΟ'];
   const [remember, setRemember] = useState(false);
   const pend = (p.moves || []).filter((m: Move) => !m.done);
   const stay = openStay(state, p);   // κράτησε τον στρατιώτη σε δύναμη (λόγος «Μετρά ως…»): η επιστροφή κλείνει την κατάστασή του
   const [dir, setDir] = useState<'out' | 'in'>(p.active && !stay ? 'out' : 'in');
-  const [why, setWhy] = useState('ΜΕΤΑΘΕΣΗ'); const [other, setOther] = useState(''); const [where, setWhere] = useState('');
-  const [on, setOn] = useState<string>(today); const [back, setBack] = useState<string>('');
+  const [why, setWhy] = useState<string>(init?.why && whys.includes(init.why) ? init.why : 'ΜΕΤΑΘΕΣΗ'); const [other, setOther] = useState(''); const [where, setWhere] = useState('');
+  const [on, setOn] = useState<string>(init?.on || today); const [back, setBack] = useState<string>(init?.back || '');
   const reason = why === 'ΑΛΛΟ' ? itemName(other, 'moveWhys') : why;
   const known = listRows(state.settings.lists, 'moveWhys').some(r => itemKey(r.name) === itemKey(reason) && (r.builtin || !r.hidden));
   const miss = dir === 'out' && !reason ? 'Λείπει: Λόγος' : back && back <= on ? 'Η επιστροφή πρέπει να είναι μετά την ημέρα που φεύγει' : '';

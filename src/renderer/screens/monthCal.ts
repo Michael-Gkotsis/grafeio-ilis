@@ -6,16 +6,18 @@ import { html, Alert, Button, Dialog, Strip, useToast } from '../ui';
 import { useNav, useStore } from '../store';
 import { MonthGrid, type GridRow, type GridSel } from '../monthGrid';
 import { StatusFixDialog } from './people';
+import { MoveDialog } from './moves';
 import { useSwapDuties } from '../swapDuties';
 import { dutyWhy, useCalDuty } from '../calDuty';
 import { usePrefs } from '../prefs';
 import type { SwapCell } from '../../shared/swapDuties';
 import { RkName, rkShort } from '../rankName';
 import { monthLabel, rangeTxt, shiftMonth } from '../../shared/cadrePlan';
-import { CAL_DN, CAL_OUT, calInUnit, calModel, calSeats, calWarns, warnKey, type CalCell } from '../../shared/monthCal';
+import { CAL_DN, CAL_OUT, calInUnit, calModel, calMoveInit, calSeats, calWarns, warnKey, type CalCell } from '../../shared/monthCal';
 import { fullName, postTxt, TYPES, type Person, type Status } from '../../shared/domain';
 import { allPosts, nextFor } from '../../shared/rules';
-import { statusLbl } from '../../shared/ranks';
+import { moveStatus, statusLbl } from '../../shared/ranks';
+import { isUnit } from '../../shared/mode';
 import { addDays, dm, type ISODate } from '../../shared/dates';
 
 type Kind = 'OUT' | 'DN' | 'skip' | 'clear';
@@ -25,8 +27,8 @@ const KIND_TXT: Record<Kind, string> = { OUT: 'Έξοδος', DN: 'ΔΝ', skip: 
 const clsOf = (c: CalCell) => (c.kind ? 'mg-' + c.kind : '') + (c.move ? ' mg-mv' : '') + (c.skip && c.kind !== 'skip' ? ' mg-skip' : '');
 const tipOf = (c: CalCell) => (c.kind === 'out' ? (c.text === CAL_DN ? 'ΔΝ' : 'Έξοδος') : '') + (c.skip ? (c.kind === 'out' ? ' · ' : '') + 'Εξαίρεση από υπηρεσίες' : '');
 
-// Το μενού της επιλογής: Άδεια…, Ιατρικό…, Έξοδος, ΔΝ, Εξαίρεση…, Άλλη κατάσταση…, Σβήσε
-function CalMenu({ pick, empty, edits, duty, go }: { pick: Pick; empty: boolean; edits: Status[]; duty: DutyInfo; go: (op: string, st?: Status) => void }) {
+// Το μενού της επιλογής: Άδεια…, Ιατρικό…, Έξοδος, ΔΝ, Εξαίρεση…, Άλλη κατάσταση…, Κίνηση δύναμης… (λειτουργία μονάδας), Σβήσε
+function CalMenu({ pick, empty, edits, duty, mv, go }: { pick: Pick; empty: boolean; edits: Status[]; duty: DutyInfo; mv: boolean; go: (op: string, st?: Status) => void }) {
   const { state } = useStore(); const { p, from, to } = pick; const n = [from, to];
   const item = (op: string, label: string, sw: string, extra?: any) => html`<button type="button" role="menuitem" className="mg-menu__it" key=${op} onClick=${() => go(op)} ...${extra || {}}><i className=${'mg-sw ' + sw}>${sw === 'mg-clr' ? '⌫' : ''}</i><span>${label}</span></button>`;
   return html`<div className="mg-menu__head"><b>${rkShort(p)}</b><span>${rangeTxt({ from: n[0], to: n[1] })}</span></div>
@@ -39,6 +41,7 @@ function CalMenu({ pick, empty, edits, duty, go }: { pick: Pick; empty: boolean;
       ${item('leave', 'Άδεια…', 'mg-abs')}${item('med', 'Ιατρικό…', 'mg-abs')}
       ${item('OUT', 'Έξοδος', 'mg-out')}${item('DN', 'ΔΝ', 'mg-out')}
       ${item('skip', 'Εξαίρεση από υπηρεσίες…', 'mg-skip')}${item('other', 'Άλλη κατάσταση…', 'mg-other')}
+      ${mv && item('mv', 'Κίνηση δύναμης…', 'mg-mv', { 'data-tip': 'Λόγος κίνησης (π.χ. δικός σου) για τις μέρες που διάλεξες' })}
       <div className="mg-menu__sep"></div>
       <button type="button" role="menuitem" className="mg-menu__it" disabled=${empty} data-tip=${empty ? 'Δεν υπάρχει έξοδος ή εξαίρεση σε αυτές τις μέρες' : undefined} onClick=${() => go('clear')}><i className="mg-sw mg-clr">⌫</i><span>Σβήσε έξοδο / εξαίρεση</span></button>
     </div>`;
@@ -57,7 +60,7 @@ export function MonthCalView() {
   // «Ανταλλαγή» (7b): πρώτο κελί που πατήθηκε· το δεύτερο ανοίγει το παράθυρο με τι αλλάζει
   const [tramp, setTramp] = useState(false); const [first, setFirst] = useState<SwapCell | null>(null); const sw = useSwapDuties();
   const cd = useCalDuty(); const { prefs, set: setPref } = usePrefs(); const showW = prefs.calWarn !== false;
-  const [fix, setFix] = useState<Status | null>(null); const [xl, setXl] = useState<'' | 'xl' | 'print'>('');
+  const [fix, setFix] = useState<Status | null>(null); const [mvAt, setMvAt] = useState<{ p: Person; init: ReturnType<typeof calMoveInit> } | null>(null); const [xl, setXl] = useState<'' | 'xl' | 'print'>('');
   const cache = useRef(new Map<number, { sig: string; row: GridRow }>());
   const rows: GridRow[] = useMemo(() => {
     const old = cache.current; const next = new Map<number, { sig: string; row: GridRow }>();
@@ -105,6 +108,7 @@ export function MonthCalView() {
     else if (op === 'leave') nav.declare({ pids: [pk.p.id], from: pk.from, to: pk.to, cat: 'abs' });
     else if (op === 'med') nav.declare({ pids: [pk.p.id], from: pk.from, to: pk.to, cat: 'med' });
     else if (op === 'other') nav.declare({ pids: [pk.p.id], from: pk.from, to: pk.to });
+    else if (op === 'mv') setMvAt({ p: pk.p, init: calMoveInit(state, pk.from, pk.to) });
     else if (op === 'edit' && st) setFix(st);
     else {
       const kind = op as Kind; const seats = kind === 'clear' ? [] : calSeats(state, pk.p.id, pk.from, pk.to);
@@ -125,11 +129,12 @@ export function MonthCalView() {
     const from = model.days[sel.from].d, to = model.days[sel.to].d; const pk = { p: r.p, from, to };
     let empty = true; for (let i = sel.from; i <= sel.to; i++) if (r.cells[i].kind === 'out' || r.cells[i].skip) { empty = false; break; }
     // η άδεια/ιατρικό που πέφτει πάνω στην επιλογή: ανοίγει η συνηθισμένη διόρθωσή της
-    const edits = state.statuses.filter(t => t.pid === r.p.id && TYPES[t.type].cat !== 'out' && TYPES[t.type].cat !== 'pun' && t.from <= to && (t.open || t.to >= from)).slice(0, 4);
+    // όχι ο λόγος κίνησης: η διόρθωσή του θα τον έκανε «Απόσπαση»· αλλάζει με «Κίνηση δύναμης…»
+    const edits = state.statuses.filter(t => t.pid === r.p.id && TYPES[t.type].cat !== 'out' && TYPES[t.type].cat !== 'pun' && !moveStatus(t) && t.from <= to && (t.open || t.to >= from)).slice(0, 4);
     const k = from === to && r.cells[sel.from].kind === 'duty' ? calSeats(state, r.p.id, from, from)[0]?.k : undefined;
     const dates: ISODate[] = []; for (let d = from; d <= to; d = addDays(d, 1)) dates.push(d);
     const duty: DutyInfo = { why: dutyWhy(state, r.p, dates), ...(k ? { k } : {}) };
-    return html`<${CalMenu} key=${r.p.id + from + to} pick=${pk} empty=${empty} edits=${edits} duty=${duty} go=${(op: string, st?: Status) => choose(pk, op, close, st)}/>`;
+    return html`<${CalMenu} key=${r.p.id + from + to} pick=${pk} empty=${empty} edits=${edits} duty=${duty} mv=${isUnit(state.settings)} go=${(op: string, st?: Status) => choose(pk, op, close, st)}/>`;
   };
   const posts = useMemo(() => new Map(allPosts(state.settings).map(x => [x.k, x])), [state.settings]);
   const pickCell = (rid: string, i: number) => {
@@ -183,6 +188,7 @@ export function MonthCalView() {
         <ul className="cal-seats">${ask.seats.map(x => html`<li key=${x.date + x.k}>${dm(x.date)}: ${posts.get(x.k) ? postTxt(posts.get(x.k)!) : x.k}</li>`)}</ul>`}
       ${ask.kind === 'skip' && html`<div className="field" style=${{ marginTop: '10px' }}><label className="field__label" htmlFor="cal-why">Αιτία (προαιρετικά)</label><input id="cal-why" className="ui-input" value=${why} onChange=${(e: any) => setWhy(e.target.value)}/></div>`}<//>`}
     ${fix && html`<${StatusFixDialog} st=${fix} onClose=${() => setFix(null)}/>`}
+    ${mvAt && html`<${MoveDialog} p=${mvAt.p} init=${mvAt.init} onClose=${() => setMvAt(null)}/>`}
     ${sw.node}${cd.node}
   </div>`;
 }

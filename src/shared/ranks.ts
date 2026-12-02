@@ -367,6 +367,11 @@ export function apsMove(st: Pick<Status, 'type' | 'kind'>, lists?: UserLists): s
   if (st.type !== 'APS' || !st.kind?.trim()) return undefined;
   const c = moveChoice(st.kind, lists); return c === MOVE_OUT ? undefined : c;
 }
+// η κατάσταση που έγραψε μια κίνηση με δικό σου λόγο (APS με kind), ό,τι κι αν μετρά τώρα ο λόγος: δεν είναι ιατρικό (Michael, 2/12)
+export const moveStatus = (st: Pick<Status, 'type' | 'kind'>): boolean => st.type === 'APS' && !!st.kind?.trim();
+// Ιατρικά (οθόνη): τα ιατρικά και τα «Άλλα» (ΣΤΕΠ, νοσοκομείο…), χωρίς τις «μόνο σημείωση» και χωρίς τους λόγους κίνησης
+export const medRecord = (st: Pick<Status, 'type' | 'kind'>, lists?: UserLists): boolean =>
+  (TYPES[st.type].cat === 'med' || TYPES[st.type].cat === 'other') && !medNote(st, lists) && !moveStatus(st);
 // η στήλη απόντων της ΗΚΑΙ μιας τέτοιας κατάστασης (null: πουθενά ή παρών)
 export const apsMoveCol = (st: Pick<Status, 'type' | 'kind'>, lists?: UserLists): string | null => { const c = apsMove(st, lists); return c && isAbsCol(c, lists) ? c : null; };
 // οι επιλογές «Μετρά ως / Στήλη ΗΚΑΙ» του λόγου: η προεπιλογή πρώτη
