@@ -62,6 +62,12 @@ export function handleImportWeapons(s: AppState, c: CommandOf<'importWeapons'>, 
     st = next;
     have.add(key);
     prim++;
+    if (p.rec) {
+      // a main weapon with a box, a store, a barrel or a note: a record with the same number joins the row of the people list
+      const x = cleanAsset({ ...p.rec, holder: p.owner }, 'a' + ctx.newId());
+      list.push(x);
+      log.push(assetEvent(ctx, x.id, c.date, 'note', 'καταχωρήθηκε από αρχείο οπλισμού'));
+    }
   }
   for (const a of c.apply.assets) {
     const key = weaponKey(a.no);
