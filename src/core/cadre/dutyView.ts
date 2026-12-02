@@ -20,7 +20,7 @@ import { daysOfMonth, planDays, shiftMonth, type MonthIndex, type PlanCell } fro
 /** One cell of the grid: the duties of the schedule and of the soldiers' posts, the status and «Δεν θέλει υπηρεσία». */
 export interface DutyCell {
   roster: { svc: CadreService | undefined; id: string; duty: CadreDuty }[];
-  seat: { label: string }[];
+  seat: { label: string; svc?: CadreService }[];
   state?: PlanCell;
   noDuty: boolean;
 }
@@ -34,19 +34,22 @@ export function personCells(s: AppState, c: Cadre, index: MonthIndex): DutyCell[
     const x = m?.get(d.d);
     return {
       roster: (x?.roster || []).map((r) => ({ svc: serviceOf(cfg, r.svc)?.svc, id: r.svc, duty: r })),
-      seat: (x?.seat || []).map((y) => ({ label: y.label })),
+      seat: (x?.seat || []).map((y) => ({ label: y.label, ...(y.svc ? { svc: y.svc } : {}) })),
       ...(cs?.[i] ? { state: cs[i] } : {}),
       noDuty: !!nd?.[i],
     };
   });
 }
+/** The codes of the soldiers' posts of a cell: a «Μόνο στελέχη» post is its service (ΑΥΔΜ), every other post one «Σ». */
+const seatCodes = (x: DutyCell): string[] => {
+  const l = x.seat.filter((y) => y.svc).map((y) => y.svc!.short);
+  return x.seat.some((y) => !y.svc) ? [...l, 'Σ'] : l;
+};
 /** The code shown in a cell: the services («ΑΥΔΜ/Σ»), «Σ» for the soldiers' posts, else the status code. */
 export const cellCode = (x: DutyCell): string =>
-  x.roster.length
-    ? x.roster.map((r) => r.svc?.short || '?').join('/') + (x.seat.length ? '/Σ' : '')
-    : x.seat.length
-      ? 'Σ'
-      : x.state?.code || '';
+  x.roster.length || x.seat.length
+    ? [...x.roster.map((r) => r.svc?.short || '?'), ...seatCodes(x)].join('/')
+    : x.state?.code || '';
 
 /** A block of rows of the grid. */
 export interface DutySection {

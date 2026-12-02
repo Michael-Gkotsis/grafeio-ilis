@@ -8,9 +8,11 @@
 //   serves the screen, the Excel and the checks.
 // Covering test: test/cadre-duty-roster.test.ts.
 import type { ISODate } from '../lib/dates';
-import type { Cadre, CadreDuty } from '../model/cadreRecord';
+import type { Cadre, CadreDuty, CadreService } from '../model/cadreRecord';
+import type { Settings } from '../model/settings';
 import { KIND_NAME } from '../model/duty';
 import type { AppState } from '../model/state';
+import { cadreOnlyOf } from '../duty/cadreOnly';
 import { dutyStats, type DutyStat } from '../duty/dutyStats';
 import { isHol } from '../duty/holidays';
 import { postBy } from '../duty/posts';
@@ -18,19 +20,35 @@ import { carryOf } from './dutyAvail';
 import { catOf, dutyCfgOf, personOf } from './dutyCfg';
 import { daysOfMonth, monthOf, shiftMonth } from './plan';
 
-/** The duties of one member on one day: the schedule, and the posts of the soldiers (`seat`). */
+/**
+ * The duties of one member on one day: the schedule, and the posts of the soldiers (`seat`). `seat.svc` is the service of the
+ * cadre schedule that a «Μόνο στελέχη» post counts as (@decision Michael 24/11: it counts and shows as its service, e.g.
+ * ΑΥΔΜ, not as «Σ»).
+ */
 export interface DayDuty {
   roster: CadreDuty[];
-  seat: { k: string; label: string }[];
+  seat: { k: string; label: string; svc?: CadreService }[];
 }
 type DutyIdx = Map<string, Map<ISODate, DayDuty>>;
-const idxCache = new WeakMap<Map<number, DutyStat>, { duties?: CadreDuty[]; cl: Cadre[]; idx: DutyIdx }>();
+const idxCache = new WeakMap<Map<number, DutyStat>, { duties?: CadreDuty[]; cl: Cadre[]; set: Settings; idx: DutyIdx }>();
 const NO_DUTIES: CadreDuty[] = [];
+/** The service that a post «Μόνο στελέχη» counts as («Μετρά ως υπηρεσία», else the first of the group); nothing for other posts. */
+function seatService(st: Settings): (k: string) => CadreService | undefined {
+  const co = cadreOnlyOf(st);
+  if (!co.size) return () => undefined;
+  const cfg = dutyCfgOf(st);
+  return (k) => {
+    const o = k && co.get(k);
+    if (!o) return undefined;
+    const g = cfg.groups.find((x) => x.id === o.group);
+    return g?.services.find((x) => x.id === o.as) || g?.services[0];
+  };
+}
 /** Index cid → day → duties. Rebuilt only when the duty log, the schedule or the list changes. */
 export function dutyIndex(s: AppState): DutyIdx {
   const st = dutyStats(s);
   const hit = idxCache.get(st);
-  if (hit && hit.duties === s.cadreDuties && hit.cl === s.cadreList) return hit.idx;
+  if (hit && hit.duties === s.cadreDuties && hit.cl === s.cadreList && hit.set === s.settings) return hit.idx;
   const idx: DutyIdx = new Map();
   const day = (cid: string, d: ISODate): DayDuty => {
     let m = idx.get(cid);
@@ -45,16 +63,20 @@ export function dutyIndex(s: AppState): DutyIdx {
     }
     return x;
   };
+  const svcOf = seatService(s.settings);
   for (const c of s.cadreList || []) {
     if (c.pid == null) continue;
-    for (const e of st.get(c.pid)?.log || [])
+    for (const e of st.get(c.pid)?.log || []) {
+      const svc = svcOf(e.k);
       day(c.id, e.d).seat.push({
         k: e.k,
         label: (e.k && postBy(s, e.k)?.label) || (KIND_NAME as Record<string, string>)[e.kind] || e.kind,
+        ...(svc ? { svc } : {}),
       });
+    }
   }
   for (const x of s.cadreDuties || NO_DUTIES) day(x.cid, x.date).roster.push(x);
-  idxCache.set(st, { duties: s.cadreDuties, cl: s.cadreList, idx });
+  idxCache.set(st, { duties: s.cadreDuties, cl: s.cadreList, set: s.settings, idx });
   return idx;
 }
 /** The duties of a member on a day (undefined = none). */

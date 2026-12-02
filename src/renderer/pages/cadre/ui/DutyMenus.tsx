@@ -110,7 +110,7 @@ export function PersonMenu({ c, days, onPick, onRemove, onInfo }: PersonMenuProp
                 }
                 data-tip-side="right"
               >
-                <i className="mg-sw mg-duty">{v.short.slice(0, 3)}</i>
+                <i className="mg-sw mg-sw--code mg-duty">{v.short}</i>
                 <span>{v.name}</span>
                 <Warn reasons={reasons} />
               </button>
