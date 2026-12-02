@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { Workbook, colName, toSerial, type Sheet } from './xlsx';
 import { writeAll, writeJson, LockedError } from './files';
+import { readOldXls, type XlsConverter } from './xlsConvert';
 import { widthChars } from './textfit';
 import { upper } from '../shared/text';
 import { isPersonRow, type RawSheet } from '../shared/roster';
@@ -213,17 +214,14 @@ async function countifOf(wb: Workbook, name: string): Promise<string[]> {
   return out;
 }
 export class OldFormatError extends Error {}
+// xls: μετατροπείς για παλιά .xls (xlsConvert.ts). Χωρίς αυτούς το .xls δεν διαβάζεται, όπως πάντα.
 export async function readBook(
   file: string,
   maxRows = 2000,
   maxCols = MAX_COLS,
+  xls?: XlsConverter[],
 ): Promise<{ sheets: RawSheet[]; mtime: number; size: number }> {
-  if (/\.xls$/i.test(file))
-    throw new OldFormatError(
-      'Το «' +
-        path.basename(file) +
-        '» είναι παλιό .xls. Άνοιξέ το στο Excel και κάνε «Αποθήκευση ως» .xlsx (ή .xlsm αν έχει μακροεντολές).',
-    );
+  if (/\.xls$/i.test(file)) return readOldXls(file, xls, (f) => readBook(f, maxRows, maxCols), OldFormatError);
   // ώρα και μέγεθος πριν και μετά την ανάγνωση: αν το έσωσε κάποιος στο μεταξύ, ξανά (αλλιώς θα κρατούσαμε την ώρα
   // του νέου αρχείου με το περιεχόμενο του παλιού, και η αλλαγή του δεν θα φαινόταν ποτέ)
   let buf: Buffer, st: fs.Stats;

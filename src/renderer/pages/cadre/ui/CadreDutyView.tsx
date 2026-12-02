@@ -15,8 +15,10 @@ import { useNav, useStore } from '../../../shared/model';
 import { Button, GoLink, MonthGrid, Segmented, Strip, type GridSel } from '../../../shared/ui';
 import { usePersonRows, useSvcRows } from '../model/dutyRows';
 import { useDutyData } from '../model/useDutyData';
+import { useDutyFill } from '../model/useDutyFill';
 import { useDutyWrite } from '../model/useDutyWrite';
 import { PersonMenu, SvcMenu } from './DutyMenus';
+import { DutyClearDialog, DutyFillDialog } from './DutyFillDialog';
 import { DutySide } from './DutySide';
 import { DutyWhyDialog } from './DutyWhyDialog';
 
@@ -65,10 +67,12 @@ function DutyLegend() {
 function DutyBar({
   d,
   w,
+  f,
   none,
 }: {
   d: ReturnType<typeof useDutyData>;
   w: ReturnType<typeof useDutyWrite>;
+  f: ReturnType<typeof useDutyFill>;
   none: boolean;
 }) {
   const { today } = useStore();
@@ -102,7 +106,25 @@ function DutyBar({
           items={MODES}
         />
         <span style={{ flex: 1 }} />
-        <span className="duty__slot" data-slot="autofill" />
+        <span className="duty__slot" data-slot="autofill">
+          <Button
+            disabled={none}
+            why={noSvc}
+            onClick={f.preview}
+            data-tip="Γεμίζει μόνο τις κενές υπηρεσίες του μήνα· δεν αλλάζει ό,τι υπάρχει. Πρώτα δείχνει τι θα γίνει."
+          >
+            Αυτόματη συμπλήρωση
+          </Button>
+          <Button
+            variant="outline"
+            disabled={!f.autoIds.length}
+            why={f.autoIds.length ? undefined : 'Δεν υπάρχουν αυτόματες υπηρεσίες αυτόν τον μήνα'}
+            onClick={f.askClear}
+            data-tip="Σβήνει μόνο όσες μπήκαν αυτόματα· οι δικές σου μένουν"
+          >
+            Σβήσε αυτόματα
+          </Button>
+        </span>
         <Button
           variant="outline"
           disabled={!!w.xl || none}
@@ -110,7 +132,7 @@ function DutyBar({
           onClick={() => w.exportXl(false)}
           data-tip="Νέο Excel: ο μήνας ανά άτομο και ανά ημέρα"
         >
-          {w.xl === 'xl' ? 'Δημιουργία…' : 'Βγάλε Excel'}
+          {w.xl === 'xl' ? 'Δημιουργία…' : 'Excel'}
         </Button>
         <Button
           variant="outline"
@@ -162,6 +184,7 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
   const d = useDutyData();
   const { ym, mode, index, secs, check, visibleSecs, total, cfg, gf, dep } = d;
   const w = useDutyWrite(ym);
+  const f = useDutyFill(ym);
   const personRows = usePersonRows(visibleSecs, index, ym, dep, onInfo);
   const svcRows = useSvcRows(index, gf, ym);
   const days = index.days.map((x) => x.d);
@@ -209,7 +232,7 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
   const nobody = rows.length === 0 || (mode === 'person' && !total && !secs.some((x) => x.kind === 'group'));
   return (
     <div className="plan duty" data-cadre-duty="">
-      <DutyBar d={d} w={w} none={none} />
+      <DutyBar d={d} w={w} f={f} none={none} />
       {none ? (
         <div className="ui-card empty">
           Δεν έχουν οριστεί υπηρεσίες στελεχών. Φτιάξε ομάδες και υπηρεσίες (π.χ. ΑΥΔΜ, Πύλη) στις Ρυθμίσεις.{' '}
@@ -240,6 +263,8 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
           <DutySide check={check} cfg={cfg} ym={ym} />
         </div>
       )}
+      {f.fill && <DutyFillDialog fill={f.fill} ym={ym} onClose={f.closeFill} onApply={f.applyFill} />}
+      {f.clr && <DutyClearDialog ids={f.clr} ym={ym} onClose={f.closeClear} onClear={f.clearAuto} />}
       {w.ask && (
         <DutyWhyDialog
           ask={w.ask}
