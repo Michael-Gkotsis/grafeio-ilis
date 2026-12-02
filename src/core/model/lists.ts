@@ -26,6 +26,7 @@ export type ListId =
   | 'weaponOut'
   | 'subUnits'
   | 'religions'
+  | 'eids'
   | 'moveWhys';
 // hk: «ΗΚΑΙ» row where the rank counts · col: «ΗΚΑΙ» column (leave, cadre absence; empty = in the list only)
 // acc: how the penalty is written in the text («με δύο (02) ημέρες …») · max: maximum days (a warning)

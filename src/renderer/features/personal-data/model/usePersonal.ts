@@ -21,7 +21,7 @@ import {
 
 /** Field key: personal (IBAN, ΑΜΚΑ, ΑΦΜ) or extra (soldiers only). */
 export type PersonalKey = PKey | XKey;
-type Rec = Personal & Extras & { religion?: string };
+type Rec = Personal & Extras & { religion?: string; eid?: string };
 
 /** Who the data belongs to: a soldier or a cadre member. */
 export type PersonalWho = { pid: number; cid?: undefined } | { cid: string; pid?: undefined };
@@ -41,11 +41,15 @@ const norm1 = (k: PersonalKey, v: unknown) => (isX(k) ? normExtra(k, v) : normPe
 export function usePersonal(who: PersonalWho, rec: Rec) {
   const { state, run } = useStore();
   const [f, setF] = useState(() => draftOf(rec));
-  const [saved, setSaved] = useState<PersonalKey | 'religion' | null>(null);
+  const [saved, setSaved] = useState<PersonalKey | 'religion' | 'eid' | null>(null);
   // religion (Michael 18/11): picked from Settings › Λίστες › Θρησκεύματα; saved as soon as it is chosen
   const [rel, setRel] = useState(rec.religion || '');
   const religions = listOf(state.settings.lists, 'religions');
   const relOutside = !!rel && !religions.some((g) => itemKey(g) === itemKey(rel));
+  // specialty (Michael 24/11): picked from Settings › Λίστες › Ειδικότητες; saved as soon as it is chosen
+  const [eid, setEid] = useState(rec.eid || '');
+  const eids = listOf(state.settings.lists, 'eids');
+  const eidOutside = !!eid && !eids.some((g) => itemKey(g) === itemKey(eid));
   const soldier = who.pid != null; // e-mail και ομάδα αίματος: μόνο οπλίτες
   const live = useRef({ f, rec, who, run });
   live.current = { f, rec, who, run };
@@ -68,7 +72,7 @@ export function usePersonal(who: PersonalWho, rec: Rec) {
     },
     [],
   );
-  return { run, f, setF, saved, setSaved, soldier, save, rel, setRel, religions, relOutside };
+  return { run, f, setF, saved, setSaved, soldier, save, rel, setRel, religions, relOutside, eid, setEid, eids, eidOutside };
 }
 
 /** What `usePersonal` returns. */

@@ -193,10 +193,15 @@ export function handleSetPersonal(s: AppState, c: CommandOf<'setPersonal'>): Res
       if (v) q.religion = v;
       else delete q.religion;
     }
+    if (c.eid !== undefined) {
+      const v = itemName(c.eid, 'eids');
+      if (v) q.eid = v;
+      else delete q.eid;
+    }
     return q;
   };
   const same = (a: Person | Cadre, b: Person | Cadre) =>
-    keys.every((k) => a[k] === b[k]) && a.religion === b.religion && XKEYS.every((k) => (a as Person)[k] === (b as Person)[k]);
+    keys.every((k) => a[k] === b[k]) && a.religion === b.religion && a.eid === b.eid && XKEYS.every((k) => (a as Person)[k] === (b as Person)[k]);
   if (c.cid) {
     const o = s.cadreList.find((x) => x.id === c.cid);
     if (!o) throw new Error('Δεν βρέθηκε το στέλεχος');

@@ -9,7 +9,7 @@
 // Why: leaves, rules and the Excel readers all need these lists, so they sit below rules.ts. The old src/shared/ranks.ts
 //   was one file; it is now ranks.ts + hkRows.ts + kinds.ts (the shim re-exports all three).
 // Covering tests: test/lists.test.ts, test/origin.test.ts, test/si.test.ts.
-import { collator, normGreek } from '../lib/text';
+import { collator, normGreek, upper } from '../lib/text';
 import { CADRE_ABS } from '../model/cadreRecord';
 import { LEAVE_KINDS, PUN_KINDS, TYPES, type TypeKey } from '../model/status';
 import type { AppState } from '../model/state';
@@ -125,6 +125,7 @@ export const LIST_BASE: Record<ListId, readonly string[]> = {
   weaponOut: WEAPON_OUT.map((x) => x[0]),
   subUnits: [], // «Λόχοι / Ίλες» of the unit: only the user's own (unit mode)
   religions: RELIGIONS,
+  eids: [], // specialties (Michael 24/11): only the user's own; the values the cadre already had join by themselves (`seedEids`)
   moveWhys: MOVE_WHYS,
 };
 /** Greek screen name of every list (Λίστες screen). */
@@ -142,6 +143,7 @@ export const LIST_NAME: Record<ListId, string> = {
   weaponOut: 'Λόγοι εξόδου όπλου',
   subUnits: 'Λόχοι / Ίλες',
   religions: 'Θρησκεύματα',
+  eids: 'Ειδικότητες',
   moveWhys: 'Λόγοι κίνησης',
 };
 /**
@@ -164,7 +166,8 @@ const UPPER: ListId[] = [
 /** Display/storage form of a list item: trimmed, single spaces, capitals for the lists in UPPER. */
 export const itemName = (v: string, id: ListId = 'specs') => {
   const t = v.trim().replace(/\s+/g, ' ');
-  return UPPER.includes(id) ? t.toUpperCase() : t;
+  // specialty: `upper` (no accents), as the cadre already had it
+  return id === 'eids' ? upper(t) : UPPER.includes(id) ? t.toUpperCase() : t;
 };
 /** One row of a list in the settings card: a base or own item with its hidden flag. */
 export interface ListRow extends ListItem {
@@ -289,6 +292,33 @@ export function splitOrigins(s: AppState): AppState | null {
   return same
     ? null
     : { ...s, people, cadreList, settings: next === lists ? s.settings : { ...s.settings, lists: next } };
+}
+/**
+ * Runs when the database opens (db.ts), however many times: the specialty the cadre already had (the field «Ειδικότητα» of
+ * their form and of their Excel) joins the list Settings › Λίστες › Ειδικότητες, so it is in the choice and in the filter
+ * (Michael 24/11). The cadre keep their value as it was. Returns null when nothing is added.
+ */
+export function seedEids(s: AppState): AppState | null {
+  const lists = s.settings.lists;
+  const have = new Set(listRows(lists, 'eids').map((r) => itemKey(r.name)));
+  const add: ListItem[] = [];
+  for (const c of s.cadreList || []) {
+    const n = itemName(c.eid || '', 'eids');
+    const k = itemKey(n);
+    if (!k || have.has(k) || /[,"]/.test(n)) continue;
+    have.add(k);
+    add.push({ name: n });
+  }
+  if (!add.length) return null;
+  return {
+    ...s,
+    settings: { ...s.settings, lists: { ...lists, eids: { ...(lists?.eids || {}), add: [...(lists?.eids?.add || []), ...add] } } },
+  };
+}
+/** What runs on the lists when the database opens: `splitOrigins`, then `seedEids` on its result. Null when nothing changes. */
+export function upgradeLists(s: AppState): AppState | null {
+  const so = splitOrigins(s);
+  return seedEids(so || s) || so;
 }
 /**
  * Return reason of a weapon for an exit reason: the base one's (ΕΚΠ → ΛΗΞ ΕΚΠ), else the one set on the user's own

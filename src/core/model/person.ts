@@ -67,6 +67,9 @@ export interface Person {
   // Religion (Michael 18/11): from Settings › Λίστες › Θρησκεύματα; card, filter in Προσωπικό and Έντυπα, column in Έντυπα;
   // no effect on duties or the ΗΚΑΙ; not written into the Δυναμολόγιο Excel
   religion?: string;
+  // Specialty (Michael 24/11): from Settings › Λίστες › Ειδικότητες (as for the cadre, `Cadre.eid`); card, filter and column in
+  // Έντυπα, filter in Προσωπικό; no effect on duties or the ΗΚΑΙ; not written into the Δυναμολόγιο Excel
+  eid?: string;
   // E-mail, relative's e-mail, blood group (shared/personal.ts): sheet «ΘΑΛΑΜΟΙ» of the strength and «Έντυπα» columns
   email?: string;
   relEmail?: string;

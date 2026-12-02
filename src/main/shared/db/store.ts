@@ -23,7 +23,7 @@ import { nowParts, today } from '../../../shared/dates';
 import { STORE_AMBIENT, applyAmbient } from '../../../core/ambient';
 import { capsPerService, ownKinds } from '../../../shared/rules';
 import { writeDurable } from '../../files';
-import { splitOrigins } from '../../../shared/ranks';
+import { upgradeLists } from '../../../shared/ranks';
 import { isStatusKind, type ListKind } from '../../../shared/sources';
 import { CorruptDbError, quickCheck } from './errors';
 import { backupsToDelete, listBackups } from './backups';
@@ -94,8 +94,8 @@ export class Store {
       this.commit({ ...s0, settings: { ...s0.settings, sources, rev: 8 } });
       this.flush();
     }
-    // origin (Michael, 22/10): rank «ΕΠΟΠ ΛΧΙΑΣ» becomes rank ΛΧΙΑΣ with origin ΕΠΟΠ (only for those who have it)
-    const so = splitOrigins(this.state);
+    // origin (Michael, 22/10): rank «ΕΠΟΠ ΛΧΙΑΣ» becomes rank ΛΧΙΑΣ with origin ΕΠΟΠ (only for those who have it); cadre specialty (Michael 24/11) joins the list
+    const so = upgradeLists(this.state);
     if (so) {
       this.commit(so);
       this.flush();

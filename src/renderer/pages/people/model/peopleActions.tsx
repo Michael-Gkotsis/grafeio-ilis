@@ -33,6 +33,8 @@ export type PeopleActionsCtx = Pick<StoreValue, 'state' | 'today' | 'run' | 'und
   subList: SubRow[];
   /** The religions of the dropdown, for the label of a `rel:` filter. */
   relList: RelRow[];
+  /** The specialties of the dropdown, for the label of an `eid:` filter. */
+  eidList: RelRow[];
 };
 
 /** The text of the toast after the Excel: the file name and the day, or why it did not come out. */
@@ -103,7 +105,7 @@ export function peopleActions(c: PeopleActionsCtx) {
   };
   const dateLbl = date === today ? '' : dayName(date, today);
   const filtered = unit !== 'all' || room != null || filter !== 'all' || !!dq.trim();
-  const fLabel = filterLabel(filter, c.subList, c.relList);
+  const fLabel = filterLabel(filter, c.subList, c.relList, c.eidList);
   return {
     setFilter,
     setUnit,

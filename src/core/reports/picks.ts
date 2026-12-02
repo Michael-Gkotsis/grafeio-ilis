@@ -18,10 +18,11 @@ import { condGroups, condsOf, REP_CONDS } from './conds';
 import { blankN, manualKind, BLANK_ROWS, isLinked, sortsOf } from './kinds';
 import { DEF_CATS, ST_CATS } from './options';
 
-/** The words for the room and religion filters of a pick, when set. */
+/** The words for the room, religion and specialty filters of a pick, when set. */
 const placeWords = (pk: RepPick): string[] => [
   ...(pk.rooms?.length ? [(pk.rooms.length === 1 ? 'θάλαμος ' : 'θάλαμοι ') + pk.rooms.join(', ')] : []),
   ...(pk.religions?.length ? ['θρήσκευμα ' + pk.religions.join(', ')] : []),
+  ...(pk.eids?.length ? ['ειδικότητα ' + pk.eids.join(', ')] : []),
 ];
 /** The default pick: everyone; for 'random', 10 of the present who have no duty. */
 export const defaultPick = (mode: RepPick['mode'] = 'all'): RepPick =>

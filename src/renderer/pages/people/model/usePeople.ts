@@ -26,6 +26,7 @@ import {
   inPlace,
   passesFilter,
   religionRows,
+  eidRows,
   roomCounts,
   sortRows,
   statusMap,
@@ -129,6 +130,7 @@ function useRoster(b: ReturnType<typeof usePeopleBase>) {
     [unitMode, state.people, state.settings.lists],
   );
   const relList = useMemo(() => religionRows(active, state.settings.lists), [active, state.settings.lists]);
+  const eidList = useMemo(() => eidRows(active, state.settings.lists), [active, state.settings.lists]);
   const rooms = useMemo(() => roomCounts(active), [active]);
   const viewN = useMemo(() => views.map((v) => listFor(v, v.q).length), [views, listFor]);
   const curView = views.find(
@@ -140,7 +142,7 @@ function useRoster(b: ReturnType<typeof usePeopleBase>) {
   );
   const total = active.length;
   const sub = { essoList, subList, withSub: subList.length > 0, subChips: subList.length <= SUB_CHIPS_MAX };
-  return { UNITS, days, active, total, views, lists, withSt, ssOf, counts, rooms, relList, viewN, curView, rows, ...sub };
+  return { UNITS, days, active, total, views, lists, withSt, ssOf, counts, rooms, relList, eidList, viewN, curView, rows, ...sub };
 }
 
 /** The hooks of the «Δυναμολόγιο» list, in the order the screen always called them. */
