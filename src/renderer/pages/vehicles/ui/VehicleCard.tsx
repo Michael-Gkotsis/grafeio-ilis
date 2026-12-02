@@ -1,11 +1,12 @@
-// The card of the selected vehicle: tabs «Στοιχεία», «Συντηρήσεις», «Καύσιμα», «Κινήσεις», and the action buttons.
-// Purpose: `VehicleCard` shows one vehicle and opens the dialogs of features/asset-edit; «Επανήλθε» and «Σβήσε» run
-//   their own command.
+// The side card (420 px) of the selected vehicle: data, fuel and readings, history, and the actions.
+// Purpose: `VehicleCard` shows one vehicle in three tabs (Στοιχεία / Καύσιμα-Χιλιόμετρα / Ιστορικό), four buttons and the
+//   menu «Ενέργειες ▾»; it opens the dialogs of features/asset-edit; «Επανήλθε» and «Σβήσε» run their own command. ↑/↓ moves
+//   to the next vehicle.
 // Does NOT: know which dialog is open (the screen does) or change the vehicle in any other way.
-// Owner layer: renderer/pages/vehicles. Why: ported from main (screens/vehicles.ts VehicleCard, #348). The history of the
-//   vehicle (core/assets assetHistory) is cut into three lists by the kind of event.
-// Covering test: test/screens-assets.test.ts, test/vehicles.test.ts.
-import { Fragment, useMemo, useState, type ReactNode } from 'react';
+// Owner layer: renderer/pages/vehicles. Why: ported from main (screens/vehicles.ts VehicleCard, #348, redesign #383, Michael
+//   24/11). The history of the vehicle (core/assets assetHistory) is cut into the readings (fuel and km) and the rest.
+// Covering test: test/oximata-redesign.test.ts, test/screens-assets.test.ts, test/vehicles.test.ts.
+import { Fragment, useMemo, type ReactNode } from 'react';
 import {
   assetHistory,
   EVENT_TXT,
@@ -17,18 +18,25 @@ import {
 import { driverText, numTxt, unitTxt, vehMaint, vehName } from '../../../../core/assets/vehicles';
 import { dmy } from '../../../../core/lib/dates';
 import type { Asset, AssetCat, AssetCfg, AssetEvent } from '../../../../core/model/assets';
-import { assetRef, useAssetDo } from '../../../features/asset-edit';
+import { accsOf, assetRef, useAssetDo } from '../../../features/asset-edit';
 import { useStore } from '../../../shared/model';
-import { Badge, Button, Tabs } from '../../../shared/ui';
-import type { VehicleDialog } from '../model/useVehicles';
+import { Badge, Button, Icon } from '../../../shared/ui';
+import { MenuBtn, type MenuItem } from '../../../widgets/registry-kit';
+import type { VehicleDialog, VehicleTab } from '../model/useVehicles';
 
 /** Props of `VehicleCard`. */
 export interface VehicleCardProps {
   row: AssetRow;
   cfg: AssetCfg;
   today: string;
+  tab: VehicleTab;
+  setTab: (t: VehicleTab) => void;
+  /** Place of the vehicle in the list (0-based) and the length of the list, for «3/20». */
+  at: number;
+  n: number;
   onDlg: (t: VehicleDialog['t']) => void;
   onGone: () => void;
+  onClose: () => void;
 }
 
 const kv = (k: string, v: ReactNode) =>
@@ -73,6 +81,7 @@ function InfoList({
   const c = row.cat;
   const m = vehMaint(a, c, today, warnDays);
   const lastFuel = fuels[0];
+  const accs = accsOf(a);
   const nextTxt = nextText(a, c);
   const lastMaint = [a.maint?.last ? dmy(a.maint.last) : '', a.maint?.lastKm != null ? numTxt(a.maint.lastKm) : '']
     .filter(Boolean)
@@ -156,7 +165,7 @@ function InfoList({
           : '',
       )}
       {(c?.fields || []).map((f) => kv(f.name, a.extra?.[f.id]))}
-      {kv('Παρελκόμενα', a.acc)}
+      {kv('Παρελκόμενα', accs.length ? accs.map((x) => (x.qty > 1 ? x.name + ' ×' + x.qty : x.name)).join(' · ') : '')}
       {kv('Παρατηρήσεις', a.note)}
       <dt>Κατάσταση</dt>
       <dd>
@@ -187,53 +196,39 @@ function EventList({
   );
 }
 
-/** The tabs «Συντηρήσεις», «Καύσιμα» and «Κινήσεις». */
+/** The line of a reading (fuel stop or km reading). */
+const readLine = (e: AssetEvent, unit: string): ReactNode => (
+  <>
+    <b>{dmy(e.date)}</b>{' '}
+    {e.what === 'fuel'
+      ? numTxt(e.litres || 0) + ' λίτρα' + (e.km != null ? ' · στα ' + numTxt(e.km) + ' ' + unit : '')
+      : 'ένδειξη ' + (e.km != null ? numTxt(e.km) + ' ' + unit : '')}
+  </>
+);
+
+/** The tabs «Καύσιμα / Χιλιόμετρα» and «Ιστορικό». */
 function EventTab({
   tab,
   hist,
-  fuels,
-  maints,
+  reads,
   unit,
 }: {
-  tab: string;
+  tab: VehicleTab;
   hist: AssetEvent[];
-  fuels: AssetEvent[];
-  maints: AssetEvent[];
+  reads: AssetEvent[];
   unit: string;
 }) {
-  if (tab === 'maint')
-    return (
-      <EventList
-        events={maints}
-        empty="Καμία συντήρηση ακόμα."
-        line={(e) => (
-          <>
-            <b>{dmy(e.date)}</b>
-            {e.km != null ? ' στα ' + numTxt(e.km) + ' ' + unit : ''}
-            {e.text ? ': ' + e.text : ''}
-          </>
-        )}
-      />
-    );
   if (tab === 'fuel') {
+    const fuels = reads.filter((e) => e.what === 'fuel');
     const litres = fuels.reduce((n, e) => n + (e.litres || 0), 0);
     return (
       <div>
-        {fuels.length > 0 && (
+        {reads.length > 0 && (
           <p className="note" style={{ margin: '0 0 6px' }}>
             {fuels.length} γεμίσματα · {numTxt(litres)} λίτρα συνολικά
           </p>
         )}
-        <EventList
-          events={fuels}
-          empty="Κανένα γέμισμα ακόμα."
-          line={(e) => (
-            <>
-              <b>{dmy(e.date)}</b> {numTxt(e.litres || 0)} λίτρα
-              {e.km != null ? ' · στα ' + numTxt(e.km) + ' ' + unit : ''}
-            </>
-          )}
-        />
+        <EventList events={reads} empty="Κανένα γέμισμα ή ένδειξη ακόμα." line={(e) => readLine(e, unit)} />
       </div>
     );
   }
@@ -244,6 +239,7 @@ function EventTab({
       line={(e) => (
         <>
           <b>{dmy(e.date)}</b> {EVENT_TXT[e.what]}
+          {e.what === 'maint' && e.km != null ? ' στα ' + numTxt(e.km) + ' ' + unit : ''}
           {e.text ? ': ' + e.text : ''}
         </>
       )}
@@ -251,92 +247,99 @@ function EventTab({
   );
 }
 
-/** The card. */
-export function VehicleCard({ row, cfg, today, onDlg, onGone }: VehicleCardProps) {
-  const { state } = useStore();
+/** The buttons: the four main ones and the menu «Ενέργειες ▾». */
+function Actions({ row, today, onDlg, onGone }: Pick<VehicleCardProps, 'row' | 'today' | 'onDlg' | 'onGone'>) {
   const doIt = useAssetDo();
   const a = row.a;
-  const c = row.cat;
-  const [tab, setTab] = useState('info');
-  const hist = useMemo(() => assetHistory(state.assetLog, row.key), [state.assetLog, row.key]);
-  const fuels = hist.filter((e) => e.what === 'fuel');
-  const maints = hist.filter((e) => e.what === 'maint');
   const down = a.state === 'repair' || a.state === 'immobile';
+  const more: MenuItem[] = [
+    ...(down
+      ? [
+          {
+            label: 'Επανήλθε',
+            fn: () => {
+              doIt({ t: 'assetState', ...assetRef(row), state: 'ok', date: today }, vehName(a) + ': επανήλθε');
+            },
+          },
+        ]
+      : [
+          { label: 'Ακινησία…', fn: () => onDlg('immobile') },
+          { label: 'Προς επισκευή…', fn: () => onDlg('repair') },
+        ]),
+    { label: 'Οδηγός…', fn: () => onDlg('driver') },
+    { label: 'Χρέωσε σε…', fn: () => onDlg('assign') },
+    { sep: true },
+    {
+      label: 'Σβήσε το όχημα',
+      fn: async () => {
+        if (await doIt({ t: 'deleteAsset', id: row.key }, 'Σβήστηκε το όχημα ' + vehName(a))) onGone();
+      },
+      tip: 'Σβήνει το όχημα και το ιστορικό του (αναιρείται με Ctrl+Z)',
+    },
+  ];
   return (
-    <aside className="ui-card mit__card veh__card" aria-label="Καρτέλα οχήματος" data-asset-card="">
-      <div className="mit__card-head">
+    <div className="op__acts">
+      <Button size="sm" onClick={() => onDlg('fuel')}>
+        + Γέμισμα…
+      </Button>
+      <Button size="sm" variant="outline" onClick={() => onDlg('km')}>
+        {'+ ' + (row.cat?.hours ? 'Ώρες' : 'Χιλιόμετρα') + '…'}
+      </Button>
+      <Button size="sm" variant="outline" onClick={() => onDlg('maint')}>
+        Έγινε συντήρηση…
+      </Button>
+      <Button size="sm" variant="outline" onClick={() => onDlg('edit')}>
+        Αλλαγή…
+      </Button>
+      <MenuBtn size="sm" label="Ενέργειες" items={more} />
+    </div>
+  );
+}
+
+/** The card. */
+export function VehicleCard({ row, cfg, today, tab, setTab, at, n, onDlg, onGone, onClose }: VehicleCardProps) {
+  const { state } = useStore();
+  const a = row.a;
+  const c = row.cat;
+  const hist = useMemo(() => assetHistory(state.assetLog, row.key), [state.assetLog, row.key]);
+  const reads = hist.filter((e) => e.what === 'fuel' || e.what === 'km');
+  const tabs: [VehicleTab, string][] = [
+    ['info', 'Στοιχεία'],
+    ['fuel', 'Καύσιμα / ' + (c?.hours ? 'Ώρες' : 'Χιλιόμετρα') + ' (' + reads.length + ')'],
+    ['hist', 'Ιστορικό (' + hist.length + ')'],
+  ];
+  return (
+    <aside className="ui-card op__card" aria-label="Καρτέλα οχήματος" data-asset-card="">
+      <div className="op__card-head">
         <div>
-          <h3>{vehName(a)}</h3>
-          <div className="muted">{c?.name || 'Χωρίς κατηγορία'} · Καρτέλα οχήματος</div>
+          <h3>{vehName(a) || '—'}</h3>
+          <div className="muted">
+            {c?.name || 'Χωρίς κατηγορία'} ·{' '}
+            <span data-tip="Με τα βέλη ↑/↓ πας στο προηγούμενο ή στο επόμενο">
+              ↑/↓ {at + 1}/{n}
+            </span>
+          </div>
         </div>
-        <Button size="sm" variant="outline" onClick={() => onDlg('edit')}>
-          Αλλαγή…
-        </Button>
+        <button type="button" className="op__x" aria-label="Κλείσιμο καρτέλας" data-tip="Κλείσιμο" onClick={onClose}>
+          {Icon.x}
+        </button>
       </div>
-      <Tabs
-        value={tab}
-        onChange={setTab}
-        items={[
-          { value: 'info', label: 'Στοιχεία' },
-          { value: 'maint', label: 'Συντηρήσεις' },
-          { value: 'fuel', label: 'Καύσιμα' },
-          { value: 'moves', label: 'Κινήσεις' },
-        ]}
-      />
-      <div className="veh__body">
+      {/* biome-ignore lint/a11y/useSemanticElements: frozen DOM, the tab strip of the app (role=tablist) */}
+      <div className="ui-tabs op__ptabs" role="tablist">
+        {tabs.map(([k, l]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
+            {l}
+          </button>
+        ))}
+      </div>
+      <div className="op__pbody">
         {tab === 'info' ? (
-          <InfoList row={row} today={today} warnDays={cfg.warnDays} fuels={fuels} />
+          <InfoList row={row} today={today} warnDays={cfg.warnDays} fuels={reads.filter((e) => e.what === 'fuel')} />
         ) : (
-          <EventTab tab={tab} hist={hist} fuels={fuels} maints={maints} unit={unitTxt(c)} />
+          <EventTab tab={tab} hist={hist} reads={reads} unit={unitTxt(c)} />
         )}
       </div>
-      <div className="mit__acts">
-        <Button size="sm" onClick={() => onDlg('fuel')}>
-          + Γέμισμα…
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => onDlg('km')}>
-          + Χιλιόμετρα…
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => onDlg('maint')}>
-          Έγινε συντήρηση…
-        </Button>
-        {down ? (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() =>
-              doIt({ t: 'assetState', ...assetRef(row), state: 'ok', date: today }, vehName(a) + ': επανήλθε')
-            }
-          >
-            Επανήλθε
-          </Button>
-        ) : (
-          <>
-            <Button size="sm" variant="outline" onClick={() => onDlg('immobile')}>
-              Ακινησία…
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => onDlg('repair')}>
-              Προς επισκευή…
-            </Button>
-          </>
-        )}
-        <Button size="sm" variant="outline" onClick={() => onDlg('assign')}>
-          Χρέωσε σε…
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => onDlg('driver')}>
-          Οδηγός…
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={async () => {
-            if (await doIt({ t: 'deleteAsset', id: row.key }, 'Σβήστηκε το όχημα ' + vehName(a))) onGone();
-          }}
-          data-tip="Σβήνει το όχημα και το ιστορικό του (αναιρείται με Ctrl+Z)"
-        >
-          Σβήσε
-        </Button>
-      </div>
+      <Actions row={row} today={today} onDlg={onDlg} onGone={onGone} />
     </aside>
   );
 }

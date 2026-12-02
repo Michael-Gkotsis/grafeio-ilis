@@ -24,7 +24,7 @@ import { accsOf } from '../../../../features/asset-edit';
 import { useStore } from '../../../../shared/model';
 import { Alert, Badge, Button, Icon } from '../../../../shared/ui';
 import type { RegistryDialog } from '../../model/useRegistry';
-import { MenuBtn, type MenuItem } from './MenuBtn';
+import { MenuBtn, type MenuItem } from '../../../../widgets/registry-kit';
 
 /** Which tab of the card is open. */
 export type CardTab = 'info' | 'acc' | 'hist';

@@ -1,5 +1,5 @@
 // State of the «Οχήματα» screen: category, KPI filter, search, the selected vehicle, the open dialog, the Excel.
-// Purpose: `useVehicles` gives `VehiclesScreen` the rows (vehicles of the register), the four counts on top, and the
+// Purpose: `useVehicles` gives `VehiclesScreen` the rows (vehicles of the register), the counts on top, and the
 //   actions «Excel / Εκτύπωση» and «add the default vehicle categories».
 // Does NOT: draw anything (ui/) or hold the rules (core/assets/vehicles.ts) or write the Excel (main).
 // Owner layer: renderer/pages/vehicles. Why: ported from main (screens/vehicles.ts VehiclesScreen, #348). `vsel` (the
@@ -7,13 +7,20 @@
 // Covering test: test/screens-assets.test.ts, test/vehicles.test.ts.
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { assetCfgOf, defaultCats, registry, type AssetRow } from '../../../../core/assets/assets';
-import { movedOn, vehicleRows, vehicleView, vehMaint, vehStats } from '../../../../core/assets/vehicles';
+import { vehicleRows, vehicleView } from '../../../../core/assets/vehicles';
 import { useNav, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
+import { useArrowNav } from '../../../widgets/registry-kit';
 import { useVehicleExport } from './useVehicleExport';
+import { passesFilter, vehKpis, type VehicleFilter } from './view';
 
-/** The KPI filter: none, moving today, down (repair or immobile), maintenance due. */
-export type VehicleFilter = '' | 'moving' | 'down' | 'due';
+/** Row height of the table, also used to keep the selected row in view. */
+export const ROW_H = 34;
+/** Height of the table head. */
+export const HEAD_H = 34;
+
+/** Which tab of the card is open. */
+export type VehicleTab = 'info' | 'fuel' | 'hist';
 
 /** Which dialog is open: the dialog and the vehicle it works on (`edit` without a row = a new vehicle). */
 export interface VehicleDialog {
@@ -33,6 +40,7 @@ export function useVehicles() {
   const [q, setQ] = useState('');
   const dq = useDeferredValue(q);
   const [sel, setSel] = useState<string | null>(nav.params.vsel || null);
+  const [ptab, setPtab] = useState<VehicleTab>('info');
   const [dlg, setDlg] = useState<VehicleDialog | null>(null);
   // Once, from the link of a person sheet.
   useEffect(() => {
@@ -40,25 +48,20 @@ export function useVehicles() {
   }, []);
   const all = useMemo(() => registry(state), [state.people, state.cadreList, state.assets, state.settings]);
   const vrows = useMemo(() => vehicleRows(state, all), [all]);
-  const stats = useMemo(
-    () => vehStats(vrows, state.assetLog, today, cfg.warnDays),
+  const kpis = useMemo(
+    () => vehKpis(vrows, state.assetLog, today, cfg.warnDays),
     [vrows, state.assetLog, today, cfg.warnDays],
   );
   const rows = useMemo(
     () =>
-      vehicleView(state, { cat: cat || undefined, q: dq }, all).filter(
-        (r) =>
-          !filter ||
-          (filter === 'moving'
-            ? movedOn(r.a, state.assetLog, today)
-            : filter === 'down'
-              ? r.a.state === 'repair' || r.a.state === 'immobile'
-              : ['soon', 'overdue'].includes(vehMaint(r.a, r.cat, today, cfg.warnDays).st)),
+      vehicleView(state, { cat: cat || undefined, q: dq }, all).filter((r) =>
+        passesFilter(filter, r, state.assetLog, today, cfg.warnDays),
       ),
     [all, cat, dq, filter, state.assetLog, today, cfg.warnDays],
   );
   const vcats = useMemo(() => cfg.cats.filter((c) => c.kind === 'vehicle'), [cfg]);
   const cur = sel ? vrows.find((r) => r.key === sel) || null : null;
+  const { body, curIn } = useArrowNav(rows, cur?.key, setSel, ROW_H, HEAD_H);
   // Old settings (phase 4) have no vehicle categories: the default ones are added.
   const addCats = async () => {
     const have = new Set(cfg.cats.map((c) => c.id));
@@ -85,12 +88,17 @@ export function useVehicles() {
     dq,
     sel,
     setSel,
+    ptab,
+    setPtab,
     dlg,
     setDlg,
     xl,
     vrows,
     rows,
-    stats,
+    kpis,
+    body,
+    curIn,
+    nav,
     vcats,
     cur,
     exportXl,

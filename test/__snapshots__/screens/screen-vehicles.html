@@ -1,108 +1,128 @@
-<div class="veh" data-vehicles="">
-  <div class="page-head">
-    <div>
-      <h1>
-        Οχήματα
-      </h1>
-      <p class="page-head__sub">
-        Κάθε όχημα με την καρτέλα του: συντηρήσεις, χιλιόμετρα, καύσιμα, παρελκόμενα, οδηγός, ακινησία.
-      </p>
-    </div>
-    <div class="page-head__acts">
+<div class="op" data-vehicles="">
+  <div class="op__top">
+    <h1>
+      Οχήματα
+    </h1>
+    <button type="button" class="op__help" aria-label="Βοήθεια" data-tip="Τι δείχνει αυτή η καρτέλα">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.3-2.5 4"/>
+        <circle cx="12" cy="17.2" r="0.6" fill="currentColor"/>
+      </svg>
+    </button>
+    <span class="op__sum">
+      0 οχήματα · 0 διαθέσιμα · 0 ακινησία / επισκευή
+    </span>
+    <span class="op__topacts">
       <button type="button" class="ui-btn ui-btn--default">
-        + Νέο όχημα…
+        + Νέο όχημα
       </button>
-      <button type="button" class="ui-btn ui-btn--outline" data-tip="Νέο αρχείο «ΚΑΤΑΣΤΑΣΗ ΟΧΗΜΑΤΩΝ»: ένα φύλλο ανά κατηγορία, ΚΑΥΣΙΜΑ και ΣΥΝΤΗΡΗΣΕΙΣ">
-        Excel
-      </button>
-      <button type="button" class="ui-btn ui-btn--outline" data-tip="Προεπισκόπηση εκτύπωσης του ίδιου αρχείου">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M7 9V3h10v6"/>
-          <rect x="3" y="9" width="18" height="8" rx="1.5"/>
-          <path d="M7 14h10v7H7z"/>
-        </svg>
-        Εκτύπωση
-      </button>
-    </div>
+      <span class="op__menu">
+        <button type="button" class="ui-btn ui-btn--outline" aria-haspopup="true" aria-expanded="false">
+          Ενέργειες ▾
+        </button>
+      </span>
+      <span class="op__split">
+        <button type="button" class="ui-btn ui-btn--outline" data-tip="Προεπισκόπηση εκτύπωσης της ΚΑΤΑΣΤΑΣΗΣ ΟΧΗΜΑΤΩΝ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M7 9V3h10v6"/>
+            <rect x="3" y="9" width="18" height="8" rx="1.5"/>
+            <path d="M7 14h10v7H7z"/>
+          </svg>
+          Εκτύπωση
+        </button>
+        <span class="op__menu">
+          <button type="button" class="ui-btn ui-btn--outline" aria-haspopup="true" aria-expanded="false" aria-label="Επιλογές εκτύπωσης">
+            ▾
+          </button>
+        </span>
+      </span>
+    </span>
   </div>
-  <div class="kpis kpis--sv veh__kpis">
-    <button type="button" class="kpi kpi--sv" aria-pressed="false" data-tip="Όλα τα οχήματα του μητρώου">
-      <span class="kpi__l">
+  <div class="op__kpis" role="group" aria-label="Μετρήσεις">
+    <button type="button" class="op__kpi" aria-pressed="false" data-tip="Όλα τα οχήματα του μητρώου">
+      <span class="op__kpi-n">
+        0
+      </span>
+      <span class="op__kpi-l">
         Σύνολο
       </span>
-      <span class="kpi__n">
+    </button>
+    <button type="button" class="op__kpi" aria-pressed="false" data-tip="Λειτουργικά, όχι σε ακινησία ή επισκευή">
+      <span class="op__kpi-n">
         0
+      </span>
+      <span class="op__kpi-l">
+        Διαθέσιμα
       </span>
     </button>
-    <button type="button" class="kpi kpi--sv" aria-pressed="false" data-tip="Με χιλιόμετρα ή γέμισμα σήμερα">
-      <span class="kpi__l">
-        Σε κίνηση σήμερα
-      </span>
-      <span class="kpi__n">
+    <button type="button" class="op__kpi" aria-pressed="false">
+      <span class="op__kpi-n">
         0
+      </span>
+      <span class="op__kpi-l">
+        Σε ακινησία
       </span>
     </button>
-    <button type="button" class="kpi kpi--sv" aria-pressed="false">
-      <span class="kpi__l">
-        Προς επισκευή / ακινησία
-      </span>
-      <span class="kpi__n">
+    <button type="button" class="op__kpi" aria-pressed="false">
+      <span class="op__kpi-n">
         0
+      </span>
+      <span class="op__kpi-l">
+        Προς επισκευή
       </span>
     </button>
-    <button type="button" class="kpi kpi--sv" aria-pressed="false" data-tip="Επόμενη συντήρηση σε 30 μέρες ή στα χιλιόμετρα, και όσα έχουν περάσει το όριο">
-      <span class="kpi__l">
-        Συντήρηση σε 30 μέρες
-      </span>
-      <span class="kpi__n">
+    <button type="button" class="op__kpi" aria-pressed="false" data-tip="Επόμενη συντήρηση σε 30 μέρες ή στα χιλιόμετρα, και όσα έχουν περάσει το όριο">
+      <span class="op__kpi-n">
         0
+      </span>
+      <span class="op__kpi-l">
+        Συντήρηση σε ≤30 μέρες
       </span>
     </button>
   </div>
-  <div>
-    <div class="toolbar">
-      <div class="filters mit__chips" role="group" aria-label="Κατηγορίες οχημάτων">
-        <button type="button" class="ui-chip ui-chip--sm" aria-pressed="true">
-          Όλα
+  <div class="op__tools">
+    <input type="search" class="ui-input op__search" aria-label="Αναζήτηση οχημάτων" placeholder="Πινακίδα, τύπος, οδηγός (χωρίς τόνους)" value=""/>
+    <div class="op__chips" role="group" aria-label="Κατηγορίες οχημάτων">
+      <button type="button" class="ui-chip ui-chip--sm" aria-pressed="true">
+        Όλα
+        <span class="cnt">
+          0
+        </span>
+      </button>
+      <button type="button" class="ui-chip ui-chip--sm" aria-pressed="false">
+        Τροχοφόρα
+        <span class="cnt">
+          0
+        </span>
+      </button>
+      <button type="button" class="ui-chip ui-chip--sm" aria-pressed="false">
+        Ερπυστριοφόρα
+        <span class="cnt">
+          0
+        </span>
+      </button>
+      <button type="button" class="ui-chip ui-chip--sm" aria-pressed="false">
+        Πολιτικού τύπου
+        <span class="cnt">
+          0
+        </span>
+      </button>
+      <span class="op__menu">
+        <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-haspopup="true" aria-expanded="false" aria-pressed="false">
+          Κατάσταση ▾
         </button>
-        <button type="button" class="ui-chip ui-chip--sm" aria-pressed="false">
-          Τροχοφόρα
-          <span class="cnt">
-            0
-          </span>
-        </button>
-        <button type="button" class="ui-chip ui-chip--sm" aria-pressed="false">
-          Ερπυστριοφόρα
-          <span class="cnt">
-            0
-          </span>
-        </button>
-        <button type="button" class="ui-chip ui-chip--sm" aria-pressed="false">
-          Πολιτικού τύπου
-          <span class="cnt">
-            0
-          </span>
-        </button>
-      </div>
-      <input type="search" class="ui-input" aria-label="Αναζήτηση οχημάτων" placeholder="Πινακίδα, τύπος, οδηγός (χωρίς τόνους)" style="max-width:300px" value=""/>
-      <span class="toolbar__count">
-        0 οχήματα
       </span>
     </div>
-    <div class="veh__grid">
-      <div class="mit__main">
-        <div class="ui-card empty">
-          Δεν υπάρχει ακόμα όχημα. Πάτα «+ Νέο όχημα…».
-        </div>
-        <p class="note mit__hint">
-          Η ενότητα «Κατάσταση οχημάτων» της ΗΚΑΙ μπορεί να γεμίζει από εδώ (Ρυθμίσεις ΗΚΑΙ › Ενότητες › «Από το μητρώο οχημάτων»): το έντυπο μένει ίδιο.
-        </p>
+    <span class="op__count">
+      0 οχήματα
+    </span>
+  </div>
+  <div class="op__grid op__grid--solo">
+    <div class="op__main">
+      <div class="ui-card empty">
+        Δεν υπάρχει ακόμα όχημα. Πάτα «+ Νέο όχημα».
       </div>
-      <aside class="ui-card mit__card mit__card--empty">
-        <p class="muted">
-          Διάλεξε ένα όχημα για να δεις την καρτέλα του, τα καύσιμα και τις ενέργειες.
-        </p>
-      </aside>
     </div>
   </div>
 </div>

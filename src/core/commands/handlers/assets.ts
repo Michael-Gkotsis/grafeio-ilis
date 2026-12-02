@@ -130,7 +130,7 @@ export function handleSaveAsset(s: AppState, c: CommandOf<'saveAsset'>, ctx: Ctx
   if (!x.cat) throw new Error('Διάλεξε κατηγορία');
   let out: AppState = old ? { ...s, assets: list.map((y) => (y === old ? x : y)) } : { ...s, assets: [...list, x] };
   const cat = catOf(cfg, x.cat);
-  if (c.addType && x.type && cat && cat.kind !== 'vehicle' && !cat.types.some((t) => normGreek(t) === normGreek(x.type))) {
+  if (c.addType && x.type && cat && !cat.types.some((t) => normGreek(t) === normGreek(x.type))) {
     const cats = cfg.cats.map((y) => (y.id === cat.id ? { ...y, types: [...y.types, x.type] } : y));
     out = { ...out, settings: { ...out.settings, assets: { ...out.settings.assets, cats } } };
   }

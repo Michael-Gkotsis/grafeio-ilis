@@ -5,10 +5,10 @@
 // Owner layer: renderer/pages/weapons. Why: ported from main (screens/assets.ts RegistryView, #346, #382, Michael 24/11).
 //   The links from a person sheet (`acat`, `aq`) are read once, then cleared from the route.
 // Covering test: test/oplismos-redesign.test.ts, test/screens-assets.test.ts.
-import { useCallback, useDeferredValue, useEffect, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useState } from 'react';
 import type { AssetFilter, AssetRow } from '../../../../core/assets/assets';
-import { typingText } from '../../../shared/lib/typing';
 import { useNav } from '../../../shared/model';
+import { useArrowNav } from '../../../widgets/registry-kit';
 import { useRegistryExport } from './useRegistryExport';
 import { useRegistryRows, type RegistryMode } from './useRegistryRows';
 
@@ -24,37 +24,16 @@ export const ROW_H = 34;
 /** Height of the table head. */
 export const HEAD_H = 34;
 
-/** ↑/↓ moves the selection when no field has the focus and no window is open. */
-function useArrowKeys(go: (i: number) => void, at: number) {
-  const goRef = useRef(go);
-  goRef.current = go;
-  const atRef = useRef(at);
-  atRef.current = at;
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => {
-      if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      if (atRef.current < 0) return;
-      if (typingText(document.activeElement) || document.querySelector('.ui-overlay, .wpop, .ui-dd__pop')) return;
-      e.preventDefault();
-      goRef.current(atRef.current + (e.key === 'ArrowDown' ? 1 : -1));
-    };
-    document.addEventListener('keydown', h);
-    return () => document.removeEventListener('keydown', h);
-  }, []);
-}
-
 /** The selected row, the ticked rows and the moves between rows (↑/↓). */
 function useSelection(rows: AssetRow[], all: AssetRow[], mode: RegistryMode) {
   const [sel, setSel] = useState<string | null>(null);
   const [chk, setChk] = useState<Set<string>>(() => new Set());
-  const body = useRef<HTMLDivElement>(null);
   // Another tab: nothing is selected or ticked.
   useEffect(() => {
     setSel(null);
     setChk(new Set());
   }, [mode]);
   const cur = sel ? all.find((r) => r.key === sel) || null : null;
-  const curIn = cur ? rows.findIndex((r) => r.key === cur.key) : -1;
   const toggle = useCallback(
     (k: string) =>
       setChk((s) => {
@@ -65,21 +44,7 @@ function useSelection(rows: AssetRow[], all: AssetRow[], mode: RegistryMode) {
       }),
     [],
   );
-  const go = useCallback(
-    (i: number) => {
-      const r = rows[i];
-      if (!r) return;
-      setSel(r.key);
-      const el = body.current;
-      if (!el) return;
-      const top = i * ROW_H;
-      const vis = el.clientHeight - HEAD_H;
-      if (top < el.scrollTop) el.scrollTop = top;
-      else if (top + ROW_H > el.scrollTop + vis) el.scrollTop = top + ROW_H - vis;
-    },
-    [rows],
-  );
-  useArrowKeys(go, curIn);
+  const { body, curIn, go } = useArrowNav(rows, cur?.key, setSel, ROW_H, HEAD_H);
   const checked = all.filter((r) => chk.has(r.key));
   return { sel, setSel, chk, setChk, clearChecks: () => setChk(new Set()), toggle, checked, cur, curIn, go, body };
 }
