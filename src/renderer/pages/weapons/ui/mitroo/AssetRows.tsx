@@ -10,7 +10,7 @@ import {
   holderText,
   maintState,
   maintTxt,
-  placeText,
+  rowPlace,
   STATE_TXT,
   type AssetRow,
 } from '../../../../../core/assets/assets';
@@ -142,7 +142,7 @@ export function AssetTableRow({
         )}
       </span>
       <HolderCell state={state} a={a} />
-      <span>{placeText(cfg, a) || '—'}</span>
+      <span>{rowPlace(cfg, r) || '—'}</span>
       <span className="mit__st">
         <StateBadges a={a} today={today} warn={cfg.warnDays} />
       </span>

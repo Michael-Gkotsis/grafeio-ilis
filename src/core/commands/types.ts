@@ -169,6 +169,7 @@ export type Command =
       off?: boolean;
       shift?: ShiftDef | null;
       armWeapon?: 'own' | 'post';
+      hkCol?: string;
     }
   // nums/per (Michael, 4/11): numbers and people per number; the old n = nums. armed/hidden/armWeapon change from here
   // too (not in Λ/Υ-Δ/Υ)
@@ -187,6 +188,7 @@ export type Command =
       shift?: ShiftDef | null;
       armed?: boolean;
       hidden?: boolean;
+      hkCol?: string;
       armWeapon?: 'own' | 'post';
     }
   | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon'>> }

@@ -12,6 +12,7 @@ import { Icon, PageHeader, Tabs, Button, DateBar } from '../../../shared/ui';
 import { WeaponInDialog, WeaponOutDialog } from '../../../features/weapon-move';
 import { SigsMenu } from '../../../widgets/export';
 import { dm, dow } from '../../../../shared/dates';
+import { outHeadTxt } from '../../../../shared/weaponView';
 import { HK } from '../../../../shared/unit';
 import { useWeapons } from '../model/useWeapons';
 import { askDialog } from './AskDialog';
@@ -24,7 +25,7 @@ import { pickBar, weaponToolbar } from './WeaponToolbar';
 /** The «Οπλισμός» page. */
 export function WeaponsScreen() {
   const s = useWeapons();
-  const { nav, date, today, tomorrow, xl, exportXl, tab, armedN, total, outN, info, pm, hp } = s;
+  const { nav, date, today, tomorrow, xl, exportXl, tab, armedN, total, outN, awayN, info, pm, hp } = s;
   const { outFor, setOutFor, outReason, setLastReason, setSel, setOnlySel, inFor, setInFor } = s;
   return (
     <div>
@@ -39,7 +40,7 @@ export function WeaponsScreen() {
           ' σε δύναμη, εκτός οπλοβαστού ' +
           (date === today ? 'τώρα' : dow(date) + ' ' + dm(date)) +
           ' ' +
-          outN +
+          outHeadTxt(outN, awayN) +
           '. Πάτα ΕΚΤΟΣ ή ΕΝΤΟΣ στη γραμμή.'
         }
       >

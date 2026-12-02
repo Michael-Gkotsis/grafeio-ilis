@@ -6,6 +6,7 @@
 //   (Phase 6, Ρυθμίσεις S3); the logic is the same, only split out of the markup.
 // Covering test: test/duty-blocks-view.test.ts, test/ux-names.test.ts, test/screens-dialogs-forms.test.ts.
 import { normTime } from '../../../../shared/hours';
+import { svcColOk, svcDefault } from '../../../../shared/ranks';
 import {
   MAX_NUMS,
   blockGroups,
@@ -35,6 +36,8 @@ export interface BlockF {
   per: number;
   armed: boolean;
   weapon: 'own' | 'post';
+  /** The ΗΚΑΙ column of the duty (`BlockDef.hkCol`); `''` = the default of the kind. */
+  hkCol: string;
   active: boolean;
   mode: HoursMode;
   sh: ShiftForm;
@@ -62,6 +65,7 @@ export function initialForm(b: BlockDef | undefined): BlockF {
       per: 1,
       armed: false,
       weapon: 'own',
+      hkCol: '',
       active: true,
       mode: 'day',
       sh: shiftForm(),
@@ -78,6 +82,7 @@ export function initialForm(b: BlockDef | undefined): BlockF {
     per: shape.per,
     armed: b.armed,
     weapon: b.armWeapon === 'post' ? 'post' : 'own',
+    hkCol: svcColOk(b.hkCol) && svcColOk(b.hkCol) !== svcDefault(b.kind) ? (b.hkCol as string) : '',
     active: !b.hidden,
     mode,
     sh: shiftForm(b),
@@ -160,6 +165,7 @@ export function blockCommand(b: BlockDef | undefined, phase: Phase, f: BlockF, r
       off: !f.active,
       shift: f.mode === 'shift' ? shiftOf(f.sh) : null,
       armWeapon: f.weapon,
+      ...(f.hkCol ? { hkCol: f.hkCol } : {}),
     };
   }
   const hrsNum = hoursPerNumber(f);
@@ -176,6 +182,7 @@ export function blockCommand(b: BlockDef | undefined, phase: Phase, f: BlockF, r
     shift: shiftOut(f, rotating),
     armed: f.armed,
     armWeapon: f.weapon,
+    hkCol: f.hkCol,
     hidden: !f.active,
   };
 }

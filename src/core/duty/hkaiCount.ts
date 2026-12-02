@@ -9,11 +9,9 @@
 import type { ISODate } from '../lib/dates';
 import { upper } from '../lib/text';
 import { activePeople, cadreAbsOn, hkRankOf, rosterCol } from './indexes';
-import { soldierCol } from './kolyomenoi';
-import { postBy } from './posts';
+import { type DutyCol, dutyColsOn, soldierCol } from './kolyomenoi';
 import { hkMin, notLeftYet, statusesFrom } from './statuses';
 import type { Cadre } from '../model/cadreRecord';
-import type { DutyKind } from '../model/duty';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import type { Status } from '../model/status';
@@ -66,13 +64,13 @@ export interface Hkai {
  * The ΗΚΑΙ column of a cadre member on a day: his written status, then the roster of the duties of the cadre, else the post
  * of the day in Υπηρεσίες for ΕΠΟΠ/ΟΒΑ with duties (an exemption only by hand).
  */
-function cadreColumn(s: AppState, c: Cadre, date: ISODate, onDuty: Map<number, DutyKind>): string | undefined {
+function cadreColumn(s: AppState, c: Cadre, date: ISODate, onDuty: Map<number, DutyCol>): string | undefined {
   const a = cadreAbsOn(s, c.id, date);
   const dk = c.pid != null ? onDuty.get(c.pid) : undefined;
   return (
     (a && cadreAbsOf(a.kind, s.settings.lists)?.[2]) ||
     rosterCol(s, c.id, date) ||
-    (dk ? (dk === 'mg' ? 'mag' : 'yp') : undefined)
+    dk?.col
   );
 }
 
@@ -102,12 +100,7 @@ export interface HkClass {
  * @see test/hkai.test.ts
  */
 export function hkaiClassify(s: AppState, date: ISODate): HkClass {
-  const g = s.guards[date] || {};
-  const onDuty = new Map<number, DutyKind>();
-  for (const k in g) {
-    const p = postBy(s, k);
-    if (p) onDuty.set(g[k], p.kind);
-  }
+  const onDuty = dutyColsOn(s, date);
   // cadre: from the list with names if there is one, otherwise the numbers of the Ρυθμίσεις
   const cl = (s.cadreList || []).filter((c) => c.active);
   const lists = s.settings.lists;

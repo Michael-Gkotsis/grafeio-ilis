@@ -6,8 +6,8 @@
 // Why: ported from main (#346–#348). A NEW file each time; with `print` the print preview opens instead of Excel.
 // Covering test: test/ipc-contract.test.ts (channels), test/assets.test.ts, test/vehicles.test.ts.
 import { shell } from 'electron';
-import { today } from '../../../core/lib/dates';
-import { assetView, ASSET_FILTER_IDS, type AssetFilter } from '../../../core/assets/assets';
+import { nowHM, today } from '../../../core/lib/dates';
+import { assetView, registry, ASSET_FILTER_IDS, type AssetFilter } from '../../../core/assets/assets';
 import { LockedError, writeAll } from '../../files';
 import { handle } from '../../ipc/handle';
 import { outputDir } from '../../app/dirs';
@@ -50,7 +50,9 @@ export function registerAssetsIpc() {
   handle('exportAssets', (_e, print?: boolean, view?: { cat?: string; filter?: string; q?: string }) =>
     writeBook(() => {
       const d = today();
-      return excel().assetBook(store.state, assetView(store.state, viewOf(view), d), d);
+      // `live`: the register shows «ΑΠΩΝ» for a weapon that is with a duty outside the camp right now
+      const all = registry(store.state, { day: d, hm: nowHM() });
+      return excel().assetBook(store.state, assetView(store.state, viewOf(view), d, all), d);
     }, print),
   );
   // Vehicles: a NEW file «ΚΑΤΑΣΤΑΣΗ ΟΧΗΜΑΤΩΝ» (a sheet per category, ΚΑΥΣΙΜΑ, ΣΥΝΤΗΡΗΣΕΙΣ)

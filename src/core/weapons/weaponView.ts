@@ -187,3 +187,10 @@ export const outCountOn = (
 ) =>
   outPeople([...s.people, ...(s.cadreList ? [...armMap(s).values()].filter((p) => p.cid) : [])], weaponInfo(s, d, hm))
     .length;
+
+/**
+ * The header of the Οπλισμός: «7» or, with a duty outside the camp, «9, εκ των οποίων 2 απόντα» (the absent count in
+ * the out too).
+ */
+export const outHeadTxt = (out: number, away: number) =>
+  String(out) + (away > 0 ? ', εκ των οποίων ' + away + ' απόντα' : '');

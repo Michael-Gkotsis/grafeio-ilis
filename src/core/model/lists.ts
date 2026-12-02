@@ -96,4 +96,4 @@ export interface StatConfig {
   out?: Record<string, boolean>;
 }
 export type RosterFilter = 'all' | 'leave' | 'pun' | 'post' | 'inactive' | 'dnright';
-export type WeaponFilter = 'all' | 'with' | 'out' | 'without' | 'unarmed' | 'dup' | 'return';
+export type WeaponFilter = 'all' | 'with' | 'out' | 'away' | 'without' | 'unarmed' | 'dup' | 'return';

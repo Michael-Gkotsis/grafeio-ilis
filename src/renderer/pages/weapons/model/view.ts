@@ -119,8 +119,7 @@ function dutyNotes(p: Person, info: WeaponInfo, pm: Map<number, Person>): Weapon
       text: 'Ένοπλη χωρίς όπλο',
       tip:
         'Ένοπλη υπηρεσία (' +
-        (info.out.get(p.id) ||
-          (soon as NonNullable<typeof soon>).label + ' ' + armWhen(soon as NonNullable<typeof soon>)) +
+        (info.out.get(p.id) || info.away.get(p.id) || (soon ? soon.label + ' ' + armWhen(soon) : '')) +
         ') χωρίς αριθμό όπλου',
     });
   const hold = info.arm.holding.get(p.id);
@@ -260,6 +259,7 @@ export function emptyText(filter: WeaponFilter, date: string, today: string): st
     all: 'Δεν υπάρχει κανείς σε δύναμη.',
     with: 'Κανείς δεν έχει ακόμα όπλο.',
     out: 'Κανείς δεν είναι εκτός οπλοβαστού ' + (date === today ? 'τώρα' : dm(date)) + '.',
+    away: 'Κανένα όπλο δεν είναι απόν ' + (date === today ? 'τώρα' : dm(date)) + '.',
     without: 'Όλοι οι ένοπλοι έχουν όπλο.',
     unarmed: 'Κανένας άοπλος δεν έχει όπλο.',
     dup: 'Κανένας αριθμός δεν είναι σε δύο.',

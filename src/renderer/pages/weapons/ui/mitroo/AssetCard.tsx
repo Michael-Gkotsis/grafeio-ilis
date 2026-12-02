@@ -13,7 +13,7 @@ import {
   holderText,
   maintState,
   maintTxt,
-  placeText,
+  rowPlace,
   sameNo,
   STATE_TXT,
   type AssetRow,
@@ -119,7 +119,7 @@ export function AssetCard({ row, all, cfg, today, onDlg }: AssetCardProps) {
             ''
           )}
         </dd>
-        {kv('Θέση', placeText(cfg, a))}
+        {kv('Θέση', rowPlace(cfg, row))}
         <dt>Κατάσταση</dt>
         <dd>
           <b>{STATE_TXT[a.state]}</b>

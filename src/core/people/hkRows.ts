@@ -129,6 +129,17 @@ export const HK_A: [string, string, string][] = [
   ['ekp', 'Εκπ.', 'Αποσπασμένοι σε εκπαίδευση'],
   ['allh', 'Άλλη Μ.', 'Αποσπασμένοι σε άλλη μονάδα'],
 ];
+/** The prevented columns a duty can count in (all of HK_K except the blank column of the form). */
+export const SVC_KOL_COLS = HK_K.filter(([k]) => k !== 'bl');
+/** A valid column for a duty (`BlockDef.hkCol`), a key of the prevented or the absent columns; anything else is undefined. */
+export const svcColOk = (c: unknown): string | undefined =>
+  typeof c === 'string' && (SVC_KOL_COLS.some((x) => x[0] === c) || HK_A.some((x) => x[0] === c)) ? c : undefined;
+/** Is this column one of the absent columns (the duty is outside the camp)? */
+export const svcAbsent = (c: string | undefined | null): boolean => !!c && HK_A.some((x) => x[0] === c);
+/** The default column of a duty kind, as always: cooking `mag`, all the others `yp`. */
+export const svcDefault = (kind: string): string => (kind === 'mg' ? 'mag' : 'yp');
+/** The ΗΚΑΙ column of a person on a duty of `kind` with `hkCol`. */
+export const svcColOf = (kind: string, hkCol?: string): string => svcColOk(hkCol) || svcDefault(kind);
 /**
  * The user's own row that collects someone: by rank and origin together («ΕΠΟΠ ΛΧΙΑΣ»), by rank only or by origin
  * only.

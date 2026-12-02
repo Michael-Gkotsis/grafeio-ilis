@@ -19,6 +19,9 @@ import type { Settings } from '../model/settings';
 import type { AppState } from '../model/state';
 import { listOf, rankTxt } from '../people/ranks';
 import { normPos, normRack, normWeapon, seatTxt, weaponKey } from '../weapons/weaponKeys';
+import { weaponInfo } from '../weapons/weaponInfo';
+import { armMap } from '../weapons/weaponSheets';
+import { hasSvcAway } from '../duty/svcCol';
 export const ASSET_WARN_DAYS = 30;
 /** The default categories. The ids stay fixed: the records use them. */
 const CAT_RIFLE = 'tyfekia';
@@ -135,6 +138,7 @@ export interface AssetRow {
   stored: boolean; // exists as a record in s.assets
   link?: Extract<AssetHolder, { k: 'person' | 'cadre' }>; // it is the main weapon of this person/member (from the people list)
   cat: AssetCat | undefined;
+  away?: string; // ΑΠΩΝ: the name of the duty outside the camp that has it now (main weapon, registry with `live`)
 }
 interface Primary { h: Extract<AssetHolder, { k: 'person' | 'cadre' }>; no: string; type: string; rack: string; wpos: string; active: boolean }
 /** The main weapons of everyone with a number (also of those who left the strength and did not hand it in). */
@@ -145,7 +149,12 @@ export function primaryWeapons(s: Pick<AppState, 'people' | 'cadreList'>): Prima
   return out;
 }
 const clean = <T extends object>(o: T): T => { for (const k of Object.keys(o) as (keyof T)[]) if (o[k] === undefined) delete o[k]; return o; };
-export function registry(s: Pick<AppState, 'people' | 'cadreList' | 'assets' | 'settings'>): AssetRow[] {
+/** The place as the register shows it: «ΑΠΩΝ (ΦΥΛΑΚΙΟ ΠΟΤΑΜΟΥ)» while the weapon is with a duty outside the camp, else rack/position. */
+export const rowPlace = (cfg: Pick<AssetCfg, 'places'>, r: Pick<AssetRow, 'a' | 'away'>): string => (r.away ? 'ΑΠΩΝ (' + r.away + ')' : placeText(cfg, r.a));
+/** What `registry` reads: the people, the assets and, for `live`, the armed duties of the day. */
+export type RegistryState = Pick<AppState, 'people' | 'cadreList' | 'assets' | 'settings'> & Partial<Pick<AppState, 'guards' | 'dutyLog' | 'weaponLog' | 'rules' | 'dutyFix'>>;
+/** `live`: the day and the hour the armed duties are judged (today, now); without it no «ΑΠΩΝ» is set anywhere. */
+export function registry(s: RegistryState, live?: { day: ISODate; hm: string }): AssetRow[] {
   const cfg = assetCfgOf(s.settings); const prim = primaryWeapons(s);
   const byKey = new Map<string, Primary>();
   for (const x of prim) { const k = weaponKey(x.no); const o = byKey.get(k); if (!o || (!o.active && x.active)) byKey.set(k, x); }
@@ -164,8 +173,17 @@ export function registry(s: Pick<AppState, 'people' | 'cadreList' | 'assets' | '
     const c = catOfType(cfg, x.type); const id = x.h.k === 'person' ? 'v:p:' + x.h.pid : 'v:c:' + x.h.cid;
     rows.push({ key: id, a: clean({ id, cat: c.id, type: x.type, no: x.no, holder: x.h, rack: x.rack || undefined, wpos: x.wpos || undefined, state: 'ok' as const }), stored: false, link: x.h, cat: c });
   }
+  if (live && hasSvcAway(s.settings)) markAway(s, rows, live);
   const order = new Map(cfg.cats.map((c, i) => [c.id, i]));
   return rows.sort((x, y) => (order.get(x.a.cat) ?? 99) - (order.get(y.a.cat) ?? 99));   // in the order of the categories (stable sort)
+}
+// Sets `away` on the main weapons whose holder is on a duty outside the camp now.
+function markAway(s: RegistryState, rows: AssetRow[], live: { day: ISODate; hm: string }): void {
+  const info = weaponInfo(s, live.day, live.hm); const seat = new Map<string, number>(); for (const [id, p] of armMap(s as AppState)) if (p.cid) seat.set(p.cid, id);
+  for (const r of rows) {
+    const h = r.link; const pid = h ? (h.k === 'person' ? h.pid : seat.get(h.cid)) : undefined;
+    const nm = pid != null ? info.awayName.get(pid) : undefined; if (nm) r.away = nm;
+  }
 }
 /** The record saved when a virtual row is changed (same number, holder, type, rack). */
 export const materialise = (row: AssetRow, id: string): Asset => ({ ...row.a, id });
