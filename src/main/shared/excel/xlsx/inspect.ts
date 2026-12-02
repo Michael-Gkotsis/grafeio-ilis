@@ -1,14 +1,15 @@
 // Reads of a workbook that the importers need and the engine does not write: data validations, sheet states, defined names.
 //
 // Purpose: `sheetValidations` (the dropdown lists of a sheet, also the Excel 2010 ones that point to another sheet),
-//   `sheetStates` (visible, hidden or «very hidden») and `definedNameMap` (name → reference).
+//   `sheetStates` (visible, hidden or «very hidden»), `definedNameMap` (name → reference), `cellStyleOf` (the style of a
+//   cell, empty ones too) and `sheetComments` (the notes of the cells, a hint on the mapping screen).
 // Does NOT: change a workbook, or add to `Sheet` / `Workbook` (both are oversize and only shrink). It reads the XML text they keep.
 // Owner layer: main (architecture), `shared/excel/xlsx`. Pure string work on OOXML text; no Electron, no fs.
 // Why: ported from main (#343, «Μηχανή προσαρμογής 1/4»), where these were methods of the two classes.
 // Covering test: test/book-model.test.ts.
-import { attr } from './refs';
+import { attr, splitRef } from './refs';
 import type { Sheet } from './sheet';
-import { unesc } from './text';
+import { texts, unesc } from './text';
 import type { Workbook } from './workbook';
 
 /** The part of a worksheet after `<sheetData>` (a private field of `Sheet`). */
@@ -61,6 +62,64 @@ export function definedNameMap(wb: Workbook): Record<string, string> {
   for (const m of workbookXmlOf(wb).matchAll(/<definedName\b([^>]*)>([^<]*)<\/definedName>/g)) {
     const n = attr(m[1], 'name');
     if (n && !/^_xlnm\./.test(n) && attr(m[1], 'localSheetId') == null) out[n] = unesc(m[2]);
+  }
+  return out;
+}
+
+/** The `Sheet` method `cell` (private): the cell's XML parts, or nothing when the cell is not in the file. */
+type CellReader = { cell(ref: string, create: boolean): { attrs: string } | undefined };
+
+/**
+ * The style number of a cell, empty cells included: `null` = no style, `undefined` = the cell is not in the file.
+ * @decision Michael 17/11: the adaptive ΗΚΑΙ copies the look of a blank cell it fills.
+ */
+export function cellStyleOf(sh: Sheet, ref: string): number | null | undefined {
+  const x = (sh as unknown as CellReader).cell(ref, false);
+  if (!x) return undefined;
+  const s = attr(x.attrs, 's');
+  return s == null ? null : Number(s);
+}
+
+/** The private fields of `Workbook` that the comment reader needs. */
+type BookParts = { names: { name: string; path: string }[]; zip: { file(p: string): { async(t: 'string'): Promise<string> } | null } };
+
+/** The relative target of a relationship as a package path («../x» and «./x» resolved against `dir`). */
+const partPath = (dir: string, target: string): string =>
+  target.startsWith('/')
+    ? target.slice(1)
+    : (dir + '/' + target)
+        .split('/')
+        .reduce((acc: string[], x) => {
+          if (x === '..') acc.pop();
+          else if (x !== '.') acc.push(x);
+          return acc;
+        }, [])
+        .join('/');
+
+/**
+ * The notes (comments) of the cells of a sheet: `'r:c'` (0-based) → text. Read only: they are a hint on the mapping
+ * screen and are never written.
+ */
+export async function sheetComments(wb: Workbook, name: string): Promise<Record<string, string>> {
+  const { names, zip } = wb as unknown as BookParts;
+  const out: Record<string, string> = {};
+  const e = names.find((x) => x.name === name);
+  if (!e) return out;
+  const slash = e.path.lastIndexOf('/');
+  const dir = e.path.slice(0, slash);
+  const rels = zip.file(dir + '/_rels/' + e.path.slice(slash + 1) + '.rels');
+  if (!rels) return out;
+  for (const m of (await rels.async('string')).matchAll(/<Relationship\b[^>]*>/g)) {
+    if (!/\/comments$/.test(attr(m[0], 'Type') || '')) continue;
+    const f = zip.file(partPath(dir, attr(m[0], 'Target') || ''));
+    if (!f) continue;
+    for (const c of (await f.async('string')).matchAll(/<comment\b([^>]*)>([\s\S]*?)<\/comment>/g)) {
+      const ref = attr(c[1], 'ref');
+      if (!ref) continue;
+      const { r, c: cc } = splitRef(ref);
+      const text = texts(c[2]).replace(/\s+/g, ' ').trim();
+      if (text) out[r - 1 + ':' + (cc - 1)] = text;
+    }
   }
   return out;
 }

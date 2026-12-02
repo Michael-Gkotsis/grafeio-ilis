@@ -15,7 +15,7 @@
 import { Grid, cellRef, colLetter, type SheetModel } from './sheetModel';
 import { defaultLexicon, type Match } from './lexicon';
 import { SCAN_ROWS } from './shapeCols';
-import { findFormulas } from './shapeFormulas';
+import { condWord, findFormulas } from './shapeFormulas';
 import { findGrids } from './shapeGrids';
 import { findLabels } from './shapeLabels';
 import { findLists } from './shapeLists';
@@ -100,16 +100,17 @@ function demoteRepeated(regions: Region[]): void {
 }
 
 /** For each matrix cell, the word counted most often in the criteria column `col` (`k`: by row or by column). */
-function votes(inside: FormulaSource['cells'], k: 'r' | 'c', col: number | undefined): Record<number, string> {
+function votes(g: Grid, inside: FormulaSource['cells'], k: 'r' | 'c', col: number | undefined): Record<number, string> {
   const into: Record<number, string> = {};
   if (col == null) return into;
   const acc = new Map<number, Map<string, number>>();
   for (const x of inside) {
-    const cd = x.conds.find((y) => y.col === col && y.crit != null);
+    const cd = x.conds.find((y) => y.col === col && condWord(g, y) != null);
     if (!cd) continue;
     const idx = k === 'r' ? x.r : x.c;
+    const w = condWord(g, cd) as string;
     const mm = acc.get(idx) || new Map<string, number>();
-    mm.set(cd.crit as string, (mm.get(cd.crit as string) || 0) + 1);
+    mm.set(w, (mm.get(w) || 0) + 1);
     acc.set(idx, mm);
   }
   for (const [idx, mm] of acc) into[idx] = [...mm.entries()].sort((a, b) => b[1] - a[1])[0][0];
@@ -117,7 +118,7 @@ function votes(inside: FormulaSource['cells'], k: 'r' | 'c', col: number | undef
 }
 
 /** Matrices whose cells are counts of another sheet get `driven`: the data sheet, the criteria columns and the words. */
-function attachDriven(regions: Region[], formulas: FormulaSource[]): void {
+function attachDriven(g: Grid, regions: Region[], formulas: FormulaSource[]): void {
   for (const m of regions) {
     if (m.type !== 'matrix') continue;
     for (const f of formulas) {
@@ -130,8 +131,8 @@ function attachDriven(regions: Region[], formulas: FormulaSource[]): void {
         dataSheet: f.dataSheet,
         cells: inside.length,
         critCols: f.critCols,
-        rowCrit: votes(inside, 'r', rankCol),
-        colCrit: votes(inside, 'c', statusCol),
+        rowCrit: votes(g, inside, 'r', rankCol),
+        colCrit: votes(g, inside, 'c', statusCol),
       };
       break;
     }
@@ -156,7 +157,7 @@ export function detectSheet(sheet: SheetModel, o: DetectOpts = {}): SheetShape {
   demoteRepeated(regions);
   const labels = findLabels(lex, g, scan, coveredBy(regions));
   const formulas = findFormulas(lex, g);
-  attachDriven(regions, formulas);
+  attachDriven(g, regions, formulas);
   return { name: sheet.name, state: sheet.state, regions, labels, formulas, roles: regions.map(roleOf) };
 }
 

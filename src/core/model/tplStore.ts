@@ -45,6 +45,12 @@ export interface IgnoreMark {
   r?: number;
   c?: number;
 }
+// The unit's own ΗΚΑΙ/ΗΚΑΛ rules (core/excel-in/hkRules.ts): a column or row the lexicon cannot know, mapped by the user. Keys are phraseKey(header text).
+// Stored as plain JSON: cols → { t: 'state', keys } | { t: 'placed'|'attached'|'force'|'avail'|'prov' } | { t: 'sum', of: [...] }; rows → { keys, origins?, ranks?, who? }
+export interface HkRulesStore {
+  cols: Record<string, unknown>;
+  rows: Record<string, unknown>;
+}
 export interface TplProfile {
   v: number;
   id: string;
@@ -54,6 +60,9 @@ export interface TplProfile {
   elements: TplElement[];
   words: Record<string, string>; // word the unit uses -> concept id (feeds the lexicon «learned» names)
   ignore: IgnoreMark[];
+  rules?: HkRulesStore; // the unit's own columns/rows mapped to counting rules (hkRules.ts); until mapped they are warnings and never written
+  back?: { num?: 'arabic' | 'greek'; date?: 'hk' | 'slash' | 'slash4'; line?: 'app' | 'person'; accepted?: string[] }; // the back side: format of a line, and the section words the user accepted as a proposal
+  ignoreWords?: string[]; // words of the data sheet the user chose to ignore (phraseKey), kept between sessions
   ours?: Record<string, string>; // cells the safe writer filled: 'sheet|r:c' -> the text written (a cell that still holds it may be overwritten)
 }
 
@@ -76,6 +85,14 @@ const isRegion = (x: unknown): x is RegionSig =>
   isObj(x) && typeof x.sheet === 'string' && typeof x.index === 'number' && Array.isArray(x.tokens);
 const isSheet = (x: unknown): x is SheetPrint =>
   isObj(x) && typeof x.name === 'string' && Array.isArray(x.tokens) && Array.isArray(x.roles);
+
+// The back-side format: only the known values survive
+const cleanBack = (b: Record<string, unknown>): NonNullable<TplProfile['back']> => ({
+  ...(b.num === 'greek' || b.num === 'arabic' ? { num: b.num } : {}),
+  ...(b.date === 'hk' || b.date === 'slash' || b.date === 'slash4' ? { date: b.date } : {}),
+  ...(b.line === 'app' || b.line === 'person' ? { line: b.line } : {}),
+  ...(Array.isArray(b.accepted) ? { accepted: b.accepted.filter((x): x is string => typeof x === 'string') } : {}),
+});
 
 // Anything that may be in an old or damaged state file → valid profiles (absent = []). Profiles of a newer version are dropped
 // (this build cannot read them), broken parts are cut away instead of crashing.
@@ -103,6 +120,11 @@ export function sanitizeProfiles(x: unknown): TplProfile[] {
       elements: arr(p.elements, isEl),
       words,
       ignore: arr(p.ignore, isMark),
+      ...(isObj(p.rules)
+        ? { rules: { cols: isObj(p.rules.cols) ? p.rules.cols : {}, rows: isObj(p.rules.rows) ? p.rules.rows : {} } }
+        : {}),
+      ...(isObj(p.back) ? { back: cleanBack(p.back) } : {}),
+      ...(Array.isArray(p.ignoreWords) ? { ignoreWords: p.ignoreWords.filter((x): x is string => typeof x === 'string') } : {}),
       ...(isObj(p.ours)
         ? {
             ours: Object.fromEntries(Object.entries(p.ours).filter(([, v]) => typeof v === 'string')) as Record<

@@ -18,6 +18,7 @@ import { editDistance, normText, phraseForms, phraseKey } from './lexiconText';
 import type { Concept, ConceptKind, Confidence, LexiconOpts, Match, MatchOpts } from './lexiconTypes';
 
 export { editDistance, normText, phraseForms, phraseKey } from './lexiconText';
+export { hkRowOfRankId } from './lexiconData';
 export type * from './lexiconTypes';
 
 // Qualifiers in brackets that do not change the meaning of a rank (yet the match is only a suggestion: the row may count other ranks)

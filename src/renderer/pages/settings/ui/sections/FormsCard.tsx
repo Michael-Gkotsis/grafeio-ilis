@@ -11,6 +11,7 @@ import { Badge, Button, Card } from '../../../../shared/ui';
 import { base } from '../../../../widgets/sources-alert';
 import { formList } from '../../model/sourcesView';
 import { useForms } from '../../model/useForms';
+import { TplMapDialog } from '../../../../features/tpl-map';
 import { FormDialog } from './FormDialog';
 
 type FormsModel = ReturnType<typeof useForms>;
@@ -18,7 +19,7 @@ type FormBinding = NonNullable<FormsModel['forms'][FormKind]>;
 
 /** One form: its template and folder, the files it made, the buttons and the month-subfolder box. */
 function formActions(m: FormsModel, f: FormKind, label: string, b: FormBinding) {
-  const { save, pickTpl, editTpl, pickDir } = m;
+  const { save, pickTpl, editTpl, pickDir, setMapDlg } = m;
   return (
     <div className="srcrow__act">
       {f !== 'check' && (
@@ -29,6 +30,16 @@ function formActions(m: FormsModel, f: FormKind, label: string, b: FormBinding) 
       {f !== 'check' && (b.file || f === 'hkai' || f === 'outs') && (
         <Button size="sm" variant="ghost" onClick={() => editTpl(f)}>
           {f === 'hkai' ? 'Κελιά…' : 'Φύλλα…'}
+        </Button>
+      )}
+      {f === 'hkai' && b.file && (
+        <Button
+          size="sm"
+          variant="ghost"
+          data-tip="Πες στην εφαρμογή τι σημαίνει κάθε στήλη και γραμμή του εντύπου της μονάδας"
+          onClick={() => setMapDlg({ form: f, file: b.file, sheet: b.sheet })}
+        >
+          Αντιστοίχιση…
         </Button>
       )}
       <Button size="sm" variant="ghost" onClick={() => pickDir(f)}>
@@ -111,7 +122,7 @@ function formRow(m: FormsModel, outs: FormOut[], f: FormKind, label: string) {
 /** The card with one row per form and the template dialog. */
 export function FormsCard({ outs }: { outs: FormOut[] }) {
   const m = useForms();
-  const { state, forms, dlg, setDlg, saveTemplate } = m;
+  const { state, forms, dlg, setDlg, mapDlg, setMapDlg, saveTemplate } = m;
   return (
     <Card title="Έντυπα: template και φάκελος">
       <p className="note" style={{ marginTop: 0 }}>
@@ -126,6 +137,19 @@ export function FormsCard({ outs }: { outs: FormOut[] }) {
           current={forms[dlg.form] || {}}
           onClose={() => setDlg(null)}
           onSave={(b) => saveTemplate(dlg.form, b)}
+          onMap={(b) => {
+            setDlg(null);
+            setMapDlg({ form: dlg.form, file: b.file, sheet: b.sheet });
+          }}
+        />
+      )}
+      {mapDlg && (
+        <TplMapDialog
+          form={mapDlg.form}
+          file={mapDlg.file}
+          sheet={mapDlg.sheet}
+          onClose={() => setMapDlg(null)}
+          onSaved={() => setMapDlg(null)}
         />
       )}
     </Card>

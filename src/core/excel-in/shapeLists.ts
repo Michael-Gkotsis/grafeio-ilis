@@ -32,6 +32,43 @@ function clusters(g: Grid, r: number, nCols: number): Cluster[] {
   }
   return out;
 }
+/**
+ * Two or more blank columns between the parts of one table («separator» columns): the right part alone is too small to be
+ * a table (a few field headers), but its header sits in the same band and its cells line up with the rows of the left
+ * part, so both are ONE table. Two valid tables side by side stay two.
+ */
+function mergeFar(lex: Lexicon, g: Grid, hr: number, cls: Cluster[], hitCols: number[]): Cluster[] {
+  const out: Cluster[] = [];
+  for (const cl of cls) {
+    const prev = out[out.length - 1];
+    const gap = prev ? cl.c1 - prev.c2 - 1 : 0;
+    if (prev && gap >= 2 && gap <= 4) {
+      const hits = hitCols.filter((c) => c >= cl.c1 && c <= cl.c2);
+      const lHits = hitCols.filter((c) => c >= prev.c1 && c <= prev.c2);
+      const sure = hits.filter((c) => lex.match(g.text(hr, c), { kinds: FIELD_KINDS }).confidence === 'sure').length;
+      const alone = hits.length >= 3 || (hits.length >= 2 && sure >= 2);
+      // the separator columns are empty under the header, and the right part has cells next to the rows of the left part
+      let blank = true;
+      let left = 0;
+      let right = 0;
+      for (let r = hr + 1; r <= hr + 12 && r < g.nRows; r++) {
+        for (let c = prev.c2 + 1; c < cl.c1; c++) if (g.text(r, c) !== '' && g.text(r, c) !== '·') blank = false;
+        let l = false;
+        let rr = false;
+        for (let c = prev.c1; c <= prev.c2; c++) if (g.text(r, c) !== '') l = true;
+        for (let c = cl.c1; c <= cl.c2; c++) if (g.text(r, c) !== '') rr = true;
+        if (l) left++;
+        if (l && rr) right++;
+      }
+      if (!alone && lHits.length >= 3 && hits.length >= 1 && blank && left >= 2 && right >= left * 0.5) {
+        prev.c2 = cl.c2;
+        continue;
+      }
+    }
+    out.push({ ...cl });
+  }
+  return out;
+}
 const anchorsIn = (g: Grid, r: number, c1: number, c2: number) => {
   let n = 0;
   const row = g.sheet.rows[r] || [];
@@ -219,7 +256,7 @@ export function findLists(lex: Lexicon, g: Grid, scan: number, skipRows: number[
     if (skipRows.includes(hr) || skipRows.includes(hr - 1) || skipRows.includes(hr + 1)) continue;
     if ((rowHits.get(hr) || []).length < 2) continue;
     // table clusters in this row; the hits inside each one
-    for (const cl of clusters(g, hr, g.nCols)) {
+    for (const cl of mergeFar(lex, g, hr, clusters(g, hr, g.nCols), rowHits.get(hr) || [])) {
       if (inUsed(hr, cl.c1)) continue;
       const hits = (rowHits.get(hr) || []).filter((c) => c >= cl.c1 && c <= cl.c2);
       const sure = hits.filter((c) => lex.match(g.text(hr, c), { kinds: FIELD_KINDS }).confidence === 'sure').length;

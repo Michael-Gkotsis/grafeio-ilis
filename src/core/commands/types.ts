@@ -30,6 +30,8 @@ import type { AbsNew } from '../excel-in/cadreAbsRead';
 import type { CadreNew } from '../excel-in/cadreRead';
 import type { StatusCmd } from '../duty/planChange';
 import type { HkRowDef } from '../model/lists';
+import type { TplProfile } from '../model/tplStore';
+import type { TplCreate } from '../excel-in/tplMap';
 
 /**
  * Every user action, as data. `t` is the type; the other fields are its arguments. Frozen: the IPC messages and the
@@ -136,6 +138,8 @@ export type Command =
   | { t: 'setSettings'; settings: Partial<Settings>; text: string }
   // ΗΚΑΙ rows you added: the cadre with a rank that a row collects go to it (and leave when it is deleted)
   | { t: 'setHkRows'; rows: HkRowDef[]; names?: Record<string, string>; text: string }
+  // the profile of the unit's own file (settings.tplProfiles, replaces the same id) and what the user made with «Δημιουργία»: a new ΗΚΑΙ row (lists.hkRows), a new leave kind with its column (lists.leaveKinds). One undo.
+  | { t: 'adaptTpl'; profile: TplProfile; create?: TplCreate[]; text: string }
   | { t: 'printed'; date: ISODate; at: string; files: string[] }
   | { t: 'importPeople'; rows: ImportRow[]; source: string; deactivateMissing: boolean }
   | { t: 'updatePerson'; person: Person }

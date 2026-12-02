@@ -7,7 +7,6 @@
 // Why: the export button, the saved-forms refresh, the print preview of own books and the ESSO copy all need the same
 //   bytes. Moved verbatim from main.ts (Phase 4.2b); the output must not change by one byte (CLAUDE.md rule 1).
 // Covering test: test/exports*.test.ts, test/golden*.test.ts; `npm run bench:golden` (hashes identical).
-import fs from 'fs';
 import path from 'path';
 import { dm, dow, pskDays, type ISODate } from '../../../shared/dates';
 import { isOutsAll, type AppState } from '../../../shared/domain';
@@ -24,6 +23,7 @@ import { mergeFirstSheets, mergeSheets } from '../../xlsx';
 import { zipHash } from '../../ziphash';
 import { MADE_FORM, type MadeKind } from '../../app/tables';
 import { formBinding, formOf, formTpl } from './forms';
+import { xlsxBuffer } from '../../tplAdapt';
 
 // the heavy ExcelJS is loaded only when it is needed
 const nodeRequire: NodeRequire = require;
@@ -106,7 +106,8 @@ export async function produce(
   const form = formOf(kind, s);
   if (kind === 'check') return made('check', date, s, sigs, undefined, headId);
   const b = formBinding(form);
-  const buf = await fs.promises.readFile(formTpl(form as Exclude<FormKind, 'check'>));
+  // .xls (the unit's ΗΚΑΙ/ΗΚΑΛ): through the converter; the original never changes
+  const buf = await xlsxBuffer(formTpl(form as Exclude<FormKind, 'check'>));
   if (kind === 'frouraPsk' || kind === 'outsPsk') {
     // ΠΣΚ: one file, one sheet per day (Fri, Sat, Sun)
     const fr = kind === 'frouraPsk';

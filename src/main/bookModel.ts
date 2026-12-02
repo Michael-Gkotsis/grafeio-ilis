@@ -6,6 +6,7 @@ import {
   Workbook,
   colNum,
   definedNameMap,
+  sheetComments,
   sheetStates,
   sheetValidations,
   splitRef,
@@ -191,12 +192,14 @@ async function sheetModelOf(
   let truncated = false;
   let merges: MergeRange[] = [];
   let dvs: SheetValidation[] = [];
+  let comments: Record<string, string> = {};
   try {
     rows = (await wb.values(name, maxRows, maxCols, fx)) as CellValue[][];
     const ws = await wb.sheet(name);
     truncated = readFormulas(ws, maxRows, maxCols, formulas, fx);
     merges = ws.merges().map((m) => ({ r1: m.r1 - 1, c1: m.c1 - 1, r2: m.r2 - 1, c2: m.c2 - 1 }));
     dvs = sheetValidations(ws);
+    comments = await sheetComments(wb, name);
   } catch {
     /* an unreadable sheet stays empty, like readBook */
   }
@@ -208,6 +211,7 @@ async function sheetModelOf(
     formulas,
     merges,
     validations: validationsOf(dvs),
+    ...(Object.keys(comments).length ? { comments } : {}),
     ...(truncated ? { truncated } : {}),
   };
 }
