@@ -25,8 +25,11 @@ export const focusRow = (f: string, i: number): boolean => {
     return true;
   }
   const box = document.querySelector('.weapons__body') as HTMLElement | null;
-  if (!box || i < 0 || i >= Number(box.dataset.rows || 0)) return false;
-  box.scrollTop = Math.max(0, WHEAD + i * ROW_H - box.clientHeight / 2);
+  // with lines of second weapons the row of person `i` is not the line `i`: the table lists where each person is
+  const at = (document.querySelector('.ptable--weapons') as HTMLElement | null)?.dataset.itemof;
+  const lines = at ? at.split(',').map(Number) : null;
+  if (!box || i < 0 || i >= (lines ? lines.length : Number(box.dataset.rows || 0))) return false;
+  box.scrollTop = Math.max(0, WHEAD + (lines ? lines[i] : i) * ROW_H - box.clientHeight / 2);
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
       const x = find();

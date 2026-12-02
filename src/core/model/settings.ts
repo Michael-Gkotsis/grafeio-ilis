@@ -100,7 +100,7 @@ export interface Settings {
   // outs «Όλη η δύναμη», page 2 (ΔΥΝΑΜΗ): 'same' = same signatures as page 1 (default), 'none' = none, 'own' = its own
   // list (outsSigs2)
   outsSig2?: 'same' | 'none' | 'own';
-  // outs «Όλη η δύναμη»: the group Β of the ΔΥΝΑΜΗ each status AGN, LIP, ADK goes to; missing = B5
+  // outs «Όλη η δύναμη»: the group Β of the ΔΥΝΑΜΗ each status AGN, LIP, ADK, APS goes to; missing = B5 (APS: B6)
   outsAdik?: Partial<Record<string, AdikGroup>>;
   outsSigs2?: Sig[]; // the signatures of page 2 when outsSig2 = 'own' (empty = as the signatures of the outs)
   // true: header top left and date top right (old layout); empty = date left, header right (layout.ts swapHeadDate);

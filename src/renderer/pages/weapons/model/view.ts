@@ -9,6 +9,7 @@
 // Covering test: test/weapons-page-view.test.ts.
 import { rkShort } from '../../../entities/person';
 import { dm, dmy } from '../../../../shared/dates';
+import type { Asset } from '../../../../core/model/assets';
 import type { Person, Settings } from '../../../../shared/domain';
 import { shortName, unitOf } from '../../../../shared/domain';
 import type { WeaponChange } from '../../../../shared/commands';
@@ -30,7 +31,7 @@ import {
   sameWeapon,
   seatTxt,
   weaponKey,
-  weaponMatch,
+  weaponMatchX,
   type WeaponFilter,
   type WeaponInfo,
 } from '../../../../shared/weapons';
@@ -143,10 +144,11 @@ export function filterCounts(
   people: Person[],
   place: (p: Person) => boolean,
   info: WeaponInfo,
+  seconds: Map<number, Asset[]> = new Map(),
 ): Record<string, number> {
   const n = people
     .filter(place)
-    .flatMap((p) => WEAPON_FILTERS.map(([k]) => k).filter((k) => weaponMatch(k, p, info)))
+    .flatMap((p) => WEAPON_FILTERS.map(([k]) => k).filter((k) => weaponMatchX(k, p, info, seconds)))
     .reduce((acc, k) => acc.set(k, (acc.get(k) || 0) + 1), new Map<string, number>());
   return Object.fromEntries(n);
 }
@@ -196,17 +198,19 @@ export interface WeaponRowsQuery {
   onlySel: boolean;
   sel: Set<number>;
   sort: WeaponSort;
+  /** The second weapons of the register: a person shows also when only one of them fits the filter. */
+  seconds?: Map<number, Asset[]>;
 }
 
 /** The rows of the «Όπλα» table, sorted. «Ίδιος αριθμός» puts the same numbers one under the other. */
 export function weaponRows(q: WeaponRowsQuery): Person[] {
-  const { people, place, filter, info, dq, reasonF, onlySel, sel, sort } = q;
+  const { people, place, filter, info, dq, reasonF, onlySel, sel, sort, seconds = new Map() } = q;
   const r = onlySel
     ? people.filter((p) => sel.has(p.id))
     : people.filter(
         (p) =>
           place(p) &&
-          weaponMatch(filter, p, info) &&
+          weaponMatchX(filter, p, info, seconds) &&
           personMatch(p, dq) &&
           (!reasonF || (p.active && isOut(info, p.id) && outReasonOf(info, p.id) === reasonF)),
       );

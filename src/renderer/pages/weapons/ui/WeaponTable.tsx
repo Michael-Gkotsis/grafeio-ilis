@@ -9,10 +9,12 @@ import type { CSSProperties } from 'react';
 import { Button, VirtualList } from '../../../shared/ui';
 import { live as liveSts } from '../../../../shared/ranks';
 import { dm } from '../../../../shared/dates';
+import type { Asset } from '../../../../core/model/assets';
 import type { Person } from '../../../../shared/domain';
 import { GRID, GRID_MIN, ROW_H, WHEAD } from '../model/layout';
 import type { WeaponsApi } from '../model/useWeapons';
 import { WRow } from './WRow';
+import { XRow } from './XRow';
 
 /** A sortable column header. */
 function sortHead(s: WeaponsApi, k: string, l: string) {
@@ -74,9 +76,41 @@ function tableHead(s: WeaponsApi) {
   );
 }
 
+type Item = { p: Person; ri: number; a?: Asset };
+
+/** One row of the list: the line of a person (`WRow`), or under it a second weapon (`XRow`). */
+function weaponLine(s: WeaponsApi, it: Person | Item, k: number, style: CSSProperties) {
+  const { items, info, state } = s;
+  if (items && (it as Item).a)
+    return <XRow key={(it as Item).p.id + ':' + (it as Item).a!.id} p={(it as Item).p} a={(it as Item).a!} info={info} style={style} onOpen={s.openP} />;
+  const p: Person = items ? (it as Item).p : (it as Person);
+  const i: number = items ? (it as Item).ri : k;
+  return (
+    <WRow
+      key={p.id}
+      p={p}
+      i={i}
+      style={style}
+      selected={s.sel.has(p.id)}
+      info={info}
+      pm={s.pm}
+      types={s.types}
+      lists={s.lists}
+      statuses={liveSts(state)}
+      date={s.date}
+      reset={s.reset}
+      onToggle={s.toggle}
+      onOpen={s.openP}
+      save={s.save}
+      commit={s.commit}
+      paste={s.paste}
+    />
+  );
+}
+
 /** The rows, or a card saying why there are none. */
 export function weaponTable(s: WeaponsApi) {
-  const { rows, dq, unit, room, clear, empty, height, filter, sort, state } = s;
+  const { rows, items, dq, unit, room, clear, empty, height, filter, sort } = s;
   if (rows.length === 0)
     return (
       <div className="ui-card empty">
@@ -94,37 +128,22 @@ export function weaponTable(s: WeaponsApi) {
     );
   return (
     // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with an ARIA role as before
-    <div className="ptable ptable--weapons" role="table" aria-rowcount={rows.length}>
+    <div
+      className="ptable ptable--weapons"
+      role="table"
+      aria-rowcount={items ? items.length : rows.length}
+      data-itemof={items ? items.flatMap((x, k) => (x.a ? [] : [k])).join(',') : undefined}
+    >
       <VirtualList
         className="weapons__body"
-        items={rows}
+        items={items || rows}
         rowHeight={ROW_H}
         height={height + WHEAD}
         headHeight={WHEAD}
         minWidth={GRID_MIN}
         head={tableHead(s)}
         resetKey={filter + '|' + dq + '|' + unit + '|' + room + '|' + JSON.stringify(sort)}
-        renderRow={(p: Person, i: number, style: CSSProperties) => (
-          <WRow
-            key={p.id}
-            p={p}
-            i={i}
-            style={style}
-            selected={s.sel.has(p.id)}
-            info={s.info}
-            pm={s.pm}
-            types={s.types}
-            lists={s.lists}
-            statuses={liveSts(state)}
-            date={s.date}
-            reset={s.reset}
-            onToggle={s.toggle}
-            onOpen={s.openP}
-            save={s.save}
-            commit={s.commit}
-            paste={s.paste}
-          />
-        )}
+        renderRow={(it: Person | Item, k: number, style: CSSProperties) => weaponLine(s, it, k, style)}
       />
     </div>
   );

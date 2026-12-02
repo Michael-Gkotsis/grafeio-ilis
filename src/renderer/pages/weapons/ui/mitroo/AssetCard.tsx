@@ -113,7 +113,9 @@ export function AssetCard({ row, all, cfg, today, onDlg }: AssetCardProps) {
           {holderOut(state, a.holder) ? (
             <>
               {' '}
-              <Badge tone="warn">εκτός δύναμης</Badge>
+              <Badge tone="warn" data-tip="Χρεωμένο σε άτομο εκτός δύναμης: ξεχρέωσέ το ή άλλαξε κάτοχο">
+                εκτός δύναμης
+              </Badge>
             </>
           ) : (
             ''

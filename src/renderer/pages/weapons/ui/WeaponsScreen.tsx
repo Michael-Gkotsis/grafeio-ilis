@@ -25,7 +25,7 @@ import { pickBar, weaponToolbar } from './WeaponToolbar';
 /** The «Οπλισμός» page. */
 export function WeaponsScreen() {
   const s = useWeapons();
-  const { nav, date, today, tomorrow, xl, exportXl, tab, armedN, total, outN, awayN, info, pm, hp } = s;
+  const { nav, date, today, tomorrow, xl, exportXl, tab, armedN, secN, total, outN, awayN, info, pm, hp } = s;
   const { outFor, setOutFor, outReason, setLastReason, setSel, setOnlySel, inFor, setInFor } = s;
   return (
     <div>
@@ -35,6 +35,7 @@ export function WeaponsScreen() {
         sub={
           'Με όπλο ' +
           armedN +
+          (secN ? ' (και ' + secN + (secN === 1 ? ' δεύτερο' : ' δεύτερα') + ' από το Μητρώο)' : '') +
           ' από ' +
           total +
           ' σε δύναμη, εκτός οπλοβαστού ' +
@@ -76,7 +77,7 @@ export function WeaponsScreen() {
           value={tab}
           onChange={(v: string) => nav.set({ wtab: v })}
           items={[
-            { value: 'weapons', label: 'Όπλα (' + armedN + ')' },
+            { value: 'weapons', label: 'Όπλα (' + (armedN + secN) + ')' },
             { value: 'moves', label: 'Κινήσεις' + (outN ? ' · εκτός ' + outN : '') },
             { value: 'mitroo', label: 'Μητρώο' },
           ]}

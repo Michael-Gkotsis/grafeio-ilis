@@ -19,7 +19,7 @@ import type { Settings } from '../model/settings';
 import type { AppState } from '../model/state';
 import { listOf, rankTxt } from '../people/ranks';
 import { normPos, normRack, normWeapon, seatTxt, weaponKey } from '../weapons/weaponKeys';
-import { weaponInfo } from '../weapons/weaponInfo';
+import { WT_CAT, weaponInfo } from '../weapons/weaponInfo';
 import { armMap } from '../weapons/weaponSheets';
 import { hasSvcAway } from '../duty/svcCol';
 export const ASSET_WARN_DAYS = 30;
@@ -44,22 +44,34 @@ export const DEFAULT_PLACES: PlaceWord[] = [
   { word: 'Φ.Γ', means: 'guard' }, { word: 'Φ.Μ', means: 'guard' }, { word: 'ΑΠΟΘΗΚΗ', means: 'store' }
 ];
 export const PLACE_MEANS: [PlaceWord['means'], string][] = [['rack', 'Οπλοβαστός'], ['box', 'Κιβώτιο'], ['duty', 'Σε υπηρεσία'], ['leave', 'Σε άδεια'], ['guard', 'Φρουρά'], ['store', 'Αποθήκη'], ['other', 'Άλλο']];
-/** The settings with the defaults in the gaps (whatever is missing from `settings.assets`). */
-export function assetCfgOf(st: Pick<Settings, 'assets' | 'lists'> | undefined): AssetCfg {
+/** The category made on its own for a weapon type that is in no category (a fixed id from the type; not saved in the settings). */
+export const typeCatId = (t: string) => WT_CAT + normGreek(t);
+const typeCat = (t: string): AssetCat => ({ id: typeCatId(t), name: t, kind: 'weapon', types: [t], fields: [] });
+/**
+ * The settings with the defaults in the gaps (whatever is missing from `settings.assets`). Every weapon type of the lists
+ * (and, with `data`, every type of a main weapon) that is in no weapon category gets its own at the end, so it is not
+ * written under «Τυφέκια» (Michael 18/11): the saved categories, their order and names stay as they are.
+ */
+export function assetCfgOf(st: Pick<Settings, 'assets' | 'lists'> | undefined, data?: Pick<AppState, 'people'> & Partial<Pick<AppState, 'cadreList'>>): AssetCfg {
   const a = st?.assets || {};
   const warn = Math.floor(Number(a.warnDays));
+  const cats = a.cats?.length ? a.cats.map(c => ({ ...c, types: c.types || [], fields: c.fields || [] })) : defaultCats(st?.lists);
+  const known = new Set<string>(); for (const c of cats) if (c.kind === 'weapon') for (const t of c.types) known.add(normGreek(t));
+  const add = (t: string | undefined) => { const n = normGreek(t); if (n && !known.has(n)) { known.add(n); cats.push(typeCat(String(t).replace(/\s+/g, ' ').trim())); } };
+  if (a.cats?.length) for (const t of listOf(st?.lists, 'weaponTypes')) add(t);
+  if (data) for (const x of primaryWeapons({ people: data.people, cadreList: data.cadreList || [] })) add(x.type);
   return {
-    cats: a.cats?.length ? a.cats.map(c => ({ ...c, types: c.types || [], fields: c.fields || [] })) : defaultCats(st?.lists),
+    cats,
     places: a.places ? a.places : DEFAULT_PLACES.map(p => ({ ...p })),
     warnDays: warn >= 0 && isFinite(warn) && a.warnDays != null ? warn : ASSET_WARN_DAYS
   };
 }
 export const catOf = (cfg: AssetCfg, id: string): AssetCat | undefined => cfg.cats.find(c => c.id === id);
-/** Weapon type → category: the one that lists it, else «Τυφέκια» (the first weapon category if that was deleted). */
+/** Weapon type → category: the one that lists it, else its own category; with no type, «Τυφέκια» (the first weapon category if that was deleted). */
 export function catOfType(cfg: AssetCfg, type: string | undefined): AssetCat {
   const t = normGreek(type);
   const hit = t ? cfg.cats.find(c => c.kind === 'weapon' && c.types.some(x => normGreek(x) === t)) : undefined;
-  return hit || catOf(cfg, CAT_RIFLE) || cfg.cats.find(c => c.kind === 'weapon') || cfg.cats[0];
+  return hit || (t ? typeCat(String(type).replace(/\s+/g, ' ').trim()) : catOf(cfg, CAT_RIFLE) || cfg.cats.find(c => c.kind === 'weapon') || cfg.cats[0]);
 }
 export const newAssetCatId = (cats: AssetCat[]): string => { let n = cats.length + 1; while (cats.some(c => c.id === 'c' + n)) n++; return 'c' + n; };
 
@@ -155,7 +167,7 @@ export const rowPlace = (cfg: Pick<AssetCfg, 'places'>, r: Pick<AssetRow, 'a' | 
 export type RegistryState = Pick<AppState, 'people' | 'cadreList' | 'assets' | 'settings'> & Partial<Pick<AppState, 'guards' | 'dutyLog' | 'weaponLog' | 'rules' | 'dutyFix'>>;
 /** `live`: the day and the hour the armed duties are judged (today, now); without it no «ΑΠΩΝ» is set anywhere. */
 export function registry(s: RegistryState, live?: { day: ISODate; hm: string }): AssetRow[] {
-  const cfg = assetCfgOf(s.settings); const prim = primaryWeapons(s);
+  const cfg = assetCfgOf(s.settings, s); const prim = primaryWeapons(s);
   const byKey = new Map<string, Primary>();
   for (const x of prim) { const k = weaponKey(x.no); const o = byKey.get(k); if (!o || (!o.active && x.active)) byKey.set(k, x); }
   const rows: AssetRow[] = []; const seen = new Set<string>();
@@ -215,7 +227,7 @@ export const collator = new Intl.Collator('el', { sensitivity: 'base', numeric: 
 export interface AssetQuery { cat?: string; filter?: AssetFilter; q?: string; kinds?: AssetCat['kind'][] }
 /** The table rows: weapon and material categories (vehicles have their own screen), sorted by category, type, number. */
 export function assetView(s: Pick<AppState, 'people' | 'cadreList' | 'assets' | 'settings'>, o: AssetQuery, today: ISODate, all?: AssetRow[]): AssetRow[] {
-  const cfg = assetCfgOf(s.settings); const kinds = o.kinds || ['weapon', 'material'];
+  const cfg = assetCfgOf(s.settings, s); const kinds = o.kinds || ['weapon', 'material'];
   const order = new Map(cfg.cats.map((c, i) => [c.id, i])); const q = normGreek(o.q || '').replace(/\s+/g, ' ');
   const rows = (all || registry(s)).filter(r => (!r.cat || kinds.includes(r.cat.kind)) && (!o.cat || r.a.cat === o.cat) && assetMatch(o.filter || 'all', r, s, today, cfg.warnDays)
     && (!q || normGreek([r.a.no, r.a.type, holderText(s, r.a.holder), placeText(cfg, r.a), r.a.place, r.a.fileWord, r.a.note, r.cat?.name].join(' ')).includes(q)));
@@ -229,6 +241,20 @@ export function catCounts(s: Pick<AppState, 'people' | 'cadreList' | 'assets' | 
 }
 /** Everything charged to a person or member (main and second weapon, material), from the whole register. */
 export function heldBy(rows: AssetRow[], h: AssetHolder): AssetRow[] { return rows.filter(r => !r.a.gone && sameHolder(r.a.holder, h)); }
+/** What each of the `pids` has charged (main and second weapon, material, vehicles), for the warning before they leave the strength (Michael 18/11): it is not discharged by itself. */
+export function heldOf(s: RegistryState, pids: number[]): { pid: number; rows: AssetRow[] }[] {
+  const all = registry(s);
+  return pids.map(pid => ({ pid, rows: heldBy(all, { k: 'person', pid }) })).filter(x => x.rows.length);
+}
+const itemTxt = (r: AssetRow) => [r.a.type, r.a.no].filter(Boolean).join(' ') + ((r.a.qty || 0) > 1 ? ' ×' + r.a.qty : '');
+/** «G3A3 123456, …»: the items, at most `max`, then «και N ακόμα». */
+export const itemsTxt = (rows: AssetRow[], max = 5): string => { const l = rows.map(itemTxt); return l.slice(0, max).join(', ') + (l.length > max ? ' και ' + (l.length - max) + ' ακόμα' : ''); };
+/** «ΠΡΟΣΟΧΗ: μένουν χρεωμένα σε άτομο εκτός δύναμης: ΣΤΡ Χ Ψ (G3A3 123456, …)». Empty when nobody has anything charged. */
+export function heldWarn(s: RegistryState, pids: number[], max = 6): string {
+  const h = heldOf(s, pids); if (!h.length) return '';
+  const who = h.slice(0, max).map(x => holderText(s, { k: 'person', pid: x.pid }) + ' (' + itemsTxt(x.rows) + ')');
+  return 'ΠΡΟΣΟΧΗ: μένουν χρεωμένα σε άτομο εκτός δύναμης: ' + who.join('; ') + (h.length > max ? ' και ' + (h.length - max) + ' ακόμα' : '') + '. Δεν παραδίδονται μόνα τους: ξεχρέωσέ τα από τον Οπλισμό ή το Μητρώο';
+}
 export const heldGroups = (rows: AssetRow[], h: AssetHolder): [string, AssetRow[]][] => {
   const m = new Map<string, AssetRow[]>(); for (const r of heldBy(rows, h)) { const n = r.cat?.name || 'Άλλο'; const l = m.get(n); if (l) l.push(r); else m.set(n, [r]); }
   return [...m];

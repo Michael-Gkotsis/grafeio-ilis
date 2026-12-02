@@ -4,19 +4,45 @@
 // Owner layer: renderer/features/unit-moves. Why: a series leaves the unit together every three months.
 // Covering test: test/unit-moves.test.ts.
 import { useMemo, useState } from 'react';
+import { heldOf, holderText, itemsTxt } from '../../../../core/assets/assets';
 import { addDays, dm, type ISODate } from '../../../../shared/dates';
 import { fullName, type Person } from '../../../../shared/domain';
 import { parseEsso } from '../../../../shared/esso';
 import { essoDischarge, essoKeyOf, essoMonthsOf, monthEnd } from '../../../../shared/mode';
 import { HK } from '../../../../shared/unit';
 import { useStore } from '../../../shared/model';
-import { Button, DateField, Dialog, Why, useToast, type ValueEvent } from '../../../shared/ui';
+import { Alert, Button, DateField, Dialog, Why, useToast, type ValueEvent } from '../../../shared/ui';
 
 /** Props of `DischargeDialog`. */
 export interface DischargeDialogProps {
   /** The ΕΣΣΟ as the roster writes it («2025 Γ΄»). */
   esso: string;
   onClose: () => void;
+}
+
+/** The warning for the leaving soldiers who still have items charged in the register (nothing is handed in by itself). */
+function HeldAlert({ pids }: { pids: number[] }) {
+  const { state } = useStore();
+  const held = useMemo(
+    () => heldOf(state, pids),
+    [state.people, state.assets, state.cadreList, state.settings, pids.join(',')],
+  );
+  if (!held.length) return null;
+  return (
+    <Alert tone="warn">
+      <div>
+        Έχουν χρεωμένα στο Μητρώο {held.length} {held.length === 1 ? 'άτομο' : 'άτομα'}: θα μείνουν χρεωμένα σε άτομα εκτός
+        δύναμης (δεν ξεχρεώνονται μόνα τους).
+        <ul style={{ margin: '4px 0 0', paddingLeft: '18px', maxHeight: '110px', overflow: 'auto' }}>
+          {held.map((x) => (
+            <li key={x.pid}>
+              {holderText(state, { k: 'person', pid: x.pid })}: {itemsTxt(x.rows, 4)}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Alert>
+  );
 }
 
 /** Discharges one ΕΣΣΟ; the default day is the end of its discharge month (today if that is past). */
@@ -90,6 +116,7 @@ export function DischargeDialog({ esso, onClose }: DischargeDialogProps) {
           </li>
         ))}
       </ul>
+      <HeldAlert pids={pids} />
       <div className="note">
         {on <= today
           ? 'Βγαίνουν εκτός δύναμης τώρα'
