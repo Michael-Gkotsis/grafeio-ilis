@@ -1,6 +1,7 @@
 // The pictures of the headers (emblem, logo) on disk: shrunk ONCE when picked (longer side up to 600 px, PNG stays PNG,
 //   JPG becomes JPEG 85) and kept as files in the «eikones» folder of the data folder, named by their sha1 (the same
-//   picture = one file). Only the id goes into the state. The USB copy takes the pictures too (features/diag).
+//   picture = one file). Only the id goes into the state. The USB copy takes the pictures and the form templates of other
+//   units too (features/diag) and the restore brings them back (features/backups).
 //
 // Purpose: `addImage` (pick → shrink → store, plus the gray copy), `imageFile` / `imageForOutput` (the file for a
 //   writer), `readImage` (a data URL for the screen), `copyImages` (USB), `imageDir` / `setImageDir`.
@@ -155,4 +156,45 @@ export function copyImages(dataDir: string, to: string): number {
     .filter((f) => /^[0-9a-f]{40}\.(png|jpg)$/.test(f) && !fs.existsSync(path.join(dir, f)));
   for (const f of todo) writeDurable(path.join(dir, f), fs.readFileSync(path.join(from, f)));
   return todo.length;
+}
+
+/** The folder of the form templates of other units, in the data folder and on the USB (same name; frozen, #362). */
+export const TPL_FOLDER = 'Πρότυπα εντύπων';
+const TPL_FILE = /^[0-9a-f-]{36}\.(xlsx|xlsm|docx)$/i;
+const IMG_FILE = /^[0-9a-f]{40}\.(png|jpg)$/;
+/** Copies the files of `from` that match `ok` into `to`: those missing (and with `changed`, those that differ). Never deletes. Returns how many were written. */
+function copyMissing(from: string, to: string, ok: RegExp, changed: boolean): number {
+  if (!fs.existsSync(from)) return 0;
+  let n = 0;
+  let made = false;
+  for (const f of fs.readdirSync(from)) {
+    if (!ok.test(f)) continue;
+    const src = path.join(from, f);
+    const dst = path.join(to, f);
+    try {
+      if (!fs.statSync(src).isFile()) continue;
+      const buf = fs.readFileSync(src);
+      if (fs.existsSync(dst) && (!changed || (fs.statSync(dst).size === buf.length && fs.readFileSync(dst).equals(buf))))
+        continue;
+      if (!made) {
+        fs.mkdirSync(to, { recursive: true });
+        made = true;
+      }
+      writeDurable(dst, buf);
+      n++;
+    } catch (e) {
+      console.error('αντίγραφο αρχείου', f, e);
+    }
+  }
+  return n;
+}
+/** USB: the form templates of the data folder into «Πρότυπα εντύπων» of the backup folder (missing or changed ones). */
+export const copyTemplates = (dataDir: string, to: string): number =>
+  copyMissing(path.join(dataDir, TPL_FOLDER), path.join(to, TPL_FOLDER), TPL_FILE, true);
+/** Restore: the pictures and templates next to the backup that the data folder lacks (existing ones stay as they are). */
+export function restoreExtras(backupDir: string, dataDir: string): { images: number; templates: number } {
+  return {
+    images: copyMissing(path.join(backupDir, IMG_DIR), path.join(dataDir, IMG_DIR), IMG_FILE, false),
+    templates: copyMissing(path.join(backupDir, TPL_FOLDER), path.join(dataDir, TPL_FOLDER), TPL_FILE, false),
+  };
 }

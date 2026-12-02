@@ -138,6 +138,15 @@ export const TYPES: Record<TypeKey, TypeDef> = {
 export const ADIK_TYPES: TypeKey[] = ['AGN', 'LIP', 'ADK'];
 /** How the screens name them (Σήμερα, Δύναμη, Εξοδούχοι). */
 export const ADIK_IN: Record<string, string> = { AGN: 'Σε άγνοια', LIP: 'Σε λιποταξία', ADK: 'Σε αδικαιολόγητη απουσία' };
+/** Outs «Όλη η δύναμη», page ΔΥΝΑΜΗ: the group Β a person in Άγνοια / Λιποταξία / Αδικαιολόγητη απουσία goes to (default B5). */
+export type AdikGroup = 'B1' | 'B2' | 'B3' | 'B4' | 'B5';
+export const ADIK_GROUPS: AdikGroup[] = ['B1', 'B2', 'B3', 'B4', 'B5'];
+export const ADIK_GROUP_DEFAULT: AdikGroup = 'B5';
+/** The group of a kind of the column adik; a wrong or missing choice gives B5. @decision Michael 18/11 */
+export const adikGroupOf = (st: { outsAdik?: Partial<Record<string, AdikGroup>> }, type: string): AdikGroup => {
+  const g = st.outsAdik?.[type];
+  return g && ADIK_GROUPS.includes(g) ? g : ADIK_GROUP_DEFAULT;
+};
 /** The word in the back-page sentence («ΣΕ ΑΓΝΟΙΑ», "ΕΠΕΣΤΡΕΨΕ … ΑΠΟ ΑΓΝΟΙΑ»). */
 export const ADIK_WORD: Record<string, string> = { AGN: 'ΑΓΝΟΙΑ', LIP: 'ΛΙΠΟΤΑΞΙΑ', ADK: 'ΑΔΙΚΑΙΟΛΟΓΗΤΗ ΑΠΟΥΣΙΑ' };
 /** All status keys, in table order. */

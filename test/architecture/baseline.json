@@ -40,7 +40,7 @@
     "src/core/excel-in/statusDiff.ts::diffStatuses": 223,
     "src/core/excel-in/writePlan.ts::planWrite": 140,
     "src/core/forms/preflight.ts::hkaiChecks": 82,
-    "src/core/outs/outsDay.ts::dayBook": 100,
+    "src/core/outs/outsDay.ts::dayBook": 97,
     "src/core/outs/strengthView.ts::strengthView": 146,
     "src/core/reports/candidates.ts::candidates": 130,
     "src/core/reports/fieldValue.ts::fieldValue": 216,

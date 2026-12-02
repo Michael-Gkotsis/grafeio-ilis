@@ -13,6 +13,7 @@ import fs from 'fs';
 import path from 'path';
 import { dialog, shell } from 'electron';
 import { copyDurable } from '../../files';
+import { restoreExtras } from '../../shared/images';
 import { nowParts, today } from '../../../shared/dates';
 import { BACKUPS, DATA, USB_DIR, USER_TPL } from '../../app/paths';
 import { readMeta } from '../../app/meta';
@@ -41,6 +42,12 @@ export function registerBackupFoldersIpc() {
       'ilh_' + today() + '_' + [d.h, d.mi, d.s].map((n) => String(n).padStart(2, '0')).join('') + '_από-αρχείο.db';
     fs.mkdirSync(BACKUPS, { recursive: true });
     copyDurable(src, path.join(BACKUPS, name));
+    // the pictures and the form templates next to the backup (only those missing here)
+    try {
+      restoreExtras(path.dirname(src), DATA);
+    } catch (e) {
+      console.error('επαναφορά εικόνων και προτύπων', e);
+    }
     return { ok: true, name };
   });
   handle('backup', () => {
