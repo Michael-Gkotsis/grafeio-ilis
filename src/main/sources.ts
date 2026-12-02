@@ -11,6 +11,7 @@ import { widthChars } from './textfit';
 import { upper } from '../shared/text';
 import { isPersonRow, type RawSheet } from '../shared/roster';
 import { exactCountif } from '../shared/codes';
+import { movedBinding, putUnitSets, resultOf } from './unitWrite';
 import { itemKey, type UserLists } from '../shared/ranks';
 import type { AppState } from '../shared/domain';
 import { tablePart, xlLook, type XlLook } from '../shared/xlLook';
@@ -47,7 +48,6 @@ import {
   type SourceBinding,
   type WVal,
 } from '../shared/sources';
-// Πλάτος στήλης νέου πίνακα για μία τιμή (Calibri 11 του νέου αρχείου), με τα πραγματικά πλάτη των κεφαλαίων γραμμάτων
 // πλάτος στήλης για το κείμενο, με τα γράμματα των Ρυθμίσεων (Γράμματα Excel)
 const colChars = (v: unknown, L: XlLook, head = false) => {
   const p = tablePart(L, head ? 'head' : 'data');
@@ -320,9 +320,7 @@ export async function locateNow(kind: ListKind, b: SourceBinding): Promise<Sourc
   }
   const sh = book?.sheets.find((x) => x.name === b.sheet);
   if (!sh) return b;
-  const h = locateHeader(kind, sh, b);
-  const at = h === b.header ? b : { ...b, header: h };
-  return stampHeads(kind, sh, refitCols(kind, sh, at));
+  return stampHeads(kind, sh, refitCols(kind, sh, movedBinding(kind, sh, b, locateHeader(kind, sh, b))));
 }
 
 // Το ίδιο για τις αυτόματες διαδρομές (ανάγνωση απλών αλλαγών, εγγραφή): need = γιατί δεν γίνεται αυτόματα (στήλη που
@@ -340,7 +338,7 @@ export async function locateCheck(
   const sh = book?.sheets.find((x) => x.name === b.sheet);
   if (!sh) return { b, need: null };
   const h = locateHeader(kind, sh, b);
-  const nb = stampHeads(kind, sh, refitCols(kind, sh, h === b.header ? b : { ...b, header: h }));
+  const nb = stampHeads(kind, sh, refitCols(kind, sh, movedBinding(kind, sh, b, h)));
   return { b: nb, need: remapNeed(kind, sh, nb) };
 }
 
@@ -749,14 +747,7 @@ async function applyKind(
     const tidy = tidyOf(kind, b, ws, sheet, s.settings.lists);
     if (fresh) tidy.titles = [];
     const tidied = tidyText(tidy);
-    const res = {
-      added: plan.added,
-      changed: plan.changed,
-      cleared: plan.cleared,
-      foreign: plan.foreign,
-      notFound: plan.notFound,
-      warn: plan.warn,
-    };
+    const res = resultOf(plan);
     const keep = {
       keys: plan.keys,
       psnap: plan.psnap,
@@ -877,7 +868,9 @@ async function applyKind(
         const st = ws.style(ref(x.r, x.c - 1));
         if (st != null) ws.setStyle(ref(x.r, x.c), st);
       }
-    for (const x of plan.sets) await put(x.r, x.c, x.v, data);
+    // file of another unit: the writes go through the safe writer, only inside the day cells
+    if (kind === 'duties' && b.unit && plan.sets.length) res.warn = await putUnitSets(wb, b, sheet, plan);
+    else for (const x of plan.sets) await put(x.r, x.c, x.v, data);
     // νέο Δυναμολόγιο: τα σύνολα θαλάμων κάτω από τον πίνακα και το φύλλο ΘΑΛΑΜΟΙ (αν δεν υπάρχει ήδη)
     if (fresh && plan.extra?.length) {
       const head = await wb.tableStyle('head', L);

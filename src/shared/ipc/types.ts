@@ -181,6 +181,7 @@ export interface SourceStatus {
   hold?: string; // does not write by itself until a new read or «Ενημέρωση Excel» (and why)
   month?: string; // duty check: the month of the sheet
   remap?: string; // neither reads nor writes by itself: the columns are not found with certainty (and why)
+  dutyNeeds?: number; // duty check of another unit: codes the app does not know yet («Αντιστοίχιση…»)
 }
 export interface WritePreview {
   ok: true;

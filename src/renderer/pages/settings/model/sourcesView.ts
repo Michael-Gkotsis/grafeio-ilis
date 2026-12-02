@@ -16,6 +16,7 @@ import {
 } from '../../../../shared/sources';
 import { HK } from '../../../../shared/unit';
 import type { SourceBook } from '../../../../shared/api';
+import { pickDuties } from '../../../../core/excel-in/dutyGrid';
 import { addDays } from '../../../../shared/dates';
 import { KIND_NAME, type AppState, type DutyKind, type Settings } from '../../../../shared/domain';
 import { postBy } from '../../../../shared/rules';
@@ -44,9 +45,10 @@ export const prevMonth = (today: string): string => addDays(today.slice(0, 8) + 
  * @returns the best table the recognition found (writes on, only what is valid from today), else a default binding
  */
 export function bindingForPick(kind: ListKind, r: SourceBook): SourceBinding {
-  const best = bestFor(kind, r.sheets);
+  const best = kind === 'duties' ? pickDuties(r.sheets) : bestFor(kind, r.sheets);
+  const unit = !!(best && 'unit' in best && best.unit); // the file of another unit: its own grid and codes
   return best
-    ? { file: r.file, sheet: best.sheet, header: best.header, cols: best.cols, write: true, scope: 'active' }
+    ? { file: r.file, sheet: best.sheet, header: best.header, cols: best.cols, write: true, scope: 'active', ...(unit ? { unit } : {}) }
     : defaultBinding(kind, r.file, r.sheets[0]?.name);
 }
 

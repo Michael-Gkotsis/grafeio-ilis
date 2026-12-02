@@ -35,7 +35,8 @@ export const emptyChoices = (): Choices => ({ cols: {}, rows: {}, words: {} });
 // What «Δημιουργία» adds to the app's own settings (commands.ts adaptTpl)
 export type TplCreate =
   | { k: 'hkRow'; name: string; grp: 'off' | 'nco'; after?: string; ranks?: string[] }
-  | { k: 'leaveKind'; name: string; col: string };
+  | { k: 'leaveKind'; name: string; col: string }
+  | { k: 'service'; name: string }; // duty check: a new service (inactive, kind «other», with its own column in the capabilities); in the profile its post is «@new:name»
 
 // ------------------------------------------------------------------ names on screen
 const CALC: Record<string, string> = {

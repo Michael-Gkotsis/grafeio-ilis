@@ -107,7 +107,18 @@ export function SheetImportDialog({ list, book, b, onClose }: SheetImportDialogP
       <Unmatched rows={res.sp.unmatched} choices={choices} setChoices={setChoices} />
       {res.duties && (
         <>
-          <DutyAliases codes={res.duties.unknown} />
+          {b.unit ? (
+            res.duties.unknown.length > 0 && (
+              <Alert tone="warn">
+                <span>
+                  Το αρχείο έχει {res.duties.unknown.length} κωδικούς που η εφαρμογή δεν ξέρει και δεν τους διαβάζει.
+                  Πάτα «Αντιστοίχιση…» στη γραμμή του αρχείου για να δείξεις τι σημαίνουν.
+                </span>
+              </Alert>
+            )
+          ) : (
+            <DutyAliases codes={res.duties.unknown} />
+          )}
           <DutyDays p={res.duties} />
         </>
       )}

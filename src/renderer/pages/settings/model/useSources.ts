@@ -15,6 +15,7 @@ import { SHEET_KINDS, bindingForPick, bindingMoved, newFileText } from './source
 export type Layer =
   | { kind: 'match'; book: SourceBook }
   | { kind: 'map'; list: ListKind; book: SourceBook; b: SourceBinding; back?: Layer }
+  | { kind: 'dutymap'; book: SourceBook; b: SourceBinding }
   | { kind: 'import'; list: StatusKind; book: SourceBook; b: SourceBinding }
   | { kind: 'sheet'; list: ListKind; book: SourceBook; b: SourceBinding }
   | { kind: 'people'; pv: ImportPreview }
@@ -43,8 +44,12 @@ async function pickFile(env: Env, kind: ListKind | null) {
       toast({ text: r.error });
       return;
     }
-    if (kind) setLayer({ kind: 'map', list: kind, book: r, b: bindingForPick(kind, r) });
-    else setLayer({ kind: 'match', book: r });
+    if (!kind) setLayer({ kind: 'match', book: r });
+    else {
+      const b = bindingForPick(kind, r);
+      // the file of another unit (its own grid): «Αντιστοίχιση…» opens at once, where its own codes are set
+      setLayer(kind === 'duties' && b.unit ? { kind: 'dutymap', book: r, b } : { kind: 'map', list: kind, book: r, b });
+    }
   } finally {
     setBusy('');
   }
@@ -59,6 +64,17 @@ async function editBinding(env: Env, kind: ListKind) {
     return;
   }
   setLayer({ kind: 'map', list: kind, book: r, b: r.binding || sources[kind]! });
+}
+
+/** «Αντιστοίχιση…» of the duty check: open the mapping of the codes with the binding as it is now. */
+async function mapDuties(env: Env) {
+  const { toast, setLayer, sources } = env;
+  const r = await window.api.srcRead('duties');
+  if (!r.ok) {
+    toast({ text: r.error });
+    return;
+  }
+  setLayer({ kind: 'dutymap', book: r, b: r.binding || sources.duties! });
 }
 
 /**
@@ -150,6 +166,7 @@ export function useSources() {
     saving,
     pick: (kind: ListKind | null) => pickFile(env, kind),
     edit: (kind: ListKind) => editBinding(env, kind),
+    mapDuties: () => mapDuties(env),
     read: (kind: ListKind, fresh?: SourceBinding, book?: SourceBook) => readSource(env, kind, fresh, book),
     // a separate file asks first for its name (optional); a sheet in the Δυναμολόγιο is made at once
     newFile: (kind: ListKind) => {
