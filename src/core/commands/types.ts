@@ -72,7 +72,24 @@ export type Command =
   | { t: 'setCadreDuties'; add: Omit<CadreDuty, 'id'>[]; del: string[]; text: string; seats?: { date: ISODate; k: string; cid: string }[] }
   | { t: 'setCadreDutyOf'; cid: string; person: CadreDutyPerson | null }
   // Register of weapons and material (core/assets): id = a real record, or base = the virtual row (from the people list) that becomes a record with the first change
-  | { t: 'saveAsset'; asset: Omit<Asset, 'id'> & { id?: string }; date: ISODate }
+  | {
+      t: 'saveAsset';
+      asset: Omit<Asset, 'id'> & { id?: string };
+      date: ISODate;
+      /** The type written in the form («+ Νέος τύπος…») also joins the types of the category. */
+      addType?: boolean;
+      /** From the form «Αλλαγή»: the type, rack and seat of a main weapon are written in the people list too. */
+      syncPrimary?: boolean;
+    }
+  | {
+      t: 'assetBulk';
+      items: { id: string; base?: Asset }[];
+      op:
+        | { k: 'holder'; holder: AssetHolder | null }
+        | { k: 'maint'; note?: string }
+        | { k: 'state'; state: 'ok' | 'repair' | 'writeoff' | 'immobile'; why?: string };
+      date: ISODate;
+    }
   | { t: 'assetMaint'; id: string; base?: Asset; date: ISODate; note?: string; km?: number }
   | { t: 'assetState'; id: string; base?: Asset; state: 'ok' | 'repair' | 'writeoff' | 'immobile'; why?: string; date: ISODate }
   // Vehicles (core/assets/vehicles.ts): fuel (litres + km), kilometres, driver

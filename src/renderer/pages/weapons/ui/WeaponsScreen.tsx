@@ -17,7 +17,7 @@ import { HK } from '../../../../shared/unit';
 import { useWeapons } from '../model/useWeapons';
 import { askDialog } from './AskDialog';
 import { MovesView } from './MovesView';
-import { MitrooView } from './mitroo/MitrooView';
+import { RegistryView } from './registry/RegistryView';
 import { bulkBar, filtersBar, reasonStrip } from './WeaponFilters';
 import { weaponTable } from './WeaponTable';
 import { pickBar, weaponToolbar } from './WeaponToolbar';
@@ -27,6 +27,20 @@ export function WeaponsScreen() {
   const s = useWeapons();
   const { nav, date, today, tomorrow, xl, exportXl, tab, armedN, secN, total, outN, awayN, info, pm, hp } = s;
   const { outFor, setOutFor, outReason, setLastReason, setSel, setOnlySel, inFor, setInFor } = s;
+  const tabs = (
+    <Tabs
+      value={tab}
+      onChange={(v: string) => nav.set({ wtab: v })}
+      items={[
+        { value: 'weapons', label: 'Όπλα ανά άτομο (' + (armedN + secN) + ')' },
+        { value: 'moves', label: 'Κινήσεις' + (outN ? ' · εκτός ' + outN : '') },
+        { value: 'mitroo', label: 'Μητρώο όπλων' },
+        { value: 'yliko', label: 'Υλικό' },
+      ]}
+    />
+  );
+  // Μητρώο όπλων και Υλικό: their own one-line head, with the tabs inside (ui/registry/)
+  if (tab === 'mitroo' || tab === 'yliko') return <RegistryView mode={tab === 'yliko' ? 'material' : 'weapon'} tabs={tabs} />;
   return (
     <div>
       <PageHeader
@@ -72,20 +86,8 @@ export function WeaponsScreen() {
           <SigsMenu form="weapons" date={date} label="ο Οπλισμός" disabled={xl} headId={hp.headId} go={exportXl} />
         </div>
       </PageHeader>
-      <div style={{ marginBottom: '12px' }}>
-        <Tabs
-          value={tab}
-          onChange={(v: string) => nav.set({ wtab: v })}
-          items={[
-            { value: 'weapons', label: 'Όπλα (' + (armedN + secN) + ')' },
-            { value: 'moves', label: 'Κινήσεις' + (outN ? ' · εκτός ' + outN : '') },
-            { value: 'mitroo', label: 'Μητρώο' },
-          ]}
-        />
-      </div>
-      {tab === 'mitroo' ? (
-        <MitrooView />
-      ) : tab === 'moves' ? (
+      <div style={{ marginBottom: '12px' }}>{tabs}</div>
+      {tab === 'moves' ? (
         <MovesView date={date} info={info} pm={pm} outN={outN} />
       ) : (
         <Fragment>

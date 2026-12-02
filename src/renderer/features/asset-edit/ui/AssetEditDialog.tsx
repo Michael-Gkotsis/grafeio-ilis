@@ -1,16 +1,17 @@
-// The dialog «Νέο είδος στο μητρώο» / «Αλλαγή» of a weapon or material.
-// Purpose: `AssetEditDialog` edits the data of one record (category, type, number, place, maintenance, extra fields)
-//   and saves it with `saveAsset`; it can also delete the record.
+// The dialog «Νέο όπλο» / «Νέο υλικό» / «Αλλαγή» of a weapon or material.
+// Purpose: `AssetEditDialog` edits the data of one record (category, type, number, place, maintenance, accessories, extra
+//   fields) and saves it with `saveAsset` (a new type joins the list of the category; the type, rack and seat of a main
+//   weapon follow into the people list); it can also delete the record.
 // Does NOT: change the holder or the state (their own dialogs do) or block a doubled number (it only warns).
-// Owner layer: renderer/features/asset-edit. Why: ported from main (screens/assets.ts AssetEditDialog, #346).
-// Covering test: test/screens-assets.test.ts, test/assets.test.ts.
+// Owner layer: renderer/features/asset-edit. Why: ported from main (screens/assets.ts AssetEditDialog, #346, #382).
+// Covering test: test/screens-assets.test.ts, test/assets.test.ts, test/oplismos-redesign.test.ts.
 import { useState } from 'react';
-import { holderText, sameNo, type AssetRow } from '../../../../core/assets/assets';
+import { catOf, holderText, sameNo, type AssetRow } from '../../../../core/assets/assets';
 import type { Asset, AssetCfg } from '../../../../core/model/assets';
 import { missingOf } from '../../../shared/lib/missingOf';
 import { useStore } from '../../../shared/model';
 import { Button, Dialog } from '../../../shared/ui';
-import { assetOf, formOf, type AssetForm } from '../model/assetEditForm';
+import { assetOf, formOf, startCat, type AssetForm } from '../model/assetEditForm';
 import { assetName } from '../model/assetForm';
 import { useAssetDo } from '../model/useAssetDo';
 import { AssetFields } from './AssetFields';
@@ -21,32 +22,37 @@ export interface AssetEditDialogProps {
   all: AssetRow[];
   cfg: AssetCfg;
   defCat: string;
+  /** What a new item is: a weapon or material (the tab the user is on). */
+  mode: 'weapon' | 'material';
   onClose: () => void;
   onSaved: (key: string) => void;
 }
 
 /** The dialog. `row` empty = a new record. */
-export function AssetEditDialog({ row, all, cfg, defCat, onClose, onSaved }: AssetEditDialogProps) {
+export function AssetEditDialog({ row, all, cfg, defCat, mode, onClose, onSaved }: AssetEditDialogProps) {
   const { state, today } = useStore();
   const doIt = useAssetDo();
   const isNew = !row;
   const a0 = row?.a;
-  const first =
-    cfg.cats.find((c) => c.id === defCat && c.kind !== 'vehicle')?.id ||
-    cfg.cats.find((c) => c.kind !== 'vehicle')?.id ||
-    '';
+  // new: the kind of the tab the user is on; a change: the kind of the category of the item
+  const kind: string = a0 ? catOf(cfg, a0.cat)?.kind || 'weapon' : mode;
+  const first = startCat(cfg, defCat, kind);
   const [f, setF] = useState<AssetForm>(() => formOf(a0, first));
+  const [newT, setNewT] = useState(false);
+  const [accTouched, setAccTouched] = useState(false);
+  const weapon = (catOf(cfg, f.cat)?.kind || kind) === 'weapon';
   const set = <K extends keyof AssetForm>(k: K, v: AssetForm[K]) => setF((x) => ({ ...x, [k]: v }));
   const dups = f.no.trim()
     ? sameNo(all, { key: row?.key || '', a: { ...(a0 || ({} as Asset)), cat: f.cat } }, f.no)
     : [];
   const dupHolders = dups.map((x) => holderText(state, x.a.holder));
-  const dupNames = dupHolders.join(', ');
-  const dirty = JSON.stringify(f) !== JSON.stringify(formOf(a0, first)) || (isNew && !!f.no);
+  const dirty = JSON.stringify(f) !== JSON.stringify(formOf(a0, first)) || (isNew && !!f.no) || newT;
+  const canSave = !!f.cat && (weapon ? !!f.no.trim() : !!f.no.trim() || !!f.type.trim());
   const save = async () => {
     const msg = (isNew ? 'Νέο: ' : 'Αλλαγή: ') + [f.type, f.no].filter(Boolean).join(' ');
-    const warn = dups.length ? 'ο ίδιος αριθμός υπάρχει και σε ' + dupNames + '.' : undefined;
-    const ok = await doIt({ t: 'saveAsset', asset: assetOf(f, row), date: today }, msg, warn, onClose);
+    const warn = dups.length ? 'ο ίδιος αριθμός υπάρχει και σε ' + dupHolders.join(', ') + '.' : undefined;
+    const asset = assetOf(f, row, accTouched);
+    const ok = await doIt({ t: 'saveAsset', asset, date: today, addType: newT && !!f.type.trim(), syncPrimary: true }, msg, warn, onClose);
     if (ok && row) onSaved(row.key);
   };
   const drop = async () => {
@@ -55,7 +61,7 @@ export function AssetEditDialog({ row, all, cfg, defCat, onClose, onSaved }: Ass
   };
   return (
     <Dialog
-      title={isNew ? 'Νέο είδος στο μητρώο' : 'Αλλαγή · ' + assetName(a0!)}
+      title={isNew ? (weapon ? 'Νέο όπλο' : 'Νέο υλικό') : 'Αλλαγή · ' + assetName(a0!)}
       onClose={onClose}
       size="lg"
       dirty={dirty}
@@ -74,9 +80,9 @@ export function AssetEditDialog({ row, all, cfg, defCat, onClose, onSaved }: Ass
             </Button>
           )}
           <Button
-            disabled={!f.no.trim() || !f.cat}
+            disabled={!canSave}
             why={missingOf([
-              ['Αριθμός', f.no.trim()],
+              [weapon ? 'Αριθμός όπλου' : 'Σειριακός ή είδος', weapon ? f.no.trim() : f.no.trim() || f.type.trim()],
               ['Κατηγορία', f.cat],
             ])}
             onClick={save}
@@ -86,7 +92,17 @@ export function AssetEditDialog({ row, all, cfg, defCat, onClose, onSaved }: Ass
         </>
       }
     >
-      <AssetFields f={f} cfg={cfg} row={row} dupHolders={dupHolders} set={set} />
+      <AssetFields
+        f={f}
+        cfg={cfg}
+        row={row}
+        kind={kind}
+        dupHolders={dupHolders}
+        newT={newT}
+        setNewT={setNewT}
+        set={set}
+        touchAccs={() => setAccTouched(true)}
+      />
     </Dialog>
   );
 }

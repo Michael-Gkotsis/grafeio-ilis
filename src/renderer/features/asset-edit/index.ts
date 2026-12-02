@@ -5,8 +5,8 @@
 // Covering test: test/screens-assets.test.ts.
 export { AssetEditDialog } from './ui/AssetEditDialog';
 export { AssignDialog } from './ui/AssignDialog';
-export { MaintDialog, StateDialog, type RowDialogProps, type StateMode } from './ui/MaintDialog';
+export { MaintDialog, StateDialog, type OneRowProps, type RowDialogProps, type StateMode } from './ui/MaintDialog';
 export { DriverDialog, FuelDialog, KmDialog, VehicleMaintDialog, VehicleStateDialog } from './ui/VehicleDialogs';
 export { VehicleEditDialog } from './ui/VehicleEditDialog';
-export { assetName, numOr } from './model/assetForm';
+export { accsOf, assetName, numOr } from './model/assetForm';
 export { assetRef, useAssetDo, type AssetDo } from './model/useAssetDo';
