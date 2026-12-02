@@ -15,6 +15,7 @@ import type { AppState } from '../model/state';
 import { fitDeprivations } from '../statuses/punish';
 import type { Command, Ctx, Result } from './types';
 import { stampMoves } from './stamp';
+import { syncLinked } from '../cadre/seatLink';
 import { syncAssets } from './syncAssets';
 import { HANDLERS } from './handlers';
 import { installHandlers, run } from './run';
@@ -42,6 +43,10 @@ installHandlers(HANDLERS);
  */
 export function apply(s: AppState, c: Command, ctx: Ctx): Result {
   const r = run(s, c, ctx);
-  const state = syncAssets(s, fitDeprivations(noPending(stampMoves(s, r.state, c, ctx.today))), ctx);
+  const state = syncAssets(
+    s,
+    syncLinked(s, fitDeprivations(noPending(stampMoves(s, r.state, c, ctx.today))), () => ctx.newId()),
+    ctx,
+  );
   return state === r.state ? r : { ...r, state, files: r.files.includes('Ποινές') ? r.files : [...r.files, 'Ποινές'] };
 }

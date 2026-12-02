@@ -22,6 +22,7 @@ import { dutyCfgOf, isOff, live, personOf, runsOn } from './dutyCfg';
 import { dutyIndex, monthLimit } from './dutyCount';
 import { duByDay } from './dutyView';
 import { daysOfMonth, monthIndex, shiftMonth, type MonthIndex } from './plan';
+import { linkedSvc } from './seatLink';
 
 /** A post of a «Μόνο στελέχη» service that got a member: written into the duties of the soldiers like a pick by hand. */
 export interface SeatFill {
@@ -257,6 +258,11 @@ export function autoFill(
   const co = cadreOnlyOf(s.settings);
   const seatsBy = new Map<string, { k: string; svc: CadreService }[]>();
   for (const [k, v] of co) seatsBy.set(v.group, [...(seatsBy.get(v.group) || []), { k, svc: seatService(cfg, v) }]);
+  const linkedBy = new Map<string, string[]>();
+  for (const k of co.keys()) {
+    const sv = linkedSvc(s.settings, k);
+    if (sv) linkedBy.set(sv.id, [...(linkedBy.get(sv.id) || []), k]);
+  }
   const first = opts.only ? Number(opts.only.slice(8)) : 1;
   const last = opts.only ? first : index.days.length;
   for (let i = first; i <= last; i++) {
@@ -267,7 +273,10 @@ export function autoFill(
     r.today = d;
     for (const g of cfg.groups) {
       for (const v of opts.seatsOnly ? [] : g.services.filter((v) => runsOn(v, d))) {
-        const missing = v.perDay - (by.get(d + '|' + v.id)?.length || 0);
+        // a «Μόνο στελέχη» post tied to this service is one of its places (the pass over the posts fills it); posts that already have an entry (via) count already
+        const have = by.get(d + '|' + v.id) || [];
+        const lk = (linkedBy.get(v.id) || []).filter((k) => !have.some((x) => x.via === k)).length;
+        const missing = v.perDay - have.length - lk;
         for (let slot = 0; slot < missing; slot++) {
           const t = takePlace(r, groups.get(g.id) || [], v, d, i - 1, h);
           if (!t) {

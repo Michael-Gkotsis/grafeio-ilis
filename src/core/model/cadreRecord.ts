@@ -134,7 +134,10 @@ export interface CadreDutyPerson {
   no24?: { until?: ISODate; why?: string };
   noDow?: number[];
 }
-/** One duty of the schedule: member `cid` does service `svc` on `date`. `auto`: put by the auto-fill. */
+/**
+ * One duty of the schedule: member `cid` does service `svc` on `date`. `auto`: put by the auto-fill. `via`: the key of the
+ * «Μόνο στελέχη» post tied to this service: one side writes and deletes the other (core/cadre/seatLink.ts `syncLinked`).
+ */
 export interface CadreDuty {
   id: string;
   date: ISODate;
@@ -142,6 +145,7 @@ export interface CadreDuty {
   cid: string;
   auto?: boolean;
   why?: string;
+  via?: string;
 }
 /**
  * Cadre statuses = the columns of the «ΗΚΑΙ» (Michael, 17/10: «οι καταστάσεις τους να αφορούν τις καταστάσεις της

@@ -76,7 +76,7 @@ export function WhoField({ form, id }: { form: BlockFormState; id: string }) {
           </div>
           <div className="field" style={{ flex: '1 1 220px' }}>
             <label className="field__label" htmlFor={id + '-a'}>
-              Μετρά ως υπηρεσία
+              Αντιστοιχεί στην υπηρεσία στελεχών
             </label>
             <Select
               id={id + '-a'}
@@ -96,7 +96,9 @@ export function WhoField({ form, id }: { form: BlockFormState; id: string }) {
       {f.who === 'cadre' && (
         <span className="field__help">
           Η «Αυτόματη συμπλήρωση» βάζει εδώ μόνο στελέχη της ομάδας, με τα όρια, την ανάπαυση, τις άδειες και τους
-          περιορισμούς τους από τις «Υπηρεσίες στελεχών». Μετρά μαζί με το πρόγραμμά τους.
+          περιορισμούς τους από τις «Υπηρεσίες στελεχών». Η σχέση είναι αμφίδρομη: όποιον βάλεις εδώ μπαίνει στο πρόγραμμα
+          στελεχών με αυτή την υπηρεσία, και όποιον βάλεις στην υπηρεσία στο πρόγραμμα στελεχών γεμίζει εδώ τη θέση. Αν
+          σβήσεις από τη μία πλευρά, σβήνει και από την άλλη.
         </span>
       )}
       {f.who === 'cadre' && cfg.groups.length === 0 && <NoGroups />}

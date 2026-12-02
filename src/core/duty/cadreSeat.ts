@@ -20,7 +20,7 @@ const DOW_LOW = ['κυριακή', 'δευτέρα', 'τρίτη', 'τετάρτ
 export function rosterSameDay(s: AppState, date: ISODate, pid: number): string | null {
   const cd = pid < 0 ? cadreOf(s, pid) : undefined;
   if (!cd) return null;
-  const same = (s.cadreDuties || []).filter((x) => x.cid === cd.id && x.date === date);
+  const same = (s.cadreDuties || []).filter((x) => x.cid === cd.id && x.date === date && !x.via); // via = the same post, already counted in the posts
   if (!same.length) return null;
   const svcs = (s.settings.cadreDuty?.groups || []).flatMap((g) => g.services || []);
   return (

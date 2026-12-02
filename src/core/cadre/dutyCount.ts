@@ -12,13 +12,13 @@ import type { Cadre, CadreDuty, CadreService } from '../model/cadreRecord';
 import type { Settings } from '../model/settings';
 import { KIND_NAME } from '../model/duty';
 import type { AppState } from '../model/state';
-import { cadreOnlyOf } from '../duty/cadreOnly';
 import { dutyStats, type DutyStat } from '../duty/dutyStats';
 import { isHol } from '../duty/holidays';
 import { postBy } from '../duty/posts';
 import { carryOf } from './dutyAvail';
 import { catOf, dutyCfgOf, personOf } from './dutyCfg';
 import { daysOfMonth, monthOf, shiftMonth } from './plan';
+import { linkedSvc } from './seatLink';
 
 /**
  * The duties of one member on one day: the schedule, and the posts of the soldiers (`seat`). `seat.svc` is the service of the
@@ -32,18 +32,6 @@ export interface DayDuty {
 type DutyIdx = Map<string, Map<ISODate, DayDuty>>;
 const idxCache = new WeakMap<Map<number, DutyStat>, { duties?: CadreDuty[]; cl: Cadre[]; set: Settings; idx: DutyIdx }>();
 const NO_DUTIES: CadreDuty[] = [];
-/** The service that a post «Μόνο στελέχη» counts as («Μετρά ως υπηρεσία», else the first of the group); nothing for other posts. */
-function seatService(st: Settings): (k: string) => CadreService | undefined {
-  const co = cadreOnlyOf(st);
-  if (!co.size) return () => undefined;
-  const cfg = dutyCfgOf(st);
-  return (k) => {
-    const o = k && co.get(k);
-    if (!o) return undefined;
-    const g = cfg.groups.find((x) => x.id === o.group);
-    return g?.services.find((x) => x.id === o.as) || g?.services[0];
-  };
-}
 /** Index cid → day → duties. Rebuilt only when the duty log, the schedule or the list changes. */
 export function dutyIndex(s: AppState): DutyIdx {
   const st = dutyStats(s);
@@ -63,11 +51,13 @@ export function dutyIndex(s: AppState): DutyIdx {
     }
     return x;
   };
-  const svcOf = seatService(s.settings);
+  const svcOf = (k: string) => linkedSvc(s.settings, k);
+  for (const x of s.cadreDuties || NO_DUTIES) day(x.cid, x.date).roster.push(x);
   for (const c of s.cadreList || []) {
     if (c.pid == null) continue;
     for (const e of st.get(c.pid)?.log || []) {
       const svc = svcOf(e.k);
+      if (svc && day(c.id, e.d).roster.some((r) => r.via === e.k)) continue; // the schedule entry of the same post counts it
       day(c.id, e.d).seat.push({
         k: e.k,
         label: (e.k && postBy(s, e.k)?.label) || (KIND_NAME as Record<string, string>)[e.kind] || e.kind,
@@ -75,7 +65,6 @@ export function dutyIndex(s: AppState): DutyIdx {
       });
     }
   }
-  for (const x of s.cadreDuties || NO_DUTIES) day(x.cid, x.date).roster.push(x);
   idxCache.set(st, { duties: s.cadreDuties, cl: s.cadreList, set: s.settings, idx });
   return idx;
 }
