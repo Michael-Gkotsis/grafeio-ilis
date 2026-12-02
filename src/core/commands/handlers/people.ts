@@ -32,6 +32,10 @@ export function handleUpdatePerson(s: AppState, c: CommandOf<'updatePerson'>, ct
   const mx = Math.floor(Number(person.monthMax));
   if (mx > 0) person.monthMax = mx;
   else delete person.monthMax;
+  // own limit of duties (Michael, 24/11): an integer from 1, otherwise the general limit of the rules applies
+  const dx = Math.floor(Number(person.dutyMax));
+  if (dx >= 1) person.dutyMax = dx;
+  else delete person.dutyMax;
   // out of strength from the card (4/11): the note becomes «Εκτός δύναμης: <reason>», like those who came from the
   // ΕΚΤΟΣ ΔΥΝΑΜΗΣ sheet, so that it is written in the ΕΚΤΟΣ ΔΥΝΑΜΗΣ sheet and does not return to strength with the next
   // roster import (mergeRow). Back in strength: only the word goes, the reason stays in the note.

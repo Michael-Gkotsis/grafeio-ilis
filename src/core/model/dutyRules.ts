@@ -29,6 +29,9 @@ export interface Rules {
   outRooms: Record<number, number[]>; // Κ-16: weekday → rooms that go out
   // «Αυστηρά Άοπλοι»: the unarmed first in the kitchen, then 2nd-3rd, then 1st-4th number; sentries only armed
   strictUnarmed?: boolean;
+  // limit of duties per soldier (Michael, 24/11): 1..999, counted in total or per month; missing = no limit
+  dutyMax?: number;
+  dutyMaxPer?: 'all' | 'month';
   // the order of «Αυστηρά Άοπλοι» (Michael, 1/11): 'mg' kitchen, 'mid' 2nd-3rd number, 'edge' 1st-4th number, 'b:' + id
   // of the user's own unarmed duty; missing = ['mg', 'mid', 'edge']
   strictOrder?: string[];

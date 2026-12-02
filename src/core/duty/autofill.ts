@@ -7,8 +7,10 @@
 // Covering tests: test/fill-repair.test.ts, test/duty-fuzz.test.ts, test/golden-outputs.test.ts.
 import { dm, type ISODate } from '../lib/dates';
 import { balanceNums, fillAfterHoliday, repair, secondPass, strictTopUp } from './autofillRepair';
+import { fillOverLimit, limitPlan, type OverMap, withoutOver } from './autofillLimit';
 import { alreadyOn, guardUnavailable } from './dutyCheck';
 import { dutyIndexOf, monthBlock } from './dutyIndex';
+import { withLimitGate } from './dutyLimit';
 import { fairMap } from './fairness';
 import { isHol } from './holidays';
 import { activePeople, dutyPool, personMap } from './indexes';
@@ -40,7 +42,9 @@ export function fillDay(
   date: ISODate,
   rooms?: readonly number[] | null,
 ): { guards: Guards; n: number; empty: string[]; warn: string[] } {
-  return duringAutoFill(() => fillOne(s, date, rooms));
+  // the limit of duties (Michael 24/11): who reached it stays out while somebody else exists
+  const { over, counts } = limitPlan(s, date);
+  return duringAutoFill(() => withLimitGate(date, counts, () => fillOne(s, date, rooms, over)));
 }
 
 /**
@@ -50,7 +54,8 @@ export function fillDay(
 function fillOne(
   s: AppState,
   date: ISODate,
-  rooms?: readonly number[] | null,
+  rooms: readonly number[] | null | undefined,
+  over: OverMap,
 ): { guards: Guards; n: number; empty: string[]; warn: string[] } {
   const g: Record<string, number> = { ...(s.guards[date] || {}) };
   // its own copy of the calendar, where only the day changes (not a new copy of the whole year for every post)
@@ -63,7 +68,8 @@ function fillOne(
   // ΕΠΟΠ/ΟΒΑ: by hand only (unless he is the permanent Λ/Υ or Δ/Υ)
   const pool = dutyPool(s);
   const fair = fairMap(s, pool, date);
-  const people = rooms?.length ? pool.filter((p) => p.room != null && rooms.includes(p.room)) : pool;
+  const pool0 = rooms?.length ? pool.filter((p) => p.room != null && rooms.includes(p.room)) : pool;
+  const people = withoutOver(pool0, over);
   // the index of the baseline is shared (not a copy for each total); a copy only for the ones who enter today
   const idx = new Map(dutyIndexOf(s));
   let n = 0;
@@ -115,10 +121,12 @@ function fillOne(
       : 0;
   n += nHol;
   const holWarn = nHol ? [holText(date, nHol)] : [];
+  const lim = fillOverLimit(s, date, g, mine, order, pool0, over, fair, idx, fixed, strict, mark);
+  n += lim.n;
   // unit mode: a 2nd duty for someone who already has one today, only for posts left empty (all got one first)
   if (twoMode(s) !== 'never')
     n += duringSecondPass(() => secondPass(s, date, g, mine, order, people, fair, idx, fixed, strict, mark));
-  const { empty, warn } = emptyAndWarn(s, date, g, mine, order, skNone, [...fixedWarn, ...holWarn]);
+  const { empty, warn } = emptyAndWarn(s, date, g, mine, order, skNone, [...fixedWarn, ...holWarn, ...lim.warn]);
   return { guards: { ...s.guards, [date]: g }, n, empty, warn };
 }
 

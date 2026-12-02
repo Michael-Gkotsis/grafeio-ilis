@@ -50,6 +50,7 @@ export interface Person {
   rack?: string; // slot in the weapon rack (e.g. Ε6)
   wpos?: string; // «Θέση» of the weapon (Michael, 18/10: a column in «Οπλισμός»), free text in capitals
   monthMax?: number; // ΕΠΟΠ/ΟΒΑ: at most this many duties a month (rules.ts monthBlock); set by hand only
+  dutyMax?: number; // own limit of duties of a soldier (Michael, 24/11): replaces the general limit of the rules; set by hand only
   cid?: string; // cadre member in a duty seat (rules.ts cadreSeat): not in the strength sheet
   offDays?: number[]; // weekdays without duty (0 = Sunday … 6 = Saturday), permanent until changed
   skips?: Skip[]; // one-off exclusions from duties with dates (Υπηρεσίες › Εξαιρέσεις), in date order

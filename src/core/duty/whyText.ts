@@ -9,6 +9,7 @@ import { daysBetween, dm, type ISODate } from '../lib/dates';
 import { allBlocks, dutyType } from './capability';
 import { ruleBlock } from './dutyCheck';
 import { limited, monthDuties, seatlessOn } from './dutyIndex';
+import { limitWhy, skippedForLimit } from './dutyLimit';
 import { type Fair, fairCompare, fairKey, fairMap, fairOf } from './fairness';
 import { dutyAhead } from './holdBack';
 import { isHol } from './holidays';
@@ -38,7 +39,7 @@ export function whyAll(s: AppState, date: ISODate): Record<string, string> {
   const keys = Object.keys(g);
   if (!keys.length) return {};
   const fair = fairMap(s, dutyPool(s), date);
-  const a = { ...fairAvg(s, date, fair), fair };
+  const a = { ...fairAvg(s, date, fair), fair, skipped: skippedForLimit(s, date) };
   const out: Record<string, string> = {};
   for (const k of keys) out[k] = whyText(s, date, k, a);
   return out;
@@ -95,7 +96,7 @@ export function whyText(
   s: AppState,
   date: ISODate,
   k: string,
-  avgs?: { hol: number; total: number; fair?: Map<number, Fair> },
+  avgs?: { hol: number; total: number; fair?: Map<number, Fair>; skipped?: number },
 ): string {
   const pid = (s.guards[date] || {})[k];
   const post = postBy(s, k);
@@ -130,6 +131,7 @@ export function whyText(
     );
   }
   if (f.avg) parts.push('νέος: από μ.ό.');
+  parts.push(...limitWhy(s, date, pid, avgs?.skipped));
   const two = secondDuty(s, date, pid, k);
   if (two) parts.push('⚠ ' + two);
   const ah = isFixed(s, pid, k) ? null : dutyAhead(s, date, pid);

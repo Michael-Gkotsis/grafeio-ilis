@@ -11,6 +11,7 @@ import { noDutyOf } from '../../../../shared/cadrePlan';
 import { cadreSeat, dutyStats, monthTxt } from '../../../../shared/rules';
 import { dutyCfgOf, monthLimit, personOf } from '../../../../shared/cadreDuty';
 import { seatTxt } from '../../../../shared/weapons';
+import { dutyLimitInfo } from '../../../../core/duty/dutyLimit';
 
 const lastDuty = (s: AppState, pid: number) => dutyStats(s).get(pid)?.last || null;
 
@@ -78,7 +79,9 @@ export function cadreSheetView(state: AppState, c: Cadre, today: ISODate, lvYear
     ]),
   ].sort();
   const noDuty = noDutyOf(state, c.id);
-  return { lists, next, past, ng, rem, month, both, wtxt, leaveYears, noDuty, dutyOfText };
+  // «N από ΟΡΙΟ»: one monthly limit for the posts of the soldiers (Michael 24/11)
+  const lim = c.active && c.pid != null ? dutyLimitInfo(state, today, cadreSeat(c), true) : null;
+  return { lists, next, past, ng, rem, month, both, wtxt, leaveYears, noDuty, dutyOfText, lim };
 }
 
 /** What `cadreSheetView` returns. */
