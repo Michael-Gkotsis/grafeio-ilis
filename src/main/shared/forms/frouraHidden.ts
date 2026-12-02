@@ -135,7 +135,7 @@ export async function dropHiddenBlocks(
   blocks: BlockDef[],
   down: (r: number) => number,
 ): Promise<DropOut> {
-  const hidden = blocks.filter((b) => b.hidden);
+  const hidden = blocks.filter((b) => b.hidden && !b.keep); // keep: an inactive duty that stays on the form, unwritten
   if (!hidden.length) return NONE;
   const merges = ws.merges();
   const vals = await wb.values(name, 600, 40);

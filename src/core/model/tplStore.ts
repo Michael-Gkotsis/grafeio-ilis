@@ -74,13 +74,22 @@ export interface DutyProfile {
  *   posts  (services) «word of the file#N» → blk:<service> | post:<seat> | st:<state> (a list of people: ΑΠΕΣΠΑΣΜΕΝΟΙ, ΝΟΣΟΚΟΜΕΙΟ, Ε.Υ…) | ignore   (N = the Nth time the word appears)
  *   cols   role of a column → column (0-based); for outs with the prefix «o.» (outs) or «l.» (leaves)
  *   who    (rooms) sheet → who goes in: '' everyone with a room, else the name of the squadron/company
+ *   show   (services) «word of the file#N» → keep (the block shows on the form but is not filled) | remove (the block is not on the form that comes out); the rest is filled as usual
+ *   add    (services) duties of the app that the unit's file lacks and that go into the form that comes out: value «blk:<duty>» or «st:<state>» (a list of people), after = «word#N» of the block they follow ('' = at the end), like = «word#N» of the block whose look they copy
  */
+export interface ListAdd {
+  value: string;
+  after: string;
+  like: string;
+}
 export interface ListProfile {
   sheet: string;
   posts?: Record<string, string>;
   cols?: Record<string, number>;
   who?: Record<string, string>;
   sheets?: string[];
+  show?: Record<string, 'keep' | 'remove'>;
+  add?: ListAdd[];
 }
 /** The role the user gave to a sheet of another unit's roster file (the master sheet is `RosterProfile.sheet`). */
 export type RosterRole = 'abs' | 'pres' | 'summary' | 'skip';
@@ -230,12 +239,25 @@ function cleanLst(x: Record<string, unknown>): ListProfile {
         Object.entries(x.cols).filter(([, v]) => typeof v === 'number' && Number.isInteger(v) && v >= 0),
       ) as Record<string, number>)
     : {};
+  const show = isObj(x.show)
+    ? (Object.fromEntries(Object.entries(x.show).filter(([, v]) => v === 'keep' || v === 'remove')) as Record<string, 'keep' | 'remove'>)
+    : {};
+  const add: ListAdd[] = Array.isArray(x.add)
+    ? x.add
+        .filter(
+          (a): a is Record<string, unknown> =>
+            isObj(a) && typeof a.value === 'string' && /^(blk|st):./.test(a.value) && typeof a.after === 'string' && typeof a.like === 'string' && a.like !== '',
+        )
+        .map((a) => ({ value: a.value as string, after: a.after as string, like: a.like as string }))
+    : [];
   return {
     sheet: x.sheet as string,
     ...(Object.keys(posts).length ? { posts } : {}),
     ...(Object.keys(cols).length ? { cols } : {}),
     ...(Object.keys(who).length ? { who } : {}),
     ...(Array.isArray(x.sheets) ? { sheets: x.sheets.filter(str) } : {}),
+    ...(Object.keys(show).length ? { show } : {}),
+    ...(add.length ? { add } : {}),
   };
 }
 

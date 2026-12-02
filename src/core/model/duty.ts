@@ -86,6 +86,8 @@ export interface BlockDef {
   posts: PostDef[];
   custom?: boolean;
   hidden?: boolean;
+  // keep (Michael 24/11): an inactive duty (hidden) that STAYS on the form: not in the schedule, its block shows empty (without keep, an inactive duty leaves the form)
+  keep?: boolean;
   shift?: ShiftDef | null;
   armWeapon?: 'own' | 'post';
   hkCol?: string;

@@ -8,12 +8,12 @@
 //   state in main, so what it shows is what the save would do.
 // Covering test: test/unit-lists.test.ts (`listTry`); the dialog is driven by hand.
 import { useEffect, useState } from 'react';
-import type { ListModel, ListReq, ListTryRes } from '../../../../core/excel-in/listMap';
-import { profilesOf } from '../../../../core/model/tplStore';
+import type { ListModel, ListTryRes } from '../../../../core/excel-in/listMap';
+import { profilesOf, type ListAdd } from '../../../../core/model/tplStore';
 import type { FormKind } from '../../../../shared/sources';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
-import { finalCols, finalPosts, roomsOn, saveCommands, type Step } from './listNow';
+import { listReq, saveCommands, type Step } from './listNow';
 import { useListEdits } from './useListEdits';
 
 /** The hook of the dialog. `onSaved` runs after a successful save, before the dialog closes. */
@@ -50,14 +50,7 @@ export function useListMap(
   }, []);
   const kind = form === 'outs' ? 'outs' : 'services';
   const prev = profilesOf(state.settings).find((p) => p.kind === kind && p.lst) ?? null;
-  const req = (): ListReq => ({
-    ...(file ? { file } : {}),
-    ...(model ? { sheet: model.sheet } : {}),
-    posts: finalPosts(prev, e),
-    creates: Object.values(e.creates).map((name) => ({ name })),
-    cols: finalCols(prev, e),
-    rooms: roomsOn(model, e),
-  });
+  const req = () => listReq(file, model, prev, e);
   const runTrial = async () => {
     const r = await window.api.listTry(form, req());
     if ('error' in r) toast({ text: r.error });
@@ -91,6 +84,10 @@ export function useListMap(
     goStep,
     setPost: ed.setPost,
     setCreate: ed.setCreate,
+    setShow: ed.setShow,
+    addSvc: (a: ListAdd) => ed.addSvc(a, model?.svc?.adds ?? []),
+    dropAdd: (value: string) => ed.dropAdd(value, model?.svc?.adds ?? []),
+    skipSvc: ed.skipSvc,
     setCol: ed.setCol,
     setRoom: ed.setRoom,
     save,

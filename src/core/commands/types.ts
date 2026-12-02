@@ -222,7 +222,7 @@ export type Command =
       cadreGroup?: string;
       cadreAs?: string;
     }
-  | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon'>> }
+  | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon' | 'keep'>> }
   | { t: 'autofillRange'; dates: ISODate[]; rooms?: number[] }
   | { t: 'swapPosts'; date: ISODate; a: string; b: string; force?: string }
   | {

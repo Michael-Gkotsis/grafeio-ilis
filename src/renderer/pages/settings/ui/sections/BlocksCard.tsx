@@ -25,6 +25,28 @@ import { useBlocks } from '../../model/useBlocks';
 
 type BlocksModel = ReturnType<typeof useBlocks>;
 
+/** «Να μένει στο έντυπο» of an inactive duty: its block stays on the form, empty (Michael 24/11). */
+function keepBox(m: BlocksModel, b: BlockDef) {
+  const { run, phase } = m;
+  return (
+    <label
+      className="ui-checkrow"
+      data-tip="Η ανενεργή υπηρεσία δεν μπαίνει στο πρόγραμμα, αλλά το μπλοκ της μένει στο έντυπο (άγραφο, χωρίς ονόματα). Ξετσέκαρε για να φεύγει από το έντυπο."
+    >
+      <input
+        type="checkbox"
+        className="ui-check"
+        aria-label={'Να μένει στο έντυπο: ' + b.name}
+        checked={!!b.keep}
+        onChange={(e: ChangeEvent<HTMLInputElement>) =>
+          run({ t: 'setBlock', phase, id: b.id, patch: { keep: e.target.checked } })
+        }
+      />
+      {' Να μένει στο έντυπο'}
+    </label>
+  );
+}
+
 /** One service: its summary, the «Ενεργή» and «Ένοπλη» checkboxes, the weapon select, «↑» and «Επεξεργασία». */
 function blockRow(m: BlocksModel, b: BlockDef) {
   const { run, phase, setEd } = m;
@@ -60,6 +82,7 @@ function blockRow(m: BlocksModel, b: BlockDef) {
         />
         {' Ενεργή'}
       </label>
+      {b.hidden && !ly && keepBox(m, b)}
       <label className="ui-checkrow" data-tip={armedTip(b)}>
         <input
           type="checkbox"

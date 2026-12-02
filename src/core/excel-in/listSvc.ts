@@ -137,12 +137,13 @@ export function detectSvc(sh: SheetModel, o: { lex?: Lexicon; cols?: Record<stri
 }
 
 // ---- which posts the app has
-export interface SvcTarget { value: string; label: string; kind: string; groups: Post[][]; posts: Post[] }
-/** The services of the form (the inactive ones not) and Λ/Υ, Δ/Υ as single posts. */
+export interface SvcTarget { value: string; label: string; kind: string; groups: Post[][]; posts: Post[]; kept?: boolean }   // kept: an inactive duty that stays on the form (BlockDef.keep): the block is matched but not filled
+/** The services of the form (the inactive ones only when they stay on the form) and Λ/Υ, Δ/Υ as single posts. */
 export function svcTargets(s: AppState, posts: Post[], phase?: string): SvcTarget[] {
   const out: SvcTarget[] = [];
-  for (const b of blocksOf(s.settings, phase).filter(x => !x.hidden && x.kind !== 'ly')) {
-    const ps = posts.filter(p => p.block === b.id); if (!ps.length) continue;
+  for (const b of blocksOf(s.settings, phase).filter(x => (!x.hidden || x.keep) && x.kind !== 'ly')) {
+    const ps = posts.filter(p => p.block === b.id);
+    if (!ps.length) { if (b.hidden && b.keep) out.push({ value: 'blk:' + b.id, label: b.name, kind: b.kind, groups: [], posts: [], kept: true }); continue; }
     out.push({ value: 'blk:' + b.id, label: b.name, kind: b.kind, groups: blockGroups(ps).map(gp => gp.map(x => ps.find(p => p.k === x.k)!)), posts: ps });
   }
   for (const k of ['ly', 'dy']) { const p = posts.find(x => x.k === k); if (p) out.push({ value: 'post:' + k, label: k === 'ly' ? 'Λ/Υ' : 'Δ/Υ', kind: 'ly', groups: [[p]], posts: [p] }); }
@@ -180,6 +181,8 @@ const STATE_WORDS: [string, RegExp, RegExp][] = [
   ['st:ADIK', /^(ΑΓΝΟΟΥΜΕΝΟΙ|ΑΔΙΚΑΙΟΛΟΓΗΤΗ ΑΠΟΥΣΙΑ|ΛΙΠΟΤΑΚΤΕΣ)$/, /ΑΓΝΟΟΥΜ|ΑΔΙΚΑΙΟΛΟΓΗΤ|ΛΙΠΟΤΑΚΤ/],
   ['st:ABS', /^(ΑΠΟΝΤΕΣ|ΑΠΟΝΤΕΣ ΑΔΕΙΕΣ|ΑΠΟΥΣΙΕΣ)$/, /ΑΠΟΝΤ/]
 ];
+/** The word written on the form when a new state list goes in (the STATE_WORDS recognise it again as «sure»). */
+export const STATE_FILE_WORD: Record<string, string> = { 'st:APS': 'ΑΠΕΣΠΑΣΜΕΝΟΙ', 'st:NOS': 'ΝΟΣΟΚΟΜΕΙΟ', 'st:EY': 'Ε.Υ', 'st:EA': 'Ε.Α', 'st:EO': 'Ε.Ο', 'st:STEP': 'ΣΤΕΠ', 'st:PUN': 'ΤΙΜΩΡΗΜΕΝΟΙ', 'st:LEAVE': 'ΑΔΕΙΟΥΧΟΙ', 'st:SICK': 'ΑΝΑΡΡΩΤΙΚΕΣ', 'st:ADIK': 'ΑΓΝΟΟΥΜΕΝΟΙ', 'st:ABS': 'ΑΠΟΝΤΕΣ' };
 const stateLabel = (v: string): string => STATE_TARGETS.find(x => x.value === v)?.label || '';
 /** Who is in this state on day `d`: soldiers (not cadre), not those who come back by the start of the duties (as the ΑΠΟΝΤΕΣ of the ΦΡΟΥΡΑ). */
 export function stateWho(s: AppState, d: ISODate, value: string): Person[] {
@@ -213,12 +216,12 @@ export function matchSvc(det: SvcSheet, targets: SvcTarget[], profile: ListProfi
     const ly = /^(Λ\/Υ|ΛΥ|ΛΟΧΙΑΣ ΥΠΗΡΕΣΙΑΣ)$/.test(k), dy = /^(Δ\/Υ|ΔΥ|ΔΕΚΑΝΕΑΣ ΥΠΗΡΕΣΙΑΣ)$/.test(k);
     if (ly || dy) { const t = targets.find(x => x.value === 'post:' + (ly ? 'ly' : 'dy')); if (t) { value = t.value; sure = 'sure'; why = ''; } }
     else {
-      const exact = targets.find(x => nk(x.label).replace(/\s*\/\s*/g, '/') === k && !x.value.startsWith('post:'));
+      const exact = targets.find(x => nk(x.label).replace(/[^\p{L}\d/ ]/gu, ' ').replace(/\s+/g, ' ').trim().replace(/\s*\/\s*/g, '/') === k && !x.value.startsWith('post:'));   // the same normalisation as the key of the block (accents, brackets)
       if (exact && (labelCount.get(b.key) || 1) === 1) { value = exact.value; sure = 'sure'; why = ''; }
       else {
         const kw = KIND_WORDS.find(([, strict, loose]) => strict.test(k) || loose.test(k));
         if (kw) {
-          const cands = targets.filter(x => x.kind === kw[0] && x.value.startsWith('blk:'));
+          const cands = targets.filter(x => x.kind === kw[0] && x.value.startsWith('blk:') && !x.kept);
           const i = kindSeen.get(kw[0]) || 0; kindSeen.set(kw[0], i + 1);
           const t = cands[Math.min(i, cands.length - 1)];
           if (t) {
@@ -236,7 +239,7 @@ export function matchSvc(det: SvcSheet, targets: SvcTarget[], profile: ListProfi
     // the same block of the app is not «sure» for two words of the file
     if (value) { const n = (taken.get(value) || 0) + 1; taken.set(value, n); if (n > 1 && sure === 'sure') { sure = 'suggest'; why = 'Την ίδια υπηρεσία της εφαρμογής την έδειξε ήδη άλλη λέξη του αρχείου.'; } }
     // fewer or more numbers than the app has: not enough for «sure»
-    if (value && sure === 'sure') { const t = targets.find(x => x.value === value); if (t && t.groups.length !== b.groups.length) { sure = 'suggest'; why = 'Το αρχείο έχει ' + b.groups.length + ' νούμερα, η εφαρμογή ' + t.groups.length + '.'; } }
+    if (value && sure === 'sure') { const t = targets.find(x => x.value === value); if (t && !t.kept && t.groups.length !== b.groups.length) { sure = 'suggest'; why = 'Το αρχείο έχει ' + b.groups.length + ' νούμερα, η εφαρμογή ' + t.groups.length + '.'; } }
     out.push({ block: b, value, sure, why, labelKey: key });
   }
   return out;

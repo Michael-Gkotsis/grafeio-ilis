@@ -144,6 +144,28 @@ export function growFormula(f: string, sheet: string, own: boolean, from: number
   return out === plain ? f : out.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 /**
+ * Makes ranges that start at row `from` start at row `to` instead: when rows are put in or taken out at the start of a list,
+ * Excel leaves the start at the old first item.
+ * @param own  true when the formula lives in sheet `sheet` (references without a sheet name count too)
+ * @returns the formula, the same string when nothing changed
+ */
+export function pullFormula(f: string, sheet: string, own: boolean, from: number, to: number): string {
+  const name = sheet.toLowerCase();
+  const plain = unesc(f);
+  const out = plain
+    .split(/("(?:[^"]|"")*")/)
+    .map((part, i) =>
+      i % 2
+        ? part
+        : part.replace(REF_RE, (m, q: string | undefined, a: string, b: string | undefined) => {
+            if (!b || (q ? sheetOf(q) !== name : !own)) return m;
+            return splitRef(a).r === from ? (q || '') + a.replace(/\d+$/, String(to)) + ':' + b : m;
+          }),
+    )
+    .join('');
+  return out === plain ? f : out.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+/**
  * Applies `shiftFormula` to every `<f>` of a cell and shifts the `ref` range of shared / array formulas (own sheet
  * only).
  * @param inner  the inner XML of a `<c>`

@@ -9,7 +9,9 @@
 import { useState } from 'react';
 import type { ListModel, SvcBlockView } from '../../../../core/excel-in/listMap';
 import { Alert, Badge, Button, Select, type ValueEvent } from '../../../shared/ui';
-import { TONE, nowOf, type Edits } from '../model/listNow';
+import type { ListAdd } from '../../../../core/model/tplStore';
+import { TONE, nowOf, showOf, type Edits } from '../model/listNow';
+import { AddsPanel } from './AddsPanel';
 
 /** Props of `PostsStep`. */
 export interface PostsStepProps {
@@ -17,6 +19,10 @@ export interface PostsStepProps {
   e: Edits;
   setPost(b: SvcBlockView, v: string): void;
   setCreate(b: SvcBlockView, name: string): void;
+  setShow(b: SvcBlockView, v: '' | 'keep' | 'remove'): void;
+  addSvc(a: ListAdd): void;
+  dropAdd(value: string): void;
+  skipSvc(value: string): void;
 }
 interface RowProps extends PostsStepProps {
   b: SvcBlockView;
@@ -43,8 +49,30 @@ function NewService({ b, onMake }: { b: SvcBlockView; onMake(name: string): void
   );
 }
 
+/** What happens to the block in the form that comes out: it shows and is filled, it only shows, or it is deleted. */
+function ShowSelect({ b, e, setShow }: Pick<RowProps, 'b' | 'e' | 'setShow'>) {
+  return (
+    <div className="tm__acts" style={{ margin: '0 12px 6px', alignItems: 'center' }}>
+      <label className="muted" htmlFor={'sh-' + b.labelKey}>
+        <small>Στο έντυπο που βγαίνει:</small>
+      </label>
+      <Select
+        id={'sh-' + b.labelKey}
+        className="ui-input"
+        style={{ maxWidth: '260px' }}
+        value={showOf(b, e)}
+        onChange={(ev: ValueEvent) => setShow(b, ev.target.value as '' | 'keep' | 'remove')}
+      >
+        <option value="">Φαίνεται και γεμίζει</option>
+        <option value="keep">Φαίνεται, δεν γεμίζει (ανενεργό)</option>
+        <option value="remove">Δεν υπάρχει στο έντυπο (σβήνεται)</option>
+      </Select>
+    </div>
+  );
+}
+
 /** One block of the file: the service it is, the badge and the buttons. */
-function BlockRow({ b, model, e, setPost, setCreate }: RowProps) {
+function BlockRow({ b, model, e, setPost, setCreate, setShow }: RowProps) {
   const [open, setOpen] = useState(false);
   const now = nowOf(b, e);
   const badge = TONE[now.state] || TONE.unknown;
@@ -82,6 +110,7 @@ function BlockRow({ b, model, e, setPost, setCreate }: RowProps) {
         </Select>
         <Badge tone={badge.tone}>{badge.label}</Badge>
       </div>
+      <ShowSelect b={b} e={e} setShow={setShow} />
       {b.why && (now.state === 'suggest' || now.state === 'unknown') && (
         <div className="tm__acts" style={{ margin: '0 12px 6px' }}>
           <small className="muted">{b.why}</small>
@@ -154,6 +183,7 @@ export function PostsStep(p: PostsStepProps) {
       </div>
       <Part title="Να τις δεις" list={need} p={p} />
       <Part title="Έτοιμες" list={done} p={p} />
+      <AddsPanel model={p.model} e={p.e} addSvc={p.addSvc} dropAdd={p.dropAdd} skipSvc={p.skipSvc} />
       {!blocks.length && <p className="note">Δεν βρέθηκαν θέσεις κάτω από την επικεφαλίδα.</p>}
     </div>
   );
