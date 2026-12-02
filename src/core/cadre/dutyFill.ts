@@ -1,0 +1,232 @@
+// The auto-fill of the month for the duties of the cadre (phase 3b).
+//
+// Purpose: `autoFill` fills ONLY the empty places of the schedule of a month, day by day, and says what it put, what stays
+//   empty and who got «+1». Candidate = a member of the group of the service who passes ALL restrictions (same rules as
+//   `eligibility`, without the hard reasons). First pass: only people under their limit (with the carry); second pass: up to
+//   limit + extra («+1 if needed»); else the place stays empty. Order of choice: fewer duties in the month (and soldier posts)
+//   → on a weekend or holiday: fewer of them in the last 3 months and nobody who did one the week before → longest since the
+//   last duty → the order of the hierarchy. Deterministic.
+// Does NOT: touch an existing duty (by hand or automatic), the posts of the soldiers or the auto-fill of the soldiers; it
+//   writes nothing (the screen sends one command, so one undo).
+// Owner layer: core/cadre (pure: no fs, no Electron, no React).
+// Why: main #345 (Michael, 17/11, a sergeant's proposal). Indexes are built once per run, so 60 members × 31 days stay fast
+//   on the Atom.
+// Covering test: test/cadre-duty-fill.test.ts.
+import { addDays, weekday, type ISODate } from '../lib/dates';
+import type { Cadre, CadreDuty, CadreDutyPerson, CadreService } from '../model/cadreRecord';
+import type { AppState } from '../model/state';
+import { isHol } from '../duty/holidays';
+import { cadreStatusOn, orderedCadre } from './cadre';
+import { dutyCfgOf, isOff, live, personOf, runsOn } from './dutyCfg';
+import { dutyIndex, monthLimit } from './dutyCount';
+import { duByDay } from './dutyView';
+import { daysOfMonth, monthIndex, shiftMonth, type MonthIndex } from './plan';
+
+/** The result of the auto-fill: `add` the duties to write, `empty` the places nobody could take, `extra` the «+1». */
+export interface AutoFillResult {
+  add: Omit<CadreDuty, 'id'>[];
+  empty: { date: ISODate; svc: string }[];
+  extra: { cid: string; date: ISODate }[];
+}
+
+/** What the run knows about one member: his count, his limit and the last day he served. */
+interface FillMember {
+  c: Cadre;
+  p: CadreDutyPerson;
+  done: number;
+  hol: number;
+  hol3: number | null;
+  lim: number;
+  extra: number;
+  last: ISODate | '';
+}
+
+/** The state of one run. */
+interface FillRun {
+  s: AppState;
+  ym: string;
+  rest: number;
+  index: MonthIndex;
+  order: Map<string, number>;
+  duties: ReturnType<typeof dutyIndex>;
+  picked: Map<string, Set<ISODate>>;
+  members: Map<string, FillMember>;
+  holMemo: Map<ISODate, boolean>;
+  today: ISODate;
+}
+
+const busy = (r: FillRun, cid: string, d: ISODate): boolean => {
+  const x = r.duties.get(cid)?.get(d);
+  return !!(x && (x.roster.length || x.seat.length)) || !!r.picked.get(cid)?.has(d);
+};
+
+const holiday = (r: FillRun, d: ISODate): boolean => {
+  let v = r.holMemo.get(d);
+  if (v === undefined) {
+    v = isHol(r.s.settings, d);
+    r.holMemo.set(d, v);
+  }
+  return v;
+};
+
+/** The member's data, made the first time he is looked at. `last` is searched back up to 60 days from `today`. */
+function memberOf(r: FillRun, c: Cadre): FillMember {
+  let x = r.members.get(c.id);
+  if (x) return x;
+  const l = monthLimit(r.s, c, r.ym);
+  let last: ISODate | '' = '';
+  for (let k = 1; k <= 60 && !last; k++) if (busy(r, c.id, addDays(r.today, -k))) last = addDays(r.today, -k);
+  x = { c, p: personOf(r.s, c.id), done: l.done, hol: l.hol, hol3: null, lim: l.effBase, extra: l.extra, last };
+  r.members.set(c.id, x);
+  return x;
+}
+
+/** Duties on weekends and holidays in the 3 months before, plus the ones of this month. */
+function holidays3(r: FillRun, x: FillMember): number {
+  if (x.hol3 == null) {
+    let n = 0;
+    const m = r.duties.get(x.c.id);
+    if (m)
+      for (let k = 1; k <= 3; k++) {
+        const pm = shiftMonth(r.ym, -k);
+        for (let i = 1; i <= daysOfMonth(pm); i++) {
+          const d = pm + '-' + String(i).padStart(2, '0');
+          const e = m.get(d);
+          if (e && holiday(r, d)) n += e.roster.length + e.seat.length;
+        }
+      }
+    x.hol3 = n;
+  }
+  return x.hol3 + x.hol;
+}
+
+/** Did he serve on a weekend or holiday in the 7 days before `d`? */
+const recentHoliday = (r: FillRun, cid: string, d: ISODate): boolean => {
+  for (let k = 1; k <= 7; k++) {
+    const e = addDays(d, -k);
+    if (holiday(r, e) && busy(r, cid, e)) return true;
+  }
+  return false;
+};
+
+/** Order of choice: negative when `a` goes before `b`. `h`: the day counts as weekend or holiday (fair holidays on). */
+function compare(r: FillRun, a: FillMember, b: FillMember, h: boolean, d: ISODate): number {
+  if (a.done !== b.done) return a.done - b.done;
+  if (h) {
+    const x = holidays3(r, a);
+    const y = holidays3(r, b);
+    if (x !== y) return x - y;
+    const p = recentHoliday(r, a.c.id, d);
+    const q = recentHoliday(r, b.c.id, d);
+    if (p !== q) return p ? 1 : -1;
+  }
+  if (a.last !== b.last) return a.last < b.last ? -1 : 1;
+  return (r.order.get(a.c.id) ?? 0) - (r.order.get(b.c.id) ?? 0);
+}
+
+/** A restriction of the person stops him doing service `v` on day `d`. */
+const restricted = (p: CadreDutyPerson, v: CadreService, d: ISODate): boolean =>
+  !!(
+    p.noDow?.includes(weekday(d)) ||
+    (p.none && live(p.none, d)) ||
+    (p.only && live(p.only, d) && !p.only.services.includes(v.id)) ||
+    (p.no24 && live(p.no24, d) && v.h24)
+  );
+
+/** Is he free on day number `i` (0-based) of the month: no «does not want», no status except «Υπηρεσία», no other duty, rested? */
+function free(r: FillRun, x: FillMember, d: ISODate, i: number): boolean {
+  const id = x.c.id;
+  if (r.index.noDuty.get(id)?.[i] || busy(r, id, d)) return false;
+  if (r.index.cells.get(id)?.[i]) {
+    const sa = cadreStatusOn(r.s, id, d);
+    if (sa && sa.col !== 'yp') return false;
+  }
+  for (let k = 1; k <= r.rest; k++) if (busy(r, id, addDays(d, -k)) || busy(r, id, addDays(d, k))) return false;
+  return true;
+}
+
+/** The best of `ok` that is under `max(x)`, or undefined. */
+function best(r: FillRun, ok: FillMember[], max: (x: FillMember) => number, h: boolean, d: ISODate) {
+  return ok.reduce<FillMember | undefined>(
+    (b, x) => (x.done < max(x) && (!b || compare(r, x, b, h, d) < 0) ? x : b),
+    undefined,
+  );
+}
+
+/** Takes one place of service `v` on day `d` (day number `i`); returns the member, or undefined when nobody can. */
+function takePlace(r: FillRun, mem: Cadre[], v: CadreService, d: ISODate, i: number, h: boolean) {
+  const ok = mem
+    .filter((c) => !(v.offOnly && !isOff(r.s, c)))
+    .map((c) => memberOf(r, c))
+    .filter((x) => !restricted(x.p, v, d) && free(r, x, d, i));
+  const under = best(r, ok, (x) => x.lim, h, d);
+  if (under) return { x: under, plus: false };
+  const over = best(r, ok, (x) => x.lim + x.extra, h, d);
+  return over ? { x: over, plus: true } : undefined;
+}
+
+/** The members of every group, in the order of the hierarchy. */
+function groupMembers(s: AppState, people: Cadre[]): Map<string, Cadre[]> {
+  const out = new Map<string, Cadre[]>();
+  for (const c of people) {
+    const g = personOf(s, c.id).group;
+    if (!g) continue;
+    const l = out.get(g);
+    if (l) l.push(c);
+    else out.set(g, [c]);
+  }
+  return out;
+}
+
+/**
+ * Fills the empty places of the duties of the cadre for month `ym`. `opts.fairHol` overrides the setting «Δίκαιες ΣΚ/αργίες».
+ * Same data gives the same result. Existing duties are never touched.
+ * @see test/cadre-duty-fill.test.ts
+ */
+export function autoFill(s: AppState, ym: string, opts: { fairHol?: boolean } = {}): AutoFillResult {
+  const cfg = dutyCfgOf(s.settings);
+  const fairHol = opts.fairHol ?? cfg.fairHol;
+  const people = orderedCadre(s.cadreList || []).filter((c) => c.active);
+  const index = monthIndex(s, ym);
+  const r: FillRun = {
+    s,
+    ym,
+    rest: cfg.rest,
+    index,
+    order: new Map(people.map((c, i) => [c.id, i])),
+    duties: dutyIndex(s),
+    picked: new Map(),
+    members: new Map(),
+    holMemo: new Map(),
+    today: ym + '-01',
+  };
+  const by = duByDay(s, ym);
+  const groups = groupMembers(s, people);
+  const out: AutoFillResult = { add: [], empty: [], extra: [] };
+  for (let i = 1; i <= index.days.length; i++) {
+    const d = ym + '-' + String(i).padStart(2, '0');
+    const h = fairHol && holiday(r, d);
+    // the «last duty» of everybody moves to the day before when he served on it
+    if (i > 1) for (const x of r.members.values()) if (busy(r, x.c.id, addDays(d, -1))) x.last = addDays(d, -1);
+    r.today = d;
+    for (const g of cfg.groups)
+      for (const v of g.services.filter((v) => runsOn(v, d))) {
+        const missing = v.perDay - (by.get(d + '|' + v.id)?.length || 0);
+        for (let slot = 0; slot < missing; slot++) {
+          const t = takePlace(r, groups.get(g.id) || [], v, d, i - 1, h);
+          if (!t) {
+            out.empty.push({ date: d, svc: v.id });
+            continue;
+          }
+          out.add.push({ date: d, svc: v.id, cid: t.x.c.id, auto: true });
+          if (t.plus) out.extra.push({ cid: t.x.c.id, date: d });
+          t.x.done++;
+          if (holiday(r, d)) t.x.hol++;
+          const ps = r.picked.get(t.x.c.id) || new Set<ISODate>();
+          ps.add(d);
+          r.picked.set(t.x.c.id, ps);
+        }
+      }
+  }
+  return out;
+}

@@ -63,7 +63,8 @@ export interface WorkerFns {
   ) => ReturnType<typeof previewReport>;
   zipHash: (...a: Parameters<typeof zipHash>) => ReturnType<typeof zipHash>;
   valuesHash: (...a: Parameters<typeof valuesHash>) => ReturnType<typeof valuesHash>;
-  readBook: (...a: Parameters<typeof readBook>) => ReturnType<typeof readBook>;
+  // the converters of the 4th argument of `readBook` are functions: they never cross the wire
+  readBook: (...a: [file: string, maxRows?: number, maxCols?: number]) => ReturnType<typeof readBook>;
   writeGroup: (...a: DropState<Parameters<typeof writeGroup>>) => ReturnType<typeof writeGroup>;
   /** `ym` is `YYYY-MM`. Runs `excel.dutyCheck(state, ym)`; ExcelJS is loaded in the worker on first use only. */
   dutyCheck: (ym: Parameters<typeof dutyCheck>[1]) => ReturnType<typeof dutyCheck>;

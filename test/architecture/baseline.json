@@ -12,7 +12,7 @@
     "src/main/shared/db/store.ts": 412,
     "src/main/shared/excel/xlsx/sheet.ts": 692,
     "src/main/shared/excel/xlsx/workbook.ts": 1330,
-    "src/main/sources.ts": 979,
+    "src/main/sources.ts": 977,
     "src/main/updater.ts": 478,
     "src/renderer/guideText.ts": 994,
     "src/renderer/screens/guard.ts": 500,

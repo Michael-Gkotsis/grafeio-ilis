@@ -14,6 +14,7 @@ import type { AppState } from '../model/state';
 import { dutyStats, type DutyStat } from '../duty/dutyStats';
 import { isHol } from '../duty/holidays';
 import { postBy } from '../duty/posts';
+import { carryOf } from './dutyAvail';
 import { catOf, dutyCfgOf, personOf } from './dutyCfg';
 import { daysOfMonth, monthOf, shiftMonth } from './plan';
 
@@ -132,9 +133,9 @@ export function monthLimit(s: AppState, c: Cadre, ym: string, exclude?: string):
     const pm = shiftMonth(ym, -1);
     if (planned.has(pm)) {
       const prev = monthCount(s, c.id, pm);
-      if (inPlan(s, c, pm, prev.roster)) carry = base - prev.done;
+      if (inPlan(s, c, pm, prev.roster)) carry = carryOf(s, c, pm, base, prev.done);
     }
   }
-  const nextCarry = cfg.carry && planned.has(ym) && inPlan(s, c, ym, cnt.roster) ? base - cnt.done : 0;
+  const nextCarry = cfg.carry && planned.has(ym) && inPlan(s, c, ym, cnt.roster) ? carryOf(s, c, ym, base, cnt.done) : 0;
   return { ...cnt, cat: catOf(s, c), base, effBase: Math.max(0, base + carry), extra, carry, nextCarry };
 }

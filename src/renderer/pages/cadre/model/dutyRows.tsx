@@ -111,10 +111,14 @@ function personTails(lim: ReturnType<typeof monthLimit>, lt: string, ym: string)
     <span
       key="c"
       className={lim.nextCarry < 0 ? 'mg-neg' : lim.nextCarry > 0 ? 'mg-pos' : undefined}
-      data-tip={lim.nextCarry ? 'Μεταφέρεται στον επόμενο μήνα (όριο ' + (lim.base + lim.nextCarry) + ')' : undefined}
+      data-tip={
+        lim.nextCarry
+          ? carryText(ym, lim.nextCarry) + ' · Μεταφέρεται στον επόμενο μήνα (όριο ' + (lim.base + lim.nextCarry) + ')'
+          : undefined
+      }
       data-tip-side="left"
     >
-      {carryText(ym, lim.nextCarry)}
+      {lim.nextCarry ? (lim.nextCarry > 0 ? '+' : '−') + Math.abs(lim.nextCarry) : '—'}
     </span>,
   ];
 }
