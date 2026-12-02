@@ -5,8 +5,8 @@
 //   a category the form has no section for: it is counted and reported, not put in another section
 // Lines that do not fit the rows of a section continue on a copy of the template's own continuation sheet («ΕΠΕΚΤΑΣΗ ΣΕΛΙΔΑΣ»), if it has one, else they are reported.
 import type { Workbook } from './xlsx';
-import { cellStyleOf, colName, splitRef, type XlValue } from './xlsx';
-import { mapHkBack } from './tplmap';
+import { cellStyleOf, colName, splitRef, toSerial, type XlValue } from './xlsx';
+import { mapHkBack, type HkBack } from './tplmap';
 import { textPx } from './textfit';
 import type { PlannedWrite } from './safeWrite';
 import type { SheetModel } from '../shared/sheetModel';
@@ -21,7 +21,8 @@ import { hkWho } from '../shared/punish';
 import { postBy, seatMap } from '../shared/rules';
 import { rankTxt } from '../shared/ranks';
 import { hkOffText } from '../shared/cadre';
-import { hkaiVeh } from '../core/assets/vehicles';
+import { hkaiVeh, vehHkai, vehRowOf, vehicleRows } from '../core/assets/vehicles';
+import { assetCfgOf, catOf } from '../core/assets/assets';
 import { upper } from '../shared/text';
 import { SEC_NAME, continuationOf, dateIn, formatOf, frontTexts, numLabel, pickBack, slotsOfContinuation, wrapText, type BackForm, type BackFormat, type BackSection, type SecId, type Slot } from '../core/excel-in/backForm';
 import { sigsCustom, sigsFor, sigsSaved, type Sig } from '../shared/sigs';
@@ -83,19 +84,30 @@ const trim = (w: Sheet0, slots: Slot[]) => { if (!slots.length || !styled(w, slo
 const widthOf = (sl: Slot, w: Sheet0) => { let px = 0; for (let c = sl.c; c <= sl.c2; c++) px += Math.floor(w.colWidth(c + 1) * MDW); return Math.max(40, px - 8); };
 
 // ---- title, date and signatures (the blank parts of the template's own lines)
-function frontPart(run: Run, sheets: SheetModel[], front: string, pick: ReturnType<typeof pickBack>, s: AppState, d: ISODate, fmt: BackFormat, o: { sigs?: Sig[] | null }): void {
+function frontPart(run: Run, sheets: SheetModel[], front: string, pick: ReturnType<typeof pickBack>, s: AppState, d: ISODate, fmt: BackFormat, o: { sigs?: Sig[] | null; serial: number }): void {
   const { plan, warnings, rep } = run;
   const sigsIn = o.sigs ?? (sigsCustom(s.settings, 'hkai') ? sigsSaved(s.settings, 'hkai') : null);
   const sigs = sigsIn ? sigsFor(s.settings, sigsIn) : [];
   const texts = new Set<string>([front]); if (pick) texts.add(pick.sheet.name);
-  const sigFound = new Set<string>();
+  const sigFound = new Set<string>(); const frontDates: { r: number; c: number; old: Date }[] = [];
   for (const name of texts) {
     const sh = sheets.find(x => x.name === name)!;
-    const fp = frontTexts(sh, { unit: s.settings.unitName || '', place: s.settings.place || '', d, fmt: fmt.date, sigs });
+    const fp = frontTexts(sh, { unit: s.settings.unitName || '', place: s.settings.place || '', d, fmt: fmt.date, sigs, serial: o.serial });
     for (const w of fp.writes) plan.push({ sheet: w.sheet, r: w.r, c: w.c, value: w.value, exact: true, over: w.over });
     warnings.push(...fp.warnings); for (const t of fp.sigsDone) sigFound.add(t);
     rep.front.title ||= fp.found.title; rep.front.date ||= fp.found.date; rep.front.sigs = Math.max(rep.front.sigs, fp.found.sigs);
+    if (name === front) frontDates.push(...fp.dates);
     if (name === front && !fp.found.title) warnings.push('Δεν βρέθηκε τίτλος «Ημερήσια αναφορά…» στο έντυπο: η ημερομηνία δεν γράφτηκε στον τίτλο');
+  }
+  // the same date in the same place of the other sheets (e.g. a back side with a date in U4 like the front): only a date cell,
+  // not a formula, within a month of the old date of the front
+  if (frontDates.length) for (const x of sheets) {
+    if (x.name === front) continue;
+    for (const f of frontDates) {
+      const v = x.rows[f.r]?.[f.c]; if (!(v instanceof Date) || x.fx.has(f.r + ':' + f.c) || Math.abs(v.getTime() - f.old.getTime()) > 31 * 86400000) continue;
+      if (plan.some(w => w.sheet === x.name && w.r === f.r && w.c === f.c)) continue;
+      plan.push({ sheet: x.name, r: f.r, c: f.c, value: o.serial, exact: true, over: '' });
+    }
   }
   for (const x of sigs) if (x.name && x.title && !sigFound.has(x.title)) warnings.push('Η υπογραφή «' + [x.art, x.title].filter(Boolean).join(' ') + '» δεν βρέθηκε στο έντυπο (ή δεν έχει γραμμή για το όνομα): το όνομα δεν γράφτηκε');
 }
@@ -168,32 +180,68 @@ async function spillToContinuation(run: Run, wb: Workbook, sheets: SheetModel[],
 }
 
 // ---- the left column: officers of the day, guards, vehicles (found by their labels, as the bundled form does)
-async function leftColumn(run: Run, wb: Workbook, form: BackForm, ws: Sheet0, s: AppState, d: ISODate): Promise<void> {
+// on the sheet of the back side; what is not there, on the other sheets of the book (a unit with the ΜΕΤΑΒΟΛΕΣ on the front page and
+// the guards/vehicles on the «Πίσω Όψη», Michael 18/11)
+type Found = { sheet: string; B: HkBack; rows: XlValue[][] };
+async function leftColumn(run: Run, wb: Workbook, sheets: SheetModel[], form: BackForm, s: AppState, d: ISODate): Promise<void> {
   const { plan, warnings } = run;
-  const rows = await wb.values(form.sheet, 400, 40) as XlValue[][];
-  const B = mapHkBack(rows, ws.merges(), s.settings.place);
-  const put = (refS: string | undefined, v: string | number | null, what: string) => {
-    if (!refS) { if (v != null && v !== '') warnings.push('Το έντυπο δεν έχει «' + what + '»: δεν γράφτηκε'); return; }
-    const { r, c } = splitRef(refS); plan.push({ sheet: form.sheet, r: r - 1, c: c - 1, value: v });
+  const found: Found[] = [];
+  for (const name of [form.sheet, ...sheets.map(x => x.name).filter(n => n !== form.sheet)]) {
+    const w = await wb.sheet(name); const rv = await wb.values(name, 400, 40) as XlValue[][];
+    found.push({ sheet: name, B: mapHkBack(rv, w.merges(), s.settings.place), rows: rv });
+  }
+  const at = (k: keyof HkBack) => found.find(x => x.B[k]);
+  const put = (k: keyof HkBack, v: string | number | null, what: string, from = at(k)) => {
+    const refS = from?.B[k];
+    if (!from || !refS) { if (v != null && v !== '') warnings.push('Το έντυπο δεν έχει «' + what + '»: δεν γράφτηκε'); return; }
+    const { r, c } = splitRef(refS); plan.push({ sheet: from.sheet, r: r - 1, c: c - 1, value: v });
   };
-  const off = hkOffText(s, d); if (off) put(B.off, off, 'Αξιωματικοί:');
+  const off = hkOffText(s, d); if (off) put('off', off, 'Αξιωματικοί:');
   const pm = seatMap(s); const og = hkOrgans(s, d); const ly = og.ly != null ? pm.get(og.ly) : undefined, dy = og.dy != null ? pm.get(og.dy) : undefined;
   const who = (p: Person) => [rankTxt(p), p.spec ? '(' + p.spec + ')' : '', fullName(p)].filter(Boolean).join(' ');
-  if (ly) put(B.ly, 'Λ/Υ: ' + who(ly), 'Υπαξιωματικοί:'); if (dy) put(B.dy, 'Δ/Υ: ' + who(dy), 'Υπαξιωματικοί:');
+  if (ly) put('ly', 'Λ/Υ: ' + who(ly), 'Υπαξιωματικοί:'); if (dy) put('dy', 'Δ/Υ: ' + who(dy), 'Υπαξιωματικοί:');
   const g = s.guards[d] || {}; let night = 0, day24 = 0;
   for (const k in g) { const p = postBy(s, k); if (!p) continue; if (p.kind === 'th' || p.kind === 'sk' || p.kind === 'op') night++; else day24++; }
-  if (hkOn(s.settings, 'grd')) { put(B.night, night || null, 'Νυκτοφρουρές'); put(B.day24, day24 || null, '24ώρες'); }
+  if (hkOn(s.settings, 'grd')) { put('night', night || null, 'Νυκτοφρουρές'); put('day24', day24 || null, '24ώρες'); }
   const v = hkaiVeh(s, d);
+  const vf = at('vType');
   if (hkOn(s.settings, 'veh') && v) {
     // the table of the unit has its OWN vehicle types: the numbers go only to the row whose type is the one given, never to another type's row
-    const typeCell = B.vType ? splitRef(B.vType) : null; const have = typeCell ? String(rows[typeCell.r - 1]?.[typeCell.c - 1] ?? '').trim() : '';
-    if (have && v.type && phraseKey(have) !== phraseKey(v.type)) warnings.push('Στον πίνακα οχημάτων η πρώτη γραμμή είναι «' + have + '», όχι «' + v.type + '»: τα οχήματα δεν γράφτηκαν');
-    else if (have && !v.type) warnings.push('Στον πίνακα οχημάτων δεν ξέρω ποιο είδος είναι τα νούμερα: δεν γράφτηκαν');
+    const typeCell = vf ? splitRef(vf.B.vType!) : null; const have = typeCell ? String(vf!.rows[typeCell.r - 1]?.[typeCell.c - 1] ?? '').trim() : '';
+    if (have && v.type && phraseKey(have) !== phraseKey(v.type)) {
+      if (!vehTable(run, sheets, s, d, vf!, typeCell!)) warnings.push('Στον πίνακα οχημάτων η πρώτη γραμμή είναι «' + have + '», όχι «' + v.type + '»: τα οχήματα δεν γράφτηκαν');
+    } else if (have && !v.type) warnings.push('Στον πίνακα οχημάτων δεν ξέρω ποιο είδος είναι τα νούμερα: δεν γράφτηκαν');
     else {
-      if (v.type && !have) put(B.vType, v.type, 'Είδη οχημάτων');
-      for (const [r2, x, w] of [[B.vProv, v.prov, 'Προβλέπονται'], [B.vKin, v.kin, 'Σε κίνηση'], [B.vMaint, v.maint, 'Για συντήρηση'], [B.vDmg, v.dmg, 'Λόγω βλάβης']] as const) put(r2, x ?? null, w + ' (οχήματα)');
+      if (v.type && !have) put('vType', v.type, 'Είδη οχημάτων', vf);
+      for (const [k, x, w] of [['vProv', v.prov, 'Προβλέπονται'], ['vKin', v.kin, 'Σε κίνηση'], ['vMaint', v.maint, 'Για συντήρηση'], ['vDmg', v.dmg, 'Λόγω βλάβης']] as const) put(k, x ?? null, w + ' (οχήματα)', vf);
     }
   }
+}
+
+// A table with one row per kind of the unit («1/4 τόνων», «3/4 τόνων»… «ΣΥΝΟΛΟ»): every vehicle of the register goes to the row of its kind
+// (vehRowOf). Only with «Από το μητρώο οχημάτων»; the numbers typed by hand are one kind and are not shared among rows.
+function vehTable(run: Run, sheets: SheetModel[], s: AppState, d: ISODate, f: Found, tc: { r: number; c: number }): boolean {
+  const { plan, warnings } = run;
+  const labels: { r: number; t: string }[] = []; let total: number | null = null;
+  for (let r = tc.r; r < tc.r + 12; r++) {
+    const t = String(f.rows[r - 1]?.[tc.c - 1] ?? '').replace(/\s+/g, ' ').trim(); if (!t) break;
+    if (/^ΣΥΝΟΛ/.test(upper(t))) { total = r; break; } labels.push({ r, t });
+  }
+  if (labels.length < 2) return false;
+  if (!s.settings.hkai?.vehReg) { warnings.push('Ο πίνακας οχημάτων του εντύπου έχει γραμμή ανά είδος («' + labels.map(x => x.t).join('», «') + '»): γεμίζει μόνο με «Από το μητρώο οχημάτων» (Ρυθμίσεις της ΗΚΑΙ)· δεν γράφτηκε'); return true; }
+  const cfg = assetCfgOf(s.settings); const idx = new Map<string, number | null>(); let none = 0, many = 0;
+  for (const r of vehicleRows(s)) { const i = vehRowOf(r, labels.map(x => x.t), catOf(cfg, r.a.cat)?.name || ''); idx.set(r.key, i); if (i == null) none++; else if (i < 0) many++; }
+  const model = sheets.find(x => x.name === f.sheet); const isF = (r: number, c: number) => !!model?.fx.has((r - 1) + ':' + (c - 1));
+  const cols = (['vProv', 'vKin', 'vMaint', 'vDmg'] as const).map(k => (f.B[k] ? splitRef(f.B[k]!).c : null));
+  const sum = [0, 0, 0, 0];
+  for (const [i, l] of labels.entries()) {
+    const x = vehHkai(s, d, r => idx.get(r.key) === i)!;
+    for (const [j, n] of [x.prov ?? 0, x.kin ?? 0, x.maint ?? 0, x.dmg ?? 0].entries()) { sum[j] += n; const c = cols[j]; if (c != null && !isF(l.r, c)) plan.push({ sheet: f.sheet, r: l.r - 1, c: c - 1, value: n || null }); }
+  }
+  if (total != null) for (const [j, n] of sum.entries()) { const c = cols[j]; if (c != null && !isF(total, c)) plan.push({ sheet: f.sheet, r: total - 1, c: c - 1, value: n }); }
+    if (none) warnings.push((none === 1 ? '1 όχημα δεν ταιριάζει' : none + ' οχήματα δεν ταιριάζουν') + ' σε γραμμή του πίνακα οχημάτων («' + labels.map(x => x.t).join('», «') + '») και δεν μετρήθηκε/αν. Γράψε στον τύπο του οχήματος ή σε ένα πεδίο του το είδος της γραμμής (π.χ. «1/4»)');
+    if (many) warnings.push((many === 1 ? '1 όχημα ταιριάζει' : many + ' οχήματα ταιριάζουν') + ' σε περισσότερες από μία γραμμές του πίνακα οχημάτων και δεν μετρήθηκε/αν');
+  return true;
 }
 
 export async function planExtras(wb: Workbook, sheets: SheetModel[], front: string, lex: Lexicon, s: AppState, d: ISODate, profile: TplProfile | null, o: { sigs?: Sig[] | null }): Promise<ExtraPlan> {
@@ -203,14 +251,14 @@ export async function planExtras(wb: Workbook, sheets: SheetModel[], front: stri
   const entries = backEntries(s, d, fmt);
   const protectedCols = pick?.form.protectedCols ?? new Set<number>();
   const blocked = (w: PlannedWrite) => !!pick && w.sheet === pick.sheet.name && protectedCols.has(w.c);
-  frontPart(run, sheets, front, pick, s, d, fmt, o);
+  frontPart(run, sheets, front, pick, s, d, fmt, { ...o, serial: toSerial(d, wb.date1904) });
   if (!pick) { if (entries.length) run.warnings.push('Δεν βρέθηκε πίσω όψη με ενότητες (Εγγραφές, Διαγραφές, Αιτήσεις…): ' + entries.length + ' γραμμές δεν γράφτηκαν'); return { plan: run.plan, warnings: run.warnings, report: run.rep, blocked }; }
   const { form } = pick; run.rep.sheet = form.sheet; run.rep.blocks = form.blocks;
   const ws = await wb.sheet(form.sheet);
   for (const sec of form.sections) if (sec.layout === 'below') sec.slots = trim(ws, sec.slots);
   const over = placeSections(run, form, assignEntries(run, form, entries), ws, fmt);
   if (over.length) await spillToContinuation(run, wb, sheets, form, over);
-  await leftColumn(run, wb, form, ws, s, d);
+  await leftColumn(run, wb, sheets, form, s, d);
   return { plan: run.plan, warnings: run.warnings, report: run.rep, blocked };
 }
 void continuationOf;
