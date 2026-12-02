@@ -5,14 +5,13 @@
 // Owner layer: renderer/features/asset-edit. Why: ported from main (screens/assets.ts AssetEditDialog, #346, redesign #382
 //   Michael 24/11). Split from AssetEditDialog.tsx to keep each function under the size limit.
 // Covering test: test/screens-assets.test.ts, test/oplismos-redesign.test.ts.
-import { useState, type ReactNode } from 'react';
-import { normGreek } from '../../../../core/lib/text';
 import type { AssetCat, AssetCfg } from '../../../../core/model/assets';
 import type { AssetRow } from '../../../../core/assets/assets';
-import { Alert, Button, DateField, Select, type ValueEvent } from '../../../shared/ui';
+import { Alert, DateField, Select, type ValueEvent } from '../../../shared/ui';
 import { onDate } from '../model/assetForm';
 import type { AssetForm, TextKey } from '../model/assetEditForm';
 import { ExtraFields } from './ExtraFields';
+import { AccPicker, Sec, TypeField } from './FormParts';
 
 /** One text field of the form. */
 export function TextField(p: {
@@ -43,32 +42,6 @@ export function TextField(p: {
   );
 }
 
-/** A titled section of the form. */
-function Sec({ t, children }: { t: string; children: ReactNode }) {
-  return (
-    <section className="op__sec">
-      <h4 className="op__sech">{t}</h4>
-      {children}
-    </section>
-  );
-}
-
-/** «−  2  +»: the quantity of an accessory. */
-function Stepper({ v, on, label }: { v: number; on: (n: number) => void; label: string }) {
-  return (
-    // biome-ignore lint/a11y/useSemanticElements: a fieldset would add a border and a legend; the group only names the stepper
-    <span className="op__step" role="group" aria-label={'Ποσότητα: ' + label}>
-      <button type="button" aria-label="Λιγότερα" disabled={v <= 1} onClick={() => on(v - 1)}>
-        −
-      </button>
-      <output>{v}</output>
-      <button type="button" aria-label="Περισσότερα" disabled={v >= 999} onClick={() => on(v + 1)}>
-        +
-      </button>
-    </span>
-  );
-}
-
 /** What every section needs. */
 interface SecProps {
   f: AssetForm;
@@ -96,75 +69,14 @@ export interface AssetFieldsProps {
   touchAccs: () => void;
 }
 
-const NEWT = '\u0001new';
-
-/** The type: a list of the category, or a new one typed by hand. */
-function TypeField({ f, cat, weapon, set, newT, setNewT }: SecProps & Pick<AssetFieldsProps, 'newT' | 'setNewT'>) {
-  const types = cat?.types || [];
-  const known = !f.type || types.some((t) => normGreek(t) === normGreek(f.type));
-  const noun = weapon ? 'τύπος' : 'είδος';
-  return (
-    <div className="field">
-      <label className="field__label" htmlFor="ae-type">
-        {weapon ? 'Τύπος' : 'Είδος'}
-      </label>
-      {newT ? (
-        <>
-          <div className="op__newt">
-            <input
-              id="ae-type"
-              className="ui-input"
-              aria-label="Νέος τύπος"
-              value={f.type}
-              placeholder={weapon ? 'π.χ. G3A3' : 'π.χ. Διόπτρα νυκτός'}
-              // biome-ignore lint/a11y/noAutofocus: the user just chose «+ Νέος …»; the box is the next step
-              autoFocus
-              onChange={(e) => set('type', e.target.value)}
-            />
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                setNewT(false);
-                set('type', '');
-              }}
-            >
-              Από τη λίστα
-            </Button>
-          </div>
-          <span className="field__help">Θα μπει και στη λίστα τύπων της κατηγορίας.</span>
-        </>
-      ) : (
-        <Select
-          id="ae-type"
-          className="ui-input"
-          value={f.type}
-          onChange={(e: ValueEvent) => {
-            const v = e.target.value;
-            if (v === NEWT) {
-              setNewT(true);
-              set('type', '');
-            } else set('type', v);
-          }}
-        >
-          <option value="">—</option>
-          {!known && <option value={f.type}>{f.type}</option>}
-          {types.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-          <option value={NEWT} data-keep>
-            + Νέος {noun}…
-          </option>
-        </Select>
-      )}
-    </div>
-  );
-}
-
 /** Category, type, number, quantity, the warning about a doubled number, and the own fields of the category. */
-function BasicSection(p: SecProps & Pick<AssetFieldsProps, 'cfg' | 'newT' | 'setNewT' | 'kind' | 'dupHolders'> & { linked: boolean; own: (c: AssetCat) => boolean }) {
+function BasicSection(
+  p: SecProps &
+    Pick<AssetFieldsProps, 'cfg' | 'newT' | 'setNewT' | 'kind' | 'dupHolders'> & {
+      linked: boolean;
+      own: (c: AssetCat) => boolean;
+    },
+) {
   const { f, cat, weapon, text, set, cfg, own, linked, dupHolders } = p;
   return (
     <Sec t="Βασικά">
@@ -189,7 +101,17 @@ function BasicSection(p: SecProps & Pick<AssetFieldsProps, 'cfg' | 'newT' | 'set
             ))}
           </Select>
         </div>
-        <TypeField {...p} />
+        <TypeField
+          id="ae-type"
+          label={weapon ? 'Τύπος' : 'Είδος'}
+          types={cat?.types || []}
+          value={f.type}
+          onChange={(v) => set('type', v)}
+          newT={p.newT}
+          setNewT={p.setNewT}
+          ph={weapon ? 'π.χ. G3A3' : 'π.χ. Διόπτρα νυκτός'}
+          newLabel={'+ Νέος ' + (weapon ? 'τύπος' : 'είδος') + '…'}
+        />
         <TextField
           id="no"
           label={weapon ? 'Αριθμός όπλου *' : 'Σειριακός'}
@@ -245,70 +167,16 @@ function MaintSection({ f, cat, text, set }: SecProps) {
 
 /** The usual accessories of the category (ticks with a quantity) and the ones the item has more. */
 function AccSection({ f, cat, set, touchAccs }: SecProps & Pick<AssetFieldsProps, 'touchAccs'>) {
-  const [addAcc, setAddAcc] = useState<string | null>(null);
-  const same = (a: string, b: string) => normGreek(a) === normGreek(b);
-  const setAcc = (name: string, qty: number | null) => {
-    touchAccs();
-    set(
-      'accs',
-      qty == null
-        ? f.accs.filter((y) => !same(y.name, name))
-        : f.accs.some((y) => same(y.name, name))
-          ? f.accs.map((y) => (same(y.name, name) ? { ...y, qty } : y))
-          : [...f.accs, { name, qty }],
-    );
-  };
-  const opts = (cat?.accs || []).map((x) => ({ name: x.name, def: Math.max(1, x.qty || 1) }));
-  for (const x of f.accs) if (!opts.some((y) => same(y.name, x.name))) opts.push({ name: x.name, def: 1 });
-  const done = (name: string) => {
-    if (name.trim()) setAcc(name.trim(), 1);
-    setAddAcc(null);
-  };
   return (
     <Sec t="Παρελκόμενα">
-      <div className="op__accg">
-        {opts.map((o) => {
-          const on = f.accs.find((y) => same(y.name, o.name));
-          return (
-            <div key={o.name} className="op__acc">
-              <label className="check">
-                <input type="checkbox" checked={!!on} onChange={(e) => setAcc(o.name, e.target.checked ? o.def : null)} />
-                <span>{o.name}</span>
-              </label>
-              {on && <Stepper v={on.qty} label={o.name} on={(n) => setAcc(o.name, n)} />}
-            </div>
-          );
-        })}
-        {addAcc === null ? (
-          <Button size="sm" variant="outline" className="op__addacc" onClick={() => setAddAcc('')}>
-            + Άλλο παρελκόμενο…
-          </Button>
-        ) : (
-          <div className="op__newt">
-            <input
-              className="ui-input"
-              aria-label="Νέο παρελκόμενο"
-              value={addAcc}
-              placeholder="π.χ. Σκόπευτρο"
-              // biome-ignore lint/a11y/noAutofocus: the user just pressed «+ Άλλο παρελκόμενο…»; the box is the next step
-              autoFocus
-              onChange={(e) => setAddAcc(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  done(addAcc);
-                }
-              }}
-            />
-            <Button size="sm" disabled={!addAcc.trim()} why="Λείπει: όνομα παρελκομένου" onClick={() => done(addAcc)}>
-              Πρόσθεσε
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setAddAcc(null)}>
-              Άκυρο
-            </Button>
-          </div>
-        )}
-      </div>
+      <AccPicker
+        cat={cat}
+        value={f.accs}
+        onChange={(l) => {
+          touchAccs();
+          set('accs', l);
+        }}
+      />
     </Sec>
   );
 }

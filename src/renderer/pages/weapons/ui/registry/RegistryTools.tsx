@@ -8,7 +8,7 @@ import { catOf } from '../../../../../core/assets/assets';
 import { normGreek } from '../../../../../core/lib/text';
 import { Button, Icon } from '../../../../shared/ui';
 import type { RegistryModel } from '../../model/useRegistry';
-import { MenuBtn, type MenuItem } from './MenuBtn';
+import { MenuBtn, type MenuItem } from '../../../../widgets/registry-kit';
 
 /** «Τύπος»: the types of the rows shown, ticked in a window. */
 function TypeMenu({ m }: { m: RegistryModel }) {

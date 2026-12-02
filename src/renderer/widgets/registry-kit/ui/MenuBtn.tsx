@@ -1,13 +1,13 @@
 // A button with a small menu under it (Ενέργειες ▾, Εκτύπωση ▾, the filters of the register).
 // Purpose: `MenuBtn` shows a button; a press opens a `Pop` with a list of items, or with the children it is given.
 // Does NOT: know what the items do (each item has its own `fn`).
-// Owner layer: renderer/pages/weapons. Why: ported from main (screens/assets.ts MenuBtn, #382, Michael 24/11): one main
-//   button, the rest in a menu.
+// Owner layer: renderer/widgets/registry-kit. Why: ported from main (screens/assets.ts MenuBtn, #382, Michael 24/11): one main
+//   button, the rest in a menu. Moved here in #383 so the pages «Όπλα» and «Οχήματα» both use it.
 // Covering test: test/oplismos-redesign.test.ts.
 import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { Pop } from '../../../../features/weapon-move';
-import { cx } from '../../../../shared/lib/cx';
-import { Button, type ButtonProps } from '../../../../shared/ui';
+import { Pop } from '../../../features/weapon-move';
+import { cx } from '../../../shared/lib/cx';
+import { Button, type ButtonProps } from '../../../shared/ui';
 
 /** One item of the menu (`sep`: a line between two groups; `on`: the chosen one). */
 export interface MenuItem {

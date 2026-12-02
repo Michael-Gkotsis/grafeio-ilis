@@ -1,12 +1,12 @@
 // The data of the «Νέο όχημα» form.
 // Purpose: `VehicleForm` (the form as typed), `formOf` (record → form) and `vehicleOf` (form → record to save).
 // Does NOT: draw anything (ui/VehicleEditDialog.tsx) or run the command.
-// Owner layer: renderer/features/asset-edit. Why: ported from main (screens/vehicles.ts VehicleEditDialog, #348). The
+// Owner layer: renderer/features/asset-edit. Why: ported from main (screens/vehicles.ts VehicleEditDialog, #348, redesign #383). The
 //   «km on» date is set only when the reading changes, so an old reading keeps its own date.
-// Covering test: test/screens-assets.test.ts, test/vehicles.test.ts.
-import type { AssetRow } from '../../../../core/assets/assets';
+// Covering test: test/screens-assets.test.ts, test/vehicles.test.ts, test/oximata-redesign.test.ts.
+import { accsToText, type AssetRow } from '../../../../core/assets/assets';
 import type { Asset } from '../../../../core/model/assets';
-import { numOr } from './assetForm';
+import { accsOf, numOr } from './assetForm';
 
 /** The form as typed: everything is text until it is saved. */
 export interface VehicleForm {
@@ -19,11 +19,12 @@ export interface VehicleForm {
   next: string;
   lastKm: string;
   nextKm: string;
-  acc: string;
+  /** The usual accessories ticked, with a quantity. */
+  accs: { name: string; qty: number }[];
   note: string;
   extra: Record<string, string>;
 }
-export type VehicleTextKey = Exclude<keyof VehicleForm, 'extra'>;
+export type VehicleTextKey = Exclude<keyof VehicleForm, 'extra' | 'accs'>;
 
 const textOf = (n: number | undefined): string => (n != null ? String(n) : '');
 
@@ -37,16 +38,21 @@ export const formOf = (a0: Asset | undefined, first: string): VehicleForm => ({
   next: a0?.maint?.next || '',
   lastKm: textOf(a0?.maint?.lastKm),
   nextKm: textOf(a0?.maint?.nextKm),
-  acc: a0?.acc || '',
+  accs: a0 ? accsOf(a0) : [],
   note: a0?.note || '',
   extra: { ...(a0?.extra || {}) },
 });
 
-/** The record to save from the form (keeps the holder, the driver and the state of the old record). */
+/**
+ * The record to save from the form (keeps the holder, the driver and the state of the old record). The accessories are
+ * written as a list and the text `acc` (what the Excel writes) follows; when the user did not touch them (`accTouched`
+ * false) they stay as they were.
+ */
 export function vehicleOf(
   f: VehicleForm,
   row: AssetRow | undefined,
   today: string,
+  accTouched = false,
 ): Omit<Asset, 'id'> & { id?: string } {
   const a0 = row?.a;
   const km = numOr(f.km);
@@ -67,7 +73,7 @@ export function vehicleOf(
     plate: f.plate.trim(),
     km,
     maint,
-    acc: f.acc,
+    ...(accTouched ? { accs: f.accs, acc: accsToText(f.accs) } : {}),
     note: f.note,
     extra: f.extra,
     state: a0?.state || 'ok',

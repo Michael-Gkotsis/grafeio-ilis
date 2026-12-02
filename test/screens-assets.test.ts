@@ -85,14 +85,15 @@ describe('«Μητρώο όπλων» and «Υλικό» of «Οπλισμός»
 });
 
 describe('«Οχήματα»', () => {
-  it('lists the vehicles, with the four counts and the category chips', () => {
+  it('lists the vehicles, with the five counts and the category chips', () => {
     const out = text(html(withAssets, 'vehicles', {}, VehiclesScreen as never));
     for (const word of [
       'Οχήματα',
-      '+ Νέο όχημα…',
+      '+ Νέο όχημα',
       'Σύνολο',
-      'Σε κίνηση σήμερα',
-      'Προς επισκευή / ακινησία',
+      'Διαθέσιμα',
+      'Σε ακινησία',
+      'Προς επισκευή',
       'Τροχοφόρα',
       'Ερπυστριοφόρα',
     ])
@@ -100,20 +101,19 @@ describe('«Οχήματα»', () => {
     expect(out).toContain('ΕΣ 12345');
     expect(out).toContain('ΕΣ 30411');
     expect(out).not.toContain('ΔΙ-77');
-    expect(out).toContain('Διάλεξε ένα όχημα');
+    expect(out).not.toContain('Στοιχεία'); // no card until a row is chosen
   });
   it('opens the card of the vehicle named by the link (vsel)', () => {
     const id = withAssets.state.assets!.find((a) => a.plate === 'ΕΣ 12345')!.id;
     const out = text(html(withAssets, 'vehicles', { vsel: id }, VehiclesScreen as never));
+    expect(out).toContain('↑/↓ ');
     for (const word of [
-      'Καρτέλα οχήματος',
       'Στοιχεία',
-      'Συντηρήσεις',
-      'Καύσιμα',
-      'Κινήσεις',
+      'Καύσιμα / Χιλιόμετρα',
+      'Ιστορικό',
       '+ Γέμισμα…',
-      'Οδηγός…',
-      'Σβήσε',
+      'Αλλαγή…',
+      'Ενέργειες',
     ])
       expect(out, word).toContain(word);
     expect(out).toContain('48.210');

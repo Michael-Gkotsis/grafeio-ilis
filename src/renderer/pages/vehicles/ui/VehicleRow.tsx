@@ -12,7 +12,7 @@ import { cx } from '../../../shared/lib/cx';
 import { Badge } from '../../../shared/ui';
 
 /** The columns of the table, and its least width in px. */
-export const VEHICLE_GRID = 'minmax(150px,1.5fr) 100px minmax(120px,1.2fr) 100px minmax(130px,1.3fr)';
+export const VEHICLE_GRID = 'minmax(150px,1.5fr) 100px minmax(120px,1.2fr) 100px minmax(140px,1.3fr)';
 export const VEHICLE_MIN_W = 600;
 
 /** Props of `VehicleTableRow`. */
@@ -44,17 +44,18 @@ export function VehicleTableRow({
     // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with an ARIA role as in the other tables
     <div
       key={r.key}
-      className={cx('ptable__row mit__row', index % 2 === 1 && 'is-odd', selected && 'is-sel')}
+      className={cx('ptable__row op__row', index % 2 === 1 && 'is-odd', selected && 'is-sel')}
       style={{ ...style, gridTemplateColumns: VEHICLE_GRID }}
       role="row"
       tabIndex={0}
       aria-selected={selected}
+      data-asset-row={r.key}
       onClick={() => onSelect(r.key)}
       onKeyDown={(e) => {
         if (e.key === 'Enter') onSelect(r.key);
       }}
     >
-      <span className="veh__type" data-tip={(r.cat?.name || '') + ' · ' + a.type}>
+      <span data-tip={(r.cat?.name || '') + ' · ' + a.type}>
         {r.cat?.name ? r.cat.name + ' · ' : ''}
         <b>{a.type || '—'}</b>
       </span>
@@ -63,7 +64,7 @@ export function VehicleTableRow({
       </span>
       <span className={cx(!a.driver && 'muted')}>{a.driver ? driverText(state, a.driver) : '—'}</span>
       <span className="num">{kmTxt(a.km, r.cat)}</span>
-      <span className="mit__st">
+      <span className="op__st">
         <Badge tone={st.tone} data-tip={st.tip || undefined}>
           {st.text}
         </Badge>
