@@ -239,7 +239,11 @@ export function handleSetBlock(s: AppState, c: CommandOf<'setBlock'>, ctx: Ctx):
       ? dropFutureGuards(s, ctx, c.phase, new Set(b.posts.map((p) => p.k)))
       : { guards: s.guards, gone: 0 };
   const what =
-    c.patch.hidden != null
+    c.patch.keep != null && c.patch.hidden == null
+      ? c.patch.keep
+        ? 'ανενεργή, μένει στο έντυπο'
+        : 'ανενεργή, φεύγει από το έντυπο'
+      : c.patch.hidden != null
       ? c.patch.hidden
         ? 'ανενεργή' +
           (gone ? ', βγήκαν ' + gone + (gone === 1 ? ' υπηρεσία' : ' υπηρεσίες') + ' από αύριο και μετά' : '')
@@ -257,6 +261,7 @@ export function handleSetBlock(s: AppState, c: CommandOf<'setBlock'>, ctx: Ctx):
   const nb = (x: BlockDef): BlockDef => {
     const y = { ...x, ...c.patch };
     if (y.armWeapon !== 'post') delete y.armWeapon;
+    if (!y.keep || !y.hidden) delete y.keep; // keep only means something for an inactive duty
     return y;
   };
   return {

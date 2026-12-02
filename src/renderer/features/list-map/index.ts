@@ -8,4 +8,4 @@
 // Covering test: test/architecture.test.ts (layers), test/unit-lists.test.ts.
 export { ListMapDialog, type ListMapDialogProps } from './ui/ListMapDialog';
 export { ListMapBody, type BodyProps } from './ui/ListMapBody';
-export { noEdits, nowOf, type Edits, type Step } from './model/listNow';
+export { addsOf, missingOf, noEdits, nowOf, type Edits, type Step } from './model/listNow';

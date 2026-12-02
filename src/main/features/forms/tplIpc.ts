@@ -61,6 +61,15 @@ const asListReq = (r: ListReq): ListReq => ({
         .filter((x) => typeof x?.sheet === 'string')
         .map((x) => ({ sheet: x.sheet, who: String(x.who || ''), on: !!x.on }))
     : [],
+  show: Object.fromEntries(Object.entries(r?.show || {}).filter(([, v]) => v === 'keep' || v === 'remove')) as Record<
+    string,
+    'keep' | 'remove'
+  >,
+  add: Array.isArray(r?.add)
+    ? r.add
+        .filter((a) => typeof a?.value === 'string' && typeof a?.after === 'string' && typeof a?.like === 'string')
+        .map((a) => ({ value: a.value, after: a.after, like: a.like }))
+    : [],
   ...(typeof r?.sheet === 'string' ? { sheet: r.sheet } : {}),
 });
 

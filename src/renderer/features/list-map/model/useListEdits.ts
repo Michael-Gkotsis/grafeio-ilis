@@ -8,6 +8,7 @@
 // Covering test: test/unit-lists.test.ts (the model); the dialog is driven by hand.
 import { useState } from 'react';
 import { NEW_SVC, type SvcBlockView } from '../../../../core/excel-in/listMap';
+import type { ListAdd } from '../../../../core/model/tplStore';
 import { noEdits, type Edits } from './listNow';
 
 /** The choices and their setters. `reset` clears them (another sheet). */
@@ -31,9 +32,16 @@ export function useListEdits(onChange: () => void) {
       creates: { ...x.creates, [b.labelKey]: name },
       posts: { ...x.posts, [b.labelKey]: 'blk:' + NEW_SVC + name },
     }));
+  const setShow = (b: SvcBlockView, v: '' | 'keep' | 'remove') =>
+    edit((x) => ({ ...x, show: { ...x.show, [b.labelKey]: v } }));
+  const addSvc = (a: ListAdd, saved: ListAdd[]) =>
+    edit((x) => ({ ...x, adds: [...(x.adds ?? saved).filter((y) => y.value !== a.value), a] }));
+  const dropAdd = (value: string, saved: ListAdd[]) =>
+    edit((x) => ({ ...x, adds: (x.adds ?? saved).filter((y) => y.value !== value) }));
+  const skipSvc = (value: string) => edit((x) => ({ ...x, skip: [...x.skip, value] }));
   const setCol = (k: string, v: number | null) => edit((x) => ({ ...x, cols: { ...x.cols, [k]: v } }));
   const setRoom = (sh: string, v: { on: boolean; who: string }) =>
     edit((x) => ({ ...x, rooms: { ...x.rooms, [sh]: v } }));
   const reset = () => setE(noEdits());
-  return { e, dirty, setDirty, setPost, setCreate, setCol, setRoom, reset };
+  return { e, dirty, setDirty, setPost, setCreate, setShow, addSvc, dropAdd, skipSvc, setCol, setRoom, reset };
 }

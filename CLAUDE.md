@@ -92,7 +92,9 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
 - Other-unit lists («Αντιστοίχιση…» of ΦΡΟΥΡΑ and Εξοδούχοι: a service list, outs and leaves side by side, rooms with VLOOKUP): the
   engine is pure in `core/excel-in/{unitLists,listCommon,listSvc,listOuts,listRooms,listMap}.ts` (`unitLists.ts` re-exports the four
   list files); main fills in `main/tplLists.ts` and `main/shared/forms/listFill.ts` (the `fillFroura` / `fillOuts` of the engine
-  try the saved list mapping first); the dialog is `renderer/features/list-map`; its IPC part is in `shared/ipc/tpl.ts`.
+  try the saved list mapping first; `main/formEdit.ts` changes the structure of the service list in the output copy: takes blocks out,
+  puts an app service or a state list in with the look of an existing block, when the mapping has `show:'remove'` or `add`); the dialog
+  is `renderer/features/list-map`; its IPC part is in `shared/ipc/tpl.ts`.
 - Duty check of another unit («Αντιστοίχιση…» of the monthly grid): `core/excel-in/{dutyGrid,dutyUnit}.ts`, dialog
   `renderer/features/duty-map`.
 - Roster of another unit («Αντιστοίχιση…» of the Δυναμολόγιο: cadre inside the list, own ranks, ΙΛΗ, ΚΑΤΑΣΤΑΣΗ, lists of absent / present):

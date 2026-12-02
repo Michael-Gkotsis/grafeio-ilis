@@ -14,7 +14,7 @@ import { norm } from '../lib/text';
 import type { ISODate } from '../lib/dates';
 import { TYPES, type Status } from '../model/status';
 import { blocksOf, dutyStartOf, phaseBase } from '../model/settingsAccess';
-import { buildPosts, groupKey } from '../model/blocks';
+import { blockShape, buildPosts, groupKey } from '../model/blocks';
 import { fullName, type Person } from '../model/person';
 import type { AppState } from '../model/state';
 import type { BasePhase, Phase } from '../model/duty';
@@ -212,6 +212,14 @@ export function frouraTables(s: AppState, lay: FrouraLayout, phase: Phase = phas
     rowOf.set(x.block + '|' + x.g, row);
     t.rows.push(row);
   }
+  // an inactive duty that stays on the form (BlockDef.keep) with no table in the template: an empty table with its numbers
+  for (const b of blocksOf(s.settings, phase))
+    if (b.hidden && b.keep && (b.custom || !['ly', 'th', 'op', 'mg', 'sk', 'tae'].includes(b.kind)))
+      out.set('keep:' + b.id, {
+        title: norm(b.name),
+        hours: false,
+        rows: Array.from({ length: blockShape(b).nums }, (_, i) => ({ n: i + 1 + 'ο', name: '', hours: '' })),
+      });
   return [...out.values()];
 }
 

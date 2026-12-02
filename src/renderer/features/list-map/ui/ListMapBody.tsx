@@ -8,6 +8,7 @@
 // Why: ported from main (#371, src/renderer/screens/listMap.ts); the body renders without a dialog, for tests.
 // Covering test: test/unit-lists.test.ts.
 import type { ListModel, ListTryRes, SvcBlockView } from '../../../../core/excel-in/listMap';
+import type { ListAdd } from '../../../../core/model/tplStore';
 import { Alert, Badge, Tabs } from '../../../shared/ui';
 import { nowOf, type Edits, type Step } from '../model/listNow';
 import { ColsStep } from './ColsStep';
@@ -24,6 +25,10 @@ export interface BodyProps {
   onStep(s: Step): void;
   setPost(b: SvcBlockView, v: string): void;
   setCreate(b: SvcBlockView, name: string): void;
+  setShow(b: SvcBlockView, v: '' | 'keep' | 'remove'): void;
+  addSvc(a: ListAdd): void;
+  dropAdd(value: string): void;
+  skipSvc(value: string): void;
   setCol(k: string, v: number | null): void;
   setRoom(sheet: string, v: { on: boolean; who: string }): void;
 }
@@ -69,7 +74,18 @@ export function ListMapBody(p: BodyProps) {
         </div>
       )}
       <Tabs value={step} onChange={(v: string) => p.onStep(v as Step)} items={tabsOf(model, p.e)} />
-      {step === 'posts' && model.svc && <PostsStep model={model} e={p.e} setPost={p.setPost} setCreate={p.setCreate} />}
+      {step === 'posts' && model.svc && (
+        <PostsStep
+          model={model}
+          e={p.e}
+          setPost={p.setPost}
+          setCreate={p.setCreate}
+          setShow={p.setShow}
+          addSvc={p.addSvc}
+          dropAdd={p.dropAdd}
+          skipSvc={p.skipSvc}
+        />
+      )}
       {step === 'cols' && <ColsStep model={model} e={p.e} setCol={p.setCol} />}
       {step === 'rooms' && <RoomsStep model={model} e={p.e} setRoom={p.setRoom} />}
       {step === 'try' && <ListTrialStep trial={p.trial} />}

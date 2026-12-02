@@ -84,6 +84,10 @@ export function ListMapDialog({ form, file, sheet, onClose, onSaved }: ListMapDi
           onStep={m.goStep}
           setPost={m.setPost}
           setCreate={m.setCreate}
+          setShow={m.setShow}
+          addSvc={m.addSvc}
+          dropAdd={m.dropAdd}
+          skipSvc={m.skipSvc}
           setCol={m.setCol}
           setRoom={m.setRoom}
         />

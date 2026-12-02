@@ -8,9 +8,10 @@
 // Why: ported from main (#371, src/renderer/screens/listMap.ts); the badges, the tabs and the trial all show the same state,
 //   so it is computed in one place.
 // Covering test: test/unit-lists.test.ts.
-import { listProfileFrom, type ListModel, type SvcBlockView } from '../../../../core/excel-in/listMap';
+import { listProfileFrom, type ListModel, type ListReq, type SvcBlockView } from '../../../../core/excel-in/listMap';
 import type { Command } from '../../../../core/commands/types';
-import { profilesOf, type TplProfile } from '../../../../core/model/tplStore';
+import { STATE_TARGETS } from '../../../../core/excel-in/unitLists';
+import { profilesOf, type ListAdd, type TplProfile } from '../../../../core/model/tplStore';
 import type { Settings } from '../../../../core/model/settings';
 
 /** The steps of the screen. */
@@ -37,9 +38,35 @@ export interface Edits {
   creates: Record<string, string>;
   cols: Record<string, number | null>;
   rooms: Record<string, { on: boolean; who: string }>;
+  /** Block key → what happens to the block in the form that comes out (`''` = it shows and is filled). */
+  show: Record<string, '' | 'keep' | 'remove'>;
+  /** Duties of the app to put into the form (`null` = as they are saved). */
+  adds: ListAdd[] | null;
+  /** Duties the user said «Όχι στο έντυπο» (this screen only). */
+  skip: string[];
 }
 /** No choice yet. */
-export const noEdits = (): Edits => ({ posts: {}, creates: {}, cols: {}, rooms: {} });
+export const noEdits = (): Edits => ({ posts: {}, creates: {}, cols: {}, rooms: {}, show: {}, adds: null, skip: [] });
+/** What happens to a block in the form that comes out: the choice of this session, else the saved one. */
+export const showOf = (b: SvcBlockView, e: Edits): '' | 'keep' | 'remove' => (b.labelKey in e.show ? e.show[b.labelKey] : b.show);
+/** The duties to put into the form: this session's choice, else the saved ones. */
+export const addsOf = (model: ListModel, e: Edits): ListAdd[] => e.adds ?? model.svc?.adds ?? [];
+/** The values (services or states) the blocks of the file are now, and the ones already asked for. */
+const takenOf = (model: ListModel, e: Edits): Set<string> => {
+  const blocks = model.svc?.blocks ?? [];
+  return new Set([...blocks.map((b) => nowOf(b, e).value).filter(Boolean), ...addsOf(model, e).map((a) => a.value)]);
+};
+/** Active duties of the app that no block of the file is and that are not asked for yet (or refused). */
+export function missingOf(model: ListModel, e: Edits): { value: string; label: string; nums: number; per: number }[] {
+  const taken = takenOf(model, e);
+  return (model.svc?.targets ?? []).filter((t) => !t.kept && t.nums > 0 && !taken.has(t.value) && !e.skip.includes(t.value));
+}
+/** The states (lists of people) that the form lacks and that are not asked for yet. */
+export function missingStates(model: ListModel, e: Edits): { value: string; label: string }[] {
+  if (!model.svc) return [];
+  const taken = takenOf(model, e);
+  return STATE_TARGETS.filter((t) => !taken.has(t.value)).map((t) => ({ value: t.value, label: t.label }));
+}
 
 /** The answer for a block now: the user's choice, else what the app found. */
 export function nowOf(b: SvcBlockView, e: Edits): { state: string; value: string } {
@@ -60,6 +87,19 @@ export function finalPosts(prev: TplProfile | null, e: Edits): Record<string, st
   return out;
 }
 
+/** The final «show» marks: what was saved, and on top of it what changed now (`''` removes the saved one). */
+export function finalShow(prev: TplProfile | null, e: Edits): Record<string, 'keep' | 'remove'> {
+  const out: Record<string, 'keep' | 'remove'> = { ...(prev?.lst?.show || {}) };
+  for (const [k, v] of Object.entries(e.show)) {
+    if (v) out[k] = v;
+    else delete out[k];
+  }
+  return out;
+}
+
+/** The final duties to add: this session's choice, else the saved ones. */
+export const finalAdd = (prev: TplProfile | null, e: Edits): ListAdd[] => e.adds ?? prev?.lst?.add ?? [];
+
 /** The final columns: what was saved, and on top of it what changed now (`null` removes the saved one). */
 export function finalCols(prev: TplProfile | null, e: Edits): Record<string, number> {
   const out: Record<string, number> = { ...(prev?.lst?.cols || {}) };
@@ -78,6 +118,20 @@ export function roomsOn(model: ListModel | null, e: Edits): { sheet: string; who
   });
 }
 
+/** The request of the trial: the file and sheet, and every final choice. */
+export function listReq(file: string | undefined, model: ListModel | null, prev: TplProfile | null, e: Edits): ListReq {
+  return {
+    ...(file ? { file } : {}),
+    ...(model ? { sheet: model.sheet } : {}),
+    posts: finalPosts(prev, e),
+    creates: Object.values(e.creates).map((name) => ({ name })),
+    cols: finalCols(prev, e),
+    rooms: roomsOn(model, e),
+    show: finalShow(prev, e),
+    add: finalAdd(prev, e),
+  };
+}
+
 /** The commands of the save, in order: the list profile with the new services, then the rooms profile when a sheet is on. */
 export function saveCommands(form: string, settings: Settings, model: ListModel, e: Edits): Command[] {
   const kind = form === 'outs' ? 'outs' : 'services';
@@ -88,6 +142,8 @@ export function saveCommands(form: string, settings: Settings, model: ListModel,
     sheet: model.sheet,
     posts: finalPosts(prev, e),
     cols: finalCols(prev, e),
+    show: finalShow(prev, e),
+    add: finalAdd(prev, e),
   });
   const text = form === 'outs' ? 'εξοδούχοι/αδειούχοι της μονάδας' : 'κατάσταση υπηρεσιών της μονάδας';
   const create = Object.values(e.creates).map((name) => ({ k: 'service' as const, name }));
