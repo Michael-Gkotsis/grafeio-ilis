@@ -24,7 +24,7 @@ import { weaponMatch } from '../weapons/weaponInfo';
 import { movesAll } from '../weapons/weaponSheets';
 import { live } from '../people/kinds';
 import { byPlace } from './religions';
-import { cadreStatusOn, orderedCadre } from '../cadre/cadre';
+import { cadreStateOn, orderedCadre } from '../cadre/cadre';
 import { rosterMatch } from '../people/rosterLists';
 import type { RosterFilter } from '../model/lists';
 import type { Report, RepPick, StCat } from '../model/reportTypes';
@@ -139,7 +139,7 @@ export function candidates(
   }
   if (r.kind === 'cadre') {
     const list = orderedCadre(s.cadreList || []).filter((c) => c.active);
-    return pk.from === 'present' ? list.filter((c) => !cadreStatusOn(s, c.id, d)) : list;
+    return pk.from === 'present' ? list.filter((c) => !cadreStateOn(s, c.id, d)) : list;
   }
   const view = pk.view ? (s.settings.views || []).find((v) => v.id === pk.view) : undefined;
   let list: Person[] = pk.from === 'inactive' ? s.people.filter((p) => !p.active) : activePeople(s);

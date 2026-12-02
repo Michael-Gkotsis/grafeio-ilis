@@ -32,10 +32,13 @@ export function monthDuties(
   withDay = false,
 ): number {
   const ds = (idx || dutyIndexOf(s)).get(pid);
-  if (!ds) return 0;
   const ym = date.slice(0, 7);
   let n = 0;
-  for (const d of ds) if ((withDay || d !== date) && d.slice(0, 7) === ym) n++;
+  if (ds) for (const d of ds) if ((withDay || d !== date) && d.slice(0, 7) === ym) n++;
+  // a cadre member: the duties of the cadre schedule count too (Michael 17/11: «μετρούν μαζί»), as in cadre/dutyRoster monthCount
+  const c = pid < 0 ? cadreOf(s, pid) : undefined;
+  if (c && s.cadreDuties)
+    for (const x of s.cadreDuties) if (x.cid === c.id && (withDay || x.date !== date) && x.date.slice(0, 7) === ym) n++;
   return n;
 }
 

@@ -15,7 +15,7 @@ import type { Cadre, CadreAbs, CadreDuty } from '../model/cadreRecord';
 import type { UserLists } from '../model/lists';
 import { noteNamesakes, type Person } from '../model/person';
 import type { AppState } from '../model/state';
-import { hkClaimOf, hkOfRank, hkRowsOf } from '../people/hkRows';
+import { HK_COL_KEY, hkClaimOf, hkColsOf, hkOfRank, hkRowsOf } from '../people/hkRows';
 import { isEpopOrigin, originRow } from '../people/ranks';
 
 // People index by id, cached per `people` array (cache per object).
@@ -231,6 +231,20 @@ export function rosterCol(s: Pick<AppState, 'cadreDuties' | 'settings'>, cid: st
       }
   return '';
 }
+/**
+ * A column of a cadre member (duty or absence): an own column that was deleted counts in the default, so he is not lost
+ * from the ΗΚΑΙ (prevented: 'yp'; absent: 'ka').
+ */
+export const hkColOk = (col: string, lists?: UserLists): string =>
+  HK_COL_KEY.test(col) && !hkColsOf(lists).some((x) => x.key === col) ? 'yp' : col;
+/**
+ * The ΗΚΑΙ column that counts a cadre member from a duty of the schedule on day `d`, exactly as `hkaiClassify` ranks it
+ * ('' = none).
+ */
+export const cadreRosterCol = (s: Pick<AppState, 'cadreDuties' | 'settings'>, cid: string, d: ISODate): string => {
+  const col = rosterCol(s, cid, d);
+  return col ? hkColOk(col, s.settings.lists) : '';
+};
 /** The status of a cadre member on a day (the first, if they overlap by mistake). */
 export const cadreAbsOn = (s: Pick<AppState, 'cadreAbs'>, cid: string, date: ISODate): CadreAbs | undefined =>
   (s.cadreAbs || []).find((x) => x.cid === cid && x.from <= date && date <= x.to);

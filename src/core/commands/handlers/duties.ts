@@ -22,6 +22,7 @@ import { swapCheck } from '../../duty/nextFor';
 import { fillDay } from '../../duty/autofill';
 import { postBy, postOf } from '../../duty/posts';
 import { alreadyOn, ruleBlock } from '../../duty/dutyCheck';
+import { rosterSameDay } from '../../duty/cadreSeat';
 import { secondDuty, twoMode } from '../../duty/twoPerDay';
 import type { CommandOf, Result, Ctx, SeatMap } from '../types';
 import { setGuard } from '../guards';
@@ -78,6 +79,7 @@ export function handleAssign(s: AppState, c: CommandOf<'assign'>): Result {
     const lr =
       lastResort(s.statuses, c.date, pid, post, s.settings.lists) ||
       statusWarn(s, c.date, pid) ||
+      rosterSameDay(base, c.date, pid) ||
       secondDuty(s, c.date, pid, post.k);
     if (lr) note += ' (' + lr + ')';
   }
