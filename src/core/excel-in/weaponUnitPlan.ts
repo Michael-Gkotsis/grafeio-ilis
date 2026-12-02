@@ -17,7 +17,8 @@ import { WEAPON_PROFILE_ID, blankWord, catOptions, lc, primaryCats, type RawItem
 import { resolveWeapons, type Resolved, type WIn, type WResolved, type WWord } from './weaponUnitResolve';
 
 // ------------------------------------------------------------------ the plan of the import
-export interface PrimaryPut { owner: Extract<AssetHolder, { k: 'person' | 'cadre' }>; weapon: string; wtype: string; rack: string; wpos: string; label: string }
+// rec: when the main weapon has something the people list does not keep (box, store or another place word, barrel, note), a record of the register with the same number is made too
+export interface PrimaryPut { owner: Extract<AssetHolder, { k: 'person' | 'cadre' }>; weapon: string; wtype: string; rack: string; wpos: string; label: string; rec?: Omit<Asset, 'id'> }
 export interface WeaponApply { primary: PrimaryPut[]; assets: Omit<Asset, 'id'>[] }
 export interface PlanLine { kind: 'primary' | 'asset' | 'same' | 'conflict' | 'dup' | 'wait' | 'skip'; text: string }
 export interface WeaponCounts {
@@ -26,6 +27,18 @@ export interface WeaponCounts {
 }
 export interface WeaponPlan { apply: WeaponApply; lines: PlanLine[]; counts: WeaponCounts; resolved: WResolved }
 
+type Ok = { it: RawItem; res: Resolved; cat: AssetCat; holder?: Extract<AssetHolder, { k: 'person' | 'cadre' }>; absent?: string; label: string };
+/** The record of the register of one weapon of the file: holder, rack seat, place word (box, store…), barrels, note. */
+const recOf = (x: Ok): Omit<Asset, 'id'> => {
+  const a: Omit<Asset, 'id'> = { cat: x.cat.id, type: x.res.type, no: normWeapon(x.it.no), state: 'ok' };
+  if (x.holder) a.holder = x.holder;
+  const r = x.res.seat; if (r) { if (r.rack) a.rack = r.rack; if (r.wpos) a.wpos = r.wpos; }
+  if (x.res.word && !x.res.wordIgnored) { a.fileWord = normPos(x.res.word); if (!r && (!x.res.wordMeans || x.res.wordMeans === 'box' || x.res.wordMeans === 'store' || x.res.wordMeans === 'other')) a.place = normPos(x.res.word); }
+  const extra: Record<string, string> = {}; if (x.it.barrel && !blankWord(x.it.barrel)) extra.barrel = x.it.barrel; if (x.it.spare && !blankWord(x.it.spare)) extra.spare = x.it.spare;
+  if (Object.keys(extra).length) a.extra = extra;
+  const note = [x.res.note, x.absent ? 'Στο αρχείο: ' + x.absent : ''].filter(Boolean).join(' · '); if (note) a.note = note;
+  return a;
+};
 const holderKey = (h: AssetHolder | undefined) => (!h ? '' : h.k === 'person' ? 'p' + h.pid : h.k === 'cadre' ? 'c' + h.cid : h.k + ':' + h.name);
 export function planWeapons(o: WIn & { state: Pick<AppState, 'people' | 'cadreList' | 'assets' | 'settings'> }): WeaponPlan {
   const rz = resolveWeapons(o); const cfg = rz.cfg; const prim = primaryCats(cfg, o.settings);
@@ -38,7 +51,6 @@ export function planWeapons(o: WIn & { state: Pick<AppState, 'people' | 'cadreLi
   const seen = new Map<string, RawItem>();
   const pm = new Map(o.people.map(p => [p.id, p])); const cm = new Map(o.cadreList.map(c => [c.id, c]));
   const who = (h: AssetHolder | undefined) => holderText(o.state, h);
-  type Ok = { it: RawItem; res: Resolved; cat: AssetCat; holder?: Extract<AssetHolder, { k: 'person' | 'cadre' }>; absent?: string; label: string };
   const ok: Ok[] = [];
   for (const { it, res } of rz.items) {
     counts.read++;
@@ -81,8 +93,9 @@ export function planWeapons(o: WIn & { state: Pick<AppState, 'people' | 'cadreLi
       if (x) {
         asPrimary.add(x);
         const r = x.res.seat; const rackOk = !cur.rack && !cur.wpos;
-        apply.primary.push({ owner: h, weapon: normWeapon(x.it.no), wtype: !cur.wtype ? x.res.type : '', rack: rackOk && r ? r.rack : '', wpos: rackOk && r ? r.wpos : '', label: x.label });
-        counts.primary++; lines.push({ kind: 'primary', text: x.label + ' → κύριο όπλο του ' + who(h) + ' στο Δυναμολόγιο' + (r ? ' (θέση ' + seatTxt(r.rack, r.wpos) + (rackOk ? '' : ', η θέση του Δυναμολογίου μένει' ) + ')' : '') });
+        const rec = recOf(x); const more = rec.place || rec.fileWord || rec.extra || rec.note;
+        apply.primary.push({ owner: h, weapon: normWeapon(x.it.no), wtype: !cur.wtype ? x.res.type : '', rack: rackOk && r ? r.rack : '', wpos: rackOk && r ? r.wpos : '', label: x.label, ...(more ? { rec } : {}) });
+        counts.primary++; lines.push({ kind: 'primary', text: x.label + ' → κύριο όπλο του ' + who(h) + ' στο Δυναμολόγιο' + (r ? ' (θέση ' + seatTxt(r.rack, r.wpos) + (rackOk ? '' : ', η θέση του Δυναμολογίου μένει' ) + ')' : '') + (!r && rec.place ? ' (θέση ' + rec.place + ')' : '') });
       }
     } else {
       // already has a main weapon: another weapon of the same category as his own is a conflict, one of another category is a second weapon
@@ -92,13 +105,7 @@ export function planWeapons(o: WIn & { state: Pick<AppState, 'people' | 'cadreLi
   for (const x of ok) {
     if (asPrimary.has(x) && apply.primary.some(p => p.label === x.label)) continue;
     if (asPrimary.has(x)) continue;
-    const a: Omit<Asset, 'id'> = { cat: x.cat.id, type: x.res.type, no: normWeapon(x.it.no), state: 'ok' };
-    if (x.holder) a.holder = x.holder;
-    const r = x.res.seat; if (r) { if (r.rack) a.rack = r.rack; if (r.wpos) a.wpos = r.wpos; }
-    if (x.res.word && !x.res.wordIgnored) { a.fileWord = normPos(x.res.word); if (!x.res.wordMeans && !r) a.place = normPos(x.res.word); }
-    const extra: Record<string, string> = {}; if (x.it.barrel && !blankWord(x.it.barrel)) extra.barrel = x.it.barrel; if (x.it.spare && !blankWord(x.it.spare)) extra.spare = x.it.spare;
-    if (Object.keys(extra).length) { a.extra = extra; counts.barrels++; }
-    const note = [x.res.note, x.absent ? 'Στο αρχείο: ' + x.absent : ''].filter(Boolean).join(' · '); if (note) a.note = note;
+    const a = recOf(x); if (a.extra) counts.barrels++;
     apply.assets.push(a); counts.assets++;
     if (x.holder) { counts.second++; lines.push({ kind: 'asset', text: x.label + ' (' + x.cat.name + ') → ' + who(x.holder) + ' (δεύτερο όπλο ή όπλο εκτός κύριου)' }); }
     else { counts.unassigned++; lines.push({ kind: 'asset', text: x.label + ' (' + x.cat.name + ') → ' + (x.absent ? 'αχρέωτο· στο αρχείο: ' + x.absent + (x.res.holder.t === 'ambiguous' ? ' (πολλά άτομα με αυτό το όνομα)' : x.res.holder.t === 'rankdiff' ? ' (ο βαθμός δεν ταιριάζει)' : ' (δεν υπάρχει στο Δυναμολόγιο)') : 'αχρέωτο') }); }
