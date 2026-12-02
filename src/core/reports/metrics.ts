@@ -8,12 +8,12 @@
 // Why: no measure is rewritten here: each calls the same counter as the screen that shows it, so the numbers are
 //   equal. The list is one function (the catalogue grows by adding a line) and is built once per settings object.
 // Covering tests: test/note-only.test.ts, test/report-blank-tags.test.ts, test/values.test.ts.
-import { KOL_COLS } from '../model/kol';
+import { kolColsOf } from '../model/kol';
 import { isWaiting } from '../model/records';
 import { TYPES, TYPE_KEYS, type TypeKey } from '../model/status';
 import { blocksOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
-import { HK_A, HK_K, hkRowList } from '../people/hkRows';
+import { absKeysOf, HK_A, HK_K, hkColsOf, hkRowList, kolKeysOf } from '../people/hkRows';
 import { activePeople } from '../duty/indexes';
 import { postsOf } from '../duty/posts';
 import { listOf } from '../people/ranks';
@@ -262,7 +262,7 @@ export function metricsOf(s: AppState): Metric[] {
     ),
   );
   m.push(S('kol.keep', G.kol, 'Κωλυόμενοι που μένουν παρόντες', (c) => keys(kol(c).keep.map((x) => x.p))));
-  for (const [k, lbl] of KOL_COLS)
+  for (const [k, lbl] of kolColsOf(lists))
     m.push(
       S('kol.col:' + k, G.kol, 'Κωλυόμενοι στη στήλη «' + lbl + '» της ' + HKN, (c) =>
         keys(
@@ -350,11 +350,7 @@ export function metricsOf(s: AppState): Metric[] {
       'cadre.kol',
       G.cadre,
       'Στελέχη κωλυόμενα',
-      (c) =>
-        cadreKeys(
-          c,
-          HK_K.map((x) => x[0]),
-        ),
+      (c) => cadreKeys(c, kolKeysOf(lists)),
       'Στελέχη στις στήλες κωλυομένων της ' + HKN + ' (υπηρεσία, ΕΥ, τιμωρημένοι…)',
     ),
   );
@@ -363,11 +359,7 @@ export function metricsOf(s: AppState): Metric[] {
       'cadre.apo',
       G.cadre,
       'Στελέχη απόντα',
-      (c) =>
-        cadreKeys(
-          c,
-          HK_A.map((x) => x[0]),
-        ),
+      (c) => cadreKeys(c, absKeysOf(lists)),
       'Στελέχη στις στήλες απόντων της ' + HKN + ' (άδειες, νοσοκομείο…)',
     ),
   );
@@ -393,6 +385,10 @@ export function metricsOf(s: AppState): Metric[] {
   for (const [k, short, long] of HK_K)
     if (k !== 'bl') m.push(N('hk.k:' + k, G.hk, HKN + ' κωλυόμενοι: ' + (long || short), (c) => col(c, k)));
   for (const [k, , long] of HK_A) m.push(N('hk.a:' + k, G.hk, HKN + ' απόντες: ' + long, (c) => col(c, k)));
+  for (const o of hkColsOf(lists)) {
+    const lbl = (o.grp === 'kol' ? ' κωλυόμενοι: ' : ' απόντες: ') + o.name + ' (δική σου στήλη)';
+    m.push(N((o.grp === 'kol' ? 'hk.k:' : 'hk.a:') + o.key, G.hk, HKN + lbl, (c) => col(c, o.key)));
+  }
   m.push(N('hk.a:ab', G.hk, HKN + ': Μισθοτροφοδοτηθέντες (με το χέρι)', (c) => col(c, 'ab')));
   for (const r of hkRowList(lists))
     m.push(N('hk.row:' + r, G.hk, HKN + ' γραμμή: ' + r + ' (δύναμη)', (c) => hk(c).rank[r]?.n || 0));
@@ -401,7 +397,7 @@ export function metricsOf(s: AppState): Metric[] {
     m.push(
       N('hk.rowa:' + r, G.hk, HKN + ' γραμμή: ' + r + ' (απόντες)', (c) => {
         const row = hk(c).rank[r];
-        return row ? HK_A.reduce((a, [k]) => a + (row.c[k] || 0), 0) : 0;
+        return row ? absKeysOf(lists).reduce((a, k) => a + (row.c[k] || 0), 0) : 0;
       }),
     );
   MET_CACHE.set(s.settings, m);

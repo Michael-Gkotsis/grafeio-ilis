@@ -49,10 +49,11 @@ interface KindFieldProps {
   group: (g: CadreGroup) => ReturnType<typeof cadreAbsKinds>;
   st: ReturnType<typeof cadreStatusOf>;
   c: Cadre;
+  lists: UserLists | undefined;
 }
 
 /** The status dropdown (grouped) and the sentence that says how it counts in the ΗΚΑΙ. */
-function kindField({ f, setF, group, st, c }: KindFieldProps) {
+function kindField({ f, setF, group, st, c, lists }: KindFieldProps) {
   return (
     <div className="field">
       <label className="field__label" htmlFor="ca-k">
@@ -72,7 +73,7 @@ function kindField({ f, setF, group, st, c }: KindFieldProps) {
                 {group(g).map(([k, l, col]) => (
                   <option key={k} value={k}>
                     {l}
-                    {col ? ' (' + colShort(col) + ')' : ''}
+                    {col ? ' (' + colShort(col, lists) + ')' : ''}
                   </option>
                 ))}
               </optgroup>
@@ -87,7 +88,7 @@ function kindField({ f, setF, group, st, c }: KindFieldProps) {
             ' στους ' +
             (st.group === 'kol' ? 'κωλυόμενους' : 'απόντες') +
             ', στήλη «' +
-            colShort(st.col) +
+            colShort(st.col, lists) +
             '», γραμμή «' +
             hkRowLabel(c.hk) +
             '».'}
@@ -159,7 +160,7 @@ export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
       });
     }
   };
-  const group = (g: CadreGroup) => opts.filter((k) => groupOfCol(k[2]) === g);
+  const group = (g: CadreGroup) => opts.filter((k) => groupOfCol(k[2], lists) === g);
   return (
     <Dialog
       title={(abs ? 'Αλλαγή κατάστασης: ' : 'Κατάσταση: ') + rankTxt(c) + ' ' + c.last}
@@ -177,7 +178,7 @@ export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
         </>
       }
     >
-      {kindField({ f, setF, group, st, c })}
+      {kindField({ f, setF, group, st, c, lists })}
       <DateRangeField from={f.from} to={f.to} onChange={(from: string, to: string) => setF({ ...f, from, to })} />
       <div className="field">
         <label className="field__label" htmlFor="ca-n">

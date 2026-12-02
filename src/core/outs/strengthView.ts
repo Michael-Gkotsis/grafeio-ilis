@@ -210,7 +210,7 @@ export function strengthView(s: AppState, date: ISODate, at: number): StrengthVi
         range: spanTxt(m.st),
         ret: '',
         retBad: false,
-        tag: m.col ? kolColName(m.col) : undefined,
+        tag: m.col ? kolColName(m.col, s.settings.lists) : undefined,
       });
       kolG.set(k, g);
       continue;

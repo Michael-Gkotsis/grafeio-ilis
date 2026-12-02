@@ -109,7 +109,7 @@ export function handleAddBlock(s: AppState, c: CommandOf<'addBlock'>, ctx: Ctx):
     armed: c.armed,
     custom: true,
     ...(c.armed && c.armWeapon === 'post' ? { armWeapon: 'post' as const } : {}),
-    ...(hkColFor(c.kind || 'other', c.hkCol) ? { hkCol: hkColFor(c.kind || 'other', c.hkCol) } : {}),
+    ...(hkColFor(c.kind || 'other', c.hkCol, s.settings.lists) ? { hkCol: hkColFor(c.kind || 'other', c.hkCol, s.settings.lists) } : {}),
     posts: [{ k: id + '_1', label: name, short: name, hrs: c.hrs.trim() || 'ημέρα' }],
   };
   const b: BlockDef = {
@@ -187,7 +187,7 @@ export function handleEditBlock(s: AppState, c: CommandOf<'editBlock'>, ctx: Ctx
       if (c.armWeapon === 'post') nb.armWeapon = 'post';
       else delete nb.armWeapon;
     }
-    setHiddenAndHkCol(nb, c.hidden, c.hkCol);
+    setHiddenAndHkCol(nb, c.hidden, c.hkCol, s.settings.lists);
   }
   // shifts (Michael, 20/10): null = as before (the 2-hour shifts of the form, or the hours of each post); own shifts
   // (Michael, 24/10): the number of each shift inside the numbers of the service

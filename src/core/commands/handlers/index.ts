@@ -59,7 +59,7 @@ import {
   handleDelSkip,
   handleSetDutyProfile,
 } from './dutyRules';
-import { handleSetSettings, handleSetHkRows, handlePrinted } from './settings';
+import { handleSetSettings, handleSetHkRows, handleSetHkCols, handlePrinted } from './settings';
 import { handleAdaptTpl } from './adaptTpl';
 import {
   handleSetPhase,
@@ -176,6 +176,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   setDutyProfile: handleSetDutyProfile,
   setSettings: handleSetSettings,
   setHkRows: handleSetHkRows,
+  setHkCols: handleSetHkCols,
   adaptTpl: handleAdaptTpl,
   printed: handlePrinted,
   importPeople: handleImportPeople,

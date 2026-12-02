@@ -6,6 +6,7 @@
 // Covering test: test/cadre-duty-screens.test.ts.
 import { useMemo, useRef, type ReactNode } from 'react';
 import { colShort } from '../../../../shared/cadre';
+import type { UserLists } from '../../../../shared/ranks';
 import {
   carryText,
   cellCode,
@@ -55,7 +56,7 @@ export function dutyCell(x: DutyCell): GridCell {
 type CachedRow = { sig: string; row: GridRow };
 
 // The band over the rows of a section: the group, its services and the columns of the ΗΚΑΙ they count in.
-function bandOf(sec: DutySection, cfg: CadreDutyCfg): ReactNode {
+function bandOf(sec: DutySection, cfg: CadreDutyCfg, lists: UserLists | undefined): ReactNode {
   const g = sec.kind === 'group' ? cfg.groups.find((x) => x.id === sec.id) : undefined;
   const services =
     g?.services
@@ -67,7 +68,7 @@ function bandOf(sec: DutySection, cfg: CadreDutyCfg): ReactNode {
           ', ' +
           v.perDay +
           ' τη μέρα' +
-          (v.hkCol ? ', στήλη ' + HK() + ': ' + (colShort(v.hkCol) || v.hkCol) : '') +
+          (v.hkCol ? ', στήλη ' + HK() + ': ' + (colShort(v.hkCol, lists) || v.hkCol) : '') +
           ')',
       )
       .join(' · ') || 'χωρίς υπηρεσίες';
@@ -198,7 +199,7 @@ export function usePersonRows(
     const next = new Map<string, CachedRow>();
     const out: GridRow[] = [];
     for (const sec of visibleSecs) {
-      out.push({ id: 'band:' + sec.id, head: null, cells: [], band: bandOf(sec, cfg) });
+      out.push({ id: 'band:' + sec.id, head: null, cells: [], band: bandOf(sec, cfg, state.settings.lists) });
       for (const c of sec.people) {
         const key = c.id + '|' + sec.id;
         const parts = personParts(state, c, index, ym, sec.id);

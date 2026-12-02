@@ -12,6 +12,7 @@
 // Owner layer: core/excel-in (pure: no fs, no Electron, no React).
 // Why: ported from main (#343, «Μηχανή προσαρμογής 1/4»); one 840-line file, split to meet the size rules.
 // Covering test: test/lexicon.test.ts, test/shape-accuracy.test.ts.
+import { hkColsOf } from '../people/hkRows';
 import { listOf } from '../people/ranks';
 import { ALL_BUILTIN, HKROWS, HKROW_NAMES, RANKS, STATUSES } from './lexiconData';
 import { editDistance, normText, phraseForms, phraseKey } from './lexiconText';
@@ -84,6 +85,11 @@ export class Lexicon {
         add('status:' + phraseKey(n), [n]);
         kstat.add(phraseKey(n));
       }
+    // the unit's own columns of the ΗΚΑΙ (Ρυθμίσεις › Δικές μου στήλες): a template column with that name counts that state (the short name is only a guess)
+    for (const o of hkColsOf(opts.lists)) {
+      add('hkcol:' + o.key, [o.name]);
+      if (o.short && phraseKey(o.short).length >= 3 && phraseKey(o.short) !== phraseKey(o.name)) add('hkcol:' + o.key, [o.short], true);
+    }
     for (const n of opts.services || []) add('service:' + phraseKey(n), [n]);
     for (const n of opts.posts || []) add('post:' + phraseKey(n), [n]);
     for (const [id, names] of Object.entries(opts.learned || {})) add(id, names);

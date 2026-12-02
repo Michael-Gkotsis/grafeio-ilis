@@ -11,23 +11,24 @@ import type { BlockDef, Phase } from '../model/duty';
 import { blocksOf, everyBlock, withBlocks } from '../model/settingsAccess';
 import { cleanShift, type ShiftDef } from '../model/shifts';
 import type { Settings } from '../model/settings';
+import type { UserLists } from '../model/lists';
 import { freeCode } from '../duty/dutyCodes';
 import { svcColOk, svcDefault } from '../people/hkRows';
 
 /** All post keys of all forms (new keys are unique, Michael 4/11). */
 /** The ΗΚΑΙ column of a duty (`BlockDef.hkCol`): invalid, or the same as the default of the kind = not written (undefined). */
-export const hkColFor = (kind: string, v: unknown): string | undefined => {
-  const c = svcColOk(v);
+export const hkColFor = (kind: string, v: unknown, lists?: UserLists): string | undefined => {
+  const c = svcColOk(v, lists);
   return c && c !== svcDefault(kind) ? c : undefined;
 };
 /** Edit of a block: `hidden` (null/undefined = keep) and `hkCol` (undefined = keep; invalid or default = cleared). */
-export function setHiddenAndHkCol(b: BlockDef, hidden: boolean | null | undefined, hkCol: unknown): void {
+export function setHiddenAndHkCol(b: BlockDef, hidden: boolean | null | undefined, hkCol: unknown, lists?: UserLists): void {
   if (hidden != null) {
     if (hidden) b.hidden = true;
     else delete b.hidden;
   }
   if (hkCol === undefined) return;
-  const hk = hkColFor(b.kind, hkCol);
+  const hk = hkColFor(b.kind, hkCol, lists);
   if (hk) b.hkCol = hk;
   else delete b.hkCol;
 }

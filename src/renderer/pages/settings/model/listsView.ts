@@ -9,14 +9,16 @@
 import type { AppState, Person, TypeKey } from '../../../../shared/domain';
 import { CADRE_ABS, TYPES } from '../../../../shared/domain';
 import {
-  LEAVE_COLS,
   LIST_BASE,
+  OWN_COL_TAG,
   MED_LIKE,
   guessHk,
   hkCadreRows,
+  hkColsOf,
   hkRowsOf,
   itemKey,
   leaveCol,
+  leaveColOpts,
   leaveEffect,
   rankTxt,
   siUnarmed,
@@ -139,13 +141,22 @@ export const listHelp = (): Record<ListId, string> => ({
 export type Pick = { f: 'hk' | 'col'; label: string; opts: [string, string][] };
 const rowsOf = (l: string[]): [string, string][] => l.map((x) => [x, hkRowLabel(x)]);
 // Cadre states: every ΗΚΑΙ column, as detained («Κωλ.») and as absent («Απ.»).
-const hkCols = (): [string, string][] => [
-  ...HK_K.filter(([k]) => k !== 'bl').map(([k, , full]) => [k, 'Κωλ.: ' + full] as [string, string]),
-  ...HK_A.map(([k, , full]) => [k, 'Απ.: ' + full] as [string, string]),
-];
-const PICK = (): Partial<Record<ListId, Pick>> => ({
-  leaveKinds: { f: 'col', label: 'Στήλη στην ' + HK(), opts: LEAVE_COLS },
-  cadreAbs: { f: 'col', label: 'Στήλη στην ' + HK(), opts: [['', 'Μόνο στη λίστα (δεν μετρά)'], ...hkCols()] },
+// The user's own columns go at the end of their group, tagged (Michael 17/11).
+const hkCols = (lists?: UserLists): [string, string][] => {
+  const own = (grp: 'kol' | 'abs', tag: string) =>
+    hkColsOf(lists)
+      .filter((x) => x.grp === grp)
+      .map((x) => [x.key, tag + x.name + OWN_COL_TAG] as [string, string]);
+  return [
+    ...HK_K.filter(([k]) => k !== 'bl').map(([k, , full]) => [k, 'Κωλ.: ' + full] as [string, string]),
+    ...own('kol', 'Κωλ.: '),
+    ...HK_A.map(([k, , full]) => [k, 'Απ.: ' + full] as [string, string]),
+    ...own('abs', 'Απ.: '),
+  ];
+};
+const PICK = (lists?: UserLists): Partial<Record<ListId, Pick>> => ({
+  leaveKinds: { f: 'col', label: 'Στήλη στην ' + HK(), opts: leaveColOpts(lists) },
+  cadreAbs: { f: 'col', label: 'Στήλη στην ' + HK(), opts: [['', 'Μόνο στη λίστα (δεν μετρά)'], ...hkCols(lists)] },
 });
 /**
  * The choice of a list: the ΗΚΑΙ rows (with the ones added in «Μονάδα και έντυπα», named as in the ΗΚΑΛ of a λόχος) for
@@ -156,7 +167,7 @@ export const pickOf = (id: ListId, lists?: UserLists): Pick | undefined =>
     ? { f: 'hk', label: 'Γραμμή στην ' + HK(), opts: rowsOf(hkRowsOf(lists).nco) }
     : id === 'cadreRanks'
       ? { f: 'hk', label: 'Γραμμή στην ' + HK(), opts: rowsOf(hkCadreRows(lists)) }
-      : PICK()[id];
+      : PICK(lists)[id];
 /** Medicals: «ΕΛ.ΓΥΜΝ» and «ΕΛ ΓΥΜΝ» are the same, as in the Excel. */
 export const keyOf = (id: ListId) =>
   id === 'medKinds' ? (v: string) => itemKey(v).replace(/[^Α-ΩA-Z0-9]/g, '') : itemKey;

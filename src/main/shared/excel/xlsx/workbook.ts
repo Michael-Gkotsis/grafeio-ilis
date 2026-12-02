@@ -15,7 +15,7 @@ import { digitPx, fitText, minSize, textPx, type Box, type Fit, type FontSpec } 
 import { tablePart, type XlLook, type XlPart } from '../../../../shared/xlLook';
 import { DATE_IDS, DAY, EPOCH, EPOCH_1904, isDateCode } from './dates';
 import { FIXED_MARK, REPORT_MARK, sheetSafe } from './marks';
-import { attr, colName, colNum, setAttr, shiftFormula, splitRef } from './refs';
+import { attr, colName, colNum, setAttr, shiftColFormula, shiftFormula, splitRef } from './refs';
 import { Sheet } from './sheet';
 import { type PicIn, PictureQueue, readPictures } from './pictures';
 import { sheetRelsPath } from './drawings';
@@ -101,16 +101,16 @@ export class Workbook {
       s = new Sheet(e.name, e.path, await this.zip.file(e.path)!.async('string'));
       s.sst = await this.sharedStrings();
       this.sheets.set(e.path, s);
-      for (const x of this.moved) if (x.sheet !== e.name) s.shiftForeign(x.sheet, x.after, x.n);
+      for (const x of this.moved) if (x.sheet !== e.name) s.shiftForeign(x.sheet, x.after, x.n, x.cols);
     }
     return s;
   }
   // Rows that went into sheets: the formulas of other sheets that point there follow (and of those loaded later)
-  private moved: { sheet: string; after: number; n: number }[] = [];
-  shiftForeign(from: Sheet, after: number, n: number) {
-    this.moved.push({ sheet: from.name, after, n });
-    this.pictures.shift(from, after, n);
-    for (const s of this.sheets.values()) if (s !== from) s.shiftForeign(from.name, after, n);
+  private moved: { sheet: string; after: number; n: number; cols?: boolean }[] = [];
+  shiftForeign(from: Sheet, after: number, n: number, cols = false) {
+    this.moved.push({ sheet: from.name, after, n, cols });
+    this.pictures.shift(from, after, n, cols);
+    for (const s of this.sheets.values()) if (s !== from) s.shiftForeign(from.name, after, n, cols);
   }
   // New rows at the end of the list of sheet ws: the formulas (in this and in other sheets) that count up to the last
   // row of the list now count the new ones too. Returns how many formulas changed.
@@ -1145,13 +1145,13 @@ export class Workbook {
   }
 
   // Print area and other names of the sheet
-  shiftNames(sheet: string, after: number, n: number) {
+  shiftNames(sheet: string, after: number, n: number, cols = false) {
     this.workbookXml = this.workbookXml.replace(
       /(<definedName\b[^>]*>)([^<]*)(<\/definedName>)/g,
       (_m, a, body: string, c) => {
         const plain = body.replace(/&apos;/g, "'");
         if (!plain.includes(sheet + '!') && !plain.includes(sheet.replace(/'/g, "''") + "'!")) return a + body + c;
-        return a + shiftFormula(body, sheet, false, after, n).replace(/'/g, '&apos;') + c;
+        return a + (cols ? shiftColFormula : shiftFormula)(body, sheet, false, after, n).replace(/'/g, '&apos;') + c;
       },
     );
   }

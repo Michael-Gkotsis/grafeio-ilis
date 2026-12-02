@@ -6,7 +6,7 @@
 //   (Phase 6, Ρυθμίσεις S3); the logic is the same, only split out of the markup.
 // Covering test: test/duty-blocks-view.test.ts, test/ux-names.test.ts, test/screens-dialogs-forms.test.ts.
 import { normTime } from '../../../../shared/hours';
-import { svcColOk, svcDefault } from '../../../../shared/ranks';
+import { svcColOk, svcDefault, type UserLists } from '../../../../shared/ranks';
 import {
   MAX_NUMS,
   blockGroups,
@@ -57,7 +57,7 @@ export const isSk = (b?: BlockDef) => !!b && b.kind === 'sk' && !b.custom;
 export const isRotating = (b?: BlockDef) => !!b && b.posts.some((p) => p.rot != null);
 
 /** The form a dialog opens with: blank for a new service, the saved values for an existing one. */
-export function initialForm(b: BlockDef | undefined): BlockF {
+export function initialForm(b: BlockDef | undefined, lists?: UserLists): BlockF {
   if (!b) {
     return {
       name: '',
@@ -82,7 +82,7 @@ export function initialForm(b: BlockDef | undefined): BlockF {
     per: shape.per,
     armed: b.armed,
     weapon: b.armWeapon === 'post' ? 'post' : 'own',
-    hkCol: svcColOk(b.hkCol) && svcColOk(b.hkCol) !== svcDefault(b.kind) ? (b.hkCol as string) : '',
+    hkCol: svcColOk(b.hkCol, lists) && svcColOk(b.hkCol, lists) !== svcDefault(b.kind) ? (b.hkCol as string) : '',
     active: !b.hidden,
     mode,
     sh: shiftForm(b),

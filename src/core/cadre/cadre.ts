@@ -15,7 +15,7 @@ import { dmy, type ISODate } from '../lib/dates';
 import type { AppState } from '../model/state';
 import type { Cadre, CadreAbs } from '../model/cadreRecord';
 import { cadreAbsOf } from '../people/kinds';
-import { hkRowsOf, HK_A, HK_K, HK_NCO, HK_OFFICERS } from '../people/hkRows';
+import { hkColOwn, hkColShortOf, hkRowsOf, HK_A, HK_K, HK_NCO, HK_OFFICERS, isAbsCol, isKolCol } from '../people/hkRows';
 import { rankTxt } from '../people/ranks';
 import type { UserLists } from '../model/lists';
 import { cadreAbsOn, rosterCol } from '../duty/indexes';
@@ -59,10 +59,11 @@ export type CadreGroup = 'kol' | 'apo' | 'list';
 /** The names of the groups, as shown. */
 export const GROUP_NAME: Record<CadreGroup, string> = { kol: 'Κωλυόμενος', apo: 'Απών', list: 'Μόνο στη λίστα' };
 /** In which group of the ΗΚΑΙ a column counts (empty column: in none, so `list`). */
-export const groupOfCol = (col: string | undefined): CadreGroup =>
-  col && HK_K.some((x) => x[0] === col) ? 'kol' : col && HK_A.some((x) => x[0] === col) ? 'apo' : 'list';
+export const groupOfCol = (col: string | undefined, lists?: UserLists): CadreGroup =>
+  isKolCol(col, lists) ? 'kol' : isAbsCol(col, lists) ? 'apo' : 'list';
 /** The short heading of the column on the form (Υπηρ., Κ.Άδ.…), empty when the column is unknown. */
-export const colShort = (col: string) => [...HK_K, ...HK_A].find((x) => x[0] === col)?.[1] || '';
+export const colShort = (col: string, lists?: UserLists) =>
+  hkColOwn(col, lists) ? hkColShortOf(col, lists) : [...HK_K, ...HK_A].find((x) => x[0] === col)?.[1] || '';
 
 /** A status of a cadre member with its label, its ΗΚΑΙ column and its group. */
 export interface CadreStatus {
@@ -75,7 +76,7 @@ export interface CadreStatus {
 export function cadreStatusOf(abs: CadreAbs, lists?: UserLists): CadreStatus {
   const k = cadreAbsOf(abs.kind, lists);
   const col = k?.[2] || '';
-  return { abs, label: k?.[1] || abs.kind, col, group: groupOfCol(col) };
+  return { abs, label: k?.[1] || abs.kind, col, group: groupOfCol(col, lists) };
 }
 /** The status of the cadre member `cid` on day `d`, or undefined when present. */
 export function cadreStatusOn(
@@ -160,7 +161,7 @@ export function cadreSheets(s: AppState, d: ISODate): RosterSheet[] {
     hkRowLabel(c.hk, s.settings),
   ];
   const where = (st: CadreStatus) =>
-    st.group === 'list' ? 'ΜΟΝΟ ΣΤΗ ΛΙΣΤΑ' : (st.group === 'kol' ? 'ΚΩΛΥΟΜΕΝΟΙ' : 'ΑΠΟΝΤΕΣ') + ' · ' + colShort(st.col);
+    st.group === 'list' ? 'ΜΟΝΟ ΣΤΗ ΛΙΣΤΑ' : (st.group === 'kol' ? 'ΚΩΛΥΟΜΕΝΟΙ' : 'ΑΠΟΝΤΕΣ') + ' · ' + colShort(st.col, lists);
   const active = all.filter((c) => c.active);
   const now = active.map((c, i) => {
     const st = cadreStatusOn(s, c.id, d);

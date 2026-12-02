@@ -9,7 +9,7 @@
 // @decision Michael 18/10: the user can add ΗΚΑΙ rows («Ίλαρχος, Λοχαγός, Ταγματάρχης…»).
 // Covering tests: test/lists.test.ts, test/origin.test.ts, test/cadre-tab.test.ts.
 import { itemKey, originRow, rankTxt } from './ranks';
-import type { UserLists, ListId, ListItem } from '../model/lists';
+import type { HkColDef, UserLists, ListId, ListItem } from '../model/lists';
 
 /**
  * ΗΚΑΙ rows (ranks): the form's base rows and the ones the user added. Each own row goes under another row, among the
@@ -131,15 +131,85 @@ export const HK_A: [string, string, string][] = [
 ];
 /** The prevented columns a duty can count in (all of HK_K except the blank column of the form). */
 export const SVC_KOL_COLS = HK_K.filter(([k]) => k !== 'bl');
-/** A valid column for a duty (`BlockDef.hkCol`), a key of the prevented or the absent columns; anything else is undefined. */
-export const svcColOk = (c: unknown): string | undefined =>
-  typeof c === 'string' && (SVC_KOL_COLS.some((x) => x[0] === c) || HK_A.some((x) => x[0] === c)) ? c : undefined;
+/** The most own ΗΚΑΙ columns a unit can have. */
+export const HK_COLS_MAX = 10;
+/** The key of an own column: `u1`, `u2`… */
+export const HK_COL_KEY = /^u\d+$/;
+const NO_OWN_COLS: HkColDef[] = [];
+const ownColIdx = new WeakMap<object, HkColDef[]>();
+/** The valid own columns: with a name, a known group, a key `u<n>` and no double name (the first one wins). */
+export function hkColsOf(lists?: Pick<UserLists, 'hkCols'> | null): HkColDef[] {
+  const key = lists?.hkCols;
+  if (!key?.length) return NO_OWN_COLS;
+  let r = ownColIdx.get(key);
+  if (r) return r;
+  const seen = new Set<string>(),
+    names = new Set<string>();
+  r = [];
+  for (const x of key) {
+    const nm = (x?.name || '').trim();
+    if (!nm || !x.key || !HK_COL_KEY.test(x.key) || seen.has(x.key) || (x.grp !== 'kol' && x.grp !== 'abs')) continue;
+    const nk = itemKey(nm);
+    if (names.has(nk)) continue;
+    seen.add(x.key);
+    names.add(nk);
+    r.push({ key: x.key, name: nm, grp: x.grp, ...(x.short?.trim() ? { short: x.short.trim() } : {}) });
+  }
+  ownColIdx.set(key, r);
+  return r;
+}
+/** The own column with this key, if it is still in the settings. */
+export const hkColOwn = (key: string | undefined | null, lists?: Pick<UserLists, 'hkCols'> | null): HkColDef | undefined =>
+  key && lists?.hkCols?.length ? hkColsOf(lists).find((x) => x.key === key) : undefined;
+/** Is `key` a prevented column of the ΗΚΑΙ, base or own? (`bl` is not a column.) */
+export const isKolCol = (key: string | undefined | null, lists?: Pick<UserLists, 'hkCols'> | null): boolean =>
+  !!key && (HK_K.some((x) => x[0] === key && key !== 'bl') || hkColOwn(key, lists)?.grp === 'kol');
+/** Is `key` an absent column of the ΗΚΑΙ, base or own? */
+export const isAbsCol = (key: string | undefined | null, lists?: Pick<UserLists, 'hkCols'> | null): boolean =>
+  !!key && (HK_A.some((x) => x[0] === key) || hkColOwn(key, lists)?.grp === 'abs');
+/** All the columns that count in the ΗΚΑΙ, in its order: prevented (base + own), then absent (base + own). */
+export const kolKeysOf = (lists?: Pick<UserLists, 'hkCols'> | null): string[] => [
+  ...HK_K.map((x) => x[0]),
+  ...hkColsOf(lists)
+    .filter((x) => x.grp === 'kol')
+    .map((x) => x.key),
+];
+/** The absent columns, base then own; see `kolKeysOf`. */
+export const absKeysOf = (lists?: Pick<UserLists, 'hkCols'> | null): string[] => [
+  ...HK_A.map((x) => x[0]),
+  ...hkColsOf(lists)
+    .filter((x) => x.grp === 'abs')
+    .map((x) => x.key),
+];
+/** The name of a column (the key itself when unknown). */
+export const hkColLabel = (key: string, lists?: Pick<UserLists, 'hkCols'> | null): string =>
+  hkColOwn(key, lists)?.name || [...HK_K, ...HK_A].find((x) => x[0] === key)?.[2] || key;
+/** The short name of a column for tables. */
+export const hkColShortOf = (key: string, lists?: Pick<UserLists, 'hkCols'> | null): string => {
+  const o = hkColOwn(key, lists);
+  if (o) return o.short || o.name;
+  // why: the blank column of the form ('bl') has an empty short name on purpose; main prints its key there (a bug)
+  const base = [...HK_K, ...HK_A].find((x) => x[0] === key);
+  return base ? base[1] : key;
+};
+/** The tag after an own column in the choice lists. */
+export const OWN_COL_TAG = ' (δική σου στήλη)';
+/**
+ * A valid column for a duty (`BlockDef.hkCol`), a key of the prevented or the absent columns; anything else is
+ * undefined. An own column counts only while it is in the settings: if it is deleted the duty goes back to the default.
+ */
+export const svcColOk = (c: unknown, lists?: Pick<UserLists, 'hkCols'> | null): string | undefined =>
+  typeof c === 'string' && (SVC_KOL_COLS.some((x) => x[0] === c) || HK_A.some((x) => x[0] === c) || !!hkColOwn(c, lists))
+    ? c
+    : undefined;
 /** Is this column one of the absent columns (the duty is outside the camp)? */
-export const svcAbsent = (c: string | undefined | null): boolean => !!c && HK_A.some((x) => x[0] === c);
+export const svcAbsent = (c: string | undefined | null, lists?: Pick<UserLists, 'hkCols'> | null): boolean =>
+  isAbsCol(c, lists);
 /** The default column of a duty kind, as always: cooking `mag`, all the others `yp`. */
 export const svcDefault = (kind: string): string => (kind === 'mg' ? 'mag' : 'yp');
 /** The ΗΚΑΙ column of a person on a duty of `kind` with `hkCol`. */
-export const svcColOf = (kind: string, hkCol?: string): string => svcColOk(hkCol) || svcDefault(kind);
+export const svcColOf = (kind: string, hkCol?: string, lists?: Pick<UserLists, 'hkCols'> | null): string =>
+  svcColOk(hkCol, lists) || svcDefault(kind);
 /**
  * The user's own row that collects someone: by rank and origin together («ΕΠΟΠ ΛΧΙΑΣ»), by rank only or by origin
  * only.

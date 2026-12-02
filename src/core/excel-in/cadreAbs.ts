@@ -34,7 +34,7 @@ export const where = (a: CadreAbs, s: Cfg) => {
   const st = cadreStatusOf(a, s.settings.lists);
   return st.group === 'list'
     ? 'ΜΟΝΟ ΣΤΗ ΛΙΣΤΑ'
-    : (st.group === 'kol' ? 'ΚΩΛΥΟΜΕΝΟΙ' : 'ΑΠΟΝΤΕΣ') + ' · ' + colShort(st.col);
+    : (st.group === 'kol' ? 'ΚΩΛΥΟΜΕΝΟΙ' : 'ΑΠΟΝΤΕΣ') + ' · ' + colShort(st.col, s.settings.lists);
 };
 /** The name of the kind of a status as the Excel shows it (capitals). */
 export const absLabel = (a: CadreAbs, s: Cfg) => upper(cadreAbsOf(a.kind, s.settings.lists)?.[1] || a.kind);

@@ -15,7 +15,8 @@ import type { Cadre } from '../model/cadreRecord';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import type { Status } from '../model/status';
-import { guessHk, HK_A, HK_K, hkRowList } from '../people/hkRows';
+import type { UserLists } from '../model/lists';
+import { absKeysOf, guessHk, HK_COL_KEY, hkColsOf, hkRowList, isAbsCol, isKolCol, kolKeysOf } from '../people/hkRows';
 import { cadreAbsOf, live } from '../people/kinds';
 export { HK_K, HK_A, HK_OFFICERS, HK_NCO } from '../people/hkRows';
 
@@ -89,10 +90,17 @@ export interface HkWho {
 export interface HkClass {
   who: HkWho[];
   rows: string[];
+  /** All the absent columns, base and own (the «Διαθέσιμοι» of the adaptive engine takes them away). */
+  absKeys: string[];
   fixed: Record<string, number>;
   manual: Record<string, Record<string, number>>;
   noCol: { p: Person; kind: string }[];
 }
+
+// A column of a cadre member (duty or absence): an own column that was deleted counts in the default, so he is not lost
+// from the ΗΚΑΙ (prevented: 'yp'; absent: 'ka').
+const hkColOk = (col: string, lists?: UserLists): string =>
+  HK_COL_KEY.test(col) && !hkColsOf(lists).some((x) => x.key === col) ? 'yp' : col;
 
 /**
  * Who is in which row and which column of the ΗΚΑΙ at the ΗΚΑΙ time: ONE classification, shared by `hkaiCounts` (the
@@ -114,7 +122,7 @@ export function hkaiClassify(s: AppState, date: ISODate): HkClass {
     const hk = known.has(c.hk) ? c.hk : guessHk(c.rank, lists, c.origin);
     const row = known.has(hk) ? hk : 'Λοχίες';
     const col = cadreColumn(s, c, date, onDuty);
-    who.push({ kind: 'cadre', c, row, col: col || null, attached: false, origin: c.origin || '', rank: c.rank });
+    who.push({ kind: 'cadre', c, row, col: col ? hkColOk(col, lists) : null, attached: false, origin: c.origin || '', rank: c.rank });
   }
   const at = hkMin(s.rules);
   const noCol: { p: Person; kind: string }[] = [];
@@ -127,7 +135,7 @@ export function hkaiClassify(s: AppState, date: ISODate): HkClass {
     if (nc.length) noCol.push({ p, kind: upper(nc[0].kind || '') });
     who.push({ kind: 'soldier', p, row, col, attached: !!p.attached, origin: p.origin || '', rank: p.rank });
   }
-  return { who, rows, fixed, manual: s.hkaiManual?.[date]?.cells || {}, noCol };
+  return { who, rows, absKeys: absKeysOf(lists), fixed, manual: s.hkaiManual?.[date]?.cells || {}, noCol };
 }
 
 /**
@@ -138,9 +146,11 @@ export function hkaiClassify(s: AppState, date: ISODate): HkClass {
 export function hkaiCounts(s: AppState, date: ISODate): Hkai {
   const cls = hkaiClassify(s, date);
   const cols: Record<string, Person[]> = {};
-  [...HK_K, ...HK_A].forEach(([k]) => (cols[k] = []));
+  const lists = s.settings.lists,
+    kolK = kolKeysOf(lists),
+    absK = absKeysOf(lists);
+  [...kolK, ...absK].forEach((k) => (cols[k] = []));
   const rank: Record<string, HkaiRow> = {};
-  const lists = s.settings.lists;
   const cl = (s.cadreList || []).filter((c) => c.active);
   cls.rows.forEach((r) => (rank[r] = { n: cls.fixed[r], attached: 0, c: {} }));
   let cadreKol = 0;
@@ -153,7 +163,7 @@ export function hkaiCounts(s: AppState, date: ISODate): Hkai {
       if (!w.col) continue;
       rank[w.row].c[w.col] = (rank[w.row].c[w.col] || 0) + 1;
       (cadreCols[w.col] ||= []).push(w.c!);
-      if (HK_K.some((x) => x[0] === w.col)) cadreKol++;
+      if (isKolCol(w.col, lists)) cadreKol++;
       else cadreAway++;
     } else {
       soldiers++;
@@ -164,8 +174,8 @@ export function hkaiCounts(s: AppState, date: ISODate): Hkai {
       }
     }
   }
-  let kol = HK_K.reduce((a, [k]) => a + cols[k].length, 0) + cadreKol,
-    apo = HK_A.reduce((a, [k]) => a + cols[k].length, 0) + cadreAway;
+  let kol = kolK.reduce((a, k) => a + cols[k].length, 0) + cadreKol,
+    apo = absK.reduce((a, k) => a + cols[k].length, 0) + cadreAway;
   // whatever the user writes by hand (σιδηρουργείο, πρατήριο, φυλάκια, αποσπασμένοι…, μισθοτροφοδοτηθέντες «ab»)
   const man = cls.manual;
   for (const r of Object.keys(man)) {
@@ -173,8 +183,8 @@ export function hkaiCounts(s: AppState, date: ISODate): Hkai {
     for (const [k, v] of Object.entries(man[r])) {
       if (!v) continue;
       rank[r].c[k] = (rank[r].c[k] || 0) + v;
-      if (HK_K.some((x) => x[0] === k)) kol += v;
-      else if (HK_A.some((x) => x[0] === k)) apo += v;
+      if (isKolCol(k, lists)) kol += v;
+      else if (isAbsCol(k, lists)) apo += v;
     }
   }
   const cadre = cl.length || hkRowList(lists).reduce((a, r) => a + (s.settings.cadre[r] || 0), 0);

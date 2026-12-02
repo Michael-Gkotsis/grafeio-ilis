@@ -7,7 +7,7 @@
 import { useMemo, useState } from 'react';
 import { colShort } from '../../../../shared/cadre';
 import { dutyCfgOf } from '../../../../shared/cadreDuty';
-import { cadreAbsKinds } from '../../../../shared/ranks';
+import { OWN_COL_TAG, cadreAbsKinds, hkColShortOf, hkColsOf } from '../../../../shared/ranks';
 import type { CadreDutyCfg, CadreDutyGroup, CadreService } from '../../../../shared/domain';
 import { usePending } from '../../../shared/lib/pending';
 import { useStore } from '../../../shared/model';
@@ -60,7 +60,10 @@ export function useCadreDuty() {
   const cols = useMemo(() => {
     const seen = new Map<string, string>();
     for (const k of cadreAbsKinds(state.settings.lists))
-      if (k[2] && !seen.has(k[2])) seen.set(k[2], colShort(k[2]) || k[1]);
+      if (k[2] && !seen.has(k[2])) seen.set(k[2], colShort(k[2], state.settings.lists) || k[1]);
+    // the user's own columns are always available (Michael 17/11)
+    for (const o of hkColsOf(state.settings.lists))
+      if (!seen.has(o.key)) seen.set(o.key, hkColShortOf(o.key, state.settings.lists) + OWN_COL_TAG);
     return [...seen];
   }, [state.settings.lists]);
   const members = (id: string) => Object.values(state.cadreDutyOf || {}).filter((p) => p.group === id).length;

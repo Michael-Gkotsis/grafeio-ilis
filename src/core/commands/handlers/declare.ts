@@ -87,7 +87,7 @@ export function handleDeclare(s: AppState, c: CommandOf<'declare'>, ctx: Ctx, pm
         if (kol) {
           if (cmd.minus) {
             st.minus = true;
-            st.hkCol = kolColOf(cmd);
+            st.hkCol = kolColOf(cmd, s.settings.lists);
           }
           if (cmd.noOut) st.noOut = true;
         }

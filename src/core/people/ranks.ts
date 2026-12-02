@@ -14,7 +14,7 @@ import { CADRE_ABS } from '../model/cadreRecord';
 import { LEAVE_KINDS, PUN_KINDS, TYPES, type TypeKey } from '../model/status';
 import type { AppState } from '../model/state';
 import type { UserLists, ListId, ListItem } from '../model/lists';
-export type { HkRowDef, UserLists, LeaveText, UserList, ListItem, ListId } from '../model/lists';
+export type { HkColDef, HkRowDef, UserLists, LeaveText, UserList, ListItem, ListId } from '../model/lists';
 
 /**
  * Soldier ranks (Δυναμολόγιο). The origin (ΕΠΟΠ, ΟΒΑ...) is its own field, not part of the rank.

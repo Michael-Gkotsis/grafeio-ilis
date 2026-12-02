@@ -22,7 +22,7 @@ import {
   hkaiReqLines,
 } from '../../../shared/hkaiText';
 import { hkOn, type AppState } from '../../../shared/domain';
-import { hkRowsOf } from '../../../shared/ranks';
+import { hkColsOf, hkRowsOf } from '../../../shared/ranks';
 import { hkaiVeh } from '../../../core/assets/vehicles';
 import { reportOf } from '../../../shared/unit';
 import { seatMap, hkaiCounts, postBy } from '../../../shared/rules';
@@ -38,6 +38,7 @@ import { signSheets } from './sign';
 import { headPart } from './headWrite';
 import { TemplateError } from './templateError';
 import { addHkRows, hkRowLabels, hkHead } from './hkaiRows';
+import { addHkCols, fillRankCols } from './hkaiCols';
 import { fileNameOf } from '../../../shared/fileNames';
 import { isDecision } from '../../../core/excel-in/backForm';
 import { foreignBack, hkaiAdaptive } from '../../tplAdapt';
@@ -212,6 +213,7 @@ export async function fillHkai(
   const pm = seatMap(s);
   const warnings: string[] = [];
   const hk = hkaiCounts(s, d);
+  const ownCols = addHkCols(fr, m, hkColsOf(s.settings.lists), s, warnings, wb); // own columns first, so the new rows get them too
   const R = hkRowsOf(s.settings.lists);
   const ALL = [...R.off, ...R.nco];
   const prov = hkOn(s.settings, 'prov') ? s.settings.hkai?.prov || {} : {};
@@ -245,12 +247,9 @@ export async function fillHkai(
     }
     if (m.cols.placed) fr.set(m.cols.placed + r, x.n - x.attached);
     if (m.cols.attached) fr.set(m.cols.attached + r, x.attached);
-    for (const k of HK_KEYS) {
-      if (m.cols[k]) fr.set(m.cols[k] + r, x.c[k] || null);
-      else if (x.c[k]) miss.set(k, (miss.get(k) || 0) + x.c[k]);
-    }
-    if (m.cols.ab && !fr.hasFormula(m.cols.ab + r)) fr.set(m.cols.ab + r, x.c.ab || null);
+    fillRankCols(fr, m, x, r, HK_KEYS, ownCols, miss);
   }
+  for (const o of ownCols.lost) if (ownCols.n[o]) warnings.push('Η στήλη «' + hkColsOf(s.settings.lists).find((x) => x.key === o)!.name + '» δεν μπήκε στο έντυπο: ' + ownCols.n[o] + ' δεν γράφτηκαν στην ' + reportOf(s.settings));
   for (const [k, n] of miss)
     warnings.push(
       'Το template δεν έχει στήλη «' +

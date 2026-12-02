@@ -30,7 +30,7 @@ import { seatlessOn } from '../duty/dutyIndex';
 import { statusesFrom, statusesOn } from '../duty/statuses';
 import { outMinOn } from '../duty/presence';
 import { hkaiDiaLines, hkaiEgrLines, hkaiLeaveLines, hkaiPunLines, hkaiReqLines, paperLines } from '../hkai/hkaiText';
-import { HK_A, HK_K, hkRowList } from '../people/hkRows';
+import { absKeysOf, hkRowList, kolKeysOf } from '../people/hkRows';
 import { live, isAway, leavePhrase } from '../people/kinds';
 import { rankTxt } from '../people/ranks';
 
@@ -169,7 +169,7 @@ export function hkaiChecks(s: AppState, date: ISODate): Check[] {
   // per rank: prevented + absent do not exceed the force
   for (const r of hkRowList(s.settings.lists)) {
     const row = h.rank[r];
-    const used = [...HK_K, ...HK_A].reduce((a, [k]) => a + (row.c[k] || 0), 0);
+    const used = [...kolKeysOf(s.settings.lists), ...absKeysOf(s.settings.lists)].reduce((a, k) => a + (row.c[k] || 0), 0);
     if (used > row.n)
       out.push({
         level: 'err',
