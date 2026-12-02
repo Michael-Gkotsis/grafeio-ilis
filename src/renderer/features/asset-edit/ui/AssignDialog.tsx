@@ -40,7 +40,7 @@ function holderNote(
     return (
       'Το όπλο είναι το κύριο όπλο του ' +
       holderText(state, row.link) +
-      ': θα σβηστεί από εκεί (Δυναμολόγιο › Όπλα) και θα πάει στον νέο κάτοχο.'
+      ': θα σβηστεί από εκεί (καρτέλα › Όπλα) και θα πάει στον νέο κάτοχο.'
     );
   if (who && row.cat?.kind === 'weapon')
     return primary

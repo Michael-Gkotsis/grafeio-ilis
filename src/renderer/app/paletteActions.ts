@@ -116,7 +116,7 @@ function screenActions({ nav, tomorrow }: PaletteContext): PaletteAction[] {
   const to = (t: string, k: string, view: ScreenId, params?: RouteParams) => act(t, k, () => nav.go(view, params));
   return [
     to('Σήμερα', 'ΣΗΜΕΡΑ ΑΡΧΙΚΗ ΑΠΟΝΤΕΣ ΛΗΓΟΥΝ ΓΥΡΙΖΟΥΝ', 'home'),
-    to('Δυναμολόγιο', 'ΔΥΝΑΜΟΛΟΓΙΟ ΣΤΡΑΤΙΩΤΕΣ ΠΡΟΣΩΠΙΚΟ ΛΙΣΤΑ', 'people'),
+    to('Στρατιώτες', 'ΔΥΝΑΜΟΛΟΓΙΟ ΣΤΡΑΤΙΩΤΕΣ ΠΡΟΣΩΠΙΚΟ ΛΙΣΤΑ', 'people'),
     to('Νέος στρατιώτης', 'ΝΕΟΣ ΣΤΡΑΤΙΩΤΗΣ ΠΡΟΣΘΗΚΗ ΚΑΤΑΤΑΞΗ', 'people', { quickAdd: 'one' }),
     to(
       'Γρήγορη εισαγωγή στρατιωτών (πολλοί μαζί)',
@@ -124,7 +124,7 @@ function screenActions({ nav, tomorrow }: PaletteContext): PaletteAction[] {
       'people',
       { quickAdd: 'many' },
     ),
-    to('Εκτός δύναμης (Δυναμολόγιο)', 'ΕΚΤΟΣ ΔΥΝΑΜΗΣ ΔΙΑΓΡΑΦΕΣ ΑΠΟΛΥΣΗ ΜΕΤΑΘΕΣΗ ΜΕΤΑΚΙΝΗΣΗ', 'people', {
+    to('Εκτός δύναμης (Στρατιώτες)', 'ΕΚΤΟΣ ΔΥΝΑΜΗΣ ΔΙΑΓΡΑΦΕΣ ΑΠΟΛΥΣΗ ΜΕΤΑΘΕΣΗ ΜΕΤΑΚΙΝΗΣΗ', 'people', {
       filter: 'inactive',
     }),
     to('Στελέχη', 'ΣΤΕΛΕΧΗ ΥΠΑΞΙΩΜΑΤΙΚΟΙ ΑΞΙΩΜΑΤΙΚΟΙ ΕΠΟΠ ΟΒΑ ΔΥΝΑΜΙΚΟ', 'cadre'),

@@ -39,7 +39,7 @@ type PeopleModel = ReturnType<typeof usePeople>;
 function header(m: PeopleModel) {
   const { nav, narrow, xl, total, today, setAdding, exportXl, printRoster, unitMode, essoList, hp } = m;
   return (
-    <PageHeader title="Δυναμολόγιο" sub={peopleSub(total, unitMode, essoList.length)}>
+    <PageHeader title="Στρατιώτες" sub={peopleSub(total, unitMode, essoList.length)}>
       {hp.node}
       <Button
         variant="outline"
