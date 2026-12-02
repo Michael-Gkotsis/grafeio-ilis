@@ -9,6 +9,7 @@
 //   home.
 // Covering tests: test/rules.test.ts, test/rules-fixes.test.ts, test/rules-options.test.ts, test/duty-fuzz.test.ts.
 import { addDays, dm, type ISODate, parseD } from '../lib/dates';
+import { seatBlock } from './cadreSeat';
 import { dutyIndexOf, monthBlock, seatlessOn } from './dutyIndex';
 import { holName, isHol } from './holidays';
 import { cadreOf, isEpop } from './indexes';
@@ -39,6 +40,8 @@ export function ruleBlock(
   const lim = monthBlock(s, date, pid, idx);
   if (lim) return lim;
   const c = pid < 0 ? cadreOf(s, pid) : undefined;
+  const rb = c && seatBlock(s, c, date); // a cadre member: the same «cannot» as the cadre schedule (dutyEligible.ts)
+  if (rb) return rb;
   // plain cadre by hand: only the status; ΕΠΟΠ/ΟΒΑ (and whoever has a limit, #125) keep their rules
   if (c && !c.monthMax && !isEpop(c, s.settings.lists)) return null;
   if (isFixed(s, pid, k)) return null;

@@ -3,7 +3,7 @@
 // Does NOT: write anything itself (model/actions.ts) or open the dialogs (it asks the sheet through `setStFor`).
 // Owner layer: renderer/widgets/cadre-sheet. Why: moved verbatim from screens/cadre.ts (Phase 5.3c).
 // Covering test: test/cadre.test.ts.
-import { GROUP_NAME, cadreStatusOf, cadreStatusOn, colShort } from '../../../../shared/cadre';
+import { GROUP_NAME, cadreStatusOf, cadreStateOn, colShort } from '../../../../shared/cadre';
 import { dow } from '../../../../shared/dates';
 import { rangeTxt } from '../../../../shared/cadrePlan';
 import type { Cadre, CadreAbs } from '../../../../shared/domain';
@@ -51,7 +51,7 @@ export function absTab(m: CadreSheetModel, c: Cadre, view: CadreSheetView) {
         <span className="field__label">Σήμερα</span>
         <div>
           {c.active ? (
-            cadreStatusBadge(cadreStatusOn(state, c.id, today), state.settings.lists)
+            cadreStatusBadge(cadreStateOn(state, c.id, today), state.settings.lists)
           ) : (
             <Badge tone="outline">Εκτός δύναμης: δεν μετρά στην {HK()}</Badge>
           )}

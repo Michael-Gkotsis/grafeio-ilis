@@ -21,7 +21,7 @@ import { postBy } from '../duty/posts';
 import { inOutText } from '../weapons/weaponInfo';
 import { moveInCell, moveOutCell, isAuto } from '../weapons/weaponSheets';
 import { rankTxt } from '../people/ranks';
-import { cadreStatusOn } from '../cadre/cadre';
+import { cadreStateOn } from '../cadre/cadre';
 import type { RepKind, ColOpts } from '../model/reportTypes';
 import { comboOf, fillFmt } from './combo';
 import { COMBO_NO } from './fields';
@@ -162,7 +162,7 @@ export function fieldValue(
       case 'religion':
         return upper(c.religion);
       case 'status':
-        return cadreStatusOn(s, c.id, d)?.label || '';
+        return cadreStateOn(s, c.id, d)?.label || '';
       case 'cspec':
         return c.eid || '';
       case 'absent':

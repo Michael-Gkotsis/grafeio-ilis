@@ -18,7 +18,7 @@ import { cadreAbsOf } from '../people/kinds';
 import { hkColOwn, hkColShortOf, hkRowsOf, HK_A, HK_K, HK_NCO, HK_OFFICERS, isAbsCol, isKolCol } from '../people/hkRows';
 import { rankTxt } from '../people/ranks';
 import type { UserLists } from '../model/lists';
-import { cadreAbsOn, rosterCol } from '../duty/indexes';
+import { cadreAbsOn, cadreRosterCol, rosterCol } from '../duty/indexes';
 import { collator, normGreek } from '../lib/text';
 import type { RosterSheet } from '../model/rosterSheet';
 
@@ -71,6 +71,8 @@ export interface CadreStatus {
   label: string;
   col: string;
   group: CadreGroup;
+  /** True when the status comes from a duty of the cadre schedule, not from a declared status. */
+  roster?: true;
 }
 /** The label, column and group of a cadre status (the kind is looked up in the built-in and in the user's kinds). */
 export function cadreStatusOf(abs: CadreAbs, lists?: UserLists): CadreStatus {
@@ -86,6 +88,32 @@ export function cadreStatusOn(
 ): CadreStatus | undefined {
   const a = cadreAbsOn(s, cid, d);
   return a && cadreStatusOf(a, s.settings.lists);
+}
+/**
+ * The status as the screens and forms show it: the declared one, else the duty of the cadre schedule that has a ΗΚΑΙ
+ * column (the column `hkaiClassify` uses; «Υπηρεσία εκτός στρατοπέδου» = absent). No column = present.
+ * @decision Michael 17/11: cadre schedule duties count with the others. `cadreStatusOn` itself does not change (it is
+ *   the rule of the schedule).
+ */
+export function cadreStateOn(
+  s: Pick<AppState, 'cadreAbs' | 'settings' | 'cadreDuties'>,
+  cid: string,
+  d: ISODate,
+): CadreStatus | undefined {
+  const st = cadreStatusOn(s, cid, d);
+  if (st) return st;
+  const col = cadreRosterCol(s, cid, d);
+  if (!col) return undefined;
+  const x = (s.cadreDuties || []).find((y) => y.cid === cid && y.date === d);
+  const v = x && (s.settings.cadreDuty?.groups || []).flatMap((g) => g.services || []).find((y) => y.id === x.svc);
+  const label = v?.name || colShort(col, s.settings.lists) || 'Υπηρεσία';
+  return {
+    abs: { id: '', cid, kind: label, from: d, to: d },
+    label,
+    col,
+    group: groupOfCol(col, s.settings.lists),
+    roster: true,
+  };
 }
 /** The statuses that have not ended by day `d` (the current one and the next ones), in date order. */
 export const cadreAbsFrom = (s: Pick<AppState, 'cadreAbs'>, cid: string, d: ISODate) =>
@@ -164,7 +192,7 @@ export function cadreSheets(s: AppState, d: ISODate): RosterSheet[] {
     st.group === 'list' ? 'ΜΟΝΟ ΣΤΗ ΛΙΣΤΑ' : (st.group === 'kol' ? 'ΚΩΛΥΟΜΕΝΟΙ' : 'ΑΠΟΝΤΕΣ') + ' · ' + colShort(st.col, lists);
   const active = all.filter((c) => c.active);
   const now = active.map((c, i) => {
-    const st = cadreStatusOn(s, c.id, d);
+    const st = cadreStateOn(s, c.id, d);
     return [i + 1, ...cells(c), st ? st.label : 'ΠΑΡΩΝ', st ? dmy(st.abs.from) : '', st ? dmy(st.abs.to) : ''];
   });
   const rows: (string | number)[][] = [];

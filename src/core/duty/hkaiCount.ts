@@ -8,15 +8,14 @@
 // Covering tests: test/hkai.test.ts, test/hkai-auto.test.ts, test/golden-outputs.test.ts.
 import type { ISODate } from '../lib/dates';
 import { upper } from '../lib/text';
-import { activePeople, cadreAbsOn, hkRankOf, rosterCol } from './indexes';
+import { activePeople, cadreAbsOn, hkColOk, hkRankOf, rosterCol } from './indexes';
 import { type DutyCol, dutyColsOn, soldierCol } from './kolyomenoi';
 import { hkMin, notLeftYet, statusesFrom } from './statuses';
 import type { Cadre } from '../model/cadreRecord';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import type { Status } from '../model/status';
-import type { UserLists } from '../model/lists';
-import { absKeysOf, guessHk, HK_COL_KEY, hkColsOf, hkRowList, isAbsCol, isKolCol, kolKeysOf } from '../people/hkRows';
+import { absKeysOf, guessHk, hkRowList, isAbsCol, isKolCol, kolKeysOf } from '../people/hkRows';
 import { cadreAbsOf, live } from '../people/kinds';
 export { HK_K, HK_A, HK_OFFICERS, HK_NCO } from '../people/hkRows';
 
@@ -96,11 +95,6 @@ export interface HkClass {
   manual: Record<string, Record<string, number>>;
   noCol: { p: Person; kind: string }[];
 }
-
-// A column of a cadre member (duty or absence): an own column that was deleted counts in the default, so he is not lost
-// from the ΗΚΑΙ (prevented: 'yp'; absent: 'ka').
-const hkColOk = (col: string, lists?: UserLists): string =>
-  HK_COL_KEY.test(col) && !hkColsOf(lists).some((x) => x.key === col) ? 'yp' : col;
 
 /**
  * Who is in which row and which column of the ΗΚΑΙ at the ΗΚΑΙ time: ONE classification, shared by `hkaiCounts` (the

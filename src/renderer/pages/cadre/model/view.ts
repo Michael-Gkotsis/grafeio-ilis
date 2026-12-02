@@ -11,7 +11,7 @@ import {
   CADRE_FILTERS,
   cadreMatch,
   cadreSearch,
-  cadreStatusOn,
+  cadreStateOn,
   type CadreFilter,
   type CadreStatus,
 } from '../../../../shared/cadre';
@@ -43,7 +43,7 @@ export const CADRE_VIEWS = [
 
 /** The status of every member of `all` on `date` (ISODate, local time). */
 export const cadreStatusMap = (all: Cadre[], state: AppState, date: string): StatusMap =>
-  new Map(all.map((c): [string, CadreStatus | undefined] => [c.id, cadreStatusOn(state, c.id, date)]));
+  new Map(all.map((c): [string, CadreStatus | undefined] => [c.id, cadreStateOn(state, c.id, date)]));
 
 /** How many members each filter button would show. */
 export const countsPerFilter = (all: Cadre[], stOf: StatusMap): Record<string, number> =>
