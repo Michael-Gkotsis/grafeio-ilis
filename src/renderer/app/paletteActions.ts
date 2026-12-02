@@ -201,6 +201,7 @@ function moreActions({ nav }: PaletteContext): PaletteAction[] {
   const to = (t: string, k: string, view: ScreenId, params?: RouteParams) => act(t, k, () => nav.go(view, params));
   return [
     to('Οπλισμός › Μητρώο οπλισμού και υλικού', 'ΜΗΤΡΩΟ ΜΗΤΡΩΟΥ ΟΠΛΙΣΜΟΥ ΥΛΙΚΟΥ ΥΛΙΚΟ ΣΥΝΤΗΡΗΣΗ ΧΡΕΩΣΗ ΟΠΛΑ', 'weapons', { wtab: 'mitroo' }),
+    to('Οπλισμός › Υλικό', 'ΥΛΙΚΟ ΔΙΟΠΤΡΕΣ ΑΣΥΡΜΑΤΟΙ ΙΜΑΤΙΣΜΟΣ ΧΡΕΩΣΗ ΠΟΣΟΤΗΤΑ ΣΕΙΡΙΑΚΟΣ', 'weapons', { wtab: 'yliko' }),
     to('Στελέχη › Υπηρεσίες στελεχών (πρόγραμμα μήνα)', 'ΥΠΗΡΕΣΙΕΣ ΣΤΕΛΕΧΩΝ ΠΡΟΓΡΑΜΜΑ ΜΗΝΑ ΑΥΔΜ ΠΥΛΗ ΦΥΛΑΚΙΟ ΟΜΑΔΕΣ ΟΡΙΑ', 'cadre', {
       cview: 'duty',
     }),

@@ -26,6 +26,51 @@ const vehicleList = (all: AssetRow[], h: AssetHolder): HeldVehicle[] => {
   ];
 };
 
+/** The links under the list: to the weapons register, to the material tab and to the vehicles. */
+function HeldLinks({ n, nw, vehs, last }: { n: number; nw: number; vehs: HeldVehicle[]; last: string }) {
+  const nav = useNav();
+  return (
+    <>
+        {n > 0 && (
+          <button
+            type="button"
+            className="linkish"
+            onClick={() => nav.go('weapons', { wtab: nw > 0 ? 'mitroo' : 'yliko', aq: last })}
+            data-tip={nw > 0 ? 'Δες τα στο Μητρώο όπλων' : 'Δες τα στο Υλικό'}
+          >
+            {nw > 0 ? 'Στο Μητρώο' : 'Στο Υλικό'} ({nw > 0 ? nw : n})
+          </button>
+        )}
+        {nw > 0 && n > nw && (
+          <>
+            {' '}
+            <button
+              type="button"
+              className="linkish"
+              onClick={() => nav.go('weapons', { wtab: 'yliko', aq: last })}
+              data-tip="Δες το υλικό στην καρτέλα Υλικό"
+            >
+              Στο Υλικό ({n - nw})
+            </button>
+          </>
+        )}
+        {vehs.length > 0 && (
+          <>
+            {n > 0 ? ' ' : ''}
+            <button
+              type="button"
+              className="linkish"
+              onClick={() => nav.go('vehicles', { vsel: vehs[0].r.key })}
+              data-tip="Δες τα στην οθόνη Οχήματα"
+            >
+              Στα Οχήματα ({vehs.length})
+            </button>
+          </>
+        )}
+    </>
+  );
+}
+
 /** Props of `HeldBlock`: a soldier (`pid`) or a cadre member (`cid`). */
 export interface HeldBlockProps {
   pid?: number;
@@ -35,7 +80,6 @@ export interface HeldBlockProps {
 /** The rows. Empty when the person holds nothing. */
 export function HeldBlock({ pid, cid }: HeldBlockProps) {
   const { state } = useStore();
-  const nav = useNav();
   const h: AssetHolder = cid ? { k: 'cadre', cid } : { k: 'person', pid: pid! };
   const all = useMemo(() => registry(state), [state.people, state.cadreList, state.assets, state.settings]);
   const groups = useMemo(
@@ -50,6 +94,8 @@ export function HeldBlock({ pid, cid }: HeldBlockProps) {
   if (!groups.length && !vehs.length) return null;
   const who = cid ? state.cadreList.find((c) => c.id === cid) : state.people.find((p) => p.id === pid);
   const n = groups.reduce((a, g) => a + g[1].length, 0);
+  // the weapons are in the tab «Μητρώο όπλων», the material only in «Υλικό»
+  const nw = groups.reduce((a, g) => a + g[1].filter((r) => r.cat?.kind !== 'material').length, 0);
   return (
     <>
       <dt>Χρεωμένα</dt>
@@ -85,29 +131,7 @@ export function HeldBlock({ pid, cid }: HeldBlockProps) {
             ))}
           </div>
         )}
-        {n > 0 && (
-          <button
-            type="button"
-            className="linkish"
-            onClick={() => nav.go('weapons', { wtab: 'mitroo', aq: who ? who.last : '' })}
-            data-tip="Δες τα στο Μητρώο οπλισμού και υλικού"
-          >
-            Στο Μητρώο ({n})
-          </button>
-        )}
-        {vehs.length > 0 && (
-          <>
-            {n > 0 ? ' ' : ''}
-            <button
-              type="button"
-              className="linkish"
-              onClick={() => nav.go('vehicles', { vsel: vehs[0].r.key })}
-              data-tip="Δες τα στην οθόνη Οχήματα"
-            >
-              Στα Οχήματα ({vehs.length})
-            </button>
-          </>
-        )}
+        <HeldLinks n={n} nw={nw} vehs={vehs} last={who ? who.last : ''} />
       </dd>
     </>
   );

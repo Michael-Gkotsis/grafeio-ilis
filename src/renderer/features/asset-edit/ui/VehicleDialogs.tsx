@@ -15,7 +15,7 @@ import { Alert, Button, DateField, Dialog, Select, type ValueEvent } from '../..
 import { numOr, onDateRequired } from '../model/assetForm';
 import { assetRef, useAssetDo } from '../model/useAssetDo';
 import { PickWho, type Picked } from './PickWho';
-import type { RowDialogProps } from './MaintDialog';
+import type { OneRowProps } from './MaintDialog';
 
 /** «Άκυρο» and «Αποθήκευση»; `missing` (empty = nothing is missing) greys the save button and says why. */
 const CANCEL_SAVE = (onClose: () => void, save: () => void, missing = '') => (
@@ -65,7 +65,7 @@ function NumRow(p: { id: string; label: string; value: string; set: (v: string) 
 }
 
 /** A fill-up: litres and the odometer. */
-export function FuelDialog({ row, onClose }: RowDialogProps) {
+export function FuelDialog({ row, onClose }: OneRowProps) {
   const { today } = useStore();
   const doIt = useAssetDo();
   const a = row.a;
@@ -117,7 +117,7 @@ export function FuelDialog({ row, onClose }: RowDialogProps) {
 }
 
 /** A reading of the kilometres (or engine hours). */
-export function KmDialog({ row, onClose }: RowDialogProps) {
+export function KmDialog({ row, onClose }: OneRowProps) {
   const { today } = useStore();
   const doIt = useAssetDo();
   const a = row.a;
@@ -166,7 +166,7 @@ export function KmDialog({ row, onClose }: RowDialogProps) {
 }
 
 /** The maintenance of a vehicle is done: date, and the km if known. */
-export function VehicleMaintDialog({ row, onClose }: RowDialogProps) {
+export function VehicleMaintDialog({ row, onClose }: OneRowProps) {
   const { today } = useStore();
   const doIt = useAssetDo();
   const a = row.a;
@@ -232,7 +232,7 @@ export function VehicleMaintDialog({ row, onClose }: RowDialogProps) {
 }
 
 /** The vehicle is immobile or in repair, with a reason. */
-export function VehicleStateDialog({ row, mode, onClose }: RowDialogProps & { mode: 'immobile' | 'repair' }) {
+export function VehicleStateDialog({ row, mode, onClose }: OneRowProps & { mode: 'immobile' | 'repair' }) {
   const { today } = useStore();
   const doIt = useAssetDo();
   const [why, setWhy] = useState('');
@@ -273,7 +273,7 @@ export function VehicleStateDialog({ row, mode, onClose }: RowDialogProps & { mo
 }
 
 /** Who drives the vehicle: a soldier, a cadre member, or nobody. */
-export function DriverDialog({ row, onClose }: RowDialogProps) {
+export function DriverDialog({ row, onClose }: OneRowProps) {
   const { state, today } = useStore();
   const doIt = useAssetDo();
   const [kind, setKind] = useState('soldier');

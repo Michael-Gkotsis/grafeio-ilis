@@ -31,7 +31,7 @@ beforeAll(async () => {
   H.freezeClock();
   world = await H.makeWorld();
   const soldier = world.state.people.find((p) => p.active)!;
-  let s = save(world.state, { cat: 'c3', type: 'ΔΙΟΠΤΡΑ', no: 'ΔΙ-77', holder: { k: 'person', pid: soldier.id } });
+  let s = save(world.state, { cat: 'diopt', type: 'ΔΙΟΠΤΡΑ', no: 'ΔΙ-77', holder: { k: 'person', pid: soldier.id } });
   s = save(s, {
     cat: 'troxofora',
     type: 'ΜΑΝ 6t',
@@ -53,17 +53,33 @@ const html = (
 ) => H.renderComponent(w, view, params, comp, props);
 const text = (markup: string) => markup.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
-describe('«Μητρώο» of «Οπλισμός»', () => {
-  it('has its own tab, and shows the chips, the categories and the count of items', () => {
+describe('«Μητρώο όπλων» and «Υλικό» of «Οπλισμός»', () => {
+  it('weapons tab: its own tabs and tools, weapons only (no material, no vehicle)', () => {
     const out = text(html(withAssets, 'weapons', { wtab: 'mitroo' }, WeaponsScreen as never));
-    expect(out).toContain('Μητρώο');
-    for (const word of ['Όλα', 'Χρεωμένα', 'Αχρέωτα', '+ Νέο…', 'Excel', 'Εκτύπωση', 'Όλες', 'Κατηγορία…'])
+    for (const word of [
+      'Όπλα ανά άτομο',
+      'Μητρώο όπλων',
+      'Υλικό',
+      'Όλα',
+      'Χρεωμένα',
+      'Αχρέωτα',
+      '+ Νέο όπλο',
+      'Ενέργειες',
+      'Εκτύπωση',
+      'Κατηγορία: Όλες',
+      'Τύπος: Όλοι',
+    ])
       expect(out, word).toContain(word);
-    expect(out).toContain('ΔΙ-77');
+    expect(out).not.toContain('ΔΙ-77'); // material lives in its own tab
     expect(out).not.toContain('ΕΣ 12345'); // vehicles live on their own screen
   });
+  it('material tab: the material, with a quantity and a serial, and no weapon', () => {
+    const out = text(html(withAssets, 'weapons', { wtab: 'yliko' }, WeaponsScreen as never));
+    for (const word of ['Υλικό:', '+ Νέο υλικό', 'Σειριακός', 'Ποσ.', 'ΔΙ-77']) expect(out, word).toContain(word);
+    expect(out).not.toContain('ΕΣ 12345');
+  });
   it('takes the search of the link from a person sheet', () => {
-    const out = html(withAssets, 'weapons', { wtab: 'mitroo', aq: 'ΔΙ-77' }, WeaponsScreen as never);
+    const out = html(withAssets, 'weapons', { wtab: 'yliko', aq: 'ΔΙ-77' }, WeaponsScreen as never);
     expect(out).toMatch(/type="search"[^>]*value="ΔΙ-77"/);
   });
 });
@@ -125,7 +141,7 @@ describe('«Χρεωμένα» in the sheets', () => {
     expect(text(out)).toContain('ΜΑΝ 6t ΕΣ 12345');
     expect(text(out)).toContain('(οδηγός)');
     expect(out).toContain('data-held-veh');
-    expect(text(out)).toContain('Στο Μητρώο (');
+    expect(text(out)).toContain('Στο Υλικό (');
     expect(text(out)).toContain('Στα Οχήματα (1)');
   });
   it('shows nothing for a person who holds nothing', () => {

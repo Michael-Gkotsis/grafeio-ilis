@@ -285,7 +285,7 @@ export interface Api extends ImagesApi, TplApi {
   exportCadreDuty(ym: string, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Υπηρεσίες στελεχών: a new Excel for the month ym (YYYY-MM), sheets per person and per day; print: print preview
   exportAssets(
     print?: boolean,
-    view?: { cat?: string; filter?: string; q?: string },
+    view?: { cat?: string; filter?: string; q?: string; kind?: 'weapon' | 'material'; keys?: string[] },
     sigs?: Sig[],
     headId?: string,
   ): Promise<ExportResult>; // Μητρώο οπλισμού και υλικού: a new Excel («ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ») with what the screen shows; print: print preview

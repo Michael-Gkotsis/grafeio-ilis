@@ -6,12 +6,14 @@
 // Covering test: test/screens-assets.test.ts, test/assets.test.ts.
 import { useState } from 'react';
 import { holderText, sameHolder, type AssetRow } from '../../../../core/assets/assets';
+import type { Command } from '../../../../core/commands/types';
 import type { AssetHolder } from '../../../../core/model/assets';
 import { weaponKey } from '../../../../core/weapons/weaponKeys';
 import { useStore } from '../../../shared/model';
 import { Button, DateField, Dialog, Select, type ValueEvent } from '../../../shared/ui';
-import { HOLDER_KINDS, assetName, onDateRequired } from '../model/assetForm';
+import { HOLDER_KINDS, onDateRequired } from '../model/assetForm';
 import { assetRef, useAssetDo } from '../model/useAssetDo';
+import { listOf, plural, type RowDialogProps } from './MaintDialog';
 import { PickWho, type Picked } from './PickWho';
 
 type HolderState = Parameters<typeof holderText>[0];
@@ -33,8 +35,13 @@ function holderNote(
   holder: AssetHolder | null | undefined,
   who: Picked | null,
   primary: boolean,
+  bulk: boolean,
 ): string {
   if (holder === undefined) return '';
+  if (bulk)
+    return holder && row.cat?.kind === 'weapon'
+      ? 'Όσα όπλα δεν είναι ήδη κύρια όπλα άλλου θα γραφτούν ως δεύτερα όπλα του· αν δεν έχει όπλο, το πρώτο γίνεται και κύριο όπλο στο Δυναμολόγιο. Μία αναίρεση τα γυρίζει όλα.'
+      : 'Μία αναίρεση τα γυρίζει όλα.';
   if (row.link && holder && sameHolder(holder, row.link)) return 'Ήδη χρεωμένο σε αυτόν από το Δυναμολόγιο.';
   if (row.link)
     return (
@@ -125,27 +132,35 @@ function AssignFields(p: AssignFieldsProps) {
 }
 
 /** The dialog. */
-export function AssignDialog({ row, onClose }: { row: AssetRow; onClose: () => void }) {
+export function AssignDialog({ row: one, rows, onClose, onDone }: RowDialogProps) {
   const { state, today } = useStore();
   const doIt = useAssetDo();
-  const nm = assetName(row.a);
+  const list = listOf(one, rows);
+  const bulk = list.length > 1;
+  const row = list[0];
+  const nm = plural(list);
   const [kind, setKind] = useState('soldier');
   const [who, setWho] = useState<Picked | null>(null);
   const [name, setName] = useState('');
   const [date, setDate] = useState<string>(today);
   const holder = holderOf(kind, name, who);
   const same = !!row.link && !!holder && sameHolder(holder, row.link);
-  const primary = !!who && row.cat?.kind === 'weapon' && !same ? hasMainWeapon(state, who.h) : false;
+  const weapons = list.every((r) => r.cat?.kind === 'weapon');
+  const primary = !!who && weapons && !bulk && !same ? hasMainWeapon(state, who.h) : false;
   const hasOther =
-    !!holder && !!row.link && (holder.k === 'person' || holder.k === 'cadre') && hasMainWeapon(state, holder);
-  const save = () =>
-    doIt(
-      { t: 'assetHolder', ...assetRef(row), holder: holder ?? null, date },
-      nm + ': ' + (holder ? 'χρεώθηκε σε ' + holderText(state, holder) : 'αχρέωτο'),
-      hasOther ? 'έχει ήδη άλλο κύριο όπλο' : undefined,
-      onClose,
-    );
-  const note = holderNote(state, row, holder, who, primary);
+    !bulk &&
+    !!holder &&
+    !!row.link &&
+    (holder.k === 'person' || holder.k === 'cadre') &&
+    hasMainWeapon(state, holder);
+  const msg = holder ? 'χρεώθηκε σε ' + holderText(state, holder) : 'αχρέωτο';
+  const save = async () => {
+    const cmd: Command = bulk
+      ? { t: 'assetBulk', items: list.map(assetRef), op: { k: 'holder', holder: holder ?? null }, date }
+      : { t: 'assetHolder', ...assetRef(row), holder: holder ?? null, date };
+    if (await doIt(cmd, nm + ': ' + msg, hasOther ? 'έχει ήδη άλλο κύριο όπλο' : undefined, onClose)) onDone?.();
+  };
+  const note = holderNote(state, row, holder, who, primary, bulk);
   return (
     <Dialog
       title={'Χρέωσε σε… · ' + nm}

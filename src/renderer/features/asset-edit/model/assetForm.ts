@@ -3,6 +3,7 @@
 // Does NOT: hold state or write anything.
 // Owner layer: renderer/features/asset-edit. Why: ported from main (screens/assets.ts and vehicles.ts, #346–#348).
 // Covering test: test/screens-assets.test.ts.
+import { parseAccText } from '../../../../core/assets/assets';
 import type { Asset } from '../../../../core/model/assets';
 
 /** A number typed by hand («48.210,5»): nothing when it is empty or not a number ≥ 0. */
@@ -13,6 +14,13 @@ export function numOr(v: string): number | undefined {
 
 /** Type and number of a record, for titles and messages. */
 export const assetName = (a: Pick<Asset, 'type' | 'no'>): string => [a.type, a.no].filter(Boolean).join(' ');
+
+/**
+ * The usual accessories of a record as a list with a quantity: the list `accs` when it exists, else the old text `acc`
+ * read as well as free text allows («2 γεμιστήρες, λόγχη»). The Excel keeps writing the text, so it stays the same.
+ */
+export const accsOf = (a: Pick<Asset, 'accs' | 'acc'>): { name: string; qty: number }[] =>
+  a.accs?.length ? a.accs.map((x) => ({ name: x.name, qty: x.qty || 1 })) : parseAccText(a.acc);
 
 /** Who can hold an item. */
 export const HOLDER_KINDS: [string, string][] = [

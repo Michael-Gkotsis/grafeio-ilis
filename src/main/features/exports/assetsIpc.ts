@@ -34,13 +34,26 @@ async function writeBook(build: () => Promise<{ name: string; data: Buffer; warn
   }
 }
 
-/** What the screen shows, from the (untrusted) request of the renderer: category, filter, search. */
-function viewOf(view: unknown): { cat?: string; filter: AssetFilter; q: string } {
-  const v = (view && typeof view === 'object' ? view : {}) as { cat?: unknown; filter?: unknown; q?: unknown };
+/**
+ * What the screen shows, from the (untrusted) request of the renderer: category, filter, search and `kind` (only weapons or
+ * only material: the tabs «Μητρώο όπλων» and «Υλικό»). `keys` = only the ticked rows. Without `kind` and `keys`: as before.
+ */
+function viewOf(view: unknown): { query: { cat?: string; filter: AssetFilter; q: string; kinds?: ['weapon' | 'material'] }; keys: Set<string> | null } {
+  const v = (view && typeof view === 'object' ? view : {}) as {
+    cat?: unknown;
+    filter?: unknown;
+    q?: unknown;
+    kind?: unknown;
+    keys?: unknown;
+  };
   return {
-    cat: typeof v.cat === 'string' && v.cat ? v.cat : undefined,
-    filter: ASSET_FILTER_IDS.includes(v.filter as AssetFilter) ? (v.filter as AssetFilter) : 'all',
-    q: typeof v.q === 'string' ? v.q : '',
+    query: {
+      cat: typeof v.cat === 'string' && v.cat ? v.cat : undefined,
+      filter: ASSET_FILTER_IDS.includes(v.filter as AssetFilter) ? (v.filter as AssetFilter) : 'all',
+      q: typeof v.q === 'string' ? v.q : '',
+      ...(v.kind === 'weapon' || v.kind === 'material' ? { kinds: [v.kind] as ['weapon' | 'material'] } : {}),
+    },
+    keys: Array.isArray(v.keys) ? new Set(v.keys.map(String)) : null,
   };
 }
 
@@ -49,12 +62,14 @@ export function registerAssetsIpc() {
   // Register of weapons and material: a NEW file with what the screen shows (category, filter, search)
   handle(
     'exportAssets',
-    (_e, print?: boolean, view?: { cat?: string; filter?: string; q?: string }, sigs?: Sig[], headId?: string) =>
+    (_e, print?: boolean, view?: Parameters<typeof viewOf>[0], sigs?: Sig[], headId?: string) =>
       writeBook(() => {
         const d = today();
         // `live`: the register shows «ΑΠΩΝ» for a weapon that is with a duty outside the camp right now
         const all = registry(store.state, { day: d, hm: nowHM() });
-        const rows = assetView(store.state, viewOf(view), d, all);
+        const { query, keys } = viewOf(view);
+        const shown = assetView(store.state, query, d, all);
+        const rows = keys ? shown.filter((r) => keys.has(r.key)) : shown;
         return made('assets', d, store.state, sigs, { rows }, headId);
       }, print),
   );

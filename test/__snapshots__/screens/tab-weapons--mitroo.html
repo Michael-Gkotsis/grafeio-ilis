@@ -1,41 +1,46 @@
-<div>
-  <div class="page-head">
-    <div>
-      <h1>
-        Οπλισμός
-      </h1>
-      <p class="page-head__quote">
-        «Το θέμα είναι ο οπλισμός» - Λοχαγός Μ. Γ&#x27; ΕΣΣΟ 2026
-      </p>
-      <p class="page-head__sub">
-        Με όπλο 11 από 12 σε δύναμη, εκτός οπλοβαστού τώρα 2. Πάτα ΕΚΤΟΣ ή ΕΝΤΟΣ στη γραμμή.
-      </p>
-    </div>
-    <div class="page-head__acts weapons__acts">
-      <div class="strip datebar" role="group" aria-label="Ημερομηνία">
-        <button type="button" class="daybtn" aria-pressed="true">
-          <span class="daybtn__d">
-            Δευ σήμερα
-          </span>
-          <span class="daybtn__n">
-            09/11
-          </span>
-        </button>
-        <button type="button" class="daybtn" aria-pressed="false">
-          <span class="daybtn__d">
-            Τρί αύριο
-          </span>
-          <span class="daybtn__n">
-            10/11
-          </span>
-        </button>
-        <input aria-label="Άλλη ημερομηνία" class="ui-input datebar__pick" inputMode="numeric" placeholder="ηη/μμ/εεεε" autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value="09/11/2026"/>
-        <input type="date" class="datefld__cal" tabindex="-1" aria-hidden="true" value="2026-11-09"/>
-      </div>
-      <button type="button" class="ui-btn ui-btn--outline" data-tip="Κατάσταση οπλισμού με στήλη υπογραφής, και ένα φύλλο για κάθε φίλτρο (χωρίς όπλο, άοπλοι με όπλο, ίδιος αριθμός, να παραδώσουν)">
-        Βγάλε το Excel
+<div class="op" data-mitroo="">
+  <div class="op__top">
+    <h1>
+      Οπλισμός
+    </h1>
+    <button type="button" class="op__help" aria-label="Βοήθεια" data-tip="Τι δείχνει αυτή η καρτέλα">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.3-2.5 4"/>
+        <circle cx="12" cy="17.2" r="0.6" fill="currentColor"/>
+      </svg>
+    </button>
+    <span class="op__sum">
+      11 όπλα · 11 χρεωμένα · 0 προς επισκευή
+    </span>
+    <span class="op__topacts">
+      <button type="button" class="ui-btn ui-btn--default">
+        + Νέο όπλο
       </button>
-      <button type="button" class="ui-btn ui-btn--outline" data-tip="Κατάσταση οπλισμού με την κεφαλίδα της ΗΚΑΙ και στήλη υπογραφής" data-tip-side="left">
+      <span class="op__menu">
+        <button type="button" class="ui-btn ui-btn--outline" aria-haspopup="true" aria-expanded="false">
+          Ενέργειες ▾
+        </button>
+      </span>
+    </span>
+  </div>
+  <div class="op__tabrow">
+    <div class="ui-tabs" role="tablist">
+      <button type="button" role="tab" aria-selected="false">
+        Όπλα ανά άτομο (11)
+      </button>
+      <button type="button" role="tab" aria-selected="false">
+        Κινήσεις · εκτός 2
+      </button>
+      <button type="button" role="tab" aria-selected="true">
+        Μητρώο όπλων
+      </button>
+      <button type="button" role="tab" aria-selected="false">
+        Υλικό
+      </button>
+    </div>
+    <span class="op__split">
+      <button type="button" class="ui-btn ui-btn--outline" data-tip="Προεπισκόπηση εκτύπωσης του ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ, όπως φαίνεται το φίλτρο">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M7 9V3h10v6"/>
           <rect x="3" y="9" width="18" height="8" rx="1.5"/>
@@ -43,26 +48,16 @@
         </svg>
         Εκτύπωση
       </button>
-      <button type="button" class="ui-btn ui-btn--ghost" data-tip="Υπογραφές: καμία. Βάλε, βγάλε ή άλλαξε σειρά, για αυτή τη φορά ή για πάντα, ή σύρε κεφαλίδα και υπογραφές αλλού πάνω στο χαρτί.">
-        Υπογραφές…
-      </button>
-    </div>
+      <span class="op__menu">
+        <button type="button" class="ui-btn ui-btn--outline" aria-haspopup="true" aria-expanded="false" aria-label="Επιλογές εκτύπωσης">
+          ▾
+        </button>
+      </span>
+    </span>
   </div>
-  <div style="margin-bottom:12px">
-    <div class="ui-tabs" role="tablist">
-      <button type="button" role="tab" aria-selected="false">
-        Όπλα (11)
-      </button>
-      <button type="button" role="tab" aria-selected="false">
-        Κινήσεις · εκτός 2
-      </button>
-      <button type="button" role="tab" aria-selected="true">
-        Μητρώο
-      </button>
-    </div>
-  </div>
-  <div class="mit" data-mitroo="">
-    <div class="filters mit__chips" role="group" aria-label="Φίλτρα μητρώου">
+  <div class="op__tools">
+    <input type="search" class="ui-input op__search" aria-label="Αναζήτηση στο μητρώο όπλων" placeholder="Αριθμός, τύπος, κάτοχος ή θέση…" value=""/>
+    <div class="op__chips" role="group" aria-label="Φίλτρα">
       <button type="button" class="ui-chip ui-chip--sm" aria-pressed="true" data-tip="Όλα τα είδη">
         Όλα
         <span class="cnt">
@@ -81,449 +76,378 @@
           0
         </span>
       </button>
-      <button type="button" class="ui-chip ui-chip--sm" aria-pressed="false" data-tip="Σε άλλη μονάδα ή φυσικό πρόσωπο">
-        Σε άλλον
-        <span class="cnt">
-          0
-        </span>
-      </button>
-      <button type="button" class="ui-chip ui-chip--sm" aria-pressed="false" data-tip="Προς επισκευή">
-        Προς επισκευή
-        <span class="cnt">
-          0
-        </span>
-      </button>
-      <button type="button" class="ui-chip ui-chip--sm" aria-pressed="false" data-tip="Προς διαγραφή ή καταστροφή">
-        Προς διαγραφή
-        <span class="cnt">
-          0
-        </span>
-      </button>
-      <button type="button" class="ui-chip ui-chip--sm" aria-pressed="false" data-tip="Χρησιμοποιούνται μόνο σε εμπόλεμη περίοδο">
-        Μόνο εμπόλεμη
-        <span class="cnt">
-          0
-        </span>
-      </button>
-      <button type="button" class="ui-chip ui-chip--sm" aria-pressed="false" data-tip="Η επόμενη συντήρηση είναι μέσα σε 30 μέρες ή έχει περάσει">
-        Συντήρηση σε 30 μέρες
-        <span class="cnt">
-          0
-        </span>
-      </button>
-      <button type="button" class="ui-chip ui-chip--sm" aria-pressed="false" data-tip="Ο κάτοχος είναι εκτός δύναμης και δεν έχει παραδώσει">
-        Σε εκτός δύναμης
-        <span class="cnt">
-          0
-        </span>
-      </button>
-    </div>
-    <div class="toolbar">
-      <input type="search" class="ui-input" aria-label="Αναζήτηση στο μητρώο" placeholder="Αριθμός, τύπος, κάτοχος ή θέση (χωρίς τόνους)" value=""/>
-      <button type="button" class="ui-btn ui-btn--default">
-        + Νέο…
-      </button>
-      <button type="button" class="ui-btn ui-btn--outline" data-tip="Νέο αρχείο «ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ»: ένα φύλλο ανά τύπο όπλου, ένα ανά κατηγορία υλικού και ΣΥΝΟΛΑ. Βγάζει ό,τι φαίνεται (κατηγορία, φίλτρο, αναζήτηση).">
-        Excel
-      </button>
-      <button type="button" class="ui-btn ui-btn--outline" data-tip="Έχει η μονάδα σου δικό της αρχείο οπλισμού (ένα φύλλο ανά τύπο όπλου, με δικές της λέξεις θέσης); Δείξε τι είναι κάθε φύλλο, στήλη και λέξη και πέρασέ το στο Μητρώο. Το αρχείο σου δεν αλλάζει ποτέ">
-        Αρχείο οπλισμού μονάδας…
-      </button>
-      <button type="button" class="ui-btn ui-btn--outline" data-tip="Προεπισκόπηση εκτύπωσης του ίδιου αρχείου">
-        Εκτύπωση
-      </button>
-      <span class="toolbar__count">
-        11 είδη
+      <span class="op__menu">
+        <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-haspopup="true" aria-expanded="false">
+          Κατηγορία: Όλες ▾
+        </button>
+      </span>
+      <span class="op__menu">
+        <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-haspopup="true" aria-expanded="false" aria-pressed="false">
+          Τύπος: Όλοι ▾
+        </button>
+      </span>
+      <span class="op__menu">
+        <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-haspopup="true" aria-expanded="false" aria-pressed="false">
+          Φίλτρα ▾
+        </button>
       </span>
     </div>
-    <div class="mit__grid">
-      <nav class="mit__cats ui-card" aria-label="Κατηγορίες">
-        <button type="button" class="mit__cat is-on" aria-pressed="true">
-          <span>
-            Όλες
-          </span>
-          <b>
-            11
-          </b>
-        </button>
-        <button type="button" class="mit__cat" aria-pressed="false">
-          <span>
-            Τυφέκια
-          </span>
-          <b>
-            11
-          </b>
-        </button>
-        <button type="button" class="mit__cat" aria-pressed="false">
-          <span>
-            Πιστόλια
-          </span>
-          <b>
-            0
-          </b>
-        </button>
-        <button type="button" class="mit__cat" aria-pressed="false">
-          <span>
-            Πολυβόλα
-          </span>
-          <b>
-            0
-          </b>
-        </button>
-        <button type="button" class="mit__cat" aria-pressed="false">
-          <span>
-            Αντιαρματικά
-          </span>
-          <b>
-            0
-          </b>
-        </button>
-        <button type="button" class="mit__cat" aria-pressed="false">
-          <span>
-            Πυροβόλα
-          </span>
-          <b>
-            0
-          </b>
-        </button>
-        <button type="button" class="mit__cat mit__cat--gap" aria-pressed="false">
-          <span>
-            Διόπτρες
-          </span>
-          <b>
-            0
-          </b>
-        </button>
-        <button type="button" class="mit__cat" aria-pressed="false">
-          <span>
-            Ασύρματοι
-          </span>
-          <b>
-            0
-          </b>
-        </button>
-        <button type="button" class="mit__cat" aria-pressed="false">
-          <span>
-            Ιματισμός
-          </span>
-          <b>
-            0
-          </b>
-        </button>
-        <button type="button" class="mit__cat" aria-pressed="false">
-          <span>
-            Λοιπό υλικό
-          </span>
-          <b>
-            0
-          </b>
-        </button>
-        <button type="button" class="mit__cat mit__cat--link" data-tip="Κατηγορίες, τύποι, πεδία και λέξεις θέσης: Ρυθμίσεις › Μητρώο οπλισμού και υλικού">
-          Κατηγορία…
-        </button>
-      </nav>
-      <div class="mit__main">
-        <div class="ptable mit__table" role="table" aria-rowcount="11">
-          <div class="vlist mit__body" data-rows="11" style="height:478px">
-            <div class="vlist__head" style="min-width:580px;height:36px">
-              <div class="ptable__head mit__head" role="row" style="grid-template-columns:60px 76px minmax(110px,1.4fr) minmax(116px,1fr) 112px 96px">
-                <span>
-                  Τύπος
-                </span>
-                <span>
-                  Αριθμός
-                </span>
-                <span>
-                  Χρεωμένο σε
-                </span>
-                <span>
-                  Θέση
-                </span>
-                <span>
-                  Κατάσταση
-                </span>
-                <span>
-                  Επόμ. συντ.
-                </span>
-              </div>
+    <span class="op__count">
+      11 όπλα
+    </span>
+  </div>
+  <div class="op__grid op__grid--solo">
+    <div class="op__main">
+      <div class="ptable op__table" role="table" aria-rowcount="11">
+        <div class="vlist op__body" data-rows="11" style="height:410px">
+          <div class="vlist__head" style="min-width:640px;height:34px">
+            <div class="ptable__head op__head" role="row" style="grid-template-columns:34px 70px 92px minmax(110px,1.5fr) minmax(100px,1fr) 130px 84px">
+              <span class="op__chk">
+                <input type="checkbox" aria-label="Επιλογή όλων"/>
+              </span>
+              <span>
+                Τύπος
+              </span>
+              <span>
+                Αριθμός
+              </span>
+              <span>
+                Χρεωμένο σε
+              </span>
+              <span>
+                Θέση
+              </span>
+              <span>
+                Κατάσταση
+              </span>
+              <span>
+                Επόμ. συντ.
+              </span>
             </div>
-            <div class="vlist__inner" style="height:440px;min-width:580px">
-              <div class="ptable__row mit__row" style="position:absolute;top:0;left:0;right:0;height:40px;grid-template-columns:60px 76px minmax(110px,1.4fr) minmax(116px,1fr) 112px 96px" role="row" tabindex="0" aria-selected="false">
-                <span>
-                  G3A3
-                </span>
-                <span class="num">
-                  <b>
-                    4810000
-                  </b>
-                </span>
-                <span class="" data-tip="ΣΤΡ ΔΟΚΙΜΙΟΣ ΑΛΦΑΣ">
+          </div>
+          <div class="vlist__inner" style="height:374px;min-width:640px">
+            <div class="ptable__row op__row" style="position:absolute;top:0;left:0;right:0;height:34px;grid-template-columns:34px 70px 92px minmax(110px,1.5fr) minmax(100px,1fr) 130px 84px" role="row" tabindex="0" aria-selected="false" data-asset-row="v:p:1">
+              <span class="op__chk">
+                <input type="checkbox" aria-label="Επιλογή G3A3 4810000"/>
+              </span>
+              <span>
+                G3A3
+              </span>
+              <span class="num">
+                <b>
+                  4810000
+                </b>
+              </span>
+              <span class="" data-tip="ΣΤΡ ΔΟΚΙΜΙΟΣ ΑΛΦΑΣ">
+                <b>
                   ΣΤΡ ΔΟΚΙΜΙΟΣ ΑΛΦΑΣ
+                </b>
+              </span>
+              <span>
+                ΟΠΛΟΒΑΣΤΟ Ε1
+              </span>
+              <span class="op__st">
+                <span class="ui-badge ui-badge--ok">
+                  Λειτουργικό
                 </span>
-                <span>
-                  ΟΠΛΟΒΑΣΤΟ Ε1
-                </span>
-                <span class="mit__st">
-                  <span class="ui-badge ui-badge--ok">
-                    Λειτουργικό
-                  </span>
-                </span>
-                <span class="num">
-                  —
-                </span>
-              </div>
-              <div class="ptable__row mit__row is-odd" style="position:absolute;top:40px;left:0;right:0;height:40px;grid-template-columns:60px 76px minmax(110px,1.4fr) minmax(116px,1fr) 112px 96px" role="row" tabindex="0" aria-selected="false">
-                <span>
-                  G3A3
-                </span>
-                <span class="num">
-                  <b>
-                    4810137
-                  </b>
-                </span>
-                <span class="" data-tip="ΣΤΡ ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ ΖΗΤΑΣ">
+              </span>
+              <span class="num">
+                —
+              </span>
+            </div>
+            <div class="ptable__row op__row is-odd" style="position:absolute;top:34px;left:0;right:0;height:34px;grid-template-columns:34px 70px 92px minmax(110px,1.5fr) minmax(100px,1fr) 130px 84px" role="row" tabindex="0" aria-selected="false" data-asset-row="v:p:2">
+              <span class="op__chk">
+                <input type="checkbox" aria-label="Επιλογή G3A3 4810137"/>
+              </span>
+              <span>
+                G3A3
+              </span>
+              <span class="num">
+                <b>
+                  4810137
+                </b>
+              </span>
+              <span class="" data-tip="ΣΤΡ ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ ΖΗΤΑΣ">
+                <b>
                   ΣΤΡ ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ ΖΗΤΑΣ
+                </b>
+              </span>
+              <span>
+                ΟΠΛΟΒΑΣΤΟ Ε2
+              </span>
+              <span class="op__st">
+                <span class="ui-badge ui-badge--ok">
+                  Λειτουργικό
                 </span>
-                <span>
-                  ΟΠΛΟΒΑΣΤΟ Ε2
-                </span>
-                <span class="mit__st">
-                  <span class="ui-badge ui-badge--ok">
-                    Λειτουργικό
-                  </span>
-                </span>
-                <span class="num">
-                  —
-                </span>
-              </div>
-              <div class="ptable__row mit__row" style="position:absolute;top:80px;left:0;right:0;height:40px;grid-template-columns:60px 76px minmax(110px,1.4fr) minmax(116px,1fr) 112px 96px" role="row" tabindex="0" aria-selected="false">
-                <span>
-                  G3A3
-                </span>
-                <span class="num">
-                  <b>
-                    4810274
-                  </b>
-                </span>
-                <span class="" data-tip="ΔΝΕΑΣ ΥΠΟΘΕΤΙΔΗΣ ΒΗΤΑΣ">
+              </span>
+              <span class="num">
+                —
+              </span>
+            </div>
+            <div class="ptable__row op__row" style="position:absolute;top:68px;left:0;right:0;height:34px;grid-template-columns:34px 70px 92px minmax(110px,1.5fr) minmax(100px,1fr) 130px 84px" role="row" tabindex="0" aria-selected="false" data-asset-row="v:p:3">
+              <span class="op__chk">
+                <input type="checkbox" aria-label="Επιλογή G3A3 4810274"/>
+              </span>
+              <span>
+                G3A3
+              </span>
+              <span class="num">
+                <b>
+                  4810274
+                </b>
+              </span>
+              <span class="" data-tip="ΔΝΕΑΣ ΥΠΟΘΕΤΙΔΗΣ ΒΗΤΑΣ">
+                <b>
                   ΔΝΕΑΣ ΥΠΟΘΕΤΙΔΗΣ ΒΗΤΑΣ
+                </b>
+              </span>
+              <span>
+                ΟΠΛΟΒΑΣΤΟ Ε3
+              </span>
+              <span class="op__st">
+                <span class="ui-badge ui-badge--ok">
+                  Λειτουργικό
                 </span>
-                <span>
-                  ΟΠΛΟΒΑΣΤΟ Ε3
-                </span>
-                <span class="mit__st">
-                  <span class="ui-badge ui-badge--ok">
-                    Λειτουργικό
-                  </span>
-                </span>
-                <span class="num">
-                  —
-                </span>
-              </div>
-              <div class="ptable__row mit__row is-odd" style="position:absolute;top:120px;left:0;right:0;height:40px;grid-template-columns:60px 76px minmax(110px,1.4fr) minmax(116px,1fr) 112px 96px" role="row" tabindex="0" aria-selected="false">
-                <span>
-                  G3A3
-                </span>
-                <span class="num">
-                  <b>
-                    4810411
-                  </b>
-                </span>
-                <span class="" data-tip="ΣΤΡ ΦΑΝΤΑΣΙΟΣ ΘΗΤΑΣ">
+              </span>
+              <span class="num">
+                —
+              </span>
+            </div>
+            <div class="ptable__row op__row is-odd" style="position:absolute;top:102px;left:0;right:0;height:34px;grid-template-columns:34px 70px 92px minmax(110px,1.5fr) minmax(100px,1fr) 130px 84px" role="row" tabindex="0" aria-selected="false" data-asset-row="v:p:4">
+              <span class="op__chk">
+                <input type="checkbox" aria-label="Επιλογή G3A3 4810411"/>
+              </span>
+              <span>
+                G3A3
+              </span>
+              <span class="num">
+                <b>
+                  4810411
+                </b>
+              </span>
+              <span class="" data-tip="ΣΤΡ ΦΑΝΤΑΣΙΟΣ ΘΗΤΑΣ">
+                <b>
                   ΣΤΡ ΦΑΝΤΑΣΙΟΣ ΘΗΤΑΣ
+                </b>
+              </span>
+              <span>
+                ΟΠΛΟΒΑΣΤΟ Ε4
+              </span>
+              <span class="op__st">
+                <span class="ui-badge ui-badge--ok">
+                  Λειτουργικό
                 </span>
-                <span>
-                  ΟΠΛΟΒΑΣΤΟ Ε4
-                </span>
-                <span class="mit__st">
-                  <span class="ui-badge ui-badge--ok">
-                    Λειτουργικό
-                  </span>
-                </span>
-                <span class="num">
-                  —
-                </span>
-              </div>
-              <div class="ptable__row mit__row" style="position:absolute;top:160px;left:0;right:0;height:40px;grid-template-columns:60px 76px minmax(110px,1.4fr) minmax(116px,1fr) 112px 96px" role="row" tabindex="0" aria-selected="false">
-                <span>
-                  G3A3
-                </span>
-                <span class="num">
-                  <b>
-                    4810548
-                  </b>
-                </span>
-                <span class="" data-tip="ΕΠΟΠ ΛΧΙΑΣ ΠΛΑΣΜΑΤΙΚΟΣ ΓΑΜΜΑΣ">
+              </span>
+              <span class="num">
+                —
+              </span>
+            </div>
+            <div class="ptable__row op__row" style="position:absolute;top:136px;left:0;right:0;height:34px;grid-template-columns:34px 70px 92px minmax(110px,1.5fr) minmax(100px,1fr) 130px 84px" role="row" tabindex="0" aria-selected="false" data-asset-row="v:p:5">
+              <span class="op__chk">
+                <input type="checkbox" aria-label="Επιλογή G3A3 4810548"/>
+              </span>
+              <span>
+                G3A3
+              </span>
+              <span class="num">
+                <b>
+                  4810548
+                </b>
+              </span>
+              <span class="" data-tip="ΕΠΟΠ ΛΧΙΑΣ ΠΛΑΣΜΑΤΙΚΟΣ ΓΑΜΜΑΣ">
+                <b>
                   ΕΠΟΠ ΛΧΙΑΣ ΠΛΑΣΜΑΤΙΚΟΣ ΓΑΜΜΑΣ
+                </b>
+              </span>
+              <span>
+                ΟΠΛΟΒΑΣΤΟ Ε5
+              </span>
+              <span class="op__st">
+                <span class="ui-badge ui-badge--ok">
+                  Λειτουργικό
                 </span>
-                <span>
-                  ΟΠΛΟΒΑΣΤΟ Ε5
-                </span>
-                <span class="mit__st">
-                  <span class="ui-badge ui-badge--ok">
-                    Λειτουργικό
-                  </span>
-                </span>
-                <span class="num">
-                  —
-                </span>
-              </div>
-              <div class="ptable__row mit__row is-odd" style="position:absolute;top:200px;left:0;right:0;height:40px;grid-template-columns:60px 76px minmax(110px,1.4fr) minmax(116px,1fr) 112px 96px" role="row" tabindex="0" aria-selected="false">
-                <span>
-                  G3A3
-                </span>
-                <span class="num">
-                  <b>
-                    4810685
-                  </b>
-                </span>
-                <span class="" data-tip="ΣΤΡ ΤΥΧΑΙΟΣ ΚΑΠΠΑΣ">
+              </span>
+              <span class="num">
+                —
+              </span>
+            </div>
+            <div class="ptable__row op__row is-odd" style="position:absolute;top:170px;left:0;right:0;height:34px;grid-template-columns:34px 70px 92px minmax(110px,1.5fr) minmax(100px,1fr) 130px 84px" role="row" tabindex="0" aria-selected="false" data-asset-row="v:p:6">
+              <span class="op__chk">
+                <input type="checkbox" aria-label="Επιλογή G3A3 4810685"/>
+              </span>
+              <span>
+                G3A3
+              </span>
+              <span class="num">
+                <b>
+                  4810685
+                </b>
+              </span>
+              <span class="" data-tip="ΣΤΡ ΤΥΧΑΙΟΣ ΚΑΠΠΑΣ">
+                <b>
                   ΣΤΡ ΤΥΧΑΙΟΣ ΚΑΠΠΑΣ
+                </b>
+              </span>
+              <span>
+                ΟΠΛΟΒΑΣΤΟ Ε6
+              </span>
+              <span class="op__st">
+                <span class="ui-badge ui-badge--ok">
+                  Λειτουργικό
                 </span>
-                <span>
-                  ΟΠΛΟΒΑΣΤΟ Ε6
-                </span>
-                <span class="mit__st">
-                  <span class="ui-badge ui-badge--ok">
-                    Λειτουργικό
-                  </span>
-                </span>
-                <span class="num">
-                  —
-                </span>
-              </div>
-              <div class="ptable__row mit__row" style="position:absolute;top:240px;left:0;right:0;height:40px;grid-template-columns:60px 76px minmax(110px,1.4fr) minmax(116px,1fr) 112px 96px" role="row" tabindex="0" aria-selected="false">
-                <span>
-                  G3A3
-                </span>
-                <span class="num">
-                  <b>
-                    4810959
-                  </b>
-                </span>
-                <span class="" data-tip="ΣΤΡ ΔΕΙΓΜΑΤΑΣ ΛΑΜΔΑΣ">
+              </span>
+              <span class="num">
+                —
+              </span>
+            </div>
+            <div class="ptable__row op__row" style="position:absolute;top:204px;left:0;right:0;height:34px;grid-template-columns:34px 70px 92px minmax(110px,1.5fr) minmax(100px,1fr) 130px 84px" role="row" tabindex="0" aria-selected="false" data-asset-row="v:p:8">
+              <span class="op__chk">
+                <input type="checkbox" aria-label="Επιλογή G3A3 4810959"/>
+              </span>
+              <span>
+                G3A3
+              </span>
+              <span class="num">
+                <b>
+                  4810959
+                </b>
+              </span>
+              <span class="" data-tip="ΣΤΡ ΔΕΙΓΜΑΤΑΣ ΛΑΜΔΑΣ">
+                <b>
                   ΣΤΡ ΔΕΙΓΜΑΤΑΣ ΛΑΜΔΑΣ
+                </b>
+              </span>
+              <span>
+                ΟΠΛΟΒΑΣΤΟ Ε8
+              </span>
+              <span class="op__st">
+                <span class="ui-badge ui-badge--ok">
+                  Λειτουργικό
                 </span>
-                <span>
-                  ΟΠΛΟΒΑΣΤΟ Ε8
-                </span>
-                <span class="mit__st">
-                  <span class="ui-badge ui-badge--ok">
-                    Λειτουργικό
-                  </span>
-                </span>
-                <span class="num">
-                  —
-                </span>
-              </div>
-              <div class="ptable__row mit__row is-odd" style="position:absolute;top:280px;left:0;right:0;height:40px;grid-template-columns:60px 76px minmax(110px,1.4fr) minmax(116px,1fr) 112px 96px" role="row" tabindex="0" aria-selected="false">
-                <span>
-                  G3A3
-                </span>
-                <span class="num">
-                  <b>
-                    4811096
-                  </b>
-                </span>
-                <span class="" data-tip="ΣΤΡ ΕΙΚΟΝΙΚΟΣ ΕΨΙΛΟΝ">
+              </span>
+              <span class="num">
+                —
+              </span>
+            </div>
+            <div class="ptable__row op__row is-odd" style="position:absolute;top:238px;left:0;right:0;height:34px;grid-template-columns:34px 70px 92px minmax(110px,1.5fr) minmax(100px,1fr) 130px 84px" role="row" tabindex="0" aria-selected="false" data-asset-row="v:p:9">
+              <span class="op__chk">
+                <input type="checkbox" aria-label="Επιλογή G3A3 4811096"/>
+              </span>
+              <span>
+                G3A3
+              </span>
+              <span class="num">
+                <b>
+                  4811096
+                </b>
+              </span>
+              <span class="" data-tip="ΣΤΡ ΕΙΚΟΝΙΚΟΣ ΕΨΙΛΟΝ">
+                <b>
                   ΣΤΡ ΕΙΚΟΝΙΚΟΣ ΕΨΙΛΟΝ
+                </b>
+              </span>
+              <span>
+                ΟΠΛΟΒΑΣΤΟ Ε9
+              </span>
+              <span class="op__st">
+                <span class="ui-badge ui-badge--ok">
+                  Λειτουργικό
                 </span>
-                <span>
-                  ΟΠΛΟΒΑΣΤΟ Ε9
-                </span>
-                <span class="mit__st">
-                  <span class="ui-badge ui-badge--ok">
-                    Λειτουργικό
-                  </span>
-                </span>
-                <span class="num">
-                  —
-                </span>
-              </div>
-              <div class="ptable__row mit__row" style="position:absolute;top:320px;left:0;right:0;height:40px;grid-template-columns:60px 76px minmax(110px,1.4fr) minmax(116px,1fr) 112px 96px" role="row" tabindex="0" aria-selected="false">
-                <span>
-                  G3A3
-                </span>
-                <span class="num">
-                  <b>
-                    4811233
-                  </b>
-                </span>
-                <span class="" data-tip="ΣΤΡ ΠΡΟΣΩΡΙΝΟΣ ΑΛΦΑΣ">
+              </span>
+              <span class="num">
+                —
+              </span>
+            </div>
+            <div class="ptable__row op__row" style="position:absolute;top:272px;left:0;right:0;height:34px;grid-template-columns:34px 70px 92px minmax(110px,1.5fr) minmax(100px,1fr) 130px 84px" role="row" tabindex="0" aria-selected="false" data-asset-row="v:p:10">
+              <span class="op__chk">
+                <input type="checkbox" aria-label="Επιλογή G3A3 4811233"/>
+              </span>
+              <span>
+                G3A3
+              </span>
+              <span class="num">
+                <b>
+                  4811233
+                </b>
+              </span>
+              <span class="" data-tip="ΣΤΡ ΠΡΟΣΩΡΙΝΟΣ ΑΛΦΑΣ">
+                <b>
                   ΣΤΡ ΠΡΟΣΩΡΙΝΟΣ ΑΛΦΑΣ
+                </b>
+              </span>
+              <span>
+                ΟΠΛΟΒΑΣΤΟ Ε10
+              </span>
+              <span class="op__st">
+                <span class="ui-badge ui-badge--ok">
+                  Λειτουργικό
                 </span>
-                <span>
-                  ΟΠΛΟΒΑΣΤΟ Ε10
-                </span>
-                <span class="mit__st">
-                  <span class="ui-badge ui-badge--ok">
-                    Λειτουργικό
-                  </span>
-                </span>
-                <span class="num">
-                  —
-                </span>
-              </div>
-              <div class="ptable__row mit__row is-odd" style="position:absolute;top:360px;left:0;right:0;height:40px;grid-template-columns:60px 76px minmax(110px,1.4fr) minmax(116px,1fr) 112px 96px" role="row" tabindex="0" aria-selected="false">
-                <span>
-                  G3A3
-                </span>
-                <span class="num">
-                  <b>
-                    4811370
-                  </b>
-                </span>
-                <span class="" data-tip="ΣΤΡ ΘΕΩΡΗΤΙΚΟΣ ΖΗΤΑΣ">
+              </span>
+              <span class="num">
+                —
+              </span>
+            </div>
+            <div class="ptable__row op__row is-odd" style="position:absolute;top:306px;left:0;right:0;height:34px;grid-template-columns:34px 70px 92px minmax(110px,1.5fr) minmax(100px,1fr) 130px 84px" role="row" tabindex="0" aria-selected="false" data-asset-row="v:p:11">
+              <span class="op__chk">
+                <input type="checkbox" aria-label="Επιλογή G3A3 4811370"/>
+              </span>
+              <span>
+                G3A3
+              </span>
+              <span class="num">
+                <b>
+                  4811370
+                </b>
+              </span>
+              <span class="" data-tip="ΣΤΡ ΘΕΩΡΗΤΙΚΟΣ ΖΗΤΑΣ">
+                <b>
                   ΣΤΡ ΘΕΩΡΗΤΙΚΟΣ ΖΗΤΑΣ
+                </b>
+              </span>
+              <span>
+                ΟΠΛΟΒΑΣΤΟ Ε11
+              </span>
+              <span class="op__st">
+                <span class="ui-badge ui-badge--ok">
+                  Λειτουργικό
                 </span>
-                <span>
-                  ΟΠΛΟΒΑΣΤΟ Ε11
-                </span>
-                <span class="mit__st">
-                  <span class="ui-badge ui-badge--ok">
-                    Λειτουργικό
-                  </span>
-                </span>
-                <span class="num">
-                  —
-                </span>
-              </div>
-              <div class="ptable__row mit__row" style="position:absolute;top:400px;left:0;right:0;height:40px;grid-template-columns:60px 76px minmax(110px,1.4fr) minmax(116px,1fr) 112px 96px" role="row" tabindex="0" aria-selected="false">
-                <span>
-                  G3A3
-                </span>
-                <span class="num">
-                  <b>
-                    4811507
-                  </b>
-                </span>
-                <span class="" data-tip="ΔΝΕΑΣ ΠΙΘΑΝΟΣ ΒΗΤΑΣ">
+              </span>
+              <span class="num">
+                —
+              </span>
+            </div>
+            <div class="ptable__row op__row" style="position:absolute;top:340px;left:0;right:0;height:34px;grid-template-columns:34px 70px 92px minmax(110px,1.5fr) minmax(100px,1fr) 130px 84px" role="row" tabindex="0" aria-selected="false" data-asset-row="v:p:12">
+              <span class="op__chk">
+                <input type="checkbox" aria-label="Επιλογή G3A3 4811507"/>
+              </span>
+              <span>
+                G3A3
+              </span>
+              <span class="num">
+                <b>
+                  4811507
+                </b>
+              </span>
+              <span class="" data-tip="ΔΝΕΑΣ ΠΙΘΑΝΟΣ ΒΗΤΑΣ">
+                <b>
                   ΔΝΕΑΣ ΠΙΘΑΝΟΣ ΒΗΤΑΣ
+                </b>
+              </span>
+              <span>
+                ΟΠΛΟΒΑΣΤΟ Ε12
+              </span>
+              <span class="op__st">
+                <span class="ui-badge ui-badge--ok">
+                  Λειτουργικό
                 </span>
-                <span>
-                  ΟΠΛΟΒΑΣΤΟ Ε12
-                </span>
-                <span class="mit__st">
-                  <span class="ui-badge ui-badge--ok">
-                    Λειτουργικό
-                  </span>
-                </span>
-                <span class="num">
-                  —
-                </span>
-              </div>
+              </span>
+              <span class="num">
+                —
+              </span>
             </div>
           </div>
         </div>
-        <p class="note mit__hint">
-          Ο αριθμός όπλου ενός στρατιώτη ή στελέχους (καρτέλα «Όπλα») είναι το ίδιο όπλο: φαίνεται εδώ από το Δυναμολόγιο και γίνεται εγγραφή του μητρώου όταν το αλλάξεις (συντήρηση, κατάσταση, παρατηρήσεις…).
-        </p>
       </div>
-      <aside class="ui-card mit__card mit__card--empty">
-        <p class="muted">
-          Διάλεξε ένα είδος για να δεις την καρτέλα του, το ιστορικό και τις ενέργειες.
-        </p>
-      </aside>
     </div>
   </div>
 </div>
