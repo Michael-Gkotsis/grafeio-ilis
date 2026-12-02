@@ -33,7 +33,17 @@ export function useHd() {
   const saved = state.hd?.[date];
   const auto = useMemo(
     () => hdAuto(state, date),
-    [state.people, state.statuses, state.cadreList, state.cadreAbs, state.hkaiManual, state.settings, state.hd, date],
+    [
+      state.people,
+      state.statuses,
+      state.cadreList,
+      state.cadreAbs,
+      state.cadreDuties,
+      state.hkaiManual,
+      state.settings,
+      state.hd,
+      date,
+    ],
   );
   const doc: HdDoc = edit && edit.date === date ? edit.doc : saved || auto;
   const set = (p: Partial<HdDoc>) => setEdit({ date, doc: { ...doc, ...p } });

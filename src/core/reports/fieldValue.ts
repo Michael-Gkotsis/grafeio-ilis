@@ -28,6 +28,7 @@ import { COMBO_NO } from './fields';
 import { blockName, when, wInfo, absField } from './rowInfo';
 import { type Row, blankIdx, type WhoAt, type StatusRow, type DutyRow, type MoveRow } from './rowTypes';
 import { stText, isStatusField, stCol, ST_FIELD } from './statusCols';
+import { extraField } from './extraFields';
 
 /**
  * The value of field `f` of row `x` for the cell of a report on day `d` (`i`: the place of the row; `text`: the fixed
@@ -170,7 +171,7 @@ export function fieldValue(
       case 'aret':
         return absField(absenceOfCadre(s, c, d), f);
     }
-    return null;
+    return extraField(s, true, x, f, d);
   }
   const p = x as Person;
   if (f !== 'stype' && isStatusField(f)) return stCol(s, p.id, d, ST_FIELD[f], o?.sf, o?.st);
@@ -248,5 +249,5 @@ export function fieldValue(
     case 'notes':
       return p.notes;
   }
-  return null;
+  return extraField(s, false, x, f, d);
 }

@@ -84,7 +84,7 @@ export interface RepTarget {
   sheet: string;
   auto?: boolean;
 }
-export type RepSplit = 'none' | 'room' | 'unit' | 'si';
+export type RepSplit = 'none' | 'room' | 'unit' | 'si' | 'sub';
 export interface Report {
   id: string;
   name: string;
@@ -102,7 +102,7 @@ export interface Report {
   day: 'today' | 'tomorrow' | 'ask';
   out: 'file' | 'print' | 'sheet';
   target?: RepTarget; // out = 'sheet'
-  split?: RepSplit; // one sheet per room, platoon or Σ.Ι.
+  split?: RepSplit; // one sheet per room, platoon, Σ.Ι. or company
   trim?: boolean; // the ready empty rows of the template that are left over are deleted
   daily?: boolean; // also comes out of the «Έντυπα ημέρας» (Σήμερα), together with ΦΡΟΥΡΑ, «ΗΚΑΙ», outs
   sigs?: Sig[]; // its own signatures (empty = Settings › Υπογραφές › Έντυπα)

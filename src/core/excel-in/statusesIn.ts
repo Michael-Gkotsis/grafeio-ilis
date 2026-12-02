@@ -87,7 +87,15 @@ export function typeOfValue(
     case 'leave':
       return /ΤΙΜΗΤ/.test(v) ? 'HON' : 'LEAVE';
     case 'hospital':
-      return /^ΑΝ|ΑΝΑΡ/.test(v) ? 'SICK' : 'NOS';
+      return /ΑΓΝΟΙΑ|ΑΓΝΟΟΥΜ/.test(v)
+        ? 'AGN'
+        : /ΛΙΠΟΤΑΞ/.test(v)
+          ? 'LIP'
+          : /ΑΔΙΚΑΙΟΛΟΓΗΤ/.test(v)
+            ? 'ADK'
+            : /^ΑΝ|ΑΝΑΡ/.test(v)
+              ? 'SICK'
+              : 'NOS';
     case 'medical':
       if (/^ΕΥ/.test(v) || /ΕΛΕΥΘΕΡΟΣΥΠΗΡ/.test(v)) return 'EY';
       if (/^ΕΟ/.test(v) || /ΟΡΘΟΣΤ/.test(v)) return 'EO';

@@ -24,7 +24,7 @@ export function TodayScreen() {
   const { state, today, tomorrow, boot, nav, usb, forms, setForms, due, pm, c, empty, kol, wOut, scan } = t;
   if (!c.total) return onboarding(state, nav);
   // What must be done today (numbered) and what merely ends
-  const tasks = todayTasks({ state, pm, today, tomorrow, empty, due, boot, nav, usb });
+  const tasks = todayTasks({ state, pm, today, tomorrow, empty, due, boot, nav, usb, maint: t.maint, cgaps: t.cgaps });
   const ends = endRows(scan, t.endTxt);
   const kpi = (l: string, n: number, fn: () => void, tone?: string, tip?: string) => (
     <button type="button" className={'kpi' + (tone ? ' kpi--' + tone : '')} data-tip={tip} onClick={fn}>

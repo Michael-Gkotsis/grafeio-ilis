@@ -27,6 +27,7 @@ import { HK } from '../model/unit';
 import { isUnit } from '../model/mode';
 import { live, cadreAbsOf, cadreLeaveKey, leaveName, leavePhrase, leaveTextOf } from '../people/kinds';
 import { rankTxt } from '../people/ranks';
+import { hkColOwn } from '../people/hkRows';
 import type { UserLists } from '../model/lists';
 import { cadreStatusOf, orderedCadre } from '../cadre/cadre';
 
@@ -186,6 +187,9 @@ export function hkRange(x: Pick<Status, 'from' | 'to' | 'fromTime' | 'toTime' | 
 // hierarchy) with a leave in the columns Κ.Άδ., Ειδ. or Αναρρωτική of the ΗΚΑΙ, then the soldiers in force, with one
 // numbering; at the end the free text of the screen, without a number.
 const CADRE_LEAVE_COLS = ['ka', 'eid', 'an'];
+// and an own column of the group «Απόντες» (Ρυθμίσεις › Δικές μου στήλες ΗΚΑΙ): it counts as a leave like Κ.Άδ.
+const isLeaveCol = (col: string, lists?: UserLists) =>
+  CADRE_LEAVE_COLS.includes(col) || hkColOwn(col, lists)?.grp === 'abs';
 // the lines without numbering, apart for cadre and soldiers (the Ημερήσια Διαταγή wants them in two tables)
 function leaveParts(s: AppState, d: ISODate, force = false): { cadre: Line[]; soldiers: Line[] } {
   if (!force && !hkLvOn(s, d)) return { cadre: [], soldiers: [] };
@@ -197,7 +201,7 @@ function leaveParts(s: AppState, d: ISODate, force = false): { cadre: Line[]; so
       (s.cadreAbs || [])
         .filter((a) => a.cid === c.id && a.from === d)
         .map((a) => ({ c, st: cadreStatusOf(a, s.settings.lists) }))
-        .filter((x) => CADRE_LEAVE_COLS.includes(x.st.col))
+        .filter((x) => isLeaveCol(x.st.col, s.settings.lists))
         .sort((a, b) => a.st.abs.id.localeCompare(b.st.abs.id)),
     );
   return {

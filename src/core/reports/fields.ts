@@ -38,7 +38,7 @@ const ABS = [
   F('aret', 'Ημερομηνία επιστροφής', 'ΗΜ/ΝΙΑ ΕΠΙΣΤΡΟΦΗΣ', 13),
 ];
 /** The fields whose cell holds a real date in the Excel, not text. */
-export const DATE_FIELDS = new Set(['aret']);
+export const DATE_FIELDS = new Set(['aret', 'inOn']);
 // Rank: with the origin in front (ΕΠΟΠ ΛΧΙΑΣ), as the full name joins surname and name; and apart (Michael, 22/10)
 const COMMON = [
   F('aa', 'Α/Α (αύξων αριθμός)', 'Α/Α', 5),
@@ -61,6 +61,20 @@ const PERS = [
   F('afm', 'ΑΦΜ', 'ΑΦΜ', 11),
   F('religion', 'Θρήσκευμα', 'ΘΡΗΣΚΕΥΜΑ', 24, 'left'),
 ];
+// Unit mode (Michael, 13–17/11): the soldier's «Λόχος / Ίλη», the date of entry into the strength and the approximate
+// discharge month. Empty when not set.
+const UNITF = [
+  F('sub', 'Λόχος / Ίλη του στρατιώτη', 'ΛΟΧΟΣ / ΙΛΗ', 14, 'left'),
+  F('inOn', 'Ημερομηνία εισαγωγής στη δύναμη', 'ΗΜ. ΕΙΣΑΓΩΓΗΣ', 13),
+  F('disch', 'Απόλυση περίπου (μήνας)', 'ΑΠΟΛΥΣΗ', 16),
+];
+// Cadre (Michael, 17/11): the duty of the day from the cadre programme, the leave balance (days, all kinds) and the
+// balance of exemptions of the year
+const CADREF = [
+  F('cduty', 'Υπηρεσία της μέρας (πρόγραμμα στελεχών)', 'ΥΠΗΡΕΣΙΑ', 16, 'left'),
+  F('cleave', 'Υπόλοιπο άδειας (μέρες)', 'ΥΠΟΛΟΙΠΟ ΑΔΕΙΑΣ', 12),
+  F('capal', 'Υπόλοιπο απαλλαγών', 'ΑΠΑΛΛΑΓΕΣ', 11),
+];
 // the soldier's details in the kinds with one row per status, post or weapon
 const SOLDIER = [
   F('name', 'Επώνυμο Όνομα (του πατρώνυμο, μόνο σε συνονόματους)', 'ΟΝΟΜΑΤΕΠΩΝΥΜΟ', 28, 'left'),
@@ -75,6 +89,7 @@ const SOLDIER = [
   F('si', 'Σ.Ι.', 'Σ.Ι.', 8),
   ...MAILS,
   ...PERS,
+  ...UNITF,
 ];
 // The statuses of the day as a column, each category apart (Michael, 22/10: «να διαλέξω ιατρικές καταστάσεις, άδεια
 // κτλπ»), in the format the user picks (ColOpts.sf: ΕΑ, ΕΥ, ΑΔΕΙΑ…)
@@ -116,6 +131,7 @@ export const FIELDS: Record<RepKind, FieldDef[]> = {
     F('post', 'Πόστο', 'ΠΟΣΤΟ', 14),
     F('role', 'Ρόλος', 'ΡΟΛΟΣ', 14),
     F('essos', 'ΕΣΣΟ', 'ΕΣΣΟ', 10),
+    ...UNITF,
     F('dn', 'Δικαίωμα ΔΝ', 'ΔΝ', 6),
     F('weapon', 'Αριθμός όπλου', 'ΑΡ. ΟΠΛΟΥ', 12),
     F('wtype', 'Τύπος όπλου', 'ΤΥΠΟΣ ΟΠΛΟΥ', 12),
@@ -140,6 +156,7 @@ export const FIELDS: Record<RepKind, FieldDef[]> = {
     F('role', 'Θέση', 'ΘΕΣΗ', 18, 'left'),
     F('status', 'Κατάσταση την ημέρα', 'ΚΑΤΑΣΤΑΣΗ', 18),
     ...ABS,
+    ...CADREF,
     ...TAIL,
   ],
   // Statuses (phase 2): the details of the soldier and of the status

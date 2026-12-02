@@ -9,7 +9,7 @@
 // Owner layer: core/forms (pure: no fs, no Electron, no React); imports core/hkai, core/cadre, core/statuses.
 // Why: every line can be changed or deleted in this one order only; the preview, the print without Word and the .docx
 //   read the same tags, so they cannot differ.
-// Covering tests: test/hd.test.ts.
+// Covering tests: test/hd.test.ts, test/audit-1811-phase6.test.ts.
 import { addDays, type ISODate } from '../lib/dates';
 import {
   hkaiCadreLeaveLines,
@@ -23,7 +23,8 @@ import {
 import { hkOffText, orderedCadre } from '../cadre/cadre';
 import { rankTxt } from '../people/ranks';
 import { mondayOf } from '../statuses/imer';
-import { upper } from '../lib/text';
+import { normGreek, upper } from '../lib/text';
+import { dutyCfgOf, serviceOf } from '../cadre/dutyCfg';
 import type { AppState } from '../model/state';
 import type { Cadre } from '../model/cadreRecord';
 import type { Settings } from '../model/settings';
@@ -69,16 +70,49 @@ const before = (s: Pick<AppState, 'hd'>, d: ISODate): ISODate[] =>
   Object.keys(s.hd || {})
     .filter((x) => x < d)
     .sort();
+/**
+ * ΑΥΔΜ and Ίλαρχος of the week from the programme of the cadre services (Ρυθμίσεις › Υπηρεσίες στελεχών): which service is
+ * which shows from its name (capitals, no accents, dots or spaces): «ΑΥΔΜ», «Α.Υ.Δ.Μ.» → ΑΥΔΜ; «Ίλαρχος εβδομάδας», «Ιλχος» → Ιλχος.
+ */
+export const HD_ROSTER: { key: 'aydm' | 'ilxos'; re: RegExp }[] = [
+  { key: 'aydm', re: /ΑΥΔΜ/ },
+  { key: 'ilxos', re: /ΙΛΑΡΧ|ΙΛΧ/ },
+];
+const svcWord = (t: string) => normGreek(t).replace(/[^Α-ΩA-Z0-9]/g, '');
+/** The cadre members in those two services on day `d`, as written in the order, comma-separated; empty when the programme has no services. */
+export function hdRosterOn(
+  s: Pick<AppState, 'settings' | 'cadreDuties' | 'cadreList'>,
+  d: ISODate,
+): { aydm: string; ilxos: string } {
+  const out = { aydm: '', ilxos: '' };
+  const cfg = dutyCfgOf(s.settings);
+  if (!cfg.groups.length) return out;
+  const cl = new Map((s.cadreList || []).map((c) => [c.id, c]));
+  for (const { key, re } of HD_ROSTER) {
+    const who: string[] = [];
+    for (const x of s.cadreDuties || []) {
+      if (x.date !== d) continue;
+      const v = serviceOf(cfg, x.svc)?.svc;
+      const c = cl.get(x.cid);
+      if (v && c && (re.test(svcWord(v.name)) || re.test(svcWord(v.short))) && !who.includes(cadreTxt(c)))
+        who.push(cadreTxt(c));
+    }
+    out[key] = who.join(', ');
+  }
+  return out;
+}
+
 /** The order of day `d` filled from the data; `aydm`, `t2`, `t3` carry over from the previous order. */
 export function hdAuto(s: AppState, d: ISODate): HdDoc {
   const prev = before(s, d);
   const last = prev.length ? s.hd![prev[prev.length - 1]] : undefined;
   const wk = prev.filter((x) => mondayOf(x) === mondayOf(d));
   const lastWk = wk.length ? s.hd![wk[wk.length - 1]] : undefined;
+  const ro = hdRosterOn(s, d); // the programme of the cadre of the day beats the copy of the previous order; what was written by hand in the order of the day (s.hd) does not come through here
   return {
-    aydm: last?.aydm || '',
+    aydm: ro.aydm || last?.aydm || '',
     dn: hkOffText(s, d),
-    ilxos: lastWk?.ilxos || '',
+    ilxos: ro.ilxos || lastWk?.ilxos || '',
     ax: [[], [], texts(hkaiCadreLeaveLines(s, d)), [], []],
     op: [
       texts(hkaiEgrLines(s, d)),
