@@ -25,6 +25,7 @@ import {
   type SourceBinding,
   type StatusKind,
 } from '../../../shared/sources';
+import { unresolvedCodes } from '../../../core/excel-in/dutyGrid';
 import { bindingOf, moveBinding, srcMeta, stampNow } from '../../app/bindings';
 import { autoTimer, dirty, setAutoTimer, store, win } from '../../app/state';
 import { bookNow, locateCheck, readBook, syncStamp, tableState } from '../../sources';
@@ -35,6 +36,22 @@ import { baseFor, keysOf, saveBinding } from './binding';
 import { sheetOf } from './book';
 
 const autoReading = new Set<ListKind>();
+/**
+ * Duty check only: the month of the sheet (for the reminder when the month changes) and, for the file of another unit,
+ * how many of its codes have no meaning yet (the button «Αντιστοίχιση…»).
+ */
+async function dutyFacts(kind: ListKind, b: SourceBinding, exists: boolean) {
+  const out: { month?: string; dutyNeeds?: number } = {};
+  if (kind !== 'duties' || !exists) return out;
+  try {
+    const sh = (await bookNow(b.file))?.sheets.find((x) => x.name === b.sheet);
+    out.month = (sh && bindingMonth(sh, b, today())) || undefined;
+    if (sh && b.unit) out.dutyNeeds = unresolvedCodes(sh, b, store.state.settings);
+  } catch {
+    /* try again later */
+  }
+  return out;
+}
 async function sourceStatus(): Promise<SourceStatus[]> {
   const metas = srcMeta.all();
   const out: SourceStatus[] = [];
@@ -71,16 +88,7 @@ async function sourceStatus(): Promise<SourceStatus[]> {
         autoReading.delete(kind);
       }
     }
-    // duty check: the sheet's month, for the reminder when the month changes
-    let month: string | undefined;
-    if (kind === 'duties' && t.exists) {
-      try {
-        const sh = (await bookNow(b.file))?.sheets.find((x) => x.name === b.sheet);
-        month = (sh && bindingMonth(sh, bindingOf(kind) || b, today())) || undefined;
-      } catch {
-        /* try again later */
-      }
-    }
+    const { month, dutyNeeds } = await dutyFacts(kind, bindingOf(kind) || b, t.exists);
     out.push({
       kind,
       file: b.file,
@@ -94,6 +102,7 @@ async function sourceStatus(): Promise<SourceStatus[]> {
       hold: m?.hold,
       month,
       ...(loc.need ? { remap: loc.need } : {}),
+      ...(dutyNeeds ? { dutyNeeds } : {}),
     });
   }
   return out;

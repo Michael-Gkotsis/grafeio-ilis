@@ -7,6 +7,7 @@
 // Covering test: test/screens-settings-guide.test.ts, test/screens-dialogs-forms.test.ts.
 import type { ListKind, SourceBinding } from '../../../../../shared/sources';
 import { KINDS, sheetHost } from '../../../../../shared/sources';
+import { DutyMapDialog } from '../../../../features/duty-map';
 import { Button, Card, Dialog } from '../../../../shared/ui';
 import { useSources } from '../../model/useSources';
 import { FormsCard } from './FormsCard';
@@ -43,6 +44,16 @@ function layerDialogs(m: ReturnType<typeof useSources>) {
             if (andRead) read(layer.list, b, layer.list === 'people' ? undefined : layer.book);
             else if (layer.list === 'people' && !layer.back) setLayer({ kind: 'write', list: 'people' });
             else setLayer(layer.back || null);
+          }}
+        />
+      )}
+      {layer?.kind === 'dutymap' && (
+        <DutyMapDialog
+          book={layer.book}
+          b={layer.b}
+          onClose={close}
+          onSaved={(b: SourceBinding) => {
+            read('duties', b, layer.book);
           }}
         />
       )}
@@ -99,6 +110,7 @@ export function SourcesView() {
               saving={!!saving}
               onPick={() => pick(k.id)}
               onEdit={() => edit(k.id)}
+              onDutyMap={m.mapDuties}
               onRead={() => read(k.id)}
               onWrite={() => setLayer({ kind: 'write', list: k.id })}
               onNew={() => newFile(k.id)}

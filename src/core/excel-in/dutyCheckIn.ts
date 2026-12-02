@@ -15,6 +15,7 @@ import { KIND_NAME, type DutyKind } from '../model/duty';
 import type { AppState } from '../model/state';
 import type { SeatlessDuty } from '../model/records';
 import { readDuties } from '../duty/dutyCodes';
+import { withUnit } from './dutyUnit';
 import { isUnit } from '../model/mode';
 import type { RawSheet } from './roster';
 import { postBy } from '../duty/posts';
@@ -198,14 +199,14 @@ export const dutiesCmd = (p: DutiesPlan): { days: Record<ISODate, DutyCell[]> } 
 export function planDuties(
   sheet: RawSheet,
   b: SourceBinding,
-  s: AppState,
+  s0: AppState,
   month: string,
   today: ISODate,
   choices: Record<number, number | null> = {},
   synced: string[] = [],
 ): DutiesPlan {
-  const sp = sheetPeople(sheet, b, s.people, choices);
-  const pm = seatMap(s);
+  const s = withUnit(s0, b); // file of another unit: its codes from the profile (else the same `s`)
+  const [sp, pm] = [sheetPeople(sheet, b, s.people, choices), seatMap(s)];
   const plan: DutiesPlan = {
     month,
     days: [],

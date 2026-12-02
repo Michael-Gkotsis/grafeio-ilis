@@ -8,13 +8,15 @@
 // Why: ported from main (#349–#351, «Μηχανή προσαρμογής»); ΗΚΑΙ rows and leave kinds are written with the same code
 //   as the Ρυθμίσεις screen, so what exists already is never written twice.
 // Covering test: test/tpl-map.test.ts.
+import { blocksOf } from '../../model/settingsAccess';
 import { HK } from '../../model/unit';
 import type { AppState } from '../../model/state';
 import { profilesOf, sanitizeProfiles } from '../../model/tplStore';
 import type { HkRowDef } from '../../model/lists';
 import { hkRowList } from '../../people/hkRows';
 import { itemKey, listRows } from '../../people/ranks';
-import type { CommandOf, Result } from '../types';
+import type { CommandOf, Ctx, Result } from '../types';
+import { handleAddBlock } from './phases';
 import { handleSetHkRows } from './settings';
 
 type Create = NonNullable<CommandOf<'adaptTpl'>['create']>[number];
@@ -39,18 +41,39 @@ function addLeaveKind(s: AppState, m: Extract<Create, { k: 'leaveKind' }>, name:
   return { ...s, settings: { ...s.settings, lists } };
 }
 
+/** Adds the new service of a duty check: as from Ρυθμίσεις (its own column in the capabilities), inactive so that it does not enter the programme by itself. */
+function addService(s: AppState, name: string, ctx: Ctx): AppState {
+  const ph = s.settings.phase;
+  if (blocksOf(s.settings, ph).some((b) => itemKey(b.name) === itemKey(name))) return s;
+  return handleAddBlock(s, { t: 'addBlock', phase: ph, name, kind: 'other', armed: false, n: 1, per: 1, hrs: '', off: true }, ctx).state;
+}
+
+/** The post of a new service goes into the profile in place of «@new:name»; if the service was not made, the code is ignored. */
+function withNewPosts(s: AppState, profile: CommandOf<'adaptTpl'>['profile']): CommandOf<'adaptTpl'>['profile'] {
+  if (!profile.duty) return profile;
+  const codes = Object.fromEntries(
+    Object.entries(profile.duty.codes).map(([key, m]) => {
+      if (m.t !== 'seat' || !m.k.startsWith('@new:')) return [key, m];
+      const b = blocksOf(s.settings, s.settings.phase).find((x) => itemKey(x.name) === itemKey(m.k.slice(5)));
+      return [key, b?.posts[0] ? { ...m, k: b.posts[0].k } : { t: 'ignore' as const, text: m.text }];
+    }),
+  );
+  return { ...profile, duty: { ...profile.duty, codes } };
+}
+
 /** Handler of the command `adaptTpl`. Throws when the profile has a wrong shape (the caller shows the error). */
-export function handleAdaptTpl(s: AppState, c: CommandOf<'adaptTpl'>): Result {
+export function handleAdaptTpl(s: AppState, c: CommandOf<'adaptTpl'>, ctx: Ctx): Result {
   let st = s;
   const made: string[] = [];
   for (const m of c.create || []) {
     const name = (m.name || '').trim().replace(/\s+/g, ' ');
     if (!name) continue;
-    const next = m.k === 'hkRow' ? addHkRow(st, m, name) : addLeaveKind(st, m, name);
-    if (next !== st) made.push((m.k === 'hkRow' ? 'γραμμή «' : 'κατάσταση «') + name + '»');
+    const next =
+      m.k === 'hkRow' ? addHkRow(st, m, name) : m.k === 'service' ? addService(st, name, ctx) : addLeaveKind(st, m, name);
+    if (next !== st) made.push((m.k === 'hkRow' ? 'γραμμή «' : m.k === 'service' ? 'υπηρεσία «' : 'κατάσταση «') + name + '»');
     st = next;
   }
-  const prof = sanitizeProfiles([c.profile])[0];
+  const prof = sanitizeProfiles([withNewPosts(st, c.profile)])[0];
   if (!prof) throw new Error('Το πρότυπο δεν αποθηκεύεται (λάθος μορφή)');
   const all = profilesOf(st.settings);
   const at = all.findIndex((x) => x.id === prof.id);
@@ -58,6 +81,6 @@ export function handleAdaptTpl(s: AppState, c: CommandOf<'adaptTpl'>): Result {
   return {
     state: { ...st, settings: { ...st.settings, tplProfiles } },
     text: 'Πρότυπο μονάδας: ' + c.text + (made.length ? ' (νέα: ' + made.join(', ') + ')' : ''),
-    files: [HK()],
+    files: prof.kind === 'duties' ? [] : [HK()],
   };
 }

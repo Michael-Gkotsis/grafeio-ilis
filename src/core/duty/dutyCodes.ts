@@ -80,6 +80,15 @@ export function readDuty(raw: string, settings: Settings): CellDuty | 'abs' | 'u
   const t = raw.trim();
   if (!t || /^\d+$/.test(t)) return null;
   const x = codeIdx(settings);
+  // the file of another unit (dutyUnit.ts): only what its profile says; nothing is guessed from letters
+  if (settings.unitCodes) {
+    const u = settings.unitCodes[codeKey(t)];
+    if (u === undefined) return 'unknown';
+    if (u === 'ignore') return null;
+    if (u === 'abs') return 'abs';
+    if (u.startsWith('kind:') && KIND_CODE[u.slice(5) as DutyKind]) return { kind: u.slice(5) as DutyKind };
+    return x.kinds.has(u) ? { k: u, kind: x.kinds.get(u)! } : 'unknown';
+  }
   const hit = x.map.get(codeKey(t));
   if (hit) return { k: hit.k, kind: hit.kind };
   const al = settings.dutyCodeAliases?.[codeKey(t)];
@@ -110,6 +119,16 @@ export function codeOf(settings: Settings, k: string, kind: DutyKind): string {
 }
 /** The bare code of a post: «ΔΥ» for the post `dy`, otherwise the letter of the kind. */
 export const bareOf = (k: string | undefined, kind: DutyKind) => (k === 'dy' ? 'ΔΥ' : KIND_CODE[kind]);
+/** The post of the app for an exact post code (Θ1α); anything that is not exactly a post code gives null. */
+export function seatOfCode(settings: Settings, raw: string): { k: string; kind: DutyKind } | null {
+  return codeIdx(settings).map.get(codeKey(raw)) || null;
+}
+/** The code written in the file: the app's, or (file of another unit) their own; null = the unit has no code for it. */
+export function outCode(settings: Settings, k: string | undefined, kind: DutyKind): string | null {
+  const o = settings.unitOut;
+  if (!o) return k ? codeOf(settings, k, kind) : bareOf(undefined, kind);
+  return (k ? o[k] : o['kind:' + kind]) ?? null;
+}
 
 /**
  * Mistakes in the codes, for Ρυθμίσεις: empty, the same on two posts, a bare kind letter, an absence code.

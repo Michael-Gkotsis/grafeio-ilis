@@ -7,6 +7,7 @@
 import { useMemo, useState } from 'react';
 import type { RawSheet } from '../../../../shared/roster';
 import type { SourceBook } from '../../../../shared/api';
+import { pickDuties } from '../../../../core/excel-in/dutyGrid';
 import {
   KIND,
   bestFor,
@@ -57,8 +58,9 @@ export function useMap(
       return;
     }
     const sh = book.sheets.find((s) => s.name === name)!;
-    const best = bestFor(list, [sh]);
-    setB({ ...b, sheet: name, header: best ? best.header : 0, cols: best ? best.cols : {} });
+    const best = list === 'duties' ? pickDuties([sh]) : bestFor(list, [sh]);
+    const unit = !!(best && 'unit' in best && best.unit); // the grid of another unit has its own codes
+    setB({ ...b, sheet: name, header: best ? best.header : 0, cols: best ? best.cols : {}, unit: unit || undefined });
   };
   const setHeader = (r: number) => setB({ ...b, header: r, cols: suggestCols(list, sheet, r) });
   const clickCell = (r: number, c: number) => {

@@ -75,6 +75,11 @@ export interface Settings {
   newDirs?: Partial<Record<ListKind, string>>;
   // duty check: unknown code (codeKey) → post, «kind:<kind>» without a post, or «ignore»
   dutyCodeAliases?: Record<string, string>;
+  // Codes of the file of ANOTHER unit (profile kind 'duties'): made only for the calculation (core/excel-in/dutyUnit.ts), never stored.
+  // unitCodes: codeKey → post | «kind:<kind>» | «abs» (a status) | «ignore»; it is read first and what is not here is unknown.
+  // unitOut: post or «kind:<kind>» → the code written in the unit's file
+  unitCodes?: Record<string, string>;
+  unitOut?: Record<string, string>;
   // the first day the version with approval for all requests opened: older unanswered requests got old
   // (markOldRequests)
   reqFrom?: ISODate;

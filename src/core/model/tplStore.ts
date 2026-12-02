@@ -2,8 +2,8 @@
 // Only types and the safe loader live here (no imports), so settings code can use them without pulling in the engine.
 // The engine itself (fingerprint, matching, re-locating) is in tplProfile.ts.
 export const PROFILE_VERSION = 1;
-export type ProfileKind = 'hkai' | 'hkal' | 'services' | 'roster' | 'weapons';
-export const PROFILE_KINDS: ProfileKind[] = ['hkai', 'hkal', 'services', 'roster', 'weapons'];
+export type ProfileKind = 'hkai' | 'hkal' | 'services' | 'roster' | 'weapons' | 'duties';
+export const PROFILE_KINDS: ProfileKind[] = ['hkai', 'hkal', 'services', 'roster', 'weapons', 'duties'];
 export type RegionType = 'list' | 'matrix' | 'grid';
 // how an element was found: sure by the engine, suggested and accepted by the user, or set by the user
 export type Found = 'auto-sure' | 'auto-suggest' | 'user';
@@ -51,6 +51,21 @@ export interface HkRulesStore {
   cols: Record<string, unknown>;
   rows: Record<string, unknown>;
 }
+/**
+ * Duty check (monthly grid) of the unit: what each code written in the day cells means.
+ *   seat    a post of the app (Θ1 → ward guard 1)        kind    a service of the kind without a post
+ *   status  a status, not a service (ΕΞ, ΑΔΕΙΑ, ΕΥ, post ΕΣΤ…)   ignore  not a service / text that stays as it is
+ * `text` is the code as the unit writes it (the app writes it back so); the key is its codeKey.
+ */
+export type DutyMeaning =
+  | { t: 'seat'; k: string; text: string }
+  | { t: 'kind'; kind: string; text: string }
+  | { t: 'status'; id: string; name: string; text: string }
+  | { t: 'ignore'; text: string };
+export interface DutyProfile {
+  codes: Record<string, DutyMeaning>;
+  cols?: Record<string, string>; // role of a column (name, last, first, aa, asm, essos, post, sub) → the header the user chose
+}
 export interface TplProfile {
   v: number;
   id: string;
@@ -63,6 +78,7 @@ export interface TplProfile {
   rules?: HkRulesStore; // the unit's own columns/rows mapped to counting rules (hkRules.ts); until mapped they are warnings and never written
   back?: { num?: 'arabic' | 'greek'; date?: 'hk' | 'slash' | 'slash4'; line?: 'app' | 'person'; accepted?: string[] }; // the back side: format of a line, and the section words the user accepted as a proposal
   ignoreWords?: string[]; // words of the data sheet the user chose to ignore (phraseKey), kept between sessions
+  duty?: DutyProfile; // kind 'duties': the unit's code vocabulary and the columns the user chose
   ours?: Record<string, string>; // cells the safe writer filled: 'sheet|r:c' -> the text written (a cell that still holds it may be overwritten)
 }
 
@@ -93,6 +109,22 @@ const cleanBack = (b: Record<string, unknown>): NonNullable<TplProfile['back']> 
   ...(b.line === 'app' || b.line === 'person' ? { line: b.line } : {}),
   ...(Array.isArray(b.accepted) ? { accepted: b.accepted.filter((x): x is string => typeof x === 'string') } : {}),
 });
+
+const isDuty = (x: unknown): x is { codes: Record<string, unknown>; cols?: unknown } => isObj(x) && isObj(x.codes);
+const str = (x: unknown): x is string => typeof x === 'string';
+function cleanDuty(d: { codes: Record<string, unknown>; cols?: unknown }): DutyProfile {
+  const codes: Record<string, DutyMeaning> = {};
+  for (const [k, m] of Object.entries(d.codes)) {
+    if (!isObj(m) || !str(m.text)) continue;
+    if (m.t === 'seat' && str(m.k)) codes[k] = { t: 'seat', k: m.k, text: m.text };
+    else if (m.t === 'kind' && str(m.kind)) codes[k] = { t: 'kind', kind: m.kind, text: m.text };
+    else if (m.t === 'status' && str(m.id) && str(m.name)) codes[k] = { t: 'status', id: m.id, name: m.name, text: m.text };
+    else if (m.t === 'ignore') codes[k] = { t: 'ignore', text: m.text };
+  }
+  const cols: Record<string, string> = {};
+  if (isObj(d.cols)) for (const [k, v] of Object.entries(d.cols)) if (str(v)) cols[k] = v;
+  return { codes, ...(Object.keys(cols).length ? { cols } : {}) };
+}
 
 // Anything that may be in an old or damaged state file → valid profiles (absent = []). Profiles of a newer version are dropped
 // (this build cannot read them), broken parts are cut away instead of crashing.
@@ -125,6 +157,7 @@ export function sanitizeProfiles(x: unknown): TplProfile[] {
         : {}),
       ...(isObj(p.back) ? { back: cleanBack(p.back) } : {}),
       ...(Array.isArray(p.ignoreWords) ? { ignoreWords: p.ignoreWords.filter((x): x is string => typeof x === 'string') } : {}),
+      ...(isDuty(p.duty) ? { duty: cleanDuty(p.duty) } : {}),
       ...(isObj(p.ours)
         ? {
             ours: Object.fromEntries(Object.entries(p.ours).filter(([, v]) => typeof v === 'string')) as Record<
