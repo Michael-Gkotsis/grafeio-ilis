@@ -59,7 +59,11 @@ export function useAssetsCard() {
       },
       false,
     );
-    if (ok) toast({ text: 'Αποθηκεύτηκαν οι ρυθμίσεις του μητρώου' });
+    // The form shows what was stored, or the «Δεν αποθηκεύτηκαν» bar stays.
+    if (ok) {
+      setF(cfgToForm(ok.settings));
+      toast({ text: 'Αποθηκεύτηκαν οι ρυθμίσεις του μητρώου' });
+    }
     return ok;
   };
   const discard = () => setF(cfgToForm(state.settings));

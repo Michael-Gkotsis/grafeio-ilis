@@ -11,6 +11,7 @@ import { usePending } from '../../../shared/lib/pending';
 import { useToast } from '../../../shared/ui';
 import {
   addPlatoon,
+  cleanPlatoons,
   freeRooms,
   outRoomsOf,
   peoplePerRoom,
@@ -91,7 +92,11 @@ export function useRooms() {
         { t: 'setRules', rules: nr, text: 'θάλαμοι εξόδου ΣΑΒ ' + roomsTxt(out[6]) + ', ΚΥΡ ' + roomsTxt(out[0]) },
         false,
       );
-    if (ok) toast({ text: 'Αποθηκεύτηκαν οι θάλαμοι και οι ουλαμοί' });
+    // The names show what was stored (no blanks), or the «Δεν αποθηκεύτηκαν» bar stays.
+    if (ok) {
+      f.setPl(cleanPlatoons(pl));
+      toast({ text: 'Αποθηκεύτηκαν οι θάλαμοι και οι ουλαμοί' });
+    }
     return ok;
   };
   usePending(dirty, { label: 'Θάλαμοι και ουλαμοί', save, discard: f.restore });

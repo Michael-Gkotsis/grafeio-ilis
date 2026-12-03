@@ -57,7 +57,12 @@ export function usePunText(st: Status) {
   );
   const max = overMax(st.kind, punDays(st), state.settings.lists);
   const dirty = f.by !== (st.by || '') || f.reason !== (st.reason || '') || f.on !== (st.on || st.from);
-  const save = async () =>
-    dirty ? run({ t: 'setPunInfo', id: st.id, by: f.by, reason: f.reason, on: f.on }, false) : true;
+  // After saving, the fields show what was stored (trimmed): else the dialog asks «lose it?» although all is saved.
+  const save = async () => {
+    if (!dirty) return true;
+    const ok = await run({ t: 'setPunInfo', id: st.id, by: f.by, reason: f.reason, on: f.on }, false);
+    if (ok) setF({ ...f, by: f.by.trim(), reason: f.reason.trim() });
+    return ok;
+  };
   return { p, f, setF, byList, t, max, dirty, save, toast };
 }
