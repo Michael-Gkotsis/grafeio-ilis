@@ -34,7 +34,10 @@ export async function lowerOrdParts(zip: JSZip): Promise<void> {
     for (const m of xml.matchAll(/<f\b[^>]*>([^<]*)<\/f>/g)) if (CASE_FUNCTION.test(unesc(m[1]))) return;
   for (const [name, xml] of texts) {
     const out = xml
-      .replace(/(<(?:a:)?t(?:\s[^>]*)?>)([^<]*)(<\/(?:a:)?t>)/g, (_m, a: string, t: string, z: string) => a + fix(t) + z)
+      .replace(
+        /(<(?:a:)?t(?:\s[^>]*)?>)([^<]*)(<\/(?:a:)?t>)/g,
+        (_m, a: string, t: string, z: string) => a + fix(t) + z,
+      )
       .replace(/(<formula1>)([^<]*)(<\/formula1>)/g, (_m, a: string, t: string, z: string) => a + fix(t, true) + z);
     if (out !== xml) zip.file(name, out);
   }
