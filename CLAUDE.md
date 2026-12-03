@@ -121,6 +121,10 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
 - «Διαγραφή…» of a soldier or a cadre member (main #429; commands `deletePerson`, `deleteCadre`): pure in `core/people/personDelete.ts`
   (duties up to today keep the name; the record moves to `state.gone`, kv «gone», so the number is never given again and
   `seatMap` still has the name; NOT «Εκτός δύναμης»); handlers `core/commands/handlers/personDelete.ts`; dialog `renderer/features/person-delete`.
+- «Υπηρεσίες του μήνα με το χέρι» (the user writes the TOTAL of a month per duty; state.dutyHand, kv «dutyHand»; never in an Excel
+  or Word): the extra over what the app has with a date is `core/duty/dutyHand.ts` (added in `dutyStats.withHand`, `fairness.addHand`,
+  `dutyIndex.monthDuties`), the command `setDutyHand` in `core/commands/handlers/dutyHand.ts`, the grid `pages/guard/ui/DutyHandDialog.tsx`
+  + `HandRow.tsx` with its rules in `pages/guard/model/handView.ts`.
 - «Οθόνες και καρτέλες» (main #421; hide screens and tabs, only the view): the rules in `renderer/shared/lib/shown.ts` (`SCREEN_TABLE`; menus,
   tabs, Ctrl+K, «Σήμερα» and the settings search read `isShown` / `shownTabs` / `pickTab`); `settings.hide` keeps main's list working
   through `fromMain` and the rewrite saves it with the marker `@2`; section `renderer/pages/settings/ui/screens/`; the message on a hidden
