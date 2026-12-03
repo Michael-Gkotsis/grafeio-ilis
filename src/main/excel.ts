@@ -16,7 +16,7 @@ import { dutyCheckCells, type CheckCell } from '../core/duty/dutyCheckCells';
 import {
   DUTY_CODES,
   IMER_ROWS,
-  imerCode, imerRowOn,
+  imerCode, imerRowOn, absDayCode,
   imerDays,
   imerGrid,
   imerSheets,
@@ -113,7 +113,7 @@ export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
       }
       // απουσία: μικρός κωδικός του ημερολογίου κωλυομένων (Κ.Α, ΑΝ.ΑΔ, Ε.Υ…) για να φαίνεται γιατί δεν έχει υπηρεσία
       const st = statusesFrom(live(s), p.id, d, dutyMin(s.settings)).find((t) => absCode(t, s.settings.lists));
-      vals.push(st ? absCode(st, s.settings.lists)! : '');
+      vals.push(st ? absDayCode(st, d, s.settings)! : ''); // μέρα προαναχώρησης: ΠΡΟΑΝ. αντί για Κ.Α (Michael, 28/11)
     }
     vals.push(p.room ?? '', nDuty, hol, c.th || '', c.mg || '', c.ly || '', ...OWN.map((n) => o[n] || ''));
     vals.forEach((v, j) => {

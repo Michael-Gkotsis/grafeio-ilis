@@ -62,6 +62,8 @@ export interface StatusCmd {
   hkCol?: string;
   noOut?: boolean;
   dest?: string;
+  // official first day of a leave with an early departure (`from`/`fromTime` are the early departure, hours.ts preOf)
+  leaveFrom?: ISODate;
 }
 
 /**
