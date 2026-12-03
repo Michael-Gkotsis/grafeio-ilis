@@ -67,6 +67,9 @@ export function asRowRule(x: unknown): RowRule | null {
   return { keys, ...(origins ? { origins } : {}), ...(ranks ? { ranks } : {}), ...(who ? { who } : {}) };
 }
 
+// «(Μ)» = permanent: the origin list of the app has no «Μόνιμος»; a permanent is a cadre member with no origin or with ΣΜΥ/ΣΣΕ (never a soldier)
+const MONIMOS = 'origin:ΜΟΝΙΜΟΣ';
+const isMonimos = (w: HkWho, o: string | null) => w.kind === 'cadre' && (o == null ? !(w.origin || '').trim() : o === 'origin:ΣΜΥ' || o === 'origin:ΣΣΕ');
 // ------------------------------------------------------------------ the engine: counts over the shared classification
 export class HkEngine {
   private oc = new Map<string, string | null>(); private rc = new Map<string, string | null>();
@@ -84,7 +87,7 @@ export class HkEngine {
   matches(row: RowRule, w: HkWho): boolean {
     if (!row.keys.includes(w.row)) return false;
     if (row.who && w.kind !== row.who) return false;
-    if (row.origins) { const o = this.originOf(w); if (!o || !row.origins.includes(o)) return false; }
+    if (row.origins) { const o = this.originOf(w); if (!(o && row.origins.includes(o)) && !(row.origins.includes(MONIMOS) && isMonimos(w, o))) return false; }
     if (row.ranks) { const r = this.rankOf(w); if (!r || !row.ranks.includes(r)) return false; }
     return true;
   }
