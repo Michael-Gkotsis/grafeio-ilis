@@ -109,7 +109,9 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   import within a layer; import a slice only through its `index.ts`; renderer never imports main; core and shared
   stay free of Node, Electron, React and htm; no new import cycle.
 - `src/shared/*.ts` and most of `src/renderer/screens/*.ts` are deprecated re-exports: add no code there. Still real
-  (htm, not moved yet): «Υπηρεσίες» `screens/guard.ts` and «Έντυπα» `screens/reports.ts` with their helpers.
+  (htm, not moved yet): «Έντυπα» `screens/reports.ts` with its helpers. «Υπηρεσίες» is `pages/guard/` (seats, check,
+  «Ποιος κάνει τι», exceptions, «Κανόνες», permanent person, limit column, real previews); `screens/guard.ts`,
+  `whodoes.ts`, `skips.ts`, `outsPlan.ts` only re-export it.
 - Module-level state is set only through `src/core/ambient.ts` (enforced by the architecture test).
 - A page keeps markup in `ui/`, state, view logic (`model/view.ts`, with a test) and actions in `model/`, public API
   in `index.ts`. A lazy page's chunk is named after its folder (`vite.config.mjs`).
