@@ -48,6 +48,8 @@ export interface BlockF {
   sh: ShiftForm;
   hrs: string[];
   codes: Record<string, string>;
+  /** The post keys that are unarmed seats of an armed duty (main #431, `PostDef.unarmed`). */
+  unarmed: string[];
 }
 
 const real = (h?: string) => (h && h !== 'ημέρα' ? h : '');
@@ -79,6 +81,7 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists): BlockF 
       sh: shiftForm(),
       hrs: [''],
       codes: {},
+      unarmed: [],
     };
   }
   const shape = blockShape(b);
@@ -99,6 +102,7 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists): BlockF 
     sh: shiftForm(b),
     hrs,
     codes: Object.fromEntries(b.posts.map((x) => [x.k, x.code || ''])),
+    unarmed: b.posts.filter((x) => x.unarmed).map((x) => x.k),
   };
 }
 
@@ -199,6 +203,7 @@ export function blockCommand(b: BlockDef | undefined, phase: Phase, f: BlockF, r
     hrs: {},
     ...(hrsNum ? { hrsNum } : {}),
     codes: f.codes,
+    unarmed: f.unarmed,
     shift: shiftOut(f, rotating),
     armed: f.armed,
     armWeapon: f.weapon,
@@ -240,3 +245,7 @@ export const phaseWhy = (name: string) => (!name.trim() ? 'Λείπει: Όνο�
 export function addedPhaseId(before: Set<Phase>, settings: Settings): Phase | undefined {
   return (settings.phases || []).find((x) => !before.has(x.id))?.id;
 }
+
+/** The unarmed seats after a click on the chip of post `k`: in when it was out, out when it was in. */
+export const toggleUnarmed = (list: string[], k: string): string[] =>
+  list.includes(k) ? list.filter((x) => x !== k) : [...list, k];

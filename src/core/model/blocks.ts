@@ -136,7 +136,7 @@ export function buildPosts(blocks: BlockDef[], start: string = DEFAULT_DUTY_STAR
     const sh = hasShift(b.shift) ? b.shift : null;
     const groups = sh ? shiftGroups(b) : [];
     const sl = sh ? shiftSlots(start, sh, groups.length) : null;
-    return b.posts.map((p) => {
+    return b.posts.map(({ unarmed, ...p }) => {
       // with own shifts, a number without any shift has no hours (null), not an empty list
       const mine = sl ? sl[groups.indexOf(groupKey(p))] : undefined;
       const slots = sl ? (sh!.list?.length && !mine?.length ? null : mine || null) : p.rot != null ? def[p.rot] : null;
@@ -147,7 +147,9 @@ export function buildPosts(blocks: BlockDef[], start: string = DEFAULT_DUTY_STAR
         ...(b.hkCol ? { hkCol: b.hkCol } : {}),
         block: b.id,
         kind: b.kind,
-        armed: b.armed,
+        // an unarmed seat of an armed duty (main #431): works like a seat of an unarmed duty; ignored in an unarmed one
+        armed: b.armed && !unarmed,
+        ...(b.armed && unarmed ? { unarmed: true } : {}),
         slots,
         hours: slots ? slots.join(' · ') : hrs || '',
         cyc: toMin(start),
