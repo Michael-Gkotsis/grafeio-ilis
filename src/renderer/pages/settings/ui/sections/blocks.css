@@ -1,0 +1,69 @@
+/*
+ * «Υπηρεσίες» card, the delete and hide parts (BEM blocks `svc-row`, `svc-bar`, `svc-gone`).
+ *
+ * Purpose: the look of ui/sections/BlockExtras.tsx: one row per Λ/Υ and Δ/Υ (same line as the service rows of the
+ *   card), the «Κρύψε» bar of ΣΒΕΝ/ΣΠΕΝ and the «Διαγραμμένες» / «Κρυμμένα έντυπα» line.
+ * Does NOT: restyle the old service rows (`.rule` in legacy.css) or the shared Button / checkbox.
+ * Owner layer: renderer/pages/settings. Imported by pages/pages.css into layer(pages).
+ * Why: port of main #430 (Michael 1/12). Own classes, because legacy.css is the last layer. Tokens only, no nesting,
+ *   no !important, no colour literals.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.svc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 3px 0;
+}
+.svc-row--off .svc-row__main {
+  opacity: 0.6;
+}
+.svc-row__main {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.svc-row__name {
+  font-weight: 700;
+}
+.svc-row__meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--muted-fg);
+}
+.svc-row__acts {
+  display: flex;
+}
+
+.svc-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+  margin-bottom: 8px;
+}
+.svc-bar__text {
+  flex: 1 1 260px;
+  font-size: 13px;
+  color: var(--muted-fg);
+}
+
+.svc-gone {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.svc-gone__line {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted-fg);
+}
+.svc-gone__item + .svc-gone__item::before {
+  content: "· ";
+}
+.svc-gone__note {
+  margin-left: 4px;
+}

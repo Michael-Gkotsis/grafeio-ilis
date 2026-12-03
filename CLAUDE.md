@@ -38,6 +38,7 @@ All user-facing texts (screens, Excel, Word, guide) are Greek. Code, identifiers
    One exception (Michael, 26/11): an ordinal keeps a lowercase ending: «1ο», «2η», «3ος», not «1Ο». The Excel and Word writers
    call `upperOrd` (`src/core/lib/text.ts`): a number stuck to ο/η/ος/ου/ης/οι/ες/ων, with no letter or digit around it.
    The same on screens (Michael, 3/12): free text shown in capitals uses `upperOrd` or `lowerOrd(text.toUpperCase())`, never a bare `toUpperCase()`.
+   Text that CSS shows in capitals (`text-transform: uppercase`) and may hold an ordinal is drawn with `<Caps text=…/>` (`renderer/shared/ui/Caps.tsx`).
 3. **Frozen data contracts** (users upgrade in place; breaking one loses data or settings):
    - `data/ilh.db`: tables, `SCHEMA_VERSION`, `KV_KEYS`/`KV_ENTRIES` (`src/main/shared/db/schema.ts`, `kv.ts`) and the
      undo patch format (actions of the previous version must stay undoable).

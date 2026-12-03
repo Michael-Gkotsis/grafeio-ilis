@@ -228,6 +228,13 @@ export type Command =
       cadreAs?: string;
     }
   | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon' | 'keep'>> }
+  // Delete a duty (Michael 1/12): it stays hidden in the data (BlockDef.gone) so past duties keep their code; k = the Λ/Υ or Δ/Υ alone
+  | { t: 'delBlock'; phase: Phase; id: string; k?: 'ly' | 'dy' }
+  | { t: 'restoreBlock'; phase: Phase; id: string; k?: 'ly' | 'dy' }
+  // inactive/active Λ/Υ or Δ/Υ (each one alone, PostDef.hidden)
+  | { t: 'setLyPost'; phase: Phase; k: 'ly' | 'dy'; hidden: boolean }
+  // «Κρύψε» ΣΒΕΝ/ΣΠΕΝ from the lists (settings.phasesOff): they stay as the base of the own forms
+  | { t: 'hidePhase'; id: 'sven' | 'spen'; hide: boolean }
   | { t: 'autofillRange'; dates: ISODate[]; rooms?: number[] }
   | { t: 'fillMonth'; days: { date: ISODate; seats: Record<string, number> }[]; cadreList?: Cadre[]; warn?: string[] }
   | { t: 'swapPosts'; date: ISODate; a: string; b: string; force?: string }

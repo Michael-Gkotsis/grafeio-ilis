@@ -14,12 +14,64 @@ import { HK } from '../../../../shared/unit';
 import { Alert, Button, Combo, DateField, DateRangeField, Dialog, Select, TimeField } from '../../../shared/ui';
 import { timesHelp } from '../../../shared/lib/timesHelp';
 import type { ChangeEvent } from 'react';
+import { PreField, PreTimeSlot, type PrePatch } from '../../../entities/status';
 import type { Declare } from '../model/useDeclare';
 import type { StepChrome } from './chrome';
 
+/**
+ * The departure and return times, and for a leave or honorary leave the early departure («Προαναχώρηση», Michael
+ * 28/11): while it is on, its own time stands in place of the departure time.
+ */
+function timesFields(d: Declare) {
+  const { state, cmd, set, timed, open, preOn } = d;
+  const fromLabel = 'Ώρα ' + timeNames(cmd.type).fromG;
+  return (
+    <>
+      {timed && (
+        <div className="field">
+          <div className="field-row">
+            {preOn ? (
+              <PreTimeSlot label={fromLabel} />
+            ) : (
+              <TimeField
+                id="dpt-out"
+                label={fromLabel}
+                value={cmd.fromTime}
+                onChange={(v: string) => set({ fromTime: v })}
+                help={'Προαιρετικό · ' + dow(cmd.from) + ' ' + dm(cmd.from)}
+              />
+            )}
+            {!open && (
+              <TimeField
+                id="dpt-in"
+                label={'Ώρα ' + timeNames(cmd.type).toG}
+                value={cmd.toTime}
+                onChange={(v: string) => set({ toTime: v })}
+                help={'Προαιρετικό · ' + dow(cmd.to) + ' ' + dm(cmd.to)}
+              />
+            )}
+          </div>
+          <span className="field__help">{timesHelp(state.rules, state.settings)}</span>
+        </div>
+      )}
+      {(cmd.type === 'LEAVE' || cmd.type === 'HON') && !open && (
+        <PreField
+          id="dppre"
+          first={cmd.from}
+          to={cmd.to}
+          on={cmd.pre}
+          date={cmd.preDate}
+          time={cmd.preTime}
+          onChange={(patch: PrePatch) => set(patch)}
+        />
+      )}
+    </>
+  );
+}
+
 /** The date range, «Χωρίς λήξη», the times and the direction of a leave. */
 function datesFields(d: Declare) {
-  const { state, cmd, set, t, timed, open } = d;
+  const { state, cmd, set, t, open } = d;
   return (
     <>
       <DateRangeField
@@ -42,29 +94,7 @@ function datesFields(d: Declare) {
           </span>
         </label>
       )}
-      {timed && (
-        <div className="field">
-          <div className="field-row">
-            <TimeField
-              id="dpt-out"
-              label={'Ώρα ' + timeNames(cmd.type).fromG}
-              value={cmd.fromTime}
-              onChange={(v: string) => set({ fromTime: v })}
-              help={'Προαιρετικό · ' + dow(cmd.from) + ' ' + dm(cmd.from)}
-            />
-            {!open && (
-              <TimeField
-                id="dpt-in"
-                label={'Ώρα ' + timeNames(cmd.type).toG}
-                value={cmd.toTime}
-                onChange={(v: string) => set({ toTime: v })}
-                help={'Προαιρετικό · ' + dow(cmd.to) + ' ' + dm(cmd.to)}
-              />
-            )}
-          </div>
-          <span className="field__help">{timesHelp(state.rules, state.settings)}</span>
-        </div>
-      )}
+      {timesFields(d)}
       {t.cat === 'abs' && (
         <div className="field">
           <label className="field__label" htmlFor="dpdest">

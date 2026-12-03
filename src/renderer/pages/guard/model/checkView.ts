@@ -50,6 +50,7 @@ export function checkKinds(state: AppState, st: Map<number, DutyStat>): string[]
   if (checkFormsOf(state.settings, 'list') === 'all') {
     const seen = new Set([...on].map((k) => kindLabel(state, k)));
     for (const b of everyBlock(state.settings)) {
+      if (b.gone) continue; // a deleted service (main #430) has no column
       const k = b.custom ? 'b:' + b.id : b.kind;
       const name = b.custom ? b.name : KIND_LBL[b.kind];
       if (!on.has(k) && !seen.has(name)) {

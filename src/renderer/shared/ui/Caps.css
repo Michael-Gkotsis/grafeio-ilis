@@ -1,0 +1,11 @@
+/*
+ * The lower-case ending of an ordinal inside a CSS-capitals heading (.ord, drawn by Caps.tsx).
+ * Does NOT: set any other look; the heading keeps its own rules.
+ * Owner layer: renderer/shared/ui. Imported by ui.css into layer(shared-ui) from app/styles/index.css.
+ * Why: CSS cannot keep one ending lower case inside `text-transform: uppercase`; a span can switch it off.
+ * Covering test: test/caps.test.ts.
+ */
+
+.ord {
+  text-transform: none;
+}
