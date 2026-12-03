@@ -85,7 +85,7 @@ export async function designMade(data: Buffer, s: AppState, form: SigForm, marks
   const hd = headFor(s.settings, form, headId); if (!hd) return data;
   const wb = await Workbook.open(data);
   for (const m of marks) { if (wb.hasSheet(m.sheet)) await applyHead(wb, await wb.sheet(m.sheet), s, hd, { cols: m.cols, old: m.head, dates: m.date, dateText }); }
-  return wb.save();
+  return wb.save({ lowerOrd: true });
 }
 export async function signMade(data: Buffer, s: AppState, form: SigForm, marks: MadeMark[], over?: Sig[] | null, headId?: string | null, date?: ISODate): Promise<{ data: Buffer; warnings: string[]; layout: LayoutSheet[] }> {
   const wb = await Workbook.open(data); wb.widen = true; const warnings: string[] = [];
@@ -109,7 +109,7 @@ export async function signMade(data: Buffer, s: AppState, form: SigForm, marks: 
   }
   const layout = await signSheets(wb, parts, s, form, over, warnings);
   for (const p of parts) p.ws.markAll();
-  return { data: await wb.save(), warnings, layout };
+  return { data: await wb.save({ lowerOrd: true }), warnings, layout };
 }
 
 // Τα κελιά με κείμενο ενός κομματιού με άλλο μέγεθος, έντονα, πλάγια ή υπογράμμιση· στα κείμενα με μορφή ανά κομμάτι αλλάζει και το μέγεθός τους
@@ -505,7 +505,7 @@ export async function fillFroura(tpl: Buffer, s: AppState, d: ISODate, phase: Ph
   const dh = await designHead(wb, ws, s, 'froura', headId, headRefs, [], d);
   const layout = await signSheets(wb, [{ ws, key: 'main', designed: !!dh, more: dh ? headBlocks(wb, ws, dh) : [blockOf(ws, 'head', headRefs)] }], s, 'froura', sigs, warnings);
   const empty = [...lay.cells].filter(([, names]) => !names.length).map(([ref]) => afterDrop(at(ref), dropped)).filter((x): x is string => !!x);
-  return { name: frouraName(s.settings, phase, d), data: await wb.save(), warnings, layout, sheet: shName, empty };
+  return { name: frouraName(s.settings, phase, d), data: await wb.save({ lowerOrd: true }), warnings, layout, sheet: shName, empty };
 }
 // Τα κελιά της κεφαλίδας: του template, και (αν έχει λιγότερες από 3) τα κενά από κάτω της, πάνω από τη γραμμή stop
 function headCells(head: { r: number; c: number }[], stop: number, busy: (r: number, c: number) => boolean): { r: number; c: number }[] {
@@ -646,7 +646,7 @@ async function fillHkaiClassic(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiO
   const bdh = dh && fr !== bk ? await designHead(wb, bk, s, 'hkai', opts.headId, [], B.date ? [B.date] : [], d) : null;
   const back: SheetPart = { ws: bk, key: 'back', designed: !!bdh, more: bdh ? headBlocks(wb, bk, bdh) : [blockOf(bk, 'date', B.date ? [B.date] : [])] };
   const layout = await signSheets(wb, fr === bk ? [front] : [front, back], s, 'hkai', opts.sigs, warnings);
-  return { name: fileNameOf(s.settings, 'hkai', d), data: await wb.save(), warnings, layout, sheet: frName };
+  return { name: fileNameOf(s.settings, 'hkai', d), data: await wb.save({ lowerOrd: true }), warnings, layout, sheet: frName };
 }
 
 // Οι δικές σου στήλες της ΗΚΑΙ (UserLists.hkCols): μία νέα στήλη για καθεμία, στο τέλος της ομάδας της, ακριβώς πριν από το σύνολό της
@@ -858,7 +858,7 @@ export async function fillOuts(tpl: Buffer, s: AppState, d: ISODate, sheets: { o
     done.push({ ws: x.ws, key: x.key, designed: !!dh, more: dh ? headBlocks(wb, x.ws, dh) : [blockOf(x.ws, 'head', x.refs.head), blockOf(x.ws, 'date', x.refs.date.slice(0, 1))] });
   }
   const layout = await signSheets(wb, done, s, 'outs', sigs, warnings);
-  return { name: fileNameOf(s.settings, 'outs', d), data: await wb.save(), warnings, layout, sheet: locs[0].sheet };
+  return { name: fileNameOf(s.settings, 'outs', d), data: await wb.save({ lowerOrd: true }), warnings, layout, sheet: locs[0].sheet };
 }
 
 
@@ -946,7 +946,7 @@ async function fillOutsAll(wb: Workbook, s: AppState, d: ISODate, want: { outs?:
   if (same) { await dropStay(wb, await wb.sheet(loc.sheet), loc, stayLoc, place); await dropStay(wb, await wb.sheet(loc2.sheet), loc2, { ...stayLoc, sheet: loc2.sheet }, place); }
   const book = dayBook(s, d); const [L1, L2] = allLines(s, d, book);
   const p1 = await allSheet(wb, s, d, loc, L1), p2 = await allSheet(wb, s, d, loc2, L2);
-  if (!p1) return { name, data: await wb.save(), warnings, sheet: loc.sheet };
+  if (!p1) return { name, data: await wb.save({ lowerOrd: true }), warnings, sheet: loc.sheet };
   if (!p2) warnings.push('Στο φύλλο «' + loc2.sheet + '» δεν βρέθηκαν οι επικεφαλίδες της λίστας: η ΔΥΝΑΜΗ δεν γράφτηκε');
   const part = async (p: NonNullable<typeof p1>, key: string, sg?: SheetPart['sigs']): Promise<SheetPart> => {
     const dh = await designHead(wb, p.ws, s, 'outs', headId, p.headRefs, p.dateRef ? [p.dateRef] : [], d);
@@ -957,7 +957,7 @@ async function fillOutsAll(wb: Workbook, s: AppState, d: ISODate, want: { outs?:
   const g2 = mode === 'none' ? { sigs: [] as Sig[], def: [] as Sig[] } : mode === 'own' ? (() => { const l = sigsFor(s.settings, sigsPage2(s.settings)); return { sigs: l, def: l }; })() : undefined;
   const parts: SheetPart[] = [await part(p1, 'outs')]; if (p2) parts.push(await part(p2, 'stay', g2));
   const layout = await signSheets(wb, parts, s, 'outs', sigs, warnings);
-  return { name, data: await wb.save(), warnings, layout, sheet: loc.sheet, ...(p2 ? { sheets: [loc.sheet, loc2.sheet] } : {}) };
+  return { name, data: await wb.save({ lowerOrd: true }), warnings, layout, sheet: loc.sheet, ...(p2 ? { sheets: [loc.sheet, loc2.sheet] } : {}) };
 }
 
 // Ένα φύλλο της «Όλης της δύναμης»: οι γραμμές L στον πίνακα του template (loc), με την κεφαλίδα της μονάδας και τον τόπο/ημερομηνία

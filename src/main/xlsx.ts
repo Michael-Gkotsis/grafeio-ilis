@@ -5,7 +5,7 @@
 import JSZip from 'jszip';
 import crypto from 'crypto';
 import { sheetRelsPath, resolveTarget, parseDrawings, EMU_PX } from './xlDrawings';
-import { upperOrd } from '../shared/text';
+import { lowerOrd, upperOrd } from '../shared/text';
 import { digitPx, fitText, minSize, textPx, type Box, type Fit, type FontSpec } from './textfit';
 const WIDE_MAX = 60;   // χαρακτήρες: ως εδώ φαρδαίνει μια στήλη πίνακα για να χωρά ό,τι γράφτηκε (fitSheet)
 import { tablePart, type XlLook, type XlPart } from '../shared/xlLook';
@@ -1522,7 +1522,26 @@ export class Workbook {
   }
   // dropCached: σβήνει τις αποθηκευμένες τιμές (<v>) των τύπων σε όλα τα φύλλα. Για έντυπα άλλων μονάδων όπου οι τύποι μετρούν
   // ό,τι γράψαμε (π.χ. COUNTIF στο Παρουσιολόγιο): αλλιώς το LibreOffice (και κάθε πρόγραμμα που δεν ξαναϋπολογίζει) δείχνει τα παλιά νούμερα
-  async save(o: { dropCached?: boolean } = {}): Promise<Buffer> {
+  private async lowerOrdText(): Promise<void> {
+    const parts = this.zip.file(/^xl\/(worksheets\/[^/]+|sharedStrings|drawings\/[^/]+)\.xml$/i);
+    const texts = new Map<string, string>();
+    for (const f of parts) { texts.set(f.name, await f.async('string')); }
+    for (const x of texts.values()) for (const m of x.matchAll(/<f\b[^>]*>([^<]*)<\/f>/g)) if (/\b(EXACT|FIND|SUBSTITUTE|REPLACE)\s*\(/i.test(unesc(m[1]))) return;
+    const fix = (t: string, quoted = false): string => {
+      const u = unesc(t); if (quoted && !u.startsWith('"')) return t;
+      const l = lowerOrd(u); return l === u ? t : esc(l);
+    };
+    for (const [name, x] of texts) {
+      const y = x.replace(/(<(?:a:)?t(?:\s[^>]*)?>)([^<]*)(<\/(?:a:)?t>)/g, (_m, a: string, t: string, z: string) => a + fix(t) + z)
+        .replace(/(<formula1>)([^<]*)(<\/formula1>)/g, (_m, a: string, t: string, z: string) => a + fix(t, true) + z);
+      if (y !== x) this.zip.file(name, y);
+    }
+  }
+  // lowerOrd (Michael, 3/12): ο τακτικός αριθμός που ήρθε από το έντυπο («2Η ΕΠΧΙΑ») γράφεται «2η ΕΠΧΙΑ», όπως ό,τι γράφει η εφαρμογή.
+  // Μόνο για αντίγραφα εξόδου (ΗΚΑΙ, ΦΡΟΥΡΑ, Εξοδούχοι, Έντυπα), ΠΟΤΕ για αρχεία του χρήστη που γράφονται στη θέση τους.
+  // Αλλάζει κελιά κειμένου, λίστες επιλογής και κείμενα σχεδίων· οι τύποι μένουν όπως είναι. Το Excel δεν ξεχωρίζει κεφαλαία-μικρά στο «=», στο
+  // VLOOKUP, στο MATCH και στο COUNTIF· όπου υπάρχει EXACT/FIND/SUBSTITUTE/REPLACE σε τύπο δεν αλλάζει τίποτα.
+  async save(o: { dropCached?: boolean; lowerOrd?: boolean } = {}): Promise<Buffer> {
     // φύλλα που δεν άνοιξαν αλλά έχουν τύπους προς φύλλο όπου μπήκαν γραμμές
     if (this.moved.length) for (const e of this.names) {
       if (this.sheets.has(e.path)) continue;
@@ -1584,6 +1603,7 @@ export class Workbook {
       const x = await f.async('string'); if (!x.includes('<f')) continue;
       const y = x.replace(/(<f\b[^>]*\/>|<\/f>)\s*<v>[^<]*<\/v>/g, '$1'); if (y !== x) this.zip.file(e.path, y);
     }
+    if (o.lowerOrd) await this.lowerOrdText();
     let wbx = this.workbookXml;
     if (/<calcPr\b/.test(wbx)) wbx = wbx.replace(/<calcPr\b([^>]*?)\/?>/, (_m, a: string) => `<calcPr${setAttr(a, 'fullCalcOnLoad', '1')}/>`);
     else wbx = wbx.replace('</workbook>', '<calcPr fullCalcOnLoad="1"/></workbook>');

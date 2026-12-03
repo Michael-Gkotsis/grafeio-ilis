@@ -170,7 +170,7 @@ export async function listsFill(tpl: Buffer, s: AppState, d: ISODate, o: FillIn)
   const wb = await Workbook.open(tplE); wb.widen = false;
   const rep = await safeWrite(wb, plan, { ours, dryRun: o.dryRun, margin: 0 });
   for (const x of rep.refused) if (x.reason !== 'conflict') warnings.push('Δεν γράφτηκε το ' + x.ref + ' (' + (x.reason === 'label' ? 'έχει δικό σου κείμενο' : x.reason === 'formula' ? 'έχει τύπο' : x.reason === 'merge-child' ? 'είναι μέσα σε ενωμένο κελί' : 'είναι εκτός πίνακα') + ')');
-  const data = o.dryRun ? tpl : await wb.save();
+  const data = o.dryRun ? tpl : await wb.save({ lowerOrd: true });
   return { data, warnings: [...new Set(warnings)], sheet: hit.sh.name, report: { written: rep.written.length, refused: reportOf(rep), unplaced, cleared, rooms, placed, lines } };
 }
 void seatMap; void svcKeyOf; void unitText;
