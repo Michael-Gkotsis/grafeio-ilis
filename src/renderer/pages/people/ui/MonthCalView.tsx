@@ -1,0 +1,171 @@
+// Στρατιώτες › «Ημερολόγιο μήνα» (main #434, Michael 1/12, 7a): soldiers × days of the month with the duty (seat code),
+// the leave / medical record, the move, the Έξοδος/ΔΝ and the exception from duties.
+// Purpose: `MonthCalView`: the bar (month, platoon, Excel, print), the shared `MonthGrid` (drag over the days → menu),
+//   the legend and the dialogs.
+// Does NOT: hold the state or write (model/useMonthCal.tsx) or compute a cell (core/cadre/monthCal.ts).
+// Owner layer: renderer/pages/people. Why: ported from main #434 in the rewrite design: the same grid and bar as the
+//   «Πρόγραμμα αδειών» of the cadre, BEM classes in monthCal.css.
+// Covering test: test/month-cal-7a.test.ts.
+import { monthLabel } from '../../../../core/cadre/plan';
+import { CAL_DN, CAL_OUT } from '../../../../core/cadre/monthCal';
+import { TYPES } from '../../../../core/model/status';
+import { StatusFixDialog } from '../../../features/fix-status';
+import { useNav, useStore } from '../../../shared/model';
+import { Button, MonthGrid, Strip, type GridSel } from '../../../shared/ui';
+import { useCalRows } from '../model/useCalRows';
+import { useMonthCal, type MonthCal } from '../model/useMonthCal';
+import { CalAskDialog } from './CalAskDialog';
+import { CalMenu } from './CalMenu';
+
+const LEGEND = [
+  ['mg-duty', 'Υπηρεσία (κωδικός θέσης)'],
+  ['mg-abs', 'Άδεια / ιατρικό'],
+  ['mg-out', CAL_OUT + ' / ' + CAL_DN],
+  ['mg-skip', 'Εξαίρεση από υπηρεσίες'],
+  ['mg-mv', 'Κίνηση (κωδικός λόγου)'],
+  ['mg-we', 'ΣΚ'],
+  ['mg-hol', 'Αργία'],
+];
+
+/** The bar: month arrows, the platoons and the two exports. */
+function CalBar({ C }: { C: MonthCal }) {
+  const { today } = useStore();
+  const nav = useNav();
+  const none = C.base.rows.length ? undefined : 'Δεν υπάρχουν στρατιώτες';
+  return (
+    <div className="plan__bar">
+      <div className="plan__month">
+        <Button variant="outline" size="icon" aria-label="Προηγούμενος μήνας" onClick={() => C.go(-1)}>
+          ‹
+        </Button>
+        <b>{monthLabel(C.ym)}</b>
+        <Button variant="outline" size="icon" aria-label="Επόμενος μήνας" onClick={() => C.go(1)}>
+          ›
+        </Button>
+        {C.ym !== today.slice(0, 7) && (
+          <Button variant="ghost" size="sm" onClick={() => nav.set({ calmonth: undefined })}>
+            Σήμερα
+          </Button>
+        )}
+      </div>
+      <Strip role="group" aria-label="Ουλαμός">
+        {[...C.base.units, { id: 'all', label: 'Όλη η Ίλη' }].map((u) => (
+          <button
+            key={u.id}
+            type="button"
+            className="ui-chip"
+            aria-pressed={C.unit === u.id}
+            onClick={() => nav.set({ calUnit: u.id })}
+          >
+            {u.label}
+          </button>
+        ))}
+      </Strip>
+      <span className="cal__gap" />
+      <Button
+        variant="outline"
+        disabled={!!C.xl || !C.base.rows.length}
+        why={none}
+        onClick={() => C.exportXl(false)}
+        data-tip="Νέο Excel: ένα φύλλο ανά ουλαμό"
+      >
+        {C.xl === 'xl' ? 'Δημιουργία…' : 'Βγάλε Excel'}
+      </Button>
+      <Button
+        variant="outline"
+        disabled={!!C.xl || !C.base.rows.length}
+        why={none}
+        onClick={() => C.exportXl(true)}
+        data-tip="Άνοιγμα της εκτύπωσης (A4 οριζόντια)"
+      >
+        {C.xl === 'print' ? 'Άνοιγμα…' : 'Εκτύπωση'}
+      </Button>
+    </div>
+  );
+}
+
+/** The legend of the colours and the hint under the grid. */
+function CalLegend() {
+  return (
+    <>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would add border and legend styling to the legend */}
+      <div className="mg-legend" role="group" aria-label="Υπόμνημα">
+        {LEGEND.map(([cls, label]) => (
+          <span key={cls}>
+            <i className={'mg-sw ' + cls} />
+            {label}
+          </span>
+        ))}
+      </div>
+      <p className="mg-hint">
+        Σύρε πάνω στις μέρες ενός στρατιώτη και διάλεξε. Η Άδεια… ανοίγει το ίδιο παράθυρο με τις Άδειες· η Έξοδος
+        γράφεται όπως στους Εξοδούχους. Υπ. = υπηρεσίες του μήνα, όπως στον Έλεγχο υπηρεσιών.
+      </p>
+    </>
+  );
+}
+
+/** The tab «Ημερολόγιο μήνα» of the soldiers. */
+export function MonthCalView() {
+  const { state } = useStore();
+  const C = useMonthCal();
+  const rows = useCalRows(C.model);
+  const menu = (sel: GridSel, close: () => void) => {
+    const r = C.model.rows.find((x) => String(x.p.id) === sel.row);
+    if (!r) return null;
+    const from = C.model.days[sel.from].d;
+    const to = C.model.days[sel.to].d;
+    const pick = { p: r.p, from, to };
+    const empty = !r.cells.slice(sel.from, sel.to + 1).some((c) => c.kind === 'out' || c.skip);
+    // the leave / medical record under the span: its usual correction opens
+    const edits = state.statuses
+      .filter(
+        (t) =>
+          t.pid === r.p.id &&
+          TYPES[t.type].cat !== 'out' &&
+          TYPES[t.type].cat !== 'pun' &&
+          t.from <= to &&
+          (t.open || t.to >= from),
+      )
+      .slice(0, 4);
+    return (
+      <CalMenu
+        key={r.p.id + from + to}
+        pick={pick}
+        empty={empty}
+        edits={edits}
+        go={(op, st) => C.choose(pick, op, close, st)}
+      />
+    );
+  };
+  return (
+    <div className="plan" data-month-cal="">
+      <CalBar C={C} />
+      {!C.model.rows.length ? (
+        <div className="ui-card empty">Κανείς σε αυτόν τον ουλαμό τον μήνα αυτό.</div>
+      ) : (
+        <MonthGrid
+          days={C.model.days}
+          rows={rows}
+          headLabel="Στρατιώτης"
+          tailLabel="Υπ."
+          label={'Ημερολόγιο μήνα ' + monthLabel(C.ym)}
+          menu={menu}
+        />
+      )}
+      <CalLegend />
+      {C.ask && (
+        <CalAskDialog
+          ask={C.ask}
+          onClose={() => C.setAsk(null)}
+          onSave={(why) => {
+            const a = C.ask!;
+            C.setAsk(null);
+            C.apply(a.pick, a.kind, a.seats.length > 0, why);
+          }}
+        />
+      )}
+      {C.fix && <StatusFixDialog st={C.fix} onClose={() => C.setFix(null)} />}
+    </div>
+  );
+}

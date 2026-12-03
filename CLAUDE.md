@@ -137,6 +137,10 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   tabs, Ctrl+K, «Σήμερα» and the settings search read `isShown` / `shownTabs` / `pickTab`); `settings.hide` keeps main's list working
   through `fromMain` and the rewrite saves it with the marker `@2`; section `renderer/pages/settings/ui/screens/`; the message on a hidden
   screen is `renderer/app/useHiddenScreen.ts`.
+- Στρατιώτες › «Ημερολόγιο μήνα» (main #434: soldiers × days, the cell of the Έλεγχος + Έξοδος/ΔΝ + exception; no new storage):
+  the grid and the Excel sheets `core/cadre/monthCal.ts`, the command `calMark` in `core/commands/handlers/calMark.ts` (outs per day,
+  setSkip, delSkip; `free` empties his seats), the Excel `main/excelMonthCal.ts` (`monthCalBook`, IPC `exportMonthCal`), the tab
+  `pages/people/ui/MonthCalView.tsx` with `model/useMonthCal.tsx`.
 - «Συμπλήρωση μήνα…» (Υπηρεσίες › Θέσεις: fill many days one at a time, «Σταμάτα», one command `fillMonth` = one undo): the days
   and the step `core/cadre/monthFill.ts` (it fills cadre seats too, so not in core/duty), the dialog `pages/guard/ui/MonthFillDialog.tsx`.
 - Enforced by `test/architecture.test.ts`: imports only go downwards in that renderer order; no slice-to-slice
