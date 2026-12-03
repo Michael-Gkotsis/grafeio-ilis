@@ -104,6 +104,25 @@ export function limitBlock(s: AppState, date: ISODate, pid: number, idx?: Map<nu
   return n >= lim.max ? 'Πάνω από το όριο: θα είναι η ' + (n + 1) + 'ή υπηρεσία του (όριο ' + lim.max + ')' : null;
 }
 
+/**
+ * The permanent person of a post goes in even over his limit (@decision Michael 25/11: «όπως τώρα + ειδοποίηση»); this
+ * gives his count and limit when this day is over it, for the warning of the fill. Null = under the limit, no limit,
+ * or a cadre member / ΕΠΟΠ (they have the monthly limit). Unlike `limitBlock` it ignores `withoutLimit`.
+ */
+export function fixedOverLimit(
+  s: AppState,
+  date: ISODate,
+  pid: number,
+  idx?: Map<number, Set<ISODate>>,
+): { n: number; max: number } | null {
+  const p = personMap(s.people).get(pid);
+  const lim = dutyLimitOf(s.rules, p);
+  if (!lim || !p || limited(p, s.settings.lists)) return null;
+  const gate = limitScope.gate;
+  const n = (gate?.date === date ? gate.n.get(pid) : undefined) ?? dutyCount(s, date, pid, lim.per, idx);
+  return n >= lim.max ? { n, max: lim.max } : null;
+}
+
 /** Is any limit set (in the rules or on a soldier)? Without one nothing in the fill changes. */
 export const limitsOn = (s: Pick<AppState, 'rules' | 'people'>) =>
   !!posInt(s.rules.dutyMax) || s.people.some((p) => posInt(p.dutyMax));
