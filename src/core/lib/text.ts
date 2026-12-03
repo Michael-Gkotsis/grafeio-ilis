@@ -71,8 +71,11 @@ export const translit = (s: unknown): string =>
     .join('');
 /** Greek collation, accent- and case-insensitive: the one sort order used for names. */
 export const collator = new Intl.Collator('el', { sensitivity: 'base' });
-/** Upper case without accents, as written in documents (diaereses stay): «Στέρηση εξόδου» → «ΣΤΕΡΗΣΗ ΕΞΟΔΟΥ». */
-export const upper = (s: unknown): string =>
+/**
+ * Upper case without accents (diaereses stay), and nothing else: for KEYS and for reading other people's files.
+ * «Στέρηση εξόδου» → «ΣΤΕΡΗΣΗ ΕΞΟΔΟΥ»; «1ος» → «1ΟΣ», so text saved earlier with «1Ο» still matches.
+ */
+export const upperKey = (s: unknown): string =>
   String(s ?? '')
     .toUpperCase()
     .normalize('NFD')
@@ -83,13 +86,17 @@ export const upper = (s: unknown): string =>
 // Why: codes such as «Θ1α» or «2Η ΕΠΧΙΑ» must not change, only a real ordinal («1ο»).
 const ORD_RE = /(?<![\p{L}\d])(\d+)(ΟΣ|ΟΥ|ΗΣ|ΟΙ|ΕΣ|ΩΝ|Ο|Η)(?![\p{L}\d])/gu;
 /**
- * Capitals for everything the app writes into Excel and Word, except the ending of an ordinal:
- * «1ο ΤΑΓΜΑ» stays «1ο», not «1Ο» (@decision Michael 26/11). Same as `upper` for any other text.
- * @see test/ordinal-upper.test.ts
- */
-export const upperOrd = (s: unknown): string => lowerOrd(upper(s));
-/**
- * Gives the ordinal endings of already upper-cased text their lower case back: «1Ο» → «1ο».
- * For screen text that is upper-cased with `toUpperCase()` and keeps its accents (unlike `upper`).
+ * Gives the ordinal endings of already upper-cased text their lower case back: «2Η ΕΠΧΙΑ» → «2η ΕΠΧΙΑ».
+ * For screen text that is upper-cased with `toUpperCase()` and keeps its accents (see `capsOrd`).
  */
 export const lowerOrd = (s: string): string => s.replace(ORD_RE, (_m, n: string, suf: string) => n + suf.toLowerCase());
+/**
+ * Capitals for everything the app shows and writes (@decision Michael 26/11 and 3/12): no accents, and an ordinal keeps its
+ * lower case ending, «1ο», «2η», «3ος», not «1Ο». For keys and for reading files use `upperKey`.
+ * @see test/ordinals.test.ts
+ */
+export const upper = (s: unknown): string => lowerOrd(upperKey(s));
+/** `toUpperCase()` (accents stay) with the ordinal ending in lower case: for screen text that is not written into files. */
+export const capsOrd = (s: unknown): string => lowerOrd(String(s ?? '').toUpperCase());
+/** Same as `upper`; the name the Excel and Word writers use. */
+export const upperOrd = upper;

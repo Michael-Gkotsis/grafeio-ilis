@@ -88,12 +88,12 @@ const RE: Record<UnitKind, RegExp> = { lochos: reOf(WORDS.map((w) => w[0])), ili
 // Text with the unit words of kind `to`: «2η ΕΠΧΙΑ Ν/Σ» → «2ο ΤΑΓΜΑ Ν/Σ», «ΔΚΤΗΣ ΙΛΗΣ» → «ΔΚΤΗΣ ΛΟΧΟΥ» (and back)
 export function unitText(s: string, to: UnitKind): string {
   if (!s) return s;
-  return s.replace(RE[to], (_m, n: string | undefined, suf: string | undefined, sp: string | undefined, w: string) => {
+  return s.replace(RE[to], (_m, n: string | undefined, _suf: string | undefined, sp: string | undefined, w: string) => {
     const e = WORDS.find((x) => x[to === 'lochos' ? 0 : 1] === w)!;
     const word = to === 'lochos' ? e[1] : e[0];
     if (!n) return word;
     const o = ORD[to === 'lochos' ? e[3] : e[2]][e[4]];
-    return n + (suf === suf!.toLowerCase() ? o : o.toUpperCase()) + sp + word;
+    return n + o + sp + word;
   });
 }
 // The header and the unit of the title for another unit kind (on a switch, so the user can see and correct them)
@@ -108,6 +108,6 @@ export const unitSettingsFor = (
 export const formText = (st: Pick<Settings, 'unitKind'> | null | undefined, t: string) =>
   unitKindOf(st) === 'lochos' ? unitText(t, 'lochos') : t;
 // The «ΗΚΑΙ» header (2 lines, top left): the user's own (settings.hkai.head), otherwise the form's
-export const HK_HEAD_FORM = ['ΚΕΤΘ', '2Η ΕΠΧΙΑ'];
+export const HK_HEAD_FORM = ['ΚΕΤΘ', '2η ΕΠΧΙΑ'];
 export const hkHeadOf = (st: Pick<Settings, 'unitKind' | 'hkai'>) =>
   HK_HEAD_FORM.map((d, i) => formText(st, (st.hkai?.head?.[i] || '').trim() || d));
