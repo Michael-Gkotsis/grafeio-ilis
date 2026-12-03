@@ -7,6 +7,7 @@
 //   test/people-page-view.test.ts.
 import { useNav, useStore } from '../../../shared/model';
 import { Tabs } from '../../../shared/ui';
+import { pickTab, shownTabs } from '../../../shared/lib/shown';
 import { ImerTab } from './ImerTab';
 import { PeopleList } from './PeopleList';
 
@@ -14,17 +15,18 @@ import { PeopleList } from './PeopleList';
 export function PeopleScreen() {
   const { state } = useStore();
   const nav = useNav();
-  const tab = nav.params.ptab === 'imer' ? 'imer' : 'list';
+  // a hidden tab (Ρυθμίσεις › Οθόνες και καρτέλες) opens the first shown one
+  const tab = pickTab(state.settings, 'people', nav.params.ptab === 'imer' ? 'imer' : 'list');
   return (
     <div>
       <div style={{ marginBottom: '14px' }}>
         <Tabs
           value={tab}
           onChange={(v: string) => nav.set({ ptab: v === 'imer' ? 'imer' : undefined })}
-          items={[
+          items={shownTabs(state.settings, 'people', [
             { value: 'list', label: 'Λίστα (' + state.people.filter((p) => p.active).length + ')' },
             { value: 'imer', label: 'Ημερολόγιο κωλυομένων' },
-          ]}
+          ])}
         />
       </div>
       {tab === 'imer' ? <ImerTab /> : <PeopleList />}

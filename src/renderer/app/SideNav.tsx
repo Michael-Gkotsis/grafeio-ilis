@@ -23,7 +23,11 @@ export interface NavMenu {
   view: ScreenId;
   badges: NavBadges;
   go: (view: ScreenId) => void;
+  /** False for a screen hidden in «Ρυθμίσεις › Οθόνες και καρτέλες»: it leaves every menu. Missing: all show. */
+  shown?: (view: ScreenId) => boolean;
 }
+
+const inMenu = (menu: NavMenu) => (v: ScreenId) => menu.shown?.(v) ?? true;
 
 /**
  * One side-menu button.
@@ -83,6 +87,9 @@ interface SideNavProps {
 /** One headed block of the side menu. The unlabelled block (Notes) has no heading and no accessible name. */
 function navGroup(g: NavGroup, index: number, inRail: boolean, menu: NavMenu) {
   const headingId = 'sidenav-grp-' + index;
+  const items = g.items.filter(inMenu(menu));
+  // a group whose screens are all hidden leaves with its heading
+  if (!items.length) return null;
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset would bring a border and legend styling into a menu
     <div
@@ -96,7 +103,7 @@ function navGroup(g: NavGroup, index: number, inRail: boolean, menu: NavMenu) {
           {g.label}
         </div>
       )}
-      {g.items.map((v) => navItem(v, inRail, menu))}
+      {items.map((v) => navItem(v, inRail, menu))}
     </div>
   );
 }
@@ -106,7 +113,7 @@ export function SideNav({ menu, rail, toggleRail }: SideNavProps) {
   return (
     <nav className="sidenav" aria-label="Κύριο μενού">
       {NAV_GROUPS.map((g, i) => navGroup(g, i, rail, menu))}
-      <div className="sidenav__more">{NAV_MORE.map((v) => navItem(v, rail, menu))}</div>
+      <div className="sidenav__more">{NAV_MORE.filter(inMenu(menu)).map((v) => navItem(v, rail, menu))}</div>
       <button
         type="button"
         className="navbtn sidenav__toggle"
@@ -127,7 +134,7 @@ export function SideNav({ menu, rail, toggleRail }: SideNavProps) {
 export function BottomNav({ menu, onMore }: { menu: NavMenu; onMore: () => void }) {
   return (
     <nav className="bottomnav" aria-label="Κύριο μενού">
-      {MOBILE_MAIN.map((v) => (
+      {MOBILE_MAIN.filter(inMenu(menu)).map((v) => (
         <button key={v} type="button" aria-current={menu.view === v ? 'page' : undefined} onClick={() => menu.go(v)}>
           {SCREENS[v].icon}
           {screenName(v)}
