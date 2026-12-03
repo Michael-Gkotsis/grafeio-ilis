@@ -147,6 +147,8 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   `pages/people/ui/MonthCalView.tsx` with `model/useMonthCal.tsx`.
 - «Συμπλήρωση μήνα…» (Υπηρεσίες › Θέσεις: fill many days one at a time, «Σταμάτα», one command `fillMonth` = one undo): the days
   and the step `core/cadre/monthFill.ts` (it fills cadre seats too, so not in core/duty), the dialog `pages/guard/ui/MonthFillDialog.tsx`.
+  The look-ahead (an equal target for the month, up to the days each one can serve) is `core/duty/monthPlan.ts` (`planFor`, `planAdj`
+  in `fairMap`), in every auto-fill and in «Επόμενος».
 - Enforced by `test/architecture.test.ts`: imports only go downwards in that renderer order; no slice-to-slice
   import within a layer; import a slice only through its `index.ts`; renderer never imports main; core and shared
   stay free of Node, Electron, React and htm; no new import cycle.

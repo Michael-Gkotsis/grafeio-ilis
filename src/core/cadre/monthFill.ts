@@ -88,7 +88,10 @@ export function monthRange(
   return { from: r.from, to: r.to, dates, days: n };
 }
 
-/** One step: day `d` is filled exactly as in `autofillRange` (the next day sees the new state). */
+/**
+ * One step: day `d` is filled exactly as in `autofillRange` (the next day sees the new state; the look-ahead in the
+ * month is core/duty/monthPlan.ts, main #508/#522).
+ */
 export function fillStep(
   s: AppState,
   d: ISODate,
