@@ -72,13 +72,38 @@ export function timesTxt(s: Pick<Status, 'fromTime' | 'toTime' | 'open'> & { typ
  */
 export const backBy = (s: Pick<Status, 'type' | 'to' | 'toTime' | 'open'>, d: string, m: number) =>
   !!s.toTime && !s.open && s.to === d && hasTimes(s.type) && mins(s.toTime) <= m;
-/** Date range «14/10–17/10»; with times «14/10 14:00–17/10 22:00» (the same day: «14/10 08:00–12:00»). */
+/**
+ * Date range «14/10–17/10»; with times «14/10 14:00–17/10 22:00» (the same day: «14/10 08:00–12:00»); with an early
+ * departure «01/12–07/12 22:00 (προαναχώρηση 30/11 14:00)».
+ */
 export function rangeHm(
-  s: Pick<Status, 'from' | 'to' | 'fromTime' | 'toTime' | 'open'>,
+  s: Pick<Status, 'from' | 'to' | 'fromTime' | 'toTime' | 'open' | 'leaveFrom'>,
   dm: (d: string) => string,
 ): string {
+  // with an early departure: the official leave, then the early departure, «01/12–07/12 22:00 (προαναχώρηση 30/11 14:00)»
+  const pre = preOf(s);
+  if (pre && !s.open)
+    return dm(lvStart(s)) + '–' + dm(s.to) + (s.toTime ? ' ' + s.toTime : '') + ' (προαναχώρηση ' + dm(pre.date) + (pre.time ? ' ' + pre.time : '') + ')';
   const back = s.toTime && !s.open ? s.toTime : '';
   const a = dm(s.from) + (s.fromTime ? ' ' + s.fromTime : '');
   if (s.to === s.from) return a + (back ? '–' + back : '');
   return a + '–' + dm(s.to) + (back ? ' ' + back : '');
 }
+
+/**
+ * Early departure («προαναχώρηση»): the soldier leaves before the official first day of the leave. The leave's
+ * `from`/`fromTime` stay the real departure (so the duty, out and ΗΚΑΙ rules see him away from that moment) and
+ * `leaveFrom` is the official first day.
+ * @decision Michael 28/11
+ * @see test/proanaxorisi.test.ts
+ */
+type PreSt = Pick<Status, 'from' | 'fromTime'> & { leaveFrom?: string };
+/** The official first day of the leave (`leaveFrom` when there is an early departure, otherwise `from`). */
+export const lvStart = (st: Pick<Status, 'from'> & { leaveFrom?: string }): string => st.leaveFrom || st.from;
+/** The early departure (date and optional time), or null when there is none. */
+export const preOf = (st: PreSt): { date: string; time?: string } | null =>
+  st.leaveFrom && st.leaveFrom > st.from ? { date: st.from, ...(st.fromTime ? { time: st.fromTime } : {}) } : null;
+/** Day `d` is an early-departure day (before the official leave). */
+export const isPreDay = (st: PreSt, d: string): boolean => !!preOf(st) && d >= st.from && d < (st.leaveFrom as string);
+/** The code of an early-departure day in the Ημερολόγιο κωλυομένων and the Έλεγχος υπηρεσιών. */
+export const PRE_CODE = 'ΠΡΟΑΝ.';
