@@ -1,6 +1,6 @@
 // The parts of the «Υπηρεσίες» card for delete and hide (Michael, 1/12).
-// Purpose: `lyRow` (the Λ/Υ or Δ/Υ alone: «Ενεργός», «Επεξεργασία», «Διαγραφή»), `rowEnd` («Νέα έκδοση από…» and
-//   «Διαγραφή» of a service, main #433), `baseFormBar` («Κρύψε» ΣΒΕΝ/ΣΠΕΝ),
+// Purpose: `lyRow` (the Λ/Υ or Δ/Υ alone: «Ενεργός», «Επεξεργασία», «⋯» with «Διαγραφή…», main #531),
+//   `baseFormBar` («Κρύψε» ΣΒΕΝ/ΣΠΕΝ),
 //   `goneLine` (deleted services and hidden forms, each with «Επαναφορά») and `DelBlockDialog`.
 // Does NOT: hold state (model/useBlocks.ts, model/blockActions.ts) or the texts (model/blocksView.ts).
 // Owner layer: renderer/pages/settings. Why: a port of main #430; new markup in BEM (blocks.css), next to the old rows
@@ -10,67 +10,51 @@ import type { ChangeEvent } from 'react';
 import { PHASE_NAME, type BlockDef } from '../../../../../shared/domain';
 import { dmy } from '../../../../../shared/dates';
 import { Button, Dialog } from '../../../../shared/ui';
-import { DEL_TEXT, VERSION_TIP, hideWhy, lyActiveTip } from '../../model/blocksView';
+import { MenuBtn } from '../../../../widgets/registry-kit';
+import { DEL_TEXT, hideWhy, lyActiveTip } from '../../model/blocksView';
 import type { useBlocks } from '../../model/useBlocks';
-import type { DelAsk } from '../../model/blockActions';
 
 type BlocksModel = ReturnType<typeof useBlocks>;
 
-/** «Διαγραφή» of a service (or of the Λ/Υ or Δ/Υ alone): opens `DelBlockDialog`. */
-export function delButton(m: BlocksModel, ask: DelAsk) {
-  return (
-    <Button size="sm" variant="ghost" aria-label={'Διαγραφή: ' + ask.name} onClick={() => m.setDl(ask)}>
-      Διαγραφή
-    </Button>
-  );
-}
-
-/** The end of a service row: «Νέα έκδοση από…» (main #433, off for an inactive service) and «Διαγραφή». */
-export function rowEnd(m: BlocksModel, b: BlockDef) {
-  return (
-    <>
-      <Button
-        size="sm"
-        variant="ghost"
-        aria-label={'Νέα έκδοση: ' + b.name}
-        data-tip={VERSION_TIP}
-        disabled={b.hidden}
-        onClick={() => m.setVer(b.id)}
-      >
-        Νέα έκδοση από…
-      </Button>
-      {delButton(m, { id: b.id, name: b.name })}
-    </>
-  );
-}
-
-/** One row for the Λ/Υ or the Δ/Υ: each one is active, inactive or deleted on its own. */
+/**
+ * One row for the Λ/Υ or the Δ/Υ: each one is active, inactive or deleted on its own. Same line as a service (main
+ * #531): no number, «Ενεργός», «Επεξεργασία» and «⋯» with «Διαγραφή…».
+ */
 export function lyRow(m: BlocksModel, b: BlockDef, x: BlockDef['posts'][number]) {
-  const { run, phase, setEd } = m;
+  const { run, phase, setEd, setDl } = m;
   const k = x.k as 'ly' | 'dy';
   return (
     <div key={'ly:' + x.k} className={'svc-row' + (x.hidden ? ' svc-row--off' : '')}>
+      <span className="svc-row__n" />
       <span className="svc-row__main">
         <b className="svc-row__name">{x.label}</b>
         <small className="svc-row__meta">
           {x.hidden ? 'ανενεργός' : 'ενεργός'} · κωδικός {x.code || '?'}
         </small>
       </span>
-      <label className="ui-checkrow" data-tip={lyActiveTip(!!x.hidden)}>
-        <input
-          type="checkbox"
-          className="ui-check"
-          aria-label={'Ενεργός: ' + x.label}
-          checked={!x.hidden}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => run({ t: 'setLyPost', phase, k, hidden: !e.target.checked })}
-        />
-        {' Ενεργός'}
-      </label>
       <span className="svc-row__acts">
-        <Button size="sm" variant="ghost" onClick={() => setEd(b.id)}>
+        <label className="ui-checkrow svc-row__on" data-tip={lyActiveTip(!!x.hidden)}>
+          <input
+            type="checkbox"
+            className="ui-check"
+            aria-label={'Ενεργός: ' + x.label}
+            checked={!x.hidden}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => run({ t: 'setLyPost', phase, k, hidden: !e.target.checked })}
+          />
+          {' Ενεργός'}
+        </label>
+        <Button size="sm" variant="outline" onClick={() => setEd(b.id)}>
           Επεξεργασία
         </Button>
-        {delButton(m, { id: b.id, k, name: x.label })}
+        <MenuBtn
+          variant="ghost"
+          size="sm"
+          glyph="⋯"
+          caretOnly
+          label={'Περισσότερα: ' + x.label}
+          tip="Διαγραφή"
+          items={[{ label: 'Διαγραφή…', fn: () => setDl({ id: b.id, k, name: x.label }) }]}
+        />
       </span>
     </div>
   );

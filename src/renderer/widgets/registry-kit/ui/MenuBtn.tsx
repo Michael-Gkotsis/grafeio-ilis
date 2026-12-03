@@ -29,12 +29,24 @@ export interface MenuBtnProps {
   /** Only the ▾ (the label is then the name for screen readers). */
   caretOnly?: boolean;
   pressed?: boolean;
+  /** The sign after the label: ▾ (default) or ⋯ for a «more» menu at the end of a row (main #531). */
+  glyph?: string;
   /** Own content of the window instead of the list of items. */
   children?: ReactNode;
 }
 
 /** The button and its menu. */
-export function MenuBtn({ label, items, variant = 'outline', size, tip, caretOnly, pressed, children }: MenuBtnProps) {
+export function MenuBtn({
+  label,
+  items,
+  variant = 'outline',
+  size,
+  tip,
+  caretOnly,
+  pressed,
+  glyph = '▾',
+  children,
+}: MenuBtnProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -51,7 +63,8 @@ export function MenuBtn({ label, items, variant = 'outline', size, tip, caretOnl
           aria-label={caretOnly ? label : undefined}
           onClick={() => setOpen((o) => !o)}
         >
-          {caretOnly ? '' : label + ' '}▾
+          {caretOnly ? '' : label + ' '}
+          {glyph}
         </Button>
       </span>
       {open && (

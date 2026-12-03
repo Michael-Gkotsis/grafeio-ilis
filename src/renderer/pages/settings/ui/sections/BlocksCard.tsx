@@ -1,32 +1,30 @@
 // «Ρυθμίσεις › Υπηρεσίες και αργίες › Υπηρεσίες» card: the services of a ΦΡΟΥΡΑ form, active or not, armed or not.
-// Purpose: `BlocksCard` (Michael, 20/10 and 22/10): turn a service on or off, arm it, move it up, edit it, add one;
-//   delete it, the Λ/Υ and Δ/Υ one by one, «Κρύψε» ΣΒΕΝ/ΣΠΕΝ (Michael, 1/12: parts in BlockExtras.tsx).
+// Purpose: `BlocksCard` (Michael, 20/10 and 22/10): the forms as tabs, one line per service with badges (main #531,
+//   Michael 3/12), turn a service on or off, edit it, and in its «⋯» menu move it up or down, a new version, delete it;
+//   the Λ/Υ and Δ/Υ one by one, «Κρύψε» ΣΒΕΝ/ΣΠΕΝ (Michael, 1/12: parts in BlockExtras.tsx).
 // Does NOT: hold state (model/useBlocks.ts) or the texts (model/blocksView.ts); the dialogs are in
 //   features/duty-blocks.
-// Owner layer: renderer/pages/settings. Why: moved verbatim from screens/settings.ts (Phase 6, S4); the markup, keys
-//   and
-//   text nodes are exactly what the htm version rendered. The service row is a plain function.
+// Owner layer: renderer/pages/settings. Why: moved from screens/settings.ts (Phase 6, S4); main #531 redrew the rows
+//   and the form picker, here in BEM (blocks.css) with the shared Badge and the registry-kit MenuBtn. The service row is
+//   a plain function.
 // Covering test: test/screens-settings-guide.test.ts, test/settings-blocks-view.test.ts.
 import type { ChangeEvent } from 'react';
-import { PHASE_NAME, phaseName, type BlockDef } from '../../../../../shared/domain';
-import { AddBlockDialog, EditBlockDialog, PhaseDialog, PhaseSelect } from '../../../../features/duty-blocks';
-import { Alert, Button, Card, Select, type ValueEvent } from '../../../../shared/ui';
+import { PHASE_NAME, phaseList, type BlockDef, type Phase } from '../../../../../shared/domain';
+import { AddBlockDialog, EditBlockDialog, PhaseDialog } from '../../../../features/duty-blocks';
+import { Alert, Badge, Button, Card } from '../../../../shared/ui';
+import { MenuBtn } from '../../../../widgets/registry-kit';
 import {
-  WEAPON_TIP,
+  VERSION_TIP,
   activeTip,
   blockRows,
   lyPosts,
-  armedTip,
-  codesText,
-  datesText,
-  isLy,
-  postsWord,
-  shapeText,
-  shownPosts,
-  stateWord,
+  moveOf,
+  phaseTip,
+  rowBadges,
+  rowLine,
 } from '../../model/blocksView';
 import { useBlocks } from '../../model/useBlocks';
-import { DelBlockDialog, baseFormBar, goneLine, lyRow, rowEnd } from './BlockExtras';
+import { DelBlockDialog, baseFormBar, goneLine, lyRow } from './BlockExtras';
 import { VersionDialog } from './VersionDialog';
 
 type BlocksModel = ReturnType<typeof useBlocks>;
@@ -53,91 +51,73 @@ function keepBox(m: BlocksModel, b: BlockDef) {
   );
 }
 
-/** One service: its summary, the «Ενεργή» and «Ένοπλη» checkboxes, the weapon select, «↑» and «Επεξεργασία». */
-/** The grey line under the name: posts, shape, state, own, cadre, «Πότε ισχύει» (main #433) and codes. */
-function rowMeta(b: BlockDef, ps: BlockDef['posts']) {
+/** The «⋯» menu of a service: «Πιο πάνω», «Πιο κάτω», «Νέα έκδοση από…» and «Διαγραφή…» (main #531). */
+function rowMenu(m: BlocksModel, b: BlockDef) {
+  const { run, phase, list, setVer, setDl } = m;
+  const up = moveOf(list, b.id, -1);
+  const down = moveOf(list, b.id, 1);
+  const move = (d: number) => run({ t: 'editBlock', phase, id: b.id, name: b.name, n: 0, hrs: {}, move: d });
   return (
-    <small>
-      {ps.length} {postsWord(ps.length)}
-      {shapeText(b)}
-      {' · '}
-      {stateWord(b)}
-      {b.custom ? ' · δική σου' : ''}
-      {b.who === 'cadre' ? ' · μόνο στελέχη' : ''}
-      {datesText(b)} · κωδικοί {codesText(ps)}
-    </small>
+    <MenuBtn
+      variant="ghost"
+      size="sm"
+      glyph="⋯"
+      caretOnly
+      label={'Περισσότερα: ' + b.name}
+      tip="Πιο πάνω, πιο κάτω, νέα έκδοση, διαγραφή"
+      items={[
+        { label: 'Πιο πάνω', disabled: !up, tip: 'Μπαίνει νωρίτερα στην αυτόματη συμπλήρωση', fn: () => move(up) },
+        { label: 'Πιο κάτω', disabled: !down, tip: 'Μπαίνει αργότερα στην αυτόματη συμπλήρωση', fn: () => move(down) },
+        { label: 'Νέα έκδοση από…', disabled: !!b.hidden, tip: VERSION_TIP, fn: () => setVer(b.id) },
+        { sep: true },
+        { label: 'Διαγραφή…', fn: () => setDl({ id: b.id, name: b.name }) },
+      ]}
+    />
   );
 }
-function blockRow(m: BlocksModel, b: BlockDef) {
+
+/**
+ * One service on one line (main #531, Michael 3/12): its number, name and badges, the grey line, «Ενεργή»,
+ * «Επεξεργασία» and the «⋯» menu. «Ένοπλη» and «Όπλο» change only in the window.
+ */
+function blockRow(m: BlocksModel, b: BlockDef, n: number) {
   const { run, phase, setEd } = m;
-  const ps = shownPosts(b);
-  const ly = isLy(b);
+  const line = rowLine(b);
   return (
-    <div
-      key={b.id}
-      className="rule"
-      style={{ alignItems: 'center', padding: '3px 0', flexWrap: 'wrap', rowGap: '4px' }}
-    >
-      <span style={{ flex: '1 1 200px', minWidth: 0, ...(b.hidden ? { opacity: 0.6 } : {}) }}>
-        <b>{b.name}</b>
-        {rowMeta(b, ps)}
+    <div key={b.id} className={'svc-row' + (b.hidden ? ' svc-row--dim' : '')}>
+      <span className="svc-row__n">{n + 1}</span>
+      <span className="svc-row__main">
+        <span className="svc-row__top">
+          <b className="svc-row__name">{b.name}</b>
+          {rowBadges(b).map((x) => (
+            <Badge key={x.text} tone={x.tone}>
+              {x.text}
+            </Badge>
+          ))}
+        </span>
+        <small className="svc-row__meta" data-tip={line}>
+          {line}
+        </small>
+        {b.hidden && keepBox(m, b)}
       </span>
-      <label className="ui-checkrow" data-tip={activeTip(b)}>
-        <input
-          type="checkbox"
-          className="ui-check"
-          aria-label={'Ενεργή: ' + b.name}
-          disabled={ly}
-          checked={!b.hidden}
-          onChange={(e: ChangeEvent<HTMLInputElement>) =>
-            run({ t: 'setBlock', phase, id: b.id, patch: { hidden: !e.target.checked } })
-          }
-        />
-        {' Ενεργή'}
-      </label>
-      {b.hidden && !ly && keepBox(m, b)}
-      <label className="ui-checkrow" data-tip={armedTip(b)}>
-        <input
-          type="checkbox"
-          className="ui-check"
-          aria-label={'Ένοπλη: ' + b.name}
-          disabled={b.hidden || ly}
-          checked={b.armed}
-          onChange={(e: ChangeEvent<HTMLInputElement>) =>
-            run({ t: 'setBlock', phase, id: b.id, patch: { armed: e.target.checked } })
-          }
-        />
-        {' Ένοπλη'}
-      </label>
-      {b.armed && !b.hidden && !ly && (
-        <Select
-          className="ui-select"
-          aria-label={'Όπλο: ' + b.name}
-          value={b.armWeapon === 'post' ? 'post' : 'own'}
-          data-tip={WEAPON_TIP}
-          onChange={(e: ValueEvent) =>
-            run({ t: 'setBlock', phase, id: b.id, patch: { armWeapon: e.target.value as 'own' | 'post' } })
-          }
-        >
-          <option value="own">Όπλο: δικό του</option>
-          <option value="post">Όπλο: της θέσης</option>
-        </Select>
-      )}
-      <span style={{ display: 'flex', ...(ly || b.hidden ? { visibility: 'hidden' } : {}) }}>
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-label={'Πιο πάνω: ' + b.name}
-          data-tip="Πιο πάνω (μπαίνει νωρίτερα στην αυτόματη συμπλήρωση)"
-          onClick={() => run({ t: 'editBlock', phase, id: b.id, name: b.name, n: 0, hrs: {}, move: -1 })}
-        >
-          ↑
-        </Button>
-        <Button size="sm" variant="ghost" onClick={() => setEd(b.id)}>
+      <span className="svc-row__acts">
+        <label className="ui-checkrow svc-row__on" data-tip={activeTip(b)}>
+          <input
+            type="checkbox"
+            className="ui-check"
+            aria-label={'Ενεργή: ' + b.name}
+            checked={!b.hidden}
+            onChange={(e: ChangeEvent<HTMLInputElement>) =>
+              run({ t: 'setBlock', phase, id: b.id, patch: { hidden: !e.target.checked } })
+            }
+          />
+          {' Ενεργή'}
+        </label>
+        <Button size="sm" variant="outline" aria-label={'Επεξεργασία: ' + b.name} onClick={() => setEd(b.id)}>
           Επεξεργασία
         </Button>
+        {rowMenu(m, b)}
       </span>
-      {rowEnd(m, b)}
     </div>
   );
 }
@@ -160,12 +140,49 @@ function ownFormBar(m: BlocksModel) {
   );
 }
 
+/** The forms as tabs (main #531): ΣΒΕΝ, ΣΠΕΝ and the own ones, the one in force marked, and «+ Νέο έντυπο…». */
+function formTabs(m: BlocksModel) {
+  const { state, phase, setPick, setNewPh } = m;
+  const now = state.settings.phase || 'sven';
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset adds border and legend styling
+    <div className="svc-forms" role="group" aria-label="Έντυπο υπηρεσιών">
+      {phaseList(state.settings).map((x) => (
+        <button
+          key={x.id}
+          type="button"
+          className="ui-chip"
+          aria-pressed={x.id === phase}
+          data-tip={phaseTip(x)}
+          onClick={() => setPick(x.id)}
+        >
+          ΦΡΟΥΡΑ {x.name}
+          {x.id === now && <small className="svc-forms__now">ισχύει τώρα</small>}
+        </button>
+      ))}
+      <Button variant="outline" size="sm" onClick={() => setNewPh(true)}>
+        + Νέο έντυπο…
+      </Button>
+    </div>
+  );
+}
+
 /** «Υπηρεσίες». */
 export function BlocksCard() {
   const m = useBlocks();
-  const { state, cur, phase, list, bad, setPick, add, setAdd, ed, setEd, ren, setRen, ver, setVer } = m;
+  const { cur, phase, list, bad, setPick, add, setAdd, ed, setEd, ren, setRen, ver, setVer, newPh, setNewPh } = m;
   return (
-    <Card title="Υπηρεσίες" actions={<PhaseSelect value={phase} onChange={setPick} />}>
+    <Card title="Υπηρεσίες">
+      {formTabs(m)}
+      {newPh && (
+        <PhaseDialog
+          from={phase}
+          onClose={(nid?: Phase) => {
+            setNewPh(false);
+            if (nid) setPick(nid);
+          }}
+        />
+      )}
       {bad.length > 0 && (
         <Alert tone="warn">
           <span>
@@ -174,14 +191,13 @@ export function BlocksCard() {
         </Alert>
       )}
       <p className="note" style={{ marginTop: 0 }}>
-        Τώρα ισχύει η <b>ΦΡΟΥΡΑ {phaseName(state.settings)}</b> (αλλάζει από τις Θέσεις). Διάλεξε πάνω δεξιά ποιου
-        εντύπου τις υπηρεσίες βλέπεις, ή «+ Νέο έντυπο υπηρεσιών…». Σε ένοπλη θέση δεν μπαίνει όποιος έχει ΕΑ, ΕΥ, ΕΟ,
-        ΝΟΣ ή ΣΤΕΠ.
+        Διάλεξε πάνω ποιου εντύπου τις υπηρεσίες βλέπεις (η ΦΡΟΥΡΑ που ισχύει αλλάζει από τις Θέσεις). Σε ένοπλη θέση
+        δεν μπαίνει όποιος έχει ΕΑ, ΕΥ, ΕΟ, ΝΟΣ ή ΣΤΕΠ.
       </p>
       {cur.custom && ownFormBar(m)}
       {!cur.custom && baseFormBar(m)}
       {lyPosts(list).map(({ b, x }) => lyRow(m, b, x))}
-      {blockRows(list).map((b) => blockRow(m, b))}
+      {blockRows(list).map((b, n) => blockRow(m, b, n))}
       {goneLine(m)}
       <div style={{ marginTop: '8px' }}>
         <Button variant="outline" size="sm" onClick={() => setAdd(true)}>
