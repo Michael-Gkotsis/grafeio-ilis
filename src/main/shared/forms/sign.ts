@@ -132,7 +132,7 @@ export async function signMade(
   }
   const layout = await signSheets(wb, parts, s, form, over, warnings);
   for (const p of parts) p.ws.markAll();
-  return { data: await wb.save(), warnings, layout };
+  return { data: await wb.save({ lowerOrd: true }), warnings, layout };
 }
 
 /**
@@ -153,7 +153,7 @@ export async function designMade(
   for (const m of marks)
     if (wb.hasSheet(m.sheet))
       await applyHead(wb, await wb.sheet(m.sheet), s, hd, { cols: m.cols, old: m.head, dates: m.date, dateText });
-  return wb.save();
+  return wb.save({ lowerOrd: true });
 }
 
 /**

@@ -134,7 +134,6 @@
     "src/main/shared/db/store.ts": 13,
     "src/main/shared/excel/xlsx/merge.ts": 1,
     "src/main/shared/excel/xlsx/sheet.ts": 1,
-    "src/main/shared/excel/xlsx/workbook.ts": 1,
     "src/main/shared/forms/froura.ts": 3,
     "src/main/shared/forms/frouraSeats.ts": 2,
     "src/main/shared/forms/hkaiRows.ts": 2,
