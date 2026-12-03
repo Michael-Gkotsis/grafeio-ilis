@@ -10,7 +10,7 @@
 // Covering tests: test/report-bands.test.ts, test/value-manual.test.ts, test/report-blank-lists.test.ts,
 //   test/report-blank-tags.test.ts.
 import type { ValueTable, VRow } from '../model/reportTypes';
-import { normGreek, upper } from '../lib/text';
+import { normGreek, upperKey } from '../lib/text';
 import { rowOn } from './valueRows';
 
 /**
@@ -18,7 +18,7 @@ import { rowOn } from './valueRows';
  * otherwise from the text of the row.
  */
 export const tagText = (s: unknown): string =>
-  upper(s)
+  upperKey(s)
     .replace(/[^\p{L}\p{N}_ ]+/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()

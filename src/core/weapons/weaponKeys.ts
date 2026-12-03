@@ -12,12 +12,12 @@
 //   type of the weapon (list «Τύποι όπλων») and the seat in the rack (e.g. Ε6). Every screen and Excel must compare
 //   them in the same way.
 // Covering tests: test/weapons.test.ts.
-import { normGreek, upper } from '../lib/text';
+import { normGreek, upperKey } from '../lib/text';
 import type { Person } from '../model/person';
 
 /** As written in the Excel files: capitals, one space at most. */
 export const normWeapon = (v: unknown) =>
-  upper(
+  upperKey(
     String(v ?? '')
       .replace(/\s+/g, ' ')
       .trim(),
@@ -27,14 +27,14 @@ export const weaponKey = (v: unknown) => normWeapon(v).replace(/[\s.\-/]/g, '');
 
 /** Rack: capitals without spaces («ε 6» → «Ε6»); Latin lookalikes are compared in `rackKey`. */
 export const normRack = (v: unknown) =>
-  upper(
+  upperKey(
     String(v ?? '')
       .replace(/\s+/g, '')
       .trim(),
   );
 /** «Θέση» of a weapon: free text, in capitals. */
 export const normPos = (v: unknown) =>
-  upper(
+  upperKey(
     String(v ?? '')
       .replace(/\s+/g, ' ')
       .trim(),

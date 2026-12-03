@@ -198,7 +198,7 @@ describe('Excel Δυναμολόγιο: ΕΣΣΟ, ημερομηνία, Λόχο
       expect.arrayContaining([
         { r: 3, c: b.cols.essos, v: '2026 Β΄' },
         { r: 3, c: b.cols.inOn, v: { date: '2026-09-10' } },
-        { r: 3, c: b.cols.sub, v: '1ΟΣ ΛΟΧΟΣ' },
+        { r: 3, c: b.cols.sub, v: '1ος ΛΟΧΟΣ' },
       ]),
     );
     expect(got).toHaveLength(3);

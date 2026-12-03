@@ -10,14 +10,16 @@
 import type { AppState } from '../model/state';
 import type { WeaponMove } from '../model/records';
 import { weaponBack } from '../people/ranks';
+import { capsOrd } from '../lib/text';
 import { normTime } from '../lib/time';
 
 /** Weapons: reason in capitals, time ΩΩ:ΛΛ (required). */
 export const wReason = (v: unknown) =>
-  String(v ?? '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toUpperCase();
+  capsOrd(
+    String(v ?? '')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  );
 /**
  * Normalizes the hour of a weapon move to `ΩΩ:ΛΛ`. Throws «Γράψε την ώρα {what}, π.χ. 08:15» when it is missing or
  * invalid.

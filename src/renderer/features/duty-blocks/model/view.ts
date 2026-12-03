@@ -5,6 +5,7 @@
 // Owner layer: renderer/features/duty-blocks. Why: moved verbatim from renderer/blockForm.ts and screens/guard.ts
 //   (Phase 6, Ρυθμίσεις S3); the logic is the same, only split out of the markup.
 // Covering test: test/duty-blocks-view.test.ts, test/ux-names.test.ts, test/screens-dialogs-forms.test.ts.
+import { capsOrd } from '../../../../core/lib/text';
 import { normTime } from '../../../../shared/hours';
 import { svcColOk, svcDefault, type UserLists } from '../../../../shared/ranks';
 import {
@@ -138,7 +139,7 @@ export function shapeInfo(b: BlockDef | undefined, f: BlockF) {
     total,
     boxes,
     /** Name of the Excel table, in capitals. */
-    tableName: b ? b.name.toUpperCase() : '',
+    tableName: b ? capsOrd(b.name) : '',
     /** Posts leave the shape: they keep their history but stop showing in «Θέσεις». */
     dropsPosts: !!b && total < b.posts.filter((p) => !p.hidden).length,
     /** More numbers than the template has boxes for. */
