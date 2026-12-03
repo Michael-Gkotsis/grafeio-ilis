@@ -15,7 +15,7 @@ import type { UserLists } from './lists';
 import type { AdikGroup } from './status';
 import type { Report, RepTpl } from './reportTypes';
 import { DEFAULT_BLOCKS, DEFAULT_BLOCKS_SPEN } from './defaultBlocks';
-import type { BlockDef, Phase, PhaseDef } from './duty';
+import type { BasePhase, BlockDef, Phase, PhaseDef } from './duty';
 import type { HkaiSettings } from './hkaiSettings';
 import type { RoomSettings } from './rooms';
 import type { XlLook } from './xlLook';
@@ -54,6 +54,8 @@ export interface Settings {
   clockFix?: number; // clock correction in minutes (−720..720), 0 = none
   blocks: BlockDef[]; // ΣΒΕΝ
   blocksSpen: BlockDef[]; // ΣΠΕΝ
+  // ΣΒΕΝ/ΣΠΕΝ hidden from the lists (Michael 1/12): they stay as the base of the own forms; missing = none
+  phasesOff?: BasePhase[];
   phases?: PhaseDef[]; // the user's own duty forms (at first a copy of ΣΒΕΝ or ΣΠΕΝ)
   phase: Phase; // which duty form is in force now
   // holidays the user added (the official ones come by themselves every year, rules.ts)

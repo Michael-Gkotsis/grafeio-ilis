@@ -18,7 +18,7 @@ import {
   frouraPer,
   type FrouraTable,
 } from '../../../../shared/froura';
-import { TYPES, coversDay, phaseBase, type AppState, type Status } from '../../../../shared/domain';
+import { TYPES, coversDay, lyOff, phaseBase, type AppState, type Status } from '../../../../shared/domain';
 import { dutyMin, seatMap, postBy, postsOf } from '../../../../shared/rules';
 import { isAway } from '../../../../shared/ranks';
 import { formText } from '../../../../shared/unit';
@@ -67,6 +67,7 @@ function frouraHead({ s, P, W }: FrouraCtx, d: Date): (Cell | null)[][] {
     ['ly', 'Λ/Υ'],
     ['dy', 'Δ/Υ'],
   ]) {
+    if (lyOff(s.settings, k)) continue; // inactive or deleted Λ/Υ or Δ/Υ (Michael, 1/12): no line
     const p = P(k);
     rows.push([p ? E(l + ': ' + lyLine(p), '', 8) : E(l + ': ΚΕΝΗ', 'kenh', 8), E('', '', 5)]);
   }
