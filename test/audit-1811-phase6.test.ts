@@ -54,7 +54,7 @@ describe('Σ11: στήλες και χωρισμός στα Έντυπα', () =>
   it('Λόχος/Ίλη, ημερομηνία εισαγωγής dd/mm/yyyy και απόλυση περίπου, με κεφαλαία· κενά όταν δεν υπάρχουν', () => {
     const s = fakeState(6); const p = s.people[0] as Person;
     p.sub = '4η Ίλη'; p.inOn = '2026-03-09'; p.essos = '2026 Γ΄';
-    expect(fieldValue(s, 'people', p, 'sub', 0, D)).toBe('4Η ΙΛΗ');
+    expect(fieldValue(s, 'people', p, 'sub', 0, D)).toBe('4η ΙΛΗ');
     expect(fieldValue(s, 'people', p, 'inOn', 0, D)).toBe('09/03/2026');
     expect(fieldValue(s, 'people', p, 'disch', 0, D)).toBe('ΑΥΓΟΥΣΤΟΣ 2027');
     p.serve = 9; expect(fieldValue(s, 'people', p, 'disch', 0, D)).toBe('ΜΑΙΟΣ 2027');
@@ -62,7 +62,7 @@ describe('Σ11: στήλες και χωρισμός στα Έντυπα', () =>
     expect([fieldValue(s, 'people', q, 'sub', 0, D), fieldValue(s, 'people', q, 'inOn', 0, D), fieldValue(s, 'people', q, 'disch', 0, D)]).toEqual(['', '', '']);
     // και σε είδος με μία γραμμή ανά κατάσταση
     const st: Status = { id: 'x', pid: p.id, type: 'EA', from: D, to: D };
-    expect(fieldValue(s, 'status', { p, st } as never, 'sub', 0, D)).toBe('4Η ΙΛΗ');
+    expect(fieldValue(s, 'status', { p, st } as never, 'sub', 0, D)).toBe('4η ΙΛΗ');
   });
   it('στελέχη: υπηρεσία της μέρας από το πρόγραμμα, υπόλοιπο άδειας και απαλλαγές', () => {
     const s = withRoster(); const c = s.cadreList[0];
@@ -81,8 +81,8 @@ describe('Σ11: στήλες και χωρισμός στα Έντυπα', () =>
     const s = fakeState(8); const ps = s.people as Person[];
     ps[0].sub = '2ος Λόχος'; ps[1].sub = '1ος Λόχος'; ps[2].sub = '2ος Λόχος'; ps[3].sub = undefined;
     const g = groupsOf(s, 'people', ps.slice(0, 4), 'sub');
-    expect(g.map(x => [x.label, x.rows.length])).toEqual([['1ΟΣ ΛΟΧΟΣ', 1], ['2ΟΣ ΛΟΧΟΣ', 2], ['ΧΩΡΙΣ ΛΟΧΟ', 1]]);
-    expect(groupOf(s, ps[0], 'sub').short).toBe('2ΟΣ ΛΟΧΟΣ');
+    expect(g.map(x => [x.label, x.rows.length])).toEqual([['1ος ΛΟΧΟΣ', 1], ['2ος ΛΟΧΟΣ', 2], ['ΧΩΡΙΣ ΛΟΧΟ', 1]]);
+    expect(groupOf(s, ps[0], 'sub').short).toBe('2ος ΛΟΧΟΣ');
     ps[4].si = 'Ι1'; expect(groupOf(s, ps[4], 'si')).toMatchObject({ key: 'Ι1', label: 'Ι1' });
     expect(groupOf(s, ps[4], 'room').label).toBe(ps[4].room == null ? 'ΧΩΡΙΣ ΘΑΛΑΜΟ' : 'ΘΑΛΑΜΟΣ ' + ps[4].room);
   });

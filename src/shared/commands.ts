@@ -5,7 +5,7 @@ import { HK } from './unit';
 import { applyHkCols, type HkColInput } from './hkCols';
 import { cleanHd, type HdDoc } from './hd';
 import { addDays, dayName, daysBetween, dm, dmy, DOW_FULL, MONTHS, weekday, type ISODate } from './dates';
-import { norm, normGreek, upper } from './text';
+import { capsOrd, norm, normGreek, upper } from './text';
 import { noPending, PHASE_NAME, TYPES, DEFAULT_NUM_ROTS, DEFAULT_STRICT_ORDER, RECORD_CATS, kolColOf, WEEK, CAP_ACC, OUT_NOTE, PUN_KINDS, KIND_NAME, blocksOf, blockOn, blockGroups, blockShape, cleanShift, everyBlock, hasShift, MAX_NUMS, MAX_PER, reshapeBlock, phaseBase, phaseList, phaseName, shiftGroups, withBlocks, postTxt, shortName, fullName, type AppState, type Asset, type AssetEvent, type AssetHolder, type Baseline, type Cadre, type CadreAbs, type CadreGrant, type CadreDuty, type CadreDutyPerson, type DutyFix, type Note, type BlockDef, type ShiftDef, type BackFix, type CapKey, type DayPlan, type DutyHandRow, type DutyKind, type HkaiManual, type Move, type Person, type PersonRequest, type Phase, type Rules, type Settings, type Skip, type Status, type TypeKey, type WeaponMove } from './domain';
 import { codeErrors, freeCode } from './codes';
 import { cleanEke, ekeWhy, isUnit } from './mode';
@@ -352,7 +352,7 @@ const setGuard = (s: AppState, date: ISODate, k: string, pid: number | null): Ap
 export const cleanDest = (d: string | undefined): string => (d || '').trim().replace(/\s+/g, ' ');
 export const reqText = (t: string) => t.trim().replace(/^αιτ[εέ][ιί]ται\s+/i, '').replace(/[.\s]+$/, '').trim();
 // Οπλισμός: λόγος με κεφαλαία, ώρα ΩΩ:ΛΛ (υποχρεωτική)
-const wReason = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim().toUpperCase();
+const wReason = (v: unknown) => capsOrd(String(v ?? '').replace(/\s+/g, ' ').trim());
 function wTime(v: unknown, what: string): string {
   const t = normTime(v); if (!t) throw new Error('Γράψε την ώρα ' + what + ', π.χ. 08:15'); return t;
 }

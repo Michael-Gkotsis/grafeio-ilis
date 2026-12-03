@@ -12,13 +12,14 @@ import { headFor } from '../../shared/docHead';
 import { HD_SECTIONS, hdAuto, hdCadreNames, hdDefaultDay, hdHeadDate, hdPageHtml, hdTags, type HdDoc } from '../../shared/hd';
 import { sigsSaved, sigsText, type Sig } from '../../shared/sigs';
 import { HK } from '../../shared/unit';
+import { capsOrd } from '../../shared/text';
 type P = any;
 
 // οι γραμμές μιας ενότητας: καθεμία με το ✎ (γράφεις πάνω της) και το × (φεύγει μόνο από αυτή την ΗΔ)
 function Lines({ lines, onChange, from, label }: { lines: string[]; onChange: (l: string[]) => void; from?: string; label: string }) {
   return html`<div className="hd__sec"><span className="hd__lab">${label}${from && html`<small> · ${from}</small>`}</span><div className="hd__lines">
     ${lines.length === 0 && html`<span className="muted hd__zero">Ø</span>`}
-    ${lines.map((l, i) => html`<div key=${i} className="hd__line"><textarea className="ui-input" rows=${l.length > 70 ? 2 : 1} aria-label=${label + ' γραμμή ' + (i + 1)} value=${l} onChange=${(e: any) => onChange(lines.map((x, j) => (j === i ? e.target.value.toUpperCase() : x)))}/>
+    ${lines.map((l, i) => html`<div key=${i} className="hd__line"><textarea className="ui-input" rows=${l.length > 70 ? 2 : 1} aria-label=${label + ' γραμμή ' + (i + 1)} value=${l} onChange=${(e: any) => onChange(lines.map((x, j) => (j === i ? capsOrd(e.target.value) : x)))}/>
       <button type="button" className="hd__x" aria-label="Σβήσιμο γραμμής" data-tip="Φεύγει μόνο από αυτή την Ημερήσια Διαταγή" onClick=${() => onChange(lines.filter((_, j) => j !== i))}>×</button></div>`)}
     <button type="button" className="hd__add" onClick=${() => onChange([...lines, ''])}>+ γραμμή</button></div></div>`;
 }
@@ -75,14 +76,14 @@ export function HdTab() {
     ${dirty && html`<${Alert} tone="warn">Αλλαγές που δεν έχουν βγει ακόμα (μόνο εδώ, η ${HK()} δεν αλλάζει). <${Button} variant="link" onClick=${again}>Άκυρο, ξανά από τα δεδομένα<//><//>`}
     <div className=${cx('hd', !narrow && 'hd--wide')}><div className="hd__left">
       <${Card} title="Όργανα υπηρεσίας">
-        <label className="hd__f"><span>ΑΥΔΜ <small>· διάλεξε στέλεχος ή γράψε</small></span><${Combo} className="ui-input" options=${names} value=${doc.aydm} onChange=${(e: any) => set({ aydm: e.target.value.toUpperCase() })} placeholder="π.χ. από άλλη μονάδα"/></label>
-        <label className="hd__f"><span>Δ/Ν ${state.settings.unitName ? state.settings.unitName.toUpperCase() : ''} <small>· ${doc.dn && doc.dn === auto.dn ? 'από Υπηρεσίες στελεχών' : 'γράψε αν δεν βρέθηκε'}</small></span><${Combo} className="ui-input" options=${names} value=${doc.dn} onChange=${(e: any) => set({ dn: e.target.value.toUpperCase() })}/></label>
-        <label className="hd__f"><span>ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ <small>· κρατιέται όλη την εβδομάδα</small></span><${Combo} className="ui-input" options=${names} value=${doc.ilxos} onChange=${(e: any) => set({ ilxos: e.target.value.toUpperCase() })}/></label>
+        <label className="hd__f"><span>ΑΥΔΜ <small>· διάλεξε στέλεχος ή γράψε</small></span><${Combo} className="ui-input" options=${names} value=${doc.aydm} onChange=${(e: any) => set({ aydm: capsOrd(e.target.value) })} placeholder="π.χ. από άλλη μονάδα"/></label>
+        <label className="hd__f"><span>Δ/Ν ${state.settings.unitName ? capsOrd(state.settings.unitName) : ''} <small>· ${doc.dn && doc.dn === auto.dn ? 'από Υπηρεσίες στελεχών' : 'γράψε αν δεν βρέθηκε'}</small></span><${Combo} className="ui-input" options=${names} value=${doc.dn} onChange=${(e: any) => set({ dn: capsOrd(e.target.value) })}/></label>
+        <label className="hd__f"><span>ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ <small>· κρατιέται όλη την εβδομάδα</small></span><${Combo} className="ui-input" options=${names} value=${doc.ilxos} onChange=${(e: any) => set({ ilxos: capsOrd(e.target.value) })}/></label>
       <//>
       <${Card} title="Μεταβολές αξιωματικών">${HD_SECTIONS.map((n, i) => html`<${Lines} key=${n} label=${(i + 1) + '. ' + n} lines=${doc.ax[i] || []} from=${i === 2 ? 'από Στελέχη' : undefined} onChange=${(l: string[]) => setSec('ax', i, l)}/>`)}<//>
       <${Card} title="Μεταβολές οπλιτών">${HD_SECTIONS.map((n, i) => html`<${Lines} key=${n} label=${(i + 1) + '. ' + n} lines=${doc.op[i] || []} from=${i < 4 ? 'από ' + HK() : undefined} onChange=${(l: string[]) => setSec('op', i, l)}/>`)}<//>
-      <${Card} title="Τμήμα 2 · Καταλογισμός δημόσιου υλικού"><textarea className="ui-input hd__ta" rows="3" aria-label="Τμήμα 2" value=${doc.t2} placeholder="Ø" onChange=${(e: any) => set({ t2: e.target.value.toUpperCase() })}/><//>
-      <${Card} title="Τμήμα 3 · Μισθοδοσία"><textarea className="ui-input hd__ta" rows="3" aria-label="Τμήμα 3" value=${doc.t3} placeholder="Ø" onChange=${(e: any) => set({ t3: e.target.value.toUpperCase() })}/>
+      <${Card} title="Τμήμα 2 · Καταλογισμός δημόσιου υλικού"><textarea className="ui-input hd__ta" rows="3" aria-label="Τμήμα 2" value=${doc.t2} placeholder="Ø" onChange=${(e: any) => set({ t2: capsOrd(e.target.value) })}/><//>
+      <${Card} title="Τμήμα 3 · Μισθοδοσία"><textarea className="ui-input hd__ta" rows="3" aria-label="Τμήμα 3" value=${doc.t3} placeholder="Ø" onChange=${(e: any) => set({ t3: capsOrd(e.target.value) })}/>
         <p className="note" style=${{ marginBottom: 0 }}>Τα Τμήματα 2 και 3 ξεκινούν από την προηγούμενη Ημερήσια Διαταγή.</p><//>
       <${Card} title="Πρότυπο Word"><p className="note" style=${{ marginTop: 0 }}>${tpl ? html`Δικό σου πρότυπο: <b>${tpl.name}</b>.` : 'Χρησιμοποιείται το έτοιμο πρότυπο της εφαρμογής (όπως το έγγραφό σου).'}
         ${' '}Δικό σου .docx με ετικέτες, π.χ. <code>{ΗΜΕΡΟΜΗΝΙΑ}</code>, <code>{ΟΠ3}</code>: δες τη λίστα στον Οδηγό.</p>

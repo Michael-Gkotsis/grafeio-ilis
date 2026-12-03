@@ -18,7 +18,7 @@ import { hkRowList } from '../shared/ranks';
 import { Evaluator, UNSUPPORTED } from '../shared/sheetEval';
 import { Workbook } from './xlsx';
 import { pickBack, SEC_NAME } from '../shared/backForm';
-import { upper } from '../shared/text';
+import { upperKey as upper } from '../shared/text';   // διαβάζει έντυπα: μόνο κεφαλαία για σύγκριση
 import type { Sig } from '../shared/sigs';
 import { activePeople } from '../shared/rules';
 import type { AppState } from '../shared/domain';

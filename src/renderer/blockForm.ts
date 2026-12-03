@@ -8,6 +8,7 @@ import { DateField, HoursField, RangeField, shiftForm, shiftOf, shiftWhy, GoLink
 import { codeErrors } from '../shared/codes';
 import { dutyCfgOf, personOf } from '../shared/cadreDuty';
 import { normTime } from '../shared/hours';
+import { capsOrd } from '../shared/text';
 import { HK_A, OWN_COL_TAG, SVC_KOL_COLS, hkColsOf, svcColOk, svcDefault } from '../shared/ranks';
 import { MAX_NUMS, MAX_PER, blockGroups, blockShape, blocksOf, dutyStartOf, everyBlock, reshapeBlock, withBlocks, type BlockDef, type Phase, type ShiftDef } from '../shared/domain';
 
@@ -74,7 +75,7 @@ export function BlockForm({ form, id }: { form: ReturnType<typeof useBlockForm>;
       ${cfg.groups.length === 0 && html`<${Alert} tone="warn"><span>Δεν υπάρχουν ομάδες στελεχών. Φτιάξε μία στις <${GoLink} view="templates" params=${{ tab: 'cadreDuty' }}>Ρυθμίσεις › Υπηρεσίες στελεχών<//>.</span><//>`}`}</div>`;
   const ly = b?.kind === 'ly';
   const total = f.nums * f.per; const boxes = b && !b.custom ? TPL_BOXES[b.kind] : undefined;
-  const th = b ? b.name.toUpperCase() : '';
+  const th = b ? capsOrd(b.name) : '';
   const codes = html`<div className="field"><span className="field__label">Κωδικός στον έλεγχο υπηρεσιών</span><div className="settings-grid">${shown.map((x: P) => html`<label key=${x.k} className="field"><span className="field__help">${x.label}</span><input className="ui-input" maxLength="8" value=${f.codes[x.k] ?? ''} placeholder="αυτόματα" onChange=${(e: any) => set({ codes: { ...f.codes, [x.k]: e.target.value } })}/></label>`)}</div>
       <span className="field__help">Αυτό γράφεται στο κελί της μέρας (π.χ. Θ1α) και έτσι διαβάζεται πίσω. Το σκέτο γράμμα (Θ, Μ, Σ) σημαίνει υπηρεσία χωρίς θέση. Νέες θέσεις παίρνουν μόνες τους κωδικό.</span>
       ${errs.map((t: string) => html`<${Alert} key=${t} tone="bad"><span>${t}</span><//>`)}

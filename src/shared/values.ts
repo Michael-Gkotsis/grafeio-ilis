@@ -14,7 +14,7 @@ import { outsAndStay } from './outsStay';
 import { AUTO_KEY, AWAY_KEY, dutyPicks, isOut, movesOn, noSeat, outPeople, outReasonOf, weaponInfo, weaponKey, weaponMatch, type WeaponFilter } from './weapons';
 import { hmOf } from './armed';
 import { mins } from './hours';
-import { norm, normGreek, upper } from './text';
+import { norm, normGreek, upper, upperKey } from './text';
 import { reportOf } from './unit';
 
 // ------------------------------------------------------------------ μοντέλο
@@ -43,7 +43,7 @@ export const rowOn = (r: Pick<VRow, 'expr' | 'man'>) => r.man != null || r.expr.
 export const valsUsed = (v?: ValueTable[]): ValueTable[] => (v || []).map(t => ({ ...t, rows: t.rows.filter(rowOn) })).filter(t => t.rows.length);
 export const hasVals = (r: { vals?: ValueTable[] }) => valsUsed(r.vals).length > 0;
 // Ετικέτα {ΟΝΟΜΑ} (Φάση 3): κεφαλαία, μόνο γράμματα, αριθμοί και κενά (ως 40, όσο δέχεται το TAG_RE). Δική της, αλλιώς από το κείμενο της γραμμής
-export const tagText = (s: unknown): string => upper(s).replace(/[^\p{L}\p{N}_ ]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40).trim();
+export const tagText = (s: unknown): string => upperKey(s).replace(/[^\p{L}\p{N}_ ]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40).trim();
 export const rowTag = (r: Pick<VRow, 'label' | 'tag'>): string => tagText(r.tag != null && r.tag.trim() ? r.tag : r.label);
 export const tagId = (s: unknown): string => normGreek(tagText(s));   // για σύγκριση με ό,τι έγραψε ο χρήστης στο Excel (λατινικά που μοιάζουν = ελληνικά)
 // Οι ετικέτες των γραμμών που βγαίνουν (με υπολογισμό ή δική σου τιμή): id → {πίνακας, γραμμή}. Σε διπλή ετικέτα (ή ετικέτα που την έχει ήδη κάποιο στοιχείο εντύπου, reserved) κερδίζει η πρώτη· dup/taken: οι υπόλοιπες

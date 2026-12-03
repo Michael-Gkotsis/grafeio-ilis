@@ -4,7 +4,7 @@
 import { dmy, type ISODate } from './dates';
 import type { AppState, Asset, AssetCat, AssetCfg, AssetEvent, AssetHolder, HkVehicle } from './domain';
 import { assetCfgOf, catOf, doMaint, holderParts, maintState, registry, STATE_TXT, type AssetRow, type AssetSheet, type MaintState } from './assets';
-import { normGreek, upper } from './text';
+import { normGreek, upper, upperKey } from './text';
 
 const collator = new Intl.Collator('el', { sensitivity: 'base', numeric: true });
 // Αριθμός με τελείες χιλιάδων (48.210) και μονάδα της κατηγορίας: «χλμ» ή «ώρ.» για όσες μετρούν ώρες κινητήρα
@@ -142,7 +142,7 @@ export function vehicleSheets(s: Pick<AppState, 'people' | 'cadreList' | 'assets
 // πάει ένα όχημα. Ταιριάζει όταν η λέξη της γραμμής (χωρίς «τόνων») είναι ο τύπος του, η κατηγορία του ή τιμή ενός πεδίου του
 // (π.χ. δικό σου πεδίο «Τόνοι»), ή είναι μέσα στον τύπο ως ξεχωριστή λέξη («JEEP 1/4»). Επιστρέφει τον αριθμό της γραμμής ή
 // null (καμία) ή -1 (σε περισσότερες από μία: δεν μετρά πουθενά).
-const vnorm = (t: string) => upper(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+const vnorm = (t: string) => upperKey(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 export const vehRowCore = (label: string) => vnorm(label).replace(/\s*(ΤΟΝΩΝ|ΤΟΝΟΙ|ΤΟΝ\.?|TN|T)$/u, '').trim();
 export function vehRowOf(r: AssetRow, labels: string[], catName: string): number | null {
   const texts = [r.a.type, catName, ...Object.values(r.a.extra || {})].filter((x): x is string => typeof x === 'string' && !!x.trim()).map(vnorm);

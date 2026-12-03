@@ -31,6 +31,7 @@ import { EssoCards } from './esso';
 import { cadreCountRows } from '../../shared/ranks';
 import { UNIT_KINDS, hkRowLabel, unitKindOf, unitSettingsFor, unitText, type UnitKind, HK } from '../../shared/unit';
 import { isUnit } from '../../shared/mode';
+import { capsOrd } from '../../shared/text';
 import { HkHeadFields, HkRowsButton, HkRowsCard, UnitKindField } from './hkrows';
 import { HkColsCard, TypeColsCard } from './hkcols';
 import { SigEditor } from '../sigs';
@@ -171,7 +172,7 @@ export function XlLookCard() {
     <h3 style=${{ fontSize: '15px', margin: '14px 0 2px' }}>Μέγεθος και μορφή ανά κομμάτι</h3>
     ${XL_PARTS.map(partRow)}
     <div style=${{ overflowX: 'auto', margin: '8px 0 12px', background: '#fff', padding: '10px', border: '1px solid var(--border)', borderRadius: 'var(--radius)' }} aria-label="Δείγμα">
-      <div style=${look('hdr')}>${(state.settings.unit.filter(Boolean).slice(0, 2).length ? state.settings.unit.filter(Boolean).slice(0, 2) : ['ΚΕΘΤ', 'ΓΡΑΦΕΙΟ ΛΟΧΙΑ']).map((u: string, i: number) => html`<div key=${i}>${u.toUpperCase()}</div>`)}</div>
+      <div style=${look('hdr')}>${(state.settings.unit.filter(Boolean).slice(0, 2).length ? state.settings.unit.filter(Boolean).slice(0, 2) : ['ΚΕΘΤ', 'ΓΡΑΦΕΙΟ ΛΟΧΙΑ']).map((u: string, i: number) => html`<div key=${i}>${capsOrd(u)}</div>`)}</div>
       <div style=${{ ...look('title'), textAlign: 'center', margin: '6px 0' }}>ΚΑΤΑΣΤΑΣΗ ΠΡΟΣΩΠΙΚΟΥ</div>
       <table style=${{ borderCollapse: 'collapse', minWidth: '360px', margin: '0 auto' }}><tbody>
         <tr>${['Α/Α', 'ΕΠΙΘΕΤΟ', 'ΟΝΟΜΑ'].map(t => html`<td key=${t} style=${cell('head')}>${t}</td>`)}</tr>

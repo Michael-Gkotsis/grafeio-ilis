@@ -79,7 +79,7 @@ describe('Ημερήσια Διαταγή: Word με επικεφαλίδα', ()
     const s = st(); const t = tagsOf(s); const { ΚΕΦΑΛΙΔΑ: _k, ...old } = t; void _k;
     const a = await makeHdDocx(null, t, null, O(s)); const b = await fillDocx(await builtinTemplate(), old);
     expect(a.equals(b)).toBe(true);
-    const x = (await doc(await makeHdDocx(await own(true), t, null, O(s)))).xml; expect(x).not.toContain('{ΚΕΦΑΛΙΔΑ}'); expect(x).toContain('ΚΕΝ ΑΥΛΩΝΑ/2Η ΕΠΧΙΑ/4Η ΙΛΗ');
+    const x = (await doc(await makeHdDocx(await own(true), t, null, O(s)))).xml; expect(x).not.toContain('{ΚΕΦΑΛΙΔΑ}'); expect(x).toContain('ΚΕΝ ΑΥΛΩΝΑ/2η ΕΠΧΙΑ/4η ΙΛΗ');
   });
   it('ο έλεγχος προτύπου δέχεται ένα αρχείο μόνο με {ΚΕΦΑΛΙΔΑ}', async () => {
     const z = await JSZip.loadAsync(await own(true)); z.file('word/document.xml', (await z.file('word/document.xml')!.async('string')).replace(/\{(ΜΟΝΑΔΑ|ΗΜΕΡΟΜΗΝΙΑ)\}/g, 'x'));

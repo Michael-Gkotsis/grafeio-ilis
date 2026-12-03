@@ -15,6 +15,7 @@ import { seatMap } from '../../shared/rules';
 import { listOf, weaponBack } from '../../shared/ranks';
 import { normTime } from '../../shared/hours';
 import { dm, dmy, nowHM, today as todayFn } from '../../shared/dates';
+import { capsOrd } from '../../shared/text';
 import { armedRows, armWhen, calDay, hmOf, stampMin, stampOf, type ArmRow } from '../../shared/armed';
 import { AUTO_KEY, armTxt, byOut, dutyMove, idRange, isAuto, moveInCell, moveOutCell, moveOutTxt, movesOn, openMoves, seatTxt, type ArmInfo } from '../../shared/weapons';
 import { fixIds, inIds, moveFilter, moveReasons, openMoveList, stayOutByDuty } from '../../shared/weaponView';
@@ -42,8 +43,8 @@ export function WeaponOutDialog({ pids, reason: r0 = '', onClose, onDone }: P) {
   const save = async () => {
     if (!ok) return;
     if (!(await run({ t: 'weaponOut', pids: go.map(p => p.id), reason, day, time: normTime(time)!, note }, false))) return;
-    toast({ text: 'Έξοδος όπλων (' + reason.trim().toUpperCase() + ') ' + normTime(time) + ': ' + (go.length === 1 ? rkShort(go[0]) : go.length + ' όπλα'), actions: [undoMark()] });
-    onDone?.(reason.trim().toUpperCase()); onClose();
+    toast({ text: 'Έξοδος όπλων (' + capsOrd(reason.trim()) + ') ' + normTime(time) + ': ' + (go.length === 1 ? rkShort(go[0]) : go.length + ' όπλα'), actions: [undoMark()] });
+    onDone?.(capsOrd(reason.trim())); onClose();
   };
   return html`<${Dialog} title=${'Έξοδος όπλων' + (go.length > 1 ? ' (' + go.length + ')' : '')} description=${go.length === 1 ? rkText(go[0], plainName, true) + ' · όπλο ' + go[0].weapon : go.length ? names(go) : 'Κανένα όπλο για έξοδο'} onClose=${onClose}
     footer=${html`<${Why} text=${miss}/><${Button} variant="outline" onClick=${onClose}>Άκυρο<//><${Button} disabled=${!ok} why=${miss} data-autofocus=${r0 ? '' : undefined} onClick=${save}>Έξοδος${go.length > 1 ? ' (' + go.length + ')' : ''}<//>`}>
@@ -72,7 +73,7 @@ export function WeaponInDialog({ ids, onClose, onDone }: P) {
   const save = async () => {
     if (!ok) return;
     if (!(await run({ t: 'weaponIn', ids: moves.map(m => m.id), day, time: normTime(time)!, reason: reason.trim() || undefined }, false))) return;
-    toast({ text: 'Είσοδος όπλων (' + (reason.trim().toUpperCase() || backs.join(', ')) + ') ' + normTime(time) + ': ' + (moves.length === 1 ? rkShort(pm.get(moves[0].pid)!) : moves.length + ' όπλα') + stayTxt(stay.map(x => rkShort(pm.get(x.m.pid)!) + ': ' + x.s!.text)), actions: [undoMark()] });
+    toast({ text: 'Είσοδος όπλων (' + (capsOrd(reason.trim()) || backs.join(', ')) + ') ' + normTime(time) + ': ' + (moves.length === 1 ? rkShort(pm.get(moves[0].pid)!) : moves.length + ' όπλα') + stayTxt(stay.map(x => rkShort(pm.get(x.m.pid)!) + ': ' + x.s!.text)), actions: [undoMark()] });
     onDone?.(); onClose();
   };
   return html`<${Dialog} title=${'Είσοδος όπλων' + (moves.length > 1 ? ' (' + moves.length + ')' : '')} description=${moves.length === 1 ? rkShort(pm.get(moves[0].pid)!) + ' · όπλο ' + moves[0].weapon + ' · βγήκε ' + moves[0].reason + ' ' + dm(moves[0].outDay) + ' ' + moves[0].outTime : moves.length + ' όπλα που είναι εκτός'} onClose=${onClose}
@@ -81,8 +82,8 @@ export function WeaponInDialog({ ids, onClose, onDone }: P) {
       <div className="field"><label className="field__label" htmlFor="wi-d">Μέρα</label><${DateField} id="wi-d" className="ui-input" value=${day} onChange=${(e: any) => e.target.value && setDay(e.target.value)}/></div>
       <${TimeField} id="wi-t" now=${true} label="Ώρα εισόδου *" value=${time} onChange=${setTime} help="Η τωρινή· άλλαξέ την αν μπήκε νωρίτερα"/></div>
     <div className="field"><label className="field__label" htmlFor="wi-r">Λόγος εισαγωγής</label><input id="wi-r" className="ui-input" placeholder=${backs.length === 1 ? backs[0] : 'Αυτόματα: ' + backs.join(', ')} value=${reason} onChange=${(e: any) => setReason(e.target.value)}/>
-      <span className="field__help">${reason.trim() ? 'Γράφεται σε όλα: ' + reason.trim().toUpperCase() : html`Κενό: ο λόγος εισαγωγής κάθε εξόδου από τη λίστα (<${GoLink} view="templates" params=${{ tab: 'lists' }}>Ρυθμίσεις › Λίστες<//>)`}</span></div>
-    ${moves.length > 1 && html`<ul className="hist weapon-movelist">${moves.map(m => html`<li key=${m.id}><b><${RkName} p=${pm.get(m.pid)!}/></b> <span className="muted">${m.weapon} · ${m.reason} ${dm(m.outDay)} ${m.outTime} →</span> ${reason.trim().toUpperCase() || weaponBack(m.reason, lists)}</li>`)}</ul>`}
+      <span className="field__help">${reason.trim() ? 'Γράφεται σε όλα: ' + capsOrd(reason.trim()) : html`Κενό: ο λόγος εισαγωγής κάθε εξόδου από τη λίστα (<${GoLink} view="templates" params=${{ tab: 'lists' }}>Ρυθμίσεις › Λίστες<//>)`}</span></div>
+    ${moves.length > 1 && html`<ul className="hist weapon-movelist">${moves.map(m => html`<li key=${m.id}><b><${RkName} p=${pm.get(m.pid)!}/></b> <span className="muted">${m.weapon} · ${m.reason} ${dm(m.outDay)} ${m.outTime} →</span> ${capsOrd(reason.trim()) || weaponBack(m.reason, lists)}</li>`)}</ul>`}
     ${stay.length > 0 && html`<${Alert} tone="warn"><span>${stay.map((x, i) => html`<span key=${x.m.id}>${i ? html`<br/>` : ''}<b><${RkName} p=${pm.get(x.m.pid)!}/></b>: ${x.s!.text}</span>`)}</span><//>`}
     ${early.length > 0 && html`<${Alert} tone="bad"><span>Η ώρα εισόδου είναι πριν την έξοδο για ${early.map(m => shortName(pm.get(m.pid)!) + ' (' + dm(m.outDay) + ' ' + m.outTime + ')').join(', ')}.</span><//>`}
   <//>`;
@@ -151,7 +152,7 @@ function BulkFixDialog({ ids, onClose, onDone }: P) {
   const ms: WeaponMove[] = (state.weaponLog || []).filter(m => ids.includes(m.id));
   const [reason, setReason] = useState(''); const [timeOn, setTimeOn] = useState(false);
   const [day, setDay] = useState(ms[0]?.outDay || todayFn()); const [time, setTime] = useState(ms[0]?.outTime || nowHM());
-  const t = normTime(time); const rs = reason.trim().toUpperCase();
+  const t = normTime(time); const rs = capsOrd(reason.trim());
   const late = timeOn && !!t ? ms.filter(m => !!m.inDay && m.inDay + ' ' + (m.inTime || '') < day + ' ' + t) : [];
   const miss = !ms.length ? 'Καμία κίνηση' : !rs && !timeOn ? 'Διάλεξε τον νέο λόγο ή άλλαξε την ώρα εξόδου' : timeOn && !t ? 'Λείπει: Ώρα εξόδου' : late.length ? 'Η είσοδος είναι πριν τη νέα έξοδο' : '';
   const pick = (r: string) => { setReason(r); requestAnimationFrame(() => (document.querySelector('.ui-dialog__foot .ui-btn--default:not(:disabled)') as HTMLElement | null)?.focus()); };
@@ -308,7 +309,7 @@ function OutPop({ p, anchor, onClose }: P) {
   const go = async (reason: string) => {
     const t = normTime(time); if (!reason.trim() || !t) return;
     if (!(await run({ t: 'weaponOut', pids: [p.id], reason, day, time: t, note }, false))) return;
-    toast({ text: rkShort(p) + ': όπλο ' + p.weapon + ' ΕΚΤΟΣ (' + reason.trim().toUpperCase() + ') ' + when(day, t, today), actions: [undoMark()] });
+    toast({ text: rkShort(p) + ': όπλο ' + p.weapon + ' ΕΚΤΟΣ (' + capsOrd(reason.trim()) + ') ' + when(day, t, today), actions: [undoMark()] });
     onClose();
   };
   const tip = hover || other.trim();
@@ -342,7 +343,7 @@ function InPop({ p, m, anchor, onClose, onEdit }: P) {
   const go = async (e?: any) => {
     e?.preventDefault(); if (!ok) return;
     if (!(await run({ t: 'weaponIn', ids: [m.id], day, time: t!, reason: reason.trim() || undefined }, false))) return;
-    toast({ text: rkShort(p) + ': όπλο ' + m.weapon + ' ΕΝΤΟΣ (' + (reason.trim().toUpperCase() || auto) + ') ' + when(day, t!, today) + stayTxt(stay ? [stay.text] : []), actions: [undoMark()] });
+    toast({ text: rkShort(p) + ': όπλο ' + m.weapon + ' ΕΝΤΟΣ (' + (capsOrd(reason.trim()) || auto) + ') ' + when(day, t!, today) + stayTxt(stay ? [stay.text] : []), actions: [undoMark()] });
     onClose();
   };
   return html`<${Pop} anchor=${anchor} onClose=${onClose} label=${'Είσοδος όπλου ' + m.weapon}>

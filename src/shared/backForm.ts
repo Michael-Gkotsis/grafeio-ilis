@@ -6,7 +6,7 @@
 import { Grid, key as cellKey, valueText, type SheetModel } from './sheetModel';
 import { phraseKey, type Lexicon } from './lexicon';
 import { HK_MON, type ISODate } from './dates';
-import { upper } from './text';
+import { upperKey as upper } from './text';   // διαβάζει έντυπα: μόνο κεφαλαία για σύγκριση
 
 // ------------------------------------------------------------------ the format of a line (kept in the profile; the default is today's)
 export interface BackFormat { num: 'arabic' | 'greek'; date: 'hk' | 'slash' | 'slash4'; line: 'app' | 'person' }

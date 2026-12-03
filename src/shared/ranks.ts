@@ -1,6 +1,6 @@
 // Λίστες επιλογής για βαθμό, προέλευση και Ο/Σ (όπλο/σώμα): στις φόρμες της εφαρμογής και ως dropdown στα Excel.
 // Πάντα επιτρέπεται και άλλη τιμή γραμμένη με το χέρι· η λίστα συμπληρώνεται με όσες υπάρχουν ήδη στα δεδομένα.
-import { collator, norm, normGreek, upper } from './text';
+import { capsOrd, collator, norm, normGreek, upper } from './text';
 import { CADRE_ABS, LEAVE_KINDS, PUN_KINDS, TYPES, type AppState, type Status, type TypeKey } from './domain';
 import type { SiConfig } from './si';
 import type { StatConfig } from './stat';
@@ -170,7 +170,7 @@ export function weaponBack(reason: string, lists?: UserLists): string {
   const k = itemKey(reason || ''); if (!k) return '';
   const base = WEAPON_OUT.find(x => itemKey(x[0]) === k); if (base) return base[1];
   const own = (lists?.weaponOut?.add || []).find(x => itemKey(x.name) === k);
-  return own?.back || 'ΛΗΞ ' + reason.trim().toUpperCase();
+  return own?.back || 'ΛΗΞ ' + capsOrd(reason.trim());
 }
 // ---------------------------------------------------------------------------
 // Γραμμές (βαθμοί) της ΗΚΑΙ: οι βασικές του εντύπου και όσες πρόσθεσες (Michael, 18/10: «Ίλαρχος, Λοχαγός, Ταγματάρχης…»).

@@ -10,18 +10,18 @@ import { weaponBack } from './ranks';
 import { postBy, postsOn, seatMap } from './rules';
 import { siIsUnarmed, siOf } from './si';
 import { byRoomName } from './rosterLists';
-import { collator, normGreek, upper } from './text';
+import { collator, normGreek, upper, upperKey } from './text';
 import { rankTxt } from './ranks';
 
 // Όπως γράφεται στα Excel: κεφαλαία, ένα κενό το πολύ
-export const normWeapon = (v: unknown) => upper(String(v ?? '').replace(/\s+/g, ' ').trim());
+export const normWeapon = (v: unknown) => upperKey(String(v ?? '').replace(/\s+/g, ' ').trim());
 // Για σύγκριση: χωρίς κενά, παύλες, τελείες και κάθετους («12 345», «12-345» και «12345» είναι το ίδιο όπλο)
 export const weaponKey = (v: unknown) => normWeapon(v).replace(/[\s.\-/]/g, '');
 
 // Θέση οπλοβαστού: κεφαλαία χωρίς κενά («ε 6» → «Ε6»)· για σύγκριση και λατινικά που μοιάζουν («E6» = «Ε6»)
-export const normRack = (v: unknown) => upper(String(v ?? '').replace(/\s+/g, '').trim());
+export const normRack = (v: unknown) => upperKey(String(v ?? '').replace(/\s+/g, '').trim());
 // «Θέση» όπλου: ελεύθερο κείμενο, με κεφαλαία
-export const normPos = (v: unknown) => upper(String(v ?? '').replace(/\s+/g, ' ').trim());
+export const normPos = (v: unknown) => upperKey(String(v ?? '').replace(/\s+/g, ' ').trim());
 export const rackKey = (v: unknown) => normGreek(normRack(v)).replace(/[.\-/]/g, '');
 // Θέση του ζεύγους (Michael, 24/10): Οπλοβ. + Θέση μαζί, «Ε 23» όπως «Ε23» (ίδια κανονικοποίηση και για τα δύο μέρη).
 // Ε+22 και Ε+23 είναι άλλες θέσεις· ίδια θέση μόνο όταν και τα δύο ίδια. Κενό όταν λείπει ο οπλοβαστός ή η Θέση:

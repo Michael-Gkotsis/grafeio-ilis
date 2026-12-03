@@ -55,7 +55,7 @@ export function unitText(s: string, to: UnitKind): string {
     const word = to === 'lochos' ? e[1] : e[0];
     if (!n) return word;
     const o = ORD[to === 'lochos' ? e[3] : e[2]][e[4]];
-    return n + (suf === suf!.toLowerCase() ? o : o.toUpperCase()) + sp + word;
+    return n + (o) + sp + word;
   });
 }
 // Η κεφαλίδα και η μονάδα του τίτλου για άλλον τύπο μονάδας (στην αλλαγή, για να τα δει και να τα διορθώσει ο χρήστης)
@@ -65,5 +65,5 @@ export const unitSettingsFor = (st: Pick<Settings, 'unit' | 'unitName'>, to: Uni
 // Κείμενο εντύπου (π.χ. «ΑΛΧΙΑΣ ΙΛΗΣ» του template) για τη μονάδα των ρυθμίσεων: στην ίλη μένει όπως είναι
 export const formText = (st: Pick<Settings, 'unitKind'> | null | undefined, t: string) => (unitKindOf(st) === 'lochos' ? unitText(t, 'lochos') : t);
 // Η κεφαλίδα της ΗΚΑΙ (2 γραμμές πάνω αριστερά): η δική σου (settings.hkai.head), αλλιώς αυτή του εντύπου
-export const HK_HEAD_FORM = ['ΚΕΤΘ', '2Η ΕΠΧΙΑ'];
+export const HK_HEAD_FORM = ['ΚΕΤΘ', '2η ΕΠΧΙΑ'];
 export const hkHeadOf = (st: Pick<Settings, 'unitKind' | 'hkai'>) => HK_HEAD_FORM.map((d, i) => formText(st, (st.hkai?.head?.[i] || '').trim() || d));

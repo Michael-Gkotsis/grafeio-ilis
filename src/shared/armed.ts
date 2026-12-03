@@ -32,7 +32,7 @@ export interface ArmRow {
   who: number;           // ποιος κάνει το νούμερο (κρατά το όπλο στη γραμμή)
   owner: number;         // του οποίου το όπλο βγαίνει (μόνο διαφορετικός από τον who στο «της θέσης»)
   label: string;         // «Σκοπός 3ης σκοπιάς (α)»
-  reason: string;        // «ΥΠΗΡΕΣΙΑ ΣΚΟΠΟΣ 3ΗΣ ΣΚΟΠΙΑΣ (Α)»
+  reason: string;        // «ΥΠΗΡΕΣΙΑ ΣΚΟΠΟΣ 3ης ΣΚΟΠΙΑΣ (Α)»
   from: number; to: number; out: number; in: number; autoOut: number; autoIn: number;
   take: boolean;         // «της θέσης»: το παίρνει από τον προηγούμενο (αλλιώς από τον οπλοβαστό)
   give: boolean;         // «της θέσης»: το δίνει στον επόμενο (αλλιώς μπαίνει στον οπλοβαστό)
