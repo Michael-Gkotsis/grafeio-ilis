@@ -1,5 +1,5 @@
 // The first hooks of the «Υπηρεσίες» screen: store, navigation, the day, the tab and the dialog flags.
-// Purpose: `useGuardBase`, the context hooks, the day on screen, the tab, the «Κανόνες» flag, the Ctrl+K opening and the
+// Purpose: `useGuardBase`, the «Μετρά για 1» question, the context hooks, the day on screen, the tab, the «Κανόνες» flag, the Ctrl+K opening and the
 //   «Ποιος κάνει τι» person; plus what is read from the state for that day (seats, blocks, empty seats).
 // Does NOT: place anybody (model/useGuardActions.ts) or draw (ui/).
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); hook order is unchanged
@@ -12,14 +12,17 @@ import { useExport, useExportBusy, useNav, useStore } from '../../../shared/mode
 import { useMedia, useToast } from '../../../shared/ui';
 import { useHeadPick } from '../../../entities/doc-head';
 import { useFillRooms } from '../../../features/fill-rooms';
+import { useDutyOnce } from '../../../features/duty-once';
 
 /**
  * Store, navigation, the day and the small state of the screen.
- * @returns the context (`state`, `run`, `today`, `undoMark`, `toast`, `nav`, `mobile`, `ex`, `xb`), the day (`date`,
+ * @returns the context (`once`, `state`, `run`, `today`, `undoMark`, `toast`, `nav`, `mobile`, `ex`, `xb`), the day (`date`,
  *   `setDate`), the tab (`tab`, `setTab`, `rules`, `setRules`, `who`, `setProf`) and the day's data (`g`, `seatless`,
  *   `posts`, `pm`, `blocks`, `phase`, `empty`, `printed`)
  */
 export function useGuardBase() {
+  // «Μετρά για 1» (main #414): first, as in main's GuardScreen
+  const once = useDutyOnce();
   const { state, run, today, tomorrow, undoMark } = useStore();
   const toast = useToast();
   const nav = useNav();
@@ -58,6 +61,7 @@ export function useGuardBase() {
   const empty = posts.filter((x) => !g[x.k]);
   const printed = state.printed[date];
   return {
+    once,
     state,
     run,
     today,

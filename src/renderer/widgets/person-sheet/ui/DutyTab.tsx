@@ -1,5 +1,6 @@
 // The «Υπηρεσίες» tab of the soldier sheet.
-// Purpose: `DutyTab` shows the number of duties, the holidays/weekends, and the log of the last 40 duties.
+// Purpose: `DutyTab` shows the number of duties, the holidays/weekends, and the log of the last 40 duties (a day with 2
+//   duties has the «Μετρά για 1/2» switch, main #414).
 // Does NOT: derive the log (model/view.ts).
 // Owner layer: renderer/widgets/person-sheet. Why: moved verbatim from screens/people.ts (Phase 5.3c).
 // Covering test: test/people.test.ts.
@@ -7,11 +8,13 @@ import { dm, dow } from '../../../../shared/dates';
 import { KIND_NAME } from '../../../../shared/domain';
 import { holName } from '../../../../shared/rules';
 import { Badge } from '../../../shared/ui';
+import { OnceToggle } from '../../../features/duty-once';
+import { onceKeyOfPid } from '../../../../core/duty/dutyOnce';
 import type { PersonSheetModel } from '../model/usePersonSheet';
 import type { PersonSheetView } from '../model/view';
 
 /** The tab: a plain function the sheet calls, not a component (so it adds no render of its own). */
-export function dutyTab(m: PersonSheetModel, view: PersonSheetView) {
+export function dutyTab(m: PersonSheetModel, view: PersonSheetView, pid: number) {
   const { state } = m;
   const { dd, duties } = view;
   return (
@@ -41,7 +44,7 @@ export function dutyTab(m: PersonSheetModel, view: PersonSheetView) {
         </h3>
         {duties.length ? (
           <ul className="hist">
-            {duties.map(({ d, x, kind, h }) => (
+            {duties.map(({ d, x, kind, h, twice }) => (
               <li key={d + (x?.k || kind)}>
                 <span className="num">
                   {dow(d)} {dm(d)}
@@ -52,6 +55,12 @@ export function dutyTab(m: PersonSheetModel, view: PersonSheetView) {
                     {' '}
                     <Badge tone="warn">{holName(state.settings, d)}</Badge>
                   </>
+                )}
+                {twice > 0 && (
+                  <span className="duty-once__pick">
+                    <span className="muted duty-once__note">{twice} υπηρεσίες · μετρά για</span>
+                    <OnceToggle date={d} who={onceKeyOfPid(pid)} />
+                  </span>
                 )}
               </li>
             ))}

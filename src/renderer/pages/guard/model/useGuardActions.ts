@@ -11,6 +11,7 @@ import { useCallback } from 'react';
 import { postTxt, type Person } from '../../../../shared/domain';
 import { nextFor, pickPeople, postOf, swapCheck } from '../../../../shared/rules';
 import { rkShort } from '../../../entities/person';
+import { onceKeyOfCadre, onceKeyOfPid } from '../../../../core/duty/dutyOnce';
 import { autofillDay, swapText } from './guardTexts';
 import type { GuardBase } from './useGuardBase';
 import type { GuardState } from './useGuardState';
@@ -21,13 +22,16 @@ import type { GuardState } from './useGuardState';
  * @returns `assign`, `blocked`, `swap`, `next` (callbacks) and `autofill`
  */
 export function useGuardActions(b: GuardBase, s: GuardState) {
-  const { state, run, undoMark, toast, date, g, posts, pm, printed } = b;
+  const { state, run, undoMark, toast, date, g, posts, pm, printed, once } = b;
   const { skipped, setSkipped, setForce } = s;
   const assign = useCallback(
     async (k: string, pid: number | null, instead?: number, reason?: string, move?: string) => {
       const x = posts.find((q) => q.k === k)!;
       const who = pid ? pm.get(pid) || pickPeople(state).find((q) => q.id === pid) : undefined; // a cadre member with no seat number yet: assign gives it
-      if (await run({ t: 'assign', date, k, pid, force: reason, move, ...(who?.cid ? { cid: who.cid } : {}) }, false))
+      const ns = await run({ t: 'assign', date, k, pid, force: reason, move, ...(who?.cid ? { cid: who.cid } : {}) }, false);
+      // a 2nd duty on the same day: asks how many count (main #414)
+      if (ns && pid) once.ask(state, ns, [date], [who?.cid ? onceKeyOfCadre(who.cid) : onceKeyOfPid(pid)]);
+      if (ns)
         toast({
           text:
             (pid
@@ -91,7 +95,7 @@ export function useGuardActions(b: GuardBase, s: GuardState) {
     },
     [date, state, skipped],
   );
-  const autofill = autofillDay(run, toast, undoMark, date, b.fr);
+  const autofill = autofillDay(run, toast, undoMark, date, b.fr, (ns) => once.ask(state, ns, [date]));
   return { assign, blocked, swap, next, autofill };
 }
 

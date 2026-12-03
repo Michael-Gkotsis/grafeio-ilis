@@ -30,8 +30,8 @@ function setup(): AppState {
     requests: [{ id: 'r1', pid: PID, date: PAST, text: 'ΜΕΤΑΘΕΣΗ' }],
     caps: { [PID]: { th: 'off' } as any },
     baseline: { [PID]: { th: 2 } },
-    // E2 (#414/#420 port): put back dutyOnce: { [PAST]: [String(PID)], [FUT]: [String(PID), '3'] },
-    // E2 (#414/#420 port): put back dutyHand: { '2026-12': { [PID]: { on: TODAY, n: { th: 1 } } }, '2027-01': { [PID]: { on: TODAY, n: { th: 1 } } } },
+    dutyOnce: { [PAST]: [String(PID)], [FUT]: [String(PID), '3'] },
+    // E2 (#420 port): put back dutyHand: { '2026-12': { [PID]: { on: TODAY, n: { th: 1 } } }, '2027-01': { [PID]: { on: TODAY, n: { th: 1 } } } },
     imer: { [FUT]: { [PID]: 'Χ' } }, outNotes: { [FUT]: { [PID]: 'ΔΝ' } },
     notes: [{ id: 'n1', text: 'α', at: PAST, pids: [PID, 3] }],
     people: s.people.map(p => (p.id === PID ? { ...p, skips: [{ id: 'k', from: FUT, to: FUT }] } : p)),
@@ -51,8 +51,8 @@ describe('διαγραφή στρατιώτη', () => {
     expect(s.dutyLog[PAST]).toHaveLength(1); expect(s.dutyLog[FUT]).toBeUndefined();
     expect(s.statuses.map(x => x.id)).toEqual(['s2']); expect(s.requests).toHaveLength(0);
     expect(s.caps[PID]).toBeUndefined(); expect(s.baseline[PID]).toBeUndefined();
-    // E2 (#414/#420 port): put back expect(s.dutyOnce![PAST]).toEqual([String(PID)]); expect(s.dutyOnce![FUT]).toEqual(['3']);
-    // E2 (#414/#420 port): put back expect(s.dutyHand['2026-12'][PID]).toBeDefined(); expect(s.dutyHand['2027-01']).toBeUndefined();
+    expect(s.dutyOnce![PAST]).toEqual([String(PID)]); expect(s.dutyOnce![FUT]).toEqual(['3']);
+    // E2 (#420 port): put back expect(s.dutyHand['2026-12'][PID]).toBeDefined(); expect(s.dutyHand['2027-01']).toBeUndefined();
     expect(s.imer![FUT]).toBeUndefined(); expect(s.outNotes![FUT]).toBeUndefined();
     expect(s.notes[0].pids).toEqual([3]);
     expect(s.settings.fixed).toEqual({ dy: 3 });
@@ -60,8 +60,7 @@ describe('διαγραφή στρατιώτη', () => {
     expect(s.people.some(p => p.outOn)).toBe(false);
     // οι υπηρεσίες των άλλων δεν αλλάζουν, και η περασμένη μένει στα σύνολα
     expect(dutyStats(s).get(3)!.total).toBe(dutyStats(s0).get(3)!.total);
-    // E2 (#414 port): with dutyOnce back in setup() the 2 duties of PAST count 1, and this is toBe(2), as in main
-    expect(dutyStats(s).get(PID)!.total).toBe(3);
+    expect(dutyStats(s).get(PID)!.total).toBe(2);
   });
   it('ο αριθμός δεν ξαναδίνεται: ούτε σε νέο στρατιώτη ούτε σε στέλεχος', () => {
     let s = fakeState(12); s = run(s, { t: 'deletePerson', pid: 12 });
@@ -107,7 +106,7 @@ describe('παράθυρο «Διαγραφή…»', () => {
   it('γραμμές «Φεύγουν» και επώνυμο', () => {
     const im = deleteImpact(setup(), { pid: PID }, TODAY);
     expect(im.stay.duties).toBe(3);
-    expect(goRows(im.go).map(x => [x.key, x.n])).toEqual([['duties', 2], ['statuses', 1], ['requests', 1], ['skips', 1], ['caps', 1], ['imer', 1], ['notes', 1], ['fixed', 1]]);
+    expect(goRows(im.go).map(x => [x.key, x.n])).toEqual([['duties', 2], ['statuses', 1], ['requests', 1], ['skips', 1], ['caps', 1], ['imer', 1], ['notes', 1], ['fixed', 1], ['hand', 1]]); // hand: the «Μετρά για 1» answer of FUT
     const none = { duties: 0, statuses: 0, requests: 0, skips: 0, caps: 0, fixed: [], notes: 0, imer: 0, hand: 0, once: 0, extra: 0 };
     expect(goRows(none)).toEqual([]);
     expect(goRows({ ...none, duties: 1, fixed: ['ly'], hand: 1, once: 1 }).map(x => [x.key, x.n])).toEqual([['duties', 1], ['fixed', 1], ['hand', 2]]);

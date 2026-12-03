@@ -218,7 +218,7 @@ async function simulate(seed: number): Promise<Run> {
       }
     }
     if (r() < 0.07) act({ t: 'autofillRange', dates: [addDays(d, 1), addDays(d, 2)] }, d);
-    // main #414 «Μετρά για 1» (command setDutyOnce) has a random action here; it joins when #414 is ported into rewrite
+    if (r() < 0.05) { const t = cur().guards[d]; if (t) { const who = Object.values(t)[0]; if (who != null) act({ t: 'setDutyOnce', date: d, who: who > 0 ? String(who) : 'c:' + who, once: r() < 0.5 }, d); } }
     // κάθε μέρα: οι δυνάμεις συμφωνούν, τα όπλα έχουν έναν κάτοχο
     for (const x of [d, addDays(d, 1)]) out.errs.push(...check(cur(), x).map(e => e));
     linkErrors(cur(), d, out.errs);
