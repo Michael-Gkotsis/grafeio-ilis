@@ -1,10 +1,7 @@
 // Use scenarios (main #437, 1/12): one month as in the office, with the 1/12 changes together (codes in the grids,
-// month fill, move reasons, deletions, unarmed seats, service dates, «Ίδια άτομα» for X days). Checks that they work
-// together, that undo goes back exactly, that the database keeps them, and that the Excel files come out (capitals,
-// without the service outside its days).
-// Not yet here, because rewrite does not have these main changes yet: the «τράμπα» case (main #436, `swapDuties`), the
-// «Ημερολόγιο μήνα» file (main #434, `monthCalBook`) and the move reason that makes a status, with its code in the
-// check (main #428, `Move.st`). The ports of #434 and #436 add these checks back to this file.
+// month fill, move reasons, deletions, unarmed seats, service dates, «Ημερολόγιο μήνα», «τράμπα», «Ίδια άτομα» for X
+// days). Checks that they work together, that undo goes back exactly, that the database keeps them, and that the Excel
+// files come out (capitals, without the service outside its days).
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import os from 'os';
@@ -16,7 +13,8 @@ import { fillStep, monthDays } from '../src/core/cadre/monthFill';
 import { capBlock, dutyBlock, postBy, postsOn } from '../src/shared/rules';
 import { stayPos } from '../src/core/duty/stay';
 import { live } from '../src/shared/ranks';
-import { dutyCheck } from '../src/main/excel';
+import { swapPlan } from '../src/core/duty/swapDuties';
+import { dutyCheck, monthCalBook } from '../src/main/excel';
 import { fillFroura } from '../src/main/exports';
 import { Workbook } from '../src/main/xlsx';
 import { Store } from '../src/main/db';
@@ -149,6 +147,21 @@ describe('Σενάρια 1/12: ένας μήνας με όλες τις αλλα
     expect(s0.guards).toEqual(month().guards);
   });
 
+  // biome-ignore format: ported from main #436 as it is (dense lines)
+  it('τράμπα: δύο υπηρεσίες άλλων ημερών αλλάζουν και ξαναγυρνούν, χωρίς να πειράζει άλλα κελιά', () => {
+    const d1 = '2026-12-22', d2 = '2026-12-27';
+    const [k1, a] = holders(s1, d1)[0];
+    const pair = holders(s1, d2).find(([, p]) => p !== a && !holders(s1, d1).some(([, q]) => q === p));
+    expect(pair).toBeTruthy(); const [k2, b] = pair!;
+    const plan = swapPlan(s1, { pid: a, date: d1, k: k1 }, { pid: b, date: d2, k: k2 }, T);
+    const s2 = run(s1, { t: 'swapDuties', a: { pid: a, date: d1, k: k1 }, b: { pid: b, date: d2, k: k2 }, ...(plan.soft.length ? { force: 'ΣΥΜΦΩΝΗΣΑΝ' } : {}) } as Command);
+    expect(s2.guards[d1][k1]).toBe(b); expect(s2.guards[d2][k2]).toBe(a);
+    const others = (s: AppState) => dec.filter(d => d !== d1 && d !== d2).map(d => s.guards[d]);
+    expect(others(s2)).toEqual(others(s1));
+    const back = run(s2, { t: 'swapDuties', a: { pid: b, date: d1, k: k1 }, b: { pid: a, date: d2, k: k2 }, force: 'ΠΙΣΩ' });
+    expect(back.guards[d1]).toEqual(s1.guards[d1]); expect(back.guards[d2]).toEqual(s1.guards[d2]);
+  });
+
   it('διαγραφή στρατιώτη μέσα σε περίοδο «ίδια άτομα»: φεύγει από τις μελλοντικές θέσεις και ο αριθμός του δεν ξαναδίνεται', () => {
     const b = gate(s1);
     const pid = s1.guards['2026-12-09'][b.posts[0].k];
@@ -215,6 +228,7 @@ describe('Σενάρια 1/12: ένας μήνας με όλες τις αλλα
     expect(g.to).toBe('2026-12-20');
     expect(g.stay).toEqual({ days: 3, from: '2026-12-05' });
     expect(g.posts[1].unarmed).toBe(true);
+    expect(st.state.people.find((p) => p.id === 20)!.moves!.some((m) => m.why === 'ΣΧΟΛΕΙΟ' && !!m.st)).toBe(true);
     expect((st.state.gone || []).map((p) => p.id)).toContain(pid);
     expect(st.state.guards).toEqual(s2.guards);
     st.close();
@@ -233,13 +247,16 @@ describe('Σενάρια 1/12: ένας μήνας με όλες τις αλλα
     expect(f04.some((c) => /ΠΥΛΗ/.test(c))).toBe(false);
     expect(f06.some((c) => /ΠΥΛΗ/.test(c))).toBe(true);
     const chk = await dump((await dutyCheck(s1, '2026-12')).data);
+    expect(chk).toContain('ΣΧ'); // ΣΧΟΛΕΙΟ 14–17/12
+    const cal = await dump((await monthCalBook(s1, '2026-12', T)).data);
+    expect(cal.some((c) => /ΗΜΕΡΟΛΟΓΙΟ ΜΗΝΑ/.test(c))).toBe(true);
     // capitals: no lowercase letter except the ordinal endings (1ος, 2η…) and the seat codes (Θ1α, Σ4β)
     const bare = (c: string) =>
       c
         .replace(/\d+(ος|ου|ης|οι|ες|ων|ο|η)(?![\p{L}\d])/gu, '')
         .replace(/(?<![\p{L}\d])\p{Lu}+\d+[αβγδ](?![\p{L}\d])/gu, '');
     // (the legend of the check is lowercase from before: open question Π8 to Michael)
-    for (const c of [...f06, ...chk.filter((c) => !String(c).includes('σκέτο γράμμα'))])
+    for (const c of [...f06, ...chk.filter((c) => !String(c).includes('σκέτο γράμμα')), ...cal])
       expect(bare(String(c)), String(c)).toBe(bare(String(c)).toUpperCase());
   });
 });
