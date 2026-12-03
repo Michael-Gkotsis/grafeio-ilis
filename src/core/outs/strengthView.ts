@@ -114,6 +114,9 @@ const what = (s: AppState, x: Status, d?: ISODate) => {
   const base = TYPES[x.type].cat === 'out' ? outLbl(x) : statusLbl(x, s.settings.lists) + preTxt(x, d);
   return [base, x.type !== 'KOL' && x.note?.trim()].filter(Boolean).join(' · ');
 };
+// the duty of the day as a label, «Θ1α 08:00», or nothing
+const dutyLabel = (duty: { label: string; time: string } | null | undefined) =>
+  duty ? [duty.label + (duty.time ? ' ' + duty.time : '')] : [];
 const retKey = (r: Ret | null) =>
   !r ? '9' : r.open ? '9' : r.day + (r.duty ? '0' : r.pending ? '2' : '1') + (r.time || '23:59');
 // Subgroups per declared duty: the same text (accents, case, spaces ignored) = one group; larger first, then by name
@@ -248,7 +251,7 @@ export function strengthView(s: AppState, date: ISODate, at: number): StrengthVi
                 : 'rest';
     if (sub.startsWith('pl:')) plLbl.set(sub, 'Με ' + statusLbl(pl!, s.settings.lists));
     // what the person has: all their statuses and their duty; the first one gives the colour
-    const labels = [...ss.map((x) => what(s, x, date)), ...(duty ? [duty.label + (duty.time ? ' ' + duty.time : '')] : [])];
+    const labels = [...ss.map((x) => what(s, x, date)), ...dutyLabel(duty)];
     const main = kp?.st || ss[0];
     const row: SvRow = {
       p,

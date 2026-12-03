@@ -31,6 +31,9 @@ export interface DeclareDerived {
   open: boolean;
   tOut: string | null;
   tBack: string | null;
+  /** The early departure is on (leave or honorary leave, not «χωρίς λήξη»), and its normalised time. */
+  preOn: boolean;
+  tPre: string | null;
   full: StatusCmd;
   cmds: StatusCmd[];
   /** Penalty longer than its kind's maximum days, else 0. */
@@ -62,7 +65,9 @@ export function deriveDeclare(s: DeclareState): DeclareDerived {
   const open = cmd.open && canOpen(cmd.type);
   const tOut = timed ? normTime(cmd.fromTime) : '';
   const tBack = timed && !open ? normTime(cmd.toTime) : '';
-  const full = statusCmdOf(cmd, { hasKind, med, open, tOut, tBack, unlock, ack, isAbs: t.cat === 'abs' });
+  const preOn = cmd.pre && !open && (cmd.type === 'LEAVE' || cmd.type === 'HON');
+  const tPre = preOn ? normTime(cmd.preTime) : '';
+  const full = statusCmdOf(cmd, { hasKind, med, open, tOut, tBack, unlock, ack, isAbs: t.cat === 'abs', preOn, tPre });
   const cmds = statusCmdsOf(full, medPicks);
   const max = isPun ? overMax(cmd.kind, daysBetween(cmd.from, cmd.to), lists) : 0;
   // deprivation of outs: when it ends for each one, since days with a duty or night training do not count
@@ -91,6 +96,8 @@ export function deriveDeclare(s: DeclareState): DeclareDerived {
     open,
     tOut,
     tBack,
+    preOn,
+    tPre,
     full,
     cmds,
     max,
