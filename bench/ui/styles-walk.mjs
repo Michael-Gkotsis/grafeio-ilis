@@ -60,6 +60,8 @@ const people = screen('Δυναμολόγιο', async S => {
   await segments(S);
   await withRow(S, 'person sheet');
   await tabs(S, '.ui-sheet', 'sheet tab', false);
+  // main #429: «Διαγραφή…» of a soldier (features/person-delete)
+  await S.dialog('person delete dialog', () => S.click('Διαγραφή…', '.ui-sheet'));
   await S.closeLayers();
   await S.dialog('declare status step 4 (Τι θα αλλάξει)', async () => {
     await S.click(/^\+ (Δήλωσε )?κατάσταση/i);   // the label is shortened at narrower widths

@@ -26,10 +26,15 @@ const BASE_KINDS: DutyKind[] = ['th', 'mg', 'ly'];
  * (from Excel): the bare letter. `own`: the user's own duties that count in none of the columns Θ, Μ, ΛΥ (e.g.
  * «Πύλη») get a column with their name at the end (same name in two forms = one column), the hidden ones too, so that
  * the duties done are not lost.
+ * @param seatCode the code of a post when it is not the post code: a «Μόνο στελέχη» post shows the cadre schedule
+ *   service it counts as («ΑΥΔΜ», not «Υ1»; check 26/11). core/cadre gives it (`linkedSvc`): core/duty never imports
+ *   core/cadre.
+ * @see test/elegxos-2611-p1-codes.test.ts
  */
 export function dutyCheckCells(
   s: AppState,
   days: ISODate[],
+  seatCode?: (k: string) => string | undefined,
 ): { per: Map<number, Map<ISODate, CheckCell[]>>; own: string[] } {
   const ownOf = new Map<string, string>();
   for (const b of everyBlock(s.settings)) if (b.custom && !BASE_KINDS.includes(b.kind)) ownOf.set(b.id, norm(b.name));
@@ -47,7 +52,8 @@ export function dutyCheckCells(
     const g = s.guards[d] || {};
     for (const k of Object.keys(g).sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))) {
       const p = postBy(s, k);
-      if (p) set(g[k], d, { code: codeOf(s.settings, k, p.kind), kind: p.kind, own: ownOf.get(p.block) });
+      if (p)
+        set(g[k], d, { code: seatCode?.(k) || codeOf(s.settings, k, p.kind), kind: p.kind, own: ownOf.get(p.block) });
     }
   }
   return { per, own: [...new Set(ownOf.values())] };
