@@ -31,14 +31,8 @@ export function useCadreForm(c: Partial<Cadre>, onClose: () => void) {
       ),
     [state.cadreList, lists],
   );
-  const eids = useMemo(
-    () =>
-      optionsOf(
-        [],
-        state.cadreList.map((x) => x.eid || ''),
-      ),
-    [state.cadreList],
-  );
+  // specialty: only from Settings › Λίστες › Ειδικότητες (Michael 24/11)
+  const eids = useMemo(() => listOf(lists, 'eids'), [lists]);
   const wtypes = useMemo(() => optionsOf(listOf(lists, 'weaponTypes'), [c.wtype || '']), [lists, c.wtype]);
   const origins = useMemo(
     () =>

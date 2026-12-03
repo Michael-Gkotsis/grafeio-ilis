@@ -16,6 +16,7 @@ import {
 } from '../../../../shared/sources';
 import { HK } from '../../../../shared/unit';
 import type { SourceBook } from '../../../../shared/api';
+import { pickDuties } from '../../../../core/excel-in/dutyGrid';
 import { addDays } from '../../../../shared/dates';
 import { KIND_NAME, type AppState, type DutyKind, type Settings } from '../../../../shared/domain';
 import { postBy } from '../../../../shared/rules';
@@ -44,9 +45,10 @@ export const prevMonth = (today: string): string => addDays(today.slice(0, 8) + 
  * @returns the best table the recognition found (writes on, only what is valid from today), else a default binding
  */
 export function bindingForPick(kind: ListKind, r: SourceBook): SourceBinding {
-  const best = bestFor(kind, r.sheets);
+  const best = kind === 'duties' ? pickDuties(r.sheets) : bestFor(kind, r.sheets);
+  const unit = !!(best && 'unit' in best && best.unit); // the file of another unit: its own grid and codes
   return best
-    ? { file: r.file, sheet: best.sheet, header: best.header, cols: best.cols, write: true, scope: 'active' }
+    ? { file: r.file, sheet: best.sheet, header: best.header, cols: best.cols, write: true, scope: 'active', ...(unit ? { unit } : {}) }
     : defaultBinding(kind, r.file, r.sheets[0]?.name);
 }
 
@@ -157,13 +159,22 @@ export const withOwn = (st: Settings, phaseBase: string, label: string): string 
   return o.length ? label + ' (και ' + o.join(', ') + ')' : label;
 };
 
+/** ΦΡΟΥΡΑ ΣΒΕΝ: in unit mode only when an own phase still uses it, named «ΦΡΟΥΡΑ (απλό έντυπο)». */
+const svenForm = (st: Settings): [FormKind, string][] =>
+  st.mode === 'unit'
+    ? (st.phases || []).some((x) => x.base === 'sven')
+      ? [['froura', withOwn(st, 'sven', 'ΦΡΟΥΡΑ (απλό έντυπο)')]]
+      : []
+    : [['froura', withOwn(st, 'sven', 'ΦΡΟΥΡΑ ΣΒΕΝ')]];
+
 /**
  * The forms with their labels, in the order of the «Έντυπα» and «Φάκελοι αρχείων» cards.
  * @param st - the settings (the own phases show next to ΦΡΟΥΡΑ ΣΒΕΝ / ΣΠΕΝ)
+ * @decision Michael 13/11: a unit has one guard form, «ΦΡΟΥΡΑ» (the ΣΠΕΝ one).
  */
 export const formList = (st: Settings): [FormKind, string][] => [
-  ['froura', withOwn(st, 'sven', 'ΦΡΟΥΡΑ ΣΒΕΝ')],
-  ['frouraSpen', withOwn(st, 'spen', 'ΦΡΟΥΡΑ ΣΠΕΝ')],
+  ...svenForm(st),
+  ['frouraSpen', withOwn(st, 'spen', st.mode === 'unit' ? 'ΦΡΟΥΡΑ' : 'ΦΡΟΥΡΑ ΣΠΕΝ')],
   ['hkai', HK()],
   ['outs', 'Εξοδούχοι / Παραμένοντες'],
   ['check', 'Έλεγχος υπηρεσιών (μηνιαίο)'],

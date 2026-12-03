@@ -10,11 +10,12 @@ import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { unitDirty, unitFormOf, unitSavePlan, withUnitKind, type UnitForm } from './unitView';
 import type { UnitKind } from '../../../../shared/unit';
+import { isUnit } from '../../../../shared/mode';
 
 /**
  * Everything `SettingsCard` reads and calls.
  * @returns `state`, `boot`, `toast`, the form `s` with its setter `setS`, `setKind` and `save` (resolves to the new
- *   state or `null` when the command was refused)
+ *   state or `null` when the command was refused); `mode` and `setMode` (training centre or unit)
  */
 export function useUnit() {
   const { state, run, boot } = useStore();
@@ -29,5 +30,13 @@ export function useUnit() {
     return ok;
   };
   usePending(dirty, { label: 'Μονάδα και έντυπα', save, discard: () => setS(unitFormOf(state.settings)) });
-  return { state, boot, toast, s, setS, setKind, save };
+  // Λειτουργία κέντρου ή μονάδας: ισχύει αμέσως, δεν σβήνει τίποτα (Michael, 13/11)
+  const mode: 'centre' | 'unit' = isUnit(state.settings) ? 'unit' : 'centre';
+  const setMode = async (m: 'centre' | 'unit') => {
+    if (m === mode) return;
+    const text = m === 'unit' ? 'λειτουργία μονάδας' : 'λειτουργία κέντρου εκπαίδευσης';
+    if (await run({ t: 'setSettings', settings: { mode: m }, text }, false))
+      toast({ text: m === 'unit' ? 'Λειτουργία μονάδας' : 'Λειτουργία κέντρου εκπαίδευσης' });
+  };
+  return { state, boot, toast, s, setS, setKind, save, mode, setMode };
 }

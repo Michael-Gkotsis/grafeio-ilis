@@ -9,14 +9,16 @@
 import type { AppState, Person, TypeKey } from '../../../../shared/domain';
 import { CADRE_ABS, TYPES } from '../../../../shared/domain';
 import {
-  LEAVE_COLS,
   LIST_BASE,
+  OWN_COL_TAG,
   MED_LIKE,
   guessHk,
   hkCadreRows,
+  hkColsOf,
   hkRowsOf,
   itemKey,
   leaveCol,
+  leaveColOpts,
   leaveEffect,
   rankTxt,
   siUnarmed,
@@ -36,6 +38,8 @@ export const IDS: ListId[] = [
   'cadreRanks',
   'origins',
   'specs',
+  'eids',
+  'religions',
   'medKinds',
   'punKinds',
   'leaveKinds',
@@ -43,6 +47,8 @@ export const IDS: ListId[] = [
   'weaponTypes',
   'weaponOut',
   'siUnarmed',
+  'subUnits',
+  'moveWhys',
 ];
 /** Lists whose items are «declared» (statuses, leaves, absences, weapon moves) rather than just held. */
 export const STAT_IDS: ListId[] = ['punKinds', 'leaveKinds', 'medKinds', 'weaponOut', 'cadreAbs'];
@@ -59,10 +65,28 @@ export const PH: Record<ListId, string> = {
   siUnarmed: 'π.χ. Ι5',
   weaponTypes: 'π.χ. M1911',
   weaponOut: 'π.χ. ΦΡΟΥΡΑ',
+  subUnits: 'π.χ. 1ος ΛΟΧΟΣ',
+  religions: 'π.χ. Σιχ',
+  eids: 'π.χ. ΟΔΗΓΟΣ',
+  moveWhys: 'π.χ. ΝΟΣΟΚΟΜΕΙΟ',
 };
 
+/** The help of the list «Ειδικότητες» (Michael 24/11). */
+const EIDS_HELP =
+  'Στο πεδίο «Ειδικότητα» της καρτέλας στοιχείων (στρατιώτη και στελέχους), ως φίλτρο στο Προσωπικό και στα Έντυπα και ' +
+  'ως στήλη στα Έντυπα. Είναι άλλο πράγμα από το Ο/Σ (όπλο/σώμα). Δεν επηρεάζει υπηρεσίες, έξοδο ή ΗΚΑΙ και δεν ' +
+  'γράφεται στο Excel του Δυναμολογίου. Γράφεται με κεφαλαία· ό,τι κρύψεις δεν προτείνεται πια, αλλά μένει σε όσους ' +
+  'το έχουν.';
 /** Help text under the title of each list (a function: the ΗΚΑΙ name depends on the unit kind). */
 export const listHelp = (): Record<ListId, string> => ({
+  moveWhys:
+    'Στο «Λόγος» της Κίνησης δύναμης (καρτέλα στρατιώτη, λειτουργία μονάδας). Οι βασικοί (Μετάθεση, Απόσπαση, ' +
+    'Απόλυση) μένουν πάντα· ό,τι γράφεις στο «Άλλο…» μπορεί να μπει εδώ.',
+  subUnits:
+    'Μόνο στη λειτουργία μονάδας. Στο πεδίο «Λόχος / Ίλη» του στρατιώτη (νέος στρατιώτης, Γρήγορη εισαγωγή, ' +
+    'καρτέλα) και στο Δυναμολόγιο, όπου υπάρχει στήλη και φίλτρο. Γράψε τα ονόματα όπως τα θες, π.χ. 1ος ΛΟΧΟΣ, ' +
+    '4η ΙΛΗ. Με τα βέλη αλλάζει η σειρά, με το «Μετονομασία» αλλάζει το όνομα και στους στρατιώτες που το έχουν. ' +
+    'Όποιο το έχει κάποιος δεν σβήνεται, μόνο κρύβεται.',
   soldierRanks:
     'Στη φόρμα στρατιώτη και στο dropdown «Βαθμός» του Δυναμολογίου. Κάθε δικός σου βαθμός ' +
     'λέει σε ποια γραμμή της ' +
@@ -78,6 +102,11 @@ export const listHelp = (): Record<ListId, string> => ({
     HK() +
     '.',
   specs: 'Στη φόρμα στρατιώτη και στο dropdown «Ο/Σ» του Δυναμολογίου.',
+  eids: EIDS_HELP,
+  religions:
+    'Στο πεδίο «Θρήσκευμα» της καρτέλας στοιχείων (στρατιώτη και στελέχους), ως φίλτρο στο Προσωπικό και στα Έντυπα και ' +
+    'ως στήλη στα Έντυπα. Δεν επηρεάζει υπηρεσίες, έξοδο ή ΗΚΑΙ. Πρόσθεσε ό,τι χρειάζεσαι, π.χ. «Ορθόδοξος ' +
+    'Μουσουλμάνος»· ό,τι κρύψεις δεν προτείνεται πια, αλλά μένει σε όσους το έχουν.',
   weaponTypes: 'Στη στήλη «Τύπος» της καρτέλας Οπλισμός και στο Excel «Οπλισμός».',
   weaponOut:
     'Στην «Έξοδο όπλων» της καρτέλας Οπλισμός. Κάθε λόγος εξόδου έχει τον λόγο εισαγωγής του ' +
@@ -132,13 +161,22 @@ export const listHelp = (): Record<ListId, string> => ({
 export type Pick = { f: 'hk' | 'col'; label: string; opts: [string, string][] };
 const rowsOf = (l: string[]): [string, string][] => l.map((x) => [x, hkRowLabel(x)]);
 // Cadre states: every ΗΚΑΙ column, as detained («Κωλ.») and as absent («Απ.»).
-const hkCols = (): [string, string][] => [
-  ...HK_K.filter(([k]) => k !== 'bl').map(([k, , full]) => [k, 'Κωλ.: ' + full] as [string, string]),
-  ...HK_A.map(([k, , full]) => [k, 'Απ.: ' + full] as [string, string]),
-];
-const PICK = (): Partial<Record<ListId, Pick>> => ({
-  leaveKinds: { f: 'col', label: 'Στήλη στην ' + HK(), opts: LEAVE_COLS },
-  cadreAbs: { f: 'col', label: 'Στήλη στην ' + HK(), opts: [['', 'Μόνο στη λίστα (δεν μετρά)'], ...hkCols()] },
+// The user's own columns go at the end of their group, tagged (Michael 17/11).
+const hkCols = (lists?: UserLists): [string, string][] => {
+  const own = (grp: 'kol' | 'abs', tag: string) =>
+    hkColsOf(lists)
+      .filter((x) => x.grp === grp)
+      .map((x) => [x.key, tag + x.name + OWN_COL_TAG] as [string, string]);
+  return [
+    ...HK_K.filter(([k]) => k !== 'bl').map(([k, , full]) => [k, 'Κωλ.: ' + full] as [string, string]),
+    ...own('kol', 'Κωλ.: '),
+    ...HK_A.map(([k, , full]) => [k, 'Απ.: ' + full] as [string, string]),
+    ...own('abs', 'Απ.: '),
+  ];
+};
+const PICK = (lists?: UserLists): Partial<Record<ListId, Pick>> => ({
+  leaveKinds: { f: 'col', label: 'Στήλη στην ' + HK(), opts: leaveColOpts(lists) },
+  cadreAbs: { f: 'col', label: 'Στήλη στην ' + HK(), opts: [['', 'Μόνο στη λίστα (δεν μετρά)'], ...hkCols(lists)] },
 });
 /**
  * The choice of a list: the ΗΚΑΙ rows (with the ones added in «Μονάδα και έντυπα», named as in the ΗΚΑΛ of a λόχος) for
@@ -149,7 +187,7 @@ export const pickOf = (id: ListId, lists?: UserLists): Pick | undefined =>
     ? { f: 'hk', label: 'Γραμμή στην ' + HK(), opts: rowsOf(hkRowsOf(lists).nco) }
     : id === 'cadreRanks'
       ? { f: 'hk', label: 'Γραμμή στην ' + HK(), opts: rowsOf(hkCadreRows(lists)) }
-      : PICK()[id];
+      : PICK(lists)[id];
 /** Medicals: «ΕΛ.ΓΥΜΝ» and «ΕΛ ΓΥΜΝ» are the same, as in the Excel. */
 export const keyOf = (id: ListId) =>
   id === 'medKinds' ? (v: string) => itemKey(v).replace(/[^Α-ΩA-Z0-9]/g, '') : itemKey;
@@ -202,6 +240,10 @@ function holdings(id: ListId, state: AppState): Holding[] {
   if (id === 'weaponTypes') return people((p) => p.wtype);
   if (id === 'weaponOut') return (state.weaponLog || []).map((w) => [w.reason, w.pid] as Holding);
   if (id === 'siUnarmed') return [];
+  if (id === 'moveWhys') return state.people.flatMap((p) => (p.moves || []).map((m) => [m.why, p.id] as Holding));
+  if (id === 'subUnits') return people((p) => p.sub);
+  if (id === 'religions') return [...people((p) => p.religion), ...cadre((c) => c.religion)];
+  if (id === 'eids') return [...people((p) => p.eid), ...cadre((c) => c.eid)];
   return people((p) => (id === 'specs' ? p.spec : p.rank));
 }
 

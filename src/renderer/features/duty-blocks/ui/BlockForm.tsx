@@ -8,6 +8,8 @@ import { MAX_NUMS, MAX_PER } from '../../../../shared/domain';
 import { HoursField, type HoursMode, type ShiftForm } from '../../../common';
 import { Alert, GoLink, RangeField, Select, type ValueEvent } from '../../../shared/ui';
 import type { BlockFormState } from '../model/useBlockForm';
+import { WhoField } from './WhoField';
+import { HK_A, OWN_COL_TAG, SVC_KOL_COLS, svcDefault, type HkColDef } from '../../../../shared/ranks';
 import { GR, clampCount, shapeInfo } from '../model/view';
 
 type Input = ChangeEvent<HTMLInputElement>;
@@ -212,8 +214,58 @@ function fixedHours({ b, f, set, nums, labels }: BlockFormState, id: string) {
   );
 }
 
+/** The user's own ΗΚΑΙ columns of one group as options (Michael 17/11), tagged so they are not mistaken for the base ones. */
+const ownOptions = (own: HkColDef[], grp: 'kol' | 'abs') =>
+  own
+    .filter((x) => x.grp === grp)
+    .map((x) => (
+      <option key={x.key} value={x.key}>
+        {x.name + OWN_COL_TAG}
+      </option>
+    ));
+
+/** «Στήλη ΗΚΑΙ»: where the people of this duty count; an absent column makes the duty outside the camp. */
+function hkColRow({ b, f, set, own }: BlockFormState, id: string) {
+  return (
+    <div className="field" style={{ maxWidth: '360px' }}>
+      <label className="field__label" htmlFor={id + '-k'}>
+        Στήλη ΗΚΑΙ
+      </label>
+      <Select
+        id={id + '-k'}
+        className="ui-input"
+        value={f.hkCol}
+        onChange={(e: ValueEvent) => set({ hkCol: e.target.value })}
+      >
+        <option value="">Υπηρεσία εντός στρατοπέδου (όπως σήμερα)</option>
+        <optgroup label="Κωλυόμενοι · εντός στρατοπέδου">
+          {SVC_KOL_COLS.filter(([k]) => k !== svcDefault(b?.kind || 'other')).map(([k, , full]) => (
+            <option key={k} value={k}>
+              {full}
+            </option>
+          ))}
+          {ownOptions(own, 'kol')}
+        </optgroup>
+        <optgroup label="Απόντες · εκτός στρατοπέδου">
+          {HK_A.map(([k, , full]) => (
+            <option key={k} value={k}>
+              {full}
+            </option>
+          ))}
+          {ownOptions(own, 'abs')}
+        </optgroup>
+      </Select>
+      <span className="field__help">
+        Με στήλη απόντων η υπηρεσία είναι εκτός στρατοπέδου: όσοι είναι σε αυτήν μετρούν απόντες στην ΗΚΑΙ (στη στήλη που
+        διάλεξες), στη Δύναμη και στο Σήμερα, και το όπλο που παίρνουν μαζί τους γράφεται ΑΠΩΝ στην Κατάσταση οπλισμού.
+      </span>
+    </div>
+  );
+}
+
 /** «Ένοπλη» with the weapon choice, and «Ενεργή». */
-function armedRows({ f, set }: BlockFormState, id: string) {
+function armedRows(form: BlockFormState, id: string) {
+  const { f, set } = form;
   return (
     <>
       <label className="rule">
@@ -250,6 +302,7 @@ function armedRows({ f, set }: BlockFormState, id: string) {
           </Select>
         </div>
       )}
+      {hkColRow(form, id)}
       <label className="rule">
         <input
           type="checkbox"
@@ -289,6 +342,7 @@ export function BlockForm({ form, id }: BlockFormProps) {
       {nameRow(form, id)}
       {shapePreview(form, info)}
       {boxHints(form, info)}
+      <WhoField form={form} id={id} />
       <HoursField
         id={id}
         mode={f.mode}

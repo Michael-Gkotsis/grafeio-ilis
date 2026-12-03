@@ -7,10 +7,11 @@
 // Why: the export button, the saved-forms refresh, the print preview of own books and the ESSO copy all need the same
 //   bytes. Moved verbatim from main.ts (Phase 4.2b); the output must not change by one byte (CLAUDE.md rule 1).
 // Covering test: test/exports*.test.ts, test/golden*.test.ts; `npm run bench:golden` (hashes identical).
-import fs from 'fs';
 import path from 'path';
 import { dm, dow, pskDays, type ISODate } from '../../../shared/dates';
-import { frouraFile, isOutsAll, type AppState } from '../../../shared/domain';
+import { isOutsAll, type AppState } from '../../../shared/domain';
+import { fileNameOf, frouraName } from '../../../shared/fileNames';
+import type { AssetRow } from '../../../core/assets/assets';
 import type { ImerReq } from '../../../shared/imer';
 import type { LayoutSheet } from '../../../shared/layout';
 import type { Sig } from '../../../shared/sigs';
@@ -23,6 +24,7 @@ import { mergeFirstSheets, mergeSheets } from '../../xlsx';
 import { zipHash } from '../../ziphash';
 import { MADE_FORM, type MadeKind } from '../../app/tables';
 import { formBinding, formOf, formTpl } from './forms';
+import { xlsxBuffer } from '../../tplAdapt';
 
 // the heavy ExcelJS is loaded only when it is needed
 const nodeRequire: NodeRequire = require;
@@ -31,12 +33,23 @@ export const excel = (): typeof import('../../excel') => nodeRequire(path.join(_
 // The heavy form work on the Excel thread (offload.ts), with state s; when the thread is not running, here as before
 /** The form fillers and hashes, each run on the Excel worker thread when it is up, else in this process. */
 export const X = {
-  froura: (buf: Buffer, s: AppState, d: ISODate, sheet?: string, sigs?: Sig[] | null) =>
-    off('fillFroura', [buf, d, undefined, sheet, sigs], () => fillFroura(buf, s, d, undefined, sheet, sigs), s),
+  froura: (buf: Buffer, s: AppState, d: ISODate, sheet?: string, sigs?: Sig[] | null, headId?: string | null) =>
+    off(
+      'fillFroura',
+      [buf, d, undefined, sheet, sigs, headId],
+      () => fillFroura(buf, s, d, undefined, sheet, sigs, headId),
+      s,
+    ),
   hkai: (buf: Buffer, s: AppState, d: ISODate, opts: Parameters<typeof fillHkai>[3]) =>
     off('fillHkai', [buf, d, opts], () => fillHkai(buf, s, d, opts), s),
-  outs: (buf: Buffer, s: AppState, d: ISODate, sheets: Parameters<typeof fillOuts>[3], sigs?: Sig[] | null) =>
-    off('fillOuts', [buf, d, sheets, sigs], () => fillOuts(buf, s, d, sheets, sigs), s),
+  outs: (
+    buf: Buffer,
+    s: AppState,
+    d: ISODate,
+    sheets: Parameters<typeof fillOuts>[3],
+    sigs?: Sig[] | null,
+    headId?: string | null,
+  ) => off('fillOuts', [buf, d, sheets, sigs, headId], () => fillOuts(buf, s, d, sheets, sigs, headId), s),
   merge: (bufs: Buffer[], names: string[], pick?: string) =>
     off('mergeFirstSheets', [bufs, names, pick], () => mergeFirstSheets(bufs, names, pick)),
   mergeSheets: (bufs: Buffer[], picks: string[][], names: string[][]) =>
@@ -55,25 +68,50 @@ export async function made(
   date: ISODate,
   s: AppState,
   sigs?: Sig[] | null,
-  imer?: ImerReq,
+  arg?: MadeArg,
+  headId?: string | null,
 ): Promise<{ name: string; data: Buffer; warnings: string[]; layout: LayoutSheet[] }> {
-  const m =
-    what === 'check'
-      ? await off('dutyCheck', [date.slice(0, 7)], () => excel().dutyCheck(s, date.slice(0, 7)), s)
-      : what === 'lists'
-        ? await excel().rosterLists(s, date)
-        : what === 'rosterPrint'
-          ? await excel().rosterPrint(s, date)
-          : what === 'rosterPreview'
-            ? await excel().rosterPreview(s, date)
-            : what === 'cadre'
-              ? await excel().cadreLists(s, date)
-              : what === 'imer'
-                ? await excel().imerBook(s, imer!)
-                : await excel().weaponsBook(s, date);
+  const m = await makeBook(what, date, s, arg);
   const form = MADE_FORM[what];
-  const r = await off('signMade', [m.data, form, m.marks, sigs], () => signMade(m.data, s, form, m.marks, sigs), s);
+  const r = await off(
+    'signMade',
+    [m.data, form, m.marks, sigs, headId, date],
+    () => signMade(m.data, s, form, m.marks, sigs, headId, date),
+    s,
+  );
   return { name: m.name, ...r };
+}
+// What an Excel needs besides the date: Ημερολόγιο (ImerReq), Άδειες (year, member), Πρόγραμμα αδειών (month, filter), Μητρώο οπλισμού (the rows of the screen)
+export type MadeArg = ImerReq | { year: number; cid?: string } | { ym: string; filter?: string } | { rows: AssetRow[] };
+// The Excel module of the app's own books, before the signatures
+async function makeBook(what: MadeKind, date: ISODate, s: AppState, arg?: MadeArg) {
+  const x = excel();
+  switch (what) {
+    case 'check':
+      return off('dutyCheck', [date.slice(0, 7)], () => x.dutyCheck(s, date.slice(0, 7)), s);
+    case 'lists':
+      return x.rosterLists(s, date);
+    case 'rosterPrint':
+      return x.rosterPrint(s, date);
+    case 'rosterPreview':
+      return x.rosterPreview(s, date);
+    case 'cadre':
+      return x.cadreLists(s, date);
+    case 'imer':
+      return x.imerBook(s, arg as ImerReq);
+    case 'cadreLeave':
+      return x.cadreLeaveBook(s, (arg as { year: number }).year, date, (arg as { cid?: string }).cid);
+    case 'cadrePlan':
+      return x.cadrePlanBook(s, (arg as { ym: string }).ym, date, (arg as { filter?: string }).filter);
+    case 'cadreDuty':
+      return x.cadreDutyBook(s, (arg as { ym: string }).ym, date);
+    case 'assets':
+      return x.assetBook(s, (arg as { rows: AssetRow[] }).rows, date);
+    case 'vehicles':
+      return x.vehicleBook(s, date);
+    case 'weapons':
+      return x.weaponsBook(s, date);
+  }
 }
 // The filled form (without writing it): the same for the button and for the automatic refresh of those already made
 // sigs: signatures for this time only (else Settings' or the form's)
@@ -83,18 +121,22 @@ export async function produce(
   date: ISODate,
   s: AppState,
   sigs?: Sig[] | null,
-): Promise<{ name: string; data: Buffer; warnings?: string[]; layout?: LayoutSheet[] }> {
+  headId?: string,
+): Promise<{ name: string; data: Buffer; warnings?: string[]; layout?: LayoutSheet[]; empty?: string[]; sheet?: string }> {
   const form = formOf(kind, s);
-  if (kind === 'check') return made('check', date, s, sigs);
+  if (kind === 'check') return made('check', date, s, sigs, undefined, headId);
   const b = formBinding(form);
-  const buf = await fs.promises.readFile(formTpl(form as Exclude<FormKind, 'check'>));
+  // .xls (the unit's ΗΚΑΙ/ΗΚΑΛ): through the converter; the original never changes
+  const buf = await xlsxBuffer(formTpl(form as Exclude<FormKind, 'check'>));
   if (kind === 'frouraPsk' || kind === 'outsPsk') {
     // ΠΣΚ: one file, one sheet per day (Fri, Sat, Sun)
     const fr = kind === 'frouraPsk';
     const days = pskDays(date);
     const parts = await Promise.all(
       days.map((d) =>
-        fr ? X.froura(buf, s, d, b.sheet, sigs) : X.outs(buf, s, d, { outs: b.sheet, stay: b.sheet2 }, sigs),
+        fr
+          ? X.froura(buf, s, d, b.sheet, sigs, headId)
+          : X.outs(buf, s, d, { outs: b.sheet, stay: b.sheet2 }, sigs, headId),
       ),
     );
     const tabs = days.map((d) => dow(d).toUpperCase() + ' ' + dm(d).replace('/', '-'));
@@ -112,23 +154,16 @@ export async function produce(
           tabs,
           parts[0].sheet || (fr ? b.sheet : undefined),
         );
+    const when = { from: days[0], to: days[2], psk: true as const };
     return {
-      name:
-        (fr ? frouraFile(s.settings) : isOutsAll(s.settings) ? 'ΕΞΟΔΟΥΧΟΙ-ΔΥΝΑΜΗ ' : 'ΕΞΟΔΟΥΧΟΙ-ΠΑΡΑΜΕΝΟΝΤΕΣ ') +
-        'ΠΣΚ ' +
-        dm(days[0]).replace('/', '-') +
-        ' έως ' +
-        dm(days[2]).replace('/', '-') +
-        '-' +
-        days[2].slice(0, 4) +
-        '.xlsx',
+      name: fr ? frouraName(s.settings, s.settings.phase || 'sven', when) : fileNameOf(s.settings, 'outs', when),
       data,
       warnings: [...new Set(parts.flatMap((x) => x.warnings || []))],
     };
   }
-  if (kind === 'froura') return X.froura(buf, s, date, b.sheet, sigs);
+  if (kind === 'froura') return X.froura(buf, s, date, b.sheet, sigs, headId);
   // ΗΚΑΙ: the positions are found from the texts of the form (and of your own in the templates folder), and on top of
   // that whatever you corrected
-  if (kind === 'hkai') return X.hkai(buf, s, date, { front: b.sheet, back: b.sheet2, cells: b.cells, sigs });
-  return X.outs(buf, s, date, { outs: b.sheet, stay: b.sheet2 }, sigs);
+  if (kind === 'hkai') return X.hkai(buf, s, date, { front: b.sheet, back: b.sheet2, cells: b.cells, sigs, headId });
+  return X.outs(buf, s, date, { outs: b.sheet, stay: b.sheet2 }, sigs, headId);
 }

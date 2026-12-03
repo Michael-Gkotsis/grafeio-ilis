@@ -31,6 +31,7 @@ export function usePersonSheet({ pid, list, onMove }: PersonSheetProps) {
   const toast = useToast();
   const p = personMap(state.people).get(pid);
   const [edit, setEdit] = useState(false);
+  const [mv, setMv] = useState(false);
   const [fix, setFix] = useState<Status | null>(null);
   const [times, setTimes] = useState<Status | null>(null);
   const [end, setEnd] = useState<Status | null>(null);
@@ -45,7 +46,7 @@ export function usePersonSheet({ pid, list, onMove }: PersonSheetProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [list, state.people],
   );
-  const busy = edit || !!times || !!end;
+  const busy = edit || mv || !!times || !!end;
   const { at, n: total, move } = useSheetNav(order, pid, onMove, busy);
   const nowM = useNowMin();
   useEffect(() => {
@@ -65,6 +66,8 @@ export function usePersonSheet({ pid, list, onMove }: PersonSheetProps) {
     p,
     edit,
     setEdit,
+    mv,
+    setMv,
     fix,
     setFix,
     times,

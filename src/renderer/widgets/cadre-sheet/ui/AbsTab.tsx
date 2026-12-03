@@ -3,13 +3,14 @@
 // Does NOT: write anything itself (model/actions.ts) or open the dialogs (it asks the sheet through `setStFor`).
 // Owner layer: renderer/widgets/cadre-sheet. Why: moved verbatim from screens/cadre.ts (Phase 5.3c).
 // Covering test: test/cadre.test.ts.
-import { GROUP_NAME, cadreStatusOf, cadreStatusOn, colShort } from '../../../../shared/cadre';
+import { GROUP_NAME, cadreStatusOf, cadreStateOn, colShort } from '../../../../shared/cadre';
 import { dow } from '../../../../shared/dates';
+import { rangeTxt } from '../../../../shared/cadrePlan';
 import type { Cadre, CadreAbs } from '../../../../shared/domain';
 import { HK } from '../../../../shared/unit';
 import { CADRE_TONE, absRange, cadreStatusBadge } from '../../../entities/person';
 import { Badge, Button } from '../../../shared/ui';
-import { deleteAbs } from '../model/actions';
+import { deleteAbs, deleteNoDuty } from '../model/actions';
 import type { CadreSheetModel } from '../model/useCadreSheet';
 import type { CadreSheetView } from '../model/view';
 
@@ -24,7 +25,7 @@ function absLine(m: CadreSheetModel, lists: CadreSheetView['lists'], a: CadreAbs
           {dow(a.from)} {absRange(a)}
         </b>
         <small>
-          {st.group === 'list' ? 'Δεν μετρά στην ' + HK() : GROUP_NAME[st.group] + ', στήλη «' + colShort(st.col) + '»'}
+          {st.group === 'list' ? 'Δεν μετρά στην ' + HK() : GROUP_NAME[st.group] + ', στήλη «' + colShort(st.col, lists) + '»'}
           {a.note ? ' · ' + a.note : ''}
         </small>
       </div>
@@ -43,14 +44,14 @@ function absLine(m: CadreSheetModel, lists: CadreSheetView['lists'], a: CadreAbs
 /** The tab: a plain function the sheet calls, not a component (so it adds no render of its own). */
 export function absTab(m: CadreSheetModel, c: Cadre, view: CadreSheetView) {
   const { state, today } = m;
-  const { lists, next, past, month } = view;
+  const { lists, next, past, month, both, noDuty } = view;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
       <div className="field">
         <span className="field__label">Σήμερα</span>
         <div>
           {c.active ? (
-            cadreStatusBadge(cadreStatusOn(state, c.id, today))
+            cadreStatusBadge(cadreStateOn(state, c.id, today), state.settings.lists)
           ) : (
             <Badge tone="outline">Εκτός δύναμης: δεν μετρά στην {HK()}</Badge>
           )}
@@ -72,13 +73,36 @@ export function absTab(m: CadreSheetModel, c: Cadre, view: CadreSheetView) {
           <ul className="rec">{past.map((a) => absLine(m, lists, a, false))}</ul>
         </div>
       )}
+      {noDuty.length > 0 && (
+        <div className="field" data-cadre-noduty="">
+          <span className="field__label">Δεν θέλει υπηρεσία</span>
+          <ul className="rec">
+            {noDuty.map((x) => (
+              <li key={x.id}>
+                <div>
+                  <b>
+                    {dow(x.from)} {rangeTxt(x)}
+                  </b>
+                  <small>
+                    Μόνο για το πρόγραμμα, δεν είναι κατάσταση και δεν μπαίνει στην {HK()}
+                    {x.note ? ' · ' + x.note : ''}
+                  </small>
+                </div>
+                <Button size="sm" variant="ghost" onClick={() => deleteNoDuty(m, x.id)}>
+                  Διαγραφή
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {month && (
         <div className="field">
           <span className="field__label">Υπηρεσίες τον μήνα</span>
           <div data-cadre-month="">
             {month}{' '}
             <span className="muted" style={{ fontSize: '12px' }}>
-              (μόνο με το χέρι, στις Υπηρεσίες)
+              {both ? '(μαζί: πρόγραμμα στελεχών και θέσεις στρατιωτών)' : '(μόνο με το χέρι, στις Υπηρεσίες)'}
             </span>
           </div>
         </div>

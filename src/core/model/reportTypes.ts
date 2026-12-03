@@ -53,6 +53,9 @@ export interface RepPick {
   gap?: number; // random: not those picked for this form in the last `gap` days (from the history)
   si?: string[];
   rooms?: number[]; // only these Σ.Ι. / these rooms (empty = all)
+  religions?: string[]; // only these religions (Michael 18/11); empty = all
+  eke?: 'in' | 'out'; // only soldiers in ΕΚΕ / without ΕΚΕ on the day of the form (Michael 24/11, soldiers and unit mode only); missing = everybody
+  eids?: string[]; // only these specialties (Michael 24/11, soldiers and cadre); empty = all
   mode: 'all' | 'first' | 'random';
   n?: number;
   even?: boolean; // random: evenly from every room
@@ -83,7 +86,7 @@ export interface RepTarget {
   sheet: string;
   auto?: boolean;
 }
-export type RepSplit = 'none' | 'room' | 'unit' | 'si';
+export type RepSplit = 'none' | 'room' | 'unit' | 'si' | 'sub';
 export interface Report {
   id: string;
   name: string;
@@ -101,7 +104,7 @@ export interface Report {
   day: 'today' | 'tomorrow' | 'ask';
   out: 'file' | 'print' | 'sheet';
   target?: RepTarget; // out = 'sheet'
-  split?: RepSplit; // one sheet per room, platoon or Σ.Ι.
+  split?: RepSplit; // one sheet per room, platoon, Σ.Ι. or company
   trim?: boolean; // the ready empty rows of the template that are left over are deleted
   daily?: boolean; // also comes out of the «Έντυπα ημέρας» (Σήμερα), together with ΦΡΟΥΡΑ, «ΗΚΑΙ», outs
   sigs?: Sig[]; // its own signatures (empty = Settings › Υπογραφές › Έντυπα)
@@ -125,6 +128,24 @@ export interface Report {
   // the 1st table comes out without a header row (the row stays in the template so the columns can be found, it is
   // hidden in the form); set by «Φτιάξ' το εδώ»
   nohead?: boolean;
+  // document header (Ρυθμίσεις › Επικεφαλίδες εγγράφων): missing = «Όπως σήμερα» (old forms come out as always); new
+  // forms start with the default of the «Έντυπα» row
+  hdId?: string;
+  images?: RepImage[]; // the user's own pictures on the paper («Θέσεις στο χαρτί…» › + Εικόνα…)
+}
+/**
+ * A picture on the paper: `id` = sha1 of the file in eikones/, `h` = height in centimetres. The position is a cell (it
+ * snaps): rel 'top' = row r from the top of the page (pictures above the table, they stay there however long the form
+ * gets); rel 'foot' = r rows under the last row of the table (pictures under the table or next to the signatures, they
+ * follow the table when it grows). c = column from A (1). pages 'all': repeated on every page when its position is in
+ * the repeated rows (above the table); else only on the first.
+ */
+export interface RepImage {
+  id: string;
+  at: { rel: 'top' | 'foot'; r: number; c: number };
+  h: number;
+  pages?: 'all';
+  gray?: boolean;
 }
 // Table 2, 3… of the form (Michael, 22/10: «παραπάνω από ένα table με διαφορετικές στήλες»): its own kind, header row,
 // columns, filters and order. No random ones (the draw belongs to the first): everyone or the first N come out.

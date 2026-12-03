@@ -13,7 +13,7 @@
 // Covering test: test/insert-rows.test.ts, test/excel-misc.test.ts, test/new-files.test.ts and
 //   test/excel-caps.test.ts.
 import { upper } from '../../../../shared/text';
-import { attr, colName, growFormula, setAttr, shiftCellFormulas, shiftRef, splitRef } from './refs';
+import { attr, colName, growFormula, setAttr, shiftCellFormulas, shiftCellFormulasCols, shiftRef, shiftXmlRefs, splitRef } from './refs';
 import { tailInsert } from './tail';
 import { clean, esc, text, unesc, texts } from './text';
 import type { Cell, Row } from './types';
@@ -25,8 +25,8 @@ import type { Cell, Row } from './types';
  * the class keeps sheet.ts from importing workbook.ts (an import cycle). Type only: no runtime effect.
  */
 export interface SheetHost {
-  shiftNames(sheet: string, after: number, n: number): void;
-  shiftForeign(from: Sheet, after: number, n: number): void;
+  shiftNames(sheet: string, after: number, n: number, cols?: boolean): void;
+  shiftForeign(from: Sheet, after: number, n: number, cols?: boolean): void;
   shiftTables(sheet: Sheet, after: number, n: number): void;
 }
 
@@ -37,7 +37,7 @@ export interface SheetHost {
 export class Sheet {
   private head = '';
   private tail = '';
-  private rows: Row[] = [];
+  rows: Row[] = []; // read by cols.ts (insertCols)
   // Cells the app wrote: on save we check that their text fits (Workbook.fitSheet)
   readonly wrote = new Set<string>();
   // The shared texts of the book: get() returns the text, not its index (templates from Excel/LibreOffice)
@@ -543,7 +543,7 @@ export class Sheet {
     this.rows.sort((a, b) => a.r - b.r);
     // merges: those below go down, those inside the template row are copied
     const tplMerges: string[] = [];
-    this.head = this.shiftXmlRefs(this.head, after, n);
+    this.head = shiftXmlRefs(this.head, after, n);
     this.tail = this.tail.replace(/<mergeCell ref="([^"]+)"\/>/g, (_m, ref: string) => {
       const [a, b] = ref.split(':');
       const ra = splitRef(a).r,
@@ -559,7 +559,7 @@ export class Sheet {
         .replace(/<mergeCells count="(\d+)">/, (_m, c) => `<mergeCells count="${Number(c) + extra.length}">`)
         .replace('</mergeCells>', extra.join('') + '</mergeCells>');
     }
-    this.tail = this.shiftXmlRefs(this.tail, after, n);
+    this.tail = shiftXmlRefs(this.tail, after, n);
     wb.shiftNames(this.name, after, n);
     wb.shiftForeign(this, after, n);
     wb.shiftTables(this, after, n);
@@ -637,8 +637,8 @@ export class Sheet {
       this.tail = this.tail
         .replace(/<mergeCells count="(\d+)">/, (_m, c) => `<mergeCells count="${Number(c) - gone}">`)
         .replace(/<mergeCells count="0"><\/mergeCells>/, '');
-    this.head = this.shiftXmlRefs(this.head, after, n);
-    this.tail = this.shiftXmlRefs(this.tail, after, n);
+    this.head = shiftXmlRefs(this.head, after, n);
+    this.tail = shiftXmlRefs(this.tail, after, n);
     wb.shiftNames(this.name, after, n);
     wb.shiftForeign(this, after, n);
     return true;
@@ -662,22 +662,20 @@ export class Sheet {
     return n;
   }
   // Formulas in this sheet that point at rows of another sheet that moved
-  shiftForeign(sheet: string, after: number, n: number) {
+  shiftForeign(sheet: string, after: number, n: number, cols = false) {
     for (const row of this.rows)
       for (const c of row.cells)
-        if (c.inner.includes('<f')) c.inner = shiftCellFormulas(c.inner, sheet, false, after, n);
+        if (c.inner.includes('<f')) c.inner = (cols ? shiftCellFormulasCols : shiftCellFormulas)(c.inner, sheet, false, after, n);
   }
-  private shiftXmlRefs(xml: string, after: number, n: number) {
-    return xml
-      .replace(/<dimension ref="([^"]+)"/, (_m, r) => `<dimension ref="${shiftRef(r, after, n)}"`)
-      .replace(/(<conditionalFormatting[^>]*sqref=")([^"]+)"/g, (_m, p, r) => p + shiftRef(r, after, n) + '"')
-      .replace(/(<dataValidation[^>]*sqref=")([^"]+)"/g, (_m, p, r) => p + shiftRef(r, after, n) + '"')
-      .replace(/(<hyperlink\b[^>]*\sref=")([^"]+)"/g, (_m, p, r) => p + shiftRef(r, after, n) + '"')
-      .replace(/(<autoFilter\b[^>]*\sref=")([^"]+)"/g, (_m, p, r) => p + shiftRef(r, after, n) + '"')
-      .replace(/(<xm:sqref>)([^<]+)(<\/xm:sqref>)/g, (_m, a, r, b) => a + shiftRef(r, after, n) + b)
-      .replace(/<brk id="(\d+)"/g, (_m, r) => `<brk id="${Number(r) > after ? Number(r) + n : r}"`);
+  /** The XML before and after the rows, for edits outside this class (pictures.ts: frozen panes, the drawing). */
+  get outer(): { head: string; tail: string } {
+    return { head: this.head, tail: this.tail };
   }
-
+  setOuter(head: string, tail: string): this {
+    this.head = head;
+    this.tail = tail;
+    return this;
+  }
   toXml(): string {
     const rows = this.rows
       .map((r) => {

@@ -18,7 +18,7 @@ import { LEAVE_KINDS, TYPES, type Status, type TypeKey } from '../model/status';
 import type { AppState } from '../model/state';
 import type { UserLists, ListItem, LeaveText } from '../model/lists';
 import { itemKey, listRows } from './ranks';
-import { HK_A, HK_K, userItem } from './hkRows';
+import { HK_A, HK_K, hkColOwn, hkColShortOf, hkColsOf, isKolCol, OWN_COL_TAG, typeHkOf, userItem } from './hkRows';
 
 /**
  * Leave → ΗΚΑΙ column: «Ειδική» goes to the Ειδικές, the other base kinds to the Κανονικές. The user's own kinds
@@ -41,6 +41,18 @@ export const LEAVE_COLS: [string, string][] = [
   [LEAVE_NO_COL, 'Πουθενά στην ΗΚΑΙ (παρών παντού)'],
   [LEAVE_AWAY_NO_COL, 'Πουθενά στην ΗΚΑΙ (απών στην εφαρμογή)'],
 ];
+/** The column choices for the leave kinds: the base ones and the own columns (Απ.: / Κωλ.: by their group). */
+export function leaveColOpts(lists?: Pick<UserLists, 'hkCols'> | null): [string, string][] {
+  const own = hkColsOf(lists);
+  if (!own.length) return LEAVE_COLS;
+  const mine = (g: 'kol' | 'abs') =>
+    own
+      .filter((x) => x.grp === g)
+      .map((x) => [x.key, (g === 'abs' ? 'Απ.: ' : 'Κωλ.: ') + x.name + OWN_COL_TAG] as [string, string]);
+  const i = LEAVE_COLS.findIndex((c) => c[0] === LEAVE_NO_COL),
+    a = LEAVE_COLS.findIndex((c) => c[0] === 'yp');
+  return [...LEAVE_COLS.slice(0, a), ...mine('abs'), ...LEAVE_COLS.slice(a, i), ...mine('kol'), ...LEAVE_COLS.slice(i)];
+}
 /** How a leave counts: absent, prevented, or present. */
 export type LeaveMode = 'away' | 'kol' | 'present';
 // The user's own leave kind (not the base ones: Κανονική, Ειδική, ΑΜΔ, ΥΕΘΑ).
@@ -56,28 +68,29 @@ export function leaveCol(kind: string | undefined, lists?: UserLists): string {
   const k = itemKey(kind || '');
   if (k === itemKey('Ειδική') || k === itemKey('Ειδική άδεια')) return 'eid';
   const own = ownLeave(kind, lists)?.col;
-  return own && LEAVE_COLS.some((c) => c[0] === own) ? own : 'ka';
+  return own && (LEAVE_COLS.some((c) => c[0] === own) || !!hkColOwn(own, lists)) ? own : typeHkOf('LEAVE', lists)!;
 }
 // How a leave counts: 'away' absent (the base kinds and those with an absent column), 'kol' prevented, 'present'
 // present; undefined: not a leave. It is asked for every person on every count, so it is cached per kind and per the
 // user's Λίστες.
 // @decision Michael 3/11
-const modeIdx = new WeakMap<object, Map<string, LeaveMode>>();
+const modeIdx = new WeakMap<object, { cols: unknown; m: Map<string, LeaveMode> }>(); // cols: the own columns (hkCols) that were valid when it was kept
 /** Counting mode of a status that is a leave; see the cache note above. undefined for other types. */
 export function leaveMode(st: Pick<Status, 'type' | 'kind'>, lists?: UserLists): LeaveMode | undefined {
   if (st.type !== 'LEAVE') return undefined;
   const add = lists?.leaveKinds?.add;
   if (!add?.length) return 'away';
-  let m = modeIdx.get(add);
-  if (!m) {
-    m = new Map();
-    modeIdx.set(add, m);
+  let e = modeIdx.get(add);
+  if (!e || e.cols !== lists?.hkCols) {
+    e = { cols: lists?.hkCols, m: new Map() };
+    modeIdx.set(add, e);
   }
-  const key = st.kind || '';
+  const m = e.m,
+    key = st.kind || '';
   let r = m.get(key);
   if (r === undefined) {
     const c = ownLeave(key, lists)?.col;
-    r = !c ? 'away' : c === LEAVE_NO_COL ? 'present' : HK_K.some((x) => x[0] === c && c !== 'bl') ? 'kol' : 'away';
+    r = !c ? 'away' : c === LEAVE_NO_COL ? 'present' : isKolCol(c, lists) ? 'kol' : 'away';
     m.set(key, r);
   }
   return r;
@@ -97,7 +110,7 @@ export const noOutOf = (st: Pick<Status, 'type' | 'kind'>, lists?: UserLists): b
 export function leaveEffect(kind: string | undefined, lists?: UserLists, hk = 'ΗΚΑΙ'): string {
   const m = leaveMode({ type: 'LEAVE', kind }, lists),
     col = leaveCol(kind, lists),
-    short = [...HK_K, ...HK_A].find((x) => x[0] === col)?.[1] || col;
+    short = hkColShortOf(col, lists);
   if (m === 'kol')
     return (
       'Κωλυόμενος: αφαιρείται από τους παρόντες, στην ' + hk + ' στη στήλη ' + short + ', χωρίς υπηρεσία και έξοδο'

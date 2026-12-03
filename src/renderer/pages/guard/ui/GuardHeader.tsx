@@ -1,4 +1,5 @@
-// The header of the «Υπηρεσίες» screen: title, the cycle, «Κανόνες», «Αυστηρά Άοπλοι», autofill and Excel.
+// The header of the «Υπηρεσίες» screen: title, the cycle, «Κανόνες», «Αυστηρά Άοπλοι», autofill (with «Θάλαμοι…»)
+// and Excel.
 // Purpose: `guardHeader`, a plain function called as `{guardHeader(G)}`.
 // Does NOT: hold state (model/useGuard.ts) or change the rules by itself (the switch sends `setRules`).
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); same markup, commands and
@@ -16,6 +17,10 @@ const AUTOFILL_TIP =
   'Γεμίζει τις κενές θέσεις μόνο με όσους επιτρέπουν οι κανόνες. Σειρά: αργίες (Πέμπτη-Παρασκευή κρατά στην άκρη ' +
   'όσους χρωστάνε ΣΚ), μέρες χωρίς υπηρεσία, λιγότερες υπηρεσίες· από όσους είναι η σειρά τους, η υπηρεσία πάει σε ' +
   'όποιον δεν την έχει κάνει (εναλλαγή υπηρεσιών), μετά κλήρωση. Λεπτομέρειες στο «Κανόνες».';
+
+const ROOMS_TIP =
+  'Προαιρετικά: η επόμενη αυτόματη συμπλήρωση (της μέρας ή του ΠΣΚ) παίρνει μόνο από όσους θαλάμους διαλέξεις. ' +
+  'Δεν αποθηκεύεται.';
 
 // The switch «Αυστηρά Άοπλοι» of the header: saves the rules at once and says what it does.
 function strictSwitch(G: Guard) {
@@ -48,7 +53,7 @@ function strictSwitch(G: Guard) {
 
 /** The header with its buttons. */
 export function guardHeader(G: Guard) {
-  const { state, date, setRules, afWhy, autofill, mobile, xb, exportX } = G;
+  const { state, date, setRules, afWhy, autofill, mobile, xb, exportX, fr, hpF } = G;
   return (
     <PageHeader
       title={'Υπηρεσίες ' + DOW_GEN[parseD(date).getDay()] + ' ' + dm(date)}
@@ -72,8 +77,12 @@ export function guardHeader(G: Guard) {
         </Button>
         {strictSwitch(G)}
         <Button disabled={!!afWhy} why={afWhy} onClick={autofill} data-tip={AUTOFILL_TIP} data-tip-side="left">
-          Αυτόματη συμπλήρωση
+          Αυτόματη συμπλήρωση{fr.tag}
         </Button>
+        <Button variant="ghost" size="sm" className="rooms-btn" onClick={() => fr.open()} data-tip={ROOMS_TIP}>
+          {fr.onlyRooms.length ? 'Θάλαμοι: ' + fr.lbl : 'Θάλαμοι…'}
+        </Button>
+        {hpF.nodeAt('hd')}
         {!mobile && (
           <Button variant="outline" disabled={!!xb} onClick={exportX}>
             {xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}

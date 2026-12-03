@@ -12,7 +12,7 @@
 // Covering tests: test/imer.test.ts.
 import { addDays, parseD, type ISODate } from '../lib/dates';
 import { KIND_CODE, type DutyKind } from '../model/duty';
-import { TYPES } from '../model/status';
+import { ADIK_APS_TYPES, TYPES } from '../model/status';
 import { platoonsOf, unitOf } from '../model/settingsAccess';
 import { platoonShort } from '../model/rooms';
 import type { AppState } from '../model/state';
@@ -51,6 +51,8 @@ export interface ImerRow {
   count: Count;
   from: string;
   edit: boolean;
+  /** Άγνοια / Λιποταξία: the code changes in Settings, but it counts in the legend, the hints and the hand-written cell only when changed. */
+  extra?: boolean;
 }
 /** The table «Κωδικοί…». */
 export const IMER_ROWS: ImerRow[] = [
@@ -69,6 +71,8 @@ export const IMER_ROWS: ImerRow[] = [
   },
   { key: 'POST', label: 'Γραφέας · Εστιάτορας (πόστο)', def: 'ΓΡ · ΕΣΤ', count: 'P', from: 'Πόστα', edit: false },
   { key: AA, label: 'Αδικαιολόγητα απών', def: AA, count: 'A', from: 'Νέο: δηλώνεται στην καρτέλα', edit: true },
+  { key: 'ΑΓ', label: 'Σε άγνοια', def: 'ΑΓ', count: 'A', from: 'Νέο: δηλώνεται στην καρτέλα', edit: true, extra: true },
+  { key: 'ΛΙΠ', label: 'Σε λιποταξία', def: 'ΛΙΠ', count: 'A', from: 'Νέο: δηλώνεται στην καρτέλα', edit: true, extra: true },
   { key: EE, label: 'Εργασίες επιλαρχίας', def: EE, count: 'P', from: 'Νέο: δηλώνεται στην καρτέλα', edit: true },
   {
     key: DASH,
@@ -88,6 +92,9 @@ export const imerCode = (st: Pick<Settings, 'imer'>, key: string): string => {
   const r = ROW.get(key);
   return (r?.edit && cfg(st).codes?.[key]?.code?.trim()) || r?.def || key;
 };
+/** The row counts in the legend, the hints and by hand: the normal ones always, the `extra` ones only when you changed something. */
+export const imerRowOn = (st: Pick<Settings, 'imer'>, r: ImerRow): boolean =>
+  r.edit && (!r.extra || !!cfg(st).codes?.[r.key]?.code?.trim() || !!cfg(st).codes?.[r.key]?.count);
 /** How a row counts: P (present) or A (absent). */
 export const imerCount = (st: Pick<Settings, 'imer'>, key: string, dflt: Count = 'P'): Count =>
   cfg(st).codes?.[key]?.count || ROW.get(key)?.count || dflt;
@@ -124,7 +131,7 @@ export function autoCell(s: AppState, p: Person, d: ISODate): ImerCell | null {
   if (x) {
     const def = codeOfStatus(x, st.lists);
     const known = ROW.has(def) ? def : '';
-    const away = TYPES[x.type].cat === 'abs' || x.type === 'NOS';
+    const away = TYPES[x.type].cat === 'abs' || x.type === 'NOS' || ADIK_APS_TYPES.includes(x.type);
     return {
       code: known ? imerCode(st, def) : def,
       key: known || def,
@@ -141,7 +148,7 @@ export function autoCell(s: AppState, p: Person, d: ISODate): ImerCell | null {
 export function handCount(st: Pick<Settings, 'imer'>, text: string): { key: string; count: Count } {
   const t = normGreek(text);
   for (const r of IMER_ROWS)
-    if (r.edit && normGreek(imerCode(st, r.key)) === t) return { key: r.key, count: imerCount(st, r.key) };
+    if (imerRowOn(st, r) && normGreek(imerCode(st, r.key)) === t) return { key: r.key, count: imerCount(st, r.key) };
   return { key: text, count: 'P' };
 }
 /** The text written by hand for a person and a day ('' = nothing). */
@@ -265,7 +272,7 @@ export const sumTotals = (parts: ImerTotals[][]): ImerTotals[] =>
   }));
 /** The codes offered when a cell is clicked. */
 export function handChoices(st: Pick<Settings, 'imer'>): string[] {
-  const rows = IMER_ROWS.filter((r) => r.edit && r.key !== DASH).map((r) => imerCode(st, r.key));
+  const rows = IMER_ROWS.filter((r) => imerRowOn(st, r) && r.key !== DASH).map((r) => imerCode(st, r.key));
   return [
     ...new Set(
       [AA, EE, ...rows, 'ΓΡ', 'ΕΣΤ', DUTY_CODES.th, DUTY_CODES.op, DUTY_CODES.sk, DUTY_CODES.other].map((x) =>

@@ -7,14 +7,18 @@
 // Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts.
 import { dm, MONTHS } from '../../../../shared/dates';
 import { isHol, type DutyStat } from '../../../../shared/rules';
+import { fileNameOf } from '../../../../shared/fileNames';
 import { norm } from '../../../../shared/text';
 import { RkName, rkFull } from '../../../entities/person';
 import { ExcelSheet } from '../../../widgets/excel-preview';
 import { ExportButton } from '../../../widgets/export';
 import { ActiveFilter, Badge, Card, MonthField, Segmented, VirtualList, type ValueEvent } from '../../../shared/ui';
 import { checkLayout, kindLabel, monLbl, type CheckRow } from '../model/checkView';
+import { LIM_TIP } from '../model/limit';
 import { useDutyCheck, type DutyCheckModel } from '../model/useDutyCheck';
 import type { DutyMonth } from '../model/useDutyMonth';
+import { CheckPvButton } from './CheckPvButton';
+import { limCell } from './LimitParts';
 import { MonthSelect } from './MonthSelect';
 
 /** Props of {@link DutyCheck}. */
@@ -49,7 +53,7 @@ function sortHead(c: Check, k: string, l: string, tip?: string) {
 }
 
 function gridTools(c: Check) {
-  const { q, setQ, ym, setYm, setAllM, mon } = c;
+  const { q, setQ, ym, setYm, setAllM, mon, state } = c;
   return (
     <>
       <input
@@ -73,6 +77,7 @@ function gridTools(c: Check) {
         }}
       />
       <ExportButton kind="check" date={ym + '-01'} label={'Έλεγχος υπηρεσιών ' + mon} size="sm" />
+      <CheckPvButton state={state} ym={ym} mon={mon} />
     </>
   );
 }
@@ -111,8 +116,8 @@ function listToolbar(c: Check) {
   );
 }
 
-// One row: name, one number per kind, total, holidays, last duty (★ = weekend or holiday), idle days.
-function checkRow(c: Check, cols: string, onOpen: DutyCheckProps['onOpen']) {
+// One row: name, one number per kind, total, holidays, last duty (★ = weekend or holiday), idle days, limit.
+function checkRow(c: Check, cols: string, limOn: boolean, onOpen: DutyCheckProps['onOpen']) {
   const { state, kinds } = c;
   return (r: CheckRow, _i: number, style: object) => (
     // biome-ignore lint/a11y/useKeyWithClickEvents: frozen DOM: the row is clicked, no key handler, as before
@@ -140,14 +145,20 @@ function checkRow(c: Check, cols: string, onOpen: DutyCheckProps['onOpen']) {
         {r.d.last && isHol(state.settings, r.d.last) ? ' ★' : ''}
       </span>
       <span className="num">{r.idle === 9999 ? '—' : r.idle}</span>
+      {limOn && limCell(r.lim)}
     </div>
   );
 }
 
 function checkList(c: Check, onOpen: DutyCheckProps['onOpen']) {
   const { state, kinds, rows } = c;
-  // Columns: name (sticks left), one per service, Σύν., Αργ., Τελευταία, Μέρες; with many services it scrolls inside.
-  const lay = checkLayout(kinds.map((k) => kindLabel(state, k)));
+  // Columns: name (sticks left), one per service, Σύν., Αργ., Τελευταία, Μέρες, Όριο (only when somebody has a limit);
+  // with many services it scrolls inside.
+  const limOn = rows.some((r) => r.lim);
+  const lay = checkLayout(
+    kinds.map((k) => kindLabel(state, k)),
+    limOn,
+  );
   return (
     <div>
       {listToolbar(c)}
@@ -168,9 +179,10 @@ function checkList(c: Check, onOpen: DutyCheckProps['onOpen']) {
               {sortHead(c, 'hol', 'Αργ.', 'Υπηρεσίες σε ΣΚ ή επίσημη αργία')}
               {sortHead(c, 'last', 'Τελευταία')}
               {sortHead(c, 'idle', 'Μέρες', 'Μέρες χωρίς υπηρεσία')}
+              {limOn && sortHead(c, 'lim', 'Όριο', LIM_TIP)}
             </div>
           }
-          renderRow={checkRow(c, lay.cols, onOpen)}
+          renderRow={checkRow(c, lay.cols, limOn, onOpen)}
         />
       </div>
     </div>
@@ -180,7 +192,7 @@ function checkList(c: Check, onOpen: DutyCheckProps['onOpen']) {
 /** The tab: a card with the list/grid switch, the table or the sheet and the note. */
 export function DutyCheck({ onOpen, m }: DutyCheckProps) {
   const model = useDutyCheck(m);
-  const { view, setView, grid, ym, allM } = model;
+  const { view, setView, grid, ym, allM, state } = model;
   const mon = MONTHS[+ym.slice(5) - 1];
   const c: Check = { ...model, m, mon };
   return (
@@ -210,7 +222,7 @@ export function DutyCheck({ onOpen, m }: DutyCheckProps) {
       {view === 'grid' ? (
         <ExcelSheet
           model={grid!}
-          fileName={'ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ ' + norm(mon) + '.xlsx'}
+          fileName={fileNameOf(state.settings, 'check', { text: norm(mon) })}
           sheetName="ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ"
           meta="A4 οριζόντιο"
           footer={GRID_NOTE}

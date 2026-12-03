@@ -45,7 +45,7 @@ export function registerReportRunIpc() {
       date: ISODate,
       print: boolean,
       force?: boolean,
-      opts?: { quiet?: boolean; again?: boolean },
+      opts?: { quiet?: boolean; again?: boolean; headId?: string },
     ): Promise<RepOut> => {
       try {
         const s = store.state;
@@ -60,7 +60,12 @@ export function registerReportRunIpc() {
         } else {
           const buf = await tplBuf(file);
           const rs = savedSigs(r, file);
-          const out = await off('fillReport', [buf, rs, ids, date], () => fillReport(buf, s, rs, ids, date), s);
+          const out = await off(
+            'fillReport',
+            [buf, rs, ids, date, { headId: opts?.headId }],
+            () => fillReport(buf, s, rs, ids, date, { headId: opts?.headId }),
+            s,
+          );
           const ext = /\.xlsm$/i.test(file) ? '.xlsm' : '.xlsx';
           const [f] = await serial(() =>
             writeAll([{ dir: outputDir(), name: out.name.replace(/\.xlsx$/, ext), data: out.data }]),

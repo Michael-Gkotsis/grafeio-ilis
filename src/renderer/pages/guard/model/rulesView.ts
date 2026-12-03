@@ -13,11 +13,12 @@ import {
   DEFAULT_STRICT_ORDER,
   shortName,
   type AppState,
+  type Person,
   type Rules,
   type Settings,
 } from '../../../../shared/domain';
 import { normTime } from '../../../../shared/hours';
-import { activePeople, aheadDays, DEFAULT_HK_TIME, personMap } from '../../../../shared/rules';
+import { activePeople, aheadDays, DEFAULT_HK_TIME, personMap, postsOf } from '../../../../shared/rules';
 import { strictOrderTxt } from '../../../../shared/rulesText';
 import { armMargin } from '../../../../shared/armed';
 import type { WeekDraft } from './weekRules';
@@ -131,9 +132,9 @@ export function rulesInfo(state: AppState, today: ISODate): RulesInfo {
     skips: act.reduce((n, p) => n + (p.skips?.filter((k) => k.from <= end && k.to >= today).length || 0), 0),
     off: act.filter((p) => p.offDays?.length).length,
     post: act.filter((p) => p.post).length,
-    fixed: (['ly', 'dy'] as const)
-      .filter((k) => fx[k] && pm.get(fx[k]!))
-      .map((k) => (k === 'ly' ? 'Λ/Υ ' : 'Δ/Υ ') + shortName(pm.get(fx[k]!)!)),
+    fixed: postsOf(st)
+      .filter((x) => fx[x.k] && pm.get(fx[x.k]!))
+      .map((x) => x.label + ' ' + shortName(pm.get(fx[x.k]!)!)),
     cadre: (state.cadreList || []).filter((c) => c.active && c.monthMax).length,
   };
 }
@@ -198,8 +199,9 @@ const firstSteps = (r: Rules, avgTxt: string): FairStep[] => {
 /**
  * The steps the autofill and «Επόμενος» take, in order; read only. Each one is what the code does
  * (rules.ts: candidates, fairCompare, rotate, strictOrder, repair).
+ * @param people the soldiers: «Όριο υπηρεσιών» is on when the rules or one of them has a limit
  */
-export function fairSteps(r: Rules, st: Settings): FairStep[] {
+export function fairSteps(r: Rules, st: Settings, people: Person[] = []): FairStep[] {
   const strictOn = !!r.strictUnarmed;
   const rotOn = r.rotate !== false;
   const avgTxt = r.newAvg ? ' Οι νέοι στη δύναμη ξεκινούν από τον μέσο όρο.' : '';
@@ -220,6 +222,11 @@ export function fairSteps(r: Rules, st: Settings): FairStep[] {
           strictOrderTxt(r, st) +
           ') γεμίζουν πρώτες και εκεί οι άοπλοι προηγούνται. Σκοπιά μόνο ένοπλοι. Κάθε ελεύθερος άοπλος προηγείται, ακόμα κι αν δεν είναι η σειρά του, οπότε οι άοπλοι κάνουν περισσότερες υπηρεσίες (πάντα με ανάπαυση). Για ίσες υπηρεσίες σε όλους, κλείσε τον διακόπτη. Άοπλος που χρειάζεται για ένοπλη θέση δεν παίρνει προτεραιότητα.'
         : 'Κλειστό: οι άοπλοι δεν προηγούνται, ισχύει η κανονική σειρά.',
+    },
+    {
+      title: 'Όριο υπηρεσιών',
+      on: !!r.dutyMax || people.some((p) => p.dutyMax),
+      text: 'Όποιος έχει φτάσει το όριό του (των κανόνων ή το δικό του) δεν μπαίνει όσο υπάρχει άλλος· οι υπόλοιποι συνεχίζουν με τη σειρά δικαιοσύνης ώσπου να τον φτάσουν. Αν δεν υπάρχει άλλος, μπαίνει όποιος είναι λιγότερο πάνω από το όριο, με ειδοποίηση.',
     },
     {
       title: 'Διόρθωση στο τέλος',

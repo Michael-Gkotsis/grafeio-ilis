@@ -20,11 +20,23 @@ import { capBlock } from '../../duty/whoDoes';
 import { dutyBlock, lastResort, statusWarn } from '../../duty/leaveHours';
 import { swapCheck } from '../../duty/nextFor';
 import { fillDay } from '../../duty/autofill';
+import { fillSeats } from '../../cadre/dutyFill';
 import { postBy, postOf } from '../../duty/posts';
-import { ruleBlock } from '../../duty/dutyCheck';
+import { alreadyOn, ruleBlock } from '../../duty/dutyCheck';
+import { rosterSameDay } from '../../duty/cadreSeat';
+import { secondDuty, twoMode } from '../../duty/twoPerDay';
 import type { CommandOf, Result, Ctx, SeatMap } from '../types';
 import { setGuard } from '../guards';
 import { range } from '../statusText';
+
+/** Auto-fill from some rooms only: whole numbers, no doubles, in order (empty or nothing = all). */
+const roomsOnly = (r?: number[]) => {
+  const v = [...new Set((r || []).filter((n) => Number.isInteger(n) && n > 0))].sort((a, b) => a - b);
+  return v.length ? v : null;
+};
+/** « μόνο από τον θάλαμο Θ3» / « μόνο από τους θαλάμους Θ1, Θ2» for the history text; '' = all rooms. */
+const roomsTxt = (r: number[] | null) =>
+  r ? ' μόνο από ' + (r.length === 1 ? 'τον θάλαμο ' : 'τους θαλάμους ') + r.map((n) => 'Θ' + n).join(', ') : '';
 
 /** Handler of the command `assign`. */
 export function handleAssign(s: AppState, c: CommandOf<'assign'>): Result {
@@ -55,7 +67,9 @@ export function handleAssign(s: AppState, c: CommandOf<'assign'>): Result {
       base = setGuard(base, c.date, c.move, null);
       note = ' (από ' + postTxt(other) + ')';
     }
-    const twice = !c.move && other ? 'ήδη ' + postTxt(other) : null;
+    // unit mode: a 2nd duty when it fits (twoPerDay.ts)
+    const twice =
+      !c.move && other ? (twoMode(s) === 'never' ? 'ήδη ' + postTxt(other) : alreadyOn(base, c.date, pid, c.k)) : null;
     const soft =
       dutyBlock(s.statuses, c.date, pid, post, s.settings.lists) ||
       twice ||
@@ -63,7 +77,11 @@ export function handleAssign(s: AppState, c: CommandOf<'assign'>): Result {
       ruleBlock(base, c.date, pid, undefined, c.k);
     if (soft && !c.force) throw new Error(shortName(pm.get(pid)!) + ' δεν μπαίνει: ' + soft);
     if (soft) note += ' (παρά τον κανόνα: ' + soft + '. Αιτία: ' + c.force + ')';
-    const lr = lastResort(s.statuses, c.date, pid, post, s.settings.lists) || statusWarn(s, c.date, pid);
+    const lr =
+      lastResort(s.statuses, c.date, pid, post, s.settings.lists) ||
+      statusWarn(s, c.date, pid) ||
+      rosterSameDay(base, c.date, pid) ||
+      secondDuty(s, c.date, pid, post.k);
     if (lr) note += ' (' + lr + ')';
   }
   let next = setGuard(base, c.date, c.k, pid || null);
@@ -122,9 +140,10 @@ export function handleAutofillRange(s: AppState, c: CommandOf<'autofillRange'>, 
   const parts: string[] = [];
   let empty = 0;
   const warn: string[] = [];
+  const rm = roomsOnly(c.rooms);
   for (const d of c.dates) {
-    const r = fillDay(st, d);
-    st = { ...st, guards: r.guards };
+    const r = fillDay(st, d, rm, fillSeats);
+    st = { ...st, guards: r.guards, ...(r.cadreList ? { cadreList: r.cadreList } : {}) };
     parts.push(dayName(d, ctx.today).toLowerCase() + ' ' + r.n);
     empty += r.empty.length;
     warn.push(...r.warn);
@@ -134,7 +153,9 @@ export function handleAutofillRange(s: AppState, c: CommandOf<'autofillRange'>, 
     text:
       'Υπηρεσίες ΠΣΚ ' +
       range(c.dates[0], c.dates[c.dates.length - 1]) +
-      ': αυτόματη συμπλήρωση (' +
+      ': αυτόματη συμπλήρωση' +
+      roomsTxt(rm) +
+      ' (' +
       parts.join(', ') +
       ')' +
       (empty ? ', ' + empty + ' έμειναν κενές (κανείς δεν επιτρέπεται)' : '') +
@@ -144,15 +165,17 @@ export function handleAutofillRange(s: AppState, c: CommandOf<'autofillRange'>, 
 }
 /** Handler of the command `autofill`. */
 export function handleAutofill(s: AppState, c: CommandOf<'autofill'>): Result {
-  const r = fillDay(s, c.date);
+  const rm = roomsOnly(c.rooms);
+  const r = fillDay(s, c.date, rm, fillSeats);
   return {
-    state: { ...s, guards: r.guards },
+    state: { ...s, guards: r.guards, ...(r.cadreList ? { cadreList: r.cadreList } : {}) },
     text:
       'Υπηρεσίες ' +
       dm(c.date) +
       ': αυτόματη συμπλήρωση ' +
       r.n +
       ' θέσεων' +
+      roomsTxt(rm) +
       (r.empty.length ? ', ' + r.empty.length + ' έμειναν κενές (κανείς δεν επιτρέπεται)' : '') +
       (r.warn.length ? '. Χωρίς άλλη επιλογή: ' + r.warn.join('· ') : ''),
     files: ['Υπηρεσίες ' + dm(c.date), 'Έλεγχος υπηρεσιών'],

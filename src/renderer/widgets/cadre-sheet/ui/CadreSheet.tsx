@@ -8,7 +8,7 @@
 import type { Cadre } from '../../../../shared/domain';
 import { HK, hkRowLabel } from '../../../../shared/unit';
 import { rankTxt } from '../../../../shared/ranks';
-import { CadreDialog, StatusDialog } from '../../../features/cadre-edit';
+import { CadreDialog, DutyPersonDialog, StatusDialog } from '../../../features/cadre-edit';
 import { NotesTab } from '../../../features/note-compose';
 import { PersonalTab } from '../../../features/personal-data';
 import { TodayAlert, notesTabLabel } from '../../../entities/note';
@@ -18,9 +18,11 @@ import { type CadreSheetModel, type CadreSheetProps, useCadreSheet } from '../mo
 import { cadreSheetView } from '../model/view';
 import { absTab } from './AbsTab';
 import { infoTab } from './InfoTab';
+import { LeaveTab } from './LeaveTab';
 
 const CADRE_TABS = [
   { value: 'abs', label: 'Καταστάσεις' },
+  { value: 'leave', label: 'Άδειες και απαλλαγές' },
   { value: 'info', label: 'Στοιχεία' },
   { value: 'notes', label: 'Σημειώσεις' },
   { value: 'pers', label: 'Προσωπικά' },
@@ -55,11 +57,12 @@ export function CadreSheet(props: CadreSheetProps) {
   const m = useCadreSheet(props);
   const { c, tab, setTab, edit, setEdit, stFor, setStFor, del, nav, state, today, at, total, move } = m;
   if (!c) return null;
-  const view = cadreSheetView(state, c, today);
+  const view = cadreSheetView(state, c, today, m.lvYear);
   const { ng, rem, wtxt } = view;
   return (
     <Sheet
       onClose={onClose}
+      wide={true}
       actions={<SheetNav at={at} n={total} move={move} />}
       title={
         <h2 style={{ fontSize: '18px' }}>
@@ -93,11 +96,22 @@ export function CadreSheet(props: CadreSheetProps) {
         items={CADRE_TABS.map((t) => (t.value === 'notes' ? { ...t, label: notesTabLabel(ng) } : t))}
       />
       {tab === 'abs' && absTab(m, c, view)}
-      {tab === 'info' && infoTab(c, wtxt, () => m.setDel(true))}
+      {tab === 'leave' && (
+        <LeaveTab
+          key={cid}
+          c={c}
+          year={m.lvYear}
+          setYear={m.setLvYear}
+          years={view.leaveYears}
+          onApal={() => setStFor({ apal: true })}
+        />
+      )}
+      {tab === 'info' && infoTab(c, wtxt, () => m.setDel(true), view.dutyOfText, () => m.setDutyDlg(true), view.lim)}
       {tab === 'notes' && <NotesTab key={cid} who={{ cid }} />}
       {tab === 'pers' && <PersonalTab key={cid} who={{ cid }} rec={c} />}
       {edit && <CadreDialog c={c} onClose={() => setEdit(false)} />}
-      {stFor && <StatusDialog c={c} abs={stFor.abs} onClose={() => setStFor(null)} />}
+      {m.dutyDlg && <DutyPersonDialog c={c} onClose={() => m.setDutyDlg(false)} />}
+      {stFor && <StatusDialog c={c} abs={stFor.abs} apal={stFor.apal} onClose={() => setStFor(null)} />}
       {del && deleteDialog(m, c, onClose)}
     </Sheet>
   );

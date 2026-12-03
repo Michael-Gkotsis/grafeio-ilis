@@ -8,12 +8,12 @@
 // Why: no measure is rewritten here: each calls the same counter as the screen that shows it, so the numbers are
 //   equal. The list is one function (the catalogue grows by adding a line) and is built once per settings object.
 // Covering tests: test/note-only.test.ts, test/report-blank-tags.test.ts, test/values.test.ts.
-import { KOL_COLS } from '../model/kol';
+import { kolColsOf } from '../model/kol';
 import { isWaiting } from '../model/records';
 import { TYPES, TYPE_KEYS, type TypeKey } from '../model/status';
 import { blocksOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
-import { HK_A, HK_K, hkRowList } from '../people/hkRows';
+import { absKeysOf, HK_A, HK_K, hkColsOf, hkRowList, kolKeysOf } from '../people/hkRows';
 import { activePeople } from '../duty/indexes';
 import { postsOf } from '../duty/posts';
 import { listOf } from '../people/ranks';
@@ -21,14 +21,10 @@ import { medNote, MED_LIKE, ownMed } from '../people/kinds';
 import { siCombos, siOf } from '../people/si';
 import { outsTables } from '../outs/outsTables';
 import { outsAndStay } from '../outs/outsStay';
-import { AUTO_KEY, isOut, outPeople, outReasonOf, weaponMatch } from '../weapons/weaponInfo';
 import { dutyPicks } from '../weapons/weaponPick';
-import { movesOn } from '../weapons/weaponSheets';
-import { noSeat, weaponKey } from '../weapons/weaponKeys';
-import type { WeaponFilter } from '../model/lists';
-import { norm } from '../lib/text';
 import { reportOf } from '../model/unit';
 import { type Metric, S, G, CAT_LBL, N } from './metricDefs';
+import { weaponMetrics } from './metricsWeapons';
 import {
   total,
   minus,
@@ -47,8 +43,6 @@ import {
   pidKeys,
   hk,
   cadreKeys,
-  winfo,
-  armPpl,
 } from './valueCtx';
 
 const MET_CACHE = new WeakMap<object, Metric[]>();
@@ -268,7 +262,7 @@ export function metricsOf(s: AppState): Metric[] {
     ),
   );
   m.push(S('kol.keep', G.kol, 'Κωλυόμενοι που μένουν παρόντες', (c) => keys(kol(c).keep.map((x) => x.p))));
-  for (const [k, lbl] of KOL_COLS)
+  for (const [k, lbl] of kolColsOf(lists))
     m.push(
       S('kol.col:' + k, G.kol, 'Κωλυόμενοι στη στήλη «' + lbl + '» της ' + HKN, (c) =>
         keys(
@@ -356,11 +350,7 @@ export function metricsOf(s: AppState): Metric[] {
       'cadre.kol',
       G.cadre,
       'Στελέχη κωλυόμενα',
-      (c) =>
-        cadreKeys(
-          c,
-          HK_K.map((x) => x[0]),
-        ),
+      (c) => cadreKeys(c, kolKeysOf(lists)),
       'Στελέχη στις στήλες κωλυομένων της ' + HKN + ' (υπηρεσία, ΕΥ, τιμωρημένοι…)',
     ),
   );
@@ -369,84 +359,11 @@ export function metricsOf(s: AppState): Metric[] {
       'cadre.apo',
       G.cadre,
       'Στελέχη απόντα',
-      (c) =>
-        cadreKeys(
-          c,
-          HK_A.map((x) => x[0]),
-        ),
+      (c) => cadreKeys(c, absKeysOf(lists)),
       'Στελέχη στις στήλες απόντων της ' + HKN + ' (άδειες, νοσοκομείο…)',
     ),
   );
-  // ---- Weapons (as the «Οπλισμός» page: today with the time, other days all the numbers of the day)
-  const wm = (c: VCtx, f: WeaponFilter) => keys(c.s.people.filter((p) => weaponMatch(f, p, winfo(c))));
-  const outs = (c: VCtx) => memo(c, 'wout', () => outPeople(armPpl(c), winfo(c)));
-  m.push(S('w.with', G.w, 'Δύναμη όπλων (σε δύναμη, με αριθμό όπλου)', (c) => wm(c, 'with')));
-  for (const t of listOf(lists, 'weaponTypes'))
-    m.push(
-      S('w.type:' + t, G.w, 'Δύναμη όπλων: ' + t, (c) =>
-        keys(c.s.people.filter((p) => weaponMatch('with', p, winfo(c)) && norm(p.wtype) === norm(t))),
-      ),
-    );
-  m.push(
-    S('w.type:', G.w, 'Δύναμη όπλων: χωρίς τύπο', (c) =>
-      keys(c.s.people.filter((p) => weaponMatch('with', p, winfo(c)) && !norm(p.wtype))),
-    ),
-  );
-  m.push(
-    S(
-      'w.in',
-      G.w,
-      'ΕΝΤΟΣ (στον οπλοβαστό)',
-      (c) => keys(c.s.people.filter((p) => p.active && weaponKey(p.weapon) && !isOut(winfo(c), p.id))),
-      'Με όπλο και όχι εκτός οπλοβαστού',
-    ),
-  );
-  m.push(
-    S(
-      'w.out',
-      G.w,
-      'ΕΚΤΟΣ (σύνολο)',
-      (c) => keys(outs(c)),
-      'Κινήσεις και ένοπλες υπηρεσίες, μία φορά ο καθένας, όπως η κεφαλίδα του Οπλισμού (και στελέχη σε ένοπλη υπηρεσία)',
-    ),
-  );
-  m.push(
-    S('w.out.man', G.w, 'ΕΚΤΟΣ με έξοδο όπλου (χειροκίνητη κίνηση)', (c) =>
-      keys(outs(c).filter((p) => outReasonOf(winfo(c), p.id) !== AUTO_KEY)),
-    ),
-  );
-  m.push(
-    S('w.out.duty', G.w, 'ΕΚΤΟΣ λόγω ένοπλης υπηρεσίας', (c) =>
-      keys(outs(c).filter((p) => outReasonOf(winfo(c), p.id) === AUTO_KEY)),
-    ),
-  );
-  for (const r of listOf(lists, 'weaponOut'))
-    m.push(
-      S('w.out.r:' + r, G.w, 'ΕΚΤΟΣ λόγω «' + r + '»', (c) =>
-        keys(outs(c).filter((p) => norm(outReasonOf(winfo(c), p.id)) === norm(r))),
-      ),
-    );
-  m.push(S('w.without', G.w, 'Χωρίς όπλο (ένοπλοι κατά Σ.Ι.)', (c) => wm(c, 'without')));
-  m.push(S('w.unarmed', G.w, 'Άοπλοι με όπλο', (c) => wm(c, 'unarmed')));
-  m.push(S('w.dup', G.w, 'Ίδιος αριθμός ή ίδια θέση', (c) => wm(c, 'dup')));
-  m.push(S('w.noseat', G.w, 'Χωρίς θέση στον οπλοβαστό', (c) => keys(c.s.people.filter(noSeat))));
-  m.push(S('w.return', G.w, 'Να παραδώσουν (εκτός δύναμης με όπλο)', (c) => wm(c, 'return')));
-  m.push(
-    N(
-      'w.moves.out',
-      G.w,
-      'Έξοδοι όπλων της μέρας',
-      (c) => movesOn(c.s.weaponLog, c.d).filter((x) => x.outDay === c.d).length,
-    ),
-  );
-  m.push(
-    N(
-      'w.moves.in',
-      G.w,
-      'Είσοδοι όπλων της μέρας',
-      (c) => movesOn(c.s.weaponLog, c.d).filter((x) => x.inDay === c.d).length,
-    ),
-  );
+  weaponMetrics(m, lists);
   // ---- ΗΚΑΙ totals (ΗΚΑΙ time, as the form): soldiers and cadres, and what is written by hand
   const col = (c: VCtx, k: string) => Object.values(hk(c).rank).reduce((a, r) => a + (r.c[k] || 0), 0);
   m.push(N('hk.total', G.hk, HKN + ': Δύναμη', (c) => hk(c).total, 'Στρατιώτες και στελέχη, όπως η ' + HKN));
@@ -468,6 +385,10 @@ export function metricsOf(s: AppState): Metric[] {
   for (const [k, short, long] of HK_K)
     if (k !== 'bl') m.push(N('hk.k:' + k, G.hk, HKN + ' κωλυόμενοι: ' + (long || short), (c) => col(c, k)));
   for (const [k, , long] of HK_A) m.push(N('hk.a:' + k, G.hk, HKN + ' απόντες: ' + long, (c) => col(c, k)));
+  for (const o of hkColsOf(lists)) {
+    const lbl = (o.grp === 'kol' ? ' κωλυόμενοι: ' : ' απόντες: ') + o.name + ' (δική σου στήλη)';
+    m.push(N((o.grp === 'kol' ? 'hk.k:' : 'hk.a:') + o.key, G.hk, HKN + lbl, (c) => col(c, o.key)));
+  }
   m.push(N('hk.a:ab', G.hk, HKN + ': Μισθοτροφοδοτηθέντες (με το χέρι)', (c) => col(c, 'ab')));
   for (const r of hkRowList(lists))
     m.push(N('hk.row:' + r, G.hk, HKN + ' γραμμή: ' + r + ' (δύναμη)', (c) => hk(c).rank[r]?.n || 0));
@@ -476,7 +397,7 @@ export function metricsOf(s: AppState): Metric[] {
     m.push(
       N('hk.rowa:' + r, G.hk, HKN + ' γραμμή: ' + r + ' (απόντες)', (c) => {
         const row = hk(c).rank[r];
-        return row ? HK_A.reduce((a, [k]) => a + (row.c[k] || 0), 0) : 0;
+        return row ? absKeysOf(lists).reduce((a, k) => a + (row.c[k] || 0), 0) : 0;
       }),
     );
   MET_CACHE.set(s.settings, m);

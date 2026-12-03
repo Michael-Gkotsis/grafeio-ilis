@@ -5,12 +5,13 @@
 //   the cadre sheet both draw it.
 // Covering test: test/screens-main.test.ts (part of the screen snapshots).
 import { GROUP_NAME, colShort, type CadreStatus } from '../../../../shared/cadre';
+import type { UserLists } from '../../../../shared/ranks';
 import { HK } from '../../../../shared/unit';
 import { Badge } from '../../../shared/ui';
 import { CADRE_TONE, absRange } from '../model/cadreAbs';
 
 /** The chip of a cadre status (or «Παρών» when there is none). */
-export const cadreStatusBadge = (st: CadreStatus | undefined) =>
+export const cadreStatusBadge = (st: CadreStatus | undefined, lists?: UserLists) =>
   st ? (
     <Badge
       tone={CADRE_TONE[st.group]}
@@ -21,7 +22,7 @@ export const cadreStatusBadge = (st: CadreStatus | undefined) =>
         ' · ' +
         (st.group === 'list'
           ? 'Δεν μετρά στην ' + HK()
-          : GROUP_NAME[st.group] + ' στην ' + HK() + ', στήλη «' + colShort(st.col) + '»')
+          : GROUP_NAME[st.group] + ' στην ' + HK() + ', στήλη «' + colShort(st.col, lists) + '»')
       }
     >
       {st.label} · {absRange(st.abs)}

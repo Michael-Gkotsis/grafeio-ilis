@@ -13,7 +13,7 @@ const onOff = (on: boolean) => <Badge tone={on ? 'ok' : undefined}>{on ? 'ανο
 
 /** The tab: the lead, the numbered steps and two notes. */
 export function orderTab(d: RulesModel, onTab: (tab: string) => void) {
-  const steps = fairSteps(d.r, d.st);
+  const steps = fairSteps(d.r, d.st, d.state.people);
   return (
     <div className="rl-tab">
       <p className="note">

@@ -15,7 +15,7 @@
 import type { ISODate } from '../lib/dates';
 import { normGreek } from '../lib/text';
 import { fullName } from '../model/person';
-import { PUN_KINDS, TYPES, type Status, type TypeKey } from '../model/status';
+import { ADIK_TYPES, ADIK_WORD, PUN_KINDS, TYPES, type Status, type TypeKey } from '../model/status';
 import type { AppState } from '../model/state';
 import { medNote, medNoteXl } from '../people/kinds';
 import { timeNames } from '../statuses/hours';
@@ -70,6 +70,10 @@ export function baseOf(kind: StatusKind, s: AppState, keys: string[]): Record<st
   return out;
 }
 const sameText = (a: string | undefined, b: string | undefined) => normGreek(a || '') === normGreek(b || '');
+/** The word of Άγνοια / Λιποταξία / Αδικαιολόγητη απουσία is the default text of the kind: the app does not store it. */
+const isAdikWord = (type: TypeKey, text: string) => ADIK_TYPES.includes(type) && sameText(text, ADIK_WORD[type]);
+/** What the app shows in the «Εισαγωγή» column when the record has no text of its own. */
+const shownKind = (cur: Status) => cur.kind || (ADIK_TYPES.includes(cur.type) ? ADIK_WORD[cur.type] : '');
 const appText = (x: Status) =>
   'έως ' +
   x.to.slice(8) +
@@ -189,7 +193,7 @@ export function diffStatuses(
     if (!cur) {
       const st: Omit<Status, 'id'> = { pid, type, from: c.from, to: c.to };
       if (c.noEnd && has('to')) st.open = true; // without a «έως» column it is not «no end»: it stays one day, as before
-      if (c.kind) st.kind = c.kind;
+      if (c.kind && !isAdikWord(type, c.kind)) st.kind = c.kind;
       if (c.note) st.note = c.note;
       if (c.fromTime) st.fromTime = c.fromTime;
       if (c.toTime) st.toTime = c.toTime;
@@ -220,7 +224,7 @@ export function diffStatuses(
       what.push(TYPES[type].label);
     }
     // the app writes capitals to the Excel: the same text as long as the letters match (ignoring case and accents)
-    if ((has('kind') || has('where')) && c.kind && !sameText(c.kind, cur.kind)) {
+    if ((has('kind') || has('where')) && c.kind && !sameText(c.kind, shownKind(cur))) {
       patch.kind = c.kind;
       what.push(c.kind);
     }

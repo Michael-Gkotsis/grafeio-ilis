@@ -6,8 +6,7 @@
 //   state, actions, focus, exception count.
 // Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts.
 import { useMemo } from 'react';
-import { dmy } from '../../../../shared/dates';
-import { frouraFile } from '../../../../shared/domain';
+import { frouraName } from '../../../../shared/fileNames';
 import { afWhyOf, pskOf, skipCount } from './guardView';
 import { useGuardActions } from './useGuardActions';
 import { useGuardBase } from './useGuardBase';
@@ -29,8 +28,8 @@ export function useGuard() {
   // Why «Αυτόματη συμπλήρωση» is grey (UX Μ5), the weekend of the day, the file name and the export of the day.
   const afWhy = afWhyOf(s.locked, people.length, b.empty.length);
   const psk = pskOf(date);
-  const fileName = frouraFile(state.settings, phase) + dmy(date).replace(/\//g, '-') + '.xlsx';
-  const exportX = () => ex('froura', date, 'η κατάσταση υπηρεσιών');
+  const fileName = frouraName(state.settings, phase, date);
+  const exportX = () => ex('froura', date, 'η κατάσταση υπηρεσιών', false, undefined, b.hpF.take());
   return { ...b, ...d, ...s, ...a, ...f, skipN, afWhy, psk, fileName, exportX };
 }
 

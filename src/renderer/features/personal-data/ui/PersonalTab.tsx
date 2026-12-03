@@ -5,7 +5,7 @@
 // Owner layer: renderer/features/personal-data. Why: moved verbatim from screens/personal.ts (Phase 5.3c); both sheets use it.
 // Covering test: test/personal.test.ts.
 import type { ChangeEvent, KeyboardEvent } from 'react';
-import { Select, type ValueEvent } from '../../../shared/ui';
+import { Button, DateField, GoLink, Select, type ValueEvent } from '../../../shared/ui';
 import {
   BLOOD_GROUPS,
   PFIELDS,
@@ -21,7 +21,148 @@ import { usePersonal, type Personal_, type PersonalWho } from '../model/usePerso
 export interface PersonalTabProps {
   who: PersonalWho;
   /** The person or the cadre member (mount with a key per person, so it starts again for each). */
-  rec: Personal & Extras;
+  rec: Personal & Extras & { religion?: string; eid?: string; eke?: { from?: string; to?: string } };
+}
+
+/** The link «Ρυθμίσεις › Λίστες › <name>» under a list field (one place for the text, before any hint that uses it). */
+const settingsListLink = (list: string, name: string) => (
+  <GoLink view="templates" params={{ tab: 'lists', list }}>
+    Ρυθμίσεις › Λίστες › {name}
+  </GoLink>
+);
+
+/** The religion, chosen from the list; saved at once. */
+function personalReligion(d: Personal_, who: PersonalWho) {
+  const { run, saved, setSaved, rel, setRel, religions, relOutside } = d;
+  const listLink = settingsListLink('religions', 'Θρησκεύματα');
+  return (
+    <div className="field" data-religion="">
+      <label className="field__label" htmlFor="pr-religion">
+        Θρήσκευμα
+      </label>
+      <Select
+        id="pr-religion"
+        className="ui-input"
+        value={rel}
+        onChange={async (e: ValueEvent) => {
+          const v = e.target.value;
+          setSaved(null);
+          setRel(v);
+          if (await run({ t: 'setPersonal', ...who, religion: v }, false)) setSaved('religion');
+        }}
+      >
+        <option value="">— (δεν έχει δηλωθεί)</option>
+        {religions.map((g) => (
+          <option key={g} value={g}>
+            {g}
+          </option>
+        ))}
+        {relOutside ? <option value={rel}>{rel}</option> : null}
+      </Select>
+      {saved === 'religion' ? (
+        <span className="field__help">Αποθηκεύτηκε</span>
+      ) : (
+        <span className="field__help">Η λίστα συμπληρώνεται στις {listLink}. Δεν επηρεάζει υπηρεσίες ή ΗΚΑΙ.</span>
+      )}
+    </div>
+  );
+}
+
+/** The specialty, chosen from the list; saved at once (Michael 24/11). */
+function personalEid(d: Personal_, who: PersonalWho) {
+  const { run, saved, setSaved, eid, setEid, eids, eidOutside } = d;
+  const listLink = settingsListLink('eids', 'Ειδικότητες');
+  return (
+    <div className="field" data-eid="">
+      <label className="field__label" htmlFor="pr-eid">
+        Ειδικότητα
+      </label>
+      <Select
+        id="pr-eid"
+        className="ui-input"
+        value={eid}
+        onChange={async (e: ValueEvent) => {
+          const v = e.target.value;
+          setSaved(null);
+          setEid(v);
+          if (await run({ t: 'setPersonal', ...who, eid: v }, false)) setSaved('eid');
+        }}
+      >
+        <option value="">— (δεν έχει δηλωθεί)</option>
+        {eids.map((g) => (
+          <option key={g} value={g}>
+            {g}
+          </option>
+        ))}
+        {eidOutside ? <option value={eid}>{eid}</option> : null}
+      </Select>
+      {saved === 'eid' ? (
+        <span className="field__help">Αποθηκεύτηκε</span>
+      ) : (
+        <span className="field__help">Η λίστα συμπληρώνεται στις {listLink}. Δεν επηρεάζει υπηρεσίες ή ΗΚΑΙ.</span>
+      )}
+    </div>
+  );
+}
+
+/** «Σε ΕΚΕ» of a soldier in unit mode; saved at once (Michael 24/11). Only a mark for the Έντυπα. */
+function personalEke(d: Personal_, rec: PersonalTabProps['rec']) {
+  const { saved, setEke } = d;
+  const eke = rec.eke;
+  return (
+    <div className="field" data-eke="">
+      <label className="ui-checkrow">
+        <input
+          type="checkbox"
+          className="ui-check"
+          checked={!!eke}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => (e.target.checked ? setEke(d.today) : setEke())}
+        />
+        Σε ΕΚΕ (εκπαίδευση ειδικότητας)
+      </label>
+      {eke && (
+        <div className="field-row">
+          <div className="field">
+            <label className="field__label" htmlFor="pr-eke-from">
+              Από
+            </label>
+            <DateField
+              id="pr-eke-from"
+              className="ui-input"
+              max={eke.to}
+              value={eke.from || ''}
+              onChange={(e: ValueEvent) => e.target.value && setEke(e.target.value, eke.to)}
+            />
+          </div>
+          <div className="field">
+            <label className="field__label" htmlFor="pr-eke-to">
+              Έως <small className="muted">(προαιρετικό)</small>
+            </label>
+            <DateField
+              id="pr-eke-to"
+              className="ui-input"
+              min={eke.from}
+              value={eke.to || ''}
+              onChange={(e: ValueEvent) => e.target.value && setEke(eke.from, e.target.value)}
+            />
+            {eke.to && eke.from && (
+              <Button variant="link" onClick={() => setEke(eke.from)}>
+                Χωρίς «Έως»
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+      {saved === 'eke' ? (
+        <span className="field__help">Αποθηκεύτηκε</span>
+      ) : (
+        <span className="field__help">
+          Μόνο για να ξέρουμε και να το βγάζεις στα Έντυπα. Δεν αλλάζει υπηρεσίες, έξοδο ή ΗΚΑΙ. Το «Έως» είναι
+          προαιρετικό (αν δεν το ξέρεις ακόμα).
+        </span>
+      )}
+    </div>
+  );
 }
 
 /** The IBAN, ΑΜΚΑ and ΑΦΜ fields, each with its warning or «Αποθηκεύτηκε». */
@@ -142,6 +283,9 @@ export function PersonalTab({ who, rec }: PersonalTabProps) {
     >
       {personalBasic(d)}
       {soldier && personalExtra(d, who)}
+      {personalEid(d, who)}
+      {d.eke && personalEke(d, rec)}
+      {personalReligion(d, who)}
       <p className="note" style={{ margin: 0 }}>
         {who.cid != null
           ? 'Γράφονται στο δικό τους Excel των στελεχών (Ρυθμίσεις › Αρχεία Excel › Στελέχη), στις στήλες IBAN, ΑΜΚΑ, ΑΦΜ που μπαίνουν μόνες τους στο τέλος του πίνακα. Δεν μπαίνουν σε εκτυπώσεις και δεν εμφανίζονται σε άλλη οθόνη.'

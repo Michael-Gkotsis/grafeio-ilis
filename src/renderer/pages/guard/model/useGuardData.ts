@@ -1,20 +1,19 @@
-// The numbers of the day on the «Υπηρεσίες» screen: the month counts, who is excluded, the sheet and «Γιατί αυτός;».
+// The numbers of the day on the «Υπηρεσίες» screen: the month counts, who is excluded and «Γιατί αυτός;».
 // Purpose: `useGuardData`, the memoised reads of the screen, each computed once per change of what it reads.
 // Does NOT: change anything or draw (ui/).
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); hook order is unchanged
-//   (month, excluded, ΕΠΟΠ hint, sheet, why).
+//   (month, excluded, ΕΠΟΠ hint, why).
 // Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts.
 import { useCallback, useMemo } from 'react';
 import type { Person } from '../../../../shared/domain';
 import { activePeople, monthTxt, whyAll } from '../../../../shared/rules';
-import { frouraSheet } from '../../../shared/lib/sheets/froura';
 import { excludedOn } from './guardView';
 import type { GuardBase } from './useGuardBase';
 import { useDutyMonth } from './useDutyMonth';
 
 /**
  * @param b the base hooks of the screen
- * @returns `mon` (month state), `st` (its stats), `people`, `excluded`, `epopHint`, `model` (sheet) and `why`
+ * @returns `mon` (month state), `st` (its stats), `people`, `excluded`, `epopHint` and `why`
  */
 export function useGuardData(b: GuardBase) {
   const { state, date } = b;
@@ -27,9 +26,8 @@ export function useGuardData(b: GuardBase) {
   );
   const epopHint = useCallback(
     (p: Person) => monthTxt(state, date, p),
-    [state.guards, state.dutyLog, state.settings, date],
+    [state.guards, state.dutyLog, state.settings, state.cadreList, state.cadreDuties, date],
   ); // eslint-disable-line react-hooks/exhaustive-deps
-  const model = useMemo(() => frouraSheet(state, date), [state, date]);
   // «Γιατί αυτός;» once per change, not on every render (e.g. while you type a reason in the «παρά τον κανόνα» window).
   const why = useMemo(
     () => whyAll(state, date),
@@ -45,7 +43,7 @@ export function useGuardData(b: GuardBase) {
       date,
     ],
   );
-  return { mon, st, people, excluded, epopHint, model, why };
+  return { mon, st, people, excluded, epopHint, why };
 }
 
 /** What {@link useGuardData} returns. */

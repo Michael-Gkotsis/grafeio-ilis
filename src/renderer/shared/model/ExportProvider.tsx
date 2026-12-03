@@ -33,7 +33,7 @@ function gateFoot(r: Runner, errs: Check[], close: (ok: boolean) => void) {
         onClick={async () => {
           const g = gate!;
           setGate(null);
-          g.resolve(await exec(g.kind, g.date, g.label, true, g.print, g.sigs));
+          g.resolve(await exec(g.kind, g.date, g.label, true, g.print, g.sigs, g.headId));
         }}
       >
         Το ξέρω, συνέχισε

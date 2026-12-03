@@ -1,0 +1,11 @@
+/*
+ * Aggregator of the co-located CSS of the entities layer.
+ *
+ * Purpose: one file that index.css imports into layer(entities), so no entity imports CSS itself.
+ * Does NOT: hold any rule. CSS is not imported from TSX because the CSS tests (test/support/css.ts) follow
+ *   @import from index.css and the SSR tests do not load CSS.
+ * Owner layer: renderer/entities.
+ * Why: the entities layer is filled one slice at a time (so far: doc-head).
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+@import url("./doc-head/ui/headPick.css");

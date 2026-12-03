@@ -8,9 +8,9 @@
 //   render.
 // Covering test: test/hkai-view.test.ts.
 import type { AppState, Cadre, HkaiManual, HkaiSettings, HkVehicle } from '../../../../shared/domain';
-import { HK_A, HK_K, HK_MANUAL, type hkaiCounts } from '../../../../shared/rules';
+import { HK_MANUAL, type hkaiCounts } from '../../../../shared/rules';
 import { dm } from '../../../../shared/dates';
-import { rankTxt } from '../../../../shared/ranks';
+import { absKeysOf, hkColLabel, hkColShortOf, kolKeysOf, rankTxt, type UserLists } from '../../../../shared/ranks';
 import { HK, hkRowLabel } from '../../../../shared/unit';
 
 /** The ΗΚΑΙ count of one day. */
@@ -44,9 +44,14 @@ export const VEHICLE_FIELDS: [keyof HkVehicle, string][] = [
   ['dmg', 'Λόγω βλάβης ή ατυχήματος'],
 ];
 
-/** The columns that have soldiers or cadre in them: [key, short name, full name], soldiers' columns first. */
-export function hkaiSources(h: HkaiDay) {
-  return [...HK_K, ...HK_A].filter(([k]) => h.cols[k].length || h.cadre[k]?.length);
+/**
+ * The columns that have soldiers or cadre in them: [key, short name, full name], the prevented ones first. The user's
+ * own columns (`lists.hkCols`, Michael 17/11) stand at the end of their group.
+ */
+export function hkaiSources(h: HkaiDay, lists?: UserLists) {
+  return [...kolKeysOf(lists), ...absKeysOf(lists)]
+    .map((k) => [k, hkColShortOf(k, lists), hkColLabel(k, lists)] as [string, string, string])
+    .filter(([k]) => h.cols[k]?.length || h.cadre[k]?.length);
 }
 
 /** The cadre of column `k`, in the order of the «Στελέχη» tab (`order`: id to position). */
@@ -103,8 +108,11 @@ export function officerNames(state: Pick<AppState, 'cadreList'>): string[] {
   return state.cadreList.filter((c) => c.active).map((c) => (rankTxt(c) + ' ' + c.last + ' ' + c.first).trim());
 }
 
-/** The vehicle line of the settings; the type defaults to `1/4 τόνων`. */
-export const vehicleOf = (cur: HkaiSettings): HkVehicle => ({ type: '1/4 τόνων', ...(cur.veh || {}) });
+/**
+ * The vehicle line of the settings; the type defaults to `1/4 τόνων`, or to empty when the section reads the vehicle
+ * register (`vehReg`): an empty type is then filled from the register.
+ */
+export const vehicleOf = (cur: HkaiSettings): HkVehicle => ({ type: cur.vehReg ? '' : '1/4 τόνων', ...(cur.veh || {}) });
 
 /** A number field: empty text is `undefined`, anything else a whole number >= 0 (bad text is 0). */
 export const parseCount = (v: string): number | undefined => (v.trim() === '' ? undefined : Math.max(0, +v || 0));

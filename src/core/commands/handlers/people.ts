@@ -11,13 +11,15 @@
 // Covering tests: test/new-soldier.test.ts, test/personal.test.ts, test/origin.test.ts, test/namesakes.test.ts,
 //   test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz.test.ts.
 import { HK } from '../../model/unit';
-import { dm } from '../../lib/dates';
+import { dm, dmy } from '../../lib/dates';
+import { upper } from '../../lib/text';
 import { OUT_NOTE, shortName, type Person } from '../../model/person';
 import { KIND_NAME, type DutyKind } from '../../model/duty';
 import type { AppState, Baseline } from '../../model/state';
 import type { Cadre } from '../../model/cadreRecord';
-import { rankTxt, withOrigin } from '../../people/ranks';
+import { itemName, rankTxt, withOrigin } from '../../people/ranks';
 import { normExtra, normPersonal, XKEYS } from '../../people/personal';
+import { cleanEke, ekeWhy } from '../../people/unitMode';
 import type { CommandOf, Ctx, SeatMap, Result } from '../types';
 import { rememberChoices, makePerson } from '../personShape';
 import { setGuard } from '../guards';
@@ -31,6 +33,10 @@ export function handleUpdatePerson(s: AppState, c: CommandOf<'updatePerson'>, ct
   const mx = Math.floor(Number(person.monthMax));
   if (mx > 0) person.monthMax = mx;
   else delete person.monthMax;
+  // own limit of duties (Michael, 24/11): an integer from 1, otherwise the general limit of the rules applies
+  const dx = Math.floor(Number(person.dutyMax));
+  if (dx >= 1) person.dutyMax = dx;
+  else delete person.dutyMax;
   // out of strength from the card (4/11): the note becomes «Εκτός δύναμης: <reason>», like those who came from the
   // ΕΚΤΟΣ ΔΥΝΑΜΗΣ sheet, so that it is written in the ΕΚΤΟΣ ΔΥΝΑΜΗΣ sheet and does not return to strength with the next
   // roster import (mergeRow). Back in strength: only the word goes, the reason stays in the note.
@@ -38,6 +44,17 @@ export function handleUpdatePerson(s: AppState, c: CommandOf<'updatePerson'>, ct
   if (old.active && !person.active && !nt.startsWith(OUT_NOTE)) person.notes = OUT_NOTE + (nt ? ': ' + nt : '');
   else if (!old.active && person.active && nt.startsWith(OUT_NOTE))
     person.notes = nt.slice(OUT_NOTE.length).replace(/^[:\s]+/, '');
+  // «Ήρθε από» in capitals; the date of entry only when valid (unit mode)
+  const came = upper((person.came || '').replace(/\s+/g, ' ').trim());
+  if (came) person.came = came;
+  else delete person.came;
+  person.sub = (person.sub || '').replace(/\s+/g, ' ').trim();
+  if (!person.sub) delete person.sub;
+  if (person.inOn && !/^\d{4}-\d{2}-\d{2}$/.test(person.inOn)) delete person.inOn;
+  // the strength moves change only through their own commands; 9 months of service or nothing (12)
+  if (old.moves) person.moves = old.moves;
+  else delete person.moves;
+  if (person.serve !== 9) delete person.serve;
   let next: AppState = {
     ...s,
     people: s.people.map((p) => (p.id === person.id ? person : p)),
@@ -68,8 +85,8 @@ export function handleUpdatePerson(s: AppState, c: CommandOf<'updatePerson'>, ct
   return { state: next, text, files: gone.length ? ['Υπηρεσίες', 'Έλεγχος υπηρεσιών'] : [] };
 }
 /** Handler of the command `addPerson`. */
-export function handleAddPerson(s: AppState, c: CommandOf<'addPerson'>): Result {
-  const p = makePerson(s, c.person);
+export function handleAddPerson(s: AppState, c: CommandOf<'addPerson'>, ctx: Ctx): Result {
+  const p = makePerson(s, c.person, ctx.today);
   return {
     state: { ...s, people: [...s.people, p], settings: rememberChoices(s.settings, p) },
     text: 'Νέος στρατιώτης: ' + (rankTxt(p) ? rankTxt(p) + ' ' : '') + p.last + ' ' + p.first,
@@ -77,7 +94,7 @@ export function handleAddPerson(s: AppState, c: CommandOf<'addPerson'>): Result 
   };
 }
 /** Handler of the command `addPeople`. */
-export function handleAddPeople(s: AppState, c: CommandOf<'addPeople'>): Result {
+export function handleAddPeople(s: AppState, c: CommandOf<'addPeople'>, ctx: Ctx): Result {
   // Quick add (Νέα ΕΣΣΟ): all together, one undo and one entry in the Δυναμολόγιο; if one does not go in, none does
   if (!c.people.length) throw new Error('Δεν έγραψες κανέναν στρατιώτη');
   let st = s;
@@ -85,7 +102,7 @@ export function handleAddPeople(s: AppState, c: CommandOf<'addPeople'>): Result 
   c.people.forEach((x, i) => {
     let p: Person;
     try {
-      p = makePerson(st, x);
+      p = makePerson(st, x, ctx.today);
     } catch (e) {
       throw new Error('Γραμμή ' + (i + 1) + ': ' + (e instanceof Error ? e.message : String(e)));
     }
@@ -172,10 +189,20 @@ export function handleSetPersonal(s: AppState, c: CommandOf<'setPersonal'>): Res
       if (v) q[k] = v;
       else delete q[k];
     }
+    if (c.religion !== undefined) {
+      const v = itemName(c.religion, 'religions');
+      if (v) q.religion = v;
+      else delete q.religion;
+    }
+    if (c.eid !== undefined) {
+      const v = itemName(c.eid, 'eids');
+      if (v) q.eid = v;
+      else delete q.eid;
+    }
     return q;
   };
   const same = (a: Person | Cadre, b: Person | Cadre) =>
-    keys.every((k) => a[k] === b[k]) && XKEYS.every((k) => (a as Person)[k] === (b as Person)[k]);
+    keys.every((k) => a[k] === b[k]) && a.religion === b.religion && a.eid === b.eid && XKEYS.every((k) => (a as Person)[k] === (b as Person)[k]);
   if (c.cid) {
     const o = s.cadreList.find((x) => x.id === c.cid);
     if (!o) throw new Error('Δεν βρέθηκε το στέλεχος');
@@ -202,6 +229,20 @@ export function handleSetPersonal(s: AppState, c: CommandOf<'setPersonal'>): Res
     text: 'Έξτρα στοιχεία: ' + shortName(o),
     files: [],
   };
+}
+/** Handler of the command `setEke`: sets or clears the «Σε ΕΚΕ» period of a soldier (Michael 24/11). */
+export function handleSetEke(s: AppState, c: CommandOf<'setEke'>, _ctx: Ctx, pm: SeatMap): Result {
+  const p = pm.get(c.pid);
+  if (!p) throw new Error('Δεν βρέθηκε το άτομο');
+  const why = ekeWhy(c.from, c.to);
+  if (why) throw new Error(why);
+  const e = cleanEke(c.from, c.to);
+  if (e?.from === p.eke?.from && e?.to === p.eke?.to) return { state: s, text: '', files: [] };
+  const q: Person = { ...p };
+  if (e) q.eke = e;
+  else delete q.eke;
+  const when = e ? [e.from && 'από ' + dmy(e.from), e.to && 'έως ' + dmy(e.to)].filter(Boolean).join(' ') : 'βγήκε από ΕΚΕ';
+  return { state: { ...s, people: s.people.map((x) => (x === p ? q : x)) }, text: 'ΕΚΕ ' + shortName(p) + ': ' + when, files: [] };
 }
 /** Handler of the command `setPersonMove`. */
 export function handleSetPersonMove(s: AppState, c: CommandOf<'setPersonMove'>, _ctx: Ctx, pm: SeatMap): Result {

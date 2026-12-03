@@ -13,26 +13,31 @@ import type { Esso } from '../esso';
 import type { RawSheet } from '../roster';
 import type { Sig } from '../sigs';
 import type { ImerReq } from '../imer';
+import type { ImagesApi } from './images';
+import type { FormInfo, TplApi } from './tpl';
+import type { CmdResult, Fail } from './results';
+
 import type { HdDoc } from '../hd';
-import type { Block, Layout, LayoutForm, LayoutSheet } from '../layout';
+import type { Block } from '../layout';
+import type { FormPv, FormPvReq, LayoutPv, LayoutReq } from './layout';
 import type { BuildOpts, BuiltOut, RepCell, RepKind, Report, RepTpl } from '../reports';
 import type {
   FormBinding,
   FormKind,
-  HkaiMap,
   ListKind,
   PlanLine,
   SourceBinding,
   StatusKind,
   TableHit,
 } from '../sources';
-export type { ExportKind };
+export type { ExportKind, FormInfo, CmdResult, Fail };
 // print: print preview instead of Excel · sigs: signatures for this export only (Settings › Signatures: permanent)
 export interface ExportOpts {
   open?: boolean;
   ack?: boolean;
   print?: boolean;
   sigs?: Sig[];
+  headId?: string; // document header for this export only (Ρυθμίσεις › Επικεφαλίδες εγγράφων: the default)
 }
 // Folder choice in Settings: the general one, the one of a single form, or the one for the new Excel files of a kind
 export type DirTarget = 'output' | { form: FormKind } | { kind: ListKind };
@@ -56,11 +61,6 @@ export interface TemplateInfo {
   ok: boolean;
   custom: boolean;
 }
-// After every action main sends only the changed parts of the state (changes) and the new audit rows (newAudit); the
-// whole audit only when an old row changed (undo). A year of state is over 400 KB: it must not travel on every click.
-export type CmdResult =
-  | { ok: true; changes: Partial<AppState>; newAudit: AuditEntry[]; audit?: AuditEntry[]; text: string }
-  | { ok: false; error: string };
 export type ExportResult =
   | { ok: true; file: string; warnings: string[] }
   | { ok: false; error: string; checks?: Check[]; needAck?: boolean; locked?: boolean };
@@ -167,7 +167,6 @@ export interface SourceBook {
   hits: TableHit[];
   binding?: SourceBinding;
 } // binding: the mapping as it is now in the file
-export type Fail = { ok: false; error: string; locked?: boolean };
 // State of each kind: file found, changed outside the app, write pending (e.g. it was open)
 export interface SourceStatus {
   kind: ListKind;
@@ -182,6 +181,8 @@ export interface SourceStatus {
   hold?: string; // does not write by itself until a new read or «Ενημέρωση Excel» (and why)
   month?: string; // duty check: the month of the sheet
   remap?: string; // neither reads nor writes by itself: the columns are not found with certainty (and why)
+  rosterNeeds?: number; // personnel: the file has cadre, ranks or ΙΛΗ that the app's own roster reader does not know («Αντιστοίχιση…»)
+  dutyNeeds?: number; // duty check of another unit: codes the app does not know yet («Αντιστοίχιση…»)
 }
 export interface WritePreview {
   ok: true;
@@ -195,15 +196,6 @@ export interface WritePreview {
   warn?: string[];
   tidy?: string[];
 } // tidy: formatting that is missing (title, choice lists)
-export interface FormInfo {
-  ok: true;
-  file: string;
-  custom: boolean;
-  sheets: string[];
-  sheet: string;
-  sheet2?: string;
-  hkai?: { map: HkaiMap; found: number; total: number; missing: string[] };
-}
 export interface FormOut {
   form: FormKind;
   date: string;
@@ -237,8 +229,12 @@ export interface EssoStart {
   archiveRoot: string;
   newDir?: string;
   roster?: string;
+  rosterName?: string; // file name of the new empty Δυναμολόγιο (optional)
   unit?: Pick<Settings, 'unitKind' | 'unit' | 'unitName'>;
 }
+// «Νέο αρχείο…»: sheet: the sheet created; inRoster: it went into the Δυναμολόγιο as a sheet; found: Δυναμολόγιο had
+// such a table; sheets: the sheets that went together into the new Δυναμολόγιο
+export type NewFile = { ok: true; file: string; sheet: string; inRoster?: boolean; found?: boolean; sheets?: string[] };
 export type EssoResult = { ok: true; archive: string; dir: string; files: string[]; warnings: string[] } | Fail;
 
 // Forms: a template as the app found it (sheets, header row, columns, {TAGS})
@@ -260,23 +256,14 @@ export interface RepPreview {
   pages: number;
   counts?: { shown: number; total: number }[];
 }
-// Positions on the paper: the form as it will come out (with the layout/sigs positions if given), or one of the Έντυπα
-export type LayoutReq =
-  | { form: LayoutForm; date: ISODate; sigs?: Sig[]; layout?: Layout }
-  | { report: Report; file?: string; build?: BuildOpts; ids: (number | string)[]; date: ISODate };
-export interface LayoutPv {
-  css: string;
-  sheets: (LayoutSheet & { html: string; pages: number })[];
-  warnings: string[];
-}
-export type { Block };
+export type { Block, FormPv, FormPvReq, LayoutPv, LayoutReq };
 export interface TplFile {
   exists: boolean;
   mtime: number;
 }
 // Draft of a form for the preview: from a template file, or from the options of «Φτιάξ' το εδώ» (no file yet)
 export type RepSource = { file: string } | { build: BuildOpts };
-export interface Api {
+export interface Api extends ImagesApi, TplApi {
   boot(): Promise<Boot>;
   run(cmd: Command): Promise<CmdResult>;
   undo(id?: number): Promise<CmdResult>; // id: undoes only if that is still the last action
@@ -284,16 +271,26 @@ export interface Api {
   // the day changed with the app open: expiries, the day's backup, and whatever main changed without a UI command
   dayCheck(): Promise<CmdResult>;
   exportFile(kind: ExportKind, date: ISODate, opts?: ExportOpts): Promise<ExportResult>;
-  // sigs: signatures for this one time only (otherwise Settings › Signatures)
-  exportLists(date: ISODate, sigs?: Sig[]): Promise<ExportResult>; // Δυναμολόγιο: a sheet per filter (rosterLists.ts)
+  // sigs, headId: signatures and document header for this one time only (otherwise Settings)
+  exportLists(date: ISODate, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Δυναμολόγιο: a sheet per filter (rosterLists.ts)
   // Ημερήσια Διαταγή: Word (your own template or the built-in one) or print without Word
-  exportHd(req: { date: ISODate; doc: HdDoc; print?: boolean; sigs?: Sig[] }): Promise<ExportResult>;
+  exportHd(req: { date: ISODate; doc: HdDoc; print?: boolean; sigs?: Sig[]; headId?: string }): Promise<ExportResult>;
   // your own Word template with {…} tags
   pickHdTpl(): Promise<{ ok: true; file: string; name: string } | { ok: false; error: string } | null>;
-  exportImer(req: ImerReq, print?: boolean, sigs?: Sig[]): Promise<ExportResult>; // Ημερολόγιο κωλυομένων
-  exportRoster(date: ISODate, print?: boolean, sigs?: Sig[]): Promise<ExportResult>; // total Δυναμολόγιο, ΗΚΑΙ header
-  exportWeapons(date: ISODate, print?: boolean, sigs?: Sig[]): Promise<ExportResult>; // Οπλισμός (weapons.ts)
-  exportCadre(date: ISODate, sigs?: Sig[]): Promise<ExportResult>; // Στελέχη: cadre, statuses, out of strength
+  exportImer(req: ImerReq, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Ημερολόγιο κωλυομένων
+  exportRoster(date: ISODate, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // total Δυναμολόγιο, ΗΚΑΙ header
+  exportWeapons(date: ISODate, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Οπλισμός (weapons.ts)
+  exportCadre(date: ISODate, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Στελέχη: cadre, statuses, out of strength
+  exportCadreLeave(year: number, cid?: string, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Άδειες και απαλλαγές στελεχών: a new Excel (balances of all, and the sheet of the member), opens when written
+  exportCadreDuty(ym: string, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Υπηρεσίες στελεχών: a new Excel for the month ym (YYYY-MM), sheets per person and per day; print: print preview
+  exportAssets(
+    print?: boolean,
+    view?: { cat?: string; filter?: string; q?: string; kind?: 'weapon' | 'material'; keys?: string[] },
+    sigs?: Sig[],
+    headId?: string,
+  ): Promise<ExportResult>; // Μητρώο οπλισμού και υλικού: a new Excel («ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ») with what the screen shows; print: print preview
+  exportVehicles(print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Οχήματα: a new Excel («ΚΑΤΑΣΤΑΣΗ ΟΧΗΜΑΤΩΝ»), a sheet per category, ΚΑΥΣΙΜΑ and ΣΥΝΤΗΡΗΣΕΙΣ; print: print preview
+  exportCadrePlan(ym: string, print?: boolean, filter?: string, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Πρόγραμμα αδειών στελεχών: a new Excel for the month ym (YYYY-MM); print: print preview instead of Excel
   pickRoster(): Promise<ImportPreview | { ok: false; error: string } | null>;
   applyRoster(token: string, deactivateMissing: boolean): Promise<CmdResult>;
   backup(): Promise<{ ok: boolean; file?: string; error?: string }>;
@@ -322,6 +319,8 @@ export interface Api {
   importBackup(): Promise<{ ok: boolean; error?: string; name?: string } | null>;
   srcPick(kind: ListKind | null): Promise<SourceBook | Fail | null>;
   srcRead(kind: ListKind): Promise<SourceBook | Fail>;
+  // the weapons file of another unit (an .xls through the converter), with the formulas of each sheet: read only
+  wpnPick(): Promise<SourceBook | Fail | null>;
   srcSave(kind: ListKind, b: SourceBinding | null): Promise<CmdResult>;
   // keepApp: records changed on both sides where the app's value is kept (written to Excel afterwards)
   srcImport(
@@ -337,12 +336,8 @@ export interface Api {
   srcPeople(b: SourceBinding): Promise<ImportPreview | Fail>;
   srcPlan(kind: ListKind): Promise<WritePreview | Fail>;
   srcWrite(kind: ListKind): Promise<{ ok: true; text: string; file: string } | Fail>;
-  // sheet: the sheet created; inRoster: it went into the Δυναμολόγιο as a sheet; found: Δυναμολόγιο had such a table
-  srcNewFile(
-    kind: ListKind,
-  ): Promise<
-    { ok: true; file: string; sheet: string; inRoster?: boolean; found?: boolean; sheets?: string[] } | Fail | null
-  >; // sheets: the sheets that went together into the new Δυναμολόγιο
+  // name: own file name (optional, else the default)
+  srcNewFile(kind: ListKind, name?: string): Promise<NewFile | Fail | null>;
   srcStatus(): Promise<{ sources: SourceStatus[]; forms: FormOut[] }>;
   onSources(cb: (st: { sources: SourceStatus[]; forms: FormOut[] }) => void): () => void;
   onBusy(cb: (b: ExcelBusy) => void): () => void;
@@ -376,6 +371,7 @@ export interface Api {
     opts?: { sample?: number },
   ): Promise<RepPreview | Fail>;
   layoutPreview(q: LayoutReq): Promise<LayoutPv | Fail>;
+  formPreview(q: FormPvReq): Promise<FormPv | Fail>; // the same file as the export, as pages (the preview on the screen)
   // out 'sheet': writes a sheet into the Δυναμολόγιο/another Excel; confirm: same-name sheets the form did not make
   repRun(
     r: Report,
@@ -384,7 +380,7 @@ export interface Api {
     date: ISODate,
     print?: boolean,
     force?: boolean,
-    opts?: { quiet?: boolean; again?: boolean },
+    opts?: { quiet?: boolean; again?: boolean; headId?: string },
   ): Promise<RepRunResult>;
   repHist(id: string): Promise<RepHistEntry[]>; // history of versions: the last 10, newest first
   repTimes(id: string): Promise<Record<string, number>>; // random picks: times each came out in this ΕΣΣΟ

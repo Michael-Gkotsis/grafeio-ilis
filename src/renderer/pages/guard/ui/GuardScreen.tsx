@@ -26,16 +26,17 @@ import { WhoDoes } from './WhoDoes';
 
 // The Excel tab of a narrow screen: the sheet with the export, print and signature buttons.
 function excelTab(G: Guard) {
-  const { date, xb, exportX } = G;
+  const { date, xb, exportX, hpF } = G;
   return (
     <div className="guard__xl">
       {sheet(G)}
       <div className="toolbar" style={{ marginTop: '10px' }}>
+        {hpF.node}
         <Button disabled={!!xb} onClick={exportX}>
           {xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}
         </Button>
-        <PrintButton kind="froura" date={date} label="η κατάσταση υπηρεσιών" variant="outline" />
-        <SigsButton kind="froura" date={date} label="η κατάσταση υπηρεσιών" />
+        <PrintButton kind="froura" date={date} label="η κατάσταση υπηρεσιών" variant="outline" take={hpF.take} />
+        <SigsButton kind="froura" date={date} label="η κατάσταση υπηρεσιών" headId={hpF.headId} take={hpF.take} />
       </div>
       <TemplateNote ids={['froura', 'check']} />
     </div>
@@ -63,7 +64,7 @@ function content(G: Guard, cur: string) {
 export function GuardScreen() {
   const G = useGuard();
   const { state, today, date, setDate, tab, setTab, mobile, empty, skipN } = G;
-  const { rules, setRules, setFixedOpen, fixedOpen, addOpen, setAddOpen } = G;
+  const { rules, setRules, setFixedOpen, fixedOpen, addOpen, setAddOpen, fr } = G;
   const tabs = guardTabs(empty.length, skipN, mobile);
   const cur = !mobile && tab === 'xl' ? 'posts' : tab;
   return (
@@ -88,12 +89,13 @@ export function GuardScreen() {
           onTab={setTab}
           onFixed={() => {
             setTab('posts');
-            setFixedOpen(true);
+            setFixedOpen('ly');
           }}
         />
       )}
-      {fixedOpen && <FixedDialog onClose={() => setFixedOpen(false)} />}
+      {fixedOpen && <FixedDialog block={fixedOpen} onClose={() => setFixedOpen(false)} />}
       {addOpen && <AddBlockDialog onClose={() => setAddOpen(false)} />}
+      {fr.dialog}
       {forceDialog(G)}
     </div>
   );

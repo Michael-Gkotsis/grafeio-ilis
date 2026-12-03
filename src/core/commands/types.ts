@@ -20,7 +20,8 @@ import type { Person } from '../model/person';
 import type { BlockDef, DutyKind, Phase } from '../model/duty';
 import type { ShiftDef } from '../model/shifts';
 import type { AppState, Baseline } from '../model/state';
-import type { Cadre, CadreAbs } from '../model/cadreRecord';
+import type { Asset, AssetHolder } from '../model/assets';
+import type { Cadre, CadreAbs, CadreDuty, CadreDutyPerson, CadreGrant } from '../model/cadreRecord';
 import type { PersonRequest, WeaponMove } from '../model/records';
 import type { HkaiManual } from '../model/hkaiSettings';
 import type { Settings } from '../model/settings';
@@ -29,6 +30,10 @@ import type { AbsNew } from '../excel-in/cadreAbsRead';
 import type { CadreNew } from '../excel-in/cadreRead';
 import type { StatusCmd } from '../duty/planChange';
 import type { HkRowDef } from '../model/lists';
+import type { HkColInput } from '../people/hkCols';
+import type { TplProfile } from '../model/tplStore';
+import type { TplCreate } from '../excel-in/tplMap';
+import type { WeaponApply } from '../excel-in/weaponUnitPlan';
 
 /**
  * Every user action, as data. `t` is the type; the other fields are its arguments. Frozen: the IPC messages and the
@@ -54,6 +59,50 @@ export type Command =
   // id: change · replace: cuts those that fall on the same days
   | { t: 'addCadreAbs'; abs: Omit<CadreAbs, 'id'> & { id?: string }; replace?: boolean }
   | { t: 'deleteCadreAbs'; id: string }
+  // Cadre leave (core/cadre/balance.ts): extra days, balance from last year, opening exemptions; id: change
+  | { t: 'saveCadreGrant'; grant: Omit<CadreGrant, 'id'> & { id?: string } }
+  | { t: 'deleteCadreGrant'; id: string }
+  // Leave plan (core/cadre/plan.ts): «Δεν θέλει υπηρεσία» (NOT a status), and clearing statuses and those in a range
+  | { t: 'setCadreNoDuty'; cid: string; from: ISODate; to: ISODate; note?: string }
+  | { t: 'deleteCadreNoDuty'; id: string }
+  | { t: 'clearCadrePlan'; cid: string; from: ISODate; to: ISODate }
+  // Duties of the cadre (core/cadre/duty*.ts): one (with id: a change), many at once (auto-fill: adds and deletes), options per member (null: clear)
+  | { t: 'saveCadreDuty'; duty: Omit<CadreDuty, 'id'> & { id?: string } }
+  | { t: 'deleteCadreDuty'; id: string }
+  | { t: 'setCadreDuties'; add: Omit<CadreDuty, 'id'>[]; del: string[]; text: string; seats?: { date: ISODate; k: string; cid: string }[] }
+  | { t: 'setCadreDutyOf'; cid: string; person: CadreDutyPerson | null }
+  // Register of weapons and material (core/assets): id = a real record, or base = the virtual row (from the people list) that becomes a record with the first change
+  | {
+      t: 'saveAsset';
+      asset: Omit<Asset, 'id'> & { id?: string };
+      date: ISODate;
+      /** The type written in the form («+ Νέος τύπος…») also joins the types of the category. */
+      addType?: boolean;
+      /** From the form «Αλλαγή»: the type, rack and seat of a main weapon are written in the people list too. */
+      syncPrimary?: boolean;
+    }
+  | {
+      t: 'assetBulk';
+      items: { id: string; base?: Asset }[];
+      op:
+        | { k: 'holder'; holder: AssetHolder | null }
+        | { k: 'maint'; note?: string }
+        | { k: 'state'; state: 'ok' | 'repair' | 'writeoff' | 'immobile'; why?: string };
+      date: ISODate;
+    }
+  | { t: 'assetMaint'; id: string; base?: Asset; date: ISODate; note?: string; km?: number }
+  | { t: 'assetState'; id: string; base?: Asset; state: 'ok' | 'repair' | 'writeoff' | 'immobile'; why?: string; date: ISODate }
+  // Vehicles (core/assets/vehicles.ts): fuel (litres + km), kilometres, driver
+  | { t: 'assetFuel'; id: string; base?: Asset; date: ISODate; litres: number; km?: number }
+  | { t: 'assetKm'; id: string; base?: Asset; date: ISODate; km: number }
+  | { t: 'assetDriver'; id: string; base?: Asset; date: ISODate; driver: Asset['driver'] | null }
+  | { t: 'assetHolder'; id: string; base?: Asset; holder: AssetHolder | null; date: ISODate }
+  | { t: 'assetGone'; id: string; base?: Asset; why?: string; date: ISODate }
+  | { t: 'deleteAsset'; id: string }
+  // Settings of the register: renames a type of a category; it changes the type of every record (and main weapon) that has it, one undo
+  | { t: 'renameAssetType'; cat: string; from: string; to: string }
+  // The weapons file of another unit (core/excel-in/weaponUnit*.ts): main weapon into the people list and new records of the register, only what does not exist yet
+  | { t: 'importWeapons'; apply: WeaponApply; source: string; date: ISODate }
   // From their own Excel (3/11): new cadre and changes of data (with the same rules as the card), and statuses
   | { t: 'importCadres'; adds: CadreNew[]; updates: { id: string; patch: Partial<Cadre> }[]; source: string }
   | { t: 'importCadreAbs'; adds: AbsNew[]; updates: { id: string; note: string }[]; deletes: string[]; source: string }
@@ -86,7 +135,8 @@ export type Command =
   | { t: 'approvePun'; id: string }
   // cid: cadre member (gets a pid when he first enters a post)
   | { t: 'assign'; date: ISODate; k: string; pid: number | null; force?: string; move?: string; cid?: string }
-  | { t: 'autofill'; date: ISODate }
+  // rooms: only these rooms, only for this fill (Michael, 13/11)
+  | { t: 'autofill'; date: ISODate; rooms?: number[] }
   | { t: 'clearDay'; date: ISODate }
   | { t: 'setRules'; rules: Rules; text: string }
   // v: off = does not do it (sergeant), on = explicitly does it (even against Σ.Ι./post), clear = whatever Σ.Ι. and
@@ -111,9 +161,15 @@ export type Command =
   | { t: 'setSettings'; settings: Partial<Settings>; text: string }
   // ΗΚΑΙ rows you added: the cadre with a rank that a row collects go to it (and leave when it is deleted)
   | { t: 'setHkRows'; rows: HkRowDef[]; names?: Record<string, string>; text: string }
+  // the unit's own ΗΚΑΙ columns (people/hkCols.ts): the whole list; no key = new, whatever is missing is deleted (and what used it goes back to the default)
+  | { t: 'setHkCols'; cols: HkColInput[] }
+  // the profile of the unit's own file (settings.tplProfiles, replaces the same id) and what the user made with «Δημιουργία»: a new ΗΚΑΙ row (lists.hkRows), a new leave kind with its column (lists.leaveKinds). One undo.
+  | { t: 'adaptTpl'; profile: TplProfile; create?: TplCreate[]; text: string }
   | { t: 'printed'; date: ISODate; at: string; files: string[] }
   | { t: 'importPeople'; rows: ImportRow[]; source: string; deactivateMissing: boolean }
   | { t: 'updatePerson'; person: Person }
+  // rename a «Λόχος / Ίλη» in the list and in the soldiers (unit mode)
+  | { t: 'renameSub'; from: string; to: string }
   | { t: 'addPerson'; person: NewPerson }
   | { t: 'addPeople'; people: NewPerson[] }
   | { t: 'setBaseline'; pid: number; baseline: Baseline }
@@ -138,6 +194,10 @@ export type Command =
       off?: boolean;
       shift?: ShiftDef | null;
       armWeapon?: 'own' | 'post';
+      hkCol?: string;
+      who?: 'cadre' | 'soldiers';
+      cadreGroup?: string;
+      cadreAs?: string;
     }
   // nums/per (Michael, 4/11): numbers and people per number; the old n = nums. armed/hidden/armWeapon change from here
   // too (not in Λ/Υ-Δ/Υ)
@@ -156,10 +216,14 @@ export type Command =
       shift?: ShiftDef | null;
       armed?: boolean;
       hidden?: boolean;
+      hkCol?: string;
       armWeapon?: 'own' | 'post';
+      who?: 'cadre' | 'soldiers';
+      cadreGroup?: string;
+      cadreAs?: string;
     }
-  | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon'>> }
-  | { t: 'autofillRange'; dates: ISODate[] }
+  | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon' | 'keep'>> }
+  | { t: 'autofillRange'; dates: ISODate[]; rooms?: number[] }
   | { t: 'swapPosts'; date: ISODate; a: string; b: string; force?: string }
   | {
       t: 'importRecords';
@@ -178,6 +242,14 @@ export type Command =
   | { t: 'importCaps'; changes: { pid: number; kind: CapKey; reason: string | null }[]; source: string }
   | { t: 'importDuties'; days: Record<ISODate, DutyCell[]>; source: string }
   | { t: 'expire' }
+  // Strength moves (unit mode): leaves (why: Μετάθεση, Απόσπαση, Απόλυση…) or re-enters the strength on day `on` (may be
+  // in the future); back = when he returns
+  | { t: 'addMove'; pid: number; dir: 'out' | 'in'; why?: string; where?: string; on: ISODate; back?: ISODate }
+  | { t: 'cancelMove'; pid: number; id: string }
+  // Discharge of an ΕΣΣΟ: those of `pids` (of ΕΣΣΟ `esso`) leave together on day `on` with reason ΑΠΟΛΥΣΗ, one undo
+  | { t: 'dischargeEsso'; esso: string; on: ISODate; pids: number[] }
+  // every day: the planned moves whose day has come
+  | { t: 'applyMoves' }
   | { t: 'extendOpen' }
   | { t: 'setNightTraining'; date: ISODate; on: boolean }
   // Outing/return hours and morning training per weekday (Michael, 24/10): week[getDay] = what changes
@@ -210,7 +282,11 @@ export type Command =
       email?: string;
       relEmail?: string;
       blood?: string;
-    } // IBAN/ΑΜΚΑ/ΑΦΜ from the card (soldier or cadre); e-mail, relative's e-mail, blood group for soldiers only
+      religion?: string;
+      eid?: string;
+    } // specialty (soldier or cadre, Michael 24/11); religion (soldier or cadre, Michael 18/11); IBAN/ΑΜΚΑ/ΑΦΜ from the card (soldier or cadre); e-mail, relative's e-mail, blood group for soldiers only
+  // «Σε ΕΚΕ», training for a specialty (Michael 24/11, unit mode): the soldier's period as typed (replaces the old one); without from and to = out of ΕΚΕ
+  | { t: 'setEke'; pid: number; from?: ISODate; to?: ISODate }
   // Weapons out and in from the armory (Michael, 18/10). Time ΩΩ:ΛΛ (the form puts the current one). Entry without
   // reason: the entry reason of each exit from the list (ΕΚΠ → ΛΗΞ ΕΚΠ)
   | { t: 'weaponOut'; pids: number[]; reason: string; day: ISODate; time: string; note?: string }

@@ -9,12 +9,12 @@
 // Why: leaves, rules and the Excel readers all need these lists, so they sit below rules.ts. The old src/shared/ranks.ts
 //   was one file; it is now ranks.ts + hkRows.ts + kinds.ts (the shim re-exports all three).
 // Covering tests: test/lists.test.ts, test/origin.test.ts, test/si.test.ts.
-import { collator, normGreek } from '../lib/text';
+import { collator, normGreek, upper } from '../lib/text';
 import { CADRE_ABS } from '../model/cadreRecord';
 import { LEAVE_KINDS, PUN_KINDS, TYPES, type TypeKey } from '../model/status';
 import type { AppState } from '../model/state';
 import type { UserLists, ListId, ListItem } from '../model/lists';
-export type { HkRowDef, UserLists, LeaveText, UserList, ListItem, ListId } from '../model/lists';
+export type { HkColDef, HkRowDef, UserLists, LeaveText, UserList, ListItem, ListId } from '../model/lists';
 
 /**
  * Soldier ranks (Δυναμολόγιο). The origin (ΕΠΟΠ, ΟΒΑ...) is its own field, not part of the rank.
@@ -45,6 +45,26 @@ export const CADRE_RANKS = [
  * @decision Michael 22/10: origin has its own list.
  */
 export const ORIGINS = ['ΕΠΟΠ', 'ΟΒΑ', 'ΣΜΥ', 'ΣΣΕ'];
+/**
+ * Religions: a field of the personal-data card, a filter and a column. Empty = not declared; «Δεν δηλώνει» = the person
+ * chose not to say.
+ * @decision Michael 18/11: no effect on duties, outs or the ΗΚΑΙ.
+ */
+export const RELIGIONS = [
+  'Χριστιανός Ορθόδοξος',
+  'Ρωμαιοκαθολικός',
+  'Προτεστάντης',
+  'Μάρτυρας του Ιεχωβά',
+  'Άλλο χριστιανικό δόγμα',
+  'Μουσουλμάνος',
+  'Εβραίος',
+  'Βουδιστής',
+  'Ινδουιστής',
+  'Άθεος',
+  'Αγνωστικιστής',
+  'Άλλο',
+  'Δεν δηλώνει',
+];
 /**
  * ΕΠΟΠ and ΟΒΑ: duties by hand only, up to the month limit (rules.ts isEpop); on the ΗΚΑΙ they count as soldiers, on
  * their own row.
@@ -85,6 +105,11 @@ export function optionsOf(base: readonly string[], seen: Iterable<string | null 
   return [...base, ...extra.sort(collator.compare)];
 }
 
+/**
+ * The reasons of a strength move (unit mode): the fixed values written in `Move.why`; the Discharge and the Detachment
+ * know them by these.
+ */
+export const MOVE_WHYS = ['ΜΕΤΑΘΕΣΗ', 'ΑΠΟΣΠΑΣΗ', 'ΑΠΟΛΥΣΗ'];
 /** Base items of every list, by list id; the user's hide/add changes are layered on top by listRows. */
 export const LIST_BASE: Record<ListId, readonly string[]> = {
   soldierRanks: SOLDIER_RANKS,
@@ -98,6 +123,10 @@ export const LIST_BASE: Record<ListId, readonly string[]> = {
   siUnarmed: ['ΑΟΠΛ', 'Ι4'], // a Σ.Ι. that contains «ΑΟΠΛ» or starts with «Ι4» (as before Λίστες existed)
   weaponTypes: WEAPON_TYPES,
   weaponOut: WEAPON_OUT.map((x) => x[0]),
+  subUnits: [], // «Λόχοι / Ίλες» of the unit: only the user's own (unit mode)
+  religions: RELIGIONS,
+  eids: [], // specialties (Michael 24/11): only the user's own; the values the cadre already had join by themselves (`seedEids`)
+  moveWhys: MOVE_WHYS,
 };
 /** Greek screen name of every list (Λίστες screen). */
 export const LIST_NAME: Record<ListId, string> = {
@@ -112,6 +141,10 @@ export const LIST_NAME: Record<ListId, string> = {
   siUnarmed: 'Σ.Ι. άοπλων',
   weaponTypes: 'Τύποι όπλων',
   weaponOut: 'Λόγοι εξόδου όπλου',
+  subUnits: 'Λόχοι / Ίλες',
+  religions: 'Θρησκεύματα',
+  eids: 'Ειδικότητες',
+  moveWhys: 'Λόγοι κίνησης',
 };
 /**
  * Same key for «Ε.Π.Ο.Π στρ» and «ΕΠΟΠ ΣΤΡ»: no accents, dots or double spaces, Latin look-alikes turned into Greek.
@@ -128,11 +161,13 @@ const UPPER: ListId[] = [
   'siUnarmed',
   'weaponTypes',
   'weaponOut',
+  'moveWhys',
 ];
 /** Display/storage form of a list item: trimmed, single spaces, capitals for the lists in UPPER. */
 export const itemName = (v: string, id: ListId = 'specs') => {
   const t = v.trim().replace(/\s+/g, ' ');
-  return UPPER.includes(id) ? t.toUpperCase() : t;
+  // specialty: `upper` (no accents), as the cadre already had it
+  return id === 'eids' ? upper(t) : UPPER.includes(id) ? t.toUpperCase() : t;
 };
 /** One row of a list in the settings card: a base or own item with its hidden flag. */
 export interface ListRow extends ListItem {
@@ -257,6 +292,33 @@ export function splitOrigins(s: AppState): AppState | null {
   return same
     ? null
     : { ...s, people, cadreList, settings: next === lists ? s.settings : { ...s.settings, lists: next } };
+}
+/**
+ * Runs when the database opens (db.ts), however many times: the specialty the cadre already had (the field «Ειδικότητα» of
+ * their form and of their Excel) joins the list Settings › Λίστες › Ειδικότητες, so it is in the choice and in the filter
+ * (Michael 24/11). The cadre keep their value as it was. Returns null when nothing is added.
+ */
+export function seedEids(s: AppState): AppState | null {
+  const lists = s.settings.lists;
+  const have = new Set(listRows(lists, 'eids').map((r) => itemKey(r.name)));
+  const add: ListItem[] = [];
+  for (const c of s.cadreList || []) {
+    const n = itemName(c.eid || '', 'eids');
+    const k = itemKey(n);
+    if (!k || have.has(k) || /[,"]/.test(n)) continue;
+    have.add(k);
+    add.push({ name: n });
+  }
+  if (!add.length) return null;
+  return {
+    ...s,
+    settings: { ...s.settings, lists: { ...lists, eids: { ...(lists?.eids || {}), add: [...(lists?.eids?.add || []), ...add] } } },
+  };
+}
+/** What runs on the lists when the database opens: `splitOrigins`, then `seedEids` on its result. Null when nothing changes. */
+export function upgradeLists(s: AppState): AppState | null {
+  const so = splitOrigins(s);
+  return seedEids(so || s) || so;
 }
 /**
  * Return reason of a weapon for an exit reason: the base one's (ΕΚΠ → ΛΗΞ ΕΚΠ), else the one set on the user's own

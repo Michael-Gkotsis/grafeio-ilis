@@ -10,7 +10,7 @@ import type { Nav } from '../../../shared/model';
 import { Badge, Button, Card } from '../../../shared/ui';
 import { TYPES, type AppState } from '../../../../shared/domain';
 import { appTitle } from '../../../../shared/brand';
-import { strengthAt } from '../../../../shared/rules';
+import { SVC_AWAY_LBL, strengthAt } from '../../../../shared/rules';
 import { statusLbl } from '../../../../shared/ranks';
 import { UNIT, HK } from '../../../../shared/unit';
 import type { useToday } from '../model/useToday';
@@ -85,18 +85,20 @@ export function tasksCard(tasks: TodayTask[]) {
 }
 
 /** «Απόντες σήμερα»: the first 12 away, each with the reason and until when. */
-export function awayCard({ state, today, nav, away, outUntil }: Today) {
+export function awayCard({ state, today, nav, away, outUntil, c }: Today) {
+  // and those on duty outside the camp (a post): away like in the ΗΚΑΙ, so the list agrees with the count above
+  const nAway = away.length + c.awaySvc.length;
   return (
     <Card
       flush={true}
-      title={'Απόντες σήμερα · ' + away.length}
+      title={'Απόντες σήμερα · ' + nAway}
       actions={
         <Button size="sm" variant="ghost" onClick={() => nav.go('strength', { strengthDate: today, svCat: 'away' })}>
           Δύναμη
         </Button>
       }
     >
-      {away.length ? (
+      {nAway ? (
         <>
           <ul className="rows">
             {away.slice(0, 12).map(({ p, s }) => (
@@ -109,8 +111,23 @@ export function awayCard({ state, today, nav, away, outUntil }: Today) {
                 </Badge>
               </li>
             ))}
+            {c.awaySvc.slice(0, Math.max(0, 12 - away.length)).map((p) => (
+              <li key={'svc' + p.id}>
+                <button type="button" className="linkish" onClick={() => nav.openPerson(p.id)}>
+                  <RkName p={p} />
+                </button>
+                <Badge
+                  tone="outline"
+                  className="tag"
+                  data-tip="Υπηρεσία εκτός στρατοπέδου (π.χ. φυλάκιο): μετρά απών, όπως στην ΗΚΑΙ"
+                  data-tip-side="left"
+                >
+                  {SVC_AWAY_LBL}
+                </Badge>
+              </li>
+            ))}
           </ul>
-          {away.length > 12 && <p className="note rows__more">Και άλλοι {away.length - 12} στη Δύναμη.</p>}
+          {nAway > 12 && <p className="note rows__more">Και άλλοι {nAway - 12} στη Δύναμη.</p>}
         </>
       ) : (
         <div className="empty">Κανείς δεν λείπει σήμερα.</div>

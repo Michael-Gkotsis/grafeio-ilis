@@ -10,10 +10,11 @@
 //   is longer than 80 lines and stays one function in this PR.
 // Covering test: test/hkai.test.ts, test/hkai-auto.test.ts, test/print-layout.test.ts and the golden hashes of `npm run
 //   bench:golden`.
-import { dmyy, hkDate, type ISODate } from '../../../shared/dates';
+import { hkDate, type ISODate } from '../../../shared/dates';
 import { norm } from '../../../shared/text';
 import {
   hkOrgans,
+  hkaiAdikLines,
   hkaiDiaLines,
   hkaiEgrLines,
   hkaiLeaveLines,
@@ -21,11 +22,12 @@ import {
   hkaiReqLines,
 } from '../../../shared/hkaiText';
 import { hkOn, type AppState } from '../../../shared/domain';
-import { hkRowsOf } from '../../../shared/ranks';
+import { hkColsOf, hkRowsOf } from '../../../shared/ranks';
+import { hkaiVeh } from '../../../core/assets/vehicles';
 import { reportOf } from '../../../shared/unit';
 import { seatMap, hkaiCounts, postBy } from '../../../shared/rules';
-import { Workbook } from '../excel/xlsx';
-import { HK_COLS, detectHkai, type HkaiMap } from '../../../shared/sources';
+import { Workbook, type Sheet } from '../excel/xlsx';
+import { HK_COLS, cleanHkaiCells, detectHkai, type HkaiMap } from '../../../shared/sources';
 import { hkOffText } from '../../../shared/cadre';
 import { mapHkBack, textCells } from '../../tplmap';
 import type { Sig } from '../../../shared/sigs';
@@ -33,8 +35,13 @@ import { blockOf } from '../../layout';
 import type { ExportResult, SheetPart } from './types';
 import { who, unitWords } from './common';
 import { signSheets } from './sign';
+import { headPart } from './headWrite';
 import { TemplateError } from './templateError';
-import { addHkRows, hkRowLabels, hkHead } from './hkaiRows';
+import { addHkRows, hkRowLabels, hkHead, putTitle } from './hkaiRows';
+import { addHkCols, fillRankCols } from './hkaiCols';
+import { fileNameOf } from '../../../shared/fileNames';
+import { isDecision } from '../../../core/excel-in/backForm';
+import { foreignBack, hkaiAdaptive } from '../../tplAdapt';
 
 /** Columns per kind of impeded/absent (the keys of hkaiCounts). */
 const HK_KEYS = [
@@ -59,19 +66,120 @@ const HK_KEYS = [
   'allh',
 ];
 
+/** What the caller may give `fillHkai`: its own front/back sheets, cell map, signatures and the header to use. */
+export interface HkaiOpts {
+  front?: string;
+  back?: string;
+  map?: HkaiMap;
+  cells?: Partial<HkaiMap>;
+  sigs?: Sig[] | null;
+  headId?: string | null;
+}
+
+/** Where the front and the back keep the header rows (`hr`) and the place/date cells (`fd`, `bd`). */
+interface HkaiSheets {
+  fr: Sheet;
+  bk: Sheet;
+  hr: string[];
+  fd: string[];
+  bd: string[];
+}
+
 /**
- * Fills the ΗΚΑΙ (specimen 15) for day `d`. `front`/`back`: the sheets of the front and the back page (empty: the ones
- * that look most like them). `map`: where each number goes; without it, it is found from the texts of the form
- * (detectHkai), and on top of that what the user corrected (`cells`, Αρχεία Excel > ΗΚΑΙ). The back page from its
- * labels (tplmap.ts): "1. ΕΓΓΡΑΦΕΣ:" ... "6. ΛΟΙΠΑ:", "Υπαξιωματικοί:", guards, vehicles. Throws TemplateError when the
- * totals are not formulas.
+ * The sheet parts for the signatures. A designed header replaces the 2 header rows and the place/date of the front
+ * (else the current code); the back gets the same header at its top (rows above the content) only then.
  */
-export async function fillHkai(
-  tpl: Buffer,
-  s: AppState,
-  d: ISODate,
-  opts: { front?: string; back?: string; map?: HkaiMap; cells?: Partial<HkaiMap>; sigs?: Sig[] | null } = {},
-): Promise<ExportResult> {
+async function hkaiParts(wb: Workbook, x: HkaiSheets, s: AppState, d: ISODate, headId?: string | null): Promise<SheetPart[]> {
+  const { fr, bk } = x;
+  const f = await headPart(wb, fr, s, 'hkai', headId, { key: 'front', head: x.hr, dates: x.fd, d }, () => [
+    blockOf(fr, 'head', x.hr),
+    blockOf(fr, 'date', x.fd),
+  ]);
+  if (fr === bk) return [f.part];
+  const plainBack = () => [blockOf(bk, 'date', x.bd)];
+  const back: SheetPart = f.dh
+    ? (await headPart(wb, bk, s, 'hkai', headId, { key: 'back', head: [], dates: x.bd, d }, plainBack)).part
+    : { ws: bk, key: 'back', more: plainBack() };
+  return [f.part, back];
+}
+
+/**
+ * The adaptive engine fills a unit's own template when it has a saved mapping, or a back side the bundled path does not
+ * know, and the bundled path cannot fill it completely. `null` = the bundled path fills it (the bundled templates stay
+ * byte-identical).
+ */
+async function adaptiveFirst(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts, force = false): Promise<ExportResult | null> {
+  if (!force && !(s.settings.tplProfiles?.length || (await foreignBack(tpl)))) return null;
+  // invalid values (e.g. «2») do not count as corrections; `force` (the bundled path failed): the engine fills without them
+  const cells = force ? undefined : cleanHkaiCells(opts.cells).cells;
+  const ad = await hkaiAdaptive(tpl, s, d, { front: opts.front, cells, sigs: opts.sigs, ...(force ? { force } : {}) });
+  if (!ad) return null;
+  return { name: fileNameOf(s.settings, 'hkai', d), data: ad.data, warnings: ad.warnings, ...(ad.sheet ? { sheet: ad.sheet } : {}) };
+}
+
+/** The cells the user saved, without the invalid ones; the invalid ones go to `warnings` (the form is still written). */
+function savedCells(cells: Partial<HkaiMap> | undefined, warnings: string[]): Partial<HkaiMap> | undefined {
+  const { cells: ok, bad } = cleanHkaiCells(cells);
+  if (bad.length)
+    warnings.push(
+      'Η αντιστοίχιση κελιών της ΗΚΑΙ έχει μη έγκυρες τιμές (' +
+        bad.join(', ') +
+        '): χρησιμοποιήθηκαν αυτές που βρέθηκαν μόνες τους. Διόρθωσέ τες στα Αρχεία Excel › Template.',
+    );
+  return ok;
+}
+
+/**
+ * The writer of the back page: a text goes at the place of its label. The column ΕΙΣΗΓΗΣΗ / ΑΠΟΦΑΣΗ / ΕΛΑΒΑ ΓΝΩΣΗ is
+ * never written (the cell right of a label may be that column).
+ */
+function backPut(bk: Sheet, warnings: string[]) {
+  const taken = (ref: string) => isDecision(bk.get(ref) || '');
+  return (ref: string | undefined, v: string | number | null, what: string) => {
+    if (ref && taken(ref)) {
+      if (v != null && v !== '') warnings.push('Το κελί ' + ref + ' του «' + what + '» είναι στήλη απόφασης: δεν γράφτηκε');
+    } else if (ref) bk.set(ref, v);
+    else if (v != null && v !== '') warnings.push('Το template δεν έχει «' + what + '»: δεν γράφτηκε');
+  };
+}
+
+/** Writes the numbered lines of one back-page section; a cell that already holds text is left alone, and it says so. */
+async function putLines(wb: Workbook, bk: Sheet, lines: [string | undefined, unknown[], string][], warnings: string[]): Promise<void> {
+  const taken = (ref: string) => isDecision(bk.get(ref) || '');
+  for (const [ref, ls, w] of lines)
+    if (ls.length) {
+      if (ref && taken(ref)) warnings.push('Το κελί ' + ref + ' του «' + w + ':» έχει ήδη κείμενο: ' + ls.length + ' δεν γράφτηκαν');
+      else if (ref) await wb.setRich(bk, ref, ls as Parameters<Workbook['setRich']>[2]);
+      else warnings.push('Το template δεν έχει «' + w + ':»: ' + ls.length + ' δεν γράφτηκαν');
+    }
+}
+
+/**
+ * 6. ΛΟΙΠΑ: the numbered lines of unknown whereabouts / desertion / unexcused absence, then the free text. Without such a
+ * status the free text goes in as before.
+ */
+async function putLoi(
+  wb: Workbook,
+  bk: Sheet,
+  ref: string | undefined,
+  adik: ReturnType<typeof hkaiAdikLines>,
+  free: string | undefined,
+  put: ReturnType<typeof backPut>,
+  warnings: string[],
+): Promise<void> {
+  if (!adik.length) {
+    if (free) put(ref, free, '6. ΛΟΙΠΑ');
+    return;
+  }
+  const ls = free?.trim() ? [...adik, [{ t: free.trim() }]] : adik;
+  if (ref && isDecision(bk.get(ref) || ''))
+    warnings.push('Το κελί ' + ref + ' του «6. ΛΟΙΠΑ» είναι στήλη απόφασης: ' + ls.length + ' δεν γράφτηκαν');
+  else if (ref) await wb.setRich(bk, ref, ls as Parameters<Workbook['setRich']>[2]);
+  else warnings.push('Το template δεν έχει «6. ΛΟΙΠΑ»: ' + ls.length + ' δεν γράφτηκαν');
+}
+
+/** The bundled path of the ΗΚΑΙ (the name stays: the architecture baseline follows its size). Used by `fillHkaiFor`. */
+async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {}): Promise<ExportResult> {
   const wb = await Workbook.open(tpl);
   await unitWords(wb, s);
   const names = wb.sheetNames();
@@ -95,7 +203,8 @@ export async function fillHkai(
   if (!bkName) bkName = names.find((n) => n !== frName && det.get(n)!.found === 0) || frName;
   const fr = await wb.sheet(frName);
   const bk = await wb.sheet(bkName);
-  const c = opts.cells;
+  const warnings: string[] = [];
+  const c = savedCells(opts.cells, warnings);
   const m0 = opts.map || det.get(frName)!.map;
   const m: HkaiMap = {
     title: c?.title || m0.title,
@@ -104,15 +213,15 @@ export async function fillHkai(
     cols: { ...m0.cols, ...(c?.cols || {}) },
   };
   const pm = seatMap(s);
-  const warnings: string[] = [];
   const hk = hkaiCounts(s, d);
+  const ownCols = addHkCols(fr, m, hkColsOf(s.settings.lists), s, warnings, wb); // own columns first, so the new rows get them too
   const R = hkRowsOf(s.settings.lists);
   const ALL = [...R.off, ...R.nco];
   const prov = hkOn(s.settings, 'prov') ? s.settings.hkai?.prov || {} : {};
   addHkRows(wb, fr, m, R, warnings, (k) => hk.rank[k]?.n > 0 || prov[k] > 0);
   hkRowLabels(fr, m, ALL, s);
   hkHead(fr, m, s);
-  if (m.title) fr.set(m.title, 'ΗΜΕΡΗΣΙΑΣ ΑΝΑΦΟΡΑΣ ' + s.settings.unitName + ' ΤΗΣ ' + hkDate(d));
+  if (m.title) await putTitle(wb, fr, m, s, d);
   else warnings.push('Το template δεν έχει τίτλο «ΗΜΕΡΗΣΙΑΣ ΑΝΑΦΟΡΑΣ…»: η ημερομηνία δεν γράφτηκε');
   if (m.date) fr.set(m.date, place + ', ' + hkDate(d));
   const rowsOf: [string, number][] = ALL.map((r) => [r, m.rows[r]] as [string, number]).filter(([, r]) => r > 0);
@@ -139,12 +248,9 @@ export async function fillHkai(
     }
     if (m.cols.placed) fr.set(m.cols.placed + r, x.n - x.attached);
     if (m.cols.attached) fr.set(m.cols.attached + r, x.attached);
-    for (const k of HK_KEYS) {
-      if (m.cols[k]) fr.set(m.cols[k] + r, x.c[k] || null);
-      else if (x.c[k]) miss.set(k, (miss.get(k) || 0) + x.c[k]);
-    }
-    if (m.cols.ab && !fr.hasFormula(m.cols.ab + r)) fr.set(m.cols.ab + r, x.c.ab || null);
+    fillRankCols(fr, m, x, r, HK_KEYS, ownCols, miss);
   }
+  for (const o of ownCols.lost) if (ownCols.n[o]) warnings.push('Η στήλη «' + hkColsOf(s.settings.lists).find((x) => x.key === o)!.name + '» δεν μπήκε στο έντυπο: ' + ownCols.n[o] + ' δεν γράφτηκαν στην ' + reportOf(s.settings));
   for (const [k, n] of miss)
     warnings.push(
       'Το template δεν έχει στήλη «' +
@@ -169,12 +275,9 @@ export async function fillHkai(
   }
   // back side: each text at the place of its label
   const B = mapHkBack(await wb.values(bk.name, 400, 40), bk.merges(), place);
-  const put = (ref: string | undefined, v: string | number | null, what: string) => {
-    if (ref) bk.set(ref, v);
-    else if (v != null && v !== '') warnings.push('Το template δεν έχει «' + what + '»: δεν γράφτηκε');
-  };
+  const put = backPut(bk, warnings);
   const tx = s.hkaiManual?.[d]?.text || {};
-  if (tx.loi) put(B.loi, tx.loi, '6. ΛΟΙΠΑ');
+  await putLoi(wb, bk, B.loi, hkaiAdikLines(s, d), tx.loi, put, warnings);
   const off = hkOffText(s, d);
   if (off) put(B.off, off, 'Αξιωματικοί:');
   // guards of the day, decisions of the Commander, service organs
@@ -192,7 +295,7 @@ export async function fillHkai(
     put(B.day24, day24 || null, '24ώρες');
   }
   // state of the vehicles (one row in the form) and accidents, when the squadron uses them
-  const v = s.settings.hkai?.veh;
+  const v = hkaiVeh(s, d); // register closed (default): what was typed by hand
   if (hkOn(s.settings, 'veh') && v) {
     if (v.type) put(B.vType, v.type, 'Είδη οχημάτων');
     for (const [ref, x, w] of [
@@ -218,11 +321,7 @@ export async function fillHkai(
     [B.puns, hkaiPunLines(s, d), '4. ΠΟΙΝΕΣ'],
     [B.reqs, hkaiReqLines(s, d), '5. ΑΙΤΗΣΕΙΣ'],
   ];
-  for (const [ref, ls, w] of lines)
-    if (ls.length) {
-      if (ref) await wb.setRich(bk, ref, ls);
-      else warnings.push('Το template δεν έχει «' + w + ':»: ' + ls.length + ' δεν γράφτηκαν');
-    }
+  await putLines(wb, bk, lines, warnings);
   const og = hkOrgans(s, d);
   const ly = og.ly && pm.get(og.ly),
     dy = og.dy && pm.get(og.dy);
@@ -231,24 +330,36 @@ export async function fillHkai(
   if (B.date && (bk !== fr || B.date !== m.date)) bk.set(B.date, place + ', ' + hkDate(d));
   const t = /^([A-Z]+)(\d+)$/.exec(m.title);
   const hr = t && Number(t[2]) >= 3 ? [t[1] + (Number(t[2]) - 3), t[1] + (Number(t[2]) - 2)] : [];
-  const front: SheetPart = {
-    ws: fr,
-    key: 'front',
-    more: [blockOf(fr, 'head', hr), blockOf(fr, 'date', m.date ? [m.date] : [])],
-  };
-  const layout = await signSheets(
-    wb,
-    fr === bk ? [front] : [front, { ws: bk, key: 'back', more: [blockOf(bk, 'date', B.date ? [B.date] : [])] }],
-    s,
-    'hkai',
-    opts.sigs,
-    warnings,
-  );
+  const parts = await hkaiParts(wb, { fr, bk, hr, fd: m.date ? [m.date] : [], bd: B.date ? [B.date] : [] }, s, d, opts.headId);
+  const layout = await signSheets(wb, parts, s, 'hkai', opts.sigs, warnings);
   return {
-    name: reportOf(s.settings) + ' ' + dmyy(d).replace(/\//g, '.') + '.xlsx',
+    name: fileNameOf(s.settings, 'hkai', d),
     data: await wb.save(),
     warnings,
     layout,
     sheet: frName,
   };
+}
+
+/**
+ * Fills the ΗΚΑΙ (specimen 15) for day `d`. `front`/`back`: the sheets of the front and the back page (empty: the ones
+ * that look most like them). `map`: where each number goes; without it, it is found from the texts of the form
+ * (detectHkai), and on top of that what the user corrected (`cells`, Αρχεία Excel > ΗΚΑΙ). The back page from its
+ * labels (tplmap.ts): "1. ΕΓΓΡΑΦΕΣ:" ... "6. ΛΟΙΠΑ:", "Υπαξιωματικοί:", guards, vehicles. Throws TemplateError when the
+ * totals are not formulas.
+ */
+export async function fillHkaiFor(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {}): Promise<ExportResult> {
+  const adaptive = await adaptiveFirst(tpl, s, d, opts);
+  if (adaptive) return adaptive;
+  try {
+    return await fillHkai(tpl, s, d, opts);
+  } catch (e) {
+    // A form of another unit with a cell that has a formula where the bundled path writes: no stop with an error, the engine
+    // fills from what it recognises in the form itself (the same that the screen «Αντιστοίχιση…» shows). «Lost formulas» stays an error.
+    const msg = (e as Error)?.message || '';
+    if (e instanceof TemplateError || !/έχει τύπο και δεν αλλάζει|^Λάθος κελί/.test(msg) || cleanHkaiCells(opts.cells).cells) throw e;
+    const forced = await adaptiveFirst(tpl, s, d, opts, true);
+    if (!forced) throw e;
+    return forced;
+  }
 }

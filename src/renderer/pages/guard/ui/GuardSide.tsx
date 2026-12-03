@@ -195,7 +195,7 @@ function more(G: Guard) {
 
 // The Excel card: the file name, the preview button and the print and signature buttons.
 function excelCard(G: Guard) {
-  const { date, empty, fileName, setPreview } = G;
+  const { date, empty, fileName, setPreview, hpF } = G;
   return (
     <section className="xlcard">
       <h2 className="xlcard__hd">Excel</h2>
@@ -203,14 +203,15 @@ function excelCard(G: Guard) {
         <span className="mono">{fileName}</span>
         {' · A4 οριζόντιο. '}
         {empty.length
-          ? 'Με ' + empty.length + (empty.length === 1 ? ' κενή γράφεται' : ' κενές γράφεται') + ' «ΚΕΝΗ».'
+          ? 'Με ' + empty.length + (empty.length === 1 ? ' κενή μένει' : ' κενές μένουν') + ' κενό στο Excel.'
           : 'Πλήρες.'}
       </p>
       <Button variant="outline" onClick={() => setPreview(true)}>
         Προεπισκόπηση
       </Button>
-      <PrintButton kind="froura" date={date} label="η κατάσταση υπηρεσιών" />
-      <SigsButton kind="froura" date={date} label="η κατάσταση υπηρεσιών" />
+      {hpF.node}
+      <PrintButton kind="froura" date={date} label="η κατάσταση υπηρεσιών" take={hpF.take} />
+      <SigsButton kind="froura" date={date} label="η κατάσταση υπηρεσιών" headId={hpF.headId} take={hpF.take} />
       <TemplateNote ids={['froura', 'check']} />
     </section>
   );

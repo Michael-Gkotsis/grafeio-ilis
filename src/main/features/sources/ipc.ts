@@ -10,6 +10,7 @@
 //   same places of the boot closure). The file picker stays in main.ts and is passed in, as before.
 // Covering test: test/ipc-contract.test.ts (channels); the Electron comparison in the PR description.
 import path from 'path';
+import { today } from '../../../shared/dates';
 import type { CmdResult } from '../../../shared/api';
 import type { Command } from '../../../shared/commands';
 import {
@@ -20,10 +21,12 @@ import {
   type SourceBinding,
   type StatusKind,
 } from '../../../shared/sources';
+import { ownSnap, planSourceOwn } from '../../../core/excel-in/rosterUnitWrite';
 import { current, srcMeta, stampNow } from '../../app/bindings';
 import { pending, store } from '../../app/state';
 import { handle } from '../../ipc/handle';
-import { OldFormatError, readBook, syncStamp } from '../../sources';
+import { MAX_COLS, OldFormatError, readBook, syncStamp } from '../../sources';
+import { DEFAULT_CONVERTERS } from '../../xlsConvert';
 import { retryPending, syncOut } from '../autowrite';
 import { fail, reply, runCmd } from '../commands';
 import { saveBinding } from './binding';
@@ -50,6 +53,16 @@ export function registerRosterIpc(answer: (r: ReturnType<typeof runCmd>) => CmdR
     return answer(r);
   });
 }
+/** The weapons file of another unit: read only, with the formulas (fx) of each sheet and a converted copy of an .xls. */
+async function weaponBook(file: string) {
+  try {
+    const r = await readBook(file, 2000, MAX_COLS, DEFAULT_CONVERTERS);
+    const sheets = r.sheets.map((x) => ({ name: x.name, rows: x.rows.slice(0, 1000), fx: x.fx }));
+    return { ok: true as const, file, name: path.basename(file), mtime: r.mtime, size: r.size, sheets, hits: [] };
+  } catch (e) {
+    return fail(e instanceof OldFormatError ? e.message : e);
+  }
+}
 /** Registers the Αρχεία Excel handlers. @param pickXlsx the Excel file dialog of main.ts */
 export function registerSourcesIpc(pickXlsx: (title: string) => Promise<string | null>) {
   handle('srcPick', async (_e, kind: ListKind | null) => {
@@ -60,6 +73,10 @@ export function registerSourcesIpc(pickXlsx: (title: string) => Promise<string |
     } catch (e) {
       return fail(e instanceof OldFormatError ? e.message : e);
     }
+  });
+  handle('wpnPick', async () => {
+    const file = await pickXlsx('Αρχείο οπλισμού της μονάδας');
+    return file ? weaponBook(file) : null;
   });
   handle('srcRead', async (_e, kind: ListKind) => {
     try {
@@ -82,13 +99,11 @@ export function registerSourcesIpc(pickXlsx: (title: string) => Promise<string |
         const book = await readBook(b.file);
         const sh = sheetOf(book.sheets, b.sheet);
         if (sh) {
-          const snap = snapFromSheet(sh, b, store.state.people);
-          srcMeta.set('people', {
-            snap,
-            keys: [],
-            ...syncStamp(b, book),
-            at: planPeopleWrite(sh, b, store.state, snap).sets.length ? '' : stampNow(),
-          });
+          const snap = (b.own ? ownSnap : snapFromSheet)(sh, b, store.state.people);
+          const sets = b.own
+            ? planSourceOwn('people', sh, b, store.state, { snap }, today(), book.sheets).sets
+            : planPeopleWrite(sh, b, store.state, snap).sets;
+          srcMeta.set('people', { snap, keys: [], ...syncStamp(b, book), at: sets.length ? '' : stampNow() });
         }
       }
       notify();
@@ -133,7 +148,9 @@ export function registerSourcesWriteIpc() {
     notify();
     return r.ok ? { ok: true, text: r.text, file: r.file } : r;
   });
-  handle('srcNewFile', (_e, kind: ListKind) => createNew(kind));
+  handle('srcNewFile', (_e, kind: ListKind, name?: string) =>
+    createNew(kind, typeof name === 'string' ? name.slice(0, 120) : undefined),
+  );
   handle('srcStatus', async () => {
     retryPending();
     return statusAll();

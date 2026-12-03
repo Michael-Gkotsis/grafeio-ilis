@@ -74,6 +74,9 @@ export interface PostDef {
  * A block of posts (one duty). armWeapon (Michael, 24/10): in armed duties, «own» (default, no field) = each person
  * draws
  * his own weapon in his number; «post» = one weapon of the post, handed from hand to hand at the changes (armed.ts).
+ * hkCol (Michael, 17/11): the ΗΚΑΙ column where the people on this duty count (a key of HK_K or HK_A, `svcColOf`). Missing =
+ * as always (cooking `mag`, the others `yp`). An absent column = the duty is outside the camp: absent in the ΗΚΑΙ, in the
+ * Δύναμη and in Σήμερα, and the weapon is ΑΠΩΝ.
  */
 export interface BlockDef {
   id: string;
@@ -83,8 +86,16 @@ export interface BlockDef {
   posts: PostDef[];
   custom?: boolean;
   hidden?: boolean;
+  // keep (Michael 24/11): an inactive duty (hidden) that STAYS on the form: not in the schedule, its block shows empty (without keep, an inactive duty leaves the form)
+  keep?: boolean;
   shift?: ShiftDef | null;
   armWeapon?: 'own' | 'post';
+  hkCol?: string;
+  // «Ποιοι την κάνουν» (Michael 24/11): 'cadre' = «Μόνο στελέχη»: filled only with members of the group `cadreGroup` (an id of the groups
+  // of the cadre schedule); `cadreAs` = the service of the cadre schedule it counts as (default: the first of the group). Missing = soldiers.
+  who?: 'cadre';
+  cadreGroup?: string;
+  cadreAs?: string;
 }
 // Duty form: ΣΒΕΝ, ΣΠΕΝ or the user's own (Michael, 22/10: «dropdown και λίστα»). His own has duties of its own and is
 // written to Excel with the ΣΒΕΝ or ΣΠΕΝ form (base), under its own name.
@@ -105,4 +116,5 @@ export interface Post extends PostDef {
   slots: string[] | null;
   hours: string;
   cyc?: number;
+  hkCol?: string;
 }

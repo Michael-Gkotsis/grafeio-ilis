@@ -29,12 +29,18 @@ export interface Rules {
   outRooms: Record<number, number[]>; // Κ-16: weekday → rooms that go out
   // «Αυστηρά Άοπλοι»: the unarmed first in the kitchen, then 2nd-3rd, then 1st-4th number; sentries only armed
   strictUnarmed?: boolean;
+  // limit of duties per soldier (Michael, 24/11): 1..999, counted in total or per month; missing = no limit
+  dutyMax?: number;
+  dutyMaxPer?: 'all' | 'month';
   // the order of «Αυστηρά Άοπλοι» (Michael, 1/11): 'mg' kitchen, 'mid' 2nd-3rd number, 'edge' 1st-4th number, 'b:' + id
   // of the user's own unarmed duty; missing = ['mg', 'mid', 'edge']
   strictOrder?: string[];
   // people new to the strength (Person.inOn) start from the average of holidays and duties on the day they came
   // (Michael, 1/11); missing/false = from 0
   newAvg?: boolean;
+  // unit mode (Michael, 13/11): two duties on the same day; missing = 'last' in a unit (not read in a training centre)
+  twoPerDay?: 'never' | 'last' | 'free';
+  twoGap?: number; // ... with at least this many hours between them (default 2)
   // duty rotation (Michael, 18/10): everyone goes through all duties before repeating one; false = off
   rotate?: boolean;
   // OLD, no longer read (Michael, 1/11: one out time, the day's «Αρχή εξόδου» in week); kept so old data still loads

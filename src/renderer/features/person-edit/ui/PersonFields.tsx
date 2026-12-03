@@ -7,11 +7,13 @@ import { useMemo, type ChangeEvent } from 'react';
 import { HK } from '../../../../shared/unit';
 import { listOf, optionsOf } from '../../../../shared/ranks';
 import { isEpop } from '../../../../shared/rules';
+import { isUnit } from '../../../../shared/mode';
 import type { Cadre, Person } from '../../../../shared/domain';
 import { useStore } from '../../../shared/model';
 import { ChoiceField } from '../../../shared/ui';
 import { RoomField } from './RoomField';
 import { SiField } from './SiField';
+import { UnitFields } from './UnitFields';
 
 // Τα πεδία ενός στρατιώτη: ίδια στη διόρθωση και στον νέο
 /** Props of `PersonFields`. */
@@ -112,6 +114,34 @@ function rankRow({ x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>, 
   );
 }
 
+/** The own limit of duties of a soldier (Michael 24/11); the rules' limit shows as the placeholder. */
+function dutyMaxField({ x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>, rulesMax?: number) {
+  return (
+    <div className="field">
+      <label className="field__label" htmlFor={id + '-dm'}>
+        Όριο υπηρεσιών (δικό του)
+      </label>
+      <input
+        id={id + '-dm'}
+        className="ui-input"
+        type="number"
+        min="1"
+        max="999"
+        style={{ maxWidth: '120px' }}
+        placeholder={rulesMax ? 'όπως οι κανόνες: ' + rulesMax : 'χωρίς όριο'}
+        value={x.dutyMax ?? ''}
+        onChange={(e: ChangeEvent<HTMLInputElement>) =>
+          setX({ ...x, dutyMax: e.target.value ? Math.max(1, Math.floor(+e.target.value) || 1) : undefined })
+        }
+      />
+      <span className="field__help">
+        Προαιρετικό: υπερισχύει του ορίου των κανόνων υπηρεσιών (Υπηρεσίες › Κανόνες). Όποιος το φτάσει δεν μπαίνει από
+        την αυτόματη συμπλήρωση όσο υπάρχουν άλλοι· με το χέρι ζητά επιβεβαίωση. Κενό = ισχύουν οι κανόνες.
+      </span>
+    </div>
+  );
+}
+
 /** The «Υπηρεσίες τον μήνα» limit of a ΕΠΟΠ/ΟΒΑ soldier. */
 function monthMaxField({ x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>) {
   return (
@@ -182,6 +212,7 @@ function flagRules({ x, setX }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>, is
 
 export function PersonFields({ x, setX, id, isNew }: PersonFieldsProps) {
   const { state } = useStore();
+  const unit = isUnit(state.settings);
   const ranks = useMemo(
     () =>
       optionsOf(
@@ -220,6 +251,7 @@ export function PersonFields({ x, setX, id, isNew }: PersonFieldsProps) {
         {F('phone', 'Τηλέφωνο')}
         <RoomField id={id + '-room'} value={x.room} onChange={(v: number | null) => setX({ ...x, room: v })} />
       </div>
+      {unit && <UnitFields x={x} setX={setX} id={id} isNew={isNew} />}
       <div className="field-row">
         <SiField
           id={id + '-si'}
@@ -231,10 +263,10 @@ export function PersonFields({ x, setX, id, isNew }: PersonFieldsProps) {
       </div>
       <div className="field-row">
         {F('role', 'Ρόλος', { nullable: true })}
-        {isNew && F('essos', 'ΕΣΣΟ', { placeholder: 'π.χ. 2026 Γ΄' })}
+        {isNew && !unit && F('essos', 'ΕΣΣΟ', { placeholder: 'π.χ. 2026 Γ΄' })}
         {F('weapon', 'Αριθμός όπλου (γράφεται μόνο όταν είναι Λ/Υ ή Δ/Υ)')}
       </div>
-      {isEpop(x, state.settings.lists) && monthMaxField({ x, setX, id })}
+      {isEpop(x, state.settings.lists) ? monthMaxField({ x, setX, id }) : dutyMaxField({ x, setX, id }, state.rules.dutyMax)}
       {flagRules({ x, setX, id }, isNew)}
       {F('notes', 'Σημειώσεις')}
     </>

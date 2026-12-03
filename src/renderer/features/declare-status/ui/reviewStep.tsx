@@ -214,7 +214,7 @@ function reviewPlan(d: Declare) {
 
 /** The closing notes of the review. */
 function reviewNotes(d: Declare) {
-  const { ack, cmd, t, isKol, open } = d;
+  const { ack, cmd, t, isKol, open, state } = d;
   return (
     <>
       {isKol && (
@@ -224,7 +224,7 @@ function reviewNotes(d: Declare) {
             ? 'Αφαιρείται από τους παρόντες' +
               (cmd.hkCol === KOL_NO_COL
                 ? ' και μετρά στους κωλυόμενους της Δύναμης, δεν μπαίνει στην ' + HK() + '.'
-                : ' και μετρά στην ' + HK() + ', στη στήλη «' + kolColName(cmd.hkCol) + '».')
+                : ' και μετρά στην ' + HK() + ', στη στήλη «' + kolColName(cmd.hkCol, state.settings.lists) + '».')
             : 'Μένει στους παρόντες και δεν μπαίνει στην ' + HK() + '.'}{' '}
           {cmd.noOut ? 'Δεν βγαίνει έξοδο.' : 'Βγαίνει κανονικά έξοδο.'} Δεν μπαίνει στις δικές μας υπηρεσίες.
         </span>

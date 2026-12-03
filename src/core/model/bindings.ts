@@ -36,6 +36,8 @@ export interface SourceBinding {
   // deleted)
   scope?: 'all' | 'active';
   values?: Record<string, TypeKey>; // Excel values that are not recognised by themselves (e.g. «ΕΛ ΑΡΒ») → kind
+  unit?: boolean; // duty check: the grid of another unit with its own codes (profile kind 'duties', core/excel-in/dutyUnit.ts)
+  own?: boolean; // roster of ANOTHER unit: read and written by core/excel-in/rosterUnit.ts, not by the app's own roster reader
   month?: string; // duty check: the month of the sheet (YYYY-MM), when the title does not write it
   autoRead?: boolean; // statuses: plain Excel changes (new entries, another date) pass by themselves (default yes)
   // header (headText) of each field's column as main saw it (stampHeads): tells «the field's column changed» from «it

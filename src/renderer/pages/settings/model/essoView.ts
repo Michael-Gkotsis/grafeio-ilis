@@ -47,10 +47,11 @@ export const essoStartArgs = (
   dir: string | null,
   ros: ImportPreview | null,
   unit: EssoStart['unit'],
+  rosName = '',
 ): EssoStart => ({
   esso: { s: e.s, y: e.y },
   archiveRoot: root,
   ...(dir ? { newDir: dir } : {}),
-  ...(ros ? { roster: ros.token } : {}),
+  ...(ros ? { roster: ros.token } : rosName.trim() ? { rosterName: rosName } : {}),
   unit,
 });

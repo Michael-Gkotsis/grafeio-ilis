@@ -16,6 +16,7 @@ export * from '../core/duty/strictUnarmed';
 export * from '../core/duty/rotation';
 export * from '../core/duty/autofill';
 export * from '../core/duty/autofillRepair';
+export * from '../core/duty/twoPerDay';
 export * from '../core/duty/nextFor';
 export * from '../core/duty/whyText';
 export * from '../core/duty/planChange';

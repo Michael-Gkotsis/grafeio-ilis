@@ -6,17 +6,17 @@ import fs from 'fs';
 import path from 'path';
 import { Workbook, colName, toSerial, type Sheet } from './xlsx';
 import { writeAll, writeJson, LockedError } from './files';
+import { readOldXls, type XlsConverter } from './xlsConvert';
 import { widthChars } from './textfit';
 import { upper } from '../shared/text';
-import { isPersonRow, type RawSheet } from '../shared/roster';
+import type { RawSheet } from '../shared/roster';
 import { exactCountif } from '../shared/codes';
+import { movedBinding, planForKind, putOwnSets, putUnitSets, resultOf, totalsFor } from './unitWrite';
 import { itemKey, type UserLists } from '../shared/ranks';
 import type { AppState } from '../shared/domain';
 import { tablePart, xlLook, type XlLook } from '../shared/xlLook';
 import type { ISODate } from '../shared/dates';
 import { planRoomExtras } from '../shared/roomExtra';
-import { planTotals } from '../shared/totals';
-import { sheetTotals } from '../shared/strengthView';
 import {
   HASH_V,
   ROOM_HEAD,
@@ -31,7 +31,6 @@ import {
   remapNeed,
   planRoomSheet,
   roomBlocks,
-  planSource,
   stepFin,
   stepRows,
   refitCols,
@@ -46,7 +45,6 @@ import {
   type SourceBinding,
   type WVal,
 } from '../shared/sources';
-// Πλάτος στήλης νέου πίνακα για μία τιμή (Calibri 11 του νέου αρχείου), με τα πραγματικά πλάτη των κεφαλαίων γραμμάτων
 // πλάτος στήλης για το κείμενο, με τα γράμματα των Ρυθμίσεων (Γράμματα Excel)
 const colChars = (v: unknown, L: XlLook, head = false) => {
   const p = tablePart(L, head ? 'head' : 'data');
@@ -213,17 +211,14 @@ async function countifOf(wb: Workbook, name: string): Promise<string[]> {
   return out;
 }
 export class OldFormatError extends Error {}
+// xls: μετατροπείς για παλιά .xls (xlsConvert.ts). Χωρίς αυτούς το .xls δεν διαβάζεται, όπως πάντα.
 export async function readBook(
   file: string,
   maxRows = 2000,
   maxCols = MAX_COLS,
+  xls?: XlsConverter[],
 ): Promise<{ sheets: RawSheet[]; mtime: number; size: number }> {
-  if (/\.xls$/i.test(file))
-    throw new OldFormatError(
-      'Το «' +
-        path.basename(file) +
-        '» είναι παλιό .xls. Άνοιξέ το στο Excel και κάνε «Αποθήκευση ως» .xlsx (ή .xlsm αν έχει μακροεντολές).',
-    );
+  if (/\.xls$/i.test(file)) return readOldXls(file, xls, (f) => readBook(f, maxRows, maxCols), OldFormatError);
   // ώρα και μέγεθος πριν και μετά την ανάγνωση: αν το έσωσε κάποιος στο μεταξύ, ξανά (αλλιώς θα κρατούσαμε την ώρα
   // του νέου αρχείου με το περιεχόμενο του παλιού, και η αλλαγή του δεν θα φαινόταν ποτέ)
   let buf: Buffer, st: fs.Stats;
@@ -322,9 +317,7 @@ export async function locateNow(kind: ListKind, b: SourceBinding): Promise<Sourc
   }
   const sh = book?.sheets.find((x) => x.name === b.sheet);
   if (!sh) return b;
-  const h = locateHeader(kind, sh, b);
-  const at = h === b.header ? b : { ...b, header: h };
-  return stampHeads(kind, sh, refitCols(kind, sh, at));
+  return stampHeads(kind, sh, refitCols(kind, sh, movedBinding(kind, sh, b, locateHeader(kind, sh, b))));
 }
 
 // Το ίδιο για τις αυτόματες διαδρομές (ανάγνωση απλών αλλαγών, εγγραφή): need = γιατί δεν γίνεται αυτόματα (στήλη που
@@ -342,7 +335,7 @@ export async function locateCheck(
   const sh = book?.sheets.find((x) => x.name === b.sheet);
   if (!sh) return { b, need: null };
   const h = locateHeader(kind, sh, b);
-  const nb = stampHeads(kind, sh, refitCols(kind, sh, h === b.header ? b : { ...b, header: h }));
+  const nb = stampHeads(kind, sh, refitCols(kind, sh, movedBinding(kind, sh, b, h)));
   return { b: nb, need: remapNeed(kind, sh, nb) };
 }
 
@@ -746,19 +739,12 @@ async function applyKind(
     const tc = { b: tc1.b, head: [...tc0.head, ...tc1.head] };
     const grown = tc.b !== b;
     b = tc.b;
-    const plan = planSource(kind, had ? sheet : null, b, s, meta, today);
+    const plan = await planForKind(wb, kind, had ? sheet : null, b, s, meta, today);
     const fresh = plan.header.length > 0; // καινούργιος πίνακας: δικό μας στυλ με πλαίσια, όλα στο κέντρο
     const tidy = tidyOf(kind, b, ws, sheet, s.settings.lists);
     if (fresh) tidy.titles = [];
     const tidied = tidyText(tidy);
-    const res = {
-      added: plan.added,
-      changed: plan.changed,
-      cleared: plan.cleared,
-      foreign: plan.foreign,
-      notFound: plan.notFound,
-      warn: plan.warn,
-    };
+    const res = resultOf(plan);
     const keep = {
       keys: plan.keys,
       psnap: plan.psnap,
@@ -775,28 +761,19 @@ async function applyKind(
       const fx = new Set<string>();
       return planRoomExtras({ name, rows: await wb.values(name, 2000, MAX_COLS, fx), fx }, s.people, meta?.psnap);
     };
-    const rxName = kind === 'people' && had ? roomName() : undefined;
+    const rxName = kind === 'people' && had && !b.own ? roomName() : undefined;
     const rx0 = rxName ? await roomExtras(rxName) : [];
     // σύνολα κάτω από τον πίνακα του ΣΥΝΟΛΙΚΟ (ΣΤΕΠ, αναρρωτικές, άδειες, νοσοκομείο): τα ίδια νούμερα με τη σελίδα Δύναμη
     const tot =
-      kind === 'people' && had
-        ? planTotals(
-            sheet,
-            sheetTotals(s, today, opts.at ?? nowMin()),
-            Math.max(
-              b.header,
-              ...tableRows(sheet, b.header, b.cols)
-                .records.filter((x) => isPersonRow(cellText(x.v.last), cellText(x.v.first), cellText(x.v.father)))
-                .map((x) => x.r),
-            ) + 1,
-            (r, c) => ws.hasFormula(ref(r, c)),
-          )
+      kind === 'people' && had && !b.own
+        ? totalsFor(s, sheet, b, today, opts.at ?? nowMin(), (r, c) => ws.hasFormula(ref(r, c)))
         : [];
     if (
       !plan.sets.length &&
       !plan.insert &&
       !steps.length &&
       !plan.deletes?.length &&
+      !plan.other?.length &&
       !fresh &&
       !tc.head.length &&
       !rx0.length &&
@@ -879,7 +856,10 @@ async function applyKind(
         const st = ws.style(ref(x.r, x.c - 1));
         if (st != null) ws.setStyle(ref(x.r, x.c), st);
       }
-    for (const x of plan.sets) await put(x.r, x.c, x.v, data);
+    // file of another unit: the writes go through the safe writer, only inside the day cells
+    if (kind === 'duties' && b.unit && plan.sets.length) res.warn = await putUnitSets(wb, b, sheet, plan);
+    else if (kind === 'people' && b.own) res.warn = await putOwnSets(wb, b, plan);
+    else for (const x of plan.sets) await put(x.r, x.c, x.v, data);
     // νέο Δυναμολόγιο: τα σύνολα θαλάμων κάτω από τον πίνακα και το φύλλο ΘΑΛΑΜΟΙ (αν δεν υπάρχει ήδη)
     if (fresh && plan.extra?.length) {
       const head = await wb.tableStyle('head', L);
@@ -934,7 +914,7 @@ async function applyKind(
     // Όταν αλλάζει θάλαμος κάποιου που υπήρχε, ή δεν βρέθηκε πίνακας για τον θάλαμο, θυμίζουμε να γίνει με το χέρι.
     const rc = kind === 'people' ? b.cols.room : undefined;
     const roomSheet =
-      kind === 'people' ? wb.sheetNames().find((x) => x !== b.sheet && !reps.has(x) && /ΘΑΛΑΜ/i.test(x)) : undefined;
+      kind === 'people' && !b.own ? wb.sheetNames().find((x) => x !== b.sheet && !reps.has(x) && /ΘΑΛΑΜ/i.test(x)) : undefined;
     const pm = new Map(s.people.map((p) => [p.id, p]));
     const add = (plan.fresh || []).map((id) => pm.get(id)!).filter(Boolean);
     let placed = 0,

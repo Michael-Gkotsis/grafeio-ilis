@@ -18,7 +18,7 @@ import type { Block, LayoutSheet } from '../../../shared/layout';
 /**
  * The filled form: file name, the bytes of the .xlsx, the warnings for the user (Greek), the layout of the sheets,
  * `sheet` = the sheet of the form (ΠΣΚ: this one is kept) and `sheets` = the two sheets of the "Όλη η δύναμη" (outs,
- * force).
+ * force); `empty` = the empty seats of the ΦΡΟΥΡΑ (screen preview only).
  */
 export interface ExportResult {
   name: string;
@@ -27,13 +27,16 @@ export interface ExportResult {
   layout?: LayoutSheet[];
   sheet?: string;
   sheets?: string[];
+  /** The cells (as they came out) of the empty seats of the ΦΡΟΥΡΑ: only for the preview on the screen (pink). */
+  empty?: string[];
 }
 
 /**
  * A sheet to sign. `more`: the other pieces of the sheet (heading, place and date); `key`: which sheet of the form
  * (LAYOUT_SHEETS); `tagOnly`: signatures only at {ΥΠΟΓΡΑΦΕΣ} (the Excel the app makes itself, without signatures of its
  * own); `after`, `names`: Έντυπα (placeSigs); `sigs`: the own signatures of this sheet (page 2 of the Εξοδούχοι "Όλη η
- * δύναμη"), else the signatures of the form.
+ * δύναμη"), else the signatures of the form. `designed`: a designed header (its own letters and places: no restyle and
+ * no header/date swap).
  */
 export interface SheetPart {
   ws: Sheet;
@@ -43,6 +46,7 @@ export interface SheetPart {
   after?: number;
   names?: string[];
   sigs?: { sigs: Sig[] | null; def: Sig[] };
+  designed?: boolean;
 }
 
 /**

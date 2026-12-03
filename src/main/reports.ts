@@ -4,8 +4,8 @@
 // από κάτω (υπογραφές, σύνολα) κατεβαίνει όσο μεγαλώνει η λίστα.
 import { hkDate } from '../shared/dates';
 import { NOHEAD_MARK, Workbook, colName, colNum, sheetSafe, toSerial, type Sheet, type XlValue } from './xlsx';
-import { TemplateError, signSheets, unitWords } from './exports';
-import { blockOf } from './layout';
+import { TemplateError, unitWords } from './exports';
+import { signReport } from './shared/forms/reportHead';
 import type { LayoutSheet } from '../shared/layout';
 import { SIG_TAG } from './sigs';
 import { renderBook } from './print';
@@ -306,6 +306,7 @@ function locateHead(ws: Sheet, rows: XlValue[][], cols: RepCol[], head: number, 
 export type GroupKey = Omit<RepGroup, 'rows'>;
 // clock: σήμερα και ώρα (λεπτά) για τη στιγμή μέτρησης των πινάκων τιμών (τα tests τα δίνουν· αλλιώς το ρολόι)
 export interface FillOpts {
+  headId?: string;
   prefix?: string;
   stale?: GroupKey[];
   clock?: { today: ISODate; now: number };
@@ -408,8 +409,10 @@ export async function fillReport(
   const counts = t0
     ? t0.map((x) => ({ shown: cutSample(x.rows, pv!.sample).length, total: x.rows.length }))
     : undefined;
+  const fill = (sh: string, t: Tab[], label: string) =>
+    fillSheet(wb, sh, s, r, cut(t), d, label, warnings, vo, mv, o.headId);
   if (!split) {
-    layout.push(...(await fillSheet(wb, sheet, s, r, cut(tabs(null)), d, '', warnings, vo, mv)));
+    layout.push(...(await fill(sheet, tabs(null), '')));
     names.push(sheet);
   } else {
     // πρώτα τα αντίγραφα (από το άδειο πρότυπο), μετά συμπλήρωση· το πρώτο φύλλο του προτύπου παίρνει την πρώτη ομάδα
@@ -428,23 +431,12 @@ export async function fillReport(
     for (let i = 1; i < groups.length; i++) await wb.cloneSheet(sheet, uniq[i]);
     const first = wb.renameSheet(sheet, uniq[0]);
     for (let i = 0; i < groups.length; i++) {
-      const l = await fillSheet(
-        wb,
-        i ? uniq[i] : first,
-        s,
-        r,
-        cut(tabs(groups[i])),
-        d,
-        groups[i].label,
-        warnings,
-        vo,
-        mv,
-      );
+      const l = await fill(i ? uniq[i] : first, tabs(groups[i]), groups[i].label);
       if (!i) layout.push(...l);
     }
     names.push(first, ...uniq.slice(1));
   }
-  const name = repFileName(r, d);
+  const name = repFileName(r, d, s.settings);
   return {
     name,
     data: await wb.save(),
@@ -476,6 +468,7 @@ async function fillSheet(
   warnings: string[],
   vo: ValueOut[],
   mv: (id: string) => number | null,
+  headId?: string,
 ): Promise<LayoutSheet[]> {
   const ws = await wb.sheet(sheet);
   const tagScan = await wb.values(sheet, TAG_ROWS, SCAN_COLS);
@@ -870,23 +863,12 @@ async function fillSheet(
         u +
         '} που δεν είναι στοιχείο εντύπου, γραμμή πίνακα τιμών ούτε μέτρηση. Μένει όπως είναι.',
     );
-  // υπογραφές: στο {ΥΠΟΓΡΑΦΕΣ} (του εντύπου ή των Ρυθμίσεων), ή στις υπογραφές του προτύπου αν το έντυπο έχει δικές του
-  const more = [blockOf(ws, 'head', parts.head), blockOf(ws, 'date', parts.date), blockOf(ws, 'title', parts.title)];
-  const layout = await signSheets(
-    wb,
-    [{ ws, key: 'main', more, after: end, names: parts.names }],
-    s,
-    'reports',
-    r.sigs,
-    warnings,
-    () => r.layout,
-  );
-  // στην εκτύπωση μικραίνει ή μεγαλώνει μόνο ο πίνακας· κεφαλίδα, ημερομηνία, τίτλος και υπογραφές μένουν στο μέγεθός τους
-  wb.markFixed(ws.name, layout[0]?.blocks || []);
-  // εκτύπωση: οι επικεφαλίδες σε κάθε σελίδα (με έναν πίνακα: με πολλούς θα έβγαιναν του πρώτου πάνω από τους άλλους)
-  // και ο πίνακας στο πλάτος της σελίδας (μόνο αν το πρότυπο δεν έχει δικά του)
-  if (tabs.length === 1 && colsOf[0].length && !items.some((it) => it.tabs.length && it.vts.length) && !tabs[0].nohead)
-    wb.setPrintTitles(sheet, head, data - 1);
+  // επικεφαλίδα που σχεδίασες, υπογραφές, δικές σου εικόνες· εκτύπωση: οι επικεφαλίδες σε κάθε σελίδα (με έναν πίνακα: με
+  // πολλούς θα έβγαιναν του πρώτου πάνω από τους άλλους) και ο πίνακας στο πλάτος της σελίδας (αν το πρότυπο δεν έχει δικά του)
+  const one = tabs.length === 1 && colsOf[0].length && !items.some((it) => it.tabs.length && it.vts.length);
+  const titles: [number, number] | null = one && !tabs[0].nohead ? [head, data] : null;
+  const cols = Math.max(vc2, ws.lastCol());
+  const layout = await signReport(wb, ws, s, r, { sheet, parts, end, d, headId, cols, warnings, titles });
   ws.setPrintFit(false);
   return layout;
 }

@@ -35,6 +35,31 @@ export function HkaiSectionsCard() {
         </label>
       ))}
       {hkOn(state.settings, 'veh') && (
+        <label className="rule">
+          <input
+            type="checkbox"
+            className="ui-check"
+            checked={!!cur.vehReg}
+            onChange={async (e) => {
+              const on = e.target.checked;
+              const text = on ? 'κατάσταση οχημάτων από το μητρώο' : 'κατάσταση οχημάτων με το χέρι';
+              if (await save({ ...cur, vehReg: on || undefined }, text))
+                toast({
+                  text: on
+                    ? 'Η κατάσταση οχημάτων γεμίζει από το μητρώο οχημάτων'
+                    : 'Η κατάσταση οχημάτων γράφεται όπως την έχεις ορίσει εδώ',
+                });
+            }}
+          />
+          <span>
+            <b>Από το μητρώο οχημάτων</b>
+            <small>
+              Προβλέπονται, σε κίνηση (km ή γέμισμα τη μέρα), για συντήρηση (επισκευή ή καθυστέρηση), ακινησία και είδος βγαίνουν από την οθόνη Οχήματα. Ό,τι γράψεις παρακάτω υπερισχύει· άφησε κενό ό,τι θες να υπολογίζεται.
+            </small>
+          </span>
+        </label>
+      )}
+      {hkOn(state.settings, 'veh') && (
         <div className="field" style={{ marginTop: '10px' }}>
           <span className="field__label">Όχημα (ίδιο κάθε μέρα)</span>
           <div className="settings-grid">

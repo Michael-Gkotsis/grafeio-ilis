@@ -4,7 +4,9 @@ import {
   afWhyOf,
   blockNames,
   checkLayout,
+  checkRows,
   chg,
+  fairSteps,
   guardTabs,
   matchesQuery,
   monLbl,
@@ -27,7 +29,9 @@ import {
   type WeekDraft,
 } from '../src/renderer/pages/guard';
 import type { Person, Skip } from '../src/shared/domain';
-import { DEFAULT_NUM_ROTS, DEFAULT_STRICT_ORDER } from '../src/core/model/dutyRules';
+import { DEFAULT_NUM_ROTS, DEFAULT_STRICT_ORDER, type Rules } from '../src/core/model/dutyRules';
+import type { DutyStat } from '../src/shared/rules';
+import type { Settings } from '../src/shared/domain';
 
 const person = (id: number, over: Partial<Person> = {}): Person =>
   ({ id, last: 'Λ' + id, first: 'Α', ...over }) as Person;
@@ -108,7 +112,7 @@ describe('pages/guard view: the screen', () => {
 
   it('explains the grey auto-fill button', () => {
     expect(afWhyOf(true, 5, 5)).toMatch(/Ξεκλείδωσε/);
-    expect(afWhyOf(false, 0, 5)).toMatch(/Δυναμολόγιο/);
+    expect(afWhyOf(false, 0, 5)).toMatch(/μενού Στρατιώτες/);
     expect(afWhyOf(false, 5, 0)).toMatch(/κενές θέσεις/);
     expect(afWhyOf(false, 5, 5)).toBe('');
   });
@@ -161,6 +165,47 @@ describe('pages/guard view: check, who does, exceptions', () => {
     const l = checkLayout(['Θ', 'Μ']);
     expect(l.cols).toContain('px');
     expect(l.min).toBeGreaterThan(0);
+  });
+
+  it('adds the «Όριο» column only when somebody has a limit (Michael 24/11)', () => {
+    const off = checkLayout(['Θ', 'Μ']);
+    const on = checkLayout(['Θ', 'Μ'], true);
+    expect(on.cols).toBe(off.cols + ' 84px');
+    expect(on.min).toBe(off.min + 84);
+  });
+
+  it('sorts the check by the limit: no limit last, then how far over the limit', () => {
+    const lim = (n: number, limit: string) => ({
+      n,
+      limit,
+      over: n > Number(limit),
+      per: 'all' as const,
+      txt: n + '/' + limit,
+    });
+    const people = [person(1), person(2), person(3)];
+    const of = new Map([
+      [1, lim(2, '5')],
+      [2, lim(6, '5')],
+    ]);
+    const rows = checkRows(
+      people,
+      new Map<number, DutyStat>(),
+      () => 0,
+      false,
+      { k: 'lim', dir: -1 },
+      (p) => (of.get(p.id) as never) ?? null,
+    );
+    expect(rows.map((r) => r.p.id)).toEqual([2, 1, 3]);
+    expect(rows[2].lim).toBeNull();
+  });
+
+  it('shows the step «Όριο υπηρεσιών» of the fair order on when the rules or a soldier has a limit', () => {
+    const st = { blocks: [] } as unknown as Settings;
+    const step = (r: Partial<Rules>, ps: Person[] = []) =>
+      fairSteps(r as Rules, st, ps).find((x) => x.title === 'Όριο υπηρεσιών');
+    expect(step({})?.on).toBe(false);
+    expect(step({ dutyMax: 4 })?.on).toBe(true);
+    expect(step({}, [person(1, { dutyMax: 3 })])?.on).toBe(true);
   });
 
   it('matches a search by name without accents', () => {

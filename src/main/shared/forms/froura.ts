@@ -10,7 +10,7 @@
 //   4.9a). `fillFroura` is longer than 80 lines and stays one function in this PR.
 // Covering test: test/exports.test.ts, test/shifts.test.ts, test/own-phases.test.ts, test/service-edit.test.ts and the
 //   golden hashes of `npm run bench:golden`.
-import { dm, dmy, type ISODate } from '../../../shared/dates';
+import { dm, type ISODate } from '../../../shared/dates';
 import { norm } from '../../../shared/text';
 import { backBy } from '../../../shared/hours';
 import { byName } from '../../../shared/hkaiText';
@@ -20,7 +20,6 @@ import {
   blocksOf,
   coversDay,
   dutyStartOf,
-  frouraFile,
   hasShift,
   phaseBase,
   phaseName,
@@ -40,8 +39,11 @@ import { blockOf } from '../../layout';
 import type { ExportResult } from './types';
 import { titleDate, withDate, refOf, headCells, sheetWith, unitWords } from './common';
 import { signSheets } from './sign';
+import { headPart } from './headWrite';
 import { frouraTablesInto } from './frouraTables';
+import { afterDrop, dropHiddenBlocks } from './frouraHidden';
 import { seatFroura, extendFroura } from './frouraSeats';
+import { frouraName } from '../../../shared/fileNames';
 
 /** The penalties (status PUN, not pending) that cover day `d`: the "ΤΙΜΩΡΗΜΕΝΟΙ" of the ΦΡΟΥΡΑ. */
 export function punishedOn(s: AppState, d: ISODate): Status[] {
@@ -75,6 +77,7 @@ export async function fillFroura(
   phase: Phase = s.settings.phase || 'sven',
   sheet?: string,
   sigs?: Sig[] | null,
+  headId?: string | null,
 ): Promise<ExportResult> {
   // the columns widen as needed: the form prints on one page (fitToPage), just a little smaller
   const wb = await Workbook.open(tpl);
@@ -179,9 +182,7 @@ export async function fillFroura(
         : 'Η θέση ' + (x?.label || k) + ' δεν ανήκει στη ΦΡΟΥΡΑ ' + phaseName(s.settings, phase) + ' και δεν γράφτηκε',
     );
   }
-  lay.cells.forEach((names, ref) => {
-    if (names.length) ws.set(at(ref), names.join('\n'));
-  });
+  for (const [ref, names] of lay.cells) if (names.length) ws.set(at(ref), names.join('\n'));
   // hours of the numbers with shifts: in the ΩΡΕΣ column of the table, one row per shift. With the shifts of the form
   // (2 hours from 14:00) they stay as in the template, unless the template has them blank.
   const done = new Set<string>();
@@ -277,7 +278,8 @@ export async function fillFroura(
       }
     }
   }
-  // a services form of the user: the sheet of the template ("ΦΡΟΥΡΑ ΣΒΕΝ") takes its name
+  // a switched-off service does not stay in the form (Michael 24/11); a services form of the user: the sheet of the template ("ΦΡΟΥΡΑ ΣΒΕΝ") takes its name
+  const dropped = await dropHiddenBlocks(wb, ws, name, map, seats, blocks, down);
   const base = phaseBase(s.settings, phase);
   const shName =
     base !== phase && name === 'ΦΡΟΥΡΑ ' + PHASE_NAME[base]
@@ -286,21 +288,14 @@ export async function fillFroura(
   const headRefs = head
     .slice(0, Math.max(map.head.length, s.settings.unit.filter(Boolean).length))
     .map((h) => refOf(h.c, h.r));
-  const layout = await signSheets(
-    wb,
-    [{ ws, key: 'main', more: [blockOf(ws, 'head', headRefs)] }],
-    s,
-    'froura',
-    sigs,
-    warnings,
-  );
-  return {
-    name: frouraFile(s.settings, phase) + dmy(d).replace(/\//g, '-') + '.xlsx',
-    data: await wb.save(),
-    warnings,
-    layout,
-    sheet: shName,
-  };
+  const fx = { key: 'main', head: headRefs, dates: [], d };
+  const { part } = await headPart(wb, ws, s, 'froura', headId, fx, () => [blockOf(ws, 'head', headRefs)]);
+  const layout = await signSheets(wb, [part], s, 'froura', sigs, warnings);
+  const empty = [...lay.cells]
+    .filter(([, names]) => !names.length)
+    .map(([ref]) => afterDrop(at(ref), dropped))
+    .filter((x): x is string => !!x);
+  return { name: frouraName(s.settings, phase, d), data: await wb.save(), warnings, layout, sheet: shName, empty };
 }
 
 /** Shifts in `n` rows: fewer leave blank, more are joined ("14:00-16:00 · 22:00-00:00"). */

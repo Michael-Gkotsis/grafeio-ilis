@@ -301,7 +301,7 @@ describe('σύνδεση στην εφαρμογή', () => {
     const out = s.render();
     const side = flat(out).match(/<nav class="sidenav"[^>]*>(.*?)<\/nav>/)![1];
     const labels = [...side.matchAll(/<span class="navbtn__lbl">([^<]*)</g)].map(m => m[1]);
-    expect(labels.indexOf('Σημειώσεις')).toBe(labels.indexOf('Οπλισμός') + 1);   // U4: Notes follow the last group (ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ)
+    expect(labels.indexOf('Σημειώσεις')).toBe(labels.indexOf('Οχήματα') + 1);   // U4: Notes follow the last group (ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ)
     // the badge on «Σημειώσεις» is the number of reminders that arrived
     const due = dueCount(bw.world.state.notes, H.TODAY);
     expect(due).toBeGreaterThan(0);
@@ -389,16 +389,16 @@ describe('σύνδεση στην εφαρμογή', () => {
     const soldier = H.renderIn(bw.world, 'people', {}, createElement(PersonSheet as never, { pid: personOf(0).id, onClose: () => {}, onMove: () => {} }));
     expect(tabsOf(soldier)).toEqual(['Στοιχεία', 'Υπηρεσίες', 'Ιστορικό', 'Σημειώσεις', 'Προσωπικά']);   // the 4th is the notes
     const cadreHtml = renderCaseOf(bw, 'cadre-CadreSheet');
-    expect(tabsOf(cadreHtml)).toEqual(['Καταστάσεις', 'Στοιχεία', 'Σημειώσεις', 'Προσωπικά']);
+    expect(tabsOf(cadreHtml)).toEqual(['Καταστάσεις', 'Άδειες και απαλλαγές', 'Στοιχεία', 'Σημειώσεις', 'Προσωπικά']);
     // a side sheet (not the large dialog), over any screen: the app opens it on top of whatever is shown
     expect(cadreHtml).toContain('class="ui-sheet');
     expect(cadreHtml).not.toContain('ui-sheet--lg');
     const cadre = { ...bw.world.state.cadreList[0], pid: -1 };
     const s = openApp(withState(bw.world, { ...bw.world.state, cadreList: [cadre] }));
-    s.press('Δυναμολόγιο', { index: 0 }); refresh(s);
+    s.press('Στρατιώτες', { index: 0 }); refresh(s);
     navOf(s).openPerson(-1); refresh(s);   // a cadre member standing in a seat (negative id) opens the cadre card ...
     expect(h2(s.render()).join(' ')).toContain(cadre.last);
-    expect(h1(s.render())).toBe('Δυναμολόγιο');   // ... on top of the current screen
+    expect(h1(s.render())).toBe('Στρατιώτες');   // ... on top of the current screen
     s.press('Στοιχεία'); s.render();
     expect(buttonsOf(s.render()).map(b => b.label)).toContain('Διαγραφή στελέχους…');
     // the notes composer of the card does not grab the focus
@@ -438,11 +438,11 @@ describe('σύνδεση στην εφαρμογή', () => {
     s.press('Στοιχεία'); expect(asks(s)).toBe(true);
     s.press('Πίσω στη σημείωση');
     // 4. another screen
-    s.press('Δυναμολόγιο', { index: 0 }); expect(asks(s)).toBe(true);
+    s.press('Στρατιώτες', { index: 0 }); expect(asks(s)).toBe(true);
     expect(h1(s.render())).toBe('Σήμερα');
     // ... and leaving anyway goes on
     s.press('Συνέχισε χωρίς αποθήκευση'); s.render();
-    expect(h1(s.render())).toBe('Δυναμολόγιο');
+    expect(h1(s.render())).toBe('Στρατιώτες');
     // nothing typed: no question
     ({ s, nav } = (() => { const x = openApp(); return { s: x, nav: navOf(x) }; })());
     nav.openPerson(a.id); refresh(s); nav.openPerson(b.id); expect(asks(s)).toBe(false);

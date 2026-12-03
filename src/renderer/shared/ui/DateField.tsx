@@ -24,6 +24,8 @@ export interface DateFieldProps extends Omit<ComboProps, 'value' | 'onChange' | 
   min?: ISODate;
   /** ISODate: latest day. */
   max?: ISODate;
+  /** An optional date: an empty field clears the date (`onChange` gets ''); else the old date comes back. */
+  clearable?: boolean;
 }
 
 // The Combo value of the last option: opens the browser's date picker.
@@ -61,7 +63,7 @@ function dateOptions({ settings, today, anchor, min, ok }: OptionsInput): ComboO
 }
 
 /** The date field. */
-export function DateField({ value, onChange, min, max, className, ...rest }: DateFieldProps) {
+export function DateField({ value, onChange, min, max, className, clearable, ...rest }: DateFieldProps) {
   const { state, today } = useStore();
   const shown = value ? dmy(value) : '';
   const [text, setText] = useState(shown);
@@ -74,6 +76,11 @@ export function DateField({ value, onChange, min, max, className, ...rest }: Dat
     [anchor, today, min, max, state.settings],
   );
   const commit = (t: string) => {
+    if (clearable && !t.trim()) {
+      setText('');
+      if (value) onChange?.(valueEvent(''));
+      return;
+    }
     const d = parseDmy(t, anchor);
     if (ok(d)) {
       setText(dmy(d));

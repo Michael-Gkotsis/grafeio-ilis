@@ -9,7 +9,7 @@ import type { ExportButtonProps } from './PrintButton';
 import { SigsMenu } from './SigsMenu';
 
 /** «Υπογραφές…»: βγαίνει με άλλες υπογραφές αυτή τη φορά (ή και τις επόμενες, στις Ρυθμίσεις). */
-export function SigsButton({ kind, date, label, variant = 'ghost', size, disabled }: ExportButtonProps) {
+export function SigsButton({ kind, date, label, variant = 'ghost', size, disabled, headId, take }: ExportButtonProps) {
   const ex = useExport();
   const busy = useExportBusy();
   return (
@@ -20,7 +20,8 @@ export function SigsButton({ kind, date, label, variant = 'ghost', size, disable
       variant={variant}
       size={size}
       disabled={!!busy || disabled}
-      go={(pr: boolean, sigs?: Sig[]) => ex(kind, date, label, pr, sigs)}
+      headId={headId}
+      go={(pr: boolean, sigs?: Sig[], hid?: string) => ex(kind, date, label, pr, sigs, hid ?? take?.())}
     />
   );
 }

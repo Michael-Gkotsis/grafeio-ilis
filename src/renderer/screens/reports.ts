@@ -11,11 +11,11 @@ import { HK } from '../../shared/unit';
 import { DateField, GoLink, PersonPicker, usePrintFile } from '../common';
 import { PAGE_CSS } from '../pageCss';
 import { SigEditor, SigsDialog } from '../sigs';
-import { LayoutDialog } from '../layout';
+import { HeadPick } from '../headPick'; import { LayoutDialog, type LayExtra } from '../layout'; import { TODAY, headUseOf } from '../../shared/docHead'; import { RepHeadRow, layHead } from './reportHeads';
 import { ValueTableEditor, alignSeg } from './valueEditor';
 import { hasVals, metricGroups, newValueTable, noPeople, rowTag, tagId, tagText, tagsOf, valsUsed, type TAlign, type ValueTable } from '../../shared/values';
 import { MAIN, bandsOf, keepBands } from '../../shared/repBands';
-import { BandsPanel } from './repBands';
+import { BandsPanel } from './repBands'; import { ReligionChips } from './repReligion'; import { EidChips, EkeChips } from './repEid';
 import { dropSigMoves, type Layout } from '../../shared/layout';
 import { sigsClean, sigsCustom, sigsSaved, sigsText, type Sig } from '../../shared/sigs';
 import { DAY_CHOICES, addDays, dayName, dm } from '../../shared/dates';
@@ -24,7 +24,7 @@ import { rankTxt, statusLbl } from '../../shared/ranks';
 import { TYPES, blocksOf, shortName, type TypeKey, type AppState, type Person, type Status } from '../../shared/domain';
 import { cadreSeat, pickPeople } from '../../shared/rules';
 import { WEAPON_FILTERS } from '../../shared/weapons';
-import { PV_MAX, PV_SAMPLES, autoName, clampPage, editForm, formOpen, formSnap, getSample, isFormDirty, newForm, noForm, pageText, sampleName, sampleLabel, setSample, shownPages } from '../../shared/repPage';
+import { PV_MAX, PV_SAMPLES, previewKey, autoName, clampPage, editForm, formOpen, formSnap, getSample, isFormDirty, newForm, noForm, pageText, sampleName, sampleLabel, setSample, shownPages } from '../../shared/repPage';
 import type { RepHistEntry, RepPreview, RepSource, TplInspect } from '../../shared/api';
 import {
   BLANK_MAX, BLANK_ROWS, CELLS, DEF_CATS, FIELDS, PRESETS, REP_CONDS, groupsOf, alwaysOf, drawRows, manualKind, recentIds, refillDraw, REP_KINDS, SPLITS, ST_CATS, ST_FMTS, ST_TAGS, condVal, condGroups, setGroupCond, addGroup, removeGroup, matchGroup, outPlan, setCond, SPLIT_NOUN, blankBuild, candidates, cellOf, dailyOk, defaultPick, fieldOf, isLinked, keepDraw, rowNoun, pickText, replaceOne, repDate, roomList, rowsOf, sortRows,
@@ -52,17 +52,17 @@ const editedInExcel = (t: RepTpl, mtime?: number) => !!t.built && !!mtime && !!t
 function useRunReport() {
   const toast = useToast(); const printFile = usePrintFile();
   const busy = useRef(false);
-  const go = useCallback(async (s: AppState, r: Report, ids: (number | string)[], d: string, print: boolean, force = false, again = false): Promise<boolean> => {
+  const go = useCallback(async (s: AppState, r: Report, ids: (number | string)[], d: string, print: boolean, force = false, again = false, headId?: string): Promise<boolean> => {
     const tpl = tplsOf(s).find(t => t.id === r.tpl);
     if (!tpl) { toast({ text: html`<span><b>Δεν βγήκε «${r.name}».</b> Το πρότυπό του δεν υπάρχει πια. Άνοιξέ το με «Αλλαγή» και διάλεξε άλλο.</span>` }); return false; }
     if (!ids.length && !hasVals(r)) { toast({ text: html`<span><b>Δεν βγήκε «${r.name}».</b> Κανείς δεν περνά τα φίλτρα του για ${dayName(d).toLowerCase()} ${dm(d)}.</span>` }); return false; }
     if (busy.current) return false; busy.current = true;
     let res: Awaited<ReturnType<typeof window.api.repRun>>;
-    try { res = await window.api.repRun(r, tpl.file, ids, d, print, force, { again }); } catch (e) { res = { ok: false, error: String(e) }; } finally { busy.current = false; }
+    try { res = await window.api.repRun(r, tpl.file, ids, d, print, force, { again, ...(headId ? { headId } : {}) }); } catch (e) { res = { ok: false, error: String(e) }; } finally { busy.current = false; }
     if (!res.ok) {
       // φύλλο με ίδιο όνομα που δεν έφτιαξε το έντυπο: γράφεται από πάνω μόνο αν το πεις
-      if (res.confirm) { toast({ text: html`<span><b>Δεν γράφτηκε «${r.name}».</b> ${res.error} Να γραφτεί από πάνω; Ό,τι έχει χάνεται (μένει αντίγραφο στον φάκελο «_προηγούμενα»).</span>`, actions: [{ label: 'Γράψε από πάνω', fn: () => { go(s, r, ids, d, print, true, again); } }] }); return false; }
-      toast({ text: html`<span><b>Δεν βγήκε «${r.name}».</b> ${res.error}</span>`, actions: res.locked ? [{ label: 'Ξανά', fn: () => { go(s, r, ids, d, print, force, again); } }] : undefined });
+      if (res.confirm) { toast({ text: html`<span><b>Δεν γράφτηκε «${r.name}».</b> ${res.error} Να γραφτεί από πάνω; Ό,τι έχει χάνεται (μένει αντίγραφο στον φάκελο «_προηγούμενα»).</span>`, actions: [{ label: 'Γράψε από πάνω', fn: () => { go(s, r, ids, d, print, true, again, headId); } }] }); return false; }
+      toast({ text: html`<span><b>Δεν βγήκε «${r.name}».</b> ${res.error}</span>`, actions: res.locked ? [{ label: 'Ξανά', fn: () => { go(s, r, ids, d, print, force, again, headId); } }] : undefined });
       return false;
     }
     const file = res.file; const n = noPeople(r) ? 'πίνακες τιμών' : ids.length + ' ' + rowNoun(r.kind);
@@ -209,7 +209,7 @@ function Preview({ pv, busy, picking, marks, heads, onPick, page = 1, none }: P)
 // sample: πόσες γραμμές δείχνει κάθε πίνακας (0: όλοι)· χωρίς αυτό (undefined) όπως πριν
 function usePreview(src: RepSource | null, r: Report, ids: (number | string)[], d: string, raw: boolean, sample?: number) {
   const [pv, setPv] = useState<RepPreview | null>(null); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
-  const key = JSON.stringify([src, r.sheet, r.head, r.cols, r.cells, r.title, r.name, r.trim, r.fixsz, r.split, r.kind, r.sigs, r.layout, r.more, r.vals, r.bands, r.at, ids.length, ids.slice(0, sample == null ? 120 : sample || PV_MAX), d, raw, sample]);
+  const key = previewKey(src, r, ids, d, raw, sample);
   // μία προεπισκόπηση τη φορά: όσες αλλαγές γίνουν όσο φτιάχνεται μία, ζητείται μόνο η τελευταία (στο Atom κάθε μία θέλει χρόνο)
   const inflight = useRef<Promise<unknown> | null>(null);
   useEffect(() => {
@@ -241,21 +241,21 @@ export function ReportsScreen() {
   const [dayForms, setDayForms] = useState(false);
   // η σελίδα δημιουργίας (Νέο / Αλλαγή εντύπου) είναι διαδρομή της οθόνης: param repForm (shared/repPage)
   const form = formOpen(nav.params, reports); const openForm = (p: Record<string, any>) => nav.set(p);
-  const [ask, setAsk] = useState<{ r: Report; print: boolean; init?: { ids: (number | string)[]; d: string } } | null>(null);
+  const [ask, setAsk] = useState<{ r: Report; print: boolean; hid?: string; init?: { ids: (number | string)[]; d: string } } | null>(null); const [hids, setHids] = useState<Record<string, string | undefined>>({});   // «Επικεφαλίδα:» μόνο για την επόμενη φορά που βγαίνει κάθε έντυπο
   const [hist, setHist] = useState<Report | null>(null);
   const [sigFor, setSigFor] = useState<Report | null>(null);
   const [layFor, setLayFor] = useState<{ r: Report; sigs: Sig[] } | null>(null);
-  const go = async (r: Report, print = r.out === 'print', s = state) => {
-    if (needsAsk(r)) { setAsk({ r, print }); return; }
+  const go = async (r: Report, print = r.out === 'print', s = state, hid?: string) => {
+    hid = hid ?? hids[r.id]; setHids(h => (h[r.id] ? { ...h, [r.id]: undefined } : h)); if (needsAsk(r)) { setAsk({ r, print, hid }); return; }
     const d = repDate(r, today);
-    if (await runReport(s, r, rowsOf(s, r, d).map(x => x.id), d, print)) loadLast();
+    if (await runReport(s, r, rowsOf(s, r, d).map(x => x.id), d, print, false, false, hid)) loadLast();
   };
   // «Αποθήκευση και Βγάλε»: βγαίνουν αυτοί που έδειχνε ο οδηγός (με τις αλλαγές με ✕), όχι νέα κλήρωση.
   // Αν ρωτά μέρα, ανοίγει το «Βγάλε…» για τη μέρα, με την ίδια κλήρωση.
-  const fromWizard = async (r: Report, s: AppState, ids: (number | string)[], d: string) => {
+  const fromWizard = async (r: Report, s: AppState, ids: (number | string)[], d: string, hid?: string) => {
     const print = r.out === 'print';
-    if (r.day === 'ask') { setAsk({ r, print, init: r.pick.mode === 'random' ? { ids, d } : undefined }); return; }
-    if (await runReport(s, r, ids, d, print)) loadLast();
+    if (r.day === 'ask') { setAsk({ r, print, hid, init: r.pick.mode === 'random' ? { ids, d } : undefined }); return; }
+    if (await runReport(s, r, ids, d, print, false, false, hid)) loadLast();
   };
   // από την αναζήτηση (Ctrl+K): «Βγάλε: …»
   useEffect(() => {
@@ -268,18 +268,18 @@ export function ReportsScreen() {
   const delTpl = async (t: RepTpl) => { if (await save({ reportTpls: tpls.filter(x => x.id !== t.id) }, 'Διαγραφή προτύπου «' + t.name + '»')) toast({ text: 'Σβήστηκε το πρότυπο «' + t.name + '».', actions: [undoMark()] }); };
   const usedBy = (t: RepTpl) => reports.filter(r => r.tpl === t.id);
   // «Υπογραφές…»: άλλες για αυτή τη φορά, ή (keep) για αυτό το έντυπο από εδώ και πέρα
-  const sigsGo = async (r0: Report, sigs: Sig[], keep: boolean, print: boolean) => {
+  const sigsGo = async (r0: Report, sigs: Sig[], keep: boolean, print: boolean, hid?: string) => {
     let s = state; let r = reports.find(x => x.id === r0.id) || r0;   // με ό,τι άλλαξε στο μεταξύ (π.χ. θέσεις στο χαρτί)
     if (keep) {
       // άλλο πλήθος υπογραφών: οι θέσεις που είχες σύρει για τις υπογραφές δεν ταιριάζουν πια
       if (r.layout && sigs.length !== (r.sigs ?? sigsSaved(state.settings, 'reports')).length) { const { layout: _, ...rest } = r; const l = dropSigMoves({ main: r.layout })?.main; r = l ? { ...rest, layout: l } : rest; }
       const next = await save({ reports: reports.map(x => (x.id === r.id ? { ...r, sigs } : x)) }, 'Υπογραφές εντύπου «' + r.name + '»'); if (!next) return; s = next;
     }
-    go({ ...r, sigs }, print, s);
+    go({ ...r, sigs }, print, s, hid);
   };
   // θέσεις πάνω στο χαρτί: για όλα τα φύλλα του εντύπου (το πρότυπο είναι ένα)
-  const layoutSave = async (r: Report, l: Layout | undefined) => {
-    const { layout: _, ...rest } = r; const next = l?.main ? { ...rest, layout: l.main } : rest;
+  const layoutSave = async (r: Report, l: Layout | undefined, x?: LayExtra) => {
+    const { layout: _, hdId: _h, images: _i, ...rest } = r; const next: Report = { ...rest, ...(l?.main ? { layout: l.main } : {}), ...(x?.hdId ? { hdId: x.hdId } : {}), ...(x?.images?.length ? { images: x.images } : {}) };
     if (await save({ reports: reports.map(x => (x.id === r.id ? next : x)) }, 'Θέσεις στο χαρτί: «' + r.name + '»')) toast({ text: 'Αποθηκεύτηκαν οι θέσεις του «' + r.name + '».' });
   };
   const sigsReset = async (r: Report) => { const { sigs: _, ...rest } = r; if (await save({ reports: reports.map(x => (x.id === r.id ? rest : x)) }, 'Υπογραφές εντύπου «' + r.name + '»')) toast({ text: 'Το «' + r.name + '» παίρνει ξανά τις υπογραφές των Ρυθμίσεων.' }); };
@@ -298,7 +298,7 @@ export function ReportsScreen() {
     <${Tabs} value=${tab} onChange=${(v: string) => nav.set({ repTab: v === 'ready' ? undefined : v })} items=${[{ value: 'ready', label: 'Τα έντυπά μου (' + reports.length + ')' }, { value: 'tpls', label: 'Πρότυπα (' + tpls.length + ')' }]}/>
     ${tab === 'ready' && (reports.length ? html`<div className="ui-card"><table className="rep-table"><thead><tr><th>Έντυπο</th><th>Ποιοι μπαίνουν</th><th>Τελευταία φορά</th><th></th></tr></thead><tbody>
       ${reports.map(r => html`<tr key=${r.id}>
-        <td><b>${r.name}</b><small>${tpls.find(t => t.id === r.tpl)?.name || 'χωρίς πρότυπο'} · ${outText(r)}${r.day === 'tomorrow' ? ' · για αύριο' : r.day === 'ask' ? ' · ρωτά μέρα' : ''}</small></td>
+        <td><b>${r.name}</b><small>${tpls.find(t => t.id === r.tpl)?.name || 'χωρίς πρότυπο'} · ${outText(r)}${r.day === 'tomorrow' ? ' · για αύριο' : r.day === 'ask' ? ' · ρωτά μέρα' : ''}</small><${HeadPick} form="reports" own=${r.hdId} value=${hids[r.id]} onChange=${(v: string | undefined) => setHids(h => ({ ...h, [r.id]: v }))} id=${'hp-' + r.id}/></td>
         <td>${noPeople(r) ? 'Χωρίς άτομα' : pickText(r, state)}${r.vals?.length && hasVals(r) ? html`<small>${noPeople(r) ? 'Μόνο ' : 'Και '}${r.vals.length === 1 ? '1 πίνακας τιμών' : r.vals.length + ' πίνακες τιμών'}</small>` : ''}${r.more?.length ? html`<small>${'Και ' + (r.more.length === 1 ? '1 πίνακας ακόμα: ' : r.more.length + ' πίνακες ακόμα: ') + r.more.map(t => t.title || kindLbl(t.kind).toLowerCase()).join(', ')}</small>` : ''}</td><td className="nw muted">${lastTxt(last[r.id], today)}</td>
         <td className="rep-table__acts"><${Button} size="sm" onClick=${() => go(r)} data-tip=${needsAsk(r) ? 'Δείχνει πρώτα ποιοι μπαίνουν' : 'Βγαίνει τώρα, για ' + (r.day === 'tomorrow' ? 'αύριο' : 'σήμερα')}>${needsAsk(r) ? 'Βγάλε…' : 'Βγάλε'}<//>
           <${Button} size="sm" variant="ghost" onClick=${() => go(r, true)} data-tip="Βγαίνει και ανοίγει η προεπισκόπηση εκτύπωσης">${Icon.print}Τύπωσε<//>
@@ -321,20 +321,20 @@ export function ReportsScreen() {
           <${Button} size="sm" variant="ghost" onClick=${() => window.api.repOpenTpl(t.file)} data-tip="Άλλαξε μορφή, λογότυπο, στήλες στο Excel. Οι αλλαγές ισχύουν από το επόμενο έντυπο.">Άνοιξέ το στο Excel<//>
           <${Button} size="sm" variant="ghost" disabled=${u.length > 0} aria-label=${'Διαγραφή ' + t.name} data-tip=${u.length ? 'Το χρησιμοποιούν έντυπα: σβήσε πρώτα εκείνα' : 'Διαγραφή (με αναίρεση)'} onClick=${() => delTpl(t)}>${Icon.x}<//></td></tr>`; })}
     </tbody></table></div>` : html`<div className="ui-card empty">Δεν υπάρχουν πρότυπα ακόμα. Φτιάχνονται μόνα τους όταν ανεβάζεις Excel ή φτιάχνεις έντυπο εδώ.</div>`)}
-    ${sigFor && html`<${SigsDialog} title=${sigFor.name} initial=${sigsNone(sigFor, tpls).sigs ?? sigsSaved(state.settings, 'reports')} keepText="Να μείνουν για αυτό το έντυπο" onceText="Αλλιώς ισχύουν μόνο αυτή τη φορά." onClose=${() => setSigFor(null)}
-      onGo=${(sigs: Sig[], keep: boolean, print: boolean) => sigsGo(sigFor, sigs, keep, print)} onLayout=${(sigs: Sig[]) => setLayFor({ r: sigFor, sigs })} reset=${sigFor.sigs ? { text: 'Όπως οι Ρυθμίσεις', onClick: () => sigsReset(sigFor) } : undefined}/>`}
-    ${layFor && html`<${LayoutDialog} title=${layFor.r.name} sigs=${layFor.sigs} initial=${layFor.r.layout ? { main: layFor.r.layout } : undefined} onClose=${() => setLayFor(null)} onSave=${(l: Layout | undefined) => layoutSave(layFor.r, l)}
-      req=${(l: Layout) => { const d = repDate(layFor.r, today); return { report: { ...layFor.r, sigs: layFor.sigs, layout: l.main }, file: tpls.find(t => t.id === layFor.r.tpl)?.file || '', ids: rowsOf(state, layFor.r, d).map(x => x.id), date: d }; }}/>`}
+    ${sigFor && html`<${SigsDialog} title=${sigFor.name} form="reports" own=${sigFor.hdId} headId=${hids[sigFor.id]} initial=${sigsNone(sigFor, tpls).sigs ?? sigsSaved(state.settings, 'reports')} keepText="Να μείνουν για αυτό το έντυπο" onceText="Αλλιώς ισχύουν μόνο αυτή τη φορά." onClose=${() => setSigFor(null)}
+      onGo=${(sigs: Sig[], keep: boolean, print: boolean, hid?: string) => sigsGo(sigFor, sigs, keep, print, hid)} onLayout=${(sigs: Sig[]) => setLayFor({ r: sigFor, sigs })} reset=${sigFor.sigs ? { text: 'Όπως οι Ρυθμίσεις', onClick: () => sigsReset(sigFor) } : undefined}/>`}
+    ${layFor && html`<${LayoutDialog} title=${layFor.r.name} sigs=${layFor.sigs} initial=${layFor.r.layout ? { main: layFor.r.layout } : undefined} onClose=${() => setLayFor(null)} onSave=${(l: Layout | undefined, x?: LayExtra) => layoutSave(layFor.r, l, x)} ...${layHead(layFor.r, state.settings)}
+      req=${(l: Layout, x?: LayExtra) => { const d = repDate(layFor.r, today); return { report: { ...layFor.r, sigs: layFor.sigs, layout: l.main, hdId: x?.hdId, images: x?.images }, headId: x?.hdId ?? TODAY, file: tpls.find(t => t.id === layFor.r.tpl)?.file || '', ids: rowsOf(state, layFor.r, d).map(x => x.id), date: d }; }}/>`}
     ${hist && html`<${HistDialog} r=${hist} onClose=${() => { setHist(null); loadLast(); }}/>`}
-    ${ask && html`<${RunDialog} r=${ask.r} print=${ask.print} init=${ask.init} onClose=${() => setAsk(null)} onDone=${() => { setAsk(null); loadLast(); }}/>`}
+    ${ask && html`<${RunDialog} r=${ask.r} print=${ask.print} hid=${ask.hid} init=${ask.init} onClose=${() => setAsk(null)} onDone=${() => { setAsk(null); loadLast(); }}/>`}
   </div>`;
 }
 
 // Πριν βγει: ποια μέρα (αν ρωτά) και ποιοι τυχαίοι (με ✕ και «Ξανά τυχαία»)
-export function RunDialog({ r, print, init, onClose, onDone }: P) {
+export function RunDialog({ r, print, hid: hid0, init, onClose, onDone }: P) {
   const { state, today, tomorrow, run } = useStore(); const runReport = useRunReport(); const toast = useToast();
   const [d, setD] = useState(init?.d || repDate(r, today));
-  const [n, setN] = useState(r.pick.n || 10);
+  const [n, setN] = useState(r.pick.n || 10); const [hid, setHid] = useState<string | undefined>(hid0);
   const [never, setNever] = useState<number[]>(r.pick.never || []);
   const rr = useMemo(() => ({ ...r, pick: { ...r.pick, n, never } }), [r, n, never]);
   // «Ποτέ»: φεύγει τώρα και μένει στο έντυπο για τις επόμενες φορές
@@ -346,7 +346,7 @@ export function RunDialog({ r, print, init, onClose, onDone }: P) {
       toast({ text: (who ? who.last + ' ' + who.first : 'Αυτός') + ': δεν θα μπαίνει ποτέ στο «' + r.name + '». Το αλλάζεις από «Αλλαγή» › Ποιοι μπαίνουν.' });
   };
   const p = usePick(rr, d, init?.ids);
-  const out = async (pr: boolean) => { if (await runReport(state, rr, p.rows.map(x => x.id), d, pr)) onDone(); };
+  const out = async (pr: boolean) => { if (await runReport(state, rr, p.rows.map(x => x.id), d, pr, false, false, hid)) onDone(); };
   return html`<${Dialog} size="lg" title=${r.name} description=${pickText(rr, state)} onClose=${onClose} footer=${html`
     <${Button} variant="outline" onClick=${onClose}>Άκυρο<//>
     <${Button} variant=${print ? 'default' : 'outline'} disabled=${!p.rows.length && !hasVals(r)} why="Δεν μπαίνει κανείς με αυτές τις επιλογές" onClick=${() => out(true)}>${Icon.print}Τύπωσε<//>
@@ -354,10 +354,9 @@ export function RunDialog({ r, print, init, onClose, onDone }: P) {
     <div className="field-row">
       <div className="field"><span className="field__label">Για ποια μέρα</span><div className="rep-inline">
         <${Segmented} small=${true} value=${d === today ? 't' : d === tomorrow ? 'm' : 'x'} onChange=${(v: string) => setD(v === 't' ? today : v === 'm' ? tomorrow : d)} items=${[{ value: 't', label: 'Σήμερα' }, { value: 'm', label: 'Αύριο' }, { value: 'x', label: 'Άλλη' }]}/>
-        <${DateField} className="ui-input rep-date" aria-label="Ημερομηνία" value=${d} onChange=${(e: any) => e.target.value && setD(e.target.value)}/></div></div>
+        <${DateField} className="ui-input rep-date" aria-label="Ημερομηνία" value=${d} onChange=${(e: any) => e.target.value && setD(e.target.value)}/></div></div><${HeadPick} form="reports" own=${r.hdId} value=${hid} onChange=${setHid} hint=${true} id="run-head"/>
       ${r.pick.mode !== 'all' && html`<div className="field" style=${{ flex: 'none', width: '120px' }}><label className="field__label" htmlFor="run-n">Πόσοι</label><input id="run-n" type="number" min="1" className="ui-input" value=${n} onChange=${(e: any) => setN(Math.max(1, +e.target.value || 1))}/></div>`}
-    </div>
-    ${!noPeople(r) && html`<${PickList} p=${p} kind=${r.kind} onNever=${onNever}/>`}
+    </div>${!noPeople(r) && html`<${PickList} p=${p} kind=${r.kind} onNever=${onNever}/>`}
     <p className="note">${p.random || p.manual ? 'Βγαίνουν ακριβώς αυτοί που βλέπεις. ' : ''}${outPlan(state, { ...rr, out: print ? 'print' : rr.out }, p.rows, d).text}</p>
   <//>`;
 }
@@ -401,7 +400,7 @@ function ReportPage({ r: initial, start, preset, tpl: tplId, onClose, onRun }: P
   const { state, today, run } = useStore(); const toast = useToast();
   const tpls = tplsOf(state); const editing = !!initial && repsOf(state).some(x => x.id === initial.id);
   const [step, setStep] = useState(initial ? 3 : 1);
-  const [r, setR] = useState<Report>(() => initial ? { ...initial } : blankReport());
+  const [r, setR] = useState<Report>(() => { if (initial) return { ...initial }; const def = headUseOf(state.settings, 'reports').def; return def === TODAY ? blankReport() : { ...blankReport(), hdId: def }; });   // νέο έντυπο: ξεκινά με την αρχική επικεφαλίδα της γραμμής «Έντυπα»
   const upd = (x: Partial<Report>) => setR(o => ({ ...o, ...x }));
   const [mode, setMode] = useState<Mode | null>(null);
   const [tpl, setTpl] = useState<RepTpl | null>(null);
@@ -548,7 +547,7 @@ function ReportPage({ r: initial, start, preset, tpl: tplId, onClose, onRun }: P
     return '';
   };
   // χωρίς όνομα (π.χ. από το «Κενό»): παίρνει τον τίτλο ή το όνομα του προτύπου, ώστε η αποθήκευση να μη μένει κλειστή ως το βήμα 5 (Michael, 29/10: «δεν μου αποθήκευσε»)
-  const nameOf = () => r.name.trim() || autoName(mode === 'build' ? build?.title : tpl?.name);
+  const nameOf = () => r.name.trim() || autoName(mode === 'build' ? build?.title : tpl?.name); const [runHead, setRunHead] = useState<string | undefined>();   // «Επικεφαλίδα:» μόνο για αυτό το βγάλσιμο
   const save = async (andRun: boolean) => {
     const why = missing(6); if (why) { toast({ text: why }); return false; }
     setBusy(true);
@@ -571,7 +570,7 @@ function ReportPage({ r: initial, start, preset, tpl: tplId, onClose, onRun }: P
       const sChanged = sg.sergeant !== signers.sergeant || sg.commander !== signers.commander;
       const next = await run({ t: 'setSettings', settings: { reportTpls: list, reports: exists ? reps.map(x => (x.id === rr.id ? rr : x)) : [...reps, rr], ...(sChanged ? { signers: { sergeant: signers.sergeant.trim(), commander: signers.commander.trim() } } : {}) }, text: (exists ? 'Αλλαγή' : 'Νέο') + ' έντυπο «' + rr.name + '»' }, (exists ? 'Αποθηκεύτηκε' : 'Έτοιμο') + ' το έντυπο «' + rr.name + '».');
       if (!next) return false;
-      onClose(); if (andRun) onRun(rr, next, ids, d);
+      onClose(); if (andRun) onRun(rr, next, ids, d, runHead);
       return true;
     } finally { setBusy(false); }
   };
@@ -605,7 +604,7 @@ function ReportPage({ r: initial, start, preset, tpl: tplId, onClose, onRun }: P
       <label className="rep-page__nm"><span className="field__label">Όνομα</span><input className="ui-input" aria-label="Όνομα εντύπου" placeholder=${autoName(mode === 'build' ? build?.title : tpl?.name)} value=${r.name} onChange=${(e: any) => upd({ name: e.target.value })}/></label>
       <span className="rep-wiz__why rep-page__why" data-tip=${why6 || undefined}>${why6}</span>
       <${Button} variant="ghost" onClick=${back} data-tip="Κλείνει χωρίς αποθήκευση (ρωτά αν άλλαξες κάτι)">Άκυρο<//>
-      <${Button} variant="outline" disabled=${busy || !!why6} why=${why6} data-tip=${'Αποθήκευση χωρίς να βγει. Πού βγαίνει: ' + outText(r)} onClick=${() => save(false)}>Αποθήκευση<//>
+      <${Button} variant="outline" disabled=${busy || !!why6} why=${why6} data-tip=${'Αποθήκευση χωρίς να βγει. Πού βγαίνει: ' + outText(r)} onClick=${() => save(false)}>Αποθήκευση<//><${HeadPick} form="reports" own=${r.hdId} value=${runHead} onChange=${setRunHead} id="wiz-run-head"/>
       <${Button} disabled=${busy || !!why6} why=${why6} onClick=${() => save(true)}>${busy ? 'Γίνεται…' : 'Αποθήκευση και Βγάλε'}<//>
     </div>
     <ol className="rep-steps">${STEPS.map((s, i) => html`<li key=${s}><button type="button" aria-current=${step === i + 1 ? 'step' : undefined} className=${cx(step > i + 1 && 'is-done')} disabled=${!canGo(i + 1) && step < i + 1} data-tip=${!canGo(i + 1) && step < i + 1 ? missing(i + 1) : undefined} onClick=${() => goStep(i + 1)}><span>${i + 1}</span>${s}</button></li>`)}</ol>
@@ -655,8 +654,8 @@ function ReportPage({ r: initial, start, preset, tpl: tplId, onClose, onRun }: P
     </div>
     ${leaving && html`<${DiscardAsk} text=${editing ? 'Οι αλλαγές στο έντυπο δεν αποθηκεύτηκαν. Αν κλείσεις, μένει όπως ήταν.' : 'Το έντυπο δεν αποθηκεύτηκε. Αν κλείσεις, χάνονται όσα διάλεξες.'} onStay=${() => setLeaving(false)} onLeave=${onClose}/>`}
     ${lay && src && html`<${LayoutDialog} title=${r.name || 'Νέο έντυπο'} sigs=${r.sigs ? sigsClean(r.sigs) : mode === 'build' ? sigsSaved(state.settings, 'reports') : undefined} initial=${r.layout ? { main: r.layout } : undefined}
-      onClose=${() => setLay(false)} onSave=${(l: Layout | undefined) => { layN.current = sigN(r); upd({ layout: l?.main }); }}
-      req=${(l: Layout) => ({ report: { ...r, ...(r.sigs ? { sigs: sigsClean(r.sigs) } : {}), layout: l.main }, ...('build' in src ? { build: src.build } : { file: src.file }), ids: pvIds, date: d })}/>`}
+      onClose=${() => setLay(false)} onSave=${(l: Layout | undefined, x?: LayExtra) => { layN.current = sigN(r); upd({ layout: l?.main, hdId: x?.hdId, images: x?.images?.length ? x.images : undefined }); }} ...${layHead(r, state.settings)}
+      req=${(l: Layout, x?: LayExtra) => ({ headId: x?.hdId ?? TODAY, report: { ...r, ...(r.sigs ? { sigs: sigsClean(r.sigs) } : {}), layout: l.main, hdId: x?.hdId, images: x?.images }, ...('build' in src ? { build: src.build } : { file: src.file }), ids: pvIds, date: d })}/>`}
   </div>`;
 }
 
@@ -707,7 +706,8 @@ function RepSigs({ r, upd, none, setNone, upload, onLayout }: P) {
   };
   return html`<div className="stack" style=${{ gap: '8px' }}>
     <div className="rep-opts"><span className="field__label">Υπογραφές</span><${Segmented} small=${true} value=${mode} onChange=${to} items=${[{ value: 'none', label: 'Καμία' }, { value: 'base', label: upload ? 'Όπως το πρότυπο' : 'Από τις Ρυθμίσεις' }, { value: 'own', label: 'Δικές του' }]}/>
-      ${onLayout && html`<${Button} size="sm" variant="outline" onClick=${onLayout} data-tip="Σύρε κεφαλίδα, ημερομηνία, τίτλο και υπογραφές όπου θέλεις πάνω στο χαρτί. Ισχύει και στο Excel και στην εκτύπωση.">Θέσεις στο χαρτί…${r.layout && Object.keys(r.layout).length ? ' •' : ''}<//>`}</div>
+      ${onLayout && html`<${Button} size="sm" variant="outline" onClick=${onLayout} data-tip="Σύρε κεφαλίδα, ημερομηνία, τίτλο και υπογραφές όπου θέλεις πάνω στο χαρτί. Ισχύει και στο Excel και στην εκτύπωση.">Θέσεις στο χαρτί…${r.layout && Object.keys(r.layout).length || r.images?.length ? ' •' : ''}<//>`}</div>
+    <${RepHeadRow} r=${r} upd=${upd} st=${state.settings}/>
     ${mode === 'base' && html`<p className="note" style=${{ margin: 0 }}>${upload ? html`Όσες έχει το πρότυπο. Σε κελί με {ΥΠΟΓΡΑΦΕΣ} μπαίνουν οι κοινές: <b>${sigsText(base)}</b>.` : html`Μπαίνουν από αριστερά προς τα δεξιά: <b>${sigsText(base)}</b>.`} Οι κοινές αλλάζουν στις <${GoLink} view="templates" params=${{ tab: 'sigs' }}>Ρυθμίσεις › Χαρτιά › Υπογραφές<//> (Έντυπα).</p>`}
     ${mode === 'own' && html`<p className="note" style=${{ margin: 0 }}>Μόνο για αυτό το έντυπο, από αριστερά προς τα δεξιά.${upload ? ' Μπαίνουν στη θέση των υπογραφών του προτύπου (ή στο {ΥΠΟΓΡΑΦΕΣ}), αλλιώς κάτω από τον πίνακα.' : ''} Τις μετακινείς στο χαρτί με «Θέσεις στο χαρτί…».</p>
       <${SigEditor} value=${r.sigs || []} onChange=${(v: Sig[]) => upd({ sigs: v })} id="rep-sg"/>`}
@@ -1174,7 +1174,7 @@ function StepPick({ r, upd, p, sub, bsrc }: P) {
   const stNewBox = html`<label className="ui-checkrow" data-tip="Τα φίλτρα ιατρικό, ποινή, άδεια, εισαγωγή και οι στήλες καταστάσεων κοιτάνε μόνο όσα ξεκινούν τη μέρα του εντύπου, όχι ό,τι ισχύει γενικά."><input type="checkbox" className="ui-check" checked=${!!pk.stNew} onChange=${(e: any) => upd({ pick: { ...pk, stNew: e.target.checked ? true : undefined } })}/>Μόνο όσα δηλώθηκαν τη μέρα του εντύπου (ιατρικά, ποινές, άδειες, εισαγωγές)</label>`;
   // τυχαίοι: από προεπιλογή μόνο όσοι είναι παρόντες χωρίς υπηρεσία σήμερα και αύριο (μπορείς να το αλλάξεις)
   const noConds = () => condGroups(pk).every(c => !c.need.length && !c.not.length);
-  const setMode = (mode: RepPick['mode']) => set(mode === 'random' && pk.mode !== 'random' && people && pk.from === 'all' && !pk.view && noConds() ? { ...defaultPick('random'), n: pk.n || 10, si: pk.si, rooms: pk.rooms } : { mode, n: mode === 'all' ? pk.n : pk.n || 10 });
+  const setMode = (mode: RepPick['mode']) => set(mode === 'random' && pk.mode !== 'random' && people && pk.from === 'all' && !pk.view && noConds() ? { ...defaultPick('random'), n: pk.n || 10, si: pk.si, rooms: pk.rooms, religions: pk.religions, eids: pk.eids, eke: pk.eke } : { mode, n: mode === 'all' ? pk.n : pk.n || 10 });
   const toggle = <T,>(list: T[] | undefined, x: T) => { const s = new Set(list || []); if (s.has(x)) s.delete(x); else s.add(x); return [...s]; };
   return html`<div className="rep-pick">
     <div className="stack">
@@ -1215,7 +1215,7 @@ function StepPick({ r, upd, p, sub, bsrc }: P) {
         <button type="button" className="rep-addg" onClick=${() => copyG(og)}>+ Ή άλλη ομάδα</button>
         <span className="field__label rep-gall">Για όλες τις ομάδες</span>${stNewBox}</div>`}
       ${soldiers && html`<div><span className="field__label">Θάλαμοι <small className="muted">(κανένας = όλοι)</small></span><div className="rep-chips">${roomList(state).map(n => html`<button key=${n} type="button" className="ui-chip ui-chip--sm" aria-pressed=${!!pk.rooms?.includes(n)} onClick=${() => set({ rooms: toggle(pk.rooms, n) })}>Θ${n}</button>`)}</div></div>`}
-      ${soldiers && html`<div><span className="field__label">Σ.Ι. <small className="muted">(κανένα = όλα)</small></span><div className="rep-chips">${siCombos(state.settings.lists?.si).map(s => html`<button key=${s} type="button" className="ui-chip ui-chip--sm" aria-pressed=${!!pk.si?.includes(s)} onClick=${() => set({ si: toggle(pk.si, s) })}>${s}</button>`)}</div></div>`}
+      ${soldiers && html`<div><span className="field__label">Σ.Ι. <small className="muted">(κανένα = όλα)</small></span><div className="rep-chips">${siCombos(state.settings.lists?.si).map(s => html`<button key=${s} type="button" className="ui-chip ui-chip--sm" aria-pressed=${!!pk.si?.includes(s)} onClick=${() => set({ si: toggle(pk.si, s) })}>${s}</button>`)}</div></div>`}<${EidChips} pk=${pk} set=${set} cadre=${!soldiers}/><${EkeChips} pk=${pk} set=${set} on=${soldiers}/>${soldiers && html`<${ReligionChips} pk=${pk} set=${set}/>`}
       ${people && html`<div className="field-row">
         <div className="field"><label className="field__label" htmlFor="p-always">Πάντα μέσα <small className="muted">(ό,τι κι αν λένε τα φίλτρα)</small></label><${PersonPicker} id="p-always" multiple=${true} value=${pk.always || []} onChange=${(always: number[]) => set({ always, never: (pk.never || []).filter(x => !always.includes(x)) })}/></div>
         <div className="field"><label className="field__label" htmlFor="p-never">Ποτέ σε αυτό το έντυπο</label><${PersonPicker} id="p-never" multiple=${true} value=${pk.never || []} onChange=${(never: number[]) => set({ never, always: (pk.always || []).filter(x => !never.includes(x)) })}/></div>
@@ -1260,7 +1260,7 @@ function StepOut({ r, upd, mode, insp, rows, d }: P) {
     <div className="field"><label className="field__label" htmlFor="o-name">Όνομα εντύπου</label><input id="o-name" className="ui-input" data-autofocus="" placeholder="π.χ. Αγγαρεία μαγειρείων" value=${r.name} onChange=${(e: any) => upd({ name: e.target.value })}/>
       <span className="field__help">Έτσι το βρίσκεις στη λίστα και στην αναζήτηση (Ctrl+K).</span></div>
     ${canSplit && html`<div className="field"><span className="field__label">Ένα έντυπο για όλους ή χωριστό ανά ομάδα;</span><${Segmented} small=${true} value=${r.split || 'none'} onChange=${(sp: RepSplit) => upd({ split: sp })} items=${SPLITS}/>
-      <span className="field__help">${split ? 'Ένα ' + (r.out === 'print' ? 'φύλλο (και σελίδα στην εκτύπωση)' : 'φύλλο') + ' για κάθε ' + SPLIT_NOUN[r.split as RepSplit][0] + ', με το ίδιο πρότυπο. Βάλε {ΟΜΑΔΑ} σε ένα κελί του προτύπου για να γράφεται εκεί π.χ. «' + (r.split === 'room' ? 'ΘΑΛΑΜΟΣ 3' : r.split === 'unit' ? 'ΟΥΛΑΜΟΣ Α' : 'Ι1') + '».' : 'Όλοι σε ένα φύλλο.'}</span></div>`}
+      <span className="field__help">${split ? 'Ένα ' + (r.out === 'print' ? 'φύλλο (και σελίδα στην εκτύπωση)' : 'φύλλο') + ' για κάθε ' + SPLIT_NOUN[r.split as RepSplit][0] + ', με το ίδιο πρότυπο. Βάλε {ΟΜΑΔΑ} σε ένα κελί του προτύπου για να γράφεται εκεί π.χ. «' + (r.split === 'room' ? 'ΘΑΛΑΜΟΣ 3' : r.split === 'unit' ? 'ΟΥΛΑΜΟΣ Α' : r.split === 'sub' ? 'Α ΛΟΧΟΣ' : 'Ι1') + '».' : 'Όλοι σε ένα φύλλο.'}</span></div>`}
     <div className="field"><span className="field__label">Όταν πατάς «Βγάλε»</span><div className="rep-outs" role="radiogroup">
       ${OUTS.map(o => html`<label key=${o.v} className="rep-out"><input type="radio" name="rep-out" className="ui-check" checked=${outVal === o.v} onChange=${() => setOut(o.v)}/><span><b>${o.t}</b><small>${o.h}</small></span></label>`)}</div></div>
     ${sheet && html`<div className="field-row">

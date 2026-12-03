@@ -22,6 +22,7 @@ export type OutRec = FormOut & {
   mtime?: number;
   size?: number;
   sigs?: Sig[];
+  headId?: string;
 };
 
 /** Answer of writing one list into its Excel file: the text for the user, or the error (`locked`: open in Excel). */

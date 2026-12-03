@@ -8,6 +8,7 @@
 //   4.8a, verbatim).
 // Covering test: test/print-sort.test.ts and test/print-layout.test.ts.
 import type { ParsedSheet } from './sheet';
+import type { DrawingPic } from '../excel/xlsx';
 
 /** How a column is compared when sorting. */
 export type SortKind = 'text' | 'num' | 'date' | 'rank';
@@ -65,4 +66,7 @@ export interface Geo {
   // scale of the table is. fixC: their cells, fixR: the rows that have only these (they grow and shrink with them).
   fixC?: Set<number>;
   fixR?: Set<number>;
+  pics: Pic[]; // the sheet's pictures (xl/drawings), printed on the page of the cell they are anchored to
 }
+/** A picture of a sheet with its file as a data URI. */
+export type Pic = DrawingPic & { uri: string };

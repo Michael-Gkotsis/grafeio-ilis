@@ -17,11 +17,11 @@
 export { FROURA_FORMS } from '../../../shared/froura';
 export { byRoom, outsAndStay } from '../../../shared/outsStay';
 export { unitWords, who } from './common';
-export { fillFroura, absentOn, punishedOn } from './froura';
-export { fillHkai } from './hkai';
+export { absentOn, punishedOn } from './froura';
+export { fillFroura, fillOuts } from './listFill';
+export { fillHkaiFor as fillHkai } from './hkai';
 export { allLines } from './outsAllLines';
-export { fillOuts } from './outs';
 export { outsNote } from './outsNote';
-export { signMade, signSheets, sigsOf } from './sign';
+export { designMade, signMade, signSheets, sigsOf } from './sign';
 export { TemplateError } from './templateError';
 export type { ExportResult, MadeMark, SheetPart } from './types';

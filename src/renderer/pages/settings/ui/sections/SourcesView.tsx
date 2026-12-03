@@ -7,20 +7,94 @@
 // Covering test: test/screens-settings-guide.test.ts, test/screens-dialogs-forms.test.ts.
 import type { ListKind, SourceBinding } from '../../../../../shared/sources';
 import { KINDS, sheetHost } from '../../../../../shared/sources';
+import { DutyMapDialog } from '../../../../features/duty-map';
+import { RosterMapDialog } from '../../../../features/roster-map';
 import { Button, Card, Dialog } from '../../../../shared/ui';
 import { useSources } from '../../model/useSources';
 import { FormsCard } from './FormsCard';
 import { ImportDialog } from './ImportDialog';
 import { MapDialog } from './MapDialog';
 import { MatchDialog } from './MatchDialog';
+import { NewNameDialog } from './NewNameDialog';
 import { RosterPreview } from './RosterPreview';
 import { SheetImportDialog } from './SheetImportDialog';
 import { SourceRow } from './SourceRow';
 import { WriteDialog } from './WriteDialog';
 
+/** The dialog open over the section, if any. */
+function layerDialogs(m: ReturnType<typeof useSources>) {
+  const { layer, setLayer, close, read } = m;
+  return (
+    <>
+      {layer?.kind === 'match' && (
+        <MatchDialog
+          book={layer.book}
+          onClose={close}
+          onMap={(list: ListKind, b: SourceBinding) =>
+            setLayer({ kind: 'map', list, book: layer.book, b, back: layer })
+          }
+        />
+      )}
+      {layer?.kind === 'map' && (
+        <MapDialog
+          list={layer.list}
+          book={layer.book}
+          initial={layer.b}
+          onClose={() => setLayer(layer.back || null)}
+          onSaved={(b: SourceBinding, andRead: boolean) => {
+            if (andRead) read(layer.list, b, layer.list === 'people' ? undefined : layer.book);
+            else if (layer.list === 'people' && !layer.back) setLayer({ kind: 'write', list: 'people' });
+            else setLayer(layer.back || null);
+          }}
+        />
+      )}
+      {layer?.kind === 'dutymap' && (
+        <DutyMapDialog
+          book={layer.book}
+          b={layer.b}
+          onClose={close}
+          onSaved={(b: SourceBinding) => {
+            read('duties', b, layer.book);
+          }}
+        />
+      )}
+      {layer?.kind === 'rostermap' && (
+        <RosterMapDialog
+          book={layer.book}
+          b={layer.b}
+          onClose={close}
+          onSaved={(b: SourceBinding) => {
+            read('people', b);
+          }}
+        />
+      )}
+      {layer?.kind === 'import' && <ImportDialog list={layer.list} book={layer.book} b={layer.b} onClose={close} />}
+      {layer?.kind === 'sheet' && <SheetImportDialog list={layer.list} book={layer.book} b={layer.b} onClose={close} />}
+      {layer?.kind === 'people' && (
+        <Dialog size="lg" title="Ανάγνωση προσωπικού από το Excel" onClose={close}>
+          <RosterPreview pv={layer.pv} onDone={close} onCancel={close} />
+        </Dialog>
+      )}
+      {layer?.kind === 'name' && (
+        <NewNameDialog
+          kind={layer.list}
+          st={m.settings}
+          onClose={close}
+          onGo={(n: string) => {
+            close();
+            m.makeFile(layer.list, n);
+          }}
+        />
+      )}
+      {layer?.kind === 'write' && <WriteDialog list={layer.list} onClose={close} />}
+    </>
+  );
+}
+
 /** The «Αρχεία Excel ανά είδος» card, the «Έντυπα» card under it and the open dialog, if any. */
 export function SourcesView() {
-  const { sources, st, layer, setLayer, close, busy, saving, pick, edit, read, newFile, remove, toggle } = useSources();
+  const m = useSources();
+  const { sources, st, setLayer, busy, saving, pick, edit, read, newFile, remove, toggle } = m;
   return (
     <div className="stack">
       <Card
@@ -47,6 +121,8 @@ export function SourcesView() {
               saving={!!saving}
               onPick={() => pick(k.id)}
               onEdit={() => edit(k.id)}
+              onDutyMap={m.mapDuties}
+              onRosterMap={m.mapRoster}
               onRead={() => read(k.id)}
               onWrite={() => setLayer({ kind: 'write', list: k.id })}
               onNew={() => newFile(k.id)}
@@ -59,36 +135,7 @@ export function SourcesView() {
         </ul>
       </Card>
       <FormsCard outs={st.forms} />
-      {layer?.kind === 'match' && (
-        <MatchDialog
-          book={layer.book}
-          onClose={close}
-          onMap={(list: ListKind, b: SourceBinding) =>
-            setLayer({ kind: 'map', list, book: layer.book, b, back: layer })
-          }
-        />
-      )}
-      {layer?.kind === 'map' && (
-        <MapDialog
-          list={layer.list}
-          book={layer.book}
-          initial={layer.b}
-          onClose={() => setLayer(layer.back || null)}
-          onSaved={(b: SourceBinding, andRead: boolean) => {
-            if (andRead) read(layer.list, b, layer.list === 'people' ? undefined : layer.book);
-            else if (layer.list === 'people' && !layer.back) setLayer({ kind: 'write', list: 'people' });
-            else setLayer(layer.back || null);
-          }}
-        />
-      )}
-      {layer?.kind === 'import' && <ImportDialog list={layer.list} book={layer.book} b={layer.b} onClose={close} />}
-      {layer?.kind === 'sheet' && <SheetImportDialog list={layer.list} book={layer.book} b={layer.b} onClose={close} />}
-      {layer?.kind === 'people' && (
-        <Dialog size="lg" title="Ανάγνωση προσωπικού από το Excel" onClose={close}>
-          <RosterPreview pv={layer.pv} onDone={close} onCancel={close} />
-        </Dialog>
-      )}
-      {layer?.kind === 'write' && <WriteDialog list={layer.list} onClose={close} />}
+      {layerDialogs(m)}
     </div>
   );
 }

@@ -15,10 +15,10 @@ import { dmy, type ISODate } from '../lib/dates';
 import type { AppState } from '../model/state';
 import type { Cadre, CadreAbs } from '../model/cadreRecord';
 import { cadreAbsOf } from '../people/kinds';
-import { hkRowsOf, HK_A, HK_K, HK_NCO, HK_OFFICERS } from '../people/hkRows';
+import { hkColOwn, hkColShortOf, hkRowsOf, HK_A, HK_K, HK_NCO, HK_OFFICERS, isAbsCol, isKolCol } from '../people/hkRows';
 import { rankTxt } from '../people/ranks';
 import type { UserLists } from '../model/lists';
-import { cadreAbsOn } from '../duty/indexes';
+import { cadreAbsOn, cadreRosterCol, rosterCol } from '../duty/indexes';
 import { collator, normGreek } from '../lib/text';
 import type { RosterSheet } from '../model/rosterSheet';
 
@@ -59,10 +59,11 @@ export type CadreGroup = 'kol' | 'apo' | 'list';
 /** The names of the groups, as shown. */
 export const GROUP_NAME: Record<CadreGroup, string> = { kol: 'Κωλυόμενος', apo: 'Απών', list: 'Μόνο στη λίστα' };
 /** In which group of the ΗΚΑΙ a column counts (empty column: in none, so `list`). */
-export const groupOfCol = (col: string | undefined): CadreGroup =>
-  col && HK_K.some((x) => x[0] === col) ? 'kol' : col && HK_A.some((x) => x[0] === col) ? 'apo' : 'list';
+export const groupOfCol = (col: string | undefined, lists?: UserLists): CadreGroup =>
+  isKolCol(col, lists) ? 'kol' : isAbsCol(col, lists) ? 'apo' : 'list';
 /** The short heading of the column on the form (Υπηρ., Κ.Άδ.…), empty when the column is unknown. */
-export const colShort = (col: string) => [...HK_K, ...HK_A].find((x) => x[0] === col)?.[1] || '';
+export const colShort = (col: string, lists?: UserLists) =>
+  hkColOwn(col, lists) ? hkColShortOf(col, lists) : [...HK_K, ...HK_A].find((x) => x[0] === col)?.[1] || '';
 
 /** A status of a cadre member with its label, its ΗΚΑΙ column and its group. */
 export interface CadreStatus {
@@ -70,12 +71,14 @@ export interface CadreStatus {
   label: string;
   col: string;
   group: CadreGroup;
+  /** True when the status comes from a duty of the cadre schedule, not from a declared status. */
+  roster?: true;
 }
 /** The label, column and group of a cadre status (the kind is looked up in the built-in and in the user's kinds). */
 export function cadreStatusOf(abs: CadreAbs, lists?: UserLists): CadreStatus {
   const k = cadreAbsOf(abs.kind, lists);
   const col = k?.[2] || '';
-  return { abs, label: k?.[1] || abs.kind, col, group: groupOfCol(col) };
+  return { abs, label: k?.[1] || abs.kind, col, group: groupOfCol(col, lists) };
 }
 /** The status of the cadre member `cid` on day `d`, or undefined when present. */
 export function cadreStatusOn(
@@ -85,6 +88,32 @@ export function cadreStatusOn(
 ): CadreStatus | undefined {
   const a = cadreAbsOn(s, cid, d);
   return a && cadreStatusOf(a, s.settings.lists);
+}
+/**
+ * The status as the screens and forms show it: the declared one, else the duty of the cadre schedule that has a ΗΚΑΙ
+ * column (the column `hkaiClassify` uses; «Υπηρεσία εκτός στρατοπέδου» = absent). No column = present.
+ * @decision Michael 17/11: cadre schedule duties count with the others. `cadreStatusOn` itself does not change (it is
+ *   the rule of the schedule).
+ */
+export function cadreStateOn(
+  s: Pick<AppState, 'cadreAbs' | 'settings' | 'cadreDuties'>,
+  cid: string,
+  d: ISODate,
+): CadreStatus | undefined {
+  const st = cadreStatusOn(s, cid, d);
+  if (st) return st;
+  const col = cadreRosterCol(s, cid, d);
+  if (!col) return undefined;
+  const x = (s.cadreDuties || []).find((y) => y.cid === cid && y.date === d);
+  const v = x && (s.settings.cadreDuty?.groups || []).flatMap((g) => g.services || []).find((y) => y.id === x.svc);
+  const label = v?.name || colShort(col, s.settings.lists) || 'Υπηρεσία';
+  return {
+    abs: { id: '', cid, kind: label, from: d, to: d },
+    label,
+    col,
+    group: groupOfCol(col, s.settings.lists),
+    roster: true,
+  };
 }
 /** The statuses that have not ended by day `d` (the current one and the next ones), in date order. */
 export const cadreAbsFrom = (s: Pick<AppState, 'cadreAbs'>, cid: string, d: ISODate) =>
@@ -114,15 +143,21 @@ export function cadreMatch(f: CadreFilter, c: Cadre, st: CadreStatus | undefined
  * ΗΚΑΙ, «Όργανα υπηρεσίας › Αξιωματικοί»: the officers (officers, warrant officers, ΔΕΑ) of the Στελέχη sheet who have
  * «Υπηρεσία εντός στρατοπέδου» on the day, in the order of the sheet, as «rank last first, …».
  */
-export function dutyOfficers(s: Pick<AppState, 'cadreList' | 'cadreAbs' | 'settings'>, d: ISODate): string {
+export function dutyOfficers(
+  s: Pick<AppState, 'cadreList' | 'cadreAbs' | 'settings' | 'cadreDuties'>,
+  d: ISODate,
+): string {
   const off = hkRowsOf(s.settings.lists).off;
   return orderedCadre(s.cadreList || [])
-    .filter((c) => c.active && off.includes(c.hk) && cadreStatusOn(s, c.id, d)?.col === 'yp')
+    .filter((c) => c.active && off.includes(c.hk) && (cadreStatusOn(s, c.id, d)?.col || rosterCol(s, c.id, d)) === 'yp')
     .map((c) => [rankTxt(c), c.last, c.first].filter(Boolean).join(' '))
     .join(', ');
 }
 /** The text of the duty officers on the ΗΚΑΙ: what was written on the ΗΚΑΙ screen, otherwise `dutyOfficers`. */
-export const hkOffText = (s: Pick<AppState, 'cadreList' | 'cadreAbs' | 'settings' | 'hkaiManual'>, d: ISODate) =>
+export const hkOffText = (
+  s: Pick<AppState, 'cadreList' | 'cadreAbs' | 'settings' | 'hkaiManual' | 'cadreDuties'>,
+  d: ISODate,
+) =>
   s.hkaiManual?.[d]?.text?.off?.trim() || dutyOfficers(s, d);
 /** Search without accents: rank, Ο/Σ, name, ΑΜ, role, phone. */
 export const cadreSearch = (c: Cadre, q: string) => {
@@ -154,10 +189,10 @@ export function cadreSheets(s: AppState, d: ISODate): RosterSheet[] {
     hkRowLabel(c.hk, s.settings),
   ];
   const where = (st: CadreStatus) =>
-    st.group === 'list' ? 'ΜΟΝΟ ΣΤΗ ΛΙΣΤΑ' : (st.group === 'kol' ? 'ΚΩΛΥΟΜΕΝΟΙ' : 'ΑΠΟΝΤΕΣ') + ' · ' + colShort(st.col);
+    st.group === 'list' ? 'ΜΟΝΟ ΣΤΗ ΛΙΣΤΑ' : (st.group === 'kol' ? 'ΚΩΛΥΟΜΕΝΟΙ' : 'ΑΠΟΝΤΕΣ') + ' · ' + colShort(st.col, lists);
   const active = all.filter((c) => c.active);
   const now = active.map((c, i) => {
-    const st = cadreStatusOn(s, c.id, d);
+    const st = cadreStateOn(s, c.id, d);
     return [i + 1, ...cells(c), st ? st.label : 'ΠΑΡΩΝ', st ? dmy(st.abs.from) : '', st ? dmy(st.abs.to) : ''];
   });
   const rows: (string | number)[][] = [];

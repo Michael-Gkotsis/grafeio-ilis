@@ -4,17 +4,58 @@
 // Owner layer: renderer/widgets/person-sheet. Why: moved verbatim from screens/people.ts (Phase 5.3c).
 // Covering test: test/people.test.ts.
 import type { ChangeEvent } from 'react';
-import { roomTxt, unitOf } from '../../../../shared/domain';
+import { roomTxt, unitOf, type Person, type Settings } from '../../../../shared/domain';
+import { dischargeLabel, essoMonthsOf, isUnit, personDischarge } from '../../../../shared/mode';
+import { dutyLimitInfo, type LimitInfo } from '../../../../core/duty/dutyLimit';
 import { isEpop, monthTxt } from '../../../../shared/rules';
+import { HeldBlock } from '../../../entities/asset';
 import { rkShort } from '../../../entities/person';
 import type { PersonSheetModel } from '../model/usePersonSheet';
 import type { PersonSheetView } from '../model/view';
+
+/** Unit mode: the «Απόλυση περίπου» row (month and year), from the ΕΣΣΟ and the service time; else nothing. */
+function dischargeRow(settings: Settings, p: Person) {
+  const d = isUnit(settings) ? personDischarge(p, essoMonthsOf(settings)) : null;
+  if (!d) return null;
+  return (
+    <>
+      <dt>Απόλυση περίπου</dt>
+      <dd>
+        {dischargeLabel(d)}{' '}
+        <span className="muted" style={{ fontSize: '12px' }}>
+          ({p.serve === 9 ? '9' : '12'} μήνες θητεία)
+        </span>
+      </dd>
+    </>
+  );
+}
+
+/** The «Όριο υπηρεσιών» row (Michael 24/11): the count against the limit; red-when over it. */
+function limitRow(lim: LimitInfo | null) {
+  if (!lim) return null;
+  return (
+    <>
+      <dt>Όριο υπηρεσιών</dt>
+      <dd>
+        <span className={lim.over ? 'lim is-over' : 'lim'}>
+          {lim.txt}
+          {lim.per === 'month' ? ' τον μήνα' : ''}
+        </span>{' '}
+        <span className="muted" style={{ fontSize: '12px' }}>
+          ({lim.own ? 'δικό του όριο' : 'από τους κανόνες υπηρεσιών'}
+          {lim.over ? ' · πάνω από το όριο' : ''})
+        </span>
+      </dd>
+    </>
+  );
+}
 
 /** The tab: a plain function the sheet calls, not a component (so it adds no render of its own). */
 export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
   const { state, today, run, toast } = m;
   const p = m.p!;
   const { lists, si } = view;
+  const lim = dutyLimitInfo(state, today, p);
   return (
     <dl className="kv">
       <dt>Βαθμός</dt>
@@ -62,6 +103,7 @@ export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
           </dd>
         </>
       )}
+      {limitRow(lim)}
       <dt>Δικαίωμα ΔΝ</dt>
       <dd>
         <label className="kv__check">
@@ -84,6 +126,8 @@ export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
           <dd>{p.notes}</dd>
         </>
       )}
+      <HeldBlock pid={p.id} />
+      {dischargeRow(state.settings, p)}
     </dl>
   );
 }

@@ -33,6 +33,8 @@ export function guardBar(G: Guard) {
     exportX,
     mon,
     setAddOpen,
+    fr,
+    hpF,
   } = G;
   return (
     <div className={cx('guard__bar', stuck && 'is-stuck')}>
@@ -62,8 +64,9 @@ export function guardBar(G: Guard) {
       )}
       <span className="gb-stuck">
         <Button size="sm" disabled={!!afWhy} why={afWhy} onClick={autofill}>
-          Αυτόματη συμπλήρωση
+          Αυτόματη συμπλήρωση{fr.tag}
         </Button>
+        {hpF.nodeAt('bar')}
         <Button size="sm" variant="outline" disabled={!!xb} onClick={exportX}>
           {xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}
         </Button>
@@ -130,7 +133,7 @@ export function clearDialog(G: Guard) {
 
 /** The Friday–Sunday strip: empty seats per day and the buttons that fill and export the three days. */
 export function weekendStrip(G: Guard) {
-  const { state, run, toast, undoMark, today, psk, people, unlocked, xb, ex } = G;
+  const { state, run, toast, undoMark, today, psk, people, unlocked, xb, ex, fr, hpPf, hpPo } = G;
   if (!psk) return null;
   const pskEmpty = (d: string) => emptyOn(state, G.posts, d);
   const outsAll = isOutsAll(state.settings);
@@ -150,41 +153,46 @@ export function weekendStrip(G: Guard) {
           disabled={!people.length || noneEmpty || psk.some((d) => d < today && !unlocked[d])}
           why={
             !people.length
-              ? 'Δεν υπάρχουν στρατιώτες στο Δυναμολόγιο'
+              ? 'Δεν έχουν μπει στρατιώτες (μενού Στρατιώτες)'
               : noneEmpty
                 ? 'Δεν υπάρχουν κενές θέσεις στο ΠΣΚ'
                 : 'Μια μέρα του ΠΣΚ πέρασε: ξεκλείδωσέ τη πρώτα'
           }
           onClick={async () => {
-            if (await run({ t: 'autofillRange', dates: psk.filter((d) => pskEmpty(d)) }, false))
+            if (await run({ t: 'autofillRange', dates: psk.filter((d) => pskEmpty(d)), ...fr.arg }, false)) {
+              fr.reset();
               toast({
                 text:
                   'Συμπληρώθηκε το ΠΣΚ ' +
                   dm(psk[0]) +
                   '–' +
                   dm(psk[2]) +
+                  fr.from +
                   ', μία μέρα μετά την άλλη, με τους κανόνες και ανάμεσά τους.',
                 actions: [undoMark()],
               });
+            }
           }}
           data-tip="Γεμίζει Παρασκευή, Σάββατο και Κυριακή μαζί. Οι κανόνες (ανάπαυση, νούμερα, ΣΚ) ισχύουν και ανάμεσα στις τρεις μέρες."
         >
-          Συμπλήρωση ΠΣΚ
+          Συμπλήρωση ΠΣΚ{fr.tag}
         </Button>
+        {hpPf.nodeAt('psk')}
         <Button
           size="sm"
           variant="outline"
           disabled={!!xb}
-          onClick={() => ex('frouraPsk', psk[0], 'η ΦΡΟΥΡΑ του ΠΣΚ')}
+          onClick={() => ex('frouraPsk', psk[0], 'η ΦΡΟΥΡΑ του ΠΣΚ', false, undefined, hpPf.take())}
           data-tip="Ένα Excel με τρία φύλλα: Παρ, Σαβ, Κυρ"
         >
           {xb === 'frouraPsk' ? 'Δημιουργία…' : 'Excel ΠΣΚ'}
         </Button>
+        {hpPo.nodeAt('psk')}
         <Button
           size="sm"
           variant="ghost"
           disabled={!!xb}
-          onClick={() => ex('outsPsk', psk[0], 'οι εξοδούχοι του ΠΣΚ')}
+          onClick={() => ex('outsPsk', psk[0], 'οι εξοδούχοι του ΠΣΚ', false, undefined, hpPo.take())}
           data-tip={
             'Εξοδούχοι' +
             (outsAll ? ' (όλη η δύναμη)' : '-παραμένοντες') +

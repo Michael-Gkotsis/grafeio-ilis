@@ -23,7 +23,10 @@ import { statusesOn } from '../duty/statuses';
 import { weaponMatch } from '../weapons/weaponInfo';
 import { movesAll } from '../weapons/weaponSheets';
 import { live } from '../people/kinds';
-import { cadreStatusOn, orderedCadre } from '../cadre/cadre';
+import { byPlace } from './religions';
+import { byEid } from './eids';
+import { byEke, ekeOn } from './eke';
+import { cadreStateOn, orderedCadre } from '../cadre/cadre';
 import { rosterMatch } from '../people/rosterLists';
 import type { RosterFilter } from '../model/lists';
 import type { Report, RepPick, StCat } from '../model/reportTypes';
@@ -90,7 +93,7 @@ export function candidates(
   }
   // Duties: the posts of the day in the ΦΡΟΥΡΑ order (and those that have someone but are no longer in the form)
   if (r.kind === 'duty') {
-    const filtered = !!(pk.view || pk.si?.length || pk.rooms?.length);
+    const filtered = !!(pk.view || pk.si?.length || pk.rooms?.length || pk.religions?.length || pk.eids?.length || ekeOn(s, pk));
     const ok = filtered ? soldiersOf(s, pk, d) : null;
     const pm = seatMap(s); // and cadres in a post (Michael, 26/10)
     const blocks = pk.blocks?.length ? new Set(pk.blocks) : null;
@@ -115,7 +118,7 @@ export function candidates(
   if (r.kind === 'wmove') {
     const ok = soldiersOf(s, pk, d);
     const pm = seatMap(s);
-    const all = !(pk.view || pk.si?.length || pk.rooms?.length); // cadres (armed duty) only without a soldier filter
+    const all = !(pk.view || pk.si?.length || pk.rooms?.length || pk.religions?.length || pk.eids?.length || ekeOn(s, pk)); // cadres (armed duty) only without a soldier filter
     const out: MoveRow[] = [];
     for (const m of movesAll(s, d)) {
       if (pk.open && m.inDay && m.inDay <= d) continue;
@@ -138,7 +141,7 @@ export function candidates(
   }
   if (r.kind === 'cadre') {
     const list = orderedCadre(s.cadreList || []).filter((c) => c.active);
-    return pk.from === 'present' ? list.filter((c) => !cadreStatusOn(s, c.id, d)) : list;
+    return byEid(list, pk).filter((c) => pk.from !== 'present' || !cadreStateOn(s, c.id, d)); // + cadre specialty (Michael 24/11)
   }
   const view = pk.view ? (s.settings.views || []).find((v) => v.id === pk.view) : undefined;
   let list: Person[] = pk.from === 'inactive' ? s.people.filter((p) => !p.active) : activePeople(s);
@@ -158,7 +161,7 @@ export function candidates(
         (view.unit === 'all' || !view.unit || unitOf(p, s.settings) === view.unit) &&
         (!view.filter ||
           view.filter === 'all' ||
-          rosterMatch(view.filter as RosterFilter, p, statusesOn(s.statuses, p.id, d))) &&
+          rosterMatch(view.filter as RosterFilter, p, statusesOn(s.statuses, p.id, d), d)) &&
         (!view.q ||
           normGreek([p.last, p.first, p.rank, p.origin, p.post, p.role].join(' ')).includes(normGreek(view.q))),
     );
@@ -170,10 +173,7 @@ export function candidates(
     const si = new Set(pk.si.map(norm));
     list = list.filter((p) => si.has(norm(p.si)));
   }
-  if (pk.rooms?.length) {
-    const rs = new Set(pk.rooms);
-    list = list.filter((p) => p.room != null && rs.has(p.room));
-  }
+  list = byEke(byEid(byPlace(list, pk), pk), pk, s, d);
   return [...list].sort((a, b) => collator.compare(a.last, b.last) || collator.compare(a.first, b.first));
 }
 // soldiers who pass the «Δυναμολόγιο» filters (list, rooms, Σ.Ι.): for the kinds with one row per status, post or move

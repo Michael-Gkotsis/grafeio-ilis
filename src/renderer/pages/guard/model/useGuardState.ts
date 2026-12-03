@@ -33,7 +33,7 @@ export function useGuardState(b: GuardBase) {
   const locked = date < today && !unlocked[date];
   const [addOpen, setAddOpen] = useState(false);
   const [clearAsk, setClearAsk] = useState(false);
-  const [fixedOpen, setFixedOpen] = useState(false);
+  const [fixedOpen, setFixedOpen] = useState<string | false>(false); // id of the service whose permanent person you set
   // Cards that fold: full blocks closed, with empty seats open. What you change by hand stays while you work.
   const [fold, setFold] = useState<Record<string, boolean>>({});
   const flip = (id: string, open: boolean) => setFold((f) => ({ ...f, [id]: !open }));

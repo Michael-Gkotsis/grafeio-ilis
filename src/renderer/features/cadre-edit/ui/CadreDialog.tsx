@@ -5,9 +5,9 @@
 // Covering test: test/cadre.test.ts, test/dialog-cases.test.ts.
 import type { ChangeEvent } from 'react';
 import { HK, UNIT, hkRowLabel } from '../../../../shared/unit';
-import { guessHk, hkCadreRows } from '../../../../shared/ranks';
+import { guessHk, hkCadreRows, itemKey } from '../../../../shared/ranks';
 import type { Cadre } from '../../../../shared/domain';
-import { Button, ChoiceField, Dialog, Select, Why, type ValueEvent } from '../../../shared/ui';
+import { Button, ChoiceField, Dialog, GoLink, Select, Why, type ValueEvent } from '../../../shared/ui';
 import { type CadreFormModel, useCadreForm } from '../model/useCadreForm';
 
 /** Props of `CadreDialog`. */
@@ -75,18 +75,33 @@ function rankRow(m: CadreFormModel) {
 
 /** The row with the speciality (Ειδικότητα). */
 function eidRow({ f, setF, eids }: CadreFormModel) {
+  const listLink = (
+    <GoLink view="templates" params={{ tab: 'lists', list: 'eids' }}>
+      Ρυθμίσεις › Λίστες › Ειδικότητες
+    </GoLink>
+  );
   return (
     <div className="field-row">
-      <ChoiceField
-        id="cd-eid"
-        label="Ειδικότητα"
-        value={f.eid}
-        options={eids}
-        placeholder="π.χ. ΔΙΟΙΚΗΤΙΚΟΣ"
-        otherLabel="+ Νέα ειδικότητα…"
-        otherHelp="Γράφεται με κεφαλαία και μένει στη λίστα για την επόμενη φορά."
-        onChange={(v: string) => setF({ ...f, eid: v })}
-      />
+      <div className="field">
+        <label className="field__label" htmlFor="cd-eid">
+          Ειδικότητα
+        </label>
+        <Select
+          id="cd-eid"
+          className="ui-input"
+          value={f.eid}
+          onChange={(e: ValueEvent) => setF({ ...f, eid: e.target.value })}
+        >
+          <option value="">— (δεν έχει δηλωθεί)</option>
+          {eids.map((g) => (
+            <option key={g} value={g}>
+              {g}
+            </option>
+          ))}
+          {f.eid && !eids.some((g) => itemKey(g) === itemKey(f.eid)) ? <option value={f.eid}>{f.eid}</option> : null}
+        </Select>
+        <span className="field__help">Η λίστα συμπληρώνεται στις {listLink}.</span>
+      </div>
     </div>
   );
 }

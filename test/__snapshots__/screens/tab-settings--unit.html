@@ -44,6 +44,9 @@
             Μονάδα και έντυπα
           </button>
           <button type="button" role="tab" aria-selected="false">
+            Επικεφαλίδες εγγράφων
+          </button>
+          <button type="button" role="tab" aria-selected="false">
             Τίτλος και λογότυπο
           </button>
           <button type="button" role="tab" aria-selected="false">
@@ -62,6 +65,29 @@
             </h2>
           </div>
           <div class="ui-card__body">
+            <div class="field">
+              <span class="field__label">
+                Λειτουργία
+              </span>
+              <div class="ui-seg" role="group">
+                <button type="button" aria-pressed="true">
+                  Κέντρο εκπαίδευσης (ΕΣΣΟ)
+                </button>
+                <button type="button" aria-pressed="false">
+                  Μονάδα (συνεχής ροή)
+                </button>
+              </div>
+              <span class="field__help">
+                <b>
+                  Κέντρο:
+                </b>
+                 όπως σήμερα, μία ΕΣΣΟ τη φορά και «Νέα ΕΣΣΟ» όταν έρχεται η επόμενη σειρά. 
+                <b>
+                  Μονάδα:
+                </b>
+                 σταθερό Δυναμολόγιο με στρατιώτες από πολλές ΕΣΣΟ, που μπαίνουν και βγαίνουν από τη δύναμη όποτε χρειαστεί (μετάθεση, απόσπαση, απόλυση). Η αλλαγή δεν σβήνει τίποτα· γυρνάς πίσω όποτε θέλεις.
+              </span>
+            </div>
             <div class="field">
               <span class="field__label">
                 Τύπος μονάδας
@@ -242,6 +268,180 @@
                 dev
               </dd>
             </dl>
+          </div>
+        </section>
+        <section class="ui-card">
+          <div class="ui-card__head">
+            <h2>
+              Άδειες και απαλλαγές στελεχών
+            </h2>
+            <button type="button" class="ui-btn ui-btn--default ui-btn--sm" disabled="" data-tip="Καμία αλλαγή" aria-description="Καμία αλλαγή">
+              Αποθήκευση
+            </button>
+          </div>
+          <div class="ui-card__body">
+            <p class="note" style="margin-top:0">
+              Πόσες μέρες άδειας δικαιούται τη χρονιά κάθε στέλεχος. Φαίνονται στην καρτέλα του («Άδειες και απαλλαγές») και στη λίστα. Όταν περάσεις περισσότερες, η εφαρμογή προειδοποιεί (⚠) αλλά δεν σταματά.
+            </p>
+            <div class="lvset">
+              <div class="lvset__q">
+                <div class="field-row">
+                  <div class="field" style="flex:2">
+                    <label class="field__label" for="lq-n-ka">
+                      Είδος άδειας
+                    </label>
+                    <input id="lq-n-ka" class="ui-input" value="Κανονική άδεια"/>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="lq-d-ka">
+                      Μέρες τη χρονιά
+                    </label>
+                    <input id="lq-d-ka" class="ui-input" type="number" min="0" style="max-width:110px" value="30"/>
+                  </div>
+                </div>
+                <div class="field">
+                  <span class="field__label">
+                    Την καταναλώνουν οι καταστάσεις
+                  </span>
+                  <div class="lvset__kinds">
+                    <button type="button" class="ui-chip" aria-pressed="true" data-tip="Αφαίρεση">
+                      Κανονική άδεια ×
+                    </button>
+                    <button aria-label="Πρόσθεσε κατάσταση" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select">
+                      <span class="ui-dd__v">
+                        + κατάσταση…
+                      </span>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                        <path d="M6 9l6 6 6-6"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="lvset__row">
+                  <div class="ui-seg ui-seg--sm" role="group">
+                    <button type="button" aria-pressed="true">
+                      Για όλους
+                    </button>
+                    <button type="button" aria-pressed="false">
+                      Μόνο σε όποιον τη δώσεις
+                    </button>
+                  </div>
+                  <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm">
+                    Διαγραφή
+                  </button>
+                </div>
+              </div>
+              <div class="lvset__q">
+                <div class="field-row">
+                  <div class="field" style="flex:2">
+                    <label class="field__label" for="lq-n-amd">
+                      Είδος άδειας
+                    </label>
+                    <input id="lq-n-amd" class="ui-input" value="Άδεια μικρής διάρκειας"/>
+                  </div>
+                  <div class="field">
+                    <label class="field__label" for="lq-d-amd">
+                      Μέρες τη χρονιά
+                    </label>
+                    <input id="lq-d-amd" class="ui-input" type="number" min="0" style="max-width:110px" value="10"/>
+                  </div>
+                </div>
+                <div class="field">
+                  <span class="field__label">
+                    Την καταναλώνουν οι καταστάσεις
+                  </span>
+                  <div class="lvset__kinds">
+                    <button type="button" class="ui-chip" aria-pressed="true" data-tip="Αφαίρεση">
+                      Άδεια μικρής διάρκειας ×
+                    </button>
+                    <button aria-label="Πρόσθεσε κατάσταση" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select">
+                      <span class="ui-dd__v">
+                        + κατάσταση…
+                      </span>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                        <path d="M6 9l6 6 6-6"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="lvset__row">
+                  <div class="ui-seg ui-seg--sm" role="group">
+                    <button type="button" aria-pressed="true">
+                      Για όλους
+                    </button>
+                    <button type="button" aria-pressed="false">
+                      Μόνο σε όποιον τη δώσεις
+                    </button>
+                  </div>
+                  <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm">
+                    Διαγραφή
+                  </button>
+                </div>
+              </div>
+              <div>
+                <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
+                  + Νέο είδος άδειας
+                </button>
+              </div>
+            </div>
+            <div class="pref">
+              <div>
+                <b>
+                  Πώς μετρούν οι μέρες
+                </b>
+                <small>
+                  Ημερολογιακές: μετρά κάθε μέρα της κατάστασης. Εργάσιμες: δεν μετρούν ΣΚ και αργίες.
+                </small>
+              </div>
+              <div class="ui-seg ui-seg--sm" role="group">
+                <button type="button" aria-pressed="true">
+                  Ημερολογιακές
+                </button>
+                <button type="button" aria-pressed="false">
+                  Εργάσιμες
+                </button>
+              </div>
+            </div>
+            <div class="pref">
+              <div>
+                <b>
+                  Απαλλαγές ανά υπηρεσία
+                </b>
+                <small>
+                  Πόσες απαλλαγές κερδίζει το στέλεχος για κάθε υπηρεσία που κάνει (μόνο όσες βάζεις με το χέρι στις Υπηρεσίες).
+                </small>
+              </div>
+              <input class="ui-input" aria-label="Απαλλαγές ανά υπηρεσία" type="text" inputMode="decimal" style="max-width:80px" value="1"/>
+            </div>
+            <div class="pref">
+              <div>
+                <b>
+                  Έξτρα σε ΣΚ και αργία
+                </b>
+                <small>
+                  Επιπλέον απαλλαγές όταν η υπηρεσία πέφτει Σάββατο, Κυριακή ή αργία. 0 = καμία.
+                </small>
+              </div>
+              <input class="ui-input" aria-label="Έξτρα απαλλαγές σε ΣΚ και αργία" type="text" inputMode="decimal" style="max-width:80px" value="0"/>
+            </div>
+            <div class="pref">
+              <div>
+                <b>
+                  Λήξη απαλλαγών
+                </b>
+                <small>
+                  Μένουν για πάντα, ή όσες δεν πήρε ως το τέλος της χρονιάς σβήνουν την 1/1.
+                </small>
+              </div>
+              <div class="ui-seg ui-seg--sm" role="group">
+                <button type="button" aria-pressed="true">
+                  Μένουν για πάντα
+                </button>
+                <button type="button" aria-pressed="false">
+                  Λήγουν στο τέλος της χρονιάς
+                </button>
+              </div>
+            </div>
           </div>
         </section>
       </div>

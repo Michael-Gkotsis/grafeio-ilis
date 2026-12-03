@@ -211,4 +211,9 @@
   --p-snow-a50: rgba(240, 242, 234, 0.5);
   --p-white-a55: rgba(255, 255, 255, 0.55);
   --p-white-a14: rgba(255, 255, 255, 0.14);
+  /* the month grid of the leave plan: weekend, holiday, exemption and the picked days (same in every theme) */
+  --p-olive-a17: rgba(120, 128, 100, 0.17);
+  --p-gold-a32: rgba(216, 178, 58, 0.32);
+  --p-orange-a30: rgba(230, 130, 30, 0.3);
+  --p-azure-600: #2f6fd6;
 }

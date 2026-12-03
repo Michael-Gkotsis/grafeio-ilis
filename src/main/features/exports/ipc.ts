@@ -13,13 +13,16 @@ import fs from 'fs';
 import path from 'path';
 import { dialog, shell } from 'electron';
 import { LockedError, writeAll } from '../../files';
-import type { ISODate } from '../../../shared/dates';
+import { today, type ISODate } from '../../../shared/dates';
 import type { ExportKind } from '../../../shared/api';
-import { cleanHd, hdTags, HD_SECTIONS, type HdDoc } from '../../../shared/hd';
+import { cleanHd, hdHeadDate, hdTags, HD_SECTIONS, type HdDoc } from '../../../shared/hd';
+import { headFor } from '../../../shared/docHead';
+import { xlLook } from '../../../shared/xlLook';
 import type { ImerReq } from '../../../shared/imer';
 import type { Sig } from '../../../shared/sigs';
-import { sigsOf } from '../../exports';
-import { builtinTemplate, checkTemplate, fillDocx } from '../../hdDocx';
+import { designMade, sigsOf } from '../../exports';
+import { checkTemplate } from '../../hdDocx';
+import { makeHdDocx } from '../../hdDocxHead';
 import { handle } from '../../ipc/handle';
 import { outputDir } from '../../app/dirs';
 import { TPL_DIR, TPL_MAX } from '../../app/paths';
@@ -28,14 +31,39 @@ import { store, win } from '../../app/state';
 import { fail } from '../commands';
 import { excel, made } from './build';
 import { exportGuarded, printPreview } from './service';
+import { fileNameOf } from '../../../shared/fileNames';
+
+/**
+ * A month book of the cadre (plan, duties): a NEW file for the month `ym` (this month when `ym` is not YYYY-MM). With
+ * `print` the print preview opens instead of Excel.
+ */
+async function monthExport(
+  ym: string,
+  print: boolean | undefined,
+  build: (ym: string) => Promise<{ name: string; data: Buffer; warnings: string[] }>,
+) {
+  try {
+    const m = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(ym)) ? String(ym) : today().slice(0, 7);
+    const r = await build(m);
+    const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
+    const warnings: string[] = [...r.warnings];
+    if (print) {
+      const p = await printPreview(out);
+      if (!p.ok) warnings.push('Δεν άνοιξε η εκτύπωση: ' + p.error);
+    } else shell.openPath(out);
+    return { ok: true as const, file: out, warnings };
+  } catch (e) {
+    return e instanceof LockedError ? { ok: false as const, error: e.message, locked: true } : fail(e);
+  }
+}
 
 /** Registers `exportFile`, `exportLists`, `exportCadre`, `exportRoster` and `exportWeapons`. */
 export function registerExportsIpc() {
   handle('exportFile', (_e, kind: ExportKind, date: ISODate, opts) => exportGuarded(kind, date, opts || {}));
   // sigs: signatures for this time only (else Settings')
-  handle('exportLists', async (_e, date: ISODate, sigs?: Sig[]) => {
+  handle('exportLists', async (_e, date: ISODate, sigs?: Sig[], headId?: string) => {
     try {
-      const r = await made('lists', date, store.state, sigs);
+      const r = await made('lists', date, store.state, sigs, undefined, headId);
       const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
       shell.openPath(out);
       return { ok: true, file: out, warnings: r.warnings };
@@ -43,9 +71,9 @@ export function registerExportsIpc() {
       return e instanceof LockedError ? { ok: false, error: e.message, locked: true } : fail(e);
     }
   });
-  handle('exportCadre', async (_e, date: ISODate, sigs?: Sig[]) => {
+  handle('exportCadre', async (_e, date: ISODate, sigs?: Sig[], headId?: string) => {
     try {
-      const r = await made('cadre', date, store.state, sigs);
+      const r = await made('cadre', date, store.state, sigs, undefined, headId);
       const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
       shell.openPath(out);
       return { ok: true, file: out, warnings: r.warnings };
@@ -53,9 +81,31 @@ export function registerExportsIpc() {
       return e instanceof LockedError ? { ok: false, error: e.message, locked: true } : fail(e);
     }
   });
-  handle('exportRoster', async (_e, date: ISODate, print?: boolean, sigs?: Sig[]) => {
+  // Cadre leave and exemptions: a NEW file (year, and the member's cid from his card)
+  handle('exportCadreLeave', async (_e, year: number, cid?: string, sigs?: Sig[], headId?: string) => {
     try {
-      const r = await made('rosterPrint', date, store.state, sigs);
+      const arg = { year: Math.floor(+year) || +today().slice(0, 4), cid };
+      const r = await made('cadreLeave', today(), store.state, sigs, arg, headId);
+      const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
+      shell.openPath(out);
+      return { ok: true, file: out, warnings: r.warnings };
+    } catch (e) {
+      return e instanceof LockedError ? { ok: false, error: e.message, locked: true } : fail(e);
+    }
+  });
+  // Cadre leave plan: a NEW file for the month ym; print: the print preview opens instead of Excel
+  handle('exportCadrePlan', (_e, ym: string, print?: boolean, filter?: string, sigs?: Sig[], headId?: string) =>
+    monthExport(ym, print, (m) =>
+      made('cadrePlan', today(), store.state, sigs, { ym: m, filter: typeof filter === 'string' ? filter : 'all' }, headId),
+    ),
+  );
+  // Cadre duties: a NEW file for the month ym with two sheets (per person, per day); print: the print preview opens
+  handle('exportCadreDuty', (_e, ym: string, print?: boolean, sigs?: Sig[], headId?: string) =>
+    monthExport(ym, print, (m) => made('cadreDuty', today(), store.state, sigs, { ym: m }, headId)),
+  );
+  handle('exportRoster', async (_e, date: ISODate, print?: boolean, sigs?: Sig[], headId?: string) => {
+    try {
+      const r = await made('rosterPrint', date, store.state, sigs, undefined, headId);
       const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
       const warnings = r.warnings;
       if (print) {
@@ -68,9 +118,9 @@ export function registerExportsIpc() {
     }
   });
   // Weapons: one Excel, a sheet per filter; print: print preview of the weapons statement
-  handle('exportWeapons', async (_e, date: ISODate, print?: boolean, sigs?: Sig[]) => {
+  handle('exportWeapons', async (_e, date: ISODate, print?: boolean, sigs?: Sig[], headId?: string) => {
     try {
-      const r = await made('weapons', date, store.state, sigs);
+      const r = await made('weapons', date, store.state, sigs, undefined, headId);
       const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
       const warnings = r.warnings;
       if (print) {
@@ -87,7 +137,7 @@ export function registerExportsIpc() {
 export function registerHdIpc() {
   // Ημερήσια Διαταγή: Word from the template (your own or the built-in one), or printing without Word in the app's
   // print preview
-  handle('exportHd', async (_e, req: { date: ISODate; doc: HdDoc; print?: boolean; sigs?: Sig[] }) => {
+  handle('exportHd', async (_e, req: { date: ISODate; doc: HdDoc; print?: boolean; sigs?: Sig[]; headId?: string }) => {
     try {
       const s = store.state;
       const g = sigsOf(s, 'hd', req.sigs);
@@ -95,7 +145,8 @@ export function registerHdIpc() {
       if (req.print) {
         // the same print preview as the Excel files (Michael, 4/11): the page becomes an Excel and opens there
         const r = await excel().hdBook(s, req.date, tags, HD_SECTIONS);
-        const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
+        const hdata = await designMade(r.data, s, 'hd', r.marks, req.headId, hdHeadDate(s.settings, req.date));
+        const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: hdata }]));
         const p = await printPreview(out);
         return p.ok ? { ok: true, file: out, warnings: [] } : { ok: false, error: 'Δεν άνοιξε η εκτύπωση: ' + p.error };
       }
@@ -109,19 +160,18 @@ export function registerHdIpc() {
           warnings.push('Το δικό σου πρότυπο Word δεν βρέθηκε: βγήκε με το έτοιμο.');
         }
       }
-      const data = await fillDocx(buf || (await builtinTemplate()), tags);
+      // a designed header: at the {ΚΕΦΑΛΙΔΑ} place of the template (the built-in one has the «ΜΟΝΑΔΑ» line there), else
+      // the first item of the document
+      const hd = headFor(s.settings, 'hd', req.headId);
+      const data = await makeHdDocx(buf, tags, hd, {
+        dateText: hdHeadDate(s.settings, req.date),
+        font: xlLook(s.settings).font,
+      });
       const [out] = await serial(() =>
         writeAll([
           {
             dir: outputDir(),
-            name:
-              'ΗΜΕΡΗΣΙΑ ΔΙΑΤΑΓΗ ' +
-              req.date.slice(8, 10) +
-              '-' +
-              req.date.slice(5, 7) +
-              '-' +
-              req.date.slice(0, 4) +
-              '.docx',
+            name: fileNameOf(s.settings, 'hd', req.date, 'docx'),
             data,
           },
         ]),
@@ -158,9 +208,9 @@ export function registerHdIpc() {
 export function registerImerIpc() {
   // Ημερολόγιο κωλυομένων: Excel with a sheet per platoon from the screen (Δυναμολόγιο › Ημερολόγιο);
   // print: print preview
-  handle('exportImer', async (_e, req: ImerReq, print?: boolean, sigs?: Sig[]) => {
+  handle('exportImer', async (_e, req: ImerReq, print?: boolean, sigs?: Sig[], headId?: string) => {
     try {
-      const r = await made('imer', req.to, store.state, sigs, req);
+      const r = await made('imer', req.to, store.state, sigs, req, headId);
       const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
       const warnings = r.warnings;
       if (print) {

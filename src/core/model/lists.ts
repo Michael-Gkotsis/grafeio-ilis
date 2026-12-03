@@ -23,7 +23,11 @@ export type ListId =
   | 'medKinds'
   | 'siUnarmed'
   | 'weaponTypes'
-  | 'weaponOut';
+  | 'weaponOut'
+  | 'subUnits'
+  | 'religions'
+  | 'eids'
+  | 'moveWhys';
 // hk: «ΗΚΑΙ» row where the rank counts · col: «ΗΚΑΙ» column (leave, cadre absence; empty = in the list only)
 // acc: how the penalty is written in the text («με δύο (02) ημέρες …») · max: maximum days (a warning)
 // like: base medical type (ΕΑ/ΕΥ/ΕΟ/ΕΑΡΒ): in the «ΗΚΑΙ» only ΕΥ counts; duties and out are in the Καταστάσεις table.
@@ -57,6 +61,7 @@ export interface UserList {
 }
 // si: the Σ.Ι. table (si.ts) · stat: the ΕΑ/ΕΥ/ΕΟ… statuses table (stat.ts), whatever the user changed there
 // hkRows: «ΗΚΑΙ» rows the user added (Settings › Μονάδα και έντυπα › Γραμμές της ΗΚΑΙ)
+// hkCols: the user's own ΗΚΑΙ columns (Settings › Μονάδα και έντυπα › Δικές μου στήλες, Michael 17/11): they go at the end of their group, before «Σύνολο»
 // hkNames: another name for a row (key → name), e.g. «Ίλαρχοι» → «Ίλαρχοι-Λοχαγοί»; the key does not change
 // leaveText: «Κείμενο στην ΗΚΑΙ» per leave kind (1/11), key leaveKey: t = how the kind is written in 3. ΑΔΕΙΕΣ and 5.
 // ΑΙΤΗΣΕΙΣ
@@ -69,9 +74,26 @@ export type UserLists = Partial<Record<ListId, UserList>> & {
   si?: SiConfig;
   stat?: StatConfig;
   hkRows?: HkRowDef[];
+  hkCols?: HkColDef[];
   hkNames?: Record<string, string>;
   leaveText?: Record<string, LeaveText>;
+  /** «Κωδικός» in the Πρόγραμμα αδειών per cadre status (key = the status code, or the name of your own); missing = default. */
+  planCodes?: Record<string, string>;
+  /** «Στήλη ΗΚΑΙ για ΣΤΕΠ»: a prevented column; missing = nowhere (core/model/kol.ts `stepColOf`). */
+  stepCol?: string;
+  /** Another ΗΚΑΙ column for a base status (only those changed; missing = the one of `TYPES`, `typeHkOf`). */
+  typeCols?: Partial<Record<TypeKey, string>>;
 };
+/**
+ * A user's own ΗΚΑΙ column (UserLists.hkCols, Michael 17/11). key = 'u1', 'u2'… (made by the app, stable, never a base
+ * key, no ':'); grp: 'kol' prevented (inside the camp) or 'abs' absent; short: short name for tables (else the name).
+ */
+export interface HkColDef {
+  key: string;
+  name: string;
+  grp: 'kol' | 'abs';
+  short?: string;
+}
 // name: name (and key) of the row · grp: officers or enlisted · after: below which row (empty = at the end of the
 // group)
 // ranks: ranks that count in it (cadre and soldiers), instead of the row they would get
@@ -95,4 +117,4 @@ export interface StatConfig {
   out?: Record<string, boolean>;
 }
 export type RosterFilter = 'all' | 'leave' | 'pun' | 'post' | 'inactive' | 'dnright';
-export type WeaponFilter = 'all' | 'with' | 'out' | 'without' | 'unarmed' | 'dup' | 'return';
+export type WeaponFilter = 'all' | 'with' | 'out' | 'away' | 'without' | 'unarmed' | 'dup' | 'return';

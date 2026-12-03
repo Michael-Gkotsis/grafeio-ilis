@@ -12,12 +12,18 @@ import type { ISODate } from '../lib/dates';
 import type { FormBinding, FormKind, ListKind, SourceBinding } from './bindings';
 import type { Esso, ImerSettings, Layout, LayoutForm, Sig, SigForm } from './documents';
 import type { UserLists } from './lists';
+import type { AdikGroup } from './status';
 import type { Report, RepTpl } from './reportTypes';
 import { DEFAULT_BLOCKS, DEFAULT_BLOCKS_SPEN } from './defaultBlocks';
 import type { BlockDef, Phase, PhaseDef } from './duty';
 import type { HkaiSettings } from './hkaiSettings';
 import type { RoomSettings } from './rooms';
 import type { XlLook } from './xlLook';
+import type { FileNames } from './fileNames';
+import type { DocHead, HeadUse } from './docHead';
+import type { CadreDutyCfg, CadreLeaveCfg } from './cadreRecord';
+import type { AssetCfg } from './assets';
+import type { TplProfile } from './tplStore';
 
 /** Ίλη/Επιλαρχία (ΗΚΑΙ) or Λόχος/Τάγμα (ΗΚΑΛ); see unit.ts for the readers. */
 export type UnitKind = 'ili' | 'lochos';
@@ -35,6 +41,10 @@ export const OUTS_FMT: [OutsFmt, string][] = [
 export const isOutsAll = (st: { outsFmt?: OutsFmt | 'tab4' }) => st.outsFmt === 'all' || st.outsFmt === 'tab4';
 /** All settings. Each field says what it is and where it is read; optional ones are written when first set. */
 export interface Settings {
+  assets?: Partial<AssetCfg>; // register of weapons, material and vehicles: categories, place words, warning days; missing = defaults of core/assets/assets.ts
+  cadreDuty?: Partial<CadreDutyCfg>; // duties of the cadre: groups, services, limits (Settings › Υπηρεσίες στελεχών); missing = defaults of core/cadre/duty.ts
+  cadreLeave?: Partial<CadreLeaveCfg>; // cadre leave and exemptions (Settings › Μονάδα και έντυπα); missing = defaults of core/cadre/balance.ts
+  fileNames?: FileNames; // file names: name, separator and date format (fileNames.ts)
   unit: [string, string, string]; // header of 3 lines
   unitName: string; // e.g. 4ης ΙΛΗΣ
   unitKind?: UnitKind; // Ίλη/Επιλαρχία («ΗΚΑΙ», default) or Λόχος/Τάγμα («ΗΚΑΛ»), unit.ts
@@ -56,7 +66,7 @@ export interface Settings {
   sigs?: Partial<Record<SigForm, Sig[]>>; // signatures per form, left to right (empty = as the form), sigs.ts
   layout?: Partial<Record<LayoutForm, Layout>>; // where the user moved signatures, header, date on the paper, layout.ts
   outputDir: string; // folder for the Excel files (empty = default)
-  fixed: Partial<Record<'ly' | 'dy', number>>; // permanent Λ/Υ and Δ/Υ: they go in by themselves, out of turn
+  fixed: Partial<Record<string, number>>; // a permanent person per post (post key: 'ly', 'dy', 'Θ1α'…): goes in by himself every day, out of turn (Michael 24/11: every service)
   rev: number; // settings revision, for changes of defaults (migrate.ts)
   views?: SavedView[]; // saved lists in «Προσωπικό» (e.g. «Θαλαμάρχες»)
   sources?: Partial<Record<ListKind, SourceBinding>>; // which Excel/sheet/table each kind reads from and writes to
@@ -65,6 +75,11 @@ export interface Settings {
   newDirs?: Partial<Record<ListKind, string>>;
   // duty check: unknown code (codeKey) → post, «kind:<kind>» without a post, or «ignore»
   dutyCodeAliases?: Record<string, string>;
+  // Codes of the file of ANOTHER unit (profile kind 'duties'): made only for the calculation (core/excel-in/dutyUnit.ts), never stored.
+  // unitCodes: codeKey → post | «kind:<kind>» | «abs» (a status) | «ignore»; it is read first and what is not here is unknown.
+  // unitOut: post or «kind:<kind>» → the code written in the unit's file
+  unitCodes?: Record<string, string>;
+  unitOut?: Record<string, string>;
   // the first day the version with approval for all requests opened: older unanswered requests got old
   // (markOldRequests)
   reqFrom?: ISODate;
@@ -75,8 +90,13 @@ export interface Settings {
   brand?: BrandSettings; // title and logo of the app (empty = «Γραφείο Λοχία»)
   reportTpls?: RepTpl[]; // «Έντυπα»: the user's templates (files in the folder «Πρότυπα εντύπων»), shared/reports.ts
   reports?: Report[]; // «Έντυπα»: the ready forms (template, columns, who goes in, where it goes out)
+  // «Λειτουργία»: training centre (one ΕΣΣΟ at a time, default) or unit (constant flow, many ΕΣΣΟ); missing = centre
+  // (core/model/mode.ts)
+  mode?: 'centre' | 'unit';
   // the current ΕΣΣΟ (Settings › ΕΣΣΟ, «Νέα ΕΣΣΟ»); without it, the most common one of the people (esso.ts)
   essos?: Esso;
+  /** Unit mode: the month (1–12) each ΕΣΣΟ series enlists, only those changed; missing = ESSO_MONTH (unitMode.ts). */
+  essoMonth?: Partial<Record<'Α' | 'Β' | 'Γ' | 'Δ', number>>;
   // when the duty cycle starts (HH:MM, empty = 14:00): the duty day runs from then to the same hour next day
   dutyStart?: string;
   // outs Excel: 'cur' = current (default), 'all' = whole strength (old 'tab4' reads as 'all', isOutsAll); the last
@@ -85,11 +105,18 @@ export interface Settings {
   // outs «Όλη η δύναμη», page 2 (ΔΥΝΑΜΗ): 'same' = same signatures as page 1 (default), 'none' = none, 'own' = its own
   // list (outsSigs2)
   outsSig2?: 'same' | 'none' | 'own';
+  // outs «Όλη η δύναμη»: the group Β of the ΔΥΝΑΜΗ each status AGN, LIP, ADK, APS goes to; missing = B5 (APS: B6)
+  outsAdik?: Partial<Record<string, AdikGroup>>;
   outsSigs2?: Sig[]; // the signatures of page 2 when outsSig2 = 'own' (empty = as the signatures of the outs)
   // true: header top left and date top right (old layout); empty = date left, header right (layout.ts swapHeadDate);
   // the «ΗΚΑΙ» never changes (header left)
   hdLeft?: boolean;
+  // document headers the sergeant designed (without «Όπως σήμερα»), core/forms/docHead.ts
+  heads?: DocHead[];
+  // per document: the headers it may use and its default; missing = only «Όπως σήμερα»
+  headUse?: Partial<Record<SigForm, HeadUse>>;
   // fonts and alignment of everything the app makes in Excel (empty = Arial 12, centred), xlLook.ts
+  tplProfiles?: TplProfile[]; // template engine: what the app learned about the unit's own template files (core/excel-in/tplProfile.ts); missing = []
   xl?: Partial<XlLook>;
 }
 /**

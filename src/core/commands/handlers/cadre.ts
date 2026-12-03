@@ -24,6 +24,7 @@ import { normPos, normRack, normWeapon } from '../../weapons/weaponKeys';
 import { normPersonal, PKEYS } from '../../people/personal';
 import type { CommandOf, Ctx, Result } from '../types';
 import { run } from '../run';
+import { heldDeleteError, savedTail } from './cadreHeld';
 import { range } from '../statusText';
 
 /** Handler of the command `saveCadre`. */
@@ -54,7 +55,7 @@ export function handleSaveCadre(s: AppState, c: CommandOf<'saveCadre'>, ctx: Ctx
   // specialty (Δυναμολόγιο-Παρουσιολόγιο of the cadre)
   if (c0.eid?.trim()) x.eid = upper(c0.eid.trim().replace(/\s+/g, ' '));
   // extra data: they change only from their tab (setPersonal)
-  for (const k of ['iban', 'amka', 'afm'] as const) if (old?.[k]) x[k] = old[k];
+  for (const k of ['iban', 'amka', 'afm', 'religion'] as const) if (old?.[k]) x[k] = old[k];
   // ΕΠΟΠ/ΟΒΑ with duties in the month: the post number once (negative), and it stays even if you delete the limit
   const mx = Math.floor(Number(c0.monthMax));
   if (mx > 0) x.monthMax = mx;
@@ -115,7 +116,7 @@ export function handleSaveCadre(s: AppState, c: CommandOf<'saveCadre'>, ctx: Ctx
       x.last +
       ' ' +
       x.first +
-      (x.monthMax ? ' (υπηρεσίες ' + x.monthMax + ' τον μήνα)' : ''),
+      savedTail(s, old, x),
     files: guards !== s.guards ? [HK(), 'Υπηρεσίες', 'Έλεγχος υπηρεσιών'] : [HK()],
   };
 }
@@ -263,11 +264,23 @@ export function handleDeleteCadre(s: AppState, c: CommandOf<'deleteCadre'>): Res
         x.last +
         " έχει υπηρεσίες στο ημερολόγιο. Βάλ' τον «εκτός δύναμης» από τα «Στοιχεία», για να μείνει το ιστορικό.",
     );
+  const heldErr = heldDeleteError(s, x);
+  if (heldErr) throw new Error(heldErr);
   return {
     state: {
       ...s,
       cadreList: s.cadreList.filter((y) => y !== x),
       cadreAbs: s.cadreAbs.filter((a) => a.cid !== x.id),
+      ...(s.cadreGrants?.some((g) => g.cid === x.id) ? { cadreGrants: s.cadreGrants.filter((g) => g.cid !== x.id) } : {}),
+      ...(s.cadreNoDuty?.some((g) => g.cid === x.id)
+        ? { cadreNoDuty: s.cadreNoDuty.filter((g) => g.cid !== x.id) }
+        : {}),
+      ...(s.cadreDuties?.some((g) => g.cid === x.id)
+        ? { cadreDuties: s.cadreDuties.filter((g) => g.cid !== x.id) }
+        : {}),
+      ...(s.cadreDutyOf?.[x.id]
+        ? { cadreDutyOf: Object.fromEntries(Object.entries(s.cadreDutyOf).filter(([k]) => k !== x.id)) }
+        : {}),
     },
     text: 'Διαγράφηκε το στέλεχος ' + rankTxt(x) + ' ' + x.last,
     files: [HK()],

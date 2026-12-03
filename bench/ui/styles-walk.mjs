@@ -70,6 +70,17 @@ const people = screen('Δυναμολόγιο', async S => {
     await S.page.locator('.stpick__opt').filter({ hasText: 'Κανονική' }).first().click();
     await S.click('Συνέχεια', '.ui-dialog');
   });
+  // «Δυναμολόγιο»: the save-list and new-soldier dialogs, and the «Ημερολόγιο κωλυομένων» cell and codes dialogs
+  await S.dialog('new soldier dialog', () => S.click(/^\+ (Νέος )?στρατιώτης/i));
+  await S.dialog('save list dialog', async () => {
+    await S.page.locator('input[aria-label="Αναζήτηση στη λίστα"]').fill('Δ');
+    await S.click('☆ Αποθήκευση');
+  });
+  await S.page.locator('input[aria-label="Αναζήτηση στη λίστα"]').fill('');
+  await S.tab('Ημερολόγιο κωλυομένων');
+  await S.dialog('imer cell dialog', () => S.page.locator('td.imer__c').first().click());
+  await S.dialog('imer codes dialog', () => S.click('Κωδικοί…'));
+  await S.tab('Λίστα');
   await tabs(S);
 }, { phone: true });
 
@@ -78,11 +89,15 @@ const cadre = screen('Στελέχη', async S => {
   await tabs(S, '.ui-sheet', 'sheet tab', false);
   await S.dialog('cadre delete dialog', async () => { await S.tab('Στοιχεία', '.ui-sheet'); await S.click('Διαγραφή στελέχους', '.ui-sheet'); });
   await S.closeLayers();
+  // main #341/#342: the leave plan view (month grid) next to the list; the «Άδειες και απαλλαγές» sheet tab is walked by tabs() above
+  await S.state('leave plan view', () => S.tab('Πρόγραμμα αδειών'));
 });
 
 const guard = screen('Υπηρεσίες', async S => {
   await segments(S);
   await S.dialog('preview dialog (Προεπισκόπηση)', () => S.click('Προεπισκόπηση'));
+  // main #328: the next auto-fill only from some rooms (the base build has no such button)
+  if (await S.page.locator('.main .rooms-btn').count()) await S.dialog('rooms dialog (Θάλαμοι)', () => S.page.locator('.main .rooms-btn').first().click());
   await tabs(S);
   await S.state('check: list', () => S.tab('Έλεγχος'));
   await segments(S, 'check filter');
@@ -194,6 +209,8 @@ const hkai = {
 };
 
 const weapons = screen('Οπλισμός', async S => { await segments(S); await tabs(S); });
+// «Οχήματα» (new screen, #348): the empty state, the KPIs and the category chips; the «Μητρώο» tab of «Οπλισμός» is one of `tabs(S)` above
+const vehicles = screen('Οχήματα');
 const weaponsAsk = {
   name: 'Οπλισμός (όπλο ήδη χρεωμένο)',
   run: async S => {
@@ -213,11 +230,11 @@ const notes = screen('Σημειώσεις', segments);
 // so base and current states pair up and the differences are the moved markup only.
 const SETTINGS = ':is(.setnav, .settings__nav)';
 const GROUP_OF = new Map([
-  ...['Μονάδα και έντυπα', 'Τίτλος και λογότυπο', 'Θάλαμοι και ουλαμοί', 'ΕΣΣΟ'].map(l => [l, 'Η μονάδα μου']),
+  ...['Μονάδα και έντυπα', 'Επικεφαλίδες εγγράφων', 'Τίτλος και λογότυπο', 'Θάλαμοι και ουλαμοί', 'ΕΣΣΟ'].map(l => [l, 'Η μονάδα μου']),
   ['Υπηρεσίες και αργίες', 'Υπηρεσίες'],
   ['Γραμμές και ονόματα ΗΚΑΙ', 'Έξοδοι και ΗΚΑΙ'],
   ['Λίστες', 'Λίστες και κωδικοί'],
-  ...['Εισαγωγή Δυναμολογίου', 'Αρχεία Excel', 'Πρότυπα εφαρμογής', 'Γράμματα Excel'].map(l => [l, 'Αρχεία Excel']),
+  ...['Εισαγωγή Δυναμολογίου', 'Αρχεία Excel', 'Ονόματα αρχείων', 'Πρότυπα εφαρμογής', 'Γράμματα Excel'].map(l => [l, 'Αρχεία Excel']),
   ['Υπογραφές', 'Χαρτιά: υπογραφές και θέσεις'],
   ...['Εμφάνιση', 'Ώρα και ζώνη ώρας', 'Αντίγραφα ασφαλείας', 'Ενημερώσεις'].map(l => [l, 'Αυτό το PC']),
 ]);
@@ -237,9 +254,15 @@ const settings = {
     await S.nav('Ρυθμίσεις'); await S.snap('screen');
     for (const [i, label] of OLD_SECTIONS.entries()) await S.state(`section ${i + 1} ${label}`, () => openSection(S, label), { close: false });
     if (await isGrouped(S)) {
-      for (const [i, label] of ['Τίτλος και λογότυπο', 'Γραμμές και ονόματα ΗΚΑΙ', 'Υπογραφές'].entries()) {
+      for (const [i, label] of ['Τίτλος και λογότυπο', 'Γραμμές και ονόματα ΗΚΑΙ', 'Υπογραφές', 'Ονόματα αρχείων', 'Επικεφαλίδες εγγράφων'].entries()) {
         await S.state(`new section ${i + 1} ${label}`, () => openSection(S, label), { close: false });
       }
+      // «Επικεφαλίδες εγγράφων» (Michael, 13/11): its second tab, the table «Πού μπαίνει»
+      await S.state('heads: where tab', async () => {
+        await openSection(S, 'Επικεφαλίδες εγγράφων');
+        await S.page.getByRole('tab', { name: 'Πού μπαίνει' }).click();
+        await S.quiet();
+      }, { close: false });
     }
     // U11c: the overview page («Όλες οι ρυθμίσεις») and a group opened by clicking its card (current tree only)
     const homeItem = S.page.locator('.settings__navitem').filter({ hasText: /^Όλες οι ρυθμίσεις$/ });
@@ -413,6 +436,6 @@ const today = screen('Σήμερα', async S => {
 
 export const GROUPS = [
   today, people, cadre, guard, guardClear, guardWho, guardExport, outs, outsSave, outsMore, medical, strength,
-  hkai, weapons, weaponsAsk, forms, notes, settings, settingsBackups, settingsUpdates, settingsFiles, settingsPending, settingsCards, settingsSourcesEsso, dutyBlocks, history, guide,
+  hkai, weapons, vehicles, weaponsAsk, forms, notes, settings, settingsBackups, settingsUpdates, settingsFiles, settingsPending, settingsCards, settingsSourcesEsso, dutyBlocks, history, guide,
   diag, more
 ];

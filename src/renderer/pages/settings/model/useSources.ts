@@ -5,7 +5,7 @@
 // Covering test: test/settings-sources-view.test.ts, test/screens-settings-guide.test.ts.
 import { useState } from 'react';
 import type { ImportPreview, SourceBook } from '../../../../shared/api';
-import { KIND, type ListKind, type SourceBinding, type StatusKind } from '../../../../shared/sources';
+import { KIND, sheetHost, type ListKind, type SourceBinding, type StatusKind } from '../../../../shared/sources';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { useSourceStatus } from '../../../widgets/sources-alert';
@@ -15,10 +15,13 @@ import { SHEET_KINDS, bindingForPick, bindingMoved, newFileText } from './source
 export type Layer =
   | { kind: 'match'; book: SourceBook }
   | { kind: 'map'; list: ListKind; book: SourceBook; b: SourceBinding; back?: Layer }
+  | { kind: 'dutymap'; book: SourceBook; b: SourceBinding }
+  | { kind: 'rostermap'; book: SourceBook; b: SourceBinding }
   | { kind: 'import'; list: StatusKind; book: SourceBook; b: SourceBinding }
   | { kind: 'sheet'; list: ListKind; book: SourceBook; b: SourceBinding }
   | { kind: 'people'; pv: ImportPreview }
-  | { kind: 'write'; list: ListKind };
+  | { kind: 'write'; list: ListKind }
+  | { kind: 'name'; list: ListKind };
 
 /** What the row actions need: the store, the toast, the stored bindings and the setters of the section. */
 interface Env {
@@ -42,8 +45,12 @@ async function pickFile(env: Env, kind: ListKind | null) {
       toast({ text: r.error });
       return;
     }
-    if (kind) setLayer({ kind: 'map', list: kind, book: r, b: bindingForPick(kind, r) });
-    else setLayer({ kind: 'match', book: r });
+    if (!kind) setLayer({ kind: 'match', book: r });
+    else {
+      const b = bindingForPick(kind, r);
+      // the file of another unit (its own grid): «Αντιστοίχιση…» opens at once, where its own codes are set
+      setLayer(kind === 'duties' && b.unit ? { kind: 'dutymap', book: r, b } : { kind: 'map', list: kind, book: r, b });
+    }
   } finally {
     setBusy('');
   }
@@ -58,6 +65,28 @@ async function editBinding(env: Env, kind: ListKind) {
     return;
   }
   setLayer({ kind: 'map', list: kind, book: r, b: r.binding || sources[kind]! });
+}
+
+/** «Αντιστοίχιση…» of the duty check: open the mapping of the codes with the binding as it is now. */
+async function mapDuties(env: Env) {
+  const { toast, setLayer, sources } = env;
+  const r = await window.api.srcRead('duties');
+  if (!r.ok) {
+    toast({ text: r.error });
+    return;
+  }
+  setLayer({ kind: 'dutymap', book: r, b: r.binding || sources.duties! });
+}
+
+/** «Αντιστοίχιση…» of the personnel: open the mapping of the roster of another unit with the binding as it is now. */
+async function mapRoster(env: Env) {
+  const { toast, setLayer, sources } = env;
+  const r = await window.api.srcRead('people');
+  if (!r.ok) {
+    toast({ text: r.error });
+    return;
+  }
+  setLayer({ kind: 'rostermap', book: r, b: r.binding || sources.people! });
 }
 
 /**
@@ -90,10 +119,10 @@ async function readSource(env: Env, kind: ListKind, fresh?: SourceBinding, book?
   else setLayer({ kind: 'import', list: kind as StatusKind, book: r, b });
 }
 
-/** «Νέο αρχείο…» / «Νέο φύλλο…» / «Νέος μήνας»: let the app make the file or sheet. */
-async function makeNewFile(env: Env, kind: ListKind) {
+/** «Νέο αρχείο…» / «Νέο φύλλο…» / «Νέος μήνας»: let the app make the file or sheet; `name` = own file name. */
+async function makeNewFile(env: Env, kind: ListKind, name?: string) {
   const { toast, refresh } = env;
-  const r = await window.api.srcNewFile(kind);
+  const r = await window.api.srcNewFile(kind, name);
   if (!r) return;
   if (!r.ok) {
     toast({ text: r.error });
@@ -139,6 +168,7 @@ export function useSources() {
   const [saving, setSaving] = useState<ListKind | null>(null);
   const env: Env = { toast, refresh, sources, setLayer, setBusy, saving, setSaving };
   return {
+    settings: state.settings,
     sources,
     st,
     layer,
@@ -148,8 +178,16 @@ export function useSources() {
     saving,
     pick: (kind: ListKind | null) => pickFile(env, kind),
     edit: (kind: ListKind) => editBinding(env, kind),
+    mapDuties: () => mapDuties(env),
+    mapRoster: () => mapRoster(env),
     read: (kind: ListKind, fresh?: SourceBinding, book?: SourceBook) => readSource(env, kind, fresh, book),
-    newFile: (kind: ListKind) => makeNewFile(env, kind),
+    // a separate file asks first for its name (optional); a sheet in the Δυναμολόγιο is made at once
+    newFile: (kind: ListKind) => {
+      const host = sheetHost(kind);
+      if (host && sources[host]) return makeNewFile(env, kind);
+      setLayer({ kind: 'name', list: kind });
+    },
+    makeFile: (kind: ListKind, name?: string) => makeNewFile(env, kind, name),
     remove: (kind: ListKind) => removeSource(env, kind),
     toggle: (kind: ListKind, patch: Partial<SourceBinding>) => toggleOption(env, kind, patch),
   };

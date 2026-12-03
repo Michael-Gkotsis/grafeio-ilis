@@ -107,7 +107,7 @@ export function WeaponState(props: WeaponStateProps) {
   const { lists, today, ref, open, setOpen, edit, setEdit, fix, setFix } = useWeaponState();
   const f = weaponStateFacts(props);
   if (f.none) return <span className="muted wstate__none">{f.has ? '—' : 'χωρίς όπλο'}</span>;
-  const { m, out, auto, first, cur, day, times } = f;
+  const { m, out, absent, auto, first, cur, day, times } = f;
   const why = weaponStateWhy(f, pm, lists, today);
   const click = (want: boolean) => {
     if (auto || want === out) return;
@@ -133,9 +133,15 @@ export function WeaponState(props: WeaponStateProps) {
             aria-pressed={out}
             disabled={auto}
             onClick={() => click(true)}
-            data-tip={!out ? 'Βγαίνει από τον οπλοβαστό: ώρα και λόγος' : undefined}
+            data-tip={
+              !out
+                ? 'Βγαίνει από τον οπλοβαστό: ώρα και λόγος'
+                : absent
+                  ? 'Σε υπηρεσία εκτός στρατοπέδου: το όπλο μετρά ΑΠΩΝ'
+                  : undefined
+            }
           >
-            ΕΚΤΟΣ
+            {absent ? 'ΑΠΩΝ' : 'ΕΚΤΟΣ'}
           </button>
         </div>
         {auto &&

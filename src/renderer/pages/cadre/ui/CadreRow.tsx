@@ -13,7 +13,7 @@ import { NoteDot } from '../../../entities/note';
 import { cadreStatusBadge } from '../../../entities/person';
 import { cx } from '../../../shared/lib/cx';
 import { Badge, Button } from '../../../shared/ui';
-import { GRID } from '../model/view';
+import { daysTxt, type CadreSummary } from '../../../../shared/cadreBalance';
 import type { useCadre } from '../model/useCadre';
 
 type CadreModel = ReturnType<typeof useCadre>;
@@ -38,10 +38,42 @@ function keyDown(e: KeyboardEvent<HTMLDivElement>, m: CadreModel, c: Cadre, i: n
   }
 }
 
+/** The narrow columns, one per kind of leave and «Απαλλ.»: what is left, red below 0; empty for a member who is out of strength. */
+function leaveCells(sm: CadreSummary | undefined, lvCols: CadreModel['lvCols'], year: number) {
+  return (
+    <>
+      {lvCols.map((q) => {
+        const b = sm?.quotas.find((x) => x.quota.id === q.id);
+        return (
+          <span
+            key={q.id}
+            className="cadre-lv num"
+            data-tip={
+              b ? q.name + ': μένουν ' + daysTxt(b.left) + ' από ' + daysTxt(b.entitled) + ' το ' + year : undefined
+            }
+            style={b && b.left < 0 ? { color: 'var(--bad)' } : undefined}
+          >
+            {b ? daysTxt(b.left) + '/' + daysTxt(b.entitled) : ''}
+          </span>
+        );
+      })}
+      <span
+        key="apal"
+        className="cadre-lv num"
+        data-tip={sm ? 'Απαλλαγές που μένουν' : undefined}
+        style={sm && sm.apal < 0 ? { color: 'var(--bad)' } : undefined}
+      >
+        {sm ? daysTxt(sm.apal) : ''}
+      </span>
+    </>
+  );
+}
+
 /** The table row of member `c` at position `i` of the shown rows. */
 export function cadreRow(c: Cadre, i: number, m: CadreModel) {
-  const { stOf, marks, card, drag, over, setDrag, setStFor, end } = m;
+  const { stOf, marks, card, drag, over, setDrag, setStFor, end, sums, year, lvCols } = m;
   const st = stOf.get(c.id);
+  const sm = c.active ? sums.get(c.id) : undefined;
   return (
     // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="row" as before
     <div
@@ -53,7 +85,7 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
         drag === c.id && 'is-drag',
         over?.id === c.id && drag !== c.id && (over.after ? 'is-drop-after' : 'is-drop-before'),
       )}
-      style={{ gridTemplateColumns: GRID }}
+      style={{ gridTemplateColumns: m.grid }}
       role="row"
       tabIndex={0}
       draggable="true"
@@ -86,7 +118,8 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
       <span className="num">{c.am || ''}</span>
       <span className="num">{c.phone || ''}</span>
       <span data-tip={c.role || undefined}>{c.role || ''}</span>
-      <span className="badges">{c.active ? cadreStatusBadge(st) : <Badge tone="outline">Εκτός δύναμης</Badge>}</span>
+      <span className="badges">{c.active ? cadreStatusBadge(st, m.state.settings.lists) : <Badge tone="outline">Εκτός δύναμης</Badge>}</span>
+      {leaveCells(sm, lvCols, year)}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: frozen DOM, the span only stops the row click */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: frozen DOM, the span only stops the row click */}
       <span onClick={(e: MouseEvent<HTMLSpanElement>) => e.stopPropagation()}>

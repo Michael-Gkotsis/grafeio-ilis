@@ -4,42 +4,35 @@
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); same markup and commands.
 // Covering test: test/screens-main.test.ts, test/status-fix.test.ts.
 import type { ChangeEvent } from 'react';
-import { phaseName } from '../../../../shared/domain';
 import { rkShort } from '../../../entities/person';
 import { Button, Dialog, Why } from '../../../shared/ui';
-import { ExcelSheet } from '../../../widgets/excel-preview';
 import { PrintButton } from '../../../widgets/export';
 import type { Guard } from '../model/useGuard';
+import { FrouraPv } from './FrouraPv';
 
-/** The preview of the Excel: the sheet of the day with its file name. */
+/** The preview of the Excel: the real ΦΡΟΥΡΑ file of the day, with its empty seats and file name. */
 export function sheet(G: Guard) {
-  const { state, phase, empty, fileName, model } = G;
-  return (
-    <ExcelSheet
-      model={model}
-      fileName={fileName}
-      sheetName={'ΦΡΟΥΡΑ ' + phaseName(state.settings, phase)}
-      meta={(empty.length ? '⚠ ' + empty.length + ' κενές' : '✓ Πλήρης') + ' · A4 οριζόντιο'}
-    />
-  );
+  const { state, date, empty, fileName, hpF } = G;
+  return <FrouraPv empty={empty} fileName={fileName} date={date} headId={hpF.headId} state={state} />;
 }
 
 /** «Προεπισκόπηση · …» dialog; nothing while it is closed. */
 export function previewDialog(G: Guard) {
-  const { date, fileName, preview, setPreview, xb, exportX } = G;
+  const { date, fileName, preview, setPreview, xb, exportX, hpF } = G;
   if (!preview) return false;
   return (
     <Dialog
       size="xl"
       title={'Προεπισκόπηση · ' + fileName}
-      description="Ό,τι βλέπεις εδώ βγαίνει ίδιο στο Excel."
+      description="Είναι το ίδιο αρχείο που βγαίνει στο Excel."
       onClose={() => setPreview(false)}
       footer={
         <>
           <Button variant="outline" onClick={() => setPreview(false)}>
             Κλείσε
           </Button>
-          <PrintButton kind="froura" date={date} label="η κατάσταση υπηρεσιών" variant="outline" />
+          <PrintButton kind="froura" date={date} label="η κατάσταση υπηρεσιών" variant="outline" take={hpF.take} />
+          {hpF.nodeAt('pv')}
           <Button disabled={!!xb} onClick={exportX}>
             {xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}
           </Button>

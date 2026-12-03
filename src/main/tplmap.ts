@@ -341,16 +341,18 @@ export function mapHkBack(rows: XlValue[][], merges: Rect[], place: string): HkB
     const r = (mergeOf(merges, x.r, x.c)?.r2 ?? x.r) + k;
     return ref(x.c, r);
   };
-  out.off = below(/^ΑΞΙΩΜΑΤΙΚΟΙ\s*:?$/);
-  out.ly = below(/^ΥΠΑΞΙΩΜΑΤΙΚΟΙ\s*:?$/);
-  out.dy = below(/^ΥΠΑΞΙΩΜΑΤΙΚΟΙ\s*:?$/, 2);
+  // also the short forms, only with «:» («Αξκοι:», «Υπξκοι:»; without «:» they are column heads, e.g. in the guards)
+  const UPX = /^(ΥΠΑΞΙΩΜΑΤΙΚΟΙ\s*:?|(ΥΠΑΞΚΟΙ|ΥΠΞΚΟΙ)\s*:)$/;
+  out.off = below(/^(ΑΞΙΩΜΑΤΙΚΟΙ\s*:?|ΑΞΚΟΙ\s*:)$/);
+  out.ly = below(UPX);
+  out.dy = below(UPX, 2);
   const pl = tnorm(place).replace(/[^Α-ΩA-Z]/g, '');
   const d = pl
     ? cs.filter((x) => x.t.replace(/[^Α-ΩA-Z,]/g, '').startsWith(pl + ',')).sort((a, b) => b.r - a.r)[0]
     : undefined;
   if (d) out.date = ref(d.c, d.r);
   // φρουρές: η στήλη «Στρατιώτες» της επικεφαλίδας, στις γραμμές «Νυκτοφρουρές» και «24ώρες»
-  const night = find(/^ΝΥΚΤΟΦΡΟΥΡ/),
+  const night = find(/^ΝΥ[ΚΧ]ΤΟΦΡΟΥΡ/),
     day = find(/^24\s*ΩΡ/);
   const strat = (x: TCell | undefined) =>
     x && cs.filter((y) => y.r < x.r && /^ΣΤΡΑΤΙΩΤΕΣ$/.test(y.t)).sort((a, b) => b.r - a.r)[0];

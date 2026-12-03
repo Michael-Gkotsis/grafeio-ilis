@@ -22,11 +22,15 @@ import {
   type ValueEvent,
 } from '../../../shared/ui';
 import { absRange } from '../../../entities/person';
+import { useStatusWarnings } from '../model/useStatusWarnings';
+import { StatusWarnings } from './StatusWarnings';
 
 /** Props of `StatusDialog`. */
 export interface StatusDialogProps {
   c: Cadre;
   abs?: CadreAbs;
+  /** A new status starts as «Απαλλαγή» for one day (the «+ Πήρε απαλλαγή…» button of the leave tab). */
+  apal?: boolean;
   onClose: () => void;
 }
 
@@ -45,10 +49,11 @@ interface KindFieldProps {
   group: (g: CadreGroup) => ReturnType<typeof cadreAbsKinds>;
   st: ReturnType<typeof cadreStatusOf>;
   c: Cadre;
+  lists: UserLists | undefined;
 }
 
 /** The status dropdown (grouped) and the sentence that says how it counts in the ΗΚΑΙ. */
-function kindField({ f, setF, group, st, c }: KindFieldProps) {
+function kindField({ f, setF, group, st, c, lists }: KindFieldProps) {
   return (
     <div className="field">
       <label className="field__label" htmlFor="ca-k">
@@ -68,7 +73,7 @@ function kindField({ f, setF, group, st, c }: KindFieldProps) {
                 {group(g).map(([k, l, col]) => (
                   <option key={k} value={k}>
                     {l}
-                    {col ? ' (' + colShort(col) + ')' : ''}
+                    {col ? ' (' + colShort(col, lists) + ')' : ''}
                   </option>
                 ))}
               </optgroup>
@@ -83,7 +88,7 @@ function kindField({ f, setF, group, st, c }: KindFieldProps) {
             ' στους ' +
             (st.group === 'kol' ? 'κωλυόμενους' : 'απόντες') +
             ', στήλη «' +
-            colShort(st.col) +
+            colShort(st.col, lists) +
             '», γραμμή «' +
             hkRowLabel(c.hk) +
             '».'}
@@ -105,27 +110,32 @@ function clashAlert(clash: CadreAbs[], lists: UserLists | undefined) {
   );
 }
 
+/** The kinds to pick from. The current one stays in the list even when it was hidden in the settings. */
+function kindOptions(abs: CadreAbs | undefined, lists: UserLists | undefined) {
+  const kinds = cadreAbsKinds(lists);
+  return abs && !kinds.some((k) => k[0] === abs.kind)
+    ? [...kinds, ...cadreAbsKinds(lists, true).filter((k) => k[0] === abs.kind)]
+    : kinds;
+}
+
 // Κατάσταση στελέχους = στήλη της ΗΚΑΙ. Μία τη μέρα: αν πέφτει πάνω σε άλλη, ρωτά και η νέα μπαίνει στη θέση της
-export function StatusDialog({ c, abs, onClose }: StatusDialogProps) {
+export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
   const { run, today, state } = useStore();
   const toast = useToast();
   const lists = state.settings.lists;
   const [f, setF] = useState({
-    kind: abs?.kind || 'ka',
+    kind: abs?.kind || (apal ? 'apal' : 'ka'),
     from: abs?.from || today,
-    to: abs?.to || addDays(today, 4),
+    to: abs?.to || (apal ? today : addDays(today, 4)),
     note: abs?.note || '',
   });
-  const kinds = cadreAbsKinds(lists);
-  // η τωρινή μένει στη λίστα ακόμα κι αν κρύφτηκε στις Ρυθμίσεις
-  const opts =
-    abs && !kinds.some((k) => k[0] === abs.kind)
-      ? [...kinds, ...cadreAbsKinds(lists, true).filter((k) => k[0] === abs.kind)]
-      : kinds;
+  const opts = kindOptions(abs, lists);
   const st = cadreStatusOf({ id: '', cid: c.id, ...f }, lists);
   const clash = cadreClash(state, { id: abs?.id, cid: c.id, from: f.from, to: f.to });
   const bad = f.to < f.from;
   const dirty = useDirty(f);
+  // ⚠ a leave over the balance of the year, or an exemption with none left (does not block, Michael 17/11)
+  const { over, apalOver } = useStatusWarnings(c, abs, f, bad);
   const save = async () => {
     const r = await run(
       {
@@ -150,7 +160,7 @@ export function StatusDialog({ c, abs, onClose }: StatusDialogProps) {
       });
     }
   };
-  const group = (g: CadreGroup) => opts.filter((k) => groupOfCol(k[2]) === g);
+  const group = (g: CadreGroup) => opts.filter((k) => groupOfCol(k[2], lists) === g);
   return (
     <Dialog
       title={(abs ? 'Αλλαγή κατάστασης: ' : 'Κατάσταση: ') + rankTxt(c) + ' ' + c.last}
@@ -168,7 +178,7 @@ export function StatusDialog({ c, abs, onClose }: StatusDialogProps) {
         </>
       }
     >
-      {kindField({ f, setF, group, st, c })}
+      {kindField({ f, setF, group, st, c, lists })}
       <DateRangeField from={f.from} to={f.to} onChange={(from: string, to: string) => setF({ ...f, from, to })} />
       <div className="field">
         <label className="field__label" htmlFor="ca-n">
@@ -181,6 +191,7 @@ export function StatusDialog({ c, abs, onClose }: StatusDialogProps) {
           onChange={(e: ValueEvent) => setF({ ...f, note: e.target.value })}
         />
       </div>
+      <StatusWarnings over={over} apalOver={apalOver} />
       {clash.length > 0 && clashAlert(clash, lists)}
     </Dialog>
   );

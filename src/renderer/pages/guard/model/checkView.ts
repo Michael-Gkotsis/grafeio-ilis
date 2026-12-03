@@ -1,5 +1,6 @@
 // Pure rules of the «Έλεγχος υπηρεσιών» tab: month label, the columns, idle days, the order of the rows.
-// Purpose: `monLbl`, `checkKinds`, `idleDays`, `checkRows`, `checkLayout` for `useDutyCheck` and its test.
+// Purpose: `monLbl`, `checkKinds`, `idleDays`, `checkRows`, `checkLayout` for `useDutyCheck` and its test; the «Όριο»
+//   column (port of main #378) comes from model/limit.ts.
 // Does NOT: render anything, read the store or hold state (model/useDutyCheck.ts does).
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6) so it is testable without a
 //   render.
@@ -9,6 +10,7 @@ import { daysBetween, MONTHS } from '../../../../shared/dates';
 import { blocksOf, everyBlock, KIND_LBL, type AppState, type DutyKind, type Person } from '../../../../shared/domain';
 import { fairKey, postsOf, emptyStat, type DutyStat } from '../../../../shared/rules';
 import { collator } from '../../../../shared/text';
+import { limVal, type LimitInfo } from './limit';
 
 /** «Νοέμβριος 2026» for `'2026-11'`. */
 export const monLbl = (m: string) => MONTHS[+m.slice(5) - 1] + ' ' + m.slice(0, 4);
@@ -19,11 +21,12 @@ export interface CheckSort {
   dir: number;
 }
 
-/** One line of the table: the person, the stats of the chosen month and the days without duty. */
+/** One line of the table: the person, the stats of the chosen month, the days without duty and the limit count. */
 export interface CheckRow {
   p: Person;
   d: DutyStat;
   idle: number;
+  lim: LimitInfo | null;
 }
 
 /**
@@ -67,12 +70,15 @@ const sortValue = (r: CheckRow, k: string): number | string =>
           ? r.d.last || ''
           : k === 'idle'
             ? r.idle
-            : r.d.byKind[k] || 0;
+            : k === 'lim'
+              ? limVal(r.lim)
+              : r.d.byKind[k] || 0;
 
 /**
  * The people of the table in order. A click on a header sorts by it; else the fair order.
  * @decision Michael 17/10: first those with the most days without duty, then fewer in total, then fewer holidays.
  * @param holFirst «Λιγότερες αργίες»: holidays first of all
+ * @param limOf the count of a person against the limit of duties (`null` = no limit)
  */
 export function checkRows(
   people: Person[],
@@ -80,9 +86,10 @@ export function checkRows(
   idleOf: (pid: number) => number,
   holFirst: boolean,
   sk: CheckSort | null,
+  limOf: (p: Person) => LimitInfo | null,
 ): CheckRow[] {
   return people
-    .map((p) => ({ p, d: st.get(p.id) || emptyStat(), idle: idleOf(p.id) }))
+    .map((p) => ({ p, d: st.get(p.id) || emptyStat(), idle: idleOf(p.id), lim: limOf(p) }))
     .sort((a, b) => {
       if (sk) {
         const x = sortValue(a, sk.k);
@@ -100,11 +107,14 @@ export function checkRows(
     });
 }
 
-/** Grid columns of the table, its minimum width and the height of the header (taller when a label is long). */
-export function checkLayout(labels: string[]): { cols: string; min: number; head: number } {
+/**
+ * Grid columns of the table, its minimum width and the height of the header (taller when a label is long).
+ * @param limOn the «Όριο» column is shown: only when somebody has a limit (@decision Michael 24/11)
+ */
+export function checkLayout(labels: string[], limOn = false): { cols: string; min: number; head: number } {
   return {
-    cols: 'minmax(140px,1fr) repeat(' + labels.length + ',84px) 52px 52px 78px 62px',
-    min: 140 + labels.length * 84 + 52 + 52 + 78 + 62,
+    cols: 'minmax(140px,1fr) repeat(' + labels.length + ',84px) 52px 52px 78px 62px' + (limOn ? ' 84px' : ''),
+    min: 140 + labels.length * 84 + 52 + 52 + 78 + 62 + (limOn ? 84 : 0),
     head: labels.some((l) => l.length > 9) ? 58 : 34,
   };
 }

@@ -17,11 +17,14 @@ export interface ExportAllCtx {
   sync: () => Promise<unknown>;
   setBusy: (b: '' | 'xl' | 'print') => void;
   setDone: Dispatch<SetStateAction<Record<number, Done | 'run'>>>;
+  /** The «Επικεφαλίδα:» picked for each line (by its place in `items`), only for this run. */
+  hids: Record<number, string | undefined>;
 }
 
 /** Makes one line's file. A failure becomes `{ ok: false, error }`, never a throw. */
-async function makeOne(c: ExportAllCtx, it: Item, print: boolean) {
-  const { state } = c;
+async function makeOne(c: ExportAllCtx, it: Item, i: number, print: boolean) {
+  const { state, hids } = c;
+  const head = hids[i] ? { headId: hids[i] } : {};
   let r: ExportResult & { sheets?: string[] };
   // οι προειδοποιήσεις φάνηκαν εδώ: «Βγάλε όλα» είναι το «Το ξέρω, συνέχισε» και γράφονται στο Ιστορικό
   try {
@@ -34,9 +37,9 @@ async function makeOne(c: ExportAllCtx, it: Item, print: boolean) {
         it.date,
         false,
         false,
-        { quiet: print },
+        { quiet: print, ...head },
       );
-    } else r = await window.api.exportFile(it.kind as ExportKind, it.date, { open: !print, ack: true });
+    } else r = await window.api.exportFile(it.kind as ExportKind, it.date, { open: !print, ack: true, ...head });
   } catch (e) {
     r = { ok: false, error: String(e) };
   }
@@ -52,7 +55,7 @@ export async function exportAll(c: ExportAllCtx, print: boolean) {
   for (const i of pick) {
     const it = items[i];
     setDone((d) => ({ ...d, [i]: 'run' }));
-    const r = await makeOne(c, it, print);
+    const r = await makeOne(c, it, i, print);
     if (r.ok) {
       files.push([i, r.file, r.sheets]);
       setDone((d) => ({

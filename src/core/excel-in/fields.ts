@@ -11,7 +11,7 @@
 // Covering tests: test/sources.test.ts, test/new-files.test.ts, test/cadre-excel.test.ts, test/column-heads.test.ts.
 import type { DutyKind } from '../model/duty';
 import type { TypeKey } from '../model/status';
-import { DN_HEAD } from './rosterColumns';
+import { DN_HEAD, HEADERS } from './rosterColumns';
 import type { ListKind, FormKind } from '../model/bindings';
 export type { HkaiMap, FormBinding, SourceBinding, FormKind, ListKind } from '../model/bindings';
 
@@ -151,7 +151,7 @@ export const KINDS: KindDef[] = [
     help: 'Πού (νοσοκομείο ή ΑΝ.ΑΔ), είσοδος, έξοδος',
     title: 'ΕΙΣΑΓΩΓΕΣ ΝΟΣΟΚΟΜΕΙΟ-ΑΝ.ΑΔ.',
     write: true,
-    types: ['NOS', 'SICK'],
+    types: ['NOS', 'SICK', 'AGN', 'LIP', 'ADK'], // Άγνοια, Λιποταξία, Αδικ. απουσία: same sheet, their word in «Εισαγωγή» (17/11)
     sheetRe: /IATR|ΙΑΤΡ|ΝΟΣΟΚ/,
     titleRe: /ΝΟΣΟΚΟΜ|ΑΝ\s*\.?\s*ΑΔ|ΑΝΑΡΡΩΤ/,
     fields: [
@@ -322,6 +322,16 @@ export const sheetHost = (k: ListKind): ListKind | null =>
   inRoster(k) ? 'people' : k === 'cadreAbs' ? 'cadres' : null;
 // The personnel have no «full name in one cell» (the roster has them apart) nor an Α/Α that counts
 const CADRE_PERSON = ['aa', 'rank', 'origin', 'spec', 'last', 'first', 'phone'];
+const hdr = (k: string) => HEADERS.find((h) => h[0] === k)![1];
+/**
+ * Unit mode: ΕΣΣΟ, date of entry and Λόχος/Ίλη in the roster. They are always found when the Excel has them, but they
+ * are written only in unit mode (`syncKeys`, peopleSnap.ts).
+ */
+export const UNIT_FIELDS: FieldDef[] = [
+  F('essos', 'ΕΣΣΟ', 'ΕΣΣΟ', hdr('essos')),
+  F('inOn', 'Ημερομηνία εισαγωγής', 'ΗΜ. ΕΙΣΑΓΩΓΗΣ', hdr('inOn'), { date: true }),
+  F('sub', 'Λόχος / Ίλη', 'ΛΟΧΟΣ', hdr('sub')),
+];
 /** The fields a table of `kind` can have: the person fields plus the fields of the kind. */
 export const fieldsOf = (k: ListKind): FieldDef[] =>
   isCadreKind(k)
@@ -334,6 +344,7 @@ export const fieldsOf = (k: ListKind): FieldDef[] =>
     : [
         ...PERSON_FIELDS.filter((f) => !(k === 'people' || k === 'posts' || k === 'outside') || f.k !== 'name'),
         ...KIND[k].fields,
+        ...(k === 'people' ? UNIT_FIELDS : []),
       ];
 /** The status kind that holds a status of type `t` (null when no kind does). */
 export const kindOfType = (t: TypeKey): StatusKind | null =>

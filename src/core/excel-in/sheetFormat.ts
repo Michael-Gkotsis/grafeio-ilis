@@ -26,6 +26,7 @@ import { cellText } from './cellText';
 import { dutyDays } from './columns';
 import { KIND, isStatusKind, TIME_KINDS, type StatusKind, TIME_FIELDS } from './fields';
 import { tableRows } from './tableRows';
+import { UNIT_SYNC } from './peopleSnap';
 import { wanted } from './writePlan';
 
 /**
@@ -41,6 +42,7 @@ export function timeCols(
   s: AppState,
   today: ISODate,
 ): { b: SourceBinding; head: { r: number; c: number; v: string }[] } {
+  if (b.own) return { b, head: [] }; // a roster of another unit keeps its own columns: nothing is added (#372)
   const timed = isStatusKind(kind) && TIME_KINDS.includes(kind);
   const want = timed ? wanted(kind as StatusKind, s, b, today) : [];
   // hours: when some record has a time; direction (leave only): when some leave has a direction
@@ -173,9 +175,14 @@ const CADRE_DEFAULT: Partial<Record<ListKind, string[]>> = {
 };
 /**
  * The binding of a new table of `kind` in `file`: the default columns in the default order (like the sheets of the
- * roster), header on row 1, scope «active».
+ * roster), header on row 1, scope «active». `unit`: the roster gets the unit-mode columns too (ΕΣΣΟ, date, Λόχος).
  */
-export function defaultBinding(kind: ListKind, file: string, sheet = KIND[kind].title.slice(0, 31)): SourceBinding {
+export function defaultBinding(
+  kind: ListKind,
+  file: string,
+  sheet = KIND[kind].title.slice(0, 31),
+  unit = false,
+): SourceBinding {
   const own = CADRE_DEFAULT[kind];
   if (own)
     return {
@@ -199,6 +206,7 @@ export function defaultBinding(kind: ListKind, file: string, sheet = KIND[kind].
     ...KIND[kind].fields
       .filter((f) => f.k !== 'days' && f.k !== 'dest' && !PKEYS.includes(f.k as PKey))
       .map((f) => f.k),
+    ...(unit && kind === 'people' ? UNIT_SYNC : []),
   ]; // the direction and IBAN/ΑΜΚΑ/ΑΦΜ come later, only when there are values (timeCols)
   return {
     file,

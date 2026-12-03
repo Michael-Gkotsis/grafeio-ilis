@@ -13,8 +13,20 @@ import { hkRowsOf } from '../../../shared/ranks';
 import { normGreek } from '../../../shared/text';
 import { store } from '../../app/state';
 import { readBook } from '../../sources';
+import { modelOfFile, xlsxFile } from '../../tplAdapt';
+import { today } from '../../../core/lib/dates';
 import { fail } from '../commands';
 import { formBinding, formTpl } from '../exports';
+
+/** What the adaptive engine understood of the unit's own template (nothing when it cannot read it: the old dialog works without it). */
+async function adaptInfo(src: string, front: string): Promise<FormInfo['adapt']> {
+  try {
+    const r = (await modelOfFile(src, store.state, today(), front)).model;
+    return { sure: r.count.sure, suggest: r.count.suggest, unknown: r.count.unknown, needs: r.needs, saved: !!r.profileId };
+  } catch {
+    return undefined;
+  }
+}
 
 /**
  * Sheets of a form template and (ΗΚΑΙ) where the rows and columns were found.
@@ -26,7 +38,7 @@ export async function formInfo(f: FormKind, file?: string): Promise<FormInfo | {
   try {
     const b = formBinding(f);
     const src = file || formTpl(f);
-    const book = await readBook(src, 120, 40);
+    const book = await readBook(f === 'hkai' ? await xlsxFile(src) : src, 120, 40);
     const names = book.sheets.map((x) => x.name);
     const has = (n?: string) => (n && names.includes(n) ? n : undefined);
     const find = (re: RegExp) =>
@@ -60,7 +72,8 @@ export async function formInfo(f: FormKind, file?: string): Promise<FormInfo | {
           rows: { ...d.map.rows, ...(b.cells.rows || {}) },
           cols: { ...d.map.cols, ...(b.cells.cols || {}) },
         };
-      return { ok: true, file: src, custom, sheets: names, sheet: front, sheet2: back, hkai: d };
+      const adapt = custom ? await adaptInfo(src, front) : undefined;
+      return { ok: true, file: src, custom, sheets: names, sheet: front, sheet2: back, hkai: d, ...(adapt ? { adapt } : {}) };
     }
     if (f === 'outs')
       return {

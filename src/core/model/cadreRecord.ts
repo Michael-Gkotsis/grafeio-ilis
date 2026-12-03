@@ -41,6 +41,7 @@ export interface Cadre {
   iban?: string;
   amka?: string;
   afm?: string;
+  religion?: string;
 }
 /** An absence of a cadre member (kind: a code of CADRE_ABS), from–to both days included. */
 export interface CadreAbs {
@@ -50,6 +51,101 @@ export interface CadreAbs {
   from: ISODate;
   to: ISODate;
   note?: string;
+}
+/**
+ * «Δεν θέλει υπηρεσία» (Michael, 17/11, a sergeant's proposal): days when the cadre member asks not to be put on
+ * duty. It is NOT a status (CadreAbs): it shows only in the leave plan and on his sheet, and the cadre duty plan reads it.
+ */
+export interface CadreNoDuty {
+  id: string;
+  cid: string;
+  from: ISODate;
+  to: ISODate;
+  note?: string;
+}
+/**
+ * One kind of yearly leave (Κανονική 30, ΑΜΔ 10, Γονική…). kinds: codes of cadre statuses (or names of the user's own)
+ * that use it · all: false = only members who were given days (e.g. Γονική).
+ */
+export interface LeaveQuota {
+  id: string;
+  name: string;
+  perYear: number;
+  kinds: string[];
+  all: boolean;
+}
+/** Leave and exemptions of the cadre (Settings › Μονάδα και έντυπα). Everything is optional: the defaults of core/cadre/balance.ts. */
+export interface CadreLeaveCfg {
+  quotas: LeaveQuota[];
+  count: 'calendar' | 'working';
+  apalPerDuty: number;
+  apalHolExtra: number;
+  apalExpire: 'never' | 'year';
+}
+/** extra: extra days of the year · carry: balance from last year · start: opening balance of the exemptions (quota 'apal'). */
+export interface CadreGrant {
+  id: string;
+  cid: string;
+  year: number;
+  quota: string;
+  days: number;
+  kind: 'extra' | 'carry' | 'start';
+  note?: string;
+}
+/**
+ * Duties of the cadre (Michael, 17/11, a sergeant's proposal): an own month schedule next to the by-hand duties on the
+ * soldiers' posts (both count together). Groups and services are data the user writes (e.g. ΑΥΔΜ, Πύλη), not code.
+ * short: the code in the cell · perDay: people per day · h24: 24 hours (a rest follows) · hkCol: column of the «ΗΚΑΙ»
+ * ('' = none) · days: weekdays (0 = Sunday), empty = every day.
+ */
+export interface CadreService {
+  id: string;
+  name: string;
+  short: string;
+  perDay: number;
+  h24: boolean;
+  hkCol: string;
+  offOnly?: boolean;
+  days?: number[];
+}
+/** A group of services of the cadre (e.g. officers on duty). */
+export interface CadreDutyGroup {
+  id: string;
+  name: string;
+  services: CadreService[];
+}
+/** The settings of the duties of the cadre: groups, limits per month, rest days, carry and holiday fairness. */
+export interface CadreDutyCfg {
+  groups: CadreDutyGroup[];
+  limits: { off: { base: number; extra: number }; nco: { base: number; extra: number } };
+  rest: number;
+  carry: boolean;
+  fairHol: boolean;
+}
+/**
+ * Per member: none = light duties, no duty · only = light duties, only these · no24 = no 24-hour duties (e.g. a mother) ·
+ * until = up to which day (empty = no end) · noDow = weekdays the member does not want (0 = Sunday).
+ */
+export interface CadreDutyPerson {
+  group?: string;
+  limit?: number;
+  none?: { until?: ISODate };
+  only?: { services: string[]; until?: ISODate };
+  no24?: { until?: ISODate; why?: string };
+  noDow?: number[];
+}
+/**
+ * One duty of the schedule: member `cid` does service `svc` on `date`. `auto`: put by the auto-fill. `via`: the key of the
+ * «Μόνο στελέχη» post tied to this service: one side writes and deletes the other (core/cadre/seatLink.ts `syncLinked`).
+ */
+export interface CadreDuty {
+  id: string;
+  date: ISODate;
+  svc: string;
+  cid: string;
+  auto?: boolean;
+  why?: string;
+  via?: string;
 }
 /**
  * Cadre statuses = the columns of the «ΗΚΑΙ» (Michael, 17/10: «οι καταστάσεις τους να αφορούν τις καταστάσεις της
@@ -66,6 +162,7 @@ export const CADRE_ABS: [string, string, string][] = [
   ['sid', 'Σιδηρουργείο', 'sid'],
   ['kin', 'Σε κίνηση', 'kin'],
   ['ka', 'Κανονική άδεια', 'ka'],
+  ['amd', 'Άδεια μικρής διάρκειας', 'ka'],
   ['an', 'Αναρρωτική άδεια', 'an'],
   ['eid', 'Ειδική άδεια', 'eid'],
   ['nos', 'Νοσοκομείο', 'nos'],

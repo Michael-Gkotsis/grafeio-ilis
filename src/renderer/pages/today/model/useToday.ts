@@ -10,7 +10,7 @@ import { frouraEmpty } from '../../../shared/lib/sheets/froura';
 import type { Status } from '../../../../shared/domain';
 import { kolView, personMap, strengthOf, strengthAt } from '../../../../shared/rules';
 import { nowHM } from '../../../../shared/dates';
-import { newsSince, usbDue } from '../../../../shared/reminders';
+import { cadreDutyGaps, maintDueRows, newsSince, usbDue } from '../../../../shared/reminders';
 import { outCountOn } from '../../../../shared/weaponView';
 import { awayToday, endText, outUntilText, scanRecords } from './view';
 
@@ -59,6 +59,12 @@ export function useToday() {
     [state.statuses, state.settings.lists, state.people, today, tomorrow],
   );
   const endTxt = (s: Status) => endText(state, s, today, tomorrow, now);
+  // maintenance of vehicles, weapons and material that is over or due soon, and cadre services with nobody tomorrow
+  const maint = useMemo(
+    () => maintDueRows(state, today),
+    [state.people, state.cadreList, state.assets, state.settings, today],
+  );
+  const cgaps = useMemo(() => cadreDutyGaps(state, tomorrow), [state.settings, state.cadreDuties, tomorrow]);
   return {
     state,
     today,
@@ -80,5 +86,7 @@ export function useToday() {
     wOut,
     scan,
     endTxt,
+    maint,
+    cgaps,
   };
 }

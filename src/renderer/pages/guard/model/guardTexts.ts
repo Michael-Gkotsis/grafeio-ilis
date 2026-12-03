@@ -1,6 +1,6 @@
 // The toasts of the seat actions that are long enough to deserve their own function: «Ανταλλαγή» and the auto-fill.
 // Purpose: `swapText` (text of the swap toast) and `autofillDay` (the plain «Αυτόματη συμπλήρωση» action).
-// Does NOT: hold state or hooks (model/useGuardActions.ts calls these) or change a command: `{ t: 'autofill', date }`.
+// Does NOT: hold state or hooks (model/useGuardActions.ts calls these) or change a command: `{ t: 'autofill', date, rooms? }`.
 // Owner layer: renderer/pages/guard. Why: split from useGuardActions to keep it under 80 lines (Phase 6); same texts.
 // Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts.
 import type { ISODate } from '../../../../shared/dates';
@@ -36,22 +36,36 @@ export const swapText = (
   postTxt(postsOf(settings).find((q) => q.k === c)!);
 
 /**
- * «Αυτόματη συμπλήρωση»: fills the day and says how many seats stayed empty.
+ * «Αυτόματη συμπλήρωση»: fills the day (only from the rooms picked in «Θάλαμοι…», then forgets them) and says how many
+ * seats stayed empty.
  * @returns the async action for the button
  */
 export const autofillDay =
-  (run: GuardBase['run'], toast: GuardBase['toast'], undoMark: GuardBase['undoMark'], date: ISODate) => async () => {
-    const ns = await run({ t: 'autofill', date }, false);
+  (
+    run: GuardBase['run'],
+    toast: GuardBase['toast'],
+    undoMark: GuardBase['undoMark'],
+    date: ISODate,
+    fr: GuardBase['fr'],
+  ) =>
+  async () => {
+    const ns = await run({ t: 'autofill', date, ...fr.arg }, false);
     // biome-ignore lint/complexity/useOptionalChain: kept as it was: the same expression, not rewritten
     const left = ns ? postsOf(ns.settings).filter((x) => !(ns.guards[date] || {})[x.k]).length : 0;
-    if (ns)
+    if (ns) {
+      fr.reset();
       toast({
         text: left
-          ? 'Συμπληρώθηκαν όσες θέσεις γινόταν. ' +
+          ? 'Συμπληρώθηκαν όσες θέσεις γινόταν' +
+            fr.from +
+            '. ' +
             left +
             (left === 1 ? ' έμεινε κενή' : ' έμειναν κενές') +
-            ' γιατί κανείς δεν επιτρέπεται εκεί με τους κανόνες.'
-          : 'Συμπληρώθηκαν οι κενές θέσεις με τη σειρά δικαιοσύνης, τηρώντας όλους τους κανόνες',
+            ' γιατί κανείς' +
+            (fr.onlyRooms.length ? ' από αυτούς τους θαλάμους' : '') +
+            ' δεν επιτρέπεται εκεί με τους κανόνες.'
+          : 'Συμπληρώθηκαν οι κενές θέσεις' + fr.from + ' με τη σειρά δικαιοσύνης, τηρώντας όλους τους κανόνες',
         actions: [undoMark()],
       });
+    }
   };

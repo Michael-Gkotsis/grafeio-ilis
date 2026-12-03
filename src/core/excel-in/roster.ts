@@ -13,6 +13,8 @@
 // Covering tests: test/roster-sync.test.ts, test/column-heads.test.ts, test/origin.test.ts, test/esso.test.ts,
 //   test/personal-excel.test.ts.
 import { norm, normGreek } from '../lib/text';
+import { parseDmy, type ISODate } from '../lib/dates';
+import { essoPersonTxt, parseEsso } from '../esso/esso';
 import { OUT_NOTE } from '../model/person';
 import type { ImportRow } from '../model/importRow';
 import { withOrigin, type UserLists } from '../people/ranks';
@@ -52,6 +54,17 @@ const txt = (v: CellValue): string => {
   return String(v).replace(/\s+/g, ' ').trim();
 };
 const up = (v: CellValue) => norm(txt(v));
+/** The date of a cell: a Date, «dd/mm/yyyy», yyyy-mm-dd or an Excel serial number; otherwise ''. */
+function dateOf(v: CellValue): ISODate | '' {
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  if (typeof v === 'number')
+    return v > 20000 && v < 80000
+      ? new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 864e5).toISOString().slice(0, 10)
+      : '';
+  const t = txt(v);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
+  return /^\d{1,2}\s*[/.\- ]\s*\d{1,2}\s*[/.\- ]\s*\d{2,4}$/.test(t) ? parseDmy(t, '2000-01-01') || '' : '';
+}
 
 /** The mapping the user chose (Αρχεία Excel): sheet, header row and columns, instead of the automatic one. */
 export interface RosterOverride {
@@ -96,6 +109,9 @@ type Rec = {
   remarks: string;
   post: string;
   dn: boolean | null;
+  essosCol: string;
+  inOn: ISODate | '';
+  subCol: string;
 } & { [K in PKey]: string | null };
 function records(sheet: RawSheet, skipped: string[] = []): Rec[] {
   const h = headerOf(sheet);
@@ -129,6 +145,9 @@ function records(sheet: RawSheet, skipped: string[] = []): Rec[] {
       remarks: get(row, 'remarks'),
       post: norm(get(row, 'post')),
       dn: h.cols.dn == null ? null : isDnYes(get(row, 'dn')),
+      essosCol: essoCell(get(row, 'essos'), h.cols.essos != null),
+      inOn: h.cols.inOn == null ? '' : dateOf(row[h.cols.inOn]),
+      subCol: h.cols.sub == null ? '' : norm(get(row, 'sub')),
       iban: pv(row, 'iban'),
       amka: pv(row, 'amka'),
       afm: pv(row, 'afm'),
@@ -136,6 +155,20 @@ function records(sheet: RawSheet, skipped: string[] = []): Rec[] {
   }
   return out;
 }
+/** The ΕΣΣΟ of a row's own column as «2026 Γ΄»; '' without the column or with text that is not an ΕΣΣΟ. */
+const essoCell = (raw: string, hasCol: boolean) => {
+  const e = hasCol ? parseEsso(raw) : null;
+  return e ? essoPersonTxt(e) : '';
+};
+/**
+ * Unit mode: the row's own ΕΣΣΟ wins over the title's, and the date of entry and «Λόχος / Ίλη» come in when present.
+ * A training centre keeps the ΕΣΣΟ of the title only.
+ */
+const unitCols = (r: Rec, unit: boolean, essos: string): Pick<ImportRow, 'essos' | 'inOn' | 'sub'> => ({
+  essos: (unit && r.essosCol) || essos,
+  ...(unit && r.inOn ? { inOn: r.inOn } : {}),
+  ...(unit && r.subCol ? { sub: r.subCol } : {}),
+});
 const keyOf = (r: { last: string; first: string; father: string }) => r.last + '|' + r.first + '|' + r.father;
 const key2 = (r: { last: string; first: string }) => r.last + '|' + r.first;
 // The post of each person from the sheet ΠΟΣΤΑ: by ΑΣΜ, else by full name + father's name, else by full name if it is
@@ -169,20 +202,26 @@ function postJoin(list: Rec[]): (r: Rec, all: Rec[]) => string | null {
 /**
  * Reads the roster sheets into import rows.
  * `lists`: the Λίστες of the Ρυθμίσεις, so that the user's own origins are produced from the rank too.
+ * `unit`: unit mode; the columns ΕΣΣΟ and ΗΜ. ΕΙΣΑΓΩΓΗΣ of every row are read too (the row's value wins over the title).
  * `OV` is set for the duration of the call and always reset, also when parsing throws.
  * @see test/roster-sync.test.ts
  */
-export function parseRoster(sheets: RawSheet[], ov: RosterOverrides = {}, lists?: UserLists): RosterResult {
+export function parseRoster(
+  sheets: RawSheet[],
+  ov: RosterOverrides = {},
+  lists?: UserLists,
+  unit = false,
+): RosterResult {
   OV = [ov.main, ov.posts, ov.outside].filter(
     (o): o is RosterOverride => !!o && sheets.some((s) => s.name === o.sheet),
   );
   try {
-    return parse(sheets, ov, lists);
+    return parse(sheets, ov, lists, unit);
   } finally {
     OV = [];
   }
 }
-function parse(sheets: RawSheet[], ov: RosterOverrides, lists?: UserLists): RosterResult {
+function parse(sheets: RawSheet[], ov: RosterOverrides, lists?: UserLists, unit = false): RosterResult {
   const warnings: string[] = [];
   const named = (o?: RosterOverride) => (o ? sheets.find((s) => s.name === o.sheet) : undefined);
   const byName = (re: RegExp) => sheets.find((s) => re.test(norm(s.name)));
@@ -266,7 +305,7 @@ function parse(sheets: RawSheet[], ov: RosterOverrides, lists?: UserLists): Rost
       room: r.room,
       si: r.si,
       role,
-      essos,
+      ...unitCols(r, unit, essos),
     };
     // Post, attached and notes only when the file writes them: otherwise whatever the app has stays (e.g. posts from
     // another file). Those missing from the sheet ΠΟΣΤΑ lose their post.

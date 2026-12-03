@@ -1,7 +1,7 @@
 // Duty posts of the current form and of all forms, the post of a person on a day, and the time span of a post.
 //
 // Purpose: `postsOf` / `allPosts` / `postBy` (post lists and the lookup by key), `slotSpans` / `postSpan` (start and
-//   end of a post in minutes), `isFixed` / `fixedIds` (permanent Λ/Υ and Δ/Υ), `postOf` (the post someone holds on a
+//   end of a post in minutes), `isFixed` / `fixedIds` (the permanent person of a post), `postOf` (the post someone holds on a
 //   day).
 // Does NOT: import from core/outs: core/outs imports this file (returns.ts uses `postOf`, weekend.ts uses `postOf` and
 //   `postSpan`).
@@ -108,6 +108,31 @@ export function slotSpans(post: DutyPost): { start: number; end: number }[] {
   return r;
 }
 
+const twoIdx = new WeakMap<object, { start: number; end: number }[] | null>();
+
+/**
+ * The hours of a post in minutes from the midnight of the duty day, for the two duties of a unit: the shifts, else the
+ * hours of the post (before the start of the cycle = next day). null = unknown hours.
+ * @see test/unit-duties.test.ts
+ */
+export function twoSpans(post: Post): { start: number; end: number }[] | null {
+  const c = twoIdx.get(post);
+  if (c !== undefined) return c;
+  let r: { start: number; end: number }[] | null = slotSpans(post);
+  if (!r.length) {
+    r = null;
+    if (post.hrs) {
+      const [a, b] = timesIn(post.hrs);
+      if (a != null && b != null) {
+        const d = a < (post.cyc ?? 0) ? 1440 : 0;
+        r = [{ start: a + d, end: b + d + (b <= a ? 1440 : 0) }];
+      }
+    }
+  }
+  twoIdx.set(post, r);
+  return r;
+}
+
 /**
  * When a post starts and ends, in minutes from the midnight of the duty day: from the shifts (14:00-16:00, 22:00-00:00,
  * 06:00-08:00 -> 14:00 to 08:00 of the next day) or from the hours of the post («14:00 → 14:00»). null = unknown
@@ -133,19 +158,29 @@ export function postSpan(post: DutyPost): { start: number | null; end: number | 
   return r;
 }
 
-/** A permanent Λ/Υ or Δ/Υ: enters by himself every day, without rest rules and without the fairness order. */
-export const isFixed = (s: AppState, pid: number, k?: string | null) =>
-  !!k && (k === 'ly' || k === 'dy') && s.settings.fixed?.[k] === pid;
+/**
+ * The permanent person of a post (Λ/Υ, Δ/Υ and, from 24/11, every post of every service): enters by himself every day,
+ * without rest rules and without the fairness order.
+ */
+export const isFixed = (s: AppState, pid: number, k?: string | null) => !!k && s.settings.fixed?.[k] === pid;
 
-/** The person ids of the permanent Λ/Υ and Δ/Υ. */
-export const fixedIds = (s: AppState) => new Set(Object.values(s.settings.fixed || {}).filter((x): x is number => !!x));
+/**
+ * The person ids of the permanent persons. Only posts that exist in the form in force count: a forgotten entry of another form
+ * or of a deleted post does not take anybody out of the order.
+ */
+export const fixedIds = (s: AppState) => {
+  const out = new Set<number>();
+  const f = s.settings.fixed;
+  if (!f) return out;
+  const live = new Set(postsOf(s.settings).map((x) => x.k));
+  for (const [k, v] of Object.entries(f)) if (v && live.has(k)) out.add(v);
+  return out;
+};
 
 const dayIdx = new WeakMap<object, Map<number, string[]>>();
 
-/** The post of someone on a day: an index person to posts per day object (called for every candidate in every post). */
-export const postOf = (s: AppState, date: ISODate, pid: number, exceptKey?: string): Post | undefined => {
-  const g = s.guards[date];
-  if (!g) return undefined;
+/** The post keys of a person in one day object, from an index person to posts kept per day object. */
+const keysOn = (g: Record<string, number>, pid: number): string[] | undefined => {
   let m = dayIdx.get(g);
   if (!m) {
     m = new Map();
@@ -156,7 +191,25 @@ export const postOf = (s: AppState, date: ISODate, pid: number, exceptKey?: stri
     }
     dayIdx.set(g, m);
   }
-  const ks = m.get(pid);
+  return m.get(pid);
+};
+
+/** The post of someone on a day (called for every candidate in every post). */
+export const postOf = (s: AppState, date: ISODate, pid: number, exceptKey?: string): Post | undefined => {
+  const g = s.guards[date];
+  if (!g) return undefined;
+  const ks = keysOn(g, pid);
   if (!ks) return undefined;
   return allPosts(s.settings).find((x) => x.k !== exceptKey && ks.includes(x.k));
+};
+
+/** All the other posts of a person on the same day (for the two duties of a unit, twoPerDay.ts). */
+export const postsOn = (s: AppState, date: ISODate, pid: number, exceptKey?: string): Post[] => {
+  const g = s.guards[date];
+  const ks = g && keysOn(g, pid);
+  if (!ks) return [];
+  return ks
+    .filter((k) => k !== exceptKey)
+    .map((k) => postBy(s, k))
+    .filter((x): x is Post => !!x);
 };

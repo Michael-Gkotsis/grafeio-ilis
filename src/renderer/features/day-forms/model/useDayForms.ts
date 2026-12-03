@@ -27,6 +27,7 @@ export function useDayForms(onClose: () => void) {
   const [on, setOn] = useState(() => items.map((_, i) => !bad[i]));
   const [busy, setBusy] = useState<'' | 'xl' | 'print'>('');
   const [done, setDone] = useState<Record<number, Done | 'run'>>({});
+  const [hids, setHids] = useState<Record<number, string | undefined>>({}); // «Επικεφαλίδα:» of each form, only for this time
   const pick = items.map((_, i) => i).filter((i) => on[i] && !bad[i]);
   const nWarn = pick.reduce((a, i) => a + checks[i].length, 0);
   const show = (it: Item, c: Check) => {
@@ -35,7 +36,7 @@ export function useDayForms(onClose: () => void) {
     const [v, p] = GO[c.go](it.date);
     nav.go(v, p);
   };
-  const go = (print: boolean) => exportAll({ state, items, pick, sync, setBusy, setDone }, print);
+  const go = (print: boolean) => exportAll({ state, items, pick, sync, setBusy, setDone, hids }, print);
   const finished = Object.keys(done).length > 0 && !busy;
-  return { today, items, checks, bad, on, setOn, busy, done, pick, nWarn, show, go, finished };
+  return { today, items, checks, bad, on, setOn, busy, done, pick, nWarn, show, go, finished, hids, setHids };
 }

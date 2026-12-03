@@ -31,6 +31,19 @@ import {
   handleDeleteCadreAbs,
 } from './cadre';
 import {
+  handleSaveCadreGrant,
+  handleDeleteCadreGrant,
+  handleSetCadreNoDuty,
+  handleDeleteCadreNoDuty,
+  handleClearCadrePlan,
+} from './cadreLeave';
+import {
+  handleSaveCadreDuty,
+  handleDeleteCadreDuty,
+  handleSetCadreDuties,
+  handleSetCadreDutyOf,
+} from './cadreDuty';
+import {
   handleAssign,
   handleSwapPosts,
   handleAutofillRange,
@@ -46,7 +59,8 @@ import {
   handleDelSkip,
   handleSetDutyProfile,
 } from './dutyRules';
-import { handleSetSettings, handleSetHkRows, handlePrinted } from './settings';
+import { handleSetSettings, handleSetHkRows, handleSetHkCols, handlePrinted } from './settings';
+import { handleAdaptTpl } from './adaptTpl';
 import {
   handleSetPhase,
   handleAddPhase,
@@ -71,6 +85,7 @@ import {
   handleSetBaseline,
   handleSetBaselines,
   handleSetPersonal,
+  handleSetEke,
   handleSetPersonMove,
 } from './people';
 import {
@@ -80,6 +95,18 @@ import {
   handleImportCaps,
   handleImportDuties,
 } from './imports';
+import {
+  handleAssetBulk,
+  handleSaveAsset,
+  handleDeleteAsset,
+  handleRenameAssetType,
+  handleAssetMaint,
+  handleAssetState,
+  handleAssetHolder,
+  handleAssetGone,
+} from './assets';
+import { handleAssetFuel, handleAssetKm, handleAssetDriver } from './assetsVeh';
+import { handleImportWeapons } from './assetsImport';
 import { handleNote } from './notes';
 import {
   handleSetWeapons,
@@ -92,6 +119,7 @@ import {
 } from './weapons';
 import { handleSetHd, handleSetImer, handleSetHkaiManual, handleSetHkaiLv, handleFreezeHkaiLv } from './hdHkai';
 import { handleExtendOpen, handleExpire } from './auto';
+import { handleAddMove, handleApplyMoves, handleCancelMove, handleDischargeEsso, handleRenameSub } from './unitMoves';
 
 /**
  * Every command type and the function that runs it. The mapped type makes a missing or misspelled key a compile error.
@@ -108,6 +136,27 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   deleteCadre: handleDeleteCadre,
   addCadreAbs: handleAddCadreAbs,
   deleteCadreAbs: handleDeleteCadreAbs,
+  saveCadreGrant: handleSaveCadreGrant,
+  deleteCadreGrant: handleDeleteCadreGrant,
+  setCadreNoDuty: handleSetCadreNoDuty,
+  deleteCadreNoDuty: handleDeleteCadreNoDuty,
+  clearCadrePlan: handleClearCadrePlan,
+  saveCadreDuty: handleSaveCadreDuty,
+  deleteCadreDuty: handleDeleteCadreDuty,
+  setCadreDuties: handleSetCadreDuties,
+  setCadreDutyOf: handleSetCadreDutyOf,
+  saveAsset: handleSaveAsset,
+  assetBulk: handleAssetBulk,
+  deleteAsset: handleDeleteAsset,
+  renameAssetType: handleRenameAssetType,
+  importWeapons: handleImportWeapons,
+  assetMaint: handleAssetMaint,
+  assetState: handleAssetState,
+  assetHolder: handleAssetHolder,
+  assetGone: handleAssetGone,
+  assetFuel: handleAssetFuel,
+  assetKm: handleAssetKm,
+  assetDriver: handleAssetDriver,
   addRequest: handleSaveRequest,
   updateRequest: handleSaveRequest,
   deleteRequest: handleDeleteRequest,
@@ -134,6 +183,8 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   setDutyProfile: handleSetDutyProfile,
   setSettings: handleSetSettings,
   setHkRows: handleSetHkRows,
+  setHkCols: handleSetHkCols,
+  adaptTpl: handleAdaptTpl,
   printed: handlePrinted,
   importPeople: handleImportPeople,
   importRecords: handleImportRecords,
@@ -143,7 +194,9 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   removeDutyLog: handleRemoveDutyLog,
   setBaselines: handleSetBaselines,
   updatePerson: handleUpdatePerson,
+  renameSub: handleRenameSub,
   setPersonal: handleSetPersonal,
+  setEke: handleSetEke,
   setWeapons: handleSetWeapons,
   weaponOut: handleWeaponOut,
   weaponIn: handleWeaponIn,
@@ -178,4 +231,8 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   delBackFix: handleDelBackFix,
   extendOpen: handleExtendOpen,
   expire: handleExpire,
+  addMove: handleAddMove,
+  cancelMove: handleCancelMove,
+  dischargeEsso: handleDischargeEsso,
+  applyMoves: handleApplyMoves,
 };

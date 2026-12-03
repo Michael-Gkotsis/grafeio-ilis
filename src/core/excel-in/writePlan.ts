@@ -13,7 +13,7 @@
 import type { ISODate } from '../lib/dates';
 import { collator, upper } from '../lib/text';
 import { fatherTxt, fullName, type Person } from '../model/person';
-import { TYPES, type Status } from '../model/status';
+import { ADIK_TYPES, ADIK_WORD, TYPES, type Status } from '../model/status';
 import type { AppState } from '../model/state';
 import type { CellValue, RawSheet } from './roster';
 import { medNote, medNoteXl } from '../people/kinds';
@@ -76,7 +76,7 @@ export function fieldValue(
               : null
             : st.kind || null;
     case 'where':
-      return st.kind || (st.type === 'SICK' ? 'ΑΝ.ΑΔ' : 'ΝΟΣΟΚΟΜΕΙΟ');
+      return st.kind || (ADIK_TYPES.includes(st.type) ? ADIK_WORD[st.type] : st.type === 'SICK' ? 'ΑΝ.ΑΔ' : 'ΝΟΣΟΚΟΜΕΙΟ');
     case 'note':
       return st.note || null;
     case 'tout':

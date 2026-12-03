@@ -1,7 +1,7 @@
 // Finding the cells of the «ΗΚΑΙ» form in the Excel of the unit.
 //
 // Purpose: `detectHkai` (rows per rank, columns per key, title and date found from the texts of the form),
-//   `hkaiMapOf` (the map with the sample as default) and the sample itself (`HKAI_DEFAULT`, `HK_RANKS`, `HK_COLS`).
+//   `hkaiMapOf` (the map with the sample as default), `cleanHkaiCells` (only the valid cells the user saved) and the sample itself (`HKAI_DEFAULT`, `HK_RANKS`, `HK_COLS`).
 // Does NOT: fill the form (src/main/exports.ts does) or count the people (core/hkai does).
 // Owner layer: core/excel-in (pure: no fs, no Electron, no React); imports core/lib, core/model,
 //   core/excel-in/cellText.
@@ -97,6 +97,29 @@ export const HKAI_DEFAULT: HkaiMap = {
   },
 };
 /**
+ * The cell of the title and the cell of the place and date. The title is «ΗΜΕΡΗΣΙΑΣ ΑΝΑΦΟΡΑΣ …» or «Ημερήσια αναφορά της ____ της / /»
+ * (nominative, as in the forms of other units). The date is «Place, …», or else a cell of its own with a date format in the
+ * row of the title (ΗΚΑΛ: «… ΤΗΣ» | 14/08/2024).
+ */
+function titleDateCells(rows: RawSheet['rows'], place: string): { t: string | null; d: string | null } {
+  const cell = (re: RegExp) => {
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r] || [];
+      for (let c = 0; c < row.length; c++) if (re.test(headText(row[c]))) return colLetter(c) + (r + 1);
+    }
+    return null;
+  };
+  const t = cell(/ΗΜΕΡΗΣΙΑΣ? ΑΝΑΦΟΡΑΣ?(?![Α-Ω])/);
+  const pl = normGreek(place).replace(/[^Α-ΩA-Z]/g, '');
+  let d = pl ? cell(new RegExp('^' + pl + '\\s*,')) : null;
+  if (!d && t) {
+    const tr = Number(/\d+$/.exec(t)?.[0]) - 1;
+    const c = (rows[tr] || []).findIndex((v) => v instanceof Date);
+    if (c >= 0) d = colLetter(c) + (tr + 1);
+  }
+  return { t, d };
+}
+/**
  * Finds the rows and columns of the «ΗΚΑΙ» from the texts of the form. What is not found stays as in the sample.
  * `own`: rows the user added (Settings): if the form already has them they are written there, otherwise new ones come
  * in (they are not missing).
@@ -155,20 +178,11 @@ export function detectHkai(
       found++;
     } else missing.push(label);
   }
-  const cell = (re: RegExp) => {
-    for (let r = 0; r < rows.length; r++) {
-      const row = rows[r] || [];
-      for (let c = 0; c < row.length; c++) if (re.test(headText(row[c]))) return colLetter(c) + (r + 1);
-    }
-    return null;
-  };
-  const t = cell(/ΗΜΕΡΗΣΙΑΣ ΑΝΑΦΟΡΑΣ/);
+  const { t, d } = titleDateCells(rows, place);
   if (t) {
     map.title = t;
     found++;
   } else missing.push('Τίτλος');
-  const pl = normGreek(place).replace(/[^Α-ΩA-Z]/g, '');
-  const d = pl ? cell(new RegExp('^' + pl + '\\s*,')) : null;
   if (d) {
     map.date = d;
     found++;
@@ -191,3 +205,43 @@ export const hkaiMapOf = (cells?: Partial<HkaiMap>): HkaiMap => ({
   rows: { ...HKAI_DEFAULT.rows, ...(cells?.rows || {}) },
   cols: { ...HKAI_DEFAULT.cols, ...(cells?.cols || {}) },
 });
+
+/**
+ * The cells of the «ΗΚΑΙ» map that the user saved (Αρχεία Excel › Template), with only the valid values: a cell like `B2`, a
+ * column like `B`, a row number above 0 (0 = «none», kept). What is not valid (e.g. «2» as the title cell) is left out and
+ * named in `bad`, so the export and the preview do not stop with «Λάθος κελί: 2».
+ * @see test/hkai-bad-cells.test.ts
+ */
+export function cleanHkaiCells(cells?: Partial<HkaiMap>): { cells: Partial<HkaiMap> | undefined; bad: string[] } {
+  if (!cells) return { cells: undefined, bad: [] };
+  const bad: string[] = [];
+  const out: Partial<HkaiMap> = {};
+  const ref = (v: unknown, what: string): string | undefined => {
+    if (!v) return undefined;
+    if (typeof v === 'string' && /^[A-Z]+[1-9]\d*$/.test(v)) return v;
+    bad.push(what + ' «' + String(v) + '»');
+    return undefined;
+  };
+  const t = ref(cells.title, 'Τίτλος');
+  if (t) out.title = t;
+  const d = ref(cells.date, 'Τόπος και ημερομηνία');
+  if (d) out.date = d;
+  if (cells.rows) {
+    const rows: Record<string, number> = {};
+    for (const [k, v] of Object.entries(cells.rows)) {
+      if (Number.isInteger(v) && v > 0) rows[k] = v;
+      else if (v) bad.push('Γραμμή ' + k + ' «' + String(v) + '»');
+      else rows[k] = 0;
+    }
+    if (Object.keys(rows).length) out.rows = rows;
+  }
+  if (cells.cols) {
+    const cols: Record<string, string> = {};
+    for (const [k, v] of Object.entries(cells.cols)) {
+      if (typeof v === 'string' && /^[A-Z]{1,3}$/.test(v)) cols[k] = v;
+      else if (v) bad.push('Στήλη ' + k + ' «' + String(v) + '»');
+    }
+    if (Object.keys(cols).length) out.cols = cols;
+  }
+  return { cells: Object.keys(out).length ? out : undefined, bad };
+}

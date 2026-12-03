@@ -2,7 +2,7 @@
 // sentences, one per line, «1. …» (Michael, 17/10).
 //
 // Purpose: the lines of each part (`hkaiEgrLines`, `hkaiDiaLines`, `hkaiLeaveLines`, `hkaiCadreLeaveLines`,
-//   `hkaiSoldierLeaveLines`, `hkaiPunLines`, `hkaiReqLines`), the pieces they are made of (`Run`, `Line`, `leaveHk`,
+//   `hkaiSoldierLeaveLines`, `hkaiPunLines`, `hkaiAdikLines`, `hkaiReqLines`), the pieces they are made of (`Run`, `Line`, `leaveHk`,
 //   `leaveDest`, `hkRange`, `personLine`), the measure of the paper (`paperLines`, `HK_LINE_CHARS`) and the duty
 //   organs (`hkOrgans`).
 // Does NOT: write the Excel or Word file (src/main/exports.ts does), save the free text of the ΗΚΑΙ screen, or
@@ -12,11 +12,11 @@
 // Why: the preview on the screen and the Excel (main/exports.ts) must show the same lines, so they come from one pure
 //   function per part.
 // Covering tests: test/hkai.test.ts, test/hkai-auto.test.ts, test/leave-text.test.ts, test/hd.test.ts.
-import { hkDay, type ISODate } from '../lib/dates';
+import { addDays, hkDate, hkDay, type ISODate } from '../lib/dates';
 import { OUT_NOTE, type Person } from '../model/person';
 import { hkLvOn, type AppState } from '../model/state';
 import type { PersonRequest } from '../model/records';
-import type { Status } from '../model/status';
+import { ADIK_APS_TYPES, ADIK_WORD, type Status } from '../model/status';
 import { dutyBlock } from '../duty/leaveHours';
 import { personMap } from '../duty/indexes';
 import { postBy } from '../duty/posts';
@@ -24,8 +24,10 @@ import { hkWho, punGroupKey, punText } from '../statuses/punish';
 import { collator, upper } from '../lib/text';
 import { genitive } from '../lib/greek';
 import { HK } from '../model/unit';
+import { isUnit } from '../model/mode';
 import { live, cadreAbsOf, cadreLeaveKey, leaveName, leavePhrase, leaveTextOf } from '../people/kinds';
 import { rankTxt } from '../people/ranks';
+import { hkColOwn } from '../people/hkRows';
 import type { UserLists } from '../model/lists';
 import { cadreStatusOf, orderedCadre } from '../cadre/cadre';
 
@@ -65,6 +67,44 @@ export function hkaiPunLines(s: AppState, d: ISODate): Line[] {
       const t = punText(ps, st, s.settings.lists);
       return [{ t: t.before }, { t: t.dur, u: true }, { t: t.after }];
     }),
+  );
+}
+
+/**
+ * 6. ΛΟΙΠΑ: unknown whereabouts, desertion, unexcused absence (Michael, 17/11). On the start day
+ * «ΣΤΡ (ΠΖ) ΕΠΩΝΥΜΟ ΟΝΟΜΑ: ΣΕ ΑΓΝΟΙΑ ΤΗΝ 15 ΟΚΤ 26.» (the free note of the status at the end); on the return day (the day after
+ * the last day «έως») «…: ΕΠΕΣΤΡΕΨΕ ΤΗΝ 18 ΟΚΤ 26 ΑΠΟ ΑΓΝΟΙΑ.». First the starts, then the returns, each group by name, numbered.
+ * No end date: no return. Empty when no such status exists.
+ */
+export function hkaiAdikLines(s: AppState, d: ISODate): Line[] {
+  const pm = personMap(s.people);
+  const prev = addDays(d, -1);
+  const rows: { st: Status; p: Person; back: boolean }[] = [];
+  for (const x of s.statuses) {
+    if (!ADIK_APS_TYPES.includes(x.type) || x.pending) continue;
+    const p = pm.get(x.pid);
+    if (!p?.active) continue;
+    if (x.from === d) rows.push({ st: x, p, back: false });
+    else if (!x.open && x.to === prev && x.to >= x.from) rows.push({ st: x, p, back: true });
+  }
+  rows.sort((a, b) => Number(a.back) - Number(b.back) || byName(a.p, b.p) || a.st.id.localeCompare(b.st.id));
+  const note = (x: Status) => {
+    const n = (x.note || '').trim().replace(/[.\s]+$/, '');
+    return n ? ' ' + n : '';
+  };
+  return numbered(
+    rows.map(
+      ({ st, p, back }): Line => [
+        {
+          t: upper(
+            hkWho(p) +
+              ': ' +
+              (back ? 'ΕΠΕΣΤΡΕΨΕ ΤΗΝ ' + hkDate(d) + ' ΑΠΟ ' + ADIK_WORD[st.type] : 'ΣΕ ' + ADIK_WORD[st.type] + ' ΤΗΝ ' + hkDate(d) + note(st)) +
+              '.',
+          ),
+        },
+      ],
+    ),
   );
 }
 
@@ -147,6 +187,9 @@ export function hkRange(x: Pick<Status, 'from' | 'to' | 'fromTime' | 'toTime' | 
 // hierarchy) with a leave in the columns Κ.Άδ., Ειδ. or Αναρρωτική of the ΗΚΑΙ, then the soldiers in force, with one
 // numbering; at the end the free text of the screen, without a number.
 const CADRE_LEAVE_COLS = ['ka', 'eid', 'an'];
+// and an own column of the group «Απόντες» (Ρυθμίσεις › Δικές μου στήλες ΗΚΑΙ): it counts as a leave like Κ.Άδ.
+const isLeaveCol = (col: string, lists?: UserLists) =>
+  CADRE_LEAVE_COLS.includes(col) || hkColOwn(col, lists)?.grp === 'abs';
 // the lines without numbering, apart for cadre and soldiers (the Ημερήσια Διαταγή wants them in two tables)
 function leaveParts(s: AppState, d: ISODate, force = false): { cadre: Line[]; soldiers: Line[] } {
   if (!force && !hkLvOn(s, d)) return { cadre: [], soldiers: [] };
@@ -158,7 +201,7 @@ function leaveParts(s: AppState, d: ISODate, force = false): { cadre: Line[]; so
       (s.cadreAbs || [])
         .filter((a) => a.cid === c.id && a.from === d)
         .map((a) => ({ c, st: cadreStatusOf(a, s.settings.lists) }))
-        .filter((x) => CADRE_LEAVE_COLS.includes(x.st.col))
+        .filter((x) => isLeaveCol(x.st.col, s.settings.lists))
         .sort((a, b) => a.st.abs.id.localeCompare(b.st.abs.id)),
     );
   return {
@@ -235,9 +278,10 @@ export const movesOn = (s: AppState, field: 'inOn' | 'outOn', d: ISODate) =>
   s.people.filter((p) => p[field] === d).sort(byName);
 // the people who moved, and then whatever was written freely on the ΗΚΑΙ screen: «1. ΣΤΡ (ΠΖ) …: <reason>.»
 function moveLines(s: AppState, d: ISODate, field: 'inOn' | 'outOn', free: 'egr' | 'dia'): Line[] {
+  const unit = isUnit(s.settings); // unit mode: «ΗΡΘΕ ΑΠΟ <where from>» in the ΕΓΓΡΑΦΕΣ
   const out = numbered(
     movesOn(s, field, d).map((p) => {
-      const why = field === 'outOn' ? outReason(p) : '';
+      const why = field === 'outOn' ? outReason(p) : unit && p.came ? 'ΗΡΘΕ ΑΠΟ ' + p.came : '';
       return [{ t: personLine(p) + (why ? ': ' + upper(why.replace(/[.\s]+$/, '')) : '') + '.' }];
     }),
   );

@@ -15,17 +15,18 @@ export const ST_CATS: { id: StCat; label: string }[] = [
   { id: 'med', label: 'Ιατρικά' },
   { id: 'pun', label: 'Ποινές' },
   { id: 'abs', label: 'Άδειες' },
-  { id: 'other', label: 'ΣΤΕΠ, νοσοκομείο' },
+  { id: 'other', label: 'ΣΤΕΠ, νοσοκομείο, άγνοια…' },
   { id: 'out', label: 'Έξοδοι' },
 ];
 /** The categories a «Καταστάσεις» table starts with (medical, penalties, leaves). */
 export const DEF_CATS: StCat[] = ['med', 'pun', 'abs'];
-/** How a report splits into sheets: none, per room, per platoon, per Σ.Ι. */
+/** How a report splits into sheets: none, per room, per platoon, per Σ.Ι., per company (unit mode). */
 export const SPLITS: { value: RepSplit; label: string }[] = [
   { value: 'none', label: 'Ένα για όλους' },
   { value: 'room', label: 'Ανά θάλαμο' },
   { value: 'unit', label: 'Ανά ουλαμό' },
   { value: 'si', label: 'Ανά Σ.Ι.' },
+  { value: 'sub', label: 'Ανά λόχο' },
 ];
 /**
  * The widths a table can take on the sheet; `f` is the fraction of the 24 grid columns (0 = as wide as its columns

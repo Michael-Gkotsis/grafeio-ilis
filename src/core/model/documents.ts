@@ -23,7 +23,22 @@ export interface Sig {
   title: string;
   name?: string;
 }
-export type SigForm = 'hkai' | 'froura' | 'outs' | 'check' | 'roster' | 'cadre' | 'weapons' | 'imer' | 'hd' | 'reports';
+export type SigForm =
+  | 'hkai'
+  | 'froura'
+  | 'outs'
+  | 'check'
+  | 'roster'
+  | 'cadre'
+  | 'weapons'
+  | 'imer'
+  | 'hd'
+  | 'cadreLeave'
+  | 'cadrePlan'
+  | 'cadreDuty'
+  | 'assets'
+  | 'vehicles'
+  | 'reports';
 export type Move = [number, number]; // [rows down, columns right]; negative = up, left
 export type Moves = Record<string, Move>; // per part: 'head', 'date', 'title', 's0', 's1', …
 // Every form except «Έντυπα» (there the positions are per form, Report.layout)

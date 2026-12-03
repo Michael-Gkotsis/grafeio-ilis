@@ -29,6 +29,7 @@ import { PeopleScreen } from '../src/renderer/screens/people';
 import { ReportsScreen } from '../src/renderer/screens/reports';
 import { SkipsView } from '../src/renderer/screens/skips';
 import { WeaponsScreen } from '../src/renderer/screens/weapons';
+import { VehiclesScreen } from '../src/renderer/pages/vehicles';
 import { WhoDoes } from '../src/renderer/screens/whodoes';
 import { FORM_PARAM } from '../src/shared/repPage';
 import { NOTE_FILTERS } from '../src/shared/notes';
@@ -51,6 +52,7 @@ const SCREENS: Case[] = [
   { name: 'hkai', view: 'hkai', comp: HkaiScreen },
   { name: 'hd', view: 'hd', comp: HdTab },
   { name: 'weapons', view: 'weapons', comp: WeaponsScreen },
+  { name: 'vehicles', view: 'vehicles', comp: VehiclesScreen },
   { name: 'reports', view: 'reports', comp: ReportsScreen },
   { name: 'notes', view: 'notes', comp: NotesScreen },
   { name: 'history', view: 'history', comp: HistoryScreen },
@@ -67,6 +69,7 @@ const NOTE_KEYS = NOTE_FILTERS.map(([filter]) => filter).filter(filter => filter
 const TABS: Case[] = [
   { name: 'people--imer', view: 'people', comp: PeopleScreen, params: { ptab: 'imer' } },
   ...byParam('cadre', 'cadre', CadreScreen, 'filter', ['kol', 'apo', 'inactive']),
+  ...byParam('cadre', 'cadre', CadreScreen, 'cview', ['plan']),
   { name: 'guard--date-today', view: 'guard', comp: GuardScreen, params: { guardDate: H.TODAY } },
   { name: 'guard--skips', view: 'guard', comp: SkipsView as Comp, props: {} },
   { name: 'guard--whodoes', view: 'guard', comp: WhoDoes as Comp, props: { date: H.TOMORROW } },
@@ -76,6 +79,7 @@ const TABS: Case[] = [
   ...byParam('records--pun', 'records', StatusesPage, 'punTab', ['expired', 'allpun'], { stTab: 'pun' }),
   { name: 'records--leave--back', view: 'records', comp: StatusesPage, params: { stTab: 'leave', leaveTab: 'back' } },
   { name: 'weapons--moves', view: 'weapons', comp: WeaponsScreen, params: { wtab: 'moves' } },
+  { name: 'weapons--mitroo', view: 'weapons', comp: WeaponsScreen, params: { wtab: 'mitroo' } },
   ...byParam('weapons--moves', 'weapons', WeaponsScreen, 'wmoves', ['day', 'all'], { wtab: 'moves' }),
   { name: 'reports--templates', view: 'reports', comp: ReportsScreen, params: { repTab: 'tpls' } },
   ...byParam('notes', 'notes', NotesScreen, 'nfilter', NOTE_KEYS),

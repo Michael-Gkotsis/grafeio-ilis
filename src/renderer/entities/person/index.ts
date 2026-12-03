@@ -7,3 +7,4 @@ export { rkFull, rkOn, rkPlain, rkPrefix, rkShort, rkText, setRankNamesOn } from
 export { searchPeople } from './model/search';
 export { CADRE_TONE, absRange } from './model/cadreAbs';
 export { cadreStatusBadge } from './ui/CadreStatusBadge';
+export { SubField, type SubFieldProps } from './ui/SubField';

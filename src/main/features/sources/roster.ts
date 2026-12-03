@@ -28,6 +28,38 @@ import { ctx, fail, runCmd } from '../commands';
 import { markSynced } from './binding';
 import { notReports, ovOf, sheetOf } from './book';
 import { notify } from './status';
+import { isUnit } from '../../../core/model/mode';
+import { lexOf, readOwnRoster, rosterProfileOf } from '../../../core/excel-in/rosterUnit';
+import { previewNotes } from '../../../core/excel-in/rosterUnitModel';
+import { ownSnap } from '../../../core/excel-in/rosterUnitWrite';
+
+/** The roster file of ANOTHER unit read with the user's mapping; the same shape as the result of `parseRoster`. */
+function ownRosterResult(sheets: RawSheet[], b: SourceBinding): ReturnType<typeof parseRoster> {
+  const prof = rosterProfileOf(store.state.settings);
+  const sh = sheetOf(sheets, b.sheet);
+  if (!prof?.ros || !sh)
+    return {
+      rows: [],
+      warnings: ['Δεν υπάρχει αντιστοίχιση για το Δυναμολόγιο της μονάδας: πάτα «Αντιστοίχιση…».'],
+      main: b.sheet,
+      essos: '',
+      skipped: [],
+      declared: null,
+      found: 0,
+      suspicious: [],
+    };
+  const rd = readOwnRoster(sh, { settings: store.state.settings, people: store.state.people, ros: prof.ros });
+  return {
+    rows: rd.rows,
+    warnings: [...previewNotes(rd, prof.ros, lexOf(store.state.settings), store.state.settings), ...rd.warnings],
+    main: sh.name,
+    essos: '',
+    skipped: rd.skipped,
+    declared: null,
+    found: rd.rows.length,
+    suspicious: [],
+  };
+}
 
 /**
  * Personnel import: from the button (auto-detection) or from the Αρχεία Excel (with the user's mapping). Keeps the
@@ -43,11 +75,14 @@ export async function rosterPreview(
     const book = { ...book0, sheets: notReports(file, book0.sheets) };
     if (b) b = refitCols('people', sheetOf(book.sheets, b.sheet), b);
     const src = store.state.settings.sources || {};
-    const r = parseRoster(
-      book.sheets,
-      { main: ovOf(b || undefined), posts: ovOf(src.posts, file), outside: ovOf(src.outside, file) },
-      store.state.settings.lists,
-    );
+    const r = b?.own
+      ? ownRosterResult(book.sheets, b)
+      : parseRoster(
+          book.sheets,
+          { main: ovOf(b || undefined), posts: ovOf(src.posts, file), outside: ovOf(src.outside, file) },
+          store.state.settings.lists,
+          isUnit(store.state.settings),
+        );
     // e-mail, relative's e-mail, blood group from the sheet ΘΑΛΑΜΟΙ
     r.rows = withRoomExtras(r.rows, book.sheets, r.main, store.state.people, srcMeta.get('people')?.psnap);
     if (!r.rows.length) return { ok: false, error: r.warnings[0] || 'Δεν βρέθηκαν άτομα στο αρχείο' };
@@ -144,7 +179,7 @@ export function afterRoster(p: {
       text: 'πηγή προσωπικού ' + path.basename(p.file) + ' › ' + p.binding.sheet,
     });
   srcMeta.set('people', {
-    snap: snapFromSheet(p.sheet, p.binding, store.state.people),
+    snap: (p.binding.own ? ownSnap : snapFromSheet)(p.sheet, p.binding, store.state.people),
     keys: [],
     mtime: p.stamp.mtime,
     size: p.stamp.size,

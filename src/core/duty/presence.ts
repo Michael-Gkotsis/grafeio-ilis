@@ -13,6 +13,7 @@ import type { ISODate } from '../lib/dates';
 import { collator } from '../lib/text';
 import { activePeople } from './indexes';
 import { hkMin, notLeftYet, ORDER, statusesFrom } from './statuses';
+import { dutyColsOn, hasSvcAway, svcAwayOf } from './svcCol';
 import type { Rules } from '../model/dutyRules';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
@@ -63,6 +64,8 @@ export function statusesAt(s: AppState, pid: number, date: ISODate, at: number):
  * @decision Michael 3/11: `awayLeave`.
  */
 export interface Strength {
+  /** Absent because the duty is outside the camp (`BlockDef.hkCol` in an absent column); in `absent`, not in `present`. */
+  awaySvc: Person[];
   total: number;
   present: number;
   absent: number;
@@ -92,6 +95,8 @@ export function strengthOf(s: AppState, date: ISODate, at = hkMin(s.rules)): Str
   let present = 0;
   const awayLeave: Record<string, number> = {},
     lv = s.settings.lists;
+  const awaySvc: Person[] = [];
+  const dmap = hasSvcAway(s.settings) ? dutyColsOn(s, date) : null; // a duty outside the camp (BlockDef.hkCol): absent
   for (const p of people) {
     const ss = statusesAt(s, p.id, date, at);
     // double entry of the same kind (e.g. two outs on the same day): once
@@ -108,12 +113,24 @@ export function strengthOf(s: AppState, date: ISODate, at = hkMin(s.rules)): Str
         const l = statusLbl(a, lv);
         awayLeave[l] = (awayLeave[l] || 0) + 1;
       }
+    } else if (dmap && svcAwayOf(s, ss, dmap.get(p.id), date, at)) {
+      awaySvc.push(p);
     } else {
       present++;
       lists.present.push(p);
     }
   }
-  return { total: people.length, present, absent: people.length - present, counts, lists, away, awayLists, awayLeave };
+  return {
+    awaySvc,
+    total: people.length,
+    present,
+    absent: people.length - present,
+    counts,
+    lists,
+    away,
+    awayLists,
+    awayLeave,
+  };
 }
 
 /**
@@ -127,13 +144,16 @@ export const strengthAt = (r: Rules | null | undefined, date: ISODate, today: IS
  * Summary of the absent: «24 έξοδος · 29 ΔΝ · 4 ΚΑ», in the order of the kinds; it adds up to the Απόντες. The leaves
  * per kind as they are written: «1 ΚΑ · 2 ΥΠΗΡΕΣΙΑΚΟ» (the regular one first, then by name).
  */
+/** The label of the absent because of a duty outside the camp (`BlockDef.hkCol` in an absent column). */
+export const SVC_AWAY_LBL = 'υπηρεσία εκτός';
 export const awayText = (c: Strength) =>
-  TYPE_KEYS.filter((k) => c.away[k] > 0)
-    .flatMap((k) =>
+  [
+    ...TYPE_KEYS.filter((k) => c.away[k] > 0).flatMap((k) =>
       k === 'LEAVE' && c.awayLeave
         ? Object.keys(c.awayLeave)
             .sort((a, b) => Number(b === TYPES.LEAVE.label) - Number(a === TYPES.LEAVE.label) || collator.compare(a, b))
             .map((l) => c.awayLeave[l] + ' ' + l)
         : [c.away[k] + ' ' + (k === 'OUT' ? 'έξοδος' : TYPES[k].label)],
-    )
-    .join(' · ');
+    ),
+    ...(c.awaySvc.length ? [c.awaySvc.length + ' ' + SVC_AWAY_LBL] : []),
+  ].join(' · ');

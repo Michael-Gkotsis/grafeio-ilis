@@ -16,11 +16,12 @@ import { HistoryScreen } from '../pages/history';
 import { HdTab } from '../widgets/hd';
 import { StatusesPage } from '../pages/statuses';
 import { CadreScreen } from '../pages/cadre';
-import { PeopleScreen } from '../screens/people';
+import { PeopleScreen } from '../pages/people';
 import { GuardScreen } from '../pages/guard';
 import { OutsScreen } from '../pages/outs';
 import { NotesScreen } from '../pages/notes';
-import { WeaponsScreen } from '../screens/weapons';
+import { VehiclesScreen } from '../pages/vehicles';
+import { WeaponsScreen } from '../pages/weapons';
 import { SCREEN_SOURCES } from './loaders';
 import { SCREEN_IDS, type ScreenId } from './screenId';
 
@@ -42,7 +43,7 @@ export interface ScreenEntry {
 /** Keyed by `ScreenId`, so a missing or misspelled key is a compile error. The id is added below. */
 const TABLE: Record<ScreenId, Omit<ScreenEntry, 'id'>> = {
   home: { name: 'Σήμερα', icon: Icon.home, component: TodayScreen },
-  people: { name: 'Δυναμολόγιο', icon: Icon.people, component: PeopleScreen },
+  people: { name: 'Στρατιώτες', icon: Icon.people, component: PeopleScreen },
   cadre: { name: 'Στελέχη', icon: Icon.cadre, component: CadreScreen },
   guard: { name: 'Υπηρεσίες', icon: Icon.guard, component: GuardScreen },
   outs: { name: 'Εξοδούχοι', icon: Icon.out, component: OutsScreen },
@@ -50,6 +51,7 @@ const TABLE: Record<ScreenId, Omit<ScreenEntry, 'id'>> = {
   strength: { name: 'Δύναμη', icon: Icon.strength, component: StrengthScreen },
   hkai: { name: 'ΗΚΑΙ', icon: Icon.file, component: HkaiScreen },
   weapons: { name: 'Οπλισμός', icon: Icon.weapon, component: WeaponsScreen },
+  vehicles: { name: 'Οχήματα', icon: Icon.vehicle, component: VehiclesScreen },
   reports: { name: 'Έντυπα', icon: Icon.print, component: lazyScreen('reports') },
   hd: { name: 'Ημερήσια Διαταγή', icon: Icon.notes, component: HdTab },
   notes: { name: 'Σημειώσεις', icon: Icon.notes, component: NotesScreen },
@@ -87,7 +89,7 @@ export interface NavGroup {
 export const NAV_GROUPS: readonly NavGroup[] = [
   { label: 'ΗΜΕΡΑ', items: ['home', 'guard', 'outs', 'strength', 'hkai'] },
   { label: 'ΑΝΘΡΩΠΟΙ', items: ['people', 'cadre', 'records'] },
-  { label: 'ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ', items: ['reports', 'hd', 'weapons'] },
+  { label: 'ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ', items: ['reports', 'hd', 'weapons', 'vehicles'] },
   { label: '', items: ['notes'] },
 ];
 /** Every screen of the top block of the side menu, flat. */
@@ -130,6 +132,7 @@ export const MOBILE_MORE: readonly ScreenId[] = [
   'strength',
   'hkai',
   'weapons',
+  'vehicles',
   'reports',
   'hd',
   'notes',

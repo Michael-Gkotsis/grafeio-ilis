@@ -7,7 +7,7 @@ import { apply, type Command } from '../../../shared/commands';
 import { emptyState, type AppState, type AuditEntry, type Person } from '../../../shared/domain';
 import { addDays, nowHM, nowMin, today } from '../../../shared/dates';
 import { fillDay } from '../../../shared/rules';
-import type { Api, CmdResult, DirTarget, SourceBook, UpdInfo } from '../../../shared/api';
+import type { Api, CmdResult, DirTarget, FormPv, FormPvReq, SourceBook, UpdInfo } from '../../../shared/api';
 import type { RawSheet } from '../../../shared/roster';
 import { KIND, ambiguousLines, describeSets, detectTables, diffStatuses, hkaiMapOf, parseStatuses, planSource, type ListKind, type SourceBinding } from '../../../shared/sources';
 import { preflight, hasErrors } from '../../../shared/preflight';
@@ -86,6 +86,20 @@ function seed(): AppState {
 }
 
 // Made-up book with the structure of the Δυναμολόγιο (ΣΥΝΟΛΙΚΟ, ΤΙΜΩΡΗΜΕΝΟΙ, IATRIKA with 3 tables): fake names only
+/** The preview of a form in the browser: there is no real file, one page with a note is enough. */
+const fakeFormPv = (q: FormPvReq): FormPv => ({
+  css: '',
+  warnings: [],
+  marks: [],
+  ms: 0,
+  sheets: [
+    {
+      name: 'δοκιμή',
+      pages: 1,
+      html: '<div class="pg" style="width:794px;height:240px;padding:24px;font:14px Arial">Δοκιμαστική προεπισκόπηση (' + q.kind + ' ' + q.date + '): το πραγματικό αρχείο φαίνεται μόνο στην εφαρμογή.</div>',
+    },
+  ],
+});
 function fakeBook(s: AppState): SourceBook {
   const head = ['Α/Α', 'Βαθμός', 'Ο/Σ', 'Επώνυμο', 'Όνομα', 'Πατρώνυμο', 'ΑΣΜ', 'Τηλέφωνο', 'Θάλαμος'];
   const pr = (p: AppState['people'][number], i: number) => [i + 1, rankTxt(p), p.spec, p.last, p.first, p.father, p.asm || null, p.phone || null, p.room];
@@ -111,6 +125,36 @@ function fakeBook(s: AppState): SourceBook {
   ];
   return { ok: true, file: 'C:\\Γραφείο\\ΔΥΝΑΜΟΛΟΓΙΟ Β ΕΣΣΟ 2026.xlsm', name: 'ΔΥΝΑΜΟΛΟΓΙΟ Β ΕΣΣΟ 2026.xlsm', mtime: 0, size: 0, sheets, hits: detectTables(sheets) };
 }
+
+// The browser cannot read files: every file picker says so, and no picture is found.
+const noFileMsg = 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.';
+const noFiles: Pick<Api, 'pickHdTpl' | 'pickRoster' | 'pickImage' | 'readImage'> = {
+  pickHdTpl: async () => ({ ok: false, error: noFileMsg }),
+  pickRoster: async () => ({ ok: false, error: noFileMsg }),
+  pickImage: async () => ({ ok: false, error: noFileMsg }),
+  readImage: async () => null,
+};
+
+// The three cadre Excel exports (the list of the day, the leave balances, the monthly leave plan) always «work».
+const assetExports: Pick<Api, 'exportAssets' | 'exportVehicles'> = {
+  exportAssets: async () => ({ ok: true, file: '(δοκιμή) ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ.xlsx', warnings: [] }),
+  exportVehicles: async () => ({ ok: true, file: '(δοκιμή) ΚΑΤΑΣΤΑΣΗ ΟΧΗΜΑΤΩΝ.xlsx', warnings: [] }),
+};
+const cadreExports: Pick<Api, 'exportCadre' | 'exportCadreLeave' | 'exportCadrePlan' | 'exportCadreDuty'> = {
+  exportCadreLeave: async year => ({ ok: true, file: '(δοκιμή) ΑΔΕΙΕΣ-ΑΠΑΛΛΑΓΕΣ ΣΤΕΛΕΧΩΝ ' + year + '.xlsx', warnings: [] }),
+  exportCadrePlan: async ym => ({ ok: true, file: '(δοκιμή) ΠΡΟΓΡΑΜΜΑ ΑΔΕΙΩΝ ΣΤΕΛΕΧΩΝ ' + ym + '.xlsx', warnings: [] }),
+  exportCadreDuty: async ym => ({ ok: true, file: '(δοκιμή) ΥΠΗΡΕΣΙΕΣ ΣΤΕΛΕΧΩΝ ' + ym + '.xlsx', warnings: [] }),
+  exportCadre: async date => ({ ok: true, file: '(δοκιμή) ΔΥΝΑΜΙΚΟ ΣΤΕΛΕΧΩΝ ' + date + '.xlsx', warnings: [] }),
+};
+
+const tplMock: Pick<Api, 'tplModel' | 'tplTry' | 'tplSave' | 'tplRestore' | 'listModel' | 'listTry'> = {
+  tplModel: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.' }),
+  tplTry: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.' }),
+  tplSave: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν γράφονται αρχεία.' }),
+  tplRestore: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν γράφονται αρχεία.' }),
+  listModel: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.' }),
+  listTry: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.' }),
+};
 
 export function mockApi(): Api {
   let state = seed(); let seq = 0; const audit: AuditEntry[] = []; const undo: { id: number; prev: AppState }[] = [];
@@ -151,14 +195,13 @@ export function mockApi(): Api {
       return { ok: true, file: '(δοκιμή) ' + kind + ' ' + date + '.xlsx', warnings: [] };
     },
     exportWeapons: async date => ({ ok: true, file: '(δοκιμή) ΟΠΛΙΣΜΟΣ ' + date + '.xlsx', warnings: [] }),
+    ...cadreExports, ...assetExports,
     exportLists: async date => ({ ok: true, file: '(δοκιμή) ΔΥΝΑΜΟΛΟΓΙΟ ΚΑΤΑΣΤΑΣΕΙΣ ' + date + '.xlsx', warnings: [] }),
-    exportCadre: async date => ({ ok: true, file: '(δοκιμή) ΔΥΝΑΜΙΚΟ ΣΤΕΛΕΧΩΝ ' + date + '.xlsx', warnings: [] }),
     exportHd: async req => ({ ok: true, file: '(δοκιμή) ΗΜΕΡΗΣΙΑ ΔΙΑΤΑΓΗ ' + req.date + '.docx', warnings: [] }),
-    pickHdTpl: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.' }),
     exportImer: async req => ({ ok: true, file: '(δοκιμή) ΗΜΕΡΟΛΟΓΙΟ ΚΩΛΥΟΜΕΝΩΝ ' + req.from + '.xlsx', warnings: [] }),
     exportRoster: async date => ({ ok: true, file: '(δοκιμή) ΣΥΝΟΛΙΚΟ ΔΥΝΑΜΟΛΟΓΙΟ ' + date + '.xlsx', warnings: [] }),
-    pickRoster: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.' }),
     applyRoster: async () => ({ ok: false, error: 'δοκιμή' }),
+    ...noFiles,
     backup: async () => ({ ok: true, file: '(δοκιμή)' }),
     openFolder: async () => {},
     chooseOutputDir: async () => null,
@@ -186,7 +229,7 @@ export function mockApi(): Api {
     importBackup: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.' }),
     // Excel files: a made-up Δυναμολόγιο from the fake people, to try the matching in the browser
     srcPick: async () => fakeBook(state),
-    srcRead: async () => fakeBook(state),
+    srcRead: async () => fakeBook(state), wpnPick: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.' }),
     srcSave: async (kind, b) => { const sources = { ...(state.settings.sources || {}) }; if (b) sources[kind] = b; else delete sources[kind]; state = { ...state, settings: { ...state.settings, sources } }; return res(''); },
     srcKeys: async () => ({ keys: [], base: {} }),
     srcApply: async (kind, b, cmd) => {
@@ -215,7 +258,7 @@ export function mockApi(): Api {
     formPick: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.' }),
     formInfo: async f => ({ ok: true, file: f + '.xlsx', custom: false, sheets: f === 'hkai' ? ['μπροστινο', 'πισω'] : f === 'outs' ? ['ΕΞΟΔΟΥΧΟΙ', 'ΠΑΡΑΜΕΝΟΝΤΕΣ'] : ['ΦΡΟΥΡΑ ΣΒΕΝ'], sheet: f === 'hkai' ? 'μπροστινο' : f === 'outs' ? 'ΕΞΟΔΟΥΧΟΙ' : 'ΦΡΟΥΡΑ ΣΒΕΝ', sheet2: f === 'hkai' ? 'πισω' : f === 'outs' ? 'ΠΑΡΑΜΕΝΟΝΤΕΣ' : undefined, hkai: f === 'hkai' ? { map: hkaiMapOf(), found: 40, total: 40, missing: [] } : undefined }),
     formSave: async (f, b) => { const forms = { ...(state.settings.forms || {}) }; if (b) forms[f] = b; else delete forms[f]; state = { ...state, settings: { ...state.settings, forms } }; return res(''); },
-    formDir: async () => null,
+    formDir: async () => null, ...tplMock,
     openPath: async () => {},
     printFile: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν τυπώνονται αρχεία.' }),
     essoInfo: async () => ({ people: state.people.filter(p => p.active).length, files: (Object.entries(state.settings.sources || {}) as [ListKind, SourceBinding][]).map(([k, b]) => ({ label: KIND[k].label, file: b.file, exists: true })), outDirs: ['C:\\Έγγραφα\\Γραφείο Ίλης'], archiveRoot: 'C:\\Έγγραφα\\Γραφείο Ίλης\\Αρχείο ΕΣΣΟ', newRoot: 'C:\\Έγγραφα\\Γραφείο Ίλης', archives: [{ dir: 'C:\\Έγγραφα\\Γραφείο Ίλης\\Αρχείο ΕΣΣΟ\\Β΄ ΕΣΣΟ 2026 (έως 10-08-2026)', name: 'Β΄ ΕΣΣΟ 2026', at: '2026-08-10 09:12', people: 118, files: 2 }] }),
@@ -295,7 +338,7 @@ export function mockApi(): Api {
         return { key: x.key, sheet: x.label, blocks, html: html + '</table></div>', pages: 1 };
       }) };
     },
-    repRun: async (r, _f, ids) => ({ ok: true, file: '(δοκιμή) ' + r.name + ' (' + ids.length + ').xlsx', warnings: [] }),
+    formPreview: async q => fakeFormPv(q), repRun: async (r, _f, ids) => ({ ok: true, file: '(δοκιμή) ' + r.name + ' (' + ids.length + ').xlsx', warnings: [] }),
     repTimes: async () => ({}),
     repHist: async () => [],
     repPickFile: async () => null,

@@ -9,11 +9,13 @@
 //   report branch is the one that uses `savedSigs`.
 // Covering test: test/ipc-contract.test.ts (channels); the Electron comparison in the PR description.
 import type { Fail, LayoutPv, LayoutReq } from '../../../shared/api';
-import type { ISODate } from '../../../shared/dates';
+import { assetView, registry } from '../../../core/assets/assets';
+import { nowHM, type ISODate } from '../../../shared/dates';
 import type { LayoutSheet } from '../../../shared/layout';
 import { PV_PAGES } from '../../../shared/repPage';
 import { forBuild, withBuilt, type BuildOpts, type Report } from '../../../shared/reports';
 import { xlLook } from '../../../shared/xlLook';
+import type { AppState } from '../../../shared/domain';
 import type { MadeKind } from '../../app/tables';
 import { tplBuf } from '../../app/paths';
 import { store } from '../../app/state';
@@ -23,7 +25,8 @@ import { renderBook } from '../../print';
 import { buildTemplate, fillReport, previewReport, previewTemplate } from '../../reports';
 import { Workbook } from '../../xlsx';
 import { fail } from '../commands';
-import { made, produce } from '../exports';
+import { made, produce, type MadeArg } from '../exports';
+import { registerFormPreviewIpc } from './formPreviewIpc';
 import { savedSigs } from './sheet';
 
 /** Registers `repPreview`: the report preview (a saved template, or one built on the fly). */
@@ -69,6 +72,14 @@ export function registerReportPreviewIpc() {
     },
   );
 }
+/** The values the preview of «Θέσεις στο χαρτί» gives the new Excel files: this month or year, and the whole register. */
+function previewArg(f: MadeKind, date: ISODate, s: AppState): MadeArg | undefined {
+  if (f === 'cadreLeave') return { year: +date.slice(0, 4) };
+  if (f === 'cadrePlan' || f === 'cadreDuty') return { ym: date.slice(0, 7) };
+  if (f === 'assets') return { rows: assetView(s, { filter: 'all', q: '' }, date, registry(s, { day: date, hm: nowHM() })) };
+  return undefined;
+}
+
 /** Registers `layoutPreview`: the positions on the paper of a report or a form, with a print-layout rendering. */
 export function registerLayoutPreviewIpc() {
   // out 'sheet': a sheet inside the Δυναμολόγιο or another Excel (force: the user said to write over a sheet it did
@@ -90,8 +101,8 @@ export function registerLayoutPreviewIpc() {
         const rep = b ? withBuilt(q.report, b, bo!) : savedSigs(q.report, q.file || '');
         out = await off(
           'fillReport',
-          [buf, rep, q.ids.slice(0, 120), q.date],
-          () => fillReport(buf, s, rep, q.ids.slice(0, 120), q.date),
+          [buf, rep, q.ids.slice(0, 120), q.date, { headId: q.headId }],
+          () => fillReport(buf, s, rep, q.ids.slice(0, 120), q.date, { headId: q.headId }),
           s,
         );
       } else {
@@ -101,8 +112,15 @@ export function registerLayoutPreviewIpc() {
         const f = q.form;
         out =
           f === 'hkai' || f === 'froura' || f === 'outs' || f === 'check'
-            ? await produce(f, q.date, s2, q.sigs)
-            : await made((f === 'roster' ? 'rosterPreview' : f) as MadeKind, q.date, s2, q.sigs);
+            ? await produce(f, q.date, s2, q.sigs, q.headId)
+            : await made(
+                (f === 'roster' ? 'rosterPreview' : f) as MadeKind,
+                q.date,
+                s2,
+                q.sigs,
+                previewArg(f as MadeKind, q.date, s2),
+                q.headId,
+              );
       }
       // sheets with the same layout (same key, e.g. one per filter): only the first is shown
       const ls = (out.layout || []).filter((l, i, a) => a.findIndex((x) => x.key === l.key) === i);
@@ -128,5 +146,5 @@ export function registerLayoutPreviewIpc() {
     } catch (e) {
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
-  });
+  });  registerFormPreviewIpc();
 }

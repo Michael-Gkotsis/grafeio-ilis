@@ -34,7 +34,8 @@ export function useWeaponState() {
 /** What the row shows; `null` when the person has no weapon and nothing is going on («χωρίς όπλο» / «—»). */
 export function weaponStateFacts({ p, info }: WeaponStateProps) {
   const m: WeaponMove | undefined = info.moves.get(p.id);
-  const duty: string | undefined = info.out.get(p.id);
+  const duty: string | undefined = info.out.get(p.id) ?? info.away.get(p.id);
+  const absent = !m && info.away.has(p.id); // «ΑΠΩΝ»: a duty outside the camp
   const arm: ArmInfo = info.arm;
   const has = !!p.weapon;
   const cur = arm.cur.get(p.id);
@@ -53,7 +54,7 @@ export function weaponStateFacts({ p, info }: WeaponStateProps) {
         ? day.map(armWhen).join(' ')
         : armWhen({ out: first.out, in: day[day.length - 1].in })
     : '';
-  return { none: false as const, has, m, duty, arm, cur, day, nxt, prv, hold, out, auto, first, times };
+  return { none: false as const, has, m, absent, duty, arm, cur, day, nxt, prv, hold, out, auto, first, times };
 }
 
 /** What `weaponStateFacts` returns for a row that shows something. */

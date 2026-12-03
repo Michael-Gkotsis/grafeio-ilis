@@ -23,7 +23,8 @@ import { siOf } from '../people/si';
 import { byRoomName } from '../people/rosterLists';
 import { upper } from '../lib/text';
 import { normPos, normRack, normWeapon, weaponKey } from './weaponKeys';
-import { WEAPON_FILTERS, inOutText, weaponInfo, weaponMatch } from './weaponInfo';
+import { WEAPON_FILTERS, inOutText, weaponInfo, weaponMatch, type WeaponFilter, type WeaponInfo } from './weaponInfo';
+import { secondShown, secondText, secondWeapons, weaponMatchX } from './secondWeapons';
 
 /** The columns of the sheets of the Excel «Οπλισμός». */
 export const WEAPON_COLS = [
@@ -51,6 +52,49 @@ export interface WeaponSheet {
   head: string[];
   rows: (string | number)[][];
   note: string;
+  /** How many people, when there are lines of second weapons (then the lines are more than the people). */
+  people?: number;
+}
+/**
+ * The body rows of one sheet. With second weapons, one line each goes under the line of the person, with the data of the
+ * person repeated and the same columns; `persons` is then the number of people (not lines).
+ */
+function sheetRows(
+  f: WeaponFilter,
+  people: Person[],
+  info: WeaponInfo,
+  s: AppState,
+  sec: ReturnType<typeof secondWeapons>,
+): { rows: (string | number)[][]; persons?: number } {
+  const lists = s.settings.lists;
+  const who = (p: Person) => [rankTxt(p), p.spec, p.last, p.first, p.father, p.asm, p.room ?? '', p.si ? siOf(p, lists).text : ''];
+  if (!sec.size)
+    return {
+      rows: people.filter((p) => weaponMatch(f, p, info)).map((p, j) => [
+        j + 1,
+        ...who(p),
+        p.wtype || '',
+        normWeapon(p.weapon),
+        normRack(p.rack),
+        normPos(p.wpos),
+        inOutText(p, info),
+      ]),
+    };
+  const rows: (string | number)[][] = [];
+  let n = 0;
+  let extra = 0;
+  for (const p of people) {
+    if (weaponMatch(f, p, info)) {
+      rows.push([rows.length + 1, ...who(p), p.wtype || '', normWeapon(p.weapon), normRack(p.rack), normPos(p.wpos), inOutText(p, info)]);
+      n++;
+    }
+    for (const a of sec.get(p.id) || [])
+      if (secondShown(f, p, a, info)) {
+        rows.push([rows.length + 1, ...who(p), a.type || '', normWeapon(a.no), normRack(a.rack), normPos(a.wpos), secondText(p, a, info)]);
+        extra++;
+      }
+  }
+  return { rows, persons: extra ? n : undefined };
 }
 /**
  * The sheets of the Excel «Οπλισμός» for day `d`: one per filter, then «ΚΙΝΗΣΕΙΣ ΟΠΛΩΝ». The first one (everybody) also
@@ -58,27 +102,12 @@ export interface WeaponSheet {
  */
 export function weaponSheets(s: AppState, d: ISODate): WeaponSheet[] {
   const info = weaponInfo(s, d);
-  const lists = s.settings.lists;
   const people = [...s.people].sort(byRoomName);
-  return WEAPON_FILTERS.map(([f, , name, note], i) => {
-    const rows = people
-      .filter((p) => weaponMatch(f, p, info))
-      .map((p, j) => [
-        j + 1,
-        rankTxt(p),
-        p.spec,
-        p.last,
-        p.first,
-        p.father,
-        p.asm,
-        p.room ?? '',
-        p.si ? siOf(p, lists).text : '',
-        p.wtype || '',
-        normWeapon(p.weapon),
-        normRack(p.rack),
-        normPos(p.wpos),
-        inOutText(p, info),
-      ]);
+  // «ΑΠΟΝΤΑ» gets a sheet only when somebody is away (the old workbooks keep their sheets).
+  const sec = secondWeapons(s);
+  const filters = WEAPON_FILTERS.filter(([f]) => f !== 'away' || people.some((p) => weaponMatchX(f, p, info, sec)));
+  return filters.map(([f, , name, note], i) => {
+    const { rows, persons } = sheetRows(f, people, info, s, sec);
     if (f === 'dup')
       rows
         .sort((a, b) => weaponKey(a[W_NUM]).localeCompare(weaponKey(b[W_NUM])) || 0)
@@ -91,6 +120,7 @@ export function weaponSheets(s: AppState, d: ISODate): WeaponSheet[] {
       head: i === 0 ? [...WEAPON_COLS, 'ΥΠΟΓΡΑΦΗ'] : WEAPON_COLS,
       rows: i === 0 ? rows.map((r) => [...r, '']) : rows,
       note,
+      ...(persons != null ? { people: persons } : {}),
     };
   }).concat([moveSheet(s, d)]);
 }

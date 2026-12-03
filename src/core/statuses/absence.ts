@@ -14,10 +14,11 @@ import { TYPES, type Status } from '../model/status';
 import type { AppState } from '../model/state';
 import type { Cadre } from '../model/cadreRecord';
 import type { Person } from '../model/person';
-import { cadreAbsOn } from '../duty/indexes';
-import { statusesOn } from '../duty/statuses';
+import { dutyColsOn, hasSvcAway, svcAwayOf } from '../duty/svcCol';
+import { SVC_AWAY_LBL, statusesAt } from '../duty/presence';
+import { hkMin, statusesOn } from '../duty/statuses';
 import { live, isAway, leaveMode, statusLbl } from '../people/kinds';
-import { cadreStatusOf } from '../cadre/cadre';
+import { cadreStateOn } from '../cadre/cadre';
 import { upper } from '../lib/text';
 
 /** The absence of one person on one day: whether absent, the reason, and the day of the return ('' = no end). */
@@ -44,22 +45,43 @@ export function reasonOf(st: Pick<Status, 'type' | 'kind' | 'note'>, lists?: App
   if (st.type === 'KOL') return upper(st.note?.trim() || t.long);
   return upper(lbl !== t.label ? lbl : t.long);
 }
+// A duty outside the camp (BlockDef.hkCol in an absent column): the Δύναμη counts him absent, so does the ΑΠΩΝ column
+// (the same `svcAwayOf` as `strengthOf`).
+const dmapIdx = new WeakMap<object, { st: AppState['settings']; m: Map<ISODate, ReturnType<typeof dutyColsOn>> }>();
+function svcDutyCols(s: AppState, d: ISODate) {
+  let e = dmapIdx.get(s.guards);
+  if (!e || e.st !== s.settings) {
+    e = { st: s.settings, m: new Map() };
+    dmapIdx.set(s.guards, e);
+  }
+  let m = e.m.get(d);
+  if (!m) {
+    m = dutyColsOn(s, d);
+    e.m.set(d, m);
+  }
+  return m;
+}
 /** The absence of a soldier on day `d` (away statuses win over the blocked ones). */
 export function absenceOfPerson(s: AppState, p: Person, d: ISODate): Absence {
   const lists = s.settings.lists;
   const st = statusesOn(live(s), p.id, d)
     .filter((x) => isAbsent(x, lists))
     .sort((a, b) => Number(isAway(b, lists)) - Number(isAway(a, lists)))[0];
-  if (!st) return NONE;
+  if (!st) {
+    if (!hasSvcAway(s.settings)) return NONE;
+    const at = hkMin(s.rules);
+    return svcAwayOf(s, statusesAt(s, p.id, d, at), svcDutyCols(s, d).get(p.id), d, at)
+      ? { absent: true, reason: upper(SVC_AWAY_LBL), ret: '' }
+      : NONE;
+  }
   const timed = !!st.toTime && !st.open;
   return { absent: true, reason: reasonOf(st, lists), ret: st.open ? '' : timed ? st.to : addDays(st.to, 1) };
 }
 /** The absence of a cadre member on day `d`. */
 export function absenceOfCadre(s: AppState, c: Cadre, d: ISODate): Absence {
-  const a = cadreAbsOn(s, c.id, d);
-  if (!a) return NONE;
-  // only what makes him absent or blocked on the ΗΚΑΙ; a kind without a ΗΚΑΙ column («Πουθενά») = present
-  const st = cadreStatusOf(a, s.settings.lists);
-  if (st.group === 'list') return NONE;
-  return { absent: true, reason: upper(st.label), ret: addDays(a.to, 1) };
+  // only what makes him absent or blocked on the ΗΚΑΙ; a kind without a ΗΚΑΙ column («Πουθενά») = present; and the
+  // duty of the cadre schedule that has a column
+  const st = cadreStateOn(s, c.id, d);
+  if (!st || st.group === 'list') return NONE;
+  return { absent: true, reason: upper(st.label), ret: st.roster ? '' : addDays(st.abs.to, 1) };
 }

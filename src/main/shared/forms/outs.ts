@@ -20,9 +20,11 @@ import { blockOf } from '../../layout';
 import type { ExportResult, SheetPart, OutsLoc } from './types';
 import { who, titleDate, withDate, refOf, headCells, unitWords } from './common';
 import { signSheets } from './sign';
+import { designHead, headBlocks, topHead } from './headWrite';
 import { outsNote } from './outsNote';
 import { outsPlaces } from './outsPlaces';
 import { fillOutsAll } from './outsAll';
+import { fileNameOf } from '../../../shared/fileNames';
 
 /**
  * Fills the Εξοδούχοι / Παραμένοντες (specimen 10) for day `d`. `sheets`: the sheets of the outs and of the stay in the
@@ -35,13 +37,14 @@ export async function fillOuts(
   d: ISODate,
   sheets: { outs?: string; stay?: string } = {},
   sigs?: Sig[] | null,
+  headId?: string | null,
 ): Promise<ExportResult> {
   const wb = await Workbook.open(tpl);
   wb.widen = true;
   await unitWords(wb, s);
   const warnings: string[] = [];
-  if (isOutsAll(s.settings)) return fillOutsAll(wb, s, d, sheets, sigs, warnings);
-  const marks: { ws: Sheet; key: string; refs: { head: string[]; date: string[] } }[] = [];
+  if (isOutsAll(s.settings)) return fillOutsAll(wb, s, d, sheets, sigs, warnings, headId);
+  const marks: OutsMark[] = [];
   const { outs, stay } = outsAndStay(s, d);
   const locs = await outsPlaces(wb, sheets, s.settings.place);
   const lists: { title: string; list: { p: Person; note: string }[]; at: OutsLoc; key: string }[] = [
@@ -106,6 +109,7 @@ export async function fillOuts(
         if (k.ws === ws) {
           k.refs.head = k.refs.head.map(mv);
           k.refs.date = k.refs.date.map(mv);
+          k.titles = k.titles.map((t) => (t > m.first + ready - 1 ? t + n - ready : t));
         }
       // the numbering =ROW()-k of the list below (on the same sheet) stays 1, 2, 3... after it went down
       if (loc.to < 2000)
@@ -144,24 +148,60 @@ export async function fillOuts(
       .slice(0, Math.max(m.head.length, s.settings.unit.filter(Boolean).length))
       .map((h) => refOf(h.c, h.r));
     const had = marks.find((x) => x.ws === ws);
+    const tRow = m.title?.r ?? m.hr;
     if (had) {
       had.refs.head.push(...headRefs);
       if (dateRef) had.refs.date.push(dateRef);
       had.key = key;
-    } else marks.push({ ws, key, refs: { head: headRefs, date: dateRef ? [dateRef] : [] } });
+      if (tRow) had.titles.push(tRow);
+    } else
+      marks.push({ ws, key, refs: { head: headRefs, date: dateRef ? [dateRef] : [] }, titles: tRow ? [tRow] : [] });
   }
-  // a sheet with both lists: one heading and one date for the move (of the first list / of the last)
-  const done: SheetPart[] = marks.map((x) => ({
-    ws: x.ws,
-    key: x.key,
-    more: [blockOf(x.ws, 'head', x.refs.head), blockOf(x.ws, 'date', x.refs.date.slice(0, 1))],
-  }));
-  const layout = await signSheets(wb, done, s, 'outs', sigs, warnings);
+  const layout = await signSheets(wb, await outsParts(wb, s, d, headId, marks), s, 'outs', sigs, warnings);
   return {
-    name: 'ΕΞΟΔΟΥΧΟΙ-ΠΑΡΑΜΕΝΟΝΤΕΣ ' + dmy(d).replace(/\//g, '-') + '.xlsx',
+    name: fileNameOf(s.settings, 'outs', d),
     data: await wb.save(),
     warnings,
     layout,
     sheet: locs[0].sheet,
   };
+}
+
+/** The marks of one sheet: its header and date cells, and `titles` = the title rows of its lists. */
+type OutsMark = { ws: Sheet; key: string; refs: { head: string[]; date: string[] }; titles: number[] };
+/**
+ * The sheets to sign. A sheet with both lists: one heading and one date for the move (of the first list / of the
+ * last). A designed header goes on the first list; the second list of the sheet (Παραμένοντες) gets the same header:
+ * in place of its own header cells, else above its title. The rows that went in above it move its refs down.
+ */
+async function outsParts(
+  wb: Workbook,
+  s: AppState,
+  d: ISODate,
+  headId: string | null | undefined,
+  marks: OutsMark[],
+): Promise<SheetPart[]> {
+  const done: SheetPart[] = [];
+  // ordered await: each header inserts rows that the next one must see
+  for (const x of marks) {
+    const top = topHead(x.refs.head);
+    const dh = await designHead(wb, x.ws, s, 'outs', headId, top, x.refs.date.slice(0, 1), d);
+    if (dh) {
+      const rest = x.refs.head.filter((h) => !top.includes(h));
+      const sh = (r: string) => r.replace(/\d+$/, (n) => String(dh.shift(+n)));
+      const t2 = x.titles.length > 1 ? Math.max(...x.titles) : 0;
+      const dates2 = x.refs.date.slice(1).map(sh);
+      if (rest.length) await designHead(wb, x.ws, s, 'outs', headId, rest.map(sh), dates2, d);
+      else if (t2 > 1) await designHead(wb, x.ws, s, 'outs', headId, [], dates2, d, dh.shift(t2) - 1);
+    }
+    done.push({
+      ws: x.ws,
+      key: x.key,
+      designed: !!dh,
+      more: dh
+        ? headBlocks(wb, x.ws, dh)
+        : [blockOf(x.ws, 'head', x.refs.head), blockOf(x.ws, 'date', x.refs.date.slice(0, 1))],
+    });
+  }
+  return done;
 }

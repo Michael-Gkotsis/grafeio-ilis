@@ -147,6 +147,9 @@ export const hasBreaks = (o: PrintOpts) => !!o.breaks && Object.values(o.breaks)
 const GR_MONTHS =
   /(ΙΑΝΟΥΑΡΙΟΣ|ΦΕΒΡΟΥΑΡΙΟΣ|ΜΑΡΤΙΟΣ|ΑΠΡΙΛΙΟΣ|ΜΑΙΟΣ|ΙΟΥΝΙΟΣ|ΙΟΥΛΙΟΣ|ΑΥΓΟΥΣΤΟΣ|ΣΕΠΤΕΜΒΡΙΟΣ|ΟΚΤΩΒΡΙΟΣ|ΝΟΕΜΒΡΙΟΣ|ΔΕΚΕΜΒΡΙΟΣ)/g;
 
+/** The short months of file names («13 Νοέ 26», «13 ΝΟΕ 2026»): only as a whole word (\b does not work with Greek). */
+const SHORT_MONTHS = /(^|[\s\-_.,])(ΙΑΝ|ΦΕΒ|ΜΑΡ|ΑΠΡ|ΜΑΙ|ΙΟΥΝ|ΙΟΥΛ|ΑΥΓ|ΣΕΠ|ΟΚΤ|ΝΟΕ|ΔΕΚ)(?=$|[\s\-_.,])/g;
+
 /**
  * The key of the print settings of a form: the file name without dates, numbers and extension ("ΗΚΑΙ 2Η ΕΠΧΙΑ
  * 21.10.26.xlsx" and "… 22.10.26.xlsx" give the same key), so the same form remembers its settings every day.
@@ -159,6 +162,7 @@ export function printKey(file: string): string {
     .replace(/[̀-ͯ]/g, '')
     .toUpperCase()
     .replace(GR_MONTHS, ' ')
+    .replace(SHORT_MONTHS, '$1 ')
     .replace(/\d{1,4}([-./]\d{1,4})+/g, ' ')
     .replace(/\(\d+\)/g, ' ')
     .replace(/\b(ΕΩΣ)\b/g, ' ')

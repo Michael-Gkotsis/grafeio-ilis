@@ -8,19 +8,19 @@
 // Why: the ΘΑΛΑΜΟΙ sheet repeats the people of the roster by room; when a soldier is added or leaves, the same
 //   change must reach it, or the two lists would disagree.
 // Covering tests: test/room-extras-totals.test.ts, test/new-soldier.test.ts, test/roster-sync.test.ts.
-import { norm, normGreek } from '../lib/text';
+import { norm, normGreek, upper } from '../lib/text';
 import type { Person } from '../model/person';
 import { DN_WORD, isDnYes } from './rosterColumns';
 import type { RawSheet } from './roster';
 import { rankTxt } from '../people/ranks';
 import { PKEYS, personalFromCell, type PKey } from '../people/personal';
 import type { SourceBinding } from '../model/bindings';
-import { cellText } from './cellText';
+import { cellText, parseDate } from './cellText';
 import { isHeaderRow, mapColumns } from './columns';
 import { PERSON_FIELDS } from './fields';
 import { key2, makeMatcher } from './peopleMatch';
 import { groupSlot } from './peopleSlot';
-import { type PersonSnap, personVals, PEOPLE_SYNC, remarksOf } from './peopleSnap';
+import { type PersonSnap, personVals, PEOPLE_SYNC, UNIT_SYNC, essoKey, remarksOf } from './peopleSnap';
 import { type RowInsert, placeRows } from './rowInsert';
 import { type TableRow, tableRows } from './tableRows';
 import { type WVal, rankCell, num } from './writeCells';
@@ -174,7 +174,7 @@ export function snapFromSheet(sheet: RawSheet, b: SourceBinding, people: Person[
     const p = people.find((x) => x.id === m.pid)!;
     const cur = personVals(p, b);
     const snap: PersonSnap = {};
-    for (const k of PEOPLE_SYNC) {
+    for (const k of [...PEOPLE_SYNC, ...UNIT_SYNC]) {
       const x = t(k);
       if (x == null) {
         snap[k] = cur[k];
@@ -196,17 +196,23 @@ export function snapFromSheet(sheet: RawSheet, b: SourceBinding, people: Person[
             ? parseInt(x, 10) > 0
               ? String(parseInt(x, 10))
               : ''
-            : PKEYS.includes(k as PKey)
-              ? personalFromCell(k as PKey, x)
-              : k === 'dn'
-                ? isDnYes(x)
-                  ? 'ΝΑΙ'
-                  : ''
-                : k === 'remarks'
-                  ? remarksOf(x, DN_WORD.test(norm(x)), b.cols.dn == null)
-                  : k === 'rank' || k === 'spec' || k === 'si'
-                    ? normGreek(x)
-                    : norm(x); // norm(x); // as the roster reads them (roster.ts)
+            : k === 'essos'
+              ? essoKey(x)
+              : k === 'inOn'
+                ? parseDate(v[k]) || ''
+                : k === 'sub'
+                  ? upper(norm(x))
+                  : PKEYS.includes(k as PKey)
+                    ? personalFromCell(k as PKey, x)
+                    : k === 'dn'
+                      ? isDnYes(x)
+                        ? 'ΝΑΙ'
+                        : ''
+                      : k === 'remarks'
+                        ? remarksOf(x, DN_WORD.test(norm(x)), b.cols.dn == null)
+                        : k === 'rank' || k === 'spec' || k === 'si'
+                          ? normGreek(x)
+                          : norm(x); // norm(x); // as the roster reads them (roster.ts)
     }
     out[m.pid] = snap;
   }

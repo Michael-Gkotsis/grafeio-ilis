@@ -12,6 +12,7 @@ import { ARM_AFTER, ARM_BEFORE } from '../weapons/armed';
 import { DEFAULT_HK_TIME } from './statuses';
 import { strictKeyTxt, strictKeys } from './strictUnarmed';
 import { HK } from '../model/unit';
+import { isUnit } from '../model/mode';
 
 /**
  * «3ο/4ο», «1ο/3ο/4ο»: the numbers with «again at the same number» (`rules.numRots`, default the 3rd and the 4th).
@@ -62,7 +63,21 @@ export function strictTxt(r: Pick<Rules, 'strictOrder'>, st?: Settings): string 
  */
 export const RULE_TXT = (r: Rules & { armBefore?: number; armAfter?: number }, st?: Settings) =>
   [
-    r.restDays ? 'ανάπαυση ' + r.restDays + ' ημ. μετά από υπηρεσία' : 'χωρίς ανάπαυση',
+    r.restDays
+      ? 'ανάπαυση ' + r.restDays + ' ημ. μετά από υπηρεσία'
+      : isUnit(st)
+        ? 'καμία ανάπαυση (μπορεί και κάθε μέρα)'
+        : 'χωρίς ανάπαυση',
+    isUnit(st)
+      ? (r.twoPerDay === 'never'
+          ? 'ποτέ δύο υπηρεσίες την ίδια μέρα'
+          : r.twoPerDay === 'free'
+            ? '2η υπηρεσία την ίδια μέρα όποτε χρειαστεί'
+            : '2η υπηρεσία την ίδια μέρα μόνο αν δεν υπάρχει άλλος') +
+        ', με ' +
+        (r.twoGap ?? 2) +
+        ' ώρες κενό'
+      : '',
     r.numRest ? numRotsTxt(r) + ' νούμερο ξανά μετά από ' + r.numRest + ' ημ.' : '',
     r.noConsecHol ? 'όχι αργία/ΣΚ δύο συνεχόμενες εβδομάδες' : 'αργίες χωρίς περιορισμό',
     r.newAvg ? 'οι νέοι ξεκινούν από τον μέσο όρο' : '',
@@ -71,6 +86,7 @@ export const RULE_TXT = (r: Rules & { armBefore?: number; armAfter?: number }, s
       ? 'Αυστηρά Άοπλοι' +
         (r.strictOrder && !same(strictKeys(r), DEFAULT_STRICT_ORDER) ? ' (' + strictOrderTxt(r, st) + ')' : '')
       : '',
+    r.dutyMax ? 'όριο υπηρεσιών στρατιωτών ' + r.dutyMax + (r.dutyMaxPer === 'month' ? ' τον μήνα' : ' συνολικά') : '',
     r.hkTime && r.hkTime !== DEFAULT_HK_TIME ? 'ώρα ' + HK() + ' ' + r.hkTime : '',
     (r.armBefore ?? ARM_BEFORE) !== ARM_BEFORE || (r.armAfter ?? ARM_AFTER) !== ARM_AFTER
       ? 'το όπλο ένοπλης υπηρεσίας βγαίνει ' +

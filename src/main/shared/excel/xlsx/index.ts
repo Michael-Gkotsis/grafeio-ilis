@@ -11,8 +11,28 @@
 export { FIXED_MARK, NOHEAD_MARK, REPORT_MARK, sheetSafe } from './marks';
 export { texts, unesc } from './text';
 export { Workbook } from './workbook';
+export { growCols, insertCols } from './cols';
+export { copyLook, pullStarts, rowHasFormula } from './rowLook';
 export { fitBook, mergeFirstSheets, mergeSheets } from './merge';
 export { attrRe, colName, colNum, growFormula, shiftFormula, splitRef } from './refs';
 export { toSerial } from './dates';
 export type { XlValue } from './types';
 export { Sheet } from './sheet';
+export { addDrawing, drawingRid, shiftPane, type PicIn } from './pictures';
+export {
+  EMU_PX,
+  parseDrawings,
+  resolveTarget,
+  sheetRelsPath,
+  sniffImage,
+  type DrawingPic,
+  type ImgMime,
+} from './drawings';
+export {
+  cellStyleOf,
+  definedNameMap,
+  sheetComments,
+  sheetStates,
+  sheetValidations,
+  type SheetValidation,
+} from './inspect';

@@ -10,6 +10,7 @@ import { searchPeople } from '../../../entities/person';
 import { checkSheet } from '../../../shared/lib/sheets/check';
 import { useStore } from '../../../shared/model';
 import { checkKinds, checkRows, idleDays, type CheckSort } from './checkView';
+import { limitInfo } from './limit';
 import type { DutyMonth } from './useDutyMonth';
 
 /**
@@ -39,8 +40,29 @@ export function useDutyCheck(m: DutyMonth) {
   // Click on a column header sorts by it (click again: reversed).
   const [sk, setSk] = useState<CheckSort | null>(null);
   const rows = useMemo(
-    () => checkRows(searchPeople(seatPeople(state), dq), st, (pid) => idleDays(allSt, pid, today), hol, sk),
-    [dq, st, hol, state.people, state.cadreList, sk, allSt, today],
+    () =>
+      checkRows(
+        searchPeople(seatPeople(state), dq),
+        st,
+        (pid) => idleDays(allSt, pid, today),
+        hol,
+        sk,
+        (p) => limitInfo(state, today, p),
+      ),
+    [
+      dq,
+      st,
+      hol,
+      state.people,
+      state.cadreList,
+      state.rules,
+      state.cadreDuties,
+      state.cadreDutyOf,
+      state.settings,
+      sk,
+      allSt,
+      today,
+    ],
   );
   return { state, q, setQ, dq, hol, setHol, view, setView, ym, setYm, allM, setAllM, kinds, grid, sk, setSk, rows };
 }

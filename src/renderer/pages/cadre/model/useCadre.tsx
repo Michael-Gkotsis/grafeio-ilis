@@ -10,9 +10,11 @@ import { orderedCadre, type CadreFilter } from '../../../../shared/cadre';
 import { addDays } from '../../../../shared/dates';
 import { noteIndex } from '../../../../shared/notes';
 import type { Sig } from '../../../../shared/sigs';
+import { useHeadPick } from '../../../entities/doc-head';
 import { useNav, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { exportCadreXl } from './exportCadre';
+import { useLeaveCols } from './useLeaveCols';
 import { activeParts, cadreStatusMap, cadreSub, countsPerFilter, dateLabel, filterRows, reorderIds } from './view';
 
 /**
@@ -31,11 +33,12 @@ function useCadreBase() {
   const [edit, setEdit] = useState<Partial<Cadre> | null>(null);
   const [stFor, setStFor] = useState<{ c: Cadre; abs?: CadreAbs } | null>(null);
   const [xl, setXl] = useState(false);
+  const hp = useHeadPick('cadre');
   const all = useMemo(() => orderedCadre(state.cadreList), [state.cadreList]);
   const marks = useMemo(() => noteIndex(state.notes, today), [state.notes, today]);
   const store = { state, today, run, nav, toast };
   const search = { q, setQ, dq, filter, date, days };
-  return { ...store, ...search, edit, setEdit, stFor, setStFor, xl, setXl, all, marks };
+  return { ...store, ...search, edit, setEdit, stFor, setStFor, xl, setXl, hp, all, marks };
 }
 
 /**
@@ -43,11 +46,12 @@ function useCadreBase() {
  * member's card is a side card of the Shell, so only its id (`card`) is read here.
  * @returns the store `state` and `today`, `nav`, search `q`/`dq`, `date`, `filter`, `days`, the dialogs `edit`/`stFor`,
  *   `xl` (export running), `all`, `marks`, the drag state `drag`/`over`, `stOf`, `counts`, `rows`, `active`, `sub`,
- *   `dateLbl`, `parts` and the handlers
+ *   `dateLbl`, `parts`, the leave columns (`year`, `sums`, `xlLv`, `exportLeave`) and the handlers
  */
 export function useCadre() {
   const b = useCadreBase();
   const { state, today, run, nav, toast, setQ, dq, filter, date, setXl, all } = b;
+  const leave = useLeaveCols();
   // Manual order (hierarchy): drag a row or Alt+↑/↓. The position counts in the whole list, also under a filter.
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState<{ id: string; after: boolean } | null>(null);
@@ -59,9 +63,12 @@ export function useCadre() {
     setDrag(null);
     setOver(null);
   };
-  // `state` is read whole by `cadreStatusOn`; only `cadreAbs` and `settings` can change a status, so the deps stay as
-  // they were (not `state`): the map must not rebuild on every unrelated state change.
-  const stOf = useMemo(() => cadreStatusMap(all, state, date), [all, state.cadreAbs, state.settings, date]);
+  // `state` is read whole by `cadreStateOn`; only `cadreAbs`, `cadreDuties` and `settings` can change a status, so the deps
+  // stay as they were (not `state`): the map must not rebuild on every unrelated state change.
+  const stOf = useMemo(
+    () => cadreStatusMap(all, state, date),
+    [all, state.cadreAbs, state.cadreDuties, state.settings, date],
+  );
   const counts = useMemo(() => countsPerFilter(all, stOf), [all, stOf]);
   const rows = filterRows(all, filter, stOf, dq);
   const active = counts.all || 0;
@@ -71,7 +78,8 @@ export function useCadre() {
     nav.set({ filter: undefined });
   };
   const dateLbl = dateLabel(date, today);
-  const exportXl = (sigs?: Sig[]) => exportCadreXl({ date, today, all, toast, setXl }, sigs);
+  const exportXl = (sigs?: Sig[], hid?: string) =>
+    exportCadreXl({ date, today, all, toast, setXl }, sigs, hid ?? b.hp.take());
   // The member's card is a side card of the Shell (above every screen); here only the selected row and the ↑/↓ order.
   const card: string | null = nav.params.cadre ?? null;
   const openCard = (id: string) =>
@@ -83,5 +91,5 @@ export function useCadre() {
   const parts = activeParts(filter, dateLbl, dq);
   const dragging = { drag, setDrag, over, setOver, move, end };
   const view = { stOf, counts, rows, active, sub, parts, dateLbl, card, openCard };
-  return { ...b, ...dragging, ...view, setFilter, clear, exportXl };
+  return { ...b, ...dragging, ...view, ...leave, setFilter, clear, exportXl };
 }

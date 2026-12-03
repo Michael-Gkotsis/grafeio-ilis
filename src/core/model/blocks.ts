@@ -144,6 +144,7 @@ export function buildPosts(blocks: BlockDef[], start: string = DEFAULT_DUTY_STAR
       return {
         ...p,
         ...(hrs !== p.hrs ? { hrs } : {}),
+        ...(b.hkCol ? { hkCol: b.hkCol } : {}),
         block: b.id,
         kind: b.kind,
         armed: b.armed,

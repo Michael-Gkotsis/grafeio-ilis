@@ -8,7 +8,7 @@
 // @decision Michael 17/10: penalties take effect at once, without approval (noPending).
 // Covering tests: test/status-fix.test.ts, test/kolyomenoi.test.ts, test/rules.test.ts.
 import type { ISODate } from '../lib/dates';
-import { STEP_COL, kolColName } from './kol';
+import { kolColName, stepColOf } from './kol';
 
 /** Key of a status kind. */
 export type TypeKey =
@@ -24,7 +24,11 @@ export type TypeKey =
   | 'SICK'
   | 'OUT'
   | 'DN'
-  | 'KOL';
+  | 'KOL'
+  | 'AGN'
+  | 'LIP'
+  | 'ADK'
+  | 'APS';
 /** Category of a status kind: medical, absence, out, other, penalty, prevented. */
 export type Cat = 'med' | 'abs' | 'out' | 'other' | 'pun' | 'kol';
 /**
@@ -119,6 +123,14 @@ export const TYPES: Record<TypeKey, TypeDef> = {
     hkai: 'an',
     code: 'ΑΝ.ΑΔ',
   },
+  // Unknown whereabouts / desertion / unexcused absence (Michael, 17/11): absent, on no duty, no out; in the «ΗΚΑΙ» in the
+  // column «Αγνοούμενοι / Αδικαιολογήτως Απών» (adik) and in 6. ΛΟΙΠΑ of the back page
+  AGN: { label: 'Άγνοια', long: 'Σε άγνοια', tone: 'bad', cat: 'other', away: true, noDuty: true, noOut: true, hkai: 'adik', code: 'ΑΓ' },
+  LIP: { label: 'Λιποταξία', long: 'Σε λιποταξία', tone: 'bad', cat: 'other', away: true, noDuty: true, noOut: true, hkai: 'adik', code: 'ΛΙΠ' },
+  ADK: { label: 'Αδικαιολ. απουσία', long: 'Αδικαιολόγητη απουσία', tone: 'bad', cat: 'other', away: true, noDuty: true, noOut: true, hkai: 'adik', code: 'Α/Α' },
+  // Secondment (Michael, 18/11): stays in the strength as absent, in the «ΗΚΑΙ» column «Αποσπασμένοι σε άλλη μονάδα» (allh).
+  // The reason «Απόσπαση» of «Κίνηση δύναμης» declares this status instead of taking the person out of the strength.
+  APS: { label: 'Απόσπαση', long: 'Σε απόσπαση', tone: 'info', cat: 'other', away: true, noDuty: true, noOut: true, hkai: 'allh', code: 'ΑΠΟΣ' },
   OUT: { label: 'Εξοδούχος', long: 'Εξοδούχος', tone: 'warn', cat: 'out', away: true, noDuty: true },
   DN: { label: 'ΔΝ', long: 'Εξοδούχος με ΔΝ', tone: 'dn', cat: 'out', away: true, noDuty: true },
   // Prevented (Michael, 24/10): a duty that is not ours (e.g. ΣΤΕΠ). Present, on none of our duties; the out, the
@@ -126,16 +138,47 @@ export const TYPES: Record<TypeKey, TypeDef> = {
   // from the present and the «ΗΚΑΙ» column are set per declaration (Status.noOut, minus, hkCol, rules.ts kolView)
   KOL: { label: 'Κωλυόμενος', long: 'Κωλυόμενος (υπηρεσία εκτός δικών μας)', tone: 'warn', cat: 'kol', noDuty: true },
 };
+/** The three kinds of the column adik: the back page of the «ΗΚΑΙ» lists them in 6. ΛΟΙΠΑ. */
+export const ADIK_TYPES: TypeKey[] = ['AGN', 'LIP', 'ADK'];
+/** With the secondment (column allh): what has a line in 6. ΛΟΙΠΑ, an absent code in the calendar, its own group Β in ΔΥΝΑΜΗ and never «φεύγουν για άδεια». */
+export const ADIK_APS_TYPES: TypeKey[] = [...ADIK_TYPES, 'APS'];
+/** How the screens name them (Σήμερα, Δύναμη, Εξοδούχοι). */
+export const ADIK_IN: Record<string, string> = {
+  AGN: 'Σε άγνοια',
+  LIP: 'Σε λιποταξία',
+  ADK: 'Σε αδικαιολόγητη απουσία',
+  APS: 'Σε απόσπαση',
+};
+/** Outs «Όλη η δύναμη», page ΔΥΝΑΜΗ: the group Β a person in Άγνοια / Λιποταξία / Αδικαιολόγητη απουσία goes to (default B5). */
+export type AdikGroup = 'B1' | 'B2' | 'B3' | 'B4' | 'B5' | 'B6';
+export const ADIK_GROUPS: AdikGroup[] = ['B1', 'B2', 'B3', 'B4', 'B5', 'B6'];
+export const ADIK_GROUP_DEFAULT: AdikGroup = 'B5';
+/** The secondment has its own group B6 «ΑΠΟΣΠΑΣΜΕΝΟΙ». */
+export const adikGroupDefault = (type: string): AdikGroup => (type === 'APS' ? 'B6' : ADIK_GROUP_DEFAULT);
+/** The group of a kind of the column adik; a wrong or missing choice gives B5. @decision Michael 18/11 */
+export const adikGroupOf = (st: { outsAdik?: Partial<Record<string, AdikGroup>> }, type: string): AdikGroup => {
+  const g = st.outsAdik?.[type];
+  return g && ADIK_GROUPS.includes(g) ? g : adikGroupDefault(type);
+};
+/** The word in the back-page sentence («ΣΕ ΑΓΝΟΙΑ», "ΕΠΕΣΤΡΕΨΕ … ΑΠΟ ΑΓΝΟΙΑ»). */
+export const ADIK_WORD: Record<string, string> = {
+  AGN: 'ΑΓΝΟΙΑ',
+  LIP: 'ΛΙΠΟΤΑΞΙΑ',
+  ADK: 'ΑΔΙΚΑΙΟΛΟΓΗΤΗ ΑΠΟΥΣΙΑ',
+  APS: 'ΑΠΟΣΠΑΣΗ',
+};
 /** All status keys, in table order. */
 export const TYPE_KEYS = Object.keys(TYPES) as TypeKey[];
 /** The effects of a kind as one screen line («Απών · Καμία υπηρεσία · …»). */
-export const effects = (t: TypeDef) =>
+export const effects = (t: TypeDef, lists?: Parameters<typeof stepColOf>[0]) =>
   [
     t.away && 'Απών',
     t.noDuty ? 'Καμία υπηρεσία' : t.noArmed && 'Όχι σε ένοπλη θέση',
     !t.noDuty && t.light && 'Όχι μαγειρεία, σκοπιά μόνο αν δεν υπάρχει άλλος',
     t.noOut && 'Δεν βγαίνει έξοδο',
-    t.kolAuto && 'Κωλυόμενος' + (STEP_COL ? ' (ΗΚΑΙ: ' + kolColName(STEP_COL) + ')' : ' (δεν μετρά σε στήλη της ΗΚΑΙ)'),
+    t.kolAuto &&
+      'Κωλυόμενος' +
+        (stepColOf(lists) ? ' (ΗΚΑΙ: ' + kolColName(stepColOf(lists)!, lists) + ')' : ' (δεν μετρά σε στήλη της ΗΚΑΙ)'),
     t.cat === 'kol' && 'Έξοδος και ΗΚΑΙ όπως τα ορίζεις στη δήλωση',
   ]
     .filter(Boolean)

@@ -14,7 +14,7 @@ import {
 import { groupCount } from '../src/renderer/pages/settings/model/settingsIndex';
 
 describe('Ρυθμίσεις screen view', () => {
-  it('keeps the thirteen old sections and adds `brand`, `hkrows` and `sigs`', () => {
+  it('keeps the thirteen old sections and adds `brand`, `hkrows`, `sigs`, `names` and `assets` (register, Michael 17/11)', () => {
     const oldKeys = [
       'unit',
       'rooms',
@@ -32,16 +32,16 @@ describe('Ρυθμίσεις screen view', () => {
     ];
     const keys = SET_SECTIONS.map(([key]) => key);
     expect(keys.filter((key) => oldKeys.includes(key))).toHaveLength(13);
-    expect([...keys].sort()).toEqual([...oldKeys, 'brand', 'hkrows', 'sigs'].sort());
+    expect([...keys].sort()).toEqual([...oldKeys, 'assets', 'brand', 'cadreDuty', 'heads', 'hkrows', 'sigs', 'names'].sort());
   });
 
   it('has the seven groups and their sections in the menu order', () => {
     expect(SET_GROUPS.map((group) => [group.key, group.label, group.sections])).toEqual([
-      ['me', 'Η μονάδα μου', ['unit', 'brand', 'rooms', 'esso']],
-      ['duty', 'Υπηρεσίες', ['duty']],
+      ['me', 'Η μονάδα μου', ['unit', 'heads', 'brand', 'rooms', 'esso']],
+      ['duty', 'Υπηρεσίες', ['duty', 'cadreDuty']],
       ['outs', 'Έξοδοι και ΗΚΑΙ', ['hkrows']],
-      ['lists', 'Λίστες και κωδικοί', ['lists']],
-      ['files', 'Αρχεία Excel', ['import', 'files', 'templates', 'excel']],
+      ['lists', 'Λίστες και κωδικοί', ['lists', 'assets']],
+      ['files', 'Αρχεία Excel', ['import', 'files', 'names', 'templates', 'excel']],
       ['paper', 'Χαρτιά: υπογραφές και θέσεις', ['sigs']],
       ['pc', 'Αυτό το PC', ['look', 'clock', 'backup', 'update']],
     ]);

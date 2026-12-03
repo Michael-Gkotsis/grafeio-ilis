@@ -21,7 +21,7 @@ import type { SourceBinding } from '../model/bindings';
 import { cellText } from './cellText';
 import { key2 } from './peopleMatch';
 import { byNameCmp, slotOf } from './peopleSlot';
-import { type PersonSnap, type PeoplePlan, personVals, PEOPLE_SYNC, outVal } from './peopleSnap';
+import { type PersonSnap, type PeoplePlan, personVals, syncKeys, outVal } from './peopleSnap';
 import { type RowInsert, placeRows } from './rowInsert';
 import { tableRows, type TableRow } from './tableRows';
 import { type WVal, same, sideBy, noRoomTxt, nameCell } from './writeCells';
@@ -77,7 +77,7 @@ export function planPeopleWrite(
     if (!old) continue;
     const cur = personVals(p, b);
     // an empty value clears no cell, except ΔΝ, remarks (there «no» is empty) and IBAN/ΑΜΚΑ/ΑΦΜ (cleared on the card)
-    const diff = PEOPLE_SYNC.filter(
+    const diff = syncKeys(s).filter(
       (k) =>
         b.cols[k] != null &&
         cur[k] !== (old[k] || '') &&
@@ -210,7 +210,7 @@ export function planPeopleWrite(
   let k = 0;
   const put = (r: number, p: Person, aa: number | null) => {
     const cur = personVals(p, b);
-    for (const f of PEOPLE_SYNC)
+    for (const f of syncKeys(s))
       if (b.cols[f] != null && cur[f] !== '') plan.sets.push({ r, c: b.cols[f], v: outVal(f, cur, p, b) });
     if (b.cols.name != null) plan.sets.push({ r, c: b.cols.name, v: nameCell(p, b) });
     if (aa != null) plan.sets.push({ r, c: aaCol!, v: aa });

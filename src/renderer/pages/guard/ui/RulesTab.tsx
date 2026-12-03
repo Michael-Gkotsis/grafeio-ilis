@@ -10,13 +10,15 @@ import { GoLink } from '../../../shared/ui';
 import { strictOrderTxt } from '../../../../shared/rulesText';
 import { chg, KEY_NAME, opState, ppl } from '../model/rulesView';
 import type { RulesModel } from '../model/useRulesDialog';
+import { restZeroLabel, TwoPerDayRules } from '../../../features/two-per-day';
 import { DaysSelect } from './DaysSelect';
+import { LimitRules } from './LimitParts';
 import { TabLink } from './TabLink';
 
 type Ev = ChangeEvent<HTMLInputElement>;
 
 function restSection(d: RulesModel) {
-  const { r, set, rots, togRot } = d;
+  const { r, set, rots, togRot, st } = d;
   return (
     <section className="rl-grp">
       <h3>Ανάπαυση</h3>
@@ -30,7 +32,7 @@ function restSection(d: RulesModel) {
             value={r.restDays}
             onChange={(v: number) => set('restDays', v)}
             opts={[
-              [0, 'Χωρίς'],
+              [0, restZeroLabel(st)],
               [1, '1 ημέρα (όχι δύο μέρες στη σειρά)'],
               [2, '2 ημέρες'],
             ]}
@@ -75,6 +77,7 @@ function restSection(d: RulesModel) {
         Ισχύουν μαζί: όποιος ήταν σε ένα από τα νούμερα (θαλαμοφύλακας, οπλοφύλακας, σκοπός) δεν ξαναμπαίνει σε αυτό
         νωρίτερα.
       </span>
+      <TwoPerDayRules st={st} r={r} set={set} />
     </section>
   );
 }
@@ -267,17 +270,17 @@ function elseSection(d: RulesModel, onTab: (tab: string) => void, onFixed: () =>
         {item(
           'Μέρες χωρίς υπηρεσία',
           <span>
-            {ppl(info.off)} <GoLink view="people">Δυναμολόγιο</GoLink>
+            {ppl(info.off)} <GoLink view="people">Στρατιώτες</GoLink>
           </span>,
         )}
         {item(
           'Πόστα',
           <span>
-            {ppl(info.post)}, μόνο με το χέρι (ούτε Λ/Υ-Δ/Υ) <GoLink view="people">Δυναμολόγιο</GoLink>
+            {ppl(info.post)}, μόνο με το χέρι (ούτε Λ/Υ-Δ/Υ) <GoLink view="people">Στρατιώτες</GoLink>
           </span>,
         )}
         {item(
-          'Μόνιμοι Λ/Υ-Δ/Υ',
+          'Μόνιμα άτομα',
           <span>
             {info.fixed.length ? info.fixed.join(', ') + ' · μπαίνουν μόνοι τους' : 'κανένας'}{' '}
             <TabLink onGo={onFixed}>Όρισε</TabLink>
@@ -305,6 +308,7 @@ export function rulesTab(d: RulesModel, onTab: (tab: string) => void, onFixed: (
       <p className="note rl-now">Ισχύουν τώρα: {d.txt(d.r)}</p>
       {restSection(d)}
       {holidaySection(d)}
+      <LimitRules r={d.r} set={d.set} />
       {shareSection(d)}
       {elseSection(d, onTab, onFixed)}
     </div>

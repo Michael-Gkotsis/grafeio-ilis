@@ -6,8 +6,8 @@
 //   sections that return their rows in the order the one literal had them.
 // Covering test: test/unit.test.ts.
 import { hkOn, fullName, type AppState } from '../../../../shared/domain';
-import { HK_K, HK_A, seatMap, postsOf, type Hkai } from '../../../../shared/rules';
-import { hkRowsOf, rankTxt } from '../../../../shared/ranks';
+import { seatMap, postsOf, type Hkai } from '../../../../shared/rules';
+import { absKeysOf, hkColShortOf, hkRowsOf, kolKeysOf, rankTxt } from '../../../../shared/ranks';
 import { formText, hkHeadOf, hkRowLabel } from '../../../../shared/unit';
 import { hkDate, type ISODate } from '../../../../shared/dates';
 import {
@@ -21,6 +21,7 @@ import {
   type Line,
 } from '../../../../shared/hkaiText';
 import { hkOffText } from '../../../../shared/cadre';
+import { hkaiVeh } from '../../../../core/assets/vehicles';
 import { E, type Cell, type SheetModel } from './model';
 import { sigRows } from './sigRows';
 
@@ -28,9 +29,11 @@ import { sigRows } from './sigRows';
 function hkaiFrontCounts(s: AppState, h: Hkai, rows: (Cell | null)[][]) {
   const pv = hkOn(s.settings, 'prov') ? s.settings.hkai?.prov || {} : {};
   const pvOf = (list: string[]) => list.reduce((a, r) => a + (pv[r] || 0), 0);
+  const KK = kolKeysOf(s.settings.lists),
+    AA = absKeysOf(s.settings.lists);
   const line = (label: string, n: number, att: number, c: Record<string, number>, bold: boolean, prov = 0) => {
-    const k = HK_K.map(([x]) => c[x] || 0),
-      a = HK_A.map(([x]) => c[x] || 0);
+    const k = KK.map((x) => c[x] || 0),
+      a = AA.map((x) => c[x] || 0);
     const sk = k.reduce((p, q) => p + q, 0),
       sa = a.reduce((p, q) => p + q, 0);
     const st = bold ? 'b c bold' : 'b c';
@@ -77,8 +80,12 @@ function hkaiFrontCounts(s: AppState, h: Hkai, rows: (Cell | null)[][]) {
 
 // ΗΚΑΙ μπροστινό (δείγμα 15)
 export function hkaiFront(s: AppState, date: ISODate, h: Hkai): SheetModel {
-  const nK = HK_K.length,
-    nA = HK_A.length,
+  // the columns of the ΗΚΑΙ: the base ones, then the user's own at the end of their group (Michael 17/11)
+  const lists = s.settings.lists,
+    KK = kolKeysOf(lists),
+    AA = absKeysOf(lists);
+  const nK = KK.length,
+    nA = AA.length,
     W = 8 + nK + nA;
   const hd = hkHeadOf(s.settings);
   const rows: (Cell | null)[][] = [
@@ -107,9 +114,9 @@ export function hkaiFront(s: AppState, date: ISODate, h: Hkai): SheetModel {
     H('Τοπ.'),
     H('Προσκ.'),
     null,
-    ...HK_K.map((x) => H(x[1])),
+    ...KK.map((x) => H(hkColShortOf(x, lists))),
     null,
-    ...HK_A.map((x) => H(x[1])),
+    ...AA.map((x) => H(hkColShortOf(x, lists))),
     null,
     null,
     null,
@@ -129,7 +136,7 @@ export function hkaiFront(s: AppState, date: ISODate, h: Hkai): SheetModel {
       ],
     ]),
   );
-  return { cols: [132, 40, 34, 34, 34, ...HK_K.map(() => 32), 36, ...HK_A.map(() => 32), 36, 36, 40], rows };
+  return { cols: [132, 40, 34, 34, 34, ...KK.map(() => 32), 36, ...AA.map(() => 32), 36, 36, 40], rows };
 }
 /** What the sections of ΗΚΑΙ back share (computed once per sheet). */
 interface BackCtx {
@@ -228,7 +235,7 @@ export function hkaiBack(s: AppState, date: ISODate): SheetModel {
     reqs = hkaiReqLines(s, date);
   // ενότητες που η Ίλη έκλεισε: κενές, όπως στο έντυπο
   const grd = hkOn(s.settings, 'grd'),
-    v = hkOn(s.settings, 'veh') ? s.settings.hkai?.veh : undefined,
+    v = hkOn(s.settings, 'veh') ? hkaiVeh(s, date) : undefined,
     acc = hkOn(s.settings, 'acc');
   if (!grd) {
     night = 0;

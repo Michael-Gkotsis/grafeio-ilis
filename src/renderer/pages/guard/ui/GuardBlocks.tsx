@@ -13,6 +13,7 @@ import {
   lastResort,
   pickPeople,
   ruleBlock,
+  secondDuty,
   statusWarn,
 } from '../../../../shared/rules';
 import { live } from '../../../../shared/ranks';
@@ -49,7 +50,8 @@ function seats(G: Guard, ps: Post[]) {
                 ? capBlock(state, date, pid, x) ||
                   ruleBlock(state, date, pid, undefined, x.k) ||
                   lastResort(state.statuses, date, pid, x, state.settings.lists) ||
-                  statusWarn(state, date, pid)
+                  statusWarn(state, date, pid) ||
+                  secondDuty(state, date, pid, x.k)
                 : null
             }
             why={pid ? why[x.k] || '' : ''}
@@ -101,7 +103,7 @@ function section(G: Guard, b: BlockDef) {
       {open && (
         <>
           {seats(G, ps)}
-          {b.id === 'ly' && <FixedLine onEdit={() => setFixedOpen(true)} />}
+          {b.who !== 'cadre' && <FixedLine posts={ps} ly={b.id === 'ly'} onEdit={() => setFixedOpen(b.id)} />}
         </>
       )}
     </section>

@@ -14,13 +14,15 @@ import { formList } from './sourcesView';
 /**
  * Everything `FormsCard` reads and calls.
  * @returns the store `state` and `boot`, the bindings `forms`, `printFile`, the open template dialog `dlg` with
- *   `setDlg`, and the actions `save`, `pickTpl`, `editTpl`, `pickDir` and `saveTemplate` (the dialog's save)
+ *   `setDlg`, the open mapping screen `mapDlg` with `setMapDlg`, the open list mapping `listDlg` with `setListDlg` (#371), and the actions `save`, `pickTpl`, `editTpl`, `pickDir` and `saveTemplate` (the dialog's save)
  */
 export function useForms() {
   const { state, boot, refresh } = useStore();
   const toast = useToast();
   const printFile = usePrintFile();
   const [dlg, setDlg] = useState<{ form: FormKind; info: FormInfo } | null>(null);
+  const [mapDlg, setMapDlg] = useState<{ form: FormKind; file?: string; sheet?: string } | null>(null);
+  const [listDlg, setListDlg] = useState<{ form: FormKind; file?: string; sheet?: string } | null>(null);
   const forms = state.settings.forms || {};
   const save = async (f: FormKind, b: FormBinding | null, text: string) => {
     const r = await window.api.formSave(f, b);
@@ -53,8 +55,12 @@ export function useForms() {
     const d = await window.api.formDir(f);
     if (d) await save(f, { ...(forms[f] || {}), dir: d }, 'Το έντυπο θα βγαίνει στο ' + d);
   };
+  // a unit's own ΗΚΑΙ/ΗΚΑΛ the engine did not understand fully: the mapping screen opens by itself after the save
   const saveTemplate = async (form: FormKind, b: FormBinding) => {
-    if (await save(form, b, formSaveText(formList(state.settings).find((x) => x[0] === form)![1], b))) setDlg(null);
+    if (!(await save(form, b, formSaveText(formList(state.settings).find((x) => x[0] === form)![1], b)))) return;
+    const a = dlg?.info.adapt;
+    setDlg(null);
+    if (form === 'hkai' && b.file && a && a.needs && !a.saved) setMapDlg({ form, file: b.file, sheet: b.sheet });
   };
-  return { state, boot, forms, printFile, dlg, setDlg, save, pickTpl, editTpl, pickDir, saveTemplate };
+  return { state, boot, forms, printFile, dlg, setDlg, mapDlg, setMapDlg, listDlg, setListDlg, save, pickTpl, editTpl, pickDir, saveTemplate };
 }

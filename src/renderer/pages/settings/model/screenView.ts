@@ -21,11 +21,11 @@ export interface SetGroup {
  * @decision Michael 12/11: «Ρυθμίσεις σε 7 ομάδες»: the route keeps `tab` = a section key, the group is derived.
  */
 export const SET_GROUPS: SetGroup[] = [
-  { key: 'me', label: 'Η μονάδα μου', sections: ['unit', 'brand', 'rooms', 'esso'] },
-  { key: 'duty', label: 'Υπηρεσίες', sections: ['duty'] },
+  { key: 'me', label: 'Η μονάδα μου', sections: ['unit', 'heads', 'brand', 'rooms', 'esso'] },
+  { key: 'duty', label: 'Υπηρεσίες', sections: ['duty', 'cadreDuty'] },
   { key: 'outs', label: 'Έξοδοι και ΗΚΑΙ', sections: ['hkrows'] },
-  { key: 'lists', label: 'Λίστες και κωδικοί', sections: ['lists'] },
-  { key: 'files', label: 'Αρχεία Excel', sections: ['import', 'files', 'templates', 'excel'] },
+  { key: 'lists', label: 'Λίστες και κωδικοί', sections: ['lists', 'assets'] },
+  { key: 'files', label: 'Αρχεία Excel', sections: ['import', 'files', 'names', 'templates', 'excel'] },
   { key: 'paper', label: 'Χαρτιά: υπογραφές και θέσεις', sections: ['sigs'] },
   { key: 'pc', label: 'Αυτό το PC', sections: ['look', 'clock', 'backup', 'update'] },
 ];
@@ -36,14 +36,18 @@ export const HOME_SECTION = 'home';
 const SECTION_LABELS: Record<string, string> = {
   [HOME_SECTION]: 'Όλες οι ρυθμίσεις',
   unit: 'Μονάδα και έντυπα',
+  heads: 'Επικεφαλίδες εγγράφων',
   brand: 'Τίτλος και λογότυπο',
   rooms: 'Θάλαμοι και ουλαμοί',
   esso: 'ΕΣΣΟ',
   duty: 'Υπηρεσίες και αργίες',
+  cadreDuty: 'Υπηρεσίες στελεχών',
   hkrows: 'Γραμμές και ονόματα ΗΚΑΙ',
   lists: 'Λίστες',
+  assets: 'Μητρώο οπλισμού',
   import: 'Εισαγωγή Δυναμολογίου',
   files: 'Αρχεία Excel',
+  names: 'Ονόματα αρχείων',
   templates: 'Πρότυπα εφαρμογής',
   excel: 'Γράμματα Excel',
   sigs: 'Υπογραφές',
@@ -83,7 +87,7 @@ const GROUP_SUMMARIES: Record<string, string> = {
   duty: 'Έντυπα υπηρεσιών (ΣΒΕΝ/ΣΠΕΝ), θέσεις και ώρες, κανόνες και σειρά, μόνιμοι Λ/Υ-Δ/Υ, Σ.Ι., αργίες',
   outs: 'Ώρες εξόδου ανά μέρα, θάλαμοι ΣΚ, ώρα ΗΚΑΙ, ενότητες και γραμμές ΗΚΑΙ, μορφή Εξοδούχων',
   lists: 'Βαθμοί, Ο/Σ, είδη άδειας και ιατρικών (κείμενο στην ΗΚΑΙ, μόνο σημείωση), κωδικοί ημερολογίου',
-  files: 'Εισαγωγή Δυναμολογίου, ποια Excel κρατά ενημερωμένα, φάκελοι, templates, γράμματα Excel',
+  files: 'Εισαγωγή Δυναμολογίου, ποια Excel κρατά ενημερωμένα, φάκελοι, ονόματα αρχείων, templates, γράμματα Excel',
   paper: 'Ποιος υπογράφει κάθε χαρτί, πού μπαίνουν στη σελίδα, πρότυπο Word Ημερήσιας Διαταγής',
   pc: 'Εμφάνιση, μέγεθος, μενού, ώρα και ζώνη ώρας, αντίγραφα ασφαλείας, ενημερώσεις, διάγνωση',
 };
@@ -91,8 +95,12 @@ const GROUP_SUMMARIES: Record<string, string> = {
 /** @returns the one-line text of a group card (empty for an unknown key); the count is `groupCount` in settingsIndex */
 export const groupSummary = (group: string): string => GROUP_SUMMARIES[group] ?? '';
 
-/** @returns the label of a section key (empty for an unknown key) */
-export const sectionLabel = (section: string): string => SECTION_LABELS[section] ?? '';
+/**
+ * @returns the label of a section key (empty for an unknown key); in unit mode «ΕΣΣΟ» reads «ΕΣΣΟ και κινήσεις»
+ * @decision Michael 13/11: in unit mode the ΕΣΣΟ section also holds the moves of strength.
+ */
+export const sectionLabel = (section: string, unit = false): string =>
+  unit && section === 'esso' ? 'ΕΣΣΟ και κινήσεις' : (SECTION_LABELS[section] ?? '');
 
 /**
  * @param section - a section key as `sectionOf` returns it

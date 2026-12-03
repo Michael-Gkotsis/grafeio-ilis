@@ -1,73 +1,77 @@
-// The dialog «Μόνιμοι Λ/Υ και Δ/Υ»: pick the two people who are placed every day outside the fair order.
-// Purpose: `FixedDialog`, saves with `setSettings` (`fixed`).
-// Does NOT: place anybody (the autofill does, with these two first).
-// Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); the command and its text
-//   are unchanged.
-// Covering test: test/screens-main.test.ts, test/screens-dialogs-coverage.test.ts.
+// The dialog «Μόνιμο άτομο: <service>»: one permanent person per post, placed every day outside the fair order.
+// Purpose: `FixedDialog`, saves with `setSettings` (`fixed`, by post key).
+// Does NOT: place anybody (the autofill does, with the permanent people first).
+// Owner layer: renderer/pages/guard. Why: moved from screens/guardFixed.ts (port of main #393) with the screen (Phase 6);
+//   the command and its text are unchanged.
+// Covering test: test/fixed-seat.test.ts, test/screens-dialogs.test.ts.
 import { useState } from 'react';
-import { shortName, type Person } from '../../../../shared/domain';
-import { personMap } from '../../../../shared/rules';
+import { blocksOf, shortName, type Person, type Post } from '../../../../shared/domain';
+import { personMap, postsOf } from '../../../../shared/rules';
 import { PersonPicker, RkName } from '../../../entities/person';
 import { useStore } from '../../../shared/model';
 import { Button, Dialog, useToast } from '../../../shared/ui';
 
-/** Props of {@link FixedDialog}. */
+/** Props of {@link FixedDialog}: `block` is the id of the service. */
 export interface FixedDialogProps {
   onClose: () => void;
+  block: string;
 }
 
-type Fixed = { ly?: number; dy?: number };
+type Fixed = Record<string, number | undefined>;
 
 /** The dialog. */
-export function FixedDialog({ onClose }: FixedDialogProps) {
+export function FixedDialog({ onClose, block }: FixedDialogProps) {
   const { state, run } = useStore();
   const toast = useToast();
   const pm = personMap(state.people);
+  const b = blocksOf(state.settings).find((x) => x.id === block);
+  const ps = postsOf(state.settings).filter((x) => x.block === block);
   const [f, setF] = useState<Fixed>({ ...(state.settings.fixed || {}) });
-  const row = (k: 'ly' | 'dy', label: string) => (
-    <div className="field">
-      <label className="field__label" htmlFor={'fx-' + k}>
-        {label}
+  const taken = (k: string, id: number) => Object.entries(f).some(([q, v]) => q !== k && v === id);
+  const row = (x: Post) => (
+    <div className="field" key={x.k}>
+      <label className="field__label" htmlFor={'fx-' + x.k}>
+        {x.label}
       </label>
-      {f[k] && pm.get(f[k]!) ? (
+      {f[x.k] && pm.get(f[x.k]!) ? (
         <div className="fixedline">
           <b>
-            <RkName p={pm.get(f[k]!)!} />
+            <RkName p={pm.get(f[x.k]!)!} />
           </b>
-          <Button size="sm" variant="ghost" onClick={() => setF({ ...f, [k]: undefined })}>
+          <Button size="sm" variant="ghost" onClick={() => setF({ ...f, [x.k]: undefined })}>
             Κανένας
           </Button>
         </div>
       ) : (
         <PersonPicker
-          id={'fx-' + k}
+          id={'fx-' + x.k}
           value={null}
-          onChange={(id: number) => setF({ ...f, [k]: id })}
-          unavailable={(p: Person) =>
-            !p.active ? 'Εκτός δύναμης' : p.id === f[k === 'ly' ? 'dy' : 'ly'] ? 'Ήδη μόνιμος' : null
-          }
+          onChange={(id: number) => setF({ ...f, [x.k]: id })}
+          unavailable={(p: Person) => (!p.active ? 'Εκτός δύναμης' : taken(x.k, p.id) ? 'Ήδη μόνιμος αλλού' : null)}
         />
       )}
     </div>
   );
   const save = async () => {
-    const fixed: Fixed = {};
-    if (f.ly) fixed.ly = f.ly;
-    if (f.dy) fixed.dy = f.dy;
+    const fixed: Record<string, number> = {};
+    for (const [k, v] of Object.entries(f)) if (v) fixed[k] = v;
+    const name = (k: string) => postsOf(state.settings).find((x) => x.k === k)?.label || k;
     const txt =
-      'μόνιμος Λ/Υ ' +
-      (fixed.ly ? shortName(pm.get(fixed.ly)!) : 'κανένας') +
-      ', Δ/Υ ' +
-      (fixed.dy ? shortName(pm.get(fixed.dy)!) : 'κανένας');
+      'μόνιμα άτομα: ' +
+      (Object.keys(fixed).length
+        ? Object.entries(fixed)
+            .map(([k, v]) => name(k) + ' ' + (pm.get(v) ? shortName(pm.get(v)!) : ''))
+            .join(', ')
+        : 'κανένα');
     if (await run({ t: 'setSettings', settings: { fixed }, text: txt }, false)) {
       onClose();
-      toast({ text: 'Αποθηκεύτηκε: ' + txt + '. Μπαίνουν μόνοι τους με την αυτόματη συμπλήρωση.' });
+      toast({ text: 'Αποθηκεύτηκε: ' + txt + '. Μπαίνουν μόνα τους με την αυτόματη συμπλήρωση.' });
     }
   };
   return (
     <Dialog
-      title="Μόνιμοι Λ/Υ και Δ/Υ"
-      description="Μπαίνουν μόνοι τους κάθε μέρα και δεν μπαίνουν στη σειρά για άλλες υπηρεσίες. Αν λείπει κάποιος, η θέση γεμίζει με τη σειρά. Για μία μέρα, άλλαξέ τον με «Αλλαγή» στη θέση."
+      title={'Μόνιμο άτομο: ' + (b?.name || '')}
+      description="Μπαίνει μόνο του κάθε μέρα στη θέση και δεν μπαίνει στη σειρά για άλλες υπηρεσίες. Αν λείπει, η θέση γεμίζει με τη σειρά. Για μία μέρα, άλλαξέ τον με «Αλλαγή» στη θέση."
       onClose={onClose}
       footer={
         <>
@@ -78,8 +82,7 @@ export function FixedDialog({ onClose }: FixedDialogProps) {
         </>
       }
     >
-      {row('ly', 'Λ/Υ')}
-      {row('dy', 'Δ/Υ')}
+      {ps.map(row)}
     </Dialog>
   );
 }

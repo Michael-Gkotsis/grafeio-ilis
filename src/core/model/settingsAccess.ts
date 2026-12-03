@@ -42,18 +42,27 @@ export const blocksOf = (settings: Settings, phase: Phase = settings.phase): Blo
 /** Which built-in form it is written with (ΣΒΕΝ or ΣΠΕΝ): for the template, the cells, the signatures. */
 export const phaseBase = (st: Settings, ph: Phase = st.phase): BasePhase =>
   ph === 'spen' ? 'spen' : ownPhase(st, ph)?.base || 'sven';
+// @decision Michael 13/11: in unit mode the duty form is called «ΦΡΟΥΡΑ» (the ΣΠΕΝ one, no ΣΒΕΝ/ΣΠΕΝ); ΣΒΕΝ stays only
+// if it is already the active form.
+const UNIT_FROURA = 'ΦΡΟΥΡΑ';
 /** Screen and file name of a duty form. */
 export const phaseName = (st: Settings, ph: Phase = st.phase): string =>
-  ph === 'sven' || ph === 'spen' ? PHASE_NAME[ph] : ownPhase(st, ph)?.name || PHASE_NAME.sven;
-/** All duty forms in order: ΣΒΕΝ, ΣΠΕΝ, the user's own. */
+  ph === 'sven' || ph === 'spen'
+    ? st.mode === 'unit' && ph === 'spen'
+      ? UNIT_FROURA
+      : PHASE_NAME[ph]
+    : ownPhase(st, ph)?.name || PHASE_NAME.sven;
+/** All duty forms in order: ΣΒΕΝ (not in unit mode unless active), ΣΠΕΝ, the user's own. */
 export const phaseList = (st: Settings): { id: Phase; name: string; base: BasePhase; custom: boolean }[] => [
-  { id: 'sven', name: PHASE_NAME.sven, base: 'sven' as BasePhase, custom: false },
-  { id: 'spen', name: PHASE_NAME.spen, base: 'spen' as BasePhase, custom: false },
+  ...(st.mode === 'unit' && st.phase !== 'sven'
+    ? []
+    : [{ id: 'sven' as Phase, name: PHASE_NAME.sven, base: 'sven' as BasePhase, custom: false }]),
+  { id: 'spen', name: phaseName(st, 'spen'), base: 'spen' as BasePhase, custom: false },
   ...(st.phases || []).map((x) => ({ id: x.id, name: x.name, base: x.base, custom: true })),
 ];
-/** Start of the Excel file name: «ΦΡΟΥΡΑ », «ΦΡΟΥΡΑ ΣΠΕΝ », «ΦΡΟΥΡΑ ΑΣΚΗΣΗ ». */
+/** Start of the Excel file name: «ΦΡΟΥΡΑ », «ΦΡΟΥΡΑ ΣΠΕΝ », «ΦΡΟΥΡΑ ΑΣΚΗΣΗ »; unit mode: plain «ΦΡΟΥΡΑ », never twice. */
 export const frouraFile = (st: Settings, ph: Phase = st.phase || 'sven') =>
-  'ΦΡΟΥΡΑ ' + (ph === 'sven' ? '' : phaseName(st, ph) + ' ');
+  'ΦΡΟΥΡΑ ' + (ph === 'sven' || (st.mode === 'unit' && ph === 'spen') ? '' : phaseName(st, ph) + ' ');
 /** The duties of every form (ΣΒΕΝ, ΣΠΕΝ, own), for whatever looks at all forms together (codes, history, columns). */
 export const phaseBlocks = (st: Settings): [Phase, BlockDef[]][] => [
   ['sven', st.blocks || []],

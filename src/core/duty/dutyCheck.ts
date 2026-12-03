@@ -9,14 +9,18 @@
 //   home.
 // Covering tests: test/rules.test.ts, test/rules-fixes.test.ts, test/rules-options.test.ts, test/duty-fuzz.test.ts.
 import { addDays, dm, type ISODate, parseD } from '../lib/dates';
+import { cadreOnlyOf } from './cadreOnly';
+import { seatBlock } from './cadreSeat';
 import { dutyIndexOf, monthBlock, seatlessOn } from './dutyIndex';
+import { limitBlock } from './dutyLimit';
 import { holName, isHol } from './holidays';
 import { cadreOf, isEpop } from './indexes';
 import { dutyBlock } from './leaveHours';
-import { isFixed, postBy, postOf } from './posts';
+import { isFixed, postBy, postOf, postsOn } from './posts';
 import { outMinOn } from './presence';
 import { statusesFrom, statusesOf, untilTxt } from './statuses';
 import { capBlock } from './whoDoes';
+import { twoAllowedNow, twoFits, twoGapMin, twoMode } from './twoPerDay';
 import { postTxt } from '../model/blocks';
 import { KIND_NAME } from '../model/duty';
 import { DEFAULT_NUM_ROTS, type Rules } from '../model/dutyRules';
@@ -34,15 +38,25 @@ export function ruleBlock(
   idx?: Map<number, Set<ISODate>>,
   k?: string | null,
 ): string | null {
-  const r = s.rules;
+  // @decision Michael 24/11: a «Μόνο στελέχη» post takes a soldier only with a reason (by hand)
+  if (pid > 0 && k && cadreOnlyOf(s.settings).has(k)) return 'Υπηρεσία μόνο για στελέχη';
   const lim = monthBlock(s, date, pid, idx);
   if (lim) return lim;
   const c = pid < 0 ? cadreOf(s, pid) : undefined;
+  const rb = c && seatBlock(s, c, date); // a cadre member: the same «cannot» as the cadre schedule (dutyEligible.ts)
+  if (rb) return rb;
   // plain cadre by hand: only the status; ΕΠΟΠ/ΟΒΑ (and whoever has a limit, #125) keep their rules
   if (c && !c.monthMax && !isEpop(c, s.settings.lists)) return null;
   if (isFixed(s, pid, k)) return null;
   const ds = (idx || dutyIndexOf(s)).get(pid);
-  if (!ds) return null;
+  const rest = ds && restBlock(s, date, pid, k, ds);
+  // the limit of duties (Michael 24/11) comes last, so the other reasons show first; also for someone without any duty
+  return rest || limitBlock(s, date, pid, idx);
+}
+
+/** Rest after a duty, holiday after holiday and the same number again, for a person who has duties (`ds`). */
+function restBlock(s: AppState, date: ISODate, pid: number, k: string | null | undefined, ds: Set<ISODate>) {
+  const r = s.rules;
   for (let i = 1; i <= r.restDays; i++)
     for (const d of [addDays(date, -i), addDays(date, i)]) if (ds.has(d)) return 'Υπηρεσία ' + dm(d) + ' (ανάπαυση)';
   // from 2 days: a Friday holiday and a Sunday are two holidays in a row (1 day is already rest)
@@ -74,11 +88,23 @@ function numBlock(s: AppState, date: ISODate, pid: number, k: string, ds: Set<IS
 
 /**
  * Already in another post that day (or a duty without a post from Excel), whatever the other reasons; `k`: the post
- * being judged (it does not count).
+ * being judged (it does not count). Unit mode: a 2nd duty is fine without overlap and with the gap (twoPerDay.ts).
  */
 export function alreadyOn(s: AppState, date: ISODate, pid: number, k: string | null): string | null {
-  const o = postOf(s, date, pid, k || undefined);
-  if (o) return 'Ήδη ' + postTxt(o);
+  if (twoMode(s) !== 'never' && twoAllowedNow()) {
+    const me = k ? postBy(s, k) : undefined;
+    const gap = twoGapMin(s.rules);
+    const clash = postsOn(s, date, pid, k || undefined).find((o) => !me || !twoFits(me, o, gap));
+    if (clash)
+      return (
+        'Ήδη ' +
+        postTxt(clash) +
+        (me ? ' (ώρες που πέφτουν μαζί ή κενό κάτω από ' + (s.rules.twoGap ?? 2) + ' ώρες)' : '')
+      );
+  } else {
+    const o = postOf(s, date, pid, k || undefined);
+    if (o) return 'Ήδη ' + postTxt(o);
+  }
   const sl = seatlessOn(s, date, pid);
   return sl ? 'Ήδη ' + KIND_NAME[sl.kind].toLowerCase() + ' χωρίς θέση (από Excel)' : null;
 }

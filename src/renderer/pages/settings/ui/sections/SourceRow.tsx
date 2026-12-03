@@ -32,6 +32,8 @@ export interface SourceRowProps {
   host: boolean;
   onPick: () => void;
   onEdit: () => void;
+  onDutyMap?: () => void; // duty check only: «Αντιστοίχιση…» of the codes of the unit
+  onRosterMap?: () => void; // personnel only: «Αντιστοίχιση…» of the roster of another unit
   onRead: () => void;
   onWrite: () => void;
   onNew: () => void;
@@ -124,9 +126,48 @@ function noFileButtons({ kind, busy, host, onPick, onNew }: SourceRowProps) {
   );
 }
 
+/** The two extra buttons of the duty check: «Νέος μήνας» (when the sheet is of an earlier month) and «Αντιστοίχιση…» of the codes. */
+function dutyButtons(s: SourceStatus | undefined, today: string, onNew: () => void, onDutyMap?: () => void) {
+  return (
+    <>
+      {s?.month && s.month < today.slice(0, 7) && (
+        <Button
+          size="sm"
+          data-tip="Νέο φύλλο για τον τρέχοντα μήνα στο ίδιο αρχείο, με όλους τους ενεργούς, τους μετρητές και τις ΣΚ/αργίες· οι προηγούμενοι μήνες μένουν όπως είναι"
+          onClick={onNew}
+        >
+          Νέος μήνας
+        </Button>
+      )}
+      <Button
+        size="sm"
+        variant={s?.dutyNeeds ? 'default' : 'outline'}
+        data-tip="Το αρχείο σου έχει δικούς του κωδικούς ή άλλες στήλες; Δείξε τι σημαίνει ο κάθε κωδικός και ποιες είναι οι στήλες"
+        onClick={onDutyMap}
+      >
+        Αντιστοίχιση…{s?.dutyNeeds ? ' (' + s.dutyNeeds + ')' : ''}
+      </Button>
+    </>
+  );
+}
+
+/** «Αντιστοίχιση…» of the personnel: highlighted when the file has cadre, ranks or ΙΛΗ the app's own reader does not know. */
+function rosterButton(s: SourceStatus | undefined, b: SourceBinding, onRosterMap?: () => void) {
+  return (
+    <Button
+      size="sm"
+      variant={s?.rosterNeeds || b.own ? 'default' : 'outline'}
+      data-tip="Το Δυναμολόγιό σου έχει στελέχη μέσα στη λίστα, δικούς του βαθμούς, ΙΛΗ ή ΚΑΤΑΣΤΑΣΗ; Δείξε τι είναι το κάθε φύλλο, στήλη και λέξη"
+      onClick={onRosterMap}
+    >
+      Αντιστοίχιση…
+    </Button>
+  );
+}
+
 /** The buttons of a kind with a file: read, write, edit columns, change file, open, print and remove. */
 function fileButtons(
-  { kind, onPick, onEdit, onRead, onWrite, onNew, onRemove }: SourceRowProps,
+  { kind, onPick, onEdit, onDutyMap, onRosterMap, onRead, onWrite, onNew, onRemove }: SourceRowProps,
   b: SourceBinding,
   s: SourceStatus | undefined,
   today: string,
@@ -158,15 +199,8 @@ function fileButtons(
           Ενημέρωση Excel
         </Button>
       )}
-      {kind === 'duties' && s?.month && s.month < today.slice(0, 7) && (
-        <Button
-          size="sm"
-          data-tip="Νέο φύλλο για τον τρέχοντα μήνα στο ίδιο αρχείο, με όλους τους ενεργούς, τους μετρητές και τις ΣΚ/αργίες· οι προηγούμενοι μήνες μένουν όπως είναι"
-          onClick={onNew}
-        >
-          Νέος μήνας
-        </Button>
-      )}
+      {kind === 'duties' && dutyButtons(s, today, onNew, onDutyMap)}
+      {kind === 'people' && rosterButton(s, b, onRosterMap)}
       <Button size="sm" variant="ghost" onClick={onEdit}>
         Στήλες…
       </Button>

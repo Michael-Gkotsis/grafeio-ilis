@@ -3,13 +3,15 @@
 //   «Ποιος κάνει τι» person; plus what is read from the state for that day (seats, blocks, empty seats).
 // Does NOT: place anybody (model/useGuardActions.ts) or draw (ui/).
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); hook order is unchanged
-//   (store, toast, nav, media, export, busy, tab, rules, Ctrl+K effect, who).
+//   (store, toast, nav, media, export, busy, header pickers, tab, rules, fill rooms, Ctrl+K effect, who).
 // Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts.
 import { useEffect, useState } from 'react';
 import { blocksOf } from '../../../../shared/domain';
 import { postsOf, seatMap } from '../../../../shared/rules';
 import { useExport, useExportBusy, useNav, useStore } from '../../../shared/model';
 import { useMedia, useToast } from '../../../shared/ui';
+import { useHeadPick } from '../../../entities/doc-head';
+import { useFillRooms } from '../../../features/fill-rooms';
 
 /**
  * Store, navigation, the day and the small state of the screen.
@@ -24,10 +26,15 @@ export function useGuardBase() {
   const mobile = useMedia('(max-width: 767px)');
   const ex = useExport();
   const xb = useExportBusy();
+  // The header picker of each export (Επικεφαλίδες εγγράφων): the day's ΦΡΟΥΡΑ, the weekend ΦΡΟΥΡΑ and the weekend outs.
+  const hpF = useHeadPick('froura');
+  const hpPf = useHeadPick('froura');
+  const hpPo = useHeadPick('outs');
   const date = nav.params.guardDate || tomorrow;
   const setDate = (d: string) => nav.set({ guardDate: d });
   const [tab, setTab] = useState('posts');
   const [rules, setRules] = useState(false);
+  const fr = useFillRooms();
   // From Ctrl+K: opens a tab straight away, or the rules.
   useEffect(() => {
     const o = nav.params.gopen;
@@ -60,12 +67,16 @@ export function useGuardBase() {
     mobile,
     ex,
     xb,
+    hpF,
+    hpPf,
+    hpPo,
     date,
     setDate,
     tab,
     setTab,
     rules,
     setRules,
+    fr,
     who,
     setProf,
     g,
