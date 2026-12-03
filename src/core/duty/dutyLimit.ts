@@ -94,9 +94,11 @@ export function withoutLimit<T>(run: () => T): T {
 export function limitBlock(s: AppState, date: ISODate, pid: number, idx?: Map<number, Set<ISODate>>): string | null {
   if (pid <= 0 || limitScope.off) return null;
   const p = personMap(s.people).get(pid);
-  if (!p || limited(p, s.settings.lists)) return null;
+  if (!p) return null;
+  // the cheap test first (is there a limit), then the costly one (ΕΠΟΠ / cadre): without a limit the fill does not
+  // pay for the second (check 25/11)
   const lim = dutyLimitOf(s.rules, p);
-  if (!lim) return null;
+  if (!lim || limited(p, s.settings.lists)) return null;
   const gate = limitScope.gate;
   const n = (gate?.date === date ? gate.n.get(pid) : undefined) ?? dutyCount(s, date, pid, lim.per, idx);
   return n >= lim.max ? 'Πάνω από το όριο: θα είναι η ' + (n + 1) + 'ή υπηρεσία του (όριο ' + lim.max + ')' : null;
