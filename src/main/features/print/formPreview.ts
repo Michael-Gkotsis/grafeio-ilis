@@ -39,6 +39,8 @@ const MAX_PAGES = 8;
  * @param sheets the sheets asked for; without them, the remembered ones, else all visible sheets
  * @param fix the form has «Σταθερό μέγεθος γραμμάτων» (@decision Michael 4/11): «Όσες χρειάζονται» pages with the
  *   Excel's own letter size, over whatever was saved
+ * @param rep the file is a form of «Έντυπα» (@decision Michael 25/11): the window starts with «Όσες χρειάζονται»;
+ *   what is saved for the form still wins
  */
 export async function printSetup(
   book: Book,
@@ -46,10 +48,12 @@ export async function printSetup(
   saved: Partial<PrintOpts> | undefined,
   sheets?: string[],
   fix?: boolean,
+  rep?: boolean,
 ) {
   const key = printKey(fileName);
   const visible = book.sheets.filter((x) => !x.hidden).map((x) => x.name);
   let base = printDefaults(key, sheets && sheets.length ? sheets : visible);
+  if (rep) base = { ...base, pages: 'auto' };
   const opts = cleanOpts({ ...(saved || {}), breaks: undefined }, base);
   if (fix) {
     const sz = await sheetFontSize(book, (sheets && sheets[0]) || visible[0] || '');
@@ -86,4 +90,24 @@ export async function previewOf(out: Produced, saved?: Partial<PrintOpts>, sheet
   // the empty seats are marked on the sheet of the ΦΡΟΥΡΑ that the export filled
   const marks = out.empty && sheets.length === 1 ? out.empty : [];
   return { css: doc.css, sheets, warnings: out.warnings || [], marks, ms: Date.now() - t0 };
+}
+
+/**
+ * The first page of a report as it will be printed: the same layout as the «Εκτύπωση» window (@decision Michael 25/11):
+ * «Όσες χρειάζονται» unless the form has other saved settings.
+ * @param saved the saved print settings of the form (the worker has no `meta.json`: the caller reads them)
+ * @param fix the form has «Σταθερό μέγεθος γραμμάτων»
+ * @param pages how many pages to render
+ */
+export async function renderReportPage(
+  data: Buffer | Uint8Array,
+  file: string,
+  sheet: string,
+  saved: Partial<PrintOpts> | undefined,
+  fix: boolean,
+  pages: number,
+) {
+  const book = await openBook(data);
+  const su = await printSetup(book, file, saved, [sheet], fix, true);
+  return renderOpen(book, { file, sheets: [sheet], layout: su.opts, refs: true, maxPages: pages });
 }

@@ -57,7 +57,7 @@
     "src/main/shared/excel/xlsx/merge.ts::mergeSheets": 103,
     "src/main/shared/excel/xlsx/workbook.ts::fitSheet": 244,
     "src/main/shared/forms/froura.ts::fillFroura": 227,
-    "src/main/shared/forms/hkai.ts::fillHkai": 161,
+    "src/main/shared/forms/hkai.ts::fillHkai": 158,
     "src/main/shared/forms/outs.ts::fillOuts": 135,
     "src/main/shared/forms/outsAll.ts::fillOutsAll": 90,
     "src/main/shared/forms/outsAllLines.ts::allLines": 109,

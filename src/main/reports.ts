@@ -8,7 +8,8 @@ import { TemplateError, unitWords } from './exports';
 import { signReport } from './shared/forms/reportHead';
 import type { LayoutSheet } from '../shared/layout';
 import { SIG_TAG } from './sigs';
-import { renderBook } from './print';
+import { renderBook, type PrintOpts } from './print';
+import { renderReportPage } from './features/print/formPreview';
 import { cutSample, type PvCount } from '../shared/repPage';
 import { normGreek, upper } from '../shared/text';
 import {
@@ -1446,8 +1447,7 @@ export async function buildTemplate(
   };
 }
 
-// Προεπισκόπηση: η πρώτη σελίδα όπως θα τυπωθεί, με τα κελιά σημαδεμένα (data-a) για να διαλέγεις με κλικ
-// sample (σελίδα δημιουργίας): πόσες γραμμές δείχνει κάθε πίνακας (0: όλοι)· τότε το αποτέλεσμα έχει και counts. Χωρίς sample: οι πρώτοι 120 του 1ου πίνακα, όπως πριν.
+// Preview: the first page as it will be printed, cells marked (data-a) to pick with a click. sample (creation page): rows per table (0: all), then the result has counts; without it: the first 120 of the 1st table. saved: the print settings of the form
 export async function previewReport(
   tpl: Buffer | Uint8Array,
   s: AppState,
@@ -1455,13 +1455,13 @@ export async function previewReport(
   ids: (number | string)[],
   d: ISODate,
   pages = 1,
-  sample?: number,
+  sample?: number, saved?: Partial<PrintOpts>,
 ): Promise<{ html: string; css: string; pages: number; counts?: PvCount[]; error?: string }> {
   const out =
     sample == null
       ? await fillReport(tpl, s, r, ids.slice(0, 120), d)
       : await fillReport(tpl, s, r, ids, d, {}, { sample });
-  const doc = await renderBook(out.data, { file: out.name, sheets: [out.sheets[0]], refs: true, maxPages: pages });
+  const doc = await renderReportPage(out.data, out.name, out.sheets[0], saved, !!r.fixsz, pages);
   const sh = doc.sheets[0];
   return {
     html: sh ? sh.html : '',
