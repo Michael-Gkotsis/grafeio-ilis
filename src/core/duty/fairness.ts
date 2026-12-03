@@ -12,6 +12,7 @@ import { dutyType } from './capability';
 import { NO_LOG } from './dutyIndex';
 import { baseTotal, type DutyStat, dutyStats, statOf } from './dutyStats';
 import { dutyPool, personMap } from './indexes';
+import { type FillPlan, planAdj } from './monthPlan';
 import { postsOf } from './posts';
 import { statusesOf } from './statuses';
 import type { Post } from '../model/duty';
@@ -197,9 +198,16 @@ function availDays(s: AppState, pid: number, from: ISODate, date: ISODate): numb
  * 1/11). The order «oldest last duty» leaves the ones who had a leave or a status behind in the total: `adj` = days of
  * the post x (total - due), as +-2, added to the last duty. Whoever did fewer than are due enters earlier, whoever did
  * more later. `L` = the people in the order per post (how many days each one waits).
+ * With a plan of the month (`planFor`) the look-ahead correction is added too (`planAdj`); only the order changes, no rule.
  * @decision Michael 1/11: the correction «how many are due».
+ * @decision Michael 3/12: look-ahead in the month, «ίδιος αριθμός για όλους» (main #508, #522).
  */
-export function fairMap(s: AppState, people: Person[], date: ISODate): Map<number, Fair & { pid: number }> {
+export function fairMap(
+  s: AppState,
+  people: Person[],
+  date: ISODate,
+  plan?: FillPlan | null,
+): Map<number, Fair & { pid: number }> {
   const fair = new Map(people.map((p) => [p.id, { ...fairOf(s, p.id, date), pid: p.id }]));
   if (!fair.size) return fair;
   let start = date;
@@ -225,6 +233,7 @@ export function fairMap(s: AppState, people: Person[], date: ISODate): Map<numbe
     f.share = r * av.get(f.pid)!;
     f.adj = L * Math.max(-2, Math.min(2, f.total - f.share));
   }
+  if (plan) planAdj(s, fair, date, plan, L);
   return fair;
 }
 

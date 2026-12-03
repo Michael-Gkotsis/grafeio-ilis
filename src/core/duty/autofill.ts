@@ -17,6 +17,7 @@ import { fairMap } from './fairness';
 import { isHol } from './holidays';
 import { activePeople, dutyPool, personMap } from './indexes';
 import { dutyBlock, lastResort, statusWarn } from './leaveHours';
+import { planFor } from './monthPlan';
 import { fixedIds, postsOn } from './posts';
 import { candidates } from './rotation';
 import { stayTeam } from './stay';
@@ -85,7 +86,7 @@ function fillOne(
   };
   // ΕΠΟΠ/ΟΒΑ: by hand only (unless he is the permanent Λ/Υ or Δ/Υ)
   const pool = dutyPool(s);
-  const fair = fairMap(s, pool, date);
+  const fair = fairMap(s, pool, date, planFor(s, date)); // look-ahead in the month (Michael, 3/12)
   const pool0 = rooms?.length ? pool.filter((p) => p.room != null && rooms.includes(p.room)) : pool;
   const people = withoutOver(pool0, over);
   // the index of the baseline is shared (not a copy for each total); a copy only for the ones who enter today
