@@ -83,9 +83,12 @@ function newcomerAvg(s: AppState, inOn: ISODate): { hol: number; total: number }
         total += baseTotal(b);
         hol += b.hol || 0;
       }
-      for (const e of stats.get(q.id)?.log || []) {
+      const sx = stats.get(q.id);
+      let cd = '';
+      for (const e of sx?.log || []) {
         if (e.d >= inOn) break;
-        total++;
+        if (!sx!.once || e.d !== cd || !sx!.once.includes(e.d)) total++; // «Μετρά για 1»: 2nd duty of the day
+        cd = e.d;
         if (e.h) hol++;
       }
     }
@@ -99,11 +102,13 @@ function newcomerAvg(s: AppState, inOn: ISODate): { hol: number; total: number }
 export function fairOf(s: AppState, pid: number, date: ISODate): Fair {
   const st = statOf(s, pid);
   const f: Fair = { total: 0, hol: 0, byKind: {}, byType: {}, lastBefore: '', lastHolBefore: '' };
+  let cd = ''; // «Μετρά για 1»: the 2nd duty of the same day does not add to the total
   for (const e of st.log) {
     if (e.d === date) continue;
     const kind = e.kind;
     const ty = dutyType(s, e.k, kind);
-    f.total++;
+    if (!st.once || e.d !== cd || !st.once.includes(e.d)) f.total++;
+    cd = e.d;
     f.byKind[kind] = (f.byKind[kind] || 0) + 1;
     f.byType[ty] = (f.byType[ty] || 0) + 1;
     if (ty !== kind && ty.startsWith('b:')) f.byKind[ty] = (f.byKind[ty] || 0) + 1;

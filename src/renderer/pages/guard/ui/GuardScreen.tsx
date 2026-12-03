@@ -83,6 +83,7 @@ export function GuardScreen() {
       </div>
       {content(G, cur)}
       {previewDialog(G)}
+      {G.once.dialog}
       {rules && (
         <RulesDialog
           onClose={() => setRules(false)}
