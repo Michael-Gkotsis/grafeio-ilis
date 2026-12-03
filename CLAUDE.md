@@ -39,6 +39,8 @@ All user-facing texts (screens, Excel, Word, guide) are Greek. Code, identifiers
    call `upperOrd` (`src/core/lib/text.ts`): a number stuck to ο/η/ος/ου/ης/οι/ες/ων, with no letter or digit around it.
    The same on screens (Michael, 3/12): free text shown in capitals uses `upper` (= `upperOrd`) or `capsOrd` (keeps accents, like `toUpperCase`),
    never a bare `toUpperCase()`. `upperKey` is plain capitals for keys and for reading other files: never use `upper` there.
+   Text that comes from a form (e.g. «2Η ΕΠΧΙΑ») gets the same ending when an output copy is saved: `wb.save({ lowerOrd: true })`
+   (`src/main/shared/excel/xlsx/lowerOrdText.ts`). Never use it for a file of the user that the app writes in place (sources, `placeSheets`).
    Text that CSS shows in capitals (`text-transform: uppercase`) and may hold an ordinal is drawn with `<Caps text=…/>` (`renderer/shared/ui/Caps.tsx`).
 3. **Frozen data contracts** (users upgrade in place; breaking one loses data or settings):
    - `data/ilh.db`: tables, `SCHEMA_VERSION`, `KV_KEYS`/`KV_ENTRIES` (`src/main/shared/db/schema.ts`, `kv.ts`) and the

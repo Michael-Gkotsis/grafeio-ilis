@@ -290,7 +290,7 @@ export async function fillAdaptive(tpl: Buffer, s: AppState, date: ISODate, prof
     }
     if (rep.cross.mismatches.length) rep.warnings.push('Έλεγχος με τους τύπους του εντύπου: ' + rep.cross.mismatches.length + ' κελιά δεν βγάζουν τον αριθμό που αναμένεται');
   }
-  return { buffer: opts.dryRun ? tpl : await wb.save({ dropCached: true }), report: rep };
+  return { buffer: opts.dryRun ? tpl : await wb.save({ dropCached: true, lowerOrd: true }), report: rep };
 }
 
 // ------------------------------------------------------------------ total cells that lost their formulas

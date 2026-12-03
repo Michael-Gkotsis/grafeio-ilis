@@ -160,7 +160,7 @@ export async function fillOuts(
   const layout = await signSheets(wb, await outsParts(wb, s, d, headId, marks), s, 'outs', sigs, warnings);
   return {
     name: fileNameOf(s.settings, 'outs', d),
-    data: await wb.save(),
+    data: await wb.save({ lowerOrd: true }),
     warnings,
     layout,
     sheet: locs[0].sheet,

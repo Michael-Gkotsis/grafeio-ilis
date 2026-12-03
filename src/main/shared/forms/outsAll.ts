@@ -110,7 +110,7 @@ export async function fillOutsAll(
   const [L1, L2] = allLines(s, d, book);
   const p1 = await allSheet(wb, s, d, loc, L1),
     p2 = await allSheet(wb, s, d, loc2, L2);
-  if (!p1) return { name, data: await wb.save(), warnings, sheet: loc.sheet };
+  if (!p1) return { name, data: await wb.save({ lowerOrd: true }), warnings, sheet: loc.sheet };
   if (!p2)
     warnings.push('Στο φύλλο «' + loc2.sheet + '» δεν βρέθηκαν οι επικεφαλίδες της λίστας: η ΔΥΝΑΜΗ δεν γράφτηκε');
   const part = (p: AllSheet, key: string, sg?: SheetPart['sigs']) => outsPart(wb, s, d, headId, p, key, sg);
@@ -130,7 +130,7 @@ export async function fillOutsAll(
   const layout = await signSheets(wb, parts, s, 'outs', sigs, warnings);
   return {
     name,
-    data: await wb.save(),
+    data: await wb.save({ lowerOrd: true }),
     warnings,
     layout,
     sheet: loc.sheet,

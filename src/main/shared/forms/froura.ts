@@ -295,7 +295,7 @@ export async function fillFroura(
     .filter(([, names]) => !names.length)
     .map(([ref]) => afterDrop(at(ref), dropped))
     .filter((x): x is string => !!x);
-  return { name: frouraName(s.settings, phase, d), data: await wb.save(), warnings, layout, sheet: shName, empty };
+  return { name: frouraName(s.settings, phase, d), data: await wb.save({ lowerOrd: true }), warnings, layout, sheet: shName, empty };
 }
 
 /** Shifts in `n` rows: fewer leave blank, more are joined ("14:00-16:00 · 22:00-00:00"). */
