@@ -1,5 +1,6 @@
 // «Ρυθμίσεις › Υπηρεσίες και αργίες › Υπηρεσίες» card: the services of a ΦΡΟΥΡΑ form, active or not, armed or not.
-// Purpose: `BlocksCard` (Michael, 20/10 and 22/10): turn a service on or off, arm it, move it up, edit it, add one.
+// Purpose: `BlocksCard` (Michael, 20/10 and 22/10): turn a service on or off, arm it, move it up, edit it, add one;
+//   delete it, the Λ/Υ and Δ/Υ one by one, «Κρύψε» ΣΒΕΝ/ΣΠΕΝ (Michael, 1/12: parts in BlockExtras.tsx).
 // Does NOT: hold state (model/useBlocks.ts) or the texts (model/blocksView.ts); the dialogs are in
 //   features/duty-blocks.
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/settings.ts (Phase 6, S4); the markup, keys
@@ -13,6 +14,8 @@ import { Alert, Button, Card, Select, type ValueEvent } from '../../../../shared
 import {
   WEAPON_TIP,
   activeTip,
+  blockRows,
+  lyPosts,
   armedTip,
   codesText,
   isLy,
@@ -22,6 +25,7 @@ import {
   stateWord,
 } from '../../model/blocksView';
 import { useBlocks } from '../../model/useBlocks';
+import { DelBlockDialog, baseFormBar, delButton, goneLine, lyRow } from './BlockExtras';
 
 type BlocksModel = ReturnType<typeof useBlocks>;
 
@@ -124,6 +128,7 @@ function blockRow(m: BlocksModel, b: BlockDef) {
           Επεξεργασία
         </Button>
       </span>
+      {delButton(m, { id: b.id, name: b.name })}
     </div>
   );
 }
@@ -165,13 +170,17 @@ export function BlocksCard() {
         ΝΟΣ ή ΣΤΕΠ.
       </p>
       {cur.custom && ownFormBar(m)}
-      {list.map((b) => blockRow(m, b))}
+      {!cur.custom && baseFormBar(m)}
+      {lyPosts(list).map(({ b, x }) => lyRow(m, b, x))}
+      {blockRows(list).map((b) => blockRow(m, b))}
+      {goneLine(m)}
       <div style={{ marginTop: '8px' }}>
         <Button variant="outline" size="sm" onClick={() => setAdd(true)}>
           + Νέα υπηρεσία στη ΦΡΟΥΡΑ {cur.name}
         </Button>
       </div>
       {add && <AddBlockDialog phase={phase} onClose={() => setAdd(false)} />}
+      <DelBlockDialog m={m} />
       {ren && <PhaseDialog edit={phase} onClose={() => setRen(false)} />}
       {ed && <EditBlockDialog phase={phase} b={list.find((x) => x.id === ed)!} onClose={() => setEd(null)} />}
     </Card>

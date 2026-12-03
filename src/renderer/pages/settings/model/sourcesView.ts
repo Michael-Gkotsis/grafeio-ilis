@@ -155,14 +155,14 @@ export function aliasText(state: AppState, raw: string, v: string): string {
  * @returns «ΦΡΟΥΡΑ ΣΒΕΝ (και Α, Β)» when phases use it, else `label`
  */
 export const withOwn = (st: Settings, phaseBase: string, label: string): string => {
-  const o = (st.phases || []).filter((x) => x.base === phaseBase).map((x) => x.name);
+  const o = (st.phases || []).filter((x) => !x.gone && x.base === phaseBase).map((x) => x.name);
   return o.length ? label + ' (και ' + o.join(', ') + ')' : label;
 };
 
 /** ΦΡΟΥΡΑ ΣΒΕΝ: in unit mode only when an own phase still uses it, named «ΦΡΟΥΡΑ (απλό έντυπο)». */
 const svenForm = (st: Settings): [FormKind, string][] =>
   st.mode === 'unit'
-    ? (st.phases || []).some((x) => x.base === 'sven')
+    ? (st.phases || []).some((x) => !x.gone && x.base === 'sven')
       ? [['froura', withOwn(st, 'sven', 'ΦΡΟΥΡΑ (απλό έντυπο)')]]
       : []
     : [['froura', withOwn(st, 'sven', 'ΦΡΟΥΡΑ ΣΒΕΝ')]];

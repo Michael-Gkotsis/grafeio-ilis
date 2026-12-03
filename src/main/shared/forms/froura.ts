@@ -175,10 +175,10 @@ export async function fillFroura(
   const lay = frouraLayout(s, d, phase, pos);
   for (const k of lay.foreign) {
     const x = postBy(s, k);
-    const off = x && blocks.find((b) => b.id === x.block)?.hidden;
+    const ob = x && blocks.find((b) => b.id === x.block);
     warnings.push(
-      off
-        ? 'Η υπηρεσία ' + x!.label + ' είναι ανενεργή (Ρυθμίσεις › Υπηρεσίες) και δεν γράφτηκε'
+      ob?.hidden
+        ? 'Η υπηρεσία ' + x!.label + (ob.gone ? ' έχει διαγραφεί' : ' είναι ανενεργή') + ' (Ρυθμίσεις › Υπηρεσίες) και δεν γράφτηκε'
         : 'Η θέση ' + (x?.label || k) + ' δεν ανήκει στη ΦΡΟΥΡΑ ' + phaseName(s.settings, phase) + ' και δεν γράφτηκε',
     );
   }

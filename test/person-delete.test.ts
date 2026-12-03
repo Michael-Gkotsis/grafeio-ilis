@@ -31,7 +31,7 @@ function setup(): AppState {
     caps: { [PID]: { th: 'off' } as any },
     baseline: { [PID]: { th: 2 } },
     dutyOnce: { [PAST]: [String(PID)], [FUT]: [String(PID), '3'] },
-    // E2 (#420 port): put back dutyHand: { '2026-12': { [PID]: { on: TODAY, n: { th: 1 } } }, '2027-01': { [PID]: { on: TODAY, n: { th: 1 } } } },
+    dutyHand: { '2026-12': { [PID]: { on: TODAY, n: { th: 1 } } }, '2027-01': { [PID]: { on: TODAY, n: { th: 1 } } } },
     imer: { [FUT]: { [PID]: 'Χ' } }, outNotes: { [FUT]: { [PID]: 'ΔΝ' } },
     notes: [{ id: 'n1', text: 'α', at: PAST, pids: [PID, 3] }],
     people: s.people.map(p => (p.id === PID ? { ...p, skips: [{ id: 'k', from: FUT, to: FUT }] } : p)),
@@ -52,7 +52,7 @@ describe('διαγραφή στρατιώτη', () => {
     expect(s.statuses.map(x => x.id)).toEqual(['s2']); expect(s.requests).toHaveLength(0);
     expect(s.caps[PID]).toBeUndefined(); expect(s.baseline[PID]).toBeUndefined();
     expect(s.dutyOnce![PAST]).toEqual([String(PID)]); expect(s.dutyOnce![FUT]).toEqual(['3']);
-    // E2 (#420 port): put back expect(s.dutyHand['2026-12'][PID]).toBeDefined(); expect(s.dutyHand['2027-01']).toBeUndefined();
+    expect(s.dutyHand['2026-12'][PID]).toBeDefined(); expect(s.dutyHand['2027-01']).toBeUndefined();
     expect(s.imer![FUT]).toBeUndefined(); expect(s.outNotes![FUT]).toBeUndefined();
     expect(s.notes[0].pids).toEqual([3]);
     expect(s.settings.fixed).toEqual({ dy: 3 });
@@ -106,7 +106,7 @@ describe('παράθυρο «Διαγραφή…»', () => {
   it('γραμμές «Φεύγουν» και επώνυμο', () => {
     const im = deleteImpact(setup(), { pid: PID }, TODAY);
     expect(im.stay.duties).toBe(3);
-    expect(goRows(im.go).map(x => [x.key, x.n])).toEqual([['duties', 2], ['statuses', 1], ['requests', 1], ['skips', 1], ['caps', 1], ['imer', 1], ['notes', 1], ['fixed', 1], ['hand', 1]]); // hand: the «Μετρά για 1» answer of FUT
+    expect(goRows(im.go).map(x => [x.key, x.n])).toEqual([['duties', 2], ['statuses', 1], ['requests', 1], ['skips', 1], ['caps', 1], ['imer', 1], ['notes', 1], ['fixed', 1], ['hand', 2]]); // hand: the «Μετρά για 1» answer of FUT and the month by hand of 2027-01
     const none = { duties: 0, statuses: 0, requests: 0, skips: 0, caps: 0, fixed: [], notes: 0, imer: 0, hand: 0, once: 0, extra: 0 };
     expect(goRows(none)).toEqual([]);
     expect(goRows({ ...none, duties: 1, fixed: ['ly'], hand: 1, once: 1 }).map(x => [x.key, x.n])).toEqual([['duties', 1], ['fixed', 1], ['hand', 2]]);

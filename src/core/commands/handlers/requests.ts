@@ -163,7 +163,7 @@ export function handleDecideRequest(s: AppState, c: CommandOf<'decideRequest'>, 
     };
   }
   // approved: same declaration as «Δήλωσε κατάσταση» (same checks, he comes out of duties and outs)
-  const d = run(s, { t: 'declare', cmd: leaveCmdOf(r)! }, ctx);
+  const d = run(s, { t: 'declare', cmd: { ...leaveCmdOf(r)!, ...(c.top ? { top: true } : {}) } }, ctx);
   const had = new Set(s.statuses.map((x) => x.id));
   const st = d.state.statuses.find((x) => !had.has(x.id) && x.pid === p.id && x.type === lv.type && x.from === lv.from);
   if (!st) throw new Error('Δεν έγινε η άδεια');

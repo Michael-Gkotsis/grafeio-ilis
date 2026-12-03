@@ -10,14 +10,14 @@
 //   app does not know is never touched, and a row the app wrote earlier is cleared only when its record was deleted.
 // Covering tests: test/sources.test.ts, test/write-group.test.ts, test/insert-rows.test.ts,
 //   test/note-only-excel.test.ts.
-import type { ISODate } from '../lib/dates';
+import { dmy, type ISODate } from '../lib/dates';
 import { collator, upper } from '../lib/text';
 import { fatherTxt, fullName, type Person } from '../model/person';
 import { ADIK_TYPES, ADIK_WORD, TYPES, type Status } from '../model/status';
 import type { AppState } from '../model/state';
 import type { CellValue, RawSheet } from './roster';
 import { medNote, medNoteXl } from '../people/kinds';
-import { cellTime } from '../statuses/hours';
+import { cellTime, lvStart, preOf } from '../statuses/hours';
 import type { SourceBinding, ListKind } from '../model/bindings';
 import { cellText, parseDate } from './cellText';
 import { type StatusKind, KIND, TIME_FIELDS, fieldsOf } from './fields';
@@ -60,11 +60,11 @@ export function fieldValue(
     case 'room':
       return p?.room ?? null;
     case 'from':
-      return { date: st.from };
+      return { date: lvStart(st) };
     case 'to':
       return st.open ? null : { date: st.to };
     case 'days':
-      return st.open ? null : st.days || Math.round((Date.parse(st.to) - Date.parse(st.from)) / 86400000) + 1; // deprivation of out: the days of the punishment
+      return st.open ? null : st.days || Math.round((Date.parse(st.to) - Date.parse(lvStart(st))) / 86400000) + 1; // deprivation of out: the days of the punishment
     case 'kind':
       return kind === 'medical'
         ? st.kind || TYPES[st.type].label
@@ -80,7 +80,11 @@ export function fieldValue(
     case 'note':
       return st.note || null;
     case 'tout':
-      return st.fromTime || null;
+      return preOf(st) ? null : st.fromTime || null; // with an early departure the time is in its own column
+    case 'pre': {
+      const x = preOf(st);
+      return x ? dmy(x.date) + (x.time ? ' ' + x.time : '') : null;
+    }
     case 'tin':
       return st.open ? null : st.toTime || null;
     case 'dest':

@@ -19,6 +19,7 @@ import {
   handleApprovePun,
   handleSetPunInfo,
   handleSetTimes,
+  handleSetLeaveTop,
 } from './statusEdits';
 import { handleSaveRequest, handleDeleteRequest, handleDecideRequest } from './requests';
 import {
@@ -47,6 +48,7 @@ import {
   handleAssign,
   handleSwapPosts,
   handleAutofillRange,
+  handleFillMonth,
   handleAutofill,
   handleClearDay,
   handleRemoveDutyLog,
@@ -65,11 +67,11 @@ import {
   handleSetPhase,
   handleAddPhase,
   handleRenamePhase,
-  handleDelPhase,
   handleAddBlock,
   handleEditBlock,
   handleSetBlock,
 } from './phases';
+import { handleDelPhase, handleHidePhase, handleDelBlock, handleRestoreBlock, handleSetLyPost } from './blockDelete';
 import {
   handleSetNightTraining,
   handleSetWeekRules,
@@ -79,6 +81,7 @@ import {
   handleDelBackFix,
 } from './dayPlans';
 import { handleSetDutyOnce } from './dutyOnce';
+import { handleSetDutyHand } from './dutyHand';
 import {
   handleUpdatePerson,
   handleAddPerson,
@@ -167,6 +170,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   setPersonMove: handleSetPersonMove,
   setPunInfo: handleSetPunInfo,
   setTimes: handleSetTimes,
+  setLeaveTop: handleSetLeaveTop,
   endStatus: handleEndStatus,
   deleteStatus: handleDeleteStatus,
   replaceStatus: handleReplaceStatus,
@@ -176,6 +180,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   assign: handleAssign,
   swapPosts: handleSwapPosts,
   autofillRange: handleAutofillRange,
+  fillMonth: handleFillMonth,
   autofill: handleAutofill,
   clearDay: handleClearDay,
   setRules: handleSetRules,
@@ -196,6 +201,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   importDuties: handleImportDuties,
   removeDutyLog: handleRemoveDutyLog,
   setBaselines: handleSetBaselines,
+  setDutyHand: handleSetDutyHand,
   updatePerson: handleUpdatePerson,
   renameEid: handleRenameEid,
   renameSub: handleRenameSub,
@@ -225,6 +231,10 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   addBlock: handleAddBlock,
   editBlock: handleEditBlock,
   setBlock: handleSetBlock,
+  delBlock: handleDelBlock,
+  restoreBlock: handleRestoreBlock,
+  setLyPost: handleSetLyPost,
+  hidePhase: handleHidePhase,
   setNightTraining: handleSetNightTraining,
   setDutyOnce: handleSetDutyOnce,
   setWeekRules: handleSetWeekRules,

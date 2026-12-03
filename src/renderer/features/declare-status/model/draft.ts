@@ -9,6 +9,7 @@ import { KOL_NO_COL, type TypeKey } from '../../../../shared/domain';
 import type { ISODate } from '../../../../shared/dates';
 import type { ListItem } from '../../../../core/model/lists';
 import type { StatusPick } from './statusPicks';
+import { preOfDraft } from '../../../entities/status';
 
 /**
  * What the dialog can open with (`nav.declare(...)`): the status to correct (`replace`), a group of statuses to start
@@ -35,6 +36,8 @@ export interface DeclareInitial {
   hkCol?: string;
   noOut?: boolean;
   dest?: string;
+  /** A leave with an early departure: the official first day (`from`/`fromTime` are the early departure). */
+  leaveFrom?: ISODate;
 }
 
 /** The fields of the declaration while they are typed (all present; empty string = not filled). */
@@ -55,10 +58,15 @@ export interface DeclareDraft {
   hkCol: string;
   noOut: boolean;
   dest: string;
+  /** Early departure (Michael 28/11): the tick, its day (ISODate or '') and its time; `from` is then the official day. */
+  pre: boolean;
+  preDate: string;
+  preTime: string;
 }
 
 /**
- * The draft the dialog starts with.
+ * The draft the dialog starts with. A leave with an early departure opens with «Από» = the official day and the early
+ * departure in its own fields.
  * @param today - ISODate, local app time
  * @param leaveKinds - the leave kinds of the lists (the first one is the default kind of a leave)
  * @param punKinds - the penalty kinds of the lists (the first one is the default kind of a penalty)
@@ -68,24 +76,30 @@ export const initialDraft = (
   today: ISODate,
   leaveKinds: string[],
   punKinds: string[],
-): DeclareDraft => ({
-  pids: initial.pids || [],
-  type: initial.type || 'EY',
-  from: initial.from || today,
-  to: initial.to || initial.from || today,
-  note: initial.note || '',
-  kind: initial.kind || (initial.type === 'LEAVE' ? leaveKinds[0] : initial.type === 'PUN' ? punKinds[0] : ''),
-  by: initial.by || '',
-  reason: initial.reason || '',
-  on: initial.on || today,
-  fromTime: initial.fromTime || '',
-  toTime: initial.toTime || '',
-  open: !!initial.open,
-  minus: initial.minus ?? true,
-  hkCol: initial.hkCol || KOL_NO_COL,
-  noOut: initial.noOut ?? true,
-  dest: initial.dest || '',
-});
+): DeclareDraft => {
+  const pre = preOfDraft(initial);
+  return {
+    pids: initial.pids || [],
+    type: initial.type || 'EY',
+    from: pre.from || today,
+    to: initial.to || initial.from || today,
+    note: initial.note || '',
+    kind: initial.kind || (initial.type === 'LEAVE' ? leaveKinds[0] : initial.type === 'PUN' ? punKinds[0] : ''),
+    by: initial.by || '',
+    reason: initial.reason || '',
+    on: initial.on || today,
+    fromTime: pre.fromTime,
+    toTime: initial.toTime || '',
+    open: !!initial.open,
+    minus: initial.minus ?? true,
+    hkCol: initial.hkCol || KOL_NO_COL,
+    noOut: initial.noOut ?? true,
+    dest: initial.dest || '',
+    pre: pre.pre,
+    preDate: pre.preDate,
+    preTime: pre.preTime,
+  };
+};
 
 /** Everything `statusCmdOf` needs besides the draft. */
 export interface CmdParts {
@@ -101,12 +115,22 @@ export interface CmdParts {
   ack: boolean;
   /** The category of the type is `abs` (a leave: has a direction). */
   isAbs: boolean;
+  /** The early departure is on (a leave or honorary leave, not «χωρίς λήξη»). */
+  preOn: boolean;
+  /** Normalised early-departure time (`''` = none). */
+  tPre: string | null;
+  /** Leave overlap: the new leave shows in the grids where it overlaps another (Michael 28/11). */
+  top: boolean;
 }
 
 /** The command of the draft: only the fields that belong to the type, the rest `undefined`. */
-export function statusCmdOf(cmd: DeclareDraft, x: CmdParts): StatusCmd {
+export function statusCmdOf(draft: DeclareDraft, x: CmdParts): StatusCmd {
+  const { pre: _pre, preDate: _preDate, preTime: _preTime, ...cmd } = draft;
   const isPun = cmd.type === 'PUN';
   const isKol = cmd.type === 'KOL';
+  // early departure (Michael 28/11): from = the day he leaves, fromTime = its time, leaveFrom = the official day
+  const early =
+    x.preOn && draft.preDate && draft.preDate < cmd.from ? { from: draft.preDate, leaveFrom: cmd.from } : {};
   return {
     ...cmd,
     open: x.open || undefined,
@@ -115,10 +139,12 @@ export function statusCmdOf(cmd: DeclareDraft, x: CmdParts): StatusCmd {
     by: isPun ? cmd.by : undefined,
     reason: isPun ? cmd.reason : undefined,
     on: isPun ? cmd.on : undefined,
-    fromTime: x.tOut || undefined,
+    fromTime: (x.preOn ? x.tPre : x.tOut) || undefined,
     toTime: x.tBack || undefined,
+    ...early,
     unlockPast: x.unlock || undefined,
     force: x.ack || undefined,
+    top: x.top || undefined,
     minus: (isKol && cmd.minus) || undefined,
     hkCol: isKol && cmd.minus ? cmd.hkCol : undefined,
     noOut: (isKol && cmd.noOut) || undefined,

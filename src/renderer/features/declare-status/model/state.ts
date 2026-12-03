@@ -6,6 +6,7 @@
 // Covering test: test/status-fix.test.ts, test/screens-dialogs-forms.test.ts.
 import { useMemo, useState } from 'react';
 import type { ListItem } from '../../../../core/model/lists';
+import type { StatusPlan } from '../../../../core/duty/planChange';
 import { statSummary } from '../../../../shared/stat';
 import {
   TYPES,
@@ -49,7 +50,13 @@ export interface DeclareState {
   setCmd: (f: (c: DeclareDraft) => DeclareDraft) => void;
   err: DeclareError | null;
   setErr: (e: DeclareError | null) => void;
-  /** Changes fields of the draft and clears the error and the warning confirmation. */
+  /** Leave overlap (Michael 28/11): the absences the new one overlaps, asked after the warning; empty = no question. */
+  ovAsk: StatusPlan['overlaps'];
+  setOvAsk: (o: StatusPlan['overlaps']) => void;
+  /** The new leave shows in the grids on the overlapping days (the default). */
+  topNew: boolean;
+  setTopNew: (v: boolean) => void;
+  /** Changes fields of the draft and clears the error, the warning confirmation and the overlap question. */
   set: (patch: Partial<DeclareDraft>) => void;
   meds: ListItem[];
   picks: StatusPick[];
@@ -61,6 +68,13 @@ export interface DeclareState {
   setCatF: (c: string) => void;
   picked: boolean;
   setPicked: (v: boolean) => void;
+}
+
+/** The leave-overlap question (Michael 28/11): what it asks about and the answer. */
+function useOverlapAsk() {
+  const [ovAsk, setOvAsk] = useState<StatusPlan['overlaps']>([]);
+  const [topNew, setTopNew] = useState(true);
+  return { ovAsk, setOvAsk, topNew, setTopNew };
 }
 
 /** All the dialog's state hooks, in the order they had in the component. */
@@ -85,6 +99,7 @@ export function useDeclareState(initial: DeclareInitial): DeclareState {
   const leaveKinds = listOf(state.settings.lists, 'leaveKinds');
   const [cmd, setCmd] = useState(() => initialDraft(initial, today, leaveKinds, punKinds));
   const [err, setErr] = useState<DeclareError | null>(null);
+  const ov = useOverlapAsk();
   const set = (patch: Partial<DeclareDraft>) => {
     setCmd((c) => ({
       ...c,
@@ -93,6 +108,7 @@ export function useDeclareState(initial: DeclareInitial): DeclareState {
     }));
     setErr(null);
     setAck(false);
+    ov.setOvAsk([]);
   };
   // the user's own medical kinds (Ρυθμίσεις › Λίστες): next to the built-in ones, with the built-in type and their name as the kind
   const meds = medKinds(state.settings.lists);
@@ -128,6 +144,7 @@ export function useDeclareState(initial: DeclareInitial): DeclareState {
     setCmd,
     err,
     setErr,
+    ...ov,
     set,
     meds,
     picks,

@@ -83,6 +83,12 @@ function newcomerAvg(s: AppState, inOn: ISODate): { hol: number; total: number }
         total += baseTotal(b);
         hol += b.hol || 0;
       }
+      // by hand (main #420): the months written before the newcomer came
+      for (const h of Object.values(stats.get(q.id)?.handM || {}))
+        if (h.on < inOn) {
+          total += h.total;
+          hol += h.hol;
+        }
       const sx = stats.get(q.id);
       let cd = '';
       for (const e of sx?.log || []) {
@@ -96,6 +102,16 @@ function newcomerAvg(s: AppState, inOn: ISODate): { hol: number; total: number }
     byDay.set(inOn, r);
   }
   return r;
+}
+
+// Duties of the month by hand (main #420, no date): in the totals and per kind, not in «last before».
+function addHand(f: Fair, st: DutyStat) {
+  for (const h of Object.values(st.handM || {})) {
+    for (const [k, n] of Object.entries(h.byKind)) f.byKind[k] = (f.byKind[k] || 0) + n;
+    f.total += h.total;
+    f.hol += h.hol;
+  }
+  for (const [k, n] of Object.entries(st.hand || {})) f.byType[k] = (f.byType[k] || 0) + n;
 }
 
 /** The fairness numbers of a person for a day: counts all the duties except the day itself. */
@@ -128,6 +144,7 @@ export function fairOf(s: AppState, pid: number, date: ISODate): Fair {
     f.total += baseTotal(b);
     f.hol += b.hol || 0;
   }
+  if (st.hand) addHand(f, st);
   if (s.rules.newAvg && pid > 0) {
     const inOn = personMap(s.people).get(pid)?.inOn;
     if (inOn && inOn <= date) {

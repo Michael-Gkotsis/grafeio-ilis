@@ -44,8 +44,9 @@ export function useRequestsCard(date: string) {
     if (await run({ t: 'deleteRequest', id: r.id }, false))
       toast({ text: 'Διαγράφηκε η αίτηση του ' + rkShort(pm.get(r.pid)!), actions: [undoMark()] });
   };
-  const decide = async (r: PersonRequest, ok: boolean | null) => {
-    if (!(await run({ t: 'decideRequest', id: r.id, ok }, false))) return;
+  // top: the new leave shows in the grids where it overlaps another (Michael, 28/11)
+  const decide = async (r: PersonRequest, ok: boolean | null, top?: boolean) => {
+    if (!(await run({ t: 'decideRequest', id: r.id, ok, ...(top ? { top: true } : {}) }, false))) return;
     toast({ text: decisionToast(r, ok, pm.get(r.pid)!), actions: [undoMark()] });
   };
   // «Εγκρίθηκε» on a leave request (Λ1, Λ2): the same check as the declaration; an overlap with another leave,
