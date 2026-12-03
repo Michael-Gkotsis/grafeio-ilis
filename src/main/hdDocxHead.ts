@@ -11,7 +11,7 @@
 import JSZip from 'jszip';
 import type { DocHead, HeadAl, HeadItem } from '../core/model/docHead';
 import { zonesOf } from '../core/forms/headLayout';
-import { upper } from '../core/lib/text';
+import { upperOrd } from '../core/lib/text';
 import { loadHeadImage } from './shared/images';
 import { HEAD_TAG, builtinTemplate, fillDocx } from './hdDocx';
 
@@ -101,7 +101,7 @@ const textPara = (x: Ctx, it: Extract<HeadItem, { k: 'text' }> | { k: 'date' }) 
   const isDate = it.k === 'date';
   const t = isDate ? x.dateText : it.t;
   const st = isDate ? { b: true } : it;
-  const run = t ? `<w:r>${rpr(x, st)}<w:t xml:space="preserve">${esc(upper(t))}</w:t></w:r>` : '';
+  const run = t ? `<w:r>${rpr(x, st)}<w:t xml:space="preserve">${esc(upperOrd(t))}</w:t></w:r>` : '';
   return para(run, (isDate ? 'c' : it.al) || 'c', rpr(x, st));
 };
 /** The items of a box, one after the other (an empty box still needs one paragraph). */
