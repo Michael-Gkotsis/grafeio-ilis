@@ -10,16 +10,17 @@ import { plainName, unitOf, type Person, type Settings } from '../../../../share
 import { isUnit } from '../../../../shared/mode';
 import { rankTxt } from '../../../../shared/ranks';
 import { noteTxt } from '../../../../shared/rules';
-import { RkName, StatusBadge, rkOn } from '../../../entities/person';
+import { RkName, StatusBadge, rkOn, rkShort } from '../../../entities/person';
 import { TodayAlert, notesTabLabel } from '../../../entities/note';
 import { StatusFixDialog } from '../../../features/fix-status';
 import { LeaveEndDialog, LeaveTimesDialog } from '../../../features/leave-end';
 import { NotesTab } from '../../../features/note-compose';
 import { EditPersonDialog } from '../../../features/person-edit';
+import { DeletePersonDialog } from '../../../features/person-delete';
 import { PersonalTab } from '../../../features/personal-data';
 import { MoveDialog, MovesHistory } from '../../../features/unit-moves';
 import { Button, Sheet, SheetNav, Tabs } from '../../../shared/ui';
-import { type PersonSheetProps, usePersonSheet } from '../model/usePersonSheet';
+import { type PersonSheetModel, type PersonSheetProps, usePersonSheet } from '../model/usePersonSheet';
 import { personSheetView } from '../model/view';
 import { dutyTab } from './DutyTab';
 import { histTab } from './HistTab';
@@ -40,6 +41,42 @@ const unitTxt = (st: Settings, p: Person) =>
       (p.essos ? ' · ΕΣΣΟ ' + p.essos : '') +
       (p.inOn ? ' · ήρθε ' + dmy(p.inOn) + (p.came ? ' από ' + p.came : '') : '')
     : '';
+
+/** The buttons under the title: «Δήλωσε κατάσταση», «Διόρθωση στοιχείων», «Κίνηση…» (unit mode), «Διαγραφή…». */
+function actionRow(m: PersonSheetModel, pid: number) {
+  const { state, nav, setEdit, setMv } = m;
+  return (
+    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+      <Button onClick={() => nav.declare({ pids: [pid] })}>Δήλωσε κατάσταση</Button>
+      <Button variant="outline" onClick={() => setEdit(true)}>
+        Διόρθωση στοιχείων
+      </Button>
+      {isUnit(state.settings) && (
+        <Button variant="outline" onClick={() => setMv(true)}>
+          Κίνηση…
+        </Button>
+      )}
+      <Button variant="ghost" onClick={() => m.setDelP(true)} data-tip="Φεύγει από την εφαρμογή (όχι «Εκτός δύναμης»)">
+        Διαγραφή…
+      </Button>
+    </div>
+  );
+}
+
+/** «Διαγραφή…» (features/person-delete): the card closes and a toast offers undo. */
+function deleteDialog(m: PersonSheetModel, p: Person, pid: number, onClose: () => void) {
+  return (
+    <DeletePersonDialog
+      who={{ pid }}
+      last={p.last}
+      onClose={() => m.setDelP(false)}
+      onDone={() => {
+        onClose();
+        m.toast({ text: 'Διαγράφηκε: ' + rkShort(p), actions: [m.undoMark()] });
+      }}
+    />
+  );
+}
 
 // list: η λίστα από την οποία άνοιξε η καρτέλα (Δυναμολόγιο με τα φίλτρα του, Οπλισμός, Εξοδούχοι…)· αλλιώς όλοι σε δύναμη αλφαβητικά
 export function PersonSheet(props: PersonSheetProps) {
@@ -81,17 +118,7 @@ export function PersonSheet(props: PersonSheetProps) {
           <b>Σημειώσεις υγείας:</b> {hn.map((x) => noteTxt(x, lists)).join(' · ')}
         </div>
       )}
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        <Button onClick={() => nav.declare({ pids: [pid] })}>Δήλωσε κατάσταση</Button>
-        <Button variant="outline" onClick={() => setEdit(true)}>
-          Διόρθωση στοιχείων
-        </Button>
-        {isUnit(state.settings) && (
-          <Button variant="outline" onClick={() => setMv(true)}>
-            Κίνηση…
-          </Button>
-        )}
-      </div>
+      {actionRow(m, pid)}
       <Tabs
         value={tab}
         onChange={(t: string) => nav.guard(() => setTab(t))}
@@ -115,6 +142,7 @@ export function PersonSheet(props: PersonSheetProps) {
       {tab === 'pers' && <PersonalTab key={pid} who={{ pid }} rec={p} />}
       {edit && <EditPersonDialog p={p} onClose={() => setEdit(false)} />}
       {mv && <MoveDialog p={p} onClose={() => setMv(false)} />}
+      {m.delP && deleteDialog(m, p, pid, onClose)}
       {times && <LeaveTimesDialog st={times} onClose={() => setTimes(null)} />}
       {end && <LeaveEndDialog st={end} onClose={() => setEnd(null)} />}
       {fix && <StatusFixDialog st={fix} onClose={() => setFix(null)} />}

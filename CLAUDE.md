@@ -20,6 +20,8 @@ All user-facing texts (screens, Excel, Word, guide) are Greek. Code, identifiers
   compare with `npm run bench:compare -- new.json` on the same machine) and `npm run bench:styles` (0 differences
   vs `rewrite`, or each one explained; report in `dist/styles-diff/`).
 - Hot paths: `npm run bench`; main/db: `npm run bench:full`. Never run `package:*` (CI only).
+- `npm run bench:screens` (headless: `xvfb-run -a npm run bench:screens`) opens every screen and tab in Electron at 1024×768 and
+  reports console errors and cut-off buttons. `SOAK_SEEDS=220 npx vitest run test/elegxos-2611-p8-soak.test.ts` = long 90-day soak.
 - Golden baseline, only after an output change Michael asked for (rule 1):
   `GOLDEN_UPDATE=1 npx vitest run test/golden-outputs.test.ts`, then review `git diff test/golden/outputs.txt`.
 - Architecture baseline, only after you REMOVED violations: `ARCH_UPDATE=1 npx vitest run test/architecture.test.ts`.
@@ -111,6 +113,9 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   The «Έλεγχος υπηρεσιών» Excel is `main/excelCheck.ts`; its rows (and the screen grid's) come from `core/cadre/checkRoster.ts`.
   The cell of a day (duty, else the reason of the absence) is `core/duty/dayCell.ts`; which duty columns show (settings.checkCols:
   «Μόνο όσες έχουν υπηρεσίες», «Έντυπο») is `core/duty/checkCols.ts`; both serve the screen and the Excel.
+- «Διαγραφή…» of a soldier or a cadre member (main #429; commands `deletePerson`, `deleteCadre`): pure in `core/people/personDelete.ts`
+  (duties up to today keep the name; the record moves to `state.gone`, kv «gone», so the number is never given again and
+  `seatMap` still has the name; NOT «Εκτός δύναμης»); handlers `core/commands/handlers/personDelete.ts`; dialog `renderer/features/person-delete`.
 - «Υπηρεσίες του μήνα με το χέρι» (the user writes the TOTAL of a month per duty; state.dutyHand, kv «dutyHand»; never in an Excel
   or Word): the extra over what the app has with a date is `core/duty/dutyHand.ts` (added in `dutyStats.withHand`, `fairness.addHand`,
   `dutyIndex.monthDuties`), the command `setDutyHand` in `core/commands/handlers/dutyHand.ts`, the grid `pages/guard/ui/DutyHandDialog.tsx`

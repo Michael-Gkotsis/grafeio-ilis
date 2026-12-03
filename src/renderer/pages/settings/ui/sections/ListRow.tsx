@@ -326,7 +326,7 @@ export function listRow(m: ListsModel, r: ListRow) {
       <b style={r.hidden ? { textDecoration: 'line-through' } : undefined}>{r.name}</b>
       {r.builtin ? <Badge tone="outline">βασικό</Badge> : <Badge tone="info">δικό σου</Badge>}
       {rowEditor(m, r)}
-      {id === 'subUnits' && !r.builtin && subUnitTools(m, r)}
+      {(id === 'subUnits' || id === 'eids') && !r.builtin && subUnitTools(m, r)}
       {planCodeInput(m, r)}
       <span style={{ flex: 1 }} />
       {id !== 'siUnarmed' && holdersButton(m, r)}

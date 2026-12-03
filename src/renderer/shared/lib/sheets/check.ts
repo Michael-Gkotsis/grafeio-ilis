@@ -16,6 +16,8 @@ import { dutyCheckCells } from '../../../../core/duty/dutyCheckCells';
 import { checkCadres, checkRow, rosterCodes } from '../../../../core/cadre/checkRoster';
 import { checkDutyCols } from '../../../../core/duty/checkCols';
 import { dayCell } from '../../../../core/duty/dayCell';
+import { linkedSvc } from '../../../../core/cadre/seatLink';
+import { goneWithDuty } from '../../../../core/people/personDelete';
 import { E, type Cell, type SheetModel } from './model';
 
 /**
@@ -28,7 +30,7 @@ export function checkSheet(s: AppState, ym: string, only?: Set<number>): SheetMo
   const days = Array.from({ length: nd }, (_, i) => ym + '-' + String(i + 1).padStart(2, '0'));
   const hol = days.map((d) => isHol(s.settings, d)); // once per day, not per cell
   // every post that ever existed (also of the other form) and the duties without a post (bare letter): as the export
-  const { per } = dutyCheckCells(s, days);
+  const { per } = dutyCheckCells(s, days, (k) => linkedSvc(s.settings, k)?.short);
   const roster = rosterCodes(s, ym);
   // cadre members who served this month (Michael, 26/10) or have a duty in the cadre schedule (26/11): after the
   // soldiers, with rank
@@ -37,6 +39,8 @@ export function checkSheet(s: AppState, ym: string, only?: Set<number>): SheetMo
       .slice()
       .sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || byName(a, b)),
     ...checkCadres(s, roster, (pid) => per.has(pid)),
+    // deleted people with duties in the month keep their name (main #429, core/people/personDelete.ts)
+    ...goneWithDuty(s, (pid) => per.has(pid)),
   ];
   const lines = everyone.map((p) => ({ p, r: checkRow(s, p, days, hol, per.get(p.id), roster) }));
   // duty columns (settings.checkCols, Michael 1/12): as in the Excel; «Μόνο όσες έχουν υπηρεσίες» looks at everyone,

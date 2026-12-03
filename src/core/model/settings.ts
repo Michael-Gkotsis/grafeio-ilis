@@ -93,6 +93,7 @@ export interface Settings {
   reports?: Report[]; // «Έντυπα»: the ready forms (template, columns, who goes in, where it goes out)
   // «Λειτουργία»: training centre (one ΕΣΣΟ at a time, default) or unit (constant flow, many ΕΣΣΟ); missing = centre
   // (core/model/mode.ts)
+  unitSpen?: true; // the switch to unit mode put the duty form on ΣΠΕΝ (not the user); back in centre mode it returns to ΣΒΕΝ
   mode?: 'centre' | 'unit';
   // the current ΕΣΣΟ (Settings › ΕΣΣΟ, «Νέα ΕΣΣΟ»); without it, the most common one of the people (esso.ts)
   essos?: Esso;

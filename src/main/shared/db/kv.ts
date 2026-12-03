@@ -35,6 +35,7 @@ export const KV_KEYS = [
   'dayPlan',
   'backFix',
   'lastExpire',
+  'gone',
   'dutyOnce',
   'dutyHand',
 ] as const;
@@ -66,6 +67,7 @@ export const KV_ENTRIES: Partial<Record<string, 'obj' | 'ids'>> = {
   hd: 'obj',
   dayPlan: 'obj',
   backFix: 'ids',
+  gone: 'ids', // deleted people (main #429): one entry per person, so undo keeps only the one added
   dutyOnce: 'obj',
   dutyHand: 'obj',
 };

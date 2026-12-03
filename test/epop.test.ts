@@ -113,11 +113,11 @@ describe('ΕΠΟΠ/ΟΒΑ στα Στελέχη', () => {
     s = run(s, { t: 'addCadreAbs', abs: { cid, kind: 'yp', from: '2026-10-14', to: '2026-10-14' } });
     expect(monthBlock(s, '2026-10-14', -1)).toBeNull();
   });
-  it('δεν σβήνεται με υπηρεσίες· εκτός δύναμης φεύγει από τις επόμενες', () => {
+  it('σβήνεται και με υπηρεσίες (PR 4, Michael 1/12: μένει το όνομα στις παλιές)· εκτός δύναμης φεύγει από τις επόμενες', () => {
     let s = withCadre(); const x = s.cadreList[0];
     s = run(s, { t: 'assign', date: '2026-10-10', k: 'dy', pid: -1 });
     s = run(s, { t: 'assign', date: '2026-10-14', k: 'dy', pid: -1 });
-    expect(() => run(s, { t: 'deleteCadre', id: x.id })).toThrow(/εκτός δύναμης/);
+    { const d = run(s, { t: 'deleteCadre', id: x.id }); expect(d.cadreList.find(y => y.id === x.id)).toBeUndefined(); expect(d.gone![0].last).toBe(x.last); }
     s = run(s, { t: 'saveCadre', cadre: { ...x, active: false } });
     expect(s.guards['2026-10-10'].dy).toBe(-1); expect(s.guards['2026-10-14'].dy).toBeUndefined();
     expect(monthBlock(s, '2026-10-16', -1)).toMatch(/εκτός δύναμης/);

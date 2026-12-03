@@ -42,6 +42,9 @@ export interface AuditEntry {
 /** The whole state. Fields marked optional are missing in data saved by older versions. */
 export interface AppState {
   people: Person[];
+  // deleted people (kv «gone», core/people/personDelete.ts): only names for old duties and numbers never given again;
+  // hidden everywhere else. Soldier: id = his number; cadre member: id = his negative seat number (cid = his record id)
+  gone?: Person[];
   statuses: Status[];
   guards: Guards;
   caps: Caps;
