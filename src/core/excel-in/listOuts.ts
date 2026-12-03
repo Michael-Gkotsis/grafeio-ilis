@@ -7,12 +7,14 @@
 // Why: ported from main (src/shared/unitLists.ts, #371).
 // Covering test: test/unit-lists.test.ts.
 import { Grid, key as cellKey, type SheetModel } from './sheetModel';
-import { fullName, type Person } from '../model/person';
+import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { activePeople } from '../duty/indexes';
+import { dutyMin } from '../duty/statuses';
 import { rankTxt } from '../people/ranks';
+import { backBy } from '../statuses/hours';
 import { dmy, type ISODate } from '../lib/dates';
-import { NUM_LABEL, lexOf, mergeStart, nk, oursKey, rankLike, txt, type Write } from './listCommon';
+import { NUM_LABEL, lexOf, mergeStart, nameOf, nk, oursKey, rankLike, txt, type NameFmt, type Write } from './listCommon';
 
 // ------------------------------------------------------------------ OUTS / LEAVES side by side
 export type OutsRole = 'aa' | 'sub' | 'rank' | 'name' | 'from' | 'to' | 'note';
@@ -62,16 +64,17 @@ export function detectOuts(sh: SheetModel, o: { cols?: Record<string, number> } 
 export interface OutsRow { p: Person; from: string; to: string; sub: string }
 /** The outs of the day and the people on leave (a leave that covers the day), in the order of the Δυναμολόγιο. */
 export function outsRowsOf(s: AppState, d: ISODate, outs: { p: Person }[]): { outs: OutsRow[]; leaves: OutsRow[] } {
-  const leaves: OutsRow[] = []; const seen = new Set<number>();
+  const leaves: OutsRow[] = []; const seen = new Set<number>(); const dm = dutyMin(s.settings);
+  // a leave or an honorary leave that covers the day; not pending, and not someone who returns before the duties start (same rule as the states, stateWho)
   for (const p of activePeople(s)) {
-    const st = s.statuses.find(x => x.pid === p.id && x.type === 'LEAVE' && x.from <= d && (x.open || x.to >= d));
+    const st = s.statuses.find(x => x.pid === p.id && (x.type === 'LEAVE' || x.type === 'HON') && !x.pending && x.from <= d && (x.open || x.to >= d) && !backBy(x, d, dm));
     if (!st || seen.has(p.id)) continue; seen.add(p.id);
     leaves.push({ p, from: dmy(st.from), to: st.open ? '' : dmy(st.to), sub: p.sub || '' });
   }
   return { outs: outs.map(x => ({ p: x.p, from: '', to: '', sub: x.p.sub || '' })), leaves };
 }
 export interface OutsPlan { writes: Write[]; counts: { o: number; l: number }; unplaced: { side: 'o' | 'l'; who: string }[]; cleared: number; warnings: string[] }
-export function planOuts(sh: SheetModel, det: OutsSheet, rows: { outs: OutsRow[]; leaves: OutsRow[] }, ours: Record<string, string> = {}): OutsPlan {
+export function planOuts(sh: SheetModel, det: OutsSheet, rows: { outs: OutsRow[]; leaves: OutsRow[] }, ours: Record<string, string> = {}, nameFmt?: NameFmt): OutsPlan {
   const plan: OutsPlan = { writes: [], counts: { o: 0, l: 0 }, unplaced: [], cleared: 0, warnings: [] }; const g = new Grid(sh);
   const stop = det.sig ?? Infinity;
   const mine = (r: number, c: number) => oursKey(sh.name, r, c);
@@ -85,12 +88,12 @@ export function planOuts(sh: SheetModel, det: OutsSheet, rows: { outs: OutsRow[]
       // a row with foreign text in the cells we would write: it stays as it is
       const busy = roleKeys.some(k => { const a = cellAt(rr, cols[k]); return !!a && (a.fx || (a.cur !== '' && a.cur !== ours[mine(a.r, a.c)] && !(k === 'rank' && rankLike(lexOf(), a.cur)))); });
       if (busy) continue;
-      const v: Partial<Record<OutsRole, string>> = { rank: rankTxt(x.p), name: fullName(x.p), sub: x.sub, from: x.from, to: x.to };
+      const v: Partial<Record<OutsRole, string>> = { rank: rankTxt(x.p), name: nameOf(x.p, nameFmt), sub: x.sub, from: x.from, to: x.to };
       for (const k of roleKeys) { if (v[k] === undefined) continue; const a = cellAt(rr, cols[k])!; plan.writes.push({ sheet: sh.name, r: a.r, c: a.c, value: v[k]!, ...(a.cur && a.cur !== ours[mine(a.r, a.c)] ? { over: a.cur } : {}) }); }
       if (cols.aa != null) { const a = cellAt(rr, cols.aa)!; if (!a.fx && a.cur === '' && sh.rows[a.r]?.[a.c] == null) plan.writes.push({ sheet: sh.name, r: a.r, c: a.c, value: i + 1 }); }
       i++; plan.counts[L.side]++;
     }
-    for (; i < data.length; i++) { plan.unplaced.push({ side: L.side, who: fullName(data[i].p) }); }
+    for (; i < data.length; i++) { plan.unplaced.push({ side: L.side, who: nameOf(data[i].p, nameFmt) }); }
     // rows the app wrote before that are now too many: cleared
     for (let r = rr; r < Math.min(stop, L.last + 1); r++) for (const k of roleKeys) {
       const a = cellAt(r, cols[k]); if (a && !a.fx && a.cur && a.cur === ours[mine(a.r, a.c)]) { plan.writes.push({ sheet: sh.name, r: a.r, c: a.c, value: null }); plan.cleared++; }

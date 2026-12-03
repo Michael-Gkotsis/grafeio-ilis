@@ -69,6 +69,8 @@ export function HkHeadCard() {
     if (head.some(Boolean)) hkai.head = head;
     else delete hkai.head;
     const ok = await run({ t: 'setSettings', settings: { hkai }, text: 'κεφαλίδα της ' + HK() }, false);
+    // Trailing blanks go away: else, when the text did not change, the «Δεν αποθηκεύτηκαν» bar stays.
+    if (ok) setV(head);
     if (ok)
       toast({
         text: head.some(Boolean)

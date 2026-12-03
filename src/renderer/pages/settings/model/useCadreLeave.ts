@@ -70,7 +70,11 @@ export function useCadreLeave() {
       },
       false,
     );
-    if (ok) toast({ text: 'Αποθηκεύτηκαν οι άδειες και οι απαλλαγές των στελεχών' });
+    // The form shows what was stored (e.g. «0,5» → «0.5»).
+    if (ok) {
+      setF(formOf(leaveCfgOf(ok.settings)));
+      toast({ text: 'Αποθηκεύτηκαν οι άδειες και οι απαλλαγές των στελεχών' });
+    }
     return ok;
   };
   usePending(dirty, {

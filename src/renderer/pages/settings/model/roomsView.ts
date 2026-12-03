@@ -99,13 +99,16 @@ export const storedRooms = (settings: AppState['settings'], rules: AppState['rul
 };
 /** The form differs from what is stored. */
 export const roomsDirty = (form: RoomsForm, stored: RoomsForm) => JSON.stringify(form) !== JSON.stringify(stored);
+/** The platoons as they are stored: names trimmed, inner blanks collapsed. */
+export const cleanPlatoons = (pl: Platoon[]): Platoon[] =>
+  pl.map((u) => ({ name: u.name.trim().replace(/\s+/g, ' '), rooms: u.rooms }));
 /**
  * The `setSettings` payload and history text of a save: platoons are kept only when they differ
  * from the derived ones.
  */
 export function roomsSave(form: RoomsForm): { rooms: RoomSettings; text: string } {
   const { n, per, pl } = form;
-  const clean = pl.map((u) => ({ name: u.name.trim().replace(/\s+/g, ' '), rooms: u.rooms }));
+  const clean = cleanPlatoons(pl);
   const rooms: RoomSettings = { n, per, ...(same(clean, makePlatoons(n, per)) ? {} : { platoons: clean }) };
   return {
     rooms,
