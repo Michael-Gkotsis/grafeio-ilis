@@ -1,4 +1,4 @@
-// State of the «Υπηρεσίες» card: the form shown, the three dialogs and the delete.
+// State of the «Υπηρεσίες» card: the form shown, the four dialogs and the deletes.
 // Purpose: `useBlocks`, the hooks of `BlocksCard`, in the order the card always called them.
 // Does NOT: draw anything (ui/sections/BlocksCard.tsx) or hold the texts (model/blocksView.ts).
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/settings.ts (Phase 6, S4); hook order is
@@ -11,11 +11,13 @@ import { blocksOf, type Phase } from '../../../../shared/domain';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { currentPhase } from './blocksView';
+import { blockActions, type DelAsk } from './blockActions';
 
 /**
  * Everything `BlocksCard` reads and calls.
  * @returns `state`, `run`, the shown form `cur` and its id `phase`, the services `list`, the bad codes `bad`, the
- *   delete reason `delWhy`, `del`, and the dialog states `add`, `ed`, `ren` with their setters and `setPick`
+ *   delete reason `delWhy`, `del`, the dialog states `add`, `ed`, `ren`, `dl` with their setters and `setPick`, and
+ *   the delete / hide / restore actions of `blockActions`
  */
 export function useBlocks() {
   const { state, run } = useStore();
@@ -24,6 +26,7 @@ export function useBlocks() {
   const [add, setAdd] = useState(false);
   const [ed, setEd] = useState<string | null>(null);
   const [ren, setRen] = useState(false);
+  const [dl, setDl] = useState<DelAsk | null>(null);
   const cur = currentPhase(state.settings, pick);
   const phase = cur.id;
   const list = blocksOf(state.settings, phase) || [];
@@ -35,5 +38,6 @@ export function useBlocks() {
       toast({ text: 'Διαγράφηκε η ΦΡΟΥΡΑ ' + cur.name });
     }
   };
-  return { state, run, cur, phase, list, bad, delWhy, del, setPick, add, setAdd, ed, setEd, ren, setRen };
+  const extra = blockActions(state.settings, run, toast, setPick, phase);
+  return { state, run, cur, phase, list, bad, delWhy, del, setPick, add, setAdd, ed, setEd, ren, setRen, dl, setDl, ...extra };
 }
