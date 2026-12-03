@@ -108,15 +108,15 @@ describe('προαναχώρηση: κείμενα', () => {
 });
 
 describe('προαναχώρηση: κωδικός μέρας', () => {
-  it('ΠΡΟΑΝ. τη μέρα προαναχώρησης, Κ.Α τις επόμενες· μετρά Π', () => {
+  it('ΠΡΟΑΝ. τη μέρα προαναχώρησης, Κ.Α τις επόμενες· μετρά Α (Michael, 1/12)', () => {
     const s = declare(base()); const p = s.people[0];
     expect(dayCode(s, p, EARLY)).toBe(PRE_CODE); expect(dayCode(s, p, FIRST)).toBe('Κ.Α');
-    expect(autoCell(s, p, EARLY)).toMatchObject({ code: PRE_CODE, count: 'P' });
+    expect(autoCell(s, p, EARLY)).toMatchObject({ code: PRE_CODE, count: 'A' });
     expect(autoCell(s, p, FIRST)).toMatchObject({ code: 'Κ.Α', count: 'A' });
   });
   it('ο κωδικός αλλάζει από τα «Κωδικοί…»', () => {
-    const s = declare(base()); s.settings.imer = { codes: { [PRE_CODE]: { code: 'ΠΡ', count: 'A' } } };
-    expect(autoCell(s, s.people[0], EARLY)).toMatchObject({ code: 'ΠΡ', count: 'A' });
+    const s = declare(base()); s.settings.imer = { codes: { [PRE_CODE]: { code: 'ΠΡ', count: 'P' } } };
+    expect(autoCell(s, s.people[0], EARLY)).toMatchObject({ code: 'ΠΡ', count: 'P' });
   });
 });
 
