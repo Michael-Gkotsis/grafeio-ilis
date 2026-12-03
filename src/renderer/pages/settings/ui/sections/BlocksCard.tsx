@@ -18,6 +18,7 @@ import {
   lyPosts,
   armedTip,
   codesText,
+  datesText,
   isLy,
   postsWord,
   shapeText,
@@ -25,7 +26,8 @@ import {
   stateWord,
 } from '../../model/blocksView';
 import { useBlocks } from '../../model/useBlocks';
-import { DelBlockDialog, baseFormBar, delButton, goneLine, lyRow } from './BlockExtras';
+import { DelBlockDialog, baseFormBar, goneLine, lyRow, rowEnd } from './BlockExtras';
+import { VersionDialog } from './VersionDialog';
 
 type BlocksModel = ReturnType<typeof useBlocks>;
 
@@ -52,6 +54,20 @@ function keepBox(m: BlocksModel, b: BlockDef) {
 }
 
 /** One service: its summary, the «Ενεργή» and «Ένοπλη» checkboxes, the weapon select, «↑» and «Επεξεργασία». */
+/** The grey line under the name: posts, shape, state, own, cadre, «Πότε ισχύει» (main #433) and codes. */
+function rowMeta(b: BlockDef, ps: BlockDef['posts']) {
+  return (
+    <small>
+      {ps.length} {postsWord(ps.length)}
+      {shapeText(b)}
+      {' · '}
+      {stateWord(b)}
+      {b.custom ? ' · δική σου' : ''}
+      {b.who === 'cadre' ? ' · μόνο στελέχη' : ''}
+      {datesText(b)} · κωδικοί {codesText(ps)}
+    </small>
+  );
+}
 function blockRow(m: BlocksModel, b: BlockDef) {
   const { run, phase, setEd } = m;
   const ps = shownPosts(b);
@@ -64,14 +80,7 @@ function blockRow(m: BlocksModel, b: BlockDef) {
     >
       <span style={{ flex: '1 1 200px', minWidth: 0, ...(b.hidden ? { opacity: 0.6 } : {}) }}>
         <b>{b.name}</b>
-        <small>
-          {ps.length} {postsWord(ps.length)}
-          {shapeText(b)}
-          {' · '}
-          {stateWord(b)}
-          {b.custom ? ' · δική σου' : ''}
-          {b.who === 'cadre' ? ' · μόνο στελέχη' : ''} · κωδικοί {codesText(ps)}
-        </small>
+        {rowMeta(b, ps)}
       </span>
       <label className="ui-checkrow" data-tip={activeTip(b)}>
         <input
@@ -128,7 +137,7 @@ function blockRow(m: BlocksModel, b: BlockDef) {
           Επεξεργασία
         </Button>
       </span>
-      {delButton(m, { id: b.id, name: b.name })}
+      {rowEnd(m, b)}
     </div>
   );
 }
@@ -154,7 +163,7 @@ function ownFormBar(m: BlocksModel) {
 /** «Υπηρεσίες». */
 export function BlocksCard() {
   const m = useBlocks();
-  const { state, cur, phase, list, bad, setPick, add, setAdd, ed, setEd, ren, setRen } = m;
+  const { state, cur, phase, list, bad, setPick, add, setAdd, ed, setEd, ren, setRen, ver, setVer } = m;
   return (
     <Card title="Υπηρεσίες" actions={<PhaseSelect value={phase} onChange={setPick} />}>
       {bad.length > 0 && (
@@ -183,6 +192,7 @@ export function BlocksCard() {
       <DelBlockDialog m={m} />
       {ren && <PhaseDialog edit={phase} onClose={() => setRen(false)} />}
       {ed && <EditBlockDialog phase={phase} b={list.find((x) => x.id === ed)!} onClose={() => setEd(null)} />}
+      {ver && <VersionDialog phase={phase} b={list.find((x) => x.id === ver)!} onClose={() => setVer(null)} />}
     </Card>
   );
 }

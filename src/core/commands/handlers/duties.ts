@@ -10,7 +10,7 @@
 //   the old `case` bodies, unchanged.
 // Covering tests: test/duty-fuzz.test.ts, test/fill-repair.test.ts, test/rotation.test.ts,
 //   test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz.test.ts.
-import { dayName, dm } from '../../lib/dates';
+import { dayName, dm, type ISODate } from '../../lib/dates';
 import { shortName } from '../../model/person';
 import { KIND_NAME } from '../../model/duty';
 import { postTxt } from '../../model/blocks';
@@ -21,7 +21,7 @@ import { dutyBlock, lastResort, statusWarn } from '../../duty/leaveHours';
 import { swapCheck } from '../../duty/nextFor';
 import { fillDay } from '../../duty/autofill';
 import { fillSeats } from '../../cadre/dutyFill';
-import { postBy, postOf, postsOf } from '../../duty/posts';
+import { postBy, postOf, postsOf, postsOn } from '../../duty/posts';
 import { alreadyOn, ruleBlock } from '../../duty/dutyCheck';
 import { rosterSameDay } from '../../duty/cadreSeat';
 import { secondDuty, twoMode } from '../../duty/twoPerDay';
@@ -163,6 +163,12 @@ export function handleAutofillRange(s: AppState, c: CommandOf<'autofillRange'>, 
     files: c.dates.map((d) => 'Υπηρεσίες ' + dm(d)).concat('Έλεγχος υπηρεσιών'),
   };
 }
+/** The keys of the posts of the form that are out of their days on `day`; null when none is (no dates). */
+const offKeys = (s: AppState, day: ISODate): Set<string> | null => {
+  const dp = postsOn(s.settings, day);
+  const all = postsOf(s.settings);
+  return dp === all ? null : new Set(all.filter((p) => !dp.includes(p)).map((p) => p.k));
+};
 /**
  * Handler of the command `fillMonth` («Συμπλήρωση μήνα…», main #427): the screen filled the days one by one
  * (core/cadre/monthFill.ts) and sends the result at once, for one undo. Only empty seats of today and later days are
@@ -177,9 +183,10 @@ export function handleFillMonth(s: AppState, c: CommandOf<'fillMonth'>, ctx: Ctx
     if (x.date < ctx.today) continue;
     const g = { ...(guards[x.date] || {}) };
     let k0 = 0;
+    const off = offKeys(s, x.date); // duties out of their days that day (BlockDef.from/to, main #433)
     for (const k in x.seats) {
       const pid = x.seats[k];
-      if (!g[k] && Number.isInteger(pid) && postBy(s, k)) {
+      if (!g[k] && Number.isInteger(pid) && postBy(s, k) && !off?.has(k)) {
         g[k] = pid;
         k0++;
       }
@@ -191,7 +198,7 @@ export function handleFillMonth(s: AppState, c: CommandOf<'fillMonth'>, ctx: Ctx
     }
   }
   if (!n) throw new Error('Οι θέσεις δεν είναι πια κενές');
-  const empty = used.reduce((a, d) => a + postsOf(s.settings).filter((x) => !guards[d][x.k]).length, 0);
+  const empty = used.reduce((a, d) => a + postsOn(s.settings, d).filter((x) => !guards[d][x.k]).length, 0);
   return {
     state: { ...s, guards, ...(c.cadreList ? { cadreList: c.cadreList } : {}) },
     text:

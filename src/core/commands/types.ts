@@ -235,7 +235,12 @@ export type Command =
       cadreAs?: string;
       // the post keys that are unarmed seats of an armed duty (main #431); missing = as they are
       unarmed?: string[];
+      // «Πότε ισχύει» (Michael 1/12, main #433): a day yyyy-mm-dd, null = clear, missing = as it is
+      from?: ISODate | null;
+      to?: ISODate | null;
     }
+  // «Νέα έκδοση από…» (Michael 1/12): a copy with its own settings from the day `from`; the old one ends the day before (BlockDef.of)
+  | { t: 'blockVersion'; phase: Phase; id: string; from: ISODate }
   | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon' | 'keep'>> }
   // Delete a duty (Michael 1/12): it stays hidden in the data (BlockDef.gone) so past duties keep their code; k = the Λ/Υ or Δ/Υ alone
   | { t: 'delBlock'; phase: Phase; id: string; k?: 'ly' | 'dy' }

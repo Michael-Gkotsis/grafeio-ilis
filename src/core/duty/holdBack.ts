@@ -13,7 +13,7 @@ import { dutyIndexOf } from './dutyIndex';
 import { type Fair, fairCompare } from './fairness';
 import { isHol } from './holidays';
 import { dutyBlock } from './leaveHours';
-import { postsOf } from './posts';
+import { postsOn } from './posts';
 import { offDayBlock } from './whoDoes';
 import type { Post } from '../model/duty';
 import type { Rules } from '../model/dutyRules';
@@ -94,8 +94,10 @@ function weekendDue(
     const days: ISODate[] = [];
     for (let d = ahead; isHol(s.settings, d) && days.length < 5; d = addDays(d, 1)) days.push(d);
     // only the empty posts: the ones you already put on the weekend (by hand) are not «owed» by anybody else
-    const posts = postsOf(s.settings).filter((x) => x.kind !== 'ly');
-    const seats = days.reduce((a, d) => a + posts.filter((x) => !(s.guards[d] || {})[x.k]).length, 0);
+    const seats = days.reduce(
+      (a, d) => a + postsOn(s.settings, d).filter((x) => x.kind !== 'ly' && !(s.guards[d] || {})[x.k]).length,
+      0,
+    );
     const cmp = fairCompare(true, '', ahead);
     const placed = (pid: number) => days.some((d) => idx.get(pid)?.has(d));
     // the ones who can enter the holiday (statuses, days without duty, rules), without today, which is being judged now
@@ -127,7 +129,7 @@ function weekendDue(
 /** The empty armed posts of the day (except `except`). */
 export const armedLeft = (s: AppState, date: ISODate, except: string) => {
   const g = s.guards[date] || {};
-  return postsOf(s.settings).filter((y) => y.armed && y.k !== except && !g[y.k]);
+  return postsOn(s.settings, date).filter((y) => y.armed && y.k !== except && !g[y.k]);
 };
 
 /**

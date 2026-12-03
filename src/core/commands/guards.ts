@@ -15,19 +15,21 @@ import type { Ctx } from './types';
 /**
  * From tomorrow on, the duties of the posts `keys` go away (when they are hidden), only in the form that is in
  * force: the posts of the other form may have the same keys.
+ * @param outside - only the days it returns true for (the days out of a duty's from/to, main #433); missing = all
  */
 export function dropFutureGuards(
   s: AppState,
   ctx: Ctx,
   phase: Phase,
   keys: Set<string>,
+  outside?: (d: ISODate) => boolean,
 ): { guards: AppState['guards']; gone: number } {
   let guards = s.guards,
     gone = 0;
   if (keys.size && phase === (s.settings.phase || 'sven')) {
     guards = { ...s.guards };
     for (const d in guards)
-      if (d > ctx.today) {
+      if (d > ctx.today && (!outside || outside(d))) {
         const g = guards[d];
         const left = Object.fromEntries(Object.entries(g).filter(([k]) => !keys.has(k)));
         const n = Object.keys(g).length - Object.keys(left).length;

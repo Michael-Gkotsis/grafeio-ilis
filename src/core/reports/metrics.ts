@@ -15,7 +15,7 @@ import { blocksOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import { absKeysOf, HK_A, HK_K, hkColsOf, hkRowList, kolKeysOf } from '../people/hkRows';
 import { activePeople } from '../duty/indexes';
-import { postsOf } from '../duty/posts';
+import { postsOn } from '../duty/posts';
 import { listOf } from '../people/ranks';
 import { medNote, MED_LIKE, ownMed } from '../people/kinds';
 import { siCombos, siOf } from '../people/si';
@@ -275,8 +275,8 @@ export function metricsOf(s: AppState): Metric[] {
   // ---- Duties of the day (guards + dutyLog of the day)
   const picks = (c: VCtx) => memo(c, 'picks', () => dutyPicks(c.s, c.d));
   const guard = (c: VCtx) => c.s.guards?.[c.d] || {};
-  const filled = (c: VCtx, f: (p: ReturnType<typeof postsOf>[number]) => boolean) =>
-    postsOf(c.s.settings).filter((p) => f(p) && guard(c)[p.k] != null).length;
+  const filled = (c: VCtx, f: (p: ReturnType<typeof postsOn>[number]) => boolean) =>
+    postsOn(c.s.settings, c.d).filter((p) => f(p) && guard(c)[p.k] != null).length;
   m.push(
     S(
       'duty.people',
@@ -300,11 +300,11 @@ export function metricsOf(s: AppState): Metric[] {
       ),
     ),
   );
-  m.push(N('duty.posts', G.duty, 'Θέσεις υπηρεσιών (σύνολο)', (c) => postsOf(c.s.settings).length));
+  m.push(N('duty.posts', G.duty, 'Θέσεις υπηρεσιών (σύνολο)', (c) => postsOn(c.s.settings, c.d).length));
   m.push(N('duty.filled', G.duty, 'Θέσεις γεμάτες', (c) => filled(c, () => true)));
-  m.push(N('duty.empty', G.duty, 'Θέσεις κενές', (c) => postsOf(c.s.settings).length - filled(c, () => true)));
+  m.push(N('duty.empty', G.duty, 'Θέσεις κενές', (c) => postsOn(c.s.settings, c.d).length - filled(c, () => true)));
   m.push(
-    N('duty.aposts', G.duty, 'Ένοπλες θέσεις (σύνολο)', (c) => postsOf(c.s.settings).filter((p) => p.armed).length),
+    N('duty.aposts', G.duty, 'Ένοπλες θέσεις (σύνολο)', (c) => postsOn(c.s.settings, c.d).filter((p) => p.armed).length),
   );
   m.push(N('duty.afilled', G.duty, 'Ένοπλες θέσεις γεμάτες', (c) => filled(c, (p) => p.armed)));
   m.push(
@@ -312,7 +312,7 @@ export function metricsOf(s: AppState): Metric[] {
       'duty.aempty',
       G.duty,
       'Ένοπλες θέσεις κενές',
-      (c) => postsOf(c.s.settings).filter((p) => p.armed).length - filled(c, (p) => p.armed),
+      (c) => postsOn(c.s.settings, c.d).filter((p) => p.armed).length - filled(c, (p) => p.armed),
     ),
   );
   for (const b of (blocksOf(s.settings) || s.settings.blocks).filter((x) => !x.hidden)) {
@@ -331,7 +331,7 @@ export function metricsOf(s: AppState): Metric[] {
         'duty.be:' + b.id,
         G.duty,
         b.name + ' (κενές θέσεις)',
-        (c) => postsOf(c.s.settings).filter((p) => p.block === b.id).length - filled(c, (p) => p.block === b.id),
+        (c) => postsOn(c.s.settings, c.d).filter((p) => p.block === b.id).length - filled(c, (p) => p.block === b.id),
       ),
     );
   }

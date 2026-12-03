@@ -19,7 +19,7 @@ import type { AppState } from '../../model/state';
 import { codeErrors } from '../../duty/dutyCodes';
 import type { CommandOf, Result, Ctx } from '../types';
 import { phaseNameOk } from '../phases';
-import { blockShift, cadreOnlyFor, editPosts, hkColFor, setBlockFlags, usedKeys, fillCodes, shapeTxt } from '../blocks';
+import { blockShift, cadreOnlyFor, dropEdited, editPosts, hkColFor, setBlockFlags, usedKeys, fillCodes, shapeTxt } from '../blocks';
 import { dropFutureGuards } from '../guards';
 
 /** Handler of the command `setPhase`. */
@@ -181,7 +181,7 @@ export function handleEditBlock(s: AppState, c: CommandOf<'editBlock'>, ctx: Ctx
       if (c.armWeapon === 'post') nb.armWeapon = 'post';
       else delete nb.armWeapon;
     }
-    setBlockFlags(s, nb, c);
+    setBlockFlags(s, nb, c, list);
   }
   // shifts (Michael, 20/10): null = as before (the 2-hour shifts of the form, or the hours of each post); own shifts
   // (Michael, 24/10): the number of each shift inside the numbers of the service
@@ -202,8 +202,7 @@ export function handleEditBlock(s: AppState, c: CommandOf<'editBlock'>, ctx: Ctx
   // that would count in fairness and make the person «Already» busy); as in setBlock, today's stays and only in the
   // form in force
   const nowHidden = new Set(posts.filter((p) => p.hidden && !b.posts.find((o) => o.k === p.k)?.hidden).map((p) => p.k));
-  if (nb.hidden && !b.hidden) for (const p of b.posts) nowHidden.add(p.k);
-  const { guards, gone } = dropFutureGuards(s, ctx, c.phase, nowHidden);
+  const { guards, gone } = dropEdited(s, ctx, c.phase, b, nb, nowHidden);
   return {
     state: { ...s, guards, settings },
     text:

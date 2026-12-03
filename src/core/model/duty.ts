@@ -107,6 +107,13 @@ export interface BlockDef {
   who?: 'cadre';
   cadreGroup?: string;
   cadreAs?: string;
+  // from/to (Michael 1/12): «Πότε ισχύει: Από–έως» (both or one). Outside these days the duty does not exist that day
+  // (Θέσεις, auto-fill, ΦΡΟΥΡΑ, Οπλισμός); past duties stay.
+  from?: ISODate;
+  to?: ISODate;
+  // of: «Νέα έκδοση από…» = the id of the first duty (always the first, never a copy of a copy). It counts together with
+  // the first one in fairness and has the same column in the Έλεγχος υπηρεσιών.
+  of?: string;
 }
 // Duty form: ΣΒΕΝ, ΣΠΕΝ or the user's own (Michael, 22/10: «dropdown και λίστα»). His own has duties of its own and is
 // written to Excel with the ΣΒΕΝ or ΣΠΕΝ form (base), under its own name.
@@ -131,4 +138,6 @@ export interface Post extends PostDef {
   hours: string;
   cyc?: number;
   hkCol?: string;
+  /** The id of the first duty of a «Νέα έκδοση» (BlockDef.of). */
+  of?: string;
 }

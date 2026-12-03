@@ -20,7 +20,7 @@ import type { AppState } from '../model/state';
 import type { BasePhase, Phase } from '../model/duty';
 import { leaveName } from '../people/kinds';
 import { seatMap } from './indexes';
-import { postsOf } from './posts';
+import { postsOn } from './posts';
 import { rankTxt } from '../people/ranks';
 
 /** The cells of one form of the guard. */
@@ -135,7 +135,7 @@ export function frouraLayout(
   const pm = seatMap(s);
   const cells = new Map<string, string[]>();
   const extra: FrouraLayout['extra'] = [];
-  const posts = postsOf(s.settings);
+  const posts = postsOn(s.settings, date);
   for (const x of posts) {
     if (x.k === 'ly' || x.k === 'dy') continue;
     const person = g[x.k] ? pm.get(g[x.k]) : undefined;

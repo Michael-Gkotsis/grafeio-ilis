@@ -50,6 +50,10 @@ export interface BlockF {
   codes: Record<string, string>;
   /** The post keys that are unarmed seats of an armed duty (main #431, `PostDef.unarmed`). */
   unarmed: string[];
+  /** «Πότε ισχύει» (Michael 1/12, main #433): always, or from/to (yyyy-mm-dd, '' = open). */
+  when: 'always' | 'dates';
+  from: string;
+  to: string;
 }
 
 const real = (h?: string) => (h && h !== 'ημέρα' ? h : '');
@@ -82,6 +86,9 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists): BlockF 
       hrs: [''],
       codes: {},
       unarmed: [],
+      when: 'always',
+      from: '',
+      to: '',
     };
   }
   const shape = blockShape(b);
@@ -103,6 +110,9 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists): BlockF 
     hrs,
     codes: Object.fromEntries(b.posts.map((x) => [x.k, x.code || ''])),
     unarmed: b.posts.filter((x) => x.unarmed).map((x) => x.k),
+    when: b.from || b.to ? 'dates' : 'always',
+    from: b.from || '',
+    to: b.to || '',
   };
 }
 
@@ -128,10 +138,12 @@ export function numberLabels(b: BlockDef | undefined, nums: number, per: number)
   return { nums: names, labels };
 }
 
-/** Why «Αποθήκευση» is off ('' = it is on): no name, a code error of this service, or bad shifts. */
+/** Why «Αποθήκευση» is off ('' = it is on): no name, no group, bad «Πότε ισχύει», a code error, or bad shifts. */
 export function blockWhy(f: BlockF, codeErrs: string[]): string {
   if (!f.name.trim()) return 'Λείπει: Όνομα';
   if (f.who === 'cadre' && !f.cadreGroup) return 'Λείπει: Ομάδα στελεχών';
+  if (f.when === 'dates' && !f.from && !f.to) return 'Λείπει: Από ή Έως (ή διάλεξε «Πάντα»)';
+  if (f.when === 'dates' && f.from && f.to && f.from > f.to) return 'Το «Από» είναι μετά το «Έως»';
   return codeErrs[0] || (f.mode === 'shift' ? shiftWhy(f.sh) : '');
 }
 
@@ -210,6 +222,8 @@ export function blockCommand(b: BlockDef | undefined, phase: Phase, f: BlockF, r
     hkCol: f.hkCol,
     hidden: !f.active,
     ...cadreCmd(f),
+    from: f.when === 'dates' && f.from ? f.from : null,
+    to: f.when === 'dates' && f.to ? f.to : null,
   };
 }
 

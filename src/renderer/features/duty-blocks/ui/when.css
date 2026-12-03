@@ -1,0 +1,20 @@
+/*
+ * «Πότε ισχύει» field of the service dialog (BEM block `when-field`).
+ *
+ * Purpose: the look of ui/WhenField.tsx: the two days side by side under the switch, bottom-aligned.
+ * Does NOT: style the switch or the date fields themselves (shared `Segmented`, `DateField`).
+ * Owner layer: renderer/features/duty-blocks. Imported by features/features.css into layer(features).
+ * Why: port of main #433. Tokens only, no nesting, no !important, no colour literals.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.when-field__days {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 8px;
+}
+.when-field__days .field {
+  margin-bottom: 0;
+}

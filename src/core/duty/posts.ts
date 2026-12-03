@@ -2,19 +2,21 @@
 //
 // Purpose: `postsOf` / `allPosts` / `postBy` (post lists and the lookup by key), `slotSpans` / `postSpan` (start and
 //   end of a post in minutes), `isFixed` / `fixedIds` (the permanent person of a post), `postOf` (the post someone holds on a
-//   day).
+//   day), `personPostsOn` (the posts of a person on a day), `postsOn` / `stateOn` (only the services in their days, main
+//   #433).
 // Does NOT: import from core/outs: core/outs imports this file (returns.ts uses `postOf`, weekend.ts uses `postOf` and
 //   `postSpan`).
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core; low layer, no dependency on
 //   statuses or outs.
 // Why: The three post lists and the day index are caches keyed by the settings or guards object. They live next to the
 //   functions that fill them, one instance each.
-// Covering tests: test/rules.test.ts, test/rotation.test.ts, test/leave-hours.test.ts, test/golden-outputs.test.ts.
+// Covering tests: test/rules.test.ts, test/rotation.test.ts, test/leave-hours.test.ts, test/golden-outputs.test.ts,
+//   test/service-dates.test.ts.
 import type { ISODate } from '../lib/dates';
 import { buildPosts } from '../model/blocks';
-import type { DutyKind, Post } from '../model/duty';
+import type { BlockDef, DutyKind, Phase, Post } from '../model/duty';
 import type { Settings } from '../model/settings';
-import { blocksOf, dutyStartOf, everyBlock } from '../model/settingsAccess';
+import { blockOn, blocksOf, dutyStartOf, everyBlock, withBlocks } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 
 const postsIdx = new WeakMap<Settings['blocks'], { start: string; p: Post[] }>();
@@ -35,6 +37,81 @@ export function postsOf(settings: Settings): Post[] {
     postsIdx.set(blocks, c);
   }
   return c.p;
+}
+
+// Caches like postsIdx: whether a form has dated duties, and the posts of each set of duties out of their days.
+const datedIdx = new WeakMap<Settings['blocks'], boolean>();
+const postsDayIdx = new WeakMap<Post[], Map<string, Post[]>>();
+
+/**
+ * Posts of one day: the duties in force that day (BlockDef.from/to). With no dates on any duty it is exactly `postsOf`
+ * (the same array, no cost): the month fill calls it once per day. What has no day stays on `postsOf`.
+ * @decision Michael 1/12: «Πότε ισχύει: Από–έως».
+ * @see test/service-dates.test.ts
+ */
+export function postsOn(settings: Settings, day: ISODate): Post[] {
+  const all = postsOf(settings);
+  const blocks = blocksOf(settings) || settings.blocks;
+  let dated = datedIdx.get(blocks);
+  if (dated === undefined) {
+    dated = blocks.some((b) => b.from || b.to);
+    datedIdx.set(blocks, dated);
+  }
+  if (!dated) return all;
+  const off = blocks
+    .filter((b) => !blockOn(b, day))
+    .map((b) => b.id)
+    .join(',');
+  if (!off) return all;
+  let m = postsDayIdx.get(all);
+  if (!m) {
+    m = new Map();
+    postsDayIdx.set(all, m);
+  }
+  let p = m.get(off);
+  if (!p) {
+    const gone = new Set(off.split(','));
+    p = all.filter((x) => !gone.has(x.block));
+    m.set(off, p);
+  }
+  return p;
+}
+
+/**
+ * The state as the form of one day (ΦΡΟΥΡΑ) sees it: a duty out of its days = inactive (not on the form); the version
+ * in force (BlockDef.of) takes the place of the first one with the post keys of the first one, so that it falls in the
+ * boxes of the template, and the duties of the day move to the same keys. Without dates it returns the same state.
+ * @see test/service-dates.test.ts
+ */
+export function stateOn(s: AppState, phase: Phase, day: ISODate): AppState {
+  const list = blocksOf(s.settings, phase) || [];
+  if (!list.some((b) => b.from || b.to)) return s;
+  const guards = { ...(s.guards[day] || {}) };
+  let moved = false;
+  const out = list
+    .filter((b) => !b.of)
+    .map((b): BlockDef => {
+      if (b.gone) return b;
+      const act = list.find((x) => (x.of || x.id) === b.id && blockOn(x, day));
+      if (act === b) return b;
+      if (!act) {
+        const { keep: _k, ...r } = b;
+        return { ...r, hidden: true };
+      }
+      for (const [i, p] of act.posts.slice(0, b.posts.length).entries()) {
+        if (guards[p.k] == null) continue;
+        guards[b.posts[i].k] = guards[p.k];
+        delete guards[p.k];
+        moved = true;
+      }
+      const { of: _o, ...r } = act;
+      return { ...r, id: b.id, posts: act.posts.map((p, i) => (b.posts[i] ? { ...p, k: b.posts[i].k } : p)) };
+    });
+  return {
+    ...s,
+    settings: withBlocks(s.settings, phase, out),
+    guards: moved ? { ...s.guards, [day]: guards } : s.guards,
+  };
 }
 
 const allIdx = new WeakMap<Settings, Post[]>();
@@ -204,7 +281,7 @@ export const postOf = (s: AppState, date: ISODate, pid: number, exceptKey?: stri
 };
 
 /** All the other posts of a person on the same day (for the two duties of a unit, twoPerDay.ts). */
-export const postsOn = (s: AppState, date: ISODate, pid: number, exceptKey?: string): Post[] => {
+export const personPostsOn = (s: AppState, date: ISODate, pid: number, exceptKey?: string): Post[] => {
   const g = s.guards[date];
   const ks = g && keysOn(g, pid);
   if (!ks) return [];
