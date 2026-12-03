@@ -63,3 +63,14 @@ export function stayLink(s: AppState, k: string | null | undefined, date: ISODat
   for (const kk in g) if (g[kk] === pid && postBy(s, kk)?.block === post.block) return true;
   return false;
 }
+
+/**
+ * `pid` is the team of the «Ίδια άτομα» period on seat `k` on `date` (from the 2nd day of the period).
+ * @decision Michael 1/12 (main #437): the team keeps the seat on a holiday inside the period too; fairness chose it
+ *   on the 1st day, so the «no two holidays in a row» rule does not apply to it.
+ * @see test/senaria-2026-12-01.test.ts
+ */
+export function stayKeeps(s: AppState, k: string | null | undefined, date: ISODate, pid: number): boolean {
+  const post = k ? postBy(s, k) : undefined;
+  return !!post?.stay && stayTeam(s, post, date) === pid;
+}
