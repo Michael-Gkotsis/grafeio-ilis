@@ -140,13 +140,13 @@ function MaintSection({ f, cat, text }: SecProps) {
           <label className="field__label" htmlFor="ve-last">
             Τελευταία
           </label>
-          <DateField id="ve-last" value={f.last} onChange={onDate(text('last'))} />
+          <DateField id="ve-last" clearable value={f.last} onChange={onDate(text('last'))} />
         </div>
         <div className="field">
           <label className="field__label" htmlFor="ve-next">
             Επόμενη (ημερομηνία)
           </label>
-          <DateField id="ve-next" value={f.next} onChange={onDate(text('next'))} />
+          <DateField id="ve-next" clearable value={f.next} onChange={onDate(text('next'))} />
         </div>
       </div>
       <div className="field-row">

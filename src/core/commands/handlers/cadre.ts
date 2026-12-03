@@ -24,6 +24,7 @@ import { normPos, normRack, normWeapon } from '../../weapons/weaponKeys';
 import { normPersonal, PKEYS } from '../../people/personal';
 import type { CommandOf, Ctx, Result } from '../types';
 import { run } from '../run';
+import { heldDeleteError, savedTail } from './cadreHeld';
 import { range } from '../statusText';
 
 /** Handler of the command `saveCadre`. */
@@ -115,7 +116,7 @@ export function handleSaveCadre(s: AppState, c: CommandOf<'saveCadre'>, ctx: Ctx
       x.last +
       ' ' +
       x.first +
-      (x.monthMax ? ' (υπηρεσίες ' + x.monthMax + ' τον μήνα)' : ''),
+      savedTail(s, old, x),
     files: guards !== s.guards ? [HK(), 'Υπηρεσίες', 'Έλεγχος υπηρεσιών'] : [HK()],
   };
 }
@@ -263,6 +264,8 @@ export function handleDeleteCadre(s: AppState, c: CommandOf<'deleteCadre'>): Res
         x.last +
         " έχει υπηρεσίες στο ημερολόγιο. Βάλ' τον «εκτός δύναμης» από τα «Στοιχεία», για να μείνει το ιστορικό.",
     );
+  const heldErr = heldDeleteError(s, x);
+  if (heldErr) throw new Error(heldErr);
   return {
     state: {
       ...s,

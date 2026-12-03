@@ -24,6 +24,7 @@ import { normPos, normRack, normWeapon, weaponKey } from '../../weapons/weaponKe
 import { run } from '../run';
 import type { CommandOf, Ctx, Result } from '../types';
 import { assetEvent, assetLabel, assetTarget, putAsset } from './assetsKit';
+import { renameWeaponTypeList } from './typeLists';
 
 /** Handler of `renameAssetType`: the type in the category and in every record that has it (a main weapon too), one undo. */
 export function handleRenameAssetType(s: AppState, c: CommandOf<'renameAssetType'>): Result {
@@ -49,10 +50,12 @@ export function handleRenameAssetType(s: AppState, c: CommandOf<'renameAssetType
   const hit = (x: { wtype?: string }) => cat.kind === 'weapon' && normGreek(x.wtype) === fk && x.wtype !== up;
   const people = s.people.map((p) => (hit(p) ? (n++, { ...p, wtype: up }) : p));
   const cadreList = s.cadreList.map((p) => (hit(p) ? (n++, { ...p, wtype: up }) : p));
+  // the list «Τύποι όπλων»: else the old type comes back as an automatic category and stays in the drop-downs
+  const lists = cat.kind === 'weapon' ? renameWeaponTypeList(s.settings.lists, from, to) : s.settings.lists;
   return {
     state: {
       ...s,
-      settings: { ...s.settings, assets: { ...s.settings.assets, cats } },
+      settings: { ...s.settings, ...(lists !== s.settings.lists ? { lists } : {}), assets: { ...s.settings.assets, cats } },
       assets: s.assets ? assets : s.assets,
       people,
       cadreList,
