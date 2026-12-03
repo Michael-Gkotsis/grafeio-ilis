@@ -7,7 +7,8 @@
 // Why: @decision Michael 13/11. Without settings every file keeps exactly its old name: each file keeps its own
 //   default date format (only the «ΗΚΑΙ» writes «13.11.26»).
 // Covering tests: test/file-names.test.ts.
-import { HK_MON, type ISODate } from '../lib/dates';
+import { HK_MON, MONTHS, type ISODate } from '../lib/dates';
+import { norm, upper } from '../lib/text';
 import { reportOf } from '../model/unit';
 import { imerTitle } from '../statuses/imer';
 import { essoName } from '../esso/esso';
@@ -99,10 +100,18 @@ export const FILE_ROWS = (st: Settings): { id: FileId; label: string; ext: strin
   { id: 'imer', label: 'Ημερολόγιο κωλυομένων', ext: 'xlsx' },
   { id: 'check', label: 'Έλεγχος υπηρεσιών (μήνας)', ext: 'xlsx' },
 ];
-/** Without \ / : * ? " < > | (and without spaces at the ends). */
-export const safeName = (s: string): string => s.replace(/[\\/:*?"<>|]/g, '-').trim();
+/**
+ * Without \ / : * ? " < > | (and without spaces at the ends). A control character (e.g. a tab from a paste) becomes a
+ * space: Windows does not accept it in a file name.
+ */
+export const safeName = (s: string): string =>
+  s
+    .replace(/[\\/:*?"<>|]/g, '-')
+    .replace(/[\u0000-\u001f]/g, ' ')
+    .trim();
 
-type When = ISODate | { from: ISODate; to: ISODate; psk?: boolean } | { text: string } | null;
+/** What a file name ends with: a day, a range, a text (month, year) or nothing. */
+export type When = ISODate | { from: ISODate; to: ISODate; psk?: boolean } | { text: string } | null;
 /**
  * The file name. defaultStem: the name as it was (without date); date: a day, a range (psk: «ΠΣΚ 14-11 έως
  * 16-11-2026»), {text} (e.g. the month of the duty check) or null (no date).
@@ -140,4 +149,32 @@ export function newStem(st: Settings, kind: ListKind, day: ISODate): string {
   return kind === 'people'
     ? ('ΔΥΝΑΜΟΛΟΓΙΟ ' + es + ' ' + (st.unitName || '')).replace(/\s+/g, ' ').trim()
     : KIND[kind].title;
+}
+
+/** The files that end with a month or a year (not a date): the «Ημερομηνία» choice has no meaning for them. */
+export const TEXT_TAIL: FileId[] = ['check', 'cadreLeave', 'cadrePlan', 'cadreDuty'];
+
+/** The `When` each file maker (main/excel.ts) gives for day `day`: the same text as the real file. */
+export function sampleWhen(id: FileId, day: ISODate): When {
+  const m = +day.slice(5, 7);
+  const y = day.slice(0, 4);
+  if (id === 'check') return { text: norm(MONTHS[m - 1]) + ' ' + y };
+  if (id === 'cadreLeave') return { text: y };
+  if (id === 'cadrePlan' || id === 'cadreDuty') return { text: upper(MONTHS[m - 1]) + ' ' + y };
+  if (id === 'imer') return { from: day, to: day };
+  return day;
+}
+
+/** Pairs of rows that give the same file name (same name and extension) on the same day: `[name, first, second]`. */
+export function sameNames(st: Settings, day: ISODate): [string, string, string][] {
+  const seen = new Map<string, string>();
+  const out: [string, string, string][] = [];
+  for (const r of FILE_ROWS(st)) {
+    const n = fileName(st, r.id, defaultStem(st, r.id), sampleWhen(r.id, day), r.ext);
+    const k = n.toLowerCase();
+    const was = seen.get(k);
+    if (was !== undefined) out.push([n, was, r.label]);
+    else seen.set(k, r.label);
+  }
+  return out;
 }

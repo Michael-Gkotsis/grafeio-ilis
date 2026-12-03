@@ -7,14 +7,27 @@ import { sigFormOf } from '../../../../shared/sigs';
 import { useHeadPick } from '../../../entities/doc-head';
 import { useExport, useExportBusy } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
+import type { HeadPickState } from '../../../entities/doc-head';
 import { PrintButton, type ExportButtonProps } from './PrintButton';
 import { SigsButton } from './SigsButton';
 
-/** The Excel button (shows «Δημιουργία…» while this form is made), then print and signatures. */
-export function ExportButton({ kind, date, label, variant, size, disabled }: ExportButtonProps) {
+/**
+ * The Excel button (shows «Δημιουργία…» while this form is made), then print and signatures.
+ * @param pick the «Επικεφαλίδα:» choice of the screen (the same box also shows the preview); without it the button has its own
+ */
+export function ExportButton({
+  kind,
+  date,
+  label,
+  variant,
+  size,
+  disabled,
+  pick,
+}: ExportButtonProps & { pick?: HeadPickState }) {
   const ex = useExport();
   const busy = useExportBusy();
-  const hp = useHeadPick(sigFormOf(kind));
+  const own = useHeadPick(sigFormOf(kind));
+  const hp = pick || own;
   return (
     <>
       {hp.node}

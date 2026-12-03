@@ -11,7 +11,7 @@ import { HkLeavesToggle } from './HkLeavesToggle';
 
 /** The sheets column (the «Μπροστά» and «Πίσω» tabs on a phone); `s` is the result of `useHkai()`. */
 export function hkaiSheets(s: ReturnType<typeof useHkai>) {
-  const { state, mobile, side, setSide, date } = s;
+  const { state, mobile, side, setSide, date, hp } = s;
   return (
     <div>
       <div className="toolbar" style={{ marginBottom: '8px' }}>
@@ -28,7 +28,7 @@ export function hkaiSheets(s: ReturnType<typeof useHkai>) {
         <HkLeavesToggle date={date} onToggle={() => setSide('back')} />
       </div>
       {/* the same file that the export writes (main makes it): the front is sheet 0, the back sheet 1 */}
-      <RealPreview req={{ kind: 'hkai', date }} watch={state} sheet={side === 'back' ? 1 : 0} />
+      <RealPreview req={{ kind: 'hkai', date, headId: hp.headId }} watch={state} sheet={side === 'back' ? 1 : 0} />
       <TemplateNote ids={['hkai']} />
     </div>
   );
