@@ -5,7 +5,16 @@
 // Covering test: test/file-names.test.ts.
 import { type ChangeEvent, useState } from 'react';
 import type { Settings } from '../../../../../shared/domain';
-import { DATE_FMTS, FILE_ROWS, FILE_SEPS, defaultStem, fmtDate, type FileId } from '../../../../../shared/fileNames';
+import {
+  DATE_FMTS,
+  FILE_ROWS,
+  FILE_SEPS,
+  TEXT_TAIL,
+  defaultStem,
+  fmtDate,
+  sameNames,
+  type FileId,
+} from '../../../../../shared/fileNames';
 import { usePending } from '../../../../shared/lib/pending';
 import { useStore } from '../../../../shared/model';
 import { Button, Card, Select, useToast, type ValueEvent } from '../../../../shared/ui';
@@ -68,6 +77,8 @@ function namesTable(st: Settings, d: NamesDraft, set: (id: FileId, p: Partial<Na
                   <Select
                     className="ui-input"
                     aria-label={'Ημερομηνία: ' + r.label}
+                    disabled={TEXT_TAIL.includes(r.id)}
+                    title={TEXT_TAIL.includes(r.id) ? 'Αυτό το αρχείο γράφει μήνα ή χρονιά, όχι ημερομηνία' : undefined}
                     value={x.date}
                     onChange={(e: ValueEvent) => set(r.id, { date: e.target.value as NameRow['date'] })}
                   >
@@ -138,6 +149,11 @@ export function FileNamesCard() {
         ΗΚΑΙ, αλλάζει. Στο ΠΣΚ η αρχή του διαστήματος γράφεται χωρίς χρονιά.
       </p>
       {namesTable(st, d, set, day)}
+      {sameNames({ ...st, fileNames: fileNamesSaved(d) }, day).map(([n, a, b]) => (
+        <p key={n} className="note is-warn" role="status">
+          Ίδιο όνομα: «{a}» και «{b}». Αν πάνε στον ίδιο φάκελο, το ένα αρχείο γράφει πάνω στο άλλο.
+        </p>
+      ))}
       <p className="note">
         Τα έντυπα από τα «Έντυπα» παίρνουν το όνομα του εντύπου τους και την ημερομηνία «Ημερομηνία σε όλα». Το
         Σαββατοκύριακο γράφεται «ΦΡΟΥΡΑ ΠΣΚ {fmtDate(day, 'd-m-Y', false)} έως {fmtDate(day, 'd-m-Y')}» με το δικό σου

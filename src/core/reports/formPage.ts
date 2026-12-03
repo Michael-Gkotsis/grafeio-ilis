@@ -107,3 +107,17 @@ export const isFormDirty = (base: string | null, cur: string, busy = false): boo
  * @decision Michael 29/10: «δεν μου αποθήκευσε». Its title (or the name of the template), otherwise «Έντυπο».
  */
 export const autoName = (title?: string): string => (title || '').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Έντυπο';
+
+/**
+ * The key of the preview: the whole form, so any field that changes the file makes the preview again.
+ * `sample` as in `PV_SAMPLES` (0 = all, up to `PV_MAX`; undefined = the first 120 ids).
+ * @see test/elegxos-2611-p5-diorthoseis.test.ts
+ */
+export const previewKey = (
+  src: unknown,
+  r: Report,
+  ids: (number | string)[],
+  d: string,
+  raw: boolean,
+  sample?: number,
+): string => JSON.stringify([src, r, ids.length, ids.slice(0, sample == null ? 120 : sample || PV_MAX), d, raw, sample]);

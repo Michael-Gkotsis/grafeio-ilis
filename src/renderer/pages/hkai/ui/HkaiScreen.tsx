@@ -22,7 +22,7 @@ export function HkaiScreen() {
 
 function HkaiMain() {
   const s = useHkai();
-  const { nav, today, date, mobile, side, setSide } = s;
+  const { nav, today, date, mobile, side, setSide, hp } = s;
   const sum = hkaiSummary(s);
   const sheets = hkaiSheets(s);
   return (
@@ -34,7 +34,7 @@ function HkaiMain() {
           days={[addDays(today, -1), today, addDays(today, 1)]}
         />
         <div className="page-head__acts">
-          <ExportButton kind="hkai" date={date} label={'η ' + HK()} />
+          <ExportButton kind="hkai" date={date} label={'η ' + HK()} pick={hp} />
         </div>
       </PageHeader>
       {mobile ? (

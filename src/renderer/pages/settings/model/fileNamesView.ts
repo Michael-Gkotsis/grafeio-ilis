@@ -11,6 +11,7 @@ import type { Settings } from '../../../../shared/domain';
 import {
   defaultStem,
   fileName,
+  sampleWhen,
   type DateFmt,
   type FileId,
   type FileNames,
@@ -49,10 +50,4 @@ export function fileNamesSaved(d: NamesDraft): FileNames | undefined {
 
 /** The preview of one row with the draft settings, for the day `day` (ISODate). */
 export const sampleName = (st: Settings, draft: FileNames | undefined, id: FileId, ext: string, day: ISODate) =>
-  fileName(
-    { fileNames: draft },
-    id,
-    defaultStem(st, id),
-    id === 'check' ? { text: 'ΝΟΕΜΒΡΙΟΥ ' + day.slice(0, 4) } : id === 'imer' ? { from: day, to: day } : day,
-    ext,
-  );
+  fileName({ fileNames: draft }, id, defaultStem(st, id), sampleWhen(id, day), ext);

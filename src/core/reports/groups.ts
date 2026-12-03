@@ -15,7 +15,7 @@ import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import type { Report, RepKind, RepSplit } from '../model/reportTypes';
 import type { Settings } from '../model/settings';
-import { fileName } from '../forms/fileNames';
+import { fileName, safeName } from '../forms/fileNames';
 import { itemKey } from '../people/ranks';
 import { splitOk } from './kinds';
 import type { Row } from './rowTypes';
@@ -84,9 +84,7 @@ export const repFileName = (r: Pick<Report, 'name'>, d: ISODate, st?: Pick<Setti
   fileName(
     st || {},
     'report',
-    upper(r.name || 'ΕΝΤΥΠΟ')
-      .replace(/[\\/:*?"<>|]/g, '-')
-      .trim(),
+    safeName(upper(r.name || 'ΕΝΤΥΠΟ')),
     d,
     'xlsx',
   );
