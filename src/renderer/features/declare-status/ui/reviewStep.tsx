@@ -19,6 +19,28 @@ import type { StepChrome } from './chrome';
 import type { ReactNode } from 'react';
 
 /** The correction notice and the sentence «Δηλώνεις … τον … από … έως …». */
+/**
+ * The times after the dates, «(αναχώρηση 14:00, επιστροφή 22:00)»; with an early departure its day and time instead of
+ * the departure time: «, με προαναχώρηση Δευ 30/11 στις 14:00» (Michael 28/11).
+ */
+function timesLine(d: Declare) {
+  const { full, preOn, tPre } = d;
+  const tt = timesTxt({ ...full, fromTime: preOn ? undefined : full.fromTime });
+  return (
+    <>
+      {tt ? ' (' + tt + ')' : ''}
+      {preOn && full.leaveFrom && (
+        <>
+          , με προαναχώρηση{' '}
+          <b>
+            {dow(full.from)} {dm(full.from)}
+          </b>
+          {tPre ? ' στις ' + tPre : ''}
+        </>
+      )}
+    </>
+  );
+}
 function reviewIntro(d: Declare, stBadges: ReactNode) {
   const { state, today, pm, fix, cmd, t, hasKind, med, medPicks, open, full } = d;
   const one = cmd.pids.length === 1 && pm.get(cmd.pids[0]);
@@ -91,7 +113,7 @@ function reviewIntro(d: Declare, stBadges: ReactNode) {
             </b>
           </>
         )}
-        {timesTxt(full) ? ' (' + timesTxt(full) + ')' : ''}
+        {timesLine(d)}
         {full.dest ? ', κατεύθυνση ' + full.dest.trim() : ''}.
       </p>
     </>

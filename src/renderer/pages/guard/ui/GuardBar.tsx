@@ -133,7 +133,7 @@ export function clearDialog(G: Guard) {
 
 /** The Friday–Sunday strip: empty seats per day and the buttons that fill and export the three days. */
 export function weekendStrip(G: Guard) {
-  const { state, run, toast, undoMark, today, psk, people, unlocked, xb, ex, fr, hpPf, hpPo } = G;
+  const { state, run, toast, undoMark, today, psk, people, unlocked, xb, ex, fr, hpPf, hpPo, once } = G;
   if (!psk) return null;
   const pskEmpty = (d: string) => emptyOn(state, G.posts, d);
   const outsAll = isOutsAll(state.settings);
@@ -159,7 +159,9 @@ export function weekendStrip(G: Guard) {
                 : 'Μια μέρα του ΠΣΚ πέρασε: ξεκλείδωσέ τη πρώτα'
           }
           onClick={async () => {
-            if (await run({ t: 'autofillRange', dates: psk.filter((d) => pskEmpty(d)), ...fr.arg }, false)) {
+            const ns = await run({ t: 'autofillRange', dates: psk.filter((d) => pskEmpty(d)), ...fr.arg }, false);
+            once.ask(state, ns, psk);
+            if (ns) {
               fr.reset();
               toast({
                 text:

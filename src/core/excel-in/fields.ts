@@ -71,6 +71,9 @@ const HOUT = F('tout', 'Ώρα εισαγωγής', 'ΩΡΑ ΕΙΣΑΓΩΓΗΣ',
 const HIN = F('tin', 'Ώρα εξόδου', 'ΩΡΑ ΕΞΟΔΟΥ', /^ΩΡΑ ΕΞ|^ΩΡΑ ΕΩΣ$/);
 // Leave direction (1/11): optional column, appended only when some leave has a direction (like the hours, timeCols)
 const DEST = F('dest', 'Κατεύθυνση', 'ΚΑΤΕΥΘΥΝΣΗ', /ΚΑΤΕΥΘΥΝΣ|ΠΡΟΟΡΙΣΜ/);
+// Early departure (Michael, 28/11): optional column «30/11/2026 14:00», appended only when a leave has one. «ΑΠΟ» is
+// then the official first day; the early departure (day and time) is here and «Ώρα αναχώρησης» stays empty.
+const PRE = F('pre', 'Προαναχώρηση (ημερομηνία και ώρα)', 'ΠΡΟΑΝΑΧΩΡΗΣΗ', /^ΠΡΟΑΝΑΧ/);
 
 /**
  * How the app finds and reads one kind of list. `help`: the line of the mapping screen; `sheetRe` / `titleRe`:
@@ -183,7 +186,16 @@ export const KINDS: KindDef[] = [
     types: ['LEAVE', 'HON'],
     sheetRe: /ΑΔΕΙ/,
     titleRe: /ΑΔΕΙ/,
-    fields: [F('kind', 'Είδος άδειας', 'ΕΙΔΟΣ ΑΔΕΙΑΣ', /ΕΙΔΟΣ ΑΔΕΙΑΣ|^ΑΔΕΙΑ$/), FROM(), TOUT, TO(), TIN, NOTE, DEST],
+    fields: [
+      F('kind', 'Είδος άδειας', 'ΕΙΔΟΣ ΑΔΕΙΑΣ', /ΕΙΔΟΣ ΑΔΕΙΑΣ|^ΑΔΕΙΑ$/),
+      FROM(),
+      TOUT,
+      TO(),
+      TIN,
+      NOTE,
+      DEST,
+      PRE,
+    ],
   },
   {
     id: 'dn',

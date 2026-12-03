@@ -38,6 +38,7 @@ export const swapText = (
 /**
  * «Αυτόματη συμπλήρωση»: fills the day (only from the rooms picked in «Θάλαμοι…», then forgets them) and says how many
  * seats stayed empty.
+ * @param asked gets the new state (or null) at once, for the «Μετρά για 1» question (main #414)
  * @returns the async action for the button
  */
 export const autofillDay =
@@ -47,9 +48,11 @@ export const autofillDay =
     undoMark: GuardBase['undoMark'],
     date: ISODate,
     fr: GuardBase['fr'],
+    asked: (ns: Awaited<ReturnType<GuardBase['run']>>) => void,
   ) =>
   async () => {
     const ns = await run({ t: 'autofill', date, ...fr.arg }, false);
+    asked(ns); // «Μετρά για 1»: who got a 2nd duty on the day
     // biome-ignore lint/complexity/useOptionalChain: kept as it was: the same expression, not rewritten
     const left = ns ? postsOf(ns.settings).filter((x) => !(ns.guards[date] || {})[x.k]).length : 0;
     if (ns) {

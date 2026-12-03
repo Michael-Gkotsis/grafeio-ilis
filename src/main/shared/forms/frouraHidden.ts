@@ -44,6 +44,7 @@ function hiddenBoxes(
   merges: Rect[],
   down: (r: number) => number,
   has: (r: number, c: number) => boolean,
+  lyOff: (k: string) => boolean,
 ): Box[] {
   const off = new Set(hidden.map(keyOf));
   const used = new Set([...seats.values()].map((x) => x.ref));
@@ -84,11 +85,9 @@ function hiddenBoxes(
       }
     boxes.push(widen({ r1: r, r2: r, c1, c2: x.c, spacer: false }));
   }
-  const ly = hidden.some((b) => b.posts.some((p) => p.k === 'ly'));
-  const dy = hidden.some((b) => b.posts.some((p) => p.k === 'dy'));
   for (const [on, cell] of [
-    [ly, map.ly],
-    [dy, map.dy],
+    [lyOff('ly'), map.ly],
+    [lyOff('dy'), map.dy],
   ] as const)
     if (on && cell) boxes.push(widen({ r1: down(cell.r), r2: down(cell.r), c1: cell.c, c2: cell.c, spacer: false }));
   return boxes;
@@ -135,12 +134,17 @@ export async function dropHiddenBlocks(
   blocks: BlockDef[],
   down: (r: number) => number,
 ): Promise<DropOut> {
-  const hidden = blocks.filter((b) => b.hidden && !b.keep); // keep: an inactive duty that stays on the form, unwritten
-  if (!hidden.length) return NONE;
+  // keep: an inactive duty that stays on the form, unwritten (a deleted one, gone, has no keep)
+  const hidden = blocks.filter((b) => b.hidden && !b.keep);
+  // Λ/Υ and Δ/Υ inactive or deleted each on its own (a hidden post inside the Λ/Υ-Δ/Υ block), Michael 1/12
+  const lyOff = (k: string) =>
+    hidden.some((b) => b.posts.some((p) => p.k === k)) ||
+    blocks.some((b) => b.kind === 'ly' && b.posts.some((p) => p.k === k && p.hidden));
+  if (!hidden.length && !lyOff('ly') && !lyOff('dy')) return NONE;
   const merges = ws.merges();
   const vals = await wb.values(name, 600, 40);
   const has = (r: number, c: number) => String(vals[r - 1]?.[c - 1] ?? '').trim() !== '';
-  const boxes = hiddenBoxes(map, seats, hidden, merges, down, has);
+  const boxes = hiddenBoxes(map, seats, hidden, merges, down, has, lyOff);
   if (!boxes.length) return NONE;
   const alone = aloneBoxes(boxes, merges, has);
   const gone = new Set<number>();

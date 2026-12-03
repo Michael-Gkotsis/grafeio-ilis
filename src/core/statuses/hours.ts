@@ -83,7 +83,16 @@ export function rangeHm(
   // with an early departure: the official leave, then the early departure, «01/12–07/12 22:00 (προαναχώρηση 30/11 14:00)»
   const pre = preOf(s);
   if (pre && !s.open)
-    return dm(lvStart(s)) + '–' + dm(s.to) + (s.toTime ? ' ' + s.toTime : '') + ' (προαναχώρηση ' + dm(pre.date) + (pre.time ? ' ' + pre.time : '') + ')';
+    return (
+      dm(lvStart(s)) +
+      '–' +
+      dm(s.to) +
+      (s.toTime ? ' ' + s.toTime : '') +
+      ' (προαναχώρηση ' +
+      dm(pre.date) +
+      (pre.time ? ' ' + pre.time : '') +
+      ')'
+    );
   const back = s.toTime && !s.open ? s.toTime : '';
   const a = dm(s.from) + (s.fromTime ? ' ' + s.fromTime : '');
   if (s.to === s.from) return a + (back ? '–' + back : '');

@@ -85,29 +85,55 @@
               </b>
                (αλλάζει από τις Θέσεις). Διάλεξε πάνω δεξιά ποιου εντύπου τις υπηρεσίες βλέπεις, ή «+ Νέο έντυπο υπηρεσιών…». Σε ένοπλη θέση δεν μπαίνει όποιος έχει ΕΑ, ΕΥ, ΕΟ, ΝΟΣ ή ΣΤΕΠ.
             </p>
-            <div class="rule" style="align-items:center;padding:3px 0;flex-wrap:wrap;row-gap:4px">
-              <span style="flex:1 1 200px;min-width:0">
-                <b>
-                  Λ/Υ και Δ/Υ
+            <div class="svc-bar">
+              <span class="svc-bar__text">
+                Η ΦΡΟΥΡΑ ΣΒΕΝ δεν διαγράφεται· κρύβεται από τις λίστες και μένει ως βάση των δικών σου εντύπων
+              </span>
+              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" disabled="" data-tip="Ισχύει τώρα: διάλεξε πρώτα άλλο έντυπο στις Θέσεις" aria-description="Ισχύει τώρα: διάλεξε πρώτα άλλο έντυπο στις Θέσεις">
+                Κρύψε
+              </button>
+            </div>
+            <div class="svc-row">
+              <span class="svc-row__main">
+                <b class="svc-row__name">
+                  Λ/Υ
                 </b>
-                <small>
-                  2 θέσεις · άοπλη · κωδικοί ΛΥ, ΔΥ
+                <small class="svc-row__meta">
+                  ενεργός · κωδικός ΛΥ
                 </small>
               </span>
-              <label class="ui-checkrow" data-tip="Ο Λ/Υ και ο Δ/Υ μένουν πάντα ενεργοί (χρειάζονται στην ΗΚΑΙ)">
-                <input type="checkbox" class="ui-check" aria-label="Ενεργή: Λ/Υ και Δ/Υ" disabled="" checked=""/>
-                 Ενεργή
+              <label class="ui-checkrow" data-tip="Ξετσέκαρε για να μη γράφεται στην ΗΚΑΙ και στη ΦΡΟΥΡΑ, χωρίς να σβηστεί.">
+                <input type="checkbox" class="ui-check" aria-label="Ενεργός: Λ/Υ" checked=""/>
+                 Ενεργός
               </label>
-              <label class="ui-checkrow">
-                <input type="checkbox" class="ui-check" aria-label="Ένοπλη: Λ/Υ και Δ/Υ" disabled=""/>
-                 Ένοπλη
-              </label>
-              <span style="display:flex;visibility:hidden">
-                <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" aria-label="Πιο πάνω: Λ/Υ και Δ/Υ" data-tip="Πιο πάνω (μπαίνει νωρίτερα στην αυτόματη συμπλήρωση)">
-                  ↑
-                </button>
+              <span class="svc-row__acts">
                 <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm">
                   Επεξεργασία
+                </button>
+                <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" aria-label="Διαγραφή: Λ/Υ">
+                  Διαγραφή
+                </button>
+              </span>
+            </div>
+            <div class="svc-row">
+              <span class="svc-row__main">
+                <b class="svc-row__name">
+                  Δ/Υ
+                </b>
+                <small class="svc-row__meta">
+                  ενεργός · κωδικός ΔΥ
+                </small>
+              </span>
+              <label class="ui-checkrow" data-tip="Ξετσέκαρε για να μη γράφεται στην ΗΚΑΙ και στη ΦΡΟΥΡΑ, χωρίς να σβηστεί.">
+                <input type="checkbox" class="ui-check" aria-label="Ενεργός: Δ/Υ" checked=""/>
+                 Ενεργός
+              </label>
+              <span class="svc-row__acts">
+                <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm">
+                  Επεξεργασία
+                </button>
+                <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" aria-label="Διαγραφή: Δ/Υ">
+                  Διαγραφή
                 </button>
               </span>
             </div>
@@ -136,6 +162,9 @@
                   Επεξεργασία
                 </button>
               </span>
+              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" aria-label="Διαγραφή: Θαλαμοφύλακες (α΄ πίνακας)">
+                Διαγραφή
+              </button>
             </div>
             <div class="rule" style="align-items:center;padding:3px 0;flex-wrap:wrap;row-gap:4px">
               <span style="flex:1 1 200px;min-width:0">
@@ -162,6 +191,9 @@
                   Επεξεργασία
                 </button>
               </span>
+              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" aria-label="Διαγραφή: Θαλαμοφύλακες (β΄ πίνακας)">
+                Διαγραφή
+              </button>
             </div>
             <div class="rule" style="align-items:center;padding:3px 0;flex-wrap:wrap;row-gap:4px">
               <span style="flex:1 1 200px;min-width:0">
@@ -188,6 +220,9 @@
                   Επεξεργασία
                 </button>
               </span>
+              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" aria-label="Διαγραφή: Μαγειρεία">
+                Διαγραφή
+              </button>
             </div>
             <div style="margin-top:8px">
               <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">

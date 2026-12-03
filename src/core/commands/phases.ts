@@ -5,11 +5,11 @@
 // Does NOT: change the settings.
 // Owner layer: core/commands (pure: no fs, no Electron, no React); imports core/model, core/duty and the other core
 //   folders.
-// Why: The name goes into the Excel file name, and a form with duties already made must stay for the history.
+// Why: The name goes into the Excel file name; the form in force cannot go.
 // Covering tests: test/own-phases.test.ts.
 import { norm, upper } from '../lib/text';
 import type { Phase } from '../model/duty';
-import { blocksOf, everyBlock, phaseList } from '../model/settingsAccess';
+import { phaseList } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import type { Settings } from '../model/settings';
 
@@ -27,15 +27,10 @@ export function phaseNameOk(st: Settings, raw: string, self?: Phase): string {
   return name;
 }
 /**
- * Why your own duty form cannot be deleted ('' = it can): not the one in force, not if duties that only this form
- * has were made on some day (their name would be lost from the history).
+ * Why your own duty form cannot be deleted ('' = it can): only the form in force. With history it is deleted too
+ * (Michael, 1/12): it stays hidden in the data, so that past duties keep their codes (`delPhase`).
  */
 export function phaseDelWhy(s: AppState, id: Phase): string {
   if ((s.settings.phase || 'sven') === id) return 'Ισχύει τώρα: διάλεξε πρώτα άλλο έντυπο στις Θέσεις';
-  const mine = new Set(blocksOf(s.settings, id).flatMap((b) => b.posts.map((p) => p.k)));
-  const rest = { ...s.settings, phases: (s.settings.phases || []).filter((x) => x.id !== id) };
-  for (const b of everyBlock(rest)) for (const p of b.posts) mine.delete(p.k);
-  if (!mine.size) return '';
-  const used = Object.values(s.guards).some((g) => Object.keys(g).some((k) => mine.has(k)));
-  return used ? 'Έχει υπηρεσίες που έγιναν και υπάρχουν μόνο σε αυτό· μένει για το ιστορικό' : '';
+  return '';
 }

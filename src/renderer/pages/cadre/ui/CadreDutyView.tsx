@@ -17,6 +17,7 @@ import { usePersonRows, useSvcRows } from '../model/dutyRows';
 import { useDutyData } from '../model/useDutyData';
 import { useDutyFill } from '../model/useDutyFill';
 import { useDutyWrite } from '../model/useDutyWrite';
+import { useDutyOnce } from '../../../features/duty-once';
 import { PersonMenu, SvcMenu } from './DutyMenus';
 import { DutyClearDialog, DutyFillDialog } from './DutyFillDialog';
 import { DutySide } from './DutySide';
@@ -183,8 +184,9 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
   const { state } = useStore();
   const d = useDutyData();
   const { ym, mode, index, secs, check, visibleSecs, total, cfg, gf, dep } = d;
-  const w = useDutyWrite(ym);
-  const f = useDutyFill(ym);
+  const once = useDutyOnce(); // «Μετρά για 1» after a write or a fill (main #414)
+  const w = useDutyWrite(ym, once.ask);
+  const f = useDutyFill(ym, once.ask);
   const personRows = usePersonRows(visibleSecs, index, ym, dep, onInfo);
   const svcRows = useSvcRows(index, gf, ym);
   const days = index.days.map((x) => x.d);
@@ -263,6 +265,7 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
           <DutySide check={check} cfg={cfg} ym={ym} />
         </div>
       )}
+      {once.dialog}
       {f.fill && <DutyFillDialog fill={f.fill} ym={ym} onClose={f.closeFill} onApply={f.applyFill} />}
       {f.clr && <DutyClearDialog ids={f.clr} ym={ym} onClose={f.closeClear} onClear={f.clearAuto} />}
       {w.ask && (

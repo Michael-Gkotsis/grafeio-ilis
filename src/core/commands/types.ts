@@ -169,6 +169,8 @@ export type Command =
   | { t: 'printed'; date: ISODate; at: string; files: string[] }
   | { t: 'importPeople'; rows: ImportRow[]; source: string; deactivateMissing: boolean }
   | { t: 'updatePerson'; person: Person }
+  // rename a specialty in the list, on the soldiers and the cadre, in the form filters and in the saved lists
+  | { t: 'renameEid'; from: string; to: string }
   // rename a «Λόχος / Ίλη» in the list and in the soldiers (unit mode)
   | { t: 'renameSub'; from: string; to: string }
   | { t: 'addPerson'; person: NewPerson }
@@ -224,6 +226,13 @@ export type Command =
       cadreAs?: string;
     }
   | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon' | 'keep'>> }
+  // Delete a duty (Michael 1/12): it stays hidden in the data (BlockDef.gone) so past duties keep their code; k = the Λ/Υ or Δ/Υ alone
+  | { t: 'delBlock'; phase: Phase; id: string; k?: 'ly' | 'dy' }
+  | { t: 'restoreBlock'; phase: Phase; id: string; k?: 'ly' | 'dy' }
+  // inactive/active Λ/Υ or Δ/Υ (each one alone, PostDef.hidden)
+  | { t: 'setLyPost'; phase: Phase; k: 'ly' | 'dy'; hidden: boolean }
+  // «Κρύψε» ΣΒΕΝ/ΣΠΕΝ from the lists (settings.phasesOff): they stay as the base of the own forms
+  | { t: 'hidePhase'; id: 'sven' | 'spen'; hide: boolean }
   | { t: 'autofillRange'; dates: ISODate[]; rooms?: number[] }
   | { t: 'swapPosts'; date: ISODate; a: string; b: string; force?: string }
   | {
@@ -253,6 +262,9 @@ export type Command =
   | { t: 'applyMoves' }
   | { t: 'extendOpen' }
   | { t: 'setNightTraining'; date: ISODate; on: boolean }
+  // 2 duties on one day (Michael, 26/11): once = the day counts as ONE; false = every duty again (the default). who:
+  // String(pid) or 'c:' + cadre id (core/duty/dutyOnce.ts)
+  | { t: 'setDutyOnce'; date: ISODate; who: string; once: boolean }
   // Outing/return hours and morning training per weekday (Michael, 24/10): week[getDay] = what changes
   | { t: 'setWeekRules'; week: Partial<Record<number, DayPlan>> }
   // Change of hours/training for one day; empty plan = back to the weekday

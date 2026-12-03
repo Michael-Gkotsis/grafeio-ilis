@@ -36,6 +36,7 @@ export function handleImportRecords(s: AppState, c: CommandOf<'importRecords'>, 
   const tidy = (x: Status) => {
     if (x.fromTime === '') delete x.fromTime;
     if (x.toTime === '') delete x.toTime;
+    if (x.leaveFrom === '') delete x.leaveFrom;
     if (x.dest === '') delete x.dest;
     return x;
   };
