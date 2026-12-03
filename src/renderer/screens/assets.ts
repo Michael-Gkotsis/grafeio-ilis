@@ -39,9 +39,9 @@ function StateBadges({ a, today, warn }: { a: Asset; today: string; warn: number
 
 // ---------- Μενού κάτω από κουμπί (Ενέργειες ▾, Εκτύπωση ▾, φίλτρα) ----------
 export interface MenuItem { label?: any; fn?: () => void; disabled?: boolean; tip?: string; sep?: boolean; on?: boolean }
-export function MenuBtn({ label, items, variant = 'outline', size, tip, caretOnly, pressed, children }: { label?: string; items?: MenuItem[]; variant?: string; size?: string; tip?: string; caretOnly?: boolean; pressed?: boolean; children?: any }) {
+export function MenuBtn({ label, items, variant = 'outline', size, tip, caretOnly, pressed, glyph = '▾', children }: { glyph?: string; label?: string; items?: MenuItem[]; variant?: string; size?: string; tip?: string; caretOnly?: boolean; pressed?: boolean; children?: any }) {
   const [open, setOpen] = useState(false); const ref = useRef<HTMLSpanElement>(null); const close = useCallback(() => setOpen(false), []);
-  return html`<${Fragment}><span ref=${ref} className="op__menu"><${Button} variant=${variant} size=${size} aria-haspopup="true" aria-expanded=${open} aria-pressed=${pressed} data-tip=${tip} aria-label=${caretOnly ? label : undefined} onClick=${() => setOpen(o => !o)}>${caretOnly ? '' : label + ' '}▾<//></span>
+  return html`<${Fragment}><span ref=${ref} className="op__menu"><${Button} variant=${variant} size=${size} aria-haspopup="true" aria-expanded=${open} aria-pressed=${pressed} data-tip=${tip} aria-label=${caretOnly ? label : undefined} onClick=${() => setOpen(o => !o)}>${caretOnly ? '' : label + ' '}${glyph}<//></span>
     ${open && html`<${Pop} anchor=${ref} onClose=${close} label=${label || 'Μενού'}>${children || html`<ul className="wmenu">${(items || []).map((it, i) => (it.sep ? html`<li key=${i} className="op__sep" role="separator"></li>` : html`<li key=${i}><button type="button" className=${cx('wmenu__item', it.on && 'is-on')} disabled=${it.disabled} data-tip=${it.tip} onClick=${() => { close(); it.fn && it.fn(); }}>${it.label}</button></li>`))}</ul>`}<//>`}<//>`;
 }
 
