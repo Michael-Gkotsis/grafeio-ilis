@@ -24,6 +24,7 @@ import { planKeyOf } from '../../model/listsPlans';
 import { STAT_IDS, current, isUsed, rowInfo, usedCount } from '../../model/listsView';
 import type { useLists } from '../../model/useLists';
 import { LeaveTextEdit } from './LeaveTextEdit';
+import { moveWhyLine } from './MoveWhyLine';
 import { subUnitTools } from './SubUnitTools';
 import { WhoHas } from './WhoHas';
 
@@ -332,6 +333,7 @@ export function listRow(m: ListsModel, r: ListRow) {
       {id !== 'siUnarmed' && holdersButton(m, r)}
       {hideOrRemove(m, r)}
       {leaveKindLine(m, r)}
+      {moveWhyLine(m, r)}
       {leaveKindText(m, r)}
       {cadreAbsText(m, r)}
       {m.who === m.key(r.name) && <WhoHas e={used.get(m.key(r.name))} />}

@@ -7,7 +7,7 @@
 //   folders.
 // Why: @decision Michael 13/11: a unit has a constant flow of soldiers; a move can be planned for a future day and is
 //   applied when its day comes (`applyMoves` runs every day, without a history line and without undo).
-// Covering tests: test/unit-moves.test.ts, test/unit-mode.test.ts.
+// Covering tests: test/unit-moves.test.ts, test/unit-mode.test.ts, test/kinisi-logoi-kodikoi.test.ts.
 import { heldWarn } from '../../assets/assets';
 import { addDays, dm, type ISODate } from '../../lib/dates';
 import { upper } from '../../lib/text';
@@ -16,9 +16,12 @@ import { isUnit } from '../../model/mode';
 import type { AppState } from '../../model/state';
 import { essoPersonTxt, parseEsso } from '../../esso/esso';
 import { itemKey, listRows } from '../../people/ranks';
+import { moveStays } from '../../people/kinds';
+import { openStay } from '../../people/unitMode';
 import type { CommandOf, Ctx, Result, SeatMap } from '../types';
 import { setGuard } from '../guards';
 import { run } from '../run';
+import { stayBack, stayOut } from './moveStay';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const oneLine = (v?: string) => (v || '').replace(/\s+/g, ' ').trim();
@@ -100,7 +103,7 @@ export function applyDueMoves(
 }
 
 /** The check of a new move; throws the Greek message. */
-function checkMove(p: Person, c: CommandOf<'addMove'>, today: ISODate): void {
+function checkMove(p: Person, c: CommandOf<'addMove'>, today: ISODate, stays: boolean): void {
   if (!ISO.test(c.on)) throw new Error('Λάθος ημερομηνία');
   if (c.back && (!ISO.test(c.back) || c.back <= c.on))
     throw new Error('Η επιστροφή πρέπει να είναι μετά την ημέρα που φεύγει');
@@ -109,7 +112,8 @@ function checkMove(p: Person, c: CommandOf<'addMove'>, today: ISODate): void {
   const pend = (p.moves || []).filter((x) => !x.done);
   if (c.dir === 'out' && !p.active && !pend.some((x) => x.dir === 'in'))
     throw new Error(shortName(p) + ' είναι ήδη εκτός δύναμης');
-  if (c.dir === 'in' && p.active && !pend.some((x) => x.dir === 'out'))
+  // a return from a reason that keeps him in the strength is allowed (main #428)
+  if (c.dir === 'in' && p.active && !pend.some((x) => x.dir === 'out') && !stays)
     throw new Error(shortName(p) + ' είναι ήδη σε δύναμη');
 }
 
@@ -118,7 +122,10 @@ export function handleAddMove(s: AppState, c: CommandOf<'addMove'>, ctx: Ctx, pm
   if (!isUnit(s.settings)) throw new Error('Οι κινήσεις δύναμης υπάρχουν μόνο στη Λειτουργία μονάδας');
   const p = pm.get(c.pid);
   if (!p) throw new Error('Δεν βρέθηκε το άτομο');
-  checkMove(p, c, ctx.today);
+  const stay = c.dir === 'in' && p.active ? openStay(s, p) : undefined;
+  checkMove(p, c, ctx.today, !!stay);
+  // the return from a reason that keeps him in the strength closes its status (Michael 1/12, main #428)
+  if (stay && !(p.moves || []).some((x) => !x.done && x.dir === 'out')) return stayBack(s, p, stay, c.on, ctx);
   const id = ctx.newId();
   const why = upper(oneLine(c.why));
   const where = upper(oneLine(c.where));
@@ -134,6 +141,8 @@ export function handleAddMove(s: AppState, c: CommandOf<'addMove'>, ctx: Ctx, pm
         (where ? ' (' + where + ')' : '') + (c.back ? ', επιστρέφει ' + dm(c.back) : ', χωρίς λήξη') + ' · μένει σε δύναμη, απών',
     };
   }
+  // a new move reason that keeps him in the strength (Ρυθμίσεις › Λίστες › Λόγοι κίνησης): like the secondment
+  if (c.dir === 'out' && moveStays(why, s.settings.lists)) return stayOut(s, p, c, ctx, { id, why, where });
   const mv: Move =
     c.dir === 'out'
       ? { id, dir: 'out', why, ...(where ? { where } : {}), on: c.on, ...(c.back ? { back: c.back } : {}) }

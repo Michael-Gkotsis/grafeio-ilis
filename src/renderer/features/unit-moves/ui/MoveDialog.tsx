@@ -8,11 +8,12 @@ import { useMemo, useState } from 'react';
 import { heldOf, itemsTxt } from '../../../../core/assets/assets';
 import { addDays, type ISODate } from '../../../../shared/dates';
 import type { Move, Person } from '../../../../shared/domain';
+import { openStay } from '../../../../core/people/unitMode';
 import { RkName, rkShort } from '../../../entities/person';
 import { useStore } from '../../../shared/model';
 import { Alert, Button, DateField, Dialog, Segmented, Why, useToast, type ValueEvent } from '../../../shared/ui';
-import { WHY_LBL, moveInfo, moveToast, moveTxt } from '../model/moveText';
-import { rememberWhy, useMoveWhy } from '../model/useMoveWhy';
+import { WHY_LBL, moveNote, moveToast, moveTxt } from '../model/moveText';
+import { rememberWhy, useMoveWhy, whyStays } from '../model/useMoveWhy';
 import { MovesHistory } from './MovesHistory';
 
 /** Props of `MoveDialog`. */
@@ -124,17 +125,23 @@ export function MoveDialog({ p, onClose }: MoveDialogProps) {
   const w = useMoveWhy(state);
   const { reason } = w;
   const pend = (p.moves || []).filter((m: Move) => !m.done);
-  const [dir, setDir] = useState<'out' | 'in'>(p.active ? 'out' : 'in');
+  // a move reason kept him in the strength (main #428): the dialog opens on the return, which closes his status
+  const stay = openStay(state, p);
+  const [dir, setDir] = useState<'out' | 'in'>(p.active && !stay ? 'out' : 'in');
   const [where, setWhere] = useState('');
   const [on, setOn] = useState<ISODate>(today);
   const [back, setBack] = useState('');
   // a secondment stays in the strength as absent (status «Σε απόσπαση»)
   const aps = dir === 'out' && reason.toUpperCase() === 'ΑΠΟΣΠΑΣΗ';
+  // a reason that keeps him in the strength (Ρυθμίσεις › Λίστες › Λόγοι κίνησης, main #428)
+  const stays = dir === 'out' && !aps && whyStays(state, w);
   // what is charged to the person in the register and stays charged to a person out of the strength (not handed in by itself)
   const held = useMemo(
-    () => (dir === 'out' && !aps ? heldOf(state, [p.id]) : []),
-    [state.people, state.assets, state.cadreList, state.settings, p.id, dir, aps],
+    () => (dir === 'out' && !aps && !stays ? heldOf(state, [p.id]) : []),
+    [state.people, state.assets, state.cadreList, state.settings, p.id, dir, aps, stays],
   );
+  const fresh = w.why === 'ΑΛΛΟ' && !w.known;
+  const info = moveNote({ dir, on, back, today, aps, stays, reason, fresh, lists: state.settings.lists, stay: stay?.m });
   const miss =
     dir === 'out' && !reason
       ? 'Λείπει: Λόγος'
@@ -143,12 +150,14 @@ export function MoveDialog({ p, onClose }: MoveDialogProps) {
         : '';
   const save = async () => {
     const out = dir === 'out';
+    // a reason written under «Άλλο…» that the list «Λόγοι κίνησης» keeps: it goes into the list first, so the move
+    // counts the way the reason says (main #428)
+    if (out && w.why === 'ΑΛΛΟ' && w.remember && reason && !w.known && !(await run(rememberWhy(state, reason), false)))
+      return;
     const move = { pid: p.id, dir, why: out ? reason : undefined, where: where.trim() || undefined, on };
     const ok = await run({ t: 'addMove', ...move, back: out && back ? back : undefined }, false);
     if (!ok) return;
-    // a reason written under «Άλλο…» that the list «Λόγοι κίνησης» keeps
-    if (out && w.why === 'ΑΛΛΟ' && w.remember && reason && !w.known) await run(rememberWhy(state, reason), false);
-    toast({ text: rkShort(p) + moveToast(dir, on, today, aps) });
+    toast({ text: rkShort(p) + moveToast(dir, on, today, aps, stays ? reason : '') });
     onClose();
   };
   const footer = (
@@ -169,7 +178,7 @@ export function MoveDialog({ p, onClose }: MoveDialogProps) {
       </div>
       {dir === 'out' && <WhyField w={w} />}
       <WhenFields {...{ dir, today, where, setWhere, on, setOn, back, setBack }} />
-      <div className="note">{moveInfo(dir, on, back, today, aps)}</div>
+      <div className="note">{info}</div>
       {held.length > 0 && (
         <Alert tone="warn">
           <span>

@@ -16,7 +16,7 @@ import type { Settings } from '../model/settings';
 import type { AppState } from '../model/state';
 import { type Status, TYPES } from '../model/status';
 import { svcAbsent, svcColOf, svcDefault, typeHkOf } from '../people/hkRows';
-import { isAway, LEAVE_AWAY_NO_COL, LEAVE_NO_COL, leaveCol, leaveMode } from '../people/kinds';
+import { apsMove, isAway, LEAVE_AWAY_NO_COL, LEAVE_NO_COL, leaveCol, leaveMode } from '../people/kinds';
 import { mins } from '../statuses/hours';
 
 // True when a status has started at moment `at` of `date` (a departure time after `at` has not).
@@ -106,7 +106,8 @@ export function soldierCol(
   const lists = s.settings.lists;
   const abs = ss.find((x) => isAway(x, lists) && TYPES[x.type].hkai);
   if (abs) {
-    const lc = abs.type === 'LEAVE' ? leaveCol(abs.kind, lists) : typeHkOf(abs.type, lists)!;
+    // a move whose reason keeps him in the strength takes the column of the reason (apsMove, Michael 1/12, main #428)
+    const lc = abs.type === 'LEAVE' ? leaveCol(abs.kind, lists) : apsMove(abs, lists) || typeHkOf(abs.type, lists)!;
     if (lc === LEAVE_AWAY_NO_COL) noCol?.push(abs); // absent in the app, in no column (Michael, 3/11)
     return lc === LEAVE_NO_COL || lc === LEAVE_AWAY_NO_COL ? null : lc;
   }

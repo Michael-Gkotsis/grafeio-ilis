@@ -22,7 +22,7 @@ import {
 import { planCodeSet } from '../../../../shared/cadrePlan';
 import { punAcc } from '../../../../shared/punish';
 import { HK } from '../../../../shared/unit';
-import { codeOk, keyOf, optLbl, type Pick } from './listsView';
+import { codeOk, keyOf, moveCodeOk, optLbl, type Pick } from './listsView';
 
 /** What a button saves: the new lists and the history text (after «λίστα <όνομα>: »). */
 export interface ListChange {
@@ -184,7 +184,8 @@ export function leaveTextChange(lists: UserLists, lk: string, patch: Partial<Lea
 export function codeChange(lists: UserLists, id: ListId, r: ListRow, v: string): Checked | null {
   const c = v.trim().toUpperCase();
   if (c === (r.code || '')) return null;
-  if (!codeOk(c)) return { ok: false, error: 'Ο κωδικός του «' + r.name + '» θέλει τελεία ή κάθετο, π.χ. Ε.Γ.' };
+  if (id === 'moveWhys' ? !moveCodeOk(c) : !codeOk(c))
+    return { ok: false, error: 'Ο κωδικός του «' + r.name + '» θέλει τελεία ή κάθετο, π.χ. Ε.Γ.' };
   return { ok: true, change: setRowChange(lists, id, r, 'code', c, c ? 'κωδικός ' + c : 'κωδικός του βασικού') };
 }
 /** The key of a cadre status in `lists.planCodes`: the base status id, or the name of an own one. */
@@ -260,7 +261,7 @@ function newItem({ id, pick, curChoice, n, form }: AddInput, m: number): ListIte
     ...medLike,
     ...(id === 'punKinds' && acc.trim() ? { acc: acc.trim() } : {}),
     ...(id === 'punKinds' && m > 0 ? { max: m } : {}),
-    ...((id === 'medKinds' || id === 'leaveKinds') && cd ? { code: cd } : {}),
+    ...((id === 'medKinds' || id === 'leaveKinds' || id === 'moveWhys') && cd ? { code: cd } : {}),
     ...(id === 'leaveKinds' && curChoice === LEAVE_NO_COL
       ? { ...(lduty ? { duty: true } : {}), ...(lout ? { out: true } : {}) }
       : {}),
@@ -276,6 +277,7 @@ function addProblem({ id, rows, n, form }: AddInput, cd: string): string | null 
   if (/[,"]/.test(n)) return 'Χωρίς κόμμα ή εισαγωγικά: το Excel τα χρησιμοποιεί για να χωρίζει τις τιμές της λίστας.';
   if (id === 'siUnarmed' && normGreek(n).replace(/[^Α-ΩA-Z0-9]/g, '').length < 2)
     return 'Γράψε ολόκληρο το Σ.Ι. (π.χ. Ι5): ένα γράμμα μόνο θα έκανε άοπλους σχεδόν όλους.';
+  if (id === 'moveWhys' && !moveCodeOk(cd)) return 'Ο κωδικός θέλει ως 8 χαρακτήρες, χωρίς κόμμα και εισαγωγικά.';
   if ((id === 'medKinds' || id === 'leaveKinds') && !codeOk(cd))
     return 'Ο κωδικός θέλει τελεία ή κάθετο, π.χ. Ε.Γ, για να μη μοιάζει με κωδικό υπηρεσίας (ως 8 χαρακτήρες).';
   const same = rows.find((r) => key(r.name) === key(n));

@@ -83,7 +83,10 @@ export interface Person {
 /**
  * A strength move (unit mode): out = leaves the strength, in = comes back. on: the day it applies (may be in the
  * future); done: already applied; back (only on out): when he returns, also written as a second move `in` (of = id of
- * the out).
+ * the out). st (only on out): a move reason that keeps the soldier in the strength; he stays in it with a status APS
+ * (kind = the reason) and st is the id of that status. Such a move is done from the start, and its return (`in`,
+ * of = id of the out) closes the «to» of the status.
+ * @decision Michael 1/12 (main #428)
  */
 export interface Move {
   id: string;
@@ -94,6 +97,7 @@ export interface Move {
   back?: ISODate;
   done?: boolean;
   of?: string;
+  st?: string;
 }
 /** Start of the notes of people removed from the strength by a sheet «ΕΚΤΟΣ ΔΥΝΑΜΗΣ» (not by hand). */
 export const OUT_NOTE = 'Εκτός δύναμης';
