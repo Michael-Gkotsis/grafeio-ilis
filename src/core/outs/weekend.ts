@@ -60,7 +60,9 @@ export const leaveStart = (s: Pick<AppState, 'statuses'>, d: ISODate, pid: numbe
 export const leaveText = (x: Pick<Status, 'from' | 'fromTime'> & { leaveFrom?: ISODate }) => {
   const day = (d: ISODate) => DOW_FULL[parseD(d).getDay()] + ' ' + dm(d);
   if (preOf(x))
-    return 'ΠΡΟΑΝΑΧΩΡΗΣΗ ' + day(x.from) + (x.fromTime ? ' ' + x.fromTime : '') + ' (ΑΔΕΙΑ ΑΠΟ ' + day(x.leaveFrom!) + ')';
+    return (
+      'ΠΡΟΑΝΑΧΩΡΗΣΗ ' + day(x.from) + (x.fromTime ? ' ' + x.fromTime : '') + ' (ΑΔΕΙΑ ΑΠΟ ' + day(x.leaveFrom!) + ')'
+    );
   return 'ΑΔΕΙΑ ΑΠΟ ' + day(x.from) + (x.fromTime ? ' ' + x.fromTime : '');
 };
 
