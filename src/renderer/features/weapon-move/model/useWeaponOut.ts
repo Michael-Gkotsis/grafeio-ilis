@@ -4,6 +4,7 @@
 // Does NOT: draw anything (ui/WeaponOutDialog.tsx).
 // Owner layer: renderer/features/weapon-move. Why: moved verbatim from screens/weaponMoves.ts (Phase 5.3b).
 // Covering test: test/screens-dialogs-forms.test.ts (weaponMoves-WeaponOutDialog), test/weapons.test.ts.
+import { lowerOrd } from '../../../../shared/text';
 import { useMemo, useState } from 'react';
 import { rkShort } from '../../../entities/person';
 import { missingOf } from '../../../shared/lib/missingOf';
@@ -62,14 +63,14 @@ export function useWeaponOut({ pids, reason: r0 = '', onClose, onDone }: WeaponO
     toast({
       text:
         'Έξοδος όπλων (' +
-        reason.trim().toUpperCase() +
+        lowerOrd(reason.trim().toUpperCase()) +
         ') ' +
         normTime(time) +
         ': ' +
         (go.length === 1 ? rkShort(go[0]) : go.length + ' όπλα'),
       actions: [undoMark()],
     });
-    onDone?.(reason.trim().toUpperCase());
+    onDone?.(lowerOrd(reason.trim().toUpperCase()));
     onClose();
   };
   return {
