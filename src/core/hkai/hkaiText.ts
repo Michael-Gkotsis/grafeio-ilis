@@ -24,6 +24,7 @@ import { hkWho, punGroupKey, punText } from '../statuses/punish';
 import { collator, upper } from '../lib/text';
 import { genitive } from '../lib/greek';
 import { HK } from '../model/unit';
+import { lvStart, preOf } from '../statuses/hours';
 import { isUnit } from '../model/mode';
 import { live, cadreAbsOf, cadreLeaveKey, leaveName, leavePhrase, leaveTextOf } from '../people/kinds';
 import { rankTxt } from '../people/ranks';
@@ -169,8 +170,25 @@ export const cadreLeaveHk = (kind: string, label: string, lists?: UserLists): st
   const t = code ? lists?.leaveText?.[cadreLeaveKey(code)]?.t?.trim() : '';
   return t ? upper(t) : leaveName({ type: 'LEAVE', kind: label });
 };
-/** «ΓΙΑ ΤΗΝ ΠΑΡ 16 ΟΚΤ 26» or «ΑΠΟ ΠΑΡ 16 ΟΚΤ 26 ΕΩΣ ΚΥΡ 18 ΟΚΤ 26», with the hours when they were written. */
-export function hkRange(x: Pick<Status, 'from' | 'to' | 'fromTime' | 'toTime' | 'open'>): string {
+/**
+ * «ΓΙΑ ΤΗΝ ΠΑΡ 16 ΟΚΤ 26» or «ΑΠΟ ΠΑΡ 16 ΟΚΤ 26 ΕΩΣ ΚΥΡ 18 ΟΚΤ 26», with the hours when they were written. With an
+ * early departure the leave is written from the official first day (without hour) and the early departure at the end:
+ * «… ΜΕ ΠΡΟΑΝΑΧΩΡΗΣΗ ΔΕΥ 30 ΝΟΕ 26 14:00».
+ * @decision Michael 28/11: early departure.
+ */
+export function hkRange(x: Pick<Status, 'from' | 'to' | 'fromTime' | 'toTime' | 'open' | 'leaveFrom'>): string {
+  const pre = preOf(x);
+  if (pre && !x.open)
+    return (
+      'ΑΠΟ ' +
+      hkDay(lvStart(x)) +
+      ' ΕΩΣ ' +
+      hkDay(x.to) +
+      (x.toTime ? ' ' + x.toTime : '') +
+      ' ΜΕ ΠΡΟΑΝΑΧΩΡΗΣΗ ' +
+      hkDay(pre.date) +
+      (pre.time ? ' ' + pre.time : '')
+    );
   const a = hkDay(x.from) + (x.fromTime ? ' ' + x.fromTime : ''),
     back = x.toTime && !x.open ? ' ' + x.toTime : '';
   if (x.open) return 'ΑΠΟ ' + a + ' (ΧΩΡΙΣ ΛΗΞΗ)';

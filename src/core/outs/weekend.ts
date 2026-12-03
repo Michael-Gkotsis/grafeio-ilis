@@ -10,6 +10,7 @@ import { addDays, dm, DOW_FULL, type ISODate, parseD } from '../lib/dates';
 import { postOf, postSpan } from '../duty/posts';
 import type { AppState } from '../model/state';
 import { type Status, TYPES } from '../model/status';
+import { preOf } from '../statuses/hours';
 
 /**
  * The kind of the ΔΝ of a Saturday and of the ΔΝ of the Sunday that is entered by itself from it (before 24/10 it was
@@ -51,9 +52,17 @@ export const leaveStart = (s: Pick<AppState, 'statuses'>, d: ISODate, pid: numbe
   );
 };
 
-/** The text «ΑΔΕΙΑ ΑΠΟ <weekday> <dd/mm> <time>» of a leave. */
-export const leaveText = (x: Pick<Status, 'from' | 'fromTime'>) =>
-  'ΑΔΕΙΑ ΑΠΟ ' + DOW_FULL[parseD(x.from).getDay()] + ' ' + dm(x.from) + (x.fromTime ? ' ' + x.fromTime : '');
+/**
+ * The text «ΑΔΕΙΑ ΑΠΟ <weekday> <dd/mm> <time>» of a leave; with an early departure
+ * «ΠΡΟΑΝΑΧΩΡΗΣΗ ΔΕΥΤΕΡΑ 30/11 14:00 (ΑΔΕΙΑ ΑΠΟ ΤΡΙΤΗ 01/12)».
+ * @decision Michael 28/11: early departure.
+ */
+export const leaveText = (x: Pick<Status, 'from' | 'fromTime'> & { leaveFrom?: ISODate }) => {
+  const day = (d: ISODate) => DOW_FULL[parseD(d).getDay()] + ' ' + dm(d);
+  if (preOf(x))
+    return 'ΠΡΟΑΝΑΧΩΡΗΣΗ ' + day(x.from) + (x.fromTime ? ' ' + x.fromTime : '') + ' (ΑΔΕΙΑ ΑΠΟ ' + day(x.leaveFrom!) + ')';
+  return 'ΑΔΕΙΑ ΑΠΟ ' + day(x.from) + (x.fromTime ? ' ' + x.fromTime : '');
+};
 
 /** His duty on day `d` and from what time (of the post; the μαγειρεία and the ΤΑΕ have no time: «πρωί»), or null. */
 export function dutyAt(s: AppState, d: ISODate, pid: number): { label: string; time: string } | null {

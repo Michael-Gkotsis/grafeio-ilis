@@ -208,6 +208,9 @@ export interface Status {
   open?: boolean; // no end: «έως» is empty in the Excel; `to` follows today (X4)
   fromTime?: string; // leave: departure time on the first day (HH:MM), shared/hours.ts
   toTime?: string; // leave: return time on the last day (HH:MM)
+  // soldier's leave with an early departure: the official first day; `from`/`fromTime` are then the early departure
+  // (core/statuses/hours.ts preOf)
+  leaveFrom?: ISODate;
   req?: string; // leave approved from a «ΗΚΑΙ» request (PersonRequest.id)
   // leave: destination (Κόρινθος, Αθήνα…), optional; written in the «ΗΚΑΙ» only if the kind has the setting (ranks.ts
   // leaveText)

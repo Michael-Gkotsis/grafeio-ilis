@@ -20,7 +20,7 @@ import { kolColName } from '../model/kol';
 import type { AppState } from '../model/state';
 import type { Person } from '../model/person';
 import { dm, type ISODate } from '../lib/dates';
-import { hasTimes } from '../statuses/hours';
+import { hasTimes, isPreDay, lvStart, preOf } from '../statuses/hours';
 import { activePeople } from '../duty/indexes';
 import { dutyColsOn, hasSvcAway, kolView, svcAwayOf, type KolRow } from '../duty/kolyomenoi';
 import { statusesAt } from '../duty/presence';
@@ -93,18 +93,25 @@ const PRESENT_SUBS: [string, string, string?][] = [
   ['rest', 'Υπόλοιποι'],
 ];
 /**
- * From-to with the times where there are some: «24/10–26/10», «24/10 08:00–12:00», «από 24/10 (χωρίς λήξη)».
+ * From-to with the times where there are some: «24/10–26/10», «24/10 08:00–12:00», «από 24/10 (χωρίς λήξη)». With an
+ * early departure it shows the official leave (the early-departure time is written in «τι έχει»).
  */
-export function spanTxt(x: Pick<Status, 'type' | 'from' | 'to' | 'fromTime' | 'toTime' | 'open'>): string {
+export function spanTxt(
+  x0: Pick<Status, 'type' | 'from' | 'to' | 'fromTime' | 'toTime' | 'open' | 'leaveFrom'>,
+): string {
+  const x = preOf(x0) ? { ...x0, from: lvStart(x0), fromTime: undefined } : x0;
   const ft = hasTimes(x.type) && x.fromTime ? ' ' + x.fromTime : '',
     tt = hasTimes(x.type) && x.toTime ? ' ' + x.toTime : '';
   if (x.open) return 'από ' + dm(x.from) + ft + ' (χωρίς λήξη)';
   if (x.from === x.to) return dm(x.from) + (ft || tt ? ' ' + (ft.trim() || '…') + '–' + (tt.trim() || '…') : '');
   return dm(x.from) + ft + '–' + dm(x.to) + tt;
 }
-// statusLbl already says the kind of the leave (@decision Michael 3/11): it is not written again
-const what = (s: AppState, x: Status) => {
-  const base = TYPES[x.type].cat === 'out' ? outLbl(x) : statusLbl(x, s.settings.lists);
+// statusLbl already says the kind of the leave (@decision Michael 3/11): it is not written again. On an early-departure
+// day: «(προαναχώρηση 14:00)» after it (Michael 28/11).
+const preTxt = (x: Status, d?: ISODate) =>
+  d && isPreDay(x, d) ? ' (προαναχώρηση' + (x.fromTime && d === x.from ? ' ' + x.fromTime : '') + ')' : '';
+const what = (s: AppState, x: Status, d?: ISODate) => {
+  const base = TYPES[x.type].cat === 'out' ? outLbl(x) : statusLbl(x, s.settings.lists) + preTxt(x, d);
   return [base, x.type !== 'KOL' && x.note?.trim()].filter(Boolean).join(' · ');
 };
 const retKey = (r: Ret | null) =>
@@ -132,7 +139,7 @@ function awayEntry(s: AppState, p: Person, a: Status, date: ISODate, at: number)
     key: retKey(r),
     row: {
       p,
-      what: what(s, a),
+      what: what(s, a, date),
       tone: TYPES[a.type].tone,
       range: spanTxt(a),
       ret: retLine(r),
@@ -204,7 +211,7 @@ export function strengthView(s: AppState, date: ISODate, at: number): StrengthVi
         what: step
           ? [STEP_LBL, m.st.note?.trim()].filter(Boolean).join(' · ')
           : lv
-            ? what(s, m.st)
+            ? what(s, m.st, date)
             : m.st.note?.trim() || 'Κωλυόμενος',
         tone: TYPES.KOL.tone,
         range: spanTxt(m.st),
@@ -241,7 +248,7 @@ export function strengthView(s: AppState, date: ISODate, at: number): StrengthVi
                 : 'rest';
     if (sub.startsWith('pl:')) plLbl.set(sub, 'Με ' + statusLbl(pl!, s.settings.lists));
     // what the person has: all their statuses and their duty; the first one gives the colour
-    const labels = [...ss.map((x) => what(s, x)), ...(duty ? [duty.label + (duty.time ? ' ' + duty.time : '')] : [])];
+    const labels = [...ss.map((x) => what(s, x, date)), ...(duty ? [duty.label + (duty.time ? ' ' + duty.time : '')] : [])];
     const main = kp?.st || ss[0];
     const row: SvRow = {
       p,
