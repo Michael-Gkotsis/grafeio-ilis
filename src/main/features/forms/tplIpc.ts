@@ -109,9 +109,13 @@ async function restoreToCopy(f: FormKind, req: TplReq) {
 
 /** Registers the list-mapping channels `listModel` and `listTry` (lists of another unit). */
 function registerListIpc() {
+  // on the Excel thread (offload), as `tplModel`: a big file does not freeze the window (check 25/11)
   handle('listModel', async (_e, f: FormKind, file?: string, sheet?: string) => {
     try {
-      return (await listModelOf(listFile(f, file), store.state, f === 'outs' ? 'outs' : 'froura', sheet)).model;
+      const x = listFile(f, file);
+      const st = store.state;
+      const form = f === 'outs' ? ('outs' as const) : ('froura' as const);
+      return await off('listModel', [x, form, sheet], async () => (await listModelOf(x, st, form, sheet)).model, st);
     } catch (e) {
       return fail(e);
     }
@@ -119,9 +123,19 @@ function registerListIpc() {
   handle('listTry', async (_e, f: FormKind, req: ListReq) => {
     try {
       const r = asListReq(req);
-      const form = f === 'outs' ? 'outs' : 'froura';
-      const m = await listModelOf(listFile(f, req?.file), store.state, form, r.sheet);
-      return await listTry(m.sheets, m.buf, store.state, today(), form, m.model.sheet, r);
+      const x = listFile(f, req?.file);
+      const st = store.state;
+      const d = today();
+      const form = f === 'outs' ? ('outs' as const) : ('froura' as const);
+      return await off(
+        'listTry',
+        [x, form, d, r],
+        async () => {
+          const m = await listModelOf(x, st, form, r.sheet);
+          return listTry(m.sheets, m.buf, st, d, form, m.model.sheet, r);
+        },
+        st,
+      );
     } catch (e) {
       return fail(e);
     }
