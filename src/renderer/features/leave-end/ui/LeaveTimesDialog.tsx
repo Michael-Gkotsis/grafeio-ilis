@@ -8,10 +8,11 @@ import { useState, type ChangeEvent } from 'react';
 import { dm, dow } from '../../../../shared/dates';
 import { TYPES, type Status, type TypeKey } from '../../../../shared/domain';
 import { destNote } from '../../../../shared/hkaiText';
-import { normTime, timeNames, timesTxt } from '../../../../shared/hours';
+import { lvStart, normTime, timeNames, timesTxt } from '../../../../shared/hours';
 import { statusLbl } from '../../../../shared/ranks';
 import { personMap } from '../../../../shared/rules';
 import { rkFull, rkShort } from '../../../entities/person';
+import { PreField, PreTimeSlot, preOfDraft, type PrePatch } from '../../../entities/status';
 import { timesHelp } from '../../../shared/lib/timesHelp';
 import { useStore } from '../../../shared/model';
 import { Alert, Button, Dialog, TimeField, useToast } from '../../../shared/ui';
@@ -22,7 +23,7 @@ export interface LeaveTimesDialogProps {
   onClose: () => void;
 }
 
-type TimesForm = { fromTime: string; toTime: string; dest: string };
+type TimesForm = { fromTime: string; toTime: string; dest: string } & Required<PrePatch>;
 
 /** The state and the save of the dialog; the hooks run in the same order as they did in the single component. */
 function useLeaveTimes(st: Status, onClose: () => void) {
@@ -31,21 +32,45 @@ function useLeaveTimes(st: Status, onClose: () => void) {
   const p = personMap(state.people).get(st.pid)!;
   const tn = timeNames(st.type),
     what = TYPES[st.type as TypeKey].cat === 'abs' ? 'άδειας' : TYPES[st.type as TypeKey].label;
-  const [f, setF] = useState<TimesForm>({ fromTime: st.fromTime || '', toTime: st.toTime || '', dest: st.dest || '' });
+  // early departure (Michael 28/11): only a leave or honorary leave; then the time of `from` is the early departure
+  // time and the official «Από» is `lvStart`
+  const pre0 = preOfDraft(st),
+    isLv = st.type === 'LEAVE' || st.type === 'HON',
+    first = lvStart(st);
+  const [f, setF] = useState<TimesForm>({
+    fromTime: pre0.fromTime,
+    toTime: st.toTime || '',
+    dest: st.dest || '',
+    pre: pre0.pre,
+    preDate: pre0.preDate,
+    preTime: pre0.preTime,
+  });
   const abs = TYPES[st.type as TypeKey].cat === 'abs';
+  const preOn = isLv && f.pre;
   const [err, setErr] = useState<string | null>(null);
   const edit = (x: Partial<TimesForm>) => {
     setF({ ...f, ...x });
     setErr(null);
   };
   const save = async () => {
-    const a = normTime(f.fromTime),
+    const a = normTime(preOn ? f.preTime : f.fromTime),
       b = normTime(f.toTime);
     if (a == null || b == null) {
-      setErr('Η ώρα ' + (a == null ? tn.fromG : tn.toG) + ' δεν διαβάζεται. Γράψε π.χ. 14:00 ή άφησέ την κενή.');
+      const which = a == null ? (preOn ? 'προαναχώρησης' : tn.fromG) : tn.toG;
+      setErr('Η ώρα ' + which + ' δεν διαβάζεται. Γράψε π.χ. 14:00 ή άφησέ την κενή.');
       return;
     }
-    if (!(await run({ t: 'setTimes', id: st.id, fromTime: a, toTime: b, ...(abs ? { dest: f.dest } : {}) }, false)))
+    if (preOn && (!f.preDate || f.preDate >= first)) {
+      setErr('Η ημερομηνία προαναχώρησης πρέπει να είναι πριν από την πρώτη μέρα της άδειας (' + dm(first) + ').');
+      return;
+    }
+    const pre = isLv ? { preFrom: preOn ? f.preDate : '' } : {};
+    if (
+      !(await run(
+        { t: 'setTimes', id: st.id, fromTime: a, toTime: b, ...pre, ...(abs ? { dest: f.dest } : {}) },
+        false,
+      ))
+    )
       return;
     onClose();
     toast({
@@ -60,7 +85,7 @@ function useLeaveTimes(st: Status, onClose: () => void) {
       actions: [undoMark()],
     });
   };
-  return { state, p, tn, what, f, abs, err, edit, save };
+  return { state, p, tn, what, f, abs, err, edit, save, isLv, preOn, first };
 }
 
 /** The «Κατεύθυνση» field, only for a leave. */
@@ -85,7 +110,7 @@ function destField(st: Status, d: ReturnType<typeof useLeaveTimes>) {
 /** Ώρες μιας άδειας (νοσοκομείου, ΣΤΕΠ) που υπάρχει ήδη (π.χ. ήρθε από το Excel χωρίς ώρες). */
 export function LeaveTimesDialog({ st, onClose }: LeaveTimesDialogProps) {
   const d = useLeaveTimes(st, onClose);
-  const { state, p, tn, what, f, abs, err, edit, save } = d;
+  const { state, p, tn, what, f, abs, err, edit, save, isLv, preOn, first } = d;
   return (
     <Dialog
       title={abs ? 'Ώρες και κατεύθυνση' : 'Ώρες ' + what}
@@ -94,8 +119,8 @@ export function LeaveTimesDialog({ st, onClose }: LeaveTimesDialogProps) {
         ' · ' +
         statusLbl(st, state.settings.lists) +
         ' ' +
-        dm(st.from) +
-        (st.to !== st.from ? '–' + dm(st.to) : '')
+        dm(first) +
+        (st.to !== first ? '–' + dm(st.to) : '')
       }
       onClose={onClose}
       footer={
@@ -108,13 +133,17 @@ export function LeaveTimesDialog({ st, onClose }: LeaveTimesDialogProps) {
       }
     >
       <div className="field-row">
-        <TimeField
-          id="lt-out"
-          label={'Ώρα ' + tn.fromG}
-          value={f.fromTime}
-          onChange={(v: string) => edit({ fromTime: v })}
-          help={dow(st.from) + ' ' + dm(st.from)}
-        />
+        {preOn ? (
+          <PreTimeSlot label={'Ώρα ' + tn.fromG} />
+        ) : (
+          <TimeField
+            id="lt-out"
+            label={'Ώρα ' + tn.fromG}
+            value={f.fromTime}
+            onChange={(v: string) => edit({ fromTime: v })}
+            help={dow(first) + ' ' + dm(first)}
+          />
+        )}
         {!st.open && (
           <TimeField
             id="lt-in"
@@ -128,6 +157,17 @@ export function LeaveTimesDialog({ st, onClose }: LeaveTimesDialogProps) {
       <span className="field__help">
         {timesHelp(state.rules, state.settings)} Υπηρεσίες που δεν γίνονται πια με τις νέες ώρες αδειάζουν.
       </span>
+      {isLv && !st.open && (
+        <PreField
+          id="ltpre"
+          first={first}
+          to={st.to}
+          on={f.pre}
+          date={f.preDate}
+          time={f.preTime}
+          onChange={(patch: PrePatch) => edit(patch)}
+        />
+      )}
       {abs && destField(st, d)}
       {err && (
         <Alert tone="bad">
