@@ -112,6 +112,8 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
 - «Μετρά για 1» (a person with 2+ duties on one day counts 1 when the user says so; state.dutyOnce, kv «dutyOnce»): keys and
   counting `core/duty/dutyOnce.ts`, whom to ask `core/cadre/dutyOnceAsk.ts`, dialog and 1/2 switch `renderer/features/duty-once`.
   The «Έλεγχος υπηρεσιών» Excel is `main/excelCheck.ts`; its rows (and the screen grid's) come from `core/cadre/checkRoster.ts`.
+  The cell of a day (duty, else the reason of the absence) is `core/duty/dayCell.ts`; which duty columns show (settings.checkCols:
+  «Μόνο όσες έχουν υπηρεσίες», «Έντυπο») is `core/duty/checkCols.ts`; both serve the screen and the Excel.
 - «Διαγραφή…» of a soldier or a cadre member (main #429; commands `deletePerson`, `deleteCadre`): pure in `core/people/personDelete.ts`
   (duties up to today keep the name; the record moves to `state.gone`, kv «gone», so the number is never given again and
   `seatMap` still has the name; NOT «Εκτός δύναμης»); handlers `core/commands/handlers/personDelete.ts`; dialog `renderer/features/person-delete`.
