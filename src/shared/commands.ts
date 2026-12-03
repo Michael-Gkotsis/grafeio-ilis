@@ -1140,9 +1140,11 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       const ps = c.toEnd && pid ? stayPos(post.stay, c.date) : null;
       if (ps) {
         const old = new Set<number>([...(was ? [was] : []), ...(stayTeam(s, post, c.date) ? [stayTeam(s, post, c.date)!] : [])]); let m = 0;
+        // όχι τις μέρες που λείπει (άδεια, έξοδος, εξαίρεση…, Michael 3/12): εκεί μένει ό,τι υπήρχε και μπαίνει αντικαταστάτης μόνο για τη μέρα
+        const fr = stayFree(next, post, c.date, pid!);
         for (let d = addDays(c.date, 1); d <= ps.end; d = addDays(d, 1)) {
           const h = (next.guards[d] || {})[c.k];
-          if ((h != null && !old.has(h)) || postOf(next, d, pid!, c.k)) continue;
+          if ((h != null && !old.has(h)) || postOf(next, d, pid!, c.k) || fr.free[fr.days.indexOf(d)] === false) continue;
           next = setGuard(next, d, c.k, pid!); m++;
         }
         if (m) toEndTxt = ' και ως το τέλος της περιόδου (' + m + (m === 1 ? ' μέρα' : ' μέρες') + ')';

@@ -16,7 +16,7 @@ export const periodTxt = (b: BlockDef, start: ISODate) => {
   return a ? dd(start) + ' ' + a + ' → ' + dd(addDays(start, days)) + ' ' + a : dd(start) + ' → ' + dd(addDays(start, days - 1));
 };
 // Η γραμμή κατάστασης ενός ατόμου: ✓ όλες τις μέρες, ⚠ μόνο μέρος (με το πότε φεύγει)
-export const freeTxt = (f: StayFree) => (f.n === f.days.length ? '✓ ελεύθερος και τις ' + f.days.length + ' μέρες' : '⚠ μόνο ' + f.n + ' από ' + f.days.length + (f.until ? ': μένει ως ' + f.until : ''));
+export const freeTxt = (f: StayFree) => (f.n === f.days.length ? '✓ ελεύθερος και τις ' + f.days.length + ' μέρες' : '⚠ μόνο ' + f.n + ' από ' + f.days.length + (f.until ? ' · ως ' + f.until : ''));
 
 // Στην επιλογή ατόμου της 1ης μέρας μιας περιόδου: ⚠ για όποιον δεν μένει όλες τις μέρες (στους άλλους δεν γράφει τίποτα)
 export const stayHint = (s: Parameters<typeof stayFree>[0], x: Post, date: ISODate, pid: number): string => { const f = stayFree(s, x, date, pid); return f.n < f.days.length ? '⚠ μόνο ' + f.n + ' από ' + f.days.length + ' μέρες' + (f.until ? ' (ως ' + f.until + ')' : '') : ''; };
@@ -42,8 +42,8 @@ export function StayNextBox({ b, date }: { b: BlockDef; date: ISODate }) {
     <ul className="posts">${rows.map(({ x, p, f }) => html`<li key=${x.k} className="post">
       <div className="post__pos"><b>${x.short}</b></div>
       <span className="post__who">${p ? html`<span className="post__name"><${RkName} p=${p}/></span>` : html`<span className="kenh-tag">Κενή</span>`}</span>
-      <span></span>
-      <span className="post__acts">${f ? html`<${Badge} tone=${f.n === f.days.length ? 'ok' : 'warn'}>${freeTxt(f)}<//>` : html`<span className="muted">—</span>`}<${Button} variant="ghost" size="sm" onClick=${() => setPick(x)}>Αλλαγή…<//></span></li>`)}</ul>
+      <span className="stnx__st">${f ? html`<${Badge} tone=${f.n === f.days.length ? 'ok' : 'warn'}>${freeTxt(f)}<//>` : html`<span className="muted">—</span>`}</span>
+      <span className="post__acts"><${Button} variant="ghost" size="sm" onClick=${() => setPick(x)}>Αλλαγή…<//></span></li>`)}</ul>
     ${pick && html`<${StayPick} b=${b} x=${pick} start=${start} onClose=${() => setPick(null)}/>`}
   </div>`;
 }
@@ -70,9 +70,9 @@ function StayPick({ b, x, start, onClose }: { b: BlockDef; x: Post; start: ISODa
   const was = (state.guards[start] || {})[x.k];
   return html`<${Dialog} size="lg" title=${'Επόμενη ομάδα · ' + x.short + ' · ' + b.name} description=${'Περίοδος ' + periodTxt(b, start) + ' (' + N + ' μέρες). Πρώτα όσοι είναι ελεύθεροι όλες τις μέρες, με τη σειρά δικαιοσύνης.'} onClose=${onClose}
     footer=${html`<${Button} variant="outline" onClick=${onClose}>Άκυρο<//><${Button} disabled=${sel == null || sel === was} why=${sel == null ? 'Διάλεξε πρώτα άτομο' : 'Είναι ήδη εκεί'} onClick=${ok}>Βάλ' τον για τις ${N} μέρες<//>`}>
+    ${!pick.ord.length && html`<p className="note">Κανείς δεν είναι ελεύθερος για αυτή τη θέση. Για ανταλλαγή με κάποιον που έχει ήδη θέση εκείνη τη μέρα, άνοιξε τις Θέσεις της ${dd(start)}.</p>`}
     ${grp('Ελεύθεροι όλες τις ' + N + ' μέρες', full.map(o => row(o.pid, o.f, info(o.pid))))}
     ${grp('Μόνο μέρος της περιόδου (μόνο αν δεν υπάρχει άλλος)', part.map(o => row(o.pid, o.f, '⚠ ' + (o.f.until ? 'μένει ως ' + o.f.until : o.f.n + ' από ' + N + ' μέρες') + ' · ' + info(o.pid))))}
     ${grp('Δεν μπαίνουν', pick.out.map(o => row(o.pid, null, '✕ ' + o.why, true)))}
-    ${!pick.ord.length && html`<p className="note">Κανείς δεν μπαίνει σε αυτή τη θέση.</p>`}
   <//>`;
 }

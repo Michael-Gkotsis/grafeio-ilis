@@ -136,6 +136,14 @@ describe('Επόμενη ομάδα: «Πρότεινε για τις κενές
     expect(JSON.stringify(st.state.guards)).toBe(before);
     st.close();
   });
+  it('«Αλλαγή…» (assign ως το τέλος): δεν τον βάζει τις μέρες που λείπει', () => {
+    const { s, ks } = prep();
+    const mine = s.people.map(p => p.id).find(id => !Object.values(s.guards).some(g => Object.values(g).includes(id)))!;
+    const s2 = withSt(s, leave(mine, addDays(NEXT, 2), addDays(NEXT, 9), { fromTime: '06:00' }));
+    const r = apply(s2, { t: 'assign', date: NEXT, k: ks[0], pid: mine, toEnd: true }, ctx).state;
+    expect(at(r, NEXT, ks[0])).toBe(mine); expect(at(r, addDays(NEXT, 1), ks[0])).toBe(mine);
+    expect(at(r, addDays(NEXT, 2), ks[0])).toBeUndefined(); expect(at(r, addDays(NEXT, 3), ks[0])).toBeUndefined();
+  });
   it('μόνο σε πρώτη μέρα περιόδου', () => {
     const { s } = prep();
     expect(() => apply(s, { t: 'stayNext', date: addDays(NEXT, 1), block: BLOCK }, ctx)).toThrow();
@@ -153,7 +161,7 @@ describe('Οθόνη', () => {
     const b = blocksOf(s.settings).find(x => x.id === BLOCK)!;
     const h = draw(s, React.createElement(StayNextBox, { b, date: T }));
     expect(h).toContain('Επόμενη ομάδα'); expect(h).toContain('Πρότεινε για τις κενές'); expect(h).toContain('Σάβ 05/12 10:00 → Τετ 09/12 10:00');
-    expect(h).toContain('✓ ελεύθερος και τις 4 μέρες'); expect(h).toContain('⚠ μόνο 2 από 4: μένει ως Δευ 07/12 06:00');
+    expect(h).toContain('✓ ελεύθερος και τις 4 μέρες'); expect(h).toContain('⚠ μόνο 2 από 4 · ως Δευ 07/12 06:00');
     expect(h).toContain('Κενή'); expect(h).toContain('Αλλαγή…');
     // εκτός περιόδου «ίδια άτομα»: δεν ζωγραφίζεται τίποτα
     expect(draw(s, React.createElement(StayNextBox, { b, date: '2026-11-20' }))).toBe('');
