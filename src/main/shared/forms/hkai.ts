@@ -37,6 +37,7 @@ import { who, unitWords } from './common';
 import { signSheets } from './sign';
 import { headPart } from './headWrite';
 import { TemplateError } from './templateError';
+import { pickFront } from './hkaiFront';
 import { addHkRows, hkRowLabels, hkHead, putTitle } from './hkaiRows';
 import { addHkCols, fillRankCols } from './hkaiCols';
 import { fileNameOf } from '../../../shared/fileNames';
@@ -188,10 +189,7 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
     hkNames = s.settings.lists?.hkNames;
   const det = new Map<string, ReturnType<typeof detectHkai>>();
   for (const n of names) det.set(n, detectHkai({ name: n, rows: await wb.values(n, 120, 40) }, place, own, hkNames));
-  const frName =
-    opts.front && wb.hasSheet(opts.front)
-      ? opts.front
-      : [...names].sort((a, b) => det.get(b)!.found - det.get(a)!.found)[0];
+  const frName = pickFront(s, opts, names, det, (n) => wb.hasSheet(n));
   const backRe = /^\d\s*\.?\s*ΕΓΓΡΑΦΕΣ|^ΧΟΡΗΓΟΥΜΕΝΕΣ ΦΡΟΥΡΕΣ|^ΟΡΓΑΝΑ ΥΠΗΡΕΣΙΑΣ|^ΑΠΟΦΑΣΕΙΣ/;
   let bkName = opts.back && wb.hasSheet(opts.back) ? opts.back : undefined;
   if (!bkName)
