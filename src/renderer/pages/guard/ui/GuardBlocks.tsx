@@ -18,7 +18,7 @@ import {
 } from '../../../../shared/rules';
 import { live } from '../../../../shared/ranks';
 import { cx } from '../../../shared/lib/cx';
-import { Icon } from '../../../shared/ui';
+import { Caps, Icon } from '../../../shared/ui';
 import { blockNames } from '../model/guardView';
 import type { Guard } from '../model/useGuard';
 import { FixedLine } from './FixedLine';
@@ -80,7 +80,9 @@ function section(G: Guard, b: BlockDef) {
       <h2 className="gblock__hd">
         <button type="button" aria-expanded={open} onClick={() => flip(b.id, open)}>
           {Icon.chev}
-          <span>{b.name}</span>
+          <span>
+            <Caps text={b.name} />
+          </span>
           <span
             className="gblock__meta"
             data-tip={
