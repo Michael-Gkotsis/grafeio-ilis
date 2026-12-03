@@ -8,6 +8,7 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { dutyStats, seatPeople } from '../../../../shared/rules';
 import { searchPeople } from '../../../entities/person';
+import { goneWithDuty } from '../../../../core/people/personDelete';
 import { checkSheet } from '../../../shared/lib/sheets/check';
 import { useStore } from '../../../shared/model';
 import { checkColsOf } from '../../../../core/duty/checkCols';
@@ -39,7 +40,7 @@ export function useDutyCheck(m: DutyMonth) {
         ? checkSheet(state, ym, dq.trim() ? new Set(searchPeople(state.people, dq).map((p) => p.id)) : undefined)
         : null,
     // also the cadre schedule and «Μετρά για 1» (main #414: the grid shows both)
-    [view, state.guards, state.dutyLog, state.people, state.statuses, state.cadreList, state.cadreDuties, state.dutyOnce,
+    [view, state.guards, state.dutyLog, state.people, state.statuses, state.cadreList, state.cadreDuties, state.dutyOnce, state.gone,
       state.settings, ym, dq],
   );
   // Click on a column header sorts by it (click again: reversed).
@@ -47,7 +48,7 @@ export function useDutyCheck(m: DutyMonth) {
   const rows = useMemo(
     () =>
       checkRows(
-        searchPeople(seatPeople(state), dq),
+        searchPeople([...seatPeople(state), ...goneWithDuty(state, (pid) => !!st.get(pid)?.total)], dq),
         st,
         (pid) => idleDays(allSt, pid, today),
         hol,
@@ -60,6 +61,7 @@ export function useDutyCheck(m: DutyMonth) {
       st,
       hol,
       state.people,
+      state.gone,
       state.cadreList,
       state.rules,
       state.cadreDuties,

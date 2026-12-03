@@ -70,7 +70,8 @@ export function nextEsso(cur: Esso | null, today: ISODate): Esso {
  * The state of the new ΕΣΣΟ. Everything that belongs to the soldiers of the previous one goes (people, statuses,
  * duties, capabilities, requests, ΗΚΑΙ, duty check); the rules, the settings of the unit, the duties, the lists, the
  * holidays, the templates of the forms and the cadre stay (list, statuses, leave and exemption balances, «δεν θέλει
- * υπηρεσία», the duty schedule without the `via` of the posts, because the guard posts are cleared) and the weapons and
+ * υπηρεσία», the duty schedule and their posts in the guards (negative pid, with the `via` that ties them; the other
+ * guard posts go) and the weapons and
  * material register with its history (the holders and drivers that are people go, because the numbers of the people
  * start again from 1: the item becomes ΑΧΡΕΩΤΟ). The Excel files of the old one are no longer sources; the
  * folder of the files becomes the folder of the new one (`outputDir`) and the forms go there (without a folder of their
@@ -121,13 +122,35 @@ export function freshState(
   };
 }
 
+/** The guard posts held by cadre members (negative pid), by day; days with none are left out. */
+function cadreGuards(all: AppState['guards'] | undefined): AppState['guards'] {
+  const guards: AppState['guards'] = {};
+  for (const [d, day] of Object.entries(all || {})) {
+    const kept = Object.fromEntries(Object.entries(day).filter(([, pid]) => pid < 0));
+    if (Object.keys(kept).length) guards[d] = kept;
+  }
+  return guards;
+}
+
 /** What a new ΕΣΣΟ keeps of the cadre data and the register (check Π6, 25/11); keys missing in `s` stay missing. */
 function cadreAndRegister(s: AppState): Partial<AppState> {
   const keep: Partial<AppState> = {};
   if (s.cadreGrants) keep.cadreGrants = s.cadreGrants;
   if (s.cadreNoDuty) keep.cadreNoDuty = s.cadreNoDuty;
   if (s.cadreDutyOf) keep.cadreDutyOf = s.cadreDutyOf;
-  if (s.cadreDuties) keep.cadreDuties = s.cadreDuties.map(({ via: _via, ...x }) => x);
+  // guards: only the posts of the cadre stay (negative pid), because their exemptions come from them (cadre/balance.ts);
+  // days left empty go
+  const guards = cadreGuards(s.guards);
+  if (Object.keys(guards).length) keep.guards = guards;
+  // `via` stays while the post it points to stays (so the duty counts once); else it goes with the cleared guards
+  if (s.cadreDuties)
+    keep.cadreDuties = s.cadreDuties.map((x) => {
+      if (!x.via) return x;
+      const pid = guards[x.date]?.[x.via];
+      if (pid != null && s.cadreList.find((c) => c.pid === pid)?.id === x.cid) return x;
+      const { via: _via, ...rest } = x;
+      return rest;
+    });
   // «Μετρά για 1»: only the answers of the cadre stay (the soldiers leave)
   if (s.dutyOnce)
     keep.dutyOnce = Object.fromEntries(

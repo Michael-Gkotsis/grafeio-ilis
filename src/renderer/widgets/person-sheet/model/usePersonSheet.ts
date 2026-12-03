@@ -26,12 +26,13 @@ export interface PersonSheetProps {
 
 /** The state of the sheet and the store pieces its parts use. */
 export function usePersonSheet({ pid, list, onMove }: PersonSheetProps) {
-  const { state, today, run } = useStore();
+  const { state, today, run, undoMark } = useStore();
   const nav = useNav();
   const toast = useToast();
   const p = personMap(state.people).get(pid);
   const [edit, setEdit] = useState(false);
   const [mv, setMv] = useState(false);
+  const [delP, setDelP] = useState(false);
   const [fix, setFix] = useState<Status | null>(null);
   const [times, setTimes] = useState<Status | null>(null);
   const [end, setEnd] = useState<Status | null>(null);
@@ -61,6 +62,7 @@ export function usePersonSheet({ pid, list, onMove }: PersonSheetProps) {
     state,
     today,
     run,
+    undoMark,
     nav,
     toast,
     p,
@@ -68,6 +70,8 @@ export function usePersonSheet({ pid, list, onMove }: PersonSheetProps) {
     setEdit,
     mv,
     setMv,
+    delP,
+    setDelP,
     fix,
     setFix,
     times,

@@ -101,7 +101,7 @@ function scheduleToPosts(w: Work, next: AppState, was: Set<CadreDuty>) {
       if (!cd) continue;
       let pid = cd.pid;
       if (pid == null) {
-        pid = nextCadrePid(w.cadreList);
+        pid = nextCadrePid(w.cadreList, next.gone); // not the number of a deleted member (core/people/personDelete.ts)
         const withPid = { ...cd, pid };
         w.cadreList = w.cadreList.map((y) => (y === cd ? withPid : y));
       }

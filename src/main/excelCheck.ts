@@ -21,6 +21,8 @@ import { dutyCheckCells } from '../core/duty/dutyCheckCells';
 import { checkCadres, checkRow, rosterCodes, type CheckRow } from '../core/cadre/checkRoster';
 import { checkDutyCols, type CheckCols } from '../core/duty/checkCols';
 import { dayCell } from '../core/duty/dayCell';
+import { linkedSvc } from '../core/cadre/seatLink';
+import { goneWithDuty } from '../core/people/personDelete';
 import { lookOf, type Made } from './excelKit';
 
 const FIX = ['Α/Α', 'ΒΑΘΜΟΣ', 'ΕΠΩΝΥΜΟ', 'ΟΝΟΜΑ'];
@@ -33,19 +35,19 @@ type Line = { p: Person; row: CheckRow };
 // The rows: the soldiers by room and name, then the cadre members with a duty this month (@decision Michael 26/10),
 // with rank; a cadre member with only schedule duties has a row too (@decision Michael 26/11).
 function checkLines(s: AppState, days: ISODate[], hol: boolean[]): { lines: Line[]; cols: CheckCols } {
-  const { per } = dutyCheckCells(s, days);
+  const { per } = dutyCheckCells(s, days, (k) => linkedSvc(s.settings, k)?.short);
   const roster = rosterCodes(s, days[0].slice(0, 7));
   const people = [
     ...activePeople(s)
       .slice()
       .sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || collator.compare(a.last, b.last)),
     ...checkCadres(s, roster, (pid) => per.has(pid)),
+    ...goneWithDuty(s, (pid) => per.has(pid)), // deleted: by name (main #429)
   ];
   const lines = people.map((p) => ({ p, row: checkRow(s, p, days, hol, per.get(p.id), roster) }));
   // the duty columns at the end: Θ, Μ, ΛΥ and the own duties, by settings.checkCols (@decision Michael 1/12)
   return { lines, cols: checkDutyCols(s.settings, 'excel', lines.map((l) => l.row)) };
 }
-
 
 // The values of one row: number, name, a code or an absence reason per day, then the totals.
 function rowValues(s: AppState, ls: Status[], { p, row }: Line, i: number, days: ISODate[], cols: CheckCols): (string | number)[] {
