@@ -8,7 +8,7 @@ import { statusLbl } from '../../../../shared/ranks';
 import { punLbl } from '../../../../shared/punish';
 import { KOL_NO_COL, RECORD_CATS, TYPES, fullName, kolColName } from '../../../../shared/domain';
 import { timesTxt } from '../../../../shared/hours';
-import { upper } from '../../../../shared/text';
+import { upperOrd } from '../../../../shared/text';
 import { HK } from '../../../../shared/unit';
 import { RkName, rkShort } from '../../../entities/person';
 import { ChangePlanList } from '../../../entities/status';
@@ -143,7 +143,7 @@ function reviewDetails(d: Declare) {
                   : cmd.from === cmd.to
                     ? dm(cmd.from)
                     : dm(cmd.from) + '–' + dm(cmd.to)}
-                {cmd.note ? ' · ' + upper(cmd.note) : ''}
+                {cmd.note ? ' · ' + upperOrd(cmd.note) : ''}
               </li>
             ))}
           </ul>

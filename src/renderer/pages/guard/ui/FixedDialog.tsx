@@ -1,0 +1,88 @@
+// The dialog «Μόνιμο άτομο: <service>»: one permanent person per post, placed every day outside the fair order.
+// Purpose: `FixedDialog`, saves with `setSettings` (`fixed`, by post key).
+// Does NOT: place anybody (the autofill does, with the permanent people first).
+// Owner layer: renderer/pages/guard. Why: moved from screens/guardFixed.ts (port of main #393) with the screen (Phase 6);
+//   the command and its text are unchanged.
+// Covering test: test/fixed-seat.test.ts, test/screens-dialogs.test.ts.
+import { useState } from 'react';
+import { blocksOf, shortName, type Person, type Post } from '../../../../shared/domain';
+import { personMap, postsOf } from '../../../../shared/rules';
+import { PersonPicker, RkName } from '../../../entities/person';
+import { useStore } from '../../../shared/model';
+import { Button, Dialog, useToast } from '../../../shared/ui';
+
+/** Props of {@link FixedDialog}: `block` is the id of the service. */
+export interface FixedDialogProps {
+  onClose: () => void;
+  block: string;
+}
+
+type Fixed = Record<string, number | undefined>;
+
+/** The dialog. */
+export function FixedDialog({ onClose, block }: FixedDialogProps) {
+  const { state, run } = useStore();
+  const toast = useToast();
+  const pm = personMap(state.people);
+  const b = blocksOf(state.settings).find((x) => x.id === block);
+  const ps = postsOf(state.settings).filter((x) => x.block === block);
+  const [f, setF] = useState<Fixed>({ ...(state.settings.fixed || {}) });
+  const taken = (k: string, id: number) => Object.entries(f).some(([q, v]) => q !== k && v === id);
+  const row = (x: Post) => (
+    <div className="field" key={x.k}>
+      <label className="field__label" htmlFor={'fx-' + x.k}>
+        {x.label}
+      </label>
+      {f[x.k] && pm.get(f[x.k]!) ? (
+        <div className="fixedline">
+          <b>
+            <RkName p={pm.get(f[x.k]!)!} />
+          </b>
+          <Button size="sm" variant="ghost" onClick={() => setF({ ...f, [x.k]: undefined })}>
+            Κανένας
+          </Button>
+        </div>
+      ) : (
+        <PersonPicker
+          id={'fx-' + x.k}
+          value={null}
+          onChange={(id: number) => setF({ ...f, [x.k]: id })}
+          unavailable={(p: Person) => (!p.active ? 'Εκτός δύναμης' : taken(x.k, p.id) ? 'Ήδη μόνιμος αλλού' : null)}
+        />
+      )}
+    </div>
+  );
+  const save = async () => {
+    const fixed: Record<string, number> = {};
+    for (const [k, v] of Object.entries(f)) if (v) fixed[k] = v;
+    const name = (k: string) => postsOf(state.settings).find((x) => x.k === k)?.label || k;
+    const txt =
+      'μόνιμα άτομα: ' +
+      (Object.keys(fixed).length
+        ? Object.entries(fixed)
+            .map(([k, v]) => name(k) + ' ' + (pm.get(v) ? shortName(pm.get(v)!) : ''))
+            .join(', ')
+        : 'κανένα');
+    if (await run({ t: 'setSettings', settings: { fixed }, text: txt }, false)) {
+      onClose();
+      toast({ text: 'Αποθηκεύτηκε: ' + txt + '. Μπαίνουν μόνα τους με την αυτόματη συμπλήρωση.' });
+    }
+  };
+  return (
+    <Dialog
+      title={'Μόνιμο άτομο: ' + (b?.name || '')}
+      description="Μπαίνει μόνο του κάθε μέρα στη θέση και δεν μπαίνει στη σειρά για άλλες υπηρεσίες. Αν λείπει, η θέση γεμίζει με τη σειρά. Για μία μέρα, άλλαξέ τον με «Αλλαγή» στη θέση."
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose}>
+            Άκυρο
+          </Button>
+          <Button onClick={save}>Αποθήκευση</Button>
+        </>
+      }
+    >
+      {ps.map(row)}
+    </Dialog>
+  );
+}

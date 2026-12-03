@@ -15,6 +15,7 @@ import type { AppState } from '../model/state';
 import { dutyStats, type DutyStat } from '../duty/dutyStats';
 import { isHol } from '../duty/holidays';
 import { postBy } from '../duty/posts';
+import { countOf, onceKeyOfCadre } from '../duty/dutyOnce';
 import { carryOf } from './dutyAvail';
 import { catOf, dutyCfgOf, personOf } from './dutyCfg';
 import { daysOfMonth, monthOf, shiftMonth } from './plan';
@@ -91,10 +92,13 @@ export function monthCount(s: AppState, cid: string, ym: string, exclude?: strin
     const r = exclude ? x.roster.filter((y) => y.id !== exclude).length : x.roster.length;
     const n = r + x.seat.length;
     if (!n) continue;
+    // «Μετρά για 1» (@decision Michael 26/11): a day with 2+ duties counts one in the limits and the totals; roster and
+    // seat stay as they were done
+    const k = s.dutyOnce ? countOf(s.dutyOnce, d, onceKeyOfCadre(cid), n) : n;
     out.roster += r;
     out.seat += x.seat.length;
-    out.done += n;
-    if (isHol(s.settings, d)) out.hol += n;
+    out.done += k;
+    if (isHol(s.settings, d)) out.hol += k;
   }
   return out;
 }

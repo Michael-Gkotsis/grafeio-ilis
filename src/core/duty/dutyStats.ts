@@ -9,11 +9,13 @@
 import type { ISODate } from '../lib/dates';
 import { dutyType } from './capability';
 import { NO_LOG } from './dutyIndex';
+import { onceDays, onceKeyOfCadre } from './dutyOnce';
 import { isHol } from './holidays';
 import { postBy } from './posts';
 import type { DutyKind } from '../model/duty';
 import type { Guards } from '../model/dutyRules';
 import type { DutyLog } from '../model/records';
+import type { Cadre } from '../model/cadreRecord';
 import type { Settings } from '../model/settings';
 import type { AppState, Baseline } from '../model/state';
 
@@ -28,6 +30,8 @@ export interface DutyStat {
   last: ISODate | null;
   lastHol: ISODate | null;
   log: { d: ISODate; k: string; kind: DutyKind; h: boolean; t?: string }[];
+  // days with 2+ duties that count as 1 (state.dutyOnce): `total` already counts them once, `byKind` and `log` do not
+  once?: ISODate[];
 }
 
 // Per duty calendar, duties without a post and holiday list: if the holidays change, the holidays of everyone are
@@ -45,7 +49,7 @@ export function dutyStats(s: AppState): Map<number, DutyStat> {
   const c = statsCache.get(s.guards);
   const log = s.dutyLog || NO_LOG;
   if (c && c.hol === s.settings.holidays && c.off === s.settings.holidaysOff && c.log === log)
-    return withBaseline(s, c.st);
+    return withBaseline(s, withOnce(s, c.st));
   const st = new Map<number, DutyStat>();
   const one = (pid: number, d: ISODate, k: string, kind: DutyKind, h: boolean) => {
     let x = st.get(pid);
@@ -74,7 +78,43 @@ export function dutyStats(s: AppState): Map<number, DutyStat> {
     for (const e of log[d] || []) one(e.pid, d, '', e.kind, h);
   }
   statsCache.set(s.guards, { hol: s.settings.holidays, off: s.settings.holidaysOff, log, st });
-  return withBaseline(s, st);
+  return withBaseline(s, withOnce(s, st));
+}
+
+// «Μετρά για 1»: the total of whoever answered «1» for a day with 2+ duties counts the day once. A separate copy per
+// dutyOnce object (the counted base stays as it is).
+const onceCache = new WeakMap<object, { from: Map<number, DutyStat>; cl: Cadre[] | undefined; out: Map<number, DutyStat> }>();
+function withOnce(s: AppState, st: Map<number, DutyStat>): Map<number, DutyStat> {
+  const once = s.dutyOnce;
+  if (!once) return st;
+  const c = onceCache.get(once);
+  if (c && c.from === st && c.cl === s.cadreList) return c.out;
+  const out = new Map(st);
+  let changed = false;
+  const ids = new Map<string, number>();
+  for (const cd of s.cadreList || []) if (cd.pid != null) ids.set(onceKeyOfCadre(cd.id), cd.pid);
+  const whos = new Set(Object.values(once).flat());
+  for (const w of whos) {
+    const pid = w.startsWith('c:') ? ids.get(w) : Number(w);
+    const x0 = pid != null ? st.get(pid) : undefined;
+    if (!x0 || pid == null) continue;
+    let cut = 0;
+    const days: ISODate[] = [];
+    for (const dd of onceDays(once, w)) {
+      const k = x0.log.filter((e) => e.d === dd).length;
+      if (k > 1) {
+        cut += k - 1;
+        days.push(dd);
+      }
+    }
+    if (cut) {
+      out.set(pid, { ...x0, total: x0.total - cut, once: days });
+      changed = true;
+    }
+  }
+  const r = changed ? out : st;
+  onceCache.set(once, { from: st, cl: s.cadreList, out: r });
+  return r;
 }
 
 // Previous duties (without a date) are added to the totals, not to the calendar; the result of `withBaseline` is cached
@@ -122,8 +162,9 @@ export function monthStats(st: Map<number, DutyStat>, ym: string): Map<number, D
         out.set(pid, m);
       }
       m.byKind[e.kind] = (m.byKind[e.kind] || 0) + 1;
-      m.total++;
       if (e.t) m.byKind[e.t] = (m.byKind[e.t] || 0) + 1;
+      // «Μετρά για 1»: the 2nd duty of the day does not add to the total
+      if (!(x.once && m.last === e.d && x.once.includes(e.d))) m.total++;
       if (e.h) {
         m.hol++;
         m.lastHol = e.d;

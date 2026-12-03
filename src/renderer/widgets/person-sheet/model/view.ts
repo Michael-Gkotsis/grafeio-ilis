@@ -57,15 +57,18 @@ export function personSheetView(state: AppState, p: Person, pid: number, today: 
   const posts = postsOf(state.settings);
   const hist = [...statusesOf(state.statuses, pid)].sort((a, b) => b.from.localeCompare(a.from));
   const dd = dutyStats(state).get(pid) || emptyStat();
+  // days with 2+ duties: the «Μετρά για 1/2» switch on the first line of that day (Michael 26/11, main #414)
+  const perDay = dd.log.reduce((m, e) => m.set(e.d, (m.get(e.d) || 0) + 1), new Map<string, number>());
   const duties = dd.log
     .slice()
     .reverse()
     .slice(0, 40)
-    .map((e) => ({
+    .map((e, i, a) => ({
       d: e.d,
       x: e.k ? posts.find((q) => q.k === e.k) || postBy(state, e.k) : undefined,
       kind: e.kind,
       h: e.h,
+      twice: (perDay.get(e.d) || 0) > 1 && a[i - 1]?.d !== e.d ? perDay.get(e.d)! : 0,
     }));
   const lists = state.settings.lists;
   const rules = sheetRules(state, pid, today, nowM);

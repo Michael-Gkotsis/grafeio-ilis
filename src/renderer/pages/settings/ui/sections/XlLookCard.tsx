@@ -5,6 +5,7 @@
 //   and
 //   text nodes are exactly what the htm version rendered. The rows, the sample and the toolbar are plain functions.
 // Covering test: test/screens-settings-guide.test.ts, test/settings-xl-look-view.test.ts.
+import { lowerOrd } from '../../../../../shared/text';
 import { HK } from '../../../../../shared/unit';
 import {
   XL_FONTS,
@@ -137,7 +138,7 @@ function sample(x: XlLook, unit: readonly string[]) {
       <div style={sampleLook(x, 'hdr')}>
         {sampleUnits(unit).map((u: string, i: number) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: frozen DOM, the unit lines are keyed by position as before
-          <div key={i}>{u.toUpperCase()}</div>
+          <div key={i}>{lowerOrd(u.toUpperCase())}</div>
         ))}
       </div>
       <div style={{ ...sampleLook(x, 'title'), textAlign: 'center', margin: '6px 0' }}>ΚΑΤΑΣΤΑΣΗ ΠΡΟΣΩΠΙΚΟΥ</div>

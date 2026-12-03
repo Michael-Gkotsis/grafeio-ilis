@@ -20,6 +20,8 @@ All user-facing texts (screens, Excel, Word, guide) are Greek. Code, identifiers
   compare with `npm run bench:compare -- new.json` on the same machine) and `npm run bench:styles` (0 differences
   vs `rewrite`, or each one explained; report in `dist/styles-diff/`).
 - Hot paths: `npm run bench`; main/db: `npm run bench:full`. Never run `package:*` (CI only).
+- `npm run bench:screens` (headless: `xvfb-run -a npm run bench:screens`) opens every screen and tab in Electron at 1024×768 and
+  reports console errors and cut-off buttons. `SOAK_SEEDS=220 npx vitest run test/elegxos-2611-p8-soak.test.ts` = long 90-day soak.
 - Golden baseline, only after an output change Michael asked for (rule 1):
   `GOLDEN_UPDATE=1 npx vitest run test/golden-outputs.test.ts`, then review `git diff test/golden/outputs.txt`.
 - Architecture baseline, only after you REMOVED violations: `ARCH_UPDATE=1 npx vitest run test/architecture.test.ts`.
@@ -35,6 +37,8 @@ All user-facing texts (screens, Excel, Word, guide) are Greek. Code, identifiers
 2. Everything the app writes into Excel is in CAPITALS. Dates are shown dd/mm/yyyy. Seat codes are exact (e.g. `Θ1α`).
    One exception (Michael, 26/11): an ordinal keeps a lowercase ending: «1ο», «2η», «3ος», not «1Ο». The Excel and Word writers
    call `upperOrd` (`src/core/lib/text.ts`): a number stuck to ο/η/ος/ου/ης/οι/ες/ων, with no letter or digit around it.
+   The same on screens (Michael, 3/12): free text shown in capitals uses `upperOrd` or `lowerOrd(text.toUpperCase())`, never a bare `toUpperCase()`.
+   Text that CSS shows in capitals (`text-transform: uppercase`) and may hold an ordinal is drawn with `<Caps text=…/>` (`renderer/shared/ui/Caps.tsx`).
 3. **Frozen data contracts** (users upgrade in place; breaking one loses data or settings):
    - `data/ilh.db`: tables, `SCHEMA_VERSION`, `KV_KEYS`/`KV_ENTRIES` (`src/main/shared/db/schema.ts`, `kv.ts`) and the
      undo patch format (actions of the previous version must stay undoable).
@@ -109,11 +113,19 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   `statusesOn`); `core/statuses/overlap.ts` (`overlapsOf`, `nextTop`, `isAbsence`), command `setLeaveTop` (`declare` and `decideRequest`
   take `top`); the question is `OverlapPick` in `renderer/entities/status`; the boxes above «Άδειες» are
   `renderer/widgets/status-lists/ui/OverlapBox.tsx` (CSS through `renderer/widgets/widgets.css`).
+- «Μετρά για 1» (a person with 2+ duties on one day counts 1 when the user says so; state.dutyOnce, kv «dutyOnce»): keys and
+  counting `core/duty/dutyOnce.ts`, whom to ask `core/cadre/dutyOnceAsk.ts`, dialog and 1/2 switch `renderer/features/duty-once`.
+  The «Έλεγχος υπηρεσιών» Excel is `main/excelCheck.ts`; its rows (and the screen grid's) come from `core/cadre/checkRoster.ts`.
+- «Διαγραφή…» of a soldier or a cadre member (main #429; commands `deletePerson`, `deleteCadre`): pure in `core/people/personDelete.ts`
+  (duties up to today keep the name; the record moves to `state.gone`, kv «gone», so the number is never given again and
+  `seatMap` still has the name; NOT «Εκτός δύναμης»); handlers `core/commands/handlers/personDelete.ts`; dialog `renderer/features/person-delete`.
 - Enforced by `test/architecture.test.ts`: imports only go downwards in that renderer order; no slice-to-slice
   import within a layer; import a slice only through its `index.ts`; renderer never imports main; core and shared
   stay free of Node, Electron, React and htm; no new import cycle.
 - `src/shared/*.ts` and most of `src/renderer/screens/*.ts` are deprecated re-exports: add no code there. Still real
-  (htm, not moved yet): «Υπηρεσίες» `screens/guard.ts` and «Έντυπα» `screens/reports.ts` with their helpers.
+  (htm, not moved yet): «Έντυπα» `screens/reports.ts` with its helpers. «Υπηρεσίες» is `pages/guard/` (seats, check,
+  «Ποιος κάνει τι», exceptions, «Κανόνες», permanent person, limit column, real previews); `screens/guard.ts`,
+  `whodoes.ts`, `skips.ts`, `outsPlan.ts` only re-export it.
 - Module-level state is set only through `src/core/ambient.ts` (enforced by the architecture test).
 - A page keeps markup in `ui/`, state, view logic (`model/view.ts`, with a test) and actions in `model/`, public API
   in `index.ts`. A lazy page's chunk is named after its folder (`vite.config.mjs`).

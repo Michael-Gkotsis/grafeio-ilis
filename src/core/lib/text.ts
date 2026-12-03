@@ -87,5 +87,9 @@ const ORD_RE = /(?<![\p{L}\d])(\d+)(ΟΣ|ΟΥ|ΗΣ|ΟΙ|ΕΣ|ΩΝ|Ο|Η)(?![\p{L
  * «1ο ΤΑΓΜΑ» stays «1ο», not «1Ο» (@decision Michael 26/11). Same as `upper` for any other text.
  * @see test/ordinal-upper.test.ts
  */
-export const upperOrd = (s: unknown): string =>
-  upper(s).replace(ORD_RE, (_m, n: string, suf: string) => n + suf.toLowerCase());
+export const upperOrd = (s: unknown): string => lowerOrd(upper(s));
+/**
+ * Gives the ordinal endings of already upper-cased text their lower case back: «1Ο» → «1ο».
+ * For screen text that is upper-cased with `toUpperCase()` and keeps its accents (unlike `upper`).
+ */
+export const lowerOrd = (s: string): string => s.replace(ORD_RE, (_m, n: string, suf: string) => n + suf.toLowerCase());

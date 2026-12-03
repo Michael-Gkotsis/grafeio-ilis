@@ -57,7 +57,15 @@ export function dutyCount(
   if (per === 'month') return monthDuties(s, date, pid, idx, withDay);
   const st = statOf(s, pid);
   let n = st.total;
-  if (!withDay) for (let i = st.log.length - 1; i >= 0 && st.log[i].d >= date; i--) if (st.log[i].d === date) n--;
+  if (!withDay) {
+    let k = 0;
+    for (let i = st.log.length - 1; i >= 0 && st.log[i].d >= date; i--)
+      if (st.log[i].d === date) {
+        n--;
+        k++;
+      }
+    if (k > 1 && st.once?.includes(date)) n += k - 1; // the day counted 1 in the total: only that 1 is taken away
+  }
   return n;
 }
 
@@ -102,6 +110,25 @@ export function limitBlock(s: AppState, date: ISODate, pid: number, idx?: Map<nu
   const gate = limitScope.gate;
   const n = (gate?.date === date ? gate.n.get(pid) : undefined) ?? dutyCount(s, date, pid, lim.per, idx);
   return n >= lim.max ? 'Πάνω από το όριο: θα είναι η ' + (n + 1) + 'ή υπηρεσία του (όριο ' + lim.max + ')' : null;
+}
+
+/**
+ * The permanent person of a post goes in even over his limit (@decision Michael 25/11: «όπως τώρα + ειδοποίηση»); this
+ * gives his count and limit when this day is over it, for the warning of the fill. Null = under the limit, no limit,
+ * or a cadre member / ΕΠΟΠ (they have the monthly limit). Unlike `limitBlock` it ignores `withoutLimit`.
+ */
+export function fixedOverLimit(
+  s: AppState,
+  date: ISODate,
+  pid: number,
+  idx?: Map<number, Set<ISODate>>,
+): { n: number; max: number } | null {
+  const p = personMap(s.people).get(pid);
+  const lim = dutyLimitOf(s.rules, p);
+  if (!lim || !p || limited(p, s.settings.lists)) return null;
+  const gate = limitScope.gate;
+  const n = (gate?.date === date ? gate.n.get(pid) : undefined) ?? dutyCount(s, date, pid, lim.per, idx);
+  return n >= lim.max ? { n, max: lim.max } : null;
 }
 
 /** Is any limit set (in the rules or on a soldier)? Without one nothing in the fill changes. */
