@@ -17,6 +17,7 @@ import { mergeFirstSheets, mergeSheets } from '../../xlsx';
 import { readBook, valuesHash, writeGroup } from '../../sources';
 import { zipHash } from '../../ziphash';
 import { modelOfFile, tryFill } from '../../tplAdapt';
+import { listModelOf, listTry } from '../../tplLists';
 import { buildTemplate, fillReport, placeSheets, previewReport, previewTemplate } from '../../reports';
 import type { AppState } from '../../../shared/domain';
 import { xlLook } from '../../../shared/xlLook';
@@ -54,6 +55,12 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
   tplTry: async (file, d, req) => {
     const m = await modelOfFile(file, state, d, req?.sheet);
     return tryFill(m.sheets, m.buf, state, d, req);
+  },
+  // lists of another unit (mapping): like tplModel / tplTry, so a big file does not freeze the window (check 25/11)
+  listModel: async (file, form, sheet) => (await listModelOf(file, state, form, sheet)).model,
+  listTry: async (file, form, d, req) => {
+    const m = await listModelOf(file, state, form, req?.sheet);
+    return listTry(m.sheets, m.buf, state, d, form, m.model.sheet, req);
   },
   writeGroup: (jobs, today, opts) => writeGroup(jobs, state, today, opts),
   // ExcelJS (heavy): loaded only when needed, as in the main process
