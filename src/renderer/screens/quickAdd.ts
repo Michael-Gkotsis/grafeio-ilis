@@ -10,6 +10,7 @@ import { listOf, optionsOf } from '../../shared/ranks';
 import { roomCfg, type Person } from '../../shared/domain';
 import { essoPersonTxt } from '../../shared/esso';
 import { addDays } from '../../shared/dates';
+import { upper } from '../../shared/text';
 import { defaultEsso, essoChoices, essoMonthsOf, isUnit } from '../../shared/mode';
 import { currentEssos } from '../../shared/rosterLists';
 import { siCombos } from '../../shared/si';
@@ -39,7 +40,7 @@ const Row = memo(function Row({ r, i, err, lists, onCell, onKey, onPaste, onDel,
   return html`<tr className=${cx(err && 'is-err', tail && 'is-tail')}>
     <td className="qa__n">${i + 1}</td>
     ${QA_COLS.map((k, c) => html`<td key=${k}><${lists[k] ? Combo : 'input'} className="qa__in" data-r=${i} data-c=${c} aria-label=${LABEL[k] + ', γραμμή ' + (i + 1)} options=${lists[k]} data-autofocus=${af && k === 'last' ? '' : undefined} inputMode=${INPUT_MODE[k]} autoComplete="off" spellCheck=${false}
-      value=${r[k]} onChange=${(e: any) => onCell(i, k, e.target.value)} onKeyDown=${(e: any) => onKey(e, i, c)} onPaste=${(e: any) => onPaste(e, i, c)}/></td>`)}
+      value=${upper(r[k])} onChange=${(e: any) => { const el = e.target, at = el.selectionStart; onCell(i, k, upper(el.value)); if (at != null) requestAnimationFrame(() => { try { el.setSelectionRange(at, at); } catch { /* χωρίς θέση δρομέα */ } }); }} onKeyDown=${(e: any) => onKey(e, i, c)} onPaste=${(e: any) => onPaste(e, i, c)}/></td>`)}
     <td className="qa__st">${err ? html`<span className="qa__err">${err}</span>` : isFilled(r) ? html`<span className="qa__ok" aria-label="εντάξει">✓</span>` : ''}</td>
     <td>${!tail && html`<button type="button" className="qa__del" tabIndex=${-1} aria-label=${'Σβήσε τη γραμμή ' + (i + 1)} data-tip="Σβήσε τη γραμμή" onClick=${() => onDel(i)}>${Icon.x}</button>`}</td>
   </tr>`;
