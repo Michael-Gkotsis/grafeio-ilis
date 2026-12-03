@@ -65,6 +65,7 @@ export function scheduleAuto(prev: AppState, next: AppState, toExcel = true) {
         k !== 'notes' &&
         k !== 'imer' &&
         k !== 'hd' &&
+        k !== 'dutyHand' && // duties by hand count in the order only, never in a form (main #420)
         prev[k] !== next[k],
     )
   ) {

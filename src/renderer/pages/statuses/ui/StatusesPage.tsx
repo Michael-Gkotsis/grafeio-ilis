@@ -11,6 +11,7 @@ import { personMap } from '../../../../shared/rules';
 import { useNowMin } from '../../../shared/lib/clock';
 import { useNav, useStore } from '../../../shared/model';
 import { PageHeader, Tabs } from '../../../shared/ui';
+import { pickTab, shownTabs } from '../../../shared/lib/shown';
 import { LeavesTab, RecordList } from '../../../widgets/status-lists';
 import { RequestsTab } from '../../../widgets/requests';
 import { statusCounts, statusTab, statusTabItems, type StatusTab } from '../model/view';
@@ -33,12 +34,17 @@ export function StatusesPage() {
     () => statusCounts(state, pm, today, now),
     [state.statuses, state.requests, state.settings.lists, pm, today, now],
   );
-  const tab = statusTab(nav.params.stTab);
+  // a hidden tab (Ρυθμίσεις › Οθόνες και καρτέλες) opens the first shown one
+  const tab = pickTab(state.settings, 'records', statusTab(nav.params.stTab)) as StatusTab;
   return (
     <div>
       <PageHeader title="Καταστάσεις" sub="Ιατρικά, ποινές, άδειες και αιτήσεις όλων, σε ένα μέρος" />
       <div className="statuses__tabs">
-        <Tabs value={tab} onChange={(v) => nav.set({ stTab: v })} items={statusTabItems(counts)} />
+        <Tabs
+          value={tab}
+          onChange={(v) => nav.set({ stTab: v })}
+          items={shownTabs(state.settings, 'records', statusTabItems(counts))}
+        />
       </div>
       {tabBody(tab)}
     </div>

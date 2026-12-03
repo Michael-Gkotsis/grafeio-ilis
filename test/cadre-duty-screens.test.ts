@@ -85,6 +85,10 @@ describe('Ρυθμίσεις › Υπηρεσίες στελεχών', () => {
     expect(out).toContain('Ανάπαυση μετά από 24ωρη');
     expect(out).toContain('+ Νέα ομάδα…');
   });
+  it('the code in the cell takes up to 8 letters (main #418; before 4: Michael 26/11)', () => {
+    const out = flat(render(withGroups, 'templates', { tab: 'cadreDuty' }, CadreDutyCard as ComponentType<never>));
+    expect(out).toMatch(/id="sv-s-[^"]+"[^>]*maxLength="8"/);
+  });
 });
 
 describe('«Στοιχεία υπηρεσιών» of a member', () => {

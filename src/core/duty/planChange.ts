@@ -64,6 +64,8 @@ export interface StatusCmd {
   dest?: string;
   // official first day of a leave with an early departure (`from`/`fromTime` are the early departure, hours.ts preOf)
   leaveFrom?: ISODate;
+  // the new leave shows in the grids over the ones it overlaps (Michael, 28/11; core/statuses/overlap.ts)
+  top?: boolean;
 }
 
 /**

@@ -10,6 +10,7 @@ import { fullName, type PersonRequest } from '../../../../shared/domain';
 import { destNote } from '../../../../shared/hkaiText';
 import { HK } from '../../../../shared/unit';
 import { PersonPicker, RkName } from '../../../entities/person';
+import { PreField, PreTimeSlot, type PrePatch } from '../../../entities/status';
 import {
   Button,
   DateField,
@@ -106,13 +107,17 @@ function leaveFields(m: RequestDialogModel) {
       <DateRangeField from={f.from} to={f.to} onChange={(from: string, to: string) => setF({ ...f, from, to })} />
       <div className="field">
         <div className="field-row">
-          <TimeField
-            id="rq-out"
-            label="Ώρα αναχώρησης"
-            value={f.fromTime}
-            onChange={(v: string) => setF({ ...f, fromTime: v })}
-            help={'Προαιρετικό · ' + dow(f.from) + ' ' + dm(f.from)}
-          />
+          {f.pre ? (
+            <PreTimeSlot label="Ώρα αναχώρησης" />
+          ) : (
+            <TimeField
+              id="rq-out"
+              label="Ώρα αναχώρησης"
+              value={f.fromTime}
+              onChange={(v: string) => setF({ ...f, fromTime: v })}
+              help={'Προαιρετικό · ' + dow(f.from) + ' ' + dm(f.from)}
+            />
+          )}
           <TimeField
             id="rq-in"
             label="Ώρα επιστροφής"
@@ -125,6 +130,15 @@ function leaveFields(m: RequestDialogModel) {
           Αν μπουν, γράφονται στην αίτηση της {HK()} και περνούν στην άδεια με το «Εγκρίθηκε». Κενές = ολόκληρες μέρες.
         </span>
       </div>
+      <PreField
+        id="rqpre"
+        first={f.from}
+        to={f.to}
+        on={f.pre}
+        date={f.preDate}
+        time={f.preTime}
+        onChange={(patch: PrePatch) => setF({ ...f, ...patch })}
+      />
       <div className="field">
         <label className="field__label" htmlFor="rq-dest">
           Κατεύθυνση (προαιρετικό)

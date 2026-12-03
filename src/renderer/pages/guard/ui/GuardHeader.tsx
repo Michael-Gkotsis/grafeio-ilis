@@ -53,7 +53,7 @@ function strictSwitch(G: Guard) {
 
 /** The header with its buttons. */
 export function guardHeader(G: Guard) {
-  const { state, date, setRules, afWhy, autofill, mobile, xb, exportX, fr, hpF } = G;
+  const { state, date, setRules, afWhy, autofill, mobile, xb, exportX, fr, hpF, people, setMonthOpen } = G;
   return (
     <PageHeader
       title={'Υπηρεσίες ' + DOW_GEN[parseD(date).getDay()] + ' ' + dm(date)}
@@ -78,6 +78,16 @@ export function guardHeader(G: Guard) {
         {strictSwitch(G)}
         <Button disabled={!!afWhy} why={afWhy} onClick={autofill} data-tip={AUTOFILL_TIP} data-tip-side="left">
           Αυτόματη συμπλήρωση{fr.tag}
+        </Button>
+        {/* main #437 (7b6a4eb): also here, not only in the bar that shows after a scroll */}
+        <Button
+          variant="outline"
+          disabled={!people.length}
+          why={!people.length ? 'Δεν έχουν μπει στρατιώτες (μενού Στρατιώτες)' : ''}
+          onClick={() => setMonthOpen(true)}
+          data-tip="Γεμίζει τις κενές θέσεις πολλών ημερών, μία μέρα μετά την άλλη"
+        >
+          Συμπλήρωση μήνα…
         </Button>
         <Button variant="ghost" size="sm" className="rooms-btn" onClick={() => fr.open()} data-tip={ROOMS_TIP}>
           {fr.onlyRooms.length ? 'Θάλαμοι: ' + fr.lbl : 'Θάλαμοι…'}

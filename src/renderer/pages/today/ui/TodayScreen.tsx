@@ -12,11 +12,34 @@ import { Alert, Button, Icon, PageHeader } from '../../../shared/ui';
 import { dutyStartOf } from '../../../../shared/domain';
 import { awayText } from '../../../../shared/rules';
 import { HK } from '../../../../shared/unit';
+import { isShown } from '../../../shared/lib/shown';
 import { useToday } from '../model/useToday';
 import { endRows, todaySub, todayTasks } from '../model/view';
 import { isUnit } from '../../../../shared/mode';
 import { TodayMoves } from '../../../features/unit-moves';
 import { awayCard, endsCard, kolCard, newsCard, onboarding, returnsCard, tasksCard } from './TodayCards';
+
+/** One number box; when its screen is hidden the number stays, without a click (main #421). */
+function kpiBox(l: string, n: number, fn: () => void, tone?: string, tip?: string, clickable = true) {
+  const cls = 'kpi' + (tone ? ' kpi--' + tone : '');
+  const body = (
+    <>
+      <span className="kpi__l">{l}</span>
+      <span className="kpi__n">{n}</span>
+    </>
+  );
+  if (!clickable)
+    return (
+      <div className={cls + ' kpi--static'} data-tip={tip}>
+        {body}
+      </div>
+    );
+  return (
+    <button type="button" className={cls} data-tip={tip} onClick={fn}>
+      {body}
+    </button>
+  );
+}
 
 /** The «Σήμερα» page. */
 export function TodayScreen() {
@@ -26,12 +49,10 @@ export function TodayScreen() {
   // What must be done today (numbered) and what merely ends
   const tasks = todayTasks({ state, pm, today, tomorrow, empty, due, boot, nav, usb, maint: t.maint, cgaps: t.cgaps });
   const ends = endRows(scan, t.endTxt);
-  const kpi = (l: string, n: number, fn: () => void, tone?: string, tip?: string) => (
-    <button type="button" className={'kpi' + (tone ? ' kpi--' + tone : '')} data-tip={tip} onClick={fn}>
-      <span className="kpi__l">{l}</span>
-      <span className="kpi__n">{n}</span>
-    </button>
-  );
+  // hidden screens (Ρυθμίσεις › Οθόνες και καρτέλες, main #421): their buttons and tasks leave, their numbers stay
+  const sh = (view: string, tab?: string) => isShown(state.settings, view, tab);
+  const kpi = (l: string, n: number, fn: () => void, tone?: string, tip?: string, view?: string) =>
+    kpiBox(l, n, fn, tone, tip, !view || sh(view));
   return (
     <div>
       <PageHeader title="Σήμερα" sub={todaySub(today, tasks.length, empty, dutyStartOf(state.settings))}>
@@ -47,16 +68,20 @@ export function TodayScreen() {
           >
             {Icon.print}Έντυπα ημέρας
           </Button>
-          <Button variant="outline" onClick={() => nav.go('outs', { outDate: today })}>
-            Εξοδούχοι σήμερα
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => nav.go('hkai', { hkaiDate: today })}
-            data-tip="Βγαίνει μόνη της από τις υπηρεσίες και τις καταστάσεις"
-          >
-            {HK()} σήμερα
-          </Button>
+          {sh('outs') && (
+            <Button variant="outline" onClick={() => nav.go('outs', { outDate: today })}>
+              Εξοδούχοι σήμερα
+            </Button>
+          )}
+          {sh('hkai') && (
+            <Button
+              variant="outline"
+              onClick={() => nav.go('hkai', { hkaiDate: today })}
+              data-tip="Βγαίνει μόνη της από τις υπηρεσίες και τις καταστάσεις"
+            >
+              {HK()} σήμερα
+            </Button>
+          )}
           <Button onClick={() => nav.declare({})} data-tip="Ιατρικό, άδεια, έξοδος, ΔΝ ή ποινή, για έναν ή πολλούς">
             + Δήλωσε κατάσταση
           </Button>
@@ -85,6 +110,7 @@ export function TodayScreen() {
           () => nav.go('strength', { strengthDate: today, svCat: 'present' }),
           undefined,
           'Χωρίς τους απόντες και τους κωλυόμενους που αφαιρούνται (' + kol.minus.length + '), όπως η Δύναμη',
+          'strength',
         )}
         {kpi(
           'Απόντες',
@@ -92,6 +118,7 @@ export function TodayScreen() {
           () => nav.go('strength', { strengthDate: today, svCat: 'away' }),
           undefined,
           (awayText(c) || 'Κανείς') + '. Κάθε άτομο μία φορά. Ιατρικά σε ισχύ: ' + scan.nRec,
+          'strength',
         )}
         {kpi(
           'Εξοδούχοι',
@@ -99,8 +126,10 @@ export function TodayScreen() {
           () => nav.go('outs', { outDate: today }),
           undefined,
           c.counts.OUT + ' έξοδος · ' + c.counts.DN + ' ΔΝ',
+          'outs',
         )}
         {wOut > 0 &&
+          sh('weapons', 'moves') &&
           kpi(
             'Όπλα εκτός',
             wOut,
@@ -108,7 +137,14 @@ export function TodayScreen() {
             'warn',
             'Όπλα εκτός οπλοβαστού τώρα, κινήσεις και ένοπλες υπηρεσίες: οι ίδιοι που μετράει ο Οπλισμός. Πάτα για να δεις ποιοι και γιατί',
           )}
-        {kpi('Κενές αύριο', empty, () => nav.go('guard', { guardDate: tomorrow }), empty ? 'bad' : 'ok')}
+        {kpi(
+          'Κενές αύριο',
+          empty,
+          () => nav.go('guard', { guardDate: tomorrow }),
+          empty ? 'bad' : 'ok',
+          undefined,
+          'guard',
+        )}
       </div>
       <div className="cols">
         {tasksCard(tasks)}

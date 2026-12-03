@@ -18,9 +18,10 @@ import { fullName } from '../model/person';
 import { ADIK_TYPES, ADIK_WORD, PUN_KINDS, TYPES, type Status, type TypeKey } from '../model/status';
 import type { AppState } from '../model/state';
 import { medNote, medNoteXl } from '../people/kinds';
-import { timeNames } from '../statuses/hours';
+import { lvStart } from '../statuses/hours';
 import type { SourceBinding } from '../model/bindings';
-import { type StatusKind, KIND, TIME_KINDS } from './fields';
+import { type StatusKind, KIND } from './fields';
+import { timesPatch } from './statusPre';
 import { type Cand, vk, DEFAULT_TYPE, type ParseOut } from './statusesIn';
 
 /**
@@ -33,19 +34,20 @@ export const identity = (pid: number, kind: StatusKind, from: ISODate, sub = '')
 export const subOf = (kind: StatusKind, text: string) => (kind === 'medical' ? vk(text) : '');
 /** The identity of a status of the app. */
 export const statusId = (kind: StatusKind, x: Status) =>
-  identity(x.pid, kind, x.from, subOf(kind, x.kind || TYPES[x.type].label));
+  identity(x.pid, kind, lvStart(x), subOf(kind, x.kind || TYPES[x.type].label));
 /** The identity of a candidate read from the Excel, for the person `pid`. */
 const candId = (kind: StatusKind, pid: number, c: Cand) =>
-  identity(pid, kind, c.from, subOf(kind, c.raw || TYPES[c.type || DEFAULT_TYPE[kind]].label));
+  identity(pid, kind, c.leaveFrom || c.from, subOf(kind, c.raw || TYPES[c.type || DEFAULT_TYPE[kind]].label));
 /**
  * A record as the Excel writes and reads it: it shows what changed in the app since the last read or write (base), so
  * that at the read the ones changed on both sides are told apart.
  * No end: «open» instead of a date, so the daily extension does not count as a change in the app. The hours of a leave
  * come at the end only when they exist: without hours the value stays the same as in older versions; the same for the
- * direction of a leave.
+ * direction of a leave, and the early departure (official day and departure day; Michael 28/11).
  */
 export const recVal = (
-  x: Pick<Status, 'to' | 'type' | 'kind' | 'note' | 'by' | 'reason' | 'open' | 'fromTime' | 'toTime' | 'dest'>,
+  x: Pick<Status, 'to' | 'type' | 'kind' | 'note' | 'by' | 'reason' | 'open' | 'fromTime' | 'toTime' | 'dest'> &
+    Partial<Pick<Status, 'from' | 'leaveFrom'>>,
 ) =>
   [
     x.open ? 'open' : x.to,
@@ -54,8 +56,9 @@ export const recVal = (
     x.note || '',
     x.by || '',
     x.reason || '',
-    ...(x.fromTime || x.toTime || x.dest ? [x.fromTime || '', x.toTime || ''] : []),
-    ...(x.dest ? [x.dest] : []),
+    ...(x.fromTime || x.toTime || x.dest || x.leaveFrom ? [x.fromTime || '', x.toTime || ''] : []),
+    ...(x.dest || x.leaveFrom ? [x.dest || ''] : []),
+    ...(x.leaveFrom ? [x.leaveFrom, x.from || ''] : []),
   ].join('\u0001');
 /** The `recVal` of the records of the app whose identities are in `keys`, stored as `base` after a read or a write. */
 export function baseOf(kind: StatusKind, s: AppState, keys: string[]): Record<string, string> {
@@ -107,6 +110,33 @@ export interface Diff {
   keys: string[];
   removed: Status[]; // were in the Excel at the previous read/write and were deleted there
   kept: string[]; // changed only in the app (the Excel has what it had): they stay and are written to the Excel
+}
+/** The columns of the Excel that `recVal` compares: true when the Excel has that column. */
+type MovedCols = Record<'to' | 'type' | 'kind' | 'note' | 'by' | 'reason' | 'fromTime' | 'toTime' | 'dest', boolean>;
+/**
+ * Did the Excel change this record since the last read/write? `v` is its base value; what has no column counts as it
+ * was. The early departure counts only when the Excel has its column (`pre`), otherwise it stays as it was.
+ */
+function movedFrom(v: string, cols: MovedCols, cur: Status, patch: Partial<Status>, pre: boolean): boolean {
+  const [to, type, k, note, by, reason, fromTime = '', toTime = '', dest = '', leaveFrom = '', preFrom = ''] =
+    v.split('\u0001');
+  const was: Record<keyof MovedCols, string> = { to, type, kind: k, note, by, reason, fromTime, toTime, dest };
+  const now = { ...was };
+  for (const f of Object.keys(cols) as (keyof MovedCols)[])
+    if (cols[f])
+      now[f] = String(((f === 'fromTime' || f === 'toTime') && f in patch ? patch[f] : (patch[f] ?? cur[f])) ?? '');
+  if (cols.to) {
+    const open = 'open' in patch ? patch.open : cur.open;
+    now.to = open ? 'open' : String(patch.to ?? cur.to);
+  }
+  let lf = leaveFrom,
+    pf = preFrom;
+  if (pre) {
+    lf = String(('leaveFrom' in patch ? patch.leaveFrom : cur.leaveFrom) || '');
+    pf = lf ? String(patch.from ?? cur.from) : '';
+  }
+  const pre0 = lf ? { leaveFrom: lf, from: pf } : {};
+  return recVal({ ...now, type: now.type as TypeKey, open: now.to === 'open', ...pre0 }) !== v;
 }
 /**
  * Compares the candidates read from the Excel with the statuses of the app and says what to add, change or leave.
@@ -162,18 +192,7 @@ export function diffStatuses(
   };
   const excelMoved = (cur: Status, patch: Partial<Status>) => {
     const v = base[statusId(kind, cur)];
-    if (v == null) return true;
-    const [to, type, k, note, by, reason, fromTime = '', toTime = '', dest = ''] = v.split('\u0001');
-    const was: Record<keyof typeof cols, string> = { to, type, kind: k, note, by, reason, fromTime, toTime, dest };
-    const now = { ...was };
-    for (const f of Object.keys(cols) as (keyof typeof cols)[])
-      if (cols[f])
-        now[f] = String(((f === 'fromTime' || f === 'toTime') && f in patch ? patch[f] : (patch[f] ?? cur[f])) ?? '');
-    if (cols.to) {
-      const open = 'open' in patch ? patch.open : cur.open;
-      now.to = open ? 'open' : String(patch.to ?? cur.to);
-    }
-    return recVal({ ...now, type: now.type as TypeKey, open: now.to === 'open' }) !== v;
+    return v == null || movedFrom(v, cols, cur, patch, kind === 'leave' && has('pre'));
   };
   for (const c of parsed.cands) {
     const pid = c.pid ?? (c.r in choices ? choices[c.r] : null);
@@ -198,6 +217,7 @@ export function diffStatuses(
       if (c.fromTime) st.fromTime = c.fromTime;
       if (c.toTime) st.toTime = c.toTime;
       if (c.dest) st.dest = c.dest;
+      if (c.leaveFrom) st.leaveFrom = c.leaveFrom;
       if (kind === 'punish') {
         st.kind = c.kind || PUN_KINDS[0];
         if (c.by) st.by = c.by;
@@ -232,16 +252,7 @@ export function diffStatuses(
       patch.note = c.note || '';
       what.push('παρατηρήσεις');
     }
-    const tn = timeNames(type),
-      timed = TIME_KINDS.includes(kind);
-    if (timed && has('tout') && (c.fromTime || '') !== (cur.fromTime || '')) {
-      patch.fromTime = c.fromTime || '';
-      what.push(c.fromTime ? tn.from + ' ' + c.fromTime : 'χωρίς ώρα ' + tn.fromG);
-    }
-    if (timed && has('tin') && !c.noEnd && (c.toTime || '') !== (cur.toTime || '')) {
-      patch.toTime = c.toTime || '';
-      what.push(c.toTime ? tn.to + ' ' + c.toTime : 'χωρίς ώρα ' + tn.toG);
-    }
+    timesPatch(kind, has, c, cur, type, patch, what);
     if (kind === 'leave' && has('dest') && !sameText(c.dest, cur.dest)) {
       patch.dest = c.dest || '';
       what.push(c.dest ? 'κατεύθυνση ' + c.dest : 'χωρίς κατεύθυνση');
@@ -325,6 +336,8 @@ export function diffStatuses(
       if (has('tout') && (a.fromTime || '') !== (x.fromTime || '')) patch.fromTime = a.fromTime || '';
       if (has('tin') && (a.toTime || '') !== (x.toTime || '')) patch.toTime = a.toTime || '';
       if (kind === 'leave' && has('dest') && (a.dest || '') !== (x.dest || '')) patch.dest = a.dest || '';
+      if (kind === 'leave' && has('pre') && (a.leaveFrom || '') !== (x.leaveFrom || ''))
+        patch.leaveFrom = a.leaveFrom || '';
       if (x.pending && kind === 'punish') {
         patch.pending = false;
         what.push('εγκρίθηκε');

@@ -32,12 +32,13 @@ describe('Ρυθμίσεις screen view', () => {
     ];
     const keys = SET_SECTIONS.map(([key]) => key);
     expect(keys.filter((key) => oldKeys.includes(key))).toHaveLength(13);
-    expect([...keys].sort()).toEqual([...oldKeys, 'assets', 'brand', 'cadreDuty', 'heads', 'hkrows', 'sigs', 'names'].sort());
+    // `screens`: «Οθόνες και καρτέλες» (port of main #421)
+    expect([...keys].sort()).toEqual([...oldKeys, 'assets', 'brand', 'cadreDuty', 'heads', 'hkrows', 'sigs', 'names', 'screens'].sort());
   });
 
   it('has the seven groups and their sections in the menu order', () => {
     expect(SET_GROUPS.map((group) => [group.key, group.label, group.sections])).toEqual([
-      ['me', 'Η μονάδα μου', ['unit', 'heads', 'brand', 'rooms', 'esso']],
+      ['me', 'Η μονάδα μου', ['unit', 'heads', 'brand', 'rooms', 'esso', 'screens']],
       ['duty', 'Υπηρεσίες', ['duty', 'cadreDuty']],
       ['outs', 'Έξοδοι και ΗΚΑΙ', ['hkrows']],
       ['lists', 'Λίστες και κωδικοί', ['lists', 'assets']],

@@ -13,6 +13,7 @@
 // Covering tests: test/sources.test.ts, test/new-files.test.ts, test/leave-hours.test.ts,
 //   test/personal-excel.test.ts, test/xl-look.test.ts.
 import { addDays, type ISODate } from '../lib/dates';
+import { preOf } from '../statuses/hours';
 import { upper } from '../lib/text';
 import type { AppState } from '../model/state';
 import type { RawSheet } from './roster';
@@ -48,8 +49,11 @@ export function timeCols(
   // hours: when some record has a time; direction (leave only): when some leave has a direction
   // Δυναμολόγιο: IBAN, ΑΜΚΑ, ΑΦΜ when someone in strength has a value and the table does not have the column
   const need = [
-    ...(want.some((x) => x.fromTime || (x.toTime && !x.open)) ? TIME_FIELDS.filter((k) => b.cols[k] == null) : []),
+    ...(want.some((x) => (x.fromTime && !preOf(x)) || (x.toTime && !x.open))
+      ? TIME_FIELDS.filter((k) => b.cols[k] == null)
+      : []),
     ...(kind === 'leave' && b.cols.dest == null && want.some((x) => x.dest) ? ['dest'] : []),
+    ...(kind === 'leave' && b.cols.pre == null && want.some((x) => preOf(x)) ? ['pre'] : []),
     ...(kind === 'people' ? PKEYS.filter((k) => b.cols[k] == null && s.people.some((p) => p.active && p[k])) : []),
     // cadres: weapon, service limit, IBAN… only when some cadre has a value
     ...(kind === 'cadres' ? CADRE_OPT.filter((k) => b.cols[k] == null && (s.cadreList || []).some((c) => c[k])) : []),
@@ -204,7 +208,7 @@ export function defaultBinding(
     'phone',
     'room',
     ...KIND[kind].fields
-      .filter((f) => f.k !== 'days' && f.k !== 'dest' && !PKEYS.includes(f.k as PKey))
+      .filter((f) => f.k !== 'days' && f.k !== 'dest' && f.k !== 'pre' && !PKEYS.includes(f.k as PKey))
       .map((f) => f.k),
     ...(unit && kind === 'people' ? UNIT_SYNC : []),
   ]; // the direction and IBAN/ΑΜΚΑ/ΑΦΜ come later, only when there are values (timeCols)

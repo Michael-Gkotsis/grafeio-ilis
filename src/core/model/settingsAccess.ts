@@ -1,7 +1,7 @@
 // Readers and small writers of Settings: duty start, rooms and platoons, «ΗΚΑΙ» sections, duty forms (phases).
 //
 // Purpose: `dutyStartOf`, `roomCfg`/`platoonsOf`/`unitOf`, `hkOn`, and the phase (duty form) selectors `blocksOf`,
-//   `phaseBase`, `phaseName`, `phaseList`, `frouraFile`, `phaseBlocks`, `everyBlock`, `withBlocks`.
+//   `phaseBase`, `phaseName`, `phaseList`, `lyOff`, `frouraFile`, `phaseBlocks`, `everyBlock`, `withBlocks`.
 // Does NOT: define Settings (settings.ts), migrate it (migrate.ts) or compute post codes (codes.ts).
 // Owner layer: core/model (no fs, no Electron, no React).
 // Why: every function here takes a Settings, so it must sit above settings.ts; the types they need sit below it.
@@ -52,14 +52,29 @@ export const phaseName = (st: Settings, ph: Phase = st.phase): string =>
       ? UNIT_FROURA
       : PHASE_NAME[ph]
     : ownPhase(st, ph)?.name || PHASE_NAME.sven;
-/** All duty forms in order: ΣΒΕΝ (not in unit mode unless active), ΣΠΕΝ, the user's own. */
-export const phaseList = (st: Settings): { id: Phase; name: string; base: BasePhase; custom: boolean }[] => [
-  ...(st.mode === 'unit' && st.phase !== 'sven'
-    ? []
-    : [{ id: 'sven' as Phase, name: PHASE_NAME.sven, base: 'sven' as BasePhase, custom: false }]),
-  { id: 'spen', name: phaseName(st, 'spen'), base: 'spen' as BasePhase, custom: false },
-  ...(st.phases || []).map((x) => ({ id: x.id, name: x.name, base: x.base, custom: true })),
-];
+/**
+ * All duty forms in order: ΣΒΕΝ (not in unit mode unless active), ΣΠΕΝ, the user's own.
+ * Deleted forms (PhaseDef.gone) and hidden ones (settings.phasesOff, «Κρύψε» ΣΒΕΝ/ΣΠΕΝ) are left out, except the one
+ * in force; with `all` = true every form shows (to copy one as the base of a new form).
+ * @decision Michael 1/12: delete own forms, hide ΣΒΕΝ/ΣΠΕΝ.
+ * @see test/delete-service.test.ts
+ */
+export const phaseList = (st: Settings, all = false): { id: Phase; name: string; base: BasePhase; custom: boolean }[] => {
+  const off = (id: Phase) => !all && id !== st.phase && !!st.phasesOff?.includes(id as BasePhase);
+  return [
+    ...((st.mode === 'unit' && st.phase !== 'sven') || off('sven')
+      ? []
+      : [{ id: 'sven' as Phase, name: PHASE_NAME.sven, base: 'sven' as BasePhase, custom: false }]),
+    ...(off('spen') ? [] : [{ id: 'spen', name: phaseName(st, 'spen'), base: 'spen' as BasePhase, custom: false }]),
+    ...(st.phases || []).filter((x) => !x.gone).map((x) => ({ id: x.id, name: x.name, base: x.base, custom: true })),
+  ];
+};
+/**
+ * Is the Λ/Υ or Δ/Υ (`k` = 'ly' | 'dy') inactive or deleted in the form? Then it is not in the «ΗΚΑΙ» (back page), not
+ * in the ΦΡΟΥΡΑ and gets no permanent person.
+ */
+export const lyOff = (st: Settings, k: string, phase: Phase = st.phase || 'sven'): boolean =>
+  (blocksOf(st, phase) || []).some((b) => b.kind === 'ly' && b.posts.some((p) => p.k === k && p.hidden));
 /** Start of the Excel file name: «ΦΡΟΥΡΑ », «ΦΡΟΥΡΑ ΣΠΕΝ », «ΦΡΟΥΡΑ ΑΣΚΗΣΗ »; unit mode: plain «ΦΡΟΥΡΑ », never twice. */
 export const frouraFile = (st: Settings, ph: Phase = st.phase || 'sven') =>
   'ΦΡΟΥΡΑ ' + (ph === 'sven' || (st.mode === 'unit' && ph === 'spen') ? '' : phaseName(st, ph) + ' ');

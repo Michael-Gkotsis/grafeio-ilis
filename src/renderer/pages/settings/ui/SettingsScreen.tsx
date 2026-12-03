@@ -35,6 +35,8 @@ import { SigsCard } from './sections/SigsCard';
 import { SourcesView } from './sections/SourcesView';
 import { templatesTab } from './sections/templatesTab';
 import { XlLookCard } from './sections/XlLookCard';
+import { ScreensCard } from './screens/ScreensCard';
+import { settingShown } from '../../../shared/lib/shown';
 import { SettingsHome, countText, settingsTotal } from './SettingsHome';
 import { SettingsResults, SettingsSearchBox } from './SettingsSearch';
 
@@ -88,6 +90,8 @@ function sectionBody(tab: string, templates: ReactNode) {
     <EssoCards />
   ) : tab === 'clock' ? (
     <ClockCard />
+  ) : tab === 'screens' ? (
+    <ScreensCard />
   ) : (
     templates
   );
@@ -97,9 +101,12 @@ function sectionBody(tab: string, templates: ReactNode) {
 export function TemplatesScreen() {
   const { boot, state } = useStore();
   const nav = useNav();
-  const tab = sectionOf(nav.params.tab);
+  // a section that serves only a hidden part hides with it (Ρυθμίσεις › Οθόνες και καρτέλες): the overview opens
+  const want = sectionOf(nav.params.tab);
+  const tab = settingShown(state.settings, want) ? want : HOME_SECTION;
   const home = tab === HOME_SECTION;
   const group = groupOf(tab);
+  const sections = group.sections.filter((k) => settingShown(state.settings, k));
   // built on every render, used or not, exactly as before (the elements are only created, never mounted)
   const templates = templatesTab(boot);
   const search = useSettingsSearch(tab, nav.params.dsub);
@@ -143,12 +150,12 @@ export function TemplatesScreen() {
             <SettingsResults s={search} />
           ) : (
             <>
-              {!home && group.sections.length > 1 && (
+              {!home && sections.length > 1 && (
                 <div className="settings__tabs">
                   <Tabs
                     value={tab}
                     onChange={(section) => tab !== section && open(section)}
-                    items={group.sections.map((value) => ({ value, label: sectionLabel(value, isUnit(state.settings)) }))}
+                    items={sections.map((value) => ({ value, label: sectionLabel(value, isUnit(state.settings)) }))}
                   />
                 </div>
               )}

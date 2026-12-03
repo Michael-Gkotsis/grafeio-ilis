@@ -1,28 +1,33 @@
 // «ΗΚΑΙ › Άδειες» (Michael, 18/10): regular, honorary and sick leaves, who is away and when they come back.
-// Purpose: `LeavesTab`, the list of leaves with «Ώρες και κατεύθυνση…», «Διόρθωση…» and «Λήξη νωρίτερα…».
+// Purpose: `LeavesTab`, the list of leaves with «Ώρες και κατεύθυνση…», «Διόρθωση…» and «Λήξη νωρίτερα…», and the
+//   leave-overlap boxes above it.
 // Does NOT: decide which leaves show (model/leaveView.ts does) or edit them (the leave-end and fix-status features do).
 // Owner layer: renderer/widgets/status-lists. Why: moved verbatim from screens/leaves.ts (Phase 6.0); the «Καταστάσεις»
 //   hub and the ΗΚΑΙ both drop it in as one piece.
-// Covering test: test/screens-main.test.ts, test/leaves.test.ts.
+// Covering test: test/screens-main.test.ts, test/leaves.test.ts, test/proanaxorisi-overlap.test.ts.
 import type { ChangeEvent } from 'react';
 import { dm, dow } from '../../../../shared/dates';
 import { TYPES, fullName, type Status } from '../../../../shared/domain';
-import { hasTimes, timesTxt } from '../../../../shared/hours';
+import { hasTimes, lvStart } from '../../../../shared/hours';
 import { badgeLbl } from '../../../../shared/ranks';
 import { HK } from '../../../../shared/unit';
 import { RkName } from '../../../entities/person';
+import { leaveTimesTxt, preText } from '../../../entities/status';
 import { StatusFixDialog } from '../../../features/fix-status';
 import { LeaveEndDialog, LeaveTimesDialog, leaveStarted } from '../../../features/leave-end';
 import { Badge, Button, PageHeader, Segmented } from '../../../shared/ui';
+import { isShown } from '../../../shared/lib/shown';
 import { useLeaves, type LeavesModel } from '../model/useLeaves';
 import { whenTxt } from '../model/leaveView';
+import { OverlapBox, OverlapDialog } from './OverlapBox';
 
 /** One leave of the list: name link, kind, dates and when, and the buttons that act on it (only in «Τώρα»). */
 function leaveItem(m: LeavesModel, s: Status) {
   const { state, today, nav, pm, view, away, setTimes, setFix, setEnd } = m;
   const t = TYPES[s.type];
   const p = pm.get(s.pid)!;
-  const tt = timesTxt(s);
+  const tt = leaveTimesTxt(s);
+  const pre = preText(s);
   return (
     <li key={s.id}>
       <div>
@@ -33,7 +38,8 @@ function leaveItem(m: LeavesModel, s: Status) {
           {badgeLbl(s, state.settings.lists)}
         </Badge>
         <small>
-          {dow(s.from)} {dm(s.from)} – {s.open ? '…' : dow(s.to) + ' ' + dm(s.to)} · {whenTxt(s, today, away)}
+          {dow(lvStart(s))} {dm(lvStart(s))} – {s.open ? '…' : dow(s.to) + ' ' + dm(s.to)}
+          {pre ? ' · ' + pre : ''} · {whenTxt(s, today, away)}
           {tt ? ' · ' + tt : ''}
           {s.dest ? ' · → ' + s.dest : ''}
           {s.req ? ' · από αίτηση' : ''}
@@ -90,18 +96,23 @@ function leaveItem(m: LeavesModel, s: Status) {
 
 /** Page header, «Τώρα / Έληξαν» switch and the search box. */
 function leavesHead(m: LeavesModel) {
-  const { nav, view, nNow, nSoon, q, setQ, dq, list } = m;
+  const { state, nav, pm, view, nNow, nSoon, q, setQ, dq, list, overlaps, setOvDlg } = m;
   return (
     <>
-      <PageHeader level={2}
+      <PageHeader
+        level={2}
         title="Άδειες"
         sub={'Κανονικές, τιμητικές και αναρρωτικές· γράφονται στην ' + HK() + ' και στη Δύναμη.'}
       >
-        <Button variant="outline" onClick={() => nav.go('records', { stTab: 'req' })}>
-          Αιτήσεις
-        </Button>
+        {/* the tab «Αιτήσεις» may be hidden (Ρυθμίσεις › Οθόνες και καρτέλες) */}
+        {isShown(state.settings, 'records', 'req') && (
+          <Button variant="outline" onClick={() => nav.go('records', { stTab: 'req' })}>
+            Αιτήσεις
+          </Button>
+        )}
         <Button onClick={() => nav.declare({ cat: 'abs' })}>+ Άδεια</Button>
       </PageHeader>
+      <OverlapBox overlaps={overlaps} pm={pm} lists={state.settings.lists} onChange={setOvDlg} />
       <div style={{ marginBottom: '12px' }}>
         <Segmented
           value={view}
@@ -140,7 +151,7 @@ function leavesHead(m: LeavesModel) {
 
 export function LeavesTab() {
   const m = useLeaves();
-  const { view, list, times, setTimes, fix, setFix, end, setEnd } = m;
+  const { view, list, times, setTimes, fix, setFix, end, setEnd, ovDlg, setOvDlg } = m;
   return (
     <div>
       {leavesHead(m)}
@@ -157,6 +168,7 @@ export function LeavesTab() {
       </div>
       {times && <LeaveTimesDialog st={times} onClose={() => setTimes(null)} />}
       {fix && <StatusFixDialog st={fix} onClose={() => setFix(null)} />}
+      {ovDlg && <OverlapDialog ov={ovDlg} onClose={() => setOvDlg(null)} />}
       {end && <LeaveEndDialog st={end} onClose={() => setEnd(null)} />}
     </div>
   );

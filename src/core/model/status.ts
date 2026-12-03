@@ -208,6 +208,9 @@ export interface Status {
   open?: boolean; // no end: «έως» is empty in the Excel; `to` follows today (X4)
   fromTime?: string; // leave: departure time on the first day (HH:MM), shared/hours.ts
   toTime?: string; // leave: return time on the last day (HH:MM)
+  // leave overlap (Michael, 28/11): which one the grids show; higher = first, missing = 0 (core/duty/statuses.ts
+  // statusesOn, command setLeaveTop)
+  top?: number;
   // soldier's leave with an early departure: the official first day; `from`/`fromTime` are then the early departure
   // (core/statuses/hours.ts preOf)
   leaveFrom?: ISODate;
