@@ -78,3 +78,15 @@ describe('Excel: κείμενο που ήρθε από το έντυπο (save l
     expect(x).toContain('2&#919; &#917;&#928;&#935;&#921;&#913;'); expect(x).not.toContain('2η ΕΠΧΙΑ');
   });
 });
+
+describe('οθόνη: επικεφαλίδες με text-transform (Michael, 3/12)', () => {
+  it('Caps γράφει «2η», όχι «2Η», και το CSS δεν το αλλάζει', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server'); const { html, Caps } = await import('../src/renderer/ui');
+    expect(renderToStaticMarkup(html`<${Caps} t="Φρουρά 2η επχία"/>`)).toBe('<span class="caps">ΦΡΟΥΡΑ 2η ΕΠΧΙΑ</span>');
+  });
+  it('το text-transform δεν μένει στο πεδίο της Γρήγορης εισαγωγής ούτε στο .caps', async () => {
+    const css = (await import('fs')).readFileSync(new URL('../src/renderer/styles.css', import.meta.url), 'utf8');
+    expect(/\.qa__in\{[^}]*text-transform/.test(css)).toBe(false);
+    expect(css).toContain('.caps{text-transform:none}');
+  });
+});
