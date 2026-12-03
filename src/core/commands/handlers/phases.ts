@@ -19,7 +19,7 @@ import type { AppState } from '../../model/state';
 import { codeErrors } from '../../duty/dutyCodes';
 import type { CommandOf, Result, Ctx } from '../types';
 import { phaseNameOk } from '../phases';
-import { blockShift, cadreOnlyFor, hkColFor, setBlockFlags, usedKeys, fillCodes, shapeTxt } from '../blocks';
+import { blockShift, cadreOnlyFor, editPosts, hkColFor, setBlockFlags, usedKeys, fillCodes, shapeTxt } from '../blocks';
 import { dropFutureGuards } from '../guards';
 
 /** Handler of the command `setPhase`. */
@@ -173,7 +173,7 @@ export function handleEditBlock(s: AppState, c: CommandOf<'editBlock'>, ctx: Ctx
     const m = new Map(hs);
     posts = posts.map((p) => (m.has(p.k) ? { ...p, hrs: m.get(p.k) } : p));
   }
-  if (c.codes) posts = posts.map((p) => (c.codes![p.k] != null ? { ...p, code: c.codes![p.k].trim() } : p));
+  posts = editPosts(posts, c.codes, c.unarmed, ly); // codes, and the unarmed seats (main #431)
   const nb: BlockDef = { ...b, name, posts };
   if (!ly) {
     if (c.armed != null) nb.armed = c.armed;

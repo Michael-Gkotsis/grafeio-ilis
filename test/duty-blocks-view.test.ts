@@ -19,6 +19,7 @@ import {
   phaseWhy,
   shapeInfo,
   shiftOut,
+  toggleUnarmed,
   type BlockF,
 } from '../src/renderer/features/duty-blocks/model/view';
 import { DEFAULT_SETTINGS, MAX_NUMS, MAX_PER, PHASE_NAME, blocksOf, type BlockDef } from '../src/shared/domain';
@@ -160,5 +161,15 @@ describe('duty-blocks view: the ΦΡΟΥΡΑ forms', () => {
     const settings = { ...DEFAULT_SETTINGS, phases: [{ id: 'a' }, { id: 'b' }] } as unknown as typeof DEFAULT_SETTINGS;
     expect(addedPhaseId(new Set(['a']), settings)).toBe('b');
     expect(addedPhaseId(new Set(['a', 'b']), settings)).toBeUndefined();
+  });
+
+  it('toggles an unarmed seat chip and sends the list with the edit (main #431)', () => {
+    expect(toggleUnarmed([], 'op2')).toEqual(['op2']);
+    expect(toggleUnarmed(['op1', 'op2'], 'op1')).toEqual(['op2']);
+    const b = blocksOf(DEFAULT_SETTINGS, 'spen').find((x) => x.kind === 'op')!;
+    const f = initialForm({ ...b, posts: b.posts.map((p, i) => (i === 1 ? { ...p, unarmed: true } : p)) });
+    expect(f.unarmed).toEqual([b.posts[1].k]);
+    expect(initialForm(undefined).unarmed).toEqual([]);
+    expect(blockCommand(b, 'spen', f, isRotating(b))).toMatchObject({ t: 'editBlock', unarmed: [b.posts[1].k] });
   });
 });
