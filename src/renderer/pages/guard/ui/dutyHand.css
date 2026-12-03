@@ -1,0 +1,137 @@
+/*
+ * «Υπηρεσίες του μήνα με το χέρι» (blocks `hand-dlg` and `hand`): the bar of the dialog, the grid of the month totals,
+ * and the «+N✎» mark of the «Έλεγχος» list (`hand-x`).
+ *
+ * Purpose: the look of pages/guard/ui/DutyHandDialog.tsx, HandRow.tsx and the hand mark of DutyCheck.tsx (port of
+ *   main #420 in the rewrite design).
+ * Does NOT: style the Dialog, the Select or the `.note` text.
+ * Owner layer: renderer/pages/guard. Imported by pages/pages.css into layer(pages).
+ * Why: main kept these rules in styles.css with inline widths; here BEM and tokens only, no nesting, no !important, no
+ *   colour literals. The number of duty columns is dynamic, so the row sets only the variable `--hand-n`.
+ *   Own bar class, not `.toolbar`: legacy.css (the last layer) makes every `.toolbar .ui-input` grow.
+ * Covering test: test/contrast.test.ts, test/screens-dialogs.test.ts.
+ */
+
+.hand-dlg__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.hand-dlg__month {
+  flex: 0 0 200px;
+  width: 200px;
+}
+.hand-dlg__search {
+  flex: 0 0 260px;
+  width: 260px;
+}
+.hand-dlg__count {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--muted-fg);
+  white-space: nowrap;
+}
+.hand-dlg__note {
+  margin: 0 0 8px;
+}
+.hand-dlg__keys {
+  margin: 8px 0 0;
+}
+.hand-dlg__zero {
+  margin-right: auto;
+}
+
+.hand {
+  max-height: 56vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  font-size: 13px;
+}
+.hand__head,
+.hand__row {
+  display: grid;
+  grid-template-columns: minmax(190px, 1fr) repeat(var(--hand-n, 1), 100px) 86px;
+  align-items: center;
+  min-width: max-content;
+}
+.hand__head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  min-height: 44px;
+  border-bottom: 1px solid var(--border);
+  background: var(--muted);
+  font-weight: 600;
+}
+.hand__head > span,
+.hand__row > span {
+  padding: 0 6px;
+}
+.hand__head > :not(:first-child) {
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+.hand__row {
+  height: 38px;
+  border-bottom: 1px solid var(--border);
+}
+.hand__row:hover {
+  background: var(--hover);
+}
+.hand__head > :first-child,
+.hand__row > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  box-shadow: 1px 0 0 var(--border);
+}
+.hand__head > :first-child {
+  background: var(--muted);
+}
+.hand__row > :first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  background: var(--card);
+  white-space: nowrap;
+}
+.hand__c {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.hand__in {
+  width: 44px;
+  height: 30px;
+  padding: 0 4px;
+  text-align: center;
+  font-weight: 600;
+  font-family: var(--f-mono);
+}
+.hand__in.is-min {
+  border-color: var(--warn);
+}
+.hand__app {
+  color: var(--muted-fg);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.hand__tot {
+  text-align: center;
+  font-weight: 700;
+}
+
+.hand-x {
+  margin-left: 2px;
+  color: var(--info);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}

@@ -38,13 +38,17 @@ export function useGuardBase() {
   const [tab, setTab] = useState('posts');
   const [rules, setRules] = useState(false);
   const fr = useFillRooms();
-  // From Ctrl+K: opens a tab straight away, or the rules.
+  const [handOpen, setHandOpen] = useState(false); // «Υπηρεσίες του μήνα με το χέρι» (main #420)
+  // From Ctrl+K: opens a tab straight away, or the rules, or the duties by hand (on the check tab).
   useEffect(() => {
     const o = nav.params.gopen;
     if (!o) return;
     nav.set({ gopen: undefined });
     if (o === 'rules') setRules(true);
-    else setTab(o);
+    else if (o === 'hand') {
+      setTab('check');
+      setHandOpen(true);
+    } else setTab(o);
   }, [nav.params.gopen]); // eslint-disable-line react-hooks/exhaustive-deps
   // «Ποιος κάνει τι»: the tab, with only the soldier when you come from a name (the key starts it again).
   const [who, setWho] = useState<{ pid: number | null; n: number }>({ pid: null, n: 0 });
@@ -62,6 +66,8 @@ export function useGuardBase() {
   const printed = state.printed[date];
   return {
     once,
+    handOpen,
+    setHandOpen,
     state,
     run,
     today,

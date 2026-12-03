@@ -15,6 +15,7 @@ import { emptyOn, guardTabs } from '../model/guardView';
 import type { Guard } from '../model/useGuard';
 import { useGuard } from '../model/useGuard';
 import { DutyCheck } from './DutyCheck';
+import { DutyHandDialog } from './DutyHandDialog';
 import { FixedDialog } from './FixedDialog';
 import { forceDialog, previewDialog, sheet } from './GuardDialogs';
 import { guardHeader } from './GuardHeader';
@@ -49,7 +50,7 @@ function content(G: Guard, cur: string) {
   const { nav, mon, who, date, mobile, setProf } = G;
   if (cur === 'skips') return <SkipsView onPerson={setProf} />;
   if (cur === 'who') return <WhoDoes key={who.n} date={date} pid={who.pid} />;
-  const check = <DutyCheck onOpen={nav.openPerson} m={mon} />;
+  const check = <DutyCheck onOpen={nav.openPerson} m={mon} onHand={() => G.setHandOpen(true)} />;
   if (mobile) return cur === 'posts' ? guardLeft(G) : cur === 'check' ? check : excelTab(G);
   return cur === 'posts' ? (
     <div className="guard">
@@ -85,6 +86,7 @@ export function GuardScreen() {
       {content(G, cur)}
       {previewDialog(G)}
       {G.once.dialog}
+      {G.handOpen && <DutyHandDialog ym={G.mon.ym} onClose={() => G.setHandOpen(false)} />}
       {G.monthOpen && (
         <MonthFillDialog onClose={() => G.setMonthOpen(false)} onDone={(before, after, dates) => G.once.ask(before, after, dates)} />
       )}

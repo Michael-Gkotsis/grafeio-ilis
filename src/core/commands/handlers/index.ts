@@ -80,6 +80,7 @@ import {
   handleDelBackFix,
 } from './dayPlans';
 import { handleSetDutyOnce } from './dutyOnce';
+import { handleSetDutyHand } from './dutyHand';
 import {
   handleUpdatePerson,
   handleAddPerson,
@@ -196,6 +197,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   importDuties: handleImportDuties,
   removeDutyLog: handleRemoveDutyLog,
   setBaselines: handleSetBaselines,
+  setDutyHand: handleSetDutyHand,
   updatePerson: handleUpdatePerson,
   renameSub: handleRenameSub,
   setPersonal: handleSetPersonal,

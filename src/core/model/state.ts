@@ -49,6 +49,8 @@ export interface AppState {
   settings: Settings;
   printed: Record<ISODate, string>;
   baseline: Record<number, Baseline>; // duties before the app (without a date)
+  // duties of a month written by hand (kv «dutyHand», core/duty/dutyHand.ts): per 'YYYY-MM', per person
+  dutyHand: Record<string, Record<number, DutyHandRow>>;
   hkaiManual: Record<ISODate, HkaiManual>;
   cadreList: Cadre[]; // cadre with names (if empty, the «ΗΚΑΙ» takes the numbers of Settings)
   cadreAbs: CadreAbs[]; // cadre absences
@@ -92,6 +94,16 @@ export function markOldRequests(s: AppState, today: ISODate): AppState | null {
 }
 /** Previous duties per kind (+ how many on weekends/holidays), written by hand. */
 export type Baseline = Partial<Record<DutyKind, number>> & { hol?: number };
+/**
+ * The duties of one month written by hand (@decision Michael 27/11, main #420): `n` = the TOTAL of the month per
+ * fairness key (a kind, or «b:» + id of an own duty), `hol` = how many of them on weekends/holidays, `on` = the day it
+ * was saved (what the app already has up to that day is not added again).
+ */
+export interface DutyHandRow {
+  on: ISODate;
+  n: Record<string, number>;
+  hol?: number;
+}
 /** A new empty state with default rules and a deep copy of the default settings. */
 export const emptyState = (): AppState => ({
   people: [],
@@ -102,6 +114,7 @@ export const emptyState = (): AppState => ({
   settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
   printed: {},
   baseline: {},
+  dutyHand: {},
   hkaiManual: {},
   cadreList: [],
   cadreAbs: [],

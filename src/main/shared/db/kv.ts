@@ -36,13 +36,14 @@ export const KV_KEYS = [
   'backFix',
   'lastExpire',
   'dutyOnce',
+  'dutyHand',
 ] as const;
 
 /**
  * Values that grow every day: undo keeps only what changed (one day of the ΗΚΑΙ, one absence), not the whole value.
  * obj: an object keyed by date; ids: a list of records with an id.
  * dutyLog: duties without a seat per day (from Excel), nightTraining: days with night training, dayPlan: the hours
- * of a day, backFix: return corrections, dutyOnce: days with 2 duties that count as one. The old version of the app
+ * of a day, backFix: return corrections, dutyOnce: days with 2 duties that count as one, dutyHand: months with duties written by hand. The old version of the app
  * simply does not read these.
  */
 export const KV_ENTRIES: Partial<Record<string, 'obj' | 'ids'>> = {
@@ -66,6 +67,7 @@ export const KV_ENTRIES: Partial<Record<string, 'obj' | 'ids'>> = {
   dayPlan: 'obj',
   backFix: 'ids',
   dutyOnce: 'obj',
+  dutyHand: 'obj',
 };
 
 /** One `KV_ENTRIES` field as a map from entry key (date or id) to entry. A missing value gives an empty map. */

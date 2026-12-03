@@ -101,6 +101,9 @@ const guard = screen('Υπηρεσίες', async S => {
   await tabs(S);
   await S.state('check: list', () => S.tab('Έλεγχος'));
   await segments(S, 'check filter');
+  // main #420: «Υπηρεσίες του μήνα με το χέρι» (the base build has no such button)
+  const hand = S.page.locator('.main button').filter({ hasText: 'Γράψε με το χέρι' });
+  if (await hand.count()) await S.dialog('check: duties by hand', () => hand.first().click());
 }, { phone: true });
 
 const guardClear = {
