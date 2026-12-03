@@ -8,6 +8,7 @@ import { MAX_NUMS, MAX_PER } from '../../../../shared/domain';
 import { HoursField, type HoursMode, type ShiftForm } from '../../../common';
 import { UnarmedField } from './UnarmedField';
 import { WhenField } from './WhenField';
+import { StayField } from './StayField';
 import { Alert, GoLink, RangeField, Select, type ValueEvent } from '../../../shared/ui';
 import type { BlockFormState } from '../model/useBlockForm';
 import { WhoField } from './WhoField';
@@ -359,6 +360,7 @@ export function BlockForm({ form, id }: BlockFormProps) {
       />
       {armedRows(form, id)}
       <WhenField form={form} id={id} />
+      <StayField form={form} id={id} />
       {b && codes}
     </div>
   );

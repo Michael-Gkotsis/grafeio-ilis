@@ -114,6 +114,18 @@ export interface BlockDef {
   // of: «Νέα έκδοση από…» = the id of the first duty (always the first, never a copy of a copy). It counts together with
   // the first one in fairness and has the same column in the Έλεγχος υπηρεσιών.
   of?: string;
+  // stay (Michael 1/12): «Ίδια άτομα για X μέρες»; see StayDef. Missing = as always.
+  stay?: StayDef;
+}
+/**
+ * «Ίδια άτομα για X μέρες» of a duty (Michael 1/12, main #435): periods of `days` days counted from the day `from`. On
+ * the 1st day of a period the fairness order picks; on the other days each post keeps the same person.
+ */
+export interface StayDef {
+  /** The length of a period in days, 2 to 31. */
+  days: number;
+  /** The first day of the first period. */
+  from: ISODate;
 }
 // Duty form: ΣΒΕΝ, ΣΠΕΝ or the user's own (Michael, 22/10: «dropdown και λίστα»). His own has duties of its own and is
 // written to Excel with the ΣΒΕΝ or ΣΠΕΝ form (base), under its own name.
@@ -140,4 +152,6 @@ export interface Post extends PostDef {
   hkCol?: string;
   /** The id of the first duty of a «Νέα έκδοση» (BlockDef.of). */
   of?: string;
+  /** «Ίδια άτομα για X μέρες» of its duty (BlockDef.stay). */
+  stay?: StayDef;
 }

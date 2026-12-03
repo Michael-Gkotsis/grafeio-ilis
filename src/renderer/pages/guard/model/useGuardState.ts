@@ -3,7 +3,8 @@
 // Purpose: `useGuardState`, the `useState`s of the screen after the data, in the order the screen always called them.
 // Does NOT: place anybody (model/useGuardActions.ts) or draw (ui/).
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); hook order is unchanged
-//   (force, skipped, reset effect, unlocked, add, clear, fixed, fold); then «Συμπλήρωση μήνα…» (main #427).
+//   (force, skipped, reset effect, unlocked, add, clear, fixed, fold); then «Συμπλήρωση μήνα…» (main #427) and
+//   «Αλλαγή μέσα στην περίοδο» (main #435).
 // Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts.
 import { useEffect, useState } from 'react';
 import type { Person } from '../../../../shared/domain';
@@ -17,6 +18,19 @@ export interface Force {
   reason: string;
   swapWith?: string;
   move?: string;
+}
+
+/**
+ * «Αλλαγή μέσα στην περίοδο» of «Ίδια άτομα για Χ μέρες» (main #435): the change by hand that waits for «Μόνο αυτή τη
+ * μέρα» or «Ως το τέλος της περιόδου»; `left` = the days to the end of the period.
+ */
+export interface StayAsk {
+  k: string;
+  pid: number;
+  instead?: number;
+  reason?: string;
+  move?: string;
+  left: number;
 }
 
 /**
@@ -38,6 +52,7 @@ export function useGuardState(b: GuardBase) {
   const [fold, setFold] = useState<Record<string, boolean>>({});
   const flip = (id: string, open: boolean) => setFold((f) => ({ ...f, [id]: !open }));
   const [monthOpen, setMonthOpen] = useState(false); // «Συμπλήρωση μήνα…» dialog
+  const [stayAsk, setStayAsk] = useState<StayAsk | null>(null); // «Ίδια άτομα»: a change inside the period (main #435)
   return {
     force,
     setForce,
@@ -57,6 +72,8 @@ export function useGuardState(b: GuardBase) {
     flip,
     monthOpen,
     setMonthOpen,
+    stayAsk,
+    setStayAsk,
   };
 }
 

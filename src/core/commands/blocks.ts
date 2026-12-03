@@ -2,13 +2,14 @@
 //
 // Purpose: `usedKeys` (all post keys of all forms), `shapeTxt`, `blockShift`, `fillCodes` (the next free code for
 //   a post without one), `editPosts` (codes and unarmed seats of an edit), `setBlockDates` and `dropEdited` («Πότε
-//   ισχύει» of an edit and the duties that go with it, main #433).
+//   ισχύει» of an edit and the duties that go with it, main #433), `setBlockStay` («Ίδια άτομα για X μέρες», main #435).
 // Does NOT: save a block; the phase and block handlers do that.
 // Owner layer: core/commands (pure: no fs, no Electron, no React); imports core/model, core/duty and the other core
 //   folders.
 // Why: New post keys are unique across all forms (Michael 4/11).
-// Covering tests: test/own-phases.test.ts, test/codes.test.ts, test/shifts.test.ts, test/service-dates.test.ts.
-import type { BlockDef, Phase, PostDef } from '../model/duty';
+// Covering tests: test/own-phases.test.ts, test/codes.test.ts, test/shifts.test.ts, test/service-dates.test.ts,
+//   test/stay-days.test.ts.
+import type { BlockDef, Phase, PostDef, StayDef } from '../model/duty';
 import { blockOn, blocksOf, everyBlock, withBlocks } from '../model/settingsAccess';
 import { cleanShift, type ShiftDef } from '../model/shifts';
 import type { Settings } from '../model/settings';
@@ -60,11 +61,12 @@ export function cadreOnlyFor(
 export function setBlockFlags(
   s: Pick<AppState, 'settings'>,
   nb: BlockDef,
-  c: { hidden?: boolean | null; hkCol?: unknown; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string } & DatesIn,
+  c: { hidden?: boolean | null; hkCol?: unknown; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string } & StayIn,
   list: BlockDef[] = [],
 ): void {
   setHiddenAndHkCol(nb, c.hidden, c.hkCol, s.settings.lists);
   setBlockDates(list, nb, c);
+  setBlockStay(nb, c.stay);
   if (c.who === undefined) return;
   const co = cadreOnlyFor(s, c.who, c.cadreGroup, c.cadreAs);
   delete nb.who;
@@ -123,6 +125,7 @@ export function editPosts(
 }
 
 type DatesIn = { from?: ISODate | null; to?: ISODate | null };
+type StayIn = DatesIn & { stay?: StayDef | null };
 const dayOk = (v: unknown): ISODate | undefined => {
   if (v == null || v === '') return undefined;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v))) throw new Error('Η μέρα δεν είναι σωστή');
@@ -161,6 +164,23 @@ export function setBlockDates(list: BlockDef[], nb: BlockDef, c: DatesIn): void 
         (lap.to ? dmy(lap.to) : 'πάντα') +
         ')',
     );
+}
+/**
+ * «Ίδια άτομα για X μέρες» of an edit (null = off, undefined = as it was). The duties already set do not change; it
+ * holds from the next auto-fill.
+ * @decision Michael 1/12 (main #435).
+ * @throws when the days are not a whole number from 2 to 31, or the first day is not yyyy-mm-dd
+ */
+export function setBlockStay(nb: BlockDef, stay: StayDef | null | undefined): void {
+  if (stay === undefined) return;
+  if (stay === null) {
+    delete nb.stay;
+    return;
+  }
+  const d = stay.days;
+  if (!Number.isInteger(d) || d < 2 || d > 31) throw new Error('Οι μέρες πρέπει να είναι από 2 ως 31');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(stay.from))) throw new Error('Η μέρα έναρξης δεν είναι σωστή');
+  nb.stay = { days: d, from: stay.from };
 }
 /**
  * The duties an edit takes out from tomorrow on: of the posts `hidden` now (and all posts when the block was switched
