@@ -134,8 +134,17 @@ export type Command =
   | { t: 'cancelLeave'; id: string }
   | { t: 'endLeave'; id: string; date: ISODate; time: string }
   | { t: 'approvePun'; id: string }
-  // cid: cadre member (gets a pid when he first enters a post)
-  | { t: 'assign'; date: ISODate; k: string; pid: number | null; force?: string; move?: string; cid?: string }
+  // cid: cadre member (gets a pid when he first enters a post); toEnd: «Ως το τέλος της περιόδου» («Ίδια άτομα», main #435)
+  | {
+      t: 'assign';
+      date: ISODate;
+      k: string;
+      pid: number | null;
+      force?: string;
+      move?: string;
+      cid?: string;
+      toEnd?: boolean;
+    }
   // rooms: only these rooms, only for this fill (Michael, 13/11)
   | { t: 'autofill'; date: ISODate; rooms?: number[] }
   | { t: 'clearDay'; date: ISODate }
@@ -229,6 +238,8 @@ export type Command =
       // «Πότε ισχύει» (Michael 1/12, main #433): a day yyyy-mm-dd, null = clear, missing = as it is
       from?: ISODate | null;
       to?: ISODate | null;
+      // «Ίδια άτομα για X μέρες» (main #435): null = off
+      stay?: { days: number; from: ISODate } | null;
     }
   // «Νέα έκδοση από…» (Michael 1/12): a copy with its own settings from the day `from`; the old one ends the day before (BlockDef.of)
   | { t: 'blockVersion'; phase: Phase; id: string; from: ISODate }

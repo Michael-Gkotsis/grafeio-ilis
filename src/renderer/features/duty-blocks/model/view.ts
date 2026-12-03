@@ -53,6 +53,10 @@ export interface BlockF {
   when: 'always' | 'dates';
   from: string;
   to: string;
+  /** «Ίδια άτομα για Χ μέρες» (Michael 1/12, main #435): on, the days of a period (2–31) and its first day. */
+  stay: boolean;
+  stayDays: number;
+  stayFrom: string;
 }
 
 const real = (h?: string) => (h && h !== 'ημέρα' ? h : '');
@@ -66,8 +70,11 @@ export const isSk = (b?: BlockDef) => !!b && b.kind === 'sk' && !b.custom;
 /** Does any post of `b` rotate (θαλαμοφύλακες…)? Those blocks only take shifts, never fixed hours. */
 export const isRotating = (b?: BlockDef) => !!b && b.posts.some((p) => p.rot != null);
 
-/** The form a dialog opens with: blank for a new service, the saved values for an existing one. */
-export function initialForm(b: BlockDef | undefined, lists?: UserLists): BlockF {
+/**
+ * The form a dialog opens with: blank for a new service, the saved values for an existing one.
+ * @param today the first day of «Ίδια άτομα» when the service has none yet
+ */
+export function initialForm(b: BlockDef | undefined, lists?: UserLists, today = ''): BlockF {
   if (!b) {
     return {
       name: '',
@@ -88,6 +95,9 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists): BlockF 
       when: 'always',
       from: '',
       to: '',
+      stay: false,
+      stayDays: 7,
+      stayFrom: today,
     };
   }
   const shape = blockShape(b);
@@ -112,6 +122,9 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists): BlockF 
     when: b.from || b.to ? 'dates' : 'always',
     from: b.from || '',
     to: b.to || '',
+    stay: !!b.stay,
+    stayDays: b.stay?.days || 7,
+    stayFrom: b.stay?.from || today,
   };
 }
 
@@ -143,6 +156,7 @@ export function blockWhy(f: BlockF, codeErrs: string[]): string {
   if (f.who === 'cadre' && !f.cadreGroup) return 'Λείπει: Ομάδα στελεχών';
   if (f.when === 'dates' && !f.from && !f.to) return 'Λείπει: Από ή Έως (ή διάλεξε «Πάντα»)';
   if (f.when === 'dates' && f.from && f.to && f.from > f.to) return 'Το «Από» είναι μετά το «Έως»';
+  if (f.stay && !f.stayFrom) return 'Λείπει: Από (ίδια άτομα)';
   return codeErrs[0] || (f.mode === 'shift' ? shiftWhy(f.sh) : '');
 }
 
@@ -223,6 +237,7 @@ export function blockCommand(b: BlockDef | undefined, phase: Phase, f: BlockF, r
     ...cadreCmd(f),
     from: f.when === 'dates' && f.from ? f.from : null,
     to: f.when === 'dates' && f.to ? f.to : null,
+    stay: f.stay && f.stayFrom ? { days: Math.max(2, clampCount(f.stayDays, 31)), from: f.stayFrom } : null,
   };
 }
 

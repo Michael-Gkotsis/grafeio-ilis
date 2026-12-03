@@ -1,6 +1,6 @@
 // The service blocks of the «Θέσεις» tab: a foldable section per block with its seats.
 // Purpose: `guardBlocks`, a plain function called as `{guardBlocks(G)}`; each block shows its name, armed or not, the
-//   numbers × people, the empty count, and (open) its `PostRow`s.
+//   numbers × people, «Μέρα N από X» of «Ίδια άτομα» (main #435), the empty count, and (open) its `PostRow`s.
 // Does NOT: place anybody (`G.assign`, `G.next`, `G.blocked`) or hold the fold state (model/useGuardState.ts).
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); same markup, keys and props.
 // Covering test: test/screens-main.test.ts, test/status-fix.test.ts.
@@ -17,6 +17,8 @@ import {
   statusWarn,
 } from '../../../../shared/rules';
 import { live } from '../../../../shared/ranks';
+import { dmy, type ISODate } from '../../../../shared/dates';
+import { stayPos } from '../../../../core/duty/stay';
 import { cx } from '../../../shared/lib/cx';
 import { Caps, Icon } from '../../../shared/ui';
 import { blockNames } from '../model/guardView';
@@ -69,6 +71,17 @@ function seats(G: Guard, ps: Post[]) {
   );
 }
 
+/** «· Μέρα 3 από 7» of a service with «Ίδια άτομα για Χ μέρες» (main #435), on a day inside a period. */
+function stayMeta(b: BlockDef, date: ISODate) {
+  const ps = b.stay ? stayPos(b.stay, date) : null;
+  if (!b.stay || !ps) return null;
+  return (
+    <span className="gblock__meta" data-tip={'Ίδια άτομα για ' + b.stay.days + ' μέρες, από ' + dmy(b.stay.from)}>
+      · Μέρα {ps.n} από {b.stay.days}
+    </span>
+  );
+}
+
 function section(G: Guard, b: BlockDef) {
   const { posts, g, fold, flip, pm, setFixedOpen } = G;
   const ps = posts.filter((x) => x.block === b.id);
@@ -96,6 +109,7 @@ function section(G: Guard, b: BlockDef) {
               · {blockShape(b).nums} {blockShape(b).nums === 1 ? 'νούμερο' : 'νούμερα'} × {blockShape(b).per}
             </span>
           )}
+          {stayMeta(b, G.date)}
           <span className={cx('gblock__meta', emp && 'is-bad')}>
             · {emp ? emp + ' ' + (emp === 1 ? 'κενή' : 'κενές') : 'πλήρης'}
           </span>
