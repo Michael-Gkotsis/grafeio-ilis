@@ -120,6 +120,8 @@ describe('the host table', () => {
     zipHash: true,
     valuesHash: true,
     readBook: true,
+    tplModel: true,
+    tplTry: true,
     writeGroup: true,
     dutyCheck: true,
   };

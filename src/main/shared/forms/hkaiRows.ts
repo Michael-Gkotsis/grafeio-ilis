@@ -12,7 +12,8 @@
 import type { AppState } from '../../../shared/domain';
 import { itemKey, type HkRows } from '../../../shared/ranks';
 import { formText, hkRowLabel } from '../../../shared/unit';
-import { type Workbook, colName, unesc, type Sheet } from '../excel/xlsx';
+import { type Workbook, colName, colNum, toSerial, unesc, type Sheet } from '../excel/xlsx';
+import { hkDate, type ISODate } from '../../../shared/dates';
 import type { HkaiMap } from '../../../shared/sources';
 
 /**
@@ -125,4 +126,16 @@ export function hkHead(fr: Sheet, m: HkaiMap, s: AppState) {
   head.slice(0, 2).forEach((x, i) => {
     if (x) fr.set(t[1] + (Number(t[2]) - 3 + i), formText(s.settings, x));
   });
+}
+
+/**
+ * Writes the title «ΗΜΕΡΗΣΙΑΣ ΑΝΑΦΟΡΑΣ …». When the form has a cell of its own with a date format right of the title (as the ΗΚΑΛ of
+ * other units), the date goes there too: the old day does not stay.
+ */
+export async function putTitle(wb: Workbook, fr: Sheet, m: HkaiMap, s: AppState, d: ISODate): Promise<void> {
+  fr.set(m.title, 'ΗΜΕΡΗΣΙΑΣ ΑΝΑΦΟΡΑΣ ' + s.settings.unitName + ' ΤΗΣ ' + hkDate(d));
+  const tr = Number(/\d+$/.exec(m.title)?.[0]);
+  const tc = colNum(m.title.replace(/\d+$/, ''));
+  const at = ((await wb.values(fr.name, 120, 40))[tr - 1] || []).findIndex((v, i) => i + 1 > tc && v instanceof Date);
+  if (at >= 0 && colName(at + 1) + tr !== m.date) fr.set(colName(at + 1) + tr, toSerial(d, wb.date1904));
 }

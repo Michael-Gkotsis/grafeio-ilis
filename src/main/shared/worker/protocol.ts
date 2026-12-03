@@ -15,6 +15,7 @@
 //   back into Buffers; results come back as Buffers again, one level deep (wire.ts).
 // Covering test: test/worker-protocol.test.ts (types and runtime), test/offload.test.ts (the worker end to end).
 import type { AppState } from '../../../shared/domain';
+import type { ISODate } from '../../../shared/dates';
 import type { forBuild } from '../../../core/reports/builder';
 import type { dutyCheck } from '../../excel';
 import type { fillFroura, fillHkai, fillOuts, signMade } from '../../exports';
@@ -22,6 +23,7 @@ import type { mergeFirstSheets, mergeSheets } from '../../xlsx';
 import type { readBook, valuesHash, writeGroup } from '../../sources';
 import type { fillReport, placeSheets, previewReport, previewTemplate } from '../../reports';
 import type { zipHash } from '../../ziphash';
+import type { modelOfFile, tryFill } from '../../tplAdapt';
 
 /** Drops the app state (the 2nd parameter of an engine): `[tpl, state, ...rest]` becomes `[tpl, ...rest]`. */
 type DropState<A extends unknown[]> = A extends [infer First, AppState, ...infer Rest] ? [First, ...Rest] : never;
@@ -66,6 +68,10 @@ export interface WorkerFns {
   // the converters of the 4th argument of `readBook` are functions: they never cross the wire
   readBook: (...a: [file: string, maxRows?: number, maxCols?: number]) => ReturnType<typeof readBook>;
   writeGroup: (...a: DropState<Parameters<typeof writeGroup>>) => ReturnType<typeof writeGroup>;
+  /** The mapping screen's model of an .xlsx file (an .xls is converted in the main process first): `[file, d, sheet?]`. */
+  tplModel: (file: string, d: ISODate, sheet?: string) => Promise<Awaited<ReturnType<typeof modelOfFile>>['model']>;
+  /** The trial fill of the mapping screen on an .xlsx file: `[file, d, req]`. */
+  tplTry: (file: string, d: ISODate, req: Parameters<typeof tryFill>[4]) => ReturnType<typeof tryFill>;
   /** `ym` is `YYYY-MM`. Runs `excel.dutyCheck(state, ym)`; ExcelJS is loaded in the worker on first use only. */
   dutyCheck: (ym: Parameters<typeof dutyCheck>[1]) => ReturnType<typeof dutyCheck>;
 }

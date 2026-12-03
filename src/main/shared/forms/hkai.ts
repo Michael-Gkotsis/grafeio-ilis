@@ -37,7 +37,7 @@ import { who, unitWords } from './common';
 import { signSheets } from './sign';
 import { headPart } from './headWrite';
 import { TemplateError } from './templateError';
-import { addHkRows, hkRowLabels, hkHead } from './hkaiRows';
+import { addHkRows, hkRowLabels, hkHead, putTitle } from './hkaiRows';
 import { addHkCols, fillRankCols } from './hkaiCols';
 import { fileNameOf } from '../../../shared/fileNames';
 import { isDecision } from '../../../core/excel-in/backForm';
@@ -108,9 +108,11 @@ async function hkaiParts(wb: Workbook, x: HkaiSheets, s: AppState, d: ISODate, h
  * know, and the bundled path cannot fill it completely. `null` = the bundled path fills it (the bundled templates stay
  * byte-identical).
  */
-async function adaptiveFirst(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts): Promise<ExportResult | null> {
-  if (!(s.settings.tplProfiles?.length || (await foreignBack(tpl)))) return null;
-  const ad = await hkaiAdaptive(tpl, s, d, { front: opts.front, cells: opts.cells, sigs: opts.sigs });
+async function adaptiveFirst(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts, force = false): Promise<ExportResult | null> {
+  if (!force && !(s.settings.tplProfiles?.length || (await foreignBack(tpl)))) return null;
+  // invalid values (e.g. «2») do not count as corrections; `force` (the bundled path failed): the engine fills without them
+  const cells = force ? undefined : cleanHkaiCells(opts.cells).cells;
+  const ad = await hkaiAdaptive(tpl, s, d, { front: opts.front, cells, sigs: opts.sigs, ...(force ? { force } : {}) });
   if (!ad) return null;
   return { name: fileNameOf(s.settings, 'hkai', d), data: ad.data, warnings: ad.warnings, ...(ad.sheet ? { sheet: ad.sheet } : {}) };
 }
@@ -176,21 +178,8 @@ async function putLoi(
   else warnings.push('Το template δεν έχει «6. ΛΟΙΠΑ»: ' + ls.length + ' δεν γράφτηκαν');
 }
 
-/**
- * Fills the ΗΚΑΙ (specimen 15) for day `d`. `front`/`back`: the sheets of the front and the back page (empty: the ones
- * that look most like them). `map`: where each number goes; without it, it is found from the texts of the form
- * (detectHkai), and on top of that what the user corrected (`cells`, Αρχεία Excel > ΗΚΑΙ). The back page from its
- * labels (tplmap.ts): "1. ΕΓΓΡΑΦΕΣ:" ... "6. ΛΟΙΠΑ:", "Υπαξιωματικοί:", guards, vehicles. Throws TemplateError when the
- * totals are not formulas.
- */
-export async function fillHkai(
-  tpl: Buffer,
-  s: AppState,
-  d: ISODate,
-  opts: HkaiOpts = {},
-): Promise<ExportResult> {
-  const adaptive = await adaptiveFirst(tpl, s, d, opts);
-  if (adaptive) return adaptive;
+/** The bundled path of the ΗΚΑΙ (the name stays: the architecture baseline follows its size). Used by `fillHkaiFor`. */
+async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {}): Promise<ExportResult> {
   const wb = await Workbook.open(tpl);
   await unitWords(wb, s);
   const names = wb.sheetNames();
@@ -232,7 +221,7 @@ export async function fillHkai(
   addHkRows(wb, fr, m, R, warnings, (k) => hk.rank[k]?.n > 0 || prov[k] > 0);
   hkRowLabels(fr, m, ALL, s);
   hkHead(fr, m, s);
-  if (m.title) fr.set(m.title, 'ΗΜΕΡΗΣΙΑΣ ΑΝΑΦΟΡΑΣ ' + s.settings.unitName + ' ΤΗΣ ' + hkDate(d));
+  if (m.title) await putTitle(wb, fr, m, s, d);
   else warnings.push('Το template δεν έχει τίτλο «ΗΜΕΡΗΣΙΑΣ ΑΝΑΦΟΡΑΣ…»: η ημερομηνία δεν γράφτηκε');
   if (m.date) fr.set(m.date, place + ', ' + hkDate(d));
   const rowsOf: [string, number][] = ALL.map((r) => [r, m.rows[r]] as [string, number]).filter(([, r]) => r > 0);
@@ -350,4 +339,27 @@ export async function fillHkai(
     layout,
     sheet: frName,
   };
+}
+
+/**
+ * Fills the ΗΚΑΙ (specimen 15) for day `d`. `front`/`back`: the sheets of the front and the back page (empty: the ones
+ * that look most like them). `map`: where each number goes; without it, it is found from the texts of the form
+ * (detectHkai), and on top of that what the user corrected (`cells`, Αρχεία Excel > ΗΚΑΙ). The back page from its
+ * labels (tplmap.ts): "1. ΕΓΓΡΑΦΕΣ:" ... "6. ΛΟΙΠΑ:", "Υπαξιωματικοί:", guards, vehicles. Throws TemplateError when the
+ * totals are not formulas.
+ */
+export async function fillHkaiFor(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {}): Promise<ExportResult> {
+  const adaptive = await adaptiveFirst(tpl, s, d, opts);
+  if (adaptive) return adaptive;
+  try {
+    return await fillHkai(tpl, s, d, opts);
+  } catch (e) {
+    // A form of another unit with a cell that has a formula where the bundled path writes: no stop with an error, the engine
+    // fills from what it recognises in the form itself (the same that the screen «Αντιστοίχιση…» shows). «Lost formulas» stays an error.
+    const msg = (e as Error)?.message || '';
+    if (e instanceof TemplateError || !/έχει τύπο και δεν αλλάζει|^Λάθος κελί/.test(msg) || cleanHkaiCells(opts.cells).cells) throw e;
+    const forced = await adaptiveFirst(tpl, s, d, opts, true);
+    if (!forced) throw e;
+    return forced;
+  }
 }

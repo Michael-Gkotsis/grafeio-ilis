@@ -19,7 +19,7 @@ export { byRoom, outsAndStay } from '../../../shared/outsStay';
 export { unitWords, who } from './common';
 export { absentOn, punishedOn } from './froura';
 export { fillFroura, fillOuts } from './listFill';
-export { fillHkai } from './hkai';
+export { fillHkaiFor as fillHkai } from './hkai';
 export { allLines } from './outsAllLines';
 export { outsNote } from './outsNote';
 export { designMade, signMade, signSheets, sigsOf } from './sign';

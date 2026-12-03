@@ -16,6 +16,7 @@ import { fillFroura, fillHkai, fillOuts, signMade } from '../../exports';
 import { mergeFirstSheets, mergeSheets } from '../../xlsx';
 import { readBook, valuesHash, writeGroup } from '../../sources';
 import { zipHash } from '../../ziphash';
+import { modelOfFile, tryFill } from '../../tplAdapt';
 import { buildTemplate, fillReport, placeSheets, previewReport, previewTemplate } from '../../reports';
 import type { AppState } from '../../../shared/domain';
 import { xlLook } from '../../../shared/xlLook';
@@ -47,6 +48,12 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
   zipHash: (b) => zipHash(buf(b)),
   valuesHash: (b) => valuesHash(buf(b)),
   readBook: (file, rows, cols) => readBook(file, rows, cols),
+  // «Αντιστοίχιση…»: the file arrives as .xlsx (the main process converts an .xls once)
+  tplModel: async (file, d, sheet) => (await modelOfFile(file, state, d, sheet)).model,
+  tplTry: async (file, d, req) => {
+    const m = await modelOfFile(file, state, d, req?.sheet);
+    return tryFill(m.sheets, m.buf, state, d, req);
+  },
   writeGroup: (jobs, today, opts) => writeGroup(jobs, state, today, opts),
   // ExcelJS (heavy): loaded only when needed, as in the main process
   dutyCheck: (ym) =>

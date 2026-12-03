@@ -97,6 +97,29 @@ export const HKAI_DEFAULT: HkaiMap = {
   },
 };
 /**
+ * The cell of the title and the cell of the place and date. The title is «ΗΜΕΡΗΣΙΑΣ ΑΝΑΦΟΡΑΣ …» or «Ημερήσια αναφορά της ____ της / /»
+ * (nominative, as in the forms of other units). The date is «Place, …», or else a cell of its own with a date format in the
+ * row of the title (ΗΚΑΛ: «… ΤΗΣ» | 14/08/2024).
+ */
+function titleDateCells(rows: RawSheet['rows'], place: string): { t: string | null; d: string | null } {
+  const cell = (re: RegExp) => {
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r] || [];
+      for (let c = 0; c < row.length; c++) if (re.test(headText(row[c]))) return colLetter(c) + (r + 1);
+    }
+    return null;
+  };
+  const t = cell(/ΗΜΕΡΗΣΙΑΣ? ΑΝΑΦΟΡΑΣ?(?![Α-Ω])/);
+  const pl = normGreek(place).replace(/[^Α-ΩA-Z]/g, '');
+  let d = pl ? cell(new RegExp('^' + pl + '\\s*,')) : null;
+  if (!d && t) {
+    const tr = Number(/\d+$/.exec(t)?.[0]) - 1;
+    const c = (rows[tr] || []).findIndex((v) => v instanceof Date);
+    if (c >= 0) d = colLetter(c) + (tr + 1);
+  }
+  return { t, d };
+}
+/**
  * Finds the rows and columns of the «ΗΚΑΙ» from the texts of the form. What is not found stays as in the sample.
  * `own`: rows the user added (Settings): if the form already has them they are written there, otherwise new ones come
  * in (they are not missing).
@@ -155,20 +178,11 @@ export function detectHkai(
       found++;
     } else missing.push(label);
   }
-  const cell = (re: RegExp) => {
-    for (let r = 0; r < rows.length; r++) {
-      const row = rows[r] || [];
-      for (let c = 0; c < row.length; c++) if (re.test(headText(row[c]))) return colLetter(c) + (r + 1);
-    }
-    return null;
-  };
-  const t = cell(/ΗΜΕΡΗΣΙΑΣ ΑΝΑΦΟΡΑΣ/);
+  const { t, d } = titleDateCells(rows, place);
   if (t) {
     map.title = t;
     found++;
   } else missing.push('Τίτλος');
-  const pl = normGreek(place).replace(/[^Α-ΩA-Z]/g, '');
-  const d = pl ? cell(new RegExp('^' + pl + '\\s*,')) : null;
   if (d) {
     map.date = d;
     found++;
