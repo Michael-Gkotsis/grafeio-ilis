@@ -12,6 +12,7 @@ import { norm } from '../../../../shared/text';
 import { byName } from '../../../../shared/hkaiText';
 import { goneWithDuty } from '../../../../core/people/personDelete';
 import { E, type Cell, type SheetModel } from './model';
+import { linkedSvc } from '../../../../core/cadre/seatLink';
 
 // Έλεγχος υπηρεσιών: μηνιαίο πλέγμα όπως το δείγμα 03
 // only: μόνο αυτά τα άτομα (αναζήτηση στο πλέγμα)
@@ -34,7 +35,8 @@ export function checkSheet(s: AppState, ym: string, only?: Set<number>): SheetMo
       let v = codes.get(k);
       if (v === undefined) {
         const p = postBy(s, k);
-        v = p ? { code: codeOf(s.settings, k, p.kind), kind: p.kind } : null;
+        // a «Μόνο στελέχη» post shows the code of its cadre service (ΑΥΔΜ), as the Excel does
+        v = p ? { code: linkedSvc(s.settings, k)?.short || codeOf(s.settings, k, p.kind), kind: p.kind } : null;
         codes.set(k, v);
       }
       if (v) set(g[k], d, v);

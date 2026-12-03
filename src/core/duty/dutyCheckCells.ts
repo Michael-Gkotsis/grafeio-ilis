@@ -16,6 +16,7 @@ import { everyBlock } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import { bareOf, codeOf } from './dutyCodes';
 import { allPosts, postBy } from './posts';
+import { linkedSvc } from '../cadre/seatLink';
 
 /** One duty in a cell: its code, its kind (for the totals) and the name of the user's own duty, if it is one. */
 export type CheckCell = { code: string; kind: DutyKind; own?: string };
@@ -49,7 +50,10 @@ export function dutyCheckCells(
     const g = s.guards[d] || {};
     for (const k of Object.keys(g).sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))) {
       const p = postBy(s, k);
-      if (p) set(g[k], d, { code: codeOf(s.settings, k, p.kind), kind: p.kind, own: ownOf.get(p.block) });
+      if (!p) continue;
+      // a «Μόνο στελέχη» post writes the code of its cadre service (ΑΥΔΜ), not Υ1/Υ2 (check 26/11)
+      const code = linkedSvc(s.settings, k)?.short || codeOf(s.settings, k, p.kind);
+      set(g[k], d, { code, kind: p.kind, own: ownOf.get(p.block) });
     }
   }
   return { per, own: [...new Set(ownOf.values())], unit };
