@@ -264,7 +264,8 @@ describe('Τα νέα Excel της 17/11: ανοίγουν στο LibreOffice ί
           const th = [...b.values()].filter((v) => v === 'ΑΠΩΝ (ΦΥΛΑΚΙΟ ΠΟΤΑΜΟΥ)');
           if (th.length) {
             reg++;
-            expect(th, x.what).toHaveLength(2);
+            // the register counts the second weapons too (#406, Michael 25/11: «Ναι, και τα δύο»)
+            expect(th, x.what).toHaveLength(2 + second.get(+x.what.split(' ')[0])!);
             expect([...b].some(([k, v]) => k.startsWith('ΣΥΝΟΛΑ!') && v === 'ΑΠΟΝΤΑ'), x.what).toBe(true);
           }
         }
