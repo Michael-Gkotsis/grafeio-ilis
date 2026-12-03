@@ -26,7 +26,7 @@ describe('λέξεις της μονάδας', () => {
     expect(unitText('4ης ΙΛΗΣ', 'lochos')).toBe('4ου ΛΟΧΟΥ');
     expect(unitText('4η ΙΛΗ', 'lochos')).toBe('4ος ΛΟΧΟΣ');
     expect(unitText('2η ΕΠΧΙΑ Ν/Σ', 'lochos')).toBe('2ο ΤΑΓΜΑ Ν/Σ');
-    expect(unitText('2Η ΕΠΧΙΑ', 'lochos')).toBe('2Ο ΤΑΓΜΑ');
+    expect(unitText('2Η ΕΠΧΙΑ', 'lochos')).toBe('2ο ΤΑΓΜΑ');
     expect(unitText('ΔΚΤΗΣ ΕΠΧΙΑΣ', 'lochos')).toBe('ΔΚΤΗΣ ΤΑΓΜΑΤΟΣ');
     expect(unitText('ΑΛΧΙΑΣ ΙΛΗΣ', 'lochos')).toBe('ΑΛΧΙΑΣ ΛΟΧΟΥ');
     expect(unitText('ΚΕΝ ΑΥΛΩΝΑ (ΚΕΤΘ)', 'lochos')).toBe('ΚΕΝ ΑΥΛΩΝΑ (ΚΕΤΘ)');

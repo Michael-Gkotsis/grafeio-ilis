@@ -8,7 +8,7 @@
 //   «In motion» = a km or fuel event on that day (no new switch).
 // Covering test: test/vehicles.test.ts.
 import { dmy, type ISODate } from '../lib/dates';
-import { normGreek, upper } from '../lib/text';
+import { normGreek, upper, upperKey } from '../lib/text';
 import type { Asset, AssetCat, AssetEvent, AssetHolder } from '../model/assets';
 import type { HkVehicle } from '../model/hkaiSettings';
 import type { AppState } from '../model/state';
@@ -236,7 +236,7 @@ export function hkaiVeh(
 // a vehicle goes to. It matches when the word of the row (without «τόνων») is its type, its category or the value of one of
 // its fields (e.g. an own field «Τόνοι»), or stands inside the type as a word of its own («JEEP 1/4»).
 const vnorm = (t: string) =>
-  upper(t)
+  upperKey(t)
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/\s+/g, ' ')

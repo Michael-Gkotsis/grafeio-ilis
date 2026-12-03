@@ -8,7 +8,7 @@ import type { ChangeEvent, MouseEvent } from 'react';
 import { TYPES } from '../../../../../shared/domain';
 import { statCellOf, statOutOf, statRowKey } from '../../../../../shared/stat';
 import { HK } from '../../../../../shared/unit';
-import { Badge, Button, Card, Select, type ValueEvent } from '../../../../shared/ui';
+import { Badge, Button, Caps, Card, Select, type ValueEvent } from '../../../../shared/ui';
 import { HK_EY, OPTS, baseName, medKey, rowName, type StatRow } from '../../model/statView';
 import { useStat } from '../../model/useStat';
 import { colHead } from './colHead';
@@ -201,7 +201,9 @@ export function StatCard() {
           {m.sections.map((sec) => (
             <tbody key={sec.title}>
               <tr className="sigrid__sec">
-                <th colSpan={span}>{sec.title}</th>
+                <th colSpan={span}>
+                  <Caps text={sec.title} />
+                </th>
               </tr>
               {sec.empty && !sec.rows.length && (
                 <tr>

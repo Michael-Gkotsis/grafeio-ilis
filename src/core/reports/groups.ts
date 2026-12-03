@@ -9,7 +9,7 @@
 //   the writer makes.
 // Covering tests: test/reports-flow.test.ts, test/report-blank.test.ts, test/reports-sheets.test.ts.
 import type { ISODate } from '../lib/dates';
-import { collator, upper } from '../lib/text';
+import { capsOrd, collator, upper } from '../lib/text';
 import { unitOf } from '../model/settingsAccess';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
@@ -51,7 +51,7 @@ export function groupOf(s: Pick<AppState, 'settings'>, x: Row, split: RepSplit):
     label = si || 'ΧΩΡΙΣ Σ.Ι.';
     short = si || 'ΧΩΡΙΣ ΣΙ';
   }
-  return { key, label: label.toUpperCase(), short: short.toUpperCase() };
+  return { key, label: capsOrd(label), short: capsOrd(short) };
 }
 /** Orders groups by key; the «χωρίς» group (key '~') comes last. */
 export const byGroup = (a: { key: string }, b: { key: string }) =>

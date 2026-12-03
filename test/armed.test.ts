@@ -37,7 +37,7 @@ describe('Ένοπλες υπηρεσίες: ώρες από τα νούμερα
     expect(rows.map(win)).toEqual(['17:45–20:15', '01:45–04:15', '09:45–12:15']);
     expect(rows.map(r => calDay(r.day, r.out))).toEqual([D, D1, D1]);
     expect(rows.every(r => r.day === D && r.who === 1 && r.owner === 1 && r.mode === 'own')).toBe(true);
-    expect(rows.map(r => r.reason)).toEqual(Array(3).fill('ΥΠΗΡΕΣΙΑ ΣΚΟΠΟΣ 3ΗΣ ΣΚΟΠΙΑΣ (Α)'));
+    expect(rows.map(r => r.reason)).toEqual(Array(3).fill('ΥΠΗΡΕΣΙΑ ΣΚΟΠΟΣ 3ης ΣΚΟΠΙΑΣ (Α)'));
     expect(rows.map(r => r.n)).toEqual([0, 1, 2]);
   });
   it('περιθώριο ρυθμιζόμενο· χωρίς το πεδίο στις παλιές ρυθμίσεις 15′ και 15′', () => {
@@ -187,7 +187,7 @@ describe('Ένοπλες υπηρεσίες: διόρθωση με λόγο', ()
   const fix = (s: AppState, c: Partial<Extract<Command, { t: 'fixDutyWeapon' }>>) => run(s, { t: 'fixDutyWeapon', day: D, post: 'sk3a', n: 0, why: 'ΑΡΓΗΣΕ Η ΑΛΛΑΓΗ', ...c });
   it('αλλάζει την ώρα εξόδου και εισόδου, με Ιστορικό· το αυτόματο μένει σε autoOut/autoIn', () => {
     const r = fix(S, { out: D + ' 17:30', in: D + ' 20:40' });
-    expect(r.text).toMatch(/Διόρθωση ωρών ένοπλης υπηρεσίας ΥΠΗΡΕΣΙΑ ΣΚΟΠΟΣ 3ΗΣ ΣΚΟΠΙΑΣ \(Α\) 17\/10 \(.+\): έξοδος 17\/10 17:30, είσοδος 17\/10 20:40 · λόγος: ΑΡΓΗΣΕ Η ΑΛΛΑΓΗ/);
+    expect(r.text).toMatch(/Διόρθωση ωρών ένοπλης υπηρεσίας ΥΠΗΡΕΣΙΑ ΣΚΟΠΟΣ 3ης ΣΚΟΠΙΑΣ \(Α\) 17\/10 \(.+\): έξοδος 17\/10 17:30, είσοδος 17\/10 20:40 · λόγος: ΑΡΓΗΣΕ Η ΑΛΛΑΓΗ/);
     const row = armedRows(r.state, D)[0];
     expect(win(row)).toBe('17:30–20:40'); expect(hmOf(row.autoOut)).toBe('17:45'); expect(row.fix?.why).toBe('ΑΡΓΗΣΕ Η ΑΛΛΑΓΗ');
     expect(armedRows(r.state, D).slice(1).map(win)).toEqual(['01:45–04:15', '09:45–12:15']);
@@ -242,9 +242,9 @@ describe('Ένοπλες υπηρεσίες: Excel και έντυπο', () => {
     const sh = moves(base({ sk3a: 1 }));
     expect(sh.rows).toHaveLength(3);
     expect(sh.rows.map(r => [r[4], r[5], r[6], r[7], r[8], r[9]])).toEqual([
-      ['101', 'ΥΠΗΡΕΣΙΑ ΣΚΟΠΟΣ 3ΗΣ ΣΚΟΠΙΑΣ (Α)', '17/10/2026 17:45', 'ΛΗΞ ΥΠΗΡΕΣΙΑΣ', '17/10/2026 20:15', 'ΑΥΤΟΜΑΤΑ'],
-      ['101', 'ΥΠΗΡΕΣΙΑ ΣΚΟΠΟΣ 3ΗΣ ΣΚΟΠΙΑΣ (Α)', '18/10/2026 01:45', 'ΛΗΞ ΥΠΗΡΕΣΙΑΣ', '18/10/2026 04:15', 'ΑΥΤΟΜΑΤΑ'],
-      ['101', 'ΥΠΗΡΕΣΙΑ ΣΚΟΠΟΣ 3ΗΣ ΣΚΟΠΙΑΣ (Α)', '18/10/2026 09:45', 'ΛΗΞ ΥΠΗΡΕΣΙΑΣ', '18/10/2026 12:15', 'ΑΥΤΟΜΑΤΑ']]);
+      ['101', 'ΥΠΗΡΕΣΙΑ ΣΚΟΠΟΣ 3ης ΣΚΟΠΙΑΣ (Α)', '17/10/2026 17:45', 'ΛΗΞ ΥΠΗΡΕΣΙΑΣ', '17/10/2026 20:15', 'ΑΥΤΟΜΑΤΑ'],
+      ['101', 'ΥΠΗΡΕΣΙΑ ΣΚΟΠΟΣ 3ης ΣΚΟΠΙΑΣ (Α)', '18/10/2026 01:45', 'ΛΗΞ ΥΠΗΡΕΣΙΑΣ', '18/10/2026 04:15', 'ΑΥΤΟΜΑΤΑ'],
+      ['101', 'ΥΠΗΡΕΣΙΑ ΣΚΟΠΟΣ 3ης ΣΚΟΠΙΑΣ (Α)', '18/10/2026 09:45', 'ΛΗΞ ΥΠΗΡΕΣΙΑΣ', '18/10/2026 12:15', 'ΑΥΤΟΜΑΤΑ']]);
   });
   it('Excel: με διόρθωση η γραμμή έχει τις νέες ώρες και τον λόγο στην παρατήρηση· μαζί με τις κανονικές κινήσεις με τη σειρά της ώρας', () => {
     let s = run(base({ sk3a: 1 }), { t: 'fixDutyWeapon', day: D, post: 'sk3a', n: 0, out: D + ' 17:30', why: 'ΠΡΩΤΗ' }).state;
@@ -294,7 +294,7 @@ describe('Ένοπλες υπηρεσίες: Excel και έντυπο', () => {
     expect(fieldValue(s, 'wmove', rows[0], 'mout', 0, D)).toBe('ΠΑΡΑΛΑΒΗ 13:45');
     expect(fieldValue(s, 'wmove', rows[0], 'min', 0, D)).toBe('ΠΑΡΑΔΟΣΗ 16:00');
     expect(fieldValue(s, 'wmove', rows[0], 'weapon', 0, D)).toBe('101');
-    expect(fieldValue(s, 'wmove', rows[0], 'mreason', 0, D)).toBe('ΥΠΗΡΕΣΙΑ ΟΠΛΟΦΥΛΑΚΑΣ 1ΟΣ');
+    expect(fieldValue(s, 'wmove', rows[0], 'mreason', 0, D)).toBe('ΥΠΗΡΕΣΙΑ ΟΠΛΟΦΥΛΑΚΑΣ 1ος');
     expect(fieldValue(s, 'wmove', rows[0], 'mnote', 0, D)).toBe('ΑΥΤΟΜΑΤΑ');
     const own = rowsOf(base({ sk3a: 1 }), rep({ kind: 'wmove', pick: { from: 'all', mode: 'all' }, sort: 'from' }), D) as MoveRow[];
     expect(own.map(r => [fieldValue(base({ sk3a: 1 }), 'wmove', r, 'mout', 0, D), fieldValue(base({ sk3a: 1 }), 'wmove', r, 'min', 0, D)])).toEqual([

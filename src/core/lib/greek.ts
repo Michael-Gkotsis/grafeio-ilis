@@ -5,7 +5,7 @@
 // Owner layer: core/lib (no fs, no Electron, no React).
 // Why: the «ΗΚΑΙ» back page prints names in grammatical cases and the output may not change by one byte.
 // Covering tests: test/rules.test.ts, test/hkai.test.ts (text of the «ΗΚΑΙ» lines).
-import { upper } from './text';
+import { upperKey as upper } from './text'; // analyses words: does not touch the ordinal
 
 // Words already in the genitive that accompany a rank or post («ΔΚΤΗΣ ΙΛΗΣ», «ΑΞΚΟΣ ΥΠΗΡΕΣΙΑΣ»): never inflected
 const KEEP = new Set([

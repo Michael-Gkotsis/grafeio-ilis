@@ -8,6 +8,7 @@ import { Fragment, type ButtonHTMLAttributes, type ChangeEvent, type ReactNode }
 import { createPortal } from 'react-dom';
 import { cx } from '../lib/cx';
 import type { ValueEvent } from './dropdown';
+import { Caps } from './Caps';
 import { Icon } from './Icon';
 import { firstEnabled } from './selectItems';
 import type { FloatPos } from './useFloat';
@@ -70,7 +71,7 @@ function popup(m: SelectModel, pos: FloatPos) {
             <Fragment key={i}>
               {x.group && x.group !== vis[i - 1]?.group && (
                 <li className="ui-dd__grp" role="presentation">
-                  {x.group}
+                  <Caps text={x.group} />
                 </li>
               )}
               {/* biome-ignore lint/a11y/useFocusableInteractive: options use aria-activedescendant (frozen DOM) */}
