@@ -19,6 +19,7 @@ import {
   handleApprovePun,
   handleSetPunInfo,
   handleSetTimes,
+  handleSetLeaveTop,
 } from './statusEdits';
 import { handleSaveRequest, handleDeleteRequest, handleDecideRequest } from './requests';
 import {
@@ -164,6 +165,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   setPersonMove: handleSetPersonMove,
   setPunInfo: handleSetPunInfo,
   setTimes: handleSetTimes,
+  setLeaveTop: handleSetLeaveTop,
   endStatus: handleEndStatus,
   deleteStatus: handleDeleteStatus,
   replaceStatus: handleReplaceStatus,

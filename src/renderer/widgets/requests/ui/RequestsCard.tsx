@@ -193,10 +193,10 @@ export function RequestsCard({ date }: RequestsCardProps) {
           r={ask.r}
           plan={ask.plan}
           onClose={() => setAsk(null)}
-          onGo={() => {
+          onGo={(top: boolean) => {
             const r = ask.r;
             setAsk(null);
-            decide(r, true);
+            decide(r, true, top);
           }}
         />
       )}

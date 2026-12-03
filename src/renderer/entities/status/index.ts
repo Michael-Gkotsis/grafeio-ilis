@@ -3,4 +3,6 @@
 // forbids one entity slice importing another.)
 export { ChangePlanList, type ChangePlanListProps, type PlanFile } from './ui/ChangePlanList';
 export { PreField, PreTimeSlot, type PreFieldProps, type PrePatch } from './ui/PreField';
+export { OverlapPick, type OverlapOpt, type OverlapPickProps } from './ui/OverlapPick';
 export { leaveTimesTxt, preHint, preOfDraft, preProblem, preText } from './model/pre';
+export { daysRange, newOldOpts, type NewOld } from './model/overlap';

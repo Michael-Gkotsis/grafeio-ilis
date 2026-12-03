@@ -1,0 +1,34 @@
+/*
+ * «Επικάλυψη αδειών»: the radio cards of entities/status/ui/OverlapPick.tsx.
+ *
+ * Purpose: one card per choice; the chosen one has the focus ring colour and the soft band of PreField.
+ * Does NOT: style the radio itself (.ui-check).
+ * Owner layer: renderer/entities/status. Imported by entities/entities.css into layer(entities).
+ * Why: Michael 28/11 (leave overlap); tokens only.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+.overlap-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.overlap-pick__opt {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.overlap-pick__opt--on {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px var(--ring-soft);
+  background: var(--muted);
+}
+.overlap-pick__opt small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted-fg);
+  font-size: 13px;
+}

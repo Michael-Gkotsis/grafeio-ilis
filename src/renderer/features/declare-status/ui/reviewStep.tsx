@@ -236,7 +236,7 @@ function reviewPlan(d: Declare) {
 
 /** The closing notes of the review. */
 function reviewNotes(d: Declare) {
-  const { ack, cmd, t, isKol, open, state } = d;
+  const { ack, cmd, t, isKol, open, state, ovAsk, ovRange, topNew } = d;
   return (
     <>
       {isKol && (
@@ -262,6 +262,11 @@ function reviewNotes(d: Declare) {
         <Alert tone="warn">
           <span>Δηλώνεται παρά την προειδοποίηση (επικάλυψη ή «δεν βγαίνει έξοδο»).</span>
         </Alert>
+      )}
+      {ack && ovAsk.length > 0 && (
+        <span className="note">
+          Στα πλέγματα φαίνεται {topNew ? 'η νέα άδεια' : 'η παλιά άδεια'} στις μέρες {ovRange}.
+        </span>
       )}
       <span className="note">Μπορείς να το αναιρέσεις αμέσως μετά ή από το Ιστορικό.</span>
     </>
