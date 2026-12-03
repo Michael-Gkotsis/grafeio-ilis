@@ -14,45 +14,8 @@ import { Grid, type SheetModel } from '../core/excel-in/sheetModel';
 import { svcKeyOf, type SvcBlock, type SvcSheet } from '../core/excel-in/unitLists';
 import { normGreek } from '../core/lib/text';
 
-/**
- * A duty of the app that goes into the form: `nums` numbers × `per` people each; `after` / `like` = keys «word#N»
- * (after: '' at the end, '^' at the start). `state`: a list of people in a state (`nums` = rows), with no numbers, shifts or hours.
- */
-export interface AddSvc {
-  value: string;
-  label: string;
-  nums: number;
-  per: number;
-  hours: string[];
-  after: string;
-  like: string;
-  state?: boolean;
-}
-/** What to do: the keys of the blocks that go out and the duties that come in. */
-export interface RestructureIn {
-  remove: string[];
-  add: AddSvc[];
-}
-/** The result of a restructure that worked. */
-export interface Restructured {
-  ok: true;
-  data: Buffer;
-  sheets: SheetModel[];
-  sheet: SheetModel;
-  det: SvcSheet;
-  /** Old key of a block → its new key (the blocks that stayed). */
-  keys: Record<string, string>;
-  /** Value of a duty (blk:…) → key of its new block. */
-  added: Record<string, string>;
-  /** Row of the first file (from 0) → row of the new one (null: deleted). */
-  rowMap: (r: number) => number | null;
-  warnings: string[];
-}
-/** The structure was not changed; `warnings` say why. */
-export interface RestructureFail {
-  ok: false;
-  warnings: string[];
-}
+export type { AddSvc, RestructureIn, Restructured, RestructureFail } from './formEditTypes';
+import type { AddSvc, RestructureFail, RestructureIn, Restructured } from './formEditTypes';
 
 const nk = (s: string) =>
   normGreek(s)
@@ -109,6 +72,9 @@ interface Ctx {
   L: number;
   done: { at: number; k: number }[];
 }
+/** Rows of one number of a new block: a list in a state 1, a replaced block `per` (stack), else `per` only when the file has a shift column. */
+const perOf = (det: SvcSheet, a: AddSvc): number =>
+  a.state ? 1 : a.stack ? Math.max(1, a.per) : a.per > 1 && det.cols.shift.c != null ? a.per : 1;
 /** The row (from 0) of the first file → its place now (from 0), while the rows of `done` are in. */
 const curOf = (done: Ctx['done'], r0: number) => r0 + done.reduce((s, d) => s + (d.at < r0 + 1 ? d.k : 0), 0);
 
@@ -119,7 +85,7 @@ function placeAdds(det: SvcSheet, ex: Ext[], o: RestructureIn, warnings: string[
   const out: Ins[] = [];
   for (const [order, a] of o.add.entries()) {
     const like = idx.get(a.like) ?? 0;
-    const k = Math.max(1, a.nums * (!a.state && a.per > 1 && det.cols.shift.c != null ? a.per : 1));
+    const k = Math.max(1, a.nums * perOf(det, a));
     if (a.after === '^') {
       out.push({ add: a, at: ex[0].top, k, like, pos: -1, order });
       continue;
@@ -168,8 +134,42 @@ function copyMerges(c: Ctx, x: Ins, top1: number): void {
       if (x.k > 1) ws.addMerge(L1 + top1 + ':' + colName(m.c2 + 1) + (top1 + x.k - 1));
       continue;
     }
+    if (x.add.stack) {
+      const per = perOf(c.det, x.add);
+      if (off < perLikeOf(c.det.blocks[x.like], lx) && len < per)
+        for (let gi = 0; gi < x.add.nums; gi++)
+          ws.addMerge(colName(m.c1 + 1) + (top1 + gi * per + off) + ':' + colName(m.c2 + 1) + (top1 + gi * per + off + len));
+      continue;
+    }
     if (off + len < x.k && x.add.per > 1)
       ws.addMerge(colName(m.c1 + 1) + (top1 + off) + ':' + colName(m.c2 + 1) + (top1 + off + len));
+  }
+}
+
+/** Rows of one number in the model block: the distance of its first two numbers, else all its rows. */
+const perLikeOf = (like: SvcSheet['blocks'][number], lx: Ext): number =>
+  like.groups.length > 1 ? like.rows[like.groups[1][0]].r - like.rows[like.groups[0][0]].r : lx.last - lx.top + 1;
+
+/** A replaced block: every row takes the look of the same row of the number of the model block (1st row, 2nd row…). */
+function cloneStack(c: Ctx, x: Ins, top1: number, shiftIf: (r0: number) => number): void {
+  const lx = c.ex[x.like];
+  const perLike = perLikeOf(c.det.blocks[x.like], lx);
+  for (let j = 1; j < x.k; j++) {
+    const src1 = shiftIf(Math.min(lx.top + (j % Math.max(1, perLike)), lx.last));
+    cloneRow(c.ws, src1, top1 + j, rowMerges(c.ws, src1));
+  }
+}
+
+/** A replaced block with 2+ rows per number: the cell of the number covers all its rows (as in forms with a 2nd person in an empty row), so they read back as posts. */
+function mergeNumbers(c: Ctx, x: Ins, top1: number): void {
+  const per = perOf(c.det, x.add);
+  const numC = c.det.cols.num.c;
+  if (numC == null || per < 2) return;
+  const nc1 = numC + 1;
+  for (let gi = 0; gi < x.add.nums; gi++) {
+    const r = top1 + gi * per;
+    if (!c.ws.merges().some((m) => m.c1 <= nc1 && m.c2 >= nc1 && m.r1 <= r && m.r2 >= r))
+      c.ws.addMerge(colName(nc1) + r + ':' + colName(nc1) + (r + per - 1));
   }
 }
 
@@ -191,11 +191,11 @@ function writeAdded(c: Ctx, x: Ins, top1: number): void {
   const numC = det.cols.num.c;
   const shC = det.cols.shift.c;
   const hrC = det.cols.hours.c;
-  const per = shC != null ? Math.max(1, x.add.per) : 1;
+  const per = perOf(det, x.add);
   for (let gi = 0; gi < (x.add.state ? 0 : x.add.nums); gi++) {
     const r = top1 + gi * per;
     if (numC != null) ws.set(colName(numC + 1) + r, gi + 1 + 'ο');
-    if (shC != null && per > 1)
+    if (shC != null && per > 1 && x.add.shifts !== false)
       for (let j = 0; j < per; j++) ws.set(colName(shC + 1) + (r + j), SHIFTS[j % SHIFTS.length]);
     const h = x.add.hours[gi];
     if (hrC != null && h) ws.set(colName(hrC + 1) + r, h, true);
@@ -215,8 +215,10 @@ function insertOne(c: Ctx, x: Ins): void {
   ws.insertRows(after1, x.k, curOf(c.done, likeSecond) + 1, wb);
   const top1 = after1 + 1;
   cloneRow(ws, lf1, top1, firstMerges);
+  if (x.add.stack) cloneStack(c, x, top1, shiftIf);
   copyMerges(c, x, top1);
   if (x.add.state && x.k > 1) coverStateRows(c, top1, x.k);
+  if (x.add.stack && !x.add.state) mergeNumbers(c, x, top1);
   writeAdded(c, x, top1);
   // formulas that count the list (COUNTA(F5:F30)): what goes in at the start or at the end belongs to their range
   if (x.at === ex[0].top && x.pos === -1) pullStarts(ws, sheet.name, after1 + 1 + x.k, after1 + 1);
@@ -272,7 +274,7 @@ async function tidyGaps(data: Buffer, sh: SheetModel, det2: SvcSheet, seq: Item[
     if (gapN[j] > want) {
       for (let r1 = ex2[j + 1].top; r1 >= ex2[j].last + 2 + want; r1--) {
         if (rowHasFormula(w2, r1)) continue;
-        if (!w2.deleteRow(r1, wb2)) return { data, del2, ins2, ok: false as const };
+        if (!w2.deleteRow(r1, wb2, true)) return { data, del2, ins2, ok: false as const };
         del2.push(r1);
       }
     } else if (src1 > 0) {
@@ -339,7 +341,7 @@ export async function restructureSvc(
   if (goneBlocks.has(0) && n > 1)
     pullStarts(ws, sheet.name, curOf(c.done, ex[0].top) + 1, curOf(c.done, ex[0].last) + 2);
   for (const r1 of [...gone].map((r0) => curOf(c.done, r0) + 1).sort((a, b) => b - a))
-    if (!ws.deleteRow(r1, wb)) return fail(TABLES);
+    if (!ws.deleteRow(r1, wb, true)) return fail(TABLES);
   const data1 = await wb.save();
   const r1st = await reread(data1, sheet.name, redetect);
   const seq = orderOf(det, goneBlocks, ins);

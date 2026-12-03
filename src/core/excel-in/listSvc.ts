@@ -14,7 +14,7 @@ import type { Lexicon } from './lexicon';
 import { blocksOf } from '../model/settingsAccess';
 import { blockGroups } from '../model/blocks';
 import { TYPES, coversDay, type Status, type TypeKey } from '../model/status';
-import { fullName, type Person } from '../model/person';
+import type { Person } from '../model/person';
 import type { Post } from '../model/duty';
 import type { AppState } from '../model/state';
 import type { ListProfile } from '../model/tplStore';
@@ -24,7 +24,9 @@ import { rankTxt } from '../people/ranks';
 import { isAway } from '../people/kinds';
 import { backBy } from '../statuses/hours';
 import type { ISODate } from '../lib/dates';
-import { NUM_LABEL, TIMEY, lexOf, mergeStart, nk, oursKey, rankLike, txt, type ColPick, type Sure, type Write } from './listCommon';
+import { addContRows } from './listSvcCont';
+import { assignPosts } from './listSvcPosts';
+import { NUM_LABEL, TIMEY, lexOf, mergeStart, nameOf, nk, oursKey, rankLike, txt, type ColPick, type NameFmt, type Sure, type Write } from './listCommon';
 
 const nameLike = (lex: Lexicon, t: string): boolean => { const x = nk(t); return x.length >= 3 && /\p{L}{2}/u.test(x) && !TIMEY.test(x) && !NUM_LABEL.test(x) && !rankLike(lex, t) && !/^(ΩΡΕΣ|ΩΡΗ|ΝΟ|Α\/Α|ΒΑΘΜΟΣ|ΟΝΟΜΑΤΕΠΩΝΥΜΟ)$/.test(x); };
 
@@ -32,7 +34,7 @@ const nameLike = (lex: Lexicon, t: string): boolean => { const x = nk(t); return
 export type SvcRole = 'label' | 'num' | 'hours' | 'shift' | 'rank' | 'name';
 export const SVC_ROLES: SvcRole[] = ['num', 'hours', 'shift', 'rank', 'name'];
 export const SVC_ROLE_LABEL: Record<SvcRole, string> = { label: 'Θέση (λέξη του μπλοκ)', num: 'Νούμερο (1ο, 2ο…)', hours: 'Ώρες', shift: 'Βάρδια (Φ/Κ…)', rank: 'Βαθμός', name: 'Ονοματεπώνυμο' };
-export interface SvcRow { r: number; num: number | null; shift: string }
+export interface SvcRow { r: number; num: number | null; shift: string; cont?: boolean }   // cont: a row covered by the vertical merge of the number (the 2nd person of the same number)
 export interface SvcBlock { key: string; label: string; occ: number; r: number; rows: SvcRow[]; groups: number[][] }   // groups: indexes into rows (one group = one number, a pair Φ/Κ together)
 export interface SvcSheet { sheet: string; header: number; title: number | null; sig: number | null; end: number; cols: Record<SvcRole, ColPick>; blocks: SvcBlock[] }
 
@@ -50,13 +52,15 @@ export function svcHeaderRow(sh: SheetModel): number | null {
 }
 /** Reads the number and the shift of each row, splits a block where the numbers start again from 1, then groups the rows
  *  (one group = one number; a pair Φ/Κ stays together). Changes `blocks` in place. */
-function numberRows(blocks: SvcBlock[], cell: (r: number, c: number) => string, numC: number | null, shiftC: number | null): void {
+function numberRows(blocks: SvcBlock[], cell: (r: number, c: number) => string, numC: number | null, shiftC: number | null, g: Grid, end: number): void {
   for (const b of blocks) {
     let prev = 0;
     for (const x of b.rows) {
       const n = numC != null ? NUM_LABEL.exec(nk(cell(x.r, numC))) : null; x.num = n ? Number(n[1]) : null;
       x.shift = shiftC != null ? nk(cell(x.r, shiftC)) : '';
     }
+    // a row under a merged number cell (B56:B57) belongs to its group even when empty (the 2nd person of the number, not a separator)
+    if (numC != null) { const bi = blocks.indexOf(b); b.rows = addContRows(b.rows, g, numC, bi + 1 < blocks.length ? blocks[bi + 1].r : end); }
     // the number that starts again from 1 under the same word (ΠΕΡΙΠ… 1ο 2ο, 1ο 2ο): a second block of the same word
     const out: SvcBlock[] = []; let part: SvcRow[] = [];
     for (const x of b.rows) { if (x.num != null && prev && x.num <= prev && part.length) { out.push({ ...b, rows: part, groups: [] }); part = []; } if (x.num != null) prev = x.num; part.push(x); }
@@ -70,7 +74,7 @@ function numberRows(blocks: SvcBlock[], cell: (r: number, c: number) => string, 
     b.occ = (occ2.get(b.key) || 0) + 1; occ2.set(b.key, b.occ);
     const gs: number[][] = [];
     for (const [i, x] of b.rows.entries()) {
-      const pair = gs.length && x.num == null && x.shift !== '' && b.rows[gs[gs.length - 1][0]].shift !== '';
+      const pair = gs.length && (x.cont || (x.num == null && x.shift !== '' && b.rows[gs[gs.length - 1][0]].shift !== ''));
       if (pair) gs[gs.length - 1].push(i); else gs.push([i]);
     }
     b.groups = gs;
@@ -132,7 +136,7 @@ export function detectSvc(sh: SheetModel, o: { lex?: Lexicon; cols?: Record<stri
   let name = pick(o.cols?.name, nameH, nameData);
   if (o.cols?.name == null && nameData == null && nameH != null && nameH !== rank.c && !used.includes(nameH)) name = { c: nameH, how: rank.how === 'sure' ? 'sure' : 'suggest', head: nameH, data: null };
   if (rank.c != null && name.c === rank.c) name.how = 'unknown';
-  numberRows(blocks, (r, c) => cell(r, c), numC, shiftC);
+  numberRows(blocks, (r, c) => cell(r, c), numC, shiftC, g, end);
   return { sheet: sh.name, header: hr, title, sig, end, cols: { label: { c: labelCol, how: 'sure', head: null, data: labelCol }, num: pick(o.cols?.num, null, numC), hours: pick(o.cols?.hours, null, hoursC), shift: pick(o.cols?.shift, null, shiftC), rank, name }, blocks };
 }
 
@@ -250,8 +254,8 @@ export interface SvcPlan {
   unplaced: { post: string; label: string; who: string }[];      // the app puts a person in a post that the unit's list does not have (or that was not mapped)
   cleared: number; kept: number; warnings: string[];
 }
-const seatName = (p: Person) => fullName(p);
-export function planSvc(sh: SheetModel, det: SvcSheet, matches: SvcMatch[], targets: SvcTarget[], s: AppState, date: ISODate, posts: Post[], ours: Record<string, string> = {}, lex?: Lexicon): SvcPlan {
+export function planSvc(sh: SheetModel, det: SvcSheet, matches: SvcMatch[], targets: SvcTarget[], s: AppState, date: ISODate, posts: Post[], ours: Record<string, string> = {}, lex?: Lexicon, nameFmt?: NameFmt, fit = false): SvcPlan {
+  const seatName = (p: Person) => nameOf(p, nameFmt);
   const l = lexOf(lex); const g = s.guards[date] || {}; const pm = seatMap(s); const g2 = new Grid(sh);
   const plan: SvcPlan = { writes: [], placed: [], unplaced: [], cleared: 0, kept: 0, warnings: [] };
   const rc = det.cols.rank.c, nc = det.cols.name.c;
@@ -267,34 +271,7 @@ export function planSvc(sh: SheetModel, det: SvcSheet, matches: SvcMatch[], targ
     plan.writes.push({ sheet: sh.name, r: at.r, c: at.c, value, ...(over ? { over } : {}) });
   };
   const assigned = new Set<string>();
-  for (const m of matches) {
-    if (!m.value || m.value === 'ignore') continue;
-    const t = targets.find(x => x.value === m.value); if (!t) continue;
-    const b = m.block;
-    for (const [gi, gp] of t.groups.entries()) {
-      const ug = b.groups[gi];
-      for (const [pi, post] of gp.entries()) {
-        const pid = g[post.k]; const p = pid != null ? pm.get(pid) : undefined;
-        const row = ug ? b.rows[ug[pi] ?? -1] : undefined;
-        if (!row) { if (p) plan.unplaced.push({ post: post.k, label: post.label, who: seatName(p) }); continue; }
-        if (done.has(row.r + '')) continue; done.add(row.r + ''); assigned.add(post.k);
-        if (p) {
-          // the name cell holds your own text or a formula: the rank is not written alone, the person stays without a post (and a warning says so)
-          if (nc != null) { const at = sit(row.r, nc); const cur = txt(sh.rows[at.r]?.[at.c]); if (sh.fx.has(cellKey(at.r, at.c)) || (cur && cur !== ours[oursKey(sh.name, at.r, at.c)])) { plan.unplaced.push({ post: post.k, label: post.label, who: seatName(p) }); continue; } }
-          if (nc == null) { plan.unplaced.push({ post: post.k, label: post.label, who: seatName(p) }); continue; }
-          put(row.r, rc, rankTxt(p), 'rank'); put(row.r, nc, seatName(p), 'name');
-          plan.placed.push({ post: post.k, pid: p.id, sheet: sh.name, r: row.r });
-        } else {
-          // nobody assigned: only what the app wrote before is cleared
-          for (const [c, role] of [[rc, 'rank'], [nc, 'name']] as const) {
-            if (c == null) continue; const at = sit(row.r, c); const cur = txt(sh.rows[at.r]?.[at.c]);
-            if (cur && cur === ours[oursKey(sh.name, at.r, at.c)]) { plan.writes.push({ sheet: sh.name, r: at.r, c: at.c, value: null }); plan.cleared++; } else if (cur) plan.kept++;
-            void role;
-          }
-        }
-      }
-    }
-  }
+  assignPosts({ sh, s, plan, ours, fit, hoursCol: det.cols.hours, rc, nc, done, assigned, g, pm, sit, put, seatName }, matches, targets);
   // state blocks: everybody in that state on the day, from top to bottom. A row with your own text or a formula in the name is skipped (the next person takes the next row);
   // those who do not fit are reported, rows are never added to your file
   for (const m of matches) {
