@@ -215,8 +215,13 @@ function apalEvents(s: AppState, c: Cadre, today?: ISODate): ApalEv[] {
   const lists = s.settings.lists;
   const ev: ApalEv[] = [];
   if (c.pid != null && cfg.apalPerDuty + cfg.apalHolExtra > 0) {
+    // a «μόνο στελέχη» post linked to a cadre duty is also a row of the schedule (via = the post): it counts once,
+    // from the schedule
+    const linked = new Set<string>();
+    for (const x of s.cadreDuties || []) if (x.cid === c.id && x.via) linked.add(x.date + '|' + x.via);
     for (const e of dutyStats(s).get(c.pid)?.log || NONE_LOG) {
       if (today && e.d > today) continue;
+      if (linked.size && linked.has(e.d + '|' + e.k)) continue;
       const g = cfg.apalPerDuty + (e.h ? cfg.apalHolExtra : 0);
       if (g <= 0) continue;
       const post = e.k ? postBy(s, e.k) : undefined;
