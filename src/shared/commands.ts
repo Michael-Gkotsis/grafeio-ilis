@@ -12,7 +12,7 @@ import { cleanEke, ekeWhy, isUnit } from './mode';
 import { essoPersonTxt, parseEsso } from './esso';
 import { mergeDuties, type DutyCell } from './sources';
 import type { AbsNew, CadreNew } from './cadreSource';
-import { cadreOf, leaveCmdOf, sameLeave, nextCadrePid, seatMap, skipTxt, capBlock, capCell, capCols, dutyBlock, lastResort, rosterSameDay, secondDuty, alreadyOn, twoMode, swapCheck, fillDay, postsOn, postsOf, outBlock, personMap, planStatusChange, postBy, postOf, ruleBlock, isRecordExpiredOn, sameMed, splitOut, outCutTo, planTo, canOpen, stayPos, stayTeam, stayFree, statusesOn, statusWarn, type StatusCmd } from './rules';
+import { cadreOf, leaveCmdOf, sameLeave, nextCadrePid, seatMap, skipTxt, capBlock, capCell, capCols, dutyBlock, lastResort, strictOnly, rosterSameDay, secondDuty, alreadyOn, twoMode, swapCheck, fillDay, postsOn, postsOf, outBlock, personMap, planStatusChange, postBy, postOf, ruleBlock, isRecordExpiredOn, sameMed, splitOut, outCutTo, planTo, canOpen, stayPos, stayTeam, stayFree, statusesOn, statusWarn, type StatusCmd } from './rules';
 import { moveEffect, moveStays, noNotes, svcColOk, svcDefault, cadreAbsOf, guessHk, hkClaimOf, hkRowList, itemKey, isAway, itemName, LIST_BASE, leavePhrase, listRows, rankTxt, statusLbl, weaponBack, withOrigin, type HkRowDef, type ListId, type UserLists } from './ranks';
 import { insertCadre, isManualOrder } from './cadre';
 import { clearRange, setNoDuty } from './cadrePlan';
@@ -142,9 +142,9 @@ export type Command =
   | { t: 'addPhase'; name: string; from: Phase }
   | { t: 'renamePhase'; id: Phase; name: string }
   | { t: 'delPhase'; id: Phase }
-  | { t: 'addBlock'; phase: Phase; name: string; kind?: DutyKind; armed: boolean; n: number; per?: number; hrs: string; off?: boolean; shift?: ShiftDef | null; armWeapon?: 'own' | 'post'; hkCol?: string; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string }
+  | { t: 'addBlock'; phase: Phase; name: string; kind?: DutyKind; armed: boolean; n: number; per?: number; hrs: string; off?: boolean; shift?: ShiftDef | null; armWeapon?: 'own' | 'post'; hkCol?: string; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string; only?: 'unarmed' }
   // nums/per (Michael, 4/11): νούμερα και άτομα ανά νούμερο· το παλιό n = nums. armed/hidden/armWeapon αλλάζουν και από εδώ (όχι στον Λ/Υ-Δ/Υ)
-  | { t: 'editBlock'; phase: Phase; id: string; name: string; n?: number; nums?: number; per?: number; hrs: Record<string, string>; hrsNum?: string[]; move?: number; codes?: Record<string, string>; shift?: ShiftDef | null; armed?: boolean; hidden?: boolean; hkCol?: string; armWeapon?: 'own' | 'post'; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string; unarmed?: string[]; from?: ISODate | null; to?: ISODate | null; stay?: { days: number; from: ISODate; at?: string } | null }
+  | { t: 'editBlock'; phase: Phase; id: string; name: string; n?: number; nums?: number; per?: number; hrs: Record<string, string>; hrsNum?: string[]; move?: number; codes?: Record<string, string>; shift?: ShiftDef | null; armed?: boolean; hidden?: boolean; hkCol?: string; armWeapon?: 'own' | 'post'; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string; unarmed?: string[]; from?: ISODate | null; to?: ISODate | null; stay?: { days: number; from: ISODate; at?: string } | null; only?: 'unarmed' | null }
   // Νέα έκδοση υπηρεσίας από μέρα (Michael, 1/12): αντίγραφο με δικές του ρυθμίσεις από τη μέρα from· η παλιά τελειώνει την προηγούμενη (BlockDef.of)
   | { t: 'blockVersion'; phase: Phase; id: string; from: ISODate }
   | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon' | 'keep'>> }
@@ -1131,7 +1131,7 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
         const soft = dutyBlock(s.statuses, c.date, pid, post, s.settings.lists) || twice || capBlock(base, c.date, pid, post) || ruleBlock(base, c.date, pid, undefined, c.k);
         if (soft && !c.force) throw new Error(shortName(pm.get(pid)!) + ' δεν μπαίνει: ' + soft);
         if (soft) note += ' (παρά τον κανόνα: ' + soft + '. Αιτία: ' + c.force + ')';
-        const lr = lastResort(s.statuses, c.date, pid, post, s.settings.lists) || statusWarn(s, c.date, pid) || rosterSameDay(base, c.date, pid) || secondDuty(s, c.date, pid, post.k); if (lr) note += ' (' + lr + ')';
+        const lr = lastResort(s.statuses, c.date, pid, post, s.settings.lists) || strictOnly(s, c.date, pid, post) || statusWarn(s, c.date, pid) || rosterSameDay(base, c.date, pid) || secondDuty(s, c.date, pid, post.k); if (lr) note += ' (' + lr + ')';
       }
       const was = (s.guards[c.date] || {})[c.k];
       let next = setGuard(base, c.date, c.k, pid || null);
@@ -1809,9 +1809,9 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       const sh = blockShift(c.shift, n);
       // κάθε δική σου υπηρεσία μετρά ως δική της (Michael, 22/10): είδος «άλλη», με δική της στήλη στον έλεγχο και στη σειρά
       // νούμερα × άτομα (Michael, 4/11): ίδιο σχήμα με την επεξεργασία (reshapeBlock)
-      const seed: BlockDef = { id, kind: c.kind || 'other', name, armed: c.armed, custom: true, ...(c.armed && c.armWeapon === 'post' ? { armWeapon: 'post' as const } : {}), ...(hkColFor(c.kind || 'other', c.hkCol, s.settings.lists) ? { hkCol: hkColFor(c.kind || 'other', c.hkCol, s.settings.lists) } : {}), posts: [{ k: id + '_1', label: name, short: name, hrs: c.hrs.trim() || 'ημέρα' }] };
+      const seed: BlockDef = { id, kind: c.kind || 'other', name, armed: c.armed, custom: true, ...(c.armed && c.armWeapon === 'post' ? { armWeapon: 'post' as const } : {}), ...(!c.armed && c.only === 'unarmed' && c.kind !== 'ly' && c.who !== 'cadre' ? { only: 'unarmed' as const } : {}), ...(hkColFor(c.kind || 'other', c.hkCol, s.settings.lists) ? { hkCol: hkColFor(c.kind || 'other', c.hkCol, s.settings.lists) } : {}), posts: [{ k: id + '_1', label: name, short: name, hrs: c.hrs.trim() || 'ημέρα' }] };
       const b: BlockDef = { ...seed, ...(c.off ? { hidden: true } : {}), ...(sh ? { shift: sh } : {}), ...(cadreOnlyFor(s, c.who, c.cadreGroup, c.cadreAs) || {}), posts: reshapeBlock(seed, n, per, name, usedKeys(s.settings)) };
-      return { state: { ...s, settings: fillCodes(withBlocks(s.settings, c.phase, [...blocksOf(s.settings, c.phase), b]), c.phase, id) }, text: 'Νέα υπηρεσία στη ΦΡΟΥΡΑ ' + phaseName(s.settings, c.phase) + ': ' + name + ' (' + shapeTxt(n, per) + (c.armed ? ', ένοπλη' : '') + (c.off ? ', ανενεργή' : '') + ')', files: [] };
+      return { state: { ...s, settings: fillCodes(withBlocks(s.settings, c.phase, [...blocksOf(s.settings, c.phase), b]), c.phase, id) }, text: 'Νέα υπηρεσία στη ΦΡΟΥΡΑ ' + phaseName(s.settings, c.phase) + ': ' + name + ' (' + shapeTxt(n, per) + (c.armed ? ', ένοπλη' : c.only === 'unarmed' && b.only ? ', αυστηρά άοπλη' : '') + (c.off ? ', ανενεργή' : '') + ')', files: [] };
     }
     case 'editBlock': {
       // Επεξεργασία υπηρεσίας (Michael, 4/11: όλες εκτός Λ/Υ-Δ/Υ): όνομα, νούμερα, άτομα ανά νούμερο, ώρες, κωδικοί, βάρδιες, ένοπλη, ενεργή, όπλο
@@ -1860,10 +1860,13 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       }
       if (!ly) {
         if (c.armed != null) nb.armed = c.armed;
+        if (c.only !== undefined) { if (c.only === 'unarmed') nb.only = 'unarmed'; else delete nb.only; }
         if (c.armWeapon != null) { if (c.armWeapon === 'post') nb.armWeapon = 'post'; else delete nb.armWeapon; }
         if (c.hidden != null) { if (c.hidden) nb.hidden = true; else delete nb.hidden; }
         if (c.hkCol !== undefined) { const hk = hkColFor(nb.kind, c.hkCol, s.settings.lists); if (hk) nb.hkCol = hk; else delete nb.hkCol; }
         if (c.who !== undefined) { const co = cadreOnlyFor(s, c.who, c.cadreGroup, c.cadreAs); delete nb.who; delete nb.cadreGroup; delete nb.cadreAs; if (co) Object.assign(nb, co); }
+        // «Αυστηρά άοπλη» ισχύει μόνο σε άοπλη υπηρεσία που δεν είναι «Μόνο στελέχη»
+        if (nb.armed || nb.who === 'cadre') delete nb.only;
       }
       // βάρδιες (Michael, 20/10): null = όπως πριν (οι βάρδιες 2 ωρών του εντύπου, ή οι ώρες κάθε θέσης)
       // δικές μου βάρδιες (Michael, 24/10): το νούμερο κάθε βάρδιας μέσα στα νούμερα της υπηρεσίας
@@ -1947,7 +1950,7 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       const { guards, gone } = c.patch.hidden && !b.hidden ? dropFutureGuards(s, ctx, c.phase, new Set(b.posts.map(p => p.k))) : { guards: s.guards, gone: 0 };
       const what = c.patch.keep != null && c.patch.hidden == null ? (c.patch.keep ? 'ανενεργή, μένει στο έντυπο' : 'ανενεργή, φεύγει από το έντυπο') : c.patch.hidden != null ? (c.patch.hidden ? 'ανενεργή' + (gone ? ', βγήκαν ' + gone + (gone === 1 ? ' υπηρεσία' : ' υπηρεσίες') + ' από αύριο και μετά' : '') : 'ενεργή') : c.patch.armed != null ? (c.patch.armed ? 'ένοπλη' : 'άοπλη') : c.patch.armWeapon != null ? (c.patch.armWeapon === 'post' ? 'το όπλο είναι της θέσης (περνά από χέρι σε χέρι)' : 'το κάθε άτομο βγάζει το δικό του όπλο') : 'άλλαξε';
       // «δικό του» είναι η προεπιλογή: δεν γράφεται στις ρυθμίσεις
-      const nb = (x: BlockDef): BlockDef => { const y = { ...x, ...c.patch }; if (y.armWeapon !== 'post') delete y.armWeapon; if (!y.keep || !y.hidden) delete y.keep; return y; };
+      const nb = (x: BlockDef): BlockDef => { const y = { ...x, ...c.patch }; if (y.armWeapon !== 'post') delete y.armWeapon; if (y.armed) delete y.only; if (!y.keep || !y.hidden) delete y.keep; return y; };
       return { state: { ...s, guards, settings: withBlocks(s.settings, c.phase, list.map(x => (x.id === c.id ? nb(x) : x))) }, text: 'ΦΡΟΥΡΑ ' + phaseName(s.settings, c.phase) + ', ' + b.name + ': ' + what, files: [] };
     }
     case 'setNightTraining': {

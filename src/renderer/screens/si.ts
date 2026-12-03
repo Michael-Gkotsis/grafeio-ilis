@@ -47,17 +47,17 @@ export function SiField({ id, value, cat, onChange }: P) {
 const CAT_SEP = ' · ';
 // Στήλες των πινάκων «ποιος κάνει τι»: οι υπηρεσίες του εντύπου που ισχύει και μετά όσες έχουν μόνο τα άλλα έντυπα
 // (χωρίς Λ/Υ-Δ/Υ, που ορίζονται με το χέρι, και όσες αφαιρέθηκαν)
-export function useDutyCols(): (BlockDef & { only?: string })[] {
+export function useDutyCols(): (BlockDef & { inPhase?: string })[] {
   const { state } = useStore();
   return useMemo(() => {
     const st = state.settings; const cur = st.phase || 'sven';
-    const seen = new Set<string>(); const out: (BlockDef & { only?: string })[] = [];
+    const seen = new Set<string>(); const out: (BlockDef & { inPhase?: string })[] = [];
     for (const b of blocksOf(st) || []) if (b.kind !== 'ly' && !b.hidden && !seen.has(b.id)) { seen.add(b.id); out.push(b); }
-    for (const ph of phaseList(st)) if (ph.id !== cur) for (const b of blocksOf(st, ph.id) || []) if (b.kind !== 'ly' && !b.hidden && !seen.has(b.id)) { seen.add(b.id); out.push({ ...b, only: ph.name }); }
+    for (const ph of phaseList(st)) if (ph.id !== cur) for (const b of blocksOf(st, ph.id) || []) if (b.kind !== 'ly' && !b.hidden && !seen.has(b.id)) { seen.add(b.id); out.push({ ...b, inPhase: ph.name }); }
     return out;
   }, [state.settings]);
 }
-export const colHead = (b: BlockDef & { only?: string }) => html`<th key=${b.id} data-tip=${b.name}>${b.name}${b.armed && html`<span className="sigrid__tag">ένοπλη</span>`}${b.only && html`<span className="sigrid__tag">μόνο ${b.only}</span>`}</th>`;
+export const colHead = (b: BlockDef & { inPhase?: string }) => html`<th key=${b.id} data-tip=${b.name}>${b.name}${b.armed && html`<span className="sigrid__tag">ένοπλη</span>`}${b.only === 'unarmed' && !b.armed && b.who !== 'cadre' && html`<span className="sigrid__tag">αυστηρά άοπλη</span>`}${b.inPhase && html`<span className="sigrid__tag">μόνο ${b.inPhase}</span>`}</th>`;
 
 export function SiCard() {
   const { state, run } = useStore(); const toast = useToast();
