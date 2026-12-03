@@ -1,6 +1,7 @@
 // Handlers: put people on duty posts, swap, auto-fill, clear a day, remove a duty log.
 //
-// Purpose: The handlers of `assign`, `swapPosts`, `autofillRange`, `fillMonth`, `autofill`, `clearDay`, `removeDutyLog`. Each one
+// Purpose: The handlers of `assign` (with «Ως το τέλος της περιόδου» of «Ίδια άτομα», main #435), `swapPosts`,
+//   `autofillRange`, `fillMonth`, `autofill`, `clearDay`, `removeDutyLog`. Each one
 //   is the old `case` body of `run`, unchanged.
 // Does NOT: set the duty rules of a person (dutyRules.ts) or import duties from Excel (imports.ts).
 // Owner layer: core/commands (pure: no fs, no Electron, no React); imports core/model, core/duty and the other core
@@ -10,9 +11,9 @@
 //   the old `case` bodies, unchanged.
 // Covering tests: test/duty-fuzz.test.ts, test/fill-repair.test.ts, test/rotation.test.ts,
 //   test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz.test.ts.
-import { dayName, dm } from '../../lib/dates';
+import { addDays, dayName, dm, type ISODate } from '../../lib/dates';
 import { shortName } from '../../model/person';
-import { KIND_NAME } from '../../model/duty';
+import { KIND_NAME, type Post } from '../../model/duty';
 import { postTxt } from '../../model/blocks';
 import type { AppState } from '../../model/state';
 import { nextCadrePid, seatMap } from '../../duty/indexes';
@@ -21,8 +22,9 @@ import { dutyBlock, lastResort, statusWarn } from '../../duty/leaveHours';
 import { swapCheck } from '../../duty/nextFor';
 import { fillDay } from '../../duty/autofill';
 import { fillSeats } from '../../cadre/dutyFill';
-import { postBy, postOf, postsOf } from '../../duty/posts';
+import { postBy, postOf, postsOf, postsOn } from '../../duty/posts';
 import { alreadyOn, ruleBlock } from '../../duty/dutyCheck';
+import { stayPos, stayTeam } from '../../duty/stay';
 import { rosterSameDay } from '../../duty/cadreSeat';
 import { secondDuty, twoMode } from '../../duty/twoPerDay';
 import type { CommandOf, Result, Ctx, SeatMap } from '../types';
@@ -84,7 +86,10 @@ export function handleAssign(s: AppState, c: CommandOf<'assign'>): Result {
       secondDuty(s, c.date, pid, post.k);
     if (lr) note += ' (' + lr + ')';
   }
+  const was = (s.guards[c.date] || {})[c.k];
   let next = setGuard(base, c.date, c.k, pid || null);
+  const end = c.toEnd && pid ? stayToEnd(s, next, c, post, pid, was) : null;
+  if (end) next = end.next;
   // he had a duty of the same kind without a post the same day (from Excel): now he has a post
   const sl = pid ? (s.dutyLog[c.date] || []).filter((e) => !(e.pid === pid && e.kind === post.kind)) : null;
   if (sl && sl.length !== (s.dutyLog[c.date] || []).length) {
@@ -100,9 +105,38 @@ export function handleAssign(s: AppState, c: CommandOf<'assign'>): Result {
       ': ' +
       (pid ? shortName(pm.get(pid)!) + ' σε ' : 'κενή η θέση ') +
       postTxt(post) +
+      (end?.txt || '') +
       note,
     files: ['Υπηρεσίες ' + dm(c.date), 'Έλεγχος υπηρεσιών'],
   };
+}
+
+/**
+ * «Ως το τέλος της περιόδου» of «Ίδια άτομα για X μέρες» (main #435): the same person in the same post on the next days
+ * of the period that are empty or held by the old member of the team.
+ * @param was who held the post on `c.date` before
+ * @returns null when the post has no «Ίδια άτομα» that day
+ */
+function stayToEnd(
+  s: AppState,
+  next: AppState,
+  c: CommandOf<'assign'>,
+  post: Post,
+  pid: number,
+  was: number | undefined,
+): { next: AppState; txt: string } | null {
+  const ps = stayPos(post.stay, c.date);
+  if (!ps) return null;
+  const team = stayTeam(s, post, c.date);
+  const old = new Set<number>([...(was ? [was] : []), ...(team ? [team] : [])]);
+  let m = 0;
+  for (let d = addDays(c.date, 1); d <= ps.end; d = addDays(d, 1)) {
+    const h = (next.guards[d] || {})[c.k];
+    if ((h != null && !old.has(h)) || postOf(next, d, pid, c.k)) continue;
+    next = setGuard(next, d, c.k, pid);
+    m++;
+  }
+  return { next, txt: m ? ' και ως το τέλος της περιόδου (' + m + (m === 1 ? ' μέρα' : ' μέρες') + ')' : '' };
 }
 /** Handler of the command `swapPosts`. */
 export function handleSwapPosts(s: AppState, c: CommandOf<'swapPosts'>, _ctx: Ctx, pm: SeatMap): Result {
@@ -163,6 +197,12 @@ export function handleAutofillRange(s: AppState, c: CommandOf<'autofillRange'>, 
     files: c.dates.map((d) => 'Υπηρεσίες ' + dm(d)).concat('Έλεγχος υπηρεσιών'),
   };
 }
+/** The keys of the posts of the form that are out of their days on `day`; null when none is (no dates). */
+const offKeys = (s: AppState, day: ISODate): Set<string> | null => {
+  const dp = postsOn(s.settings, day);
+  const all = postsOf(s.settings);
+  return dp === all ? null : new Set(all.filter((p) => !dp.includes(p)).map((p) => p.k));
+};
 /**
  * Handler of the command `fillMonth` («Συμπλήρωση μήνα…», main #427): the screen filled the days one by one
  * (core/cadre/monthFill.ts) and sends the result at once, for one undo. Only empty seats of today and later days are
@@ -177,9 +217,10 @@ export function handleFillMonth(s: AppState, c: CommandOf<'fillMonth'>, ctx: Ctx
     if (x.date < ctx.today) continue;
     const g = { ...(guards[x.date] || {}) };
     let k0 = 0;
+    const off = offKeys(s, x.date); // duties out of their days that day (BlockDef.from/to, main #433)
     for (const k in x.seats) {
       const pid = x.seats[k];
-      if (!g[k] && Number.isInteger(pid) && postBy(s, k)) {
+      if (!g[k] && Number.isInteger(pid) && postBy(s, k) && !off?.has(k)) {
         g[k] = pid;
         k0++;
       }
@@ -191,7 +232,7 @@ export function handleFillMonth(s: AppState, c: CommandOf<'fillMonth'>, ctx: Ctx
     }
   }
   if (!n) throw new Error('Οι θέσεις δεν είναι πια κενές');
-  const empty = used.reduce((a, d) => a + postsOf(s.settings).filter((x) => !guards[d][x.k]).length, 0);
+  const empty = used.reduce((a, d) => a + postsOn(s.settings, d).filter((x) => !guards[d][x.k]).length, 0);
   return {
     state: { ...s, guards, ...(c.cadreList ? { cadreList: c.cadreList } : {}) },
     text:

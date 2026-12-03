@@ -11,3 +11,6 @@
 @import url("./layout-edit/ui/layout.css");
 @import url("./duty-once/ui/dutyOnce.css");
 @import url("./person-delete/ui/personDelete.css");
+@import url("./duty-blocks/ui/unarmed.css");
+@import url("./duty-blocks/ui/when.css");
+@import url("./duty-blocks/ui/stay.css");

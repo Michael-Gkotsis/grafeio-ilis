@@ -73,6 +73,9 @@ export interface PostDef {
   // the data for the past days. An inactive Λ/Υ or Δ/Υ = hidden without gone.
   gone?: ISODate;
   code?: string;
+  // unarmed (main #431): a seat of an armed duty that works like a seat of an unarmed one (Σ.Ι., ΕΑ, ΕΟ enter, no
+  // weapon); only when the duty is armed, otherwise ignored
+  unarmed?: boolean;
 }
 /**
  * A block of posts (one duty). armWeapon (Michael, 24/10): in armed duties, «own» (default, no field) = each person
@@ -104,6 +107,25 @@ export interface BlockDef {
   who?: 'cadre';
   cadreGroup?: string;
   cadreAs?: string;
+  // from/to (Michael 1/12): «Πότε ισχύει: Από–έως» (both or one). Outside these days the duty does not exist that day
+  // (Θέσεις, auto-fill, ΦΡΟΥΡΑ, Οπλισμός); past duties stay.
+  from?: ISODate;
+  to?: ISODate;
+  // of: «Νέα έκδοση από…» = the id of the first duty (always the first, never a copy of a copy). It counts together with
+  // the first one in fairness and has the same column in the Έλεγχος υπηρεσιών.
+  of?: string;
+  // stay (Michael 1/12): «Ίδια άτομα για X μέρες»; see StayDef. Missing = as always.
+  stay?: StayDef;
+}
+/**
+ * «Ίδια άτομα για X μέρες» of a duty (Michael 1/12, main #435): periods of `days` days counted from the day `from`. On
+ * the 1st day of a period the fairness order picks; on the other days each post keeps the same person.
+ */
+export interface StayDef {
+  /** The length of a period in days, 2 to 31. */
+  days: number;
+  /** The first day of the first period. */
+  from: ISODate;
 }
 // Duty form: ΣΒΕΝ, ΣΠΕΝ or the user's own (Michael, 22/10: «dropdown και λίστα»). His own has duties of its own and is
 // written to Excel with the ΣΒΕΝ or ΣΠΕΝ form (base), under its own name.
@@ -128,4 +150,8 @@ export interface Post extends PostDef {
   hours: string;
   cyc?: number;
   hkCol?: string;
+  /** The id of the first duty of a «Νέα έκδοση» (BlockDef.of). */
+  of?: string;
+  /** «Ίδια άτομα για X μέρες» of its duty (BlockDef.stay). */
+  stay?: StayDef;
 }

@@ -15,7 +15,7 @@ import type { Settings } from '../model/settings';
 import { blocksOf, everyBlock } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import type { Post } from '../model/duty';
-import { postsOf } from './posts';
+import { postsOf, postsOn } from './posts';
 
 /** A post that only the cadre takes: the group of the cadre schedule, the service it counts as, and its label. */
 export interface CadreOnly {
@@ -80,8 +80,18 @@ export function cadreOnlyAll(st: Settings): Map<string, CadreOnly> {
   return m;
 }
 
-/** The posts the soldiers' auto-fill may use: all of them, without the «Μόνο στελέχη» ones. */
-export const soldierPosts = (st: Settings): Post[] => {
+/**
+ * The posts the soldiers' auto-fill may use: all of them, without the «Μόνο στελέχη» ones. With `day`: only the duties
+ * in force that day (BlockDef.from/to).
+ */
+export const soldierPosts = (st: Settings, day?: ISODate): Post[] => {
+  const all = day ? postsOn(st, day) : postsOf(st);
   const co = cadreOnlyOf(st);
-  return co.size ? postsOf(st).filter((x) => !co.has(x.k)) : postsOf(st);
+  return co.size ? all.filter((x) => !co.has(x.k)) : all;
+};
+/** The «Μόνο στελέχη» posts of the duties in force on `day` (all of `cadreOnlyOf` when no duty has dates). */
+export const cadreOnlyOn = (st: Settings, day: ISODate): Map<string, CadreOnly> => {
+  const co = cadreOnlyOf(st);
+  const dayPosts = postsOn(st, day);
+  return dayPosts === postsOf(st) ? co : new Map([...co].filter(([k]) => dayPosts.some((x) => x.k === k)));
 };

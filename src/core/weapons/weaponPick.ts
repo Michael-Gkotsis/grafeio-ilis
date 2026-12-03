@@ -13,7 +13,7 @@ import { blocksOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import type { Person } from '../model/person';
 import type { WeaponMove } from '../model/records';
-import { postBy, postsOf } from '../duty/posts';
+import { postBy, postsOn } from '../duty/posts';
 import { posKey, rackKey, weaponKey } from './weaponKeys';
 import { isOut, type WeaponInfo } from './weaponInfo';
 
@@ -114,7 +114,7 @@ export function dutyPicks(s: Pick<AppState, 'guards' | 'dutyLog' | 'settings'>, 
     const x = postBy(s as AppState, k);
     if (x && g[k] != null) add(x.block, x.armed, g[k]);
   }
-  const posts = postsOf(s.settings);
+  const posts = postsOn(s.settings, d);
   for (const e of s.dutyLog?.[d] || []) {
     const x = posts.find((y) => y.kind === e.kind);
     if (x) add(x.block, x.armed, e.pid);

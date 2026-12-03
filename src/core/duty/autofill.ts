@@ -11,20 +11,22 @@ import { fillCadreOnly } from './autofillCadre';
 import { fillOverLimit, limitPlan, type OverMap, withoutOver } from './autofillLimit';
 import { type CadreFiller, soldierPosts } from './cadreOnly';
 import { alreadyOn, guardUnavailable } from './dutyCheck';
-import { dutyIndexOf, monthBlock } from './dutyIndex';
+import { dutyIndexOf, monthBlock, seatlessOn } from './dutyIndex';
 import { fixedOverLimit, withLimitGate } from './dutyLimit';
 import { fairMap } from './fairness';
 import { isHol } from './holidays';
 import { activePeople, dutyPool, personMap } from './indexes';
 import { dutyBlock, lastResort, statusWarn } from './leaveHours';
-import { fixedIds, postsOf } from './posts';
+import { planFor } from './monthPlan';
+import { fixedIds, postsOn } from './posts';
 import { candidates } from './rotation';
-import { STRICT_SK, strictKeys, strictPick, strictTier } from './strictUnarmed';
+import { stayTeam } from './stay';
+import { STRICT_SK, isUnarmed, skBar, strictKeys, strictPick, strictTier } from './strictUnarmed';
 import { duringAutoFill, duringSecondPass, secondDuty, twoMode } from './twoPerDay';
 import type { Cadre } from '../model/cadreRecord';
 import type { Post } from '../model/duty';
 import type { Guards } from '../model/dutyRules';
-import { shortName } from '../model/person';
+import { type Person, shortName } from '../model/person';
 import type { AppState } from '../model/state';
 import { live } from '../people/kinds';
 import { leavingBlock } from '../people/leaving';
@@ -84,7 +86,7 @@ function fillOne(
   };
   // ΕΠΟΠ/ΟΒΑ: by hand only (unless he is the permanent Λ/Υ or Δ/Υ)
   const pool = dutyPool(s);
-  const fair = fairMap(s, pool, date);
+  const fair = fairMap(s, pool, date, planFor(s, date)); // look-ahead in the month (Michael, 3/12)
   const pool0 = rooms?.length ? pool.filter((p) => p.room != null && rooms.includes(p.room)) : pool;
   const people = withoutOver(pool0, over);
   // the index of the baseline is shared (not a copy for each total); a copy only for the ones who enter today
@@ -102,14 +104,14 @@ function fillOne(
     if (own.has(id)) idx.get(id)!.delete(date);
   };
   const skNone = new Set<string>();
-  const posts = soldierPosts(s.settings);
+  const posts = soldierPosts(s.settings, date);
   const put = (k: string, id: number) => {
     g[k] = id;
     n++;
     setDay();
     mark(id);
   };
-  const fixedWarn = placeFixed(s, date, g, idx, () => work, put);
+  const fixedWarn = placeFirst(s, date, g, idx, () => work, put, posts, { people, over });
   const fixed = fixedIds(s);
   const memo = new Map<string, number[]>();
   const mine = new Set<string>(); // the posts this fill put in (only these are moved in the repair)
@@ -122,7 +124,7 @@ function fillOne(
     const list = candidates(work, date, x, people, fair, idx, fixed, memo);
     const cand = strict ? strictPick(work, date, x, list, people, idx, fixed, memo) : list[0];
     if (!cand) {
-      if (strict && x.kind === 'sk' && list.length) skNone.add(x.k);
+      if (strict && skBar(x) && list.length) skNone.add(x.k);
       continue;
     }
     put(x.k, cand.id);
@@ -165,7 +167,7 @@ function placeFixed(
   const all = activePeople(s);
   const warn: string[] = [];
   const pm0 = personMap(s.people);
-  for (const x of postsOf(s.settings)) {
+  for (const x of postsOn(s.settings, date)) {
     const f = s.settings.fixed?.[x.k];
     if (g[x.k] || !f || !all.some((p) => p.id === f)) continue;
     const who = 'Μόνιμος ' + x.label + ' ' + shortName(pm0.get(f)!);
@@ -186,6 +188,58 @@ function placeFixed(
     if (over) warn.push(who + ': μπήκε πάνω από το όριο υπηρεσιών (' + (over.n + 1) + '/' + over.max + ')');
   }
   return warn;
+}
+
+/** 1 and 2: the permanent Λ/Υ-Δ/Υ (`placeFixed`), then the «Ίδια άτομα» teams (`placeStay`). @returns the warnings. */
+function placeFirst(
+  s: AppState,
+  date: ISODate,
+  g: Record<string, number>,
+  idx: ReturnType<typeof dutyIndexOf>,
+  work: () => AppState,
+  put: (k: string, id: number) => void,
+  posts: Post[],
+  pool: { people: Person[]; over: OverMap },
+): string[] {
+  const warn = placeFixed(s, date, g, idx, work, put);
+  const out = (pid: number) => pool.over.has(pid) || !pool.people.some((p) => p.id === pid);
+  placeStay(s, date, g, idx, work, put, posts, out);
+  return warn;
+}
+
+/**
+ * 2. «Ίδια άτομα για X μέρες» (Michael 1/12, main #435): from the 2nd day of a period each post takes its team, when he
+ * can that day; else the post stays for the fairness order (a stand-in for that day only). The permanent person of the
+ * post comes first. They are not in `mine`, so the repair never moves the team.
+ * @param out the people this fill may not use (not in the chosen rooms, or over the limit)
+ */
+function placeStay(
+  s0: AppState,
+  date: ISODate,
+  g: Record<string, number>,
+  idx: ReturnType<typeof dutyIndexOf>,
+  work: () => AppState,
+  put: (k: string, id: number) => void,
+  posts: Post[],
+  out: (pid: number) => boolean,
+): void {
+  const fixed = fixedIds(s0);
+  const strict = !!s0.rules.strictUnarmed;
+  for (const x of posts) {
+    const s = work();
+    if (g[x.k] || !x.stay || s.settings.fixed?.[x.k]) continue;
+    const pid = stayTeam(s, x, date);
+    if (!pid || fixed.has(pid) || out(pid)) continue;
+    if (
+      guardUnavailable(s, date, pid, x.k, idx) ||
+      seatlessOn(s, date, pid) ||
+      lastResort(live(s), date, pid, x, s.settings.lists) ||
+      statusWarn(s, date, pid) ||
+      (strict && skBar(x) && isUnarmed(s, date, pid))
+    )
+      continue;
+    put(x.k, pid);
+  }
 }
 
 /** Holiday: «dd/mm: μπήκαν N που είχαν κάνει αργία πρόσφατα» (Michael, 1/11: «γεμίζει με ειδοποίηση»). */

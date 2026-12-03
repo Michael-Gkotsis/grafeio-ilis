@@ -21,7 +21,7 @@
     "src/core/commands/handlers/cadre.ts::handleSaveCadre": 92,
     "src/core/commands/handlers/declare.ts::handleDeclare": 82,
     "src/core/commands/handlers/declare.ts::handleOuts": 87,
-    "src/core/commands/handlers/phases.ts::handleEditBlock": 85,
+    "src/core/commands/handlers/phases.ts::handleEditBlock": 84,
     "src/core/commands/noteCmd.ts::noteCmd": 93,
     "src/core/duty/autofillRepair.ts::repair": 102,
     "src/core/duty/planChange.ts::planStatusChange": 154,

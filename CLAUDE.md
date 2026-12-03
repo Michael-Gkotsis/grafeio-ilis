@@ -124,6 +124,10 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   in `core/people/kinds.ts` (`moveChoice`, `moveCode`, `apsMove`: a status APS with kind = the reason); the move and its return in
   `core/commands/handlers/moveStay.ts` (`openStay` in `core/people/unitMode.ts`); the days out of the strength in
   `core/statuses/imer.ts` (`outCell`); the list row `renderer/pages/settings/ui/sections/MoveWhyLine.tsx`.
+- «Ίδια άτομα για X μέρες» (BlockDef.stay, main #435): the period and the team `core/duty/stay.ts` (`stayPos`, `stayTeam`, `stayLink`:
+  no rest rule inside one period); the fill keeps the team (`placeStay` in `core/duty/autofill.ts`); command `assign` with `toEnd`
+  («Ως το τέλος της περιόδου»); field `renderer/features/duty-blocks/ui/StayField.tsx`, question `pages/guard/ui/StayAskDialog.tsx`.
+  Never a change to Excel/Word.
 - «Διαγραφή…» of a soldier or a cadre member (main #429; commands `deletePerson`, `deleteCadre`): pure in `core/people/personDelete.ts`
   (duties up to today keep the name; the record moves to `state.gone`, kv «gone», so the number is never given again and
   `seatMap` still has the name; NOT «Εκτός δύναμης»); handlers `core/commands/handlers/personDelete.ts`; dialog `renderer/features/person-delete`.
@@ -141,6 +145,8 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   `pages/people/ui/MonthCalView.tsx` with `model/useMonthCal.tsx`.
 - «Συμπλήρωση μήνα…» (Υπηρεσίες › Θέσεις: fill many days one at a time, «Σταμάτα», one command `fillMonth` = one undo): the days
   and the step `core/cadre/monthFill.ts` (it fills cadre seats too, so not in core/duty), the dialog `pages/guard/ui/MonthFillDialog.tsx`.
+  The look-ahead (an equal target for the month, up to the days each one can serve) is `core/duty/monthPlan.ts` (`planFor`, `planAdj`
+  in `fairMap`), in every auto-fill and in «Επόμενος».
 - Enforced by `test/architecture.test.ts`: imports only go downwards in that renderer order; no slice-to-slice
   import within a layer; import a slice only through its `index.ts`; renderer never imports main; core and shared
   stay free of Node, Electron, React and htm; no new import cycle.

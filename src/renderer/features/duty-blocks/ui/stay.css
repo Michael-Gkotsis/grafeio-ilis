@@ -1,0 +1,27 @@
+/*
+ * «Ίδια άτομα για Χ μέρες» field of the service dialog (BEM block `stay-field`).
+ *
+ * Purpose: the look of ui/StayField.tsx: the days and the first day side by side under the checkbox, indented like
+ *   the weapon field.
+ * Does NOT: style the checkbox row (shared `rule`) or the date field itself (shared `DateField`).
+ * Owner layer: renderer/features/duty-blocks. Imported by features/features.css into layer(features).
+ * Why: port of main #435. Tokens only, no nesting, no !important, no colour literals.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.stay-field__body {
+  margin-left: 28px;
+}
+.stay-field__days {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 8px;
+}
+.stay-field__days .field {
+  margin-bottom: 0;
+}
+.stay-field__num {
+  width: 96px;
+}

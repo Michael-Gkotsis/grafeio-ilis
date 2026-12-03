@@ -12,7 +12,8 @@ import { dutyIndexOf } from './dutyIndex';
 import { fairMap } from './fairness';
 import { dutyPool, seatMap } from './indexes';
 import { dutyBlock } from './leaveHours';
-import { fixedIds, postBy, postsOf } from './posts';
+import { planFor } from './monthPlan';
+import { fixedIds, postBy, postsOn } from './posts';
 import { candidates } from './rotation';
 import { strictOrder } from './strictUnarmed';
 import { capBlock } from './whoDoes';
@@ -22,13 +23,13 @@ import { live } from '../people/kinds';
 
 /** «Next in line» for a post: the first who is allowed, except the ones already suggested (`skip`). */
 export function nextFor(s: AppState, date: ISODate, k: string, skip: number[]): number | null {
-  const x = postsOf(s.settings).find((p) => p.k === k) || postBy(s, k);
+  const x = postsOn(s.settings, date).find((p) => p.k === k) || postBy(s, k);
   if (!x) return null;
   const g = { ...(s.guards[date] || {}) };
   delete g[k];
   const work: AppState = { ...s, guards: { ...s.guards, [date]: g } };
   const people = dutyPool(s);
-  const fair = fairMap(s, people, date);
+  const fair = fairMap(s, people, date, planFor(s, date)); // the same order as the auto-fill (look-ahead)
   const idx = new Map<number, Set<ISODate>>();
   dutyIndexOf(work).forEach((v, id) => idx.set(id, v));
   const list = candidates(work, date, x, people, fair, idx, fixedIds(s));

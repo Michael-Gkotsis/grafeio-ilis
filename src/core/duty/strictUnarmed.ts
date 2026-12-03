@@ -10,13 +10,13 @@ import type { ISODate } from '../lib/dates';
 import { allBlocks, manOf } from './capability';
 import { armedLeft, armedNeeded } from './holdBack';
 import { personMap } from './indexes';
-import { postsOf } from './posts';
+import { postsOn } from './posts';
 import { dutyMin, statusesFrom } from './statuses';
 import type { Post } from '../model/duty';
 import { DEFAULT_STRICT_ORDER, type Rules } from '../model/dutyRules';
 import type { Person } from '../model/person';
 import type { Settings } from '../model/settings';
-import { blocksOf } from '../model/settingsAccess';
+import { blocksOf, rootOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import { live } from '../people/kinds';
 import { siIsUnarmed } from '../people/si';
@@ -34,14 +34,17 @@ export function isUnarmed(s: AppState, date: ISODate, pid: number): boolean {
   const p = personMap(s.people).get(pid);
   if (!p) return false;
   if (siIsUnarmed(p, blocks, s.settings.lists)) return true;
-  const armed = postsOf(s.settings).filter((x) => x.armed && x.kind !== 'ly');
+  const armed = postsOn(s.settings, date).filter((x) => x.armed && x.kind !== 'ly');
   const c = s.caps[pid] || {};
   const own = new Set(
     allBlocks(s.settings)
       .filter((b) => b.custom)
       .map((b) => b.id),
   );
-  return armed.length > 0 && armed.every((x) => !!manOf(c, x.block, x.kind, !!x.block && own.has(x.block)));
+  return (
+    armed.length > 0 &&
+    armed.every((x) => !!manOf(c, rootOf(s.settings, x.block), x.kind, !!x.block && own.has(x.block)))
+  );
 }
 
 /**
@@ -63,14 +66,24 @@ const tierOf = (x: Post, key: string): boolean => {
       x.rot != null &&
       (key === 'mid') === (x.rot === 1 || x.rot === 2)
     );
-  return key.startsWith('b:') && !x.armed && x.block === key.slice(2);
+  return key.startsWith('b:') && !x.armed && (x.of || x.block) === key.slice(2);
 };
 
-/** The tier of a post for a given order of keys (see `tierOf`). */
+/**
+ * The tier of a post for a given order of keys (see `tierOf`). An unarmed seat of an armed duty (main #431) that is
+ * not in the order comes first, like the unarmed duties.
+ */
 export function strictTier(x: Post, order: readonly string[] = DEFAULT_STRICT_ORDER): number {
   const i = order.findIndex((k) => tierOf(x, k));
-  return i < 0 ? order.length + 1 : i + 1;
+  return i < 0 ? (x.unarmed ? 1 : order.length + 1) : i + 1;
 }
+
+/**
+ * A σκοπιά that keeps the unarmed out under «Αυστηρά Άοπλοι»: a guard post with a weapon. An unarmed seat of a σκοπιά
+ * (main #431, `PostDef.unarmed`) does not keep them out.
+ * @see test/unarmed-seats.test.ts
+ */
+export const skBar = (x: Post): boolean => x.kind === 'sk' && !x.unarmed;
 
 /** The warning text of a σκοπιά where only the armed enter under «Αυστηρά Άοπλοι». */
 export const STRICT_SK = 'Αυστηρά Άοπλοι: σκοπιά μόνο ένοπλοι';
@@ -102,7 +115,7 @@ export function strictOrder(
   fixed: Set<number>,
   memo?: Map<string, number[]>,
 ): Person[] {
-  if (x.kind === 'sk') return list.filter((p) => !isUnarmed(s, date, p.id));
+  if (skBar(x)) return list.filter((p) => !isUnarmed(s, date, p.id));
   const tiers = strictKeys(s.rules);
   if (strictTier(x, tiers) > tiers.length) return list;
   const need = armedLeft(s, date, x.k);

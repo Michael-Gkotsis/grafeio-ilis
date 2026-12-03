@@ -26,7 +26,7 @@ import type { BlockDef, Post } from '../model/duty';
 import type { DutyFix } from '../model/records';
 import type { Rules } from '../model/dutyRules';
 import { dutyMin } from '../duty/statuses';
-import { postBy, postSpan, postsOf, slotSpans } from '../duty/posts';
+import { postBy, postSpan, postsOn, slotSpans } from '../duty/posts';
 import { upper } from '../lib/text';
 import { svcAbsent, svcColOk } from '../people/hkRows';
 
@@ -142,7 +142,7 @@ function stepsOf(s: ArmState, day: ISODate): Step[] {
     seen.set(q, n + 1);
     return n;
   };
-  const order = new Map(postsOf(s.settings).map((x, i) => [x.k, i] as const));
+  const order = new Map(postsOn(s.settings, day).map((x, i) => [x.k, i] as const));
   for (const k of Object.keys(g).sort((x, y) => (order.get(x) ?? 1e9) - (order.get(y) ?? 1e9))) {
     const x = postBy(s as AppState, k);
     if (!x?.armed || g[k] == null) continue;
@@ -158,7 +158,7 @@ function stepsOf(s: ArmState, day: ISODate): Step[] {
   }
   // a duty without a post (a bare «Σ» from Excel) in an armed kind: the whole cycle
   const kinds = new Map(
-    postsOf(s.settings)
+    postsOn(s.settings, day)
       .filter((x) => x.armed)
       .map((x) => [x.kind, x] as const),
   );

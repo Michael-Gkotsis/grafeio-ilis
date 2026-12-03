@@ -5,7 +5,7 @@
 // Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts.
 import type { ISODate } from '../../../../shared/dates';
 import { postTxt, type Person, type Settings } from '../../../../shared/domain';
-import { postsOf } from '../../../../shared/rules';
+import { postsOn } from '../../../../shared/rules';
 import { rkShort } from '../../../entities/person';
 import type { GuardBase } from './useGuardBase';
 
@@ -20,6 +20,7 @@ import type { GuardBase } from './useGuardBase';
  */
 export const swapText = (
   settings: Settings,
+  date: ISODate,
   pm: Map<number, Person>,
   a: string,
   c: string,
@@ -29,11 +30,11 @@ export const swapText = (
   'Ανταλλαγή: ' +
   rkShort(pm.get(pb)!) +
   ' σε ' +
-  postTxt(postsOf(settings).find((q) => q.k === a)!) +
+  postTxt(postsOn(settings, date).find((q) => q.k === a)!) +
   ', ' +
   rkShort(pm.get(pa)!) +
   ' σε ' +
-  postTxt(postsOf(settings).find((q) => q.k === c)!);
+  postTxt(postsOn(settings, date).find((q) => q.k === c)!);
 
 /**
  * «Αυτόματη συμπλήρωση»: fills the day (only from the rooms picked in «Θάλαμοι…», then forgets them) and says how many
@@ -54,7 +55,7 @@ export const autofillDay =
     const ns = await run({ t: 'autofill', date, ...fr.arg }, false);
     asked(ns); // «Μετρά για 1»: who got a 2nd duty on the day
     // biome-ignore lint/complexity/useOptionalChain: kept as it was: the same expression, not rewritten
-    const left = ns ? postsOf(ns.settings).filter((x) => !(ns.guards[date] || {})[x.k]).length : 0;
+    const left = ns ? postsOn(ns.settings, date).filter((x) => !(ns.guards[date] || {})[x.k]).length : 0;
     if (ns) {
       fr.reset();
       toast({

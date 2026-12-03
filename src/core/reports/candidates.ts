@@ -18,7 +18,7 @@ import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import type { Post } from '../model/duty';
 import { activePeople, personMap, seatMap } from '../duty/indexes';
-import { postBy, postsOf } from '../duty/posts';
+import { postBy, postsOn } from '../duty/posts';
 import { statusesOn } from '../duty/statuses';
 import { weaponMatch } from '../weapons/weaponInfo';
 import { movesAll } from '../weapons/weaponSheets';
@@ -98,7 +98,7 @@ export function candidates(
     const pm = seatMap(s); // and cadres in a post (Michael, 26/10)
     const blocks = pk.blocks?.length ? new Set(pk.blocks) : null;
     const g = s.guards[d] || {};
-    const posts = postsOf(s.settings);
+    const posts = postsOn(s.settings, d);
     const have = new Set(posts.map((x) => x.k));
     const out: DutyRow[] = [];
     for (const po of [

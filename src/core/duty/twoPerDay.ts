@@ -14,7 +14,7 @@ import type { Rules } from '../model/dutyRules';
 import { isUnit } from '../model/mode';
 import type { AppState } from '../model/state';
 import { rosterSameDay } from './cadreSeat';
-import { postsOn, twoSpans } from './posts';
+import { personPostsOn, twoSpans } from './posts';
 
 /** 'never' = hard block; 'last' = a 2nd duty only if nobody else; 'free' = whenever needed. */
 export type TwoMode = 'never' | 'last' | 'free';
@@ -41,7 +41,7 @@ export function secondDuty(s: AppState, date: ISODate, pid: number, k: string | 
   const rs = rosterSameDay(s, date, pid);
   if (rs) return rs;
   if (twoMode(s) === 'never') return null;
-  const o = postsOn(s, date, pid, k || undefined)[0];
+  const o = personPostsOn(s, date, pid, k || undefined)[0];
   return o ? '2η υπηρεσία σήμερα: ' + o.label + (o.hours ? ' ' + o.hours.replace(/ · /g, ', ') : '') : null;
 }
 

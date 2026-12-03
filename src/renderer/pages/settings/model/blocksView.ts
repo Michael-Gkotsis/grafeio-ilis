@@ -6,6 +6,7 @@
 // @decision Michael 20/10: a service is active or not; Michael 22/10: services per form (ΣΒΕΝ, ΣΠΕΝ, own forms from a
 //   list); Κ-Υ1: armed or unarmed.
 // Covering test: test/settings-blocks-view.test.ts.
+import { addDays, dmy, type ISODate } from '../../../../shared/dates';
 import { blockShape, phaseList, type BlockDef, type Phase, type Settings } from '../../../../shared/domain';
 
 /** The form the card shows: the picked one, or the first when the picked one was deleted. */
@@ -100,3 +101,29 @@ export const hideWhy = (settings: Settings, phase: Phase): string =>
     : phaseList(settings).length < 2
       ? 'Πρέπει να μείνει τουλάχιστον ένα έντυπο'
       : '';
+
+/** « · ισχύει από 01/01/2027 έως 31/01/2027» for a duty with «Πότε ισχύει» (main #433), else nothing. */
+export const datesText = (b: BlockDef): string =>
+  b.from || b.to
+    ? ' · ισχύει ' + (b.from ? 'από ' + dmy(b.from) : '') + (b.from && b.to ? ' ' : '') + (b.to ? 'έως ' + dmy(b.to) : '')
+    : '';
+
+/** The tooltip of «Νέα έκδοση από…». */
+export const VERSION_TIP =
+  'Αντίγραφο της υπηρεσίας με άλλες ρυθμίσεις από μια μέρα και μετά· η παλιά τελειώνει την προηγούμενη μέρα';
+
+/** The first day «Νέα έκδοση από…» offers: tomorrow, or the day after the duty's «Από» when that is later. */
+export const versionStart = (b: BlockDef, today: ISODate): ISODate => {
+  const min = addDays(today, 1);
+  return b.from && b.from >= min ? addDays(b.from, 1) : min;
+};
+
+/** Why «Δημιουργία» of a new version is off ('' = it is on): no day, not after today, out of the duty's days. */
+export function versionWhy(b: BlockDef, d: string, today: ISODate): string {
+  const min = addDays(today, 1);
+  if (!d) return 'Λείπει: Μέρα';
+  if (d < min) return 'Από αύριο και μετά';
+  if (b.from && d <= b.from) return 'Μετά την πρώτη μέρα της υπηρεσίας (' + dmy(b.from) + ')';
+  if (b.to && d > b.to) return 'Μέχρι την τελευταία μέρα της υπηρεσίας (' + dmy(b.to) + ')';
+  return '';
+}
