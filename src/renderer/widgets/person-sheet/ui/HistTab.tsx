@@ -9,7 +9,7 @@ import { hasTimes, timeNames, timesTxt } from '../../../../shared/hours';
 import { reqWhat } from '../../../../shared/hkaiText';
 import { badgeLbl, medNote } from '../../../../shared/ranks';
 import { awayNow } from '../../../../shared/rules';
-import { upper } from '../../../../shared/text';
+import { upperOrd } from '../../../../shared/text';
 import { HK } from '../../../../shared/unit';
 import { leaveStarted } from '../../../features/leave-end';
 import { Badge, Button } from '../../../shared/ui';
@@ -90,7 +90,7 @@ function requestItem(m: PersonSheetModel, r: PersonRequest) {
       <span className="num">
         {dow(r.date)} {dm(r.date)}
       </span>
-      αιτείται {upper(reqWhat(r, state.settings.lists))}
+      αιτείται {upperOrd(reqWhat(r, state.settings.lists))}
       {r.decision && (
         <>
           {' '}
