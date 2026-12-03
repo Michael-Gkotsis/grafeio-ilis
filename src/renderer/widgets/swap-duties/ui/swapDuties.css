@@ -1,5 +1,5 @@
 /*
- * «Τράμπα υπηρεσιών» dialog (main #436, Michael 1/12, 7b).
+ * «Ανταλλαγή υπηρεσιών» dialog (main #436, Michael 1/12, 7b).
  *
  * Purpose: the two cards (who had what, who takes what), the check list, the day/soldier choice and the reason field.
  * Does NOT: style the picked cell of the calendar (`.mg-pick` in legacy.css, next to the other `.mg-c` colours).

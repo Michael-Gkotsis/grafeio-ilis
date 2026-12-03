@@ -263,8 +263,10 @@ export type Command =
   | { t: 'hidePhase'; id: 'sven' | 'spen'; hide: boolean }
   | { t: 'autofillRange'; dates: ISODate[]; rooms?: number[] }
   | { t: 'fillMonth'; days: { date: ISODate; seats: Record<string, number> }[]; cadreList?: Cadre[]; warn?: string[] }
+  // «Ημερολόγιο μήνα» (main #438): the same soldier in the same seat on many days, one undo
+  | { t: 'assignDays'; pid: number; k: string; dates: ISODate[]; force?: string }
   | { t: 'swapPosts'; date: ISODate; a: string; b: string; force?: string }
-  // «Τράμπα υπηρεσιών» (main #436, Michael 1/12): two cells {pid, date, k?} (k = the seat; without k = empty cell). Two
+  // «Ανταλλαγή υπηρεσιών» (main #436, Michael 1/12): two cells {pid, date, k?} (k = the seat; without k = empty cell). Two
   // duties (same or another day) exchange; a duty + an empty cell of the SAME day passes to the other.
   // force = the reason when a rule breaks (as swapPosts); unlock = a past day was unlocked (as in the Θέσεις)
   | { t: 'swapDuties'; a: SwapCell; b: SwapCell; force?: string; unlock?: boolean }

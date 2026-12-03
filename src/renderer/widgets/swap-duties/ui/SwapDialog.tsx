@@ -1,6 +1,6 @@
-// The dialog of «Τράμπα υπηρεσιών» (main #436, Michael 1/12, 7b): who goes where, holidays/weekends, rules, and the reason.
+// The dialog of «Ανταλλαγή υπηρεσιών» (main #436, Michael 1/12, 7b): who goes where, holidays/weekends, rules, and the reason.
 // Purpose: `SwapDialog`: with `pick` the user chooses the day and the soldier (Θέσεις); the plan of `swapPlan`; the unlock of
-//   a past day and the reason; «Κάνε την τράμπα» calls `onSwap`.
+//   a past day and the reason; «Κάνε την ανταλλαγή» calls `onSwap`.
 // Does NOT: write (model/useSwapDuties.tsx runs the command) or decide what changes (core/duty/swapDuties.ts).
 // Owner layer: renderer/widgets/swap-duties. Why: ported from main #436 in the rewrite design (shared Dialog, Alert, Button).
 // Covering test: test/swap-duties-7b.test.ts.
@@ -85,12 +85,12 @@ export function SwapDialog({ a, first, pick, unlocked, onClose, onSwap }: SwapDi
         Άκυρο
       </Button>
       <Button data-autofocus="" disabled={!plan || !!plan.hard || !!grey || busy} why={grey} onClick={go}>
-        Κάνε την τράμπα
+        Κάνε την ανταλλαγή
       </Button>
     </>
   );
   return (
-    <Dialog title="Τράμπα υπηρεσιών" onClose={onClose} footer={footer}>
+    <Dialog title="Ανταλλαγή υπηρεσιών" onClose={onClose} footer={footer}>
       {pick && <SwapPick a={a} b={b} onPick={setB} />}
       {plan?.hard && (
         <Alert tone="bad">

@@ -40,16 +40,35 @@
         </button>
       </div>
       <button type="button" class="ui-chip" aria-pressed="false" data-tip="Άλλαξε υπηρεσίες ανάμεσα σε δύο στρατιώτες: πάτα μια υπηρεσία, μετά την άλλη">
-        Τράμπα υπηρεσιών
+        Ανταλλαγή υπηρεσιών
       </button>
       <span class="cal__gap">
       </span>
-      <button type="button" class="ui-btn ui-btn--outline" data-tip="Νέο Excel: ένα φύλλο ανά ουλαμό">
-        Βγάλε Excel
+      <span class="cal__acts">
+        <button type="button" class="ui-btn ui-btn--outline" data-tip="Νέο Excel: ένα φύλλο ανά ουλαμό">
+          Βγάλε Excel
+        </button>
+        <button type="button" class="ui-btn ui-btn--outline" data-tip="Άνοιγμα της εκτύπωσης (A4 οριζόντια)">
+          Εκτύπωση
+        </button>
+      </span>
+    </div>
+    <div class="cal-wbar" role="status">
+      <b>
+        ⚠ 11 προειδοποιήσεις τον μήνα
+      </b>
+      <span class="cal-wbar__ls">
+        ΔΟΚΙΜΙΟΣ 01, 07, 15/11 · ΘΕΩΡΗΤΙΚΟΣ 01/11 · ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ 08, 14/11 · ΠΙΘΑΝΟΣ 08, 14/11 · και 1 ακόμα
+      </span>
+      <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" data-tip="Πάει στο επόμενο κελί με ⚠">
+        Επόμενη ⚠
       </button>
-      <button type="button" class="ui-btn ui-btn--outline" data-tip="Άνοιγμα της εκτύπωσης (A4 οριζόντια)">
-        Εκτύπωση
-      </button>
+      <label class="check">
+        <input type="checkbox" class="ui-check" checked=""/>
+        <span>
+          Δείξε ⚠
+        </span>
+      </label>
     </div>
     <div class="mg">
       <div class="mg__scroll">
@@ -316,7 +335,7 @@
                   </span>
                 </button>
               </th>
-              <td data-i="0" class="mg-c is-we mg-duty">
+              <td data-i="0" data-tip="⚠ Έκανε αργία ΣΚ 07/11" class="mg-c is-we mg-duty mg-wr">
                 Θ4α
               </td>
               <td data-i="1" data-tip="Έξοδος" class="mg-c mg-out">
@@ -332,7 +351,7 @@
               </td>
               <td data-i="5" class="mg-c">
               </td>
-              <td data-i="6" class="mg-c is-we mg-duty">
+              <td data-i="6" data-tip="⚠ Έκανε αργία ΣΚ 01/11" class="mg-c is-we mg-duty mg-wr">
                 ΔΥ
               </td>
               <td data-i="7" data-tip="Έξοδος" class="mg-c is-we mg-out">
@@ -355,7 +374,7 @@
               </td>
               <td data-i="13" class="mg-c is-we">
               </td>
-              <td data-i="14" class="mg-c is-we mg-duty">
+              <td data-i="14" data-tip="⚠ Έκανε αργία ΣΚ 07/11" class="mg-c is-we mg-duty mg-wr">
                 ΔΥ
               </td>
               <td data-i="15" class="mg-c">
@@ -405,7 +424,7 @@
                   </span>
                 </button>
               </th>
-              <td data-i="0" class="mg-c is-we mg-duty">
+              <td data-i="0" data-tip="⚠ Έκανε αργία 28η Οκτωβρίου 28/10" class="mg-c is-we mg-duty mg-wr">
                 Θ1α
               </td>
               <td data-i="1" class="mg-c">
@@ -513,7 +532,7 @@
               <td data-i="6" data-tip="Έξοδος" class="mg-c is-we mg-out">
                 ΕΞ
               </td>
-              <td data-i="7" class="mg-c is-we mg-duty">
+              <td data-i="7" data-tip="⚠ Έκανε αργία ΣΚ 14/11" class="mg-c is-we mg-duty mg-wr">
                 ΛΥ
               </td>
               <td data-i="8" data-tip="Έξοδος" class="mg-c mg-out">
@@ -529,7 +548,7 @@
               </td>
               <td data-i="12" class="mg-c">
               </td>
-              <td data-i="13" class="mg-c is-we mg-duty">
+              <td data-i="13" data-tip="⚠ Έκανε αργία ΣΚ 08/11" class="mg-c is-we mg-duty mg-wr">
                 Θ4α
               </td>
               <td data-i="14" class="mg-c is-we">
@@ -603,7 +622,7 @@
               <td data-i="6" data-tip="Έξοδος" class="mg-c is-we mg-out">
                 ΕΞ
               </td>
-              <td data-i="7" class="mg-c is-we mg-duty">
+              <td data-i="7" data-tip="⚠ Έκανε αργία ΣΚ 14/11" class="mg-c is-we mg-duty mg-wr">
                 ΔΥ
               </td>
               <td data-i="8" class="mg-c">
@@ -618,7 +637,7 @@
               </td>
               <td data-i="12" class="mg-c">
               </td>
-              <td data-i="13" class="mg-c is-we mg-duty">
+              <td data-i="13" data-tip="⚠ Έκανε αργία ΣΚ 08/11" class="mg-c is-we mg-duty mg-wr">
                 Θ2α
               </td>
               <td data-i="14" class="mg-c is-we">
@@ -671,7 +690,7 @@
                   </span>
                 </button>
               </th>
-              <td data-i="0" class="mg-c is-we mg-duty">
+              <td data-i="0" data-tip="⚠ Έκανε αργία 28η Οκτωβρίου 28/10" class="mg-c is-we mg-duty mg-wr">
                 ΔΥ
               </td>
               <td data-i="1" data-tip="Έξοδος" class="mg-c mg-out">
@@ -687,7 +706,7 @@
               </td>
               <td data-i="5" class="mg-c">
               </td>
-              <td data-i="6" class="mg-c is-we mg-duty">
+              <td data-i="6" data-tip="⚠ Έκανε αργία ΣΚ 01/11" class="mg-c is-we mg-duty mg-wr">
                 Θ1α
               </td>
               <td data-i="7" data-tip="Έξοδος" class="mg-c is-we mg-out">
@@ -708,7 +727,7 @@
               </td>
               <td data-i="13" class="mg-c is-we">
               </td>
-              <td data-i="14" class="mg-c is-we mg-duty">
+              <td data-i="14" data-tip="⚠ Έκανε αργία ΣΚ 07/11" class="mg-c is-we mg-duty mg-wr">
                 Θ2α
               </td>
               <td data-i="15" class="mg-c">

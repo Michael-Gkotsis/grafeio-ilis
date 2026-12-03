@@ -1,5 +1,5 @@
 // biome-ignore-all format: ported from main #436 as it is (dense lines); the checks are the same
-// Τράμπα υπηρεσιών (7b): εντολή swapDuties και σχέδιο swapPlan (core/duty/swapDuties.ts)
+// Ανταλλαγή υπηρεσιών (7b): εντολή swapDuties και σχέδιο swapPlan (core/duty/swapDuties.ts)
 import { describe, expect, it } from 'vitest';
 import fs from 'fs';
 import os from 'os';
@@ -23,7 +23,7 @@ const base = (): AppState => {
 };
 const A = (k?: string) => ({ pid: 3, date: WED, ...(k ? { k } : {}) });
 
-describe('Τράμπα υπηρεσιών: περιπτώσεις', () => {
+describe('Ανταλλαγή υπηρεσιών: περιπτώσεις', () => {
   it('(α) ίδια μέρα: ανταλλάσσουν θέσεις', () => {
     const s = run(base(), { t: 'swapDuties', a: A('th1'), b: { pid: 5, date: WED, k: 'mg1' } });
     expect(s.guards[WED]).toEqual({ th1: 5, mg1: 3 });
@@ -51,10 +51,10 @@ describe('Τράμπα υπηρεσιών: περιπτώσεις', () => {
   });
 });
 
-describe('Τράμπα υπηρεσιών: κανόνες', () => {
+describe('Ανταλλαγή υπηρεσιών: κανόνες', () => {
   it('σπάει κανόνας (άδεια): θέλει αιτία· με force περνά και η αιτία μπαίνει στο ιστορικό', () => {
     const s = run(base(), { t: 'declare', cmd: { type: 'LEAVE', pids: [4], from: WED, to: WED } });
-    expect(() => run(s, { t: 'swapDuties', a: A('th1'), b: { pid: 4, date: SUN, k: 'th7' } })).toThrow(/Δεν γίνεται η τράμπα/);
+    expect(() => run(s, { t: 'swapDuties', a: A('th1'), b: { pid: 4, date: SUN, k: 'th7' } })).toThrow(/Δεν γίνεται η ανταλλαγή/);
     const r = exec(s, { t: 'swapDuties', a: A('th1'), b: { pid: 4, date: SUN, k: 'th7' }, force: 'εντολή λοχία' });
     expect(r.state.guards[WED].th1).toBe(4); expect(r.text).toMatch(/εντολή λοχία/);
   });
@@ -72,7 +72,7 @@ describe('Τράμπα υπηρεσιών: κανόνες', () => {
   it('Σ.Ι. ΑΟΠΛΟ σε ένοπλη θέση θέλει αιτία· ο στρατιώτης με Σ.Ι. Ι1 δεν έχει πρόβλημα', () => {
     const s0 = base(); const s: AppState = { ...s0, people: s0.people.map(p => (p.id === 4 ? { ...p, si: 'Ι3 ΑΟΠΛΟ' } : p)), settings: { ...s0.settings, blocks: s0.settings.blocks.map(b => (b.id === 'th' ? { ...b, armed: true } : b)) } };
     expect(guardUnavailable(s, WED, 4, 'th1')).toBeTruthy();
-    expect(() => run(s, { t: 'swapDuties', a: A('th1'), b: { pid: 4, date: SUN, k: 'th7' } })).toThrow(/Δεν γίνεται η τράμπα/);
+    expect(() => run(s, { t: 'swapDuties', a: A('th1'), b: { pid: 4, date: SUN, k: 'th7' } })).toThrow(/Δεν γίνεται η ανταλλαγή/);
     // με PostDef.unarmed η θέση είναι άοπλη: περνά
     const u = run(s, { t: 'editBlock', phase: 'sven', id: 'th', name: '', hrs: {}, unarmed: ['th1'] });
     expect(guardUnavailable(u, WED, 4, 'th1')).toBeNull();
@@ -94,7 +94,7 @@ describe('Τράμπα υπηρεσιών: κανόνες', () => {
 
 const addD = (d: string, n: number) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 
-describe('Τράμπα υπηρεσιών: μετρητές, «Μετρά για 1», αναίρεση', () => {
+describe('Ανταλλαγή υπηρεσιών: μετρητές, «Μετρά για 1», αναίρεση', () => {
   it('αργίες: ο ένας παίρνει Κυριακή (+1), ο άλλος τη χάνει (−1)', () => {
     expect(isHol(base().settings, SUN)).toBe(true); expect(isHol(base().settings, WED)).toBe(false);
     const s = base(); const pl = swapPlan(s, A('th1'), { pid: 4, date: SUN, k: 'th7' }, T);
@@ -124,7 +124,7 @@ describe('Τράμπα υπηρεσιών: μετρητές, «Μετρά για
   });
   it('μία αναίρεση γυρίζει ακριβώς την προηγούμενη κατάσταση (patch)', () => {
     const s = base(); const r = exec(s, { t: 'swapDuties', a: A('th1'), b: { pid: 4, date: SUN, k: 'th7' } });
-    expect(r.text).toMatch(/Τράμπα υπηρεσιών/); expect(r.text).toContain('02/12'); expect(r.text).toContain('06/12');
+    expect(r.text).toMatch(/Ανταλλαγή υπηρεσιών/); expect(r.text).toContain('02/12'); expect(r.text).toContain('06/12');
     for (const p of s.people.filter(x => [3, 4].includes(x.id))) expect(r.text).toContain(p.last);
     expect(r.state.guards).not.toEqual(s.guards); expect(s.guards[WED].th1).toBe(3);   // η αρχική κατάσταση δεν αλλάζει (καθαρή συνάρτηση)
     expect(r.state).toEqual({ ...s, guards: r.state.guards });   // αλλάζουν μόνο οι υπηρεσίες
@@ -147,7 +147,7 @@ describe('Τράμπα υπηρεσιών: μετρητές, «Μετρά για
 });
 
 // rewrite: the texts of the dialog (widgets/swap-duties/model/view.ts), main's words unchanged
-describe('Τράμπα υπηρεσιών: παράθυρο (rewrite)', () => {
+describe('Ανταλλαγή υπηρεσιών: παράθυρο (rewrite)', () => {
   it('γραμμές ελέγχου, κελί και γιατί είναι γκρι το κουμπί', () => {
     const s = base(); const who = (id: number) => 'P' + id;
     const pl = swapPlan(s, A('th1'), { pid: 4, date: SUN, k: 'th7' }, T);
