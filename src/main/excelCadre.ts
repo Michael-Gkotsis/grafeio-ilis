@@ -10,7 +10,7 @@ import type ExcelJS from 'exceljs';
 import { MONTHS, type ISODate } from '../shared/dates';
 import { leaveSheets } from '../shared/cadreBalance';
 import { planSheet } from '../shared/cadrePlan';
-import { upper } from '../shared/text';
+import { upperOrd } from '../shared/text';
 import type { AppState } from '../shared/domain';
 import { fileNameOf } from '../shared/fileNames';
 import { fitBook } from './xlsx';
@@ -149,7 +149,7 @@ export async function cadrePlanBook(s: AppState, ym: string, d: ISODate, filter 
   const W = PLAN_FIX + sh.days.length + 1;
   ws.mergeCells(1, 1, 1, W);
   const t = ws.getCell(1, 1);
-  t.value = upper(sh.title + ' · ' + s.settings.unitName);
+  t.value = upperOrd(sh.title + ' · ' + s.settings.unitName);
   t.font = look.FT.title;
   t.alignment = { horizontal: 'center' };
   planGrid(ws, sh, look, W);
@@ -157,7 +157,7 @@ export async function cadrePlanBook(s: AppState, ym: string, d: ISODate, filter 
   planColumns(ws, sh, look, W);
   ws.pageSetup.printTitlesRow = '3:3';
   return {
-    name: fileNameOf(s.settings, 'cadrePlan', { text: upper(MONTHS[+ym.slice(5, 7) - 1]) + ' ' + ym.slice(0, 4) }),
+    name: fileNameOf(s.settings, 'cadrePlan', { text: upperOrd(MONTHS[+ym.slice(5, 7) - 1]) + ' ' + ym.slice(0, 4) }),
     data: await fitBook(Buffer.from(await wb.xlsx.writeBuffer())),
     marks: [{ sheet: ws.name, key: 'main', head: [], date: [], title: ['A1'], foot: foot + 1, cols: W }],
   };

@@ -7,7 +7,7 @@
 // Why: the preview and the print show the same header as the .docx.
 //   @decision Michael 13/11: document headers with pictures.
 // Covering test: test/doc-head-docx.test.ts.
-import { upper } from '../lib/text';
+import { upperOrd } from '../lib/text';
 import type { DocHead, HeadItem } from '../model/docHead';
 import { zonesOf } from './headLayout';
 
@@ -32,10 +32,10 @@ const imgHtml = (v: HdHeadView, it: ImgItem, side: boolean, fs: number) => {
 };
 const textHtml = (v: HdHeadView, it: HeadItem) => {
   if (it.k === 'gap') return '<p style="margin:0;min-height:1.2em"></p>';
-  if (it.k === 'date') return `<p style="margin:0;font-weight:700;text-align:center">${esc(upper(v.date))}</p>`;
+  if (it.k === 'date') return `<p style="margin:0;font-weight:700;text-align:center">${esc(upperOrd(v.date))}</p>`;
   if (it.k !== 'text') return '';
   const style = `text-align:${AL[it.al || 'c']};font-size:${((it.sz ?? 12) / 12).toFixed(3)}em;${it.b ? 'font-weight:700;' : ''}${it.i ? 'font-style:italic;' : ''}${it.u ? 'text-decoration:underline;' : ''}`;
-  return `<p style="margin:0;min-height:1.2em;${style}">${esc(upper(it.t))}</p>`;
+  return `<p style="margin:0;min-height:1.2em;${style}">${esc(upperOrd(it.t))}</p>`;
 };
 const boxHtml = (v: HdHeadView, items: HeadItem[], w: number, fs: number) => {
   const side = items.filter((x): x is ImgItem => x.k === 'img' && !!x.side && !!x.id);

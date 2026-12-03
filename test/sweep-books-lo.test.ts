@@ -14,7 +14,7 @@ import { registry } from '../src/core/assets/assets';
 import { secondWeapons } from '../src/shared/weapons';
 import { autoFill } from '../src/shared/cadreDuty';
 import { assetBook, cadreDutyBook, cadreLeaveBook, cadrePlanBook, vehicleBook, weaponsBook } from '../src/main/excel';
-import { upper } from '../src/shared/text';
+import { upperOrd } from '../src/shared/text';
 import { fakeState } from './fixtures';
 
 const D = '2026-11-17';
@@ -248,7 +248,7 @@ describe('Τα νέα Excel της 17/11: ανοίγουν στο LibreOffice ί
           for (const [k, v] of a) {
             expect(b.get(k), x.what + ' ' + k).toBe(v);
             // capitals: every text the app wrote (numbers and dates aside); the disjunctive «Ή» keeps its accent
-            if (/[a-zα-ωά-ώ]/.test(v)) expect(v.replace(/ Ή /g, ' Η '), x.what + ' ' + k).toBe(upper(v));
+            if (/[a-zα-ωά-ώ]/.test(v)) expect(v.replace(/ Ή /g, ' Η '), x.what + ' ' + k).toBe(upperOrd(v));
           }
         }
         // the ΟΠΛΙΣΜΟΣ has a sheet ΑΠΟΝΤΑ with the two weapons; the register has ΘΕΣΗ «ΑΠΩΝ (…)» and ΑΠΟΝΤΑ in ΣΥΝΟΛΑ
