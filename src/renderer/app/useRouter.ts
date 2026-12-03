@@ -12,7 +12,9 @@ import { topicFor } from '../guideTopic';
 import type { ISODate } from '../../shared/dates';
 import { sameRoute, useRouteMemory } from './hooks';
 import { normalizeRoute } from './normalizeRoute';
-import { MENU_TAB } from './routes';
+import { firstShown, isShown } from '../shared/lib/shown';
+import type { Settings } from '../../core/model/settings';
+import { MENU_TAB, NAV_MAIN } from './routes';
 import type { Route, RouteParams, ScreenId } from './screenId';
 
 /** How many screens «Πίσω» can go back through. */
@@ -25,6 +27,10 @@ interface RouterDeps {
   closeAll: () => void;
   /** ISODate; a new day clears the remembered params. */
   today: ISODate;
+  /** `settings.hide` («Ρυθμίσεις › Οθόνες και καρτέλες»): a hidden screen does not open. */
+  settings: Pick<Settings, 'hide'>;
+  /** Called instead of opening a hidden screen (the shell shows a message that can show it again). */
+  onHidden: (view: ScreenId) => void;
 }
 
 /** Router state and actions. */
@@ -41,8 +47,12 @@ export interface RouterState {
 }
 
 /** Route state of the shell. See {@link RouterDeps}. */
-export function useRouter({ guard, closeAll, today }: RouterDeps): RouterState {
-  const [route, setRoute] = useState<Route>({ view: 'home', params: {} });
+export function useRouter({ guard, closeAll, today, settings, onHidden }: RouterDeps): RouterState {
+  // «Σήμερα», or the first shown screen when «Σήμερα» is hidden (main #421).
+  const [route, setRoute] = useState<Route>(() => ({ view: firstShown(settings, NAV_MAIN), params: {} }));
+  // The stable callbacks read the latest hidden list through this ref.
+  const hid = useRef({ settings, onHidden });
+  hid.current = { settings, onHidden };
   const memory = useRouteMemory(route, today);
   const [back, setBack] = useState<Route[]>([]);
   // The callbacks below are stable and read the latest route and back stack through this ref.
@@ -80,6 +90,10 @@ export function useRouter({ guard, closeAll, today }: RouterDeps): RouterState {
       const target = toParams ? normalizeRoute({ view: to, params: toParams }) : undefined;
       const view = target?.view ?? to;
       const params = target?.params;
+      if (!isShown(hid.current.settings, view)) {
+        hid.current.onHidden(view);
+        return;
+      }
       const r = cur.current.route;
       let base: RouteParams = view === r.view ? r.params : params ? {} : memory.current[view] || {};
       const tab = MENU_TAB[view];
@@ -89,9 +103,15 @@ export function useRouter({ guard, closeAll, today }: RouterDeps): RouterState {
     [moveTo],
   );
   const goBack = useCallback(() => {
+    // «Πίσω» skips screens hidden in the meantime (main #421).
     const b = cur.current.back;
-    if (!b.length) return;
-    moveTo(b[b.length - 1], false, () => setBack(b.slice(0, -1)));
+    let i = b.length - 1;
+    while (i >= 0 && !isShown(hid.current.settings, b[i].view)) i--;
+    if (i < 0) {
+      if (b.length) setBack([]);
+      return;
+    }
+    moveTo(b[i], false, () => setBack(b.slice(0, i)));
   }, [moveTo]);
   // Inside the guide you stay where you are.
   const help = useCallback(() => {

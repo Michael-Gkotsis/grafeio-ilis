@@ -11,6 +11,7 @@ import { addDays } from '../../shared/dates';
 import { norm } from '../../shared/text';
 import { HK } from '../../shared/unit';
 import { GUIDE_TITLES } from '../guideTopic';
+import { isShown, settingShown } from '../shared/lib/shown';
 import type { Nav } from './nav';
 import type { RouteParams, ScreenId } from './screenId';
 
@@ -22,6 +23,9 @@ export interface PaletteAction {
   k: string;
   /** Runs the command (the palette closes first). */
   fn: () => void;
+  /** The screen and tab it opens: hidden ones leave the list (Ρυθμίσεις › Οθόνες και καρτέλες, main #421). */
+  view?: ScreenId;
+  tab?: string;
 }
 
 /** What the actions need from the shell. */
@@ -38,9 +42,32 @@ export interface PaletteContext {
 
 const act = (t: string, k: string, fn: () => void): PaletteAction => ({ t, k, fn });
 
+/** The route param that holds the tab of each screen with tabs that can hide (shared/lib/shown.ts). */
+const TAB_PARAM: Partial<Record<ScreenId, string>> = {
+  people: 'ptab',
+  cadre: 'cview',
+  guard: 'gopen',
+  records: 'stTab',
+  weapons: 'wtab',
+  templates: 'tab',
+};
+
+/** A command that opens a screen; it remembers the screen and tab, so a hidden one can leave the list. */
+const toScreen =
+  (nav: Nav) =>
+  (t: string, k: string, view: ScreenId, params?: RouteParams): PaletteAction => {
+    const key = TAB_PARAM[view];
+    const tab = key ? params?.[key] : undefined;
+    return { ...act(t, k, () => nav.go(view, params)), view, tab: typeof tab === 'string' ? tab : undefined };
+  };
+
+/** A command stays when its screen, its tab and (for Settings) its section are shown. */
+const shownAction = (st: PaletteContext['state']['settings'], a: PaletteAction): boolean =>
+  !a.view || (isShown(st, a.view, a.tab) && (a.view !== 'templates' || !a.tab || settingShown(st, a.tab)));
+
 /** Everyday work: today's lists, declarations, notes, the guide. */
 function workActions({ nav, today, tomorrow }: PaletteContext): PaletteAction[] {
-  const to = (t: string, k: string, view: ScreenId, params?: RouteParams) => act(t, k, () => nav.go(view, params));
+  const to = toScreen(nav);
   return [
     to('Εξοδούχοι σήμερα', 'ΕΞΟΔΟΥΧΟΙ ΕΞΟΔΟΣ ΔΝ ΔΙΑΝΥΚΤΕΡΕΥΣΗ ΠΑΡΑΜΕΝΟΝΤΕΣ', 'outs', { outDate: today }),
     to('Υπηρεσίες αύριο', 'ΥΠΗΡΕΣΙΕΣ ΦΡΟΥΡΑ ΘΑΛΑΜΟΦΥΛΑΚΕΣ ΜΑΓΕΙΡΕΙΑ ΛΥ', 'guard', { guardDate: tomorrow }),
@@ -83,7 +110,7 @@ function workActions({ nav, today, tomorrow }: PaletteContext): PaletteAction[] 
 
 /** Forms, backups and the first Settings entries. */
 function outputActions({ nav, state, usb }: PaletteContext): PaletteAction[] {
-  const to = (t: string, k: string, view: ScreenId, params?: RouteParams) => act(t, k, () => nav.go(view, params));
+  const to = toScreen(nav);
   return [
     to(
       'Έντυπα (δικά σου Excel)',
@@ -93,6 +120,9 @@ function outputActions({ nav, state, usb }: PaletteContext): PaletteAction[] {
     ...(state.settings.reports || []).map((r) =>
       act('Βγάλε: ' + r.name, 'ΕΝΤΥΠΟ ΕΝΤΥΠΑ ΒΓΑΛΕ ' + norm(r.name), () => nav.go('reports', { repRun: r.id })),
     ),
+    to('Οθόνες και καρτέλες', 'ΟΘΟΝΕΣ ΚΑΡΤΕΛΕΣ ΚΡΥΨΕ ΚΡΥΦΕΣ ΜΕΝΟΥ ΑΠΟΚΡΥΨΗ ΕΜΦΑΝΙΣΗ ΑΝΟΙΞΕ ΟΛΕΣ', 'templates', {
+      tab: 'screens',
+    }),
     act('Αντίγραφο σε USB', 'ΑΝΤΙΓΡΑΦΟ USB BACKUP ΑΣΦΑΛΕΙΑ', () => usb()),
     to('Νέα ΕΣΣΟ / Επαναφορά ΕΣΣΟ', 'ΝΕΑ ΕΣΣΟ ΣΕΙΡΑ ΑΡΧΕΙΟ ΕΠΑΝΑΦΟΡΑ RESTORE', 'templates', { tab: 'esso' }),
     to('Επαναφορά από αντίγραφο', 'ΕΠΑΝΑΦΟΡΑ ΑΝΤΙΓΡΑΦΟ BACKUP', 'templates', { tab: 'backup' }),
@@ -113,7 +143,7 @@ function outputActions({ nav, state, usb }: PaletteContext): PaletteAction[] {
  * @decision UX M8, 22/10: all of them are searchable (before, typing «εκτ» found nothing).
  */
 function screenActions({ nav, tomorrow }: PaletteContext): PaletteAction[] {
-  const to = (t: string, k: string, view: ScreenId, params?: RouteParams) => act(t, k, () => nav.go(view, params));
+  const to = toScreen(nav);
   return [
     to('Σήμερα', 'ΣΗΜΕΡΑ ΑΡΧΙΚΗ ΑΠΟΝΤΕΣ ΛΗΓΟΥΝ ΓΥΡΙΖΟΥΝ', 'home'),
     to('Στρατιώτες', 'ΔΥΝΑΜΟΛΟΓΙΟ ΣΤΡΑΤΙΩΤΕΣ ΠΡΟΣΩΠΙΚΟ ΛΙΣΤΑ', 'people'),
@@ -165,7 +195,7 @@ function screenActions({ nav, tomorrow }: PaletteContext): PaletteAction[] {
 
 /** The Settings tabs, the legend and one entry per guide topic. */
 function settingsActions({ nav }: PaletteContext): PaletteAction[] {
-  const to = (t: string, k: string, view: ScreenId, params?: RouteParams) => act(t, k, () => nav.go(view, params));
+  const to = toScreen(nav);
   return [
     to('Ρυθμίσεις › Μονάδα και έντυπα', 'ΜΟΝΑΔΑ ΚΕΦΑΛΙΔΑ ΙΛΗ ΛΟΧΟΣ ΔΙΟΙΚΗΤΗΣ ΣΕΙΡΕΣ ' + HK(), 'templates', {
       tab: 'unit',
@@ -198,7 +228,7 @@ function settingsActions({ nav }: PaletteContext): PaletteAction[] {
 
 /** Weapons register, cadre duties and the newer Settings tabs (ported from main #368). */
 function moreActions({ nav }: PaletteContext): PaletteAction[] {
-  const to = (t: string, k: string, view: ScreenId, params?: RouteParams) => act(t, k, () => nav.go(view, params));
+  const to = toScreen(nav);
   return [
     to('Οπλισμός › Μητρώο οπλισμού και υλικού', 'ΜΗΤΡΩΟ ΜΗΤΡΩΟΥ ΟΠΛΙΣΜΟΥ ΥΛΙΚΟΥ ΥΛΙΚΟ ΣΥΝΤΗΡΗΣΗ ΧΡΕΩΣΗ ΟΠΛΑ', 'weapons', { wtab: 'mitroo' }),
     to('Οπλισμός › Υλικό', 'ΥΛΙΚΟ ΔΙΟΠΤΡΕΣ ΑΣΥΡΜΑΤΟΙ ΙΜΑΤΙΣΜΟΣ ΧΡΕΩΣΗ ΠΟΣΟΤΗΤΑ ΣΕΙΡΙΑΚΟΣ', 'weapons', { wtab: 'yliko' }),
@@ -242,5 +272,12 @@ function moreActions({ nav }: PaletteContext): PaletteAction[] {
  * @param ctx - navigation, state, dates and the USB copy
  */
 export function paletteActions(ctx: PaletteContext): PaletteAction[] {
-  return [...workActions(ctx), ...outputActions(ctx), ...screenActions(ctx), ...settingsActions(ctx), ...moreActions(ctx)];
+  // Commands that open a hidden screen or tab are left out (main #421).
+  return [
+    ...workActions(ctx),
+    ...outputActions(ctx),
+    ...screenActions(ctx),
+    ...settingsActions(ctx),
+    ...moreActions(ctx),
+  ].filter((a) => shownAction(ctx.state.settings, a));
 }

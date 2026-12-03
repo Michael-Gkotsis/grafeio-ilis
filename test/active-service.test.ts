@@ -93,8 +93,8 @@ describe('ενεργή / ανενεργή υπηρεσία', () => {
     expect(apply(sp, { t: 'editBlock', phase: 'spen', id: bp.id, name: bp.name, n: 1, hrs: {} }, ctx).state.guards).toBe(sp.guards);
   });
 
-  it('Λ/Υ και Δ/Υ μένουν πάντα ενεργοί· νέα υπηρεσία μπορεί να ξεκινά ανενεργή', () => {
-    expect(() => run(fakeState(5), { t: 'setBlock', phase: 'sven', id: 'ly', patch: { hidden: true } })).toThrow(/ενεργοί/);
+  it('Λ/Υ και Δ/Υ: όχι μαζί με το μπλοκ (αλλάζουν ένας-ένας, setLyPost, Michael 1/12)· νέα υπηρεσία μπορεί να ξεκινά ανενεργή', () => {
+    expect(() => run(fakeState(5), { t: 'setBlock', phase: 'sven', id: 'ly', patch: { hidden: true } })).toThrow(/ένας-ένας/);
     const s = run(fakeState(5), { t: 'addBlock', phase: 'sven', name: 'Πύλη', kind: 'other', armed: false, n: 1, hrs: '', off: true });
     const b = s.settings.blocks.find(x => x.name === 'Πύλη')!;
     expect(b.hidden).toBe(true);

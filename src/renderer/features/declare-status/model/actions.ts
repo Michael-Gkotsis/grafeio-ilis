@@ -9,6 +9,7 @@ import type { StatusPlan } from '../../../../core/duty/planChange';
 import { planStatusChanges } from '../../../../shared/rules';
 import { timeNames } from '../../../../shared/hours';
 import { rkShort } from '../../../entities/person';
+import { preProblem } from '../../../entities/status';
 import type { DeclareDerived } from './derive';
 import type { DeclareState } from './state';
 import type { StatusPick } from './statusPicks';
@@ -37,6 +38,11 @@ function whenError(s: DeclareState, v: DeclareDerived): string | null {
   }
   if (v.tOut == null || v.tBack == null) {
     return 'Η ώρα ' + (v.tOut == null ? tn.fromG : tn.toG) + ' δεν διαβάζεται. Γράψε π.χ. 14:00 ή άφησέ την κενή.';
+  }
+  if (v.preOn) {
+    if (v.tPre == null) return 'Η ώρα προαναχώρησης δεν διαβάζεται. Γράψε π.χ. 14:00 ή άφησέ την κενή.';
+    const bad = preProblem(cmd.preDate, cmd.from);
+    if (bad) return bad;
   }
   if (v.tOut && v.tBack && cmd.from === cmd.to && v.tBack <= v.tOut) {
     return 'Την ίδια μέρα η ' + tn.to + ' πρέπει να είναι μετά την ' + tn.from + '.';

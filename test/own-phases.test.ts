@@ -92,11 +92,12 @@ describe('δικά σου έντυπα υπηρεσιών', () => {
     expect(() => run(cur, { t: 'delPhase', id })).toThrow(/Ισχύει τώρα/);
     const used = run(run(cur, { t: 'autofill', date: D }), { t: 'setPhase', phase: 'sven' });
     expect(phaseDelWhy(used, id)).toBe('');
-    // δική του υπηρεσία που έγινε: μένει για το ιστορικό
+    // δική του υπηρεσία που έγινε (Michael, 1/12): διαγράφεται κι αυτό, μένει κρυμμένο για το ιστορικό (test/delete-service.test.ts)
     let s = run(cur, { t: 'addBlock', phase: id, name: 'Πύλη', kind: 'other', armed: false, n: 1, hrs: '' });
     const k = blocksOf(s.settings, id).find(b => b.name === 'Πύλη')!.posts[0].k;
     s = run({ ...s, guards: { [D]: { [k]: s.people[0].id } } }, { t: 'setPhase', phase: 'sven' });
-    expect(phaseDelWhy(s, id)).toMatch(/ιστορικό/);
+    expect(phaseDelWhy(s, id)).toBe('');
+    expect(run(s, { t: 'delPhase', id }).settings.phases![0].gone).toBeTruthy();
     s = { ...s, guards: {} };
     const gone = run(s, { t: 'delPhase', id });
     expect(gone.settings.phases).toEqual([]);

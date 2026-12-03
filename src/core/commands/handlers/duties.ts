@@ -1,6 +1,6 @@
 // Handlers: put people on duty posts, swap, auto-fill, clear a day, remove a duty log.
 //
-// Purpose: The handlers of `assign`, `swapPosts`, `autofillRange`, `autofill`, `clearDay`, `removeDutyLog`. Each one
+// Purpose: The handlers of `assign`, `swapPosts`, `autofillRange`, `fillMonth`, `autofill`, `clearDay`, `removeDutyLog`. Each one
 //   is the old `case` body of `run`, unchanged.
 // Does NOT: set the duty rules of a person (dutyRules.ts) or import duties from Excel (imports.ts).
 // Owner layer: core/commands (pure: no fs, no Electron, no React); imports core/model, core/duty and the other core
@@ -21,7 +21,7 @@ import { dutyBlock, lastResort, statusWarn } from '../../duty/leaveHours';
 import { swapCheck } from '../../duty/nextFor';
 import { fillDay } from '../../duty/autofill';
 import { fillSeats } from '../../cadre/dutyFill';
-import { postBy, postOf } from '../../duty/posts';
+import { postBy, postOf, postsOf } from '../../duty/posts';
 import { alreadyOn, ruleBlock } from '../../duty/dutyCheck';
 import { rosterSameDay } from '../../duty/cadreSeat';
 import { secondDuty, twoMode } from '../../duty/twoPerDay';
@@ -161,6 +161,50 @@ export function handleAutofillRange(s: AppState, c: CommandOf<'autofillRange'>, 
       (empty ? ', ' + empty + ' έμειναν κενές (κανείς δεν επιτρέπεται)' : '') +
       (warn.length ? '. Χωρίς άλλη επιλογή: ' + warn.join('· ') : ''),
     files: c.dates.map((d) => 'Υπηρεσίες ' + dm(d)).concat('Έλεγχος υπηρεσιών'),
+  };
+}
+/**
+ * Handler of the command `fillMonth` («Συμπλήρωση μήνα…», main #427): the screen filled the days one by one
+ * (core/cadre/monthFill.ts) and sends the result at once, for one undo. Only empty seats of today and later days are
+ * written; a seat that has a person now keeps it.
+ */
+export function handleFillMonth(s: AppState, c: CommandOf<'fillMonth'>, ctx: Ctx): Result {
+  if (!c.days.length) throw new Error('Δεν υπάρχει τίποτα να συμπληρωθεί');
+  const guards = { ...s.guards };
+  let n = 0;
+  const used: string[] = [];
+  for (const x of [...c.days].sort((a, b) => (a.date < b.date ? -1 : 1))) {
+    if (x.date < ctx.today) continue;
+    const g = { ...(guards[x.date] || {}) };
+    let k0 = 0;
+    for (const k in x.seats) {
+      const pid = x.seats[k];
+      if (!g[k] && Number.isInteger(pid) && postBy(s, k)) {
+        g[k] = pid;
+        k0++;
+      }
+    }
+    if (k0) {
+      guards[x.date] = g;
+      n += k0;
+      used.push(x.date);
+    }
+  }
+  if (!n) throw new Error('Οι θέσεις δεν είναι πια κενές');
+  const empty = used.reduce((a, d) => a + postsOf(s.settings).filter((x) => !guards[d][x.k]).length, 0);
+  return {
+    state: { ...s, guards, ...(c.cadreList ? { cadreList: c.cadreList } : {}) },
+    text:
+      'Υπηρεσίες ' +
+      range(used[0], used[used.length - 1]) +
+      ': συμπλήρωση μήνα, ' +
+      n +
+      ' θέσεις σε ' +
+      used.length +
+      (used.length === 1 ? ' μέρα' : ' μέρες') +
+      (empty ? ', ' + empty + ' έμειναν κενές (κανείς δεν επιτρέπεται)' : '') +
+      (c.warn?.length ? '. Χωρίς άλλη επιλογή: ' + c.warn.join('· ') : ''),
+    files: used.map((d) => 'Υπηρεσίες ' + dm(d)).concat('Έλεγχος υπηρεσιών'),
   };
 }
 /** Handler of the command `autofill`. */

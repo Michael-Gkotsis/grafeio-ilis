@@ -15,7 +15,7 @@ import type { UserLists } from './lists';
 import type { AdikGroup } from './status';
 import type { Report, RepTpl } from './reportTypes';
 import { DEFAULT_BLOCKS, DEFAULT_BLOCKS_SPEN } from './defaultBlocks';
-import type { BlockDef, Phase, PhaseDef } from './duty';
+import type { BasePhase, BlockDef, Phase, PhaseDef } from './duty';
 import type { HkaiSettings } from './hkaiSettings';
 import type { RoomSettings } from './rooms';
 import type { XlLook } from './xlLook';
@@ -44,6 +44,7 @@ export interface Settings {
   assets?: Partial<AssetCfg>; // register of weapons, material and vehicles: categories, place words, warning days; missing = defaults of core/assets/assets.ts
   cadreDuty?: Partial<CadreDutyCfg>; // duties of the cadre: groups, services, limits (Settings › Υπηρεσίες στελεχών); missing = defaults of core/cadre/duty.ts
   cadreLeave?: Partial<CadreLeaveCfg>; // cadre leave and exemptions (Settings › Μονάδα και έντυπα); missing = defaults of core/cadre/balance.ts
+  checkCols?: { onlyUsed?: boolean; forms?: 'active' | 'all' }; // «Έλεγχος υπηρεσιών»: «Μόνο όσες έχουν υπηρεσίες τον μήνα» and «Έντυπο» for the duty columns (list, grid, Excel); missing = as before (core/duty/checkCols.ts)
   fileNames?: FileNames; // file names: name, separator and date format (fileNames.ts)
   unit: [string, string, string]; // header of 3 lines
   unitName: string; // e.g. 4ης ΙΛΗΣ
@@ -53,6 +54,8 @@ export interface Settings {
   clockFix?: number; // clock correction in minutes (−720..720), 0 = none
   blocks: BlockDef[]; // ΣΒΕΝ
   blocksSpen: BlockDef[]; // ΣΠΕΝ
+  // ΣΒΕΝ/ΣΠΕΝ hidden from the lists (Michael 1/12): they stay as the base of the own forms; missing = none
+  phasesOff?: BasePhase[];
   phases?: PhaseDef[]; // the user's own duty forms (at first a copy of ΣΒΕΝ or ΣΠΕΝ)
   phase: Phase; // which duty form is in force now
   // holidays the user added (the official ones come by themselves every year, rules.ts)
@@ -83,6 +86,10 @@ export interface Settings {
   // the first day the version with approval for all requests opened: older unanswered requests got old
   // (markOldRequests)
   reqFrom?: ISODate;
+  // hidden screens and tabs («weapons», «guard.who»; Ρυθμίσεις › Οθόνες και καρτέλες, renderer/shared/lib/shown.ts):
+  // what is missing shows, unknown ids are ignored; view only, main never reads it. A list saved by main #421 has
+  // main's ids (no leading «@2»)
+  hide?: string[];
   baselineReviewed?: boolean; // the check of the «προηγούμενες υπηρεσίες» after the upgrade (post codes) is done
   lists?: UserLists; // what the user added or hid in the lists (ranks, Ο/Σ); the base ones are in ranks.ts
   hkai?: HkaiSettings; // «ΗΚΑΙ»: sections the unit does not use, vehicles, «Προβλέπονται»

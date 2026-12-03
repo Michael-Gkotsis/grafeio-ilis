@@ -7,13 +7,15 @@
 import type { ChangeEvent } from 'react';
 import { dm, dow } from '../../../../shared/dates';
 import { TYPES, fullName, type Status } from '../../../../shared/domain';
-import { hasTimes, timesTxt } from '../../../../shared/hours';
+import { hasTimes, lvStart } from '../../../../shared/hours';
 import { badgeLbl } from '../../../../shared/ranks';
 import { HK } from '../../../../shared/unit';
 import { RkName } from '../../../entities/person';
+import { leaveTimesTxt, preText } from '../../../entities/status';
 import { StatusFixDialog } from '../../../features/fix-status';
 import { LeaveEndDialog, LeaveTimesDialog, leaveStarted } from '../../../features/leave-end';
 import { Badge, Button, PageHeader, Segmented } from '../../../shared/ui';
+import { isShown } from '../../../shared/lib/shown';
 import { useLeaves, type LeavesModel } from '../model/useLeaves';
 import { whenTxt } from '../model/leaveView';
 
@@ -22,7 +24,8 @@ function leaveItem(m: LeavesModel, s: Status) {
   const { state, today, nav, pm, view, away, setTimes, setFix, setEnd } = m;
   const t = TYPES[s.type];
   const p = pm.get(s.pid)!;
-  const tt = timesTxt(s);
+  const tt = leaveTimesTxt(s);
+  const pre = preText(s);
   return (
     <li key={s.id}>
       <div>
@@ -33,7 +36,8 @@ function leaveItem(m: LeavesModel, s: Status) {
           {badgeLbl(s, state.settings.lists)}
         </Badge>
         <small>
-          {dow(s.from)} {dm(s.from)} – {s.open ? '…' : dow(s.to) + ' ' + dm(s.to)} · {whenTxt(s, today, away)}
+          {dow(lvStart(s))} {dm(lvStart(s))} – {s.open ? '…' : dow(s.to) + ' ' + dm(s.to)}
+          {pre ? ' · ' + pre : ''} · {whenTxt(s, today, away)}
           {tt ? ' · ' + tt : ''}
           {s.dest ? ' · → ' + s.dest : ''}
           {s.req ? ' · από αίτηση' : ''}
@@ -90,16 +94,20 @@ function leaveItem(m: LeavesModel, s: Status) {
 
 /** Page header, «Τώρα / Έληξαν» switch and the search box. */
 function leavesHead(m: LeavesModel) {
-  const { nav, view, nNow, nSoon, q, setQ, dq, list } = m;
+  const { state, nav, view, nNow, nSoon, q, setQ, dq, list } = m;
   return (
     <>
-      <PageHeader level={2}
+      <PageHeader
+        level={2}
         title="Άδειες"
         sub={'Κανονικές, τιμητικές και αναρρωτικές· γράφονται στην ' + HK() + ' και στη Δύναμη.'}
       >
-        <Button variant="outline" onClick={() => nav.go('records', { stTab: 'req' })}>
-          Αιτήσεις
-        </Button>
+        {/* the tab «Αιτήσεις» may be hidden (Ρυθμίσεις › Οθόνες και καρτέλες) */}
+        {isShown(state.settings, 'records', 'req') && (
+          <Button variant="outline" onClick={() => nav.go('records', { stTab: 'req' })}>
+            Αιτήσεις
+          </Button>
+        )}
         <Button onClick={() => nav.declare({ cat: 'abs' })}>+ Άδεια</Button>
       </PageHeader>
       <div style={{ marginBottom: '12px' }}>
