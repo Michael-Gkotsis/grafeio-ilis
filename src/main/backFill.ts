@@ -23,7 +23,7 @@ import { rankTxt } from '../shared/ranks';
 import { hkOffText } from '../shared/cadre';
 import { hkaiVeh, vehHkai, vehRowOf, vehicleRows } from '../core/assets/vehicles';
 import { assetCfgOf, catOf } from '../core/assets/assets';
-import { upper } from '../shared/text';
+import { upper, upperKey } from '../shared/text';
 import { SEC_NAME, continuationOf, dateIn, formatOf, frontTexts, numLabel, pickBack, slotsOfContinuation, wrapText, type BackForm, type BackFormat, type BackSection, type SecId, type Slot } from '../core/excel-in/backForm';
 import { sigsCustom, sigsFor, sigsSaved, type Sig } from '../shared/sigs';
 
@@ -225,7 +225,7 @@ function vehTable(run: Run, sheets: SheetModel[], s: AppState, d: ISODate, f: Fo
   const labels: { r: number; t: string }[] = []; let total: number | null = null;
   for (let r = tc.r; r < tc.r + 12; r++) {
     const t = String(f.rows[r - 1]?.[tc.c - 1] ?? '').replace(/\s+/g, ' ').trim(); if (!t) break;
-    if (/^ΣΥΝΟΛ/.test(upper(t))) { total = r; break; } labels.push({ r, t });
+    if (/^ΣΥΝΟΛ/.test(upperKey(t))) { total = r; break; } labels.push({ r, t });
   }
   if (labels.length < 2) return false;
   if (!s.settings.hkai?.vehReg) { warnings.push('Ο πίνακας οχημάτων του εντύπου έχει γραμμή ανά είδος («' + labels.map(x => x.t).join('», «') + '»): γεμίζει μόνο με «Από το μητρώο οχημάτων» (Ρυθμίσεις της ΗΚΑΙ)· δεν γράφτηκε'); return true; }

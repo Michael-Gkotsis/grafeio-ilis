@@ -20,7 +20,7 @@ import type { Cadre, CadreAbs, CadreNoDuty } from '../model/cadreRecord';
 import { holOf } from '../duty/holidays';
 import { orderedCadre } from './cadre';
 import { leaveCfgOf, quotaBalances, usesQuota, type QuotaBal } from './balance';
-import { upper } from '../lib/text';
+import { upper, upperKey } from '../lib/text';
 
 // ---- κωδικοί και χρώματα ----
 // οικογένεια: ΚΑ (μπλε), ΑΜΔ (πράσινο), άλλο είδος άδειας με υπόλοιπο (τιρκουάζ), απαλλαγή (πορτοκαλί), οτιδήποτε άλλο (ουδέτερο)
@@ -56,12 +56,12 @@ const SHORT: Record<string, string> = {
 // The code you chose for a status (`lists.planCodes`); empty = the default one
 export const PLAN_CODE_MAX = 6;
 export const planCodeSet = (lists: Settings['lists'], id: string): string =>
-  upper(String(lists?.planCodes?.[id] || ''))
+  upperKey(String(lists?.planCodes?.[id] || ''))
     .replace(/\s+/g, '')
     .slice(0, PLAN_CODE_MAX);
 // σύντομη μορφή δικού σου ονόματος: μία λέξη → τα 3 πρώτα γράμματα, περισσότερες → τα αρχικά (ως 3)
 export function shortOf(name: string): string {
-  const w = upper(name)
+  const w = upperKey(name)
     .replace(/[^A-ZΑ-Ω0-9\s]/g, ' ')
     .split(/\s+/)
     .filter(Boolean);

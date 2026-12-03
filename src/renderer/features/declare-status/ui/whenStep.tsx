@@ -6,7 +6,7 @@
 import { dm, dow, daysBetween } from '../../../../shared/dates';
 import { punLbl } from '../../../../shared/punish';
 import { KOL_COLS, KOL_NO_COL } from '../../../../shared/domain';
-import { OWN_COL_TAG, hkColsOf } from '../../../../shared/ranks';
+import { OWN_COL_TAG, hkColsOf, statusLbl } from '../../../../shared/ranks';
 import { canOpen } from '../../../../shared/rules';
 import { timeNames } from '../../../../shared/hours';
 import { destNote } from '../../../../shared/hkaiText';
@@ -14,7 +14,7 @@ import { HK } from '../../../../shared/unit';
 import { Alert, Button, Combo, DateField, DateRangeField, Dialog, Select, TimeField } from '../../../shared/ui';
 import { timesHelp } from '../../../shared/lib/timesHelp';
 import type { ChangeEvent } from 'react';
-import { PreField, PreTimeSlot, type PrePatch } from '../../../entities/status';
+import { OverlapPick, PreField, PreTimeSlot, newOldOpts, type PrePatch } from '../../../entities/status';
 import type { Declare } from '../model/useDeclare';
 import type { StepChrome } from './chrome';
 
@@ -266,6 +266,24 @@ function kolFields(d: Declare) {
   );
 }
 
+/** Leave overlap (Michael 28/11): after the warning, which leave the grids show on the overlapping days. */
+function overlapAsk(d: Declare) {
+  const { ack, ovAsk, ovRange, topNew, setTopNew, full, state } = d;
+  if (!ack || !ovAsk.length) return null;
+  const lists = state.settings.lists;
+  return (
+    <OverlapPick
+      range={ovRange}
+      value={topNew ? 'new' : 'old'}
+      onChange={(k: string) => setTopNew(k === 'new')}
+      opts={newOldOpts(
+        statusLbl(full, lists),
+        ovAsk.map((o) => statusLbl(o.status, lists)),
+      )}
+    />
+  );
+}
+
 /** Step 3: from when to when, times, direction, penalty and ΣΤΕΠ fields, and the remark. */
 export function whenStep(d: Declare, chrome: StepChrome) {
   const { statusFirst, setStep, ack, cmd, err, setErr, set, isPun, isKol, onClose, next } = d;
@@ -315,6 +333,7 @@ export function whenStep(d: Declare, chrome: StepChrome) {
           <span>{errNode}</span>
         </Alert>
       )}
+      {overlapAsk(d)}
     </Dialog>
   );
 }

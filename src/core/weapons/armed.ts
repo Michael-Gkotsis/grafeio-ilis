@@ -68,7 +68,7 @@ export interface ArmRow {
   who: number; // who does the number (holds the weapon on the row)
   owner: number; // whose weapon comes out (differs from `who` only in «of the post»)
   label: string; // «Σκοπός 3ης σκοπιάς (α)»
-  reason: string; // «ΥΠΗΡΕΣΙΑ ΣΚΟΠΟΣ 3ΗΣ ΣΚΟΠΙΑΣ (Α)»
+  reason: string; // «ΥΠΗΡΕΣΙΑ ΣΚΟΠΟΣ 3ης ΣΚΟΠΙΑΣ (Α)»
   from: number;
   to: number;
   out: number;

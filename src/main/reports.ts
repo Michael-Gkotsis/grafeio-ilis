@@ -440,7 +440,7 @@ export async function fillReport(
   const name = repFileName(r, d, s.settings);
   return {
     name,
-    data: await wb.save(),
+    data: await wb.save({ lowerOrd: true }),
     warnings: [...new Set(warnings)],
     sheets: names,
     groups: split ? groups.map(({ key, label, short }) => ({ key, label, short })) : [],
@@ -1436,7 +1436,7 @@ export async function buildTemplate(
   if (!more.length && !nop && !besideMain) wb.setPrintTitles(sheet, main.head, main.head);
   // οι ετικέτες μένουν μέσα στο αρχείο: αν το ανοίξεις στο Excel και το αλλάξεις, η εφαρμογή τις ξαναβρίσκει
   return {
-    data: await wb.save(),
+    data: await wb.save({ lowerOrd: true }),
     sheet,
     head: main.head,
     cols: main.cols,

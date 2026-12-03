@@ -37,7 +37,10 @@ All user-facing texts (screens, Excel, Word, guide) are Greek. Code, identifiers
 2. Everything the app writes into Excel is in CAPITALS. Dates are shown dd/mm/yyyy. Seat codes are exact (e.g. `Θ1α`).
    One exception (Michael, 26/11): an ordinal keeps a lowercase ending: «1ο», «2η», «3ος», not «1Ο». The Excel and Word writers
    call `upperOrd` (`src/core/lib/text.ts`): a number stuck to ο/η/ος/ου/ης/οι/ες/ων, with no letter or digit around it.
-   The same on screens (Michael, 3/12): free text shown in capitals uses `upperOrd` or `lowerOrd(text.toUpperCase())`, never a bare `toUpperCase()`.
+   The same on screens (Michael, 3/12): free text shown in capitals uses `upper` (= `upperOrd`) or `capsOrd` (keeps accents, like `toUpperCase`),
+   never a bare `toUpperCase()`. `upperKey` is plain capitals for keys and for reading other files: never use `upper` there.
+   Text that comes from a form (e.g. «2Η ΕΠΧΙΑ») gets the same ending when an output copy is saved: `wb.save({ lowerOrd: true })`
+   (`src/main/shared/excel/xlsx/lowerOrdText.ts`). Never use it for a file of the user that the app writes in place (sources, `placeSheets`).
    Text that CSS shows in capitals (`text-transform: uppercase`) and may hold an ordinal is drawn with `<Caps text=…/>` (`renderer/shared/ui/Caps.tsx`).
 3. **Frozen data contracts** (users upgrade in place; breaking one loses data or settings):
    - `data/ilh.db`: tables, `SCHEMA_VERSION`, `KV_KEYS`/`KV_ENTRIES` (`src/main/shared/db/schema.ts`, `kv.ts`) and the
@@ -109,12 +112,28 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
 - Weapons file of another unit («Αρχείο οπλισμού μονάδας…» in the Μητρώο; read only): `core/excel-in/weaponUnit*.ts` (read, resolve, plan),
   command `importWeapons` in `core/commands/handlers/assetsImport.ts`, the new categories / types / place words of a «Δημιουργία» in
   `handlers/adaptAssets.ts`; main reads the file in `main/features/sources/ipc.ts` (`wpn:pick`); dialog `renderer/features/weapon-map`.
+- Leave overlap («Επικάλυψη αδειών», Michael 28/11): `Status.top` decides which absence the grids show (`core/duty/statuses.ts`
+  `statusesOn`); `core/statuses/overlap.ts` (`overlapsOf`, `nextTop`, `isAbsence`), command `setLeaveTop` (`declare` and `decideRequest`
+  take `top`); the question is `OverlapPick` in `renderer/entities/status`; the boxes above «Άδειες» are
+  `renderer/widgets/status-lists/ui/OverlapBox.tsx` (CSS through `renderer/widgets/widgets.css`).
 - «Μετρά για 1» (a person with 2+ duties on one day counts 1 when the user says so; state.dutyOnce, kv «dutyOnce»): keys and
   counting `core/duty/dutyOnce.ts`, whom to ask `core/cadre/dutyOnceAsk.ts`, dialog and 1/2 switch `renderer/features/duty-once`.
   The «Έλεγχος υπηρεσιών» Excel is `main/excelCheck.ts`; its rows (and the screen grid's) come from `core/cadre/checkRoster.ts`.
+  The cell of a day (duty, else the reason of the absence) is `core/duty/dayCell.ts`; which duty columns show (settings.checkCols:
+  «Μόνο όσες έχουν υπηρεσίες», «Έντυπο») is `core/duty/checkCols.ts`; both serve the screen and the Excel.
 - «Διαγραφή…» of a soldier or a cadre member (main #429; commands `deletePerson`, `deleteCadre`): pure in `core/people/personDelete.ts`
   (duties up to today keep the name; the record moves to `state.gone`, kv «gone», so the number is never given again and
   `seatMap` still has the name; NOT «Εκτός δύναμης»); handlers `core/commands/handlers/personDelete.ts`; dialog `renderer/features/person-delete`.
+- «Υπηρεσίες του μήνα με το χέρι» (the user writes the TOTAL of a month per duty; state.dutyHand, kv «dutyHand»; never in an Excel
+  or Word): the extra over what the app has with a date is `core/duty/dutyHand.ts` (added in `dutyStats.withHand`, `fairness.addHand`,
+  `dutyIndex.monthDuties`), the command `setDutyHand` in `core/commands/handlers/dutyHand.ts`, the grid `pages/guard/ui/DutyHandDialog.tsx`
+  + `HandRow.tsx` with its rules in `pages/guard/model/handView.ts`.
+- «Οθόνες και καρτέλες» (main #421; hide screens and tabs, only the view): the rules in `renderer/shared/lib/shown.ts` (`SCREEN_TABLE`; menus,
+  tabs, Ctrl+K, «Σήμερα» and the settings search read `isShown` / `shownTabs` / `pickTab`); `settings.hide` keeps main's list working
+  through `fromMain` and the rewrite saves it with the marker `@2`; section `renderer/pages/settings/ui/screens/`; the message on a hidden
+  screen is `renderer/app/useHiddenScreen.ts`.
+- «Συμπλήρωση μήνα…» (Υπηρεσίες › Θέσεις: fill many days one at a time, «Σταμάτα», one command `fillMonth` = one undo): the days
+  and the step `core/cadre/monthFill.ts` (it fills cadre seats too, so not in core/duty), the dialog `pages/guard/ui/MonthFillDialog.tsx`.
 - Enforced by `test/architecture.test.ts`: imports only go downwards in that renderer order; no slice-to-slice
   import within a layer; import a slice only through its `index.ts`; renderer never imports main; core and shared
   stay free of Node, Electron, React and htm; no new import cycle.

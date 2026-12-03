@@ -19,7 +19,7 @@ import { hkRowList } from '../shared/ranks';
 import { Evaluator, UNSUPPORTED } from '../core/excel-in/sheetEval';
 import { Workbook } from './xlsx';
 import { pickBack, SEC_NAME } from '../core/excel-in/backForm';
-import { upper } from '../shared/text';
+import { upperKey as upper } from '../shared/text'; // reads other units' forms: capitals only, for comparing
 import type { Sig } from '../shared/sigs';
 import { activePeople } from '../shared/rules';
 import type { AppState } from '../shared/domain';

@@ -119,6 +119,8 @@ export interface CmdParts {
   preOn: boolean;
   /** Normalised early-departure time (`''` = none). */
   tPre: string | null;
+  /** Leave overlap: the new leave shows in the grids where it overlaps another (Michael 28/11). */
+  top: boolean;
 }
 
 /** The command of the draft: only the fields that belong to the type, the rest `undefined`. */
@@ -142,6 +144,7 @@ export function statusCmdOf(draft: DeclareDraft, x: CmdParts): StatusCmd {
     ...early,
     unlockPast: x.unlock || undefined,
     force: x.ack || undefined,
+    top: x.top || undefined,
     minus: (isKol && cmd.minus) || undefined,
     hkCol: isKol && cmd.minus ? cmd.hkCol : undefined,
     noOut: (isKol && cmd.noOut) || undefined,

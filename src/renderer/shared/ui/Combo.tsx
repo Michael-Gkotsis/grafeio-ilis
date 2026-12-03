@@ -15,6 +15,7 @@ import {
 import { createPortal } from 'react-dom';
 import { normGreek } from '../../../shared/text';
 import { cx } from '../lib/cx';
+import { Caps } from './Caps';
 import { matches, nextId, valueEvent, type ValueEvent } from './dropdown';
 import { useFloat, type FloatPos } from './useFloat';
 
@@ -70,7 +71,7 @@ function popup({ vis, lid, v, act, pos, setAct, set }: PopupInput) {
           <Fragment key={i}>
             {o.group && o.group !== vis[i - 1]?.group && (
               <li className="ui-dd__grp" role="presentation">
-                {o.group}
+                <Caps text={o.group} />
               </li>
             )}
             {/* biome-ignore lint/a11y/useFocusableInteractive: options use aria-activedescendant (frozen DOM) */}

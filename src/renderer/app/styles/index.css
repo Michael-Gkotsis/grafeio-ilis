@@ -36,6 +36,7 @@
 @import url("../../shared/ui/ui.css") layer(shared-ui);
 @import url("../../entities/entities.css") layer(entities);
 @import url("../../features/features.css") layer(features);
+@import url("../../widgets/widgets.css") layer(widgets);
 @import url("../../pages/pages.css") layer(pages);
 @import url("./shell.css") layer(legacy);
 @import url("./shell-nav.css") layer(legacy);

@@ -12,7 +12,7 @@ import { Grid, cellRef, valueText, type SheetModel } from '../shared/sheetModel'
 import { phraseKey, type Lexicon } from '../shared/lexicon';
 import type { FrontMap } from '../core/excel-in/hkRules';
 import type { HkWho } from '../shared/rules';
-import { upper } from '../shared/text';
+import { upperKey as upper } from '../shared/text'; // reads other units' forms: capitals only, for comparing
 
 export interface BoxInfo { ref: string; text: string; keys: string[]; how: 'col' | 'word' | 'first' | 'none'; slots: number; people: number; cleared: number }
 const MAX_SLOTS = 15;

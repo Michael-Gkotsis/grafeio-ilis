@@ -175,7 +175,7 @@ export async function genBackMock(
   const unit = s.settings.unitName;
   const kindWord = flags.lochos ? 'ΛΟΧΟΥ' : 'ΙΛΗΣ';
   // title (row 1, above the table: the mock's table starts at row ≥ 3)
-  const upU = unit.toUpperCase();
+  const upU = upper(unit);
   const slash2 = d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(2, 4),
     slash4 = d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
   const hkd =

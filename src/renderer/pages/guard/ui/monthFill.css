@@ -1,0 +1,55 @@
+/*
+ * «Συμπλήρωση μήνα…» dialog (block `month-fill`): the three choices, the own range, the lines and the list of days.
+ *
+ * Purpose: the look of pages/guard/ui/MonthFillDialog.tsx (port of main #427 in the rewrite design).
+ * Does NOT: style the progress bar (`.updbar`, shared with the update dialog) or the `.field` / `.note` rules.
+ * Owner layer: renderer/pages/guard. Imported by pages/pages.css into layer(pages).
+ * Why: main kept these rules in styles.css as `.mfopt`/`.mflist`; here they are BEM and tokens only, no nesting,
+ *   no !important, no colour literals.
+ * Covering test: test/contrast.test.ts, test/screens-dialogs.test.ts.
+ */
+
+.month-fill__opts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.month-fill__opt {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.month-fill__opt.is-on {
+  border-color: var(--primary);
+  background: var(--muted);
+}
+.month-fill__txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.month-fill__txt small {
+  color: var(--muted-fg);
+}
+.month-fill__own {
+  display: flex;
+  gap: 12px;
+  margin-top: 10px;
+}
+.month-fill__p {
+  margin: 8px 0;
+}
+.month-fill__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 40vh;
+  overflow: auto;
+}

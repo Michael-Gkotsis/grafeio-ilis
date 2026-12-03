@@ -9,7 +9,7 @@
 // Why: leaves, rules and the Excel readers all need these lists, so they sit below rules.ts. The old src/shared/ranks.ts
 //   was one file; it is now ranks.ts + hkRows.ts + kinds.ts (the shim re-exports all three).
 // Covering tests: test/lists.test.ts, test/origin.test.ts, test/si.test.ts.
-import { collator, normGreek, upper } from '../lib/text';
+import { capsOrd, collator, normGreek, upper } from '../lib/text';
 import { CADRE_ABS } from '../model/cadreRecord';
 import { LEAVE_KINDS, PUN_KINDS, TYPES, type TypeKey } from '../model/status';
 import type { AppState } from '../model/state';
@@ -330,7 +330,7 @@ export function weaponBack(reason: string, lists?: UserLists): string {
   const base = WEAPON_OUT.find((x) => itemKey(x[0]) === k);
   if (base) return base[1];
   const own = (lists?.weaponOut?.add || []).find((x) => itemKey(x.name) === k);
-  return own?.back || 'ΛΗΞ ' + reason.trim().toUpperCase();
+  return own?.back || 'ΛΗΞ ' + capsOrd(reason.trim());
 }
 // Σ.Ι. → unarmed (not weapon-keeper, not sentry). The base ones as before: contains «ΑΟΠΛ» or starts with «Ι4»;
 // «ΧΩΡΙΣ ΟΠΛΟ», the new name of Ι3 ΑΟΠΛΟ (Michael 17/10), counts as the same base «ΑΟΠΛ».

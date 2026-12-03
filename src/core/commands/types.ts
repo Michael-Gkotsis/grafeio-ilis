@@ -114,7 +114,10 @@ export type Command =
   | { t: 'updateRequest'; req: PersonRequest }
   | { t: 'deleteRequest'; id: string }
   // leave request: ok = approved (becomes a leave), false = rejected, null = undo of the decision
-  | { t: 'decideRequest'; id: string; ok: boolean | null }
+  // top: the new leave shows in the grids where it overlaps another
+  | { t: 'decideRequest'; id: string; ok: boolean | null; top?: boolean }
+  // leave overlap: this leave shows in the grids (top = 1 + the highest top of the person)
+  | { t: 'setLeaveTop'; id: string }
   | { t: 'deleteStatus'; id: string }
   // notes of the office (shared/notes.ts): who without pids/cids = general; one note is tied to many people; rem '' =
   // no reminder
@@ -177,6 +180,8 @@ export type Command =
   | { t: 'addPeople'; people: NewPerson[] }
   | { t: 'setBaseline'; pid: number; baseline: Baseline }
   | { t: 'setBaselines'; baselines: Record<number, Baseline> }
+  // duties of the month by hand (Michael, 27/11): n = the TOTAL of the month per fairness key; the rows sent replace the old rows of the month
+  | { t: 'setDutyHand'; ym: string; rows: Record<number, { n: Record<string, number>; hol?: number }> }
   | { t: 'removeDutyLog'; date: ISODate; pid: number; kind: DutyKind }
   | { t: 'setHkaiManual'; date: ISODate; manual: HkaiManual }
   | { t: 'setHkaiLv'; date: ISODate; on: boolean }
@@ -236,6 +241,7 @@ export type Command =
   // «Κρύψε» ΣΒΕΝ/ΣΠΕΝ from the lists (settings.phasesOff): they stay as the base of the own forms
   | { t: 'hidePhase'; id: 'sven' | 'spen'; hide: boolean }
   | { t: 'autofillRange'; dates: ISODate[]; rooms?: number[] }
+  | { t: 'fillMonth'; days: { date: ISODate; seats: Record<string, number> }[]; cadreList?: Cadre[]; warn?: string[] }
   | { t: 'swapPosts'; date: ISODate; a: string; b: string; force?: string }
   | {
       t: 'importRecords';

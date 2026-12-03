@@ -1,0 +1,14 @@
+/*
+ * «Έλεγχος υπηρεσιών» column options (block `chk-cols`): «Μόνο όσες έχουν υπηρεσίες τον μήνα» and «Έντυπο».
+ *
+ * Purpose: the look of the options row of pages/guard/ui/DutyCheck.tsx (port of main #426).
+ * Does NOT: style the list (`.chk`, legacy.css), the switch label (`.strict-sw`) or the grid (`.xl`).
+ * Owner layer: renderer/pages/guard. Imported by pages/pages.css into layer(pages).
+ * Why: main used inline styles; here a BEM block with tokens only, no nesting, no !important, no colour literals.
+ * Covering test: test/contrast.test.ts.
+ */
+
+.chk-cols__lbl {
+  font-size: 13px;
+  color: var(--muted-fg);
+}

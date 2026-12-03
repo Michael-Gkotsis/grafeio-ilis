@@ -4,7 +4,7 @@
 // (κανονική, ειδική, ΑΜΔ, δική σου, τιμητική, αναρρωτική) με και χωρίς ώρες, ακύρωση και λήξη νωρίτερα, υπηρεσίες. Μόνο ψεύτικα ονόματα.
 import { describe, it, expect } from 'vitest';
 import { apply, type Command, type Ctx } from '../src/shared/commands';
-import { fakeState } from './fixtures';
+import { capsOk, fakeState } from './fixtures';
 import { hkaiCounts, statusesFrom, hkMin, activePeople, approvalPlan, planStatusChange, type StatusCmd } from '../src/shared/rules';
 import { hkaiLeaveLines, hkaiReqLines, lineText } from '../src/shared/hkaiText';
 import { addDays, type ISODate } from '../src/shared/dates';
@@ -57,7 +57,7 @@ function gen(seed: number): AppState {
   }
   return s;
 }
-const badTxt = (t: string) => /undefined|null|NaN|\s\s|ΑΔΕΙΑ ΑΔΕΙΑ|ΑΔΕΙΑ.*ΑΔΕΙΑ/.test(t) || t !== t.toUpperCase();
+const badTxt = (t: string) => /undefined|null|NaN|\s\s|ΑΔΕΙΑ ΑΔΕΙΑ|ΑΔΕΙΑ.*ΑΔΕΙΑ/.test(t) || !capsOk(t);
 
 function check(s: AppState, tag: string) {
   const E = (t: string) => errs.push(tag + ' ' + t);

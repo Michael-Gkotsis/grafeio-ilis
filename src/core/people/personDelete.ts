@@ -10,8 +10,8 @@
 //   (posts, «Έλεγχος υπηρεσιών», fairness of the others); every other reference goes. The record moves to
 //   `AppState.gone` (kv «gone») only for the name in old duties and so his number is never given again
 //   (soldier: max + 1 over people + gone; cadre seat: min − 1 over cadreList + gone). He is hidden everywhere else.
-//   «Μετρά για 1» (dutyOnce, main #414): the answers of the next days go. «Υπηρεσίες με το χέρι» (dutyHand) is
-//   cleaned too once it reaches `rewrite` (main #420).
+//   «Μετρά για 1» (dutyOnce, main #414): the answers of the next days go. «Υπηρεσίες με το χέρι» (dutyHand, main
+//   #420): the months after this one go; the running month stays (it has past days too).
 // Covering test: test/person-delete.test.ts.
 import { heldBy, itemsTxt, registry, sameHolder } from '../assets/assets';
 import { cadreSeat, personMap } from '../duty/indexes';
@@ -177,6 +177,20 @@ function dropFixed(s: AppState, pid: number, im: Impact): AppState {
   return { ...s, settings: { ...s.settings, fixed: rest } };
 }
 
+/** «Υπηρεσίες με το χέρι» of the next months; the running month stays (it has past days too). */
+function dropHand(s: AppState, pid: number, today: ISODate, im: Impact): AppState {
+  if (!s.dutyHand) return s;
+  const ym = today.slice(0, 7);
+  let hand = s.dutyHand;
+  for (const m of Object.keys(hand)) {
+    if (m <= ym || !hand[m]?.[pid]) continue;
+    im.go.hand++;
+    const row = without(hand[m], String(pid));
+    hand = Object.keys(row).length ? { ...hand, [m]: row } : without(hand, m);
+  }
+  return hand === s.dutyHand ? s : { ...s, dutyHand: hand };
+}
+
 /** «Μετρά για 1»: the answers of the next days (soldier: String(pid), cadre member: 'c:' + id); past days stay. */
 function dropOnce(s: AppState, w: Who, today: ISODate, im: Impact): AppState {
   if (!s.dutyOnce) return s;
@@ -305,6 +319,7 @@ export function dropPerson(
     st = dropRecords(st, pid, w, im);
     st = dropDayCells(st, pid, im);
     st = dropFixed(st, pid, im);
+    st = dropHand(st, pid, today, im);
   }
   st = dropOnce(st, w, today, im);
   st = dropNoteLinks(st, w, im);
