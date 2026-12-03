@@ -106,6 +106,9 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
 - Weapons file of another unit («Αρχείο οπλισμού μονάδας…» in the Μητρώο; read only): `core/excel-in/weaponUnit*.ts` (read, resolve, plan),
   command `importWeapons` in `core/commands/handlers/assetsImport.ts`, the new categories / types / place words of a «Δημιουργία» in
   `handlers/adaptAssets.ts`; main reads the file in `main/features/sources/ipc.ts` (`wpn:pick`); dialog `renderer/features/weapon-map`.
+- «Διαγραφή…» of a soldier or a cadre member (main #429; commands `deletePerson`, `deleteCadre`): pure in `core/people/personDelete.ts`
+  (duties up to today keep the name; the record moves to `state.gone`, kv «gone», so the number is never given again and
+  `seatMap` still has the name; NOT «Εκτός δύναμης»); handlers `core/commands/handlers/personDelete.ts`; dialog `renderer/features/person-delete`.
 - Enforced by `test/architecture.test.ts`: imports only go downwards in that renderer order; no slice-to-slice
   import within a layer; import a slice only through its `index.ts`; renderer never imports main; core and shared
   stay free of Node, Electron, React and htm; no new import cycle.

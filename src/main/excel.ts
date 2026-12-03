@@ -10,12 +10,12 @@ import { norm, collator, upperOrd } from '../shared/text';
 import { fatherTxt, type AppState, type DutyKind } from '../shared/domain';
 import { live, absCode, rankTxt } from '../shared/ranks';
 import { activePeople, cadreSeats, isHol, statusesFrom, dutyMin } from '../shared/rules';
+import { goneWithDuty } from '../core/people/personDelete';
 import { colName, fitBook, sheetSafe } from './xlsx';
 import { fileNameOf } from '../shared/fileNames';
 import { dutyCheckCells, type CheckCell } from '../core/duty/dutyCheckCells';
 import {
-  DUTY_CODES,
-  IMER_ROWS,
+  DUTY_CODES, IMER_ROWS,
   imerCode, imerRowOn, absDayCode,
   imerDays,
   imerGrid,
@@ -89,7 +89,7 @@ export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
     ...activePeople(s)
       .slice()
       .sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || collator.compare(a.last, b.last)),
-    ...cadreSeats(s).filter((c) => per.has(c.id)),
+    ...cadreSeats(s).filter((c) => per.has(c.id)), ...goneWithDuty(s, (pid) => per.has(pid)), // deleted: by name (main #429)
   ];
   people.forEach((p, i) => {
     const row = ws.getRow(4 + i);

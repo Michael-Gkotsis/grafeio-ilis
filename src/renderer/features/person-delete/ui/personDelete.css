@@ -1,0 +1,53 @@
+/*
+ * «Διαγραφή…» of a soldier or a cadre member: the two lists «Μένουν» / «Φεύγουν» and the surname field.
+ *
+ * Purpose: the look of features/person-delete/ui/DeletePersonDialog.tsx.
+ * Does NOT: style the dialog frame, the buttons or the input (shared/ui).
+ * Owner layer: renderer/features/person-delete. Imported by features/features.css into layer(features).
+ * Why: ported from main #429 in the rewrite look; tokens only.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+.pdel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.pdel__box {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  background: var(--card);
+}
+.pdel__box--stay {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+}
+.pdel__box--go {
+  border-color: var(--bad-line);
+  background: var(--bad-bg);
+}
+.pdel__head {
+  margin: 0 0 6px;
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.pdel__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pdel__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 4px 0;
+  font-size: var(--t-sm);
+  line-height: var(--lh);
+}
+.pdel__n {
+  font-variant-numeric: tabular-nums;
+}
+.pdel__confirm {
+  margin-top: 14px;
+}
