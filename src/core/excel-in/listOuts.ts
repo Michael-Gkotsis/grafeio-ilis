@@ -47,6 +47,10 @@ export function detectOuts(sh: SheetModel, o: { cols?: Record<string, number> } 
       let last = first;
       if (keyC == null) { last = first - 1; for (let rr = first; rr < sig && rr < first + 60 && !titles.some(x => x.r === rr); rr++) { if ((sh.rows[rr] || []).slice(c1, c2 + 1).some(v => txt(v) !== '')) break; last = rr; } if (last < first) last = first; }
       if (keyC != null) { last = first - 1; for (let rr = first; rr < sig && !titles.some(x => x.r === rr && x.c >= c1 && x.c <= c2); rr++) { const v = sh.rows[rr]?.[keyC]; if (typeof v === 'number' || NUM_LABEL.test(nk(v)) || sh.fx.has(cellKey(rr, keyC))) last = rr; else break; } if (last < first) last = first; }
+      // Α/Α in the header but empty cells below (a blank template with borders): the same rule as for a list without Α/Α
+      if (keyC != null && last <= first && !(typeof sh.rows[first]?.[keyC] === 'number' || NUM_LABEL.test(nk(sh.rows[first]?.[keyC])) || sh.fx.has(cellKey(first, keyC)))) {
+        last = first - 1; for (let rr = first; rr < sig && rr < first + 60 && !titles.some(x => x.r === rr); rr++) { if ((sh.rows[rr] || []).slice(c1, c2 + 1).some(v => txt(v) !== '')) break; last = rr; } if (last < first) last = first;
+      }
       lists.push({ side: t.side, title: t.title, titleRow: t.r, header: r, first, last, c1, c2: Math.min(c2, Math.max(0, ...Object.values(cols).map(Number)) + 3), cols });
       break;
     }

@@ -166,6 +166,12 @@ export class Lexicon {
         return { ...m, text: raw };
       }
     }
+    // «Μ.ΛΧΙΑΣ», «Μ. ΛΧΙΑΣ» = permanent + rank (the letter «Μ» alone is too short for an origin word: it looks like «ΑΛΧΙΑΣ»)
+    const mon = /^[ΜMμm]\s*\.\s*(\S.*)$/u.exec(raw);
+    if (mon && this.rankKinds(o)) {
+      const pm = this.matchPlain('ΜΟΝΙΜΟΣ ' + mon[1], o);
+      if (pm.concept && pm.origin) return { ...pm, text: raw };
+    }
     const m = this.matchPlain(raw, o);
     return { ...m, text: raw };
   }
