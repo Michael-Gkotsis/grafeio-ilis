@@ -9,6 +9,7 @@ import { personMap } from '../../../../shared/rules';
 import { reqWaiting } from '../../../shared/lib/reqWaiting';
 import { useNav, useStore } from '../../../shared/model';
 import { Button, Card } from '../../../shared/ui';
+import { isShown } from '../../../shared/lib/shown';
 
 /** Props of `RequestsLink`. */
 export interface RequestsLinkProps {
@@ -26,9 +27,11 @@ export function RequestsLink({ date }: RequestsLinkProps) {
     <Card
       title="5. Αιτήσεις"
       actions={
-        <Button size="sm" variant="outline" onClick={() => nav.go('records', { stTab: 'req' })}>
-          Αιτήσεις
-        </Button>
+        isShown(state.settings, 'records', 'req') && (
+          <Button size="sm" variant="outline" onClick={() => nav.go('records', { stTab: 'req' })}>
+            Αιτήσεις
+          </Button>
+        )
       }
     >
       <p className="note" style={{ margin: 0 }}>

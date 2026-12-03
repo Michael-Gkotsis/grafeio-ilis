@@ -21,7 +21,7 @@ export interface SetGroup {
  * @decision Michael 12/11: «Ρυθμίσεις σε 7 ομάδες»: the route keeps `tab` = a section key, the group is derived.
  */
 export const SET_GROUPS: SetGroup[] = [
-  { key: 'me', label: 'Η μονάδα μου', sections: ['unit', 'heads', 'brand', 'rooms', 'esso'] },
+  { key: 'me', label: 'Η μονάδα μου', sections: ['unit', 'heads', 'brand', 'rooms', 'esso', 'screens'] },
   { key: 'duty', label: 'Υπηρεσίες', sections: ['duty', 'cadreDuty'] },
   { key: 'outs', label: 'Έξοδοι και ΗΚΑΙ', sections: ['hkrows'] },
   { key: 'lists', label: 'Λίστες και κωδικοί', sections: ['lists', 'assets'] },
@@ -52,6 +52,7 @@ const SECTION_LABELS: Record<string, string> = {
   excel: 'Γράμματα Excel',
   sigs: 'Υπογραφές',
   look: 'Εμφάνιση',
+  screens: 'Οθόνες και καρτέλες',
   clock: 'Ώρα και ζώνη ώρας',
   backup: 'Αντίγραφα ασφαλείας',
   update: 'Ενημερώσεις',
@@ -83,7 +84,7 @@ export const sectionOf = (tab: string | undefined): string => {
 
 /** One line of what is inside each group, in office words, for the card of the overview (key = `SetGroup.key`). */
 const GROUP_SUMMARIES: Record<string, string> = {
-  me: 'Ίλη ή λόχος, κεφαλίδα, τόπος, τίτλος και λογότυπο, ΕΣΣΟ, θάλαμοι και ουλαμοί, στελέχη ανά βαθμό',
+  me: 'Ίλη ή λόχος, κεφαλίδα, τόπος, τίτλος και λογότυπο, ΕΣΣΟ, θάλαμοι και ουλαμοί, στελέχη ανά βαθμό, οθόνες που φαίνονται',
   duty: 'Έντυπα υπηρεσιών (ΣΒΕΝ/ΣΠΕΝ), θέσεις και ώρες, κανόνες και σειρά, μόνιμοι Λ/Υ-Δ/Υ, Σ.Ι., αργίες',
   outs: 'Ώρες εξόδου ανά μέρα, θάλαμοι ΣΚ, ώρα ΗΚΑΙ, ενότητες και γραμμές ΗΚΑΙ, μορφή Εξοδούχων',
   lists: 'Βαθμοί, Ο/Σ, είδη άδειας και ιατρικών (κείμενο στην ΗΚΑΙ, μόνο σημείωση), κωδικοί ημερολογίου',

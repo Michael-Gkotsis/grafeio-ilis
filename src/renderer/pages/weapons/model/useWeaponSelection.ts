@@ -8,6 +8,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { listOf } from '../../../../shared/ranks';
 import type { Person } from '../../../../shared/domain';
 import { idRange } from '../../../../shared/weapons';
+import { pickTab } from '../../../shared/lib/shown';
 import type { WeaponBase } from './useWeaponBase';
 
 /** The message under the pick bar: green when it worked, yellow or red when somebody was left out. */
@@ -17,14 +18,15 @@ export interface PickMsg {
 }
 
 /** The ticked people, the bulk dialogs and the scan box. */
-export function useWeaponSelection({ lists, nav }: WeaponBase) {
+export function useWeaponSelection({ lists, nav, state }: WeaponBase) {
   // Ticked for exit / entry together; the dialogs: exit (pids) and entry (ids of moves).
   const [sel, setSel] = useState(() => new Set<number>());
   const [outFor, setOutFor] = useState<number[] | null>(null);
   const [outReason, setOutReason] = useState('');
   const outReasons = useMemo(() => listOf(lists, 'weaponOut'), [lists]);
   const [inFor, setInFor] = useState<string[] | null>(null);
-  const tab: string = nav.params.wtab || 'weapons';
+  // a hidden tab (Ρυθμίσεις › Οθόνες και καρτέλες) opens the first shown one
+  const tab: string = pickTab(state.settings, 'weapons', nav.params.wtab || 'weapons');
   const [onlySel, setOnlySel] = useState(false); // «Επιλεγμένοι»: only the ticked, whatever the filters say
   const [scan, setScan] = useState('');
   const [pickMsg, setPickMsg] = useState<PickMsg | null>(null);
