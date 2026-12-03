@@ -149,3 +149,37 @@ describe('Αυστηρά άοπλη: monthPlan', () => {
     expect(armedIn).toBeLessThanOrEqual(Math.floor(seats * 0.2));
   });
 });
+
+// Αυστηρά άοπλη + «Ίδια άτομα» στην ίδια υπηρεσία: την 1η μέρα της περιόδου ο κανόνας του όπλου μετρά πρώτος (συντονιστής, 3/12):
+// άοπλος ελεύθερος μόνο σε μέρος της περιόδου μπαίνει πριν από ένοπλο ελεύθερο όλες τις μέρες· ο ένοπλος μένει τελευταία επιλογή
+describe('Αυστηρά άοπλη μαζί με «Ίδια άτομα»', () => {
+  const mk = (only: boolean) => {
+    const { s: s0, id, ks } = base(45, only);
+    let s = run(s0, { t: 'editBlock', phase: 'spen', id, name: '', hrs: {}, stay: { days: 4, from: D } });
+    const plus = (i: number) => new Date(Date.parse(D) + i * 864e5).toISOString().slice(0, 10);
+    let n = 0; const leave = (pid: number, from: string, to: string) => ({ id: 'LV' + ++n, pid, type: 'LEAVE', kind: 'Κανονική', from, to } as any);
+    s = { ...s, statuses: [...s.statuses, leave(2, plus(2), plus(10)), ...[4, 7, 11, 13].map(pid => leave(pid, plus(-1), plus(10)))] };
+    return { s, ks };
+  };
+  it('χωρίς «Αυστηρά άοπλη» ο άοπλος που λείπει από την 3η μέρα πάει πίσω (ισχύει ο κανόνας των «Ίδια άτομα»)', () => {
+    const { s, ks } = mk(false);
+    expect(ks.map(k => fillDay(s, D).guards[D][k])).not.toContain(2);
+  });
+  it('1η μέρα: άοπλος με μέρος της περιόδου πριν από ένοπλο, ένοπλος μόνο για τη θέση που μένει, με προειδοποίηση', () => {
+    const { s: s0, id, ks } = base();
+    let s = run(s0, { t: 'editBlock', phase: 'spen', id, name: '', hrs: {}, stay: { days: 4, from: D } });
+    expect(blockOf(s, id).stay).toEqual({ days: 4, from: D });
+    expect(blockOf(s, id).only).toBe('unarmed');
+    // ο άοπλος 2 φεύγει σε άδεια την 3η μέρα· οι άλλοι άοπλοι σε άδεια όλη την περίοδο
+    const plus = (i: number) => new Date(Date.parse(D) + i * 864e5).toISOString().slice(0, 10);
+    let n = 0; const leave = (pid: number, from: string, to: string) => ({ id: 'LV' + ++n, pid, type: 'LEAVE', kind: 'Κανονική', from, to } as any);
+    s = { ...s, statuses: [...s.statuses, leave(2, plus(2), plus(10)), ...[4, 7, 11, 13].map(pid => leave(pid, plus(-1), plus(10)))] };
+    expect(isUnarmed(s, D, 2)).toBe(true);
+    const r = fillDay(s, D);
+    const team = ks.map(k => r.guards[D][k]);
+    expect(team).toContain(2);                                    // ο άοπλος μπαίνει, παρότι λείπει από την 3η μέρα
+    const other = team.find(pid => pid !== 2)!;
+    expect(other).toBeTruthy(); expect(isUnarmed(s, D, other)).toBe(false);   // η δεύτερη θέση: ένοπλος (κανένας άλλος άοπλος)
+    expect(r.warn.some(w => w.includes('μπήκε ένοπλος, κανένας άοπλος ελεύθερος'))).toBe(true);
+  });
+});
