@@ -27,7 +27,16 @@ import { HK } from '../model/unit';
 import { lvStart, preOf } from '../statuses/hours';
 import { isUnit } from '../model/mode';
 import { lyOff } from '../model/settingsAccess';
-import { live, cadreAbsOf, cadreLeaveKey, leaveName, leavePhrase, leaveTextOf } from '../people/kinds';
+import {
+  live,
+  apsMove,
+  apsMoveCol,
+  cadreAbsOf,
+  cadreLeaveKey,
+  leaveName,
+  leavePhrase,
+  leaveTextOf,
+} from '../people/kinds';
 import { rankTxt } from '../people/ranks';
 import { hkColOwn } from '../people/hkRows';
 import type { UserLists } from '../model/lists';
@@ -86,14 +95,18 @@ export function hkaiAdikLines(s: AppState, d: ISODate): Line[] {
     if (!ADIK_APS_TYPES.includes(x.type) || x.pending) continue;
     const p = pm.get(x.pid);
     if (!p?.active) continue;
+    if (apsMove(x, s.settings.lists) && !apsMoveCol(x, s.settings.lists)) continue; // move reason «nowhere» or «present»: no line (Michael 1/12)
     if (x.from === d) rows.push({ st: x, p, back: false });
     else if (!x.open && x.to === prev && x.to >= x.from) rows.push({ st: x, p, back: true });
   }
   rows.sort((a, b) => Number(a.back) - Number(b.back) || byName(a.p, b.p) || a.st.id.localeCompare(b.st.id));
+  // a move reason that keeps him in the strength: «ΣΕ ΣΧΟΛΕΙΟ ΤΗΝ 15 ΟΚΤ 26 (ΠΟΥ).»; the «where» is the note of the status
+  const isMove = (x: Status) => !!apsMove(x, s.settings.lists);
   const note = (x: Status) => {
     const n = (x.note || '').trim().replace(/[.\s]+$/, '');
-    return n ? ' ' + n : '';
+    return n ? (isMove(x) ? ' (' + n + ')' : ' ' + n) : '';
   };
+  const word = (x: Status) => (isMove(x) ? x.kind!.trim() : ADIK_WORD[x.type]);
   return numbered(
     rows.map(
       ({ st, p, back }): Line => [
@@ -101,7 +114,7 @@ export function hkaiAdikLines(s: AppState, d: ISODate): Line[] {
           t: upper(
             hkWho(p) +
               ': ' +
-              (back ? 'ΕΠΕΣΤΡΕΨΕ ΤΗΝ ' + hkDate(d) + ' ΑΠΟ ' + ADIK_WORD[st.type] : 'ΣΕ ' + ADIK_WORD[st.type] + ' ΤΗΝ ' + hkDate(d) + note(st)) +
+              (back ? 'ΕΠΕΣΤΡΕΨΕ ΤΗΝ ' + hkDate(d) + ' ΑΠΟ ' + word(st) : 'ΣΕ ' + word(st) + ' ΤΗΝ ' + hkDate(d) + note(st)) +
               '.',
           ),
         },

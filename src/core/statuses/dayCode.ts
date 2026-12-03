@@ -13,7 +13,7 @@ import { ADIK_APS_TYPES, TYPES, type Status } from '../model/status';
 import type { AppState } from '../model/state';
 import type { Person } from '../model/person';
 import { statusesOn } from '../duty/statuses';
-import { live, statusLbl } from '../people/kinds';
+import { apsMove, live, moveCode, statusLbl } from '../people/kinds';
 import { weaponInfo } from '../weapons/weaponInfo';
 import { upper } from '../lib/text';
 import { PRE_CODE, isPreDay } from './hours';
@@ -30,6 +30,7 @@ export function codeOfStatus(
   d?: ISODate,
 ): string {
   if (d && isPreDay(st, d)) return PRE_CODE;
+  if (apsMove(st, lists)) return moveCode(st.kind, lists); // a move whose reason keeps him in the strength (main #428)
   const lbl = statusLbl(st, lists);
   const t = TYPES[st.type];
   if (lbl !== t.label) return upper(lbl);

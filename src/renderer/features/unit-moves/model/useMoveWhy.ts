@@ -4,7 +4,7 @@
 // Owner layer: renderer/features/unit-moves. Why: MoveDialog stays under the function size limit.
 // Covering test: test/audit-1811-phase5.test.ts.
 import { useState } from 'react';
-import { itemKey, itemName, listRows } from '../../../../shared/ranks';
+import { itemKey, itemName, LEAVE_AWAY_NO_COL, listRows, moveStays } from '../../../../shared/ranks';
 import type { AppState } from '../../../../shared/domain';
 import type { Command } from '../../../../shared/commands';
 
@@ -24,7 +24,19 @@ export function useMoveWhy(state: AppState) {
   return { whys, why, setWhy, other, setOther, remember, setRemember, reason, known };
 }
 
-/** The command that adds a written reason to the list «Λόγοι κίνησης» (and shows it again if it was hidden). */
+/**
+ * True when a move out for this reason keeps the soldier in the strength (main #428). A reason written under «Άλλο…»
+ * that the list will keep gets the default «Απών, πουθενά» of a new reason; one that is not kept leaves the strength.
+ */
+export function whyStays(state: AppState, w: ReturnType<typeof useMoveWhy>): boolean {
+  if (w.why === 'ΑΛΛΟ' && !w.known) return w.remember;
+  return moveStays(w.reason, state.settings.lists);
+}
+
+/**
+ * The command that adds a written reason to the list «Λόγοι κίνησης» (and shows it again if it was hidden), with the
+ * default «Απών, πουθενά στην ΗΚΑΙ» of a new reason (main #428).
+ */
 export function rememberWhy(state: AppState, reason: string): Command {
   const l = state.settings.lists || {};
   const u = l.moveWhys || {};
@@ -35,7 +47,7 @@ export function rememberWhy(state: AppState, reason: string): Command {
         ...l,
         moveWhys: {
           ...u,
-          add: [...(u.add || []), { name: reason }],
+          add: [...(u.add || []), { name: reason, col: LEAVE_AWAY_NO_COL }],
           hide: (u.hide || []).filter((x) => itemKey(x) !== itemKey(reason)),
         },
       },

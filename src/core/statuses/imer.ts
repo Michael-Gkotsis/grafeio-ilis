@@ -16,11 +16,11 @@ import { ADIK_APS_TYPES, TYPES, type Status } from '../model/status';
 import { platoonsOf, unitOf } from '../model/settingsAccess';
 import { platoonShort } from '../model/rooms';
 import type { AppState } from '../model/state';
-import type { Person } from '../model/person';
+import type { Move, Person } from '../model/person';
 import type { Settings } from '../model/settings';
 import { dayStatus, codeOfStatus } from './dayCode';
 import { PRE_CODE, isPreDay } from './hours';
-import { absCode } from '../people/kinds';
+import { absCode, isAway, moveCode } from '../people/kinds';
 import { postOf } from '../duty/posts';
 import { dayTimes } from '../outs/dayTimes';
 import { collator, normGreek, upper } from '../lib/text';
@@ -133,18 +133,53 @@ export function postCode(p: Pick<Person, 'post' | 'role'>): string {
   return /ΓΡΑΦΕΑΣ|ΓΡΑΦΕΙΟ/.test(t) ? 'ΓΡ' : /ΕΣΤΙΑΤΟΡ/.test(t) ? 'ΕΣΤ' : '';
 }
 /**
+ * The move «Εκτός δύναμης» that keeps the soldier out on day d, also after he came back: from its day up to the return
+ * (the move `in` with of, else the first later one). Moves that kept him in the strength (m.st) do not count: their
+ * status shows them.
+ * @decision Michael 1/12 (main #428)
+ */
+export function outMoveAt(p: Pick<Person, 'moves'>, d: ISODate): Move | undefined {
+  const mv = p.moves;
+  if (!mv?.length) return undefined;
+  for (const m of mv) {
+    if (m.dir !== 'out' || !m.done || m.st || m.on > d) continue;
+    const back =
+      mv.find((x) => x.dir === 'in' && x.done && x.of === m.id) ||
+      mv.filter((x) => x.dir === 'in' && x.done && x.on > m.on).sort((a, b) => a.on.localeCompare(b.on))[0];
+    if (!back || d < back.on) return m;
+  }
+  return undefined;
+}
+/**
+ * Out of the strength on day d: before enlistment, after deletion, or between a deletion and the return. The code of
+ * the move reason when it has one, else «-». Null when he is in the strength that day.
+ * @decision Michael 1/12 (main #428)
+ */
+export function outCell(s: Pick<AppState, 'settings'>, p: Person, d: ISODate): ImerCell | null {
+  const st = s.settings;
+  const mv = outMoveAt(p, d);
+  // he came back from a move: inOn is the return, not the enlistment
+  const was = !!p.moves?.some((m) => m.dir === 'out' && m.done && !m.st);
+  if (!mv && !(p.inOn && d < p.inOn && !was) && !(!p.active && p.outOn && d >= p.outOn)) return null;
+  const c = mv ? moveCode(mv.why, st.lists) : '';
+  return c
+    ? { code: c, key: c, count: cfg(st).codes?.[c]?.count || 'A' }
+    : { code: imerCode(st, DASH), key: DASH, count: imerCount(st, DASH) };
+}
+/**
  * The code that comes out by itself, in order of priority (the first wins): before enlistment / after deletion «-»,
  * leave/hospital, ΣΤΕΠ, medical (dayCode.ts), duty of the day, post; otherwise empty (= in training).
  */
 export function autoCell(s: AppState, p: Person, d: ISODate): ImerCell | null {
   const st = s.settings;
-  if ((p.inOn && d < p.inOn) || (!p.active && p.outOn && d >= p.outOn))
-    return { code: imerCode(st, DASH), key: DASH, count: imerCount(st, DASH) };
+  const oc = outCell(s, p, d);
+  if (oc) return oc;
   const x = dayStatus(s, p, d);
   if (x) {
     const def = codeOfStatus(x, st.lists, d);
     const known = ROW.has(def) ? def : '';
-    const away = TYPES[x.type].cat === 'abs' || x.type === 'NOS' || ADIK_APS_TYPES.includes(x.type);
+    const away =
+      TYPES[x.type].cat === 'abs' || x.type === 'NOS' || (ADIK_APS_TYPES.includes(x.type) && isAway(x, st.lists));
     return {
       code: known ? imerCode(st, def) : def,
       key: known || def,

@@ -8,19 +8,22 @@
 // Why: moved out of excel.ts (which may only shrink) when the check got the cadre schedule codes and «Μετρά για 1»
 //   (main #414, @decision Michael 26/11). The cells are written as before, byte for byte. The duty columns follow
 //   settings.checkCols (main #426, @decision Michael 1/12); with nothing chosen the file is the same as before.
-// Covering tests: test/elegxos-plegma-kodikoi.test.ts, test/duty-once-2611.test.ts, test/unit-duties.test.ts, test/golden-outputs.test.ts.
+//   The soldiers are those in the strength on a day of the month, and the code of a move reason is grey italics
+//   (main #428, @decision Michael 1/12).
+// Covering tests: test/elegxos-plegma-kodikoi.test.ts, test/duty-once-2611.test.ts, test/unit-duties.test.ts, test/golden-outputs.test.ts,
+//   test/kinisi-logoi-kodikoi.test.ts.
 import ExcelJS from 'exceljs';
 import { MONTHS, parseD, type ISODate } from '../shared/dates';
 import { norm, collator, upperOrd } from '../shared/text';
 import { fatherTxt, type AppState, type Person, type Status } from '../shared/domain';
 import { live, rankTxt } from '../shared/ranks';
-import { activePeople, isHol } from '../shared/rules';
+import { isHol } from '../shared/rules';
 import { fitBook } from './xlsx';
 import { fileNameOf } from '../shared/fileNames';
 import { dutyCheckCells } from '../core/duty/dutyCheckCells';
 import { checkCadres, checkRow, rosterCodes, type CheckRow } from '../core/cadre/checkRoster';
 import { checkDutyCols, type CheckCols } from '../core/duty/checkCols';
-import { dayCell } from '../core/duty/dayCell';
+import { dayCell, monthPeople } from '../core/duty/dayCell';
 import { linkedSvc } from '../core/cadre/seatLink';
 import { goneWithDuty } from '../core/people/personDelete';
 import { lookOf, type Made } from './excelKit';
@@ -32,15 +35,13 @@ const gray = { type: 'pattern' as const, pattern: 'solid' as const, fgColor: { a
 type Look = ReturnType<typeof lookOf>;
 type Line = { p: Person; row: CheckRow };
 
-// The rows: the soldiers by room and name, then the cadre members with a duty this month (@decision Michael 26/10),
+// The rows: the soldiers in the strength on a day of the month (main #428) by room and name, then the cadre members with a duty this month (@decision Michael 26/10),
 // with rank; a cadre member with only schedule duties has a row too (@decision Michael 26/11).
 function checkLines(s: AppState, days: ISODate[], hol: boolean[]): { lines: Line[]; cols: CheckCols } {
   const { per } = dutyCheckCells(s, days, (k) => linkedSvc(s.settings, k)?.short);
   const roster = rosterCodes(s, days[0].slice(0, 7));
   const people = [
-    ...activePeople(s)
-      .slice()
-      .sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || collator.compare(a.last, b.last)),
+    ...monthPeople(s, days).sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || collator.compare(a.last, b.last)),
     ...checkCadres(s, roster, (pid) => per.has(pid)),
     ...goneWithDuty(s, (pid) => per.has(pid)), // deleted: by name (main #429)
   ];
@@ -49,11 +50,19 @@ function checkLines(s: AppState, days: ISODate[], hol: boolean[]): { lines: Line
   return { lines, cols: checkDutyCols(s.settings, 'excel', lines.map((l) => l.row)) };
 }
 
-// The values of one row: number, name, a code or an absence reason per day, then the totals.
-function rowValues(s: AppState, ls: Status[], { p, row }: Line, i: number, days: ISODate[], cols: CheckCols): (string | number)[] {
+type Vals = { vals: (string | number)[]; mv: Set<number> };
+// The values of one row: number, name, a code or an absence reason per day, then the totals; `mv`: the columns that
+// hold the code of a move reason or «-» out of the strength.
+function rowValues(s: AppState, ls: Status[], { p, row }: Line, i: number, days: ISODate[], cols: CheckCols): Vals {
   const vals: (string | number)[] = [i + 1, upperOrd(rankTxt(p)), upperOrd(p.last), upperOrd(p.first + fatherTxt(p))];
-  // a duty, else the reason of the absence (Κ.Α, ΑΝ.ΑΔ, Ε.Υ…, ΠΡΟΑΝ.): the same rule as the screen grid
-  for (const [j, d] of days.entries()) vals.push(dayCell(s, ls, p.id, d, row.codes[j]).text);
+  const mv = new Set<number>();
+  // a duty, else «-» / the move reason out of the strength, else the reason of the absence (Κ.Α, ΑΝ.ΑΔ, Ε.Υ…,
+  // ΠΡΟΑΝ.): the same rule as the screen grid
+  for (const [j, d] of days.entries()) {
+    const dc = dayCell(s, ls, p.id, d, row.codes[j], p);
+    if (dc.move) mv.add(vals.length);
+    vals.push(dc.text);
+  }
   const c = row.byKind;
   vals.push(
     p.room ?? '',
@@ -62,10 +71,10 @@ function rowValues(s: AppState, ls: Status[], { p, row }: Line, i: number, days:
     ...cols.base.map(([, k]) => c[k] || ''),
     ...cols.own.map((n) => row.own[n] || ''),
   );
-  return vals;
+  return { vals, mv };
 }
 
-function writeRow(ws: ExcelJS.Worksheet, r: number, vals: (string | number)[], hol: boolean[], look: Look) {
+function writeRow(ws: ExcelJS.Worksheet, r: number, { vals, mv }: Vals, hol: boolean[], look: Look) {
   const { F, Z, al, FT } = look;
   const row = ws.getRow(r);
   const nd = hol.length;
@@ -77,7 +86,8 @@ function writeRow(ws: ExcelJS.Worksheet, r: number, vals: (string | number)[], h
     cell.alignment = al;
     if (j >= FIX.length && j < FIX.length + nd) {
       if (hol[j - FIX.length]) cell.fill = gray;
-      if (typeof v === 'string' && v.includes('.'))
+      // grey italics: an absence reason with a dot (Κ.Α…) and the code of a move reason (Michael 1/12), not a duty code
+      if (typeof v === 'string' && (v.includes('.') || mv.has(j)))
         cell.font = { name: F, size: Math.max(6, Z - 2), italic: true, color: { argb: 'FF666666' } };
       else if (v) cell.font = { ...FT.data, bold: true };
     }
