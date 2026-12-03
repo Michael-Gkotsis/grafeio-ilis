@@ -151,6 +151,13 @@ function cadreAndRegister(s: AppState): Partial<AppState> {
       const { via: _via, ...rest } = x;
       return rest;
     });
+  // «Μετρά για 1»: only the answers of the cadre stay (the soldiers leave)
+  if (s.dutyOnce)
+    keep.dutyOnce = Object.fromEntries(
+      Object.entries(s.dutyOnce)
+        .map(([d, l]): [string, string[]] => [d, l.filter((w) => w.startsWith('c:'))])
+        .filter(([, l]) => l.length),
+    );
   if (s.assets)
     keep.assets = s.assets.map(({ holder, driver, ...rest }) => ({
       ...rest,

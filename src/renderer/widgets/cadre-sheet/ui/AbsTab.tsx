@@ -1,15 +1,18 @@
 // The «Καταστάσεις» tab of the cadre sheet.
-// Purpose: `AbsTab` shows today's state, the current and coming statuses (change / delete), the past ones and the month counter.
+// Purpose: `AbsTab` shows today's state, the current and coming statuses (change / delete), the past ones, the month counter
+//   and the days with 2 duties («Μετρά για 1/2», main #414).
 // Does NOT: write anything itself (model/actions.ts) or open the dialogs (it asks the sheet through `setStFor`).
 // Owner layer: renderer/widgets/cadre-sheet. Why: moved verbatim from screens/cadre.ts (Phase 5.3c).
 // Covering test: test/cadre.test.ts.
 import { GROUP_NAME, cadreStatusOf, cadreStateOn, colShort } from '../../../../shared/cadre';
-import { dow } from '../../../../shared/dates';
+import { dm, dow } from '../../../../shared/dates';
 import { rangeTxt } from '../../../../shared/cadrePlan';
 import type { Cadre, CadreAbs } from '../../../../shared/domain';
 import { HK } from '../../../../shared/unit';
 import { CADRE_TONE, absRange, cadreStatusBadge } from '../../../entities/person';
 import { Badge, Button } from '../../../shared/ui';
+import { OnceToggle } from '../../../features/duty-once';
+import { onceKeyOfCadre } from '../../../../core/duty/dutyOnce';
 import { deleteAbs, deleteNoDuty } from '../model/actions';
 import type { CadreSheetModel } from '../model/useCadreSheet';
 import type { CadreSheetView } from '../model/view';
@@ -44,7 +47,7 @@ function absLine(m: CadreSheetModel, lists: CadreSheetView['lists'], a: CadreAbs
 /** The tab: a plain function the sheet calls, not a component (so it adds no render of its own). */
 export function absTab(m: CadreSheetModel, c: Cadre, view: CadreSheetView) {
   const { state, today } = m;
-  const { lists, next, past, month, both, noDuty } = view;
+  const { lists, next, past, month, both, noDuty, twice } = view;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
       <div className="field">
@@ -107,6 +110,29 @@ export function absTab(m: CadreSheetModel, c: Cadre, view: CadreSheetView) {
           </div>
         </div>
       )}
+      {twice.length > 0 && twiceField(c, twice)}
+    </div>
+  );
+}
+
+/** «Μέρες με 2 υπηρεσίες»: the 1/2 switch of each day (main #414). */
+function twiceField(c: Cadre, twice: CadreSheetView['twice']) {
+  return (
+    <div className="field" data-cadre-twice="">
+      <span className="field__label">Μέρες με 2 υπηρεσίες</span>
+      <ul className="rec">
+        {twice.map(({ d, n }) => (
+          <li key={d}>
+            <div>
+              <b>
+                {dow(d)} {dm(d)}
+              </b>
+              <small>{n} υπηρεσίες · μετρά για</small>
+            </div>
+            <OnceToggle date={d} who={onceKeyOfCadre(c.id)} />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

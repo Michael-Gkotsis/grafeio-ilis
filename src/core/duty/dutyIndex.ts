@@ -17,6 +17,7 @@ import type { AppState } from '../model/state';
 import { hkRowsOf } from '../people/hkRows';
 import { cadreAbsOf } from '../people/kinds';
 import type { Cadre } from '../model/cadreRecord';
+import { onceDays, onceKeyOfCadre, onceKeyOfPid } from './dutyOnce';
 
 // Once per person and lists: the fill asks it for every person at every post, and isEpop reads the rank and the lists
 // (check 25/11).
@@ -47,11 +48,39 @@ export function monthDuties(
   const ym = date.slice(0, 7);
   let n = 0;
   if (ds) for (const d of ds) if ((withDay || d !== date) && d.slice(0, 7) === ym) n++;
+  // every duty counts (@decision Michael 26/11): a day with 2 counts 2; «Μετρά για 1» (state.dutyOnce) makes it 1 below
+  const multi = ds ? multiIndex(s.guards, s.dutyLog || NO_LOG).get(pid) : undefined;
+  if (multi) for (const [d, k] of multi) if ((withDay || d !== date) && d.slice(0, 7) === ym) n += k - 1;
   // a cadre member: the duties of the cadre schedule count too (Michael 17/11: «μετρούν μαζί»), as in cadre/dutyRoster monthCount
   const c = pid < 0 ? cadreOf(s, pid) : undefined;
   if (c && s.cadreDuties)
     for (const x of s.cadreDuties) if (x.cid === c.id && !x.via && (withDay || x.date !== date) && x.date.slice(0, 7) === ym) n++;
+  if (s.dutyOnce) n -= onceCut(s, date, pid, c, ds, multi, withDay);
   return n;
+}
+
+// «Μετρά για 1»: how many duties the answered days of the month take away (a day with k duties counts 1, so k - 1).
+function onceCut(
+  s: AppState,
+  date: ISODate,
+  pid: number,
+  c: Cadre | undefined,
+  ds: Set<ISODate> | undefined,
+  multi: Map<ISODate, number> | undefined,
+  withDay: boolean,
+): number {
+  const who = c ? onceKeyOfCadre(c.id) : pid > 0 ? onceKeyOfPid(pid) : null;
+  if (!who) return 0;
+  const ym = date.slice(0, 7);
+  let cut = 0;
+  for (const d of onceDays(s.dutyOnce, who)) {
+    if (d.slice(0, 7) !== ym || (!withDay && d === date)) continue;
+    // the duties of that day (posts and the cadre schedule): when 2 or more, they count 1
+    let k = ds?.has(d) ? multi?.get(d) || 1 : 0;
+    if (c && s.cadreDuties) for (const x of s.cadreDuties) if (x.cid === c.id && !x.via && x.date === d) k++;
+    if (k > 1) cut += k - 1;
+  }
+  return cut;
 }
 
 /** The monthly limit of a cadre member in a soldiers' post: `base` asks for confirmation, `extra` is the «if needed» one. */
@@ -146,6 +175,47 @@ export function dutyIndex(guards: Guards, log: DutyLog = NO_LOG): Map<number, Se
 
 /** `dutyIndex` of a state. */
 export const dutyIndexOf = (s: AppState) => dutyIndex(s.guards, s.dutyLog || NO_LOG);
+
+// Days with 2 or more duties of the same person (unit: 2nd duty, or by hand): how many on each day. Usually empty.
+// `dutyIndex` keeps only DAYS (a Set); «Μετρά για 1» (dutyOnce.ts) and the month limit need the count too.
+const multiCache = new WeakMap<Guards, WeakMap<DutyLog, Map<number, Map<ISODate, number>>>>();
+
+/** Per person, the days with 2+ duties (posts and duties without a post) and how many. Cached per guards and log. */
+function multiIndex(guards: Guards, log: DutyLog): Map<number, Map<ISODate, number>> {
+  let byLog = multiCache.get(guards);
+  if (!byLog) {
+    byLog = new WeakMap();
+    multiCache.set(guards, byLog);
+  }
+  const hit = byLog.get(log);
+  if (hit) return hit;
+  const m = new Map<number, Map<ISODate, number>>();
+  const day = (d: ISODate, g: Record<string, number> | undefined, l: DutyLog[string] | undefined) => {
+    const c = new Map<number, number>();
+    if (g) for (const k in g) c.set(g[k], (c.get(g[k]) || 0) + 1);
+    if (l) for (const e of l) c.set(e.pid, (c.get(e.pid) || 0) + 1);
+    for (const [pid, n] of c) {
+      if (n < 2) continue;
+      let x = m.get(pid);
+      if (!x) {
+        x = new Map();
+        m.set(pid, x);
+      }
+      x.set(d, n);
+    }
+  };
+  for (const d in guards) day(d, guards[d], log[d]);
+  for (const d in log) if (!guards[d]) day(d, undefined, log[d]);
+  byLog.set(log, m);
+  return m;
+}
+
+/** The «Μετρά για 1» key of a person: a soldier his number, a cadre member 'c:' + id (also for his post number). */
+export function onceWho(s: Pick<AppState, 'cadreList'>, pid: number): string | null {
+  if (pid > 0) return onceKeyOfPid(pid);
+  const c = pid < 0 ? cadreOf(s, pid) : undefined;
+  return c ? onceKeyOfCadre(c.id) : null;
+}
 
 /** The duty without a post (from Excel) of a person on a day. */
 export const seatlessOn = (s: AppState, date: ISODate, pid: number) =>

@@ -11,6 +11,8 @@ import { blocksOf, everyBlock, KIND_LBL, type AppState, type DutyKind, type Pers
 import { fairKey, postsOf, emptyStat, type DutyStat } from '../../../../shared/rules';
 import { collator } from '../../../../shared/text';
 import { limVal, type LimitInfo } from './limit';
+import { cadreOf } from '../../../../core/duty/indexes';
+import { cadreCheckTotal } from '../../../../core/cadre/checkRoster';
 
 /** «Νοέμβριος 2026» for `'2026-11'`. */
 export const monLbl = (m: string) => MONTHS[+m.slice(5) - 1] + ' ' + m.slice(0, 4);
@@ -79,6 +81,7 @@ const sortValue = (r: CheckRow, k: string): number | string =>
  * @decision Michael 17/10: first those with the most days without duty, then fewer in total, then fewer holidays.
  * @param holFirst «Λιγότερες αργίες»: holidays first of all
  * @param limOf the count of a person against the limit of duties (`null` = no limit)
+ * @param statOf the stats shown for a person (default: as `st` has them; see {@link cadreTotals})
  */
 export function checkRows(
   people: Person[],
@@ -87,9 +90,10 @@ export function checkRows(
   holFirst: boolean,
   sk: CheckSort | null,
   limOf: (p: Person) => LimitInfo | null,
+  statOf: (p: Person, d: DutyStat) => DutyStat = (_p, d) => d,
 ): CheckRow[] {
   return people
-    .map((p) => ({ p, d: st.get(p.id) || emptyStat(), idle: idleOf(p.id), lim: limOf(p) }))
+    .map((p) => ({ p, d: statOf(p, st.get(p.id) || emptyStat()), idle: idleOf(p.id), lim: limOf(p) }))
     .sort((a, b) => {
       if (sk) {
         const x = sortValue(a, sk.k);
@@ -106,6 +110,18 @@ export function checkRows(
       );
     });
 }
+
+/**
+ * A cadre member's «Σύν.» counts the duties of the cadre schedule too, with «Μετρά για 1», as in the Excel
+ * (@decision Michael 26/11, main #414). Soldiers keep their stats.
+ * @param ym the month on screen; `allM` all months
+ */
+export const cadreTotals =
+  (state: AppState, ym: string, allM: boolean) =>
+  (p: Person, d: DutyStat): DutyStat => {
+    const c = p.cid ? cadreOf(state, p.id) : undefined;
+    return c ? { ...d, total: cadreCheckTotal(state, c, allM ? undefined : ym) } : d;
+  };
 
 /**
  * Grid columns of the table, its minimum width and the height of the header (taller when a label is long).
