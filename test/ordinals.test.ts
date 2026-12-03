@@ -87,3 +87,14 @@ describe('Excel: κείμενο που ήρθε από το έντυπο (save l
     expect(x).toContain('2&#919; &#917;&#928;&#935;&#921;&#913;'); expect(x).not.toContain('2η ΕΠΧΙΑ');
   });
 });
+
+describe('οθόνη: Γρήγορη εισαγωγή γράφει κεφαλαία με κώδικα (Michael, 3/12)', () => {
+  it('το text-transform δεν μένει στο πεδίο και η γραμμή δείχνει «2η»', async () => {
+    const css = (await import('fs')).readFileSync(new URL('../src/renderer/app/styles/legacy.css', import.meta.url), 'utf8');
+    expect(/\.qa__in\{[^}]*text-transform/.test(css)).toBe(false);
+    const { renderToStaticMarkup } = await import('react-dom/server'); const { createElement } = await import('react'); const { QuickAddRow } = await import('../src/renderer/features/quick-add/ui/QuickAddRow');
+    const r = { rank: '', last: 'παπαδοπουλος 2η', first: '', spec: '', asm: '', phone: '', room: '', si: '' } as never;
+    const x = renderToStaticMarkup(createElement('table', null, createElement('tbody', null, createElement(QuickAddRow, { r, i: 0, err: null, lists: {}, onCell() {}, onKey() {}, onPaste() {}, onDel() {}, tail: false, af: false } as never))));
+    expect(x).toContain('value="ΠΑΠΑΔΟΠΟΥΛΟΣ 2η"');
+  });
+});

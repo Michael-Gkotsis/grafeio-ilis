@@ -3,10 +3,11 @@
 // Does NOT: hold state; the dialog owns the rows and passes stable handlers, so only a changed row re-renders.
 // Owner layer: renderer/features/quick-add. Why: moved verbatim from screens/quickAdd.ts (`Row`).
 // Covering test: test/screens-dialogs-forms.test.ts (quickAdd-QuickAddDialog).
-import { memo, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { memo, type ChangeEvent, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { upper } from '../../../../core/lib/text';
 import { QA_COLS, isFilled, type QaKey, type QaRow } from '../../../../shared/quickAdd';
 import { cx } from '../../../shared/lib/cx';
-import { Combo, Icon, type ComboOpt } from '../../../shared/ui';
+import { Combo, Icon, type ComboOpt, type ValueEvent } from '../../../shared/ui';
 import { INPUT_MODE, LABEL } from '../model/draft';
 
 /** The suggestion lists of the columns that have one. */
@@ -27,6 +28,17 @@ export interface QuickAddRowProps {
   tail: boolean;
   /** Takes the focus when the dialog opens (the last row). */
   af: boolean;
+}
+
+/**
+ * Capitals are written by code, not by CSS: `text-transform` would show «2Η» for a typed «2η». The caret goes back to
+ * where it was, because a controlled input moves it to the end when the text it shows differs from what was typed.
+ */
+function capsChange(e: ChangeEvent<HTMLInputElement> | ValueEvent, set: (v: string) => void): void {
+  const el = e.target as Partial<HTMLInputElement> & { value: string };
+  const at = el.selectionStart;
+  set(upper(el.value));
+  if (at != null) requestAnimationFrame(() => el.setSelectionRange?.(at, at));
 }
 
 /** lists: the suggestions for rank, Ο/Σ, room and Σ.Ι. */
@@ -55,8 +67,8 @@ export const QuickAddRow = memo(function QuickAddRow({
           inputMode: INPUT_MODE[k],
           autoComplete: 'off',
           spellCheck: false,
-          value: r[k],
-          onChange: (e: { target: { value: string } }) => onCell(i, k, e.target.value),
+          value: upper(r[k]),
+          onChange: (e: ChangeEvent<HTMLInputElement> | ValueEvent) => capsChange(e, (v) => onCell(i, k, v)),
           onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => onKey(e, i, c),
           onPaste: (e: ClipboardEvent<HTMLInputElement>) => onPaste(e, i, c),
         };
