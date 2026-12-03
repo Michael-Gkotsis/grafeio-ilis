@@ -18,6 +18,7 @@ import { USB_DAYS, usbAge, type cadreDutyGaps, type maintDueRows } from '../../.
 import { noteDue, noteGroups, noteHead, noteWho } from '../../../../shared/notes';
 import type { Nav } from '../../../shared/model';
 import { reqWaiting } from '../../../shared/lib/reqWaiting';
+import { isShown } from '../../../shared/lib/shown';
 
 /** One person who is away today, with the status that makes them away. */
 export interface AwayRow {
@@ -167,7 +168,7 @@ const itemName = (m: { row: { a: { type: string; no: string } } }) =>
  * The tasks for the maintenance (vehicles in the screen Οχήματα; weapons and material in Οπλισμός › Μητρώο; the overdue first) and for the cadre services with nobody tomorrow.
  * @see test/audit-1811-phase6.test.ts
  */
-export function reminderTasks({ tomorrow, nav, maint = [], cgaps = [] }: TodayTaskInput): TodayTask[] {
+export function reminderTasks({ state, tomorrow, nav, maint = [], cgaps = [] }: TodayTaskInput): TodayTask[] {
   const maintTask = (key: string, vehicle: boolean): TodayTask[] => {
     const l = maint
       .filter((m) => (m.row.cat?.kind === 'vehicle') === vehicle)
@@ -187,7 +188,10 @@ export function reminderTasks({ tomorrow, nav, maint = [], cgaps = [] }: TodayTa
           l.slice(0, 3).map(itemName).join(', ') +
           (l.length > 3 ? ' κ.ά.' : ''),
         btn: 'Άνοιξε',
-        fn: () => (vehicle ? nav.go('vehicles') : nav.go('weapons', { wtab: 'mitroo' })),
+        fn: () =>
+          vehicle
+            ? nav.go('vehicles')
+            : nav.go('weapons', { wtab: isShown(state?.settings ?? {}, 'weapons', 'mitroo') ? 'mitroo' : 'yliko' }),
       },
     ];
   };
@@ -213,6 +217,16 @@ export function reminderTasks({ tomorrow, nav, maint = [], cgaps = [] }: TodayTa
       : []),
   ];
 }
+
+/** A task whose screen or tab is hidden (Ρυθμίσεις › Οθόνες και καρτέλες) leaves the list (main #421). */
+const TASK_SHOWN: Record<string, (st: AppState['settings']) => boolean> = {
+  empty: (st) => isShown(st, 'guard'),
+  req: (st) => isShown(st, 'records', 'req'),
+  notes: (st) => isShown(st, 'notes'),
+  maintV: (st) => isShown(st, 'vehicles'),
+  maintA: (st) => isShown(st, 'weapons', 'mitroo') || isShown(st, 'weapons', 'yliko'),
+  cduty: (st) => isShown(st, 'cadre', 'duty'),
+};
 
 /**
  * What must be done today, numbered on the screen: empty seats tomorrow, requests waiting for an answer, notes whose
@@ -281,7 +295,7 @@ export function todayTasks(a: TodayTaskInput): TodayTask[] {
       btn: 'Αντίγραφο σε USB',
       fn: usb,
     });
-  return [...tasks, ...reminderTasks(a)];
+  return [...tasks, ...reminderTasks(a)].filter((t) => TASK_SHOWN[t.key]?.(state.settings) ?? true);
 }
 
 /** One line of «Λήγουν»: the record, when it ends, and the tooltip. */

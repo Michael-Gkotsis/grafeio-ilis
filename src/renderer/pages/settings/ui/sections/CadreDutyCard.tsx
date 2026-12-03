@@ -83,8 +83,8 @@ function ServiceFields({ v, g, m }: { v: CadreService; g: CadreDutyGroup; m: Dut
         <input
           id={'sv-s-' + v.id}
           className="ui-input"
-          style={{ maxWidth: '90px' }}
-          maxLength={4}
+          style={{ maxWidth: '120px' }}
+          maxLength={8}
           placeholder="ΑΥΔΜ"
           value={v.short}
           onChange={(e) => setS(g.id, v.id, { short: e.target.value })}

@@ -1,10 +1,10 @@
 // Pure rules of the «Έλεγχος υπηρεσιών» tab: month label, the columns, idle days, the order of the rows.
-// Purpose: `monLbl`, `checkKinds`, `idleDays`, `checkRows`, `checkLayout` for `useDutyCheck` and its test; the «Όριο»
+// Purpose: `monLbl`, `checkKinds`, `colsPatch`, `idleDays`, `checkRows`, `checkLayout` for `useDutyCheck` and its test; the «Όριο»
 //   column (port of main #378) comes from model/limit.ts.
 // Does NOT: render anything, read the store or hold state (model/useDutyCheck.ts does).
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6) so it is testable without a
 //   render.
-// Covering test: test/guard-page-view.test.ts.
+// Covering test: test/guard-page-view.test.ts, test/elegxos-plegma-kodikoi.test.ts.
 import type { ISODate } from '../../../../shared/dates';
 import { daysBetween, MONTHS } from '../../../../shared/dates';
 import { blocksOf, everyBlock, KIND_LBL, type AppState, type DutyKind, type Person } from '../../../../shared/domain';
@@ -13,6 +13,7 @@ import { collator } from '../../../../shared/text';
 import { limVal, type LimitInfo } from './limit';
 import { cadreOf } from '../../../../core/duty/indexes';
 import { cadreCheckTotal } from '../../../../core/cadre/checkRoster';
+import { checkColsOf, checkFormsOf } from '../../../../core/duty/checkCols';
 
 /** «Νοέμβριος 2026» for `'2026-11'`. */
 export const monLbl = (m: string) => MONTHS[+m.slice(5) - 1] + ' ' + m.slice(0, 4);
@@ -45,7 +46,22 @@ export function checkKinds(state: AppState, st: Map<number, DutyStat>): string[]
     .filter((k) => stats.some((d) => d.byKind[k]));
   const on = new Set([...postsOf(state.settings).map((p) => fairKey(state, p)), ...own]);
   if (stats.some((d) => d.log.some((e) => e.kind === 'other' && !e.t))) on.add('other');
-  return [...on];
+  // «Όλα τα έντυπα» (Michael, 1/12): also the duties of the other forms (ΣΒΕΝ, ΣΠΕΝ, own ones), one column per name
+  if (checkFormsOf(state.settings, 'list') === 'all') {
+    const seen = new Set([...on].map((k) => kindLabel(state, k)));
+    for (const b of everyBlock(state.settings)) {
+      if (b.gone) continue; // a deleted service (main #430) has no column
+      const k = b.custom ? 'b:' + b.id : b.kind;
+      const name = b.custom ? b.name : KIND_LBL[b.kind];
+      if (!on.has(k) && !seen.has(name)) {
+        on.add(k);
+        seen.add(name);
+      }
+    }
+  }
+  // «Μόνο όσες έχουν υπηρεσίες τον μήνα»: with «Όλοι οι μήνες», the ones with a duty ever
+  const { onlyUsed } = checkColsOf(state.settings);
+  return [...on].filter((k) => !onlyUsed || stats.some((d) => d.byKind[k]));
 }
 
 /** The header of a column: own services by name, the others by kind. */
@@ -132,5 +148,20 @@ export function checkLayout(labels: string[], limOn = false): { cols: string; mi
     cols: 'minmax(140px,1fr) repeat(' + labels.length + ',84px) 52px 52px 78px 62px' + (limOn ? ' 84px' : ''),
     min: 140 + labels.length * 84 + 52 + 52 + 78 + 62 + (limOn ? 84 : 0),
     head: labels.some((l) => l.length > 9) ? 58 : 34,
+  };
+}
+
+/**
+ * The new `settings.checkCols` after a change of one option: off and «not chosen» are left out, so a file without a
+ * choice stays as it was (@decision Michael 1/12, main #426).
+ */
+export function colsPatch(
+  cur: { onlyUsed: boolean; forms?: 'active' | 'all' },
+  v: { onlyUsed?: boolean; forms?: string },
+): { onlyUsed?: boolean; forms?: 'active' | 'all' } {
+  const n = { onlyUsed: cur.onlyUsed || undefined, forms: cur.forms as string | undefined, ...v };
+  return {
+    ...(n.onlyUsed ? { onlyUsed: true } : {}),
+    ...(n.forms === 'active' || n.forms === 'all' ? { forms: n.forms } : {}),
   };
 }

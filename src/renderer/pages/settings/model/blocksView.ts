@@ -51,3 +51,52 @@ export const armedTip = (b: BlockDef): string | undefined =>
 export const WEAPON_TIP =
   'Δικό του: κάθε άτομο βγάζει το δικό του όπλο στο νούμερό του. Της θέσης: βγαίνει το όπλο του 1ου νούμερου και ' +
   'περνά από χέρι σε χέρι στις αλλαγές· τα όπλα των άλλων μένουν ΕΝΤΟΣ.';
+
+/** A deleted service of the form (or the Λ/Υ or Δ/Υ alone) for the «Διαγραμμένες» line: `day` = when it was deleted. */
+export interface GoneRow {
+  id: string;
+  k?: 'ly' | 'dy';
+  name: string;
+  day: string;
+}
+
+/**
+ * The deleted services of a form, in their order; a Λ/Υ-Δ/Υ block gives one row per deleted post.
+ * @decision Michael 1/12: delete every service, Λ/Υ and Δ/Υ one by one; «Επαναφορά» brings it back.
+ */
+export const goneRows = (list: BlockDef[]): GoneRow[] =>
+  list.flatMap((b): GoneRow[] =>
+    b.kind === 'ly'
+      ? b.posts.filter((x) => x.gone).map((x) => ({ id: b.id, k: x.k as 'ly' | 'dy', name: x.label, day: x.gone! }))
+      : b.gone
+        ? [{ id: b.id, name: b.name, day: b.gone }]
+        : [],
+  );
+
+/** The Λ/Υ and Δ/Υ posts that are not deleted, each with its block: one row each in the card. */
+export const lyPosts = (list: BlockDef[]): { b: BlockDef; x: BlockDef['posts'][number] }[] =>
+  list.filter((b) => b.kind === 'ly').flatMap((b) => b.posts.filter((x) => !x.gone).map((x) => ({ b, x })));
+
+/** The services that get a normal row: not deleted, not the Λ/Υ-Δ/Υ block. */
+export const blockRows = (list: BlockDef[]): BlockDef[] => list.filter((b) => !b.gone && b.kind !== 'ly');
+
+/** The tooltip of the «Ενεργός» checkbox of a Λ/Υ or Δ/Υ. */
+export const lyActiveTip = (off: boolean): string =>
+  off
+    ? 'Ανενεργός: δεν γράφεται στην ΗΚΑΙ (πίσω όψη), στη ΦΡΟΥΡΑ και δεν μπαίνει μόνιμο άτομο. Οι υπηρεσίες που ' +
+      'έγιναν μένουν στον έλεγχο. Τσέκαρε για να ξαναμπεί.'
+    : 'Ξετσέκαρε για να μη γράφεται στην ΗΚΑΙ και στη ΦΡΟΥΡΑ, χωρίς να σβηστεί.';
+
+/** The text of the delete dialog (Michael 1/12). */
+export const DEL_TEXT =
+  'Φεύγει από τις λίστες, τις θέσεις, την αυτόματη συμπλήρωση, το έντυπο και τις επιλογές. Οι υπηρεσίες που έγιναν ' +
+  'μένουν στον Έλεγχο με τον κωδικό τους. Όσες έχουν μπει για αύριο και μετά βγαίνουν. Μπορείς να την επαναφέρεις ' +
+  'από τη γραμμή «Διαγραμμένες».';
+
+/** Why «Κρύψε» is grey for ΣΒΕΝ/ΣΠΕΝ ('' = it works): not the form in force, and one form must stay. */
+export const hideWhy = (settings: Settings, phase: Phase): string =>
+  phase === (settings.phase || 'sven')
+    ? 'Ισχύει τώρα: διάλεξε πρώτα άλλο έντυπο στις Θέσεις'
+    : phaseList(settings).length < 2
+      ? 'Πρέπει να μείνει τουλάχιστον ένα έντυπο'
+      : '';
