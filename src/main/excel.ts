@@ -10,13 +10,13 @@ import { norm, collator, upperOrd } from '../shared/text';
 import { fatherTxt, type AppState, type DutyKind } from '../shared/domain';
 import { live, absCode, rankTxt } from '../shared/ranks';
 import { activePeople, cadreSeats, isHol, statusesFrom, dutyMin } from '../shared/rules';
+import { goneWithDuty } from '../core/people/personDelete';
 import { colName, fitBook, sheetSafe } from './xlsx';
 import { fileNameOf } from '../shared/fileNames';
 import { dutyCheckCells, type CheckCell } from '../core/duty/dutyCheckCells';
 import {
-  DUTY_CODES,
-  IMER_ROWS,
-  imerCode, imerRowOn,
+  DUTY_CODES, IMER_ROWS,
+  imerCode, imerRowOn, absDayCode,
   imerDays,
   imerGrid,
   imerSheets,
@@ -89,7 +89,7 @@ export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
     ...activePeople(s)
       .slice()
       .sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || collator.compare(a.last, b.last)),
-    ...cadreSeats(s).filter((c) => per.has(c.id)),
+    ...cadreSeats(s).filter((c) => per.has(c.id)), ...goneWithDuty(s, (pid) => per.has(pid)), // deleted: by name (main #429)
   ];
   people.forEach((p, i) => {
     const row = ws.getRow(4 + i);
@@ -113,7 +113,7 @@ export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
       }
       // απουσία: μικρός κωδικός του ημερολογίου κωλυομένων (Κ.Α, ΑΝ.ΑΔ, Ε.Υ…) για να φαίνεται γιατί δεν έχει υπηρεσία
       const st = statusesFrom(live(s), p.id, d, dutyMin(s.settings)).find((t) => absCode(t, s.settings.lists));
-      vals.push(st ? absCode(st, s.settings.lists)! : '');
+      vals.push(st ? absDayCode(st, d, s.settings)! : ''); // μέρα προαναχώρησης: ΠΡΟΑΝ. αντί για Κ.Α (Michael, 28/11)
     }
     vals.push(p.room ?? '', nDuty, hol, c.th || '', c.mg || '', c.ly || '', ...OWN.map((n) => o[n] || ''));
     vals.forEach((v, j) => {
