@@ -20,6 +20,7 @@ import { forceDialog, previewDialog, sheet } from './GuardDialogs';
 import { guardHeader } from './GuardHeader';
 import { guardLeft } from './GuardLeft';
 import { guardSide } from './GuardSide';
+import { MonthFillDialog } from './MonthFillDialog';
 import { RulesDialog } from './RulesDialog';
 import { SkipsView } from './SkipsView';
 import { WhoDoes } from './WhoDoes';
@@ -84,6 +85,9 @@ export function GuardScreen() {
       {content(G, cur)}
       {previewDialog(G)}
       {G.once.dialog}
+      {G.monthOpen && (
+        <MonthFillDialog onClose={() => G.setMonthOpen(false)} onDone={(before, after, dates) => G.once.ask(before, after, dates)} />
+      )}
       {rules && (
         <RulesDialog
           onClose={() => setRules(false)}

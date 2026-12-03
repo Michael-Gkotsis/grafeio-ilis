@@ -15,7 +15,33 @@ import { emptyOn } from '../model/guardView';
 import type { Guard } from '../model/useGuard';
 import { MonthSelect } from './MonthSelect';
 
-/** The bar: day, form, empty count, next empty, autofill, Excel, holiday, month and «+ Νέα υπηρεσία». */
+// Autofill, «Συμπλήρωση μήνα…», the header picker and Excel: the part of the bar that stays when it sticks.
+function fillButtons(G: Guard) {
+  const { afWhy, autofill, fr, hpF, xb, exportX, people, setMonthOpen } = G;
+  return (
+    <span className="gb-stuck">
+      <Button size="sm" disabled={!!afWhy} why={afWhy} onClick={autofill}>
+        Αυτόματη συμπλήρωση{fr.tag}
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={!people.length}
+        why={!people.length ? 'Δεν έχουν μπει στρατιώτες (μενού Στρατιώτες)' : ''}
+        onClick={() => setMonthOpen(true)}
+        data-tip="Γεμίζει τις κενές θέσεις πολλών ημερών, μία μέρα μετά την άλλη"
+      >
+        Συμπλήρωση μήνα…
+      </Button>
+      {hpF.nodeAt('bar')}
+      <Button size="sm" variant="outline" disabled={!!xb} onClick={exportX}>
+        {xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}
+      </Button>
+    </span>
+  );
+}
+
+/** The bar: day, form, empty count, next empty, autofill, «Συμπλήρωση μήνα…», Excel, holiday, month and «+ Νέα υπηρεσία». */
 export function guardBar(G: Guard) {
   const {
     state,
@@ -27,14 +53,8 @@ export function guardBar(G: Guard) {
     locked,
     stuck,
     nextEmpty,
-    afWhy,
-    autofill,
-    xb,
-    exportX,
     mon,
     setAddOpen,
-    fr,
-    hpF,
   } = G;
   return (
     <div className={cx('guard__bar', stuck && 'is-stuck')}>
@@ -62,15 +82,7 @@ export function guardBar(G: Guard) {
           Επόμενη κενή
         </Button>
       )}
-      <span className="gb-stuck">
-        <Button size="sm" disabled={!!afWhy} why={afWhy} onClick={autofill}>
-          Αυτόματη συμπλήρωση{fr.tag}
-        </Button>
-        {hpF.nodeAt('bar')}
-        <Button size="sm" variant="outline" disabled={!!xb} onClick={exportX}>
-          {xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}
-        </Button>
-      </span>
+      {fillButtons(G)}
       <span className="guard__rules">
         {isHol(state.settings, date) && (
           <Badge tone="warn" data-tip="Μετρά ως αργία στον έλεγχο υπηρεσιών">

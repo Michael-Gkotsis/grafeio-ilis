@@ -10,6 +10,7 @@
  * Covering test: test/contrast.test.ts, bench:styles.
  */
 @import url("./diag/ui/diag.css");
+@import url("./guard/ui/monthFill.css");
 @import url("./guide/ui/guide.css");
 @import url("./history/ui/history.css");
 @import url("./notes/ui/notes.css");
