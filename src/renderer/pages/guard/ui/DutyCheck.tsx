@@ -4,7 +4,7 @@
 //   of the widget does).
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); parts are plain functions
 //   called as `{part(c)}` so the render count is the one the tab always had.
-// Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts.
+// Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts, test/elegxos-plegma-kodikoi.test.ts.
 import { dm, MONTHS } from '../../../../shared/dates';
 import { isHol, type DutyStat } from '../../../../shared/rules';
 import { fileNameOf } from '../../../../shared/fileNames';
@@ -32,7 +32,7 @@ type Check = DutyCheckModel & { m: DutyMonth; mon: string };
 
 const GRID_NOTE =
   'Γκρι στήλες: ΣΚ και αργίες, από το ημερολόγιο. Θ θαλαμοφύλακας · Μ μαγειρεία · ΛΥ Λ/Υ-Δ/Υ. ' +
-  'Στο Excel γράφεται και ο λόγος απουσίας.';
+  'Πλάγια γκρι: ο λόγος απουσίας (Κ.Α, ΑΝ.ΑΔ, Ε.Υ…), όπως στο Excel.';
 
 // Header button that sorts by its column (click again: reversed).
 function sortHead(c: Check, k: string, l: string, tip?: string) {
@@ -49,6 +49,40 @@ function sortHead(c: Check, k: string, l: string, tip?: string) {
       {l}
       {sk?.k === k ? (sk.dir > 0 ? ' ▲' : ' ▼') : ''}
     </button>
+  );
+}
+
+// The duty column options (main #426, Michael 1/12): for the list, the grid and the Excel; kept in the settings.
+function colsTools(c: Check) {
+  const { cols, setCols, view } = c;
+  return (
+    <div className="toolbar chk-cols">
+      <label
+        className="strict-sw"
+        data-tip="Κρύψε τη στήλη υπηρεσίας που δεν έχει καμία υπηρεσία στον μήνα που βλέπεις («Όλοι οι μήνες»: καμία ποτέ)"
+      >
+        <input
+          type="checkbox"
+          className="ui-check"
+          checked={cols.onlyUsed}
+          onChange={(e) => setCols({ onlyUsed: e.target.checked || undefined })}
+        />
+        Μόνο όσες έχουν υπηρεσίες τον μήνα
+      </label>
+      <span className="chk-cols__lbl">Έντυπο:</span>
+      <Segmented
+        value={cols.forms || (view === 'grid' ? '' : 'active')}
+        onChange={(v: string) => setCols({ forms: v })}
+        items={[
+          { value: 'active', label: 'Αυτό που ισχύει', tip: 'Στήλες μόνο των υπηρεσιών του εντύπου που ισχύει τώρα' },
+          {
+            value: 'all',
+            label: 'Όλα τα έντυπα',
+            tip: 'Στήλες των υπηρεσιών όλων των εντύπων (ΣΒΕΝ, ΣΠΕΝ, δικά σου). Ισχύει και για το Excel',
+          },
+        ]}
+      />
+    </div>
   );
 }
 
@@ -208,6 +242,7 @@ export function DutyCheck({ onOpen, m }: DutyCheckProps) {
         </Badge>
       }
     >
+      {colsTools(c)}
       <div className="toolbar">
         <Segmented
           value={view}

@@ -44,6 +44,7 @@ export interface Settings {
   assets?: Partial<AssetCfg>; // register of weapons, material and vehicles: categories, place words, warning days; missing = defaults of core/assets/assets.ts
   cadreDuty?: Partial<CadreDutyCfg>; // duties of the cadre: groups, services, limits (Settings › Υπηρεσίες στελεχών); missing = defaults of core/cadre/duty.ts
   cadreLeave?: Partial<CadreLeaveCfg>; // cadre leave and exemptions (Settings › Μονάδα και έντυπα); missing = defaults of core/cadre/balance.ts
+  checkCols?: { onlyUsed?: boolean; forms?: 'active' | 'all' }; // «Έλεγχος υπηρεσιών»: «Μόνο όσες έχουν υπηρεσίες τον μήνα» and «Έντυπο» for the duty columns (list, grid, Excel); missing = as before (core/duty/checkCols.ts)
   fileNames?: FileNames; // file names: name, separator and date format (fileNames.ts)
   unit: [string, string, string]; // header of 3 lines
   unitName: string; // e.g. 4ης ΙΛΗΣ
