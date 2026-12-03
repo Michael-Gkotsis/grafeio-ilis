@@ -14,6 +14,8 @@ import { armedLeft, armedNeeded, heldBack } from './holdBack';
 import { isHol } from './holidays';
 import { lastResort, statusWarn } from './leaveHours';
 import { postsOn } from './posts';
+import { stayPos } from './stay';
+import { stayFree } from './stayFree';
 import type { Post } from '../model/duty';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
@@ -184,10 +186,18 @@ export function candidates(
   memo = memo || new Map();
   const busy = new Set(Object.values(s.guards[date] || {}));
   const ok = new Set(allowedOn(s, date, x, people, fixed, idx, memo));
+  // «Ίδια άτομα», 1st day of a period (main #526): whoever is not free on all the days goes back, first the ones who
+  // stay more days (then the fairness order)
+  const sp = x.stay ? stayPos(x.stay, date) : null;
+  const part = (p: Person) => {
+    if (!sp || sp.n !== 1) return 0;
+    const f = stayFree(s, x, date, p.id, memo);
+    return f.days.length - f.n;
+  };
   // the keys are computed once per person, not at every comparison of the sort (same order as before)
   const list = people
     .filter((p) => ok.has(p.id) && !busy.has(p.id))
-    .map((p) => ({ p, key: last(p) * 100 + reserve(p) * 10 + owes(p), f: fair.get(p.id)! }))
+    .map((p) => ({ p, key: last(p) * 100000 + part(p) * 1000 + reserve(p) * 10 + owes(p), f: fair.get(p.id)! }))
     .sort((a, b) => a.key - b.key || cmp(a.f, b.f));
   return rotate(s, date, x, list, people, fair, idx, fixed, due, memo).map((c) => c.p);
 }

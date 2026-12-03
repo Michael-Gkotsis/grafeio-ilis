@@ -1,7 +1,7 @@
 // «Ίδια άτομα για X μέρες» of a duty (Michael 1/12, main #435): the period of a day and the team of a post.
 //
-// Purpose: `stayPos` (which day of its period a day is), `stayTeam` (who holds a post in this period) and `stayLink`
-//   (the rest rules do not stop the same person inside one period).
+// Purpose: `stayPos` (which day of its period a day is), `stayTeam` (who holds a post in this period), `stayLink`
+//   (the rest rules do not stop the same person inside one period), `stayKeeps` and `stayAt` («Αλλαγή στις», main #526).
 // Does NOT: fill a day (autofill.ts keeps the team) or change a duty by hand (command `assign` with `toEnd`).
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: autofill.ts, dutyCheck.ts and the `assign` command all need the same period, so it has one home; low in the
@@ -10,6 +10,7 @@
 import { addDays, daysBetween, type ISODate } from '../lib/dates';
 import type { Post, StayDef } from '../model/duty';
 import type { AppState } from '../model/state';
+import { mins } from '../statuses/hours';
 import { postBy } from './posts';
 
 /** The period of `day`: its number `n` inside the period (1..days) and its first and last day. */
@@ -62,6 +63,18 @@ export function stayLink(s: AppState, k: string | null | undefined, date: ISODat
   if (!g) return false;
   for (const kk in g) if (g[kk] === pid && postBy(s, kk)?.block === post.block) return true;
   return false;
+}
+
+/**
+ * «Αλλαγή στις» of the period of `date` (Michael 3/12, main #526): the change hour in minutes and the day inside the
+ * period.
+ * @returns null when the duty has no change hour, or the day is before its `from`
+ */
+export function stayAt(post: { stay?: StayDef }, date: ISODate): { at: number; n: number; days: number } | null {
+  const a = post.stay?.at;
+  if (!a || !/^\d{2}:\d{2}$/.test(a)) return null;
+  const ps = stayPos(post.stay, date);
+  return ps ? { at: mins(a), n: ps.n, days: ps.days } : null;
 }
 
 /**

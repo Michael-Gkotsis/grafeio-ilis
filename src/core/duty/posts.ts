@@ -14,7 +14,7 @@
 //   test/service-dates.test.ts.
 import type { ISODate } from '../lib/dates';
 import { buildPosts } from '../model/blocks';
-import type { BlockDef, DutyKind, Phase, Post } from '../model/duty';
+import type { BlockDef, DutyKind, Phase, Post, StayDef } from '../model/duty';
 import type { Settings } from '../model/settings';
 import { blockOn, blocksOf, dutyStartOf, everyBlock, withBlocks } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
@@ -152,6 +152,8 @@ export type DutyPost = {
   slots?: string[] | null;
   hrs?: string;
   cyc?: number;
+  /** «Ίδια άτομα» of its duty: the change hour counts in the leave checks (main #526). */
+  stay?: StayDef;
 };
 
 const spanIdx = new WeakMap<object, { start: number | null; end: number | null }>();

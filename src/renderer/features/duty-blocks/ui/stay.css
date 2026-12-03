@@ -25,3 +25,6 @@
 .stay-field__num {
   width: 96px;
 }
+.stay-field__body .field__help {
+  display: block;
+}

@@ -25,6 +25,12 @@ import { blockNames } from '../model/guardView';
 import type { Guard } from '../model/useGuard';
 import { FixedLine } from './FixedLine';
 import { PostRow } from './PostRow';
+import { StayNextBox } from './StayNextBox';
+import { changeTxt, stayHint } from '../model/stayView';
+
+// The picker hint of a seat on the 1st day of a «Ίδια άτομα» period: the ΕΠΟΠ hint and ⚠ «μόνο N από X μέρες».
+const withStayHint = (G: Guard, x: Post, p: Person) =>
+  [G.epopHint(p), stayHint(G.state, x, G.date, p.id)].filter(Boolean).join(' · ');
 
 // The seats of one block.
 function seats(G: Guard, ps: Post[]) {
@@ -62,7 +68,7 @@ function seats(G: Guard, ps: Post[]) {
             onNext={next}
             onBlocked={blocked}
             unavailable={(p: Person) => guardUnavailable(state, date, p.id, x.k)}
-            hint={epopHint}
+            hint={x.stay && stayPos(x.stay, date)?.n === 1 ? (p: Person) => withStayHint(G, x, p) : epopHint}
             pickFrom={pickPeople(state)}
           />
         );
@@ -78,6 +84,7 @@ function stayMeta(b: BlockDef, date: ISODate) {
   return (
     <span className="gblock__meta" data-tip={'Ίδια άτομα για ' + b.stay.days + ' μέρες, από ' + dmy(b.stay.from)}>
       · Μέρα {ps.n} από {b.stay.days}
+      {changeTxt(b, date)}
     </span>
   );
 }
@@ -120,6 +127,7 @@ function section(G: Guard, b: BlockDef) {
         <>
           {seats(G, ps)}
           {b.who !== 'cadre' && <FixedLine posts={ps} ly={b.id === 'ly'} onEdit={() => setFixedOpen(b.id)} />}
+          {b.stay && !G.locked && stayPos(b.stay, G.date) && <StayNextBox b={b} date={G.date} />}
         </>
       )}
     </section>

@@ -248,7 +248,7 @@ export type Command =
       from?: ISODate | null;
       to?: ISODate | null;
       // «Ίδια άτομα για X μέρες» (main #435): null = off
-      stay?: { days: number; from: ISODate } | null;
+      stay?: { days: number; from: ISODate; at?: string } | null;
     }
   // «Νέα έκδοση από…» (Michael 1/12): a copy with its own settings from the day `from`; the old one ends the day before (BlockDef.of)
   | { t: 'blockVersion'; phase: Phase; id: string; from: ISODate }
@@ -261,6 +261,8 @@ export type Command =
   // «Κρύψε» ΣΒΕΝ/ΣΠΕΝ from the lists (settings.phasesOff): they stay as the base of the own forms
   | { t: 'hidePhase'; id: 'sven' | 'spen'; hide: boolean }
   | { t: 'autofillRange'; dates: ISODate[]; rooms?: number[] }
+  // «Πρότεινε για τις κενές» of «Επόμενη ομάδα» (main #526): date = the 1st day of the next period
+  | { t: 'stayNext'; date: ISODate; block: string }
   | { t: 'fillMonth'; days: { date: ISODate; seats: Record<string, number> }[]; cadreList?: Cadre[]; warn?: string[] }
   | { t: 'swapPosts'; date: ISODate; a: string; b: string; force?: string }
   | {

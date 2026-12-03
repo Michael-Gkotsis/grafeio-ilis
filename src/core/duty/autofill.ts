@@ -5,9 +5,9 @@
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: One function so that the order of the steps stays visible in one place.
 // Covering tests: test/fill-repair.test.ts, test/duty-fuzz.test.ts, test/golden-outputs.test.ts.
-import { dm, type ISODate } from '../lib/dates';
+import { dm, dow, type ISODate } from '../lib/dates';
 import { balanceNums, fillAfterHoliday, repair, secondPass, strictTopUp } from './autofillRepair';
-import { fillCadreOnly } from './autofillCadre';
+import { type CadreOnlyResult, fillCadreOnly } from './autofillCadre';
 import { fillOverLimit, limitPlan, type OverMap, withoutOver } from './autofillLimit';
 import { type CadreFiller, soldierPosts } from './cadreOnly';
 import { alreadyOn, guardUnavailable } from './dutyCheck';
@@ -20,7 +20,8 @@ import { dutyBlock, lastResort, statusWarn } from './leaveHours';
 import { planFor } from './monthPlan';
 import { fixedIds, postsOn } from './posts';
 import { candidates } from './rotation';
-import { stayTeam } from './stay';
+import { stayPos, stayTeam } from './stay';
+import { stayFree } from './stayFree';
 import { STRICT_SK, isUnarmed, skBar, strictKeys, strictPick, strictTier } from './strictUnarmed';
 import { duringAutoFill, duringSecondPass, secondDuty, twoMode } from './twoPerDay';
 import type { Cadre } from '../model/cadreRecord';
@@ -59,11 +60,19 @@ export function fillDay(
   date: ISODate,
   rooms?: readonly number[] | null,
   filler?: CadreFiller,
+  only?: ReadonlySet<string> | null,
 ): FillResult {
   // the limit of duties (Michael 24/11): who reached it stays out while somebody else exists
   const { over, counts } = limitPlan(s, date);
-  return duringAutoFill(() => withLimitGate(date, counts, () => fillOne(s, date, rooms, over, filler)));
+  return duringAutoFill(() => withLimitGate(date, counts, () => fillOne(s, date, rooms, over, { filler, only })));
 }
+
+/** How a fill runs: the cadre filler, and `only` («Επόμενη ομάδα», main #526: only these seats; the rest stay). */
+interface FillOpt {
+  filler?: CadreFiller;
+  only?: ReadonlySet<string> | null;
+}
+const NO_CADRE: CadreOnlyResult = { n: 0, empty: [], warn: [] };
 
 /**
  * One fill; `rooms` (Michael, 13/11): only for this fill, takes only the people of these rooms (empty = all). The
@@ -74,7 +83,7 @@ function fillOne(
   date: ISODate,
   rooms: readonly number[] | null | undefined,
   over: OverMap,
-  filler?: CadreFiller,
+  opt: FillOpt,
 ): FillResult {
   const g: Record<string, number> = { ...(s.guards[date] || {}) };
   // its own copy of the calendar, where only the day changes (not a new copy of the whole year for every post)
@@ -104,14 +113,14 @@ function fillOne(
     if (own.has(id)) idx.get(id)!.delete(date);
   };
   const skNone = new Set<string>();
-  const posts = soldierPosts(s.settings, date);
+  const posts = soldierPosts(s.settings, date).filter((x) => !opt.only || opt.only.has(x.k));
   const put = (k: string, id: number) => {
     g[k] = id;
     n++;
     setDay();
     mark(id);
   };
-  const fixedWarn = placeFirst(s, date, g, idx, () => work, put, posts, { people, over });
+  const fixedWarn = placeFirst(s, date, g, idx, () => work, put, posts, { people, over, only: opt.only });
   const fixed = fixedIds(s);
   const memo = new Map<string, number[]>();
   const mine = new Set<string>(); // the posts this fill put in (only these are moved in the repair)
@@ -145,7 +154,7 @@ function fillOne(
   // unit mode: a 2nd duty for someone who already has one today, only for posts left empty (all got one first)
   if (twoMode(s) !== 'never')
     n += duringSecondPass(() => secondPass(s, date, g, mine, order, people, fair, idx, fixed, strict, mark));
-  const co = fillCadreOnly(s, date, g, rooms, filler);
+  const co = opt.only ? NO_CADRE : fillCadreOnly(s, date, g, rooms, opt.filler);
   const { empty, warn } = emptyAndWarn(s, date, g, mine, order, skNone, [...fixedWarn, ...holWarn, ...lim.warn, ...co.warn]);
   return { guards: { ...s.guards, [date]: g }, n: n + co.n, empty: [...empty, ...co.empty], warn, ...(co.cadreList ? { cadreList: co.cadreList } : {}) };
 }
@@ -163,13 +172,14 @@ function placeFixed(
   idx: ReturnType<typeof dutyIndexOf>,
   work: () => AppState,
   put: (k: string, id: number) => void,
+  only?: ReadonlySet<string> | null,
 ): string[] {
   const all = activePeople(s);
   const warn: string[] = [];
   const pm0 = personMap(s.people);
   for (const x of postsOn(s.settings, date)) {
     const f = s.settings.fixed?.[x.k];
-    if (g[x.k] || !f || !all.some((p) => p.id === f)) continue;
+    if (g[x.k] || !f || (only && !only.has(x.k)) || !all.some((p) => p.id === f)) continue;
     const who = 'Μόνιμος ' + x.label + ' ' + shortName(pm0.get(f)!);
     // «Already in another post» is judged on its own: another reason must not hide it, or he would enter twice
     const st =
@@ -199,9 +209,9 @@ function placeFirst(
   work: () => AppState,
   put: (k: string, id: number) => void,
   posts: Post[],
-  pool: { people: Person[]; over: OverMap },
+  pool: { people: Person[]; over: OverMap; only?: ReadonlySet<string> | null },
 ): string[] {
-  const warn = placeFixed(s, date, g, idx, work, put);
+  const warn = placeFixed(s, date, g, idx, work, put, pool.only);
   const out = (pid: number) => pool.over.has(pid) || !pool.people.some((p) => p.id === pid);
   placeStay(s, date, g, idx, work, put, posts, out);
   return warn;
@@ -275,6 +285,20 @@ function emptyAndWarn(
       statusWarn(s, date, pid) ||
       secondDuty(fin, date, pid, x.k);
     if (lr) warn.push(shortName(pm.get(pid)!) + ' (' + x.label + '): ' + lr);
+    const st = stayShort(fin, date, x, pid);
+    if (st) warn.push(dow(date) + ' ' + dm(date) + ' · ' + (x.code || x.label) + ': ' + shortName(pm.get(pid)!) + st);
   }
   return { empty, warn };
+}
+
+/**
+ * «Ίδια άτομα», 1st day of a period (main #526): somebody entered who does not stay the whole period (nobody else was
+ * free): « μένει μόνο ως …» for the ⚠; a stand-in comes only on the days he is away. '' = he stays all the days.
+ */
+function stayShort(fin: AppState, date: ISODate, x: Post, pid: number): string {
+  if (!x.stay || stayPos(x.stay, date)?.n !== 1) return '';
+  const f = stayFree(fin, x, date, pid);
+  if (f.n >= f.days.length) return '';
+  const left = f.until ? 'μόνο ως ' + f.until : 'μόνο ' + f.n + ' από ' + f.days.length + ' μέρες';
+  return ' μένει ' + left + ' (κανείς άλλος ελεύθερος και τις ' + f.days.length + ' μέρες)';
 }

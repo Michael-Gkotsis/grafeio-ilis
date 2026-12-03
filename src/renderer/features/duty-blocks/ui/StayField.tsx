@@ -1,11 +1,13 @@
 // «Ίδια άτομα για Χ μέρες» of a service (Michael 1/12; main #435): the same people for a period of days.
-// Purpose: `StayField`, under «Πότε ισχύει» in the edit dialog of a service (edit only, like main).
+// Purpose: `StayField`, under «Πότε ισχύει» in the edit dialog of a service (edit only, like main), with «Αλλαγή στις»
+//   (main #526).
 // Does NOT: keep the team (core/duty/autofill.ts) or ask «Μόνο αυτή τη μέρα / Ως το τέλος» (pages/guard StayAskDialog).
 // Owner layer: renderer/features/duty-blocks. Why: BlockForm.tsx is near its size limit; new markup in BEM (stay.css),
 //   with the shared `DateField`.
 // Covering test: test/stay-days.test.ts (rules), test/duty-blocks-view.test.ts (form and command).
 import type { ChangeEvent } from 'react';
-import { DateField, type ValueEvent } from '../../../shared/ui';
+import { normTime } from '../../../../shared/hours';
+import { DateField, TimeField, type ValueEvent } from '../../../shared/ui';
 import type { BlockFormState } from '../model/useBlockForm';
 
 /** Props of `StayField`. */
@@ -13,6 +15,19 @@ export interface StayFieldProps {
   form: BlockFormState;
   /** Prefix of the field ids (`eb` for an edit). */
   id: string;
+}
+
+/** What «Αλλαγή στις» means, once an hour is typed (main #526). */
+function atHelp(at: string | null) {
+  if (!at) return null;
+  return (
+    <span className="field__help">
+      Η ομάδα αναλαμβάνει την 1η μέρα στις {at} και παραδίδει στις {at} τη μέρα μετά την τελευταία. Για άδειες και
+      εξόδους η εφαρμογή μετρά αυτή την ώρα σε όλη την περίοδο και για όλες τις θέσεις: την 1η μέρα μπαίνει όποιος
+      γυρίζει ως τότε, την τελευταία μένει όποιος φεύγει μετά την ώρα αλλαγής, τις ενδιάμεσες πρέπει να είναι όλη μέρα.
+      Η 1η μέρα βάζει πρώτα όσους είναι ελεύθεροι όλες τις μέρες. Η ΦΡΟΥΡΑ και ο Οπλισμός κρατούν τις ώρες των θέσεων.
+    </span>
+  );
 }
 
 /** The days of a period: a whole number from 2 to 31 (empty or text gives 2). */
@@ -67,7 +82,15 @@ export function StayField({ form, id }: StayFieldProps) {
                 onChange={(e: ValueEvent) => set({ stayFrom: e.target.value || '' })}
               />
             </div>
+            <TimeField
+              id={id + '-sa'}
+              label="Αλλαγή στις"
+              value={f.stayAt}
+              onChange={(v: string) => set({ stayAt: v })}
+              help="Κενό = όπως σήμερα (οι ώρες κάθε θέσης)"
+            />
           </div>
+          {atHelp(normTime(f.stayAt))}
           <span className="field__help">
             Οι περίοδοι μετριούνται από αυτή τη μέρα (π.χ. κάθε Δευτέρα για 7 μέρες). Αν κάποιος δεν μπορεί μια μέρα
             (άδεια, έξοδος, ΕΥ…), μπαίνει άλλος μόνο για εκείνη τη μέρα και την επόμενη γυρίζει. Κάθε μέρα μετρά μία
