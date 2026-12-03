@@ -26,6 +26,7 @@ import { cadreDutyBook } from '../src/main/excel';
 import { fileNameOf } from '../src/shared/fileNames';
 import { Store } from '../src/main/db';
 import { fakeState } from './fixtures';
+import { upperOrd } from '../src/shared/text';
 
 const D = '2026-11-17';
 let n = 0;
@@ -550,7 +551,7 @@ describe('Excel «ΥΠΗΡΕΣΙΕΣ ΣΤΕΛΕΧΩΝ»', () => {
     for (const w of wb.worksheets)
       w.eachRow((r) =>
         r.eachCell((c) => {
-          if (typeof c.value === 'string') expect(c.value).toBe(c.value.toUpperCase());
+          if (typeof c.value === 'string') expect(c.value).toBe(upperOrd(c.value));
         }),
       );
     expect(m.marks).toHaveLength(2);

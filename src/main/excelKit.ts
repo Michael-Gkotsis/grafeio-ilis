@@ -8,7 +8,7 @@
 // Why: moved verbatim out of excel.ts, so that the books of the cadre can use the same tools without growing it.
 // Covering test: test/excel-misc.test.ts, test/cadre-excel.test.ts.
 import ExcelJS from 'exceljs';
-import { upper } from '../shared/text';
+import { upperOrd } from '../shared/text';
 import type { ISODate } from '../shared/dates';
 import type { AppState } from '../shared/domain';
 import type { RosterSheet } from '../shared/rosterLists';
@@ -29,7 +29,7 @@ export function lookOf(s: AppState) {
         max,
         Math.max(
           (min * L.sz) / 10,
-          ...vals.map((v) => (v == null || v === '' ? 0 : widthChars(upper(String(v)), { name: L.font, sz: L.sz, b }))),
+          ...vals.map((v) => (v == null || v === '' ? 0 : widthChars(upperOrd(String(v)), { name: L.font, sz: L.sz, b }))),
         ),
       ) * 10,
     ) / 10;
@@ -88,7 +88,7 @@ export function addSheets(wb: ExcelJS.Workbook, s: AppState, sheets: RosterSheet
     const W = sh.head.length;
     ws.mergeCells(1, 1, 1, W);
     const t = ws.getCell(1, 1);
-    t.value = upper(sh.title + ' · ' + s.settings.unitName);
+    t.value = upperOrd(sh.title + ' · ' + s.settings.unitName);
     t.font = FT.title;
     t.alignment = { horizontal: 'center' };
     for (const [i, h] of sh.head.entries()) {
@@ -101,7 +101,7 @@ export function addSheets(wb: ExcelJS.Workbook, s: AppState, sheets: RosterSheet
     for (const [j, r] of sh.rows.entries()) {
       for (const [i, v] of r.entries()) {
         const c = ws.getRow(4 + j).getCell(i + 1);
-        c.value = typeof v === 'string' ? upper(v) : v;
+        c.value = typeof v === 'string' ? upperOrd(v) : v;
         c.font = FT.data;
         c.alignment = al;
         c.border = border;

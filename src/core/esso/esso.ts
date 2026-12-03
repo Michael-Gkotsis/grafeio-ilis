@@ -69,7 +69,10 @@ export function nextEsso(cur: Esso | null, today: ISODate): Esso {
 /**
  * The state of the new ΕΣΣΟ. Everything that belongs to the soldiers of the previous one goes (people, statuses,
  * duties, capabilities, requests, ΗΚΑΙ, duty check); the rules, the settings of the unit, the duties, the lists, the
- * holidays, the templates of the forms and the cadre stay. The Excel files of the old one are no longer sources; the
+ * holidays, the templates of the forms and the cadre stay (list, statuses, leave and exemption balances, «δεν θέλει
+ * υπηρεσία», the duty schedule without the `via` of the posts, because the guard posts are cleared) and the weapons and
+ * material register with its history (the holders and drivers that are people go, because the numbers of the people
+ * start again from 1: the item becomes ΑΧΡΕΩΤΟ). The Excel files of the old one are no longer sources; the
  * folder of the files becomes the folder of the new one (`outputDir`) and the forms go there (without a folder of their
  * own). The duty form starts from ΣΒΕΝ, like every new series. Notes: the general ones and those of the cadre stay;
  * those of the soldiers of the old ΕΣΣΟ stay in its archive.
@@ -106,6 +109,7 @@ export function freshState(
   };
   return {
     ...emptyState(),
+    ...cadreAndRegister(s),
     rules: s.rules,
     settings,
     cadreList: s.cadreList,
@@ -115,6 +119,23 @@ export function freshState(
       .filter((n) => !n.pids || n.cids)
       .map(({ pids: _x, ...n }) => n),
   };
+}
+
+/** What a new ΕΣΣΟ keeps of the cadre data and the register (check Π6, 25/11); keys missing in `s` stay missing. */
+function cadreAndRegister(s: AppState): Partial<AppState> {
+  const keep: Partial<AppState> = {};
+  if (s.cadreGrants) keep.cadreGrants = s.cadreGrants;
+  if (s.cadreNoDuty) keep.cadreNoDuty = s.cadreNoDuty;
+  if (s.cadreDutyOf) keep.cadreDutyOf = s.cadreDutyOf;
+  if (s.cadreDuties) keep.cadreDuties = s.cadreDuties.map(({ via: _via, ...x }) => x);
+  if (s.assets)
+    keep.assets = s.assets.map(({ holder, driver, ...rest }) => ({
+      ...rest,
+      ...(holder && holder.k !== 'person' ? { holder } : {}),
+      ...(driver && driver.k !== 'person' ? { driver } : {}),
+    }));
+  if (s.assetLog) keep.assetLog = s.assetLog;
+  return keep;
 }
 
 // ---------------------------------------------------------------------------
