@@ -16,13 +16,20 @@ import { statusesOn } from '../duty/statuses';
 import { live, statusLbl } from '../people/kinds';
 import { weaponInfo } from '../weapons/weaponInfo';
 import { upper } from '../lib/text';
+import { PRE_CODE, isPreDay } from './hours';
 
 const NAMES: Partial<Record<string, string>> = { NOS: 'ΝΟΣ', HON: 'Τ.Α', STEP: 'ΣΤΕΠ' };
-/** The code of a status: the code of the kind, otherwise its name; the user's own leave/medical kind by its name. */
+/**
+ * The code of a status: the code of the kind, otherwise its name; the user's own leave/medical kind by its name. With
+ * the day `d`: an early-departure day (before the official leave) gives ΠΡΟΑΝ. instead of Κ.Α.
+ * @decision Michael 28/11
+ */
 export function codeOfStatus(
-  st: Pick<Status, 'type' | 'kind' | 'note'>,
+  st: Pick<Status, 'type' | 'kind' | 'note' | 'from' | 'fromTime' | 'leaveFrom'>,
   lists?: AppState['settings']['lists'],
+  d?: ISODate,
 ): string {
+  if (d && isPreDay(st, d)) return PRE_CODE;
   const lbl = statusLbl(st, lists);
   const t = TYPES[st.type];
   if (lbl !== t.label) return upper(lbl);
@@ -57,6 +64,6 @@ export function dayStatus(s: AppState, p: Person, d: ISODate): Status | undefine
 /** The code of the day: the code of the winning status, otherwise «ΑΟΠΛΟΣ» for the unarmed, otherwise empty. */
 export function dayCode(s: AppState, p: Person, d: ISODate): string {
   const st = dayStatus(s, p, d);
-  if (st) return codeOfStatus(st, s.settings.lists);
+  if (st) return codeOfStatus(st, s.settings.lists, d);
   return unarmedOf(s, d).has(p.id) ? 'ΑΟΠΛΟΣ' : '';
 }

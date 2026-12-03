@@ -109,7 +109,7 @@ export type Command =
   | { t: 'importCadreAbs'; adds: AbsNew[]; updates: { id: string; note: string }[]; deletes: string[]; source: string }
   | { t: 'setPunInfo'; id: string; by: string; reason: string; on: ISODate }
   // dest: leaves only; missing = unchanged, empty = removed
-  | { t: 'setTimes'; id: string; fromTime: string; toTime: string; dest?: string }
+  | { t: 'setTimes'; id: string; fromTime: string; toTime: string; dest?: string; preFrom?: ISODate }
   | { t: 'addRequest'; req: Omit<PersonRequest, 'id'> }
   | { t: 'updateRequest'; req: PersonRequest }
   | { t: 'deleteRequest'; id: string }
