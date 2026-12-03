@@ -4,6 +4,7 @@
 // Does NOT: hold state or change the `weaponIn` command.
 // Owner layer: renderer/features/weapon-move. Why: moved verbatim from screens/weaponMoves.ts (Phase 5.3b).
 // Covering test: test/screens-dialogs-forms.test.ts (weaponMoves-WeaponInDialog), test/weapons.test.ts.
+import { lowerOrd } from '../../../../shared/text';
 import type { ChangeEvent } from 'react';
 import { RkName, rkShort } from '../../../entities/person';
 import { Alert, Button, DateField, Dialog, GoLink, TimeField, Why, type ValueEvent } from '../../../shared/ui';
@@ -73,7 +74,7 @@ function weaponInForm(d: WeaponIn) {
         />
         <span className="field__help">
           {reason.trim() ? (
-            'Γράφεται σε όλα: ' + reason.trim().toUpperCase()
+            'Γράφεται σε όλα: ' + lowerOrd(reason.trim().toUpperCase())
           ) : (
             <>Κενό: ο λόγος εισαγωγής κάθε εξόδου από τη λίστα ({settingsLink})</>
           )}
@@ -98,7 +99,7 @@ function weaponInNotes(d: WeaponIn) {
               <span className="muted">
                 {m.weapon} · {m.reason} {dm(m.outDay)} {m.outTime} →
               </span>{' '}
-              {reason.trim().toUpperCase() || weaponBack(m.reason, lists)}
+              {lowerOrd(reason.trim().toUpperCase()) || weaponBack(m.reason, lists)}
             </li>
           ))}
         </ul>

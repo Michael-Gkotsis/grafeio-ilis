@@ -4,6 +4,7 @@
 // Does NOT: draw anything (ui/OutPop.tsx). The keys are a frozen contract (CLAUDE.md, rule 3): do not change them.
 // Owner layer: renderer/features/weapon-move. Why: moved verbatim from screens/weaponMoves.ts (Phase 5.3b).
 // Covering test: test/weapons.test.ts.
+import { lowerOrd } from '../../../../shared/text';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { rkShort } from '../../../entities/person';
 import { typingText } from '../../../shared/lib/typing';
@@ -40,7 +41,7 @@ export function useOutPop({ p, onClose }: OutPopProps) {
     if (!reason.trim() || !t) return;
     if (!(await run({ t: 'weaponOut', pids: [p.id], reason, day, time: t, note }, false))) return;
     toast({
-      text: rkShort(p) + ': όπλο ' + p.weapon + ' ΕΚΤΟΣ (' + reason.trim().toUpperCase() + ') ' + when(day, t, today),
+      text: rkShort(p) + ': όπλο ' + p.weapon + ' ΕΚΤΟΣ (' + lowerOrd(reason.trim().toUpperCase()) + ') ' + when(day, t, today),
       actions: [undoMark()],
     });
     onClose();

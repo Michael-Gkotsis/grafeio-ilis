@@ -1,7 +1,7 @@
 // biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Τακτικοί αριθμοί στα αρχεία που γράφει η εφαρμογή: «1ο», «2η», «3ος», όχι «1Ο» (Michael, 26/11). Όλα τα άλλα μένουν με κεφαλαία.
 import { describe, it, expect } from 'vitest';
-import { upperOrd } from '../src/shared/text';
+import { lowerOrd, upperOrd } from '../src/shared/text';
 import { Workbook } from '../src/main/xlsx';
 
 describe('upperOrd', () => {
@@ -34,5 +34,13 @@ describe('Excel: κελιά και λίστες', () => {
     expect([rows[0][0], rows[1][0], rows[2][0]]).toEqual(['2η ΕΠΧΙΑ Ν/Σ', 'ΜΑΓΕΙΡΕΙΑ 5ος', 'Θ1Α']);
     const sheetXml = await (await import('jszip')).default.loadAsync(await back.save()).then(z => z.file('xl/worksheets/sheet1.xml')!.async('string'));
     expect(sheetXml).toContain('<formula1>&quot;1ο,2η,ΑΛΛΟ&quot;</formula1>');
+  });
+});
+
+describe('lowerOrd (screen text)', () => {
+  it('gives the ordinal ending its lower case back and keeps accents', () => {
+    expect(lowerOrd('4ΗΣ ΙΛΗΣ')).toBe('4ης ΙΛΗΣ');
+    expect(lowerOrd('2Η ΕΠΧΙΑ ΛΉΞΗ')).toBe('2η ΕΠΧΙΑ ΛΉΞΗ');
+    expect(lowerOrd('Θ1Α')).toBe('Θ1Α');
   });
 });
