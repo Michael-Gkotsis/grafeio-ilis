@@ -54,7 +54,8 @@
 .hand__head,
 .hand__row {
   display: grid;
-  grid-template-columns: minmax(190px, 1fr) repeat(var(--hand-n, 1), 100px) 86px;
+  /* a fixed name column: with «minmax(…, 1fr)» every row (its own grid) took the width of its own name */
+  grid-template-columns: 260px repeat(var(--hand-n, 1), 100px) 86px;
   align-items: center;
   min-width: max-content;
 }
@@ -99,6 +100,7 @@
   align-items: center;
   gap: 6px;
   height: 100%;
+  overflow: hidden;
   background: var(--card);
   white-space: nowrap;
 }
