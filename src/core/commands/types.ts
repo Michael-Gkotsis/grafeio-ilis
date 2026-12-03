@@ -34,6 +34,7 @@ import type { HkColInput } from '../people/hkCols';
 import type { TplProfile } from '../model/tplStore';
 import type { TplCreate } from '../excel-in/tplMap';
 import type { WeaponApply } from '../excel-in/weaponUnitPlan';
+import type { SwapCell } from '../duty/swapDuties';
 
 /**
  * Every user action, as data. `t` is the type; the other fields are its arguments. Frozen: the IPC messages and the
@@ -263,6 +264,10 @@ export type Command =
   | { t: 'autofillRange'; dates: ISODate[]; rooms?: number[] }
   | { t: 'fillMonth'; days: { date: ISODate; seats: Record<string, number> }[]; cadreList?: Cadre[]; warn?: string[] }
   | { t: 'swapPosts'; date: ISODate; a: string; b: string; force?: string }
+  // «Τράμπα υπηρεσιών» (main #436, Michael 1/12): two cells {pid, date, k?} (k = the seat; without k = empty cell). Two
+  // duties (same or another day) exchange; a duty + an empty cell of the SAME day passes to the other.
+  // force = the reason when a rule breaks (as swapPosts); unlock = a past day was unlocked (as in the Θέσεις)
+  | { t: 'swapDuties'; a: SwapCell; b: SwapCell; force?: string; unlock?: boolean }
   | {
       t: 'importRecords';
       adds: Omit<Status, 'id'>[];

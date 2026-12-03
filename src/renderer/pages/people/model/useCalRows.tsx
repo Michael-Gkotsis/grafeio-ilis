@@ -6,6 +6,7 @@
 // Covering test: test/month-cal-7a.test.ts.
 import { useMemo, useRef } from 'react';
 import { CAL_DN, type CalCell, type CalModel, type CalRow } from '../../../../core/cadre/monthCal';
+import type { SwapCell } from '../../../../core/duty/swapDuties';
 import { fullName } from '../../../../core/model/person';
 import { RkName } from '../../../entities/person';
 import { useNav } from '../../../shared/model';
@@ -19,8 +20,9 @@ export const calTip = (c: CalCell) =>
   (c.kind === 'out' ? (c.text === CAL_DN ? 'ΔΝ' : 'Έξοδος') : '') +
   (c.skip ? (c.kind === 'out' ? ' · ' : '') + 'Εξαίρεση από υπηρεσίες' : '');
 
-const sigOf = (r: CalRow) =>
+const sigOf = (r: CalRow, pick: string) =>
   [
+    pick,
     r.p.last,
     r.p.first,
     r.p.rank,
@@ -28,15 +30,18 @@ const sigOf = (r: CalRow) =>
     r.cells.map((c) => c.text + c.kind + (c.move ? 'm' : '') + (c.skip ? 's' : '')).join('|'),
   ].join('~');
 
-/** The `GridRow`s of the shown model. */
-export function useCalRows(model: CalModel): GridRow[] {
+/**
+ * The `GridRow`s of the shown model. `first` = the cell picked first for a «Τράμπα» (main #436): it gets `mg-pick`.
+ */
+export function useCalRows(model: CalModel, first?: SwapCell | null): GridRow[] {
   const nav = useNav();
   const cache = useRef(new Map<number, { sig: string; row: GridRow }>());
   return useMemo(() => {
     const old = cache.current;
     const next = new Map<number, { sig: string; row: GridRow }>();
     const out = model.rows.map((r) => {
-      const sig = sigOf(r);
+      const pick = first && first.pid === r.p.id ? first.date : '';
+      const sig = sigOf(r, pick);
       const hit = old.get(r.p.id);
       if (hit && hit.sig === sig) {
         next.set(r.p.id, hit);
@@ -55,9 +60,12 @@ export function useCalRows(model: CalModel): GridRow[] {
             <RkName p={r.p} fn={fullName} />
           </button>
         ),
-        cells: r.cells.map((c) =>
-          c.text || c.skip ? { text: c.text, cls: calCls(c), tip: calTip(c) || undefined } : {},
-        ),
+        cells: r.cells.map((c, i) => {
+          const picked = !!pick && model.days[i].d === pick;
+          return c.text || c.skip || picked
+            ? { text: c.text, cls: calCls(c) + (picked ? ' mg-pick' : ''), tip: calTip(c) || undefined }
+            : {};
+        }),
         tail: (
           <b data-tip="Υπηρεσίες του μήνα (όπως στον Έλεγχο υπηρεσιών)" data-tip-side="left">
             {r.total}
@@ -69,5 +77,5 @@ export function useCalRows(model: CalModel): GridRow[] {
     });
     cache.current = next;
     return out;
-  }, [model]);
+  }, [model, first]);
 }

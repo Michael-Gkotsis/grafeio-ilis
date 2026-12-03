@@ -28,7 +28,7 @@ import { PostRow } from './PostRow';
 
 // The seats of one block.
 function seats(G: Guard, ps: Post[]) {
-  const { state, nav, g, pm, date, st, why, locked, assign, next, blocked, epopHint } = G;
+  const { state, nav, g, pm, date, st, why, locked, assign, next, blocked, epopHint, sw, today, unlocked } = G;
   return (
     <ul className="posts">
       {ps.map((x: Post) => {
@@ -60,6 +60,7 @@ function seats(G: Guard, ps: Post[]) {
             locked={locked}
             onAssign={assign}
             onNext={next}
+            onSwapDay={(k: string) => sw.open({ pid: g[k], date, k }, undefined, date < today && !!unlocked[date])}
             onBlocked={blocked}
             unavailable={(p: Person) => guardUnavailable(state, date, p.id, x.k)}
             hint={epopHint}

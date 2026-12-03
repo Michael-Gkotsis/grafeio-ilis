@@ -143,6 +143,10 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   the grid and the Excel sheets `core/cadre/monthCal.ts`, the command `calMark` in `core/commands/handlers/calMark.ts` (outs per day,
   setSkip, delSkip; `free` empties his seats), the Excel `main/excelMonthCal.ts` (`monthCalBook`, IPC `exportMonthCal`), the tab
   `pages/people/ui/MonthCalView.tsx` with `model/useMonthCal.tsx`.
+- «Τράμπα υπηρεσιών» (main #436: two cells exchange duty, or a duty passes to an empty cell of the same day; one undo): the plan
+  `core/duty/swapDuties.ts` (`swapPlan`: the rules of «Ανταλλαγή» through `guardUnavailable`, holidays, month totals; `swapOnce`), the
+  command `swapDuties` in `core/commands/handlers/swapDuties.ts`, the dialog `renderer/widgets/swap-duties` (opened by the «Ημερολόγιο
+  μήνα» switch, `pages/people/model/useCalSwap.tsx`, and by «Τράμπα με άλλη μέρα…» of a seat in the Θέσεις); `MonthGrid` `onPick`.
 - «Συμπλήρωση μήνα…» (Υπηρεσίες › Θέσεις: fill many days one at a time, «Σταμάτα», one command `fillMonth` = one undo): the days
   and the step `core/cadre/monthFill.ts` (it fills cadre seats too, so not in core/duty), the dialog `pages/guard/ui/MonthFillDialog.tsx`.
   The look-ahead (an equal target for the month, up to the days each one can serve) is `core/duty/monthPlan.ts` (`planFor`, `planAdj`
