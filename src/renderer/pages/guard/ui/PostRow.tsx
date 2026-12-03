@@ -27,6 +27,8 @@ export interface PostRowProps {
   why: string;
   onAssign: (k: string, pid: number | null, instead?: number, reason?: string, move?: string) => void;
   onNext: (k: string) => void;
+  /** «Τράμπα με άλλη μέρα…» (main #436): opens the «Τράμπα υπηρεσιών» dialog for the seat `k`. */
+  onSwapDay: (k: string) => void;
   unavailable: (p: Person) => string | null | undefined;
   onBlocked: (k: string, p: Person, why: string) => void;
   pm: Map<number, Person>;
@@ -114,7 +116,7 @@ function lockedRow(
 /** The line. */
 export function PostRow(props: PostRowProps) {
   const { x, same, pid, date, statuses, lists, duty, ruleWarn, why, onAssign, onNext, unavailable, onBlocked } = props;
-  const { pm, locked, onOpen, hint, pickFrom } = props;
+  const { pm, locked, onOpen, hint, pickFrom, onSwapDay } = props;
   const [swap, setSwap] = useState(false);
   const p = pid && pm.get(pid);
   const r = pid && (dutyBlock(statuses, date, pid, x, lists) || ruleWarn);
@@ -227,6 +229,15 @@ export function PostRow(props: PostRowProps) {
           onClick={() => onNext(x.k)}
         >
           Επόμενος
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          data-tip="Άλλαξε αυτή την υπηρεσία με υπηρεσία άλλου στρατιώτη, άλλη μέρα (ή με κενό κελί της ίδιας μέρας)"
+          data-tip-side="left"
+          onClick={() => onSwapDay(x.k)}
+        >
+          Τράμπα με άλλη μέρα…
         </Button>
         <Button
           variant="ghost"

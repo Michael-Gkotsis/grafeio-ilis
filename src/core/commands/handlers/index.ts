@@ -62,6 +62,7 @@ import {
   handleSetDutyProfile,
 } from './dutyRules';
 import { handleCalMark } from './calMark';
+import { handleSwapDuties } from './swapDuties';
 import { handleSetSettings, handleSetHkRows, handleSetHkCols, handlePrinted } from './settings';
 import { handleAdaptTpl } from './adaptTpl';
 import {
@@ -181,6 +182,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   approvePun: handleApprovePun,
   assign: handleAssign,
   swapPosts: handleSwapPosts,
+  swapDuties: handleSwapDuties,
   autofillRange: handleAutofillRange,
   fillMonth: handleFillMonth,
   autofill: handleAutofill,

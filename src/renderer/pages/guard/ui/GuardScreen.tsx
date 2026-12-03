@@ -89,6 +89,7 @@ export function GuardScreen() {
       {content(G, cur)}
       {previewDialog(G)}
       {G.once.dialog}
+      {G.sw.node}
       {G.handOpen && <DutyHandDialog ym={G.mon.ym} onClose={() => G.setHandOpen(false)} />}
       {G.monthOpen && (
         <MonthFillDialog onClose={() => G.setMonthOpen(false)} onDone={(before, after, dates) => G.once.ask(before, after, dates)} />

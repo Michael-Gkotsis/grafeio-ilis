@@ -13,6 +13,7 @@ import { StatusFixDialog } from '../../../features/fix-status';
 import { useNav, useStore } from '../../../shared/model';
 import { Button, MonthGrid, Strip, type GridSel } from '../../../shared/ui';
 import { useCalRows } from '../model/useCalRows';
+import { useCalSwap, type CalSwap } from '../model/useCalSwap';
 import { useMonthCal, type MonthCal } from '../model/useMonthCal';
 import { CalAskDialog } from './CalAskDialog';
 import { CalMenu } from './CalMenu';
@@ -27,8 +28,8 @@ const LEGEND = [
   ['mg-hol', 'Αργία'],
 ];
 
-/** The bar: month arrows, the platoons and the two exports. */
-function CalBar({ C }: { C: MonthCal }) {
+/** The bar: month arrows, the platoons, «Τράμπα υπηρεσιών» and the two exports. */
+function CalBar({ C, sw }: { C: MonthCal; sw: CalSwap }) {
   const { today } = useStore();
   const nav = useNav();
   const none = C.base.rows.length ? undefined : 'Δεν υπάρχουν στρατιώτες';
@@ -61,6 +62,22 @@ function CalBar({ C }: { C: MonthCal }) {
           </button>
         ))}
       </Strip>
+      <button
+        type="button"
+        className="ui-chip"
+        aria-pressed={sw.on}
+        onClick={sw.flip}
+        data-tip="Άλλαξε υπηρεσίες ανάμεσα σε δύο στρατιώτες: πάτα μια υπηρεσία, μετά την άλλη"
+      >
+        {sw.on ? '✓ ' : ''}Τράμπα υπηρεσιών
+      </button>
+      {sw.on && (
+        <span className="note cal__swap">
+          {sw.first
+            ? 'Τώρα πάτα το δεύτερο κελί (άλλη υπηρεσία, ή κενό κελί της ίδιας μέρας).'
+            : 'Πάτα μια υπηρεσία, μετά την άλλη.'}
+        </span>
+      )}
       <span className="cal__gap" />
       <Button
         variant="outline"
@@ -109,7 +126,8 @@ function CalLegend() {
 export function MonthCalView() {
   const { state } = useStore();
   const C = useMonthCal();
-  const rows = useCalRows(C.model);
+  const sw = useCalSwap(C.model);
+  const rows = useCalRows(C.model, sw.first);
   const menu = (sel: GridSel, close: () => void) => {
     const r = C.model.rows.find((x) => String(x.p.id) === sel.row);
     if (!r) return null;
@@ -140,7 +158,7 @@ export function MonthCalView() {
   };
   return (
     <div className="plan" data-month-cal="">
-      <CalBar C={C} />
+      <CalBar C={C} sw={sw} />
       {!C.model.rows.length ? (
         <div className="ui-card empty">Κανείς σε αυτόν τον ουλαμό τον μήνα αυτό.</div>
       ) : (
@@ -151,6 +169,7 @@ export function MonthCalView() {
           tailLabel="Υπ."
           label={'Ημερολόγιο μήνα ' + monthLabel(C.ym)}
           menu={menu}
+          onPick={sw.pick}
         />
       )}
       <CalLegend />
@@ -166,6 +185,7 @@ export function MonthCalView() {
         />
       )}
       {C.fix && <StatusFixDialog st={C.fix} onClose={() => C.setFix(null)} />}
+      {sw.node}
     </div>
   );
 }

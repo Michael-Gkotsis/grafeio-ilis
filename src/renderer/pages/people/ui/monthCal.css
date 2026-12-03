@@ -6,6 +6,9 @@
 .cal__gap {
   flex: 1;
 }
+.cal__swap {
+  margin: 0;
+}
 .cal-ask__seats {
   margin: 8px 0 0;
   padding-left: 18px;
