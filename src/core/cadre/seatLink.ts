@@ -12,7 +12,7 @@ import type { ISODate } from '../lib/dates';
 import type { Cadre, CadreDuty, CadreService } from '../model/cadreRecord';
 import type { Settings } from '../model/settings';
 import type { AppState } from '../model/state';
-import { cadreOnlyOf } from '../duty/cadreOnly';
+import { cadreOnlyAll, cadreOnlyOf } from '../duty/cadreOnly';
 import { cadreOf, nextCadrePid } from '../duty/indexes';
 import { dutyCfgOf } from './dutyCfg';
 
@@ -21,11 +21,12 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * The service of the cadre schedule that the «Μόνο στελέχη» post `k` counts as («Αντιστοιχεί στην υπηρεσία στελεχών», else the
- * first service of the group). `undefined` for any other post.
+ * first service of the group). `undefined` for any other post. A hidden post or one of the other form counts too
+ * (`cadreOnlyAll`, check 25/11): the duties done there stay as the schedule service.
  * @decision Michael 24/11: the link goes both ways.
  */
 export function linkedSvc(st: Settings, k: string): CadreService | undefined {
-  const o = k ? cadreOnlyOf(st).get(k) : undefined;
+  const o = k ? cadreOnlyAll(st).get(k) : undefined;
   if (!o) return undefined;
   const g = dutyCfgOf(st).groups.find((x) => x.id === o.group);
   return g?.services.find((x) => x.id === o.as) || g?.services[0];
@@ -68,7 +69,7 @@ function postsToSchedule(w: Work, prev: AppState, next: AppState, full: boolean,
   for (const d of Object.keys(w.guards)) if (full || w.guards[d] !== prev.guards[d]) dates.add(d);
   for (const d of Object.keys(prev.guards)) if (!w.guards[d]) dates.add(d);
   for (const d of dates) {
-    for (const k of cadreOnlyOf(next.settings).keys()) {
+    for (const k of cadreOnlyAll(next.settings).keys()) {
       const v = linkedSvc(next.settings, k);
       const c = v ? cadreAt(w, d, k) : undefined;
       const pb = prev.guards[d]?.[k];
@@ -116,10 +117,11 @@ function scheduleToPosts(w: Work, next: AppState, was: Set<CadreDuty>) {
  * Returns `next` itself when nothing needs to change.
  */
 export function syncLinked(prev: AppState, next: AppState, newId: () => string): AppState {
-  const co = cadreOnlyOf(next.settings);
+  // all the «Μόνο στελέχη» posts (also hidden / of the other form) for what was done; scheduleToPosts fills only the live ones
+  const coAll = cadreOnlyAll(next.settings);
   const was0 = prev.cadreDuties || NO_DUTIES;
   const list0 = next.cadreDuties || NO_DUTIES;
-  if (!co.size && !list0.some((x) => x.via)) return next;
+  if (!coAll.size && !list0.some((x) => x.via)) return next;
   if (prev.guards === next.guards && was0 === list0 && prev.settings === next.settings) return next;
   const w: Work = { guards: next.guards, cadreList: next.cadreList, list: list0 };
   const full = prev.settings !== next.settings;
