@@ -307,7 +307,7 @@ export interface PostDef { k: string; label: string; short: string; rot?: number
 // «post» = ένα όπλο της θέσης, που περνά από χέρι σε χέρι στις αλλαγές (armed.ts)
 // hkCol (Michael, 17/11): η στήλη της ΗΚΑΙ όπου μετρούν όσοι είναι στην υπηρεσία (κλειδί από HK_K ή HK_A, ranks.ts svcColOf). Λείπει = όπως πάντα
 // (μαγειρεία 'mag', οι άλλες 'yp'). Στήλη απόντων = η υπηρεσία είναι εκτός στρατοπέδου: απόντες στην ΗΚΑΙ, στη Δύναμη και στο Σήμερα, και το όπλο ΑΠΩΝ
-export interface StayDef { days: number; from: ISODate }
+export interface StayDef { days: number; from: ISODate; at?: string }   // at (Michael, 3/12): «Αλλαγή στις» HH:MM = η ώρα που αλλάζει η ομάδα· μετρά μόνο στους ελέγχους αδειών/εξόδων (rules.ts stayAt). Λείπει = οι ώρες κάθε θέσης
 export interface BlockDef { id: string; kind: DutyKind; name: string; armed: boolean; posts: PostDef[]; custom?: boolean; hidden?: boolean; gone?: ISODate; keep?: boolean; shift?: ShiftDef | null; armWeapon?: 'own' | 'post'; hkCol?: string; who?: 'cadre'; cadreGroup?: string; cadreAs?: string; from?: ISODate; to?: ISODate; of?: string; stay?: StayDef }
 // stay (Michael, 1/12): «Ίδια άτομα για X μέρες» = περίοδοι X μερών που μετριούνται από τη μέρα from· την 1η μέρα της περιόδου διαλέγει η δικαιοσύνη, τις άλλες κάθε θέση κρατά το ίδιο άτομο. Λείπει = όπως πάντα
 // from/to (Michael, 1/12): «Πότε ισχύει: Από–έως» (και τα δύο ή το ένα). Έξω από τις μέρες η υπηρεσία δεν υπάρχει εκείνη τη μέρα (Θέσεις, αυτόματη συμπλήρωση, ΦΡΟΥΡΑ, Οπλισμός)· οι περασμένες υπηρεσίες μένουν

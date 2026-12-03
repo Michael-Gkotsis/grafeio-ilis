@@ -12,7 +12,7 @@ import { cleanEke, ekeWhy, isUnit } from './mode';
 import { essoPersonTxt, parseEsso } from './esso';
 import { mergeDuties, type DutyCell } from './sources';
 import type { AbsNew, CadreNew } from './cadreSource';
-import { cadreOf, leaveCmdOf, sameLeave, nextCadrePid, seatMap, skipTxt, capBlock, capCell, capCols, dutyBlock, lastResort, rosterSameDay, secondDuty, alreadyOn, twoMode, swapCheck, fillDay, postsOn, postsOf, outBlock, personMap, planStatusChange, postBy, postOf, ruleBlock, isRecordExpiredOn, sameMed, splitOut, outCutTo, planTo, canOpen, stayPos, stayTeam, statusesOn, statusWarn, type StatusCmd } from './rules';
+import { cadreOf, leaveCmdOf, sameLeave, nextCadrePid, seatMap, skipTxt, capBlock, capCell, capCols, dutyBlock, lastResort, rosterSameDay, secondDuty, alreadyOn, twoMode, swapCheck, fillDay, postsOn, postsOf, outBlock, personMap, planStatusChange, postBy, postOf, ruleBlock, isRecordExpiredOn, sameMed, splitOut, outCutTo, planTo, canOpen, stayPos, stayTeam, stayFree, statusesOn, statusWarn, type StatusCmd } from './rules';
 import { moveEffect, moveStays, noNotes, svcColOk, svcDefault, cadreAbsOf, guessHk, hkClaimOf, hkRowList, itemKey, isAway, itemName, LIST_BASE, leavePhrase, listRows, rankTxt, statusLbl, weaponBack, withOrigin, type HkRowDef, type ListId, type UserLists } from './ranks';
 import { insertCadre, isManualOrder } from './cadre';
 import { clearRange, setNoDuty } from './cadrePlan';
@@ -144,7 +144,7 @@ export type Command =
   | { t: 'delPhase'; id: Phase }
   | { t: 'addBlock'; phase: Phase; name: string; kind?: DutyKind; armed: boolean; n: number; per?: number; hrs: string; off?: boolean; shift?: ShiftDef | null; armWeapon?: 'own' | 'post'; hkCol?: string; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string }
   // nums/per (Michael, 4/11): νούμερα και άτομα ανά νούμερο· το παλιό n = nums. armed/hidden/armWeapon αλλάζουν και από εδώ (όχι στον Λ/Υ-Δ/Υ)
-  | { t: 'editBlock'; phase: Phase; id: string; name: string; n?: number; nums?: number; per?: number; hrs: Record<string, string>; hrsNum?: string[]; move?: number; codes?: Record<string, string>; shift?: ShiftDef | null; armed?: boolean; hidden?: boolean; hkCol?: string; armWeapon?: 'own' | 'post'; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string; unarmed?: string[]; from?: ISODate | null; to?: ISODate | null; stay?: { days: number; from: ISODate } | null }
+  | { t: 'editBlock'; phase: Phase; id: string; name: string; n?: number; nums?: number; per?: number; hrs: Record<string, string>; hrsNum?: string[]; move?: number; codes?: Record<string, string>; shift?: ShiftDef | null; armed?: boolean; hidden?: boolean; hkCol?: string; armWeapon?: 'own' | 'post'; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string; unarmed?: string[]; from?: ISODate | null; to?: ISODate | null; stay?: { days: number; from: ISODate; at?: string } | null }
   // Νέα έκδοση υπηρεσίας από μέρα (Michael, 1/12): αντίγραφο με δικές του ρυθμίσεις από τη μέρα from· η παλιά τελειώνει την προηγούμενη (BlockDef.of)
   | { t: 'blockVersion'; phase: Phase; id: string; from: ISODate }
   | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon' | 'keep'>> }
@@ -157,6 +157,7 @@ export type Command =
   | { t: 'hidePhase'; id: 'sven' | 'spen'; hide: boolean }
   | { t: 'autofillRange'; dates: ISODate[]; rooms?: number[] }
   | { t: 'assignDays'; pid: number; k: string; dates: ISODate[]; force?: string }   // Ημερολόγιο μήνα: ο ίδιος στρατιώτης στην ίδια θέση πολλές μέρες, μία αναίρεση
+  | { t: 'stayNext'; date: ISODate; block: string }   // «Πρότεινε για τις κενές» της «Επόμενης ομάδας»: date = 1η μέρα της επόμενης περιόδου
   | { t: 'fillMonth'; days: { date: ISODate; seats: Record<string, number> }[]; cadreList?: Cadre[]; warn?: string[] }
   | { t: 'swapPosts'; date: ISODate; a: string; b: string; force?: string }
   // «Ανταλλαγή υπηρεσιών» (Michael, 1/12, 7b): δύο κελιά {pid, date, k?} (k = η θέση· χωρίς k = κενό κελί). Δύο υπηρεσίες (ίδια ή άλλη μέρα) ανταλλάσσονται· υπηρεσία + κενό κελί της ΙΔΙΑΣ μέρας περνά στον άλλον.
@@ -1139,9 +1140,11 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       const ps = c.toEnd && pid ? stayPos(post.stay, c.date) : null;
       if (ps) {
         const old = new Set<number>([...(was ? [was] : []), ...(stayTeam(s, post, c.date) ? [stayTeam(s, post, c.date)!] : [])]); let m = 0;
+        // όχι τις μέρες που λείπει (άδεια, έξοδος, εξαίρεση…, Michael 3/12): εκεί μένει ό,τι υπήρχε και μπαίνει αντικαταστάτης μόνο για τη μέρα
+        const fr = stayFree(next, post, c.date, pid!);
         for (let d = addDays(c.date, 1); d <= ps.end; d = addDays(d, 1)) {
           const h = (next.guards[d] || {})[c.k];
-          if ((h != null && !old.has(h)) || postOf(next, d, pid!, c.k)) continue;
+          if ((h != null && !old.has(h)) || postOf(next, d, pid!, c.k) || fr.free[fr.days.indexOf(d)] === false) continue;
           next = setGuard(next, d, c.k, pid!); m++;
         }
         if (m) toEndTxt = ' και ως το τέλος της περιόδου (' + m + (m === 1 ? ' μέρα' : ' μέρες') + ')';
@@ -1199,6 +1202,25 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       if (!n) throw new Error('Οι θέσεις δεν είναι πια κενές');
       const empty = used.reduce((a, d) => a + postsOn(s.settings, d).filter(x => !guards[d][x.k]).length, 0);
       return { state: { ...s, guards, ...(c.cadreList ? { cadreList: c.cadreList } : {}) }, text: 'Υπηρεσίες ' + range(used[0], used[used.length - 1]) + ': συμπλήρωση μήνα, ' + n + ' θέσεις σε ' + used.length + (used.length === 1 ? ' μέρα' : ' μέρες') + (empty ? ', ' + empty + ' έμειναν κενές (κανείς δεν επιτρέπεται)' : '') + (c.warn?.length ? '. Χωρίς άλλη επιλογή: ' + c.warn.join('· ') : ''), files: used.map(d => 'Υπηρεσίες ' + dm(d)).concat('Έλεγχος υπηρεσιών') };
+    }
+    case 'stayNext': {
+      // «Επόμενη ομάδα» (Michael, 3/12): γεμίζει μόνο τις κενές θέσεις της υπηρεσίας την 1η μέρα της περιόδου (σειρά δικαιοσύνης, ελεύθεροι όλες τις μέρες πρώτα,
+      // ματιά μπροστά στον μήνα) και βάζει τον ίδιο στις κενές μέρες της περιόδου όπου είναι ελεύθερος. Θέση με άτομο δεν αλλάζει. Μία αναίρεση.
+      if (c.date < ctx.today) throw new Error('Η περίοδος έχει ήδη αρχίσει');
+      const posts = postsOn(s.settings, c.date).filter(x => x.block === c.block && x.stay); const ps = posts.length ? stayPos(posts[0].stay, c.date) : null;
+      if (!ps || ps.n !== 1) throw new Error('Η μέρα δεν είναι η πρώτη μιας περιόδου «ίδια άτομα»');
+      const g0 = s.guards[c.date] || {}; const only = new Set(posts.filter(x => !g0[x.k]).map(x => x.k));
+      if (!only.size) throw new Error('Δεν υπάρχουν κενές θέσεις στην επόμενη ομάδα');
+      const r = fillDay(s, c.date, null, only);   // με τη ματιά μπροστά του μήνα, όπως κάθε συμπλήρωση
+      let next: AppState = { ...s, guards: r.guards }; let put = 0, days = 0;
+      for (const x of posts) {
+        const pid = only.has(x.k) ? r.guards[c.date]?.[x.k] : 0; if (!pid) continue;
+        put++;
+        const f = stayFree(next, x, c.date, pid);
+        for (let i = 1; i < f.days.length; i++) if (f.free[i] && !(next.guards[f.days[i]] || {})[x.k]) { next = setGuard(next, f.days[i], x.k, pid); days++; }
+      }
+      if (!put) throw new Error('Κανείς δεν μπαίνει στις κενές θέσεις' + (r.warn.length ? ' (' + r.warn.join('· ') + ')' : ''));
+      return { state: next, text: 'Υπηρεσίες ' + dm(c.date) + ': επόμενη ομάδα, ' + (blocksOf(s.settings).find(b => b.id === c.block)?.name || c.block) + ', ' + put + (put === 1 ? ' θέση' : ' θέσεις') + (days ? ' και ' + days + (days === 1 ? ' μέρα' : ' μέρες') + ' της περιόδου' : '') + (r.warn.length ? '. Χωρίς άλλη επιλογή: ' + r.warn.join('· ') : ''), files: ['Υπηρεσίες ' + dm(c.date), 'Έλεγχος υπηρεσιών'] };
     }
     case 'autofill': {
       const rm = roomsOnly(c.rooms); const r = fillDay(s, c.date, rm);
@@ -1830,7 +1852,10 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
           const d = c.stay.days;
           if (!Number.isInteger(d) || d < 2 || d > 31) throw new Error('Οι μέρες πρέπει να είναι από 2 ως 31');
           if (!/^\d{4}-\d{2}-\d{2}$/.test(String(c.stay.from))) throw new Error('Η μέρα έναρξης δεν είναι σωστή');
-          nb.stay = { days: d, from: c.stay.from };
+          // «Αλλαγή στις» (Michael, 3/12): ώρα ΩΩ:ΛΛ, κενό = όπως πριν
+          const at = String(c.stay.at ?? '').trim();
+          if (at && !/^([01]\d|2[0-3]):[0-5]\d$/.test(at)) throw new Error('Η ώρα αλλαγής «' + at + '» δεν διαβάζεται. Γράψε π.χ. 10:00.');
+          nb.stay = { days: d, from: c.stay.from, ...(at ? { at } : {}) };
         }
       }
       if (!ly) {

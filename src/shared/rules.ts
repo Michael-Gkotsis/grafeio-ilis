@@ -2,7 +2,7 @@
 import { HK } from './unit';
 import { isUnit, leavingBlock } from './mode';
 import { collator, upper } from './text';
-import { addDays, daysBetween, dm, dmy, greekHolidays, isWeekend, parseD, weekday, DOW_FULL, type ISODate } from './dates';
+import { addDays, daysBetween, dm, dmy, dow, greekHolidays, isWeekend, parseD, weekday, DOW_FULL, type ISODate } from './dates';
 import { apsMove, cadreAbsOf, guessHk, hkClaimOf, hkOfRank, hkRowList, hkRowsOf, HK_COL_KEY, absKeysOf, hkColsOf, isAbsCol, isKolCol, kolKeysOf, isAway, svcAbsent, svcColOf, svcDefault, isEpopOrigin, LEAVE_AWAY_NO_COL, LEAVE_NO_COL, leaveCol, typeHkOf, leaveMode, leaveNameKey, live, medNote, medNoteXl, medWarns, notesOf, noDutyOf, originRow, statusLbl, type UserLists } from './ranks';
 import { siAllows, siIsUnarmed, siOf } from './si';
 import { STAT_ROWS, statDefault, statIsUnarmed, statNoOut, statOn, type StatCell } from './stat';
@@ -553,7 +553,7 @@ export const capLabel = (k: DutyKind) => CAP_KINDS.find(x => x[0] === k)?.[1] ||
 
 // Κ-01, Κ-02, Κ-05: γιατί κάποιος ΔΕΝ μπαίνει σε μια θέση (null = μπαίνει). Χωρίς θέση: ελέγχει σαν ένοπλη.
 // lists: ό,τι άλλαξες στον πίνακα καταστάσεων (stat.ts)· χωρίς αυτό ισχύουν οι κανόνες του λοχία όπως πριν
-type DutyPost = { armed: boolean; kind?: DutyKind; block?: string; slots?: string[] | null; hrs?: string; cyc?: number };
+type DutyPost = { armed: boolean; kind?: DutyKind; block?: string; slots?: string[] | null; hrs?: string; cyc?: number; stay?: StayDef };
 export function dutyBlock(statuses: Status[], date: ISODate, pid: number, post?: DutyPost | null, lists?: UserLists): string | null {
   for (const s of statusesOn(statuses, pid, date)) {
     if (backBefore(s, date, post)) continue;
@@ -609,6 +609,8 @@ export function postSpan(post: DutyPost): { start: number | null; end: number | 
 // Χωρίς θέση ή με θέση χωρίς γνωστή ώρα έναρξης μετρά όλη η μέρα, όπως πριν.
 function backBefore(s: Status, date: ISODate, post?: DutyPost | null): boolean {
   if (!s.toTime || s.open || s.to !== date || !hasTimes(s.type) || !post) return false;
+  // «Αλλαγή στις» (Michael, 3/12): μέσα σε περίοδο «ίδια άτομα» μετρά η ώρα αλλαγής, όχι οι ώρες της θέσης· μόνο την 1η μέρα μπαίνει όποιος γυρίζει ως τότε, τις άλλες πρέπει να είναι όλη μέρα
+  const sa = stayAt(post, date); if (sa) return sa.n === 1 && mins(s.toTime) <= sa.at;
   const st = postSpan(post).start;
   return st != null && mins(s.toTime) <= st;
 }
@@ -620,7 +622,9 @@ function leavesBefore(statuses: Status[], date: ISODate, pid: number, post?: Dut
   // άδεια δικού σου είδους που μετρά παρούσα δεν φεύγει πουθενά (Michael, 3/11)
   const s = statusesOf(statuses, pid).find(x => x.from === next && x.fromTime && !x.pending && hasTimes(x.type) && leaveMode(x, lists) !== 'present');
   if (!s) return null;
-  const end = postSpan(post).end ?? (post.kind === 'mg' ? null : 1440 + (post.cyc ?? 14 * 60));
+  // «Αλλαγή στις»: η ομάδα παραδίδει στην ώρα αλλαγής τη μέρα μετά την τελευταία· τις ενδιάμεσες μέρες η αναχώρηση της επόμενης μέρας κρίνεται εκείνη τη μέρα (dutyBlock)
+  const sa = stayAt(post, date); if (sa && sa.n < sa.days) return null;
+  const end = sa ? 1440 + sa.at : postSpan(post).end ?? (post.kind === 'mg' ? null : 1440 + (post.cyc ?? 14 * 60));
   if (end == null || 1440 + mins(s.fromTime!) >= end) return null;
   return 'Φεύγει ' + statusLbl(s, lists) + ' ' + dm(next) + ' στις ' + s.fromTime;
 }
@@ -676,6 +680,33 @@ function stayLink(s: AppState, k: string | null | undefined, date: ISODate, d: I
 function stayKeeps(s: AppState, k: string | null | undefined, date: ISODate, pid: number): boolean {
   const post = k ? postBy(s, k) : undefined;
   return !!post?.stay && stayTeam(s, post, date) === pid;
+}
+// «Αλλαγή στις» (Michael, 3/12): η ώρα αλλαγής της περιόδου (λεπτά) και η θέση της μέρας μέσα της· null = δεν έχει ώρα ή η μέρα είναι πριν από το «από»
+function stayAt(post: DutyPost, date: ISODate): { at: number; n: number; days: number } | null {
+  const a = post.stay?.at; if (!a || !/^\d{2}:\d{2}$/.test(a)) return null;
+  const ps = stayPos(post.stay, date); return ps ? { at: mins(a), n: ps.n, days: ps.days } : null;
+}
+// Ποιες μέρες της περιόδου (από τη μέρα start ως το τέλος της) είναι ελεύθερος ο pid σε μια θέση «ίδια άτομα»: χωρίς κατάσταση/άδεια (με την ώρα αλλαγής),
+// εξαίρεση, μέρα χωρίς υπηρεσία, δυνατότητα, αναχώρηση από τη δύναμη, ή άλλη υπηρεσία που έχει ήδη. Δεν κρίνει ανάπαυση/ΣΚ (αυτά τα κρίνει ο κανόνας κάθε μέρας).
+// until = ως πότε μένει (π.χ. «Κυρ 06/12 06:00»), null αν είναι όλες οι μέρες ελεύθερος ή δεν μένει ούτε την πρώτη
+export interface StayFree { days: ISODate[]; free: boolean[]; why: (string | null)[]; n: number; until: string | null }
+const stayFreeMemo = new WeakMap<object, Map<string, StayFree>>();
+export function stayFree(s: AppState, post: Post, start: ISODate, pid: number, memo?: object): StayFree {
+  const key = post.k + ':' + start + ':' + pid; let mm = memo ? stayFreeMemo.get(memo) : undefined;
+  const hit = mm?.get(key); if (hit) return hit;
+  const ps = stayPos(post.stay, start); const days: ISODate[] = []; const why: (string | null)[] = [];
+  if (ps) for (let d = start; d <= ps.end; d = addDays(d, 1)) {
+    days.push(d);
+    why.push(dutyBlock(live(s), d, pid, post, s.settings.lists) || capBlock(s, d, pid, post) || leavingBlock(s, d, pid) || alreadyOn(s, d, pid, post.k));
+  }
+  const free = why.map(w => !w); const i = free.indexOf(false); let until: string | null = null;
+  if (i > 0) {
+    const st = statusesOn(live(s), pid, days[i]).find(x => x.from === days[i] && x.fromTime);
+    until = st ? dow(days[i]) + ' ' + dm(days[i]) + ' ' + st.fromTime : dow(days[i - 1]) + ' ' + dm(days[i - 1]);
+  }
+  const r: StayFree = { days, free, why, n: free.filter(Boolean).length, until };
+  if (memo) { if (!mm) stayFreeMemo.set(memo, (mm = new Map())); mm.set(key, r); }
+  return r;
 }
 // Η θέση κάποιου μια μέρα: ευρετήριο άτομο → θέσεις ανά αντικείμενο μέρας (καλείται για κάθε υποψήφιο σε κάθε θέση)
 const dayIdx = new WeakMap<object, Map<number, string[]>>();
@@ -1214,10 +1245,10 @@ export function fairCompare(h: boolean, kind: string, date: ISODate) {
 }
 // rooms (Michael, 13/11): μόνο για αυτή τη συμπλήρωση, παίρνει μόνο όσους είναι σε αυτούς τους θαλάμους (κενό = όλοι).
 // Η σειρά δικαιοσύνης μετριέται όπως πάντα σε όλη τη δύναμη· οι μόνιμοι Λ/Υ-Δ/Υ μπαίνουν όπως πάντα.
-export function fillDay(s: AppState, date: ISODate, rooms?: readonly number[] | null): { guards: Guards; n: number; empty: string[]; warn: string[]; cadreList?: Cadre[] } {
-  autoFill++; try { return fillDay0(s, date, rooms); } finally { autoFill--; limitGate = null; limitOff = false; }
+export function fillDay(s: AppState, date: ISODate, rooms?: readonly number[] | null, only?: ReadonlySet<string> | null): { guards: Guards; n: number; empty: string[]; warn: string[]; cadreList?: Cadre[] } {
+  autoFill++; try { return fillDay0(s, date, rooms, only); } finally { autoFill--; limitGate = null; limitOff = false; }
 }
-function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null): { guards: Guards; n: number; empty: string[]; warn: string[]; cadreList?: Cadre[] } {
+function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null, only?: ReadonlySet<string> | null): { guards: Guards; n: number; empty: string[]; warn: string[]; cadreList?: Cadre[] } {
   const g: Record<string, number> = { ...(s.guards[date] || {}) };
   // ένα δικό της αντίγραφο του ημερολογίου, όπου αλλάζει μόνο η μέρα (όχι νέο αντίγραφο όλου του έτους σε κάθε θέση)
   const wg: Guards = { ...s.guards, [date]: { ...g } };
@@ -1243,7 +1274,9 @@ function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null):
   // θέσεις μόνο για στελέχη: οι στρατιώτες δεν τις αγγίζουν (γεμίζουν παρακάτω από το πρόγραμμα στελεχών)
   const dayPosts = postsOn(s.settings, date); const co0 = cadreOnlyOf(s.settings);
   // υπηρεσία μόνο για στελέχη εκτός ημερομηνιών (BlockDef.from/to): δεν γεμίζει εκείνη τη μέρα
-  const co = dayPosts === postsOf(s.settings) ? co0 : new Map([...co0].filter(([k]) => dayPosts.some(x => x.k === k))); const posts = co.size ? dayPosts.filter(x => !co.has(x.k)) : dayPosts;
+  const co = dayPosts === postsOf(s.settings) ? co0 : new Map([...co0].filter(([k]) => dayPosts.some(x => x.k === k))); const posts0 = co.size ? dayPosts.filter(x => !co.has(x.k)) : dayPosts;
+  // only («Επόμενη ομάδα», Michael, 3/12): γεμίζουν μόνο αυτές οι θέσεις, οι άλλες μένουν όπως είναι
+  const posts = only ? posts0.filter(x => only.has(x.k)) : posts0;
   // 1. οι μόνιμοι Λ/Υ και Δ/Υ μπαίνουν πάντα στην κενή θέση (Michael, 18/10), και παρά τους κανόνες (ανάπαυση, ΣΚ, μέρες
   // χωρίς υπηρεσία, «Τι κάνει»), με προειδοποίηση. Όχι μόνο όταν τον κρατά κατάσταση (άδεια, ΕΥ…) ή είναι ήδη σε άλλη θέση:
   // τότε η θέση γεμίζει με τη σειρά, όπως όλες, και η προειδοποίηση λέει γιατί.
@@ -1303,7 +1336,7 @@ function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null):
   if (twoMode(s) !== 'never') { secondOn = true; try { n += secondPass(s, date, g, mine, order, people, fair, idx, fixed, strict, mark); } finally { secondOn = false; } }
   // θέσεις μόνο για στελέχη (Michael, 24/11): ίδιοι κανόνες και ίδια δικαιοσύνη με το πρόγραμμα στελεχών· όποιος δεν είχε ακόμα αριθμό θέσης τον παίρνει εδώ
   const coWarn: string[] = []; const coEmpty: string[] = []; let cadreList: Cadre[] | undefined;
-  if (co.size && !rooms?.length) {
+  if (co.size && !rooms?.length && !only) {
     const r = cadreFiller ? cadreFiller({ ...s, guards: { ...s.guards, [date]: g } }, date) : { put: [], empty: [...co].filter(([k]) => !g[k]).map(([k, v]) => ({ k, group: v.group })), extra: [] };
     let cl = s.cadreList || [];
     for (const x of r.put.filter(y => co.has(y.k))) {
@@ -1323,6 +1356,11 @@ function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null):
     if (!pid) { empty.push(x.k); if (skNone.has(x.k)) warn.push(x.label + ': ' + STRICT_SK); continue; }
     if (!mine.has(x.k)) continue;
     const lr = lastResort(live(s), date, pid, x, s.settings.lists) || statusWarn(s, date, pid) || secondDuty(fin, date, pid, x.k); if (lr) warn.push(shortName(pm.get(pid)!) + ' (' + x.label + '): ' + lr);
+    // «Ίδια άτομα»: μπήκε κάποιος που δεν μένει όλη την περίοδο (δεν υπήρχε άλλος ελεύθερος): ⚠ και αντικαταστάτης μόνο τις μέρες που λείπει
+    if (x.stay && stayPos(x.stay, date)?.n === 1) {
+      const f = stayFree(fin, x, date, pid);
+      if (f.n < f.days.length) warn.push(dow(date) + ' ' + dm(date) + ' · ' + (x.code || x.label) + ': ' + shortName(pm.get(pid)!) + ' μένει ' + (f.until ? 'μόνο ως ' + f.until : 'μόνο ' + f.n + ' από ' + f.days.length + ' μέρες') + ' (κανείς άλλος ελεύθερος και τις ' + f.days.length + ' μέρες)');
+    }
   }
   empty.push(...coEmpty);
   return { guards: { ...s.guards, [date]: g }, n, empty, warn, ...(cadreList ? { cadreList } : {}) };
@@ -1546,8 +1584,11 @@ function candidates(s: AppState, date: ISODate, x: Post, people: Person[], fair:
   memo = memo || new Map(); const busy = new Set(Object.values(s.guards[date] || {}));
   const ok = new Set(allowedOn(s, date, x, people, fixed, idx, memo));
   // τα κλειδιά υπολογίζονται μία φορά ανά άτομο, όχι σε κάθε σύγκριση της ταξινόμησης (ίδια σειρά με πριν)
+  // «Ίδια άτομα για X μέρες», 1η μέρα της περιόδου: όσοι δεν είναι ελεύθεροι όλες τις μέρες πάνε πίσω, πρώτα όσοι μένουν περισσότερες (μετά η σειρά δικαιοσύνης)
+  const sp = x.stay ? stayPos(x.stay, date) : null;
+  const part = (p: Person) => { if (!sp || sp.n !== 1) return 0; const f = stayFree(s, x, date, p.id, memo); return f.days.length - f.n; };
   const list = people.filter(p => ok.has(p.id) && !busy.has(p.id))
-    .map(p => ({ p, key: last(p) * 100 + reserve(p) * 10 + owes(p), f: fair.get(p.id)! }))
+    .map(p => ({ p, key: last(p) * 100000 + part(p) * 1000 + reserve(p) * 10 + owes(p), f: fair.get(p.id)! }))
     .sort((a, b) => a.key - b.key || cmp(a.f, b.f));
   return rotate(s, date, x, list, people, fair, idx, fixed, due, memo).map(c => c.p);
 }
@@ -1696,6 +1737,21 @@ export function nextFor(s: AppState, date: ISODate, k: string, skip: number[]): 
   const idx = new Map<number, Set<ISODate>>(); dutyIndexOf(work).forEach((v, id) => idx.set(id, v));
   const list = candidates(work, date, x, people, fair, idx, fixedIds(s));
   return (s.rules.strictUnarmed ? strictOrder(work, date, x, list, people, idx, fixedIds(s)) : list).find(p => !skip.includes(p.id))?.id ?? null;
+}
+// «Επόμενη ομάδα» (Michael, 3/12): για μια θέση «ίδια άτομα» την 1η μέρα μιας περιόδου: όσοι μπαίνουν με τη σειρά που θα τους έβαζε η αυτόματη συμπλήρωση
+// (πρώτα οι ελεύθεροι όλες τις μέρες) και, χωριστά, όσοι δεν μπαίνουν με τον λόγο. Μόνο για το παράθυρο επιλογής, όχι για τη συμπλήρωση.
+export function stayPick(s: AppState, date: ISODate, k: string): { ord: { pid: number; f: StayFree }[]; out: { pid: number; why: string }[] } {
+  const x = postsOn(s.settings, date).find(p => p.k === k) || postBy(s, k); if (!x?.stay) return { ord: [], out: [] };
+  const g = { ...(s.guards[date] || {}) }; delete g[k];
+  const work: AppState = { ...s, guards: { ...s.guards, [date]: g } };
+  const people = dutyPool(s); const fair = fairMap(s, people, date, planFor(s, date));   // ίδια σειρά με την αυτόματη συμπλήρωση (ματιά μπροστά)
+  const idx = new Map<number, Set<ISODate>>(); dutyIndexOf(work).forEach((v, id) => idx.set(id, v));
+  const memo = new Map<string, number[]>();
+  const list = candidates(work, date, x, people, fair, idx, fixedIds(s), memo);
+  const ord = list.map(p => ({ pid: p.id, f: stayFree(work, x, date, p.id, memo) }));
+  const inL = new Set(list.map(p => p.id)); const out: { pid: number; why: string }[] = [];
+  for (const p of people) if (!inL.has(p.id)) out.push({ pid: p.id, why: guardUnavailable(work, date, p.id, k, idx) || 'Δεν μπαίνει εδώ' });
+  return { ord, out };
 }
 // Ανταλλαγή δύο ατόμων που έχουν ήδη υπηρεσία την ίδια μέρα: τι εμποδίζει τον καθένα στη θέση του άλλου
 export function swapCheck(s: AppState, date: ISODate, a: string, b: string): { hard: string | null; soft: string | null } {
