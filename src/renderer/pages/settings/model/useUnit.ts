@@ -26,7 +26,11 @@ export function useUnit() {
   const save = async () => {
     const { patch, text } = unitSavePlan(s, state.settings);
     const ok = await run({ t: 'setSettings', settings: patch, text }, false);
-    if (ok) toast({ text: 'Αποθηκεύτηκαν οι ρυθμίσεις' });
+    // The form shows what was stored (blanks in the head are gone), or the «Δεν αποθηκεύτηκαν» bar stays.
+    if (ok) {
+      setS(unitFormOf(ok.settings));
+      toast({ text: 'Αποθηκεύτηκαν οι ρυθμίσεις' });
+    }
     return ok;
   };
   usePending(dirty, { label: 'Μονάδα και έντυπα', save, discard: () => setS(unitFormOf(state.settings)) });
