@@ -9,17 +9,14 @@
 //   (@decision Michael 26/11). The screen grid (renderer checkSheet) reads the same cells.
 // Covering tests: test/unit-duties.test.ts, test/duty-once-2611.test.ts, test/golden-outputs.test.ts.
 import type { ISODate } from '../lib/dates';
-import { norm } from '../lib/text';
 import type { DutyKind } from '../model/duty';
-import { everyBlock } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
+import { checkOwnOf } from './checkCols';
 import { bareOf, codeOf } from './dutyCodes';
 import { allPosts, postBy } from './posts';
 
 /** One duty in a cell: its code, its kind (for the totals) and the name of the user's own duty, if it is one. */
 export type CheckCell = { code: string; kind: DutyKind; own?: string };
-
-const BASE_KINDS: DutyKind[] = ['th', 'mg', 'ly'];
 
 /**
  * The duties of every person on the given days. The code of the post (Θ1α, Μ2…) and its kind; a duty without a post
@@ -31,8 +28,7 @@ export function dutyCheckCells(
   s: AppState,
   days: ISODate[],
 ): { per: Map<number, Map<ISODate, CheckCell[]>>; own: string[] } {
-  const ownOf = new Map<string, string>();
-  for (const b of everyBlock(s.settings)) if (b.custom && !BASE_KINDS.includes(b.kind)) ownOf.set(b.id, norm(b.name));
+  const ownOf = checkOwnOf(s.settings);
   const order = new Map(allPosts(s.settings).map((p, i) => [p.k, i]));
   const per = new Map<number, Map<ISODate, CheckCell[]>>();
   const set = (pid: number, d: ISODate, v: CheckCell) => {

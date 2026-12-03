@@ -1,23 +1,26 @@
 // The monthly Excel «ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ» (sample 03): people × days with the post code, grey weekends and holidays.
 //
 // Purpose: `dutyCheck` (a new book from scratch, one sheet).
-// Does NOT: decide what a cell holds (core/duty/dutyCheckCells.ts and core/cadre/checkRoster.ts `checkRow`, the same
-//   rules as the screen grid) or read the book back (core/excel-in/dutyCheck*).
+// Does NOT: decide what a cell holds (core/duty/dutyCheckCells.ts, core/cadre/checkRoster.ts `checkRow` and
+//   core/duty/dayCell.ts, the same rules as the screen grid), which duty columns show (core/duty/checkCols.ts) or read
+//   the book back (core/excel-in/dutyCheck*).
 // Owner layer: main (architecture); heavy: it needs ExcelJS, so it is loaded only inside the excel bundle.
 // Why: moved out of excel.ts (which may only shrink) when the check got the cadre schedule codes and «Μετρά για 1»
-//   (main #414, @decision Michael 26/11). The cells are written as before, byte for byte.
-// Covering tests: test/duty-once-2611.test.ts, test/unit-duties.test.ts, test/golden-outputs.test.ts.
+//   (main #414, @decision Michael 26/11). The cells are written as before, byte for byte. The duty columns follow
+//   settings.checkCols (main #426, @decision Michael 1/12); with nothing chosen the file is the same as before.
+// Covering tests: test/elegxos-plegma-kodikoi.test.ts, test/duty-once-2611.test.ts, test/unit-duties.test.ts, test/golden-outputs.test.ts.
 import ExcelJS from 'exceljs';
 import { MONTHS, parseD, type ISODate } from '../shared/dates';
 import { norm, collator, upperOrd } from '../shared/text';
-import { fatherTxt, type AppState, type Person } from '../shared/domain';
-import { live, absCode, rankTxt } from '../shared/ranks';
-import { activePeople, isHol, statusesFrom, dutyMin } from '../shared/rules';
-import { absDayCode } from '../shared/imer';
+import { fatherTxt, type AppState, type Person, type Status } from '../shared/domain';
+import { live, rankTxt } from '../shared/ranks';
+import { activePeople, isHol } from '../shared/rules';
 import { fitBook } from './xlsx';
 import { fileNameOf } from '../shared/fileNames';
 import { dutyCheckCells } from '../core/duty/dutyCheckCells';
 import { checkCadres, checkRow, rosterCodes, type CheckRow } from '../core/cadre/checkRoster';
+import { checkDutyCols, type CheckCols } from '../core/duty/checkCols';
+import { dayCell } from '../core/duty/dayCell';
 import { lookOf, type Made } from './excelKit';
 
 const FIX = ['Α/Α', 'ΒΑΘΜΟΣ', 'ΕΠΩΝΥΜΟ', 'ΟΝΟΜΑ'];
@@ -29,8 +32,8 @@ type Line = { p: Person; row: CheckRow };
 
 // The rows: the soldiers by room and name, then the cadre members with a duty this month (@decision Michael 26/10),
 // with rank; a cadre member with only schedule duties has a row too (@decision Michael 26/11).
-function checkLines(s: AppState, days: ISODate[], hol: boolean[]): { lines: Line[]; own: string[] } {
-  const { per, own } = dutyCheckCells(s, days);
+function checkLines(s: AppState, days: ISODate[], hol: boolean[]): { lines: Line[]; cols: CheckCols } {
+  const { per } = dutyCheckCells(s, days);
   const roster = rosterCodes(s, days[0].slice(0, 7));
   const people = [
     ...activePeople(s)
@@ -38,22 +41,25 @@ function checkLines(s: AppState, days: ISODate[], hol: boolean[]): { lines: Line
       .sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || collator.compare(a.last, b.last)),
     ...checkCadres(s, roster, (pid) => per.has(pid)),
   ];
-  return { lines: people.map((p) => ({ p, row: checkRow(s, p, days, hol, per.get(p.id), roster) })), own };
+  const lines = people.map((p) => ({ p, row: checkRow(s, p, days, hol, per.get(p.id), roster) }));
+  // the duty columns at the end: Θ, Μ, ΛΥ and the own duties, by settings.checkCols (@decision Michael 1/12)
+  return { lines, cols: checkDutyCols(s.settings, 'excel', lines.map((l) => l.row)) };
 }
 
+
 // The values of one row: number, name, a code or an absence reason per day, then the totals.
-function rowValues(s: AppState, { p, row }: Line, i: number, days: ISODate[], own: string[]): (string | number)[] {
+function rowValues(s: AppState, ls: Status[], { p, row }: Line, i: number, days: ISODate[], cols: CheckCols): (string | number)[] {
   const vals: (string | number)[] = [i + 1, upperOrd(rankTxt(p)), upperOrd(p.last), upperOrd(p.first + fatherTxt(p))];
-  for (const [j, d] of days.entries()) {
-    // absence: the short code of the prevented calendar (Κ.Α, ΑΝ.ΑΔ, Ε.Υ…), so the reason for no duty shows
-    const st = row.codes[j]
-      ? undefined
-      : statusesFrom(live(s), p.id, d, dutyMin(s.settings)).find((t) => absCode(t, s.settings.lists));
-    // early departure day: ΠΡΟΑΝ. instead of Κ.Α (Michael, 28/11, main #424)
-    vals.push(row.codes[j] || (st ? absDayCode(st, d, s.settings)! : ''));
-  }
+  // a duty, else the reason of the absence (Κ.Α, ΑΝ.ΑΔ, Ε.Υ…, ΠΡΟΑΝ.): the same rule as the screen grid
+  for (const [j, d] of days.entries()) vals.push(dayCell(s, ls, p.id, d, row.codes[j]).text);
   const c = row.byKind;
-  vals.push(p.room ?? '', row.total, row.hol, c.th || '', c.mg || '', c.ly || '', ...own.map((n) => row.own[n] || ''));
+  vals.push(
+    p.room ?? '',
+    row.total,
+    row.hol,
+    ...cols.base.map(([, k]) => c[k] || ''),
+    ...cols.own.map((n) => row.own[n] || ''),
+  );
   return vals;
 }
 
@@ -94,7 +100,7 @@ function writeHead(ws: ExcelJS.Worksheet, title: string, days: ISODate[], hol: b
   }
 }
 
-function setWidths(ws: ExcelJS.Worksheet, lines: Line[], nd: number, tail: string[], look: Look) {
+function setWidths(ws: ExcelJS.Worksheet, lines: Line[], nd: number, tail: string[], nBase: number, look: Look) {
   const { fitWidth, colWidth } = look;
   ws.getColumn(1).width = fitWidth(4, [lines.length]);
   for (const [j, w] of [7, 18, 13].entries())
@@ -116,7 +122,7 @@ function setWidths(ws: ExcelJS.Worksheet, lines: Line[], nd: number, tail: strin
     );
   for (let j = 0; j < tail.length; j++)
     ws.getColumn(FIX.length + nd + 1 + j).width =
-      j < 6 ? fitWidth(4.5, [tail[j]], 8, true) : fitWidth(4.5, [tail[j]], 14, true);
+      j < 3 + nBase ? fitWidth(4.5, [tail[j]], 8, true) : fitWidth(4.5, [tail[j]], 14, true);
 }
 
 /** The monthly «Έλεγχος υπηρεσιών» of month `ym` ('YYYY-MM'). */
@@ -125,7 +131,7 @@ export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
   const nd = new Date(y, m, 0).getDate();
   const days: ISODate[] = Array.from({ length: nd }, (_, i) => ym + '-' + String(i + 1).padStart(2, '0'));
   const hol = days.map((d) => isHol(s.settings, d));
-  const { lines, own } = checkLines(s, days, hol);
+  const { lines, cols } = checkLines(s, days, hol);
   const look = lookOf(s);
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Γραφείο Λοχία';
@@ -143,11 +149,12 @@ export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
     },
     views: [{ state: 'frozen', xSplit: 4, ySplit: 3 }],
   });
-  const tail = ['ΘΑΛ.', 'ΣΥΝ.', 'ΑΡΓ.', 'Θ', 'Μ', 'ΛΥ', ...own];
+  const tail = ['ΘΑΛ.', 'ΣΥΝ.', 'ΑΡΓ.', ...cols.base.map(([l]) => l), ...cols.own];
   const W = FIX.length + nd + tail.length;
   writeHead(ws, 'ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ ' + norm(MONTHS[m - 1]) + ' ' + y, days, hol, tail, look);
-  for (const [i, line] of lines.entries()) writeRow(ws, 4 + i, rowValues(s, line, i, days, own), hol, look);
-  setWidths(ws, lines, nd, tail, look);
+  const ls = live(s);
+  for (const [i, line] of lines.entries()) writeRow(ws, 4 + i, rowValues(s, ls, line, i, days, cols), hol, look);
+  setWidths(ws, lines, nd, tail, cols.base.length, look);
   const foot = 5 + lines.length;
   ws.getCell(foot, 1).value =
     'Θ1α… θαλαμοφύλακας (θέση) · Μ1… μαγειρεία · ΛΥ / ΔΥ · σκέτο γράμμα: χωρίς θέση · γκρι: ΣΚ και αργίες · πλάγια: λόγος απουσίας (Κ.Α άδεια, ΑΝ.ΑΔ αναρρωτική, Ε.Υ, Ε.Α)';

@@ -2,14 +2,16 @@
 // Purpose: `useDutyCheck`, the hooks of `DutyCheck` in the order the tab always called them.
 // Does NOT: draw anything (ui/DutyCheck.tsx) or hold the pure rules (model/checkView.ts).
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); hook order is unchanged:
-//   store, search, deferred search, holiday switch, view, columns, grid, sort, rows.
+//   store, search, deferred search, holiday switch, view, columns, grid, sort, rows. The column options (main #426)
+//   are no hook: they live in the settings.
 // Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts.
 import { useDeferredValue, useMemo, useState } from 'react';
 import { dutyStats, seatPeople } from '../../../../shared/rules';
 import { searchPeople } from '../../../entities/person';
 import { checkSheet } from '../../../shared/lib/sheets/check';
 import { useStore } from '../../../shared/model';
-import { cadreTotals, checkKinds, checkRows, idleDays, type CheckSort } from './checkView';
+import { checkColsOf } from '../../../../core/duty/checkCols';
+import { cadreTotals, checkKinds, checkRows, colsPatch, idleDays, type CheckSort } from './checkView';
 import { limitInfo } from './limit';
 import type { DutyMonth } from './useDutyMonth';
 
@@ -29,14 +31,16 @@ export function useDutyCheck(m: DutyMonth) {
   const allSt = dutyStats(state);
   const { ym, setYm, allM, setAllM, st } = m;
   const kinds = useMemo(() => checkKinds(state, st), [state.settings, st]);
-  // The grid reads only duties, people and settings: it is not rebuilt for other changes (e.g. outs, medical).
+  // The grid reads duties, people, statuses (reason of absence, main #426) and settings: it is not rebuilt for other
+  // changes (e.g. outs).
   const grid = useMemo(
     () =>
       view === 'grid'
         ? checkSheet(state, ym, dq.trim() ? new Set(searchPeople(state.people, dq).map((p) => p.id)) : undefined)
         : null,
     // also the cadre schedule and «Μετρά για 1» (main #414: the grid shows both)
-    [view, state.guards, state.dutyLog, state.people, state.cadreList, state.cadreDuties, state.dutyOnce, state.settings, ym, dq],
+    [view, state.guards, state.dutyLog, state.people, state.statuses, state.cadreList, state.cadreDuties, state.dutyOnce,
+      state.settings, ym, dq],
   );
   // Click on a column header sorts by it (click again: reversed).
   const [sk, setSk] = useState<CheckSort | null>(null);
@@ -69,7 +73,17 @@ export function useDutyCheck(m: DutyMonth) {
       allM,
     ],
   );
-  return { state, q, setQ, dq, hol, setHol, view, setView, ym, setYm, allM, setAllM, kinds, grid, sk, setSk, rows };
+  const colOpts = useCheckCols();
+  return { state, q, setQ, dq, hol, setHol, view, setView, ym, setYm, allM, setAllM, kinds, grid, sk, setSk, rows, ...colOpts };
+}
+
+/** The duty columns (list, grid, Excel): kept in the settings (checkCols, main #426); what is not chosen stays. */
+function useCheckCols() {
+  const { state, run } = useStore();
+  const cols = checkColsOf(state.settings);
+  const setCols = (v: { onlyUsed?: boolean; forms?: string }) =>
+    run({ t: 'setSettings', settings: { checkCols: colsPatch(cols, v) }, text: 'στήλες υπηρεσιών στον έλεγχο' }, false);
+  return { cols, setCols };
 }
 
 /** What {@link useDutyCheck} returns. */
