@@ -8,9 +8,12 @@
 // Covering test: test/month-cal-7a.test.ts.
 import { monthLabel } from '../../../../core/cadre/plan';
 import { CAL_DN, CAL_OUT } from '../../../../core/cadre/monthCal';
+import { isUnit } from '../../../../core/model/mode';
 import { TYPES, type Status } from '../../../../core/model/status';
+import { moveStatus } from '../../../../core/people/kinds';
 import { calSeats } from '../../../../core/cadre/monthCal';
 import { StatusFixDialog } from '../../../features/fix-status';
+import { MoveDialog } from '../../../features/unit-moves';
 import { useNav, useStore } from '../../../shared/model';
 import { Button, MonthGrid, Strip, type GridSel } from '../../../shared/ui';
 import { useCalRows } from '../model/useCalRows';
@@ -144,13 +147,15 @@ export function MonthCalView() {
     const to = C.model.days[sel.to].d;
     const pick = { p: r.p, from, to };
     const empty = !r.cells.slice(sel.from, sel.to + 1).some((c) => c.kind === 'out' || c.skip);
-    // the leave / medical record under the span: its usual correction opens
+    // the leave / medical record under the span: its usual correction opens; not a move reason (its correction would
+    // make it an «Απόσπαση»; it changes with «Κίνηση δύναμης…», main #463)
     const edits = state.statuses
       .filter(
         (t) =>
           t.pid === r.p.id &&
           TYPES[t.type].cat !== 'out' &&
           TYPES[t.type].cat !== 'pun' &&
+          !moveStatus(t) &&
           t.from <= to &&
           (t.open || t.to >= from),
       )
@@ -163,7 +168,17 @@ export function MonthCalView() {
       close();
       cd.op(op, pick, sw.open);
     };
-    return <CalMenu key={r.p.id + from + to} pick={pick} empty={empty} edits={edits} duty={duty} go={go} />;
+    return (
+      <CalMenu
+        key={r.p.id + from + to}
+        pick={pick}
+        empty={empty}
+        edits={edits}
+        duty={duty}
+        mv={isUnit(state.settings)}
+        go={go}
+      />
+    );
   };
   return (
     <div className="plan" data-month-cal="" ref={W.rootRef}>
@@ -195,6 +210,7 @@ export function MonthCalView() {
         />
       )}
       {C.fix && <StatusFixDialog st={C.fix} onClose={() => C.setFix(null)} />}
+      {C.mvAt && <MoveDialog p={C.mvAt.p} init={C.mvAt.init} onClose={() => C.setMvAt(null)} />}
       {sw.node}
       {cd.node}
     </div>

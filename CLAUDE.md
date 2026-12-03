@@ -151,6 +151,9 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   day with the check, the many-days plan and the warnings `core/cadre/calDuty.ts` (`seatGroups`, `seatEffect`, `daysPlan`, `daysDefault`,
   `calWarns`), the command `assignDays` in `core/commands/handlers/assignDays.ts` (one undo), the dialogs `pages/people/ui/Cal{Seat,Days,Repl}Dialog.tsx`
   + `CalDutyAsks.tsx` with `model/useCalDuty.tsx`, the bar `ui/CalWarnBar.tsx` with `model/useCalWarns.tsx` (pref `calWarn`).
+- Own move reason (main #463, Michael 2/12): its status (APS with `kind`, `moveStatus`) is not a medical record (`medRecord` in
+  `core/people/kinds.ts`, used by the «Ιατρικά» lists) and has no «Διόρθωση»; it is set from the «Ημερολόγιο μήνα» with «Κίνηση δύναμης…»
+  (unit mode): `calMoveInit` in `core/cadre/monthCal.ts` opens `features/unit-moves` `MoveDialog` with the days of the span.
 - «Συμπλήρωση μήνα…» (Υπηρεσίες › Θέσεις: fill many days one at a time, «Σταμάτα», one command `fillMonth` = one undo): the days
   and the step `core/cadre/monthFill.ts` (it fills cadre seats too, so not in core/duty), the dialog `pages/guard/ui/MonthFillDialog.tsx`.
   The look-ahead (an equal target for the month, up to the days each one can serve) is `core/duty/monthPlan.ts` (`planFor`, `planAdj`
