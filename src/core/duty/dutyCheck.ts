@@ -19,7 +19,7 @@ import { dutyBlock } from './leaveHours';
 import { isFixed, personPostsOn, postBy, postOf } from './posts';
 import { outMinOn } from './presence';
 import { statusesFrom, statusesOf, untilTxt } from './statuses';
-import { stayLink } from './stay';
+import { stayKeeps, stayLink } from './stay';
 import { capBlock } from './whoDoes';
 import { twoAllowedNow, twoFits, twoGapMin, twoMode } from './twoPerDay';
 import { postTxt } from '../model/blocks';
@@ -68,7 +68,8 @@ function restBlock(s: AppState, date: ISODate, pid: number, k: string | null | u
     for (const d of [addDays(date, -i), addDays(date, i)])
       if (ds.has(d) && !stayLink(s, k, date, d, pid)) return 'Υπηρεσία ' + dm(d) + ' (ανάπαυση)';
   // from 2 days: a Friday holiday and a Sunday are two holidays in a row (1 day is already rest)
-  if (r.noConsecHol && isHol(s.settings, date))
+  // «Ίδια άτομα»: the team of the period keeps the seat on a holiday inside the period too (main #437)
+  if (r.noConsecHol && isHol(s.settings, date) && !stayKeeps(s, k, date, pid))
     for (let i = 2; i <= 9; i++)
       for (const d of [addDays(date, -i), addDays(date, i)])
         if (ds.has(d) && isHol(s.settings, d) && !stayLink(s, k, date, d, pid))

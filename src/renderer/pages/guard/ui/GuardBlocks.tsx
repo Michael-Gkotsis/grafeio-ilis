@@ -4,7 +4,7 @@
 // Does NOT: place anybody (`G.assign`, `G.next`, `G.blocked`) or hold the fold state (model/useGuardState.ts).
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); same markup, keys and props.
 // Covering test: test/screens-main.test.ts, test/status-fix.test.ts.
-import { blockShape, groupKey, type BlockDef, type Person, type Post } from '../../../../shared/domain';
+import { blockOn, blockShape, groupKey, type BlockDef, type Person, type Post } from '../../../../shared/domain';
 import {
   capBlock,
   emptyStat,
@@ -126,7 +126,7 @@ function section(G: Guard, b: BlockDef) {
   );
 }
 
-/** The sections of all visible blocks. */
+/** The sections of the visible blocks that are in force on the day (main #437: a version from/to shows only in its days). */
 export function guardBlocks(G: Guard) {
-  return G.blocks.filter((b) => !b.hidden).map((b) => section(G, b));
+  return G.blocks.filter((b) => !b.hidden && blockOn(b, G.date)).map((b) => section(G, b));
 }
