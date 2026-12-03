@@ -7,7 +7,7 @@
 // Covering test: test/guard-page-view.test.ts, test/elegxos-plegma-kodikoi.test.ts.
 import type { ISODate } from '../../../../shared/dates';
 import { daysBetween, MONTHS } from '../../../../shared/dates';
-import { blocksOf, everyBlock, KIND_LBL, type AppState, type DutyKind, type Person } from '../../../../shared/domain';
+import { blocksOf, everyBlock, KIND_LBL, rootOf, type AppState, type DutyKind, type Person } from '../../../../shared/domain';
 import { fairKey, postsOf, emptyStat, type DutyStat } from '../../../../shared/rules';
 import { collator } from '../../../../shared/text';
 import { limVal, type LimitInfo } from './limit';
@@ -42,7 +42,7 @@ export function checkKinds(state: AppState, st: Map<number, DutyStat>): string[]
   const stats = [...st.values()];
   const own = (blocksOf(state.settings) || [])
     .filter((b) => b.hidden)
-    .map((b) => (b.custom ? 'b:' + b.id : b.kind))
+    .map((b) => (b.custom ? 'b:' + rootOf(state.settings, b.id) : b.kind))
     .filter((k) => stats.some((d) => d.byKind[k]));
   const on = new Set([...postsOf(state.settings).map((p) => fairKey(state, p)), ...own]);
   if (stats.some((d) => d.log.some((e) => e.kind === 'other' && !e.t))) on.add('other');
@@ -51,7 +51,7 @@ export function checkKinds(state: AppState, st: Map<number, DutyStat>): string[]
     const seen = new Set([...on].map((k) => kindLabel(state, k)));
     for (const b of everyBlock(state.settings)) {
       if (b.gone) continue; // a deleted service (main #430) has no column
-      const k = b.custom ? 'b:' + b.id : b.kind;
+      const k = b.custom ? 'b:' + rootOf(state.settings, b.id) : b.kind; // a new version shares the first's column
       const name = b.custom ? b.name : KIND_LBL[b.kind];
       if (!on.has(k) && !seen.has(name)) {
         on.add(k);

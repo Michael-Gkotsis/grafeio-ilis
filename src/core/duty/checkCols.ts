@@ -10,7 +10,7 @@
 //   only Θ, Μ, ΛΥ), so the Excel is the same file as before.
 // Covering test: test/elegxos-plegma-kodikoi.test.ts.
 import { norm } from '../lib/text';
-import type { DutyKind } from '../model/duty';
+import type { BlockDef, DutyKind } from '../model/duty';
 import type { Settings } from '../model/settings';
 import { blocksOf, everyBlock } from '../model/settingsAccess';
 
@@ -30,19 +30,24 @@ export const checkColsOf = (st: Pick<Settings, 'checkCols'>): { onlyUsed: boolea
 export const checkFormsOf = (st: Pick<Settings, 'checkCols'>, place: CheckPlace): CheckFormsUse =>
   st.checkCols?.forms || (place === 'list' ? 'active' : place === 'excel' ? 'all' : 'none');
 
+// A new version of a duty (BlockDef.of, main #433): the same column as the first one, with the name of the first one
+const colName = (all: BlockDef[], b: BlockDef) => norm((b.of ? all.find((x) => x.id === b.of) || b : b).name);
+
 /** The user's own duties with a column of their own (not Θ, Μ, ΛΥ), by name; one name in two forms = one column. */
 export function checkOwnCols(st: Settings, forms: CheckFormsUse): { name: string }[] {
   if (forms === 'none') return [];
   const names = new Set<string>();
-  for (const b of forms === 'all' ? everyBlock(st) : blocksOf(st) || [])
-    if (b.custom && !BASE_KINDS.includes(b.kind)) names.add(norm(b.name));
+  const all = everyBlock(st);
+  for (const b of forms === 'all' ? all : blocksOf(st) || [])
+    if (b.custom && !BASE_KINDS.includes(b.kind)) names.add(colName(all, b));
   return [...names].map((name) => ({ name }));
 }
 
 /** Which own duty (column name) each block id is, in all forms: for the totals per own duty. */
 export function checkOwnOf(st: Settings): Map<string, string> {
   const m = new Map<string, string>();
-  for (const b of everyBlock(st)) if (b.custom && !BASE_KINDS.includes(b.kind)) m.set(b.id, norm(b.name));
+  const all = everyBlock(st);
+  for (const b of all) if (b.custom && !BASE_KINDS.includes(b.kind)) m.set(b.id, colName(all, b));
   return m;
 }
 

@@ -17,7 +17,7 @@ import { fairMap } from './fairness';
 import { isHol } from './holidays';
 import { activePeople, dutyPool, personMap } from './indexes';
 import { dutyBlock, lastResort, statusWarn } from './leaveHours';
-import { fixedIds, postsOf } from './posts';
+import { fixedIds, postsOn } from './posts';
 import { candidates } from './rotation';
 import { STRICT_SK, skBar, strictKeys, strictPick, strictTier } from './strictUnarmed';
 import { duringAutoFill, duringSecondPass, secondDuty, twoMode } from './twoPerDay';
@@ -102,7 +102,7 @@ function fillOne(
     if (own.has(id)) idx.get(id)!.delete(date);
   };
   const skNone = new Set<string>();
-  const posts = soldierPosts(s.settings);
+  const posts = soldierPosts(s.settings, date);
   const put = (k: string, id: number) => {
     g[k] = id;
     n++;
@@ -165,7 +165,7 @@ function placeFixed(
   const all = activePeople(s);
   const warn: string[] = [];
   const pm0 = personMap(s.people);
-  for (const x of postsOf(s.settings)) {
+  for (const x of postsOn(s.settings, date)) {
     const f = s.settings.fixed?.[x.k];
     if (g[x.k] || !f || !all.some((p) => p.id === f)) continue;
     const who = 'Μόνιμος ' + x.label + ' ' + shortName(pm0.get(f)!);

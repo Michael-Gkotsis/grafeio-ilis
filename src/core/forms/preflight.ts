@@ -25,7 +25,7 @@ import { dutyBlock, lastResort, statusWarn } from '../duty/leaveHours';
 import { hkaiCounts } from '../duty/hkaiCount';
 import { alreadyOn, outBlock, outRoomsOn, ruleBlock } from '../duty/dutyCheck';
 import { secondDuty, twoMode } from '../duty/twoPerDay';
-import { postsOf } from '../duty/posts';
+import { postsOn } from '../duty/posts';
 import { seatlessOn } from '../duty/dutyIndex';
 import { statusesFrom, statusesOn } from '../duty/statuses';
 import { outMinOn } from '../duty/presence';
@@ -66,7 +66,7 @@ export function frouraChecks(s: AppState, date: ISODate): Check[] {
   const out: Check[] = [];
   const pm = seatMap(s);
   const g = s.guards[date] || {};
-  const posts = postsOf(s.settings);
+  const posts = postsOn(s.settings, date);
   const empty = posts.filter((x) => !g[x.k]);
   if (empty.length === posts.length)
     out.push({

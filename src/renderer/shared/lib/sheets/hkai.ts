@@ -6,7 +6,7 @@
 //   sections that return their rows in the order the one literal had them.
 // Covering test: test/unit.test.ts.
 import { hkOn, fullName, type AppState } from '../../../../shared/domain';
-import { seatMap, postsOf, type Hkai } from '../../../../shared/rules';
+import { seatMap, postsOn, type Hkai } from '../../../../shared/rules';
 import { absKeysOf, hkColShortOf, hkRowsOf, kolKeysOf, rankTxt } from '../../../../shared/ranks';
 import { formText, hkHeadOf, hkRowLabel } from '../../../../shared/unit';
 import { hkDate, type ISODate } from '../../../../shared/dates';
@@ -215,7 +215,7 @@ function hkaiBackOrgans({ s, date, L, name, og, tx, egr, dia, leaves, puns, reqs
 export function hkaiBack(s: AppState, date: ISODate): SheetModel {
   const g = s.guards[date] || {};
   const pm = seatMap(s);
-  const posts = postsOf(s.settings);
+  const posts = postsOn(s.settings, date);
   let night = 0,
     day24 = 0;
   for (const k in g) {

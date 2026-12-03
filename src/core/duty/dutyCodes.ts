@@ -137,7 +137,7 @@ export function outCode(settings: Settings, k: string | undefined, kind: DutyKin
  */
 export function codeErrors(settings: Settings, only?: { phase: Phase; id: string }): string[] {
   const out: string[] = [];
-  const seen = new Map<string, { k: string; label: string; mine: boolean }>();
+  const seen = new Map<string, { k: string; label: string; mine: boolean; root: string; block: string }>();
   const all = phaseBlocks(settings).flatMap(([ph, bs]) => bs.map((b) => [ph, b] as const));
   const perKind = new Map<DutyKind, Set<string>>();
   for (const [, b] of all)
@@ -182,9 +182,10 @@ export function codeErrors(settings: Settings, only?: { phase: Phase; id: string
         );
       const key = codeKey(code);
       const o = seen.get(key);
-      if (o && o.k !== p.k) {
+      // two versions of the same duty (BlockDef.of) are never in force on the same day: they may share a code
+      if (o && o.k !== p.k && !(o.root === (b.of || b.id) && o.block !== b.id)) {
         if (mine || o.mine) out.push('Ο κωδικός «' + code + '» είναι και στο ' + o.label + ' και στο ' + lbl);
-      } else if (!o) seen.set(key, { k: p.k, label: lbl, mine });
+      } else if (!o) seen.set(key, { k: p.k, label: lbl, mine, root: b.of || b.id, block: b.id });
     }
   }
   return [...new Set(out)];

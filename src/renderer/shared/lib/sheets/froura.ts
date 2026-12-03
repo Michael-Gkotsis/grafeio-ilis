@@ -19,7 +19,7 @@ import {
   type FrouraTable,
 } from '../../../../shared/froura';
 import { TYPES, coversDay, lyOff, phaseBase, type AppState, type Status } from '../../../../shared/domain';
-import { dutyMin, seatMap, postBy, postsOf } from '../../../../shared/rules';
+import { dutyMin, seatMap, postBy, postsOn, stateOn } from '../../../../shared/rules';
 import { isAway } from '../../../../shared/ranks';
 import { formText } from '../../../../shared/unit';
 import { MON_SHORT, dm, parseD, type ISODate } from '../../../../shared/dates';
@@ -235,7 +235,9 @@ function frouraPunAbs({ s, date, pm, hdr }: FrouraCtx, rows: (Cell | null)[][]) 
 }
 
 // ΦΡΟΥΡΑ ΣΒΕΝ (δείγμα 01) ή ΣΠΕΝ (φωτογραφία γραφέα), και τα δικά σου έντυπα με τη διάταξη ενός από τα δύο: ίδια διάταξη με το template που θα βγει
-export function frouraSheet(s: AppState, date: ISODate): SheetModel {
+export function frouraSheet(s0: AppState, date: ISODate): SheetModel {
+  // duties with dates (BlockDef.from/to): as the Excel (fillFroura), the version in force that day
+  const s = stateOn(s0, phaseOf(s0), date);
   const g = s.guards[date] || {};
   const pm = seatMap(s);
   const phase = phaseOf(s);
@@ -274,4 +276,4 @@ export function frouraSheet(s: AppState, date: ISODate): SheetModel {
   return { cols: [30, 34, 150, 78, 54, 8, 8, 8, 34, 150, 78, 54, 30], rows };
 }
 export const frouraEmpty = (s: AppState, date: ISODate) =>
-  postsOf(s.settings).filter((x) => !s.guards[date]?.[x.k]).length;
+  postsOn(s.settings, date).filter((x) => !s.guards[date]?.[x.k]).length;

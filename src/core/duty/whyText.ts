@@ -15,7 +15,7 @@ import { dutyAhead } from './holdBack';
 import { isHol } from './holidays';
 import { dutyPool, isEpop, seatMap } from './indexes';
 import { dutyBlock } from './leaveHours';
-import { fixedIds, isFixed, postBy, postsOf } from './posts';
+import { fixedIds, isFixed, postBy, postsOn } from './posts';
 import { isUnarmed, strictKeys, strictKeyTxt, strictTier } from './strictUnarmed';
 import { capBlock } from './whoDoes';
 import { secondDuty } from './twoPerDay';
@@ -50,7 +50,7 @@ export function whyAll(s: AppState, date: ISODate): Record<string, string> {
 function reservedFor(s: AppState, date: ISODate, post: Post, pid: number, fair: Map<number, Fair>): boolean {
   const g = s.guards[date] || {};
   const lists = s.settings.lists;
-  const all = postsOf(s.settings).filter((y) => y.armed && y.kind !== 'ly');
+  const all = postsOn(s.settings, date).filter((y) => y.armed && y.kind !== 'ly');
   const no = (q: number, y: Post) => !!(dutyBlock(live(s), date, q, y, lists) || capBlock(s, date, q, y));
   if (!all.length || !all.every((y) => no(pid, y))) return false;
   const can = (q: number, y: Post) => !no(q, y) && !ruleBlock(s, date, q, undefined, y.k);

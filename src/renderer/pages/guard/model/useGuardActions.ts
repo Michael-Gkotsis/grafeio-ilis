@@ -74,7 +74,7 @@ export function useGuardActions(b: GuardBase, s: GuardState) {
       const pb = g[c];
       if (await run({ t: 'swapPosts', date, a, b: c, force: reason }, false))
         toast({
-          text: swapText(state.settings, pm, a, c, pa, pb),
+          text: swapText(state.settings, date, pm, a, c, pa, pb),
           actions: [undoMark()],
         });
     },

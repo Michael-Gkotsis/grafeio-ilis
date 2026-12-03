@@ -12,7 +12,7 @@
 import { dm, type ISODate } from '../lib/dates';
 import type { Cadre } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
-import { type CadreFiller, cadreOnlyOf } from './cadreOnly';
+import { type CadreFiller, cadreOnlyOn } from './cadreOnly';
 import { nextCadrePid } from './indexes';
 
 /** What the cadre-only step did: posts filled, posts empty, the warnings, and the new cadre list when a member got a seat number. */
@@ -36,7 +36,8 @@ export function fillCadreOnly(
   rooms: readonly number[] | null | undefined,
   filler?: CadreFiller,
 ): CadreOnlyResult {
-  const co = cadreOnlyOf(s.settings);
+  // a «Μόνο στελέχη» duty out of its days (BlockDef.from/to) is not filled that day
+  const co = cadreOnlyOn(s.settings, date);
   if (!co.size || rooms?.length) return NOTHING;
   const r = filler
     ? filler({ ...s, guards: { ...s.guards, [date]: g } }, date)
@@ -44,7 +45,7 @@ export function fillCadreOnly(
   let cl = s.cadreList || [];
   let changed = false;
   let n = 0;
-  for (const x of r.put) {
+  for (const x of r.put.filter((y) => co.has(y.k))) {
     let c = cl.find((y) => y.id === x.cid);
     if (!c) continue;
     if (c.pid == null) {
@@ -61,7 +62,9 @@ export function fillCadreOnly(
     return c ? [c.last, c.first].filter(Boolean).join(' ') : '?';
   };
   const warn = [
-    ...r.extra.map(
+    ...r.extra
+      .filter((y) => co.has(y.k))
+      .map(
       (x) =>
         dm(date) +
         ': ' +
@@ -70,7 +73,9 @@ export function fillCadreOnly(
         nm(x.cid) +
         ' μπήκε πάνω από το όριο (μέσα στο έξτρα «αν χρειαστεί»)',
     ),
-    ...r.empty.map(
+    ...r.empty
+      .filter((y) => co.has(y.k))
+      .map(
       (x) =>
         dm(date) +
         ': ' +
@@ -79,5 +84,5 @@ export function fillCadreOnly(
         (x.group ? 'της ομάδας δεν μπορεί' : 'δεν έχει οριστεί ομάδα'),
     ),
   ];
-  return { n, empty: r.empty.map((x) => x.k), warn, ...(changed ? { cadreList: cl } : {}) };
+  return { n, empty: r.empty.filter((y) => co.has(y.k)).map((x) => x.k), warn, ...(changed ? { cadreList: cl } : {}) };
 }

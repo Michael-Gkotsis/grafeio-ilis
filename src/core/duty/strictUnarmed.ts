@@ -10,13 +10,13 @@ import type { ISODate } from '../lib/dates';
 import { allBlocks, manOf } from './capability';
 import { armedLeft, armedNeeded } from './holdBack';
 import { personMap } from './indexes';
-import { postsOf } from './posts';
+import { postsOn } from './posts';
 import { dutyMin, statusesFrom } from './statuses';
 import type { Post } from '../model/duty';
 import { DEFAULT_STRICT_ORDER, type Rules } from '../model/dutyRules';
 import type { Person } from '../model/person';
 import type { Settings } from '../model/settings';
-import { blocksOf } from '../model/settingsAccess';
+import { blocksOf, rootOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import { live } from '../people/kinds';
 import { siIsUnarmed } from '../people/si';
@@ -34,14 +34,17 @@ export function isUnarmed(s: AppState, date: ISODate, pid: number): boolean {
   const p = personMap(s.people).get(pid);
   if (!p) return false;
   if (siIsUnarmed(p, blocks, s.settings.lists)) return true;
-  const armed = postsOf(s.settings).filter((x) => x.armed && x.kind !== 'ly');
+  const armed = postsOn(s.settings, date).filter((x) => x.armed && x.kind !== 'ly');
   const c = s.caps[pid] || {};
   const own = new Set(
     allBlocks(s.settings)
       .filter((b) => b.custom)
       .map((b) => b.id),
   );
-  return armed.length > 0 && armed.every((x) => !!manOf(c, x.block, x.kind, !!x.block && own.has(x.block)));
+  return (
+    armed.length > 0 &&
+    armed.every((x) => !!manOf(c, rootOf(s.settings, x.block), x.kind, !!x.block && own.has(x.block)))
+  );
 }
 
 /**
@@ -63,7 +66,7 @@ const tierOf = (x: Post, key: string): boolean => {
       x.rot != null &&
       (key === 'mid') === (x.rot === 1 || x.rot === 2)
     );
-  return key.startsWith('b:') && !x.armed && x.block === key.slice(2);
+  return key.startsWith('b:') && !x.armed && (x.of || x.block) === key.slice(2);
 };
 
 /**
