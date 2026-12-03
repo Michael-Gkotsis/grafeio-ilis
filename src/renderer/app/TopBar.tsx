@@ -9,6 +9,7 @@ import type { ISODate } from '../../shared/dates';
 import type { UpdInfo } from '../../shared/api';
 import { appLogo } from '../../shared/brand';
 import { dm, dmy, dow } from '../../shared/dates';
+import { Caps } from '../shared/ui';
 import { Button, Icon, Kbd, Logo } from '../ui';
 import { UpdateChip } from '../update';
 import { ExcelChip } from './ExcelChip';
@@ -135,7 +136,7 @@ export function TopBar(p: TopBarProps) {
       <div className="brand" data-tip={p.title + ' · Έκδοση ' + boot.version} data-tip-side="bottom">
         <Logo size={24} {...appLogo(state.settings)} />
         <span className="brand__text">
-          {p.title}
+          <Caps text={p.title} />
           <small>{state.settings.unit[2] || ''}</small>
         </span>
       </div>
