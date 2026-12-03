@@ -9,7 +9,7 @@
 import type ExcelJS from 'exceljs';
 import { MONTHS, type ISODate } from '../shared/dates';
 import { dutySheet } from '../shared/cadreDuty';
-import { upper } from '../shared/text';
+import { upperOrd } from '../shared/text';
 import type { AppState } from '../shared/domain';
 import { fileNameOf } from '../shared/fileNames';
 import { fitBook } from './xlsx';
@@ -32,7 +32,7 @@ const GREY_NOTE = 'ΑΝΟΙΧΤΟ ΓΚΡΙ: ΣΑΒΒΑΤΟ ΚΑΙ ΚΥΡΙΑΚΗ
 function titleRow(ws: ExcelJS.Worksheet, sh: DutyData, s: AppState, { FT }: Look, cols: number): void {
   ws.mergeCells(1, 1, 1, cols);
   const t = ws.getCell(1, 1);
-  t.value = upper(sh.title + ' · ' + s.settings.unitName);
+  t.value = upperOrd(sh.title + ' · ' + s.settings.unitName);
   t.font = FT.title;
   t.alignment = { horizontal: 'center' };
 }
@@ -42,7 +42,7 @@ function personGrid(ws: ExcelJS.Worksheet, sh: DutyData, { F, Z, al, FT }: Look,
   const heads = ['Α/Α', 'ΒΑΘΜΟΣ', 'ΟΝΟΜΑΤΕΠΩΝΥΜΟ', 'ΟΜΑΔΑ', ...sh.days.map((x) => x.n + '\n' + x.dow), 'Σ', 'ΟΡΙΟ'];
   for (const [i, h] of heads.entries()) {
     const c = ws.getRow(3).getCell(i + 1);
-    c.value = upper(h);
+    c.value = upperOrd(h);
     c.font = FT.head;
     c.alignment = { ...al, wrapText: true };
     c.border = border;
@@ -210,7 +210,7 @@ export async function cadreDutyBook(s: AppState, ym: string, d: ISODate): Promis
   const f2 = dayGrid(w2, sh, look);
   w2.pageSetup.printTitlesRow = '3:3';
   return {
-    name: fileNameOf(s.settings, 'cadreDuty', { text: upper(MONTHS[+ym.slice(5, 7) - 1]) + ' ' + ym.slice(0, 4) }),
+    name: fileNameOf(s.settings, 'cadreDuty', { text: upperOrd(MONTHS[+ym.slice(5, 7) - 1]) + ' ' + ym.slice(0, 4) }),
     data: await fitBook(Buffer.from(await wb.xlsx.writeBuffer())),
     marks: [
       { sheet: ws.name, key: 'main', head: [], date: [], title: ['A1'], foot: foot + 1, cols: W },

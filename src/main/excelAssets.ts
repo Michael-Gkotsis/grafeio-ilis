@@ -8,7 +8,7 @@
 // Covering tests: test/assets.test.ts, test/vehicles.test.ts.
 import type ExcelJS from 'exceljs';
 import type { ISODate } from '../core/lib/dates';
-import { upper } from '../core/lib/text';
+import { upperOrd } from '../core/lib/text';
 import { assetSheets } from '../core/assets/assetSheets';
 import type { AssetSheet } from '../core/assets/assetSheets';
 import { vehicleSheets } from '../core/assets/vehicleSheets';
@@ -53,7 +53,7 @@ function writeSheet(wb: ExcelJS.Workbook, s: AppState, sh: AssetSheet, look: Loo
   const ws = wb.addWorksheet(sh.name, { pageSetup: SETUP, views: [{ state: 'frozen', ySplit: 3 }] });
   ws.mergeCells(1, 1, 1, W);
   const t = ws.getCell(1, 1);
-  t.value = upper(sh.title + ' · ' + s.settings.unitName);
+  t.value = upperOrd(sh.title + ' · ' + s.settings.unitName);
   t.font = FT.title;
   t.alignment = { horizontal: 'center' };
   for (const [i, h] of sh.head.entries()) {
