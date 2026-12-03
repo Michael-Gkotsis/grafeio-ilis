@@ -51,6 +51,8 @@ export function profileSheet(sheets: SheetModel[], p: TplProfile, kind: 'service
     const have = new Set((d as SvcSheet).blocks.map(b => b.key)); const hit = [...saved].filter(k => have.has(k)).length;
     if (saved.size && hit / saved.size >= 0.5) return { sheet: sh, det: d };
   }
+  // the sheet was renamed and there are no user choices to compare: the first sheet that has a service list
+  if (kind === 'services') for (const sh of sheets) { const d = det(sh); if (d) return { sheet: sh, det: d }; }
   return null;
 }
 /** The saved profiles of a kind that have a list mapping. */
