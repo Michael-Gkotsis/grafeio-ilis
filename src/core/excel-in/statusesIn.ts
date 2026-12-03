@@ -22,6 +22,7 @@ import { parseDate, cellText } from './cellText';
 import { type StatusKind, TIME_KINDS } from './fields';
 import { makeMatcher, rowName } from './peopleMatch';
 import { tableRows } from './tableRows';
+import { candPre } from './statusPre';
 
 /**
  * A row of a status table read from the Excel. `r`: row; `who`: the name as written; `pid`: the person found (null =
@@ -45,6 +46,7 @@ export interface Cand {
   fromTime?: string;
   toTime?: string;
   dest?: string;
+  leaveFrom?: ISODate; // early departure: the official first day («ΑΠΟ»); `from` is then the early departure
 }
 /**
  * The result of `parseStatuses`: the candidates, the rows skipped (with the reason in Greek) and the unknown values of
@@ -184,6 +186,7 @@ export function parseStatuses(
       if (f) c.fromTime = f;
       if (t && !noEnd) c.toTime = t;
     }
+    if (kind === 'leave' && b.cols.pre != null) candPre(c, v.pre, from);
     out.cands.push(c);
   }
   out.unknown = [...unk.values()];

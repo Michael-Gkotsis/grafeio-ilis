@@ -12,6 +12,7 @@ import { personMap } from '../../../../shared/rules';
 import { listOf } from '../../../../shared/ranks';
 import { HK } from '../../../../shared/unit';
 import { rkShort } from '../../../entities/person';
+import { preOfDraft } from '../../../entities/status';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { HON, formCheck, leaveOf, type RequestForm } from './view';
@@ -29,17 +30,22 @@ export function useRequestDialog(req: Partial<PersonRequest>, onClose: () => voi
   const kinds = [...listOf(state.settings.lists, 'leaveKinds'), HON];
   const lv0 = req.leave;
   const next = addDays(req.date || today, 1);
+  // a request with an early departure: «Από» is the official day
+  const pre0 = preOfDraft(lv0);
   const [f, setF] = useState<RequestForm>({
     pid: req.pid ?? null,
     date: req.date || today,
     text: req.text || '',
     isLeave: !!lv0,
     kind: lv0?.type === 'HON' ? HON : lv0?.kind || kinds[0],
-    from: lv0?.from || next,
+    from: pre0.from || next,
     to: lv0?.to || next,
-    fromTime: lv0?.fromTime || '',
+    fromTime: pre0.fromTime,
     toTime: lv0?.toTime || '',
     dest: lv0?.dest || '',
+    pre: pre0.pre,
+    preDate: pre0.preDate,
+    preTime: pre0.preTime,
   });
   const [f0] = useState(() => JSON.stringify(f));
   const dirty = JSON.stringify(f) !== f0;

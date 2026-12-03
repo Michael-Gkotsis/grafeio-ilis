@@ -14,7 +14,7 @@
     "src/main/shared/excel/xlsx/workbook.ts": 1330,
     "src/main/sources.ts": 959,
     "src/main/updater.ts": 478,
-    "src/renderer/guideText.ts": 994,
+    "src/renderer/guideText.ts": 991,
     "src/renderer/screens/guard.ts": 481,
     "src/renderer/screens/reports.ts": 1284
   },
@@ -36,7 +36,7 @@
     "src/core/excel-in/postsBack.ts::planList": 119,
     "src/core/excel-in/rooms.ts::planRoomSheet": 86,
     "src/core/excel-in/roster.ts::parse": 129,
-    "src/core/excel-in/statusDiff.ts::diffStatuses": 223,
+    "src/core/excel-in/statusDiff.ts::diffStatuses": 206,
     "src/core/excel-in/writePlan.ts::planWrite": 140,
     "src/core/forms/preflight.ts::hkaiChecks": 82,
     "src/core/outs/outsDay.ts::dayBook": 97,

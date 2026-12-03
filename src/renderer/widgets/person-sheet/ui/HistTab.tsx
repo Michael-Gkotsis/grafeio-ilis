@@ -5,7 +5,8 @@
 // Covering test: test/people.test.ts, test/status-fix.test.ts.
 import { daysBetween, dm, dow } from '../../../../shared/dates';
 import { RECORD_CATS, TYPES, type PersonRequest, type Status } from '../../../../shared/domain';
-import { hasTimes, timeNames, timesTxt } from '../../../../shared/hours';
+import { hasTimes, lvStart, timeNames } from '../../../../shared/hours';
+import { leaveTimesTxt, preText } from '../../../entities/status';
 import { reqWhat } from '../../../../shared/hkaiText';
 import { badgeLbl, medNote } from '../../../../shared/ranks';
 import { awayNow } from '../../../../shared/rules';
@@ -28,11 +29,12 @@ function histItem(m: PersonSheetModel, s: Status) {
         <Badge tone={TYPES[s.type].tone}>{badgeLbl(s, state.settings.lists)}</Badge>
       )}
       <span className="num">
-        {dow(s.from)} {dm(s.from)}
-        {s.open ? ' – χωρίς λήξη' : s.to !== s.from ? ' – ' + dow(s.to) + ' ' + dm(s.to) : ''}
+        {dow(lvStart(s))} {dm(lvStart(s))}
+        {s.open ? ' – χωρίς λήξη' : s.to !== lvStart(s) ? ' – ' + dow(s.to) + ' ' + dm(s.to) : ''}
       </span>
       <span className="muted">
-        ({daysBetween(s.from, s.to)} ημ.{timesTxt(s) ? ', ' + timesTxt(s) : ''}
+        ({daysBetween(lvStart(s), s.to)} ημ.{leaveTimesTxt(s) ? ', ' + leaveTimesTxt(s) : ''}
+        {preText(s) ? ', ' + preText(s) : ''}
         {s.dest ? ', → ' + s.dest : ''})
       </span>
       {hasTimes(s.type) && !s.pending && s.to >= today && (

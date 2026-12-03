@@ -25,5 +25,6 @@ export const declareParamsOf = (st: Status): RouteParams => ({
   fromTime: st.fromTime,
   toTime: st.toTime,
   dest: st.dest,
+  leaveFrom: st.leaveFrom,
   ...(st.type === 'KOL' ? { minus: !!st.minus, hkCol: st.minus ? kolColOf(st) : undefined, noOut: !!st.noOut } : {}),
 });
