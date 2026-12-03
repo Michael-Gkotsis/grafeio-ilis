@@ -10,7 +10,7 @@
 // Covering test: test/unit-lists.test.ts.
 import { listProfileFrom, type ListModel, type ListReq, type SvcBlockView } from '../../../../core/excel-in/listMap';
 import type { Command } from '../../../../core/commands/types';
-import { STATE_TARGETS } from '../../../../core/excel-in/unitLists';
+import { STATE_TARGETS, headsFor } from '../../../../core/excel-in/unitLists';
 import { profilesOf, type ListAdd, type TplProfile } from '../../../../core/model/tplStore';
 import type { Settings } from '../../../../core/model/settings';
 
@@ -44,9 +44,13 @@ export interface Edits {
   adds: ListAdd[] | null;
   /** Duties the user said «Όχι στο έντυπο» (this screen only). */
   skip: string[];
+  /** Name format: `null` = as it is saved, `''` = the full name, `'short'` = «ΕΠΩΝΥΜΟ Α.». */
+  name: '' | 'short' | null;
+  /** The rows and hours follow the app: `null` = as it is saved. */
+  fit: boolean | null;
 }
 /** No choice yet. */
-export const noEdits = (): Edits => ({ posts: {}, creates: {}, cols: {}, rooms: {}, show: {}, adds: null, skip: [] });
+export const noEdits = (): Edits => ({ posts: {}, creates: {}, cols: {}, rooms: {}, show: {}, adds: null, skip: [], name: null, fit: null });
 /** What happens to a block in the form that comes out: the choice of this session, else the saved one. */
 export const showOf = (b: SvcBlockView, e: Edits): '' | 'keep' | 'remove' => (b.labelKey in e.show ? e.show[b.labelKey] : b.show);
 /** The duties to put into the form: this session's choice, else the saved ones. */
@@ -100,6 +104,13 @@ export function finalShow(prev: TplProfile | null, e: Edits): Record<string, 'ke
 /** The final duties to add: this session's choice, else the saved ones. */
 export const finalAdd = (prev: TplProfile | null, e: Edits): ListAdd[] => e.adds ?? prev?.lst?.add ?? [];
 
+/** The final name format: this session's choice, else the saved one (`undefined` = the full name). */
+export const finalName = (prev: TplProfile | null, e: Edits): 'short' | undefined =>
+  (e.name ?? prev?.lst?.name ?? '') === 'short' ? 'short' : undefined;
+
+/** The final «rows and hours follow the app»: this session's choice, else the saved one. */
+export const finalFit = (prev: TplProfile | null, e: Edits): true | undefined => ((e.fit ?? prev?.lst?.fit === true) ? true : undefined);
+
 /** The final columns: what was saved, and on top of it what changed now (`null` removes the saved one). */
 export function finalCols(prev: TplProfile | null, e: Edits): Record<string, number> {
   const out: Record<string, number> = { ...(prev?.lst?.cols || {}) };
@@ -129,6 +140,9 @@ export function listReq(file: string | undefined, model: ListModel | null, prev:
     rooms: roomsOn(model, e),
     show: finalShow(prev, e),
     add: finalAdd(prev, e),
+    ...(finalName(prev, e) ? { name: 'short' as const } : {}),
+    ...(finalFit(prev, e) ? { fit: true as const } : {}),
+    heads: headsFor(finalCols(prev, e), model?.headTexts),
   };
 }
 
@@ -144,6 +158,9 @@ export function saveCommands(form: string, settings: Settings, model: ListModel,
     cols: finalCols(prev, e),
     show: finalShow(prev, e),
     add: finalAdd(prev, e),
+    name: finalName(prev, e),
+    fit: finalFit(prev, e),
+    heads: headsFor(finalCols(prev, e), model.headTexts),
   });
   const text = form === 'outs' ? 'εξοδούχοι/αδειούχοι της μονάδας' : 'κατάσταση υπηρεσιών της μονάδας';
   const create = Object.values(e.creates).map((name) => ({ k: 'service' as const, name }));
