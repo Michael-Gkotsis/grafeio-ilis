@@ -8,7 +8,7 @@
 // Why: these five were private helpers (two public: unesc, texts) of the old src/main/xlsx.ts and both Sheet and
 //   Workbook use them. Moved verbatim (Phase 4.7).
 // Covering test: test/excel-misc.test.ts (unesc, texts) and test/format.test.ts (capitals through Sheet/Workbook).
-import { upper } from '../../../../shared/text';
+import { upperOrd } from '../../../../shared/text';
 
 /**
  * XML-escapes `& < > "` (the order matters: `&` first).
@@ -28,7 +28,7 @@ export const clean = (s: string) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-
  * passed through here (they stay as they are). @decision Michael 13/10: cell texts, rich text and choice lists.
  * @param s  user text
  */
-export const text = (s: string) => clean(upper(s));
+export const text = (s: string) => clean(upperOrd(s));
 /**
  * Reverses `esc` and also decodes numeric entities (`&#10;`, `&#x1F;`) and `&apos;`.
  * @param t  XML text; returned as is (same string) when it has no `&`

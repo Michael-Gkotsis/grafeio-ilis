@@ -6,7 +6,7 @@ import { MONTHS, hkDate, nowMin, parseD, today, type ISODate } from '../shared/d
 import { rosterSheets } from '../shared/rosterLists';
 import { W_NUM, weaponSheets } from '../shared/weapons';
 import { cadreSheets } from '../shared/cadre';
-import { norm, collator, upper } from '../shared/text';
+import { norm, collator, upperOrd } from '../shared/text';
 import { fatherTxt, type AppState, type DutyKind } from '../shared/domain';
 import { live, absCode, rankTxt } from '../shared/ranks';
 import { activePeople, cadreSeats, isHol, statusesFrom, dutyMin } from '../shared/rules';
@@ -98,7 +98,7 @@ export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
     let hol = 0;
     const c: Record<string, number> = {};
     const o: Record<string, number> = {};
-    const vals: (string | number)[] = [i + 1, upper(rankTxt(p)), upper(p.last), upper(p.first + fatherTxt(p))];
+    const vals: (string | number)[] = [i + 1, upperOrd(rankTxt(p)), upperOrd(p.last), upperOrd(p.first + fatherTxt(p))];
     for (const d of days) {
       const v = x.get(d);
       if (v) {
@@ -236,18 +236,18 @@ function addRosterPrint(wb: ExcelJS.Workbook, s: AppState, d: ISODate): MadeShee
   s.settings.unit.forEach((u, i) => {
     ws.mergeCells(i + 1, 1, i + 1, 5);
     const c = ws.getCell(i + 1, 1);
-    c.value = upper(u);
+    c.value = upperOrd(u);
     c.font = FT.unit;
     c.alignment = { horizontal: 'center' };
   });
   ws.mergeCells(1, W - 3, 1, W);
   const dc = ws.getCell(1, W - 3);
-  dc.value = upper((s.settings.place ? s.settings.place + ', ' : '') + hkDate(d));
+  dc.value = upperOrd((s.settings.place ? s.settings.place + ', ' : '') + hkDate(d));
   dc.font = FT.date;
   dc.alignment = { horizontal: 'right' };
   ws.mergeCells(T, 1, T, W);
   const t = ws.getCell(T, 1);
-  t.value = upper('ΣΥΝΟΛΙΚΟ ΔΥΝΑΜΟΛΟΓΙΟ ' + (s.settings.unitName || '') + ' ΤΗΣ ' + hkDate(d)).replace(/\s+/g, ' ');
+  t.value = upperOrd('ΣΥΝΟΛΙΚΟ ΔΥΝΑΜΟΛΟΓΙΟ ' + (s.settings.unitName || '') + ' ΤΗΣ ' + hkDate(d)).replace(/\s+/g, ' ');
   t.font = FT.title;
   t.alignment = { horizontal: 'center' };
   ws.mergeCells(T + 1, 1, T + 1, W);
@@ -266,7 +266,7 @@ function addRosterPrint(wb: ExcelJS.Workbook, s: AppState, d: ISODate): MadeShee
   sh.rows.forEach((r, j) =>
     r.forEach((v, i) => {
       const c = ws.getRow(HEAD + 1 + j).getCell(i + 1);
-      c.value = typeof v === 'string' ? upper(v) : v;
+      c.value = typeof v === 'string' ? upperOrd(v) : v;
       c.font = FT.data;
       c.alignment = al;
       c.border = border;
@@ -334,18 +334,18 @@ export async function weaponsBook(s: AppState, d: ISODate): Promise<Made> {
       s.settings.unit.forEach((u, i) => {
         ws.mergeCells(i + 1, 1, i + 1, 5);
         const c = ws.getCell(i + 1, 1);
-        c.value = upper(u);
+        c.value = upperOrd(u);
         c.font = FT.unit;
         c.alignment = { horizontal: 'center' };
       });
       ws.mergeCells(1, W - 3, 1, W);
       const dc = ws.getCell(1, W - 3);
-      dc.value = upper((s.settings.place ? s.settings.place + ', ' : '') + hkDate(d));
+      dc.value = upperOrd((s.settings.place ? s.settings.place + ', ' : '') + hkDate(d));
       dc.font = FT.date;
       dc.alignment = { horizontal: 'right' };
       ws.mergeCells(T, 1, T, W);
       const t = ws.getCell(T, 1);
-      t.value = upper('ΚΑΤΑΣΤΑΣΗ ΟΠΛΙΣΜΟΥ ' + (s.settings.unitName || '') + ' ΤΗΣ ' + hkDate(d)).replace(/\s+/g, ' ');
+      t.value = upperOrd('ΚΑΤΑΣΤΑΣΗ ΟΠΛΙΣΜΟΥ ' + (s.settings.unitName || '') + ' ΤΗΣ ' + hkDate(d)).replace(/\s+/g, ' ');
       t.font = FT.title;
       t.alignment = { horizontal: 'center' };
       const armed = sh.rows.filter((r) => r[W_NUM]).length;
@@ -357,12 +357,12 @@ export async function weaponsBook(s: AppState, d: ISODate): Promise<Made> {
     } else {
       ws.mergeCells(1, 1, 1, W);
       const t = ws.getCell(1, 1);
-      t.value = upper(sh.title + ' · ' + s.settings.unitName);
+      t.value = upperOrd(sh.title + ' · ' + s.settings.unitName);
       t.font = FT.title;
       t.alignment = { horizontal: 'center' };
       ws.mergeCells(2, 1, 2, W);
       const n = ws.getCell(2, 1);
-      n.value = upper(sh.note);
+      n.value = upperOrd(sh.note);
       n.font = { name: F, italic: true, size: Math.max(7, Z - 1) };
       n.alignment = { horizontal: 'center' };
     }
@@ -379,7 +379,7 @@ export async function weaponsBook(s: AppState, d: ISODate): Promise<Made> {
       if (k === 0) row.height = Math.max(20, Z * 2);
       r.forEach((v, i) => {
         const c = row.getCell(i + 1);
-        c.value = typeof v === 'string' ? upper(v) : v;
+        c.value = typeof v === 'string' ? upperOrd(v) : v;
         c.font = { ...FT.data, bold: FT.data.bold || sh.head[i] === 'ΑΡΙΘΜΟΣ ΟΠΛΟΥ' };
         c.alignment = al;
         c.border = border;
@@ -444,7 +444,7 @@ export async function imerBook(s: AppState, o: ImerReq): Promise<Made> {
   const gray = { type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb: 'FFD9D9D9' } };
   const light = { type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb: 'FFF2F2F2' } };
   const esso = currentEsso(s);
-  const title = upper(imerTitle(s.settings) + (esso ? ' ' + essoName(esso) : ''));
+  const title = upperOrd(imerTitle(s.settings) + (esso ? ' ' + essoName(esso) : ''));
   const used = new Set<string>();
   const legend: [string, string][] = [
     ...IMER_ROWS.filter((r) => imerRowOn(s.settings, r)).map((r) => [imerCode(s.settings, r.key), r.label] as [string, string]),
@@ -461,7 +461,7 @@ export async function imerBook(s: AppState, o: ImerReq): Promise<Made> {
     ['ΕΣΤ', 'Εστιάτορας'],
   ];
   for (const x of sheets) {
-    const nm = upper(x.g.name).replace(/^(\d+)ΟΣ/, '$1ος');
+    const nm = upperOrd(x.g.name);
     let name = sheetSafe(nm);
     for (let i = 2; used.has(name); i++) name = sheetSafe(nm).slice(0, 28) + ' ' + i;
     used.add(name);
@@ -481,7 +481,7 @@ export async function imerBook(s: AppState, o: ImerReq): Promise<Made> {
     // κεφαλίδα της μονάδας δεξιά, όπως στο δικό του Excel: 3 γραμμές της Ρυθμίσεων, ουλαμός, θάλαμοι
     const bw = Math.min(5, W - 5);
     const c0 = W - bw + 1;
-    const unitHead = [...s.settings.unit.map((u) => upper(u)), x.g.name === 'ΣΥΝΟΛΙΚΟ ΙΛΗΣ' ? '' : nm, x.g.rooms];
+    const unitHead = [...s.settings.unit.map((u) => upperOrd(u)), x.g.name === 'ΣΥΝΟΛΙΚΟ ΙΛΗΣ' ? '' : nm, x.g.rooms];
     unitHead.forEach((t, i) => {
       ws.mergeCells(i + 1, c0, i + 1, W);
       const c = ws.getCell(i + 1, c0);
@@ -504,7 +504,7 @@ export async function imerBook(s: AppState, o: ImerReq): Promise<Made> {
       while (j + 1 < days.length && days[j + 1].slice(0, 7) === days[i].slice(0, 7)) j++;
       ws.mergeCells(8, 6 + i, 8, 6 + j);
       const mc = ws.getCell(8, 6 + i);
-      mc.value = upper(MONTHS[+days[i].slice(5, 7) - 1]);
+      mc.value = upperOrd(MONTHS[+days[i].slice(5, 7) - 1]);
       mc.font = FT.head;
       mc.alignment = { horizontal: 'center' };
       mc.border = border;
@@ -521,7 +521,7 @@ export async function imerBook(s: AppState, o: ImerReq): Promise<Made> {
     });
     x.g.rows.forEach((p, i) => {
       const row = ws.getRow(HEAD + 1 + i);
-      [i + 1, upper(rankTxt(p)), upper(p.spec), upper(p.last), upper(p.first + fatherTxt(p))].forEach((v, k) => {
+      [i + 1, upperOrd(rankTxt(p)), upperOrd(p.spec), upperOrd(p.last), upperOrd(p.first + fatherTxt(p))].forEach((v, k) => {
         const c = row.getCell(k + 1);
         c.value = v;
         c.font = FT.data;
@@ -530,7 +530,7 @@ export async function imerBook(s: AppState, o: ImerReq): Promise<Made> {
       });
       x.cells[i].forEach((cl, k) => {
         const c = row.getCell(6 + k);
-        c.value = cl.code ? upper(cl.code) : null;
+        c.value = cl.code ? upperOrd(cl.code) : null;
         c.font = cl.code ? { ...FT.data, bold: true } : FT.data;
         c.alignment = al;
         c.border = border;
@@ -562,10 +562,10 @@ export async function imerBook(s: AppState, o: ImerReq): Promise<Made> {
     legend.forEach(([code, what]) => {
       const a = ws.getRow(r++);
       const d = a.getCell(4);
-      d.value = upper(what);
+      d.value = upperOrd(what);
       d.font = { name: F, size: Math.max(7, Z - 1) };
       const e = a.getCell(5);
-      e.value = upper(code);
+      e.value = upperOrd(code);
       e.font = { name: F, size: Math.max(7, Z - 1), bold: true };
     });
     ws.getColumn(1).width = fitWidth(4, [n]);

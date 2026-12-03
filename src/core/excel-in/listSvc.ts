@@ -315,7 +315,7 @@ export function planSvc(sh: SheetModel, det: SvcSheet, matches: SvcMatch[], targ
   }
   // people of the app in posts that no block took
   for (const k of Object.keys(g)) {
-    if (assigned.has(k)) continue; const p = pm.get(g[k]); if (!p) continue;
+    if (assigned.has(k) || !posts.some(x => x.k === k)) continue; const p = pm.get(g[k]); if (!p) continue;   // inactive service: no place, no warning
     if (plan.unplaced.some(x => x.post === k)) continue;
     const post = posts.find(x => x.k === k); plan.unplaced.push({ post: k, label: post?.label || k, who: seatName(p) });
   }

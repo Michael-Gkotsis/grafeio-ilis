@@ -27,6 +27,7 @@ import { cadrePlanBook } from '../src/main/excel';
 import { fileNameOf } from '../src/shared/fileNames';
 import { Store } from '../src/main/db';
 import { fakeState } from './fixtures';
+import { upperOrd } from '../src/shared/text';
 
 const D = '2026-11-17';
 let n = 0;
@@ -338,7 +339,7 @@ describe('Excel «ΠΡΟΓΡΑΜΜΑ ΑΔΕΙΩΝ ΣΤΕΛΕΧΩΝ»', () => {
       ...sh.rows.flatMap((r) => [r.rank, r.name, r.left, ...r.cells]),
       ...sh.legend.flatMap((l) => [l.code, l.name]),
     ];
-    for (const t of all) expect(t).toBe(t.toUpperCase());
+    for (const t of all) expect(t).toBe(upperOrd(t));
     expect(planSheet(s, DEC, 'off').rows).toHaveLength(1);
   });
   it('το αρχείο: ένα φύλλο, A4 οριζόντια σε μία σελίδα φάρδος, γκρι ΣΚ/αργίες, όνομα από το fileNames, υπόμνημα κάτω', async () => {
@@ -375,7 +376,7 @@ describe('Excel «ΠΡΟΓΡΑΜΜΑ ΑΔΕΙΩΝ ΣΤΕΛΕΧΩΝ»', () => {
     // κανένα πεζό γράμμα σε κανένα κελί
     ws.eachRow((r) =>
       r.eachCell((c) => {
-        if (typeof c.value === 'string') expect(c.value).toBe(c.value.toUpperCase());
+        if (typeof c.value === 'string') expect(c.value).toBe(upperOrd(c.value));
       }),
     );
   });
