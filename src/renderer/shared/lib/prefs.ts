@@ -1,5 +1,5 @@
 // The PC's display preferences and the small localStorage helpers behind them.
-// Purpose: theme, density, menu, Excel zoom, rank names, the recent people for Ctrl+K; `load`/`save` for the other
+// Purpose: theme, density, menu, Excel zoom, rank names, the ⚠ of the «Ημερολόγιο μήνα», the recent people for Ctrl+K; `load`/`save` for the other
 //   per-PC keys (`grafeio.people`, `grafeio.quickAdd`).
 // Does NOT: touch the database; if localStorage cannot be read (e.g. a locked disk) the app runs on the defaults.
 // Owner layer: renderer/shared/lib. Why: every layer reads these, and the keys are a frozen contract.
@@ -14,8 +14,10 @@ export interface Prefs {
   nav: 'auto' | 'full' | 'rail';
   xlZoom: 'fit' | '100';
   rankNames: boolean;
+  /** «Δείξε ⚠» of the «Ημερολόγιο μήνα» (main #438): the warnings on the duty cells. */
+  calWarn: boolean;
 }
-export const DEFAULT_PREFS: Prefs = { theme: 'auto', density: 'normal', nav: 'auto', xlZoom: 'fit', rankNames: true };
+export const DEFAULT_PREFS: Prefs = { theme: 'auto', density: 'normal', nav: 'auto', xlZoom: 'fit', rankNames: true, calWarn: true };
 const KEY = 'grafeio.prefs';
 
 /**

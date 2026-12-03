@@ -1,4 +1,4 @@
-// The choice of the other cell in «Τράμπα με άλλη μέρα…» of the Θέσεις (main #436, Michael 1/12, 7b).
+// The choice of the other cell in «Ανταλλαγή με άλλη μέρα…» of the Θέσεις (main #436, Michael 1/12, 7b).
 // Purpose: `SwapPick`: the day and the soldier, and what he has that day (a duty, or an empty cell: same day only).
 // Does NOT: check the swap (the dialog shows the plan of `swapPlan`).
 // Owner layer: renderer/widgets/swap-duties. Why: ported from main #436 (DateField and PersonPicker as in the other dialogs).
@@ -42,7 +42,7 @@ export function SwapPick({ a, b, onPick }: SwapPickProps) {
     ? ''
     : b.k
       ? 'έχει υπηρεσία ' + (post ? postTxt(post) : b.k) + more
-      : 'δεν έχει υπηρεσία' + (date !== a.date ? ' (κενό κελί: γίνεται τράμπα μόνο την ίδια μέρα)' : '');
+      : 'δεν έχει υπηρεσία' + (date !== a.date ? ' (κενό κελί: γίνεται ανταλλαγή μόνο την ίδια μέρα)' : '');
   return (
     <div className="swp__pick">
       <div className="field">

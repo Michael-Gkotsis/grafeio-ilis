@@ -1,4 +1,4 @@
-// The switch of «Τράμπα υπηρεσιών» (main #436, Michael 1/12, 7b): `open` the dialog, `node` to put in the screen.
+// The switch of «Ανταλλαγή υπηρεσιών» (main #436, Michael 1/12, 7b): `open` the dialog, `node` to put in the screen.
 // Purpose: `useSwapDuties` gives `open(a, other?, unlocked?)` and `node` (the dialog and the «Μετρά για 1» question).
 //   Without `other` (the Θέσεις) the user picks the day and the soldier; with it (the «Ημερολόγιο μήνα») both cells are known.
 // Does NOT: decide what changes (core/duty/swapDuties.ts) or draw the plan (ui/SwapDialog.tsx).
@@ -23,7 +23,7 @@ export interface SwapDuties {
   node: JSX.Element;
 }
 
-/** The «Τράμπα υπηρεσιών» of a screen. */
+/** The «Ανταλλαγή υπηρεσιών» of a screen. */
 export function useSwapDuties(): SwapDuties {
   const { state, today, run, undoMark } = useStore();
   const toast = useToast();
@@ -47,7 +47,7 @@ export function useSwapDuties(): SwapDuties {
       const p = people.get(m.pid);
       return p ? rkShort(p) : '?';
     });
-    toast({ text: 'Τράμπα υπηρεσιών: ' + names.join(' ↔ '), actions: [undoMark()] });
+    toast({ text: 'Ανταλλαγή υπηρεσιών: ' + names.join(' ↔ '), actions: [undoMark()] });
     const dates = plan.moves.flatMap((m) => [m.from?.date, m.to?.date]).filter((d): d is ISODate => !!d);
     const whos = plan.moves.map((m) => {
       const cid = people.get(m.pid)?.cid;

@@ -8,12 +8,17 @@
 // Covering test: test/month-cal-7a.test.ts.
 import { monthLabel } from '../../../../core/cadre/plan';
 import { CAL_DN, CAL_OUT } from '../../../../core/cadre/monthCal';
-import { TYPES } from '../../../../core/model/status';
+import { TYPES, type Status } from '../../../../core/model/status';
+import { calSeats } from '../../../../core/cadre/monthCal';
 import { StatusFixDialog } from '../../../features/fix-status';
 import { useNav, useStore } from '../../../shared/model';
 import { Button, MonthGrid, Strip, type GridSel } from '../../../shared/ui';
 import { useCalRows } from '../model/useCalRows';
 import { useCalSwap, type CalSwap } from '../model/useCalSwap';
+import { DUTY_OPS, useCalDuty } from '../model/useCalDuty';
+import { useCalWarns } from '../model/useCalWarns';
+import { dutyWhy } from '../model/calDutyView';
+import { CalWarnBar } from './CalWarnBar';
 import { useMonthCal, type MonthCal } from '../model/useMonthCal';
 import { CalAskDialog } from './CalAskDialog';
 import { CalMenu } from './CalMenu';
@@ -28,7 +33,7 @@ const LEGEND = [
   ['mg-hol', 'Αργία'],
 ];
 
-/** The bar: month arrows, the platoons, «Τράμπα υπηρεσιών» and the two exports. */
+/** The bar: month arrows, the platoons, «Ανταλλαγή υπηρεσιών» and the two exports. */
 function CalBar({ C, sw }: { C: MonthCal; sw: CalSwap }) {
   const { today } = useStore();
   const nav = useNav();
@@ -69,7 +74,7 @@ function CalBar({ C, sw }: { C: MonthCal; sw: CalSwap }) {
         onClick={sw.flip}
         data-tip="Άλλαξε υπηρεσίες ανάμεσα σε δύο στρατιώτες: πάτα μια υπηρεσία, μετά την άλλη"
       >
-        {sw.on ? '✓ ' : ''}Τράμπα υπηρεσιών
+        {sw.on ? '✓ ' : ''}Ανταλλαγή υπηρεσιών
       </button>
       {sw.on && (
         <span className="note cal__swap">
@@ -79,24 +84,26 @@ function CalBar({ C, sw }: { C: MonthCal; sw: CalSwap }) {
         </span>
       )}
       <span className="cal__gap" />
-      <Button
-        variant="outline"
-        disabled={!!C.xl || !C.base.rows.length}
-        why={none}
-        onClick={() => C.exportXl(false)}
-        data-tip="Νέο Excel: ένα φύλλο ανά ουλαμό"
-      >
-        {C.xl === 'xl' ? 'Δημιουργία…' : 'Βγάλε Excel'}
-      </Button>
-      <Button
-        variant="outline"
-        disabled={!!C.xl || !C.base.rows.length}
-        why={none}
-        onClick={() => C.exportXl(true)}
-        data-tip="Άνοιγμα της εκτύπωσης (A4 οριζόντια)"
-      >
-        {C.xl === 'print' ? 'Άνοιγμα…' : 'Εκτύπωση'}
-      </Button>
+      <span className="cal__acts">
+        <Button
+          variant="outline"
+          disabled={!!C.xl || !C.base.rows.length}
+          why={none}
+          onClick={() => C.exportXl(false)}
+          data-tip="Νέο Excel: ένα φύλλο ανά ουλαμό"
+        >
+          {C.xl === 'xl' ? 'Δημιουργία…' : 'Βγάλε Excel'}
+        </Button>
+        <Button
+          variant="outline"
+          disabled={!!C.xl || !C.base.rows.length}
+          why={none}
+          onClick={() => C.exportXl(true)}
+          data-tip="Άνοιγμα της εκτύπωσης (A4 οριζόντια)"
+        >
+          {C.xl === 'print' ? 'Άνοιγμα…' : 'Εκτύπωση'}
+        </Button>
+      </span>
     </div>
   );
 }
@@ -127,7 +134,9 @@ export function MonthCalView() {
   const { state } = useStore();
   const C = useMonthCal();
   const sw = useCalSwap(C.model);
-  const rows = useCalRows(C.model, sw.first);
+  const cd = useCalDuty();
+  const W = useCalWarns(C.base, C.model);
+  const rows = useCalRows(C.model, sw.first, W.warns);
   const menu = (sel: GridSel, close: () => void) => {
     const r = C.model.rows.find((x) => String(x.p.id) === sel.row);
     if (!r) return null;
@@ -146,19 +155,20 @@ export function MonthCalView() {
           (t.open || t.to >= from),
       )
       .slice(0, 4);
-    return (
-      <CalMenu
-        key={r.p.id + from + to}
-        pick={pick}
-        empty={empty}
-        edits={edits}
-        go={(op, st) => C.choose(pick, op, close, st)}
-      />
-    );
+    const k = from === to && r.cells[sel.from].kind === 'duty' ? calSeats(state, r.p.id, from, from)[0]?.k : undefined;
+    const dates = C.model.days.slice(sel.from, sel.to + 1).map((d) => d.d);
+    const duty = { why: dutyWhy(state, r.p, dates), ...(k ? { k } : {}) };
+    const go = (op: string, st?: Status) => {
+      if (!DUTY_OPS.has(op)) return C.choose(pick, op, close, st);
+      close();
+      cd.op(op, pick, sw.open);
+    };
+    return <CalMenu key={r.p.id + from + to} pick={pick} empty={empty} edits={edits} duty={duty} go={go} />;
   };
   return (
-    <div className="plan" data-month-cal="">
+    <div className="plan" data-month-cal="" ref={W.rootRef}>
       <CalBar C={C} sw={sw} />
+      {C.model.rows.length > 0 && <CalWarnBar W={W} mm={C.ym.slice(5, 7)} />}
       {!C.model.rows.length ? (
         <div className="ui-card empty">Κανείς σε αυτόν τον ουλαμό τον μήνα αυτό.</div>
       ) : (
@@ -186,6 +196,7 @@ export function MonthCalView() {
       )}
       {C.fix && <StatusFixDialog st={C.fix} onClose={() => C.setFix(null)} />}
       {sw.node}
+      {cd.node}
     </div>
   );
 }

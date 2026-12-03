@@ -63,6 +63,7 @@ import {
 } from './dutyRules';
 import { handleCalMark } from './calMark';
 import { handleSwapDuties } from './swapDuties';
+import { handleAssignDays } from './assignDays';
 import { handleSetSettings, handleSetHkRows, handleSetHkCols, handlePrinted } from './settings';
 import { handleAdaptTpl } from './adaptTpl';
 import {
@@ -183,6 +184,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   assign: handleAssign,
   swapPosts: handleSwapPosts,
   swapDuties: handleSwapDuties,
+  assignDays: handleAssignDays,
   autofillRange: handleAutofillRange,
   fillMonth: handleFillMonth,
   autofill: handleAutofill,

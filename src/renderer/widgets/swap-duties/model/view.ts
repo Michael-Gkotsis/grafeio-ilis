@@ -1,6 +1,6 @@
-// The view rules of the «Τράμπα υπηρεσιών» dialog (main #436, Michael 1/12, 7b).
+// The view rules of the «Ανταλλαγή υπηρεσιών» dialog (main #436, Michael 1/12, 7b).
 // Purpose: `seatTxt` (a seat as the dialog shows it), `cellOf` (the cell of a soldier on a day), `planLines` (the
-//   check list under the moves), `blockWhy` (why «Κάνε την τράμπα» is grey).
+//   check list under the moves), `blockWhy` (why «Κάνε την ανταλλαγή» is grey).
 // Does NOT: decide what changes (core/duty/swapDuties.ts `swapPlan`) or write (model/useSwapDuties.tsx).
 // Owner layer: renderer/widgets/swap-duties. Why: the texts are main's, unchanged; kept out of the markup so a test reads them.
 // Covering test: test/swap-duties-7b.test.ts.
@@ -51,7 +51,7 @@ export function planLines(plan: SwapPlan, who: (pid: number) => string): PlanLin
   return [...rules, ...hol, ...month];
 }
 
-/** Why «Κάνε την τράμπα» is grey (the tip of the button), or undefined when it can run (or `hard` says it). */
+/** Why «Κάνε την ανταλλαγή» is grey (the tip of the button), or undefined when it can run (or `hard` says it). */
 export function blockWhy(plan: SwapPlan | null, why: string, unlock: boolean): string | undefined {
   if (!plan) return 'Διάλεξε με ποιον';
   if (plan.hard) return undefined;

@@ -1,4 +1,4 @@
-// «Τράμπα υπηρεσιών» (main #436, Michael 1/12, 7b): two cells of the calendar (or the action in the Θέσεις) exchange duty.
+// «Ανταλλαγή υπηρεσιών» (main #436, Michael 1/12, 7b): two cells of the calendar (or the action in the Θέσεις) exchange duty.
 //
 // Purpose: `swapPlan` (what changes and which rules break), `swapOnce` («Μετρά για 1» after the swap), `swapText` (history).
 //   (a) two duties, same or another day: each one takes the seat of the other that day; (b) one duty and an EMPTY cell of

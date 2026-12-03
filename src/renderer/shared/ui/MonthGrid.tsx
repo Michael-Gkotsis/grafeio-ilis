@@ -256,7 +256,7 @@ export interface MonthGridProps {
   label?: string;
   /** The menu for the picked range; it gets a function that closes it. */
   menu: (sel: GridSel, close: () => void) => ReactNode;
-  /** «Τράμπα» (main #436): when given, a click on a cell goes here and starts no range pick and no menu. */
+  /** «Ανταλλαγή» (main #436): when given, a click on a cell goes here and starts no range pick and no menu. */
   onPick?: (row: string, i: number) => void;
 }
 

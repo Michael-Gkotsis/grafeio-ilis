@@ -27,7 +27,7 @@ export interface PostRowProps {
   why: string;
   onAssign: (k: string, pid: number | null, instead?: number, reason?: string, move?: string) => void;
   onNext: (k: string) => void;
-  /** «Τράμπα με άλλη μέρα…» (main #436): opens the «Τράμπα υπηρεσιών» dialog for the seat `k`. */
+  /** «Ανταλλαγή με άλλη μέρα…» (main #436): opens the «Ανταλλαγή υπηρεσιών» dialog for the seat `k`. */
   onSwapDay: (k: string) => void;
   unavailable: (p: Person) => string | null | undefined;
   onBlocked: (k: string, p: Person, why: string) => void;
@@ -237,7 +237,7 @@ export function PostRow(props: PostRowProps) {
           data-tip-side="left"
           onClick={() => onSwapDay(x.k)}
         >
-          Τράμπα με άλλη μέρα…
+          Ανταλλαγή με άλλη μέρα…
         </Button>
         <Button
           variant="ghost"

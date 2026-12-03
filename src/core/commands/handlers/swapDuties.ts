@@ -1,4 +1,4 @@
-// Handler: «Τράμπα υπηρεσιών» (main #436, Michael 1/12, 7b).
+// Handler: «Ανταλλαγή υπηρεσιών» (main #436, Michael 1/12, 7b).
 //
 // Purpose: `handleSwapDuties` (the command `swapDuties`): two cells of the calendar exchange duty, one undo.
 // Does NOT: decide what changes or which rules break (core/duty/swapDuties.ts `swapPlan`, the same plan the dialog shows).
@@ -16,11 +16,11 @@ import type { CommandOf, Ctx, Result } from '../types';
  */
 export function handleSwapDuties(s: AppState, c: CommandOf<'swapDuties'>, ctx: Ctx): Result {
   const pl = swapPlan(s, c.a, c.b, ctx.today);
-  if (pl.hard) throw new Error('Δεν γίνεται η τράμπα: ' + pl.hard);
+  if (pl.hard) throw new Error('Δεν γίνεται η ανταλλαγή: ' + pl.hard);
   if (pl.past.length && !c.unlock)
-    throw new Error('Δεν γίνεται η τράμπα: ' + pl.past.map(dm).join(', ') + ' πέρασε (ξεκλείδωσέ τη πρώτα)');
+    throw new Error('Δεν γίνεται η ανταλλαγή: ' + pl.past.map(dm).join(', ') + ' πέρασε (ξεκλείδωσέ τη πρώτα)');
   const why = c.force?.trim();
-  if (pl.soft.length && !why) throw new Error('Δεν γίνεται η τράμπα: ' + pl.soft.join(' · '));
+  if (pl.soft.length && !why) throw new Error('Δεν γίνεται η ανταλλαγή: ' + pl.soft.join(' · '));
   const dutyOnce = swapOnce(s, pl.guards!, pl.moves);
   const dates = [...new Set([c.a.date, c.b.date])];
   const tail = pl.soft.length
@@ -30,7 +30,7 @@ export function handleSwapDuties(s: AppState, c: CommandOf<'swapDuties'>, ctx: C
       : '';
   return {
     state: { ...s, guards: pl.guards!, ...(dutyOnce !== s.dutyOnce ? { dutyOnce } : {}) },
-    text: 'Τράμπα υπηρεσιών: ' + swapText(s, pl.moves) + tail,
+    text: 'Ανταλλαγή υπηρεσιών: ' + swapText(s, pl.moves) + tail,
     files: dates.map((d) => 'Υπηρεσίες ' + dm(d)).concat('Έλεγχος υπηρεσιών'),
   };
 }
