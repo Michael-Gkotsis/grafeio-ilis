@@ -1,7 +1,7 @@
 // Στρατιώτες › «Ημερολόγιο μήνα» (main #434, Michael 1/12, 7a): soldiers × days of the month, one cell per day.
 //
 // Purpose: `calModel` (the grid of the screen), `calUnits` / `calInUnit` (the platoons), `calPeople`, `calSeats` (the
-//   seats a soldier holds in a span) and `calBook` (the sheets of the Excel «ΗΜΕΡΟΛΟΓΙΟ ΜΗΝΑ <ΜΗΝΑΣ>»).
+//   seats a soldier holds in a span), `calMoveInit` (the «Κίνηση δύναμης…» of a span, main #463) and `calBook` (the sheets of the Excel «ΗΜΕΡΟΛΟΓΙΟ ΜΗΝΑ <ΜΗΝΑΣ>»).
 // Does NOT: save anything (no new storage: the cell is read from duties, statuses and exceptions; the command `calMark`
 //   writes with the existing commands outs, setSkip, delSkip) or draw (renderer/pages/people/ui/MonthCalView.tsx,
 //   main/excelMonthCal.ts).
@@ -22,8 +22,8 @@ import { bareOf, codeOf } from '../duty/dutyCodes';
 import { dutyStats, monthStats } from '../duty/dutyStats';
 import { allPosts, postBy, postsOf } from '../duty/posts';
 import { byName } from '../hkai/hkaiText';
-import { absCode, live, statusLbl } from '../people/kinds';
-import { rankTxt } from '../people/ranks';
+import { absCode, live, moveStays, statusLbl } from '../people/kinds';
+import { listRows, rankTxt } from '../people/ranks';
 import { DASH, imerCode } from '../statuses/imer';
 import { PLAN_X, planDays, type PlanDay } from './plan';
 import { linkedSvc } from './seatLink';
@@ -170,6 +170,22 @@ export function calSeats(
     for (const k of ks) if (g[k] === pid) out.push({ date: d, k });
   }
   return out;
+}
+
+/**
+ * What «Κίνηση δύναμης…» of a span opens with: he leaves on the first day (`on`), comes back the day after the last
+ * (`back`), and `why` = the first own reason of «Λόγοι κίνησης» that keeps him in the strength (none: no `why`).
+ * @decision Michael 2/12 (main #463): an own move reason is not a status of the declaration; it opens the move dialog.
+ * @see test/move-reason-calendar.test.ts
+ */
+export function calMoveInit(
+  s: Pick<AppState, 'settings'>,
+  from: ISODate,
+  to: ISODate,
+): { on: ISODate; back: ISODate; why?: string } {
+  const lists = s.settings.lists;
+  const why = listRows(lists, 'moveWhys').find((r) => !r.builtin && !r.hidden && moveStays(r.name, lists))?.name;
+  return { on: from, back: addDays(to, 1), ...(why ? { why } : {}) };
 }
 
 /** One sheet of the Excel: the title, the days, the rows (texts in CAPITALS) and the grey of weekends and holidays. */
