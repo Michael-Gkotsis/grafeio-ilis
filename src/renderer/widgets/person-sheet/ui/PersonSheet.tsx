@@ -109,7 +109,7 @@ export function PersonSheet(props: PersonSheetProps) {
       />
       {tab === 'info' && infoTab(m, view)}
       {tab === 'info' && isUnit(state.settings) && <MovesHistory p={p} />}
-      {tab === 'duty' && dutyTab(m, view)}
+      {tab === 'duty' && dutyTab(m, view, pid)}
       {tab === 'hist' && histTab(m, view)}
       {tab === 'notes' && <NotesTab key={pid} who={{ pid }} />}
       {tab === 'pers' && <PersonalTab key={pid} who={{ pid }} rec={p} />}

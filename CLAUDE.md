@@ -105,6 +105,9 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
 - Weapons file of another unit («Αρχείο οπλισμού μονάδας…» in the Μητρώο; read only): `core/excel-in/weaponUnit*.ts` (read, resolve, plan),
   command `importWeapons` in `core/commands/handlers/assetsImport.ts`, the new categories / types / place words of a «Δημιουργία» in
   `handlers/adaptAssets.ts`; main reads the file in `main/features/sources/ipc.ts` (`wpn:pick`); dialog `renderer/features/weapon-map`.
+- «Μετρά για 1» (a person with 2+ duties on one day counts 1 when the user says so; state.dutyOnce, kv «dutyOnce»): keys and
+  counting `core/duty/dutyOnce.ts`, whom to ask `core/cadre/dutyOnceAsk.ts`, dialog and 1/2 switch `renderer/features/duty-once`.
+  The «Έλεγχος υπηρεσιών» Excel is `main/excelCheck.ts`; its rows (and the screen grid's) come from `core/cadre/checkRoster.ts`.
 - Enforced by `test/architecture.test.ts`: imports only go downwards in that renderer order; no slice-to-slice
   import within a layer; import a slice only through its `index.ts`; renderer never imports main; core and shared
   stay free of Node, Electron, React and htm; no new import cycle.

@@ -9,3 +9,4 @@
  * Covering test: test/contrast.test.ts, bench:styles.
  */
 @import url("./layout-edit/ui/layout.css");
+@import url("./duty-once/ui/dutyOnce.css");

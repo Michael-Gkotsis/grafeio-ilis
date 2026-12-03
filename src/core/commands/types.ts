@@ -252,6 +252,9 @@ export type Command =
   | { t: 'applyMoves' }
   | { t: 'extendOpen' }
   | { t: 'setNightTraining'; date: ISODate; on: boolean }
+  // 2 duties on one day (Michael, 26/11): once = the day counts as ONE; false = every duty again (the default). who:
+  // String(pid) or 'c:' + cadre id (core/duty/dutyOnce.ts)
+  | { t: 'setDutyOnce'; date: ISODate; who: string; once: boolean }
   // Outing/return hours and morning training per weekday (Michael, 24/10): week[getDay] = what changes
   | { t: 'setWeekRules'; week: Partial<Record<number, DayPlan>> }
   // Change of hours/training for one day; empty plan = back to the weekday

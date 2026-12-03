@@ -57,6 +57,9 @@ export interface AppState {
   cadreDutyOf?: Record<string, CadreDutyPerson>; // per member (cid): group, limit, restrictions (kv «cadreDutyOf»); NOT in the Cadre record, so ΣΤΕΛΕΧΗ.xlsx stays the same
   assets?: Asset[]; // register of weapons, material and vehicles (kv «assets», core/assets): a person's weapon with no record shows as a virtual row
   assetLog?: AssetEvent[]; // history of the register (kv «assetLog»)
+  // «Μετρά για 1» (kv «dutyOnce», core/duty/dutyOnce.ts): per day, the people with 2+ duties whose day counts ONE;
+  // key: a soldier String(pid), a cadre member 'c:' + cadre.id. Without an answer every duty counts
+  dutyOnce?: Record<ISODate, string[]>;
   cadreGrants?: CadreGrant[]; // extra leave, balance from last year and opening exemptions per member; kv «cadreGrants»
   requests: PersonRequest[]; // soldiers' requests («ΗΚΑΙ», 5. ΑΙΤΗΣΕΙΣ)
   dutyLog: DutyLog; // duties with a date but no post (from an Excel with a bare «Θ», «Μ», «Σ»)

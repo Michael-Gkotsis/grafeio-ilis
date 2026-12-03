@@ -9,7 +9,7 @@ import { dutyStats, seatPeople } from '../../../../shared/rules';
 import { searchPeople } from '../../../entities/person';
 import { checkSheet } from '../../../shared/lib/sheets/check';
 import { useStore } from '../../../shared/model';
-import { checkKinds, checkRows, idleDays, type CheckSort } from './checkView';
+import { cadreTotals, checkKinds, checkRows, idleDays, type CheckSort } from './checkView';
 import { limitInfo } from './limit';
 import type { DutyMonth } from './useDutyMonth';
 
@@ -35,7 +35,8 @@ export function useDutyCheck(m: DutyMonth) {
       view === 'grid'
         ? checkSheet(state, ym, dq.trim() ? new Set(searchPeople(state.people, dq).map((p) => p.id)) : undefined)
         : null,
-    [view, state.guards, state.dutyLog, state.people, state.settings, ym, dq],
+    // also the cadre schedule and «Μετρά για 1» (main #414: the grid shows both)
+    [view, state.guards, state.dutyLog, state.people, state.cadreList, state.cadreDuties, state.dutyOnce, state.settings, ym, dq],
   );
   // Click on a column header sorts by it (click again: reversed).
   const [sk, setSk] = useState<CheckSort | null>(null);
@@ -48,6 +49,7 @@ export function useDutyCheck(m: DutyMonth) {
         hol,
         sk,
         (p) => limitInfo(state, today, p),
+        cadreTotals(state, ym, allM),
       ),
     [
       dq,
@@ -58,10 +60,13 @@ export function useDutyCheck(m: DutyMonth) {
       state.rules,
       state.cadreDuties,
       state.cadreDutyOf,
+      state.dutyOnce,
       state.settings,
       sk,
       allSt,
       today,
+      ym,
+      allM,
     ],
   );
   return { state, q, setQ, dq, hol, setHol, view, setView, ym, setYm, allM, setAllM, kinds, grid, sk, setSk, rows };
