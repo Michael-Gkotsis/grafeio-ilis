@@ -13,6 +13,8 @@ import { norm } from '../../../../shared/text';
 import { byName } from '../../../../shared/hkaiText';
 import { dutyCheckCells } from '../../../../core/duty/dutyCheckCells';
 import { checkCadres, checkRow, rosterCodes } from '../../../../core/cadre/checkRoster';
+import { linkedSvc } from '../../../../core/cadre/seatLink';
+import { goneWithDuty } from '../../../../core/people/personDelete';
 import { E, type Cell, type SheetModel } from './model';
 
 /**
@@ -25,7 +27,7 @@ export function checkSheet(s: AppState, ym: string, only?: Set<number>): SheetMo
   const days = Array.from({ length: nd }, (_, i) => ym + '-' + String(i + 1).padStart(2, '0'));
   const hol = days.map((d) => isHol(s.settings, d)); // once per day, not per cell
   // every post that ever existed (also of the other form) and the duties without a post (bare letter): as the export
-  const { per } = dutyCheckCells(s, days);
+  const { per } = dutyCheckCells(s, days, (k) => linkedSvc(s.settings, k)?.short);
   const roster = rosterCodes(s, ym);
   const W = 8 + nd;
   const rows: (Cell | null)[][] = [
@@ -38,12 +40,15 @@ export function checkSheet(s: AppState, ym: string, only?: Set<number>): SheetMo
   // cadre members who served this month (Michael, 26/10) or have a duty in the cadre schedule (26/11): after the
   // soldiers, with rank
   const cad = checkCadres(s, roster, (pid) => per.has(pid)).filter((c) => !only || only.has(c.id));
+  // deleted people with duties in the month keep their name (main #429, core/people/personDelete.ts)
+  const gone = goneWithDuty(s, (pid) => per.has(pid) && (!only || only.has(pid)));
   rows.push(
     ...[
       ...activePeople(s)
         .filter((p) => !only || only.has(p.id))
         .sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || byName(a, b)),
       ...cad,
+      ...gone,
     ].map((p, i) => {
       const r = checkRow(s, p, days, hol, per.get(p.id), roster);
       const c = r.byKind;

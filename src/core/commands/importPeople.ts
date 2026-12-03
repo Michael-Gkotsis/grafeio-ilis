@@ -13,6 +13,7 @@ import type { AppState } from '../model/state';
 import { PKEYS, XKEYS, type PKey } from '../people/personal';
 import type { ImportRow, Result } from './types';
 import { personKey } from '../people/personKey';
+import { nextPersonId } from '../people/personDelete';
 
 // The person after the import: only the fields the row brought change. Without «in strength» on the row (the file has
 // no ΕΚΤΟΣ sheet), whoever is in the roster comes back into strength, unless a ΕΚΤΟΣ ΔΥΝΑΜΗΣ sheet (another file) took
@@ -42,7 +43,7 @@ const newPerson = (r: ImportRow, id: number): Person => {
 export function importPeople(s: AppState, rows: ImportRow[], source: string, deactivateMissing: boolean): Result {
   const byAsm = new Map(s.people.filter((p) => p.asm).map((p) => [p.asm, p]));
   const byName = new Map(s.people.map((p) => [personKey(p), p]));
-  let nextId = s.people.reduce((a, p) => Math.max(a, p.id), 0) + 1;
+  let nextId = nextPersonId(s); // not the number of a deleted soldier (core/people/personDelete.ts)
   const seen = new Set<number>();
   const updated = new Map<number, Person>();
   const added: Person[] = [];

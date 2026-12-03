@@ -55,6 +55,7 @@ export type Command =
   | { t: 'endStatus'; id: string }
   | { t: 'saveCadre'; cadre: Omit<Cadre, 'id' | 'active'> & { id?: string; active?: boolean } }
   | { t: 'deleteCadre'; id: string }
+  | { t: 'deletePerson'; pid: number } // «Διαγραφή…» of a soldier (core/people/personDelete.ts): not «Εκτός δύναμης»
   | { t: 'orderCadre'; ids: string[] } // the order of the cadre, all ids in the new order
   // id: change · replace: cuts those that fall on the same days
   | { t: 'addCadreAbs'; abs: Omit<CadreAbs, 'id'> & { id?: string }; replace?: boolean }
@@ -168,6 +169,8 @@ export type Command =
   | { t: 'printed'; date: ISODate; at: string; files: string[] }
   | { t: 'importPeople'; rows: ImportRow[]; source: string; deactivateMissing: boolean }
   | { t: 'updatePerson'; person: Person }
+  // rename a specialty in the list, on the soldiers and the cadre, in the form filters and in the saved lists
+  | { t: 'renameEid'; from: string; to: string }
   // rename a «Λόχος / Ίλη» in the list and in the soldiers (unit mode)
   | { t: 'renameSub'; from: string; to: string }
   | { t: 'addPerson'; person: NewPerson }

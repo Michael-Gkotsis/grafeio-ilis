@@ -92,7 +92,8 @@ type AddFormState = ReturnType<typeof useAddForm>;
 type Rename = { key: string; name: string } | null;
 
 /**
- * «Λόχοι / Ίλες»: order (▲▼) and rename (also on the soldiers who have it).
+ * «Λόχοι / Ίλες»: order (▲▼) and rename (also on the soldiers who have it). «Ειδικότητες»: rename only (also on the
+ * soldiers, the cadre, the form filters and the saved lists: the `renameEid` command, check Π6 25/11).
  * @decision Michael 13/11: a rename changes the name on every soldier too (the `renameSub` command).
  */
 function subActions(env: Env, ren: Rename, setRen: (r: Rename) => void, run: ReturnType<typeof useStore>['run']) {
@@ -106,7 +107,7 @@ function subActions(env: Env, ren: Rename, setRen: (r: Rename) => void, run: Ret
         setRen(null);
         return;
       }
-      if (await run({ t: 'renameSub', from: r.name, to }, false)) setRen(null);
+      if (await run({ t: env.id === 'eids' ? 'renameEid' : 'renameSub', from: r.name, to }, false)) setRen(null);
     },
   };
 }

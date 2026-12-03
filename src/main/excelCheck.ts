@@ -18,6 +18,8 @@ import { fitBook } from './xlsx';
 import { fileNameOf } from '../shared/fileNames';
 import { dutyCheckCells } from '../core/duty/dutyCheckCells';
 import { checkCadres, checkRow, rosterCodes, type CheckRow } from '../core/cadre/checkRoster';
+import { linkedSvc } from '../core/cadre/seatLink';
+import { goneWithDuty } from '../core/people/personDelete';
 import { lookOf, type Made } from './excelKit';
 
 const FIX = ['Α/Α', 'ΒΑΘΜΟΣ', 'ΕΠΩΝΥΜΟ', 'ΟΝΟΜΑ'];
@@ -30,13 +32,14 @@ type Line = { p: Person; row: CheckRow };
 // The rows: the soldiers by room and name, then the cadre members with a duty this month (@decision Michael 26/10),
 // with rank; a cadre member with only schedule duties has a row too (@decision Michael 26/11).
 function checkLines(s: AppState, days: ISODate[], hol: boolean[]): { lines: Line[]; own: string[] } {
-  const { per, own } = dutyCheckCells(s, days);
+  const { per, own } = dutyCheckCells(s, days, (k) => linkedSvc(s.settings, k)?.short);
   const roster = rosterCodes(s, days[0].slice(0, 7));
   const people = [
     ...activePeople(s)
       .slice()
       .sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || collator.compare(a.last, b.last)),
     ...checkCadres(s, roster, (pid) => per.has(pid)),
+    ...goneWithDuty(s, (pid) => per.has(pid)), // deleted: by name (main #429)
   ];
   return { lines: people.map((p) => ({ p, row: checkRow(s, p, days, hol, per.get(p.id), roster) })), own };
 }
