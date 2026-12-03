@@ -11,6 +11,7 @@ export * from '../core/duty/dutyIndex';
 export * from '../core/duty/dutyCheck';
 export * from '../core/duty/dutyStats';
 export * from '../core/duty/fairness';
+export * from '../core/duty/monthPlan';
 export * from '../core/duty/holdBack';
 export * from '../core/duty/strictUnarmed';
 export * from '../core/duty/rotation';

@@ -12,6 +12,7 @@ import { dutyIndexOf } from './dutyIndex';
 import { fairMap } from './fairness';
 import { dutyPool, seatMap } from './indexes';
 import { dutyBlock } from './leaveHours';
+import { planFor } from './monthPlan';
 import { fixedIds, postBy, postsOn } from './posts';
 import { candidates } from './rotation';
 import { strictOrder } from './strictUnarmed';
@@ -28,7 +29,7 @@ export function nextFor(s: AppState, date: ISODate, k: string, skip: number[]): 
   delete g[k];
   const work: AppState = { ...s, guards: { ...s.guards, [date]: g } };
   const people = dutyPool(s);
-  const fair = fairMap(s, people, date);
+  const fair = fairMap(s, people, date, planFor(s, date)); // the same order as the auto-fill (look-ahead)
   const idx = new Map<number, Set<ISODate>>();
   dutyIndexOf(work).forEach((v, id) => idx.set(id, v));
   const list = candidates(work, date, x, people, fair, idx, fixedIds(s));
