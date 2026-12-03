@@ -28,11 +28,11 @@ export type BlockFormState = ReturnType<typeof useBlockForm>;
  * @param phase - the ΦΡΟΥΡΑ the block belongs to
  */
 export function useBlockForm(b: BlockDef | undefined, phase: Phase) {
-  const { state } = useStore();
+  const { state, today } = useStore();
   const st = state.settings;
   const start = dutyStartOf(st);
   const rotB = isRotating(b);
-  const [f, setF] = useState<BlockF>(() => initialForm(b, st.lists));
+  const [f, setF] = useState<BlockF>(() => initialForm(b, st.lists, today));
   const set = (patch: Partial<BlockF>) => setF((x) => ({ ...x, ...patch }));
   const used = useMemo(() => new Set(everyBlock(st).flatMap((x) => x.posts.map((p) => p.k))), [st]);
   const seed: BlockDef = b || SEED_BLOCK;

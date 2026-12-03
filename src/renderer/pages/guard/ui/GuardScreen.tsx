@@ -25,6 +25,7 @@ import { guardSide } from './GuardSide';
 import { MonthFillDialog } from './MonthFillDialog';
 import { RulesDialog } from './RulesDialog';
 import { SkipsView } from './SkipsView';
+import { stayAskDialog } from './StayAskDialog';
 import { WhoDoes } from './WhoDoes';
 
 // The Excel tab of a narrow screen: the sheet with the export, print and signature buttons.
@@ -106,6 +107,7 @@ export function GuardScreen() {
       {addOpen && <AddBlockDialog onClose={() => setAddOpen(false)} />}
       {fr.dialog}
       {forceDialog(G)}
+      {stayAskDialog(G)}
     </div>
   );
 }

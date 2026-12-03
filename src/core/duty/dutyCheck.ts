@@ -19,6 +19,7 @@ import { dutyBlock } from './leaveHours';
 import { isFixed, personPostsOn, postBy, postOf } from './posts';
 import { outMinOn } from './presence';
 import { statusesFrom, statusesOf, untilTxt } from './statuses';
+import { stayLink } from './stay';
 import { capBlock } from './whoDoes';
 import { twoAllowedNow, twoFits, twoGapMin, twoMode } from './twoPerDay';
 import { postTxt } from '../model/blocks';
@@ -57,16 +58,21 @@ export function ruleBlock(
   return rest || limitBlock(s, date, pid, idx);
 }
 
-/** Rest after a duty, holiday after holiday and the same number again, for a person who has duties (`ds`). */
+/**
+ * Rest after a duty, holiday after holiday and the same number again, for a person who has duties (`ds`); not inside
+ * one «Ίδια άτομα» period of the same duty (`stayLink`, main #435).
+ */
 function restBlock(s: AppState, date: ISODate, pid: number, k: string | null | undefined, ds: Set<ISODate>) {
   const r = s.rules;
   for (let i = 1; i <= r.restDays; i++)
-    for (const d of [addDays(date, -i), addDays(date, i)]) if (ds.has(d)) return 'Υπηρεσία ' + dm(d) + ' (ανάπαυση)';
+    for (const d of [addDays(date, -i), addDays(date, i)])
+      if (ds.has(d) && !stayLink(s, k, date, d, pid)) return 'Υπηρεσία ' + dm(d) + ' (ανάπαυση)';
   // from 2 days: a Friday holiday and a Sunday are two holidays in a row (1 day is already rest)
   if (r.noConsecHol && isHol(s.settings, date))
     for (let i = 2; i <= 9; i++)
       for (const d of [addDays(date, -i), addDays(date, i)])
-        if (ds.has(d) && isHol(s.settings, d)) return 'Έκανε αργία ' + holName(s.settings, d) + ' ' + dm(d);
+        if (ds.has(d) && isHol(s.settings, d) && !stayLink(s, k, date, d, pid))
+          return 'Έκανε αργία ' + holName(s.settings, d) + ' ' + dm(d);
   return k ? numBlock(s, date, pid, k, ds) : null;
 }
 
@@ -80,7 +86,7 @@ function numBlock(s: AppState, date: ISODate, pid: number, k: string, ds: Set<IS
   if (n < 2 || !post || post.rot == null || !(s.rules.numRots ?? DEFAULT_NUM_ROTS).includes(post.rot)) return null;
   for (let i = 1; i < n; i++)
     for (const d of [addDays(date, -i), addDays(date, i)]) {
-      if (!ds.has(d)) continue;
+      if (!ds.has(d) || stayLink(s, k, date, d, pid)) continue;
       const g = s.guards[d] || {};
       for (const kk in g)
         if (g[kk] === pid && postBy(s, kk)?.rot === post.rot)
