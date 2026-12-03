@@ -16,7 +16,7 @@ import { blockActions, type DelAsk } from './blockActions';
 /**
  * Everything `BlocksCard` reads and calls.
  * @returns `state`, `run`, the shown form `cur` and its id `phase`, the services `list`, the bad codes `bad`, the
- *   delete reason `delWhy`, `del`, the dialog states `add`, `ed`, `ren`, `dl` with their setters and `setPick`, and
+ *   delete reason `delWhy`, `del`, the dialog states `add`, `ed`, `ren`, `dl`, `ver` with their setters and `setPick`, and
  *   the delete / hide / restore actions of `blockActions`
  */
 export function useBlocks() {
@@ -25,6 +25,7 @@ export function useBlocks() {
   const [pick, setPick] = useState<Phase>(state.settings.phase || 'sven');
   const [add, setAdd] = useState(false);
   const [ed, setEd] = useState<string | null>(null);
+  const [ver, setVer] = useState<string | null>(null); // «Νέα έκδοση από…» (main #433): the id of the service
   const [ren, setRen] = useState(false);
   const [dl, setDl] = useState<DelAsk | null>(null);
   const cur = currentPhase(state.settings, pick);
@@ -39,5 +40,5 @@ export function useBlocks() {
     }
   };
   const extra = blockActions(state.settings, run, toast, setPick, phase);
-  return { state, run, cur, phase, list, bad, delWhy, del, setPick, add, setAdd, ed, setEd, ren, setRen, dl, setDl, ...extra };
+  return { state, run, cur, phase, list, bad, delWhy, del, setPick, add, setAdd, ed, setEd, ren, setRen, dl, setDl, ver, setVer, ...extra };
 }

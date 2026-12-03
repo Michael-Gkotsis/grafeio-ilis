@@ -15,7 +15,7 @@ import type { CapKey, Caps } from '../model/dutyRules';
 import type { StatCell, UserLists } from '../model/lists';
 import type { Person } from '../model/person';
 import type { Settings } from '../model/settings';
-import { blocksOf, everyBlock } from '../model/settingsAccess';
+import { blocksOf, everyBlock, rootOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import { TYPES } from '../model/status';
 import { siAllows, siOf } from '../people/si';
@@ -155,7 +155,9 @@ export function dutyType(s: AppState, k: string, kind: DutyKind): string {
         .filter((b) => b.custom)
         .map((b) => b.id),
     );
-    m = new Map(allPosts(s.settings).map((p) => [p.k, own.has(p.block) ? 'b:' + p.block : p.kind]));
+    m = new Map(
+      allPosts(s.settings).map((p) => [p.k, own.has(p.block) ? 'b:' + rootOf(s.settings, p.block) : p.kind]),
+    );
     typeIdx.set(s.settings, m);
   }
   return (k && m.get(k)) || kind;

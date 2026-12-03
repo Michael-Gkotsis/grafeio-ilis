@@ -14,7 +14,7 @@ import { addDays, daysBetween, type ISODate } from '../lib/dates';
 import type { Cadre } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
 import { fillDay } from '../duty/autofill';
-import { postsOf } from '../duty/posts';
+import { postsOn } from '../duty/posts';
 import { fillSeats } from './dutyFill';
 
 /** The longest «Δικό μου διάστημα», in days. */
@@ -38,7 +38,7 @@ export interface MonthRange {
 /** How many seats of day `d` are empty. */
 export const emptySeats = (s: AppState, d: ISODate): number => {
   const g = s.guards[d] || {};
-  return postsOf(s.settings).filter((x) => !g[x.k]).length;
+  return postsOn(s.settings, d).filter((x) => !g[x.k]).length;
 };
 
 const monthEnd = (d: ISODate): ISODate => {

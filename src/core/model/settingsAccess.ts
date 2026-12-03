@@ -16,6 +16,7 @@ import type { RoomSettings } from './rooms';
 import { DEFAULT_ROOMS, makePlatoons, platoonShort } from './rooms';
 import type { Platoon } from './rooms';
 import type { Settings } from './settings';
+import type { ISODate } from '../lib/dates';
 
 /** When the duty cycle starts (HH:MM): Settings.dutyStart if valid, otherwise 14:00. */
 export const dutyStartOf = (st?: Pick<Settings, 'dutyStart'> | null) =>
@@ -86,6 +87,31 @@ export const phaseBlocks = (st: Settings): [Phase, BlockDef[]][] => [
 ];
 /** Every block of every form, flat. */
 export const everyBlock = (st: Settings): BlockDef[] => phaseBlocks(st).flatMap(([, b]) => b);
+/**
+ * Is the duty in force on `day`? Without from/to: always.
+ * @decision Michael 1/12: «Πότε ισχύει: Από–έως».
+ * @see test/service-dates.test.ts
+ */
+export const blockOn = (b: Pick<BlockDef, 'from' | 'to'>, day: ISODate): boolean =>
+  (!b.from || day >= b.from) && (!b.to || day <= b.to);
+// Cache keyed by the settings object, like the post lists (core/duty/posts.ts).
+const rootIdx = new WeakMap<Settings, Map<string, string>>();
+const NO_ROOTS = new Map<string, string>();
+/** New versions of duties (BlockDef.of): id of the copy → id of the first. Empty when there is none (the usual case). */
+export function blockRoots(st: Settings): Map<string, string> {
+  let m = rootIdx.get(st);
+  if (m) return m;
+  for (const b of everyBlock(st))
+    if (b.of) {
+      if (!m) m = new Map();
+      m.set(b.id, b.of);
+    }
+  m = m || NO_ROOTS;
+  rootIdx.set(st, m);
+  return m;
+}
+/** The id of the first duty of a version (itself when it is not a copy): counts and columns go by it. */
+export const rootOf = (st: Settings, id: string): string => blockRoots(st).get(id) ?? id;
 /** The settings with new duties in one form. */
 export function withBlocks(st: Settings, ph: Phase, list: BlockDef[]): Settings {
   if (ph === 'spen') return { ...st, blocksSpen: list };

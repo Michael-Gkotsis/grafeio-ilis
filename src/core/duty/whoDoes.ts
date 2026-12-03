@@ -14,7 +14,7 @@ import { type BlockDef, CAP_ACC, CAP_KINDS, type DutyKind, type Phase, type Post
 import type { CapKey } from '../model/dutyRules';
 import type { Person, Skip } from '../model/person';
 import type { Settings } from '../model/settings';
-import { phaseBlocks } from '../model/settingsAccess';
+import { phaseBlocks, rootOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import { siAllows, siOf } from '../people/si';
 
@@ -49,12 +49,13 @@ export function capCols(st: Settings): CapCol[] {
     for (const b of bs) {
       if (b.hidden || b.kind === 'ly') continue;
       const m = b.custom ? own : kinds;
-      const id = b.custom ? b.id : b.kind;
+      // a new version (BlockDef.of) shares the column of its first duty
+      const id = b.custom ? rootOf(st, b.id) : b.kind;
       let c = (m as Map<string, CapCol>).get(id);
       if (!c) {
         c = b.custom
           ? {
-              key: ('b:' + b.id) as CapKey,
+              key: ('b:' + id) as CapKey,
               kind: b.kind,
               label: b.name,
               short: b.name,
@@ -109,7 +110,7 @@ export function capDefault(s: AppState, p: Person, col: CapCol): string | null {
 
 /** The cell of a person in a column: the sergeant's setting first, then the default. */
 export function capCell(s: AppState, p: Person, col: CapCol): CapCell {
-  const v = manOf(s.caps[p.id] || {}, col.block?.id, col.kind, !!col.block);
+  const v = manOf(s.caps[p.id] || {}, col.block && rootOf(s.settings, col.block.id), col.kind, !!col.block);
   if (typeof v === 'string') return { on: false, src: 'man', why: v };
   const def = capDefault(s, p, col);
   if (def) return v === null ? { on: true, src: 'force', why: def } : { on: false, src: 'auto', why: def };
@@ -156,7 +157,7 @@ export function capBlock(s: AppState, date: ISODate, pid: number, post?: Post | 
   const no = (why: string) => 'Δεν κάνει ' + (custom ? b!.name : CAP_ACC[post.kind] || post.kind) + ' (' + why + ')';
   // the person's «Δυνατότητα υπηρεσιών»: «does not do» with a reason, or an explicit «does» (null) that wins over the
   // post and the Σ.Ι.
-  const man = manOf(s.caps[pid] || {}, post.block, post.kind, custom);
+  const man = manOf(s.caps[pid] || {}, rootOf(s.settings, post.block), post.kind, custom);
   if (man) return no(man);
   if (man === null) return null;
   const p = personMap(s.people).get(pid);

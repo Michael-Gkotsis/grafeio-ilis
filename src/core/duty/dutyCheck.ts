@@ -16,7 +16,7 @@ import { limitBlock } from './dutyLimit';
 import { holName, isHol } from './holidays';
 import { cadreOf, isEpop } from './indexes';
 import { dutyBlock } from './leaveHours';
-import { isFixed, postBy, postOf, postsOn } from './posts';
+import { isFixed, personPostsOn, postBy, postOf } from './posts';
 import { outMinOn } from './presence';
 import { statusesFrom, statusesOf, untilTxt } from './statuses';
 import { capBlock } from './whoDoes';
@@ -97,7 +97,7 @@ export function alreadyOn(s: AppState, date: ISODate, pid: number, k: string | n
   if (twoMode(s) !== 'never' && twoAllowedNow()) {
     const me = k ? postBy(s, k) : undefined;
     const gap = twoGapMin(s.rules);
-    const clash = postsOn(s, date, pid, k || undefined).find((o) => !me || !twoFits(me, o, gap));
+    const clash = personPostsOn(s, date, pid, k || undefined).find((o) => !me || !twoFits(me, o, gap));
     if (clash)
       return (
         'Ήδη ' +

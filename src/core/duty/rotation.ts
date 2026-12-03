@@ -13,7 +13,7 @@ import { type Fair, fairCompare, fairKey } from './fairness';
 import { armedLeft, armedNeeded, heldBack } from './holdBack';
 import { isHol } from './holidays';
 import { lastResort, statusWarn } from './leaveHours';
-import { postsOf } from './posts';
+import { postsOn } from './posts';
 import type { Post } from '../model/duty';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
@@ -85,7 +85,7 @@ function rotate(
   if (s.rules.rotate === false || list.length < 2) return list;
   const g = s.guards[date] || {};
   const busy = new Set(Object.values(g));
-  const open = postsOf(s.settings).filter((y) => !g[y.k] && y.k !== x.k);
+  const open = postsOn(s.settings, date).filter((y) => !g[y.k] && y.k !== x.k);
   const ty = dutyType(s, x.k, x.kind);
   const byTy = new Map<string, Set<number>>(); // the other types of service with an empty post today -> who enters
   for (const y of open) {

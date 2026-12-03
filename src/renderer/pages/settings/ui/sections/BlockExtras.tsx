@@ -1,5 +1,6 @@
 // The parts of the «Υπηρεσίες» card for delete and hide (Michael, 1/12).
-// Purpose: `lyRow` (the Λ/Υ or Δ/Υ alone: «Ενεργός», «Επεξεργασία», «Διαγραφή»), `baseFormBar` («Κρύψε» ΣΒΕΝ/ΣΠΕΝ),
+// Purpose: `lyRow` (the Λ/Υ or Δ/Υ alone: «Ενεργός», «Επεξεργασία», «Διαγραφή»), `rowEnd` («Νέα έκδοση από…» and
+//   «Διαγραφή» of a service, main #433), `baseFormBar` («Κρύψε» ΣΒΕΝ/ΣΠΕΝ),
 //   `goneLine` (deleted services and hidden forms, each with «Επαναφορά») and `DelBlockDialog`.
 // Does NOT: hold state (model/useBlocks.ts, model/blockActions.ts) or the texts (model/blocksView.ts).
 // Owner layer: renderer/pages/settings. Why: a port of main #430; new markup in BEM (blocks.css), next to the old rows
@@ -9,7 +10,7 @@ import type { ChangeEvent } from 'react';
 import { PHASE_NAME, type BlockDef } from '../../../../../shared/domain';
 import { dmy } from '../../../../../shared/dates';
 import { Button, Dialog } from '../../../../shared/ui';
-import { DEL_TEXT, hideWhy, lyActiveTip } from '../../model/blocksView';
+import { DEL_TEXT, VERSION_TIP, hideWhy, lyActiveTip } from '../../model/blocksView';
 import type { useBlocks } from '../../model/useBlocks';
 import type { DelAsk } from '../../model/blockActions';
 
@@ -21,6 +22,25 @@ export function delButton(m: BlocksModel, ask: DelAsk) {
     <Button size="sm" variant="ghost" aria-label={'Διαγραφή: ' + ask.name} onClick={() => m.setDl(ask)}>
       Διαγραφή
     </Button>
+  );
+}
+
+/** The end of a service row: «Νέα έκδοση από…» (main #433, off for an inactive service) and «Διαγραφή». */
+export function rowEnd(m: BlocksModel, b: BlockDef) {
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="ghost"
+        aria-label={'Νέα έκδοση: ' + b.name}
+        data-tip={VERSION_TIP}
+        disabled={b.hidden}
+        onClick={() => m.setVer(b.id)}
+      >
+        Νέα έκδοση από…
+      </Button>
+      {delButton(m, { id: b.id, name: b.name })}
+    </>
   );
 }
 

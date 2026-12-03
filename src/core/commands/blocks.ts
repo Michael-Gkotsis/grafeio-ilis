@@ -1,14 +1,15 @@
 // Helpers of the duty blocks (services): keys, shape text, shifts and codes.
 //
 // Purpose: `usedKeys` (all post keys of all forms), `shapeTxt`, `blockShift`, `fillCodes` (the next free code for
-//   a post without one) and `editPosts` (codes and unarmed seats of an edit).
+//   a post without one), `editPosts` (codes and unarmed seats of an edit), `setBlockDates` and `dropEdited` («Πότε
+//   ισχύει» of an edit and the duties that go with it, main #433).
 // Does NOT: save a block; the phase and block handlers do that.
 // Owner layer: core/commands (pure: no fs, no Electron, no React); imports core/model, core/duty and the other core
 //   folders.
 // Why: New post keys are unique across all forms (Michael 4/11).
-// Covering tests: test/own-phases.test.ts, test/codes.test.ts, test/shifts.test.ts.
+// Covering tests: test/own-phases.test.ts, test/codes.test.ts, test/shifts.test.ts, test/service-dates.test.ts.
 import type { BlockDef, Phase, PostDef } from '../model/duty';
-import { blocksOf, everyBlock, withBlocks } from '../model/settingsAccess';
+import { blockOn, blocksOf, everyBlock, withBlocks } from '../model/settingsAccess';
 import { cleanShift, type ShiftDef } from '../model/shifts';
 import type { Settings } from '../model/settings';
 import type { AppState } from '../model/state';
@@ -16,6 +17,9 @@ import type { UserLists } from '../model/lists';
 import { dutyCfgOf } from '../cadre/dutyCfg';
 import { freeCode } from '../duty/dutyCodes';
 import { svcColOk, svcDefault } from '../people/hkRows';
+import { dmy, type ISODate } from '../lib/dates';
+import { dropFutureGuards } from './guards';
+import type { Ctx } from './types';
 
 /** All post keys of all forms (new keys are unique, Michael 4/11). */
 /** The ΗΚΑΙ column of a duty (`BlockDef.hkCol`): invalid, or the same as the default of the kind = not written (undefined). */
@@ -49,13 +53,18 @@ export function cadreOnlyFor(
   if (!g) throw new Error('Διάλεξε ομάδα στελεχών για την υπηρεσία «Μόνο στελέχη» (Ρυθμίσεις › Υπηρεσίες στελεχών)');
   return { who: 'cadre', cadreGroup: g.id, ...(as && g.services.some((v) => v.id === as) ? { cadreAs: as } : {}) };
 }
-/** The edit of a block: `hidden`, `hkCol` (see `setHiddenAndHkCol`) and «Ποιοι την κάνουν» (`who` undefined = keep). */
+/**
+ * The edit of a block: `hidden`, `hkCol` (see `setHiddenAndHkCol`), «Πότε ισχύει» (`setBlockDates`, with `list` = the
+ * duties of the form) and «Ποιοι την κάνουν» (`who` undefined = keep).
+ */
 export function setBlockFlags(
   s: Pick<AppState, 'settings'>,
   nb: BlockDef,
-  c: { hidden?: boolean | null; hkCol?: unknown; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string },
+  c: { hidden?: boolean | null; hkCol?: unknown; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string } & DatesIn,
+  list: BlockDef[] = [],
 ): void {
   setHiddenAndHkCol(nb, c.hidden, c.hkCol, s.settings.lists);
+  setBlockDates(list, nb, c);
   if (c.who === undefined) return;
   const co = cadreOnlyFor(s, c.who, c.cadreGroup, c.cadreAs);
   delete nb.who;
@@ -111,4 +120,65 @@ export function editPosts(
     out = out.map(({ unarmed: _u, ...q }) => (u.has(q.k) ? { ...q, unarmed: true } : q));
   }
   return out;
+}
+
+type DatesIn = { from?: ISODate | null; to?: ISODate | null };
+const dayOk = (v: unknown): ISODate | undefined => {
+  if (v == null || v === '') return undefined;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(v))) throw new Error('Η μέρα δεν είναι σωστή');
+  return String(v);
+};
+/**
+ * «Πότε ισχύει» of an edit: from/to (both or one; null or '' clears it, undefined keeps it). Two versions of the same
+ * duty (BlockDef.of) are never in force on the same day.
+ * @decision Michael 1/12: «Πότε ισχύει: Από–έως».
+ * @param list - the duties of the form, with the old version of `nb` (same id)
+ * @throws when a day is not yyyy-mm-dd, «Από» is after «Έως», or the days overlap another version
+ */
+export function setBlockDates(list: BlockDef[], nb: BlockDef, c: DatesIn): void {
+  if (c.from === undefined && c.to === undefined) return;
+  for (const f of ['from', 'to'] as const)
+    if (c[f] !== undefined) {
+      const v = dayOk(c[f]);
+      if (v) nb[f] = v;
+      else delete nb[f];
+    }
+  if (nb.from && nb.to && nb.from > nb.to) throw new Error('Το «Από» είναι μετά το «Έως»');
+  const root = nb.of || nb.id;
+  const lap = list.find(
+    (x) =>
+      x.id !== nb.id &&
+      !x.gone &&
+      (x.of || x.id) === root &&
+      (!nb.to || !x.from || x.from <= nb.to) &&
+      (!x.to || !nb.from || x.to >= nb.from),
+  );
+  if (lap)
+    throw new Error(
+      'Οι μέρες πέφτουν πάνω στην άλλη έκδοση της υπηρεσίας (' +
+        (lap.from ? dmy(lap.from) : 'πάντα') +
+        ' – ' +
+        (lap.to ? dmy(lap.to) : 'πάντα') +
+        ')',
+    );
+}
+/**
+ * The duties an edit takes out from tomorrow on: of the posts `hidden` now (and all posts when the block was switched
+ * off), and of the days now out of the block's from/to (as for «Ανενεργή»).
+ * @param b - the block before the edit; nb - after it
+ */
+export function dropEdited(
+  s: AppState,
+  ctx: Ctx,
+  phase: Phase,
+  b: BlockDef,
+  nb: BlockDef,
+  hidden: Set<string>,
+): { guards: AppState['guards']; gone: number } {
+  if (nb.hidden && !b.hidden) for (const p of b.posts) hidden.add(p.k);
+  const r = dropFutureGuards(s, ctx, phase, hidden);
+  if ((nb.from === b.from && nb.to === b.to) || !(nb.from || nb.to)) return r;
+  const keys = new Set(nb.posts.map((p) => p.k));
+  const o = dropFutureGuards({ ...s, guards: r.guards }, ctx, phase, keys, (d) => !blockOn(nb, d));
+  return { guards: o.guards, gone: r.gone + o.gone };
 }

@@ -2,7 +2,7 @@
 //
 // Purpose: `fillFroura` and `fillOuts` (the names the importers know): when the user saved a list mapping for the file
 //   (`settings.tplProfiles`), the file is filled from it (src/main/tplLists.ts); otherwise, or when no mapping fits the file,
-//   the old fill of `froura.ts` / `outs.ts` runs as before.
+//   the old fill of `froura.ts` / `outs.ts` runs as before. ΦΡΟΥΡΑ first takes the state of the day (`stateOn`).
 // Does NOT: fill any cell itself or change the old fills; with no saved profile it only calls them.
 // Owner layer: main (architecture), `shared/forms`.
 // Why: ported from main (#371), where `fillFroura` / `fillOuts` start with this check. Here it sits in its own file because
@@ -14,6 +14,7 @@ import type { ISODate } from '../../../core/lib/dates';
 import type { Sig } from '../../../core/forms/sigs';
 import { fileNameOf, frouraName } from '../../../core/forms/fileNames';
 import { listsFill } from '../../tplLists';
+import { stateOn } from '../../../core/duty/posts';
 import { fillFroura as fillFrouraOwn } from './froura';
 import { fillOuts as fillOutsOwn } from './outs';
 import type { ExportResult } from './types';
@@ -21,13 +22,15 @@ import type { ExportResult } from './types';
 /** ΦΡΟΥΡΑ: the unit's service list when a mapping is saved for the file, else the usual fill. Same arguments as `froura.ts`. */
 export async function fillFroura(
   tpl: Buffer,
-  s: AppState,
+  s0: AppState,
   d: ISODate,
-  phase: Phase = s.settings.phase || 'sven',
+  phase: Phase = s0.settings.phase || 'sven',
   sheet?: string,
   sigs?: Sig[] | null,
   headId?: string | null,
 ): Promise<ExportResult> {
+  // duties with dates (BlockDef.from/to, main #433): out of their days they are not on the form of the day
+  const s = stateOn(s0, phase, d);
   if (s.settings.tplProfiles?.length) {
     const ad = await listsFill(tpl, s, d, { kind: 'services', sigs });
     if (ad) return { name: frouraName(s.settings, phase, d), data: ad.data, warnings: ad.warnings, sheet: ad.sheet };

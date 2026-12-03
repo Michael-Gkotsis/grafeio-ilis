@@ -7,7 +7,7 @@
 // Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts.
 import { useEffect, useState } from 'react';
 import { blocksOf } from '../../../../shared/domain';
-import { postsOf, seatMap } from '../../../../shared/rules';
+import { postsOn, seatMap } from '../../../../shared/rules';
 import { useExport, useExportBusy, useNav, useStore } from '../../../shared/model';
 import { useMedia, useToast } from '../../../shared/ui';
 import { useHeadPick } from '../../../entities/doc-head';
@@ -58,7 +58,7 @@ export function useGuardBase() {
   };
   const g = state.guards[date] || {};
   const seatless = state.dutyLog?.[date] || [];
-  const posts = postsOf(state.settings);
+  const posts = postsOn(state.settings, date);
   const pm = seatMap(state);
   const blocks = blocksOf(state.settings) || state.settings.blocks;
   const phase = state.settings.phase || 'sven';

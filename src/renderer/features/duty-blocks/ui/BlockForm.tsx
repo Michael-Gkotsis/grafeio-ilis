@@ -7,6 +7,7 @@ import type { ChangeEvent } from 'react';
 import { MAX_NUMS, MAX_PER } from '../../../../shared/domain';
 import { HoursField, type HoursMode, type ShiftForm } from '../../../common';
 import { UnarmedField } from './UnarmedField';
+import { WhenField } from './WhenField';
 import { Alert, GoLink, RangeField, Select, type ValueEvent } from '../../../shared/ui';
 import type { BlockFormState } from '../model/useBlockForm';
 import { WhoField } from './WhoField';
@@ -357,6 +358,7 @@ export function BlockForm({ form, id }: BlockFormProps) {
         fixed={fixedHours(form, id)}
       />
       {armedRows(form, id)}
+      <WhenField form={form} id={id} />
       {b && codes}
     </div>
   );
