@@ -61,7 +61,12 @@ function SeatList({ groups, date, pick, onPick }: SeatListProps) {
               <h3 className="cd__hd">
                 {g.block.name}
                 <small>
-                  {' · ' + (g.block.armed ? 'ένοπλη' : 'άοπλη')}
+                  {' · ' +
+                    (g.block.armed
+                      ? 'ένοπλη'
+                      : g.block.only === 'unarmed' && g.block.who !== 'cadre'
+                        ? 'αυστηρά άοπλη'
+                        : 'άοπλη')}
                   {stay}
                 </small>
               </h3>

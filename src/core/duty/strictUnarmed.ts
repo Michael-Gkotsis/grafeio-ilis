@@ -1,51 +1,23 @@
 // «Αυστηρά Άοπλοι» (λοχίας, 11/10): the unarmed people, the order of the posts they get first, and the pick.
 //
-// Purpose: `isUnarmed`, `strictOrder` / `strictKeys` / `strictTier` / `STRICT_SK` / `strictKeyTxt` / `strictPick`.
+// Purpose: `strictOrder` / `strictKeys` / `strictTier` / `STRICT_SK` / `strictKeyTxt` / `strictPick`; re-exports
+//   `isUnarmed` and `strictOnly` from unarmed.ts.
 // Does NOT: rotate the services (rotation.ts).
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: The switch is closed/opened in the Κανόνες. When it is on, free unarmed people go first in the posts of their
 //   tier.
 // Covering tests: test/strict.test.ts, test/armed.test.ts, test/duty-fuzz.test.ts.
 import type { ISODate } from '../lib/dates';
-import { allBlocks, manOf } from './capability';
+import { allBlocks } from './capability';
 import { armedLeft, armedNeeded } from './holdBack';
-import { personMap } from './indexes';
-import { postsOn } from './posts';
-import { dutyMin, statusesFrom } from './statuses';
+import { isUnarmed } from './unarmed';
 import type { Post } from '../model/duty';
 import { DEFAULT_STRICT_ORDER, type Rules } from '../model/dutyRules';
 import type { Person } from '../model/person';
 import type { Settings } from '../model/settings';
-import { blocksOf, rootOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
-import { live } from '../people/kinds';
-import { siIsUnarmed } from '../people/si';
-import { statIsUnarmed } from '../statuses/stat';
 
-/**
- * Unarmed for a day: ΕΑ/ΕΟ/ΣΤΕΠ (not an armed post), a Σ.Ι. without οπλοφύλακας and σκοπιά (Ι3 ΑΟΠΛΟ, Ι4, or whatever
- * the user set in the Σ.Ι. table), or «does not do» by hand in all the armed kinds.
- * @decision λοχίας 11/10: «Αυστηρά Άοπλοι», switched on/off in the Κανόνες.
- */
-export function isUnarmed(s: AppState, date: ISODate, pid: number): boolean {
-  const blocks = (blocksOf(s.settings) || s.settings.blocks).filter((b) => !b.hidden && b.kind !== 'ly');
-  if (statusesFrom(live(s), pid, date, dutyMin(s.settings)).some((x) => statIsUnarmed(x, blocks, s.settings.lists)))
-    return true;
-  const p = personMap(s.people).get(pid);
-  if (!p) return false;
-  if (siIsUnarmed(p, blocks, s.settings.lists)) return true;
-  const armed = postsOn(s.settings, date).filter((x) => x.armed && x.kind !== 'ly');
-  const c = s.caps[pid] || {};
-  const own = new Set(
-    allBlocks(s.settings)
-      .filter((b) => b.custom)
-      .map((b) => b.id),
-  );
-  return (
-    armed.length > 0 &&
-    armed.every((x) => !!manOf(c, rootOf(s.settings, x.block), x.kind, !!x.block && own.has(x.block)))
-  );
-}
+export { STRICT_ONLY_TXT, isUnarmed, strictOnly } from './unarmed';
 
 /**
  * The order of the «Αυστηρά Άοπλοι» keys (`rules.strictOrder`, default μαγειρεία, then 2nd-3rd, then 1st-4th number):

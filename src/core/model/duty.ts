@@ -116,6 +116,10 @@ export interface BlockDef {
   of?: string;
   // stay (Michael 1/12): «Ίδια άτομα για X μέρες»; see StayDef. Missing = as always.
   stay?: StayDef;
+  // only (Michael 3/12, main #527): «Αυστηρά άοπλη» = a duty without a weapon where the unarmed go first; an armed person
+  // only when no unarmed person is free (with a warning). Counts only when !armed, not for Λ/Υ-Δ/Υ and not for «Μόνο
+  // στελέχη»; missing = as always.
+  only?: 'unarmed';
 }
 /**
  * «Ίδια άτομα για X μέρες» of a duty (Michael 1/12, main #435): periods of `days` days counted from the day `from`. On
@@ -159,4 +163,6 @@ export interface Post extends PostDef {
   of?: string;
   /** «Ίδια άτομα για X μέρες» of its duty (BlockDef.stay). */
   stay?: StayDef;
+  /** «Αυστηρά άοπλη» of its duty (BlockDef.only); set only when it counts (see `buildPosts`). */
+  only?: 'unarmed';
 }

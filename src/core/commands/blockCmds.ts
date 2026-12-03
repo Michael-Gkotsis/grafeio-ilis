@@ -27,6 +27,8 @@ export type AddBlockCmd = {
   who?: 'cadre' | 'soldiers';
   cadreGroup?: string;
   cadreAs?: string;
+  // «Αυστηρά άοπλη» (main #527): kept only for an unarmed duty of soldiers
+  only?: 'unarmed';
 };
 
 // nums/per (Michael, 4/11): numbers and people per number; the old n = nums. armed/hidden/armWeapon change from here
@@ -59,4 +61,6 @@ export type EditBlockCmd = {
   to?: ISODate | null;
   // «Ίδια άτομα για X μέρες» (main #435): null = off
   stay?: { days: number; from: ISODate; at?: string } | null;
+  // «Αυστηρά άοπλη» (main #527): null = off, missing = as it is
+  only?: 'unarmed' | null;
 };

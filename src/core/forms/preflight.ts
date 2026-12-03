@@ -22,6 +22,7 @@ import { normGreek } from '../lib/text';
 import { activePeople, personMap, seatMap } from '../duty/indexes';
 import { capBlock } from '../duty/whoDoes';
 import { dutyBlock, lastResort, statusWarn } from '../duty/leaveHours';
+import { strictOnly } from '../duty/strictUnarmed';
 import { hkaiCounts } from '../duty/hkaiCount';
 import { alreadyOn, outBlock, outRoomsOn, ruleBlock } from '../duty/dutyCheck';
 import { secondDuty, twoMode } from '../duty/twoPerDay';
@@ -127,6 +128,7 @@ export function frouraChecks(s: AppState, date: ISODate): Check[] {
       capBlock(s, date, pid, x) ||
       ruleBlock(without, date, pid, undefined, x.k) ||
       lastResort(live(s), date, pid, x, s.settings.lists) ||
+      strictOnly(s, date, pid, x) ||
       statusWarn(s, date, pid);
     if (soft) out.push({ level: 'warn', text: name + ' (' + postTxt(x) + '): ' + soft, go: 'guard' });
     if (p.cid && x.armed && !p.weapon)

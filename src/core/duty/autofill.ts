@@ -22,7 +22,7 @@ import { fixedIds, postsOn } from './posts';
 import { candidates } from './rotation';
 import { stayPos, stayTeam } from './stay';
 import { stayFree } from './stayFree';
-import { STRICT_SK, isUnarmed, skBar, strictKeys, strictPick, strictTier } from './strictUnarmed';
+import { STRICT_SK, isUnarmed, skBar, strictKeys, strictOnly, strictPick, strictTier } from './strictUnarmed';
 import { duringAutoFill, duringSecondPass, secondDuty, twoMode } from './twoPerDay';
 import type { Cadre } from '../model/cadreRecord';
 import type { Post } from '../model/duty';
@@ -127,7 +127,7 @@ function fillOne(
   // «Αυστηρά Άοπλοι»: first the posts where the unarmed enter (μαγειρεία, 2nd-3rd, 1st-4th number), then all the others
   const strict = !!s.rules.strictUnarmed;
   const tiers = strictKeys(s.rules);
-  const order = strict ? [...posts].sort((a, b) => strictTier(a, tiers) - strictTier(b, tiers)) : posts;
+  const order = onlyFirst(strict ? [...posts].sort((a, b) => strictTier(a, tiers) - strictTier(b, tiers)) : posts);
   for (const x of order) {
     if (g[x.k]) continue;
     const list = candidates(work, date, x, people, fair, idx, fixed, memo);
@@ -252,6 +252,13 @@ function placeStay(
   }
 }
 
+/**
+ * «Αυστηρά άοπλη» duty (main #527): its posts fill first (after the permanent people), so that the unarmed are not used
+ * first elsewhere (μαγειρεία etc.). Without such a duty the order stays as it is.
+ */
+const onlyFirst = (order: Post[]): Post[] =>
+  order.some((x) => x.only) ? [...order.filter((x) => x.only), ...order.filter((x) => !x.only)] : order;
+
 /** Holiday: «dd/mm: μπήκαν N που είχαν κάνει αργία πρόσφατα» (Michael, 1/11: «γεμίζει με ειδοποίηση»). */
 const holText = (date: ISODate, nHol: number) =>
   dm(date) +
@@ -280,6 +287,7 @@ function emptyAndWarn(
       continue;
     }
     if (!mine.has(x.k)) continue;
+    if (strictOnly(s, date, pid, x)) warn.push(x.label + ': μπήκε ένοπλος, κανένας άοπλος ελεύθερος');
     const lr =
       lastResort(live(s), date, pid, x, s.settings.lists) ||
       statusWarn(s, date, pid) ||

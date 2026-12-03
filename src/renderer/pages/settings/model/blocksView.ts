@@ -26,7 +26,10 @@ export const shapeText = (b: BlockDef): string =>
   blockShape(b).per > 1 ? ' (' + blockShape(b).nums + ' νούμερα × ' + blockShape(b).per + ')' : '';
 
 /** «ανενεργή», «ένοπλη» or «άοπλη». */
-export const stateWord = (b: BlockDef): string => (b.hidden ? 'ανενεργή' : b.armed ? 'ένοπλη' : 'άοπλη');
+export const stateWord = (b: BlockDef): string =>
+  b.hidden ? 'ανενεργή' : b.armed ? 'ένοπλη' : strictWord(b) ? 'αυστηρά άοπλη' : 'άοπλη';
+/** «Αυστηρά άοπλη» (main #527) counts only in an unarmed duty of soldiers. */
+export const strictWord = (b: BlockDef): boolean => b.only === 'unarmed' && !b.armed && b.who !== 'cadre';
 
 /** The codes of the shown posts; «?» for a post without one. */
 export const codesText = (ps: BlockDef['posts']): string => ps.map((x) => x.code || '?').join(', ');

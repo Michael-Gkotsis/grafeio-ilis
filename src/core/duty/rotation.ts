@@ -13,6 +13,7 @@ import { type Fair, fairCompare, fairKey } from './fairness';
 import { armedLeft, armedNeeded, heldBack } from './holdBack';
 import { isHol } from './holidays';
 import { lastResort, statusWarn } from './leaveHours';
+import { strictOnly } from './strictUnarmed';
 import { postsOn } from './posts';
 import { stayPos } from './stay';
 import { stayFree } from './stayFree';
@@ -174,7 +175,9 @@ export function candidates(
     : null;
   const reserve = (p: Person) => (keep?.has(p.id) ? 1 : 0);
   const last = (p: Person) =>
-    lastResort(live(s), date, p.id, x, s.settings.lists) || statusWarn(s, date, p.id) ? 1 : 0;
+    lastResort(live(s), date, p.id, x, s.settings.lists) || statusWarn(s, date, p.id) || strictOnly(s, date, p.id, x)
+      ? 1
+      : 0;
   // weekend / holiday: first the fewer holidays, without counting ΔΝ, out or room (Michael, 17/10: «όλοι έχουν δικαίωμα
   // εξόδου»); the fairness order (fairCompare) already does it. Before a weekend / holiday: the ones who owe a weekend
   // enter last. And whoever already has a duty in the next 1-2 days (e.g. you put him by hand on Friday or the
