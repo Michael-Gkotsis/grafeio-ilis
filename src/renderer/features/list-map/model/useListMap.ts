@@ -89,6 +89,7 @@ export function useListMap(
     dropAdd: (value: string) => ed.dropAdd(value, model?.svc?.adds ?? []),
     skipSvc: ed.skipSvc,
     setCol: ed.setCol,
+    setName: ed.setName,
     setRoom: ed.setRoom,
     save,
     pickSheet,

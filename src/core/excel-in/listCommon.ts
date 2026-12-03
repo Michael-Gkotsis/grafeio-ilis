@@ -11,6 +11,7 @@ import { Grid, type SheetModel } from './sheetModel';
 import { buildLexicon, type Lexicon } from './lexicon';
 import { normGreek } from '../lib/text';
 import type { ISODate } from '../lib/dates';
+import { fullName, type Person } from '../model/person';
 
 /** One planned cell write: `exact` = write as it is (no capitals); `over` = the text the cell holds now and may be replaced. */
 export interface Write { sheet: string; r: number; c: number; value: string | number | null; exact?: boolean; over?: string }
@@ -52,3 +53,7 @@ export function planTitle(sh: SheetModel, row: number | null, date: ISODate, re:
   }
   return { write: null, warning: null };
 }
+
+/** Name format in the file of the unit: 'short' = «ΕΠΩΝΥΜΟ Α.» (no father's name); absent = the full name as always. */
+export type NameFmt = 'short';
+export const nameOf = (p: Person, fmt?: NameFmt): string => (fmt === 'short' ? (p.last + ' ' + (p.first ? p.first.charAt(0) + '.' : '')).trim() : fullName(p));
