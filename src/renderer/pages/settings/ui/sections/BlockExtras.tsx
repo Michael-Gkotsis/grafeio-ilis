@@ -126,12 +126,13 @@ export function DelBlockDialog({ m }: { m: BlocksModel }) {
   };
   return (
     <Dialog
+      role="alertdialog"
       title={'Διαγραφή: ' + dl.name}
       description={DEL_TEXT}
       onClose={close}
       footer={
         <>
-          <Button variant="outline" onClick={close}>
+          <Button variant="outline" data-autofocus="" onClick={close}>
             Άκυρο
           </Button>
           <Button variant="destructive" onClick={go}>
