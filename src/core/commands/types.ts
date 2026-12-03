@@ -114,7 +114,10 @@ export type Command =
   | { t: 'updateRequest'; req: PersonRequest }
   | { t: 'deleteRequest'; id: string }
   // leave request: ok = approved (becomes a leave), false = rejected, null = undo of the decision
-  | { t: 'decideRequest'; id: string; ok: boolean | null }
+  // top: the new leave shows in the grids where it overlaps another
+  | { t: 'decideRequest'; id: string; ok: boolean | null; top?: boolean }
+  // leave overlap: this leave shows in the grids (top = 1 + the highest top of the person)
+  | { t: 'setLeaveTop'; id: string }
   | { t: 'deleteStatus'; id: string }
   // notes of the office (shared/notes.ts): who without pids/cids = general; one note is tied to many people; rem '' =
   // no reminder

@@ -1,0 +1,22 @@
+/*
+ * «Επικάλυψη αδειών»: the boxes above the «Άδειες» list (status-lists/ui/OverlapBox.tsx).
+ *
+ * Purpose: the text on the left and «Άλλαξε…» on the right of each warning box.
+ * Does NOT: colour the box (.ui-alert--warn in shared/ui).
+ * Owner layer: renderer/widgets/status-lists. Imported by widgets/widgets.css into layer(widgets).
+ * Why: Michael 28/11 (leave overlap); tokens only.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+.leave-overlap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.leave-overlap__row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}

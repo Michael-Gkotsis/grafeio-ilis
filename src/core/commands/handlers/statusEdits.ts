@@ -1,7 +1,7 @@
-// Handlers: end, delete, cancel or approve a status, leave end, penalty info, leave times.
+// Handlers: end, delete, cancel or approve a status, leave end, penalty info, leave times, leave overlap.
 //
 // Purpose: The handlers of `endStatus`, `deleteStatus`, `cancelLeave`, `endLeave`, `approvePun`, `setPunInfo`,
-//   `setTimes`. Each one is the old `case` body of `run`, unchanged.
+//   `setTimes`, `setLeaveTop`. Each one is the old `case` body of `run`, unchanged.
 // Does NOT: declare new statuses (declare.ts).
 // Owner layer: core/commands (pure: no fs, no Electron, no React); imports core/model, core/duty and the other core
 //   folders.
@@ -9,7 +9,8 @@
 //   function per command type, grouped by topic, so every command can be read and tested on its own. The bodies are
 //   the old `case` bodies, unchanged.
 // Covering tests: test/leave-end.test.ts, test/open-ended.test.ts, test/deprivation.test.ts,
-//   test/leave-hours.test.ts, test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz.test.ts.
+//   test/leave-hours.test.ts, test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz.test.ts,
+//   test/proanaxorisi-overlap.test.ts.
 import { HK } from '../../model/unit';
 import { addDays, dm } from '../../lib/dates';
 import { TYPES, type Status } from '../../model/status';
@@ -25,6 +26,7 @@ import { range, leaveFile } from '../statusText';
 import { checkPre, checkTimes } from '../times';
 import { cleanDest } from '../requests';
 import { setGuard } from '../guards';
+import { isAbsence, nextTop } from '../../statuses/overlap';
 
 /** Handler of the command `endStatus`. */
 export function handleEndStatus(s: AppState, c: CommandOf<'endStatus'>, ctx: Ctx, pm: SeatMap): Result {
@@ -229,5 +231,24 @@ export function handleSetTimes(s: AppState, c: CommandOf<'setTimes'>, ctx: Ctx, 
       (t || 'χωρίς ώρες') +
       dt,
     files: [leaveFile(st), ...plan.files.filter((f) => f.fn.startsWith('Υπηρεσίες')).map((f) => f.fn)],
+  };
+}
+
+/** Leave overlap (Michael, 28/11): this leave (or hospital) shows in the grids where it overlaps another. Undoable. */
+export function handleSetLeaveTop(s: AppState, c: CommandOf<'setLeaveTop'>, _ctx: Ctx, pm: SeatMap): Result {
+  const st = s.statuses.find((x) => x.id === c.id);
+  if (!st || !isAbsence(st)) throw new Error('Δεν βρέθηκε η άδεια');
+  const top = nextTop(s.statuses, st.pid);
+  return {
+    state: { ...s, statuses: s.statuses.map((x) => (x === st ? { ...x, top } : x)) },
+    text:
+      'Στα πλέγματα φαίνεται ' +
+      statusLbl(st, s.settings.lists).toLowerCase() +
+      ' ' +
+      range(lvStart(st), st.to) +
+      ' του ' +
+      shortName(pm.get(st.pid)!) +
+      ' (επικάλυψη αδειών)',
+    files: [leaveFile(st), HK()],
   };
 }

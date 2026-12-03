@@ -1,0 +1,57 @@
+// «Επικάλυψη αδειών»: which of two overlapping leaves the grids show.
+//
+// Purpose: `OverlapPick`, the question «Στις μέρες …, ποια άδεια φαίνεται στα πλέγματα;» with one radio card per
+//   choice.
+// Does NOT: save the choice (the declare, fix and approve dialogs pass `top`; «Άλλαξε…» in «Άδειες» runs
+//   `setLeaveTop`).
+// Owner layer: renderer/entities/status. Why: Michael 28/11: the same question in «Δήλωση», «Διόρθωση…», the request
+//   approval and «Άδειες».
+// Covering test: test/proanaxorisi-overlap.test.ts.
+
+/** One choice of `OverlapPick`. */
+export interface OverlapOpt {
+  key: string;
+  title: string;
+  sub: string;
+}
+/** Props of `OverlapPick`. */
+export interface OverlapPickProps {
+  /** The overlapping days as shown, e.g. «03/12–07/12». */
+  range: string;
+  opts: OverlapOpt[];
+  /** The key of the chosen option. */
+  value: string;
+  onChange: (key: string) => void;
+  /** Show the help line under the choices (default yes). */
+  note?: boolean;
+}
+
+/** Both choices keep the soldier absent: only what the grids show changes. */
+export function OverlapPick({ range, opts, value, onChange, note = true }: OverlapPickProps) {
+  return (
+    <div className="field overlap-pick" role="radiogroup" aria-label="Επικάλυψη αδειών">
+      <span className="field__label">Στις μέρες {range}, ποια άδεια φαίνεται στα πλέγματα;</span>
+      {opts.map((o) => (
+        <label key={o.key} className={'overlap-pick__opt' + (value === o.key ? ' overlap-pick__opt--on' : '')}>
+          <input
+            type="radio"
+            className="ui-check"
+            name="ovpick"
+            checked={value === o.key}
+            onChange={() => onChange(o.key)}
+          />
+          <span>
+            <b>{o.title}</b>
+            <small>{o.sub}</small>
+          </span>
+        </label>
+      ))}
+      {note && (
+        <span className="field__help">
+          Και με τις δύο επιλογές δεν μπαίνει σε υπηρεσία ή έξοδο σε καμία από τις μέρες. Αλλάζεις την επιλογή αργότερα
+          από τις Άδειες.
+        </span>
+      )}
+    </div>
+  );
+}

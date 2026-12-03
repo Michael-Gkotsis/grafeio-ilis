@@ -7,6 +7,7 @@
 // Covering test: test/status-fix.test.ts, test/ux-names.test.ts.
 import type { StatusPlan } from '../../../../core/duty/planChange';
 import { planStatusChanges } from '../../../../shared/rules';
+import { isAbsence } from '../../../../core/statuses/overlap';
 import { timeNames } from '../../../../shared/hours';
 import { rkShort } from '../../../entities/person';
 import { preProblem } from '../../../entities/status';
@@ -92,6 +93,7 @@ export function declareActions(
   onClose: () => void,
 ): DeclareActions {
   const { store, cmd, base, ack, picks, medSel, setErr, setAck, setStep, setPicked, setMedSel, setCmd } = s;
+  const { setOvAsk, setTopNew } = s;
   const next = () => {
     const bad = whenError(s, v);
     if (bad) {
@@ -101,6 +103,9 @@ export function declareActions(
     // overlap or «no out»: a warning and a confirmation, not a ban (Michael, 17/10)
     const p = planStatusChanges(base, v.cmds, store.today);
     if (p.overlaps.length + p.blocked.length && !ack) {
+      // leave overlap (Michael 28/11): which one the grids show is asked under the warning, the new one by default
+      setOvAsk(isAbsence(v.full) ? p.overlaps.filter((o) => isAbsence(o.status)) : []);
+      setTopNew(true);
       setAck(true);
       setErr({ overlaps: p.overlaps, blocked: p.blocked });
       return;

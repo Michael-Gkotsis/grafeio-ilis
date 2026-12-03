@@ -32,6 +32,7 @@ import { cleanDest } from '../requests';
 import { setGuard } from '../guards';
 import { who } from '../who';
 import { run } from '../run';
+import { nextTop } from '../../statuses/overlap';
 
 /** Handler of the command `declare`. */
 export function handleDeclare(s: AppState, c: CommandOf<'declare'>, ctx: Ctx, pm: SeatMap): Result {
@@ -92,7 +93,7 @@ export function handleDeclare(s: AppState, c: CommandOf<'declare'>, ctx: Ctx, pm
           }
           if (cmd.noOut) st.noOut = true;
         }
-        Object.assign(st, tm);
+        Object.assign(st, tm, cmd.top ? { top: nextTop(s.statuses, pid) } : {});
         const dest = cleanDest(cmd.dest);
         if (dest && TYPES[cmd.type].cat === 'abs') st.dest = dest;
         if (cmd.type === 'PUN') {
