@@ -1,5 +1,5 @@
 // Use scenarios (main #437, 1/12): one month as in the office, with the 1/12 changes together (codes in the grids,
-// month fill, move reasons, deletions, unarmed seats, service dates, «Ημερολόγιο μήνα», «τράμπα», «Ίδια άτομα» for X
+// month fill, move reasons, deletions, unarmed seats, service dates, «Ημερολόγιο μήνα», «ανταλλαγή», «Ίδια άτομα» for X
 // days). Checks that they work together, that undo goes back exactly, that the database keeps them, and that the Excel
 // files come out (capitals, without the service outside its days).
 import { describe, it, expect } from 'vitest';
@@ -148,7 +148,7 @@ describe('Σενάρια 1/12: ένας μήνας με όλες τις αλλα
   });
 
   // biome-ignore format: ported from main #436 as it is (dense lines)
-  it('τράμπα: δύο υπηρεσίες άλλων ημερών αλλάζουν και ξαναγυρνούν, χωρίς να πειράζει άλλα κελιά', () => {
+  it('ανταλλαγή: δύο υπηρεσίες άλλων ημερών αλλάζουν και ξαναγυρνούν, χωρίς να πειράζει άλλα κελιά', () => {
     const d1 = '2026-12-22', d2 = '2026-12-27';
     const [k1, a] = holders(s1, d1)[0];
     const pair = holders(s1, d2).find(([, p]) => p !== a && !holders(s1, d1).some(([, q]) => q === p));

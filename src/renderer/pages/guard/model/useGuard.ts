@@ -18,7 +18,7 @@ import { useGuardState } from './useGuardState';
 /** All of the screen's state, data and actions in one object. */
 export function useGuard() {
   const b = useGuardBase();
-  const sw = useSwapDuties(); // «Τράμπα υπηρεσιών» (main #436): `sw.open` from a seat, `sw.node` in the screen
+  const sw = useSwapDuties(); // «Ανταλλαγή υπηρεσιών» (main #436): `sw.open` from a seat, `sw.node` in the screen
   const d = useGuardData(b);
   const s = useGuardState(b);
   const a = useGuardActions(b, s);
