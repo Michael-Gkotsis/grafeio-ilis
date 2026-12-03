@@ -20,6 +20,8 @@ All user-facing texts (screens, Excel, Word, guide) are Greek. Code, identifiers
   compare with `npm run bench:compare -- new.json` on the same machine) and `npm run bench:styles` (0 differences
   vs `rewrite`, or each one explained; report in `dist/styles-diff/`).
 - Hot paths: `npm run bench`; main/db: `npm run bench:full`. Never run `package:*` (CI only).
+- `npm run bench:screens` (headless: `xvfb-run -a npm run bench:screens`) opens every screen and tab in Electron at 1024×768 and
+  reports console errors and cut-off buttons. `SOAK_SEEDS=220 npx vitest run test/elegxos-2611-p8-soak.test.ts` = long 90-day soak.
 - Golden baseline, only after an output change Michael asked for (rule 1):
   `GOLDEN_UPDATE=1 npx vitest run test/golden-outputs.test.ts`, then review `git diff test/golden/outputs.txt`.
 - Architecture baseline, only after you REMOVED violations: `ARCH_UPDATE=1 npx vitest run test/architecture.test.ts`.
