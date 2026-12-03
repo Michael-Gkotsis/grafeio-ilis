@@ -1,0 +1,22 @@
+/*
+ * «Μετρά για 1» dialog: the question text and the list of people with a 1/2 switch each.
+ * Owner layer: renderer/features/duty-once. Covering test: test/contrast.test.ts, bench:styles.
+ */
+.duty-once__text {
+  margin: 0;
+}
+.duty-once__who {
+  flex: 1;
+  min-width: 0;
+}
+/* «2 υπηρεσίες · μετρά για» before the 1/2 switch in the soldier card */
+.duty-once__note {
+  font-size: 12px;
+}
+/* the note and the switch stay together at the end of the line of the day */
+.duty-once__pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}

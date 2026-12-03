@@ -12,6 +12,8 @@ import type { Cadre, CadreService } from '../../../../shared/domain';
 import { rankTxt } from '../../../../shared/ranks';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
+import { onceKeyOfCadre } from '../../../../core/duty/dutyOnce';
+import type { DutyOnceAsk } from '../../../features/duty-once';
 
 /** The question state: the duty that has ⚠ and waits for a cause. */
 export interface DutyAsk {
@@ -21,12 +23,15 @@ export interface DutyAsk {
   reasons: Reason[];
 }
 
-/** @param ym - the shown month (YYYY-MM), for the export */
-export function useDutyWrite(ym: string) {
-  const { run, undoMark } = useStore();
+/**
+ * @param ym - the shown month (YYYY-MM), for the export
+ * @param ask - the «Μετρά για 1» question of the view (a member who now has 2 duties on a day, e.g. a post too)
+ */
+export function useDutyWrite(ym: string, ask: DutyOnceAsk['ask']) {
+  const { state, run, undoMark } = useStore();
   const toast = useToast();
   const [xl, setXl] = useState<'' | 'xl' | 'print'>('');
-  const [ask, setAsk] = useState<DutyAsk | null>(null);
+  const [why, setAsk] = useState<DutyAsk | null>(null);
   // one duty (`saveCadreDuty`), or many at once (`setCadreDuties`); the days the service does not run on are left out
   const assign = async (c: Cadre, svc: CadreService, ds: ISODate[], why?: string) => {
     const w = rankTxt(c) + ' ' + c.last;
@@ -47,6 +52,7 @@ export function useDutyWrite(ym: string) {
             },
             false,
           );
+    ask(state, ok, list, [onceKeyOfCadre(c.id)]); // 2 duties on one day (e.g. a soldiers' post too): how many count
     if (ok)
       toast({
         text:
@@ -98,5 +104,5 @@ export function useDutyWrite(ym: string) {
       setXl('');
     }
   };
-  return { xl, ask, setAsk, assign, choose, removeIds, exportXl };
+  return { xl, ask: why, setAsk, assign, choose, removeIds, exportXl };
 }

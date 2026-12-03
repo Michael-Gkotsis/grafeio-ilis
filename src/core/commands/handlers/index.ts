@@ -78,6 +78,7 @@ import {
   handleSetBackFix,
   handleDelBackFix,
 } from './dayPlans';
+import { handleSetDutyOnce } from './dutyOnce';
 import {
   handleUpdatePerson,
   handleAddPerson,
@@ -229,6 +230,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   setLyPost: handleSetLyPost,
   hidePhase: handleHidePhase,
   setNightTraining: handleSetNightTraining,
+  setDutyOnce: handleSetDutyOnce,
   setWeekRules: handleSetWeekRules,
   setDayPlan: handleSetDayPlan,
   setHd: handleSetHd,
