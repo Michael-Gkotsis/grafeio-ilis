@@ -35,6 +35,7 @@ All user-facing texts (screens, Excel, Word, guide) are Greek. Code, identifiers
 2. Everything the app writes into Excel is in CAPITALS. Dates are shown dd/mm/yyyy. Seat codes are exact (e.g. `Θ1α`).
    One exception (Michael, 26/11): an ordinal keeps a lowercase ending: «1ο», «2η», «3ος», not «1Ο». The Excel and Word writers
    call `upperOrd` (`src/core/lib/text.ts`): a number stuck to ο/η/ος/ου/ης/οι/ες/ων, with no letter or digit around it.
+   The same on screens (Michael, 3/12): free text shown in capitals uses `upperOrd` or `lowerOrd(text.toUpperCase())`, never a bare `toUpperCase()`.
 3. **Frozen data contracts** (users upgrade in place; breaking one loses data or settings):
    - `data/ilh.db`: tables, `SCHEMA_VERSION`, `KV_KEYS`/`KV_ENTRIES` (`src/main/shared/db/schema.ts`, `kv.ts`) and the
      undo patch format (actions of the previous version must stay undoable).

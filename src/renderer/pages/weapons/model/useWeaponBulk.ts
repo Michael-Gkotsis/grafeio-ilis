@@ -5,6 +5,7 @@
 // Owner layer: renderer/pages/weapons. Why: moved verbatim from screens/weapons.ts (Phase 6); the listener is added once
 //   and reads the latest closure through a ref, as before.
 // Covering test: test/screens-main.test.ts, test/weapons.test.ts.
+import { lowerOrd } from '../../../../shared/text';
 import { useEffect, useRef } from 'react';
 import { typingText } from '../../../shared/lib/typing';
 import { nowHM, today as todayFn } from '../../../../shared/dates';
@@ -36,7 +37,7 @@ export function useWeaponBulk(base: WeaponBase, selection: WeaponSelection, list
         n +
         (n === 1 ? ' όπλο' : ' όπλα') +
         ' (' +
-        reason.trim().toUpperCase() +
+        lowerOrd(reason.trim().toUpperCase()) +
         ') ' +
         time +
         (skipTxt(sp) ? ' · ' + skipTxt(sp) : ''),

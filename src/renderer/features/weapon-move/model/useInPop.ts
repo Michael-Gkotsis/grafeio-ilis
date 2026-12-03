@@ -4,6 +4,7 @@
 // Does NOT: draw anything (ui/InPop.tsx).
 // Owner layer: renderer/features/weapon-move. Why: moved verbatim from screens/weaponMoves.ts (Phase 5.3b).
 // Covering test: test/weapons.test.ts.
+import { lowerOrd } from '../../../../shared/text';
 import { useState, type FormEvent, type RefObject } from 'react';
 import { rkShort } from '../../../entities/person';
 import { useStore } from '../../../shared/model';
@@ -49,7 +50,7 @@ export function useInPop({ p, m, onClose }: InPopProps) {
         ': όπλο ' +
         m.weapon +
         ' ΕΝΤΟΣ (' +
-        (reason.trim().toUpperCase() || auto) +
+        (lowerOrd(reason.trim().toUpperCase()) || auto) +
         ') ' +
         when(day, t as string, today) +
         stayTxt(stay ? [stay.text] : []),

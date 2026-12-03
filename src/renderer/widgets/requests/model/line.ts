@@ -7,7 +7,7 @@ import type { LeaveAsk, Person } from '../../../../shared/domain';
 import { reqWhat } from '../../../../shared/hkaiText';
 import { hkWho } from '../../../../shared/punish';
 import type { UserLists } from '../../../../shared/ranks';
-import { upper } from '../../../../shared/text';
+import { upperOrd } from '../../../../shared/text';
 import { HK } from '../../../../shared/unit';
 
 /** «Στην ΗΚΑΙ: «ΣΤΡ (ΠΖ) ΟΝΟΜΑ: ΑΙΤΕΙΤΑΙ ….»», in capitals. `date` is an ISODate. */
@@ -21,5 +21,5 @@ export const hkaiWhoLine = (
   'Στην ' +
   HK() +
   ': «' +
-  upper(hkWho(p) + ': αιτείται ' + reqWhat({ id: '', pid: p.id, date, text, leave }, lists)) +
+  upperOrd(hkWho(p) + ': αιτείται ' + reqWhat({ id: '', pid: p.id, date, text, leave }, lists)) +
   '.»';
