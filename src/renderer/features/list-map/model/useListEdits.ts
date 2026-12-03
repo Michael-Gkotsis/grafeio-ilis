@@ -40,8 +40,9 @@ export function useListEdits(onChange: () => void) {
     edit((x) => ({ ...x, adds: (x.adds ?? saved).filter((y) => y.value !== value) }));
   const skipSvc = (value: string) => edit((x) => ({ ...x, skip: [...x.skip, value] }));
   const setCol = (k: string, v: number | null) => edit((x) => ({ ...x, cols: { ...x.cols, [k]: v } }));
+  const setName = (v: '' | 'short') => edit((x) => ({ ...x, name: v }));
   const setRoom = (sh: string, v: { on: boolean; who: string }) =>
     edit((x) => ({ ...x, rooms: { ...x.rooms, [sh]: v } }));
   const reset = () => setE(noEdits());
-  return { e, dirty, setDirty, setPost, setCreate, setShow, addSvc, dropAdd, skipSvc, setCol, setRoom, reset };
+  return { e, dirty, setDirty, setPost, setCreate, setShow, addSvc, dropAdd, skipSvc, setCol, setName, setRoom, reset };
 }

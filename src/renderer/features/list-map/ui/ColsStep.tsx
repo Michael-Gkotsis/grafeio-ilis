@@ -16,6 +16,7 @@ export interface ColsStepProps {
   model: ListModel;
   e: Edits;
   setCol(k: string, v: number | null): void;
+  setName(v: '' | 'short'): void;
 }
 
 /** One column: its name, the letter list and the badge. */
@@ -52,7 +53,7 @@ function ColRow({ c, e, setCol }: { c: ListColView; e: Edits; setCol: ColsStepPr
 }
 
 /** The step. */
-export function ColsStep({ model, e, setCol }: ColsStepProps) {
+export function ColsStep({ model, e, setCol, setName }: ColsStepProps) {
   const groups: { title: string; cols: ListColView[] }[] = model.svc
     ? [{ title: 'Στήλες της λίστας', cols: model.svc.cols.filter((c) => c.role === 'rank' || c.role === 'name') }]
     : (model.outs?.lists ?? []).map((l) => ({ title: l.title + ' (' + l.ready + ' έτοιμες γραμμές)', cols: l.cols }));
@@ -63,6 +64,20 @@ export function ColsStep({ model, e, setCol }: ColsStepProps) {
         Η εφαρμογή βρίσκει τις στήλες από αυτά που γράφει το αρχείο, όχι μόνο από τις επικεφαλίδες (που μπορεί να είναι
         μετατοπισμένες). Αν κάποια είναι λάθος, διάλεξε τη σωστή.
       </p>
+      <div className="field" style={{ maxWidth: '320px' }}>
+        <label className="field__label" htmlFor="lm-name">
+          Μορφή ονόματος
+        </label>
+        <Select
+          id="lm-name"
+          className="ui-input"
+          value={e.name ?? model.name ?? ''}
+          onChange={(ev: ValueEvent) => setName(ev.target.value === 'short' ? 'short' : '')}
+        >
+          <option value="">Ονοματεπώνυμο (όπως τώρα)</option>
+          <option value="short">ΕΠΩΝΥΜΟ Α.</option>
+        </Select>
+      </div>
       {groups.map((g) => (
         <section className="ui-card" key={g.title}>
           <div className="ui-card__head">
