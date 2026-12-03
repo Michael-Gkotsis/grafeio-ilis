@@ -75,6 +75,7 @@ export interface DutyProfile {
  *   cols   role of a column → column (0-based); for outs with the prefix «o.» (outs) or «l.» (leaves)
  *   who    (rooms) sheet → who goes in: '' everyone with a room, else the name of the squadron/company
  *   show   (services) «word of the file#N» → keep (the block shows on the form but is not filled) | remove (the block is not on the form that comes out); the rest is filled as usual
+ *   fit    (services) true = the rows and the hours of the mapped blocks follow the Numbers × People / Hours of the app (absent = the file stays as it is)
  *   name   (services / outs) name format in the unit's file: 'short' = «ΕΠΩΝΥΜΟ Α.» (no father's name); absent = the full name as always
  *   heads  (services / outs) same keys as `cols` → normalized heading text of the column when it was saved; if the file changes, the column is found again from it
  *   add    (services) duties of the app that the unit's file lacks and that go into the form that comes out: value «blk:<duty>» or «st:<state>» (a list of people), after = «word#N» of the block they follow ('' = at the end), like = «word#N» of the block whose look they copy
@@ -94,6 +95,7 @@ export interface ListProfile {
   add?: ListAdd[];
   name?: 'short';
   heads?: Record<string, string>;
+  fit?: true;
 }
 /** The role the user gave to a sheet of another unit's roster file (the master sheet is `RosterProfile.sheet`). */
 export type RosterRole = 'abs' | 'pres' | 'summary' | 'skip';
@@ -265,6 +267,7 @@ function cleanLst(x: Record<string, unknown>): ListProfile {
     ...(add.length ? { add } : {}),
     ...(x.name === 'short' ? { name: 'short' as const } : {}),
     ...(Object.keys(heads).length ? { heads } : {}),
+    ...(x.fit === true ? { fit: true as const } : {}),
   };
 }
 
