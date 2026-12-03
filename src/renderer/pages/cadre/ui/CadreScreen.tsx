@@ -13,6 +13,8 @@ import { HK } from '../../../../shared/unit';
 import { CadreDialog, StatusDialog } from '../../../features/cadre-edit';
 import { ActiveFilter, Button, PageHeader, Select, Strip, Tabs, type ValueEvent } from '../../../shared/ui';
 import { SigsMenu } from '../../../widgets/export';
+import { pickTab, shownTabs } from '../../../shared/lib/shown';
+import { useStore } from '../../../shared/model';
 import { CADRE_VIEWS } from '../model/view';
 import { useCadre } from '../model/useCadre';
 import { cadreRow } from './CadreRow';
@@ -57,10 +59,19 @@ export function CadreScreen() {
   const { today, q, setQ, filter, date, days, edit, setEdit, stFor, setStFor, xl, all, counts, rows, active } = m;
   const { setFilter, clear, dateLbl, exportXl, sub, parts, nav, year, xlLv, exportLeave, lvCols, grid } = m;
   // three views (Michael 17/11): the list, the monthly leave plan and the duties of the cadre; the choice stays like the
-  // other screens (nav param `cview`)
-  const view: string = nav.params.cview === 'plan' ? 'plan' : nav.params.cview === 'duty' ? 'duty' : 'list';
+  // other screens (nav param `cview`); a hidden tab opens the first shown one (main #421)
+  const st = useStore().state.settings;
+  const view: string = pickTab(
+    st,
+    'cadre',
+    nav.params.cview === 'plan' ? 'plan' : nav.params.cview === 'duty' ? 'duty' : 'list',
+  );
   const tabs = (
-    <Tabs value={view} onChange={(v: string) => nav.set({ cview: v === 'list' ? undefined : v })} items={CADRE_VIEWS} />
+    <Tabs
+      value={view}
+      onChange={(v: string) => nav.set({ cview: v === 'list' ? undefined : v })}
+      items={shownTabs(st, 'cadre', CADRE_VIEWS)}
+    />
   );
   if (view !== 'list') return <CadreAltView view={view} tabs={tabs} />;
   return (

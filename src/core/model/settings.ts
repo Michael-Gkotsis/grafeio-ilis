@@ -83,6 +83,10 @@ export interface Settings {
   // the first day the version with approval for all requests opened: older unanswered requests got old
   // (markOldRequests)
   reqFrom?: ISODate;
+  // hidden screens and tabs («weapons», «guard.who»; Ρυθμίσεις › Οθόνες και καρτέλες, renderer/shared/lib/shown.ts):
+  // what is missing shows, unknown ids are ignored; view only, main never reads it. A list saved by main #421 has
+  // main's ids (no leading «@2»)
+  hide?: string[];
   baselineReviewed?: boolean; // the check of the «προηγούμενες υπηρεσίες» after the upgrade (post codes) is done
   lists?: UserLists; // what the user added or hid in the lists (ranks, Ο/Σ); the base ones are in ranks.ts
   hkai?: HkaiSettings; // «ΗΚΑΙ»: sections the unit does not use, vehicles, «Προβλέπονται»

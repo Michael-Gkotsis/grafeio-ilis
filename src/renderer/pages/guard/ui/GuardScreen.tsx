@@ -10,6 +10,7 @@
 import { addDays } from '../../../../shared/dates';
 import { AddBlockDialog } from '../../../features/duty-blocks';
 import { Button, DateBar, Tabs } from '../../../shared/ui';
+import { pickTab, shownTabs } from '../../../shared/lib/shown';
 import { PrintButton, SigsButton, TemplateNote } from '../../../widgets/export';
 import { emptyOn, guardTabs } from '../model/guardView';
 import type { Guard } from '../model/useGuard';
@@ -65,8 +66,9 @@ export function GuardScreen() {
   const G = useGuard();
   const { state, today, date, setDate, tab, setTab, mobile, empty, skipN } = G;
   const { rules, setRules, setFixedOpen, fixedOpen, addOpen, setAddOpen, fr } = G;
-  const tabs = guardTabs(empty.length, skipN, mobile);
-  const cur = !mobile && tab === 'xl' ? 'posts' : tab;
+  // a hidden tab (Ρυθμίσεις › Οθόνες και καρτέλες) opens the first shown one; «Excel» on the phone always stays
+  const tabs = shownTabs(state.settings, 'guard', guardTabs(empty.length, skipN, mobile));
+  const cur = pickTab(state.settings, 'guard', !mobile && tab === 'xl' ? 'posts' : tab);
   return (
     <div>
       {guardHeader(G)}
