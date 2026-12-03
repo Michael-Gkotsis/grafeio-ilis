@@ -141,10 +141,10 @@ describe('Στελέχη σε υπηρεσία: μόνο με το χέρι', ()
     expect(r.guards['2026-10-10'].th1).toBe(-2);
     expect(Object.values(r.guards['2026-10-10']).filter(p => p < 0)).toEqual([-2]);
   });
-  it('δεν σβήνεται με υπηρεσίες· εκτός δύναμης φεύγει από τις επόμενες μέρες', () => {
+  it('σβήνεται και με υπηρεσίες (PR 4, Michael 1/12: μένει το όνομα στις παλιές)· εκτός δύναμης φεύγει από τις επόμενες μέρες', () => {
     let s = withCadres(); const c = s.cadreList.find(x => x.last === 'ΛΟΧΙΑΔΗΣ')!;
     s = put(s, 'ΛΟΧΙΑΔΗΣ', '2026-10-10', 'th1'); s = put(s, 'ΛΟΧΙΑΔΗΣ', '2026-10-14', 'th1');
-    expect(() => run(s, { t: 'deleteCadre', id: c.id })).toThrow(/εκτός δύναμης/);
+    { const d = run(s, { t: 'deleteCadre', id: c.id }); expect(d.cadreList.find(x => x.id === c.id)).toBeUndefined(); expect(d.gone![0].last).toBe(c.last); }
     s = run(s, { t: 'saveCadre', cadre: { ...s.cadreList.find(x => x.id === c.id)!, active: false } });
     expect(s.guards['2026-10-10'].th1).toBe(-2); expect(s.guards['2026-10-14'].th1).toBeUndefined();
     expect(s.cadreList.find(x => x.id === c.id)!.pid).toBe(-2);

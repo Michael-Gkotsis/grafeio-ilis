@@ -57,7 +57,15 @@ export function dutyCount(
   if (per === 'month') return monthDuties(s, date, pid, idx, withDay);
   const st = statOf(s, pid);
   let n = st.total;
-  if (!withDay) for (let i = st.log.length - 1; i >= 0 && st.log[i].d >= date; i--) if (st.log[i].d === date) n--;
+  if (!withDay) {
+    let k = 0;
+    for (let i = st.log.length - 1; i >= 0 && st.log[i].d >= date; i--)
+      if (st.log[i].d === date) {
+        n--;
+        k++;
+      }
+    if (k > 1 && st.once?.includes(date)) n += k - 1; // the day counted 1 in the total: only that 1 is taken away
+  }
   return n;
 }
 

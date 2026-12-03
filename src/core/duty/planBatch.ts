@@ -78,6 +78,7 @@ export const leaveCmdOf = (r: PersonRequest): StatusCmd | null =>
         ...(r.leave.fromTime ? { fromTime: r.leave.fromTime } : {}),
         ...(r.leave.toTime ? { toTime: r.leave.toTime } : {}),
         ...(r.leave.dest ? { dest: r.leave.dest } : {}),
+        ...(r.leave.leaveFrom ? { leaveFrom: r.leave.leaveFrom } : {}),
       }
     : null;
 
@@ -94,6 +95,7 @@ export function sameLeave(s: Pick<AppState, 'statuses'>, r: PersonRequest): Stat
       x.pid === r.pid &&
       x.type === lv.type &&
       x.from === lv.from &&
+      (x.leaveFrom || '') === (lv.leaveFrom || '') &&
       x.to === lv.to &&
       !x.open &&
       (lv.type !== 'LEAVE' || leaveNameKey(x.kind) === leaveNameKey(lv.kind)),

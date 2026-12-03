@@ -17,12 +17,12 @@ import { shortName } from '../../model/person';
 import type { AppState } from '../../model/state';
 import { planStatusChange } from '../../duty/planChange';
 import { leavePhrase, statusLbl } from '../../people/kinds';
-import { hasTimes, mins, timeNames, timesTxt } from '../../statuses/hours';
+import { hasTimes, lvStart, mins, timeNames, timesTxt } from '../../statuses/hours';
 import { normTime } from '../../lib/time';
 import { punLbl } from '../../statuses/punish';
 import type { CommandOf, Ctx, SeatMap, Result } from '../types';
 import { range, leaveFile } from '../statusText';
-import { checkTimes } from '../times';
+import { checkPre, checkTimes } from '../times';
 import { cleanDest } from '../requests';
 import { setGuard } from '../guards';
 
@@ -175,12 +175,26 @@ export function handleSetPunInfo(s: AppState, c: CommandOf<'setPunInfo'>, _ctx: 
     files: [],
   };
 }
+/**
+ * Early departure in «Ώρες…»: `preFrom` = the day he leaves; empty = no early departure (the leave starts on the
+ * official day); missing = no change. Only leaves and honorary leaves.
+ * @decision Michael 28/11
+ */
+function withPre(st: Status, preFrom: string | undefined): Status {
+  if (preFrom === undefined || (st.type !== 'LEAVE' && st.type !== 'HON')) return st;
+  const pre = preFrom ? checkPre({ type: st.type, from: preFrom, to: st.to, leaveFrom: lvStart(st) }) : {};
+  const base: Status = { ...st, from: pre.leaveFrom ? preFrom : lvStart(st) };
+  delete base.leaveFrom;
+  if (pre.leaveFrom) base.leaveFrom = pre.leaveFrom;
+  return base;
+}
 /** Handler of the command `setTimes`. */
 export function handleSetTimes(s: AppState, c: CommandOf<'setTimes'>, ctx: Ctx, pm: SeatMap): Result {
   const st = s.statuses.find((x) => x.id === c.id);
   if (!st || !hasTimes(st.type)) throw new Error('Δεν βρέθηκε η καταχώρηση');
-  const tm = checkTimes({ ...st, fromTime: c.fromTime, toTime: c.toTime });
-  const next: Status = { ...st, ...tm };
+  const base = withPre(st, c.preFrom);
+  const tm = checkTimes({ ...base, fromTime: c.fromTime, toTime: c.toTime });
+  const next: Status = { ...base, ...tm };
   if (!tm.fromTime) delete next.fromTime;
   if (!tm.toTime) delete next.toTime;
   if (c.dest !== undefined && TYPES[st.type].cat === 'abs') {
@@ -191,7 +205,7 @@ export function handleSetTimes(s: AppState, c: CommandOf<'setTimes'>, ctx: Ctx, 
   // services that are no longer done with the new hours: the post stays empty, as in the declaration
   const plan = planStatusChange(
     { ...s, statuses: s.statuses.filter((x) => x !== st) },
-    { type: st.type, pids: [st.pid], from: st.from, to: st.to, ...tm },
+    { type: st.type, pids: [st.pid], from: next.from, to: st.to, ...tm },
     ctx.today,
   );
   let out: AppState = { ...s, statuses: s.statuses.map((x) => (x === st ? next : x)) };
@@ -208,7 +222,7 @@ export function handleSetTimes(s: AppState, c: CommandOf<'setTimes'>, ctx: Ctx, 
       'Ώρες ' +
       (lv ? 'άδειας' : TYPES[st.type].label) +
       ' ' +
-      range(st.from, st.to) +
+      range(lvStart(next), next.to) +
       ' του ' +
       shortName(pm.get(st.pid)!) +
       ': ' +

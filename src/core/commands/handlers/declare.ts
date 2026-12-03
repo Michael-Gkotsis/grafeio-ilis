@@ -24,9 +24,10 @@ import { noNotes, isAway, statusLbl } from '../../people/kinds';
 import { isDeprivation, punLbl } from '../../statuses/punish';
 import { isSat, isWk, WK } from '../../outs/weekend';
 import { returnOf } from '../../outs/returns';
+import { lvStart } from '../../statuses/hours';
 import type { CommandOf, Ctx, SeatMap, Result } from '../types';
-import { checkTimes } from '../times';
-import { range, leaveFile } from '../statusText';
+import { checkPre, checkTimes } from '../times';
+import { range, leaveFile, whenText } from '../statusText';
 import { cleanDest } from '../requests';
 import { setGuard } from '../guards';
 import { who } from '../who';
@@ -46,7 +47,7 @@ export function handleDeclare(s: AppState, c: CommandOf<'declare'>, ctx: Ctx, pm
   const open = !!cmd.open;
   const to = open ? (cmd.from > ctx.today ? cmd.from : ctx.today) : cmd.to;
   if (!open && cmd.to < cmd.from) throw new Error('Το «έως» είναι πριν από το «από»');
-  const tm = checkTimes({ ...cmd, open });
+  const tm = { ...checkTimes({ ...cmd, open }), ...checkPre({ ...cmd, to }) };
   if (plan.blocked.length && !cmd.force) {
     const b = plan.blocked[0];
     throw new Error(shortName(pm.get(b.pid)!) + ' δεν βγαίνει έξοδο ' + dm(b.date) + ': ' + b.reason);
@@ -64,7 +65,7 @@ export function handleDeclare(s: AppState, c: CommandOf<'declare'>, ctx: Ctx, pm
           (x.fromTime || '') === (tm.fromTime || '') &&
           (x.toTime || '') === (tm.toTime || ''))),
   );
-  const when = open ? 'από ' + dm(cmd.from) + ' χωρίς λήξη' : range(cmd.from, cmd.to);
+  const when = whenText(cmd, open, tm);
   if (twin)
     throw new Error(
       shortName(pm.get(twin.pid)!) +
@@ -240,7 +241,7 @@ export function handleReplaceStatus(s: AppState, c: CommandOf<'replaceStatus'>, 
   const was =
     (st.type === 'PUN' ? 'ποινή (' + punLbl(st.kind || PUN_KINDS[0]) + ')' : statusLbl(st, s.settings.lists)) +
     ' ' +
-    (st.open ? 'από ' + dm(st.from) + ' χωρίς λήξη' : range(st.from, st.to));
+    (st.open ? 'από ' + dm(st.from) + ' χωρίς λήξη' : range(lvStart(st), st.to));
   // leave from a request (Λ9): the link with the request stays, on the new leave
   let state = r.state;
   if (leave && st.req) {

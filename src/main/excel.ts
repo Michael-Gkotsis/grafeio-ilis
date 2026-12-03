@@ -2,17 +2,15 @@
 // Η ανάγνωση των Excel (Δυναμολόγιο, Αρχεία Excel) γίνεται πια με το ελαφρύ xlsx.ts.
 // Χτίζεται ως χωριστό αρχείο και φορτώνεται μόνο όταν χρειαστεί (όριο μνήμης 2 GB, 12 §5).
 import ExcelJS from 'exceljs';
-import { MONTHS, hkDate, nowMin, parseD, today, type ISODate } from '../shared/dates';
+import { MONTHS, hkDate, nowMin, today, type ISODate } from '../shared/dates';
 import { rosterSheets } from '../shared/rosterLists';
 import { W_NUM, weaponSheets } from '../shared/weapons';
 import { cadreSheets } from '../shared/cadre';
-import { norm, collator, upperOrd } from '../shared/text';
+import { upperOrd } from '../shared/text';
 import { fatherTxt, type AppState, type DutyKind } from '../shared/domain';
-import { live, absCode, rankTxt } from '../shared/ranks';
-import { activePeople, cadreSeats, isHol, statusesFrom, dutyMin } from '../shared/rules';
+import { rankTxt } from '../shared/ranks';
 import { colName, fitBook, sheetSafe } from './xlsx';
 import { fileNameOf } from '../shared/fileNames';
-import { dutyCheckCells, type CheckCell } from '../core/duty/dutyCheckCells';
 import {
   DUTY_CODES,
   IMER_ROWS,
@@ -30,142 +28,9 @@ import { widthChars } from './textfit';
 import { ROSTER_W, addSheets, lookOf, newBook, type Made, type MadeSheet } from './excelKit';
 export type { Made } from './excelKit';
 export * from './excelCadre';
+export * from './excelCheck';
 
 const unitRefs = (s: AppState) => s.settings.unit.map((_, i) => 'A' + (i + 1));
-
-// Μηνιαίο πλέγμα «Έλεγχος υπηρεσιών» (δείγμα 03): άτομα × ημέρες με κωδικό θέσης, γκρι ΣΚ/αργίες
-export async function dutyCheck(s: AppState, ym: string): Promise<Made> {
-  const [y, m] = ym.split('-').map(Number);
-  const nd = new Date(y, m, 0).getDate();
-  const days: ISODate[] = Array.from({ length: nd }, (_, i) => ym + '-' + String(i + 1).padStart(2, '0'));
-  // οι υπηρεσίες κάθε ατόμου ανά ημέρα (core/duty/dutyCheckCells.ts)· μονάδα: δύο στο ίδιο κελί «Θ3/Μ2»
-  const { per, own: OWN, unit } = dutyCheckCells(s, days);
-  const codeAt = (pid: number, d: ISODate) =>
-    unit
-      ? per
-          .get(pid)
-          ?.get(d)
-          ?.map((v) => v.code)
-          .join('/')
-      : per.get(pid)?.get(d)?.[0].code;
-  const { F, Z, al, fitWidth, colWidth, FT } = lookOf(s);
-  const wb = new ExcelJS.Workbook();
-  wb.creator = 'Γραφείο Λοχία';
-  // Σταθερή ημερομηνία στις ιδιότητες του αρχείου: με τα ίδια δεδομένα βγαίνει το ίδιο αρχείο, οπότε η αυτόματη
-  // ενημέρωση δεν το ξαναγράφει σε κάθε αλλαγή της εφαρμογής (αλλιώς άλλαζε μόνο το docProps/core.xml)
-  wb.created = wb.modified = new Date(Date.UTC(y, m - 1, 1));
-  const ws = wb.addWorksheet('ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ', {
-    pageSetup: {
-      paperSize: 9,
-      orientation: 'landscape',
-      fitToPage: true,
-      fitToWidth: 1,
-      fitToHeight: 0,
-      margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 },
-    },
-    views: [{ state: 'frozen', xSplit: 4, ySplit: 3 }],
-  });
-  const FIX = ['Α/Α', 'ΒΑΘΜΟΣ', 'ΕΠΩΝΥΜΟ', 'ΟΝΟΜΑ'];
-  const TAIL = ['ΘΑΛ.', 'ΣΥΝ.', 'ΑΡΓ.', 'Θ', 'Μ', 'ΛΥ', ...OWN];
-  const W = FIX.length + nd + TAIL.length;
-  ws.mergeCells(1, 1, 1, W);
-  ws.getCell(1, 1).value = 'ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ ' + norm(MONTHS[m - 1]) + ' ' + y;
-  ws.getCell(1, 1).font = FT.title;
-  ws.getCell(1, 1).alignment = { horizontal: 'center' };
-  const thin = { style: 'thin' as const };
-  const border = { top: thin, left: thin, bottom: thin, right: thin };
-  const gray = { type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb: 'FFD9D9D9' } };
-  const head = ws.getRow(3);
-  [...FIX, ...days.map((d) => String(parseD(d).getDate())), ...TAIL].forEach((t, i) => {
-    const c = head.getCell(i + 1);
-    c.value = t;
-    c.font = FT.head;
-    c.alignment = { ...al, wrapText: true };
-    c.border = border;
-    if (i >= FIX.length && i < FIX.length + nd && isHol(s.settings, days[i - FIX.length])) c.fill = gray;
-  });
-  // στελέχη που έκαναν υπηρεσία τον μήνα (Michael, 26/10): μετά τους στρατιώτες, με βαθμό
-  const people = [
-    ...activePeople(s)
-      .slice()
-      .sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || collator.compare(a.last, b.last)),
-    ...cadreSeats(s).filter((c) => per.has(c.id)),
-  ];
-  people.forEach((p, i) => {
-    const row = ws.getRow(4 + i);
-    const x = per.get(p.id) || new Map<ISODate, CheckCell[]>();
-    let nDuty = 0;
-    let hol = 0;
-    const c: Record<string, number> = {};
-    const o: Record<string, number> = {};
-    const vals: (string | number)[] = [i + 1, upperOrd(rankTxt(p)), upperOrd(p.last), upperOrd(p.first + fatherTxt(p))];
-    for (const d of days) {
-      const v = x.get(d);
-      if (v) {
-        for (const u of v) {
-          nDuty++;
-          if (isHol(s.settings, d)) hol++;
-          c[u.kind] = (c[u.kind] || 0) + 1;
-          if (u.own) o[u.own] = (o[u.own] || 0) + 1;
-        }
-        vals.push(codeAt(p.id, d)!);
-        continue;
-      }
-      // απουσία: μικρός κωδικός του ημερολογίου κωλυομένων (Κ.Α, ΑΝ.ΑΔ, Ε.Υ…) για να φαίνεται γιατί δεν έχει υπηρεσία
-      const st = statusesFrom(live(s), p.id, d, dutyMin(s.settings)).find((t) => absCode(t, s.settings.lists));
-      vals.push(st ? absCode(st, s.settings.lists)! : '');
-    }
-    vals.push(p.room ?? '', nDuty, hol, c.th || '', c.mg || '', c.ly || '', ...OWN.map((n) => o[n] || ''));
-    vals.forEach((v, j) => {
-      const cell = row.getCell(j + 1);
-      cell.value = v;
-      cell.border = border;
-      cell.font = FT.data;
-      cell.alignment = al;
-      if (j >= FIX.length && j < FIX.length + nd) {
-        if (isHol(s.settings, days[j - FIX.length])) cell.fill = gray;
-        if (typeof v === 'string' && v.includes('.'))
-          cell.font = { name: F, size: Math.max(6, Z - 2), italic: true, color: { argb: 'FF666666' } };
-        else if (v) cell.font = { ...FT.data, bold: true };
-      }
-    });
-  });
-  ws.getColumn(1).width = fitWidth(4, [people.length]);
-  [7, 18, 13].forEach((w, j) => {
-    ws.getColumn(j + 2).width = Math.min(
-      30,
-      colWidth(
-        w,
-        FIX[j + 1],
-        people.map((p) => [rankTxt(p), p.last, p.first + fatherTxt(p)][j]),
-      ),
-    );
-  });
-  // ημέρες: όσο θέλει ο μεγαλύτερος κωδικός της στήλης (έντονος), ως 8
-  for (let j = 0; j < nd; j++) {
-    const d = days[j];
-    ws.getColumn(FIX.length + 1 + j).width = fitWidth(
-      3.2,
-      people.map((p) => codeAt(p.id, d)),
-      8,
-      true,
-    );
-  }
-  for (let j = 0; j < TAIL.length; j++)
-    ws.getColumn(FIX.length + nd + 1 + j).width =
-      j < 6 ? fitWidth(4.5, [TAIL[j]], 8, true) : fitWidth(4.5, [TAIL[j]], 14, true);
-  const foot = 5 + people.length;
-  ws.getCell(foot, 1).value =
-    'Θ1α… θαλαμοφύλακας (θέση) · Μ1… μαγειρεία · ΛΥ / ΔΥ · σκέτο γράμμα: χωρίς θέση · γκρι: ΣΚ και αργίες · πλάγια: λόγος απουσίας (Κ.Α άδεια, ΑΝ.ΑΔ αναρρωτική, Ε.Υ, Ε.Α)';
-  ws.getCell(foot, 1).font = { name: F, size: Math.max(7, Z - 2), italic: true };
-  ws.pageSetup.printTitlesRow = '3:3';
-  const data = await fitBook(Buffer.from(await wb.xlsx.writeBuffer()));
-  return {
-    name: fileNameOf(s.settings, 'check', { text: norm(MONTHS[m - 1]) + ' ' + y }),
-    data,
-    marks: [{ sheet: ws.name, key: 'main', head: [], date: [], title: ['A1'], foot, cols: W }],
-  };
-}
 
 // Δυναμολόγιο και καταστάσεις (Michael, 17/10): ένα Excel, ένα φύλλο ανά φίλτρο της οθόνης (Όλοι, Άδειες, Τιμωρημένοι,
 // Πόστα, Εκτός δύναμης, Με δικαίωμα ΔΝ), για μία ημερομηνία. Όλα με κεφαλαία, όπως ό,τι γράφει η εφαρμογή στα Excel.

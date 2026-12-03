@@ -9,9 +9,13 @@ import { autoFill, type AutoFillResult } from '../../../../shared/cadreDuty';
 import { monthLabel } from '../../../../shared/cadrePlan';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
+import type { DutyOnceAsk } from '../../../features/duty-once';
 
-/** @param ym - the shown month (YYYY-MM) */
-export function useDutyFill(ym: string) {
+/**
+ * @param ym - the shown month (YYYY-MM)
+ * @param ask - the «Μετρά για 1» question of the view (who got a 2nd duty on a day)
+ */
+export function useDutyFill(ym: string, ask: DutyOnceAsk['ask']) {
   const { state, run, undoMark } = useStore();
   const toast = useToast();
   const [fill, setFill] = useState<AutoFillResult | null>(null);
@@ -29,7 +33,9 @@ export function useDutyFill(ym: string) {
     const n = f.add.length + sn;
     const text = 'αυτόματη συμπλήρωση ' + monthLabel(ym).toLowerCase() + ' (' + n + ')';
     const left = f.empty.length + (f.seatEmpty?.length || 0);
-    if (await run({ t: 'setCadreDuties', add: f.add, del: [], ...(sn ? { seats: f.seats } : {}), text }, false))
+    const ns = await run({ t: 'setCadreDuties', add: f.add, del: [], ...(sn ? { seats: f.seats } : {}), text }, false);
+    ask(state, ns, [...f.add.map((x) => x.date), ...(f.seats || []).map((x) => x.date)]);
+    if (ns)
       toast({
         text: 'Μπήκαν ' + n + ' υπηρεσίες' + (left ? ', έμειναν ' + left + ' κενές' : ''),
         actions: [undoMark()],
