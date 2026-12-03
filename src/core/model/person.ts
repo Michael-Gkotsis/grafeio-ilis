@@ -73,6 +73,7 @@ export interface Person {
   // «Σε ΕΚΕ» = training for a specialty (Michael 24/11, unit mode only): from–to (a missing `to` = open); the specialty being trained
   // is `eid`; a badge in the list, a filter and columns in Έντυπα; no effect on duties/ΗΚΑΙ/outs; not written into the Δυναμολόγιο Excel
   eke?: { from?: ISODate; to?: ISODate };
+  deleted?: ISODate; // only in AppState.gone: the day of the delete (core/people/personDelete.ts)
   // E-mail, relative's e-mail, blood group (shared/personal.ts): sheet «ΘΑΛΑΜΟΙ» of the strength and «Έντυπα» columns
   email?: string;
   relEmail?: string;

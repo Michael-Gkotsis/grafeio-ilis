@@ -11,9 +11,10 @@ import { rankTxt } from '../../../../shared/ranks';
 import { CadreDialog, DutyPersonDialog, StatusDialog } from '../../../features/cadre-edit';
 import { NotesTab } from '../../../features/note-compose';
 import { PersonalTab } from '../../../features/personal-data';
+import { DeletePersonDialog } from '../../../features/person-delete';
 import { TodayAlert, notesTabLabel } from '../../../entities/note';
-import { Button, Dialog, Sheet, SheetNav, Tabs } from '../../../shared/ui';
-import { deleteMember } from '../model/actions';
+import { Button, Sheet, SheetNav, Tabs } from '../../../shared/ui';
+import { memberDeleted } from '../model/actions';
 import { type CadreSheetModel, type CadreSheetProps, useCadreSheet } from '../model/useCadreSheet';
 import { cadreSheetView } from '../model/view';
 import { absTab } from './AbsTab';
@@ -28,26 +29,14 @@ const CADRE_TABS = [
   { value: 'pers', label: 'Προσωπικά' },
 ];
 
-/** The «Διαγραφή: …;» confirmation. */
+/** The «Διαγραφή…» dialog (features/person-delete): the card closes and a toast offers undo. */
 function deleteDialog(m: CadreSheetModel, c: Cadre, onClose: () => void) {
   return (
-    <Dialog
-      role="alertdialog"
-      title={'Διαγραφή: ' + rankTxt(c) + ' ' + c.last + ';'}
-      description={
-        'Φεύγει από τη λίστα και από την ' +
-        HK() +
-        ", μαζί με τις καταστάσεις του. Αν απλώς έφυγε από τη μονάδα, βάλ' τον «εκτός δύναμης» από τα «Στοιχεία»."
-      }
+    <DeletePersonDialog
+      who={{ cid: c.id }}
+      last={c.last}
       onClose={() => m.setDel(false)}
-      footer={
-        <>
-          <Button variant="outline" data-autofocus="" onClick={() => m.setDel(false)}>
-            Άκυρο
-          </Button>
-          <Button onClick={() => deleteMember(m, c, onClose)}>Διαγραφή</Button>
-        </>
-      }
+      onDone={() => memberDeleted(m, c, onClose)}
     />
   );
 }

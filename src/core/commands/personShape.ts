@@ -19,6 +19,7 @@ import { itemKey, itemName, listRows, rankTxt, withOrigin } from '../people/rank
 import type { ListId, UserLists } from '../model/lists';
 import type { NewPerson } from './types';
 import { personKey } from '../people/personKey';
+import { nextPersonId } from '../people/personDelete';
 
 /**
  * A new rank, origin or Ο/Σ typed by hand in the soldier form stays in the Lists (Settings › Lists), so that it is
@@ -111,7 +112,7 @@ export const twinText = (twin: Person, asm: string) =>
  * @param today the date of entry (unit mode) may be old, but not more than a year ahead of `today`
  */
 export function makePerson(s: AppState, x: NewPerson, today?: ISODate): Person {
-  const p = shapePerson(x, s.people.reduce((a, y) => Math.max(a, y.id), 0) + 1, s.settings.lists);
+  const p = shapePerson(x, nextPersonId(s), s.settings.lists);
   if (!p.last || !p.first) throw new Error('Γράψε επώνυμο και όνομα');
   if (p.inOn && (!/^\d{4}-\d{2}-\d{2}$/.test(p.inOn) || (today && p.inOn > addDays(today, 366))))
     throw new Error('Η ημερομηνία εισαγωγής δεν μπορεί να είναι πάνω από ένα χρόνο μπροστά');

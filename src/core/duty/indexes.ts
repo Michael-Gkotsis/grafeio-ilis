@@ -134,8 +134,12 @@ export const cadreSeat = (c: Cadre, id: number = c.pid!): Person => ({
 export const cadreOf = (s: Pick<AppState, 'cadreList'>, pid: number): Cadre | undefined =>
   pid <= PROV ? (s.cadreList || [])[PROV - pid] : pid < 0 ? (s.cadreList || []).find((c) => c.pid === pid) : undefined;
 
-/** The next free seat number of a cadre member (negative, never given again). */
-export const nextCadrePid = (cl: Cadre[]): number => Math.min(0, ...cl.map((y) => y.pid ?? 0)) - 1;
+/**
+ * The next free seat number of a cadre member (negative, never given again).
+ * @param gone the deleted people (core/people/personDelete.ts): their numbers are never given again either
+ */
+export const nextCadrePid = (cl: Cadre[], gone?: Person[]): number =>
+  Math.min(0, ...cl.map((y) => y.pid ?? 0), ...(gone || []).map((y) => y.id)) - 1;
 
 const seatsIdx = new WeakMap<Cadre[], Person[]>();
 
@@ -182,18 +186,23 @@ export function pickPeople(s: Pick<AppState, 'people' | 'cadreList'>): Person[] 
   return v;
 }
 
-const seatMapIdx = new WeakMap<Person[], { cl: Cadre[]; m: Map<number, Person> }>();
+const seatMapIdx = new WeakMap<Person[], { cl: Cadre[]; gone: Person[] | undefined; m: Map<number, Person> }>();
 
-/** Who is in a seat: a soldier, or a cadre member (negative number). */
-export function seatMap(s: Pick<AppState, 'people' | 'cadreList'>): Map<number, Person> {
+/**
+ * Who is in a seat: a soldier, or a cadre member (negative number). Also the deleted people (`gone`), for the names
+ * in their old duties.
+ */
+export function seatMap(s: Pick<AppState, 'people' | 'cadreList' | 'gone'>): Map<number, Person> {
   const pm = personMap(s.people);
   const cl = s.cadreList || [];
-  if (!cl.some((c) => c.pid != null)) return pm;
+  const gone = s.gone?.length ? s.gone : undefined;
+  if (!gone && !cl.some((c) => c.pid != null)) return pm;
   const c = seatMapIdx.get(s.people);
-  if (c && c.cl === cl) return c.m;
+  if (c && c.cl === cl && c.gone === gone) return c.m;
   const m = new Map(pm);
   for (const p of cadreSeats(s)) m.set(p.id, p);
-  seatMapIdx.set(s.people, { cl, m });
+  for (const p of gone || []) if (!m.has(p.id)) m.set(p.id, p);
+  seatMapIdx.set(s.people, { cl, gone, m });
   return m;
 }
 
