@@ -73,6 +73,9 @@ export interface PostDef {
   // the data for the past days. An inactive Λ/Υ or Δ/Υ = hidden without gone.
   gone?: ISODate;
   code?: string;
+  // unarmed (main #431): a seat of an armed duty that works like a seat of an unarmed one (Σ.Ι., ΕΑ, ΕΟ enter, no
+  // weapon); only when the duty is armed, otherwise ignored
+  unarmed?: boolean;
 }
 /**
  * A block of posts (one duty). armWeapon (Michael, 24/10): in armed duties, «own» (default, no field) = each person

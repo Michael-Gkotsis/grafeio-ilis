@@ -15,7 +15,7 @@ import { isHol } from './holidays';
 import { personMap } from './indexes';
 import { dutyBlock, lastResort, statusWarn } from './leaveHours';
 import { postBy } from './posts';
-import { isUnarmed, strictKeys, strictTier } from './strictUnarmed';
+import { isUnarmed, skBar, strictKeys, strictTier } from './strictUnarmed';
 import { capBlock } from './whoDoes';
 import type { Post } from '../model/duty';
 import type { Person } from '../model/person';
@@ -60,7 +60,7 @@ export function repair(
         !capBlock(s, date, pid, x) &&
         !seatlessOn(s, date, pid) &&
         !ruleBlock(s, date, pid, idx, x.k) &&
-        !(strict && x.kind === 'sk' && isUnarmed(s, date, pid));
+        !(strict && skBar(x) && isUnarmed(s, date, pid));
       okMemo.set(key, v);
     }
     return v;
@@ -167,7 +167,7 @@ export function fillAfterHoliday(
           !busy.has(p.id) &&
           !fixed.has(p.id) &&
           !(x.kind === 'ly' && p.post) &&
-          !(strict && x.kind === 'sk' && isUnarmed(s, date, p.id)),
+          !(strict && skBar(x) && isUnarmed(s, date, p.id)),
       )
       .filter(
         (p) =>
@@ -218,7 +218,7 @@ export function strictTopUp(
     if (
       !pid ||
       !mine.has(x.k) ||
-      x.kind === 'sk' ||
+      skBar(x) ||
       x.kind === 'ly' ||
       strictTier(x, ks) > ks.length ||
       isUnarmed(s, date, pid)
@@ -290,7 +290,7 @@ export function balanceNums(
           (!guardUnavailable(w, date, pid, x.k, idx) &&
             !lastResort(live(s), date, pid, x, lists) &&
             !statusWarn(s, date, pid) &&
-            !(strict && x.kind === 'sk' && isUnarmed(s, date, pid))),
+            !(strict && skBar(x) && isUnarmed(s, date, pid))),
       ),
     );
     const cost = xs.map((x, i) =>
@@ -357,7 +357,7 @@ export function secondPass(
           today.has(p.id) &&
           !fixed.has(p.id) &&
           !(x.kind === 'ly' && p.post) &&
-          !(strict && x.kind === 'sk' && isUnarmed(s, date, p.id)) &&
+          !(strict && skBar(x) && isUnarmed(s, date, p.id)) &&
           !guardUnavailable(w, date, p.id, x.k, idx) &&
           !lastResort(live(s), date, p.id, x, s.settings.lists) &&
           !statusWarn(s, date, p.id),
