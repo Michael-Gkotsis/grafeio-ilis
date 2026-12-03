@@ -28,6 +28,7 @@ import { apply } from '../core/commands';
 import { listProfileFrom, outsView, svcView, type ListForm, type ListModel, type ListReq, type ListTryRes } from '../core/excel-in/listMap';
 import { xlsxBuffer } from './tplAdapt';
 import { restructureSvc, type AddSvc } from './formEdit';
+import { fitBlocks } from './tplFit';
 
 export interface ListsOut { data: Buffer; warnings: string[]; sheet: string; report: ListsReport }
 export interface ListsReport { written: number; refused: { ref: string; reason: string }[]; unplaced: string[]; cleared: number; rooms: RoomPlan[]; placed: number; lines: { label: string; text: string }[] }
@@ -100,6 +101,8 @@ function addsOf(lst: ListProfile, det: SvcSheet, targets: SvcTarget[], warnings:
 async function shapeSvc(tpl: Buffer, sh: SheetModel, det: SvcSheet, lst: ListProfile, targets: SvcTarget[], ours: Record<string, string>, lex: ReturnType<typeof buildLexicon>, warnings: string[], s: AppState, d: ISODate, hidden: string[] = []): Promise<Shaped | null> {
   const remove = [...new Set([...Object.entries(lst.show || {}).filter(([, v]) => v === 'remove').map(([k]) => k), ...hidden])].filter(k => det.blocks.some(b => svcKeyOf(b) === k));
   const add = addsOf(lst, det, targets, warnings, s, d);
+  // the rows follow the app (only when the user turned it on in «Αντιστοίχιση»): a block with other Numbers × People than the duty is replaced by a block with the shape of the duty
+  if (lst.fit === true) fitBlocks(sh, det, lst, targets, s, remove, add, warnings);
   if (!remove.length && !add.length) return null;
   const r = await restructureSvc(tpl, sh, det, { remove, add }, x => svcDetect(x, lst, lex));
   if (!r.ok) { warnings.push(...r.warnings); return null; }
@@ -132,13 +135,13 @@ export async function listsFill(tpl: Buffer, s: AppState, d: ISODate, o: FillIn)
     // structure: blocks that are no longer on the form go out, duties that are missing come in (in the copy that comes out); the rows after that are other rows
     // an inactive service without «Να μένει στο έντυπο»: its block leaves here too (computed each time, not written in the profile)
     const hidden = lstE ? hiddenBlockKeys(s, det, lstE, targets) : [];
-    if (lstE && (lstE.add?.length || hidden.length || Object.values(lstE.show || {}).includes('remove'))) {
+    if (lstE && (lstE.fit === true || lstE.add?.length || hidden.length || Object.values(lstE.show || {}).includes('remove'))) {
       const sp = await shapeSvc(tpl, hit.sh, det, lstE, targets, ours, lex, warnings, s, d, hidden);
       if (sp) { tplE = sp.tpl; sheets = sp.sheets; hit = { p: hit.p, sh: sp.sh, det: sp.det }; det = sp.det; lstE = sp.lst; ours = sp.ours; }
     }
     // what each block is: the choices of the user, else only what is sure (a Πρόταση or unknown block is not written); «shows but is not filled» = off
     const ms: SvcMatch[] = matchSvc(det, targets, lstE).map(m => (lstE?.show?.[m.labelKey] ? { ...m, value: '', sure: 'ignored' as const } : m.sure === 'sure' || m.sure === 'mine' ? m : { ...m, value: '' }));
-    const sp: SvcPlan = planSvc(hit.sh, det, ms, targets, s, d, posts, ours, lex, lstE?.name);
+    const sp: SvcPlan = planSvc(hit.sh, det, ms, targets, s, d, posts, ours, lex, lstE?.name, lstE?.fit === true);
     plan.push(...sp.writes); placed = sp.placed.length; cleared = sp.cleared; unplaced.push(...sp.unplaced.map(x => x.label + ': ' + x.who));
     warnings.push(...sp.warnings);
     for (const x of sp.placed) { const p = seatMap(s).get(x.pid); const b = det.blocks.find(bl => bl.rows.some(rw => rw.r === x.r)); if (p) lines.push({ label: x.block || b?.label || '', text: [rankTxt(p), fullName(p)].join(' ') }); }
@@ -188,6 +191,7 @@ export async function listModelOf(file: string, s: AppState, form: ListForm, wan
     subs: [...new Set(activePeople(s).map(p => (p.sub || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'el'))
   };
   if (own?.name) model.name = own.name;
+  if (own?.fit === true) model.fit = true;
   if (sh && d) model.headTexts = headTexts(sh, headRowsOf(sh, kind));
   if (d && kind === 'services') model.svc = svcView(d as SvcSheet, svcTargets(s, postsOf(s.settings)), own);
   if (d && kind === 'outs') model.outs = outsView(d as OutsSheet);
@@ -199,7 +203,7 @@ export function draftState(s: AppState, form: ListForm, sheet: string, req: List
   const prev = pickProfile(s, kind)[0] ?? null;
   const ctx = { today: '2000-01-01', newId: () => 'x' };
   const cols = Object.fromEntries(Object.entries(req.cols).filter(([_k, v]) => typeof v === 'number' && v >= 0));
-  const prof = listProfileFrom(kind, { prev, sheet, posts: req.posts, cols, show: req.show, add: req.add, name: req.name, heads: req.heads });
+  const prof = listProfileFrom(kind, { prev, sheet, posts: req.posts, cols, show: req.show, add: req.add, name: req.name, heads: req.heads, fit: req.fit });
   let st = apply(s, { t: 'adaptTpl', profile: prof, create: req.creates.map(c => ({ k: 'service' as const, name: c.name })), text: 'δοκιμή' }, ctx).state;
   const on = req.rooms.filter(r => r.on);
   if (on.length) st = apply(st, { t: 'adaptTpl', profile: listProfileFrom('rooms', { prev: pickProfile(st, 'rooms')[0] ?? null, sheet: on[0].sheet, rooms: on }), text: 'δοκιμή' }, ctx).state;

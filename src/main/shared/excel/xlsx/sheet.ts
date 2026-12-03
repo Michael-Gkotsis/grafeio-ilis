@@ -607,11 +607,11 @@ export class Sheet {
   // Deletes row at (from 1) and moves everything below up by one. References to the deleted row now point at the row
   // above, so the end of a range shrinks (COUNTIF(I4:I159) → I4:I158). To remove again a row that the app had added
   // (undo); not on a sheet with an Excel table (false: not deleted).
-  deleteRow(at: number, wb: SheetHost): boolean {
-    // tables, drawings, comments: only emptying
-    if (/<tableParts\b|<drawing\b|<legacyDrawing\b/.test(this.tail)) return false;
-    const after = at - 1,
-      n = -1;
+  deleteRow(at: number, wb: SheetHost, pics = false): boolean {
+    // tables, comments: only emptying; pics: pictures stay (the unit's logo), those below the row move up with it
+    if (/<tableParts\b|<legacyDrawing\b/.test(this.tail) || (!pics && /<drawing\b/.test(this.tail))) return false;
+    if (pics && /<drawing\b/.test(this.tail)) wb.shiftTables(this, at, -1);
+    const after = at - 1, n = -1;
     this.rows = this.rows.filter((r) => r.r !== at);
     for (const row of this.rows) {
       const moved = row.r > at;
