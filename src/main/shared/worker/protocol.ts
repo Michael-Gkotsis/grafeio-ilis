@@ -24,6 +24,7 @@ import type { readBook, valuesHash, writeGroup } from '../../sources';
 import type { fillReport, placeSheets, previewReport, previewTemplate } from '../../reports';
 import type { zipHash } from '../../ziphash';
 import type { modelOfFile, tryFill } from '../../tplAdapt';
+import type { listModelOf, listTry } from '../../tplLists';
 
 /** Drops the app state (the 2nd parameter of an engine): `[tpl, state, ...rest]` becomes `[tpl, ...rest]`. */
 type DropState<A extends unknown[]> = A extends [infer First, AppState, ...infer Rest] ? [First, ...Rest] : never;
@@ -72,6 +73,10 @@ export interface WorkerFns {
   tplModel: (file: string, d: ISODate, sheet?: string) => Promise<Awaited<ReturnType<typeof modelOfFile>>['model']>;
   /** The trial fill of the mapping screen on an .xlsx file: `[file, d, req]`. */
   tplTry: (file: string, d: ISODate, req: Parameters<typeof tryFill>[4]) => ReturnType<typeof tryFill>;
+  /** The model of the list mapping of another unit (the file path as it is: `listModelOf` converts an .xls): `[file, form, sheet?]`. */
+  listModel: (file: string, form: 'froura' | 'outs', sheet?: string) => Promise<Awaited<ReturnType<typeof listModelOf>>['model']>;
+  /** The trial fill of the list mapping: `[file, form, d, req]`. */
+  listTry: (file: string, form: 'froura' | 'outs', d: ISODate, req: Parameters<typeof listTry>[6]) => ReturnType<typeof listTry>;
   /** `ym` is `YYYY-MM`. Runs `excel.dutyCheck(state, ym)`; ExcelJS is loaded in the worker on first use only. */
   dutyCheck: (ym: Parameters<typeof dutyCheck>[1]) => ReturnType<typeof dutyCheck>;
 }
