@@ -1381,12 +1381,12 @@ tbody .mg-tail{background:var(--card)}
 .mg-c.mg-leave,.mg-sw.mg-leave{background:var(--dn-bg);color:var(--dn)}
 .mg-c.mg-apal,.mg-sw.mg-apal{background:var(--grid-apal);color:var(--warn)}
 .mg-c.mg-other,.mg-sw.mg-other{background:var(--secondary);color:var(--secondary-fg)}
-/* Στρατιώτες › «Ημερολόγιο μήνα» (main #434): here, next to the plan colours, so a duty on a weekend or holiday keeps its colour over .is-we/.is-hol (same layer) */
-.mg-c.mg-duty,.mg-sw.mg-duty{background:var(--ok-bg);color:var(--ok)}
-.mg-c.mg-abs,.mg-sw.mg-abs{background:var(--info-bg);color:var(--info)}
-.mg-c.mg-out,.mg-sw.mg-out{background:var(--warn-bg);color:var(--warn)}
-.mg-c.mg-skip,.mg-sw.mg-skip{background-image:repeating-linear-gradient(45deg,transparent 0 3px,var(--border) 3px 5px)}
-.mg-c.mg-mv,.mg-sw.mg-mv{box-shadow:inset 0 -3px 0 var(--dn)}
+/* Στρατιώτες › «Ημερολόγιο μήνα» (main #434): here, next to the plan colours, so a duty on a weekend or holiday keeps its colour over .is-we/.is-hol (same layer); [data-month-cal] keeps the cadre duty colours (.mg-duty below) as they are */
+[data-month-cal] .mg-c.mg-duty,[data-month-cal] .mg-sw.mg-duty{background:var(--ok-bg);color:var(--ok)}
+[data-month-cal] .mg-c.mg-abs,[data-month-cal] .mg-sw.mg-abs{background:var(--info-bg);color:var(--info)}
+[data-month-cal] .mg-c.mg-out,[data-month-cal] .mg-sw.mg-out{background:var(--warn-bg);color:var(--warn)}
+[data-month-cal] .mg-c.mg-skip,[data-month-cal] .mg-sw.mg-skip{background-image:repeating-linear-gradient(45deg,transparent 0 3px,var(--border) 3px 5px)}
+[data-month-cal] .mg-c.mg-mv,[data-month-cal] .mg-sw.mg-mv{box-shadow:inset 0 -3px 0 var(--dn)}
 .mg-x{font-style:normal;color:var(--bad);font-weight:800}
 .mg-c .mg-x{position:absolute;right:1px;top:-1px;font-size:10px}
 .mg-c:not(.mg-ka):not(.mg-amd):not(.mg-leave):not(.mg-apal):not(.mg-other) .mg-x{position:static;font-size:11px}
