@@ -122,6 +122,8 @@ describe('the host table', () => {
     readBook: true,
     tplModel: true,
     tplTry: true,
+    listModel: true,
+    listTry: true,
     writeGroup: true,
     dutyCheck: true,
   };
