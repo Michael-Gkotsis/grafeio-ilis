@@ -90,6 +90,7 @@ export function useListMap(
     skipSvc: ed.skipSvc,
     setCol: ed.setCol,
     setName: ed.setName,
+    setFit: ed.setFit,
     setRoom: ed.setRoom,
     save,
     pickSheet,
