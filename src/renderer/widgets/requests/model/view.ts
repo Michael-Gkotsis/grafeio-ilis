@@ -8,6 +8,7 @@ import { byName } from '../../../../shared/hkaiText';
 import { reqText } from '../../../../shared/commands';
 import type { LeaveAsk, Person, PersonRequest } from '../../../../shared/domain';
 import { normTime } from '../../../../shared/hours';
+import { daysBetween } from '../../../../shared/dates';
 import { rkShort } from '../../../entities/person';
 
 /** The kind of leave that is written as an honorary leave (`type: 'HON'`), not as a kind of `LEAVE`. */
@@ -43,20 +44,27 @@ export interface RequestForm {
   fromTime: string;
   toTime: string;
   dest: string;
+  /** Early departure (Michael 28/11): the tick, its day (ISODate or '') and its time; `from` is the official day. */
+  pre: boolean;
+  preDate: string;
+  preTime: string;
 }
 
 /** The leave of the form as the command wants it: optional times are written only when valid. */
 export function leaveOf(f: RequestForm): LeaveAsk | undefined {
-  const ft = normTime(f.fromTime);
+  // with an early departure the leave is asked from its day and time, and `leaveFrom` is the official day
+  const preOn = f.isLeave && f.pre && !!f.preDate && f.preDate < f.from;
+  const ft = normTime(f.pre && f.isLeave ? f.preTime : f.fromTime);
   const tt = normTime(f.toTime);
   const tms = { ...(ft ? { fromTime: ft } : {}), ...(tt ? { toTime: tt } : {}) };
   return f.isLeave
     ? {
         type: f.kind === HON ? 'HON' : 'LEAVE',
         ...(f.kind === HON ? {} : { kind: f.kind }),
-        from: f.from,
+        from: preOn ? f.preDate : f.from,
         to: f.to,
         ...tms,
+        ...(preOn ? { leaveFrom: f.from } : {}),
         ...(f.dest.trim() ? { dest: f.dest.trim() } : {}),
       }
     : undefined;
@@ -65,15 +73,18 @@ export function leaveOf(f: RequestForm): LeaveAsk | undefined {
 /** Is the form complete, and if not, what is missing (shown next to the disabled «Αποθήκευση»). */
 export function formCheck(f: RequestForm, p: Person | undefined): { ok: boolean; miss: string } {
   const text = reqText(f.text);
-  const ft = normTime(f.fromTime);
+  const ft = normTime(f.pre && f.isLeave ? f.preTime : f.fromTime);
   const tt = normTime(f.toTime);
-  const ok = !!p && (f.isLeave || !!text) && (!f.isLeave || (ft != null && tt != null));
+  const preBad = f.isLeave && f.pre && (!f.preDate || f.preDate >= f.from || daysBetween(f.preDate, f.from) - 1 > 3);
+  const ok = !!p && (f.isLeave || !!text) && (!f.isLeave || (ft != null && tt != null && !preBad));
   const miss = ok
     ? ''
     : !p
       ? 'Λείπει: Στρατιώτης'
       : !f.isLeave
         ? 'Λείπει: Τι αιτείται'
-        : 'Μια ώρα δεν είναι σωστή (π.χ. 14:00)';
+        : preBad
+          ? 'Η προαναχώρηση πρέπει να είναι ως 3 μέρες πριν από την πρώτη μέρα'
+          : 'Μια ώρα δεν είναι σωστή (π.χ. 14:00)';
   return { ok, miss };
 }

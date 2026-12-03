@@ -9,6 +9,7 @@ export { WeekTable, type WeekTableProps } from './ui/WeekTable';
 export { WEEK_ORDER, weekDraft, weekIssue, type WeekDraft } from './model/weekRules';
 export {
   checkKinds,
+  colsPatch,
   checkLayout,
   checkRows,
   idleDays,

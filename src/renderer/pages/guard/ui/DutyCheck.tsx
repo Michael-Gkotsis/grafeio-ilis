@@ -4,7 +4,7 @@
 //   of the widget does).
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); parts are plain functions
 //   called as `{part(c)}` so the render count is the one the tab always had.
-// Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts.
+// Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts, test/elegxos-plegma-kodikoi.test.ts.
 import { dm, MONTHS } from '../../../../shared/dates';
 import { isHol, type DutyStat } from '../../../../shared/rules';
 import { fileNameOf } from '../../../../shared/fileNames';
@@ -12,8 +12,8 @@ import { norm } from '../../../../shared/text';
 import { RkName, rkFull } from '../../../entities/person';
 import { ExcelSheet } from '../../../widgets/excel-preview';
 import { ExportButton } from '../../../widgets/export';
-import { ActiveFilter, Badge, Card, MonthField, Segmented, VirtualList, type ValueEvent } from '../../../shared/ui';
-import { checkLayout, kindLabel, monLbl, type CheckRow } from '../model/checkView';
+import { ActiveFilter, Badge, Button, Card, MonthField, Segmented, VirtualList, type ValueEvent } from '../../../shared/ui';
+import { checkLayout, handCell, kindLabel, monLbl, type CheckRow } from '../model/checkView';
 import { LIM_TIP } from '../model/limit';
 import { useDutyCheck, type DutyCheckModel } from '../model/useDutyCheck';
 import type { DutyMonth } from '../model/useDutyMonth';
@@ -26,13 +26,15 @@ export interface DutyCheckProps {
   onOpen: (pid: number) => void;
   /** The month state of the screen. */
   m: DutyMonth;
+  /** Opens «Υπηρεσίες του μήνα με το χέρι» (main #420). */
+  onHand: () => void;
 }
 
 type Check = DutyCheckModel & { m: DutyMonth; mon: string };
 
 const GRID_NOTE =
   'Γκρι στήλες: ΣΚ και αργίες, από το ημερολόγιο. Θ θαλαμοφύλακας · Μ μαγειρεία · ΛΥ Λ/Υ-Δ/Υ. ' +
-  'Στο Excel γράφεται και ο λόγος απουσίας.';
+  'Πλάγια γκρι: ο λόγος απουσίας (Κ.Α, ΑΝ.ΑΔ, Ε.Υ…), όπως στο Excel.';
 
 // Header button that sorts by its column (click again: reversed).
 function sortHead(c: Check, k: string, l: string, tip?: string) {
@@ -49,6 +51,40 @@ function sortHead(c: Check, k: string, l: string, tip?: string) {
       {l}
       {sk?.k === k ? (sk.dir > 0 ? ' ▲' : ' ▼') : ''}
     </button>
+  );
+}
+
+// The duty column options (main #426, Michael 1/12): for the list, the grid and the Excel; kept in the settings.
+function colsTools(c: Check) {
+  const { cols, setCols, view } = c;
+  return (
+    <div className="toolbar chk-cols">
+      <label
+        className="strict-sw"
+        data-tip="Κρύψε τη στήλη υπηρεσίας που δεν έχει καμία υπηρεσία στον μήνα που βλέπεις («Όλοι οι μήνες»: καμία ποτέ)"
+      >
+        <input
+          type="checkbox"
+          className="ui-check"
+          checked={cols.onlyUsed}
+          onChange={(e) => setCols({ onlyUsed: e.target.checked || undefined })}
+        />
+        Μόνο όσες έχουν υπηρεσίες τον μήνα
+      </label>
+      <span className="chk-cols__lbl">Έντυπο:</span>
+      <Segmented
+        value={cols.forms || (view === 'grid' ? '' : 'active')}
+        onChange={(v: string) => setCols({ forms: v })}
+        items={[
+          { value: 'active', label: 'Αυτό που ισχύει', tip: 'Στήλες μόνο των υπηρεσιών του εντύπου που ισχύει τώρα' },
+          {
+            value: 'all',
+            label: 'Όλα τα έντυπα',
+            tip: 'Στήλες των υπηρεσιών όλων των εντύπων (ΣΒΕΝ, ΣΠΕΝ, δικά σου). Ισχύει και για το Excel',
+          },
+        ]}
+      />
+    </div>
   );
 }
 
@@ -133,11 +169,19 @@ function checkRow(c: Check, cols: string, limOn: boolean, onOpen: DutyCheckProps
       <span data-tip={rkFull(r.p)}>
         <RkName p={r.p} />
       </span>
-      {kinds.map((k) => (
-        <span key={k} className="num">
-          {(r.d as DutyStat).byKind[k] || '·'}
-        </span>
-      ))}
+      {kinds.map((k) => {
+        const hc = handCell(r.d as DutyStat, k);
+        return (
+          <span key={k} className="num">
+            {hc.dated ?? '·'}
+            {hc.hand > 0 && (
+              <span className="hand-x" data-tip="Γραμμένες με το χέρι (χωρίς ημερομηνία)">
+                +{hc.hand}✎
+              </span>
+            )}
+          </span>
+        );
+      })}
       <span className="num tot">{r.d.total}</span>
       <span className="num hol">{r.d.hol}</span>
       <span className="num last">
@@ -190,7 +234,7 @@ function checkList(c: Check, onOpen: DutyCheckProps['onOpen']) {
 }
 
 /** The tab: a card with the list/grid switch, the table or the sheet and the note. */
-export function DutyCheck({ onOpen, m }: DutyCheckProps) {
+export function DutyCheck({ onOpen, m, onHand }: DutyCheckProps) {
   const model = useDutyCheck(m);
   const { view, setView, grid, ym, allM, state } = model;
   const mon = MONTHS[+ym.slice(5) - 1];
@@ -199,15 +243,27 @@ export function DutyCheck({ onOpen, m }: DutyCheckProps) {
     <Card
       title="Έλεγχος υπηρεσιών"
       actions={
-        <Badge
+        <>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={onHand}
+            data-tip="Γράψε πόσες υπηρεσίες έκανε ο καθένας τον μήνα που βλέπεις, ανά υπηρεσία"
+            data-tip-side="left"
+          >
+            ✎ Γράψε με το χέρι…
+          </Button>
+          <Badge
           tone="ok"
           data-tip="Βγαίνει από το ημερολόγιο υπηρεσιών (ποιος, ποια μέρα, ποια θέση) (Κ-03)"
           data-tip-side="left"
         >
           Ενημερώνεται αυτόματα
-        </Badge>
+          </Badge>
+        </>
       }
     >
+      {colsTools(c)}
       <div className="toolbar">
         <Segmented
           value={view}
@@ -232,7 +288,9 @@ export function DutyCheck({ onOpen, m }: DutyCheckProps) {
       )}
       <p className="note" style={{ margin: '8px 0 0' }}>
         {view === 'list' && !allM ? monLbl(ym) + ': μετρούν μόνο οι υπηρεσίες του μήνα, χωρίς τις προηγούμενες. ' : ''}
-        Κάθε υπηρεσία κρατιέται με την ημερομηνία της (★ = ΣΚ ή αργία). Πάτα σε άτομο για όλο το ημερολόγιο.
+        Κάθε υπηρεσία κρατιέται με την ημερομηνία της (★ = ΣΚ ή αργία).{' '}
+        {view === 'list' && model.rows.some((r) => r.d.hand) ? '✎ = γραμμένες με το χέρι (χωρίς ημερομηνία). ' : ''}
+        Πάτα σε άτομο για όλο το ημερολόγιο.
       </p>
     </Card>
   );

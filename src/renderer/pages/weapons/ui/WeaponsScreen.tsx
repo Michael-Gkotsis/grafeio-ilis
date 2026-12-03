@@ -21,6 +21,7 @@ import { RegistryView } from './registry/RegistryView';
 import { bulkBar, filtersBar, reasonStrip } from './WeaponFilters';
 import { weaponTable } from './WeaponTable';
 import { pickBar, weaponToolbar } from './WeaponToolbar';
+import { shownTabs } from '../../../shared/lib/shown';
 
 /** The «Οπλισμός» page. */
 export function WeaponsScreen() {
@@ -31,12 +32,12 @@ export function WeaponsScreen() {
     <Tabs
       value={tab}
       onChange={(v: string) => nav.set({ wtab: v })}
-      items={[
+      items={shownTabs(s.state.settings, 'weapons', [
         { value: 'weapons', label: 'Όπλα ανά άτομο (' + (armedN + secN) + ')' },
         { value: 'moves', label: 'Κινήσεις' + (outN ? ' · εκτός ' + outN : '') },
         { value: 'mitroo', label: 'Μητρώο όπλων' },
         { value: 'yliko', label: 'Υλικό' },
-      ]}
+      ])}
     />
   );
   // Μητρώο όπλων και Υλικό: their own one-line head, with the tabs inside (ui/registry/)

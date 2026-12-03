@@ -60,7 +60,7 @@ export interface ImerRow {
 export const IMER_ROWS: ImerRow[] = [
   { key: 'Κ.Α', label: 'Κανονική άδεια', def: 'Κ.Α', count: 'A', from: 'Άδειες', edit: true },
   { key: 'ΑΝ.ΑΔ', label: 'Αναρρωτική άδεια', def: 'ΑΝ.ΑΔ', count: 'A', from: 'Άδειες', edit: true },
-  { key: PRE_CODE, label: 'Προαναχώρηση', def: PRE_CODE, count: 'P', from: 'Άδειες', edit: true },
+  { key: PRE_CODE, label: 'Προαναχώρηση', def: PRE_CODE, count: 'A', from: 'Άδειες', edit: true },
   { key: 'ΝΟΣ', label: 'Νοσοκομείο', def: 'ΝΟΣ', count: 'A', from: 'Ιατρικά', edit: true },
   { key: 'Ε.Υ', label: 'Ελεύθερος υπηρεσίας', def: 'Ε.Υ', count: 'P', from: 'Ιατρικά', edit: true },
   { key: 'Ε.Α', label: 'Ελεύθερος ασκήσεων', def: 'Ε.Α', count: 'P', from: 'Ιατρικά', edit: true },

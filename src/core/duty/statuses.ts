@@ -68,7 +68,13 @@ export function statusesOn(statuses: Status[], pid: number, date: ISODate): Stat
   if (!r) {
     r = statusesOf(statuses, pid).filter((s) => !s.pending && coversDay(s, date));
     r = r.length
-      ? r.sort((a, b) => Number(!!TYPES[b.type].away) - Number(!!TYPES[a.type].away) || ORDER(a.type) - ORDER(b.type))
+      ? r.sort(
+          // `top` (leave overlap, Michael 28/11): among two absences the user's choice shows first
+          (a, b) =>
+            Number(!!TYPES[b.type].away) - Number(!!TYPES[a.type].away) ||
+            (b.top || 0) - (a.top || 0) ||
+            ORDER(a.type) - ORDER(b.type),
+        )
       : NONE;
     byPid.set(pid, r);
   }

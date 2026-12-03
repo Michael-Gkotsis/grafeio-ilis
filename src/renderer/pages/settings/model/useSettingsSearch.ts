@@ -5,7 +5,8 @@
 // Covering test: test/screens-settings-guide.test.ts (render), test/settings-index.test.ts (the search itself).
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { requestLeave } from '../../../shared/lib/pending';
-import { useNav } from '../../../shared/model';
+import { useNav, useStore } from '../../../shared/model';
+import { isShown, settingShown } from '../../../shared/lib/shown';
 import { isTabWhere, searchSettings, wordsOf, type SettingEntry } from './settingsIndex';
 
 /** What the search box needs: values and handlers. */
@@ -31,11 +32,19 @@ export interface SettingsSearch {
  */
 export function useSettingsSearch(section: string, dsub: string | undefined): SettingsSearch {
   const nav = useNav();
+  const { settings } = useStore().state;
   const [q, setQuery] = useState('');
   const [pick, setPick] = useState(0);
   const bodyRef = useRef<HTMLDivElement>(null);
   const scroll = useRef(false);
-  const results = useMemo(() => searchSettings(q), [q]);
+  // a result in a hidden screen or section (Ρυθμίσεις › Οθόνες και καρτέλες) is left out (main #421)
+  const results = useMemo(
+    () =>
+      searchSettings(q).filter(({ where }) =>
+        isTabWhere(where) ? settingShown(settings, where.tab) : isShown(settings, where.view, where.params?.ptab),
+      ),
+    [q, settings],
+  );
   const setQ = (next: string) => {
     setQuery(next);
     setPick(0);

@@ -4,15 +4,16 @@
 // Does NOT: use hooks, change state, plan the change (the dialog memoises `planStatusChanges`) or draw anything.
 // Owner layer: renderer/features/declare-status. Why: moved verbatim from DeclareStatusDialog's body.
 // Covering test: test/status-fix.test.ts, test/screens-dialogs-forms.test.ts.
-import type { StatusCmd } from '../../../../core/duty/planChange';
+import type { StatusCmd, StatusPlan } from '../../../../core/duty/planChange';
 import type { ISODate } from '../../../../shared/dates';
-import { daysBetween } from '../../../../shared/dates';
+import { daysBetween, dm } from '../../../../shared/dates';
 import { TYPES, type TypeKey } from '../../../../shared/domain';
 import { hasTimes, normTime } from '../../../../shared/hours';
 import { medNote } from '../../../../shared/ranks';
 import { deprivationEnd, isDeprivation, overMax } from '../../../../shared/punish';
 import { canOpen } from '../../../../shared/rules';
 import { normGreek } from '../../../../shared/text';
+import { daysRange } from '../../../entities/status';
 import { statusCmdOf, statusCmdsOf } from './draft';
 import { CAT_NAME, type StatusPick } from './statusPicks';
 import type { DeclareState } from './state';
@@ -31,11 +32,16 @@ export interface DeclareDerived {
   open: boolean;
   tOut: string | null;
   tBack: string | null;
+  /** The early departure is on (leave or honorary leave, not «χωρίς λήξη»), and its normalised time. */
+  preOn: boolean;
+  tPre: string | null;
   full: StatusCmd;
   cmds: StatusCmd[];
   /** Penalty longer than its kind's maximum days, else 0. */
   max: number;
   dep: boolean;
+  /** The overlapping days of the leave-overlap question, e.g. «03/12–07/12» or «από 03/12»; '' = no question. */
+  ovRange: string;
   /** For a deprivation of outs: when it ends for each person, where that differs from `cmd.to`. */
   depEnds: { pid: number; to: ISODate }[];
   curKey: string;
@@ -62,7 +68,10 @@ export function deriveDeclare(s: DeclareState): DeclareDerived {
   const open = cmd.open && canOpen(cmd.type);
   const tOut = timed ? normTime(cmd.fromTime) : '';
   const tBack = timed && !open ? normTime(cmd.toTime) : '';
-  const full = statusCmdOf(cmd, { hasKind, med, open, tOut, tBack, unlock, ack, isAbs: t.cat === 'abs' });
+  const preOn = cmd.pre && !open && (cmd.type === 'LEAVE' || cmd.type === 'HON');
+  const tPre = preOn ? normTime(cmd.preTime) : '';
+  const top = ack && s.ovAsk.length > 0 && s.topNew;
+  const full = statusCmdOf(cmd, { hasKind, med, open, tOut, tBack, unlock, ack, isAbs: t.cat === 'abs', preOn, tPre, top });
   const cmds = statusCmdsOf(full, medPicks);
   const max = isPun ? overMax(cmd.kind, daysBetween(cmd.from, cmd.to), lists) : 0;
   // deprivation of outs: when it ends for each one, since days with a duty or night training do not count
@@ -91,8 +100,11 @@ export function deriveDeclare(s: DeclareState): DeclareDerived {
     open,
     tOut,
     tBack,
+    preOn,
+    tPre,
     full,
     cmds,
+    ovRange: overlapDays(s.ovAsk, full, open),
     max,
     dep,
     depEnds,
@@ -100,4 +112,25 @@ export function deriveDeclare(s: DeclareState): DeclareDerived {
     cur,
     shown,
   };
+}
+
+const OPEN_END = '9999-12-31';
+
+/**
+ * The days on which the new status overlaps the asked ones: from the first to the last of them (ISODates, shown as
+ * «03/12–07/12»; «από 03/12» when both have no end). '' when nothing is asked.
+ * @see test/proanaxorisi-overlap.test.ts
+ */
+export function overlapDays(ovAsk: StatusPlan['overlaps'], full: StatusCmd, open: boolean): string {
+  if (!ovAsk.length) return '';
+  const myTo = open ? OPEN_END : full.to;
+  const f = ovAsk.map((o) => (o.status.from > full.from ? o.status.from : full.from)).sort()[0];
+  const t = ovAsk
+    .map((o) => {
+      const e = o.status.open ? OPEN_END : o.status.to;
+      return e < myTo ? e : myTo;
+    })
+    .sort()
+    .reverse()[0];
+  return t === OPEN_END ? 'από ' + dm(f) : daysRange(f, t);
 }
