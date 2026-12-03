@@ -9,7 +9,7 @@ import { Select } from '../select';
 import { useNav, useStore } from '../store';
 import { isUnit } from '../../shared/mode';
 import { requestLeave } from '../pending';
-import { collator, normGreek, upper } from '../../shared/text';
+import { capsOrd, collator, normGreek, upper } from '../../shared/text';
 import { CADRE_ABS, TYPES, type Person, type TypeKey } from '../../shared/domain';
 import { MOVE_CODE_MAX, OWN_COL_TAG, hkColsOf, leaveColOpts, moveChoice, moveCodeDefault, moveColOpts, moveEffect, LEAVE_NO_COL, LIST_BASE, LIST_NAME, MED_LIKE, cadreAbsOf, cadreLeaveKey, guessHk, hkCadreRows, hkRowsOf, siUnarmed, itemKey, itemName, leaveCol, leaveEffect, leaveKey, leaveNameKey, listRows, rankTxt, weaponBack, type LeaveText, type ListId, type ListItem, type ListRow, type UserLists } from '../../shared/ranks';
 import { PLAN_CODE_MAX, planCode, planCodeSet } from '../../shared/cadrePlan';
@@ -177,7 +177,7 @@ export function ListsCard() {
     const next: UserLists = { ...lists }; if (Object.keys(all).length) next.planCodes = all; else delete next.planCodes;
     return save(next, r.name + ': κωδικός στο Πρόγραμμα αδειών ' + (c ? '«' + c + '»' : 'αυτόματος'));
   };
-  const setBackOf = (r: ListRow, v: string) => { const b = v.trim().replace(/\s+/g, ' ').toUpperCase(); if (b === (r.back || '')) return; setRow(r, 'back', b, 'εισαγωγή ' + (b || weaponBack(r.name))); };
+  const setBackOf = (r: ListRow, v: string) => { const b = capsOrd(v.trim().replace(/\s+/g, ' ')); if (b === (r.back || '')) return; setRow(r, 'back', b, 'εισαγωγή ' + (b || weaponBack(r.name))); };
   const info = (r: ListRow) => {
     if (id === 'weaponOut') return 'εισαγωγή: ' + weaponBack(r.name, lists);
     if (id === 'punKinds') { const mx = punMax(r.name, lists); return 'κείμενο: «' + punAcc(r.name, lists) + '»' + (mx ? ' · ως ' + mx + ' ημ.' : ''); }

@@ -8,7 +8,7 @@ import type { AppState, Cadre, CadreAbs, CadreNoDuty, Settings } from './domain'
 import { holOf } from './rules';
 import { orderedCadre } from './cadre';
 import { leaveCfgOf, quotaBalances, usesQuota, type QuotaBal } from './cadreBalance';
-import { upper } from './text';
+import { upper, upperKey } from './text';
 
 // ---- κωδικοί και χρώματα ----
 // οικογένεια: ΚΑ (μπλε), ΑΜΔ (πράσινο), άλλο είδος άδειας με υπόλοιπο (τιρκουάζ), απαλλαγή (πορτοκαλί), οτιδήποτε άλλο (ουδέτερο)
@@ -22,9 +22,9 @@ const SHORT: Record<string, string> = {
 // σύντομη μορφή δικού σου ονόματος: μία λέξη → τα 3 πρώτα γράμματα, περισσότερες → τα αρχικά (ως 3)
 // Λ5: ο κωδικός που διάλεξες για την κατάσταση (lists.planCodes)· κενός = ο προεπιλεγμένος
 export const PLAN_CODE_MAX = 6;
-export const planCodeSet = (lists: Settings['lists'], id: string): string => upper(String(lists?.planCodes?.[id] || '')).replace(/\s+/g, '').slice(0, PLAN_CODE_MAX);
+export const planCodeSet = (lists: Settings['lists'], id: string): string => upperKey(String(lists?.planCodes?.[id] || '')).replace(/\s+/g, '').slice(0, PLAN_CODE_MAX);
 export function shortOf(name: string): string {
-  const w = upper(name).replace(/[^A-ZΑ-Ω0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+  const w = upperKey(name).replace(/[^A-ZΑ-Ω0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
   if (!w.length) return '?';
   return w.length === 1 ? w[0].slice(0, 3) : w.slice(0, 3).map(x => x[0]).join('');
 }

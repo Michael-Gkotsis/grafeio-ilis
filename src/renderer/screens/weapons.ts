@@ -22,7 +22,7 @@ import { outHeadTxt, personMatch, statusHint } from '../../shared/weaponView';
 import { AUTO_KEY, WEAPON_FILTERS, bySeat, moveOutTxt, canOut, dutyPicks, idRange, isOut, noSeat, normPos, normRack, normWeapon, awayPeople, outPeople, outReasonOf, outReasons as byReason, posKey, outSplit, rackKey, redoGroups, sameRack, scanFind, seatTxt, skipTxt, sameWeapon, secondShown, secondText, secondWeapons, weaponInfo, weaponKey, weaponMatchX, type WeaponFilter, type WeaponInfo } from '../../shared/weapons';
 import type { WeaponChange } from '../../shared/commands';
 import { live as liveSts, listOf, rankTxt } from '../../shared/ranks';
-import { collator } from '../../shared/text';
+import { capsOrd, collator } from '../../shared/text';
 import { dm, dow, nowHM, today as todayFn } from '../../shared/dates';
 import { armWhen, hmOf } from '../../shared/armed';
 import { cadreSeats, seatMap } from '../../shared/rules';
@@ -291,7 +291,7 @@ export function WeaponsScreen() {
     const time = nowHM(); const n = selIn.length;
     if (!(await run({ t: 'weaponOut', pids: selIn.map(p => p.id), reason, day: todayFn(), time }, false))) return;
     setLastReason(reason); setSel(new Set()); setOnlySel(false);
-    toast({ text: 'ΕΚΤΟΣ ' + n + (n === 1 ? ' όπλο' : ' όπλα') + ' (' + reason.trim().toUpperCase() + ') ' + time + (skipTxt(sp) ? ' · ' + skipTxt(sp) : ''), actions: [undoMark()] });
+    toast({ text: 'ΕΚΤΟΣ ' + n + (n === 1 ? ' όπλο' : ' όπλα') + ' (' + capsOrd(reason.trim()) + ') ' + time + (skipTxt(sp) ? ' · ' + skipTxt(sp) : ''), actions: [undoMark()] });
   };
   // Τσεκάρει όσους μπορούν να βγουν από μια ομάδα, και λέει πόσοι και γιατί όχι οι υπόλοιποι
   const tick = (ps: Person[], label: string) => {

@@ -128,7 +128,7 @@ describe('Excel Δυναμολόγιο: ΕΣΣΟ, ημερομηνία, Λόχο
     expect(Object.keys(b.cols)).toEqual(expect.arrayContaining(['essos', 'inOn', 'sub']));
     const s0 = unit(fakeState(2)); s0.people.forEach(p => { p.essos = ''; });
     const s = edit(s0); const got = sets(sh, s);
-    expect(got).toEqual(expect.arrayContaining([{ r: 3, c: b.cols.essos, v: '2026 Β΄' }, { r: 3, c: b.cols.inOn, v: { date: '2026-09-10' } }, { r: 3, c: b.cols.sub, v: '1ΟΣ ΛΟΧΟΣ' }]));
+    expect(got).toEqual(expect.arrayContaining([{ r: 3, c: b.cols.essos, v: '2026 Β΄' }, { r: 3, c: b.cols.inOn, v: { date: '2026-09-10' } }, { r: 3, c: b.cols.sub, v: '1ος ΛΟΧΟΣ' }]));
     expect(got).toHaveLength(3);
   });
   it('στο κέντρο δεν γράφεται τίποτα, ούτε με στήλες', () => {

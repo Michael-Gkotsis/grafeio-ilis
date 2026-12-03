@@ -3,7 +3,7 @@
 // Κάθε ιατρικό που προσθέτεις στις Λίστες ρυθμίζεται εδώ, και οι ποινές ανά είδος (Michael, 18/10).
 import { HK } from '../../shared/unit';
 import { useMemo } from 'react';
-import { html, Badge, Button, Card, useToast } from '../ui';
+import { html, Badge, Caps, Button, Card, useToast } from '../ui';
 import { Select } from '../select';
 import { useNav, useStore } from '../store';
 import { TYPES, type BlockDef, type Person, type TypeKey } from '../../shared/domain';
@@ -89,7 +89,7 @@ export function StatCard() {
     <div style=${{ overflowX: 'auto' }}><table className="sigrid">
       <thead><tr><th>Κατάσταση</th><th>Σήμερα</th>${cols.map(colHead)}<th>Έξοδος</th><th>${HK()}</th><th></th></tr></thead>
       ${sections.map(sec => html`<tbody key=${sec.title}>
-        <tr className="sigrid__sec"><th colSpan=${span}>${sec.title}</th></tr>
+        <tr className="sigrid__sec"><th colSpan=${span}><${Caps} t=${sec.title}/></th></tr>
         ${sec.empty && !sec.rows.length && html`<tr><td colSpan=${span} className="muted" style=${{ textAlign: 'left' }}>Κανένα ακόμα. Πρόσθεσε από τις <a href="#" onClick=${(e: any) => { e.preventDefault(); nav.set({ tab: 'lists' }); }}>Λίστες › Ιατρικά</a>· εμφανίζεται εδώ για να ορίσεις τι κάνει.</td></tr>`}
         ${sec.rows.map(r => {
           const { type, own } = r; const k = statRowKey(type, own); const n = count.get(k) || 0;

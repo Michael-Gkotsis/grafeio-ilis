@@ -3,10 +3,13 @@ import React, { createContext, Fragment, useCallback, useContext, useEffect, use
 import { createPortal } from 'react-dom';
 import htm from 'htm';
 import { lockScroll } from './scrollLock';
+import { upper } from '../shared/text';
 
 export const html = htm.bind(React.createElement) as (strings: TemplateStringsArray, ...values: any[]) => any;
 export const cx = (...a: unknown[]) => a.filter(Boolean).join(' ');
 type P = any;
+// Κείμενο που γράφει ο χρήστης μέσα σε επικεφαλίδα με text-transform: uppercase: το CSS θα έγραφε «1ΟΣ», εδώ μένει «1ος» (Michael, 3/12)
+export const Caps = ({ t }: { t: unknown }) => html`<span className="caps">${upper(t)}</span>`;
 
 const svg = (d: string, extra = '') => html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" ...${extra ? { width: extra, height: extra } : {}} dangerouslySetInnerHTML=${{ __html: d }}></svg>`;
 export const Icon: Record<string, any> = {

@@ -5,7 +5,7 @@
 // Το onChange παίρνει { target: { value } } όπως το <select>, ώστε οι οθόνες να μην αλλάζουν.
 import { Children, Fragment, isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { html, cx, Icon } from './ui';
+import { html, cx, Icon, Caps } from './ui';
 import { normGreek, translit } from '../shared/text';
 type P = any;
 
@@ -138,7 +138,7 @@ export function Select({ value, onChange, children, className, disabled, search,
         onKeyDown=${onKey} onBlur=${onBlur}/>`}
       <ul ref=${list} id=${lid} className="ui-dd__list" role="listbox" onMouseDown=${(e: P) => e.preventDefault()}>
         ${vis.length === 0 ? html`<li className="ui-dd__none">Τίποτα δεν ταιριάζει</li>` : vis.map((x, i) => html`<${Fragment} key=${i}>
-          ${x.group && x.group !== vis[i - 1]?.group && html`<li className="ui-dd__grp" role="presentation">${x.group}</li>`}
+          ${x.group && x.group !== vis[i - 1]?.group && html`<li className="ui-dd__grp" role="presentation"><${Caps} t=${x.group}/></li>`}
           <li id=${lid + '-' + i} role="option" aria-selected=${x.value === v} aria-disabled=${x.disabled || undefined} className=${cx('ui-opt', i === act && 'is-act', x.disabled && 'is-off')}
             onMouseMove=${() => i !== act && !x.disabled && setAct(i)} onClick=${() => { if (!x.disabled) { pick(x); close(); } }}>${x.text}</li><//>`)}
       </ul></div>`, document.body)}<//>`;
@@ -183,7 +183,7 @@ export function Combo({ options, value, onChange, onKeyDown, onBlur, onClick, ..
     ${open && pos && vis.length > 0 && createPortal(html`<div className="ui-dd__pop" style=${pos}>
       <ul id=${lid} className="ui-dd__list" role="listbox" onMouseDown=${(e: P) => e.preventDefault()}>
         ${vis.map((o, i) => html`<${Fragment} key=${i}>
-          ${o.group && o.group !== vis[i - 1]?.group && html`<li className="ui-dd__grp" role="presentation">${o.group}</li>`}
+          ${o.group && o.group !== vis[i - 1]?.group && html`<li className="ui-dd__grp" role="presentation"><${Caps} t=${o.group}/></li>`}
           <li id=${lid + '-' + i} role="option" aria-selected=${o.value === v} className=${cx('ui-opt', i === act && 'is-act')}
             onMouseMove=${() => i !== act && setAct(i)} onClick=${() => set(o.value)}>${o.label ?? o.value}</li><//>`)}
       </ul></div>`, document.body)}<//>`;

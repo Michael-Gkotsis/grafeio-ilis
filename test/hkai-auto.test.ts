@@ -192,7 +192,7 @@ describe('1. ΕΓΓΡΑΦΕΣ / 2. ΔΙΑΓΡΑΦΕΣ από το προσωπι
     const p = { ...s.people[2], active: false, notes: 'μετάθεση στο 2ο ΣΠ' };
     s = run(s, { t: 'updatePerson', person: p });
     expect(s.people[2].outOn).toBe(D);
-    expect(linesText(hkaiDiaLines(s, D))).toBe('1. ΣΤΡ (ΠΖ) ΥΠΟΘΕΤΙΔΗΣ ΓΑΜΜΑΣ ΤΟΥ ΠΑΤΕΡΑ, ΑΣΜ 900002, ΕΣΣΟ 2026 Γ΄: ΜΕΤΑΘΕΣΗ ΣΤΟ 2Ο ΣΠ.');
+    expect(linesText(hkaiDiaLines(s, D))).toBe('1. ΣΤΡ (ΠΖ) ΥΠΟΘΕΤΙΔΗΣ ΓΑΜΜΑΣ ΤΟΥ ΠΑΤΕΡΑ, ΑΣΜ 900002, ΕΣΣΟ 2026 Γ΄: ΜΕΤΑΘΕΣΗ ΣΤΟ 2ο ΣΠ.');
     const bk = await (await Workbook.open((await fillHkai(T('hkai.xlsx'), s, D)).data)).sheet(1);
     expect(bk.get('G9')).toBe(upperOrd(linesText(hkaiDiaLines(s, D))));
     // «Να μη γραφτεί»

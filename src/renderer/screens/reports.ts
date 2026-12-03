@@ -21,6 +21,7 @@ import { BandsPanel } from './repBands';
 import { dropSigMoves, type Layout } from '../../shared/layout';
 import { sigsClean, sigsCustom, sigsSaved, sigsText, type Sig } from '../../shared/sigs';
 import { DAY_CHOICES, addDays, dayName, dm } from '../../shared/dates';
+import { capsOrd } from '../../shared/text';
 import { siCombos } from '../../shared/si';
 import { itemKey, listOf, rankTxt, statusLbl } from '../../shared/ranks';
 import { isUnit } from '../../shared/mode';
@@ -41,7 +42,7 @@ const fileName = (f?: string) => (f || '').split(/[\\/]/).pop() || '';
 // πού βγαίνει, για τη λίστα: «φύλλο ΑΓΓΑΡΕΙΑ στο Δυναμολόγιο»
 const splitText = (r: Report) => (splitOk(r.kind) && r.split && r.split !== 'none' ? ', ' + (SPLITS.find(x => x.value === r.split)?.label.toLowerCase() || '') : '');
 const outText = (r: Report) => r.out === 'print' ? 'εκτύπωση' + splitText(r) : r.out !== 'sheet' ? 'Excel' + splitText(r) :
-  'φύλλο ' + (r.target?.sheet || r.name).toUpperCase() + splitText(r) + ' στο ' + (r.target?.to === 'file' ? fileName(r.target.file) : 'Δυναμολόγιο') + (r.target?.auto ? ', ενημερώνεται μόνο του' : '');
+  'φύλλο ' + capsOrd(r.target?.sheet || r.name) + splitText(r) + ' στο ' + (r.target?.to === 'file' ? fileName(r.target.file) : 'Δυναμολόγιο') + (r.target?.auto ? ', ενημερώνεται μόνο του' : '');
 const STEPS = ['Πρότυπο', 'Τι αφορά', 'Η σελίδα και οι πίνακες', 'Ποιοι μπαίνουν', 'Πού βγαίνει'];
 const needsAsk = (r: Report) => (r.pick.mode === 'random' && !noPeople(r)) || r.day === 'ask';
 const nameOf = (x: Row) => [x.last, x.first].filter(Boolean).join(' ');
@@ -735,7 +736,7 @@ function RepSigs({ r, upd, none, setNone, upload, onLayout }: P) {
 const SAMPLE: Record<string, [Status['type'], string?][]> = { smed: [['EA'], ['EY']], sabs: [['LEAVE'], ['SICK']], spun: [['PUN', 'Περιορισμός']], sother: [['STEP'], ['NOS']], sout: [['OUT'], ['DN']] };
 function sampleText(f: string, fmt: string, today: string): string {
   const list = SAMPLE[f] || [['EA'], ['LEAVE'], ['PUN', 'Περιορισμός']];
-  return [...new Set(list.map(([type, kind]) => stText({ type, kind, from: addDays(today, -2), to: addDays(today, 3) }, fmt, undefined, today).toUpperCase()))].join(', ');
+  return [...new Set(list.map(([type, kind]) => capsOrd(stText({ type, kind, from: addDays(today, -2), to: addDays(today, 3) }, fmt, undefined, today))))].join(', ');
 }
 const CUSTOM = '#own';   // «Δική σου μορφή…» στις λίστες
 function StatusFmt({ f, sf, onChange, id, st, onSt, stNew }: P) {   // stNew: το φίλτρο του βήματος 4 «μόνο όσα δηλώθηκαν τη μέρα» ισχύει για όλες τις στήλες
@@ -1301,7 +1302,7 @@ function StepOut({ r, upd, mode, insp, rows, d }: P) {
     <div className="field"><span className="field__label">Όταν πατάς «Βγάλε»</span><div className="rep-outs" role="radiogroup">
       ${OUTS.map(o => html`<label key=${o.v} className="rep-out"><input type="radio" name="rep-out" className="ui-check" checked=${outVal === o.v} onChange=${() => setOut(o.v)}/><span><b>${o.t}</b><small>${o.h}</small></span></label>`)}</div></div>
     ${sheet && html`<div className="field-row">
-      <div className="field"><label className="field__label" htmlFor="o-sheet">Όνομα φύλλου</label><input id="o-sheet" className="ui-input" maxLength=${31} placeholder=${(r.name || 'ΕΝΤΥΠΟ').toUpperCase()} value=${t.sheet} onChange=${(e: any) => setT({ sheet: e.target.value })}/>
+      <div className="field"><label className="field__label" htmlFor="o-sheet">Όνομα φύλλου</label><input id="o-sheet" className="ui-input" maxLength=${31} placeholder=${capsOrd(r.name || 'ΕΝΤΥΠΟ')} value=${t.sheet} onChange=${(e: any) => setT({ sheet: e.target.value })}/>
         <span className="field__help">Αν υπάρχει ήδη φύλλο με αυτό το όνομα που δεν το έφτιαξε το έντυπο, θα σε ρωτήσει πριν γράψει από πάνω.</span></div>
       ${t.to === 'file' && html`<div className="field" style=${{ flex: 'none' }}><span className="field__label">Αρχείο</span><${Button} variant="outline" onClick=${async () => { const f = await window.api.repPickFile(); if (f) setT({ file: f }); }}>${fileName(t.file) || 'Διάλεξε…'}<//></div>`}
     </div>`}

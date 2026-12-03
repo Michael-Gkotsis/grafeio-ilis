@@ -2,7 +2,7 @@
 import { RkName, rkFull, rkOn, rkShort } from '../rankName';
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { html, cx, Alert, Badge, Button, Why, Card, Dialog, Icon, PageHeader, Segmented, Strip, Tabs, useEscape, useMedia, useToast } from '../ui';
+import { html, cx, Alert, Caps, Badge, Button, Why, Card, Dialog, Icon, PageHeader, Segmented, Strip, Tabs, useEscape, useMedia, useToast } from '../ui';
 import { Combo, Select } from '../select';
 import { useNav, useStore, searchPeople } from '../store';
 import { isShown, pickTab, shownTabs } from '../shown';
@@ -276,7 +276,7 @@ export function PunTextDialog({ st, onClose }: P) {
 const SV_OPEN: Record<SvCat, boolean> = { kol: true, away: true, present: false };
 const SV_ORDER: SvCat[] = ['kol', 'away', 'present'];
 function SvRows({ g, onOpen }: { g: SvGroup; onOpen: (id: number) => void }) {
-  return html`<div className="svsub"><div className="svsub__head" data-tip=${g.tip}><b>${g.label}</b><span className="num">${g.rows.length}</span></div>
+  return html`<div className="svsub"><div className="svsub__head" data-tip=${g.tip}><b><${Caps} t=${g.label}/></b><span className="num">${g.rows.length}</span></div>
     <ul className="svl">${g.rows.map(r => html`<li key=${r.p.id} className="svl__row"><button type="button" className="linkish svl__name" onClick=${() => onOpen(r.p.id)}><${RkName} p=${r.p}/></button><span className="svl__room muted">${roomTxt(r.p)}</span>
       <span className="svl__what">${r.what && html`<${Badge} tone=${r.tone} data-tip=${r.what}>${r.what}<//>`}</span><span className="svl__range muted">${r.range}</span><span className=${cx('svl__ret', r.retBad ? 'txt-bad' : 'muted')}>${r.tag ? html`<${Badge} tone="outline" data-tip="Στήλη της ΗΚΑΙ όπου μετρά">ΗΚΑΙ: ${r.tag}<//>` : r.ret}</span></li>`)}</ul></div>`;
 }

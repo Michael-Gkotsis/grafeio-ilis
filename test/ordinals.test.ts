@@ -1,6 +1,6 @@
 // Τακτικοί αριθμοί στα αρχεία που γράφει η εφαρμογή: «1ο», «2η», «3ος», όχι «1Ο» (Michael, 26/11). Όλα τα άλλα μένουν με κεφαλαία.
 import { describe, it, expect } from 'vitest';
-import { upperOrd } from '../src/shared/text';
+import { capsOrd, lowerOrd, upper, upperKey, upperOrd } from '../src/shared/text';
 import { Workbook } from '../src/main/xlsx';
 
 describe('upperOrd', () => {
@@ -21,6 +21,20 @@ describe('upperOrd', () => {
     expect(upperOrd('ΟΝΟΜΑ ΟΗ')).toBe('ΟΝΟΜΑ ΟΗ');
     expect(upperOrd('Στέρηση εξόδου')).toBe('ΣΤΕΡΗΣΗ ΕΞΟΔΟΥ');
     expect(upperOrd(null)).toBe('');
+  });
+});
+
+describe('upper σε όλη την εφαρμογή (Michael, 3/12)', () => {
+  it('upper, capsOrd και lowerOrd κρατούν μικρή την κατάληξη· το upperKey (κλειδιά, αναζήτηση) δεν την αλλάζει', () => {
+    expect(upper('μετάθεση στην 2η επχία')).toBe('ΜΕΤΑΘΕΣΗ ΣΤΗΝ 2η ΕΠΧΙΑ');
+    expect(upper('υπηρεσία σκοπός 3ης σκοπιάς (α)')).toBe('ΥΠΗΡΕΣΙΑ ΣΚΟΠΟΣ 3ης ΣΚΟΠΙΑΣ (Α)');
+    expect(upper('1ΟΣ ΛΟΧΟΣ')).toBe('1ος ΛΟΧΟΣ');
+    expect(upper('Θ1α')).toBe('Θ1Α');
+    expect(capsOrd('2η επχια')).toBe('2η ΕΠΧΙΑ');
+    expect(capsOrd('άδεια 1ος')).toBe('ΆΔΕΙΑ 1ος');         // κρατά τους τόνους, όπως το toUpperCase
+    expect(lowerOrd('2Η ΕΠΧΙΑ 10ΟΣ Θ1Α')).toBe('2η ΕΠΧΙΑ 10ος Θ1Α');
+    expect(upperKey('2η επχία')).toBe('2Η ΕΠΧΙΑ');
+    expect(upperOrd).toBe(upper);
   });
 });
 

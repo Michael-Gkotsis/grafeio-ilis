@@ -1,7 +1,7 @@
 // app/AppShell: πλοήγηση, συντομεύσεις, επίπεδα (dialogs/sheets), σύνδεση με το main process
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ErrorBoundary } from './errorBoundary';
-import { html, cx, Badge, Button, Dialog, DiscardAsk, Icon, Kbd, Logo, Sheet, ToastProvider, useToast, useToastPrune } from './ui';
+import { html, cx, Badge, Caps, Button, Dialog, DiscardAsk, Icon, Kbd, Logo, Sheet, ToastProvider, useToast, useToastPrune } from './ui';
 import { closeLeaveAsk, discardAll, requestLeave, saveAll, useLeaveAsk, usePendingList } from './pending';
 import { FORM_PARAM } from '../shared/repPage';
 import { StoreCtx, NavCtx, useStore, type StoreValue } from './store';
@@ -259,7 +259,7 @@ function Shell() {
     <div className=${cx('shell', rail && 'is-rail')}>
       <header className="topbar">
         <${Button} variant="ghost" size="icon" className="backbtn" aria-label="Πίσω" data-tip=${back.length ? 'Πίσω στο ' + screenName(back[back.length - 1].view) + ' (Alt+←)' : 'Πίσω (Alt+←)'} disabled=${!back.length} onClick=${goBack}>${Icon.back}<//>
-        <div className="brand" data-tip=${'Έκδοση ' + boot.version}><${Logo} size=${30} ...${appLogo(state.settings)}/><span>${title}<small>${state.settings.unit[2] || ''}</small></span></div>
+        <div className="brand" data-tip=${'Έκδοση ' + boot.version}><${Logo} size=${30} ...${appLogo(state.settings)}/><span><${Caps} t=${title}/><small>${state.settings.unit[2] || ''}</small></span></div>
         <button type="button" className="searchbtn" aria-label="Αναζήτηση" data-tip="Βρες άνθρωπο ή ενέργεια από οπουδήποτε (Ctrl+K)" onClick=${() => setOver('palette')}>${Icon.search}<span>Αναζήτηση προσώπου ή ενέργειας…</span><${Kbd}>Ctrl K<//></button>
         ${unitMode ? html`<span className="essochip" data-tip=${'Σε δύναμη τώρα, από ' + essoN + ' ΕΣΣΟ'} data-tip-side="bottom"><small>ΜΟΝΑΔΑ</small><b>${activeN}</b></span>` : essos && html`<span className="essochip" data-tip=${state.settings.essos ? 'Η τωρινή ΕΣΣΟ (Ρυθμίσεις › ΕΣΣΟ)' : 'ΕΣΣΟ όσων είναι σε δύναμη (από το Δυναμολόγιο)'} data-tip-side="bottom"><small>ΕΣΣΟ</small><b>${essos}</b></span>`}
         <div className="topbar__right">

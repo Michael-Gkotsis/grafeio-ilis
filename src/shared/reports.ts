@@ -6,7 +6,7 @@ import { lvStart, preOf } from './hours';
 import { PKEYS } from './personal';
 import { absenceOfCadre, absenceOfPerson } from './absence';
 import { addDays, dayFor, daysBetween, dm, dmy, parseD, MON_SHORT, type ISODate } from './dates';
-import { collator, norm, normGreek, upper } from './text';
+import { collator, capsOrd, norm, normGreek, upper } from './text';
 import { fileName, safeName } from './fileNames';
 import { TYPES, blocksOf, everyBlock, fullName, shortName, unitOf, roomCfg, type AppState, type Cadre, type Settings, type Person, type Post, type Status, type TypeKey, type WeaponMove } from './domain';
 import { activePeople, isHol, personMap, seatMap, postBy, postsOn, statusesOn, strengthOf } from './rules';
@@ -809,7 +809,7 @@ export function groupOf(s: Pick<AppState, 'settings'>, x: Row, split: RepSplit):
   else if (split === 'unit') { const u = unitOf(p, s.settings); key = u === '—' ? '~' : u; label = u === '—' ? 'ΧΩΡΙΣ ΟΥΛΑΜΟ' : 'ΟΥΛΑΜΟΣ ' + u; short = u === '—' ? 'ΧΩΡΙΣ ΟΥΛ' : u; }
   else if (split === 'sub') { const u = (p.sub || '').trim(); key = u ? itemKey(u) : '~'; label = upper(u) || 'ΧΩΡΙΣ ΛΟΧΟ'; short = label; }
   else { const si = (p.si || '').trim(); key = si || '~'; label = si || 'ΧΩΡΙΣ Σ.Ι.'; short = si || 'ΧΩΡΙΣ ΣΙ'; }
-  return { key, label: label.toUpperCase(), short: short.toUpperCase() };
+  return { key, label: capsOrd(label), short: capsOrd(short) };
 }
 export const byGroup = (a: { key: string }, b: { key: string }) => Number(a.key === '~') - Number(b.key === '~') || collator.compare(a.key, b.key);   // «χωρίς» στο τέλος
 export function groupsOf(s: Pick<AppState, 'settings'>, kind: RepKind, rows: Row[], split: RepSplit | undefined): RepGroup[] {
