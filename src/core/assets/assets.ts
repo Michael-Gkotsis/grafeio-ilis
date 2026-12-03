@@ -175,8 +175,9 @@ export function registry(s: RegistryState, live?: { day: ISODate; hm: string }):
     // διαγραμμένη: δεν φαίνεται. Δεν κρύβει πια το κύριο όπλο κάποιου με τον ίδιο αριθμό (sweep 17/11: ο Οπλισμός το έδειχνε, το μητρώο όχι)·
     // η διαγραφή κύριου όπλου το βγάζει και από το Δυναμολόγιο (commands.ts assetGone)
     if (a.gone) continue;
-    const k = weaponKey(a.no); seen.add(k);
-    const pr = cfg.cats.find(c => c.id === a.cat)?.kind === 'weapon' || !catOf(cfg, a.cat) ? byKey.get(k) : undefined;
+    // only a weapon (or an unknown category) joins the main weapon with the same number: material with the same number no longer hides a person's weapon (check P2, 25/11)
+    const k = weaponKey(a.no); const w = cfg.cats.find(c => c.id === a.cat)?.kind === 'weapon' || !catOf(cfg, a.cat); if (w) seen.add(k);
+    const pr = w ? byKey.get(k) : undefined;
     // main weapon of someone: holder, type, rack and position come from the people list, not from the record
     rows.push(pr && k ? { key: a.id, a: clean({ ...a, holder: pr.h, type: pr.type || a.type, rack: pr.rack || undefined, wpos: pr.wpos || undefined }), stored: true, link: pr.h, cat: catOf(cfg, a.cat) } : { key: a.id, a, stored: true, cat: catOf(cfg, a.cat) });
   }
@@ -193,7 +194,9 @@ export function registry(s: RegistryState, live?: { day: ISODate; hm: string }):
 function markAway(s: RegistryState, rows: AssetRow[], live: { day: ISODate; hm: string }): void {
   const info = weaponInfo(s, live.day, live.hm); const seat = new Map<string, number>(); for (const [id, p] of armMap(s as AppState)) if (p.cid) seat.set(p.cid, id);
   for (const r of rows) {
-    const h = r.link; const pid = h ? (h.k === 'person' ? h.pid : seat.get(h.cid)) : undefined;
+    // also the second weapon of a person (as in the weapons list, secondText); not a weapon for repair, idle or deleted (P2, 25/11)
+    if (r.a.state && r.a.state !== 'ok') continue;
+    const h = r.link || (r.cat?.kind === 'weapon' && r.a.holder?.k === 'person' ? r.a.holder : undefined); const pid = h ? (h.k === 'person' ? h.pid : seat.get(h.cid)) : undefined;
     const nm = pid != null ? info.awayName.get(pid) : undefined; if (nm) r.away = nm;
   }
 }
