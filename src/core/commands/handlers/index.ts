@@ -120,6 +120,7 @@ import {
 import { handleSetHd, handleSetImer, handleSetHkaiManual, handleSetHkaiLv, handleFreezeHkaiLv } from './hdHkai';
 import { handleExtendOpen, handleExpire } from './auto';
 import { handleAddMove, handleApplyMoves, handleCancelMove, handleDischargeEsso, handleRenameSub } from './unitMoves';
+import { handleRenameEid } from './renameEid';
 
 /**
  * Every command type and the function that runs it. The mapped type makes a missing or misspelled key a compile error.
@@ -195,6 +196,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   removeDutyLog: handleRemoveDutyLog,
   setBaselines: handleSetBaselines,
   updatePerson: handleUpdatePerson,
+  renameEid: handleRenameEid,
   renameSub: handleRenameSub,
   setPersonal: handleSetPersonal,
   setEke: handleSetEke,

@@ -169,6 +169,8 @@ export type Command =
   | { t: 'printed'; date: ISODate; at: string; files: string[] }
   | { t: 'importPeople'; rows: ImportRow[]; source: string; deactivateMissing: boolean }
   | { t: 'updatePerson'; person: Person }
+  // rename a specialty in the list, on the soldiers and the cadre, in the form filters and in the saved lists
+  | { t: 'renameEid'; from: string; to: string }
   // rename a «Λόχος / Ίλη» in the list and in the soldiers (unit mode)
   | { t: 'renameSub'; from: string; to: string }
   | { t: 'addPerson'; person: NewPerson }
