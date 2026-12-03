@@ -12,7 +12,7 @@ import { fillOverLimit, limitPlan, type OverMap, withoutOver } from './autofillL
 import { type CadreFiller, soldierPosts } from './cadreOnly';
 import { alreadyOn, guardUnavailable } from './dutyCheck';
 import { dutyIndexOf, monthBlock } from './dutyIndex';
-import { withLimitGate } from './dutyLimit';
+import { fixedOverLimit, withLimitGate } from './dutyLimit';
 import { fairMap } from './fairness';
 import { isHol } from './holidays';
 import { activePeople, dutyPool, personMap } from './indexes';
@@ -182,6 +182,8 @@ function placeFixed(
     const r = guardUnavailable(work(), date, f, x.k, idx);
     put(x.k, f);
     if (r) warn.push(who + ': μπήκε παρά τον κανόνα (' + r + ')');
+    const over = fixedOverLimit(s, date, f, idx); // he goes in every day; the action says he passed the limit
+    if (over) warn.push(who + ': μπήκε πάνω από το όριο υπηρεσιών (' + (over.n + 1) + '/' + over.max + ')');
   }
   return warn;
 }
