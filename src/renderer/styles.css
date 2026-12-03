@@ -2092,3 +2092,38 @@ thead .mg-tail--n{font-size:11px}
 .cd__why{margin-top:12px}
 .cd__days{width:100%;border-collapse:collapse;font-size:13px}.cd__days th{text-align:left;padding:6px 8px;color:var(--muted-fg);font-weight:600}
 .cd__days td{padding:6px 8px;border-top:1px solid var(--border)}.cd__days tr.is-off td{opacity:.7}
+
+/* Υπηρεσίες: έντυπα ως καρτέλες και μία γραμμή ανά υπηρεσία (Michael, 3/12) */
+.bkph{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.bkph .ui-chip{height:auto;min-height:32px;padding:4px 13px}
+.bkph__now{font-size:11px;font-weight:700;margin-left:4px;opacity:.9}
+.bkrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border)}
+.bkrow__n{flex:none;width:24px;text-align:right;color:var(--muted-fg);font-size:13px}
+.bkrow__main{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:3px}
+.bkrow__top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.bkrow__name{margin-right:4px}
+.bkrow__line{display:block;color:var(--muted-fg);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bkrow__keep{font-size:13px}
+.bkrow__ctl{flex:none;display:flex;align-items:center;gap:6px}
+.bkrow__on{min-width:78px}
+/* Φόρμα υπηρεσίας: «Με μια ματιά» και τα πέντε τμήματα */
+.bfsum{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px}
+.bfsec{border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px}
+.bfsec.is-open{border-color:var(--muted-fg)}
+.bfsec__h{margin:0;font-size:inherit}
+.bfsec__h button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;padding:9px 12px;cursor:pointer}
+.bfsec__h button:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.bfsec__c{flex:none;width:12px;color:var(--muted-fg)}
+.bfsec__t{flex:none;font-weight:700}
+.bfsec__dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--bad-line)}
+.bfsec__s{flex:1 1 0;min-width:0;color:var(--muted-fg);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bfsec__b{padding:4px 12px 12px}
+.bfsec__b[hidden]{display:none}
+.bfopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.bfopt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:8px 10px;border:1px solid var(--input);border-radius:var(--radius);background:var(--card);color:inherit;font:inherit;cursor:pointer}
+.bfopt small{color:var(--muted-fg);font-size:12px}
+.bfopt:hover{border-color:var(--muted-fg)}
+.bfopt[aria-pressed="true"]{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary);background:var(--secondary)}
+.bfarms{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:8px 0 12px;padding:8px 10px;border:1px dashed var(--border);border-radius:var(--radius);font-size:13px}
+.bfarms__now{font-weight:700;margin-left:auto}
+.bfsec__b>.field{margin-bottom:12px}
