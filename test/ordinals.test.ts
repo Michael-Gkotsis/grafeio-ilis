@@ -1,7 +1,7 @@
 // biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Τακτικοί αριθμοί στα αρχεία που γράφει η εφαρμογή: «1ο», «2η», «3ος», όχι «1Ο» (Michael, 26/11). Όλα τα άλλα μένουν με κεφαλαία.
 import { describe, it, expect } from 'vitest';
-import { lowerOrd, upperOrd } from '../src/shared/text';
+import { capsOrd, lowerOrd, upper, upperKey, upperOrd } from '../src/shared/text';
 import { Workbook } from '../src/main/xlsx';
 
 describe('upperOrd', () => {
@@ -42,5 +42,19 @@ describe('lowerOrd (screen text)', () => {
     expect(lowerOrd('4ΗΣ ΙΛΗΣ')).toBe('4ης ΙΛΗΣ');
     expect(lowerOrd('2Η ΕΠΧΙΑ ΛΉΞΗ')).toBe('2η ΕΠΧΙΑ ΛΉΞΗ');
     expect(lowerOrd('Θ1Α')).toBe('Θ1Α');
+  });
+});
+
+describe('upper σε όλη την εφαρμογή (Michael, 3/12)', () => {
+  it('upper, capsOrd και lowerOrd κρατούν μικρή την κατάληξη· το upperKey (κλειδιά, αναζήτηση) δεν την αλλάζει', () => {
+    expect(upper('μετάθεση στην 2η επχία')).toBe('ΜΕΤΑΘΕΣΗ ΣΤΗΝ 2η ΕΠΧΙΑ');
+    expect(upper('υπηρεσία σκοπός 3ης σκοπιάς (α)')).toBe('ΥΠΗΡΕΣΙΑ ΣΚΟΠΟΣ 3ης ΣΚΟΠΙΑΣ (Α)');
+    expect(upper('1ΟΣ ΛΟΧΟΣ')).toBe('1ος ΛΟΧΟΣ');
+    expect(upper('Θ1α')).toBe('Θ1Α');
+    expect(capsOrd('2η επχια')).toBe('2η ΕΠΧΙΑ');
+    expect(capsOrd('άδεια 1ος')).toBe('ΆΔΕΙΑ 1ος');
+    expect(lowerOrd('2Η ΕΠΧΙΑ 10ΟΣ Θ1Α')).toBe('2η ΕΠΧΙΑ 10ος Θ1Α');
+    expect(upperKey('2η επχία')).toBe('2Η ΕΠΧΙΑ');
+    expect(upperOrd).toBe(upper);
   });
 });

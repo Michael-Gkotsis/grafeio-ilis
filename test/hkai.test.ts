@@ -88,7 +88,7 @@ describe('ΗΚΑΙ: 5. ΑΙΤΗΣΕΙΣ', () => {
     s = run(s, { t: 'addRequest', req: { pid: 2, date: D, text: 'ολιγοήμερη άδεια' } });
     s = run(s, { t: 'addRequest', req: { pid: 4, date: '2026-10-13', text: 'αλλαγή θαλάμου' } });
     s = run(s, { t: 'setHkaiManual', date: D, manual: { cells: {}, text: { ait: 'ΕΛΕΥΘΕΡΟ ΚΕΙΜΕΝΟ' } } });
-    expect(linesText(hkaiReqLines(s, D))).toBe('1. ΣΤΡ (ΠΖ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ ΒΗΤΑΣ: ΑΙΤΕΙΤΑΙ ΟΛΙΓΟΗΜΕΡΗ ΑΔΕΙΑ.\n2. ΣΤΡ (ΠΖ) ΥΠΟΘΕΤΙΔΗΣ ΓΑΜΜΑΣ: ΑΙΤΕΙΤΑΙ ΜΕΤΑΘΕΣΗ ΣΤΗΝ 2Η ΕΠΧΙΑ.\nΕΛΕΥΘΕΡΟ ΚΕΙΜΕΝΟ');
+    expect(linesText(hkaiReqLines(s, D))).toBe('1. ΣΤΡ (ΠΖ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ ΒΗΤΑΣ: ΑΙΤΕΙΤΑΙ ΟΛΙΓΟΗΜΕΡΗ ΑΔΕΙΑ.\n2. ΣΤΡ (ΠΖ) ΥΠΟΘΕΤΙΔΗΣ ΓΑΜΜΑΣ: ΑΙΤΕΙΤΑΙ ΜΕΤΑΘΕΣΗ ΣΤΗΝ 2η ΕΠΧΙΑ.\nΕΛΕΥΘΕΡΟ ΚΕΙΜΕΝΟ');
     const bk = await (await Workbook.open((await fillHkai(T('hkai.xlsx'), s, D)).data)).sheet(1);
     expect(bk.get('G12')).toBe(upperOrd(linesText(hkaiReqLines(s, D))));
     // μόνο ελεύθερο κείμενο, όπως πριν
