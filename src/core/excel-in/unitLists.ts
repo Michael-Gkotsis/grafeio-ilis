@@ -11,3 +11,4 @@ export * from './listSvc';
 export * from './listOuts';
 export * from './listRooms';
 export * from './listHeads';
+export * from './listSvcPosts';
