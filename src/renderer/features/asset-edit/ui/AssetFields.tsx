@@ -148,13 +148,13 @@ function MaintSection({ f, cat, text, set }: SecProps) {
           <label className="field__label" htmlFor="ae-last">
             Τελευταία
           </label>
-          <DateField id="ae-last" value={f.last} onChange={onDate(text('last'))} />
+          <DateField id="ae-last" clearable value={f.last} onChange={onDate(text('last'))} />
         </div>
         <div className="field">
           <label className="field__label" htmlFor="ae-next">
             Επόμενη
           </label>
-          <DateField id="ae-next" value={f.next} onChange={onDate(text('next'))} />
+          <DateField id="ae-next" clearable value={f.next} onChange={onDate(text('next'))} />
         </div>
         <label className="check op__war">
           <input type="checkbox" checked={f.warOnly} onChange={(e) => set('warOnly', e.target.checked)} />
