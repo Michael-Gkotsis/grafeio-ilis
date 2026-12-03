@@ -14,6 +14,7 @@ import { TYPES, type Status } from '../model/status';
 import type { AppState } from '../model/state';
 import { statusesOn } from '../duty/statuses';
 import { live, leavePhrase, statusLbl } from '../people/kinds';
+import { lvStart, preOf } from '../statuses/hours';
 import type { ColOpts, RepPick, StCat } from '../model/reportTypes';
 
 /** Columns with the statuses of the day: the categories each one takes (null: all) */
@@ -39,6 +40,7 @@ export const ST_TAGS: { tag: string; help: string }[] = [
   { tag: 'ΗΜΕΡΕΣ', help: '5' },
   { tag: 'ΜΕΝΟΥΝ', help: '2' }, // days left from the day of the form, counting that day
   { tag: 'ΚΑΤΕΥΘΥΝΣΗ', help: 'ΚΟΡΙΝΘΟΣ (άδειες)' }, // the destination of the leave (1/11), empty when it has none
+  { tag: 'ΠΡΟΑΝΑΧΩΡΗΣΗ', help: '30/11 14:00 (άδειες)' }, // the early departure of the leave (28/11), empty when none
 ];
 /** The ready formats for a status column; anything else the user writes is «δική σου». */
 export const ST_FMTS = [
@@ -56,7 +58,7 @@ export const ST_FMTS = [
  * One status written in the format `fmt` (the {TAGS} of `ST_TAGS`); without a format: ΕΑ, ΚΑ, ΠΕΡΙΟΡΙΣΜΟΣ, as before.
  */
 export function stText(
-  st: Pick<Status, 'type' | 'kind' | 'from' | 'to' | 'open' | 'dest'>,
+  st: Pick<Status, 'type' | 'kind' | 'from' | 'to' | 'open' | 'dest' | 'leaveFrom' | 'fromTime'>,
   fmt: string | undefined,
   lists?: AppState['settings']['lists'],
   d?: ISODate,
@@ -84,15 +86,22 @@ export function stText(
         return CAT_WORD[cat] || lbl;
       case 'ΚΑΤΕΥΘΥΝΣΗ':
         return st.dest?.trim() || ''; // the leave's destination (empty when it has none)
+      // with an early departure the days of the leave count from the official first day (lvStart), not from the
+      // early departure
       case 'ΑΠΟ':
-        return dm(st.from);
+        return dm(lvStart(st));
       case 'ΕΩΣ':
         return st.open ? '…' : dm(st.to);
       case 'ΗΜΕΡΕΣ':
-        return st.open ? '…' : String(daysBetween(st.from, st.to));
+        return st.open ? '…' : String(daysBetween(lvStart(st), st.to));
       case 'ΜΕΝΟΥΝ':
       case 'ΜΕΝΟΥΝΗΜΕΡΕΣ':
-        return st.open ? '…' : String(Math.max(0, daysBetween(d && d > st.from ? d : st.from, st.to))); // from d on
+        // from day d on, counting d
+        return st.open ? '…' : String(Math.max(0, daysBetween(d && d > lvStart(st) ? d : lvStart(st), st.to)));
+      case 'ΠΡΟΑΝΑΧΩΡΗΣΗ': {
+        const pre = preOf(st);
+        return pre ? dm(pre.date) + (pre.time ? ' ' + pre.time : '') : '';
+      }
     }
     return null;
   };

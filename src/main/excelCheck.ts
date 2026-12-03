@@ -13,6 +13,7 @@ import { norm, collator, upperOrd } from '../shared/text';
 import { fatherTxt, type AppState, type Person } from '../shared/domain';
 import { live, absCode, rankTxt } from '../shared/ranks';
 import { activePeople, isHol, statusesFrom, dutyMin } from '../shared/rules';
+import { absDayCode } from '../shared/imer';
 import { fitBook } from './xlsx';
 import { fileNameOf } from '../shared/fileNames';
 import { dutyCheckCells } from '../core/duty/dutyCheckCells';
@@ -48,7 +49,8 @@ function rowValues(s: AppState, { p, row }: Line, i: number, days: ISODate[], ow
     const st = row.codes[j]
       ? undefined
       : statusesFrom(live(s), p.id, d, dutyMin(s.settings)).find((t) => absCode(t, s.settings.lists));
-    vals.push(row.codes[j] || (st ? absCode(st, s.settings.lists)! : ''));
+    // early departure day: ΠΡΟΑΝ. instead of Κ.Α (Michael, 28/11, main #424)
+    vals.push(row.codes[j] || (st ? absDayCode(st, d, s.settings)! : ''));
   }
   const c = row.byKind;
   vals.push(p.room ?? '', row.total, row.hol, c.th || '', c.mg || '', c.ly || '', ...own.map((n) => row.own[n] || ''));

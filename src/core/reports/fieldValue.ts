@@ -10,6 +10,7 @@
 //   same thing everywhere.
 // Covering tests: test/armed.test.ts, test/axiologisi.test.ts, test/origin.test.ts, test/personal-entypa.test.ts.
 import { dayCode } from '../statuses/dayCode';
+import { lvStart } from '../statuses/hours';
 import { absenceOfCadre, absenceOfPerson } from '../statuses/absence';
 import { daysBetween, dmy, type ISODate } from '../lib/dates';
 import { upper } from '../lib/text';
@@ -122,11 +123,11 @@ export function fieldValue(
       case 'stype':
         return stText(st, o?.sf, s.settings.lists, d);
       case 'from':
-        return dmy(st.from);
+        return dmy(lvStart(st));
       case 'to':
         return st.open ? '' : dmy(st.to);
       case 'days':
-        return st.open ? '' : daysBetween(st.from, st.to);
+        return st.open ? '' : daysBetween(lvStart(st), st.to);
       case 'note':
         return st.note || '';
       case 'by':
