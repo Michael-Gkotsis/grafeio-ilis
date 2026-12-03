@@ -66,11 +66,21 @@ const tierOf = (x: Post, key: string): boolean => {
   return key.startsWith('b:') && !x.armed && x.block === key.slice(2);
 };
 
-/** The tier of a post for a given order of keys (see `tierOf`). */
+/**
+ * The tier of a post for a given order of keys (see `tierOf`). An unarmed seat of an armed duty (main #431) that is
+ * not in the order comes first, like the unarmed duties.
+ */
 export function strictTier(x: Post, order: readonly string[] = DEFAULT_STRICT_ORDER): number {
   const i = order.findIndex((k) => tierOf(x, k));
-  return i < 0 ? order.length + 1 : i + 1;
+  return i < 0 ? (x.unarmed ? 1 : order.length + 1) : i + 1;
 }
+
+/**
+ * A σκοπιά that keeps the unarmed out under «Αυστηρά Άοπλοι»: a guard post with a weapon. An unarmed seat of a σκοπιά
+ * (main #431, `PostDef.unarmed`) does not keep them out.
+ * @see test/unarmed-seats.test.ts
+ */
+export const skBar = (x: Post): boolean => x.kind === 'sk' && !x.unarmed;
 
 /** The warning text of a σκοπιά where only the armed enter under «Αυστηρά Άοπλοι». */
 export const STRICT_SK = 'Αυστηρά Άοπλοι: σκοπιά μόνο ένοπλοι';
@@ -102,7 +112,7 @@ export function strictOrder(
   fixed: Set<number>,
   memo?: Map<string, number[]>,
 ): Person[] {
-  if (x.kind === 'sk') return list.filter((p) => !isUnarmed(s, date, p.id));
+  if (skBar(x)) return list.filter((p) => !isUnarmed(s, date, p.id));
   const tiers = strictKeys(s.rules);
   if (strictTier(x, tiers) > tiers.length) return list;
   const need = armedLeft(s, date, x.k);

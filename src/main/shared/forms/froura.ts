@@ -42,6 +42,7 @@ import { signSheets } from './sign';
 import { headPart } from './headWrite';
 import { frouraTablesInto } from './frouraTables';
 import { afterDrop, dropHiddenBlocks } from './frouraHidden';
+import { followServices } from './frouraFollow';
 import { seatFroura, extendFroura } from './frouraSeats';
 import { frouraName } from '../../../shared/fileNames';
 
@@ -107,7 +108,7 @@ export async function fillFroura(
     map = mapFroura(vals, ws.merges(), ownNames);
     seated = seatFroura(map, posts, custom);
   }
-  const seats = seated.seats;
+  const [seats, tplMerges] = [seated.seats, ws.merges()]; // merges in template rows, before rows go in (main #432)
   // rows that get inserted (in rows of the template): down() = where a row of the template went
   const ins: { after: number; n: number }[] = [];
   const down = (r: number) => r + ins.filter((x) => x.after < r).reduce((a, x) => a + x.n, 0);
@@ -278,8 +279,8 @@ export async function fillFroura(
       }
     }
   }
-  // a switched-off service does not stay in the form (Michael 24/11); a services form of the user: the sheet of the template ("ΦΡΟΥΡΑ ΣΒΕΝ") takes its name
-  const dropped = await dropHiddenBlocks(wb, ws, name, map, seats, blocks, down);
+  // switched-off services leave the form (Michael 24/11); renamed titles, spare numbers: frouraFollow.ts (main #432); an own form: the sheet («ΦΡΟΥΡΑ ΣΒΕΝ») takes its name
+  const dropped = await dropHiddenBlocks(wb, ws, name, map, seats, blocks, down, followServices(ws, map, seats, posts, blocks, phaseBase(s.settings, phase), vals, tplMerges, down));
   const base = phaseBase(s.settings, phase);
   const shName =
     base !== phase && name === 'ΦΡΟΥΡΑ ' + PHASE_NAME[base]
@@ -295,7 +296,7 @@ export async function fillFroura(
     .filter(([, names]) => !names.length)
     .map(([ref]) => afterDrop(at(ref), dropped))
     .filter((x): x is string => !!x);
-  return { name: frouraName(s.settings, phase, d), data: await wb.save(), warnings, layout, sheet: shName, empty };
+  return { name: frouraName(s.settings, phase, d), data: await wb.save({ lowerOrd: true }), warnings, layout, sheet: shName, empty };
 }
 
 /** Shifts in `n` rows: fewer leave blank, more are joined ("14:00-16:00 · 22:00-00:00"). */

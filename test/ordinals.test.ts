@@ -58,3 +58,43 @@ describe('upper σε όλη την εφαρμογή (Michael, 3/12)', () => {
     expect(upperOrd).toBe(upper);
   });
 });
+
+describe('Excel: κείμενο που ήρθε από το έντυπο (save lowerOrd, Michael 3/12)', () => {
+  const book = async (f?: string) => {
+    const wb = await Workbook.blank('ΕΛΕΓΧΟΣ'); const ws = await wb.sheet('ΕΛΕΓΧΟΣ');
+    ws.set('A1', 'x'); ws.set('A2', 'y');
+    if (f) ws.setFormula('A3', f);
+    const zip = await (await import('jszip')).default.loadAsync(await wb.save());
+    // κελιά όπως στα έντυπα: inlineStr με χαρακτήρες &#919; και λίστα επιλογής με κεφαλαία
+    const sh = (await zip.file('xl/worksheets/sheet1.xml')!.async('string'))
+      .replace(/<c r="A1"[^>]*>.*?<\/c>/, '<c r="A1" t="inlineStr"><is><t>2&#919; &#917;&#928;&#935;&#921;&#913;</t></is></c>')
+      .replace(/<c r="A2"[^>]*>.*?<\/c>/, '<c r="A2" t="inlineStr"><is><t>Θ1α και 10Ο ΤΑΓΜΑ</t></is></c>')
+      .replace('</sheetData>', '</sheetData><dataValidations count="1"><dataValidation type="list" sqref="B1"><formula1>&quot;1Ο,2Η,ΑΛΛΟ&quot;</formula1></dataValidation></dataValidations>');
+    zip.file('xl/worksheets/sheet1.xml', sh);
+    return Workbook.open(await zip.generateAsync({ type: 'nodebuffer' }));
+  };
+  it('με lowerOrd: κελιά και λίστα παίρνουν μικρή κατάληξη, ό,τι άλλο μένει', async () => {
+    const wb = await book(); const out = await (await import('jszip')).default.loadAsync(await wb.save({ lowerOrd: true }));
+    const x = await out.file('xl/worksheets/sheet1.xml')!.async('string');
+    expect(x).toContain('2η ΕΠΧΙΑ'); expect(x).toContain('Θ1α και 10ο ΤΑΓΜΑ'); expect(x).toContain('&quot;1ο,2η,ΑΛΛΟ&quot;');
+  });
+  it('χωρίς lowerOrd (αρχεία του χρήστη): τίποτα δεν αλλάζει', async () => {
+    const wb = await book(); const x = await (await import('jszip')).default.loadAsync(await wb.save()).then(z => z.file('xl/worksheets/sheet1.xml')!.async('string'));
+    expect(x).toContain('2&#919; &#917;&#928;&#935;&#921;&#913;'); expect(x).toContain('10Ο ΤΑΓΜΑ');
+  });
+  it('με EXACT/FIND σε τύπο: τίποτα δεν αλλάζει', async () => {
+    const wb = await book('EXACT(A1,"2Η ΕΠΧΙΑ")'); const x = await (await import('jszip')).default.loadAsync(await wb.save({ lowerOrd: true })).then(z => z.file('xl/worksheets/sheet1.xml')!.async('string'));
+    expect(x).toContain('2&#919; &#917;&#928;&#935;&#921;&#913;'); expect(x).not.toContain('2η ΕΠΧΙΑ');
+  });
+});
+
+describe('οθόνη: Γρήγορη εισαγωγή γράφει κεφαλαία με κώδικα (Michael, 3/12)', () => {
+  it('το text-transform δεν μένει στο πεδίο και η γραμμή δείχνει «2η»', async () => {
+    const css = (await import('fs')).readFileSync(new URL('../src/renderer/app/styles/legacy.css', import.meta.url), 'utf8');
+    expect(/\.qa__in\{[^}]*text-transform/.test(css)).toBe(false);
+    const { renderToStaticMarkup } = await import('react-dom/server'); const { createElement } = await import('react'); const { QuickAddRow } = await import('../src/renderer/features/quick-add/ui/QuickAddRow');
+    const r = { rank: '', last: 'παπαδοπουλος 2η', first: '', spec: '', asm: '', phone: '', room: '', si: '' } as never;
+    const x = renderToStaticMarkup(createElement('table', null, createElement('tbody', null, createElement(QuickAddRow, { r, i: 0, err: null, lists: {}, onCell() {}, onKey() {}, onPaste() {}, onDel() {}, tail: false, af: false } as never))));
+    expect(x).toContain('value="ΠΑΠΑΔΟΠΟΥΛΟΣ 2η"');
+  });
+});

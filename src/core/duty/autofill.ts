@@ -19,7 +19,7 @@ import { activePeople, dutyPool, personMap } from './indexes';
 import { dutyBlock, lastResort, statusWarn } from './leaveHours';
 import { fixedIds, postsOf } from './posts';
 import { candidates } from './rotation';
-import { STRICT_SK, strictKeys, strictPick, strictTier } from './strictUnarmed';
+import { STRICT_SK, skBar, strictKeys, strictPick, strictTier } from './strictUnarmed';
 import { duringAutoFill, duringSecondPass, secondDuty, twoMode } from './twoPerDay';
 import type { Cadre } from '../model/cadreRecord';
 import type { Post } from '../model/duty';
@@ -122,7 +122,7 @@ function fillOne(
     const list = candidates(work, date, x, people, fair, idx, fixed, memo);
     const cand = strict ? strictPick(work, date, x, list, people, idx, fixed, memo) : list[0];
     if (!cand) {
-      if (strict && x.kind === 'sk' && list.length) skNone.add(x.k);
+      if (strict && skBar(x) && list.length) skNone.add(x.k);
       continue;
     }
     put(x.k, cand.id);

@@ -6,6 +6,7 @@
 import type { ChangeEvent } from 'react';
 import { MAX_NUMS, MAX_PER } from '../../../../shared/domain';
 import { HoursField, type HoursMode, type ShiftForm } from '../../../common';
+import { UnarmedField } from './UnarmedField';
 import { Alert, GoLink, RangeField, Select, type ValueEvent } from '../../../shared/ui';
 import type { BlockFormState } from '../model/useBlockForm';
 import { WhoField } from './WhoField';
@@ -302,6 +303,7 @@ function armedRows(form: BlockFormState, id: string) {
           </Select>
         </div>
       )}
+      <UnarmedField form={form} />
       {hkColRow(form, id)}
       <label className="rule">
         <input

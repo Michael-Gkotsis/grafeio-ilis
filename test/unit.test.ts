@@ -67,7 +67,7 @@ describe('ΗΚΑΛ (λόχος)', () => {
   it('στην ίλη τα έντυπα μένουν όπως πριν', async () => {
     const s = fakeState(40);
     const fr = await (await Workbook.open((await fillHkai(T('hkai.xlsx'), s, '2026-10-12')).data)).sheet(0);
-    expect([fr.get('A17'), fr.get('A2'), fr.get('G37')]).toEqual(['Επίλαρχοι', '2Η ΕΠΧΙΑ', 'ΑΛΧΙΑΣ ΙΛΗΣ']);
+    expect([fr.get('A17'), fr.get('A2'), fr.get('G37')]).toEqual(['Επίλαρχοι', '2η ΕΠΧΙΑ', 'ΑΛΧΙΑΣ ΙΛΗΣ']);
   });
 });
 
@@ -146,7 +146,7 @@ describe('άλλο όνομα γραμμής και κεφαλίδα της ΗΚ
   it('η κεφαλίδα της ΗΚΑΙ: η δική σου (με τις λέξεις του λόχου), αλλιώς του εντύπου', async () => {
     let s = fakeState(40);
     const A = async (st: typeof s) => { const fr = await (await Workbook.open((await fillHkai(T('hkai.xlsx'), st, '2026-10-12')).data)).sheet(0); return [fr.get('A1'), fr.get('A2'), fr.get('A3')]; };
-    expect(await A(s)).toEqual(['ΚΕΤΘ', '2Η ΕΠΧΙΑ', 'ΚΑΤΑΣΤΑΣΗ']);
+    expect(await A(s)).toEqual(['ΚΕΤΘ', '2η ΕΠΧΙΑ', 'ΚΑΤΑΣΤΑΣΗ']);
     s = apply(s, { t: 'setSettings', settings: { hkai: { head: ['ΚΕΝ Αυλώνα', '2η ΕΠΧΙΑ Ν/Σ'] } }, text: 'κεφαλίδα' }, ctx).state;
     expect(await A(s)).toEqual(['ΚΕΝ ΑΥΛΩΝΑ', '2η ΕΠΧΙΑ Ν/Σ', 'ΚΑΤΑΣΤΑΣΗ']);
     expect(hkaiFront(s, '2026-10-12', hkaiCounts(s, '2026-10-12')).rows[1][0]!.v).toBe('2η ΕΠΧΙΑ Ν/Σ');

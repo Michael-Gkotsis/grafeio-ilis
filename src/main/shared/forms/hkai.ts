@@ -332,7 +332,7 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
   const layout = await signSheets(wb, parts, s, 'hkai', opts.sigs, warnings);
   return {
     name: fileNameOf(s.settings, 'hkai', d),
-    data: await wb.save(),
+    data: await wb.save({ lowerOrd: true }),
     warnings,
     layout,
     sheet: frName,

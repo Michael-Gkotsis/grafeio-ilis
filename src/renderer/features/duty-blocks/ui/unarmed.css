@@ -1,0 +1,18 @@
+/*
+ * «Άοπλες θέσεις» field of the service dialog (BEM block `unarmed-field`).
+ *
+ * Purpose: the look of ui/UnarmedField.tsx: indented under «Ένοπλη» like the weapon field, chips in a wrapping row.
+ * Does NOT: style the chips themselves (shared `ui-chip`) or the other fields of the dialog.
+ * Owner layer: renderer/features/duty-blocks. Imported by features/features.css into layer(features).
+ * Why: port of main #431. Tokens only, no nesting, no !important, no colour literals.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.unarmed-field {
+  margin-left: 28px;
+}
+.unarmed-field__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

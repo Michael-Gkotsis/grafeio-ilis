@@ -1,13 +1,13 @@
 // Helpers of the duty blocks (services): keys, shape text, shifts and codes.
 //
-// Purpose: `usedKeys` (all post keys of all forms), `shapeTxt`, `blockShift` and `fillCodes` (the next free code for
-//   a post without one).
+// Purpose: `usedKeys` (all post keys of all forms), `shapeTxt`, `blockShift`, `fillCodes` (the next free code for
+//   a post without one) and `editPosts` (codes and unarmed seats of an edit).
 // Does NOT: save a block; the phase and block handlers do that.
 // Owner layer: core/commands (pure: no fs, no Electron, no React); imports core/model, core/duty and the other core
 //   folders.
 // Why: New post keys are unique across all forms (Michael 4/11).
 // Covering tests: test/own-phases.test.ts, test/codes.test.ts, test/shifts.test.ts.
-import type { BlockDef, Phase } from '../model/duty';
+import type { BlockDef, Phase, PostDef } from '../model/duty';
 import { blocksOf, everyBlock, withBlocks } from '../model/settingsAccess';
 import { cleanShift, type ShiftDef } from '../model/shifts';
 import type { Settings } from '../model/settings';
@@ -93,4 +93,22 @@ export function fillCodes(settings: Settings, phase: Phase, id: string): Setting
       list.map((x, q) => (q === i ? { ...b, posts } : x)),
     );
   }
+}
+/**
+ * The posts after the codes and the unarmed seats of `editBlock`. `unarmed` is the full list of the post keys that are
+ * unarmed (main #431); duties already set stay, it counts from the next auto-fill. Not for the Λ/Υ-Δ/Υ block (`ly`).
+ * @see test/unarmed-seats.test.ts
+ */
+export function editPosts(
+  posts: PostDef[],
+  codes: Record<string, string> | undefined,
+  unarmed: string[] | undefined,
+  ly: boolean,
+): PostDef[] {
+  let out = codes ? posts.map((p) => (codes[p.k] != null ? { ...p, code: codes[p.k].trim() } : p)) : posts;
+  if (!ly && unarmed) {
+    const u = new Set(unarmed);
+    out = out.map(({ unarmed: _u, ...q }) => (u.has(q.k) ? { ...q, unarmed: true } : q));
+  }
+  return out;
 }

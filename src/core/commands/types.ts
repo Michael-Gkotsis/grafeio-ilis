@@ -233,6 +233,8 @@ export type Command =
       who?: 'cadre' | 'soldiers';
       cadreGroup?: string;
       cadreAs?: string;
+      // the post keys that are unarmed seats of an armed duty (main #431); missing = as they are
+      unarmed?: string[];
     }
   | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon' | 'keep'>> }
   // Delete a duty (Michael 1/12): it stays hidden in the data (BlockDef.gone) so past duties keep their code; k = the Λ/Υ or Δ/Υ alone
