@@ -65,11 +65,11 @@ import {
   handleSetPhase,
   handleAddPhase,
   handleRenamePhase,
-  handleDelPhase,
   handleAddBlock,
   handleEditBlock,
   handleSetBlock,
 } from './phases';
+import { handleDelPhase, handleHidePhase, handleDelBlock, handleRestoreBlock, handleSetLyPost } from './blockDelete';
 import {
   handleSetNightTraining,
   handleSetWeekRules,
@@ -221,6 +221,10 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   addBlock: handleAddBlock,
   editBlock: handleEditBlock,
   setBlock: handleSetBlock,
+  delBlock: handleDelBlock,
+  restoreBlock: handleRestoreBlock,
+  setLyPost: handleSetLyPost,
+  hidePhase: handleHidePhase,
   setNightTraining: handleSetNightTraining,
   setWeekRules: handleSetWeekRules,
   setDayPlan: handleSetDayPlan,

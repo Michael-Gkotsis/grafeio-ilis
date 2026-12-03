@@ -25,6 +25,7 @@ import { collator, upper } from '../lib/text';
 import { genitive } from '../lib/greek';
 import { HK } from '../model/unit';
 import { isUnit } from '../model/mode';
+import { lyOff } from '../model/settingsAccess';
 import { live, cadreAbsOf, cadreLeaveKey, leaveName, leavePhrase, leaveTextOf } from '../people/kinds';
 import { rankTxt } from '../people/ranks';
 import { hkColOwn } from '../people/hkRows';
@@ -314,6 +315,12 @@ export function hkOrgans(s: AppState, d: ISODate): { ly?: number; dy?: number } 
   const pm = personMap(s.people);
   const out: { ly?: number; dy?: number } = {};
   for (const k of ['ly', 'dy'] as const) {
+    // Λ/Υ or Δ/Υ inactive or deleted (Michael, 1/12): the line stays empty and the permanent one is not written;
+    // whoever was already written on a past day stays
+    if (lyOff(s.settings, k)) {
+      if (g[k] != null) out[k] = g[k];
+      continue;
+    }
     const f = s.settings.fixed?.[k];
     const post = postBy(s, k);
     const id = g[k] ?? (f && pm.get(f)?.active && !dutyBlock(live(s), d, f, post, s.settings.lists) ? f : undefined);

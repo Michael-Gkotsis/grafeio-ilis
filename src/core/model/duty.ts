@@ -6,6 +6,7 @@
 // Why: posts and blocks are the layout of «ΦΡΟΥΡΑ»; their codes (Θ1α, Μ2, ΛΥ…) are exact and frozen.
 // Covering tests: test/own-phases.test.ts, test/codes.test.ts.
 import type { ShiftDef } from './shifts';
+import type { ISODate } from '../lib/dates';
 
 /** Kind of a duty: Λ/Υ-Δ/Υ, room guard, weapon guard, sentry, kitchen, ΤΑΕ, other. */
 export type DutyKind = 'ly' | 'th' | 'op' | 'sk' | 'mg' | 'tae' | 'other';
@@ -68,6 +69,9 @@ export interface PostDef {
   grp?: number;
   hrs?: string;
   hidden?: boolean;
+  // gone (Michael 1/12): only for Λ/Υ and Δ/Υ (each post on its own): deleted on that day. It is also hidden and stays in
+  // the data for the past days. An inactive Λ/Υ or Δ/Υ = hidden without gone.
+  gone?: ISODate;
   code?: string;
 }
 /**
@@ -86,6 +90,10 @@ export interface BlockDef {
   posts: PostDef[];
   custom?: boolean;
   hidden?: boolean;
+  // gone (Michael 1/12): a deleted duty = the day it was deleted. It is always hidden too (inactive, no keep): every
+  // existing filter keeps it out of the posts, the auto-fill, the form and the choices, while it stays in the data: past
+  // duties keep their code, and its post keys and codes stay taken (never given again).
+  gone?: ISODate;
   // keep (Michael 24/11): an inactive duty (hidden) that STAYS on the form: not in the schedule, its block shows empty (without keep, an inactive duty leaves the form)
   keep?: boolean;
   shift?: ShiftDef | null;
@@ -107,6 +115,9 @@ export interface PhaseDef {
   name: string;
   base: BasePhase;
   blocks: BlockDef[];
+  // gone (Michael 1/12): a deleted own form that had history: hidden everywhere, kept in the data so that past duties
+  // keep their codes.
+  gone?: ISODate;
 }
 /** A post resolved for a day: its block, kind, armed flag and the hours (slots) it works. */
 export interface Post extends PostDef {
