@@ -14,7 +14,7 @@ import path from 'path';
 import { BrowserWindow, dialog } from 'electron';
 import { nowHM, today } from '../../../shared/dates';
 import { outputDir } from '../../app/dirs';
-import { writeMeta } from '../../app/meta';
+import { readMeta, writeMeta } from '../../app/meta';
 import { store } from '../../app/state';
 import { handle, handlePrint } from '../../ipc/handle';
 import { cleanOpts, infoOf, renderOpen, sectionsHtml } from '../../print';
@@ -22,6 +22,17 @@ import { fail } from '../commands';
 import { knownPath } from '../forms';
 import { savePrintPrefs } from './prefs';
 import { printJobs, printPreview } from './preview';
+
+/**
+ * True when `file` was made by a form of «Έντυπα» (it is in the history of a report without `sheets`): not the
+ * Δυναμολόγιο or another Excel where a sheet of a form was written.
+ */
+const isRepFile = (file: string): boolean => {
+  const f = path.resolve(file);
+  return Object.values(readMeta().repHist || {}).some((l) =>
+    (l || []).some((h) => h?.file && !h.sheets && path.resolve(h.file) === f),
+  );
+};
 
 /** Registers `printFile` (opens the preview of a known Excel) and the window's `layout`, `forget` and `duplex`. */
 export function registerPrintIpc() {
@@ -45,6 +56,8 @@ export function registerPrintIpc() {
     return printPreview(
       file,
       Array.isArray(sheet) ? sheet.filter((x) => typeof x === 'string') : sheet ? [sheet] : undefined,
+      undefined,
+      isRepFile(file),
     );
   });
   // from the preview window: a new layout (pages, orientation, sheets...) of the already opened Excel
