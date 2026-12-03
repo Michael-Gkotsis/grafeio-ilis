@@ -30,6 +30,8 @@ export interface BodyProps {
   dropAdd(value: string): void;
   skipSvc(value: string): void;
   setCol(k: string, v: number | null): void;
+  setName(v: '' | 'short'): void;
+  setFit(v: boolean): void;
   setRoom(sheet: string, v: { on: boolean; who: string }): void;
 }
 
@@ -86,7 +88,7 @@ export function ListMapBody(p: BodyProps) {
           skipSvc={p.skipSvc}
         />
       )}
-      {step === 'cols' && <ColsStep model={model} e={p.e} setCol={p.setCol} />}
+      {step === 'cols' && <ColsStep model={model} e={p.e} setCol={p.setCol} setName={p.setName} setFit={p.setFit} />}
       {step === 'rooms' && <RoomsStep model={model} e={p.e} setRoom={p.setRoom} />}
       {step === 'try' && <ListTrialStep trial={p.trial} />}
     </div>
