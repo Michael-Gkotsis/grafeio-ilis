@@ -8,7 +8,7 @@ import { RECORD_CATS, TYPES, type PersonRequest, type Status } from '../../../..
 import { hasTimes, lvStart, timeNames } from '../../../../shared/hours';
 import { leaveTimesTxt, preText } from '../../../entities/status';
 import { reqWhat } from '../../../../shared/hkaiText';
-import { badgeLbl, medNote } from '../../../../shared/ranks';
+import { badgeLbl, medNote, moveStatus } from '../../../../shared/ranks';
 import { awayNow } from '../../../../shared/rules';
 import { upperOrd } from '../../../../shared/text';
 import { HK } from '../../../../shared/unit';
@@ -61,19 +61,21 @@ function histItem(m: PersonSheetModel, s: Status) {
           {leaveStarted(s, today) ? 'Λήξη νωρίτερα…' : 'Ακύρωση…'}
         </Button>
       )}
-      {(RECORD_CATS.includes(TYPES[s.type].cat) || s.type === 'KOL' || TYPES[s.type].cat === 'abs') && (
-        <Button
-          variant="link"
-          onClick={() => setFix(s)}
-          data-tip={
-            TYPES[s.type].cat === 'abs'
-              ? 'Μπήκε λάθος; Άλλαξε είδος, ημερομηνίες, ώρες και κατεύθυνση'
-              : 'Μπήκε λάθος; Άλλαξε ημερομηνίες και στοιχεία ή διάγραψέ το'
-          }
-        >
-          Διόρθωση…
-        </Button>
-      )}
+      {/* not a move reason: its correction would make it an «Απόσπαση» (main #463) */}
+      {!moveStatus(s) &&
+        (RECORD_CATS.includes(TYPES[s.type].cat) || s.type === 'KOL' || TYPES[s.type].cat === 'abs') && (
+          <Button
+            variant="link"
+            onClick={() => setFix(s)}
+            data-tip={
+              TYPES[s.type].cat === 'abs'
+                ? 'Μπήκε λάθος; Άλλαξε είδος, ημερομηνίες, ώρες και κατεύθυνση'
+                : 'Μπήκε λάθος; Άλλαξε ημερομηνίες και στοιχεία ή διάγραψέ το'
+            }
+          >
+            Διόρθωση…
+          </Button>
+        )}
       {s.pending && <Badge tone="warn">αιτείται</Badge>}
       {s.to < today && RECORD_CATS.includes(TYPES[s.type].cat) && (
         <span className="muted" style={{ fontSize: '12px' }}>

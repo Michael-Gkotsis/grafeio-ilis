@@ -20,6 +20,8 @@ import { MovesHistory } from './MovesHistory';
 export interface MoveDialogProps {
   p: Person;
   onClose: () => void;
+  /** From the «Ημερολόγιο μήνα» (main #463): the days of the span and the reason to pick first (`calMoveInit`). */
+  init?: { on: ISODate; back: ISODate; why?: string };
 }
 
 const DIRS = [
@@ -119,18 +121,18 @@ function WhenFields(a: {
  * Adds a move of strength for one soldier.
  * @decision Michael 13/11: a move on a later day waits and applies by itself on that day.
  */
-export function MoveDialog({ p, onClose }: MoveDialogProps) {
+export function MoveDialog({ p, onClose, init }: MoveDialogProps) {
   const { state, run, today } = useStore();
   const toast = useToast();
-  const w = useMoveWhy(state);
+  const w = useMoveWhy(state, init?.why);
   const { reason } = w;
   const pend = (p.moves || []).filter((m: Move) => !m.done);
   // a move reason kept him in the strength (main #428): the dialog opens on the return, which closes his status
   const stay = openStay(state, p);
   const [dir, setDir] = useState<'out' | 'in'>(p.active && !stay ? 'out' : 'in');
   const [where, setWhere] = useState('');
-  const [on, setOn] = useState<ISODate>(today);
-  const [back, setBack] = useState('');
+  const [on, setOn] = useState<ISODate>(init?.on || today);
+  const [back, setBack] = useState<string>(init?.back || '');
   // a secondment stays in the strength as absent (status «Σε απόσπαση»)
   const aps = dir === 'out' && reason.toUpperCase() === 'ΑΠΟΣΠΑΣΗ';
   // a reason that keeps him in the strength (Ρυθμίσεις › Λίστες › Λόγοι κίνησης, main #428)

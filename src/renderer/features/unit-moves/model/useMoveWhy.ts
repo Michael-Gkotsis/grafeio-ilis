@@ -10,13 +10,13 @@ import type { Command } from '../../../../shared/commands';
 
 /**
  * State of the reason. The buttons are the base reasons first (they stay), then the list; «ΑΛΛΟ» is last for a reason
- * written now.
+ * written now. `first`: the reason picked at the start when it is one of the buttons (else «ΜΕΤΑΘΕΣΗ»).
  * @decision Michael 18/11: «Λόγοι κίνησης» is a list in Settings.
  */
-export function useMoveWhy(state: AppState) {
+export function useMoveWhy(state: AppState, first?: string) {
   const rows = listRows(state.settings.lists, 'moveWhys');
   const whys = [...rows.filter((r) => r.builtin || !r.hidden).map((r) => r.name), 'ΑΛΛΟ'];
-  const [why, setWhy] = useState('ΜΕΤΑΘΕΣΗ');
+  const [why, setWhy] = useState(first && whys.includes(first) ? first : 'ΜΕΤΑΘΕΣΗ');
   const [other, setOther] = useState('');
   const [remember, setRemember] = useState(false);
   const reason = why === 'ΑΛΛΟ' ? itemName(other, 'moveWhys') : why;

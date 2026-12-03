@@ -8,7 +8,7 @@
 // Covering test: test/month-cal-7a.test.ts.
 import { useMemo, useState } from 'react';
 import { monthLabel, rangeTxt, shiftMonth } from '../../../../core/cadre/plan';
-import { calInUnit, calModel, calSeats } from '../../../../core/cadre/monthCal';
+import { calInUnit, calModel, calMoveInit, calSeats } from '../../../../core/cadre/monthCal';
 import type { ISODate } from '../../../../core/lib/dates';
 import type { AppState } from '../../../../core/model/state';
 import type { Person } from '../../../../core/model/person';
@@ -109,6 +109,8 @@ export function useMonthCal() {
   const d = useCalData();
   const [ask, setAsk] = useState<CalAsk | null>(null);
   const [fix, setFix] = useState<Status | null>(null);
+  // «Κίνηση δύναμης…» (main #463): the move dialog with the days of the span
+  const [mvAt, setMvAt] = useState<{ p: Person; init: ReturnType<typeof calMoveInit> } | null>(null);
   const { xl, exportXl } = useCalExport(d.ym);
   const go = (n: number) =>
     nav.set({ calmonth: shiftMonth(d.ym, n) === today.slice(0, 7) ? undefined : shiftMonth(d.ym, n) });
@@ -163,6 +165,7 @@ export function useMonthCal() {
     if (op === 'leave') nav.declare({ pids: [pk.p.id], from: pk.from, to: pk.to, cat: 'abs' });
     else if (op === 'med') nav.declare({ pids: [pk.p.id], from: pk.from, to: pk.to, cat: 'med' });
     else if (op === 'other') nav.declare({ pids: [pk.p.id], from: pk.from, to: pk.to });
+    else if (op === 'mv') setMvAt({ p: pk.p, init: calMoveInit(state, pk.from, pk.to) });
     else if (op === 'edit' && st) setFix(st);
     else {
       const kind = op as CalKind;
@@ -171,7 +174,7 @@ export function useMonthCal() {
       else apply(pk, kind, false);
     }
   };
-  return { ...d, ask, setAsk, fix, setFix, xl, go, apply, choose, exportXl };
+  return { ...d, ask, setAsk, fix, setFix, mvAt, setMvAt, xl, go, apply, choose, exportXl };
 }
 
 /** What {@link useMonthCal} returns. */

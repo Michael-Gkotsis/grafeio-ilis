@@ -8,7 +8,7 @@ import { addDays, dayName, daysBetween, dm } from '../../../../shared/dates';
 import { TYPES, coversDay, fullName, type AppState, type Person, type Status } from '../../../../shared/domain';
 import { timeNames } from '../../../../shared/hours';
 import { punDays, skippedDays } from '../../../../shared/punish';
-import { medNote, notesOf, statusLbl, type UserLists } from '../../../../shared/ranks';
+import { medRecord, notesOf, statusLbl, type UserLists } from '../../../../shared/ranks';
 import { awayNow } from '../../../../shared/rules';
 import { collator, normGreek } from '../../../../shared/text';
 
@@ -38,9 +38,9 @@ export interface RecordQuery {
 /**
  * A medical record that counts in «Τώρα / Μεταβολές / Έληξαν».
  * @decision Michael 4/11: «μόνο σημείωση» records do not count there, they have their own tab.
+ * @decision Michael 2/12 (main #463): the status of an own move reason is not a medical record.
  */
-export const isMedStatus = (s: Status, lists: UserLists | undefined) =>
-  ['med', 'other'].includes(TYPES[s.type].cat) && !medNote(s, lists);
+export const isMedStatus = (s: Status, lists: UserLists | undefined) => medRecord(s, lists);
 
 /** The statuses a tab lists, already sorted. The search covers name, code, penalty kind, note, who punished and why. */
 export function recordRows({ state, pm, mode, tab, today, now, query, medF, chDay }: RecordQuery): Status[] {
