@@ -104,7 +104,11 @@ export function useCadreDuty() {
       },
       false,
     );
-    if (ok) toast({ text: 'Αποθηκεύτηκαν οι υπηρεσίες των στελεχών' });
+    // The form shows what was stored (capitals, trimmed), or the «Δεν αποθηκεύτηκαν» bar stays.
+    if (ok) {
+      setF(formOf(dutyCfgOf(ok.settings)));
+      toast({ text: 'Αποθηκεύτηκαν οι υπηρεσίες των στελεχών' });
+    }
     return ok;
   };
   usePending(dirty, { label: 'Υπηρεσίες στελεχών', save, discard: () => setF(formOf(dutyCfgOf(state.settings))) });
