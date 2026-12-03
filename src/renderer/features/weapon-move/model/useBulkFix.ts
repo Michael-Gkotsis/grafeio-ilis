@@ -4,6 +4,7 @@
 // Does NOT: draw anything (ui/BulkFixDialog.tsx). The keys are a frozen contract (CLAUDE.md, rule 3): do not change them.
 // Owner layer: renderer/features/weapon-move. Why: moved verbatim from screens/weaponMoves.ts (Phase 5.3b).
 // Covering test: test/screens-dialogs-forms.test.ts (weaponMoves-BulkFixDialog), test/weapons.test.ts.
+import { lowerOrd } from '../../../../shared/text';
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../../../shared/model';
 import { typingText } from '../../../shared/lib/typing';
@@ -80,7 +81,7 @@ export function useBulkFix({ ids, onClose, onDone }: BulkFixDialogProps) {
   const [day, setDay] = useState(ms[0]?.outDay || todayFn());
   const [time, setTime] = useState(ms[0]?.outTime || nowHM());
   const t = normTime(time);
-  const rs = reason.trim().toUpperCase();
+  const rs = lowerOrd(reason.trim().toUpperCase());
   const late = timeOn && t ? ms.filter((m) => !!m.inDay && m.inDay + ' ' + (m.inTime || '') < day + ' ' + t) : [];
   const miss = bulkFixMiss(ms, rs, timeOn, t, late);
   const pick = (r: string) => {

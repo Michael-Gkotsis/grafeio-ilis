@@ -27,7 +27,8 @@ export function handleSetPhase(s: AppState, c: CommandOf<'setPhase'>): Result {
   if (c.phase === s.settings.phase) return { state: s, text: '', files: [] };
   if (!phaseList(s.settings).some((x) => x.id === c.phase)) throw new Error('Δεν βρέθηκε το έντυπο υπηρεσιών');
   return {
-    state: { ...s, settings: { ...s.settings, phase: c.phase } },
+    // a form chosen by hand is the user's: `unitSpen` goes, so the way back to centre mode does not change it
+    state: { ...s, settings: (({ unitSpen: _unitSpen, ...rest }) => ({ ...rest, phase: c.phase }))(s.settings) },
     text: 'Έντυπο υπηρεσιών: ΦΡΟΥΡΑ ' + phaseName(s.settings, c.phase),
     files: [],
   };

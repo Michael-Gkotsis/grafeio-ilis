@@ -12,13 +12,15 @@
 // Covering tests: test/imer.test.ts.
 import { addDays, parseD, type ISODate } from '../lib/dates';
 import { KIND_CODE, type DutyKind } from '../model/duty';
-import { ADIK_APS_TYPES, TYPES } from '../model/status';
+import { ADIK_APS_TYPES, TYPES, type Status } from '../model/status';
 import { platoonsOf, unitOf } from '../model/settingsAccess';
 import { platoonShort } from '../model/rooms';
 import type { AppState } from '../model/state';
 import type { Person } from '../model/person';
 import type { Settings } from '../model/settings';
 import { dayStatus, codeOfStatus } from './dayCode';
+import { PRE_CODE, isPreDay } from './hours';
+import { absCode } from '../people/kinds';
 import { postOf } from '../duty/posts';
 import { dayTimes } from '../outs/dayTimes';
 import { collator, normGreek, upper } from '../lib/text';
@@ -58,6 +60,7 @@ export interface ImerRow {
 export const IMER_ROWS: ImerRow[] = [
   { key: 'Κ.Α', label: 'Κανονική άδεια', def: 'Κ.Α', count: 'A', from: 'Άδειες', edit: true },
   { key: 'ΑΝ.ΑΔ', label: 'Αναρρωτική άδεια', def: 'ΑΝ.ΑΔ', count: 'A', from: 'Άδειες', edit: true },
+  { key: PRE_CODE, label: 'Προαναχώρηση', def: PRE_CODE, count: 'P', from: 'Άδειες', edit: true },
   { key: 'ΝΟΣ', label: 'Νοσοκομείο', def: 'ΝΟΣ', count: 'A', from: 'Ιατρικά', edit: true },
   { key: 'Ε.Υ', label: 'Ελεύθερος υπηρεσίας', def: 'Ε.Υ', count: 'P', from: 'Ιατρικά', edit: true },
   { key: 'Ε.Α', label: 'Ελεύθερος ασκήσεων', def: 'Ε.Α', count: 'P', from: 'Ιατρικά', edit: true },
@@ -92,6 +95,16 @@ export const imerCode = (st: Pick<Settings, 'imer'>, key: string): string => {
   const r = ROW.get(key);
   return (r?.edit && cfg(st).codes?.[key]?.code?.trim()) || r?.def || key;
 };
+/**
+ * The short absence code of a status in the Έλεγχος υπηρεσιών (Κ.Α, ΑΝ.ΑΔ, Ε.Υ…); on an early-departure day the
+ * code of the row ΠΡΟΑΝ. instead of Κ.Α. Undefined when the status has no absence code.
+ * @decision Michael 28/11
+ */
+export const absDayCode = (
+  st: Pick<Status, 'type' | 'kind' | 'from' | 'fromTime' | 'leaveFrom'>,
+  d: ISODate,
+  settings: Pick<Settings, 'imer' | 'lists'>,
+): string | undefined => (isPreDay(st, d) ? imerCode(settings, PRE_CODE) : absCode(st, settings.lists));
 /** The row counts in the legend, the hints and by hand: the normal ones always, the `extra` ones only when you changed something. */
 export const imerRowOn = (st: Pick<Settings, 'imer'>, r: ImerRow): boolean =>
   r.edit && (!r.extra || !!cfg(st).codes?.[r.key]?.code?.trim() || !!cfg(st).codes?.[r.key]?.count);
@@ -129,7 +142,7 @@ export function autoCell(s: AppState, p: Person, d: ISODate): ImerCell | null {
     return { code: imerCode(st, DASH), key: DASH, count: imerCount(st, DASH) };
   const x = dayStatus(s, p, d);
   if (x) {
-    const def = codeOfStatus(x, st.lists);
+    const def = codeOfStatus(x, st.lists, d);
     const known = ROW.has(def) ? def : '';
     const away = TYPES[x.type].cat === 'abs' || x.type === 'NOS' || ADIK_APS_TYPES.includes(x.type);
     return {

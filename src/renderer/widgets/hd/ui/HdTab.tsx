@@ -7,6 +7,7 @@
 // Owner layer: renderer/widgets/hd. Why: moved verbatim from screens/hd.ts (Phase 6.0); the «Καταστάσεις» hub drops it
 //   in as one piece.
 // Covering test: test/screens-main.test.ts, test/hd.test.ts, test/screens-dialogs-forms.test.ts.
+import { lowerOrd } from '../../../../shared/text';
 import type { ChangeEvent } from 'react';
 import { dayName, dm } from '../../../../shared/dates';
 import { HD_SECTIONS, hdDefaultDay, hdPageHtml } from '../../../../shared/hd';
@@ -106,7 +107,7 @@ function organsCard(m: HdModel) {
       {/* biome-ignore lint/a11y/noLabelWithoutControl: the Combo input is inside the label */}
       <label className="hd__f">
         <span>
-          Δ/Ν {state.settings.unitName ? state.settings.unitName.toUpperCase() : ''}{' '}
+          Δ/Ν {state.settings.unitName ? lowerOrd(state.settings.unitName.toUpperCase()) : ''}{' '}
           <small>· {doc.dn && doc.dn === auto.dn ? 'από Υπηρεσίες στελεχών' : 'γράψε αν δεν βρέθηκε'}</small>
         </span>
         <Combo

@@ -6,7 +6,7 @@
 //   without a render.
 // Covering test: test/settings-lists-view.test.ts.
 import type { TypeKey } from '../../../../shared/domain';
-import { normGreek, upper } from '../../../../shared/text';
+import { normGreek, upperOrd, lowerOrd } from '../../../../shared/text';
 import {
   LEAVE_NO_COL,
   cadreAbsOf,
@@ -207,7 +207,7 @@ export function planCodeChange(lists: UserLists, r: ListRow, v: string): ListCha
 }
 /** The «Λόγος εισαγωγής» box of an own weapon exit reason. `null`: nothing changed. */
 export function backChange(lists: UserLists, id: ListId, r: ListRow, v: string): ListChange | null {
-  const b = v.trim().replace(/\s+/g, ' ').toUpperCase();
+  const b = lowerOrd(v.trim().replace(/\s+/g, ' ').toUpperCase());
   if (b === (r.back || '')) return null;
   return setRowChange(lists, id, r, 'back', b, 'εισαγωγή ' + (b || weaponBack(r.name)));
 }
@@ -264,7 +264,7 @@ function newItem({ id, pick, curChoice, n, form }: AddInput, m: number): ListIte
     ...(id === 'leaveKinds' && curChoice === LEAVE_NO_COL
       ? { ...(lduty ? { duty: true } : {}), ...(lout ? { out: true } : {}) }
       : {}),
-    ...(id === 'weaponOut' && back.trim() ? { back: back.trim().replace(/\s+/g, ' ').toUpperCase() } : {}),
+    ...(id === 'weaponOut' && back.trim() ? { back: lowerOrd(back.trim().replace(/\s+/g, ' ').toUpperCase()) } : {}),
   };
   // Without empty fields.
   return Object.fromEntries(Object.entries(item0).filter(([, v]) => v !== undefined)) as unknown as ListItem;
@@ -293,7 +293,7 @@ function addWhat(input: AddInput, next: UserLists, m: number): string {
   const lt = ltext.trim().replace(/\s+/g, ' ');
   if (id === 'leaveKinds' && lt)
     return (
-      ' (' + HK() + ': ' + (pick && curChoice ? optLbl(pick, curChoice) + ', ' : '') + 'κείμενο «' + upper(lt) + '»)'
+      ' (' + HK() + ': ' + (pick && curChoice ? optLbl(pick, curChoice) + ', ' : '') + 'κείμενο «' + upperOrd(lt) + '»)'
     );
   if (id === 'weaponOut') return ' (εισαγωγή: ' + weaponBack(n, next) + ')';
   if (id === 'medKinds')

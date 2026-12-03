@@ -8,7 +8,7 @@
 import { useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import { cadreLeaveHk, hkRange, leaveDest, leaveHk } from '../../../../../shared/hkaiText';
 import type { LeaveText, UserLists } from '../../../../../shared/ranks';
-import { upper } from '../../../../../shared/text';
+import { upperOrd } from '../../../../../shared/text';
 import { HK } from '../../../../../shared/unit';
 
 // The sample line of the 5. ΑΙΤΗΣΕΙΣ (Michael, 1/11), with the text that is typed now.
@@ -36,7 +36,7 @@ export function LeaveTextEdit({ lk, name, st, cadre, auto, lists, save }: LeaveR
   const commit = () => {
     const v = t.trim().replace(/\s+/g, ' ');
     if (v !== (cur.t || ''))
-      save(lk, { t: v }, name + ': κείμενο στην ' + HK() + (v ? ' «' + upper(v) + '»' : ' αυτόματο'));
+      save(lk, { t: v }, name + ': κείμενο στην ' + HK() + (v ? ' «' + upperOrd(v) + '»' : ' αυτόματο'));
   };
   return (
     <div className="lists__lt">

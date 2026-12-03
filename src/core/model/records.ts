@@ -85,6 +85,8 @@ export interface LeaveAsk {
   fromTime?: string;
   toTime?: string;
   dest?: string;
+  // official first day when there is an early departure (then `from`/`fromTime` are the early departure, as in Status)
+  leaveFrom?: ISODate;
 }
 /**
  * A request of a soldier. Approval for all requests (1/11): the other kind of request keeps only decision and decided.

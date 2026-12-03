@@ -19,7 +19,7 @@ import { leaveCmdOf, sameLeave } from '../../duty/planBatch';
 import { rangeHm } from '../../statuses/hours';
 import type { CommandOf, Ctx, SeatMap, Result } from '../types';
 import { reqText, cleanDest } from '../requests';
-import { checkTimes } from '../times';
+import { checkPre, checkTimes } from '../times';
 import { range } from '../statusText';
 import { run } from '../run';
 
@@ -39,14 +39,13 @@ export function handleSaveRequest(
   if (lv && (!/^\d{4}-\d{2}-\d{2}$/.test(lv.from || '') || !/^\d{4}-\d{2}-\d{2}$/.test(lv.to || '')))
     throw new Error('Διάλεξε από πότε έως πότε είναι η άδεια');
   if (lv && lv.to < lv.from) throw new Error('Το «έως» είναι πριν από το «από»');
+  const lvType = lv?.type === 'HON' ? 'HON' : 'LEAVE';
+  // the early departure goes right after the times, as in main (the double-click check compares the JSON text)
   const tm = lv
-    ? checkTimes({
-        type: lv.type === 'HON' ? 'HON' : 'LEAVE',
-        from: lv.from,
-        to: lv.to,
-        fromTime: lv.fromTime,
-        toTime: lv.toTime,
-      })
+    ? {
+        ...checkTimes({ type: lvType, from: lv.from, to: lv.to, fromTime: lv.fromTime, toTime: lv.toTime }),
+        ...checkPre({ type: lvType, from: lv.from, to: lv.to, leaveFrom: lv.leaveFrom }),
+      }
     : {};
   const old = c.t === 'updateRequest' ? s.requests.find((x) => x.id === c.req.id) : undefined;
   if (c.t === 'updateRequest' && !old) throw new Error('Δεν βρέθηκε η αίτηση');

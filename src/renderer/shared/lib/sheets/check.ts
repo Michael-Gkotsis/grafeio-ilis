@@ -10,6 +10,7 @@ import { rankTxt } from '../../../../shared/ranks';
 import { MONTHS } from '../../../../shared/dates';
 import { norm } from '../../../../shared/text';
 import { byName } from '../../../../shared/hkaiText';
+import { goneWithDuty } from '../../../../core/people/personDelete';
 import { E, type Cell, type SheetModel } from './model';
 
 // Έλεγχος υπηρεσιών: μηνιαίο πλέγμα όπως το δείγμα 03
@@ -49,12 +50,15 @@ export function checkSheet(s: AppState, ym: string, only?: Set<number>): SheetMo
   ];
   // στελέχη που έκαναν υπηρεσία τον μήνα (Michael, 26/10): μετά τους στρατιώτες, με βαθμό
   const cad = cadreSeats(s).filter((c) => per.has(c.id) && (!only || only.has(c.id)));
+  // deleted people with duties in the month keep their name (main #429, core/people/personDelete.ts)
+  const gone = goneWithDuty(s, (pid) => per.has(pid) && (!only || only.has(pid)));
   rows.push(
     ...[
       ...activePeople(s)
         .filter((p) => !only || only.has(p.id))
         .sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || byName(a, b)),
       ...cad,
+      ...gone,
     ].map((p, i) => {
       const x = per.get(p.id);
       let nh = 0;
