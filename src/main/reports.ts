@@ -199,7 +199,7 @@ export async function fillReport(tpl: Buffer | Uint8Array, s: AppState, r: Repor
     names.push(first, ...uniq.slice(1));
   }
   const name = repFileName(r, d, s.settings);
-  return { name, data: await wb.save(), warnings: [...new Set(warnings)], sheets: names, groups: split ? groups.map(({ key, label, short }) => ({ key, label, short })) : [], layout, ...(counts ? { counts } : {}) };
+  return { name, data: await wb.save({ lowerOrd: true }), warnings: [...new Set(warnings)], sheets: names, groups: split ? groups.map(({ key, label, short }) => ({ key, label, short })) : [], layout, ...(counts ? { counts } : {}) };
 }
 // Ένας πίνακας του φύλλου: είδος, γραμμή επικεφαλίδων (όπως αποθηκεύτηκε), στήλες, γραμμές
 // nohead: χωρίς γραμμή επικεφαλίδων στο έντυπο (η γραμμή μένει στο πρότυπο μέχρι να γεμίσει και μετά κρύβεται ή αδειάζει, δες noHead)
@@ -700,7 +700,7 @@ export async function buildTemplate(o: BuildOpts, kind: RepKind, look: XlLook = 
   const main = placed.find(x => !x.id)!; const more = placed.filter(x => x.id);
   if (!more.length && !nop && !besideMain) wb.setPrintTitles(sheet, main.head, main.head);
   // οι ετικέτες μένουν μέσα στο αρχείο: αν το ανοίξεις στο Excel και το αλλάξεις, η εφαρμογή τις ξαναβρίσκει
-  return { data: await wb.save(), sheet, head: main.head, cols: main.cols, cells: [{ ref: tref, k: GTITLE }], ...(more.length ? { more } : {}), ...(spots.length ? { vals: spots } : {}), ...(grid ? { fixed: true } : {}) };
+  return { data: await wb.save({ lowerOrd: true }), sheet, head: main.head, cols: main.cols, cells: [{ ref: tref, k: GTITLE }], ...(more.length ? { more } : {}), ...(spots.length ? { vals: spots } : {}), ...(grid ? { fixed: true } : {}) };
 }
 
 // Προεπισκόπηση: η πρώτη σελίδα όπως θα τυπωθεί, με τα κελιά σημαδεμένα (data-a) για να διαλέγεις με κλικ

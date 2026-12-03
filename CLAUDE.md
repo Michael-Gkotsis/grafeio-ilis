@@ -30,6 +30,8 @@ Greek. Code comments on main are Greek too: match the file you edit.
    Michael, 3/12: the same everywhere in the app, also screens, previews and toasts. `upper` (= `upperOrd`) and `capsOrd`
    (keeps accents, like `toUpperCase`) do it; `Caps` (`src/renderer/ui.ts`) shows user text inside headings that have
    `text-transform: uppercase`; `upperKey` is plain capitals for keys and for reading other files: never use `upper` there.
+   Text that comes from a form (e.g. «2Η ΕΠΧΙΑ») gets the same ending when an output copy is saved: `wb.save({ lowerOrd: true })`
+   (`src/main/xlsx.ts`). Never use it for a file of the user that the app writes in place (sources, `placeSheets`).
 3. **Frozen data contracts** (users upgrade in place; breaking one loses data or settings):
    - `data/ilh.db`: tables, `SCHEMA_VERSION`, `KV_KEYS`/`KV_ENTRIES` (`src/main/db.ts`) and the undo patch format
      (actions of the previous version must stay undoable). A new KV key is added, never renamed or removed.
