@@ -123,7 +123,8 @@ function aloneBoxes(boxes: Box[], merges: Rect[], has: (r: number, c: number) =>
 
 /**
  * Takes the switched-off services out of the filled form. `down(r)` = where a row of the template went (rows inserted
- * before). Returns what changed, for `afterDrop`.
+ * before); `trim` = rows (as they are now) of spare empty numbers that go too (main #432). Returns what changed, for
+ * `afterDrop`.
  */
 export async function dropHiddenBlocks(
   wb: Workbook,
@@ -133,6 +134,7 @@ export async function dropHiddenBlocks(
   seats: Map<string, Seat>,
   blocks: BlockDef[],
   down: (r: number) => number,
+  trim: number[] = [],
 ): Promise<DropOut> {
   // keep: an inactive duty that stays on the form, unwritten (a deleted one, gone, has no keep)
   const hidden = blocks.filter((b) => b.hidden && !b.keep);
@@ -140,12 +142,12 @@ export async function dropHiddenBlocks(
   const lyOff = (k: string) =>
     hidden.some((b) => b.posts.some((p) => p.k === k)) ||
     blocks.some((b) => b.kind === 'ly' && b.posts.some((p) => p.k === k && p.hidden));
-  if (!hidden.length && !lyOff('ly') && !lyOff('dy')) return NONE;
+  if (!hidden.length && !lyOff('ly') && !lyOff('dy') && !trim.length) return NONE;
   const merges = ws.merges();
   const vals = await wb.values(name, 600, 40);
   const has = (r: number, c: number) => String(vals[r - 1]?.[c - 1] ?? '').trim() !== '';
   const boxes = hiddenBoxes(map, seats, hidden, merges, down, has, lyOff);
-  if (!boxes.length) return NONE;
+  if (!boxes.length && !trim.length) return NONE;
   const alone = aloneBoxes(boxes, merges, has);
   const gone = new Set<number>();
   const blank = (r: number) =>
@@ -158,6 +160,7 @@ export async function dropHiddenBlocks(
     if (b.spacer && b.r1 > 1 && blank(b.r1 - 1))
       for (let r = b.r2 + 1; blank(r) && !alone.some((x) => x !== b && r >= x.r1 && r <= x.r2); r++) gone.add(r);
   }
+  for (const r of trim) gone.add(r); // rows of spare empty numbers (frouraFollow.ts), as they are now
   const rows = [...gone].sort((a, b) => b - a);
   // the first delete fails before it changes anything (a sheet with an Excel table or a drawing): then the areas are emptied
   const done = rows.length > 0 && ws.deleteRow(rows[0], wb);
