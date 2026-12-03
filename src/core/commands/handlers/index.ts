@@ -61,6 +61,7 @@ import {
   handleDelSkip,
   handleSetDutyProfile,
 } from './dutyRules';
+import { handleCalMark } from './calMark';
 import { handleSetSettings, handleSetHkRows, handleSetHkCols, handlePrinted } from './settings';
 import { handleAdaptTpl } from './adaptTpl';
 import {
@@ -188,6 +189,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   setOffDays: handleSetOffDays,
   setSkip: handleSetSkip,
   delSkip: handleDelSkip,
+  calMark: handleCalMark,
   setDutyProfile: handleSetDutyProfile,
   setSettings: handleSetSettings,
   setHkRows: handleSetHkRows,

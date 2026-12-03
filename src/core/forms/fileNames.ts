@@ -72,6 +72,7 @@ const stemOf: Record<FileId, (st: Settings) => string> = {
   cadreLeave: () => 'ΑΔΕΙΕΣ-ΑΠΑΛΛΑΓΕΣ ΣΤΕΛΕΧΩΝ',
   cadrePlan: () => 'ΠΡΟΓΡΑΜΜΑ ΑΔΕΙΩΝ ΣΤΕΛΕΧΩΝ',
   cadreDuty: () => 'ΥΠΗΡΕΣΙΕΣ ΣΤΕΛΕΧΩΝ',
+  monthCal: () => 'ΗΜΕΡΟΛΟΓΙΟ ΜΗΝΑ',
   assets: () => 'ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ',
   vehicles: () => 'ΚΑΤΑΣΤΑΣΗ ΟΧΗΜΑΤΩΝ',
   imer: (st) => imerTitle(st),
@@ -95,6 +96,7 @@ export const FILE_ROWS = (st: Settings): { id: FileId; label: string; ext: strin
   { id: 'cadreLeave', label: 'Άδειες και απαλλαγές στελεχών', ext: 'xlsx' },
   { id: 'cadrePlan', label: 'Πρόγραμμα αδειών στελεχών', ext: 'xlsx' },
   { id: 'cadreDuty', label: 'Υπηρεσίες στελεχών', ext: 'xlsx' },
+  { id: 'monthCal', label: 'Ημερολόγιο μήνα στρατιωτών', ext: 'xlsx' },
   { id: 'assets', label: 'Μητρώο οπλισμού και υλικού', ext: 'xlsx' },
   { id: 'vehicles', label: 'Κατάσταση οχημάτων', ext: 'xlsx' },
   { id: 'imer', label: 'Ημερολόγιο κωλυομένων', ext: 'xlsx' },
@@ -160,7 +162,7 @@ export function sampleWhen(id: FileId, day: ISODate): When {
   const y = day.slice(0, 4);
   if (id === 'check') return { text: norm(MONTHS[m - 1]) + ' ' + y };
   if (id === 'cadreLeave') return { text: y };
-  if (id === 'cadrePlan' || id === 'cadreDuty') return { text: upper(MONTHS[m - 1]) + ' ' + y };
+  if (id === 'cadrePlan' || id === 'cadreDuty' || id === 'monthCal') return { text: upper(MONTHS[m - 1]) + ' ' + y };
   if (id === 'imer') return { from: day, to: day };
   return day;
 }

@@ -1,0 +1,15 @@
+/*
+ * Στρατιώτες › «Ημερολόγιο μήνα» (main #434): the bar gap and the question dialog.
+ * The colours of the cells (.mg-duty, .mg-abs, .mg-out, .mg-skip, .mg-mv) are in app/styles/legacy.css next to the colours
+ * of the «Πρόγραμμα αδειών»: the grid's .is-we/.is-hol live there, and a later layer always wins over this one.
+ */
+.cal__gap {
+  flex: 1;
+}
+.cal-ask__seats {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+.cal-ask__why {
+  margin-top: 10px;
+}

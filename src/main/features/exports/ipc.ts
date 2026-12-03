@@ -103,6 +103,10 @@ export function registerExportsIpc() {
   handle('exportCadreDuty', (_e, ym: string, print?: boolean, sigs?: Sig[], headId?: string) =>
     monthExport(ym, print, (m) => made('cadreDuty', today(), store.state, sigs, { ym: m }, headId)),
   );
+  // «Ημερολόγιο μήνα» of the soldiers: a NEW file for the month ym, one sheet per platoon; print: the print preview opens
+  handle('exportMonthCal', (_e, ym: string, print?: boolean, sigs?: Sig[], headId?: string) =>
+    monthExport(ym, print, (m) => made('monthCal', today(), store.state, sigs, { ym: m }, headId)),
+  );
   handle('exportRoster', async (_e, date: ISODate, print?: boolean, sigs?: Sig[], headId?: string) => {
     try {
       const r = await made('rosterPrint', date, store.state, sigs, undefined, headId);

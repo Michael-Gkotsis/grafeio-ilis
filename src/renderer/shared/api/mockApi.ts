@@ -138,7 +138,8 @@ const noFiles: Pick<Api, 'pickHdTpl' | 'pickRoster' | 'pickImage' | 'readImage'>
 };
 
 // The three cadre Excel exports (the list of the day, the leave balances, the monthly leave plan) always «work».
-const assetExports: Pick<Api, 'exportAssets' | 'exportVehicles'> = {
+const assetExports: Pick<Api, 'exportAssets' | 'exportVehicles' | 'exportMonthCal'> = {
+  exportMonthCal: async ym => ({ ok: true, file: '(δοκιμή) ΗΜΕΡΟΛΟΓΙΟ ΜΗΝΑ ' + ym + '.xlsx', warnings: [] }),
   exportAssets: async () => ({ ok: true, file: '(δοκιμή) ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ.xlsx', warnings: [] }),
   exportVehicles: async () => ({ ok: true, file: '(δοκιμή) ΚΑΤΑΣΤΑΣΗ ΟΧΗΜΑΤΩΝ.xlsx', warnings: [] }),
 };
