@@ -433,6 +433,20 @@ span.post__name{display:flex;align-items:baseline;gap:4px}span.post__name > .lin
 .post__pick{grid-column:3/-1;min-width:0}
 .post__pick .ui-input,.post__wide .ui-input{height:34px}
 .post__wide{grid-column:2/-1;display:flex;align-items:center;gap:6px;min-width:0}
+.stnx{margin:0;padding:6px 0 4px;border-top:1px dashed var(--border)}
+.stnx__hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 14px}
+.stnx__hd .ui-btn{margin-left:auto}
+.stnx .post{background:transparent}
+.stnx__list{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
+.stnx__opt{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;width:100%;padding:8px 12px;text-align:left;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:var(--foreground);cursor:pointer}
+.stnx__opt:hover{border-color:var(--primary);background:var(--hover)}
+.stnx__opt.is-on{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary)}
+.stnx__opt.is-off{cursor:default;color:var(--muted-fg);border-style:dashed;background:transparent}
+.stnx__who{display:flex;flex-direction:column;min-width:0}
+.stnx__who small{color:var(--muted-fg);font-size:12px}
+.stnx__days{display:flex;gap:4px;flex-wrap:wrap}
+.stnx__d{font-size:12px;padding:1px 6px;border-radius:6px;background:var(--ok-bg);color:var(--ok)}
+.stnx__d.is-off{background:var(--bad-bg);color:var(--bad)}
 .kenh-tag{align-self:flex-start;display:inline-block;font-family:var(--f-mono);font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--bad);background:var(--bad-bg);border:1px dashed var(--bad-line);border-radius:6px;padding:1px 8px}
 .duty{font-family:var(--f-mono);font-size:13px;color:var(--muted-fg);white-space:nowrap}
 .gblock__hd{display:flex;align-items:center;gap:12px;background:var(--band);color:var(--band-fg);font-family:var(--f-body);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;min-height:40px;padding:0 14px 0 8px;border-bottom:1px solid var(--border);box-shadow:inset 3px 0 0 var(--band-line)}
