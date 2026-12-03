@@ -347,3 +347,8 @@
     width: 100%;
   }
 }
+
+/* The code box of an own move reason in «Λίστες › Λόγοι κίνησης» (main #428): as wide as 8 characters. */
+.lists__code {
+  width: 110px;
+}

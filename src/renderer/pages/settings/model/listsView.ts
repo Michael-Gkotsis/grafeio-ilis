@@ -20,6 +20,10 @@ import {
   leaveCol,
   leaveColOpts,
   leaveEffect,
+  MOVE_CODE_MAX,
+  moveChoice,
+  moveColOpts,
+  moveEffect,
   rankTxt,
   siUnarmed,
   weaponBack,
@@ -77,11 +81,22 @@ const EIDS_HELP =
   'ως στήλη στα Έντυπα. Είναι άλλο πράγμα από το Ο/Σ (όπλο/σώμα). Δεν επηρεάζει υπηρεσίες, έξοδο ή ΗΚΑΙ και δεν ' +
   'γράφεται στο Excel του Δυναμολογίου. Γράφεται με κεφαλαία· ό,τι κρύψεις δεν προτείνεται πια, αλλά μένει σε όσους ' +
   'το έχουν.';
+// The help of «Λόγοι κίνησης»: how each own reason counts (main #428, @decision Michael 1/12).
+const moveWhysHelp = () =>
+  'Στο «Λόγος» της Κίνησης δύναμης (καρτέλα στρατιώτη, λειτουργία μονάδας). Οι βασικοί (Μετάθεση, Απόσπαση, ' +
+  'Απόλυση) μένουν πάντα· ό,τι γράφεις στο «Άλλο…» μπορεί να μπει εδώ. Για κάθε δικό σου λόγο διαλέγεις «Μετρά ως / ' +
+  'Στήλη ' +
+  HK() +
+  '»: «Απών, πουθενά» (προεπιλογή: μένει σε δύναμη, απών στη Δύναμη και στο Σήμερα, σε καμία στήλη της ' +
+  HK() +
+  '), μια στήλη απόντων της ' +
+  HK() +
+  ' (και γραμμή «ΣΕ <ΛΟΓΟΣ> (<ΠΟΥ>)» στο 6. ΛΟΙΠΑ), «Παρών» ή «Εκτός δύναμης» (όπως πάντα: 2. ΔΙΑΓΡΑΦΕΣ). Όσο λείπει ' +
+  'δεν μπαίνει σε υπηρεσίες ούτε βγαίνει έξοδο. Ο «Κωδικός» γράφεται στο Ημερολόγιο κωλυομένων και στον Έλεγχο ' +
+  'υπηρεσιών τις μέρες που λείπει. Οι κινήσεις που έχουν ήδη γίνει μένουν όπως ήταν.';
 /** Help text under the title of each list (a function: the ΗΚΑΙ name depends on the unit kind). */
 export const listHelp = (): Record<ListId, string> => ({
-  moveWhys:
-    'Στο «Λόγος» της Κίνησης δύναμης (καρτέλα στρατιώτη, λειτουργία μονάδας). Οι βασικοί (Μετάθεση, Απόσπαση, ' +
-    'Απόλυση) μένουν πάντα· ό,τι γράφεις στο «Άλλο…» μπορεί να μπει εδώ.',
+  moveWhys: moveWhysHelp(),
   subUnits:
     'Μόνο στη λειτουργία μονάδας. Στο πεδίο «Λόχος / Ίλη» του στρατιώτη (νέος στρατιώτης, Γρήγορη εισαγωγή, ' +
     'καρτέλα) και στο Δυναμολόγιο, όπου υπάρχει στήλη και φίλτρο. Γράψε τα ονόματα όπως τα θες, π.χ. 1ος ΛΟΧΟΣ, ' +
@@ -176,6 +191,7 @@ const hkCols = (lists?: UserLists): [string, string][] => {
 };
 const PICK = (lists?: UserLists): Partial<Record<ListId, Pick>> => ({
   leaveKinds: { f: 'col', label: 'Στήλη στην ' + HK(), opts: leaveColOpts(lists) },
+  moveWhys: { f: 'col', label: 'Μετρά ως / Στήλη ' + HK(), opts: moveColOpts(lists, HK()) },
   cadreAbs: { f: 'col', label: 'Στήλη στην ' + HK(), opts: [['', 'Μόνο στη λίστα (δεν μετρά)'], ...hkCols(lists)] },
 });
 /**
@@ -194,6 +210,8 @@ export const keyOf = (id: ListId) =>
 // A calendar code has a dot or a slash (Κ.Α, Ε.Υ), so it does not look like a duty code.
 /** The code is empty or valid: a dot or slash, up to 8 characters, no comma or quote. */
 export const codeOk = (c: string) => !c || (/[./]/.test(c) && c.length <= 8 && !/[,"]/.test(c));
+/** The code of a move reason: up to 8 characters, no dot needed (ΣΧΟΛ, ΝΟΣΗ401), no comma or quote (main #428). */
+export const moveCodeOk = (c: string) => c.length <= MOVE_CODE_MAX && !/[,"]/.test(c);
 /** What applies now to an item (basic or own), as the app sees it. */
 export function current(id: ListId, r: ListItem, lists: UserLists): string {
   switch (id) {
@@ -203,6 +221,8 @@ export function current(id: ListId, r: ListItem, lists: UserLists): string {
       return guessHk(r.name, lists);
     case 'leaveKinds':
       return leaveCol(r.name, lists);
+    case 'moveWhys':
+      return moveChoice(r.name, lists);
     case 'cadreAbs':
       return CADRE_ABS.find((x) => x[1] === r.name)?.[2] ?? (r.col || '');
     default:
@@ -291,6 +311,7 @@ export function rowInfo(id: ListId, r: ListRow, lists: UserLists, people: Person
     return t.long + (t.code ? ' · κωδικός ' + t.code : '');
   }
   if (id === 'leaveKinds') return leaveEffect(r.name, lists, HK());
+  if (id === 'moveWhys') return moveEffect(r.name, lists, HK());
   return pick ? HK() + ': ' + optLbl(pick, current(id, r, lists)) : '';
 }
 

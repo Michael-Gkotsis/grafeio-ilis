@@ -6,7 +6,7 @@
 // Covering test: test/screens-settings-guide.test.ts, test/lists.test.ts.
 import type { ChangeEvent, KeyboardEvent } from 'react';
 import { leaveHk } from '../../../../../shared/hkaiText';
-import { LEAVE_NO_COL, LIST_NAME } from '../../../../../shared/ranks';
+import { LEAVE_NO_COL, LIST_NAME, MOVE_CODE_MAX, moveCodeDefault } from '../../../../../shared/ranks';
 import { HK } from '../../../../../shared/unit';
 import { Alert, Button, Select, type ValueEvent } from '../../../../shared/ui';
 import { PH } from '../../model/listsView';
@@ -43,7 +43,7 @@ function tick(
 }
 
 // The calendar code box of a leave kind or a medical.
-function codeField(m: ListsModel, ph: string) {
+function codeField(m: ListsModel, ph: string, max?: number) {
   const { form } = m;
   return (
     <div className="field" style={{ maxWidth: '130px' }}>
@@ -54,6 +54,7 @@ function codeField(m: ListsModel, ph: string) {
         id="ls-k"
         className="ui-input"
         placeholder={ph}
+        maxLength={max}
         value={form.values.code}
         onChange={(e: ChangeEvent<HTMLInputElement>) => {
           form.setCode(e.target.value);
@@ -232,6 +233,7 @@ export function addRow(m: ListsModel) {
       {id === 'punKinds' && penaltyFields(m)}
       {leaveTicks(m)}
       {id === 'leaveKinds' && codeField(m, 'π.χ. Α.Ι')}
+      {id === 'moveWhys' && codeField(m, m.n ? moveCodeDefault(m.n) : 'π.χ. ΣΧΟΛ', MOVE_CODE_MAX)}
       {leaveText(m)}
       {id === 'weaponOut' && (
         <div className="field">

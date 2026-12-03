@@ -7,7 +7,7 @@
 //   absence in italics and the duty columns of settings.checkCols since main #426 (@decision Michael 1/12).
 // Covering tests: test/elegxos-plegma-kodikoi.test.ts, test/cadre-duty.test.ts, test/duty-once-2611.test.ts.
 import { fullName, type AppState } from '../../../../shared/domain';
-import { activePeople, isHol } from '../../../../shared/rules';
+import { isHol } from '../../../../shared/rules';
 import { live, rankTxt } from '../../../../shared/ranks';
 import { MONTHS } from '../../../../shared/dates';
 import { norm } from '../../../../shared/text';
@@ -15,7 +15,7 @@ import { byName } from '../../../../shared/hkaiText';
 import { dutyCheckCells } from '../../../../core/duty/dutyCheckCells';
 import { checkCadres, checkRow, rosterCodes } from '../../../../core/cadre/checkRoster';
 import { checkDutyCols } from '../../../../core/duty/checkCols';
-import { dayCell } from '../../../../core/duty/dayCell';
+import { dayCell, monthPeople } from '../../../../core/duty/dayCell';
 import { linkedSvc } from '../../../../core/cadre/seatLink';
 import { goneWithDuty } from '../../../../core/people/personDelete';
 import { E, type Cell, type SheetModel } from './model';
@@ -35,9 +35,8 @@ export function checkSheet(s: AppState, ym: string, only?: Set<number>): SheetMo
   // cadre members who served this month (Michael, 26/10) or have a duty in the cadre schedule (26/11): after the
   // soldiers, with rank
   const everyone = [
-    ...activePeople(s)
-      .slice()
-      .sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || byName(a, b)),
+    // the soldiers in the strength on a day of the month (main #428), as in the Excel
+    ...monthPeople(s, days).sort((a, b) => (a.room ?? 99) - (b.room ?? 99) || byName(a, b)),
     ...checkCadres(s, roster, (pid) => per.has(pid)),
     // deleted people with duties in the month keep their name (main #429, core/people/personDelete.ts)
     ...goneWithDuty(s, (pid) => per.has(pid)),
@@ -72,9 +71,10 @@ export function checkSheet(s: AppState, ym: string, only?: Set<number>): SheetMo
         E(r.total, 'b c bold'),
         ...cols.base.map(([, k]) => E(r.byKind[k] || '', 'b c')),
         ...cols.own.map((n) => E(r.own[n] || '', 'b c')),
-        // a duty, else the reason of the absence in italics: the same rule as the Excel (core/duty/dayCell.ts)
+        // a duty, else «-» / the move reason or the reason of the absence in italics: the same rule as the Excel
+        // (core/duty/dayCell.ts)
         ...days.map((d, j) => {
-          const dc = dayCell(s, ls, p.id, d, r.codes[j]);
+          const dc = dayCell(s, ls, p.id, d, r.codes[j], p);
           return E(dc.text, (hol[j] ? 'b code we' : 'b code') + (dc.abs ? ' ab' : ''));
         }),
       ]),

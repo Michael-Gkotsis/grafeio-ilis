@@ -1,7 +1,8 @@
 // Unit mode helpers: the ΕΣΣΟ of each soldier, the sub-units and the moves of strength.
 //
 // Purpose: when a ΕΣΣΟ series is discharged, which ΕΣΣΟ the people have, the ΕΣΣΟ choices of a new soldier, the
-//   «Λόχοι / Ίλες» rows of the roster filter, and the list rows of the moves that wait.
+//   «Λόχοι / Ίλες» rows of the roster filter, the list rows of the moves that wait, and the open move that kept a
+//   soldier in the strength (`openStay`).
 // Does NOT: apply a move (core/commands/handlers/unitMoves.ts) or show anything.
 // Owner layer: core/people (pure; no fs, Electron or React).
 // Why: a training centre has one ΕΣΣΟ at a time; a unit has soldiers of many ΕΣΣΟ and a steady flow in and out.
@@ -9,6 +10,8 @@
 // Covering tests: test/unit-mode.test.ts, test/unit-moves.test.ts.
 import { addDays, daysBetween, MONTHS, type ISODate } from '../lib/dates';
 import type { Move, Person } from '../model/person';
+import type { AppState } from '../model/state';
+import type { Status } from '../model/status';
 import type { Settings } from '../model/settings';
 import { isUnit } from '../model/mode';
 import { currentEssos } from './rosterLists';
@@ -193,3 +196,18 @@ export function moveRows(list: PendingMove[], name: (p: Person) => string): Move
 }
 
 export * from './eke';
+
+/**
+ * The open move that kept the soldier in the strength (a move reason that stays, main #428): the move and its status,
+ * when he has not come back yet (no return planned or written). The return of «Κίνηση δύναμης» closes that status.
+ * @decision Michael 1/12
+ * @see test/kinisi-logoi-kodikoi.test.ts
+ */
+export function openStay(s: Pick<AppState, 'statuses'>, p: Pick<Person, 'moves'>): { m: Move; st: Status } | undefined {
+  const moves = p.moves || [];
+  return [...moves]
+    .reverse()
+    .filter((m) => m.dir === 'out' && m.st && !moves.some((x) => x.of === m.id && x.dir === 'in'))
+    .map((m) => ({ m, st: s.statuses.find((x) => x.id === m.st) }))
+    .find((x): x is { m: Move; st: Status } => !!x.st?.open);
+}
