@@ -18,8 +18,18 @@ import { hkRowsOf } from '../people/hkRows';
 import { cadreAbsOf } from '../people/kinds';
 import type { Cadre } from '../model/cadreRecord';
 
-/** Has a monthly limit: a cadre member, or an ΕΠΟΠ/ΟΒΑ soldier. */
-export const limited = (p: Person, lists?: UserLists) => !!p.cid || isEpop(p, lists);
+// Once per person and lists: the fill asks it for every person at every post, and isEpop reads the rank and the lists
+// (check 25/11).
+const limitedCache = new WeakMap<Person, { lists: UserLists | undefined; isLimited: boolean }>();
+
+/** Has a monthly limit: a cadre member, or an ΕΠΟΠ/ΟΒΑ soldier. Cached per person object and lists object. */
+export const limited = (p: Person, lists?: UserLists): boolean => {
+  const hit = limitedCache.get(p);
+  if (hit && hit.lists === lists) return hit.isLimited;
+  const isLimited = !!p.cid || isEpop(p, lists);
+  limitedCache.set(p, { lists, isLimited });
+  return isLimited;
+};
 
 /**
  * The duties of the month of `date` without the day itself: the days he has a duty, from the calendar and from Excel.
