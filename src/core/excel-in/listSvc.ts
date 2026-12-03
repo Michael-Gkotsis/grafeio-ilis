@@ -14,7 +14,7 @@ import type { Lexicon } from './lexicon';
 import { blocksOf } from '../model/settingsAccess';
 import { blockGroups } from '../model/blocks';
 import { TYPES, coversDay, type Status, type TypeKey } from '../model/status';
-import { fullName, type Person } from '../model/person';
+import type { Person } from '../model/person';
 import type { Post } from '../model/duty';
 import type { AppState } from '../model/state';
 import type { ListProfile } from '../model/tplStore';
@@ -24,7 +24,7 @@ import { rankTxt } from '../people/ranks';
 import { isAway } from '../people/kinds';
 import { backBy } from '../statuses/hours';
 import type { ISODate } from '../lib/dates';
-import { NUM_LABEL, TIMEY, lexOf, mergeStart, nk, oursKey, rankLike, txt, type ColPick, type Sure, type Write } from './listCommon';
+import { NUM_LABEL, TIMEY, lexOf, mergeStart, nameOf, nk, oursKey, rankLike, txt, type ColPick, type NameFmt, type Sure, type Write } from './listCommon';
 
 const nameLike = (lex: Lexicon, t: string): boolean => { const x = nk(t); return x.length >= 3 && /\p{L}{2}/u.test(x) && !TIMEY.test(x) && !NUM_LABEL.test(x) && !rankLike(lex, t) && !/^(ΩΡΕΣ|ΩΡΗ|ΝΟ|Α\/Α|ΒΑΘΜΟΣ|ΟΝΟΜΑΤΕΠΩΝΥΜΟ)$/.test(x); };
 
@@ -250,8 +250,8 @@ export interface SvcPlan {
   unplaced: { post: string; label: string; who: string }[];      // the app puts a person in a post that the unit's list does not have (or that was not mapped)
   cleared: number; kept: number; warnings: string[];
 }
-const seatName = (p: Person) => fullName(p);
-export function planSvc(sh: SheetModel, det: SvcSheet, matches: SvcMatch[], targets: SvcTarget[], s: AppState, date: ISODate, posts: Post[], ours: Record<string, string> = {}, lex?: Lexicon): SvcPlan {
+export function planSvc(sh: SheetModel, det: SvcSheet, matches: SvcMatch[], targets: SvcTarget[], s: AppState, date: ISODate, posts: Post[], ours: Record<string, string> = {}, lex?: Lexicon, nameFmt?: NameFmt): SvcPlan {
+  const seatName = (p: Person) => nameOf(p, nameFmt);
   const l = lexOf(lex); const g = s.guards[date] || {}; const pm = seatMap(s); const g2 = new Grid(sh);
   const plan: SvcPlan = { writes: [], placed: [], unplaced: [], cleared: 0, kept: 0, warnings: [] };
   const rc = det.cols.rank.c, nc = det.cols.name.c;

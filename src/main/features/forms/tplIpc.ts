@@ -71,6 +71,10 @@ const asListReq = (r: ListReq): ListReq => ({
         .filter((a) => typeof a?.value === 'string' && typeof a?.after === 'string' && typeof a?.like === 'string')
         .map((a) => ({ value: a.value, after: a.after, like: a.like }))
     : [],
+  ...(r?.name === 'short' ? { name: 'short' as const } : {}),
+  ...(r?.heads && typeof r.heads === 'object'
+    ? { heads: Object.fromEntries(Object.entries(r.heads).filter(([, v]) => typeof v === 'string')) as Record<string, string> }
+    : {}),
   ...(typeof r?.sheet === 'string' ? { sheet: r.sheet } : {}),
 });
 
