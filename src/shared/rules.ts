@@ -1036,7 +1036,7 @@ export function seedRank(date: ISODate, pid: number): number {
   return h >>> 0;
 }
 // share: πόσες υπηρεσίες του αναλογούν ως τη μέρα (μέρες που μπορούσε × ρυθμός της δύναμης)· adj: η διόρθωση της καθημερινής σειράς σε μέρες (fairMap)
-export interface Fair { total: number; hol: number; byKind: Record<string, number>; byType: Record<string, number>; lastBefore: ISODate; lastHolBefore: ISODate; avg?: true; share?: number; adj?: number }
+export interface Fair { total: number; hol: number; byKind: Record<string, number>; byType: Record<string, number>; lastBefore: ISODate; lastHolBefore: ISODate; avg?: true; share?: number; adj?: number; plan?: number }   // plan: ματιά μπροστά (planAdj), μόνο στη «Συμπλήρωση μήνα»
 // Τύπος υπηρεσίας για την εναλλαγή: το είδος (θαλαμοφύλακας α΄ και β΄ πίνακα μαζί, σκοπιά, μαγειρεία…), κάθε δική σου
 // υπηρεσία χωριστά («b:» + id, όπως στο «Ποιος κάνει τι»). Υπηρεσία χωρίς θέση (από Excel): το είδος της.
 const typeIdx = new WeakMap<Settings, Map<string, string>>();
@@ -1118,7 +1118,10 @@ function availDays(s: AppState, pid: number, from: ISODate, date: ISODate): numb
 // Η σειρά «παλιότερη τελευταία υπηρεσία» αφήνει όσους είχαν άδεια ή κατάσταση να μένουν πίσω στο σύνολο: adj = μέρες
 // της θέσης × (σύνολο − όσες αναλογούν), ως ±2, προστίθεται στην τελευταία υπηρεσία. Όσοι έκαναν λιγότερες από όσες αναλογούν
 // μπαίνουν νωρίτερα, όσοι περισσότερες αργότερα. L = όσοι στη σειρά ανά θέση (πόσες μέρες περιμένει ο καθένας).
-export function fairMap(s: AppState, people: Person[], date: ISODate): Map<number, Fair & { pid: number }> {
+// «Συμπλήρωση μήνα» με ματιά μπροστά (Michael, 3/12: «ίδιος αριθμός για όλους»): για κάθε στρατιώτη ο στόχος του διαστήματος (ίσος για
+// όλους, ως όσες μέρες μπορεί) και οι μέρες του διαστήματος που μπορεί (monthFill.ts monthPlan). Μόνο η σειρά αλλάζει, κανένας κανόνας.
+export interface FillPlan { dates: ISODate[]; m: Map<number, { target: number; days: ISODate[] }> }
+export function fairMap(s: AppState, people: Person[], date: ISODate, plan?: FillPlan | null): Map<number, Fair & { pid: number }> {
   const fair = new Map(people.map(p => [p.id, { ...fairOf(s, p.id, date), pid: p.id }]));
   if (!fair.size) return fair;
   let start = date;
@@ -1132,21 +1135,41 @@ export function fairMap(s: AppState, people: Person[], date: ISODate): Map<numbe
   if (!sumA) return fair;
   const r = sumT / sumA; const L = fair.size / (postsOf(s.settings).length || 1);
   for (const f of fair.values()) { f.share = r * av.get(f.pid)!; f.adj = L * Math.max(-2, Math.min(2, f.total - f.share)); }
+  if (plan) planAdj(s, fair, date, plan, L);
   return fair;
+}
+// Ματιά μπροστά: need = πόσες λείπουν ως τον στόχο, rem = μέρες που μπορεί από σήμερα ως το τέλος. Όποιος χρειάζεται περισσότερες από
+// τον μέσο ρυθμό (u) στις μέρες που του μένουν (π.χ. φεύγει για άδεια αργότερα) μπαίνει νωρίτερα, όποιος λιγότερες αργότερα.
+// Ίδια μονάδα με το adj: μέρες της θέσης (L) ανά υπηρεσία, ως ±PLAN_MAX.
+const PLAN_MAX = 4;
+function planAdj(s: AppState, fair: Map<number, Fair & { pid: number }>, date: ISODate, plan: FillPlan, L: number) {
+  const done = new Map<number, number>();
+  for (const d of plan.dates) { const g = s.guards[d]; if (g) for (const k in g) done.set(g[k], (done.get(g[k]) || 0) + 1); }
+  const rows: { f: Fair & { pid: number }; need: number; rem: number }[] = []; let need = 0, rem = 0;
+  for (const f of fair.values()) {
+    const e = plan.m.get(f.pid); if (!e) continue;
+    let r = 0; for (const d of e.days) if (d >= date) r++;
+    const n = e.target - (done.get(f.pid) || 0); rows.push({ f, need: n, rem: r });
+    if (r) { need += Math.max(0, n); rem += r; }
+  }
+  const u = rem ? need / rem : 0;
+  for (const x of rows) x.f.adj = x.f.plan = -L * Math.max(-PLAN_MAX, Math.min(PLAN_MAX, x.need - x.rem * u));
 }
 export function fairCompare(h: boolean, kind: string, date: ISODate) {
   const seed = new Map<number, number>(); const sr = (pid: number) => { let v = seed.get(pid); if (v === undefined) { v = seedRank(date, pid); seed.set(pid, v); } return v; };
   return (a: Fair & { pid: number }, b: Fair & { pid: number }) =>
     // καθημερινή (Michael, 17/10): πρώτα οι μέρες χωρίς υπηρεσία (διορθωμένες με όσες αναλογούν), μετά το σύνολο, μετά οι αργίες· ΣΚ/αργία: οι αργίες
-    (h ? a.hol - b.hol || a.lastHolBefore.localeCompare(b.lastHolBefore) : dayNum(a.lastBefore) + (a.adj || 0) - dayNum(b.lastBefore) - (b.adj || 0) || a.total - b.total || a.hol - b.hol) ||
+    // (στη «Συμπλήρωση μήνα», αν είναι ίσοι σε αργίες: η ματιά μπροστά, plan)
+    (h ? a.hol - b.hol || a.lastHolBefore.localeCompare(b.lastHolBefore) || (a.plan || 0) - (b.plan || 0) : dayNum(a.lastBefore) + (a.adj || 0) - dayNum(b.lastBefore) - (b.adj || 0) || a.total - b.total || a.hol - b.hol) ||
     (a.byKind[kind] || 0) - (b.byKind[kind] || 0) || sr(a.pid) - sr(b.pid);
 }
 // rooms (Michael, 13/11): μόνο για αυτή τη συμπλήρωση, παίρνει μόνο όσους είναι σε αυτούς τους θαλάμους (κενό = όλοι).
 // Η σειρά δικαιοσύνης μετριέται όπως πάντα σε όλη τη δύναμη· οι μόνιμοι Λ/Υ-Δ/Υ μπαίνουν όπως πάντα.
-export function fillDay(s: AppState, date: ISODate, rooms?: readonly number[] | null): { guards: Guards; n: number; empty: string[]; warn: string[]; cadreList?: Cadre[] } {
-  autoFill++; try { return fillDay0(s, date, rooms); } finally { autoFill--; limitGate = null; limitOff = false; }
+// plan: μόνο η «Συμπλήρωση μήνα» (FillPlan)· χωρίς αυτό όλα όπως πριν
+export function fillDay(s: AppState, date: ISODate, rooms?: readonly number[] | null, plan?: FillPlan | null): { guards: Guards; n: number; empty: string[]; warn: string[]; cadreList?: Cadre[] } {
+  autoFill++; try { return fillDay0(s, date, rooms, plan); } finally { autoFill--; limitGate = null; limitOff = false; }
 }
-function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null): { guards: Guards; n: number; empty: string[]; warn: string[]; cadreList?: Cadre[] } {
+function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null, plan?: FillPlan | null): { guards: Guards; n: number; empty: string[]; warn: string[]; cadreList?: Cadre[] } {
   const g: Record<string, number> = { ...(s.guards[date] || {}) };
   // ένα δικό της αντίγραφο του ημερολογίου, όπου αλλάζει μόνο η μέρα (όχι νέο αντίγραφο όλου του έτους σε κάθε θέση)
   const wg: Guards = { ...s.guards, [date]: { ...g } };
@@ -1154,7 +1177,7 @@ function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null):
   const setDay = () => { wg[date] = { ...g }; work = { ...work, guards: wg }; };
   // ΕΠΟΠ/ΟΒΑ: μόνο με το χέρι (εκτός αν είναι ο μόνιμος Λ/Υ ή Δ/Υ)
   const pool = dutyPool(s); const all = activePeople(s);
-  const fair = fairMap(s, pool, date);
+  const fair = fairMap(s, pool, date, plan);
   const people0 = rooms?.length ? pool.filter(p => p.room != null && rooms.includes(p.room)) : pool;
   // όριο υπηρεσιών (Michael, 24/11): όσοι το έφτασαν δεν μπαίνουν όσο υπάρχει άλλος (ruleBlock: limitBlock)· χωρίς όριο, τίποτα δεν αλλάζει
   const over = new Map<number, { n: number; max: number }>();

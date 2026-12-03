@@ -8,7 +8,7 @@ import { useStore } from '../store';
 import { dayName, dm, dow, type ISODate } from '../../shared/dates';
 import { MONTHS } from '../../shared/dates';
 import type { AppState } from '../../shared/domain';
-import { emptySeats, fillStep, monthDays, monthRange, MONTH_MAX, type MonthKind } from '../../shared/monthFill';
+import { emptySeats, fillStep, monthDays, monthPlan, monthRange, MONTH_MAX, type MonthKind } from '../../shared/monthFill';
 
 const pause = () => new Promise<void>(r => setTimeout(r, 0));
 interface Done { date: ISODate; n: number; empty: number; warn: string[] }
@@ -35,9 +35,10 @@ export function MonthFillDialog({ onClose, onDone }: { onClose: () => void; onDo
     const dates = cur.dates; if (!dates.length || cur.error) return;
     stop.current = false; setPhase('run'); setDone([]); setTotal(dates.length); setLeft(null);
     let st = state; const filled: ISODate[] = []; const list: Done[] = []; const t0 = Date.now();
+    const plan = monthPlan(state, dates);   // ματιά μπροστά: ίσος αριθμός υπηρεσιών για όλους, ως όσες μέρες μπορεί ο καθένας
     for (const d of dates) {
       if (stop.current) break;
-      const r = fillStep(st, d); st = r.state; filled.push(d); list.push({ date: d, n: r.n, empty: r.empty, warn: r.warn });
+      const r = fillStep(st, d, null, plan); st = r.state; filled.push(d); list.push({ date: d, n: r.n, empty: r.empty, warn: r.warn });
       setDone([...list]); setLeft(Math.round((Date.now() - t0) / list.length * (dates.length - list.length) / 1000));
       await pause();
     }
