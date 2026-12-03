@@ -48,7 +48,7 @@ function SeatDialog({ ask, onClose, onGo }: { ask: SeatAsk; onClose: () => void;
     </div>
     <div className="cd__list" role="listbox" aria-label="Θέσεις της μέρας">
       ${shown.length === 0 ? html`<p className="note">Δεν υπάρχει κενή θέση αυτή τη μέρα. Ξετσέκαρε «Μόνο κενές» για να δεις και τις γεμάτες.</p>` : shown.map(g => html`<div key=${g.block.id} className="cd__grp">
-        <h3 className="cd__hd">${g.block.name}<small> · ${g.block.armed ? 'ένοπλη' : 'άοπλη'}${g.block.stay ? ' · ίδια άτομα ' + g.block.stay.days + ' μέρες' + (stayPos(g.block.stay, date) ? ' · μέρα ' + stayPos(g.block.stay, date)!.n + ' από ' + g.block.stay.days : '') : ''}</small></h3>
+        <h3 className="cd__hd">${g.block.name}<small> · ${g.block.armed ? 'ένοπλη' : g.block.only === 'unarmed' && g.block.who !== 'cadre' ? 'αυστηρά άοπλη' : 'άοπλη'}${g.block.stay ? ' · ίδια άτομα ' + g.block.stay.days + ' μέρες' + (stayPos(g.block.stay, date) ? ' · μέρα ' + stayPos(g.block.stay, date)!.n + ' από ' + g.block.stay.days : '') : ''}</small></h3>
         ${g.seats.map(x => html`<button key=${x.post.k} type="button" role="option" aria-selected=${pick === x.post.k} disabled=${x.state === 'here'} className=${cx('cd__seat', pick === x.post.k && 'is-sel', x.state === 'warn' && 'is-wr')} onClick=${() => setPick(x.post.k)}>
           <b className="cd__code">${x.post.short}</b><span className="cd__what">${x.post.label}<small>${seatHours(x.post)}</small></span>
           <span className="cd__who">${x.holder ? html`<span className="cd__held">${names(x.holder)}</span>` : html`<span className="kenh-tag">Κενή</span>`}</span>

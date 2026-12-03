@@ -1180,11 +1180,12 @@ export function monthPlan(s: AppState, dates: ISODate[]): FillPlan | null {
   const people = dutyPool(s).filter(p => !fx.has(p.id)); if (!people.length) return null;
   const st = live(s); const lists = s.settings.lists;
   // ανά μέρα: οι θέσεις που γεμίζουν οι στρατιώτες, σε ομάδες με ίδιους ελέγχους (υπηρεσία, είδος, οπλισμός, ώρες)
-  const day = new Map<ISODate, { n: number; cls: Post[] }>();
+  const day = new Map<ISODate, { n: number; cls: Post[]; sn: number; sc: Post[] }>();
   for (const d of dates) {
     const ps = postsOn(s.settings, d).filter(x => !co.has(x.k) && !(fk[x.k] && fx.has(fk[x.k]!)));
     const cls = new Map<string, Post>(); for (const x of ps) { const key = [x.block, x.kind, x.armed, x.hrs, x.rot, x.cyc].join('|'); if (!cls.has(key)) cls.set(key, x); }
-    day.set(d, { n: ps.length, cls: [...cls.values()] });
+    const sp = ps.filter(x => x.only); const sc = new Map<string, Post>(); for (const x of sp) { const key = [x.block, x.kind, x.hrs, x.rot, x.cyc].join('|'); if (!sc.has(key)) sc.set(key, x); }
+    day.set(d, { n: ps.length, cls: [...cls.values()], sn: sp.length, sc: [...sc.values()] });
   }
   const m: FillPlan['m'] = new Map(); const free = new Map<ISODate, number>();
   for (const p of people) {
@@ -1201,10 +1202,26 @@ export function monthPlan(s: AppState, dates: ISODate[]): FillPlan | null {
   const most = (e: { days: ISODate[] }) => e.days.length / ((s.rules.restDays || 0) + 1);
   // λίγοι για τις θέσεις (όλοι θα κάνουν όσες μπορούν): δεν έχει τι να μοιράσει, η σειρά μένει όπως πάντα
   let cap = 0; for (const e of m.values()) cap += most(e); if (cap <= seats) return null;
-  // ίσος στόχος λ, ως όσες μπορεί ο καθένας: Σ min(όσες μπορεί, λ) = θέσεις
+  // «Αυστηρά άοπλη» υπηρεσία (Michael, 3/12): οι θέσεις της μετρούν χωριστά. Κάθε μέρα όσες τις καλύπτουν ελεύθεροι άοπλοι (το λιγότερο από
+  // τις θέσεις και τους ελεύθερους άοπλους) μοιράζονται ίσα στους άοπλους (ίδια μέθοδος, με την ανάπαυση)· ο ίσος στόχος λ λύνεται στις
+  // υπόλοιπες θέσεις, και ο στόχος ενός άοπλου = το μερίδιό του στις αυστηρές + λ (ως όσες μπορεί). Χωρίς τέτοια υπηρεσία όπως πριν.
+  const share = new Map<number, number>();
+  if (dates.some(d => day.get(d)!.sn)) {
+    const sdays = new Map<number, number>(); let covered = 0;
+    for (const d of dates) {
+      const { sn, sc } = day.get(d)!; if (!sn) continue;
+      const u = people.filter(p => !leavingBlock(s, d, p.id) && isUnarmed(s, d, p.id) && sc.some(x => !dutyBlock(st, d, p.id, x, lists) && !capBlock(s, d, p.id, x)));
+      covered += Math.min(sn, u.length); for (const p of u) sdays.set(p.id, (sdays.get(p.id) || 0) + 1);
+    }
+    const rest = (s.rules.restDays || 0) + 1; let a = 0, b = dates.length;
+    for (let i = 0; i < 40; i++) { const mid = (a + b) / 2; let sum = 0; for (const n of sdays.values()) sum += Math.min(n / rest, mid); if (sum > covered) b = mid; else a = mid; }
+    for (const [id, n] of sdays) share.set(id, Math.min(n / rest, a, most(m.get(id)!)));
+    seats -= covered;
+  }
+  // ίσος στόχος λ, ως όσες μπορεί ο καθένας: Σ min(όσες μπορεί, λ) = θέσεις (ο άοπλος: όσες μπορεί μείον το μερίδιό του στις αυστηρές)
   let lo = 0, hi = dates.length;
-  for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; let sum = 0; for (const e of m.values()) sum += Math.min(most(e), mid); if (sum > seats) hi = mid; else lo = mid; }
-  for (const e of m.values()) e.target = Math.min(most(e), lo);
+  for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; let sum = 0; for (const [id, e] of m) sum += Math.min(most(e) - (share.get(id) || 0), mid); if (sum > seats) hi = mid; else lo = mid; }
+  for (const [id, e] of m) e.target = Math.min(most(e), (share.get(id) || 0) + lo);
   return { dates, m };
 }
 
@@ -1307,7 +1324,9 @@ function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null, 
   const mine = new Set<string>();   // οι θέσεις που γέμισε αυτή η συμπλήρωση (μόνο αυτές μετακινούνται στην επιδιόρθωση)
   // «Αυστηρά Άοπλοι»: πρώτα οι θέσεις όπου μπαίνουν οι άοπλοι (μαγειρεία, 2ο-3ο, 1ο-4ο νούμερο), μετά όλες οι άλλες
   const tiers = strictKeys(s.rules);
-  const order = strict ? [...posts].sort((a, b) => strictTier(a, tiers) - strictTier(b, tiers)) : posts;
+  const order0 = strict ? [...posts].sort((a, b) => strictTier(a, tiers) - strictTier(b, tiers)) : posts;
+  // «Αυστηρά άοπλη» υπηρεσία (Michael, 3/12): οι θέσεις της γεμίζουν πρώτες (μετά τους μόνιμους), ώστε οι άοπλοι να μη χρησιμοποιηθούν πρώτα αλλού (μαγειρεία κ.λπ.)
+  const order = order0.some(x => x.only) ? [...order0.filter(x => x.only), ...order0.filter(x => !x.only)] : order0;
   for (const x of order) {
     if (g[x.k]) continue;
     const list = candidates(work, date, x, people, fair, idx, fixed, memo);
@@ -1355,6 +1374,7 @@ function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null, 
     const pid = g[x.k];
     if (!pid) { empty.push(x.k); if (skNone.has(x.k)) warn.push(x.label + ': ' + STRICT_SK); continue; }
     if (!mine.has(x.k)) continue;
+    if (strictOnly(s, date, pid, x)) warn.push(x.label + ': μπήκε ένοπλος, κανένας άοπλος ελεύθερος');
     const lr = lastResort(live(s), date, pid, x, s.settings.lists) || statusWarn(s, date, pid) || secondDuty(fin, date, pid, x.k); if (lr) warn.push(shortName(pm.get(pid)!) + ' (' + x.label + '): ' + lr);
     // «Ίδια άτομα»: μπήκε κάποιος που δεν μένει όλη την περίοδο (δεν υπήρχε άλλος ελεύθερος): ⚠ και αντικαταστάτης μόνο τις μέρες που λείπει
     if (x.stay && stayPos(x.stay, date)?.n === 1) {
@@ -1373,7 +1393,7 @@ function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null, 
 // παραβαίνεται· οι θέσεις που έβαλες με το χέρι και οι μόνιμοι Λ/Υ-Δ/Υ δεν μετακινούνται. Πόσες θέσεις γέμισαν επιπλέον.
 function repair(s: AppState, date: ISODate, g: Record<string, number>, mine: Set<string>, posts: Post[], people: Person[], fair: Map<number, Fair & { pid: number }>, idx: Map<number, Set<ISODate>>, fixed: Set<number>): number {
   const lists = s.settings.lists; const strict = !!s.rules.strictUnarmed; const h = isHol(s.settings, date);
-  const lr = (pid: number, x: Post) => !!(lastResort(live(s), date, pid, x, lists) || statusWarn(s, date, pid));
+  const lr = (pid: number, x: Post) => !!(lastResort(live(s), date, pid, x, lists) || statusWarn(s, date, pid) || strictOnly(s, date, pid, x));
   const okMemo = new Map<string, boolean>(); const pm = personMap(s.people);
   // μπαίνει στη θέση (χωρίς να μετράμε πού είναι σήμερα: αυτό το ξέρει η αλυσίδα)
   const ok = (pid: number, x: Post) => {
@@ -1441,7 +1461,7 @@ function secondPass(s: AppState, date: ISODate, g: Record<string, number>, mine:
     const w: AppState = { ...s, guards: { ...s.guards, [date]: { ...g } } };
     const cmp = fairCompare(isHol(s.settings, date), fairKey(s, x), date);
     const c = people.filter(p => today.has(p.id) && !fixed.has(p.id) && !(x.kind === 'ly' && p.post) && !(strict && skBar(x) && isUnarmed(s, date, p.id)))
-      .filter(p => !guardUnavailable(w, date, p.id, x.k, idx) && !lastResort(live(s), date, p.id, x, s.settings.lists) && !statusWarn(s, date, p.id))
+      .filter(p => !guardUnavailable(w, date, p.id, x.k, idx) && !lastResort(live(s), date, p.id, x, s.settings.lists) && !statusWarn(s, date, p.id) && !strictOnly(s, date, p.id, x))
       .sort((a, b) => today.get(a.id)! - today.get(b.id)! || cmp(fair.get(a.id)!, fair.get(b.id)!))[0];
     if (!c) continue;
     g[x.k] = c.id; mine.add(x.k); mark(c.id); added++;
@@ -1461,7 +1481,7 @@ function fillAfterHoliday(s: AppState, date: ISODate, g: Record<string, number>,
     const cmp = fairCompare(true, fairKey(s, x), date);
     const c = people.filter(p => !busy.has(p.id) && !fixed.has(p.id) && !(x.kind === 'ly' && p.post) && !(strict && skBar(x) && isUnarmed(s, date, p.id)))
       .filter(p => !guardUnavailable(wf, date, p.id, x.k, idx) && guardUnavailable(w, date, p.id, x.k, idx)?.startsWith('Έκανε αργία'))
-      .map(p => fair.get(p.id)!).sort(cmp)[0];
+      .map(p => fair.get(p.id)!).sort(x.only ? (a, b) => +!!strictOnly(s, date, a.pid, x) - +!!strictOnly(s, date, b.pid, x) || cmp(a, b) : cmp)[0];
     if (!c) continue;
     g[x.k] = c.pid; mine.add(x.k); mark(c.pid); added++;
   }
@@ -1503,7 +1523,7 @@ function balanceNums(s: AppState, date: ISODate, g: Record<string, number>, mine
     const gg = { ...g }; for (const x of xs) delete gg[x.k];
     const w: AppState = { ...s, guards: { ...s.guards, [date]: gg } };
     // ok[i][j]: ο j μπαίνει στη θέση i (στη δική του πάντα)· cost[i][j]: τετράγωνο των φορών του j σε αυτές τις ώρες
-    const ok = xs.map((x, i) => pids.map((pid, j) => i === j || (!guardUnavailable(w, date, pid, x.k, idx) && !lastResort(live(s), date, pid, x, lists) && !statusWarn(s, date, pid) && !(strict && skBar(x) && isUnarmed(s, date, pid)))));
+    const ok = xs.map((x, i) => pids.map((pid, j) => i === j || (!guardUnavailable(w, date, pid, x.k, idx) && !lastResort(live(s), date, pid, x, lists) && !statusWarn(s, date, pid) && !strictOnly(s, date, pid, x) && !(strict && skBar(x) && isUnarmed(s, date, pid)))));
     const cost = xs.map((x, i) => pids.map((_, j) => { const c = done[j].get(x.hours) || 0; return c * c; }));
     let best = xs.map((_, i) => i), bestC = best.reduce((a, j, i) => a + cost[i][j], 0);
     const cur: number[] = [], used = new Array(n).fill(false);
@@ -1527,6 +1547,12 @@ export function isUnarmed(s: AppState, date: ISODate, pid: number): boolean {
   const c = s.caps[pid] || {};
   const own = new Set(allBlocks(s.settings).filter(b => b.custom).map(b => b.id));
   return armed.length > 0 && armed.every(x => !!manOf(c, rootOf(s.settings, x.block), x.kind, !!x.block && own.has(x.block)));
+}
+// «Αυστηρά άοπλη» υπηρεσία (BlockDef.only, Michael, 3/12): όποιος δεν είναι άοπλος μπαίνει μόνο αν δεν υπάρχει άλλος, όπως η lastResort (όχι
+// σκληρός φραγμός: ο ένοπλος γεμίζει τη θέση όταν δεν υπάρχει ελεύθερος άοπλος). Χωρίς το πεδίο δεν κοστίζει τίποτα και δίνει null
+export const STRICT_ONLY_TXT = 'Αυστηρά άοπλη: ένοπλος μόνο αν δεν υπάρχει άοπλος';
+export function strictOnly(s: AppState, date: ISODate, pid: number, post?: { only?: 'unarmed' } | null): string | null {
+  return post?.only === 'unarmed' && !isUnarmed(s, date, pid) ? STRICT_ONLY_TXT : null;
 }
 // Η σειρά των «Αυστηρά Άοπλοι» (Michael, 1/11: rules.strictOrder, προεπιλογή μαγειρεία → 2ο-3ο → 1ο-4ο νούμερο): κλειδιά
 // 'mg' μαγειρεία · 'mid' θαλαμοφύλακας (και άοπλος οπλοφύλακας) 2ο-3ο νούμερο · 'edge' το ίδιο 1ο-4ο · 'b:' + id δική σου άοπλη υπηρεσία
@@ -1573,7 +1599,7 @@ function candidates(s: AppState, date: ISODate, x: Post, people: Person[], fair:
   const need = x.armed ? [] : armedLeft(s, date, x.k);
   const keep = need.length ? armedNeeded(s, date, need, people.filter(p => !fixed.has(p.id)), idx, memo) : null;
   const reserve = (p: Person) => (keep?.has(p.id) ? 1 : 0);
-  const last = (p: Person) => (lastResort(live(s), date, p.id, x, s.settings.lists) || statusWarn(s, date, p.id) ? 1 : 0);
+  const last = (p: Person) => (lastResort(live(s), date, p.id, x, s.settings.lists) || statusWarn(s, date, p.id) || strictOnly(s, date, p.id, x) ? 1 : 0);
   // ΣΚ/αργία: πρώτα οι λιγότερες αργίες, χωρίς να μετρά ΔΝ, έξοδος ή θάλαμος (Michael, 17/10: «όλοι έχουν δικαίωμα
   // εξόδου»)· η σειρά δικαιοσύνης (fairCompare) το κάνει ήδη. Πριν από ΣΚ/αργία: όσοι χρωστάνε ΣΚ μπαίνουν τελευταίοι.
   // Και όποιος έχει ήδη υπηρεσία τις επόμενες 1-2 μέρες (π.χ. τον έβαλες με το χέρι Παρασκευή ή ΣΚ): τελευταίος.
@@ -1822,6 +1848,7 @@ export function whyText(s: AppState, date: ISODate, k: string, avgs?: { hol: num
   const lim = dutyLimitOf(s.rules, p);
   if (lim) { const n = dutyCount(s, date, pid, lim.per); if (n >= lim.max) parts.push('⚠ πάνω από το όριο υπηρεσιών: ' + (n + 1) + 'ή, όριο ' + lim.max + ' (δεν υπήρχε άλλος κάτω από το όριο)'); else parts.push((n + 1) + 'ή υπηρεσία, όριο ' + lim.max); }
   const skp = avgs?.skipped ?? skippedForLimit(s, date); if (skp) parts.push(skp + (skp === 1 ? ' παραλείφθηκε' : ' παραλείφθηκαν') + ' επειδή έφτασαν το όριο υπηρεσιών');
+  const so = strictOnly(s, date, pid, post); if (so) parts.push('⚠ ' + so);
   const two = secondDuty(s, date, pid, k); if (two) parts.push('⚠ ' + two);
   const ah = isFixed(s, pid, k) ? null : dutyAhead(s, date, pid); if (ah) parts.push('έχει ήδη υπηρεσία ' + dm(ah));
   if (s.rules.rotate !== false) { const n = f.byType[dutyType(s, k, post.kind)] || 0; const nm = typeName(s, post); parts.push(n ? nm + ' ' + n + (n === 1 ? ' φορά' : ' φορές') + ' πριν' : 'πρώτη φορά ' + nm); }

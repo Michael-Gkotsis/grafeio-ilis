@@ -6,7 +6,7 @@ import { MONTHS, addDays, type ISODate } from './dates';
 import { blockOn, blocksOf, coversDay, KIND_LBL, platoonsOf, platoonShort, unitOf, type AppState, type BlockDef, type Person, type Post, type Status, type TypeKey } from './domain';
 import { absCode, listRows, live, moveStays, rankTxt, statusLbl } from './ranks';
 import { bareOf, codeOf } from './codes';
-import { allPosts, capBlock, dutyBlock, dutyIndexOf, dutyLimitInfo, dutyStats, fairKey, guardUnavailable, lastResort, monthStats, postBy, postsOf, postsOn, ruleBlock, secondDuty, stayPos, statusWarn } from './rules';
+import { allPosts, capBlock, dutyBlock, dutyIndexOf, dutyLimitInfo, dutyStats, fairKey, guardUnavailable, lastResort, strictOnly, monthStats, postBy, postsOf, postsOn, ruleBlock, secondDuty, stayPos, statusWarn } from './rules';
 import { dayCell, monthPeople } from './dayCell';
 import { linkedSvc } from './cadreDuty';
 import { planDays, PLAN_X, type PlanDay } from './cadrePlan';
@@ -129,7 +129,7 @@ export function seatGroups(s: AppState, date: ISODate, pid: number, moveK?: stri
       const holder = g[x.k] ?? null; const ps = x.stay ? stayPos(x.stay, date) : null; const stayLeft = ps && ps.n < ps.days ? ps.days - ps.n : 0;
       if (holder === pid) return { post: x, holder, state: 'here', why: 'Είναι ήδη εδώ', note: '', stayLeft };
       const why = guardUnavailable(base, date, pid, x.k, idx) || '';
-      const note = why ? '' : lastResort(base.statuses, date, pid, x, lists) || statusWarn(base, date, pid) || secondDuty(base, date, pid, x.k) || '';
+      const note = why ? '' : lastResort(base.statuses, date, pid, x, lists) || strictOnly(base, date, pid, x) || statusWarn(base, date, pid) || secondDuty(base, date, pid, x.k) || '';
       return { post: x, holder, state: why ? 'warn' : 'ok', why, note, stayLeft };
     });
     if (seats.length) out.push({ block: b, seats });
@@ -157,7 +157,7 @@ export function daysPlan(s: AppState, pid: number, k: string, dates: ISODate[], 
     if (!inStrength(w, p, date)) return row('no', 'Εκτός δύναμης');
     if (holder === pid) return row('no', 'Είναι ήδη εδώ');
     const why = guardUnavailable(w, date, pid, k);
-    const out = why ? row('warn', why) : row('ok', '', lastResort(w.statuses, date, pid, post, w.settings.lists) || statusWarn(w, date, pid) || secondDuty(w, date, pid, k) || '');
+    const out = why ? row('warn', why) : row('ok', '', lastResort(w.statuses, date, pid, post, w.settings.lists) || strictOnly(w, date, pid, post) || statusWarn(w, date, pid) || secondDuty(w, date, pid, k) || '');
     if (on.has(date)) w = withSeat(w, date, k, pid);
     return out;
   });
@@ -182,7 +182,7 @@ export function calWarns(s: AppState, days: ISODate[], people: Person[]): CalWar
     for (const k in g) {
       const pid = g[k]; if (!ids.has(pid)) continue;
       const post = postBy(s, k); if (!post) continue;
-      const w = dutyBlock(ls, d, pid, post, lists) || capBlock(s, d, pid, post) || ruleBlock(s, d, pid, idx, k) || lastResort(s.statuses, d, pid, post, lists) || statusWarn(s, d, pid) || secondDuty(s, d, pid, k);
+      const w = dutyBlock(ls, d, pid, post, lists) || capBlock(s, d, pid, post) || ruleBlock(s, d, pid, idx, k) || lastResort(s.statuses, d, pid, post, lists) || strictOnly(s, d, pid, post) || statusWarn(s, d, pid) || secondDuty(s, d, pid, k);
       if (w) { const key = warnKey(pid, d); const o = cells.get(key); cells.set(key, o ? o + ' · ' + w : w); }
     }
   }

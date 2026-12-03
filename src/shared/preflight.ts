@@ -3,7 +3,7 @@
 import { dm, dow, pskDays, type ISODate } from './dates';
 import { KIND_NAME, TYPES, postTxt, shortName, type AppState, type TypeKey } from './domain';
 import {
-  activePeople, alreadyOn, secondDuty, twoMode, seatMap, capBlock, dutyBlock, lastResort, hkaiCounts, outBlock, outRoomsOn, personMap, postsOn, ruleBlock, seatlessOn, statusWarn, statusesOn, statusesFrom, outMinOn
+  activePeople, alreadyOn, secondDuty, twoMode, seatMap, capBlock, dutyBlock, lastResort, strictOnly, hkaiCounts, outBlock, outRoomsOn, personMap, postsOn, ruleBlock, seatlessOn, statusWarn, statusesOn, statusesFrom, outMinOn
 } from './rules';
 import { hkaiDiaLines, hkaiEgrLines, hkaiLeaveLines, hkaiPunLines, hkaiReqLines, paperLines } from './hkaiText';
 import { absKeysOf, kolKeysOf, live, hkRowList, isAway, leavePhrase, rankTxt } from './ranks';
@@ -50,7 +50,7 @@ export function frouraChecks(s: AppState, date: ISODate): Check[] {
     else if (outOn(s, pid, date)) out.push({ level: 'warn', text: name + ' είναι και υπηρεσία και εξοδούχος', go: 'guard' });
     const sl = seatlessOn(s, date, pid);
     if (sl) out.push({ level: 'warn', text: name + ' (' + postTxt(x) + '): την ίδια μέρα και ' + KIND_NAME[sl.kind].toLowerCase() + ' χωρίς θέση (από Excel), δύο υπηρεσίες', go: 'guard' });
-    const soft = capBlock(s, date, pid, x) || ruleBlock(without, date, pid, undefined, x.k) || lastResort(live(s), date, pid, x, s.settings.lists) || statusWarn(s, date, pid);
+    const soft = capBlock(s, date, pid, x) || ruleBlock(without, date, pid, undefined, x.k) || lastResort(live(s), date, pid, x, s.settings.lists) || strictOnly(s, date, pid, x) || statusWarn(s, date, pid);
     if (soft) out.push({ level: 'warn', text: name + ' (' + postTxt(x) + '): ' + soft, go: 'guard' });
     if (p.cid && x.armed && !p.weapon) out.push({ level: 'warn', text: name + ' (' + postTxt(x) + '): Ένοπλη χωρίς όπλο (γράψε τον αριθμό όπλου στην κάρτα του στελέχους)', go: 'cadre' });
   }
