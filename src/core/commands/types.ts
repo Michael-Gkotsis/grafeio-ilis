@@ -224,6 +224,7 @@ export type Command =
     }
   | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon' | 'keep'>> }
   | { t: 'autofillRange'; dates: ISODate[]; rooms?: number[] }
+  | { t: 'fillMonth'; days: { date: ISODate; seats: Record<string, number> }[]; cadreList?: Cadre[]; warn?: string[] }
   | { t: 'swapPosts'; date: ISODate; a: string; b: string; force?: string }
   | {
       t: 'importRecords';

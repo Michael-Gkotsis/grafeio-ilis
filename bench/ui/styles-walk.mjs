@@ -338,6 +338,9 @@ const dutyBlocks = {
     });
     await S.dialog('guard: new phase', () => pickPhase(S, 'Νέο έντυπο υπηρεσιών'));
     await S.dialog('guard: new phase (typed)', async () => { await pickPhase(S, 'Νέο έντυπο υπηρεσιών'); await fillIn(S, '#ph-n', 'ΑΣΚΗΣΗ'); });
+    // «Συμπλήρωση μήνα…» (main #427): the choice view; «Δικό μου διάστημα» shows the two date fields
+    await S.dialog('guard: month fill', () => S.click('Συμπλήρωση μήνα…'));
+    await S.dialog('guard: month fill (own range)', async () => { await S.click('Συμπλήρωση μήνα…'); await S.clickOn('.ui-dialog .month-fill__opt', 2); });
     await settingsGo(S, 'Υπηρεσίες και αργίες');
     await S.snap('settings: services');
     await S.dialog('settings: new block', () => S.click('+ Νέα υπηρεσία στη ΦΡΟΥΡΑ'));
