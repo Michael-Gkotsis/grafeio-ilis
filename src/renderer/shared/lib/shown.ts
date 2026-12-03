@@ -25,7 +25,7 @@ export const HIDE_V2 = '@2';
 // biome-ignore format: one screen per line reads as the table on the settings page
 export const SCREEN_TABLE: ScreenRow[] = [
   ['home', 'Σήμερα', false, []],
-  ['people', 'Στρατιώτες', true, [['list', 'Λίστα', true], ['imer', 'Ημερολόγιο κωλυομένων']]],
+  ['people', 'Στρατιώτες', true, [['list', 'Λίστα', true], ['imer', 'Ημερολόγιο κωλυομένων'], ['cal', 'Ημερολόγιο μήνα']]],
   ['cadre', 'Στελέχη', true, [['list', 'Λίστα', true], ['plan', 'Πρόγραμμα αδειών'], ['duty', 'Υπηρεσίες στελεχών']]],
   ['guard', 'Υπηρεσίες', false, [['posts', 'Θέσεις'], ['check', 'Έλεγχος υπηρεσιών'], ['who', 'Ποιος κάνει τι'], ['skips', 'Εξαιρέσεις']]],
   ['outs', 'Εξοδούχοι', false, []],

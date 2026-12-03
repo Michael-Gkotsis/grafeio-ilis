@@ -1,0 +1,71 @@
+// The menu of a picked span in Στρατιώτες › «Ημερολόγιο μήνα» (main #434, Michael 1/12, 7a).
+// Purpose: `CalMenu`: «Διόρθωση» of a leave or medical record under the span, then Άδεια…, Ιατρικό…, Έξοδος, ΔΝ,
+//   Εξαίρεση από υπηρεσίες…, Άλλη κατάσταση… and «Σβήσε έξοδο / εξαίρεση».
+// Does NOT: write anything (it calls `go`; model/useMonthCal.tsx writes).
+// Owner layer: renderer/pages/people. Why: the same menu look as the «Πρόγραμμα αδειών» of the cadre (mg-menu).
+// Covering test: test/month-cal-7a.test.ts.
+import { rangeTxt } from '../../../../core/cadre/plan';
+import { dm } from '../../../../core/lib/dates';
+import type { Status } from '../../../../core/model/status';
+import { statusLbl } from '../../../../core/people/kinds';
+import { rkShort } from '../../../entities/person';
+import { useStore } from '../../../shared/model';
+import type { CalPick } from '../model/useMonthCal';
+
+/** Props of {@link CalMenu}. `empty`: no Έξοδος and no exception in the span, so «Σβήσε» is grey. */
+export interface CalMenuProps {
+  pick: CalPick;
+  empty: boolean;
+  /** The leave / medical records under the span (each gets a «Διόρθωση» line). */
+  edits: Status[];
+  go: (op: string, st?: Status) => void;
+}
+
+/** The menu. */
+export function CalMenu({ pick, empty, edits, go }: CalMenuProps) {
+  const { state } = useStore();
+  const item = (op: string, label: string, sw: string) => (
+    <button type="button" role="menuitem" className="mg-menu__it" key={op} onClick={() => go(op)}>
+      <i className={'mg-sw ' + sw} />
+      <span>{label}</span>
+    </button>
+  );
+  return (
+    <>
+      <div className="mg-menu__head">
+        <b>{rkShort(pick.p)}</b>
+        <span>{rangeTxt(pick)}</span>
+      </div>
+      <div className="mg-menu__list">
+        {edits.map((st) => (
+          <button type="button" role="menuitem" className="mg-menu__it" key={st.id} onClick={() => go('edit', st)}>
+            <i className="mg-sw mg-abs" />
+            <span>
+              Διόρθωση: {statusLbl(st, state.settings.lists)} {dm(st.from)}
+              {st.to !== st.from && !st.open ? '–' + dm(st.to) : ''}
+            </span>
+          </button>
+        ))}
+        {edits.length > 0 && <div className="mg-menu__sep" />}
+        {item('leave', 'Άδεια…', 'mg-abs')}
+        {item('med', 'Ιατρικό…', 'mg-abs')}
+        {item('OUT', 'Έξοδος', 'mg-out')}
+        {item('DN', 'ΔΝ', 'mg-out')}
+        {item('skip', 'Εξαίρεση από υπηρεσίες…', 'mg-skip')}
+        {item('other', 'Άλλη κατάσταση…', 'mg-other')}
+        <div className="mg-menu__sep" />
+        <button
+          type="button"
+          role="menuitem"
+          className="mg-menu__it"
+          disabled={empty}
+          data-tip={empty ? 'Δεν υπάρχει έξοδος ή εξαίρεση σε αυτές τις μέρες' : undefined}
+          onClick={() => go('clear')}
+        >
+          <i className="mg-sw mg-clr">⌫</i>
+          <span>Σβήσε έξοδο / εξαίρεση</span>
+        </button>
+      </div>
+    </>
+  );
+}

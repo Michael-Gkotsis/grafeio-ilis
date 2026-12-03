@@ -78,7 +78,7 @@ export function registerReportPreviewIpc() {
 /** The values the preview of «Θέσεις στο χαρτί» gives the new Excel files: this month or year, and the whole register. */
 function previewArg(f: MadeKind, date: ISODate, s: AppState): MadeArg | undefined {
   if (f === 'cadreLeave') return { year: +date.slice(0, 4) };
-  if (f === 'cadrePlan' || f === 'cadreDuty') return { ym: date.slice(0, 7) };
+  if (f === 'cadrePlan' || f === 'cadreDuty' || f === 'monthCal') return { ym: date.slice(0, 7) };
   if (f === 'assets') return { rows: assetView(s, { filter: 'all', q: '' }, date, registry(s, { day: date, hm: nowHM() })) };
   return undefined;
 }

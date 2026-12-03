@@ -55,6 +55,7 @@ export const INVOKE = {
   exportCadreLeave: { channel: 'export:cadreLeave', n: 4 },
   exportCadrePlan: { channel: 'export:cadrePlan', n: 5 },
   exportCadreDuty: { channel: 'export:cadreDuty', n: 4 },
+  exportMonthCal: { channel: 'export:monthCal', n: 4 },
   exportAssets: { channel: 'export:assets', n: 4 },
   exportVehicles: { channel: 'export:vehicles', n: 3 },
   pickImage: { channel: 'eikona:add', n: 0 },

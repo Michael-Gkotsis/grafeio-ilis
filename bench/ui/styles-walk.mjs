@@ -83,6 +83,7 @@ const people = screen('Δυναμολόγιο', async S => {
   await S.dialog('imer cell dialog', () => S.page.locator('td.imer__c').first().click());
   await S.dialog('imer codes dialog', () => S.click('Κωδικοί…'));
   await S.tab('Λίστα');
+  // main #434: tabs() also captures the «Ημερολόγιο μήνα» tab of the soldiers
   await tabs(S);
 }, { phone: true });
 

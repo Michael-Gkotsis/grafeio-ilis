@@ -26,6 +26,7 @@ const ORDER: SigForm[] = [
   'cadreLeave',
   'cadrePlan',
   'cadreDuty',
+  'monthCal',
   'assets',
   'vehicles',
   'check',

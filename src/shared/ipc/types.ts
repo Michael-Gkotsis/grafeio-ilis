@@ -282,6 +282,7 @@ export interface Api extends ImagesApi, TplApi {
   exportWeapons(date: ISODate, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Οπλισμός (weapons.ts)
   exportCadre(date: ISODate, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Στελέχη: cadre, statuses, out of strength
   exportCadreLeave(year: number, cid?: string, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Άδειες και απαλλαγές στελεχών: a new Excel (balances of all, and the sheet of the member), opens when written
+  exportMonthCal(ym: string, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // «Ημερολόγιο μήνα» of the soldiers: a new Excel for the month ym (YYYY-MM), one sheet per platoon and a legend; print: print preview
   exportCadreDuty(ym: string, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Υπηρεσίες στελεχών: a new Excel for the month ym (YYYY-MM), sheets per person and per day; print: print preview
   exportAssets(
     print?: boolean,

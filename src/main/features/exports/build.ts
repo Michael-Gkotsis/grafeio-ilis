@@ -105,6 +105,8 @@ async function makeBook(what: MadeKind, date: ISODate, s: AppState, arg?: MadeAr
       return x.cadrePlanBook(s, (arg as { ym: string }).ym, date, (arg as { filter?: string }).filter);
     case 'cadreDuty':
       return x.cadreDutyBook(s, (arg as { ym: string }).ym, date);
+    case 'monthCal':
+      return x.monthCalBook(s, (arg as { ym: string }).ym, date);
     case 'assets':
       return x.assetBook(s, (arg as { rows: AssetRow[] }).rows, date);
     case 'vehicles':
