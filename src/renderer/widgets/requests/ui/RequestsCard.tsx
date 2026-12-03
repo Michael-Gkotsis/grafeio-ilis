@@ -7,7 +7,7 @@
 import { addDays, dm } from '../../../../shared/dates';
 import type { PersonRequest } from '../../../../shared/domain';
 import { reqWhat } from '../../../../shared/hkaiText';
-import { upper } from '../../../../shared/text';
+import { upperOrd } from '../../../../shared/text';
 import { HK } from '../../../../shared/unit';
 import { RkName } from '../../../entities/person';
 import { Badge, Button, Card } from '../../../shared/ui';
@@ -131,7 +131,7 @@ function requestItem(m: RequestsCardModel, r: PersonRequest, showDate: boolean) 
           <button type="button" className="linkish" onClick={() => m.nav.openPerson(p.id)}>
             <RkName p={p} />
           </button>{' '}
-          αιτείται {upper(reqWhat(r, m.state.settings.lists))}.{decisionBadges(m, r)}
+          αιτείται {upperOrd(reqWhat(r, m.state.settings.lists))}.{decisionBadges(m, r)}
         </span>
         {requestActions(m, r)}
       </div>

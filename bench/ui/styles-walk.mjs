@@ -60,6 +60,8 @@ const people = screen('Δυναμολόγιο', async S => {
   await segments(S);
   await withRow(S, 'person sheet');
   await tabs(S, '.ui-sheet', 'sheet tab', false);
+  // main #429: «Διαγραφή…» of a soldier (features/person-delete)
+  await S.dialog('person delete dialog', () => S.click('Διαγραφή…', '.ui-sheet'));
   await S.closeLayers();
   await S.dialog('declare status step 4 (Τι θα αλλάξει)', async () => {
     await S.click(/^\+ (Δήλωσε )?κατάσταση/i);   // the label is shortened at narrower widths
@@ -101,6 +103,9 @@ const guard = screen('Υπηρεσίες', async S => {
   await tabs(S);
   await S.state('check: list', () => S.tab('Έλεγχος'));
   await segments(S, 'check filter');
+  // main #420: «Υπηρεσίες του μήνα με το χέρι» (the base build has no such button)
+  const hand = S.page.locator('.main button').filter({ hasText: 'Γράψε με το χέρι' });
+  if (await hand.count()) await S.dialog('check: duties by hand', () => hand.first().click());
 }, { phone: true });
 
 const guardClear = {
@@ -230,7 +235,7 @@ const notes = screen('Σημειώσεις', segments);
 // so base and current states pair up and the differences are the moved markup only.
 const SETTINGS = ':is(.setnav, .settings__nav)';
 const GROUP_OF = new Map([
-  ...['Μονάδα και έντυπα', 'Επικεφαλίδες εγγράφων', 'Τίτλος και λογότυπο', 'Θάλαμοι και ουλαμοί', 'ΕΣΣΟ'].map(l => [l, 'Η μονάδα μου']),
+  ...['Μονάδα και έντυπα', 'Επικεφαλίδες εγγράφων', 'Τίτλος και λογότυπο', 'Θάλαμοι και ουλαμοί', 'ΕΣΣΟ', 'Οθόνες και καρτέλες'].map(l => [l, 'Η μονάδα μου']),
   ['Υπηρεσίες και αργίες', 'Υπηρεσίες'],
   ['Γραμμές και ονόματα ΗΚΑΙ', 'Έξοδοι και ΗΚΑΙ'],
   ['Λίστες', 'Λίστες και κωδικοί'],
@@ -256,6 +261,17 @@ const settings = {
     if (await isGrouped(S)) {
       for (const [i, label] of ['Τίτλος και λογότυπο', 'Γραμμές και ονόματα ΗΚΑΙ', 'Υπογραφές', 'Ονόματα αρχείων', 'Επικεφαλίδες εγγράφων'].entries()) {
         await S.state(`new section ${i + 1} ${label}`, () => openSection(S, label), { close: false });
+      }
+      // «Οθόνες και καρτέλες» (port of main #421): the page as it opens, then with «Οπλισμός» switched off
+      // (the «Κρυφά τώρα» line), then everything back with «Άνοιξε όλες»
+      if (await S.page.locator('.settings__navitem').count()) {
+        await S.state('screens: section', () => openSection(S, 'Οθόνες και καρτέλες'), { close: false });
+        await S.state('screens: one hidden', async () => {
+          await S.page.getByRole('switch', { name: 'Η οθόνη Οπλισμός' }).click();
+          await S.quiet();
+        }, { close: false });
+        await S.click('Άνοιξε όλες');
+        await S.quiet();
       }
       // «Επικεφαλίδες εγγράφων» (Michael, 13/11): its second tab, the table «Πού μπαίνει»
       await S.state('heads: where tab', async () => {
@@ -338,6 +354,9 @@ const dutyBlocks = {
     });
     await S.dialog('guard: new phase', () => pickPhase(S, 'Νέο έντυπο υπηρεσιών'));
     await S.dialog('guard: new phase (typed)', async () => { await pickPhase(S, 'Νέο έντυπο υπηρεσιών'); await fillIn(S, '#ph-n', 'ΑΣΚΗΣΗ'); });
+    // «Συμπλήρωση μήνα…» (main #427): the choice view; «Δικό μου διάστημα» shows the two date fields
+    await S.dialog('guard: month fill', () => S.click('Συμπλήρωση μήνα…'));
+    await S.dialog('guard: month fill (own range)', async () => { await S.click('Συμπλήρωση μήνα…'); await S.clickOn('.ui-dialog .month-fill__opt', 2); });
     await settingsGo(S, 'Υπηρεσίες και αργίες');
     await S.snap('settings: services');
     await S.dialog('settings: new block', () => S.click('+ Νέα υπηρεσία στη ΦΡΟΥΡΑ'));

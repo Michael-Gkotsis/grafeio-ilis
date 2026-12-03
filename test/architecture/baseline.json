@@ -7,7 +7,7 @@
   "boundaries": [],
   "oversizeFiles": {
     "src/core/reports/metrics.ts": 405,
-    "src/main/excel.ts": 746,
+    "src/main/excel.ts": 611,
     "src/main/reports.ts": 1507,
     "src/main/shared/db/store.ts": 412,
     "src/main/shared/excel/xlsx/sheet.ts": 692,
@@ -15,7 +15,6 @@
     "src/main/sources.ts": 959,
     "src/main/updater.ts": 478,
     "src/renderer/guideText.ts": 991,
-    "src/renderer/screens/guard.ts": 481,
     "src/renderer/screens/reports.ts": 1284
   },
   "oversizeFunctions": {
@@ -45,7 +44,6 @@
     "src/core/reports/fieldValue.ts::fieldValue": 176,
     "src/core/reports/metrics.ts::metricsOf": 351,
     "src/core/reports/picks.ts::pickText": 114,
-    "src/main/excel.ts::dutyCheck": 132,
     "src/main/excel.ts::hdBook": 134,
     "src/main/excel.ts::imerBook": 188,
     "src/main/excel.ts::weaponsBook": 108,
@@ -77,7 +75,6 @@
     "src/main/sources.ts::writeGroup": 111,
     "src/main/tplmap.ts::mapFroura": 97,
     "src/main/updater.ts::createUpdater": 364,
-    "src/renderer/screens/guard.ts::GuardScreen": 214,
     "src/renderer/screens/reports.ts::ReportPage": 262,
     "src/renderer/shared/api/mockApi.ts::mockApi": 191
   },
@@ -128,7 +125,7 @@
     "src/core/weapons/armed.ts": 3,
     "src/core/weapons/weaponInfo.ts": 2,
     "src/core/weapons/weaponSheets.ts": 1,
-    "src/main/excel.ts": 25,
+    "src/main/excel.ts": 21,
     "src/main/files.ts": 4,
     "src/main/layout.ts": 2,
     "src/main/reports.ts": 25,
@@ -154,9 +151,7 @@
     "src/main/sources.ts": 2,
     "src/main/tplmap.ts": 3,
     "src/renderer/features/quick-add/model/useQuickAdd.ts": 1,
-    "src/renderer/screens/guard.ts": 1,
     "src/renderer/screens/reports.ts": 7,
-    "src/renderer/screens/whodoes.ts": 2,
     "src/renderer/shared/api/mockApi.ts": 5
   },
   "any": {
@@ -170,13 +165,9 @@
     "src/renderer/common.ts": 5,
     "src/renderer/guideTopic.ts": 1,
     "src/renderer/main.ts": 1,
-    "src/renderer/screens/guard.ts": 18,
-    "src/renderer/screens/outsPlan.ts": 3,
     "src/renderer/screens/repBands.ts": 7,
     "src/renderer/screens/reports.ts": 56,
-    "src/renderer/screens/skips.ts": 4,
     "src/renderer/screens/valueEditor.ts": 1,
-    "src/renderer/screens/whodoes.ts": 3,
     "src/renderer/shared/api/mockApi.ts": 6,
     "src/renderer/shared/model/route.ts": 1,
     "src/renderer/ui.ts": 2

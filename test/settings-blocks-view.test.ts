@@ -3,6 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
   WEAPON_TIP,
   activeTip,
+  blockRows,
+  goneRows,
+  hideWhy,
+  lyActiveTip,
+  lyPosts,
   armedTip,
   codesText,
   currentPhase,
@@ -63,5 +68,27 @@ describe('Υπηρεσίες view', () => {
     expect(activeTip({ ...b, hidden: false })).toMatch(/^Ξετσέκαρε /);
     expect(armedTip(b)).toMatch(/^Σε ένοπλη θέση δεν μπαίνουν /);
     expect(WEAPON_TIP).toMatch(/^Δικό του: .* Της θέσης: /);
+  });
+
+  it('lists deleted services and the Λ/Υ / Δ/Υ rows one by one (Michael 1/12)', () => {
+    const [ly, b] = [blocks().find((x) => x.kind === 'ly')!, blocks().find((x) => x.kind !== 'ly')!];
+    const list = [
+      { ...ly, posts: ly.posts.map((p) => (p.k === 'dy' ? { ...p, hidden: true, gone: '2026-12-01' } : p)) },
+      { ...b, hidden: true, gone: '2026-12-02' },
+    ];
+    expect(goneRows(list)).toEqual([
+      { id: ly.id, k: 'dy', name: 'Δ/Υ', day: '2026-12-01' },
+      { id: b.id, name: b.name, day: '2026-12-02' },
+    ]);
+    expect(lyPosts(list).map((r) => r.x.k)).toEqual(['ly']);
+    expect(blockRows(list)).toEqual([]);
+    expect(blockRows(blocks()).some((x) => x.kind === 'ly')).toBe(false);
+    expect(lyActiveTip(true)).toMatch(/^Ανενεργός: /);
+    expect(lyActiveTip(false)).toMatch(/^Ξετσέκαρε /);
+  });
+
+  it('«Κρύψε» is grey for the form in force', () => {
+    expect(hideWhy(settings(), settings().phase || 'sven')).toMatch(/^Ισχύει τώρα/);
+    expect(hideWhy(settings(), 'spen')).toBe('');
   });
 });

@@ -1,6 +1,7 @@
 // Handlers: own duty forms (phases) and their blocks (services).
 //
-// Purpose: The handlers of `setPhase`, `addPhase`, `renamePhase`, `delPhase`, `addBlock`, `editBlock`, `setBlock`.
+// Purpose: The handlers of `setPhase`, `addPhase`, `renamePhase`, `addBlock`, `editBlock`, `setBlock` (delete and hide:
+//   blockDelete.ts).
 //   Each one is the old `case` body of `run`, unchanged.
 // Does NOT: handle the other settings (settings.ts).
 // Owner layer: core/commands (pure: no fs, no Electron, no React); imports core/model, core/duty and the other core
@@ -17,7 +18,7 @@ import { hasShift } from '../../model/shifts';
 import type { AppState } from '../../model/state';
 import { codeErrors } from '../../duty/dutyCodes';
 import type { CommandOf, Result, Ctx } from '../types';
-import { phaseNameOk, phaseDelWhy } from '../phases';
+import { phaseNameOk } from '../phases';
 import { blockShift, cadreOnlyFor, hkColFor, setBlockFlags, usedKeys, fillCodes, shapeTxt } from '../blocks';
 import { dropFutureGuards } from '../guards';
 
@@ -26,7 +27,8 @@ export function handleSetPhase(s: AppState, c: CommandOf<'setPhase'>): Result {
   if (c.phase === s.settings.phase) return { state: s, text: '', files: [] };
   if (!phaseList(s.settings).some((x) => x.id === c.phase)) throw new Error('Δεν βρέθηκε το έντυπο υπηρεσιών');
   return {
-    state: { ...s, settings: { ...s.settings, phase: c.phase } },
+    // a form chosen by hand is the user's: `unitSpen` goes, so the way back to centre mode does not change it
+    state: { ...s, settings: (({ unitSpen: _unitSpen, ...rest }) => ({ ...rest, phase: c.phase }))(s.settings) },
     text: 'Έντυπο υπηρεσιών: ΦΡΟΥΡΑ ' + phaseName(s.settings, c.phase),
     files: [],
   };
@@ -38,7 +40,8 @@ export function handleSetPhase(s: AppState, c: CommandOf<'setPhase'>): Result {
  */
 export function handleAddPhase(s: AppState, c: CommandOf<'addPhase'>, ctx: Ctx): Result {
   const name = phaseNameOk(s.settings, c.name);
-  if (!phaseList(s.settings).some((x) => x.id === c.from)) throw new Error('Δεν βρέθηκε το έντυπο υπηρεσιών');
+  // a hidden ΣΒΕΝ/ΣΠΕΝ («Κρύψε») can still be the base of a new form; deleted duties are not copied
+  if (!phaseList(s.settings, true).some((x) => x.id === c.from)) throw new Error('Δεν βρέθηκε το έντυπο υπηρεσιών');
   const id =
     'f' +
     ctx
@@ -51,7 +54,9 @@ export function handleAddPhase(s: AppState, c: CommandOf<'addPhase'>, ctx: Ctx):
       id,
       name,
       base: phaseBase(s.settings, c.from),
-      blocks: blocksOf(s.settings, c.from).map((b) => ({ ...b, posts: b.posts.map((p) => ({ ...p })) })),
+      blocks: blocksOf(s.settings, c.from)
+        .filter((b) => !b.gone)
+        .map((b) => ({ ...b, posts: b.posts.map((p) => ({ ...p })) })),
     },
   ];
   return {
@@ -72,18 +77,6 @@ export function handleRenamePhase(s: AppState, c: CommandOf<'renamePhase'>): Res
       settings: { ...s.settings, phases: s.settings.phases!.map((x) => (x.id === c.id ? { ...x, name } : x)) },
     },
     text: 'ΦΡΟΥΡΑ ' + f.name + ': λέγεται πια ΦΡΟΥΡΑ ' + name,
-    files: [],
-  };
-}
-/** Handler of the command `delPhase`. */
-export function handleDelPhase(s: AppState, c: CommandOf<'delPhase'>): Result {
-  const f = (s.settings.phases || []).find((x) => x.id === c.id);
-  if (!f) throw new Error('Η ΣΒΕΝ και η ΣΠΕΝ δεν διαγράφονται');
-  const why = phaseDelWhy(s, c.id);
-  if (why) throw new Error(why);
-  return {
-    state: { ...s, settings: { ...s.settings, phases: s.settings.phases!.filter((x) => x.id !== c.id) } },
-    text: 'Διαγράφηκε το έντυπο υπηρεσιών ΦΡΟΥΡΑ ' + f.name,
     files: [],
   };
 }
@@ -143,7 +136,7 @@ export function handleEditBlock(s: AppState, c: CommandOf<'editBlock'>, ctx: Ctx
   // armed, active, weapon
   const list = [...blocksOf(s.settings, c.phase)];
   const i = list.findIndex((x) => x.id === c.id);
-  if (i < 0) throw new Error('Δεν βρέθηκε η υπηρεσία');
+  if (i < 0 || list[i].gone) throw new Error(i < 0 ? 'Δεν βρέθηκε η υπηρεσία' : 'Η υπηρεσία έχει διαγραφεί');
   const b = list[i];
   const ly = b.kind === 'ly';
   if (c.move) {
@@ -232,8 +225,9 @@ export function handleSetBlock(s: AppState, c: CommandOf<'setBlock'>, ctx: Ctx):
   // the services that were done stay in the duty check, in fairness and on the card. Those entered for tomorrow and
   // later go away (otherwise they would count without being seen); today's stays, it may have been done already. Only
   // in the form in force: the posts of the other form may have the same keys (θαλαμοφύλακες, μαγειρεία).
-  if (c.patch.hidden && b.kind === 'ly')
-    throw new Error('Ο Λ/Υ και ο Δ/Υ μένουν πάντα ενεργοί (χρειάζονται στην ΗΚΑΙ)');
+  // a deleted duty does not change; Λ/Υ and Δ/Υ change one by one (setLyPost, delBlock with k), Michael 1/12
+  if (b.gone) throw new Error('Η υπηρεσία έχει διαγραφεί');
+  if (b.kind === 'ly') throw new Error('Ο Λ/Υ και ο Δ/Υ αλλάζουν ένας-ένας (ανενεργός ή διαγραφή)');
   const { guards, gone } =
     c.patch.hidden && !b.hidden
       ? dropFutureGuards(s, ctx, c.phase, new Set(b.posts.map((p) => p.k)))

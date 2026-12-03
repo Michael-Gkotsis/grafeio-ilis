@@ -55,6 +55,7 @@ export type Command =
   | { t: 'endStatus'; id: string }
   | { t: 'saveCadre'; cadre: Omit<Cadre, 'id' | 'active'> & { id?: string; active?: boolean } }
   | { t: 'deleteCadre'; id: string }
+  | { t: 'deletePerson'; pid: number } // «Διαγραφή…» of a soldier (core/people/personDelete.ts): not «Εκτός δύναμης»
   | { t: 'orderCadre'; ids: string[] } // the order of the cadre, all ids in the new order
   // id: change · replace: cuts those that fall on the same days
   | { t: 'addCadreAbs'; abs: Omit<CadreAbs, 'id'> & { id?: string }; replace?: boolean }
@@ -171,12 +172,16 @@ export type Command =
   | { t: 'printed'; date: ISODate; at: string; files: string[] }
   | { t: 'importPeople'; rows: ImportRow[]; source: string; deactivateMissing: boolean }
   | { t: 'updatePerson'; person: Person }
+  // rename a specialty in the list, on the soldiers and the cadre, in the form filters and in the saved lists
+  | { t: 'renameEid'; from: string; to: string }
   // rename a «Λόχος / Ίλη» in the list and in the soldiers (unit mode)
   | { t: 'renameSub'; from: string; to: string }
   | { t: 'addPerson'; person: NewPerson }
   | { t: 'addPeople'; people: NewPerson[] }
   | { t: 'setBaseline'; pid: number; baseline: Baseline }
   | { t: 'setBaselines'; baselines: Record<number, Baseline> }
+  // duties of the month by hand (Michael, 27/11): n = the TOTAL of the month per fairness key; the rows sent replace the old rows of the month
+  | { t: 'setDutyHand'; ym: string; rows: Record<number, { n: Record<string, number>; hol?: number }> }
   | { t: 'removeDutyLog'; date: ISODate; pid: number; kind: DutyKind }
   | { t: 'setHkaiManual'; date: ISODate; manual: HkaiManual }
   | { t: 'setHkaiLv'; date: ISODate; on: boolean }
@@ -226,7 +231,15 @@ export type Command =
       cadreAs?: string;
     }
   | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon' | 'keep'>> }
+  // Delete a duty (Michael 1/12): it stays hidden in the data (BlockDef.gone) so past duties keep their code; k = the Λ/Υ or Δ/Υ alone
+  | { t: 'delBlock'; phase: Phase; id: string; k?: 'ly' | 'dy' }
+  | { t: 'restoreBlock'; phase: Phase; id: string; k?: 'ly' | 'dy' }
+  // inactive/active Λ/Υ or Δ/Υ (each one alone, PostDef.hidden)
+  | { t: 'setLyPost'; phase: Phase; k: 'ly' | 'dy'; hidden: boolean }
+  // «Κρύψε» ΣΒΕΝ/ΣΠΕΝ from the lists (settings.phasesOff): they stay as the base of the own forms
+  | { t: 'hidePhase'; id: 'sven' | 'spen'; hide: boolean }
   | { t: 'autofillRange'; dates: ISODate[]; rooms?: number[] }
+  | { t: 'fillMonth'; days: { date: ISODate; seats: Record<string, number> }[]; cadreList?: Cadre[]; warn?: string[] }
   | { t: 'swapPosts'; date: ISODate; a: string; b: string; force?: string }
   | {
       t: 'importRecords';
@@ -255,6 +268,9 @@ export type Command =
   | { t: 'applyMoves' }
   | { t: 'extendOpen' }
   | { t: 'setNightTraining'; date: ISODate; on: boolean }
+  // 2 duties on one day (Michael, 26/11): once = the day counts as ONE; false = every duty again (the default). who:
+  // String(pid) or 'c:' + cadre id (core/duty/dutyOnce.ts)
+  | { t: 'setDutyOnce'; date: ISODate; who: string; once: boolean }
   // Outing/return hours and morning training per weekday (Michael, 24/10): week[getDay] = what changes
   | { t: 'setWeekRules'; week: Partial<Record<number, DayPlan>> }
   // Change of hours/training for one day; empty plan = back to the weekday

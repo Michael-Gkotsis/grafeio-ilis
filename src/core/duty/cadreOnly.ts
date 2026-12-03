@@ -1,7 +1,8 @@
 // Services only for the cadre: which posts they are, and the shape of what fills them.
 //
 // Purpose: `cadreOnlyOf` (the posts of the services with `BlockDef.who = 'cadre'` of the form that applies now, with their
-//   group), and the types `CadreOnly`, `CadreSeatFill` and `CadreFiller` that the auto-fill of a day uses.
+//   group), `cadreOnlyAll` (also the hidden ones and those of the other form, for the history), and the types
+//   `CadreOnly`, `CadreSeatFill` and `CadreFiller` that the auto-fill of a day uses.
 // Does NOT: fill the posts (core/cadre/dutyFill.ts does, with the rules of the cadre schedule) or write them
 //   (the commands `autofill`, `autofillRange`, `setCadreDuties`).
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
@@ -11,7 +12,7 @@
 // Covering test: test/cadre-service.test.ts.
 import type { ISODate } from '../lib/dates';
 import type { Settings } from '../model/settings';
-import { blocksOf } from '../model/settingsAccess';
+import { blocksOf, everyBlock } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import type { Post } from '../model/duty';
 import { postsOf } from './posts';
@@ -51,6 +52,31 @@ export function cadreOnlyOf(st: Settings): Map<string, CadreOnly> {
     }
   }
   cache.set(st, m);
+  return m;
+}
+
+const allCache = new WeakMap<Settings, Map<string, CadreOnly>>();
+
+/**
+ * For the history (check 25/11): also the «Μόνο στελέχη» posts that are not filled today, i.e. hidden or of the other
+ * form (ΣΒΕΝ ↔ ΣΠΕΝ). The duties done on them stay as the service of the cadre schedule (e.g. ΑΥΔΜ). The posts of the
+ * form that applies come first; a key that is a soldiers' post today is left out. Only for the link post ↔ schedule
+ * (core/cadre/seatLink.ts), never for the fill.
+ */
+export function cadreOnlyAll(st: Settings): Map<string, CadreOnly> {
+  let m = allCache.get(st);
+  if (m) return m;
+  const all = everyBlock(st).filter((b) => b.who === 'cadre');
+  if (!all.length) m = NONE;
+  else {
+    m = new Map(cadreOnlyOf(st));
+    const livePosts = new Set(postsOf(st).map((p) => p.k));
+    for (const b of all)
+      for (const p of b.posts)
+        if (!m.has(p.k) && !livePosts.has(p.k))
+          m.set(p.k, { group: b.cadreGroup || '', ...(b.cadreAs ? { as: b.cadreAs } : {}), label: p.label });
+  }
+  allCache.set(st, m);
   return m;
 }
 

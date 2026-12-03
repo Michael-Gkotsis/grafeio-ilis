@@ -45,8 +45,18 @@ export function handleSetSettings(s: AppState, c: CommandOf<'setSettings'>): Res
   const settings = { ...s.settings, ...c.settings };
   cleanHeadSettings(c.settings, settings);
   const toUnit = c.settings.mode === 'unit' && s.settings.mode !== 'unit';
+  // the user changed the duty form by hand in unit mode: his choice, the way back to centre mode leaves it alone
+  if ('phase' in c.settings && c.settings.phase !== s.settings.phase) delete settings.unitSpen;
   // first time in unit mode: the duty form starts from the «ΦΡΟΥΡΑ» form (the ΣΠΕΝ one, with all posts); own forms stay
-  if (toUnit && settings.phase === 'sven') settings.phase = 'spen';
+  if (toUnit && settings.phase === 'sven') {
+    settings.phase = 'spen';
+    settings.unitSpen = true;
+  }
+  // back to centre mode: if the switch put ΣΠΕΝ (and it has not changed since), the form goes back to ΣΒΕΝ (check Π6)
+  if (s.settings.mode === 'unit' && c.settings.mode !== undefined && c.settings.mode !== 'unit') {
+    if (settings.unitSpen && settings.phase === 'spen') settings.phase = 'sven';
+    delete settings.unitSpen;
+  }
   // first time in unit mode: newcomers start from the average, only if it was never set (Michael, 13/11)
   if (toUnit && s.rules.newAvg === undefined)
     return {

@@ -4,6 +4,7 @@
 // Does NOT: draw anything (ui/WeaponInDialog.tsx).
 // Owner layer: renderer/features/weapon-move. Why: moved verbatim from screens/weaponMoves.ts (Phase 5.3b).
 // Covering test: test/screens-dialogs-forms.test.ts (weaponMoves-WeaponInDialog), test/weapons.test.ts.
+import { lowerOrd } from '../../../../shared/text';
 import { useState } from 'react';
 import { rkShort } from '../../../entities/person';
 import { useStore } from '../../../shared/model';
@@ -61,7 +62,7 @@ export function useWeaponIn({ ids, onClose, onDone }: WeaponInDialogProps) {
     toast({
       text:
         'Είσοδος όπλων (' +
-        (reason.trim().toUpperCase() || backs.join(', ')) +
+        (lowerOrd(reason.trim().toUpperCase()) || backs.join(', ')) +
         ') ' +
         normTime(time) +
         ': ' +

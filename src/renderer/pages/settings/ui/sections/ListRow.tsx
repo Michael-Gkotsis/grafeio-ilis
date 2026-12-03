@@ -17,7 +17,7 @@ import {
   type ListRow,
 } from '../../../../../shared/ranks';
 import { PLAN_CODE_MAX, planCode, planCodeSet } from '../../../../../shared/cadrePlan';
-import { upper } from '../../../../../shared/text';
+import { upperOrd } from '../../../../../shared/text';
 import { HK } from '../../../../../shared/unit';
 import { Badge, Button, Select, type ValueEvent } from '../../../../shared/ui';
 import { planKeyOf } from '../../model/listsPlans';
@@ -269,7 +269,7 @@ function leaveKindLine(m: ListsModel, r: ListRow) {
           style={{ width: '110px' }}
           aria-label={'Κωδικός στον Έλεγχο υπηρεσιών: ' + r.name}
           data-tip="Κωδικός στις μέρες του Excel «Έλεγχος υπηρεσιών». Κενό = το όνομα του είδους"
-          placeholder={upper(r.name).slice(0, 8)}
+          placeholder={upperOrd(r.name).slice(0, 8)}
           defaultValue={r.code || ''}
           onBlur={(e: FocusEvent<HTMLInputElement>) => m.setCodeOf(r, e.target.value)}
           onKeyDown={blurOnEnter}
@@ -326,7 +326,7 @@ export function listRow(m: ListsModel, r: ListRow) {
       <b style={r.hidden ? { textDecoration: 'line-through' } : undefined}>{r.name}</b>
       {r.builtin ? <Badge tone="outline">βασικό</Badge> : <Badge tone="info">δικό σου</Badge>}
       {rowEditor(m, r)}
-      {id === 'subUnits' && !r.builtin && subUnitTools(m, r)}
+      {(id === 'subUnits' || id === 'eids') && !r.builtin && subUnitTools(m, r)}
       {planCodeInput(m, r)}
       <span style={{ flex: 1 }} />
       {id !== 'siUnarmed' && holdersButton(m, r)}

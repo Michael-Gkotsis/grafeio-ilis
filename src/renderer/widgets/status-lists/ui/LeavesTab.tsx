@@ -16,6 +16,7 @@ import { leaveTimesTxt, preText } from '../../../entities/status';
 import { StatusFixDialog } from '../../../features/fix-status';
 import { LeaveEndDialog, LeaveTimesDialog, leaveStarted } from '../../../features/leave-end';
 import { Badge, Button, PageHeader, Segmented } from '../../../shared/ui';
+import { isShown } from '../../../shared/lib/shown';
 import { useLeaves, type LeavesModel } from '../model/useLeaves';
 import { whenTxt } from '../model/leaveView';
 import { OverlapBox, OverlapDialog } from './OverlapBox';
@@ -103,9 +104,12 @@ function leavesHead(m: LeavesModel) {
         title="Άδειες"
         sub={'Κανονικές, τιμητικές και αναρρωτικές· γράφονται στην ' + HK() + ' και στη Δύναμη.'}
       >
-        <Button variant="outline" onClick={() => nav.go('records', { stTab: 'req' })}>
-          Αιτήσεις
-        </Button>
+        {/* the tab «Αιτήσεις» may be hidden (Ρυθμίσεις › Οθόνες και καρτέλες) */}
+        {isShown(state.settings, 'records', 'req') && (
+          <Button variant="outline" onClick={() => nav.go('records', { stTab: 'req' })}>
+            Αιτήσεις
+          </Button>
+        )}
         <Button onClick={() => nav.declare({ cat: 'abs' })}>+ Άδεια</Button>
       </PageHeader>
       <OverlapBox overlaps={overlaps} pm={pm} lists={state.settings.lists} onChange={setOvDlg} />

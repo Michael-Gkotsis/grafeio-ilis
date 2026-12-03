@@ -42,6 +42,9 @@ export interface AuditEntry {
 /** The whole state. Fields marked optional are missing in data saved by older versions. */
 export interface AppState {
   people: Person[];
+  // deleted people (kv «gone», core/people/personDelete.ts): only names for old duties and numbers never given again;
+  // hidden everywhere else. Soldier: id = his number; cadre member: id = his negative seat number (cid = his record id)
+  gone?: Person[];
   statuses: Status[];
   guards: Guards;
   caps: Caps;
@@ -49,6 +52,8 @@ export interface AppState {
   settings: Settings;
   printed: Record<ISODate, string>;
   baseline: Record<number, Baseline>; // duties before the app (without a date)
+  // duties of a month written by hand (kv «dutyHand», core/duty/dutyHand.ts): per 'YYYY-MM', per person
+  dutyHand: Record<string, Record<number, DutyHandRow>>;
   hkaiManual: Record<ISODate, HkaiManual>;
   cadreList: Cadre[]; // cadre with names (if empty, the «ΗΚΑΙ» takes the numbers of Settings)
   cadreAbs: CadreAbs[]; // cadre absences
@@ -57,6 +62,9 @@ export interface AppState {
   cadreDutyOf?: Record<string, CadreDutyPerson>; // per member (cid): group, limit, restrictions (kv «cadreDutyOf»); NOT in the Cadre record, so ΣΤΕΛΕΧΗ.xlsx stays the same
   assets?: Asset[]; // register of weapons, material and vehicles (kv «assets», core/assets): a person's weapon with no record shows as a virtual row
   assetLog?: AssetEvent[]; // history of the register (kv «assetLog»)
+  // «Μετρά για 1» (kv «dutyOnce», core/duty/dutyOnce.ts): per day, the people with 2+ duties whose day counts ONE;
+  // key: a soldier String(pid), a cadre member 'c:' + cadre.id. Without an answer every duty counts
+  dutyOnce?: Record<ISODate, string[]>;
   cadreGrants?: CadreGrant[]; // extra leave, balance from last year and opening exemptions per member; kv «cadreGrants»
   requests: PersonRequest[]; // soldiers' requests («ΗΚΑΙ», 5. ΑΙΤΗΣΕΙΣ)
   dutyLog: DutyLog; // duties with a date but no post (from an Excel with a bare «Θ», «Μ», «Σ»)
@@ -89,6 +97,16 @@ export function markOldRequests(s: AppState, today: ISODate): AppState | null {
 }
 /** Previous duties per kind (+ how many on weekends/holidays), written by hand. */
 export type Baseline = Partial<Record<DutyKind, number>> & { hol?: number };
+/**
+ * The duties of one month written by hand (@decision Michael 27/11, main #420): `n` = the TOTAL of the month per
+ * fairness key (a kind, or «b:» + id of an own duty), `hol` = how many of them on weekends/holidays, `on` = the day it
+ * was saved (what the app already has up to that day is not added again).
+ */
+export interface DutyHandRow {
+  on: ISODate;
+  n: Record<string, number>;
+  hol?: number;
+}
 /** A new empty state with default rules and a deep copy of the default settings. */
 export const emptyState = (): AppState => ({
   people: [],
@@ -99,6 +117,7 @@ export const emptyState = (): AppState => ({
   settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
   printed: {},
   baseline: {},
+  dutyHand: {},
   hkaiManual: {},
   cadreList: [],
   cadreAbs: [],

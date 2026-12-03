@@ -27,10 +27,10 @@ import {
   handleImportCadres,
   handleImportCadreAbs,
   handleOrderCadre,
-  handleDeleteCadre,
   handleAddCadreAbs,
   handleDeleteCadreAbs,
 } from './cadre';
+import { handleDeleteCadre, handleDeletePerson } from './personDelete';
 import {
   handleSaveCadreGrant,
   handleDeleteCadreGrant,
@@ -48,6 +48,7 @@ import {
   handleAssign,
   handleSwapPosts,
   handleAutofillRange,
+  handleFillMonth,
   handleAutofill,
   handleClearDay,
   handleRemoveDutyLog,
@@ -66,11 +67,11 @@ import {
   handleSetPhase,
   handleAddPhase,
   handleRenamePhase,
-  handleDelPhase,
   handleAddBlock,
   handleEditBlock,
   handleSetBlock,
 } from './phases';
+import { handleDelPhase, handleHidePhase, handleDelBlock, handleRestoreBlock, handleSetLyPost } from './blockDelete';
 import {
   handleSetNightTraining,
   handleSetWeekRules,
@@ -79,6 +80,8 @@ import {
   handleSetBackFix,
   handleDelBackFix,
 } from './dayPlans';
+import { handleSetDutyOnce } from './dutyOnce';
+import { handleSetDutyHand } from './dutyHand';
 import {
   handleUpdatePerson,
   handleAddPerson,
@@ -121,6 +124,7 @@ import {
 import { handleSetHd, handleSetImer, handleSetHkaiManual, handleSetHkaiLv, handleFreezeHkaiLv } from './hdHkai';
 import { handleExtendOpen, handleExpire } from './auto';
 import { handleAddMove, handleApplyMoves, handleCancelMove, handleDischargeEsso, handleRenameSub } from './unitMoves';
+import { handleRenameEid } from './renameEid';
 
 /**
  * Every command type and the function that runs it. The mapped type makes a missing or misspelled key a compile error.
@@ -135,6 +139,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   importCadreAbs: handleImportCadreAbs,
   orderCadre: handleOrderCadre,
   deleteCadre: handleDeleteCadre,
+  deletePerson: handleDeletePerson,
   addCadreAbs: handleAddCadreAbs,
   deleteCadreAbs: handleDeleteCadreAbs,
   saveCadreGrant: handleSaveCadreGrant,
@@ -175,6 +180,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   assign: handleAssign,
   swapPosts: handleSwapPosts,
   autofillRange: handleAutofillRange,
+  fillMonth: handleFillMonth,
   autofill: handleAutofill,
   clearDay: handleClearDay,
   setRules: handleSetRules,
@@ -195,7 +201,9 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   importDuties: handleImportDuties,
   removeDutyLog: handleRemoveDutyLog,
   setBaselines: handleSetBaselines,
+  setDutyHand: handleSetDutyHand,
   updatePerson: handleUpdatePerson,
+  renameEid: handleRenameEid,
   renameSub: handleRenameSub,
   setPersonal: handleSetPersonal,
   setEke: handleSetEke,
@@ -223,7 +231,12 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   addBlock: handleAddBlock,
   editBlock: handleEditBlock,
   setBlock: handleSetBlock,
+  delBlock: handleDelBlock,
+  restoreBlock: handleRestoreBlock,
+  setLyPost: handleSetLyPost,
+  hidePhase: handleHidePhase,
   setNightTraining: handleSetNightTraining,
+  setDutyOnce: handleSetDutyOnce,
   setWeekRules: handleSetWeekRules,
   setDayPlan: handleSetDayPlan,
   setHd: handleSetHd,

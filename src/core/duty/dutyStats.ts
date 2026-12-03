@@ -9,11 +9,14 @@
 import type { ISODate } from '../lib/dates';
 import { dutyType } from './capability';
 import { NO_LOG } from './dutyIndex';
+import { onceDays, onceKeyOfCadre } from './dutyOnce';
+import { handExtras, type HandX } from './dutyHand';
 import { isHol } from './holidays';
 import { postBy } from './posts';
 import type { DutyKind } from '../model/duty';
 import type { Guards } from '../model/dutyRules';
 import type { DutyLog } from '../model/records';
+import type { Cadre } from '../model/cadreRecord';
 import type { Settings } from '../model/settings';
 import type { AppState, Baseline } from '../model/state';
 
@@ -28,6 +31,13 @@ export interface DutyStat {
   last: ISODate | null;
   lastHol: ISODate | null;
   log: { d: ISODate; k: string; kind: DutyKind; h: boolean; t?: string }[];
+  // days with 2+ duties that count as 1 (state.dutyOnce): `total` already counts them once, `byKind` and `log` do not
+  once?: ISODate[];
+  // duties written by hand (state.dutyHand, core/duty/dutyHand.ts), without a date: all months together (`hand` per
+  // fairness key, `handHol`) and per month (`handM`); they count in `total`, `hol` and `byKind`, NOT in `log`
+  hand?: Record<string, number>;
+  handHol?: number;
+  handM?: Record<string, HandX>;
 }
 
 // Per duty calendar, duties without a post and holiday list: if the holidays change, the holidays of everyone are
@@ -45,7 +55,7 @@ export function dutyStats(s: AppState): Map<number, DutyStat> {
   const c = statsCache.get(s.guards);
   const log = s.dutyLog || NO_LOG;
   if (c && c.hol === s.settings.holidays && c.off === s.settings.holidaysOff && c.log === log)
-    return withBaseline(s, c.st);
+    return withBaseline(s, withHand(s, withOnce(s, c.st)));
   const st = new Map<number, DutyStat>();
   const one = (pid: number, d: ISODate, k: string, kind: DutyKind, h: boolean) => {
     let x = st.get(pid);
@@ -74,7 +84,78 @@ export function dutyStats(s: AppState): Map<number, DutyStat> {
     for (const e of log[d] || []) one(e.pid, d, '', e.kind, h);
   }
   statsCache.set(s.guards, { hol: s.settings.holidays, off: s.settings.holidaysOff, log, st });
-  return withBaseline(s, st);
+  return withBaseline(s, withHand(s, withOnce(s, st)));
+}
+
+// «Μετρά για 1»: the total of whoever answered «1» for a day with 2+ duties counts the day once. A separate copy per
+// dutyOnce object (the counted base stays as it is).
+const onceCache = new WeakMap<object, { from: Map<number, DutyStat>; cl: Cadre[] | undefined; out: Map<number, DutyStat> }>();
+function withOnce(s: AppState, st: Map<number, DutyStat>): Map<number, DutyStat> {
+  const once = s.dutyOnce;
+  if (!once) return st;
+  const c = onceCache.get(once);
+  if (c && c.from === st && c.cl === s.cadreList) return c.out;
+  const out = new Map(st);
+  let changed = false;
+  const ids = new Map<string, number>();
+  for (const cd of s.cadreList || []) if (cd.pid != null) ids.set(onceKeyOfCadre(cd.id), cd.pid);
+  const whos = new Set(Object.values(once).flat());
+  for (const w of whos) {
+    const pid = w.startsWith('c:') ? ids.get(w) : Number(w);
+    const x0 = pid != null ? st.get(pid) : undefined;
+    if (!x0 || pid == null) continue;
+    let cut = 0;
+    const days: ISODate[] = [];
+    for (const dd of onceDays(once, w)) {
+      const k = x0.log.filter((e) => e.d === dd).length;
+      if (k > 1) {
+        cut += k - 1;
+        days.push(dd);
+      }
+    }
+    if (cut) {
+      out.set(pid, { ...x0, total: x0.total - cut, once: days });
+      changed = true;
+    }
+  }
+  const r = changed ? out : st;
+  onceCache.set(once, { from: st, cl: s.cadreList, out: r });
+  return r;
+}
+
+// Duties of a month by hand (main #420): added to the totals, never to the log (no date); per kind as `one()` counts
+// them (the kind, and for an own duty its key too). Cached per dutyHand object.
+const handStCache = new WeakMap<
+  object,
+  { from: Map<number, DutyStat>; hx: Map<string, Map<number, HandX>>; out: Map<number, DutyStat> }
+>();
+function withHand(s: AppState, st: Map<number, DutyStat>): Map<number, DutyStat> {
+  const hand = s.dutyHand;
+  if (!hand || !Object.keys(hand).length) return st;
+  const hx = handExtras(s);
+  const c = handStCache.get(hand);
+  if (c && c.from === st && c.hx === hx) return c.out;
+  const out = new Map(st);
+  const mine = new Map<number, DutyStat>();
+  for (const [ym, rows] of hx)
+    for (const [pid, h] of rows) {
+      let x = mine.get(pid);
+      if (!x) {
+        const x0 = st.get(pid) || emptyStat();
+        x = { ...x0, byKind: { ...x0.byKind }, hand: {}, handHol: 0, handM: {} };
+        mine.set(pid, x);
+        out.set(pid, x);
+      }
+      for (const [k, n] of Object.entries(h.byKind)) x.byKind[k] = (x.byKind[k] || 0) + n;
+      for (const [k, n] of Object.entries(h.byKey)) x.hand![k] = (x.hand![k] || 0) + n;
+      x.total += h.total;
+      x.hol += h.hol;
+      x.handHol! += h.hol;
+      x.handM![ym] = h;
+    }
+  const r = mine.size ? out : st;
+  handStCache.set(hand, { from: st, hx, out: r });
+  return r;
 }
 
 // Previous duties (without a date) are added to the totals, not to the calendar; the result of `withBaseline` is cached
@@ -122,14 +203,27 @@ export function monthStats(st: Map<number, DutyStat>, ym: string): Map<number, D
         out.set(pid, m);
       }
       m.byKind[e.kind] = (m.byKind[e.kind] || 0) + 1;
-      m.total++;
       if (e.t) m.byKind[e.t] = (m.byKind[e.t] || 0) + 1;
+      // «Μετρά για 1»: the 2nd duty of the day does not add to the total
+      if (!(x.once && m.last === e.d && x.once.includes(e.d))) m.total++;
       if (e.h) {
         m.hol++;
         m.lastHol = e.d;
       }
       m.last = e.d;
       m.log.push(e);
+    }
+    const h = x.handM?.[ym]; // duties of the month by hand (no date: not in the log)
+    if (h) {
+      if (!m) {
+        m = emptyStat();
+        out.set(pid, m);
+      }
+      m.hand = h.byKey;
+      m.handHol = h.hol;
+      m.total += h.total;
+      m.hol += h.hol;
+      for (const k in h.byKind) m.byKind[k] = (m.byKind[k] || 0) + h.byKind[k];
     }
   }
   return out;

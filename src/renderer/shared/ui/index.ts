@@ -4,6 +4,7 @@ export { ActiveFilter, type ActiveFilterProps } from './ActiveFilter';
 export { Alert, type AlertProps } from './Alert';
 export { Badge, Kbd, type BadgeProps } from './Badge';
 export { Button, Why, type ButtonProps } from './Button';
+export { Caps } from './Caps';
 export { Card, type CardProps } from './Card';
 export { ChoiceField, type ChoiceFieldProps } from './ChoiceField';
 export { Combo, type ComboOpt, type ComboProps } from './Combo';
