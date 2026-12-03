@@ -177,6 +177,8 @@ export type Command =
   | { t: 'addPeople'; people: NewPerson[] }
   | { t: 'setBaseline'; pid: number; baseline: Baseline }
   | { t: 'setBaselines'; baselines: Record<number, Baseline> }
+  // duties of the month by hand (Michael, 27/11): n = the TOTAL of the month per fairness key; the rows sent replace the old rows of the month
+  | { t: 'setDutyHand'; ym: string; rows: Record<number, { n: Record<string, number>; hol?: number }> }
   | { t: 'removeDutyLog'; date: ISODate; pid: number; kind: DutyKind }
   | { t: 'setHkaiManual'; date: ISODate; manual: HkaiManual }
   | { t: 'setHkaiLv'; date: ISODate; on: boolean }

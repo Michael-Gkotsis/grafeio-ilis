@@ -65,6 +65,8 @@ function seed(): AppState {
   // duties without a seat from the duty check (plain Θ or Μ) and old «previous duties» for the check after the upgrade
   s.dutyLog = { [addDays(t, -2)]: [{ pid: 40, kind: 'th' }, { pid: 41, kind: 'mg' }] };
   s.baseline = { 7: { th: 3, mg: 1, hol: 1 }, 19: { th: 2 } };
+  // duties of the month written by hand (27/11)
+  s.dutyHand = { [t.slice(0, 7)]: { 7: { on: t, n: { th: 2, mg: 1 }, hol: 1 }, 19: { on: t, n: { th: 1 } } } };
   // weapons outside the rack: three at ΕΚΠ since the morning, one under repair since yesterday, and one that came in
   s.weaponLog = [1, 2, 3].map(i => ({ id: id(), pid: s.people[i].id, weapon: s.people[i].weapon!, reason: 'ΕΚΠ', outDay: t, outTime: '07:40' }))
     .concat([{ id: id(), pid: s.people[11].id, weapon: s.people[11].weapon!, reason: 'ΕΠΙΣΚΕΥΗ', outDay: addDays(t, -1), outTime: '10:05', note: 'ΒΛΑΒΗ ΣΤΟΝ ΟΠΛΟΦΟΡΕΑ' } as any,

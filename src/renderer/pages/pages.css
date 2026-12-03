@@ -11,6 +11,7 @@
  */
 @import url("./diag/ui/diag.css");
 @import url("./guard/ui/dutyCheck.css");
+@import url("./guard/ui/dutyHand.css");
 @import url("./guard/ui/monthFill.css");
 @import url("./guide/ui/guide.css");
 @import url("./history/ui/history.css");

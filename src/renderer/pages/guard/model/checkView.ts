@@ -1,5 +1,5 @@
 // Pure rules of the «Έλεγχος υπηρεσιών» tab: month label, the columns, idle days, the order of the rows.
-// Purpose: `monLbl`, `checkKinds`, `colsPatch`, `idleDays`, `checkRows`, `checkLayout` for `useDutyCheck` and its test; the «Όριο»
+// Purpose: `monLbl`, `checkKinds`, `colsPatch`, `handCell`, `idleDays`, `checkRows`, `checkLayout` for `useDutyCheck` and its test; the «Όριο»
 //   column (port of main #378) comes from model/limit.ts.
 // Does NOT: render anything, read the store or hold state (model/useDutyCheck.ts does).
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6) so it is testable without a
@@ -136,7 +136,9 @@ export const cadreTotals =
   (state: AppState, ym: string, allM: boolean) =>
   (p: Person, d: DutyStat): DutyStat => {
     const c = p.cid ? cadreOf(state, p.id) : undefined;
-    return c ? { ...d, total: cadreCheckTotal(state, c, allM ? undefined : ym) } : d;
+    // + the duties by hand (main #420), which the cadre schedule total does not know
+    const hand = Object.values(d.hand || {}).reduce((a, n) => a + n, 0);
+    return c ? { ...d, total: cadreCheckTotal(state, c, allM ? undefined : ym) + hand } : d;
   };
 
 /**
@@ -164,4 +166,14 @@ export function colsPatch(
     ...(n.onlyUsed ? { onlyUsed: true } : {}),
     ...(n.forms === 'active' || n.forms === 'all' ? { forms: n.forms } : {}),
   };
+}
+
+/**
+ * A cell of the list: the duties with a date and the ones written by hand (`hand`, shown as «+N✎»); `dated` null = «·».
+ * @see test/duty-hand.test.ts
+ */
+export function handCell(d: DutyStat, k: string): { dated: number | null; hand: number } {
+  const hand = d.hand?.[k] || 0;
+  const n = (d.byKind[k] || 0) - hand;
+  return { dated: n || hand ? n : null, hand };
 }

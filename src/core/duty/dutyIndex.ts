@@ -18,6 +18,7 @@ import { hkRowsOf } from '../people/hkRows';
 import { cadreAbsOf } from '../people/kinds';
 import type { Cadre } from '../model/cadreRecord';
 import { onceDays, onceKeyOfCadre, onceKeyOfPid } from './dutyOnce';
+import { handMonth } from './dutyHand';
 
 // Once per person and lists: the fill asks it for every person at every post, and isEpop reads the rank and the lists
 // (check 25/11).
@@ -56,7 +57,7 @@ export function monthDuties(
   if (c && s.cadreDuties)
     for (const x of s.cadreDuties) if (x.cid === c.id && !x.via && (withDay || x.date !== date) && x.date.slice(0, 7) === ym) n++;
   if (s.dutyOnce) n -= onceCut(s, date, pid, c, ds, multi, withDay);
-  return n;
+  return n + handMonth(s, ym, pid); // duties of the month written by hand (no date, main #420)
 }
 
 // «Μετρά για 1»: how many duties the answered days of the month take away (a day with k duties counts 1, so k - 1).
