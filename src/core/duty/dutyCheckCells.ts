@@ -52,7 +52,8 @@ export function dutyCheckCells(
     const g = s.guards[d] || {};
     for (const k of Object.keys(g).sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))) {
       const p = postBy(s, k);
-      if (p) set(g[k], d, { code: seatCode?.(k) || codeOf(s.settings, k, p.kind), kind: p.kind, own: ownOf.get(p.block) });
+      if (p)
+        set(g[k], d, { code: seatCode?.(k) || codeOf(s.settings, k, p.kind), kind: p.kind, own: ownOf.get(p.block) });
     }
   }
   return { per, own: [...new Set(ownOf.values())] };
