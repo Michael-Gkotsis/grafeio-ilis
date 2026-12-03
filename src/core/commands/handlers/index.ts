@@ -26,10 +26,10 @@ import {
   handleImportCadres,
   handleImportCadreAbs,
   handleOrderCadre,
-  handleDeleteCadre,
   handleAddCadreAbs,
   handleDeleteCadreAbs,
 } from './cadre';
+import { handleDeleteCadre, handleDeletePerson } from './personDelete';
 import {
   handleSaveCadreGrant,
   handleDeleteCadreGrant,
@@ -135,6 +135,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   importCadreAbs: handleImportCadreAbs,
   orderCadre: handleOrderCadre,
   deleteCadre: handleDeleteCadre,
+  deletePerson: handleDeletePerson,
   addCadreAbs: handleAddCadreAbs,
   deleteCadreAbs: handleDeleteCadreAbs,
   saveCadreGrant: handleSaveCadreGrant,

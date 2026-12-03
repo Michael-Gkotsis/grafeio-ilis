@@ -47,6 +47,8 @@ export function applyKv(s: AppState, kv: KvValues): void {
   if (assets) s.assets = assets as AppState['assets']; // an old database has none: stays as before
   const assetLog = kv.get('assetLog');
   if (assetLog) s.assetLog = assetLog as AppState['assetLog'];
+  const gone = kv.get('gone');
+  if (gone) s.gone = gone as AppState['gone']; // an old database has none (core/people/personDelete.ts)
   const grants = kv.get('cadreGrants');
   if (grants) s.cadreGrants = grants as AppState['cadreGrants']; // an old database has none: stays as before
 }

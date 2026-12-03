@@ -35,6 +35,7 @@ export const KV_KEYS = [
   'dayPlan',
   'backFix',
   'lastExpire',
+  'gone',
 ] as const;
 
 /**
@@ -63,6 +64,7 @@ export const KV_ENTRIES: Partial<Record<string, 'obj' | 'ids'>> = {
   hd: 'obj',
   dayPlan: 'obj',
   backFix: 'ids',
+  gone: 'ids', // deleted people (main #429): one entry per person, so undo keeps only the one added
 };
 
 /** One `KV_ENTRIES` field as a map from entry key (date or id) to entry. A missing value gives an empty map. */

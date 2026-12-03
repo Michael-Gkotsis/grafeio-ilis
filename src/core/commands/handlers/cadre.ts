@@ -1,7 +1,7 @@
 // Handlers: the cadre («Στελέχη»): save, delete, order, absences and the Excel imports.
 //
-// Purpose: The handlers of `saveCadre`, `importCadres`, `importCadreAbs`, `orderCadre`, `deleteCadre`, `addCadreAbs`,
-//   `deleteCadreAbs`. Each one is the old `case` body of `run`, unchanged.
+// Purpose: The handlers of `saveCadre`, `importCadres`, `importCadreAbs`, `orderCadre`, `addCadreAbs`,
+//   `deleteCadreAbs` (`deleteCadre` is in personDelete.ts). Each one is the old `case` body of `run`, unchanged.
 // Does NOT: touch the soldiers (people.ts).
 // Owner layer: core/commands (pure: no fs, no Electron, no React); imports core/model, core/duty and the other core
 //   folders.
@@ -24,7 +24,7 @@ import { normPos, normRack, normWeapon } from '../../weapons/weaponKeys';
 import { normPersonal, PKEYS } from '../../people/personal';
 import type { CommandOf, Ctx, Result } from '../types';
 import { run } from '../run';
-import { heldDeleteError, savedTail } from './cadreHeld';
+import { savedTail } from './cadreHeld';
 import { range } from '../statusText';
 
 /** Handler of the command `saveCadre`. */
@@ -60,7 +60,7 @@ export function handleSaveCadre(s: AppState, c: CommandOf<'saveCadre'>, ctx: Ctx
   const mx = Math.floor(Number(c0.monthMax));
   if (mx > 0) x.monthMax = mx;
   if (old?.pid != null) x.pid = old.pid;
-  else if (mx > 0) x.pid = nextCadrePid(s.cadreList);
+  else if (mx > 0) x.pid = nextCadrePid(s.cadreList, s.gone);
   // cadre weapon (armed posts): same normalization as Weapons
   const wv = {
     weapon: normWeapon,
@@ -246,44 +246,6 @@ export function handleOrderCadre(s: AppState, c: CommandOf<'orderCadre'>): Resul
     state: { ...s, cadreList: c.ids.map((id, pos) => ({ ...by.get(id)!, pos })) },
     text: 'Άλλαξε η σειρά των στελεχών',
     files: [],
-  };
-}
-/** Handler of the command `deleteCadre`. */
-export function handleDeleteCadre(s: AppState, c: CommandOf<'deleteCadre'>): Result {
-  const x = s.cadreList.find((y) => y.id === c.id);
-  if (!x) throw new Error('Δεν βρέθηκε το στέλεχος');
-  if (
-    x.pid != null &&
-    (Object.values(s.guards).some((g) => Object.values(g || {}).includes(x.pid!)) ||
-      Object.values(s.dutyLog || {}).some((l) => l.some((e) => e.pid === x.pid)))
-  )
-    throw new Error(
-      'Ο ' +
-        rankTxt(x) +
-        ' ' +
-        x.last +
-        " έχει υπηρεσίες στο ημερολόγιο. Βάλ' τον «εκτός δύναμης» από τα «Στοιχεία», για να μείνει το ιστορικό.",
-    );
-  const heldErr = heldDeleteError(s, x);
-  if (heldErr) throw new Error(heldErr);
-  return {
-    state: {
-      ...s,
-      cadreList: s.cadreList.filter((y) => y !== x),
-      cadreAbs: s.cadreAbs.filter((a) => a.cid !== x.id),
-      ...(s.cadreGrants?.some((g) => g.cid === x.id) ? { cadreGrants: s.cadreGrants.filter((g) => g.cid !== x.id) } : {}),
-      ...(s.cadreNoDuty?.some((g) => g.cid === x.id)
-        ? { cadreNoDuty: s.cadreNoDuty.filter((g) => g.cid !== x.id) }
-        : {}),
-      ...(s.cadreDuties?.some((g) => g.cid === x.id)
-        ? { cadreDuties: s.cadreDuties.filter((g) => g.cid !== x.id) }
-        : {}),
-      ...(s.cadreDutyOf?.[x.id]
-        ? { cadreDutyOf: Object.fromEntries(Object.entries(s.cadreDutyOf).filter(([k]) => k !== x.id)) }
-        : {}),
-    },
-    text: 'Διαγράφηκε το στέλεχος ' + rankTxt(x) + ' ' + x.last,
-    files: [HK()],
   };
 }
 /** Handler of the command `addCadreAbs`. */

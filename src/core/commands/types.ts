@@ -55,6 +55,7 @@ export type Command =
   | { t: 'endStatus'; id: string }
   | { t: 'saveCadre'; cadre: Omit<Cadre, 'id' | 'active'> & { id?: string; active?: boolean } }
   | { t: 'deleteCadre'; id: string }
+  | { t: 'deletePerson'; pid: number } // «Διαγραφή…» of a soldier (core/people/personDelete.ts): not «Εκτός δύναμης»
   | { t: 'orderCadre'; ids: string[] } // the order of the cadre, all ids in the new order
   // id: change · replace: cuts those that fall on the same days
   | { t: 'addCadreAbs'; abs: Omit<CadreAbs, 'id'> & { id?: string }; replace?: boolean }
@@ -108,7 +109,7 @@ export type Command =
   | { t: 'importCadreAbs'; adds: AbsNew[]; updates: { id: string; note: string }[]; deletes: string[]; source: string }
   | { t: 'setPunInfo'; id: string; by: string; reason: string; on: ISODate }
   // dest: leaves only; missing = unchanged, empty = removed
-  | { t: 'setTimes'; id: string; fromTime: string; toTime: string; dest?: string }
+  | { t: 'setTimes'; id: string; fromTime: string; toTime: string; dest?: string; preFrom?: ISODate }
   | { t: 'addRequest'; req: Omit<PersonRequest, 'id'> }
   | { t: 'updateRequest'; req: PersonRequest }
   | { t: 'deleteRequest'; id: string }
