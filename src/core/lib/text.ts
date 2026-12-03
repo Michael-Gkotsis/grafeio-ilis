@@ -78,3 +78,14 @@ export const upper = (s: unknown): string =>
     .normalize('NFD')
     .replace(/́/g, '')
     .normalize('NFC');
+
+// Ordinal ending kept lower case: a number stuck to ΟΣ/ΟΥ/ΗΣ/ΟΙ/ΕΣ/ΩΝ/Ο/Η with no letter or digit around it.
+// Why: codes such as «Θ1α» or «2Η ΕΠΧΙΑ» must not change, only a real ordinal («1ο»).
+const ORD_RE = /(?<![\p{L}\d])(\d+)(ΟΣ|ΟΥ|ΗΣ|ΟΙ|ΕΣ|ΩΝ|Ο|Η)(?![\p{L}\d])/gu;
+/**
+ * Capitals for everything the app writes into Excel and Word, except the ending of an ordinal:
+ * «1ο ΤΑΓΜΑ» stays «1ο», not «1Ο» (@decision Michael 26/11). Same as `upper` for any other text.
+ * @see test/ordinal-upper.test.ts
+ */
+export const upperOrd = (s: unknown): string =>
+  upper(s).replace(ORD_RE, (_m, n: string, suf: string) => n + suf.toLowerCase());

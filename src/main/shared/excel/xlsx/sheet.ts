@@ -12,7 +12,7 @@
 //   import each other.
 // Covering test: test/insert-rows.test.ts, test/excel-misc.test.ts, test/new-files.test.ts and
 //   test/excel-caps.test.ts.
-import { upper } from '../../../../shared/text';
+import { upperOrd } from '../../../../shared/text';
 import { attr, colName, growFormula, setAttr, shiftCellFormulas, shiftCellFormulasCols, shiftRef, shiftXmlRefs, splitRef } from './refs';
 import { tailInsert } from './tail';
 import { clean, esc, text, unesc, texts } from './text';
@@ -325,13 +325,13 @@ export class Sheet {
     );
     this.tail = this.tail.replace(
       re,
-      (_m, p1: string, p2: string) => p1 + esc('"' + items.map(upper).join(',') + '"') + p2,
+      (_m, p1: string, p2: string) => p1 + esc('"' + items.map(upperOrd).join(',') + '"') + p2,
     );
     return this;
   }
   // Choice list (dropdown) that also accepts anything else the user writes (no error message)
   addListValidation(sqref: string, items: string[]): this {
-    const dv = `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="0" sqref="${sqref}"><formula1>${esc('"' + items.map(upper).join(',') + '"')}</formula1></dataValidation>`;
+    const dv = `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="0" sqref="${sqref}"><formula1>${esc('"' + items.map(upperOrd).join(',') + '"')}</formula1></dataValidation>`;
     if (/<dataValidations\b[^>]*>/.test(this.tail)) {
       const n = (this.tail.match(/<dataValidation\b/g) || []).length + 1;
       this.tail = this.tail

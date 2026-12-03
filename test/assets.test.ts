@@ -29,7 +29,7 @@ import { weaponSheets } from '../src/shared/weapons';
 import { assetBook } from '../src/main/excel';
 import { fileNameOf } from '../src/shared/fileNames';
 import { Store } from '../src/main/db';
-import { fakeState } from './fixtures';
+import { fakeState, capsOk } from './fixtures';
 
 const D = '2026-11-17';
 let n = 0;
@@ -518,7 +518,7 @@ describe('Excel «ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ»', () => {
     wb.eachSheet((ws) =>
       ws.eachRow((row) =>
         row.eachCell((c) => {
-          if (typeof c.value === 'string' && c.value !== c.value.toUpperCase()) bad.push(ws.name + ':' + c.value);
+          if (typeof c.value === 'string' && !capsOk(c.value)) bad.push(ws.name + ':' + c.value);
         }),
       ),
     );

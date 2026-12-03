@@ -1,0 +1,47 @@
+// A planned departure of a soldier (unit mode): from its day he is out of the strength, so he takes no duty.
+//
+// Purpose: `leavingBlock`, the reason the duty rules give for a soldier whose «φεύγει» move applies on or before a day.
+// Does NOT: apply the move (core/commands/handlers/unitMoves.ts) or clear the posts.
+// Owner layer: core/people (pure; no fs, Electron or React).
+// Why: the move applies on the morning of its day and takes the soldier off every post from then; the auto-fill and
+//   the manual picker must not put him back (check Π6, 25/11).
+// Covering tests: test/elegxos-2611-p6-leaving.test.ts.
+import { isUnit } from '../model/mode';
+import type { ISODate } from '../lib/dates';
+import type { Move, Person } from '../model/person';
+import type { AppState } from '../model/state';
+
+// Index per people array, only of the people with waiting moves: the fill calls this thousands of times.
+const waitingIdx = new WeakMap<readonly Person[], Map<number, Move[]>>();
+
+function waitingMoves(people: readonly Person[]): Map<number, Move[]> {
+  let idx = waitingIdx.get(people);
+  if (idx) return idx;
+  idx = new Map();
+  for (const p of people) {
+    const waiting = (p.moves || []).filter((m) => !m.done);
+    waiting.sort((a, b) => a.on.localeCompare(b.on));
+    if (waiting.length) idx.set(p.id, waiting);
+  }
+  waitingIdx.set(people, idx);
+  return idx;
+}
+
+/**
+ * «Φεύγει από τη δύναμη 05/12 (μετάθεση: 2 ΤΘ)»: the reason when a «φεύγει» move of the soldier applies on or before
+ * `date` and no later «ξαναμπαίνει» of his own comes before the day. Null in a training centre, for cadre (pid ≤ 0)
+ * and when nothing applies.
+ */
+export function leavingBlock(s: Pick<AppState, 'people' | 'settings'>, date: ISODate, pid: number): string | null {
+  if (pid <= 0 || !isUnit(s.settings)) return null;
+  const moves = waitingMoves(s.people).get(pid);
+  if (!moves) return null;
+  let out: Move | null = null;
+  for (const m of moves) {
+    if (m.on > date) break;
+    out = m.dir === 'out' ? m : null;
+  }
+  if (!out) return null;
+  const why = [out.why, out.where].filter(Boolean).join(': ');
+  return 'Φεύγει από τη δύναμη ' + out.on.slice(8) + '/' + out.on.slice(5, 7) + (why ? ' (' + why + ')' : '');
+}
