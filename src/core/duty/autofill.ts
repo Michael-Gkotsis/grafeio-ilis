@@ -27,6 +27,7 @@ import type { Guards } from '../model/dutyRules';
 import { shortName } from '../model/person';
 import type { AppState } from '../model/state';
 import { live } from '../people/kinds';
+import { leavingBlock } from '../people/leaving';
 
 /** The result of a fill: the new day, how many were filled, the empty posts, the warnings; `cadreList` when a member got a seat number. */
 export interface FillResult {
@@ -172,6 +173,7 @@ function placeFixed(
     const st =
       dutyBlock(live(work()), date, f, x, s.settings.lists) ||
       monthBlock(work(), date, f, idx) ||
+      leavingBlock(work(), date, f) ||
       alreadyOn(work(), date, f, x.k);
     if (st) {
       warn.push(who + ': δεν μπήκε (' + st + ')');
