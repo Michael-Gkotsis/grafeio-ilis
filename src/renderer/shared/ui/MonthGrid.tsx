@@ -163,7 +163,7 @@ interface MenuAt {
 }
 
 /** The pick state: the drag, the picked range and the menu place. `a` is the day where the drag started. */
-function useMonthPick() {
+function useMonthPick(onPick?: (row: string, i: number) => void) {
   const [sel, setSel] = useState<(GridSel & { a: number }) | null>(null);
   const [at, setAt] = useState<MenuAt | null>(null);
   const drag = useRef(false);
@@ -182,6 +182,7 @@ function useMonthPick() {
     if (!c) return;
     e.preventDefault();
     setAt(null);
+    if (onPick) return onPick(c.row, c.i);
     const cur = selRef.current;
     // Shift+click extends from the day picked before, in the same row
     const a = e.shiftKey && cur && cur.row === c.row ? cur.a : c.i;
@@ -255,13 +256,15 @@ export interface MonthGridProps {
   label?: string;
   /** The menu for the picked range; it gets a function that closes it. */
   menu: (sel: GridSel, close: () => void) => ReactNode;
+  /** «Τράμπα» (main #436): when given, a click on a cell goes here and starts no range pick and no menu. */
+  onPick?: (row: string, i: number) => void;
 }
 
 /** The grid with its pick. The menu is drawn only after the mouse is released over a day. */
-export function MonthGrid({ days, rows, headLabel, tailLabel, tailLabels, label, menu }: MonthGridProps) {
-  const { sel, at, boxRef, menuRef, down, over, close } = useMonthPick();
+export function MonthGrid({ days, rows, headLabel, tailLabel, tailLabels, label, menu, onPick }: MonthGridProps) {
+  const { sel, at, boxRef, menuRef, down, over, close } = useMonthPick(onPick);
   return (
-    <div className="mg" ref={boxRef}>
+    <div className={onPick ? 'mg mg--pick' : 'mg'} ref={boxRef}>
       <div className="mg__scroll">
         <table className="mg-table" aria-label={label}>
           <Head days={days} headLabel={headLabel} tailLabel={tailLabel} tailLabels={tailLabels} />

@@ -1387,6 +1387,9 @@ tbody .mg-tail{background:var(--card)}
 [data-month-cal] .mg-c.mg-out,[data-month-cal] .mg-sw.mg-out{background:var(--warn-bg);color:var(--warn)}
 [data-month-cal] .mg-c.mg-skip,[data-month-cal] .mg-sw.mg-skip{background-image:repeating-linear-gradient(45deg,transparent 0 3px,var(--border) 3px 5px)}
 [data-month-cal] .mg-c.mg-mv,[data-month-cal] .mg-sw.mg-mv{box-shadow:inset 0 -3px 0 var(--dn)}
+/* «Τράμπα υπηρεσιών» (main #436): a click picks a cell; the first picked cell (over the calendar colours above) */
+.mg--pick .mg-c{cursor:pointer}
+[data-month-cal] .mg-c.mg-pick{outline:2px solid var(--primary);outline-offset:-2px;background:var(--secondary)}
 .mg-x{font-style:normal;color:var(--bad);font-weight:800}
 .mg-c .mg-x{position:absolute;right:1px;top:-1px;font-size:10px}
 .mg-c:not(.mg-ka):not(.mg-amd):not(.mg-leave):not(.mg-apal):not(.mg-other) .mg-x{position:static;font-size:11px}

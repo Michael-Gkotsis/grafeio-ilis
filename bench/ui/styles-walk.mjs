@@ -99,6 +99,9 @@ const cadre = screen('Στελέχη', async S => {
 const guard = screen('Υπηρεσίες', async S => {
   await segments(S);
   await S.dialog('preview dialog (Προεπισκόπηση)', () => S.click('Προεπισκόπηση'));
+  // main #436: «Τράμπα με άλλη μέρα…» of a filled seat (the base build has no such button)
+  const swap = S.page.locator('.main .post__acts button').filter({ hasText: 'Τράμπα με άλλη μέρα' });
+  if (await swap.count()) await S.dialog('swap duties dialog (Τράμπα υπηρεσιών)', () => swap.first().click());
   // main #328: the next auto-fill only from some rooms (the base build has no such button)
   if (await S.page.locator('.main .rooms-btn').count()) await S.dialog('rooms dialog (Θάλαμοι)', () => S.page.locator('.main .rooms-btn').first().click());
   await tabs(S);
