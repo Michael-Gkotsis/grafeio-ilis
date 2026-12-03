@@ -10,8 +10,8 @@
 //   (posts, «Έλεγχος υπηρεσιών», fairness of the others); every other reference goes. The record moves to
 //   `AppState.gone` (kv «gone») only for the name in old duties and so his number is never given again
 //   (soldier: max + 1 over people + gone; cadre seat: min − 1 over cadreList + gone). He is hidden everywhere else.
-//   «Μετρά για 1» (dutyOnce) and «Υπηρεσίες με το χέρι» (dutyHand) are cleaned too once they reach `rewrite`
-//   (main #414 / #420).
+//   «Μετρά για 1» (dutyOnce, main #414): the answers of the next days go. «Υπηρεσίες με το χέρι» (dutyHand) is
+//   cleaned too once it reaches `rewrite` (main #420).
 // Covering test: test/person-delete.test.ts.
 import { heldBy, itemsTxt, registry, sameHolder } from '../assets/assets';
 import { cadreSeat, personMap } from '../duty/indexes';
@@ -177,6 +177,20 @@ function dropFixed(s: AppState, pid: number, im: Impact): AppState {
   return { ...s, settings: { ...s.settings, fixed: rest } };
 }
 
+/** «Μετρά για 1»: the answers of the next days (soldier: String(pid), cadre member: 'c:' + id); past days stay. */
+function dropOnce(s: AppState, w: Who, today: ISODate, im: Impact): AppState {
+  if (!s.dutyOnce) return s;
+  const key = w.cid != null ? 'c:' + w.cid : String(w.pid);
+  let once = s.dutyOnce;
+  for (const d of Object.keys(once)) {
+    if (d <= today || !once[d]?.includes(key)) continue;
+    im.go.once++;
+    const rest = once[d].filter((x) => x !== key);
+    once = rest.length ? { ...once, [d]: rest } : without(once, d);
+  }
+  return once === s.dutyOnce ? s : { ...s, dutyOnce: once };
+}
+
 /** Notes: the link goes, the note stays as written. */
 function dropNoteLinks(s: AppState, w: Who, im: Impact): AppState {
   if (!s.notes?.length) return s;
@@ -292,6 +306,7 @@ export function dropPerson(
     st = dropDayCells(st, pid, im);
     st = dropFixed(st, pid, im);
   }
+  st = dropOnce(st, w, today, im);
   st = dropNoteLinks(st, w, im);
   st = cid != null ? dropCadre(st, cid, im) : { ...st, people: s.people.filter((p) => p.id !== pid) };
   const tomb = tombOf(w, today);
