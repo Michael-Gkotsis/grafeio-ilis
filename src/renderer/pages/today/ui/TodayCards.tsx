@@ -8,6 +8,7 @@ import { ReturnsList } from '../../../widgets/returns-list';
 import { SRC } from '../../../shared/lib/auditSource';
 import type { Nav } from '../../../shared/model';
 import { Badge, Button, Card } from '../../../shared/ui';
+import { isShown } from '../../../shared/lib/shown';
 import { TYPES, type AppState } from '../../../../shared/domain';
 import { appTitle } from '../../../../shared/brand';
 import { SVC_AWAY_LBL, strengthAt } from '../../../../shared/rules';
@@ -93,9 +94,11 @@ export function awayCard({ state, today, nav, away, outUntil, c }: Today) {
       flush={true}
       title={'Απόντες σήμερα · ' + nAway}
       actions={
-        <Button size="sm" variant="ghost" onClick={() => nav.go('strength', { strengthDate: today, svCat: 'away' })}>
-          Δύναμη
-        </Button>
+        isShown(state.settings, 'strength') && (
+          <Button size="sm" variant="ghost" onClick={() => nav.go('strength', { strengthDate: today, svCat: 'away' })}>
+            Δύναμη
+          </Button>
+        )
       }
     >
       {nAway ? (
@@ -143,14 +146,16 @@ export function kolCard({ state, today, nav, kol }: Today) {
       flush={true}
       title={'Κωλυόμενοι · ' + kol.man.length}
       actions={
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => nav.go('strength', { strengthDate: today, svCat: kol.minus.length ? 'kol' : 'present' })}
-          data-tip="Δύναμη, με τους κωλυόμενους και γιατί"
-        >
-          Δύναμη
-        </Button>
+        isShown(state.settings, 'strength') && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => nav.go('strength', { strengthDate: today, svCat: kol.minus.length ? 'kol' : 'present' })}
+            data-tip="Δύναμη, με τους κωλυόμενους και γιατί"
+          >
+            Δύναμη
+          </Button>
+        )
       }
     >
       <ul className="rows">
@@ -191,9 +196,11 @@ export function returnsCard({ state, today, nav, now }: Today) {
       flush={true}
       title="Ποιοι γυρίζουν και πότε"
       actions={
-        <Button size="sm" variant="ghost" onClick={() => nav.go('outs', { outDate: today })}>
-          Εξοδούχοι
-        </Button>
+        isShown(state.settings, 'outs') && (
+          <Button size="sm" variant="ghost" onClick={() => nav.go('outs', { outDate: today })}>
+            Εξοδούχοι
+          </Button>
+        )
       }
     >
       <ReturnsList date={today} limit={12} at={strengthAt(state.rules, today, today, now)} />
@@ -208,13 +215,15 @@ export function endsCard({ state, nav, pm, scan }: Today, ends: EndRow[]) {
       flush={true}
       title="Λήγουν"
       actions={
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => nav.go('records', { recTab: scan.expired.length ? 'expired' : 'med' })}
-        >
-          Ιατρικά
-        </Button>
+        isShown(state.settings, 'records', 'med') && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => nav.go('records', { recTab: scan.expired.length ? 'expired' : 'med' })}
+          >
+            Ιατρικά
+          </Button>
+        )
       }
     >
       <ul className="rows">

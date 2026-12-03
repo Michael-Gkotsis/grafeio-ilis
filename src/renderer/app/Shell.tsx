@@ -20,12 +20,15 @@ import { TopBar } from './TopBar';
 import { usePrefsState } from './hooks';
 import { NavCtx } from './nav';
 import { SCREENS } from './routes';
+import type { ScreenId } from './screenId';
 import { useStore } from './store';
 import { useNavValue } from './useNavValue';
+import { useHiddenScreen } from './useHiddenScreen';
 import { useOverlays } from './useOverlays';
 import { useRouter } from './useRouter';
 import { useShellInfo } from './useShellInfo';
 import { useShortcuts } from './useShortcuts';
+import { isShown } from '../shared/lib/shown';
 
 /** The shell. Must render inside `StoreCtx` (Root) and the toast provider. */
 export function Shell() {
@@ -35,7 +38,14 @@ export function Shell() {
   const prefsV = usePrefsState();
   const { rail } = prefsV;
   const toggleRail = useCallback(() => prefsV.set('nav', rail ? 'full' : 'rail'), [prefsV.set, rail]);
-  const router = useRouter({ guard: overlays.guard, closeAll: overlays.closeAll, today });
+  const onHidden = useHiddenScreen();
+  const router = useRouter({
+    guard: overlays.guard,
+    closeAll: overlays.closeAll,
+    today,
+    settings: state.settings,
+    onHidden,
+  });
   const { route, back, go, goBack, help } = router;
   const nav = useNavValue(router, overlays, state);
   useShortcuts({ undo, go, goBack, help, toggleRail, overlays });
@@ -47,7 +57,11 @@ export function Shell() {
   useEffect(() => {
     document.title = title;
   }, [title]);
-  const menu: NavMenu = { view: route.view, badges: info.badges, go: (v) => go(v) };
+  // Hidden screens (Ρυθμίσεις › Οθόνες και καρτέλες) leave every menu, with their badges.
+  const shown = (v: ScreenId) => isShown(state.settings, v);
+  // the requests badge goes with the tab «Αιτήσεις»
+  const badges = { ...info.badges, requests: isShown(state.settings, 'records', 'req') ? info.badges.requests : 0 };
+  const menu: NavMenu = { view: route.view, badges, go: (v) => go(v), shown };
   return (
     <PrefsCtx.Provider value={prefsV}>
       <NavCtx.Provider value={nav}>
@@ -81,7 +95,7 @@ export function Shell() {
           <BottomNav menu={menu} onMore={() => overlays.setLayer({ kind: 'more' })} />
           <Overlays
             overlays={overlays}
-            renderNavItem={(v) => navItem(v, false, menu)}
+            renderNavItem={(v) => (shown(v) ? navItem(v, false, menu) : null)}
             upd={upd}
             updOpen={updOpen}
             setUpdOpen={setUpdOpen}
