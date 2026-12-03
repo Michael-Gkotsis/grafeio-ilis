@@ -27,6 +27,7 @@ import { DEFAULT_NUM_ROTS, type Rules } from '../model/dutyRules';
 import type { AppState } from '../model/state';
 import { coversDay } from '../model/status';
 import { live, statusLbl } from '../people/kinds';
+import { leavingBlock } from '../people/leaving';
 import { hasTimes } from '../statuses/hours';
 import { statNoOut } from '../statuses/stat';
 
@@ -40,6 +41,8 @@ export function ruleBlock(
 ): string | null {
   // @decision Michael 24/11: a «Μόνο στελέχη» post takes a soldier only with a reason (by hand)
   if (pid > 0 && k && cadreOnlyOf(s.settings).has(k)) return 'Υπηρεσία μόνο για στελέχη';
+  const leaving = leavingBlock(s, date, pid); // a planned departure (unit): from its day he is not in the strength
+  if (leaving) return leaving;
   const lim = monthBlock(s, date, pid, idx);
   if (lim) return lim;
   const c = pid < 0 ? cadreOf(s, pid) : undefined;
