@@ -13,15 +13,16 @@ import { assetView, registry } from '../../../core/assets/assets';
 import { nowHM, type ISODate } from '../../../shared/dates';
 import type { LayoutSheet } from '../../../shared/layout';
 import { PV_PAGES } from '../../../shared/repPage';
-import { forBuild, withBuilt, type BuildOpts, type Report } from '../../../shared/reports';
+import { forBuild, repFileName, withBuilt, type BuildOpts, type Report } from '../../../shared/reports';
 import { xlLook } from '../../../shared/xlLook';
 import type { AppState } from '../../../shared/domain';
 import type { MadeKind } from '../../app/tables';
 import { tplBuf } from '../../app/paths';
+import { readMeta } from '../../app/meta';
 import { store } from '../../app/state';
 import { handle } from '../../ipc/handle';
 import { off } from '../../offload';
-import { renderBook } from '../../print';
+import { printKey, renderBook } from '../../print';
 import { buildTemplate, fillReport, previewReport, previewTemplate } from '../../reports';
 import { Workbook } from '../../xlsx';
 import { fail } from '../commands';
@@ -47,14 +48,16 @@ export function registerReportPreviewIpc() {
         const s = store.state;
         const sample = typeof opts?.sample === 'number' ? opts.sample : undefined;
         const pages = sample == null ? 1 : PV_PAGES;
+        // the print settings of the form (the worker has no meta.json)
+        const saved = readMeta().printPrefs?.[printKey(repFileName(r, date, s.settings))];
         if (src.build)
           return await off(
             'previewBuilt',
-            [src.build, r, ids, date, pages, sample],
+            [src.build, r, ids, date, pages, sample, saved],
             async () => {
               const o = forBuild(src.build!, r);
               const b = await buildTemplate(o, r.kind, xlLook(s.settings));
-              return previewReport(b.data, s, withBuilt(r, b, o), ids, date, pages, sample);
+              return previewReport(b.data, s, withBuilt(r, b, o), ids, date, pages, sample, saved);
             },
             s,
           );
@@ -62,8 +65,8 @@ export function registerReportPreviewIpc() {
         if (raw) return await off('previewTemplate', [buf, r.sheet], () => previewTemplate(buf, r.sheet));
         return await off(
           'previewReport',
-          [buf, r, ids, date, pages, sample],
-          () => previewReport(buf, s, r, ids, date, pages, sample),
+          [buf, r, ids, date, pages, sample, saved],
+          () => previewReport(buf, s, r, ids, date, pages, sample, saved),
           s,
         );
       } catch (e) {
