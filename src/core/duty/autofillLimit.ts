@@ -10,6 +10,7 @@
 import { dm, type ISODate } from '../lib/dates';
 import { dutyLimitOf, dutyCount, limitsOn, withoutLimit } from './dutyLimit';
 import type { Fair } from './fairness';
+import { isHol } from './holidays';
 import { dutyPool, personMap } from './indexes';
 import { candidates } from './rotation';
 import { strictPick } from './strictUnarmed';
@@ -48,6 +49,8 @@ export const withoutOver = (people: Person[], over: OverMap) =>
 /**
  * Posts nobody under the limit could take: those over the limit enter with the same rules (the limit does not apply
  * here), the one least over first; a tie goes by the fairness order. Returns how many entered and the warning.
+ * On a weekend/holiday the posts still empty because all also did a holiday recently take one over the limit too
+ * (fairness check 4/12: else they stayed empty with no warning); `hol` counts those, for the holiday warning.
  */
 export function fillOverLimit(
   s: AppState,
@@ -62,16 +65,16 @@ export function fillOverLimit(
   fixed: Set<number>,
   strict: boolean,
   mark: (id: number) => void,
-): { n: number; warn: string[] } {
+): { n: number; hol: number; warn: string[] } {
   const cap = over.size ? pool.filter((p) => over.has(p.id)) : [];
-  if (!cap.length || posts.every((x) => g[x.k])) return { n: 0, warn: [] };
+  if (!cap.length || posts.every((x) => g[x.k])) return { n: 0, hol: 0, warn: [] };
   const put: number[] = [];
-  const memo = new Map<string, number[]>();
   const by = (p: Person) => over.get(p.id)!.n - over.get(p.id)!.max;
-  withoutLimit(() => {
+  const pass = (st: AppState) => {
+    const memo = new Map<string, number[]>();
     for (const x of posts) {
       if (g[x.k]) continue;
-      const w: AppState = { ...s, guards: { ...s.guards, [date]: { ...g } } };
+      const w: AppState = { ...st, guards: { ...st.guards, [date]: { ...g } } };
       const list = candidates(w, date, x, cap, fair, idx, fixed, memo)
         .map((p, i) => ({ p, i }))
         .sort((a, b) => by(a.p) - by(b.p) || a.i - b.i)
@@ -83,11 +86,20 @@ export function fillOverLimit(
       mark(c.id);
       put.push(c.id);
     }
+  };
+  let hol = 0;
+  withoutLimit(() => {
+    pass(s);
+    if (s.rules.noConsecHol && isHol(s.settings, date) && posts.some((x) => !g[x.k])) {
+      const n0 = put.length;
+      pass({ ...s, rules: { ...s.rules, noConsecHol: false } });
+      hol = put.length - n0;
+    }
   });
-  if (!put.length) return { n: 0, warn: [] };
+  if (!put.length) return { n: 0, hol: 0, warn: [] };
   const pm = personMap(s.people);
   const who = put.map((pid) => shortName(pm.get(pid)!) + ' ' + (over.get(pid)!.n + 1) + '/' + over.get(pid)!.max);
   const text =
     (put.length === 1 ? 'μπήκε 1' : 'μπήκαν ' + put.length) + ' πάνω από το όριο υπηρεσιών (' + who.join(', ') + ')';
-  return { n: put.length, warn: [dm(date) + ': ' + text] };
+  return { n: put.length, hol, warn: [dm(date) + ': ' + text] };
 }

@@ -144,14 +144,15 @@ function fillOne(
   if (s.rules.rotate !== false) balanceNums(s, date, g, mine, posts, idx);
   if (strict) strictTopUp(s, date, g, mine, order, people, fair, idx, fixed, mark, unmark);
   // holiday: posts nobody could take as all had done a holiday recently (Michael, 1/11: «γεμίζει με ειδοποίηση»)
-  const nHol =
+  let nHol =
     s.rules.noConsecHol && isHol(s.settings, date)
       ? fillAfterHoliday(s, date, g, mine, order, people, fair, idx, fixed, strict, mark)
       : 0;
   n += nHol;
-  const holWarn = nHol ? [holText(date, nHol)] : [];
   const lim = fillOverLimit(s, date, g, mine, order, pool0, over, fair, idx, fixed, strict, mark);
   n += lim.n;
+  nHol += lim.hol;
+  const holWarn = nHol ? [holText(date, nHol)] : [];
   // unit mode: a 2nd duty for someone who already has one today, only for posts left empty (all got one first)
   if (twoMode(s) !== 'never')
     n += duringSecondPass(() => secondPass(s, date, g, mine, order, people, fair, idx, fixed, strict, mark));
