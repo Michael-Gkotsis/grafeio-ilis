@@ -1,0 +1,33 @@
+// The stored shape of a template map («Χάρτης προτύπου») inside the settings.
+//
+// Purpose: the type of `settings.cellMaps` as it sits in the database: one map per template file of another unit, with one
+//   slot per cell the app fills.
+// Does NOT: check or read a map (core/excel-in/cellMap.ts does, and gives the checked `CellMap`), and does not know the
+//   counting rules: `row` and `col` are kept as they were saved and are checked when they are read.
+// Owner layer: core/model (types only; no imports from the rule folders, so the settings type stays free of cycles).
+// Why: users upgrade in place (CLAUDE.md rule 3): a map saved by a newer version must stay in the settings untouched,
+//   so the stored shape is loose and only the reader decides whether a map can be used. Same data as `main`.
+// Covering test: test/cell-map.test.ts.
+import type { Phase } from './duty';
+
+/** One cell of a stored map. `ref` is an A1 reference; `sheet` only when the cell is on another sheet than the map's. */
+export type StoredSlot = { ref: string; sheet?: string } & (
+  | { t: 'count'; row: unknown; col: unknown; zero?: boolean }
+  | { t: 'seat'; k: string; part: string }
+);
+
+/**
+ * A stored template map. `hash` is the sha1 of the template file the map was made for; `done` is true when the user
+ * answered for every cell. `phase` is set for a services form (each phase has other seats).
+ * @decision Michael 4/12: the app keeps what goes into every cell of a form of another unit.
+ */
+export interface StoredCellMap {
+  id: string;
+  kind: 'hkai' | 'services';
+  phase?: Phase;
+  name: string;
+  sheet: string;
+  hash: string;
+  done: boolean;
+  slots: StoredSlot[];
+}

@@ -11,6 +11,7 @@ import { reportOf } from '../../../shared/unit';
 import { cleanHkaiCells, type detectHkai, type HkaiMap } from '../../../shared/sources';
 import type { AppState } from '../../../shared/domain';
 import { TemplateError } from './templateError';
+import { checkHkaiKnown } from './unknownForm';
 
 /** The parts of the ΗΚΑΙ options this file reads. */
 interface FrontOpts {
@@ -24,6 +25,7 @@ interface FrontOpts {
  * @param names the sheet names of the book, in order
  * @param det what `detectHkai` found on each sheet (`found` = the rank rows, the columns and the title it recognised)
  * @throws TemplateError when the user gave no mapping and no cells, and no sheet has 3 recognised parts
+ * @throws UnknownFormError (a TemplateError) when the front sheet is not the ΗΚΑΙ of the app (unknownForm.ts)
  */
 export function pickFront(
   s: AppState,
@@ -40,5 +42,7 @@ export function pickFront(
         reportOf(s.settings) +
         ': δεν βρέθηκαν οι γραμμές των βαθμών (Επίλαρχοι, Λοχίες, Στρατιώτες…). Διάλεξε το σωστό αρχείο στα Αρχεία Excel › Template.',
     );
+  // a form of another unit (some rank rows, but not the whole ΗΚΑΙ of the app) is not written; old «Κελιά…» corrections keep working
+  if (!opts.map && !cleanHkaiCells(opts.cells).cells) checkHkaiKnown(s, det.get(front)!.map);
   return front;
 }

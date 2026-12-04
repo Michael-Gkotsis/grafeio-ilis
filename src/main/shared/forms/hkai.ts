@@ -37,6 +37,8 @@ import { who, unitWords } from './common';
 import { signSheets } from './sign';
 import { headPart } from './headWrite';
 import { TemplateError } from './templateError';
+import { UnknownFormError } from './unknownForm';
+import { fillByMap } from './cellFill';
 import { pickFront } from './hkaiFront';
 import { addHkRows, hkRowLabels, hkHead, putTitle } from './hkaiRows';
 import { addHkCols, fillRankCols } from './hkaiCols';
@@ -339,6 +341,15 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
   };
 }
 
+/** The fill of a file that is not the ΗΚΑΙ of the app: by its saved profile, else the stop `stop` is thrown again. */
+async function savedProfileFill(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts, stop: UnknownFormError): Promise<ExportResult> {
+  const ad = s.settings.tplProfiles?.length
+    ? await hkaiAdaptive(tpl, s, d, { front: opts.front, sigs: opts.sigs, force: true })
+    : null;
+  if (!ad?.profile) throw stop;
+  return { name: fileNameOf(s.settings, 'hkai', d), data: ad.data, warnings: ad.warnings, ...(ad.sheet ? { sheet: ad.sheet } : {}) };
+}
+
 /**
  * Fills the ΗΚΑΙ (specimen 15) for day `d`. `front`/`back`: the sheets of the front and the back page (empty: the ones
  * that look most like them). `map`: where each number goes; without it, it is found from the texts of the form
@@ -347,11 +358,17 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
  * totals are not formulas.
  */
 export async function fillHkaiFor(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {}): Promise<ExportResult> {
+  // template map (cellFill.ts): a form of another unit that has a map is filled only at the cells of the map
+  const mapped = await fillByMap(tpl, s, d, 'hkai');
+  if (mapped && 'stop' in mapped) throw new TemplateError(mapped.stop);
+  if (mapped) return { name: fileNameOf(s.settings, 'hkai', d), ...mapped };
   const adaptive = await adaptiveFirst(tpl, s, d, opts);
   if (adaptive) return adaptive;
   try {
     return await fillHkai(tpl, s, d, opts);
   } catch (e) {
+    // not the ΗΚΑΙ of the app: it is filled only when it has a saved «Αντιστοίχιση…», else the export stops
+    if (e instanceof UnknownFormError) return savedProfileFill(tpl, s, d, opts, e);
     // A form of another unit with a cell that has a formula where the bundled path writes: no stop with an error, the engine
     // fills from what it recognises in the form itself (the same that the screen «Αντιστοίχιση…» shows). «Lost formulas» stays an error.
     const msg = (e as Error)?.message || '';

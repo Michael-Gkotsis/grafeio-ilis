@@ -19,8 +19,14 @@ import { withAutoOuts } from '../../../core/outs/autoOut';
 import { fillFroura as fillFrouraOwn } from './froura';
 import { fillOuts as fillOutsOwn } from './outs';
 import type { ExportResult } from './types';
+import { fillByMap } from './cellFill';
+import { TemplateError } from './templateError';
 
-/** ΦΡΟΥΡΑ: the unit's service list when a mapping is saved for the file, else the usual fill. Same arguments as `froura.ts`. */
+/**
+ * ΦΡΟΥΡΑ: the cells of the template map when the file has one, else the unit's service list when a mapping is saved for
+ * the file, else the usual fill. Same arguments as `froura.ts`.
+ * @throws TemplateError when the map of the file is not complete; UnknownFormError when the file is not a form of the app
+ */
 export async function fillFroura(
   tpl: Buffer,
   s0: AppState,
@@ -32,6 +38,10 @@ export async function fillFroura(
 ): Promise<ExportResult> {
   // duties with dates (BlockDef.from/to, main #433): out of their days they are not on the form of the day
   const s = stateOn(s0, phase, d);
+  // template map (cellFill.ts): a form of another unit that has a map is filled only at the cells of the map
+  const mapped = await fillByMap(tpl, s, d, 'services', phase);
+  if (mapped && 'stop' in mapped) throw new TemplateError(mapped.stop);
+  if (mapped) return { name: frouraName(s.settings, phase, d), ...mapped };
   if (s.settings.tplProfiles?.length) {
     const ad = await listsFill(tpl, s, d, { kind: 'services', sigs });
     if (ad) return { name: frouraName(s.settings, phase, d), data: ad.data, warnings: ad.warnings, sheet: ad.sheet };
