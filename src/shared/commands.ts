@@ -114,7 +114,7 @@ export type Command =
   | { t: 'delSkip'; pid: number; id: string }
   // Ημερολόγιο μήνα (shared/monthCal.ts): έξοδος/ΔΝ (όπως οι Εξοδούχοι: εντολή outs ανά μέρα), εξαίρεση από υπηρεσίες ή σβήσιμο των δύο, για διάστημα, με ΜΙΑ αναίρεση.
   // free: βγάζει τον στρατιώτη από τις θέσεις που έχει στο διάστημα (η θέση μένει κενή)· χωρίς free και με υπηρεσία η εντολή αποτυγχάνει
-  | { t: 'calMark'; pid: number; from: ISODate; to: ISODate; kind: 'OUT' | 'DN' | 'skip' | 'clear'; why?: string; free?: boolean }
+  | { t: 'calMark'; pid: number; from: ISODate; to: ISODate; kind: 'OUT' | 'DN' | 'skip' | 'clear' | 'STAY'; why?: string; free?: boolean }
   // συντομεύσεις της καρτέλας (π.χ. «Όχι ΣΚ», «Μόνο μαγειρεία»): ίδια δεδομένα με τα κουτάκια, μία αναίρεση.
   // off: είδη που δεν κάνει (από τον λοχία)· on: είδη που ξανακάνει (φεύγει η εξαίρεση του λοχία)· reset: χωρίς καμία εξαίρεση του λοχία
   | { t: 'setDutyProfile'; pid: number; off?: DutyKind[]; on?: DutyKind[]; days?: number[]; reset?: boolean; text: string }
@@ -1320,10 +1320,19 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       const step = (cmd: Command) => { const r = run(next, cmd, ctx); next = r.state; files.push(...r.files); return r; };
       let n = 0, blocked = 0;
       if (c.kind === 'OUT' || c.kind === 'DN') {
-        for (let d = c.from; d <= c.to; d = addDays(d, 1)) { if (outBlock(next, d, c.pid)) { blocked++; continue; } step({ t: 'outs', date: d, changes: [{ pid: c.pid, from: null, to: c.kind }] }); n++; }
+        // με αυτόματους εξοδούχους η «Έξοδος»/«ΔΝ» σε μέρα με «Μένει» το σβήνει (outs auto), όπως στους Εξοδούχους
+        const au = autoOn(next) ? { auto: true as const } : {};
+        for (let d = c.from; d <= c.to; d = addDays(d, 1)) { if (outBlock(next, d, c.pid)) { blocked++; continue; } step({ t: 'outs', date: d, changes: [{ pid: c.pid, from: null, to: c.kind }], ...au }); n++; }
         if (!n) throw new Error(shortName(p) + ' δεν βγαίνει έξοδο: ' + outBlock(next, c.from, c.pid));
         texts.unshift((c.kind === 'DN' ? 'ΔΝ ' : 'Έξοδος ') + n + (n === 1 ? ' μέρα' : ' μέρες'));
         if (blocked) texts.push(blocked + ' μέρες χωρίς έξοδο (λείπει ή έχει κάτι που τον κρατά μέσα)');
+      } else if (c.kind === 'STAY') {
+        // «Μένει μέσα»: μόνο οι μέρες που θα έβγαινε αυτόματα (ίδια λογική με το «Μένει» των Εξοδούχων: εντολή outs με auto)
+        if (!autoOn(next)) throw new Error('Οι αυτόματοι εξοδούχοι είναι κλειστοί (Ρυθμίσεις › Μονάδα και έντυπα)');
+        for (let d = c.from; d <= c.to; d = addDays(d, 1)) { if (!canAutoOut(next, d, c.pid)) { blocked++; continue; } step({ t: 'outs', date: d, changes: [{ pid: c.pid, from: null, to: null }], auto: true }); n++; }
+        if (!n) throw new Error(shortName(p) + ' δεν βγαίνει αυτόματα σε αυτές τις μέρες, άρα δεν υπάρχει τι να μείνει');
+        texts.unshift('μένει μέσα ' + n + (n === 1 ? ' μέρα' : ' μέρες'));
+        if (blocked) texts.push(blocked + ' μέρες χωρίς αυτόματη έξοδο (δεν άλλαξαν)');
       } else if (c.kind === 'skip') {
         step({ t: 'setSkip', pid: c.pid, from: c.from, to: c.to, ...(c.why ? { why: c.why } : {}) }); texts.unshift('εξαίρεση από υπηρεσίες ' + range(c.from, c.to));
       } else {
@@ -1334,8 +1343,11 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
           if (k.from < c.from) step({ t: 'setSkip', pid: c.pid, from: k.from, to: addDays(c.from, -1), ...(k.why ? { why: k.why } : {}) });
           if (k.to > c.to) step({ t: 'setSkip', pid: c.pid, from: addDays(c.to, 1), to: k.to, ...(k.why ? { why: k.why } : {}) });
         }
-        if (!n && !hit.length) throw new Error('Δεν υπάρχει έξοδος ή εξαίρεση σε αυτές τις μέρες');
-        texts.unshift('σβήστηκαν ' + (n ? n + ' έξοδοι' : '') + (n && hit.length ? ' και ' : '') + (hit.length ? hit.length + ' εξαιρέσεις' : ''));
+        // τα «Μένει μέσα» του διαστήματος: η μέρα γυρίζει στο αυτόματο
+        let stays = 0;
+        for (let d = c.from; d <= c.to; d = addDays(d, 1)) if (isStay(next, d, c.pid)) { next = { ...next, outStay: withStay(next.outStay, d, [c.pid], false) }; stays++; }
+        if (!n && !hit.length && !stays) throw new Error('Δεν υπάρχει έξοδος, «Μένει» ή εξαίρεση σε αυτές τις μέρες');
+        texts.unshift('σβήστηκαν ' + [n && n + ' έξοδοι', stays && stays + ' «Μένει»', hit.length && hit.length + ' εξαιρέσεις'].filter(Boolean).join(' και '));
       }
       return { state: next, text: 'Ημερολόγιο μήνα: ' + shortName(p) + ' ' + range(c.from, c.to) + ': ' + texts.join(' · '), files: [...new Set(files)] };
     }

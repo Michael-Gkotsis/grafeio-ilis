@@ -2069,6 +2069,10 @@ thead .mg-tail--n{font-size:11px}
 .mg-c.mg-duty,.mg-sw.mg-duty{background:var(--ok-bg);color:var(--ok)}
 .mg-c.mg-abs,.mg-sw.mg-abs{background:var(--info-bg);color:var(--info)}
 .mg-c.mg-out,.mg-sw.mg-out{background:var(--warn-bg);color:var(--warn)}
+.mg-sw.mg-stay{background:var(--card)}
+/* Αυτόματη έξοδος (αυτόματοι εξοδούχοι): ίδιος τόνος εξόδου, χλωμό φόντο με διακεκομμένο εσωτερικό πλαίσιο */
+.mg-c.mg-out.mg-auto,.mg-sw.mg-out.mg-auto{background:var(--card)}
+.mg-c.mg-out.mg-auto:not(.is-sel),.mg-sw.mg-out.mg-auto{outline:1px dashed var(--warn-line);outline-offset:-3px}
 .mg-c.mg-skip,.mg-sw.mg-skip{background-image:repeating-linear-gradient(45deg,transparent 0 3px,var(--border) 3px 5px)}
 .mg-c.mg-mv,.mg-sw.mg-mv{box-shadow:inset 0 -3px 0 var(--dn)}
 .cal-seats{margin:8px 0 0;padding-left:18px}

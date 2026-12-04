@@ -52,9 +52,9 @@ function why(c: Ctx, p: Person, ignoreStay = false, ignoreSaved = false): string
   const post = postOf(s, d, p.id); if (post) return 'Υπηρεσία: ' + post.label;
   if (seatlessOn(s, d, p.id)) return 'Υπηρεσία (από Excel)';
   const k = c.keeps.get(p.id); if (k) return k;
-  const b = outBlock(s, d, p.id); if (b) return 'Μένει μέσα · ' + b;
   const ss = statusesFrom(live(s), p.id, d, c.out);
-  const away = awayIn(ss, s.settings.lists); if (away) return 'Σε άδεια · ' + statusLbl(away, s.settings.lists);
+  const away = awayIn(ss, s.settings.lists); if (away) return 'Σε άδεια · ' + statusLbl(away, s.settings.lists);   // πριν το outBlock: ο απών λέγεται «Σε άδεια», όχι «Μένει μέσα»
+  const b = outBlock(s, d, p.id); if (b) return 'Μένει μέσα · ' + b;
   if (!ignoreSaved) { const o = ss.find(x => TYPES[x.type].cat === 'out'); if (o) return 'Έχει ' + statusLbl(o, s.settings.lists) + ' (αποθηκευμένη)'; if (stillOut(s, p.id, d)) return 'Είναι ακόμα έξω από παλαιότερη έξοδο'; }
   if (c.rooms && !(p.room != null && c.rooms.includes(p.room))) return 'Σαββατοκύριακο: βγαίνουν οι θάλαμοι ' + c.rooms.join(', ');
   if (!ignoreStay && isStay(s, d, p.id)) return 'Μένει: το όρισες στους Εξοδούχους';
@@ -64,20 +64,22 @@ function why(c: Ctx, p: Person, ignoreStay = false, ignoreSaved = false): string
 // Αποτέλεσμα ανά κατάσταση και μέρα. Κρατιέται όσο μένουν ίδια όσα διαβάζει (η αλλαγή οποιουδήποτε το ξαναμετρά)
 type Sig = [unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown];
 const sigOf = (s: AppState): Sig => [s.people, s.guards, s.dutyLog, s.rules, s.settings, s.outStay, s.nightTraining, s.dayPlan, s.backFix];
-interface Entry { sig: Sig; days: Map<ISODate, AutoDay>; views: Map<ISODate, Status[]> }
+interface Entry { sig: Sig; days: Map<ISODate, AutoDay>; views: Map<ISODate, Status[]>; ctx: Map<ISODate, Ctx>; whys: Map<string, string> }
 const cache = new WeakMap<Status[], Entry>();
 function entryOf(s: AppState): Entry {
   const sig = sigOf(s); let e = cache.get(s.statuses);
-  if (!e || e.sig.some((x, i) => x !== sig[i])) { e = { sig, days: new Map(), views: new Map() }; cache.set(s.statuses, e); }
+  if (!e || e.sig.some((x, i) => x !== sig[i])) { e = { sig, days: new Map(), views: new Map(), ctx: new Map(), whys: new Map() }; cache.set(s.statuses, e); }
   return e;
 }
+// Το περιβάλλον μιας μέρας (υπηρεσίες χθες, θάλαμοι, ώρα εξόδου) μία φορά ανά μέρα, όχι ανά άτομο (ημερολόγιο: 31 μέρες × 150 κελιά)
+const ctxFor = (s: AppState, d: ISODate): Ctx => { const e = entryOf(s); let c = e.ctx.get(d); if (!c) { c = ctxOf(s, d); e.ctx.set(d, c); } return c; };
 const NO_DAY: AutoDay = { state: 'off', outs: new Set(), marked: new Set() };
 export function autoOutsOn(s: AppState, d: ISODate): AutoDay {
   const state = autoDayState(s, d); if (state === 'off') return NO_DAY;
   const e = entryOf(s); const old = e.days.get(d); if (old) return old;
   const r: AutoDay = { state, outs: new Set(), marked: new Set() };
   if (state === 'on') {
-    const c = ctxOf(s, d);
+    const c = ctxFor(s, d);
     for (const p of activePeople(s)) {
       if (why(c, p) == null) r.outs.add(p.id);
       else if (isStay(s, d, p.id) && why(c, p, true) == null) r.marked.add(p.id);
@@ -89,12 +91,14 @@ export function autoOutsOn(s: AppState, d: ISODate): AutoDay {
 // Για τις εντολές: θα έβγαινε αυτόματα (χωρίς το «Μένει» και χωρίς αποθηκευμένη έξοδο/ΔΝ);
 export function canAutoOut(s: AppState, d: ISODate, pid: number): boolean {
   if (autoDayState(s, d) !== 'on') return false;
-  const p = s.people.find(x => x.id === pid); return !!p && why(ctxOf(s, d), p, true, true) == null;
+  const p = s.people.find(x => x.id === pid); return !!p && why(ctxFor(s, d), p, true, true) == null;
 }
 // Για το ημερολόγιο και τα πλαίσια: ο λόγος που ΔΕΝ βγαίνει αυτόματα (κενό όταν βγαίνει ή όταν η μέρα δεν υπολογίζεται)
 export function autoOutWhy(s: AppState, d: ISODate, pid: number): string {
   const day = autoOutsOn(s, d); if (day.state !== 'on' || day.outs.has(pid)) return '';
-  const p = s.people.find(x => x.id === pid); return (p && why(ctxOf(s, d), p)) || '';
+  const e = entryOf(s); const key = d + '|' + pid; const old = e.whys.get(key); if (old != null) return old;
+  const p = s.people.find(x => x.id === pid); const r = (p && why(ctxFor(s, d), p)) || '';
+  e.whys.set(key, r); return r;
 }
 // Η κατάσταση με τις εικονικές εξόδους των d−1 και d (Status.auto, μόνο για ανάγνωση). Χωρίς αυτόματους: η ίδια η κατάσταση, όπως πριν.
 // Ίδιος πίνακας καταστάσεων για την ίδια κατάσταση και μέρα, ώστε να μένουν σε χρήση τα ευρετήρια του rules.ts (statusesOn).

@@ -13,9 +13,12 @@ import { planDays, PLAN_X, type PlanDay } from './cadrePlan';
 import { byName } from './hkaiText';
 import { upper, upperOrd } from './text';
 import { imerCode, DASH, outCell } from './imer';
+import { autoOn, autoOutWhy, autoOutsOn, type AutoDay } from './autoOut';
 
 export type CalKind = '' | 'duty' | 'abs' | 'out' | 'skip';
-export interface CalCell { text: string; kind: CalKind; move?: true; skip?: true; tip?: string }
+// auto: «ΕΞ» που υπολογίστηκε (αυτόματοι εξοδούχοι, μόνο οθόνη/Excel)· stay: έχει «Μένει μέσα» και αλλιώς θα έβγαινε· tip: ο λόγος που μένει μέσα
+// (κενό κελί) ή «έξοδος απόψε (αυτόματα)» (κωδικός απουσίας που τελειώνει πριν την αρχή εξόδου). Χωρίς το setting δεν μπαίνει κανένα από τα τρία.
+export interface CalCell { text: string; kind: CalKind; move?: true; skip?: true; auto?: true; stay?: true; tip?: string }
 export interface CalRow { p: Person; cells: CalCell[]; total: number }
 export interface CalUnit { id: string; label: string }
 export interface CalModel { ym: string; days: PlanDay[]; units: CalUnit[]; unit: string; rows: CalRow[] }
@@ -52,16 +55,23 @@ export function calModel(s: AppState, ym: string, unit: string): CalModel {
   const everyone = calPeople(s, ds); const units = calUnits(s, everyone);
   const people = everyone.filter(p => calInUnit(s, p, unit));
   const per = dutyCodes(s, ds); const ls = live(s); const stat = monthStats(dutyStats(s), ym);
+  // αυτόματοι εξοδούχοι (μόνο μονάδα + setting): κάθε μέρα υπολογίζεται μία φορά, όχι ανά κελί
+  const auto: AutoDay[] | null = autoOn(s) ? ds.map(d => autoOutsOn(s, d)) : null;
   const rows = people.map(p => {
     const x = per.get(p.id); const outs = s.statuses.filter(t => t.pid === p.id && outOf(t) && t.from <= ds[ds.length - 1] && (t.open || t.to >= ds[0]));
-    const cells = ds.map((d): CalCell => {
+    const cells = ds.map((d, i): CalCell => {
       const duty = x?.get(d)?.join('/') || '';
       const dc = dayCell(s, ls, p.id, d, duty, p);
       const skip = p.skips?.some(k => k.from <= d && d <= k.to);
-      if (dc.text) return { text: dc.text, kind: duty ? 'duty' : 'abs', ...(dc.move ? { move: true as const } : {}), ...(skip ? { skip: true as const } : {}) };
+      const ad = auto?.[i];
+      if (dc.text) return { text: dc.text, kind: duty ? 'duty' : 'abs', ...(dc.move ? { move: true as const } : {}), ...(skip ? { skip: true as const } : {}), ...(ad?.outs.has(p.id) && !duty ? { tip: 'έξοδος απόψε (αυτόματα)' } : {}) };
       const o = outs.find(t => coversDay(t, d));
       if (o) return { text: o.type === 'DN' ? CAL_DN : CAL_OUT, kind: 'out', ...(skip ? { skip: true as const } : {}) };
-      return skip ? { text: '', kind: 'skip', skip: true } : { text: '', kind: '' };
+      if (ad?.outs.has(p.id)) return { text: CAL_OUT, kind: 'out', auto: true, ...(skip ? { skip: true as const } : {}) };
+      const stay = ad?.marked.has(p.id) ? { stay: true as const } : {};
+      const why = ad?.state === 'on' ? autoOutWhy(s, d, p.id) : '';
+      const extra = { ...stay, ...(why ? { tip: why } : {}) };
+      return skip ? { text: '', kind: 'skip', skip: true, ...extra } : { text: '', kind: '', ...extra };
     });
     // «Υπ.»: όπως ο Έλεγχος υπηρεσιών (μετρά για 1 και υπηρεσίες με το χέρι μέσα στο monthStats)
     return { p, cells, total: stat.get(p.id)?.total ?? 0 };
