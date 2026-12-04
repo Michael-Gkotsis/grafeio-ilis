@@ -136,7 +136,7 @@ input::placeholder,textarea::placeholder{color:var(--muted-fg);opacity:.8}
 .rep-chipx__x{display:inline-grid;place-items:center;width:24px;height:28px;padding:0;border:1px solid var(--input);border-left:0;border-radius:0 999px 999px 0;background:var(--card);color:var(--muted-fg);cursor:pointer}
 .rep-chipx__x:hover{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}.rep-chipx__x svg{width:13px;height:13px}
 [data-tip]{position:relative}
-.tip{position:fixed;left:0;top:0;z-index:90;max-width:260px;width:max-content;padding:6px 10px;border-radius:8px;background:var(--foreground);color:var(--background);font-size:12px;font-weight:500;line-height:1.35;text-align:left;white-space:normal;pointer-events:none;box-shadow:var(--shadow);visibility:hidden;opacity:0}
+.tip{position:fixed;left:0;top:0;z-index:90;max-width:320px;width:max-content;padding:6px 10px;border-radius:8px;background:var(--foreground);color:var(--background);white-space:pre-line;font-size:13px;font-weight:500;line-height:1.35;text-align:left;pointer-events:none;box-shadow:var(--shadow);visibility:hidden;opacity:0}
 .tip.is-on{visibility:visible;opacity:1;transition:opacity .1s}
 .tip--line{white-space:nowrap;max-width:none}
 abbr[data-tip]{text-decoration:underline dotted;cursor:help}
@@ -2141,3 +2141,29 @@ thead .mg-tail--n{font-size:11px}
 .bfarms{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:8px 0 12px;padding:8px 10px;border:1px dashed var(--border);border-radius:var(--radius);font-size:13px}
 .bfarms__now{font-weight:700;margin-left:auto}
 .bfsec__b>.field{margin-bottom:12px}
+
+/* «Χωρίς άλλη επιλογή» (4/12): λίστα προειδοποιήσεων, γραμμή θέσης με λόγο κάτω από το όνομα, αποτέλεσμα συμπλήρωσης μήνα */
+ul.wl{flex:none;list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--border);border-radius:8px;background:var(--warn-bg);max-height:330px;overflow:auto}
+ul.wl li{border-top:1px solid var(--border);font-size:13.5px}
+ul.wl li:first-child{border-top:0}
+.wl__row{display:grid;grid-template-columns:minmax(34px,max-content) minmax(0,1fr);gap:0 8px;padding:6px 10px;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit}
+button.wl__row{cursor:pointer}button.wl__row:hover{background:var(--card)}
+.wl__k{font-family:var(--f-mono);font-weight:700;font-size:12.5px;background:var(--card);color:var(--warn);border:1px solid var(--warn-line);border-radius:5px;padding:0 6px;align-self:start;margin-top:1px;text-align:center}
+.wl__k.is-none{border-color:transparent;background:none}
+.wl__t{min-width:0;overflow-wrap:anywhere}.wl__t b{display:block;font-weight:700}.wl__y{display:block;color:var(--foreground);white-space:pre-line}
+.wl__day{padding:4px 10px;background:var(--card);font-weight:800;font-size:12.5px;color:var(--warn);position:sticky;top:0}
+.wlbox ul.wl{max-height:230px}
+.post.has-wr{background:var(--warn-bg)}
+.post__wr{display:flex;gap:7px;align-items:flex-start;font-size:13.5px;line-height:1.35;font-weight:600;color:var(--warn);margin-top:2px;min-width:0;overflow-wrap:anywhere}
+.post__wr>i{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;background:var(--card);border:1px solid var(--warn-line);margin-top:1px}
+.post__wr.is-bad{color:var(--bad)}.post__wr.is-bad>i{border-color:var(--bad-line)}
+.post.has-wr:has(.post__wr.is-bad){background:var(--bad-bg)}
+.mfsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.mfsum>div{border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--card)}
+.mfsum b{display:block;font-size:22px;line-height:1.2}.mfsum span{font-size:13px;color:var(--muted-fg)}
+.mfsum .is-warn{background:var(--warn-bg);border-color:var(--warn-line)}.mfsum .is-warn b,.mfsum .is-warn span{color:var(--warn)}
+.mfwh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin:4px 0 0}.mfwh h3{margin:0;font-size:15px}.mfwh span{font-size:13px;color:var(--muted-fg)}
+.mfdays>summary{cursor:pointer;font-weight:700;margin:10px 0 4px}
+.histwarn.is-static{cursor:default}
+.histwarn{display:inline-flex;align-items:center;gap:4px;margin:4px 0 0;padding:2px 10px;border-radius:999px;border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.cd__st small,.cd__days small{font-size:inherit}

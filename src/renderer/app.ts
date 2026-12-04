@@ -101,10 +101,11 @@ function Root({ boot: initial }: { boot: Boot }) {
   // μόνο ό,τι άλλαξε. Όχι στο πρώτο άνοιγμα: το boot μόλις ήρθε.
   const bootDay = useRef(today);
   useEffect(() => { if (today !== bootDay.current) { bootDay.current = ''; window.api.dayCheck().then(r => { if (r.ok) merge(r); }, () => refresh()); } }, [today]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const lastText = useRef('');
   const run = useCallback(async (cmd: Command, okText?: string | false) => {
     const r = await window.api.run(cmd);
     if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return null; }
-    const next = merge(r);
+    const next = merge(r); lastText.current = r.text || '';
     if (okText !== false && (okText || r.text)) toast({ text: okText || r.text });
     return next;
   }, [toast, merge]);
@@ -123,7 +124,7 @@ function Root({ boot: initial }: { boot: Boot }) {
     return { label: 'Αναίρεση', fn: () => { undo(id); }, undoId: id };
   }, [undo]);
   const sync = useCallback(async () => { const r = await window.api.sync(); if (r.ok) merge(r); }, [merge]);
-  const store = useMemo<StoreValue>(() => ({ state, audit, boot, today, tomorrow: addDays(today, 1), run, undo, undoMark, refresh, sync }), [state, audit, boot, today, run, undo, undoMark, refresh, sync]);
+  const store = useMemo<StoreValue>(() => ({ state, audit, boot, today, tomorrow: addDays(today, 1), run, undo, undoMark, refresh, sync, lastText: () => lastText.current }), [state, audit, boot, today, run, undo, undoMark, refresh, sync]);
   return html`<${StoreCtx.Provider} value=${store}><${Shell}/><//>`;
 }
 

@@ -2,7 +2,9 @@
 // την Έξοδο/ΔΝ και την εξαίρεση από υπηρεσίες. Κοινό MonthGrid με το «Πρόγραμμα αδειών» (σύρε πάνω στις μέρες → μενού). Η λογική στο shared/monthCal.ts.
 // Όλα γράφονται με τις υπάρχουσες εντολές (δήλωση κατάστασης, outs, setSkip), άρα Άδειες, ΗΚΑΙ και Εξοδούχοι βλέπουν τα ίδια δεδομένα.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { html, Alert, Button, Dialog, Strip, useToast, warnN } from '../ui';
+import { html, Alert, Badge, Button, Dialog, Sheet, Strip, useToast, warnN } from '../ui';
+import { WarnList } from '../warnList';
+import type { WarnPart } from '../fillWarn';
 import { useNav, useStore } from '../store';
 import { MonthGrid, type GridRow, type GridSel } from '../monthGrid';
 import { StatusFixDialog } from './people';
@@ -14,17 +16,19 @@ import type { SwapCell } from '../../shared/swapDuties';
 import { RkName, rkShort } from '../rankName';
 import { monthLabel, rangeTxt, shiftMonth } from '../../shared/cadrePlan';
 import { CAL_DN, CAL_OUT, calInUnit, calModel, calMoveInit, calSeats, calWarns, warnKey, type CalCell } from '../../shared/monthCal';
-import { fullName, postTxt, TYPES, type Person, type Status } from '../../shared/domain';
+import { fullName, postTxt, shortName, TYPES, type Person, type Status } from '../../shared/domain';
 import { allPosts, nextFor } from '../../shared/rules';
 import { moveStatus, statusLbl } from '../../shared/ranks';
 import { isUnit } from '../../shared/mode';
-import { addDays, dm, type ISODate } from '../../shared/dates';
+import { addDays, dm, dow, type ISODate } from '../../shared/dates';
 
 type Kind = 'OUT' | 'DN' | 'skip' | 'clear';
 type Pick = { p: Person; from: ISODate; to: ISODate };
 interface DutyInfo { why: string | null; k?: string }   // why: γιατί δεν γίνεται «Υπηρεσία…»· k: η θέση του κελιού όταν έχει μία υπηρεσία
 const KIND_TXT: Record<Kind, string> = { OUT: 'Έξοδος', DN: 'ΔΝ', skip: 'Εξαίρεση από υπηρεσίες', clear: 'Σβήσιμο εξόδου/εξαίρεσης' };
 const clsOf = (c: CalCell) => (c.kind ? 'mg-' + c.kind : '') + (c.move ? ' mg-mv' : '') + (c.skip && c.kind !== 'skip' ? ' mg-skip' : '');
+// οι λόγοι ενός κελιού είναι ενωμένοι με « · » (shared/monthCal.ts): σπάνε μόνο όταν ο επόμενος ξεκινά με κεφαλαίο ή αριθμό
+const reasonsOf = (w: string) => w.split(/ · (?=[0-9A-ZΑ-ΩΆΈΉΊΌΎΏ])/);
 const tipOf = (c: CalCell) => (c.kind === 'out' ? (c.text === CAL_DN ? 'ΔΝ' : 'Έξοδος') : '') + (c.skip ? (c.kind === 'out' ? ' · ' : '') + 'Εξαίρεση από υπηρεσίες' : '');
 
 // Το μενού της επιλογής: Άδεια…, Ιατρικό…, Έξοδος, ΔΝ, Εξαίρεση…, Άλλη κατάσταση…, Κίνηση δύναμης… (λειτουργία μονάδας), Σβήσε
@@ -72,8 +76,8 @@ export function MonthCalView() {
       const row: GridRow = {
         id: String(r.p.id),
         head: html`<button type="button" className="mg-who nmlink" onClick=${() => nav.openPerson(r.p.id)} data-tip=${fullName(r.p)} data-tip-side="right"><${RkName} p=${r.p} fn=${fullName}/></button>`,
-        cells: r.cells.map((c, i) => { const pk = pi && model.days[i].d === pi; const w = wk[i]; return c.text || c.skip || pk ? { text: c.text, cls: clsOf(c) + (pk ? ' mg-pick' : '') + (w ? ' mg-wr' : ''), tip: (tipOf(c) + (w ? (tipOf(c) ? ' · ' : '') + '⚠ ' + w : '')) || undefined } : {}; }),
-        tail: html`<b className=${ov ? 'mg-over' : undefined} data-tip=${ov ? 'Υπηρεσίες του μήνα · ⚠ ' + ov : 'Υπηρεσίες του μήνα (όπως στον Έλεγχο υπηρεσιών)'} data-tip-side="left">${r.total}</b>`
+        cells: r.cells.map((c, i) => { const pk = pi && model.days[i].d === pi; const w = wk[i]; return c.text || c.skip || pk ? { text: c.text, cls: clsOf(c) + (pk ? ' mg-pick' : '') + (w ? ' mg-wr' : ''), tip: (tipOf(c) + (w ? (tipOf(c) ? '\n' : '') + dow(model.days[i].d) + ' ' + dm(model.days[i].d) + ' · ' + c.text + ' · ' + r.p.last + '\n' + reasonsOf(w).map(x => '⚠ ' + x).join('\n') : '')) || undefined } : {}; }),
+        tail: html`<b className=${ov ? 'mg-over' : undefined} data-tip=${ov ? 'Υπηρεσίες του μήνα\n⚠ ' + ov : 'Υπηρεσίες του μήνα (όπως στον Έλεγχο υπηρεσιών)'} data-tip-side="left">${r.total}</b>`
       };
       next.set(r.p.id, { sig, row }); return row;
     });
@@ -155,15 +159,36 @@ export function MonthCalView() {
     }
     return { n, out };
   }, [model, warns]);
+  // «i από N: ΕΠΩΝΥΜΟ Ν., Ddd dd/mm, ΚΩΔΙΚΟΣ: λόγος» για το κελί που έδειξε το «Επόμενη ⚠»
+  const [at, setAt] = useState<string | null>(null); const [listOpen, setListOpen] = useState(false);
+  const flash = (el: HTMLElement) => { el.scrollIntoView({ block: 'center', inline: 'center' }); el.classList.add('mg-flash'); setTimeout(() => el.classList.remove('mg-flash'), 1600); };
   const nextWarn = () => {
     const els = rootRef.current?.querySelectorAll('td.mg-wr'); if (!els?.length) return;
-    wi.current = (wi.current + 1) % els.length; const el = els[wi.current] as HTMLElement;
-    el.scrollIntoView({ block: 'center', inline: 'center' }); el.classList.add('mg-flash'); setTimeout(() => el.classList.remove('mg-flash'), 1600);
+    wi.current = (wi.current + 1) % els.length; const el = els[wi.current] as HTMLElement; flash(el);
+    const r = model.rows.find(x => String(x.p.id) === (el.parentElement as HTMLElement | null)?.dataset.row); const day = model.days[+(el.dataset.i || 0)];
+    const w = r && day ? warns.cells.get(warnKey(r.p.id, day.d)) : '';
+    setAt(r && day ? 'Κελί ' + (wi.current + 1) + ' από ' + els.length + ': ' + shortName(r.p) + ', ' + dow(day.d) + ' ' + dm(day.d) + ', ' + (el.textContent || '') + ': ' + (w ? reasonsOf(w).join(' · ') : '') : null);
   };
-  useEffect(() => { wi.current = -1; }, [ym, unit, showW]);
+  useEffect(() => { wi.current = -1; setAt(null); }, [ym, unit, showW, warns]);
+  // η λίστα του μήνα ανά στρατιώτη: κάθε γραμμή πάει το πλέγμα στο κελί
+  const warnGroups = useMemo(() => {
+    const out: { p: Person; items: (WarnPart & { i: number })[] }[] = [];
+    for (const r of model.rows) {
+      const items: (WarnPart & { i: number })[] = [];
+      r.cells.forEach((c, i) => { const w = c.kind === 'duty' ? warns.cells.get(warnKey(r.p.id, model.days[i].d)) : undefined; if (w) items.push({ i, seat: dow(model.days[i].d) + ' ' + String(model.days[i].n).padStart(2, '0') + ' · ' + c.text, why: reasonsOf(w).join('\n') }); });
+      const ov = warns.over.get(r.p.id); if (ov) items.push({ i: -1, why: ov });
+      if (items.length) out.push({ p: r.p, items });
+    }
+    return out;
+  }, [model, warns]);
+  const pickWarn = (pid: number, i: number) => {
+    const tr = rootRef.current?.querySelector('tr[data-row="' + pid + '"]'); if (!tr) return;
+    const el = (i >= 0 ? tr.querySelector('td[data-i="' + i + '"]') : tr.querySelector('.mg-tail')) as HTMLElement | null; if (el) flash(el);
+  };
   const warnBar = warnList.n > 0 && html`<div className="mg-wbar" role="status"><b>⚠ ${warnList.n} ${warnList.n === 1 ? 'προειδοποίηση' : 'προειδοποιήσεις'} τον μήνα</b>
-    <span className="mg-wbar__ls">${warnList.out.slice(0, 4).map(x => x.name + (x.days.length ? ' ' + (x.days.length > 3 ? x.days.slice(0, 3).join(', ') + '…' : x.days.join(', ')) + '/' + ym.slice(5, 7) : '') + (x.over ? ' (όριο)' : '')).join(' · ')}${warnList.out.length > 4 ? ' · και ' + (warnList.out.length - 4) + ' ακόμα' : ''}</span>
+    ${at ? html`<span className="mg-wbar__ls"><b>${at.slice(0, at.indexOf(':') + 1)}</b>${at.slice(at.indexOf(':') + 1)}</span>` : html`<span className="mg-wbar__ls">${warnList.out.slice(0, 4).map(x => x.name + (x.days.length ? ' ' + (x.days.length > 3 ? x.days.slice(0, 3).join(', ') + '…' : x.days.join(', ')) + '/' + ym.slice(5, 7) : '') + (x.over ? ' (όριο)' : '')).join(' · ')}${warnList.out.length > 4 ? ' · και ' + (warnList.out.length - 4) + ' ακόμα' : ''}</span>`}
     <${Button} variant="outline" size="sm" disabled=${!showW} why=${!showW ? 'Άνοιξε πρώτα το «Δείξε ⚠»' : undefined} onClick=${nextWarn} data-tip="Πάει στο επόμενο κελί με ⚠">Επόμενη ⚠<//>
+    <${Button} size="sm" onClick=${() => setListOpen(true)} data-tip="Όλες οι προειδοποιήσεις του μήνα, ανά στρατιώτη">Λίστα<//>
     <label className="check"><input type="checkbox" className="ui-check" checked=${showW} onChange=${(e: any) => setPref('calWarn', e.target.checked)}/><span>Δείξε ⚠</span></label></div>`;
   return html`<div className="plan" data-month-cal="" ref=${rootRef}>
     <div className="plan__bar">
@@ -189,6 +214,10 @@ export function MonthCalView() {
       ${ask.kind === 'skip' && html`<div className="field" style=${{ marginTop: '10px' }}><label className="field__label" htmlFor="cal-why">Αιτία (προαιρετικά)</label><input id="cal-why" className="ui-input" value=${why} onChange=${(e: any) => setWhy(e.target.value)}/></div>`}<//>`}
     ${fix && html`<${StatusFixDialog} st=${fix} onClose=${() => setFix(null)}/>`}
     ${mvAt && html`<${MoveDialog} p=${mvAt.p} init=${mvAt.init} onClose=${() => setMvAt(null)}/>`}
+    ${listOpen && html`<${Sheet} title=${html`<h2 style=${{ margin: 0, fontSize: '17px' }}>⚠ Προειδοποιήσεις ${monthLabel(ym)} <${Badge} tone="warn">${warnList.n}<//></h2>`} onClose=${() => setListOpen(false)}>
+      ${warnGroups.map(g => html`<section key=${g.p.id} className="wlbox"><h3 style=${{ margin: '12px 0 0', fontSize: '15px' }}><${RkName} p=${g.p} fn=${fullName}/></h3>
+        <${WarnList} items=${g.items} onPick=${(_: WarnPart, k: number) => pickWarn(g.p.id, g.items[k].i)}/></section>`)}
+      ${!warnGroups.length && html`<p className="note">Δεν υπάρχει προειδοποίηση.</p>`}<//>`}
     ${sw.node}${cd.node}
   </div>`;
 }
