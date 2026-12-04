@@ -498,8 +498,9 @@ function applyDueMoves(s: AppState, today: ISODate, pids?: number[]): { state: A
     for (const m of due) {
       p = applyMove(p, m);
       if (m.dir === 'out') {
-        const from = m.on > today ? m.on : today;
-        for (const d of Object.keys(next.guards).filter(d => d >= from)) for (const [k, pid] of Object.entries(next.guards[d] || {})) if (pid === p.id) { next = setGuard(next, d, k, null); gone++; }
+        // με ημερομηνία επιστροφής (Michael, 4/12): μόνο οι μέρες που λείπει· από την επιστροφή και μετά οι υπηρεσίες του μένουν
+        const from = m.on > today ? m.on : today; const last = m.back ? addDays(m.back, -1) : '9999-12-31';
+        for (const d of Object.keys(next.guards).filter(d => d >= from && d <= last)) for (const [k, pid] of Object.entries(next.guards[d] || {})) if (pid === p.id) { next = setGuard(next, d, k, null); gone++; }
       }
       texts.push(shortName(p) + ': ' + (m.dir === 'out' ? 'εκτός δύναμης (' + (moveWhy(m.why, m.where) || 'χωρίς λόγο') + ') από ' + dm(m.on) + heldNote(next, p.id) : 'ξανά σε δύναμη από ' + dm(m.on)));
     }
