@@ -167,11 +167,14 @@ export const fairKey = (s: AppState, x: Pick<Post, 'k' | 'kind'>): string => {
 // A day as a number (for subtractions); without a day: very old.
 const dayNum = (d: ISODate | undefined) => (d ? Date.parse(d) / 864e5 : -1e6);
 
-// The duty days that are «due» (Michael, 1/11): every day from the first duty of the calendar (or the `inOn` of the
-// newcomer, unless he starts from the average: then from the beginning, like his total) up to the day, without the days
-// he could not serve (leave, hospital, ΕΥ, ΣΤΕΠ…; not out/ΔΝ, not a pending penalty), without overlaps.
-// @decision Michael 1/11: the days that are due.
-function availDays(s: AppState, pid: number, from: ISODate, date: ISODate): number {
+/**
+ * The duty days that are «due» (Michael, 1/11): every day from `from` up to the day before `date`, without the days
+ * he could not serve (leave, hospital, ΕΥ, ΣΤΕΠ…; not out/ΔΝ, not a pending penalty), without overlaps.
+ * `fairMap` passes the first duty of the calendar (or the `inOn` of the newcomer, unless he starts from the average).
+ * @decision Michael 1/11: the days that are due.
+ * @see test/rest-balance.test.ts (restBalance: available all of the last 28 days)
+ */
+export function availDays(s: AppState, pid: number, from: ISODate, date: ISODate): number {
   const n = daysBetween(from, date) - 1;
   if (n <= 0) return 0;
   const last = addDays(date, -1);
