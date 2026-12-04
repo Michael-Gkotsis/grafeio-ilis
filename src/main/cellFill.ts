@@ -1,11 +1,13 @@
 // Γέμισμα εντύπου άλλης μονάδας με τον χάρτη του (shared/cellMap.ts): γράφονται ΜΟΝΟ τα κελιά του χάρτη, μέσα από το safeWrite
 // (κελί με τύπο ή μέσα σε ένωση δεν αλλάζει, η μορφή του κελιού μένει, το κείμενο γίνεται κεφαλαία). Τίποτα άλλο στο έντυπο δεν αγγίζεται.
+// Χάρτης με αλλαγές γραμμών (ops): πρώτα αλλάζουν οι γραμμές στο αντίγραφο (cellEdit.ts), μετά γράφονται τα κελιά. Αν μια αλλαγή δεν γίνεται, η εξαγωγή σταματά.
 //   null          = δεν υπάρχει χάρτης για αυτό το αρχείο: γεμίζει ο δρόμος που γέμιζε πάντα
 //   { stop }      = υπάρχει χάρτης αλλά δεν είναι έτοιμος: η εξαγωγή σταματά με αυτό το μήνυμα και δεν γράφει τίποτα
 //   { data, … }   = το αρχείο γεμάτο
 import crypto from 'crypto';
 import { Workbook, colNum } from './xlsx';
 import { safeWrite, type PlannedWrite } from './safeWrite';
+import { applyRowOps, RowOpError } from './cellEdit';
 import { cellMapFor, cellMapsOf, listsOver, mapValues, seatsWithoutCell, type CellMap } from '../shared/cellMap';
 import { phasePosts } from '../shared/cellMapEdit';
 import type { AppState, Phase } from '../shared/domain';
@@ -19,6 +21,7 @@ export interface MapFilled { data: Buffer; warnings: string[]; sheet: string; wr
 // Το γέμισμα με έναν συγκεκριμένο χάρτη (η εξαγωγή και η δοκιμή της οθόνης «Χάρτης…» γράφουν με τον ίδιο κώδικα)
 export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, m: CellMap): Promise<MapFilled> {
   const wb = await Workbook.open(tpl);
+  await applyRowOps(wb, m.sheet, m.ops);
   const plan: PlannedWrite[] = mapValues(s, d, m).map(v => { const x = /^([A-Z]+)(\d+)$/.exec(v.ref)!; return { sheet: v.sheet, r: Number(x[2]) - 1, c: colNum(x[1]) - 1, value: v.value }; });
   // κάθε κελί του χάρτη είναι κελί δεδομένων: ό,τι είχε από την προηγούμενη χρήση (όνομα, αριθμός) αντικαθίσταται
   const rep = await safeWrite(wb, plan, { dataBoxes: plan.map(w => ({ sheet: w.sheet, r1: w.r, c1: w.c, r2: w.r, c2: w.c })) });
@@ -35,6 +38,11 @@ export async function fillByMap(tpl: Buffer, s: AppState, d: ISODate, kind: Cell
   if (!cellMapsOf(s.settings).length) return null;
   const m = cellMapFor(s.settings, kind, tplHash(tpl), phase); if (!m) return null;
   if (!m.done) return { stop: 'Το πρότυπο «' + (m.name || m.sheet) + '» δεν είναι έτοιμο: μένουν κελιά χωρίς απάντηση. Η εφαρμογή δεν έγραψε τίποτα. Τελείωσέ το στις Ρυθμίσεις › Αρχεία Excel.' };
-  const r = await fillWithMap(tpl, s, d, m);
-  return { data: r.data, warnings: r.warnings, sheet: r.sheet };
+  try {
+    const r = await fillWithMap(tpl, s, d, m);
+    return { data: r.data, warnings: r.warnings, sheet: r.sheet };
+  } catch (e) {
+    if (e instanceof RowOpError) return { stop: 'Το πρότυπο «' + (m.name || m.sheet) + '» δεν βγήκε: ' + e.message + ' Η εφαρμογή δεν έγραψε τίποτα. Άνοιξε τον χάρτη στις Ρυθμίσεις › Αρχεία Excel.' };
+    throw e;
+  }
 }
