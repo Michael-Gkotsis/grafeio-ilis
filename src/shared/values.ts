@@ -11,6 +11,7 @@ import { listOf, medNote, MED_LIKE, ownMed, hkRowList, hkColsOf, kolKeysOf, absK
 import { siCombos, siOf } from './si';
 import { outsTables } from './returns';
 import { outsAndStay } from './outsStay';
+import { withAutoOuts } from './autoOut';
 import { AUTO_KEY, AWAY_KEY, dutyPicks, isOut, movesOn, noSeat, outPeople, outReasonOf, weaponInfo, weaponKey, weaponMatch, type WeaponFilter } from './weapons';
 import { hmOf } from './armed';
 import { mins } from './hours';
@@ -85,7 +86,8 @@ export function atText(s: Pick<AppState, 'rules' | 'settings'> & Partial<Pick<Ap
 // ------------------------------------------------------------------ περιβάλλον μέτρησης
 // Ό,τι ακριβό υπολογίζεται (Δύναμη, ΗΚΑΙ, Οπλισμός…) μία φορά για όλες τις γραμμές: memo
 export interface VCtx { s: AppState; d: ISODate; at: number; today: ISODate; memo: Map<string, unknown> }
-export const vctx = (s: AppState, d: ISODate, at: number, today: ISODate = d): VCtx => ({ s, d, at, today, memo: new Map() });
+// Αυτόματοι εξοδούχοι (autoOut.ts): οι αριθμοί Δύναμης και εξοδούχων των εντύπων τους μετρούν όπως η οθόνη (η ΗΚΑΙ στις 08:00 δεν αλλάζει)
+export const vctx = (s: AppState, d: ISODate, at: number, today: ISODate = d): VCtx => ({ s: withAutoOuts(s, d), d, at, today, memo: new Map() });
 const memo = <T,>(c: VCtx, k: string, f: () => T): T => { if (!c.memo.has(k)) c.memo.set(k, f()); return c.memo.get(k) as T; };
 
 type VSet = Set<string>;

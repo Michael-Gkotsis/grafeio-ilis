@@ -26,6 +26,7 @@ import { isAbsence } from '../../shared/overlap';
 import { addDays, daysBetween, dayWord, dayNameIn, dm, dmy, dow, nowHM, parseD, DOW_GEN } from '../../shared/dates';
 import { outCountOn } from '../../shared/weaponView';
 import { returnOf } from '../../shared/returns';
+import { withAutoOuts } from '../../shared/autoOut';
 import { strengthView, type SvCat, type SvGroup } from '../../shared/strengthView';
 import { collator, norm, normGreek, upper } from '../../shared/text';
 import { hkWho, overMax, punBySuggestions, punDays, punLbl, punText, skippedDays } from '../../shared/punish';
@@ -52,15 +53,17 @@ export function TodayScreen() {
   const news = newsSince(audit, boot.seenUntil, boot.sessionStart);
   const pm = personMap(state.people);
   const now = useNowMin();
-  const c = useMemo(() => strengthOf(state, today, strengthAt(state.rules, today, today, now)), [state, today, now]);
+  // αυτόματοι εξοδούχοι (autoOut.ts): μετρούν απόντες από την αρχή εξόδου, όπως ένας αποθηκευμένος εξοδούχος
+  const view = useMemo(() => withAutoOuts(state, today), [state, today]);
+  const c = useMemo(() => strengthOf(view, today, strengthAt(state.rules, today, today, now)), [view, today, now]);
   // Απόντες σήμερα με τον λόγο και ως πότε· η λίστα τελειώνει στους 12, οι υπόλοιποι στη Δύναμη
   const away = useMemo(() => {
     const out: { p: Person; s: Status }[] = [];
     // όπως η ΗΚΑΙ (ως τις 08:00 παρών), και μετά όποιος γύρισε ως τώρα (Michael, 20/10)
     // και ο εξοδούχος/ΔΝ με την ώρα (παρών ως την αρχή εξόδου, απών ως την επιστροφή του), όπως η Δύναμη
-    const at = strengthAt(state.rules, today, today, now); activePeople(state).forEach(p => { const x = statusesAt(state, p.id, today, at).find(q => isAway(q, state.settings.lists)); if (x) out.push({ p, s: x }); });
+    const at = strengthAt(state.rules, today, today, now); activePeople(state).forEach(p => { const x = statusesAt(view, p.id, today, at).find(q => isAway(q, state.settings.lists)); if (x) out.push({ p, s: x }); });
     return out.sort((a, b) => TYPE_KEYS.indexOf(a.s.type) - TYPE_KEYS.indexOf(b.s.type) || a.s.to.localeCompare(b.s.to) || shortName(a.p).localeCompare(shortName(b.p), 'el'));
-  }, [state, today, now]);
+  }, [state, view, today, now]);
   // και όσοι είναι σε υπηρεσία εκτός στρατοπέδου (φυλάκιο): απόντες όπως στην ΗΚΑΙ, ώστε η λίστα να συμφωνεί με το «Απόντες» πάνω
   const nAway = away.length + c.awaySvc.length;
   // έξοδος/ΔΝ: ως πότε λείπει («ως 22:00», «ως Δευ 06:00»), αλλιώς «σήμερα» όταν δεν ξέρουμε πότε γυρνά
@@ -287,7 +290,7 @@ export function StrengthScreen() {
   const now = useNowMin();
   // σήμερα με την ίδια στιγμή που μετρά το «Σήμερα» (όποιος γύρισε ως τώρα είναι παρών), για να βγαίνουν ίδια νούμερα
   const at = strengthAt(state.rules, date, today, now);
-  const v = useMemo(() => strengthView(state, date, at), [state, date, at]);
+  const v = useMemo(() => strengthView(withAutoOuts(state, date), date, at), [state, date, at]);   // με τους αυτόματους εξοδούχους (autoOut.ts)
   const [cat, setCat] = useState<SvCat | ''>((nav.params.svCat || '') as SvCat | '');
   useEffect(() => { if (nav.params.svCat) nav.set({ svCat: undefined }); }, []);
   const [q, setQ] = useState(''); const dq = useDeferredValue(q); const [unit, setUnit] = useState('');

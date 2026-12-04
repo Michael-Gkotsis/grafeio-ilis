@@ -21,6 +21,7 @@ import { doVehMaint, driverText, kmTxt, numTxt, vehName, withKm } from './vehicl
 import { cadreDutiesIn, cleanPerson, dutyCfgOf, serviceOf, syncLinked } from './cadreDuty';
 import { dropPerson, nextPersonId } from './personDelete';
 import { calSeats } from './monthCal';
+import { autoOn, autoOutsOn, canAutoOut, isStay, withStay } from './autoOut';
 import { swapOnce, swapPlan, swapText, type SwapCell } from './swapDuties';
 import { hasTimes, lvStart, mins, normTime, rangeHm, timeNames, timesTxt } from './hours';
 import { fitDeprivations, isDeprivation, punLbl, servedDays } from './punish';
@@ -40,7 +41,8 @@ export type Command =
   // πολλά ιατρικά μαζί για τους ίδιους, με τις ίδιες ημερομηνίες (Michael, 18/10): καθένα σε δική του γραμμή, μία αναίρεση
   | { t: 'declareMany'; cmds: StatusCmd[] }
   // wk: «ΔΝ ΣΚ» το Σάββατο (ΔΝ και εξοδούχος την Κυριακή)· notes: παρατηρήσεις της μέρας («ΔΝ (ΙΑΤΡΟΣ ΣΤΕΠ)»), κενό = σβήνει
-  | { t: 'outs'; date: ISODate; changes: { pid: number; from: TypeKey | null; to: TypeKey | null; wk?: boolean }[]; notes?: { pid: number; note: string }[]; force?: boolean }
+  // auto (Αυτόματοι εξοδούχοι, autoOut.ts): «Μένει» (to null) για όποιον θα έβγαινε αυτόματα και «Έξοδος» (to OUT) για όποιον έμενε· χωρίς auto, όπως πάντα
+  | { t: 'outs'; date: ISODate; changes: { pid: number; from: TypeKey | null; to: TypeKey | null; wk?: boolean }[]; notes?: { pid: number; note: string }[]; force?: boolean; auto?: true }
   | { t: 'endStatus'; id: string }
   | { t: 'saveCadre'; cadre: Omit<Cadre, 'id' | 'active'> & { id?: string; active?: boolean } }
   | { t: 'deleteCadre'; id: string }
@@ -728,7 +730,10 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       const hit = (x: Status) => pids.has(x.pid) && TYPES[x.type].cat === 'out' && x.from <= c.date && c.date <= x.to;
       let statuses = [...s.statuses.filter(x => !hit(x)), ...s.statuses.filter(hit).flatMap(x => splitOut(x, c.date, c.date, ctx.newId))];
       const wk = isSat(c.date) ? c.changes.filter(x => x.wk && x.to === 'DN') : [];
-      const added: Status[] = c.changes.filter(x => x.to).map(x => ({ id: ctx.newId(), pid: x.pid, type: x.to!, from: c.date, to: c.date, ...(wk.includes(x) ? { kind: WK } : {}) }));
+      // αυτόματοι εξοδούχοι: «Έξοδος» σε όποιον είχε «Μένει» και θα έβγαινε μόνος του σβήνει μόνο το «Μένει» (δεν γράφεται κατάσταση)
+      const auto = !!c.auto && autoOn(s);
+      const backAuto = auto ? c.changes.filter(x => x.to === 'OUT' && isStay(s, c.date, x.pid) && !s.statuses.some(y => y.pid === x.pid && hit(y)) && canAutoOut(s, c.date, x.pid)) : [];
+      const added: Status[] = c.changes.filter(x => x.to && !backAuto.includes(x)).map(x => ({ id: ctx.newId(), pid: x.pid, type: x.to!, from: c.date, to: c.date, ...(wk.includes(x) ? { kind: WK } : {}) }));
       // ΔΝ ΣΚ (Michael, 18/10, 24/10): την Κυριακή μπαίνει μόνος του ΔΝ κι εκείνη τη μέρα, εκτός αν έχει ήδη έξοδο/ΔΝ,
       // λείπει, ή κάτι τον κρατά μέσα (υπηρεσία, ποινή…): τότε μένει η ΔΝ του Σαββάτου και γυρίζει Κυριακή πρωί.
       // Αν η άδειά του ξεκινά την Κυριακή, δεν γυρίζει: φεύγει για άδεια.
@@ -751,11 +756,20 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
         for (const n of c.notes) { const v = norm(n.note).trim(); if (v) day[n.pid] = v; else delete day[n.pid]; }
         outNotes = { ...(s.outNotes || {}) }; if (Object.keys(day).length) outNotes[c.date] = day; else delete outNotes[c.date];
       }
+      // «Μένει»: όποιος αφήνεται χωρίς έξοδο και θα έβγαινε μόνος του μπαίνει στο outStay· όποιος παίρνει έξοδο/ΔΝ βγαίνει από αυτό
+      let outStay = s.outStay; const stays: string[] = [];
+      if (auto) {
+        const after = { ...s, statuses: [...statuses, ...added] };
+        const mark = c.changes.filter(x => !x.to && canAutoOut(after, c.date, x.pid)).map(x => x.pid);
+        if (mark.length) { outStay = withStay(outStay, c.date, mark, true); stays.push(...mark.map(pid => shortName(pm.get(pid)!))); }
+        const clear = c.changes.filter(x => x.to && isStay(s, c.date, x.pid)).map(x => x.pid);
+        if (clear.length) outStay = withStay(outStay, c.date, clear, false);
+      }
       // ΔΝ που δεν ξέρουμε πότε γυρνά (η επόμενη μέρα δεν έχει δηλωθεί, χωρίς εκπαίδευση): το λέμε στο Ιστορικό και στην οθόνη
-      const next = { ...s, statuses: [...statuses, ...added], outNotes };
+      const next = { ...s, statuses: [...statuses, ...added], outNotes, ...(outStay !== s.outStay ? { outStay } : {}) };
       const pend = new Map<string, string[]>();
       for (const x of c.changes) { const r = x.to === 'DN' ? returnOf(next, x.pid, c.date) : null; if (r?.pending) pend.set(r.why, [...(pend.get(r.why) || []), shortName(pm.get(x.pid)!)]); }
-      const parts = [c.changes.length && c.changes.length + ' αλλαγές', wk.length && 'ΔΝ ΣΚ ' + wk.length, kept.length && 'γυρίζουν Κυριακή πρωί: ' + kept.join(', '), leaving.length && 'άδεια από Κυριακή: ' + leaving.join(', '), ...[...pend].map(([why, who]) => why + ': ' + who.join(', ')), c.notes?.length && c.notes.length + ' παρατηρήσεις'].filter(Boolean);
+      const parts = [c.changes.length && c.changes.length + ' αλλαγές', stays.length && 'μένουν μέσα: ' + stays.join(', '), wk.length && 'ΔΝ ΣΚ ' + wk.length, kept.length && 'γυρίζουν Κυριακή πρωί: ' + kept.join(', '), leaving.length && 'άδεια από Κυριακή: ' + leaving.join(', '), ...[...pend].map(([why, who]) => why + ': ' + who.join(', ')), c.notes?.length && c.notes.length + ' παρατηρήσεις'].filter(Boolean);
       return { state: next, text: 'Εξοδούχοι ' + dm(c.date) + ': ' + parts.join(' · '), files: ['Εξοδούχοι-Παραμένοντες', HK()] };
     }
     case 'saveCadre': {
@@ -2025,7 +2039,10 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
     }
     case 'setBackFix': {
       const p = pm.get(c.pid); if (!p) throw new Error('Δεν βρέθηκε το άτομο');
-      const o = statusesOn(s.statuses, c.pid, c.day).find(x => TYPES[x.type].cat === 'out'); if (!o) throw new Error(shortName(p) + ' δεν είναι εξοδούχος ή ΔΝ ' + dm(c.day));
+      let o = statusesOn(s.statuses, c.pid, c.day).find(x => TYPES[x.type].cat === 'out'); let base = s;
+      // αυτόματος εξοδούχος (autoOut.ts): πρώτα αποθηκεύεται η έξοδός του, και μετά η διόρθωση (η διόρθωση χρειάζεται αποθηκευμένη έξοδο)
+      if (!o && autoOutsOn(s, c.day).outs.has(c.pid)) { o = { id: ctx.newId(), pid: c.pid, type: 'OUT', from: c.day, to: c.day }; base = { ...s, statuses: [...s.statuses, o] }; }
+      if (!o) throw new Error(shortName(p) + ' δεν είναι εξοδούχος ή ΔΝ ' + dm(c.day));
       const why = String(c.why ?? '').replace(/\s+/g, ' ').trim(); if (!why) throw new Error('Γράψε τον λόγο της διόρθωσης');
       if (!!c.stay === !!c.at) throw new Error('Διάλεξε «δεν γυρνά, συνεχίζει» ή πότε γυρνά');
       let at: BackFix['at'];
@@ -2037,7 +2054,7 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       const fix: BackFix = { id: c.pid + ':' + c.day, pid: c.pid, day: c.day, ...(at ? { at } : { stay: true as const }), why };
       const fixes = s.backFix || []; const old = fixes.find(x => x.id === fix.id);
       if (old && JSON.stringify(old) === JSON.stringify(fix)) return { state: s, text: '', files: [] };
-      return { state: { ...s, backFix: [...fixes.filter(x => x.id !== fix.id), fix] }, text: 'Διόρθωση επιστροφής ' + shortName(p) + ' (' + outLbl(o) + ' ' + dm(c.day) + '): ' + (at ? 'γυρνά ' + DOW_FULL[weekday(at.day)] + ' ' + dm(at.day) + ' ' + at.time : 'δεν γυρνά, συνεχίζει') + ' · λόγος: ' + why, files: ['Εξοδούχοι-Παραμένοντες'] };
+      return { state: { ...base, backFix: [...fixes.filter(x => x.id !== fix.id), fix] }, text: 'Διόρθωση επιστροφής ' + shortName(p) + ' (' + outLbl(o) + ' ' + dm(c.day) + '): ' + (at ? 'γυρνά ' + DOW_FULL[weekday(at.day)] + ' ' + dm(at.day) + ' ' + at.time : 'δεν γυρνά, συνεχίζει') + ' · λόγος: ' + why, files: ['Εξοδούχοι-Παραμένοντες'] };
     }
     case 'delBackFix': {
       const fixes = s.backFix || []; const old = fixes.find(x => x.id === c.id); if (!old) return { state: s, text: '', files: [] };

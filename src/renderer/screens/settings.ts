@@ -71,7 +71,7 @@ function AppearanceCard() {
 }
 
 export function SettingsCard() {
-  const { state, run, boot } = useStore(); const toast = useToast();
+  const { state, run, boot, today } = useStore(); const toast = useToast();
   const fromState = (st = state.settings) => ({ unitKind: unitKindOf(st), unit: [...st.unit] as [string, string, string], unitName: st.unitName, place: st.place, cadre: { ...st.cadre }, head: [st.hkai?.head?.[0] || '', st.hkai?.head?.[1] || ''] });
   const [s, setS] = useState(fromState);
   const dirty = JSON.stringify(s) !== JSON.stringify(fromState());
@@ -90,10 +90,21 @@ export function SettingsCard() {
     if (m === mode) return;
     if (await run({ t: 'setSettings', settings: { mode: m }, text: m === 'unit' ? 'λειτουργία μονάδας' : 'λειτουργία κέντρου εκπαίδευσης' }, false)) toast({ text: m === 'unit' ? 'Λειτουργία μονάδας' : 'Λειτουργία κέντρου εκπαίδευσης' });
   };
+  // Αυτόματοι εξοδούχοι (Michael, 4/12): ισχύει αμέσως· το «Ναι» ξεκινά από σήμερα, το «Όχι» δεν σβήνει τα «Μένει» (autoOut.ts)
+  const autoFrom = isUnit(state.settings) ? state.settings.autoOut?.from : undefined;
+  const setAutoOut = async (v: string, from?: string) => {
+    if (v === 'on' ? from === undefined && !!autoFrom : !autoFrom) return;
+    const on = v === 'on'; const d = from || autoFrom || today;
+    if (await run({ t: 'setSettings', settings: { autoOut: on ? { from: d } : undefined }, text: on ? 'αυτόματοι εξοδούχοι από ' + dmy(d) : 'χωρίς αυτόματους εξοδούχους' }, false)) toast({ text: on ? 'Αυτόματοι εξοδούχοι από ' + dmy(d) : 'Οι εξοδούχοι μπαίνουν πάλι μόνο με το χέρι' });
+  };
   return html`<${Card} title="Μονάδα και έντυπα">
     <div className="field"><span className="field__label">Λειτουργία</span>
       <${Segmented} value=${mode} onChange=${setMode} items=${[{ value: 'centre', label: 'Κέντρο εκπαίδευσης (ΕΣΣΟ)' }, { value: 'unit', label: 'Μονάδα (συνεχής ροή)' }]}/>
       <span className="field__help"><b>Κέντρο:</b> όπως σήμερα, μία ΕΣΣΟ τη φορά και «Νέα ΕΣΣΟ» όταν έρχεται η επόμενη σειρά. <b>Μονάδα:</b> σταθερό Δυναμολόγιο με στρατιώτες από πολλές ΕΣΣΟ, που μπαίνουν και βγαίνουν από τη δύναμη όποτε χρειαστεί (μετάθεση, απόσπαση, απόλυση). Η αλλαγή δεν σβήνει τίποτα· γυρνάς πίσω όποτε θέλεις.</span></div>
+    ${mode === 'unit' && html`<div className="field" id="st-autoout"><span className="field__label">Αυτόματοι εξοδούχοι (μόνο μονάδα)</span>
+      <div className="field-row" style=${{ alignItems: 'center' }}><${Segmented} value=${autoFrom ? 'on' : 'off'} onChange=${setAutoOut} items=${[{ value: 'off', label: 'Όχι' }, { value: 'on', label: 'Ναι' }]}/>
+        ${autoFrom && html`<span>από</span><span style=${{ width: '170px' }}><${DateField} id="st-autoout-from" aria-label="Αυτόματοι εξοδούχοι από" value=${autoFrom} onChange=${(e: any) => { const d = e.target.value; if (d && d !== autoFrom) setAutoOut('on', d); }}/></span>`}</div>
+      <span className="field__help">Όταν συμπληρωθούν οι υπηρεσίες μιας μέρας, όσοι δεν έχουν υπηρεσία ή κατάσταση που τους κρατά μέσα (άδεια, νοσοκομείο, ΣΤΕΠ, ΕΥ, ποινή...) γίνονται εξοδούχοι μόνοι τους: στους Εξοδούχους, στη Δύναμη και στα Excel τους. Όποιον θέλεις τον αλλάζεις σε «Μένει» ή «ΔΝ». Ισχύει από την ημερομηνία που γράφεις· οι παλιότερες μέρες δεν αλλάζουν.</span></div>`}
     <${UnitKindField} value=${s.unitKind} onChange=${setKind}/>
     <div className="field"><span className="field__label">Κεφαλίδα εντύπων (3 γραμμές)</span><div className="field-row">${[0, 1, 2].map(i => html`<input key=${i} className="ui-input" style=${{ flex: 1, minWidth: '160px' }} value=${s.unit[i]} onChange=${(e: any) => { const u = [...s.unit] as [string, string, string]; u[i] = e.target.value; setS({ ...s, unit: u }); }}/>`)}</div></div>
     <${HkHeadFields} value=${s.head} onChange=${(head: string[]) => setS({ ...s, head })} kind=${s.unitKind} inSettings=${true}/>

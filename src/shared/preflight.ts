@@ -11,6 +11,7 @@ import { HK, hkRowLabel } from './unit';
 import { normGreek } from './text';
 import type { ExportKind } from './api';
 
+import { withAutoOuts } from './autoOut';
 export interface Check { level: 'err' | 'warn'; text: string; go?: 'guard' | 'outs' | 'records' | 'settings' | 'people' | 'cadre' }
 
 export function preflight(kind: ExportKind, s: AppState, date: ISODate): Check[] {
@@ -91,6 +92,7 @@ export function hkaiChecks(s: AppState, date: ISODate): Check[] {
 }
 
 export function outsChecks(s: AppState, date: ISODate): Check[] {
+  s = withAutoOuts(s, date);   // Αυτόματοι εξοδούχοι (autoOut.ts): μετρούν ως εξοδούχοι, όπως στο Excel
   const out: Check[] = []; const pm = personMap(s.people);
   const outs = activePeople(s).map(p => ({ p, st: outOn(s, p.id, date) })).filter(x => x.st);
   if (!outs.length) out.push({ level: 'warn', text: 'Κανένας εξοδούχος για ' + dm(date) + ': θα βγουν όλοι παραμένοντες.', go: 'outs' });

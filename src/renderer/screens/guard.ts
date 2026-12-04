@@ -32,6 +32,7 @@ import { statIsUnarmed, statNoDuty } from '../../shared/stat';
 import { dutyAt, isSat, isWk, outLbl } from '../../shared/weekend';
 import { backsAt, dayTimes, theDay, retDay, retWhen, returnsOn, stillOut, type Back } from '../../shared/returns';
 import { awayAtOut, awayIn, awayName, awayNote } from '../../shared/outsStay';
+import { autoDayState, autoOn, autoOutsOn, withAutoOuts } from '../../shared/autoOut';
 import { BackFixDialog, OutsDayBar, WeekTable, weekDraft, weekIssue, WEEK_ORDER, type WeekDraft } from './outsPlan';
 import { live, statusLbl } from '../../shared/ranks';
 import { WhoDoes } from './whodoes';
@@ -653,10 +654,11 @@ const roomsTxt = (rs: number[]) => (rs.length > 2 && rs[rs.length - 1] - rs[0] =
 // προειδοποίηση· στην αποθήκευση ζητείται επιβεβαίωση (Michael, 17/10: ποτέ πλήρες μπλοκάρισμα)
 // sun: ΔΝ ΣΚ και την Κυριακή κάτι τον κρατά (υπηρεσία, ποινή…): γυρίζει Κυριακή πρωί, ή ξεκινά άδεια (leave)· wkNote: «από ΔΝ ΣΚ» την Κυριακή
 // note: παρατήρηση της μέρας, γράφεται σε παρένθεση δίπλα στην κατάσταση («ΔΝ (ΙΑΤΡΟΣ ΣΤΕΠ)», Michael 18/10)
-const OutRow = memo(function OutRow({ p, unit, style, reason, away, awayTxt, value, changed, onSet, onOpen, noDn, sat, sun, wkNote, note, onNote }: P) {
+const OutRow = memo(function OutRow({ p, unit, style, reason, auto, away, awayTxt, value, changed, onSet, onOpen, noDn, sat, sun, wkNote, note, onNote }: P) {
   return html`<div className=${cx('orow', changed && 'is-changed', reason && !away && 'is-blocked')} style=${style}>
     <div><button type="button" className="linkish" onClick=${() => onOpen(p.id)}><b><${RkName} p=${p} fn=${fullName}/></b></button><small>${roomTxt(p)} · ${unit}${p.dn ? ' · δικαίωμα ΔΝ' : ''}${wkNote && ' · από ΔΝ ΣΚ'}${away ? html` · <span className="orow__away" data-tip=${AWAY_TIP}>${awayTxt}</span>` : reason && html` · <span className="orow__warn" data-tip=${reason + '. Σύμφωνα με τους κανόνες δεν βγαίνει έξοδο· αν τον βγάλεις, θα ζητηθεί επιβεβαίωση'}>⚠ ${reason}</span>`}${value === 'DNSK' && sun && html` · <span className="orow__warn" data-tip=${'Κυριακή: ' + sun.why + '. ' + (sun.leave ? 'Την Κυριακή ξεκινά η άδειά του: μένει μόνο η ΔΝ του Σαββάτου' : 'Την Κυριακή δεν μπαίνει ΔΝ: μένει μόνο η ΔΝ του Σαββάτου')}>Κυριακή: ${sun.why}${sun.leave ? '' : ', γυρίζει Κυριακή πρωί'}</span>`}</small></div>
     <input className="ui-input orow__note" aria-label=${'Παρατήρηση ' + rkFull(p)} placeholder="Παρατήρηση" data-tip="Προαιρετική. Γράφεται σε παρένθεση δίπλα στην κατάσταση, π.χ. «ΔΝ (ΙΑΤΡΟΣ ΣΤΕΠ)», και στο Excel" value=${note} onChange=${(e: any) => onNote(p.id, e.target.value)}/>
+    ${auto && value === 'OUT' && html`<${Badge} tone="dn" className="orow__auto" data-tip="Βγαίνει μόνος του: δεν έχει υπηρεσία ούτε κατάσταση που τον κρατά μέσα. Πάτα «Μένει» ή «ΔΝ» για να το αλλάξεις">αυτόματα<//>`}
     <div className="ui-seg ui-seg--sm" role="group" aria-label=${'Έξοδος ' + rkFull(p)}>${(sat ? OUT_OPTS_SAT : OUT_OPTS).map(o => { const warn = o.value && reason ? 'Δεν βγαίνει έξοδο (' + reason + '): θα ζητηθεί επιβεβαίωση' : (o.value === 'DN' || o.value === 'DNSK') && noDn ? 'Δεν έχει δικαίωμα ΔΝ: θα ζητηθεί επιβεβαίωση' : undefined; const aw: Status | null = o.value ? null : away || null; return html`<button key=${o.value} type="button" className=${aw ? 'is-away is-away--' + TYPES[aw.type].tone : warn ? 'is-warn' : undefined} data-tip=${aw ? AWAY_TIP : warn || (o.value === 'DNSK' ? DNSK_TIP : undefined)} aria-pressed=${(value || '') === o.value} onClick=${() => onSet(p.id, o.value || null)}>${aw ? awayName(aw) : o.label}${warn ? ' ⚠' : ''}</button>`; })}</div>
   </div>`;
 });
@@ -666,7 +668,8 @@ const PENDING = 'Να δηλωθεί η επόμενη μέρα';
 // at (Σήμερα, λεπτά): χωρίς όσους γύρισαν ήδη ως τώρα (Michael, 2/11: έδειχνε ΚΑ που είχαν λήξει)
 export function ReturnsList({ date, limit, fixable, at }: { date: string; limit?: number; fixable?: boolean; at?: number }) {
   const { state } = useStore(); const nav = useNav();
-  const list = useMemo(() => backsAt(state, returnsOn(state, date), date, at), [state, date, at]);
+  const view = useMemo(() => withAutoOuts(state, date), [state, date]);   // οι αυτόματοι εξοδούχοι γυρίζουν κι αυτοί (autoOut.ts)
+  const list = useMemo(() => backsAt(view, returnsOn(view, date), date, at), [view, date, at]);
   const [fix, setFix] = useState<Back | null>(null);
   if (!list.length) return html`<div className="empty">Κανείς δεν λείπει.</div>`;
   const shown = limit ? list.slice(0, limit) : list;
@@ -693,7 +696,10 @@ export function OutsScreen() {
   const rooms = outRoomsOn(state.rules, date);
   const people = activePeople(state);
   const sat = isSat(date);
-  const saved = useMemo(() => { const m: Record<number, OutVal> = {}; state.statuses.forEach(s => { if (TYPES[s.type].cat === 'out' && s.from <= date && date <= s.to) m[s.pid] = sat && s.type === 'DN' && isWk(s) ? 'DNSK' : s.type; }); return m; }, [state.statuses, date]);
+  // Αυτόματοι εξοδούχοι (autoOut.ts): εικονικές εξόδους μόνο για ανάγνωση· οι εντολές τρέχουν πάντα στην πραγματική κατάσταση (state)
+  const view = useMemo(() => withAutoOuts(state, date), [state, date]);
+  const autoDay = autoDayState(state, date); const autoIds = useMemo(() => autoOutsOn(state, date).outs, [state, date]);
+  const saved = useMemo(() => { const m: Record<number, OutVal> = {}; view.statuses.forEach(s => { if (TYPES[s.type].cat === 'out' && s.from <= date && date <= s.to) m[s.pid] = sat && s.type === 'DN' && isWk(s) ? 'DNSK' : s.type; }); return m; }, [view, date]);
   // την Κυριακή: όσοι μπήκαν μόνοι τους από τη ΔΝ ΣΚ του Σαββάτου
   const wkSun = useMemo(() => new Set(sat ? [] : state.statuses.filter(s => isWk(s) && s.from <= date && date <= s.to).map(s => s.pid)), [state.statuses, date, sat]);
   const savedNotes = state.outNotes?.[date] || NO_NOTES;
@@ -739,11 +745,12 @@ export function OutsScreen() {
     const d = dutyAt(state, sunday, pid); const why = d ? d.label + (d.time ? ' από ' + d.time : '') : outBlock(state, sunday, pid);
     return why ? { why, leave: false } : null;
   }, [state, sat, sunday]);
-  const backs = useMemo(() => returnsOn(state, date), [state, date]);
+  const backs = useMemo(() => returnsOn(view, date), [view, date]);
   const backEarly = backs.some(b => b.r.duty), backN = backs.length;
   // ΔΝ που δεν ξέρουμε πότε γυρνούν: η επόμενη μέρα δεν έχει δηλωθεί (και δεν έχει εκπαίδευση)
   const pendDays = useMemo(() => { const m = new Map<string, string[]>(); backs.forEach(b => { if (b.r.pending) m.set(b.r.day, [...(m.get(b.r.day) || []), shortName(b.p)]); }); return [...m]; }, [backs]);
   const cnt = (t: string) => Object.keys(draft).filter(k => (draft as P)[k] === t).length;
+  const autoN = Object.keys(draft).filter(k => (draft as P)[k] === 'OUT' && autoIds.has(+k)).length;
   // οι σε άδεια δεν είναι «λόγω κανόνων» (blockedN)· στο «Δεν μπορούν» μένουν μαζί με τους άλλους (cantN)
   const blockedN = people.filter(p => reasons[p.id] && !aways.has(p.id)).length;
   const cantN = people.filter(p => reasons[p.id] || aways.has(p.id)).length;
@@ -760,7 +767,7 @@ export function OutsScreen() {
   };
   const allCan = () => setDraft(d => { const n = { ...d }; people.forEach(p => { if (!reasons[p.id] && !aways.has(p.id) && !n[p.id] && (room == null || p.room === room)) n[p.id] = 'OUT'; }); return n; });
   const height = useViewportHeight(mobile ? 380 : 330);
-  const c0 = strengthOf(state, date, mins(dayTimes(state, date).out));   // «Παρόντες απόψε»: από την αρχή εξόδου της μέρας
+  const c0 = strengthOf(view, date, mins(dayTimes(state, date).out));   // «Παρόντες απόψε»: από την αρχή εξόδου της μέρας
   const awayDelta = diffs.reduce((a, c) => a + (c.to ? 1 : 0) - (c.from ? 1 : 0), 0);
   // όσοι βγαίνουν παρά τους κανόνες ή με ΔΝ χωρίς δικαίωμα: φαίνονται στο «Τι θα αλλάξει» και η αποθήκευση τους επιβεβαιώνει
   const pmO = useMemo(() => personMap(state.people), [state.people]);
@@ -768,7 +775,7 @@ export function OutsScreen() {
   // ΔΝ ΣΚ που γυρίζουν Κυριακή πρωί (υπηρεσία ή κάτι άλλο την Κυριακή)
   const sunBack = diffs.filter(c => c.to === 'DNSK').map(c => ({ pid: c.pid, ...sunWhy(c.pid)! })).filter(x => x.why);
   const sunBackOnly = sunBack.filter(x => !x.leave), sunLeave = sunBack.filter(x => x.leave);
-  const save = async () => { if (await run({ t: 'outs', date, changes, notes: noteChanges.length ? noteChanges : undefined, force: warns.length > 0 || undefined }, false)) { setConfirm(false); toast({ text: 'Αποθηκεύτηκαν οι εξοδούχοι ' + dm(date) + ' (' + nChanges + ' αλλαγές)' + (sunBackOnly.length ? '. Γυρίζουν Κυριακή πρωί: ' + sunBackOnly.map(x => shortName(pmO.get(x.pid)!)).join(', ') : '') + (sunLeave.length ? '. Άδεια από Κυριακή: ' + sunLeave.map(x => shortName(pmO.get(x.pid)!)).join(', ') : ''), actions: [undoMark()] }); } };
+  const save = async () => { if (await run({ t: 'outs', date, changes, notes: noteChanges.length ? noteChanges : undefined, force: warns.length > 0 || undefined, ...(autoOn(state) ? { auto: true as const } : {}) }, false)) { setConfirm(false); toast({ text: 'Αποθηκεύτηκαν οι εξοδούχοι ' + dm(date) + ' (' + nChanges + ' αλλαγές)' + (sunBackOnly.length ? '. Γυρίζουν Κυριακή πρωί: ' + sunBackOnly.map(x => shortName(pmO.get(x.pid)!)).join(', ') : '') + (sunLeave.length ? '. Άδεια από Κυριακή: ' + sunLeave.map(x => shortName(pmO.get(x.pid)!)).join(', ') : ''), actions: [undoMark()] }); } };
   const rh = useRowH(mobile ? 136 : 52, mobile ? 136 : 44);
   // Βραδινή εκπαίδευση (Michael, 13/10): η μέρα δεν μετρά στη στέρηση εξόδου κανενός· η λήξη τους μετακινείται μόνη της
   const night = !!state.nightTraining?.[date];
@@ -784,15 +791,17 @@ export function OutsScreen() {
     <${PageHeader} title=${'Εξοδούχοι ' + DOW_GEN[parseD(date).getDay()] + ' ' + dmy(date)} sub="Διάλεξε ποιοι βγαίνουν και ποιοι με ΔΝ· όσοι έχουν ⚠ βγαίνουν μόνο με επιβεβαίωση."><div className="page-head__acts"><${DateBar} value=${date} onChange=${(d: string) => nav.set({ outDate: d })} days=${outDays}/><label className="strict-sw" data-tip=${NIGHT_TIP} data-tip-side="bottom"><input type="checkbox" className="ui-check" checked=${night} onChange=${(e: any) => setNight(e.target.checked)}/>Βραδινή εκπαίδευση</label></div><//>
     <${OutsDayBar} date=${date}/>
     ${pendDays.map(([d, who]) => html`<${Alert} key=${d} tone="warn"><span><b>Δεν έχει δηλωθεί ${theDay(d)}</b> και δεν έχει εκπαίδευση το πρωί, οπότε δεν ξέρουμε πότε γυρνούν (${who.join(', ')}). Δήλωσε τους εξοδούχους εκείνης της μέρας ή άλλαξε το «Αύριο εκπαίδευση». <${Button} size="sm" variant="secondary" onClick=${() => nav.set({ outDate: d })}>Άνοιγμα ${dayNameIn(d, today)}<//></span><//>`)}
+    ${autoDay === 'empty' ? html`<${Alert} tone="warn"><span><b>${dow(date)} ${dm(date)}: δεν έχουν μπει ακόμα υπηρεσίες.</b> Οι αυτόματοι εξοδούχοι μπαίνουν μόλις συμπληρωθούν οι υπηρεσίες της μέρας. Ό,τι ορίσεις εδώ με το χέρι μένει. <${Button} size="sm" variant="secondary" onClick=${() => nav.go('guard', { guardDate: date })}>Άνοιγμα Υπηρεσιών ${dm(date)}<//></span><//>` : null}
+    ${autoDay === 'on' || autoDay === 'night' ? html`<${Alert} tone="info"><span><b>Αυτόματοι εξοδούχοι.</b> ${autoDay === 'night' ? 'Βραδινή εκπαίδευση: κανείς δεν βγαίνει μόνος του απόψε.' : 'Όσοι δεν έχουν υπηρεσία ή κατάσταση που τους κρατά μέσα είναι ήδη εξοδούχοι («αυτόματα»). Άλλαξε όποιον θέλεις σε «Μένει» ή «ΔΝ». Το Excel γράφει ό,τι βλέπεις εδώ.'} <${Button} size="sm" variant="ghost" onClick=${() => nav.go('templates', { tab: 'settings' })}>Ρυθμίσεις →<//></span><//>` : null}
     ${rooms ? html`<${Alert} tone="info"><span>${parseD(date).getDay() === 6 ? 'Σάββατο' : 'Κυριακή'}: βγαίνουν οι <b>θάλαμοι ${roomsTxt(rooms)}</b>, μένουν οι υπόλοιποι (Κ-16). <${Button} size="sm" variant="secondary" onClick=${byRooms}>Πρότεινε θαλάμους ${roomsTxt(rooms)}<//></span><//>` : null}
     <details className="note backs-box"><summary>Ποιοι γυρίζουν και πότε <span className="cnt">${backN}</span>${backEarly ? html` <${Badge} tone="bad">κάποιοι για υπηρεσία<//>` : null}${pendDays.length ? html` <${Badge} tone="warn">να δηλωθεί η επόμενη μέρα<//>` : null}<button type="button" className="linkish backs-box__all" onClick=${(e: any) => { e.preventDefault(); nav.go('strength', { strengthDate: date }); }} data-tip="Όλοι με το πότε γυρνούν: παρόντες, κωλυόμενοι, απόντες">Όλοι στη Δύναμη →</button></summary><${ReturnsList} date=${date} fixable=${true}/></details>
-    <div className="bulkbar outbar"><span>Έξοδος <b>${cnt('OUT')}</b> · ΔΝ <b>${cnt('DN')}</b>${sat ? html` · ΔΝ ΣΚ <b>${cnt('DNSK')}</b>` : null} · Παραμένοντες <b>${stayN}</b> <span className="muted">(${blockedN} λόγω κανόνων)</span>${awayN ? html` · Σε άδεια <b>${awayN}</b>` : null}</span>
-      ${nChanges ? html`<${Button} size="sm" variant="ghost" onClick=${() => { setDraft(saved); setNotes(savedNotes); }}>Ακύρωση<//><${Button} size="sm" onClick=${() => setConfirm(true)}>Αποθήκευση (${nChanges})<//>` : html`<${Button} size="sm" variant="secondary" onClick=${allCan} data-tip="Βάζει «Έξοδος» σε όλους όσοι επιτρέπεται και δεν έχουν ήδη επιλογή">${room == null ? 'Όλοι όσοι μπορούν: έξοδος' : 'Θάλαμος ' + room + ': όσοι μπορούν έξοδος'}<//>`}
+    <div className="bulkbar outbar"><span>Έξοδος <b>${cnt('OUT')}</b>${autoN ? html` <span className="muted">(${autoN} αυτόματα)</span>` : null} · ΔΝ <b>${cnt('DN')}</b>${sat ? html` · ΔΝ ΣΚ <b>${cnt('DNSK')}</b>` : null} · Παραμένοντες <b>${stayN}</b> <span className="muted">(${blockedN} λόγω κανόνων)</span>${awayN ? html` · Σε άδεια <b>${awayN}</b>` : null}</span>
+      ${nChanges ? html`<${Button} size="sm" variant="ghost" onClick=${() => { setDraft(saved); setNotes(savedNotes); }}>Ακύρωση<//><${Button} size="sm" onClick=${() => setConfirm(true)}>Αποθήκευση (${nChanges})<//>` : autoDay === 'on' ? null : html`<${Button} size="sm" variant="secondary" onClick=${allCan} data-tip="Βάζει «Έξοδος» σε όλους όσοι επιτρέπεται και δεν έχουν ήδη επιλογή">${room == null ? 'Όλοι όσοι μπορούν: έξοδος' : 'Θάλαμος ' + room + ': όσοι μπορούν έξοδος'}<//>`}
       <span className="outbar__xl"><${OutsFmtSelect}/>${nChanges > 0 ? html`<span className="note">Αποθήκευσε πρώτα για Excel.</span>` : html`<${ExportButton} kind="outs" date=${date} label=${isOutsAll(state.settings) ? 'η δύναμη (όλη)' : 'οι εξοδούχοι και παραμένοντες'} variant="outline" size="sm"/>`}</span></div>
     <div className="toolbar"><${Strip} className="chips chips--wrap" role="group" aria-label="Θάλαμος"><button type="button" className="ui-chip" aria-pressed=${room == null} onClick=${() => setRoom(null)}>Όλοι οι θάλαμοι</button>${roomList.map(r => { const n = people.filter(p => p.room === r); const out = n.filter(p => draft[p.id]).length; return html`<button key=${r} type="button" className="ui-chip" aria-pressed=${room === r} onClick=${() => setRoom(room === r ? null : r)} data-tip=${out + ' από ' + n.length + ' βγαίνουν'}>Θ${r}<span className="cnt">${out}/${n.length}</span></button>`; })}<//>
       <${Segmented} small=${true} value=${sort} onChange=${setSort} items=${[{ value: 'room', label: 'Ανά θάλαμο' }, { value: 'name', label: 'Αλφαβητικά' }]}/></div>
     <div className="toolbar outs__find"><input type="search" className="ui-input" aria-label="Αναζήτηση" placeholder="Επώνυμο ή όνομα (χωρίς τόνους) · Ctrl+F" value=${q} onChange=${(e: any) => setQ(e.target.value)}/><${Strip} className="chips chips--wrap" role="group" aria-label="Φίλτρα">${[['all', 'Όλοι', people.length], ['can', 'Μπορούν να βγουν', people.length - cantN], ['cant', 'Δεν μπορούν', cantN], ['sel', 'Επιλεγμένοι', cnt('OUT') + cnt('DN') + cnt('DNSK')]].map(([k, l, n]) => html`<button key=${k} type="button" className="ui-chip" aria-pressed=${filter === k} onClick=${() => setFilter(k as string)}>${l}<span className="cnt">${n}</span></button>`)}<//><${ActiveFilter} parts=${[room != null && 'Θάλαμος ' + room, filter !== 'all' && ({ can: 'Μπορούν να βγουν', cant: 'Δεν μπορούν', sel: 'Επιλεγμένοι' } as P)[filter], dq && '«' + dq + '»']} onClear=${() => { setFilter('all'); setQ(''); setRoom(null); }}/><span className="toolbar__count">${rows.length} άτομα</span></div>
-    <div className="ui-card" style=${{ overflow: 'hidden' }}>${rows.length ? html`<${VirtualList} items=${rows} resetKey=${filter + '|' + dq + '|' + date + '|' + room + '|' + sort} rowHeight=${rh} height=${height} renderRow=${(p: Person, _i: number, style: P) => html`<${OutRow} key=${p.id} p=${p} unit=${unitOf(p, state.settings)} style=${style} reason=${reasons[p.id]} away=${aways.get(p.id)?.st} awayTxt=${aways.get(p.id)?.note} value=${draft[p.id]} changed=${(saved[p.id] || null) !== (draft[p.id] || null)} onSet=${set} onOpen=${open} noDn=${dnSet && !p.dn} sat=${sat} sun=${draft[p.id] === 'DNSK' ? sunWhy(p.id) : null} wkNote=${wkSun.has(p.id)} note=${notes[p.id] || ''} onNote=${setNote}/>`}/>` : html`<div className="empty">Κανείς σε αυτό το φίλτρο.</div>`}</div>
+    <div className="ui-card" style=${{ overflow: 'hidden' }}>${rows.length ? html`<${VirtualList} items=${rows} resetKey=${filter + '|' + dq + '|' + date + '|' + room + '|' + sort} rowHeight=${rh} height=${height} renderRow=${(p: Person, _i: number, style: P) => html`<${OutRow} key=${p.id} p=${p} unit=${unitOf(p, state.settings)} style=${style} reason=${reasons[p.id]} away=${aways.get(p.id)?.st} awayTxt=${aways.get(p.id)?.note} auto=${autoIds.has(p.id)} value=${draft[p.id]} changed=${(saved[p.id] || null) !== (draft[p.id] || null)} onSet=${set} onOpen=${open} noDn=${dnSet && !p.dn} sat=${sat} sun=${draft[p.id] === 'DNSK' ? sunWhy(p.id) : null} wkNote=${wkSun.has(p.id)} note=${notes[p.id] || ''} onNote=${setNote}/>`}/>` : html`<div className="empty">Κανείς σε αυτό το φίλτρο.</div>`}</div>
     <p className="note" style=${{ margin: '8px 0 0' }}><${TemplateNote} ids=${['outs']}/></p>
     ${confirm && html`<${Dialog} title="Τι θα αλλάξει" description=${'Εξοδούχοι ' + dayWord(date, today) + ' ' + dm(date)} onClose=${() => setConfirm(false)} footer=${html`<${Button} variant="outline" onClick=${() => setConfirm(false)}>Πίσω<//><${Button} onClick=${save}>${warns.length ? 'Αποθήκευση παρά τους κανόνες' : 'Αποθήκευση'}<//>`}>
       ${warns.length > 0 && html`<${Alert} tone="warn"><span><b>Παρά τους κανόνες:</b>${warns.map(w => html`<span key=${w.pid}><br/>${rkShort(pmO.get(w.pid)!)}: ${w.why}</span>`)}<br/>Με την αποθήκευση το επιβεβαιώνεις.</span><//>`}
