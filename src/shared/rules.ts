@@ -1376,6 +1376,7 @@ function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null, 
     if (!mine.has(x.k)) continue;
     if (strictOnly(s, date, pid, x)) warn.push(x.label + ': μπήκε ένοπλος, κανένας άοπλος ελεύθερος');
     const lr = lastResort(live(s), date, pid, x, s.settings.lists) || statusWarn(s, date, pid) || secondDuty(fin, date, pid, x.k); if (lr) warn.push(shortName(pm.get(pid)!) + ' (' + x.label + '): ' + lr);
+    const so = stayOnward(fin, date, g, pid, x.k); if (so) warn.push(shortName(pm.get(pid)!) + ' (' + x.label + '): είναι στην ομάδα «Ίδια άτομα» ' + (so.code || so.label) + ' και αύριο (δεν υπήρχε άλλος)');
     // «Ίδια άτομα»: μπήκε κάποιος που δεν μένει όλη την περίοδο (δεν υπήρχε άλλος ελεύθερος): ⚠ και αντικαταστάτης μόνο τις μέρες που λείπει
     if (x.stay && stayPos(x.stay, date)?.n === 1) {
       const f = stayFree(fin, x, date, pid);
@@ -1453,8 +1454,19 @@ function fillOverLimit(s: AppState, date: ISODate, g: Record<string, number>, mi
 // Δεύτερη υπηρεσία (μονάδα): κάθε κενή θέση παίρνει όποιον έχει ήδη υπηρεσία σήμερα, είναι πρώτος στη σειρά δικαιοσύνης (όποιος έχει λιγότερες
 // σήμερα πρώτος) και περνά όλους τους κανόνες (ώρες χωρίς επικάλυψη και με κενό, ανάπαυση, καταστάσεις, χωρίς «μόνο αν δεν υπάρχει άλλος»).
 // Μετρά κανονικά στη δικαιοσύνη (dutyStats μετρά κάθε θέση). Πόσες θέσεις γέμισαν.
+// «Ίδια άτομα» (έλεγχος δικαιοσύνης 4/12): η θέση ομάδας που κρατά ο pid τη μέρα (εκτός από την k) και συνεχίζει την επόμενη μέρα· null = καμία
+function stayOnward(s: AppState, date: ISODate, g: Record<string, number>, pid: number, k: string): Post | null {
+  for (const kk in g) {
+    if (kk === k || g[kk] !== pid) continue;
+    const p = postBy(s, kk); const ps = p?.stay ? stayPos(p.stay, date) : null;
+    if (p && ps && ps.n < ps.days) return p;
+  }
+  return null;
+}
 function secondPass(s: AppState, date: ISODate, g: Record<string, number>, mine: Set<string>, posts: Post[], people: Person[], fair: Map<number, Fair & { pid: number }>, idx: Map<number, Set<ISODate>>, fixed: Set<number>, strict: boolean, mark: (id: number) => void): number {
   let added = 0;
+  // όποιος είναι σε ομάδα «Ίδια άτομα» που συνεχίζει αύριο παίρνει 2η υπηρεσία μόνο αν δεν υπάρχει άλλος (αλλιώς δεν έχει ανάπαυση πριν από τη 2η μέρα)
+  const onward = (pid: number, k: string) => (stayOnward(s, date, g, pid, k) ? 1 : 0);
   for (const x of posts) {
     if (g[x.k]) continue;
     const today = new Map<number, number>(); for (const k in g) today.set(g[k], (today.get(g[k]) || 0) + 1);
@@ -1462,7 +1474,7 @@ function secondPass(s: AppState, date: ISODate, g: Record<string, number>, mine:
     const cmp = fairCompare(isHol(s.settings, date), fairKey(s, x), date);
     const c = people.filter(p => today.has(p.id) && !fixed.has(p.id) && !(x.kind === 'ly' && p.post) && !(strict && skBar(x) && isUnarmed(s, date, p.id)))
       .filter(p => !guardUnavailable(w, date, p.id, x.k, idx) && !lastResort(live(s), date, p.id, x, s.settings.lists) && !statusWarn(s, date, p.id) && !strictOnly(s, date, p.id, x))
-      .sort((a, b) => today.get(a.id)! - today.get(b.id)! || cmp(fair.get(a.id)!, fair.get(b.id)!))[0];
+      .sort((a, b) => onward(a.id, x.k) - onward(b.id, x.k) || today.get(a.id)! - today.get(b.id)! || cmp(fair.get(a.id)!, fair.get(b.id)!))[0];
     if (!c) continue;
     g[x.k] = c.id; mine.add(x.k); mark(c.id); added++;
   }
