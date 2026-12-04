@@ -78,17 +78,26 @@ function headersOf(ws: Sheet, rows: XlValue[][], head: number, data: number, kin
 }
 // Πόσες έτοιμες κενές γραμμές έχει το πρότυπο κάτω από τις επικεφαλίδες (τουλάχιστον 1: η γραμμή-πρότυπο). Έτοιμη
 // γραμμή μπορεί να έχει ήδη τον αύξοντα αριθμό της στη στήλη Α/Α (aa: 2, 3, 4…, όπως τα αριθμούν πολλοί στο Excel)
+// Αρχείο με παλιά λίστα (Michael, 4/12): αν η πρώτη γραμμή έχει ήδη στοιχεία (όχι ετικέτες {…}), οι γραμμές από κάτω
+// με στοιχεία στις ίδιες στήλες (τουλάχιστον 2, ή όσες έχει η πρώτη) είναι η παλιά λίστα, όποια μορφή κι αν έχουν (π.χ. χρώμα ανά γραμμή):
+// μετρούν κι αυτές ως έτοιμες, ώστε να γραφτούν από πάνω ή να αδειάσουν (να μη μένουν κάτω από τη νέα). Σταματά σε γραμμή με τύπο (π.χ. ΣΥΝΟΛΟ).
 function preparedRows(ws: Sheet, data: number, cols: number[], aa?: number): number {
   if (!cols.length) return 1;
   const s0 = ws.style(colName(cols[0]) + data);
+  const plain = (ref: string) => { const x = ws.raw(ref); if (!x || x.inner.includes('<f') || !/<v>|<is>/.test(x.inner)) return false; const v = String(ws.get(ref) ?? '').trim(); return !!v && !/^\{[^{}]+\}$/.test(v); };
+  const full = cols.filter(c => c !== aa && plain(colName(c) + data)); const old = full.length > 0;
   let k = 1;
   for (let r = data + 1; r < data + 500; r++) {
     const ref0 = colName(cols[0]) + r;
     if (!ws.raw(ref0) && ws.style(ref0) == null) break;   // η γραμμή δεν υπάρχει
     // γραμμή-δείγμα του προτύπου (με αριθμό Α/Α στη σειρά και ό,τι άλλο): μετρά ως έτοιμη γραμμή, και αδειάζει αν δεν χρειαστεί (fillSheet)
     const seq = aa != null && Number(String(ws.get(colName(aa) + r) ?? '').trim()) === k + 1;
+    if (old) {
+      if (cols.some(c => ws.hasFormula(colName(c) + r))) break;
+      if (full.filter(c => plain(colName(c) + r)).length >= Math.min(2, full.length)) { k++; continue; }
+    }
     if (!seq && ws.style(ref0) !== s0) break;
-    if (!seq && cols.some(c => { const x = ws.raw(colName(c) + r); if (!x || x.inner.includes('<f') || !/<v>|<is>/.test(x.inner)) return false; return !(c === aa && Number((ws.get(colName(c) + r) || '').trim()) === k + 1); })) break;
+    if (!seq && !old && cols.some(c => { const x = ws.raw(colName(c) + r); if (!x || x.inner.includes('<f') || !/<v>|<is>/.test(x.inner)) return false; return !(c === aa && Number((ws.get(colName(c) + r) || '').trim()) === k + 1); })) break;
     k++;
   }
   return k;
