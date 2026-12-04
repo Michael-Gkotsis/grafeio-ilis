@@ -69,7 +69,7 @@ export function MonthFillDialog({ onClose, onDone }: { onClose: () => void; onDo
     <${Alert} tone="warn"><span><b>Βάλε πρώτα ό,τι ξέρεις:</b> άδειες, εξόδους, εξαιρέσεις. Άδεια ή έξοδος που μπαίνει μετά βγάζει τον στρατιώτη από την υπηρεσία της μέρας και η θέση μένει κενή.</span><//><//>`;
 
   const n = done.reduce((a, x) => a + x.n, 0); const emp = done.filter(x => x.empty); const wl = done.flatMap(x => x.warn.map(w => dm(x.date) + ' ' + w));
-  const labels = useMemo(() => labelMap(postsOf(state.settings)), [state.settings]); const emptyN = emp.reduce((a, x) => a + x.empty, 0);
+  const labels = labelMap(postsOf(state.settings)); const emptyN = emp.reduce((a, x) => a + x.empty, 0);
   const run_ = phase === 'run'; const last = done[done.length - 1];
   const pct = total ? Math.round(done.length / total * 100) : 0;
   const rows = html`<ul className="mflist">${[...done].reverse().slice(0, run_ ? 4 : 400).map(x => html`<li key=${x.date}><span aria-hidden="true">✓</span> ${dow(x.date)} ${dm(x.date)}: ${plural(x.n, 'θέση', 'θέσεις')}${x.empty ? ', ' + plural(x.empty, 'κενή', 'κενές') + ' (κανείς δεν επιτρέπεται)' : ''}</li>`)}</ul>`;

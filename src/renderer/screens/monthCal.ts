@@ -167,7 +167,7 @@ export function MonthCalView() {
     wi.current = (wi.current + 1) % els.length; const el = els[wi.current] as HTMLElement; flash(el);
     const r = model.rows.find(x => String(x.p.id) === (el.parentElement as HTMLElement | null)?.dataset.row); const day = model.days[+(el.dataset.i || 0)];
     const w = r && day ? warns.cells.get(warnKey(r.p.id, day.d)) : '';
-    setAt(r && day ? (wi.current + 1) + ' από ' + els.length + ': ' + shortName(r.p) + ', ' + dow(day.d) + ' ' + dm(day.d) + ', ' + (el.textContent || '') + ': ' + (w ? reasonsOf(w).join(' · ') : '') : null);
+    setAt(r && day ? 'Κελί ' + (wi.current + 1) + ' από ' + els.length + ': ' + shortName(r.p) + ', ' + dow(day.d) + ' ' + dm(day.d) + ', ' + (el.textContent || '') + ': ' + (w ? reasonsOf(w).join(' · ') : '') : null);
   };
   useEffect(() => { wi.current = -1; setAt(null); }, [ym, unit, showW, warns]);
   // η λίστα του μήνα ανά στρατιώτη: κάθε γραμμή πάει το πλέγμα στο κελί

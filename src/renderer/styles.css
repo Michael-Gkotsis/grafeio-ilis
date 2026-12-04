@@ -2143,7 +2143,7 @@ thead .mg-tail--n{font-size:11px}
 .bfsec__b>.field{margin-bottom:12px}
 
 /* «Χωρίς άλλη επιλογή» (4/12): λίστα προειδοποιήσεων, γραμμή θέσης με λόγο κάτω από το όνομα, αποτέλεσμα συμπλήρωσης μήνα */
-ul.wl{list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--border);border-radius:8px;background:var(--warn-bg);max-height:330px;overflow:auto}
+ul.wl{flex:none;list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--border);border-radius:8px;background:var(--warn-bg);max-height:330px;overflow:auto}
 ul.wl li{border-top:1px solid var(--border);font-size:13.5px}
 ul.wl li:first-child{border-top:0}
 .wl__row{display:grid;grid-template-columns:minmax(34px,max-content) minmax(0,1fr);gap:0 8px;padding:6px 10px;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit}
