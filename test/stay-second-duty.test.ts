@@ -11,13 +11,14 @@ let n = 0;
 const run = (s: AppState, c: Command) => apply(s, c, { today: T, newId: () => 'q' + ++n }).state;
 const person = (i: number): Person => ({ id: i, rank: 'ΣΤΡ', spec: 'ΠΖ', last: 'ΔΟΚΙΜΙΟΣ ' + i, first: 'Α', father: 'Π', asm: String(i), phone: '', room: 1, si: 'Ι1', post: null, role: null, essos: '', attached: false, active: true, notes: '' });
 // Λ/Υ-Δ/Υ μόνιμοι (4, 5), «ΘΑΛ» με ίδια άτομα 3 μέρες, άλλες υπηρεσίες όπως δίνονται· ο 3 σε άδεια την 1η μέρα
-function unit(start: string, others: { name: string; hrs: string }[]): { s: AppState; th: string } {
+function unit(start: string, others: { name: string; hrs: string }[], thLast = false): { s: AppState; th: string } {
   let s: AppState = { ...emptyState(), people: [1, 2, 3, 4, 5].map(person) };
   s = { ...s, rules: { ...s.rules, restDays: 1 }, settings: { ...s.settings, phase: 'spen' } };
   s = run(s, { t: 'setSettings', settings: { mode: 'unit' }, text: 'μονάδα' });
   for (const b of blocksOf(s.settings, 'spen')) if (b.kind !== 'ly') s = run(s, { t: 'setBlock', phase: 'spen', id: b.id, patch: { hidden: true } });
-  s = run(s, { t: 'addBlock', phase: 'spen', name: 'ΘΑΛ', kind: 'other', armed: false, n: 1, per: 1, hrs: '08:00 → 12:00' });
+  if (!thLast) s = run(s, { t: 'addBlock', phase: 'spen', name: 'ΘΑΛ', kind: 'other', armed: false, n: 1, per: 1, hrs: '08:00 → 12:00' });
   for (const o of others) s = run(s, { t: 'addBlock', phase: 'spen', name: o.name, kind: 'other', armed: false, n: 1, per: 1, hrs: o.hrs });
+  if (thLast) s = run(s, { t: 'addBlock', phase: 'spen', name: 'ΘΑΛ', kind: 'other', armed: false, n: 1, per: 1, hrs: '08:00 → 12:00' });
   const th = blocksOf(s.settings, 'spen').find(b => b.name === 'ΘΑΛ')!.id;
   s = run(s, { t: 'editBlock', phase: 'spen', id: th, name: '', hrs: {}, stay: { days: 3, from: start } });
   s = { ...s, settings: { ...s.settings, fixed: { ly: 4, dy: 5 } } };
@@ -46,6 +47,14 @@ describe('«Ίδια άτομα»: 2η υπηρεσία την 1η μέρα', ()
     const r = fillDay(s, T); const h = holders({ ...s, guards: r.guards }, T, th);
     expect(h.rest.includes(h.team)).toBe(true);
     expect(r.warn.join(' | ')).toMatch(/\(ΠΥΛΗ Β\): είναι στην ομάδα «Ίδια άτομα» .+ και αύριο \(δεν υπήρχε άλλος\)/);
+  });
+  it('δεν υπάρχει άλλος και η 2η υπηρεσία είναι η ίδια η θέση της ομάδας: ειδοποίηση', () => {
+    // η ΘΑΛ γεμίζει τελευταία: οι δύο ελεύθεροι έχουν ήδη τις ΠΥΛΗ και ένας τους παίρνει και τη ΘΑΛ (ομάδα 3 ημερών)
+    const { s, th } = unit(T, [{ name: 'ΠΥΛΗ', hrs: '18:00 → 22:00' }, { name: 'ΠΥΛΗ Β', hrs: '18:00 → 22:00' }], true);
+    const r = fillDay(s, T); const h = holders({ ...s, guards: r.guards }, T, th);
+    expect(h.team).toBeTruthy();
+    expect(h.rest.includes(h.team)).toBe(true);
+    expect(r.warn.join(' | ')).toMatch(/\(ΘΑΛ\): είναι στην ομάδα «Ίδια άτομα» .+ και αύριο \(δεν υπήρχε άλλος\)/);
   });
   it('η τελευταία μέρα της περιόδου: η 2η υπηρεσία επιτρέπεται χωρίς ειδοποίηση', () => {
     const { s, th } = unit(addDays(T, -2), [{ name: 'ΠΥΛΗ', hrs: '18:00 → 22:00' }, { name: 'ΠΥΛΗ Β', hrs: '18:00 → 22:00' }]);

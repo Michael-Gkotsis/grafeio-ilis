@@ -1387,7 +1387,8 @@ function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null, 
     if (!mine.has(x.k)) continue;
     if (strictOnly(s, date, pid, x)) warn.push(x.label + ': μπήκε ένοπλος, κανένας άοπλος ελεύθερος');
     const lr = lastResort(live(s), date, pid, x, s.settings.lists) || statusWarn(s, date, pid) || secondDuty(fin, date, pid, x.k); if (lr) warn.push(shortName(pm.get(pid)!) + ' (' + x.label + '): ' + lr);
-    const so = stayOnward(fin, date, g, pid, x.k); if (so) warn.push(shortName(pm.get(pid)!) + ' (' + x.label + '): είναι στην ομάδα «Ίδια άτομα» ' + (so.code || so.label) + ' και αύριο (δεν υπήρχε άλλος)');
+    // και όταν η 2η υπηρεσία είναι η ίδια θέση ομάδας που συνεχίζει αύριο (έλεγχος δικαιοσύνης 4/12: 30 περιπτώσεις χωρίς ειδοποίηση)
+    const so = stayOnward(fin, date, g, pid, x.k) || (x.stay && (stayPos(x.stay, date)?.n ?? 0) < (stayPos(x.stay, date)?.days ?? 0) && Object.keys(g).some(k => k !== x.k && g[k] === pid) ? x : null); if (so) warn.push(shortName(pm.get(pid)!) + ' (' + x.label + '): είναι στην ομάδα «Ίδια άτομα» ' + (so.code || so.label) + ' και αύριο (δεν υπήρχε άλλος)');
     // «Ίδια άτομα»: μπήκε κάποιος που δεν μένει όλη την περίοδο (δεν υπήρχε άλλος ελεύθερος): ⚠ και αντικαταστάτης μόνο τις μέρες που λείπει
     if (x.stay && stayPos(x.stay, date)?.n === 1) {
       const f = stayFree(fin, x, date, pid);
