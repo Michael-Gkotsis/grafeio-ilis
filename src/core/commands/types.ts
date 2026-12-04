@@ -18,7 +18,6 @@ import type { Status, TypeKey } from '../model/status';
 import type { CapKey, DayPlan, Rules } from '../model/dutyRules';
 import type { Person } from '../model/person';
 import type { BlockDef, DutyKind, Phase } from '../model/duty';
-import type { ShiftDef } from '../model/shifts';
 import type { AppState, Baseline } from '../model/state';
 import type { Asset, AssetHolder } from '../model/assets';
 import type { Cadre, CadreAbs, CadreDuty, CadreDutyPerson, CadreGrant } from '../model/cadreRecord';
@@ -28,6 +27,7 @@ import type { Settings } from '../model/settings';
 import type { DutyCell } from '../excel-in/dutyCheckIn';
 import type { AbsNew } from '../excel-in/cadreAbsRead';
 import type { CadreNew } from '../excel-in/cadreRead';
+import type { AddBlockCmd, EditBlockCmd } from './blockCmds';
 import type { StatusCmd } from '../duty/planChange';
 import type { HkRowDef } from '../model/lists';
 import type { HkColInput } from '../people/hkCols';
@@ -204,53 +204,8 @@ export type Command =
   | { t: 'addPhase'; name: string; from: Phase }
   | { t: 'renamePhase'; id: Phase; name: string }
   | { t: 'delPhase'; id: Phase }
-  | {
-      t: 'addBlock';
-      phase: Phase;
-      name: string;
-      kind?: DutyKind;
-      armed: boolean;
-      n: number;
-      per?: number;
-      hrs: string;
-      off?: boolean;
-      shift?: ShiftDef | null;
-      armWeapon?: 'own' | 'post';
-      hkCol?: string;
-      who?: 'cadre' | 'soldiers';
-      cadreGroup?: string;
-      cadreAs?: string;
-    }
-  // nums/per (Michael, 4/11): numbers and people per number; the old n = nums. armed/hidden/armWeapon change from here
-  // too (not in Λ/Υ-Δ/Υ)
-  | {
-      t: 'editBlock';
-      phase: Phase;
-      id: string;
-      name: string;
-      n?: number;
-      nums?: number;
-      per?: number;
-      hrs: Record<string, string>;
-      hrsNum?: string[];
-      move?: number;
-      codes?: Record<string, string>;
-      shift?: ShiftDef | null;
-      armed?: boolean;
-      hidden?: boolean;
-      hkCol?: string;
-      armWeapon?: 'own' | 'post';
-      who?: 'cadre' | 'soldiers';
-      cadreGroup?: string;
-      cadreAs?: string;
-      // the post keys that are unarmed seats of an armed duty (main #431); missing = as they are
-      unarmed?: string[];
-      // «Πότε ισχύει» (Michael 1/12, main #433): a day yyyy-mm-dd, null = clear, missing = as it is
-      from?: ISODate | null;
-      to?: ISODate | null;
-      // «Ίδια άτομα για X μέρες» (main #435): null = off
-      stay?: { days: number; from: ISODate; at?: string } | null;
-    }
+  | AddBlockCmd
+  | EditBlockCmd
   // «Νέα έκδοση από…» (Michael 1/12): a copy with its own settings from the day `from`; the old one ends the day before (BlockDef.of)
   | { t: 'blockVersion'; phase: Phase; id: string; from: ISODate }
   | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon' | 'keep'>> }
