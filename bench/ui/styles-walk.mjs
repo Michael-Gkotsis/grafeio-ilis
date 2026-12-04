@@ -355,9 +355,11 @@ const pickPhase = async (S, label) => {
   await S.quiet();
 };
 const fillIn = async (S, selector, value) => { await S.page.locator(selector).fill(value); await S.quiet(); };
+// The form has five sections (main #531): «Όπλο» opens with its head; «Ένοπλη» is the first option card
+const openSec = async (S, title) => { await S.page.locator('.ui-dialog .form-sec__btn').filter({ hasText: title }).first().click(); await S.quiet(); };
 const newBlockFilled = async S => {
   await fillIn(S, '#nb-n', 'Πύλη'); await fillIn(S, '#nb-c', '3'); await fillIn(S, '#nb-p', '2');
-  await S.page.locator('.ui-dialog input[type=checkbox]').first().check(); await S.quiet();
+  await openSec(S, 'Όπλο'); await S.clickOn('.ui-dialog .weapon-field__opt', 0);
 };
 const dutyBlocks = {
   name: 'Υπηρεσίες και Ρυθμίσεις (φόρμες υπηρεσιών)',
@@ -381,13 +383,23 @@ const dutyBlocks = {
     for (const nth of [1, 2, 3]) {
       await S.dialog(`settings: edit block ${nth + 1}`, () => S.page.locator('.main button').filter({ hasText: /^Επεξεργασία$/ }).nth(nth).click());
     }
+    for (const title of ['Ώρες', 'Όπλο', 'Πότε ισχύει', 'ΗΚΑΙ και κωδικοί']) {
+      await S.dialog(`settings: edit block 2 (${title})`, async () => {
+        await S.page.locator('.main button').filter({ hasText: /^Επεξεργασία$/ }).nth(1).click();
+        await S.page.waitForSelector('.ui-dialog'); await openSec(S, title);
+      });
+    }
+    // the «⋯» menu of a service row (main #531): Πιο πάνω, Πιο κάτω, Νέα έκδοση από…, Διαγραφή…
+    await S.state('settings: service row menu', () => S.clickOn('.main .svc-row .op__menu button', 2), { close: false });
+    await S.page.keyboard.press('Escape'); await S.quiet();
     await S.dialog('settings: edit block 2 (typed)', async () => {
       await S.page.locator('.main button').filter({ hasText: /^Επεξεργασία$/ }).nth(1).click();
       await fillIn(S, '#eb-n', 'Άλλο όνομα'); await fillIn(S, '#eb-c', '2');
     });
-    await S.dialog('settings: new phase', () => pickPhase(S, 'Νέο έντυπο υπηρεσιών'));
+    // the forms are tabs here (main #531): «+ Νέο έντυπο…» opens the dialog
+    await S.dialog('settings: new phase', () => S.click('+ Νέο έντυπο…'));
     await S.state('settings: own phase added', async () => {
-      await pickPhase(S, 'Νέο έντυπο υπηρεσιών'); await fillIn(S, '#ph-n', 'ΑΣΚΗΣΗ');
+      await S.click('+ Νέο έντυπο…'); await fillIn(S, '#ph-n', 'ΑΣΚΗΣΗ');
       await S.click('Προσθήκη', '.ui-dialog'); await S.quiet();
     }, { close: false });
     await S.dialog('settings: rename phase', () => S.click('Μετονομασία…'));

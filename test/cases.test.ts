@@ -509,4 +509,15 @@ describe('Επεξεργασία υπηρεσίας', () => {
     expect(s.settings.blocks.findIndex(x => x.id === b.id)).toBe(i - 1);
     expect(s.settings.blocks.find(x => x.id === b.id)!.posts.filter(x => !x.hidden)).toHaveLength(2);
   });
+  it('«Πιο κάτω» (move: +1) και «Πιο πάνω» επαναφέρουν τη σειρά· στο τέλος της λίστας δεν αλλάζει τίποτα', () => {
+    let s = run(fakeState(30), { t: 'addBlock', phase: 'sven', name: 'Πύλη', kind: 'other', armed: false, n: 1, hrs: '' });
+    const b = s.settings.blocks.find(x => x.custom)!; const i = s.settings.blocks.findIndex(x => x.id === b.id);
+    s = run(s, { t: 'editBlock', phase: 'sven', id: b.id, name: '', n: 0, hrs: {}, move: -1 });
+    expect(s.settings.blocks.findIndex(x => x.id === b.id)).toBe(i - 1);
+    s = run(s, { t: 'editBlock', phase: 'sven', id: b.id, name: '', n: 0, hrs: {}, move: 1 });
+    expect(s.settings.blocks.findIndex(x => x.id === b.id)).toBe(i);
+    const last = s.settings.blocks.length - 1;
+    s = run(s, { t: 'editBlock', phase: 'sven', id: s.settings.blocks[last].id, name: '', n: 0, hrs: {}, move: 1 });
+    expect(s.settings.blocks).toHaveLength(last + 1);
+  });
 });

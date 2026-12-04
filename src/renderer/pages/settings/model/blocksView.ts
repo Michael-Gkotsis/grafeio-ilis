@@ -130,3 +130,84 @@ export function versionWhy(b: BlockDef, d: string, today: ISODate): string {
   if (b.to && d > b.to) return 'Μέχρι την τελευταία μέρα της υπηρεσίας (' + dmy(b.to) + ')';
   return '';
 }
+
+/** The hours of a service for its row: «βάρδιες», the fixed hours of its posts, or '' (all day). */
+export const hoursText = (b: BlockDef): string =>
+  b.shift || b.posts.some((x) => x.rot != null)
+    ? 'βάρδιες'
+    : [...new Set(shownPosts(b).flatMap((x) => (x.hrs && x.hrs !== 'ημέρα' ? [x.hrs] : [])))].join(' · ');
+
+/**
+ * The grey line of a service row (main #531): posts and shape, hours, «Πότε ισχύει» and codes. The state, weapon,
+ * «ίδια άτομα», own and cadre are badges (`rowBadges`).
+ */
+export function rowLine(b: BlockDef): string {
+  const ps = shownPosts(b);
+  const h = hoursText(b);
+  return (
+    ps.length +
+    ' ' +
+    postsWord(ps.length) +
+    shapeText(b) +
+    (h ? ' · ' + (h === 'βάρδιες' ? h : 'ώρες ' + h) : '') +
+    datesText(b) +
+    ' · κωδικοί ' +
+    codesText(ps)
+  );
+}
+
+/** One badge of a service row: its text and tone (shared `Badge`). */
+export interface RowBadge {
+  text: string;
+  tone: 'ok' | 'info' | 'warn' | 'outline';
+}
+
+/**
+ * The badges of a service row, in order: inactive, weapon («Ένοπλη», «Αυστηρά άοπλη», «Άοπλη»), weapon of the post,
+ * unarmed seats, «ίδια άτομα», own, cadre only.
+ * @decision Michael 3/12 (main #531): one line per service; «Ένοπλη» and «Όπλο» change only in the window.
+ */
+export function rowBadges(b: BlockDef): RowBadge[] {
+  const unarmed = shownPosts(b).filter((x) => x.unarmed).length;
+  const out: RowBadge[] = [];
+  if (b.hidden) out.push({ text: 'ανενεργή', tone: 'warn' });
+  out.push(
+    b.armed
+      ? { text: 'Ένοπλη', tone: 'info' }
+      : strictWord(b)
+        ? { text: 'Αυστηρά άοπλη', tone: 'ok' }
+        : { text: 'Άοπλη', tone: 'outline' },
+  );
+  if (b.armed && b.armWeapon === 'post') out.push({ text: 'όπλο της θέσης', tone: 'outline' });
+  if (b.armed && unarmed > 0)
+    out.push({ text: unarmed + (unarmed === 1 ? ' άοπλη θέση' : ' άοπλες θέσεις'), tone: 'outline' });
+  if (b.stay)
+    out.push({
+      text: 'ίδια άτομα ' + b.stay.days + ' μέρες' + (b.stay.at ? ' · αλλαγή ' + b.stay.at : ''),
+      tone: 'outline',
+    });
+  if (b.custom) out.push({ text: 'δική σου', tone: 'outline' });
+  if (b.who === 'cadre') out.push({ text: 'μόνο στελέχη', tone: 'outline' });
+  return out;
+}
+
+/**
+ * «Πιο πάνω» / «Πιο κάτω» (main #531): the `move` of `editBlock` to the previous / next shown service of the form.
+ * The Λ/Υ-Δ/Υ block and the deleted services keep their place; 0 = it cannot move that way.
+ */
+export function moveOf(all: BlockDef[], id: string, dir: -1 | 1): number {
+  const i = all.findIndex((x) => x.id === id);
+  for (let j = i + dir; j >= 0 && j < all.length; j += dir) {
+    if (all[j].kind === 'ly') return 0;
+    if (!all[j].gone) return j - i;
+  }
+  return 0;
+}
+
+/** The tooltip of a form tab (main #531). */
+export const phaseTip = (x: { id: Phase; base: 'sven' | 'spen'; custom: boolean }): string =>
+  x.custom
+    ? 'Δικό σου έντυπο υπηρεσιών, βγαίνει στο Excel με το έντυπο της ' + (x.base === 'sven' ? 'ΣΒΕΝ' : 'ΣΠΕΝ')
+    : x.id === 'sven'
+      ? '2 πίνακες θαλαμοφυλάκων και μαγειρεία'
+      : 'Θαλαμοφύλακες, οπλοφύλακες, σκοποί, ΤΑΕ, μαγειρεία';

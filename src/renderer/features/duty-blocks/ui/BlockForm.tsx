@@ -1,9 +1,10 @@
-// The form fields of one service: name, numbers, people per number, hours, armed, active and codes.
+// The form fields of one service in five sections (main #531): name, numbers, people per number, who, active; hours;
+// weapon; «Πότε ισχύει»; ΗΚΑΙ column and codes.
 // Purpose: `BlockForm` draws the fields of `useBlockForm`; the same markup serves «Νέα υπηρεσία» and «Επεξεργασία».
 // Does NOT: hold the state (`useBlockForm` does) or save (the dialogs do).
 // Owner layer: renderer/features/duty-blocks. Why: moved verbatim from renderer/blockForm.ts (Phase 6, Ρυθμίσεις S3).
 // Covering test: test/screens-dialogs-forms.test.ts, test/ux-names.test.ts.
-import type { ChangeEvent } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import { MAX_NUMS, MAX_PER } from '../../../../shared/domain';
 import { HoursField, type HoursMode, type ShiftForm } from '../../../common';
 import { UnarmedField } from './UnarmedField';
@@ -13,10 +14,17 @@ import { Alert, GoLink, RangeField, Select, type ValueEvent } from '../../../sha
 import type { BlockFormState } from '../model/useBlockForm';
 import { WhoField } from './WhoField';
 import { WeaponField } from './WeaponField';
+import { FormSec } from './FormSec';
+import { BlockGlance } from './BlockGlance';
+import { badSections, glanceOf, type SecId } from '../model/glance';
 import { HK_A, OWN_COL_TAG, SVC_KOL_COLS, svcDefault, type HkColDef } from '../../../../shared/ranks';
 import { GR, clampCount, shapeInfo } from '../model/view';
 
 type Input = ChangeEvent<HTMLInputElement>;
+
+const HK_TIP =
+  'Με στήλη απόντων η υπηρεσία είναι εκτός στρατοπέδου: όσοι είναι σε αυτήν μετρούν απόντες στην ΗΚΑΙ (στη στήλη ' +
+  'που διάλεξες), στη Δύναμη και στο Σήμερα, και το όπλο που παίρνουν μαζί τους γράφεται ΑΠΩΝ στην Κατάσταση οπλισμού.';
 /** What the `RangeField` combo hands to `onChange`: a text input event or a picked option. */
 type Typed = { target: { value: string } };
 
@@ -69,7 +77,7 @@ function codesField({ shown, f, set, errs, others }: BlockFormState) {
 function nameRow({ f, set }: BlockFormState, id: string) {
   return (
     <div className="field-row" style={{ alignItems: 'flex-end' }}>
-      <div className="field" style={{ flex: '2 1 220px' }}>
+      <div className="field" style={{ flex: '2 1 180px', minWidth: 0 }}>
         <label className="field__label" htmlFor={id + '-n'}>
           Όνομα *
         </label>
@@ -82,8 +90,8 @@ function nameRow({ f, set }: BlockFormState, id: string) {
           onChange={(e: Input) => set({ name: e.target.value })}
         />
       </div>
-      <div className="field">
-        <label className="field__label" htmlFor={id + '-c'}>
+      <div className="field" style={{ flex: '1 1 100px', minWidth: 0 }}>
+        <label className="field__label nw" htmlFor={id + '-c'} data-tip={'Από 1 ως ' + MAX_NUMS}>
           Νούμερα
         </label>
         <input
@@ -95,10 +103,9 @@ function nameRow({ f, set }: BlockFormState, id: string) {
           value={f.nums}
           onChange={(e: Input) => set({ nums: clampCount(+e.target.value, MAX_NUMS) })}
         />
-        <span className="field__help">1–{MAX_NUMS}</span>
       </div>
-      <div className="field">
-        <label className="field__label" htmlFor={id + '-p'}>
+      <div className="field" style={{ flex: '1 1 190px', minWidth: 0 }}>
+        <label className="field__label nw" htmlFor={id + '-p'} data-tip={'1 = ένας, 2 = ζεύγος… ως ' + MAX_PER}>
           Άτομα σε κάθε νούμερο
         </label>
         <input
@@ -110,7 +117,6 @@ function nameRow({ f, set }: BlockFormState, id: string) {
           value={f.per}
           onChange={(e: Input) => set({ per: clampCount(+e.target.value, MAX_PER) })}
         />
-        <span className="field__help">1 = ένας, 2 = ζεύγος… ως {MAX_PER}</span>
       </div>
     </div>
   );
@@ -250,40 +256,32 @@ function hkColRow({ b, f, set, own }: BlockFormState, id: string) {
           {ownOptions(own, 'abs')}
         </optgroup>
       </Select>
-      <span className="field__help">
-        Με στήλη απόντων η υπηρεσία είναι εκτός στρατοπέδου: όσοι είναι σε αυτήν μετρούν απόντες στην ΗΚΑΙ (στη στήλη που
-        διάλεξες), στη Δύναμη και στο Σήμερα, και το όπλο που παίρνουν μαζί τους γράφεται ΑΠΩΝ στην Κατάσταση οπλισμού.
+      <span className="field__help" data-tip={HK_TIP}>
+        Με στήλη απόντων η υπηρεσία είναι εκτός στρατοπέδου: μετρούν απόντες στην ΗΚΑΙ, στη Δύναμη και στο Σήμερα, και το
+        όπλο γράφεται ΑΠΩΝ.
       </span>
     </div>
   );
 }
 
-/** «Όπλο της υπηρεσίας» with the weapon choice, and «Ενεργή». */
-function armedRows(form: BlockFormState, id: string) {
-  const { f, set } = form;
+/** «Ενεργή» (in «Βασικά»). */
+function activeRow({ f, set }: BlockFormState) {
   return (
-    <>
-      <WeaponField form={form} id={id} />
-      <UnarmedField form={form} />
-      {hkColRow(form, id)}
-      <label className="rule">
-        <input
-          type="checkbox"
-          className="ui-check"
-          checked={f.active}
-          onChange={(e: Input) => set({ active: e.target.checked })}
-        />
-        <span>
-          <b>Ενεργή</b>
-          <small>
-            {
-              'Ανενεργή δεν μπαίνει στις θέσεις, στην αυτόματη συμπλήρωση και στο έντυπο, ώσπου να την ενεργοποιήσεις στις '
-            }
-            {blocksLink()}.
-          </small>
-        </span>
-      </label>
-    </>
+    <label className="rule">
+      <input
+        type="checkbox"
+        className="ui-check"
+        checked={f.active}
+        onChange={(e: Input) => set({ active: e.target.checked })}
+      />
+      <span>
+        <b>Ενεργή</b>
+        <small>
+          {'Ανενεργή δεν μπαίνει στις θέσεις, στην αυτόματη συμπλήρωση και στο έντυπο, ώσπου να την ενεργοποιήσεις στις '}
+          {blocksLink()}.
+        </small>
+      </span>
+    </label>
   );
 }
 
@@ -294,33 +292,64 @@ export interface BlockFormProps {
   id: string;
 }
 
-/** The fields of one service. The Λ/Υ and Δ/Υ blocks (kind `ly`) only show their codes. */
+/**
+ * The fields of one service in five sections (main #531, Michael 3/12), one open at a time, under «Με μια ματιά»:
+ * Βασικά · Ώρες · Όπλο · Πότε ισχύει (edit only) · ΗΚΑΙ και κωδικοί. Both dialogs open on «Βασικά». The Λ/Υ and Δ/Υ
+ * blocks (kind `ly`) only show their codes.
+ */
 export function BlockForm({ form, id }: BlockFormProps) {
-  const { b, f, set, labels, rotB, start } = form;
+  const { b, f, set, labels, rotB, start, shown, own, errs } = form;
+  const [sec, setSec] = useState<SecId>('basic');
   const codes = codesField(form);
   if (b?.kind === 'ly') return codes;
   const info = shapeInfo(b, f);
+  const g = glanceOf(f, b, shown, own);
+  const bad = badSections(f, errs);
+  const part = (s: SecId, n: number, title: string, sum: string) => ({
+    id: id + '-s' + n,
+    title,
+    sum,
+    open: sec === s,
+    onOpen: () => setSec(s),
+    bad: bad[s],
+  });
   return (
-    <div>
-      {nameRow(form, id)}
-      {shapePreview(form, info)}
-      {boxHints(form, info)}
-      <WhoField form={form} id={id} />
-      <HoursField
-        id={id}
-        mode={f.mode}
-        setMode={(mode: HoursMode) => set({ mode })}
-        sh={f.sh}
-        setSh={(sh: ShiftForm) => set({ sh })}
-        labels={labels}
-        rot={rotB}
-        start={start}
-        fixed={fixedHours(form, id)}
-      />
-      {armedRows(form, id)}
-      <WhenField form={form} id={id} />
-      <StayField form={form} id={id} />
-      {b && codes}
+    <div className="block-form">
+      <BlockGlance g={g} f={f} edit={!!b} />
+      <FormSec {...part('basic', 1, 'Βασικά', g.basic)}>
+        {nameRow(form, id)}
+        {shapePreview(form, info)}
+        {boxHints(form, info)}
+        <WhoField form={form} id={id} />
+        {activeRow(form)}
+      </FormSec>
+      <FormSec {...part('hours', 2, 'Ώρες', g.hours)}>
+        <HoursField
+          id={id}
+          mode={f.mode}
+          setMode={(mode: HoursMode) => set({ mode })}
+          sh={f.sh}
+          setSh={(sh: ShiftForm) => set({ sh })}
+          labels={labels}
+          rot={rotB}
+          start={start}
+          fixed={fixedHours(form, id)}
+        />
+      </FormSec>
+      <FormSec {...part('arms', 3, 'Όπλο', g.arms)}>
+        <WeaponField form={form} id={id} open={sec === 'arms'} />
+        <UnarmedField form={form} />
+      </FormSec>
+      {b && (
+        <FormSec {...part('when', 4, 'Πότε ισχύει', g.when)}>
+          <WhenField form={form} id={id} />
+          <StayField form={form} id={id} />
+        </FormSec>
+      )}
+      <FormSec {...part('codes', 5, 'ΗΚΑΙ και κωδικοί', g.codes)}>
+        {hkColRow(form, id)}
+        {b && codes}
+      </FormSec>
     </div>
   );
 }
