@@ -44,6 +44,7 @@ import { frouraTablesInto } from './frouraTables';
 import { afterDrop, dropHiddenBlocks } from './frouraHidden';
 import { followServices } from './frouraFollow';
 import { seatFroura, extendFroura } from './frouraSeats';
+import { knownSeats } from './unknownForm';
 import { frouraName } from '../../../shared/fileNames';
 
 /** The penalties (status PUN, not pending) that cover day `d`: the "ΤΙΜΩΡΗΜΕΝΟΙ" of the ΦΡΟΥΡΑ. */
@@ -98,7 +99,7 @@ export async function fillFroura(
   const g = s.guards[d] || {};
   const posts = postsOf(s.settings);
   const custom = new Set(blocks.filter((b) => b.custom).map((b) => b.id));
-  let seated = seatFroura(map, posts, custom);
+  let seated = knownSeats(map, posts, custom); // stops on a file that is not the services form of the app
   // numbers beyond the boxes of the template: the table grows downwards and is read again (Michael, 4/11)
   let stretched = new Set<string>();
   const ext = seated.over.size ? extendFroura(wb, ws, map, seated.over) : null;

@@ -104,6 +104,12 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   try the saved list mapping first; `main/formEdit.ts` (+ `formEditTypes.ts`) changes the structure of the service list in the output copy: takes blocks out,
   puts an app service or a state list in with the look of an existing block, when the mapping has `show:'remove'` or `add`); the dialog
   is `renderer/features/list-map`; its IPC part is in `shared/ipc/tpl.ts`.
+- Template map («Χάρτης προτύπου», Michael 4/12): for a form of another unit the app keeps what goes into each cell
+  (`settings.cellMaps`, stored shape `core/model/cellMapStore.ts`; keyed by the sha1 of the template file). The checked map, its
+  reading and the value of every cell for a day are pure in `core/excel-in/cellMap.ts` (count cells = the rules of `hkRules.ts`,
+  seat cells = the person of a service seat). `main/shared/forms/cellFill.ts` (`fillByMap`) writes ONLY the cells of the map through
+  `safeWrite`; `fillFroura` (`listFill.ts`) and `fillHkaiFor` try it first. A file that is not a form of the app and has no map and
+  no saved mapping stops with `UnknownFormError` (`main/shared/forms/unknownForm.ts`): the app writes nothing.
 - Duty check of another unit («Αντιστοίχιση…» of the monthly grid): `core/excel-in/{dutyGrid,dutyUnit}.ts`, dialog
   `renderer/features/duty-map`.
 - Roster of another unit («Αντιστοίχιση…» of the Δυναμολόγιο: cadre inside the list, own ranks, ΙΛΗ, ΚΑΤΑΣΤΑΣΗ, lists of absent / present):

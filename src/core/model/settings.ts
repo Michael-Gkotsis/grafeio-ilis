@@ -24,6 +24,7 @@ import type { DocHead, HeadUse } from './docHead';
 import type { CadreDutyCfg, CadreLeaveCfg } from './cadreRecord';
 import type { AssetCfg } from './assets';
 import type { TplProfile } from './tplStore';
+import type { StoredCellMap } from './cellMapStore';
 
 /** Ίλη/Επιλαρχία (ΗΚΑΙ) or Λόχος/Τάγμα (ΗΚΑΛ); see unit.ts for the readers. */
 export type UnitKind = 'ili' | 'lochos';
@@ -128,6 +129,7 @@ export interface Settings {
   headUse?: Partial<Record<SigForm, HeadUse>>;
   // fonts and alignment of everything the app makes in Excel (empty = Arial 12, centred), xlLook.ts
   tplProfiles?: TplProfile[]; // template engine: what the app learned about the unit's own template files (core/excel-in/tplProfile.ts); missing = []
+  cellMaps?: StoredCellMap[]; // template maps: what goes into each cell of a form of another unit (core/excel-in/cellMap.ts); missing = []
   xl?: Partial<XlLook>;
 }
 /**
