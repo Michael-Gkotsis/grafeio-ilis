@@ -18,7 +18,8 @@ import { itemKey, listOf, MED_LIKE, badgeLbl, badgeStatuses, rankTxt, statusLbl,
 import { addDays, daysBetween, dayName, dm, dmy, dow, nowHM, parseDmy, today as todayFn, MONTHS, type ISODate } from '../shared/dates';
 import { lowerOrd } from '../shared/text';
 import { normTime } from '../shared/hours';
-import type { ExportKind } from '../shared/api';
+import type { ExportKind, TplStop } from '../shared/api';
+import { useMapOpen } from './mapOpen';
 import { sigFormOf, sigsSaved, sigsText, type Sig } from '../shared/sigs';
 import { SigsDialog } from './sigs';
 import { useHeadPick } from './headPick';
@@ -372,7 +373,8 @@ export const ExcelSheet = memo(function ExcelSheet({ model, fileName, sheetName,
 
 /* Βγάζει ένα έντυπο από το template και ανοίγει το αρχείο στο Excel (ή, με print, την προεπισκόπηση εκτύπωσης).
    Πρώτα ο προέλεγχος (έρευνα §3.6): ✕ σταματά με «Δείξε μου», ⚠ θέλει «Το ξέρω, συνέχισε» και γράφεται στο ιστορικό. */
-type Gate = { kind: ExportKind; date: ISODate; label: string; print: boolean; sigs?: Sig[]; headId?: string; checks: Check[]; resolve: (ok: boolean) => void };
+// tpl: το αρχείο υπηρεσιών της μονάδας δεν γέμισε (χάρτης που δεν τελείωσε, άγνωστο έντυπο): το παράθυρο δίνει «Άνοιξε τον χάρτη…» και «Βγάλ' το με το έντυπο της εφαρμογής»
+type Gate = { kind: ExportKind; date: ISODate; label: string; print: boolean; sigs?: Sig[]; headId?: string; checks: Check[]; tpl?: TplStop; ack?: boolean; resolve: (ok: boolean) => void };
 const ExportBusyCtx = createContext<ExportKind | null>(null);
 // sigs: υπογραφές μόνο για αυτή τη φορά
 const ExportCtx = createContext<(kind: ExportKind, date: ISODate, label: string, print?: boolean, sigs?: Sig[], headId?: string) => Promise<boolean>>(async () => false);
@@ -393,20 +395,21 @@ export const GO: Record<string, (d: ISODate) => [string, Record<string, unknown>
 // «Βγήκε η ΦΡΟΥΡΑ» αλλά «Βγήκαν οι εξοδούχοι» (πλήρης έλεγχος 4/12): το ρήμα ακολουθεί το άρθρο του label
 export const verbFor = (label: string, one: string, many: string) => (/^(οι|τα) /.test(label) ? many : one);
 export function ExportProvider({ children }: P) {
-  const toast = useToast(); const { sync } = useStore(); const nav = useNav(); const printFile = usePrintFile();
+  const toast = useToast(); const { sync } = useStore(); const nav = useNav(); const printFile = usePrintFile(); const openMap = useMapOpen();
   const [gate, setGate] = useState<Gate | null>(null);
   // Ποιο έντυπο βγαίνει τώρα: τα κουμπιά δείχνουν «Δημιουργία…» και δεύτερο κλικ δεν ξεκινά δεύτερη εξαγωγή
   const [busy, setBusy] = useState<ExportKind | null>(null); const busyRef = useRef(false);
-  const exec = useCallback(async (kind: ExportKind, date: ISODate, label: string, ack: boolean, print = false, sigs?: Sig[], headId?: string): Promise<boolean> => {
+  const exec = useCallback(async (kind: ExportKind, date: ISODate, label: string, ack: boolean, print = false, sigs?: Sig[], headId?: string, appTpl = false): Promise<boolean> => {
     if (busyRef.current) return false;
     busyRef.current = true; setBusy(kind);
     let r: Awaited<ReturnType<typeof window.api.exportFile>>;
-    try { r = await window.api.exportFile(kind, date, { open: !print, print, ack, ...(sigs ? { sigs } : {}), ...(headId ? { headId } : {}) }); }
+    try { r = await window.api.exportFile(kind, date, { open: !print, print, ack, ...(sigs ? { sigs } : {}), ...(headId ? { headId } : {}), ...(appTpl ? { appTpl: true } : {}) }); }
     catch (e) { r = { ok: false, error: String(e) } as typeof r; }
     finally { busyRef.current = false; setBusy(null); }
     if (!r.ok) {
-      if (r.checks && r.checks.length) return new Promise<boolean>(resolve => setGate(g => { g && g.resolve(false); return { kind, date, label, print, sigs, headId, checks: r.checks!, resolve }; }));
-      toast({ tone: 'bad', title: `Δεν βγήκε ${label}.`, text: r.error, actions: r.locked ? [{ label: 'Ξανά', fn: () => { exec(kind, date, label, ack, print, sigs, headId); } }] : undefined });
+      const tpl = r.tplStop;
+      if (r.checks && r.checks.length) return new Promise<boolean>(resolve => setGate(g => { g && g.resolve(false); return { kind, date, label, print, sigs, headId, checks: r.checks!, ...(tpl ? { tpl, ack } : {}), resolve }; }));
+      toast({ tone: 'bad', title: `Δεν βγήκε ${label}.`, text: r.error, actions: r.locked ? [{ label: 'Ξανά', fn: () => { exec(kind, date, label, ack, print, sigs, headId, appTpl); } }] : undefined });
       return false;
     }
     await sync();   // «βγήκε» και ιστορικό: μόνο ό,τι άλλαξε
@@ -420,10 +423,13 @@ export function ExportProvider({ children }: P) {
   const warns = gate ? gate.checks.filter(c => c.level === 'warn') : [];
   const show = (c: Check) => { const g = gate!; close(false); if (c.go) { const [v, p] = GO[c.go](g.date); nav.go(v, p); } };
   return html`<${ExportCtx.Provider} value=${start}><${ExportBusyCtx.Provider} value=${busy}>${children}
-    ${gate && html`<${Dialog} role="alertdialog" title=${errs.length ? 'Δεν ' + verbFor(gate.label, 'μπορεί να βγει ', 'μπορούν να βγουν ') + gate.label : 'Έλεγχος πριν ' + verbFor(gate.label, 'βγει ', 'βγουν ') + gate.label} description=${dayName(gate.date) + ' ' + dmy(gate.date)} onClose=${() => close(false)}
-      footer=${errs.length ? html`<${Button} data-autofocus="" onClick=${() => close(false)}>Κλείσιμο<//>` : html`<${Button} variant="outline" data-autofocus="" onClick=${() => close(false)}>Άκυρο<//><${Button} onClick=${async () => { const g = gate!; setGate(null); g.resolve(await exec(g.kind, g.date, g.label, true, g.print, g.sigs, g.headId)); }}>Το ξέρω, συνέχισε<//>`}>
+    ${gate && html`<${Dialog} role="alertdialog" title=${gate.tpl ? 'Το πρότυπο «' + gate.tpl.file + '» δεν είναι έτοιμο' : errs.length ? 'Δεν ' + verbFor(gate.label, 'μπορεί να βγει ', 'μπορούν να βγουν ') + gate.label : 'Έλεγχος πριν ' + verbFor(gate.label, 'βγει ', 'βγουν ') + gate.label} description=${dayName(gate.date) + ' ' + dmy(gate.date)} onClose=${() => close(false)}
+      footer=${gate.tpl ? html`<${Button} variant="outline" onClick=${() => close(false)}>Άκυρο<//>
+          <${Button} variant="outline" data-tip="Μόνο αυτή τη φορά. Το αρχείο σου μένει στα Αρχεία Excel." onClick=${async () => { const g = gate!; setGate(null); g.resolve(await exec(g.kind, g.date, g.label, !!g.ack, g.print, g.sigs, g.headId, true)); }}>Βγάλ' το με το έντυπο της εφαρμογής<//>
+          <${Button} data-autofocus="" onClick=${() => { const g = gate!; close(false); openMap(g.tpl!.form); }}>Άνοιξε τον χάρτη…<//>`
+        : errs.length ? html`<${Button} data-autofocus="" onClick=${() => close(false)}>Κλείσιμο<//>` : html`<${Button} variant="outline" data-autofocus="" onClick=${() => close(false)}>Άκυρο<//><${Button} onClick=${async () => { const g = gate!; setGate(null); g.resolve(await exec(g.kind, g.date, g.label, true, g.print, g.sigs, g.headId)); }}>Το ξέρω, συνέχισε<//>`}>
       <ul className="preflight">${[...errs, ...warns].map((c, i) => html`<li key=${i} className=${c.level === 'err' ? 'is-err' : 'is-warn'}><span className="preflight__ic">${c.level === 'err' ? '✕' : '⚠'}</span><span>${c.text}</span>${c.go && html`<${Button} size="sm" variant="link" onClick=${() => show(c)}>Δείξε μου<//>`}</li>`)}</ul>
-      <p className="note" style=${{ margin: 0 }}>${errs.length ? 'Διόρθωσε τα ✕ και ξαναδοκίμασε. Έτσι δεν φεύγει ποτέ λάθος έντυπο.' : 'Αν συνεχίσεις, οι προειδοποιήσεις γράφονται στο Ιστορικό.'}</p>
+      <p className="note" style=${{ margin: 0 }}>${gate.tpl ? 'Η εφαρμογή γράφει σε έντυπο άλλης μονάδας μόνο όταν ξέρει τι μπαίνει σε κάθε κελί. Στον χάρτη το λες μία φορά.' : errs.length ? 'Διόρθωσε τα ✕ και ξαναδοκίμασε. Έτσι δεν φεύγει ποτέ λάθος έντυπο.' : 'Αν συνεχίσεις, οι προειδοποιήσεις γράφονται στο Ιστορικό.'}</p>
     <//>`}<//><//>`;
 }
 export const useExport = () => useContext(ExportCtx);

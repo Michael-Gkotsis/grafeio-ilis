@@ -21,6 +21,9 @@ import { WeaponsScreen } from './screens/weapons';
 import { VehiclesScreen } from './screens/vehicles';
 import { frouraEmpty } from './sheets';
 import { ExportProvider, LegendDialog } from './common';
+import { MapOpenCtx } from './mapOpen';
+import { CellMapDialog } from './screens/cellMap';
+import type { FormKind } from '../shared/sources';
 import { setRankNamesOn } from './rankName';
 import { PrefsCtx, applyPrefs, load, loadPrefs, pushRecent, save, savePrefs, type Prefs, type PrefsValue } from './prefs';
 import { clockChanged, onClockChange, useNowMin } from './clock';
@@ -241,6 +244,7 @@ function Shell() {
   const Screen = SCREENS[route.view][2];
   // ο τίτλος (Ρυθμίσεις › Εμφάνιση) και στη γραμμή του παραθύρου
   const upd = useUpd(); const [updOpen, setUpdOpen] = useUpdDialog(upd);
+  const [mapDlg, setMapDlg] = useState<FormKind | null>(null);   // «Άνοιξε τον χάρτη…» από το παράθυρο της εξαγωγής ή από μια προεπισκόπηση (mapOpen.ts)
   const title = appTitle(state.settings);
   useEffect(() => { document.title = title; }, [title]);
   const emptyTomorrow = useMemo(() => (state.people.some(p => p.active) ? frouraEmpty(state, tomorrow) : 0), [state, tomorrow]);
@@ -256,7 +260,7 @@ function Shell() {
       data-tip=${inRail ? label + (n > 0 ? ': ' + n + ' ' + what : '') + kb : undefined} data-tip-side=${inRail ? 'right' : undefined} title=${inRail ? undefined : label + kb} onClick=${() => go(v)}>
       ${icon}<span className="navbtn__lbl">${label}</span>${n > 0 && html`<${Badge} tone=${v === 'guard' || v === 'notes' ? 'bad' : 'warn'} data-tip=${inRail ? undefined : tip} data-tip-side="left">${n}<//>`}</button>`;
   };
-  return html`<${PrefsCtx.Provider} value=${prefsV}><${NavCtx.Provider} value=${nav}><${ExportProvider}>
+  return html`<${PrefsCtx.Provider} value=${prefsV}><${NavCtx.Provider} value=${nav}><${MapOpenCtx.Provider} value=${setMapDlg}><${ExportProvider}>
     <div className=${cx('shell', rail && 'is-rail')}>
       <header className="topbar">
         <${Button} variant="ghost" size="icon" className="backbtn" aria-label="Πίσω" data-tip=${back.length ? 'Πίσω στο ' + screenName(back[back.length - 1].view) + ' (Alt+←)' : 'Πίσω (Alt+←)'} disabled=${!back.length} onClick=${goBack}>${Icon.back}<//>
@@ -290,9 +294,10 @@ function Shell() {
     ${layer && layer.kind === 'more' && html`<${Sheet} title=${html`<h2 style=${{ fontSize: '18px' }}>Άλλα</h2>`} onClose=${() => setLayer(null)}><div className="morelist">${MOBILE_MORE.filter(vis).map(v => navItem(v))}</div><//>`}
     ${!baseLater && !layer && state && needsBaselineReview(state) && html`<${BaselineReviewDialog} onClose=${() => setBaseLater(true)}/>`}
     ${updOpen && upd && html`<${UpdateDialog} u=${upd} onClose=${() => setUpdOpen(false)}/>`}
+    ${mapDlg && html`<${CellMapDialog} form=${mapDlg} onClose=${() => setMapDlg(null)}/>`}
     ${over === 'legend' && html`<${LegendDialog} onClose=${() => setOver(null)}/>`}
     ${over === 'palette' && html`<${CommandPalette} onClose=${() => setOver(null)}/>`}
-  <//><//><//>`;
+  <//><//><//><//>`;
 }
 
 // Κάτω μπάρα όσο μια κάρτα έχει αλλαγές που δεν αποθηκεύτηκαν (π.χ. στις Ρυθμίσεις, όπου το «Αποθήκευση» μπορεί να είναι

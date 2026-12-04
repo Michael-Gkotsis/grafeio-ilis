@@ -18,7 +18,10 @@ import type { FormBinding, FormKind, HkaiMap, ListKind, PlanLine, SourceBinding,
 
 export type ExportKind = 'froura' | 'hkai' | 'outs' | 'check' | 'frouraPsk' | 'outsPsk';
 // print: προεπισκόπηση εκτύπωσης αντί για Excel · sigs: υπογραφές μόνο για αυτή τη φορά (Ρυθμίσεις › Υπογραφές για όλες)
-export interface ExportOpts { open?: boolean; ack?: boolean; print?: boolean; sigs?: Sig[]; headId?: string }
+// appTpl: αυτή τη φορά με το έντυπο της εφαρμογής, όχι με το αρχείο της μονάδας (το πρότυπό της δεν είναι έτοιμο)
+export interface ExportOpts { open?: boolean; ack?: boolean; print?: boolean; sigs?: Sig[]; headId?: string; appTpl?: boolean }
+// Το αρχείο υπηρεσιών της μονάδας δεν γεμίζει (χάρτης που δεν τελείωσε ή άγνωστο έντυπο): η οθόνη δείχνει κουμπί για τον «Χάρτη…» αυτού του εντύπου
+export interface TplStop { form: FormKind; file: string }
 // Φάκελος αρχείων στις Ρυθμίσεις: ο γενικός, ενός εντύπου ή των νέων Excel ενός είδους
 export type DirTarget = 'output' | { form: FormKind } | { kind: ListKind };
 export interface Boot { state: AppState; audit: AuditEntry[]; dataDir: string; outputDir: string; templatesDir: string; version: string; templates: TemplateInfo[]; lastUsb: string | null; seenUntil: number; sessionStart: number; dataFallback?: boolean }   // dataFallback: τα δεδομένα είναι στο προφίλ, όχι δίπλα στο exe
@@ -27,7 +30,7 @@ export interface TemplateInfo { id: string; name: string; file: string; ok: bool
 // του ιστορικού (newAudit)· όλο το ιστορικό (audit) μόνο όταν άλλαξε κάποια παλιά γραμμή (αναίρεση).
 // Σε έναν χρόνο οι καταστάσεις είναι πάνω από 400 KB: να μην περνούν σε κάθε κλικ.
 export type CmdResult = { ok: true; changes: Partial<AppState>; newAudit: AuditEntry[]; audit?: AuditEntry[]; text: string } | { ok: false; error: string };
-export type ExportResult = { ok: true; file: string; warnings: string[] } | { ok: false; error: string; checks?: Check[]; needAck?: boolean; locked?: boolean };
+export type ExportResult = { ok: true; file: string; warnings: string[] } | { ok: false; error: string; checks?: Check[]; needAck?: boolean; locked?: boolean; tplStop?: TplStop };
 export interface RepHistEntry { at: string; date: ISODate; ids: (number | string)[]; n: number; file: string; sheets?: string[]; exists: boolean }
 export type RepRunResult = { ok: true; file: string; warnings: string[]; sheets?: string[] } | { ok: false; error: string; locked?: boolean; confirm?: string[] };
 export type UsbResult = { ok: true; file: string; day: string; warning?: string } | { ok: false; error: string } | null;
@@ -46,7 +49,7 @@ export interface ImportPreview { ok: true; token: string; file: string; total: n
 
 // Αρχεία Excel: ένα βιβλίο όπως το βλέπει η αντιστοίχιση (τιμές κελιών και πίνακες που αναγνωρίστηκαν)
 export interface SourceBook { ok: true; file: string; name: string; mtime: number; size: number; sheets: RawSheet[]; hits: TableHit[]; binding?: SourceBinding }   // binding: η αντιστοίχιση όπως είναι τώρα στο αρχείο
-export type Fail = { ok: false; error: string; locked?: boolean };
+export type Fail = { ok: false; error: string; locked?: boolean; tplStop?: TplStop };
 // Κατάσταση κάθε είδους: αν βρίσκεται το αρχείο, αν άλλαξε εκτός εφαρμογής, αν περιμένει εγγραφή (π.χ. ήταν ανοιχτό)
 export interface SourceStatus { kind: ListKind; file: string; exists: boolean; changed: boolean; synced: boolean; at: string; error?: string; locked?: boolean; pending?: boolean;
   hold?: string;      // δεν γράφει μόνη της μέχρι νέα ανάγνωση ή «Ενημέρωση Excel» (και γιατί)

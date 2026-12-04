@@ -9,7 +9,7 @@ import { Workbook, colNum } from './xlsx';
 import { safeWrite, type PlannedWrite } from './safeWrite';
 import { applyRowOps, RowOpError } from './cellEdit';
 import { cellMapFor, cellMapsOf, listsOver, mapValues, seatsWithoutCell, type CellMap } from '../shared/cellMap';
-import { phasePosts } from '../shared/cellMapEdit';
+import { mapCheck, mapServices, phasePosts } from '../shared/cellMapEdit';
 import type { AppState, Phase } from '../shared/domain';
 import type { ISODate } from '../shared/dates';
 
@@ -34,10 +34,17 @@ export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, m: CellM
   for (const x of listsOver(s, d, m)) warnings.push('Η λίστα «' + x.label + '» έχει ' + x.people + ' άτομα και ' + x.cells + ' κελιά στο πρότυπο: ' + (x.people - x.cells) + ' δεν γράφτηκαν');
   return { data: await wb.save({ lowerOrd: true }), warnings, sheet: m.sheet, written: rep.written.length, refused };
 }
+// γιατί ένας χάρτης δεν είναι έτοιμος, για το μήνυμα της εξαγωγής: οι υπηρεσίες με θέσεις χωρίς κελί, αλλιώς δεν πατήθηκε «Αποθήκευση και χρήση»
+function notDone(s: AppState, m: CellMap): string {
+  const left = m.kind === 'services' ? mapCheck(mapServices(s, m.phase || s.settings.phase), m.slots, m.skip || []).noCell : [];
+  const n = left.reduce((a, v) => a + v.seats.length, 0);
+  if (!n) return m.kind === 'services' ? 'δεν έχεις πατήσει «Αποθήκευση και χρήση» στον χάρτη του' : 'μένουν κελιά χωρίς απάντηση';
+  return (n === 1 ? 'μένει 1 θέση χωρίς κελί' : 'μένουν ' + n + ' θέσεις χωρίς κελί') + ' (' + left.slice(0, 4).map(v => v.label).join(', ') + (left.length > 4 ? '…' : '') + ')';
+}
 export async function fillByMap(tpl: Buffer, s: AppState, d: ISODate, kind: CellMap['kind'], phase?: Phase): Promise<MapFill> {
   if (!cellMapsOf(s.settings).length) return null;
   const m = cellMapFor(s.settings, kind, tplHash(tpl), phase); if (!m) return null;
-  if (!m.done) return { stop: 'Το πρότυπο «' + (m.name || m.sheet) + '» δεν είναι έτοιμο: μένουν κελιά χωρίς απάντηση. Η εφαρμογή δεν έγραψε τίποτα. Τελείωσέ το στις Ρυθμίσεις › Αρχεία Excel.' };
+  if (!m.done) return { stop: 'Το πρότυπο «' + (m.name || m.sheet) + '» δεν είναι έτοιμο: ' + notDone(s, m) + '. Η εφαρμογή δεν έγραψε τίποτα. Τελείωσέ το στις Ρυθμίσεις › Αρχεία Excel.' };
   try {
     const r = await fillWithMap(tpl, s, d, m);
     return { data: r.data, warnings: r.warnings, sheet: r.sheet };

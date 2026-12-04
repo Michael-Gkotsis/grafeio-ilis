@@ -98,6 +98,11 @@ export function mapCheck(svcs: SvcOpt[], slots: MapSlot[], skip: string[]): MapC
   const noCell = svcs.map(v => ({ value: v.value, label: v.label, seats: v.seats.filter(x => !named.has(x.k)) })).filter(v => v.seats.length);
   return { noCell, seats, lists, texts };
 }
+// θέση που πήρε κελί ονόματος δεν μένει στο «Δεν μπαίνουν σε αυτό το έντυπο» (αλλιώς η οθόνη λέει ότι δεν μπαίνει ενώ γράφεται)
+export function liveSkip(skip: string[], slots: MapSlot[]): string[] {
+  const named = new Set<string>(); for (const x of slots) if (x.t === 'seat' && x.part !== 'rank') named.add(x.k);
+  return skip.filter(k => !named.has(k));
+}
 // τι λέει ένα κελί του χάρτη, για την οθόνη
 export const PART_LABEL: Record<SeatPart, string> = { who: 'Βαθμός και ονοματεπώνυμο', name: 'Ονοματεπώνυμο', last: 'Επώνυμο', first: 'Όνομα', rank: 'Βαθμός' };
 // slots: τα κελιά του χάρτη, για να φανεί ποιο άτομο της λίστας παίρνει το κελί (listRank: χωρίς κενά)
