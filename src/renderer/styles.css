@@ -442,7 +442,7 @@ dl.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .post__name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:15px}
 .post__name .ui-badge{vertical-align:1px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 span.post__name{display:flex;align-items:baseline;gap:4px}span.post__name > .linkish{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}span.post__name > .ui-badge{flex:none}   /* μακρύ όνομα: «…» και όχι κόψιμο, το σήμα ⚠ μένει δίπλα */
-.post__acts{display:flex;align-items:center;gap:2px;justify-content:flex-start}
+.post__acts{display:flex;align-items:center;gap:2px;justify-content:flex-start;flex-wrap:wrap;min-width:0}   /* 4 κουμπιά (με «Ανταλλαγή με άλλη μέρα…») δεν χωρούν στα 232 px: αλλάζουν γραμμή αντί να βγαίνουν έξω από τον πίνακα */
 .post__acts .ui-btn--sm{padding:0 9px;font-size:14px;font-weight:500}
 .post__pick{grid-column:3/-1;min-width:0}
 .post__pick .ui-input,.post__wide .ui-input{height:34px}
