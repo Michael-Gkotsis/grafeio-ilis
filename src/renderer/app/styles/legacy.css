@@ -24,6 +24,8 @@ body{background:var(--background);color:var(--foreground);font-family:var(--f-bo
 input::placeholder,textarea::placeholder{color:var(--muted-fg);opacity:.8}
 .ui-check{width:18px;height:18px;accent-color:var(--primary);flex:none;cursor:pointer}
 .ui-checkrow{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;white-space:nowrap}
+/* the label «check» of the ports from main had no rule: the same look as .ui-checkrow (text 13 px, box next to it) */
+.check{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
 .rooms-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px 12px}
 .page-head__acts .rooms-btn{color:var(--muted-fg)}
 .strict-sw{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer;padding:0 4px}
@@ -256,7 +258,7 @@ dl.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .post__name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:15px}
 .post__name .ui-badge{vertical-align:1px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 span.post__name{display:flex;align-items:baseline;gap:4px}span.post__name > .linkish{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}span.post__name > .ui-badge{flex:none}   /* μακρύ όνομα: «…» και όχι κόψιμο, το σήμα ⚠ μένει δίπλα */
-.post__acts{display:flex;align-items:center;gap:2px;justify-content:flex-start}
+.post__acts{display:flex;align-items:center;gap:2px;justify-content:flex-start;flex-wrap:wrap;min-width:0}   /* 4 buttons (with «Ανταλλαγή με άλλη μέρα…») do not fit in 232 px: they wrap instead of running out of the table */
 .post__acts .ui-btn--sm{padding:0 9px;font-size:14px;font-weight:500}
 .post__pick{grid-column:3/-1;min-width:0}
 .post__pick .ui-input,.post__wide .ui-input{height:34px}
@@ -1361,6 +1363,7 @@ button.lists__n{text-decoration:underline dotted;text-underline-offset:3px;color
 /* Στελέχη › Πρόγραμμα αδειών (17/11): πλέγμα μήνα (monthGrid.ts), μενού επιλογής, υπόμνημα */
 .plan{display:flex;flex-direction:column;gap:12px;margin-top:12px}
 .plan__bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.plan__bar > .strip{display:flex;gap:6px;min-width:0}   /* the chips of Στελέχη and «Ημερολόγιο μήνα» stood glued together */
 .plan__month{display:flex;align-items:center;gap:8px}.plan__month b{font-size:16px;min-width:150px;text-align:center}
 .mg{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--card);overflow:hidden}
 .mg__scroll{overflow-x:auto}
@@ -1374,6 +1377,7 @@ thead .mg-name{background:var(--thead);font-weight:600}
 .mg-d{width:27px;min-width:27px;padding:0;line-height:1.15}.mg-d b{display:block;font-size:12px}.mg-d span{display:block;font-weight:400;font-size:11px;color:var(--muted-fg)}
 .mg-tail{width:122px;min-width:122px;font-size:11px;white-space:nowrap;padding:0 6px!important;background:var(--thead)}
 tbody .mg-tail{background:var(--card)}
+.mg-tail:not(.mg-tail--n){position:sticky;right:0;z-index:2;box-shadow:inset 1px 0 0 var(--border)}   /* «Μένουν» / «Υπ.» stay in view when the 31 days scroll (1366 px cut them) */
 .mg-neg{color:var(--bad);font-weight:700}
 .mg-c{position:relative;width:27px;min-width:27px;font-size:11px;font-weight:700;cursor:cell;user-select:none;-webkit-user-select:none;white-space:nowrap;overflow:hidden}
 .is-we{background:var(--grid-we)}.is-hol{background:var(--grid-hol)}
@@ -1498,11 +1502,11 @@ thead .mg-tail--n{font-size:11px}
 .mit__chips{display:flex;flex-wrap:wrap;gap:6px}
 /* Οπλισμός › Μητρώο όπλων και Υλικό (24/11): κεφαλίδα μίας γραμμής, φίλτρα, γραμμές 34px, πλαϊνή καρτέλα 420px, φόρμα σε ενότητες */
 .op__top{display:flex;align-items:center;gap:10px;margin-bottom:6px;min-height:40px}
-.op__top h1{font-size:25px;font-weight:700;line-height:1.2;margin:0}
+.op__top h1{font-size:20px;font-weight:600;line-height:1.25;margin:0}   /* the same title as every PageHeader: the other tabs of Οπλισμός jumped from 20 to 25 px */
 .op__help{display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:1px solid var(--input);border-radius:50%;background:var(--card);color:var(--muted-fg);cursor:pointer}
 .op__help:hover,.op__help:focus-visible{color:var(--foreground);border-color:var(--muted-fg)}
 .op__help svg{width:16px;height:16px}
-.op__sum{color:var(--muted-fg);font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.op__sum{color:var(--muted-fg);font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .op__topacts{margin-left:auto;display:flex;gap:8px;align-items:center}
 .op__tabrow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border);margin-bottom:10px}
 .op__tabrow .ui-tabs{border-bottom:0;margin-bottom:-1px;overflow-x:auto;overflow-y:hidden}
