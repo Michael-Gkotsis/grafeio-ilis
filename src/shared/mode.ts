@@ -87,9 +87,23 @@ export function pendingMoves(people: Person[], to?: ISODate): PendingMove[] {
 }
 // Προγραμματισμένη αναχώρηση που ισχύει τη μέρα (μονάδα): η κίνηση «φεύγει» εφαρμόζεται το πρωί της μέρας της και σβήνει τον στρατιώτη από όλες
 // τις θέσεις από τότε, άρα ο κανόνας τον μπλοκάρει από εκείνη τη μέρα (εκτός αν προηγείται δική του «ξαναμπαίνει»). Ευρετήριο ανά πίνακα ατόμων (WeakMap),
-// μόνο όσοι έχουν κινήσεις που περιμένουν: καλείται χιλιάδες φορές στη συμπλήρωση. Κέντρο: πάντα null
+// μόνο όσοι έχουν κινήσεις που περιμένουν: καλείται χιλιάδες φορές στη συμπλήρωση. Κέντρο: μόνο η ημερομηνία εισαγωγής (παρακάτω)
 const leaveIdx = new WeakMap<readonly Person[], Map<number, Move[]>>();
+// Ημερομηνία εισαγωγής στο μέλλον (έλεγχος δικαιοσύνης 4/12): πριν από αυτή τη μέρα ο στρατιώτης δεν είναι ακόμα στη μονάδα, σε μονάδα και κέντρο.
+// Όποιος γύρισε από κίνηση έχει inOn την επιστροφή (όπως imer.ts outCell): γι' αυτόν δεν ισχύει. Ευρετήριο ανά πίνακα ατόμων, όπως το leaveIdx
+const arriveIdx = new WeakMap<readonly Person[], Map<number, ISODate>>();
+function arriving(people: readonly Person[], pid: number): ISODate | undefined {
+  let ix = arriveIdx.get(people);
+  if (!ix) {
+    ix = new Map();
+    for (const p of people) if (p.inOn && !p.moves?.some(m => m.dir === 'out' && m.done && !m.st)) ix.set(p.id, p.inOn);
+    arriveIdx.set(people, ix);
+  }
+  return ix.get(pid);
+}
 export function leavingBlock(s: Pick<AppState, 'people' | 'settings'>, date: ISODate, pid: number): string | null {
+  const arr = pid > 0 ? arriving(s.people, pid) : undefined;
+  if (arr && date < arr) return 'Δεν έχει έρθει ακόμα (έρχεται ' + arr.slice(8) + '/' + arr.slice(5, 7) + ')';
   if (pid <= 0 || !isUnit(s.settings)) return null;
   let ix = leaveIdx.get(s.people);
   if (!ix) {
