@@ -116,6 +116,19 @@
   font-size: 13px;
   font-weight: 600;
 }
+/* «Γραμμές του εντύπου» (ui/RowsBox.tsx): a part of the panel, under a line */
+.cmap__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.cmap__rowsum {
+  margin: 0;
+  font-size: 13px;
+}
 @media (max-width: 860px) {
   .cmap__cols {
     grid-template-columns: minmax(0, 1fr);

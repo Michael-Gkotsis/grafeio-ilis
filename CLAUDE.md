@@ -118,6 +118,13 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   `mapSave`; IPC part `shared/ipc/cellMap.ts`); the dialog is `renderer/features/cell-map` (`SheetPic` = the sheet as it prints, cells picked
   by click, Ctrl+click or drag; panel «what goes here»; tab «Έλεγχος» = the form filled for a real day). `CellMap.skip` = seats the user said
   are not on this form; «Αποθήκευση και χρήση» opens only when every seat has a cell or that answer.
+  Rows of the form (step 2c, main #588): `CellMap.ops` (`RowOp`: delete rows, copy rows below a row) are done again in memory on the
+  unit's file at every export, trial and picture, BEFORE the cells are written (`main/shared/forms/cellEdit.ts` `applyRowOps`; a row with a
+  formula is never deleted; an op that cannot be done stops the export with `RowOpError` and nothing is written). The cells of the map are
+  the places AFTER the changes, the key stays the sha1 of the ORIGINAL file, and the unit's file never changes. The draft cells follow their
+  rows (`shiftSlots`, `backOp`, `copiedRows` in `cellMapEdit.ts`; copied rows get no proposals); on the screen «Γραμμές του εντύπου» is
+  `ui/RowsBox.tsx` with `model/rows.ts` + `model/useRows.ts`. A text cell with no text = the cell goes out empty («Άδειο κελί»); `listRank` =
+  which person of a state list a cell takes (no gaps).
 - Duty check of another unit («Αντιστοίχιση…» of the monthly grid): `core/excel-in/{dutyGrid,dutyUnit}.ts`, dialog
   `renderer/features/duty-map`.
 - Roster of another unit («Αντιστοίχιση…» of the Δυναμολόγιο: cadre inside the list, own ranks, ΙΛΗ, ΚΑΤΑΣΤΑΣΗ, lists of absent / present):

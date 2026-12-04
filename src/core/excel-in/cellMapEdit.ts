@@ -2,8 +2,9 @@
 //
 // Purpose: the shapes main and the screen exchange (`MapModel`, `MapTryReq`, `MapSaveReq`, `MapTryRes`), cell helpers
 //   (`refRC`, `rcRef`, `sortRefs`, `boxRefs`), the services of the app for a phase (`mapServices`), the actions on the draft
-//   (`putSlots`, `dropSlots`, `seatSlots`, `listSlots`), the check before a save (`mapCheck`, `deadSeats`) and the text with
-//   the day in it that a cell of the form suggests (`textWithDay`).
+//   (`putSlots`, `dropSlots`, `seatSlots`, `listSlots`), the row changes on the draft (`rowAfter`, `shiftSlots`, `backOp`,
+//   `copiedRows`), the check before a save (`mapCheck`, `deadSeats`) and the text with the day in it that a cell of the
+//   form suggests (`textWithDay`).
 // Does NOT: read or write a file (main/cellMapModel.ts does), make the proposals (cellMapPropose.ts does) or draw anything.
 // Owner layer: core/excel-in (pure).
 // Why: step 2 of the template map (@decision Michael 4/12): the user says on a picture of the sheet what goes into each
@@ -14,7 +15,7 @@ import type { Phase, Post } from '../model/duty';
 import type { ISODate } from '../lib/dates';
 import { postsOf } from '../duty/posts';
 import { STATE_TARGETS, svcTargets } from './listSvc';
-import type { CellMap, MapSlot, SeatPart } from './cellMap';
+import { listRank, type CellMap, type MapSlot, type RowOp, type SeatPart } from './cellMap';
 
 /** What main sends to the screen (the picture of the sheet travels next to it: `MapScreen` in shared/ipc/cellMap.ts). */
 export interface MapModel {
@@ -35,6 +36,8 @@ export interface MapModel {
   props: MapSlot[];
   /** The map already saved for this file and this phase. */
   saved: CellMap | null;
+  /** The row changes the picture and the texts already have (the cells count after them). */
+  ops?: RowOp[];
 }
 
 /** A trial of the draft for the day `date` (ISO). */
@@ -44,6 +47,7 @@ export interface MapTryReq {
   phase: Phase;
   slots: MapSlot[];
   skip: string[];
+  ops?: RowOp[];
   date: ISODate;
 }
 
@@ -54,6 +58,7 @@ export interface MapSaveReq {
   phase: Phase;
   slots: MapSlot[];
   skip: string[];
+  ops?: RowOp[];
   done: boolean;
 }
 
@@ -170,6 +175,70 @@ export function listSlots(slots: MapSlot[], refs: string[], state: string, part:
   return sortRefs(refs).map((ref, j): MapSlot => ({ ref, t: 'list', state, i: next + j, part }));
 }
 
+/** Row `r` (from 1) after the row change; null when the change deletes it. */
+export function rowAfter(op: RowOp, r: number): number | null {
+  if (op.t === 'copy') return r > op.to ? r + op.n : r;
+  if (r < op.r) return r;
+  return r < op.r + op.n ? null : r - op.n;
+}
+
+/**
+ * The cells after a row change: a cell on a deleted row goes, the cells below follow their row. Cells of another sheet
+ * do not move. The new rows of a copy have no cells: the user says what goes there.
+ */
+export function shiftSlots(slots: MapSlot[], op: RowOp): MapSlot[] {
+  return slots.flatMap((slot): MapSlot[] => {
+    if (slot.sheet) return [slot];
+    const at = refRC(slot.ref);
+    const r = rowAfter(op, at.r);
+    if (r == null) return [];
+    return [r === at.r ? slot : { ...slot, ref: rcRef(r, at.c) }];
+  });
+}
+
+/** The cells a row change removes (kept so that the undo brings them back). */
+export function goneSlots(slots: MapSlot[], op: RowOp): MapSlot[] {
+  return slots.filter((slot) => !slot.sheet && rowAfter(op, refRC(slot.ref).r) == null);
+}
+
+/** The change that moves the cells back to the rows they had before `op`. Only for `shiftSlots`: no file runs it. */
+export function backOp(op: RowOp): RowOp {
+  return op.t === 'copy' ? { t: 'del', r: op.to + 1, n: op.n } : { t: 'copy', r: op.r, n: op.n, to: op.r - 1 };
+}
+
+/**
+ * The rows of the form (as they are after all the changes) that are copies. Their texts are copied, so the list
+ * detection proposes nothing there.
+ */
+export function copiedRows(ops: RowOp[]): Set<number> {
+  const rows = ops.reduce<number[]>((sofar, op) => {
+    const moved = sofar.map((r) => rowAfter(op, r)).filter((r): r is number => r != null);
+    return op.t === 'copy' ? [...moved, ...Array.from({ length: op.n }, (_, i) => op.to + 1 + i)] : moved;
+  }, []);
+  return new Set(rows);
+}
+
+/** The rows the selected cells span, from the first to the last; null with no cell. */
+export function selRows(refs: string[]): { r: number; n: number } | null {
+  const rows = refs.map((ref) => refRC(ref).r).filter((r) => r > 0);
+  if (!rows.length) return null;
+  const r = Math.min(...rows);
+  return { r, n: Math.max(...rows) - r + 1 };
+}
+
+/** «τη γραμμή 9» or «τις γραμμές 9–10»; `one` and `many` give another case of the Greek article. */
+export function rowsText(rows: { r: number; n: number }, one = 'τη γραμμή ', many = 'τις γραμμές '): string {
+  return rows.n === 1 ? one + rows.r : many + rows.r + '–' + (rows.r + rows.n - 1);
+}
+
+/** How many rows the changes deleted and how many they added, in total. */
+export function opsCount(ops: RowOp[]): { del: number; add: number } {
+  return {
+    del: ops.reduce((sum, op) => sum + (op.t === 'del' ? op.n : 0), 0),
+    add: ops.reduce((sum, op) => sum + (op.t === 'copy' ? op.n : 0), 0),
+  };
+}
+
 /** What a draft has and what it lacks. `noCell` = services with seats that have no name cell and no «not on this form». */
 export interface MapCheck {
   noCell: SvcOpt[];
@@ -203,17 +272,20 @@ export const PART_LABEL: Record<SeatPart, string> = {
   rank: 'Βαθμός',
 };
 
-/** What a map cell holds, for the screen. */
-export function slotLabel(slot: MapSlot, svcs: SvcOpt[]): string {
+/**
+ * What a map cell holds, for the screen.
+ * @param slots the cells of the map: with them a list cell shows the person it really takes (`listRank`, no holes)
+ */
+export function slotLabel(slot: MapSlot, svcs: SvcOpt[], slots?: MapSlot[]): string {
   if (slot.t === 'seat') {
     const seat = svcs.flatMap((svc) => svc.seats).find((x) => x.k === slot.k);
     return seat ? seat.label + ' · ' + PART_LABEL[slot.part] : 'Θέση που δεν υπάρχει πια (' + slot.k + ')';
   }
   if (slot.t === 'list') {
     const state = STATE_TARGETS.find((target) => target.value === slot.state)?.label || slot.state;
-    return state + ' · ' + (slot.i + 1) + 'ος · ' + PART_LABEL[slot.part];
+    return state + ' · ' + ((slots ? listRank(slots)(slot) : slot.i) + 1) + 'ος · ' + PART_LABEL[slot.part];
   }
-  if (slot.t === 'text') return 'Κείμενο: ' + slot.text;
+  if (slot.t === 'text') return slot.text ? 'Κείμενο: ' + slot.text : 'Άδειο κελί';
   return 'Αριθμός';
 }
 

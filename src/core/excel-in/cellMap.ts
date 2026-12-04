@@ -1,7 +1,8 @@
 // Template map («Χάρτης προτύπου»): for a form of another unit the app keeps WHAT goes into EVERY cell.
 //
 // Purpose: the checked map (`CellMap`), its reading from the settings (`cellMapsOf`, `cellMapFor`), the value of every
-//   map cell for a day (`mapValues`) and the seats that have a person but no cell (`seatsWithoutCell`).
+//   map cell for a day (`mapValues`), the seats that have a person but no cell (`seatsWithoutCell`) and the row changes
+//   of the form a map may hold (`RowOp`, `asRowOps`).
 // Does NOT: read or write a file (main/shared/forms/cellFill.ts does), find tables or read the words of a form, or make a
 //   map (the screens of the next steps do).
 // Owner layer: core/excel-in (pure).
@@ -10,7 +11,9 @@
 //   down, two tables, the unit's own words) does not matter. A count cell uses the rules of hkRules.ts (the same numbers
 //   as `hkaiCounts`); a seat cell holds the person of one service seat of the day (`guards[date][k]`); a text cell holds a
 //   text of the form that changes with the day (the title with the date); a list cell holds the i-th person of a state
-//   (hospital, attached elsewhere...), for the lists of people below the services.
+//   (hospital, attached elsewhere...), for the lists of people below the services. Row changes (a new duty, a new state
+//   list, a duty of the form the unit does not have) are done on the output copy before the cells are written, so the
+//   cells of the map are the places AFTER the changes and the unit's file never changes.
 // Covering test: test/cell-map.test.ts.
 import type { AppState } from '../model/state';
 import type { Phase } from '../model/duty';
@@ -32,7 +35,7 @@ export type SeatPart = (typeof SEAT_PARTS)[number];
 /**
  * One cell of a map. `ref` is an A1 reference («E10»); `sheet` only when the cell is on another sheet than the map's.
  * A count cell is empty when the count is 0, unless `zero` asks for a written 0. A text cell may hold the words of
- * `MAP_WORDS`. A list cell is person number `i` (from 0) of the state `state` (a value of `STATE_TARGETS`, «st:NOS»).
+ * `MAP_WORDS`; a text cell with no text empties the cell (a fixed text of the form that is not right). A list cell is person number `i` (from 0) of the state `state` (a value of `STATE_TARGETS`, «st:NOS»).
  */
 export type MapSlot = { ref: string; sheet?: string } & (
   | { t: 'count'; row: RowRule; col: ColRule; zero?: boolean }
@@ -42,9 +45,22 @@ export type MapSlot = { ref: string; sheet?: string } & (
 );
 
 /**
+ * One row change of the form, in the order the user made it; rows count from 1, as they are after the changes before it.
+ * `del` = the rows `r`…`r+n-1` go. `copy` = a copy of the rows `r`…`r+n-1` (look, merges, texts) goes below row `to`
+ * (`to` 0 = above the first row; never between the copied rows).
+ * @decision Michael 4/12 18:32: a form must take new duties and state lists, and lose a duty it had fixed.
+ */
+export type RowOp = { t: 'del'; r: number; n: number } | { t: 'copy'; r: number; n: number; to: number };
+/** The most row changes a map may hold. */
+export const MAX_OPS = 60;
+/** The most rows one row change may delete or copy. */
+export const MAX_OP_ROWS = 200;
+
+/**
  * A checked template map. `hash` = sha1 of the file it was made for: another file, or the same file after a change,
  * is not filled with it. `done` = the user answered for every cell; a map that is not done writes nothing.
  * `skip` = the seats the user said are not on this form: the export does not warn about them.
+ * `ops` = the row changes of the form; the cells of `slots` are the places after them.
  */
 export interface CellMap {
   id: string;
@@ -56,6 +72,7 @@ export interface CellMap {
   done: boolean;
   slots: MapSlot[];
   skip?: string[];
+  ops?: RowOp[];
 }
 
 /** The value of one map cell. `null` empties the cell. */
@@ -78,7 +95,7 @@ function asSlot(x: unknown): MapSlot | null {
   }
   if (x.t === 'seat' && typeof x.k === 'string' && x.k && SEAT_PARTS.includes(x.part as SeatPart))
     return { ...at, t: 'seat', k: x.k, part: x.part as SeatPart };
-  if (x.t === 'text' && typeof x.text === 'string' && x.text.trim()) return { ...at, t: 'text', text: x.text };
+  if (x.t === 'text' && typeof x.text === 'string') return { ...at, t: 'text', text: x.text.trim() ? x.text : '' };
   if (x.t === 'list') return asListSlot(at, x);
   return null;
 }
@@ -88,6 +105,27 @@ function asListSlot(at: { ref: string; sheet?: string }, x: Record<string, unkno
   const index = Number.isInteger(x.i) && (x.i as number) >= 0;
   if (!knownState || !index || !SEAT_PARTS.includes(x.part as SeatPart)) return null;
   return { ...at, t: 'list', state: x.state as string, i: x.i as number, part: x.part as SeatPart };
+}
+
+const rowNum = (x: unknown, min: number, max: number): x is number =>
+  Number.isInteger(x) && (x as number) >= min && (x as number) <= max;
+
+function asRowOp(x: unknown): RowOp | null {
+  if (!isObj(x) || !rowNum(x.r, 1, 1048576) || !rowNum(x.n, 1, MAX_OP_ROWS)) return null;
+  if (x.t === 'del') return { t: 'del', r: x.r, n: x.n };
+  const outside = rowNum(x.to, 0, 1048576) && (x.to < x.r || x.to >= x.r + x.n - 1);
+  return x.t === 'copy' && outside ? { t: 'copy', r: x.r, n: x.n, to: x.to as number } : null;
+}
+
+/**
+ * The row changes as they will run. Nothing saved gives an empty list.
+ * @returns null when one change cannot be read: the map is then not used, because its cells would land on wrong rows
+ */
+export function asRowOps(x: unknown): RowOp[] | null {
+  if (x == null) return [];
+  if (!Array.isArray(x) || x.length > MAX_OPS) return null;
+  const ops = x.map(asRowOp);
+  return ops.some((op) => !op) ? null : (ops as RowOp[]);
 }
 
 /** The words a text cell may hold: `{date}` = 16/11/2026, `{dateLong}` = 16 ΝΟΕΜΒΡΙΟΥ 2026, `{weekday}` = Δευτέρα. */
@@ -131,6 +169,8 @@ function asMap(m: unknown): CellMap | null {
   const slots = m.slots.map(asSlot);
   // one broken cell (or a cell kind of a newer version) makes the whole map unusable: half a map would leave cells stale
   if (slots.some((slot) => !slot)) return null;
+  const ops = asRowOps(m.ops);
+  if (!ops) return null;
   return {
     id: m.id,
     kind: m.kind,
@@ -143,6 +183,7 @@ function asMap(m: unknown): CellMap | null {
     ...(Array.isArray(m.skip) && m.skip.length
       ? { skip: m.skip.filter((k): k is string => typeof k === 'string') }
       : {}),
+    ...(ops.length ? { ops } : {}),
   };
 }
 
@@ -173,6 +214,21 @@ export function cellMapFor(
 }
 
 /**
+ * Which person of a state list a list cell takes: the place of its number `i` among the numbers the state has in the
+ * map, with no holes. When a cell of a list leaves the map or its row is deleted (i: 0, 2), the next cell takes the
+ * 2nd person, not the 3rd, so no person is lost in the middle.
+ * @returns the person index (from 0) for a list slot of `slots`
+ */
+export function listRank(slots: MapSlot[]): (slot: { state: string; i: number }) => number {
+  const numbers = slots.reduce((byState, slot) => {
+    if (slot.t === 'list') byState.set(slot.state, (byState.get(slot.state) || new Set<number>()).add(slot.i));
+    return byState;
+  }, new Map<string, Set<number>>());
+  const order = new Map([...numbers].map(([state, set]) => [state, [...set].sort((a, b) => a - b)] as const));
+  return (slot) => Math.max(0, (order.get(slot.state) || []).indexOf(slot.i));
+}
+
+/**
  * The value of every cell of the map for day `date`, in the order of the slots.
  * A seat with no person gives null (the cell is emptied). Text is given as the app holds it; the writer makes capitals.
  */
@@ -195,6 +251,7 @@ export function mapValues(s: AppState, date: ISODate, map: CellMap): SlotValue[]
     if (!lists.has(state)) lists.set(state, stateWho(s, date, state));
     return lists.get(state)!;
   };
+  const rank = listRank(map.slots);
   return map.slots.map((slot) => {
     const at = { sheet: slot.sheet || map.sheet, ref: slot.ref };
     if (slot.t === 'count') {
@@ -204,7 +261,7 @@ export function mapValues(s: AppState, date: ISODate, map: CellMap): SlotValue[]
     if (slot.t === 'text') return { ...at, value: mapText(slot.text, date) };
     const person =
       slot.t === 'list'
-        ? inState(slot.state)[slot.i]
+        ? inState(slot.state)[rank(slot)]
         : seats[slot.k] != null
           ? personById.get(seats[slot.k] as number)
           : undefined;

@@ -78,8 +78,13 @@ export interface WorkerFns {
   listModel: (file: string, form: 'froura' | 'outs', sheet?: string) => Promise<Awaited<ReturnType<typeof listModelOf>>['model']>;
   /** The trial fill of the list mapping: `[file, form, d, req]`. */
   listTry: (file: string, form: 'froura' | 'outs', d: ISODate, req: Parameters<typeof listTry>[6]) => ReturnType<typeof listTry>;
-  /** The model of the screen «Χάρτης…» with the bytes of the file (`mapModelOf` converts an .xls): `[file, phase, sheet?]`. */
-  mapModel: (file: string, phase: Parameters<typeof mapModelOf>[2], sheet?: string) => ReturnType<typeof mapModelOf>;
+  /** The model of the screen «Χάρτης…» with the bytes of the file (`mapModelOf` converts an .xls): `[file, phase, sheet?, ops?]`. */
+  mapModel: (
+    file: string,
+    phase: Parameters<typeof mapModelOf>[2],
+    sheet?: string,
+    ops?: Parameters<typeof mapModelOf>[4],
+  ) => ReturnType<typeof mapModelOf>;
   /** The trial of the draft of a map on the file: `[file, req]`. */
   mapTry: (file: string, req: Parameters<typeof mapTry>[2]) => ReturnType<typeof mapTry>;
   /** `ym` is `YYYY-MM`. Runs `excel.dutyCheck(state, ym)`; ExcelJS is loaded in the worker on first use only. */

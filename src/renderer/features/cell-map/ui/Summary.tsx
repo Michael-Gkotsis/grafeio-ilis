@@ -1,7 +1,8 @@
 // The panel of the screen «Χάρτης…» when no cell is selected: what the map has so far and what it lacks.
 //
 // Purpose: `Summary` shows the proposals to check, the services of the app that have seats with no cell (`MissList`: «I
-//   will show cells» or «not on this form») and the seats the user said are not on this form.
+//   will show cells» or «not on this form»), the seats the user said are not on this form and the row changes of the
+//   form so far (`RowsNote`).
 // Does NOT: hold the draft or change it: it calls the actions it gets.
 // Owner layer: renderer/features/cell-map.
 // Why: ported from main (#585, `Summary`). `MissList` is shared with the check tab.
@@ -9,6 +10,8 @@
 import type { MapCheck, SvcOpt } from '../../../../core/excel-in/cellMapEdit';
 import { Alert, Button } from '../../../shared/ui';
 import type { Draft } from '../model/draft';
+import type { RowsProps } from '../model/rows';
+import { RowsNote } from './RowsBox';
 
 /** Props of `MissList`. */
 export interface MissListProps {
@@ -73,6 +76,8 @@ export interface SummaryProps extends Pick<MissListProps, 'pickSvc' | 'setSkip'>
   d: Draft;
   check: MapCheck;
   acceptAll: () => void;
+  /** The rows of the form; without it the panel says nothing about rows. */
+  rows?: RowsProps;
 }
 
 /** The seats the user said are not on this form, per service, with «Μπαίνει» to take the answer back. */
@@ -109,7 +114,7 @@ function SkipList({ svcs, d, setSkip }: Pick<SummaryProps, 'svcs' | 'd' | 'setSk
 }
 
 /** The panel. */
-export function Summary({ svcs, d, check, acceptAll, setSkip, pickSvc }: SummaryProps) {
+export function Summary({ svcs, d, check, acceptAll, setSkip, pickSvc, rows }: SummaryProps) {
   const n = d.props.length;
   return (
     <div className="cmap__panel">
@@ -117,6 +122,12 @@ export function Summary({ svcs, d, check, acceptAll, setSkip, pickSvc }: Summary
         Πάτα ένα κελί στην εικόνα (ή σύρε πάνω σε πολλά, ή Ctrl+κλικ) και πες τι γράφει εκεί η εφαρμογή. Το αρχείο σου
         δεν αλλάζει.
       </p>
+      {rows && (
+        <p className="tm__help">
+          Νέα υπηρεσία, νέα λίστα ή υπηρεσία του εντύπου που δεν έχεις: διάλεξε κελιά στις γραμμές της και δες «Γραμμές
+          του εντύπου», κάτω από τις επιλογές.
+        </p>
+      )}
       {n > 0 && (
         <Alert tone="warn">
           <span>
@@ -137,6 +148,7 @@ export function Summary({ svcs, d, check, acceptAll, setSkip, pickSvc }: Summary
           <span>Κάθε θέση της εφαρμογής έχει κελί ή απάντηση. Δες την καρτέλα «Έλεγχος».</span>
         </Alert>
       )}
+      {rows && <RowsNote rows={rows} />}
     </div>
   );
 }

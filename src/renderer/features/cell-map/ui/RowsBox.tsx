@@ -1,0 +1,115 @@
+// «Γραμμές του εντύπου» of the screen «Χάρτης…»: copy rows of the form, delete rows, undo of the last row change.
+//
+// Purpose: `RowsBox` (under «Τι γράφει εδώ η εφαρμογή;») offers «Αντίγραψε» and «Σβήσε» for the rows of the selected
+//   cells and, when rows wait as a copy, «Βάλ' το κάτω από τη γραμμή…»; `RowsNote` (the panel with no selection) says how
+//   many rows left and entered so far, with «Αναίρεση» of the last change.
+// Does NOT: change the form or the draft: it calls the actions it gets (model/useRows.ts asks main for the new picture).
+// Owner layer: renderer/features/cell-map.
+// Why: ported from main (#588, src/renderer/screens/cellMapRows.ts). A unit adds a duty or a state list by a copy of rows
+//   that look like it, and takes out a duty it does not have; the changes are made on the file the app writes, never on
+//   the unit's file, and the texts say so.
+// Covering test: test/cell-map-rows.test.ts (render and the dialog flow in jsdom).
+import { MAX_OP_ROWS, MAX_OPS } from '../../../../core/excel-in/cellMap';
+import { rowsText, selRows } from '../../../../core/excel-in/cellMapEdit';
+import { Alert, Button } from '../../../shared/ui';
+import { opsText, type RowsProps } from '../model/rows';
+
+const BUSY = 'Αλλάζει το έντυπο…';
+
+/** Why the row buttons are closed for a selection of `n` rows; empty = open. */
+function whyFull(rows: RowsProps, n: number): string {
+  if (rows.ops.length >= MAX_OPS) return 'Το έντυπο έχει ήδη ' + MAX_OPS + ' αλλαγές γραμμών';
+  return n > MAX_OP_ROWS ? 'Ως ' + MAX_OP_ROWS + ' γραμμές τη φορά' : '';
+}
+
+/** The copy that waits: where it goes («below row `to`») or «Άκυρο». It never goes between the rows it copies. */
+function ClipBar({ rows, to, full }: { rows: RowsProps; to: number; full: string }) {
+  const clip = rows.clip;
+  if (!clip) return null;
+  const inside = to >= clip.r && to < clip.r + clip.n - 1;
+  return (
+    <Alert tone="warn">
+      <span>
+        Αντίγραφο: {rowsText(clip, 'η γραμμή ', 'οι γραμμές ')}. Πάτα ένα κελί στη γραμμή κάτω από την οποία θα μπει.
+      </span>
+      <Button
+        size="sm"
+        disabled={rows.busy || inside || !!full}
+        why={inside ? 'Το αντίγραφο δεν μπαίνει ανάμεσα στις γραμμές του' : full || (rows.busy ? BUSY : undefined)}
+        onClick={() => rows.onOp({ t: 'copy', r: clip.r, n: clip.n, to })}
+      >
+        Βάλ' το κάτω από τη γραμμή {to}
+      </Button>
+      <Button size="sm" variant="ghost" onClick={() => rows.onClip(null)}>
+        Άκυρο
+      </Button>
+    </Alert>
+  );
+}
+
+/** The row actions for the rows of the selected cells `refs`. Nothing when no cell is selected. */
+export function RowsBox({ refs, rows }: { refs: string[]; rows: RowsProps }) {
+  const cur = selRows(refs);
+  if (!cur) return null;
+  const full = whyFull(rows, cur.n);
+  const why = full || (rows.busy ? BUSY : undefined);
+  return (
+    <div className="cmap__rows">
+      <h3 className="cmap__h">Γραμμές του εντύπου</h3>
+      <p className="tm__help">
+        Νέα υπηρεσία ή νέα λίστα: αντίγραψε τις γραμμές μιας που μοιάζει και βάλε το αντίγραφο όπου θέλεις. Υπηρεσία που
+        δεν έχεις: σβήσε τις γραμμές της. Αλλάζει μόνο το αρχείο που βγάζει η εφαρμογή, όχι το δικό σου.
+      </p>
+      <div className="cmap__acts">
+        <Button size="sm" variant="outline" disabled={rows.busy || !!full} why={why} onClick={() => rows.onClip(cur)}>
+          Αντίγραψε {rowsText(cur)}
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={rows.busy || !!full}
+          why={why}
+          onClick={() => rows.onOp({ t: 'del', r: cur.r, n: cur.n })}
+        >
+          Σβήσε {rowsText(cur)}
+        </Button>
+      </div>
+      <ClipBar rows={rows} to={cur.r + cur.n - 1} full={full} />
+      {rows.busy && (
+        <span className="realpv__busy" role="status">
+          {BUSY}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** How many rows left and entered so far, with the undo of the last row change. Nothing when the rows are as in the file. */
+export function RowsNote({ rows }: { rows: RowsProps }) {
+  if (!rows.ops.length) return null;
+  return (
+    <div className="cmap__rows">
+      <h3 className="cmap__h">Γραμμές του εντύπου</h3>
+      <p className="cmap__rowsum">
+        Στο αρχείο που βγάζει η εφαρμογή {opsText(rows.ops)}. Το δικό σου αρχείο δεν αλλάζει.
+      </p>
+      <div className="cmap__acts">
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={rows.busy}
+          why={BUSY}
+          data-tip="Οι γραμμές γυρίζουν όπως ήταν πριν από την τελευταία αλλαγή"
+          onClick={rows.onUndo}
+        >
+          Αναίρεση τελευταίας αλλαγής γραμμών
+        </Button>
+        {rows.busy && (
+          <span className="realpv__busy" role="status">
+            {BUSY}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}

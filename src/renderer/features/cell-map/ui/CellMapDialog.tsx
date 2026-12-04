@@ -132,6 +132,7 @@ export function CellMapDialog({ form, file, onClose, onSaved }: CellMapDialogPro
           reject={m.reject}
           acceptAll={m.acceptAll}
           setSkip={m.setSkip}
+          rows={m.rows}
           pickSvc={m.pickSvc}
         />
       )}

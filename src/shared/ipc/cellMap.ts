@@ -6,6 +6,7 @@
 // Owner layer: shared/ipc (architecture).
 // Why: ported from main (#585); kept out of types.ts, which is at its size limit.
 // Covering test: test/cell-map-screen.test.ts, test/ipc-contract.test.ts.
+import type { RowOp } from '../../core/excel-in/cellMap';
 import type { MapModel, MapSaveReq, MapTryReq, MapTryRes } from '../../core/excel-in/cellMapEdit';
 import type { FormKind } from '../sources';
 import type { FormPv } from './layout';
@@ -20,9 +21,20 @@ export type MapScreen = MapModel & { phases: { id: string; name: string }[]; pv:
 /** The result of a trial with the picture of the filled sheet. */
 export type MapTried = MapTryRes & { pv: FormPv };
 
+/**
+ * What `mapModel` may be asked for. `file` empty = the bound template. `ops` = the row changes of the draft: the picture
+ * and the texts come as the form is after them; without `ops` the ones of the saved map apply.
+ */
+export interface MapModelOpts {
+  file?: string;
+  sheet?: string;
+  phase?: string;
+  ops?: RowOp[];
+}
+
 export interface MapApi {
-  /** The file of the form with the proposals of the app and the saved map. `file` empty = the bound template. */
-  mapModel(form: FormKind, o?: { file?: string; sheet?: string; phase?: string }): Promise<MapScreen | Fail>;
+  /** The file of the form with the proposals of the app and the saved map. */
+  mapModel(form: FormKind, o?: MapModelOpts): Promise<MapScreen | Fail>;
   /** The form filled for a real day with the draft, in memory: nothing is saved and the file does not change. */
   mapTry(form: FormKind, req: MapTryReq): Promise<MapTried | Fail>;
   /** Saves the draft as the map of this file (the command `setCellMap`: one undo). */

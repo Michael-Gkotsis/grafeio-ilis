@@ -1,7 +1,8 @@
 // The state and the actions of the dialog «Χάρτης…» of a services form of another unit.
 //
 // Purpose: `useCellMap` loads the model of the file (main reads it), keeps the draft, the selection and the view choices,
-//   runs the trial for a day and saves the map (main checks it and runs the command `setCellMap`).
+//   runs the trial for a day and saves the map (main checks it and runs the command `setCellMap`). The row changes of
+//   the form are in useRows.ts.
 // Does NOT: draw anything, read a file or decide what a cell may hold (core/excel-in/cellMapEdit.ts, model/draft.ts).
 // Owner layer: renderer/features/cell-map. Imports shared/ and core only.
 // Why: ported from main (#585, `CellMapDialog`). A change of the draft drops the last trial: what the check tab shows is
@@ -30,6 +31,7 @@ import {
   type Show,
   type Zoom,
 } from './draft';
+import { useRows } from './useRows';
 
 const NO_DRAFT: Draft = { slots: [], props: [], skip: [] };
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -73,6 +75,7 @@ function useDraft(onEdit: () => void) {
     dirty,
     sel,
     setSel,
+    edit,
     /** A loaded or saved draft: nothing to lose. */
     reset: (draft?: Draft) => {
       if (draft) setD(draft);
@@ -107,8 +110,18 @@ function useModel(form: FormKind, file: string | undefined, onLoaded: (model: Ma
   useEffect(() => {
     void load({});
   }, []);
-  return { model, err, load };
+  return { model, err, load, setModel };
 }
+
+/** What main needs to try or save the draft `d` of the loaded model: the row changes go only when there are any. */
+const reqOf = (file: string | undefined, model: MapScreen, d: Draft) => ({
+  ...(file ? { file } : {}),
+  sheet: model.sheet,
+  phase: model.phase,
+  slots: d.slots,
+  skip: d.skip,
+  ...(d.ops?.length ? { ops: d.ops } : {}),
+});
 
 const SAVED_DONE = 'Αποθηκεύτηκε. Το έντυπο γεμίζει πια με τον χάρτη: γράφονται μόνο τα κελιά του.';
 const SAVED_LATER = 'Αποθηκεύτηκε για αργότερα. Μέχρι να τελειώσει ο χάρτης, το έντυπο αυτό δεν βγαίνει.';
@@ -129,27 +142,22 @@ export function useCellMap(
   const t = useTrial(form);
   const draft = useDraft(t.clear);
   const { d } = draft;
-  const { model, err, load } = useModel(form, file, (m) => {
+  const { model, err, load, setModel } = useModel(form, file, (m) => {
     draft.reset(draftOf(m));
     t.clear();
     setTab('map');
+    rowState.reset();
   });
+  const rowState = useRows({ form, file, model, d, setModel, edit: draft.edit });
   const svcs = useMemo(() => (model ? mapServices(state, model.phase) : []), [state, model?.phase]);
   const values = useMemo(
     () => (model ? valuesOf(model, d, show, date, state, svcs) : {}),
     [model, d, show, date, state, svcs],
   );
-  const req = (m: MapScreen) => ({
-    ...(file ? { file } : {}),
-    sheet: m.sheet,
-    phase: m.phase,
-    slots: d.slots,
-    skip: d.skip,
-  });
-  const runTry = (day: ISODate) => (model ? t.run({ ...req(model), date: day }) : undefined);
+  const runTry = (day: ISODate) => (model ? t.run({ ...reqOf(file, model, d), date: day }) : undefined);
   const save = async (done: boolean) => {
     if (!model) return;
-    const r = await window.api.mapSave(form, { ...req(model), done });
+    const r = await window.api.mapSave(form, { ...reqOf(file, model, d), done });
     if (!r.ok) return toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
     await refresh();
     draft.reset();
@@ -162,6 +170,7 @@ export function useCellMap(
     model,
     err,
     svcs,
+    rows: rowState.rows,
     tab,
     show,
     zoom,

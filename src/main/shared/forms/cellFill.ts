@@ -3,12 +3,14 @@
 // Purpose: `fillByMap` writes the values of the day into the cells of the saved map of this file, and nothing else;
 //   `fillWithMap` does the same with a given map (the trial of the screen «Χάρτης…» uses it with the draft); `tplHash` is the
 //   key that ties a map to its file.
-// Does NOT: read the words of the form, find tables, add or remove rows, or write a cell the map does not name. With no
-//   map for the file it returns null and the caller goes on as before.
+// Does NOT: read the words of the form, find tables, or write a cell the map does not name. Rows change only when the map
+//   holds row changes of the user (cellEdit.ts does them first, on the copy). With no map for the file it returns null
+//   and the caller goes on as before.
 // Owner layer: main (architecture), `shared/forms`.
 // Why: the old paths guessed the cells on every export and a wrong guess damaged the unit's form. Every write goes
 //   through `safeWrite`: a cell with a formula, or inside a merged cell, stays as it is and the export says so.
-// Covering test: test/cell-map.test.ts (13 layouts the app has never seen), test/cell-map-screen.test.ts (the trial).
+// Covering test: test/cell-map.test.ts (13 layouts the app has never seen), test/cell-map-screen.test.ts (the trial),
+//   test/cell-map-rows.test.ts (a map with row changes).
 import crypto from 'crypto';
 import type { AppState } from '../../../core/model/state';
 import type { Phase } from '../../../core/model/duty';
@@ -24,6 +26,7 @@ import {
 } from '../../../core/excel-in/cellMap';
 import { Workbook, colNum } from '../excel/xlsx';
 import { safeWrite, type PlannedWrite } from '../../safeWrite';
+import { applyRowOps, RowOpError } from './cellEdit';
 
 /** The key of a template file in a map: sha1 of its bytes, hex. A changed file has another key. */
 export const tplHash = (tpl: Buffer): string => crypto.createHash('sha1').update(tpl).digest('hex');
@@ -87,9 +90,12 @@ function listWarnings(s: AppState, d: ISODate, map: CellMap): string[] {
  * Fills `tpl` for day `d` with the map `map`: the export and the trial of the screen «Χάρτης…» write with this one code.
  * @param s the state the form shows (for services: already the state of the day, `stateOn`)
  * @returns the filled bytes with the warnings; a refused cell is a warning and is listed in `refused`
+ * @throws RowOpError when a row change of the map cannot be done; nothing is written then
  */
 export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, map: CellMap): Promise<MapFilled> {
   const wb = await Workbook.open(tpl);
+  // the rows change first: the cells of the map are the places after the changes
+  await applyRowOps(wb, map.sheet, map.ops);
   const plan: PlannedWrite[] = mapValues(s, d, map).map((cell) => {
     const [, col, row] = /^([A-Z]+)(\d+)$/.exec(cell.ref)!;
     return { sheet: cell.sheet, r: Number(row) - 1, c: colNum(col) - 1, value: cell.value };
@@ -124,7 +130,8 @@ export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, map: Cel
  * Fills `tpl` for day `d` from the map saved for this file.
  * @param s the state the form shows (for services: already the state of the day, `stateOn`)
  * @param phase only for `services`: a map belongs to one phase
- * @returns null when no map is saved for this file; `{ stop }` when its map is not complete
+ * @returns null when no map is saved for this file; `{ stop }` when its map is not complete or a row change of it
+ *   cannot be done
  */
 export async function fillByMap(
   tpl: Buffer,
@@ -144,6 +151,19 @@ export async function fillByMap(
         (map.name || map.sheet) +
         '» δεν είναι έτοιμο: μένουν κελιά χωρίς απάντηση. Η εφαρμογή δεν έγραψε τίποτα. Τελείωσέ το στις Ρυθμίσεις › Αρχεία Excel.',
     };
-  const filled = await fillWithMap(tpl, s, d, map);
-  return { data: filled.data, warnings: filled.warnings, sheet: filled.sheet };
+  try {
+    const filled = await fillWithMap(tpl, s, d, map);
+    return { data: filled.data, warnings: filled.warnings, sheet: filled.sheet };
+  } catch (e) {
+    if (!(e instanceof RowOpError)) throw e;
+    const name = map.name || map.sheet;
+    return {
+      stop:
+        'Το πρότυπο «' +
+        name +
+        '» δεν βγήκε: ' +
+        e.message +
+        ' Η εφαρμογή δεν έγραψε τίποτα. Άνοιξε τον χάρτη στις Ρυθμίσεις › Αρχεία Excel.',
+    };
+  }
 }

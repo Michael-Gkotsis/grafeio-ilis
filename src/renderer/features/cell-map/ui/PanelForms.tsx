@@ -170,13 +170,22 @@ export function TextForm({ panel, date, apply }: { panel: Panel; date: ISODate; 
       <p className="tm__help">
         Για τις {dmy(date)} θα γράψει: <b>{upper(mapText(text, date)) || '(κενό)'}</b>
       </p>
-      <Button
-        disabled={!text.trim()}
-        why="Γράψε το κείμενο"
-        onClick={() => apply(refs.map((ref): MapSlot => ({ ref, t: 'text', text: text.trim() })))}
-      >
-        Βάλε
-      </Button>
+      <div className="cmap__acts">
+        <Button
+          disabled={!text.trim()}
+          why="Γράψε το κείμενο"
+          onClick={() => apply(refs.map((ref): MapSlot => ({ ref, t: 'text', text: text.trim() })))}
+        >
+          Βάλε
+        </Button>
+        <Button
+          variant="outline"
+          data-tip="Η εφαρμογή σβήνει ό,τι γράφει το αρχείο σε αυτό το κελί (π.χ. σταθερό όνομα ή ώρες που δεν ισχύουν)"
+          onClick={() => apply(refs.map((ref): MapSlot => ({ ref, t: 'text', text: '' })))}
+        >
+          Άδειο κελί
+        </Button>
+      </div>
     </div>
   );
 }

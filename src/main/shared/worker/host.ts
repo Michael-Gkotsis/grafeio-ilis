@@ -64,7 +64,7 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
     return listTry(m.sheets, m.buf, state, d, form, m.model.sheet, req);
   },
   // «Χάρτης…» (services form of another unit): the file with the proposals, and the trial of the draft for a day
-  mapModel: (file, phase, sheet) => mapModelOf(file, state, phase, sheet),
+  mapModel: (file, phase, sheet, ops) => mapModelOf(file, state, phase, sheet, ops),
   mapTry: async (file, req) => mapTry(await xlsxBuffer(file), state, req),
   writeGroup: (jobs, today, opts) => writeGroup(jobs, state, today, opts),
   // ExcelJS (heavy): loaded only when needed, as in the main process

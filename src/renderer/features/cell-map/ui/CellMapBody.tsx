@@ -18,6 +18,7 @@ import { marksOf, type Draft, type Mark, type MapTab, type Show, type Zoom } fro
 import { SelPanel } from './SelPanel';
 import { SheetPic, TINT } from './SheetPic';
 import { MissList, Summary } from './Summary';
+import { opsText, type RowsProps } from '../model/rows';
 
 /** Props of `CellMapBody`. */
 export interface BodyProps {
@@ -46,6 +47,8 @@ export interface BodyProps {
   acceptAll: () => void;
   setSkip: (keys: string[], on: boolean) => void;
   pickSvc: (value: string) => void;
+  /** The rows of the form; without it the screen shows no row actions. */
+  rows?: RowsProps;
 }
 
 const ZOOMS: { value: Zoom; label: string }[] = [
@@ -100,9 +103,18 @@ function MapStep({ p, check }: { p: BodyProps; check: MapCheck }) {
           apply={p.apply}
           accept={p.accept}
           reject={p.reject}
+          rows={p.rows}
         />
       ) : (
-        <Summary svcs={svcs} d={d} check={check} acceptAll={p.acceptAll} setSkip={p.setSkip} pickSvc={p.pickSvc} />
+        <Summary
+          svcs={svcs}
+          d={d}
+          check={check}
+          acceptAll={p.acceptAll}
+          setSkip={p.setSkip}
+          pickSvc={p.pickSvc}
+          rows={p.rows}
+        />
       )}
     </div>
   );
@@ -119,7 +131,9 @@ function CheckNotes({ p, check, dead }: { p: BodyProps; check: MapCheck; dead: n
       {trial && (
         <Alert tone={trial.refused.length ? 'warn' : 'ok'}>
           <span>
-            <b>{trial.written} κελιά γράφτηκαν.</b> Κανένα άλλο κελί δεν άλλαξε.
+            <b>{trial.written} κελιά γράφτηκαν.</b>{' '}
+            {d.ops?.length ? 'Γραμμές του εντύπου: ' + opsText(d.ops) + ', όπως ζήτησες. ' : ''}Κανένα άλλο κελί δεν
+            άλλαξε.
           </span>
         </Alert>
       )}
