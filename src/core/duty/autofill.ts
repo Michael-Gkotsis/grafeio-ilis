@@ -149,14 +149,13 @@ function fillOne(
       ? fillAfterHoliday(s, date, g, mine, order, people, fair, idx, fixed, strict, mark)
       : 0;
   n += nHol;
-  const holWarn = nHol ? [holText(date, nHol)] : [];
   const lim = fillOverLimit(s, date, g, mine, order, pool0, over, fair, idx, fixed, strict, mark);
   n += lim.n;
   // unit mode: a 2nd duty for someone who already has one today, only for posts left empty (all got one first)
   if (twoMode(s) !== 'never')
     n += duringSecondPass(() => secondPass(s, date, g, mine, order, people, fair, idx, fixed, strict, mark));
   const co = opt.only ? NO_CADRE : fillCadreOnly(s, date, g, rooms, opt.filler);
-  const { empty, warn } = emptyAndWarn(s, date, g, mine, order, skNone, idx, [...fixedWarn, ...holWarn, ...lim.warn, ...co.warn]);
+  const { empty, warn } = emptyAndWarn(s, date, g, mine, order, skNone, idx, [...fixedWarn, ...(nHol + lim.hol ? [holText(date, nHol + lim.hol)] : []), ...lim.warn, ...co.warn]);
   return { guards: { ...s.guards, [date]: g }, n: n + co.n, empty: [...empty, ...co.empty], warn, ...(co.cadreList ? { cadreList: co.cadreList } : {}) };
 }
 
