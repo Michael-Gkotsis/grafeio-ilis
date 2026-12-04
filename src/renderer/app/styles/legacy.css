@@ -134,7 +134,8 @@ abbr[data-tip]{text-decoration:underline dotted;cursor:help}
 .syncbar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 16px;background:var(--info-bg);border-bottom:1px solid var(--border);font-size:14px}
 .syncbar > div{flex:1;min-width:200px}
 .xlcard .ui-btn:disabled:not(.ui-btn--link){background:transparent;color:var(--bar-muted);border-color:var(--bar-line)}
-.main{padding:20px 32px 48px;min-width:0}
+.main{padding:20px 24px 48px;min-width:0}
+@media (min-width:1300px){.main{padding:22px 36px 48px}}
 .bottomnav{display:none}
 
 /* ---------- features ---------- */
@@ -216,16 +217,16 @@ abbr[data-tip]{text-decoration:underline dotted;cursor:help}
 .bulkbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;margin-bottom:10px;border-radius:var(--radius);background:var(--secondary);color:var(--secondary-fg);font-weight:600}
 .bulkbar span{flex:1;min-width:120px}.bulkbar .ui-dd__v{min-width:0}   /* το κείμενο του αναδιπλούμενου μέσα στη μπάρα δεν παίρνει τα 120px, ώστε το βελάκι να χωράει */
 /* PeopleTable (στην εφαρμογή: PeopleTable.module.css) */
-.ptable{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--card);box-shadow:var(--shadow-sm);overflow:hidden}
+.ptable{border:1px solid var(--border);border-radius:var(--r-card);background:var(--card);box-shadow:var(--shadow-sm);overflow:hidden}
 .ptable__head,.ptable__row{display:grid;grid-template-columns:40px minmax(170px,1.7fr) minmax(80px,.9fr) 100px 84px 72px 60px minmax(170px,1.5fr);align-items:center}
-.ptable__head{background:var(--thead);font-size:13px;font-weight:600;border-bottom:1px solid var(--border)}
-.ptable__head > *{padding:9px 10px;white-space:nowrap;background:none;border:0;text-align:left;font-weight:600;cursor:pointer}
+.ptable__head{background:var(--card);font-size:var(--t-xs);font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted-fg);border-bottom:1px solid var(--border)}
+.ptable__head > *{padding:12px 10px 10px;white-space:nowrap;background:none;border:0;text-align:left;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;cursor:pointer}
 .ptable__head > span{cursor:default}
-.ptable__row{height:40px;border-bottom:1px solid var(--border);cursor:pointer;font-size:14px;width:100%}
+.ptable__row{height:var(--h-row);border-bottom:1px solid var(--border);cursor:pointer;font-size:14px;width:100%}
 .ptable__row > *{padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ptable__row .badges{min-width:0}
 .ptable__row .badges > .ui-badge:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;display:block;line-height:22px}
-.ptable__row.is-odd{background:var(--muted)}
+.ptable__row.is-odd{background:transparent}   /* no stripes (step 0): the thin line between rows is enough */
 .ptable__row:hover{background:var(--hover)}
 .ptable__row.is-sel{box-shadow:inset 3px 0 0 var(--primary);background:var(--secondary)}
 .pcard{display:flex;gap:10px;align-items:center;height:68px;padding:0 12px;border-bottom:1px solid var(--border);cursor:pointer;width:100%}
@@ -243,12 +244,12 @@ dl.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
 .guard__right{position:sticky;top:calc(var(--top-h) + 12px);min-width:0;display:flex;flex-direction:column;gap:12px}
 .guard__days{margin:-4px 0 14px}
 .mono-lg{font-family:var(--f-mono);font-size:16px;color:var(--foreground);text-transform:uppercase}
-.gtable{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm)}
-.gtable > :first-child{border-radius:var(--radius-lg) var(--radius-lg) 0 0}
-.gtable > .gblock:last-child.is-closed .gblock__hd{border-bottom:0;border-radius:0 0 var(--radius-lg) var(--radius-lg)}
-.gtable > :last-child,.gtable > :last-child .post:last-child{border-bottom:0;border-radius:0 0 var(--radius-lg) var(--radius-lg)}
+.gtable{background:var(--card);border:1px solid var(--border);border-radius:var(--r-card);box-shadow:var(--shadow-sm)}
+.gtable > :first-child{border-radius:var(--r-card) var(--r-card) 0 0}
+.gtable > .gblock:last-child.is-closed .gblock__hd{border-bottom:0;border-radius:0 0 var(--r-card) var(--r-card)}
+.gtable > :last-child,.gtable > :last-child .post:last-child{border-bottom:0;border-radius:0 0 var(--r-card) var(--r-card)}
 .post{display:grid;grid-template-columns:166px minmax(0,1fr) 64px 232px;gap:0 12px;align-items:center;padding:7px 14px;min-height:52px;border-bottom:1px solid var(--border)}
-.gtable__head{min-height:0;padding:9px 14px;background:var(--thead);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted-fg);border-bottom:1px solid var(--border)}
+.gtable__head{min-height:0;padding:12px 14px 10px;background:var(--card);font-size:var(--t-xs);font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted-fg);border-bottom:1px solid var(--border)}
 .posts{list-style:none;margin:0;padding:0}
 .post.is-empty{background:var(--empty-row)}
 .post__pos{min-width:0}
@@ -636,6 +637,8 @@ table.legend td { padding: 6px; border-bottom: 1px solid var(--border); vertical
 .sigrid .statsel.is-no{color:var(--bad);background:var(--bad-bg)}
 .sigrid .statsel.is-last{color:var(--warn);background:var(--warn-bg)}
 .ptable--roster .ptable__head > *,.ptable--roster .ptable__row > *{padding-left:7px;padding-right:7px}
+.ptable--roster .ptable__head > *{padding-left:5px;padding-right:3px;letter-spacing:.02em}   /* capitals are wider: the narrow columns of the list keep their titles whole */
+.ptable--roster .ptable__head > :first-child{overflow:visible;text-overflow:clip}
 .ptable--roster .ptable__head > *{overflow:hidden;text-overflow:ellipsis;min-width:0}
 /* Δήλωση κατάστασης: λίστα με όλες τις καταστάσεις και σύνοψη των προηγούμενων βημάτων */
 .stpick{display:flex;flex-direction:column;gap:14px}
@@ -691,7 +694,7 @@ dl.kv dt.kv__sub::before{content:"└ ";color:var(--border)}
 /* Οπλισμός: ο πίνακας κυλά οριζόντια μέσα στο πλαίσιό του· οι πρώτες στήλες (επιλογή, Α/Α, βαθμός, επίθετο) μένουν κολλημένες αριστερά */
 .ptable--weapons .ptable__head,.ptable--moves .ptable__head{height:100%}
 .ptable--weapons .ptable__row,.ptable--moves .ptable__row{background:var(--card)}
-.ptable--weapons .ptable__row.is-odd,.ptable--moves .ptable__row.is-odd{background:var(--muted)}
+.ptable--weapons .ptable__row.is-odd,.ptable--moves .ptable__row.is-odd{background:var(--card)}   /* sticky cells inherit this, so it stays opaque */
 .ptable--weapons .ptable__row:hover,.ptable--moves .ptable__row:hover{background:var(--hover)}
 .ptable--weapons :is(.ptable__head,.ptable__row) > :nth-child(-n+4),.ptable--moves :is(.ptable__head,.ptable__row) > :nth-child(-n+2){position:sticky;z-index:2;background:inherit;align-self:stretch;min-width:0}
 .ptable--weapons :is(.ptable__head,.ptable__row) > :nth-child(-n+4),.ptable--moves :is(.ptable__head,.ptable__row) > :nth-child(1){display:flex;align-items:center}
@@ -714,7 +717,7 @@ dl.kv dt.kv__sub::before{content:"└ ";color:var(--border)}
 .ui-chip--warn:not([aria-pressed="true"]) .cnt{color:var(--warn);opacity:1;font-weight:700}
 /* Υπηρεσίες › Ποιος κάνει τι: στρατιώτες × υπηρεσίες και μέρες */
 .whod__head > span:first-child,.whod__row > .whod__name{position:sticky;left:0;z-index:2;background:inherit;box-shadow:1px 0 0 var(--border);align-self:stretch}   /* ο στρατιώτης μένει ορατός όταν κυλά οριζόντια */
-.whod__row{background:var(--card)}.whod__row.is-odd{background:var(--muted)}.whod__row:hover{background:var(--hover)}
+.whod__row{background:var(--card)}.whod__row.is-odd{background:var(--card)}.whod__row:hover{background:var(--hover)}
 .ptable--whod .ptable__head > *,.ptable--whod .ptable__row > *{padding-left:6px;padding-right:6px}
 .whod__head{align-items:stretch;height:100%}
 .whod__head > span:first-child{display:flex;align-items:flex-end}
@@ -880,8 +883,8 @@ button.lists__n{text-decoration:underline dotted;text-underline-offset:3px;color
 
 /* Έντυπα (Michael, 19/10): λίστα, οδηγός 5 βημάτων, προεπισκόπηση με κλικ σε κελί */
 .rep-table{width:100%;border-collapse:collapse;font-size:13px}
-.rep-table th{text-align:left;font-weight:600;color:var(--muted-fg);background:var(--thead);padding:8px 12px;border-bottom:1px solid var(--border)}
-.rep-table td{padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.rep-table th{text-align:left;font-size:var(--t-xs);font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted-fg);background:var(--card);padding:12px 12px 10px;border-bottom:1px solid var(--border)}
+.rep-table td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
 .rep-table tr:last-child td{border-bottom:0}
 .rep-table td small{display:block;color:var(--muted-fg);font-size:12px;margin-top:2px}
 .rep-table__acts{text-align:right;white-space:nowrap}
@@ -1351,8 +1354,8 @@ button.lists__n{text-decoration:underline dotted;text-underline-offset:3px;color
 .lv-led__head{display:flex;align-items:center;gap:10px;padding:10px 12px}.lv-led__head h3{margin:0;font-size:15px}
 .lv-led__foot{padding:10px 12px;font-size:12px;color:var(--muted-fg);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .lv-table{width:100%;border-collapse:collapse;font-size:13px}
-.lv-table th{background:var(--thead);text-align:left;font-weight:600;padding:7px 12px;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
-.lv-table td{padding:7px 12px;border-bottom:1px solid var(--border)}
+.lv-table th{background:var(--card);text-align:left;font-size:var(--t-xs);font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted-fg);padding:12px 12px 10px;border-bottom:1px solid var(--border)}
+.lv-table td{padding:10px 12px;border-bottom:1px solid var(--border)}
 .lv-table .r{text-align:right}.lv-neg{color:var(--bad);font-weight:600}
 .lv-open td{color:var(--muted-fg);font-style:italic}
 .lvset{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
@@ -1430,7 +1433,8 @@ tbody .mg-tail{background:var(--card)}
 .duty__grid{display:flex;flex-direction:column;gap:10px;min-width:0}
 .duty__side{display:flex;flex-direction:column;gap:12px;min-width:0}
 @media (max-width:1500px){.duty__main{grid-template-columns:minmax(0,1fr)}.duty__side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
-.duty .plan__bar{flex-wrap:nowrap}.duty .plan__month b{min-width:130px}.duty .plan__bar .ui-btn{white-space:nowrap}
+.duty .plan__bar{flex-wrap:nowrap}
+@media (max-width:1299px){.duty .plan__bar{flex-wrap:wrap}}   /* the 40 px buttons and the menu of 208 px leave no room for one line */.duty .plan__month b{min-width:130px}.duty .plan__bar .ui-btn{white-space:nowrap}
 .duty__slot{display:inline-flex;gap:8px}
 .duty__row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .duty__chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}

@@ -13,14 +13,14 @@
 }
 .ui-tabs button {
   flex: 0 1 auto;
-  padding: 7px 12px 8px;
+  padding: 10px 14px 12px;
   margin-bottom: -1px;
   border: 0;
   border-bottom: 2px solid transparent;
   border-radius: 0;
   background: none;
   font-weight: 600;
-  font-size: 13.5px;
+  font-size: var(--t-md);
   cursor: pointer;
   color: var(--muted-fg);
 }
@@ -29,6 +29,7 @@
 }
 .ui-tabs button[aria-selected="true"] {
   color: var(--foreground);
+  font-weight: 700;
   border-bottom-color: var(--primary);
 }
 .ui-seg {

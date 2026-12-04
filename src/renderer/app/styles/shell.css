@@ -1,5 +1,5 @@
 /*
- * App shell, part 1: the 44 px top bar and its «⋯» menu (part 2, the side menu, is shell-nav.css).
+ * App shell, part 1: the 52 px top bar and its «⋯» menu (part 2, the side menu, is shell-nav.css).
  *
  * Purpose: one stylesheet for TopBar.tsx, TopBarMore.tsx and SideNav.tsx (direction B of the redesign).
  * Does NOT: touch the phone layout (the max-width 767px block of legacy.css keeps hiding the menu and showing the
@@ -16,8 +16,8 @@
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 12px;
+  gap: 12px;
+  padding: 0 16px;
   height: var(--top-h);
   background: var(--bar);
   color: var(--bar-fg);
@@ -35,7 +35,8 @@
   align-items: center;
   gap: 8px;
   white-space: nowrap;
-  flex: none;
+  flex: 0 3 auto; /* a long unit name gives way before the search does */
+  min-width: 0;
 }
 
 .brand .logo {
@@ -43,6 +44,9 @@
 }
 
 .brand > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-family: var(--f-display);
   font-weight: 700;
   font-size: 15px;
@@ -69,15 +73,15 @@
 
 .searchbtn {
   flex: 1 1 auto;
-  max-width: 420px;
+  max-width: 400px;
   min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--bar-line);
-  border-radius: var(--radius);
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
   background: var(--bar-field);
   color: var(--bar-muted);
   cursor: pointer;
@@ -120,13 +124,13 @@
   align-items: baseline;
   gap: 6px;
   flex: none;
-  height: 26px;
-  padding: 0 10px;
+  height: 28px;
+  padding: 0 12px;
   border: 1px solid var(--gold);
-  border-radius: var(--radius);
+  border-radius: 999px;
   color: var(--bar-fg);
   white-space: nowrap;
-  line-height: 24px;
+  line-height: 26px;
 }
 
 .essochip small {
@@ -141,21 +145,25 @@
   font-weight: 700;
 }
 
-@media (max-width: 720px) {
+/* the word before the number goes first when the bar is tight (the tooltip keeps it) */
+@media (max-width: 1279px) {
   .essochip small {
     display: none;
   }
+}
 
+@media (max-width: 720px) {
   .essochip {
     padding: 0 8px;
   }
 }
 
 .topbar__right {
+  flex: 0 0.02 auto; /* nearly fixed: the brand name and the search give the room, the buttons and the clock stay whole */
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   min-width: 0;
 }
 
@@ -186,17 +194,65 @@
   color: var(--bar);
 }
 
-.topbar .ui-btn--icon,
-.topbar .topmore__btn {
+.topbar .ui-btn--icon {
   width: 32px;
   height: 32px;
   padding: 0;
+}
+
+/* «Αναίρεση», «Βοήθεια», «Περισσότερα»: a word (with an icon), no border, a quiet fill on hover */
+.topbar .topbar__btn {
+  height: 36px;
+  padding: 0 12px;
+  gap: 7px;
+  border-color: transparent;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  box-shadow: none;
+  color: var(--bar-fg);
+  font-size: var(--t-ctl);
+}
+
+.topbar .topbar__btn:hover:not(:disabled) {
+  background: var(--bar-field);
+  border-color: transparent;
+  color: var(--bar-fg);
+}
+
+.topbar .topbar__btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+@media (max-width: 767px) {
+  .topbar__lbl {
+    display: none;
+  }
+}
+
+/* 1024 px: the words of the buttons and the clock must all fit, so the bar spends less on gaps */
+@media (max-width: 1279px) {
+  .topbar {
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  .topbar .topbar__btn {
+    padding: 0 8px;
+    gap: 6px;
+  }
 }
 
 .topbar .ui-btn:disabled:not(.ui-btn--link) {
   background: transparent;
   color: var(--bar-muted);
   border-color: var(--bar-line);
+}
+
+/* a disabled «Αναίρεση» stays borderless: the muted colour says it */
+.topbar .topbar__btn:disabled:not(.ui-btn--link) {
+  border-style: solid;
+  border-color: transparent;
 }
 
 .mockchip {
@@ -221,11 +277,16 @@
   color: var(--bar-muted);
 }
 
+.topbar__right .today-lbl {
+  margin-left: 8px;
+}
+
 button.today-lbl {
   background: none;
   border: 0;
-  padding: 2px 6px;
-  border-radius: 6px;
+  border-left: 1px solid var(--bar-line);
+  padding: 2px 6px 2px 14px;
+  border-radius: 0;
   cursor: pointer;
 }
 
@@ -251,10 +312,16 @@ button.today-lbl:hover {
   flex: none;
 }
 
+/* beside the word «Περισσότερα», not over it */
+.topbar__btn .topmore__dot {
+  position: static;
+  flex: none;
+}
+
 .topmore__dot {
   position: absolute;
-  top: 3px;
-  right: 3px;
+  top: 5px;
+  right: 5px;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -273,7 +340,7 @@ button.today-lbl:hover {
   background: var(--card);
   color: var(--foreground);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--r-card);
   box-shadow: var(--shadow);
 }
 
@@ -281,10 +348,10 @@ button.today-lbl:hover {
   display: flex;
   align-items: center;
   gap: 16px;
-  height: var(--h-row);
+  height: var(--h-menu);
   padding: 0 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-ctl);
   background: none;
   color: inherit;
   font: inherit;

@@ -281,23 +281,32 @@
   --sb-thumb-hover: var(--p-snow-a50);
   color-scheme: dark;
 }
-/* sizes and fonts (not part of a theme) */
+/* sizes and fonts (not part of a theme).
+   Step 0 of the UX plan (4/12, Michael approved): «Κανονική» is the larger look (controls 40 px, top bar 52 px, menu
+   208/220 px, radius 9/13, rows 46 px). «Συμπαγής» (`data-density="compact"`, block below) gives the sizes the app had
+   before, so a name here that holds a size must have its old value in that block. */
 :root {
-  --radius: 8px;
-  --radius-lg: 12px;
+  --radius: 9px;
+  --radius-lg: 13px;
+  --r-ctl: 9px; /* corner of a button or a field */
+  --r-card: 13px; /* corner of a card */
+  --r-dlg: 16px; /* corner of a dialog */
   --f-display: "Segoe UI", Tahoma, Arial, sans-serif;
   --f-body: "Segoe UI", Tahoma, Arial, sans-serif;
   --f-mono: Consolas, "Courier New", monospace;
   --nav-h: 62px;
-  --top-h: 44px;
-  --side-w: 196px;
+  --top-h: 52px;
+  --side-w: 208px;
   --rail-w: 60px;
   /* type scale */
   --t-xs: 12px;
   --t-sm: 13px;
-  --t-md: 14px;
+  --t-md: 14.5px; /* reading text */
+  --t-ctl: 14px; /* text of a button */
+  --t-card: 15.5px; /* title of a card */
   --t-lg: 16px;
   --t-xl: 20px;
+  --t-title: 25px; /* title of a page */
   --lh: 1.4;
   /* spacing */
   --gap-1: 4px;
@@ -306,16 +315,52 @@
   --gap-4: 16px;
   --gap-5: 24px;
   /* control sizes */
-  --h-ctl: 32px;
-  --h-row: 34px;
+  --h-ctl: 40px;
+  --h-sm: 34px; /* small button */
+  --pad-ctl: 15px; /* side padding of a button */
+  --h-row: 46px; /* row of a table or a list */
+  --h-nav: 38px; /* button of the side menu */
+  --h-menu: 40px; /* item of a pop-up menu */
   --dock-w: 420px;
   --chip-h: 22px;
   --target-min: 24px;
 }
-/* compact density: only the new size tokens; the density rules of each component stay in legacy until it is restyled */
+/* the menu is 220 px from 1300 px of window, 208 px below (rail below 1024 px in «Αυτόματο») */
+@media (min-width: 1300px) {
+  :root {
+    --side-w: 220px;
+  }
+}
+@media (max-width: 1299px) {
+  :root {
+    --h-nav: 36px;
+  }
+}
+/* a PC with a task bar (698 px high): the 14 menu buttons must fit without a scroll bar */
+@media (max-height: 740px) {
+  :root {
+    --h-nav: 34px;
+  }
+}
+/* compact density: the sizes of before step 0. Same specificity wins over the media blocks above (two selectors) */
 :root[data-density="compact"] {
-  --h-ctl: 28px;
-  --h-row: 28px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --r-ctl: 6px;
+  --r-card: 8px;
+  --r-dlg: 10px;
+  --top-h: 44px;
+  --side-w: 196px;
+  --t-md: 14px;
+  --t-ctl: 13.5px;
+  --t-card: 14px;
+  --t-title: 20px;
+  --h-ctl: 32px;
+  --h-sm: 28px;
+  --pad-ctl: 12px;
+  --h-row: 40px;
+  --h-nav: 34px;
+  --h-menu: 34px;
   --gap-1: 3px;
   --gap-2: 6px;
   --gap-3: 9px;

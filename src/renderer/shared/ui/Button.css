@@ -15,11 +15,12 @@
   justify-content: center;
   gap: 6px;
   height: var(--btn-h);
-  padding: 0 12px;
-  border-radius: 6px;
+  padding: 0 var(--pad-ctl);
+  border-radius: var(--r-ctl);
   border: 1px solid transparent;
   font-weight: 600;
-  font-size: 13.5px;
+  font-size: var(--t-ctl);
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
   white-space: nowrap;
   transition:
@@ -61,6 +62,7 @@
   background: transparent;
   border-color: transparent;
   color: var(--info);
+  box-shadow: none;
 }
 .ui-btn--ghost:hover {
   background: var(--hover);
@@ -68,7 +70,7 @@
 /* danger: red text on the plain button face, as proto.css .btn.dng */
 .ui-btn--destructive {
   background: var(--card);
-  border-color: var(--input);
+  border-color: var(--bad-line);
   color: var(--bad);
 }
 .ui-btn--destructive:hover {
@@ -78,6 +80,7 @@
 .ui-btn--link {
   background: none;
   border: 0;
+  box-shadow: none;
   color: var(--info);
   padding: 0;
   height: auto;
@@ -85,9 +88,9 @@
   text-underline-offset: 3px;
 }
 .ui-btn--sm {
-  --btn-h: min(28px, var(--h-ctl));
-  padding: 0 9px;
-  font-size: 12.5px;
+  --btn-h: min(var(--h-sm), var(--h-ctl));
+  padding: 0 calc(var(--pad-ctl) - 3px);
+  font-size: calc(var(--t-ctl) - 1px);
 }
 /* icon only: a square the height of the control; the ghost one keeps a thin border (it is the dialog close button) */
 .ui-btn--icon {

@@ -42,7 +42,7 @@ export function AppearanceCard() {
         { value: 'normal', label: 'Κανονική' },
         { value: 'compact', label: 'Συμπαγής' },
       ])}
-      {prefRow(m, 'nav', 'Μενού', 'Αυτόματο: στενό μενού σε οθόνες κάτω από 1280px. Αλλάζει και με Ctrl+B.', [
+      {prefRow(m, 'nav', 'Μενού', 'Αυτόματο: στενό μενού σε οθόνες κάτω από 1024px. Αλλάζει και με Ctrl+B.', [
         { value: 'full', label: 'Πλήρες' },
         { value: 'rail', label: 'Στενό' },
         { value: 'auto', label: 'Αυτόματο' },
