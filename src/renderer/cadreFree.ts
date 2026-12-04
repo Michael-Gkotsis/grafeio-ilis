@@ -14,6 +14,7 @@ export const findFill = (x: CadreDutyIn, nav: { go: (s: string, p?: any) => void
 export function FreeDialog({ list, onPick, onClose }: { list: CadreDutyIn[]; onPick: (free: boolean) => void; onClose: () => void }) {
   return html`<${Dialog} role="alertdialog" title=${'Έχει ' + list.length + (list.length === 1 ? ' υπηρεσία' : ' υπηρεσίες') + ' σε αυτές τις μέρες'} onClose=${onClose}
     footer=${html`<${Button} variant="outline" onClick=${onClose}>Άκυρο<//><${Button} variant="outline" onClick=${() => onPick(false)}>Να μείνουν<//><${Button} data-autofocus="" onClick=${() => onPick(true)}>Βγάλ' τον από αυτές<//>`}>
+    <p>«Βγάλ' τον από αυτές»: οι θέσεις μένουν κενές και μετά την αποθήκευση σου προτείνεται αντικαταστάτης. «Να μείνουν»: η κατάσταση γράφεται και οι υπηρεσίες μένουν σε αυτόν.</p>
     <ul>${list.map((x, i) => html`<li key=${i}>${freeLine(x)}</li>`)}</ul>
   <//>`;
 }
