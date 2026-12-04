@@ -21,8 +21,8 @@ describe('Π1: μόνιμο άτομο πάνω από το όριο υπηρε�
     const { s, txt } = days({ dutyMax: 5, dutyMaxPer: 'month' }, 8);
     for (let i = 0; i < 8; i++) expect(s.guards[addDays(D0, i)].ly).toBe(3);
     for (let i = 0; i < 5; i++) expect(txt[i]).not.toMatch(/Μόνιμος.*πάνω από το όριο/);
-    expect(txt[5]).toMatch(/Μόνιμος Λ\/Υ .*: μπήκε πάνω από το όριο υπηρεσιών \(6\/5\)/);
-    expect(txt[7]).toMatch(/\(8\/5\)/);
+    expect(txt[5]).toMatch(/Μόνιμος Λ\/Υ .*: μπήκε πάνω από το όριο υπηρεσιών \(6 από 5\)/);
+    expect(txt[7]).toMatch(/\(8 από 5\)/);
   });
   it('δικό του όριο (3) υπερισχύει· συνολικά', () => {
     const ctx = { today: D0, newId: (() => { let i = 0; return () => 'g' + ++i; })() };
@@ -32,7 +32,7 @@ describe('Π1: μόνιμο άτομο πάνω από το όριο υπηρε�
     const txt: string[] = [];
     for (let i = 0; i < 5; i++) { const r = apply(s, { t: 'autofill', date: addDays(D0, i) }, ctx); s = r.state; txt.push(r.text); }
     expect(txt.slice(0, 3).some(t => /Μόνιμος.*όριο/.test(t))).toBe(false);
-    expect(txt[3]).toMatch(/\(4\/3\)/);
+    expect(txt[3]).toMatch(/\(4 από 3\)/);
   });
   it('χωρίς όριο: καμία ειδοποίηση για τον μόνιμο', () => {
     const { txt } = days({}, 6);
