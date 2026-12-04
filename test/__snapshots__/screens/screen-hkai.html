@@ -1,4 +1,4 @@
-<div>
+<div class="hkai">
   <div class="page-head">
     <div>
       <h1>
@@ -51,174 +51,144 @@
       <button type="button" class="ui-btn ui-btn--ghost" data-tip="Υπογραφές: Ο ΑΛΧΙΑΣ ΙΛΗΣ · Ο ΔΙΟΙΚΗΤΗΣ ΙΛΗΣ. Βάλε, βγάλε ή άλλαξε σειρά, για αυτή τη φορά ή για πάντα, ή σύρε κεφαλίδα και υπογραφές αλλού πάνω στο χαρτί.">
         Υπογραφές…
       </button>
+      <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" data-tip="Ρυθμίσεις › Γραμμές και ονόματα ΗΚΑΙ">
+        Ρυθμίσεις ΗΚΑΙ…
+      </button>
     </div>
   </div>
-  <div class="strength">
-    <div class="stack">
+  <div class="hkai__strip">
+    <div class="ui-kpis ui-kpis--check">
+      <div class="ui-kpi" data-tip="Η δύναμη της ΗΚΑΙ: στρατιώτες και στελέχη, με τον κανόνα των 08:00. Το Σήμερα και η Δύναμη μετρούν μόνο στρατιώτες, τώρα.">
+        <span class="ui-kpi__l">
+          Δύναμη
+        </span>
+        <span class="ui-kpi__n">
+          18
+        </span>
+      </div>
+      <div class="ui-kpi">
+        <span class="ui-kpi__l">
+          Κωλυόμενοι
+        </span>
+        <span class="ui-kpi__n">
+          3
+        </span>
+      </div>
+      <div class="ui-kpi">
+        <span class="ui-kpi__l">
+          Απόντες
+        </span>
+        <span class="ui-kpi__n">
+          4
+        </span>
+      </div>
+      <div class="ui-kpi ui-kpi--ok">
+        <span class="ui-kpi__l">
+          Διαθέσιμοι
+        </span>
+        <span class="ui-kpi__n">
+          14
+        </span>
+      </div>
+      <div class="ui-kpis__check">
+        <span class="ui-kpi__l">
+          Έλεγχος
+        </span>
+        <span class="ui-kpis__sum num">
+          <b>
+            18
+          </b>
+           − 
+          <b>
+            4
+          </b>
+           = 
+          <b>
+            14
+          </b>
+           
+          <span class="ui-kpis__ok" role="img" aria-label="βγαίνει">
+            ✓
+          </span>
+        </span>
+      </div>
+    </div>
+    <p class="hkai__formula">
+      Δύναμη = 
+      <b>
+        12
+      </b>
+       στρατιώτες + 
+      <b>
+        6
+      </b>
+       στελέχη · μετρά με τις 08:00 (όποιος γυρίσει ως τότε είναι παρών).
+    </p>
+  </div>
+  <div class="hkai__grid">
+    <div class="hkai__stack">
       <section class="ui-card">
         <div class="ui-card__head">
           <h2>
             Από πού βγαίνει κάθε αριθμός
           </h2>
         </div>
-        <div class="ui-card__body">
-          <div class="tiles" style="margin-bottom:12px">
-            <div class="tile tile--main" data-tip="Η δύναμη της ΗΚΑΙ: στρατιώτες και στελέχη, με τον κανόνα των 08:00. Το Σήμερα και η Δύναμη μετρούν μόνο στρατιώτες, τώρα.">
-              <span class="tile__n">
-                18
-              </span>
-              <span class="tile__l">
-                Δύναμη
-              </span>
-            </div>
-            <div class="tile">
-              <span class="tile__n">
-                3
-              </span>
-              <span class="tile__l">
-                Κωλυόμενοι
-              </span>
-            </div>
-            <div class="tile">
-              <span class="tile__n">
-                4
-              </span>
-              <span class="tile__l">
-                Απόντες
-              </span>
-            </div>
-            <div class="tile">
-              <span class="tile__n">
-                14
-              </span>
-              <span class="tile__l">
-                Διαθέσιμοι
-              </span>
-            </div>
-          </div>
-          <p class="note" style="margin:-4px 0 12px">
-            Δύναμη = 
-            <b>
-              12
-            </b>
-             στρατιώτες + 
-            <b>
-              6
-            </b>
-             στελέχη · μετρά με τις 08:00 (όποιος γυρίσει ως τότε είναι παρών).
-          </p>
-          <ul class="hk-src">
-            <li>
-              <b>
+        <div class="ui-card__body ui-card__body--flush">
+          <ul class="hkai__src">
+            <li class="hkai__srcrow">
+              <span class="hkai__srclabel">
                 Υπηρεσία εντός στρατοπέδου
-              </b>
-              : 
-              <span class="num">
+              </span>
+              <span class="hkai__srcn num">
                 2
               </span>
-              <div class="cat__names">
-                <button type="button">
-                  ΥΠΟΘΕΤΙΔΗΣ Β.
-                </button>
-                <button type="button">
-                  ΑΓΝΩΣΤΟΠΟΥΛΟΣ Δ.
-                </button>
-              </div>
+              <button type="button" class="hkai__link" aria-expanded="false" aria-controls="hkai-names-yp">
+                ονόματα ›
+              </button>
             </li>
-            <li>
-              <b>
+            <li class="hkai__srcrow">
+              <span class="hkai__srclabel">
                 Ελεύθεροι υπηρεσίας
-              </b>
-              : 
-              <span class="num">
+              </span>
+              <span class="hkai__srcn num">
                 1
               </span>
-              <div class="cat__names">
-                <button type="button">
-                  ΔΕΙΓΜΑΤΑΣ Λ.
-                </button>
-              </div>
+              <button type="button" class="hkai__link" aria-expanded="false" aria-controls="hkai-names-ey">
+                ονόματα ›
+              </button>
             </li>
-            <li>
-              <b>
+            <li class="hkai__srcrow">
+              <span class="hkai__srclabel">
                 Κανονικές άδειες / ΑΜΔ / ΥΕΘΑ
-              </b>
-              : 
-              <span class="num">
+              </span>
+              <span class="hkai__srcn num">
                 3
               </span>
-              <div class="cat__names">
-                <button type="button" data-tip="Στέλεχος· ανοίγει η κάρτα του, όπου αλλάζει η κατάσταση">
-                  ΙΛΧΟΣ ΥΠΟΘΕΤΙΚΟΣ
-                </button>
-                <button type="button">
-                  ΦΑΝΤΑΣΙΟΣ Θ.
-                </button>
-                <button type="button">
-                  ΠΡΟΣΩΡΙΝΟΣ Α.
-                </button>
-              </div>
+              <button type="button" class="hkai__link" aria-expanded="false" aria-controls="hkai-names-ka">
+                ονόματα ›
+              </button>
             </li>
-            <li>
-              <b>
+            <li class="hkai__srcrow">
+              <span class="hkai__srclabel">
                 Αναρρωτικές άδειες
-              </b>
-              : 
-              <span class="num">
+              </span>
+              <span class="hkai__srcn num">
                 1
               </span>
-              <div class="cat__names">
-                <button type="button">
-                  ΘΕΩΡΗΤΙΚΟΣ Ζ.
-                </button>
-              </div>
+              <button type="button" class="hkai__link" aria-expanded="false" aria-controls="hkai-names-an">
+                ονόματα ›
+              </button>
             </li>
           </ul>
-          <p class="note" style="margin:8px 0 0">
-            Υπηρεσία από την κατάσταση υπηρεσιών, ΕΥ και ποινές από τα ιατρικά και τις ποινές, απόντες από άδειες, αναρρωτικές και νοσοκομείο· τα στελέχη από τις καταστάσεις τους στην καρτέλα Στελέχη. Κάθε άτομο μετριέται μία φορά. Διαθέσιμοι = Δύναμη − Απόντες (ο τύπος του εντύπου). Οι εξοδούχοι δεν μετρούν.
-          </p>
-        </div>
-      </section>
-      <section class="ui-card">
-        <div class="ui-card__head">
-          <h2>
-            Στελέχη ανά βαθμό
-          </h2>
-          <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" data-tip="Νέα γραμμή (π.χ. Λοχαγοί) ή άλλο όνομα σε γραμμή της ΗΚΑΙ">
-            Γραμμές και ονόματα…
-          </button>
-          <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
-            Στελέχη
-          </button>
-        </div>
-        <div class="ui-card__body">
-          <p class="note" style="margin:0">
-            Ίλαρχοι 1 · Ανθυπίλαρχοι-Ανθλγοι 1 · Αρχιλοχίες 1 · Επιλοχίες 1 · Λοχίες 2. Βγαίνουν από την καρτέλα «Στελέχη», μαζί με τις καταστάσεις τους (κωλυόμενοι, απόντες).
-          </p>
-        </div>
-      </section>
-      <section class="ui-card">
-        <div class="ui-card__head">
-          <h2>
-            Κεφαλίδα της ΗΚΑΙ
-          </h2>
-        </div>
-        <div class="ui-card__body">
-          <div class="field">
-            <span class="field__label">
-              Κεφαλίδα της ΗΚΑΙ (2 γραμμές πάνω αριστερά)
-            </span>
-            <div class="field-row">
-              <input class="ui-input" style="flex:1;min-width:160px" aria-label="Κεφαλίδα της ΗΚΑΙ, γραμμή 1" placeholder="ΚΕΤΘ" value=""/>
-              <input class="ui-input" style="flex:1;min-width:160px" aria-label="Κεφαλίδα της ΗΚΑΙ, γραμμή 2" placeholder="2η ΕΠΧΙΑ" value=""/>
-            </div>
-            <span class="field__help">
-              Κενό: μένει αυτή του εντύπου (φαίνεται αχνά). Η κεφαλίδα των άλλων εντύπων (ΦΡΟΥΡΑ, εξοδούχοι) είναι στις 
-              <button type="button" class="ui-btn ui-btn--link golink">
-                Ρυθμίσεις › Μονάδα και έντυπα
-              </button>
-              .
-            </span>
+          <div class="hkai__foot">
+            <details class="hkai__how">
+              <summary>
+                Πώς μετράει;
+              </summary>
+              <p>
+                Υπηρεσία από την κατάσταση υπηρεσιών, ΕΥ και ποινές από τα ιατρικά και τις ποινές, απόντες από άδειες, αναρρωτικές και νοσοκομείο· τα στελέχη από τις καταστάσεις τους στην καρτέλα Στελέχη. Κάθε άτομο μετριέται μία φορά. Διαθέσιμοι = Δύναμη − Απόντες (ο τύπος του εντύπου). Οι εξοδούχοι δεν μετρούν.
+              </p>
+            </details>
           </div>
         </div>
       </section>
@@ -237,382 +207,68 @@
           </p>
         </div>
       </section>
-      <section class="ui-card">
+      <section class="ui-card ui-card--fold is-closed">
         <div class="ui-card__head">
           <h2>
-            Συμπληρώνεις εσύ (σήμερα)
+            <button type="button" class="ui-card__toggle" aria-expanded="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                <path d="M9 6l6 6-6 6"/>
+              </svg>
+              <span>
+                Συμπληρώνεις εσύ (σήμερα)
+              </span>
+            </button>
           </h2>
         </div>
-        <div class="ui-card__body">
-          <p class="note" style="margin-top:0">
-            Ό,τι δεν βγαίνει από τις καταστάσεις. Οι αριθμοί προστίθενται στη στήλη του βαθμού και τα σύνολα βγαίνουν από τους τύπους του εντύπου.
-          </p>
-          <div class="field">
-            <span class="field__label">
-              Αριθμοί ανά βαθμό
-            </span>
-            <div class="field-row">
-              <button aria-label="Βαθμός" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input">
-                <span class="ui-dd__v">
-                  Στρατιώτες
-                </span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                  <path d="M6 9l6 6 6-6"/>
-                </svg>
-              </button>
-            </div>
-            <div class="settings-grid" style="margin-top:6px">
-              <label class="field">
-                <span class="field__help">
-                  Ο/Σ
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Σιδ.
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Κίν.
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Ειδ.άδ.
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Πρατ.
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Αδικ.
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Φ.Πορ.
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Φυλ.
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Απαλ.
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Εκπ.
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Άλλη Μ.
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Μισθοτρ.
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-            </div>
+        <div class="ui-card__sum">
+          <div>
+            Τίποτα γραμμένο για σήμερα.
           </div>
-          <div class="field">
-            <label class="field__label" for="hk-egr">
-              1. Εγγραφές (επιπλέον, μετά από όσους μπήκαν στη δύναμη)
-            </label>
-            <input id="hk-egr" class="ui-input" placeholder="" value=""/>
-          </div>
-          <div class="field">
-            <label class="field__label" for="hk-dia">
-              2. Διαγραφές (επιπλέον, μετά από όσους βγήκαν εκτός δύναμης)
-            </label>
-            <input id="hk-dia" class="ui-input" placeholder="" value=""/>
-          </div>
-          <div class="field">
-            <label class="field__label" for="hk-lv">
-              3. Άδειες (ελεύθερο κείμενο, μετά τις αριθμημένες)
-            </label>
-            <input id="hk-lv" class="ui-input" placeholder="" disabled="" value=""/>
-            <span class="field__help">
-              Γράφεται μόνο όταν είναι ανοιχτό το «3. Άδειες» για αυτή τη μέρα: άνοιξέ το με τον διακόπτη πάνω από την προεπισκόπηση.
-            </span>
-          </div>
-          <div class="field">
-            <label class="field__label" for="hk-ait">
-              5. Αιτήσεις (ελεύθερο κείμενο, μετά τις αριθμημένες)
-            </label>
-            <input id="hk-ait" class="ui-input" placeholder="" value=""/>
-          </div>
-          <div class="field">
-            <label class="field__label" for="hk-loi">
-              6. Λοιπά
-            </label>
-            <input id="hk-loi" class="ui-input" placeholder="" value=""/>
-          </div>
-          <div class="field">
-            <label class="field__label" for="hk-off">
-              Αξιωματικός υπηρεσίας
-            </label>
-            <input id="hk-off" class="ui-input" placeholder="π.χ. ΑΝΘΛΓΟΣ …" autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value=""/>
-            <span class="field__help">
-              Κενό = όποιος αξιωματικός έχει «Υπηρεσία» στα Στελέχη.
-            </span>
-          </div>
-          <div class="field">
-            <span class="field__label">
-              Ατυχήματα
-            </span>
-            <div class="settings-grid">
-              <label class="field">
-                <span class="field__help">
-                  Ζημιές σε οχήματα: ολικές
-                </span>
-                <input class="ui-input" placeholder="Ø" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Ζημιές σε οχήματα: μερικές
-                </span>
-                <input class="ui-input" placeholder="Ø" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Σε άνδρες
-                </span>
-                <input class="ui-input" placeholder="Ø" value=""/>
-              </label>
-            </div>
-            <span class="field__help">
-              Κενό = Ø, όπως στο έντυπο.
-            </span>
-          </div>
-          <p class="note">
-            Οι αποφάσεις 1 (όσοι μπήκαν στη δύναμη), 2 (όσοι βγήκαν εκτός δύναμης), 4 (ποινές της μέρας) και 5 (αιτήσεις, και όσες άδειες εγκρίθηκαν) γράφονται μόνες τους. Η 3 (άδειες στρατιωτών και στελεχών που δήλωσες απευθείας) μόνο αν την ανοίξεις για αυτή τη μέρα, με τον διακόπτη πάνω από την προεπισκόπηση· η προεπιλογή για τις νέες μέρες είναι στις «Ενότητες της ΗΚΑΙ» πιο κάτω, όπου είναι και τα οχήματα και τα «Προβλέπονται».
-          </p>
-          <div class="toolbar">
-            <button type="button" class="ui-btn ui-btn--default" disabled="" data-tip="Δεν άλλαξε κάτι" aria-description="Δεν άλλαξε κάτι">
-              Αποθήκευση
-            </button>
+          <div>
+            Αριθμοί ανά βαθμό, κείμενα 1–6, αξιωματικός υπηρεσίας, ατυχήματα.
           </div>
         </div>
       </section>
-      <section class="ui-card">
+      <section class="ui-card ui-card--fold is-closed">
         <div class="ui-card__head">
           <h2>
-            Ενότητες της ΗΚΑΙ
+            <button type="button" class="ui-card__toggle" aria-expanded="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                <path d="M9 6l6 6-6 6"/>
+              </svg>
+              <span>
+                Ρυθμίσεις της ΗΚΑΙ
+              </span>
+            </button>
           </h2>
         </div>
-        <div class="ui-card__body">
-          <p class="note" style="margin-top:0">
-            Κλείσε όσα η Ίλη δεν συμπληρώνει (π.χ. οχήματα, αν δεν έχετε): δεν φαίνονται εδώ και δεν γράφονται στο έντυπο.
-          </p>
-          <label class="rule">
-            <input type="checkbox" class="ui-check" checked=""/>
-            <span>
-              <b>
-                Κατάσταση οχημάτων
-              </b>
-              <small>
-                Είδος, προβλέπονται, σε κίνηση, προς επισκευή
-              </small>
-            </span>
-          </label>
-          <label class="rule">
-            <input type="checkbox" class="ui-check" checked=""/>
-            <span>
-              <b>
-                Ατυχήματα
-              </b>
-              <small>
-                Ζημιές σε οχήματα και σε άνδρες (αλλιώς μένει το Ø του εντύπου)
-              </small>
-            </span>
-          </label>
-          <label class="rule">
-            <input type="checkbox" class="ui-check" checked=""/>
-            <span>
-              <b>
-                Χορηγούμενες φρουρές
-              </b>
-              <small>
-                Νυκτοφρουρές και 24ωρες από τις υπηρεσίες της μέρας
-              </small>
-            </span>
-          </label>
-          <label class="rule">
-            <input type="checkbox" class="ui-check" checked=""/>
-            <span>
-              <b>
-                Προβλέπονται από τη σύνθεση
-              </b>
-              <small>
-                Ένας αριθμός ανά βαθμό, ίδιος κάθε μέρα
-              </small>
-            </span>
-          </label>
-          <label class="rule">
-            <input type="checkbox" class="ui-check"/>
-            <span>
-              <b>
-                Άδειες στο «3. Άδειες»: προεπιλογή για νέες μέρες
-              </b>
-              <small>
-                Άδειες που δηλώνεις απευθείας (στρατιωτών και στελεχών), τη μέρα που ξεκινούν. Κάθε μέρα αλλάζει χωριστά από τον διακόπτη πάνω από την προεπισκόπηση· όσες μέρες έχουν βγει στο Excel κρατούν ό,τι είχαν. Οι αιτήσεις που εγκρίθηκαν μένουν μόνο στο «5. Αιτήσεις».
-              </small>
-            </span>
-          </label>
-          <label class="rule">
-            <input type="checkbox" class="ui-check"/>
-            <span>
-              <b>
-                Από το μητρώο οχημάτων
-              </b>
-              <small>
-                Προβλέπονται, σε κίνηση (km ή γέμισμα τη μέρα), για συντήρηση (επισκευή ή καθυστέρηση), ακινησία και είδος βγαίνουν από την οθόνη Οχήματα. Ό,τι γράψεις παρακάτω υπερισχύει· άφησε κενό ό,τι θες να υπολογίζεται.
-              </small>
-            </span>
-          </label>
-          <div class="field" style="margin-top:10px">
-            <span class="field__label">
-              Όχημα (ίδιο κάθε μέρα)
-            </span>
-            <div class="settings-grid">
-              <label class="field">
-                <span class="field__help">
-                  Είδος
-                </span>
-                <input class="ui-input" value="1/4 τόνων"/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Προβλέπονται
-                </span>
-                <input class="ui-input" type="number" min="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Σε κίνηση
-                </span>
-                <input class="ui-input" type="number" min="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Για συντήρηση
-                </span>
-                <input class="ui-input" type="number" min="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Λόγω βλάβης ή ατυχήματος
-                </span>
-                <input class="ui-input" type="number" min="0" value=""/>
-              </label>
-            </div>
+        <div class="ui-card__sum">
+          <div>
+            Στελέχη ανά βαθμό: 
+            <b>
+              Ίλαρχοι 1 · Ανθυπίλαρχοι-Ανθλγοι 1 · Αρχιλοχίες 1 · Επιλοχίες 1 · Λοχίες 2
+            </b>
           </div>
-          <div class="field" style="margin-top:10px">
-            <span class="field__label">
-              Προβλέπονται από τη σύνθεση
-            </span>
-            <div class="settings-grid">
-              <label class="field">
-                <span class="field__help">
-                  Επίλαρχοι
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Ίλαρχοι
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Ανθυπίλαρχοι-Ανθλγοι
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Ανθυπασπιστές
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  ΔΕΑ
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Αρχιλοχίες
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Επιλοχίες
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Λοχίες
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Δεκανείς
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  ΕΠΟΠ Στρατιώτης
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  ΟΒΑ Στρατιώτης
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-              <label class="field">
-                <span class="field__help">
-                  Στρατιώτες
-                </span>
-                <input class="ui-input" type="number" min="0" placeholder="0" value=""/>
-              </label>
-            </div>
+          <div>
+            Κεφαλίδα: 
+            <b>
+              ΚΕΤΘ · 2η ΕΠΧΙΑ
+            </b>
+          </div>
+          <div>
+            Ενότητες: 
+            <b>
+              4 από 5 ανοιχτές
+            </b>
+          </div>
+          <div>
+            Ισχύουν για κάθε μέρα.
           </div>
         </div>
       </section>
     </div>
-    <div>
-      <div class="toolbar" style="margin-bottom:8px">
+    <div class="hkai__sheets">
+      <div class="hkai__bar">
         <div class="ui-tabs" role="tablist">
           <button type="button" role="tab" aria-selected="true">
             Μπροστά

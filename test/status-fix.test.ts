@@ -172,7 +172,9 @@ describe('οθόνες: τίποτα δεν χάνεται σιωπηλά', () =
       expect(pendingAfterTyping('templates', { tab: 'brand' }, TemplatesScreen)).toContain('Τίτλος και λογότυπο');
     });
     it('ΗΚΑΙ: κεφαλίδα, στοιχεία της μέρας, Στελέχη ανά βαθμό', () => {
-      const labels = pendingAfterTyping('hkai', {}, HkaiScreen);
+      // U13: the manual card and the settings card fold; open them like the user does, then type in every field
+      const openFolded = (s: Session) => { s.press(/^Συμπληρώνεις εσύ/); s.render(); s.press(/^Ρυθμίσεις της ΗΚΑΙ/); };
+      const labels = pendingAfterTyping('hkai', {}, HkaiScreen, bw.world, openFolded);
       expect(labels).toContain('Κεφαλίδα της ΗΚΑΙ');
       expect(labels.some(l => /^Στοιχεία της ΗΚΑΙ /.test(l))).toBe(true);
       const noCadre = withState(bw.world, { ...bw.world.state, cadreList: [] });

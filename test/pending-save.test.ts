@@ -145,7 +145,7 @@ describe('κάθε κάρτα με «Αποθήκευση»: η μπάρα φε�
   });
   it('Στοιχεία της ΗΚΑΙ (χειροκίνητα): κείμενο με κενό στο τέλος', async () => {
     const C = () => React.createElement(HkaiManualCard, { date: D });
-    await saveClean(C, fakeState(3), 'Στοιχεία της ΗΚΑΙ 26/11', async el => { await type(q(el, '#hk-egr'), 'Κάτι '); });
+    await saveClean(C, fakeState(3), 'Στοιχεία της ΗΚΑΙ 26/11', async el => { await click(q(el, '.ui-card__toggle')); await type(q(el, '#hk-egr'), 'Κάτι '); });   // U13: the card is folded until clicked
   });
 });
 
