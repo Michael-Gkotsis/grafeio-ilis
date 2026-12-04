@@ -12,6 +12,7 @@ import { fillOverLimit, limitPlan, type OverMap, withoutOver } from './autofillL
 import { type CadreFiller, soldierPosts } from './cadreOnly';
 import { alreadyOn, guardUnavailable } from './dutyCheck';
 import { dutyIndexOf, monthBlock, seatlessOn } from './dutyIndex';
+import { emptyWhy } from './emptyWhy';
 import { fixedOverLimit, withLimitGate } from './dutyLimit';
 import { fairMap } from './fairness';
 import { isHol } from './holidays';
@@ -155,7 +156,7 @@ function fillOne(
   if (twoMode(s) !== 'never')
     n += duringSecondPass(() => secondPass(s, date, g, mine, order, people, fair, idx, fixed, strict, mark));
   const co = opt.only ? NO_CADRE : fillCadreOnly(s, date, g, rooms, opt.filler);
-  const { empty, warn } = emptyAndWarn(s, date, g, mine, order, skNone, [...fixedWarn, ...holWarn, ...lim.warn, ...co.warn]);
+  const { empty, warn } = emptyAndWarn(s, date, g, mine, order, skNone, idx, [...fixedWarn, ...holWarn, ...lim.warn, ...co.warn]);
   return { guards: { ...s.guards, [date]: g }, n: n + co.n, empty: [...empty, ...co.empty], warn, ...(co.cadreList ? { cadreList: co.cadreList } : {}) };
 }
 
@@ -274,6 +275,7 @@ function emptyAndWarn(
   mine: Set<string>,
   order: Post[],
   skNone: Set<string>,
+  idx: Map<number, Set<ISODate>>,
   warn: string[],
 ): { empty: string[]; warn: string[] } {
   const pm = personMap(s.people);
@@ -284,6 +286,11 @@ function emptyAndWarn(
     if (!pid) {
       empty.push(x.k);
       if (skNone.has(x.k)) warn.push(x.label + ': ' + STRICT_SK);
+      else {
+        // only 1-2 could enter and they hold another post: say who (fairness audit 4/12)
+        const w = emptyWhy(fin, date, x, idx);
+        if (w) warn.push(w);
+      }
       continue;
     }
     if (!mine.has(x.k)) continue;
