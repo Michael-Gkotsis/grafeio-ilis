@@ -4,7 +4,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { html, cx, Alert, Button, Dialog, useToast } from '../ui';
 import { WarnList } from '../warnList';
-import { labelMap } from '../fillWarn';
+import { labelMap, warnKinds } from '../fillWarn';
 import { DateField } from '../common';
 import { useStore } from '../store';
 import { dayName, dm, dow, type ISODate } from '../../shared/dates';
@@ -68,7 +68,7 @@ export function MonthFillDialog({ onClose, onDone }: { onClose: () => void; onDo
     <p style=${{ margin: '8px 0' }}>Μία μέρα μετά την άλλη, με όλους τους κανόνες (ανάπαυση, νούμερα, ΣΚ, όρια).</p>
     <${Alert} tone="warn"><span><b>Βάλε πρώτα ό,τι ξέρεις:</b> άδειες, εξόδους, εξαιρέσεις. Άδεια ή έξοδος που μπαίνει μετά βγάζει τον στρατιώτη από την υπηρεσία της μέρας και η θέση μένει κενή.</span><//><//>`;
 
-  const n = done.reduce((a, x) => a + x.n, 0); const emp = done.filter(x => x.empty); const wl = done.flatMap(x => x.warn.map(w => dm(x.date) + ' ' + w));
+  const n = done.reduce((a, x) => a + x.n, 0); const emp = done.filter(x => x.empty); const { forced: wl, empty: we } = warnKinds(done.flatMap(x => x.warn.map(w => dm(x.date) + ' ' + w)));
   const labels = labelMap(postsOf(state.settings)); const emptyN = emp.reduce((a, x) => a + x.empty, 0);
   const run_ = phase === 'run'; const last = done[done.length - 1];
   const pct = total ? Math.round(done.length / total * 100) : 0;
@@ -80,6 +80,8 @@ export function MonthFillDialog({ onClose, onDone }: { onClose: () => void; onDo
       : html`<div className="mfsum"><div><b>${done.length}</b><span>μέρες</span></div><div><b>${n}</b><span>θέσεις γεμάτες</span></div><div><b>${emptyN}</b><span>κενές</span></div>${wl.length > 0 && html`<div className="is-warn"><b>${wl.length}</b><span>χωρίς άλλη επιλογή</span></div>`}</div>${stopped ? html`<p style=${{ margin: '0 0 8px' }}>Οι υπόλοιπες μέρες έμειναν όπως ήταν.</p>` : ''}${emp.length ? html`<p className="note is-warn" style=${{ margin: '0 0 8px' }}>Κενές θέσεις: ${emp.map(x => dow(x.date) + ' ' + dm(x.date) + ' (' + x.empty + ')').join(', ')}. Κανείς δεν επιτρεπόταν εκεί με τους κανόνες.</p>` : ''}`}
     ${!run_ && wl.length ? html`<div className="mfwh"><h3>⚠ Χωρίς άλλη επιλογή ${wl.length}</h3><span>Μπήκαν γιατί κανείς άλλος δεν ήταν ελεύθερος</span></div>
       <${WarnList} items=${wl} labelToCode=${labels} groupByDay=${true} since=${done[0]?.date}/>` : ''}
+    ${!run_ && we.length ? html`<div className="mfwh"><h3>Γιατί έμειναν κενές ${we.length}</h3><span>Μόνο αυτοί μπορούσαν να μπουν και ήταν ήδη σε άλλη θέση</span></div>
+      <${WarnList} items=${we} labelToCode=${labels} groupByDay=${true} since=${done[0]?.date}/>` : ''}
     ${run_ ? rows : html`<details className="mfdays"><summary>Μέρα προς μέρα (${done.length})</summary>${rows}</details>`}
     <p className="note" style=${{ margin: '8px 0 0' }}>${run_ ? 'Με «Σταμάτα» μένουν οι μέρες που γέμισαν. Όλο μαζί αναιρείται με μία αναίρεση.' : 'Όλο μαζί αναιρείται με μία αναίρεση.'}</p><//>`;
 }

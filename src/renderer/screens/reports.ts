@@ -20,7 +20,7 @@ import { MAIN, bandsOf, keepBands } from '../../shared/repBands';
 import { BandsPanel } from './repBands';
 import { dropSigMoves, type Layout } from '../../shared/layout';
 import { sigsClean, sigsCustom, sigsSaved, sigsText, type Sig } from '../../shared/sigs';
-import { DAY_CHOICES, addDays, dayName, dm } from '../../shared/dates';
+import { DAY_CHOICES, addDays, dayName, dayWord, dm } from '../../shared/dates';
 import { capsOrd } from '../../shared/text';
 import { siCombos } from '../../shared/si';
 import { itemKey, listOf, rankTxt, statusLbl } from '../../shared/ranks';
@@ -59,7 +59,7 @@ function useRunReport() {
   const go = useCallback(async (s: AppState, r: Report, ids: (number | string)[], d: string, print: boolean, force = false, again = false, headId?: string): Promise<boolean> => {
     const tpl = tplsOf(s).find(t => t.id === r.tpl);
     if (!tpl) { toast({ tone: 'bad', title: `Δεν βγήκε «${r.name}».`, text: 'Το πρότυπό του δεν υπάρχει πια. Άνοιξέ το με «Αλλαγή» και διάλεξε άλλο.' }); return false; }
-    if (!ids.length && !hasVals(r)) { toast({ tone: 'bad', title: `Δεν βγήκε «${r.name}».`, text: `Κανείς δεν περνά τα φίλτρα του για ${dayName(d).toLowerCase()} ${dm(d)}.` }); return false; }
+    if (!ids.length && !hasVals(r)) { toast({ tone: 'bad', title: `Δεν βγήκε «${r.name}».`, text: `Κανείς δεν περνά τα φίλτρα του για ${dayWord(d)} ${dm(d)}.` }); return false; }
     if (busy.current) return false; busy.current = true;
     let res: Awaited<ReturnType<typeof window.api.repRun>>;
     try { res = await window.api.repRun(r, tpl.file, ids, d, print, force, { again, ...(headId ? { headId } : {}) }); } catch (e) { res = { ok: false, error: String(e) }; } finally { busy.current = false; }

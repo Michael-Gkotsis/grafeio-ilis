@@ -226,7 +226,8 @@ export function CadreDutyView({ onInfo }: { onInfo: (c: Cadre) => void }) {
     const f = fill; setFill(null); const sn = f?.seats?.length || 0; if (!f || !(f.add.length + sn)) return;
     const ns = await run({ t: 'setCadreDuties', add: f.add, del: [], ...(sn ? { seats: f.seats } : {}), text: 'αυτόματη συμπλήρωση ' + monthLabel(ym).toLowerCase() + ' (' + (f.add.length + sn) + ')' }, false);
     once.ask(state, ns, [...f.add.map(x => x.date), ...(f.seats || []).map(x => x.date)]);
-    if (ns) toast({ text: 'Μπήκαν ' + (f.add.length + sn) + ' υπηρεσίες' + (f.empty.length + (f.seatEmpty?.length || 0) ? ', έμειναν ' + (f.empty.length + (f.seatEmpty?.length || 0)) + ' κενές' : ''), actions: [undoMark()] });
+    const ne = f.empty.length + (f.seatEmpty?.length || 0);
+    if (ns) toast({ text: (f.add.length + sn === 1 ? 'Μπήκε 1 υπηρεσία' : 'Μπήκαν ' + (f.add.length + sn) + ' υπηρεσίες') + (ne === 1 ? ', έμεινε 1 κενή' : ne ? ', έμειναν ' + ne + ' κενές' : ''), actions: [undoMark()] });
   };
   const clearAuto = async () => {
     const ids = clr; setClr(null); if (!ids?.length) return;

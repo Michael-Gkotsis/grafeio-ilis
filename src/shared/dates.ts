@@ -121,6 +121,10 @@ export const dow = (s: ISODate): string => DOW[parseD(s).getDay()];
 export const fileDate = (s: ISODate): string => dm(s).replace('/', '-');
 export const dayName = (s: ISODate, ref: ISODate = today()): string =>
   s === ref ? 'Σήμερα' : s === addDays(ref, 1) ? 'Αύριο' : s === addDays(ref, -1) ? 'Χθες' : dow(s) + ' ' + dm(s);
+// Μέσα σε πρόταση (πλήρης έλεγχος 4/12): «σήμερα», «αύριο», «χθες» με μικρά, η μέρα της εβδομάδας με κεφαλαίο πρώτο («Τρί 22/12»)
+export const dayNameIn = (s: ISODate, ref: ISODate = today()): string => { const n = dayName(s, ref); return n === dow(s) + ' ' + dm(s) ? n : n.toLowerCase(); };
+// το ίδιο χωρίς την ημερομηνία, για όσα γράφουν το dd/mm μετά: «αύριο», «Τρί»
+export const dayWord = (s: ISODate, ref: ISODate = today()): string => { const n = dayName(s, ref); return n === dow(s) + ' ' + dm(s) ? dow(s) : n.toLowerCase(); };
 export const nowMin = (): number => { const p = nowParts(); return p.h * 60 + p.mi; };
 export const nowHM = (): string => { const p = nowParts(); return p2(p.h) + ':' + p2(p.mi); };
 // Ημέρα της εβδομάδας με αριθμητική (Sakamoto), χωρίς Date: 0 = Κυριακή

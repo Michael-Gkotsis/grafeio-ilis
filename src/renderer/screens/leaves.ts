@@ -13,7 +13,7 @@ import { awayNow, personMap } from '../../shared/rules';
 import { useNowMin } from '../clock';
 import { badgeLbl, statusLbl } from '../../shared/ranks';
 import { hasTimes, lvStart, preOf, timesTxt } from '../../shared/hours';
-import { addDays, dayName, daysBetween, dm, dow } from '../../shared/dates';
+import { addDays, daysBetween, dayNameIn, dm, dow } from '../../shared/dates';
 import { normGreek } from '../../shared/text';
 
 const isLeave = (s: Status) => TYPES[s.type].cat === 'abs';
@@ -59,7 +59,7 @@ export function LeavesTab() {
   const when = (s: Status) => {
     if (s.to === today && !away(s)) return 'γύρισε σήμερα';
     if (s.to < today) { const d = daysBetween(s.to, today) - 1; return d === 1 ? 'γύρισε χθες' : 'γύρισε πριν από ' + d + ' ημ.'; }
-    if (s.from > today) return 'φεύγει ' + dayName(s.from, today).toLowerCase();
+    if (s.from > today) return 'φεύγει ' + dayNameIn(s.from, today);
     if (s.open) return 'χωρίς λήξη';
     const n = daysBetween(today, s.to) - 1; return n === 0 ? 'τελευταία μέρα σήμερα' : n === 1 ? 'τελευταία μέρα αύριο' : 'λείπει ακόμα ' + (n + 1) + ' ημ.';
   };

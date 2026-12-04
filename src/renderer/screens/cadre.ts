@@ -14,7 +14,8 @@ import { cadreAbsKinds, cadreAbsOf, guessHk, hkCadreRows, itemKey, listOf, optio
 import { hkRowLabel, HK, UNIT } from '../../shared/unit';
 import type { Cadre, CadreAbs } from '../../shared/domain';
 import { CADRE_FILTERS, GROUP_NAME, orderedCadre, cadreAbsFrom, cadreClash, cadreMatch, cadreSearch, cadreStateOn, cadreStatusOf, colShort, groupOfCol, type CadreFilter, type CadreGroup, type CadreStatus } from '../../shared/cadre';
-import { addDays, dayName, dm, dow } from '../../shared/dates';
+import { addDays, dayName, dayWord, dm, dow } from '../../shared/dates';
+import { inText } from '../../shared/text';
 import { EPOP_ROWS, cadreSeat, dutyLimitInfo, dutyStats, isEpop, monthTxt } from '../../shared/rules';
 import { seatTxt } from '../../shared/weapons';
 import type { AppState } from '../../shared/domain';
@@ -84,7 +85,7 @@ export function CadreScreen() {
     setXl(true);
     try {
       const r = await window.api.exportCadre(date, sigs, hid ?? hp.take());
-      toast(r.ok ? { text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': στελέχη, καταστάσεις' + (all.some(c => !c.active) ? ', εκτός δύναμης' : '') + (date === today ? ', για σήμερα.' : ', για ' + dayName(date, today).toLowerCase() + ' ' + dm(date) + '.') } : { tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
+      toast(r.ok ? { text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': στελέχη, καταστάσεις' + (all.some(c => !c.active) ? ', εκτός δύναμης' : '') + (date === today ? ', για σήμερα.' : ', για ' + dayWord(date, today) + ' ' + dm(date) + '.') } : { tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
     } finally { setXl(false); }
   };
   // η καρτέλα του στελέχους είναι πλαϊνή κάρτα του Shell (πάνω από κάθε οθόνη)· εδώ μόνο η επιλεγμένη γραμμή και η σειρά ↑/↓
@@ -259,7 +260,7 @@ function StatusDialog({ c, abs, apal, onClose }: P) {
   }, [state.cadreAbs, state.guards, state.dutyLog, state.cadreGrants, state.settings, c, abs?.id, f.kind, f.from, f.to, bad]);
   const save = async () => {
     const r = await run({ t: 'addCadreAbs', abs: { id: abs?.id, cid: c.id, ...f, note: f.note.trim() || undefined }, replace: clash.length > 0 }, false);
-    if (r) { onClose(); toast({ text: rankTxt(c) + ' ' + c.last + ': ' + st.label.toLowerCase() + ' ' + dm(f.from) + (f.to !== f.from ? '–' + dm(f.to) : '') }); }
+    if (r) { onClose(); toast({ text: rankTxt(c) + ' ' + c.last + ': ' + inText(st.label) + ' ' + dm(f.from) + (f.to !== f.from ? '–' + dm(f.to) : '') }); }
   };
   const group = (g: CadreGroup) => opts.filter(k => groupOfCol(k[2], state.settings.lists) === g);
   return html`<${Dialog} title=${(abs ? 'Αλλαγή κατάστασης: ' : 'Κατάσταση: ') + rankTxt(c) + ' ' + c.last} onClose=${onClose} dirty=${dirty && 'Η κατάσταση δεν αποθηκεύτηκε. Αν κλείσεις, χάνεται.'}
@@ -271,6 +272,6 @@ function StatusDialog({ c, abs, apal, onClose }: P) {
     <div className="field"><label className="field__label" htmlFor="ca-n">Παρατήρηση</label><input id="ca-n" className="ui-input" value=${f.note} onChange=${(e: any) => setF({ ...f, note: e.target.value })}/></div>
     ${over.map(o => html`<${Alert} key=${o.name + o.year} tone="warn"><span>⚠ ${o.name} ${o.year}: θα μείνει ${String(Math.round(o.left * 100) / 100).replace('.', ',')} μέρες (δεν φτάνουν). Αποθηκεύεται κανονικά.</span><//>`)}
     ${apalOver != null && html`<${Alert} tone="warn"><span>⚠ Δεν έχει αρκετές απαλλαγές: θα μείνουν ${apalOver}. Αποθηκεύεται κανονικά.</span><//>`}
-    ${clash.length > 0 && html`<${Alert} tone="warn"><span>Έχει ήδη ${clash.map(a => cadreStatusOf(a, lists).label.toLowerCase() + ' ' + range(a)).join(', ')}. Στην ${HK()} μετρά μία κατάσταση τη μέρα: με «Αποθήκευση στη θέση της» η παλιά κόβεται σε αυτές τις μέρες και κρατά τις υπόλοιπες.</span><//>`}
+    ${clash.length > 0 && html`<${Alert} tone="warn"><span>Έχει ήδη ${clash.map(a => inText(cadreStatusOf(a, lists).label) + ' ' + range(a)).join(', ')}. Στην ${HK()} μετρά μία κατάσταση τη μέρα: με «Αποθήκευση στη θέση της» η παλιά κόβεται σε αυτές τις μέρες και κρατά τις υπόλοιπες.</span><//>`}
   <//>`;
 }
