@@ -85,7 +85,7 @@ function DutyBar({
   return (
     <>
       {/* «Αποθήκευση σε Excel» is longer than «Excel» was: at 1024px the bar wraps instead of cutting «Εκτύπωση» (the CSS says nowrap) */}
-      <div className="plan__bar" style={{ flexWrap: 'wrap' }}>
+      <div className="plan__bar">
         <div className="plan__month">
           <Button variant="outline" size="icon" aria-label="Προηγούμενος μήνας" onClick={() => go(-1)}>
             ‹

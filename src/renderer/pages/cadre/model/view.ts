@@ -21,12 +21,12 @@ import { dayName, dayWord, dm } from '../../../../shared/dates';
 export type StatusMap = Map<string, CadreStatus | undefined>;
 
 /**
- * Table columns as in the «Δυναμολόγιο» (Michael, 18/10): rank, Ο/Σ, last name, first name, ΑΜ, phone, role. Fits a
- * 1024 px screen without scrolling (858 px with the menu collapsed); the ΗΚΑΙ line shows in the member's card and
- * in the Excel.
+ * Table columns as in the «Δυναμολόγιο» (Michael, 18/10): rank, Ο/Σ, last name, first name, ΑΜ, phone, role. The
+ * last column (160 px) holds the row button «Δήλωσε κατάσταση» at the 40 px button size of UX step 0; the ΗΚΑΙ line
+ * shows in the member's card and in the Excel.
  */
 export const GRID =
-  '24px 40px 92px 44px minmax(110px,1.4fr) minmax(80px,1fr) 66px 100px minmax(56px,.6fr) minmax(110px,1.4fr) 118px';
+  '24px 40px 92px 44px minmax(110px,1.4fr) minmax(80px,1fr) 66px 100px minmax(56px,.6fr) minmax(110px,1.4fr) 160px';
 
 /**
  * The same columns with narrow ones before the buttons: one for each kind of leave (ΚΑ, ΑΜΔ…) and «Απαλλ.»
@@ -34,7 +34,7 @@ export const GRID =
  * legacy.css) and the table goes back to `GRID`.
  * @param nq - how many kinds of leave have a column
  */
-export const gridLv = (nq: number) => GRID.replace(/ 118px$/, ' 58px'.repeat(nq) + ' 62px 118px');
+export const gridLv = (nq: number) => GRID.replace(/ 160px$/, ' 58px'.repeat(nq) + ' 62px 160px');
 
 /** The three views of the screen (nav param `cview`): the list, the monthly leave plan and the duties of the cadre. */
 export const CADRE_VIEWS = [
