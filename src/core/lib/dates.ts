@@ -230,6 +230,23 @@ export const dow = (s: ISODate): string => DOW[parseD(s).getDay()];
 export const fileDate = (s: ISODate): string => dm(s).replace('/', '-');
 export const dayName = (s: ISODate, ref: ISODate = today()): string =>
   s === ref ? 'Σήμερα' : s === addDays(ref, 1) ? 'Αύριο' : s === addDays(ref, -1) ? 'Χθες' : dow(s) + ' ' + dm(s);
+/**
+ * A day inside a sentence: «σήμερα», «αύριο», «χθες» in lower case, else the weekday with a capital and the date («Τρί 22/12»).
+ * @decision Michael 4/12: full check of the app (the lower-cased «τρί 22/12» was wrong).
+ * @see test/elegxos-0412-full.test.ts
+ */
+export const dayNameIn = (s: ISODate, ref: ISODate = today()): string => {
+  const n = dayName(s, ref);
+  return n === `${dow(s)} ${dm(s)}` ? n : n.toLowerCase();
+};
+/**
+ * {@link dayNameIn} without the date, for text that writes `dd/mm` after it: «αύριο», «Τρί».
+ * @see test/elegxos-0412-full.test.ts
+ */
+export const dayWord = (s: ISODate, ref: ISODate = today()): string => {
+  const n = dayName(s, ref);
+  return n === `${dow(s)} ${dm(s)}` ? dow(s) : n.toLowerCase();
+};
 export const nowMin = (): number => {
   const p = nowParts();
   return p.h * 60 + p.mi;

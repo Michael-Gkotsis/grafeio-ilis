@@ -6,7 +6,7 @@
 // Covering test: test/screens-main.test.ts, test/outs-page-view.test.ts.
 import { Alert, Badge, Button } from '../../../shared/ui';
 import { ReturnsList } from '../../../widgets/returns-list';
-import { dayName, parseD } from '../../../../shared/dates';
+import { dayNameIn, parseD } from '../../../../shared/dates';
 import { theDay } from '../../../../shared/returns';
 import type { Outs } from '../model/useOuts';
 import { roomsTxt } from '../model/view';
@@ -21,7 +21,7 @@ export const pendAlerts = (o: Outs) =>
         {who.join(', ')}
         {'). Δήλωσε τους εξοδούχους εκείνης της μέρας ή άλλαξε το «Αύριο εκπαίδευση». '}
         <Button size="sm" variant="secondary" onClick={() => o.nav.set({ outDate: d })}>
-          Άνοιγμα {dayName(d, o.today).toLowerCase()}
+          Άνοιγμα {dayNameIn(d, o.today)}
         </Button>
       </span>
     </Alert>

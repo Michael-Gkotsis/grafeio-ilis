@@ -1,6 +1,16 @@
 // «Χωρίς άλλη επιλογή»: σπάσιμο του κειμένου της αυτόματης συμπλήρωσης σε κεφαλή και γραμμές (renderer/entities/fill-warn)
 import { describe, expect, it } from 'vitest';
-import { dayLabel, fillToast, labelMap, splitFill, warnLine, warnParts } from '../src/renderer/entities/fill-warn';
+import {
+  dayLabel,
+  fillToast,
+  isEmptyWhy,
+  labelMap,
+  splitFill,
+  warnCount,
+  warnKinds,
+  warnLine,
+  warnParts,
+} from '../src/renderer/entities/fill-warn';
 
 const LABELS = labelMap([
   { label: 'Σκοπός 3ης σκοπιάς (α)', short: '3η α', code: 'Σ3α' },
@@ -136,5 +146,23 @@ describe('μήνυμα και ημέρες', () => {
   it('dayLabel: χρονιά που αλλάζει', () => {
     expect(dayLabel('02/12', '2026-12-04')).toBe('Τετ 02/12');
     expect(dayLabel('05/01', '2026-12-28')).toBe('Τρί 05/01');
+  });
+});
+
+describe('κενές θέσεις χωριστά από «χωρίς άλλη επιλογή» (πλήρης έλεγχος 4/12)', () => {
+  const EMPTY = 'Σκοπός 3ης σκοπιάς (α): κενή· μόνο ο ΚΑΡΑΛΗΣ Ν. μπορούσε να μπει και είναι ήδη Δ/Υ';
+  it('isEmptyWhy, warnKinds, warnCount', () => {
+    expect(isEmptyWhy(EMPTY)).toBe(true);
+    expect(isEmptyWhy('Θαλαμοφύλακας 3ος: μπήκε ένοπλος')).toBe(false);
+    expect(warnKinds([EMPTY, 'Θαλαμοφύλακας 3ος: μπήκε ένοπλος'])).toEqual({
+      forced: ['Θαλαμοφύλακας 3ος: μπήκε ένοπλος'],
+      empty: [EMPTY],
+    });
+    expect(warnCount([EMPTY])).toBe('1 κενή');
+    expect(warnCount([EMPTY, EMPTY, 'Θαλαμοφύλακας 3ος: μπήκε ένοπλος'])).toBe('1 χωρίς άλλη επιλογή, 2 κενές');
+  });
+  it('fillToast: μόνο κενές = δεν λέει «χωρίς άλλη επιλογή»', () => {
+    const t = fillToast('ok', 'x. Χωρίς άλλη επιλογή: ' + EMPTY, 17, LABELS);
+    expect(t.title).toBe('Συμπληρώθηκαν 17 θέσεις, 1 κενή');
   });
 });

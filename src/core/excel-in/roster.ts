@@ -54,6 +54,13 @@ const txt = (v: CellValue): string => {
   return String(v).replace(/\s+/g, ' ').trim();
 };
 const up = (v: CellValue) => norm(txt(v));
+
+/**
+ * ΑΣΜ or phone without spaces; a number Excel stored as text with «.0» («22100180420.0») becomes the integer.
+ * Why: the ΑΣΜ is the match key of a later import, so «….0» would make a duplicate (full test 4/12).
+ * @see test/elegxos-0412-full-b.test.ts
+ */
+export const intText = (v: string): string => v.replace(/\s/g, '').replace(/^(\d+)\.0+$/, '$1');
 /** The date of a cell: a Date, «dd/mm/yyyy», yyyy-mm-dd or an Excel serial number; otherwise ''. */
 function dateOf(v: CellValue): ISODate | '' {
   if (v instanceof Date) return v.toISOString().slice(0, 10);
@@ -138,8 +145,8 @@ function records(sheet: RawSheet, skipped: string[] = []): Rec[] {
       last: norm(last),
       first: norm(first),
       father: norm(get(row, 'father')),
-      asm: get(row, 'asm').replace(/\s/g, ''),
-      phone: get(row, 'phone').replace(/\s/g, ''),
+      asm: intText(get(row, 'asm')),
+      phone: intText(get(row, 'phone')),
       room: Number.isFinite(roomN) && roomN > 0 ? roomN : null,
       si: normGreek(get(row, 'si')),
       remarks: get(row, 'remarks'),

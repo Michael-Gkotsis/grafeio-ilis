@@ -24,6 +24,7 @@ import {
 import { absRange } from '../../../entities/person';
 import { useStatusWarnings } from '../model/useStatusWarnings';
 import { StatusWarnings } from './StatusWarnings';
+import { inText } from '../../../../core/lib/text';
 
 /** Props of `StatusDialog`. */
 export interface StatusDialogProps {
@@ -102,9 +103,9 @@ function clashAlert(clash: CadreAbs[], lists: UserLists | undefined) {
   return (
     <Alert tone="warn">
       <span>
-        Έχει ήδη {clash.map((a) => cadreStatusOf(a, lists).label.toLowerCase() + ' ' + absRange(a)).join(', ')}. Στην{' '}
-        {HK()} μετρά μία κατάσταση τη μέρα: με «Αποθήκευση στη θέση της» η παλιά κόβεται σε αυτές τις μέρες και κρατά
-        τις υπόλοιπες.
+        Έχει ήδη {clash.map((a) => inText(cadreStatusOf(a, lists).label) + ' ' + absRange(a)).join(', ')}. Στην {HK()}{' '}
+        μετρά μία κατάσταση τη μέρα: με «Αποθήκευση στη θέση της» η παλιά κόβεται σε αυτές τις μέρες και κρατά τις
+        υπόλοιπες.
       </span>
     </Alert>
   );
@@ -153,7 +154,7 @@ export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
           ' ' +
           c.last +
           ': ' +
-          st.label.toLowerCase() +
+          inText(st.label) +
           ' ' +
           dm(f.from) +
           (f.to !== f.from ? '–' + dm(f.to) : ''),

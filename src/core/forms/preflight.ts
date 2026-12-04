@@ -62,6 +62,10 @@ const outOn = (s: AppState, pid: number, date: ISODate) =>
   statusesOn(live(s), pid, date).find((x) => TYPES[x.type].cat === 'out');
 const fromOut = (s: AppState, pid: number, date: ISODate) => statusesFrom(live(s), pid, date, outMinOn(s, date));
 
+// Singular for one empty post: «1 κενή θέση (θα μείνει…)», else «N κενές θέσεις (θα μείνουν…)».
+const emptySeatsText = (n: number): string =>
+  n === 1 ? '1 κενή θέση (θα μείνει κενή στο Excel): ' : n + ' κενές θέσεις (θα μείνουν κενές στο Excel): ';
+
 /** Checks of the ΦΡΟΥΡΑ of one day: empty posts, people out of the force, double posts, rules, weapons. */
 export function frouraChecks(s: AppState, date: ISODate): Check[] {
   const out: Check[] = [];
@@ -78,7 +82,7 @@ export function frouraChecks(s: AppState, date: ISODate): Check[] {
   else if (empty.length)
     out.push({
       level: 'warn',
-      text: empty.length + ' κενές θέσεις (θα μείνουν κενές στο Excel): ' + empty.map((x) => x.label).join(', '),
+      text: emptySeatsText(empty.length) + empty.map((x) => x.label).join(', '),
       go: 'guard',
     });
   const seen = new Map<number, string>();

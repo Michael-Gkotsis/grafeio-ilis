@@ -13,6 +13,7 @@ import { cadreStatusOn } from './cadre';
 import { dutyIndex, monthLimit } from './dutyCount';
 import { dutyCfgOf, isOff, live, personOf, runsOn, serviceOf } from './dutyCfg';
 import { monthOf } from './plan';
+import { inText } from '../lib/text';
 
 /** The kind of a reason. */
 export type ReasonCode =
@@ -86,12 +87,7 @@ function personReasons(s: AppState, c: Cadre, date: ISODate, svc?: CadreService)
   if (st && st.col !== 'yp')
     out.push({
       code: 'state',
-      text:
-        'Έχει ' +
-        st.label.toLowerCase() +
-        ' ' +
-        dm(st.abs.from) +
-        (st.abs.to !== st.abs.from ? '–' + dm(st.abs.to) : ''),
+      text: 'Έχει ' + inText(st.label) + ' ' + dm(st.abs.from) + (st.abs.to !== st.abs.from ? '–' + dm(st.abs.to) : ''),
     });
   const nd = (s.cadreNoDuty || []).find((x) => x.cid === c.id && x.from <= date && date <= x.to);
   if (nd) out.push({ code: 'noduty', text: 'Δεν θέλει υπηρεσία' + (nd.note ? ' (' + nd.note + ')' : '') });

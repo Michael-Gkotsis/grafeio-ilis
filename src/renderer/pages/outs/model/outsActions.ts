@@ -6,7 +6,7 @@
 import type { Toast } from '../../../shared/ui';
 import type { StoreValue } from '../../../shared/model';
 import { personMap } from '../../../../shared/rules';
-import { dayName, dm, type ISODate } from '../../../../shared/dates';
+import { dayWord, dm, type ISODate } from '../../../../shared/dates';
 import { shortName, type AppState, type Person } from '../../../../shared/domain';
 import { isDeprivation } from '../../../../shared/punish';
 import { roomsTxt, type AwayMap, type OutDraft, type OutVal, type toChanges } from './view';
@@ -104,7 +104,7 @@ export function makeSetNight(a: ActionsIn) {
     toast({
       text:
         (on ? 'Βραδινή εκπαίδευση ' : 'Χωρίς βραδινή εκπαίδευση ') +
-        dayName(date, today).toLowerCase() +
+        dayWord(date, today) +
         ' ' +
         dm(date) +
         '. ' +

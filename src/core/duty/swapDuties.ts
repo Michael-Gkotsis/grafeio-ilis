@@ -19,6 +19,7 @@ import { monthDuties, onceWho } from './dutyIndex';
 import { dutyStats } from './dutyStats';
 import { seatMap } from './indexes';
 import { postBy, postsOn } from './posts';
+import { stayPos } from './stay';
 
 /** One cell: the soldier, the day ('YYYY-MM-DD') and his seat that day; without `k` the cell is empty. */
 export interface SwapCell {
@@ -52,8 +53,31 @@ export interface SwapPlan {
   hol: { pid: number; before: number; after: number }[];
   /** Duties of the month, for each month that changes. */
   month: { pid: number; ym: string; before: number; after: number }[];
+  /** Seats with «Ίδια άτομα»: only this day changes, not the team of the period (main full check 4/12). */
+  stay: string[];
 }
-const bad = (hard: string): SwapPlan => ({ hard, soft: [], past: [], moves: [], guards: null, hol: [], month: [] });
+const bad = (hard: string): SwapPlan => ({
+  hard,
+  soft: [],
+  past: [],
+  moves: [],
+  guards: null,
+  hol: [],
+  month: [],
+  stay: [],
+});
+
+// One line for each seat that leaves a «Ίδια άτομα» period; the same seat twice gives one line.
+function stayLines(moves: SwapMove[]): string[] {
+  const lines = moves.flatMap((m) => {
+    const ps = m.from && stayPos(m.from.post.stay, m.from.date);
+    if (!m.from || !ps) return [];
+    return [
+      `${m.from.post.label}: «Ίδια άτομα» ${dm(ps.start)}–${dm(ps.end)}. Αλλάζει μόνο η ${dm(m.from.date)}, τις άλλες μέρες μένει η ίδια ομάδα.`,
+    ];
+  });
+  return [...new Set(lines)];
+}
 
 // The seat of a cell: null = empty cell; a text = the seat is not there any more (it changed after the click).
 function seatOf(s: AppState, c: SwapCell, nm: (id: number) => string): Post | null | string {
@@ -124,7 +148,15 @@ export function swapPlan(s: AppState, a: SwapCell, b: SwapCell, today: ISODate):
   });
   const days = moves.flatMap((m) => [m.from?.date, m.to?.date]).filter((d): d is ISODate => !!d);
   const past = [...new Set(days)].filter((d) => d < today).sort();
-  return { hard: null, soft, past, moves, guards: g, ...counts(s, work, moves, [a.date, b.date]) };
+  return {
+    hard: null,
+    soft,
+    past,
+    moves,
+    guards: g,
+    ...counts(s, work, moves, [a.date, b.date]),
+    stay: stayLines(moves),
+  };
 }
 
 /**

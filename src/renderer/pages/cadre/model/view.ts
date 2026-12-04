@@ -15,7 +15,7 @@ import {
   type CadreFilter,
   type CadreStatus,
 } from '../../../../shared/cadre';
-import { dayName, dm } from '../../../../shared/dates';
+import { dayName, dayWord, dm } from '../../../../shared/dates';
 
 /** Status of every member by id, on one day (`undefined` = present). */
 export type StatusMap = Map<string, CadreStatus | undefined>;
@@ -88,7 +88,7 @@ export const exportToastText = (file: string, hasInactive: boolean, date: string
   file.split(/[\\/]/).pop() +
   ': στελέχη, καταστάσεις' +
   (hasInactive ? ', εκτός δύναμης' : '') +
-  (date === today ? ', για σήμερα.' : ', για ' + dayName(date, today).toLowerCase() + ' ' + dm(date) + '.');
+  (date === today ? ', για σήμερα.' : ', για ' + dayWord(date, today) + ' ' + dm(date) + '.');
 
 /**
  * The id list for `orderCadre` after moving `id` next to `to`. The position counts in the whole list, also under a

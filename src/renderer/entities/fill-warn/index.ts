@@ -4,8 +4,11 @@ export { WarnList, type WarnListProps } from './ui/WarnList';
 export {
   dayLabel,
   fillToast,
+  isEmptyWhy,
   labelMap,
   splitFill,
+  warnCount,
+  warnKinds,
   warnLine,
   warnParts,
   type FillToast,

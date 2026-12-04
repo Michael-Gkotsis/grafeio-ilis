@@ -6,7 +6,7 @@
 //   folders.
 // Why: Kept as exported by the old commands.ts.
 // Covering tests: test/dates.test.ts.
-import { dayName, type ISODate } from '../lib/dates';
+import { dayNameIn, type ISODate } from '../lib/dates';
 
 /** The day as lower-case words: «σήμερα», «αύριο», a weekday name… (`dayName` of the unit). */
-export const describeDay = (d: ISODate, today: ISODate) => dayName(d, today).toLowerCase();
+export const describeDay = (d: ISODate, today: ISODate) => dayNameIn(d, today);

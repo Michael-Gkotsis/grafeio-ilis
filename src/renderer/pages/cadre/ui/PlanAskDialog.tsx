@@ -13,6 +13,7 @@ import { HK } from '../../../../shared/unit';
 import { useStore } from '../../../shared/model';
 import { Alert, Button, Dialog } from '../../../shared/ui';
 import type { PlanAsk } from '../model/usePlanWrite';
+import { inText } from '../../../../core/lib/text';
 
 /** Props of `PlanAskDialog`. */
 export interface PlanAskDialogProps {
@@ -46,11 +47,7 @@ export function PlanAskDialog({ ask, onClose, onSave }: PlanAskDialogProps) {
           Έχει ήδη{' '}
           {clash
             .map(
-              (a) =>
-                cadreStatusOf(a, lists).label.toLowerCase() +
-                ' ' +
-                dm(a.from) +
-                (a.to !== a.from ? '–' + dm(a.to) : ''),
+              (a) => inText(cadreStatusOf(a, lists).label) + ' ' + dm(a.from) + (a.to !== a.from ? '–' + dm(a.to) : ''),
             )
             .join(', ')}
           . Στην {HK()} μετρά μία κατάσταση τη μέρα: η παλιά κόβεται στις {rangeTxt(pick)} και κρατά τις υπόλοιπες μέρες

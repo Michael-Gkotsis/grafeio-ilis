@@ -4,7 +4,7 @@
 // Owner layer: renderer/features/declare-status. Why: the model keeps the warning as data, so it has no markup.
 // Covering test: test/status-fix.test.ts.
 import type { ReactNode } from 'react';
-import { dayName, dm } from '../../../../shared/dates';
+import { dayNameIn, dm } from '../../../../shared/dates';
 import type { Person } from '../../../../shared/domain';
 import { statusLbl, type UserLists } from '../../../../shared/ranks';
 import { RkName } from '../../../entities/person';
@@ -39,7 +39,7 @@ export function declareWarning(
         <b>
           <RkName p={pm.get(b.pid)!} />
         </b>{' '}
-        δεν βγαίνει έξοδο ({dayName(b.date, today).toLowerCase()}): {b.reason}
+        δεν βγαίνει έξοδο ({dayNameIn(b.date, today)}): {b.reason}
       </span>
     )),
   ];

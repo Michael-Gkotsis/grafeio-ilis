@@ -41,6 +41,7 @@ export function planLines(plan: SwapPlan, who: (pid: number) => string): PlanLin
         return { key: 'h' + h.pid, ok: false, text: 'ΣΚ/αργία: ' + text };
       })
     : [{ key: 'h', ok: true, text: 'ΣΚ/αργίες: δεν αλλάζουν' }];
+  const stay = plan.stay.map((text, i) => ({ key: 'st' + i, ok: false, text }));
   const month = plan.month.length
     ? plan.month.map((x) => ({
         key: 'm' + x.pid + x.ym,
@@ -48,7 +49,7 @@ export function planLines(plan: SwapPlan, who: (pid: number) => string): PlanLin
         text: `Υπηρεσίες ${MONTHS[+x.ym.slice(5, 7) - 1].toLowerCase()}: ${who(x.pid)} ${x.before} → ${x.after}`,
       }))
     : [{ key: 'm', ok: true, text: 'Τα σύνολα του μήνα μένουν ίδια' }];
-  return [...rules, ...hol, ...month];
+  return [...rules, ...hol, ...stay, ...month];
 }
 
 /** Why «Κάνε την ανταλλαγή» is grey (the tip of the button), or undefined when it can run (or `hard` says it). */

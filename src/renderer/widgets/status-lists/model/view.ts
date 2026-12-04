@@ -4,7 +4,7 @@
 // Owner layer: renderer/widgets/status-lists. Why: moved verbatim from screens/other.ts and screens/leaves.ts
 //   (Phase 6.0), so the three status screens read the same rules.
 // Covering test: test/note-only.test.ts, test/screens-main.test.ts, test/screens-tabs.test.ts.
-import { addDays, dayName, daysBetween, dm } from '../../../../shared/dates';
+import { addDays, dayNameIn, daysBetween, dm } from '../../../../shared/dates';
 import { TYPES, coversDay, fullName, type AppState, type Person, type Status } from '../../../../shared/domain';
 import { timeNames } from '../../../../shared/hours';
 import { punDays, skippedDays } from '../../../../shared/punish';
@@ -134,7 +134,7 @@ export function leftTxt(s: Status, today: string): string {
   if (s.open) return 'χωρίς λήξη (κενό «έως» στο Excel)';
   const n = daysBetween(today, s.to) - 1;
   return s.from > today
-    ? 'ξεκινά ' + dayName(s.from, today).toLowerCase()
+    ? 'ξεκινά ' + dayNameIn(s.from, today)
     : n === 0
       ? 'λήγει σήμερα'
       : n === 1

@@ -3,7 +3,7 @@
 // Does NOT: hold state or logic; it reads the `Declare` bag from `useDeclare` and the shared pieces from `stepChrome`.
 // Owner layer: renderer/features/declare-status. Why: step 4 was 200 lines of markup in one function
 // Covering test: test/screens-dialogs-forms.test.ts, test/status-fix.test.ts.
-import { dm, dow, dayName, addDays } from '../../../../shared/dates';
+import { dm, dow, dayWord, addDays } from '../../../../shared/dates';
 import { statusLbl } from '../../../../shared/ranks';
 import { punLbl } from '../../../../shared/punish';
 import { KOL_NO_COL, RECORD_CATS, TYPES, fullName, kolColName } from '../../../../shared/domain';
@@ -99,7 +99,7 @@ function reviewIntro(d: Declare, stBadges: ReactNode) {
           </>
         ) : cmd.from === cmd.to ? (
           <b>
-            {dayName(cmd.from, today).toLowerCase()} {dm(cmd.from)}
+            {dayWord(cmd.from, today)} {dm(cmd.from)}
           </b>
         ) : (
           <>

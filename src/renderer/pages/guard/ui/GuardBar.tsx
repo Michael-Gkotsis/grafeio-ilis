@@ -44,19 +44,7 @@ function fillButtons(G: Guard) {
 
 /** The bar: day, form, empty count, next empty, autofill, «Συμπλήρωση μήνα…», Excel, holiday, month and «+ Νέα υπηρεσία». */
 export function guardBar(G: Guard) {
-  const {
-    state,
-    run,
-    date,
-    phase,
-    empty,
-    posts,
-    locked,
-    stuck,
-    nextEmpty,
-    mon,
-    setAddOpen,
-  } = G;
+  const { state, run, date, phase, empty, posts, locked, stuck, nextEmpty, mon, setAddOpen } = G;
   return (
     <div className={cx('guard__bar', stuck && 'is-stuck')}>
       <span className="gb-stuck">
@@ -67,7 +55,7 @@ export function guardBar(G: Guard) {
       <PhaseSelect value={phase} onChange={(v: Phase) => run({ t: 'setPhase', phase: v })} prefix="ΦΡΟΥΡΑ " />
       {empty.length ? (
         <Badge tone="bad">
-          {empty.length} κενές από {posts.length}
+          {empty.length} {empty.length === 1 ? 'κενή' : 'κενές'} από {posts.length}
         </Badge>
       ) : (
         <Badge tone="ok">Πλήρης</Badge>
@@ -156,7 +144,16 @@ export function weekendStrip(G: Guard) {
       <div>
         <b>Φρουρά ΠΣΚ</b>
         <small>
-          {psk.map((d) => dow(d) + ' ' + dm(d) + ': ' + (pskEmpty(d) ? pskEmpty(d) + ' κενές' : 'πλήρης')).join(' · ')}
+          {psk
+            .map(
+              (d) =>
+                dow(d) +
+                ' ' +
+                dm(d) +
+                ': ' +
+                (pskEmpty(d) ? pskEmpty(d) + (pskEmpty(d) === 1 ? ' κενή' : ' κενές') : 'πλήρης'),
+            )
+            .join(' · ')}
         </small>
       </div>
       <span className="psk__acts">
@@ -171,7 +168,13 @@ export function weekendStrip(G: Guard) {
                 ? 'Δεν υπάρχουν κενές θέσεις στο ΠΣΚ'
                 : 'Μια μέρα του ΠΣΚ πέρασε: ξεκλείδωσέ τη πρώτα'
           }
-          onClick={() => fillWeekend(G, psk, psk.filter((d) => pskEmpty(d)))}
+          onClick={() =>
+            fillWeekend(
+              G,
+              psk,
+              psk.filter((d) => pskEmpty(d)),
+            )
+          }
           data-tip="Γεμίζει Παρασκευή, Σάββατο και Κυριακή μαζί. Οι κανόνες (ανάπαυση, νούμερα, ΣΚ) ισχύουν και ανάμεσα στις τρεις μέρες."
         >
           Συμπλήρωση ΠΣΚ{fr.tag}

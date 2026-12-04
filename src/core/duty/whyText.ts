@@ -121,7 +121,8 @@ export function whyText(
     parts.push(nn(f.hol) + (f.hol === 1 ? ' αργία' : ' αργίες') + ' (μ.ό. ' + r1(avg((x) => x.hol)) + ')');
     parts.push(f.lastHolBefore ? 'τελευταία αργία ' + dm(f.lastHolBefore) : 'καμία αργία ως τώρα');
   } else {
-    parts.push(f.lastBefore ? daysBetween(f.lastBefore, date) - 2 + ' μέρες χωρίς υπηρεσία' : 'καμία υπηρεσία ως τώρα');
+    const off = f.lastBefore ? daysBetween(f.lastBefore, date) - 2 : 0;
+    parts.push(f.lastBefore ? off + (off === 1 ? ' μέρα' : ' μέρες') + ' χωρίς υπηρεσία' : 'καμία υπηρεσία ως τώρα');
     // «18 υπηρεσίες, αναλογούν 17,4»: how many are due to him up to today (days he could serve), so that whoever was
     // absent does not stay behind
     parts.push(

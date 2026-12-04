@@ -11,7 +11,7 @@ import { GO } from '../lib/exportGo';
 import { Button, Dialog } from '../ui';
 import { ExportBusyCtx, ExportCtx } from './export';
 import { useNav } from './nav';
-import { useExportRunner, type Gate } from './useExportRunner';
+import { useExportRunner, verbFor, type Gate } from './useExportRunner';
 
 type Runner = ReturnType<typeof useExportRunner>;
 
@@ -52,7 +52,11 @@ function gateDialog(
   return (
     <Dialog
       role="alertdialog"
-      title={errs.length ? 'Δεν μπορεί να βγει ' + gate.label : 'Έλεγχος πριν βγει ' + gate.label}
+      title={
+        errs.length
+          ? 'Δεν ' + verbFor(gate.label, 'μπορεί να βγει ', 'μπορούν να βγουν ') + gate.label
+          : 'Έλεγχος πριν ' + verbFor(gate.label, 'βγει ', 'βγουν ') + gate.label
+      }
       description={dayName(gate.date) + ' ' + dmy(gate.date)}
       onClose={() => close(false)}
       footer={gateFoot(r, errs, close)}

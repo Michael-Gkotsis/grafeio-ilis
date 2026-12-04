@@ -5,7 +5,7 @@
 // Covering test: test/screens-main.test.ts, test/outs-page-view.test.ts.
 import { RkName, rkShort } from '../../../entities/person';
 import { Alert, Badge, Button, Dialog } from '../../../shared/ui';
-import { dayName, dm } from '../../../../shared/dates';
+import { dayWord, dm } from '../../../../shared/dates';
 import type { Outs } from '../model/useOuts';
 import { valLbl, valTone } from '../model/view';
 
@@ -100,7 +100,7 @@ const presentLine = (o: Outs) => (
 export const confirmDialog = (o: Outs) => (
   <Dialog
     title="Τι θα αλλάξει"
-    description={'Εξοδούχοι ' + dayName(o.date, o.today).toLowerCase() + ' ' + dm(o.date)}
+    description={'Εξοδούχοι ' + dayWord(o.date, o.today) + ' ' + dm(o.date)}
     onClose={() => o.setConfirm(false)}
     footer={
       <>

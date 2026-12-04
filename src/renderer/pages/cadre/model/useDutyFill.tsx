@@ -37,7 +37,9 @@ export function useDutyFill(ym: string, ask: DutyOnceAsk['ask']) {
     ask(state, ns, [...f.add.map((x) => x.date), ...(f.seats || []).map((x) => x.date)]);
     if (ns)
       toast({
-        text: 'Μπήκαν ' + n + ' υπηρεσίες' + (left ? ', έμειναν ' + left + ' κενές' : ''),
+        text:
+          (n === 1 ? 'Μπήκε 1 υπηρεσία' : 'Μπήκαν ' + n + ' υπηρεσίες') +
+          (left ? (left === 1 ? ', έμεινε 1 κενή' : ', έμειναν ' + left + ' κενές') : ''),
         actions: [undoMark()],
       });
   };

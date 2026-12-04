@@ -1438,6 +1438,8 @@ tbody .mg-tail{background:var(--card)}
 .mg-c.mg-duty.mg-dbl{box-shadow:inset 0 0 0 2px var(--bad)}
 .mg-c.mg-why{text-decoration:underline dotted}
 .mg-c.mg-name3{font-size:10.5px;font-weight:700;letter-spacing:-.3px}
+/* Ημερολόγιο μήνα: δικός κωδικός 5-6 γραμμάτων («ΓΚΡΠ.1», «ΠΡΟΑΝ.») χωρά στο κελί χωρίς να φαρδαίνει τη στήλη (πλήρης έλεγχος 4/12) */
+.mg-c.mg-long{font-size:9px;letter-spacing:-.4px;padding-left:0;padding-right:0}
 .mg-c.mg-seat,.mg-sw.mg-seat{background:var(--card);color:var(--primary);box-shadow:inset 0 0 0 2px var(--primary)}
 .mg-c.mg-faint:not(.mg-duty):not(.mg-seat){opacity:.62}
 .mg-c.mg-off{background:repeating-linear-gradient(135deg,transparent 0 4px,var(--border) 4px 5px)}

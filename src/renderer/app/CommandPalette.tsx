@@ -33,10 +33,10 @@ interface PaletteListProps {
   q: string;
 }
 
-/** The four groups of rows. Numbers run on across groups, so the arrow keys walk through one list. */
+/** The groups of rows (recent, commands, people, cadre, notes). Numbers run on across groups, so the arrow keys walk through one list. */
 function PaletteList({ found, rowProps, q }: PaletteListProps) {
   const { state, today } = useStore();
-  const { recent, acts, ppl, nts, items } = found;
+  const { recent, acts, ppl, cad, nts, items } = found;
   const personRow = (p: Person, j: number, key: string | number) => (
     <li key={key} {...rowProps(j)}>
       <div>
@@ -54,7 +54,8 @@ function PaletteList({ found, rowProps, q }: PaletteListProps) {
   // First row number of each group: recent, then commands, then people, then notes.
   const actsAt = recent.length;
   const pplAt = actsAt + acts.length;
-  const ntsAt = pplAt + ppl.length;
+  const cadAt = pplAt + ppl.length;
+  const ntsAt = cadAt + cad.length;
   return (
     // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: markup is frozen (identical DOM)
     <ul className="picker__list" role="listbox">
@@ -70,6 +71,17 @@ function PaletteList({ found, rowProps, q }: PaletteListProps) {
       ))}
       {ppl.length > 0 && <li className="picker__hd">Πρόσωπα</li>}
       {ppl.map((p, k) => personRow(p, pplAt + k, p.id))}
+      {cad.length > 0 && <li className="picker__hd">Στελέχη</li>}
+      {cad.map((c, k) => (
+        <li key={'c' + c.id} {...rowProps(cadAt + k)}>
+          <div>
+            <b>
+              {rankTxt(c)} {c.last} {c.first}
+            </b>
+            <small>Στέλεχος{c.role ? ' · ' + c.role : ''}</small>
+          </div>
+        </li>
+      ))}
       {nts.length > 0 && <li className="picker__hd">Σημειώσεις</li>}
       {nts.map((x, k) => {
         const w = noteWho(state, x);
@@ -112,6 +124,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
     onClose();
     if (x.kind === 'action') x.a.fn();
     else if (x.kind === 'note') nav.go('notes', { nq: dq.trim(), nfilter: undefined, nwho: undefined });
+    else if (x.kind === 'cadre') nav.openCadre(x.c.id);
     else nav.openPerson(x.p.id);
   };
   useEscape(onClose);
