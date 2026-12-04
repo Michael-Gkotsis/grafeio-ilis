@@ -293,7 +293,7 @@ export function AssignDialog({ row, rows, onClose, onDone }: P) {
   const note = holder === undefined ? '' : bulk ? (holder && weapon ? 'Όσα όπλα δεν είναι ήδη κύρια όπλα άλλου θα γραφτούν ως δεύτερα όπλα του· αν δεν έχει όπλο, το πρώτο γίνεται και κύριο όπλο στο Δυναμολόγιο. Μία αναίρεση τα γυρίζει όλα.' : 'Μία αναίρεση τα γυρίζει όλα.')
     : r0.link && holder !== null && holder && JSON.stringify(holder) === JSON.stringify(r0.link) ? 'Ήδη χρεωμένο σε αυτόν από το Δυναμολόγιο.'
     : r0.link ? 'Το όπλο είναι το κύριο όπλο του ' + holderText(state, r0.link) + ': θα σβηστεί από εκεί (καρτέλα › Όπλα) και θα πάει στον νέο κάτοχο.'
-    : who && weapon ? (primary ? 'Έχει ήδη κύριο όπλο: αυτό θα μπει ως δεύτερο όπλο, στο μητρώο.' : 'Δεν έχει όπλο: θα γραφτεί και ως κύριο όπλο του στο Δυναμολόγιο (Οπλισμός › Όπλα).') : '';
+    : who && weapon ? (primary ? 'Έχει ήδη κύριο όπλο: αυτό θα μπει ως δεύτερο όπλο, στο μητρώο.' : 'Δεν έχει όπλο: θα γραφτεί και ως κύριο όπλο του ' + (kind === 'cadre' ? 'στα στοιχεία του στελέχους (Στελέχη › «Διόρθωση στοιχείων»).' : 'στο Δυναμολόγιο (Οπλισμός › Όπλα ανά άτομο).')) : '';
   const warn = !bulk && holder && r0.link ? (holder.k === 'person' || holder.k === 'cadre') && hasPrimaryWeapon(state, holder) ? 'έχει ήδη άλλο κύριο όπλο' : undefined : undefined;
   const msg = holder ? 'χρεώθηκε σε ' + holderText(state, holder) : 'αχρέωτο';
   const go = () => doIt(bulk ? { t: 'assetBulk', items: list.map(same), op: { k: 'holder', holder }, date } : { t: 'assetHolder', ...same(r0), holder, date }, nm + ': ' + msg, warn, onClose).then((ok: boolean) => { if (ok && onDone) onDone(); });
@@ -360,11 +360,11 @@ function AssetEditDialog({ row, all, cfg, defCat, mode, onClose, onSaved }: P) {
   return html`<${Dialog} title=${isNew ? (weapon ? 'Νέο όπλο' : 'Νέο υλικό') : 'Αλλαγή · ' + nameOf(a0!)} onClose=${onClose} size="lg" dirty=${dirty}
     footer=${html`<${Button} variant="outline" onClick=${onClose}>Άκυρο<//>${!isNew && row.stored && html`<${Button} variant="ghost" onClick=${async () => { if (await doIt({ t: 'deleteAsset', id: row.key }, 'Σβήστηκε η εγγραφή ' + a0!.no, undefined, onClose)) onSaved(''); }} data-tip="Σβήνει την εγγραφή και το ιστορικό της (αναιρείται με Ctrl+Z). Για κύριο όπλο ατόμου ξαναφαίνεται από το Δυναμολόγιο.">Σβήσε την εγγραφή<//>`}<${Button} disabled=${!canSave} onClick=${save}>Αποθήκευση<//>`}>
     <div className="op__form" data-asset-form="">
-      ${linked && html`<p className="note" style=${{ margin: 0 }}>Κύριο όπλο από το Δυναμολόγιο: ο αριθμός αλλάζει από την καρτέλα «Όπλα ανά άτομο»· ο τύπος και η θέση οπλοβαστού αλλάζουν και από εδώ και ακολουθούν στο Δυναμολόγιο.</p>`}
+      ${linked && html`<p className="note" style=${{ margin: 0 }}>${row?.link?.k === 'cadre' ? 'Κύριο όπλο στελέχους: ο αριθμός αλλάζει από την καρτέλα του στελέχους («Διόρθωση στοιχείων»)' : 'Κύριο όπλο από το Δυναμολόγιο: ο αριθμός αλλάζει από την καρτέλα «Όπλα ανά άτομο»'}· ο τύπος και η θέση οπλοβαστού αλλάζουν και από εδώ και ακολουθούν στο Δυναμολόγιο.</p>`}
       <${Sec} t="Βασικά">
         <div className="field-row">
           <div className="field"><label className="field__label" htmlFor="ae-cat">Κατηγορία</label><${Select} id="ae-cat" className="ui-input" value=${f.cat} onChange=${(e: any) => { set('cat', e.target.value); setNewT(false); }}>${cfg.cats.filter(own).map((c: AssetCat) => html`<option key=${c.id} value=${c.id}>${c.name}</option>`)}<//></div>
-          <${TypeField} id="ae-type" label=${weapon ? 'Τύπος' : 'Είδος'} types=${types} value=${f.type} onChange=${(v: string) => set('type', v)} newT=${newT} setNewT=${setNewT} ph=${weapon ? 'π.χ. G3A3' : 'π.χ. Διόπτρα νυκτός'} newLabel=${'+ Νέος ' + (weapon ? 'τύπος' : 'είδος') + '…'}/>
+          <${TypeField} id="ae-type" label=${weapon ? 'Τύπος' : 'Είδος'} types=${types} value=${f.type} onChange=${(v: string) => set('type', v)} newT=${newT} setNewT=${setNewT} ph=${weapon ? 'π.χ. G3A3' : 'π.χ. Διόπτρα νυκτός'} newLabel=${weapon ? '+ Νέος τύπος…' : '+ Νέο είδος…'}/>
           ${fld('no', weapon ? 'Αριθμός όπλου *' : 'Σειριακός', 'no', { disabled: linked, ph: weapon ? 'αριθμός όπλου' : 'αν έχει', focus: true })}
           ${!weapon && fld('qty', 'Ποσότητα', 'qty', { ph: '1', style: { maxWidth: '100px' } })}</div>
         ${dups.length > 0 && html`<${Alert} tone="warn">Ο αριθμός υπάρχει ήδη στο μητρώο (${dups.map((x: AssetRow) => holderText(state, x.a.holder)).join(', ')}). Μπορείς να συνεχίσεις.<//>`}

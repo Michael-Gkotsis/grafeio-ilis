@@ -714,14 +714,16 @@ export function CommandPalette({ onClose }: P) {
   // εντολές που ανοίγουν κρυφή οθόνη ή καρτέλα δεν εμφανίζονται (Ρυθμίσεις › Οθόνες και καρτέλες)
   const acts = ACTIONS.filter(a => (!(a as any).v || isShown(state.settings, (a as any).v, (a as any).tab?.split('.')[1])) && (!n || a.k.includes(n) || norm(a.t).includes(n)));
   const ppl = n ? searchPeople(state.people, dq).slice(0, 6) : [];
+  // στελέχη (πλήρης έλεγχος 4/12): με επώνυμο, όνομα ή ΑΜ, χωρίς τόνους, όπως οι στρατιώτες
+  const cad = n ? state.cadreList.filter(c => c.active && isShown(state.settings, 'cadre') && n.split(/\s+/).every(t => normGreek(c.last + ' ' + c.first + ' ' + (c.am || '')).includes(t))).slice(0, 4) : [];
   const nts = n.length > 1 ? (state.notes || []).filter(x => !x.done && noteSearch(state, x, dq)).slice(0, 4) : [];
   // με άδειο πεδίο: πρώτα οι 5 τελευταίοι που άνοιξες
   const pm = personMap(state.people);
   const rec = useMemo(() => recentPeople().map(id => pm.get(id)).filter((p): p is Person => !!p && p.active), [pm]);
   const recent = n ? [] : rec;
-  const items: P[] = [...recent.map(p => ({ p })), ...acts.map(a => ({ a })), ...ppl.map(p => ({ p })), ...nts.map(x => ({ x }))];
+  const items: P[] = [...recent.map(p => ({ p })), ...acts.map(a => ({ a })), ...ppl.map(p => ({ p })), ...cad.map(c => ({ c })), ...nts.map(x => ({ x }))];
   useEffect(() => setSel(0), [dq]);
-  const runI = (i: number) => { const x = items[i]; if (!x) return; onClose(); if (x.a) x.a.fn(); else if (x.x) nav.go('notes', { nq: dq.trim(), nfilter: undefined, nwho: undefined }); else nav.openPerson(x.p.id); };
+  const runI = (i: number) => { const x = items[i]; if (!x) return; onClose(); if (x.a) x.a.fn(); else if (x.x) nav.go('notes', { nq: dq.trim(), nfilter: undefined, nwho: undefined }); else if (x.c) nav.openCadre(x.c.id); else nav.openPerson(x.p.id); };
   useEscape(onClose);
   let i = -1;
   return createPortal(html`<div className="ui-overlay" onMouseDown=${(e: any) => { if (e.target === e.currentTarget) onClose(); }}><div className="palette" role="dialog" aria-modal="true" aria-label="Αναζήτηση">
@@ -734,6 +736,8 @@ export function CommandPalette({ onClose }: P) {
       ${acts.map(a => { i++; const j = i; return html`<li key=${a.t} role="option" aria-selected=${sel === j} className="picker__opt" onMouseDown=${(e: any) => { e.preventDefault(); runI(j); }} onMouseEnter=${() => setSel(j)}><div><b>${a.t}</b></div></li>`; })}
       ${ppl.length > 0 && html`<li className="picker__hd">Πρόσωπα</li>`}
       ${ppl.map(p => { i++; const j = i; return html`<li key=${p.id} role="option" aria-selected=${sel === j} className="picker__opt" onMouseDown=${(e: any) => { e.preventDefault(); runI(j); }} onMouseEnter=${() => setSel(j)}><div><b><${RkName} p=${p} fn=${fullName} keep=${true}/></b><small>του ${p.father} · ${rkOn() ? '' : rankTxt(p) + ' · '}${unitOf(p, state.settings)}</small></div><${StatusBadge} statuses=${state.statuses} pid=${p.id} date=${today} lists=${state.settings.lists}/></li>`; })}
+      ${cad.length > 0 && html`<li className="picker__hd">Στελέχη</li>`}
+      ${cad.map(c => { i++; const j = i; return html`<li key=${'c' + c.id} role="option" aria-selected=${sel === j} className="picker__opt" onMouseDown=${(e: any) => { e.preventDefault(); runI(j); }} onMouseEnter=${() => setSel(j)}><div><b>${rankTxt(c)} ${c.last} ${c.first}</b><small>Στέλεχος${c.role ? ' · ' + c.role : ''}</small></div></li>`; })}
       ${nts.length > 0 && html`<li className="picker__hd">Σημειώσεις</li>`}
       ${nts.map(x => { i++; const j = i; const w = noteWho(state, x); return html`<li key=${x.id} role="option" aria-selected=${sel === j} className="picker__opt" onMouseDown=${(e: any) => { e.preventDefault(); runI(j); }} onMouseEnter=${() => setSel(j)}><div><b>${noteHead(x.text, 70)}</b><small>${w.kind === 'gen' ? 'Γενική σημείωση' : w.label}${x.rem ? ' · υπενθύμιση ' + dm(x.rem) : ''}</small></div></li>`; })}
       ${!items.length && html`<li className="picker__hd">Δεν βρέθηκε τίποτα για «${q}».</li>`}

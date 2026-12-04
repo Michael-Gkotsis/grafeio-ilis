@@ -390,6 +390,8 @@ export const GO: Record<string, (d: ISODate) => [string, Record<string, unknown>
   guard: d => ['guard', { guardDate: d, }], outs: d => ['outs', { outDate: d }], records: () => ['hkai', { hkTab: 'pun' }],
   settings: () => ['templates', { tab: 'settings' }], people: () => ['people', {}], cadre: () => ['cadre', {}]
 };
+// «Βγήκε η ΦΡΟΥΡΑ» αλλά «Βγήκαν οι εξοδούχοι» (πλήρης έλεγχος 4/12): το ρήμα ακολουθεί το άρθρο του label
+export const verbFor = (label: string, one: string, many: string) => (/^(οι|τα) /.test(label) ? many : one);
 export function ExportProvider({ children }: P) {
   const toast = useToast(); const { sync } = useStore(); const nav = useNav(); const printFile = usePrintFile();
   const [gate, setGate] = useState<Gate | null>(null);
@@ -409,7 +411,7 @@ export function ExportProvider({ children }: P) {
     }
     await sync();   // «βγήκε» και ιστορικό: μόνο ό,τι άλλαξε
     const file = r.file;
-    toast({ ...(r.warnings.length ? { tone: 'warn', title: `Βγήκε ${label}, με ${warnN(r.warnings.length)}`, items: r.warnings } : { title: `Βγήκε ${label}` }), text: file.split(/[\\/]/).pop(), actions: [...(print ? [] : [{ label: 'Εκτύπωση', fn: () => { printFile(file); } }]), { label: 'Φάκελος', fn: () => window.api.openFolder('output') }] });
+    toast({ ...(r.warnings.length ? { tone: 'warn', title: `${verbFor(label, 'Βγήκε', 'Βγήκαν')} ${label}, με ${warnN(r.warnings.length)}`, items: r.warnings } : { title: `${verbFor(label, 'Βγήκε', 'Βγήκαν')} ${label}` }), text: file.split(/[\\/]/).pop(), actions: [...(print ? [] : [{ label: 'Εκτύπωση', fn: () => { printFile(file); } }]), { label: 'Φάκελος', fn: () => window.api.openFolder('output') }] });
     return true;
   }, [toast, sync, printFile]);
   const start = useCallback((kind: ExportKind, date: ISODate, label: string, print?: boolean, sigs?: Sig[], headId?: string) => exec(kind, date, label, false, !!print, sigs, headId), [exec]);
@@ -418,7 +420,7 @@ export function ExportProvider({ children }: P) {
   const warns = gate ? gate.checks.filter(c => c.level === 'warn') : [];
   const show = (c: Check) => { const g = gate!; close(false); if (c.go) { const [v, p] = GO[c.go](g.date); nav.go(v, p); } };
   return html`<${ExportCtx.Provider} value=${start}><${ExportBusyCtx.Provider} value=${busy}>${children}
-    ${gate && html`<${Dialog} role="alertdialog" title=${errs.length ? 'Δεν μπορεί να βγει ' + gate.label : 'Έλεγχος πριν βγει ' + gate.label} description=${dayName(gate.date) + ' ' + dmy(gate.date)} onClose=${() => close(false)}
+    ${gate && html`<${Dialog} role="alertdialog" title=${errs.length ? 'Δεν ' + verbFor(gate.label, 'μπορεί να βγει ', 'μπορούν να βγουν ') + gate.label : 'Έλεγχος πριν ' + verbFor(gate.label, 'βγει ', 'βγουν ') + gate.label} description=${dayName(gate.date) + ' ' + dmy(gate.date)} onClose=${() => close(false)}
       footer=${errs.length ? html`<${Button} data-autofocus="" onClick=${() => close(false)}>Κλείσιμο<//>` : html`<${Button} variant="outline" data-autofocus="" onClick=${() => close(false)}>Άκυρο<//><${Button} onClick=${async () => { const g = gate!; setGate(null); g.resolve(await exec(g.kind, g.date, g.label, true, g.print, g.sigs, g.headId)); }}>Το ξέρω, συνέχισε<//>`}>
       <ul className="preflight">${[...errs, ...warns].map((c, i) => html`<li key=${i} className=${c.level === 'err' ? 'is-err' : 'is-warn'}><span className="preflight__ic">${c.level === 'err' ? '✕' : '⚠'}</span><span>${c.text}</span>${c.go && html`<${Button} size="sm" variant="link" onClick=${() => show(c)}>Δείξε μου<//>`}</li>`)}</ul>
       <p className="note" style=${{ margin: 0 }}>${errs.length ? 'Διόρθωσε τα ✕ και ξαναδοκίμασε. Έτσι δεν φεύγει ποτέ λάθος έντυπο.' : 'Αν συνεχίσεις, οι προειδοποιήσεις γράφονται στο Ιστορικό.'}</p>
