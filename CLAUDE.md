@@ -107,7 +107,8 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
 - Template map («Χάρτης προτύπου», Michael 4/12): for a form of another unit the app keeps what goes into each cell
   (`settings.cellMaps`, stored shape `core/model/cellMapStore.ts`; keyed by the sha1 of the template file). The checked map, its
   reading and the value of every cell for a day are pure in `core/excel-in/cellMap.ts` (count cells = the rules of `hkRules.ts`,
-  seat cells = the person of a service seat). `main/shared/forms/cellFill.ts` (`fillByMap`) writes ONLY the cells of the map through
+  seat cells = the person of a service seat, text cells = a text with the day in it, list cells = the i-th person of a state list);
+  commands `setCellMap` / `dropCellMap` in `core/commands/handlers/cellMap.ts`. `main/shared/forms/cellFill.ts` (`fillByMap`) writes ONLY the cells of the map through
   `safeWrite`; `fillFroura` (`listFill.ts`) and `fillHkaiFor` try it first. A file that is not a form of the app and has no map and
   no saved mapping stops with `UnknownFormError` (`main/shared/forms/unknownForm.ts`): the app writes nothing.
 - Duty check of another unit («Αντιστοίχιση…» of the monthly grid): `core/excel-in/{dutyGrid,dutyUnit}.ts`, dialog

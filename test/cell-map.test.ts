@@ -17,7 +17,9 @@ import { fillFroura, fillHkai, TemplateError } from '../src/main/exports';
 import { UnknownFormError } from '../src/main/shared/forms/unknownForm';
 import { tplHash } from '../src/main/shared/forms/cellFill';
 import { previewOf } from '../src/main/features/print/formPreview';
-import { cellMapsOf, type CellMap, type MapSlot } from '../src/core/excel-in/cellMap';
+import { cellMapsOf, mapText, type CellMap, type MapSlot } from '../src/core/excel-in/cellMap';
+import { stateWho } from '../src/core/excel-in/listSvc';
+import type { Status } from '../src/core/model/status';
 import { hkaiCounts } from '../src/core/duty/hkaiCount';
 import { fullName } from '../src/core/model/person';
 import type { AppState } from '../src/core/model/state';
@@ -194,8 +196,50 @@ describe('Χάρτης προτύπου: η προεπισκόπηση είνα�
   }, 30000);
 });
 
+describe('Χάρτης προτύπου: κείμενα της μέρας και λίστες καταστάσεων', () => {
+  const stat = (pid: number, type: Status['type']): Status => ({ id: 's' + pid + type, pid, type, from: D2, to: D2 } as Status);
+  it('οι λέξεις του κειμένου γίνονται η μέρα', () => {
+    expect(mapText('ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ ΤΗΣ {dateLong}', D2)).toBe('ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ ΤΗΣ 16 ΝΟΕΜΒΡΙΟΥ 2026');
+    expect(mapText('{weekday} {date}', D2)).toBe('Δευτέρα 16/11/2026');
+    expect(mapText('ΧΩΡΙΣ ΛΕΞΕΙΣ', D2)).toBe('ΧΩΡΙΣ ΛΕΞΕΙΣ');
+  });
+  it('ο τίτλος παίρνει τη μέρα και η λίστα τα άτομα της κατάστασης με τη σειρά· ό,τι δεν χωράει το λέει η εξαγωγή', async () => {
+    const t = await sv2(1); const s0 = svState(); const g = s0.guards[D2]; const free = s0.people.filter(p => !Object.values(g).includes(p.id)).slice(0, 3);
+    const s1: AppState = { ...s0, statuses: [...s0.statuses, ...free.map(p => stat(p.id, 'NOS'))] };
+    const want = stateWho(s1, D2, 'st:NOS'); expect(want).toHaveLength(3);
+    // ο τίτλος του εντύπου στο A1/B1 και δύο γραμμές για το νοσοκομείο κάτω από το έντυπο (βαθμός, ονοματεπώνυμο)
+    const title = [...(await cells(t.buf))].find(([, v]) => v.startsWith('ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ'))![0].split('|')[1];
+    const last = Math.max(...t.truth.map(x => x.r)) + 2;
+    const extra: MapSlot[] = [{ ref: title, t: 'text', text: 'ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ ΤΗΣ {dateLong}' },
+      ...[0, 1].flatMap((i): MapSlot[] => [{ ref: 'A' + (last + i), t: 'list', state: 'st:NOS', i, part: 'rank' }, { ref: 'B' + (last + i), t: 'list', state: 'st:NOS', i, part: 'name' }])];
+    const m = svMap(t); const r = await fillFroura(t.buf, withMaps(s1, [{ ...m, slots: [...m.slots, ...extra] }]), D2, 'spen'); const got = await cells(r.data);
+    expect(got.get(t.sheet + '|' + title)).toBe('ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ ΤΗΣ 16 ΝΟΕΜΒΡΙΟΥ 2026');
+    for (const i of [0, 1]) { expect(got.get(t.sheet + '|B' + (last + i))).toBe(fullName(want[i]).toUpperCase()); expect(got.get(t.sheet + '|A' + (last + i))).toBe(rankTxt(want[i]).toUpperCase()); }
+    expect(r.warnings).toEqual(['Η λίστα «Νοσοκομείο» έχει 3 άτομα και 2 κελιά στο πρότυπο: 1 δεν γράφτηκαν']);
+    expect(await othersChanged(t.buf, r.data, new Set([...m.slots, ...extra].map(x => t.sheet + '|' + x.ref)))).toEqual([]);
+    // την επόμενη μέρα χωρίς κανέναν στο νοσοκομείο τα κελιά της λίστας αδειάζουν
+    const m2 = { ...m, hash: tplHash(r.data), slots: [...m.slots, ...extra] };
+    const got2 = await cells((await fillFroura(r.data, withMaps(s0, [m2]), D2, 'spen')).data);
+    for (const i of [0, 1]) expect(got2.get(t.sheet + '|B' + (last + i))).toBeUndefined();
+  }, 30000);
+});
+
+describe('Χάρτης προτύπου: αποθήκευση (εντολές setCellMap, dropCellMap)', () => {
+  it('ο χάρτης μπαίνει στις ρυθμίσεις, ο ίδιος αριθμός αντικαθιστά, η αναίρεση τον βγάζει, ο χαλασμένος δεν αποθηκεύεται', async () => {
+    const t = await sv2(1); const m = svMap(t); const s0 = svState();
+    const r1 = apply(s0, { t: 'setCellMap', map: m, text: '«' + m.name + '»' }, ctx); expect(cellMapsOf(r1.state.settings)).toEqual([m]); expect(r1.text).toContain(m.name);
+    const r2 = apply(r1.state, { t: 'setCellMap', map: { ...m, done: false }, text: 'x' }, ctx); expect(cellMapsOf(r2.state.settings)).toEqual([{ ...m, done: false }]);
+    const other = { ...m, id: 'm2', phase: 'sven' as const }; const r3 = apply(r2.state, { t: 'setCellMap', map: other, text: 'x' }, ctx); expect(cellMapsOf(r3.state.settings).map(x => x.id)).toEqual(['m1', 'm2']);
+    const r4 = apply(r3.state, { t: 'dropCellMap', id: 'm1', text: 'x' }, ctx); expect(cellMapsOf(r4.state.settings).map(x => x.id)).toEqual(['m2']);
+    expect(apply(r4.state, { t: 'dropCellMap', id: 'none', text: 'x' }, ctx).state).toBe(r4.state);
+    expect(() => apply(s0, { t: 'setCellMap', map: { ...m, slots: [{ ref: 'a1', t: 'seat', k: 'th1', part: 'name' }] } as CellMap, text: 'x' }, ctx)).toThrow(/δεν αποθηκεύεται/);
+    // η εξαγωγή χρησιμοποιεί τον χάρτη που αποθηκεύτηκε
+    expect((await fillFroura(t.buf, r1.state, D2, 'spen')).sheet).toBe(t.sheet);
+  });
+});
+
 describe('Χάρτης προτύπου: ανάγνωση από τις ρυθμίσεις', () => {
-  const ok = { id: 'a', kind: 'services', phase: 'spen', name: 'ΚΥ', sheet: 'ΚΥ', hash: 'abc', done: true, slots: [{ ref: 'C5', t: 'seat', k: 'th1', part: 'name' }, { ref: 'AB12', sheet: 'ΑΛΛΟ', t: 'count', row: { keys: ['Στρατιώτες'] }, col: { t: 'state', keys: ['ka'] }, zero: true }] };
+  const ok = { id: 'a', kind: 'services', phase: 'spen', name: 'ΚΥ', sheet: 'ΚΥ', hash: 'abc', done: true, slots: [{ ref: 'C5', t: 'seat', k: 'th1', part: 'name' }, { ref: 'A1', t: 'text', text: 'ΤΗΣ {date}' }, { ref: 'C9', t: 'list', state: 'st:NOS', i: 0, part: 'who' }, { ref: 'AB12', sheet: 'ΑΛΛΟ', t: 'count', row: { keys: ['Στρατιώτες'] }, col: { t: 'state', keys: ['ka'] }, zero: true }] };
   it('σωστός χάρτης διαβάζεται όπως γράφτηκε', () => { expect(cellMapsOf({ cellMaps: [ok] as unknown as CellMap[] })).toEqual([ok]); });
   it('χαλασμένος χάρτης δεν χρησιμοποιείται καθόλου· οι άλλοι μένουν', () => {
     const bad: unknown[] = [
@@ -203,7 +247,7 @@ describe('Χάρτης προτύπου: ανάγνωση από τις ρυθμ
       { ...ok, slots: [{ ref: 'c5', t: 'seat', k: 'th1', part: 'name' }] }, { ...ok, slots: [{ ref: 'C0', t: 'seat', k: 'th1', part: 'name' }] },
       { ...ok, slots: [{ ref: 'C5', t: 'seat', k: 'th1', part: 'phone' }] }, { ...ok, slots: [{ ref: 'C5', t: 'seat', k: '', part: 'name' }] },
       { ...ok, slots: [{ ref: 'C5', t: 'count', row: { keys: [] }, col: { t: 'force' } }] }, { ...ok, slots: [{ ref: 'C5', t: 'count', row: { keys: ['Στρατιώτες'] }, col: { t: 'new-kind' } }] },
-      { ...ok, slots: [ok.slots[0], { ref: 'C6', t: 'text' }] }
+      { ...ok, slots: [ok.slots[0], { ref: 'C6', t: 'text' }] }, { ...ok, slots: [{ ref: 'C6', t: 'list', state: 'st:ΑΓΝΩΣΤΟ', i: 0, part: 'name' }] }, { ...ok, slots: [{ ref: 'C6', t: 'list', state: 'st:NOS', i: -1, part: 'name' }] }, { ...ok, slots: [{ ref: 'C6', t: 'picture' }] }
     ];
     expect(cellMapsOf({ cellMaps: [...bad, ok] as unknown as CellMap[] })).toEqual([ok]);
     expect(cellMapsOf({})).toEqual([]);

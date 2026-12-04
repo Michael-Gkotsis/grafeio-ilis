@@ -66,6 +66,7 @@ import { handleSwapDuties } from './swapDuties';
 import { handleAssignDays } from './assignDays';
 import { handleSetSettings, handleSetHkRows, handleSetHkCols, handlePrinted } from './settings';
 import { handleAdaptTpl } from './adaptTpl';
+import { handleSetCellMap, handleDropCellMap } from './cellMap';
 import {
   handleSetPhase,
   handleAddPhase,
@@ -202,6 +203,8 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   setHkRows: handleSetHkRows,
   setHkCols: handleSetHkCols,
   adaptTpl: handleAdaptTpl,
+  setCellMap: handleSetCellMap,
+  dropCellMap: handleDropCellMap,
   printed: handlePrinted,
   importPeople: handleImportPeople,
   importRecords: handleImportRecords,

@@ -14,6 +14,8 @@ import type { Phase } from './duty';
 export type StoredSlot = { ref: string; sheet?: string } & (
   | { t: 'count'; row: unknown; col: unknown; zero?: boolean }
   | { t: 'seat'; k: string; part: string }
+  | { t: 'text'; text: string }
+  | { t: 'list'; state: string; i: number; part: string }
 );
 
 /**
