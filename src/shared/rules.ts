@@ -1489,8 +1489,35 @@ function secondPass(s: AppState, date: ISODate, g: Record<string, number>, mine:
       .sort((a, b) => onward(a.id, x.k) - onward(b.id, x.k) || today.get(a.id)! - today.get(b.id)! || cmp(fair.get(a.id)!, fair.get(b.id)!))[0];
     if (!c) continue;
     g[x.k] = c.id; mine.add(x.k); mark(c.id); added++;
+    swapTwo(s, date, g, mine, x, c.id, people, fair, idx, fixed, strict, cmp);
   }
   return added;
+}
+// Οι μέρες με 2 υπηρεσίες σε όποιον έχει τις λιγότερες (έλεγχος δικαιοσύνης 4/12, πρόβλημα 3). Συνήθως μόνο μία θέση ταιριάζει στις ώρες
+// της κενής (π.χ. ΚΕΠΙΚ 07-15 με ΠΥΛΗ 1ος 14-02), άρα την 2η υπηρεσία την έπαιρνε πάντα όποιος είχε εκείνη τη θέση: οι ίδιοι 1-2 στρατιώτες.
+// Εδώ: ο pid πήρε τη x πάνω από τη θέση b· αν κάποιος y πιο μπροστά στη σειρά δικαιοσύνης έχει σήμερα μία θέση a και περνά τους κανόνες για
+// b + x, ενώ ο pid περνά για την a, ανταλλάσσουν (ο y παίρνει b και x, ο pid την a). Μόνο θέσεις αυτής της συμπλήρωσης, χωρίς μόνιμους,
+// «ίδια άτομα» ή «μόνο αν δεν υπάρχει άλλος».
+function swapTwo(s: AppState, date: ISODate, g: Record<string, number>, mine: Set<string>, x: Post, pid: number, people: Person[], fair: Map<number, Fair & { pid: number }>, idx: Map<number, Set<ISODate>>, fixed: Set<number>, strict: boolean, cmp: (a: Fair & { pid: number }, b: Fair & { pid: number }) => number): void {
+  const seats = (id: number) => Object.keys(g).filter(k => g[k] === id);
+  const mineB = seats(pid).filter(k => k !== x.k); if (mineB.length !== 1) return;
+  const b = mineB[0]; const B = postBy(s, b); if (!B || B.stay || x.stay || !mine.has(b)) return;
+  const free = (pp: number, k: string, gg: Record<string, number>) => {
+    const P = postBy(s, k); if (!P || (P.kind === 'ly' && people.find(q => q.id === pp)?.post)) return false;
+    const w: AppState = { ...s, guards: { ...s.guards, [date]: gg } };
+    return !guardUnavailable(w, date, pp, k, idx) && !lastResort(live(s), date, pp, P, s.settings.lists) && !statusWarn(s, date, pp) && !strictOnly(s, date, pp, P) && !(strict && skBar(P) && isUnarmed(s, date, pp));
+  };
+  const me = fair.get(pid)!;
+  // το σύνολο μετρά εδώ (όχι η σειρά της καθημερινής, που κοιτά πρώτα πότε έκανε την τελευταία): ίδιο σύνολο, η σειρά δικαιοσύνης
+  const ys = people.filter(p => p.id !== pid && !fixed.has(p.id) && fair.has(p.id) && fair.get(p.id)!.total < me.total).sort((p, q) => fair.get(p.id)!.total - fair.get(q.id)!.total || cmp(fair.get(p.id)!, fair.get(q.id)!));
+  for (const y of ys) {
+    const as = seats(y.id); if (as.length !== 1) continue;
+    const a = as[0]; const A = postBy(s, a); if (!A || A.stay || !mine.has(a) || a === b) continue;
+    const g2: Record<string, number> = { ...g, [a]: pid, [b]: y.id, [x.k]: y.id };
+    const without = (k: string) => { const h = { ...g2 }; delete h[k]; return h; };
+    if (!free(pid, a, without(a)) || !free(y.id, b, without(b)) || !free(y.id, x.k, without(x.k))) continue;
+    g[a] = pid; g[b] = y.id; g[x.k] = y.id; return;
+  }
 }
 // Αργία χωρίς αρκετούς: οι θέσεις που έμειναν κενές επειδή όσοι θα έμπαιναν είχαν κάνει αργία πρόσφατα (noConsecHol) γεμίζουν με
 // αυτούς, παλιότερη αργία πρώτα (σειρά δικαιοσύνης αργίας). Μόνο αυτός ο κανόνας χαλαρώνει: όλοι οι άλλοι (ανάπαυση, νούμερα, μέρες
