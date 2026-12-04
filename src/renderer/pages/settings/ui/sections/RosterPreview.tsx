@@ -6,6 +6,7 @@
 // Covering test: test/screens-settings-guide.test.ts.
 import type { ChangeEvent } from 'react';
 import type { ImportPreview } from '../../../../../shared/api';
+import { useStore } from '../../../../shared/model';
 import { Alert, Badge, Button } from '../../../../shared/ui';
 import { useRoster } from '../../model/useRoster';
 
@@ -102,6 +103,7 @@ function rosterFindings(pv: ImportPreview) {
 /** The preview with its two boxes, the buttons and the error line. */
 export function RosterPreview({ pv, onDone, onCancel }: RosterPreviewProps) {
   const { deact, setDeact, okd, setOkd, busy, err, doubt, go } = useRoster(pv, onDone);
+  const { state } = useStore();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
       <div>
@@ -129,25 +131,27 @@ export function RosterPreview({ pv, onDone, onCancel }: RosterPreviewProps) {
           </span>
         </label>
       )}
-      <label className="rule">
-        <input
-          type="checkbox"
-          className="ui-check"
-          checked={deact}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => setDeact(e.target.checked)}
-        />
-        <span>
-          <b>Όσοι δεν είναι στο αρχείο → εκτός δύναμης</b>
-          <small>
-            {pv.missing
-              ? pv.missing + ' άτομα της εφαρμογής δεν βρέθηκαν στο αρχείο.'
-              : 'Όλοι της εφαρμογής βρέθηκαν στο αρχείο.'}
-            {
-              ' Όσοι έχουν ιστορικό κρατιούνται· όσοι δεν έχουν καμία καταχώρηση (π.χ. λάθος γραμμές παλιάς εισαγωγής) σβήνονται.'
-            }
-          </small>
-        </span>
-      </label>
+      {state.people.length > 0 && (
+        <label className="rule">
+          <input
+            type="checkbox"
+            className="ui-check"
+            checked={deact}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => setDeact(e.target.checked)}
+          />
+          <span>
+            <b>Όσοι δεν είναι στο αρχείο → εκτός δύναμης</b>
+            <small>
+              {pv.missing
+                ? pv.missing + ' άτομα της εφαρμογής δεν βρέθηκαν στο αρχείο.'
+                : 'Όλοι της εφαρμογής βρέθηκαν στο αρχείο.'}
+              {
+                ' Όσοι έχουν ιστορικό κρατιούνται· όσοι δεν έχουν καμία καταχώρηση (π.χ. λάθος γραμμές παλιάς εισαγωγής) σβήνονται.'
+              }
+            </small>
+          </span>
+        </label>
+      )}
       <div style={{ display: 'flex', gap: '8px' }}>
         <Button variant="outline" onClick={onCancel}>
           Άκυρο

@@ -169,7 +169,7 @@ export const MRow = memo(function MRow({
           onClick={() => (isAuto(m) ? onFix(m.row) : onEdit(m))}
           data-tip={auto ? 'Άλλαξε την ώρα εξόδου ή εισόδου, με λόγο' : 'Ώρες, λόγοι, παρατήρηση, ή σβήσιμο'}
         >
-          Διόρθωση{auto ? '…' : ''}
+          Διόρθωση…
         </Button>
       </span>
     </div>

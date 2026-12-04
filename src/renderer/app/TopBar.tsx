@@ -9,6 +9,7 @@ import type { ISODate } from '../../shared/dates';
 import type { UpdInfo } from '../../shared/api';
 import { appLogo } from '../../shared/brand';
 import { dm, dmy, dow } from '../../shared/dates';
+import { DEFAULT_SETTINGS } from '../../shared/domain';
 import { Caps } from '../shared/ui';
 import { Button, Icon, Kbd, Logo } from '../ui';
 import { UpdateChip } from '../update';
@@ -137,7 +138,12 @@ export function TopBar(p: TopBarProps) {
         <Logo size={24} {...appLogo(state.settings)} />
         <span className="brand__text">
           <Caps text={p.title} />
-          <small>{state.settings.unit[2] || ''}</small>
+          <small>
+            {/* a clean install shows no unit name until people exist; the form default itself is unchanged */}
+            {state.settings.unit[2] === DEFAULT_SETTINGS.unit[2] && !state.people.length && !state.cadreList.length
+              ? ''
+              : state.settings.unit[2] || ''}
+          </small>
         </span>
       </div>
       <button

@@ -92,8 +92,8 @@ export const PersonRow = memo(function PersonRow({
     >
       <span className="num muted">{n}</span>
       <span data-tip={rankTxt(p)}>{rankTxt(p)}</span>
-      <span>{p.spec}</span>
-      <span data-tip={p.last}>
+      <span data-tip={p.spec}>{p.spec}</span>
+      <span data-tip={p.last + ' ' + p.first}>
         <b>{p.last}</b>
         {nm && <NoteDot m={nm} />}
         {eke && <> <Badge tone={eke.now ? 'info' : undefined}>{eke.text}</Badge></>}
@@ -111,7 +111,9 @@ export const PersonRow = memo(function PersonRow({
           <Badge tone={TYPES[st.type as TypeKey].tone}>{stTxt(st, lists)}</Badge>
         </span>
       )}
-      <span className="num">{p.asm}</span>
+      <span className="num" data-tip={p.asm}>
+        {p.asm}
+      </span>
       {!narrow && <span className="num">{p.phone}</span>}
       <span>{p.room ?? ''}</span>
       {unit && unitCells(p, withSub)}
