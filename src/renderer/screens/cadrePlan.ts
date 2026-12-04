@@ -8,6 +8,8 @@ import { useNav, useStore } from '../store';
 import { MonthGrid, type GridRow, type GridSel } from '../monthGrid';
 import { cadreAbsKinds, rankTxt } from '../../shared/ranks';
 import { cadreClash, cadreStatusOf } from '../../shared/cadre';
+import { cadreDutiesIn, type CadreDutyIn } from '../../shared/cadreDuty';
+import { FreeDialog, findFill } from '../cadreFree';
 import { apalLeft, leaveCfgOf, leaveOverdraft, usesQuota } from '../../shared/cadreBalance';
 import { leaveLeftText, monthIndex, monthLabel, planCode, planFilters, planRows, rangeTxt, shiftMonth, type PlanFam } from '../../shared/cadrePlan';
 import { dm, daysBetween, type ISODate } from '../../shared/dates';
@@ -71,6 +73,7 @@ export function CadrePlanView({ onOpen }: { onOpen: (id: string, ids: string[]) 
   const people = useMemo(() => planRows(state, index, filter, filters), [state.cadreList, state.cadreDutyOf, state.settings, index, filter, filters]);
   const [xl, setXl] = useState<'' | 'xl' | 'print'>('');
   const [ask, setAsk] = useState<{ pick: Pick; kind: string } | null>(null);
+  const [freeAsk, setFreeAsk] = useState<{ pick: Pick; op: Op; replace: boolean; list: CadreDutyIn[] } | null>(null);
   // γραμμές του πλέγματος: το ίδιο αντικείμενο όσο δεν αλλάζει τίποτα στη γραμμή, ώστε το memo να μη ξαναζωγραφίζει τις υπόλοιπες
   const cache = useRef(new Map<string, { sig: string; row: GridRow }>());
   const ids = useMemo(() => people.map(c => c.id), [people]);
@@ -99,22 +102,27 @@ export function CadrePlanView({ onOpen }: { onOpen: (id: string, ids: string[]) 
   const setFilter = (f: string) => nav.set({ cpf: f === 'all' ? undefined : f });
 
   // εγγραφή του διαστήματος: κατάσταση (ως CadreAbs, με replace αν πέφτει πάνω σε άλλη), «Δεν θέλει υπηρεσία», ή σβήσιμο
-  const write = async (p: Pick, op: Op, replace = false) => {
+  const write = async (p: Pick, op: Op, replace = false, free?: CadreDutyIn[]) => {
     const who = rankTxt(p.c) + ' ' + p.c.last, when = rangeTxt(p);
     if (op.t === 'state') {
       const over = leaveOverdraft(state, p.c.id, { kind: op.kind, from: p.from, to: p.to });
       const a = planCode(op.kind, state.settings).fam === 'apal' ? apalAfter(state, p.c, p.from, p.to, today) : null;
-      if (!(await run({ t: 'addCadreAbs', abs: { cid: p.c.id, kind: op.kind, from: p.from, to: p.to }, replace }, false))) return;
+      if (!(await run({ t: 'addCadreAbs', abs: { cid: p.c.id, kind: op.kind, from: p.from, to: p.to }, replace, ...(free ? { free: true } : {}) }, false))) return;
       const st = cadreStatusOf({ id: '', cid: p.c.id, kind: op.kind, from: p.from, to: p.to }, lists);
       const parts = [...over.map(o => `${o.name} ${o.year}: θα μείνει ${num(o.left)} μέρες`), ...(a != null ? [`Δεν έχει αρκετές απαλλαγές: θα μείνουν ${num(a)}`] : [])];
-      toast({ ...(parts.length ? { tone: 'warn', items: parts } : {}), text: who + ': ' + inText(st.label) + ' ' + when, actions: [undoMark()] });
+      toast({ ...(parts.length ? { tone: 'warn', items: parts } : {}), text: who + ': ' + inText(st.label) + ' ' + when, actions: [...(free?.length ? [findFill(free[0], nav)] : []), undoMark()] });
     } else if (op.t === 'noduty') {
       if (await run({ t: 'setCadreNoDuty', cid: p.c.id, from: p.from, to: p.to }, false)) toast({ text: who + ': δεν θέλει υπηρεσία ' + when, actions: [undoMark()] });
     } else if (await run({ t: 'clearCadrePlan', cid: p.c.id, from: p.from, to: p.to }, false)) toast({ text: who + ': σβήστηκαν οι καταστάσεις ' + when, actions: [undoMark()] });
   };
+  // υπηρεσίες του στελέχους μέσα στο διάστημα (από σήμερα): ρωτά αν θα βγουν, αλλιώς γράφει κατευθείαν
+  const proceed = (p: Pick, op: Op, replace: boolean) => {
+    const list = op.t === 'state' ? cadreDutiesIn(state, p.c.id, op.kind, p.from, p.to, today) : [];
+    if (list.length) setFreeAsk({ pick: p, op, replace, list }); else write(p, op, replace);
+  };
   const choose = (p: Pick, op: Op, close: () => void) => {
     if (op.t === 'state' && cadreClash(state, { cid: p.c.id, from: p.from, to: p.to }).length) { close(); setAsk({ pick: p, kind: op.kind }); return; }
-    close(); write(p, op);
+    close(); proceed(p, op, false);
   };
   const exportXl = async (print: boolean) => {
     setXl(print ? 'print' : 'xl');
@@ -152,8 +160,9 @@ export function CadrePlanView({ onOpen }: { onOpen: (id: string, ids: string[]) 
       <span><i className="mg-sw mg-we"></i>ΣΚ</span><span><i className="mg-sw mg-hol"></i>Αργία</span></div>
     <p className="mg-hint">Σύρε πάνω στις μέρες ενός στελέχους (ή κλικ και Shift+κλικ) και διάλεξε τι είναι. Οι άδειες γράφονται ως κανονικές καταστάσεις στελεχών (${HK()}, ΣΤΕΛΕΧΗ.xlsx όπως όταν τις βάζεις από την καρτέλα) και κόβουν τις μέρες από το υπόλοιπο.</p>
     ${ask && html`<${Dialog} title=${'Έχει ήδη κατάσταση: ' + rankTxt(ask.pick.c) + ' ' + ask.pick.c.last} onClose=${() => setAsk(null)}
-      footer=${html`<${Button} variant="outline" data-autofocus="" onClick=${() => setAsk(null)}>Άκυρο<//><${Button} onClick=${() => { const a = ask; setAsk(null); return write(a.pick, { t: 'state', kind: a.kind }, true); }}>Αποθήκευση στη θέση της<//>`}>
+      footer=${html`<${Button} variant="outline" data-autofocus="" onClick=${() => setAsk(null)}>Άκυρο<//><${Button} onClick=${() => { const a = ask; setAsk(null); return proceed(a.pick, { t: 'state', kind: a.kind }, true); }}>Αποθήκευση στη θέση της<//>`}>
       <${Alert} tone="warn"><span>Έχει ήδη ${clash.map(a => inText(cadreStatusOf(a, lists).label) + ' ' + dm(a.from) + (a.to !== a.from ? '–' + dm(a.to) : '')).join(', ')}. Στην ${HK()} μετρά μία κατάσταση τη μέρα: η παλιά κόβεται στις ${rangeTxt(ask.pick)} και κρατά τις υπόλοιπες μέρες της.</span><//>
       ${askOver.map(o => html`<${Alert} key=${o.name + o.year} tone="warn"><span>⚠ ${o.name} ${o.year}: θα μείνει ${num(o.left)} μέρες (δεν φτάνουν). Αποθηκεύεται κανονικά.</span><//>`)}<//>`}
+    ${freeAsk && html`<${FreeDialog} list=${freeAsk.list} onClose=${() => setFreeAsk(null)} onPick=${(free: boolean) => { const a = freeAsk; setFreeAsk(null); return write(a.pick, a.op, a.replace, free ? a.list : undefined); }}/>`}
   </div>`;
 }

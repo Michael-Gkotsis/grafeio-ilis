@@ -20,6 +20,8 @@ import { EPOP_ROWS, cadreSeat, dutyLimitInfo, dutyStats, isEpop, monthTxt } from
 import { seatTxt } from '../../shared/weapons';
 import type { AppState } from '../../shared/domain';
 import { PersonalTab } from './personal';
+import { cadreDutiesIn } from '../../shared/cadreDuty';
+import { FreeDialog, findFill } from '../cadreFree';
 import { LeaveTab } from './cadreLeave';
 import { CadrePlanView } from './cadrePlan';
 import { CadreDutyView, DutyPersonDialog } from './cadreDuty';
@@ -241,7 +243,7 @@ function CadreDialog({ c, onClose }: P) {
 
 // Κατάσταση στελέχους = στήλη της ΗΚΑΙ. Μία τη μέρα: αν πέφτει πάνω σε άλλη, ρωτά και η νέα μπαίνει στη θέση της
 function StatusDialog({ c, abs, apal, onClose }: P) {
-  const { run, today, state } = useStore(); const toast = useToast();
+  const { run, today, state } = useStore(); const toast = useToast(); const nav = useNav();
   const lists = state.settings.lists;
   const [f, setF] = useState({ kind: abs?.kind || (apal ? 'apal' : 'ka'), from: abs?.from || today, to: abs?.to || (apal ? today : addDays(today, 4)), note: abs?.note || '' });
   const kinds = cadreAbsKinds(lists);
@@ -258,13 +260,16 @@ function StatusDialog({ c, abs, apal, onClose }: P) {
     const left = apalLeft({ ...state, cadreAbs: [...rest, { id: '', cid: c.id, kind: f.kind, from: f.from, to: f.to }] }, c, +f.to.slice(0, 4), today);
     return left < 0 ? left : null;
   }, [state.cadreAbs, state.guards, state.dutyLog, state.cadreGrants, state.settings, c, abs?.id, f.kind, f.from, f.to, bad]);
-  const save = async () => {
-    const r = await run({ t: 'addCadreAbs', abs: { id: abs?.id, cid: c.id, ...f, note: f.note.trim() || undefined }, replace: clash.length > 0 }, false);
-    if (r) { onClose(); toast({ text: rankTxt(c) + ' ' + c.last + ': ' + inText(st.label) + ' ' + dm(f.from) + (f.to !== f.from ? '–' + dm(f.to) : '') }); }
+  const [freeAsk, setFreeAsk] = useState(false);
+  const duties = useMemo(() => (bad ? [] : cadreDutiesIn(state, c.id, f.kind, f.from, f.to, today)), [state.cadreDuties, state.guards, state.cadreList, state.settings, c.id, f.kind, f.from, f.to, bad, today]);
+  const save = async (free = false) => {
+    const r = await run({ t: 'addCadreAbs', abs: { id: abs?.id, cid: c.id, ...f, note: f.note.trim() || undefined }, replace: clash.length > 0, ...(free ? { free: true } : {}) }, false);
+    if (r) { onClose(); toast({ text: rankTxt(c) + ' ' + c.last + ': ' + inText(st.label) + ' ' + dm(f.from) + (f.to !== f.from ? '–' + dm(f.to) : ''), ...(free && duties.length ? { actions: [findFill(duties[0], nav)] } : {}) }); }
   };
   const group = (g: CadreGroup) => opts.filter(k => groupOfCol(k[2], state.settings.lists) === g);
   return html`<${Dialog} title=${(abs ? 'Αλλαγή κατάστασης: ' : 'Κατάσταση: ') + rankTxt(c) + ' ' + c.last} onClose=${onClose} dirty=${dirty && 'Η κατάσταση δεν αποθηκεύτηκε. Αν κλείσεις, χάνεται.'}
-    footer=${html`<${Why} text=${bad && '«Έως» πριν από «Από»'}/><${Button} variant="outline" onClick=${onClose}>Άκυρο<//><${Button} disabled=${bad} why="«Έως» πριν από «Από»" onClick=${save}>${clash.length ? 'Αποθήκευση στη θέση της' : 'Αποθήκευση'}<//>`}>
+    footer=${html`<${Why} text=${bad && '«Έως» πριν από «Από»'}/><${Button} variant="outline" onClick=${onClose}>Άκυρο<//><${Button} disabled=${bad} why="«Έως» πριν από «Από»" onClick=${() => (duties.length ? setFreeAsk(true) : save())}>${clash.length ? 'Αποθήκευση στη θέση της' : 'Αποθήκευση'}<//>`}>
+    ${freeAsk && html`<${FreeDialog} list=${duties} onClose=${() => setFreeAsk(false)} onPick=${(free: boolean) => { setFreeAsk(false); save(free); }}/>`}
     <div className="field"><label className="field__label" htmlFor="ca-k">Κατάσταση (στήλη της ${HK()})</label><${Select} id="ca-k" className="ui-input" data-autofocus="" value=${f.kind} onChange=${(e: any) => setF({ ...f, kind: e.target.value })}>
       ${(['kol', 'apo', 'list'] as CadreGroup[]).map(g => group(g).length > 0 && html`<optgroup key=${g} label=${g === 'kol' ? 'Κωλυόμενοι' : g === 'apo' ? 'Απόντες' : 'Μόνο στη λίστα'}>${group(g).map(([k, l, col]) => html`<option key=${k} value=${k}>${l}${col ? ' (' + colShort(col) + ')' : ''}</option>`)}</optgroup>`)}<//>
       <span className="field__help">${st.group === 'list' ? 'Δεν μετρά στην ' + HK() + ', φαίνεται μόνο στη λίστα.' : 'Μετρά στην ' + HK() + ' στους ' + (st.group === 'kol' ? 'κωλυόμενους' : 'απόντες') + ', στήλη «' + colShort(st.col, lists) + '», γραμμή «' + hkRowLabel(c.hk) + '».'}</span></div>

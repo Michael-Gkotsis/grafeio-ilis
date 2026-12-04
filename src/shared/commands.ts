@@ -5,7 +5,7 @@ import { HK } from './unit';
 import { applyHkCols, type HkColInput } from './hkCols';
 import { cleanHd, type HdDoc } from './hd';
 import { addDays, daysBetween, dayWord, dayNameIn, dm, dmy, DOW_FULL, MONTHS, weekday, type ISODate } from './dates';
-import { capsOrd, norm, normGreek, upper } from './text';
+import { capsOrd, inText, norm, normGreek, upper } from './text';
 import { noPending, PHASE_NAME, TYPES, DEFAULT_NUM_ROTS, DEFAULT_STRICT_ORDER, RECORD_CATS, kolColOf, WEEK, CAP_ACC, OUT_NOTE, PUN_KINDS, KIND_NAME, blocksOf, blockOn, blockGroups, blockShape, cleanShift, everyBlock, hasShift, MAX_NUMS, MAX_PER, reshapeBlock, phaseBase, phaseList, phaseName, shiftGroups, withBlocks, postTxt, shortName, fullName, type AppState, type Asset, type AssetEvent, type AssetHolder, type Baseline, type Cadre, type CadreAbs, type CadreGrant, type CadreDuty, type CadreDutyPerson, type DutyFix, type Note, type BlockDef, type ShiftDef, type BackFix, type CapKey, type DayPlan, type DutyHandRow, type DutyKind, type HkaiManual, type Move, type Person, type PersonRequest, type Phase, type Rules, type Settings, type Skip, type Status, type TypeKey, type WeaponMove } from './domain';
 import { codeErrors, freeCode } from './codes';
 import { cleanEke, ekeWhy, isUnit } from './mode';
@@ -18,7 +18,7 @@ import { insertCadre, isManualOrder } from './cadre';
 import { clearRange, setNoDuty } from './cadrePlan';
 import { assetCfgOf, newAssetCatId, catOf, cleanAsset, doMaint, heldBy, heldWarn, holderText, itemsTxt, primaryWeapons, registry, sameHolder, STATE_TXT } from './assets';
 import { doVehMaint, driverText, kmTxt, numTxt, vehName, withKm } from './vehicles';
-import { cleanPerson, dutyCfgOf, serviceOf, syncLinked } from './cadreDuty';
+import { cadreDutiesIn, cleanPerson, dutyCfgOf, serviceOf, syncLinked } from './cadreDuty';
 import { dropPerson, nextPersonId } from './personDelete';
 import { calSeats } from './monthCal';
 import { swapOnce, swapPlan, swapText, type SwapCell } from './swapDuties';
@@ -46,7 +46,7 @@ export type Command =
   | { t: 'deleteCadre'; id: string }
   | { t: 'deletePerson'; pid: number }   // «Διαγραφή…» στρατιώτη (personDelete.ts): όχι «Εκτός δύναμης»
   | { t: 'orderCadre'; ids: string[] }   // η σειρά των στελεχών, όλα τα id με τη νέα σειρά
-  | { t: 'addCadreAbs'; abs: Omit<CadreAbs, 'id'> & { id?: string }; replace?: boolean }   // id: αλλαγή · replace: κόβει όσες πέφτουν στις ίδιες μέρες
+  | { t: 'addCadreAbs'; abs: Omit<CadreAbs, 'id'> & { id?: string }; replace?: boolean; free?: boolean }   // id: αλλαγή · replace: κόβει όσες πέφτουν στις ίδιες μέρες · free: βγάζει τις υπηρεσίες του (από σήμερα) μέσα στο διάστημα
   | { t: 'deleteCadreAbs'; id: string }
   // Άδειες και απαλλαγές στελεχών (shared/cadreBalance.ts): έξτρα μέρες άδειας, υπόλοιπο από πέρσι, αρχικό υπόλοιπο απαλλαγών· id: αλλαγή
   | { t: 'saveCadreGrant'; grant: Omit<CadreGrant, 'id'> & { id?: string } }
@@ -854,7 +854,16 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       const base = s.cadreAbs.filter(a => !clash.includes(a));
       const cadreAbs = old ? [...base.map(a => (a === old ? abs : a)), ...cut] : [...base, ...cut, abs];
       const lbl = cadreAbsOf(abs.kind, s.settings.lists)?.[1] || abs.kind;
-      return { state: { ...s, cadreAbs }, text: 'Στέλεχος: ' + rankTxt(x) + ' ' + x.last + ', ' + lbl.toLowerCase() + ' ' + range(abs.from, abs.to) + (old ? ' (αλλαγή)' : '') + (clash.length ? ', στη θέση ' + (clash.length === 1 ? 'άλλης' : clash.length + ' άλλων') : ''), files: [HK()] };
+      // «free»: οι υπηρεσίες του προγράμματος και οι θέσεις στρατιωτών μέσα στο διάστημα (από σήμερα) αδειάζουν στην ίδια εντολή (μία αναίρεση)
+      let st: AppState = { ...s, cadreAbs }; const out = c.free ? cadreDutiesIn(s, x.id, abs.kind, abs.from, abs.to, ctx.today) : [];
+      if (out.length) {
+        const ids = new Set(out.filter(y => y.kind === 'duty').map(y => y.id));
+        const gone = (s.cadreDuties || []).filter(y => ids.has(y.id));
+        st = { ...st, cadreDuties: (s.cadreDuties || []).filter(y => !ids.has(y.id)) };
+        for (const y of out) if (y.kind === 'seat') st = setGuard(st, y.date, y.k!, null);
+        for (const y of gone) if (y.via && x.pid != null && st.guards[y.date]?.[y.via] === x.pid) st = setGuard(st, y.date, y.via, null);
+      }
+      return { state: st, text: 'Στέλεχος: ' + rankTxt(x) + ' ' + x.last + ', ' + inText(lbl) + ' ' + range(abs.from, abs.to) + (old ? ' (αλλαγή)' : '') + (clash.length ? ', στη θέση ' + (clash.length === 1 ? 'άλλης' : clash.length + ' άλλων') : '') + (out.length ? ', βγήκε από ' + out.length + (out.length === 1 ? ' υπηρεσία' : ' υπηρεσίες') : ''), files: out.length ? [HK(), 'Υπηρεσίες'] : [HK()] };
     }
     case 'deleteCadreAbs': {
       const a = s.cadreAbs.find(y => y.id === c.id); if (!a) throw new Error('Δεν βρέθηκε η κατάσταση');
