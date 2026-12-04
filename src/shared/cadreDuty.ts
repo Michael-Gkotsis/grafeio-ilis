@@ -9,7 +9,7 @@ import { hkRowsOf, rankTxt } from './ranks';
 import { cadreStatusOn, orderedCadre } from './cadre';
 import { PROV, cadreOf, cadreSeat, cadreOnlyAll, cadreOnlyOf, dutyStats, nextCadrePid, isHol, postBy, setCadreFiller, type CadreOnly, type CadreSeatFill, type DutyStat } from './rules';
 import { daysOfMonth, monthIndex, monthOf, planDays, shiftMonth, type MonthIndex, type PlanCell, type PlanDay } from './cadrePlan';
-import { upper } from './text';
+import { inText, upper } from './text';
 import { countOf, onceKeyOfCadre } from './dutyOnce';
 
 // ---- ρυθμίσεις ----
@@ -223,7 +223,7 @@ export function eligibility(s: AppState, c: Cadre, date: ISODate, svc?: CadreSer
     if (!runsOn(svc, date)) out.push({ code: 'days', text: 'Η υπηρεσία «' + svc.name + '» δεν γίνεται ' + DOW_NAME[weekday(date)].toLowerCase() });
   }
   const st = cadreStatusOn(s, c.id, date);
-  if (st && st.col !== 'yp') out.push({ code: 'state', text: 'Έχει ' + st.label.toLowerCase() + ' ' + dm(st.abs.from) + (st.abs.to !== st.abs.from ? '–' + dm(st.abs.to) : '') });
+  if (st && st.col !== 'yp') out.push({ code: 'state', text: 'Έχει ' + inText(st.label) + ' ' + dm(st.abs.from) + (st.abs.to !== st.abs.from ? '–' + dm(st.abs.to) : '') });
   const nd = (s.cadreNoDuty || []).find(x => x.cid === c.id && x.from <= date && date <= x.to);
   if (nd) out.push({ code: 'noduty', text: 'Δεν θέλει υπηρεσία' + (nd.note ? ' (' + nd.note + ')' : '') });
   if (p.noDow?.includes(weekday(date))) out.push({ code: 'dow', text: 'Δεν θέλει ' + DOW_NAME[weekday(date)].toLowerCase() });

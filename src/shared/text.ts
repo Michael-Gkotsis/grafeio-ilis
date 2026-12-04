@@ -18,3 +18,5 @@ export const upper = (s: unknown): string => lowerOrd(upperKey(s));
 // Όπως το toUpperCase (κρατά τους τόνους), με μικρή κατάληξη στον τακτικό αριθμό
 export const capsOrd = (s: unknown): string => lowerOrd(String(s ?? '').toUpperCase());
 export const upperOrd = upper;
+// Όνομα μέσα σε πρόταση (πλήρης έλεγχος 4/12): «Κανονική άδεια» → «κανονική άδεια», αλλά δικό του όνομα σε κεφαλαία μένει όπως το έγραψε («1ο ΓΚΡΟΥΠ», όχι «1ο γκρουπ»)
+export const inText = (s: string): string => (capsOrd(s) === s ? s : s.toLowerCase());

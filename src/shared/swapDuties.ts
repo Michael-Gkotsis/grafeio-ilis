@@ -4,7 +4,7 @@
 // Οι έλεγχοι είναι της «Αλλαγής» (swapPosts): guardUnavailable = κατάσταση, δυνατότητα, 2η υπηρεσία, ανάπαυση, όριο, Σ.Ι./ένοπλη θέση.
 import { dm, type ISODate } from './dates';
 import { postTxt, shortName, type AppState, type Guards, type Post } from './domain';
-import { dutyStats, guardUnavailable, monthDuties, onceWho, postBy, postsOn, seatMap } from './rules';
+import { dutyStats, guardUnavailable, monthDuties, onceWho, postBy, postsOn, seatMap, stayPos } from './rules';
 
 export interface SwapCell { pid: number; date: ISODate; k?: string }   // k = η θέση του· χωρίς k = κενό κελί
 export interface SwapSeat { date: ISODate; post: Post }
@@ -17,8 +17,9 @@ export interface SwapPlan {
   guards: Guards | null;          // το ημερολόγιο μετά την ανταλλαγή
   hol: { pid: number; before: number; after: number }[];       // αργίες/ΣΚ του καθενός (όπως ο Έλεγχος υπηρεσιών)
   month: { pid: number; ym: string; before: number; after: number }[];   // υπηρεσίες του μήνα, για κάθε μήνα που αλλάζει
+  stay: string[];                 // θέσεις με «Ίδια άτομα»: αλλάζει μόνο αυτή η μέρα, όχι η ομάδα της περιόδου (πλήρης έλεγχος 4/12)
 }
-const bad = (hard: string): SwapPlan => ({ hard, soft: [], past: [], moves: [], guards: null, hol: [], month: [] });
+const bad = (hard: string): SwapPlan => ({ hard, soft: [], past: [], moves: [], guards: null, hol: [], month: [], stay: [] });
 
 export function swapPlan(s: AppState, a: SwapCell, b: SwapCell, today: ISODate): SwapPlan {
   if (a.pid === b.pid) return bad('Διάλεξε δύο διαφορετικούς στρατιώτες');
@@ -65,7 +66,11 @@ export function swapPlan(s: AppState, a: SwapCell, b: SwapCell, today: ISODate):
     const before = monthDuties(s, d, m.pid, undefined, true), after = monthDuties(work, d, m.pid, undefined, true);
     if (before !== after) month.push({ pid: m.pid, ym, before, after });
   }
-  return { hard: null, soft, past, moves, guards: g, hol, month };
+  const stay = [...new Set(moves.flatMap(m => {
+    const ps = m.from && stayPos(m.from.post.stay, m.from.date); if (!m.from || !ps) return [];
+    return [m.from.post.label + ': «Ίδια άτομα» ' + dm(ps.start) + '–' + dm(ps.end) + '. Αλλάζει μόνο η ' + dm(m.from.date) + ', τις άλλες μέρες μένει η ίδια ομάδα.'];
+  }))];
+  return { hard: null, soft, past, moves, guards: g, hol, month, stay };
 }
 
 // «Μετρά για 1»: όποιος άλλαξε αριθμό υπηρεσιών σε μια μέρα χάνει την παλιά απάντηση (ισχύει μόνο για τον αριθμό που ρωτήθηκε)· η οθόνη ξαναρωτά αν έγιναν 2

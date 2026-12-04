@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { html, cx } from './ui';
 import { useStore } from './store';
 import { postsOf } from '../shared/rules';
-import { warnParts, dayLabel, splitFill, labelMap, type WarnPart } from './fillWarn';
+import { warnParts, dayLabel, splitFill, labelMap, warnCount, type WarnPart } from './fillWarn';
 import type { ISODate } from '../shared/dates';
 
 interface Props { items: (string | WarnPart)[]; labelToCode?: Map<string, string>; groupByDay?: boolean; since?: ISODate; className?: string; onPick?: (p: WarnPart, i: number) => void }
@@ -27,7 +27,7 @@ export function FillText({ text, day, compact, bold, after }: { text: string; da
   const labels = useMemo(() => (items.length ? labelMap(postsOf(state.settings)) : undefined), [items.length, state.settings]);
   const h = bold ? html`<b>${head}</b>` : html`${head}`;
   if (!items.length) return html`${h} ${after}`;
-  const lbl = '⚠ ' + items.length + ' χωρίς άλλη επιλογή';
+  const lbl = '⚠ ' + warnCount(items);
   if (compact) return html`${h} <span className="histwarn is-static">${lbl}</span>`;
   return html`${h} ${after}<div><button type="button" className="histwarn" aria-expanded=${open} onClick=${() => setOpen(!open)}>${lbl + (open ? ' ▾' : ' ▸')}</button></div>
     ${open && html`<${WarnList} items=${items} labelToCode=${labels} groupByDay=${items.some(x => /^\d{2}\/\d{2}[ :]/.test(x))} since=${day}/>`}`;

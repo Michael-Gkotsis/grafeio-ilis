@@ -11,6 +11,7 @@ import { cadreClash, cadreStatusOf } from '../../shared/cadre';
 import { apalLeft, leaveCfgOf, leaveOverdraft, usesQuota } from '../../shared/cadreBalance';
 import { leaveLeftText, monthIndex, monthLabel, planCode, planFilters, planRows, rangeTxt, shiftMonth, type PlanFam } from '../../shared/cadrePlan';
 import { dm, daysBetween, type ISODate } from '../../shared/dates';
+import { inText } from '../../shared/text';
 import { HK } from '../../shared/unit';
 import type { AppState, Cadre } from '../../shared/domain';
 
@@ -106,7 +107,7 @@ export function CadrePlanView({ onOpen }: { onOpen: (id: string, ids: string[]) 
       if (!(await run({ t: 'addCadreAbs', abs: { cid: p.c.id, kind: op.kind, from: p.from, to: p.to }, replace }, false))) return;
       const st = cadreStatusOf({ id: '', cid: p.c.id, kind: op.kind, from: p.from, to: p.to }, lists);
       const parts = [...over.map(o => `${o.name} ${o.year}: θα μείνει ${num(o.left)} μέρες`), ...(a != null ? [`Δεν έχει αρκετές απαλλαγές: θα μείνουν ${num(a)}`] : [])];
-      toast({ ...(parts.length ? { tone: 'warn', items: parts } : {}), text: who + ': ' + st.label.toLowerCase() + ' ' + when, actions: [undoMark()] });
+      toast({ ...(parts.length ? { tone: 'warn', items: parts } : {}), text: who + ': ' + inText(st.label) + ' ' + when, actions: [undoMark()] });
     } else if (op.t === 'noduty') {
       if (await run({ t: 'setCadreNoDuty', cid: p.c.id, from: p.from, to: p.to }, false)) toast({ text: who + ': δεν θέλει υπηρεσία ' + when, actions: [undoMark()] });
     } else if (await run({ t: 'clearCadrePlan', cid: p.c.id, from: p.from, to: p.to }, false)) toast({ text: who + ': σβήστηκαν οι καταστάσεις ' + when, actions: [undoMark()] });
@@ -152,7 +153,7 @@ export function CadrePlanView({ onOpen }: { onOpen: (id: string, ids: string[]) 
     <p className="mg-hint">Σύρε πάνω στις μέρες ενός στελέχους (ή κλικ και Shift+κλικ) και διάλεξε τι είναι. Οι άδειες γράφονται ως κανονικές καταστάσεις στελεχών (${HK()}, ΣΤΕΛΕΧΗ.xlsx όπως όταν τις βάζεις από την καρτέλα) και κόβουν τις μέρες από το υπόλοιπο.</p>
     ${ask && html`<${Dialog} title=${'Έχει ήδη κατάσταση: ' + rankTxt(ask.pick.c) + ' ' + ask.pick.c.last} onClose=${() => setAsk(null)}
       footer=${html`<${Button} variant="outline" data-autofocus="" onClick=${() => setAsk(null)}>Άκυρο<//><${Button} onClick=${() => { const a = ask; setAsk(null); return write(a.pick, { t: 'state', kind: a.kind }, true); }}>Αποθήκευση στη θέση της<//>`}>
-      <${Alert} tone="warn"><span>Έχει ήδη ${clash.map(a => cadreStatusOf(a, lists).label.toLowerCase() + ' ' + dm(a.from) + (a.to !== a.from ? '–' + dm(a.to) : '')).join(', ')}. Στην ${HK()} μετρά μία κατάσταση τη μέρα: η παλιά κόβεται στις ${rangeTxt(ask.pick)} και κρατά τις υπόλοιπες μέρες της.</span><//>
+      <${Alert} tone="warn"><span>Έχει ήδη ${clash.map(a => inText(cadreStatusOf(a, lists).label) + ' ' + dm(a.from) + (a.to !== a.from ? '–' + dm(a.to) : '')).join(', ')}. Στην ${HK()} μετρά μία κατάσταση τη μέρα: η παλιά κόβεται στις ${rangeTxt(ask.pick)} και κρατά τις υπόλοιπες μέρες της.</span><//>
       ${askOver.map(o => html`<${Alert} key=${o.name + o.year} tone="warn"><span>⚠ ${o.name} ${o.year}: θα μείνει ${num(o.left)} μέρες (δεν φτάνουν). Αποθηκεύεται κανονικά.</span><//>`)}<//>`}
   </div>`;
 }

@@ -1967,7 +1967,8 @@ export function whyText(s: AppState, date: ISODate, k: string, avgs?: { hol: num
     parts.push(nn(f.hol) + (f.hol === 1 ? ' αργία' : ' αργίες') + ' (μ.ό. ' + r1(avg(x => x.hol)) + ')');
     parts.push(f.lastHolBefore ? 'τελευταία αργία ' + dm(f.lastHolBefore) : 'καμία αργία ως τώρα');
   } else {
-    parts.push(f.lastBefore ?  (daysBetween(f.lastBefore, date) - 2) + ' μέρες χωρίς υπηρεσία' : 'καμία υπηρεσία ως τώρα');
+    const off = f.lastBefore ? daysBetween(f.lastBefore, date) - 2 : 0;
+    parts.push(f.lastBefore ? off + (off === 1 ? ' μέρα' : ' μέρες') + ' χωρίς υπηρεσία' : 'καμία υπηρεσία ως τώρα');
     // «18 υπηρεσίες, αναλογούν 17,4»: πόσες του αναλογούν ως σήμερα (μέρες που μπορούσε), ώστε όποιος έλειπε να μην μένει πίσω
     parts.push(nn(f.total) + (f.total === 1 ? ' υπηρεσία' : ' υπηρεσίες') + (f.share != null ? ', αναλογούν ' + r1(f.share) : ' (μ.ό. ' + r1(avg(x => x.total)) + ')'));
   }

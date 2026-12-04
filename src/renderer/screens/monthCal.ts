@@ -76,7 +76,7 @@ export function MonthCalView() {
       const row: GridRow = {
         id: String(r.p.id),
         head: html`<button type="button" className="mg-who nmlink" onClick=${() => nav.openPerson(r.p.id)} data-tip=${fullName(r.p)} data-tip-side="right"><${RkName} p=${r.p} fn=${fullName}/></button>`,
-        cells: r.cells.map((c, i) => { const pk = pi && model.days[i].d === pi; const w = wk[i]; return c.text || c.skip || pk ? { text: c.text, cls: clsOf(c) + (pk ? ' mg-pick' : '') + (w ? ' mg-wr' : ''), tip: (tipOf(c) + (w ? (tipOf(c) ? '\n' : '') + dow(model.days[i].d) + ' ' + dm(model.days[i].d) + ' · ' + c.text + ' · ' + r.p.last + '\n' + reasonsOf(w).map(x => '⚠ ' + x).join('\n') : '')) || undefined } : {}; }),
+        cells: r.cells.map((c, i) => { const pk = pi && model.days[i].d === pi; const w = wk[i]; return c.text || c.skip || pk ? { text: c.text, cls: clsOf(c) + ((c.text || '').length > 4 ? ' mg-long' : '') + (pk ? ' mg-pick' : '') + (w ? ' mg-wr' : ''), tip: (tipOf(c) + (w ? (tipOf(c) ? '\n' : '') + dow(model.days[i].d) + ' ' + dm(model.days[i].d) + ' · ' + c.text + ' · ' + r.p.last + '\n' + reasonsOf(w).map(x => '⚠ ' + x).join('\n') : '')) || undefined } : {}; }),
         tail: html`<b className=${ov ? 'mg-over' : undefined} data-tip=${ov ? 'Υπηρεσίες του μήνα\n⚠ ' + ov : 'Υπηρεσίες του μήνα (όπως στον Έλεγχο υπηρεσιών)'} data-tip-side="left">${r.total}</b>`
       };
       next.set(r.p.id, { sig, row }); return row;

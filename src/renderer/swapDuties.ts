@@ -41,6 +41,7 @@ function Body({ a, b, setB, pick }: { a: SwapCell; b: SwapCell | null; setB: (c:
       <ul className="swp__ls">
         ${plan.soft.length === 0 ? html`<li><span className="swp__ok">✓</span> Κανείς δεν έχει άδεια, ιατρικό, έξοδο ή κανόνα που να εμποδίζει</li>` : plan.soft.map((x, i) => html`<li key=${'s' + i}><span className="swp__w">⚠</span> ${x}</li>`)}
         ${plan.hol.every(h => h.before === h.after) ? html`<li><span className="swp__ok">✓</span> ΣΚ/αργίες: δεν αλλάζουν</li>` : plan.hol.filter(h => h.before !== h.after).map(h => html`<li key=${'h' + h.pid}><span className="swp__w">⚠</span> ΣΚ/αργία: ${who(h.pid)} ${h.after > h.before ? '+' : '−'}${Math.abs(h.after - h.before)} ${Math.abs(h.after - h.before) === 1 ? 'αργία' : 'αργίες'} (${h.before} → ${h.after})</li>`)}
+        ${plan.stay.map((x, i) => html`<li key=${'st' + i}><span className="swp__w">⚠</span> ${x}</li>`)}
         ${plan.month.length === 0 ? html`<li><span className="swp__ok">✓</span> Τα σύνολα του μήνα μένουν ίδια</li>` : plan.month.map(x => html`<li key=${'m' + x.pid + x.ym}><span className="swp__w">⚠</span> Υπηρεσίες ${MONTHS[+x.ym.slice(5, 7) - 1].toLowerCase()}: ${who(x.pid)} ${x.before} → ${x.after}</li>`)}
       </ul>
     </div>`}

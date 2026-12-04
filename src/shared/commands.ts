@@ -4,7 +4,7 @@ import type { WeaponApply } from './weaponUnit';
 import { HK } from './unit';
 import { applyHkCols, type HkColInput } from './hkCols';
 import { cleanHd, type HdDoc } from './hd';
-import { addDays, dayName, daysBetween, dm, dmy, DOW_FULL, MONTHS, weekday, type ISODate } from './dates';
+import { addDays, daysBetween, dayWord, dayNameIn, dm, dmy, DOW_FULL, MONTHS, weekday, type ISODate } from './dates';
 import { capsOrd, norm, normGreek, upper } from './text';
 import { noPending, PHASE_NAME, TYPES, DEFAULT_NUM_ROTS, DEFAULT_STRICT_ORDER, RECORD_CATS, kolColOf, WEEK, CAP_ACC, OUT_NOTE, PUN_KINDS, KIND_NAME, blocksOf, blockOn, blockGroups, blockShape, cleanShift, everyBlock, hasShift, MAX_NUMS, MAX_PER, reshapeBlock, phaseBase, phaseList, phaseName, shiftGroups, withBlocks, postTxt, shortName, fullName, type AppState, type Asset, type AssetEvent, type AssetHolder, type Baseline, type Cadre, type CadreAbs, type CadreGrant, type CadreDuty, type CadreDutyPerson, type DutyFix, type Note, type BlockDef, type ShiftDef, type BackFix, type CapKey, type DayPlan, type DutyHandRow, type DutyKind, type HkaiManual, type Move, type Person, type PersonRequest, type Phase, type Rules, type Settings, type Skip, type Status, type TypeKey, type WeaponMove } from './domain';
 import { codeErrors, freeCode } from './codes';
@@ -1184,7 +1184,7 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       // ΠΣΚ: μία μέρα μετά την άλλη, ώστε οι κανόνες (ανάπαυση, νούμερα, ΣΚ) να ισχύουν και ανάμεσά τους
       let st = s; const parts: string[] = []; let empty = 0; const warn: string[] = [];
       const rm = roomsOnly(c.rooms);
-      for (const d of c.dates) { const r = fillDay(st, d, rm); st = { ...st, guards: r.guards, ...(r.cadreList ? { cadreList: r.cadreList } : {}) }; parts.push(dayName(d, ctx.today).toLowerCase() + ' ' + r.n); empty += r.empty.length; warn.push(...r.warn); }
+      for (const d of c.dates) { const r = fillDay(st, d, rm); st = { ...st, guards: r.guards, ...(r.cadreList ? { cadreList: r.cadreList } : {}) }; parts.push(dayNameIn(d, ctx.today) + ' ' + r.n); empty += r.empty.length; warn.push(...r.warn); }
       return { state: st, text: 'Υπηρεσίες ΠΣΚ ' + range(c.dates[0], c.dates[c.dates.length - 1]) + ': αυτόματη συμπλήρωση' + roomsTxt(rm) + ' (' + parts.join(', ') + ')' + (empty ? ', ' + empty + ' έμειναν κενές (κανείς δεν επιτρέπεται)' : '') + (warn.length ? '. Χωρίς άλλη επιλογή: ' + warn.join('· ') : ''), files: c.dates.map(d => 'Υπηρεσίες ' + dm(d)).concat('Έλεγχος υπηρεσιών') };
     }
     case 'fillMonth': {
@@ -1957,7 +1957,7 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       const nightTraining = { ...(s.nightTraining || {}) };
       if (c.on === !!nightTraining[c.date]) return { state: s, text: '', files: [] };
       if (c.on) nightTraining[c.date] = true; else delete nightTraining[c.date];
-      return { state: { ...s, nightTraining }, text: (c.on ? 'Βραδινή εκπαίδευση ' : 'Βγήκε η βραδινή εκπαίδευση ') + dayName(c.date, ctx.today).toLowerCase() + ' ' + dm(c.date) + (c.on ? ' (δεν μετρά στη στέρηση εξόδου)' : ''), files: [] };
+      return { state: { ...s, nightTraining }, text: (c.on ? 'Βραδινή εκπαίδευση ' : 'Βγήκε η βραδινή εκπαίδευση ') + dayWord(c.date, ctx.today) + ' ' + dm(c.date) + (c.on ? ' (δεν μετρά στη στέρηση εξόδου)' : ''), files: [] };
     }
     case 'setDutyOnce': {
       const cur = s.dutyOnce?.[c.date] || [];
@@ -2192,4 +2192,4 @@ export function rosterChanges(s: AppState, rows: ImportRow[]): { changes: { who:
   return { changes, same };
 }
 
-export const describeDay = (d: ISODate, today: ISODate) => dayName(d, today).toLowerCase();
+export const describeDay = (d: ISODate, today: ISODate) => dayNameIn(d, today);
