@@ -9,6 +9,7 @@ import type { ISODate } from '../shared/dates';
 export interface StoreValue {
   state: AppState; audit: AuditEntry[]; boot: Boot; today: ISODate; tomorrow: ISODate;
   run(cmd: Command, okText?: string | false): Promise<AppState | null>;   // η νέα κατάσταση, ή null αν δεν έγινε
+  lastText?(): string;   // το κείμενο της τελευταίας εντολής που έγινε με run (για μηνύματα με λίστα, π.χ. «Χωρίς άλλη επιλογή»)
   undo(id?: number): Promise<void>;   // id: μόνο αν είναι ακόμα η τελευταία ενέργεια που αναιρείται
   undoMark(): { label: string; fn: () => void; undoId?: number };   // «Αναίρεση» για μήνυμα: αναιρεί την ενέργεια που μόλις έγινε, όχι όποια είναι τελευταία όταν πατηθεί
   refresh(): Promise<void>;   // όλα από την αρχή (νέα μέρα, εισαγωγή)

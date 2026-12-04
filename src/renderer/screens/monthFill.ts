@@ -3,11 +3,14 @@
 // Στο τέλος (ή στο «Σταμάτα») στέλνεται ΜΙΑ εντολή fillMonth: μία αναίρεση για όλα. Η λογική είναι στο shared/monthFill.ts.
 import { useMemo, useRef, useState } from 'react';
 import { html, cx, Alert, Button, Dialog, useToast } from '../ui';
+import { WarnList } from '../warnList';
+import { labelMap } from '../fillWarn';
 import { DateField } from '../common';
 import { useStore } from '../store';
 import { dayName, dm, dow, type ISODate } from '../../shared/dates';
 import { MONTHS } from '../../shared/dates';
 import type { AppState } from '../../shared/domain';
+import { postsOf } from '../../shared/rules';
 import { emptySeats, fillStep, monthDays, monthRange, MONTH_MAX, type MonthKind } from '../../shared/monthFill';
 
 const pause = () => new Promise<void>(r => setTimeout(r, 0));
@@ -66,6 +69,7 @@ export function MonthFillDialog({ onClose, onDone }: { onClose: () => void; onDo
     <${Alert} tone="warn"><span><b>Βάλε πρώτα ό,τι ξέρεις:</b> άδειες, εξόδους, εξαιρέσεις. Άδεια ή έξοδος που μπαίνει μετά βγάζει τον στρατιώτη από την υπηρεσία της μέρας και η θέση μένει κενή.</span><//><//>`;
 
   const n = done.reduce((a, x) => a + x.n, 0); const emp = done.filter(x => x.empty); const wl = done.flatMap(x => x.warn.map(w => dm(x.date) + ' ' + w));
+  const labels = useMemo(() => labelMap(postsOf(state.settings)), [state.settings]); const emptyN = emp.reduce((a, x) => a + x.empty, 0);
   const run_ = phase === 'run'; const last = done[done.length - 1];
   const pct = total ? Math.round(done.length / total * 100) : 0;
   const rows = html`<ul className="mflist">${[...done].reverse().slice(0, run_ ? 4 : 400).map(x => html`<li key=${x.date}><span aria-hidden="true">✓</span> ${dow(x.date)} ${dm(x.date)}: ${plural(x.n, 'θέση', 'θέσεις')}${x.empty ? ', ' + plural(x.empty, 'κενή', 'κενές') + ' (κανείς δεν επιτρέπεται)' : ''}</li>`)}</ul>`;
@@ -73,8 +77,9 @@ export function MonthFillDialog({ onClose, onDone }: { onClose: () => void; onDo
     footer=${run_ ? html`<${Button} variant="outline" data-autofocus="" onClick=${() => { stop.current = true; }}>Σταμάτα<//>` : html`<${Button} data-autofocus="" onClick=${onClose}>Κλείσε<//>`}>
     <div className="updbar" role="progressbar" aria-valuemin=${0} aria-valuemax=${100} aria-valuenow=${pct}><i style=${{ width: pct + '%' }}></i></div>
     ${run_ ? html`<p style=${{ margin: '0 0 8px' }}>${last ? html`Τώρα: <b>${dow(last.date)} ${dm(last.date)}</b> · ` : ''}${plural(n, 'θέση γεμάτη', 'θέσεις γεμάτες')} ως εδώ${left != null ? ' · περίπου ' + (left < 1 ? 'λιγότερο από ένα δευτερόλεπτο' : left + ' δευτερόλεπτα') + ' ακόμα' : ''}</p>`
-      : html`<p style=${{ margin: '0 0 8px' }}><b>${plural(done.length, 'μέρα', 'μέρες')}</b>, ${plural(n, 'θέση γεμάτη', 'θέσεις γεμάτες')}${emp.length ? ', ' + plural(emp.reduce((a, x) => a + x.empty, 0), 'έμεινε κενή', 'έμειναν κενές') + ' σε ' + plural(emp.length, 'μέρα', 'μέρες') : ', καμία κενή'}.${stopped ? ' Οι υπόλοιπες μέρες έμειναν όπως ήταν.' : ''}</p>${emp.length ? html`<p className="note is-warn" style=${{ margin: '0 0 8px' }}>Κενές θέσεις: ${emp.map(x => dow(x.date) + ' ' + dm(x.date) + ' (' + x.empty + ')').join(', ')}. Κανείς δεν επιτρεπόταν εκεί με τους κανόνες.</p>` : ''}`}
-    ${!run_ && wl.length ? html`<${Alert} tone="warn"><span><b>Χωρίς άλλη επιλογή:</b> ${wl.join(' · ')}</span><//>` : ''}
-    ${rows}
+      : html`<div className="mfsum"><div><b>${done.length}</b><span>μέρες</span></div><div><b>${n}</b><span>θέσεις γεμάτες</span></div><div><b>${emptyN}</b><span>κενές</span></div>${wl.length > 0 && html`<div className="is-warn"><b>${wl.length}</b><span>χωρίς άλλη επιλογή</span></div>`}</div>${stopped ? html`<p style=${{ margin: '0 0 8px' }}>Οι υπόλοιπες μέρες έμειναν όπως ήταν.</p>` : ''}${emp.length ? html`<p className="note is-warn" style=${{ margin: '0 0 8px' }}>Κενές θέσεις: ${emp.map(x => dow(x.date) + ' ' + dm(x.date) + ' (' + x.empty + ')').join(', ')}. Κανείς δεν επιτρεπόταν εκεί με τους κανόνες.</p>` : ''}`}
+    ${!run_ && wl.length ? html`<div className="mfwh"><h3>⚠ Χωρίς άλλη επιλογή ${wl.length}</h3><span>Μπήκαν γιατί κανείς άλλος δεν ήταν ελεύθερος</span></div>
+      <${WarnList} items=${wl} labelToCode=${labels} groupByDay=${true} since=${done[0]?.date}/>` : ''}
+    ${run_ ? rows : html`<details className="mfdays"><summary>Μέρα προς μέρα (${done.length})</summary>${rows}</details>`}
     <p className="note" style=${{ margin: '8px 0 0' }}>${run_ ? 'Με «Σταμάτα» μένουν οι μέρες που γέμισαν. Όλο μαζί αναιρείται με μία αναίρεση.' : 'Όλο μαζί αναιρείται με μία αναίρεση.'}</p><//>`;
 }
