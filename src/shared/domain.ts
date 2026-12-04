@@ -14,6 +14,7 @@ import type { HdDoc } from './hd';
 import type { FileNames } from './fileNames';
 import type { XlLook } from './xlLook';
 import { sanitizeProfiles, type TplProfile } from './tplStore';
+import type { CellMap } from './cellMap';
 
 // ---------------------------------------------------------------------------
 // Πρόσωπα
@@ -605,6 +606,7 @@ export interface Settings {
   heads?: DocHead[];                     // επικεφαλίδες εγγράφων που σχεδίασες (χωρίς την «Όπως σήμερα»), docHead.ts
   headUse?: Partial<Record<SigForm, HeadUse>>;   // ανά έγγραφο: διαθέσιμες επικεφαλίδες + αρχική· λείπει = μόνο η «Όπως σήμερα»
   tplProfiles?: TplProfile[];            // μηχανή προσαρμογής: τι έμαθε η εφαρμογή για το αρχείο-πρότυπο της μονάδας (tplProfile.ts)· λείπει = []
+  cellMaps?: CellMap[];                  // χάρτες προτύπων (cellMap.ts): τι μπαίνει σε κάθε κελί ενός εντύπου άλλης μονάδας· λείπει = []
   xl?: Partial<XlLook>;                  // γράμματα και στοίχιση σε ό,τι φτιάχνει η εφαρμογή στο Excel (κενό = Arial 12, κέντρο), xlLook.ts
 }
 // Τίτλος και λογότυπο (Michael, 17/10): ανάλογα με τον βαθμό όποιου τη χρησιμοποιεί, ή δικά σου.

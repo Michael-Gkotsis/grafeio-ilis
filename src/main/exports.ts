@@ -17,6 +17,7 @@ import { HK_COLS, cleanHkaiCells, detectHkai, type HkaiMap } from '../shared/sou
 import { hkOffText } from '../shared/cadre';
 import { foreignBack, hkaiAdaptive } from './tplAdapt';
 import { listsFill } from './tplLists';
+import { fillByMap } from './cellFill';
 import { byRoom, outsAndStay, stayNote } from '../shared/outsStay';
 import { withAutoOuts } from '../shared/autoOut';
 import { FROURA_FORMS, absenceOf, dutyName, frouraLayout, frouraTables, lyLine, tableRowSpan, type FrouraTable, type TableCols } from '../shared/froura';
@@ -385,6 +386,10 @@ function frouraTrim(map: FrouraMap, seats: Map<string, Seat>, vals: XlValue[][],
 }
 export async function fillFroura(tpl: Buffer, s: AppState, d: ISODate, phase: Phase = s.settings.phase || 'sven', sheet?: string, sigs?: Sig[] | null, headId?: string | null): Promise<ExportResult> {
   s = stateOn(s, phase, d);   // υπηρεσίες με ημερομηνίες (BlockDef.from/to): εκτός ημερομηνιών δεν μπαίνουν στο έντυπο της μέρας
+  // χάρτης προτύπου (cellMap.ts): έντυπο άλλης μονάδας με χάρτη γεμίζει μόνο στα κελιά του χάρτη
+  const cm = await fillByMap(tpl, s, d, 'services', phase);
+  if (cm && 'stop' in cm) throw new TemplateError(cm.stop);
+  if (cm) return { name: frouraName(s.settings, phase, d), ...cm };
   // κατάσταση υπηρεσιών της μονάδας σε λίστα (Αντιστοίχιση… στο έντυπο ΦΡΟΥΡΑ): αν υπάρχει αποθηκευμένη αντιστοίχιση για αυτό το αρχείο γεμίζει με αυτήν, αλλιώς ό,τι ήταν πάντα
   if (s.settings.tplProfiles?.length) {
     const ad = await listsFill(tpl, s, d, { kind: 'services', sigs });
@@ -402,6 +407,12 @@ export async function fillFroura(tpl: Buffer, s: AppState, d: ISODate, phase: Ph
   let map = mapFroura(vals, ws.merges(), ownNames);
   const g = s.guards[d] || {};
   const posts = postsOf(s.settings); const custom = new Set(blocks.filter(b => b.custom).map(b => b.id)); let seated = seatFroura(map, posts, custom);
+  // Έντυπο που δεν είναι της εφαρμογής (Michael, 4/12): όταν οι πίνακές του έχουν θέση για λιγότερες από τις μισές βασικές θέσεις, η εφαρμογή
+  // δεν ξέρει το αρχείο. Δεν γράφει τίποτα: αλλιώς θα έβαζε δική της κεφαλίδα και δικούς της πίνακες μέσα στο έντυπο της μονάδας.
+  const std = posts.filter(x => x.k !== 'ly' && x.k !== 'dy' && !custom.has(x.block));
+  const held = new Set<string>(seated.seats.keys()); seated.over.forEach(gs => gs.forEach(grp => grp.forEach(x => held.add(x.k))));
+  const fit = std.filter(x => held.has(x.k)).length;
+  if (std.length && fit * 2 < std.length) throw new UnknownFormError('Το αρχείο δεν είναι το έντυπο υπηρεσιών της εφαρμογής: βρέθηκαν κελιά για ' + fit + ' από τις ' + std.length + ' θέσεις. Η εφαρμογή δεν έγραψε τίποτα, για να μη χαλάσει το έντυπο. Αν είναι λίστα άλλης μονάδας, δοκίμασε «Αντιστοίχιση…» στα Αρχεία Excel › Έντυπα. Αλλιώς πάτα «Προεπιλογή» για το έντυπο της εφαρμογής.');
   // νούμερα πέρα από τα κουτιά του template: ο πίνακας μεγαλώνει προς τα κάτω και ξαναδιαβάζεται (Michael, 4/11)
   let stretched = new Set<string>();
   const ext = seated.over.size ? extendFroura(wb, ws, map, seated.over) : null;
@@ -524,6 +535,8 @@ function rowsN(sl: string[], n: number): string[] {
 // στήλες ανά είδος κωλυομένων/απόντων (τα κλειδιά του hkaiCounts)
 const HK_KEYS = ['yp', 'ey', 'tim', 'bl', 'os', 'mag', 'sid', 'kin', 'ka', 'an', 'eid', 'nos', 'prat', 'adik', 'fp', 'fyl', 'apal', 'ekp', 'allh'];
 export class TemplateError extends Error {}
+// το αρχείο δεν είναι έντυπο της εφαρμογής και δεν έχει χάρτη ή αντιστοίχιση: η εξαγωγή σταματά και δεν γράφει τίποτα (Michael, 4/12)
+export class UnknownFormError extends TemplateError {}
 // front/back: φύλλα μπροστινής και πίσω σελίδας (κενά: όποιο μοιάζει περισσότερο)· map: πού μπαίνει κάθε αριθμός· χωρίς
 // αυτό βρίσκεται από τα κείμενα του εντύπου (detectHkai) και από πάνω ό,τι διόρθωσες (cells, Αρχεία Excel → ΗΚΑΙ)
 // Η πίσω σελίδα από τις ετικέτες της (tplmap.ts): «1. ΕΓΓΡΑΦΕΣ:» … «6. ΛΟΙΠΑ:», «Υπαξιωματικοί:», φρουρές, οχήματα
@@ -532,12 +545,22 @@ type HkaiOpts = { front?: string; back?: string; map?: HkaiMap; cells?: Partial<
 // (δικές του στήλες ή γραμμές, τύποι που μετρούν άλλο φύλλο, σύνολα που έγιναν αριθμοί), γεμίζει με το fillAdaptive. Αλλιώς ό,τι ήταν πάντα (τα έτοιμα templates, byte-identical).
 export async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {}): Promise<ExportResult> {
   const cells = cleanHkaiCells(opts.cells).cells;   // άκυρες τιμές (π.χ. «2») δεν μετρούν ως διορθώσεις
+  // χάρτης προτύπου (cellMap.ts): έντυπο άλλης μονάδας με χάρτη γεμίζει μόνο στα κελιά του χάρτη
+  const cm = await fillByMap(tpl, s, d, 'hkai');
+  if (cm && 'stop' in cm) throw new TemplateError(cm.stop);
+  if (cm) return { name: fileNameOf(s.settings, 'hkai', d), ...cm };
   if (s.settings.tplProfiles?.length || await foreignBack(tpl)) {
     const ad = await hkaiAdaptive(tpl, s, d, { front: opts.front, cells, sigs: opts.sigs });
     if (ad) return { name: fileNameOf(s.settings, 'hkai', d), data: ad.data, warnings: ad.warnings, ...(ad.sheet ? { sheet: ad.sheet } : {}) };
   }
   try { return await fillHkaiClassic(tpl, s, d, opts); }
   catch (e) {
+    // το αρχείο δεν είναι η ΗΚΑΙ της εφαρμογής: γεμίζει μόνο αν έχει αποθηκευμένη αντιστοίχιση («Αντιστοίχιση…»), αλλιώς η εξαγωγή σταματά
+    if (e instanceof UnknownFormError) {
+      const ad = s.settings.tplProfiles?.length ? await hkaiAdaptive(tpl, s, d, { front: opts.front, sigs: opts.sigs, force: true }) : null;
+      if (!ad?.profile) throw e;
+      return { name: fileNameOf(s.settings, 'hkai', d), data: ad.data, warnings: ad.warnings, ...(ad.sheet ? { sheet: ad.sheet } : {}) };
+    }
     // Έντυπο άλλης μονάδας με κελί που έχει τύπο εκεί που γράφει η παλιά διαδρομή: δεν σταματά με λάθος,
     // γεμίζει η μηχανή προσαρμογής από όσα αναγνωρίζει στο ίδιο το έντυπο (το ίδιο που δείχνει η οθόνη «Αντιστοίχιση…»)
     if (e instanceof TemplateError || !/έχει τύπο και δεν αλλάζει|^Λάθος κελί/.test((e as Error)?.message || '') || cells) throw e;   // «έχασε τύπους» μένει λάθος (το έντυπο της εφαρμογής χωρίς τύπους)
@@ -556,6 +579,13 @@ async function fillHkaiClassic(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiO
   // αρχείο χωρίς γραμμές βαθμών (Δυναμολόγιο, υπηρεσίες, κενό): όχι αριθμοί στις θέσεις του δείγματος ενός ξένου φύλλου (έλεγχος 25/11)
   if (!opts.map && !cleanHkaiCells(opts.cells).cells && Math.max(...names.map(n => det.get(n)!.found)) < 3)
     throw new TemplateError('Το αρχείο δεν μοιάζει με ' + reportOf(s.settings) + ': δεν βρέθηκαν οι γραμμές των βαθμών (Επίλαρχοι, Λοχίες, Στρατιώτες…). Διάλεξε το σωστό αρχείο στα Αρχεία Excel › Template.');
+  // Έντυπο που δεν είναι η ΗΚΑΙ της εφαρμογής (Michael, 4/12): η ΗΚΑΙ της εφαρμογής έχει τίτλο, γραμμές βαθμών, στήλες καταστάσεων και στήλη συνόλου.
+  // Χωρίς αυτά η εφαρμογή δεν ξέρει το αρχείο και δεν γράφει τίποτα: αλλιώς θα άλλαζε ετικέτες γραμμών και θα έβαζε γραμμές σε ξένο έντυπο.
+  if (!opts.map && !cleanHkaiCells(opts.cells).cells) {
+    const dm0 = det.get(frName)!.map; const nRows = Object.values(dm0.rows).filter(r => r > 0).length; const nCols = Object.keys(dm0.cols).length;
+    if (!dm0.title || nRows < 3 || nCols < 3 || !['sum', 'sumK', 'sumA', 'avail'].some(k => dm0.cols[k]))
+      throw new UnknownFormError('Το αρχείο δεν είναι η ' + reportOf(s.settings) + ' της εφαρμογής: δεν βρέθηκαν μαζί ο τίτλος, οι γραμμές των βαθμών, οι στήλες και τα σύνολά της. Η εφαρμογή δεν έγραψε τίποτα, για να μη χαλάσει το έντυπο. Αν είναι έντυπο άλλης μονάδας, δοκίμασε «Αντιστοίχιση…» στα Αρχεία Excel › Έντυπα. Αλλιώς πάτα «Προεπιλογή» για το έντυπο της εφαρμογής.');
+  }
   const backRe = /^\d\s*\.?\s*ΕΓΓΡΑΦΕΣ|^ΧΟΡΗΓΟΥΜΕΝΕΣ ΦΡΟΥΡΕΣ|^ΟΡΓΑΝΑ ΥΠΗΡΕΣΙΑΣ|^ΑΠΟΦΑΣΕΙΣ/;
   let bkName = opts.back && wb.hasSheet(opts.back) ? opts.back : undefined;
   if (!bkName) for (const n of names) if (textCells(await wb.values(n, 120, 40)).some(x => backRe.test(x.t))) { bkName = n; break; }
