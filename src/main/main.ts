@@ -37,7 +37,7 @@ import { unresolvedCodes } from '../shared/dutyGrid';
 import { listModelOf, listTry } from './tplLists';
 import { draftMap, mapModelOf, mapTry } from './cellMapModel';
 import { tplHash } from './cellFill';
-import { cellMapFor } from '../shared/cellMap';
+import { cellMapFor, type RowOp } from '../shared/cellMap';
 import type { MapSaveReq, MapTryReq } from '../shared/cellMapEdit';
 import type { ListReq } from '../shared/listMap';
 import { checkTemplate, makeHdDocx } from './hdDocx';
@@ -1513,12 +1513,12 @@ else {
     // η φάση του χάρτη: τα έντυπα υπηρεσιών που βγαίνουν με αυτό το έντυπο (ΣΒΕΝ ή ΣΠΕΝ και τα δικά σου με την ίδια βάση)· πρώτα το ενεργό
     const mapPhases = (f: FormKind) => { const st = store.state.settings; const b = f === 'frouraSpen' ? 'spen' : 'sven'; return phaseList(st).filter(x => x.base === b).map(x => ({ id: x.id, name: phaseName(st, x.id) })); };
     const mapPhase = (f: FormKind, want?: string): Phase => { const l = mapPhases(f); const cur = store.state.settings.phase || 'sven'; const p = l.find(x => x.id === want) || l.find(x => x.id === cur) || l[0]; if (!p) throw new Error('Δεν υπάρχει έντυπο υπηρεσιών για αυτό το template'); return p.id; };
-    const asMapReq = (f: FormKind, r: MapTryReq | MapSaveReq) => ({ sheet: String(r?.sheet || ''), phase: mapPhase(f, r?.phase), slots: Array.isArray(r?.slots) ? r.slots : [], skip: Array.isArray(r?.skip) ? r.skip.filter(k => typeof k === 'string') : [] });
+    const asMapReq = (f: FormKind, r: MapTryReq | MapSaveReq) => ({ sheet: String(r?.sheet || ''), phase: mapPhase(f, r?.phase), slots: Array.isArray(r?.slots) ? r.slots : [], skip: Array.isArray(r?.skip) ? r.skip.filter(k => typeof k === 'string') : [], ops: Array.isArray(r?.ops) ? r.ops : [] });
     const sheetPic = (file: string, data: Buffer, sheet: string) => previewOf({ name: path.basename(file), data }, undefined, sheet);
-    ipcMain.handle('map:model', async (_e, f: FormKind, o?: { file?: string; sheet?: string; phase?: string }): Promise<MapScreen | Fail> => {
+    ipcMain.handle('map:model', async (_e, f: FormKind, o?: { file?: string; sheet?: string; phase?: string; ops?: RowOp[] }): Promise<MapScreen | Fail> => {
       try {
-        const x = mapFile(f, o?.file), st = store.state, ph = mapPhase(f, o?.phase);
-        const m = await off('mapModel', [x, ph, o?.sheet], () => mapModelOf(x, st, ph, o?.sheet), st);
+        const x = mapFile(f, o?.file), st = store.state, ph = mapPhase(f, o?.phase); const ops = Array.isArray(o?.ops) ? o.ops : undefined;
+        const m = await off('mapModel', [x, ph, o?.sheet, ops], () => mapModelOf(x, st, ph, o?.sheet, ops), st);
         return { ...m.model, phases: mapPhases(f), pv: await sheetPic(x, m.buf, m.model.sheet) };
       } catch (e) { return fail(e); }
     });

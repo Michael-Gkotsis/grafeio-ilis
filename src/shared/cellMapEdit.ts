@@ -7,7 +7,7 @@ import type { ISODate } from './dates';
 import { postsOf } from './rules';
 import { Grid, type SheetModel } from './sheetModel';
 import { ST, STATE_TARGETS, stateRows, svcTargets, type SvcBlock, type SvcMatch, type SvcRow, type SvcSheet, type SvcTarget } from './unitLists';
-import type { CellMap, MapSlot, SeatPart } from './cellMap';
+import { listRank, type CellMap, type MapSlot, type RowOp, type SeatPart } from './cellMap';
 
 // ---- τι στέλνει το main στην οθόνη (η εικόνα του φύλλου, FormPv, πάει δίπλα: api.ts)
 export interface MapModel {
@@ -16,9 +16,10 @@ export interface MapModel {
   fx: string[];                    // κελιά με τύπο: δεν γράφονται ποτέ
   props: MapSlot[];                // προτάσεις της εφαρμογής
   saved: CellMap | null;           // ο χάρτης που είναι ήδη αποθηκευμένος για αυτό το αρχείο και αυτή τη φάση
+  ops?: RowOp[];                   // οι αλλαγές γραμμών που έχει ήδη η εικόνα και τα κείμενα (τα κελιά μετρούν μετά από αυτές)
 }
-export interface MapTryReq { file?: string; sheet: string; phase: Phase; slots: MapSlot[]; skip: string[]; date: ISODate }
-export interface MapSaveReq { file?: string; sheet: string; phase: Phase; slots: MapSlot[]; skip: string[]; done: boolean }
+export interface MapTryReq { file?: string; sheet: string; phase: Phase; slots: MapSlot[]; skip: string[]; ops?: RowOp[]; date: ISODate }
+export interface MapSaveReq { file?: string; sheet: string; phase: Phase; slots: MapSlot[]; skip: string[]; ops?: RowOp[]; done: boolean }
 export interface MapTryRes { ok: true; written: number; refused: { ref: string; why: string }[]; warnings: string[] }
 
 // ---- κελιά
@@ -61,6 +62,34 @@ export function listSlots(slots: MapSlot[], refs: string[], state: string, part:
   return sortRefs(refs).map((ref, j): MapSlot => ({ ref, t: 'list', state, i: i + j, part }));
 }
 
+// ---- αλλαγές γραμμών του εντύπου (βήμα 2γ, cellMap.ts RowOp): τα κελιά του πρόχειρου ακολουθούν τις γραμμές τους
+// η γραμμή r (από 1) μετά την αλλαγή· null = σβήστηκε
+export const rowAfter = (op: RowOp, r: number): number | null => (op.t === 'del' ? (r < op.r ? r : r < op.r + op.n ? null : r - op.n) : r > op.to ? r + op.n : r);
+// τα κελιά μετά την αλλαγή: όσα ήταν σε γραμμή που έφυγε βγαίνουν, τα από κάτω ακολουθούν (κελιά άλλου φύλλου δεν αλλάζουν). Οι νέες γραμμές ενός αντιγράφου δεν έχουν κελιά: τα λέει ο χρήστης.
+export function shiftSlots(slots: MapSlot[], op: RowOp): MapSlot[] {
+  const out: MapSlot[] = [];
+  for (const x of slots) { if (x.sheet) { out.push(x); continue; } const a = refRC(x.ref); const r = rowAfter(op, a.r); if (r != null) out.push(r === a.r ? x : { ...x, ref: rcRef(r, a.c) }); }
+  return out;
+}
+// τα κελιά που χάνονται με την αλλαγή (για να γυρίσουν με την «Αναίρεση»)
+export const goneSlots = (slots: MapSlot[], op: RowOp): MapSlot[] => slots.filter(x => !x.sheet && rowAfter(op, refRC(x.ref).r) == null);
+// η αλλαγή που φέρνει τα κελιά πίσω στις γραμμές που είχαν πριν από την op (μόνο για το shiftSlots: δεν εκτελείται σε αρχείο)
+export const backOp = (op: RowOp): RowOp => (op.t === 'copy' ? { t: 'del', r: op.to + 1, n: op.n } : { t: 'copy', r: op.r, n: op.n, to: op.r - 1 });
+// οι γραμμές του εντύπου (όπως είναι μετά από όλες τις αλλαγές) που είναι αντίγραφα: τα κείμενά τους είναι αντιγραμμένα, άρα η ανίχνευση δεν προτείνει τίποτα εκεί
+export function copiedRows(ops: RowOp[]): Set<number> {
+  let rows: number[] = [];
+  for (const op of ops) { rows = rows.map(r => rowAfter(op, r)).filter((r): r is number => r != null); if (op.t === 'copy') for (let i = 1; i <= op.n; i++) rows.push(op.to + i); }
+  return new Set(rows);
+}
+// οι γραμμές που πιάνουν τα επιλεγμένα κελιά, από την πρώτη ως την τελευταία
+export function selRows(refs: string[]): { r: number; n: number } | null {
+  const rs = refs.map(a => refRC(a).r).filter(r => r > 0); if (!rs.length) return null;
+  const r = Math.min(...rs); return { r, n: Math.max(...rs) - r + 1 };
+}
+export const rowsText = (x: { r: number; n: number }, one = 'τη γραμμή ', many = 'τις γραμμές '): string => (x.n === 1 ? one + x.r : many + x.r + '–' + (x.r + x.n - 1));
+// πόσες γραμμές έφυγαν και πόσες μπήκαν συνολικά
+export const opsCount = (ops: RowOp[]): { del: number; add: number } => ({ del: ops.reduce((a, o) => a + (o.t === 'del' ? o.n : 0), 0), add: ops.reduce((a, o) => a + (o.t === 'copy' ? o.n : 0), 0) });
+
 // ---- έλεγχος πριν την αποθήκευση: υπηρεσίες της εφαρμογής με θέσεις που δεν έχουν κελί ονόματος και ο χρήστης δεν είπε «δεν μπαίνει»
 export interface MapCheck { noCell: { value: string; label: string; seats: { k: string; label: string }[] }[]; seats: number; lists: number; texts: number }
 export function mapCheck(svcs: SvcOpt[], slots: MapSlot[], skip: string[]): MapCheck {
@@ -71,10 +100,11 @@ export function mapCheck(svcs: SvcOpt[], slots: MapSlot[], skip: string[]): MapC
 }
 // τι λέει ένα κελί του χάρτη, για την οθόνη
 export const PART_LABEL: Record<SeatPart, string> = { who: 'Βαθμός και ονοματεπώνυμο', name: 'Ονοματεπώνυμο', last: 'Επώνυμο', first: 'Όνομα', rank: 'Βαθμός' };
-export function slotLabel(x: MapSlot, svcs: SvcOpt[]): string {
+// slots: τα κελιά του χάρτη, για να φανεί ποιο άτομο της λίστας παίρνει το κελί (listRank: χωρίς κενά)
+export function slotLabel(x: MapSlot, svcs: SvcOpt[], slots?: MapSlot[]): string {
   if (x.t === 'seat') { for (const v of svcs) { const p = v.seats.find(y => y.k === x.k); if (p) return p.label + ' · ' + PART_LABEL[x.part]; } return 'Θέση που δεν υπάρχει πια (' + x.k + ')'; }
-  if (x.t === 'list') return (STATE_TARGETS.find(t => t.value === x.state)?.label || x.state) + ' · ' + (x.i + 1) + 'ος · ' + PART_LABEL[x.part];
-  if (x.t === 'text') return 'Κείμενο: ' + x.text;
+  if (x.t === 'list') return (STATE_TARGETS.find(t => t.value === x.state)?.label || x.state) + ' · ' + ((slots ? listRank(slots)(x) : x.i) + 1) + 'ος · ' + PART_LABEL[x.part];
+  if (x.t === 'text') return x.text ? 'Κείμενο: ' + x.text : 'Άδειο κελί';
   return 'Αριθμός';
 }
 // θέσεις του χάρτη που δεν υπάρχουν πια στην εφαρμογή (η υπηρεσία σβήστηκε ή άλλαξε): ο χάρτης θέλει ξανά απάντηση για αυτά τα κελιά

@@ -12,6 +12,7 @@ import type { Block, Layout, LayoutForm, LayoutSheet } from './layout';
 import type { BuildOpts, BuiltOut, RepCell, RepKind, Report, RepTpl } from './reports';
 import type { ModelRes, TplReq, TryRes } from './tplMap';
 import type { MapModel, MapSaveReq, MapTryReq, MapTryRes } from './cellMapEdit';
+import type { RowOp } from './cellMap';
 import type { ListModel, ListReq, ListTryRes } from './listMap';
 import type { FormBinding, FormKind, HkaiMap, ListKind, PlanLine, SourceBinding, StatusKind, TableHit } from './sources';
 
@@ -169,7 +170,8 @@ export interface Api {
   listTry(form: FormKind, req: ListReq): Promise<ListTryRes | Fail>;
   tplRestore(form: FormKind, req: TplReq): Promise<{ ok: true; file: string; applied: number } | Fail | null>;
   // «Χάρτης…» (Υπηρεσίες, cellMapEdit.ts): η εικόνα του φύλλου με τις προτάσεις, η δοκιμή του πρόχειρου με μια μέρα, η αποθήκευση (εντολή setCellMap)
-  mapModel(form: FormKind, o?: { file?: string; sheet?: string; phase?: string }): Promise<MapScreen | Fail>;
+  // ops: οι αλλαγές γραμμών του πρόχειρου· η εικόνα και τα κείμενα έρχονται όπως είναι το έντυπο μετά από αυτές
+  mapModel(form: FormKind, o?: { file?: string; sheet?: string; phase?: string; ops?: RowOp[] }): Promise<MapScreen | Fail>;
   mapTry(form: FormKind, req: MapTryReq): Promise<MapTried | Fail>;
   mapSave(form: FormKind, req: MapSaveReq): Promise<CmdResult>;
   openPath(file: string): Promise<void>;

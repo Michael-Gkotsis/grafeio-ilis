@@ -1930,6 +1930,8 @@ thead .mg-tail--n{font-size:11px}
 .cmap__form{display:flex;flex-direction:column;gap:8px}
 .cmap__seats{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto}
 .cmap__seat{display:grid;grid-template-columns:52px minmax(0,1fr);gap:6px;align-items:center;font-size:13px;font-weight:600}
+.cmap__rows{display:flex;flex-direction:column;gap:6px;margin-top:4px;padding-top:8px;border-top:1px solid var(--border)}
+.cmap__rowsum{margin:0;font-size:13px}
 @media (max-width:860px){.cmap__cols{grid-template-columns:minmax(0,1fr)}}
 .tm__list li.is-sel button{background:var(--info-bg)}
 .tm__list-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
