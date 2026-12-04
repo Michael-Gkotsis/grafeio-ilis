@@ -1383,7 +1383,7 @@ function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null, 
   const pm = pm0; const empty: string[] = []; const warn: string[] = [...fixedWarn, ...holWarn, ...limWarn, ...coWarn];
   for (const x of order) {
     const pid = g[x.k];
-    if (!pid) { empty.push(x.k); if (skNone.has(x.k)) warn.push(x.label + ': ' + STRICT_SK); continue; }
+    if (!pid) { empty.push(x.k); if (skNone.has(x.k)) warn.push(x.label + ': ' + STRICT_SK); else { const w = emptyWhy(fin, date, x, idx); if (w) warn.push(w); } continue; }
     if (!mine.has(x.k)) continue;
     if (strictOnly(s, date, pid, x)) warn.push(x.label + ': μπήκε ένοπλος, κανένας άοπλος ελεύθερος');
     const lr = lastResort(live(s), date, pid, x, s.settings.lists) || statusWarn(s, date, pid) || secondDuty(fin, date, pid, x.k); if (lr) warn.push(shortName(pm.get(pid)!) + ' (' + x.label + '): ' + lr);
@@ -1621,6 +1621,20 @@ const tierOf = (x: Post, key: string): boolean => {
 export function strictTier(x: Post, order: readonly string[] = DEFAULT_STRICT_ORDER): number {
   const i = order.findIndex(k => tierOf(x, k));
   return i < 0 ? (x.unarmed ? 1 : order.length + 1) : i + 1;   // άοπλη θέση ένοπλης υπηρεσίας (PR 7) που δεν είναι στη σειρά: πρώτη, όπως οι άοπλοι
+}
+// Κενή θέση (έλεγχος δικαιοσύνης 4/12, Michael: «πες γιατί έμεινε κενή»): αν μόνο 1-2 μπορούσαν να μπουν εκεί (κανένας κανόνας δεν τους
+// σταματά) και έχουν ήδη άλλη θέση σήμερα, το λέει με το όνομα, ώστε ο λοχίας να αποφασίσει αν θα αλλάξει με το χέρι. Αλλιώς null (λίγα άτομα γενικά)
+function emptyWhy(s: AppState, date: ISODate, x: Post, idx: Map<number, Set<ISODate>>): string | null {
+  const busy: { p: Person; o: Post }[] = [];
+  for (const p of dutyPool(s)) {
+    if (dutyBlock(live(s), date, p.id, x, s.settings.lists) || capBlock(s, date, p.id, x) || ruleBlock(s, date, p.id, idx, x.k)) continue;
+    if (!alreadyOn(s, date, p.id, x.k)) return null;   // κάποιος ήταν ελεύθερος (π.χ. «μόνο αν δεν υπάρχει άλλος»): όχι αυτή η περίπτωση
+    const o = personPostsOn(s, date, p.id)[0]; if (!o) return null;
+    busy.push({ p, o }); if (busy.length > 2) return null;
+  }
+  if (!busy.length) return null;
+  return x.label + ': κενή· ' + (busy.length === 1 ? 'μόνο ο ' + shortName(busy[0].p) + ' μπορούσε να μπει και είναι ήδη ' + busy[0].o.label
+    : 'μόνο οι ' + busy.map(b => shortName(b.p)).join(', ') + ' μπορούσαν να μπουν και είναι ήδη ' + busy.map(b => b.o.label).join(', '));
 }
 export const STRICT_SK = 'Αυστηρά Άοπλοι: σκοπιά μόνο ένοπλοι';
 // Πώς λέγεται ένα κλειδί της σειράς («Μαγειρεία», «2ο-3ο νούμερο», το όνομα της δικής σου υπηρεσίας)· κενό αν η υπηρεσία δεν υπάρχει πια
