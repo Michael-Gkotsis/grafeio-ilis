@@ -16,8 +16,9 @@ import { fillFroura, fillHkai, fillOuts, signMade } from '../../exports';
 import { mergeFirstSheets, mergeSheets } from '../../xlsx';
 import { readBook, valuesHash, writeGroup } from '../../sources';
 import { zipHash } from '../../ziphash';
-import { modelOfFile, tryFill } from '../../tplAdapt';
+import { modelOfFile, tryFill, xlsxBuffer } from '../../tplAdapt';
 import { listModelOf, listTry } from '../../tplLists';
+import { mapModelOf, mapTry } from '../../cellMapModel';
 import { buildTemplate, fillReport, placeSheets, previewReport, previewTemplate } from '../../reports';
 import type { AppState } from '../../../shared/domain';
 import { xlLook } from '../../../shared/xlLook';
@@ -62,6 +63,9 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
     const m = await listModelOf(file, state, form, req?.sheet);
     return listTry(m.sheets, m.buf, state, d, form, m.model.sheet, req);
   },
+  // «Χάρτης…» (services form of another unit): the file with the proposals, and the trial of the draft for a day
+  mapModel: (file, phase, sheet) => mapModelOf(file, state, phase, sheet),
+  mapTry: async (file, req) => mapTry(await xlsxBuffer(file), state, req),
   writeGroup: (jobs, today, opts) => writeGroup(jobs, state, today, opts),
   // ExcelJS (heavy): loaded only when needed, as in the main process
   dutyCheck: (ym) =>

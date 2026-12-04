@@ -124,6 +124,8 @@ describe('the host table', () => {
     tplTry: true,
     listModel: true,
     listTry: true,
+    mapModel: true,
+    mapTry: true,
     writeGroup: true,
     dutyCheck: true,
   };

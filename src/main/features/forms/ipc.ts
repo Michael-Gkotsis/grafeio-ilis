@@ -1,6 +1,7 @@
 // The IPC handlers of the form templates (Αρχεία Excel › Έντυπα).
 //
-// Purpose: `registerFormsIpc` registers `formPick`, `formInfo`, `formSave`, `formDir` and `openPath`.
+// Purpose: `registerFormsIpc` registers `formPick`, `formInfo`, `formSave`, `formDir` and `openPath` (and, through
+//   tplIpc.ts and cellMapIpc.ts, the channels of «Αντιστοίχιση…» and «Χάρτης…»).
 // Does NOT: read a template (info.ts), decide which files are known (known.ts), or show the file dialog: the Excel
 //   picker is passed in by the boot closure, which shares it with the sources handlers.
 // Owner layer: main (architecture), `features/forms`. Imports app/*, `ipc/handle`, `features/exports`,
@@ -21,6 +22,7 @@ import { formBinding } from '../exports';
 import { formInfo } from './info';
 import { knownPath } from './known';
 import { registerTplIpc } from './tplIpc';
+import { registerCellMapIpc } from './cellMapIpc';
 
 /** Registers the five form-template channels; `pickXlsx` opens the Excel file dialog (and allows the file). */
 export function registerFormsIpc(pickXlsx: (title: string) => Promise<string | null>) {
@@ -47,6 +49,7 @@ export function registerFormsIpc(pickXlsx: (title: string) => Promise<string | n
     return r.ok ? reply(r.text, false) : r;
   });
   registerTplIpc(); // between formSave and formDir, where main registered them
+  registerCellMapIpc();
   handle('formDir', async (_e, f: FormKind) => {
     const r = await dialog.showOpenDialog(win!, {
       title: 'Φάκελος για το έντυπο',

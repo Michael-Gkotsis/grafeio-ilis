@@ -44,6 +44,7 @@ export type MapSlot = { ref: string; sheet?: string } & (
 /**
  * A checked template map. `hash` = sha1 of the file it was made for: another file, or the same file after a change,
  * is not filled with it. `done` = the user answered for every cell; a map that is not done writes nothing.
+ * `skip` = the seats the user said are not on this form: the export does not warn about them.
  */
 export interface CellMap {
   id: string;
@@ -54,6 +55,7 @@ export interface CellMap {
   hash: string;
   done: boolean;
   slots: MapSlot[];
+  skip?: string[];
 }
 
 /** The value of one map cell. `null` empties the cell. */
@@ -138,6 +140,9 @@ function asMap(m: unknown): CellMap | null {
     hash: m.hash,
     done: m.done === true,
     slots: slots as MapSlot[],
+    ...(Array.isArray(m.skip) && m.skip.length
+      ? { skip: m.skip.filter((k): k is string => typeof k === 'string') }
+      : {}),
   };
 }
 
@@ -235,7 +240,10 @@ export function listsOver(
  * The export reports them; it does not hide a person the form has no place for. A cell for the rank alone does not count.
  */
 export function seatsWithoutCell(s: AppState, date: ISODate, map: CellMap, keys: string[]): string[] {
-  const named = new Set(map.slots.flatMap((slot) => (slot.t === 'seat' && slot.part !== 'rank' ? [slot.k] : [])));
+  const named = new Set([
+    ...(map.skip || []),
+    ...map.slots.flatMap((slot) => (slot.t === 'seat' && slot.part !== 'rank' ? [slot.k] : [])),
+  ]);
   const personById = seatMap(s);
   const seats = s.guards[date] || {};
   return keys.filter((k) => seats[k] != null && personById.has(seats[k] as number) && !named.has(k));

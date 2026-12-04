@@ -1,0 +1,235 @@
+// The body of the screen «Χάρτης…»: the two tabs «what goes where» and «check with a real day».
+//
+// Purpose: `CellMapBody` draws the counts of the draft, the tab «1. Τι μπαίνει πού» (the picture of the sheet with the
+//   panel next to it) and the tab «2. Έλεγχος με πραγματική μέρα» (the form filled for a day, what was written, what is
+//   missing on both sides).
+// Does NOT: hold state, talk to main or change the draft: everything comes in as props (so it renders in a test).
+// Owner layer: renderer/features/cell-map.
+// Why: ported from main (#585, `CellMapBody`). The check tab draws the filled form with the same `SheetPic` (main uses its
+//   preview widget, which a feature may not import here); the refused cells are red on it.
+// Covering test: test/cell-map-screen.test.ts.
+import type { CSSProperties, ReactNode } from 'react';
+import { addDays, dmy, type ISODate } from '../../../../core/lib/dates';
+import type { MapSlot } from '../../../../core/excel-in/cellMap';
+import { deadSeats, mapCheck, sortRefs, type MapCheck, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
+import type { MapScreen, MapTried } from '../../../../shared/ipc/cellMap';
+import { Alert, Badge, Button, DateField, Segmented, Tabs, type ValueEvent } from '../../../shared/ui';
+import { marksOf, type Draft, type Mark, type MapTab, type Show, type Zoom } from '../model/draft';
+import { SelPanel } from './SelPanel';
+import { SheetPic, TINT } from './SheetPic';
+import { MissList, Summary } from './Summary';
+
+/** Props of `CellMapBody`. */
+export interface BodyProps {
+  model: MapScreen;
+  svcs: SvcOpt[];
+  d: Draft;
+  tab: MapTab;
+  sel: string[];
+  show: Show;
+  zoom: Zoom;
+  /** The day of the trial and of the names on the picture (ISO). */
+  date: ISODate;
+  /** Cell to what it shows on the picture (`valuesOf`). */
+  values: Record<string, string>;
+  trial: MapTried | null;
+  trialErr: string;
+  busy: boolean;
+  onTab: (tab: MapTab) => void;
+  onSel: (refs: string[], add: boolean) => void;
+  onShow: (show: Show) => void;
+  onZoom: (zoom: Zoom) => void;
+  onDate: (date: ISODate) => void;
+  apply: (add: MapSlot[], drop?: string[]) => void;
+  accept: (refs: string[]) => void;
+  reject: (refs: string[]) => void;
+  acceptAll: () => void;
+  setSkip: (keys: string[], on: boolean) => void;
+  pickSvc: (value: string) => void;
+}
+
+const ZOOMS: { value: Zoom; label: string }[] = [
+  { value: 'fit', label: 'Όλη η σελίδα' },
+  { value: 'full', label: 'Μεγάλο' },
+];
+const TABS: { value: MapTab; label: string }[] = [
+  { value: 'map', label: '1. Τι μπαίνει πού' },
+  { value: 'check', label: '2. Έλεγχος με πραγματική μέρα' },
+];
+
+/** One colour of the legend; without `mark` the swatch is the paper. */
+function Swatch({ mark, children }: { mark?: Mark; children: ReactNode }) {
+  const style = mark ? ({ '--cmap-sw': TINT[mark] } as CSSProperties) : undefined;
+  return (
+    <>
+      <span className="cmap__sw" style={style} /> {children}{' '}
+    </>
+  );
+}
+
+/** The tab «1. Τι μπαίνει πού»: the picture, and next to it the panel of the selection or the summary. */
+function MapStep({ p, check }: { p: BodyProps; check: MapCheck }) {
+  const { model, svcs, d } = p;
+  const shows: { value: Show; label: string }[] = [
+    { value: 'seats', label: 'Θέσεις' },
+    { value: 'day', label: 'Ονόματα της ' + dmy(p.date) },
+  ];
+  return (
+    <div className="cmap__cols">
+      <div className="cmap__left">
+        <div className="cmap__bar">
+          <Segmented small label="Τι δείχνουν τα κελιά του χάρτη" value={p.show} onChange={p.onShow} items={shows} />
+          <Segmented small label="Μέγεθος εικόνας" value={p.zoom} onChange={p.onZoom} items={ZOOMS} />
+        </div>
+        <SheetPic pv={model.pv} marks={marksOf(svcs, d)} values={p.values} sel={p.sel} onSel={p.onSel} zoom={p.zoom} />
+        <p className="cmap__legend">
+          <Swatch mark="ok">Στον χάρτη</Swatch>
+          <Swatch mark="prop">Πρόταση της εφαρμογής</Swatch>
+          <Swatch mark="bad">Θέλει απάντηση</Swatch>
+          <Swatch>Δεν αλλάζει</Swatch>
+        </p>
+      </div>
+      {p.sel.length ? (
+        <SelPanel
+          key={sortRefs(p.sel)[0]}
+          model={model}
+          svcs={svcs}
+          d={d}
+          sel={p.sel}
+          date={p.date}
+          apply={p.apply}
+          accept={p.accept}
+          reject={p.reject}
+        />
+      ) : (
+        <Summary svcs={svcs} d={d} check={check} acceptAll={p.acceptAll} setSkip={p.setSkip} pickSvc={p.pickSvc} />
+      )}
+    </div>
+  );
+}
+
+/** What the trial did, next to the filled form: cells written, cells refused, what is missing, the warnings of the day. */
+function CheckNotes({ p, check, dead }: { p: BodyProps; check: MapCheck; dead: number }) {
+  const { d, trial } = p;
+  return (
+    <div className="cmap__panel">
+      <p className="tm__help">
+        Έτσι θα βγει το αρχείο. Τίποτα δεν έχει αποθηκευτεί ακόμα και το αρχείο σου δεν αλλάζει.
+      </p>
+      {trial && (
+        <Alert tone={trial.refused.length ? 'warn' : 'ok'}>
+          <span>
+            <b>{trial.written} κελιά γράφτηκαν.</b> Κανένα άλλο κελί δεν άλλαξε.
+          </span>
+        </Alert>
+      )}
+      {trial && trial.refused.length > 0 && (
+        <Alert tone="bad">
+          <div>
+            <b>Κελιά που δεν γράφονται</b>
+            <ul className="tm__issues">
+              {trial.refused.map((x) => (
+                <li key={x.ref}>
+                  {x.ref}: {x.why}
+                </li>
+              ))}
+            </ul>
+            <small>Βγάλ' τα από τον χάρτη ή διάλεξε άλλο κελί.</small>
+          </div>
+        </Alert>
+      )}
+      <MissList noCell={check.noCell} pickSvc={p.pickSvc} setSkip={p.setSkip} />
+      {d.props.length > 0 && (
+        <Alert tone="warn">
+          <span>{d.props.length} προτάσεις δεν τις έχεις δεχτεί: δεν γράφονται.</span>
+          <Button size="sm" variant="outline" onClick={() => p.onTab('map')}>
+            Δες τες
+          </Button>
+        </Alert>
+      )}
+      {trial && trial.warnings.length > 0 && (
+        <Alert tone="warn">
+          <div>
+            <b>Για τις {dmy(p.date)}</b>
+            <ul className="tm__issues">
+              {trial.warnings.slice(0, 12).map((w) => (
+                <li key={w}>{w}</li>
+              ))}
+              {trial.warnings.length > 12 ? <li>… και {trial.warnings.length - 12} ακόμα</li> : null}
+            </ul>
+          </div>
+        </Alert>
+      )}
+      {trial && !trial.refused.length && !check.noCell.length && !dead && d.slots.length > 0 && (
+        <Alert tone="ok">
+          <span>Ο χάρτης είναι πλήρης. Πάτα «Αποθήκευση και χρήση».</span>
+        </Alert>
+      )}
+    </div>
+  );
+}
+
+/** The tab «2. Έλεγχος με πραγματική μέρα»: the day, the form filled for it, and the notes of the trial. */
+function CheckStep({ p, check, dead }: { p: BodyProps; check: MapCheck; dead: number }) {
+  const refused = Object.fromEntries((p.trial?.refused || []).map((x): [string, Mark] => [x.ref, 'bad']));
+  return (
+    <div className="cmap__cols">
+      <div className="cmap__left">
+        <div className="cmap__bar">
+          <label className="field__label" htmlFor="cm-date">
+            Δοκιμή με τη μέρα
+          </label>
+          <DateField
+            id="cm-date"
+            className="ui-input"
+            value={p.date}
+            onChange={(e: ValueEvent) => e.target.value && p.onDate(e.target.value)}
+          />
+          <Button size="sm" variant="outline" onClick={() => p.onDate(addDays(p.date, -1))}>
+            ‹ Προηγούμενη
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => p.onDate(addDays(p.date, 1))}>
+            Επόμενη ›
+          </Button>
+          <Segmented small label="Μέγεθος εικόνας" value={p.zoom} onChange={p.onZoom} items={ZOOMS} />
+          {p.busy && (
+            <span className="realpv__busy" role="status">
+              Γεμίζει…
+            </span>
+          )}
+        </div>
+        {p.trialErr ? (
+          <Alert tone="bad">
+            <span>{p.trialErr}</span>
+          </Alert>
+        ) : p.trial ? (
+          <SheetPic pv={p.trial.pv} marks={refused} values={{}} sel={[]} zoom={p.zoom} />
+        ) : (
+          <p className="note">Γεμίζει το έντυπο για τις {dmy(p.date)}…</p>
+        )}
+      </div>
+      <CheckNotes p={p} check={check} dead={dead} />
+    </div>
+  );
+}
+
+/** The body: the counts of the draft, the tabs and the open tab. */
+export function CellMapBody(p: BodyProps) {
+  const { svcs, d, tab } = p;
+  const check = mapCheck(svcs, d.slots, d.skip);
+  const dead = deadSeats(svcs, d.slots).length;
+  const noCell = check.noCell.reduce((sum, svc) => sum + svc.seats.length, 0);
+  return (
+    <div className="tm cmap">
+      <div className="tm__sum">
+        <Badge tone="ok">{d.slots.length} κελιά στον χάρτη</Badge>
+        {d.props.length > 0 && <Badge tone="warn">{d.props.length} προτάσεις για έλεγχο</Badge>}
+        {noCell > 0 && <Badge tone="bad">{noCell} θέσεις χωρίς κελί</Badge>}
+        {dead > 0 && <Badge tone="bad">{dead} κελιά με θέση που δεν υπάρχει πια</Badge>}
+      </div>
+      <Tabs value={tab} onChange={p.onTab} items={TABS} />
+      {tab === 'map' && <MapStep p={p} check={check} />}
+      {tab === 'check' && <CheckStep p={p} check={check} dead={dead} />}
+    </div>
+  );
+}

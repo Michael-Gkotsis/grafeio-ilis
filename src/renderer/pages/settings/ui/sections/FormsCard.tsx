@@ -12,6 +12,7 @@ import { base } from '../../../../widgets/sources-alert';
 import { formList } from '../../model/sourcesView';
 import { useForms } from '../../model/useForms';
 import { ListMapDialog } from '../../../../features/list-map';
+import { CellMapDialog } from '../../../../features/cell-map';
 import { TplMapDialog } from '../../../../features/tpl-map';
 import { FormDialog } from './FormDialog';
 
@@ -20,7 +21,7 @@ type FormBinding = NonNullable<FormsModel['forms'][FormKind]>;
 
 /** One form: its template and folder, the files it made, the buttons and the month-subfolder box. */
 function formActions(m: FormsModel, f: FormKind, label: string, b: FormBinding) {
-  const { save, pickTpl, editTpl, pickDir, setMapDlg, setListDlg } = m;
+  const { save, pickTpl, editTpl, pickDir, setMapDlg, setListDlg, setCellDlg } = m;
   return (
     <div className="srcrow__act">
       {f !== 'check' && (
@@ -55,6 +56,16 @@ function formActions(m: FormsModel, f: FormKind, label: string, b: FormBinding) 
           onClick={() => setListDlg({ form: f, file: b.file, sheet: b.sheet })}
         >
           Αντιστοίχιση…
+        </Button>
+      )}
+      {(f === 'froura' || f === 'frouraSpen') && b.file && (
+        <Button
+          size="sm"
+          variant="ghost"
+          data-tip="Δείξε πάνω στην εικόνα του φύλλου τι γράφει η εφαρμογή σε κάθε κελί. Για έντυπο άλλης μονάδας με όποια διάταξη."
+          onClick={() => setCellDlg({ form: f, file: b.file })}
+        >
+          Χάρτης…
         </Button>
       )}
       <Button size="sm" variant="ghost" onClick={() => pickDir(f)}>
@@ -137,7 +148,7 @@ function formRow(m: FormsModel, outs: FormOut[], f: FormKind, label: string) {
 /** The card with one row per form and the template dialog. */
 export function FormsCard({ outs }: { outs: FormOut[] }) {
   const m = useForms();
-  const { state, forms, dlg, setDlg, mapDlg, setMapDlg, listDlg, setListDlg, saveTemplate } = m;
+  const { state, forms, dlg, setDlg, mapDlg, setMapDlg, listDlg, setListDlg, cellDlg, setCellDlg, saveTemplate } = m;
   return (
     <Card title="Έντυπα: template και φάκελος">
       <p className="note" style={{ marginTop: 0 }}>
@@ -167,6 +178,7 @@ export function FormsCard({ outs }: { outs: FormOut[] }) {
           onSaved={() => setListDlg(null)}
         />
       )}
+      {cellDlg && <CellMapDialog form={cellDlg.form} file={cellDlg.file} onClose={() => setCellDlg(null)} />}
       {mapDlg && (
         <TplMapDialog
           form={mapDlg.form}

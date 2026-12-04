@@ -111,6 +111,13 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   commands `setCellMap` / `dropCellMap` in `core/commands/handlers/cellMap.ts`. `main/shared/forms/cellFill.ts` (`fillByMap`) writes ONLY the cells of the map through
   `safeWrite`; `fillFroura` (`listFill.ts`) and `fillHkaiFor` try it first. A file that is not a form of the app and has no map and
   no saved mapping stops with `UnknownFormError` (`main/shared/forms/unknownForm.ts`): the app writes nothing.
+  The screen «Χάρτης…» of a services form (step 2, opened from Ρυθμίσεις › Αρχεία Excel › Έντυπα): the model, the actions on the draft and the
+  check are pure in `core/excel-in/cellMapEdit.ts`, the proposals from the old list detection in `core/excel-in/cellMapPropose.ts` (`proposeSvc`);
+  main reads the file in `main/cellMapModel.ts` (`mapModelOf`; `mapTry` fills a copy in memory for a real day with `fillWithMap`, the code of the
+  export; the unit's file is never written; an old .xls is refused) and answers in `main/features/forms/cellMapIpc.ts` (`mapModel`, `mapTry`,
+  `mapSave`; IPC part `shared/ipc/cellMap.ts`); the dialog is `renderer/features/cell-map` (`SheetPic` = the sheet as it prints, cells picked
+  by click, Ctrl+click or drag; panel «what goes here»; tab «Έλεγχος» = the form filled for a real day). `CellMap.skip` = seats the user said
+  are not on this form; «Αποθήκευση και χρήση» opens only when every seat has a cell or that answer.
 - Duty check of another unit («Αντιστοίχιση…» of the monthly grid): `core/excel-in/{dutyGrid,dutyUnit}.ts`, dialog
   `renderer/features/duty-map`.
 - Roster of another unit («Αντιστοίχιση…» of the Δυναμολόγιο: cadre inside the list, own ranks, ΙΛΗ, ΚΑΤΑΣΤΑΣΗ, lists of absent / present):

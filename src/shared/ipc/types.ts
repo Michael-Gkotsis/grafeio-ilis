@@ -15,6 +15,7 @@ import type { Sig } from '../sigs';
 import type { ImerReq } from '../imer';
 import type { ImagesApi } from './images';
 import type { FormInfo, TplApi } from './tpl';
+import type { MapApi } from './cellMap';
 import type { CmdResult, Fail } from './results';
 
 import type { HdDoc } from '../hd';
@@ -263,7 +264,7 @@ export interface TplFile {
 }
 // Draft of a form for the preview: from a template file, or from the options of «Φτιάξ' το εδώ» (no file yet)
 export type RepSource = { file: string } | { build: BuildOpts };
-export interface Api extends ImagesApi, TplApi {
+export interface Api extends ImagesApi, TplApi, MapApi {
   boot(): Promise<Boot>;
   run(cmd: Command): Promise<CmdResult>;
   undo(id?: number): Promise<CmdResult>; // id: undoes only if that is still the last action
