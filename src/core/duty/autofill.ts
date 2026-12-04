@@ -20,7 +20,7 @@ import { dutyBlock, lastResort, statusWarn } from './leaveHours';
 import { planFor } from './monthPlan';
 import { fixedIds, postsOn } from './posts';
 import { candidates } from './rotation';
-import { stayPos, stayTeam } from './stay';
+import { stayOnward, stayPos, stayTeam } from './stay';
 import { stayFree } from './stayFree';
 import { STRICT_SK, isUnarmed, skBar, strictKeys, strictOnly, strictPick, strictTier } from './strictUnarmed';
 import { duringAutoFill, duringSecondPass, secondDuty, twoMode } from './twoPerDay';
@@ -293,6 +293,16 @@ function emptyAndWarn(
       statusWarn(s, date, pid) ||
       secondDuty(fin, date, pid, x.k);
     if (lr) warn.push(shortName(pm.get(pid)!) + ' (' + x.label + '): ' + lr);
+    const so = stayOnward(fin, date, g, pid, x.k);
+    if (so)
+      warn.push(
+        shortName(pm.get(pid)!) +
+          ' (' +
+          x.label +
+          '): είναι στην ομάδα «Ίδια άτομα» ' +
+          (so.code || so.label) +
+          ' και αύριο (δεν υπήρχε άλλος)',
+      );
     const st = stayShort(fin, date, x, pid);
     if (st) warn.push(dow(date) + ' ' + dm(date) + ' · ' + (x.code || x.label) + ': ' + shortName(pm.get(pid)!) + st);
   }

@@ -15,6 +15,7 @@ import { isHol } from './holidays';
 import { personMap } from './indexes';
 import { dutyBlock, lastResort, statusWarn } from './leaveHours';
 import { postBy } from './posts';
+import { stayOnward } from './stay';
 import { isUnarmed, skBar, strictKeys, strictOnly, strictTier } from './strictUnarmed';
 import { capBlock } from './whoDoes';
 import type { Post } from '../model/duty';
@@ -354,6 +355,8 @@ export function secondPass(
   mark: (id: number) => void,
 ): number {
   let added = 0;
+  // a person in a «Ίδια άτομα» team that goes on tomorrow takes a 2nd duty only when nobody else fits (main #549)
+  const onward = (pid: number, k: string) => (stayOnward(s, date, g, pid, k) ? 1 : 0);
   for (const x of posts) {
     if (g[x.k]) continue;
     const today = new Map<number, number>();
@@ -372,7 +375,12 @@ export function secondPass(
           !statusWarn(s, date, p.id) &&
           !strictOnly(s, date, p.id, x),
       )
-      .sort((a, b) => today.get(a.id)! - today.get(b.id)! || cmp(fair.get(a.id)!, fair.get(b.id)!))[0];
+      .sort(
+        (a, b) =>
+          onward(a.id, x.k) - onward(b.id, x.k) ||
+          today.get(a.id)! - today.get(b.id)! ||
+          cmp(fair.get(a.id)!, fair.get(b.id)!),
+      )[0];
     if (!c) continue;
     g[x.k] = c.id;
     mine.add(x.k);
