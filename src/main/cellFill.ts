@@ -7,7 +7,7 @@ import crypto from 'crypto';
 import { Workbook, colNum } from './xlsx';
 import { safeWrite, type PlannedWrite } from './safeWrite';
 import { cellMapFor, cellMapsOf, listsOver, mapValues, seatsWithoutCell, type CellMap } from '../shared/cellMap';
-import { postsOf } from '../shared/rules';
+import { phasePosts } from '../shared/cellMapEdit';
 import type { AppState, Phase } from '../shared/domain';
 import type { ISODate } from '../shared/dates';
 
@@ -15,19 +15,26 @@ export const tplHash = (tpl: Buffer) => crypto.createHash('sha1').update(tpl).di
 const WHY: Record<string, string> = { formula: 'έχει τύπο', label: 'έχει κείμενο του εντύπου', 'merge-child': 'είναι μέσα σε ενωμένο κελί', outside: 'είναι έξω από το φύλλο', 'no-sheet': 'λείπει το φύλλο', 'bad-value': 'δεν είναι έγκυρη τιμή', conflict: 'το ζητούν δύο εγγραφές' };
 export type MapFill = { data: Buffer; warnings: string[]; sheet: string } | { stop: string } | null;
 
-export async function fillByMap(tpl: Buffer, s: AppState, d: ISODate, kind: CellMap['kind'], phase?: Phase): Promise<MapFill> {
-  if (!cellMapsOf(s.settings).length) return null;
-  const m = cellMapFor(s.settings, kind, tplHash(tpl), phase); if (!m) return null;
-  if (!m.done) return { stop: 'Το πρότυπο «' + (m.name || m.sheet) + '» δεν είναι έτοιμο: μένουν κελιά χωρίς απάντηση. Η εφαρμογή δεν έγραψε τίποτα. Τελείωσέ το στις Ρυθμίσεις › Αρχεία Excel.' };
+export interface MapFilled { data: Buffer; warnings: string[]; sheet: string; written: number; refused: { ref: string; why: string }[] }
+// Το γέμισμα με έναν συγκεκριμένο χάρτη (η εξαγωγή και η δοκιμή της οθόνης «Χάρτης…» γράφουν με τον ίδιο κώδικα)
+export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, m: CellMap): Promise<MapFilled> {
   const wb = await Workbook.open(tpl);
   const plan: PlannedWrite[] = mapValues(s, d, m).map(v => { const x = /^([A-Z]+)(\d+)$/.exec(v.ref)!; return { sheet: v.sheet, r: Number(x[2]) - 1, c: colNum(x[1]) - 1, value: v.value }; });
   // κάθε κελί του χάρτη είναι κελί δεδομένων: ό,τι είχε από την προηγούμενη χρήση (όνομα, αριθμός) αντικαθίσταται
   const rep = await safeWrite(wb, plan, { dataBoxes: plan.map(w => ({ sheet: w.sheet, r1: w.r, c1: w.c, r2: w.r, c2: w.c })) });
+  const refused = rep.refused.map(x => ({ ref: x.ref, why: WHY[x.reason] || x.detail }));
   const warnings = rep.refused.map(x => 'Το κελί ' + x.ref + (x.sheet !== m.sheet ? ' («' + x.sheet + '»)' : '') + ' δεν γράφτηκε: ' + (WHY[x.reason] || x.detail));
-  if (kind === 'services') {
-    const posts = postsOf(s.settings);
+  if (m.kind === 'services') {
+    const posts = phasePosts(s, m.phase || s.settings.phase);
     for (const k of seatsWithoutCell(s, d, m, posts.map(p => p.k))) warnings.push('Η θέση «' + (posts.find(p => p.k === k)?.label || k) + '» δεν έχει κελί στο πρότυπο: το άτομό της δεν γράφτηκε');
   }
   for (const x of listsOver(s, d, m)) warnings.push('Η λίστα «' + x.label + '» έχει ' + x.people + ' άτομα και ' + x.cells + ' κελιά στο πρότυπο: ' + (x.people - x.cells) + ' δεν γράφτηκαν');
-  return { data: await wb.save({ lowerOrd: true }), warnings, sheet: m.sheet };
+  return { data: await wb.save({ lowerOrd: true }), warnings, sheet: m.sheet, written: rep.written.length, refused };
+}
+export async function fillByMap(tpl: Buffer, s: AppState, d: ISODate, kind: CellMap['kind'], phase?: Phase): Promise<MapFill> {
+  if (!cellMapsOf(s.settings).length) return null;
+  const m = cellMapFor(s.settings, kind, tplHash(tpl), phase); if (!m) return null;
+  if (!m.done) return { stop: 'Το πρότυπο «' + (m.name || m.sheet) + '» δεν είναι έτοιμο: μένουν κελιά χωρίς απάντηση. Η εφαρμογή δεν έγραψε τίποτα. Τελείωσέ το στις Ρυθμίσεις › Αρχεία Excel.' };
+  const r = await fillWithMap(tpl, s, d, m);
+  return { data: r.data, warnings: r.warnings, sheet: r.sheet };
 }

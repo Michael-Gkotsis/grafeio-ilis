@@ -13,7 +13,7 @@ import { dm, dow, nowHM, nowParts, pskDays, today, type ISODate } from '../share
 import { Workbook, mergeFirstSheets, mergeSheets, sheetSafe } from './xlsx';
 import { zipHash } from './ziphash';
 import { off, useWorker, warmWorker, workerUp } from './offload';
-import type { Fail, FormPv, FormPvReq, LayoutPv, LayoutReq } from '../shared/api';
+import type { Fail, FormPv, FormPvReq, LayoutPv, LayoutReq, MapScreen, MapTried } from '../shared/api';
 import { previewOf, printSetup } from './formPreview';
 import type { LayoutSheet } from '../shared/layout';
 import type { Boot, CmdResult, Diag, ExcelBusy, WriteTime, DirTarget, EssoArchiveInfo, EssoInfo, EssoResult, EssoStart, ExportKind, ExportOpts, ExportResult, FormInfo, FormOut, ImportPreview, SourceBook, SourceStatus, TemplateInfo, WritePreview } from '../shared/api';
@@ -35,6 +35,10 @@ import { modelOfFile, profileFor, restoreCopy, tryFill, xlsxBuffer, xlsxFile } f
 import type { TplReq } from '../shared/tplMap';
 import { unresolvedCodes } from '../shared/dutyGrid';
 import { listModelOf, listTry } from './tplLists';
+import { draftMap, mapModelOf, mapTry } from './cellMapModel';
+import { tplHash } from './cellFill';
+import { cellMapFor } from '../shared/cellMap';
+import type { MapSaveReq, MapTryReq } from '../shared/cellMapEdit';
 import type { ListReq } from '../shared/listMap';
 import { checkTemplate, makeHdDocx } from './hdDocx';
 import { headFor } from '../shared/docHead';
@@ -46,7 +50,7 @@ import { forBuild, repDate, repFileName, rowsOf, sigsNone, splitOk, withBuilt, t
 import { PV_PAGES } from '../shared/repPage';
 import type { ImportRow } from '../shared/commands';
 import { fileNameOf, frouraName, newStem, safeName } from '../shared/fileNames';
-import { hkLvOn, isOutsAll, phaseBase, type AppState, type AuditEntry } from '../shared/domain';
+import { hkLvOn, isOutsAll, phaseBase, phaseList, phaseName, type AppState, type AuditEntry, type Phase } from '../shared/domain';
 import type { Sig, SigForm } from '../shared/sigs';
 import type { ImerReq } from '../shared/imer';
 import { ESSO_SERIES, currentEsso, essoName, freshState, parseEsso, restoredPath } from '../shared/esso';
@@ -1499,6 +1503,41 @@ else {
     // στο νήμα των Excel (offload.ts), όπως το tpl:model: ένα μεγάλο αρχείο δεν παγώνει το παράθυρο (έλεγχος 25/11)
     ipcMain.handle('list:model', async (_e, f: FormKind, file?: string, sheet?: string) => { try { const x = listFile(f, file), st = store.state, form = f === 'outs' ? 'outs' as const : 'froura' as const; return await off('listModel', [x, form, sheet], async () => (await listModelOf(x, st, form, sheet)).model, st); } catch (e) { return fail(e); } });
     ipcMain.handle('list:try', async (_e, f: FormKind, req: ListReq) => { try { const r = asListReq(req); const x = listFile(f, req?.file), st = store.state, d = today(), form = f === 'outs' ? 'outs' as const : 'froura' as const; return await off('listTry', [x, form, d, r], async () => { const m = await listModelOf(x, st, form, r.sheet); return listTry(m.sheets, m.buf, st, d, form, m.model.sheet, r); }, st); } catch (e) { return fail(e); } });
+    // «Χάρτης…» (Υπηρεσίες, shared/cellMapEdit.ts): η εικόνα του φύλλου με τις προτάσεις, η δοκιμή με μια μέρα και η αποθήκευση του χάρτη (εντολή setCellMap)
+    const mapFile = (f: FormKind, file?: string): string => {
+      if (f !== 'froura' && f !== 'frouraSpen') throw new Error('Ο χάρτης προτύπου αφορά προς το παρόν τα έντυπα υπηρεσιών');
+      const x = listFile(f, file);
+      if (/\.xls$/i.test(x)) throw new Error('Το ' + path.basename(x) + ' είναι παλιό .xls. Άνοιξέ το στο Excel, αποθήκευσέ το ως .xlsx και διάλεξέ το ξανά με το «Template…».');
+      return x;
+    };
+    // η φάση του χάρτη: τα έντυπα υπηρεσιών που βγαίνουν με αυτό το έντυπο (ΣΒΕΝ ή ΣΠΕΝ και τα δικά σου με την ίδια βάση)· πρώτα το ενεργό
+    const mapPhases = (f: FormKind) => { const st = store.state.settings; const b = f === 'frouraSpen' ? 'spen' : 'sven'; return phaseList(st).filter(x => x.base === b).map(x => ({ id: x.id, name: phaseName(st, x.id) })); };
+    const mapPhase = (f: FormKind, want?: string): Phase => { const l = mapPhases(f); const cur = store.state.settings.phase || 'sven'; const p = l.find(x => x.id === want) || l.find(x => x.id === cur) || l[0]; if (!p) throw new Error('Δεν υπάρχει έντυπο υπηρεσιών για αυτό το template'); return p.id; };
+    const asMapReq = (f: FormKind, r: MapTryReq | MapSaveReq) => ({ sheet: String(r?.sheet || ''), phase: mapPhase(f, r?.phase), slots: Array.isArray(r?.slots) ? r.slots : [], skip: Array.isArray(r?.skip) ? r.skip.filter(k => typeof k === 'string') : [] });
+    const sheetPic = (file: string, data: Buffer, sheet: string) => previewOf({ name: path.basename(file), data }, undefined, sheet);
+    ipcMain.handle('map:model', async (_e, f: FormKind, o?: { file?: string; sheet?: string; phase?: string }): Promise<MapScreen | Fail> => {
+      try {
+        const x = mapFile(f, o?.file), st = store.state, ph = mapPhase(f, o?.phase);
+        const m = await off('mapModel', [x, ph, o?.sheet], () => mapModelOf(x, st, ph, o?.sheet), st);
+        return { ...m.model, phases: mapPhases(f), pv: await sheetPic(x, m.buf, m.model.sheet) };
+      } catch (e) { return fail(e); }
+    });
+    ipcMain.handle('map:try', async (_e, f: FormKind, req: MapTryReq): Promise<MapTried | Fail> => {
+      try {
+        const x = mapFile(f, req?.file), st = store.state; const r: MapTryReq = { ...asMapReq(f, req), date: typeof req?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.date) ? req.date : today() };
+        const out = await off('mapTry', [x, r], async () => mapTry(await xlsxBuffer(x), st, r), st);
+        return { ok: true, written: out.written, refused: out.refused, warnings: out.warnings, pv: await sheetPic(x, out.data, r.sheet) };
+      } catch (e) { return fail(e); }
+    });
+    ipcMain.handle('map:save', async (_e, f: FormKind, req: MapSaveReq) => {
+      try {
+        const x = mapFile(f, req?.file); const r = asMapReq(f, req); const hash = tplHash(await xlsxBuffer(x));
+        const old = cellMapFor(store.state.settings, 'services', hash, r.phase);
+        const map = draftMap({ ...r, done: req?.done === true }, hash, { id: old?.id || crypto.randomUUID(), name: path.basename(x).replace(/\.xls[xm]?$/i, ''), done: req?.done === true });
+        const c = runCmd({ t: 'setCellMap', map, text: '«' + map.name + '» · ' + map.slots.length + ' κελιά' + (map.done ? '' : ' (δεν είναι έτοιμο)') });
+        return c.ok ? reply(c.text, false) : c;
+      } catch (e) { return fail(e); }
+    });
     ipcMain.handle('tpl:restore', async (_e, f: FormKind, req: TplReq) => {
       try {
         const file = tplFile(f, req?.file); const m = await modelOfFile(file, store.state, today(), req?.sheet);

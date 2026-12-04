@@ -7,6 +7,7 @@
 //   list  = το i-οστό άτομο μιας κατάστασης (st:NOS, st:APS… όπως οι λίστες του unitLists.ts): λίστα ατόμων κάτω από τις υπηρεσίες, ένα κελί ανά γραμμή
 // hash = sha1 του αρχείου για το οποίο φτιάχτηκε ο χάρτης: άλλο αρχείο (ή το ίδιο αλλαγμένο) δεν γεμίζει με αυτόν.
 // done = ο χρήστης απάντησε για όλα· χάρτης που δεν είναι έτοιμος δεν γράφει τίποτα.
+// skip = θέσεις υπηρεσίας που ο χρήστης είπε «δεν μπαίνει σε αυτό το έντυπο»: η εξαγωγή δεν προειδοποιεί για αυτές.
 import { fullName, hkOn, type AppState, type Person, type Phase, type Settings } from './domain';
 import { DOW_FULL, dmy, parseD, type ISODate } from './dates';
 import { asColRule, asRowRule, HkEngine, type ColRule, type RowRule } from './hkRules';
@@ -23,7 +24,7 @@ export type MapSlot = { ref: string; sheet?: string } & (
   | { t: 'seat'; k: string; part: SeatPart }
   | { t: 'text'; text: string }
   | { t: 'list'; state: string; i: number; part: SeatPart });
-export interface CellMap { id: string; kind: 'hkai' | 'services'; phase?: Phase; name: string; sheet: string; hash: string; done: boolean; slots: MapSlot[] }
+export interface CellMap { id: string; kind: 'hkai' | 'services'; phase?: Phase; name: string; sheet: string; hash: string; done: boolean; slots: MapSlot[]; skip?: string[] }
 
 const CELL_REF = /^[A-Z]{1,3}[1-9]\d{0,6}$/;
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -42,7 +43,7 @@ export function cellMapsOf(st: Pick<Settings, 'cellMaps'>): CellMap[] {
   for (const m of Array.isArray(st.cellMaps) ? st.cellMaps as unknown[] : []) {
     if (!isObj(m) || typeof m.id !== 'string' || (m.kind !== 'hkai' && m.kind !== 'services') || typeof m.sheet !== 'string' || typeof m.hash !== 'string' || !m.hash || !Array.isArray(m.slots)) continue;
     const slots = m.slots.map(asSlot); if (slots.some(x => !x)) continue;
-    out.push({ id: m.id, kind: m.kind, ...(typeof m.phase === 'string' ? { phase: m.phase } : {}), name: typeof m.name === 'string' ? m.name : '', sheet: m.sheet, hash: m.hash, done: m.done === true, slots: slots as MapSlot[] });
+    out.push({ id: m.id, kind: m.kind, ...(typeof m.phase === 'string' ? { phase: m.phase } : {}), name: typeof m.name === 'string' ? m.name : '', sheet: m.sheet, hash: m.hash, done: m.done === true, slots: slots as MapSlot[], ...(Array.isArray(m.skip) && m.skip.length ? { skip: m.skip.filter((k): k is string => typeof k === 'string') } : {}) });
   }
   return out;
 }
@@ -81,7 +82,7 @@ export function listsOver(s: AppState, d: ISODate, m: CellMap): { state: string;
 }
 // Θέσεις με άτομο τη μέρα αυτή που ο χάρτης δεν έχει κελί για το όνομά τους (keys: οι θέσεις της φάσης): η εξαγωγή το λέει, δεν το κρύβει
 export function seatsWithoutCell(s: AppState, d: ISODate, m: CellMap, keys: string[]): string[] {
-  const named = new Set<string>(); for (const x of m.slots) if (x.t === 'seat' && x.part !== 'rank') named.add(x.k);
+  const named = new Set<string>(m.skip || []); for (const x of m.slots) if (x.t === 'seat' && x.part !== 'rank') named.add(x.k);
   const pm = seatMap(s); const g = s.guards[d] || {};
   return keys.filter(k => g[k] != null && pm.has(g[k] as number) && !named.has(k));
 }

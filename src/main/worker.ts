@@ -13,6 +13,8 @@ import { xlLook } from '../shared/xlLook';
 import { forBuild, withBuilt } from '../shared/reports';
 import { modelOfFile, tryFill } from './tplAdapt';
 import { listModelOf, listTry } from './tplLists';
+import { mapModelOf, mapTry } from './cellMapModel';
+import { xlsxBuffer } from './tplAdapt';
 
 const nodeRequire: NodeRequire = require;
 let state: AppState;
@@ -38,6 +40,9 @@ const FNS: Record<string, (...a: any[]) => Promise<unknown>> = {
   // λίστες άλλης μονάδας (Αντιστοίχιση): όπως το tplModel/tplTry, ώστε ένα μεγάλο αρχείο να μην παγώνει το παράθυρο (έλεγχος 25/11)
   listModel: async (file, form, sheet) => (await listModelOf(file, state, form, sheet)).model,
   listTry: async (file, form, d, req) => { const m = await listModelOf(file, state, form, req?.sheet); return listTry(m.sheets, m.buf, state, d, form, m.model.sheet, req); },
+  // «Χάρτης…» (Υπηρεσίες): το αρχείο και οι προτάσεις, και η δοκιμή του πρόχειρου με μια μέρα
+  mapModel: (file, phase, sheet) => mapModelOf(file, state, phase, sheet),
+  mapTry: async (file, req) => mapTry(await xlsxBuffer(file), state, req),
   writeGroup: (jobs, today, opts) => writeGroup(jobs, state, today, opts),
   // ExcelJS (βαρύ): φορτώνεται μόνο αν χρειαστεί, όπως στο main
   dutyCheck: ym => (nodeRequire(path.join(__dirname, 'excel.js')) as typeof import('./excel')).dutyCheck(state, ym)

@@ -1913,6 +1913,24 @@ thead .mg-tail--n{font-size:11px}
 .tm__list{list-style:none;margin:0;padding:0;max-height:max(240px,calc(100vh - 470px));overflow:auto}
 .tm__list li button{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:4px 12px;border:0;border-bottom:1px solid var(--border);background:none;text-align:left;cursor:pointer;font:inherit;color:inherit}
 .tm__list li button:hover{background:var(--muted)}
+/* «Χάρτης…» (screens/cellMap.ts): αριστερά η εικόνα του φύλλου, δεξιά τι μπαίνει στα επιλεγμένα κελιά */
+.cmap__cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(290px,1fr);gap:12px;align-items:start}
+.cmap__left,.cmap__panel{min-width:0;display:flex;flex-direction:column;gap:8px}
+.cmap__bar{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.cmap__bar .ui-input{width:auto}
+.cmap__paper{max-height:max(280px,calc(100vh - 384px));min-height:200px;padding:6px}
+.cmap__legend{margin:0;font-size:12px;color:var(--muted-fg);display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.cmap__sw{display:inline-block;width:14px;height:14px;border:1px solid var(--border);border-radius:3px;background:#fff;margin-left:8px}
+.cmap__panel{max-height:max(320px,calc(100vh - 330px));overflow:auto;padding-right:2px}
+.cmap__h{margin:0;font-size:14px;font-weight:700}
+.cmap__q{margin:4px 0 0;font-weight:600}
+.cmap__now,.cmap__miss{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.cmap__miss li{display:flex;flex-direction:column;gap:4px;padding:6px 8px;border:1px solid var(--border);border-radius:6px}
+.cmap__acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cmap__form{display:flex;flex-direction:column;gap:8px}
+.cmap__seats{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto}
+.cmap__seat{display:grid;grid-template-columns:52px minmax(0,1fr);gap:6px;align-items:center;font-size:13px;font-weight:600}
+@media (max-width:860px){.cmap__cols{grid-template-columns:minmax(0,1fr)}}
 .tm__list li.is-sel button{background:var(--info-bg)}
 .tm__list-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tm__list-to{font-size:12px;color:var(--muted-fg);max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
