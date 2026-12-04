@@ -1509,7 +1509,9 @@ function swapTwo(s: AppState, date: ISODate, g: Record<string, number>, mine: Se
   };
   const me = fair.get(pid)!;
   // το σύνολο μετρά εδώ (όχι η σειρά της καθημερινής, που κοιτά πρώτα πότε έκανε την τελευταία): ίδιο σύνολο, η σειρά δικαιοσύνης
-  const ys = people.filter(p => p.id !== pid && !fixed.has(p.id) && fair.has(p.id) && fair.get(p.id)!.total < me.total).sort((p, q) => fair.get(p.id)!.total - fair.get(q.id)!.total || cmp(fair.get(p.id)!, fair.get(q.id)!));
+  // ΣΚ/αργία: ο y δεν έχει περισσότερες αργίες από τον pid (αλλιώς η διαφορά στις αργίες μεγαλώνει)
+  const hd = isHol(s.settings, date);
+  const ys = people.filter(p => p.id !== pid && !fixed.has(p.id) && fair.has(p.id) && fair.get(p.id)!.total < me.total && (!hd || fair.get(p.id)!.hol <= me.hol)).sort((p, q) => fair.get(p.id)!.total - fair.get(q.id)!.total || cmp(fair.get(p.id)!, fair.get(q.id)!));
   for (const y of ys) {
     const as = seats(y.id); if (as.length !== 1) continue;
     const a = as[0]; const A = postBy(s, a); if (!A || A.stay || !mine.has(a) || a === b) continue;
