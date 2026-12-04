@@ -7,6 +7,7 @@ import { NOHEAD_MARK, Workbook, colName, colNum, sheetSafe, toSerial, type Sheet
 import { TemplateError, unitWords } from './exports';
 import { signReport } from './shared/forms/reportHead';
 import type { LayoutSheet } from '../shared/layout';
+import { preparedRows } from './reportRows';
 import { SIG_TAG } from './sigs';
 import { renderBook, type PrintOpts } from './print';
 import { renderReportPage } from './features/print/formPreview';
@@ -149,31 +150,6 @@ function headersOf(ws: Sheet, rows: XlValue[][], head: number, data: number, kin
       if (h.f === 'rank') h.f = 'rank1';
     });
   return out;
-}
-// Πόσες έτοιμες κενές γραμμές έχει το πρότυπο κάτω από τις επικεφαλίδες (τουλάχιστον 1: η γραμμή-πρότυπο). Έτοιμη
-// γραμμή μπορεί να έχει ήδη τον αύξοντα αριθμό της στη στήλη Α/Α (aa: 2, 3, 4…, όπως τα αριθμούν πολλοί στο Excel)
-function preparedRows(ws: Sheet, data: number, cols: number[], aa?: number): number {
-  if (!cols.length) return 1;
-  const s0 = ws.style(colName(cols[0]) + data);
-  let k = 1;
-  for (let r = data + 1; r < data + 500; r++) {
-    const ref0 = colName(cols[0]) + r;
-    if (!ws.raw(ref0) && ws.style(ref0) == null) break; // η γραμμή δεν υπάρχει
-    // γραμμή-δείγμα του προτύπου (με αριθμό Α/Α στη σειρά και ό,τι άλλο): μετρά ως έτοιμη γραμμή, και αδειάζει αν δεν χρειαστεί (fillSheet)
-    const seq = aa != null && Number(String(ws.get(colName(aa) + r) ?? '').trim()) === k + 1;
-    if (!seq && ws.style(ref0) !== s0) break;
-    if (
-      !seq &&
-      cols.some((c) => {
-        const x = ws.raw(colName(c) + r);
-        if (!x || x.inner.includes('<f') || !/<v>|<is>/.test(x.inner)) return false;
-        return !(c === aa && Number((ws.get(colName(c) + r) || '').trim()) === k + 1);
-      })
-    )
-      break;
-    k++;
-  }
-  return k;
 }
 const tagsOf = (rows: XlValue[][], skipRow: number): RepCell[] => {
   const out: RepCell[] = [];

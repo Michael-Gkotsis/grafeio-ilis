@@ -8,7 +8,7 @@
   "oversizeFiles": {
     "src/core/reports/metrics.ts": 405,
     "src/main/excel.ts": 611,
-    "src/main/reports.ts": 1507,
+    "src/main/reports.ts": 1483,
     "src/main/shared/db/store.ts": 412,
     "src/main/shared/excel/xlsx/sheet.ts": 692,
     "src/main/shared/excel/xlsx/workbook.ts": 1330,
