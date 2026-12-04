@@ -197,7 +197,7 @@ function placeFixed(
     put(x.k, f);
     if (r) warn.push(who + ': μπήκε παρά τον κανόνα (' + r + ')');
     const over = fixedOverLimit(s, date, f, idx); // he goes in every day; the action says he passed the limit
-    if (over) warn.push(who + ': μπήκε πάνω από το όριο υπηρεσιών (' + (over.n + 1) + '/' + over.max + ')');
+    if (over) warn.push(who + ': μπήκε πάνω από το όριο υπηρεσιών (' + (over.n + 1) + ' από ' + over.max + ')');
   }
   return warn;
 }

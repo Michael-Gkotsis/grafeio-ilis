@@ -14,6 +14,8 @@ import { RkName } from '../../../entities/person';
 import { cx } from '../../../shared/lib/cx';
 import { Badge } from '../../../shared/ui';
 import { ekeBadge } from '../../../../shared/mode';
+import { notYet } from '../../../../core/people/leaving';
+import { dm } from '../../../../core/lib/dates';
 import { cardLine, longTip, stTxt } from '../model/view';
 
 /** Props of {@link PersonRow}. */
@@ -95,6 +97,12 @@ export const PersonRow = memo(function PersonRow({
         <b>{p.last}</b>
         {nm && <NoteDot m={nm} />}
         {eke && <> <Badge tone={eke.now ? 'info' : undefined}>{eke.text}</Badge></>}
+        {p.active && day && notYet(p, day) && (
+          <>
+            {' '}
+            <Badge tone="warn">Έρχεται {dm(p.inOn as string)}</Badge>
+          </>
+        )}
       </span>
       <span data-tip={p.first}>{p.first}</span>
       {!narrow && <span>{p.father}</span>}
@@ -146,6 +154,7 @@ export const PersonCard = memo(function PersonCard({ p, style, st, lists, onOpen
       </div>
       {st && <Badge tone={TYPES[st.type as TypeKey].tone}>{stTxt(st, lists)}</Badge>}
       {eke && <Badge tone={eke.now ? 'info' : undefined}>{eke.text}</Badge>}
+      {p.active && day && notYet(p, day) && <Badge tone="warn">Έρχεται {dm(p.inOn as string)}</Badge>}
     </div>
   );
 });

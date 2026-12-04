@@ -5,6 +5,7 @@
 //   markup, text nodes, keys and hook order.
 // Covering test: test/screens-main.test.ts, test/layout-fit.test.ts, test/ux-names.test.ts, test/notes.test.ts,
 //   test/people-page-view.test.ts.
+import { strengthOn } from '../../../../core/duty/indexes';
 import { useNav, useStore } from '../../../shared/model';
 import { Tabs } from '../../../shared/ui';
 import { pickTab, shownTabs } from '../../../shared/lib/shown';
@@ -14,7 +15,7 @@ import { PeopleList } from './PeopleList';
 
 /** The «Δυναμολόγιο» page. */
 export function PeopleScreen() {
-  const { state } = useStore();
+  const { state, today } = useStore();
   const nav = useNav();
   // a hidden tab (Ρυθμίσεις › Οθόνες και καρτέλες) opens the first shown one
   const tab = pickTab(
@@ -29,7 +30,7 @@ export function PeopleScreen() {
           value={tab}
           onChange={(v: string) => nav.set({ ptab: v === 'imer' || v === 'cal' ? v : undefined })}
           items={shownTabs(state.settings, 'people', [
-            { value: 'list', label: 'Λίστα (' + state.people.filter((p) => p.active).length + ')' },
+            { value: 'list', label: 'Λίστα (' + strengthOn(state, today).length + ')' },
             { value: 'imer', label: 'Ημερολόγιο κωλυομένων' },
             { value: 'cal', label: 'Ημερολόγιο μήνα' },
           ])}

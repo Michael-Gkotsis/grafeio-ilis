@@ -21,7 +21,7 @@ import { ADIK_APS_TYPES, TYPES, adikGroupOf, type Status } from '../model/status
 import type { AppState } from '../model/state';
 import type { Person } from '../model/person';
 import { mins } from '../statuses/hours';
-import { activePeople } from '../duty/indexes';
+import { strengthOn } from '../duty/indexes';
 import { postOf } from '../duty/posts';
 import { statusesFrom } from '../duty/statuses';
 import { statusesAt } from '../duty/presence';
@@ -103,7 +103,7 @@ export function dayBook(s: AppState, d: ISODate): DayRow[] {
     T = mins(dayTimes(s, d).out),
     rows: DayRow[] = [];
   const dmap = hasSvcAway(s.settings) ? dutyColsOn(s, d) : null;
-  for (const p of activePeople(s)) {
+  for (const p of strengthOn(s, d)) {
     const now = awayOn(s, p.id, d),
       outs = now.filter(isOut),
       lv = now.filter((x) => !isOut(x));

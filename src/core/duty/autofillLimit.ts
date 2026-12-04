@@ -98,7 +98,7 @@ export function fillOverLimit(
   });
   if (!put.length) return { n: 0, hol: 0, warn: [] };
   const pm = personMap(s.people);
-  const who = put.map((pid) => shortName(pm.get(pid)!) + ' ' + (over.get(pid)!.n + 1) + '/' + over.get(pid)!.max);
+  const who = put.map((pid) => shortName(pm.get(pid)!) + ' ' + (over.get(pid)!.n + 1) + ' από ' + over.get(pid)!.max);
   const text =
     (put.length === 1 ? 'μπήκε 1' : 'μπήκαν ' + put.length) + ' πάνω από το όριο υπηρεσιών (' + who.join(', ') + ')';
   return { n: put.length, hol, warn: [dm(date) + ': ' + text] };

@@ -6,11 +6,13 @@
 //   the ones of the cadre card, so the ΗΚΑΙ and ΣΤΕΛΕΧΗ.xlsx see them as always.
 // Covering test: test/cadre-leave-screens.test.ts.
 import { useState } from 'react';
+import { cadreDutiesIn, type CadreDutyIn } from '../../../../core/cadre/dutyIn';
+import { findFill } from '../../../features/cadre-edit';
 import { cadreClash, cadreStatusOf } from '../../../../shared/cadre';
 import { daysTxt, leaveOverdraft } from '../../../../shared/cadreBalance';
 import { monthLabel, planCode, rangeTxt } from '../../../../shared/cadrePlan';
 import { rankTxt } from '../../../../shared/ranks';
-import { useStore } from '../../../shared/model';
+import { useNav, useStore } from '../../../shared/model';
 import { useToast, warnN, type ToastIn } from '../../../shared/ui';
 import { apalAfter, type PlanOp, type PlanPick } from './planOps';
 import { inText } from '../../../../core/lib/text';
@@ -19,6 +21,14 @@ import { inText } from '../../../../core/lib/text';
 export interface PlanAsk {
   pick: PlanPick;
   kind: string;
+}
+
+/** The question state: the range, the op and the duties he would keep inside it («Βγάλ' τον από αυτές»). */
+export interface PlanFreeAsk {
+  pick: PlanPick;
+  op: PlanOp;
+  replace: boolean;
+  list: CadreDutyIn[];
 }
 
 /** The toast of a written status: who, what, when, and the ⚠ lines that did not stop it. */
@@ -45,22 +55,25 @@ function stateToast(
 export function usePlanWrite(ym: string, filter: string) {
   const { state, today, run, undoMark } = useStore();
   const toast = useToast();
+  const nav = useNav();
   const lists = state.settings.lists;
   const [xl, setXl] = useState<'' | 'xl' | 'print'>('');
   const [ask, setAsk] = useState<PlanAsk | null>(null);
+  const [freeAsk, setFreeAsk] = useState<PlanFreeAsk | null>(null);
   // a status (an ordinary CadreAbs, `replace` when it falls on another one), «Δεν θέλει υπηρεσία», or a clear of the range
-  const write = async (p: PlanPick, op: PlanOp, replace = false) => {
+  const write = async (p: PlanPick, op: PlanOp, replace = false, free?: CadreDutyIn[]) => {
     const who = rankTxt(p.c) + ' ' + p.c.last;
     const when = rangeTxt(p);
     if (op.t === 'state') {
       const over = leaveOverdraft(state, p.c.id, { kind: op.kind, from: p.from, to: p.to });
       const apal = planCode(op.kind, state.settings).fam === 'apal' ? apalAfter(state, p.c, p.from, p.to, today) : null;
-      if (
-        !(await run({ t: 'addCadreAbs', abs: { cid: p.c.id, kind: op.kind, from: p.from, to: p.to }, replace }, false))
-      )
-        return;
+      const abs = { cid: p.c.id, kind: op.kind, from: p.from, to: p.to };
+      if (!(await run({ t: 'addCadreAbs', abs, replace, ...(free ? { free: true } : {}) }, false))) return;
       const st = cadreStatusOf({ id: '', cid: p.c.id, kind: op.kind, from: p.from, to: p.to }, lists);
-      toast({ ...stateToast(p, inText(st.label), over, apal), actions: [undoMark()] });
+      toast({
+        ...stateToast(p, inText(st.label), over, apal),
+        actions: [...(free?.length ? [findFill(free[0], nav)] : []), undoMark()],
+      });
     } else if (op.t === 'noduty') {
       if (await run({ t: 'setCadreNoDuty', cid: p.c.id, from: p.from, to: p.to }, false))
         toast({ text: who + ': δεν θέλει υπηρεσία ' + when, actions: [undoMark()] });
@@ -68,11 +81,17 @@ export function usePlanWrite(ym: string, filter: string) {
       toast({ text: who + ': σβήστηκαν οι καταστάσεις ' + when, actions: [undoMark()] });
     }
   };
+  // the duties of the member inside the range (from today on): asks whether they come out, otherwise writes at once
+  const proceed = (p: PlanPick, op: PlanOp, replace: boolean) => {
+    const list = op.t === 'state' ? cadreDutiesIn(state, p.c.id, op.kind, p.from, p.to, today) : [];
+    if (list.length) setFreeAsk({ pick: p, op, replace, list });
+    else write(p, op, replace);
+  };
   const choose = (p: PlanPick, op: PlanOp, close: () => void) => {
     close();
     if (op.t === 'state' && cadreClash(state, { cid: p.c.id, from: p.from, to: p.to }).length)
       setAsk({ pick: p, kind: op.kind });
-    else write(p, op);
+    else proceed(p, op, false);
   };
   const exportXl = async (print: boolean) => {
     setXl(print ? 'print' : 'xl');
@@ -89,5 +108,5 @@ export function usePlanWrite(ym: string, filter: string) {
       setXl('');
     }
   };
-  return { xl, ask, setAsk, write, choose, exportXl };
+  return { xl, ask, setAsk, freeAsk, setFreeAsk, write, proceed, choose, exportXl };
 }

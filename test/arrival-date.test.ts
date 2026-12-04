@@ -5,8 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { apply, type Command } from '../src/shared/commands';
 import type { AppState } from '../src/shared/domain';
 import { addDays } from '../src/shared/dates';
-import { fillDay, guardUnavailable, ruleBlock } from '../src/shared/rules';
-import { leavingBlock } from '../src/shared/mode';
+import { fillDay, guardUnavailable, hkaiCounts, ruleBlock, strengthOf, strengthOn } from '../src/shared/rules';
+import { leavingBlock, notYet } from '../src/shared/mode';
+import { strengthView } from '../src/core/outs/strengthView';
+import { rosterSheets } from '../src/core/people/rosterLists';
 import { fakeState } from './fixtures';
 
 const TODAY = '2026-12-01', ARR = '2026-12-15';
@@ -51,5 +53,29 @@ describe('ημερομηνία εισαγωγής στο μέλλον', () => {
     let s = arriving(true);
     s = { ...s, people: s.people.map(p => (p.id === PID ? { ...p, moves: [{ id: 'm1', dir: 'out' as const, why: 'ΑΠΟΣΠΑΣΗ', on: '2026-11-01', done: true }] } : p)) };
     expect(leavingBlock(s, '2026-10-20', PID)).toBeNull();
+  });
+});
+
+// Count of one day (Michael 4/12, Q4): a soldier who arrives later is left out of the numbers and lists of the days before his arrival.
+describe('δύναμη μίας μέρας με ημερομηνία εισαγωγής στο μέλλον', () => {
+  const D1 = '2026-12-04', D2 = '2026-12-10';
+  const mk = (unit: boolean) => run(arriving(unit), { t: 'setPersonMove', pid: PID, field: 'inOn', date: D2 });
+  for (const unit of [true, false]) {
+    it((unit ? 'μονάδα' : 'κέντρο') + ': ΗΚΑΙ, Δύναμη και Δυναμολόγιο χωρίς αυτόν πριν τη μέρα, με αυτόν από τη μέρα', () => {
+      const s = mk(unit);
+      const n = s.people.filter(p => p.active).length;
+      expect(hkaiCounts(s, D1).soldiers).toBe(n - 1); expect(hkaiCounts(s, D2).soldiers).toBe(n);
+      expect(strengthOn(s, D1).some(p => p.id === PID)).toBe(false); expect(strengthOn(s, D2).some(p => p.id === PID)).toBe(true);
+      expect(strengthOf(s, D1).total).toBe(n - 1); expect(strengthOf(s, D2).total).toBe(n);
+      expect(strengthView(s, D1, 0).total).toBe(n - 1);
+      const rows = (d: string) => rosterSheets(s, d)[0].rows.length;
+      expect(rows(D1)).toBe(n - 1); expect(rows(D2)).toBe(n);
+    });
+  }
+  it('όποιος γύρισε από κίνηση δεν επηρεάζεται', () => {
+    let s = run(fakeState(12), { t: 'setSettings', settings: { mode: 'unit' }, text: 'μονάδα' });
+    s = { ...s, people: s.people.map(p => (p.id === PID ? { ...p, inOn: D2, moves: [{ id: 'm1', dir: 'out', why: 'ΜΕΤΑΘΕΣΗ', on: '2026-11-01', done: true }, { id: 'm2', dir: 'in', why: 'ΕΠΙΣΤΡΟΦΗ', on: D2, of: 'm1', done: true }] } : p)) };
+    expect(notYet(s.people.find(p => p.id === PID)!, D1)).toBe(false);
+    expect(strengthOn(s, D1).some(p => p.id === PID)).toBe(true);
   });
 });

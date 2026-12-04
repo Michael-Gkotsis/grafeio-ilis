@@ -12,7 +12,7 @@ import type { ISODate } from '../lib/dates';
 import { ADIK_IN, TYPES, coversDay, type Status } from '../model/status';
 import type { AppState } from '../model/state';
 import type { Person } from '../model/person';
-import { activePeople } from '../duty/indexes';
+import { strengthOn } from '../duty/indexes';
 import { outMinOn } from '../duty/presence';
 import { postOf } from '../duty/posts';
 import { statusesFrom } from '../duty/statuses';
@@ -81,7 +81,7 @@ export function outsAndStay(
 ): { outs: { p: Person; st: Status }[]; stay: { p: Person; note: string }[] } {
   const outs: { p: Person; st: Status }[] = [];
   const stay: { p: Person; note: string }[] = [];
-  for (const p of activePeople(s)) {
+  for (const p of strengthOn(s, d)) {
     // came back by the out time: counts as if he was inside (out or stayer)
     const ss = statusesFrom(live(s), p.id, d, outMinOn(s, d));
     const o = ss.find((x) => TYPES[x.type].cat === 'out');

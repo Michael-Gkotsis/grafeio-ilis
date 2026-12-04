@@ -8,7 +8,7 @@
 // Covering tests: test/hkai.test.ts, test/hkai-auto.test.ts, test/golden-outputs.test.ts.
 import type { ISODate } from '../lib/dates';
 import { upper } from '../lib/text';
-import { activePeople, cadreAbsOn, hkColOk, hkRankOf, rosterCol } from './indexes';
+import { strengthOn, cadreAbsOn, hkColOk, hkRankOf, rosterCol } from './indexes';
 import { type DutyCol, dutyColsOn, soldierCol } from './kolyomenoi';
 import { hkMin, notLeftYet, statusesFrom } from './statuses';
 import type { Cadre } from '../model/cadreRecord';
@@ -121,7 +121,7 @@ export function hkaiClassify(s: AppState, date: ISODate): HkClass {
   const at = hkMin(s.rules);
   const noCol: { p: Person; kind: string }[] = [];
   const nc: Status[] = [];
-  for (const p of activePeople(s)) {
+  for (const p of strengthOn(s, date)) {
     const row = hkRankOf(p.rank, s.settings.lists, p.origin);
     // returned by the ΗΚΑΙ time: present (Michael, 18/10); leaves after it: present until he leaves (Michael, 1/11)
     nc.length = 0;

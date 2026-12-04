@@ -11,7 +11,7 @@
 // Covering tests: test/returns.test.ts, test/return-hours.test.ts, test/return-one-source.test.ts,
 //   test/leave-end.test.ts.
 import { addDays, type ISODate } from '../lib/dates';
-import { activePeople } from '../duty/indexes';
+import { strengthOn } from '../duty/indexes';
 import { postOf } from '../duty/posts';
 import { hkMin, statusesOn } from '../duty/statuses';
 import type { Person } from '../model/person';
@@ -343,7 +343,7 @@ export function leaveBack(s: AppState, pid: number, d: ISODate): Ret {
 /** «Ποιοι γυρίζουν και πότε»: everybody who is away on day `d`, with when and why each returns (Εξοδούχοι, Σήμερα). */
 export function returnsOn(s: AppState, d: ISODate): Back[] {
   const out: Back[] = [];
-  for (const p of activePeople(s)) {
+  for (const p of strengthOn(s, d)) {
     const now = awayOn(s, p.id, d);
     if (!now.length) continue;
     out.push({ p, st: now.find((y) => !hasOut(y)) || now[0], r: returnOf(s, p.id, d) || leaveBack(s, p.id, d) });

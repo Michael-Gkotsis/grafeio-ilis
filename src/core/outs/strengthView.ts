@@ -21,7 +21,7 @@ import type { AppState } from '../model/state';
 import type { Person } from '../model/person';
 import { dm, type ISODate } from '../lib/dates';
 import { hasTimes, isPreDay, lvStart, preOf } from '../statuses/hours';
-import { activePeople } from '../duty/indexes';
+import { strengthOn } from '../duty/indexes';
 import { dutyColsOn, hasSvcAway, kolView, svcAwayOf, type KolRow } from '../duty/kolyomenoi';
 import { statusesAt } from '../duty/presence';
 import { leaveBack, outHeldBy, returnOf, type Ret } from './returns';
@@ -191,7 +191,7 @@ export function strengthView(s: AppState, date: ISODate, at: number): StrengthVi
   const svcRows: SvRow[] = [];
   const dmap = dutyColsOn(s, date);
   const awaySvc = hasSvcAway(s.settings);
-  for (const p of activePeople(s)) {
+  for (const p of strengthOn(s, date)) {
     total++;
     const ss = statusesAt(s, p.id, date, at),
       a = ss.find((x) => isAway(x, s.settings.lists));

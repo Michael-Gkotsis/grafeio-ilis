@@ -1,0 +1,34 @@
+// «Κίνηση δύναμης…»: the seats a move out empties (Michael 4/12, Q3). Fake names only.
+import { describe, expect, it } from 'vitest';
+import { apply, type Command } from '../src/core/commands';
+import { moveSeats } from '../src/core/people/moveSeats';
+import type { AppState } from '../src/core/model/state';
+import { fakeState } from './fixtures';
+
+const T = '2026-12-04';
+let n = 0;
+const run = (s: AppState, c: Command) => apply(s, c, { today: T, newId: () => 'm' + ++n }).state;
+const mk = (): AppState => {
+  const s = run(fakeState(4), { t: 'setSettings', settings: { mode: 'unit' }, text: 'μονάδα' });
+  s.guards = { '2026-12-02': { a: 1 }, '2026-12-05': { a: 1, b: 2 }, '2026-12-20': { b: 1 } };
+  return s;
+};
+
+describe('moveSeats', () => {
+  it('σημερινή φυγή: όλες οι θέσεις του από σήμερα, όχι οι περασμένες ή των άλλων', () => {
+    const s = mk();
+    const l = moveSeats(s, { t: 'addMove', pid: 1, dir: 'out', why: 'Μετάθεση', on: T }, T);
+    expect(l.map((x) => x.date + x.k)).toEqual(['2026-12-05a', '2026-12-20b']);
+  });
+  it('μελλοντική φυγή: οι θέσεις από την ημέρα της', () => {
+    const l = moveSeats(mk(), { t: 'addMove', pid: 1, dir: 'out', why: 'Μετάθεση', on: '2026-12-10' }, T);
+    expect(l.map((x) => x.date)).toEqual(['2026-12-20']);
+  });
+  it('επιστροφή ή λάθος κίνηση: τίποτα· το state δεν αλλάζει', () => {
+    const s = mk();
+    const g = JSON.stringify(s.guards);
+    expect(moveSeats(s, { t: 'addMove', pid: 1, dir: 'in', on: T }, T)).toEqual([]);
+    expect(moveSeats(s, { t: 'addMove', pid: 1, dir: 'out', why: '', on: T }, T)).toEqual([]);
+    expect(JSON.stringify(s.guards)).toBe(g);
+  });
+});

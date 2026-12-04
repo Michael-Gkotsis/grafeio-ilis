@@ -3,3 +3,4 @@
 export { CadreDialog } from './ui/CadreDialog';
 export { StatusDialog } from './ui/StatusDialog';
 export { DutyPersonDialog, DOW_FULL, type DutyPersonDialogProps } from './ui/DutyPersonDialog';
+export { FreeDialog, findFill, type FreeDialogProps } from './ui/FreeDialog';

@@ -59,7 +59,7 @@ export type Command =
   | { t: 'deletePerson'; pid: number } // «Διαγραφή…» of a soldier (core/people/personDelete.ts): not «Εκτός δύναμης»
   | { t: 'orderCadre'; ids: string[] } // the order of the cadre, all ids in the new order
   // id: change · replace: cuts those that fall on the same days
-  | { t: 'addCadreAbs'; abs: Omit<CadreAbs, 'id'> & { id?: string }; replace?: boolean }
+  | { t: 'addCadreAbs'; abs: Omit<CadreAbs, 'id'> & { id?: string }; replace?: boolean; free?: boolean }
   | { t: 'deleteCadreAbs'; id: string }
   // Cadre leave (core/cadre/balance.ts): extra days, balance from last year, opening exemptions; id: change
   | { t: 'saveCadreGrant'; grant: Omit<CadreGrant, 'id'> & { id?: string } }
