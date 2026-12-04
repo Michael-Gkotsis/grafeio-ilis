@@ -67,10 +67,11 @@ function restBlock(s: AppState, date: ISODate, pid: number, k: string | null | u
   for (let i = 1; i <= r.restDays; i++)
     for (const d of [addDays(date, -i), addDays(date, i)])
       if (ds.has(d) && !stayLink(s, k, date, d, pid)) return 'Υπηρεσία ' + dm(d) + ' (ανάπαυση)';
-  // from 2 days: a Friday holiday and a Sunday are two holidays in a row (1 day is already rest)
+  // from 2 days: a Friday holiday and a Sunday are two holidays in a row (1 day is already rest); with rest «Καμία»
+  // the next day too, so no Saturday and Sunday of the same weekend (fairness audit 4/12: else the holidays drift apart)
   // «Ίδια άτομα»: the team of the period keeps the seat on a holiday inside the period too (main #437)
   if (r.noConsecHol && isHol(s.settings, date) && !stayKeeps(s, k, date, pid))
-    for (let i = 2; i <= 9; i++)
+    for (let i = r.restDays > 0 ? 2 : 1; i <= 9; i++)
       for (const d of [addDays(date, -i), addDays(date, i)])
         if (ds.has(d) && isHol(s.settings, d) && !stayLink(s, k, date, d, pid))
           return 'Έκανε αργία ' + holName(s.settings, d) + ' ' + dm(d);
