@@ -23,6 +23,12 @@ textarea {
   color: inherit;
 }
 
+/* why: a bare checkbox or radio (no .ui-check) was drawn in the browser's blue when ticked; the brand colour everywhere */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--primary);
+}
+
 :focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;

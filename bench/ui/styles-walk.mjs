@@ -56,7 +56,8 @@ const withRow = (S, label) => S.dialog(label, () => firstRow(S), { sheet: true, 
 
 // ---------------------------------------------------------------------------------------------- screens
 
-const people = screen('Δυναμολόγιο', async S => {
+// the menu entry «Δυναμολόγιο» is called «Στρατιώτες» since main #369: the old name opened nothing, so the group was never walked
+const people = screen('Στρατιώτες', async S => {
   await segments(S);
   await withRow(S, 'person sheet');
   await tabs(S, '.ui-sheet', 'sheet tab', false);
