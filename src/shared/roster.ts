@@ -83,6 +83,8 @@ export function isPersonRow(last: string, first: string, father: string): boolea
   return /^[Α-ΩA-Z][Α-ΩA-Z\s'΄\-./]*$/.test(L) && /^[Α-ΩA-Z][Α-ΩA-Z\s'΄\-./]*$/.test(F);
 }
 
+// ΑΣΜ και τηλέφωνο χωρίς κενά· αριθμός που το Excel έχει γράψει ως κείμενο με «.0» («22100180420.0») γίνεται ακέραιος (πλήρης έλεγχος 4/12)
+export const intText = (v: string): string => v.replace(/\s/g, '').replace(/^(\d+)\.0+$/, '$1');
 type Rec = { rank: string; origin: string | null; spec: string; last: string; first: string; father: string; asm: string; phone: string; room: number | null; si: string; remarks: string; post: string; dn: boolean | null; essosCol: string; inOn: ISODate | ''; subCol: string } & { [K in PKey]: string | null }
 function records(sheet: RawSheet, skipped: string[] = []): Rec[] {
   const h = headerOf(sheet); if (!h) return [];
@@ -98,7 +100,7 @@ function records(sheet: RawSheet, skipped: string[] = []): Rec[] {
     out.push({
       // βαθμός, Ο/Σ και Σ.Ι. με λατινικά που μοιάζουν (I4, AOΠΛΟ) γράφονται ελληνικά· τα ονόματα μένουν όπως ήταν για να ταιριάζουν με τα υπάρχοντα
       rank: normGreek(get(row, 'rank')), origin: h.cols.origin == null ? null : normGreek(get(row, 'origin')), spec: normGreek(get(row, 'spec')), last: norm(last), first: norm(first), father: norm(get(row, 'father')),
-      asm: get(row, 'asm').replace(/\s/g, ''), phone: get(row, 'phone').replace(/\s/g, ''),
+      asm: intText(get(row, 'asm')), phone: intText(get(row, 'phone')),
       room: Number.isFinite(roomN) && roomN > 0 ? roomN : null, si: normGreek(get(row, 'si')), remarks: get(row, 'remarks'), post: norm(get(row, 'post')),
       dn: h.cols.dn == null ? null : isDnYes(get(row, 'dn')),
       essosCol: h.cols.essos == null ? '' : (parseEsso(get(row, 'essos')) ? essoPersonTxt(parseEsso(get(row, 'essos'))!) : ''), inOn: h.cols.inOn == null ? '' : dateOf(row[h.cols.inOn]), subCol: h.cols.sub == null ? '' : norm(get(row, 'sub')),
