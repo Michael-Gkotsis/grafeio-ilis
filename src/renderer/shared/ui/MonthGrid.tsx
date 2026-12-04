@@ -13,6 +13,7 @@ import {
   useState,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { cx } from '../lib/cx';
 
@@ -162,6 +163,44 @@ interface MenuAt {
   up: boolean;
 }
 
+/**
+ * A press outside the menu and the grid body, or Esc, closes the menu. The open list of a Select inside the menu
+ * (e.g. «Άλλη κατάσταση…») is drawn at the end of the page, outside the menu: a press on it does not close the menu,
+ * and Esc closes the list first.
+ */
+function useMenuDismiss(
+  open: boolean,
+  close: () => void,
+  boxRef: RefObject<HTMLDivElement>,
+  menuRef: RefObject<HTMLDivElement>,
+): void {
+  useEffect(() => {
+    if (!open) return;
+    const press = (e: MouseEvent) => {
+      const t = e.target as Element;
+      if (
+        menuRef.current?.contains(t) ||
+        boxRef.current?.querySelector('tbody')?.contains(t) ||
+        t.closest?.('.ui-dd__pop')
+      )
+        return;
+      close();
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('.ui-dd__pop')) {
+        e.stopPropagation();
+        close();
+      }
+    };
+    document.addEventListener('mousedown', press);
+    document.addEventListener('keydown', key, true);
+    return () => {
+      document.removeEventListener('mousedown', press);
+      document.removeEventListener('keydown', key, true);
+    };
+  }, [open, close, boxRef, menuRef]);
+}
+
 /** The pick state: the drag, the picked range and the menu place. `a` is the day where the drag started. */
 function useMonthPick(onPick?: (row: string, i: number) => void) {
   const [sel, setSel] = useState<(GridSel & { a: number }) | null>(null);
@@ -218,27 +257,7 @@ function useMonthPick(onPick?: (row: string, i: number) => void) {
     document.addEventListener('mouseup', up);
     return () => document.removeEventListener('mouseup', up);
   }, []);
-  // a press outside the menu and the grid body, or Esc, closes
-  useEffect(() => {
-    if (!sel) return;
-    const press = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (menuRef.current?.contains(t) || boxRef.current?.querySelector('tbody')?.contains(t)) return;
-      close();
-    };
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        close();
-      }
-    };
-    document.addEventListener('mousedown', press);
-    document.addEventListener('keydown', key, true);
-    return () => {
-      document.removeEventListener('mousedown', press);
-      document.removeEventListener('keydown', key, true);
-    };
-  }, [!!sel, close]);
+  useMenuDismiss(!!sel, close, boxRef, menuRef);
   return { sel, at, boxRef, menuRef, down, over, close };
 }
 
