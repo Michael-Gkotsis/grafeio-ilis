@@ -64,7 +64,7 @@ export function useGuardActions(b: GuardBase, s: GuardState) {
       if (other && g[k]) {
         const chk = swapCheck(state, date, k, other.k);
         if (chk.hard) {
-          toast({ text: 'Δεν γίνεται ανταλλαγή: ' + chk.hard });
+          toast({ tone: 'bad', title: 'Δεν γίνεται ανταλλαγή.', text: chk.hard });
           return;
         }
         if (chk.soft) {

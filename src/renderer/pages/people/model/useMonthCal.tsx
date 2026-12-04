@@ -16,7 +16,7 @@ import type { Status } from '../../../../core/model/status';
 import { nextFor } from '../../../../shared/rules';
 import { rkShort } from '../../../entities/person';
 import { useNav, useStore } from '../../../shared/model';
-import { useToast } from '../../../shared/ui';
+import { useToast, warnN } from '../../../shared/ui';
 
 /** What a menu choice writes with `calMark`. */
 export type CalKind = 'OUT' | 'DN' | 'skip' | 'clear';
@@ -81,15 +81,9 @@ function useCalExport(ym: string) {
     setXl(print ? 'print' : 'xl');
     try {
       const r = await window.api.exportMonthCal(ym, print);
-      if (!r.ok)
-        toast({
-          text: (
-            <span>
-              <b>Δεν βγήκε.</b> {r.error}
-            </span>
-          ),
-        });
-      else if (r.warnings.length) toast({ text: r.warnings.join(' · ') });
+      if (!r.ok) toast({ tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
+      else if (r.warnings.length)
+        toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
       else if (!print)
         toast({
           text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': ημερολόγιο μήνα ' + monthLabel(ym).toLowerCase() + '.',

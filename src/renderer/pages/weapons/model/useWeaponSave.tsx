@@ -35,20 +35,20 @@ export function useWeaponSave(base: WeaponBase, list: WeaponList) {
         return;
       }
       const msg = o.msg || saveMessage(changes, state.people);
-      toast({
-        text: (
-          <span>
-            {msg}
-            {o.warn && (
-              <>
-                <br />
-                <b>Προσοχή:</b> {o.warn}
-              </>
-            )}
-          </span>
-        ),
-        actions: [undoMark()],
-      });
+      toast(
+        o.warn
+          ? {
+              tone: 'warn',
+              title: msg,
+              text: (
+                <span>
+                  <b>Προσοχή:</b> {o.warn}
+                </span>
+              ),
+              actions: [undoMark()],
+            }
+          : { text: msg, actions: [undoMark()] },
+      );
     },
     [run, toast, undoMark, state.people],
   );

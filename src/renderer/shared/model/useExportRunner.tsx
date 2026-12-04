@@ -9,7 +9,7 @@ import type { ExportKind } from '../../../shared/api';
 import type { ISODate } from '../../../shared/dates';
 import type { Check } from '../../../shared/preflight';
 import type { Sig } from '../../../shared/sigs';
-import { useToast } from '../ui';
+import { useToast, warnN, type ToastIn } from '../ui';
 import { useStore } from './store';
 import { usePrintFile } from './usePrintFile';
 
@@ -45,20 +45,12 @@ type ExecFn = (
 ) => Promise<boolean>;
 
 /** The toast after a file came out: its name, the warnings, and the buttons to print it or open the folder. */
-function doneToast(c: RunCtx, label: string, file: string, warnings: string[], print: boolean) {
+function doneToast(c: RunCtx, label: string, file: string, warnings: string[], print: boolean): ToastIn {
   return {
-    text: (
-      <span>
-        Βγήκε {label}: <b>{file.split(/[\\/]/).pop()}</b>
-        {warnings.length ? (
-          <>
-            <br />⚠ {warnings.join(' · ')}
-          </>
-        ) : (
-          ''
-        )}
-      </span>
-    ),
+    ...(warnings.length
+      ? { tone: 'warn' as const, title: `Βγήκε ${label}, με ${warnN(warnings.length)}`, items: warnings }
+      : { title: `Βγήκε ${label}` }),
+    text: file.split(/[\\/]/).pop(),
     actions: [
       ...(print
         ? []
@@ -92,7 +84,13 @@ async function exportOnce(
   c.setBusy(kind);
   let r: Awaited<ReturnType<typeof window.api.exportFile>>;
   try {
-    r = await window.api.exportFile(kind, date, { open: !print, print, ack, ...(sigs ? { sigs } : {}), ...(headId ? { headId } : {}) });
+    r = await window.api.exportFile(kind, date, {
+      open: !print,
+      print,
+      ack,
+      ...(sigs ? { sigs } : {}),
+      ...(headId ? { headId } : {}),
+    });
   } catch (e) {
     r = { ok: false, error: String(e) } as typeof r;
   } finally {
@@ -108,11 +106,9 @@ async function exportOnce(
         }),
       );
     c.toast({
-      text: (
-        <span>
-          <b>Δεν βγήκε {label}.</b> {r.error}
-        </span>
-      ),
+      tone: 'bad',
+      title: `Δεν βγήκε ${label}.`,
+      text: r.error,
       actions: r.locked
         ? [
             {
@@ -145,7 +141,17 @@ export function useExportRunner() {
   const busyRef = useRef(false);
   const exec: ExecFn = useCallback(
     (kind: ExportKind, date: ISODate, label: string, ack: boolean, print = false, sigs?: Sig[], headId?: string) =>
-      exportOnce({ toast, sync, printFile, busyRef, setBusy, setGate }, exec, kind, date, label, ack, print, sigs, headId),
+      exportOnce(
+        { toast, sync, printFile, busyRef, setBusy, setGate },
+        exec,
+        kind,
+        date,
+        label,
+        ack,
+        print,
+        sigs,
+        headId,
+      ),
     [toast, sync, printFile],
   );
   const start = useCallback(

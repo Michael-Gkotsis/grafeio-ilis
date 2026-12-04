@@ -34,15 +34,11 @@ export function useLeaveCols() {
     setXlLv(true);
     try {
       const r = await window.api.exportCadreLeave(year);
-      toast({
-        text: r.ok ? (
-          'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': άδειες και απαλλαγές στελεχών ' + year + '.'
-        ) : (
-          <span>
-            <b>Δεν βγήκε.</b> {r.error}
-          </span>
-        ),
-      });
+      toast(
+        r.ok
+          ? { text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': άδειες και απαλλαγές στελεχών ' + year + '.' }
+          : { tone: 'bad', title: 'Δεν βγήκε.', text: r.error },
+      );
     } finally {
       setXlLv(false);
     }

@@ -43,7 +43,7 @@ export function useLayImages(extra: LayExtra | undefined) {
       const r = await window.api.pickImage();
       if (!r) return;
       if (!r.ok) {
-        toast({ text: r.error });
+        toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
         return;
       }
       if (replace != null) {

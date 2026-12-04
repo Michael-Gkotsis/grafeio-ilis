@@ -4,6 +4,7 @@
 // Owner layer: renderer/pages/weapons. Why: moved verbatim from screens/weapons.ts (Phase 6).
 // Covering test: test/screens-main.test.ts, test/weapons.test.ts.
 import type { Sig } from '../../../../shared/sigs';
+import { warnN } from '../../../shared/ui';
 import { WEAPON_FILTERS, weaponKey } from '../../../../shared/weapons';
 import type { WeaponBase } from './useWeaponBase';
 import type { WeaponList } from './useWeaponList';
@@ -20,15 +21,9 @@ export function weaponTools(base: WeaponBase, selection: WeaponSelection, list: 
     setXl(true);
     try {
       const r = await window.api.exportWeapons(date, print, sigs, hid ?? hp.take());
-      if (!r.ok)
-        toast({
-          text: (
-            <span>
-              <b>Δεν βγήκε.</b> {r.error}
-            </span>
-          ),
-        });
-      else if (r.warnings.length) toast({ text: r.warnings.join(' · ') });
+      if (!r.ok) toast({ tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
+      else if (r.warnings.length)
+        toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
       else if (!print)
         toast({
           text:

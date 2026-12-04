@@ -34,15 +34,11 @@ function LeaveTop({ c, year, setYear, years }: Omit<LeaveTabProps, 'onApal'>) {
     setBusy(true);
     try {
       const r = await window.api.exportCadreLeave(year, c.id);
-      toast({
-        text: r.ok ? (
-          'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': υπόλοιπα αδειών και καρτέλα απαλλαγών.'
-        ) : (
-          <span>
-            <b>Δεν βγήκε.</b> {r.error}
-          </span>
-        ),
-      });
+      toast(
+        r.ok
+          ? { text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': υπόλοιπα αδειών και καρτέλα απαλλαγών.' }
+          : { tone: 'bad', title: 'Δεν βγήκε.', text: r.error },
+      );
     } finally {
       setBusy(false);
     }

@@ -82,7 +82,7 @@ export function useTplMap(t: TplMapTarget, onSaved: (() => void) | undefined, on
     setBusy(true);
     const r = await window.api.tplTry(t.form, req());
     setBusy(false);
-    if ('error' in r) toast({ text: r.error });
+    if ('error' in r) toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
     else setTrial(r);
   };
   const goStep = (s: Step) => {
@@ -92,13 +92,13 @@ export function useTplMap(t: TplMapTarget, onSaved: (() => void) | undefined, on
   const restore = async () => {
     const r = await window.api.tplRestore(t.form, req());
     if (!r) return;
-    if (!r.ok) toast({ text: r.error });
+    if (!r.ok) toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
     else toast({ text: 'Αποθηκεύτηκε το αντίγραφο με τους τύπους (' + r.applied + ' κελιά): ' + r.file });
   };
   const save = async () => {
     const r = await window.api.tplSave(t.form, req());
     if (!r.ok) {
-      toast({ text: r.error });
+      toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
       return;
     }
     await refresh();

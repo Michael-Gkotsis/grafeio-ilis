@@ -57,7 +57,7 @@ export function useImport(list: StatusKind, book: SourceBook, initial: SourceBin
     try {
       const r = await window.api.srcImport(list, b, choices, !del, [...keepApp]);
       if (!r.ok) {
-        toast({ text: r.error });
+        toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
         return;
       }
       await refresh();

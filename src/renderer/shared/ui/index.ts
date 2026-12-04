@@ -27,7 +27,20 @@ export { TimeField, useTimeOptions, type TimeFieldProps, type TimeQuick } from '
 export { UnsavedDialog, type UnsavedDialogProps } from './UnsavedDialog';
 export { Strip, type StripProps } from './Strip';
 export { Segmented, Tabs, type SegmentedProps, type SwitchProps, type TabItem } from './Tabs';
-export { ToastProvider, useToast, useToastPrune, type Toast, type ToastAction } from './Toast';
+export {
+  TOAST_MAX,
+  ToastItem,
+  ToastProvider,
+  toastAdd,
+  toastMs,
+  useToast,
+  useToastPrune,
+  warnN,
+  type Toast,
+  type ToastAction,
+  type ToastIn,
+  type ToastTone,
+} from './Toast';
 export { VirtualList, type VirtualListProps } from './VirtualList';
 export { installTips } from './tips';
 export { valueEvent, type ValueEvent } from './dropdown';

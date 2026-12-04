@@ -46,7 +46,7 @@ const PAIRS: [string, string, number][] = [
   ['destructive-fg', 'destructive', 4.5], ['on-bad', 'bad-line', 4.5], ['xl-kenh-fg', 'xl-kenh', 4.5], ['xl-fg', 'xl-hdr', 7], ['xl-fg', 'flash', 4.5],
   // όρια πεδίων/κουμπιών και δείκτες (WCAG 1.4.11): 3:1
   ['input', 'card', 3], ['input', 'background', 3], ['input', 'muted', 2.5], ['primary', 'background', 3], ['primary', 'card', 3], ['ring', 'card', 3], ['ring', 'background', 3],
-  ['band-line', 'band', 3], ['bad-line', 'card', 3], ['wr-line', 'card', 3], ['wr-line', 'warn-bg', 2.5], ['gold', 'rail-on', 3], ['gold', 'bar', 3], ['xl-grid', 'xl-bg', 1.5],
+  ['band-line', 'band', 3], ['bad-line', 'card', 3], ['wr-line', 'card', 3], ['warn-line', 'card', 3], ['wr-line', 'warn-bg', 2.5], ['gold', 'rail-on', 3], ['gold', 'bar', 3], ['xl-grid', 'xl-bg', 1.5],
   // διαχωριστικές γραμμές και κάρτες: να φαίνονται και σε ξεθωριασμένη οθόνη
   ['border', 'card', 1.45], ['border', 'background', 1.3], ['rail-on', 'rail', 1.3],
   // μενού αριστερά (U4): κείμενο σε κανονική, πατημένη και ενεργή γραμμή· οι τίτλοι ομάδων και ο δείκτης της ενεργής

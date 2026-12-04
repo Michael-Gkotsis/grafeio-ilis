@@ -42,7 +42,7 @@ async function pickFile(env: Env, kind: ListKind | null) {
     const r = await window.api.srcPick(kind);
     if (!r) return;
     if (!r.ok) {
-      toast({ text: r.error });
+      toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
       return;
     }
     if (!kind) setLayer({ kind: 'match', book: r });
@@ -61,7 +61,7 @@ async function editBinding(env: Env, kind: ListKind) {
   const { toast, setLayer, sources } = env;
   const r = await window.api.srcRead(kind);
   if (!r.ok) {
-    toast({ text: r.error });
+    toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
     return;
   }
   setLayer({ kind: 'map', list: kind, book: r, b: r.binding || sources[kind]! });
@@ -72,7 +72,7 @@ async function mapDuties(env: Env) {
   const { toast, setLayer, sources } = env;
   const r = await window.api.srcRead('duties');
   if (!r.ok) {
-    toast({ text: r.error });
+    toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
     return;
   }
   setLayer({ kind: 'dutymap', book: r, b: r.binding || sources.duties! });
@@ -83,7 +83,7 @@ async function mapRoster(env: Env) {
   const { toast, setLayer, sources } = env;
   const r = await window.api.srcRead('people');
   if (!r.ok) {
-    toast({ text: r.error });
+    toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
     return;
   }
   setLayer({ kind: 'rostermap', book: r, b: r.binding || sources.people! });
@@ -100,7 +100,7 @@ async function readSource(env: Env, kind: ListKind, fresh?: SourceBinding, book?
   if (kind === 'people') {
     const r = await window.api.srcPeople(b0);
     if (!r.ok) {
-      toast({ text: r.error });
+      toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
       return;
     }
     setLayer({ kind: 'people', pv: r });
@@ -108,7 +108,7 @@ async function readSource(env: Env, kind: ListKind, fresh?: SourceBinding, book?
   }
   const r = book || (await window.api.srcRead(kind));
   if (!r.ok) {
-    toast({ text: r.error });
+    toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
     return;
   }
   // The table or its columns may have moved: the main process answers where they are now.
@@ -125,7 +125,7 @@ async function makeNewFile(env: Env, kind: ListKind, name?: string) {
   const r = await window.api.srcNewFile(kind, name);
   if (!r) return;
   if (!r.ok) {
-    toast({ text: r.error });
+    toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
     return;
   }
   await refresh();

@@ -33,7 +33,7 @@ export function useBackups() {
     const r = await window.api.importBackup();
     if (!r) return;
     if (!r.ok) {
-      toast({ text: r.error });
+      toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
       return;
     }
     await load();
@@ -42,7 +42,7 @@ export function useBackups() {
   const restore = async (b: BackupInfo) => {
     const r = await window.api.restoreBackup(b.name);
     setPick(null);
-    if (!r.ok) toast({ text: r.error });
+    if (!r.ok) toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
   };
   return { boot, today, list, pick, setPick, copyToUsb, importFromUsb, restore };
 }

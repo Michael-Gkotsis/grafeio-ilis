@@ -2,7 +2,7 @@
 // στοιχεία της εφαρμογής. Ένα έντυπο το στήνεις μία φορά (σελίδα με 5 βήματα) και μετά βγαίνει με ένα κλικ.
 // Η τυχαία επιλογή γίνεται εδώ, ώστε να βγει ακριβώς ό,τι είδες· ο main παίρνει μόνο τη λίστα των ατόμων.
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { html, cx, Alert, Button, Dialog, DiscardAsk, Icon, PageHeader, Segmented, Tabs, VirtualList, useEscape, useToast, useViewportHeight } from '../ui';
+import { html, cx, Alert, Button, Dialog, DiscardAsk, Icon, PageHeader, Segmented, Tabs, VirtualList, useEscape, useToast, useViewportHeight, warnN } from '../ui';
 import { usePending } from '../pending';
 import { Select } from '../select';
 import { useNav, useStore } from '../store';
@@ -54,25 +54,25 @@ function useRunReport() {
   const busy = useRef(false);
   const go = useCallback(async (s: AppState, r: Report, ids: (number | string)[], d: string, print: boolean, force = false, again = false, headId?: string): Promise<boolean> => {
     const tpl = tplsOf(s).find(t => t.id === r.tpl);
-    if (!tpl) { toast({ text: html`<span><b>Δεν βγήκε «${r.name}».</b> Το πρότυπό του δεν υπάρχει πια. Άνοιξέ το με «Αλλαγή» και διάλεξε άλλο.</span>` }); return false; }
-    if (!ids.length && !hasVals(r)) { toast({ text: html`<span><b>Δεν βγήκε «${r.name}».</b> Κανείς δεν περνά τα φίλτρα του για ${dayName(d).toLowerCase()} ${dm(d)}.</span>` }); return false; }
+    if (!tpl) { toast({ tone: 'bad', title: `Δεν βγήκε «${r.name}».`, text: 'Το πρότυπό του δεν υπάρχει πια. Άνοιξέ το με «Αλλαγή» και διάλεξε άλλο.' }); return false; }
+    if (!ids.length && !hasVals(r)) { toast({ tone: 'bad', title: `Δεν βγήκε «${r.name}».`, text: `Κανείς δεν περνά τα φίλτρα του για ${dayName(d).toLowerCase()} ${dm(d)}.` }); return false; }
     if (busy.current) return false; busy.current = true;
     let res: Awaited<ReturnType<typeof window.api.repRun>>;
     try { res = await window.api.repRun(r, tpl.file, ids, d, print, force, { again, ...(headId ? { headId } : {}) }); } catch (e) { res = { ok: false, error: String(e) }; } finally { busy.current = false; }
     if (!res.ok) {
       // φύλλο με ίδιο όνομα που δεν έφτιαξε το έντυπο: γράφεται από πάνω μόνο αν το πεις
-      if (res.confirm) { toast({ text: html`<span><b>Δεν γράφτηκε «${r.name}».</b> ${res.error} Να γραφτεί από πάνω; Ό,τι έχει χάνεται (μένει αντίγραφο στον φάκελο «_προηγούμενα»).</span>`, actions: [{ label: 'Γράψε από πάνω', fn: () => { go(s, r, ids, d, print, true, again, headId); } }] }); return false; }
-      toast({ text: html`<span><b>Δεν βγήκε «${r.name}».</b> ${res.error}</span>`, actions: res.locked ? [{ label: 'Ξανά', fn: () => { go(s, r, ids, d, print, force, again, headId); } }] : undefined });
+      if (res.confirm) { toast({ tone: 'warn', title: `Δεν γράφτηκε «${r.name}».`, text: `${res.error} Να γραφτεί από πάνω; Ό,τι έχει χάνεται (μένει αντίγραφο στον φάκελο «_προηγούμενα»).`, actions: [{ label: 'Γράψε από πάνω', fn: () => { go(s, r, ids, d, print, true, again, headId); } }] }); return false; }
+      toast({ tone: 'bad', title: `Δεν βγήκε «${r.name}».`, text: res.error, actions: res.locked ? [{ label: 'Ξανά', fn: () => { go(s, r, ids, d, print, force, again, headId); } }] : undefined });
       return false;
     }
     const file = res.file; const n = noPeople(r) ? 'πίνακες τιμών' : ids.length + ' ' + rowNoun(r.kind);
-    const warn = res.warnings.length ? html`<br/>⚠ ${res.warnings.join(' · ')}` : '';
+    const wn = res.warnings.length ? { tone: 'warn' as const, title: 'Βγήκε, με ' + warnN(res.warnings.length), items: res.warnings } : {};
     if (r.out === 'sheet' && !print) {
       const sh = res.sheets || [];
-      toast({ text: html`<span>Γράφτηκε ${sh.length > 1 ? sh.length + ' φύλλα' : 'το φύλλο «' + (sh[0] || '') + '»'} στο <b>${fileName(file)}</b> (${n})${warn}</span>`, actions: [{ label: 'Άνοιξέ το', fn: () => { window.api.openPath(file); } }, { label: 'Εκτύπωση', fn: () => { printFile(file, sh); } }] });
+      toast({ ...wn, text: html`<span>Γράφτηκε ${sh.length > 1 ? sh.length + ' φύλλα' : 'το φύλλο «' + (sh[0] || '') + '»'} στο <b>${fileName(file)}</b> (${n})</span>`, actions: [{ label: 'Άνοιξέ το', fn: () => { window.api.openPath(file); } }, { label: 'Εκτύπωση', fn: () => { printFile(file, sh); } }] });
       return true;
     }
-    toast({ text: html`<span>Βγήκε: <b>${fileName(file)}</b> (${n})${warn}</span>`, actions: [...(print ? [] : [{ label: 'Εκτύπωση', fn: () => { printFile(file); } }]), { label: 'Φάκελος', fn: () => window.api.openFolder('output') }] });
+    toast({ ...wn, text: html`<span>Βγήκε: <b>${fileName(file)}</b> (${n})</span>`, actions: [...(print ? [] : [{ label: 'Εκτύπωση', fn: () => { printFile(file); } }]), { label: 'Φάκελος', fn: () => window.api.openFolder('output') }] });
     return true;
   }, [toast, printFile]);
   return go;
@@ -446,7 +446,7 @@ function ReportPage({ r: initial, start, preset, tpl: tplId, onClose, onRun }: P
   const d = repDate(r, today);
   const inspect = async (t: RepTpl, kind: RepKind, sheet?: string, head?: number, keepCols = false) => {
     const x = await window.api.repInspect(t.file, kind, sheet, head);
-    if ('ok' in x && !x.ok) { toast({ text: html`<span><b>Δεν διαβάστηκε το πρότυπο.</b> ${x.error}</span>` }); return null; }
+    if ('ok' in x && !x.ok) { toast({ tone: 'bad', title: 'Δεν διαβάστηκε το πρότυπο.', text: x.error }); return null; }
     const i = x as TplInspect; setInsp(i);
     // άλλο φύλλο: οι πίνακες 2, 3… ήταν στο προηγούμενο
     setR(o => { const { more, ...rest } = o; return { ...rest, sheet: i.sheet, head: i.head, cols: keepCols ? o.cols : colsFrom(i), ...(more && i.sheet === o.sheet ? { more } : {}) }; });
@@ -456,7 +456,7 @@ function ReportPage({ r: initial, start, preset, tpl: tplId, onClose, onRun }: P
   // ανεβασμένο: ένας πίνακας 2, 3… (id) με επικεφαλίδες στη γραμμή head· keepCols: κρατά την αντιστοίχιση που είχε
   const inspectSub = async (t: RepTpl, id: string, kind: RepKind, head: number, keepCols: boolean) => {
     const x = await window.api.repInspect(t.file, kind, r.sheet || undefined, head);
-    if ('ok' in x && !x.ok) { toast({ text: html`<span><b>Δεν διαβάστηκε ο πίνακας.</b> ${x.error}</span>` }); return; }
+    if ('ok' in x && !x.ok) { toast({ tone: 'bad', title: 'Δεν διαβάστηκε ο πίνακας.', text: x.error }); return; }
     const i = x as TplInspect; setSubInsp(o => ({ ...o, [id]: i }));
     setR(o => { const more = o.more || []; const cur = more.find(m => m.id === id) || newTable(kind, id);
       const next = { ...cur, kind, head: i.head, cols: keepCols ? cur.cols : colsFrom(i) };
@@ -477,7 +477,7 @@ function ReportPage({ r: initial, start, preset, tpl: tplId, onClose, onRun }: P
   const noBlank = () => (r.kind === 'blank' ? 'people' : r.kind);
   const upload = async () => {
     const x = await window.api.repUpload(noBlank()); if (!x) return;
-    if (!x.ok) { toast({ text: html`<span><b>Δεν ανέβηκε.</b> ${x.error}</span>` }); return; }
+    if (!x.ok) { toast({ tone: 'bad', title: 'Δεν ανέβηκε.', text: x.error }); return; }
     setTpl(x.tpl); setMode('upload'); setBuild(null); setInsp(x.insp); setNote('');
     upd({ sheet: x.insp.sheet, head: x.insp.head, cols: colsFrom(x.insp), cells: [], name: r.name || x.tpl.name, more: undefined, ...(r.kind === 'blank' ? { kind: 'people', ...pickForKind('blank', r.pick, r.sort, 'people') } : {}) }); setSubInsp({}); setTi(0);
     setStep(2);
@@ -560,7 +560,7 @@ function ReportPage({ r: initial, start, preset, tpl: tplId, onClose, onRun }: P
         const shared = tpl && repsOf(state).some(x => x.id !== r.id && x.tpl === tpl.id);
         const file = tpl && !shared ? tpl.file : undefined;
         const bo = forBuild(build, rr); const b = await window.api.repBuild(bo, r.kind, file);
-        if (!b.ok) { toast({ text: html`<span><b>Δεν αποθηκεύτηκε.</b> ${b.error}</span>` }); return false; }
+        if (!b.ok) { toast({ tone: 'bad', title: 'Δεν αποθηκεύτηκε.', text: b.error }); return false; }
         const t: RepTpl = { id: file && tpl ? tpl.id : uid(), name: rr.name, file: b.file, built: build, mtime: b.mtime };
         list = [...list.filter(x => x.id !== t.id), t];
         rr = { ...withBuilt(rr, b, bo), tpl: t.id };
@@ -580,7 +580,7 @@ function ReportPage({ r: initial, start, preset, tpl: tplId, onClose, onRun }: P
     if (!build) return;
     const shared = tpl && repsOf(state).some(x => x.id !== r.id && x.tpl === tpl.id);
     const bo = forBuild(build, r); const b = await window.api.repBuild(bo, r.kind, tpl && !shared ? tpl.file : undefined);
-    if (!b.ok) { toast({ text: html`<span><b>Δεν έγινε.</b> ${b.error}</span>` }); return; }
+    if (!b.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: b.error }); return; }
     const t: RepTpl = { id: tpl && !shared ? tpl.id : uid(), name: r.name || build.title, file: b.file };   // χωρίς built: από εδώ και πέρα το αρχείο είναι το πρότυπο
     setTpl(t); setMode('upload'); setBuild(null); const nr = withBuilt(r, b, bo); setR(nr);
     await inspect(t, r.kind, b.sheet, b.head, true); for (const m of nr.more || []) await inspectSub(t, m.id, m.kind, m.head, true);

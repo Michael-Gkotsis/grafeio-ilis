@@ -28,7 +28,7 @@ export function RestoreDialog({ a, onClose }: RestoreDialogProps) {
     setBusy(true);
     const r = await window.api.essoRestore(a.dir);
     setBusy(false);
-    if (!r.ok) toast({ text: r.error });
+    if (!r.ok) toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
   };
   return (
     <Dialog

@@ -98,7 +98,7 @@ export function useDutyMap(
       ).state;
       setTrial(dutyTrial(sheet, binding(), st, today));
     } catch (e) {
-      toast({ text: String(e instanceof Error ? e.message : e) });
+      toast({ tone: 'bad', title: 'Δεν έγινε.', text: String(e instanceof Error ? e.message : e) });
     }
   };
   const goStep = (s: Step) => {
@@ -111,7 +111,7 @@ export function useDutyMap(
     if (!st) return;
     const sv = await window.api.srcSave('duties', binding());
     if (!sv.ok) {
-      toast({ text: sv.error });
+      toast({ tone: 'bad', title: 'Δεν έγινε.', text: sv.error });
       return;
     }
     await refresh();

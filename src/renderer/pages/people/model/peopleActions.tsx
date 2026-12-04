@@ -9,7 +9,7 @@ import { unitOf, type SavedView } from '../../../../shared/domain';
 import type { Sig } from '../../../../shared/sigs';
 import type { Nav, StoreValue } from '../../../shared/model';
 import type { HeadPickState } from '../../../entities/doc-head';
-import type { Toast } from '../../../shared/ui';
+import { warnN, type Toast } from '../../../shared/ui';
 import type { SubRow } from '../../../../shared/mode';
 import { filterLabel, type RelRow } from './view';
 
@@ -127,15 +127,7 @@ function exportActions({ today, date, toast, setXl, hp }: PeopleActionsCtx) {
     setXl(true);
     try {
       const r = await window.api.exportLists(date, sigs, hid ?? hp.take());
-      toast({
-        text: r.ok ? (
-          exportedText(r.file, date, today)
-        ) : (
-          <span>
-            <b>Δεν βγήκε.</b> {r.error}
-          </span>
-        ),
-      });
+      toast(r.ok ? { text: exportedText(r.file, date, today) } : { tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
     } finally {
       setXl(false);
     }
@@ -146,14 +138,9 @@ function exportActions({ today, date, toast, setXl, hp }: PeopleActionsCtx) {
     try {
       const r = await window.api.exportRoster(today, true, sigs, hid ?? hp.take());
       if (!r.ok) {
-        toast({
-          text: (
-            <span>
-              <b>Δεν βγήκε.</b> {r.error}
-            </span>
-          ),
-        });
-      } else if (r.warnings.length) toast({ text: r.warnings.join(' · ') });
+        toast({ tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
+      } else if (r.warnings.length)
+        toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
     } finally {
       setXl(false);
     }

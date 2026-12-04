@@ -27,7 +27,7 @@ export function useForms() {
   const save = async (f: FormKind, b: FormBinding | null, text: string) => {
     const r = await window.api.formSave(f, b);
     if (!r.ok) {
-      toast({ text: r.error });
+      toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
       return false;
     }
     await refresh();
@@ -38,7 +38,7 @@ export function useForms() {
     const r = await window.api.formPick(f);
     if (!r) return;
     if (!r.ok) {
-      toast({ text: r.error });
+      toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
       return;
     }
     setDlg({ form: f, info: r });
@@ -46,7 +46,7 @@ export function useForms() {
   const editTpl = async (f: FormKind) => {
     const r = await window.api.formInfo(f);
     if (!r.ok) {
-      toast({ text: r.error });
+      toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
       return;
     }
     setDlg({ form: f, info: r });
@@ -62,5 +62,21 @@ export function useForms() {
     setDlg(null);
     if (form === 'hkai' && b.file && a && a.needs && !a.saved) setMapDlg({ form, file: b.file, sheet: b.sheet });
   };
-  return { state, boot, forms, printFile, dlg, setDlg, mapDlg, setMapDlg, listDlg, setListDlg, save, pickTpl, editTpl, pickDir, saveTemplate };
+  return {
+    state,
+    boot,
+    forms,
+    printFile,
+    dlg,
+    setDlg,
+    mapDlg,
+    setMapDlg,
+    listDlg,
+    setListDlg,
+    save,
+    pickTpl,
+    editTpl,
+    pickDir,
+    saveTemplate,
+  };
 }

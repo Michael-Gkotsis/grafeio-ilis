@@ -84,12 +84,12 @@ export function UpdatesCard() {
     : (dayOf(u.lastCheck) === todayISO() ? 'σήμερα' : dmy(dayOf(u.lastCheck))) + ' ' + hmOf(u.lastCheck);
   const file = async () => {
     const r = await window.api.updFile();
-    if (r && !r.ok) toast({ text: r.error });
+    if (r && !r.ok) toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
   };
   const back = async () => {
     setAsk(false);
     const r = await window.api.updRollback();
-    if (!r.ok) toast({ text: r.error });
+    if (!r.ok) toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
   };
   return (
     <Card title="Ενημερώσεις">

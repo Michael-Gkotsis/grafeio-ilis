@@ -4,7 +4,7 @@
 // Owner layer: renderer/pages/vehicles. Why: ported from main (screens/vehicles.ts exportXl, #348).
 // Covering test: test/screens-assets.test.ts.
 import { useState } from 'react';
-import { useToast } from '../../../shared/ui';
+import { useToast, warnN } from '../../../shared/ui';
 
 /** @returns `xl` (an export is running) and `exportXl(print)` */
 export function useVehicleExport() {
@@ -14,15 +14,9 @@ export function useVehicleExport() {
     setXl(true);
     try {
       const r = await window.api.exportVehicles(print);
-      if (!r.ok)
-        toast({
-          text: (
-            <span>
-              <b>Δεν βγήκε.</b> {r.error}
-            </span>
-          ),
-        });
-      else if (r.warnings.length) toast({ text: r.warnings.join(' · ') });
+      if (!r.ok) toast({ tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
+      else if (r.warnings.length)
+        toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
       else if (!print)
         toast({ text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': ένα φύλλο ανά κατηγορία, ΚΑΥΣΙΜΑ και ΣΥΝΤΗΡΗΣΕΙΣ.' });
     } finally {

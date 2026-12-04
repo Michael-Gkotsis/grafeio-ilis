@@ -52,7 +52,7 @@ export function useRosterMap(
         }),
       );
     } catch (err) {
-      toast({ text: String(err instanceof Error ? err.message : err) });
+      toast({ tone: 'bad', title: 'Δεν έγινε.', text: String(err instanceof Error ? err.message : err) });
     }
   };
   const goStep = (s: Step) => {
@@ -71,7 +71,7 @@ export function useRosterMap(
     const nb = ownBinding(model.read, book.file, b);
     const sv = await window.api.srcSave('people', nb);
     if (!sv.ok) {
-      toast({ text: sv.error });
+      toast({ tone: 'bad', title: 'Δεν έγινε.', text: sv.error });
       return;
     }
     await refresh();

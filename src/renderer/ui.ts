@@ -12,6 +12,6 @@ export { typing, typingText } from './shared/lib/typing';
 export {
   Alert, Badge, Button, Card, Dialog, DialogLeave, DiscardAsk, Icon, Kbd, Logo, PageHeader, Segmented, Sheet,
   SheetNav, Strip, Tabs, ToastProvider, VirtualList, Why, useDirty, useEscape, useMedia, useSheetNav, useToast,
-  useToastPrune, useViewportHeight,
+  useToastPrune, useViewportHeight, warnN,
 } from './shared/ui';
-export type { Toast, ToastAction } from './shared/ui';
+export type { Toast, ToastAction, ToastIn, ToastTone } from './shared/ui';

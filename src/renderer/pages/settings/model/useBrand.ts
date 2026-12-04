@@ -37,7 +37,7 @@ export function useBrand() {
       setUpl(d);
       setLogo(d);
     } catch (err) {
-      toast({ text: err instanceof Error ? err.message : String(err) });
+      toast({ tone: 'bad', title: 'Δεν έγινε.', text: err instanceof Error ? err.message : String(err) });
     }
   };
   const save = async () => {
