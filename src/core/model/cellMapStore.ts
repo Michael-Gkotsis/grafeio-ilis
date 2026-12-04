@@ -21,7 +21,8 @@ export type StoredSlot = { ref: string; sheet?: string } & (
 /**
  * A stored template map. `hash` is the sha1 of the template file the map was made for; `done` is true when the user
  * answered for every cell. `phase` is set for a services form (each phase has other seats). `skip` holds the seats the
- * user said are not on this form: the export does not warn about them.
+ * user said are not on this form: the export does not warn about them. `ops` holds the row changes of the form (kept as
+ * saved; core/excel-in/cellMap.ts checks them).
  * @decision Michael 4/12: the app keeps what goes into every cell of a form of another unit.
  */
 export interface StoredCellMap {
@@ -34,4 +35,5 @@ export interface StoredCellMap {
   done: boolean;
   slots: StoredSlot[];
   skip?: string[];
+  ops?: unknown[];
 }

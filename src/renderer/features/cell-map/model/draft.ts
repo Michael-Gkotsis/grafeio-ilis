@@ -1,6 +1,7 @@
 // The draft of a template map on the screen «Χάρτης…» and what the picture shows for it.
 //
-// Purpose: the draft (`Draft`: the cells of the map, the proposals not yet accepted, the seats «not on this form»), its
+// Purpose: the draft (`Draft`: the cells of the map, the proposals not yet accepted, the seats «not on this form», the row
+//   changes of the form so far), its
 //   pure actions (`applySlots`, `acceptProps`, `rejectProps`, `acceptAll`, `skipSeats`, `pickCells`), what the picture
 //   shows on every cell (`marksOf`, `valuesOf`) and why «Αποθήκευση και χρήση» is still closed (`whyNotReady`).
 // Does NOT: hold React state (useCellMap.ts does), talk to main, or decide what a cell may hold (core/excel-in/cellMapEdit.ts).
@@ -13,7 +14,7 @@ import type { ISODate } from '../../../../core/lib/dates';
 import { upper } from '../../../../core/lib/text';
 import { stateOn } from '../../../../core/duty/posts';
 import { STATE_TARGETS } from '../../../../core/excel-in/listSvc';
-import { mapText, mapValues, type MapSlot } from '../../../../core/excel-in/cellMap';
+import { listRank, mapText, mapValues, type MapSlot, type RowOp } from '../../../../core/excel-in/cellMap';
 import {
   deadSeats,
   dropSlots,
@@ -32,11 +33,15 @@ export type Zoom = 'fit' | 'full';
 /** The colour of a cell on the picture: in the map, a proposal, or needs an answer. */
 export type Mark = 'ok' | 'prop' | 'bad';
 
-/** The draft of a map: `slots` are in the map, `props` are proposals the user did not answer yet, `skip` are seat keys. */
+/**
+ * The draft of a map: `slots` are in the map, `props` are proposals the user did not answer yet, `skip` are seat keys,
+ * `ops` are the row changes of the form so far (the cells of the draft are the places AFTER these changes).
+ */
 export interface Draft {
   slots: MapSlot[];
   props: MapSlot[];
   skip: string[];
+  ops?: RowOp[];
 }
 
 /** The result of a trial as the screen needs it here: only the refused cells. */
@@ -45,10 +50,15 @@ interface Tried {
 }
 
 /** The draft a loaded model starts with: the saved map of the same sheet, and the proposals for the other cells. */
-export function draftOf(model: Pick<MapModel, 'saved' | 'sheet' | 'props'>): Draft {
+export function draftOf(model: Pick<MapModel, 'saved' | 'sheet' | 'props' | 'ops'>): Draft {
   const slots = model.saved && model.saved.sheet === model.sheet ? model.saved.slots : [];
   const have = new Set(slots.map((slot) => slot.ref));
-  return { slots, props: model.props.filter((slot) => !have.has(slot.ref)), skip: model.saved?.skip || [] };
+  return {
+    slots,
+    props: model.props.filter((slot) => !have.has(slot.ref)),
+    skip: model.saved?.skip || [],
+    ops: model.ops || [],
+  };
 }
 
 /** Puts `add` into the map and takes the cells `drop` out; a proposal on any of these cells is answered. */
@@ -96,14 +106,20 @@ export function marksOf(svcs: SvcOpt[], d: Draft): Record<string, Mark> {
   return Object.fromEntries([...own(d.props, 'prop'), ...own(d.slots, 'ok'), ...own(deadSeats(svcs, d.slots), 'bad')]);
 }
 
-/** A short text for a cell on the picture: the seat, the place in a state list, or the text for the day. */
-export function shortLabel(slot: MapSlot, svcs: SvcOpt[], date: ISODate): string {
+/** The place of a list cell among the cells of its state, from 0 (`listRank` of the map cells or of the proposals). */
+type RankOf = (slot: { state: string; i: number }) => number;
+
+/**
+ * A short text for a cell on the picture: the seat, the place in a state list, or the text for the day.
+ * @param rank the place of a list cell with no holes (a list with cells 1 and 3 shows «1» and «2»); without it, `i`
+ */
+export function shortLabel(slot: MapSlot, svcs: SvcOpt[], date: ISODate, rank?: RankOf): string {
   if (slot.t === 'text') return upper(mapText(slot.text, date));
   if (slot.t === 'count') return '';
   const tail = { who: '', name: '', rank: ' (βαθμός)', last: ' (επώνυμο)', first: ' (όνομα)' }[slot.part];
   if (slot.t === 'list') {
     const state = STATE_TARGETS.find((target) => target.value === slot.state)?.label || slot.state;
-    return state.replace(/ \(.*$/, '') + ' ' + (slot.i + 1) + tail;
+    return state.replace(/ \(.*$/, '') + ' ' + ((rank ? rank(slot) : slot.i) + 1) + tail;
   }
   const seat = svcs.flatMap((svc) => svc.seats).find((x) => x.k === slot.k);
   return seat ? seat.label + tail : '(' + slot.k + ')';
@@ -122,7 +138,13 @@ export function valuesOf(
   svcs: SvcOpt[],
 ): Record<string, string> {
   const all = [...d.props, ...d.slots].filter((slot) => !slot.sheet);
-  if (show === 'seats') return Object.fromEntries(all.map((slot) => [slot.ref, shortLabel(slot, svcs, date)]));
+  if (show === 'seats') {
+    const inMap = listRank(d.slots);
+    const inProps = listRank(d.props);
+    return Object.fromEntries(
+      all.map((slot) => [slot.ref, shortLabel(slot, svcs, date, d.slots.includes(slot) ? inMap : inProps)]),
+    );
+  }
   const map = {
     id: '',
     kind: 'services' as const,

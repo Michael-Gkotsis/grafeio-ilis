@@ -1,7 +1,8 @@
 // The panel «what goes here» of the screen «Χάρτης…»: the selected cells and the answer for them.
 //
 // Purpose: `SelPanel` shows what every selected cell has now (in the map, a proposal, the text of the form, empty), lets
-//   the user accept or reject the proposals, and asks what the app writes there (the four answers of PanelForms.tsx).
+//   the user accept or reject the proposals, and asks what the app writes there (the four answers of PanelForms.tsx);
+//   under them, the row actions for the rows of these cells (RowsBox.tsx).
 // Does NOT: hold the draft (the caller does) or decide the first answer (model/usePanel.ts).
 // Owner layer: renderer/features/cell-map.
 // Why: ported from main (#585, `SelPanel`). The caller gives it a `key` from the first selected cell, so the first answer
@@ -11,8 +12,10 @@ import type { ISODate } from '../../../../core/lib/dates';
 import { slotAt, slotLabel, type MapModel, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
 import { Alert, Badge, Button, Segmented } from '../../../shared/ui';
 import type { Draft } from '../model/draft';
+import type { RowsProps } from '../model/rows';
 import { usePanel, type Kind } from '../model/usePanel';
 import { NoneForm, SeatForm, StateForm, TextForm, type Apply } from './PanelForms';
+import { RowsBox } from './RowsBox';
 
 const KINDS: { value: Kind; label: string }[] = [
   { value: 'svc', label: 'Άτομο υπηρεσίας' },
@@ -33,6 +36,8 @@ export interface SelPanelProps {
   apply: Apply;
   accept: (refs: string[]) => void;
   reject: (refs: string[]) => void;
+  /** The rows of the form; without it the panel shows no row actions. */
+  rows?: RowsProps;
 }
 
 /** What one selected cell has now. */
@@ -43,9 +48,9 @@ function NowLine({ refId, model, svcs, d }: { refId: string } & Pick<SelPanelPro
     <li>
       <b>{refId}</b>{' '}
       {slot ? (
-        <Badge tone="ok">{slotLabel(slot, svcs)}</Badge>
+        <Badge tone="ok">{slotLabel(slot, svcs, d.slots)}</Badge>
       ) : prop ? (
-        <Badge tone="warn">Πρόταση: {slotLabel(prop, svcs)}</Badge>
+        <Badge tone="warn">Πρόταση: {slotLabel(prop, svcs, d.props)}</Badge>
       ) : model.texts[refId] ? (
         <span className="muted">κείμενο του εντύπου: «{model.texts[refId].slice(0, 40)}»</span>
       ) : (
@@ -56,7 +61,7 @@ function NowLine({ refId, model, svcs, d }: { refId: string } & Pick<SelPanelPro
 }
 
 /** The panel. */
-export function SelPanel({ model, svcs, d, sel, date, apply, accept, reject }: SelPanelProps) {
+export function SelPanel({ model, svcs, d, sel, date, apply, accept, reject, rows }: SelPanelProps) {
   const panel = usePanel({ model, svcs, d, sel });
   const { refs, fx, prop, kind } = panel;
   return (
@@ -96,6 +101,7 @@ export function SelPanel({ model, svcs, d, sel, date, apply, accept, reject }: S
       {kind === 'state' && <StateForm panel={panel} d={d} apply={apply} />}
       {kind === 'text' && <TextForm panel={panel} date={date} apply={apply} />}
       {kind === 'none' && <NoneForm panel={panel} apply={apply} />}
+      {rows && <RowsBox refs={refs} rows={rows} />}
     </div>
   );
 }

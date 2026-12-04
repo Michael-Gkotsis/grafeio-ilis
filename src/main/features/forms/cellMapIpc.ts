@@ -13,7 +13,7 @@ import crypto from 'crypto';
 import path from 'path';
 import type { FormKind } from '../../../shared/sources';
 import type { Fail } from '../../../shared/ipc/results';
-import type { MapScreen, MapTried } from '../../../shared/ipc/cellMap';
+import type { MapModelOpts, MapScreen, MapTried } from '../../../shared/ipc/cellMap';
 import type { Phase } from '../../../core/model/duty';
 import type { MapSaveReq, MapTryReq } from '../../../core/excel-in/cellMapEdit';
 import { cellMapFor } from '../../../core/excel-in/cellMap';
@@ -67,6 +67,7 @@ const asMapReq = (f: FormKind, r: MapTryReq | MapSaveReq) => ({
   phase: mapPhase(f, r?.phase),
   slots: Array.isArray(r?.slots) ? r.slots : [],
   skip: Array.isArray(r?.skip) ? r.skip.filter((k) => typeof k === 'string') : [],
+  ops: Array.isArray(r?.ops) ? r.ops : [],
 });
 
 /** The picture of one sheet as it prints, with the cell of every `td` in `data-a`. */
@@ -90,12 +91,15 @@ async function saveMap(f: FormKind, req: MapSaveReq) {
 /** Registers `mapModel`, `mapTry` and `mapSave`. */
 export function registerCellMapIpc() {
   // on the Excel thread (offload), as `listModel`: a big file does not freeze the window
-  handle('mapModel', async (_e, f: FormKind, o?: { file?: string; sheet?: string; phase?: string }) => {
+  handle('mapModel', async (_e, f: FormKind, o?: MapModelOpts) => {
     try {
       const file = mapFile(f, o?.file);
       const st = store.state;
       const phase = mapPhase(f, o?.phase);
-      const m = await off('mapModel', [file, phase, o?.sheet], () => mapModelOf(file, st, phase, o?.sheet), st);
+      // the row changes of the draft (`mapModelOf` checks them); none sent = the ones of the saved map
+      const ops = Array.isArray(o?.ops) ? o.ops : undefined;
+      const local = () => mapModelOf(file, st, phase, o?.sheet, ops);
+      const m = await off('mapModel', [file, phase, o?.sheet, ops], local, st);
       const screen: MapScreen = { ...m.model, phases: mapPhases(f), pv: await sheetPic(file, m.buf, m.model.sheet) };
       return screen;
     } catch (e) {
