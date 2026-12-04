@@ -6,17 +6,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ISODate } from '../../../../shared/dates';
 import type { AppState } from '../../../../shared/domain';
+import { withAutoOuts } from '../../../../core/outs/autoOut';
 import { NO_NOTES, mergeDraft, savedOuts, weekendSunPids, type OutDraft } from './view';
 
 /**
  * The stored map of the day, who came in from «ΔΝ ΣΚ», the draft and the note drafts.
+ * With «Αυτόματοι εξοδούχοι» the stored map holds the calculated exits too (`withAutoOuts`, read only).
  * A new day starts the draft over. On the same day, when the stored statuses change elsewhere (a declaration, a read
  * from Excel), what the user changed here and nobody else changed stays in the draft instead of being lost.
  * @param date - ISODate of the day on screen
  * @param sat - whether `date` is a Saturday
  */
 export function useOutsDraft(state: AppState, date: ISODate, sat: boolean) {
-  const saved = useMemo(() => savedOuts(state.statuses, date, sat), [state.statuses, date]);
+  const view = useMemo(() => withAutoOuts(state, date), [state, date]);
+  const saved = useMemo(() => savedOuts(view.statuses, date, sat), [view.statuses, date]);
   const wkSun = useMemo(() => weekendSunPids(state.statuses, date, sat), [state.statuses, date, sat]);
   const savedNotes = state.outNotes?.[date] || NO_NOTES;
   const [notes, setNotes] = useState<Record<number, string>>(savedNotes);

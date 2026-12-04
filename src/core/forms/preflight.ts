@@ -10,6 +10,7 @@
 //   chosen it with a reason.
 // Covering tests: test/cases.test.ts, test/hkai.test.ts, test/phase5-rest.test.ts, test/note-only.test.ts,
 //   test/offdays.test.ts.
+import { withAutoOuts } from '../outs/autoOut';
 import { dm, dow, pskDays, type ISODate } from '../lib/dates';
 import { KIND_NAME } from '../model/duty';
 import { TYPES, type TypeKey } from '../model/status';
@@ -230,7 +231,9 @@ export function hkaiChecks(s: AppState, date: ISODate): Check[] {
 }
 
 /** Checks of the Εξοδούχοι of one day: nobody out, out but blocked, ΔΝ without the right, rooms that may not go out. */
-export function outsChecks(s: AppState, date: ISODate): Check[] {
+export function outsChecks(state: AppState, date: ISODate): Check[] {
+  // automatic exit holders (core/outs/autoOut.ts) count as exit holders, as in the Excel
+  const s = withAutoOuts(state, date);
   const out: Check[] = [];
   const pm = personMap(s.people);
   const outs = activePeople(s)

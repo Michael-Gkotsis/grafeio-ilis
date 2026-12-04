@@ -43,6 +43,8 @@ export interface SaveIn {
   sunBackOnly: { pid: number }[];
   sunLeave: { pid: number }[];
   pmO: Map<number, Person>;
+  /** «Αυτόματοι εξοδούχοι» are on: the command gets `auto` («Μένει» instead of no status). */
+  auto: boolean;
   setConfirm: (v: boolean) => void;
 }
 
@@ -118,6 +120,7 @@ export function makeSetNight(a: ActionsIn) {
 export function makeSave(a: SaveIn) {
   const { run, undoMark, toast, date, changes, noteChanges, warns, nChanges, sunBackOnly, sunLeave, pmO, setConfirm } =
     a;
+  const auto = a.auto ? { auto: true as const } : {};
   const names = (xs: { pid: number }[]) => xs.map((x) => shortName(pmO.get(x.pid)!)).join(', ');
   return async () => {
     const done = await run(
@@ -127,6 +130,7 @@ export function makeSave(a: SaveIn) {
         changes,
         notes: noteChanges.length ? noteChanges : undefined,
         force: warns.length > 0 || undefined,
+        ...auto,
       },
       false,
     );

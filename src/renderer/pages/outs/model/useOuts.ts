@@ -14,11 +14,12 @@ import { mins } from '../../../../shared/hours';
 import { activePeople, outRoomsOn, personMap, strengthOf } from '../../../../shared/rules';
 import { dayTimes, returnsOn } from '../../../../shared/returns';
 import { shortName } from '../../../../shared/domain';
+import { autoDayState, autoOn, autoOutsOn, withAutoOuts } from '../../../../core/outs/autoOut';
 import { isSat } from '../../../../shared/weekend';
 import { makeOutsHandlers } from './outsActions';
 import { useOutsDraft } from './useOutsDraft';
 import { useOutsFilter, useOutsRows } from './useOutsRows';
-import { countOf, outCounts, outDaysOf, pendingDays, saveFacts, sunWhyOf, withChoice, type OutVal } from './view';
+import { countAuto, countOf, outCounts, outDaysOf, pendingDays, saveFacts, sunWhyOf, withChoice, type OutVal } from './view';
 
 /**
  * Everything the screen reads and calls.
@@ -46,15 +47,20 @@ export function useOuts() {
   // «ΔΝ ΣΚ»: what keeps them in on Sunday (duty, penalty …), so they are not among Sunday's outs; or a leave starts.
   const sunday = addDays(date, 1);
   const sunWhy = useCallback((pid: number) => sunWhyOf(state, sat, sunday, pid), [state, sat, sunday]);
-  const backs = useMemo(() => returnsOn(state, date), [state, date]);
+  // automatic exit holders (core/outs/autoOut.ts): virtual exits for reading only; the commands run on `state`
+  const view = useMemo(() => withAutoOuts(state, date), [state, date]);
+  const autoDay = autoDayState(state, date);
+  const autoIds = useMemo(() => autoOutsOn(state, date).outs, [state, date]);
+  const backs = useMemo(() => returnsOn(view, date), [view, date]);
   // «ΔΝ» people whose return we do not know: the next day is not declared (and has no training).
   const pendDays = useMemo(() => pendingDays(backs, shortName), [backs]);
   const counts = outCounts(state, date, people, reasons, aways, draft);
+  const autoN = countAuto(draft, autoIds);
   const set = useCallback((pid: number, v: OutVal | null) => setDraft((d) => withChoice(d, pid, v)), []);
   const setNote = useCallback((pid: number, v: string) => setNotes((d) => ({ ...d, [pid]: v })), []);
   const open = useOpenFrom(rows);
   const height = useViewportHeight(mobile ? 380 : 330);
-  const c0 = strengthOf(state, date, mins(dayTimes(state, date).out)); // «Παρόντες απόψε»: from the start of going out
+  const c0 = strengthOf(view, date, mins(dayTimes(state, date).out)); // «Παρόντες απόψε»: from the start of going out
   const awayDelta = diffs.reduce((a, c) => a + (c.to ? 1 : 0) - (c.from ? 1 : 0), 0);
   const pmO = useMemo(() => personMap(state.people), [state.people]);
   // Who goes out against the rules or with ΔΝ without the right: shown in «Τι θα αλλάξει», saving asks to confirm.
@@ -71,7 +77,7 @@ export function useOuts() {
   const facts = { nChanges, sunWhy, pendDays, set, setNote, open, height, c0, awayDelta, pmO, warns, rh };
   const day = { state, nav, today, date, outDays, rooms, people, sat, sunBackOnly, sunLeave };
   const input = { state, run, undoMark, toast, today, date, rooms, people, room, reasons, aways, draft, setDraft };
-  const save = { changes, noteChanges, warns, nChanges, sunBackOnly, sunLeave, pmO, setConfirm };
+  const save = { auto: autoOn(state), changes, noteChanges, warns, nChanges, sunBackOnly, sunLeave, pmO, setConfirm };
   return {
     ...dr,
     ...fl,
@@ -80,6 +86,9 @@ export function useOuts() {
     ...facts,
     ...day,
     ...makeOutsHandlers(input, save),
+    autoDay,
+    autoIds,
+    autoN,
     backN: backs.length,
     backEarly: backs.some((b) => b.r.duty),
     night: !!state.nightTraining?.[date],

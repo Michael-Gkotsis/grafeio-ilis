@@ -7,11 +7,19 @@
 // Covering test: test/month-cal-7a.test.ts.
 import { rangeTxt } from '../../../../core/cadre/plan';
 import { dm } from '../../../../core/lib/dates';
+import { autoOn } from '../../../../core/outs/autoOut';
 import type { Status } from '../../../../core/model/status';
 import { statusLbl } from '../../../../core/people/kinds';
 import { rkShort } from '../../../entities/person';
 import { useStore } from '../../../shared/model';
 import type { CalPick } from '../model/useMonthCal';
+
+/** What the menu needs to know about the exits of the span. */
+export interface OutInfo {
+  stay: boolean;
+  stayOn: boolean;
+  allOut: boolean;
+}
 
 /** Props of {@link CalMenu}. `empty`: no Έξοδος and no exception in the span, so «Σβήσε» is grey. */
 export interface CalMenuProps {
@@ -23,11 +31,13 @@ export interface CalMenuProps {
   duty: { why: string | null; k?: string };
   /** «Κίνηση δύναμης…» shows (unit mode, main #463). */
   mv: boolean;
+  /** «Αυτόματοι εξοδούχοι»: `stay` = the span has automatic or «Μένει» days; `stayOn` = all of them have «Μένει»; `allOut` = every cell is an exit. */
+  oi: OutInfo;
   go: (op: string, st?: Status) => void;
 }
 
 /** The menu. */
-export function CalMenu({ pick, empty, edits, duty, mv, go }: CalMenuProps) {
+export function CalMenu({ pick, empty, edits, duty, mv, oi, go }: CalMenuProps) {
   const { state } = useStore();
   const item = (op: string, label: string, sw: string, why?: string | null, tip?: string) => (
     <button
@@ -72,8 +82,16 @@ export function CalMenu({ pick, empty, edits, duty, mv, go }: CalMenuProps) {
         <div className="mg-menu__sep" />
         {item('leave', 'Άδεια…', 'mg-abs')}
         {item('med', 'Ιατρικό…', 'mg-abs')}
-        {item('OUT', 'Έξοδος', 'mg-out')}
+        {item('OUT', oi.allOut ? 'Έξοδος ✓' : 'Έξοδος', 'mg-out', null)}
         {item('DN', 'ΔΝ', 'mg-out')}
+        {oi.stay &&
+          item(
+            'STAY',
+            oi.stayOn ? 'Μένει μέσα ✓' : 'Μένει μέσα',
+            'mg-stay',
+            null,
+            'Τον κρατά μέσα εκείνη τη μέρα, αν και μπορεί να βγει. Το ίδιο με το κουμπί «Μένει» στους Εξοδούχους',
+          )}
         {item('skip', 'Εξαίρεση από υπηρεσίες…', 'mg-skip')}
         {item('other', 'Άλλη κατάσταση…', 'mg-other')}
         {mv &&
@@ -84,11 +102,11 @@ export function CalMenu({ pick, empty, edits, duty, mv, go }: CalMenuProps) {
           role="menuitem"
           className="mg-menu__it"
           disabled={empty}
-          data-tip={empty ? 'Δεν υπάρχει έξοδος ή εξαίρεση σε αυτές τις μέρες' : undefined}
+          data-tip={empty ? 'Δεν υπάρχει έξοδος, «Μένει» ή εξαίρεση σε αυτές τις μέρες' : undefined}
           onClick={() => go('clear')}
         >
           <i className="mg-sw mg-clr">⌫</i>
-          <span>Σβήσε έξοδο / εξαίρεση</span>
+          <span>{autoOn(state) ? 'Σβήσε έξοδο / μένει / εξαίρεση' : 'Σβήσε έξοδο / εξαίρεση'}</span>
         </button>
       </div>
     </>

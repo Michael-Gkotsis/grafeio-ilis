@@ -14,6 +14,7 @@ import type { AppState } from '../model/state';
 import type { Person } from '../model/person';
 import { activePeople, cadreSeats, seatMap, strengthOn } from '../duty/indexes';
 import { statusesFrom } from '../duty/statuses';
+import { withAutoOuts } from '../outs/autoOut';
 import { hkaiCounts } from '../duty/hkaiCount';
 import { kolView } from '../duty/kolyomenoi';
 import { statusesAt, strengthOf } from '../duty/presence';
@@ -32,8 +33,10 @@ export interface VCtx {
   memo: Map<string, unknown>;
 }
 /** A fresh context for state `s`, day `d`, moment `at` (minutes) and `today`. */
+// automatic exit holders (core/outs/autoOut.ts): the Δύναμη and exit numbers of the forms count as the screen does (the
+// ΗΚΑΙ at 08:00 does not change)
 export const vctx = (s: AppState, d: ISODate, at: number, today: ISODate = d): VCtx => ({
-  s,
+  s: withAutoOuts(s, d),
   d,
   at,
   today,

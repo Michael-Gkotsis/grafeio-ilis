@@ -10,6 +10,7 @@ import { frouraEmpty } from '../../../shared/lib/sheets/froura';
 import type { Status } from '../../../../shared/domain';
 import { kolView, personMap, strengthOf, strengthAt } from '../../../../shared/rules';
 import { nowHM } from '../../../../shared/dates';
+import { withAutoOuts } from '../../../../core/outs/autoOut';
 import { cadreDutyGaps, maintDueRows, newsSince, usbDue } from '../../../../shared/reminders';
 import { outCountOn } from '../../../../shared/weaponView';
 import { awayToday, endText, outUntilText, scanRecords } from './view';
@@ -29,9 +30,11 @@ export function useToday() {
   const news = newsSince(audit, boot.seenUntil, boot.sessionStart);
   const pm = personMap(state.people);
   const now = useNowMin();
-  const c = useMemo(() => strengthOf(state, today, strengthAt(state.rules, today, today, now)), [state, today, now]);
+  // automatic exit holders (core/outs/autoOut.ts) count as away from the start of going out, like a saved exit
+  const view = useMemo(() => withAutoOuts(state, today), [state, today]);
+  const c = useMemo(() => strengthOf(view, today, strengthAt(state.rules, today, today, now)), [view, today, now]);
   // Away today with the reason and until when; the list stops at 12, the rest are on the Δύναμη screen
-  const away = useMemo(() => awayToday(state, today, now), [state, today, now]);
+  const away = useMemo(() => awayToday(view, today, now), [view, today, now]);
   // Out/DN: until when the person is away («ως 22:00», «ως Δευ 06:00»), else «σήμερα» when the return is unknown
   const outUntil = (s: Status) => outUntilText(state, s, today);
   const empty = frouraEmpty(state, tomorrow);

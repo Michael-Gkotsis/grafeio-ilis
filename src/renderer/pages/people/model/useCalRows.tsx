@@ -5,6 +5,7 @@
 // Owner layer: renderer/pages/people. Why: the same cache as the «Πρόγραμμα αδειών» rows (pages/cadre/model/usePlanRows.tsx).
 // Covering test: test/month-cal-7a.test.ts.
 import { useMemo, useRef } from 'react';
+import { dm, dow, type ISODate } from '../../../../core/lib/dates';
 import { CAL_DN, type CalCell, type CalModel, type CalRow } from '../../../../core/cadre/monthCal';
 import { warnKey, type CalWarns } from '../../../../core/cadre/calDuty';
 import type { SwapCell } from '../../../../core/duty/swapDuties';
@@ -16,11 +17,29 @@ import { warnTip } from './calDutyView';
 
 /** The classes of a cell: its kind, the move-reason line and the stripes of an exception. */
 export const calCls = (c: CalCell) =>
-  (c.kind ? 'mg-' + c.kind : '') + (c.move ? ' mg-mv' : '') + (c.skip && c.kind !== 'skip' ? ' mg-skip' : '');
-/** The tip of a cell: «Έξοδος» / «ΔΝ» and «Εξαίρεση από υπηρεσίες». */
-export const calTip = (c: CalCell) =>
-  (c.kind === 'out' ? (c.text === CAL_DN ? 'ΔΝ' : 'Έξοδος') : '') +
-  (c.skip ? (c.kind === 'out' ? ' · ' : '') + 'Εξαίρεση από υπηρεσίες' : '');
+  (c.kind ? 'mg-' + c.kind : '') + (c.move ? ' mg-mv' : '') + (c.skip && c.kind !== 'skip' ? ' mg-skip' : '') + (c.auto ? ' mg-auto' : '');
+const AUTO_TXT =
+  'Δεν έχει υπηρεσία ούτε κατάσταση που τον κρατά μέσα. Αλλάζει με «Μένει μέσα» ή «ΔΝ» από το μενού ή στους Εξοδούχους.';
+/**
+ * The tip of a cell: «Έξοδος» / «ΔΝ» and «Εξαίρεση από υπηρεσίες». With the automatic exit holders: «Πέμ 03/12 · Έξοδος
+ * (αυτόματα)» and its reason; an empty cell that stays in says «μένει μέσα» and why (`c.tip`, core/outs/autoOut.ts);
+ * an absence code that ends before the exit start adds «έξοδος απόψε (αυτόματα)».
+ */
+export function calTip(c: CalCell, d: ISODate): string {
+  const day = dow(d) + ' ' + dm(d);
+  const sk = c.skip ? (c.kind === 'out' ? ' · ' : '') + 'Εξαίρεση από υπηρεσίες' : '';
+  const skLine = c.skip ? '\n' + sk : '';
+  if (c.auto) return day + ' · Έξοδος (αυτόματα)' + sk + '\n' + AUTO_TXT;
+  if (!c.text && c.stay)
+    return day + ' · μένει μέσα\nΤο όρισες με «Μένει μέσα» ή στους Εξοδούχους. Το «Σβήσε» τον γυρίζει στο αυτόματο.' + skLine;
+  if (!c.text && c.tip) {
+    const away = c.tip.startsWith('Σε άδεια');
+    const m = c.tip.match(/^Μένει μέσα · (.*)$/);
+    return day + ' · ' + (away ? c.tip : 'μένει μέσα') + (m ? '\n' + m[1] : away ? '' : '\n' + c.tip) + skLine;
+  }
+  if (c.text && c.tip) return day + ' · ' + c.text + ' · ' + c.tip + skLine;
+  return (c.kind === 'out' ? (c.text === CAL_DN ? 'ΔΝ' : 'Έξοδος') : '') + sk;
+}
 
 const sigOf = (r: CalRow, pick: string, over: string, wk: string[]) =>
   [
@@ -31,7 +50,9 @@ const sigOf = (r: CalRow, pick: string, over: string, wk: string[]) =>
     r.p.first,
     r.p.rank,
     r.total,
-    r.cells.map((c) => c.text + c.kind + (c.move ? 'm' : '') + (c.skip ? 's' : '')).join('|'),
+    r.cells
+      .map((c) => c.text + c.kind + (c.move ? 'm' : '') + (c.skip ? 's' : '') + (c.auto ? 'a' : '') + (c.stay ? 'y' : '') + (c.tip || ''))
+      .join('|'),
   ].join('~');
 
 // The cells of a row: `pick` = the day picked first for «Ανταλλαγή»; `wk[i]` = the ⚠ of day i (main #438).
@@ -39,8 +60,8 @@ const cellsOf = (r: CalRow, model: CalModel, pick: string, wk: string[]): GridCe
   r.cells.map((c, i) => {
     const picked = !!pick && model.days[i].d === pick;
     const w = wk[i];
-    const tip = warnTip(calTip(c), model.days[i].d, c.text, r.p.last, w);
-    return c.text || c.skip || picked
+    const tip = warnTip(calTip(c, model.days[i].d), model.days[i].d, c.text, r.p.last, w);
+    return c.text || c.skip || c.tip || picked
       ? {
           text: c.text,
           cls: calCls(c) + (c.text.length > 4 ? ' mg-long' : '') + (picked ? ' mg-pick' : '') + (w ? ' mg-wr' : ''),

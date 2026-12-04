@@ -22,6 +22,7 @@ import { baseOf, defaultRow, weekRow, type WeekRow } from '../../outs/dayTimes';
 import type { CommandOf, Ctx, Result, SeatMap } from '../types';
 import { timesOf, checkOrder, planDiff } from '../dayPlan';
 import { run } from '../run';
+import { withSavedOut } from '../autoOutCmd';
 
 /** Handler of the command `setNightTraining`. */
 export function handleSetNightTraining(s: AppState, c: CommandOf<'setNightTraining'>, ctx: Ctx): Result {
@@ -100,10 +101,14 @@ export function handleSetDayPlans(s: AppState, c: CommandOf<'setDayPlans'>, ctx:
   return { state: next, text: texts.join(' · '), files: [...new Set(files)] };
 }
 /** Handler of the command `setBackFix`. */
-export function handleSetBackFix(s: AppState, c: CommandOf<'setBackFix'>, _ctx: Ctx, pm: SeatMap): Result {
+export function handleSetBackFix(s: AppState, c: CommandOf<'setBackFix'>, ctx: Ctx, pm: SeatMap): Result {
   const p = pm.get(c.pid);
   if (!p) throw new Error('Δεν βρέθηκε το άτομο');
-  const o = statusesOn(s.statuses, c.pid, c.day).find((x) => TYPES[x.type].cat === 'out');
+  let o = statusesOn(s.statuses, c.pid, c.day).find((x) => TYPES[x.type].cat === 'out');
+  let base = s;
+  // an automatic exit holder (core/outs/autoOut.ts): his exit is saved first, then the correction (it needs a saved exit)
+  const saved = o ? null : withSavedOut(s, c.pid, c.day, ctx);
+  if (saved) ({ o, base } = saved);
   if (!o) throw new Error(shortName(p) + ' δεν είναι εξοδούχος ή ΔΝ ' + dm(c.day));
   const why = String(c.why ?? '')
     .replace(/\s+/g, ' ')
@@ -129,7 +134,7 @@ export function handleSetBackFix(s: AppState, c: CommandOf<'setBackFix'>, _ctx: 
   const old = fixes.find((x) => x.id === fix.id);
   if (old && JSON.stringify(old) === JSON.stringify(fix)) return { state: s, text: '', files: [] };
   return {
-    state: { ...s, backFix: [...fixes.filter((x) => x.id !== fix.id), fix] },
+    state: { ...base, backFix: [...fixes.filter((x) => x.id !== fix.id), fix] },
     text:
       'Διόρθωση επιστροφής ' +
       shortName(p) +

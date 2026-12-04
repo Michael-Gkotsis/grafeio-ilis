@@ -223,6 +223,8 @@ export interface Status {
   // = none (Michael, 29/10)
   hkCol?: string;
   noOut?: boolean; // prevented: does not go out (otherwise he goes out as usual)
+  // NEVER saved: the virtual exit of an automatic exit holder, only in the read-only copy of `withAutoOuts` (core/outs/autoOut.ts)
+  auto?: true;
   // out ban: days of the penalty; `to` moves for every day with a duty or night training (shared/punish.ts)
   days?: number;
 }

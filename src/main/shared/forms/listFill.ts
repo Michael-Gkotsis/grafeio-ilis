@@ -15,6 +15,7 @@ import type { Sig } from '../../../core/forms/sigs';
 import { fileNameOf, frouraName } from '../../../core/forms/fileNames';
 import { listsFill } from '../../tplLists';
 import { stateOn } from '../../../core/duty/posts';
+import { withAutoOuts } from '../../../core/outs/autoOut';
 import { fillFroura as fillFrouraOwn } from './froura';
 import { fillOuts as fillOutsOwn } from './outs';
 import type { ExportResult } from './types';
@@ -41,12 +42,14 @@ export async function fillFroura(
 /** Εξοδούχοι: the unit's outs and leaves lists when a mapping is saved for the file, else the usual fill. Same arguments as `outs.ts`. */
 export async function fillOuts(
   tpl: Buffer,
-  s: AppState,
+  s0: AppState,
   d: ISODate,
   sheets: { outs?: string; stay?: string } = {},
   sigs?: Sig[] | null,
   headId?: string | null,
 ): Promise<ExportResult> {
+  // «Αυτόματοι εξοδούχοι» (core/outs/autoOut.ts): only this form, with the setting on (otherwise the same state)
+  const s = withAutoOuts(s0, d);
   if (s.settings.tplProfiles?.length) {
     const ad = await listsFill(tpl, s, d, { kind: 'outs', sigs });
     if (ad) return { name: fileNameOf(s.settings, 'outs', d), data: ad.data, warnings: ad.warnings, sheet: ad.sheet };

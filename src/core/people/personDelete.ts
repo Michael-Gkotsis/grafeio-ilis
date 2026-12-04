@@ -164,6 +164,16 @@ function dropDayCells(s: AppState, pid: number, im: Impact): AppState {
     }
     if (out !== m) st = { ...st, [k]: out };
   }
+  // «Μένει» of the automatic exit holders (core/outs/autoOut.ts): all days, as the remarks of the outs
+  if (s.outStay) {
+    let stay = s.outStay;
+    for (const d of Object.keys(stay))
+      if (stay[d]?.includes(pid)) {
+        const rest = stay[d].filter((x) => x !== pid);
+        stay = rest.length ? { ...stay, [d]: rest } : without(stay, d);
+      }
+    if (stay !== s.outStay) st = { ...st, outStay: stay };
+  }
   return st;
 }
 

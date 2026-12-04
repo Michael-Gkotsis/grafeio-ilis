@@ -27,6 +27,7 @@ import { listRows, rankTxt } from '../people/ranks';
 import { DASH, imerCode } from '../statuses/imer';
 import { PLAN_X, planDays, type PlanDay } from './plan';
 import { linkedSvc } from './seatLink';
+import { autoOn, autoOutWhy, autoOutsOn, type AutoDay } from '../outs/autoOut';
 
 /** What a cell shows: a duty, an absence, an Έξοδος/ΔΝ, only the exception from duties, or nothing. */
 export type CalKind = '' | 'duty' | 'abs' | 'out' | 'skip';
@@ -36,6 +37,11 @@ export interface CalCell {
   kind: CalKind;
   move?: true;
   skip?: true;
+  // automatic exit holders (core/outs/autoOut.ts): `auto` = a calculated «ΕΞ» (screen and Excel only); `stay` = marked «Μένει μέσα»
+  // and would go out otherwise; `tip` = why he stays in (empty cell) or «έξοδος απόψε (αυτόματα)» (an absence code that ends
+  // before the exit start). Without the setting none of the three is set.
+  auto?: true;
+  stay?: true;
   tip?: string;
 }
 /** One soldier: the cells of the month and «Υπ.» (the duties of the month, as in the Έλεγχος υπηρεσιών). */
@@ -112,7 +118,7 @@ export const calPeople = (s: AppState, days: ISODate[]): Person[] =>
 const outOf = (st: Status): TypeKey | null => (st.type === 'OUT' || st.type === 'DN' ? st.type : null);
 
 // One cell: the cell of the Έλεγχος (dayCell), else the Έξοδος/ΔΝ, else only the exception.
-function cellOf(s: AppState, ls: Status[], p: Person, d: ISODate, duty: string, outs: Status[]): CalCell {
+function cellOf(s: AppState, ls: Status[], p: Person, d: ISODate, duty: string, outs: Status[], ad?: AutoDay): CalCell {
   const dc = dayCell(s, ls, p.id, d, duty, p);
   const skip = p.skips?.some((k) => k.from <= d && d <= k.to);
   if (dc.text)
@@ -121,10 +127,16 @@ function cellOf(s: AppState, ls: Status[], p: Person, d: ISODate, duty: string, 
       kind: duty ? 'duty' : 'abs',
       ...(dc.move ? { move: true as const } : {}),
       ...(skip ? { skip: true as const } : {}),
+      ...(ad?.outs.has(p.id) && !duty ? { tip: 'έξοδος απόψε (αυτόματα)' } : {}),
     };
   const o = outs.find((t) => coversDay(t, d));
   if (o) return { text: o.type === 'DN' ? CAL_DN : CAL_OUT, kind: 'out', ...(skip ? { skip: true as const } : {}) };
-  return skip ? { text: '', kind: 'skip', skip: true } : { text: '', kind: '' };
+  if (ad?.outs.has(p.id))
+    return { text: CAL_OUT, kind: 'out', auto: true, ...(skip ? { skip: true as const } : {}) };
+  const stay = ad?.marked.has(p.id) ? { stay: true as const } : {};
+  const why = ad?.state === 'on' ? autoOutWhy(s, d, p.id) : '';
+  const extra = { ...stay, ...(why ? { tip: why } : {}) };
+  return skip ? { text: '', kind: 'skip', skip: true, ...extra } : { text: '', kind: '', ...extra };
 }
 
 /**
@@ -141,12 +153,14 @@ export function calModel(s: AppState, ym: string, unit: string): CalModel {
   const per = dutyCodes(s, ds);
   const ls = live(s);
   const stat = monthStats(dutyStats(s), ym);
+  // automatic exit holders (unit mode + setting): every day is calculated once, not per cell
+  const auto: AutoDay[] | null = autoOn(s) ? ds.map((d) => autoOutsOn(s, d)) : null;
   const rows = people.map((p) => {
     const x = per.get(p.id);
     const outs = s.statuses.filter(
       (t) => t.pid === p.id && outOf(t) && t.from <= ds[ds.length - 1] && (t.open || t.to >= ds[0]),
     );
-    const cells = ds.map((d) => cellOf(s, ls, p, d, x?.get(d)?.join('/') || '', outs));
+    const cells = ds.map((d, i) => cellOf(s, ls, p, d, x?.get(d)?.join('/') || '', outs, auto?.[i]));
     return { p, cells, total: stat.get(p.id)?.total ?? 0 };
   });
   return { ym, days, units, unit, rows };

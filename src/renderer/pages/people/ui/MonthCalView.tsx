@@ -9,6 +9,7 @@
 import { monthLabel } from '../../../../core/cadre/plan';
 import { CAL_DN, CAL_OUT } from '../../../../core/cadre/monthCal';
 import { isUnit } from '../../../../core/model/mode';
+import { autoOn } from '../../../../core/outs/autoOut';
 import { TYPES, type Status } from '../../../../core/model/status';
 import { moveStatus } from '../../../../core/people/kinds';
 import { calSeats } from '../../../../core/cadre/monthCal';
@@ -147,7 +148,15 @@ export function MonthCalView() {
     const from = C.model.days[sel.from].d;
     const to = C.model.days[sel.to].d;
     const pick = { p: r.p, from, to };
-    const empty = !r.cells.slice(sel.from, sel.to + 1).some((c) => c.kind === 'out' || c.skip);
+    const cs = r.cells.slice(sel.from, sel.to + 1);
+    const empty = !cs.some((c) => (c.kind === 'out' && !c.auto) || c.skip || c.stay);
+    // «Μένει μέσα» only when the span has an automatic exit or a «Μένει»; «Έξοδος ✓» when every cell is already an exit
+    const au = cs.filter((c) => c.auto || c.stay);
+    const oi = {
+      stay: au.length > 0,
+      stayOn: au.length > 0 && au.every((c) => c.stay),
+      allOut: cs.every((c) => c.kind === 'out' && c.text === CAL_OUT),
+    };
     // the leave / medical record under the span: its usual correction opens; not a move reason (its correction would
     // make it an «Απόσπαση»; it changes with «Κίνηση δύναμης…», main #463)
     const edits = state.statuses
@@ -177,6 +186,7 @@ export function MonthCalView() {
         edits={edits}
         duty={duty}
         mv={isUnit(state.settings)}
+        oi={oi}
         go={go}
       />
     );
@@ -185,6 +195,23 @@ export function MonthCalView() {
     <div className="plan" data-month-cal="" ref={W.rootRef}>
       <CalBar C={C} sw={sw} />
       {C.model.rows.length > 0 && <CalWarnBar W={W} mm={C.ym.slice(5, 7)} />}
+      {autoOn(state) && (
+        // biome-ignore lint/a11y/useSemanticElements: a fieldset would add border and legend styling to the legend
+        <div className="mg-legend mg-legend--auto" role="group" aria-label="Υπόμνημα αυτόματων εξοδούχων">
+          <span>
+            <i className="mg-sw mg-out" />
+            {CAL_OUT} έξοδος που όρισες
+          </span>
+          <span>
+            <i className="mg-sw mg-out mg-auto" />
+            {CAL_OUT} αυτόματα: δεν έχει υπηρεσία ή κατάσταση που τον κρατά μέσα
+          </span>
+          <span>
+            <i className="mg-sw mg-stay" />
+            κενό: μένει μέσα, ή η μέρα δεν έχει ακόμα υπηρεσίες
+          </span>
+        </div>
+      )}
       {!C.model.rows.length ? (
         <div className="ui-card empty">Κανείς σε αυτόν τον ουλαμό τον μήνα αυτό.</div>
       ) : (

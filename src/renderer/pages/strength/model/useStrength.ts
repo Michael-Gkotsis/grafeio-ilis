@@ -3,6 +3,7 @@
 // Does NOT: draw anything (ui/) or hold the filter rules (model/view.ts).
 // Owner layer: renderer/pages/strength. Why: moved verbatim from screens/other.ts (Phase 6); hook order is unchanged.
 // Covering test: test/screens-main.test.ts, test/strength-page-view.test.ts.
+import { withAutoOuts } from '../../../../core/outs/autoOut';
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { searchPeople } from '../../../entities/person';
 import { useNowMin } from '../../../shared/lib/clock';
@@ -24,7 +25,7 @@ export function useStrength() {
   const now = useNowMin();
   // Today uses the same moment as «Σήμερα» (whoever came back by now is present): both show the same numbers.
   const at = strengthAt(state.rules, date, today, now);
-  const v = useMemo(() => strengthView(state, date, at), [state, date, at]);
+  const v = useMemo(() => strengthView(withAutoOuts(state, date), date, at), [state, date, at]); // with the automatic exit holders
   const [cat, setCat] = useState<SvCat | ''>((nav.params.svCat || '') as SvCat | '');
   // The counter link from another screen is read once; the param is cleared so the filter does not stick.
   useEffect(() => {

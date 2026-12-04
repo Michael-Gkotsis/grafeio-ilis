@@ -28,6 +28,7 @@ export const outsList = (o: Outs) => (
             reason={o.reasons[p.id]}
             away={o.aways.get(p.id)?.st}
             awayTxt={o.aways.get(p.id)?.note}
+            auto={o.autoIds.has(p.id)}
             value={o.draft[p.id]}
             changed={(o.saved[p.id] || null) !== (o.draft[p.id] || null)}
             onSet={o.set}

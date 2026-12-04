@@ -75,6 +75,8 @@ export interface AppState {
   notes: Note[];
   dayPlan?: Record<ISODate, DayPlan>; // change of times/training for one day, on top of the weekday (shared/returns.ts)
   backFix?: BackFix[]; // return corrections per person, with a reason (kv «backFix», shared/returns.ts)
+  // «Μένει» of the automatic exit holders (kv «outStay», core/outs/autoOut.ts): per day, those who would go out by themselves and stay in
+  outStay?: Record<ISODate, number[]>;
   // remark on an out/staying person that day: «ΔΝ (ΙΑΤΡΟΣ ΣΤΕΠ)» (shared/weekend.ts)
   outNotes?: Record<ISODate, Record<number, string>>;
   // cells of the prevented calendar written by hand (shared/imer.ts): in the calendar only

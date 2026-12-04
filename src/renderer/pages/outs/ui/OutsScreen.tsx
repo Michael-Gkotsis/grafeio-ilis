@@ -9,7 +9,7 @@ import { DateBar, PageHeader } from '../../../shared/ui';
 import { TemplateNote } from '../../../widgets/export';
 import { DOW_GEN, dmy, parseD } from '../../../../shared/dates';
 import { useOuts } from '../model/useOuts';
-import { backsBox, pendAlerts, roomsAlert } from './OutsAlerts';
+import { autoAlerts, backsBox, pendAlerts, roomsAlert } from './OutsAlerts';
 import { outsBar } from './OutsBar';
 import { confirmDialog } from './OutsConfirm';
 import { OutsDayBar } from './OutsDayBar';
@@ -45,6 +45,7 @@ export function OutsScreen() {
       </PageHeader>
       <OutsDayBar date={date} />
       {pendAlerts(o)}
+      {autoAlerts(o)}
       {roomsAlert(o)}
       {backsBox(o)}
       {outsBar(o)}
