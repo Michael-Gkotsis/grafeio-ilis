@@ -5,6 +5,7 @@
 // Covering test: test/screens-main.test.ts, test/history-view.test.ts, bench:styles (group «Ιστορικό»).
 import { dm } from '../../../../shared/dates';
 import type { AuditEntry } from '../../../../shared/domain';
+import { FillText } from '../../../entities/fill-warn';
 import { SRC } from '../../../shared/lib/auditSource';
 import { Badge, Button } from '../../../shared/ui';
 
@@ -26,13 +27,19 @@ export function HistoryRow({ entry: e, today, isLast, onUndo }: HistoryRowProps)
         {e.day === today ? 'Σήμερα' : dm(e.day)} {e.at}
       </td>
       <td className="history__what">
-        <b>{e.text}</b>
-        {e.undone && (
-          <>
-            {' '}
-            <Badge>Αναιρέθηκε</Badge>
-          </>
-        )}
+        <FillText
+          text={e.text}
+          day={e.day}
+          bold={true}
+          after={
+            e.undone && (
+              <>
+                {' '}
+                <Badge>Αναιρέθηκε</Badge>
+              </>
+            )
+          }
+        />
       </td>
       <td className="history__files">{e.files.length ? e.files.join(' · ') : '—'}</td>
       <td className="history__src">

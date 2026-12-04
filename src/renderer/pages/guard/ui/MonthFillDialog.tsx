@@ -10,6 +10,8 @@ import type { AppState } from '../../../../shared/domain';
 import { MONTH_MAX, type MonthKind } from '../../../../core/cadre/monthFill';
 import { cx } from '../../../shared/lib/cx';
 import { Alert, Button, DateField, Dialog } from '../../../shared/ui';
+import { WarnList, labelMap } from '../../../entities/fill-warn';
+import { postsOf } from '../../../../shared/rules';
 import { plural, useMonthFill, type FillDone, type MonthFill } from '../model/useMonthFill';
 
 /** Props of {@link MonthFillDialog}. */
@@ -136,25 +138,24 @@ function pickView(F: MonthFill, onClose: () => void) {
   );
 }
 
-// The summary line after the run (or after «Σταμάτα») and the days left empty.
-function summary(F: MonthFill, n: number, emp: FillDone[]) {
-  const { done, stopped } = F;
+// The four boxes after the run (or after «Σταμάτα»): days, seats filled, seats left empty, «Χωρίς άλλη επιλογή».
+function summaryBoxes(F: MonthFill, n: number, emp: FillDone[], warnN: number) {
+  const emptyN = emp.reduce((a, x) => a + x.empty, 0);
+  const box = (num: number, label: string, cls?: string) => (
+    <div className={cx('month-fill__box', cls)}>
+      <b>{num}</b>
+      <span>{label}</span>
+    </div>
+  );
   return (
     <>
-      <p className="month-fill__p">
-        <b>{plural(done.length, 'μέρα', 'μέρες')}</b>, {plural(n, 'θέση γεμάτη', 'θέσεις γεμάτες')}
-        {emp.length
-          ? ', ' +
-            plural(
-              emp.reduce((a, x) => a + x.empty, 0),
-              'έμεινε κενή',
-              'έμειναν κενές',
-            ) +
-            ' σε ' +
-            plural(emp.length, 'μέρα', 'μέρες')
-          : ', καμία κενή'}
-        .{stopped ? ' Οι υπόλοιπες μέρες έμειναν όπως ήταν.' : ''}
-      </p>
+      <div className="month-fill__sum">
+        {box(F.done.length, 'μέρες')}
+        {box(n, 'θέσεις γεμάτες')}
+        {box(emptyN, 'κενές')}
+        {warnN > 0 && box(warnN, 'χωρίς άλλη επιλογή', 'is-warn')}
+      </div>
+      {F.stopped && <p className="month-fill__p">Οι υπόλοιπες μέρες έμειναν όπως ήταν.</p>}
       {emp.length > 0 && (
         <p className="note is-warn month-fill__p">
           Κενές θέσεις: {emp.map((x) => dow(x.date) + ' ' + dm(x.date) + ' (' + x.empty + ')').join(', ')}. Κανείς δεν
@@ -165,7 +166,45 @@ function summary(F: MonthFill, n: number, emp: FillDone[]) {
   );
 }
 
-// The second view: the bar while it runs, then the summary; the newest days on top.
+// «Χωρίς άλλη επιλογή»: the heading with its count and the lines grouped by day (main #561).
+function warnBlock(F: MonthFill, wl: string[]) {
+  if (!wl.length) return null;
+  return (
+    <>
+      <div className="month-fill__wh">
+        <h3>⚠ Χωρίς άλλη επιλογή {wl.length}</h3>
+        <span>Μπήκαν γιατί κανείς άλλος δεν ήταν ελεύθερος</span>
+      </div>
+      <WarnList items={wl} labelToCode={labelMap(postsOf(F.state.settings))} groupByDay={true} since={F.done[0]?.date} />
+    </>
+  );
+}
+
+// The days, newest on top: all of them while it runs only 4; after the run inside a closed «Μέρα προς μέρα (N)».
+function dayList(done: FillDone[], running: boolean) {
+  const list = (
+    <ul className="month-fill__list">
+      {[...done]
+        .reverse()
+        .slice(0, running ? 4 : 400)
+        .map((x) => (
+          <li key={x.date}>
+            <span aria-hidden="true">✓</span> {dow(x.date)} {dm(x.date)}: {plural(x.n, 'θέση', 'θέσεις')}
+            {x.empty ? ', ' + plural(x.empty, 'κενή', 'κενές') + ' (κανείς δεν επιτρέπεται)' : ''}
+          </li>
+        ))}
+    </ul>
+  );
+  if (running) return list;
+  return (
+    <details className="month-fill__days">
+      <summary>Μέρα προς μέρα ({done.length})</summary>
+      {list}
+    </details>
+  );
+}
+
+// The second view: the bar while it runs, then the boxes, the warnings and the days.
 function runView(F: MonthFill, onClose: () => void) {
   const { done, total, left, stopped, phase } = F;
   const n = done.reduce((a, x) => a + x.n, 0);
@@ -216,26 +255,12 @@ function runView(F: MonthFill, onClose: () => void) {
             : ''}
         </p>
       ) : (
-        summary(F, n, emp)
+        <>
+          {summaryBoxes(F, n, emp, wl.length)}
+          {warnBlock(F, wl)}
+        </>
       )}
-      {!running && wl.length > 0 && (
-        <Alert tone="warn">
-          <span>
-            <b>Χωρίς άλλη επιλογή:</b> {wl.join(' · ')}
-          </span>
-        </Alert>
-      )}
-      <ul className="month-fill__list">
-        {[...done]
-          .reverse()
-          .slice(0, running ? 4 : 400)
-          .map((x) => (
-            <li key={x.date}>
-              <span aria-hidden="true">✓</span> {dow(x.date)} {dm(x.date)}: {plural(x.n, 'θέση', 'θέσεις')}
-              {x.empty ? ', ' + plural(x.empty, 'κενή', 'κενές') + ' (κανείς δεν επιτρέπεται)' : ''}
-            </li>
-          ))}
-      </ul>
+      {dayList(done, running)}
       <p className="note month-fill__p">
         {running
           ? 'Με «Σταμάτα» μένουν οι μέρες που γέμισαν. Όλο μαζί αναιρείται με μία αναίρεση.'

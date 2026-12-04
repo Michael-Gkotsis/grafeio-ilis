@@ -23,7 +23,7 @@ import { useDutyOnce } from '../../../features/duty-once';
 export function useGuardBase() {
   // «Μετρά για 1» (main #414): first, as in main's GuardScreen
   const once = useDutyOnce();
-  const { state, run, today, tomorrow, undoMark } = useStore();
+  const { state, run, today, tomorrow, undoMark, lastText } = useStore();
   const toast = useToast();
   const nav = useNav();
   const mobile = useMedia('(max-width: 767px)');
@@ -70,6 +70,7 @@ export function useGuardBase() {
     setHandOpen,
     state,
     run,
+    lastText,
     today,
     undoMark,
     toast,

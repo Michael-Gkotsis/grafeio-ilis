@@ -13,6 +13,7 @@ import { Badge, Button, Dialog } from '../../../shared/ui';
 import { PhaseSelect } from '../../../features/duty-blocks';
 import { emptyOn } from '../model/guardView';
 import type { Guard } from '../model/useGuard';
+import { fillWeekend } from '../model/guardTexts';
 import { MonthSelect } from './MonthSelect';
 
 // Autofill, «Συμπλήρωση μήνα…», the header picker and Excel: the part of the bar that stays when it sticks.
@@ -145,7 +146,7 @@ export function clearDialog(G: Guard) {
 
 /** The Friday–Sunday strip: empty seats per day and the buttons that fill and export the three days. */
 export function weekendStrip(G: Guard) {
-  const { state, run, toast, undoMark, today, psk, people, unlocked, xb, ex, fr, hpPf, hpPo, once } = G;
+  const { state, today, psk, people, unlocked, xb, ex, fr, hpPf, hpPo } = G;
   if (!psk) return null;
   const pskEmpty = (d: string) => emptyOn(state, G.posts, d);
   const outsAll = isOutsAll(state.settings);
@@ -170,23 +171,7 @@ export function weekendStrip(G: Guard) {
                 ? 'Δεν υπάρχουν κενές θέσεις στο ΠΣΚ'
                 : 'Μια μέρα του ΠΣΚ πέρασε: ξεκλείδωσέ τη πρώτα'
           }
-          onClick={async () => {
-            const ns = await run({ t: 'autofillRange', dates: psk.filter((d) => pskEmpty(d)), ...fr.arg }, false);
-            once.ask(state, ns, psk);
-            if (ns) {
-              fr.reset();
-              toast({
-                text:
-                  'Συμπληρώθηκε το ΠΣΚ ' +
-                  dm(psk[0]) +
-                  '–' +
-                  dm(psk[2]) +
-                  fr.from +
-                  ', μία μέρα μετά την άλλη, με τους κανόνες και ανάμεσά τους.',
-                actions: [undoMark()],
-              });
-            }
-          }}
+          onClick={() => fillWeekend(G, psk, psk.filter((d) => pskEmpty(d)))}
           data-tip="Γεμίζει Παρασκευή, Σάββατο και Κυριακή μαζί. Οι κανόνες (ανάπαυση, νούμερα, ΣΚ) ισχύουν και ανάμεσα στις τρεις μέρες."
         >
           Συμπλήρωση ΠΣΚ{fr.tag}

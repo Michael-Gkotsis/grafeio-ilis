@@ -22,6 +22,7 @@ import { DUTY_OPS, useCalDuty } from '../model/useCalDuty';
 import { useCalWarns } from '../model/useCalWarns';
 import { dutyWhy } from '../model/calDutyView';
 import { CalWarnBar } from './CalWarnBar';
+import { CalWarnList } from './CalWarnList';
 import { useMonthCal, type MonthCal } from '../model/useMonthCal';
 import { CalAskDialog } from './CalAskDialog';
 import { CalMenu } from './CalMenu';
@@ -211,6 +212,7 @@ export function MonthCalView() {
       )}
       {C.fix && <StatusFixDialog st={C.fix} onClose={() => C.setFix(null)} />}
       {C.mvAt && <MoveDialog p={C.mvAt.p} init={C.mvAt.init} onClose={() => C.setMvAt(null)} />}
+      {W.listOpen && <CalWarnList W={W} ym={C.ym} />}
       {sw.node}
       {cd.node}
     </div>

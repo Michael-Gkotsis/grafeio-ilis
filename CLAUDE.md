@@ -166,6 +166,9 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   and the step `core/cadre/monthFill.ts` (it fills cadre seats too, so not in core/duty), the dialog `pages/guard/ui/MonthFillDialog.tsx`.
   The look-ahead (an equal target for the month, up to the days each one can serve) is `core/duty/monthPlan.ts` (`planFor`, `planAdj`
   in `fairMap`), in every auto-fill and in «Επόμενος».
+- «Χωρίς άλλη επιλογή» as a list (main #561, Michael 4/12; display only): the parser `renderer/entities/fill-warn/model/fillWarn.ts` (`splitFill`, `warnParts`, `fillToast`),
+  `WarnList` and `FillText` in the same slice; the toasts of the Θέσεις read the command text through `StoreValue.lastText`; the seat line `pages/guard/ui/PostRow.tsx`;
+  the result of «Συμπλήρωση μήνα…»; the Ιστορικό and Σήμερα; the «Λίστα» panel `pages/people/ui/CalWarnList.tsx` with `model/useCalWarnJump.ts`.
 - Enforced by `test/architecture.test.ts`: imports only go downwards in that renderer order; no slice-to-slice
   import within a layer; import a slice only through its `index.ts`; renderer never imports main; core and shared
   stay free of Node, Electron, React and htm; no new import cycle.

@@ -45,7 +45,7 @@ input::placeholder,textarea::placeholder{color:var(--muted-fg);opacity:.8}
 .rep-chipx__x{display:inline-grid;place-items:center;width:24px;height:28px;padding:0;border:1px solid var(--input);border-left:0;border-radius:0 999px 999px 0;background:var(--card);color:var(--muted-fg);cursor:pointer}
 .rep-chipx__x:hover{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}.rep-chipx__x svg{width:13px;height:13px}
 [data-tip]{position:relative}
-.tip{position:fixed;left:0;top:0;z-index:90;max-width:260px;width:max-content;padding:6px 10px;border-radius:8px;background:var(--foreground);color:var(--background);font-size:12px;font-weight:500;line-height:1.35;text-align:left;white-space:normal;pointer-events:none;box-shadow:var(--shadow);visibility:hidden;opacity:0}
+.tip{position:fixed;left:0;top:0;z-index:90;max-width:320px;width:max-content;padding:6px 10px;border-radius:8px;background:var(--foreground);color:var(--background);font-size:13px;font-weight:500;line-height:1.35;text-align:left;white-space:pre-line;pointer-events:none;box-shadow:var(--shadow);visibility:hidden;opacity:0}
 .tip.is-on{visibility:visible;opacity:1;transition:opacity .1s}
 .tip--line{white-space:nowrap;max-width:none}
 abbr[data-tip]{text-decoration:underline dotted;cursor:help}

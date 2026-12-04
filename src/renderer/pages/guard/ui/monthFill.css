@@ -53,3 +53,53 @@
   max-height: 40vh;
   overflow: auto;
 }
+/* the result (main #561): four boxes, the «Χωρίς άλλη επιλογή» heading and the closed list of the days */
+.month-fill__sum {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.month-fill__box {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: var(--card);
+}
+.month-fill__box b {
+  display: block;
+  font-size: 22px;
+  line-height: 1.2;
+}
+.month-fill__box span {
+  font-size: 13px;
+  color: var(--muted-fg);
+}
+.month-fill__box.is-warn {
+  background: var(--warn-bg);
+  border-color: var(--warn-line);
+}
+.month-fill__box.is-warn b,
+.month-fill__box.is-warn span {
+  color: var(--warn);
+}
+.month-fill__wh {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  margin: 4px 0 0;
+}
+.month-fill__wh h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.month-fill__wh span {
+  font-size: 13px;
+  color: var(--muted-fg);
+}
+.month-fill__days > summary {
+  cursor: pointer;
+  font-weight: 700;
+  margin: 10px 0 4px;
+}
