@@ -13,6 +13,7 @@ import { rankTxt } from '../../../../shared/ranks';
 import { useStore } from '../../../shared/model';
 import { useToast, warnN, type ToastIn } from '../../../shared/ui';
 import { apalAfter, type PlanOp, type PlanPick } from './planOps';
+import { inText } from '../../../../core/lib/text';
 
 /** The question state: the range and the kind that fall on an existing status. */
 export interface PlanAsk {
@@ -59,7 +60,7 @@ export function usePlanWrite(ym: string, filter: string) {
       )
         return;
       const st = cadreStatusOf({ id: '', cid: p.c.id, kind: op.kind, from: p.from, to: p.to }, lists);
-      toast({ ...stateToast(p, st.label.toLowerCase(), over, apal), actions: [undoMark()] });
+      toast({ ...stateToast(p, inText(st.label), over, apal), actions: [undoMark()] });
     } else if (op.t === 'noduty') {
       if (await run({ t: 'setCadreNoDuty', cid: p.c.id, from: p.from, to: p.to }, false))
         toast({ text: who + ': δεν θέλει υπηρεσία ' + when, actions: [undoMark()] });

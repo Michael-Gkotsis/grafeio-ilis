@@ -44,12 +44,21 @@ type ExecFn = (
   headId?: string,
 ) => Promise<boolean>;
 
+/**
+ * «Βγήκε η ΦΡΟΥΡΑ» but «Βγήκαν οι εξοδούχοι»: the verb follows the article of the form label (full test 4/12).
+ * @param label - e.g. «η ΦΡΟΥΡΑ του ΠΣΚ», «οι εξοδούχοι και παραμένοντες»
+ * @param one - the verb for a singular label
+ * @param many - the verb for a label that starts with «οι » or «τα »
+ * @see test/elegxos-0412-full-b.test.ts
+ */
+export const verbFor = (label: string, one: string, many: string): string => (/^(οι|τα) /.test(label) ? many : one);
+
 /** The toast after a file came out: its name, the warnings, and the buttons to print it or open the folder. */
 function doneToast(c: RunCtx, label: string, file: string, warnings: string[], print: boolean): ToastIn {
   return {
     ...(warnings.length
-      ? { tone: 'warn' as const, title: `Βγήκε ${label}, με ${warnN(warnings.length)}`, items: warnings }
-      : { title: `Βγήκε ${label}` }),
+      ? { tone: 'warn' as const, title: `${verbFor(label, 'Βγήκε', 'Βγήκαν')} ${label}, με ${warnN(warnings.length)}`, items: warnings }
+      : { title: `${verbFor(label, 'Βγήκε', 'Βγήκαν')} ${label}` }),
     text: file.split(/[\\/]/).pop(),
     actions: [
       ...(print

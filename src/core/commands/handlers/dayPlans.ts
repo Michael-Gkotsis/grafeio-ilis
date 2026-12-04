@@ -10,7 +10,7 @@
 //   the old `case` bodies, unchanged.
 // Covering tests: test/dayplan.test.ts, test/return-hours.test.ts, test/one-exit-time.test.ts,
 //   test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz.test.ts.
-import { addDays, dayName, dm, DOW_FULL, weekday } from '../../lib/dates';
+import { addDays, dayWord, dm, DOW_FULL, weekday } from '../../lib/dates';
 import { TYPES } from '../../model/status';
 import type { BackFix, DayPlan } from '../../model/dutyRules';
 import { shortName } from '../../model/person';
@@ -33,7 +33,7 @@ export function handleSetNightTraining(s: AppState, c: CommandOf<'setNightTraini
     state: { ...s, nightTraining },
     text:
       (c.on ? 'Βραδινή εκπαίδευση ' : 'Βγήκε η βραδινή εκπαίδευση ') +
-      dayName(c.date, ctx.today).toLowerCase() +
+      dayWord(c.date, ctx.today) +
       ' ' +
       dm(c.date) +
       (c.on ? ' (δεν μετρά στη στέρηση εξόδου)' : ''),

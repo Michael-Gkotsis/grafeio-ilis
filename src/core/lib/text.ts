@@ -100,3 +100,10 @@ export const upper = (s: unknown): string => lowerOrd(upperKey(s));
 export const capsOrd = (s: unknown): string => lowerOrd(String(s ?? '').toUpperCase());
 /** Same as `upper`; the name the Excel and Word writers use. */
 export const upperOrd = upper;
+/**
+ * A name inside a sentence: «Κανονική άδεια» → «κανονική άδεια», but a name the user wrote in capitals stays
+ * («1ο ΓΚΡΟΥΠ», not «1ο γκρουπ»).
+ * @decision Michael 4/12: full check of the app.
+ * @see test/elegxos-0412-full.test.ts
+ */
+export const inText = (s: string): string => (capsOrd(s) === s ? s : s.toLowerCase());

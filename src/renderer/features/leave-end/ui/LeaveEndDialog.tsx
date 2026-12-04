@@ -5,7 +5,7 @@
 // Owner layer: renderer/features/leave-end. Why: the people card, the medical list and the leaves list share it.
 // Covering test: test/status-fix.test.ts, test/screens-dialogs-forms.test.ts.
 import { useState } from 'react';
-import { dayName, dm, nowHM } from '../../../../shared/dates';
+import { dayName, dayWord, dm, nowHM } from '../../../../shared/dates';
 import { normTime } from '../../../../shared/hours';
 import { DEFAULT_HK_TIME, personMap } from '../../../../shared/rules';
 import { dayTimes } from '../../../../shared/returns';
@@ -65,7 +65,7 @@ function cancelStep(a: StepProps & { started: boolean; onBack: () => void; onCan
           <>
             Ξεκινά{' '}
             <b>
-              {dayName(st.from, today).toLowerCase()} {dm(st.from)}
+              {dayWord(st.from, today)} {dm(st.from)}
             </b>
             .
           </>

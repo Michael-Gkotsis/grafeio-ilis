@@ -4,7 +4,7 @@
 // Owner layer: renderer/pages/people. Why: moved verbatim from screens/people.ts (Phase 6), to keep `usePeople` short.
 // Covering test: test/screens-main.test.ts (the toolbar), test/people-page-view.test.ts (the wording).
 import type { Command } from '../../../../shared/commands';
-import { dayName, dm } from '../../../../shared/dates';
+import { dayName, dayWord, dm } from '../../../../shared/dates';
 import { unitOf, type SavedView } from '../../../../shared/domain';
 import type { Sig } from '../../../../shared/sigs';
 import type { Nav, StoreValue } from '../../../shared/model';
@@ -40,7 +40,7 @@ export type PeopleActionsCtx = Pick<StoreValue, 'state' | 'today' | 'run' | 'und
 /** The text of the toast after the Excel: the file name and the day, or why it did not come out. */
 export const exportedText = (file: string, date: string, today: string): string =>
   `Βγήκε ${file.split(/[\\/]/).pop()}: ένα φύλλο για κάθε φίλτρο, ${
-    date === today ? 'για σήμερα.' : `για ${dayName(date, today).toLowerCase()} ${dm(date)}.`
+    date === today ? 'για σήμερα.' : `για ${dayWord(date, today)} ${dm(date)}.`
   }`;
 
 /** The handlers of the list. Pure over `c`; none of them is a hook. */

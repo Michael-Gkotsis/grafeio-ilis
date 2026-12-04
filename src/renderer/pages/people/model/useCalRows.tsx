@@ -41,7 +41,11 @@ const cellsOf = (r: CalRow, model: CalModel, pick: string, wk: string[]): GridCe
     const w = wk[i];
     const tip = warnTip(calTip(c), model.days[i].d, c.text, r.p.last, w);
     return c.text || c.skip || picked
-      ? { text: c.text, cls: calCls(c) + (picked ? ' mg-pick' : '') + (w ? ' mg-wr' : ''), tip: tip || undefined }
+      ? {
+          text: c.text,
+          cls: calCls(c) + (c.text.length > 4 ? ' mg-long' : '') + (picked ? ' mg-pick' : '') + (w ? ' mg-wr' : ''),
+          tip: tip || undefined,
+        }
       : {};
   });
 

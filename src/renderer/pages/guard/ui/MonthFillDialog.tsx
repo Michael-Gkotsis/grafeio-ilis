@@ -10,7 +10,7 @@ import type { AppState } from '../../../../shared/domain';
 import { MONTH_MAX, type MonthKind } from '../../../../core/cadre/monthFill';
 import { cx } from '../../../shared/lib/cx';
 import { Alert, Button, DateField, Dialog } from '../../../shared/ui';
-import { WarnList, labelMap } from '../../../entities/fill-warn';
+import { WarnList, labelMap, warnKinds } from '../../../entities/fill-warn';
 import { postsOf } from '../../../../shared/rules';
 import { plural, useMonthFill, type FillDone, type MonthFill } from '../model/useMonthFill';
 
@@ -166,16 +166,30 @@ function summaryBoxes(F: MonthFill, n: number, emp: FillDone[], warnN: number) {
   );
 }
 
-// «Χωρίς άλλη επιλογή»: the heading with its count and the lines grouped by day (main #561).
-function warnBlock(F: MonthFill, wl: string[]) {
-  if (!wl.length) return null;
+// «Χωρίς άλλη επιλογή» (forced) and «Γιατί έμειναν κενές» (empty seats): each heading with its count and the lines
+// grouped by day (main #561; the split is main's full check of 4/12).
+function warnBlock(F: MonthFill, wl: string[], we: string[]) {
+  const labels = labelMap(postsOf(F.state.settings));
   return (
     <>
-      <div className="month-fill__wh">
-        <h3>⚠ Χωρίς άλλη επιλογή {wl.length}</h3>
-        <span>Μπήκαν γιατί κανείς άλλος δεν ήταν ελεύθερος</span>
-      </div>
-      <WarnList items={wl} labelToCode={labelMap(postsOf(F.state.settings))} groupByDay={true} since={F.done[0]?.date} />
+      {wl.length > 0 && (
+        <>
+          <div className="month-fill__wh">
+            <h3>⚠ Χωρίς άλλη επιλογή {wl.length}</h3>
+            <span>Μπήκαν γιατί κανείς άλλος δεν ήταν ελεύθερος</span>
+          </div>
+          <WarnList items={wl} labelToCode={labels} groupByDay={true} since={F.done[0]?.date} />
+        </>
+      )}
+      {we.length > 0 && (
+        <>
+          <div className="month-fill__wh">
+            <h3>Γιατί έμειναν κενές {we.length}</h3>
+            <span>Μόνο αυτοί μπορούσαν να μπουν και ήταν ήδη σε άλλη θέση</span>
+          </div>
+          <WarnList items={we} labelToCode={labels} groupByDay={true} since={F.done[0]?.date} />
+        </>
+      )}
     </>
   );
 }
@@ -209,7 +223,7 @@ function runView(F: MonthFill, onClose: () => void) {
   const { done, total, left, stopped, phase } = F;
   const n = done.reduce((a, x) => a + x.n, 0);
   const emp = done.filter((x) => x.empty);
-  const wl = done.flatMap((x) => x.warn.map((w) => dm(x.date) + ' ' + w));
+  const { forced: wl, empty: we } = warnKinds(done.flatMap((x) => x.warn.map((w) => dm(x.date) + ' ' + w)));
   const running = phase === 'run';
   const last = done[done.length - 1];
   const pct = total ? Math.round((done.length / total) * 100) : 0;
@@ -257,7 +271,7 @@ function runView(F: MonthFill, onClose: () => void) {
       ) : (
         <>
           {summaryBoxes(F, n, emp, wl.length)}
-          {warnBlock(F, wl)}
+          {warnBlock(F, wl, we)}
         </>
       )}
       {dayList(done, running)}

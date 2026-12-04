@@ -10,7 +10,7 @@
 // Covering test: test/screens-main.test.ts, test/status-fix.test.ts, test/guard-page-view.test.ts.
 import { useCallback } from 'react';
 import { postTxt, type Person, type Post } from '../../../../shared/domain';
-import type { ISODate } from '../../../../shared/dates';
+import { dm, type ISODate } from '../../../../shared/dates';
 import { nextFor, pickPeople, postOf, swapCheck } from '../../../../shared/rules';
 import { rkShort } from '../../../entities/person';
 import { onceKeyOfCadre, onceKeyOfPid } from '../../../../core/duty/dutyOnce';
@@ -26,6 +26,12 @@ import type { GuardState, StayAsk } from './useGuardState';
 function stayAskOf(x: Post, date: ISODate, cur: number | undefined, a: Omit<StayAsk, 'left'>): StayAsk | null {
   const ps = stayPos(x.stay, date);
   return ps && ps.n < ps.days && cur !== a.pid ? { ...a, left: ps.days - ps.n } : null;
+}
+
+// «Ως το τέλος της περιόδου»: the toast names all the days, not only today: «, 01/12–03/12», else nothing.
+function stayEndText(x: Post, date: ISODate, toEnd?: boolean): string {
+  const pe = toEnd ? stayPos(x.stay, date) : null;
+  return pe && pe.end > date ? ', ' + dm(date) + '–' + dm(pe.end) : '';
 }
 
 /**
@@ -52,6 +58,7 @@ export function useGuardActions(b: GuardBase, s: GuardState) {
               ? rkShort(who!) + (instead ? ' αντί για ' + rkShort(pm.get(instead)!) : '') + ' σε '
               : 'Κενή η θέση ') +
             postTxt(x) +
+            stayEndText(x, date, toEnd) +
             (printed ? ' · Είχε βγει Excel: χρειάζεται νέα εκτύπωση' : ''),
           actions: [undoMark()],
         });

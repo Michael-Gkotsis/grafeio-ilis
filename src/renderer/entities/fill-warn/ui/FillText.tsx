@@ -8,7 +8,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import type { ISODate } from '../../../../core/lib/dates';
 import { postsOf } from '../../../../core/duty/posts';
 import { useStore } from '../../../shared/model';
-import { labelMap, splitFill } from '../model/fillWarn';
+import { labelMap, splitFill, warnCount } from '../model/fillWarn';
 import { WarnList } from './WarnList';
 
 /** Props of {@link FillText}. */
@@ -41,7 +41,7 @@ export function FillText({ text, day, compact, bold, after }: FillTextProps) {
         {after}
       </>
     );
-  const label = `⚠ ${items.length} χωρίς άλλη επιλογή`;
+  const label = `⚠ ${warnCount(items)}`;
   if (compact)
     return (
       <>

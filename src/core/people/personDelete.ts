@@ -77,11 +77,11 @@ function resolve(s: AppState, ref: DelRef): Who {
   if ('cid' in ref) {
     const c = s.cadreList.find((x) => x.id === ref.cid);
     if (!c) throw new Error('Δεν βρέθηκε το στέλεχος');
-    return { pid: c.pid ?? null, cid: c.id, name: rankTxt(c) + ' ' + c.last, cadre: c };
+    return { pid: c.pid ?? null, cid: c.id, name: rankTxt(c) + ' ' + c.last + (c.first ? ' ' + c.first : ''), cadre: c };
   }
   const p = personMap(s.people).get(ref.pid);
   if (!p) throw new Error('Δεν βρέθηκε το άτομο');
-  return { pid: p.id, cid: null, name: rankTxt(p) + ' ' + p.last, person: p };
+  return { pid: p.id, cid: null, name: rankTxt(p) + ' ' + p.last + (p.first ? ' ' + p.first : ''), person: p };
 }
 
 /** Why he cannot be deleted: held items or a vehicle he drives would stay on an unknown person. */

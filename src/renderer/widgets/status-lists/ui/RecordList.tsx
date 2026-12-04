@@ -7,7 +7,7 @@
 //   ΗΚΑΙ both drop it in as one piece. Ίδια λίστα, άλλο φίλτρο (Michael, 18/10).
 // Covering test: test/screens-main.test.ts, test/screens-tabs.test.ts, test/note-only.test.ts.
 import type { ChangeEvent } from 'react';
-import { addDays, dayName, dm, dow } from '../../../../shared/dates';
+import { addDays, dayWord, dm, dow } from '../../../../shared/dates';
 import { TYPES, effects, fullName, type Status } from '../../../../shared/domain';
 import { hasTimes } from '../../../../shared/hours';
 import { medNote, statusLbl } from '../../../../shared/ranks';
@@ -66,7 +66,11 @@ function recordHead(m: RecordListModel) {
     </>
   ) : (
     <>
-      <PageHeader level={2} title="Ποινές" sub={'Ισχύουν αμέσως και γράφονται στην ' + HK() + ' της μέρας που επιβλήθηκαν.'}>
+      <PageHeader
+        level={2}
+        title="Ποινές"
+        sub={'Ισχύουν αμέσως και γράφονται στην ' + HK() + ' της μέρας που επιβλήθηκαν.'}
+      >
         <Button onClick={() => nav.declare({ cat: 'pun', from: today, to: addDays(today, 4) })}>+ Ποινή</Button>
       </PageHeader>
       <div style={{ marginBottom: '12px' }}>
@@ -245,7 +249,7 @@ function stopDialog(m: RecordListModel, stop: Status) {
           <>
             θα έληγε{' '}
             <b>
-              {dayName(stop.to, today).toLowerCase()} {dm(stop.to)}
+              {dayWord(stop.to, today)} {dm(stop.to)}
             </b>
           </>
         )}

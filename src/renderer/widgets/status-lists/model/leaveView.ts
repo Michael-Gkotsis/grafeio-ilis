@@ -3,15 +3,14 @@
 // Does NOT: read the store or draw anything (model/useLeaves.ts and ui/LeavesTab.tsx do).
 // Owner layer: renderer/widgets/status-lists. Why: moved verbatim from screens/leaves.ts (Phase 6.0).
 // Covering test: test/screens-main.test.ts, test/leaves.test.ts.
-import { addDays, dayName, daysBetween, dm } from '../../../../shared/dates';
+import { addDays, dayNameIn, daysBetween, dm } from '../../../../shared/dates';
 import { TYPES, fullName, type AppState, type Person, type Status } from '../../../../shared/domain';
 import { statusLbl } from '../../../../shared/ranks';
 import { lvStart } from '../../../../shared/hours';
 import { normGreek } from '../../../../shared/text';
 
 /** «01/12–07/12» (one day: «01/12», no end: «01/12–…»), from the official first day of the leave. */
-export const leaveSpan = (x: Status) =>
-  dm(lvStart(x)) + (x.open ? '–…' : x.to !== lvStart(x) ? '–' + dm(x.to) : '');
+export const leaveSpan = (x: Status) => dm(lvStart(x)) + (x.open ? '–…' : x.to !== lvStart(x) ? '–' + dm(x.to) : '');
 
 /** A leave of any kind: regular, honorary or sick. */
 export const isLeave = (s: Status) => TYPES[s.type].cat === 'abs';
@@ -79,7 +78,7 @@ export function whenTxt(s: Status, today: string, away: (s: Status) => boolean):
     const d = daysBetween(s.to, today) - 1;
     return d === 1 ? 'γύρισε χθες' : 'γύρισε πριν από ' + d + ' ημ.';
   }
-  if (s.from > today) return 'φεύγει ' + dayName(s.from, today).toLowerCase();
+  if (s.from > today) return 'φεύγει ' + dayNameIn(s.from, today);
   if (s.open) return 'χωρίς λήξη';
   const n = daysBetween(today, s.to) - 1;
   return n === 0 ? 'τελευταία μέρα σήμερα' : n === 1 ? 'τελευταία μέρα αύριο' : 'λείπει ακόμα ' + (n + 1) + ' ημ.';

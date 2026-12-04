@@ -11,7 +11,7 @@
 //   the old `case` bodies, unchanged.
 // Covering tests: test/duty-fuzz.test.ts, test/fill-repair.test.ts, test/rotation.test.ts,
 //   test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz.test.ts.
-import { addDays, dayName, dm, type ISODate } from '../../lib/dates';
+import { addDays, dayNameIn, dm, type ISODate } from '../../lib/dates';
 import { shortName } from '../../model/person';
 import { KIND_NAME, type Post } from '../../model/duty';
 import { postTxt } from '../../model/blocks';
@@ -183,7 +183,7 @@ export function handleAutofillRange(s: AppState, c: CommandOf<'autofillRange'>, 
   for (const d of c.dates) {
     const r = fillDay(st, d, rm, fillSeats);
     st = { ...st, guards: r.guards, ...(r.cadreList ? { cadreList: r.cadreList } : {}) };
-    parts.push(dayName(d, ctx.today).toLowerCase() + ' ' + r.n);
+    parts.push(dayNameIn(d, ctx.today) + ' ' + r.n);
     empty += r.empty.length;
     warn.push(...r.warn);
   }

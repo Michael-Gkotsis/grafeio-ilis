@@ -4,7 +4,7 @@
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); same markup, text nodes and
 //   handlers.
 // Covering test: test/screens-main.test.ts.
-import { dayName, DOW_FULL, weekday } from '../../../../shared/dates';
+import { dayNameIn, DOW_FULL, weekday } from '../../../../shared/dates';
 import { KIND_LBL, TYPES, type DutyKind, type Person, type TypeKey } from '../../../../shared/domain';
 import { statusLbl } from '../../../../shared/ranks';
 import { RkName, rkShort } from '../../../entities/person';
@@ -223,7 +223,7 @@ export function guardSide(G: Guard) {
   return (
     <div className="guard__right">
       <section className="ui-card side">
-        <h2 className="side__hd">Δεν μπαίνουν {dayName(date, today).toLowerCase()}</h2>
+        <h2 className="side__hd">Δεν μπαίνουν {dayNameIn(date, today)}</h2>
         {summary(G)}
         {fold.ex ? (
           more(G)

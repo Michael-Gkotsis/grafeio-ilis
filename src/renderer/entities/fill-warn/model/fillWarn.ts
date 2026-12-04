@@ -123,6 +123,28 @@ export function warnLine(w: WarnPart): string {
   return head ? `${head}: ${w.why}` : w.why;
 }
 
+/**
+ * True for the line of an empty seat («Θ3: κενή· μόνο ο Χ μπορούσε…»): nobody entered, so it is not «χωρίς άλλη επιλογή».
+ * @decision Michael 4/12: full check of the app.
+ */
+export const isEmptyWhy = (item: string): boolean => /: κενή· /.test(item);
+
+/** The lines apart: `forced` = entered with no other choice, `empty` = why a seat stayed empty. */
+export function warnKinds(items: string[]): { forced: string[]; empty: string[] } {
+  return { forced: items.filter((x) => !isEmptyWhy(x)), empty: items.filter(isEmptyWhy) };
+}
+
+/** «2 χωρίς άλλη επιλογή, 1 κενή»: what exists of the two kinds, joined by a comma. */
+export function warnCount(items: string[]): string {
+  const { forced, empty } = warnKinds(items);
+  return [
+    forced.length ? `${forced.length} χωρίς άλλη επιλογή` : '',
+    empty.length ? `${empty.length}${empty.length === 1 ? ' κενή' : ' κενές'}` : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
 /** What {@link fillToast} returns: the fields of a toast (`ToastIn`) that it sets. */
 export interface FillToast {
   text: string;
@@ -144,7 +166,7 @@ export function fillToast(text: string, cmdText: string, filled: number, labels:
   if (!items.length) return { text };
   return {
     tone: 'warn',
-    title: `Συμπληρώθηκαν ${filled}${filled === 1 ? ' θέση' : ' θέσεις'}, ${items.length} χωρίς άλλη επιλογή`,
+    title: `Συμπληρώθηκαν ${filled}${filled === 1 ? ' θέση' : ' θέσεις'}, ${warnCount(items)}`,
     text,
     items: items.map((x) => warnLine(warnParts(x, labels))),
   };
