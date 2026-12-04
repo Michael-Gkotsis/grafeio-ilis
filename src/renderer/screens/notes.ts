@@ -165,7 +165,8 @@ function EditDialog({ note, onClose }: P) {
   };
   return html`<${Dialog} size="lg" title="Σημείωση" onClose=${onClose} dirty=${dirty && 'Οι αλλαγές δεν αποθηκεύτηκαν. Αν κλείσεις, χάνονται.'}
     footer=${html`<${Why} text=${why}/><${Button} variant="outline" onClick=${onClose}>Άκυρο<//><${Button} disabled=${!!why} why=${why} onClick=${save}>Αποθήκευση<//>`}>
-    <div className="note-comp"><textarea id="ne-text" className="ui-input note-text" rows="4" maxLength=${NOTE_MAX} data-autofocus="" aria-label="Κείμενο σημείωσης" value=${f.text} onChange=${(e: P) => set({ text: e.target.value })}/>
+    <div className="note-comp"><textarea id="ne-text" className="ui-input note-text" rows="4" maxLength=${NOTE_MAX} data-autofocus="" aria-label="Κείμενο σημείωσης" value=${f.text} onChange=${(e: P) => set({ text: e.target.value })}
+      onKeyDown=${(e: P) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); if (!why) save(); } }}/>
       <${WhoField} d=${f} set=${set}/>
       <${RemPick} id="ne-rem" value=${f.rem} onChange=${(rem: string) => set({ rem })}/>
       <label className="ui-checkrow"><input type="checkbox" className="ui-check" checked=${f.star} onChange=${() => set({ star: !f.star })}/>Σημαντική</label></div><//>`;
