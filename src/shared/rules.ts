@@ -816,10 +816,11 @@ export function ruleBlock(s: AppState, date: ISODate, pid: number, idx?: Map<num
   const ds = (idx || dutyIndexOf(s)).get(pid);
   if (ds) {
     for (let i = 1; i <= r.restDays; i++) for (const d of [addDays(date, -i), addDays(date, i)]) if (ds.has(d) && !stayLink(s, k, date, d, pid)) return 'Υπηρεσία ' + dm(d) + ' (ανάπαυση)';
-    // από 2 μέρες: Παρασκευή αργία και Κυριακή είναι δύο αργίες στη σειρά (η 1 μέρα είναι ήδη ανάπαυση)
+    // από 2 μέρες: Παρασκευή αργία και Κυριακή είναι δύο αργίες στη σειρά (η 1 μέρα είναι ήδη ανάπαυση)· με ανάπαυση «Καμία» και η επόμενη
+    // μέρα, άρα όχι Σάββατο και Κυριακή του ίδιου ΣΚ (έλεγχος δικαιοσύνης 4/12: αλλιώς οι αργίες ξεφεύγουν, κάποιοι κάνουν όλο το ΣΚ ξανά και ξανά)
     // «Ίδια άτομα»: η ομάδα της περιόδου κρατά τη θέση και στην αργία μέσα στην περίοδο (τη διάλεξε η δικαιοσύνη την 1η μέρα)
     if (r.noConsecHol && isHol(s.settings, date) && !stayKeeps(s, k, date, pid))
-      for (let i = 2; i <= 9; i++) for (const d of [addDays(date, -i), addDays(date, i)]) if (ds.has(d) && isHol(s.settings, d) && !stayLink(s, k, date, d, pid)) return 'Έκανε αργία ' + holName(s.settings, d) + ' ' + dm(d);
+      for (let i = r.restDays > 0 ? 2 : 1; i <= 9; i++) for (const d of [addDays(date, -i), addDays(date, i)]) if (ds.has(d) && isHol(s.settings, d) && !stayLink(s, k, date, d, pid)) return 'Έκανε αργία ' + holName(s.settings, d) + ' ' + dm(d);
     const nb = k ? numBlock(s, date, pid, k, ds) : null; if (nb) return nb;
   }
   return limitBlock(s, date, pid, idx);   // όριο υπηρεσιών (Michael, 24/11): τελευταίο, ώστε να φαίνονται πρώτα οι άλλοι λόγοι
