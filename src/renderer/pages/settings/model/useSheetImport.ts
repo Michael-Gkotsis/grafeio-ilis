@@ -62,7 +62,7 @@ export function useSheetImport(list: ListKind, book: SourceBook, b: SourceBindin
         res.keys,
       );
       if (!r.ok) {
-        toast({ text: r.error });
+        toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
         return;
       }
       await refresh();

@@ -53,7 +53,7 @@ export function useListMap(
   const req = () => listReq(file, model, prev, e);
   const runTrial = async () => {
     const r = await window.api.listTry(form, req());
-    if ('error' in r) toast({ text: r.error });
+    if ('error' in r) toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
     else setTrial(r);
   };
   const goStep = (s: Step) => {

@@ -11,7 +11,7 @@ import { imerGrid, imerRange, sumTotals } from '../../../../shared/imer';
 import type { Sig } from '../../../../shared/sigs';
 import { useHeadPick } from '../../../entities/doc-head';
 import { useNav, useStore } from '../../../shared/model';
-import { useToast, type Toast } from '../../../shared/ui';
+import { useToast, warnN, type Toast } from '../../../shared/ui';
 
 /** Asks main for the Excel (or the print) of the shown week and toasts the result. `req.from/to` are ISODate. */
 async function exportImer(
@@ -26,18 +26,20 @@ async function exportImer(
   try {
     const r = await window.api.exportImer(req, print, sigs, headId);
     if (!r.ok) {
-      toast({
-        text: (
-          <span>
-            <b>Δεν βγήκε.</b> {r.error}
-          </span>
-        ),
-      });
-    } else if (print && r.warnings.length) toast({ text: r.warnings.join(' · ') });
+      toast({ tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
+    } else if (print && r.warnings.length)
+      toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
     else if (!print) {
-      toast({
-        text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + (r.warnings.length ? ' · ' + r.warnings.join(' · ') : ''),
-      });
+      toast(
+        r.warnings.length
+          ? {
+              tone: 'warn',
+              title: 'Βγήκε, με ' + warnN(r.warnings.length),
+              text: r.file.split(/[\\/]/).pop(),
+              items: r.warnings,
+            }
+          : { text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() },
+      );
     }
   } finally {
     setXl(false);
@@ -80,7 +82,8 @@ export function useImer() {
   const move = (k: number) => nav.set({ imFrom: addDays(from, 7 * k) });
   const isDefault = !nav.params.imFrom;
   const req = { from, to, all };
-  const go = (print: boolean, sigs?: Sig[], hid?: string) => exportImer(toast, setXl, req, print, sigs, hid ?? hp.take());
+  const go = (print: boolean, sigs?: Sig[], hid?: string) =>
+    exportImer(toast, setXl, req, print, sigs, hid ?? hp.take());
   const sections = grid.groups;
   const total = sections.length > 1 ? sumTotals(sections.map((g) => g.tot)) : null;
   const cols = 5 + grid.days.length;

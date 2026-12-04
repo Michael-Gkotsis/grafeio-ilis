@@ -9,7 +9,7 @@ import type { HdDoc } from '../../../../shared/hd';
 import type { Sig } from '../../../../shared/sigs';
 import type { HeadPickState } from '../../../entities/doc-head';
 import type { StoreValue } from '../../../shared/model';
-import type { useToast } from '../../../shared/ui';
+import { warnN, type useToast } from '../../../shared/ui';
 
 /** What the actions need: the day and its document, and the store and toast functions. */
 export interface HdActionDeps {
@@ -42,15 +42,9 @@ export function hdActions({ date, doc, saved, run, undoMark, toast, setEdit, set
         ...(over ? { sigs: over } : {}),
         ...(headId ? { headId } : {}),
       });
-      if (!r.ok)
-        toast({
-          text: (
-            <span>
-              <b>Δεν βγήκε.</b> {r.error}
-            </span>
-          ),
-        });
-      else if (r.warnings.length) toast({ text: r.warnings.join(' · ') });
+      if (!r.ok) toast({ tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
+      else if (r.warnings.length)
+        toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
       else if (!print) toast({ text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() });
     } finally {
       setBusy(false);
@@ -65,13 +59,7 @@ export function hdActions({ date, doc, saved, run, undoMark, toast, setEdit, set
     const r = await window.api.pickHdTpl();
     if (!r) return;
     if (!r.ok) {
-      toast({
-        text: (
-          <span>
-            <b>Δεν μπήκε.</b> {r.error}
-          </span>
-        ),
-      });
+      toast({ tone: 'bad', title: 'Δεν μπήκε.', text: r.error });
       return;
     }
     if (

@@ -62,7 +62,7 @@ export function useHeadEdit(head: DocHead) {
     const r = await window.api.pickImage();
     if (!r) return;
     if (!r.ok) {
-      toast({ text: r.error });
+      toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
       return;
     }
     onId(r.id);

@@ -79,7 +79,7 @@ export function useMap(
   const save = async (andRead: boolean) => {
     const r = await window.api.srcSave(list, b);
     if (!r.ok) {
-      toast({ text: r.error });
+      toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
       return;
     }
     await refresh();

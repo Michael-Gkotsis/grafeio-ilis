@@ -11,7 +11,7 @@ import { daysTxt, leaveOverdraft } from '../../../../shared/cadreBalance';
 import { monthLabel, planCode, rangeTxt } from '../../../../shared/cadrePlan';
 import { rankTxt } from '../../../../shared/ranks';
 import { useStore } from '../../../shared/model';
-import { useToast } from '../../../shared/ui';
+import { useToast, warnN, type ToastIn } from '../../../shared/ui';
 import { apalAfter, type PlanOp, type PlanPick } from './planOps';
 
 /** The question state: the range and the kind that fall on an existing status. */
@@ -26,14 +26,15 @@ function stateToast(
   label: string,
   over: { name: string; year: number; left: number }[],
   apal: number | null,
-) {
-  return (
-    <span>
-      {rankTxt(p.c) + ' ' + p.c.last}: {label} {rangeTxt(p)}
-      {over.map((o) => ' · ⚠ ' + o.name + ' ' + o.year + ': θα μείνει ' + daysTxt(o.left) + ' μέρες')}
-      {apal != null && ' · ⚠ Δεν έχει αρκετές απαλλαγές: θα μείνουν ' + daysTxt(apal)}
-    </span>
-  );
+): ToastIn {
+  const items = [
+    ...over.map((o) => o.name + ' ' + o.year + ': θα μείνει ' + daysTxt(o.left) + ' μέρες'),
+    ...(apal != null ? ['Δεν έχει αρκετές απαλλαγές: θα μείνουν ' + daysTxt(apal)] : []),
+  ];
+  return {
+    ...(items.length ? { tone: 'warn' as const, items } : {}),
+    text: rankTxt(p.c) + ' ' + p.c.last + ': ' + label + ' ' + rangeTxt(p),
+  };
 }
 
 /**
@@ -58,7 +59,7 @@ export function usePlanWrite(ym: string, filter: string) {
       )
         return;
       const st = cadreStatusOf({ id: '', cid: p.c.id, kind: op.kind, from: p.from, to: p.to }, lists);
-      toast({ text: stateToast(p, st.label.toLowerCase(), over, apal), actions: [undoMark()] });
+      toast({ ...stateToast(p, st.label.toLowerCase(), over, apal), actions: [undoMark()] });
     } else if (op.t === 'noduty') {
       if (await run({ t: 'setCadreNoDuty', cid: p.c.id, from: p.from, to: p.to }, false))
         toast({ text: who + ': δεν θέλει υπηρεσία ' + when, actions: [undoMark()] });
@@ -76,15 +77,9 @@ export function usePlanWrite(ym: string, filter: string) {
     setXl(print ? 'print' : 'xl');
     try {
       const r = await window.api.exportCadrePlan(ym, print, filter);
-      if (!r.ok)
-        toast({
-          text: (
-            <span>
-              <b>Δεν βγήκε.</b> {r.error}
-            </span>
-          ),
-        });
-      else if (r.warnings.length) toast({ text: r.warnings.join(' · ') });
+      if (!r.ok) toast({ tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
+      else if (r.warnings.length)
+        toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
       else if (!print)
         toast({
           text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': πρόγραμμα αδειών ' + monthLabel(ym).toLowerCase() + '.',

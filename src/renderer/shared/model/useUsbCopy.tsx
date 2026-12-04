@@ -8,7 +8,6 @@
 //   from there).
 // Covering test: test/screens-settings-guide.test.ts (the «Ρυθμίσεις › Αντίγραφα» card), test/ux-names.test.ts.
 import { useCallback } from 'react';
-import { leadText } from '../lib/leadText';
 import { useToast } from '../ui';
 import { useStore } from './store';
 
@@ -24,12 +23,9 @@ export function useUsbCopy() {
     const r = await window.api.usbCopy();
     if (!r) return false;
     if (r.ok) await refresh();
-    toast({
-      text:
-        r.ok && !r.warning
-          ? 'Πάρθηκε αντίγραφο στο ' + r.file + '. Κράτα το USB έξω από το PC.'
-          : leadText(r.ok ? 'Πάρθηκε αντίγραφο, αλλά:' : 'Δεν έγινε.', r.ok ? r.warning : r.error),
-    });
+    if (!r.ok) toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
+    else if (r.warning) toast({ tone: 'warn', title: 'Πάρθηκε αντίγραφο, αλλά:', text: r.warning });
+    else toast({ text: 'Πάρθηκε αντίγραφο στο ' + r.file + '. Κράτα το USB έξω από το PC.' });
     return r.ok;
   }, [refresh, toast]);
 }

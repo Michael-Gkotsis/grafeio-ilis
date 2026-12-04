@@ -35,7 +35,7 @@ export function useHeadList(head: DocHead, setSel: (id: string) => void) {
     if (z.some((a) => a.some((x) => x.k === 'img'))) {
       // a start with a picture asks for the file first; the picture goes into every picture place of the start
       const r = await window.api.pickImage();
-      if (r && !r.ok) toast({ text: r.error });
+      if (r && !r.ok) toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
       if (r?.ok) for (const a of z) for (const x of a) if (x.k === 'img') x.id = r.id;
     }
     const n = addHead(st, name, z);

@@ -53,7 +53,7 @@ export function useEsso() {
     const r = await window.api.essoPick();
     if (!r) return;
     if ('ok' in r) {
-      toast({ text: r.error });
+      toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
       return;
     }
     setRestore(r);

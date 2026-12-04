@@ -18,7 +18,7 @@ export function useWeaponFile() {
     const r = await window.api.wpnPick();
     if (!r) return;
     if (!r.ok) {
-      toast({ text: r.error });
+      toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
       return;
     }
     setBook(r);

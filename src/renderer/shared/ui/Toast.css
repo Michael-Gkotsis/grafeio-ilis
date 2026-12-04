@@ -15,26 +15,102 @@
   gap: 8px;
   z-index: 80;
   max-width: calc(100% - 32px);
-  width: 420px;
+  width: 460px;
   pointer-events: none;
 }
 .ui-toast {
   pointer-events: auto;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
-  background: var(--foreground);
-  color: var(--background);
-  padding: 12px 16px;
-  border-radius: 12px;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 28px;
+  gap: 2px 10px;
+  align-items: start;
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--ok);
+  padding: 11px 8px 11px 13px;
+  border-radius: 10px;
   box-shadow: var(--shadow);
   font-size: 14px;
+  line-height: 1.45;
   animation: slideup 0.12s ease-out;
 }
-.ui-toast > div {
-  flex: 1;
-  min-width: 180px;
+.ui-toast--warn {
+  border-left-color: var(--warn-line);
+}
+.ui-toast--bad {
+  border-left-color: var(--bad-line);
+}
+.ui-toast__ic {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 14px;
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.ui-toast--warn .ui-toast__ic {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.ui-toast--bad .ui-toast__ic {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.ui-toast__body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ui-toast__t {
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.ui-toast__wl {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--warn-bg);
+  max-height: 230px;
+  overflow: auto;
+}
+.ui-toast__wl li {
+  padding: 6px 10px;
+  border-top: 1px solid var(--border);
+  font-size: 13.5px;
+}
+.ui-toast__wl li:first-child {
+  border-top: 0;
+}
+.ui-toast__a {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.ui-toast__tmr {
+  height: 3px;
+  background: var(--muted);
+  border-radius: 3px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+.ui-toast__tmr i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--ok);
+  animation: toasttimer linear forwards;
+}
+@keyframes toasttimer {
+  to {
+    width: 0;
+  }
 }
 /* toasts sit bottom left next to the menu, never over the «Αποθήκευση» buttons on the right */
 body:has(.shell.is-rail) .ui-toasts {
@@ -43,7 +119,7 @@ body:has(.shell.is-rail) .ui-toasts {
 body:has(.pendbar) .ui-toasts {
   bottom: 80px;
 }
-.ui-toast button {
+.ui-toast__a button {
   background: none;
   border: 1px solid currentColor;
   color: inherit;
@@ -53,6 +129,22 @@ body:has(.pendbar) .ui-toasts {
   cursor: pointer;
   font-weight: 600;
   white-space: nowrap;
+}
+.ui-toast__x {
+  background: none;
+  border: 1px solid transparent;
+  color: var(--muted-fg);
+  border-radius: 6px;
+  width: 28px;
+  height: 28px;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ui-toast__x:hover,
+.ui-toast__x:focus-visible {
+  border-color: var(--input);
+  color: var(--foreground);
 }
 
 @media (max-width: 767px) {
@@ -66,7 +158,8 @@ body:has(.pendbar) .ui-toasts {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-toast {
+  .ui-toast,
+  .ui-toast__tmr i {
     animation: none;
   }
 }

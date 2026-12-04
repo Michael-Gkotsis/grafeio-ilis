@@ -119,7 +119,9 @@ function whereList(m: UnitModel) {
           onClick={async () => {
             const r = await window.api.backup();
             toast({
-              text: r.ok ? 'Κρατήθηκε αντίγραφο της βάσης' : 'Δεν κρατήθηκε αντίγραφο: ' + r.error,
+              ...(r.ok
+                ? { text: 'Κρατήθηκε αντίγραφο της βάσης' }
+                : { tone: 'bad' as const, title: 'Δεν κρατήθηκε αντίγραφο.', text: r.error }),
               actions: [{ label: 'Φάκελος', fn: () => window.api.openFolder('backups') }],
             });
           }}

@@ -29,7 +29,7 @@ export function useWrite(list: ListKind, onClose: () => void) {
     try {
       const r = await window.api.srcWrite(list);
       if (!r.ok) {
-        toast({ text: r.error });
+        toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
         return;
       }
       onClose();

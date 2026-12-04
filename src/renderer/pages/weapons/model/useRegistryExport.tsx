@@ -6,7 +6,7 @@
 // Covering test: test/screens-assets.test.ts.
 import { useState } from 'react';
 import type { AssetFilter } from '../../../../core/assets/assets';
-import { useToast } from '../../../shared/ui';
+import { useToast, warnN } from '../../../shared/ui';
 import type { RegistryMode } from './useRegistryRows';
 
 /** What the export needs to know about the screen. */
@@ -34,15 +34,9 @@ export function useRegistryExport(v: ExportView) {
         kind: v.mode,
         ...(keys ? { keys } : {}),
       });
-      if (!r.ok)
-        toast({
-          text: (
-            <span>
-              <b>Δεν βγήκε.</b> {r.error}
-            </span>
-          ),
-        });
-      else if (r.warnings.length) toast({ text: r.warnings.join(' · ') });
+      if (!r.ok) toast({ tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
+      else if (r.warnings.length)
+        toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
       else if (!print)
         toast({
           text:

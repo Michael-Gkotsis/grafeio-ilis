@@ -26,20 +26,20 @@ export function useAssetDo(): AssetDo {
   const toast = useToast();
   return async (cmd, msg, warn, close) => {
     if ((await run(cmd, false)) === null) return false;
-    toast({
-      text: (
-        <span>
-          {msg}
-          {warn && (
-            <>
-              <br />
-              <b>Προσοχή:</b> {warn}
-            </>
-          )}
-        </span>
-      ),
-      actions: [undoMark()],
-    });
+    toast(
+      warn
+        ? {
+            tone: 'warn',
+            title: msg,
+            text: (
+              <span>
+                <b>Προσοχή:</b> {warn}
+              </span>
+            ),
+            actions: [undoMark()],
+          }
+        : { text: msg, actions: [undoMark()] },
+    );
     close?.();
     return true;
   };

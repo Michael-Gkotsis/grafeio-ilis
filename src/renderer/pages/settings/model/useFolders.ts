@@ -25,7 +25,7 @@ export function useFolders() {
   const done = async (r: Done, text: string) => {
     if (!r) return;
     if (!r.ok) {
-      toast({ text: r.error });
+      toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
       return;
     }
     await refresh();

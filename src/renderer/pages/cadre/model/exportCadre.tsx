@@ -22,20 +22,18 @@ export async function exportCadreXl({ date, today, all, toast, setXl }: CadreExp
   setXl(true);
   try {
     const r = await window.api.exportCadre(date, sigs, headId);
-    toast({
-      text: r.ok ? (
-        exportToastText(
-          r.file,
-          all.some((c) => !c.active),
-          date,
-          today,
-        )
-      ) : (
-        <span>
-          <b>Δεν βγήκε.</b> {r.error}
-        </span>
-      ),
-    });
+    toast(
+      r.ok
+        ? {
+            text: exportToastText(
+              r.file,
+              all.some((c) => !c.active),
+              date,
+              today,
+            ),
+          }
+        : { tone: 'bad', title: 'Δεν βγήκε.', text: r.error },
+    );
   } finally {
     setXl(false);
   }

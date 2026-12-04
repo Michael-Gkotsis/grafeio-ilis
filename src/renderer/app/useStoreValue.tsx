@@ -40,13 +40,7 @@ function useCommands(cur: Latest, merge: Merge) {
         release();
       }
       if (!r.ok) {
-        toast({
-          text: (
-            <span>
-              <b>Δεν έγινε.</b> {r.error}
-            </span>
-          ),
-        });
+        toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
         return null;
       }
       const next = merge(r);
@@ -64,7 +58,7 @@ function useCommands(cur: Latest, merge: Merge) {
       try {
         const r = await window.api.undo(id);
         if (!r.ok) {
-          toast({ text: r.error });
+          toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
           return;
         }
         merge(r);
