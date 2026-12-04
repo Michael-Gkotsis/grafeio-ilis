@@ -203,7 +203,7 @@ const MRow = memo(function MRow({ m, i, style, selected, pm, lists, today, onTog
     <span className="wmv__reason" data-tip=${m.inDay ? m.inReason || undefined : undefined}>${m.inDay ? html`<${Badge} tone="ok">${m.inReason || weaponBack(m.reason, lists)}<//>` : html`<${Badge} tone="bad">Εκτός<//>`}</span>
     <span className=${cx('num', post && 'wmv__post')} data-tip=${auto ? 'Η ώρα που προβλέπεται από τις υπηρεσίες' : undefined}>${!m.inDay ? '—' : post ? moveInCell(m) : dt(m.inDay, m.inTime || '')}</span>
     <span className="muted wmv__note" data-tip=${[auto && 'Βγαίνει από τις ένοπλες υπηρεσίες: οι ώρες μπαίνουν μόνες τους (Ρυθμίσεις › Υπηρεσίες, Κανόνες)', m.note].filter(Boolean).join(' · ') || undefined}>${auto && html`<i className="wmv__auto">αυτόματα</i>`}${m.note ? (auto ? ' · ' : '') + m.note : ''}</span>
-    <span className="weapon-acts">${!auto && !m.inDay && html`<${Button} size="sm" variant="outline" onClick=${() => onIn([m.id])}>Είσοδος<//>`}<${Button} size="sm" variant="ghost" onClick=${() => (auto ? onFix(m.row) : onEdit(m))} data-tip=${auto ? 'Άλλαξε την ώρα εξόδου ή εισόδου, με λόγο' : 'Ώρες, λόγοι, παρατήρηση, ή σβήσιμο'}>Διόρθωση${auto ? '…' : ''}<//></span>
+    <span className="weapon-acts">${!auto && !m.inDay && html`<${Button} size="sm" variant="outline" onClick=${() => onIn([m.id])}>Είσοδος<//>`}<${Button} size="sm" variant="ghost" onClick=${() => (auto ? onFix(m.row) : onEdit(m))} data-tip=${auto ? 'Άλλαξε την ώρα εξόδου ή εισόδου, με λόγο' : 'Ώρες, λόγοι, παρατήρηση, ή σβήσιμο'}>Διόρθωση…<//></span>
   </div>`;
 });
 

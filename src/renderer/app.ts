@@ -26,7 +26,7 @@ import { PrefsCtx, applyPrefs, load, loadPrefs, pushRecent, save, savePrefs, typ
 import { clockChanged, onClockChange, useNowMin } from './clock';
 import { DEFAULT_TZ, addDays, appVsOs, clockOf, clockShift, dm, dmy, dow, durLabel, osParts, today as todayFn, zoneLabel } from '../shared/dates';
 import type { Boot, CmdResult, ExcelBusy } from '../shared/api';
-import { isWaiting, noteNamesakes } from '../shared/domain';
+import { DEFAULT_SETTINGS, isWaiting, noteNamesakes } from '../shared/domain';
 import { dueCount } from '../shared/notes';
 import { currentEssos } from '../shared/rosterLists';
 import { appLogo, appTitle } from '../shared/brand';
@@ -260,7 +260,7 @@ function Shell() {
     <div className=${cx('shell', rail && 'is-rail')}>
       <header className="topbar">
         <${Button} variant="ghost" size="icon" className="backbtn" aria-label="Πίσω" data-tip=${back.length ? 'Πίσω στο ' + screenName(back[back.length - 1].view) + ' (Alt+←)' : 'Πίσω (Alt+←)'} disabled=${!back.length} onClick=${goBack}>${Icon.back}<//>
-        <div className="brand" data-tip=${'Έκδοση ' + boot.version}><${Logo} size=${30} ...${appLogo(state.settings)}/><span><${Caps} t=${title}/><small>${state.settings.unit[2] || ''}</small></span></div>
+        <div className="brand" data-tip=${'Έκδοση ' + boot.version}><${Logo} size=${30} ...${appLogo(state.settings)}/><span><${Caps} t=${title}/><small>${state.settings.unit[2] === DEFAULT_SETTINGS.unit[2] && !state.people.length && !state.cadreList.length ? '' : state.settings.unit[2] || ''}</small></span></div>
         <button type="button" className="searchbtn" aria-label="Αναζήτηση" data-tip="Βρες άνθρωπο ή ενέργεια από οπουδήποτε (Ctrl+K)" onClick=${() => setOver('palette')}>${Icon.search}<span>Αναζήτηση προσώπου ή ενέργειας…</span><${Kbd}>Ctrl K<//></button>
         ${unitMode ? html`<span className="essochip" data-tip=${'Σε δύναμη τώρα, από ' + essoN + ' ΕΣΣΟ'} data-tip-side="bottom"><small>ΜΟΝΑΔΑ</small><b>${activeN}</b></span>` : essos && html`<span className="essochip" data-tip=${state.settings.essos ? 'Η τωρινή ΕΣΣΟ (Ρυθμίσεις › ΕΣΣΟ)' : 'ΕΣΣΟ όσων είναι σε δύναμη (από το Δυναμολόγιο)'} data-tip-side="bottom"><small>ΕΣΣΟ</small><b>${essos}</b></span>`}
         <div className="topbar__right">

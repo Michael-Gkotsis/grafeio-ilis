@@ -512,7 +512,7 @@ function WriteDialog({ list, onClose }: { list: ListKind; onClose: () => void })
 
 // Εισαγωγή προσωπικού: η ίδια προεπισκόπηση για το κουμπί του Δυναμολογίου και για τα Αρχεία Excel
 export function RosterPreview({ pv, onDone, onCancel }: { pv: ImportPreview; onDone: () => void; onCancel: () => void }) {
-  const { refresh } = useStore(); const toast = useToast();
+  const { refresh, state } = useStore(); const toast = useToast();
   const [deact, setDeact] = useState(true); const [okd, setOkd] = useState(false); const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
   const doubt = (pv.declared != null && pv.declared !== pv.found) || pv.suspicious.length > 0;
   const go = async () => {
@@ -530,7 +530,7 @@ export function RosterPreview({ pv, onDone, onCancel }: { pv: ImportPreview; onD
     ${pv.skipped.length > 0 && html`<details className="note"><summary>Αγνοήθηκαν ${pv.skipped.length} γραμμές που δεν είναι άτομα (σύνολα, επικεφαλίδες)</summary><p>${[...new Set(pv.skipped)].join(' · ')}</p></details>`}
     ${pv.suspicious.length > 0 && html`<${Alert} tone="warn"><span>${pv.suspicious.length} γραμμές δεν έχουν ούτε ΑΣΜ, ούτε τηλέφωνο, ούτε θάλαμο. Είναι σίγουρα άτομα; ${pv.suspicious.slice(0, 12).join(' · ')}${pv.suspicious.length > 12 ? ' …' : ''}</span><//>`}
     ${doubt && html`<label className="rule"><input type="checkbox" className="ui-check" checked=${okd} onChange=${(e: any) => setOkd(e.target.checked)}/><span><b>Το έλεγξα, συνέχισε</b><small>Χρειάζεται επειδή κάτι δεν ταιριάζει παραπάνω.</small></span></label>`}
-    <label className="rule"><input type="checkbox" className="ui-check" checked=${deact} onChange=${(e: any) => setDeact(e.target.checked)}/><span><b>Όσοι δεν είναι στο αρχείο → εκτός δύναμης</b><small>${pv.missing ? pv.missing + ' άτομα της εφαρμογής δεν βρέθηκαν στο αρχείο.' : 'Όλοι της εφαρμογής βρέθηκαν στο αρχείο.'} Όσοι έχουν ιστορικό κρατιούνται· όσοι δεν έχουν καμία καταχώρηση (π.χ. λάθος γραμμές παλιάς εισαγωγής) σβήνονται.</small></span></label>
+    ${state.people.length > 0 && html`<label className="rule"><input type="checkbox" className="ui-check" checked=${deact} onChange=${(e: any) => setDeact(e.target.checked)}/><span><b>Όσοι δεν είναι στο αρχείο → εκτός δύναμης</b><small>${pv.missing ? pv.missing + ' άτομα της εφαρμογής δεν βρέθηκαν στο αρχείο.' : 'Όλοι της εφαρμογής βρέθηκαν στο αρχείο.'} Όσοι έχουν ιστορικό κρατιούνται· όσοι δεν έχουν καμία καταχώρηση (π.χ. λάθος γραμμές παλιάς εισαγωγής) σβήνονται.</small></span></label>`}
     <div style=${{ display: 'flex', gap: '8px' }}><${Button} variant="outline" onClick=${onCancel}>Άκυρο<//><${Button} disabled=${busy || (doubt && !okd)} why="Τσέκαρε πρώτα «Το έλεγξα, συνέχισε»" onClick=${go}>Εισαγωγή ${pv.total} ατόμων<//></div>
     <span className="note">Πριν την εισαγωγή κρατιέται αντίγραφο της βάσης. Αναιρείται από το Ιστορικό. Από εκεί και πέρα οι διορθώσεις σου στα άτομα γράφονται και στο ίδιο αρχείο (ρυθμίζεται στα «Αρχεία Excel»).</span>
     ${err && html`<${Alert} tone="bad"><span>${err}</span><//>`}

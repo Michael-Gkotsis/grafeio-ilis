@@ -18,7 +18,7 @@ import type { Asset, AssetCat, AssetEvent } from '../../shared/domain';
 type P = any;
 
 const ROW_H = 34; const HEAD_H = 34;
-const GRID = 'minmax(150px,1.5fr) 100px minmax(120px,1.2fr) 100px minmax(140px,1.3fr)'; const MIN_W = 600;
+const GRID = 'minmax(150px,1.5fr) 100px minmax(120px,1.2fr) 100px minmax(185px,1.3fr)'; const MIN_W = 645;
 type VFilter = '' | 'avail' | 'moving' | 'immobile' | 'repair' | 'due';
 const isDown = (a: Asset) => a.state === 'repair' || a.state === 'immobile';
 
