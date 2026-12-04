@@ -55,11 +55,12 @@ export function MonthGrid({ days, rows, headLabel, tailLabel, tailLabels, label,
     };
     document.addEventListener('mouseup', up); return () => document.removeEventListener('mouseup', up);
   }, []);
-  // κλικ έξω από το μενού και το πλέγμα, ή Esc: κλείνει
+  // κλικ έξω από το μενού και το πλέγμα, ή Esc: κλείνει. Η ανοιχτή λίστα ενός Select μέσα στο μενού (π.χ. «Άλλη κατάσταση…») μπαίνει στο
+  // τέλος της σελίδας, έξω από το μενού: το κλικ σε αυτήν δεν κλείνει το μενού και το Esc κλείνει πρώτα τη λίστα
   useEffect(() => {
     if (!sel) return;
-    const md = (e: MouseEvent) => { const t = e.target as Node; if (menuRef.current?.contains(t) || boxRef.current?.querySelector('tbody')?.contains(t)) return; close(); };
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    const md = (e: MouseEvent) => { const t = e.target as Element; if (menuRef.current?.contains(t) || boxRef.current?.querySelector('tbody')?.contains(t) || t.closest?.('.ui-dd__pop')) return; close(); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('.ui-dd__pop')) { e.stopPropagation(); close(); } };
     document.addEventListener('mousedown', md); document.addEventListener('keydown', key, true);
     return () => { document.removeEventListener('mousedown', md); document.removeEventListener('keydown', key, true); };
   }, [!!sel, close]);
