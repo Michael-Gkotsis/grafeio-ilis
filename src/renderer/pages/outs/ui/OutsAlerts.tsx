@@ -6,7 +6,7 @@
 // Covering test: test/screens-main.test.ts, test/outs-page-view.test.ts.
 import { Alert, Badge, Button } from '../../../shared/ui';
 import { ReturnsList } from '../../../widgets/returns-list';
-import { dayNameIn, parseD } from '../../../../shared/dates';
+import { dayNameIn, dm, dow, parseD } from '../../../../shared/dates';
 import { theDay } from '../../../../shared/returns';
 import type { Outs } from '../model/useOuts';
 import { roomsTxt } from '../model/view';
@@ -26,6 +26,37 @@ export const pendAlerts = (o: Outs) =>
       </span>
     </Alert>
   ));
+
+/**
+ * «Αυτόματοι εξοδούχοι»: a day with no duties yet (nobody is automatic, with a link to the Υπηρεσίες) or a calculated day
+ * (what «αυτόματα» means, with a link to the setting). Nothing when the setting is off.
+ */
+export const autoAlerts = (o: Outs) =>
+  o.autoDay === 'empty' ? (
+    <Alert tone="warn">
+      <span>
+        <b>
+          {dow(o.date)} {dm(o.date)}: δεν έχουν μπει ακόμα υπηρεσίες.
+        </b>{' '}
+        Οι αυτόματοι εξοδούχοι μπαίνουν μόλις συμπληρωθούν οι υπηρεσίες της μέρας. Ό,τι ορίσεις εδώ με το χέρι μένει.{' '}
+        <Button size="sm" variant="secondary" onClick={() => o.nav.go('guard', { guardDate: o.date })}>
+          Άνοιγμα Υπηρεσιών {dm(o.date)}
+        </Button>
+      </span>
+    </Alert>
+  ) : o.autoDay === 'on' || o.autoDay === 'night' ? (
+    <Alert tone="info">
+      <span>
+        <b>Αυτόματοι εξοδούχοι.</b>{' '}
+        {o.autoDay === 'night'
+          ? 'Βραδινή εκπαίδευση: κανείς δεν βγαίνει μόνος του απόψε.'
+          : 'Όσοι δεν έχουν υπηρεσία ή κατάσταση που τους κρατά μέσα είναι ήδη εξοδούχοι («αυτόματα»). Άλλαξε όποιον θέλεις σε «Μένει» ή «ΔΝ». Το Excel γράφει ό,τι βλέπεις εδώ.'}{' '}
+        <Button size="sm" variant="ghost" onClick={() => o.nav.go('templates', { tab: 'hkrows' })}>
+          Ρυθμίσεις →
+        </Button>
+      </span>
+    </Alert>
+  ) : null;
 
 /** Saturday and Sunday: the rooms that go out (Κ-16) and the button that proposes them. */
 export const roomsAlert = (o: Outs) =>

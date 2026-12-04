@@ -33,6 +33,8 @@ import { setGuard } from '../guards';
 import { who } from '../who';
 import { run } from '../run';
 import { nextTop } from '../../statuses/overlap';
+import { autoOn } from '../../outs/autoOut';
+import { backToAuto, stayMarks } from '../autoOutCmd';
 
 /** Handler of the command `declare`. */
 export function handleDeclare(s: AppState, c: CommandOf<'declare'>, ctx: Ctx, pm: SeatMap): Result {
@@ -141,6 +143,20 @@ export function handleDeclareMany(s: AppState, c: CommandOf<'declareMany'>, ctx:
         who(s, c0.pids);
   return { state: next, text, files: [...new Set(files)] };
 }
+// The remarks of the day after the command: empty text removes the remark, an empty day goes away.
+function notesOf(s: AppState, c: CommandOf<'outs'>): AppState['outNotes'] {
+  if (!c.notes?.length) return s.outNotes;
+  const day = { ...(s.outNotes?.[c.date] || {}) };
+  for (const n of c.notes) {
+    const v = norm(n.note).trim();
+    if (v) day[n.pid] = v;
+    else delete day[n.pid];
+  }
+  const outNotes = { ...(s.outNotes || {}) };
+  if (Object.keys(day).length) outNotes[c.date] = day;
+  else delete outNotes[c.date];
+  return outNotes;
+}
 /** Handler of the command `outs`. */
 export function handleOuts(s: AppState, c: CommandOf<'outs'>, ctx: Ctx, pm: SeatMap): Result {
   // Κ-Ε1…Κ-Ε3: the same check here, not only on the screen. Nothing is fully forbidden (Michael, 17/10): with force the
@@ -159,8 +175,11 @@ export function handleOuts(s: AppState, c: CommandOf<'outs'>, ctx: Ctx, pm: Seat
     ...s.statuses.filter(hit).flatMap((x) => splitOut(x, c.date, c.date, ctx.newId)),
   ];
   const wk = isSat(c.date) ? c.changes.filter((x) => x.wk && x.to === 'DN') : [];
+  // automatic exit holders: «Έξοδος» for someone who had «Μένει» and would go out by himself only clears the «Μένει»
+  const auto = !!c.auto && autoOn(s);
+  const backAuto = auto ? backToAuto(s, c, hit) : [];
   const added: Status[] = c.changes
-    .filter((x) => x.to)
+    .filter((x) => x.to && !backAuto.includes(x))
     .map((x) => ({
       id: ctx.newId(),
       pid: x.pid,
@@ -195,21 +214,17 @@ export function handleOuts(s: AppState, c: CommandOf<'outs'>, ctx: Ctx, pm: Seat
       added.push({ id: ctx.newId(), pid: x.pid, type: 'DN', from: sun, to: sun, kind: WK });
     }
   }
-  let outNotes = s.outNotes;
-  if (c.notes?.length) {
-    const day = { ...(s.outNotes?.[c.date] || {}) };
-    for (const n of c.notes) {
-      const v = norm(n.note).trim();
-      if (v) day[n.pid] = v;
-      else delete day[n.pid];
-    }
-    outNotes = { ...(s.outNotes || {}) };
-    if (Object.keys(day).length) outNotes[c.date] = day;
-    else delete outNotes[c.date];
-  }
+  // «Μένει»: whoever is left without an exit and would go out by himself goes into outStay; whoever gets an exit/ΔΝ leaves it
+  const st = auto ? stayMarks(s, c, [...statuses, ...added], pm) : null;
+  const outNotes = notesOf(s, c);
   // ΔΝ whose return we do not know (the next day is not declared, without training): we say so in the History and on
   // the screen
-  const next = { ...s, statuses: [...statuses, ...added], outNotes };
+  const next = {
+    ...s,
+    statuses: [...statuses, ...added],
+    outNotes,
+    ...(st && st.outStay !== s.outStay ? { outStay: st.outStay } : {}),
+  };
   const pend = new Map<string, string[]>();
   for (const x of c.changes) {
     const r = x.to === 'DN' ? returnOf(next, x.pid, c.date) : null;
@@ -217,6 +232,7 @@ export function handleOuts(s: AppState, c: CommandOf<'outs'>, ctx: Ctx, pm: Seat
   }
   const parts = [
     c.changes.length && c.changes.length + ' αλλαγές',
+    st?.names.length && 'μένουν μέσα: ' + st.names.join(', '),
     wk.length && 'ΔΝ ΣΚ ' + wk.length,
     kept.length && 'γυρίζουν Κυριακή πρωί: ' + kept.join(', '),
     leaving.length && 'άδεια από Κυριακή: ' + leaving.join(', '),

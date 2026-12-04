@@ -52,6 +52,8 @@ export type Command =
       changes: { pid: number; from: TypeKey | null; to: TypeKey | null; wk?: boolean }[];
       notes?: { pid: number; note: string }[];
       force?: boolean;
+      // «Αυτόματοι εξοδούχοι» (core/outs/autoOut.ts): «Μένει» (to null) for whoever would go out by himself, «Έξοδος» (to OUT) for whoever stayed
+      auto?: true;
     }
   | { t: 'endStatus'; id: string }
   | { t: 'saveCadre'; cadre: Omit<Cadre, 'id' | 'active'> & { id?: string; active?: boolean } }
@@ -163,7 +165,7 @@ export type Command =
   // «Ημερολόγιο μήνα» (core/cadre/monthCal.ts): Έξοδος/ΔΝ (as the Εξοδούχοι: the command outs per day), exception from
   // duties, or delete of both, for a span, with ONE undo. free: takes the soldier out of the seats he holds in the span
   // (the seat stays empty); without free and with a duty the command fails
-  | { t: 'calMark'; pid: number; from: ISODate; to: ISODate; kind: 'OUT' | 'DN' | 'skip' | 'clear'; why?: string; free?: boolean }
+  | { t: 'calMark'; pid: number; from: ISODate; to: ISODate; kind: 'OUT' | 'DN' | 'skip' | 'clear' | 'STAY'; why?: string; free?: boolean }
   // shortcuts of the card (e.g. «Όχι ΣΚ», «Μόνο μαγειρεία»): same data as the checkboxes, one undo. off: kinds he does
   // not do (from the sergeant); on: kinds he does again (the sergeant's exception goes); reset: without any exception
   // of the sergeant

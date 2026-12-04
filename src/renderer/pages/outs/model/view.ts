@@ -179,6 +179,10 @@ export function filterOutRows(found: Person[], f: RowFilter): Person[] {
     : r;
 }
 
+/** How many «Έξοδος» in the draft are automatic exit holders (`autoIds`). */
+export const countAuto = (draft: OutDraft, autoIds: Set<number>) =>
+  Object.keys(draft).filter((k) => draft[Number(k)] === 'OUT' && autoIds.has(Number(k))).length;
+
 /** How many people hold choice `t`. */
 export const countOf = (draft: OutDraft, t: string) => Object.keys(draft).filter((k) => draft[Number(k)] === t).length;
 

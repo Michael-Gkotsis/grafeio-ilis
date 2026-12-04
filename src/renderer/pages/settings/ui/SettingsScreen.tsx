@@ -16,6 +16,7 @@ import { isUnit } from '../../../../shared/mode';
 import { HOME_SECTION, SET_GROUPS, groupOf, sectionLabel, sectionOf } from '../model/screenView';
 import { useSettingsSearch } from '../model/useSettingsSearch';
 import { AppearanceCard } from './sections/AppearanceCard';
+import { AutoOutCard } from './sections/AutoOutCard';
 import { BackupsCard } from './sections/BackupsCard';
 import { BrandCard } from './sections/BrandCard';
 import { ClockCard } from './sections/ClockCard';
@@ -55,6 +56,7 @@ function sectionBody(tab: string, templates: ReactNode) {
     <SigsCard />
   ) : tab === 'hkrows' ? (
     <div className="stack">
+      <AutoOutCard />
       <HkRowsCard />
       <HkColsCard />
       <TypeColsCard />

@@ -51,6 +51,8 @@ export function applyKv(s: AppState, kv: KvValues): void {
   if (gone) s.gone = gone as AppState['gone']; // an old database has none (core/people/personDelete.ts)
   const once = kv.get('dutyOnce');
   if (once) s.dutyOnce = once as AppState['dutyOnce']; // an old database has none: every duty counts
+  const stay = kv.get('outStay');
+  if (stay) s.outStay = stay as AppState['outStay']; // an old database has none: nobody «Μένει» (core/outs/autoOut.ts)
   s.dutyHand = (kv.get('dutyHand') as AppState['dutyHand']) || {}; // an old database has none: stays empty
   const grants = kv.get('cadreGrants');
   if (grants) s.cadreGrants = grants as AppState['cadreGrants']; // an old database has none: stays as before

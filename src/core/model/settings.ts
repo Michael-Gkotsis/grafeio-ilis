@@ -107,6 +107,9 @@ export interface Settings {
   essoMonth?: Partial<Record<'Α' | 'Β' | 'Γ' | 'Δ', number>>;
   // when the duty cycle starts (HH:MM, empty = 14:00): the duty day runs from then to the same hour next day
   dutyStart?: string;
+  // «Αυτόματοι εξοδούχοι» (unit mode, core/outs/autoOut.ts): from this day everyone who can go out and has no duty is an exit
+  // holder, with nothing saved; missing = off
+  autoOut?: { from: ISODate };
   // outs Excel: 'cur' = current (default), 'all' = whole strength (old 'tab4' reads as 'all', isOutsAll); the last
   // choice stays and the automatic rewrite follows it
   outsFmt?: OutsFmt | 'tab4';

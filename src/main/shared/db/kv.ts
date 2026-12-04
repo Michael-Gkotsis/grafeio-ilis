@@ -38,6 +38,7 @@ export const KV_KEYS = [
   'gone',
   'dutyOnce',
   'dutyHand',
+  'outStay',
 ] as const;
 
 /**
@@ -70,6 +71,7 @@ export const KV_ENTRIES: Partial<Record<string, 'obj' | 'ids'>> = {
   gone: 'ids', // deleted people (main #429): one entry per person, so undo keeps only the one added
   dutyOnce: 'obj',
   dutyHand: 'obj',
+  outStay: 'obj', // «Μένει» of the automatic exit holders (core/outs/autoOut.ts): per day, so undo keeps only the day that changed
 };
 
 /** One `KV_ENTRIES` field as a map from entry key (date or id) to entry. A missing value gives an empty map. */

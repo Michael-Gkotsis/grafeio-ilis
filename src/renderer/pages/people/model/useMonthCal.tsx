@@ -19,7 +19,7 @@ import { useNav, useStore } from '../../../shared/model';
 import { useToast, warnN } from '../../../shared/ui';
 
 /** What a menu choice writes with `calMark`. */
-export type CalKind = 'OUT' | 'DN' | 'skip' | 'clear';
+export type CalKind = 'OUT' | 'DN' | 'skip' | 'clear' | 'STAY';
 /** A picked span of one soldier. */
 export interface CalPick {
   p: Person;
@@ -38,6 +38,7 @@ export const KIND_TXT: Record<CalKind, string> = {
   DN: 'ΔΝ',
   skip: 'Εξαίρεση από υπηρεσίες',
   clear: 'Σβήσιμο εξόδου/εξαίρεσης',
+  STAY: 'Μένει μέσα',
 };
 
 /** The month (YYYY-MM) and the platoon from the nav params, and the model of the grid. */
@@ -56,6 +57,11 @@ function useCalData() {
       state.dutyOnce,
       state.dutyHand,
       state.gone,
+      state.outStay,
+      state.rules,
+      state.nightTraining,
+      state.dayPlan,
+      state.backFix,
       ym,
     ],
   );

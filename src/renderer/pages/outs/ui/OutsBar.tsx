@@ -13,7 +13,15 @@ import { OutsFmtSelect } from './OutsFmtSelect';
 export const outsBar = (o: Outs) => (
   <div className="bulkbar outbar">
     <span>
-      Έξοδος <b>{o.cnt('OUT')}</b> · ΔΝ <b>{o.cnt('DN')}</b>
+      Έξοδος <b>{o.cnt('OUT')}</b>
+      {o.autoN ? (
+        <>
+          {' '}
+          <span className="muted">({o.autoN} αυτόματα)</span>
+        </>
+      ) : null}
+      {' · ΔΝ '}
+      <b>{o.cnt('DN')}</b>
       {o.sat ? (
         <>
           {' · ΔΝ ΣΚ '}
@@ -45,7 +53,7 @@ export const outsBar = (o: Outs) => (
           Αποθήκευση ({o.nChanges})
         </Button>
       </>
-    ) : (
+    ) : o.autoDay === 'on' ? null : (
       <Button
         size="sm"
         variant="secondary"

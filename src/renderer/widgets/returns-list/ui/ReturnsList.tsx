@@ -4,6 +4,7 @@
 // Owner layer: renderer/widgets/returns-list. Why: moved verbatim from screens/returnsList.ts (Phase 5.3c part 2).
 // Covering test: test/screens-main.test.ts (Σήμερα), test/outs-*.test.ts (Εξοδούχοι).
 import { useMemo, useState } from 'react';
+import { withAutoOuts } from '../../../../core/outs/autoOut';
 import { TYPES } from '../../../../shared/domain';
 import { statusLbl } from '../../../../shared/ranks';
 import { backsAt, retDay, retWhen, returnsOn, type Back } from '../../../../shared/returns';
@@ -72,7 +73,8 @@ function returnItem(
 export function ReturnsList({ date, limit, fixable, at }: ReturnsListProps) {
   const { state } = useStore();
   const nav = useNav();
-  const list = useMemo(() => backsAt(state, returnsOn(state, date), date, at), [state, date, at]);
+  const view = useMemo(() => withAutoOuts(state, date), [state, date]); // automatic exit holders come back too
+  const list = useMemo(() => backsAt(view, returnsOn(view, date), date, at), [view, date, at]);
   const [fix, setFix] = useState<Back | null>(null);
   if (!list.length) return <div className="empty">Κανείς δεν λείπει.</div>;
   const shown = limit ? list.slice(0, limit) : list;

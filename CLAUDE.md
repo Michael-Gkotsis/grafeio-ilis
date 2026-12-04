@@ -169,6 +169,14 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
 - «Χωρίς άλλη επιλογή» as a list (main #561, Michael 4/12; display only): the parser `renderer/entities/fill-warn/model/fillWarn.ts` (`splitFill`, `warnParts`, `fillToast`),
   `WarnList` and `FillText` in the same slice; the toasts of the Θέσεις read the command text through `StoreValue.lastText`; the seat line `pages/guard/ui/PostRow.tsx`;
   the result of «Συμπλήρωση μήνα…»; the Ιστορικό and Σήμερα; the «Λίστα» panel `pages/people/ui/CalWarnList.tsx` with `model/useCalWarnJump.ts`.
+- «Αυτόματοι εξοδούχοι» (main #569 + #571, Michael 4/12; unit mode only, off by default, `settings.autoOut`, `state.outStay`, kv «outStay»): the
+  exit holders are CALCULATED from the duties of the day (`autoOutsOn` in `core/outs/autoOut.ts`), never saved; `withAutoOuts` gives a
+  read-only copy of the state with virtual exits (`Status.auto`) ONLY to what reads: Εξοδούχοι (`pages/outs/model/useOuts.ts`,
+  `useOutsDraft.ts`), `widgets/returns-list`, Σήμερα, Δύναμη, the Εξοδούχοι Excel (`main/shared/forms/listFill.ts`), the lists of another
+  unit (`main/tplLists.ts`), the Έντυπα values (`core/reports/valueCtx.ts`), `outsChecks` and the «Ημερολόγιο μήνα»; NEVER to commands,
+  duty rules, ΗΚΑΙ, ΦΡΟΥΡΑ, Έλεγχος, ΗΔ, Δυναμολόγιο. The command parts («Μένει» in `outs` with `auto`, `calMark` kind `STAY`, the saved exit
+  before a `setBackFix`) are `core/commands/autoOutCmd.ts`; `deletePerson` drops his «Μένει» (`core/people/personDelete.ts`). The setting
+  card is `renderer/pages/settings/ui/sections/AutoOutCard.tsx` (Ρυθμίσεις › Έξοδοι και ΗΚΑΙ, found by the search «αυτόματοι εξοδούχοι»).
 - Enforced by `test/architecture.test.ts`: imports only go downwards in that renderer order; no slice-to-slice
   import within a layer; import a slice only through its `index.ts`; renderer never imports main; core and shared
   stay free of Node, Electron, React and htm; no new import cycle.

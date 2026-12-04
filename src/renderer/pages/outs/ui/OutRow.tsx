@@ -7,6 +7,7 @@
 import { memo, type CSSProperties } from 'react';
 import { RkName, rkFull } from '../../../entities/person';
 import { cx } from '../../../shared/lib/cx';
+import { Badge } from '../../../shared/ui';
 import { TYPES, fullName, roomTxt, type Person, type Status } from '../../../../shared/domain';
 import { awayName } from '../../../../shared/outsStay';
 import { OUT_OPTS, OUT_OPTS_SAT, type OutVal, type SunWhy } from '../model/view';
@@ -37,6 +38,8 @@ export interface OutRowProps {
   sun: SunWhy | null;
   /** Sunday: came in by themselves from Saturday's «ΔΝ ΣΚ». */
   wkNote: boolean;
+  /** An automatic exit holder (core/outs/autoOut.ts): his «Έξοδος» is calculated, not saved. */
+  auto?: boolean;
   /** The day's note, written in brackets next to the status («ΔΝ (ΙΑΤΡΟΣ ΣΤΕΠ)», Michael 18/10). */
   note: string;
   onNote: (pid: number, v: string) => void;
@@ -44,7 +47,7 @@ export interface OutRowProps {
 
 /** The line of one person. */
 export const OutRow = memo(function OutRow(props: OutRowProps) {
-  const { p, unit, style, reason, away, awayTxt, value, changed, onSet, onOpen, noDn, sat, sun, wkNote, note, onNote } =
+  const { p, unit, style, reason, auto, away, awayTxt, value, changed, onSet, onOpen, noDn, sat, sun, wkNote, note, onNote } =
     props;
   return (
     <div className={cx('orow', changed && 'is-changed', reason && !away && 'is-blocked')} style={style}>
@@ -109,6 +112,15 @@ export const OutRow = memo(function OutRow(props: OutRowProps) {
         value={note}
         onChange={(e) => onNote(p.id, e.target.value)}
       />
+      {auto && value === 'OUT' && (
+        <Badge
+          tone="dn"
+          className="orow__auto"
+          data-tip="Βγαίνει μόνος του: δεν έχει υπηρεσία ούτε κατάσταση που τον κρατά μέσα. Πάτα «Μένει» ή «ΔΝ» για να το αλλάξεις"
+        >
+          αυτόματα
+        </Badge>
+      )}
       {/* biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="group" as before */}
       <div className="ui-seg ui-seg--sm" role="group" aria-label={'Έξοδος ' + rkFull(p)}>
         {(sat ? OUT_OPTS_SAT : OUT_OPTS).map((o) => {
