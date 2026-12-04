@@ -13,7 +13,14 @@ import type { AppState } from '../../../core/model/state';
 import type { Phase } from '../../../core/model/duty';
 import type { ISODate } from '../../../core/lib/dates';
 import { postsOf } from '../../../core/duty/posts';
-import { cellMapFor, cellMapsOf, mapValues, seatsWithoutCell, type CellMap } from '../../../core/excel-in/cellMap';
+import {
+  cellMapFor,
+  cellMapsOf,
+  listsOver,
+  mapValues,
+  seatsWithoutCell,
+  type CellMap,
+} from '../../../core/excel-in/cellMap';
 import { Workbook, colNum } from '../excel/xlsx';
 import { safeWrite, type PlannedWrite } from '../../safeWrite';
 
@@ -88,6 +95,18 @@ export async function fillByMap(
       ' δεν γράφτηκε: ' +
       (WHY[x.reason] || x.detail),
   );
-  const warnings = kind === 'services' ? [...refused, ...seatWarnings(s, d, map)] : refused;
+  const over = listsOver(s, d, map).map(
+    (list) =>
+      'Η λίστα «' +
+      list.label +
+      '» έχει ' +
+      list.people +
+      ' άτομα και ' +
+      list.cells +
+      ' κελιά στο πρότυπο: ' +
+      (list.people - list.cells) +
+      ' δεν γράφτηκαν',
+  );
+  const warnings = [...refused, ...(kind === 'services' ? seatWarnings(s, d, map) : []), ...over];
   return { data: await wb.save({ lowerOrd: true }), warnings, sheet: map.sheet };
 }
