@@ -1,0 +1,250 @@
+// «Χάρτης…» για τα έντυπα υπηρεσιών ΑΛΛΗΣ μονάδας (Michael 4/12, βήμα 2 του «Χάρτη προτύπου»): ο χρήστης βλέπει το φύλλο όπως τυπώνεται, διαλέγει κελιά
+// (κλικ, Ctrl+κλικ ή σύρσιμο) και λέει τι γράφει εκεί η εφαρμογή: το άτομο μιας θέσης υπηρεσίας, το άτομο μιας κατάστασης (Νοσοκομείο…), κείμενο με τη μέρα, ή τίποτα.
+// Κίτρινα = προτάσεις της εφαρμογής (από την παλιά ανίχνευση): μπαίνουν στον χάρτη μόνο όταν τις δεχτείς. Πράσινα = τα έχεις επιβεβαιώσει.
+// Καρτέλα «Έλεγχος»: το έντυπο γεμάτο για μια πραγματική μέρα (ο ίδιος κώδικας με την εξαγωγή) και όσα λείπουν και από τις δύο πλευρές.
+// «Αποθήκευση και χρήση» ανοίγει μόνο όταν κάθε θέση της εφαρμογής έχει κελί ή απάντηση «δεν μπαίνει σε αυτό το έντυπο».
+// CellMapBody: μόνο εμφάνιση (τεστ χωρίς DOM)· CellMapDialog: φορτώνει το αρχείο, κρατά το πρόχειρο, δοκιμάζει και αποθηκεύει (window.api.mapSave → εντολή setCellMap).
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { html, Alert, Badge, Button, Dialog, Segmented, Tabs, useToast } from '../ui';
+import { Select } from '../select';
+import { DateField } from '../common';
+import { useStore } from '../store';
+import { PAGE_CSS } from '../pageCss';
+import { RealPreview } from '../realPreview';
+import { addDays, dmy, type ISODate } from '../../shared/dates';
+import { stateOn } from '../../shared/rules';
+import { upper } from '../../shared/text';
+import { STATE_TARGETS } from '../../shared/unitLists';
+import { MAP_WORDS, SEAT_PARTS, mapText, mapValues, type MapSlot, type SeatPart } from '../../shared/cellMap';
+import { PART_LABEL, boxRefs, deadSeats, dropSlots, freeSeats, listSlots, mapCheck, mapServices, putSlots, slotAt, slotLabel, sortRefs, textWithDay, type SvcOpt } from '../../shared/cellMapEdit';
+import type { FormKind } from '../../shared/sources';
+import type { MapScreen, MapTried } from '../../shared/api';
+type P = any;
+
+export type MapTab = 'map' | 'check';
+export type Show = 'seats' | 'day';
+export interface Draft { slots: MapSlot[]; props: MapSlot[]; skip: string[] }
+const WORD_LABEL: Record<string, string> = { '{date}': 'Ημερομηνία 16/11/2026', '{dateLong}': 'Ημερομηνία 16 ΝΟΕΜΒΡΙΟΥ 2026', '{weekday}': 'Ημέρα (ΔΕΥΤΕΡΑ)' };
+// χρώματα πάνω στο χαρτί (πάντα άσπρο, και στο σκούρο θέμα): πράσινο = στον χάρτη, κίτρινο = πρόταση, κόκκινο = δεν γράφτηκε, πλαίσιο = επιλεγμένο
+const TINT = { ok: 'rgba(46,160,67,.26)', prop: 'rgba(240,180,0,.38)', bad: 'rgba(255,64,110,.34)' };
+const PIC_CSS = 'td[data-a]{cursor:cell}td[data-v]>.x{display:none}td[data-v]::after{content:attr(data-v);display:block;font-size:.86em;line-height:1.15;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}';
+const tint = (refs: string[], c: string) => (refs.length ? refs.map(a => 'td[data-a="' + a + '"]').join(',') + '{background-image:linear-gradient(' + c + ',' + c + ')}' : '');
+const short = (x: MapSlot, svcs: SvcOpt[], date: ISODate): string => {
+  if (x.t === 'text') return upper(mapText(x.text, date));
+  if (x.t === 'count') return '';
+  const tail = x.part === 'rank' ? ' (βαθμός)' : x.part === 'last' ? ' (επώνυμο)' : x.part === 'first' ? ' (όνομα)' : '';
+  if (x.t === 'list') return (STATE_TARGETS.find(t => t.value === x.state)?.label || x.state).replace(/ \(.*$/, '') + ' ' + (x.i + 1) + tail;
+  for (const v of svcs) { const p = v.seats.find(y => y.k === x.k); if (p) return p.label + tail; }
+  return '(' + x.k + ')';
+};
+
+// ------------------------------------------------------------------ η εικόνα του φύλλου: οι σελίδες όπως τυπώνονται, με κελιά που πατιούνται
+// marks: κελί → χρώμα· values: κελί → τι δείχνει στη θέση του κειμένου του· sel: επιλεγμένα· onSel(refs, add): add = προστίθενται στην επιλογή (Ctrl/Shift)
+export function SheetPic({ pv, marks, values, sel, onSel, zoom }: { pv: MapScreen['pv']; marks: Record<string, 'ok' | 'prop' | 'bad'>; values: Record<string, string>; sel: string[]; onSel(refs: string[], add: boolean): void; zoom: 'fit' | 'full' }) {
+  const host = useRef<HTMLDivElement>(null); const root = useRef<ShadowRoot | null>(null); const drag = useRef<{ from: string; add: boolean } | null>(null);
+  const onSelRef = useRef(onSel); onSelRef.current = onSel;
+  const page = pv.sheets[0]; const [pg, setPg] = useState(1); const pages = (page?.html.match(/<div class="pg[ "]/g) || []).length;
+  useEffect(() => {
+    const el = host.current; if (!el) return; if (!root.current) root.current = el.attachShadow({ mode: 'open' });
+    const r = root.current; r.innerHTML = '<style>' + PAGE_CSS + pv.css + PIC_CSS + '</style><style id="tint"></style><div class="wrap">' + (page?.html || '') + '</div>';
+    r.querySelectorAll('.pg').forEach((p, k, all) => { (p as HTMLElement).hidden = all.length > 1 && k !== pg - 1; });
+    const cellOf = (e: Event) => ((e.target as Element | null)?.closest?.('td[data-a]') as HTMLElement | null)?.getAttribute('data-a') || null;
+    const has = (a: string) => !!r.querySelector('td[data-a="' + a + '"]');
+    const down = (e: Event) => { const a = cellOf(e); if (!a) return; const m = e as MouseEvent; e.preventDefault(); drag.current = { from: a, add: m.ctrlKey || m.metaKey || m.shiftKey }; onSelRef.current([a], drag.current.add); };
+    const over = (e: Event) => { const d = drag.current; const a = cellOf(e); if (!d || !a) return; onSelRef.current(boxRefs(d.from, a, has), d.add); };
+    const up = () => { drag.current = null; };
+    r.addEventListener('mousedown', down); r.addEventListener('mouseover', over); window.addEventListener('mouseup', up);
+    return () => { r.removeEventListener('mousedown', down); r.removeEventListener('mouseover', over); window.removeEventListener('mouseup', up); };
+  }, [pv, pg]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const r = root.current, el = host.current; if (!r || !el) return;
+    const w = r.querySelector('.wrap') as HTMLElement | null, p = r.querySelector('.pg:not([hidden])') as HTMLElement | null;
+    if (w) (w.style as unknown as { zoom: string }).zoom = p && zoom === 'fit' ? String(Math.min(1, (el.clientWidth - 4) / p.offsetWidth)) : '1';
+  }, [pv, pg, zoom]);
+  useEffect(() => {
+    const r = root.current; if (!r) return; const by = (c: string) => Object.keys(marks).filter(a => marks[a] === c);
+    const st = r.getElementById('tint'); if (st) st.textContent = tint(by('ok'), TINT.ok) + tint(by('prop'), TINT.prop) + tint(by('bad'), TINT.bad) + (sel.length ? sel.map(a => 'td[data-a="' + a + '"]').join(',') + '{outline:3px solid #111;outline-offset:-3px}' : '');
+    r.querySelectorAll('td[data-a]').forEach(td => { const v = values[td.getAttribute('data-a') || '']; if (v == null) td.removeAttribute('data-v'); else td.setAttribute('data-v', v); });
+  }, [pv, pg, marks, values, sel]);
+  return html`<div className="cmap__pic">
+    ${pages > 1 && html`<div className="rep-pvbar"><span className="rep-pvbar__pg"><${Button} size="icon" variant="ghost" aria-label="Προηγούμενη σελίδα" disabled=${pg <= 1} onClick=${() => setPg(pg - 1)}>‹<//><span role="status">${'Σελίδα ' + pg + ' από ' + pages}</span><${Button} size="icon" variant="ghost" aria-label="Επόμενη σελίδα" disabled=${pg >= pages} onClick=${() => setPg(pg + 1)}>›<//></span></div>`}
+    <div className="rep-pv cmap__paper"><div ref=${host} className="rep-pv__page"></div></div>
+  </div>`;
+}
+
+// ------------------------------------------------------------------ το πλαίσιο δεξιά: τι μπαίνει στα επιλεγμένα κελιά
+type Kind = 'svc' | 'state' | 'text' | 'none';
+function SelPanel({ model, svcs, d, sel, date, apply, accept, reject }: P) {
+  const refs: string[] = sortRefs(sel); const first = slotAt(d.slots, refs[0]) || slotAt(d.props, refs[0]);
+  const [kind, setKind] = useState<Kind>(first ? (first.t === 'seat' ? 'svc' : first.t === 'list' ? 'state' : first.t === 'text' ? 'text' : 'svc') : 'svc');
+  const svcOf = (k: string) => svcs.find((v: SvcOpt) => v.seats.some(x => x.k === k))?.value;
+  // πρώτη επιλογή: η υπηρεσία που έχει ήδη το κελί, αλλιώς η πρώτη που έχει ακόμα θέσεις χωρίς κελί
+  const [svc, setSvc] = useState<string>((first?.t === 'seat' && svcOf(first.k)) || mapCheck(svcs, d.slots, d.skip).noCell[0]?.value || svcs[0]?.value || '');
+  const [part, setPart] = useState<SeatPart>(first && (first.t === 'seat' || first.t === 'list') ? first.part : 'name');
+  const [state, setState] = useState<string>(first?.t === 'list' ? first.state : STATE_TARGETS[0].value);
+  const cur = svcs.find((v: SvcOpt) => v.value === svc) as SvcOpt | undefined;
+  // οι θέσεις που προτείνονται για τα κελιά: όσες έχουν ήδη τα κελιά, αλλιώς οι επόμενες ελεύθερες της υπηρεσίας
+  const auto = useMemo(() => { if (!cur) return []; const own = refs.map(a => slotAt(d.slots, a)).map(x => (x?.t === 'seat' && cur.seats.some(y => y.k === x.k) && x.part === part ? x.k : '')); if (own.every(Boolean)) return own; return freeSeats(cur, d.slots, part, refs).slice(0, refs.length); }, [svc, part, refs.join(), d.slots]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const [picks, setPicks] = useState<Record<string, string>>({}); useEffect(() => setPicks({}), [svc, part, refs.join()]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const seatOf = (ref: string, i: number) => (ref in picks ? picks[ref] : auto[i] || '');
+  const raw = model.texts[refs[0]] || ''; const [text, setText] = useState(first?.t === 'text' ? first.text : textWithDay(raw) || raw);
+  useEffect(() => { const x = slotAt(d.slots, refs[0]) || slotAt(d.props, refs[0]); setText(x?.t === 'text' ? x.text : textWithDay(model.texts[refs[0]] || '') || model.texts[refs[0]] || ''); }, [refs[0]]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const fx = refs.filter(a => model.fx.includes(a)); const inMap = refs.filter(a => slotAt(d.slots, a)); const prop = refs.filter(a => !slotAt(d.slots, a) && slotAt(d.props, a));
+  const seatsPicked = refs.map((a, i) => ({ ref: a, k: seatOf(a, i) })).filter(x => x.k);
+  const dup = new Set(seatsPicked.map(x => x.k)).size < seatsPicked.length;
+  return html`<div className="cmap__panel">
+    <h3 className="cmap__h">${refs.length === 1 ? 'Κελί ' + refs[0] : refs.length + ' κελιά: ' + refs.slice(0, 6).join(', ') + (refs.length > 6 ? '…' : '')}</h3>
+    <ul className="cmap__now">${refs.slice(0, 8).map(a => { const x = slotAt(d.slots, a); const y = slotAt(d.props, a);
+      return html`<li key=${a}><b>${a}</b> ${x ? html`<${Badge} tone="ok">${slotLabel(x, svcs)}<//>` : y ? html`<${Badge} tone="warn">Πρόταση: ${slotLabel(y, svcs)}<//>` : model.texts[a] ? html`<span className="muted">κείμενο του εντύπου: «${model.texts[a].slice(0, 40)}»</span>` : html`<span className="muted">άδειο</span>`}</li>`; })}${refs.length > 8 ? html`<li className="muted">… και ${refs.length - 8} ακόμα</li>` : null}</ul>
+    ${fx.length > 0 && html`<${Alert} tone="warn"><span>${fx.length === 1 ? 'Το κελί ' + fx[0] + ' έχει τύπο' : 'Τα κελιά ' + fx.join(', ') + ' έχουν τύπο'}: η εφαρμογή δεν γράφει ποτέ πάνω σε τύπο.</span><//>`}
+    ${prop.length > 0 && html`<div className="cmap__acts"><${Button} size="sm" onClick=${() => accept(prop)}>Σωστό: δέξου ${prop.length === 1 ? 'την πρόταση' : 'τις ' + prop.length + ' προτάσεις'}<//><${Button} size="sm" variant="ghost" onClick=${() => reject(prop)}>Όχι<//></div>`}
+    <p className="cmap__q">Τι γράφει εδώ η εφαρμογή;</p>
+    <${Segmented} small=${true} label="Τι γράφει εδώ η εφαρμογή" value=${kind} onChange=${(v: Kind) => setKind(v)} items=${[{ value: 'svc', label: 'Άτομο υπηρεσίας' }, { value: 'state', label: 'Άτομο κατάστασης' }, { value: 'text', label: 'Κείμενο' }, { value: 'none', label: 'Τίποτα' }]}/>
+    ${kind === 'svc' && (svcs.length === 0 ? html`<${Alert} tone="warn"><span>Το έντυπο δεν έχει ενεργές υπηρεσίες. Φτιάξε τες στις Ρυθμίσεις › Υπηρεσίες.</span><//>` : html`<div className="cmap__form">
+      <div className="field"><label className="field__label" htmlFor="cm-svc">Υπηρεσία της εφαρμογής</label>
+        <${Select} id="cm-svc" className="ui-input" value=${svc} onChange=${(e: P) => setSvc(e.target.value)}>${svcs.map((v: SvcOpt) => html`<option key=${v.value} value=${v.value}>${v.label + ' (' + v.seats.length + (v.seats.length === 1 ? ' θέση)' : ' θέσεις)')}</option>`)}<//></div>
+      <div className="field"><label className="field__label" htmlFor="cm-part">Τι γράφει από το άτομο</label>
+        <${Select} id="cm-part" className="ui-input" value=${part} onChange=${(e: P) => setPart(e.target.value)}>${SEAT_PARTS.map(p => html`<option key=${p} value=${p}>${PART_LABEL[p]}</option>`)}<//></div>
+      <div className="cmap__seats">${refs.map((a, i) => html`<label key=${a} className="cmap__seat"><span>${a}</span>
+        <${Select} className="ui-input" aria-label=${'Θέση για το κελί ' + a} value=${seatOf(a, i)} onChange=${(e: P) => setPicks({ ...picks, [a]: e.target.value })}><option value="">Καμία θέση</option>${(cur?.seats || []).map(x => html`<option key=${x.k} value=${x.k}>${x.label}</option>`)}<//></label>`)}</div>
+      <${Button} disabled=${!seatsPicked.length || dup} why=${dup ? 'Η ίδια θέση είναι σε δύο κελιά' : !seatsPicked.length ? 'Διάλεξε θέση' : undefined} onClick=${() => apply(seatsPicked.map(x => ({ ref: x.ref, t: 'seat', k: x.k, part })))}>Βάλε ${seatsPicked.length === 1 ? 'στο κελί' : 'στα ' + seatsPicked.length + ' κελιά'}<//></div>`)}
+    ${kind === 'state' && html`<div className="cmap__form">
+      <div className="field"><label className="field__label" htmlFor="cm-st">Κατάσταση</label>
+        <${Select} id="cm-st" className="ui-input" value=${state} onChange=${(e: P) => setState(e.target.value)}>${STATE_TARGETS.map(t => html`<option key=${t.value} value=${t.value}>${t.label}</option>`)}<//></div>
+      <div className="field"><label className="field__label" htmlFor="cm-part2">Τι γράφει από το άτομο</label>
+        <${Select} id="cm-part2" className="ui-input" value=${part} onChange=${(e: P) => setPart(e.target.value)}>${SEAT_PARTS.map(p => html`<option key=${p} value=${p}>${PART_LABEL[p]}</option>`)}<//></div>
+      <p className="tm__help">Όσοι είναι σε αυτή την κατάσταση τη μέρα του εντύπου μπαίνουν με τη σειρά, ένας σε κάθε κελί από πάνω προς τα κάτω. Αν είναι περισσότεροι από τα κελιά, η εξαγωγή το λέει.</p>
+      <${Button} onClick=${() => apply(listSlots(d.slots, refs, state, part))}>Βάλε ${refs.length === 1 ? 'στο κελί' : 'στα ' + refs.length + ' κελιά'}<//></div>`}
+    ${kind === 'text' && html`<div className="cmap__form">
+      <div className="field"><label className="field__label" htmlFor="cm-txt">Κείμενο${refs.length > 1 ? ' (το ίδιο σε κάθε κελί)' : ''}</label>
+        <input id="cm-txt" className="ui-input" value=${text} onChange=${(e: P) => setText(e.target.value)}/></div>
+      <div className="cmap__acts">${MAP_WORDS.map(w => html`<${Button} key=${w} size="sm" variant="outline" onClick=${() => setText((text.replace(/\s+$/, '') + ' ' + w).trim())}>+ ${WORD_LABEL[w]}<//>`)}</div>
+      <p className="tm__help">Για τις ${dmy(date)} θα γράψει: <b>${upper(mapText(text, date)) || '(κενό)'}</b></p>
+      <${Button} disabled=${!text.trim()} why="Γράψε το κείμενο" onClick=${() => apply(refs.map(a => ({ ref: a, t: 'text', text: text.trim() })))}>Βάλε<//></div>`}
+    ${kind === 'none' && html`<div className="cmap__form"><p className="tm__help">Η εφαρμογή δεν γράφει τίποτα σε αυτά τα κελιά: μένουν όπως είναι στο αρχείο.</p>
+      <${Button} variant="outline" disabled=${!inMap.length && !prop.length} why="Τα κελιά δεν είναι στον χάρτη" onClick=${() => apply([], refs)}>Βγάλε από τον χάρτη<//></div>`}
+  </div>`;
+}
+// χωρίς επιλογή: τι έχει ο χάρτης ως τώρα και τι λείπει
+function Summary({ svcs, d, chk, acceptAll, setSkip, pickSvc }: P) {
+  return html`<div className="cmap__panel">
+    <p className="tm__help">Πάτα ένα κελί στην εικόνα (ή σύρε πάνω σε πολλά, ή Ctrl+κλικ) και πες τι γράφει εκεί η εφαρμογή. Το αρχείο σου δεν αλλάζει.</p>
+    ${d.props.length > 0 && html`<${Alert} tone="warn"><span><b>${d.props.length} ${d.props.length === 1 ? 'πρόταση' : 'προτάσεις'}</b> της εφαρμογής (κίτρινα κελιά). Δες αν κάθε κελί λέει τη σωστή θέση.</span><${Button} size="sm" onClick=${acceptAll}>Δέξου ${d.props.length === 1 ? 'την' : 'τις ' + d.props.length}<//><//>`}
+    ${chk.noCell.length > 0 && html`<div><h3 className="cmap__h">Η εφαρμογή έχει, το έντυπο όχι</h3><ul className="cmap__miss">${chk.noCell.map((v: P) => html`<li key=${v.value}><span><b>${v.label}</b>: ${v.seats.length === 1 ? '1 θέση' : v.seats.length + ' θέσεις'} χωρίς κελί<small className="muted"> ${v.seats.slice(0, 4).map((x: P) => x.label).join(', ')}${v.seats.length > 4 ? '…' : ''}</small></span>
+      <span className="cmap__acts"><${Button} size="sm" variant="outline" onClick=${() => pickSvc(v.value)}>Θα δείξω κελιά<//><${Button} size="sm" variant="ghost" onClick=${() => setSkip(v.seats.map((x: P) => x.k), true)}>Δεν μπαίνει σε αυτό το έντυπο<//></span></li>`)}</ul></div>`}
+    ${d.skip.length > 0 && html`<div><h3 className="cmap__h">Δεν μπαίνουν σε αυτό το έντυπο</h3><ul className="cmap__miss">${svcs.filter((v: SvcOpt) => v.seats.some(x => d.skip.includes(x.k))).map((v: SvcOpt) => { const ks = v.seats.filter(x => d.skip.includes(x.k));
+      return html`<li key=${v.value}><span><b>${v.label}</b>: ${ks.map(x => x.label).join(', ')}</span><${Button} size="sm" variant="ghost" onClick=${() => setSkip(ks.map(x => x.k), false)}>Μπαίνει<//></li>`; })}</ul></div>`}
+    ${!chk.noCell.length && d.slots.length > 0 && html`<${Alert} tone="ok"><span>Κάθε θέση της εφαρμογής έχει κελί ή απάντηση. Δες την καρτέλα «Έλεγχος».</span><//>`}
+  </div>`;
+}
+
+// ------------------------------------------------------------------ το σώμα της οθόνης (μόνο εμφάνιση)
+export interface BodyProps {
+  model: MapScreen; svcs: SvcOpt[]; d: Draft; tab: MapTab; sel: string[]; show: Show; zoom: 'fit' | 'full'; date: ISODate; values: Record<string, string>; trial: MapTried | null; trialErr: string; busy: boolean;
+  onTab(t: MapTab): void; onSel(refs: string[], add: boolean): void; onShow(s: Show): void; onZoom(z: 'fit' | 'full'): void; onDate(d: ISODate): void;
+  apply(add: MapSlot[], drop?: string[]): void; accept(refs: string[]): void; reject(refs: string[]): void; acceptAll(): void; setSkip(ks: string[], on: boolean): void; pickSvc(value: string): void;
+}
+export function CellMapBody(p: BodyProps) {
+  const { model, svcs, d, tab } = p; const chk = mapCheck(svcs, d.slots, d.skip); const dead = deadSeats(svcs, d.slots);
+  const marks: Record<string, 'ok' | 'prop' | 'bad'> = {}; for (const x of d.props) if (!x.sheet) marks[x.ref] = 'prop'; for (const x of d.slots) if (!x.sheet) marks[x.ref] = 'ok'; for (const x of dead) marks[x.ref] = 'bad';
+  return html`<div className="tm cmap">
+    <div className="tm__sum"><${Badge} tone="ok">${d.slots.length} κελιά στον χάρτη<//>${d.props.length > 0 && html`<${Badge} tone="warn">${d.props.length} προτάσεις για έλεγχο<//>`}${chk.noCell.length > 0 && html`<${Badge} tone="bad">${chk.noCell.reduce((a, v) => a + v.seats.length, 0)} θέσεις χωρίς κελί<//>`}${dead.length > 0 && html`<${Badge} tone="bad">${dead.length} κελιά με θέση που δεν υπάρχει πια<//>`}</div>
+    <${Tabs} value=${tab} onChange=${p.onTab} items=${[{ value: 'map', label: '1. Τι μπαίνει πού' }, { value: 'check', label: '2. Έλεγχος με πραγματική μέρα' }]}/>
+    ${tab === 'map' && html`<div className="cmap__cols">
+      <div className="cmap__left">
+        <div className="cmap__bar"><${Segmented} small=${true} label="Τι δείχνουν τα κελιά του χάρτη" value=${p.show} onChange=${p.onShow} items=${[{ value: 'seats', label: 'Θέσεις' }, { value: 'day', label: 'Ονόματα της ' + dmy(p.date) }]}/>
+          <${Segmented} small=${true} label="Μέγεθος εικόνας" value=${p.zoom} onChange=${p.onZoom} items=${[{ value: 'fit', label: 'Όλη η σελίδα' }, { value: 'full', label: 'Μεγάλο' }]}/></div>
+        <${SheetPic} pv=${model.pv} marks=${marks} values=${p.values} sel=${p.sel} onSel=${p.onSel} zoom=${p.zoom}/>
+        <p className="cmap__legend"><span className="cmap__sw" style=${{ background: TINT.ok }}></span> Στον χάρτη <span className="cmap__sw" style=${{ background: TINT.prop }}></span> Πρόταση της εφαρμογής <span className="cmap__sw" style=${{ background: TINT.bad }}></span> Θέλει απάντηση <span className="cmap__sw"></span> Δεν αλλάζει</p>
+      </div>
+      ${p.sel.length ? html`<${SelPanel} key=${sortRefs(p.sel)[0]} model=${model} svcs=${svcs} d=${d} sel=${p.sel} date=${p.date} apply=${p.apply} accept=${p.accept} reject=${p.reject}/>` : html`<${Summary} svcs=${svcs} d=${d} chk=${chk} acceptAll=${p.acceptAll} setSkip=${p.setSkip} pickSvc=${p.pickSvc}/>`}
+    </div>`}
+    ${tab === 'check' && html`<div className="cmap__cols">
+      <div className="cmap__left">
+        <div className="cmap__bar"><label className="field__label" htmlFor="cm-date">Δοκιμή με τη μέρα</label><${DateField} id="cm-date" className="ui-input" value=${p.date} onChange=${(e: P) => e.target.value && p.onDate(e.target.value)}/>
+          <${Button} size="sm" variant="outline" onClick=${() => p.onDate(addDays(p.date, -1))}>‹ Προηγούμενη<//><${Button} size="sm" variant="outline" onClick=${() => p.onDate(addDays(p.date, 1))}>Επόμενη ›<//>${p.busy && html`<span className="realpv__busy" role="status">Γεμίζει…</span>`}</div>
+        ${p.trialErr ? html`<${Alert} tone="bad"><span>${p.trialErr}</span><//>` : p.trial ? html`<${RealPreview} key=${p.date + ':' + p.trial.written} req=${{ kind: 'froura', date: p.date }} initial=${p.trial.pv}/>` : html`<p className="note">Γεμίζει το έντυπο για τις ${dmy(p.date)}…</p>`}
+      </div>
+      <div className="cmap__panel">
+        <p className="tm__help">Έτσι θα βγει το αρχείο. Τίποτα δεν έχει αποθηκευτεί ακόμα και το αρχείο σου δεν αλλάζει.</p>
+        ${p.trial && html`<${Alert} tone=${p.trial.refused.length ? 'warn' : 'ok'}><span><b>${p.trial.written} κελιά γράφτηκαν.</b> Κανένα άλλο κελί δεν άλλαξε.</span><//>`}
+        ${p.trial && p.trial.refused.length > 0 && html`<${Alert} tone="bad"><div><b>Κελιά που δεν γράφονται</b><ul className="tm__issues">${p.trial.refused.map((x, i) => html`<li key=${i}>${x.ref}: ${x.why}</li>`)}</ul><small>Βγάλ' τα από τον χάρτη ή διάλεξε άλλο κελί.</small></div><//>`}
+        ${chk.noCell.length > 0 && html`<div><h3 className="cmap__h">Η εφαρμογή έχει, το έντυπο όχι</h3><ul className="cmap__miss">${chk.noCell.map(v => html`<li key=${v.value}><span><b>${v.label}</b>: ${v.seats.length === 1 ? '1 θέση' : v.seats.length + ' θέσεις'} χωρίς κελί</span>
+          <span className="cmap__acts"><${Button} size="sm" variant="outline" onClick=${() => p.pickSvc(v.value)}>Θα δείξω κελιά<//><${Button} size="sm" variant="ghost" onClick=${() => p.setSkip(v.seats.map(x => x.k), true)}>Δεν μπαίνει σε αυτό το έντυπο<//></span></li>`)}</ul></div>`}
+        ${d.props.length > 0 && html`<${Alert} tone="warn"><span>${d.props.length} προτάσεις δεν τις έχεις δεχτεί: δεν γράφονται.</span><${Button} size="sm" variant="outline" onClick=${() => p.onTab('map')}>Δες τες<//><//>`}
+        ${p.trial && p.trial.warnings.length > 0 && html`<${Alert} tone="warn"><div><b>Για τις ${dmy(p.date)}</b><ul className="tm__issues">${p.trial.warnings.slice(0, 12).map((w, i) => html`<li key=${i}>${w}</li>`)}${p.trial.warnings.length > 12 ? html`<li>… και ${p.trial.warnings.length - 12} ακόμα</li>` : null}</ul></div><//>`}
+        ${p.trial && !p.trial.refused.length && !chk.noCell.length && !dead.length && d.slots.length > 0 && html`<${Alert} tone="ok"><span>Ο χάρτης είναι πλήρης. Πάτα «Αποθήκευση και χρήση».</span><//>`}
+      </div>
+    </div>`}
+  </div>`;
+}
+// γιατί δεν ανοίγει ακόμα η «Αποθήκευση και χρήση» ('' = ανοίγει)
+export function whyNotReady(svcs: SvcOpt[], d: Draft, trial: MapTried | null): string {
+  if (!d.slots.length) return 'Ο χάρτης δεν έχει κανένα κελί';
+  const dead = deadSeats(svcs, d.slots); if (dead.length) return 'Κελιά με θέση που δεν υπάρχει πια: ' + dead.map(x => x.ref).join(', ');
+  const chk = mapCheck(svcs, d.slots, d.skip); if (chk.noCell.length) return 'Θέσεις χωρίς κελί: ' + chk.noCell.map(v => v.label).join(', ');
+  if (trial && trial.refused.length) return 'Κελιά που δεν γράφονται: ' + trial.refused.map(x => x.ref).join(', ');
+  return '';
+}
+
+// ------------------------------------------------------------------ το παράθυρο
+export function CellMapDialog({ form, file, onClose, onSaved }: { form: FormKind; file?: string; onClose(): void; onSaved?(): void }) {
+  const { state, today, refresh } = useStore(); const toast = useToast();
+  const [model, setModel] = useState<MapScreen | null>(null); const [err, setErr] = useState('');
+  const [d, setD] = useState<Draft>({ slots: [], props: [], skip: [] }); const [dirty, setDirty] = useState(false);
+  const [tab, setTab] = useState<MapTab>('map'); const [sel, setSel] = useState<string[]>([]); const [show, setShow] = useState<Show>('seats'); const [zoom, setZoom] = useState<'fit' | 'full'>('fit');
+  const [date, setDate] = useState<ISODate>(today); const [trial, setTrial] = useState<MapTried | null>(null); const [trialErr, setTrialErr] = useState(''); const [busy, setBusy] = useState(false); const seq = useRef(0);
+  const load = (o: { sheet?: string; phase?: string }) => {
+    setModel(null); setErr('');
+    window.api.mapModel(form, { file, ...o }).then(m => {
+      if (!m.ok) { setErr(m.error); return; }
+      const slots = m.saved && m.saved.sheet === m.sheet ? m.saved.slots : []; const have = new Set(slots.map(x => x.ref));
+      setModel(m); setD({ slots, props: m.props.filter(x => !have.has(x.ref)), skip: m.saved?.skip || [] }); setSel([]); setTrial(null); setDirty(false); setTab('map');
+    }, e => setErr('Δεν διαβάστηκε το αρχείο: ' + (e?.message || e)));
+  };
+  useEffect(() => { load({}); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const svcs = useMemo(() => (model ? mapServices(state, model.phase) : []), [state, model?.phase]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const edit = (f: (x: Draft) => Draft) => { setDirty(true); setTrial(null); setD(f); };
+  const apply = (add: MapSlot[], drop: string[] = []) => { const refs = [...add.map(x => x.ref), ...drop]; edit(x => ({ ...x, slots: putSlots(dropSlots(x.slots, drop), add), props: dropSlots(x.props, refs) })); setSel([]); };
+  const accept = (refs: string[]) => { edit(x => ({ ...x, slots: putSlots(x.slots, x.props.filter(y => refs.includes(y.ref))), props: dropSlots(x.props, refs) })); setSel([]); };
+  const reject = (refs: string[]) => { edit(x => ({ ...x, props: dropSlots(x.props, refs) })); setSel([]); };
+  const acceptAll = () => edit(x => ({ ...x, slots: putSlots(x.slots, x.props), props: [] }));
+  const setSkip = (ks: string[], on: boolean) => edit(x => ({ ...x, skip: on ? [...new Set([...x.skip, ...ks])] : x.skip.filter(k => !ks.includes(k)) }));
+  const onSel = (refs: string[], add: boolean) => setSel(cur => (add ? (refs.length === 1 && cur.includes(refs[0]) ? cur.filter(a => a !== refs[0]) : [...new Set([...cur, ...refs])]) : refs));
+  // τι δείχνουν τα κελιά του χάρτη και των προτάσεων στην εικόνα: η θέση τους, ή το άτομο της μέρας
+  const values = useMemo(() => {
+    const out: Record<string, string> = {}; if (!model) return out; const all = [...d.props, ...d.slots].filter(x => !x.sheet);
+    if (show === 'seats') { for (const x of all) out[x.ref] = short(x, svcs, date); return out; }
+    const vs = mapValues(stateOn(state, model.phase, date), date, { id: '', kind: 'services', phase: model.phase, name: '', sheet: model.sheet, hash: model.hash, done: true, slots: all });
+    for (const v of vs) out[v.ref] = v.value == null ? '' : upper(String(v.value));
+    return out;
+  }, [model, d, show, date, state, svcs]);
+  const req = () => ({ ...(file ? { file } : {}), sheet: model!.sheet, phase: model!.phase, slots: d.slots, skip: d.skip });
+  const runTry = (day: ISODate) => {
+    if (!model) return; const n = ++seq.current; setBusy(true); setTrialErr('');
+    window.api.mapTry(form, { ...req(), date: day }).then(r => { if (n !== seq.current) return; setBusy(false); if (!r.ok) { setTrial(null); setTrialErr(r.error); } else setTrial(r); }, e => { if (n === seq.current) { setBusy(false); setTrialErr(String(e?.message || e)); } });
+  };
+  const goTab = (t: MapTab) => { setTab(t); setSel([]); if (t === 'check' && !trial) runTry(date); };
+  const onDate = (day: ISODate) => { setDate(day); if (tab === 'check') runTry(day); };
+  const pickSvc = (value: string) => { setTab('map'); setSel([]); toast({ text: 'Διάλεξε στην εικόνα τα κελιά για «' + (svcs.find(v => v.value === value)?.label || '') + '» και πάτα «Άτομο υπηρεσίας».' }); };
+  const save = async (done: boolean) => {
+    if (!model) return; const r = await window.api.mapSave(form, { ...req(), done });
+    if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; }
+    await refresh(); setDirty(false); toast({ text: done ? 'Αποθηκεύτηκε. Το έντυπο γεμίζει πια με τον χάρτη: γράφονται μόνο τα κελιά του.' : 'Αποθηκεύτηκε για αργότερα. Μέχρι να τελειώσει ο χάρτης, το έντυπο αυτό δεν βγαίνει.' }); onSaved?.(); onClose();
+  };
+  const why = model ? whyNotReady(svcs, d, trial) : 'Διαβάζεται το αρχείο';
+  return html`<${Dialog} size="xl" title="Χάρτης προτύπου: Υπηρεσίες" description=${model ? model.name + ' · φύλλο «' + model.sheet + '»' : ''} onClose=${onClose} dirty=${dirty}
+    footer=${html`<span className="tm__foot">Η εφαρμογή γράφει μόνο στα κελιά του χάρτη. Τα κείμενα και οι τύποι του αρχείου σου δεν αλλάζουν ποτέ.</span>
+      <${Button} variant="outline" disabled=${!model || !d.slots.length} why="Ο χάρτης δεν έχει κανένα κελί" data-tip="Ο χάρτης μένει μισός. Μέχρι να τον τελειώσεις, το έντυπο αυτό δεν βγαίνει." onClick=${() => save(false)}>Αποθήκευση για αργότερα<//>
+      <${Button} disabled=${!!why} why=${why || undefined} onClick=${() => save(true)}>Αποθήκευση και χρήση<//>`}>
+    ${model && (model.sheets.length > 1 || model.phases.length > 1) && html`<div className="field-row">
+      ${model.sheets.length > 1 && html`<div className="field" style=${{ maxWidth: '280px' }}><label className="field__label" htmlFor="cm-sh">Φύλλο</label>
+        <${Select} id="cm-sh" className="ui-input" value=${model.sheet} onChange=${(e: P) => load({ sheet: e.target.value, phase: model.phase })}>${model.sheets.map(n => html`<option key=${n} value=${n}>${n}</option>`)}<//></div>`}
+      ${model.phases.length > 1 && html`<div className="field" style=${{ maxWidth: '280px' }}><label className="field__label" htmlFor="cm-ph">Έντυπο υπηρεσιών</label>
+        <${Select} id="cm-ph" className="ui-input" value=${model.phase} onChange=${(e: P) => load({ sheet: model.sheet, phase: e.target.value })}>${model.phases.map(x => html`<option key=${x.id} value=${x.id}>${x.name}</option>`)}<//></div>`}
+    </div>`}
+    ${err ? html`<${Alert} tone="bad"><span>${err}</span><//>` : !model ? html`<p className="note">Διαβάζεται το αρχείο…</p>`
+      : html`<${CellMapBody} model=${model} svcs=${svcs} d=${d} tab=${tab} sel=${sel} show=${show} zoom=${zoom} date=${date} values=${values} trial=${trial} trialErr=${trialErr} busy=${busy}
+          onTab=${goTab} onSel=${onSel} onShow=${setShow} onZoom=${setZoom} onDate=${onDate} apply=${apply} accept=${accept} reject=${reject} acceptAll=${acceptAll} setSkip=${setSkip} pickSvc=${pickSvc}/>`}
+  <//>`;
+}

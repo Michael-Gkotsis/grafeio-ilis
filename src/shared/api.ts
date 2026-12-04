@@ -11,6 +11,7 @@ import type { HdDoc } from './hd';
 import type { Block, Layout, LayoutForm, LayoutSheet } from './layout';
 import type { BuildOpts, BuiltOut, RepCell, RepKind, Report, RepTpl } from './reports';
 import type { ModelRes, TplReq, TryRes } from './tplMap';
+import type { MapModel, MapSaveReq, MapTryReq, MapTryRes } from './cellMapEdit';
 import type { ListModel, ListReq, ListTryRes } from './listMap';
 import type { FormBinding, FormKind, HkaiMap, ListKind, PlanLine, SourceBinding, StatusKind, TableHit } from './sources';
 
@@ -84,6 +85,9 @@ export interface FormPvReq { kind: ExportKind; date: ISODate; sheet?: string; si
 // marks: κελιά (όπως βγήκαν στο πρώτο φύλλο) των κενών θέσεων, μόνο για την οθόνη· ms: πόσο κράτησε (0 = από τη μνήμη)
 export interface FormPv { css: string; sheets: { name: string; html: string; pages: number }[]; warnings: string[]; marks: string[]; ms: number }
 export type { Block };
+// «Χάρτης…»: το μοντέλο του main μαζί με την εικόνα του φύλλου (όπως τυπώνεται, με το κελί κάθε td στο data-a) και τα έντυπα υπηρεσιών που βγαίνουν με αυτό το template
+export type MapScreen = MapModel & { phases: { id: string; name: string }[]; pv: FormPv };
+export type MapTried = MapTryRes & { pv: FormPv };
 export interface TplFile { exists: boolean; mtime: number }
 // Πρόχειρο εντύπου για προεπισκόπηση: από αρχείο προτύπου, ή από τις επιλογές του «Φτιάξ' το εδώ» (χωρίς αρχείο ακόμα)
 export type RepSource = { file: string } | { build: BuildOpts };
@@ -164,6 +168,10 @@ export interface Api {
   listModel(form: FormKind, file?: string, sheet?: string): Promise<ListModel | Fail>;
   listTry(form: FormKind, req: ListReq): Promise<ListTryRes | Fail>;
   tplRestore(form: FormKind, req: TplReq): Promise<{ ok: true; file: string; applied: number } | Fail | null>;
+  // «Χάρτης…» (Υπηρεσίες, cellMapEdit.ts): η εικόνα του φύλλου με τις προτάσεις, η δοκιμή του πρόχειρου με μια μέρα, η αποθήκευση (εντολή setCellMap)
+  mapModel(form: FormKind, o?: { file?: string; sheet?: string; phase?: string }): Promise<MapScreen | Fail>;
+  mapTry(form: FormKind, req: MapTryReq): Promise<MapTried | Fail>;
+  mapSave(form: FormKind, req: MapSaveReq): Promise<CmdResult>;
   openPath(file: string): Promise<void>;
   printFile(file: string, sheet?: string | string[]): Promise<{ ok: true } | Fail>;   // προεπισκόπηση εκτύπωσης χωρίς Excel (sheet: τα φύλλα που τσεκάρονται)
   essoInfo(): Promise<EssoInfo>;
