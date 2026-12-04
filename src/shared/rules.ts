@@ -1349,7 +1349,7 @@ function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null, 
   if (s.rules.rotate !== false) balanceNums(s, date, g, mine, posts, idx);
   if (strict) strictTopUp(s, date, g, mine, order, people, fair, idx, fixed, mark, unmark);
   // αργία: θέσεις που κανείς δεν μπορούσε να πάρει επειδή όλοι είχαν κάνει αργία πρόσφατα (Michael, 1/11: «γεμίζει με ειδοποίηση»)
-  const holWarn: string[] = []; const nHol = s.rules.noConsecHol && isHol(s.settings, date) ? fillAfterHoliday(s, date, g, mine, order, people, fair, idx, fixed, strict, mark) : 0;
+  const holWarn: string[] = []; let nHol = s.rules.noConsecHol && isHol(s.settings, date) ? fillAfterHoliday(s, date, g, mine, order, people, fair, idx, fixed, strict, mark) : 0;
   n += nHol;
   // όριο υπηρεσιών: θέσεις που έμειναν κενές επειδή όλοι όσοι μπορούσαν είχαν φτάσει το όριο: μπαίνει όποιος είναι λιγότερο πάνω από το όριο, με ειδοποίηση
   const limWarn: string[] = [];
@@ -1357,7 +1357,15 @@ function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null, 
   if (cap.length && order.some(x => !g[x.k])) {
     let put: number[] = [];
     limitOff = true;
-    try { put = fillOverLimit(s, date, g, mine, order, cap, over, fair, idx, fixed, strict, mark); } finally { limitOff = false; }
+    try {
+      put = fillOverLimit(s, date, g, mine, order, cap, over, fair, idx, fixed, strict, mark);
+      // αργία και όριο μαζί (έλεγχος δικαιοσύνης 4/12): όσες θέσεις μένουν κενές επειδή όλοι είχαν και αργία πρόσφατα και το όριο,
+      // παίρνουν όποιον είναι λιγότερο πάνω από το όριο, με τις δύο ειδοποιήσεις· αλλιώς έμεναν κενές χωρίς καμία ειδοποίηση
+      if (s.rules.noConsecHol && isHol(s.settings, date) && order.some(x => !g[x.k])) {
+        const both = fillOverLimit({ ...s, rules: { ...s.rules, noConsecHol: false } }, date, g, mine, order, cap, over, fair, idx, fixed, strict, mark);
+        put = [...put, ...both]; nHol += both.length;
+      }
+    } finally { limitOff = false; }
     n += put.length;
     if (put.length) limWarn.push(dm(date) + ': ' + (put.length === 1 ? 'μπήκε 1' : 'μπήκαν ' + put.length) + ' πάνω από το όριο υπηρεσιών (' + put.map(pid => shortName(pm0.get(pid)!) + ' ' + (over.get(pid)!.n + 1) + '/' + over.get(pid)!.max).join(', ') + ')');
   }
