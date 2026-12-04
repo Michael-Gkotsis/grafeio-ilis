@@ -8,7 +8,7 @@ import { itemKey, live, rankTxt, statusLbl } from './ranks';
 import { leavePhrase } from './hkaiText';
 import { collator } from './text';
 import { backBy } from './hours';
-import { ekeState } from './mode';
+import { ekeState, notYet } from './mode';
 
 export type RosterFilter = 'all' | 'leave' | 'pun' | 'post' | 'inactive' | 'dnright';
 export const ROSTER_FILTERS: [RosterFilter, string, string][] = [
@@ -59,6 +59,7 @@ export function rosterSheets(s: AppState, d: ISODate, at?: number): RosterSheet[
     const rows: (string | number)[][] = [];
     for (const p of people) {
       const on = byPid.get(p.id) || [];
+      if (p.active && notYet(p, d)) continue;   // δεν έχει έρθει ακόμα τη μέρα d (Michael, 4/12)
       if (!rosterMatch(f, p, on)) continue;
       if (!withStatus) { rows.push([rows.length + 1, ...rosterCells(p, lists)]); continue; }
       for (const x of on.filter(f === 'leave' ? isLeave : isPun))

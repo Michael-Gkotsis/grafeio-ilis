@@ -92,11 +92,15 @@ const leaveIdx = new WeakMap<readonly Person[], Map<number, Move[]>>();
 // Ημερομηνία εισαγωγής στο μέλλον (έλεγχος δικαιοσύνης 4/12): πριν από αυτή τη μέρα ο στρατιώτης δεν είναι ακόμα στη μονάδα, σε μονάδα και κέντρο.
 // Όποιος γύρισε από κίνηση έχει inOn την επιστροφή (όπως imer.ts outCell): γι' αυτόν δεν ισχύει. Ευρετήριο ανά πίνακα ατόμων, όπως το leaveIdx
 const arriveIdx = new WeakMap<readonly Person[], Map<number, ISODate>>();
+// η μέρα που έρχεται ο στρατιώτης (αν είναι στο μέλλον ως προς τη μέρα d, δες notYet)· κοινός κανόνας για το ευρετήριο και το notYet
+const arrivalOf = (p: Person): ISODate | undefined => (p.inOn && !p.moves?.some(m => m.dir === 'out' && m.done && !m.st) ? p.inOn : undefined);
+// Δεν έχει έρθει ακόμα τη μέρα d (Michael, 4/12): μετρά στη δύναμη από την ημερομηνία εισαγωγής, όχι από τη μέρα που γράφτηκε
+export const notYet = (p: Person, d: ISODate): boolean => { const a = arrivalOf(p); return !!a && d < a; };
 function arriving(people: readonly Person[], pid: number): ISODate | undefined {
   let ix = arriveIdx.get(people);
   if (!ix) {
     ix = new Map();
-    for (const p of people) if (p.inOn && !p.moves?.some(m => m.dir === 'out' && m.done && !m.st)) ix.set(p.id, p.inOn);
+    for (const p of people) { const a = arrivalOf(p); if (a) ix.set(p.id, a); }
     arriveIdx.set(people, ix);
   }
   return ix.get(pid);

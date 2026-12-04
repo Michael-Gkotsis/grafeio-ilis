@@ -6,7 +6,7 @@
 import { MONTHS, addDays, dm, dmy, weekday, type ISODate } from './dates';
 import { KIND_NAME, type AppState, type Cadre, type Person, type CadreDuty, type CadreDutyCfg, type CadreDutyGroup, type CadreDutyPerson, type CadreService, type Settings } from './domain';
 import { hkRowsOf, rankTxt } from './ranks';
-import { cadreStatusOn, orderedCadre } from './cadre';
+import { cadreStatusOf, cadreStatusOn, orderedCadre } from './cadre';
 import { PROV, cadreOf, cadreSeat, cadreOnlyAll, cadreOnlyOf, dutyStats, nextCadrePid, isHol, postBy, setCadreFiller, type CadreOnly, type CadreSeatFill, type DutyStat } from './rules';
 import { daysOfMonth, monthIndex, monthOf, planDays, shiftMonth, type MonthIndex, type PlanCell, type PlanDay } from './cadrePlan';
 import { inText, upper } from './text';
@@ -90,6 +90,25 @@ export function dutyIndex(s: AppState): Map<string, Map<ISODate, DayDuty>> {
 export function linkedSvc(st: Settings, k: string): CadreService | undefined {
   const o = k ? cadreOnlyAll(st).get(k) : undefined; if (!o) return undefined;
   const g = dutyCfgOf(st).groups.find(x => x.id === o.group); return g?.services.find(x => x.id === o.as) || g?.services[0];
+}
+// Υπηρεσίες που θα έμεναν στο στέλεχος μέσα σε μια νέα απουσία (Michael, 4/12): από σήμερα και μετά (οι περασμένες μένουν ιστορικό)
+// και μόνο αν το είδος τον κάνει μη διαθέσιμο (ίδιος έλεγχος με το eligibility: στήλη ≠ «yp»). kind = κωδικός της κατάστασης.
+export interface CadreDutyIn { date: ISODate; what: string; kind: 'duty' | 'seat'; id?: string; k?: string }
+export function cadreDutiesIn(s: AppState, cid: string, kind: string, from: ISODate, to: ISODate, today: ISODate): CadreDutyIn[] {
+  const c = (s.cadreList || []).find(x => x.id === cid); if (!c) return [];
+  if (cadreStatusOf({ id: '', cid, kind, from, to }, s.settings.lists).col === 'yp') return [];
+  const cfg = dutyCfgOf(s.settings); const lo = from < today ? today : from; const out: CadreDutyIn[] = [];
+  const via = new Set<string>();
+  for (const x of s.cadreDuties || []) {
+    if (x.cid !== cid || x.date < lo || x.date > to) continue;
+    if (x.via) via.add(x.date + '|' + x.via);
+    out.push({ date: x.date, what: serviceOf(cfg, x.svc)?.svc.name || x.svc, kind: 'duty', id: x.id });
+  }
+  if (c.pid != null) for (const d of Object.keys(s.guards || {})) {
+    if (d < lo || d > to) continue;
+    for (const k of Object.keys(s.guards[d])) if (s.guards[d][k] === c.pid && !via.has(d + '|' + k)) out.push({ date: d, what: postBy(s, k)?.label || k, kind: 'seat', k });
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.what.localeCompare(b.what));
 }
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 export function syncLinked(prev: AppState, next: AppState, newId: () => string): AppState {

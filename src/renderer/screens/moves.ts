@@ -4,7 +4,8 @@ import { html, Alert, Button, Card, Dialog, Segmented, Why, useToast } from '../
 import { useNav, useStore } from '../store';
 import { DateField } from '../common';
 import { RkName, rkShort } from '../rankName';
-import { addDays, dm, dmy } from '../../shared/dates';
+import { addDays, dm, dmy, dow } from '../../shared/dates';
+import { moveSeats } from '../../shared/moveSeats';
 import { essoDischarge, essoKeyOf, essoMonthsOf, monthEnd, moveRows, pendingMoves } from '../../shared/mode';
 import { parseEsso } from '../../shared/esso';
 import { fullName, type Move, type Person } from '../../shared/domain';
@@ -30,7 +31,7 @@ export function MovesHistory({ p }: P) {
 
 // init (Ημερολόγιο μήνα, Michael 2/12): μέρες της επιλογής (on, back = η μέρα μετά την τελευταία) και ο πρώτος δικός σου λόγος που μένει σε δύναμη
 export function MoveDialog({ p, onClose, init }: P) {
-  const { state, run, today } = useStore(); const toast = useToast();
+  const { state, run, today } = useStore(); const toast = useToast(); const nav = useNav();
   const whys = [...listRows(state.settings.lists, 'moveWhys').filter(r => r.builtin || !r.hidden).map(r => r.name), 'ΑΛΛΟ'];
   const [remember, setRemember] = useState(false);
   const pend = (p.moves || []).filter((m: Move) => !m.done);
@@ -44,6 +45,8 @@ export function MoveDialog({ p, onClose, init }: P) {
   const aps = dir === 'out' && reason.toUpperCase() === 'ΑΠΟΣΠΑΣΗ';   // Απόσπαση: μένει σε δύναμη ως απών (κατάσταση «Σε απόσπαση»)
   // λόγος που μένει σε δύναμη (Ρυθμίσεις › Λίστες › Λόγοι κίνησης): αν τον προσθέτεις τώρα στη λίστα, παίρνει την προεπιλογή «Απών, πουθενά στην ΗΚΑΙ»
   const stays = dir === 'out' && !aps && (why === 'ΑΛΛΟ' && !known ? remember : moveStays(reason, state.settings.lists));
+  // οι θέσεις υπηρεσιών που αδειάζει η κίνηση (Michael, 4/12): μετά την αποθήκευση προτείνεται αντικαταστάτης στις Υπηρεσίες
+  const seats = useMemo(() => (miss || dir !== 'out' ? [] : moveSeats(state, { t: 'addMove', pid: p.id, dir, why: reason, where: where.trim() || undefined, on, back: back || undefined }, today)), [state.guards, state.people, state.statuses, state.settings, p.id, dir, reason, where, on, back, miss, today]);
   const save = async () => {
     const newReason = dir === 'out' && why === 'ΑΛΛΟ' && remember && reason && !known;
     if (newReason) {   // «Άλλο» που το θυμάται η λίστα «Λόγοι κίνησης»: πρώτα μπαίνει στη λίστα, για να ισχύει η κίνηση με τον τρόπο που μετρά
@@ -51,7 +54,7 @@ export function MoveDialog({ p, onClose, init }: P) {
       if (!(await run({ t: 'setSettings', settings: { lists: { ...l, moveWhys: { ...u, add: [...(u.add || []), { name: reason, col: LEAVE_AWAY_NO_COL }], hide: (u.hide || []).filter(x => itemKey(x) !== itemKey(reason)) } } }, text: 'λίστα Λόγοι κίνησης: + ' + reason }, false))) return;
     }
     const ok = await run({ t: 'addMove', pid: p.id, dir, why: dir === 'out' ? reason : undefined, where: where.trim() || undefined, on, back: dir === 'out' && back ? back : undefined }, false);
-    if (ok) { toast({ text: rkShort(p) + (dir === 'out' ? (aps ? (on <= today ? ': σε απόσπαση' : ': φεύγει σε απόσπαση στις ' + dm(on)) : stays ? (on <= today ? ': μένει σε δύναμη, ' + reason : ': ' + reason + ' από ' + dm(on)) : on <= today ? ': εκτός δύναμης' : ': φεύγει στις ' + dm(on)) : (on <= today ? ': ξανά σε δύναμη' : ': ξαναμπαίνει στις ' + dm(on))) }); onClose(); }
+    if (ok) { toast({ text: rkShort(p) + (dir === 'out' ? (aps ? (on <= today ? ': σε απόσπαση' : ': φεύγει σε απόσπαση στις ' + dm(on)) : stays ? (on <= today ? ': μένει σε δύναμη, ' + reason : ': ' + reason + ' από ' + dm(on)) : on <= today ? ': εκτός δύναμης' : ': φεύγει στις ' + dm(on)) : (on <= today ? ': ξανά σε δύναμη' : ': ξαναμπαίνει στις ' + dm(on))), ...(seats.length ? { actions: [{ label: 'Βρες αντικαταστάτη', fn: () => nav.go('guard', { guardDate: seats[0].date }) }] } : {}) }); onClose(); }
   };
   const held = useMemo(() => (dir === 'out' && !aps && !stays ? heldOf(state, [p.id]) : []), [state.people, state.assets, state.cadreList, state.settings, p.id, dir, aps, stays]);   // Σ9: χρεωμένα που μένουν σε άτομο εκτός δύναμης
   const lastDay = back ? ' ως ' + dm(addDays(back, -1)) : ' χωρίς λήξη (τη σταματάς με «Ξαναμπαίνει στη δύναμη»)';
@@ -69,6 +72,7 @@ export function MoveDialog({ p, onClose, init }: P) {
       ${dir === 'out' && html`<div className="field"><label className="field__label" htmlFor="mv-bk">Επιστρέφει (αν ξέρεις)</label><${DateField} id="mv-bk" className="ui-input" min=${addDays(on, 1)} max=${addDays(today, 730)} value=${back} onChange=${(e: any) => setBack(e.target.value)}/></div>`}
     </div>
     <div className="note">${info}</div>
+    ${seats.length > 0 && html`<${Alert} tone="warn"><div>Θα αδειάσουν ${seats.length} ${seats.length === 1 ? 'θέση' : 'θέσεις'} υπηρεσίας: ${seats.map(x => dow(x.date) + ' ' + dm(x.date) + ' · ' + x.label).join(', ')}. Μετά την αποθήκευση θα σου προταθεί αντικαταστάτης στις Υπηρεσίες.</div><//>`}
     ${held.length > 0 && html`<${Alert} tone="warn"><span>Έχει χρεωμένα στο Μητρώο: <b>${itemsTxt(held[0].rows, 8)}</b>. Αν βγει εκτός δύναμης θα μείνουν χρεωμένα σε άτομο εκτός δύναμης (δεν ξεχρεώνονται μόνα τους).</span><//>`}
     ${pend.length > 0 && html`<${Alert} tone="warn"><span>Έχει ήδη προγραμματισμένη κίνηση: ${pend.map(moveTxt).join(' · ')}</span><//>`}
     <${MovesHistory} p=${p}/>
