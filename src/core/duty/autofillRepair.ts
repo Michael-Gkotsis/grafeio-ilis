@@ -17,6 +17,7 @@ import { dutyBlock, lastResort, statusWarn } from './leaveHours';
 import { postBy } from './posts';
 import { stayOnward } from './stay';
 import { isUnarmed, skBar, strictKeys, strictOnly, strictTier } from './strictUnarmed';
+import { swapTwo } from './twoShare';
 import { capBlock } from './whoDoes';
 import type { Post } from '../model/duty';
 import type { Person } from '../model/person';
@@ -386,6 +387,7 @@ export function secondPass(
     mine.add(x.k);
     mark(c.id);
     added++;
+    swapTwo(s, date, g, mine, x, c.id, people, fair, idx, fixed, strict, cmp);
   }
   return added;
 }
