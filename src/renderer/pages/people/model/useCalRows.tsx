@@ -6,10 +6,12 @@
 // Covering test: test/month-cal-7a.test.ts.
 import { useMemo, useRef } from 'react';
 import { CAL_DN, type CalCell, type CalModel, type CalRow } from '../../../../core/cadre/monthCal';
+import { warnKey, type CalWarns } from '../../../../core/cadre/calDuty';
+import type { SwapCell } from '../../../../core/duty/swapDuties';
 import { fullName } from '../../../../core/model/person';
 import { RkName } from '../../../entities/person';
 import { useNav } from '../../../shared/model';
-import type { GridRow } from '../../../shared/ui';
+import type { GridCell, GridRow } from '../../../shared/ui';
 
 /** The classes of a cell: its kind, the move-reason line and the stripes of an exception. */
 export const calCls = (c: CalCell) =>
@@ -19,8 +21,11 @@ export const calTip = (c: CalCell) =>
   (c.kind === 'out' ? (c.text === CAL_DN ? 'ΔΝ' : 'Έξοδος') : '') +
   (c.skip ? (c.kind === 'out' ? ' · ' : '') + 'Εξαίρεση από υπηρεσίες' : '');
 
-const sigOf = (r: CalRow) =>
+const sigOf = (r: CalRow, pick: string, over: string, wk: string[]) =>
   [
+    pick,
+    over,
+    wk.join('¦'),
     r.p.last,
     r.p.first,
     r.p.rank,
@@ -28,15 +33,34 @@ const sigOf = (r: CalRow) =>
     r.cells.map((c) => c.text + c.kind + (c.move ? 'm' : '') + (c.skip ? 's' : '')).join('|'),
   ].join('~');
 
-/** The `GridRow`s of the shown model. */
-export function useCalRows(model: CalModel): GridRow[] {
+// The cells of a row: `pick` = the day picked first for «Ανταλλαγή»; `wk[i]` = the ⚠ of day i (main #438).
+const cellsOf = (r: CalRow, model: CalModel, pick: string, wk: string[]): GridCell[] =>
+  r.cells.map((c, i) => {
+    const picked = !!pick && model.days[i].d === pick;
+    const w = wk[i];
+    const tip = calTip(c) + (w ? (calTip(c) ? ' · ' : '') + '⚠ ' + w : '');
+    return c.text || c.skip || picked
+      ? { text: c.text, cls: calCls(c) + (picked ? ' mg-pick' : '') + (w ? ' mg-wr' : ''), tip: tip || undefined }
+      : {};
+  });
+
+/**
+ * The `GridRow`s of the shown model. `first` = the cell picked first for a «Ανταλλαγή» (main #436): it gets `mg-pick`.
+ * `warns` = the ⚠ of the month (main #438), null when «Δείξε ⚠» is off: a duty cell gets `mg-wr`, the «Υπ.» `mg-over`.
+ */
+export function useCalRows(model: CalModel, first?: SwapCell | null, warns?: CalWarns | null): GridRow[] {
   const nav = useNav();
   const cache = useRef(new Map<number, { sig: string; row: GridRow }>());
   return useMemo(() => {
     const old = cache.current;
     const next = new Map<number, { sig: string; row: GridRow }>();
     const out = model.rows.map((r) => {
-      const sig = sigOf(r);
+      const pick = first && first.pid === r.p.id ? first.date : '';
+      const wk = r.cells.map((c, i) =>
+        warns && c.kind === 'duty' ? warns.cells.get(warnKey(r.p.id, model.days[i].d)) || '' : '',
+      );
+      const over = warns?.over.get(r.p.id) || '';
+      const sig = sigOf(r, pick, over, wk);
       const hit = old.get(r.p.id);
       if (hit && hit.sig === sig) {
         next.set(r.p.id, hit);
@@ -55,11 +79,13 @@ export function useCalRows(model: CalModel): GridRow[] {
             <RkName p={r.p} fn={fullName} />
           </button>
         ),
-        cells: r.cells.map((c) =>
-          c.text || c.skip ? { text: c.text, cls: calCls(c), tip: calTip(c) || undefined } : {},
-        ),
+        cells: cellsOf(r, model, pick, wk),
         tail: (
-          <b data-tip="Υπηρεσίες του μήνα (όπως στον Έλεγχο υπηρεσιών)" data-tip-side="left">
+          <b
+            className={over ? 'mg-over' : undefined}
+            data-tip={over ? 'Υπηρεσίες του μήνα · ⚠ ' + over : 'Υπηρεσίες του μήνα (όπως στον Έλεγχο υπηρεσιών)'}
+            data-tip-side="left"
+          >
             {r.total}
           </b>
         ),
@@ -69,5 +95,5 @@ export function useCalRows(model: CalModel): GridRow[] {
     });
     cache.current = next;
     return out;
-  }, [model]);
+  }, [model, first, warns]);
 }

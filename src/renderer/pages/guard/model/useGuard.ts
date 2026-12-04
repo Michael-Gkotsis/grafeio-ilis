@@ -6,6 +6,7 @@
 //   state, actions, focus, exception count.
 // Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts.
 import { useMemo } from 'react';
+import { useSwapDuties } from '../../../widgets/swap-duties';
 import { frouraName } from '../../../../shared/fileNames';
 import { afWhyOf, pskOf, skipCount } from './guardView';
 import { useGuardActions } from './useGuardActions';
@@ -17,6 +18,7 @@ import { useGuardState } from './useGuardState';
 /** All of the screen's state, data and actions in one object. */
 export function useGuard() {
   const b = useGuardBase();
+  const sw = useSwapDuties(); // «Ανταλλαγή υπηρεσιών» (main #436): `sw.open` from a seat, `sw.node` in the screen
   const d = useGuardData(b);
   const s = useGuardState(b);
   const a = useGuardActions(b, s);
@@ -30,7 +32,7 @@ export function useGuard() {
   const psk = pskOf(date);
   const fileName = frouraName(state.settings, phase, date);
   const exportX = () => ex('froura', date, 'η κατάσταση υπηρεσιών', false, undefined, b.hpF.take());
-  return { ...b, ...d, ...s, ...a, ...f, skipN, afWhy, psk, fileName, exportX };
+  return { ...b, ...d, ...s, ...a, ...f, sw, skipN, afWhy, psk, fileName, exportX };
 }
 
 /** What {@link useGuard} returns. */

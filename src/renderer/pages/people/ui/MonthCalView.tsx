@@ -8,11 +8,20 @@
 // Covering test: test/month-cal-7a.test.ts.
 import { monthLabel } from '../../../../core/cadre/plan';
 import { CAL_DN, CAL_OUT } from '../../../../core/cadre/monthCal';
-import { TYPES } from '../../../../core/model/status';
+import { isUnit } from '../../../../core/model/mode';
+import { TYPES, type Status } from '../../../../core/model/status';
+import { moveStatus } from '../../../../core/people/kinds';
+import { calSeats } from '../../../../core/cadre/monthCal';
 import { StatusFixDialog } from '../../../features/fix-status';
+import { MoveDialog } from '../../../features/unit-moves';
 import { useNav, useStore } from '../../../shared/model';
 import { Button, MonthGrid, Strip, type GridSel } from '../../../shared/ui';
 import { useCalRows } from '../model/useCalRows';
+import { useCalSwap, type CalSwap } from '../model/useCalSwap';
+import { DUTY_OPS, useCalDuty } from '../model/useCalDuty';
+import { useCalWarns } from '../model/useCalWarns';
+import { dutyWhy } from '../model/calDutyView';
+import { CalWarnBar } from './CalWarnBar';
 import { useMonthCal, type MonthCal } from '../model/useMonthCal';
 import { CalAskDialog } from './CalAskDialog';
 import { CalMenu } from './CalMenu';
@@ -27,8 +36,8 @@ const LEGEND = [
   ['mg-hol', 'Αργία'],
 ];
 
-/** The bar: month arrows, the platoons and the two exports. */
-function CalBar({ C }: { C: MonthCal }) {
+/** The bar: month arrows, the platoons, «Ανταλλαγή υπηρεσιών» and the two exports. */
+function CalBar({ C, sw }: { C: MonthCal; sw: CalSwap }) {
   const { today } = useStore();
   const nav = useNav();
   const none = C.base.rows.length ? undefined : 'Δεν υπάρχουν στρατιώτες';
@@ -61,25 +70,43 @@ function CalBar({ C }: { C: MonthCal }) {
           </button>
         ))}
       </Strip>
+      <button
+        type="button"
+        className="ui-chip"
+        aria-pressed={sw.on}
+        onClick={sw.flip}
+        data-tip="Άλλαξε υπηρεσίες ανάμεσα σε δύο στρατιώτες: πάτα μια υπηρεσία, μετά την άλλη"
+      >
+        {sw.on ? '✓ ' : ''}Ανταλλαγή υπηρεσιών
+      </button>
+      {sw.on && (
+        <span className="note cal__swap">
+          {sw.first
+            ? 'Τώρα πάτα το δεύτερο κελί (άλλη υπηρεσία, ή κενό κελί της ίδιας μέρας).'
+            : 'Πάτα μια υπηρεσία, μετά την άλλη.'}
+        </span>
+      )}
       <span className="cal__gap" />
-      <Button
-        variant="outline"
-        disabled={!!C.xl || !C.base.rows.length}
-        why={none}
-        onClick={() => C.exportXl(false)}
-        data-tip="Νέο Excel: ένα φύλλο ανά ουλαμό"
-      >
-        {C.xl === 'xl' ? 'Δημιουργία…' : 'Βγάλε Excel'}
-      </Button>
-      <Button
-        variant="outline"
-        disabled={!!C.xl || !C.base.rows.length}
-        why={none}
-        onClick={() => C.exportXl(true)}
-        data-tip="Άνοιγμα της εκτύπωσης (A4 οριζόντια)"
-      >
-        {C.xl === 'print' ? 'Άνοιγμα…' : 'Εκτύπωση'}
-      </Button>
+      <span className="cal__acts">
+        <Button
+          variant="outline"
+          disabled={!!C.xl || !C.base.rows.length}
+          why={none}
+          onClick={() => C.exportXl(false)}
+          data-tip="Νέο Excel: ένα φύλλο ανά ουλαμό"
+        >
+          {C.xl === 'xl' ? 'Δημιουργία…' : 'Βγάλε Excel'}
+        </Button>
+        <Button
+          variant="outline"
+          disabled={!!C.xl || !C.base.rows.length}
+          why={none}
+          onClick={() => C.exportXl(true)}
+          data-tip="Άνοιγμα της εκτύπωσης (A4 οριζόντια)"
+        >
+          {C.xl === 'print' ? 'Άνοιγμα…' : 'Εκτύπωση'}
+        </Button>
+      </span>
     </div>
   );
 }
@@ -109,7 +136,10 @@ function CalLegend() {
 export function MonthCalView() {
   const { state } = useStore();
   const C = useMonthCal();
-  const rows = useCalRows(C.model);
+  const sw = useCalSwap(C.model);
+  const cd = useCalDuty();
+  const W = useCalWarns(C.base, C.model);
+  const rows = useCalRows(C.model, sw.first, W.warns);
   const menu = (sel: GridSel, close: () => void) => {
     const r = C.model.rows.find((x) => String(x.p.id) === sel.row);
     if (!r) return null;
@@ -117,30 +147,43 @@ export function MonthCalView() {
     const to = C.model.days[sel.to].d;
     const pick = { p: r.p, from, to };
     const empty = !r.cells.slice(sel.from, sel.to + 1).some((c) => c.kind === 'out' || c.skip);
-    // the leave / medical record under the span: its usual correction opens
+    // the leave / medical record under the span: its usual correction opens; not a move reason (its correction would
+    // make it an «Απόσπαση»; it changes with «Κίνηση δύναμης…», main #463)
     const edits = state.statuses
       .filter(
         (t) =>
           t.pid === r.p.id &&
           TYPES[t.type].cat !== 'out' &&
           TYPES[t.type].cat !== 'pun' &&
+          !moveStatus(t) &&
           t.from <= to &&
           (t.open || t.to >= from),
       )
       .slice(0, 4);
+    const k = from === to && r.cells[sel.from].kind === 'duty' ? calSeats(state, r.p.id, from, from)[0]?.k : undefined;
+    const dates = C.model.days.slice(sel.from, sel.to + 1).map((d) => d.d);
+    const duty = { why: dutyWhy(state, r.p, dates), ...(k ? { k } : {}) };
+    const go = (op: string, st?: Status) => {
+      if (!DUTY_OPS.has(op)) return C.choose(pick, op, close, st);
+      close();
+      cd.op(op, pick, sw.open);
+    };
     return (
       <CalMenu
         key={r.p.id + from + to}
         pick={pick}
         empty={empty}
         edits={edits}
-        go={(op, st) => C.choose(pick, op, close, st)}
+        duty={duty}
+        mv={isUnit(state.settings)}
+        go={go}
       />
     );
   };
   return (
-    <div className="plan" data-month-cal="">
-      <CalBar C={C} />
+    <div className="plan" data-month-cal="" ref={W.rootRef}>
+      <CalBar C={C} sw={sw} />
+      {C.model.rows.length > 0 && <CalWarnBar W={W} mm={C.ym.slice(5, 7)} />}
       {!C.model.rows.length ? (
         <div className="ui-card empty">Κανείς σε αυτόν τον ουλαμό τον μήνα αυτό.</div>
       ) : (
@@ -151,6 +194,7 @@ export function MonthCalView() {
           tailLabel="Υπ."
           label={'Ημερολόγιο μήνα ' + monthLabel(C.ym)}
           menu={menu}
+          onPick={sw.pick}
         />
       )}
       <CalLegend />
@@ -166,6 +210,9 @@ export function MonthCalView() {
         />
       )}
       {C.fix && <StatusFixDialog st={C.fix} onClose={() => C.setFix(null)} />}
+      {C.mvAt && <MoveDialog p={C.mvAt.p} init={C.mvAt.init} onClose={() => C.setMvAt(null)} />}
+      {sw.node}
+      {cd.node}
     </div>
   );
 }

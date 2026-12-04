@@ -1387,6 +1387,16 @@ tbody .mg-tail{background:var(--card)}
 [data-month-cal] .mg-c.mg-out,[data-month-cal] .mg-sw.mg-out{background:var(--warn-bg);color:var(--warn)}
 [data-month-cal] .mg-c.mg-skip,[data-month-cal] .mg-sw.mg-skip{background-image:repeating-linear-gradient(45deg,transparent 0 3px,var(--border) 3px 5px)}
 [data-month-cal] .mg-c.mg-mv,[data-month-cal] .mg-sw.mg-mv{box-shadow:inset 0 -3px 0 var(--dn)}
+/* «Ανταλλαγή υπηρεσιών» (main #436): a click picks a cell; the first picked cell (over the calendar colours above) */
+.mg--pick .mg-c{cursor:pointer}
+[data-month-cal] .mg-c.mg-pick{outline:2px solid var(--primary);outline-offset:-2px;background:var(--secondary)}
+/* «Ημερολόγιο μήνα» (main #438): the name is a link; a duty that breaks a rule now (⚠, screen only); «Επόμενη ⚠» flash; «Υπ.» over the limit */
+[data-month-cal] .mg-who{text-decoration:underline;text-underline-offset:2px}
+[data-month-cal] .mg-who:hover{text-decoration-thickness:2px}
+[data-month-cal] .mg-c.mg-wr{box-shadow:inset 0 0 0 2px var(--wr-line)}
+[data-month-cal] .mg-c.mg-wr::after{content:"";position:absolute;right:0;top:0;border-style:solid;border-width:0 8px 8px 0;border-color:transparent var(--wr-line) transparent transparent}
+[data-month-cal] .mg-c.mg-flash{outline:3px solid var(--wr-line);outline-offset:-3px}
+[data-month-cal] .mg-tail b.mg-over{color:var(--warn);background:var(--warn-bg);border-radius:4px;padding:1px 6px;box-shadow:inset 0 0 0 1px var(--wr-line)}
 .mg-x{font-style:normal;color:var(--bad);font-weight:800}
 .mg-c .mg-x{position:absolute;right:1px;top:-1px;font-size:10px}
 .mg-c:not(.mg-ka):not(.mg-amd):not(.mg-leave):not(.mg-apal):not(.mg-other) .mg-x{position:static;font-size:11px}

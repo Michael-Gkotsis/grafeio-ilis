@@ -85,6 +85,18 @@ const people = screen('Δυναμολόγιο', async S => {
   await S.tab('Λίστα');
   // main #434: tabs() also captures the «Ημερολόγιο μήνα» tab of the soldiers
   await tabs(S);
+  // main #438: «Υπηρεσία…» from a duty cell of the «Ημερολόγιο μήνα» (the base build has no such tab)
+  if (await S.page.locator('.main [role=tab]').filter({ hasText: 'Ημερολόγιο μήνα' }).count()) {
+    await S.tab('Ημερολόγιο μήνα');
+    const cell = S.page.locator('[data-month-cal] td.mg-duty').first();
+    if (await cell.count()) {
+      await S.dialog('month calendar: duty dialog (Υπηρεσία…)', async () => {
+        await cell.click();
+        await S.page.locator('.mg-menu__it').filter({ hasText: 'Υπηρεσία…' }).first().click();
+      });
+    }
+    await S.tab('Λίστα');
+  }
 }, { phone: true });
 
 const cadre = screen('Στελέχη', async S => {
@@ -99,6 +111,9 @@ const cadre = screen('Στελέχη', async S => {
 const guard = screen('Υπηρεσίες', async S => {
   await segments(S);
   await S.dialog('preview dialog (Προεπισκόπηση)', () => S.click('Προεπισκόπηση'));
+  // main #436: «Ανταλλαγή με άλλη μέρα…» of a filled seat (the base build has no such button)
+  const swap = S.page.locator('.main .post__acts button').filter({ hasText: 'Ανταλλαγή με άλλη μέρα' });
+  if (await swap.count()) await S.dialog('swap duties dialog (Ανταλλαγή υπηρεσιών)', () => swap.first().click());
   // main #328: the next auto-fill only from some rooms (the base build has no such button)
   if (await S.page.locator('.main .rooms-btn').count()) await S.dialog('rooms dialog (Θάλαμοι)', () => S.page.locator('.main .rooms-btn').first().click());
   await tabs(S);

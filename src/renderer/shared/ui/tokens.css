@@ -51,6 +51,7 @@
   --bad-line: var(--p-red-500);
   --on-bad: var(--p-white);
   --empty-row: var(--p-red-50);
+  --wr-line: var(--p-orange-600); /* ⚠ line of a duty that breaks a rule («Ημερολόγιο μήνα», main #438) */
   --info: var(--p-blue-700);
   --info-bg: var(--p-blue-100);
   --ey: var(--p-violet-700);
@@ -155,6 +156,7 @@
     --bad-line: var(--p-red-300);
     --on-bad: var(--p-red-975);
     --empty-row: var(--p-red-950);
+    --wr-line: var(--p-orange-400); /* ⚠ line of a duty that breaks a rule («Ημερολόγιο μήνα», main #438) */
     --info: var(--p-blue-200);
     --info-bg: var(--p-blue-900);
     --ey: var(--p-violet-200);
@@ -230,6 +232,7 @@
   --bad-line: var(--p-red-300);
   --on-bad: var(--p-red-975);
   --empty-row: var(--p-red-950);
+  --wr-line: var(--p-orange-400); /* ⚠ line of a duty that breaks a rule («Ημερολόγιο μήνα», main #438) */
   --info: var(--p-blue-200);
   --info-bg: var(--p-blue-900);
   --ey: var(--p-violet-200);

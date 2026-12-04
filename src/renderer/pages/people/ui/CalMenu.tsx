@@ -1,6 +1,7 @@
 // The menu of a picked span in Στρατιώτες › «Ημερολόγιο μήνα» (main #434, Michael 1/12, 7a).
-// Purpose: `CalMenu`: «Διόρθωση» of a leave or medical record under the span, then Άδεια…, Ιατρικό…, Έξοδος, ΔΝ,
-//   Εξαίρεση από υπηρεσίες…, Άλλη κατάσταση… and «Σβήσε έξοδο / εξαίρεση».
+// Purpose: `CalMenu`: «Διόρθωση» of a leave or medical record under the span, «Υπηρεσία…» and (one day with a duty)
+//   «Άλλη θέση…», «Βάλε άλλον…», «Ανταλλαγή με άλλον…», «Βγάλ' τον» (main #438), then Άδεια…, Ιατρικό…, Έξοδος, ΔΝ,
+//   Εξαίρεση από υπηρεσίες…, Άλλη κατάσταση…, «Κίνηση δύναμης…» (unit mode, main #463) and «Σβήσε έξοδο / εξαίρεση».
 // Does NOT: write anything (it calls `go`; model/useMonthCal.tsx writes).
 // Owner layer: renderer/pages/people. Why: the same menu look as the «Πρόγραμμα αδειών» of the cadre (mg-menu).
 // Covering test: test/month-cal-7a.test.ts.
@@ -18,14 +19,26 @@ export interface CalMenuProps {
   empty: boolean;
   /** The leave / medical records under the span (each gets a «Διόρθωση» line). */
   edits: Status[];
+  /** «Υπηρεσία…» (main #438): `why` = why it is grey; `k` = the seat of the cell when the span is one day with a duty. */
+  duty: { why: string | null; k?: string };
+  /** «Κίνηση δύναμης…» shows (unit mode, main #463). */
+  mv: boolean;
   go: (op: string, st?: Status) => void;
 }
 
 /** The menu. */
-export function CalMenu({ pick, empty, edits, go }: CalMenuProps) {
+export function CalMenu({ pick, empty, edits, duty, mv, go }: CalMenuProps) {
   const { state } = useStore();
-  const item = (op: string, label: string, sw: string) => (
-    <button type="button" role="menuitem" className="mg-menu__it" key={op} onClick={() => go(op)}>
+  const item = (op: string, label: string, sw: string, why?: string | null, tip?: string) => (
+    <button
+      type="button"
+      role="menuitem"
+      className="mg-menu__it"
+      key={op}
+      disabled={!!why}
+      data-tip={why || tip}
+      onClick={() => go(op)}
+    >
       <i className={'mg-sw ' + sw} />
       <span>{label}</span>
     </button>
@@ -47,12 +60,24 @@ export function CalMenu({ pick, empty, edits, go }: CalMenuProps) {
           </button>
         ))}
         {edits.length > 0 && <div className="mg-menu__sep" />}
+        {item('duty', 'Υπηρεσία…', 'mg-duty', duty.why)}
+        {duty.k && (
+          <>
+            {item('move', 'Άλλη θέση…', 'mg-duty')}
+            {item('repl', 'Βάλε άλλον στη θέση του…', 'mg-duty')}
+            {item('swap', 'Ανταλλαγή με άλλον…', 'mg-duty')}
+            {item('rem', "Βγάλ' τον από την υπηρεσία", 'mg-duty')}
+          </>
+        )}
+        <div className="mg-menu__sep" />
         {item('leave', 'Άδεια…', 'mg-abs')}
         {item('med', 'Ιατρικό…', 'mg-abs')}
         {item('OUT', 'Έξοδος', 'mg-out')}
         {item('DN', 'ΔΝ', 'mg-out')}
         {item('skip', 'Εξαίρεση από υπηρεσίες…', 'mg-skip')}
         {item('other', 'Άλλη κατάσταση…', 'mg-other')}
+        {mv &&
+          item('mv', 'Κίνηση δύναμης…', 'mg-mv', null, 'Λόγος κίνησης (π.χ. δικός σου) για τις μέρες που διάλεξες')}
         <div className="mg-menu__sep" />
         <button
           type="button"
