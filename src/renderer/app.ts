@@ -103,7 +103,7 @@ function Root({ boot: initial }: { boot: Boot }) {
   useEffect(() => { if (today !== bootDay.current) { bootDay.current = ''; window.api.dayCheck().then(r => { if (r.ok) merge(r); }, () => refresh()); } }, [today]);   // eslint-disable-line react-hooks/exhaustive-deps
   const run = useCallback(async (cmd: Command, okText?: string | false) => {
     const r = await window.api.run(cmd);
-    if (!r.ok) { toast({ text: html`<span><b>Δεν έγινε.</b> ${r.error}</span>` }); return null; }
+    if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return null; }
     const next = merge(r);
     if (okText !== false && (okText || r.text)) toast({ text: okText || r.text });
     return next;
@@ -114,7 +114,7 @@ function Root({ boot: initial }: { boot: Boot }) {
     if (undoing.current) return; undoing.current = true;
     try {
       const r = await window.api.undo(id);
-      if (!r.ok) { toast({ text: r.error }); return; }
+      if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; }
       merge(r); toast({ text: r.text });
     } finally { undoing.current = false; }
   }, [toast, merge]);

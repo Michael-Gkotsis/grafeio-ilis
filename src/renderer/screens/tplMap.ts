@@ -327,11 +327,11 @@ export function TplMapDialog({ form, file, sheet, onClose, onSaved }: { form: P;
   const setCreate = (k: string, x: TplCreate | null) => edit(() => setCreates(p => { const n = { ...p }; if (x) n[k] = x; else delete n[k]; return n; }));
   const req = () => ({ ...(file ? { file } : {}), ...(model ? { sheet: model.sheet } : {}), choices: ch, creates: Object.values(creates) });
   const dups = useMemo(() => (model ? duplicates(model, ch) : []), [model, ch]);
-  const runTry = async () => { setBusy(true); const r: P = await window.api.tplTry(form, req()); setBusy(false); if (!r.ok && 'error' in r) { toast({ text: r.error }); return; } setTrial(r); };
+  const runTry = async () => { setBusy(true); const r: P = await window.api.tplTry(form, req()); setBusy(false); if (!r.ok && 'error' in r) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; } setTrial(r); };
   const goStep = (s: Step) => { setStep(s); if (s === 'try' && !trial && !busy) void runTry(); };
-  const restore = async () => { const r: P = await window.api.tplRestore(form, req()); if (!r) return; if (!r.ok) { toast({ text: r.error }); return; } toast({ text: 'Αποθηκεύτηκε το αντίγραφο με τους τύπους (' + r.applied + ' κελιά): ' + r.file }); };
+  const restore = async () => { const r: P = await window.api.tplRestore(form, req()); if (!r) return; if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; } toast({ text: 'Αποθηκεύτηκε το αντίγραφο με τους τύπους (' + r.applied + ' κελιά): ' + r.file }); };
   const save = async () => {
-    const r = await window.api.tplSave(form, req()); if (!r.ok) { toast({ text: r.error }); return; }
+    const r = await window.api.tplSave(form, req()); if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; }
     await refresh(); toast({ text: 'Αποθηκεύτηκε το πρότυπο της μονάδας. Ό,τι έμαθε η εφαρμογή θα το ξέρει και στα επόμενα αρχεία.' }); setDirty(false); onSaved?.(); onClose();
   };
   const name = file ? file.split(/[\\/]/).pop() : '';

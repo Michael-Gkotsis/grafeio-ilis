@@ -153,13 +153,13 @@ export function RosterMapDialog({ book, b, onClose, onSaved }: { book: { file: s
   const createStatus = (w: WordView, n: string) => { setCreates(c => ({ ...c, ['s:' + w.key]: { k: 'leaveKind', name: n, col: '' } })); setStatus(w, 'own:' + n); };
   const createSub = (w: WordView, n: string) => { setCreates(c => ({ ...c, ['b:' + w.key]: { k: 'subUnit', name: n } })); setSub(w, n); };
   const setAsk = (k: string, v: string) => edit(r => { const ranks = { ...r.ranks }; if (v) ranks[k] = v as P; else delete ranks[k]; return { ...r, ranks }; });
-  const runTrial = () => { try { setTrial(rosterTrial({ settings: state.settings, sheets: book.sheets, ros: { ...ros, sheet: model.master }, state, rosterChanges })); } catch (e) { toast({ text: String(e instanceof Error ? e.message : e) }); } };
+  const runTrial = () => { try { setTrial(rosterTrial({ settings: state.settings, sheets: book.sheets, ros: { ...ros, sheet: model.master }, state, rosterChanges })); } catch (e) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: String(e instanceof Error ? e.message : e) }); } };
   const goStep = (s: Step) => { setStep(s); if (s === 'try' && !trial && model.found) runTrial(); };
   const save = async () => {
     const prof = rosterProfileFrom(model, ros, saved);
     const r = await run({ t: 'adaptTpl', profile: { ...prof, v: PROFILE_VERSION }, create: Object.values(creates), text: 'Δυναμολόγιο της μονάδας' } as P);
-    if ((r as P)?.ok === false) { toast({ text: (r as P).error }); return; }
-    const nb = ownBinding(model.read!, book.file, b); const sv = await window.api.srcSave('people', nb); if (!sv.ok) { toast({ text: sv.error }); return; }
+    if ((r as P)?.ok === false) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: (r as P).error }); return; }
+    const nb = ownBinding(model.read!, book.file, b); const sv = await window.api.srcSave('people', nb); if (!sv.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: sv.error }); return; }
     await refresh(); setDirty(false);
     toast({ text: 'Αποθηκεύτηκε. Η εφαρμογή θα διαβάζει και θα γράφει το Δυναμολόγιο με τη δική σου διάταξη.' }); onSaved?.(nb); onClose();
   };

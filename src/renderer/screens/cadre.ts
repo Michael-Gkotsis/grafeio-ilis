@@ -77,14 +77,14 @@ export function CadreScreen() {
   const [xlLv, setXlLv] = useState(false);
   const exportLeave = async () => {
     setXlLv(true);
-    try { const r = await window.api.exportCadreLeave(year); toast({ text: r.ok ? 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': άδειες και απαλλαγές στελεχών ' + year + '.' : html`<span><b>Δεν βγήκε.</b> ${r.error}</span>` }); }
+    try { const r = await window.api.exportCadreLeave(year); toast(r.ok ? { text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': άδειες και απαλλαγές στελεχών ' + year + '.' } : { tone: 'bad', title: 'Δεν βγήκε.', text: r.error }); }
     finally { setXlLv(false); }
   };
   const exportXl = async (sigs?: Sig[], hid?: string) => {
     setXl(true);
     try {
       const r = await window.api.exportCadre(date, sigs, hid ?? hp.take());
-      toast({ text: r.ok ? 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': στελέχη, καταστάσεις' + (all.some(c => !c.active) ? ', εκτός δύναμης' : '') + (date === today ? ', για σήμερα.' : ', για ' + dayName(date, today).toLowerCase() + ' ' + dm(date) + '.') : html`<span><b>Δεν βγήκε.</b> ${r.error}</span>` });
+      toast(r.ok ? { text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': στελέχη, καταστάσεις' + (all.some(c => !c.active) ? ', εκτός δύναμης' : '') + (date === today ? ', για σήμερα.' : ', για ' + dayName(date, today).toLowerCase() + ' ' + dm(date) + '.') } : { tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
     } finally { setXl(false); }
   };
   // η καρτέλα του στελέχους είναι πλαϊνή κάρτα του Shell (πάνω από κάθε οθόνη)· εδώ μόνο η επιλεγμένη γραμμή και η σειρά ↑/↓

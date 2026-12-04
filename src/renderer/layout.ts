@@ -128,7 +128,7 @@ export function LayoutDialog({ title, req, initial, sigs, form, onSave, onClose,
   // εικόνες: νέα (μπαίνει πάνω αριστερά, τη σέρνεις), άλλη εικόνα, ύψος, σελίδες, χρώμα, σβήσιμο
   const selN = /^img(\d+)$/.exec(selI); const cur = selN ? imgs[+selN[1]] : undefined;
   const pickImg = async (replace: number | null) => {
-    const r = await window.api.pickImage(); if (!r) return; if (!r.ok) { toast({ text: r.error }); return; }
+    const r = await window.api.pickImage(); if (!r) return; if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; }
     if (replace != null) { setImgs(a => a.map((x, i) => (i === replace ? { ...x, id: r.id } : x))); return; }
     setImgs(a => [...a, { id: r.id, at: { rel: 'top', r: 1, c: 1 }, h: 2 }]); setSelI('img' + imgs.length); sel.current = 'img' + imgs.length;
   };

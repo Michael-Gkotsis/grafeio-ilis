@@ -64,7 +64,7 @@ export function EssoCards() {
   useEffect(() => { load(); }, []);
   const cur = currentEsso(state); const own = state.settings.essos;
   const saveEdit = async () => { if (!edit) return; if (await run({ t: 'setSettings', settings: { essos: { ...(own || {}), s: edit.s, y: edit.y } }, text: 'ΕΣΣΟ ' + essoName(edit) })) setEdit(null); };
-  const pick = async () => { const r = await window.api.essoPick(); if (!r) return; if ('ok' in r) { toast({ text: r.error }); return; } setRestore(r); };
+  const pick = async () => { const r = await window.api.essoPick(); if (!r) return; if ('ok' in r) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; } setRestore(r); };
   return html`<div className="stack">
     ${unit ? html`<${UnitEssoTable}/><${ScheduledMoves}/>` : html`<${Card} title="ΕΣΣΟ">
       <dl className="kv"><dt>Τωρινή</dt><dd>${cur ? html`<b>${essoName(cur)}</b>` : html`<span className="muted">δεν έχει οριστεί</span>`}
@@ -181,7 +181,7 @@ function EssoDone({ r, onClose }: P) {
 function RestoreDialog({ a, onClose }: P) {
   const { state } = useStore(); const toast = useToast(); const [busy, setBusy] = useState(false);
   const cur = currentEsso(state);
-  const go = async () => { setBusy(true); const r = await window.api.essoRestore(a.dir); setBusy(false); if (!r.ok) toast({ text: r.error }); };
+  const go = async () => { setBusy(true); const r = await window.api.essoRestore(a.dir); setBusy(false); if (!r.ok) toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); };
   return html`<${Dialog} role="alertdialog" title=${'Επαναφορά: ' + a.name} description=${atTxt(a.at) + ' · ' + a.people + ' σε δύναμη'} onClose=${busy ? () => {} : onClose}
     footer=${html`<${Button} variant="outline" data-autofocus="" disabled=${busy} onClick=${onClose}>Άκυρο<//><${Button} variant="destructive" disabled=${busy} onClick=${go}>${busy ? 'Γίνεται…' : 'Επαναφορά και επανεκκίνηση'}<//>`}>
     <p style=${{ marginTop: 0 }}>Η εφαρμογή θα γυρίσει όπως ήταν στην ${a.name}: στρατιώτες, καταστάσεις, υπηρεσίες, ${HK()}, ιστορικό και ρυθμίσεις. Τα Excel της ανοίγουν από εκεί που ήταν, ή από τα αντίγραφα του φακέλου αν δεν υπάρχουν πια.</p>

@@ -6,7 +6,7 @@
 import { RkName, rkShort } from '../rankName';
 import { HK, UNIT } from '../../shared/unit';
 import { Fragment, useCallback, useDeferredValue, useMemo, useRef, useState, useEffect, memo } from 'react';
-import { html, cx, Badge, Button, Dialog, Icon, PageHeader, Segmented, Strip, Tabs, VirtualList, typingText, useToast, useViewportHeight } from '../ui';
+import { html, cx, Badge, Button, Dialog, Icon, PageHeader, Segmented, Strip, Tabs, VirtualList, typingText, useToast, useViewportHeight, warnN } from '../ui';
 import { Select } from '../select';
 import { MovesView, Pop, WeaponInDialog, WeaponOutDialog, WeaponState, Key, reasonLbl } from './weaponMoves';
 import { useNav, useOpenFrom, useStore } from '../store';
@@ -247,7 +247,7 @@ export function WeaponsScreen() {
     const seatMsg = (rack: unknown, wpos: unknown) => (rackKey(rack) && posKey(wpos) ? 'θέση ' + seatTxt(rack, wpos) : rackKey(rack) ? 'οπλοβαστός ' + normRack(rack) : 'θέση ' + normPos(wpos));
     const part = c0 && (c0.weapon !== undefined ? (normWeapon(c0.weapon) ? 'όπλο ' + normWeapon(c0.weapon) : 'χωρίς όπλο') : c0.rack !== undefined ? (normRack(c0.rack) ? seatMsg(c0.rack, c0.wpos !== undefined ? c0.wpos : one?.wpos) : 'χωρίς οπλοβαστό') : c0.wpos !== undefined ? (normPos(c0.wpos) ? seatMsg(c0.rack !== undefined ? c0.rack : one?.rack, c0.wpos) : 'χωρίς θέση') : (c0.wtype ? 'τύπος ' + c0.wtype : 'χωρίς τύπο όπλου'));
     const msg = o.msg || (one ? rkShort(one) + ': ' + part : 'Οπλισμός: ' + changes.length + ' άτομα');
-    toast({ text: html`<span>${msg}${o.warn && html`<br/><b>Προσοχή:</b> ${o.warn}`}</span>`, actions: [undoMark()] });
+    toast(o.warn ? { tone: 'warn', title: msg, text: html`<span><b>Προσοχή:</b> ${o.warn}</span>`, actions: [undoMark()] } : { text: msg, actions: [undoMark()] });
   }, [run, toast, undoMark, state.people]);
   const commit = useCallback((p: Person, raw: string, f: WF = 'weapon') => {
     // ζεύγος Οπλοβ. + Θέση: προειδοποίηση μόνο όταν και τα δύο ίδια σε άλλον (σε δύναμη)
@@ -280,8 +280,8 @@ export function WeaponsScreen() {
     setXl(true);
     try {
       const r = await window.api.exportWeapons(date, print, sigs, hid ?? hp.take());
-      if (!r.ok) toast({ text: html`<span><b>Δεν βγήκε.</b> ${r.error}</span>` });
-      else if (r.warnings.length) toast({ text: r.warnings.join(' · ') });
+      if (!r.ok) toast({ tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
+      else if (r.warnings.length) toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
       else if (!print) toast({ text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': κατάσταση οπλισμού με στήλη υπογραφής, και ένα φύλλο για κάθε φίλτρο.' });
     } finally { setXl(false); }
   };

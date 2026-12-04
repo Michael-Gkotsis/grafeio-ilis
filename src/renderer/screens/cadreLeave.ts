@@ -37,7 +37,7 @@ export function LeaveTab({ c, year, setYear, years, onApal }: { c: Cadre; year: 
   const del = async (g: CadreGrant) => { if (await run({ t: 'deleteCadreGrant', id: g.id }, false)) toast({ text: 'Διαγράφηκε', actions: [undoMark()] }); };
   const exportXl = async () => {
     setXl(true);
-    try { const r = await window.api.exportCadreLeave(year, c.id); toast({ text: r.ok ? 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': υπόλοιπα αδειών και καρτέλα απαλλαγών.' : html`<span><b>Δεν βγήκε.</b> ${r.error}</span>` }); }
+    try { const r = await window.api.exportCadreLeave(year, c.id); toast(r.ok ? { text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': υπόλοιπα αδειών και καρτέλα απαλλαγών.' } : { tone: 'bad', title: 'Δεν βγήκε.', text: r.error }); }
     finally { setXl(false); }
   };
   return html`<div className="lv" data-cadre-leave="">

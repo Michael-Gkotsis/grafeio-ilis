@@ -157,7 +157,7 @@ describe('παράθυρο με «Αποθήκευση» που μένει αν�
     const by = document.getElementById('pt-by') as HTMLInputElement;
     await type(by, 'ΛΧΙΑ ΔΟΚΙΜΙΟ ');
     await click(byText(document.body, 'Αποθήκευση')!); await settle();
-    await click(document.querySelector('button[aria-label="Κλείσιμο"]')!);   // το ✕ της κεφαλίδας
+    await click(document.querySelector('.ui-dialog__head button[aria-label="Κλείσιμο"]')!);   // το ✕ της κεφαλίδας
     expect(document.querySelector('[role="alertdialog"]')).toBeNull();
     expect(closed).toBe(1);
   });

@@ -181,22 +181,72 @@ export function SheetNav({ at, n, move }: P) {
 // undoId: η ενέργεια (Ιστορικό) που αναιρεί το κουμπί· όταν γίνει άλλη ενέργεια μετά, το κουμπί φεύγει από το παλιό μήνυμα
 // (πριν έμενε και έβγαζε «Έγινε άλλη ενέργεια μετά…»)
 export interface ToastAction { label: string; fn: () => void; undoId?: number }
-export type Toast = (t: { text: any; actions?: ToastAction[] }) => void;
+// tone: 'ok' = έγινε (πράσινο, κλείνει μόνο του), 'warn' = έγινε αλλά κοίτα, 'bad' = δεν έγινε· τα δύο τελευταία μένουν ως το ✕
+// Μόνο text = όπως πριν (πράσινο). items = μία γραμμή ⚠ για καθεμία (π.χ. οι προειδοποιήσεις ενός αρχείου).
+export type ToastTone = 'ok' | 'warn' | 'bad';
+export interface ToastIn { text?: any; title?: any; tone?: ToastTone; items?: any[]; actions?: ToastAction[] }
+export type Toast = (t: ToastIn) => void;
+export const TOAST_MAX = 3;
+// Πόση ώρα μένει το μήνυμα (ms)· 0 = δεν κλείνει μόνο του
+export const toastMs = (t: ToastIn) => (t.tone && t.tone !== 'ok' ? 0 : (t.actions || []).length ? 10000 : 6000);
+// Το νέο μήνυμα μπαίνει τελευταίο· πάνω από TOAST_MAX φεύγει το παλαιότερο πράσινο, αλλιώς το παλαιότερο
+export function toastAdd<T extends ToastIn>(list: T[], t: T): T[] {
+  const all = [...list, t];
+  while (all.length > TOAST_MAX) {
+    let i = all.slice(0, -1).findIndex(x => (x.tone || 'ok') === 'ok');
+    if (i < 0) i = 0;
+    all.splice(i, 1);
+  }
+  return all;
+}
+// «1 προειδοποίηση» / «N προειδοποιήσεις»
+export const warnN = (n: number) => (n === 1 ? '1 προειδοποίηση' : n + ' προειδοποιήσεις');
+const TOAST_ICON = { ok: '✓', warn: '!', bad: '✕' };
 const ToastCtx = createContext<Toast>(() => {});
 const PruneCtx = createContext<(live: number) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
 export const useToastPrune = () => useContext(PruneCtx);
+// Ένα μήνυμα: το χρονόμετρο σταματά όσο το ποντίκι είναι πάνω ή η εστίαση μέσα, και συνεχίζει με τον χρόνο που έμενε
+export function ToastItem({ t, remove }: P) {
+  const tone: ToastTone = t.tone || 'ok';
+  const ms = toastMs(t);
+  const left = useRef(ms); const since = useRef(0); const timer = useRef<any>(0);
+  const [paused, setPaused] = useState(false);
+  const pauseRef = useRef({ hover: false, focus: false });
+  const stop = () => { if (timer.current) { clearTimeout(timer.current); timer.current = 0; left.current = Math.max(0, left.current - (Date.now() - since.current)); } };
+  const start = () => { if (!ms || timer.current) return; since.current = Date.now(); timer.current = setTimeout(() => remove(t.id), left.current); };
+  useEffect(() => { start(); return () => { if (timer.current) clearTimeout(timer.current); }; }, []);
+  const set = (k: 'hover' | 'focus', v: boolean) => {
+    pauseRef.current[k] = v;
+    const p = pauseRef.current.hover || pauseRef.current.focus;
+    if (p) stop(); else start();
+    setPaused(p);
+  };
+  const items: any[] = t.items || [];
+  return html`<div className=${'ui-toast ui-toast--' + tone} role=${tone === 'bad' ? 'alert' : 'status'}
+      onMouseEnter=${() => set('hover', true)} onMouseLeave=${() => set('hover', false)} onFocus=${() => set('focus', true)} onBlur=${() => set('focus', false)}>
+    <span className="ui-toast__ic" aria-hidden="true">${TOAST_ICON[tone]}</span>
+    <div className="ui-toast__body">
+      ${t.title != null && html`<div className="ui-toast__t">${t.title}</div>`}
+      ${t.text != null && html`<div className="ui-toast__s">${t.text}</div>`}
+      ${items.length > 0 && html`<ul className="ui-toast__wl">${items.map((x, i) => html`<li key=${i}><span aria-hidden="true">⚠ </span>${x}</li>`)}</ul>`}
+      ${(t.actions || []).length > 0 && html`<div className="ui-toast__a">${t.actions.map((a: ToastAction) => html`<button key=${a.label} type="button" onClick=${() => { a.fn(); remove(t.id); }}>${a.label}</button>`)}</div>`}
+      ${ms > 0 && html`<div className="ui-toast__tmr" aria-hidden="true"><i style=${{ animationDuration: ms + 'ms', animationPlayState: paused ? 'paused' : 'running' }}></i></div>`}
+    </div>
+    <button type="button" className="ui-toast__x" aria-label="Κλείσιμο" onClick=${() => remove(t.id)}>✕</button>
+  </div>`;
+}
 export function ToastProvider({ children }: P) {
   const [items, setItems] = useState<any[]>([]);
   const remove = useCallback((id: string) => setItems(x => x.filter(t => t.id !== id)), []);
-  const push = useCallback((t: any) => { const id = Math.random().toString(36).slice(2); setItems(x => [...x.slice(-1), { id, ...t }]); setTimeout(() => remove(id), t.actions ? 8000 : 5000); }, [remove]);
+  const push = useCallback((t: ToastIn) => { const id = Math.random().toString(36).slice(2); setItems(x => toastAdd(x, { id, ...t })); }, []);
   const prune = useCallback((live: number) => setItems(x => {
     let ch = false;
     const y = x.map(t => { const a = (t.actions || []).filter((a: ToastAction) => a.undoId == null || a.undoId === live); if (a.length === (t.actions || []).length) return t; ch = true; return { ...t, actions: a }; });
     return ch ? y : x;
   }), []);
   return html`<${ToastCtx.Provider} value=${push}><${PruneCtx.Provider} value=${prune}>${children}<//>
-    <div className="ui-toasts" aria-live="polite">${items.map(t => html`<div key=${t.id} className="ui-toast" role="status"><div>${t.text}</div>${(t.actions || []).map((a: ToastAction) => html`<button key=${a.label} type="button" onClick=${() => { a.fn(); remove(t.id); }}>${a.label}</button>`)}</div>`)}</div><//>`;
+    <div className="ui-toasts" aria-live="polite">${items.map(t => html`<${ToastItem} key=${t.id} t=${t} remove=${remove} />`)}</div><//>`;
 }
 
 /* VirtualList: μόνο οι ορατές γραμμές υπάρχουν στη σελίδα */

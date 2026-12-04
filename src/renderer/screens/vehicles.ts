@@ -3,7 +3,7 @@
 // φίλτρα, γραμμές 34px και πλαϊνή καρτέλα 420px με Στοιχεία / Καύσιμα-Χιλιόμετρα / Ιστορικό και ↑/↓ για το επόμενο. Τα κοινά κομμάτια είναι στο assets.ts.
 // Κάθε αλλαγή είναι μία εντολή (μία αναίρεση) και γράφει γεγονός στο ιστορικό. Τίποτα δεν μπλοκάρεται.
 import { Fragment, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { html, cx, Alert, Badge, Button, Dialog, Icon, VirtualList, useDirty, useToast, useViewportHeight } from '../ui';
+import { html, cx, Alert, Badge, Button, Dialog, Icon, VirtualList, useDirty, useToast, useViewportHeight, warnN } from '../ui';
 import { Select } from '../select';
 import { DateField, PersonPicker } from '../common';
 import { useNav, useStore } from '../store';
@@ -56,8 +56,8 @@ export function VehiclesScreen() {
     setXl(true);
     try {
       const r = await window.api.exportVehicles(print);
-      if (!r.ok) toast({ text: html`<span><b>Δεν βγήκε.</b> ${r.error}</span>` });
-      else if (r.warnings.length) toast({ text: r.warnings.join(' · ') });
+      if (!r.ok) toast({ tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
+      else if (r.warnings.length) toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
       else if (!print) toast({ text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': ένα φύλλο ανά κατηγορία, ΚΑΥΣΙΜΑ και ΣΥΝΤΗΡΗΣΕΙΣ.' });
     } finally { setXl(false); }
   };

@@ -202,17 +202,17 @@ export function ListMapDialog({ form, file, sheet, onClose, onSaved }: { form: P
   const finalCols = () => { const out: Record<string, number> = { ...(prev?.lst?.cols || {}) }; for (const [k, v] of Object.entries(e.cols)) { if (v == null) delete out[k]; else out[k] = v; } return out; };
   const roomsOn = () => (model?.rooms || []).map(r => { const x = e.rooms[r.sheet] || { on: r.saved, who: r.who }; return { sheet: r.sheet, who: x.who, on: x.on }; });
   const req = (): ListReq => ({ ...(file ? { file } : {}), ...(model ? { sheet: model.sheet } : {}), posts: finalPosts(), creates: Object.values(e.creates).map(name => ({ name })), cols: finalCols(), rooms: roomsOn(), show: finalShow(), add: finalAdd(), ...(finalName() ? { name: 'short' as const } : {}), ...(finalFit() ? { fit: true as const } : {}), heads: headsFor(finalCols(), model?.headTexts) });
-  const runTry = async () => { const r: P = await window.api.listTry(form, req()); if (!r.ok && 'error' in r) { toast({ text: r.error }); return; } setTrial(r); };
+  const runTry = async () => { const r: P = await window.api.listTry(form, req()); if (!r.ok && 'error' in r) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; } setTrial(r); };
   const goStep = (s: Step) => { setStep(s); if (s === 'try' && !trial) void runTry(); };
   const save = async () => {
     if (!model) return;
     const profile = listProfileFrom(kind, { prev, sheet: model.sheet, posts: finalPosts(), cols: finalCols(), show: finalShow(), add: finalAdd(), name: finalName(), fit: finalFit(), heads: headsFor(finalCols(), model.headTexts) });
     const r = await run({ t: 'adaptTpl', profile, create: Object.values(e.creates).map(name => ({ k: 'service' as const, name })), text: form === 'outs' ? 'εξοδούχοι/αδειούχοι της μονάδας' : 'κατάσταση υπηρεσιών της μονάδας' } as P);
-    if ((r as P)?.ok === false) { toast({ text: (r as P).error }); return; }
+    if ((r as P)?.ok === false) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: (r as P).error }); return; }
     const on = roomsOn().filter(x => x.on);
     if (on.length) {
       const pr = listProfileFrom('rooms', { prev: profilesOf(state.settings).find(p => p.kind === 'rooms') ?? null, sheet: on[0].sheet, rooms: on });
-      const r2 = await run({ t: 'adaptTpl', profile: pr, text: 'θαλαμιζόμενοι της μονάδας' } as P); if ((r2 as P)?.ok === false) { toast({ text: (r2 as P).error }); return; }
+      const r2 = await run({ t: 'adaptTpl', profile: pr, text: 'θαλαμιζόμενοι της μονάδας' } as P); if ((r2 as P)?.ok === false) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: (r2 as P).error }); return; }
     }
     await refresh(); setDirty(false); toast({ text: 'Αποθηκεύτηκε. Το έντυπο θα γεμίζει το αρχείο της μονάδας σου.' }); onSaved?.(); onClose();
   };

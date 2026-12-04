@@ -168,14 +168,14 @@ export function DutyMapDialog({ book, b, onClose, onSaved }: { book: { file: str
       const { prof, create } = draft(); let n = 0;
       const st: AppState = apply(state, { t: 'adaptTpl', profile: prof, create, text: 'δοκιμή' }, { today, newId: () => 'x' + ++n }).state;
       setTrial(dutyTrial(sheet, binding(), st, today));
-    } catch (e) { toast({ text: String(e instanceof Error ? e.message : e) }); }
+    } catch (e) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: String(e instanceof Error ? e.message : e) }); }
   };
   const goStep = (s: Step) => { setStep(s); if (s === 'try' && !trial && model.found) runTrial(); };
   const save = async () => {
     const { prof, create } = draft();
     const r = await run({ t: 'adaptTpl', profile: prof, create, text: 'έλεγχος υπηρεσιών της μονάδας' } as P);
-    if ((r as P)?.ok === false) { toast({ text: (r as P).error }); return; }
-    const sv = await window.api.srcSave('duties', binding()); if (!sv.ok) { toast({ text: sv.error }); return; }
+    if ((r as P)?.ok === false) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: (r as P).error }); return; }
+    const sv = await window.api.srcSave('duties', binding()); if (!sv.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: sv.error }); return; }
     await refresh(); setDirty(false);
     toast({ text: 'Αποθηκεύτηκε. Η εφαρμογή θα διαβάζει και θα γράφει τους κωδικούς της μονάδας σου.' }); onSaved?.(binding()); onClose();
   };

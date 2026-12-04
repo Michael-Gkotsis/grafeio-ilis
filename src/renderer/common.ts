@@ -1,7 +1,7 @@
 // components/common: επιλογή ατόμου, κατάσταση, ημερομηνίες, προεπισκόπηση Excel, κουμπί εξαγωγής
 import { HK } from '../shared/unit';
 import { createContext, Fragment, memo, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { html, cx, Alert, Badge, Button, Dialog, DialogLeave, Icon, Kbd, Segmented, Strip } from './ui';
+import { html, cx, Alert, Badge, Button, Dialog, DialogLeave, Icon, Kbd, Segmented, Strip, warnN } from './ui';
 import { requestLeave } from './pending';
 import { Combo, Select, useFloat, type ComboOpt } from './select';
 import { createPortal } from 'react-dom';
@@ -382,7 +382,7 @@ export function usePrintFile() {
   return useCallback(async (file: string, sheet?: string | string[]) => {
     let r: Awaited<ReturnType<typeof window.api.printFile>>;
     try { r = await window.api.printFile(file, sheet); } catch (e) { r = { ok: false, error: String(e) }; }
-    if (!r.ok) toast({ text: html`<span><b>Δεν άνοιξε η εκτύπωση.</b> ${r.error}</span>` });
+    if (!r.ok) toast({ tone: 'bad', title: 'Δεν άνοιξε η εκτύπωση.', text: r.error });
     return r.ok;
   }, [toast]);
 }
@@ -404,12 +404,12 @@ export function ExportProvider({ children }: P) {
     finally { busyRef.current = false; setBusy(null); }
     if (!r.ok) {
       if (r.checks && r.checks.length) return new Promise<boolean>(resolve => setGate(g => { g && g.resolve(false); return { kind, date, label, print, sigs, headId, checks: r.checks!, resolve }; }));
-      toast({ text: html`<span><b>Δεν βγήκε ${label}.</b> ${r.error}</span>`, actions: r.locked ? [{ label: 'Ξανά', fn: () => { exec(kind, date, label, ack, print, sigs, headId); } }] : undefined });
+      toast({ tone: 'bad', title: `Δεν βγήκε ${label}.`, text: r.error, actions: r.locked ? [{ label: 'Ξανά', fn: () => { exec(kind, date, label, ack, print, sigs, headId); } }] : undefined });
       return false;
     }
     await sync();   // «βγήκε» και ιστορικό: μόνο ό,τι άλλαξε
     const file = r.file;
-    toast({ text: html`<span>Βγήκε ${label}: <b>${file.split(/[\\/]/).pop()}</b>${r.warnings.length ? html`<br/>⚠ ${r.warnings.join(' · ')}` : ''}</span>`, actions: [...(print ? [] : [{ label: 'Εκτύπωση', fn: () => { printFile(file); } }]), { label: 'Φάκελος', fn: () => window.api.openFolder('output') }] });
+    toast({ ...(r.warnings.length ? { tone: 'warn', title: `Βγήκε ${label}, με ${warnN(r.warnings.length)}`, items: r.warnings } : { title: `Βγήκε ${label}` }), text: file.split(/[\\/]/).pop(), actions: [...(print ? [] : [{ label: 'Εκτύπωση', fn: () => { printFile(file); } }]), { label: 'Φάκελος', fn: () => window.api.openFolder('output') }] });
     return true;
   }, [toast, sync, printFile]);
   const start = useCallback((kind: ExportKind, date: ISODate, label: string, print?: boolean, sigs?: Sig[], headId?: string) => exec(kind, date, label, false, !!print, sigs, headId), [exec]);
@@ -482,9 +482,9 @@ export function useUsbCopy() {
   const { refresh } = useStore(); const toast = useToast();
   return useCallback(async () => {
     const r = await window.api.usbCopy(); if (!r) return false;
-    if (!r.ok) { toast({ text: html`<span><b>Δεν έγινε.</b> ${r.error}</span>` }); return false; }
+    if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return false; }
     await refresh();
-    toast({ text: r.warning ? html`<span><b>Πάρθηκε αντίγραφο, αλλά:</b> ${r.warning}</span>` : 'Πάρθηκε αντίγραφο στο ' + r.file + '. Κράτα το USB έξω από το PC.' });
+    toast(r.warning ? { tone: 'warn', title: 'Πάρθηκε αντίγραφο, αλλά:', text: r.warning } : { text: 'Πάρθηκε αντίγραφο στο ' + r.file + '. Κράτα το USB έξω από το PC.' });
     return true;
   }, [refresh, toast]);
 }
