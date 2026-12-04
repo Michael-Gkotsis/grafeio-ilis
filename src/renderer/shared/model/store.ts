@@ -22,6 +22,8 @@ export interface StoreValue {
   tomorrow: ISODate;
   /** Runs a command. Resolves to the new state, or `null` when it was not done (an error toast was shown). */
   run(cmd: Command, okText?: string | false): Promise<AppState | null>;
+  /** The text of the last command done with `run` (for a message with a list, e.g. «Χωρίς άλλη επιλογή»); '' before any. */
+  lastText?(): string;
   /** Undoes one action; `id` is given only when it must still be the last undoable action. */
   undo(id?: number): Promise<void>;
   /** «Αναίρεση» for a toast: undoes the action that just happened, not whichever is last when it is clicked. */

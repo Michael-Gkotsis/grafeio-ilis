@@ -10,7 +10,7 @@ import { dutyBlock } from '../../../../shared/rules';
 import { fullName, type Person, type Post, type Settings, type Status } from '../../../../shared/domain';
 import { PersonPicker, RkName, rkFull } from '../../../entities/person';
 import { cx } from '../../../shared/lib/cx';
-import { Badge, Button, Icon } from '../../../shared/ui';
+import { Button, Icon } from '../../../shared/ui';
 
 /** Props of {@link PostRow}. */
 export interface PostRowProps {
@@ -80,6 +80,17 @@ function head(x: Post, same: string) {
   );
 }
 
+// The reason a person passed against a rule, as a full line under the name (main #561): a round «!» and the text,
+// which wraps. `bad` on a past day, where it can no longer be changed.
+function wrLine(r: ReactNode, bad: boolean, tip?: string) {
+  return (
+    <span className={cx('post__wr', bad && 'is-bad')} role="note" data-tip={tip}>
+      <i aria-hidden="true">!</i>
+      <span>{r}</span>
+    </span>
+  );
+}
+
 // The line of a past (locked) day: the name only opens the card.
 function lockedRow(
   p: Person | null,
@@ -90,7 +101,7 @@ function lockedRow(
   onOpen: (pid: number) => void,
 ) {
   return (
-    <li className={cx('post', !p && 'is-empty')}>
+    <li className={cx('post', !p && 'is-empty', r && 'has-wr')}>
       {hd}
       {p ? (
         <span className="post__who">
@@ -102,7 +113,7 @@ function lockedRow(
           >
             <RkName p={p} fn={fullName} />
           </button>
-          {r && <Badge tone="bad">⚠ {r}</Badge>}
+          {r && wrLine(r, true)}
         </span>
       ) : (
         kenh
@@ -181,7 +192,7 @@ export function PostRow(props: PostRowProps) {
       </li>
     );
   return (
-    <li className="post">
+    <li className={cx('post', r && 'has-wr')}>
       {hd}
       <span className="post__who">
         <span className="post__name">
@@ -193,15 +204,8 @@ export function PostRow(props: PostRowProps) {
           >
             <RkName p={p} fn={fullName} />
           </button>
-          {r && (
-            <>
-              {' '}
-              <Badge tone="warn" className="tag" data-tip="Πέρασε παρά τον κανόνα">
-                ⚠ {r}
-              </Badge>
-            </>
-          )}
         </span>
+        {r && wrLine(r, false, 'Πέρασε παρά τον κανόνα')}
         {why && (
           <small className="post__why" data-tip="Γιατί αυτός; Η σειρά δικαιοσύνης είναι στο κουμπί «Κανόνες»">
             Γιατί: {why}

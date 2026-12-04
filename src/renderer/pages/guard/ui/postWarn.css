@@ -1,0 +1,50 @@
+/*
+ * The warning of a seat row (block `post`, elements `post__wr`): a full line under the name (main #561, Michael 4/12).
+ *
+ * Purpose: the look of the reason a person passed against a rule, in pages/guard/ui/PostRow.tsx, and the light
+ *   background of such a row.
+ * Does NOT: style the rest of the seat row (`.post*` in app/styles/legacy.css, not moved yet).
+ * Owner layer: renderer/pages/guard. Imported by pages/pages.css into layer(pages).
+ * Why: before, a «⚠ reason» badge sat next to the name and was cut off when the name was long; now the reason has
+ *   its own line and wraps. Tokens only: warn on a past (locked) day is bad.
+ * Covering test: test/contrast.test.ts, test/screens-main.test.ts.
+ */
+
+.post.has-wr {
+  background: var(--warn-bg);
+}
+.post.has-wr:has(.post__wr.is-bad) {
+  background: var(--bad-bg);
+}
+.post__wr {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  font-size: 13.5px;
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--warn);
+  margin-top: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.post__wr > i {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 12px;
+  background: var(--card);
+  border: 1px solid var(--warn-line);
+  margin-top: 1px;
+}
+.post__wr.is-bad {
+  color: var(--bad);
+}
+.post__wr.is-bad > i {
+  border-color: var(--bad-line);
+}

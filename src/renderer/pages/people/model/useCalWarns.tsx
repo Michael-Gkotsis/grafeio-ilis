@@ -1,24 +1,34 @@
 // The ⚠ of the «Ημερολόγιο μήνα» (main #438, Michael 1/12): duties that break a rule now, with the checks of the Θέσεις.
 // Purpose: `useCalWarns`: the warnings of the month (`warns`, null while «Δείξε ⚠» is off), the list of the bar,
-//   «Επόμενη ⚠» (scrolls to the next marked cell and flashes it) and the switch (pref `calWarn`, per PC).
-// Does NOT: compute a warning (core/cadre/calDuty.ts `calWarns`) or draw (ui/CalWarnBar.tsx).
+//   the lines per soldier for the «Λίστα» panel, «Επόμενη ⚠» (model/useCalWarnJump.ts) and the switch (pref `calWarn`, per PC).
+// Does NOT: compute a warning (core/cadre/calDuty.ts `calWarns`) or draw (ui/CalWarnBar.tsx, ui/CalWarnList.tsx).
 // Owner layer: renderer/pages/people. Why: screen only, never in an Excel or Word.
 // Covering test: test/monthcal-assign.test.ts.
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { calWarns, type CalWarns } from '../../../../core/cadre/calDuty';
 import type { CalModel } from '../../../../core/cadre/monthCal';
 import { usePrefs } from '../../../shared/lib/prefs';
 import { useStore } from '../../../shared/model';
-import { warnList } from './calDutyView';
+import { warnGroups, warnList, type WarnGroup } from './calDutyView';
+import { useCalWarnJump } from './useCalWarnJump';
 
 /** What {@link useCalWarns} returns. */
 export interface CalWarnState {
   /** The ⚠ of the month for the grid; null while «Δείξε ⚠» is off. */
   warns: CalWarns | null;
   list: ReturnType<typeof warnList>;
+  /** The ⚠ of the shown platoon per soldier (the side panel «Λίστα»). */
+  groups: WarnGroup[];
   on: boolean;
   setOn: (v: boolean) => void;
   next: () => void;
+  /** «Κελί i από N: …» of the cell «Επόμενη ⚠» showed last (main #561). */
+  at: string | null;
+  /** Scrolls to and flashes the cell of a line of the list. */
+  pick: (pid: number, i: number) => void;
+  /** The side panel «Λίστα» is open. */
+  listOpen: boolean;
+  setListOpen: (v: boolean) => void;
   /** The root of the screen, where «Επόμενη ⚠» looks for the marked cells. */
   rootRef: React.RefObject<HTMLDivElement>;
 }
@@ -54,19 +64,9 @@ export function useCalWarns(base: CalModel, model: CalModel): CalWarnState {
     ],
   );
   const list = useMemo(() => warnList(model, warns), [model, warns]);
+  const groups = useMemo(() => warnGroups(model, warns), [model, warns]);
   const rootRef = useRef<HTMLDivElement>(null);
-  const at = useRef(-1);
-  useEffect(() => {
-    at.current = -1;
-  }, [model.ym, model.unit, on]);
-  const next = () => {
-    const els = rootRef.current?.querySelectorAll<HTMLElement>('td.mg-wr');
-    if (!els?.length) return;
-    at.current = (at.current + 1) % els.length;
-    const el = els[at.current];
-    el.scrollIntoView({ block: 'center', inline: 'center' });
-    el.classList.add('mg-flash');
-    setTimeout(() => el.classList.remove('mg-flash'), 1600);
-  };
-  return { warns: on ? warns : null, list, on, setOn: (v) => set('calWarn', v), next, rootRef };
+  const [listOpen, setListOpen] = useState(false);
+  const { at, next, pick } = useCalWarnJump(rootRef, model, on ? warns : null);
+  return { warns: on ? warns : null, list, groups, on, setOn: (v) => set('calWarn', v), next, at, pick, listOpen, setListOpen, rootRef };
 }

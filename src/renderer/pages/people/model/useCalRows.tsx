@@ -12,6 +12,7 @@ import { fullName } from '../../../../core/model/person';
 import { RkName } from '../../../entities/person';
 import { useNav } from '../../../shared/model';
 import type { GridCell, GridRow } from '../../../shared/ui';
+import { warnTip } from './calDutyView';
 
 /** The classes of a cell: its kind, the move-reason line and the stripes of an exception. */
 export const calCls = (c: CalCell) =>
@@ -38,7 +39,7 @@ const cellsOf = (r: CalRow, model: CalModel, pick: string, wk: string[]): GridCe
   r.cells.map((c, i) => {
     const picked = !!pick && model.days[i].d === pick;
     const w = wk[i];
-    const tip = calTip(c) + (w ? (calTip(c) ? ' · ' : '') + '⚠ ' + w : '');
+    const tip = warnTip(calTip(c), model.days[i].d, c.text, r.p.last, w);
     return c.text || c.skip || picked
       ? { text: c.text, cls: calCls(c) + (picked ? ' mg-pick' : '') + (w ? ' mg-wr' : ''), tip: tip || undefined }
       : {};
@@ -83,7 +84,7 @@ export function useCalRows(model: CalModel, first?: SwapCell | null, warns?: Cal
         tail: (
           <b
             className={over ? 'mg-over' : undefined}
-            data-tip={over ? 'Υπηρεσίες του μήνα · ⚠ ' + over : 'Υπηρεσίες του μήνα (όπως στον Έλεγχο υπηρεσιών)'}
+            data-tip={over ? 'Υπηρεσίες του μήνα\n⚠ ' + over : 'Υπηρεσίες του μήνα (όπως στον Έλεγχο υπηρεσιών)'}
             data-tip-side="left"
           >
             {r.total}

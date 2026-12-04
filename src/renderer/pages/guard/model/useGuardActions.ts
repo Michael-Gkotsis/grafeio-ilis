@@ -109,7 +109,7 @@ export function useGuardActions(b: GuardBase, s: GuardState) {
     },
     [date, state, skipped],
   );
-  const autofill = autofillDay(run, toast, undoMark, date, b.fr, (ns) => once.ask(state, ns, [date]));
+  const autofill = autofillDay(run, toast, undoMark, date, b.fr, (ns) => once.ask(state, ns, [date]), b);
   return { assign, blocked, swap, next, autofill };
 }
 

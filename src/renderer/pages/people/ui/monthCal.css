@@ -116,6 +116,7 @@
 .cd__st small,
 .cd__days small {
   display: block;
+  font-size: inherit;
   color: var(--warn);
 }
 .cd__held {
@@ -152,4 +153,13 @@
 }
 .cal-ask__why {
   margin-top: 10px;
+}
+/* the side panel «Λίστα» of the ⚠ bar (main #561) */
+.cal-wlist__title {
+  margin: 0;
+  font-size: 17px;
+}
+.cal-wlist__who {
+  margin: 12px 0 0;
+  font-size: 15px;
 }

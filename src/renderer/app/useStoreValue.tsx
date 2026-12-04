@@ -30,6 +30,9 @@ type Merge = (r: Extract<CmdResult, { ok: true }>) => AppState;
  */
 function useCommands(cur: Latest, merge: Merge) {
   const toast = useToast();
+  // The text of the last command: read by the auto-fill toasts, which show its «Χωρίς άλλη επιλογή» lines.
+  const lastRef = useRef('');
+  const lastText = useCallback(() => lastRef.current, []);
   const run = useCallback(
     async (cmd: Command, okText?: string | false) => {
       const release = holdPrefetch(); // a chunk must not be parsed while this command waits for its answer
@@ -44,6 +47,7 @@ function useCommands(cur: Latest, merge: Merge) {
         return null;
       }
       const next = merge(r);
+      lastRef.current = r.text || '';
       if (okText !== false && (okText || r.text)) toast({ text: okText || r.text });
       return next;
     },
@@ -83,7 +87,7 @@ function useCommands(cur: Latest, merge: Merge) {
     const r = await window.api.sync();
     if (r.ok) merge(r);
   }, [merge]);
-  return { run, undo, undoMark, sync };
+  return { run, undo, undoMark, sync, lastText };
 }
 
 /**
@@ -135,9 +139,9 @@ export function useStoreValue(initial: Boot): StoreValue {
       );
     }
   }, [today]);
-  const { run, undo, undoMark, sync } = useCommands(cur, merge);
+  const { run, undo, undoMark, sync, lastText } = useCommands(cur, merge);
   return useMemo<StoreValue>(
-    () => ({ state, audit, boot, today, tomorrow: addDays(today, 1), run, undo, undoMark, refresh, sync }),
-    [state, audit, boot, today, run, undo, undoMark, refresh, sync],
+    () => ({ state, audit, boot, today, tomorrow: addDays(today, 1), run, lastText, undo, undoMark, refresh, sync }),
+    [state, audit, boot, today, run, lastText, undo, undoMark, refresh, sync],
   );
 }

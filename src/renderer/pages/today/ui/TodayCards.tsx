@@ -4,6 +4,7 @@
 // Owner layer: renderer/pages/today. Why: moved from screens/today.ts (Phase 6) to keep the screen under 150 lines.
 // Covering test: test/screens-main.test.ts (HTML snapshot), test/notes.test.ts, test/today-page-view.test.ts.
 import { RkName } from '../../../entities/person';
+import { FillText } from '../../../entities/fill-warn';
 import { ReturnsList } from '../../../widgets/returns-list';
 import { SRC } from '../../../shared/lib/auditSource';
 import type { Nav } from '../../../shared/model';
@@ -261,7 +262,9 @@ export function newsCard({ today, nav, news }: Today) {
               {newsDay(e.day, today)}
               <b>{e.at}</b>
             </span>
-            <div>{e.text}</div>
+            <div>
+              <FillText text={e.text} day={e.day} compact={true} />
+            </div>
             <span className="log__src">{SRC[e.source][0]}</span>
           </li>
         ))}
