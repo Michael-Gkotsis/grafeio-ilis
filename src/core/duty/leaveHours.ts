@@ -10,6 +10,7 @@
 // Covering tests: test/leave-hours.test.ts, test/rules.test.ts, test/strict.test.ts.
 import { addDays, dm, type ISODate } from '../lib/dates';
 import { type DutyPost, postSpan } from './posts';
+import { stayAt } from './stay';
 import { statusesOf, statusesOn, untilTxt } from './statuses';
 import { CAP_ACC, type DutyKind } from '../model/duty';
 import type { UserLists } from '../model/lists';
@@ -53,6 +54,10 @@ export function dutyBlock(
 // a post, or with a post of unknown start, the whole day counts, as before.
 function backBefore(s: Status, date: ISODate, post?: DutyPost | null): boolean {
   if (!s.toTime || s.open || s.to !== date || !hasTimes(s.type) || !post) return false;
+  // «Αλλαγή στις» (Michael 3/12): inside a «Ίδια άτομα» period the change hour counts, not the hours of the post; only on
+  // the 1st day whoever is back by then enters, on the other days he must be there all day
+  const sa = stayAt(post, date);
+  if (sa) return sa.n === 1 && mins(s.toTime) <= sa.at;
   const st = postSpan(post).start;
   return st != null && mins(s.toTime) <= st;
 }
@@ -73,7 +78,11 @@ function leavesBefore(
     (x) => x.from === next && x.fromTime && !x.pending && hasTimes(x.type) && leaveMode(x, lists) !== 'present',
   );
   if (!s) return null;
-  const end = postSpan(post).end ?? (post.kind === 'mg' ? null : 1440 + (post.cyc ?? 14 * 60));
+  // «Αλλαγή στις»: the team hands over at the change hour the day after the last; on the days between, a departure of
+  // the next day is judged on that day (dutyBlock)
+  const sa = stayAt(post, date);
+  if (sa && sa.n < sa.days) return null;
+  const end = sa ? 1440 + sa.at : (postSpan(post).end ?? (post.kind === 'mg' ? null : 1440 + (post.cyc ?? 14 * 60)));
   if (end == null || 1440 + mins(s.fromTime!) >= end) return null;
   return 'Φεύγει ' + statusLbl(s, lists) + ' ' + dm(next) + ' στις ' + s.fromTime;
 }

@@ -126,6 +126,11 @@ export interface StayDef {
   days: number;
   /** The first day of the first period. */
   from: ISODate;
+  /**
+   * «Αλλαγή στις» (Michael 3/12, main #526): HH:MM, the hour the team changes. It counts only in the leave and out
+   * checks (core/duty/stay.ts `stayAt`); missing = the hours of each post.
+   */
+  at?: string;
 }
 // Duty form: ΣΒΕΝ, ΣΠΕΝ or the user's own (Michael, 22/10: «dropdown και λίστα»). His own has duties of its own and is
 // written to Excel with the ΣΒΕΝ or ΣΠΕΝ form (base), under its own name.

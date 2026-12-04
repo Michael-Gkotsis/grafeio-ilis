@@ -25,6 +25,7 @@ import { fillSeats } from '../../cadre/dutyFill';
 import { postBy, postOf, postsOf, postsOn } from '../../duty/posts';
 import { alreadyOn, ruleBlock } from '../../duty/dutyCheck';
 import { stayPos, stayTeam } from '../../duty/stay';
+import { stayFree } from '../../duty/stayFree';
 import { rosterSameDay } from '../../duty/cadreSeat';
 import { secondDuty, twoMode } from '../../duty/twoPerDay';
 import type { CommandOf, Result, Ctx, SeatMap } from '../types';
@@ -129,10 +130,12 @@ function stayToEnd(
   if (!ps) return null;
   const team = stayTeam(s, post, c.date);
   const old = new Set<number>([...(was ? [was] : []), ...(team ? [team] : [])]);
+  // not on the days he is away (leave, out, exception…, Michael 3/12): there what was stays, a stand-in for that day only
+  const fr = stayFree(next, post, c.date, pid);
   let m = 0;
   for (let d = addDays(c.date, 1); d <= ps.end; d = addDays(d, 1)) {
     const h = (next.guards[d] || {})[c.k];
-    if ((h != null && !old.has(h)) || postOf(next, d, pid, c.k)) continue;
+    if ((h != null && !old.has(h)) || postOf(next, d, pid, c.k) || fr.free[fr.days.indexOf(d)] === false) continue;
     next = setGuard(next, d, c.k, pid);
     m++;
   }

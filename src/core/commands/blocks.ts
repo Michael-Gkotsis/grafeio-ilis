@@ -180,7 +180,10 @@ export function setBlockStay(nb: BlockDef, stay: StayDef | null | undefined): vo
   const d = stay.days;
   if (!Number.isInteger(d) || d < 2 || d > 31) throw new Error('Οι μέρες πρέπει να είναι από 2 ως 31');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(stay.from))) throw new Error('Η μέρα έναρξης δεν είναι σωστή');
-  nb.stay = { days: d, from: stay.from };
+  // «Αλλαγή στις» (Michael 3/12, main #526): HH:MM, empty = as before
+  const at = String(stay.at ?? '').trim();
+  if (at && !/^([01]\d|2[0-3]):[0-5]\d$/.test(at)) throw new Error('Η ώρα αλλαγής «' + at + '» δεν διαβάζεται. Γράψε π.χ. 10:00.');
+  nb.stay = { days: d, from: stay.from, ...(at ? { at } : {}) };
 }
 /**
  * The duties an edit takes out from tomorrow on: of the posts `hidden` now (and all posts when the block was switched

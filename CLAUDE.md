@@ -129,7 +129,9 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
 - «Ίδια άτομα για X μέρες» (BlockDef.stay, main #435): the period and the team `core/duty/stay.ts` (`stayPos`, `stayTeam`, `stayLink`:
   no rest rule inside one period); the fill keeps the team (`placeStay` in `core/duty/autofill.ts`); command `assign` with `toEnd`
   («Ως το τέλος της περιόδου»); field `renderer/features/duty-blocks/ui/StayField.tsx`, question `pages/guard/ui/StayAskDialog.tsx`.
-  Never a change to Excel/Word.
+  «Αλλαγή στις» (StayDef.at, main #526) = `stayAt`, ONLY in the leave checks (`core/duty/leaveHours.ts`); free days `core/duty/stayFree.ts`
+  (first in `candidates` on the 1st day, ⚠ in the fill); «Επόμενη ομάδα» = command `stayNext` (`fillDay` with `only`), picker
+  `core/duty/stayPick.ts`, `pages/guard/ui/StayNextBox.tsx` + `StayPickDialog.tsx`. Never a change to Excel/Word.
 - «Διαγραφή…» of a soldier or a cadre member (main #429; commands `deletePerson`, `deleteCadre`): pure in `core/people/personDelete.ts`
   (duties up to today keep the name; the record moves to `state.gone`, kv «gone», so the number is never given again and
   `seatMap` still has the name; NOT «Εκτός δύναμης»); handlers `core/commands/handlers/personDelete.ts`; dialog `renderer/features/person-delete`.

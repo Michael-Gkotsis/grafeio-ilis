@@ -76,6 +76,7 @@ import {
 } from './phases';
 import { handleDelPhase, handleHidePhase, handleDelBlock, handleRestoreBlock, handleSetLyPost } from './blockDelete';
 import { handleBlockVersion } from './blockVersion';
+import { handleStayNext } from './stayNext';
 import {
   handleSetNightTraining,
   handleSetWeekRules,
@@ -187,6 +188,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   assignDays: handleAssignDays,
   autofillRange: handleAutofillRange,
   fillMonth: handleFillMonth,
+  stayNext: handleStayNext,
   autofill: handleAutofill,
   clearDay: handleClearDay,
   setRules: handleSetRules,

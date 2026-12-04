@@ -58,6 +58,8 @@ export interface BlockF {
   stay: boolean;
   stayDays: number;
   stayFrom: string;
+  /** «Αλλαγή στις» (Michael 3/12, main #526): HH:MM, '' = the hours of each post. */
+  stayAt: string;
 }
 
 const real = (h?: string) => (h && h !== 'ημέρα' ? h : '');
@@ -99,6 +101,7 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists, today = 
       stay: false,
       stayDays: 7,
       stayFrom: today,
+      stayAt: '',
     };
   }
   const shape = blockShape(b);
@@ -126,6 +129,7 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists, today = 
     stay: !!b.stay,
     stayDays: b.stay?.days || 7,
     stayFrom: b.stay?.from || today,
+    stayAt: b.stay?.at || '',
   };
 }
 
@@ -158,6 +162,7 @@ export function blockWhy(f: BlockF, codeErrs: string[]): string {
   if (f.when === 'dates' && !f.from && !f.to) return 'Λείπει: Από ή Έως (ή διάλεξε «Πάντα»)';
   if (f.when === 'dates' && f.from && f.to && f.from > f.to) return 'Το «Από» είναι μετά το «Έως»';
   if (f.stay && !f.stayFrom) return 'Λείπει: Από (ίδια άτομα)';
+  if (f.stay && normTime(f.stayAt) == null) return 'Η ώρα «Αλλαγή στις» δεν διαβάζεται';
   return codeErrs[0] || (f.mode === 'shift' ? shiftWhy(f.sh) : '');
 }
 
@@ -199,6 +204,12 @@ const cadreCmd = (f: BlockF) =>
     ? { who: 'cadre' as const, cadreGroup: f.cadreGroup, ...(f.cadreAs ? { cadreAs: f.cadreAs } : {}) }
     : { who: 'soldiers' as const };
 
+/** «Ίδια άτομα» of an edit: the days (2–31), the first day and, when typed, «Αλλαγή στις». */
+const stayCmd = (f: BlockF) => {
+  const at = normTime(f.stayAt);
+  return { days: Math.max(2, clampCount(f.stayDays, 31)), from: f.stayFrom, ...(at ? { at } : {}) };
+};
+
 /** The command a save runs: «editBlock» for an existing block, «addBlock» for a new one. */
 export function blockCommand(b: BlockDef | undefined, phase: Phase, f: BlockF, rotating: boolean): Command {
   if (!b) {
@@ -238,7 +249,7 @@ export function blockCommand(b: BlockDef | undefined, phase: Phase, f: BlockF, r
     ...cadreCmd(f),
     from: f.when === 'dates' && f.from ? f.from : null,
     to: f.when === 'dates' && f.to ? f.to : null,
-    stay: f.stay && f.stayFrom ? { days: Math.max(2, clampCount(f.stayDays, 31)), from: f.stayFrom } : null,
+    stay: f.stay && f.stayFrom ? stayCmd(f) : null,
   };
 }
 
