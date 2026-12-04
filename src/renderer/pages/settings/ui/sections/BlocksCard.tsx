@@ -113,8 +113,8 @@ function blockRow(m: BlocksModel, b: BlockDef, n: number) {
           />
           {' Ενεργή'}
         </label>
-        <Button size="sm" variant="outline" aria-label={'Επεξεργασία: ' + b.name} onClick={() => setEd(b.id)}>
-          Επεξεργασία
+        <Button size="sm" variant="outline" aria-label={'Άλλαξε: ' + b.name} onClick={() => setEd(b.id)}>
+          Άλλαξε
         </Button>
         {rowMenu(m, b)}
       </span>
@@ -186,7 +186,7 @@ export function BlocksCard() {
       {bad.length > 0 && (
         <Alert tone="warn">
           <span>
-            <b>Κωδικοί που θέλουν διόρθωση</b> (Επεξεργασία στην υπηρεσία τους): {bad.join(' · ')}
+            <b>Κωδικοί που θέλουν διόρθωση</b> (Άλλαξε στην υπηρεσία τους): {bad.join(' · ')}
           </span>
         </Alert>
       )}

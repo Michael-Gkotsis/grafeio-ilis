@@ -78,6 +78,21 @@ describe('settings search index', () => {
     expect(tabOf('προτυπα εφαρμογης')).toBe('templates');
   });
 
+  it('UX step 0 (4/12): the old names still find the settings, and the new names find them too', () => {
+    // old names
+    expect(tabOf('εισαγωγη δυναμολογιου')).toBe('import');
+    expect(tabOf('templates')).toBe('templates');
+    expect(tabOf('πυκνοτητα')).toBe('look');
+    expect(tabOf('προεπισκοπηση excel')).toBe('look');
+    expect(searchSettings('σειρα δικαιοσυνης').some((e) => e.where === ROUTES.order)).toBe(true);
+    // new names
+    expect(tabOf('φερε δυναμολογιο')).toBe('import');
+    expect(tabOf('το excel της μοναδας')).toBe('templates');
+    expect(tabOf('μεγεθος οθονης')).toBe('look');
+    expect(tabOf('το χαρτι στην οθονη')).toBe('look');
+    expect(searchSettings('πως διαλεγει η εφαρμογη').some((e) => e.where === ROUTES.order)).toBe(true);
+  });
+
   it('finds the duty rules by «κανονες» without accents', () => {
     const hits = searchSettings('κανονες');
     expect(hits.length).toBeGreaterThan(0);
@@ -109,7 +124,7 @@ describe('settings search index', () => {
 
   it('names the path of a result', () => {
     expect(pathOf({ tab: 'sigs' })).toBe('Χαρτιά: υπογραφές και θέσεις › Υπογραφές');
-    expect(pathOf({ tab: 'duty', dsub: 'si' })).toBe('Υπηρεσίες › Υπηρεσίες και αργίες › Σ.Ι.');
+    expect(pathOf({ tab: 'duty', dsub: 'si' })).toBe('Υπηρεσίες › Υπηρεσίες και αργίες › Ποιος μπαίνει πού: Σ.Ι.');
     expect(pathOf(ROUTES.rules)).toBe('Οθόνη Υπηρεσίες › Κανόνες');
   });
 

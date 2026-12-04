@@ -93,11 +93,11 @@ function platoonRow(m: RoomsModel, u: Platoon, i: number) {
       <Button
         size="sm"
         variant="ghost"
-        aria-label={'Αφαίρεση: ' + u.name}
-        data-tip="Αφαίρεση ουλαμού (οι θάλαμοί του μένουν χωρίς ουλαμό)"
+        aria-label={'Σβήσε: ' + u.name}
+        data-tip="Σβήσε ουλαμό (οι θάλαμοί του μένουν χωρίς ουλαμό)"
         onClick={() => m.delPl(i)}
       >
-        ✕
+        Σβήσε
       </Button>
     </div>
   );

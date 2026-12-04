@@ -1,4 +1,4 @@
-// The «Υπογραφές…» button of a form, with its two dialogs.
+// The «Υπογραφές στο χαρτί…» button of a form, with its two dialogs.
 // Purpose: `SigsMenu` opens the signatures dialog (this time only, or for good) and, from it, «Θέσεις στο χαρτί…».
 // Does NOT: make the file: it calls `go(print, sigs, headId)` and the caller exports.
 // Owner layer: renderer/widgets/export. Why: moved verbatim from renderer/common.ts (Phase 5.3b); it composes the
@@ -79,7 +79,7 @@ export function SigsMenu({ form, date, label, go, print = true, variant = 'ghost
           '. Βάλε, βγάλε ή άλλαξε σειρά, για αυτή τη φορά ή για πάντα, ή σύρε κεφαλίδα και υπογραφές αλλού πάνω στο χαρτί.'
         }
       >
-        Υπογραφές…
+        Υπογραφές στο χαρτί…
       </Button>
       {open && (
         <SigsDialog

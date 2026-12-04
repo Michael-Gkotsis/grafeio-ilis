@@ -40,7 +40,7 @@ function bar(H: DutyHand) {
         type="search"
         className="ui-input hand-dlg__search"
         aria-label="Αναζήτηση ονόματος"
-        placeholder="Όνομα (χωρίς τόνους) · Ctrl+F"
+        placeholder="Γράψε επώνυμο…"
         value={H.q}
         onChange={(e) => H.setQ(e.target.value)}
       />

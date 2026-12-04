@@ -1,4 +1,4 @@
-// A button with a small menu under it (Ενέργειες ▾, Εκτύπωση ▾, the filters of the register).
+// A button with a small menu under it (Περισσότερα ▾, Εκτύπωση ▾, the filters of the register).
 // Purpose: `MenuBtn` shows a button; a press opens a `Pop` with a list of items, or with the children it is given.
 // Does NOT: know what the items do (each item has its own `fn`).
 // Owner layer: renderer/widgets/registry-kit. Why: ported from main (screens/assets.ts MenuBtn, #382, Michael 24/11): one main

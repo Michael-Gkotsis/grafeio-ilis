@@ -38,7 +38,7 @@ function hdHead(m: HdModel) {
           onClick={() => go(false)}
           data-tip="Βγαίνει .docx και ανοίγει στο Word. Κρατιέται όπως βγήκε"
         >
-          {busy ? 'Δημιουργία…' : 'Βγάλε Word'}
+          {busy ? 'Δημιουργία…' : 'Αποθήκευση σε Word'}
         </Button>
         <Button
           variant="outline"
@@ -49,10 +49,10 @@ function hdHead(m: HdModel) {
           Εκτύπωση
         </Button>
         <Button variant="outline" onClick={() => setSigs(true)} data-tip={'Υπογραφή: ' + sigsText(sigList)}>
-          Υπογραφή…
+          Υπογραφές στο χαρτί…
         </Button>
         <Button variant="outline" onClick={() => setPrev(true)}>
-          Προεπισκόπηση
+          Δες το χαρτί
         </Button>
       </PageHeader>
       <div className="toolbar">
@@ -232,7 +232,7 @@ function templateCard(m: HdModel) {
   );
 }
 
-/** «Υπογραφή…»: saves the signatures for the next times when asked, then comes out. */
+/** «Υπογραφές στο χαρτί…»: saves the signatures for the next times when asked, then comes out. */
 function sigsDialog(m: HdModel) {
   const { state, run, sigList, setSigs, go, hp } = m;
   return (
@@ -282,7 +282,7 @@ export function HdTab() {
         )}
       </div>
       {prev && (
-        <Dialog size="lg" title="Προεπισκόπηση" onClose={() => setPrev(false)}>
+        <Dialog size="lg" title="Το χαρτί" onClose={() => setPrev(false)}>
           <Preview html={pageHtml(12)} />
         </Dialog>
       )}

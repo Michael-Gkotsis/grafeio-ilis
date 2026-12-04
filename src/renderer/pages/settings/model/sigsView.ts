@@ -5,7 +5,7 @@
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/settings.ts (Phase 6, S4) so the rules are
 //   testable without a render.
 // @decision Michael 20/10: any number of signatures per form, left to right; they also change at the moment the form is
-//   made («Υπογραφές…» next to «Βγάλε το Excel»). @decision Michael 22/10: on all forms and the app's own Excel files.
+//   made («Υπογραφές στο χαρτί…» next to «Αποθήκευση σε Excel»). @decision Michael 22/10: on all forms and the app's own Excel files.
 // @decision Michael 31/10: Εξοδούχοι «Όλη η δύναμη», page 2 (ΔΥΝΑΜΗ) has the same signatures as page 1, none, or its
 //   own.
 // Covering test: test/settings-sigs-view.test.ts.
@@ -47,8 +47,8 @@ export const sigsNoteTail = (form: SigForm): string =>
       'εκτός αν το έντυπο έχει δικές του.'
     : MADE_FORMS.includes(form)
       ? ' Αρχικά καμία. Μπαίνουν μία γραμμή κάτω από κάθε φύλλο, μοιρασμένες στο πλάτος του. Για μία φορά μόνο: ' +
-        '«Υπογραφές…» δίπλα στο «Βγάλε το Excel».'
-      : ' Για μία φορά μόνο: «Υπογραφές…» δίπλα στο «Βγάλε το Excel».';
+        '«Υπογραφές στο χαρτί…» δίπλα στο «Αποθήκευση σε Excel».'
+      : ' Για μία φορά μόνο: «Υπογραφές στο χαρτί…» δίπλα στο «Αποθήκευση σε Excel».';
 
 /** The sentence about page 2, by mode. */
 export const page2Sentence = (mode: OutsSig2): string =>

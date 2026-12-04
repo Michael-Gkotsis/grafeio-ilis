@@ -93,7 +93,7 @@ function PlanBar({ d, w }: { d: ReturnType<typeof usePlanData>; w: ReturnType<ty
         onClick={() => w.exportXl(false)}
         data-tip="Νέο Excel: το πρόγραμμα αυτού του μήνα (όπως το βλέπεις)"
       >
-        {w.xl === 'xl' ? 'Δημιουργία…' : 'Βγάλε Excel'}
+        {w.xl === 'xl' ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
       </Button>
       <Button
         variant="outline"

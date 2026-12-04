@@ -44,11 +44,11 @@ export interface OutOpt {
 export const OUT_OPTS: OutOpt[] = [
   { value: '', label: 'Μένει' },
   { value: 'OUT', label: 'Έξοδος' },
-  { value: 'DN', label: 'ΔΝ' },
+  { value: 'DN', label: 'Διανυκτέρευση' },
 ];
 
 /** Saturday adds «ΔΝ ΣΚ» = ΔΝ today and ΔΝ on Sunday (Michael, 18/10, 24/10). */
-export const OUT_OPTS_SAT: OutOpt[] = [...OUT_OPTS, { value: 'DNSK', label: 'ΔΝ ΣΚ' }];
+export const OUT_OPTS_SAT: OutOpt[] = [...OUT_OPTS, { value: 'DNSK', label: 'Διανυκτέρευση ΣΚ' }];
 
 /** The same empty notes object every time, so a day without notes does not look like a change. */
 export const NO_NOTES: Record<number, string> = {};

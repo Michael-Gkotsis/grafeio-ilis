@@ -64,7 +64,7 @@ export function CalMenu({ pick, empty, edits, duty, mv, oi, go }: CalMenuProps) 
           <button type="button" role="menuitem" className="mg-menu__it" key={st.id} onClick={() => go('edit', st)}>
             <i className="mg-sw mg-abs" />
             <span>
-              Διόρθωση: {statusLbl(st, state.settings.lists)} {dm(st.from)}
+              Άλλαξε: {statusLbl(st, state.settings.lists)} {dm(st.from)}
               {st.to !== st.from && !st.open ? '–' + dm(st.to) : ''}
             </span>
           </button>
@@ -83,7 +83,7 @@ export function CalMenu({ pick, empty, edits, duty, mv, oi, go }: CalMenuProps) 
         {item('leave', 'Άδεια…', 'mg-abs')}
         {item('med', 'Ιατρικό…', 'mg-abs')}
         {item('OUT', oi.allOut ? 'Έξοδος ✓' : 'Έξοδος', 'mg-out', null)}
-        {item('DN', 'ΔΝ', 'mg-out')}
+        {item('DN', 'Διανυκτέρευση', 'mg-out')}
         {oi.stay &&
           item(
             'STAY',

@@ -1,4 +1,4 @@
-// The tab «Σειρά δικαιοσύνης» of the rules dialog: the steps the autofill and «Επόμενος» take, read only.
+// The tab «Πώς διαλέγει η εφαρμογή» of the rules dialog: the steps the autofill and «Επόμενος» take, read only.
 // Purpose: `orderTab`, a plain function called as `{orderTab(d, onTab)}`.
 // Does NOT: change anything (the steps come from model/rulesView.ts `fairSteps`).
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); same markup and text nodes.

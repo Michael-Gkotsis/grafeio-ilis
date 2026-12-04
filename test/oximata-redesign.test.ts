@@ -51,10 +51,10 @@ function sample(): AppState {
 }
 
 describe('οθόνη Οχήματα στο σχέδιο του Οπλισμού', () => {
-  it('γραμμή τίτλου, ένα κύριο κουμπί, Ενέργειες, Εκτύπωση, λωρίδα μετρήσεων και γραμμές', () => {
+  it('γραμμή τίτλου, ένα κύριο κουμπί, Περισσότερα, Εκτύπωση, λωρίδα μετρήσεων και γραμμές', () => {
     const h = page(sample());
     expect(h).toContain('<h1>Οχήματα</h1>'); expect(h).toContain('aria-label="Βοήθεια"');
-    expect(h).toContain('+ Νέο όχημα'); expect(h).toContain('Ενέργειες'); expect(h).toContain('Εκτύπωση');
+    expect(h).toContain('+ Νέο όχημα'); expect(h).toContain('Περισσότερα'); expect(h).toContain('Εκτύπωση');
     for (const l of ['Σύνολο', 'Διαθέσιμα', 'Σε ακινησία', 'Προς επισκευή', 'Συντήρηση σε ≤30 μέρες']) expect(h).toContain('>' + l + '<');
     for (const p of ['ΕΣ 12345', 'ΕΣ 22871', 'ΕΣ 30411', 'ΕΣ 40102', 'ΕΣ 12399']) expect(h).toContain(p);
     expect(h).toContain('Τροχοφόρα'); expect(h).toContain('Ερπυστριοφόρα'); expect(h).toContain('5 οχήματα');
@@ -78,7 +78,7 @@ describe('οθόνη Οχήματα στο σχέδιο του Οπλισμού'
     const s = sample(); const h = page(s, rowOf(s, 'ΕΣ 12345').key);
     expect(h).toContain('data-asset-card'); expect(h).toContain('ΜΑΝ 6t · ΕΣ 12345'); expect(h).toContain('↑/↓ ');
     for (const l of ['Στοιχεία', 'Καύσιμα / Χιλιόμετρα (0)', 'Ιστορικό (']) expect(h).toContain(l);
-    for (const b of ['+ Γέμισμα…', '+ Χιλιόμετρα…', 'Έγινε συντήρηση…', 'Αλλαγή…', 'Ενέργειες']) expect(h).toContain(b);
+    for (const b of ['+ Γέμισμα…', '+ Χιλιόμετρα…', 'Έγινε συντήρηση…', 'Άλλαξε', 'Περισσότερα']) expect(h).toContain(b);
     expect(h).toContain('48.210'); expect(h).toContain('04/12/2026');
     expect(page(s, rowOf(s, 'ΕΣ 30411').key)).toContain('+ Ώρες…');   // ερπυστριοφόρο: ώρες κινητήρα
   });

@@ -37,7 +37,7 @@ function excelTab(G: Guard) {
       <div className="toolbar" style={{ marginTop: '10px' }}>
         {hpF.node}
         <Button disabled={!!xb} onClick={exportX}>
-          {xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}
+          {xb === 'froura' ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
         </Button>
         <PrintButton kind="froura" date={date} label="η κατάσταση υπηρεσιών" variant="outline" take={hpF.take} />
         <SigsButton kind="froura" date={date} label="η κατάσταση υπηρεσιών" headId={hpF.headId} take={hpF.take} />

@@ -32,7 +32,7 @@ export function EditBlockDialog({ phase, b, onClose }: EditBlockDialogProps) {
   };
   return (
     <Dialog
-      title={'Επεξεργασία: ' + b.name}
+      title={'Άλλαξε: ' + b.name}
       description={
         b.kind === 'ly'
           ? 'Ο Λ/Υ και ο Δ/Υ αλλάζουν μόνο κωδικό.'

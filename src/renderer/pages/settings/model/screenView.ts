@@ -27,7 +27,7 @@ export const SET_GROUPS: SetGroup[] = [
   { key: 'lists', label: 'Λίστες και κωδικοί', sections: ['lists', 'assets'] },
   { key: 'files', label: 'Αρχεία Excel', sections: ['import', 'files', 'names', 'templates', 'excel'] },
   { key: 'paper', label: 'Χαρτιά: υπογραφές και θέσεις', sections: ['sigs'] },
-  { key: 'pc', label: 'Αυτό το PC', sections: ['look', 'clock', 'backup', 'update'] },
+  { key: 'pc', label: 'Αυτός ο υπολογιστής', sections: ['look', 'clock', 'backup', 'update'] },
 ];
 
 /** The overview page: the section shown when no `tab` is given. It belongs to no group and is not in `SET_SECTIONS`. */
@@ -45,7 +45,7 @@ const SECTION_LABELS: Record<string, string> = {
   hkrows: 'Γραμμές και ονόματα ΗΚΑΙ',
   lists: 'Λίστες',
   assets: 'Μητρώο οπλισμού',
-  import: 'Εισαγωγή Δυναμολογίου',
+  import: 'Φέρε Δυναμολόγιο από Excel',
   files: 'Αρχεία Excel',
   names: 'Ονόματα αρχείων',
   templates: 'Πρότυπα εφαρμογής',
@@ -66,8 +66,8 @@ export const SET_SECTIONS: [string, string][] = SET_GROUPS.flatMap((group) =>
 /** The four parts of «Υπηρεσίες και αργίες»: [route key, label]. The two «μπαίνει ή όχι» tables sit side by side. */
 export const DUTY_SUBS: [string, string][] = [
   ['blocks', 'Υπηρεσίες'],
-  ['si', 'Σ.Ι.'],
-  ['stat', 'Καταστάσεις'],
+  ['si', 'Ποιος μπαίνει πού: Σ.Ι.'],
+  ['stat', 'Ποιος μπαίνει πού: ιατρικά και ποινές'],
   ['hol', 'Αργίες'],
 ];
 
@@ -88,7 +88,8 @@ const GROUP_SUMMARIES: Record<string, string> = {
   duty: 'Έντυπα υπηρεσιών (ΣΒΕΝ/ΣΠΕΝ), θέσεις και ώρες, κανόνες και σειρά, μόνιμοι Λ/Υ-Δ/Υ, Σ.Ι., αργίες',
   outs: 'Ώρες εξόδου ανά μέρα, θάλαμοι ΣΚ, ώρα ΗΚΑΙ, ενότητες και γραμμές ΗΚΑΙ, μορφή Εξοδούχων',
   lists: 'Βαθμοί, Ο/Σ, είδη άδειας και ιατρικών (κείμενο στην ΗΚΑΙ, μόνο σημείωση), κωδικοί ημερολογίου',
-  files: 'Εισαγωγή Δυναμολογίου, ποια Excel κρατά ενημερωμένα, φάκελοι, ονόματα αρχείων, templates, γράμματα Excel',
+  files:
+    'Φέρε Δυναμολόγιο από Excel, ποια Excel κρατά ενημερωμένα, φάκελοι, ονόματα αρχείων, Το Excel της μονάδας, γράμματα Excel',
   paper: 'Ποιος υπογράφει κάθε χαρτί, πού μπαίνουν στη σελίδα, πρότυπο Word Ημερήσιας Διαταγής',
   pc: 'Εμφάνιση, μέγεθος, μενού, ώρα και ζώνη ώρας, αντίγραφα ασφαλείας, ενημερώσεις, διάγνωση',
 };

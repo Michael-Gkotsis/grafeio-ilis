@@ -99,7 +99,7 @@ export function NotesScreen() {
               type="search"
               className="ui-input"
               aria-label="Αναζήτηση στις σημειώσεις"
-              placeholder="Αναζήτηση στο κείμενο και στο όνομα (χωρίς τόνους) · Ctrl+F"
+              placeholder="Αναζήτηση στο κείμενο και στο όνομα (χωρίς τόνους)"
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />

@@ -42,14 +42,14 @@ const unitTxt = (st: Settings, p: Person) =>
       (p.inOn ? ' · ήρθε ' + dmy(p.inOn) + (p.came ? ' από ' + p.came : '') : '')
     : '';
 
-/** The buttons under the title: «Δήλωσε κατάσταση», «Διόρθωση στοιχείων», «Κίνηση…» (unit mode), «Διαγραφή…». */
+/** The buttons under the title: «Δήλωσε κατάσταση», «Άλλαξε», «Κίνηση…» (unit mode), «Διαγραφή…». */
 function actionRow(m: PersonSheetModel, pid: number) {
   const { state, nav, setEdit, setMv } = m;
   return (
     <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
       <Button onClick={() => nav.declare({ pids: [pid] })}>Δήλωσε κατάσταση</Button>
       <Button variant="outline" onClick={() => setEdit(true)}>
-        Διόρθωση στοιχείων
+        Άλλαξε
       </Button>
       {isUnit(state.settings) && (
         <Button variant="outline" onClick={() => setMv(true)}>

@@ -65,7 +65,7 @@ export function HkaiNumbersCard({ s }: HkaiNumbersCardProps) {
                   aria-controls={'hkai-names-' + k}
                   onClick={() => toggle(k)}
                 >
-                  {shown ? 'ονόματα ‹' : 'ονόματα ›'}
+                  {shown ? 'Κρύψε ονόματα' : 'Δες ονόματα'}
                 </button>
               )}
               {shown && <HkaiNames s={s} k={k} />}

@@ -42,6 +42,15 @@ export interface PaletteContext {
 
 const act = (t: string, k: string, fn: () => void): PaletteAction => ({ t, k, fn });
 
+/** The words of «Κανόνες υπηρεσιών»; «ΠΩΣ ΔΙΑΛΕΓΕΙ Η ΕΦΑΡΜΟΓΗ» is the new name of the tab «Σειρά δικαιοσύνης» (UX step 0, 4/12). */
+const RULES_WORDS = 'ΚΑΝΟΝΕΣ ΥΠΗΡΕΣΙΩΝ ΑΝΑΠΑΥΣΗ ΟΡΙΑ ΣΕΙΡΑ ΔΙΚΑΙΟΣΥΝΗΣ ΠΩΣ ΔΙΑΛΕΓΕΙ Η ΕΦΑΡΜΟΓΗ ΑΥΣΤΗΡΑ ΑΟΠΛΟΙ';
+
+/** Old names of renamed guide topics (UX step 0, 4/12): a search for the old words still finds the topic. */
+const GUIDE_OLD_NAMES: Record<string, string> = {
+  tplmap: 'ΑΝΤΙΣΤΟΙΧΙΣΗ ΠΡΟΤΥΠΟΥ ΑΛΛΗΣ ΜΟΝΑΔΑΣ',
+  'set-files': 'ΕΙΣΑΓΩΓΗ ΔΥΝΑΜΟΛΟΓΙΟΥ',
+};
+
 /** The route param that holds the tab of each screen with tabs that can hide (shared/lib/shown.ts). */
 const TAB_PARAM: Partial<Record<ScreenId, string>> = {
   people: 'ptab',
@@ -92,7 +101,9 @@ function workActions({ nav, today, tomorrow }: PaletteContext): PaletteAction[] 
     to('Ημερήσια Διαταγή', 'ΗΜΕΡΗΣΙΑ ΔΙΑΤΑΓΗ ΗΔ WORD ΑΥΔΜ ΙΛΧΟΣ ' + HK(), 'hd'),
     act('Δώσε άδεια', 'ΑΔΕΙΑ', () => nav.declare({ cat: 'abs' })),
     to('Δύναμη σήμερα', 'ΔΥΝΑΜΗ ΚΑΤΑΣΤΑΣΗ', 'strength', { strengthDate: today }),
-    to('Εισαγωγή Δυναμολογίου', 'ΕΙΣΑΓΩΓΗ ΔΥΝΑΜΟΛΟΓΙΟ ΕΣΣΟ EXCEL', 'templates', { tab: 'import' }),
+    to('Φέρε Δυναμολόγιο από Excel…', 'ΕΙΣΑΓΩΓΗ ΕΙΣΑΓΩΓΗ ΔΥΝΑΜΟΛΟΓΙΟΥ ΔΥΝΑΜΟΛΟΓΙΟ ΕΣΣΟ EXCEL ΦΕΡΕ', 'templates', {
+      tab: 'import',
+    }),
     to('Αρχεία Excel (από πού διαβάζει, πού γράφει)', 'ΑΡΧΕΙΑ EXCEL ΦΥΛΛΟ ΣΤΗΛΕΣ ΑΝΤΙΣΤΟΙΧΙΣΗ ΠΗΓΕΣ', 'templates', {
       tab: 'files',
     }),
@@ -114,7 +125,7 @@ function outputActions({ nav, state, usb }: PaletteContext): PaletteAction[] {
   return [
     to(
       'Έντυπα (δικά σου Excel)',
-      'ΕΝΤΥΠΑ ΕΝΤΥΠΟ ΠΡΟΤΥΠΑ ΠΡΟΤΥΠΟ ΚΑΤΑΣΤΑΣΗ ΟΝΟΜΑΣΤΙΚΗ ΠΑΡΟΥΣΙΟΛΟΓΙΟ ΤΥΧΑΙΑ ΑΓΓΑΡΕΙΑ EXCEL',
+      'ΕΝΤΥΠΑ ΕΝΤΥΠΟ ΠΡΟΤΥΠΑ ΤΑ EXCEL ΠΟΥ ΕΦΕΡΑ ΠΡΟΤΥΠΟ ΚΑΤΑΣΤΑΣΗ ΟΝΟΜΑΣΤΙΚΗ ΠΑΡΟΥΣΙΟΛΟΓΙΟ ΤΥΧΑΙΑ ΑΓΓΑΡΕΙΑ EXCEL',
       'reports',
     ),
     ...(state.settings.reports || []).map((r) =>
@@ -171,7 +182,7 @@ function screenActions({ nav, tomorrow }: PaletteContext): PaletteAction[] {
       gopen: 'skips',
     }),
     to('Υπηρεσίες › Ποιος κάνει τι', 'ΠΟΙΟΣ ΚΑΝΕΙ ΤΙ ΠΙΝΑΚΑΣ ΥΠΗΡΕΣΙΕΣ ΑΝΑ ΑΤΟΜΟ', 'guard', { gopen: 'who' }),
-    to('Κανόνες υπηρεσιών', 'ΚΑΝΟΝΕΣ ΥΠΗΡΕΣΙΩΝ ΑΝΑΠΑΥΣΗ ΟΡΙΑ ΣΕΙΡΑ ΔΙΚΑΙΟΣΥΝΗΣ ΑΥΣΤΗΡΑ ΑΟΠΛΟΙ', 'guard', {
+    to('Κανόνες υπηρεσιών', RULES_WORDS, 'guard', {
       gopen: 'rules',
     }),
     to('Εξοδούχοι αύριο', 'ΕΞΟΔΟΥΧΟΙ ΑΥΡΙΟ ΕΞΟΔΟΣ', 'outs', { outDate: tomorrow }),
@@ -206,20 +217,37 @@ function settingsActions({ nav }: PaletteContext): PaletteAction[] {
     to('Ρυθμίσεις › Μονάδα και έντυπα', 'ΜΟΝΑΔΑ ΚΕΦΑΛΙΔΑ ΙΛΗ ΛΟΧΟΣ ΔΙΟΙΚΗΤΗΣ ΣΕΙΡΕΣ ' + HK(), 'templates', {
       tab: 'unit',
     }),
-    to('Ρυθμίσεις › Υπογραφές', 'ΥΠΟΓΡΑΦΕΣ ΥΠΟΓΡΑΦΗ ΘΕΩΡΗΘΗΚΕ ΔΙΟΙΚΗΤΗΣ', 'templates', { tab: 'sigs' }),
+    to('Ρυθμίσεις › Υπογραφές', 'ΥΠΟΓΡΑΦΕΣ ΥΠΟΓΡΑΦΗ ΥΠΟΓΡΑΦΕΣ ΣΤΟ ΧΑΡΤΙ ΘΕΩΡΗΘΗΚΕ ΔΙΟΙΚΗΤΗΣ', 'templates', {
+      tab: 'sigs',
+    }),
     to('Ρυθμίσεις › Υπηρεσίες', 'ΘΕΣΕΙΣ ΥΠΗΡΕΣΙΩΝ ΒΑΡΔΙΕΣ ΩΡΕΣ ΕΝΕΡΓΗ ΝΕΑ ΥΠΗΡΕΣΙΑ', 'templates', {
       tab: 'duty',
       dsub: 'blocks',
     }),
-    to('Ρυθμίσεις › Σ.Ι.', 'ΣΙ Σ.Ι. ΣΥΝΤΗΡΗΣΗ ΙΚΑΝΟΤΗΤΑ Ι1 Ι2 Ι3 Ι4', 'templates', { tab: 'duty', dsub: 'si' }),
-    to('Ρυθμίσεις › Καταστάσεις και υπηρεσίες', 'ΚΑΤΑΣΤΑΣΕΙΣ ΙΑΤΡΙΚΑ ΠΟΙΝΕΣ ΠΟΙΟΣ ΚΑΝΕΙ ΤΙ ΕΞΑΙΡΕΣΕΙΣ', 'templates', {
-      tab: 'duty',
-      dsub: 'stat',
-    }),
+    to(
+      'Ρυθμίσεις › Ποιος μπαίνει πού: Σ.Ι.',
+      'ΣΙ Σ.Ι. ΠΟΙΟΣ ΜΠΑΙΝΕΙ ΠΟΥ ΣΥΝΤΗΡΗΣΗ ΙΚΑΝΟΤΗΤΑ Ι1 Ι2 Ι3 Ι4',
+      'templates',
+      { tab: 'duty', dsub: 'si' },
+    ),
+    to(
+      'Ρυθμίσεις › Ποιος μπαίνει πού: ιατρικά και ποινές',
+      'ΚΑΤΑΣΤΑΣΕΙΣ ΚΑΙ ΥΠΗΡΕΣΙΕΣ ΠΟΙΟΣ ΜΠΑΙΝΕΙ ΠΟΥ ΙΑΤΡΙΚΑ ΠΟΙΝΕΣ ΠΟΙΟΣ ΚΑΝΕΙ ΤΙ ΕΞΑΙΡΕΣΕΙΣ',
+      'templates',
+      {
+        tab: 'duty',
+        dsub: 'stat',
+      },
+    ),
     to('Ρυθμίσεις › Αργίες', 'ΑΡΓΙΕΣ ΑΡΓΙΑ ΓΙΟΡΤΕΣ ΠΑΣΧΑ', 'templates', { tab: 'duty', dsub: 'hol' }),
-    to('Ρυθμίσεις › Πρότυπα εφαρμογής', 'ΠΡΟΤΥΠΑ ΕΦΑΡΜΟΓΗΣ TEMPLATES ΦΑΚΕΛΟΣ ' + HK() + ' ΦΡΟΥΡΑ', 'templates', {
-      tab: 'templates',
-    }),
+    to(
+      'Ρυθμίσεις › Πρότυπα εφαρμογής',
+      'ΠΡΟΤΥΠΑ ΕΦΑΡΜΟΓΗΣ TEMPLATES ΤΟ EXCEL ΤΗΣ ΜΟΝΑΔΑΣ ΦΑΚΕΛΟΣ ' + HK() + ' ΦΡΟΥΡΑ',
+      'templates',
+      {
+        tab: 'templates',
+      },
+    ),
     to('Ρυθμίσεις › Γράμματα Excel', 'ΓΡΑΜΜΑΤΑ EXCEL ΓΡΑΜΜΑΤΟΣΕΙΡΑ ΜΕΓΕΘΟΣ ARIAL ΕΝΤΟΝΑ', 'templates', {
       tab: 'excel',
     }),
@@ -227,7 +255,9 @@ function settingsActions({ nav }: PaletteContext): PaletteAction[] {
     to('Υπόμνημα κωδικών', 'ΥΠΟΜΝΗΜΑ ΚΩΔΙΚΟΙ ΣΥΝΤΟΜΟΓΡΑΦΙΕΣ ΤΙ ΣΗΜΑΙΝΕΙ', 'guide', { topic: 'legend' }),
     ...GUIDE_TITLES.map(([id, t]) => {
       const h = t.replace(/ΗΚΑΙ/g, HK());
-      return act('Οδηγός: ' + h, 'ΟΔΗΓΟΣ ' + norm(h), () => nav.go('guide', { topic: id }));
+      return act('Οδηγός: ' + h, 'ΟΔΗΓΟΣ ' + norm(h) + (GUIDE_OLD_NAMES[id] ? ' ' + GUIDE_OLD_NAMES[id] : ''), () =>
+        nav.go('guide', { topic: id }),
+      );
     }),
   ];
 }
@@ -259,8 +289,8 @@ function moreActions({ nav }: PaletteContext): PaletteAction[] {
       tab: 'unit',
     }),
     to(
-      'Αρχεία Excel › Αντιστοίχιση προτύπου',
-      'ΑΝΤΙΣΤΟΙΧΙΣΗ ΠΡΟΤΥΠΟΥ ΑΛΛΗΣ ΜΟΝΑΔΑΣ ΣΤΗΛΕΣ ΕΝΤΥΠΟ ' + HK() + ' ΠΡΟΣΑΡΜΟΓΗ',
+      'Αρχεία Excel › Πού γράφει η εφαρμογή σε αυτό το Excel',
+      'ΑΝΤΙΣΤΟΙΧΙΣΗ ΠΟΥ ΓΡΑΦΕΙ ΠΡΟΤΥΠΟΥ ΑΛΛΗΣ ΜΟΝΑΔΑΣ ΣΤΗΛΕΣ ΕΝΤΥΠΟ ' + HK() + ' ΠΡΟΣΑΡΜΟΓΗ',
       'templates',
       { tab: 'files' },
     ),

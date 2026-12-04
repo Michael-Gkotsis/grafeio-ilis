@@ -1,6 +1,6 @@
 // «Χωρίς άλλη επιλογή»: splits the one-paragraph text of an auto-fill into a head and lines, and a line into seat / person / reason.
 // Purpose: `splitFill`, `warnParts`, `dayLabel`, `labelMap`, `warnLine` and `fillToast`: pure functions for the toast
-//   of the Θέσεις, the result of «Συμπλήρωση μήνα…», the Ιστορικό and the list of the «Ημερολόγιο μήνα» (main #561).
+//   of the Θέσεις, the result of «Συμπλήρωσε τον μήνα…», the Ιστορικό and the list of the «Ημερολόγιο μήνα» (main #561).
 // Does NOT: change the text that core writes (tests read it) or draw anything (ui/WarnList.tsx). What a line does not
 //   match stays whole as its reason.
 // Owner layer: renderer/entities/fill-warn. Why: display only, so it lives in the renderer; three pages and the

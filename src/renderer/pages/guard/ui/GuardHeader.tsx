@@ -77,7 +77,7 @@ export function guardHeader(G: Guard) {
         </Button>
         {strictSwitch(G)}
         <Button disabled={!!afWhy} why={afWhy} onClick={autofill} data-tip={AUTOFILL_TIP} data-tip-side="left">
-          Αυτόματη συμπλήρωση{fr.tag}
+          Συμπλήρωσε αυτόματα{fr.tag}
         </Button>
         {/* main #437 (7b6a4eb): also here, not only in the bar that shows after a scroll */}
         <Button
@@ -87,7 +87,7 @@ export function guardHeader(G: Guard) {
           onClick={() => setMonthOpen(true)}
           data-tip="Γεμίζει τις κενές θέσεις πολλών ημερών, μία μέρα μετά την άλλη"
         >
-          Συμπλήρωση μήνα…
+          Συμπλήρωσε τον μήνα…
         </Button>
         <Button variant="ghost" size="sm" className="rooms-btn" onClick={() => fr.open()} data-tip={ROOMS_TIP}>
           {fr.onlyRooms.length ? 'Θάλαμοι: ' + fr.lbl : 'Θάλαμοι…'}
@@ -95,7 +95,7 @@ export function guardHeader(G: Guard) {
         {hpF.nodeAt('hd')}
         {!mobile && (
           <Button variant="outline" disabled={!!xb} onClick={exportX}>
-            {xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}
+            {xb === 'froura' ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
           </Button>
         )}
       </div>

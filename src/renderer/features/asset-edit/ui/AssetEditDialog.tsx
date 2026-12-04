@@ -61,7 +61,7 @@ export function AssetEditDialog({ row, all, cfg, defCat, mode, onClose, onSaved 
   };
   return (
     <Dialog
-      title={isNew ? (weapon ? 'Νέο όπλο' : 'Νέο υλικό') : 'Αλλαγή · ' + assetName(a0!)}
+      title={isNew ? (weapon ? 'Νέο όπλο' : 'Νέο υλικό') : 'Άλλαξε · ' + assetName(a0!)}
       onClose={onClose}
       size="lg"
       dirty={dirty}

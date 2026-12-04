@@ -32,7 +32,7 @@ describe('Υπογραφές view', () => {
   it('words the note tail by form', () => {
     expect(sigsNoteTail('reports')).toContain('{ΥΠΟΓΡΑΦΕΣ}');
     expect(sigsNoteTail('check')).toContain('Αρχικά καμία');
-    expect(sigsNoteTail('hkai')).toBe(' Για μία φορά μόνο: «Υπογραφές…» δίπλα στο «Βγάλε το Excel».');
+    expect(sigsNoteTail('hkai')).toBe(' Για μία φορά μόνο: «Υπογραφές στο χαρτί…» δίπλα στο «Αποθήκευση σε Excel».');
   });
 
   it('words page 2 by mode', () => {

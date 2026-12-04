@@ -62,7 +62,7 @@ function LeaveTop({ c, year, setYear, years }: Omit<LeaveTabProps, 'onApal'>) {
         </Select>
       </label>
       <Button variant="outline" size="sm" disabled={busy} onClick={exportXl}>
-        {busy ? 'Δημιουργία…' : 'Βγάλε Excel καρτέλας'}
+        {busy ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
       </Button>
     </div>
   );
@@ -93,7 +93,7 @@ function GrantList({ grants, onChange }: { grants: CadreGrant[]; onChange: (g: C
             Αλλαγή
           </Button>
           <Button size="sm" variant="ghost" onClick={() => del(g)}>
-            Διαγραφή
+            Σβήσε
           </Button>
         </li>
       ))}

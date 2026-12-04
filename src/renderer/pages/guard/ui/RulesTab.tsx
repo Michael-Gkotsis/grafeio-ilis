@@ -209,7 +209,7 @@ function shareSection(d: RulesModel) {
               aria-expanded={editOrd}
               onClick={() => setEditOrd(!editOrd)}
             >
-              {editOrd ? 'Κλείσιμο' : 'Αλλαγή σειράς'}
+              {editOrd ? 'Κλείσιμο' : 'Άλλαξε σειρά'}
             </button>
             . Σκοποί μόνο ένοπλοι.{opState(state) ? ' Τώρα: ' + opState(state) + '.' : ''}
           </small>
@@ -241,7 +241,7 @@ function elseSection(d: RulesModel, onTab: (tab: string) => void, onFixed: () =>
           <span>
             {chg(info.stat)}{' '}
             <GoLink view="templates" params={{ tab: 'duty', dsub: 'stat' }}>
-              Ρυθμίσεις › Καταστάσεις
+              Ρυθμίσεις › Ποιος μπαίνει πού: ιατρικά και ποινές
             </GoLink>
           </span>,
           'Προεπιλογή: ΕΥ, ΣΤΕΠ, κωλυόμενος: καμία υπηρεσία · ΕΑ/ΕΟ: όχι ένοπλη, όχι μαγειρεία, σκοπιά μόνο αν δεν υπάρχει άλλος',
@@ -251,7 +251,7 @@ function elseSection(d: RulesModel, onTab: (tab: string) => void, onFixed: () =>
           <span>
             {chg(info.si)}{' '}
             <GoLink view="templates" params={{ tab: 'duty', dsub: 'si' }}>
-              Ρυθμίσεις › Σ.Ι.
+              Ρυθμίσεις › Ποιος μπαίνει πού: Σ.Ι.
             </GoLink>
           </span>,
         )}

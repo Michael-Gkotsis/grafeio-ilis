@@ -97,7 +97,7 @@ function CalBar({ C, sw }: { C: MonthCal; sw: CalSwap }) {
           onClick={() => C.exportXl(false)}
           data-tip="Νέο Excel: ένα φύλλο ανά ουλαμό"
         >
-          {C.xl === 'xl' ? 'Δημιουργία…' : 'Βγάλε Excel'}
+          {C.xl === 'xl' ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
         </Button>
         <Button
           variant="outline"

@@ -1,6 +1,6 @@
-// The head of the registry tabs: title, help, summary line, the main button, «Ενέργειες ▾», the tabs and «Εκτύπωση ▾».
+// The head of the registry tabs: title, help, summary line, the main button, «Περισσότερα ▾», the tabs and «Εκτύπωση ▾».
 // Purpose: `RegistryTop` draws the two top rows of «Μητρώο όπλων» and «Υλικό»: one main button (+ new item), the rest in
-//   the menu «Ενέργειες», the explanation behind the «?» button.
+//   the menu «Περισσότερα», the explanation behind the «?» button.
 // Does NOT: hold state (model/useRegistry.tsx) or run a command.
 // Owner layer: renderer/pages/weapons. Why: ported from main (screens/assets.ts RegistryView, #382, Michael 24/11).
 // Covering test: test/oplismos-redesign.test.ts.
@@ -86,7 +86,7 @@ export function RegistryTop({ m, tabs }: RegistryTopProps) {
     },
     { sep: true },
     {
-      label: 'Βγάλε το Excel «ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ»',
+      label: 'Αποθήκευση σε Excel «ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ»',
       fn: () => exportXl(false),
       disabled: xl,
       tip: 'Νέο αρχείο: ένα φύλλο ανά τύπο όπλου, ένα ανά κατηγορία υλικού και ΣΥΝΟΛΑ. Βγάζει ό,τι φαίνεται (κατηγορία, φίλτρο, αναζήτηση).',
@@ -118,7 +118,7 @@ export function RegistryTop({ m, tabs }: RegistryTopProps) {
         <span className="op__sum">{summary(m, weapon)}</span>
         <span className="op__topacts">
           <Button onClick={() => m.setDlg({ t: 'edit' })}>{weapon ? '+ Νέο όπλο' : '+ Νέο υλικό'}</Button>
-          <MenuBtn label="Ενέργειες" items={moreItems} />
+          <MenuBtn label="Περισσότερα" items={moreItems} />
         </span>
       </div>
       <div className="op__tabrow">

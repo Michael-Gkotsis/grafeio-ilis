@@ -100,19 +100,13 @@ export function NoteCard({ n, self, onEdit, onOpen }: NoteCardProps) {
           <button
             type="button"
             className="note-ib"
-            aria-label="Επεξεργασία"
-            data-tip="Επεξεργασία, υπενθύμιση"
+            aria-label="Άλλαξε"
+            data-tip="Άλλαξε, υπενθύμιση"
             onClick={() => onEdit(n)}
           >
             {Icon.edit}
           </button>
-          <button
-            type="button"
-            className="note-ib"
-            aria-label="Διαγραφή"
-            data-tip="Διαγραφή (με Αναίρεση)"
-            onClick={del}
-          >
+          <button type="button" className="note-ib" aria-label="Σβήσε" data-tip="Σβήσε (με Αναίρεση)" onClick={del}>
             {Icon.trash}
           </button>
         </span>

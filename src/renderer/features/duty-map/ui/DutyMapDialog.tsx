@@ -26,7 +26,7 @@ export function DutyMapDialog({ book, b, onClose, onSaved }: DutyMapDialogProps)
   return (
     <Dialog
       size="xl"
-      title="Έλεγχος υπηρεσιών: οι κωδικοί της μονάδας σου"
+      title="Πού γράφει η εφαρμογή σε αυτό το Excel: Έλεγχος υπηρεσιών"
       description={book.name + ' · φύλλο «' + m.sheetName + '»'}
       onClose={onClose}
       dirty={c.dirty}

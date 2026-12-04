@@ -226,7 +226,7 @@ function hideOrRemove(m: ListsModel, r: ListRow) {
     );
   return (
     <Button size="sm" variant="ghost" aria-label={'Σβήσε ' + r.name} onClick={() => m.remove(r)}>
-      ✕
+      Σβήσε
     </Button>
   );
 }

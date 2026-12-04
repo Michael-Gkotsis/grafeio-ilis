@@ -111,7 +111,7 @@ const cadre = screen('Στελέχη', async S => {
 
 const guard = screen('Υπηρεσίες', async S => {
   await segments(S);
-  await S.dialog('preview dialog (Προεπισκόπηση)', () => S.click('Προεπισκόπηση'));
+  await S.dialog('preview dialog (Προεπισκόπηση)', () => S.click(/Προεπισκόπηση|Δες το χαρτί/));
   // main #436: «Ανταλλαγή με άλλη μέρα…» of a filled seat (the base build has no such button)
   const swap = S.page.locator('.main .post__acts button').filter({ hasText: 'Ανταλλαγή με άλλη μέρα' });
   if (await swap.count()) await S.dialog('swap duties dialog (Ανταλλαγή υπηρεσιών)', () => swap.first().click());
@@ -154,7 +154,7 @@ const guardWho = {
 
 const guardExport = {
   name: 'Υπηρεσίες (έλεγχος πριν το Excel)',
-  run: async S => { await S.nav('Υπηρεσίες'); await S.dialog('export gate', () => S.click('Βγάλε το Excel')); }
+  run: async S => { await S.nav('Υπηρεσίες'); await S.dialog('export gate', () => S.click(/Βγάλε το Excel|Αποθήκευση σε Excel/)); }
 };
 
 const outs = screen('Εξοδούχοι', segments);
@@ -197,8 +197,8 @@ const medical = {
   run: async S => {
     await navOneOf(S, ['Καταστάσεις', 'Ιατρικά']); await S.snap('screen');
     await segments(S);
-    await S.state('back to Τώρα', () => S.click('Τώρα'), { close: false });
-    await S.dialog('end earlier (Λήξη νωρίτερα)', () => S.click('Λήξη νωρίτερα'));
+    await S.state('back to Τώρα', () => S.click(/^(Τώρα|Ισχύουν τώρα)/), { close: false });
+    await S.dialog('end earlier (Λήξη νωρίτερα)', () => S.click(/Λήξη νωρίτερα|Τελειώνει νωρίτερα/));
   }
 };
 
@@ -217,7 +217,7 @@ const hkai = {
     await tabs(S, '.main', 'side');
     // U13: one «ονόματα ›» row open; the folded cards «Συμπληρώνεις εσύ» and «Ρυθμίσεις της ΗΚΑΙ» opened (only when
     // closed: a card that starts open stays open). The rows button lives inside the settings card.
-    await S.state('names row open', () => S.click('ονόματα ›'), { close: false });
+    await S.state('names row open', () => S.click(/ονόματα ›|Δες ονόματα/), { close: false });
     for (const [label, title] of [['manual card open', 'Συμπληρώνεις εσύ'], ['settings card open', 'Ρυθμίσεις της ΗΚΑΙ']]) {
       if (await S.page.locator('.main .ui-card__toggle[aria-expanded=false]').filter({ hasText: title }).count()) {
         await S.state(label, () => S.click(title), { close: false });
@@ -226,8 +226,8 @@ const hkai = {
     await S.dialog('rows dialog (Γραμμές και ονόματα)', () => S.click('Γραμμές και ονόματα'));
     await statusTab(S, 'Ποινές', { n: 2, flags: { close: false } });
     await segments(S);
-    await S.dialog('punishment fix', () => S.click('Διόρθωση…'), { close: false });
-    await S.dialog('punishment fix: delete step', () => S.click('Διαγραφή (μπήκε λάθος)', '.ui-dialog'));
+    await S.dialog('punishment fix', () => S.click(/Διόρθωση…|^Άλλαξε$/), { close: false });
+    await S.dialog('punishment fix: delete step', () => S.click(/Διαγραφή \(μπήκε λάθος\)|Σβήσε \(μπήκε λάθος\)/, '.ui-dialog'));
     await statusTab(S, 'Άδειες', { n: 3 });
     await statusTab(S, 'Αιτήσεις', { n: 4 });
     if (await S.page.locator('.main [role=tab]').filter({ hasText: /^Ημερήσια Διαταγή/ }).count()) {
@@ -235,7 +235,7 @@ const hkai = {
     } else {
       await S.nav('Ημερήσια Διαταγή'); await S.state('tab 5 Ημερήσια Διαταγή', async () => {}, { close: false });
     }
-    await S.dialog('hd preview', () => S.click('Προεπισκόπηση'));
+    await S.dialog('hd preview', () => S.click(/Προεπισκόπηση|Δες το χαρτί/));
   }
 };
 
@@ -271,12 +271,15 @@ const GROUP_OF = new Map([
 ]);
 const OLD_SECTIONS = ['Μονάδα και έντυπα', 'Θάλαμοι και ουλαμοί', 'Υπηρεσίες και αργίες', 'Λίστες', 'Εισαγωγή Δυναμολογίου', 'Αρχεία Excel',
   'Πρότυπα εφαρμογής', 'Γράμματα Excel', 'Εμφάνιση', 'Ώρα και ζώνη ώρας', 'ΕΣΣΟ', 'Αντίγραφα ασφαλείας', 'Ενημερώσεις'];
+// UX step 0 (4/12): two names changed; the walk also runs on the base, so it accepts the old and the new one
+const NEW_NAME = { 'Εισαγωγή Δυναμολογίου': 'Φέρε Δυναμολόγιο από Excel', 'Αυτό το PC': 'Αυτός ο υπολογιστής' };
+const either = l => (NEW_NAME[l] ? `(${l}|${NEW_NAME[l]})` : l);
 const isGrouped = S => S.page.locator('.settings__nav').count().then(n => n > 0);
 const openSection = async (S, section) => {
   if (!(await isGrouped(S))) { await S.click(section, SETTINGS); return; }
-  await S.page.locator('.settings__navitem').filter({ hasText: new RegExp(`^${GROUP_OF.get(section)}$`) }).click({ timeout: 4000 });
+  await S.page.locator('.settings__navitem').filter({ hasText: new RegExp(`^${either(GROUP_OF.get(section))}$`) }).click({ timeout: 4000 });
   await S.quiet();
-  const tab = S.page.locator('.settings__tabs [role=tab]').filter({ hasText: new RegExp(`^${section}$`) });
+  const tab = S.page.locator('.settings__tabs [role=tab]').filter({ hasText: new RegExp(`^${either(section)}$`) });
   if (await tab.count()) { await tab.click({ timeout: 4000 }); await S.quiet(); }
 };
 const settings = {
@@ -383,19 +386,19 @@ const dutyBlocks = {
     await S.dialog('guard: new phase', () => pickPhase(S, 'Νέο έντυπο υπηρεσιών'));
     await S.dialog('guard: new phase (typed)', async () => { await pickPhase(S, 'Νέο έντυπο υπηρεσιών'); await fillIn(S, '#ph-n', 'ΑΣΚΗΣΗ'); });
     // «Συμπλήρωση μήνα…» (main #427): the choice view; «Δικό μου διάστημα» shows the two date fields
-    await S.dialog('guard: month fill', () => S.click('Συμπλήρωση μήνα…'));
-    await S.dialog('guard: month fill (own range)', async () => { await S.click('Συμπλήρωση μήνα…'); await S.clickOn('.ui-dialog .month-fill__opt', 2); });
+    await S.dialog('guard: month fill', () => S.click(/Συμπλήρωση μήνα…|Συμπλήρωσε τον μήνα…/));
+    await S.dialog('guard: month fill (own range)', async () => { await S.click(/Συμπλήρωση μήνα…|Συμπλήρωσε τον μήνα…/); await S.clickOn('.ui-dialog .month-fill__opt', 2); });
     await settingsGo(S, 'Υπηρεσίες και αργίες');
     await S.snap('settings: services');
     await S.dialog('settings: new block', () => S.click('+ Νέα υπηρεσία στη ΦΡΟΥΡΑ'));
     await S.dialog('settings: new block (3 numbers x 2 people, armed)', async () => { await S.click('+ Νέα υπηρεσία στη ΦΡΟΥΡΑ'); await newBlockFilled(S); });
     // the button of the Λ/Υ row is hidden, so the walk starts at the second «Επεξεργασία»
     for (const nth of [1, 2, 3]) {
-      await S.dialog(`settings: edit block ${nth + 1}`, () => S.page.locator('.main button').filter({ hasText: /^Επεξεργασία$/ }).nth(nth).click());
+      await S.dialog(`settings: edit block ${nth + 1}`, () => S.page.locator('.main button').filter({ hasText: /^(Επεξεργασία|Άλλαξε)$/ }).nth(nth).click());
     }
     for (const title of ['Ώρες', 'Όπλο', 'Πότε ισχύει', 'ΗΚΑΙ και κωδικοί']) {
       await S.dialog(`settings: edit block 2 (${title})`, async () => {
-        await S.page.locator('.main button').filter({ hasText: /^Επεξεργασία$/ }).nth(1).click();
+        await S.page.locator('.main button').filter({ hasText: /^(Επεξεργασία|Άλλαξε)$/ }).nth(1).click();
         await S.page.waitForSelector('.ui-dialog'); await openSec(S, title);
       });
     }
@@ -403,7 +406,7 @@ const dutyBlocks = {
     await S.state('settings: service row menu', () => S.clickOn('.main .svc-row .op__menu button', 2), { close: false });
     await S.page.keyboard.press('Escape'); await S.quiet();
     await S.dialog('settings: edit block 2 (typed)', async () => {
-      await S.page.locator('.main button').filter({ hasText: /^Επεξεργασία$/ }).nth(1).click();
+      await S.page.locator('.main button').filter({ hasText: /^(Επεξεργασία|Άλλαξε)$/ }).nth(1).click();
       await fillIn(S, '#eb-n', 'Άλλο όνομα'); await fillIn(S, '#eb-c', '2');
     });
     // the forms are tabs here (main #531): «+ Νέο έντυπο…» opens the dialog
@@ -447,8 +450,8 @@ const settingsCards = {
     await settingsGo(S, 'Θάλαμοι και ουλαμοί');
     await S.snap('rooms');
     await settingsGo(S, 'Υπηρεσίες και αργίες');
-    await S.state('duty sub-tab Σ.Ι.', () => S.click('Σ.Ι.', '.main .ui-seg'), { close: false });
-    await S.state('duty sub-tab Καταστάσεις', () => S.click('Καταστάσεις', '.main .ui-seg'), { close: false });
+    await S.state('duty sub-tab Σ.Ι.', () => S.click(/^(Ποιος μπαίνει πού: )?Σ\.Ι\.$/, '.main .ui-seg'), { close: false });
+    await S.state('duty sub-tab Καταστάσεις', () => S.click(/^(Καταστάσεις|Ποιος μπαίνει πού: ιατρικά και ποινές)$/, '.main .ui-seg'), { close: false });
     // the logo choice moved from «Εμφάνιση» to its own section «Τίτλος και λογότυπο» (U11a)
     await settingsGo(S, (await isGrouped(S)) ? 'Τίτλος και λογότυπο' : 'Εμφάνιση');
     await S.state('brand: a logo choice', () => S.page.locator('.main .ui-chip').nth(1).click(), { close: false });

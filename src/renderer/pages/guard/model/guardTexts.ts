@@ -1,5 +1,5 @@
 // The toasts of the seat actions that are long enough to deserve their own function: «Ανταλλαγή» and the auto-fill.
-// Purpose: `swapText` (text of the swap toast) and `autofillDay` (the plain «Αυτόματη συμπλήρωση» action).
+// Purpose: `swapText` (text of the swap toast) and `autofillDay` (the plain «Συμπλήρωσε αυτόματα» action).
 // Does NOT: hold state or hooks (model/useGuardActions.ts calls these) or change a command: `{ t: 'autofill', date, rooms? }`.
 // Owner layer: renderer/pages/guard. Why: split from useGuardActions to keep it under 80 lines (Phase 6); same texts.
 // Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts.
@@ -60,7 +60,7 @@ export function fillWarnToast(plain: string, before: AppState, after: AppState, 
 }
 
 /**
- * «Αυτόματη συμπλήρωση»: fills the day (only from the rooms picked in «Θάλαμοι…», then forgets them) and says how many
+ * «Συμπλήρωσε αυτόματα»: fills the day (only from the rooms picked in «Θάλαμοι…», then forgets them) and says how many
  * seats stayed empty.
  * @param asked gets the new state (or null) at once, for the «Μετρά για 1» question (main #414)
  * @param warn the state before and the text of the command, for the «Χωρίς άλλη επιλογή» lines (main #561)

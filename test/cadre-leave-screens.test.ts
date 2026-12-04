@@ -64,7 +64,7 @@ describe('«Άδειες και απαλλαγές» of the member card', () => 
     expect(out).toMatch(/από 10 · πήρε/);
     expect(out).toContain('Καρτέλα απαλλαγών');
     expect(out).toContain('Αρχικό υπόλοιπο…');
-    expect(out).toContain('Βγάλε Excel καρτέλας');
+    expect(out).toContain('Αποθήκευση σε Excel');
   });
 });
 

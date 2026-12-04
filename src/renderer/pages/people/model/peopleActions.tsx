@@ -121,7 +121,7 @@ export function peopleActions(c: PeopleActionsCtx) {
   };
 }
 
-// The Excel and the print of the roster. `sigs` = signatures and `hid` = header for this time only («Υπογραφές…»).
+// The Excel and the print of the roster. `sigs` = signatures and `hid` = header for this time only («Υπογραφές στο χαρτί…»).
 function exportActions({ today, date, toast, setXl, hp }: PeopleActionsCtx) {
   const exportXl = async (sigs?: Sig[], hid?: string) => {
     setXl(true);

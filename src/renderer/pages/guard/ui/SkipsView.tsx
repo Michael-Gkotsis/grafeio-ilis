@@ -53,10 +53,10 @@ function skipRow(m: SkipsModel, x: SkipItem, tone: string, onPerson: SkipsViewPr
       <span className="skips__act">
         <Badge tone={tone}>{skipBadge(tone, x.k.from, m.today)}</Badge>
         <Button variant="ghost" size="sm" onClick={() => m.change(x)}>
-          Αλλαγή
+          Άλλαξε
         </Button>
-        <Button variant="ghost" size="sm" aria-label={'Σβήσιμο εξαίρεσης ' + rkShort(x.p)} onClick={() => m.del(x)}>
-          Σβήσιμο
+        <Button variant="ghost" size="sm" aria-label={'Σβήσε εξαίρεση ' + rkShort(x.p)} onClick={() => m.del(x)}>
+          Σβήσε
         </Button>
       </span>
     </div>

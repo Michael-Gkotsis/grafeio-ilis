@@ -84,7 +84,8 @@ function DutyBar({
   const noSvc = none ? 'Δεν υπάρχουν υπηρεσίες στελεχών' : undefined;
   return (
     <>
-      <div className="plan__bar">
+      {/* «Αποθήκευση σε Excel» is longer than «Excel» was: at 1024px the bar wraps instead of cutting «Εκτύπωση» (the CSS says nowrap) */}
+      <div className="plan__bar" style={{ flexWrap: 'wrap' }}>
         <div className="plan__month">
           <Button variant="outline" size="icon" aria-label="Προηγούμενος μήνας" onClick={() => go(-1)}>
             ‹
@@ -114,7 +115,7 @@ function DutyBar({
             onClick={f.preview}
             data-tip="Γεμίζει μόνο τις κενές υπηρεσίες του μήνα· δεν αλλάζει ό,τι υπάρχει. Πρώτα δείχνει τι θα γίνει."
           >
-            Αυτόματη συμπλήρωση
+            Συμπλήρωσε αυτόματα
           </Button>
           <Button
             variant="outline"
@@ -133,7 +134,7 @@ function DutyBar({
           onClick={() => w.exportXl(false)}
           data-tip="Νέο Excel: ο μήνας ανά άτομο και ανά ημέρα"
         >
-          {w.xl === 'xl' ? 'Δημιουργία…' : 'Excel'}
+          {w.xl === 'xl' ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
         </Button>
         <Button
           variant="outline"

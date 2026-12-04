@@ -29,7 +29,7 @@ export function TplMapDialog({ form, file, sheet, onClose, onSaved }: TplMapDial
   return (
     <Dialog
       size="xl"
-      title={'Πρότυπο μονάδας: ' + HK()}
+      title={'Πού γράφει η εφαρμογή σε αυτό το Excel: ' + HK()}
       description={model ? (name || model.file.split(/[\\/]/).pop()) + ' · φύλλο «' + model.sheet + '»' : ''}
       onClose={onClose}
       dirty={m.dirty}

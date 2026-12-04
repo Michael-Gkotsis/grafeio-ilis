@@ -16,13 +16,13 @@ import type { Guard } from '../model/useGuard';
 import { fillWeekend } from '../model/guardTexts';
 import { MonthSelect } from './MonthSelect';
 
-// Autofill, «Συμπλήρωση μήνα…», the header picker and Excel: the part of the bar that stays when it sticks.
+// Autofill, «Συμπλήρωσε τον μήνα…», the header picker and Excel: the part of the bar that stays when it sticks.
 function fillButtons(G: Guard) {
   const { afWhy, autofill, fr, hpF, xb, exportX, people, setMonthOpen } = G;
   return (
     <span className="gb-stuck">
       <Button size="sm" disabled={!!afWhy} why={afWhy} onClick={autofill}>
-        Αυτόματη συμπλήρωση{fr.tag}
+        Συμπλήρωσε αυτόματα{fr.tag}
       </Button>
       <Button
         size="sm"
@@ -32,17 +32,17 @@ function fillButtons(G: Guard) {
         onClick={() => setMonthOpen(true)}
         data-tip="Γεμίζει τις κενές θέσεις πολλών ημερών, μία μέρα μετά την άλλη"
       >
-        Συμπλήρωση μήνα…
+        Συμπλήρωσε τον μήνα…
       </Button>
       {hpF.nodeAt('bar')}
       <Button size="sm" variant="outline" disabled={!!xb} onClick={exportX}>
-        {xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}
+        {xb === 'froura' ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
       </Button>
     </span>
   );
 }
 
-/** The bar: day, form, empty count, next empty, autofill, «Συμπλήρωση μήνα…», Excel, holiday, month and «+ Νέα υπηρεσία». */
+/** The bar: day, form, empty count, next empty, autofill, «Συμπλήρωσε τον μήνα…», Excel, holiday, month and «+ Νέα υπηρεσία». */
 export function guardBar(G: Guard) {
   const { state, run, date, phase, empty, posts, locked, stuck, nextEmpty, mon, setAddOpen } = G;
   return (
@@ -187,7 +187,7 @@ export function weekendStrip(G: Guard) {
           onClick={() => ex('frouraPsk', psk[0], 'η ΦΡΟΥΡΑ του ΠΣΚ', false, undefined, hpPf.take())}
           data-tip="Ένα Excel με τρία φύλλα: Παρ, Σαβ, Κυρ"
         >
-          {xb === 'frouraPsk' ? 'Δημιουργία…' : 'Excel ΠΣΚ'}
+          {xb === 'frouraPsk' ? 'Δημιουργία…' : 'Αποθήκευση σε Excel ΠΣΚ'}
         </Button>
         {hpPo.nodeAt('psk')}
         <Button

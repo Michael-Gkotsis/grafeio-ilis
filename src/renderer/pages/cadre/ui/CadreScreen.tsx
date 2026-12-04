@@ -85,7 +85,7 @@ export function CadreScreen() {
           onClick={() => exportXl()}
           data-tip="Ένα Excel: στελέχη με την κατάσταση της μέρας, όλες οι καταστάσεις από τη μέρα αυτή και μετά, εκτός δύναμης"
         >
-          {xl ? 'Δημιουργία…' : 'Βγάλε το Excel'}
+          {xl ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
         </Button>
         <Button
           variant="outline"
@@ -113,7 +113,7 @@ export function CadreScreen() {
           type="search"
           className="ui-input"
           aria-label="Αναζήτηση στα στελέχη"
-          placeholder="Όνομα, βαθμός, Ο/Σ, ΑΜ, θέση, τηλέφωνο (χωρίς τόνους) · Ctrl+F"
+          placeholder="Γράψε επώνυμο…"
           value={q}
           onChange={(e: ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
         />

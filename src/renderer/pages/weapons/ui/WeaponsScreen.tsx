@@ -73,7 +73,7 @@ export function WeaponsScreen() {
             onClick={() => exportXl(false)}
             data-tip="Κατάσταση οπλισμού με στήλη υπογραφής, και ένα φύλλο για κάθε φίλτρο (χωρίς όπλο, άοπλοι με όπλο, ίδιος αριθμός, να παραδώσουν)"
           >
-            {xl ? 'Δημιουργία…' : 'Βγάλε το Excel'}
+            {xl ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
           </Button>
           <Button
             variant="outline"

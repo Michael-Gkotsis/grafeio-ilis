@@ -106,7 +106,7 @@ function QuotaBox({ q, m }: { q: LeaveQuota; m: LeaveModel }) {
           data-tip={used(q.id) ? 'Έχει δοθεί σε στελέχη· οι εγγραφές μένουν αλλά δεν φαίνονται' : undefined}
           onClick={() => setF({ ...f, quotas: f.quotas.filter((x) => x.id !== q.id) })}
         >
-          Διαγραφή
+          Σβήσε
         </Button>
       </div>
     </div>

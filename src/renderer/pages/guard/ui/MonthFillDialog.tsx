@@ -1,4 +1,4 @@
-// The «Συμπλήρωση μήνα…» dialog (Υπηρεσίες › Θέσεις): pick the days, watch the progress, «Σταμάτα», then the summary.
+// The «Συμπλήρωσε τον μήνα…» dialog (Υπηρεσίες › Θέσεις): pick the days, watch the progress, «Σταμάτα», then the summary.
 // Purpose: `MonthFillDialog`: the choice view (three options, own range, how many seats) and the run view (bar, the
 //   last days, the summary with the empty seats and the warnings).
 // Does NOT: fill or send anything (model/useMonthFill.ts) or decide the days (core/cadre/monthFill.ts).
@@ -88,7 +88,7 @@ function pickView(F: MonthFill, onClose: () => void) {
   const nextM = MONTHS[+next.from.slice(5, 7) - 1] + ' ' + next.from.slice(0, 4);
   return (
     <Dialog
-      title="Αυτόματη συμπλήρωση πολλών ημερών"
+      title="Συμπλήρωσε τον μήνα"
       onClose={onClose}
       footer={
         <>
@@ -284,7 +284,7 @@ function runView(F: MonthFill, onClose: () => void) {
   );
 }
 
-/** «Συμπλήρωση μήνα…»: mounted only while open. */
+/** «Συμπλήρωσε τον μήνα…»: mounted only while open. */
 export function MonthFillDialog({ onClose, onDone }: MonthFillDialogProps) {
   const F = useMonthFill(onDone);
   return F.phase === 'pick' ? pickView(F, onClose) : runView(F, onClose);

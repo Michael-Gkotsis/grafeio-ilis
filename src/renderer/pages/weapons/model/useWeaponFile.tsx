@@ -4,7 +4,7 @@
 //   features/weapon-map for it; it returns the `pick` action and the dialog node.
 // Does NOT: write the file of the unit (never) or the register (the dialog does, after a question).
 // Owner layer: renderer/pages/weapons. Why: ported from main (#373, screens/assets.ts MitrooView; the button moved into the
-//   «Ενέργειες ▾» menu in #382).
+//   «Περισσότερα ▾» menu in #382).
 // Covering test: test/weapon-unit.test.ts (the engine); the menu item is driven by hand.
 import { useState } from 'react';
 import { WeaponMapDialog, type BookIn } from '../../../features/weapon-map';

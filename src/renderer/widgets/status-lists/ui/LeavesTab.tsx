@@ -1,5 +1,5 @@
 // «ΗΚΑΙ › Άδειες» (Michael, 18/10): regular, honorary and sick leaves, who is away and when they come back.
-// Purpose: `LeavesTab`, the list of leaves with «Ώρες και κατεύθυνση…», «Διόρθωση…» and «Λήξη νωρίτερα…», and the
+// Purpose: `LeavesTab`, the list of leaves with «Ώρες και κατεύθυνση…», «Διόρθωση…» and «Τελειώνει νωρίτερα», and the
 //   leave-overlap boxes above it.
 // Does NOT: decide which leaves show (model/leaveView.ts does) or edit them (the leave-end and fix-status features do).
 // Owner layer: renderer/widgets/status-lists. Why: moved verbatim from screens/leaves.ts (Phase 6.0); the «Καταστάσεις»
@@ -65,7 +65,7 @@ function leaveItem(m: LeavesModel, s: Status) {
           data-tip="Μπήκε λάθος; Άλλαξε είδος, ημερομηνίες, ώρες και κατεύθυνση"
           data-tip-side="left"
         >
-          Διόρθωση…
+          Άλλαξε
         </Button>
       )}
       {view === 'now' &&
@@ -77,7 +77,7 @@ function leaveItem(m: LeavesModel, s: Status) {
             data-tip="Γύρισε νωρίτερα: η άδεια τελειώνει τη μέρα και ώρα που λες"
             data-tip-side="left"
           >
-            Λήξη νωρίτερα…
+            Τελειώνει νωρίτερα
           </Button>
         ) : (
           <Button
@@ -94,7 +94,7 @@ function leaveItem(m: LeavesModel, s: Status) {
   );
 }
 
-/** Page header, «Τώρα / Έληξαν» switch and the search box. */
+/** Page header, «Ισχύουν τώρα / Έχουν λήξει» switch and the search box. */
 function leavesHead(m: LeavesModel) {
   const { state, nav, pm, view, nNow, nSoon, q, setQ, dq, list, overlaps, setOvDlg } = m;
   return (
@@ -120,13 +120,13 @@ function leavesHead(m: LeavesModel) {
           items={[
             {
               value: 'now',
-              label: 'Τώρα (' + nNow + (nSoon ? ' + ' + nSoon + ' φεύγουν' : '') + ')',
+              label: 'Ισχύουν τώρα (' + nNow + (nSoon ? ' + ' + nSoon + ' φεύγουν' : '') + ')',
               tip:
                 nNow +
                 ' σε άδεια τώρα' +
                 (nSoon ? ' και ' + nSoon + ' που φεύγουν τις επόμενες μέρες (δεν μετρούν ακόμα στους απόντες)' : ''),
             },
-            { value: 'back', label: 'Έληξαν', tip: 'Όσοι γύρισαν τις τελευταίες 14 μέρες' },
+            { value: 'back', label: 'Έχουν λήξει', tip: 'Όσοι γύρισαν τις τελευταίες 14 μέρες' },
           ]}
         />
       </div>
@@ -135,7 +135,7 @@ function leavesHead(m: LeavesModel) {
           type="search"
           className="ui-input"
           aria-label="Αναζήτηση"
-          placeholder="Όνομα, είδος άδειας, κατεύθυνση ή σημείωση · Ctrl+F"
+          placeholder="Γράψε επώνυμο…"
           value={q}
           onChange={(e: ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
         />

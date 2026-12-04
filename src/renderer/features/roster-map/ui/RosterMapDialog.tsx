@@ -27,7 +27,7 @@ export function RosterMapDialog({ book, b, onClose, onSaved }: RosterMapDialogPr
   return (
     <Dialog
       size="xl"
-      title="Δυναμολόγιο της μονάδας σου: αντιστοίχιση"
+      title="Πού γράφει η εφαρμογή σε αυτό το Excel: Δυναμολόγιο"
       description={book.name + ' · κατάλογος «' + model.master + '»'}
       onClose={onClose}
       dirty={e.dirty}

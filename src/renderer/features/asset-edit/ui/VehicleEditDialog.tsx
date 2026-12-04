@@ -49,7 +49,7 @@ export function VehicleEditDialog({ row, cfg, defCat, onClose, onSaved }: Vehicl
   };
   return (
     <Dialog
-      title={isNew ? 'Νέο όχημα' : 'Αλλαγή · ' + vehName(row.a)}
+      title={isNew ? 'Νέο όχημα' : 'Άλλαξε · ' + vehName(row.a)}
       onClose={onClose}
       size="lg"
       dirty={dirty}

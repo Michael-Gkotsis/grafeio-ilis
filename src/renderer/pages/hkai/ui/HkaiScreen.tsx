@@ -56,8 +56,8 @@ function HkaiMain() {
               onChange={setSide}
               items={[
                 { value: 'sum', label: 'Σύνοψη' },
-                { value: 'front', label: 'Μπροστά' },
-                { value: 'back', label: 'Πίσω' },
+                { value: 'front', label: 'Μπροστινή σελίδα' },
+                { value: 'back', label: 'Πίσω σελίδα' },
               ]}
             />
           </div>

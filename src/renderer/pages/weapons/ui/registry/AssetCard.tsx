@@ -1,6 +1,6 @@
 // The side card (420 px) of the selected item of the register: data, usual accessories, history and the actions.
 // Purpose: `AssetCard` shows one weapon or item of material in three tabs (Στοιχεία / Παρελκόμενα / Ιστορικό), one main
-//   action, «Αλλαγή…» and the menu «Ενέργειες ▾» (repair, write-off, delete for good); ↑/↓ moves to the next item.
+//   action, «Άλλαξε» and the menu «Περισσότερα ▾» (repair, write-off, delete for good); ↑/↓ moves to the next item.
 // Does NOT: write anything itself (the dialogs of features/asset-edit do) or know which dialog is open.
 // Owner layer: renderer/pages/weapons. Why: ported from main (screens/assets.ts AssetCard, #346, redesign #382, Michael
 //   24/11). The history is the log of the item, newest first.
@@ -149,7 +149,7 @@ function Lists({ row, tab }: { row: AssetRow; tab: CardTab }) {
         ))}
       </ul>
     ) : (
-      <p className="muted">Κανένα παρελκόμενο. Πρόσθεσέ τα από το «Αλλαγή…».</p>
+      <p className="muted">Κανένα παρελκόμενο. Πρόσθεσέ τα από το «Άλλαξε».</p>
     );
   return hist.length ? (
     <ul className="mit__hist">
@@ -192,9 +192,9 @@ function Actions({ row, onDlg }: Pick<AssetCardProps, 'row' | 'onDlg'>) {
       {weapon ? maint : assign}
       {weapon ? assign : maint}
       <Button size="sm" variant="outline" onClick={() => onDlg('edit')}>
-        Αλλαγή…
+        Άλλαξε
       </Button>
-      <MenuBtn size="sm" label="Ενέργειες" items={more} />
+      <MenuBtn size="sm" label="Περισσότερα" items={more} />
     </div>
   );
 }

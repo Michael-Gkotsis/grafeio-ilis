@@ -97,7 +97,7 @@ function gridTools(c: Check) {
         className="ui-input"
         style={{ width: '240px' }}
         aria-label="Αναζήτηση στο πλέγμα"
-        placeholder="Όνομα (χωρίς τόνους) · Ctrl+F"
+        placeholder="Γράψε επώνυμο…"
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
@@ -126,7 +126,7 @@ function listToolbar(c: Check) {
         type="search"
         className="ui-input"
         aria-label="Αναζήτηση στον έλεγχο"
-        placeholder="Όνομα (χωρίς τόνους) · Ctrl+F"
+        placeholder="Γράψε επώνυμο…"
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />

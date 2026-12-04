@@ -44,7 +44,7 @@ function currentCard(m: EssoModel) {
             <>
               {' '}
               <Button variant="link" onClick={() => setEdit(cur || nextEsso(null, today))}>
-                Διόρθωση
+                Άλλαξε
               </Button>
             </>
           )}

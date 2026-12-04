@@ -114,7 +114,7 @@ function requestActions(m: RequestsCardModel, r: PersonRequest) {
         </Button>
       )}
       <Button size="sm" variant="ghost" onClick={() => del(r)}>
-        Διαγραφή
+        Σβήσε
       </Button>
     </span>
   );

@@ -87,7 +87,7 @@ function siRow(m: SiModel, { label, cat }: SiRow) {
         )}
         {!cat && isOwnBase(cfg, label) && !n && (
           <Button size="sm" variant="ghost" aria-label={'Σβήσε ' + label} onClick={() => m.removeBase(label)}>
-            ✕
+            Σβήσε
           </Button>
         )}
       </td>
@@ -197,7 +197,7 @@ function ownCategoriesNote(m: SiModel) {
               <>
                 {' '}
                 <Button variant="link" aria-label={'Σβήσε ' + c} onClick={() => m.removeCat(c)}>
-                  ✕
+                  Σβήσε
                 </Button>
               </>
             )}
@@ -235,7 +235,7 @@ export function SiCard() {
           <span>
             <b>Σ.Ι. που δεν αναγνωρίζονται:</b> {[...odd].map(([v, n]) => '«' + v + '» (' + n + ')').join(' · ')}. Για
             αυτούς ισχύει ο παλιός κανόνας (άοπλος όποιος έχει «ΑΟΠΛ» ή «ΧΩΡΙΣ ΟΠΛΟ» ή αρχίζει από «Ι4»). Διόρθωσέ τους
-            από τη «Διόρθωση στοιχείων».
+            από το «Άλλαξε».
           </span>
         </Alert>
       )}

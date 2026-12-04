@@ -1,5 +1,5 @@
 // «Έντυπα ημέρας» (Σήμερα): η αυριανή ΦΡΟΥΡΑ, η σημερινή ΗΚΑΙ και οι σημερινοί Εξοδούχοι με έναν προέλεγχο για όλα,
-// μετά «Βγάλε όλα» (ανοίγουν στο Excel) ή «Τύπωσε όλα» (μία προεπισκόπηση εκτύπωσης μετά την άλλη).
+// μετά «Αποθήκευση όλων σε Excel» (ανοίγουν στο Excel) ή «Τύπωσε όλα» (μία προεπισκόπηση εκτύπωσης μετά την άλλη).
 // Μαζί και τα δικά σου έντυπα (Έντυπα) που έχουν «Βγαίνει και από τα Έντυπα ημέρας».
 // Purpose: `DayFormsDialog` draws the dialog; the lines, checks and export come from `useDayForms` (model/).
 // Does NOT: hold logic or make files itself.
@@ -57,7 +57,11 @@ function dayFormsFoot(d: Day, onClose: () => void) {
         why={!busy ? 'Διάλεξε τουλάχιστον ένα έντυπο' : undefined}
         onClick={() => go(false)}
       >
-        {busy === 'xl' ? 'Βγαίνουν…' : pick.length === items.length ? 'Βγάλε όλα' : 'Βγάλε τα ' + pick.length}
+        {busy === 'xl'
+          ? 'Βγαίνουν…'
+          : pick.length === items.length
+            ? 'Αποθήκευση όλων σε Excel'
+            : 'Αποθήκευση ' + pick.length + ' σε Excel'}
       </Button>
     </>
   );
