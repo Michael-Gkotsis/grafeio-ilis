@@ -1321,7 +1321,7 @@ function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null, 
     if (r) fixedWarn.push(who + ': μπήκε παρά τον κανόνα (' + r + ')');
     // όριο υπηρεσιών (Michael, 25/11: «όπως τώρα + ειδοποίηση»): ο μόνιμος μπαίνει κάθε μέρα, και η ενέργεια λέει ότι πέρασε το όριο
     const fl = dutyLimitOf(s.rules, pm0.get(f));
-    if (fl && !limited(pm0.get(f)!, s.settings.lists)) { const c = (limitGate?.date === date ? limitGate.n.get(f) : undefined) ?? dutyCount(s, date, f, fl.per, idx); if (c >= fl.max) fixedWarn.push(who + ': μπήκε πάνω από το όριο υπηρεσιών (' + (c + 1) + '/' + fl.max + ')'); }
+    if (fl && !limited(pm0.get(f)!, s.settings.lists)) { const c = (limitGate?.date === date ? limitGate.n.get(f) : undefined) ?? dutyCount(s, date, f, fl.per, idx); if (c >= fl.max) fixedWarn.push(who + ': μπήκε πάνω από το όριο υπηρεσιών (' + (c + 1) + ' από ' + fl.max + ')'); }
   }
   const fixed = fixedIds(s); const memo = new Map<string, number[]>(); const strict = !!s.rules.strictUnarmed;
   // «Ίδια άτομα για X μέρες»: από τη 2η μέρα της περιόδου κάθε θέση παίρνει την ομάδα της, αν μπορεί εκείνη τη μέρα· αλλιώς μένει για τη σειρά δικαιοσύνης (αντικαταστάτης μόνο για τη μέρα).
@@ -1367,7 +1367,7 @@ function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null, 
       }
     } finally { limitOff = false; }
     n += put.length;
-    if (put.length) limWarn.push(dm(date) + ': ' + (put.length === 1 ? 'μπήκε 1' : 'μπήκαν ' + put.length) + ' πάνω από το όριο υπηρεσιών (' + put.map(pid => shortName(pm0.get(pid)!) + ' ' + (over.get(pid)!.n + 1) + '/' + over.get(pid)!.max).join(', ') + ')');
+    if (put.length) limWarn.push(dm(date) + ': ' + (put.length === 1 ? 'μπήκε 1' : 'μπήκαν ' + put.length) + ' πάνω από το όριο υπηρεσιών (' + put.map(pid => shortName(pm0.get(pid)!) + ' ' + (over.get(pid)!.n + 1) + ' από ' + over.get(pid)!.max).join(', ') + ')');
   }
   if (nHol) holWarn.push(dm(date) + ': ' + (nHol === 1 ? 'μπήκε 1 που είχε' : 'μπήκαν ' + nHol + ' που είχαν') + ' κάνει αργία πρόσφατα (δεν έφταναν οι υπόλοιποι)');
   // μονάδα: 2η υπηρεσία όποιου έχει ήδη σήμερα, μόνο για θέσεις που έμειναν κενές (όλοι πήραν πρώτα μία)
