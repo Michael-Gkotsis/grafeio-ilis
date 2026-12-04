@@ -89,7 +89,7 @@ export function StayNextBox({ b, date }: StayNextBoxProps) {
             </span>
             <span className="stay-next__state">
               {f ? (
-                <Badge tone={f.n === f.days.length ? 'ok' : 'warn'}>{freeTxt(f)}</Badge>
+                <Badge tone={f.n === f.days.length && !f.hol ? 'ok' : 'warn'}>{freeTxt(f)}</Badge>
               ) : (
                 <span className="muted">—</span>
               )}

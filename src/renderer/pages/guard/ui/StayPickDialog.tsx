@@ -63,7 +63,8 @@ export function StayPickDialog({ b, x, start, onClose }: StayPickDialogProps) {
   const all = dutyStats(state);
   const ms = useMemo(() => monthStats(all, start.slice(0, 7)), [all, start]);
   const N = b.stay!.days;
-  const full = pick.ord.filter((o) => o.f.n === N);
+  const full = pick.ord.filter((o) => o.f.n === N && !o.f.hol);
+  const hol = pick.ord.filter((o) => o.f.n === N && o.f.hol);
   const part = pick.ord.filter((o) => o.f.n < N);
   const info = (pid: number) => {
     const m = ms.get(pid) || emptyStat();
@@ -140,6 +141,10 @@ export function StayPickDialog({ b, x, start, onClose }: StayPickDialogProps) {
       {group(
         'Ελεύθεροι όλες τις ' + N + ' μέρες',
         full.map((o) => row(o.pid, o.f, info(o.pid))),
+      )}
+      {group(
+        'Έκαναν αργία πρόσφατα (μόνο αν δεν υπάρχει άλλος)',
+        hol.map((o) => row(o.pid, o.f, '⚠ ' + o.f.hol + ' · ' + info(o.pid))),
       )}
       {group(
         'Μόνο μέρος της περιόδου (μόνο αν δεν υπάρχει άλλος)',

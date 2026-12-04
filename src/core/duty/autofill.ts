@@ -305,6 +305,21 @@ function emptyAndWarn(
       );
     const st = stayShort(fin, date, x, pid);
     if (st) warn.push(dow(date) + ' ' + dm(date) + ' · ' + (x.code || x.label) + ': ' + shortName(pm.get(pid)!) + st);
+    // he takes a holiday of the period near one he already has (stayFree `hol`, fairness audit 4/12)
+    const hol = x.stay && stayPos(x.stay, date)?.n === 1 ? stayFree(fin, x, date, pid).hol : null;
+    if (hol)
+      warn.push(
+        dow(date) +
+          ' ' +
+          dm(date) +
+          ' · ' +
+          (x.code || x.label) +
+          ': ' +
+          shortName(pm.get(pid)!) +
+          ' ' +
+          hol +
+          ' (κανείς άλλος ελεύθερος)',
+      );
   }
   return { empty, warn };
 }

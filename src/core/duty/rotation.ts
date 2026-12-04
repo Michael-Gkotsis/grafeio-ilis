@@ -190,12 +190,13 @@ export function candidates(
   const busy = new Set(Object.values(s.guards[date] || {}));
   const ok = new Set(allowedOn(s, date, x, people, fixed, idx, memo));
   // «Ίδια άτομα», 1st day of a period (main #526): whoever is not free on all the days goes back, first the ones who
-  // stay more days (then the fairness order)
+  // stay more days (then the fairness order); and whoever would take a holiday in the period near a holiday he already
+  // has (stayFree `hol`, fairness audit 4/12), as one day less
   const sp = x.stay ? stayPos(x.stay, date) : null;
   const part = (p: Person) => {
     if (!sp || sp.n !== 1) return 0;
     const f = stayFree(s, x, date, p.id, memo);
-    return f.days.length - f.n;
+    return f.days.length - f.n + (f.hol ? 1 : 0);
   };
   // the keys are computed once per person, not at every comparison of the sort (same order as before)
   const list = people
