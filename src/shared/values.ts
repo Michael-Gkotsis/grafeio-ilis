@@ -6,7 +6,7 @@
 import { dayFor, type ISODate } from './dates';
 import type { TabLay } from './reports';
 import { kolColsOf, isWaiting, TYPES, TYPE_KEYS, blocksOf, unitOf, type AppState, type Person, type TypeKey } from './domain';
-import { HK_A, HK_K, activePeople, isHol, cadreSeats, hkMin, hkaiCounts, kolView, outMinOn, postsOn, seatMap, statusesAt, statusesFrom, strengthAt, strengthOf } from './rules';
+import { HK_A, HK_K, activePeople, isHol, cadreSeats, hkMin, hkaiCounts, strengthOn, kolView, outMinOn, postsOn, seatMap, statusesAt, statusesFrom, strengthAt, strengthOf } from './rules';
 import { listOf, medNote, MED_LIKE, ownMed, hkRowList, hkColsOf, kolKeysOf, absKeysOf } from './ranks';
 import { siCombos, siOf } from './si';
 import { outsTables } from './returns';
@@ -100,7 +100,7 @@ const hk = (c: VCtx) => memo(c, 'hk', () => hkaiCounts(c.s, c.d));
 const live = (c: VCtx) => c.d === c.today;
 const winfo = (c: VCtx) => memo(c, 'w', () => weaponInfo(c.s, c.d, live(c) ? hmOf(c.at) : undefined));
 const armPpl = (c: VCtx) => memo(c, 'arm', () => [...c.s.people, ...cadreSeats(c.s)]);
-const total = (c: VCtx) => memo(c, 'total', () => keys(activePeople(c.s)));
+const total = (c: VCtx) => memo(c, 'total', () => keys(strengthOn(c.s, c.d)));
 const away = (c: VCtx) => memo(c, 'away', () => { const g = stg(c); return keys([...TYPE_KEYS.flatMap(k => g.awayLists[k]), ...g.awaySvc]); });
 const kolMinus = (c: VCtx) => memo(c, 'kolm', () => keys(kol(c).minus.map(x => x.p)));
 const unarmedSet = (c: VCtx) => winfo(c).unarmed;
@@ -133,7 +133,7 @@ export function metricsOf(s: AppState): Metric[] {
   m.push(S('str.away', G.str, 'Απόντες', c => away(c), 'Άδεια, νοσοκομείο, έξοδος ή ΔΝ τη στιγμή μέτρησης'));
   m.push(S('str.inside', G.str, 'Μέσα στο στρατόπεδο (παρόντες και κωλυόμενοι)', c => minus(total(c), away(c)), 'Σε δύναμη χωρίς τους απόντες: όσοι δεν λείπουν'));
   m.push(S('str.armed', G.str, 'Ένοπλοι (Σ.Ι. όχι άοπλος)', c => minus(total(c), keys(activePeople(c.s).filter(p => unarmedSet(c).has(p.id)))), 'Σε δύναμη με Σ.Ι. που δεν είναι άοπλη (το Ι3 ΜΕ ΟΠΛΟ μετρά ένοπλος)'));
-  m.push(S('str.unarmed', G.str, 'Άοπλοι (Σ.Ι.)', c => keys(activePeople(c.s).filter(p => unarmedSet(c).has(p.id))), 'Ι3 ΧΩΡΙΣ ΟΠΛΟ, Ι4 ή ό,τι όρισες στις Ρυθμίσεις › Σ.Ι.'));
+  m.push(S('str.unarmed', G.str, 'Άοπλοι (Σ.Ι.)', c => keys(strengthOn(c.s, c.d).filter(p => unarmedSet(c).has(p.id))), 'Ι3 ΧΩΡΙΣ ΟΠΛΟ, Ι4 ή ό,τι όρισες στις Ρυθμίσεις › Σ.Ι.'));
   m.push(S('str.all', G.str, 'Σε δύναμη: στρατιώτες και στελέχη', c => union(total(c), keys(cadreActive(c).map(x => ({ id: 0, cid: x.id })))), 'Στρατιώτες και ενεργά στελέχη (με φίλτρο «Στρατιώτες» ή «Στελέχη» ξεχωρίζουν)'));
   for (const lbl of siCombos(lists?.si)) m.push(S('si:' + lbl, G.str, 'Σ.Ι. ' + lbl, c => keys(activePeople(c.s).filter(p => p.si && siOf(p, c.s.settings.lists).label === lbl))));
   // ---- Καταστάσεις ανά τύπο και κατηγορία (τη στιγμή μέτρησης)

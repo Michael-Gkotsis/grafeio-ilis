@@ -16,7 +16,7 @@ import { isAbsence } from '../../shared/overlap';
 import { backBy, hasTimes, lvStart, normTime, preOf, timeNames, timesTxt } from '../../shared/hours';
 import { badgeLbl, live, medNote, isAway, leavePhrase, listOf, medKinds, moveStatus, optionsOf, rankTxt, statusLbl, type UserLists } from '../../shared/ranks';
 import { TYPES, TYPE_KEYS, RECORD_CATS, KOL_COLS, KOL_NO_COL, kolColOf, kolColName, KIND_LBL, KIND_NAME, blocksOf, fullName, plainName, unitOf, roomTxt, platoonsOf, platoonShort, type BlockDef, type Cadre, type DutyKind, type Person, type SavedView, type TypeKey, type Status } from '../../shared/domain';
-import { DEFAULT_HK_TIME, notesOn, noteTxt, isEpop, monthTxt, dutyLimitInfo, awayNow, statusesAt, baseTotal, canOpen, dutyBlock, dutyStats, emptyStat, holName, outBlock, personMap, planStatusChanges, postBy, postsOf, statusesOf, statusesOn, strengthAt } from '../../shared/rules';
+import { DEFAULT_HK_TIME, notesOn, noteTxt, isEpop, monthTxt, dutyLimitInfo, awayNow, statusesAt, baseTotal, canOpen, dutyBlock, dutyStats, emptyStat, holName, outBlock, personMap, planStatusChanges, postBy, postsOf, statusesOf, statusesOn, strengthAt, strengthOn } from '../../shared/rules';
 import { dayTimes } from '../../shared/returns';
 import { statIsUnarmed, statNoDuty, statSummary, STAT_ROWS } from '../../shared/stat';
 import { addDays, daysBetween, dayName, dayWord, dayNameIn, dm, dmy, dmyy, dow, nowHM } from '../../shared/dates';
@@ -26,7 +26,7 @@ import { RoomField } from './units';
 import { QuickAddDialog } from './quickAdd';
 import { siOf, siShort } from '../../shared/si';
 import { essoPersonTxt } from '../../shared/esso';
-import { isUnit, ekeBadge, ekeState, essoChoices, defaultEsso, essoRows, essoKeyOf, subRows, subKeyOf, SUB_CHIPS_MAX } from '../../shared/mode';
+import { isUnit, notYet, ekeBadge, ekeState, essoChoices, defaultEsso, essoRows, essoKeyOf, subRows, subKeyOf, SUB_CHIPS_MAX } from '../../shared/mode';
 import { ROSTER_FILTERS, currentEssos, filterStatus, rosterMatch, statusKind, type RosterFilter } from '../../shared/rosterLists';
 import { itemKey, hkColsOf, OWN_COL_TAG } from '../../shared/ranks';
 import { collator, normGreek, upper } from '../../shared/text';
@@ -94,7 +94,7 @@ const PersonRow = memo(function PersonRow({ p, n, odd, style, grid, st, lists, s
   const si = p.si ? siOf(p, lists).text : '';
   const eke = unit ? ekeBadge(p, day) : null;   // Σε ΕΚΕ (Michael, 24/11): μπλε όσο διαρκεί, γκρι αν αρχίζει αργότερα
   return html`<div className=${cx('ptable__row', odd && 'is-odd', selected && 'is-sel')} style=${{ ...style, gridTemplateColumns: grid }} role="row" tabIndex="0" onClick=${() => onOpen(p.id)} onKeyDown=${(e: any) => { if (e.key === 'Enter') onOpen(p.id); }}>
-    <span className="num muted">${n}</span><span data-tip=${rankTxt(p)}>${rankTxt(p)}</span><span>${p.spec}</span><span data-tip=${p.last}><b>${p.last}</b>${nm && html`<${NoteDot} m=${nm}/>`}${eke && html` <${Badge} tone=${eke.now ? 'info' : undefined}>${eke.text}<//>`}</span><span data-tip=${p.first}>${p.first}</span>${!narrow && html`<span>${p.father}</span>`}
+    <span className="num muted">${n}</span><span data-tip=${rankTxt(p)}>${rankTxt(p)}</span><span>${p.spec}</span><span data-tip=${p.last}><b>${p.last}</b>${nm && html`<${NoteDot} m=${nm}/>`}${eke && html` <${Badge} tone=${eke.now ? 'info' : undefined}>${eke.text}<//>`}${p.active && notYet(p, day) && html` <${Badge} tone="warn">Έρχεται ${dm(p.inOn)}<//>`}</span><span data-tip=${p.first}>${p.first}</span>${!narrow && html`<span>${p.father}</span>`}
     ${st && html`<span><${Badge} tone=${TYPES[st.type as TypeKey].tone}>${stTxt(st, lists)}<//></span>`}
     <span className="num">${p.asm}</span>${!narrow && html`<span className="num">${p.phone}</span>`}<span>${p.room ?? ''}</span>${unit && html`<span>${p.essos}</span><span className="num" data-tip=${p.inOn ? dmy(p.inOn) + (p.came ? ' από ' + p.came : '') : undefined}>${p.inOn ? dmyy(p.inOn) : ''}</span>${withSub && html`<span data-tip=${p.sub && p.sub.length > 8 ? p.sub : undefined}>${p.sub || ''}</span>`}`}${!(unit && noPR) && html`<span data-tip=${p.post && p.post.length > 9 ? p.post : undefined}>${p.post || ''}</span><span data-tip=${p.role && p.role.length > 9 ? p.role : undefined}>${p.role || ''}</span>`}
     <span data-tip=${si !== siShort(si) ? si : undefined}>${siShort(si)}</span><span>${p.dn ? '✓' : ''}</span></div>`;
@@ -103,7 +103,7 @@ const PersonCard = memo(function PersonCard({ p, style, st, lists, onOpen, unit,
   const eke = unit ? ekeBadge(p, day) : null;
   return html`<div className="pcard" style=${style} onClick=${() => onOpen(p.id)}>
     <div><b><${RkName} p=${p} fn=${plainName} keep=${true}/></b><small>${[p.father && 'του ' + p.father, !rkOn() && p.spec, roomTxt(p), p.phone, p.si && siOf(p, lists).text, p.post && 'πόστο ' + p.post, p.dn && 'ΔΝ'].filter(Boolean).join(' · ')}</small></div>
-    ${st && html`<${Badge} tone=${TYPES[st.type as TypeKey].tone}>${stTxt(st, lists)}<//>`}${eke && html`<${Badge} tone=${eke.now ? 'info' : undefined}>${eke.text}<//>`}</div>`;
+    ${st && html`<${Badge} tone=${TYPES[st.type as TypeKey].tone}>${stTxt(st, lists)}<//>`}${eke && html`<${Badge} tone=${eke.now ? 'info' : undefined}>${eke.text}<//>`}${p.active && notYet(p, day) && html`<${Badge} tone="warn">Έρχεται ${dm(p.inOn)}<//>`}</div>`;
 });
 
 type Filt = { unit: string; room: number | null; filter: string };
@@ -112,8 +112,8 @@ const DEF_SORT = { k: 'last', dir: 1 };
 const legacyMatch = (f: string, ss: Status[], lists?: UserLists) => { const away = ss.some(s => isAway(s, lists)); return f === 'present' ? !away : f === 'absent' ? away : (TYPES as any)[f] ? ss.some(s => s.type === f) : true; };
 // Στρατιώτες: τρεις καρτέλες, η Λίστα, το Ημερολόγιο κωλυομένων (imerologio.ts) και το Ημερολόγιο μήνα (monthCal.ts)
 export function PeopleScreen() {
-  const { state } = useStore(); const nav = useNav(); const tab = pickTab(state.settings, 'people', nav.params.ptab === 'imer' ? 'imer' : nav.params.ptab === 'cal' ? 'cal' : 'list');
-  return html`<div><div style=${{ marginBottom: '14px' }}><${Tabs} value=${tab} onChange=${(v: string) => nav.set({ ptab: v === 'imer' || v === 'cal' ? v : undefined })} items=${shownTabs(state.settings, 'people', [{ value: 'list', label: 'Λίστα (' + state.people.filter(p => p.active).length + ')' }, { value: 'imer', label: 'Ημερολόγιο κωλυομένων' }, { value: 'cal', label: 'Ημερολόγιο μήνα' }])}/></div>
+  const { state, today } = useStore(); const nav = useNav(); const tab = pickTab(state.settings, 'people', nav.params.ptab === 'imer' ? 'imer' : nav.params.ptab === 'cal' ? 'cal' : 'list');
+  return html`<div><div style=${{ marginBottom: '14px' }}><${Tabs} value=${tab} onChange=${(v: string) => nav.set({ ptab: v === 'imer' || v === 'cal' ? v : undefined })} items=${shownTabs(state.settings, 'people', [{ value: 'list', label: 'Λίστα (' + strengthOn(state, today).length + ')' }, { value: 'imer', label: 'Ημερολόγιο κωλυομένων' }, { value: 'cal', label: 'Ημερολόγιο μήνα' }])}/></div>
     ${tab === 'imer' ? html`<${ImerTab}/>` : tab === 'cal' ? html`<${MonthCalView}/>` : html`<${PeopleList}/>`}</div>`;
 }
 function PeopleList() {

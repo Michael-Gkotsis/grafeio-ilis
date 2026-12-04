@@ -2,7 +2,7 @@
 // Ώρα εξόδου: όποιος γύρισε ως τότε μετρά σαν να ήταν μέσα.
 import type { ISODate } from './dates';
 import { ADIK_IN, TYPES, coversDay, type AppState, type Person, type Status } from './domain';
-import { activePeople, outMinOn, postOf, statusesFrom } from './rules';
+import { strengthOn, outMinOn, postOf, statusesFrom } from './rules';
 import { byName } from './hkaiText';
 import { live, isAway, leavePhrase, statusLbl, type UserLists } from './ranks';
 import { norm } from './text';
@@ -40,7 +40,7 @@ export function awayNote(s: AppState, d: ISODate, pid: number, st: Status): stri
 }
 export function outsAndStay(s: AppState, d: ISODate): { outs: { p: Person; st: Status }[]; stay: { p: Person; note: string }[] } {
   const outs: { p: Person; st: Status }[] = []; const stay: { p: Person; note: string }[] = [];
-  for (const p of activePeople(s)) {
+  for (const p of strengthOn(s, d)) {
     // γύρισε ως την ώρα εξόδου: μετρά σαν να ήταν μέσα (εξοδούχος ή παραμένων)
     const ss = statusesFrom(live(s), p.id, d, outMinOn(s, d));
     const o = ss.find(x => TYPES[x.type].cat === 'out');

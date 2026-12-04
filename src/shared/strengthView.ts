@@ -7,7 +7,7 @@
 import { ADIK_IN, TYPES, TYPE_KEYS, kolColName, type AppState, type Person, type Status } from './domain';
 import { dm, type ISODate } from './dates';
 import { hasTimes, isPreDay, lvStart, preOf } from './hours';
-import { activePeople, dutyColsOn, hasSvcAway, kolView, statusesAt, svcAwayOf, type KolRow } from './rules';
+import { strengthOn, dutyColsOn, hasSvcAway, kolView, statusesAt, svcAwayOf, type KolRow } from './rules';
 import { leaveBack, outHeldBy, retLine, returnOf, type Ret } from './returns';
 import { isAway, leaveMode, statusLbl } from './ranks';
 import { collator, norm } from './text';
@@ -60,7 +60,7 @@ export function strengthView(s: AppState, date: ISODate, at: number): StrengthVi
   const push = <T>(m: Map<string, T[]>, k: string, v: T) => { const l = m.get(k); if (l) l.push(v); else m.set(k, [v]); };
   let total = 0, present = 0, kol = 0, absent = 0;
   const svcRows: SvRow[] = [], dmap = dutyColsOn(s, date), awaySvc = hasSvcAway(s.settings);
-  for (const p of activePeople(s)) {
+  for (const p of strengthOn(s, date)) {
     total++;
     const ss = statusesAt(s, p.id, date, at), a = ss.find(x => isAway(x, s.settings.lists));
     if (a) {

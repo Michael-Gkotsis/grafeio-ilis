@@ -10,7 +10,7 @@
 import { TYPES, type AppState, type DayPlan, type Person, type Rules, type Status } from './domain';
 import { addDays, dm, weekday, DOW_FULL, type ISODate } from './dates';
 import { backBy, hasTimes, mins } from './hours';
-import { activePeople, hkMin, holOf, postOf, statusesAt, statusesOn } from './rules';
+import { strengthOn, hkMin, holOf, postOf, statusesAt, statusesOn } from './rules';
 import { collator } from './text';
 import { live, isAway, leavePhrase, statusLbl } from './ranks';
 import { dutyAt, isSat, isWk, outLbl } from './weekend';
@@ -219,7 +219,7 @@ export function leaveBack(s: AppState, pid: number, d: ISODate): Ret {
 }
 export function returnsOn(s: AppState, d: ISODate): Back[] {
   const out: Back[] = [];
-  for (const p of activePeople(s)) {
+  for (const p of strengthOn(s, d)) {
     const now = awayOn(s, p.id, d); if (!now.length) continue;
     out.push({ p, st: now.find(y => !hasOut(y)) || now[0], r: returnOf(s, p.id, d) || leaveBack(s, p.id, d) });
   }
@@ -300,7 +300,7 @@ export function outsTables(s: AppState, d: ISODate): OutsTables {
     ({ p, st, r, when: whenTxt(s, d, r), why: whyTxt(r, base, plain), key: r.pending || r.open ? r.day + ' 99:99' : r.day + ' ' + (r.time || dayTimes(s, r.day).backDn) });
   // πότε γυρνά ο ΔΝ/εξοδούχος της μέρας x, και όταν εκείνη τη μέρα τελείωνε και άδεια (leaveEnd)
   const back = (pid: number, x: ISODate) => returnOf(s, pid, x) ?? leaveEnd(s, pid, x, awayOn(s, pid, x))?.r ?? null;
-  for (const p of activePeople(s)) {
+  for (const p of strengthOn(s, d)) {
     const now = awayOn(s, p.id, d);
     if (!now.length) {
       // έξω ακόμα από παλαιότερη μέρα με διόρθωση «γυρνά …» (χωρίς δική του κατάσταση σήμερα): γυρνά σήμερα ή αύριο

@@ -1,6 +1,6 @@
 // Καθαρές συναρτήσεις κανόνων: ίδιες στο main process και στο UI (09 §2, shared/rules)
 import { HK } from './unit';
-import { isUnit, leavingBlock } from './mode';
+import { isUnit, leavingBlock, notYet } from './mode';
 import { collator, upper } from './text';
 import { addDays, daysBetween, dm, dmy, dow, greekHolidays, isWeekend, parseD, weekday, DOW_FULL, type ISODate } from './dates';
 import { apsMove, cadreAbsOf, guessHk, hkClaimOf, hkOfRank, hkRowList, hkRowsOf, HK_COL_KEY, absKeysOf, hkColsOf, isAbsCol, isKolCol, kolKeysOf, isAway, svcAbsent, svcColOf, svcDefault, isEpopOrigin, LEAVE_AWAY_NO_COL, LEAVE_NO_COL, leaveCol, typeHkOf, leaveMode, leaveNameKey, live, medNote, medNoteXl, medWarns, notesOf, noDutyOf, originRow, statusLbl, type UserLists } from './ranks';
@@ -23,6 +23,8 @@ export function personMap(people: Person[]): Map<number, Person> {
   return m;
 }
 export const activePeople = (s: AppState) => s.people.filter(p => p.active);
+// όσοι είναι σε δύναμη τη μέρα d: οι ενεργοί χωρίς όσους έχουν ημερομηνία εισαγωγής μετά τη d (Michael, 4/12). Για κάθε αριθμό ή λίστα ΜΙΑΣ μέρας
+export const strengthOn = (s: AppState, d: ISODate) => s.people.filter(p => p.active && !notYet(p, d));
 // ΕΠΟΠ και ΟΒΑ στρατιώτες (Michael, 21/10): μετρούν σαν στελέχη (καταστάσεις, απαλλαγή με το χέρι) αλλά κάνουν
 // ορισμένες υπηρεσίες τον μήνα (όριο monthMax), μόνο με το χέρι, ποτέ από την αυτόματη συμπλήρωση. Συνήθως είναι στα
 // Στελέχη: όποιο στέλεχος έχει όριο παίρνει αριθμό θέσης (Cadre.pid, αρνητικός) και μπαίνει στις θέσεις σαν άτομο (cadreSeat).
@@ -390,7 +392,7 @@ export const isRecordExpiredOn = (s: Status, date: ISODate) => !s.open && RECORD
 export interface Strength { awaySvc: Person[]; total: number; present: number; absent: number; counts: Record<TypeKey, number>; lists: Record<TypeKey | 'present', Person[]>; away: Record<TypeKey, number>; awayLists: Record<TypeKey, Person[]>; awayLeave: Record<string, number> }
 // at: η στιγμή της μέρας που μετρά (λεπτά)· προεπιλογή η ώρα της ΗΚΑΙ (οι Εξοδούχοι μετρούν από την ώρα εξόδου)
 export function strengthOf(s: AppState, date: ISODate, at = hkMin(s.rules)): Strength {
-  const people = activePeople(s);
+  const people = strengthOn(s, date);
   const counts = {} as Record<TypeKey, number>, away = {} as Record<TypeKey, number>;
   const lists = { present: [] } as unknown as Strength['lists'], awayLists = {} as Strength['awayLists'];
   TYPE_KEYS.forEach(k => { counts[k] = 0; lists[k] = []; away[k] = 0; awayLists[k] = []; });
@@ -2246,7 +2248,7 @@ export function hkaiClassify(s: AppState, date: ISODate): HkClass {
     who.push({ kind: 'cadre', c, row: r, col: col ? hkColOk(col, lists) : null, attached: false, origin: c.origin || '', rank: c.rank });
   }
   const at = hkMin(s.rules); const noCol: { p: Person; kind: string }[] = [], nc: Status[] = [];
-  for (const p of activePeople(s)) {
+  for (const p of strengthOn(s, date)) {
     const r = hkRankOf(p.rank, s.settings.lists, p.origin);
     // γύρισε ως την ώρα της ΗΚΑΙ: παρών εκείνη τη μέρα (Michael, 18/10)· φεύγει για άδεια μετά την ώρα της: παρών ως να φύγει (Michael, 1/11)
     nc.length = 0;
@@ -2311,7 +2313,7 @@ export function kolView(s: AppState, date: ISODate, at = hkMin(s.rules)): KolVie
   const onDuty = dutyColsOn(s, date);
   const cols: Record<string, Person[]> = {}; kolColsOf(s.settings.lists).forEach(([k]) => (cols[k] = []));
   const man: KolRow[] = []; let n = 0;
-  for (const p of activePeople(s)) {
+  for (const p of strengthOn(s, date)) {
     const ss = statusesAt(s, p.id, date, at);
     if (ss.some(x => isAway(x, s.settings.lists))) continue;   // απών: μετρά στους απόντες
     const col = soldierCol(s, ss, onDuty.get(p.id), date, at);

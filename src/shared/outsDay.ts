@@ -8,7 +8,7 @@ import type { ISODate } from './dates';
 import { addDays, dm } from './dates';
 import { ADIK_APS_TYPES, TYPES, adikGroupOf, type AppState, type Person, type Status } from './domain';
 import { mins } from './hours';
-import { activePeople, dutyColsOn, hasSvcAway, postOf, statusesAt, statusesFrom, svcAwayOf } from './rules';
+import { strengthOn, dutyColsOn, hasSvcAway, postOf, statusesAt, statusesFrom, svcAwayOf } from './rules';
 import { awayOn, dayTimes, leaveEnd, leaveOut, outHeldBy, retDay, retFor, retOrd, returnOf, stillOut, type Ret } from './returns';
 import { byRoom } from './outsStay';
 import { statNoOut } from './stat';
@@ -33,7 +33,7 @@ export function dayBook(s: AppState, d: ISODate): DayRow[] {
   const y = addDays(d, -1), T = mins(dayTimes(s, d).out), rows: DayRow[] = [];
   // υπηρεσία εκτός στρατοπέδου: απών στην ώρα εξόδου, όπως στη Δύναμη (strengthOf, ίδια συνάρτηση)
   const dmap = hasSvcAway(s.settings) ? dutyColsOn(s, d) : null;
-  for (const p of activePeople(s)) {
+  for (const p of strengthOn(s, d)) {
     const now = awayOn(s, p.id, d), outs = now.filter(isOut), lv = now.filter(x => !isOut(x));
     const R = (g: DayGroup, r: Ret | null, why = '', x: Partial<DayRow> = {}) => rows.push({ p, g, r, why, ...x });
     // με υπηρεσία ΚΑΙ έξοδο/ΔΝ (παρά τους κανόνες) μένει εξοδούχος, με προειδοποίηση
