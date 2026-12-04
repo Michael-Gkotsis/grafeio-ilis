@@ -7,7 +7,7 @@
 // Why: The same column rule feeds the ΗΚΑΙ count and the Κωλυόμενοι view, so they add up to the same numbers.
 // Covering tests: test/kolyomenoi.test.ts, test/hkai.test.ts.
 import type { ISODate } from '../lib/dates';
-import { activePeople } from './indexes';
+import { strengthOn } from './indexes';
 import { statusesAt } from './presence';
 import { hkMin } from './statuses';
 import { dutyColsOn, kolMinus, kolStarted, soldierCol, stepOn } from './svcCol';
@@ -57,7 +57,7 @@ export function kolView(s: AppState, date: ISODate, at = hkMin(s.rules)): KolVie
   kolColsOf(s.settings.lists).forEach(([k]) => (cols[k] = []));
   const man: KolRow[] = [];
   let n = 0;
-  for (const p of activePeople(s)) {
+  for (const p of strengthOn(s, date)) {
     const ss = statusesAt(s, p.id, date, at);
     if (ss.some((x) => isAway(x, s.settings.lists))) continue; // absent: counts in the absent
     const col = soldierCol(s, ss, onDuty.get(p.id), date, at);

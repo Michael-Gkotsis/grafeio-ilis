@@ -12,7 +12,7 @@ import type { ISODate } from '../lib/dates';
 import { TYPE_KEYS } from '../model/status';
 import type { AppState } from '../model/state';
 import type { Person } from '../model/person';
-import { activePeople, cadreSeats, seatMap } from '../duty/indexes';
+import { activePeople, cadreSeats, seatMap, strengthOn } from '../duty/indexes';
 import { statusesFrom } from '../duty/statuses';
 import { hkaiCounts } from '../duty/hkaiCount';
 import { kolView } from '../duty/kolyomenoi';
@@ -81,7 +81,7 @@ export const winfo = (c: VCtx) => memo(c, 'w', () => weaponInfo(c.s, c.d, live(c
 /** The soldiers and the cadres in a post (kept in the memo). */
 export const armPpl = (c: VCtx) => memo(c, 'arm', () => [...c.s.people, ...cadreSeats(c.s)]);
 /** Everyone in the strength: the active soldiers. */
-export const total = (c: VCtx) => memo(c, 'total', () => keys(activePeople(c.s)));
+export const total = (c: VCtx) => memo(c, 'total', () => keys(strengthOn(c.s, c.d)));
 /** The soldiers who are away, in any of the away lists of the strength. */
 export const away = (c: VCtx) =>
   memo(c, 'away', () => {

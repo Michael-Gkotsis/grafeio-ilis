@@ -7,7 +7,7 @@
 // Covering tests: test/outs-tables.test.ts, test/outs-all.test.ts, test/outs-snapshot.test.ts.
 import { addDays, dm, DOW_FULL, type ISODate, weekday } from '../lib/dates';
 import { collator } from '../lib/text';
-import { activePeople } from '../duty/indexes';
+import { strengthOn } from '../duty/indexes';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { type Status, TYPES } from '../model/status';
@@ -92,7 +92,7 @@ export function outsTables(s: AppState, d: ISODate): OutsTables {
   });
   // when the ΔΝ / out of day x returns, and when a leave also ended that day (leaveEnd)
   const back = (pid: number, x: ISODate) => returnOf(s, pid, x) ?? leaveEnd(s, pid, x, awayOn(s, pid, x))?.r ?? null;
-  for (const p of activePeople(s)) {
+  for (const p of strengthOn(s, d)) {
     const now = awayOn(s, p.id, d);
     if (!now.length) {
       // still out from an older day with a correction «returns …» (without a status of his own today): he returns today

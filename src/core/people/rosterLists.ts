@@ -16,6 +16,7 @@ import { siOf } from './si';
 import { live, statusLbl, leavePhrase } from './kinds';
 import { itemKey, rankTxt } from './ranks';
 import { ekeState } from './eke';
+import { notYet } from './leaving';
 import { collator } from '../lib/text';
 import { backBy } from '../statuses/hours';
 import type { RosterFilter } from '../model/lists';
@@ -111,6 +112,7 @@ export function rosterSheets(s: AppState, d: ISODate, at?: number): RosterSheet[
     const rows: (string | number)[][] = [];
     for (const p of people) {
       const on = byPid.get(p.id) || [];
+      if (p.active && notYet(p, d)) continue; // not arrived on day `d` (Michael 4/12)
       if (!rosterMatch(f, p, on)) continue;
       if (!withStatus) {
         rows.push([rows.length + 1, ...rosterCells(p, lists)]);

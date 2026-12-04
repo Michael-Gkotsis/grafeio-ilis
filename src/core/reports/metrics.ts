@@ -14,7 +14,7 @@ import { TYPES, TYPE_KEYS, type TypeKey } from '../model/status';
 import { blocksOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import { absKeysOf, HK_A, HK_K, hkColsOf, hkRowList, kolKeysOf } from '../people/hkRows';
-import { activePeople } from '../duty/indexes';
+import { activePeople, strengthOn } from '../duty/indexes';
 import { postsOn } from '../duty/posts';
 import { listOf } from '../people/ranks';
 import { medNote, MED_LIKE, ownMed } from '../people/kinds';
@@ -114,7 +114,7 @@ export function metricsOf(s: AppState): Metric[] {
       'str.unarmed',
       G.str,
       'Άοπλοι (Σ.Ι.)',
-      (c) => keys(activePeople(c.s).filter((p) => unarmedSet(c).has(p.id))),
+      (c) => keys(strengthOn(c.s, c.d).filter((p) => unarmedSet(c).has(p.id))),
       'Ι3 ΧΩΡΙΣ ΟΠΛΟ, Ι4 ή ό,τι όρισες στις Ρυθμίσεις › Σ.Ι.',
     ),
   );

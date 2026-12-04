@@ -11,7 +11,7 @@
 //   test/morning-leave-end.test.ts, test/golden-outputs.test.ts.
 import type { ISODate } from '../lib/dates';
 import { collator } from '../lib/text';
-import { activePeople } from './indexes';
+import { strengthOn } from './indexes';
 import { hkMin, notLeftYet, ORDER, statusesFrom } from './statuses';
 import { dutyColsOn, hasSvcAway, svcAwayOf } from './svcCol';
 import type { Rules } from '../model/dutyRules';
@@ -81,7 +81,7 @@ export interface Strength {
  * time).
  */
 export function strengthOf(s: AppState, date: ISODate, at = hkMin(s.rules)): Strength {
-  const people = activePeople(s);
+  const people = strengthOn(s, date);
   const counts = {} as Record<TypeKey, number>,
     away = {} as Record<TypeKey, number>;
   const lists = { present: [] } as unknown as Strength['lists'],

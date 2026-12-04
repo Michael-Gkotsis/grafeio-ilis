@@ -17,7 +17,7 @@ import { isUnit } from '../model/mode';
 import { currentEssos } from './rosterLists';
 import { itemKey, listOf, type UserLists } from './ranks';
 import { ESSO_SERIES, essoPersonTxt, nextEsso, parseEsso, type Esso } from '../esso/esso';
-export { leavingBlock } from './leaving';
+export { leavingBlock, notYet } from './leaving';
 
 /** Month (1–12) each series enlists, from 2026: Α΄ February, Β΄ May, Γ΄ August, Δ΄ November. */
 export const ESSO_MONTH: Record<Esso['s'], number> = { Α: 2, Β: 5, Γ: 8, Δ: 11 };

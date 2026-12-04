@@ -16,6 +16,7 @@ import type { UserLists } from '../model/lists';
 import { noteNamesakes, type Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { HK_COL_KEY, hkClaimOf, hkColsOf, hkOfRank, hkRowsOf } from '../people/hkRows';
+import { notYet } from '../people/leaving';
 import { isEpopOrigin, originRow } from '../people/ranks';
 
 // People index by id, cached per `people` array (cache per object).
@@ -39,6 +40,14 @@ export function personMap(people: Person[]): Map<number, Person> {
 
 /** The people who are in strength (`active`). */
 export const activePeople = (s: AppState) => s.people.filter((p) => p.active);
+
+/**
+ * The soldiers in the strength on day `d`: the active ones without those whose arrival day is after `d`. For every number
+ * or list of ONE day.
+ * @decision Michael 4/12 (Q4)
+ * @see test/arrival-date.test.ts
+ */
+export const strengthOn = (s: AppState, d: ISODate) => s.people.filter((p) => p.active && !notYet(p, d));
 
 /**
  * The ΗΚΑΙ rows of the ΕΠΟΠ and ΟΒΑ soldiers.
