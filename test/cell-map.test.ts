@@ -1,0 +1,209 @@
+// Χάρτης προτύπου (Michael, 4/12): 13 διατάξεις εντύπων άλλων μονάδων που η εφαρμογή δεν έχει δει (tpl-hk-layouts, tpl-sv-layouts).
+//   Με σωστό χάρτη: κάθε κελί που χρειάζεται έχει τη σωστή τιμή και κανένα άλλο κελί δεν αλλάζει.
+//   Χωρίς χάρτη: η εφαρμογή σταματά και δεν γράφει τίποτα (όχι γράψιμο σε άγνωστο αρχείο).
+// Οι σωστές τιμές βγαίνουν από hkaiCounts και guards, όχι από τον κώδικα του χάρτη· οι διατάξεις δεν περνούν από τον κώδικα που ψάχνει πίνακες.
+import { describe, it, expect } from 'vitest';
+import ExcelJS from 'exceljs';
+import fs from 'fs';
+import path from 'path';
+import { HK_LAYOUTS, hk6, type HkTpl, type TruthCell } from './tpl-hk-layouts';
+import { SV_LAYOUTS, sv1, sv2, type SvTpl } from './tpl-sv-layouts';
+import { genHkState } from './hk-gen';
+import { fakeState } from './fixtures';
+import { apply, type Ctx } from '../src/shared/commands';
+import { fillFroura, fillHkai, TemplateError, UnknownFormError } from '../src/main/exports';
+import { tplHash } from '../src/main/cellFill';
+import { previewOf } from '../src/main/formPreview';
+import { cellMapsOf, type CellMap, type MapSlot } from '../src/shared/cellMap';
+import { hkaiCounts } from '../src/shared/rules';
+import { fullName, type AppState } from '../src/shared/domain';
+import { rankTxt } from '../src/shared/ranks';
+import type { ColRule } from '../src/shared/hkRules';
+
+const D = '2026-10-27', D2 = '2026-11-16';
+const SEEDS = [1, 2, 3];
+let seq = 0; const ctx: Ctx = { today: D2, newId: () => 'u' + ++seq };
+const A1 = (r: number, c: number) => { let s = ''; for (let n = c; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s + r; };
+const hkState = (seed: number) => genHkState(seed, { nofixed: true, plainRanks: true });
+function svState(): AppState {
+  let s = fakeState(60); s = { ...s, settings: { ...s.settings, phase: 'spen' } };
+  return apply(s, { t: 'autofill', date: D2 }, ctx).state;
+}
+const withMaps = (s: AppState, cellMaps: unknown[]): AppState => ({ ...s, settings: { ...s.settings, cellMaps: cellMaps as CellMap[] } });
+
+// ------------------------------------------------------------------ ο χάρτης από την αλήθεια της διάταξης (ό,τι θα απαντούσε ο χρήστης στην οθόνη)
+const colRule = (col: string): ColRule => col === 'placed' ? { t: 'placed' } : col === 'attached' ? { t: 'attached' } : col === 'n' ? { t: 'force' } : { t: 'state', keys: col.split('+') };
+const hkMap = (t: HkTpl): CellMap => ({
+  id: 'm1', kind: 'hkai', name: t.name, sheet: t.front, hash: tplHash(t.buf), done: true,
+  slots: t.truth.filter(x => x.col !== 'EMPTY').map((x): MapSlot => ({ ref: A1(x.r, x.c), t: 'count', row: { keys: x.rows }, col: colRule(x.col) }))
+});
+const svMap = (t: SvTpl): CellMap => ({
+  id: 'm1', kind: 'services', phase: 'spen', name: t.name, sheet: t.sheet, hash: tplHash(t.buf), done: true,
+  slots: t.truth.map((x): MapSlot => ({ ref: A1(x.r, x.c), t: 'seat', k: x.k, part: x.part === 'full' ? 'name' : x.part }))
+});
+
+// ------------------------------------------------------------------ οι σωστές τιμές, ανεξάρτητα από τον χάρτη
+function hkWant(s: AppState, t: TruthCell): number {
+  if (t.col === 'EMPTY') return 0;
+  const hk = hkaiCounts(s, D); let n = 0;
+  for (const r of t.rows) {
+    const x = hk.rank[r]; if (!x) continue;
+    if (t.col === 'placed') n += x.n - x.attached; else if (t.col === 'attached') n += x.attached; else if (t.col === 'n') n += x.n;
+    else for (const k of t.col.split('+')) n += x.c[k] || 0;
+  }
+  return n;
+}
+function svWant(s: AppState, k: string, part: string): string {
+  const pid = (s.guards[D2] || {})[k]; const p = s.people.find(y => y.id === pid); if (!p) return '';
+  return (part === 'full' ? fullName(p) : part === 'last' ? p.last : part === 'first' ? p.first : rankTxt(p)).toUpperCase();
+}
+
+// ------------------------------------------------------------------ ανάγνωση του αρχείου με ExcelJS (άλλος κώδικας από αυτόν που γράφει)
+const text = (v: ExcelJS.CellValue): string => v == null ? '' : v instanceof Date ? v.toISOString() : typeof v === 'object' && 'richText' in v ? v.richText.map(x => x.text).join('') : typeof v === 'object' && 'formula' in v ? '=' + v.formula : String(v);
+async function cells(buf: Buffer): Promise<Map<string, string>> {
+  const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf); const out = new Map<string, string>();
+  for (const ws of wb.worksheets) ws.eachRow((row, r) => row.eachCell((c, cc) => { if (c.isMerged && c.master !== c) return; const t = text(c.value); if (t) out.set(ws.name + '|' + A1(r, cc), t); }));
+  return out;
+}
+// Τα κελιά που διαφέρουν ανάμεσα στο πρότυπο και στο αρχείο που βγήκε, εκτός από τα κελιά του χάρτη
+async function othersChanged(tpl: Buffer, data: Buffer, mine: Set<string>): Promise<string[]> {
+  const a = await cells(tpl), b = await cells(data); const out: string[] = [];
+  for (const k of new Set([...a.keys(), ...b.keys()])) if (!mine.has(k) && a.get(k) !== b.get(k)) out.push(k + ': «' + (a.get(k) || '') + '» → «' + (b.get(k) || '') + '»');
+  return out;
+}
+
+describe('Χάρτης προτύπου: ΗΚΑΙ άλλης μονάδας, 6 διατάξεις', () => {
+  for (const gen of HK_LAYOUTS) for (const seed of SEEDS) {
+    it(gen.name + ' σπόρος ' + seed + ': με χάρτη κάθε πλήθος στο κελί του, κανένα άλλο κελί δεν αλλάζει', async () => {
+      const t = await gen(seed); const s0 = hkState(seed); const s = withMaps(s0, [hkMap(t)]);
+      const r = await fillHkai(t.buf, s, D, { front: t.front });
+      expect(r.warnings).toEqual([]);
+      const got = await cells(r.data); let need = 0;
+      for (const x of t.truth) { const want = hkWant(s0, x); if (want) need++; expect(got.get(x.sheet + '|' + A1(x.r, x.c)) || '', t.name + ' ' + A1(x.r, x.c)).toBe(want ? String(want) : ''); }
+      expect(need).toBeGreaterThan(3);
+      expect(await othersChanged(t.buf, r.data, new Set(t.truth.map(x => x.sheet + '|' + A1(x.r, x.c))))).toEqual([]);
+    }, 30000);
+  }
+  it('χωρίς χάρτη: οι 5 άγνωστες διατάξεις σταματούν, δεν γράφεται τίποτα', async () => {
+    for (const gen of HK_LAYOUTS) {
+      if (gen === hk6) continue;
+      const t = await gen(1);
+      // TemplateError: είτε η παλιά στάση «δεν μοιάζει με ΗΚΑΙ» (τίποτα δεν βρέθηκε) είτε η νέα UnknownFormError (βρέθηκε μόνο ένα μέρος)
+      await expect(fillHkai(t.buf, hkState(1), D, { front: t.front }), gen.name).rejects.toBeInstanceOf(TemplateError);
+    }
+  }, 60000);
+  it('χωρίς χάρτη: έντυπο με τις λέξεις και τα σύνολα της εφαρμογής (HK6) γεμίζει όπως πριν', async () => {
+    for (const seed of SEEDS) {
+      const t = await hk6(seed); const s = hkState(seed);
+      const got = await cells((await fillHkai(t.buf, s, D, { front: t.front })).data);
+      // ο παλιός δρόμος γράφει 0 σε μερικές στήλες: εδώ μετρά ο αριθμός
+      for (const x of t.truth) expect(Number(got.get(x.sheet + '|' + A1(x.r, x.c)) || 0), A1(x.r, x.c)).toBe(hkWant(s, x));
+    }
+  }, 60000);
+});
+
+describe('Χάρτης προτύπου: υπηρεσίες άλλης μονάδας, 7 διατάξεις', () => {
+  for (const gen of SV_LAYOUTS) for (const seed of SEEDS) {
+    it(gen.name + ' σπόρος ' + seed + ': με χάρτη κάθε άτομο στο κελί της θέσης του, κανένα άλλο κελί δεν αλλάζει', async () => {
+      const t = await gen(seed); const s0 = svState(); const s = withMaps(s0, [svMap(t)]);
+      const r = await fillFroura(t.buf, s, D2, 'spen');
+      expect(r.warnings).toEqual([]);
+      const got = await cells(r.data); let need = 0;
+      for (const x of t.truth) { const want = svWant(s0, x.k, x.part); if (want) need++; expect(got.get(t.sheet + '|' + A1(x.r, x.c)) || '', t.name + ' ' + x.k + ' ' + A1(x.r, x.c)).toBe(want); }
+      expect(need).toBeGreaterThan(10);
+      expect(await othersChanged(t.buf, r.data, new Set(t.truth.map(x => t.sheet + '|' + A1(x.r, x.c))))).toEqual([]);
+    }, 30000);
+  }
+  it('χωρίς χάρτη: και οι 7 διατάξεις σταματούν, δεν γράφεται τίποτα', async () => {
+    const s = svState();
+    for (const gen of SV_LAYOUTS) { const t = await gen(1); await expect(fillFroura(t.buf, s, D2, 'spen'), gen.name).rejects.toBeInstanceOf(UnknownFormError); }
+  }, 60000);
+});
+
+describe('Χάρτης προτύπου: πότε ισχύει ο χάρτης', () => {
+  it('χάρτης που δεν είναι έτοιμος σταματά την εξαγωγή', async () => {
+    const t = await sv2(1); const s = withMaps(svState(), [{ ...svMap(t), done: false }]);
+    await expect(fillFroura(t.buf, s, D2, 'spen')).rejects.toThrow(/δεν είναι έτοιμο/);
+    await expect(fillFroura(t.buf, s, D2, 'spen')).rejects.toBeInstanceOf(TemplateError);
+  });
+  it('χάρτης άλλου αρχείου ή άλλης φάσης δεν χρησιμοποιείται', async () => {
+    const t = await sv2(1), other = await sv2(2); const s0 = svState();
+    await expect(fillFroura(t.buf, withMaps(s0, [svMap(other)]), D2, 'spen')).rejects.toBeInstanceOf(UnknownFormError);
+    await expect(fillFroura(t.buf, withMaps(s0, [{ ...svMap(t), phase: 'sven' }]), D2, 'spen')).rejects.toBeInstanceOf(UnknownFormError);
+    const h = await hk6(1);
+    await expect(fillFroura(t.buf, withMaps(s0, [{ ...hkMap(h), hash: tplHash(t.buf) }]), D2, 'spen')).rejects.toBeInstanceOf(UnknownFormError);
+  });
+  it('τα έντυπα της εφαρμογής δεν σταματούν και δεν θέλουν χάρτη', async () => {
+    const tpl = (f: string) => fs.readFileSync(path.join(__dirname, '..', 'templates', f));
+    const s = svState();
+    expect((await fillFroura(tpl('froura-spen.xlsx'), s, D2, 'spen')).data.length).toBeGreaterThan(1000);
+    expect((await fillFroura(tpl('froura.xlsx'), { ...s, settings: { ...s.settings, phase: 'sven' } }, D2, 'sven')).data.length).toBeGreaterThan(1000);
+    expect((await fillHkai(tpl('hkai.xlsx'), hkState(1), D)).data.length).toBeGreaterThan(1000);
+  }, 30000);
+  it('κελί με τύπο δεν γράφεται και η εξαγωγή το λέει· θέση χωρίς κελί το ίδιο', async () => {
+    const t = await hk6(1); const m = hkMap(t); const wb = new ExcelJS.Workbook(); await wb.xlsx.load(t.buf);
+    let f = ''; wb.getWorksheet(t.front)!.eachRow((row, r) => row.eachCell((c, cc) => { if (!f && text(c.value).startsWith('=')) f = A1(r, cc); }));
+    const s = withMaps(hkState(1), [{ ...m, slots: [...m.slots, { ref: f, t: 'count', row: { keys: ['Στρατιώτες'] }, col: { t: 'force' }, zero: true }] }]);
+    const r = await fillHkai(t.buf, s, D, { front: t.front });
+    expect(r.warnings).toHaveLength(1); expect(r.warnings[0]).toContain(f); expect(r.warnings[0]).toContain('έχει τύπο');
+    expect((await cells(r.data)).get(t.front + '|' + f)).toBe((await cells(t.buf)).get(t.front + '|' + f));
+
+    const v = await sv1(1); const vm = svMap(v); const s2 = withMaps(svState(), [{ ...vm, slots: vm.slots.filter(x => x.t !== 'seat' || x.k !== 'th2') }]);
+    const r2 = await fillFroura(v.buf, s2, D2, 'spen');
+    expect(r2.warnings).toHaveLength(1); expect(r2.warnings[0]).toMatch(/δεν έχει κελί στο πρότυπο/);
+  }, 30000);
+  it('το κελί του χάρτη αλλάζει τιμή: παλιό όνομα φεύγει, άδεια θέση αδειάζει το κελί, το 0 γράφεται μόνο όταν ζητηθεί', async () => {
+    const t = await sv2(1); const m = svMap(t); const s0 = svState();
+    const first = await fillFroura(t.buf, withMaps(s0, [m]), D2, 'spen');
+    // το γεμάτο αρχείο ως πρότυπο (άλλο αρχείο = άλλος χάρτης), με τη μέρα χωρίς υπηρεσίες
+    const empty = { ...s0, guards: {} }; const m2 = { ...m, hash: tplHash(first.data) };
+    const again = await fillFroura(first.data, withMaps(empty, [m2]), D2, 'spen');
+    const got = await cells(again.data);
+    for (const x of t.truth) expect(got.get(t.sheet + '|' + A1(x.r, x.c)) || '').toBe('');
+
+    const h = await hk6(1); const hm = hkMap(h); const sh = hkState(1);
+    const zeroAt = h.truth.find(x => x.col !== 'EMPTY' && hkWant(sh, x) === 0)!; const ref = A1(zeroAt.r, zeroAt.c);
+    const withZero = { ...hm, slots: hm.slots.map(x => x.ref === ref ? { ...x, zero: true } : x) };
+    expect((await cells((await fillHkai(h.buf, withMaps(sh, [hm]), D, { front: h.front })).data)).get(h.front + '|' + ref)).toBeUndefined();
+    expect((await cells((await fillHkai(h.buf, withMaps(sh, [withZero]), D, { front: h.front })).data)).get(h.front + '|' + ref)).toBe('0');
+  }, 30000);
+});
+
+describe('Χάρτης προτύπου: η προεπισκόπηση είναι το αρχείο του χάρτη', () => {
+  it('δείχνει τα άτομα των θέσεων και αλλάζει όταν αλλάζει το άτομο μιας θέσης', async () => {
+    const t = await sv2(1); const s0 = svState(); const s = withMaps(s0, [svMap(t)]);
+    const out = await fillFroura(t.buf, s, D2, 'spen'); const pv = await previewOf(out);
+    expect(out.sheet).toBe(t.sheet); expect(pv.sheets.map(x => x.name)).toContain(t.sheet);
+    const html = pv.sheets.find(x => x.name === t.sheet)!.html; const g = s0.guards[D2];
+    const names = [...new Set(t.truth.map(x => x.k))].map(k => s0.people.find(p => p.id === g[k])).filter(Boolean).map(p => fullName(p!).toUpperCase());
+    expect(names.length).toBeGreaterThan(10);
+    for (const n of names) expect(html).toContain(n);
+    // άλλο άτομο στη θέση th1: η σελίδα δείχνει το νέο όνομα και όχι το παλιό
+    const before = s0.people.find(p => p.id === g.th1)!; const next = { ...s0.people.find(p => !Object.values(g).includes(p.id))!, last: 'ΚΑΙΝΟΥΡΓΙΟΣ' };
+    const s2 = withMaps({ ...s0, people: s0.people.map(p => p.id === next.id ? next : p), guards: { ...s0.guards, [D2]: { ...g, th1: next.id } } }, [svMap(t)]);
+    const html2 = (await previewOf(await fillFroura(t.buf, s2, D2, 'spen'))).sheets.find(x => x.name === t.sheet)!.html;
+    expect(html).not.toContain('ΚΑΙΝΟΥΡΓΙΟΣ'); expect(html2).toContain(fullName(next).toUpperCase()); expect(html2).not.toContain(fullName(before).toUpperCase());
+  }, 30000);
+  it('ΗΚΑΙ με χάρτη: η σελίδα έχει το φύλλο του χάρτη', async () => {
+    const t = await hk6(1); const out = await fillHkai(t.buf, withMaps(hkState(1), [hkMap(t)]), D, { front: t.front });
+    expect(out.sheet).toBe(t.front); expect((await previewOf(out, undefined, out.sheet)).sheets.map(x => x.name)).toEqual([t.front]);
+  }, 30000);
+});
+
+describe('Χάρτης προτύπου: ανάγνωση από τις ρυθμίσεις', () => {
+  const ok = { id: 'a', kind: 'services', phase: 'spen', name: 'ΚΥ', sheet: 'ΚΥ', hash: 'abc', done: true, slots: [{ ref: 'C5', t: 'seat', k: 'th1', part: 'name' }, { ref: 'AB12', sheet: 'ΑΛΛΟ', t: 'count', row: { keys: ['Στρατιώτες'] }, col: { t: 'state', keys: ['ka'] }, zero: true }] };
+  it('σωστός χάρτης διαβάζεται όπως γράφτηκε', () => { expect(cellMapsOf({ cellMaps: [ok] as unknown as CellMap[] })).toEqual([ok]); });
+  it('χαλασμένος χάρτης δεν χρησιμοποιείται καθόλου· οι άλλοι μένουν', () => {
+    const bad: unknown[] = [
+      null, 'x', { ...ok, id: 5 }, { ...ok, kind: 'outs' }, { ...ok, hash: '' }, { ...ok, slots: 'x' },
+      { ...ok, slots: [{ ref: 'c5', t: 'seat', k: 'th1', part: 'name' }] }, { ...ok, slots: [{ ref: 'C0', t: 'seat', k: 'th1', part: 'name' }] },
+      { ...ok, slots: [{ ref: 'C5', t: 'seat', k: 'th1', part: 'phone' }] }, { ...ok, slots: [{ ref: 'C5', t: 'seat', k: '', part: 'name' }] },
+      { ...ok, slots: [{ ref: 'C5', t: 'count', row: { keys: [] }, col: { t: 'force' } }] }, { ...ok, slots: [{ ref: 'C5', t: 'count', row: { keys: ['Στρατιώτες'] }, col: { t: 'new-kind' } }] },
+      { ...ok, slots: [ok.slots[0], { ref: 'C6', t: 'text' }] }
+    ];
+    expect(cellMapsOf({ cellMaps: [...bad, ok] as unknown as CellMap[] })).toEqual([ok]);
+    expect(cellMapsOf({})).toEqual([]);
+    expect(cellMapsOf({ cellMaps: 'x' as unknown as CellMap[] })).toEqual([]);
+  });
+  it('χάρτης χωρίς done δεν είναι έτοιμος', () => { expect(cellMapsOf({ cellMaps: [{ ...ok, done: 1 }] as unknown as CellMap[] })[0].done).toBe(false); });
+});
