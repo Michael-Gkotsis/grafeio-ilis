@@ -10,7 +10,7 @@ import { addDays, dm, dow, type ISODate } from '../../../../shared/dates';
 import type { Move, Person } from '../../../../shared/domain';
 import { openStay } from '../../../../core/people/unitMode';
 import { RkName, rkShort } from '../../../entities/person';
-import { useNav, useStore } from '../../../shared/model';
+import { useStore } from '../../../shared/model';
 import { Alert, Button, DateField, Dialog, Segmented, Why, useToast, type ValueEvent } from '../../../shared/ui';
 import { WHY_LBL, moveNote, moveToast, moveTxt } from '../model/moveText';
 import { rememberWhy, useMoveWhy, whyStays } from '../model/useMoveWhy';
@@ -139,7 +139,6 @@ function SeatsAlert({ seats }: { seats: MoveSeat[] }) {
 export function MoveDialog({ p, onClose, init }: MoveDialogProps) {
   const { state, run, today } = useStore();
   const toast = useToast();
-  const nav = useNav();
   const w = useMoveWhy(state, init?.why);
   const { reason } = w;
   const pend = (p.moves || []).filter((m: Move) => !m.done);
@@ -166,7 +165,7 @@ export function MoveDialog({ p, onClose, init }: MoveDialogProps) {
       : back && back <= on
         ? 'Η επιστροφή πρέπει να είναι μετά την ημέρα που φεύγει'
         : '';
-  const seats = useMoveSeats(state, { pid: p.id, dir, why: reason, where, on, back }, miss, today);
+  const { seats, actions } = useMoveSeats(state, { pid: p.id, dir, why: reason, where, on, back }, miss, today);
   const save = async () => {
     const out = dir === 'out';
     // a reason written under «Άλλο…» that the list «Λόγοι κίνησης» keeps: it goes into the list first, so the move
@@ -176,12 +175,7 @@ export function MoveDialog({ p, onClose, init }: MoveDialogProps) {
     const move = { pid: p.id, dir, why: out ? reason : undefined, where: where.trim() || undefined, on };
     const ok = await run({ t: 'addMove', ...move, back: out && back ? back : undefined }, false);
     if (!ok) return;
-    toast({
-      text: rkShort(p) + moveToast(dir, on, today, aps, stays ? reason : ''),
-      ...(seats.length
-        ? { actions: [{ label: 'Βρες αντικαταστάτη', fn: () => nav.go('guard', { guardDate: seats[0].date }) }] }
-        : {}),
-    });
+    toast({ text: rkShort(p) + moveToast(dir, on, today, aps, stays ? reason : ''), ...(actions.length ? { actions } : {}) });
     onClose();
   };
   const footer = (

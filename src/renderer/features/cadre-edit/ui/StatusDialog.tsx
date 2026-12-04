@@ -3,30 +3,20 @@
 // Does NOT: write anything itself (the `addCadreAbs` command does).
 // Owner layer: renderer/features/cadre-edit. Why: moved verbatim from screens/cadre.ts (Phase 5.3c).
 // Covering test: test/cadre.test.ts, test/dialog-cases.test.ts.
-import { useMemo, useState } from 'react';
-import { addDays, dm } from '../../../../shared/dates';
+import { useState } from 'react';
+import { addDays } from '../../../../shared/dates';
 import { cadreAbsKinds, rankTxt, type UserLists } from '../../../../shared/ranks';
 import { HK, hkRowLabel } from '../../../../shared/unit';
 import { cadreClash, cadreStatusOf, colShort, groupOfCol, type CadreGroup } from '../../../../shared/cadre';
 import type { Cadre, CadreAbs } from '../../../../shared/domain';
-import { useNav, useStore } from '../../../shared/model';
-import {
-  Alert,
-  Button,
-  DateRangeField,
-  Dialog,
-  Select,
-  Why,
-  useDirty,
-  useToast,
-  type ValueEvent,
-} from '../../../shared/ui';
+import { useStore } from '../../../shared/model';
+import { Alert, Button, DateRangeField, Dialog, Select, Why, useDirty, type ValueEvent } from '../../../shared/ui';
 import { absRange } from '../../../entities/person';
 import { useStatusWarnings } from '../model/useStatusWarnings';
 import { StatusWarnings } from './StatusWarnings';
 import { inText } from '../../../../core/lib/text';
-import { cadreDutiesIn } from '../../../../core/cadre/dutyIn';
-import { FreeDialog, findFill } from './FreeDialog';
+import { FreeDialog } from './FreeDialog';
+import { useStatusSave } from '../model/useStatusSave';
 
 /** Props of `StatusDialog`. */
 export interface StatusDialogProps {
@@ -123,9 +113,7 @@ function kindOptions(abs: CadreAbs | undefined, lists: UserLists | undefined) {
 
 // Κατάσταση στελέχους = στήλη της ΗΚΑΙ. Μία τη μέρα: αν πέφτει πάνω σε άλλη, ρωτά και η νέα μπαίνει στη θέση της
 export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
-  const { run, today, state } = useStore();
-  const toast = useToast();
-  const nav = useNav();
+  const { today, state } = useStore();
   const lists = state.settings.lists;
   const [f, setF] = useState({
     kind: abs?.kind || (apal ? 'apal' : 'ka'),
@@ -140,38 +128,15 @@ export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
   const dirty = useDirty(f);
   // ⚠ a leave over the balance of the year, or an exemption with none left (does not block, Michael 17/11)
   const { over, apalOver } = useStatusWarnings(c, abs, f, bad);
-  // Michael 4/12 (Q1): the duties he would keep inside the new status; the dialog asks before it saves
-  const [freeAsk, setFreeAsk] = useState(false);
-  const duties = useMemo(
-    () => (bad ? [] : cadreDutiesIn(state, c.id, f.kind, f.from, f.to, today)),
-    [state, c.id, f.kind, f.from, f.to, bad, today],
-  );
-  const save = async (free = false) => {
-    const r = await run(
-      {
-        t: 'addCadreAbs',
-        abs: { id: abs?.id, cid: c.id, ...f, note: f.note.trim() || undefined },
-        replace: clash.length > 0,
-        ...(free ? { free: true } : {}),
-      },
-      false,
-    );
-    if (r) {
-      onClose();
-      toast({
-        text:
-          rankTxt(c) +
-          ' ' +
-          c.last +
-          ': ' +
-          inText(st.label) +
-          ' ' +
-          dm(f.from) +
-          (f.to !== f.from ? '–' + dm(f.to) : ''),
-        ...(free && duties.length ? { actions: [findFill(duties[0], nav)] } : {}),
-      });
-    }
-  };
+  const { duties, freeAsk, setFreeAsk, save } = useStatusSave({
+    c,
+    abs,
+    f,
+    label: st.label,
+    replace: clash.length > 0,
+    bad,
+    onClose,
+  });
   const group = (g: CadreGroup) => opts.filter((k) => groupOfCol(k[2], lists) === g);
   return (
     <Dialog
