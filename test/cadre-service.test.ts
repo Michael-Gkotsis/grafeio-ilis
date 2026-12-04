@@ -237,9 +237,10 @@ describe('5. στρατιώτης στη θέση στελεχών', () => {
 describe('6. χωρίς υπηρεσία «Μόνο στελέχη» τίποτα δεν αλλάζει', () => {
   // τα αποτελέσματα του e0be67d (πριν από αυτή την αλλαγή): sha1 των guards και του ημερολογίου ειδοποιήσεων, 60 μέρες, 40 στρατιώτες·
   // νέοι αριθμοί με τη ματιά μπροστά σε κάθε αυτόματη συμπλήρωση (Michael 3/12: «Yes, update the 7 checks»)
+  // και με τη μέρα εισαγωγής στο σχέδιο του μήνα (έλεγχος δικαιοσύνης 4/12, πρόβλημα 1· Michael 4/12: «Update»)
   const GOLD: Record<number, string> = {
-    1: '9c342bd54a276bf5721a2b2bef7dc0cd9b7c3bf7', 2: 'b05a32d0cde2541adfed443d320781145e3ee70f', 3: '8bb36a2766e1fb10d829f080d0cb555d58e1fb02',
-    5: 'f63a49a9f73cae3ad3ae3fc6069bf6fdeab7a4a2', 11: 'fae3d0db5967625ee2cabbf5e52c742eac300993'
+    1: '353a779deae63aa8726dc67f28044bbd572ddced', 2: '76c84547a2f8db6d1408029ec205951c8b721879', 3: 'c3b637aee3d387417b124c95dbcf660d8b4a0737',
+    5: 'c84a5146d9f7fb959e163aff9d2e1a8b84419b7a', 11: '8c75da7d57c4bea8031d26f4a5b3752e3daedc6e'
   };
   for (const seed of Object.keys(GOLD).map(Number)) {
     it('σπόρος ' + seed + ': ίδιες θέσεις και ειδοποιήσεις με πριν', () => {
