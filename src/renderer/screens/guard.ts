@@ -392,7 +392,7 @@ export function GuardScreen() {
     const other = postOf(state, date, p.id, k);
     if (other && g[k]) {
       const chk = swapCheck(state, date, k, other.k);
-      if (chk.hard) { toast({ text: 'Δεν γίνεται ανταλλαγή: ' + chk.hard }); return; }
+      if (chk.hard) { toast({ tone: 'bad', title: 'Δεν γίνεται ανταλλαγή.', text: chk.hard }); return; }
       if (chk.soft) { setForce({ k, p, why: chk.soft, reason: '', swapWith: other.k }); return; }
       swap(k, other.k); return;
     }

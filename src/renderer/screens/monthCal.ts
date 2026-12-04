@@ -2,7 +2,7 @@
 // την Έξοδο/ΔΝ και την εξαίρεση από υπηρεσίες. Κοινό MonthGrid με το «Πρόγραμμα αδειών» (σύρε πάνω στις μέρες → μενού). Η λογική στο shared/monthCal.ts.
 // Όλα γράφονται με τις υπάρχουσες εντολές (δήλωση κατάστασης, outs, setSkip), άρα Άδειες, ΗΚΑΙ και Εξοδούχοι βλέπουν τα ίδια δεδομένα.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { html, Alert, Button, Dialog, Strip, useToast } from '../ui';
+import { html, Alert, Button, Dialog, Strip, useToast, warnN } from '../ui';
 import { useNav, useStore } from '../store';
 import { MonthGrid, type GridRow, type GridSel } from '../monthGrid';
 import { StatusFixDialog } from './people';
@@ -119,8 +119,8 @@ export function MonthCalView() {
     setXl(print ? 'print' : 'xl');
     try {
       const r = await window.api.exportMonthCal(ym, print);
-      if (!r.ok) toast({ text: html`<span><b>Δεν βγήκε.</b> ${r.error}</span>` });
-      else if (r.warnings.length) toast({ text: r.warnings.join(' · ') });
+      if (!r.ok) toast({ tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
+      else if (r.warnings.length) toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
       else if (!print) toast({ text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': ημερολόγιο μήνα ' + monthLabel(ym).toLowerCase() + '.' });
     } finally { setXl(''); }
   };

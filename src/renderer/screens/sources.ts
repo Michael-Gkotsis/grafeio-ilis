@@ -44,7 +44,7 @@ export function SourcesView() {
     setBusy(kind || 'new');
     try {
       const r = await window.api.srcPick(kind); if (!r) return;
-      if (!r.ok) { toast({ text: r.error }); return; }
+      if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; }
       if (kind) {
         const best = kind === 'duties' ? pickDuties(r.sheets) : bestFor(kind, r.sheets);
         // αρχείο άλλης μονάδας (δικό της πλέγμα): ανοίγει κατευθείαν η «Αντιστοίχιση…», όπου μπαίνουν οι δικοί της κωδικοί
@@ -54,22 +54,22 @@ export function SourcesView() {
     } finally { setBusy(''); }
   };
   const edit = async (kind: ListKind) => {
-    const r = await window.api.srcRead(kind); if (!r.ok) { toast({ text: r.error }); return; }
+    const r = await window.api.srcRead(kind); if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; }
     setLayer({ kind: 'map', list: kind, book: r, b: r.binding || sources[kind] });
   };
   const mapRoster = async () => {
-    const r = await window.api.srcRead('people'); if (!r.ok) { toast({ text: r.error }); return; }
+    const r = await window.api.srcRead('people'); if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; }
     setLayer({ kind: 'rostermap', book: r, b: r.binding || sources.people });
   };
   const mapDuties = async () => {
-    const r = await window.api.srcRead('duties'); if (!r.ok) { toast({ text: r.error }); return; }
+    const r = await window.api.srcRead('duties'); if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; }
     setLayer({ kind: 'dutymap', book: r, b: r.binding || sources.duties });
   };
   // fresh: η αντιστοίχιση που μόλις αποθηκεύτηκε (το «sources» αυτής της απόδοσης έχει ακόμα την παλιά)
   const read = async (kind: ListKind, fresh?: SourceBinding, book?: SourceBook) => {
     const b0 = fresh || sources[kind]; if (!b0) return;
-    if (kind === 'people') { const r = await window.api.srcPeople(b0); if (!r.ok) { toast({ text: r.error }); return; } setLayer({ kind: 'people', pv: r }); return; }
-    const r = book || await window.api.srcRead(kind); if (!r.ok) { toast({ text: r.error }); return; }
+    if (kind === 'people') { const r = await window.api.srcPeople(b0); if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; } setLayer({ kind: 'people', pv: r }); return; }
+    const r = book || await window.api.srcRead(kind); if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; }
     // ο πίνακας ή οι στήλες του μπορεί να μετακινήθηκαν: ο main επιστρέφει πού είναι τώρα
     const b = !fresh && r.binding ? r.binding : b0;
     if (b.header !== sources[kind]?.header || JSON.stringify(b.cols) !== JSON.stringify(sources[kind]?.cols)) await refresh();
@@ -79,7 +79,7 @@ export function SourcesView() {
   const newFile = (kind: ListKind) => { if (sheetHost(kind) && sources[sheetHost(kind)!]) return makeFile(kind); setLayer({ kind: 'name', list: kind }); };
   const makeFile = async (kind: ListKind, name?: string) => {
     const r = await window.api.srcNewFile(kind, name); if (!r) return;
-    if (!r.ok) { toast({ text: r.error }); return; }
+    if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; }
     await refresh();
     const text = r.found ? 'Το ' + base(r.file) + ' έχει ήδη φύλλο «' + r.sheet + '» με ' + KIND[kind].label.toLowerCase() + ': ορίστηκε αυτό. Πάτα «Ανανέωση από Excel» για να διαβαστεί.'
       : r.inRoster ? 'Μπήκε φύλλο «' + r.sheet + '» στο ' + base(r.file) + '. Από εδώ και πέρα κάθε αλλαγή γράφεται εκεί.'
@@ -233,7 +233,7 @@ function MapDialog({ list, book, initial, onClose, onSaved }: { list: ListKind; 
   }, [b, sheet, list, isNew, miss.length]);
   const count = useMemo(() => (isNew ? 0 : tableRows(sheet, b.header, b.cols).records.length), [b, sheet, isNew]);
   const save = async (andRead: boolean) => {
-    const r = await window.api.srcSave(list, b); if (!r.ok) { toast({ text: r.error }); return; }
+    const r = await window.api.srcSave(list, b); if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; }
     await refresh(); toast({ text: KIND[list].label + ': ' + bindingText(b) }); onSaved(b, andRead);
   };
   const colName = (c: number) => colLetter(c) + (cellText((sheet.rows[b.header] || [])[c]) ? ' · ' + cellText((sheet.rows[b.header] || [])[c]).slice(0, 24) : '');
@@ -305,7 +305,7 @@ function ImportDialog({ list, book, b: initial, onClose }: { list: StatusKind; b
     setBusy(true);
     try {
       const r = await window.api.srcImport(list, b, choices, !del, [...keepApp]);
-      if (!r.ok) { toast({ text: r.error }); return; }
+      if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; }
       await refresh(); onClose(); toast({ text: r.text });
     } finally { setBusy(false); }
   };
@@ -424,7 +424,7 @@ function SheetImportDialog({ list, book, b, onClose }: { list: ListKind; book: S
   if (!sheet || !res) return html`<${Dialog} title="Ανανέωση από Excel" onClose=${onClose}><${Alert} tone="bad"><span>Δεν υπάρχει φύλλο «${b.sheet}» στο ${book.name}. Πάτα «Στήλες…» και διάλεξε άλλο.</span><//><//>`;
   const go = async () => {
     setBusy(true);
-    try { const r = await window.api.srcApply(list, list === 'duties' && month !== sheetMonth(sheet!, b.header, today) ? { ...b, month } : b, res.cmd, res.keys); if (!r.ok) { toast({ text: r.error }); return; } await refresh(); onClose(); toast({ text: r.text }); }
+    try { const r = await window.api.srcApply(list, list === 'duties' && month !== sheetMonth(sheet!, b.header, today) ? { ...b, month } : b, res.cmd, res.keys); if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; } await refresh(); onClose(); toast({ text: r.text }); }
     finally { setBusy(false); }
   };
   return html`<${Dialog} size="lg" title=${KIND[list].label + ': ανανέωση από Excel'} description=${bindingText(b)} onClose=${onClose}
@@ -491,7 +491,7 @@ function WriteDialog({ list, onClose }: { list: ListKind; onClose: () => void })
     setBusy(true);
     try {
       const r = await window.api.srcWrite(list);
-      if (!r.ok) { toast({ text: r.error }); return; }
+      if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; }
       onClose(); toast({ text: r.text, actions: [{ label: 'Άνοιξε', fn: () => window.api.openPath(r.file) }] });
     } finally { setBusy(false); }
   };
@@ -542,7 +542,7 @@ export function RosterPreview({ pv, onDone, onCancel }: { pv: ImportPreview; onD
 export function FoldersCard() {
   const { state, boot, refresh } = useStore(); const toast = useToast();
   const st = state.settings; const general = st.outputDir || boot.outputDir; const forms = st.forms || {};
-  const done = async (r: { ok: true } | { ok: false; error: string } | null, text: string) => { if (!r) return; if (!r.ok) { toast({ text: r.error }); return; } await refresh(); toast({ text }); };
+  const done = async (r: { ok: true } | { ok: false; error: string } | null, text: string) => { if (!r) return; if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; } await refresh(); toast({ text }); };
   const choose = async (t: DirTarget, label: string) => { const r = await window.api.dirChoose(t); await done(r, label + ': στον φάκελο που διάλεξες'); };
   const reset = async (t: DirTarget, label: string) => done(await window.api.dirReset(t), label + (t === 'output' ? ': ξανά ο φάκελος της εφαρμογής' : ': ξανά στον γενικό φάκελο'));
   const monthly = async (f: FormKind, on: boolean) => { const r = await window.api.formSave(f, { ...(forms[f] || {}), monthly: on }); await done(r, on ? 'Υποφάκελος ανά μήνα' : 'Χωρίς υποφάκελο ανά μήνα'); };
@@ -577,9 +577,9 @@ function FormsCard({ outs }: { outs: FormOut[] }) {
   const [mapDlg, setMapDlg] = useState<{ form: FormKind; file?: string; sheet?: string } | null>(null);
   const [listDlg, setListDlg] = useState<{ form: FormKind; file?: string; sheet?: string } | null>(null);
   const forms = state.settings.forms || {};
-  const save = async (f: FormKind, b: FormBinding | null, text: string) => { const r = await window.api.formSave(f, b); if (!r.ok) { toast({ text: r.error }); return false; } await refresh(); toast({ text }); return true; };
-  const pickTpl = async (f: FormKind) => { const r = await window.api.formPick(f); if (!r) return; if (!r.ok) { toast({ text: r.error }); return; } setDlg({ form: f, info: r }); };
-  const editTpl = async (f: FormKind) => { const r = await window.api.formInfo(f); if (!r.ok) { toast({ text: r.error }); return; } setDlg({ form: f, info: r }); };
+  const save = async (f: FormKind, b: FormBinding | null, text: string) => { const r = await window.api.formSave(f, b); if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return false; } await refresh(); toast({ text }); return true; };
+  const pickTpl = async (f: FormKind) => { const r = await window.api.formPick(f); if (!r) return; if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; } setDlg({ form: f, info: r }); };
+  const editTpl = async (f: FormKind) => { const r = await window.api.formInfo(f); if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; } setDlg({ form: f, info: r }); };
   const pickDir = async (f: FormKind) => { const d = await window.api.formDir(f); if (d) await save(f, { ...(forms[f] || {}), dir: d }, 'Το έντυπο θα βγαίνει στο ' + d); };
   return html`<${Card} title="Έντυπα: template και φάκελος">
     <p className="note" style=${{ marginTop: 0 }}>Κάθε έντυπο μπορεί να βγαίνει από δικό σου template (αρχείο και φύλλο) σε δικό του φάκελο. Ό,τι έχει ήδη βγει για σήμερα ή επόμενη μέρα <b>ενημερώνεται μόνο του</b> όταν αλλάξεις κάτι στην εφαρμογή.</p>

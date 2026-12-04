@@ -5,7 +5,7 @@ import { RkName, rkFull, rkOn, rkShort } from '../rankName';
 import { HK, UNIT } from '../../shared/unit';
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { destNote, reqWhat } from '../../shared/hkaiText';
-import { html, cx, Alert, Badge, Button, Why, missingOf, Dialog, Icon, PageHeader, Segmented, Sheet, SheetNav, Strip, Tabs, VirtualList, useMedia, useSheetNav, useDirty, useToast, useViewportHeight } from '../ui';
+import { html, cx, Alert, Badge, Button, Why, missingOf, Dialog, Icon, PageHeader, Segmented, Sheet, SheetNav, Strip, Tabs, VirtualList, useMedia, useSheetNav, useDirty, useToast, useViewportHeight, warnN } from '../ui';
 import { Combo, Select } from '../select';
 import { useNav, useOpenFrom, useStore, searchPeople } from '../store';
 import { pickTab, shownTabs } from '../shown';
@@ -212,7 +212,7 @@ function PeopleList() {
     setXl(true);
     try {
       const r = await window.api.exportLists(date, sigs, hid ?? hp.take());
-      toast({ text: r.ok ? 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': ένα φύλλο για κάθε φίλτρο, ' + (date === today ? 'για σήμερα.' : 'για ' + dayName(date, today).toLowerCase() + ' ' + dm(date) + '.') : html`<span><b>Δεν βγήκε.</b> ${r.error}</span>` });
+      toast(r.ok ? { text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': ένα φύλλο για κάθε φίλτρο, ' + (date === today ? 'για σήμερα.' : 'για ' + dayName(date, today).toLowerCase() + ' ' + dm(date) + '.') } : { tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
     } finally { setXl(false); }
   };
   // Συνολικό Δυναμολόγιο με την κεφαλίδα της ΗΚΑΙ, για εκτύπωση (Michael, 17/10)
@@ -220,8 +220,8 @@ function PeopleList() {
     setXl(true);
     try {
       const r = await window.api.exportRoster(today, true, sigs, hid ?? hp.take());
-      if (!r.ok) toast({ text: html`<span><b>Δεν βγήκε.</b> ${r.error}</span>` });
-      else if (r.warnings.length) toast({ text: r.warnings.join(' · ') });
+      if (!r.ok) toast({ tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
+      else if (r.warnings.length) toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
     } finally { setXl(false); }
   };
   const dateSel = html`<${Select} className="ui-select" aria-label="Άδειες και ποινές στην ημερομηνία" data-tip="Οι άδειες και οι ποινές αυτής της μέρας, και στο Excel" value=${date} onChange=${(e: any) => nav.set({ pdate: e.target.value === today ? undefined : e.target.value })}>${days.map(d => html`<option key=${d} value=${d}>${dayName(d, today)}</option>`)}<//>`;

@@ -98,11 +98,11 @@ function DesignTab({ sel, setSel }: { sel: string; setSel: (id: string) => void 
     const z = cloneZones(head.z); z[zi].push(it); setPick([zi, z[zi].length - 1]); return commit(z, what);
   };
   const addImg = async () => {
-    const r = await window.api.pickImage(); if (!r) return; if (!r.ok) { toast({ text: r.error }); return; }
+    const r = await window.api.pickImage(); if (!r) return; if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; }
     add({ k: 'img', id: r.id, h: IMG_H.def, al: 'c' }, 'νέα εικόνα');
   };
   const otherImg = async () => {
-    const r = await window.api.pickImage(); if (!r) return; if (!r.ok) { toast({ text: r.error }); return; }
+    const r = await window.api.pickImage(); if (!r) return; if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; }
     edit({ id: r.id } as P, 'άλλη εικόνα');
   };
   const del = () => { if (!pick) return; const z = cloneZones(head.z); z[pick[0]].splice(pick[1], 1); setPick(null); commit(z, 'σβήστηκε κομμάτι'); };
@@ -119,7 +119,7 @@ function DesignTab({ sel, setSel }: { sel: string; setSel: (id: string) => void 
   const create = async (name: string, preset: PresetId) => {
     setDlg(null); const z = presetZones(preset, st);
     const hasImg = z.some(a => a.some(x => x.k === 'img'));
-    if (hasImg) { const r = await window.api.pickImage(); if (r && !r.ok) toast({ text: r.error }); if (r?.ok) z.forEach(a => a.forEach(x => { if (x.k === 'img') x.id = r.id; })); }
+    if (hasImg) { const r = await window.api.pickImage(); if (r && !r.ok) toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); if (r?.ok) z.forEach(a => a.forEach(x => { if (x.k === 'img') x.id = r.id; })); }
     const n = addHead(st, name, z);
     if (await save(n.heads, 'νέα επικεφαλίδα «' + freeHeadName(st, name) + '»')) { setSel(n.id); toast({ text: 'Φτιάχτηκε η επικεφαλίδα «' + freeHeadName(st, name) + '»' }); }
   };

@@ -1,7 +1,7 @@
 // Δυναμολόγιο › Ημερολόγιο κωλυομένων (Michael, 3/11): πλέγμα στρατιώτες × μέρες εκπαίδευσης με τον κωδικό της κατάστασης κάθε μέρας.
 // Γεμίζει μόνο του (άδειες, ιατρικά, υπηρεσίες, πόστα)· πατάς ένα κελί για να το αλλάξεις με το χέρι (πορτοκαλί τελεία), μόνο στο ημερολόγιο.
 import { useMemo, useState } from 'react';
-import { html, cx, Button, Dialog, Icon, PageHeader, Segmented } from '../ui';
+import { html, cx, Button, Dialog, Icon, PageHeader, Segmented, warnN } from '../ui';
 import { useNav, useStore } from '../store';
 import { useToast } from '../ui';
 import { SigsMenu } from '../common';
@@ -35,9 +35,9 @@ export function ImerTab() {
     setXl(true);
     try {
       const r = await window.api.exportImer(req, print, sigs, hid ?? hp.take());
-      if (!r.ok) toast({ text: html`<span><b>Δεν βγήκε.</b> ${r.error}</span>` });
-      else if (print && r.warnings.length) toast({ text: r.warnings.join(' · ') });
-      else if (!print) toast({ text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + (r.warnings.length ? ' · ' + r.warnings.join(' · ') : '') });
+      if (!r.ok) toast({ tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
+      else if (print && r.warnings.length) toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
+      else if (!print) toast(r.warnings.length ? { tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), text: r.file.split(/[\\/]/).pop(), items: r.warnings } : { text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() });
     } finally { setXl(false); }
   };
   const sections = grid.groups;

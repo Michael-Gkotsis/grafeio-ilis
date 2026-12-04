@@ -2,7 +2,7 @@
 // να βάλεις Κανονική, ΑΜΔ, Απαλλαγή, άλλη κατάσταση, «Δεν θέλει υπηρεσία» ή να σβήσεις. Οι καταστάσεις γράφονται ως συνηθισμένες καταστάσεις
 // στελεχών (ΗΚΑΙ, ΣΤΕΛΕΧΗ.xlsx όπως όταν μπαίνουν από την καρτέλα). Το πλέγμα είναι το κοινό MonthGrid· η λογική στο shared/cadrePlan.ts.
 import { useMemo, useRef, useState } from 'react';
-import { html, Alert, Button, Dialog, Strip, useToast } from '../ui';
+import { html, Alert, Button, Dialog, Strip, useToast, warnN } from '../ui';
 import { Select } from '../select';
 import { useNav, useStore } from '../store';
 import { MonthGrid, type GridRow, type GridSel } from '../monthGrid';
@@ -105,7 +105,8 @@ export function CadrePlanView({ onOpen }: { onOpen: (id: string, ids: string[]) 
       const a = planCode(op.kind, state.settings).fam === 'apal' ? apalAfter(state, p.c, p.from, p.to, today) : null;
       if (!(await run({ t: 'addCadreAbs', abs: { cid: p.c.id, kind: op.kind, from: p.from, to: p.to }, replace }, false))) return;
       const st = cadreStatusOf({ id: '', cid: p.c.id, kind: op.kind, from: p.from, to: p.to }, lists);
-      toast({ text: html`<span>${who}: ${st.label.toLowerCase()} ${when}${over.map(o => html` · ⚠ ${o.name} ${o.year}: θα μείνει ${num(o.left)} μέρες`)}${a != null && html` · ⚠ Δεν έχει αρκετές απαλλαγές: θα μείνουν ${num(a)}`}</span>`, actions: [undoMark()] });
+      const parts = [...over.map(o => `${o.name} ${o.year}: θα μείνει ${num(o.left)} μέρες`), ...(a != null ? [`Δεν έχει αρκετές απαλλαγές: θα μείνουν ${num(a)}`] : [])];
+      toast({ ...(parts.length ? { tone: 'warn', items: parts } : {}), text: who + ': ' + st.label.toLowerCase() + ' ' + when, actions: [undoMark()] });
     } else if (op.t === 'noduty') {
       if (await run({ t: 'setCadreNoDuty', cid: p.c.id, from: p.from, to: p.to }, false)) toast({ text: who + ': δεν θέλει υπηρεσία ' + when, actions: [undoMark()] });
     } else if (await run({ t: 'clearCadrePlan', cid: p.c.id, from: p.from, to: p.to }, false)) toast({ text: who + ': σβήστηκαν οι καταστάσεις ' + when, actions: [undoMark()] });
@@ -118,8 +119,8 @@ export function CadrePlanView({ onOpen }: { onOpen: (id: string, ids: string[]) 
     setXl(print ? 'print' : 'xl');
     try {
       const r = await window.api.exportCadrePlan(ym, print, filter);
-      if (!r.ok) toast({ text: html`<span><b>Δεν βγήκε.</b> ${r.error}</span>` });
-      else if (r.warnings.length) toast({ text: r.warnings.join(' · ') });
+      if (!r.ok) toast({ tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
+      else if (r.warnings.length) toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
       else if (!print) toast({ text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': πρόγραμμα αδειών ' + monthLabel(ym).toLowerCase() + '.' });
     } finally { setXl(''); }
   };

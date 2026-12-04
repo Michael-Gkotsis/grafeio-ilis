@@ -76,8 +76,8 @@ export function UpdatesCard() {
   const u = useUpd(); const toast = useToast(); const [ask, setAsk] = useState(false);
   if (!u) return html`<${Card} title="Ενημερώσεις"><p className="note" style=${{ margin: 0 }}>Η ενημέρωση δεν είναι διαθέσιμη σε αυτή την έκδοση.</p><//>`;
   const when = !u.lastCheck ? 'ποτέ' : (dayOf(u.lastCheck) === todayISO() ? 'σήμερα' : dmy(dayOf(u.lastCheck))) + ' ' + hmOf(u.lastCheck);
-  const file = async () => { const r = await window.api.updFile(); if (r && !r.ok) toast({ text: r.error }); };
-  const back = async () => { setAsk(false); const r = await window.api.updRollback(); if (!r.ok) toast({ text: r.error }); };
+  const file = async () => { const r = await window.api.updFile(); if (r && !r.ok) toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); };
+  const back = async () => { setAsk(false); const r = await window.api.updRollback(); if (!r.ok) toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); };
   return html`<${Card} title="Ενημερώσεις">
     <p style=${{ marginTop: 0 }}>Έκδοση <b>${u.version}</b> · τελευταίος έλεγχος ${when}${u.lastCheck && !u.lastOk ? html` <span className="txt-bad">(απέτυχε)</span>` : ''}</p>
     ${u.lastCheck > 0 && !u.lastOk && html`<p className="note">Δεν έγινε ο έλεγχος: ${u.lastError}. Δεν χρειάζεται να κάνεις κάτι· η εφαρμογή δουλεύει κανονικά.</p>`}

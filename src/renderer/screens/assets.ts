@@ -6,7 +6,7 @@
 import { Fragment, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { WeaponMapDialog } from './weaponMap';
 import { Pop } from './weaponMoves';
-import { html, cx, Alert, Badge, Button, Dialog, Icon, VirtualList, typingText, useDirty, useToast, useViewportHeight } from '../ui';
+import { html, cx, Alert, Badge, Button, Dialog, Icon, VirtualList, typingText, useDirty, useToast, useViewportHeight, warnN } from '../ui';
 import { Select } from '../select';
 import { DateField, PersonPicker } from '../common';
 import { useNav, useStore } from '../store';
@@ -119,13 +119,13 @@ export function RegistryView({ mode, tabs }: { mode: Mode; tabs: any }) {
     setXl(true);
     try {
       const r = await window.api.exportAssets(print, { cat: cat || undefined, filter, q: dq, kind: mode, ...(only ? { keys: only } : tset.size ? { keys: rows.map(x => x.key) } : {}) });
-      if (!r.ok) toast({ text: html`<span><b>Δεν βγήκε.</b> ${r.error}</span>` });
-      else if (r.warnings.length) toast({ text: r.warnings.join(' · ') });
+      if (!r.ok) toast({ tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
+      else if (r.warnings.length) toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
       else if (!print) toast({ text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': ένα φύλλο ανά τύπο όπλου, ένα ανά κατηγορία υλικού και ΣΥΝΟΛΑ (όπως φαίνεται το φίλτρο).' });
     } finally { setXl(false); }
   };
   const [book, setBook] = useState<P | null>(null);
-  const pickFile = async () => { const r = await window.api.wpnPick(); if (!r) return; if (!r.ok) { toast({ text: r.error }); return; } setBook(r); };
+  const pickFile = async () => { const r = await window.api.wpnPick(); if (!r) return; if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; } setBook(r); };
   const clear = () => { setQ(''); setFilter('all'); setCat(''); setTypes([]); };
   const toggle = useCallback((k: string) => setChk(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; }), []);
   const allOn = rows.length > 0 && rows.every(r => chk.has(r.key));
@@ -250,7 +250,7 @@ export function useDo() {
   const { run, undoMark } = useStore(); const toast = useToast();
   return async (cmd: any, msg: string, warn?: string, close?: () => void) => {
     if (await run(cmd, false) === null) return false;
-    toast({ text: html`<span>${msg}${warn && html`<br/><b>Προσοχή:</b> ${warn}`}</span>`, actions: [undoMark()] }); close && close(); return true;
+    toast(warn ? { tone: 'warn', title: msg, text: html`<span><b>Προσοχή:</b> ${warn}</span>`, actions: [undoMark()] } : { text: msg, actions: [undoMark()] }); close && close(); return true;
   };
 }
 // Ένα είδος ή πολλά (μαζική ενέργεια): πολλά = μία εντολή assetBulk, μία αναίρεση

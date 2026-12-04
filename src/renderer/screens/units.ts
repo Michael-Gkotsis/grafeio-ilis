@@ -130,7 +130,7 @@ export function BrandCard() {
   const pickFile = async (e: any) => {
     const f: File | undefined = e.target.files?.[0]; e.target.value = '';
     if (!f) return;
-    try { const d = await shrink(f); setUpl(d); setLogo(d); } catch (err) { toast({ text: err instanceof Error ? err.message : String(err) }); }
+    try { const d = await shrink(f); setUpl(d); setLogo(d); } catch (err) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: err instanceof Error ? err.message : String(err) }); }
   };
   const dirty = rank !== (b.rank || BRAND_RANKS[0].rank) || title.trim().replace(/\s+/g, ' ') !== (b.title || '') || logo !== (b.logo || '');
   const save = async () => {

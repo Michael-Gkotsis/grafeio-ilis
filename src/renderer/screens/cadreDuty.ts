@@ -2,7 +2,7 @@
 // ή υπηρεσίες × μέρες. Κλικ σε κελί (ή σύρσιμο σε μια γραμμή): διάλεξε υπηρεσία/άτομο ή βγάλε. Ό,τι δεν ταιριάζει (άδεια, περιορισμός, όριο,
 // ανάπαυση, διπλή υπηρεσία) φαίνεται ως ⚠ και ζητά αιτία, ποτέ δεν μπλοκάρει. Η λογική είναι στο shared/cadreDuty.ts· δεν αγγίζει τις υπηρεσίες των στρατιωτών.
 import { useMemo, useRef, useState } from 'react';
-import { html, Alert, Badge, Button, Card, Dialog, Segmented, Strip, Why, useDirty, useToast } from '../ui';
+import { html, Alert, Badge, Button, Card, Dialog, Segmented, Strip, Why, useDirty, useToast, warnN } from '../ui';
 import { Select } from '../select';
 import { DateField } from '../common';
 import { useNav, useStore } from '../store';
@@ -236,8 +236,8 @@ export function CadreDutyView({ onInfo }: { onInfo: (c: Cadre) => void }) {
     setXl(print ? 'print' : 'xl');
     try {
       const r = await window.api.exportCadreDuty(ym, print);
-      if (!r.ok) toast({ text: html`<span><b>Δεν βγήκε.</b> ${r.error}</span>` });
-      else if (r.warnings.length) toast({ text: r.warnings.join(' · ') });
+      if (!r.ok) toast({ tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
+      else if (r.warnings.length) toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
       else if (!print) toast({ text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': υπηρεσίες στελεχών ' + monthLabel(ym).toLowerCase() + '.' });
     } finally { setXl(''); }
   };
