@@ -7,7 +7,11 @@ import {
   cadreByRank,
   cadreInColumn,
   cadreTotal,
+  hkHeadText,
+  hkSectionsCount,
+  hkaiBalanced,
   hkaiFileName,
+  manualFieldCount,
   hkaiSources,
   manualLabel,
   manualOf,
@@ -118,5 +122,24 @@ describe('hkai view', () => {
     const s = fakeState(10);
     const day = hkaiCounts(s, '2026-11-10');
     expect(hkaiSources(day)).toEqual([]);
+  });
+
+  it('checks the form formula Διαθέσιμοι = Δύναμη − Απόντες', () => {
+    expect(hkaiBalanced({ total: 120, apo: 4, avail: 116 })).toBe(true);
+    expect(hkaiBalanced({ total: 120, apo: 4, avail: 115 })).toBe(false);
+  });
+
+  it('counts the fields written for a day: numbers and non-empty texts', () => {
+    expect(manualFieldCount(manualOf())).toBe(0);
+    const m = withCell(manualOf({ cells: {}, text: { loi: 'ΕΛΕΥΘΕΡΟ', egr: '  ' } }), 'Στρατιώτες', 'adik', 2);
+    expect(manualFieldCount(m)).toBe(2);
+  });
+
+  it('writes the header and sections lines of the folded settings card', () => {
+    const st = fakeState(3).settings;
+    expect(hkHeadText({ ...st, hkai: { head: ['ΑΒΓ', ''] } })).toContain('ΑΒΓ');
+    const [on, all] = hkSectionsCount(st);
+    expect(on).toBeLessThanOrEqual(all);
+    expect(all).toBeGreaterThan(0);
   });
 });

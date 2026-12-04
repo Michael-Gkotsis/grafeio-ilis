@@ -2,16 +2,34 @@
 // and the vehicle and «Προβλέπονται» fields of the sections card.
 // Purpose: `hkaiSources`, `cadreInColumn`, `hkaiFileName`, `cadreTotal`, `manualOf`, `withCell`, `usedCells`,
 //   `manualLabel`, `officerNames`, `cadreByRank`, `vehicleOf`, `parseCount`, `withProvided`, `HK_TEXT_FIELDS`,
-//   `HK_ACC_FIELDS`, `VEHICLE_FIELDS`, for the screen, its cards and the test.
+//   `HK_ACC_FIELDS`, `VEHICLE_FIELDS`, `hkaiBalanced`, `manualFieldCount` and the lines of the folded settings card
+//   (`cadreRankText`, `hkHeadText`, `hkSectionsCount`), for the screen, its cards and the test.
 // Does NOT: render anything, touch React, read the store or run commands (model/use*.ts do).
 // Owner layer: renderer/pages/hkai. Why: moved verbatim from screens/other.ts (Phase 6) so it is testable without a
 //   render.
 // Covering test: test/hkai-view.test.ts.
-import type { AppState, Cadre, HkaiManual, HkaiSettings, HkVehicle } from '../../../../shared/domain';
+import {
+  HK_SECTIONS,
+  hkOn,
+  type AppState,
+  type Cadre,
+  type HkaiManual,
+  type HkaiSettings,
+  type HkVehicle,
+  type Settings,
+} from '../../../../shared/domain';
 import { HK_MANUAL, type hkaiCounts } from '../../../../shared/rules';
 import { dm } from '../../../../shared/dates';
-import { absKeysOf, hkColLabel, hkColShortOf, kolKeysOf, rankTxt, type UserLists } from '../../../../shared/ranks';
-import { HK, hkRowLabel } from '../../../../shared/unit';
+import {
+  absKeysOf,
+  cadreCountRows,
+  hkColLabel,
+  hkColShortOf,
+  kolKeysOf,
+  rankTxt,
+  type UserLists,
+} from '../../../../shared/ranks';
+import { HK, HK_HEAD_FORM, formText, hkRowLabel } from '../../../../shared/unit';
 
 /** The ΗΚΑΙ count of one day. */
 export type HkaiDay = ReturnType<typeof hkaiCounts>;
@@ -124,3 +142,37 @@ export function withProvided(prov: Record<string, number>, r: string, n: number 
   else delete next[r];
   return next;
 }
+
+/** The per-rank counts as the «Στελέχη ανά βαθμό» card shows them: the named cadre by row, else the typed counts. */
+export function cadreRankText(state: Pick<AppState, 'cadreList' | 'settings'>): string {
+  const list = state.cadreList.filter((c) => c.active);
+  if (list.length) {
+    return [...cadreByRank(list)].map(([r, n]) => r + ' ' + n).join(' · ');
+  }
+  return (
+    cadreCountRows(state.settings.lists)
+      .filter((r) => state.settings.cadre[r])
+      .map((r) => hkRowLabel(r) + ' ' + state.settings.cadre[r])
+      .join(' · ') || 'Κανένα'
+  );
+}
+
+/** The two header lines for the folded settings card: the saved ones, else what the form has (`όπως το έντυπο`). */
+export function hkHeadText(settings: Settings): string {
+  const saved = settings.hkai?.head;
+  const lines = [0, 1].map((i) => saved?.[i]?.trim() || formText(settings, HK_HEAD_FORM[i]));
+  return lines.filter(Boolean).join(' · ') || 'όπως το έντυπο';
+}
+
+/** How many sections of the form are open and how many there are, e.g. `[4, 6]`. */
+export function hkSectionsCount(settings: Settings): [number, number] {
+  return [HK_SECTIONS.filter(([k]) => hkOn(settings, k)).length, HK_SECTIONS.length];
+}
+
+/** How many fields the card «Συμπληρώνεις εσύ» holds for a day: written numbers and non-empty texts. */
+export function manualFieldCount(m: HkaiManual): number {
+  return usedCells(m).length + Object.values(m.text).filter((t) => (t || '').trim() !== '').length;
+}
+
+/** The form formula holds: Διαθέσιμοι = Δύναμη − Απόντες (the «Έλεγχος» cell shows ✓, else ≠). */
+export const hkaiBalanced = (h: Pick<HkaiDay, 'total' | 'apo' | 'avail'>): boolean => h.total - h.apo === h.avail;

@@ -213,7 +213,16 @@ const hkai = {
     if (await S.page.locator('.main [role=tab]').filter({ hasText: /^ΗΚΑΙ/ }).count()) {
       await S.state('tab 1 ΗΚΑΙ', () => S.tab('ΗΚΑΙ'), { close: false });
     }
-    await tabs(S, '.main .toolbar', 'side');
+    // U13: the Μπροστά/Πίσω tabs sit in `.hkai__bar` now (no `.toolbar`); `.main` finds the same list on both sides
+    await tabs(S, '.main', 'side');
+    // U13: one «ονόματα ›» row open; the folded cards «Συμπληρώνεις εσύ» and «Ρυθμίσεις της ΗΚΑΙ» opened (only when
+    // closed: a card that starts open stays open). The rows button lives inside the settings card.
+    await S.state('names row open', () => S.click('ονόματα ›'), { close: false });
+    for (const [label, title] of [['manual card open', 'Συμπληρώνεις εσύ'], ['settings card open', 'Ρυθμίσεις της ΗΚΑΙ']]) {
+      if (await S.page.locator('.main .ui-card__toggle[aria-expanded=false]').filter({ hasText: title }).count()) {
+        await S.state(label, () => S.click(title), { close: false });
+      }
+    }
     await S.dialog('rows dialog (Γραμμές και ονόματα)', () => S.click('Γραμμές και ονόματα'));
     await statusTab(S, 'Ποινές', { n: 2, flags: { close: false } });
     await segments(S);
