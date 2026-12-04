@@ -1,18 +1,19 @@
 // The fill of a form of another unit from its template map («Χάρτης προτύπου»).
 //
 // Purpose: `fillByMap` writes the values of the day into the cells of the saved map of this file, and nothing else;
-//   `tplHash` is the key that ties a map to its file.
+//   `fillWithMap` does the same with a given map (the trial of the screen «Χάρτης…» uses it with the draft); `tplHash` is the
+//   key that ties a map to its file.
 // Does NOT: read the words of the form, find tables, add or remove rows, or write a cell the map does not name. With no
 //   map for the file it returns null and the caller goes on as before.
 // Owner layer: main (architecture), `shared/forms`.
 // Why: the old paths guessed the cells on every export and a wrong guess damaged the unit's form. Every write goes
 //   through `safeWrite`: a cell with a formula, or inside a merged cell, stays as it is and the export says so.
-// Covering test: test/cell-map.test.ts (13 layouts the app has never seen).
+// Covering test: test/cell-map.test.ts (13 layouts the app has never seen), test/cell-map-screen.test.ts (the trial).
 import crypto from 'crypto';
 import type { AppState } from '../../../core/model/state';
 import type { Phase } from '../../../core/model/duty';
 import type { ISODate } from '../../../core/lib/dates';
-import { postsOf } from '../../../core/duty/posts';
+import { phasePosts } from '../../../core/excel-in/cellMapEdit';
 import {
   cellMapFor,
   cellMapsOf,
@@ -41,9 +42,20 @@ const WHY: Record<string, string> = {
 /** The filled file, a stop with its Greek message (nothing was written), or null when the file has no map. */
 export type MapFill = { data: Buffer; warnings: string[]; sheet: string } | { stop: string } | null;
 
+/** A file filled with one map: the bytes, the warnings of the day, and what the safe writer did with the map cells. */
+export interface MapFilled {
+  data: Buffer;
+  warnings: string[];
+  sheet: string;
+  /** How many cells were written. */
+  written: number;
+  /** The map cells the safe writer refused, with the reason as the user reads it. */
+  refused: { ref: string; why: string }[];
+}
+
 /** The seats of the day that have a person but no cell in the map, as warnings. */
 function seatWarnings(s: AppState, d: ISODate, map: CellMap): string[] {
-  const posts = postsOf(s.settings);
+  const posts = phasePosts(s, map.phase || s.settings.phase);
   return seatsWithoutCell(
     s,
     d,
@@ -53,6 +65,59 @@ function seatWarnings(s: AppState, d: ISODate, map: CellMap): string[] {
     const label = posts.find((post) => post.k === k)?.label || k;
     return 'Η θέση «' + label + '» δεν έχει κελί στο πρότυπο: το άτομό της δεν γράφτηκε';
   });
+}
+
+/** The state lists with more people than cells, as warnings. */
+function listWarnings(s: AppState, d: ISODate, map: CellMap): string[] {
+  return listsOver(s, d, map).map(
+    (list) =>
+      'Η λίστα «' +
+      list.label +
+      '» έχει ' +
+      list.people +
+      ' άτομα και ' +
+      list.cells +
+      ' κελιά στο πρότυπο: ' +
+      (list.people - list.cells) +
+      ' δεν γράφτηκαν',
+  );
+}
+
+/**
+ * Fills `tpl` for day `d` with the map `map`: the export and the trial of the screen «Χάρτης…» write with this one code.
+ * @param s the state the form shows (for services: already the state of the day, `stateOn`)
+ * @returns the filled bytes with the warnings; a refused cell is a warning and is listed in `refused`
+ */
+export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, map: CellMap): Promise<MapFilled> {
+  const wb = await Workbook.open(tpl);
+  const plan: PlannedWrite[] = mapValues(s, d, map).map((cell) => {
+    const [, col, row] = /^([A-Z]+)(\d+)$/.exec(cell.ref)!;
+    return { sheet: cell.sheet, r: Number(row) - 1, c: colNum(col) - 1, value: cell.value };
+  });
+  // every map cell is a data cell: the name of yesterday is replaced; formulas and merged cells are still refused
+  const boxes = plan.map((w) => ({ sheet: w.sheet, r1: w.r, c1: w.c, r2: w.r, c2: w.c }));
+  const report = await safeWrite(wb, plan, { dataBoxes: boxes });
+  const refused = report.refused.map((x) => ({ ref: x.ref, why: WHY[x.reason] || x.detail }));
+  const refusedText = report.refused.map(
+    (x) =>
+      'Το κελί ' +
+      x.ref +
+      (x.sheet !== map.sheet ? ' («' + x.sheet + '»)' : '') +
+      ' δεν γράφτηκε: ' +
+      (WHY[x.reason] || x.detail),
+  );
+  const warnings = [
+    ...refusedText,
+    ...(map.kind === 'services' ? seatWarnings(s, d, map) : []),
+    ...listWarnings(s, d, map),
+  ];
+  return {
+    data: await wb.save({ lowerOrd: true }),
+    warnings,
+    sheet: map.sheet,
+    written: report.written.length,
+    refused,
+  };
 }
 
 /**
@@ -79,34 +144,6 @@ export async function fillByMap(
         (map.name || map.sheet) +
         '» δεν είναι έτοιμο: μένουν κελιά χωρίς απάντηση. Η εφαρμογή δεν έγραψε τίποτα. Τελείωσέ το στις Ρυθμίσεις › Αρχεία Excel.',
     };
-  const wb = await Workbook.open(tpl);
-  const plan: PlannedWrite[] = mapValues(s, d, map).map((cell) => {
-    const [, col, row] = /^([A-Z]+)(\d+)$/.exec(cell.ref)!;
-    return { sheet: cell.sheet, r: Number(row) - 1, c: colNum(col) - 1, value: cell.value };
-  });
-  // every map cell is a data cell: the name of yesterday is replaced; formulas and merged cells are still refused
-  const boxes = plan.map((w) => ({ sheet: w.sheet, r1: w.r, c1: w.c, r2: w.r, c2: w.c }));
-  const report = await safeWrite(wb, plan, { dataBoxes: boxes });
-  const refused = report.refused.map(
-    (x) =>
-      'Το κελί ' +
-      x.ref +
-      (x.sheet !== map.sheet ? ' («' + x.sheet + '»)' : '') +
-      ' δεν γράφτηκε: ' +
-      (WHY[x.reason] || x.detail),
-  );
-  const over = listsOver(s, d, map).map(
-    (list) =>
-      'Η λίστα «' +
-      list.label +
-      '» έχει ' +
-      list.people +
-      ' άτομα και ' +
-      list.cells +
-      ' κελιά στο πρότυπο: ' +
-      (list.people - list.cells) +
-      ' δεν γράφτηκαν',
-  );
-  const warnings = [...refused, ...(kind === 'services' ? seatWarnings(s, d, map) : []), ...over];
-  return { data: await wb.save({ lowerOrd: true }), warnings, sheet: map.sheet };
+  const filled = await fillWithMap(tpl, s, d, map);
+  return { data: filled.data, warnings: filled.warnings, sheet: filled.sheet };
 }

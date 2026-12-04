@@ -14,7 +14,7 @@ import { formList } from './sourcesView';
 /**
  * Everything `FormsCard` reads and calls.
  * @returns the store `state` and `boot`, the bindings `forms`, `printFile`, the open template dialog `dlg` with
- *   `setDlg`, the open mapping screen `mapDlg` with `setMapDlg`, the open list mapping `listDlg` with `setListDlg` (#371), and the actions `save`, `pickTpl`, `editTpl`, `pickDir` and `saveTemplate` (the dialog's save)
+ *   `setDlg`, the open mapping screen `mapDlg` with `setMapDlg`, the open list mapping `listDlg` with `setListDlg` (#371), the open template map `cellDlg` with `setCellDlg`, and the actions `save`, `pickTpl`, `editTpl`, `pickDir` and `saveTemplate` (the dialog's save)
  */
 export function useForms() {
   const { state, boot, refresh } = useStore();
@@ -23,6 +23,7 @@ export function useForms() {
   const [dlg, setDlg] = useState<{ form: FormKind; info: FormInfo } | null>(null);
   const [mapDlg, setMapDlg] = useState<{ form: FormKind; file?: string; sheet?: string } | null>(null);
   const [listDlg, setListDlg] = useState<{ form: FormKind; file?: string; sheet?: string } | null>(null);
+  const [cellDlg, setCellDlg] = useState<{ form: FormKind; file?: string } | null>(null);
   const forms = state.settings.forms || {};
   const save = async (f: FormKind, b: FormBinding | null, text: string) => {
     const r = await window.api.formSave(f, b);
@@ -73,6 +74,8 @@ export function useForms() {
     setMapDlg,
     listDlg,
     setListDlg,
+    cellDlg,
+    setCellDlg,
     save,
     pickTpl,
     editTpl,

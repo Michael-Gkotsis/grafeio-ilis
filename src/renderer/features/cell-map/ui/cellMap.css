@@ -1,0 +1,123 @@
+/*
+ * The screen «Χάρτης…» (features/cell-map): the picture of the sheet on the left, what goes into the selected cells on
+ * the right.
+ *
+ * Purpose: the layout of the two columns, the bar above the picture, the legend, the panel and its lists.
+ * Does NOT: style the picture itself (it is drawn in a shadow root with the print CSS; the colours of the cells are
+ *   set there, see ui/SheetPic.tsx) or the shared `.tm__*` parts of the mapping dialogs (legacy.css).
+ * Owner layer: renderer/features/cell-map.
+ * Why: ported from main (#585, `.cmap__*` in styles.css). `--cmap-sw` is the colour of one legend swatch, set from the
+ *   same table the picture uses; without it the swatch is the paper.
+ * Covering test: test/contrast.test.ts (tokens only), bench:styles.
+ */
+.cmap__cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(290px, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.cmap__left,
+.cmap__panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cmap__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: center;
+}
+.cmap__bar .ui-input {
+  width: auto;
+}
+.cmap__pick {
+  max-width: 280px;
+}
+.cmap__paper {
+  max-height: max(280px, calc(100vh - 384px));
+  min-height: 200px;
+  padding: 6px;
+}
+.cmap__legend {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted-fg);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: center;
+}
+.cmap__sw {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--cmap-sw, var(--paper));
+  margin-left: 8px;
+}
+.cmap__panel {
+  max-height: max(320px, calc(100vh - 330px));
+  overflow: auto;
+  padding-right: 2px;
+}
+.cmap__h {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.cmap__q {
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+.cmap__now,
+.cmap__miss {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.cmap__miss li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.cmap__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.cmap__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cmap__seats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 220px;
+  overflow: auto;
+}
+.cmap__seat {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (max-width: 860px) {
+  .cmap__cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

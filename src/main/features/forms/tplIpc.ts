@@ -35,7 +35,7 @@ function tplFile(f: FormKind, file?: string): string {
 }
 
 /** The file of a list mapping (ΦΡΟΥΡΑ or Εξοδούχοι): the bound template, or a file the user picked with «Template…». Throws otherwise. */
-function listFile(f: FormKind, file?: string): string {
+export function listFile(f: FormKind, file?: string): string {
   if (f !== 'froura' && f !== 'frouraSpen' && f !== 'outs')
     throw new Error('Η αντιστοίχιση λίστας αφορά τα έντυπα ΦΡΟΥΡΑ και Εξοδούχοι');
   const own = formBinding(f).file;

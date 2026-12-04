@@ -1,0 +1,30 @@
+// The screen «Χάρτης…» of a services form of another unit: part of `Api`.
+//
+// Purpose: `MapApi` (`mapModel`, `mapTry`, `mapSave`) and what its calls answer: `MapScreen` (the model with the picture
+//   of the sheet) and `MapTried` (the result of a trial with the picture of the filled sheet).
+// Does NOT: read or fill a file (src/main/cellMapModel.ts does) or save the map (the command `setCellMap` does).
+// Owner layer: shared/ipc (architecture).
+// Why: ported from main (#585); kept out of types.ts, which is at its size limit.
+// Covering test: test/cell-map-screen.test.ts, test/ipc-contract.test.ts.
+import type { MapModel, MapSaveReq, MapTryReq, MapTryRes } from '../../core/excel-in/cellMapEdit';
+import type { FormKind } from '../sources';
+import type { FormPv } from './layout';
+import type { CmdResult, Fail } from './results';
+
+/**
+ * The model of the screen with the picture of the sheet as it prints (every `td` carries its cell in `data-a`) and the
+ * services forms that this template gives (`phases`: the app's ΣΒΕΝ or ΣΠΕΝ form and the user's forms on the same base).
+ */
+export type MapScreen = MapModel & { phases: { id: string; name: string }[]; pv: FormPv };
+
+/** The result of a trial with the picture of the filled sheet. */
+export type MapTried = MapTryRes & { pv: FormPv };
+
+export interface MapApi {
+  /** The file of the form with the proposals of the app and the saved map. `file` empty = the bound template. */
+  mapModel(form: FormKind, o?: { file?: string; sheet?: string; phase?: string }): Promise<MapScreen | Fail>;
+  /** The form filled for a real day with the draft, in memory: nothing is saved and the file does not change. */
+  mapTry(form: FormKind, req: MapTryReq): Promise<MapTried | Fail>;
+  /** Saves the draft as the map of this file (the command `setCellMap`: one undo). */
+  mapSave(form: FormKind, req: MapSaveReq): Promise<CmdResult>;
+}
