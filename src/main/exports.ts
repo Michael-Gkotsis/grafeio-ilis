@@ -18,6 +18,7 @@ import { hkOffText } from '../shared/cadre';
 import { foreignBack, hkaiAdaptive } from './tplAdapt';
 import { listsFill } from './tplLists';
 import { byRoom, outsAndStay, stayNote } from '../shared/outsStay';
+import { withAutoOuts } from '../shared/autoOut';
 import { FROURA_FORMS, absenceOf, dutyName, frouraLayout, frouraTables, lyLine, tableRowSpan, type FrouraTable, type TableCols } from '../shared/froura';
 import { mapFroura, mapHkBack, mapOuts, textCells, tnorm, type FList, type FNum, type FrouraMap, type FTable, type TCell } from './tplmap';
 import { outsSig2Of, sigsCustom, sigsFor, sigsPage2, sigsSaved, type Sig, type SigForm } from '../shared/sigs';
@@ -789,6 +790,7 @@ async function outsPlaces(wb: Workbook, want: { outs?: string; stay?: string }, 
 }
 // sheets: φύλλα εξοδούχων και παραμενόντων στο template (Αρχεία Excel)· κάθε στήλη από την επικεφαλίδα της (tplmap.ts)
 export async function fillOuts(tpl: Buffer, s: AppState, d: ISODate, sheets: { outs?: string; stay?: string } = {}, sigs?: Sig[] | null, headId?: string | null): Promise<ExportResult> {
+  s = withAutoOuts(s, d);   // Αυτόματοι εξοδούχοι (shared/autoOut.ts): μόνο αυτό το έντυπο, με το setting ανοιχτό (αλλιώς η ίδια κατάσταση)
   // εξοδούχοι/αδειούχοι της μονάδας δίπλα δίπλα (Αντιστοίχιση… στο έντυπο Εξοδούχοι)
   if (s.settings.tplProfiles?.length) {
     const ad = await listsFill(tpl, s, d, { kind: 'outs', sigs });

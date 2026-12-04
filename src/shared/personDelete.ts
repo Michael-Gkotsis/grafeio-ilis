@@ -76,6 +76,12 @@ export function dropPerson(s: AppState, ref: DelRef, today: ISODate): { state: A
       }
       if (out !== m) st = { ...st, [k]: out };
     }
+    // «Μένει» των αυτόματων εξοδούχων (autoOut.ts): όλες οι μέρες, όπως οι παρατηρήσεις εξοδούχων
+    if (s.outStay) {
+      let stay = s.outStay;
+      for (const d of Object.keys(stay)) if (stay[d]?.includes(pid)) { const rest = stay[d].filter(x => x !== pid); stay = rest.length ? { ...stay, [d]: rest } : without(stay, d); }
+      if (stay !== s.outStay) st = { ...st, outStay: stay };
+    }
     // «Υπηρεσίες με το χέρι» των επόμενων μηνών· ο μήνας που τρέχει μένει (έχει και περασμένες μέρες)
     if (s.dutyHand) {
       let hand = s.dutyHand; const ym = today.slice(0, 7);

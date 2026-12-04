@@ -8,6 +8,7 @@ import { safeWrite, type PlannedWrite, type WriteReport } from './safeWrite';
 import { buildLexicon } from '../shared/lexicon';
 import { postsOf, seatMap } from '../shared/rules';
 import { outsAndStay } from '../shared/outsStay';
+import { withAutoOuts } from '../shared/autoOut';
 import { formatOf, frontTexts } from '../shared/backForm';
 import { sigsCustom, sigsFor, sigsSaved, type Sig } from '../shared/sigs';
 import { profilesOf, type ProfileKind, type TplProfile } from '../shared/tplStore';
@@ -152,8 +153,8 @@ export async function listsFill(tpl: Buffer, s: AppState, d: ISODate, o: FillIn)
     const t = planTitle(hit.sh, det.title, d); if (t.write) plan.push(t.write); if (t.warning) warnings.push(t.warning);
     plan.push(...sigPlan(hit.sh, s, d, 'froura', o.sigs, warnings));
   } else {
-    const det = hit.det as OutsSheet; const { outs } = outsAndStay(s, d);
-    const rows = outsRowsOf(s, d, outs);
+    const det = hit.det as OutsSheet; const sa = withAutoOuts(s, d); const { outs } = outsAndStay(sa, d);   // Αυτόματοι εξοδούχοι (autoOut.ts)
+    const rows = outsRowsOf(sa, d, outs);
     const op = planOuts(hit.sh, det, rows, ours, hit.p.lst?.name);
     plan.push(...op.writes); placed = op.counts.o + op.counts.l; lines.push({ label: 'Εξοδούχοι', text: op.counts.o + ' άτομα' }, { label: 'Αδειούχοι', text: op.counts.l + ' άτομα' }); cleared = op.cleared; unplaced.push(...op.unplaced.map(x => x.who)); warnings.push(...op.warnings);
     const t = planTitle(hit.sh, det.titleRow, d, /^ΚΑΤΑΣΤΑΣΗ ΕΞΟΔΟΥΧΩΝ/, 'ΚΑΤΑΣΤΑΣΗ ΕΞΟΔΟΥΧΩΝ'); if (t.write) plan.push(t.write); if (t.warning) warnings.push(t.warning);
