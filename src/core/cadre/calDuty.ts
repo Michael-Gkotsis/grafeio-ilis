@@ -4,9 +4,9 @@
 // Purpose: `inStrength`, `withSeat`, `seatHours`, `seatGroups`, `seatEffect`, `daysPlan`, `daysDefault`, `calWarns`, `warnKey`.
 // Does NOT: write (the commands `assign` and `assignDays`) or draw (renderer/pages/people). The grid itself is monthCal.ts.
 // Owner layer: core/cadre (it reads the cadre seats too, so not in core/duty; pure: no fs, no Electron, no React).
-// Why: the checks are the ones of the Θέσεις: `guardUnavailable` = needs a reason (⚠); `lastResort`, `statusWarn`,
-//   `secondDuty` = a plain note. The warnings are the checks of a filled seat in the Θέσεις (dutyBlock, capBlock,
-//   ruleBlock, lastResort, statusWarn, secondDuty); they show on the screen only, never in an Excel or Word.
+// Why: the checks are the ones of the Θέσεις: `guardUnavailable` = needs a reason (⚠); `lastResort`, `strictOnly`,
+//   `statusWarn`, `secondDuty` = a plain note. The warnings are the checks of a filled seat in the Θέσεις (dutyBlock, capBlock,
+//   ruleBlock, lastResort, strictOnly, statusWarn, secondDuty); they show on the screen only, never in an Excel or Word.
 // Covering test: test/monthcal-assign.test.ts.
 import type { ISODate } from '../lib/dates';
 import { KIND_LBL, type BlockDef, type Post } from '../model/duty';
@@ -21,6 +21,7 @@ import { fairKey } from '../duty/fairness';
 import { dutyBlock, lastResort, statusWarn } from '../duty/leaveHours';
 import { postBy, postsOn } from '../duty/posts';
 import { stayPos } from '../duty/stay';
+import { strictOnly } from '../duty/unarmed';
 import { secondDuty } from '../duty/twoPerDay';
 import { capBlock } from '../duty/whoDoes';
 import { live } from '../people/kinds';
@@ -70,6 +71,7 @@ function seatChoice(base: AppState, g: Record<string, number>, date: ISODate, pi
   const note = why
     ? ''
     : lastResort(base.statuses, date, pid, x, lists) ||
+      strictOnly(base, date, pid, x) ||
       statusWarn(base, date, pid) ||
       secondDuty(base, date, pid, x.k) ||
       '';
@@ -143,6 +145,7 @@ export function daysPlan(s: AppState, pid: number, k: string, dates: ISODate[], 
     const why = guardUnavailable(w, date, pid, k);
     const note =
       lastResort(w.statuses, date, pid, post, w.settings.lists) ||
+      strictOnly(w, date, pid, post) ||
       statusWarn(w, date, pid) ||
       secondDuty(w, date, pid, k) ||
       '';
@@ -198,6 +201,7 @@ export function calWarns(s: AppState, days: ISODate[], people: Person[]): CalWar
         capBlock(s, d, pid, post) ||
         ruleBlock(s, d, pid, idx, k) ||
         lastResort(s.statuses, d, pid, post, lists) ||
+        strictOnly(s, d, pid, post) ||
         statusWarn(s, d, pid) ||
         secondDuty(s, d, pid, k);
       if (!w) continue;

@@ -1,0 +1,20 @@
+/*
+ * «Όπλο της υπηρεσίας» field of the service dialog (BEM block `weapon-field`).
+ *
+ * Purpose: the look of ui/WeaponField.tsx: the help as its own line under the switch, the «Όπλο» select indented
+ *   under it.
+ * Does NOT: style the switch (shared `ui-seg`) or the select (shared `ui-input`).
+ * Owner layer: renderer/features/duty-blocks. Imported by features/features.css into layer(features).
+ * Why: port of main #527 (the «Ένοπλη» checkbox became a three-way switch). Tokens only, no nesting, no !important,
+ *   no colour literals.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.weapon-field__help {
+  display: block;
+  margin-top: 4px;
+}
+.weapon-field__own {
+  margin: 8px 0 0 28px;
+  max-width: 260px;
+}

@@ -16,7 +16,7 @@ import { isHol } from './holidays';
 import { dutyPool, isEpop, seatMap } from './indexes';
 import { dutyBlock } from './leaveHours';
 import { fixedIds, isFixed, postBy, postsOn } from './posts';
-import { isUnarmed, strictKeys, strictKeyTxt, strictTier } from './strictUnarmed';
+import { isUnarmed, strictKeys, strictKeyTxt, strictOnly, strictTier } from './strictUnarmed';
 import { capBlock } from './whoDoes';
 import { secondDuty } from './twoPerDay';
 import type { DutyKind, Post } from '../model/duty';
@@ -132,6 +132,8 @@ export function whyText(
   }
   if (f.avg) parts.push('νέος: από μ.ό.');
   parts.push(...limitWhy(s, date, pid, avgs?.skipped));
+  const so = strictOnly(s, date, pid, post);
+  if (so) parts.push('⚠ ' + so);
   const two = secondDuty(s, date, pid, k);
   if (two) parts.push('⚠ ' + two);
   const ah = isFixed(s, pid, k) ? null : dutyAhead(s, date, pid);

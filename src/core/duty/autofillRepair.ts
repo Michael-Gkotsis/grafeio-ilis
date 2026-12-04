@@ -15,12 +15,17 @@ import { isHol } from './holidays';
 import { personMap } from './indexes';
 import { dutyBlock, lastResort, statusWarn } from './leaveHours';
 import { postBy } from './posts';
-import { isUnarmed, skBar, strictKeys, strictTier } from './strictUnarmed';
+import { isUnarmed, skBar, strictKeys, strictOnly, strictTier } from './strictUnarmed';
 import { capBlock } from './whoDoes';
 import type { Post } from '../model/duty';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { live } from '../people/kinds';
+
+// A last choice for the post: «no other choice» of the statuses, a status warning, or an armed person in a «Αυστηρά
+// άοπλη» duty (main #527).
+const lastChoice = (s: AppState, date: ISODate, pid: number, x: Post): boolean =>
+  !!(lastResort(live(s), date, pid, x, s.settings.lists) || statusWarn(s, date, pid) || strictOnly(s, date, pid, x));
 
 /**
  * Repair after the first pass (which keeps the fairness order and the «Αυστηρά Άοπλοι»). The first pass picks one post
@@ -45,7 +50,7 @@ export function repair(
   const lists = s.settings.lists;
   const strict = !!s.rules.strictUnarmed;
   const h = isHol(s.settings, date);
-  const lr = (pid: number, x: Post) => !!(lastResort(live(s), date, pid, x, lists) || statusWarn(s, date, pid));
+  const lr = (pid: number, x: Post) => lastChoice(s, date, pid, x);
   const okMemo = new Map<string, boolean>();
   const pm = personMap(s.people);
   // enters the post (without counting where he is today: the chain knows that)
@@ -175,7 +180,10 @@ export function fillAfterHoliday(
           guardUnavailable(w, date, p.id, x.k, idx)?.startsWith('Έκανε αργία'),
       )
       .map((p) => fair.get(p.id)!)
-      .sort(cmp)[0];
+      // «Αυστηρά άοπλη» (main #527): an unarmed person before an armed one, then the fairness order
+      .sort(
+        x.only ? (a, b) => +!!strictOnly(s, date, a.pid, x) - +!!strictOnly(s, date, b.pid, x) || cmp(a, b) : cmp,
+      )[0];
     if (!c) continue;
     g[x.k] = c.pid;
     mine.add(x.k);
@@ -290,6 +298,7 @@ export function balanceNums(
           (!guardUnavailable(w, date, pid, x.k, idx) &&
             !lastResort(live(s), date, pid, x, lists) &&
             !statusWarn(s, date, pid) &&
+            !strictOnly(s, date, pid, x) &&
             !(strict && skBar(x) && isUnarmed(s, date, pid))),
       ),
     );
@@ -360,7 +369,8 @@ export function secondPass(
           !(strict && skBar(x) && isUnarmed(s, date, p.id)) &&
           !guardUnavailable(w, date, p.id, x.k, idx) &&
           !lastResort(live(s), date, p.id, x, s.settings.lists) &&
-          !statusWarn(s, date, p.id),
+          !statusWarn(s, date, p.id) &&
+          !strictOnly(s, date, p.id, x),
       )
       .sort((a, b) => today.get(a.id)! - today.get(b.id)! || cmp(fair.get(a.id)!, fair.get(b.id)!))[0];
     if (!c) continue;

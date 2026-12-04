@@ -36,6 +36,8 @@ export interface BlockF {
   nums: number;
   per: number;
   armed: boolean;
+  /** «Αυστηρά άοπλη» (Michael 3/12, main #527): the unarmed go first; counts only when !armed and not «Μόνο στελέχη». */
+  only: boolean;
   weapon: 'own' | 'post';
   /** The ΗΚΑΙ column of the duty (`BlockDef.hkCol`); `''` = the default of the kind. */
   hkCol: string;
@@ -84,6 +86,7 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists, today = 
       nums: 1,
       per: 1,
       armed: false,
+      only: false,
       weapon: 'own',
       hkCol: '',
       who: 'soldiers',
@@ -112,6 +115,7 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists, today = 
     nums: shape.nums,
     per: shape.per,
     armed: b.armed,
+    only: b.only === 'unarmed' && !b.armed && b.who !== 'cadre',
     weapon: b.armWeapon === 'post' ? 'post' : 'own',
     hkCol: svcColOk(b.hkCol, lists) && svcColOk(b.hkCol, lists) !== svcDefault(b.kind) ? (b.hkCol as string) : '',
     who: b.who === 'cadre' ? 'cadre' : 'soldiers',
@@ -210,6 +214,9 @@ const stayCmd = (f: BlockF) => {
   return { days: Math.max(2, clampCount(f.stayDays, 31)), from: f.stayFrom, ...(at ? { at } : {}) };
 };
 
+/** «Αυστηρά άοπλη» in a command: only for an unarmed duty of soldiers, else null (off). */
+const onlyCmd = (f: BlockF) => (f.only && !f.armed && f.who !== 'cadre' ? ('unarmed' as const) : null);
+
 /** The command a save runs: «editBlock» for an existing block, «addBlock» for a new one. */
 export function blockCommand(b: BlockDef | undefined, phase: Phase, f: BlockF, rotating: boolean): Command {
   if (!b) {
@@ -225,6 +232,7 @@ export function blockCommand(b: BlockDef | undefined, phase: Phase, f: BlockF, r
       off: !f.active,
       shift: f.mode === 'shift' ? shiftOf(f.sh) : null,
       armWeapon: f.weapon,
+      ...(onlyCmd(f) ? { only: 'unarmed' as const } : {}),
       ...(f.hkCol ? { hkCol: f.hkCol } : {}),
       ...(f.who === 'cadre' ? cadreCmd(f) : {}),
     };
@@ -243,6 +251,7 @@ export function blockCommand(b: BlockDef | undefined, phase: Phase, f: BlockF, r
     unarmed: f.unarmed,
     shift: shiftOut(f, rotating),
     armed: f.armed,
+    only: onlyCmd(f),
     armWeapon: f.weapon,
     hkCol: f.hkCol,
     hidden: !f.active,

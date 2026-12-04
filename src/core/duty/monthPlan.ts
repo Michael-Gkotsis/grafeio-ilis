@@ -12,6 +12,7 @@ import { cadreOnlyOf } from './cadreOnly';
 import { dutyPool } from './indexes';
 import { dutyBlock } from './leaveHours';
 import { fixedIds, postsOn } from './posts';
+import { isUnarmed } from './unarmed';
 import { capBlock } from './whoDoes';
 import type { Post } from '../model/duty';
 import type { Rules } from '../model/dutyRules';
@@ -32,7 +33,7 @@ export interface FillPlan {
 function seatDays(s: AppState, dates: ISODate[], fx: Set<number>) {
   const fk = s.settings.fixed || {};
   const co = cadreOnlyOf(s.settings);
-  const day = new Map<ISODate, { n: number; cls: Post[] }>();
+  const day = new Map<ISODate, { n: number; cls: Post[]; sn: number; sc: Post[] }>();
   for (const d of dates) {
     const ps = postsOn(s.settings, d).filter((x) => !co.has(x.k) && !(fk[x.k] && fx.has(fk[x.k]!)));
     const cls = new Map<string, Post>();
@@ -40,7 +41,14 @@ function seatDays(s: AppState, dates: ISODate[], fx: Set<number>) {
       const key = [x.block, x.kind, x.armed, x.hrs, x.rot, x.cyc].join('|');
       if (!cls.has(key)) cls.set(key, x);
     }
-    day.set(d, { n: ps.length, cls: [...cls.values()] });
+    // «Αυστηρά άοπλη» seats (main #527): their own groups, without the weapon in the key (always unarmed)
+    const sp = ps.filter((x) => x.only);
+    const sc = new Map<string, Post>();
+    for (const x of sp) {
+      const key = [x.block, x.kind, x.hrs, x.rot, x.cyc].join('|');
+      if (!sc.has(key)) sc.set(key, x);
+    }
+    day.set(d, { n: ps.length, cls: [...cls.values()], sn: sp.length, sc: [...sc.values()] });
   }
   return day;
 }
@@ -83,18 +91,68 @@ export function monthPlan(s: AppState, dates: ISODate[]): FillPlan | null {
   let cap = 0;
   for (const e of m.values()) cap += most(e);
   if (cap <= seats) return null;
-  // equal target λ, up to the most each one can do: Σ min(most, λ) = seats (bisection)
+  const { share, covered } = strictShare(s, dates, day, people, most, m);
+  seats -= covered;
+  // equal target λ, up to the most each one can do: Σ min(most, λ) = seats (bisection); an unarmed person: the most he
+  // can do minus his share of the «Αυστηρά άοπλη» seats
   let lo = 0,
     hi = dates.length;
   for (let i = 0; i < 40; i++) {
     const mid = (lo + hi) / 2;
     let sum = 0;
-    for (const e of m.values()) sum += Math.min(most(e), mid);
+    for (const [id, e] of m) sum += Math.min(most(e) - (share.get(id) || 0), mid);
     if (sum > seats) hi = mid;
     else lo = mid;
   }
-  for (const e of m.values()) e.target = Math.min(most(e), lo);
+  for (const [id, e] of m) e.target = Math.min(most(e), (share.get(id) || 0) + lo);
   return { dates, m };
+}
+
+/**
+ * «Αυστηρά άοπλη» duty (main #527): its seats count apart. Each day the seats free unarmed people can cover (the fewer
+ * of the seats and the free unarmed) are shared equally among the unarmed (same method, with the rest); the equal
+ * target λ is solved on the other seats, and the target of an unarmed person = his share + λ (up to the most he can
+ * do). Without such a duty: no share, nothing covered (the plan as before).
+ * @decision Michael 3/12: armed = last choice in such a duty.
+ */
+function strictShare(
+  s: AppState,
+  dates: ISODate[],
+  day: ReturnType<typeof seatDays>,
+  people: Person[],
+  most: (e: { days: ISODate[] }) => number,
+  m: FillPlan['m'],
+): { share: Map<number, number>; covered: number } {
+  const share = new Map<number, number>();
+  if (!dates.some((d) => day.get(d)!.sn)) return { share, covered: 0 };
+  const st = live(s);
+  const lists = s.settings.lists;
+  const sdays = new Map<number, number>();
+  let covered = 0;
+  for (const d of dates) {
+    const { sn, sc } = day.get(d)!;
+    if (!sn) continue;
+    const free = people.filter(
+      (p) =>
+        !leavingBlock(s, d, p.id) &&
+        isUnarmed(s, d, p.id) &&
+        sc.some((x) => !dutyBlock(st, d, p.id, x, lists) && !capBlock(s, d, p.id, x)),
+    );
+    covered += Math.min(sn, free.length);
+    for (const p of free) sdays.set(p.id, (sdays.get(p.id) || 0) + 1);
+  }
+  const rest = (s.rules.restDays || 0) + 1;
+  let a = 0,
+    b = dates.length;
+  for (let i = 0; i < 40; i++) {
+    const mid = (a + b) / 2;
+    let sum = 0;
+    for (const n of sdays.values()) sum += Math.min(n / rest, mid);
+    if (sum > covered) b = mid;
+    else a = mid;
+  }
+  for (const [id, n] of sdays) share.set(id, Math.min(n / rest, a, most(m.get(id)!)));
+  return { share, covered };
 }
 
 // The plan does not depend on the seats (only on people, statuses, capabilities, settings, rules): once per month while

@@ -132,6 +132,10 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   «Αλλαγή στις» (StayDef.at, main #526) = `stayAt`, ONLY in the leave checks (`core/duty/leaveHours.ts`); free days `core/duty/stayFree.ts`
   (first in `candidates` on the 1st day, ⚠ in the fill); «Επόμενη ομάδα» = command `stayNext` (`fillDay` with `only`), picker
   `core/duty/stayPick.ts`, `pages/guard/ui/StayNextBox.tsx` + `StayPickDialog.tsx`. Never a change to Excel/Word.
+- «Αυστηρά άοπλη» (BlockDef.only 'unarmed', Post.only, main #527; only for an unarmed duty of soldiers): `strictOnly` in
+  `core/duty/unarmed.ts` (with `isUnarmed`, re-exported by `strictUnarmed.ts`) = an armed person is the last choice, like `lastResort` (candidates, autofillRepair, Θέσεις, preflight,
+  command `assign`); `fillDay` fills its posts first and warns when an armed person enters; `core/duty/monthPlan.ts` counts its seats
+  apart (`strictShare`). The switch «Όπλο της υπηρεσίας» is `renderer/features/duty-blocks/ui/WeaponField.tsx`. Never a change to Excel/Word.
 - «Διαγραφή…» of a soldier or a cadre member (main #429; commands `deletePerson`, `deleteCadre`): pure in `core/people/personDelete.ts`
   (duties up to today keep the name; the record moves to `state.gone`, kv «gone», so the number is never given again and
   `seatMap` still has the name; NOT «Εκτός δύναμης»); handlers `core/commands/handlers/personDelete.ts`; dialog `renderer/features/person-delete`.

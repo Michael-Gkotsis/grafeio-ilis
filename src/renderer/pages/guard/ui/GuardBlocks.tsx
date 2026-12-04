@@ -19,6 +19,7 @@ import {
 import { live } from '../../../../shared/ranks';
 import { dmy, type ISODate } from '../../../../shared/dates';
 import { stayPos } from '../../../../core/duty/stay';
+import { strictOnly } from '../../../../core/duty/strictUnarmed';
 import { cx } from '../../../shared/lib/cx';
 import { Caps, Icon } from '../../../shared/ui';
 import { blockNames } from '../model/guardView';
@@ -29,6 +30,8 @@ import { StayNextBox } from './StayNextBox';
 import { changeTxt, stayHint } from '../model/stayView';
 
 // The picker hint of a seat on the 1st day of a «Ίδια άτομα» period: the ΕΠΟΠ hint and ⚠ «μόνο N από X μέρες».
+const STRICT_TIP =
+  'Αυστηρά άοπλη: μπαίνουν πρώτα οι άοπλοι· ένοπλος μόνο αν δεν υπάρχει ελεύθερος άοπλος, με προειδοποίηση';
 const withStayHint = (G: Guard, x: Post, p: Person) =>
   [G.epopHint(p), stayHint(G.state, x, G.date, p.id)].filter(Boolean).join(' · ');
 
@@ -58,6 +61,7 @@ function seats(G: Guard, ps: Post[]) {
                 ? capBlock(state, date, pid, x) ||
                   ruleBlock(state, date, pid, undefined, x.k) ||
                   lastResort(state.statuses, date, pid, x, state.settings.lists) ||
+                  strictOnly(state, date, pid, x) ||
                   statusWarn(state, date, pid) ||
                   secondDuty(state, date, pid, x.k)
                 : null
@@ -96,6 +100,7 @@ function section(G: Guard, b: BlockDef) {
   const emp = ps.filter((x) => !g[x.k]).length;
   const open = fold[b.id] ?? emp > 0;
   const names = blockNames(ps, g, pm);
+  const strict = b.only === 'unarmed' && !b.armed && b.who !== 'cadre';
   return (
     <section key={b.id} className={cx('gblock', !open && 'is-closed')}>
       <h2 className="gblock__hd">
@@ -107,10 +112,14 @@ function section(G: Guard, b: BlockDef) {
           <span
             className="gblock__meta"
             data-tip={
-              b.armed ? 'Ένοπλη: δεν μπαίνουν ΕΑ, ΕΥ, ΕΟ, ΝΟΣ, ΣΤΕΠ (Κ-01)' : 'Άοπλη: μπαίνουν και όσοι έχουν ΕΑ, ΕΟ'
+              b.armed
+                ? 'Ένοπλη: δεν μπαίνουν ΕΑ, ΕΥ, ΕΟ, ΝΟΣ, ΣΤΕΠ (Κ-01)'
+                : strict
+                  ? STRICT_TIP
+                  : 'Άοπλη: μπαίνουν και όσοι έχουν ΕΑ, ΕΟ'
             }
           >
-            · {b.armed ? 'Ένοπλη' : 'Άοπλη'}
+            · {b.armed ? 'Ένοπλη' : strict ? 'Αυστηρά άοπλη' : 'Άοπλη'}
           </span>
           {blockShape(b).per > 1 && (
             <span className="gblock__meta" data-tip="Κάθε νούμερο έχει περισσότερα από ένα άτομα, με τις ίδιες ώρες">

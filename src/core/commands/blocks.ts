@@ -56,23 +56,37 @@ export function cadreOnlyFor(
 }
 /**
  * The edit of a block: `hidden`, `hkCol` (see `setHiddenAndHkCol`), «Πότε ισχύει» (`setBlockDates`, with `list` = the
- * duties of the form) and «Ποιοι την κάνουν» (`who` undefined = keep).
+ * duties of the form), «Ποιοι την κάνουν» (`who` undefined = keep) and «Αυστηρά άοπλη» (`only`: null = off, undefined =
+ * keep; main #527). Call it after `nb.armed` is set: «Αυστηρά άοπλη» counts only in an unarmed duty that is not «Μόνο
+ * στελέχη», so it goes when the duty is armed or for the cadre.
+ * @see test/strict-unarmed-service.test.ts
  */
 export function setBlockFlags(
   s: Pick<AppState, 'settings'>,
   nb: BlockDef,
-  c: { hidden?: boolean | null; hkCol?: unknown; who?: 'cadre' | 'soldiers'; cadreGroup?: string; cadreAs?: string } & StayIn,
+  c: {
+    hidden?: boolean | null;
+    hkCol?: unknown;
+    who?: 'cadre' | 'soldiers';
+    cadreGroup?: string;
+    cadreAs?: string;
+    only?: 'unarmed' | null;
+  } & StayIn,
   list: BlockDef[] = [],
 ): void {
   setHiddenAndHkCol(nb, c.hidden, c.hkCol, s.settings.lists);
   setBlockDates(list, nb, c);
   setBlockStay(nb, c.stay);
-  if (c.who === undefined) return;
-  const co = cadreOnlyFor(s, c.who, c.cadreGroup, c.cadreAs);
-  delete nb.who;
-  delete nb.cadreGroup;
-  delete nb.cadreAs;
-  if (co) Object.assign(nb, co);
+  if (c.who !== undefined) {
+    const co = cadreOnlyFor(s, c.who, c.cadreGroup, c.cadreAs);
+    delete nb.who;
+    delete nb.cadreGroup;
+    delete nb.cadreAs;
+    if (co) Object.assign(nb, co);
+  }
+  if (c.only === 'unarmed') nb.only = 'unarmed';
+  else if (c.only === null) delete nb.only;
+  if (nb.armed || nb.who === 'cadre') delete nb.only;
 }
 export const usedKeys = (st: Settings) => new Set(everyBlock(st).flatMap((b) => b.posts.map((p) => p.k)));
 /** The shape of a service as text: «N νούμερα × M άτομα» (the «× M» only when more than one person per number). */

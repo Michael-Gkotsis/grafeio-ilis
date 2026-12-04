@@ -45,7 +45,7 @@ export function WhoField({ form, id }: { form: BlockFormState; id: string }) {
         onChange={(v: 'soldiers' | 'cadre') =>
           set(
             v === 'cadre'
-              ? { who: v, cadreGroup: f.cadreGroup || (cfg.groups.length === 1 ? cfg.groups[0].id : '') }
+              ? { who: v, only: false, cadreGroup: f.cadreGroup || (cfg.groups.length === 1 ? cfg.groups[0].id : '') }
               : { who: v },
           )
         }

@@ -19,6 +19,7 @@ import type { AppState } from '../../model/state';
 import { nextCadrePid, seatMap } from '../../duty/indexes';
 import { capBlock } from '../../duty/whoDoes';
 import { dutyBlock, lastResort, statusWarn } from '../../duty/leaveHours';
+import { strictOnly } from '../../duty/strictUnarmed';
 import { swapCheck } from '../../duty/nextFor';
 import { fillDay } from '../../duty/autofill';
 import { fillSeats } from '../../cadre/dutyFill';
@@ -82,6 +83,7 @@ export function handleAssign(s: AppState, c: CommandOf<'assign'>): Result {
     if (soft) note += ' (παρά τον κανόνα: ' + soft + '. Αιτία: ' + c.force + ')';
     const lr =
       lastResort(s.statuses, c.date, pid, post, s.settings.lists) ||
+      strictOnly(s, c.date, pid, post) ||
       statusWarn(s, c.date, pid) ||
       rosterSameDay(base, c.date, pid) ||
       secondDuty(s, c.date, pid, post.k);

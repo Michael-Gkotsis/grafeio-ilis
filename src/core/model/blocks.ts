@@ -147,6 +147,9 @@ export function buildPosts(blocks: BlockDef[], start: string = DEFAULT_DUTY_STAR
         ...(b.hkCol ? { hkCol: b.hkCol } : {}),
         ...(b.of ? { of: b.of } : {}),
         ...(b.stay ? { stay: b.stay } : {}),
+        ...(b.only === 'unarmed' && !b.armed && b.kind !== 'ly' && b.who !== 'cadre'
+          ? { only: 'unarmed' as const }
+          : {}),
         block: b.id,
         kind: b.kind,
         // an unarmed seat of an armed duty (main #431): works like a seat of an unarmed duty; ignored in an unarmed one

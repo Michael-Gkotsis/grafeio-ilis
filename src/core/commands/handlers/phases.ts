@@ -102,6 +102,7 @@ export function handleAddBlock(s: AppState, c: CommandOf<'addBlock'>, ctx: Ctx):
     armed: c.armed,
     custom: true,
     ...(c.armed && c.armWeapon === 'post' ? { armWeapon: 'post' as const } : {}),
+    ...(!c.armed && c.only === 'unarmed' && c.kind !== 'ly' && c.who !== 'cadre' ? { only: 'unarmed' as const } : {}),
     ...(hkColFor(c.kind || 'other', c.hkCol, s.settings.lists) ? { hkCol: hkColFor(c.kind || 'other', c.hkCol, s.settings.lists) } : {}),
     posts: [{ k: id + '_1', label: name, short: name, hrs: c.hrs.trim() || 'ημέρα' }],
   };
@@ -124,7 +125,7 @@ export function handleAddBlock(s: AppState, c: CommandOf<'addBlock'>, ctx: Ctx):
       name +
       ' (' +
       shapeTxt(n, per) +
-      (c.armed ? ', ένοπλη' : '') +
+      (c.armed ? ', ένοπλη' : c.only === 'unarmed' && b.only ? ', αυστηρά άοπλη' : '') +
       (c.off ? ', ανενεργή' : '') +
       ')',
     files: [],
@@ -254,6 +255,7 @@ export function handleSetBlock(s: AppState, c: CommandOf<'setBlock'>, ctx: Ctx):
   const nb = (x: BlockDef): BlockDef => {
     const y = { ...x, ...c.patch };
     if (y.armWeapon !== 'post') delete y.armWeapon;
+    if (y.armed) delete y.only;
     if (!y.keep || !y.hidden) delete y.keep; // keep only means something for an inactive duty
     return y;
   };

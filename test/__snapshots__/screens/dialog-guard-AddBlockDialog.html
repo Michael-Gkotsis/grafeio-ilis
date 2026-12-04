@@ -90,20 +90,25 @@
             Χωρίς ώρες στις Θέσεις και στο έντυπο, όπως η μαγειρεία.
           </span>
         </div>
-        <label class="rule">
-          <input type="checkbox" class="ui-check"/>
-          <span>
-            <b>
-              Ένοπλη
-            </b>
-            <small>
-              Δεν μπαίνουν ΕΑ, ΕΥ, ΕΟ, ΝΟΣ, ΣΤΕΠ, ούτε οι άοπλοι (Σ.Ι.). Ποια Σ.Ι. μπαίνουν σε κάθε υπηρεσία το ρυθμίζεις στις 
-              <button type="button" class="ui-btn ui-btn--link golink">
-                Ρυθμίσεις › Σ.Ι.
-              </button>
-            </small>
+        <div class="field weapon-field">
+          <span class="field__label">
+            Όπλο της υπηρεσίας
           </span>
-        </label>
+          <div class="ui-seg" role="group" aria-label="Όπλο της υπηρεσίας">
+            <button type="button" aria-pressed="false">
+              Ένοπλη
+            </button>
+            <button type="button" aria-pressed="true">
+              Άοπλη
+            </button>
+            <button type="button" aria-pressed="false">
+              Αυστηρά άοπλη
+            </button>
+          </div>
+          <span class="field__help weapon-field__help">
+            Χωρίς όπλο: μπαίνει όποιος επιτρέπεται σε άοπλη υπηρεσία, ένοπλοι και άοπλοι.
+          </span>
+        </div>
         <div class="field" style="max-width:360px">
           <label class="field__label" for="nb-k">
             Στήλη ΗΚΑΙ

@@ -12,6 +12,7 @@ import { StayField } from './StayField';
 import { Alert, GoLink, RangeField, Select, type ValueEvent } from '../../../shared/ui';
 import type { BlockFormState } from '../model/useBlockForm';
 import { WhoField } from './WhoField';
+import { WeaponField } from './WeaponField';
 import { HK_A, OWN_COL_TAG, SVC_KOL_COLS, svcDefault, type HkColDef } from '../../../../shared/ranks';
 import { GR, clampCount, shapeInfo } from '../model/view';
 
@@ -19,17 +20,8 @@ type Input = ChangeEvent<HTMLInputElement>;
 /** What the `RangeField` combo hands to `onChange`: a text input event or a picked option. */
 type Typed = { target: { value: string } };
 
-const WEAPON_TIP =
-  'Δικό του: κάθε άτομο βγάζει το δικό του όπλο στο νούμερό του. Της θέσης: βγαίνει το όπλο του 1ου νούμερου και ' +
-  'περνά από χέρι σε χέρι στις αλλαγές· τα όπλα των άλλων μένουν ΕΝΤΟΣ.';
-
-// Both links are functions (a fresh element per render, like the markup before) and come before the first help
+// The link is a function (a fresh element per render, like the markup before) and comes before the first help
 // text on purpose: test/ux-names.test.ts reads the source text and wants a GoLink, never plain «Ρυθμίσεις › …».
-const siLink = () => (
-  <GoLink view="templates" params={{ tab: 'duty', dsub: 'si' }}>
-    Ρυθμίσεις › Σ.Ι.
-  </GoLink>
-);
 const blocksLink = () => (
   <GoLink view="templates" params={{ tab: 'duty', dsub: 'blocks' }}>
     Ρυθμίσεις › Υπηρεσίες
@@ -266,45 +258,12 @@ function hkColRow({ b, f, set, own }: BlockFormState, id: string) {
   );
 }
 
-/** «Ένοπλη» with the weapon choice, and «Ενεργή». */
+/** «Όπλο της υπηρεσίας» with the weapon choice, and «Ενεργή». */
 function armedRows(form: BlockFormState, id: string) {
   const { f, set } = form;
   return (
     <>
-      <label className="rule">
-        <input
-          type="checkbox"
-          className="ui-check"
-          checked={f.armed}
-          onChange={(e: Input) => set({ armed: e.target.checked })}
-        />
-        <span>
-          <b>Ένοπλη</b>
-          <small>
-            {
-              'Δεν μπαίνουν ΕΑ, ΕΥ, ΕΟ, ΝΟΣ, ΣΤΕΠ, ούτε οι άοπλοι (Σ.Ι.). Ποια Σ.Ι. μπαίνουν σε κάθε υπηρεσία το ρυθμίζεις στις '
-            }
-            {siLink()}
-          </small>
-        </span>
-      </label>
-      {f.armed && (
-        <div className="field" style={{ marginLeft: '28px', maxWidth: '260px' }}>
-          <label className="field__label" htmlFor={id + '-w'}>
-            Όπλο
-          </label>
-          <Select
-            id={id + '-w'}
-            className="ui-input"
-            value={f.weapon}
-            data-tip={WEAPON_TIP}
-            onChange={(e: ValueEvent) => set({ weapon: e.target.value as 'own' | 'post' })}
-          >
-            <option value="own">Δικό του</option>
-            <option value="post">Της θέσης</option>
-          </Select>
-        </div>
-      )}
+      <WeaponField form={form} id={id} />
       <UnarmedField form={form} />
       {hkColRow(form, id)}
       <label className="rule">

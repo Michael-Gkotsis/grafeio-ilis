@@ -8,11 +8,14 @@ import type { BlockDef, Settings } from '../../../../shared/domain';
 import { blocksOf, phaseList } from '../../../../shared/domain';
 import { useStore } from '../../../shared/model';
 
-/** A duty column; `only` names the form (phase) that has it when it is not the one in force. */
-export type DutyCol = BlockDef & { only?: string };
+/**
+ * A duty column; `inPhase` names the form (phase) that has it when it is not the one in force (main #527 renamed it from
+ * `only`, now the «Αυστηρά άοπλη» field of BlockDef).
+ */
+export type DutyCol = BlockDef & { inPhase?: string };
 
 /**
- * The duties of the form in force, then the ones that only the other forms have (marked with `only`). Without Λ/Υ-Δ/Υ
+ * The duties of the form in force, then the ones that only the other forms have (marked with `inPhase`). Without Λ/Υ-Δ/Υ
  * (set by hand) and without the removed ones.
  * @param st - the settings
  */
@@ -23,7 +26,7 @@ export function dutyColsOf(st: Settings): DutyCol[] {
   // Same order as before: the form in force first, then each other form; the first duty with an id wins.
   const others = phaseList(st)
     .filter((ph) => ph.id !== cur)
-    .flatMap((ph) => (blocksOf(st, ph.id) || []).map((b): DutyCol => ({ ...b, only: ph.name })));
+    .flatMap((ph) => (blocksOf(st, ph.id) || []).map((b): DutyCol => ({ ...b, inPhase: ph.name })));
   return [...(blocksOf(st) || []), ...others].filter((b) => {
     if (!usable(b) || seen.has(b.id)) return false;
     seen.add(b.id);
