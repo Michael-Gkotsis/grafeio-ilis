@@ -59,8 +59,8 @@ export function FreeDialog({ list, onPick, onClose }: FreeDialogProps) {
         μείνουν»: η κατάσταση γράφεται και οι υπηρεσίες μένουν σε αυτόν.
       </p>
       <ul>
-        {list.map((x, i) => (
-          <li key={i}>{freeLine(x)}</li>
+        {list.map((x) => (
+          <li key={x.date + (x.id ?? x.k)}>{freeLine(x)}</li>
         ))}
       </ul>
     </Dialog>
