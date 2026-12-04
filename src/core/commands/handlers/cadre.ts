@@ -12,7 +12,7 @@
 //   test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz.test.ts.
 import { HK } from '../../model/unit';
 import { addDays, dm } from '../../lib/dates';
-import { normGreek, upper } from '../../lib/text';
+import { inText, normGreek, upper } from '../../lib/text';
 import type { AppState } from '../../model/state';
 import type { Cadre, CadreAbs } from '../../model/cadreRecord';
 import { nextCadrePid } from '../../duty/indexes';
@@ -20,6 +20,8 @@ import { cadreAbsOf } from '../../people/kinds';
 import { guessHk } from '../../people/hkRows';
 import { itemKey, itemName, listRows, rankTxt, withOrigin } from '../../people/ranks';
 import { insertCadre, isManualOrder } from '../../cadre/cadre';
+import { cadreDutiesIn, type CadreDutyIn } from '../../cadre/dutyIn';
+import { setGuard } from '../guards';
 import { normPos, normRack, normWeapon } from '../../weapons/weaponKeys';
 import { normPersonal, PKEYS } from '../../people/personal';
 import type { CommandOf, Ctx, Result } from '../types';
@@ -271,21 +273,40 @@ export function handleAddCadreAbs(s: AppState, c: CommandOf<'addCadreAbs'>, ctx:
   const base = s.cadreAbs.filter((a) => !clash.includes(a));
   const cadreAbs = old ? [...base.map((a) => (a === old ? abs : a)), ...cut] : [...base, ...cut, abs];
   const lbl = cadreAbsOf(abs.kind, s.settings.lists)?.[1] || abs.kind;
+  const { state, out } = c.free
+    ? freeDuties({ ...s, cadreAbs }, s, x, abs, ctx.today)
+    : { state: { ...s, cadreAbs }, out: [] as CadreDutyIn[] };
   return {
-    state: { ...s, cadreAbs },
+    state,
     text:
       'Στέλεχος: ' +
       rankTxt(x) +
       ' ' +
       x.last +
       ', ' +
-      lbl.toLowerCase() +
+      inText(lbl) +
       ' ' +
       range(abs.from, abs.to) +
       (old ? ' (αλλαγή)' : '') +
-      (clash.length ? ', στη θέση ' + (clash.length === 1 ? 'άλλης' : clash.length + ' άλλων') : ''),
-    files: [HK()],
+      (clash.length ? ', στη θέση ' + (clash.length === 1 ? 'άλλης' : clash.length + ' άλλων') : '') +
+      (out.length ? ', βγήκε από ' + out.length + (out.length === 1 ? ' υπηρεσία' : ' υπηρεσίες') : ''),
+    files: out.length ? [HK(), 'Υπηρεσίες'] : [HK()],
   };
+}
+/**
+ * «free» of `addCadreAbs`: empties his schedule duties and his soldier seats inside the absence, from today on, in the same
+ * command (one undo). `st` already holds the new absence; `s` is the state before.
+ */
+function freeDuties(st: AppState, s: AppState, x: Cadre, abs: CadreAbs, today: string) {
+  const out = cadreDutiesIn(s, x.id, abs.kind, abs.from, abs.to, today);
+  if (!out.length) return { state: st, out };
+  const ids = new Set(out.filter((y) => y.kind === 'duty').map((y) => y.id));
+  const gone = (s.cadreDuties || []).filter((y) => ids.has(y.id));
+  let next: AppState = { ...st, cadreDuties: (s.cadreDuties || []).filter((y) => !ids.has(y.id)) };
+  for (const y of out) if (y.kind === 'seat') next = setGuard(next, y.date, y.k as string, null);
+  for (const y of gone)
+    if (y.via && x.pid != null && next.guards[y.date]?.[y.via] === x.pid) next = setGuard(next, y.date, y.via, null);
+  return { state: next, out };
 }
 /** Handler of the command `deleteCadreAbs`. */
 export function handleDeleteCadreAbs(s: AppState, c: CommandOf<'deleteCadreAbs'>): Result {

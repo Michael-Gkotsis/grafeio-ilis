@@ -13,6 +13,7 @@ import { Button, MonthGrid, Strip, type GridSel } from '../../../shared/ui';
 import { FAM_NAME, type PlanOp } from '../model/planOps';
 import { usePlanRows } from '../model/usePlanRows';
 import { usePlanWrite } from '../model/usePlanWrite';
+import { FreeDialog } from '../../../features/cadre-edit';
 import { PlanAskDialog } from './PlanAskDialog';
 import { PlanMenu } from './PlanMenu';
 
@@ -194,7 +195,18 @@ export function CadrePlanView({ onOpen }: CadrePlanViewProps) {
           onClose={() => w.setAsk(null)}
           onSave={(a) => {
             w.setAsk(null);
-            w.write(a.pick, { t: 'state', kind: a.kind }, true);
+            w.proceed(a.pick, { t: 'state', kind: a.kind }, true);
+          }}
+        />
+      )}
+      {w.freeAsk && (
+        <FreeDialog
+          list={w.freeAsk.list}
+          onClose={() => w.setFreeAsk(null)}
+          onPick={(free: boolean) => {
+            const a = w.freeAsk;
+            w.setFreeAsk(null);
+            if (a) w.write(a.pick, a.op, a.replace, free ? a.list : undefined);
           }}
         />
       )}

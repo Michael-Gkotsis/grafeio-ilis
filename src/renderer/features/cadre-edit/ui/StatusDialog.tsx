@@ -3,13 +3,13 @@
 // Does NOT: write anything itself (the `addCadreAbs` command does).
 // Owner layer: renderer/features/cadre-edit. Why: moved verbatim from screens/cadre.ts (Phase 5.3c).
 // Covering test: test/cadre.test.ts, test/dialog-cases.test.ts.
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { addDays, dm } from '../../../../shared/dates';
 import { cadreAbsKinds, rankTxt, type UserLists } from '../../../../shared/ranks';
 import { HK, hkRowLabel } from '../../../../shared/unit';
 import { cadreClash, cadreStatusOf, colShort, groupOfCol, type CadreGroup } from '../../../../shared/cadre';
 import type { Cadre, CadreAbs } from '../../../../shared/domain';
-import { useStore } from '../../../shared/model';
+import { useNav, useStore } from '../../../shared/model';
 import {
   Alert,
   Button,
@@ -25,6 +25,8 @@ import { absRange } from '../../../entities/person';
 import { useStatusWarnings } from '../model/useStatusWarnings';
 import { StatusWarnings } from './StatusWarnings';
 import { inText } from '../../../../core/lib/text';
+import { cadreDutiesIn } from '../../../../core/cadre/dutyIn';
+import { FreeDialog, findFill } from './FreeDialog';
 
 /** Props of `StatusDialog`. */
 export interface StatusDialogProps {
@@ -123,6 +125,7 @@ function kindOptions(abs: CadreAbs | undefined, lists: UserLists | undefined) {
 export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
   const { run, today, state } = useStore();
   const toast = useToast();
+  const nav = useNav();
   const lists = state.settings.lists;
   const [f, setF] = useState({
     kind: abs?.kind || (apal ? 'apal' : 'ka'),
@@ -137,12 +140,19 @@ export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
   const dirty = useDirty(f);
   // ⚠ a leave over the balance of the year, or an exemption with none left (does not block, Michael 17/11)
   const { over, apalOver } = useStatusWarnings(c, abs, f, bad);
-  const save = async () => {
+  // Michael 4/12 (Q1): the duties he would keep inside the new status; the dialog asks before it saves
+  const [freeAsk, setFreeAsk] = useState(false);
+  const duties = useMemo(
+    () => (bad ? [] : cadreDutiesIn(state, c.id, f.kind, f.from, f.to, today)),
+    [state, c.id, f.kind, f.from, f.to, bad, today],
+  );
+  const save = async (free = false) => {
     const r = await run(
       {
         t: 'addCadreAbs',
         abs: { id: abs?.id, cid: c.id, ...f, note: f.note.trim() || undefined },
         replace: clash.length > 0,
+        ...(free ? { free: true } : {}),
       },
       false,
     );
@@ -158,6 +168,7 @@ export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
           ' ' +
           dm(f.from) +
           (f.to !== f.from ? '–' + dm(f.to) : ''),
+        ...(free && duties.length ? { actions: [findFill(duties[0], nav)] } : {}),
       });
     }
   };
@@ -173,12 +184,22 @@ export function StatusDialog({ c, abs, apal, onClose }: StatusDialogProps) {
           <Button variant="outline" onClick={onClose}>
             Άκυρο
           </Button>
-          <Button disabled={bad} why="«Έως» πριν από «Από»" onClick={save}>
+          <Button disabled={bad} why="«Έως» πριν από «Από»" onClick={() => (duties.length ? setFreeAsk(true) : save())}>
             {clash.length ? 'Αποθήκευση στη θέση της' : 'Αποθήκευση'}
           </Button>
         </>
       }
     >
+      {freeAsk && (
+        <FreeDialog
+          list={duties}
+          onClose={() => setFreeAsk(false)}
+          onPick={(free: boolean) => {
+            setFreeAsk(false);
+            save(free);
+          }}
+        />
+      )}
       {kindField({ f, setF, group, st, c, lists })}
       <DateRangeField from={f.from} to={f.to} onChange={(from: string, to: string) => setF({ ...f, from, to })} />
       <div className="field">
