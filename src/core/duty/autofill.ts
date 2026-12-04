@@ -300,7 +300,11 @@ function emptyAndWarn(
       statusWarn(s, date, pid) ||
       secondDuty(fin, date, pid, x.k);
     if (lr) warn.push(shortName(pm.get(pid)!) + ' (' + x.label + '): ' + lr);
-    const so = stayOnward(fin, date, g, pid, x.k);
+    // also when the 2nd duty is the team post itself and its period goes on tomorrow (fairness audit 4/12)
+    const sp = x.stay ? stayPos(x.stay, date) : null;
+    const so =
+      stayOnward(fin, date, g, pid, x.k) ||
+      (sp && sp.n < sp.days && Object.keys(g).some((k) => k !== x.k && g[k] === pid) ? x : null);
     if (so)
       warn.push(
         shortName(pm.get(pid)!) +
