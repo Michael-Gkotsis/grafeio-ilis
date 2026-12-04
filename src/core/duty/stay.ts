@@ -87,3 +87,19 @@ export function stayKeeps(s: AppState, k: string | null | undefined, date: ISODa
   const post = k ? postBy(s, k) : undefined;
   return !!post?.stay && stayTeam(s, post, date) === pid;
 }
+
+/**
+ * The «Ίδια άτομα» post that `pid` holds on `date` (other than `k`) and that goes on the next day; null = none.
+ * A person in such a team takes a 2nd duty only when nobody else fits (else he has no rest before the 2nd day).
+ * @decision Michael 4/12 (fairness audit, problem 2, main #549).
+ * @see test/stay-second-duty.test.ts
+ */
+export function stayOnward(s: AppState, date: ISODate, g: Record<string, number>, pid: number, k: string): Post | null {
+  for (const kk in g) {
+    if (kk === k || g[kk] !== pid) continue;
+    const p = postBy(s, kk);
+    const ps = p?.stay ? stayPos(p.stay, date) : null;
+    if (p && ps && ps.n < ps.days) return p;
+  }
+  return null;
+}

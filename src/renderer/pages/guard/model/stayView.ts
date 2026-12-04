@@ -23,10 +23,12 @@ export function periodTxt(b: BlockDef, start: ISODate): string {
     : dayTxt(start) + ' → ' + dayTxt(addDays(start, days - 1));
 }
 
-/** The status line of a person: ✓ on all the days, ⚠ only part of them (with when he leaves). */
+/** The status line of a person: ✓ on all the days, ⚠ only part of them (with when he leaves) or a holiday near his. */
 export const freeTxt = (f: StayFree): string =>
   f.n === f.days.length
-    ? '✓ ελεύθερος και τις ' + f.days.length + ' μέρες'
+    ? f.hol
+      ? '⚠ ' + f.hol
+      : '✓ ελεύθερος και τις ' + f.days.length + ' μέρες'
     : '⚠ μόνο ' + f.n + ' από ' + f.days.length + (f.until ? ' · ως ' + f.until : '');
 
 /** The picker hint on the 1st day of a period: ⚠ for whoever does not stay all the days, '' for the others. */

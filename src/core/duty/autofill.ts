@@ -12,6 +12,7 @@ import { fillOverLimit, limitPlan, type OverMap, withoutOver } from './autofillL
 import { type CadreFiller, soldierPosts } from './cadreOnly';
 import { alreadyOn, guardUnavailable } from './dutyCheck';
 import { dutyIndexOf, monthBlock, seatlessOn } from './dutyIndex';
+import { emptyWhy } from './emptyWhy';
 import { fixedOverLimit, withLimitGate } from './dutyLimit';
 import { fairMap } from './fairness';
 import { isHol } from './holidays';
@@ -20,7 +21,7 @@ import { dutyBlock, lastResort, statusWarn } from './leaveHours';
 import { planFor } from './monthPlan';
 import { fixedIds, postsOn } from './posts';
 import { candidates } from './rotation';
-import { stayPos, stayTeam } from './stay';
+import { stayOnward, stayPos, stayTeam } from './stay';
 import { stayFree } from './stayFree';
 import { STRICT_SK, isUnarmed, skBar, strictKeys, strictOnly, strictPick, strictTier } from './strictUnarmed';
 import { duringAutoFill, duringSecondPass, secondDuty, twoMode } from './twoPerDay';
@@ -155,7 +156,7 @@ function fillOne(
   if (twoMode(s) !== 'never')
     n += duringSecondPass(() => secondPass(s, date, g, mine, order, people, fair, idx, fixed, strict, mark));
   const co = opt.only ? NO_CADRE : fillCadreOnly(s, date, g, rooms, opt.filler);
-  const { empty, warn } = emptyAndWarn(s, date, g, mine, order, skNone, [...fixedWarn, ...holWarn, ...lim.warn, ...co.warn]);
+  const { empty, warn } = emptyAndWarn(s, date, g, mine, order, skNone, idx, [...fixedWarn, ...holWarn, ...lim.warn, ...co.warn]);
   return { guards: { ...s.guards, [date]: g }, n: n + co.n, empty: [...empty, ...co.empty], warn, ...(co.cadreList ? { cadreList: co.cadreList } : {}) };
 }
 
@@ -274,6 +275,7 @@ function emptyAndWarn(
   mine: Set<string>,
   order: Post[],
   skNone: Set<string>,
+  idx: Map<number, Set<ISODate>>,
   warn: string[],
 ): { empty: string[]; warn: string[] } {
   const pm = personMap(s.people);
@@ -284,6 +286,11 @@ function emptyAndWarn(
     if (!pid) {
       empty.push(x.k);
       if (skNone.has(x.k)) warn.push(x.label + ': ' + STRICT_SK);
+      else {
+        // only 1-2 could enter and they hold another post: say who (fairness audit 4/12)
+        const w = emptyWhy(fin, date, x, idx);
+        if (w) warn.push(w);
+      }
       continue;
     }
     if (!mine.has(x.k)) continue;
@@ -293,8 +300,37 @@ function emptyAndWarn(
       statusWarn(s, date, pid) ||
       secondDuty(fin, date, pid, x.k);
     if (lr) warn.push(shortName(pm.get(pid)!) + ' (' + x.label + '): ' + lr);
+    // also when the 2nd duty is the team post itself and its period goes on tomorrow (fairness audit 4/12)
+    const sp = x.stay ? stayPos(x.stay, date) : null;
+    const so =
+      stayOnward(fin, date, g, pid, x.k) ||
+      (sp && sp.n < sp.days && Object.keys(g).some((k) => k !== x.k && g[k] === pid) ? x : null);
+    if (so)
+      warn.push(
+        shortName(pm.get(pid)!) +
+          ' (' +
+          x.label +
+          '): είναι στην ομάδα «Ίδια άτομα» ' +
+          (so.code || so.label) +
+          ' και αύριο (δεν υπήρχε άλλος)',
+      );
     const st = stayShort(fin, date, x, pid);
     if (st) warn.push(dow(date) + ' ' + dm(date) + ' · ' + (x.code || x.label) + ': ' + shortName(pm.get(pid)!) + st);
+    // he takes a holiday of the period near one he already has (stayFree `hol`, fairness audit 4/12)
+    const hol = x.stay && stayPos(x.stay, date)?.n === 1 ? stayFree(fin, x, date, pid).hol : null;
+    if (hol)
+      warn.push(
+        dow(date) +
+          ' ' +
+          dm(date) +
+          ' · ' +
+          (x.code || x.label) +
+          ': ' +
+          shortName(pm.get(pid)!) +
+          ' ' +
+          hol +
+          ' (κανείς άλλος ελεύθερος)',
+      );
   }
   return { empty, warn };
 }
