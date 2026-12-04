@@ -6,7 +6,7 @@
 import crypto from 'crypto';
 import { Workbook, colNum } from './xlsx';
 import { safeWrite, type PlannedWrite } from './safeWrite';
-import { cellMapFor, cellMapsOf, mapValues, seatsWithoutCell, type CellMap } from '../shared/cellMap';
+import { cellMapFor, cellMapsOf, listsOver, mapValues, seatsWithoutCell, type CellMap } from '../shared/cellMap';
 import { postsOf } from '../shared/rules';
 import type { AppState, Phase } from '../shared/domain';
 import type { ISODate } from '../shared/dates';
@@ -28,5 +28,6 @@ export async function fillByMap(tpl: Buffer, s: AppState, d: ISODate, kind: Cell
     const posts = postsOf(s.settings);
     for (const k of seatsWithoutCell(s, d, m, posts.map(p => p.k))) warnings.push('Η θέση «' + (posts.find(p => p.k === k)?.label || k) + '» δεν έχει κελί στο πρότυπο: το άτομό της δεν γράφτηκε');
   }
+  for (const x of listsOver(s, d, m)) warnings.push('Η λίστα «' + x.label + '» έχει ' + x.people + ' άτομα και ' + x.cells + ' κελιά στο πρότυπο: ' + (x.people - x.cells) + ' δεν γράφτηκαν');
   return { data: await wb.save({ lowerOrd: true }), warnings, sheet: m.sheet };
 }
