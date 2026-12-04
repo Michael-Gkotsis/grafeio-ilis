@@ -1,7 +1,7 @@
 import { colName, type Sheet } from './xlsx';
 
 /**
- * How many prepared rows the template has under the headings (at least 1: the sample row). A prepared row may
+ * How many prepared rows the template has under the headings (at least 1: the pattern row). A prepared row may
  * already hold its sequence number in the Α/Α column (`aa`: 2, 3, 4…, as many people number them in Excel).
  *
  * A file that already holds a list (Michael, 4/12): when the first row has values (not `{…}` tags), the rows below
