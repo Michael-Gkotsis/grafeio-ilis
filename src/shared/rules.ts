@@ -689,7 +689,9 @@ function stayAt(post: DutyPost, date: ISODate): { at: number; n: number; days: n
 // Ποιες μέρες της περιόδου (από τη μέρα start ως το τέλος της) είναι ελεύθερος ο pid σε μια θέση «ίδια άτομα»: χωρίς κατάσταση/άδεια (με την ώρα αλλαγής),
 // εξαίρεση, μέρα χωρίς υπηρεσία, δυνατότητα, αναχώρηση από τη δύναμη, ή άλλη υπηρεσία που έχει ήδη. Δεν κρίνει ανάπαυση/ΣΚ (αυτά τα κρίνει ο κανόνας κάθε μέρας).
 // until = ως πότε μένει (π.χ. «Κυρ 06/12 06:00»), null αν είναι όλες οι μέρες ελεύθερος ή δεν μένει ούτε την πρώτη
-export interface StayFree { days: ISODate[]; free: boolean[]; why: (string | null)[]; n: number; until: string | null }
+// hol (έλεγχος δικαιοσύνης 4/12): μια αργία της περιόδου (από τη 2η μέρα) πέφτει κοντά σε αργία που έχει ήδη ο pid, με τον κανόνα «Όχι ΣΚ ή αργία
+// δύο συνεχόμενες εβδομάδες»: π.χ. «έκανε αργία Παρ 01/01 · Τετ 06/01 είναι αργία»· null = όχι. Η 1η μέρα την κρίνει ήδη ο κανόνας της μέρας
+export interface StayFree { days: ISODate[]; free: boolean[]; why: (string | null)[]; n: number; until: string | null; hol: string | null }
 const stayFreeMemo = new WeakMap<object, Map<string, StayFree>>();
 export function stayFree(s: AppState, post: Post, start: ISODate, pid: number, memo?: object): StayFree {
   const key = post.k + ':' + start + ':' + pid; let mm = memo ? stayFreeMemo.get(memo) : undefined;
@@ -704,7 +706,15 @@ export function stayFree(s: AppState, post: Post, start: ISODate, pid: number, m
     const st = statusesOn(live(s), pid, days[i]).find(x => x.from === days[i] && x.fromTime);
     until = st ? dow(days[i]) + ' ' + dm(days[i]) + ' ' + st.fromTime : dow(days[i - 1]) + ' ' + dm(days[i - 1]);
   }
-  const r: StayFree = { days, free, why, n: free.filter(Boolean).length, until };
+  let hol: string | null = null; const ds = ps && s.rules.noConsecHol ? dutyIndexOf(s).get(pid) : undefined;
+  if (ps && ds) for (let j = 1; j < days.length && !hol; j++) {
+    const d = days[j]; if (!free[j] || !isHol(s.settings, d)) continue;
+    for (let i = s.rules.restDays > 0 ? 2 : 1; i <= 9 && !hol; i++) for (const e of [addDays(d, -i), addDays(d, i)]) {
+      if (e >= ps.start && e <= ps.end) continue;
+      if (ds.has(e) && isHol(s.settings, e)) { hol = (e < d ? 'έκανε' : 'έχει') + ' αργία ' + dow(e) + ' ' + dm(e) + ' · ' + dow(d) + ' ' + dm(d) + ' είναι αργία'; break; }
+    }
+  }
+  const r: StayFree = { days, free, why, n: free.filter(Boolean).length, until, hol };
   if (memo) { if (!mm) stayFreeMemo.set(memo, (mm = new Map())); mm.set(key, r); }
   return r;
 }
@@ -1382,6 +1392,7 @@ function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null, 
     if (x.stay && stayPos(x.stay, date)?.n === 1) {
       const f = stayFree(fin, x, date, pid);
       if (f.n < f.days.length) warn.push(dow(date) + ' ' + dm(date) + ' · ' + (x.code || x.label) + ': ' + shortName(pm.get(pid)!) + ' μένει ' + (f.until ? 'μόνο ως ' + f.until : 'μόνο ' + f.n + ' από ' + f.days.length + ' μέρες') + ' (κανείς άλλος ελεύθερος και τις ' + f.days.length + ' μέρες)');
+      if (f.hol) warn.push(dow(date) + ' ' + dm(date) + ' · ' + (x.code || x.label) + ': ' + shortName(pm.get(pid)!) + ' ' + f.hol + ' (κανείς άλλος ελεύθερος)');
     }
   }
   empty.push(...coEmpty);
@@ -1623,9 +1634,10 @@ function candidates(s: AppState, date: ISODate, x: Post, people: Person[], fair:
   memo = memo || new Map(); const busy = new Set(Object.values(s.guards[date] || {}));
   const ok = new Set(allowedOn(s, date, x, people, fixed, idx, memo));
   // τα κλειδιά υπολογίζονται μία φορά ανά άτομο, όχι σε κάθε σύγκριση της ταξινόμησης (ίδια σειρά με πριν)
-  // «Ίδια άτομα για X μέρες», 1η μέρα της περιόδου: όσοι δεν είναι ελεύθεροι όλες τις μέρες πάνε πίσω, πρώτα όσοι μένουν περισσότερες (μετά η σειρά δικαιοσύνης)
+  // «Ίδια άτομα για X μέρες», 1η μέρα της περιόδου: όσοι δεν είναι ελεύθεροι όλες τις μέρες πάνε πίσω, πρώτα όσοι μένουν περισσότερες (μετά η σειρά δικαιοσύνης)·
+  // και όποιος θα έκανε αργία μέσα στην περίοδο κοντά σε αργία που έχει ήδη (stayFree hol, έλεγχος 4/12), σαν μία μέρα λιγότερη
   const sp = x.stay ? stayPos(x.stay, date) : null;
-  const part = (p: Person) => { if (!sp || sp.n !== 1) return 0; const f = stayFree(s, x, date, p.id, memo); return f.days.length - f.n; };
+  const part = (p: Person) => { if (!sp || sp.n !== 1) return 0; const f = stayFree(s, x, date, p.id, memo); return f.days.length - f.n + (f.hol ? 1 : 0); };
   const list = people.filter(p => ok.has(p.id) && !busy.has(p.id))
     .map(p => ({ p, key: last(p) * 100000 + part(p) * 1000 + reserve(p) * 10 + owes(p), f: fair.get(p.id)! }))
     .sort((a, b) => a.key - b.key || cmp(a.f, b.f));

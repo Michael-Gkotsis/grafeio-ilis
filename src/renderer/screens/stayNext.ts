@@ -16,7 +16,7 @@ export const periodTxt = (b: BlockDef, start: ISODate) => {
   return a ? dd(start) + ' ' + a + ' → ' + dd(addDays(start, days)) + ' ' + a : dd(start) + ' → ' + dd(addDays(start, days - 1));
 };
 // Η γραμμή κατάστασης ενός ατόμου: ✓ όλες τις μέρες, ⚠ μόνο μέρος (με το πότε φεύγει)
-export const freeTxt = (f: StayFree) => (f.n === f.days.length ? '✓ ελεύθερος και τις ' + f.days.length + ' μέρες' : '⚠ μόνο ' + f.n + ' από ' + f.days.length + (f.until ? ' · ως ' + f.until : ''));
+export const freeTxt = (f: StayFree) => (f.n === f.days.length ? (f.hol ? '⚠ ' + f.hol : '✓ ελεύθερος και τις ' + f.days.length + ' μέρες') : '⚠ μόνο ' + f.n + ' από ' + f.days.length + (f.until ? ' · ως ' + f.until : ''));
 
 // Στην επιλογή ατόμου της 1ης μέρας μιας περιόδου: ⚠ για όποιον δεν μένει όλες τις μέρες (στους άλλους δεν γράφει τίποτα)
 export const stayHint = (s: Parameters<typeof stayFree>[0], x: Post, date: ISODate, pid: number): string => { const f = stayFree(s, x, date, pid); return f.n < f.days.length ? '⚠ μόνο ' + f.n + ' από ' + f.days.length + ' μέρες' + (f.until ? ' (ως ' + f.until + ')' : '') : ''; };
@@ -42,7 +42,7 @@ export function StayNextBox({ b, date }: { b: BlockDef; date: ISODate }) {
     <ul className="posts">${rows.map(({ x, p, f }) => html`<li key=${x.k} className="post">
       <div className="post__pos"><b>${x.short}</b></div>
       <span className="post__who">${p ? html`<span className="post__name"><${RkName} p=${p}/></span>` : html`<span className="kenh-tag">Κενή</span>`}</span>
-      <span className="stnx__st">${f ? html`<${Badge} tone=${f.n === f.days.length ? 'ok' : 'warn'}>${freeTxt(f)}<//>` : html`<span className="muted">—</span>`}</span>
+      <span className="stnx__st">${f ? html`<${Badge} tone=${f.n === f.days.length && !f.hol ? 'ok' : 'warn'}>${freeTxt(f)}<//>` : html`<span className="muted">—</span>`}</span>
       <span className="post__acts"><${Button} variant="ghost" size="sm" onClick=${() => setPick(x)}>Αλλαγή…<//></span></li>`)}</ul>
     ${pick && html`<${StayPick} b=${b} x=${pick} start=${start} onClose=${() => setPick(null)}/>`}
   </div>`;
@@ -56,7 +56,7 @@ function StayPick({ b, x, start, onClose }: { b: BlockDef; x: Post; start: ISODa
   const pick = useMemo(() => stayPick(state, start, x.k), [state.guards, state.statuses, state.people, state.caps, state.settings, state.rules, start, x.k]);
   const all = dutyStats(state); const ms = useMemo(() => monthStats(all, start.slice(0, 7)), [all, start]);
   const N = b.stay!.days;
-  const full = pick.ord.filter(o => o.f.n === N), part = pick.ord.filter(o => o.f.n < N);
+  const full = pick.ord.filter(o => o.f.n === N && !o.f.hol), hol = pick.ord.filter(o => o.f.n === N && o.f.hol), part = pick.ord.filter(o => o.f.n < N);
   const info = (pid: number) => { const m = ms.get(pid) || emptyStat(); const l = (all.get(pid) || emptyStat()).last; return 'Μήνας: ' + m.total + (m.total === 1 ? ' υπηρεσία' : ' υπηρεσίες') + ' · τελευταία ' + (l ? dm(l) : '—'); };
   const strip = (f: StayFree) => html`<span className="stnx__days">${f.days.map((d, i) => html`<span key=${d} className=${cx('stnx__d', !f.free[i] && 'is-off')} data-tip=${f.why[i] || 'Ελεύθερος'}>${dow(d)} ${f.free[i] ? '✓' : '✕'}</span>`)}</span>`;
   const row = (pid: number, f: StayFree | null, txt: string, off?: boolean) => { const p = pm.get(pid); if (!p) return null; return html`<li key=${pid}><button type="button" className=${cx('stnx__opt', sel === pid && 'is-on', off && 'is-off')} disabled=${off} aria-pressed=${sel === pid} onClick=${() => setSel(pid)}>
@@ -72,6 +72,7 @@ function StayPick({ b, x, start, onClose }: { b: BlockDef; x: Post; start: ISODa
     footer=${html`<${Button} variant="outline" onClick=${onClose}>Άκυρο<//><${Button} disabled=${sel == null || sel === was} why=${sel == null ? 'Διάλεξε πρώτα άτομο' : 'Είναι ήδη εκεί'} onClick=${ok}>Βάλ' τον για τις ${N} μέρες<//>`}>
     ${!pick.ord.length && html`<p className="note">Κανείς δεν είναι ελεύθερος για αυτή τη θέση. Για ανταλλαγή με κάποιον που έχει ήδη θέση εκείνη τη μέρα, άνοιξε τις Θέσεις της ${dd(start)}.</p>`}
     ${grp('Ελεύθεροι όλες τις ' + N + ' μέρες', full.map(o => row(o.pid, o.f, info(o.pid))))}
+    ${grp('Έκαναν αργία πρόσφατα (μόνο αν δεν υπάρχει άλλος)', hol.map(o => row(o.pid, o.f, '⚠ ' + o.f.hol + ' · ' + info(o.pid))))}
     ${grp('Μόνο μέρος της περιόδου (μόνο αν δεν υπάρχει άλλος)', part.map(o => row(o.pid, o.f, '⚠ ' + (o.f.until ? 'μένει ως ' + o.f.until : o.f.n + ' από ' + N + ' μέρες') + ' · ' + info(o.pid))))}
     ${grp('Δεν μπαίνουν', pick.out.map(o => row(o.pid, null, '✕ ' + o.why, true)))}
   <//>`;
