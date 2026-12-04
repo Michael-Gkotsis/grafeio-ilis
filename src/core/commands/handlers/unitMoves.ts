@@ -59,7 +59,7 @@ function applyMove(p: Person, m: Move): Person {
 
 /**
  * The moves whose day has come apply in date order (`pids`: only these people). Whoever leaves goes off the duties
- * from the day of the move (or from today, if the move is older) on.
+ * from the day of the move (or from today, if the move is older) on, up to the day before the return when the move has one.
  */
 export function applyDueMoves(
   s: AppState,
@@ -77,9 +77,11 @@ export function applyDueMoves(
     for (const m of due) {
       p = applyMove(p, m);
       if (m.dir === 'out') {
+        // With a return date (Michael, 4/12): only the days he is away; his duties from the return day on stay.
         const from = m.on > today ? m.on : today;
+        const last = m.back ? addDays(m.back, -1) : '9999-12-31';
         const seats = Object.keys(next.guards)
-          .filter((d) => d >= from)
+          .filter((d) => d >= from && d <= last)
           .flatMap((d) =>
             Object.entries(next.guards[d] || {})
               .filter(([, pid]) => pid === p.id)
