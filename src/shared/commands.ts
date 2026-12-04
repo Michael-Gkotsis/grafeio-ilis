@@ -35,6 +35,7 @@ import { cleanImages } from './reports';
 import { NOTE_MAX, noteHead, noteWho, normNote } from './notes';
 import { profilesOf, sanitizeProfiles, type TplProfile } from './tplStore';
 import type { TplCreate } from './tplMap';
+import { cellMapsOf, type CellMap } from './cellMap';
 
 export type Command =
   | { t: 'declare'; cmd: StatusCmd }
@@ -125,6 +126,9 @@ export type Command =
   | { t: 'setHkCols'; cols: HkColInput[] }
   // Πρότυπο μονάδας (shared/tplMap.ts): το προφίλ του αρχείου της μονάδας (settings.tplProfiles, αντικαθιστά το ίδιο id) και ό,τι έφτιαξε ο χρήστης με το «Δημιουργία»: νέα γραμμή ΗΚΑΙ (lists.hkRows), νέα κατάσταση/είδος άδειας με τη στήλη της (lists.leaveKinds). Μία αναίρεση.
   | { t: 'adaptTpl'; profile: TplProfile; create?: TplCreate[]; text: string }
+  // Χάρτης προτύπου (shared/cellMap.ts): ο χάρτης ενός εντύπου άλλης μονάδας (settings.cellMaps, αντικαθιστά το ίδιο id)· dropCellMap τον σβήνει. Μία αναίρεση.
+  | { t: 'setCellMap'; map: CellMap; text: string }
+  | { t: 'dropCellMap'; id: string; text: string }
   | { t: 'printed'; date: ISODate; at: string; files: string[] }
   | { t: 'importPeople'; rows: ImportRow[]; source: string; deactivateMissing: boolean }
   | { t: 'updatePerson'; person: Person }
@@ -1478,6 +1482,17 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
       const all = profilesOf(st.settings); const at = all.findIndex(x => x.id === prof.id);
       const tplProfiles = at >= 0 ? all.map((x, i) => (i === at ? prof : x)) : [...all, prof];
       return { state: { ...st, settings: { ...st.settings, tplProfiles } }, text: 'Πρότυπο μονάδας: ' + c.text + (made.length ? ' (νέα: ' + made.join(', ') + ')' : ''), files: ['duties', 'services', 'outs', 'rooms'].includes(prof.kind) ? [] : [HK()] };
+    }
+    case 'setCellMap': {
+      // ό,τι δεν διαβάζεται ολόκληρο δεν αποθηκεύεται· χάρτες που δεν διαβάζει αυτή η έκδοση (νεότερη) μένουν όπως είναι
+      const map = cellMapsOf({ cellMaps: [c.map] })[0]; if (!map) throw new Error('Ο χάρτης του προτύπου δεν αποθηκεύεται (λάθος μορφή)');
+      const all = (Array.isArray(s.settings.cellMaps) ? s.settings.cellMaps : []) as CellMap[]; const at = all.findIndex(x => x?.id === map.id);
+      return { state: { ...s, settings: { ...s.settings, cellMaps: at >= 0 ? all.map((x, i) => (i === at ? map : x)) : [...all, map] } }, text: 'Πρότυπο εντύπου: ' + c.text, files: [] };
+    }
+    case 'dropCellMap': {
+      const all = (Array.isArray(s.settings.cellMaps) ? s.settings.cellMaps : []) as CellMap[];
+      if (!all.some(x => x?.id === c.id)) return { state: s, text: '', files: [] };
+      return { state: { ...s, settings: { ...s.settings, cellMaps: all.filter(x => x?.id !== c.id) } }, text: 'Πρότυπο εντύπου: ' + c.text, files: [] };
     }
     case 'printed':
       return { state: { ...s, printed: { ...s.printed, [c.date]: c.at } }, text: 'Βγήκε ' + c.files.join(', '), files: c.files, undoable: false };
