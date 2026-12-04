@@ -135,7 +135,7 @@ export const OutRow = memo(function OutRow(props: OutRowProps) {
             <button
               key={o.value}
               type="button"
-              className={aw ? 'is-away is-away--' + TYPES[aw.type].tone : warn ? 'is-warn' : undefined}
+              className={aw ? 'is-away is-away--' + TYPES[aw.type].tone : warn ? 'is-warn' : 'is-nowarn'}
               data-tip={aw ? AWAY_TIP : warn || (o.value === 'DNSK' ? DNSK_TIP : undefined)}
               aria-pressed={(value || '') === o.value}
               onClick={() => onSet(p.id, o.value || null)}

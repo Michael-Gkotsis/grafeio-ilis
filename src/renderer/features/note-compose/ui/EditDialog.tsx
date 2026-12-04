@@ -74,6 +74,13 @@ export function EditDialog({ note, onClose }: EditDialogProps) {
           aria-label="Κείμενο σημείωσης"
           value={f.text}
           onChange={(e) => set({ text: e.target.value })}
+          onKeyDown={(e) => {
+            // Same as the new-note box: Ctrl+Enter saves
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+              e.preventDefault();
+              if (!why) save();
+            }
+          }}
         />
         <WhoField d={f} set={set} />
         <RemPick id="ne-rem" value={f.rem} onChange={(rem) => set({ rem })} />

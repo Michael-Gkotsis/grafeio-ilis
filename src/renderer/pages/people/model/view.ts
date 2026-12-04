@@ -49,7 +49,7 @@ export const COLS: [string, string][] = [
 /** Wide layout: CSS grid width of a column and its px width for the minimum table width. */
 export const COL_W: Record<string, [string, number]> = {
   rank: ['100px', 100],
-  spec: ['52px', 52],
+  spec: ['66px', 66],
   last: ['minmax(150px,1.6fr)', 150],
   first: ['minmax(100px,1fr)', 100],
   father: ['minmax(100px,1fr)', 100],
@@ -75,10 +75,10 @@ export const NARROW_HIDE = ['father', 'phone'];
 /** Narrow layout widths (fits with the menu open at 1024: 710px). */
 export const COL_WN: Record<string, [string, number]> = {
   rank: ['70px', 70],
-  spec: ['46px', 46],
+  spec: ['66px', 66],
   last: ['minmax(110px,1.6fr)', 110],
   first: ['minmax(76px,1fr)', 76],
-  asm: ['70px', 70],
+  asm: ['86px', 86],
   room: ['48px', 48],
   post: ['minmax(52px,.7fr)', 52],
   role: ['minmax(64px,.8fr)', 64],

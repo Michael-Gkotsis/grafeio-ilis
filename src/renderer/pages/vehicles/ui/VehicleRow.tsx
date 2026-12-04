@@ -12,8 +12,8 @@ import { cx } from '../../../shared/lib/cx';
 import { Badge } from '../../../shared/ui';
 
 /** The columns of the table, and its least width in px. */
-export const VEHICLE_GRID = 'minmax(150px,1.5fr) 100px minmax(120px,1.2fr) 100px minmax(140px,1.3fr)';
-export const VEHICLE_MIN_W = 600;
+export const VEHICLE_GRID = 'minmax(150px,1.5fr) 100px minmax(120px,1.2fr) 100px minmax(185px,1.3fr)';
+export const VEHICLE_MIN_W = 645;
 
 /** Props of `VehicleTableRow`. */
 export interface VehicleTableRowProps {
