@@ -1371,7 +1371,14 @@ function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null, 
   }
   if (nHol) holWarn.push(dm(date) + ': ' + (nHol === 1 ? 'μπήκε 1 που είχε' : 'μπήκαν ' + nHol + ' που είχαν') + ' κάνει αργία πρόσφατα (δεν έφταναν οι υπόλοιποι)');
   // μονάδα: 2η υπηρεσία όποιου έχει ήδη σήμερα, μόνο για θέσεις που έμειναν κενές (όλοι πήραν πρώτα μία)
-  if (twoMode(s) !== 'never') { secondOn = true; try { n += secondPass(s, date, g, mine, order, people, fair, idx, fixed, strict, mark); } finally { secondOn = false; } }
+  const restWarn: string[] = [];
+  if (twoMode(s) !== 'never') {
+    let n2 = 0;
+    secondOn = true; try { n2 = secondPass(s, date, g, mine, order, people, fair, idx, fixed, strict, mark); } finally { secondOn = false; }
+    n += n2;
+    // λίγα άτομα σήμερα (κάποιος πήρε 2η υπηρεσία): ισορροπία με μία υπηρεσία χωρίς ανάπαυση (Michael, 4/12)
+    if (n2) { const rb = restBalance(s, date, g, mine, order, people, fair, idx, fixed, strict, mark, unmark); if (rb) restWarn.push(rb); }
+  }
   // θέσεις μόνο για στελέχη (Michael, 24/11): ίδιοι κανόνες και ίδια δικαιοσύνη με το πρόγραμμα στελεχών· όποιος δεν είχε ακόμα αριθμό θέσης τον παίρνει εδώ
   const coWarn: string[] = []; const coEmpty: string[] = []; let cadreList: Cadre[] | undefined;
   if (co.size && !rooms?.length && !only) {
@@ -1388,7 +1395,7 @@ function fillDay0(s: AppState, date: ISODate, rooms?: readonly number[] | null, 
   }
   // κενές θέσεις και «χωρίς άλλη επιλογή» όπως έμειναν μετά την επιδιόρθωση
   const fin: AppState = { ...s, guards: { ...s.guards, [date]: g } };
-  const pm = pm0; const empty: string[] = []; const warn: string[] = [...fixedWarn, ...holWarn, ...limWarn, ...coWarn];
+  const pm = pm0; const empty: string[] = []; const warn: string[] = [...fixedWarn, ...holWarn, ...limWarn, ...restWarn, ...coWarn];
   for (const x of order) {
     const pid = g[x.k];
     if (!pid) { empty.push(x.k); if (skNone.has(x.k)) warn.push(x.label + ': ' + STRICT_SK); else { const w = emptyWhy(fin, date, x, idx); if (w) warn.push(w); } continue; }
@@ -1529,6 +1536,50 @@ function swapTwo(s: AppState, date: ISODate, g: Record<string, number>, mine: Se
     if (!free(pid, a, without(a)) || !free(y.id, b, without(b)) || !free(y.id, x.k, without(x.k))) continue;
     g[a] = pid; g[b] = y.id; g[x.k] = y.id; return;
   }
+}
+// Μονάδα με λίγα άτομα (Michael, 4/12: έλεγχος δικαιοσύνης, πρόβλημα 3, «Μία υπηρεσία χωρίς ανάπαυση»). Με ανάπαυση και πολύ λίγους
+// οι στρατιώτες μένουν σε δύο σταθερές ομάδες (μονές και ζυγές μέρες) και η μία παίρνει περισσότερες θέσεις: η διαφορά μεγαλώνει κάθε μήνα.
+// Εδώ: αν κάποιος ελεύθερος σήμερα έχει 3+ υπηρεσίες λιγότερες (σε σχέση με το μερίδιό του, share) από όποιον κρατά μια θέση αυτής της
+// συμπλήρωσης, και τον κρατά έξω ΜΟΝΟ η ανάπαυση, παίρνει τη θέση με μία μέρα ανάπαυσης λιγότερη, με ειδοποίηση. Έτσι αλλάζει ομάδα.
+// Μία φορά τη μέρα· χωρίς μόνιμους, «Ίδια άτομα» ή «μόνο αν δεν υπάρχει άλλος»· σε ΣΚ/αργία μόνο αν δεν έχει περισσότερες αργίες.
+function restBalance(s: AppState, date: ISODate, g: Record<string, number>, mine: Set<string>, posts: Post[], people: Person[], fair: Map<number, Fair & { pid: number }>, idx: Map<number, Set<ISODate>>, fixed: Set<number>, strict: boolean, mark: (id: number) => void, unmark: (id: number) => void): string | null {
+  // «Ίδια άτομα»: μια ομάδα παίρνει πολλές υπηρεσίες μαζί, άρα διαφορά 3 είναι κανονική εκεί
+  if (!(s.rules.restDays > 0) || posts.some(x => x.stay)) return null;
+  const dev = (id: number) => { const f = fair.get(id)!; return f.total - (f.share ?? f.total); };
+  const today = new Set(Object.values(g)); const hd = isHol(s.settings, date);
+  // μόνο όσοι ήταν στη μονάδα και διαθέσιμοι όλες τις 28 τελευταίες μέρες (μετά από άδεια ή μετάθεση η δικαιοσύνη τους φέρνει μόνη της)
+  const from = addDays(date, -28); const full = daysBetween(from, date) - 1; const pm0 = personMap(s.people);
+  const steady = (id: number) => !((pm0.get(id)?.inOn || '') > from) && availDays(s, id, from, date) === full;
+  // ως μία φορά τις 14 μέρες για τον καθένα (δύο μέρες στη σειρά)
+  const twice = (id: number) => { const ds = idx.get(id); if (!ds) return false; for (let i = 1; i <= 14; i++) { const d = addDays(date, -i); if (ds.has(d) && ds.has(addDays(d, -1))) return true; } return false; };
+  const less: AppState = { ...s, rules: { ...s.rules, restDays: s.rules.restDays - 1 } };
+  const ls = people.filter(p => !today.has(p.id) && !fixed.has(p.id) && fair.has(p.id) && steady(p.id) && !twice(p.id)).sort((a, b) => dev(a.id) - dev(b.id));
+  const xs = posts.filter(x => mine.has(x.k) && g[x.k] && !x.stay && !fixed.has(g[x.k]) && fair.has(g[x.k]) && steady(g[x.k])).sort((a, b) => dev(g[b.k]) - dev(g[a.k]));
+  for (const x of xs) {
+    const h = g[x.k];
+    for (const p of ls) {
+      if (dev(h) - dev(p.id) < 3) break;
+      if ((hd && fair.get(p.id)!.hol > fair.get(h)!.hol) || (x.kind === 'ly' && p.post) || (strict && skBar(x) && isUnarmed(s, date, p.id))) continue;
+      if ((strict || x.only) && isUnarmed(s, date, p.id) !== isUnarmed(s, date, h)) continue;   // άοπλοι και ένοπλοι δεν έχουν ίδιο μερίδιο εκεί
+      const gg = { ...g }; delete gg[x.k];
+      const w: AppState = { ...s, guards: { ...s.guards, [date]: gg } };
+      const why = guardUnavailable(w, date, p.id, x.k, idx); if (!why?.endsWith('(ανάπαυση)')) continue;
+      if (guardUnavailable({ ...less, guards: w.guards }, date, p.id, x.k, idx) || lastResort(live(s), date, p.id, x, s.settings.lists) || statusWarn(s, date, p.id) || strictOnly(s, date, p.id, x)) continue;
+      if (!Object.values(gg).includes(h)) unmark(h);
+      g[x.k] = p.id; mark(p.id);
+      // ο h έμεινε ελεύθερος: μπαίνει σε κενή θέση που περνά όλους τους κανόνες (αλλιώς θέση κενή ενώ υπάρχει ελεύθερος)
+      const hp = people.find(q => q.id === h);
+      for (const y of posts) {
+        if (g[y.k] || !hp || Object.values(g).includes(h) || (y.kind === 'ly' && hp.post) || (strict && skBar(y) && isUnarmed(s, date, h))) continue;
+        const wy: AppState = { ...s, guards: { ...s.guards, [date]: { ...g } } };
+        if (guardUnavailable(wy, date, h, y.k, idx) || lastResort(live(s), date, h, y, s.settings.lists) || statusWarn(s, date, h) || strictOnly(s, date, h, y)) continue;
+        g[y.k] = h; mine.add(y.k); mark(h);
+      }
+      const pm = personMap(s.people);
+      return shortName(pm.get(p.id)!) + ' (' + x.label + '): χωρίς ανάπαυση (' + why.replace(' (ανάπαυση)', '').replace('Υπηρεσία', 'υπηρεσία και') + '), γιατί είχε ' + Math.floor(dev(h) - dev(p.id)) + ' λιγότερες υπηρεσίες από ' + shortName(pm.get(h)!) + ' (λίγα άτομα)';
+    }
+  }
+  return null;
 }
 // Αργία χωρίς αρκετούς: οι θέσεις που έμειναν κενές επειδή όσοι θα έμπαιναν είχαν κάνει αργία πρόσφατα (noConsecHol) γεμίζουν με
 // αυτούς, παλιότερη αργία πρώτα (σειρά δικαιοσύνης αργίας). Μόνο αυτός ο κανόνας χαλαρώνει: όλοι οι άλλοι (ανάπαυση, νούμερα, μέρες
