@@ -82,7 +82,8 @@ export function copyImages(dataDir: string, to: string): number {
 
 // «Πρότυπα εντύπων» (άλλων μονάδων): ο φάκελος του data και του USB έχουν το ίδιο όνομα
 export const TPL_FOLDER = 'Πρότυπα εντύπων';
-const TPL_FILE = /^[0-9a-f-]{36}\.(xlsx|xlsm|docx)$/i;
+// map-<sha1>.xlsx = το αντίγραφο ενός εντύπου με χάρτη (cellMapKeep.ts): πηγαίνει και αυτό στο USB, ώστε μετά από επαναφορά το «Το αρχείο άλλαξε» να δουλεύει
+const TPL_FILE = /^([0-9a-f-]{36}\.(xlsx|xlsm|docx)|map-[0-9a-f]{40}\.xlsx)$/i;
 const IMG_FILE = /^[0-9a-f]{40}\.(png|jpg)$/;
 // Αντιγράφει τα αρχεία του from στο to: όσα λείπουν (ή, με changed, όσα άλλαξαν). Δεν σβήνει τίποτα. Επιστρέφει πόσα γράφτηκαν.
 function copyMissing(from: string, to: string, ok: RegExp, changed: boolean): number {

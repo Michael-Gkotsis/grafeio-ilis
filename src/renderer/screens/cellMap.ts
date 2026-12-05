@@ -5,6 +5,7 @@
 // «Αποθήκευση και χρήση» ανοίγει μόνο όταν κάθε θέση της εφαρμογής έχει κελί ή απάντηση «δεν μπαίνει σε αυτό το έντυπο».
 // Γραμμές του εντύπου (βήμα 2γ, cellMapRows.ts): «Αντίγραψε» και «Σβήσε» γραμμές για νέα υπηρεσία, νέα λίστα ή υπηρεσία που η μονάδα δεν έχει. Μετά από κάθε
 // αλλαγή το main δίνει τη νέα εικόνα και τα κελιά του πρόχειρου ακολουθούν τις γραμμές τους (shiftSlots)· «Κείμενο» › «Άδειο κελί» σβήνει σταθερό κείμενο του εντύπου.
+// «Το αρχείο άλλαξε» (βήμα 4α, cellMapMoved.ts): όταν το αρχείο δεν είναι πια αυτό που είχε τον χάρτη, η οθόνη ανοίγει με τον χάρτη στις νέες θέσεις και το λέει.
 // CellMapBody: μόνο εμφάνιση (τεστ χωρίς DOM)· CellMapDialog: φορτώνει το αρχείο, κρατά το πρόχειρο, δοκιμάζει και αποθηκεύει (window.api.mapSave → εντολή setCellMap).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { html, Alert, Badge, Button, Dialog, Segmented, Tabs, useToast } from '../ui';
@@ -20,6 +21,7 @@ import { STATE_TARGETS } from '../../shared/unitLists';
 import { MAP_WORDS, SEAT_PARTS, listRank, mapText, mapValues, type MapSlot, type RowOp, type SeatPart } from '../../shared/cellMap';
 import { PART_LABEL, backOp, boxRefs, deadSeats, dropSlots, freeSeats, goneSlots, listSlots, liveSkip, mapCheck, mapServices, putSlots, rowsText, shiftSlots, slotAt, slotLabel, sortRefs, textWithDay, type SvcOpt } from '../../shared/cellMapEdit';
 import { RowsBox, RowsNote, opsText, type RowsProps } from './cellMapRows';
+import { MOVED_LATER, MOVED_LATER_DONE, MovedBox, WasSwitch, movedWhy, useMoved, wasMarks, type MovedProps } from './cellMapMoved';
 import type { FormKind } from '../../shared/sources';
 import type { MapScreen, MapTried } from '../../shared/api';
 type P = any;
@@ -131,8 +133,9 @@ function SelPanel({ model, svcs, d, sel, date, apply, accept, reject, rows }: P)
   </div>`;
 }
 // χωρίς επιλογή: τι έχει ο χάρτης ως τώρα και τι λείπει
-function Summary({ svcs, d, chk, acceptAll, setSkip, pickSvc, rows }: P) {
+function Summary({ svcs, d, chk, acceptAll, setSkip, pickSvc, rows, moved }: P) {
   return html`<div className="cmap__panel">
+    ${moved && html`<${MovedBox} mv=${moved}/>`}
     <p className="tm__help">Πάτα ένα κελί στην εικόνα (ή σύρε πάνω σε πολλά, ή Ctrl+κλικ) και πες τι γράφει εκεί η εφαρμογή. Το αρχείο σου δεν αλλάζει.</p>
     ${rows && html`<p className="tm__help">Νέα υπηρεσία, νέα λίστα ή υπηρεσία του εντύπου που δεν έχεις: διάλεξε κελιά στις γραμμές της και δες «Γραμμές του εντύπου», κάτω από τις επιλογές.</p>`}
     ${d.props.length > 0 && html`<${Alert} tone="warn"><span><b>${d.props.length} ${d.props.length === 1 ? 'πρόταση' : 'προτάσεις'}</b> της εφαρμογής (κίτρινα κελιά). Δες αν κάθε κελί λέει τη σωστή θέση.</span><${Button} size="sm" onClick=${acceptAll}>Δέξου ${d.props.length === 1 ? 'την' : 'τις ' + d.props.length}<//><//>`}
@@ -146,26 +149,30 @@ function Summary({ svcs, d, chk, acceptAll, setSkip, pickSvc, rows }: P) {
 }
 
 // ------------------------------------------------------------------ το σώμα της οθόνης (μόνο εμφάνιση)
+// η εικόνα «Όπως ήταν» δεν έχει τιμές ούτε επιλογή (σταθερά αντικείμενα: η εικόνα δεν ξαναβάφεται σε κάθε σχεδίαση)
+export const NO_VALUES: Record<string, string> = {}; export const NO_SEL: string[] = []; export const noSel = () => {};
 export interface BodyProps {
   model: MapScreen; svcs: SvcOpt[]; d: Draft; tab: MapTab; sel: string[]; show: Show; zoom: 'fit' | 'full'; date: ISODate; values: Record<string, string>; trial: MapTried | null; trialErr: string; busy: boolean;
   onTab(t: MapTab): void; onSel(refs: string[], add: boolean): void; onShow(s: Show): void; onZoom(z: 'fit' | 'full'): void; onDate(d: ISODate): void;
   apply(add: MapSlot[], drop?: string[]): void; accept(refs: string[]): void; reject(refs: string[]): void; acceptAll(): void; setSkip(ks: string[], on: boolean): void; pickSvc(value: string): void;
   rows?: RowsProps;   // οι γραμμές του εντύπου (χωρίς αυτό η οθόνη δεν δείχνει τα κουμπιά τους)
+  moved?: MovedProps;   // «Το αρχείο άλλαξε» (cellMapMoved.ts)
 }
 export function CellMapBody(p: BodyProps) {
-  const { model, svcs, d, tab } = p; const chk = mapCheck(svcs, d.slots, d.skip); const dead = deadSeats(svcs, d.slots);
+  const { model, svcs, d, tab, moved: mv } = p; const chk = mapCheck(svcs, d.slots, d.skip); const dead = deadSeats(svcs, d.slots); const was = !!mv && mv.was && !!mv.pvWas;
   const marks: Record<string, 'ok' | 'prop' | 'bad'> = {}; for (const x of d.props) if (!x.sheet) marks[x.ref] = 'prop'; for (const x of d.slots) if (!x.sheet) marks[x.ref] = 'ok'; for (const x of dead) marks[x.ref] = 'bad';
   return html`<div className="tm cmap">
-    <div className="tm__sum"><${Badge} tone="ok">${d.slots.length} κελιά στον χάρτη<//>${d.props.length > 0 && html`<${Badge} tone="warn">${d.props.length} προτάσεις για έλεγχο<//>`}${chk.noCell.length > 0 && html`<${Badge} tone="bad">${chk.noCell.reduce((a, v) => a + v.seats.length, 0)} θέσεις χωρίς κελί<//>`}${dead.length > 0 && html`<${Badge} tone="bad">${dead.length} κελιά με θέση που δεν υπάρχει πια<//>`}</div>
+    <div className="tm__sum">${mv && html`<${Badge} tone="warn">Το αρχείο άλλαξε<//>`}<${Badge} tone="ok">${d.slots.length} κελιά στον χάρτη<//>${d.props.length > 0 && html`<${Badge} tone="warn">${d.props.length} προτάσεις για έλεγχο<//>`}${chk.noCell.length > 0 && html`<${Badge} tone="bad">${chk.noCell.reduce((a, v) => a + v.seats.length, 0)} θέσεις χωρίς κελί<//>`}${dead.length > 0 && html`<${Badge} tone="bad">${dead.length} κελιά με θέση που δεν υπάρχει πια<//>`}</div>
     <${Tabs} value=${tab} onChange=${p.onTab} items=${[{ value: 'map', label: '1. Τι μπαίνει πού' }, { value: 'check', label: '2. Έλεγχος με πραγματική μέρα' }]}/>
     ${tab === 'map' && html`<div className="cmap__cols">
       <div className="cmap__left">
         <div className="cmap__bar"><${Segmented} small=${true} label="Τι δείχνουν τα κελιά του χάρτη" value=${p.show} onChange=${p.onShow} items=${[{ value: 'seats', label: 'Θέσεις' }, { value: 'day', label: 'Ονόματα της ' + dmy(p.date) }]}/>
-          <${Segmented} small=${true} label="Μέγεθος εικόνας" value=${p.zoom} onChange=${p.onZoom} items=${[{ value: 'fit', label: 'Όλη η σελίδα' }, { value: 'full', label: 'Μεγάλο' }]}/></div>
-        <${SheetPic} pv=${model.pv} marks=${marks} values=${p.values} sel=${p.sel} onSel=${p.onSel} zoom=${p.zoom}/>
-        <p className="cmap__legend"><span className="cmap__sw" style=${{ background: TINT.ok }}></span> Στον χάρτη <span className="cmap__sw" style=${{ background: TINT.prop }}></span> Πρόταση της εφαρμογής <span className="cmap__sw" style=${{ background: TINT.bad }}></span> Θέλει απάντηση <span className="cmap__sw"></span> Δεν αλλάζει</p>
+          <${Segmented} small=${true} label="Μέγεθος εικόνας" value=${p.zoom} onChange=${p.onZoom} items=${[{ value: 'fit', label: 'Όλη η σελίδα' }, { value: 'full', label: 'Μεγάλο' }]}/><${WasSwitch} mv=${mv}/></div>
+        ${was ? html`<${SheetPic} key="was" pv=${mv!.pvWas} marks=${wasMarks(mv!.moved)} values=${NO_VALUES} sel=${NO_SEL} onSel=${noSel} zoom=${p.zoom}/>`
+          : html`<${SheetPic} key="now" pv=${model.pv} marks=${marks} values=${p.values} sel=${!p.sel.length && mv ? mv.look : p.sel} onSel=${p.onSel} zoom=${p.zoom}/>`}
+        ${was ? html`<p className="cmap__legend"><span className="cmap__sw" style=${{ background: TINT.ok }}></span> Εδώ έγραφε η εφαρμογή πριν από την αλλαγή του αρχείου. Η εικόνα αυτή δεν αλλάζει.</p>` : html`<p className="cmap__legend"><span className="cmap__sw" style=${{ background: TINT.ok }}></span> Στον χάρτη <span className="cmap__sw" style=${{ background: TINT.prop }}></span> Πρόταση της εφαρμογής <span className="cmap__sw" style=${{ background: TINT.bad }}></span> Θέλει απάντηση <span className="cmap__sw"></span> Δεν αλλάζει</p>`}
       </div>
-      ${p.sel.length ? html`<${SelPanel} key=${sortRefs(p.sel)[0]} model=${model} svcs=${svcs} d=${d} sel=${p.sel} date=${p.date} apply=${p.apply} accept=${p.accept} reject=${p.reject} rows=${p.rows}/>` : html`<${Summary} svcs=${svcs} d=${d} chk=${chk} acceptAll=${p.acceptAll} setSkip=${p.setSkip} pickSvc=${p.pickSvc} rows=${p.rows}/>`}
+      ${p.sel.length ? html`<${SelPanel} key=${sortRefs(p.sel)[0]} model=${model} svcs=${svcs} d=${d} sel=${p.sel} date=${p.date} apply=${p.apply} accept=${p.accept} reject=${p.reject} rows=${p.rows}/>` : html`<${Summary} svcs=${svcs} d=${d} chk=${chk} acceptAll=${p.acceptAll} setSkip=${p.setSkip} pickSvc=${p.pickSvc} rows=${p.rows} moved=${mv}/>`}
     </div>`}
     ${tab === 'check' && html`<div className="cmap__cols">
       <div className="cmap__left">
@@ -204,12 +211,13 @@ export function CellMapDialog({ form, file, onClose, onSaved }: { form: FormKind
   const [date, setDate] = useState<ISODate>(today); const [trial, setTrial] = useState<MapTried | null>(null); const [trialErr, setTrialErr] = useState(''); const [busy, setBusy] = useState(false); const seq = useRef(0);
   // γραμμές του εντύπου: το αντίγραφο που περιμένει, αν το main φτιάχνει τη νέα εικόνα, και τα κελιά που έφυγαν με κάθε «Σβήσε» αυτής της φοράς (γυρίζουν με την «Αναίρεση»)
   const [clip, setClip] = useState<{ r: number; n: number } | null>(null); const [rowBusy, setRowBusy] = useState(false); const gone = useRef<Record<number, { slots: MapSlot[]; props: MapSlot[] }>>({});
-  const load = (o: { sheet?: string; phase?: string }) => {
+  const mvd = useMoved();   // «Το αρχείο άλλαξε»
+  const load = (o: { sheet?: string; phase?: string; moveTo?: boolean }) => {
     setModel(null); setErr('');
     window.api.mapModel(form, { file, ...o }).then(m => {
       if (!m.ok) { setErr(m.error); return; }
       const slots = m.saved && m.saved.sheet === m.sheet ? m.saved.slots : []; const have = new Set(slots.map(x => x.ref));
-      setModel(m); setD({ slots, props: m.props.filter(x => !have.has(x.ref)), skip: m.saved?.skip || [], ops: m.ops || [] }); setSel([]); setTrial(null); setDirty(false); setTab('map'); setClip(null); gone.current = {};
+      setModel(m); setD({ slots, props: m.props.filter(x => !have.has(x.ref)), skip: m.saved?.skip || [], ops: m.ops || [] }); setSel([]); setTrial(null); setDirty(!!m.moved && !m.moved.seen && !m.moved.gone); setTab('map'); setClip(null); gone.current = {}; mvd.reset(m);
     }, e => setErr('Δεν διαβάστηκε το αρχείο: ' + (e?.message || e)));
   };
   useEffect(() => { load({}); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -223,12 +231,12 @@ export function CellMapDialog({ form, file, onClose, onSaved }: { form: FormKind
   const acceptAll = () => edit(x => put(x, putSlots(x.slots, x.props), []));
   const setSkip = (ks: string[], on: boolean) => edit(x => ({ ...x, skip: on ? [...new Set([...x.skip, ...ks])] : x.skip.filter(k => !ks.includes(k)) }));
   // αλλαγή γραμμών: το main δίνει την εικόνα και τα κείμενα του εντύπου με τις νέες γραμμές· μόνο τότε αλλάζει το πρόχειρο (αν δεν γίνεται, μένει όπως ήταν)
-  const reRows = (ops: RowOp[], next: (x: Draft) => Draft, text: string) => {
+  const reRows = (ops: RowOp[], next: (x: Draft) => Draft, text: string, op: RowOp) => {
     if (!model || rowBusy) return; setRowBusy(true);
     window.api.mapModel(form, { file, sheet: model.sheet, phase: model.phase, ops }).then(m => {
       setRowBusy(false);
       if (!m.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: m.error }); return; }
-      setModel(m); edit(x => ({ ...next(x), ops })); setSel([]); setClip(null); toast({ text });
+      setModel(m); edit(x => ({ ...next(x), ops })); setSel([]); setClip(null); mvd.shift(op); toast({ text });
     }, e => { setRowBusy(false); toast({ tone: 'bad', title: 'Δεν έγινε.', text: String(e?.message || e) }); });
   };
   const rowOp = (op: RowOp) => {
@@ -236,14 +244,15 @@ export function CellMapDialog({ form, file, onClose, onSaved }: { form: FormKind
     const lost = gone.current[ops.length].slots.length;
     reRows(ops, x => ({ ...x, slots: shiftSlots(x.slots, op), props: shiftSlots(x.props, op) }),
       op.t === 'del' ? (op.n === 1 ? 'Έφυγε η γραμμή ' + op.r : 'Έφυγαν οι γραμμές ' + op.r + '–' + (op.r + op.n - 1)) + (lost ? ' και ' + (lost === 1 ? '1 κελί' : lost + ' κελιά') + ' του χάρτη' : '') + '.'
-        : 'Μπήκε αντίγραφο κάτω από τη γραμμή ' + op.to + ': ' + rowsText({ r: op.to + 1, n: op.n }, 'η γραμμή ', 'οι γραμμές ') + '. Πες τι γράφει η εφαρμογή στα κελιά του.');
+        : 'Μπήκε αντίγραφο κάτω από τη γραμμή ' + op.to + ': ' + rowsText({ r: op.to + 1, n: op.n }, 'η γραμμή ', 'οι γραμμές ') + '. Πες τι γράφει η εφαρμογή στα κελιά του.', op);
   };
   const undoRows = () => {
     const all = d.ops || []; const op = all[all.length - 1]; if (!op) return; const back = gone.current[all.length] || { slots: [], props: [] };
-    reRows(all.slice(0, -1), x => ({ ...x, slots: putSlots(shiftSlots(x.slots, backOp(op)), back.slots), props: putSlots(shiftSlots(x.props, backOp(op)), back.props) }), 'Οι γραμμές γύρισαν όπως ήταν πριν από την τελευταία αλλαγή.');
+    reRows(all.slice(0, -1), x => ({ ...x, slots: putSlots(shiftSlots(x.slots, backOp(op)), back.slots), props: putSlots(shiftSlots(x.props, backOp(op)), back.props) }), 'Οι γραμμές γύρισαν όπως ήταν πριν από την τελευταία αλλαγή.', backOp(op));
   };
   const rows: RowsProps = { ops: d.ops || [], clip, busy: rowBusy, onClip: setClip, onOp: rowOp, onUndo: undoRows };
-  const onSel = (refs: string[], add: boolean) => setSel(cur => (add ? (refs.length === 1 && cur.includes(refs[0]) ? cur.filter(a => a !== refs[0]) : [...new Set([...cur, ...refs])]) : refs));
+  const onSel = (refs: string[], add: boolean) => { mvd.clearLook(); setSel(cur => (add ? (refs.length === 1 && cur.includes(refs[0]) ? cur.filter(a => a !== refs[0]) : [...new Set([...cur, ...refs])]) : refs)); };
+  const moved = model ? mvd.props(model, () => setSel([]), () => load({ sheet: model.sheet, phase: model.phase, moveTo: true })) : undefined;
   // τι δείχνουν τα κελιά του χάρτη και των προτάσεων στην εικόνα: η θέση τους, ή το άτομο της μέρας
   const values = useMemo(() => {
     const out: Record<string, string> = {}; if (!model) return out; const all = [...d.props, ...d.slots].filter(x => !x.sheet);
@@ -263,12 +272,12 @@ export function CellMapDialog({ form, file, onClose, onSaved }: { form: FormKind
   const save = async (done: boolean) => {
     if (!model) return; const r = await window.api.mapSave(form, { ...req(), done });
     if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; }
-    await refresh(); setDirty(false); toast({ text: done ? 'Αποθηκεύτηκε. Το έντυπο γεμίζει πια με τον χάρτη: γράφονται μόνο τα κελιά του.' : 'Αποθηκεύτηκε για αργότερα. Μέχρι να τελειώσει ο χάρτης, το έντυπο αυτό δεν βγαίνει.' }); onSaved?.(); onClose();
+    await refresh(); setDirty(false); toast({ text: done ? 'Αποθηκεύτηκε. Το έντυπο γεμίζει πια με τον χάρτη: γράφονται μόνο τα κελιά του.' : mvd.on ? MOVED_LATER_DONE : 'Αποθηκεύτηκε για αργότερα. Μέχρι να τελειώσει ο χάρτης, το έντυπο αυτό δεν βγαίνει.' }); onSaved?.(); onClose();
   };
-  const why = model ? whyNotReady(svcs, d, trial) : 'Διαβάζεται το αρχείο';
+  const why = model ? movedWhy(moved) || whyNotReady(svcs, d, trial) : 'Διαβάζεται το αρχείο';
   return html`<${Dialog} size="xl" title="Χάρτης προτύπου: Υπηρεσίες" description=${model ? model.name + ' · φύλλο «' + model.sheet + '»' : ''} onClose=${onClose} dirty=${dirty}
     footer=${html`<span className="tm__foot">Η εφαρμογή γράφει μόνο στα κελιά του χάρτη. Τα κείμενα και οι τύποι του αρχείου σου δεν αλλάζουν ποτέ.</span>
-      <${Button} variant="outline" disabled=${!model || !d.slots.length} why="Ο χάρτης δεν έχει κανένα κελί" data-tip="Ο χάρτης μένει μισός. Μέχρι να τον τελειώσεις, το έντυπο αυτό δεν βγαίνει." onClick=${() => save(false)}>Αποθήκευση για αργότερα<//>
+      <${Button} variant="outline" disabled=${!model || !d.slots.length} why="Ο χάρτης δεν έχει κανένα κελί" data-tip=${mvd.on ? MOVED_LATER : 'Ο χάρτης μένει μισός. Μέχρι να τον τελειώσεις, το έντυπο αυτό δεν βγαίνει.'} onClick=${() => save(false)}>Αποθήκευση για αργότερα<//>
       <${Button} disabled=${!!why} why=${why || undefined} onClick=${() => save(true)}>Αποθήκευση και χρήση<//>`}>
     ${model && (model.sheets.length > 1 || model.phases.length > 1) && html`<div className="field-row">
       ${model.sheets.length > 1 && html`<div className="field" style=${{ maxWidth: '280px' }}><label className="field__label" htmlFor="cm-sh">Φύλλο</label>
@@ -278,6 +287,6 @@ export function CellMapDialog({ form, file, onClose, onSaved }: { form: FormKind
     </div>`}
     ${err ? html`<${Alert} tone="bad"><span>${err}</span><//>` : !model ? html`<p className="note">Διαβάζεται το αρχείο…</p>`
       : html`<${CellMapBody} model=${model} svcs=${svcs} d=${d} tab=${tab} sel=${sel} show=${show} zoom=${zoom} date=${date} values=${values} trial=${trial} trialErr=${trialErr} busy=${busy}
-          onTab=${goTab} onSel=${onSel} onShow=${setShow} onZoom=${setZoom} onDate=${onDate} apply=${apply} accept=${accept} reject=${reject} acceptAll=${acceptAll} setSkip=${setSkip} pickSvc=${pickSvc} rows=${rows}/>`}
+          onTab=${goTab} onSel=${onSel} onShow=${setShow} onZoom=${setZoom} onDate=${onDate} apply=${apply} accept=${accept} reject=${reject} acceptAll=${acceptAll} setSkip=${setSkip} pickSvc=${pickSvc} rows=${rows} moved=${moved}/>`}
   <//>`;
 }

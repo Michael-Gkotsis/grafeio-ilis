@@ -13,14 +13,14 @@ import { xlLook } from '../shared/xlLook';
 import { forBuild, withBuilt } from '../shared/reports';
 import { modelOfFile, tryFill } from './tplAdapt';
 import { listModelOf, listTry } from './tplLists';
-import { hkModelOf, mapModelOf, mapTry } from './cellMapModel';
+import { hkModelOf, mapModelOf, mapSource, mapTry } from './cellMapModel';
 import { xlsxBuffer } from './tplAdapt';
 
 const nodeRequire: NodeRequire = require;
 let state: AppState;
 const buf = (v: any) => (v instanceof Uint8Array && !Buffer.isBuffer(v) ? Buffer.from(v.buffer, v.byteOffset, v.byteLength) : v);
 const FNS: Record<string, (...a: any[]) => Promise<unknown>> = {
-  fillFroura: (tpl, d, phase, sheet, sigs, headId) => fillFroura(buf(tpl), state, d, phase, sheet, sigs, headId),
+  fillFroura: (tpl, d, phase, sheet, sigs, headId, cellMap) => fillFroura(buf(tpl), state, d, phase, sheet, sigs, headId, cellMap),
   fillHkai: (tpl, d, opts) => fillHkai(buf(tpl), state, d, opts),
   fillOuts: (tpl, d, sheets, sigs, headId) => fillOuts(buf(tpl), state, d, sheets, sigs, headId),
   signMade: (data, form, marks, sigs, headId, date) => signMade(buf(data), state, form, marks, sigs, headId, date),
@@ -41,8 +41,9 @@ const FNS: Record<string, (...a: any[]) => Promise<unknown>> = {
   listModel: async (file, form, sheet) => (await listModelOf(file, state, form, sheet)).model,
   listTry: async (file, form, d, req) => { const m = await listModelOf(file, state, form, req?.sheet); return listTry(m.sheets, m.buf, state, d, form, m.model.sheet, req); },
   // «Χάρτης…» (Υπηρεσίες): το αρχείο και οι προτάσεις, και η δοκιμή του πρόχειρου με μια μέρα
-  mapModel: (file, phase, sheet, ops) => mapModelOf(file, state, phase, sheet, ops),
-  hkModel: (file, sheet) => hkModelOf(file, state, sheet),
+  mapModel: (file, phase, sheet, ops, keepDir, moveTo) => mapModelOf(file, state, phase, sheet, ops, keepDir, moveTo),
+  hkModel: (file, sheet, keepDir, moveTo) => hkModelOf(file, state, sheet, keepDir, moveTo),
+  mapSource: (dir, name, tpl, kind, phase) => mapSource(dir, name, buf(tpl), state, kind, phase),
   mapTry: async (file, req) => mapTry(await xlsxBuffer(file), state, req),
   writeGroup: (jobs, today, opts) => writeGroup(jobs, state, today, opts),
   // ExcelJS (βαρύ): φορτώνεται μόνο αν χρειαστεί, όπως στο main

@@ -90,7 +90,7 @@ export interface FormPvReq { kind: ExportKind; date: ISODate; sheet?: string; si
 export interface FormPv { css: string; sheets: { name: string; html: string; pages: number }[]; warnings: string[]; marks: string[]; ms: number }
 export type { Block };
 // «Χάρτης…»: το μοντέλο του main μαζί με την εικόνα του φύλλου (όπως τυπώνεται, με το κελί κάθε td στο data-a) και τα έντυπα υπηρεσιών που βγαίνουν με αυτό το template
-export type MapScreen = MapModel & { phases: { id: string; name: string }[]; pv: FormPv };
+export type MapScreen = MapModel & { phases: { id: string; name: string }[]; pv: FormPv; pvWas?: FormPv };   // pvWas: «Το αρχείο άλλαξε», το έντυπο όπως έβγαινε πριν από την αλλαγή
 export type MapTried = MapTryRes & { pv: FormPv };
 export interface TplFile { exists: boolean; mtime: number }
 // Πρόχειρο εντύπου για προεπισκόπηση: από αρχείο προτύπου, ή από τις επιλογές του «Φτιάξ' το εδώ» (χωρίς αρχείο ακόμα)
@@ -174,7 +174,7 @@ export interface Api {
   tplRestore(form: FormKind, req: TplReq): Promise<{ ok: true; file: string; applied: number } | Fail | null>;
   // «Χάρτης…» (Υπηρεσίες, cellMapEdit.ts): η εικόνα του φύλλου με τις προτάσεις, η δοκιμή του πρόχειρου με μια μέρα, η αποθήκευση (εντολή setCellMap)
   // ops: οι αλλαγές γραμμών του πρόχειρου· η εικόνα και τα κείμενα έρχονται όπως είναι το έντυπο μετά από αυτές
-  mapModel(form: FormKind, o?: { file?: string; sheet?: string; phase?: string; ops?: RowOp[] }): Promise<MapScreen | Fail>;
+  mapModel(form: FormKind, o?: { file?: string; sheet?: string; phase?: string; ops?: RowOp[]; moveTo?: boolean }): Promise<MapScreen | Fail>;   // moveTo: «Μετάφερε τον χάρτη σε αυτό το φύλλο» («Το αρχείο άλλαξε»)
   mapTry(form: FormKind, req: MapTryReq): Promise<MapTried | Fail>;
   mapSave(form: FormKind, req: MapSaveReq): Promise<CmdResult>;
   openPath(file: string): Promise<void>;

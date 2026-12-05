@@ -51,9 +51,10 @@ function notDone(s: AppState, m: CellMap): string {
   if (!n) return 'δεν έχεις πατήσει «Αποθήκευση και χρήση» στον χάρτη του';
   return (n === 1 ? 'μένει 1 θέση χωρίς κελί' : 'μένουν ' + n + ' θέσεις χωρίς κελί') + ' (' + left.slice(0, 4).map(v => v.label).join(', ') + (left.length > 4 ? '…' : '') + ')';
 }
-export async function fillByMap(tpl: Buffer, s: AppState, d: ISODate, kind: CellMap['kind'], phase?: Phase): Promise<MapFill> {
-  if (!cellMapsOf(s.settings).length) return null;
-  const m = cellMapFor(s.settings, kind, tplHash(tpl), phase); if (!m) return null;
+// use: ο χάρτης που διάλεξε το main για αυτό το αρχείο όταν οι ρυθμίσεις δεν έχουν δικό του (το ίδιο έντυπο αποθηκευμένο ξανά, cellMapModel.ts mapSource)
+export async function fillByMap(tpl: Buffer, s: AppState, d: ISODate, kind: CellMap['kind'], phase?: Phase, use?: CellMap | null): Promise<MapFill> {
+  if (!use && !cellMapsOf(s.settings).length) return null;
+  const hash = tplHash(tpl); const m = cellMapFor(s.settings, kind, hash, phase) || (use && use.kind === kind && use.hash === hash ? use : null); if (!m) return null;
   if (!m.done) return { stop: 'Το πρότυπο «' + (m.name || m.sheet) + '» δεν είναι έτοιμο: ' + notDone(s, m) + '. Η εφαρμογή δεν έγραψε τίποτα. Τελείωσέ το στις Ρυθμίσεις › Αρχεία Excel.' };
   try {
     const r = await fillWithMap(tpl, s, d, m);
