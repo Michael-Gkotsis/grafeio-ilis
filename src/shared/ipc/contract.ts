@@ -109,6 +109,7 @@ export const INVOKE = {
   mapModel: { channel: 'map:model', n: 2 },
   mapTry: { channel: 'map:try', n: 2 },
   mapSave: { channel: 'map:save', n: 2 },
+  mapCopy: { channel: 'map:copy', n: 2 },
   formDir: { channel: 'form:dir', n: 1 },
   openPath: { channel: 'open:path', n: 1 },
   printFile: { channel: 'print:file', n: 2 },

@@ -2,7 +2,7 @@
 //
 // Purpose: the checked map (`CellMap`), its reading from the settings (`cellMapsOf`, `cellMapFor`), the value of every
 //   map cell for a day (`mapValues`), the seats that have a person but no cell (`seatsWithoutCell`) and the row changes
-//   of the form a map may hold (`RowOp`, `asRowOps`).
+//   and columns of the form a map may hold (`RowOp`, `GrowOp`, `asRowOps`).
 // Does NOT: read or write a file (main/shared/forms/cellFill.ts does), find tables or read the words of a form, or make a
 //   map (the screens of the next steps do).
 // Owner layer: core/excel-in (pure).
@@ -52,11 +52,28 @@ export type MapSlot = { ref: string; sheet?: string } & (
  * (`to` 0 = above the first row; never between the copied rows).
  * @decision Michael 4/12 18:32: a form must take new duties and state lists, and lose a duty it had fixed.
  */
-export type RowOp = { t: 'del'; r: number; n: number } | { t: 'copy'; r: number; n: number; to: number };
+export type RowOp = { t: 'del'; r: number; n: number } | { t: 'copy'; r: number; n: number; to: number } | GrowOp;
+/**
+ * «Πρόσθεσε στο έντυπο» of the ΗΚΑΙ (step 4b): `row` = `n` new rows directly below the rows `r`…`r+n-1`, `col` = `n` new
+ * columns directly right of the columns `c`…`c+n-1`. The new lines are like the old ones: look, merges and their
+ * formulas written for the new place; texts and numbers are NOT copied. The formulas of the sheet that count the old
+ * line count the new one too (main/shared/forms/cellGrow.ts). `put` = the texts the user gave the new line (its title):
+ * a cell AFTER the change → the text, stored as typed.
+ * @decision Michael 4/12: a form must be extendable; the change is in the map, the unit's file never changes.
+ */
+export type GrowOp =
+  | { t: 'row'; r: number; n: number; put?: [string, string][] }
+  | { t: 'col'; c: number; n: number; put?: [string, string][] };
 /** The most row changes a map may hold. */
 export const MAX_OPS = 60;
 /** The most rows one row change may delete or copy. */
 export const MAX_OP_ROWS = 200;
+/** The most new rows or columns of one `row` / `col` change. */
+export const MAX_GROW = 8;
+/** The most texts one `row` / `col` change may hold. */
+export const MAX_PUT = 12;
+/** The longest text of a `row` / `col` change, in characters. */
+export const MAX_PUT_TEXT = 120;
 
 /**
  * A heading of an ΗΚΑΙ form the user answered on the screen «Χάρτης…» (step 3, cellMapHk.ts): `who` = the rows it
@@ -139,7 +156,34 @@ export function asHeads(x: unknown): MapHead[] {
 const rowNum = (x: unknown, min: number, max: number): x is number =>
   Number.isInteger(x) && (x as number) >= min && (x as number) <= max;
 
+const colNum = (ref: string): number =>
+  (/^[A-Z]+/.exec(ref) || [''])[0].split('').reduce((sum, ch) => sum * 26 + ch.charCodeAt(0) - 64, 0);
+
+/** One text of a new line: only in a cell of the new line itself (lines `at + n`…`at + 2n - 1`). */
+function asPut(x: unknown, row: boolean, at: number, n: number): [string, string] | null {
+  if (!Array.isArray(x) || typeof x[0] !== 'string' || !CELL_REF.test(x[0]) || typeof x[1] !== 'string') return null;
+  const text = x[1].trim();
+  if (!text || x[1].length > MAX_PUT_TEXT) return null;
+  const line = row ? Number((/\d+$/.exec(x[0]) || ['0'])[0]) : colNum(x[0]);
+  return line > at + n - 1 && line <= at + 2 * n - 1 ? [x[0], text] : null;
+}
+
+/** A new row or column; null when it cannot be read, a text is outside the new line or a cell has two texts. */
+function asGrow(x: Record<string, unknown>): GrowOp | null {
+  const row = x.t === 'row';
+  const at = row ? x.r : x.c;
+  if (!rowNum(at, 1, row ? 1048576 : 16384 - MAX_GROW) || !rowNum(x.n, 1, MAX_GROW)) return null;
+  if (x.put != null && (!Array.isArray(x.put) || x.put.length > MAX_PUT)) return null;
+  const n = x.n;
+  const put = ((x.put as unknown[] | undefined) || []).map((one) => asPut(one, row, at, n));
+  const twice = put.some((one, i) => put.findIndex((other) => other?.[0] === one?.[0]) !== i);
+  if (put.some((one) => !one) || twice) return null;
+  const texts = put.length ? { put: put as [string, string][] } : {};
+  return row ? { t: 'row', r: at, n, ...texts } : { t: 'col', c: at, n, ...texts };
+}
+
 function asRowOp(x: unknown): RowOp | null {
+  if (isObj(x) && (x.t === 'row' || x.t === 'col')) return asGrow(x);
   if (!isObj(x) || !rowNum(x.r, 1, 1048576) || !rowNum(x.n, 1, MAX_OP_ROWS)) return null;
   if (x.t === 'del') return { t: 'del', r: x.r, n: x.n };
   const outside = rowNum(x.to, 0, 1048576) && (x.to < x.r || x.to >= x.r + x.n - 1);

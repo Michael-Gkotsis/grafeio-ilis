@@ -5,13 +5,16 @@
 //   `mapSource` tells the export which file and map to fill: the new file with the map it had when it is the same form,
 //     else the kept copy with its map (and a warning), until the user saves the map of the new file;
 //   `carryMap` gives the screen «Χάρτης…» the earlier map moved onto the new file and what was found where;
-//   `withMoved` puts that into the model of the screen.
+//   `withMoved` puts that into the model of the screen;
+//   `opsInside` (step 4b) = the unit's file is the earlier form with the changes of the map already inside (the user
+//     saved it with «Αποθήκευση αντιγράφου ως…» and it became the unit's file): the map applies with no changes
+//     (`flat`), and nobody sees a warning.
 // Does NOT: save a map or write a file: the moved map is a draft the user sees and saves. The comparison itself is pure
 //   (core/excel-in/cellMapMove.ts).
 // Owner layer: main (architecture).
 // Why: a unit changes its form in Excel every few weeks; the export must not stop then, and the user must not build
 //   the map again. Michael 4/12. Ported from main (#596, src/main/cellMapModel.ts).
-// Covering test: test/cell-map-move.test.ts, test/cell-map-moved-screen.test.ts.
+// Covering test: test/cell-map-move.test.ts, test/cell-map-moved-screen.test.ts, test/cell-map-grow.test.ts (step 4b).
 import type { AppState } from '../core/model/state';
 import type { Phase } from '../core/model/duty';
 import { cellMapFor, type CellMap, type MapSlot } from '../core/excel-in/cellMap';
@@ -83,14 +86,32 @@ function sheetFor(
   return oldSheet && sheets.find((sheet) => sameForm(sheetText(oldSheet), sheetText(sheet), m));
 }
 
-/** `data` with the row changes done; `data` itself when the file does not accept them. */
-async function withOps(data: Buffer, sheet: string, m: CellMap): Promise<Buffer> {
+/** `data` with the changes of the map done (`ran`); `data` itself when the file does not accept them. */
+async function withOps(data: Buffer, sheet: string, m: CellMap): Promise<{ buf: Buffer; ran: boolean }> {
   try {
-    return await rowOpsBuffer(data, sheet, m.ops || []);
+    return { buf: await rowOpsBuffer(data, sheet, m.ops || []), ran: true };
   } catch (e) {
     if (!(e instanceof RowOpError)) throw e;
-    return data;
+    return { buf: data, ran: false };
   }
+}
+
+/** The map with no changes of the form: its cells stay where they are (they count the lines after the changes). */
+function flat(m: CellMap): CellMap {
+  const { ops: _ops, ...rest } = m;
+  return rest;
+}
+
+/**
+ * The new file is the old form WITH the changes of the map inside it (the unit made the file of «Αποθήκευση αντιγράφου
+ * ως…» its own file): the map applies as it is, without the changes.
+ * @param after the kept copy after the changes of the map
+ * @param now the sheet of the new file
+ */
+async function opsInside(after: Buffer, m: CellMap, now: SheetModel): Promise<boolean> {
+  if (!m.ops?.length) return false;
+  const sheet = (await visibleSheets(after)).find((x) => x.name === m.sheet);
+  return !!sheet && sameForm(sheetText(sheet), sheetText(now), { slots: m.slots, ops: [] });
 }
 
 /**
@@ -135,7 +156,7 @@ export async function carryMap(
   const was = mine.map((slot) => slot.ref);
   const oldSheet = (await visibleSheets(prior.copy)).find((sheet) => sheet.name === m.sheet);
   const sheet = sheetFor(sheets, oldSheet, m, want);
-  const old = await withOps(prior.copy, m.sheet, m);
+  const { buf: old, ran } = await withOps(prior.copy, m.sheet, m);
   if (!oldSheet || !sheet) {
     const lost = mine.map((slot) => ({ ref: slot.ref, what: what(slot) }));
     const opsLost = (m.ops || []).length;
@@ -143,8 +164,12 @@ export async function carryMap(
     return { saved: null, moved, old, oldSheet: m.sheet };
   }
   if (sameForm(sheetText(oldSheet), sheetText(sheet), m)) return { saved: { ...m, hash, sheet: sheet.name } };
+  if (ran && (await opsInside(old, m, sheet))) return { saved: { ...flat(m), hash, sheet: sheet.name } };
   const { plan, after } = await planOn(src, oldSheet, sheet, m);
-  const res = moveMap(m, plan, sheetText(oldSheet), sheetText(after), hash);
+  // the headings of an ΗΚΑΙ map count the places after its new rows and columns
+  const oldAfter = ran && m.ops?.length ? (await visibleSheets(old)).find((x) => x.name === m.sheet) : undefined;
+  const oldText = sheetText(oldSheet);
+  const res = moveMap(m, plan, oldText, sheetText(after), hash, oldAfter ? sheetText(oldAfter) : oldText);
   const moved: MapMoved = {
     same: res.same,
     moved: res.moved,
@@ -188,18 +213,36 @@ export interface MapSource {
   warn?: string;
 }
 
-// the sheet of the new file that is the same form as the earlier one ('' = none), by maps and file: the export of a
-// ΠΣΚ and the automatic refresh ask again and again for the same file
-const sameSeen = new Map<string, string>();
+/** The sheet of the new file that is the same form as the earlier one ('' = none). */
+interface SameSheet {
+  sheet: string;
+  /** The new file has the changes of the map inside it: the map applies without them. */
+  flat: boolean;
+}
 
-async function sameSheet(prior: Prior, buf: Buffer, hash: string): Promise<string> {
+// by maps and file: the export of a ΠΣΚ and the automatic refresh ask again and again for the same file
+const sameSeen = new Map<string, SameSheet>();
+
+/** The sheet of the new file that is the kept copy AFTER the changes of the map; undefined = none. */
+async function flatSheet(prior: Prior, now: SheetModel[]): Promise<string | undefined> {
+  const m = prior.map;
+  const sheet = now.find((x) => x.name === m.sheet) || (now.length === 1 ? now[0] : undefined);
+  if (!sheet || !m.ops?.length) return undefined;
+  const after = await withOps(prior.copy, m.sheet, m);
+  return after.ran && (await opsInside(after.buf, m, sheet)) ? sheet.name : undefined;
+}
+
+async function sameSheet(prior: Prior, buf: Buffer, hash: string): Promise<SameSheet> {
   const m = prior.map;
   const key = [m.id, m.hash, m.slots.length, (m.ops || []).length, hash].join(':');
   const seen = sameSeen.get(key);
   if (seen !== undefined) return seen;
+  const now = await visibleSheets(buf);
   const oldSheet = (await visibleSheets(prior.copy)).find((sheet) => sheet.name === m.sheet);
-  const sheet = oldSheet && sheetFor(await visibleSheets(buf), oldSheet, m);
-  const same = oldSheet && sheet && sameForm(sheetText(oldSheet), sheetText(sheet), m) ? sheet.name : '';
+  const sheet = oldSheet && sheetFor(now, oldSheet, m);
+  const asIs = oldSheet && sheet && sameForm(sheetText(oldSheet), sheetText(sheet), m) ? sheet.name : '';
+  const inside = asIs ? undefined : await flatSheet(prior, now);
+  const same: SameSheet = { sheet: asIs || inside || '', flat: !!inside };
   if (sameSeen.size > 50) sameSeen.clear();
   sameSeen.set(key, same);
   return same;
@@ -232,8 +275,8 @@ export async function mapSource(
   }
   const prior = await priorKept(dir, s, { kind, name, hash, phase });
   if (!prior) return {};
-  const same = own ? '' : await sameSheet(prior, buf, hash);
-  if (same) return { map: { ...prior.map, hash, sheet: same } };
+  const same = own ? null : await sameSheet(prior, buf, hash);
+  if (same?.sheet) return { map: { ...(same.flat ? flat(prior.map) : prior.map), hash, sheet: same.sheet } };
   const warn =
     'Το αρχείο «' +
     name +

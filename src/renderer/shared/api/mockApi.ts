@@ -158,10 +158,11 @@ const tplMock: Pick<Api, 'tplModel' | 'tplTry' | 'tplSave' | 'tplRestore' | 'lis
   listModel: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.' }),
   listTry: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.' }),
 };
-const mapMock: Pick<Api, 'mapModel' | 'mapTry' | 'mapSave'> = {
+const mapMock: Pick<Api, 'mapModel' | 'mapTry' | 'mapSave' | 'mapCopy'> = {
   mapModel: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.' }),
   mapTry: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.' }),
   mapSave: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν γράφονται αρχεία.' }),
+  mapCopy: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν γράφονται αρχεία.' }),
 };
 
 export function mockApi(): Api {

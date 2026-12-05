@@ -21,6 +21,7 @@ import type { MapScreen, MapTried } from '../../../../shared/ipc/cellMap';
 import { Alert, Badge, Button, DateField, Segmented, Tabs, type ValueEvent } from '../../../shared/ui';
 import type { Mark, MapTab, Zoom } from '../model/draft';
 import { hkMarks, hkView, type HkView } from '../model/hkView';
+import type { GrowProps } from '../model/grow';
 import type { MovedProps } from '../model/moved';
 import { HkCellPanel } from './HkCellPanel';
 import { HkHeadPanel } from './HkHeadPanel';
@@ -60,6 +61,8 @@ export interface HkBodyProps {
   setZero: (on: boolean) => void;
   /** «Το αρχείο άλλαξε»: what the app found on the new file; without it the file is the one of the map. */
   moved?: MovedProps;
+  /** «Πρόσθεσε στο έντυπο» (step 4b): new rows and columns of the form; without it the screen does not offer them. */
+  grow?: GrowProps;
 }
 
 const ZOOMS: { value: Zoom; label: string }[] = [
@@ -105,6 +108,7 @@ function SidePanel({ p, view }: { p: HkBodyProps; view: HkView }) {
         setHead={p.setHead}
         setOwn={p.setOwn}
         onBack={onBack}
+        grow={p.grow}
       />
     );
   if (p.sel.length)
@@ -135,6 +139,7 @@ function SidePanel({ p, view }: { p: HkBodyProps; view: HkView }) {
       setSkip={p.setSkip}
       setZero={p.setZero}
       moved={p.moved}
+      grow={p.grow}
     />
   );
 }

@@ -13,8 +13,10 @@ import type { MapHead } from '../../../../core/excel-in/cellMap';
 import type { MapModel } from '../../../../core/excel-in/cellMapEdit';
 import { coverKeys, skipLabels, type HkDraft } from '../../../../core/excel-in/cellMapHkDraft';
 import { Alert, Button } from '../../../shared/ui';
+import type { GrowProps } from '../model/grow';
 import { cellsText, quote, type HkView } from '../model/hkView';
 import type { MovedProps } from '../model/moved';
+import { GrowNote } from './GrowBox';
 import { MovedBox } from './MovedBox';
 
 const HELP =
@@ -24,9 +26,13 @@ const START =
   'Η εφαρμογή δεν διάβασε καμία επικεφαλίδα με βεβαιότητα. Ξεκίνα από μια γραμμή βαθμού και μια στήλη κατάστασης:' +
   ' μετά η εφαρμογή σου δείχνει με κόκκινο τις υπόλοιπες. Αν το έντυπο δεν έχει πίνακα (π.χ. «ΣΕ ΥΠΗΡΕΣΙΑ: 3»),' +
   ' πάτα το κελί του αριθμού και πες τι μετρά.';
-const MISS_HELP =
-  'Αν το έντυπο τις έχει, πάτα την επικεφαλίδα τους. Αν όχι, πες ότι δεν μπαίνουν. Όταν κάποιος είναι εκεί μια' +
-  ' μέρα, η εξαγωγή θα το γράψει στις προειδοποιήσεις.';
+const MISS_GROW =
+  ', ή πρόσθεσέ τες: πάτα την ετικέτα δίπλα στην οποία θα μπει η νέα γραμμή ή στήλη και δες «Πρόσθεσε στο έντυπο»';
+/** What to do with rows and states that have no cell; `grow` = the screen can add a row or a column. */
+const missHelp = (grow: boolean): string =>
+  'Αν το έντυπο τις έχει, πάτα την επικεφαλίδα τους. Αν όχι, πες ότι δεν μπαίνουν' +
+  (grow ? MISS_GROW : '') +
+  '. Όταν κάποιος είναι εκεί μια μέρα, η εξαγωγή θα το γράψει στις προειδοποιήσεις.';
 
 /** Props of `HkSummary`. */
 export interface HkSummaryProps {
@@ -44,6 +50,8 @@ export interface HkSummaryProps {
   setZero: (on: boolean) => void;
   /** «Το αρχείο άλλαξε»; without it the panel has no such box. */
   moved?: MovedProps;
+  /** «Πρόσθεσε στο έντυπο»: the changes so far; without it the panel does not speak about new rows and columns. */
+  grow?: GrowProps;
 }
 
 /** The proposals of the app, with «Δέξου». Nothing when there is none. */
@@ -108,7 +116,7 @@ function CoverBox({ p }: { p: HkSummaryProps }) {
           <b>Καταστάσεις χωρίς κελί:</b> {cover.cols.map((x) => x.label).join(', ')}
         </p>
       )}
-      <p className="tm__help">{MISS_HELP}</p>
+      <p className="tm__help">{missHelp(!!p.grow)}</p>
       <Button size="sm" variant="outline" onClick={() => p.setSkip(coverKeys(cover))}>
         Δεν μπαίνουν σε αυτό το έντυπο
       </Button>
@@ -153,6 +161,7 @@ export function HkSummary(p: HkSummaryProps) {
         <input type="checkbox" className="ui-check" checked={p.d.zero} onChange={(e) => p.setZero(e.target.checked)} />
         <span>Όταν δεν υπάρχει κανείς, γράφει 0 (αλλιώς το κελί μένει άδειο)</span>
       </label>
+      {p.grow && <GrowNote grow={p.grow} />}
       {!p.view.why && (
         <Alert tone="ok">
           <span>Κάθε γραμμή και κατάσταση έχει κελί ή απάντηση. Δες την καρτέλα «Έλεγχος».</span>

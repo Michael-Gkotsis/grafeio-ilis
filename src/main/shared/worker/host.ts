@@ -67,7 +67,7 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
   },
   // «Χάρτης…» (services form of another unit): the file with the proposals, and the trial of the draft for a day
   mapModel: (file, phase, sheet, ops, keepDir, moveTo) => mapModelOf(file, state, phase, sheet, ops, keepDir, moveTo),
-  hkModel: (file, sheet, keepDir, moveTo) => hkModelOf(file, state, sheet, keepDir, moveTo),
+  hkModel: (file, sheet, keepDir, moveTo, ops) => hkModelOf(file, state, sheet, keepDir, moveTo, ops),
   // «Το αρχείο άλλαξε»: with which file and which map the export fills the unit's form
   mapSource: (dir, name, tpl, kind, phase) => mapSource(dir, name, buf(tpl), state, kind, phase),
   mapTry: async (file, req) => mapTry(await xlsxBuffer(file), state, req),

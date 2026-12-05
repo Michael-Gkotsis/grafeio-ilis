@@ -7,7 +7,7 @@
 // Why: ported from main (#588, src/renderer/screens/cellMap.ts + cellMapRows.ts). The unit's file never changes: the row
 //   changes are done on the copy the app writes, so the texts say «το αρχείο που βγάζει η εφαρμογή».
 // Covering test: test/cell-map-rows.test.ts.
-import type { MapSlot, RowOp } from '../../../../core/excel-in/cellMap';
+import type { GrowOp, MapSlot, RowOp } from '../../../../core/excel-in/cellMap';
 import { backOp, goneSlots, opsCount, putSlots, rowsText, shiftSlots } from '../../../../core/excel-in/cellMapEdit';
 import type { Draft } from './draft';
 
@@ -28,6 +28,8 @@ export interface RowsProps {
   onClip(rows: { r: number; n: number } | null): void;
   onOp(op: RowOp): void;
   onUndo(): void;
+  /** «Αποθήκευση αντιγράφου ως…»: the form with the row changes in a new file; without it the button is not shown. */
+  onCopy?(): void;
 }
 
 const NONE: LostCells = { slots: [], props: [] };
@@ -72,8 +74,8 @@ export function opsText(ops: RowOp[]): string {
     .join(', ');
 }
 
-/** The message after a row change. `lost` = map cells that were on the deleted rows. */
-export function rowOpToast(op: RowOp, lost: number): string {
+/** The message after a row change (a copy or a delete). `lost` = map cells that were on the deleted rows. */
+export function rowOpToast(op: Exclude<RowOp, GrowOp>, lost: number): string {
   if (op.t === 'copy') {
     const rows = rowsText({ r: op.to + 1, n: op.n }, 'η γραμμή ', 'οι γραμμές ');
     return 'Μπήκε αντίγραφο κάτω από τη γραμμή ' + op.to + ': ' + rows + '. Πες τι γράφει η εφαρμογή στα κελιά του.';

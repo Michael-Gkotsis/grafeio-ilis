@@ -2,21 +2,25 @@
 //
 // Purpose: `registerCellMapIpc` registers `mapModel` (the file with the proposals and the picture of the sheet; when the
 //   file changed, the earlier map carried onto it and the picture «Όπως ήταν»), `mapTry` (the form filled for a real day
-//   with the draft, in memory) and `mapSave` (the command `setCellMap`; a finished map keeps a copy of the file and
-//   drops the maps of the earlier forms of the same file).
+//   with the draft, in memory), `mapSave` (the command `setCellMap`; a finished map keeps a copy of the file and
+//   drops the maps of the earlier forms of the same file) and `mapCopy` («Αποθήκευση αντιγράφου ως…», step 4b: the
+//   unit's form with the changes of the draft in a NEW file the user picks; the unit's own file is refused).
 // Does NOT: read or fill a file (src/main/cellMapModel.ts does), decide what a cell holds (core/excel-in/cellMapEdit.ts)
 //   or change the unit's file: it is only read.
 // Owner layer: main (architecture), `features/forms`. Imports app/*, `ipc/handle`, `features/exports`,
 //   `features/commands`, and `features/print/formPreview` by its file (the index of print imports this feature).
 // Why: ported from main (#585, `map:*` in main.ts). An old .xls is refused: the map is tied to the bytes of the file
-//   and a converted copy does not keep the same bytes. The form `hkai` (step 3, main #592) uses the same three channels:
-//   its map has kind 'hkai', no phase and no row changes.
-// Covering test: test/cell-map-screen.test.ts, test/cell-map-hk.test.ts (ΗΚΑΙ), test/ipc-contract.test.ts (channels).
+//   and a converted copy does not keep the same bytes. The form `hkai` (step 3, main #592) uses the same channels:
+//   its map has kind 'hkai' and no phase; its changes are only new rows and columns (step 4b, main #599).
+// Covering test: test/cell-map-screen.test.ts, test/cell-map-hk.test.ts (ΗΚΑΙ), test/cell-map-grow.test.ts (the copy),
+//   test/ipc-contract.test.ts (channels).
 import crypto from 'crypto';
+import fs from 'fs';
 import path from 'path';
+import { dialog } from 'electron';
 import type { FormKind } from '../../../shared/sources';
 import type { Fail } from '../../../shared/ipc/results';
-import type { MapModelOpts, MapScreen, MapTried } from '../../../shared/ipc/cellMap';
+import type { MapCopyOpts, MapModelOpts, MapScreen, MapTried } from '../../../shared/ipc/cellMap';
 import type { Phase } from '../../../core/model/duty';
 import type { MapSaveReq, MapTryReq } from '../../../core/excel-in/cellMapEdit';
 import { cellMapFor, type CellMap } from '../../../core/excel-in/cellMap';
@@ -25,9 +29,9 @@ import { phaseList, phaseName } from '../../../core/model/settingsAccess';
 import { today } from '../../../core/lib/dates';
 import { srcMeta } from '../../app/bindings';
 import { TPL_DIR } from '../../app/paths';
-import { store } from '../../app/state';
+import { store, win } from '../../app/state';
 import { handle } from '../../ipc/handle';
-import { draftMap, hkModelOf, mapModelOf, mapTry } from '../../cellMapModel';
+import { draftMap, hkModelOf, mapCopy, mapModelOf, mapTry } from '../../cellMapModel';
 import { off } from '../../offload';
 import { tplHash } from '../../shared/forms/cellFill';
 import { keepCopy } from '../../shared/forms/cellMapKeep';
@@ -78,12 +82,13 @@ const asMapReq = (f: FormKind, r: MapTryReq | MapSaveReq) => {
     slots: Array.isArray(r?.slots) ? r.slots : [],
     skip: Array.isArray(r?.skip) ? r.skip.filter((k) => typeof k === 'string') : [],
   };
-  // the ΗΚΑΙ has no phase and no row changes; it keeps the headings the user answered
+  const ops = Array.isArray(r?.ops) ? r.ops : [];
+  // the ΗΚΑΙ has no phase; it keeps the headings the user answered and its new rows and columns (`ops`)
   if (f === 'hkai') {
     const heads = Array.isArray(r?.heads) ? r.heads : [];
-    return { ...at, kind: 'hkai' as const, phase: store.state.settings.phase || 'sven', heads };
+    return { ...at, kind: 'hkai' as const, phase: store.state.settings.phase || 'sven', heads, ops };
   }
-  return { ...at, kind: 'services' as const, phase: mapPhase(f, r?.phase), ops: Array.isArray(r?.ops) ? r.ops : [] };
+  return { ...at, kind: 'services' as const, phase: mapPhase(f, r?.phase), ops };
 };
 
 /** The picture of one sheet as it prints, with the cell of every `td` in `data-a`. */
@@ -124,30 +129,55 @@ async function saveMap(f: FormKind, req: MapSaveReq) {
   return c.ok ? reply(c.text, false) : c;
 }
 
-/** Registers `mapModel`, `mapTry` and `mapSave`. */
+/**
+ * «Αποθήκευση αντιγράφου ως…»: the unit's form with the row and column changes of the draft, in a new file the user
+ * picks. The unit's own file is refused: it never changes.
+ * @returns null when the user cancelled
+ */
+async function copyMap(f: FormKind, o?: MapCopyOpts) {
+  const file = mapFile(f, o?.file);
+  const data = await mapCopy(file, String(o?.sheet || ''), o?.ops);
+  const base = path.basename(file).replace(/\.[^.]+$/, '');
+  const pick = await dialog.showSaveDialog(win!, {
+    title: 'Αποθήκευση αντιγράφου με τις αλλαγές',
+    defaultPath: path.join(path.dirname(file), base + ' (με αλλαγές).xlsx'),
+    filters: [{ name: 'Excel', extensions: ['xlsx'] }],
+  });
+  if (pick.canceled || !pick.filePath) return null;
+  if (path.resolve(pick.filePath) === path.resolve(file))
+    return fail('Διάλεξε άλλο όνομα: το αρχικό αρχείο δεν αλλάζει ποτέ');
+  await fs.promises.writeFile(pick.filePath, data);
+  srcMeta.allow([pick.filePath]);
+  return { ok: true as const, file: pick.filePath };
+}
+
+/** The model of the screen with the picture of the sheet (and of the earlier form when the file changed). */
+async function screenOf(f: FormKind, o?: MapModelOpts): Promise<MapScreen> {
+  const file = mapFile(f, o?.file);
+  const st = store.state;
+  // «Μετάφερε τον χάρτη σε αυτό το φύλλο»: only then the earlier map is carried onto the sheet asked for
+  const to = o?.moveTo === true;
+  // the changes of the draft (the model readers check them); none sent = the ones of the saved map
+  const ops = Array.isArray(o?.ops) ? o.ops : undefined;
+  if (f === 'hkai') {
+    const hkLocal = () => hkModelOf(file, st, o?.sheet, TPL_DIR, to, ops);
+    const hk = await off('hkModel', [file, o?.sheet, TPL_DIR, to, ops], hkLocal, st);
+    const pv = await sheetPic(file, hk.buf, hk.model.sheet);
+    return { ...hk.model, phases: [], pv, ...(await picWas(file, hk)) };
+  }
+  const phase = mapPhase(f, o?.phase);
+  const local = () => mapModelOf(file, st, phase, o?.sheet, ops, TPL_DIR, to);
+  const m = await off('mapModel', [file, phase, o?.sheet, ops, TPL_DIR, to], local, st);
+  const pv = await sheetPic(file, m.buf, m.model.sheet);
+  return { ...m.model, phases: mapPhases(f), pv, ...(await picWas(file, m)) };
+}
+
+/** Registers `mapModel`, `mapTry`, `mapSave` and `mapCopy`. */
 export function registerCellMapIpc() {
   // on the Excel thread (offload), as `listModel`: a big file does not freeze the window
   handle('mapModel', async (_e, f: FormKind, o?: MapModelOpts) => {
     try {
-      const file = mapFile(f, o?.file);
-      const st = store.state;
-      // «Μετάφερε τον χάρτη σε αυτό το φύλλο»: only then the earlier map is carried onto the sheet asked for
-      const to = o?.moveTo === true;
-      if (f === 'hkai') {
-        const hkLocal = () => hkModelOf(file, st, o?.sheet, TPL_DIR, to);
-        const hk = await off('hkModel', [file, o?.sheet, TPL_DIR, to], hkLocal, st);
-        const pv = await sheetPic(file, hk.buf, hk.model.sheet);
-        const hkScreen: MapScreen = { ...hk.model, phases: [], pv, ...(await picWas(file, hk)) };
-        return hkScreen;
-      }
-      const phase = mapPhase(f, o?.phase);
-      // the row changes of the draft (`mapModelOf` checks them); none sent = the ones of the saved map
-      const ops = Array.isArray(o?.ops) ? o.ops : undefined;
-      const local = () => mapModelOf(file, st, phase, o?.sheet, ops, TPL_DIR, to);
-      const m = await off('mapModel', [file, phase, o?.sheet, ops, TPL_DIR, to], local, st);
-      const pv = await sheetPic(file, m.buf, m.model.sheet);
-      const screen: MapScreen = { ...m.model, phases: mapPhases(f), pv, ...(await picWas(file, m)) };
-      return screen;
+      return await screenOf(f, o);
     } catch (e) {
       return fail(e);
     }
@@ -168,6 +198,13 @@ export function registerCellMapIpc() {
   handle('mapSave', async (_e, f: FormKind, req: MapSaveReq) => {
     try {
       return await saveMap(f, req);
+    } catch (e) {
+      return fail(e);
+    }
+  });
+  handle('mapCopy', async (_e, f: FormKind, o?: MapCopyOpts) => {
+    try {
+      return await copyMap(f, o);
     } catch (e) {
       return fail(e);
     }

@@ -122,7 +122,7 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   unit's file at every export, trial and picture, BEFORE the cells are written (`main/shared/forms/cellEdit.ts` `applyRowOps`; a row with a
   formula is never deleted; an op that cannot be done stops the export with `RowOpError` and nothing is written). The cells of the map are
   the places AFTER the changes, the key stays the sha1 of the ORIGINAL file, and the unit's file never changes. The draft cells follow their
-  rows (`shiftSlots`, `backOp`, `copiedRows` in `cellMapEdit.ts`; copied rows get no proposals); on the screen «Γραμμές του εντύπου» is
+  rows (`shiftSlots`, `backOp`, `copiedRows` in `cellMapShift.ts`; copied rows get no proposals); on the screen «Γραμμές του εντύπου» is
   `ui/RowsBox.tsx` with `model/rows.ts` + `model/useRows.ts`. A text cell with no text = the cell goes out empty («Άδειο κελί»); `listRank` =
   which person of a state list a cell takes (no gaps).
   «Το πρότυπο δεν είναι έτοιμο» (step 2d, main #590): when the unit's services file does not fill (a map that is not finished, an unknown
@@ -139,7 +139,7 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   (a total and «Διαθέσιμοι» are never proposed); `askHeads` = labels next to answered headings that want an answer; `hkCover` = ΗΚΑΙ rows and
   states with no cell (save gate; `CellMap.skip` keys `row:` / `col:`); `hkUnshown` = the people of the day no cell counts (the export always
   says it, `cellFill.ts` `hkWarnings`). `hkRules.ts` `liveCol`: a saved total of a whole group also counts own columns added later.
-  Main: `hkModelOf` in `main/cellMapModel.ts`; `mapModel` / `mapTry` / `mapSave` accept the form `hkai` (map kind 'hkai', no phase, no row changes).
+  Main: `hkModelOf` in `main/cellMapModel.ts`; `mapModel` / `mapTry` / `mapSave` accept the form `hkai` (map kind 'hkai', no phase; its only changes are the new rows and columns of step 4b).
   The ΗΚΑΙ screen «Χάρτης…» (step 3b, main #594; opened by «Χάρτης…» on the ΗΚΑΙ row of Ρυθμίσεις › Αρχεία Excel › Έντυπα and by «Άνοιξε
   τον χάρτη…», `MapOpenProvider` picks it for the form `hkai`; `tplStopOf` also answers for an ΗΚΑΙ file): the draft is pure in
   `core/excel-in/cellMapHkDraft.ts` (`HkDraft` = answered headings + cells said one by one (`own`: a count in a «label: number» form, a text with
@@ -164,6 +164,23 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   `setCellMap` `drop`, one undo). Screen: `ui/MovedBox.tsx` (`MovedBox`, `WasSwitch`, `WasPic`) with `model/moved.ts` + `model/useMoved.ts`:
   how many cells stayed, how many are in another place («Δείξε τα», «Σωστό»: «Αποθήκευση και χρήση» stays closed until the user pressed it),
   which were not found, new rows and columns.
+  «Πρόσθεσε στο έντυπο…» of the ΗΚΑΙ (step 4b, main #599): `RowOp` `row` / `col` (`GrowOp` in `cellMap.ts`) = n new rows below rows
+  r…r+n-1, or n new columns right of columns c…c+n-1, each like the line next to it (look, merges, formulas; no texts or numbers), `put` = the
+  texts of the new line (its title); an older version cannot read a map with these and does not use it. Pure: `core/excel-in/cellMapShift.ts`
+  (`refRC`, `rcRef`, `Shift` = a `RowOp` or the way back of a new column `delc`, `refAfter`, `shiftSlots`, `backOp`, `copiedRows`;
+  `cellMapEdit.ts` re-exports them), `hkShift` / `shiftHeads` in `cellMapHkDraft.ts` (the draft and the proposals follow a new line),
+  `core/excel-in/cellMapPlan.ts` (`movePlan`, `dataCells`; `cellMapMove.ts` re-exports `movePlan`: with step 4a a `row` / `col` change is done
+  again on the new sheet only when its lines are still next to each other there, else it is lost). Main: `main/shared/forms/cellGrow.ts`
+  (`growLines`, called by `applyRowOps`: the new lines with the look, the merges and the formulas of the old ones; merges that end at the old
+  line and the print area grow; shared formulas become plain first, `xlsx/reFormula.ts`; only the own sheet) with `cellGrowRefs.ts` (the text
+  of a formula: `ownRefs` = for the new cell, `takeIn` = a range that ends at the old line grows and a term of a sum gets a new term;
+  anything else stays and its cell goes to the notes, `MapModel.opNotes`); `hkModelOf` takes the `ops` of the draft and gives the form AFTER
+  them (`MapModel.spans` = the rows and columns a merged label takes, `mergeSpans` in `cellMapSheet.ts`); `mapCopy` + IPC `mapCopy`
+  (`map:copy`) = «Αποθήκευση αντιγράφου ως…» (ΗΚΑΙ and services: the unit's form with the changes in a NEW file, never over the unit's file);
+  `opsInside` in `cellMapCarry.ts` = that copy became the unit's file: the map applies with no changes and no warning. Screen:
+  `ui/GrowBox.tsx` (`GrowBox` = a title and «Νέα γραμμή κάτω από…» / «Νέα στήλη δεξιά από…» under the panel of a label; `GrowNote` = «Αλλαγές
+  στο έντυπο» with the formulas the user must check and «Αναίρεση τελευταίας αλλαγής»; `CopyBtn`, also in «Γραμμές του εντύπου») with
+  `model/grow.ts`, `model/useGrow.ts`, `model/useCopyOut.ts`.
 - Duty check of another unit («Αντιστοίχιση…» of the monthly grid): `core/excel-in/{dutyGrid,dutyUnit}.ts`, dialog
   `renderer/features/duty-map`.
 - Roster of another unit («Αντιστοίχιση…» of the Δυναμολόγιο: cadre inside the list, own ranks, ΙΛΗ, ΚΑΤΑΣΤΑΣΗ, lists of absent / present):

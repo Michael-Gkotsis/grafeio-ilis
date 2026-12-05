@@ -8,8 +8,7 @@
 // Why: ported from main (#596, `useMoved`). The two dialogs (services, ΗΚΑΙ) share it.
 // Covering test: test/cell-map-moved-screen.test.ts (the dialog flow in jsdom).
 import { useState } from 'react';
-import type { MapSlot, RowOp } from '../../../../core/excel-in/cellMap';
-import { shiftSlots, type MapMoved } from '../../../../core/excel-in/cellMapEdit';
+import { refAfter, type MapMoved, type Shift } from '../../../../core/excel-in/cellMapEdit';
 import type { MapScreen } from '../../../../shared/ipc/cellMap';
 import type { MovedProps } from './moved';
 
@@ -19,14 +18,13 @@ interface Found {
   pvWas?: MapScreen['pv'];
 }
 
-/** The cells in another place after the row change `op` of the draft; the new rows and columns are not named any more. */
-function afterOp(found: Found, op: RowOp): Found {
-  const asSlots = found.moved.moved.map((ref): MapSlot => ({ ref, t: 'text', text: '' }));
-  const moved = shiftSlots(asSlots, op).map((slot) => slot.ref);
+/** The cells in another place after the change `op` of the draft; the new rows and columns are not named any more. */
+function afterOp(found: Found, op: Shift): Found {
+  const moved = found.moved.moved.flatMap((ref) => refAfter(op, ref) || []);
   return { ...found, moved: { ...found.moved, moved, rows: [], cols: [] } };
 }
 
-/** The hook. `reset` runs with every load of the file; `shift` when a row change of the draft was done. */
+/** The hook. `reset` runs with every load of the file; `shift` when a row or column change of the draft was done. */
 export function useMoved() {
   const [found, setFound] = useState<Found | null>(null);
   const [ok, setOk] = useState(false);
@@ -41,7 +39,7 @@ export function useMoved() {
       setWas(false);
       setLook([]);
     },
-    shift: (op: RowOp) => {
+    shift: (op: Shift) => {
       setLook([]);
       setFound((cur) => cur && afterOp(cur, op));
     },

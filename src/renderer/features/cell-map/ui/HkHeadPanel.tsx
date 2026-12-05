@@ -10,10 +10,13 @@
 // Covering test: test/cell-map-hk-screen.test.ts (render and the dialog flow in jsdom).
 import type { ISODate } from '../../../../core/lib/dates';
 import type { MapHead, MapSlot } from '../../../../core/excel-in/cellMap';
+import type { MapModel } from '../../../../core/excel-in/cellMapEdit';
 import { colText, rowText } from '../../../../core/excel-in/cellMapHkDraft';
 import { Alert, Badge, Button, Select, type ValueEvent } from '../../../shared/ui';
+import type { GrowProps } from '../model/grow';
 import { cellsText, quote } from '../model/hkView';
 import { useHeadPanel, type HeadKind, type HeadPanelIn, type HeadPanelState } from '../model/useHkPanel';
+import { GrowBox } from './GrowBox';
 import { BackBtn, ColPickBox, DayText, WhoPick } from './HkPicks';
 
 const KINDS: { value: HeadKind; label: string }[] = [
@@ -29,11 +32,14 @@ const SKIP_HELP =
 
 /** Props of `HkHeadPanel`. */
 export interface HkHeadPanelProps extends HeadPanelIn {
+  model: HeadPanelIn['model'] & Pick<MapModel, 'spans'>;
   /** The day the text preview uses (ISO). */
   date: ISODate;
   setHead: (ref: string, head: MapHead | null) => void;
   setOwn: (add: MapSlot[], drop: string[]) => void;
   onBack: () => void;
+  /** «Πρόσθεσε στο έντυπο»; without it the panel has no such box. */
+  grow?: GrowProps;
 }
 
 const headText = (head: MapHead, p: HkHeadPanelProps): string =>
@@ -154,6 +160,7 @@ export function HkHeadPanel(p: HkHeadPanelProps) {
       ) : (
         <PutButton p={p} s={s} />
       )}
+      {p.grow && <GrowBox refCell={p.refCell} span={p.model.spans?.[p.refCell]} grow={p.grow} />}
     </div>
   );
 }

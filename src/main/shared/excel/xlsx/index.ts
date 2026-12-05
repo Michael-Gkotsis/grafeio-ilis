@@ -13,6 +13,7 @@ export { texts, unesc } from './text';
 export { Workbook } from './workbook';
 export { growCols, insertCols } from './cols';
 export { copyLook, pullStarts, rowHasFormula } from './rowLook';
+export { reFormula } from './reFormula';
 export { fitBook, mergeFirstSheets, mergeSheets } from './merge';
 export { attrRe, colName, colNum, growFormula, shiftFormula, splitRef } from './refs';
 export { toSerial } from './dates';

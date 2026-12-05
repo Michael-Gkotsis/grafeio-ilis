@@ -93,7 +93,13 @@ export interface WorkerFns {
     moveTo?: boolean,
   ) => ReturnType<typeof mapModelOf>;
   /** The model of the screen «Χάρτης…» for an ΗΚΑΙ form, with the bytes of the file: `[file, sheet?, keepDir?, moveTo?]`. */
-  hkModel: (file: string, sheet?: string, keepDir?: string, moveTo?: boolean) => ReturnType<typeof hkModelOf>;
+  hkModel: (
+    file: string,
+    sheet?: string,
+    keepDir?: string,
+    moveTo?: boolean,
+    ops?: Parameters<typeof hkModelOf>[5],
+  ) => ReturnType<typeof hkModelOf>;
   /** With which file and which map the export fills the unit's form: `[dir, name, tpl, kind, phase?]`. */
   mapSource: (
     dir: string,

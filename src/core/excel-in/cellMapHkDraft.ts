@@ -5,7 +5,8 @@
 //   and whether an empty count writes 0 (`zero`). `hkSlots` gives the map cells of a draft, `hkDraftOf` the draft of a
 //   saved map, `hkPropCells` the cells the open proposals would add, `hkCoverShown` / `hkPrune` / `hkWhyNot` what is
 //   missing and why «Αποθήκευση και χρήση» is closed, `leftGuess` a ready answer for an empty cell next to a label the
-//   app reads. `COL_PICKS`, `pickOfCol`, `colOfPick`, `colText`, `rowText` are the choices and words of the screen.
+//   app reads. `hkShift` / `shiftHeads` = the draft and the proposals follow a new row or column (step 4b). `COL_PICKS`,
+//   `pickOfCol`, `colOfPick`, `colText`, `rowText` are the choices and words of the screen.
 // Does NOT: hold React state (renderer/features/cell-map does), read or write a file, or find the cross cells
 //   (cellMapHk.ts does).
 // Owner layer: core/excel-in (pure).
@@ -16,7 +17,7 @@ import type { Settings } from '../model/settings';
 import { hkRowLabel } from '../model/unit';
 import { absKeysOf, hkColLabel, hkColsOf, hkRowList, kolKeysOf } from '../people/hkRows';
 import { defaultColRule, liveCol, type ColRule, type RowRule } from './hkRules';
-import { rcRef, refRC } from './cellMapEdit';
+import { rcRef, refAfter, refRC, shiftSlots, type Shift } from './cellMapShift';
 import type { CellMap, MapHead, MapSlot } from './cellMap';
 import {
   COL_SKIP,
@@ -87,6 +88,28 @@ export function hkDraftOf(saved: CellMap | null, sheet: HkSheet): HkDraft {
     off: [...cross.keys()].filter((ref) => !have.has(ref)),
     skip: saved.skip || [],
     zero: counts.length > 0 && counts.every((slot) => slot.t === 'count' && slot.zero === true),
+  };
+}
+
+/** The headings after a new row or column (or its undo): each follows its row and column; one whose line went is out. */
+export function shiftHeads(heads: MapHead[], op: Shift): MapHead[] {
+  return heads.flatMap((head): MapHead[] => {
+    const ref = refAfter(op, head.ref);
+    if (ref == null) return [];
+    return [ref === head.ref ? head : { ...head, ref }];
+  });
+}
+
+/**
+ * «Πρόσθεσε στο έντυπο» (step 4b): the draft after a new row or column, or after its undo. The headings, the cells said
+ * one by one and the cells taken out follow their rows and columns.
+ */
+export function hkShift(d: HkDraft, op: Shift): HkDraft {
+  return {
+    ...d,
+    heads: shiftHeads(d.heads, op),
+    own: shiftSlots(d.own, op),
+    off: d.off.flatMap((ref) => refAfter(op, ref) || []),
   };
 }
 
