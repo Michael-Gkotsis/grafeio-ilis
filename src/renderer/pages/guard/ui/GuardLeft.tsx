@@ -12,6 +12,7 @@ import { monLbl } from '../model/checkView';
 import type { Guard } from '../model/useGuard';
 import { guardBar, clearDialog, weekendStrip } from './GuardBar';
 import { guardBlocks } from './GuardBlocks';
+import { guardNext, guardNote } from './GuardNote';
 
 // «Υπηρεσίες χωρίς θέση (από Excel)»: duties that count in the totals but have no seat.
 function seatlessCard(G: Guard) {
@@ -74,7 +75,7 @@ function gtable(G: Guard) {
 
 /** The column. */
 export function guardLeft(G: Guard) {
-  const { date, locked, printed, unlocked, setUnlocked, g, setClearAsk, sentinel } = G;
+  const { date, locked, printed, unlocked, setUnlocked, sentinel } = G;
   return (
     <div className="guard__left">
       {locked && (
@@ -92,23 +93,13 @@ export function guardLeft(G: Guard) {
           </span>
         </Alert>
       )}
+      {guardNote(G)}
+      {guardNext(G)}
       <div ref={sentinel} aria-hidden="true" />
       {guardBar(G)}
       {clearDialog(G)}
       {weekendStrip(G)}
       {gtable(G)}
-      {!locked && Object.values(g).some(Boolean) && (
-        <div className="gb-clear">
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => setClearAsk(true)}
-            data-tip="Βγάζει όλους από τις θέσεις αυτής της μέρας (ρωτά πρώτα)"
-          >
-            Άδειασε τη μέρα…
-          </Button>
-        </div>
-      )}
       {seatlessCard(G)}
     </div>
   );

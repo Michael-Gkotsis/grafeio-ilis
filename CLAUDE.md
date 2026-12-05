@@ -275,6 +275,10 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   (`widgets/export/ui/ExportDock.tsx`: «Δες το χαρτί», «Εκτύπωση», «Αποθήκευση σε Excel», «Υπογραφές»). Screens adopt them in steps 2–3; the
   «Χάρτης…» screens already use `NextStep` («Το αρχείο άλλαξε», the proposals, «Ο χάρτης είναι πλήρης») and `DateBar` (`cell-map/ui/TrialDay.tsx`).
   Test: `test/ux-shared-parts.test.ts`.
+  Step 2, Υπηρεσίες › Θέσεις (Michael 4/12): the rare controls are one menu `MoreMenu` (`shared/ui/MoreMenu.tsx`: sections, a switch row, a
+  row with its value, a red row; test `test/ux-more-menu.test.ts`), built for this screen in `pages/guard/ui/GuardMore.tsx` («Συμπλήρωσε μόνο από
+  θαλάμους…», «Αυστηρά Άοπλοι», «Άδειασε τη μέρα…», «Κανόνες υπηρεσιών…», «Νέα υπηρεσία…»); the row of the hours and «Συμπλήρωσε τον μήνα…» and the
+  banner of the empty seats (`NextStep`) are `GuardNote.tsx`; the old Excel card is the dock `ExportDock` in `GuardScreen.tsx`. The commands are the old ones.
 - «Αυτόματοι εξοδούχοι» (main #569 + #571, Michael 4/12; unit mode only, off by default, `settings.autoOut`, `state.outStay`, kv «outStay»): the
   exit holders are CALCULATED from the duties of the day (`autoOutsOn` in `core/outs/autoOut.ts`), never saved; `withAutoOuts` gives a
   read-only copy of the state with virtual exits (`Status.auto`) ONLY to what reads: Εξοδούχοι (`pages/outs/model/useOuts.ts`,

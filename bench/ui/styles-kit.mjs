@@ -96,7 +96,15 @@ export class Session {
 
   /** Clicks the first visible button (or link/summary) of `scope` whose text contains `text`. */
   async click(text, scope = '.main') {
-    await this.page.locator(`${scope} :is(button, a, summary, [role=button], [role=tab])`).filter({ hasText: text }).first().click({ timeout: 4000 });
+    const hit = this.page.locator(`${scope} :is(button, a, summary, [role=button], [role=tab])`).filter({ hasText: text });
+    // UX v2 step 2: a rare control may sit in the «Περισσότερα ▾» menu of the screen; open it when the text is not on view
+    const more = this.page.locator(`${scope} .more__btn`);
+    if (!(await hit.count()) && (await more.count())) {
+      await more.first().click({ timeout: 4000 });
+      await this.page.locator(`${scope} .more__menu [role^=menuitem]`).filter({ hasText: text }).first().click({ timeout: 4000 });
+    } else {
+      await hit.first().click({ timeout: 4000 });
+    }
     await this.quiet();
   }
 

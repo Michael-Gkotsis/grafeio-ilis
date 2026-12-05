@@ -1,0 +1,115 @@
+/*
+ * The «Περισσότερα ▾» menu (.more and its parts).
+ *
+ * Purpose: the button and the floating list of rows in sections, with a switch row and a red row.
+ * Does NOT: style the menu of the top bar (`.topmore`, app/styles/shell.css).
+ * Owner layer: renderer/shared/ui. Imported by ui.css into layer(shared-ui) from app/styles/index.css.
+ * Why: UX v2 rule R2 (plan section 7): the rare controls of a screen sit in one menu with titles.
+ * Covering test: bench:styles, test/contrast.test.ts, test/ux-more-menu.test.ts.
+ */
+
+.more {
+  position: relative;
+  flex: none;
+}
+.more__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.more__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  min-width: 300px;
+  display: flex;
+  flex-direction: column;
+  padding: var(--gap-1);
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow);
+}
+.more__sec + .more__sec {
+  margin-top: var(--gap-1);
+  padding-top: var(--gap-1);
+  border-top: 1px solid var(--border);
+}
+.more__title {
+  padding: var(--gap-2) 10px var(--gap-1);
+  color: var(--muted-fg);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.more__item {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-4);
+  width: 100%;
+  height: var(--h-menu);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--t-ctl);
+  text-align: left;
+  cursor: pointer;
+}
+.more__item:hover,
+.more__item:focus-visible {
+  background: var(--hover);
+}
+.more__item:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.more__item:disabled {
+  color: var(--muted-fg);
+  cursor: not-allowed;
+}
+.more__item:disabled:hover {
+  background: none;
+}
+.more__item--danger {
+  color: var(--bad);
+}
+.more__lbl {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+.more__val {
+  color: var(--muted-fg);
+  white-space: nowrap;
+}
+.more__switch {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--input);
+}
+.more__switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+.more__switch.is-on {
+  background: var(--primary);
+}
+.more__switch.is-on::after {
+  left: 18px;
+}

@@ -117,6 +117,8 @@ const guard = screen('Υπηρεσίες', async S => {
   if (await swap.count()) await S.dialog('swap duties dialog (Ανταλλαγή υπηρεσιών)', () => swap.first().click());
   // main #328: the next auto-fill only from some rooms (the base build has no such button)
   if (await S.page.locator('.main .rooms-btn').count()) await S.dialog('rooms dialog (Θάλαμοι)', () => S.page.locator('.main .rooms-btn').first().click());
+  // UX v2 step 2: the same button is a row of «Περισσότερα ▾»
+  else if (await S.page.locator('.main .more__btn').count()) await S.dialog('rooms dialog (Θάλαμοι)', () => S.click('Συμπλήρωσε μόνο από θαλάμους'));
   await tabs(S);
   await S.state('check: list', () => S.tab('Έλεγχος'));
   await segments(S, 'check filter');
@@ -374,14 +376,16 @@ const newBlockFilled = async S => {
   await fillIn(S, '#nb-n', 'Πύλη'); await fillIn(S, '#nb-c', '3'); await fillIn(S, '#nb-p', '2');
   await openSec(S, 'Όπλο'); await S.clickOn('.ui-dialog .weapon-field__opt', 0);
 };
+// the button of the bar before UX v2 step 2, the row of «Περισσότερα ▾» after it
+const NEW_BLOCK = /^(\+ )?Νέα υπηρεσία(…)?$/;
 const dutyBlocks = {
   name: 'Υπηρεσίες και Ρυθμίσεις (φόρμες υπηρεσιών)',
   run: async S => {
     await S.nav('Υπηρεσίες');
-    await S.dialog('guard: new block', () => S.click('+ Νέα υπηρεσία'));
-    await S.dialog('guard: new block (3 numbers x 2 people, armed)', async () => { await S.click('+ Νέα υπηρεσία'); await newBlockFilled(S); });
+    await S.dialog('guard: new block', () => S.click(NEW_BLOCK));
+    await S.dialog('guard: new block (3 numbers x 2 people, armed)', async () => { await S.click(NEW_BLOCK); await newBlockFilled(S); });
     await S.dialog('guard: new block (30 x 10, over the template boxes)', async () => {
-      await S.click('+ Νέα υπηρεσία'); await fillIn(S, '#nb-n', 'Μεγάλη'); await fillIn(S, '#nb-c', '99'); await fillIn(S, '#nb-p', '99');
+      await S.click(NEW_BLOCK); await fillIn(S, '#nb-n', 'Μεγάλη'); await fillIn(S, '#nb-c', '99'); await fillIn(S, '#nb-p', '99');
     });
     await S.dialog('guard: new phase', () => pickPhase(S, 'Νέο έντυπο υπηρεσιών'));
     await S.dialog('guard: new phase (typed)', async () => { await pickPhase(S, 'Νέο έντυπο υπηρεσιών'); await fillIn(S, '#ph-n', 'ΑΣΚΗΣΗ'); });

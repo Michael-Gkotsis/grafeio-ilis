@@ -6,6 +6,7 @@ export { Badge, Kbd, type BadgeProps } from './Badge';
 export { Button, Why, type ButtonProps } from './Button';
 export { Caps } from './Caps';
 export { Card, type CardProps } from './Card';
+export { MoreMenu, type MoreMenuProps, type MoreRow, type MoreSection } from './MoreMenu';
 export { NextStep, type NextStepProps } from './NextStep';
 export { PaperDock, type PaperDockProps } from './PaperDock';
 export { ChoiceField, type ChoiceFieldProps } from './ChoiceField';

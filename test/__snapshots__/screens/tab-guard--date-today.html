@@ -4,32 +4,29 @@
       <h1>
         Υπηρεσίες Δευτέρας 09/11
       </h1>
-      <p class="page-head__sub">
-        Κύκλος 
-        <b class="mono-lg">
-          Δευ 09/11 14:00 → Τρί 10/11 14:00
-        </b>
-      </p>
     </div>
-    <div class="page-head__acts">
-      <button type="button" class="ui-btn ui-btn--outline" data-tip="Ισχύουν: ανάπαυση 1 ημ. μετά από υπηρεσία, 3ο/4ο νούμερο ξανά μετά από 3 ημ., όχι αργία/ΣΚ δύο συνεχόμενες εβδομάδες, εναλλαγή υπηρεσιών">
-        Κανόνες
+  </div>
+  <div class="guard__tabs">
+    <div class="ui-tabs" role="tablist">
+      <button type="button" role="tab" aria-selected="true">
+        Θέσεις (13)
       </button>
-      <label class="strict-sw" data-tip="Οι άοπλοι μπαίνουν πρώτα στα μαγειρεία, μετά στο 2ο και 3ο νούμερο θαλαμοφύλακα και οπλοφύλακα (αν ο οπλοφύλακας είναι άοπλος στις Ρυθμίσεις), μετά στο 1ο και 4ο νούμερο θαλαμοφύλακα. Σκοποί μόνο ένοπλοι." data-tip-side="bottom">
-        <input type="checkbox" class="ui-check"/>
-        Αυστηρά Άοπλοι
-      </label>
-      <button type="button" class="ui-btn ui-btn--default" data-tip="Γεμίζει τις κενές θέσεις μόνο με όσους επιτρέπουν οι κανόνες. Σειρά: αργίες (Πέμπτη-Παρασκευή κρατά στην άκρη όσους χρωστάνε ΣΚ), μέρες χωρίς υπηρεσία, λιγότερες υπηρεσίες· από όσους είναι η σειρά τους, η υπηρεσία πάει σε όποιον δεν την έχει κάνει (εναλλαγή υπηρεσιών), μετά κλήρωση. Λεπτομέρειες στο «Κανόνες»." data-tip-side="left">
-        Συμπλήρωσε αυτόματα
+      <button type="button" role="tab" aria-selected="false">
+        Έλεγχος υπηρεσιών
       </button>
-      <button type="button" class="ui-btn ui-btn--outline" data-tip="Γεμίζει τις κενές θέσεις πολλών ημερών, μία μέρα μετά την άλλη">
-        Συμπλήρωσε τον μήνα…
+      <button type="button" role="tab" aria-selected="false">
+        Ποιος κάνει τι
       </button>
-      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm rooms-btn" data-tip="Προαιρετικά: η επόμενη αυτόματη συμπλήρωση (της μέρας ή του ΠΣΚ) παίρνει μόνο από όσους θαλάμους διαλέξεις. Δεν αποθηκεύεται.">
-        Θάλαμοι…
+      <button type="button" role="tab" aria-selected="false">
+        Εξαιρέσεις
       </button>
-      <button type="button" class="ui-btn ui-btn--outline">
-        Αποθήκευση σε Excel
+    </div>
+    <div class="more">
+      <button type="button" class="ui-btn ui-btn--outline more__btn" aria-haspopup="menu" aria-expanded="false">
+        Περισσότερα
+        <span class="more__caret" aria-hidden="true">
+          ▾
+        </span>
       </button>
     </div>
   </div>
@@ -106,24 +103,45 @@
       </span>
     </div>
   </div>
-  <div style="margin-bottom:14px">
-    <div class="ui-tabs" role="tablist">
-      <button type="button" role="tab" aria-selected="true">
-        Θέσεις (13)
-      </button>
-      <button type="button" role="tab" aria-selected="false">
-        Έλεγχος υπηρεσιών
-      </button>
-      <button type="button" role="tab" aria-selected="false">
-        Ποιος κάνει τι
-      </button>
-      <button type="button" role="tab" aria-selected="false">
-        Εξαιρέσεις
-      </button>
-    </div>
-  </div>
   <div class="guard">
     <div class="guard__left">
+      <div class="guard__note">
+        <p class="guard__note-text">
+          Η υπηρεσία της μέρας κρατά από 
+          <b>
+            Δευτέρα 14:00
+          </b>
+           ως 
+          <b>
+            Τρίτη 14:00
+          </b>
+          .
+        </p>
+        <button type="button" class="ui-btn ui-btn--outline" data-tip="Γεμίζει τις κενές θέσεις πολλών ημερών, μία μέρα μετά την άλλη">
+          Συμπλήρωσε τον μήνα…
+        </button>
+      </div>
+      <div class="next-step next-step--warn" role="status">
+        <span class="next-step__sign" aria-hidden="true">
+          !
+        </span>
+        <div class="next-step__text">
+          <p class="next-step__title">
+            Λείπουν 13 θέσεις από τις 15
+          </p>
+          <p class="next-step__sub">
+            Η εφαρμογή βάζει όποιον έχει σειρά. Μετά αλλάζεις όποιον θέλεις.
+          </p>
+        </div>
+        <div class="next-step__acts">
+          <button type="button" class="ui-btn ui-btn--default" data-tip="Γεμίζει τις κενές θέσεις μόνο με όσους επιτρέπουν οι κανόνες. Σειρά: αργίες (Πέμπτη-Παρασκευή κρατά στην άκρη όσους χρωστάνε ΣΚ), μέρες χωρίς υπηρεσία, λιγότερες υπηρεσίες· από όσους είναι η σειρά τους, η υπηρεσία πάει σε όποιον δεν την έχει κάνει (εναλλαγή υπηρεσιών), μετά κλήρωση. Λεπτομέρειες στο «Κανόνες»." data-tip-side="bottom">
+            Συμπλήρωσε αυτόματα
+          </button>
+          <button type="button" class="ui-btn ui-btn--outline" data-tip="Πάει στην επόμενη κενή θέση και ανοίγει την επιλογή ατόμου (πλήκτρο Ν)">
+            Επόμενη κενή
+          </button>
+        </div>
+      </div>
       <div aria-hidden="true">
       </div>
       <div class="guard__bar">
@@ -153,9 +171,6 @@
           <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" data-tip="Γεμίζει τις κενές θέσεις πολλών ημερών, μία μέρα μετά την άλλη">
             Συμπλήρωσε τον μήνα…
           </button>
-          <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
-            Αποθήκευση σε Excel
-          </button>
         </span>
         <span class="guard__rules">
         </span>
@@ -172,9 +187,6 @@
             </svg>
           </button>
         </span>
-        <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" data-tip="Π.χ. σκοπιά, πύλη, ΤΑΕ. Μπαίνει στο έντυπο σε δική της γραμμή.">
-          + Νέα υπηρεσία
-        </button>
       </div>
       <div class="gtable">
         <div class="gtable__head post" aria-hidden="true">
@@ -722,11 +734,6 @@
           </div>
         </section>
       </div>
-      <div class="gb-clear">
-        <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Βγάζει όλους από τις θέσεις αυτής της μέρας (ρωτά πρώτα)">
-          Άδειασε τη μέρα…
-        </button>
-      </div>
     </div>
     <div class="guard__right">
       <section class="ui-card side">
@@ -779,51 +786,63 @@
           Δες ονόματα
         </button>
       </section>
-      <section class="xlcard">
-        <h2 class="xlcard__hd">
-          Excel
-        </h2>
-        <p>
-          <span class="mono">
-            ΦΡΟΥΡΑ 09-11-2026.xlsx
-          </span>
-           · A4 οριζόντιο. Με 13 κενές μένουν κενό στο Excel.
-        </p>
-        <button type="button" class="ui-btn ui-btn--outline">
-          Δες το χαρτί
-        </button>
-        <button type="button" class="ui-btn ui-btn--ghost" data-tip="Βγαίνει το Excel και ανοίγει προεπισκόπηση εκτύπωσης. Δεν χρειάζεται Excel.">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M7 9V3h10v6"/>
-            <rect x="3" y="9" width="18" height="8" rx="1.5"/>
-            <path d="M7 14h10v7H7z"/>
-          </svg>
-          Εκτύπωση
-        </button>
-        <button type="button" class="ui-btn ui-btn--ghost" data-tip="Υπογραφές: Ο ΑΛΧΙΑΣ ΙΛΗΣ · Ο ΔΚΤΗΣ ΙΛΗΣ · ΤΟ 2ο ΓΡΑΦΕΙΟ · Ο ΔΚΤΗΣ ΕΠΧΙΑΣ. Βάλε, βγάλε ή άλλαξε σειρά, για αυτή τη φορά ή για πάντα, ή σύρε κεφαλίδα και υπογραφές αλλού πάνω στο χαρτί.">
-          Υπογραφές στο χαρτί…
-        </button>
-        <span class="tplnote">
-          Από το πρότυπο: 
-          <span>
-            <b>
-              Κατάσταση υπηρεσιών (ΦΡΟΥΡΑ ΣΒΕΝ)
-            </b>
-          </span>
-          <span>
-            , 
-            <b>
-              Έλεγχος υπηρεσιών (μηνιαίο πλέγμα)
-            </b>
-          </span>
-           · 
-          <button type="button" class="ui-btn ui-btn--link">
-            Το Excel της μονάδας
-          </button>
+      <span class="tplnote">
+        Από το πρότυπο: 
+        <span>
+          <b>
+            Κατάσταση υπηρεσιών (ΦΡΟΥΡΑ ΣΒΕΝ)
+          </b>
         </span>
-      </section>
+        <span>
+          , 
+          <b>
+            Έλεγχος υπηρεσιών (μηνιαίο πλέγμα)
+          </b>
+        </span>
+         · 
+        <button type="button" class="ui-btn ui-btn--link">
+          Το Excel της μονάδας
+        </button>
+      </span>
     </div>
   </div>
+  <section class="paper-dock" aria-label="Το χαρτί">
+    <div class="paper-dock__text">
+      <b class="paper-dock__title">
+        Το χαρτί: ΦΡΟΥΡΑ Δευ 09/11
+      </b>
+      <span class="paper-dock__state is-bad">
+        Με 13 κενές μένουν κενό στο Excel
+      </span>
+    </div>
+    <div class="paper-dock__acts">
+      <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        Δες το χαρτί
+      </button>
+      <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" data-tip="Βγαίνει το Excel και ανοίγει προεπισκόπηση εκτύπωσης. Δεν χρειάζεται Excel.">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M7 9V3h10v6"/>
+          <rect x="3" y="9" width="18" height="8" rx="1.5"/>
+          <path d="M7 14h10v7H7z"/>
+        </svg>
+        Εκτύπωση
+      </button>
+      <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/>
+          <path d="M8 3v5h7V3M8 21v-7h8v7"/>
+        </svg>
+        Αποθήκευση σε Excel
+      </button>
+      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Υπογραφές: Ο ΑΛΧΙΑΣ ΙΛΗΣ · Ο ΔΚΤΗΣ ΙΛΗΣ · ΤΟ 2ο ΓΡΑΦΕΙΟ · Ο ΔΚΤΗΣ ΕΠΧΙΑΣ. Βάλε, βγάλε ή άλλαξε σειρά, για αυτή τη φορά ή για πάντα, ή σύρε κεφαλίδα και υπογραφές αλλού πάνω στο χαρτί.">
+        Υπογραφές στο χαρτί…
+      </button>
+    </div>
+  </section>
 </div>
 <div class="ui-toasts" aria-live="polite">
 </div>
