@@ -7,8 +7,7 @@
 //   movedWhy  = γιατί δεν ανοίγει η «Αποθήκευση και χρήση» όσο ο χρήστης δεν έχει δει τα κελιά που άλλαξαν θέση
 import { useState } from 'react';
 import { html, Alert, Button, Segmented } from '../ui';
-import { refRC, rcRef, shiftSlots, sortRefs, type MapMoved } from '../../shared/cellMapEdit';
-import type { MapSlot, RowOp } from '../../shared/cellMap';
+import { refAfter, refRC, rcRef, sortRefs, type MapMoved, type Shift } from '../../shared/cellMapEdit';
 import type { MapScreen } from '../../shared/api';
 
 export interface MovedProps {
@@ -76,9 +75,9 @@ export function useMoved() {
   const [mv, setMv] = useState<{ moved: MapMoved; pvWas?: MapScreen['pv'] } | null>(null);
   const [ok, setOk] = useState(false); const [was, setWas] = useState(false); const [look, setLook] = useState<string[]>([]);
   const reset = (m: MapScreen) => { setMv(m.moved ? { moved: m.moved, pvWas: m.pvWas } : null); setOk(false); setWas(false); setLook([]); };
-  const shift = (op: RowOp) => {
+  const shift = (op: Shift) => {
     setLook([]);
-    setMv(x => x && { ...x, moved: { ...x.moved, moved: shiftSlots(x.moved.moved.map((ref): MapSlot => ({ ref, t: 'text', text: '' })), op).map(y => y.ref), rows: [], cols: [] } });
+    setMv(x => x && { ...x, moved: { ...x.moved, moved: x.moved.moved.map(ref => refAfter(op, ref)).filter((y): y is string => !!y), rows: [], cols: [] } });
   };
   // props: τι παίρνει το σώμα της οθόνης· onPick = πριν δείξει κελιά ή αλλάξει εικόνα (η οθόνη αδειάζει την επιλογή της)
   const props = (model: MapScreen, onPick: () => void, onSheet: () => void): MovedProps | undefined => (mv ? {

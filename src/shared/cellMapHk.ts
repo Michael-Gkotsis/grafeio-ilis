@@ -14,7 +14,7 @@ import { buildLexicon } from './lexicon';
 import { absKeysOf, hkColLabel, hkColsOf, hkRowList, kolKeysOf } from './ranks';
 import { hkaiClassify } from './rules';
 import { hkRowLabel } from './unit';
-import { rcRef, refRC } from './cellMapEdit';
+import { rcRef, refAfter, refRC, shiftSlots, type Shift } from './cellMapEdit';
 import type { CellMap, MapHead, MapSlot } from './cellMap';
 
 // το φύλλο όπως το ξέρει η οθόνη: κείμενα κελιών, κελιά με τύπο, κελιά μέσα σε ένωση (όχι το πρώτο της)
@@ -152,6 +152,12 @@ export function hkDraftOf(saved: CellMap | null, sh: HkSheet): HkDraft {
     heads, own: slots.filter(x => { const c = cross.get(x.ref); return !c || !sameRule(c, x); }).map(x => plainSlot(x, false)),
     off: [...cross.keys()].filter(ref => !have.has(ref)), skip: saved.skip || [], zero: counts.length > 0 && counts.every(x => x.t === 'count' && x.zero === true)
   };
+}
+// «Πρόσθεσε στο έντυπο…» (βήμα 4β): μετά από μια νέα γραμμή ή στήλη (ή την αναίρεσή της) οι επικεφαλίδες, τα κελιά «ένα ένα» και τα βγαλμένα κελιά ακολουθούν
+// τις γραμμές και τις στήλες τους· ό,τι ήταν σε γραμμή ή στήλη που έφυγε βγαίνει από το πρόχειρο
+export const shiftHeads = (heads: MapHead[], op: Shift): MapHead[] => heads.map(h => { const ref = refAfter(op, h.ref); return ref == null ? null : ref === h.ref ? h : { ...h, ref }; }).filter((h): h is MapHead => !!h);
+export function hkShift(d: HkDraft, op: Shift): HkDraft {
+  return { ...d, heads: shiftHeads(d.heads, op), own: shiftSlots(d.own, op), off: d.off.map(ref => refAfter(op, ref)).filter((x): x is string => !!x) };
 }
 // τα κίτρινα κελιά: όσα θα έμπαιναν αν ο χρήστης δεχόταν τις προτάσεις επικεφαλίδων (props) που δεν έχει απαντήσει ακόμα
 export function hkPropCells(d: HkDraft, props: MapHead[], sh: HkSheet): CrossCell[] {

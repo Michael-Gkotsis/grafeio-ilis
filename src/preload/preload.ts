@@ -76,6 +76,7 @@ const api: Api = {
   tplRestore: (form, req) => ipcRenderer.invoke('tpl:restore', form, req),
   mapModel: (form, o) => ipcRenderer.invoke('map:model', form, o),
   mapTry: (form, req) => ipcRenderer.invoke('map:try', form, req),
+  mapCopy: (form, o) => ipcRenderer.invoke('map:copy', form, o),
   mapSave: (form, req) => ipcRenderer.invoke('map:save', form, req),
   openPath: file => ipcRenderer.invoke('open:path', file),
   printFile: (file, sheet) => ipcRenderer.invoke('print:file', file, sheet),

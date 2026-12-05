@@ -208,6 +208,11 @@ export class Sheet {
   setFormula(ref: string, f: string): this {
     const x = this.cell(ref)!; x.attrs = setAttr(x.attrs, 't', null); x.inner = `<f>${esc(f)}</f>`; x.selfClose = false; return this;
   }
+  // Άλλος τύπος (χωρίς «=») σε κελί που έχει ήδη τύπο: ο κοινός τύπος γίνεται απλός και η τιμή που είχε υπολογίσει το Excel μένει ώσπου να ανοίξει ξανά το αρχείο
+  reFormula(ref: string, f: string): this {
+    const x = this.cell(ref, false); if (x && x.inner.includes('<f')) x.inner = x.inner.replace(/<f(\s[^>]*)?(?:\/>|>[\s\S]*?<\/f>)/, () => `<f>${esc(f)}</f>`);
+    return this;
+  }
   // Κείμενο με μορφή ανά κομμάτι (π.χ. υπογραμμισμένη διάρκεια ποινής): runs έτοιμα <r>…</r>. Κρατά το στυλ του κελιού.
   setRuns(ref: string, runs: string): this {
     const x = this.cell(ref)!;

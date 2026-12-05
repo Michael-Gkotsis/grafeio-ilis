@@ -35,7 +35,7 @@ import { modelOfFile, profileFor, restoreCopy, tryFill, xlsxBuffer, xlsxFile } f
 import type { TplReq } from '../shared/tplMap';
 import { unresolvedCodes } from '../shared/dutyGrid';
 import { listModelOf, listTry } from './tplLists';
-import { draftMap, hkModelOf, mapModelOf, mapSource, mapTry, type MapSource } from './cellMapModel';
+import { draftMap, hkModelOf, mapCopy, mapModelOf, mapSource, mapTry, type MapSource } from './cellMapModel';
 import { keepCopy } from './cellMapKeep';
 import { tplHash } from './cellFill';
 import { cellMapFor, cellMapsOf, type CellMap, type RowOp } from '../shared/cellMap';
@@ -1541,19 +1541,20 @@ else {
     // η φάση του χάρτη: τα έντυπα υπηρεσιών που βγαίνουν με αυτό το έντυπο (ΣΒΕΝ ή ΣΠΕΝ και τα δικά σου με την ίδια βάση)· πρώτα το ενεργό
     const mapPhases = (f: FormKind) => { const st = store.state.settings; const b = f === 'frouraSpen' ? 'spen' : 'sven'; return phaseList(st).filter(x => x.base === b).map(x => ({ id: x.id, name: phaseName(st, x.id) })); };
     const mapPhase = (f: FormKind, want?: string): Phase => { const l = mapPhases(f); const cur = store.state.settings.phase || 'sven'; const p = l.find(x => x.id === want) || l.find(x => x.id === cur) || l[0]; if (!p) throw new Error('Δεν υπάρχει έντυπο υπηρεσιών για αυτό το template'); return p.id; };
-    // η ΗΚΑΙ δεν έχει φάση ούτε αλλαγές γραμμών· κρατά τις επικεφαλίδες που απάντησε ο χρήστης (heads)
+    // η ΗΚΑΙ δεν έχει φάση· κρατά τις επικεφαλίδες που απάντησε ο χρήστης (heads) και τις νέες γραμμές και στήλες της («Πρόσθεσε στο έντυπο…», ops)
     const asMapReq = (f: FormKind, r: MapTryReq | MapSaveReq) => {
       const at = { sheet: String(r?.sheet || ''), slots: Array.isArray(r?.slots) ? r.slots : [], skip: Array.isArray(r?.skip) ? r.skip.filter(k => typeof k === 'string') : [] };
-      return f === 'hkai' ? { ...at, kind: 'hkai' as const, phase: store.state.settings.phase || 'sven', heads: Array.isArray(r?.heads) ? r.heads : [] } : { ...at, kind: 'services' as const, phase: mapPhase(f, r?.phase), ops: Array.isArray(r?.ops) ? r.ops : [] };
+      const ops = Array.isArray(r?.ops) ? r.ops : [];
+      return f === 'hkai' ? { ...at, kind: 'hkai' as const, phase: store.state.settings.phase || 'sven', heads: Array.isArray(r?.heads) ? r.heads : [], ops } : { ...at, kind: 'services' as const, phase: mapPhase(f, r?.phase), ops };
     };
     const sheetPic = (file: string, data: Buffer, sheet: string) => previewOf({ name: path.basename(file), data }, undefined, sheet);
     // «Το αρχείο άλλαξε»: η εικόνα του εντύπου όπως έβγαινε πριν από την αλλαγή (το αντίγραφο που κρατά η εφαρμογή)
     const picWas = async (file: string, m: { old?: Buffer; oldSheet?: string }) => (m.old && m.oldSheet ? { pvWas: await sheetPic(file, m.old, m.oldSheet) } : {});
     ipcMain.handle('map:model', async (_e, f: FormKind, o?: { file?: string; sheet?: string; phase?: string; ops?: RowOp[]; moveTo?: boolean }): Promise<MapScreen | Fail> => {
       try {
-        const x = mapFile(f, o?.file), st = store.state; const to = o?.moveTo === true;
-        if (f === 'hkai') { const m = await off('hkModel', [x, o?.sheet, TPL_DIR, to], () => hkModelOf(x, st, o?.sheet, TPL_DIR, to), st); return { ...m.model, phases: [], pv: await sheetPic(x, m.buf, m.model.sheet), ...(await picWas(x, m)) }; }
-        const ph = mapPhase(f, o?.phase); const ops = Array.isArray(o?.ops) ? o.ops : undefined;
+        const x = mapFile(f, o?.file), st = store.state; const to = o?.moveTo === true; const ops = Array.isArray(o?.ops) ? o.ops : undefined;
+        if (f === 'hkai') { const m = await off('hkModel', [x, o?.sheet, TPL_DIR, to, ops], () => hkModelOf(x, st, o?.sheet, TPL_DIR, to, ops), st); return { ...m.model, phases: [], pv: await sheetPic(x, m.buf, m.model.sheet), ...(await picWas(x, m)) }; }
+        const ph = mapPhase(f, o?.phase);
         const m = await off('mapModel', [x, ph, o?.sheet, ops, TPL_DIR, to], () => mapModelOf(x, st, ph, o?.sheet, ops, TPL_DIR, to), st);
         return { ...m.model, phases: mapPhases(f), pv: await sheetPic(x, m.buf, m.model.sheet), ...(await picWas(x, m)) };
       } catch (e) { return fail(e); }
@@ -1575,6 +1576,18 @@ else {
         if (map.done) { try { await keepCopy(TPL_DIR, hash, data); } catch { /* χωρίς αντίγραφο ο χάρτης γεμίζει όπως πάντα */ } drop = priorMaps(store.state.settings, r.kind, map.name, hash, ph).map(m => m.id); }
         const c = runCmd({ t: 'setCellMap', map, ...(drop.length ? { drop } : {}), text: '«' + map.name + '» · ' + map.slots.length + ' κελιά' + (map.done ? '' : ' (δεν είναι έτοιμο)') });
         return c.ok ? reply(c.text, false) : c;
+      } catch (e) { return fail(e); }
+    });
+    // «Αποθήκευση αντιγράφου ως…»: το έντυπο της μονάδας με τις αλλαγές γραμμών και στηλών του πρόχειρου, σε νέο αρχείο που διαλέγει ο χρήστης (ποτέ πάνω στο δικό της)
+    ipcMain.handle('map:copy', async (_e, f: FormKind, o?: { file?: string; sheet?: string; ops?: RowOp[] }) => {
+      try {
+        const file = mapFile(f, o?.file); const data = await mapCopy(file, String(o?.sheet || ''), o?.ops);
+        const name = path.basename(file).replace(/\.[^.]+$/, '');
+        const pick = await dialog.showSaveDialog(win!, { title: 'Αποθήκευση αντιγράφου με τις αλλαγές', defaultPath: path.join(path.dirname(file), name + ' (με αλλαγές).xlsx'), filters: [{ name: 'Excel', extensions: ['xlsx'] }] });
+        if (pick.canceled || !pick.filePath) return null;
+        if (path.resolve(pick.filePath) === path.resolve(file)) return fail('Διάλεξε άλλο όνομα: το αρχικό αρχείο δεν αλλάζει ποτέ');
+        await fs.promises.writeFile(pick.filePath, data); srcMeta.allow([pick.filePath]);
+        return { ok: true as const, file: pick.filePath };
       } catch (e) { return fail(e); }
     });
     ipcMain.handle('tpl:restore', async (_e, f: FormKind, req: TplReq) => {
