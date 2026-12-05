@@ -93,9 +93,9 @@ describe('«Καταστάσεις» hub', () => {
   it('has the title and each tab shows its widget', () => {
     expect(hub()).toContain('Καταστάσεις');
     expect(hub()).toContain('Ισχύουν τώρα (');
-    expect(hub({ stTab: 'med', recTab: 'changes' })).toContain('Μεταβολές ημέρας');
+    expect(hub({ stTab: 'med', recTab: 'changes' })).toContain('Αλλαγές της μέρας');
     expect(hub({ stTab: 'pun' })).toContain('Ποινές');
-    expect(hub({ stTab: 'leave' })).toContain('+ Άδεια');
+    expect(hub({ stTab: 'leave' })).toContain('Νέα άδεια');
     expect(hub({ stTab: 'req' })).toContain('Άλλη αίτηση');
   });
 });

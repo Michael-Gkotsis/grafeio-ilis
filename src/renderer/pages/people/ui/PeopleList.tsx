@@ -17,6 +17,7 @@ import {
   ActiveFilter,
   Button,
   Icon,
+  MoreMenu,
   PageHeader,
   Segmented,
   Select,
@@ -42,7 +43,6 @@ function header(m: PeopleModel) {
     <PageHeader title="Στρατιώτες" sub={peopleSub(total, unitMode, essoList.length)}>
       {hp.node}
       <Button
-        variant="outline"
         onClick={() => setAdding('one')}
         data-tip="Γράφεται και στο Δυναμολόγιο, αν έχει οριστεί στα Αρχεία Excel"
       >
@@ -50,28 +50,11 @@ function header(m: PeopleModel) {
       </Button>
       <Button
         variant="outline"
-        onClick={() => nav.go('templates', { tab: 'import' })}
-        data-tip="Από το Excel του Δυναμολογίου (Ρυθμίσεις › Φέρε Δυναμολόγιο από Excel)"
+        onClick={() => nav.declare({})}
+        data-tip="Ιατρικά, άδεια, έξοδος, ΔΝ, ποινή… (Ctrl+N)"
+        data-tip-side="left"
       >
-        {narrow ? 'Φέρε από Excel…' : 'Φέρε Δυναμολόγιο από Excel…'}
-      </Button>
-      <Button
-        variant="outline"
-        disabled={xl}
-        onClick={() => exportXl()}
-        data-tip="Ένα Excel με ένα φύλλο για κάθε φίλτρο: Δυναμολόγιο, Άδειες, Τιμωρημένοι, Πόστα, Εκτός δύναμης, Δικαίωμα ΔΝ"
-      >
-        {xl ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
-      </Button>
-      <Button
-        variant="outline"
-        disabled={xl}
-        onClick={() => printRoster()}
-        aria-label="Εκτύπωση"
-        data-tip={'Συνολικό Δυναμολόγιο (όλοι σε δύναμη) με την κεφαλίδα της ' + HK() + '· βγαίνει και Excel'}
-      >
-        {Icon.print}
-        {!narrow && 'Εκτύπωση'}
+        Δήλωσε κατάσταση
       </Button>
       <SigsMenu
         form="roster"
@@ -81,13 +64,42 @@ function header(m: PeopleModel) {
         headId={hp.headId}
         go={(pr: boolean, sigs?: Sig[], hid?: string) => (pr ? printRoster(sigs, hid) : exportXl(sigs, hid))}
       />
-      <Button
-        onClick={() => nav.declare({})}
-        data-tip="Ιατρικά, άδεια, έξοδος, ΔΝ, ποινή… (Ctrl+N)"
-        data-tip-side="left"
-      >
-        Δήλωσε κατάσταση
-      </Button>
+      <MoreMenu
+        sections={[
+          {
+            key: 'bring',
+            title: 'Φέρε άτομα',
+            rows: [
+              {
+                key: 'import',
+                label: 'Φέρε τους στρατιώτες από Excel…',
+                tip: 'Από το Excel του Δυναμολογίου (Ρυθμίσεις › Φέρε Δυναμολόγιο από Excel)',
+                onClick: () => nav.go('templates', { tab: 'import' }),
+              },
+            ],
+          },
+          {
+            key: 'paper',
+            title: 'Το χαρτί της λίστας',
+            rows: [
+              {
+                key: 'xl',
+                label: xl ? 'Δημιουργία…' : 'Αποθήκευση σε Excel',
+                disabled: xl,
+                tip: 'Ένα Excel με ένα φύλλο για κάθε φίλτρο: Δυναμολόγιο, Άδειες, Τιμωρημένοι, Πόστα, Εκτός δύναμης, Δικαίωμα ΔΝ',
+                onClick: () => exportXl(),
+              },
+              {
+                key: 'print',
+                label: 'Εκτύπωση',
+                disabled: xl,
+                tip: 'Συνολικό Δυναμολόγιο (όλοι σε δύναμη) με την κεφαλίδα της ' + HK() + '· βγαίνει και Excel',
+                onClick: () => printRoster(),
+              },
+            ],
+          },
+        ]}
+      />
     </PageHeader>
   );
 }

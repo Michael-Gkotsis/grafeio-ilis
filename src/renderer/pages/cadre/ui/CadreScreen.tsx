@@ -11,7 +11,7 @@ import { CADRE_FILTERS } from '../../../../shared/cadre';
 import { dayName } from '../../../../shared/dates';
 import { HK } from '../../../../shared/unit';
 import { CadreDialog, StatusDialog } from '../../../features/cadre-edit';
-import { ActiveFilter, Button, PageHeader, Select, Strip, Tabs, type ValueEvent } from '../../../shared/ui';
+import { ActiveFilter, Button, MoreMenu, PageHeader, Select, Strip, Tabs, type ValueEvent } from '../../../shared/ui';
 import { SigsMenu } from '../../../widgets/export';
 import { pickTab, shownTabs } from '../../../shared/lib/shown';
 import { useStore } from '../../../shared/model';
@@ -78,24 +78,7 @@ export function CadreScreen() {
     <div>
       <PageHeader title="Στελέχη" sub={sub}>
         {m.hp.node}
-        <Button
-          variant="outline"
-          disabled={xl || !all.length}
-          why={!all.length ? 'Δεν υπάρχουν στελέχη' : undefined}
-          onClick={() => exportXl()}
-          data-tip="Ένα Excel: στελέχη με την κατάσταση της μέρας, όλες οι καταστάσεις από τη μέρα αυτή και μετά, εκτός δύναμης"
-        >
-          {xl ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
-        </Button>
-        <Button
-          variant="outline"
-          disabled={xlLv || !all.length}
-          why={!all.length ? 'Δεν υπάρχουν στελέχη' : undefined}
-          onClick={exportLeave}
-          data-tip="Νέο Excel: πόσες μέρες άδειας και απαλλαγές μένουν σε κάθε στέλεχος"
-        >
-          {xlLv ? 'Δημιουργία…' : 'Άδειες σε Excel'}
-        </Button>
+        <Button onClick={() => setEdit({ hk: 'Λοχίες' })}>+ Νέο στέλεχος</Button>
         <SigsMenu
           form="cadre"
           date={date}
@@ -105,7 +88,32 @@ export function CadreScreen() {
           headId={m.hp.headId}
           go={(_: boolean, sigs?: Sig[], hid?: string) => exportXl(sigs, hid)}
         />
-        <Button onClick={() => setEdit({ hk: 'Λοχίες' })}>+ Νέο στέλεχος</Button>
+        <MoreMenu
+          sections={[
+            {
+              key: 'paper',
+              title: 'Τα χαρτιά των στελεχών',
+              rows: [
+                {
+                  key: 'xl',
+                  label: xl ? 'Δημιουργία…' : 'Αποθήκευση σε Excel',
+                  disabled: xl || !all.length,
+                  why: !all.length ? 'Δεν υπάρχουν στελέχη' : undefined,
+                  tip: 'Ένα Excel: στελέχη με την κατάσταση της μέρας, όλες οι καταστάσεις από τη μέρα αυτή και μετά, εκτός δύναμης',
+                  onClick: () => exportXl(),
+                },
+                {
+                  key: 'leave',
+                  label: xlLv ? 'Δημιουργία…' : 'Άδειες σε Excel',
+                  disabled: xlLv || !all.length,
+                  why: !all.length ? 'Δεν υπάρχουν στελέχη' : undefined,
+                  tip: 'Νέο Excel: πόσες μέρες άδειας και απαλλαγές μένουν σε κάθε στέλεχος',
+                  onClick: exportLeave,
+                },
+              ],
+            },
+          ]}
+        />
       </PageHeader>
       {tabs}
       <div className="toolbar">

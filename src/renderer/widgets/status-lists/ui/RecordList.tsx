@@ -32,7 +32,7 @@ function recordHead(m: RecordListModel) {
   return mode === 'med' ? (
     <>
       <PageHeader level={2} title="Ιατρικά" sub="Όταν λήξει ένα ιατρικό, αφαιρείται μόνο του την επόμενη μέρα.">
-        <Button onClick={() => nav.declare({ cat: 'med', from: today, to: addDays(today, 2) })}>+ Ιατρικό</Button>
+        <Button onClick={() => nav.declare({ cat: 'med', from: today, to: addDays(today, 2) })}>Νέο ιατρικό</Button>
       </PageHeader>
       <div style={{ marginBottom: '12px' }}>
         <Segmented
@@ -40,7 +40,7 @@ function recordHead(m: RecordListModel) {
           onChange={(v: string) => nav.set({ recTab: v })}
           items={[
             { value: 'med', label: 'Ισχύουν τώρα (' + nMed + ')', tip: 'Όσα ισχύουν τώρα' },
-            { value: 'changes', label: 'Μεταβολές ημέρας', tip: 'Όσα ξεκινούν ή λήγουν τη μέρα που διαλέγεις' },
+            { value: 'changes', label: 'Αλλαγές της μέρας', tip: 'Όσα ξεκινούν ή λήγουν τη μέρα που διαλέγεις' },
             { value: 'expired', label: 'Έχουν λήξει', tip: 'Όσα έληξαν τις τελευταίες 14 μέρες' },
             ...(hasNotes
               ? [
@@ -71,7 +71,7 @@ function recordHead(m: RecordListModel) {
         title="Ποινές"
         sub={'Ισχύουν αμέσως και γράφονται στην ' + HK() + ' της μέρας που επιβλήθηκαν.'}
       >
-        <Button onClick={() => nav.declare({ cat: 'pun', from: today, to: addDays(today, 4) })}>+ Ποινή</Button>
+        <Button onClick={() => nav.declare({ cat: 'pun', from: today, to: addDays(today, 4) })}>Νέα ποινή</Button>
       </PageHeader>
       <div style={{ marginBottom: '12px' }}>
         <Segmented

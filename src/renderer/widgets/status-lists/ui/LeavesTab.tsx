@@ -110,7 +110,7 @@ function leavesHead(m: LeavesModel) {
             Αιτήσεις
           </Button>
         )}
-        <Button onClick={() => nav.declare({ cat: 'abs' })}>+ Άδεια</Button>
+        <Button onClick={() => nav.declare({ cat: 'abs' })}>Νέα άδεια</Button>
       </PageHeader>
       <OverlapBox overlaps={overlaps} pm={pm} lists={state.settings.lists} onChange={setOvDlg} />
       <div style={{ marginBottom: '12px' }}>

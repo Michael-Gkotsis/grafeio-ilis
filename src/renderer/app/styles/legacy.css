@@ -1322,7 +1322,7 @@ button.lists__n{text-decoration:underline dotted;text-underline-offset:3px;color
 
 /* Στελέχη › Άδειες και απαλλαγές (17/11): στήλες λίστας, πλάκες υπολοίπων, καρτέλα απαλλαγών, κουτί Ρυθμίσεων */
 .cadre-tbl{min-width:960px}
-@media (max-width:1279px){.cadre-tbl{min-width:882px}.cadre-lv{display:none}.cadre-tbl :is(.ptable__head,.ptable__row){grid-template-columns:24px 40px 92px 44px minmax(110px,1.4fr) minmax(80px,1fr) 66px 100px minmax(56px,.6fr) minmax(110px,1.4fr) 160px!important}}
+@media (max-width:1279px){.cadre-tbl{min-width:942px}.cadre-lv{display:none}.cadre-tbl :is(.ptable__head,.ptable__row){grid-template-columns:84px 40px 92px 44px minmax(110px,1.4fr) minmax(80px,1fr) 66px 100px minmax(56px,.6fr) minmax(110px,1.4fr) 160px!important}}
 .lv{display:flex;flex-direction:column;gap:14px}
 .lv__top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .lv__year{display:flex;align-items:center;gap:8px}
