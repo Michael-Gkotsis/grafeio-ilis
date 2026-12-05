@@ -8,6 +8,7 @@
 //   list  = το i-οστό άτομο μιας λίστας ονομάτων (cellMapLists.ts): κατάσταση (st:NOS, st:APS…), εξοδούχοι / παραμένοντες της μέρας (out:OUT, out:STAY) ή θάλαμος
 //           (room:3)· part = τι γράφει από το άτομο (βαθμός, όνομα, και από το βήμα 5: α/α, Ο/Σ, πατρώνυμο, θάλαμος, τηλέφωνο, ΑΣΜ, Σ.Ι., από, έως, παρατηρήσεις).
 //           Τα κελιά με το ίδιο i είναι η γραμμή ενός ατόμου (μία στήλη για κάθε part).
+// kind = το έντυπο: 'services' (ένας χάρτης ανά φάση), 'hkai', και από το βήμα 5β 'outs' = το αρχείο Εξοδούχων της μονάδας (λίστες και κείμενα· χωρίς φάση).
 // hash = sha1 του αρχείου για το οποίο φτιάχτηκε ο χάρτης: άλλο αρχείο (ή το ίδιο αλλαγμένο) δεν γεμίζει με αυτόν.
 // done = ο χρήστης απάντησε για όλα· χάρτης που δεν είναι έτοιμος δεν γράφει τίποτα.
 // skip = θέσεις υπηρεσίας που ο χρήστης είπε «δεν μπαίνει σε αυτό το έντυπο»: η εξαγωγή δεν προειδοποιεί για αυτές.
@@ -33,6 +34,7 @@ export const LIST_PARTS = [...SEAT_PARTS, ...MORE_PARTS] as const;
 export type ListPart = SeatPart | MorePart;
 const isSeatPart = (v: unknown): v is SeatPart => (SEAT_PARTS as readonly unknown[]).includes(v);
 // στήλη με όνομα: αυτές μετρούν για το αν ένα άτομο έχει κελί
+export const isListPart = (v: unknown): v is ListPart => isSeatPart(v) || isMorePart(v);
 export const isNamePart = (p: ListPart): boolean => p === 'who' || p === 'name' || p === 'last' || p === 'first';
 // ref: κελί «E10»· sheet: μόνο όταν το κελί είναι σε άλλο φύλλο από του χάρτη· zero: γράφει 0 αντί για κενό
 export type MapSlot = { ref: string; sheet?: string } & (
@@ -49,7 +51,7 @@ export type RowOp = { t: 'del'; r: number; n: number } | { t: 'copy'; r: number;
   | { t: 'row'; r: number; n: number; put?: [string, string][] } | { t: 'col'; c: number; n: number; put?: [string, string][] };
 export const MAX_OPS = 60; export const MAX_OP_ROWS = 200; export const MAX_GROW = 8; export const MAX_PUT = 12; export const MAX_PUT_TEXT = 120;
 export type MapHead = { ref: string } & ({ t: 'who'; row: RowRule } | { t: 'col'; col: ColRule } | { t: 'skip' });
-export interface CellMap { id: string; kind: 'hkai' | 'services'; phase?: Phase; name: string; sheet: string; hash: string; done: boolean; slots: MapSlot[]; skip?: string[]; ops?: RowOp[]; heads?: MapHead[]; grow?: string[] }
+export interface CellMap { id: string; kind: 'hkai' | 'services' | 'outs'; phase?: Phase; name: string; sheet: string; hash: string; done: boolean; slots: MapSlot[]; skip?: string[]; ops?: RowOp[]; heads?: MapHead[]; grow?: string[] }
 
 const CELL_REF = /^[A-Z]{1,3}[1-9]\d{0,6}$/;
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -59,7 +61,7 @@ function asSlot(x: unknown): MapSlot | null {
   if (x.t === 'count') { const row = asRowRule(x.row), col = asColRule(x.col); return row && col ? { ...at, t: 'count', row, col, ...(x.zero === true ? { zero: true } : {}) } : null; }
   if (x.t === 'seat') return typeof x.k === 'string' && x.k && isSeatPart(x.part) ? { ...at, t: 'seat', k: x.k, part: x.part } : null;
   if (x.t === 'text') return typeof x.text === 'string' ? { ...at, t: 'text', text: x.text.trim() ? x.text : '' } : null;
-  if (x.t === 'list') return isListState(x.state) && Number.isInteger(x.i) && (x.i as number) >= 0 && (isSeatPart(x.part) || isMorePart(x.part)) ? { ...at, t: 'list', state: x.state, i: x.i as number, part: x.part } : null;
+  if (x.t === 'list') return isListState(x.state) && Number.isInteger(x.i) && (x.i as number) >= 0 && isListPart(x.part) ? { ...at, t: 'list', state: x.state, i: x.i as number, part: x.part } : null;
   return null;
 }
 // οι επικεφαλίδες όπως διαβάζονται: όποια δεν διαβάζεται φεύγει (δεν γράφουν τίποτα, άρα ο χάρτης μένει σε χρήση)
@@ -109,7 +111,7 @@ export const asGrowLists = (x: unknown): string[] => [...new Set((Array.isArray(
 export function cellMapsOf(st: Pick<Settings, 'cellMaps'>): CellMap[] {
   const out: CellMap[] = [];
   for (const m of Array.isArray(st.cellMaps) ? st.cellMaps as unknown[] : []) {
-    if (!isObj(m) || typeof m.id !== 'string' || (m.kind !== 'hkai' && m.kind !== 'services') || typeof m.sheet !== 'string' || typeof m.hash !== 'string' || !m.hash || !Array.isArray(m.slots)) continue;
+    if (!isObj(m) || typeof m.id !== 'string' || (m.kind !== 'hkai' && m.kind !== 'services' && m.kind !== 'outs') || typeof m.sheet !== 'string' || typeof m.hash !== 'string' || !m.hash || !Array.isArray(m.slots)) continue;
     const slots = m.slots.map(asSlot); if (slots.some(x => !x)) continue;
     const ops = asRowOps(m.ops); if (!ops) continue; const heads = asHeads(m.heads); const grow = asGrowLists(m.grow);
     out.push({ id: m.id, kind: m.kind, ...(typeof m.phase === 'string' ? { phase: m.phase } : {}), name: typeof m.name === 'string' ? m.name : '', sheet: m.sheet, hash: m.hash, done: m.done === true, slots: slots as MapSlot[], ...(Array.isArray(m.skip) && m.skip.length ? { skip: m.skip.filter((k): k is string => typeof k === 'string') } : {}), ...(ops.length ? { ops } : {}), ...(heads.length ? { heads } : {}), ...(grow.length ? { grow } : {}) });

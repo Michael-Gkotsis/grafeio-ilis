@@ -1,3 +1,4 @@
+// Τρία είδη χάρτη: έντυπο υπηρεσιών, ΗΚΑΙ, και (βήμα 5β) το αρχείο Εξοδούχων της μονάδας (kind 'outs': λίστες και κείμενα).
 // Γέμισμα εντύπου άλλης μονάδας με τον χάρτη του (shared/cellMap.ts): γράφονται ΜΟΝΟ τα κελιά του χάρτη, μέσα από το safeWrite
 // (κελί με τύπο ή μέσα σε ένωση δεν αλλάζει, η μορφή του κελιού μένει, το κείμενο γίνεται κεφαλαία). Τίποτα άλλο στο έντυπο δεν αγγίζεται.
 // Χάρτης με αλλαγές γραμμών (ops): πρώτα αλλάζουν οι γραμμές στο αντίγραφο (cellEdit.ts), μετά γράφονται τα κελιά. Αν μια αλλαγή δεν γίνεται, η εξαγωγή σταματά.
@@ -13,6 +14,7 @@ import { growLists } from './cellListGrow';
 import { cellMapFor, cellMapsOf, listsOver, mapValues, seatsWithoutCell, type CellMap } from '../shared/cellMap';
 import { mapCheck, mapServices, phasePosts } from '../shared/cellMapEdit';
 import { hkCover, hkUnshown } from '../shared/cellMapHk';
+import { listRows } from '../shared/cellMapLists';
 import type { AppState, Phase } from '../shared/domain';
 import type { ISODate } from '../shared/dates';
 
@@ -40,6 +42,8 @@ export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, m0: Cell
     for (const x of un.rows) warnings.push('Το πρότυπο δεν έχει κελί για τη γραμμή «' + x.label + '»: ' + ppl(x.n) + (x.n === 1 ? ' δεν μετρήθηκε' : ' δεν μετρήθηκαν'));
     for (const x of un.states) warnings.push('Το πρότυπο δεν έχει κελί για «' + x.label + '» στη γραμμή τους: ' + ppl(x.n) + (x.n === 1 ? ' δεν φαίνεται' : ' δεν φαίνονται') + ' σε αυτή την κατάσταση');
   }
+  // αρχείο Εξοδούχων χωρίς λίστα εξοδούχων στον χάρτη: η εξαγωγή λέει πόσοι δεν γράφτηκαν
+  if (m.kind === 'outs' && !m.slots.some(x => x.t === 'list' && x.state === 'out:OUT')) { const n = listRows(s, d, 'out:OUT').length; if (n) warnings.push('Ο χάρτης δεν έχει λίστα εξοδούχων: ' + (n === 1 ? '1 εξοδούχος δεν γράφτηκε' : n + ' εξοδούχοι δεν γράφτηκαν')); }
   warnings.push(...grown.warnings);
   for (const x of listsOver(s, d, m)) warnings.push('Η λίστα «' + x.label + '» έχει ' + x.people + ' άτομα και ' + x.cells + ' κελιά στο πρότυπο: ' + (x.people - x.cells) + ' δεν γράφτηκαν');
   return { data: await wb.save({ lowerOrd: true }), warnings, sheet: m.sheet, written: rep.written.length, refused };
