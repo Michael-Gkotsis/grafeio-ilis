@@ -13,7 +13,7 @@ import { xlLook } from '../shared/xlLook';
 import { forBuild, withBuilt } from '../shared/reports';
 import { modelOfFile, tryFill } from './tplAdapt';
 import { listModelOf, listTry } from './tplLists';
-import { mapModelOf, mapTry } from './cellMapModel';
+import { hkModelOf, mapModelOf, mapTry } from './cellMapModel';
 import { xlsxBuffer } from './tplAdapt';
 
 const nodeRequire: NodeRequire = require;
@@ -42,6 +42,7 @@ const FNS: Record<string, (...a: any[]) => Promise<unknown>> = {
   listTry: async (file, form, d, req) => { const m = await listModelOf(file, state, form, req?.sheet); return listTry(m.sheets, m.buf, state, d, form, m.model.sheet, req); },
   // «Χάρτης…» (Υπηρεσίες): το αρχείο και οι προτάσεις, και η δοκιμή του πρόχειρου με μια μέρα
   mapModel: (file, phase, sheet, ops) => mapModelOf(file, state, phase, sheet, ops),
+  hkModel: (file, sheet) => hkModelOf(file, state, sheet),
   mapTry: async (file, req) => mapTry(await xlsxBuffer(file), state, req),
   writeGroup: (jobs, today, opts) => writeGroup(jobs, state, today, opts),
   // ExcelJS (βαρύ): φορτώνεται μόνο αν χρειαστεί, όπως στο main

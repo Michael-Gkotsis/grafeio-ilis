@@ -10,6 +10,7 @@ import { safeWrite, type PlannedWrite } from './safeWrite';
 import { applyRowOps, RowOpError } from './cellEdit';
 import { cellMapFor, cellMapsOf, listsOver, mapValues, seatsWithoutCell, type CellMap } from '../shared/cellMap';
 import { mapCheck, mapServices, phasePosts } from '../shared/cellMapEdit';
+import { hkCover, hkUnshown } from '../shared/cellMapHk';
 import type { AppState, Phase } from '../shared/domain';
 import type { ISODate } from '../shared/dates';
 
@@ -31,14 +32,23 @@ export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, m: CellM
     const posts = phasePosts(s, m.phase || s.settings.phase);
     for (const k of seatsWithoutCell(s, d, m, posts.map(p => p.k))) warnings.push('Η θέση «' + (posts.find(p => p.k === k)?.label || k) + '» δεν έχει κελί στο πρότυπο: το άτομό της δεν γράφτηκε');
   }
+  if (m.kind === 'hkai') {
+    const un = hkUnshown(s, d, m); const ppl = (n: number) => (n === 1 ? '1 άτομο' : n + ' άτομα');
+    for (const x of un.rows) warnings.push('Το πρότυπο δεν έχει κελί για τη γραμμή «' + x.label + '»: ' + ppl(x.n) + (x.n === 1 ? ' δεν μετρήθηκε' : ' δεν μετρήθηκαν'));
+    for (const x of un.states) warnings.push('Το πρότυπο δεν έχει κελί για «' + x.label + '» στη γραμμή τους: ' + ppl(x.n) + (x.n === 1 ? ' δεν φαίνεται' : ' δεν φαίνονται') + ' σε αυτή την κατάσταση');
+  }
   for (const x of listsOver(s, d, m)) warnings.push('Η λίστα «' + x.label + '» έχει ' + x.people + ' άτομα και ' + x.cells + ' κελιά στο πρότυπο: ' + (x.people - x.cells) + ' δεν γράφτηκαν');
   return { data: await wb.save({ lowerOrd: true }), warnings, sheet: m.sheet, written: rep.written.length, refused };
 }
-// γιατί ένας χάρτης δεν είναι έτοιμος, για το μήνυμα της εξαγωγής: οι υπηρεσίες με θέσεις χωρίς κελί, αλλιώς δεν πατήθηκε «Αποθήκευση και χρήση»
+// γιατί ένας χάρτης δεν είναι έτοιμος, για το μήνυμα της εξαγωγής: οι υπηρεσίες με θέσεις χωρίς κελί (ΗΚΑΙ: γραμμές και καταστάσεις χωρίς κελί), αλλιώς δεν πατήθηκε «Αποθήκευση και χρήση»
 function notDone(s: AppState, m: CellMap): string {
   const left = m.kind === 'services' ? mapCheck(mapServices(s, m.phase || s.settings.phase), m.slots, m.skip || []).noCell : [];
   const n = left.reduce((a, v) => a + v.seats.length, 0);
-  if (!n) return m.kind === 'services' ? 'δεν έχεις πατήσει «Αποθήκευση και χρήση» στον χάρτη του' : 'μένουν κελιά χωρίς απάντηση';
+  if (m.kind === 'hkai') {
+    const c = hkCover(s.settings, m.slots, m.skip || []); const l = [...c.rows, ...c.cols];
+    if (l.length) return (l.length === 1 ? 'μένει 1 γραμμή ή κατάσταση χωρίς κελί' : 'μένουν ' + l.length + ' γραμμές ή καταστάσεις χωρίς κελί') + ' (' + l.slice(0, 4).map(v => v.label).join(', ') + (l.length > 4 ? '…' : '') + ')';
+  }
+  if (!n) return 'δεν έχεις πατήσει «Αποθήκευση και χρήση» στον χάρτη του';
   return (n === 1 ? 'μένει 1 θέση χωρίς κελί' : 'μένουν ' + n + ' θέσεις χωρίς κελί') + ' (' + left.slice(0, 4).map(v => v.label).join(', ') + (left.length > 4 ? '…' : '') + ')';
 }
 export async function fillByMap(tpl: Buffer, s: AppState, d: ISODate, kind: CellMap['kind'], phase?: Phase): Promise<MapFill> {
