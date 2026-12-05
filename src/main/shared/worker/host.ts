@@ -18,7 +18,7 @@ import { readBook, valuesHash, writeGroup } from '../../sources';
 import { zipHash } from '../../ziphash';
 import { modelOfFile, tryFill, xlsxBuffer } from '../../tplAdapt';
 import { listModelOf, listTry } from '../../tplLists';
-import { mapModelOf, mapTry } from '../../cellMapModel';
+import { hkModelOf, mapModelOf, mapTry } from '../../cellMapModel';
 import { buildTemplate, fillReport, placeSheets, previewReport, previewTemplate } from '../../reports';
 import type { AppState } from '../../../shared/domain';
 import { xlLook } from '../../../shared/xlLook';
@@ -65,6 +65,7 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
   },
   // «Χάρτης…» (services form of another unit): the file with the proposals, and the trial of the draft for a day
   mapModel: (file, phase, sheet, ops) => mapModelOf(file, state, phase, sheet, ops),
+  hkModel: (file, sheet) => hkModelOf(file, state, sheet),
   mapTry: async (file, req) => mapTry(await xlsxBuffer(file), state, req),
   writeGroup: (jobs, today, opts) => writeGroup(jobs, state, today, opts),
   // ExcelJS (heavy): loaded only when needed, as in the main process

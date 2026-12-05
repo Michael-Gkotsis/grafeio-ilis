@@ -24,6 +24,8 @@ import { hkaiCounts } from '../src/core/duty/hkaiCount';
 import { fullName } from '../src/core/model/person';
 import type { AppState } from '../src/core/model/state';
 import { rankTxt } from '../src/core/people/ranks';
+import { hkColLabel } from '../src/core/people/hkRows';
+import { hkRowLabel } from '../src/core/model/unit';
 import type { ColRule } from '../src/core/excel-in/hkRules';
 
 const D = '2026-10-27', D2 = '2026-11-16';
@@ -59,6 +61,18 @@ function hkWant(s: AppState, t: TruthCell): number {
   }
   return n;
 }
+// Τα άτομα της μέρας που το έντυπο δεν έχει κελί να τα μετρήσει (βήμα 3): η εξαγωγή τα λέει. Από το hkaiCounts και την αλήθεια της διάταξης, όχι από τον χάρτη.
+function hkLost(s: AppState, t: HkTpl): string[] {
+  const hk = hkaiCounts(s, D); const cells = t.truth.filter(x => x.col !== 'EMPTY'); const out: string[] = []; const st = new Map<string, number>();
+  const ppl = (n: number) => (n === 1 ? '1 άτομο' : n + ' άτομα');
+  for (const [r, x] of Object.entries(hk.rank)) {
+    const mine = cells.filter(c => c.rows.includes(r));
+    if (!mine.length) { if (x.n) out.push('Το πρότυπο δεν έχει κελί για τη γραμμή «' + hkRowLabel(r, s.settings) + '»: ' + ppl(x.n) + (x.n === 1 ? ' δεν μετρήθηκε' : ' δεν μετρήθηκαν')); continue; }
+    for (const [k, n] of Object.entries(x.c)) if (n && !mine.some(c => c.col.split('+').includes(k))) st.set(k, (st.get(k) || 0) + n);
+  }
+  for (const [k, n] of st) out.push('Το πρότυπο δεν έχει κελί για «' + hkColLabel(k, s.settings.lists) + '» στη γραμμή τους: ' + ppl(n) + (n === 1 ? ' δεν φαίνεται' : ' δεν φαίνονται') + ' σε αυτή την κατάσταση');
+  return out.sort();
+}
 function svWant(s: AppState, k: string, part: string): string {
   const pid = (s.guards[D2] || {})[k]; const p = s.people.find(y => y.id === pid); if (!p) return '';
   return (part === 'full' ? fullName(p) : part === 'last' ? p.last : part === 'first' ? p.first : rankTxt(p)).toUpperCase();
@@ -83,7 +97,7 @@ describe('Χάρτης προτύπου: ΗΚΑΙ άλλης μονάδας, 6 �
     it(gen.name + ' σπόρος ' + seed + ': με χάρτη κάθε πλήθος στο κελί του, κανένα άλλο κελί δεν αλλάζει', async () => {
       const t = await gen(seed); const s0 = hkState(seed); const s = withMaps(s0, [hkMap(t)]);
       const r = await fillHkai(t.buf, s, D, { front: t.front });
-      expect(r.warnings).toEqual([]);
+      expect([...r.warnings].sort()).toEqual(hkLost(s0, t));   // μόνο όσα άτομα το έντυπο δεν έχει κελί να μετρήσει (βήμα 3)· τίποτα άλλο
       const got = await cells(r.data); let need = 0;
       for (const x of t.truth) { const want = hkWant(s0, x); if (want) need++; expect(got.get(x.sheet + '|' + A1(x.r, x.c)) || '', t.name + ' ' + A1(x.r, x.c)).toBe(want ? String(want) : ''); }
       expect(need).toBeGreaterThan(3);

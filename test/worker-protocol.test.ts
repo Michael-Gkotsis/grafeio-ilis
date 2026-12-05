@@ -125,6 +125,7 @@ describe('the host table', () => {
     listModel: true,
     listTry: true,
     mapModel: true,
+    hkModel: true,
     mapTry: true,
     writeGroup: true,
     dutyCheck: true,

@@ -10,12 +10,13 @@
 // Why: the old paths guessed the cells on every export and a wrong guess damaged the unit's form. Every write goes
 //   through `safeWrite`: a cell with a formula, or inside a merged cell, stays as it is and the export says so.
 // Covering test: test/cell-map.test.ts (13 layouts the app has never seen), test/cell-map-screen.test.ts (the trial),
-//   test/cell-map-rows.test.ts (a map with row changes).
+//   test/cell-map-rows.test.ts (a map with row changes), test/cell-map-hk.test.ts (an ΗΚΑΙ map: the people no cell counts).
 import crypto from 'crypto';
 import type { AppState } from '../../../core/model/state';
 import type { Phase } from '../../../core/model/duty';
 import type { ISODate } from '../../../core/lib/dates';
 import { mapCheck, mapServices, phasePosts } from '../../../core/excel-in/cellMapEdit';
+import { hkCover, hkUnshown } from '../../../core/excel-in/cellMapHk';
 import {
   cellMapFor,
   cellMapsOf,
@@ -86,6 +87,36 @@ function listWarnings(s: AppState, d: ISODate, map: CellMap): string[] {
   );
 }
 
+const people = (n: number) => (n === 1 ? '1 άτομο' : n + ' άτομα');
+
+/**
+ * The people of the day an ΗΚΑΙ map does not count, as warnings: a row with no cell, a state with no cell in their row.
+ * @decision said always, also for a row or state the user answered «not on this form»: the sums of the form are wrong
+ *   on that day and the user must know it.
+ */
+function hkWarnings(s: AppState, d: ISODate, map: CellMap): string[] {
+  const lost = hkUnshown(s, d, map);
+  return [
+    ...lost.rows.map(
+      (x) =>
+        'Το πρότυπο δεν έχει κελί για τη γραμμή «' +
+        x.label +
+        '»: ' +
+        people(x.n) +
+        (x.n === 1 ? ' δεν μετρήθηκε' : ' δεν μετρήθηκαν'),
+    ),
+    ...lost.states.map(
+      (x) =>
+        'Το πρότυπο δεν έχει κελί για «' +
+        x.label +
+        '» στη γραμμή τους: ' +
+        people(x.n) +
+        (x.n === 1 ? ' δεν φαίνεται' : ' δεν φαίνονται') +
+        ' σε αυτή την κατάσταση',
+    ),
+  ];
+}
+
 /**
  * Fills `tpl` for day `d` with the map `map`: the export and the trial of the screen «Χάρτης…» write with this one code.
  * @param s the state the form shows (for services: already the state of the day, `stateOn`)
@@ -114,7 +145,7 @@ export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, map: Cel
   );
   const warnings = [
     ...refusedText,
-    ...(map.kind === 'services' ? seatWarnings(s, d, map) : []),
+    ...(map.kind === 'services' ? seatWarnings(s, d, map) : hkWarnings(s, d, map)),
     ...listWarnings(s, d, map),
   ];
   return {
@@ -126,15 +157,30 @@ export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, map: Cel
   };
 }
 
+const NOT_PRESSED = 'δεν έχεις πατήσει «Αποθήκευση και χρήση» στον χάρτη του';
+const firstFour = (labels: string[]) => ' (' + labels.slice(0, 4).join(', ') + (labels.length > 4 ? '…' : '') + ')';
+
+/** Why an ΗΚΑΙ map is not ready: the rows and states with no cell, else the user did not press «Αποθήκευση και χρήση». */
+function hkNotDone(s: AppState, map: CellMap): string {
+  const cover = hkCover(s.settings, map.slots, map.skip || []);
+  const left = [...cover.rows, ...cover.cols].map((x) => x.label);
+  if (!left.length) return NOT_PRESSED;
+  const count =
+    left.length === 1
+      ? 'μένει 1 γραμμή ή κατάσταση χωρίς κελί'
+      : 'μένουν ' + left.length + ' γραμμές ή καταστάσεις χωρίς κελί';
+  return count + firstFour(left);
+}
+
 /**
- * Why a map is not ready, for the message of the export: the services with seats that have no cell, else the user did
- * not press «Αποθήκευση και χρήση». An ΗΚΑΙ map has no screen yet, so it keeps the general words.
+ * Why a map is not ready, for the message of the export: the services with seats that have no cell (ΗΚΑΙ: the rows and
+ * states with no cell), else the user did not press «Αποθήκευση και χρήση».
  */
 function notDone(s: AppState, map: CellMap): string {
-  if (map.kind !== 'services') return 'μένουν κελιά χωρίς απάντηση';
+  if (map.kind !== 'services') return hkNotDone(s, map);
   const left = mapCheck(mapServices(s, map.phase || s.settings.phase), map.slots, map.skip || []).noCell;
   const seats = left.reduce((sum, svc) => sum + svc.seats.length, 0);
-  if (!seats) return 'δεν έχεις πατήσει «Αποθήκευση και χρήση» στον χάρτη του';
+  if (!seats) return NOT_PRESSED;
   const names = left.slice(0, 4).map((svc) => svc.label);
   return (
     (seats === 1 ? 'μένει 1 θέση χωρίς κελί' : 'μένουν ' + seats + ' θέσεις χωρίς κελί') +

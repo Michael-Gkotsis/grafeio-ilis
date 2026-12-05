@@ -15,7 +15,7 @@ import type { Phase, Post } from '../model/duty';
 import type { ISODate } from '../lib/dates';
 import { postsOf } from '../duty/posts';
 import { STATE_TARGETS, svcTargets } from './listSvc';
-import { listRank, type CellMap, type MapSlot, type RowOp, type SeatPart } from './cellMap';
+import { listRank, type CellMap, type MapHead, type MapSlot, type RowOp, type SeatPart } from './cellMap';
 
 /** What main sends to the screen (the picture of the sheet travels next to it: `MapScreen` in shared/ipc/cellMap.ts). */
 export interface MapModel {
@@ -38,6 +38,12 @@ export interface MapModel {
   saved: CellMap | null;
   /** The row changes the picture and the texts already have (the cells count after them). */
   ops?: RowOp[];
+  /** Without it: 'services'. For 'hkai' (step 3, cellMapHk.ts) `phase` has no effect and `props` is empty. */
+  kind?: CellMap['kind'];
+  /** ΗΚΑΙ only: the headings the app reads with certainty (proposals). */
+  heads?: MapHead[];
+  /** ΗΚΑΙ only: the cells inside a merge, not its first cell; the app never writes them. */
+  kids?: string[];
 }
 
 /** A trial of the draft for the day `date` (ISO). */
@@ -48,6 +54,10 @@ export interface MapTryReq {
   slots: MapSlot[];
   skip: string[];
   ops?: RowOp[];
+  /** ΗΚΑΙ only: the headings the user answered. */
+  heads?: MapHead[];
+  /** Main sets it from the form; without it: 'services'. */
+  kind?: CellMap['kind'];
   date: ISODate;
 }
 
@@ -59,6 +69,10 @@ export interface MapSaveReq {
   slots: MapSlot[];
   skip: string[];
   ops?: RowOp[];
+  /** ΗΚΑΙ only: the headings the user answered. */
+  heads?: MapHead[];
+  /** Main sets it from the form; without it: 'services'. */
+  kind?: CellMap['kind'];
   done: boolean;
 }
 
