@@ -5,9 +5,8 @@
 // Covering test: test/reports-flow.test.ts, test/sigs-all-forms.test.ts.
 import { sigFormOf } from '../../../../shared/sigs';
 import { useHeadPick } from '../../../entities/doc-head';
-import { useExport, useExportBusy } from '../../../shared/model';
-import { Button } from '../../../shared/ui';
 import type { HeadPickState } from '../../../entities/doc-head';
+import { ExcelButton } from './ExcelButton';
 import { PrintButton, type ExportButtonProps } from './PrintButton';
 import { SigsButton } from './SigsButton';
 
@@ -24,21 +23,12 @@ export function ExportButton({
   disabled,
   pick,
 }: ExportButtonProps & { pick?: HeadPickState }) {
-  const ex = useExport();
-  const busy = useExportBusy();
   const own = useHeadPick(sigFormOf(kind));
   const hp = pick || own;
   return (
     <>
       {hp.node}
-      <Button
-        variant={variant}
-        size={size}
-        disabled={!!busy || disabled}
-        onClick={() => ex(kind, date, label, false, undefined, hp.take())}
-      >
-        {busy === kind ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
-      </Button>
+      <ExcelButton kind={kind} date={date} label={label} variant={variant} size={size} disabled={disabled} take={hp.take} />
       <PrintButton kind={kind} date={date} label={label} size={size} disabled={disabled} take={hp.take} />
       <SigsButton
         kind={kind}

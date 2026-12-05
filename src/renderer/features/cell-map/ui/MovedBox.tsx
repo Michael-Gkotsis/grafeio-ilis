@@ -10,7 +10,7 @@
 //   4/12). Until the user presses «Αποθήκευση και χρήση», the form goes out as it was before the change.
 // Covering test: test/cell-map-moved-screen.test.ts.
 import type { CSSProperties } from 'react';
-import { Alert, Button, Segmented } from '../../../shared/ui';
+import { Button, NextStep, Segmented } from '../../../shared/ui';
 import type { Zoom } from '../model/draft';
 import { cellsText } from '../model/hkView';
 import { linesText, newCells, shownList, wasMarks, type MovedProps } from '../model/moved';
@@ -55,22 +55,23 @@ export function WasPic({ mv, zoom }: { mv: MovedProps; zoom: Zoom }) {
 /** The box when the sheet of the map is not in the file any more. */
 function GoneBox({ mv }: { mv: MovedProps }) {
   return (
-    <Alert tone="warn">
-      <div className="cmap__moved">
-        <b>Το αρχείο άλλαξε</b>
-        <span>
-          Το φύλλο «{mv.moved.gone}», που είχε ο χάρτης, δεν υπάρχει πια στο αρχείο. Αν το έντυπο είναι τώρα στο φύλλο «
-          {mv.sheet}», πάτα το κουμπί και η εφαρμογή θα ψάξει εδώ τα κελιά του χάρτη. Αλλιώς διάλεξε πρώτα το σωστό
-          φύλλο.
-        </span>
-        <span>Ώσπου να αποθηκεύσεις τον χάρτη, το έντυπο βγαίνει όπως ήταν πριν από την αλλαγή.</span>
-        <div className="cmap__acts">
-          <Button size="sm" onClick={mv.onSheet}>
-            Μετάφερε τον χάρτη σε αυτό το φύλλο
-          </Button>
+    <NextStep
+      tone="warn"
+      title="Το αρχείο άλλαξε"
+      actions={
+        <Button size="sm" onClick={mv.onSheet}>
+          Μετάφερε τον χάρτη σε αυτό το φύλλο
+        </Button>
+      }
+      details={
+        <div className="cmap__moved">
+          <span>Ώσπου να αποθηκεύσεις τον χάρτη, το έντυπο βγαίνει όπως ήταν πριν από την αλλαγή.</span>
         </div>
-      </div>
-    </Alert>
+      }
+    >
+      Το φύλλο «{mv.moved.gone}», που είχε ο χάρτης, δεν υπάρχει πια στο αρχείο. Αν το έντυπο είναι τώρα στο φύλλο «
+      {mv.sheet}», πάτα το κουμπί και η εφαρμογή θα ψάξει εδώ τα κελιά του χάρτη. Αλλιώς διάλεξε πρώτα το σωστό φύλλο.
+    </NextStep>
   );
 }
 
@@ -161,27 +162,29 @@ export function MovedBox({ mv }: { mv: MovedProps }) {
   const notCarried = m.lost.length > 0 || m.heads.length > 0 || m.opsLost > 0;
   const clean = !m.moved.length && !notCarried;
   return (
-    <Alert tone={notCarried ? 'warn' : 'info'}>
-      <div className="cmap__moved">
-        <b>Το αρχείο άλλαξε</b>
-        <span>
-          Η εφαρμογή έψαξε τα κελιά του χάρτη στο νέο αρχείο. Ώσπου να πατήσεις «Αποθήκευση και χρήση», το έντυπο
-          βγαίνει όπως ήταν πριν από την αλλαγή.
-        </span>
-        <ul className="cmap__moved-list">
-          {m.same > 0 && (
-            <li className="cmap__moved-item">
-              <span>
-                {cellsText(m.same)} στην ίδια θέση{clean ? '. Κανένα κελί δεν χάθηκε.' : '.'}
-              </span>
-            </li>
-          )}
-          {m.moved.length > 0 && <MovedLine mv={mv} />}
-          <LostLines mv={mv} />
-          <NewLine mv={mv} />
-        </ul>
-        {mv.pvWas && <span className="tm__help">Για να συγκρίνεις, πάτα «Όπως ήταν» πάνω από την εικόνα.</span>}
-      </div>
-    </Alert>
+    <NextStep
+      tone={notCarried ? 'warn' : 'info'}
+      title="Το αρχείο άλλαξε"
+      details={
+        <div className="cmap__moved">
+          <ul className="cmap__moved-list">
+            {m.same > 0 && (
+              <li className="cmap__moved-item">
+                <span>
+                  {cellsText(m.same)} στην ίδια θέση{clean ? '. Κανένα κελί δεν χάθηκε.' : '.'}
+                </span>
+              </li>
+            )}
+            {m.moved.length > 0 && <MovedLine mv={mv} />}
+            <LostLines mv={mv} />
+            <NewLine mv={mv} />
+          </ul>
+          {mv.pvWas && <span className="tm__help">Για να συγκρίνεις, πάτα «Όπως ήταν» πάνω από την εικόνα.</span>}
+        </div>
+      }
+    >
+      Η εφαρμογή έψαξε τα κελιά του χάρτη στο νέο αρχείο. Ώσπου να πατήσεις «Αποθήκευση και χρήση», το έντυπο βγαίνει όπως
+      ήταν πριν από την αλλαγή.
+    </NextStep>
   );
 }

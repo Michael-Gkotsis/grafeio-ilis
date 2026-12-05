@@ -268,6 +268,13 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
 - «Χωρίς άλλη επιλογή» as a list (main #561, Michael 4/12; display only): the parser `renderer/entities/fill-warn/model/fillWarn.ts` (`splitFill`, `warnParts`, `fillToast`),
   `WarnList` and `FillText` in the same slice; the toasts of the Θέσεις read the command text through `StoreValue.lastText`; the seat line `pages/guard/ui/PostRow.tsx`;
   the result of «Συμπλήρωση μήνα…»; the Ιστορικό and Σήμερα; the «Λίστα» panel `pages/people/ui/CalWarnList.tsx` with `model/useCalWarnJump.ts`.
+- UX v2 shared parts (Michael 4/12, plan `designs/ux-rewrite-2026-12-04/sxedio.md` sections 8 and 14; step 1): the same three parts on every daily
+  screen. The day strip is `DateBar` (`shared/ui/DateBar.tsx`; the state of a day in words from `note`, or from `count` with `emptyNote`; a
+  holiday says «αργία»). The next-step banner is `NextStep` (`shared/ui/NextStep.tsx`; tone warn/bad/info/ok, one sentence, the main button in
+  `actions`, a list in `details`). The dock «Το χαρτί» is `PaperDock` (`shared/ui/PaperDock.tsx`, sticky at the bottom) and `ExportDock`
+  (`widgets/export/ui/ExportDock.tsx`: «Δες το χαρτί», «Εκτύπωση», «Αποθήκευση σε Excel», «Υπογραφές»). Screens adopt them in steps 2–3; the
+  «Χάρτης…» screens already use `NextStep` («Το αρχείο άλλαξε», the proposals, «Ο χάρτης είναι πλήρης») and `DateBar` (`cell-map/ui/TrialDay.tsx`).
+  Test: `test/ux-shared-parts.test.ts`.
 - «Αυτόματοι εξοδούχοι» (main #569 + #571, Michael 4/12; unit mode only, off by default, `settings.autoOut`, `state.outStay`, kv «outStay»): the
   exit holders are CALCULATED from the duties of the day (`autoOutsOn` in `core/outs/autoOut.ts`), never saved; `withAutoOuts` gives a
   read-only copy of the state with virtual exits (`Status.auto`) ONLY to what reads: Εξοδούχοι (`pages/outs/model/useOuts.ts`,

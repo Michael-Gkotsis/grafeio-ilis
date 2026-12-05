@@ -14,13 +14,13 @@
 // Covering test: test/cell-map-hk-screen.test.ts, test/cell-map-back.test.ts (render and the dialog flow in jsdom).
 import type { CSSProperties, ReactNode } from 'react';
 import type { Settings } from '../../../../core/model/settings';
-import { addDays, dmy, type ISODate } from '../../../../core/lib/dates';
+import { dmy, type ISODate } from '../../../../core/lib/dates';
 import type { MapHead, MapSlot } from '../../../../core/excel-in/cellMap';
 import { slotAt, sortRefs } from '../../../../core/excel-in/cellMapEdit';
 import { isLabel } from '../../../../core/excel-in/cellMapHk';
 import type { HkDraft } from '../../../../core/excel-in/cellMapHkDraft';
 import type { MapScreen, MapTried } from '../../../../shared/ipc/cellMap';
-import { Alert, Badge, Button, DateField, Segmented, Tabs, type ValueEvent } from '../../../shared/ui';
+import { Alert, Badge, Button, Segmented, Tabs } from '../../../shared/ui';
 import type { HkBack } from '../model/back';
 import type { Mark, MapTab, Zoom } from '../model/draft';
 import { hkMarks, hkView, type HkView } from '../model/hkView';
@@ -30,6 +30,7 @@ import { HkCellPanel } from './HkCellPanel';
 import { HkHeadPanel } from './HkHeadPanel';
 import { HkSummary } from './HkSummary';
 import { WasPic, WasSwitch } from './MovedBox';
+import { TrialDay } from './TrialDay';
 import { SheetPic, TINT } from './SheetPic';
 
 /** Props of `HkMapBody`. */
@@ -268,29 +269,9 @@ function CheckStep({ p, view }: { p: HkBodyProps; view: HkView }) {
   return (
     <div className="cmap__cols">
       <div className="cmap__left">
-        <div className="cmap__bar">
-          <label className="field__label" htmlFor="hm-date">
-            Δοκιμή με τη μέρα
-          </label>
-          <DateField
-            id="hm-date"
-            className="ui-input"
-            value={p.date}
-            onChange={(e: ValueEvent) => e.target.value && p.onDate(e.target.value)}
-          />
-          <Button size="sm" variant="outline" onClick={() => p.onDate(addDays(p.date, -1))}>
-            ‹ Προηγούμενη
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => p.onDate(addDays(p.date, 1))}>
-            Επόμενη ›
-          </Button>
+        <TrialDay date={p.date} onDate={p.onDate} busy={p.busy}>
           <Segmented small label="Μέγεθος εικόνας" value={p.zoom} onChange={p.onZoom} items={ZOOMS} />
-          {p.busy && (
-            <span className="realpv__busy" role="status">
-              Γεμίζει…
-            </span>
-          )}
-        </div>
+        </TrialDay>
         {p.trialErr ? (
           <Alert tone="bad">
             <span>{p.trialErr}</span>

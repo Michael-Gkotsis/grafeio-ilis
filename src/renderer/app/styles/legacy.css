@@ -87,19 +87,6 @@ abbr[data-tip]{text-decoration:underline dotted;cursor:help}
 .vlist{overflow:auto;position:relative}
 .vlist__inner{position:relative}
 .vlist__head{position:sticky;top:0;z-index:3}
-.datebar{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
-.datebar > *{flex:none}
-.daybtn{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;min-width:96px;padding:4px 12px 5px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);box-shadow:var(--shadow-sm);cursor:pointer;text-align:left;line-height:1.25}
-.daybtn:hover{border-color:var(--foreground)}
-.daybtn__d{font-size:13px;color:var(--muted-fg)}
-.daybtn__n{font-family:var(--f-mono);font-size:16px;font-weight:700;white-space:nowrap}
-.daybtn__n b{color:var(--bad)}
-.daybtn[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--primary-fg)}
-.daybtn[aria-pressed="true"] .daybtn__d{color:inherit;opacity:.8}
-.daybtn[aria-pressed="true"] .daybtn__n b{color:inherit}
-.daybtn.is-hol{border-style:dashed;border-color:var(--warn)}
-.daybtn.is-hol .daybtn__d::after{content:" ★";color:var(--warn)}
-.datebar__pick{width:150px;height:auto;min-height:38px;align-self:stretch}
 
 /* ExcelSheet (στην εφαρμογή: ExcelSheet.module.css) */
 .xl{border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;background:var(--card);min-width:0;container-type:inline-size}
@@ -345,7 +332,6 @@ span.post__name{display:flex;align-items:baseline;gap:4px}span.post__name > .lin
 @media (max-width:1240px){.guard{grid-template-columns:minmax(0,1fr)}.guard__right{position:static;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}}
 /* v4: κανόνες λοχία, υπηρεσίες όπως το Excel, εξοδούχοι, ιατρικά/ποινές */
 .nw{white-space:nowrap}
-.datebar{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:2px}
 .guard__rules{display:inline-flex;gap:6px;align-items:center;margin-right:auto}
 .rule{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
 .rule small{display:block;color:var(--muted-fg);font-size:13px;margin-top:2px}

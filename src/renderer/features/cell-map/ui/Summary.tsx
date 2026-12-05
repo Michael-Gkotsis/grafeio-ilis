@@ -9,7 +9,7 @@
 // Why: ported from main (#585, `Summary`). `MissList` is shared with the check tab.
 // Covering test: test/cell-map-screen.test.ts, test/cell-map-lists-screen.test.ts, test/cell-map-outs.test.ts (render).
 import { liveGrow, type MapCheck, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
-import { Alert, Button } from '../../../shared/ui';
+import { Button, NextStep } from '../../../shared/ui';
 import type { Draft } from '../model/draft';
 import type { MovedProps } from '../model/moved';
 import type { RowsProps } from '../model/rows';
@@ -131,17 +131,17 @@ function SkipList({ svcs, d, setSkip }: Pick<SummaryProps, 'svcs' | 'd' | 'setSk
 function PropsNote({ n, outs, acceptAll }: { n: number; outs?: boolean; acceptAll: () => void }) {
   if (!n) return null;
   return (
-    <Alert tone="warn">
-      <span>
-        <b>
-          {n} {n === 1 ? 'πρόταση' : 'προτάσεις'}
-        </b>{' '}
-        της εφαρμογής (κίτρινα κελιά). Δες αν κάθε κελί λέει {outs ? 'τη σωστή λίστα και στήλη' : 'τη σωστή θέση'}.
-      </span>
-      <Button size="sm" onClick={acceptAll}>
-        Δέξου {n === 1 ? 'την' : 'τις ' + n}
-      </Button>
-    </Alert>
+    <NextStep
+      tone="warn"
+      title={n + ' ' + (n === 1 ? 'πρόταση' : 'προτάσεις') + ' της εφαρμογής (κίτρινα κελιά)'}
+      actions={
+        <Button size="sm" onClick={acceptAll}>
+          Δέξου {n === 1 ? 'την' : 'τις ' + n}
+        </Button>
+      }
+    >
+      Δες αν κάθε κελί λέει {outs ? 'τη σωστή λίστα και στήλη' : 'τη σωστή θέση'}.
+    </NextStep>
   );
 }
 
@@ -167,9 +167,9 @@ export function Summary(p: SummaryProps) {
       <MissList noCell={check.noCell} names pickSvc={pickSvc} setSkip={setSkip} />
       {d.skip.length > 0 && <SkipList svcs={svcs} d={d} setSkip={setSkip} />}
       {!outs && !check.noCell.length && d.slots.length > 0 && (
-        <Alert tone="ok">
-          <span>Κάθε θέση της εφαρμογής έχει κελί ή απάντηση. Δες την καρτέλα «Έλεγχος».</span>
-        </Alert>
+        <NextStep tone="ok" title="Κάθε θέση της εφαρμογής έχει κελί ή απάντηση">
+          Δες την καρτέλα «Έλεγχος».
+        </NextStep>
       )}
       {setGrow && <ListsNote slots={d.slots} grow={liveGrow(d.grow, d.slots)} setGrow={setGrow} />}
       {rows && <RowsNote rows={rows} />}

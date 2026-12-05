@@ -12,38 +12,43 @@
       <div class="strip datebar" role="group" aria-label="Ημερομηνία">
         <button type="button" class="daybtn" aria-pressed="true">
           <span class="daybtn__d">
-            Δευ σήμερα
-          </span>
-          <span class="daybtn__n">
-            09/11
+            Δευ 09/11
+            <small>
+               σήμερα
+            </small>
           </span>
         </button>
         <button type="button" class="daybtn" aria-pressed="false">
           <span class="daybtn__d">
-            Τρί αύριο
-          </span>
-          <span class="daybtn__n">
-            10/11
+            Τρί 10/11
+            <small>
+               αύριο
+            </small>
           </span>
         </button>
-        <button type="button" class="daybtn is-hol" aria-pressed="false" data-tip="Αργία: ΣΚ">
+        <button type="button" class="daybtn" aria-pressed="false" data-tip="Αργία: ΣΚ">
           <span class="daybtn__d">
-            Σάβ
+            Σάβ 14/11
           </span>
           <span class="daybtn__n">
-            14/11
+            αργία
           </span>
         </button>
-        <button type="button" class="daybtn is-hol" aria-pressed="false" data-tip="Αργία: ΣΚ">
+        <button type="button" class="daybtn" aria-pressed="false" data-tip="Αργία: ΣΚ">
           <span class="daybtn__d">
-            Κυρ
+            Κυρ 15/11
           </span>
           <span class="daybtn__n">
-            15/11
+            αργία
           </span>
         </button>
-        <input aria-label="Άλλη ημερομηνία" class="ui-input datebar__pick" inputMode="numeric" placeholder="ηη/μμ/εεεε" autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value="09/11/2026"/>
-        <input type="date" class="datefld__cal" tabindex="-1" aria-hidden="true" value="2026-11-09"/>
+        <span class="datebar__other">
+          <span class="datebar__lbl">
+            Άλλη μέρα
+          </span>
+          <input aria-label="Άλλη ημερομηνία" class="ui-input datebar__pick" inputMode="numeric" placeholder="ηη/μμ/εεεε" autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value="09/11/2026"/>
+          <input type="date" class="datefld__cal" tabindex="-1" aria-hidden="true" value="2026-11-09"/>
+        </span>
       </div>
       <label class="strict-sw" data-tip="Όταν έχει βραδινή εκπαίδευση, η μέρα δεν μετρά στη στέρηση εξόδου (όπως και οι μέρες με υπηρεσία): η λήξη μετακινείται μία μέρα. Δεν αλλάζει τους εξοδούχους." data-tip-side="bottom">
         <input type="checkbox" class="ui-check"/>
