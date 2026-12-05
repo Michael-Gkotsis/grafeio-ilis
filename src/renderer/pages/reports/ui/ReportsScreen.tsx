@@ -1,85 +1,57 @@
-// Έντυπα: the screen. The list of the saved forms (two tabs), the row «Της μέρας», and the dialogs of a form
-// («Υπογραφές…», «Θέσεις στο χαρτί…», «Ιστορικό», the question before a form comes out). When the route asks for a
-// form (`repForm`), the form page shows in place of the list.
+// Έντυπα: the screen. The list in three tabs («Τα χαρτιά της μέρας», «Τα έντυπά μου», «Τα Excel που έφερα») and the
+// dialogs of a form («Υπογραφές στο χαρτί…», «Θέσεις στο χαρτί…», «Ιστορικό», «Βγάλε…», the header of the next output,
+// the question before a delete). When the route asks for a form (`repForm`), the form page shows in place of the list.
 // Purpose: `ReportsScreen`.
-// Does NOT: hold state or run anything (model/useReportsList.ts) or draw the tabs (ui/ReportsTable.tsx).
-// Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts; htm became TSX with the same markup.
-// Covering test: test/screens-main.test.ts, test/rep-page.test.ts, test/status-fix.test.ts.
+// Does NOT: hold state or run anything (model/useReportsList.ts) or draw the tabs (ui/ListDay.tsx, ListMine.tsx,
+//   ListExcel.tsx).
+// Owner layer: renderer/pages/reports. Why: the list of the Έντυπα redesign (plan `designs/entypa-ux-2026-12-05`,
+//   section 5): one main button on the head, the row of the day as a tab, the rare actions in «Περισσότερα ▾».
+// Covering test: test/screens-main.test.ts, test/reports-list.test.ts, test/rep-page.test.ts, test/status-fix.test.ts.
 import { TODAY } from '../../../../shared/docHead';
 import type { Layout } from '../../../../shared/layout';
 import { newForm, noForm } from '../../../../shared/repPage';
 import { repDate, rowsOf, sigsNone, type Report } from '../../../../shared/reports';
 import { sigsSaved, type Sig } from '../../../../shared/sigs';
-import { HK } from '../../../../shared/unit';
+import { UNIT } from '../../../../shared/unit';
 import { DayFormsDialog } from '../../../features/day-forms';
 import { LayoutDialog, type LayExtra } from '../../../features/layout-edit';
 import { SigsDialog } from '../../../features/sigs-edit';
-import { Button, Icon, PageHeader, Tabs } from '../../../shared/ui';
+import { Button, PageHeader, Tabs } from '../../../shared/ui';
+import type { ListTab } from '../model/listView';
 import { useReportsList, type ReportsList } from '../model/useReportsList';
 import { HistDialog } from './HistDialog';
+import { DayTab } from './ListDay';
+import { delDialog, headDialog } from './ListDialogs';
+import { ExcelTab } from './ListExcel';
+import { MineTab } from './ListMine';
 import { ReportPage } from './ReportPage';
-import { readyTab, tplsTab } from './ReportsTable';
 import { layHead } from './RepHeadRow';
 import { RunDialog } from './RunDialog';
 
-// the title of the screen with «Φέρε ένα Excel που έχω…» and «+ Νέο έντυπο»
-function header({ openForm }: ReportsList) {
+// the title of the screen and its one main button: «+ Νέο έντυπο», or «Φέρε ένα Excel που έχω…» on the tab of the files
+function header({ openForm, tab }: ReportsList) {
   return (
     <PageHeader
       title="Έντυπα"
-      sub="Δικά σου έντυπα Excel που γεμίζουν με στοιχεία της εφαρμογής. Το στήνεις μία φορά και μετά βγαίνει με ένα κλικ."
+      sub={'Τα χαρτιά της ' + UNIT().gen + '. Τα στήνεις μία φορά και μετά βγαίνουν με ένα πάτημα.'}
     >
       <div className="page-head__acts">
-        <Button
-          variant="outline"
-          onClick={() => openForm(newForm({ start: 'upload' }))}
-          data-tip="Ένα Excel που ήδη έχεις (.xlsx) γίνεται πρότυπο: κρατά τη μορφή του"
-        >
-          Φέρε ένα Excel που έχω…
-        </Button>
-        <Button onClick={() => openForm(newForm())}>+ Νέο έντυπο</Button>
+        {tab === 'tpls' ? (
+          <Button
+            onClick={() => openForm(newForm({ start: 'upload' }))}
+            data-tip="Ένα Excel που ήδη έχεις (.xlsx) γίνεται πρότυπο: κρατά τη μορφή του"
+          >
+            Φέρε ένα Excel που έχω…
+          </Button>
+        ) : (
+          <Button onClick={() => openForm(newForm())}>+ Νέο έντυπο</Button>
+        )}
       </div>
     </PageHeader>
   );
 }
 
-// «Της μέρας»: the forms of the day come out from their own screens
-function dayRow({ nav, today, tomorrow, setDayForms }: ReportsList) {
-  return (
-    // biome-ignore lint/a11y/useSemanticElements: frozen DOM, the same markup and keys as before the move
-    <div className="dayrow" role="group" aria-label="Έντυπα της μέρας">
-      <span className="dayrow__lbl">Της μέρας (βγαίνουν από την οθόνη τους):</span>
-      <Button size="sm" variant="outline" onClick={() => nav.go('guard', { guardDate: tomorrow })}>
-        ΦΡΟΥΡΑ αύριο
-      </Button>
-      <Button size="sm" variant="outline" onClick={() => nav.go('hkai', { hkaiDate: today })}>
-        {HK()}
-        {' σήμερα'}
-      </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={() => nav.go('hd', { hdDate: undefined })}
-        data-tip="Η Ημερήσια Διαταγή της επόμενης μέρας, με Word και εκτύπωση"
-      >
-        Ημερήσια Διαταγή αύριο
-      </Button>
-      <Button size="sm" variant="outline" onClick={() => nav.go('outs', { outDate: today })}>
-        Εξοδούχοι
-      </Button>
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={() => setDayForms(true)}
-        data-tip={`Αυριανή ΦΡΟΥΡΑ, σημερινή ${HK()} και Εξοδούχοι: ένας έλεγχος για όλα`}
-      >
-        {Icon.print}Έντυπα ημέρας
-      </Button>
-    </div>
-  );
-}
-
-// «Υπογραφές…» of a form
+// «Υπογραφές στο χαρτί…» of a form
 function sigsDialog(m: ReportsList, sigFor: Report) {
   const { hids, tpls, state, setSigFor, sigsGo, setLayFor, sigsReset } = m;
   return (
@@ -154,7 +126,7 @@ function runDialogs({ hist, setHist, loadLast, ask, setAsk }: ReportsList) {
   );
 }
 
-/** The «Έντυπα» screen: the list, or the form page when the route asks for one. */
+/** The «Έντυπα» screen: the list in three tabs, or the form page when the route asks for one. */
 export function ReportsScreen() {
   const m = useReportsList();
   const { form, openForm, fromWizard, dayForms, setDayForms, tab, nav, reports, tpls, sigFor, layFor } = m;
@@ -173,20 +145,23 @@ export function ReportsScreen() {
   return (
     <div>
       {header(m)}
-      {dayRow(m)}
-      {dayForms && <DayFormsDialog onClose={() => setDayForms(false)} />}
-      <Tabs
+      <Tabs<ListTab>
         value={tab}
-        onChange={(v) => nav.set({ repTab: v === 'ready' ? undefined : v })}
+        onChange={(v) => nav.set({ repTab: v === 'day' ? undefined : v })}
         items={[
+          { value: 'day', label: 'Τα χαρτιά της μέρας' },
           { value: 'ready', label: 'Τα έντυπά μου (' + reports.length + ')' },
           { value: 'tpls', label: 'Τα Excel που έφερα (' + tpls.length + ')' },
         ]}
       />
-      {tab === 'ready' && readyTab(m)}
-      {tab === 'tpls' && tplsTab(m)}
+      {tab === 'day' && <DayTab m={m} />}
+      {tab === 'ready' && <MineTab m={m} />}
+      {tab === 'tpls' && <ExcelTab m={m} />}
+      {dayForms && <DayFormsDialog onClose={() => setDayForms(false)} />}
       {sigFor && sigsDialog(m, sigFor)}
       {layFor && layoutDialog(m, layFor)}
+      {headDialog(m)}
+      {delDialog(m)}
       {runDialogs(m)}
     </div>
   );

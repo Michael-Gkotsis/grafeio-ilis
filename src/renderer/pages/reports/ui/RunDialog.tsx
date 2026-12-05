@@ -1,10 +1,13 @@
-// Έντυπα: «Βγάλε…», the dialog before a form comes out: which day (when the form asks) and which random people (with
-// ✕, «Ποτέ» and «Ξανά τυχαία»).
+// Έντυπα: «Βγάλε…», the dialog before a form comes out. Numbered questions: for which day, with which header (when the
+// form has more than one), and who is in (how many, the list with ✕, «Ποτέ» and «Ξανά τυχαία»).
 // Purpose: `RunDialog`.
 // Does NOT: make the file (model/useRunReport.tsx) or draw the people (model/usePick.ts).
-// Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts; htm became TSX with the same markup.
+// Owner layer: renderer/pages/reports. Why: one question on a line with its number, and the buttons with the words of
+//   the glossary (Έντυπα redesign, plan section 5, picture 21).
 // Covering test: test/screens-dialogs-forms.test.ts, test/reports-flow.test.ts.
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { dm } from '../../../../shared/dates';
+import { headPickOf, headPickShown } from '../../../../shared/docHead';
 import { outPlan, pickText, repDate, type Report } from '../../../../shared/reports';
 import { hasVals, noPeople } from '../../../../shared/values';
 import { HeadPick } from '../../../entities/doc-head';
@@ -29,17 +32,11 @@ export interface RunDialogProps {
   onDone: () => void;
 }
 
-/** The dialog «Βγάλε…»: the day, the header of this time, how many, the list of who is in, and what will happen. */
-export function RunDialog({ r, print, hid: hid0, init, onClose, onDone }: RunDialogProps) {
-  const { state, today, tomorrow, run } = useStore();
-  const runReport = useRunReport();
+// «Ποτέ»: he leaves now, and the form keeps it for the next times (one saved change, with its words in the Ιστορικό)
+function useNever(r: Report): [never: number[], onNever: (id: number) => Promise<void>] {
+  const { state, run } = useStore();
   const toast = useToast();
-  const [d, setD] = useState(init?.d || repDate(r, today));
-  const [n, setN] = useState(r.pick.n || 10);
-  const [hid, setHid] = useState<string | undefined>(hid0);
   const [never, setNever] = useState<number[]>(r.pick.never || []);
-  const rr = useMemo(() => ({ ...r, pick: { ...r.pick, n, never } }), [r, n, never]);
-  // «Ποτέ»: he leaves now, and the form keeps it for the next times
   const onNever = async (id: number) => {
     const nv = [...never, id];
     setNever(nv);
@@ -71,15 +68,92 @@ export function RunDialog({ r, print, hid: hid0, init, onClose, onDone }: RunDia
           '». Το αλλάζεις από «Άλλαξε» › Ποιοι μπαίνουν.',
       });
   };
+  return [never, onNever];
+}
+
+/** The dialog «Βγάλε: <form>»: the questions with their numbers (day, header, who is in), and what will happen. */
+export function RunDialog({ r, print, hid: hid0, init, onClose, onDone }: RunDialogProps) {
+  const { state, today, tomorrow } = useStore();
+  const runReport = useRunReport();
+  const [d, setD] = useState(init?.d || repDate(r, today));
+  // «Άλλη μέρα…» was pressed: the date field shows, also while it still holds today or tomorrow
+  const [other, setOther] = useState(false);
+  const [n, setN] = useState(r.pick.n || 10);
+  const [hid, setHid] = useState<string | undefined>(hid0);
+  const [never, onNever] = useNever(r);
+  const rr = useMemo(() => ({ ...r, pick: { ...r.pick, n, never } }), [r, n, never]);
   const p = usePick(rr, d, init?.ids);
   const out = async (pr: boolean) => {
     const ids = p.rows.map((x) => x.id);
     if (await runReport(state, rr, ids, d, pr, false, false, hid)) onDone();
   };
+  const nobody = !p.rows.length && !hasVals(r);
+  const day = other || (d !== today && d !== tomorrow) ? 'x' : d === today ? 't' : 'm';
+  const questions: [title: string, body: ReactNode][] = [
+    [
+      'Για ποια μέρα;',
+      <div key="day" className="rep-inline">
+        <Segmented
+          label="Για ποια μέρα"
+          value={day}
+          onChange={(v) => {
+            setOther(v === 'x');
+            if (v !== 'x') setD(v === 't' ? today : tomorrow);
+          }}
+          items={[
+            { value: 't', label: 'Σήμερα ' + dm(today) },
+            { value: 'm', label: 'Αύριο ' + dm(tomorrow) },
+            { value: 'x', label: 'Άλλη μέρα…' },
+          ]}
+        />
+        {day === 'x' && (
+          <DateField
+            className="ui-input rep-date"
+            aria-label="Ημερομηνία"
+            value={d}
+            onChange={(e) => e.target.value && setD(e.target.value)}
+          />
+        )}
+      </div>,
+    ],
+    ...(headPickShown(headPickOf(state.settings, 'reports', r.hdId))
+      ? [
+          [
+            'Με ποια επικεφαλίδα;',
+            <HeadPick key="head" form="reports" own={r.hdId} value={hid} onChange={setHid} hint={true} id="run-head" />,
+          ] as [string, ReactNode],
+        ]
+      : []),
+    ...(noPeople(r)
+      ? []
+      : [
+          [
+            'Ποιοι μπαίνουν;',
+            <div key="who" className="runq__who">
+              {r.pick.mode !== 'all' && (
+                <div className="runq__n-row">
+                  <label className="field__label" htmlFor="run-n">
+                    Πόσοι
+                  </label>
+                  <input
+                    id="run-n"
+                    type="number"
+                    min="1"
+                    className="ui-input runq__count"
+                    value={n}
+                    onChange={(e) => setN(Math.max(1, +e.target.value || 1))}
+                  />
+                </div>
+              )}
+              <PickList p={p} kind={r.kind} onNever={onNever} />
+            </div>,
+          ] as [string, ReactNode],
+        ]),
+  ];
   return (
     <Dialog
       size="lg"
-      title={r.name}
+      title={'Βγάλε: ' + r.name}
       description={pickText(rr, state)}
       onClose={onClose}
       footer={
@@ -89,64 +163,33 @@ export function RunDialog({ r, print, hid: hid0, init, onClose, onDone }: RunDia
           </Button>
           <Button
             variant={print ? 'default' : 'outline'}
-            disabled={!p.rows.length && !hasVals(r)}
+            disabled={nobody}
             why="Δεν μπαίνει κανείς με αυτές τις επιλογές"
             onClick={() => out(true)}
           >
-            {Icon.print}Τύπωσε
+            {Icon.print}Εκτύπωση
           </Button>
           {!print && (
-            <Button
-              disabled={!p.rows.length && !hasVals(r)}
-              why="Δεν μπαίνει κανείς με αυτές τις επιλογές"
-              onClick={() => out(false)}
-            >
-              Βγάλε το Excel
+            <Button disabled={nobody} why="Δεν μπαίνει κανείς με αυτές τις επιλογές" onClick={() => out(false)}>
+              Αποθήκευση σε Excel
             </Button>
           )}
         </>
       }
     >
-      <div className="field-row">
-        <div className="field">
-          <span className="field__label">Για ποια μέρα</span>
-          <div className="rep-inline">
-            <Segmented
-              small={true}
-              value={d === today ? 't' : d === tomorrow ? 'm' : 'x'}
-              onChange={(v) => setD(v === 't' ? today : v === 'm' ? tomorrow : d)}
-              items={[
-                { value: 't', label: 'Σήμερα' },
-                { value: 'm', label: 'Αύριο' },
-                { value: 'x', label: 'Άλλη' },
-              ]}
-            />
-            <DateField
-              className="ui-input rep-date"
-              aria-label="Ημερομηνία"
-              value={d}
-              onChange={(e) => e.target.value && setD(e.target.value)}
-            />
-          </div>
-        </div>
-        <HeadPick form="reports" own={r.hdId} value={hid} onChange={setHid} hint={true} id="run-head" />
-        {r.pick.mode !== 'all' && (
-          <div className="field" style={{ flex: 'none', width: '120px' }}>
-            <label className="field__label" htmlFor="run-n">
-              Πόσοι
-            </label>
-            <input
-              id="run-n"
-              type="number"
-              min="1"
-              className="ui-input"
-              value={n}
-              onChange={(e) => setN(Math.max(1, +e.target.value || 1))}
-            />
-          </div>
-        )}
-      </div>
-      {!noPeople(r) && <PickList p={p} kind={r.kind} onNever={onNever} />}
+      <ol className="runq">
+        {questions.map(([title, body], i) => (
+          <li key={title} className="runq__q">
+            <span className="runq__n" aria-hidden="true">
+              {i + 1}
+            </span>
+            <div className="runq__body">
+              <span className="runq__title">{title}</span>
+              {body}
+            </div>
+          </li>
+        ))}
+      </ol>
       <p className="note">
         {p.random || p.manual ? 'Βγαίνουν ακριβώς αυτοί που βλέπεις. ' : ''}
         {outPlan(state, { ...rr, out: print ? 'print' : rr.out }, p.rows, d).text}

@@ -206,7 +206,8 @@ function screenActions({ nav, tomorrow }: PaletteContext): PaletteAction[] {
       'ΕΚΤΥΠΩΣΗ ΕΚΤΥΠΩΣΕ ΤΥΠΩΣΕ ΧΑΡΤΙ ΕΚΤΥΠΩΤΗΣ PDF PRINT ΣΕΛΙΔΕΣ',
       'reports',
     ),
-    to('Τα έντυπά μου', 'ΤΑ ΕΝΤΥΠΑ ΜΟΥ ΔΙΚΑ ΜΟΥ ΑΠΟΘΗΚΕΥΜΕΝΑ', 'reports', { repTab: undefined }),
+    // 'ready' = the tab «Τα έντυπά μου»; with no value the screen opens on its first tab, «Τα χαρτιά της μέρας»
+    to('Τα έντυπά μου', 'ΤΑ ΕΝΤΥΠΑ ΜΟΥ ΔΙΚΑ ΜΟΥ ΑΠΟΘΗΚΕΥΜΕΝΑ', 'reports', { repTab: 'ready' }),
   ];
 }
 

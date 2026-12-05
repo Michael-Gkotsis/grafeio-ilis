@@ -1,5 +1,5 @@
 // Έντυπα: the state and the actions of the list (the saved forms, the templates, «Βγάλε», the dialogs that are open).
-// Purpose: `useReportsList`, `ReportsList`, `AskRun`.
+// Purpose: `useReportsList`, `ReportsList`, `AskRun`, `DelAsk`.
 // Does NOT: draw anything (ui/ReportsScreen.tsx and its parts) or make a file (model/useRunReport.tsx).
 // Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts with the same logic; the hooks are called
 //   in the same order.
@@ -7,12 +7,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AppState } from '../../../../shared/domain';
 import { dropSigMoves, type Layout } from '../../../../shared/layout';
-import { editForm, formOpen, type FormOpen } from '../../../../shared/repPage';
+import { FORM_PARAM, editForm, formOpen, type FormOpen } from '../../../../shared/repPage';
 import { repDate, rowsOf, type RepTpl, type Report } from '../../../../shared/reports';
 import { sigsSaved, type Sig } from '../../../../shared/sigs';
 import type { LayExtra } from '../../../features/layout-edit';
 import { useNav, useStore, type Nav, type RouteParams, type StoreValue } from '../../../shared/model';
 import { useToast, type Toast } from '../../../shared/ui';
+import { tabOf, type ListTab } from './listView';
 import { needsAsk, repsOf, tplsOf, uid } from './text';
 import { useRunReport, type RunReport } from './useRunReport';
 
@@ -25,6 +26,9 @@ export interface AskRun {
   hid?: string;
   init?: { ids: Ids; d: string };
 }
+
+/** The question before a delete: a saved form, or a file of the tab «Τα Excel που έφερα». */
+export type DelAsk = { r: Report } | { t: RepTpl };
 
 type SaveFn = (settings: { reports?: Report[]; reportTpls?: RepTpl[] }, text: string) => Promise<AppState | null>;
 
@@ -150,7 +154,7 @@ export function useReportsList() {
   const nav = useNav();
   const toast = useToast();
   const runReport = useRunReport();
-  const tab: string = nav.params.repTab || 'ready';
+  const tab: ListTab = tabOf(nav.params.repTab);
   const reports = repsOf(state);
   const tpls = tplsOf(state);
   const [last, setLast] = useState<Record<string, string>>({});
@@ -161,7 +165,11 @@ export function useReportsList() {
   const [dayForms, setDayForms] = useState(false);
   // the form page (new form / change a form) is a route of the screen: param `repForm` (core/reports/formPage.ts)
   const form: FormOpen | null = formOpen(nav.params, reports);
-  const openForm = (p: RouteParams) => nav.set(p);
+  // a form that opens goes back to «Τα έντυπά μου» when it closes: the new or changed form is in that tab
+  const openForm = (p: RouteParams) => nav.set(p[FORM_PARAM] ? { ...p, repTab: 'ready' } : p);
+  // «Επικεφαλίδα την επόμενη φορά» of a row, and the question before a delete
+  const [headFor, setHeadFor] = useState<Report | null>(null);
+  const [delAsk, setDelAsk] = useState<DelAsk | null>(null);
   const save: SaveFn = (settings, text) => run({ t: 'setSettings', settings, text }, false);
   const base: ListBase = { store, toast, reports, tpls, save, openForm };
   const runs = useListRuns({ ...base, nav, runReport, loadLast });
@@ -180,6 +188,10 @@ export function useReportsList() {
     setDayForms,
     form,
     openForm,
+    headFor,
+    setHeadFor,
+    delAsk,
+    setDelAsk,
     usedBy,
     ...runs,
     ...listSaves(base),
