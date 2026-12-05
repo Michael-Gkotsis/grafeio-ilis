@@ -34,7 +34,8 @@ async function segments(S, prefix = 'filter') {
   const plan = await S.page.locator(sel).evaluateAll((els, max) => {
     const seen = new Map();
     return els.map((e, k) => {
-      const nth = (seen.set(e.parentElement, (seen.get(e.parentElement) || 0) + 1), seen.get(e.parentElement));
+      const nth = (seen.get(e.parentElement) || 0) + 1;
+      seen.set(e.parentElement, nth);
       const home = [...e.parentElement.children].find(c => c.getAttribute('aria-pressed') === 'true');
       return { k, ok: e.getAttribute('aria-pressed') !== 'true' && nth <= max, label: e.textContent.trim().slice(0, 24), home: els.indexOf(home) };
     }).filter(x => x.ok);
