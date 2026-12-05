@@ -288,24 +288,36 @@ export interface MonthGridProps {
 export function MonthGrid({ days, rows, headLabel, tailLabel, tailLabels, label, menu, dock, onPick }: MonthGridProps) {
   const { sel, at, boxRef, menuRef, down, over, close } = useMonthPick(onPick);
   return (
-    <div className={onPick ? 'mg mg--pick' : 'mg'} ref={boxRef}>
-      <div className="mg__scroll">
-        <table className="mg-table" aria-label={label}>
-          <Head days={days} headLabel={headLabel} tailLabel={tailLabel} tailLabels={tailLabels} />
-          {/* biome-ignore lint/a11y/useKeyWithMouseEvents: a mouse pick over the day cells; the grid has no keyboard pick (the card of a member has the statuses as a list) */}
-          <tbody onMouseDown={down} onMouseOver={over}>
-            {rows.map((r) => (
-              <Row
-                key={r.id}
-                row={r}
-                days={days}
-                wide={days.length + 1 + (tailLabel != null ? 1 : 0) + (tailLabels?.length || 0)}
-                lo={sel && sel.row === r.id ? sel.from : -1}
-                hi={sel && sel.row === r.id ? sel.to : -1}
-              />
-            ))}
-          </tbody>
-        </table>
+    <>
+      <div className={onPick ? 'mg mg--pick' : 'mg'} ref={boxRef}>
+        <div className="mg__scroll">
+          <table className="mg-table" aria-label={label}>
+            <Head days={days} headLabel={headLabel} tailLabel={tailLabel} tailLabels={tailLabels} />
+            {/* biome-ignore lint/a11y/useKeyWithMouseEvents: a mouse pick over the day cells; the grid has no keyboard pick (the card of a member has the statuses as a list) */}
+            <tbody onMouseDown={down} onMouseOver={over}>
+              {rows.map((r) => (
+                <Row
+                  key={r.id}
+                  row={r}
+                  days={days}
+                  wide={days.length + 1 + (tailLabel != null ? 1 : 0) + (tailLabels?.length || 0)}
+                  lo={sel && sel.row === r.id ? sel.from : -1}
+                  hi={sel && sel.row === r.id ? sel.to : -1}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {sel && at && !dock && (
+          <div
+            className="mg-menu"
+            ref={menuRef}
+            style={{ left: at.x, top: at.y, transform: at.up ? 'translateY(-100%)' : undefined }}
+            role="menu"
+          >
+            {menu({ row: sel.row, from: sel.from, to: sel.to }, close)}
+          </div>
+        )}
       </div>
       {sel && at && dock && (
         <div className="mg-dock" ref={menuRef}>
@@ -317,16 +329,6 @@ export function MonthGrid({ days, rows, headLabel, tailLabel, tailLabels, label,
           </button>
         </div>
       )}
-      {sel && at && !dock && (
-        <div
-          className="mg-menu"
-          ref={menuRef}
-          style={{ left: at.x, top: at.y, transform: at.up ? 'translateY(-100%)' : undefined }}
-          role="menu"
-        >
-          {menu({ row: sel.row, from: sel.from, to: sel.to }, close)}
-        </div>
-      )}
-    </div>
+    </>
   );
 }

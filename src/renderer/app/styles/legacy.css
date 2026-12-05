@@ -1350,7 +1350,7 @@ button.lists__n{text-decoration:underline dotted;text-underline-offset:3px;color
 .ui-sheet--wide{width:min(580px,100%)}
 
 /* Στελέχη › Πρόγραμμα αδειών (17/11): πλέγμα μήνα (monthGrid.ts), μενού επιλογής, υπόμνημα */
-.plan{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.plan{display:flex;flex-direction:column;gap:12px;margin-top:12px;overflow:clip}   /* clip, not hidden: a hidden box is a scroll container and the sticky bar «Τι κάνεις με αυτές τις μέρες» (.mg-dock) would not stick */
 .plan__bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .plan__bar > .strip{display:flex;gap:6px;min-width:0}   /* the chips of Στελέχη and «Ημερολόγιο μήνα» stood glued together */
 .plan__month{display:flex;align-items:center;gap:8px}.plan__month b{font-size:16px;min-width:150px;text-align:center}
