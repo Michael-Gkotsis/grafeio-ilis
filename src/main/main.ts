@@ -35,7 +35,7 @@ import { modelOfFile, profileFor, restoreCopy, tryFill, xlsxBuffer, xlsxFile } f
 import type { TplReq } from '../shared/tplMap';
 import { unresolvedCodes } from '../shared/dutyGrid';
 import { listModelOf, listTry } from './tplLists';
-import { draftMap, hkModelOf, mapCopy, mapModelOf, mapSource, mapTry, type MapSource } from './cellMapModel';
+import { draftMap, hkModelOf, mapCopy, mapModelOf, mapSource, mapTry, sideModelOf, type MapSource } from './cellMapModel';
 import { keepCopy } from './cellMapKeep';
 import { tplHash } from './cellFill';
 import { cellMapFor, cellMapsOf, type CellMap, type RowOp } from '../shared/cellMap';
@@ -1544,15 +1544,18 @@ else {
     // η ΗΚΑΙ δεν έχει φάση· κρατά τις επικεφαλίδες που απάντησε ο χρήστης (heads) και τις νέες γραμμές και στήλες της («Πρόσθεσε στο έντυπο…», ops)
     const asMapReq = (f: FormKind, r: MapTryReq | MapSaveReq) => {
       const at = { sheet: String(r?.sheet || ''), slots: Array.isArray(r?.slots) ? r.slots : [], skip: Array.isArray(r?.skip) ? r.skip.filter(k => typeof k === 'string') : [] };
-      const ops = Array.isArray(r?.ops) ? r.ops : [];
-      return f === 'hkai' ? { ...at, kind: 'hkai' as const, phase: store.state.settings.phase || 'sven', heads: Array.isArray(r?.heads) ? r.heads : [], ops } : { ...at, kind: 'services' as const, phase: mapPhase(f, r?.phase), ops };
+      const ops = Array.isArray(r?.ops) ? r.ops : []; const grow = Array.isArray(r?.grow) ? r.grow : [];   // grow: λίστες ονομάτων που παίρνουν νέες γραμμές (βήμα 5)
+      return f === 'hkai' ? { ...at, kind: 'hkai' as const, phase: store.state.settings.phase || 'sven', heads: Array.isArray(r?.heads) ? r.heads : [], ops, grow } : { ...at, kind: 'services' as const, phase: mapPhase(f, r?.phase), ops, grow };
     };
     const sheetPic = (file: string, data: Buffer, sheet: string) => previewOf({ name: path.basename(file), data }, undefined, sheet);
     // «Το αρχείο άλλαξε»: η εικόνα του εντύπου όπως έβγαινε πριν από την αλλαγή (το αντίγραφο που κρατά η εφαρμογή)
     const picWas = async (file: string, m: { old?: Buffer; oldSheet?: string }) => (m.old && m.oldSheet ? { pvWas: await sheetPic(file, m.old, m.oldSheet) } : {});
-    ipcMain.handle('map:model', async (_e, f: FormKind, o?: { file?: string; sheet?: string; phase?: string; ops?: RowOp[]; moveTo?: boolean }): Promise<MapScreen | Fail> => {
+    ipcMain.handle('map:model', async (_e, f: FormKind, o?: { file?: string; sheet?: string; phase?: string; ops?: RowOp[]; moveTo?: boolean; side?: boolean }): Promise<MapScreen | Fail> => {
       try {
         const x = mapFile(f, o?.file), st = store.state; const to = o?.moveTo === true; const ops = Array.isArray(o?.ops) ? o.ops : undefined;
+        // side: ένα άλλο φύλλο του ίδιου αρχείου, όπως είναι (βήμα 5)
+        if (o?.side === true) { const kind = f === 'hkai' ? 'hkai' as const : 'services' as const; const ph = kind === 'hkai' ? st.settings.phase || 'sven' : mapPhase(f, o.phase); const sheet = String(o.sheet || '');
+          const m = await off('sideModel', [x, ph, sheet, kind], () => sideModelOf(x, st, ph, sheet, kind), st); return { ...m.model, phases: [], pv: await sheetPic(x, m.buf, m.model.sheet) }; }
         if (f === 'hkai') { const m = await off('hkModel', [x, o?.sheet, TPL_DIR, to, ops], () => hkModelOf(x, st, o?.sheet, TPL_DIR, to, ops), st); return { ...m.model, phases: [], pv: await sheetPic(x, m.buf, m.model.sheet), ...(await picWas(x, m)) }; }
         const ph = mapPhase(f, o?.phase);
         const m = await off('mapModel', [x, ph, o?.sheet, ops, TPL_DIR, to], () => mapModelOf(x, st, ph, o?.sheet, ops, TPL_DIR, to), st);
@@ -1563,7 +1566,7 @@ else {
       try {
         const x = mapFile(f, req?.file), st = store.state; const r: MapTryReq = { ...asMapReq(f, req), date: typeof req?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.date) ? req.date : today() };
         const out = await off('mapTry', [x, r], async () => mapTry(await xlsxBuffer(x), st, r), st);
-        return { ok: true, written: out.written, refused: out.refused, warnings: out.warnings, pv: await sheetPic(x, out.data, r.sheet) };
+        return { ok: true, written: out.written, refused: out.refused, warnings: out.warnings, pv: await sheetPic(x, out.data, typeof req?.view === 'string' && req.view ? req.view : r.sheet) };
       } catch (e) { return fail(e); }
     });
     ipcMain.handle('map:save', async (_e, f: FormKind, req: MapSaveReq) => {

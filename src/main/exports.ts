@@ -1,8 +1,8 @@
 // Συμπλήρωση των εντύπων της Ίλης από την κατάσταση της εφαρμογής (06, 11).
 // Κάθε συνάρτηση παίρνει το κενό template και επιστρέφει το συμπληρωμένο αρχείο.
-import { addDays, dm, dmy, hkDate, parseD, weekday, DOW_FULL, DOW_GEN, MON_SHORT, type ISODate } from '../shared/dates';
-import { dayTimes, retFor, retNote, retTxt } from '../shared/returns';
-import { dutyAt, isWk, leaveStart, leaveText, outLbl, outNoteOf, withNote } from '../shared/weekend';
+import { addDays, dm, dmy, hkDate, parseD, weekday, DOW_GEN, MON_SHORT, type ISODate } from '../shared/dates';
+import { dayTimes, retNote, retTxt } from '../shared/returns';
+import { outNoteOf, withNote } from '../shared/weekend';
 import { norm } from '../shared/text';
 import { backBy } from '../shared/hours';
 import { byName, hkOrgans, hkaiAdikLines, hkaiDiaLines, hkaiEgrLines, hkaiLeaveLines, hkaiPunLines, hkaiReqLines } from '../shared/hkaiText';
@@ -19,7 +19,7 @@ import { foreignBack, hkaiAdaptive } from './tplAdapt';
 import { listsFill } from './tplLists';
 import { fillByMap } from './cellFill';
 import type { CellMap } from '../shared/cellMap';
-import { byRoom, outsAndStay, stayNote } from '../shared/outsStay';
+import { byRoom, outsAndStay, outsNote, stayNote } from '../shared/outsStay';
 import { withAutoOuts } from '../shared/autoOut';
 import { FROURA_FORMS, absenceOf, dutyName, frouraLayout, frouraTables, lyLine, tableRowSpan, type FrouraTable, type TableCols } from '../shared/froura';
 import { mapFroura, mapHkBack, mapOuts, textCells, tnorm, type FList, type FNum, type FrouraMap, type FTable, type TCell } from './tplmap';
@@ -788,19 +788,7 @@ function hkHead(fr: Sheet, m: HkaiMap, s: AppState) {
 }
 
 // ------------------------------------------------------------------ Εξοδούχοι / Παραμένοντες (δείγμα 10)
-export { outsAndStay };
-// Παρατηρήσεις εξοδούχου: ΔΝ / ΔΝ ΣΚ, η υπηρεσία της επόμενης μέρας (γυρίζει το πρωί γι' αυτήν), η άδεια που ξεκινά
-// τη μέρα της ΔΝ ή την επόμενη, και η παρατήρηση της μέρας σε παρένθεση, και στο τέλος πότε γυρνά (και η διόρθωση του γραφείου):
-// «ΔΝ ΣΚ, ΥΠΗΡΕΣΙΑ ΚΥΡΙΑΚΗ Λ/Υ 14:00, ΑΔΕΙΑ ΑΠΟ ΔΕΥΤΕΡΑ 19/10 (ΙΑΤΡΟΣ ΣΤΕΠ), ΓΥΡΝΑ ΚΥΡΙΑΚΗ 18/10 06:00 (Λ/Υ ΑΠΟ 14:00)»
-export function outsNote(s: AppState, d: ISODate, pid: number, st: Status, ret = true): string {
-  const duty = st.type === 'DN' ? dutyAt(s, addDays(d, 1), pid) : null;
-  const lv = st.type === 'DN' ? leaveStart(s, d, pid) : undefined;
-  const auto = [st.type === 'DN' ? outLbl(st) : isWk(st) ? 'ΔΝ ΣΚ' : '', duty && 'ΥΠΗΡΕΣΙΑ ' + DOW_FULL[parseD(addDays(d, 1)).getDay()] + ' ' + duty.label + (duty.time ? ' ' + duty.time : ''), lv && leaveText(lv)].filter(Boolean).join(', ');
-  // στο τέλος πότε γυρνά (retFor, με τις ίδιες λέξεις της οθόνης «Ποιοι γυρίζουν και πότε»· και όταν η άδειά του τελειώνει σήμερα)
-  // (ret = false: στη μορφή «Όλη η δύναμη» η επιστροφή είναι στη στήλη ΓΥΡΝΑ)
-  const r = ret ? retFor(s, pid, d) : null;
-  return [norm(withNote(auto, outNoteOf(s, d, pid))), r && norm(retNote(r))].filter(Boolean).join(', ');
-}
+export { outsAndStay, outsNote };   // outsNote: στο shared/outsStay.ts (το θέλει και ο χάρτης προτύπου, cellMapLists.ts)
 // Πού είναι κάθε λίστα: φύλλο (αυτό που διάλεξες, αλλιώς με το όνομα ή τον τίτλο της), και το κομμάτι του αν το φύλλο
 // έχει και τις δύο. Χωρίς φύλλο παραμενόντων: αντίγραφο του φύλλου των εξοδούχων.
 interface OutsLoc { sheet: string; from: number; to: number; rename?: boolean }

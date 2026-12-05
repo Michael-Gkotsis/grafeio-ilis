@@ -108,10 +108,12 @@ function unshare(ws: Sheet): void {
 const refOf = (x: { r: number; c: number }) => colName(x.c) + x.r;
 /**
  * Εκτελεί μια «νέα γραμμή» ή «νέα στήλη» στο φύλλο.
+ * @param down μόνο για νέα γραμμή: οι τύποι της παλιάς γραμμής γράφονται στη νέα όπως το «γέμισμα προς τα κάτω» του Excel (κάθε αναφορά χωρίς $ μία γραμμή πιο κάτω,
+ *   π.χ. =A9+1 → =A10+1). Έτσι μεγαλώνει μια λίστα ονομάτων στην εξαγωγή (cellListGrow.ts)· χωρίς αυτό ισχύει ο κανόνας της «νέας γραμμής» της ΗΚΑΙ (ownRefs).
  * @returns τα κελιά με τύπο που ο χρήστης πρέπει να δει (θέσεις μετά την αλλαγή)
  * @throws Error με μήνυμα για τον χρήστη όταν η αλλαγή δεν γίνεται (το cellEdit.ts το κάνει RowOpError)
  */
-export function growLines(ws: Sheet, wb: Workbook, op: GrowOp): string[] {
+export function growLines(ws: Sheet, wb: Workbook, op: GrowOp, down = false): string[] {
   const d: Dim = op.t === 'row' ? 'r' : 'c'; const first = op.t === 'row' ? op.r : op.c; const n = op.n; const last = first + n - 1;
   const what = d === 'r' ? (n === 1 ? 'Η γραμμή ' + first : 'Οι γραμμές ' + first + '–' + last) : n === 1 ? 'Η στήλη ' + colName(first) : 'Οι στήλες ' + colName(first) + '–' + colName(last);
   if (last > (d === 'r' ? ws.lastRow() : ws.lastCol())) throw new Error(what + ' δεν υπάρχ' + (n === 1 ? 'ει' : 'ουν') + ' στο φύλλο.');
@@ -143,6 +145,7 @@ export function growLines(ws: Sheet, wb: Workbook, op: GrowOp): string[] {
   for (const x of all) {
     if (!own(x)) continue; const to = d === 'r' ? { r: x.r + n, c: x.c } : { r: x.r, c: x.c + n };
     if (isArray(x)) { notes.push(refOf(to)); continue; }
+    if (down && d === 'r') { const f = shiftAll(x.f, n, 0); if (f == null) notes.push(refOf(to)); else ws.setFormula(refOf(to), f); continue; }
     const t = ownRefs(x.f, d, first, n, ws.name); ws.setFormula(refOf(to), t.f); if (t.other) notes.push(refOf(to));
   }
   for (const [ref, text] of op.put || []) {

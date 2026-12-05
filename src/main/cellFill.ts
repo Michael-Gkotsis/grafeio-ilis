@@ -1,6 +1,7 @@
 // Γέμισμα εντύπου άλλης μονάδας με τον χάρτη του (shared/cellMap.ts): γράφονται ΜΟΝΟ τα κελιά του χάρτη, μέσα από το safeWrite
 // (κελί με τύπο ή μέσα σε ένωση δεν αλλάζει, η μορφή του κελιού μένει, το κείμενο γίνεται κεφαλαία). Τίποτα άλλο στο έντυπο δεν αγγίζεται.
 // Χάρτης με αλλαγές γραμμών (ops): πρώτα αλλάζουν οι γραμμές στο αντίγραφο (cellEdit.ts), μετά γράφονται τα κελιά. Αν μια αλλαγή δεν γίνεται, η εξαγωγή σταματά.
+// Λίστες ονομάτων που παίρνουν νέες γραμμές (grow, βήμα 5): μετά τις αλλαγές γραμμών, όσες δεν χωρούν τη μέρα αυτή μεγαλώνουν στο αντίγραφο (cellListGrow.ts).
 //   null          = δεν υπάρχει χάρτης για αυτό το αρχείο: γεμίζει ο δρόμος που γέμιζε πάντα
 //   { stop }      = υπάρχει χάρτης αλλά δεν είναι έτοιμος: η εξαγωγή σταματά με αυτό το μήνυμα και δεν γράφει τίποτα
 //   { data, … }   = το αρχείο γεμάτο
@@ -8,6 +9,7 @@ import crypto from 'crypto';
 import { Workbook, colNum } from './xlsx';
 import { safeWrite, type PlannedWrite } from './safeWrite';
 import { applyRowOps, RowOpError } from './cellEdit';
+import { growLists } from './cellListGrow';
 import { cellMapFor, cellMapsOf, listsOver, mapValues, seatsWithoutCell, type CellMap } from '../shared/cellMap';
 import { mapCheck, mapServices, phasePosts } from '../shared/cellMapEdit';
 import { hkCover, hkUnshown } from '../shared/cellMapHk';
@@ -20,9 +22,10 @@ export type MapFill = { data: Buffer; warnings: string[]; sheet: string } | { st
 
 export interface MapFilled { data: Buffer; warnings: string[]; sheet: string; written: number; refused: { ref: string; why: string }[] }
 // Το γέμισμα με έναν συγκεκριμένο χάρτη (η εξαγωγή και η δοκιμή της οθόνης «Χάρτης…» γράφουν με τον ίδιο κώδικα)
-export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, m: CellMap): Promise<MapFilled> {
+export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, m0: CellMap): Promise<MapFilled> {
   const wb = await Workbook.open(tpl);
-  await applyRowOps(wb, m.sheet, m.ops);
+  await applyRowOps(wb, m0.sheet, m0.ops);
+  const grown = await growLists(wb, s, d, m0); const m = grown.map;   // m: ο χάρτης με τα κελιά των νέων γραμμών των λιστών
   const plan: PlannedWrite[] = mapValues(s, d, m).map(v => { const x = /^([A-Z]+)(\d+)$/.exec(v.ref)!; return { sheet: v.sheet, r: Number(x[2]) - 1, c: colNum(x[1]) - 1, value: v.value }; });
   // κάθε κελί του χάρτη είναι κελί δεδομένων: ό,τι είχε από την προηγούμενη χρήση (όνομα, αριθμός) αντικαθίσταται
   const rep = await safeWrite(wb, plan, { dataBoxes: plan.map(w => ({ sheet: w.sheet, r1: w.r, c1: w.c, r2: w.r, c2: w.c })) });
@@ -37,6 +40,7 @@ export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, m: CellM
     for (const x of un.rows) warnings.push('Το πρότυπο δεν έχει κελί για τη γραμμή «' + x.label + '»: ' + ppl(x.n) + (x.n === 1 ? ' δεν μετρήθηκε' : ' δεν μετρήθηκαν'));
     for (const x of un.states) warnings.push('Το πρότυπο δεν έχει κελί για «' + x.label + '» στη γραμμή τους: ' + ppl(x.n) + (x.n === 1 ? ' δεν φαίνεται' : ' δεν φαίνονται') + ' σε αυτή την κατάσταση');
   }
+  warnings.push(...grown.warnings);
   for (const x of listsOver(s, d, m)) warnings.push('Η λίστα «' + x.label + '» έχει ' + x.people + ' άτομα και ' + x.cells + ' κελιά στο πρότυπο: ' + (x.people - x.cells) + ' δεν γράφτηκαν');
   return { data: await wb.save({ lowerOrd: true }), warnings, sheet: m.sheet, written: rep.written.length, refused };
 }

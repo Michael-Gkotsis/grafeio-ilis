@@ -196,15 +196,17 @@ const STATE_WORDS: [string, RegExp, RegExp][] = [
 // Η λέξη που γράφεται στο έντυπο όταν μπαίνει νέα λίστα κατάστασης (αναγνωρίζεται ξανά ως «σίγουρη» από το STATE_WORDS)
 export const STATE_FILE_WORD: Record<string, string> = { 'st:APS': 'ΑΠΕΣΠΑΣΜΕΝΟΙ', 'st:NOS': 'ΝΟΣΟΚΟΜΕΙΟ', 'st:EY': 'Ε.Υ', 'st:EA': 'Ε.Α', 'st:EO': 'Ε.Ο', 'st:STEP': 'ΣΤΕΠ', 'st:PUN': 'ΤΙΜΩΡΗΜΕΝΟΙ', 'st:LEAVE': 'ΑΔΕΙΟΥΧΟΙ', 'st:SICK': 'ΑΝΑΡΡΩΤΙΚΕΣ', 'st:ADIK': 'ΑΓΝΟΟΥΜΕΝΟΙ', 'st:ABS': 'ΑΠΟΝΤΕΣ' };
 const stateLabel = (v: string): string => STATE_TARGETS.find(x => x.value === v)?.label || '';
-// Ποιοι είναι σε αυτή την κατάσταση τη μέρα d: οπλίτες (όχι στελέχη), όχι όποιος γυρίζει ως την ώρα έναρξης υπηρεσιών (όπως οι ΑΠΟΝΤΕΣ της ΦΡΟΥΡΑΣ)
-export function stateWho(s: AppState, d: ISODate, value: string): Person[] {
+// Ποιοι είναι σε αυτή την κατάσταση τη μέρα d: οπλίτες (όχι στελέχη), όχι όποιος γυρίζει ως την ώρα έναρξης υπηρεσιών (όπως οι ΑΠΟΝΤΕΣ της ΦΡΟΥΡΑΣ).
+// stateHits: και η κατάσταση που βάζει τον καθένα στη λίστα (η πρώτη του), για τις στήλες «από», «έως», «παρατηρήσεις» μιας λίστας του χάρτη προτύπου (cellMapLists.ts)
+export function stateHits(s: AppState, d: ISODate, value: string): { p: Person; st: Status }[] {
   const t = STATE_TARGETS.find(x => x.value === value); if (!t) return [];
   const pm = new Map(activePeople(s).map(p => [p.id, p])); const dm = dutyMin(s.settings);
   const ok = (x: Status) => !x.pending && coversDay(x, d) && !(TYPES[x.type].away && backBy(x, d, dm));
   const pick = (x: Status) => (t.types === 'abs' ? isAway(x, s.settings.lists) && TYPES[x.type].cat !== 'out' : t.types.includes(x.type));
-  const ids = new Set<number>(); for (const x of s.statuses) if (ok(x) && pick(x) && pm.has(x.pid)) ids.add(x.pid);
-  return [...ids].map(id => pm.get(id)!).sort((a, b) => a.last.localeCompare(b.last, 'el') || a.first.localeCompare(b.first, 'el'));
+  const by = new Map<number, Status>(); for (const x of s.statuses) if (ok(x) && pick(x) && pm.has(x.pid) && !by.has(x.pid)) by.set(x.pid, x);
+  return [...by].map(([id, st]) => ({ p: pm.get(id)!, st })).sort((a, b) => a.p.last.localeCompare(b.p.last, 'el') || a.p.first.localeCompare(b.p.first, 'el'));
 }
+export const stateWho = (s: AppState, d: ISODate, value: string): Person[] => stateHits(s, d, value).map(x => x.p);
 // Οι γραμμές ενός μπλοκ-κατάστασης: όσες είδε η ανίχνευση και όσες καλύπτει το συγχωνευμένο κελί της λέξης (γραμμές χωρίς τίποτα μέσα, π.χ. καθαρό πρότυπο)
 export function stateRows(g: Grid, b: SvcBlock, labelCol: number | null, end: number): number[] {
   const rs = new Set(b.rows.map(x => x.r));

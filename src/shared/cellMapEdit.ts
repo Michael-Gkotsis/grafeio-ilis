@@ -7,7 +7,8 @@ import type { ISODate } from './dates';
 import { postsOf } from './rules';
 import { Grid, type SheetModel } from './sheetModel';
 import { ST, STATE_TARGETS, stateRows, svcTargets, type SvcBlock, type SvcMatch, type SvcRow, type SvcSheet, type SvcTarget } from './unitLists';
-import { listRank, type CellMap, type MapHead, type MapSlot, type RowOp, type SeatPart } from './cellMap';
+import { MORE_LABEL, listLabel } from './cellMapLists';
+import { LIST_PARTS, isNamePart, listCells, listRank, type CellMap, type ListPart, type MapHead, type MapSlot, type RowOp, type SeatPart } from './cellMap';
 
 // ---- τι στέλνει το main στην οθόνη (η εικόνα του φύλλου, FormPv, πάει δίπλα: api.ts)
 export interface MapModel {
@@ -24,6 +25,7 @@ export interface MapModel {
   spans?: Record<string, [number, number]>;   // ΗΚΑΙ: το πρώτο κελί κάθε ένωσης → πόσες γραμμές και πόσες στήλες πιάνει («Πρόσθεσε στο έντυπο…», βήμα 4β)
   opNotes?: string[];              // κελιά με τύπο που διαβάζει μια γραμμή (στήλη) η οποία πήρε νέα δίπλα της, γραμμένο με τρόπο που η εφαρμογή δεν αλλάζει: ο χρήστης τα βλέπει
   moved?: MapMoved;                // «Το αρχείο άλλαξε» (βήμα 4α): το saved είναι τότε ο χάρτης του παλιού αρχείου, μεταφερμένος στο νέο (δεν είναι αποθηκευμένος)
+  side?: boolean;                  // βήμα 5: άλλο φύλλο του αρχείου, όχι το φύλλο του χάρτη (χωρίς αλλαγές γραμμών, χωρίς saved): τα κελιά του μπαίνουν στον χάρτη με το όνομά του
 }
 // Τι βρήκε η σύγκριση του νέου αρχείου με το αντίγραφο που κρατά η εφαρμογή (cellMapMove.ts)
 export interface MapMoved {
@@ -37,8 +39,8 @@ export interface MapMoved {
   gone?: string;                            // το φύλλο του χάρτη δεν υπάρχει στο νέο αρχείο (το όνομά του): τίποτα δεν μεταφέρθηκε
   seen?: boolean;                           // το νέο αρχείο έχει ήδη πρόχειρο του χρήστη: τις νέες θέσεις τις έχει δει
 }
-export interface MapTryReq { file?: string; sheet: string; phase: Phase; slots: MapSlot[]; skip: string[]; ops?: RowOp[]; heads?: MapHead[]; kind?: CellMap['kind']; date: ISODate }
-export interface MapSaveReq { file?: string; sheet: string; phase: Phase; slots: MapSlot[]; skip: string[]; ops?: RowOp[]; heads?: MapHead[]; kind?: CellMap['kind']; done: boolean }   // kind: το βάζει το main από το έντυπο (χωρίς αυτό: 'services')
+export interface MapTryReq { file?: string; sheet: string; phase: Phase; slots: MapSlot[]; skip: string[]; ops?: RowOp[]; heads?: MapHead[]; grow?: string[]; kind?: CellMap['kind']; date: ISODate; view?: string }   // view: το φύλλο που δείχνει η εικόνα της δοκιμής (χωρίς αυτό: το φύλλο του χάρτη)
+export interface MapSaveReq { file?: string; sheet: string; phase: Phase; slots: MapSlot[]; skip: string[]; ops?: RowOp[]; heads?: MapHead[]; grow?: string[]; kind?: CellMap['kind']; done: boolean }   // kind: το βάζει το main από το έντυπο (χωρίς αυτό: 'services')
 export interface MapTryRes { ok: true; written: number; refused: { ref: string; why: string }[]; warnings: string[] }
 
 // ---- κελιά
@@ -75,11 +77,28 @@ export function freeSeats(svc: SvcOpt, slots: MapSlot[], part: SeatPart, refs: s
 export function seatSlots(refs: string[], seats: string[], part: SeatPart): MapSlot[] {
   return sortRefs(refs).map((ref, i): MapSlot | null => (seats[i] ? { ref, t: 'seat', k: seats[i], part } : null)).filter((x): x is MapSlot => !!x);
 }
-// λίστα κατάστασης: τα κελιά συνεχίζουν μετά τα κελιά που έχει ήδη η λίστα για αυτό το κομμάτι (1ος, 2ος… από πάνω προς τα κάτω)
-export function listSlots(slots: MapSlot[], refs: string[], state: string, part: SeatPart): MapSlot[] {
-  const own = new Set(refs); let i = 0; for (const x of slots) if (x.t === 'list' && x.state === state && x.part === part && !own.has(x.ref)) i = Math.max(i, x.i + 1);
+// λίστα ονομάτων: τα κελιά συνεχίζουν μετά τα κελιά που έχει ήδη η λίστα για αυτή τη στήλη (1ος, 2ος… από πάνω προς τα κάτω)· τα κελιά με το ίδιο i είναι η γραμμή ενός ατόμου
+export function listSlots(slots: MapSlot[], refs: string[], state: string, part: ListPart): MapSlot[] {
+  const own = new Set(refs); let i = 0; for (const x of slots) if (x.t === 'list' && x.state === state && x.part === part && (x.sheet || !own.has(x.ref))) i = Math.max(i, x.i + 1);
   return sortRefs(refs).map((ref, j): MapSlot => ({ ref, t: 'list', state, i: i + j, part }));
 }
+
+// ---- κελιά σε άλλο φύλλο του αρχείου (βήμα 5): στο πρόχειρο έχουν το όνομα του φύλλου τους, τα κελιά του φύλλου του χάρτη (main) δεν έχουν.
+// Όταν η οθόνη δείχνει άλλο φύλλο (view), δουλεύει με τα κελιά ΟΠΩΣ ΤΑ ΒΛΕΠΕΙ αυτό: τα δικά του χωρίς όνομα φύλλου, όλα τα άλλα (και του φύλλου του χάρτη) με το όνομά τους.
+// Έτσι κάθε πράξη του πρόχειρου (putSlots, dropSlots, listSlots…) ισχύει ίδια σε κάθε φύλλο· unviewSlots τα γυρίζει όπως αποθηκεύονται.
+const bare = (x: MapSlot): MapSlot => { const { sheet: _s, ...rest } = x; return rest as MapSlot; };
+export const viewSlots = (slots: MapSlot[], main: string, view: string): MapSlot[] => (view === main ? slots : slots.map(x => ((x.sheet || main) === view ? bare(x) : x.sheet ? x : { ...x, sheet: main })));
+export const unviewSlots = (slots: MapSlot[], main: string, view: string): MapSlot[] => (view === main ? slots : slots.map(x => (!x.sheet ? { ...x, sheet: view } : x.sheet === main ? bare(x) : x)));
+// πόσα κελιά έχει ο χάρτης σε κάθε άλλο φύλλο
+export function sideCount(slots: MapSlot[]): Record<string, number> { const out: Record<string, number> = {}; for (const x of slots) if (x.sheet) out[x.sheet] = (out[x.sheet] || 0) + 1; return out; }
+// ---- οι λίστες ονομάτων του πρόχειρου, για τη σύνοψη: πόσες γραμμές έχει η καθεμία και ποιες στήλες (σε όλα τα φύλλα)
+export interface ListSum { state: string; label: string; rows: number; parts: ListPart[]; named: boolean }
+export function listSums(slots: MapSlot[]): ListSum[] {
+  const cells = listCells(slots);
+  return [...cells].map(([state, is]) => { const parts = LIST_PARTS.filter(p => slots.some(x => x.t === 'list' && x.state === state && x.part === p)); return { state, label: listLabel(state), rows: is.size, parts, named: parts.some(isNamePart) }; });
+}
+// λίστα που βγήκε από τον χάρτη δεν μένει στις «νέες γραμμές»
+export const liveGrow = (grow: string[] | undefined, slots: MapSlot[]): string[] => { const have = listCells(slots); return (grow || []).filter(k => have.has(k)); };
 
 // ---- αλλαγές γραμμών του εντύπου (βήμα 2γ, cellMap.ts RowOp): τα κελιά του πρόχειρου ακολουθούν τις γραμμές τους
 // Μια αλλαγή όπως τη βλέπουν τα κελιά του πρόχειρου. delc = στήλες που φεύγουν: είναι μόνο η «πίσω» μιας νέας στήλης (backOp), δεν αποθηκεύεται και δεν εκτελείται σε αρχείο.
@@ -137,11 +156,11 @@ export function liveSkip(skip: string[], slots: MapSlot[]): string[] {
   return skip.filter(k => !named.has(k));
 }
 // τι λέει ένα κελί του χάρτη, για την οθόνη
-export const PART_LABEL: Record<SeatPart, string> = { who: 'Βαθμός και ονοματεπώνυμο', name: 'Ονοματεπώνυμο', last: 'Επώνυμο', first: 'Όνομα', rank: 'Βαθμός' };
+export const PART_LABEL: Record<ListPart, string> = { who: 'Βαθμός και ονοματεπώνυμο', name: 'Ονοματεπώνυμο', last: 'Επώνυμο', first: 'Όνομα', rank: 'Βαθμός', ...MORE_LABEL };
 // slots: τα κελιά του χάρτη, για να φανεί ποιο άτομο της λίστας παίρνει το κελί (listRank: χωρίς κενά)
 export function slotLabel(x: MapSlot, svcs: SvcOpt[], slots?: MapSlot[]): string {
   if (x.t === 'seat') { for (const v of svcs) { const p = v.seats.find(y => y.k === x.k); if (p) return p.label + ' · ' + PART_LABEL[x.part]; } return 'Θέση που δεν υπάρχει πια (' + x.k + ')'; }
-  if (x.t === 'list') return (STATE_TARGETS.find(t => t.value === x.state)?.label || x.state) + ' · ' + ((slots ? listRank(slots)(x) : x.i) + 1) + 'ος · ' + PART_LABEL[x.part];
+  if (x.t === 'list') return listLabel(x.state) + ' · ' + ((slots ? listRank(slots)(x) : x.i) + 1) + 'ος · ' + PART_LABEL[x.part];
   if (x.t === 'text') return x.text ? 'Κείμενο: ' + x.text : 'Άδειο κελί';
   return 'Αριθμός';
 }
