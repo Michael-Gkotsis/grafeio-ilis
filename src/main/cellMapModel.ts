@@ -8,6 +8,7 @@
 // με ποιο αρχείο και ποιον χάρτη γεμίζει: το νέο αρχείο όταν είναι το ίδιο έντυπο, αλλιώς το αντίγραφο ώσπου ο χρήστης να αποθηκεύσει τον νέο χάρτη.
 // Κελιά σε άλλα φύλλα του αρχείου (βήμα 5, λίστες ονομάτων, Θάλαμοι): sideModelOf δίνει στην οθόνη ένα άλλο φύλλο όπως είναι· στο «Το αρχείο άλλαξε» ένα άλλο φύλλο
 // μετρά ως ίδιο μόνο όταν υπάρχει με το ίδιο όνομα και είναι το ίδιο έντυπο (sidesGone): αλλιώς τα κελιά του δεν μεταφέρονται και ο χρήστης τα λέει ξανά.
+import { proposeBack } from './cellBack';
 import { modelOfBuffer } from './bookModel';
 import { xlsxBuffer } from './tplAdapt';
 import { fillWithMap, tplHash, type MapFilled } from './cellFill';
@@ -166,7 +167,7 @@ export async function mapModelOf(file: string, s: AppState, phase: Phase, want?:
 export async function sideModelOf(file: string, s: AppState, phase: Phase, sheet: string, kind: CellMap['kind'] = 'services'): Promise<{ model: MapModel; buf: Buffer }> {
   const src = await xlsxBuffer(file); const sheets = await visible(src); const sh = sheets.find(x => x.name === sheet);
   if (!sh) throw new Error('Το αρχείο δεν έχει φύλλο «' + sheet + '»');
-  const t = sheetText(sh); const props = kind === 'hkai' ? [] : await proposeOuts(src, sh.name, s.settings.place);
+  const t = sheetText(sh); const props = kind === 'hkai' ? await proposeBack(src, sh, s) : await proposeOuts(src, sh.name, s.settings.place);
   return { model: { ok: true, ...(kind === 'services' ? {} : { kind }), file, name: base(file), hash: tplHash(src), sheets: sheets.map(x => x.name), sheet: sh.name, phase, texts: t.texts, fx: t.fx, kids: t.kids, props, saved: null, side: true }, buf: src };
 }
 function cellTexts(sh: SheetModel): { texts: Record<string, string>; fx: string[] } {
@@ -193,7 +194,7 @@ export async function hkModelOf(file: string, s: AppState, want?: string, keepDi
   const run = await rowOpsRun(src, pick!.name, asked);
   if (asked.length) { const sh = (await visible(run.buf)).find(x => x.name === pick!.name); if (!sh) throw new Error('Το αρχείο δεν έχει φύλλο «' + pick!.name + '»'); pick = sh; got = read(sh); }
   const { texts, fx, kids, heads } = got!;
-  const model: MapModel = { ok: true, kind: 'hkai', file, name: base(file), hash, sheets: sheets.map(x => x.name), sheet: pick!.name, phase: s.settings.phase || 'sven', texts, fx, kids, heads, props: [], saved,
+  const model: MapModel = { ok: true, kind: 'hkai', file, name: base(file), hash, sheets: sheets.map(x => x.name), sheet: pick!.name, phase: s.settings.phase || 'sven', texts, fx, kids, heads, props: await proposeBack(run.buf, pick!, s), saved,
     spans: spansOf(pick!), ...(asked.length ? { ops: asked } : {}), ...(run.notes.length ? { opNotes: run.notes } : {}) };
   return { ...withMoved(model, car, !!own), buf: run.buf };
 }

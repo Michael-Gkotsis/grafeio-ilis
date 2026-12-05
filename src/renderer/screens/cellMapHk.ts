@@ -5,6 +5,8 @@
 // «Αποθήκευση και χρήση» ανοίγει όταν καμία ετικέτα δεν θέλει απάντηση και κάθε γραμμή και κατάσταση της ΗΚΑΙ έχει κελί ή «δεν μπαίνει σε αυτό το έντυπο».
 // «Το αρχείο άλλαξε» (βήμα 4α, cellMapMoved.ts): όταν το αρχείο δεν είναι πια αυτό που είχε τον χάρτη, η οθόνη ανοίγει με τον χάρτη στις νέες θέσεις και το λέει.
 // «Πρόσθεσε στο έντυπο…» (βήμα 4β, cellMapGrow.ts): νέα γραμμή ή στήλη δίπλα σε μια ετικέτα· το παράθυρο ζητά τη νέα εικόνα και το πρόχειρο ακολουθεί (hkShift).
+// Πίσω σελίδα (βήμα 5γ, cellMapBack.ts): κελί που παίρνει μια ενότητα μεταβολών ή ένα μονό στοιχείο της πίσω σελίδας («Πίσω σελίδα» στο πλαίσιο του κελιού)·
+// «Άλλο φύλλο του αρχείου»: η πίσω όψη σε δικό της φύλλο (τα κελιά του μένουν στο παράθυρο, `side`, και φεύγουν στον ίδιο χάρτη με το όνομα του φύλλου τους).
 // HkMapBody: μόνο εμφάνιση (τεστ χωρίς DOM)· HkMapDialog: φορτώνει το αρχείο, κρατά το πρόχειρο, δοκιμάζει και αποθηκεύει (window.api.mapSave → εντολή setCellMap).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { html, Alert, Badge, Button, Dialog, Segmented, Tabs, useToast } from '../ui';
@@ -19,15 +21,25 @@ import { absKeysOf, hkColLabel, hkRowList, hkRowsOf, kolKeysOf } from '../../sha
 import { upper } from '../../shared/text';
 import { hkRowLabel } from '../../shared/unit';
 import { MAP_WORDS, mapText, mapValues, type MapHead, type MapSlot, type RowOp } from '../../shared/cellMap';
-import { backOp, dropSlots, putSlots, refAfter, slotAt, sortRefs, textWithDay, type Shift } from '../../shared/cellMapEdit';
+import { backOp, dropSlots, putSlots, refAfter, shiftSlots, slotAt, sortRefs, textWithDay, viewSlots, type Shift } from '../../shared/cellMapEdit';
+import { BACK_SKIP, backKey, backOff, backOld, backSlotLabel, type BackItem } from '../../shared/cellMapBack';
 import { COL_PICKS, HK_DRAFT0, askHeads, colOfPick, colText, coverKeys, crossCells, headGuesser, hkCoverShown, hkDraftOf, hkPropCells, hkPrune, hkShift, hkSlots, hkWhyNot, isLabel, leftGuess, pickOfCol, rowText, shiftHeads, skipLabels, type ColPick, type CrossCell, type HeadAsk, type HkDraft, type HkSheet } from '../../shared/cellMapHk';
 import { NO_SEL, NO_VALUES, SheetPic, TINT, WORD_LABEL, noSel, type MapTab } from './cellMap';
 import { GrowBox, GrowNote, type GrowProps } from './cellMapGrow';
+import { BackForm, BackNote, HkSideBody, backValues, type BackNoteProps } from './cellMapBack';
+import { SideSelect } from './cellMapLists';
 import { MOVED_LATER, MOVED_LATER_DONE, MovedBox, WasSwitch, movedWhy, useMoved, wasMarks, type MovedProps } from './cellMapMoved';
 import type { MapScreen, MapTried } from '../../shared/api';
 type P = any;
 
 const sheetOf = (m: MapScreen): HkSheet => ({ texts: m.texts, fx: m.fx, kids: m.kids });
+// οι προτάσεις της πίσω σελίδας που έχουν νόημα: όχι σε κελί που έχει ήδη ο χάρτης (slots: όπως τα βλέπει το φύλλο των προτάσεων), όχι για στοιχείο που έχει ήδη κελί
+// ή «δεν μπαίνει σε αυτό το έντυπο». Στοιχείο με πρόταση σε δύο φύλλα φαίνεται και στα δύο· όταν ο χρήστης δεχτεί τη μία, η άλλη φεύγει (putBack).
+function freshBack(props: MapSlot[], slots: MapSlot[], skip: string[]): MapSlot[] {
+  const taken = new Set(slots.filter(x => !x.sheet).map(x => x.ref)); const items = new Set<BackItem>();
+  for (const x of slots) if (x.t === 'back') items.add(backKey(x.item));
+  return props.filter(x => x.t === 'back' && !taken.has(x.ref) && !items.has(backKey(x.item)) && !skip.includes(BACK_SKIP + backKey(x.item)));
+}
 const cellsN = (n: number) => (n === 1 ? '1 κελί' : n + ' κελιά');
 const quote = (m: MapScreen, ref: string) => '«' + (m.texts[ref] || ref).slice(0, 40) + '»';
 
@@ -95,10 +107,12 @@ function HeadPanel({ model, st, d, props, ask, refCell, date, setHead, setOwn, o
 }
 
 // ------------------------------------------------------------------ το πλαίσιο δεξιά για κελιά (ένα ένα): πλήθος, κείμενο, τίποτα
-type CellKind = 'count' | 'text' | 'none';
-function CellPanel({ model, st, d, cross, propCells, sel, date, setOwn, back, onBack }: P) {
+type CellKind = 'count' | 'back' | 'text' | 'none';
+// bk: η πίσω σελίδα (βήμα 5γ): all = όλα τα κελιά του χάρτη, props = οι προτάσεις αυτού του φύλλου, put = βάζει κελιά της πίσω σελίδας
+function CellPanel({ model, st, d, cross, propCells, sel, date, setOwn, back, onBack, bk }: P) {
   const refs: string[] = sortRefs(sel); const slots: MapSlot[] = hkSlots(d, sheetOf(model)); const first = slotAt(slots, refs[0]);
-  const [kind, setKind] = useState<CellKind>(first?.t === 'text' ? 'text' : 'count');
+  const bprop: MapSlot | undefined = first ? undefined : slotAt(bk?.props || [], refs[0]);
+  const [kind, setKind] = useState<CellKind>(first?.t === 'text' ? 'text' : first?.t === 'back' || bprop ? 'back' : 'count');
   // άδειο κελί δίπλα σε ετικέτα που η εφαρμογή διαβάζει («ΣΕ ΥΠΗΡΕΣΙΑ: 3»): έτοιμη απάντηση, ο χρήστης τη βλέπει πριν πατήσει «Βάλε»
   const lg = useMemo(() => (first || refs.length !== 1 ? null : leftGuess(refs[0], sheetOf(model), st)), [refs[0]]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [row, setRow] = useState<RowRule | null>(first?.t === 'count' ? first.row : lg ? lg.row : null); const c0 = first?.t === 'count' ? first.col : lg ? lg.col : null;
@@ -110,14 +124,15 @@ function CellPanel({ model, st, d, cross, propCells, sel, date, setOwn, back, on
   return html`<div className="cmap__panel">
     <${BackBtn} onBack=${onBack}/>
     <h3 className="cmap__h">${refs.length === 1 ? 'Κελί ' + refs[0] : refs.length + ' κελιά: ' + refs.slice(0, 6).join(', ') + (refs.length > 6 ? '…' : '')}</h3>
-    <ul className="cmap__now">${refs.slice(0, 8).map(a => { const x = slotAt(slots, a); const h = byHead(a); const y = propCells.find((c: CrossCell) => c.ref === a);
-      return html`<li key=${a}><b>${a}</b> ${x ? html`<${Badge} tone="ok">${x.t === 'count' ? rowText(x.row, st) + ' · ' + colText(x.col, st) : x.t === 'text' ? 'Κείμενο: ' + x.text : ''}<//>${h && !slotAt(d.own, a) ? html`<small className="muted"> από ${quote(model, h.who)} και ${quote(model, h.of)}</small>` : null}`
-        : y ? html`<${Badge} tone="warn">Πρόταση: ${rowText(y.row, st) + ' · ' + colText(y.col, st)}<//>` : model.texts[a] ? html`<span className="muted">τώρα γράφει: «${model.texts[a].slice(0, 40)}»</span>` : html`<span className="muted">άδειο</span>`}</li>`; })}${refs.length > 8 ? html`<li className="muted">… και ${refs.length - 8} ακόμα</li>` : null}</ul>
+    <ul className="cmap__now">${refs.slice(0, 8).map(a => { const x = slotAt(slots, a); const h = byHead(a); const y = propCells.find((c: CrossCell) => c.ref === a); const bp = slotAt(bk?.props || [], a);
+      return html`<li key=${a}><b>${a}</b> ${x ? html`<${Badge} tone="ok">${x.t === 'count' ? rowText(x.row, st) + ' · ' + colText(x.col, st) : x.t === 'text' ? 'Κείμενο: ' + x.text : x.t === 'back' ? backSlotLabel(x, bk?.all) : ''}<//>${h && !slotAt(d.own, a) ? html`<small className="muted"> από ${quote(model, h.who)} και ${quote(model, h.of)}</small>` : null}`
+        : y ? html`<${Badge} tone="warn">Πρόταση: ${rowText(y.row, st) + ' · ' + colText(y.col, st)}<//>` : bp?.t === 'back' ? html`<${Badge} tone="warn">Πρόταση: ${backSlotLabel(bp, bk.props)}<//>` : model.texts[a] ? html`<span className="muted">τώρα γράφει: «${model.texts[a].slice(0, 40)}»</span>` : html`<span className="muted">άδειο</span>`}</li>`; })}${refs.length > 8 ? html`<li className="muted">… και ${refs.length - 8} ακόμα</li>` : null}</ul>
     ${fx.length > 0 && html`<${Alert} tone="warn"><span>${fx.length === 1 ? 'Το κελί ' + fx[0] + ' έχει τύπο' : 'Τα κελιά ' + fx.join(', ') + ' έχουν τύπο'}: η εφαρμογή δεν γράφει ποτέ πάνω σε τύπο.</span><//>`}
     ${kids.length > 0 && html`<${Alert} tone="warn"><span>${kids.length === 1 ? 'Το κελί ' + kids[0] + ' είναι' : 'Τα κελιά ' + kids.join(', ') + ' είναι'} μέσα σε ενωμένο κελί: διάλεξε το πρώτο κελί της ένωσης.</span><//>`}
     ${off.length > 0 && html`<div className="cmap__acts"><span className="tm__help">Οι επικεφαλίδες δίνουν άλλη απάντηση για ${cellsN(off.length)}.</span><${Button} size="sm" variant="outline" onClick=${() => back(off)}>Όπως οι επικεφαλίδες<//></div>`}
     <p className="cmap__q">Τι γράφει εδώ η εφαρμογή;</p>
-    <${Segmented} small=${true} label="Τι γράφει εδώ η εφαρμογή" value=${kind} onChange=${(v: CellKind) => setKind(v)} items=${[{ value: 'count', label: 'Αριθμό ατόμων' }, { value: 'text', label: 'Κείμενο' }, { value: 'none', label: 'Τίποτα' }]}/>
+    <${Segmented} small=${true} label="Τι γράφει εδώ η εφαρμογή" value=${kind} onChange=${(v: CellKind) => setKind(v)} items=${[{ value: 'count', label: 'Αριθμό ατόμων' }, ...(bk ? [{ value: 'back', label: 'Πίσω σελίδα' }] : []), { value: 'text', label: 'Κείμενο' }, { value: 'none', label: 'Τίποτα' }]}/>
+    ${kind === 'back' && bk && html`<${BackForm} slots=${bk.all} refs=${refs} first=${first || bprop} apply=${bk.put}/>`}
     ${kind === 'count' && html`<div className="cmap__form">${lg ? html`<${Alert} tone="info"><span>Η εφαρμογή διάβασε την ετικέτα ${quote(model, lg.ref)} αριστερά του κελιού. Δες αν η απάντηση από κάτω είναι σωστή.</span><//>` : html`<p className="tm__help">Για κελί έξω από πίνακα (π.χ. «ΣΕ ΥΠΗΡΕΣΙΑ: 3»). Μέσα σε πίνακα είναι πιο γρήγορο να πατήσεις τις επικεφαλίδες του.</p>`}
       <b className="cmap__grp">Ποιους μετρά</b><${WhoPick} st=${st} row=${row} onRow=${setRow}/>
       <${ColPickBox} st=${st} pick=${pick} keys=${keys} onPick=${setPick} onKeys=${setKeys}/>
@@ -133,7 +148,7 @@ function CellPanel({ model, st, d, cross, propCells, sel, date, setOwn, back, on
 }
 
 // ------------------------------------------------------------------ χωρίς επιλογή: τι έχει ο χάρτης ως τώρα και τι λείπει
-function Summary({ model, st, d, props, propCells, ask, cover, started, why, acceptAll, onPick, setSkip, setZero, moved, grow }: P) {
+function Summary({ model, st, d, props, propCells, ask, cover, started, why, acceptAll, onPick, setSkip, setZero, moved, grow, bk }: P) {
   // πριν από το πρώτο κελί λείπουν όλα: δεν τα δείχνει ως «λείπουν»
   const left = started ? [...cover.rows, ...cover.cols] : []; const skipN = d.skip.length; const skipped = skipLabels(d.skip, st);
   return html`<div className="cmap__panel">
@@ -149,6 +164,7 @@ function Summary({ model, st, d, props, propCells, ask, cover, started, why, acc
       <${Button} size="sm" variant="outline" onClick=${() => setSkip(coverKeys(cover))}>Δεν μπαίνουν σε αυτό το έντυπο<//></div>`}
     ${skipN > 0 && html`<div className="cmap__acts"><span className="tm__help">${skipN === 1 ? 'Δεν μπαίνει' : 'Δεν μπαίνουν'} σε αυτό το έντυπο: ${skipped.slice(0, 10).join(', ')}${skipN > 10 ? ' και ' + (skipN - 10) + ' ακόμα' : ''}.</span><${Button} size="sm" variant="ghost" onClick=${() => setSkip(null)}>Ρώτα με ξανά<//></div>`}
     <label className="ui-checkrow"><input type="checkbox" className="ui-check" checked=${d.zero} onChange=${(e: P) => setZero(e.target.checked)}/><span>Όταν δεν υπάρχει κανείς, γράφει 0 (αλλιώς το κελί μένει άδειο)</span></label>
+    ${bk && html`<${BackNote} ...${bk.note}/>`}
     ${grow && html`<${GrowNote} grow=${grow}/>`}
     ${!why && html`<${Alert} tone="ok"><span>Κάθε γραμμή και κατάσταση έχει κελί ή απάντηση. Δες την καρτέλα «Έλεγχος».</span><//>`}
   </div>`;
@@ -161,18 +177,23 @@ export interface HkBodyProps {
   setHead(ref: string, h: MapHead | null): void; setOwn(add: MapSlot[], drop: string[]): void; back(refs: string[]): void; acceptAll(): void; setSkip(keys: string[] | null): void; setZero(on: boolean): void;   // setSkip: τα κλειδιά που «δεν μπαίνουν» (null = ρώτα ξανά)
   moved?: MovedProps;   // «Το αρχείο άλλαξε» (cellMapMoved.ts)
   grow?: GrowProps;     // «Πρόσθεσε στο έντυπο…» (cellMapGrow.ts)
+  bk?: HkBack;          // η πίσω σελίδα (cellMapBack.ts)
+  side?: unknown;       // η οθόνη ενός άλλου φύλλου του αρχείου (HkSideBody): μπαίνει στη θέση της καρτέλας «Τι μπαίνει πού»
 }
+// all: όλα τα κελιά του χάρτη, σε όλα τα φύλλα· props: οι προτάσεις της πίσω σελίδας για το φύλλο που φαίνεται· put: βάζει κελιά της πίσω σελίδας
+export interface HkBack { all: MapSlot[]; props: MapSlot[]; put(add: MapSlot[]): void; note: BackNoteProps }
 export function HkMapBody(p: HkBodyProps) {
   const { model, st, d, props, tab, moved: mv } = p; const sh = sheetOf(model); const was = !!mv && mv.was && !!mv.pvWas;
   const slots = hkSlots(d, sh); const cross = crossCells(d.heads, sh); const propCells = hkPropCells(d, props, sh); const ask = askHeads(d.heads, sh); const cover = hkCoverShown(d, props, sh, st); const why = hkWhyNot(d, sh, st, p.trial?.refused);
   const marks: Record<string, 'ok' | 'prop' | 'bad' | 'head'> = {};
-  for (const x of propCells) marks[x.ref] = 'prop'; for (const h of props) marks[h.ref] = 'prop'; for (const x of slots) marks[x.ref] = 'ok'; for (const a of ask) marks[a.ref] = 'bad'; for (const h of d.heads) marks[h.ref] = 'head';
+  for (const x of p.bk?.props || []) marks[x.ref] = 'prop'; for (const x of propCells) marks[x.ref] = 'prop'; for (const h of props) marks[h.ref] = 'prop'; for (const x of slots) marks[x.ref] = 'ok'; for (const a of ask) marks[a.ref] = 'bad'; for (const h of d.heads) marks[h.ref] = 'head';
   const one = p.sel.length === 1 ? p.sel[0] : ''; const isHead = !!one && (isLabel(model.texts[one]) || d.heads.some(h => h.ref === one)) && !slotAt(slots.filter(x => x.t === 'count'), one);
   const started = propCells.length > 0 || slots.some(x => x.t === 'count'); const left = started ? cover.rows.length + cover.cols.length : 0;
   return html`<div className="tm cmap">
-    <div className="tm__sum">${mv && html`<${Badge} tone="warn">Το αρχείο άλλαξε<//>`}<${Badge} tone="ok">${slots.length} κελιά στον χάρτη<//><${Badge}>${d.heads.length} επικεφαλίδες<//>${props.length > 0 && html`<${Badge} tone="warn">${props.length} προτάσεις για έλεγχο<//>`}${ask.length > 0 && html`<${Badge} tone="bad">${ask.length === 1 ? '1 ετικέτα θέλει απάντηση' : ask.length + ' ετικέτες θέλουν απάντηση'}<//>`}${left > 0 && html`<${Badge} tone="bad">${left} γραμμές ή καταστάσεις χωρίς κελί<//>`}</div>
+    <div className="tm__sum">${mv && html`<${Badge} tone="warn">Το αρχείο άλλαξε<//>`}<${Badge} tone="ok">${p.bk ? p.bk.all.length : slots.length} κελιά στον χάρτη<//><${Badge}>${d.heads.length} επικεφαλίδες<//>${props.length > 0 && html`<${Badge} tone="warn">${props.length} προτάσεις για έλεγχο<//>`}${ask.length > 0 && html`<${Badge} tone="bad">${ask.length === 1 ? '1 ετικέτα θέλει απάντηση' : ask.length + ' ετικέτες θέλουν απάντηση'}<//>`}${left > 0 && html`<${Badge} tone="bad">${left} γραμμές ή καταστάσεις χωρίς κελί<//>`}</div>
     <${Tabs} value=${tab} onChange=${p.onTab} items=${[{ value: 'map', label: '1. Τι μπαίνει πού' }, { value: 'check', label: '2. Έλεγχος με πραγματική μέρα' }]}/>
-    ${tab === 'map' && html`<div className="cmap__cols">
+    ${tab === 'map' && p.side}
+    ${tab === 'map' && !p.side && html`<div className="cmap__cols">
       <div className="cmap__left">
         <div className="cmap__bar"><span className="tm__help">Τα πράσινα κελιά δείχνουν τους αριθμούς της ${dmy(p.date)}.</span>
           <${Segmented} small=${true} label="Μέγεθος εικόνας" value=${p.zoom} onChange=${p.onZoom} items=${[{ value: 'fit', label: 'Όλη η σελίδα' }, { value: 'full', label: 'Μεγάλο' }]}/><${WasSwitch} mv=${mv}/></div>
@@ -181,8 +202,8 @@ export function HkMapBody(p: HkBodyProps) {
         ${was ? html`<p className="cmap__legend"><span className="cmap__sw" style=${{ background: TINT.ok }}></span> Εδώ έγραφε η εφαρμογή πριν από την αλλαγή του αρχείου. Η εικόνα αυτή δεν αλλάζει.</p>` : html`<p className="cmap__legend"><span className="cmap__sw" style=${{ background: TINT.head }}></span> Επικεφαλίδα που απάντησες <span className="cmap__sw" style=${{ background: TINT.ok }}></span> Κελί του χάρτη <span className="cmap__sw" style=${{ background: TINT.prop }}></span> Πρόταση της εφαρμογής <span className="cmap__sw" style=${{ background: TINT.bad }}></span> Θέλει απάντηση <span className="cmap__sw"></span> Δεν αλλάζει</p>`}
       </div>
       ${isHead ? html`<${HeadPanel} key=${one} model=${model} st=${st} d=${d} props=${props} ask=${ask.find(a => a.ref === one)} refCell=${one} date=${p.date} setHead=${p.setHead} setOwn=${p.setOwn} onBack=${() => p.onSel([], false)} grow=${p.grow}/>`
-        : p.sel.length ? html`<${CellPanel} key=${sortRefs(p.sel)[0]} model=${model} st=${st} d=${d} cross=${cross} propCells=${propCells} sel=${p.sel} date=${p.date} setOwn=${p.setOwn} back=${p.back} onBack=${() => p.onSel([], false)}/>`
-        : html`<${Summary} model=${model} st=${st} d=${d} props=${props} propCells=${propCells} ask=${ask} cover=${cover} started=${started} why=${why} acceptAll=${p.acceptAll} onPick=${(ref: string) => p.onSel([ref], false)} setSkip=${p.setSkip} setZero=${p.setZero} moved=${mv} grow=${p.grow}/>`}
+        : p.sel.length ? html`<${CellPanel} key=${sortRefs(p.sel)[0]} model=${model} st=${st} d=${d} cross=${cross} propCells=${propCells} sel=${p.sel} date=${p.date} setOwn=${p.setOwn} back=${p.back} onBack=${() => p.onSel([], false)} bk=${p.bk}/>`
+        : html`<${Summary} model=${model} st=${st} d=${d} props=${props} propCells=${propCells} ask=${ask} cover=${cover} started=${started} why=${why} acceptAll=${p.acceptAll} onPick=${(ref: string) => p.onSel([ref], false)} setSkip=${p.setSkip} setZero=${p.setZero} moved=${mv} grow=${p.grow} bk=${p.bk}/>`}
     </div>`}
     ${tab === 'check' && html`<div className="cmap__cols">
       <div className="cmap__left">
@@ -211,11 +232,16 @@ export function HkMapDialog({ file, onClose, onSaved }: { file?: string; onClose
   const [date, setDate] = useState<ISODate>(today); const [trial, setTrial] = useState<MapTried | null>(null); const [trialErr, setTrialErr] = useState(''); const [busy, setBusy] = useState(false); const seq = useRef(0);
   const mvd = useMoved();   // «Το αρχείο άλλαξε»
   const [ops, setOps] = useState<RowOp[]>([]); const [growBusy, setGrowBusy] = useState(false);   // «Πρόσθεσε στο έντυπο…»
+  // πίσω σελίδα (βήμα 5γ): side = τα κελιά των άλλων φύλλων (με το όνομα του φύλλου τους)· bprops = οι προτάσεις (του φύλλου του χάρτη χωρίς όνομα φύλλου)·
+  // view = το άλλο φύλλο που φαίνεται ('' = το φύλλο του χάρτη)· sideM = η εικόνα και τα κείμενά του
+  const [side, setSide] = useState<MapSlot[]>([]); const [bprops, setBprops] = useState<MapSlot[]>([]); const [view, setView] = useState(''); const [sideM, setSideM] = useState<MapScreen | null>(null); const [sideBusy, setSideBusy] = useState(false); const sideSeen = useRef(new Set<string>());
   const load = (sheet?: string, moveTo?: boolean) => {
-    setModel(null); setErr('');
+    setModel(null); setErr(''); setView(''); setSideM(null); sideSeen.current = new Set();
     window.api.mapModel('hkai', { file, ...(sheet ? { sheet } : {}), ...(moveTo ? { moveTo } : {}) }).then(m => {
       if (!m.ok) { setErr(m.error); return; }
       const d0 = hkDraftOf(m.saved && m.saved.sheet === m.sheet ? m.saved : null, sheetOf(m)); const done = new Set(d0.heads.map(h => h.ref));
+      const side0 = (m.saved && m.saved.sheet === m.sheet ? m.saved.slots : []).filter(x => x.sheet);
+      setSide(side0); setBprops(freshBack(m.props.filter(x => !x.sheet), [...hkSlots(d0, sheetOf(m)), ...side0], d0.skip));
       setModel(m); setD(d0); setOps(m.ops || []); setProps((m.heads || []).filter(h => !done.has(h.ref))); setSel([]); setTrial(null); setDirty(!!m.moved && !m.moved.seen && !m.moved.gone); setTab('map'); mvd.reset(m);
     }, e => setErr('Δεν διαβάστηκε το αρχείο: ' + (e?.message || e)));
   };
@@ -223,16 +249,41 @@ export function HkMapDialog({ file, onClose, onSaved }: { file?: string; onClose
   const sh = useMemo(() => (model ? sheetOf(model) : { texts: {}, fx: [] }), [model]);
   const edit = (f: (x: HkDraft) => HkDraft) => { setDirty(true); setTrial(null); setD(x => hkPrune(f(x), sh, st)); };
   // μια ετικέτα γίνεται επικεφαλίδα (ή παύει να είναι, h: null)· κελί «ένα ένα» στο ίδιο κελί φεύγει
-  const setHead = (ref: string, h: MapHead | null) => { edit(x => ({ ...x, heads: [...x.heads.filter(y => y.ref !== ref), ...(h ? [h] : [])], own: dropSlots(x.own, [ref]) })); setProps(l => l.filter(y => y.ref !== ref)); setSel([]); };
+  const setHead = (ref: string, h: MapHead | null) => { setBprops(l => l.filter(y => y.sheet || y.ref !== ref)); edit(x => ({ ...x, heads: [...x.heads.filter(y => y.ref !== ref), ...(h ? [h] : [])], own: dropSlots(x.own, [ref]) })); setProps(l => l.filter(y => y.ref !== ref)); setSel([]); };
   // κελιά «ένα ένα»: add μπαίνουν (και παύουν να είναι επικεφαλίδες ή βγαλμένα), drop βγαίνουν από τον χάρτη (και οι διασταυρώσεις τους, και η επικεφαλίδα αν ήταν)
   const setOwn = (add: MapSlot[], drop: string[]) => {
     const refs = [...add.map(x => x.ref), ...drop];
     edit(x => ({ ...x, heads: x.heads.filter(h => !refs.includes(h.ref)), own: putSlots(dropSlots(x.own, drop), add), off: [...new Set([...x.off.filter(a => !add.some(y => y.ref === a)), ...drop])] }));
-    setProps(l => l.filter(y => !refs.includes(y.ref))); setSel([]);
+    setProps(l => l.filter(y => !refs.includes(y.ref))); setBprops(l => l.filter(y => y.sheet || !refs.includes(y.ref))); setSel([]);
   };
   const back = (refs: string[]) => { edit(x => ({ ...x, own: dropSlots(x.own, refs), off: x.off.filter(a => !refs.includes(a)) })); setSel([]); };
   const acceptAll = () => { edit(x => ({ ...x, heads: [...x.heads, ...props.filter(h => !x.heads.some(y => y.ref === h.ref))] })); setProps([]); };
   const setSkip = (keys: string[] | null) => edit(x => ({ ...x, skip: keys ? [...new Set([...x.skip, ...keys])] : [] }));
+  // ---- πίσω σελίδα και άλλα φύλλα
+  const main = model?.sheet || ''; const allSlots = useMemo(() => [...hkSlots(d, sh), ...side], [d, sh, side]);
+  // βάζει κελιά στο φύλλο που φαίνεται (add: χωρίς όνομα φύλλου). Μονό στοιχείο που είχε άλλο κελί: το παλιό φεύγει. Το στοιχείο παύει να είναι «δεν μπαίνει» και οι άλλες προτάσεις του φεύγουν.
+  const putBack = (add: MapSlot[]) => {
+    const stored = view ? add.map(x => ({ ...x, sheet: view })) : add; const old = backOld(allSlots, stored); const mainOld = old.filter(x => !x.sheet).map(x => x.ref);
+    const keys = new Set(add.filter(x => x.t === 'back').map(x => backKey((x as MapSlot & { t: 'back' }).item)));
+    if (!view) setOwn(add, []);
+    edit(x => ({ ...x, own: dropSlots(x.own, mainOld), skip: x.skip.filter(k => !(k.startsWith(BACK_SKIP) && keys.has(k.slice(BACK_SKIP.length) as BackItem))) }));
+    setSide(l => [...l.filter(y => !old.some(o => o.sheet === y.sheet && o.ref === y.ref) && !(view && y.sheet === view && add.some(a => a.ref === y.ref))), ...(view ? stored : [])]);
+    setBprops(l => l.filter(y => !(y.t === 'back' && keys.has(backKey(y.item))) && !((y.sheet || '') === view && add.some(a => a.ref === y.ref)))); setSel([]);
+  };
+  const dropSide = (refs: string[]) => { edit(x => x); setSide(l => l.filter(y => !(y.sheet === view && refs.includes(y.ref)))); setSel([]); };
+  const viewProps = viewSlots(bprops, main, view || main).filter(x => !x.sheet);   // οι προτάσεις του φύλλου που φαίνεται, χωρίς όνομα φύλλου
+  const acceptBack = () => putBack(viewProps);
+  const showSide = (name: string) => {
+    setSel([]); setTrial(null); if (!name || !model) { setView(''); setSideM(null); return; }
+    setSideBusy(true);
+    window.api.mapModel('hkai', { file, sheet: name, side: true }).then(m => {
+      setSideBusy(false); if (!m.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: m.error }); return; }
+      setSideM(m); setView(name);
+      if (!sideSeen.current.has(name)) { sideSeen.current.add(name); setBprops(l => [...l, ...freshBack(m.props.filter(x => !x.sheet), viewSlots(allSlots, main, name), d.skip).map(x => ({ ...x, sheet: name }))]); }
+    }, e => { setSideBusy(false); toast({ tone: 'bad', title: 'Δεν έγινε.', text: String(e?.message || e) }); });
+  };
+  const note: BackNoteProps = { all: allSlots, props: viewProps, waiting: [...bprops.filter((x): x is MapSlot & { t: 'back' } => x.t === 'back').map(x => backKey(x.item)), ...backOff(st)], skip: d.skip, others: !!model && model.sheets.length > 1, onAccept: acceptBack, onSkip: keys => setSkip(keys) };
+  const bk: HkBack = { all: allSlots, props: view ? [] : viewProps, put: putBack, note };
   const setZero = (on: boolean) => edit(x => ({ ...x, zero: on }));
   // νέα γραμμή ή στήλη (ή η αναίρεσή της): το main δίνει την εικόνα και τα κείμενα του εντύπου μετά την αλλαγή· μόνο τότε αλλάζει το πρόχειρο (αν δεν γίνεται, μένει όπως ήταν)
   const reGrow = (next: RowOp[], shift: Shift, fresh: boolean, text: string, pick?: string) => {
@@ -243,7 +294,7 @@ export function HkMapDialog({ file, onClose, onSaved }: { file?: string; onClose
       const now = sheetOf(m);
       // προτάσεις: οι παλιές ακολουθούν τις γραμμές τους· ό,τι διαβάζει η εφαρμογή στη νέα γραμμή ή στήλη (ο τίτλος της) είναι νέα πρόταση
       const add = fresh ? (m.heads || []).filter(h => refAfter(backOp(next[next.length - 1]), h.ref) == null) : [];
-      setModel(m); setOps(next); setDirty(true); setTrial(null); setD(x => hkPrune(hkShift(x, shift), now, st)); setProps(l => [...shiftHeads(l, shift), ...add]);
+      setModel(m); setOps(next); setDirty(true); setTrial(null); setD(x => hkPrune(hkShift(x, shift), now, st)); setProps(l => [...shiftHeads(l, shift), ...add]); setBprops(l => shiftSlots(l, shift));
       mvd.shift(shift); setSel(pick ? [pick] : []); toast({ text });
     }, e => { setGrowBusy(false); toast({ tone: 'bad', title: 'Δεν έγινε.', text: String(e?.message || e) }); });
   };
@@ -260,13 +311,13 @@ export function HkMapDialog({ file, onClose, onSaved }: { file?: string; onClose
     const out: Record<string, string> = {}; if (!model) return out;
     const all: MapSlot[] = [...hkPropCells(d, props, sh).map((x): MapSlot => ({ ref: x.ref, t: 'count', row: x.row, col: x.col })), ...hkSlots(d, sh)];
     for (const v of mapValues(state, date, { id: '', kind: 'hkai', name: '', sheet: model.sheet, hash: model.hash, done: true, slots: all })) out[v.ref] = v.value == null ? '' : upper(String(v.value));
-    return out;
-  }, [model, d, props, date, state, sh]);
+    return { ...out, ...backValues(bprops), ...backValues(allSlots) };
+  }, [model, d, props, date, state, sh, bprops, allSlots]);
   const grow: GrowProps = { ops, notes: model?.opNotes || [], busy: growBusy, onGrow: growOp, onUndo: undoGrow, onCopy: copyOut, onShow: refs => setSel(refs) };
-  const req = () => ({ ...(file ? { file } : {}), sheet: model!.sheet, phase: model!.phase, slots: hkSlots(d, sh), skip: d.skip, heads: d.heads, ...(ops.length ? { ops } : {}) });
+  const req = () => ({ ...(file ? { file } : {}), sheet: model!.sheet, phase: model!.phase, slots: allSlots, skip: d.skip, heads: d.heads, ...(ops.length ? { ops } : {}) });
   const runTry = (day: ISODate) => {
     if (!model) return; const n = ++seq.current; setBusy(true); setTrialErr('');
-    window.api.mapTry('hkai', { ...req(), date: day }).then(r => { if (n !== seq.current) return; setBusy(false); if (!r.ok) { setTrial(null); setTrialErr(r.error); } else setTrial(r); }, e => { if (n === seq.current) { setBusy(false); setTrialErr(String(e?.message || e)); } });
+    window.api.mapTry('hkai', { ...req(), date: day, ...(view ? { view } : {}) }).then(r => { if (n !== seq.current) return; setBusy(false); if (!r.ok) { setTrial(null); setTrialErr(r.error); } else setTrial(r); }, e => { if (n === seq.current) { setBusy(false); setTrialErr(String(e?.message || e)); } });
   };
   const goTab = (t: MapTab) => { setTab(t); setSel([]); if (t === 'check' && !trial) runTry(date); };
   const onDate = (day: ISODate) => { setDate(day); if (tab === 'check') runTry(day); };
@@ -275,15 +326,17 @@ export function HkMapDialog({ file, onClose, onSaved }: { file?: string; onClose
     if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; }
     await refresh(); setDirty(false); toast({ text: done ? 'Αποθηκεύτηκε. Το έντυπο γεμίζει πια με τον χάρτη: γράφονται μόνο τα κελιά του.' : mvd.on ? MOVED_LATER_DONE : 'Αποθηκεύτηκε για αργότερα. Μέχρι να τελειώσει ο χάρτης, το έντυπο αυτό δεν βγαίνει.' }); onSaved?.(); onClose();
   };
-  const slotsN = model ? hkSlots(d, sh).length : 0; const why = model ? movedWhy(moved) || hkWhyNot(d, sh, st, trial?.refused) : 'Διαβάζεται το αρχείο';
+  const slotsN = model ? allSlots.length : 0; const why = model ? movedWhy(moved) || hkWhyNot(d, sh, st, trial?.refused) : 'Διαβάζεται το αρχείο';
   return html`<${Dialog} size="xl" title="Χάρτης προτύπου: ΗΚΑΙ" description=${model ? model.name + ' · φύλλο «' + model.sheet + '»' : ''} onClose=${onClose} dirty=${dirty}
     footer=${html`<span className="tm__foot">Η εφαρμογή γράφει μόνο στα κελιά του χάρτη. Τα κείμενα και οι τύποι του αρχείου σου δεν αλλάζουν ποτέ.</span>
       <${Button} variant="outline" disabled=${!model || !slotsN} why="Ο χάρτης δεν έχει κανένα κελί" data-tip=${mvd.on ? MOVED_LATER : 'Ο χάρτης μένει μισός. Μέχρι να τον τελειώσεις, το έντυπο αυτό δεν βγαίνει.'} onClick=${() => save(false)}>Αποθήκευση για αργότερα<//>
       <${Button} disabled=${!!why} why=${why || undefined} onClick=${() => save(true)}>Αποθήκευση και χρήση<//>`}>
     ${model && model.sheets.length > 1 && html`<div className="field-row"><div className="field" style=${{ maxWidth: '280px' }}><label className="field__label" htmlFor="hm-sh">Φύλλο της μπροστινής σελίδας</label>
-      <${Select} id="hm-sh" className="ui-input" value=${model.sheet} onChange=${(e: P) => load(e.target.value)}>${model.sheets.map(n => html`<option key=${n} value=${n}>${n}</option>`)}<//></div></div>`}
+      <${Select} id="hm-sh" className="ui-input" value=${model.sheet} onChange=${(e: P) => load(e.target.value)}>${model.sheets.map(n => html`<option key=${n} value=${n}>${n}</option>`)}<//></div>
+      <${SideSelect} sheets=${model.sheets} main=${model.sheet} value=${view} slots=${side} busy=${sideBusy} onChange=${showSide}/></div>`}
     ${err ? html`<${Alert} tone="bad"><span>${err}</span><//>` : !model ? html`<p className="note">Διαβάζεται το αρχείο…</p>`
       : html`<${HkMapBody} model=${model} st=${st} d=${d} props=${props} tab=${tab} sel=${sel} zoom=${zoom} date=${date} values=${values} trial=${trial} trialErr=${trialErr} busy=${busy}
-          onTab=${goTab} onSel=${onSel} onZoom=${setZoom} onDate=${onDate} setHead=${setHead} setOwn=${setOwn} back=${back} acceptAll=${acceptAll} setSkip=${setSkip} setZero=${setZero} moved=${moved} grow=${grow}/>`}
+          onTab=${goTab} onSel=${onSel} onZoom=${setZoom} onDate=${onDate} setHead=${setHead} setOwn=${setOwn} back=${back} acceptAll=${acceptAll} setSkip=${setSkip} setZero=${setZero} moved=${moved} grow=${grow} bk=${bk}
+          side=${view && sideM ? html`<${HkSideBody} model=${sideM} main=${model.sheet} slots=${viewSlots(allSlots, model.sheet, view)} props=${viewProps} note=${note} sel=${sel} zoom=${zoom} date=${date} onSel=${onSel} onZoom=${setZoom} put=${putBack} drop=${dropSide}/>` : null}/>`}
   <//>`;
 }

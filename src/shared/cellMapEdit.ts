@@ -2,6 +2,7 @@
 // Εδώ μόνο καθαρές συναρτήσεις: το σχήμα όσων ανταλλάσσουν οθόνη και main, οι πράξεις πάνω στο πρόχειρο του χάρτη (βάλε, βγάλε, έλεγχος)
 // και οι ΠΡΟΤΑΣΕΙΣ: ό,τι βρίσκει η παλιά ανίχνευση λίστας (unitLists.ts detectSvc / matchSvc) γίνεται κελιά-προτάσεις που ο χρήστης δέχεται ή αλλάζει.
 // Πρόταση δεν γράφεται ποτέ σε αρχείο: μπαίνει στον χάρτη μόνο όταν τη δεχτεί ο χρήστης.
+import { backSlotLabel } from './cellMapBack';
 import type { AppState, Phase, Post } from './domain';
 import type { ISODate } from './dates';
 import { postsOf } from './rules';
@@ -162,6 +163,7 @@ export function slotLabel(x: MapSlot, svcs: SvcOpt[], slots?: MapSlot[]): string
   if (x.t === 'seat') { for (const v of svcs) { const p = v.seats.find(y => y.k === x.k); if (p) return p.label + ' · ' + PART_LABEL[x.part]; } return 'Θέση που δεν υπάρχει πια (' + x.k + ')'; }
   if (x.t === 'list') return listLabel(x.state) + ' · ' + ((slots ? listRank(slots)(x) : x.i) + 1) + 'ος · ' + PART_LABEL[x.part];
   if (x.t === 'text') return x.text ? 'Κείμενο: ' + x.text : 'Άδειο κελί';
+  if (x.t === 'back') return backSlotLabel(x, slots);
   return 'Αριθμός';
 }
 // θέσεις του χάρτη που δεν υπάρχουν πια στην εφαρμογή (η υπηρεσία σβήστηκε ή άλλαξε): ο χάρτης θέλει ξανά απάντηση για αυτά τα κελιά
