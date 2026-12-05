@@ -9,6 +9,7 @@ import { normTime } from '../../../../shared/hours';
 import { HK } from '../../../../shared/unit';
 import { GoLink, TimeField } from '../../../shared/ui';
 import type { RulesModel } from '../model/useRulesDialog';
+import { weekSentences } from '../model/weekRules';
 import { WeekTable } from './WeekTable';
 import { LINK_BLOCKS, LINK_BLOCKS_LONG } from '../model/hoursText';
 
@@ -76,7 +77,17 @@ function outsSection(d: RulesModel) {
   return (
     <section className="rl-grp">
       <h3>Εξοδούχοι: ώρες ανά ημέρα</h3>
-      <WeekTable draft={wk} onChange={(w, k, v) => setWk((x) => ({ ...x, [w]: { ...x[w], [k]: v } }))} />
+      <ul className="rl-week">
+        {weekSentences(wk).map(([title, text]) => (
+          <li key={title}>
+            <b>{title}:</b> {text}
+          </li>
+        ))}
+      </ul>
+      <details className="rl-days">
+        <summary className="ui-btn ui-btn--outline ui-btn--sm">Άλλαξε</summary>
+        <WeekTable draft={wk} onChange={(w, k, v) => setWk((x) => ({ ...x, [w]: { ...x[w], [k]: v } }))} />
+      </details>
       <span className="note">
         {OUTS_LEAD}
         <GoLink view="outs">Εξοδούχους</GoLink>

@@ -1,5 +1,6 @@
 // The week table of the «Κανόνες υπηρεσιών» dialog: 7 days × (start of going out, outs' return, ΔΝ return, training).
-// Purpose: `WEEK_ORDER`, `weekDraft` (rules → form texts) and `weekIssue` (what is wrong with the typed hours).
+// Purpose: `WEEK_ORDER`, `weekDraft` (rules → form texts), `weekIssue` (what is wrong with the typed hours) and
+//   `weekSentences` (the three sentences of the tab «Ώρες»).
 // Does NOT: draw the table (ui/WeekTable.tsx), save it (the dialog sends `setWeekRules`) or know the hours of a day
 //   (`src/shared/returns.ts`).
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/outsPlan.ts (Phase 6); only the rules dialog
@@ -34,4 +35,38 @@ export function weekIssue(d: WeekDraft): string {
     if (mins(b) <= mins(o)) return DOW_FULL[w] + ': οι εξοδούχοι πρέπει να γυρνούν μετά την αρχή της εξόδου';
   }
   return '';
+}
+
+const DAY_GROUPS: [string, number[]][] = [
+  ['Δευτέρα ως Παρασκευή', [1, 2, 3, 4, 5]],
+  ['Σάββατο', [6]],
+  ['Κυριακή', [0]],
+];
+
+/**
+ * The hours of the week in three sentences (UX v2, plan mockup 42): Δευτέρα ως Παρασκευή, Σάββατο, Κυριακή.
+ * @returns one `[title, text]` per group; a group whose days differ says so (the days are one by one behind «Άλλαξε»)
+ */
+export function weekSentences(d: WeekDraft): [string, string][] {
+  return DAY_GROUPS.map(([title, days]) => {
+    const first = d[days[0]];
+    const same = days.every((w) =>
+      ['out', 'backOut', 'backDn', 'train'].every(
+        (k) => d[w][k as keyof typeof first] === first[k as keyof typeof first],
+      ),
+    );
+    if (!same) return [title, 'Οι ώρες διαφέρουν από μέρα σε μέρα.'];
+    const train = first.train ? ' Την πρώτη ώρα το πρωί έχει εκπαίδευση.' : '';
+    return [
+      title,
+      'Η έξοδος αρχίζει στις ' +
+        first.out +
+        ', οι εξοδούχοι γυρίζουν στις ' +
+        first.backOut +
+        ' και οι ΔΝ στις ' +
+        first.backDn +
+        '.' +
+        train,
+    ];
+  });
 }

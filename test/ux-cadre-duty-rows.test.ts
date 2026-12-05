@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { serviceSentence } from '../src/renderer/pages/settings/model/cadreDutyView';
 import type { CadreService } from '../src/shared/domain';
+import { weekDraft, weekSentences } from '../src/renderer/pages/guard/model/weekRules';
 
 const svc = (o: Partial<CadreService> = {}): CadreService => ({ id: 's1', name: 'Αξιωματικός ΑΥΔΜ', short: 'ΑΥΔΜ', perDay: 1, h24: true, hkCol: '', ...o });
 
@@ -16,5 +17,18 @@ describe('η πρόταση μιας υπηρεσίας στελεχών', () =>
   });
   it('λέει ότι λείπει ο κωδικός', () => {
     expect(serviceSentence(svc({ short: '' }), '')).toContain('Λείπει ο κωδικός');
+  });
+});
+
+describe('οι ώρες της εβδομάδας σε τρεις προτάσεις (Κανόνες υπηρεσιών › Ώρες)', () => {
+  it('δίνει Δευτέρα ως Παρασκευή, Σάββατο, Κυριακή από τις αρχικές ώρες', () => {
+    const t = weekSentences(weekDraft({}));
+    expect(t.map(([title]) => title)).toEqual(['Δευτέρα ως Παρασκευή', 'Σάββατο', 'Κυριακή']);
+    expect(t[1][1]).toMatch(/^Η έξοδος αρχίζει στις \d\d:\d\d, οι εξοδούχοι γυρίζουν στις \d\d:\d\d και οι ΔΝ στις \d\d:\d\d\./);
+  });
+  it('λέει ότι οι ώρες διαφέρουν όταν μια μέρα της εβδομάδας έχει άλλη ώρα', () => {
+    const d = weekDraft({});
+    d[3] = { ...d[3], out: '09:15' };
+    expect(weekSentences(d)[0][1]).toBe('Οι ώρες διαφέρουν από μέρα σε μέρα.');
   });
 });
