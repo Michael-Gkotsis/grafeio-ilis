@@ -1,0 +1,110 @@
+/*
+ * The picker «Ποιος μπαίνει στη θέση;» (block `seat-pick`).
+ *
+ * Purpose: the look of pages/guard/ui/SeatPickDialog.tsx and SeatPickRows.tsx (UX v2 step 2).
+ * Does NOT: style the dialog frame (shared `Dialog`) or the seat rows of the tab.
+ * Owner layer: renderer/pages/guard. Imported by pages/pages.css into layer(pages).
+ * Why: two groups with words: who can (first has the turn) and who cannot (with the reason).
+ * Covering test: test/contrast.test.ts.
+ */
+
+.seat-pick__search {
+  flex: none;
+  width: 100%;
+  margin-bottom: 12px;
+}
+.seat-pick__group {
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.seat-pick__hd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.seat-pick__hd > span {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted-fg);
+}
+.seat-pick__hd .ui-btn {
+  margin-left: auto;
+}
+.seat-pick__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.seat-pick__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+}
+.seat-pick__row.is-turn {
+  background: var(--ok-bg);
+}
+.seat-pick__n {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 14px;
+  border: 1px solid var(--border);
+  background: var(--muted);
+}
+.is-turn .seat-pick__n {
+  background: var(--primary);
+  color: var(--primary-fg);
+  border-color: var(--primary);
+}
+.seat-pick__who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 4px;
+}
+.seat-pick__who small {
+  flex-basis: 100%;
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.seat-pick__room {
+  color: var(--muted-fg);
+}
+.seat-pick__why {
+  flex-basis: 100%;
+  color: var(--warn);
+  font-size: 13px;
+}
+.seat-pick__more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  color: var(--muted-fg);
+}
+.seat-pick__none {
+  margin: 0;
+  padding: 8px 14px 12px;
+  color: var(--muted-fg);
+}
+.seat-pick__link {
+  margin-right: auto;
+}

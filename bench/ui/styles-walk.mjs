@@ -123,9 +123,21 @@ const cadre = screen('Στελέχη', async S => {
 const guard = screen('Υπηρεσίες', async S => {
   await segments(S);
   await S.dialog('preview dialog (Προεπισκόπηση)', () => S.click(/Προεπισκόπηση|Δες το χαρτί/));
-  // main #436: «Ανταλλαγή με άλλη μέρα…» of a filled seat (the base build has no such button)
-  const swap = S.page.locator('.main .post__acts button').filter({ hasText: 'Ανταλλαγή με άλλη μέρα' });
-  if (await swap.count()) await S.dialog('swap duties dialog (Ανταλλαγή υπηρεσιών)', () => swap.first().click());
+  // UX v2 step 2: «Βάλε άτομο» / «Άλλαξε» of a seat open the picker «Ποιος μπαίνει στη θέση;»
+  const empty = S.page.locator('.main .post.is-empty .post__acts button');
+  if (await empty.count()) await S.dialog('seat picker (empty seat)', () => empty.first().click());
+  const change = S.page.locator('.main .post:not(.is-empty) .post__acts button').filter({ hasText: 'Άλλαξε' });
+  if (await change.count()) {
+    await S.dialog('seat picker (filled seat, with the people who cannot)', async () => {
+      await change.first().click();
+      await S.page.locator('.seat-pick__hd button').last().click();
+    });
+    // main #436: «Ανταλλαγή με άλλη μέρα…» (the base build has no such button)
+    await S.dialog('swap duties dialog (Ανταλλαγή υπηρεσιών)', async () => {
+      await change.first().click();
+      await S.click('Ανταλλαγή με άλλη μέρα');
+    });
+  }
   // main #328: the next auto-fill only from some rooms (the base build has no such button)
   if (await S.page.locator('.main .rooms-btn').count()) await S.dialog('rooms dialog (Θάλαμοι)', () => S.page.locator('.main .rooms-btn').first().click());
   // UX v2 step 2: the same button is a row of «Περισσότερα ▾»
@@ -148,9 +160,16 @@ const guardClear = {
     await S.quiet();
     await S.snap('emptied day');
     const pick = async (q, n = 0) => {
-      await S.page.locator('.post.is-empty .picker input').nth(n).fill(q);
-      await S.page.locator('.picker__list li[role=option]').first().click();
+      await S.page.locator('.post.is-empty .post__acts button').nth(n).click();
+      await S.page.locator('.seat-pick__search').fill(q);
+      await S.page.locator('.seat-pick__row button').first().click();
     };
+    // UX v2 step 2: the picker of an empty seat, and the same with the people who cannot
+    await S.dialog('seat picker (empty seat)', () => S.page.locator('.post.is-empty .post__acts button').first().click());
+    await S.dialog('seat picker (people who cannot)', async () => {
+      await S.page.locator('.post.is-empty .post__acts button').first().click();
+      await S.page.locator('.seat-pick__hd button').last().click();
+    });
     await S.dialog('force dialog: not allowed', () => pick('ΔΟΚΙΜΙΟΣ Α'));
     await pick('ΔΟΚΙΜΙΟΣ Β');
     await S.dialog('force dialog: already in another seat', () => pick('ΔΟΚΙΜΙΟΣ Β'));

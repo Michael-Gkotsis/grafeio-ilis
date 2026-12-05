@@ -4,14 +4,12 @@
 // Does NOT: place anybody (`G.assign`, `G.next`, `G.blocked`) or hold the fold state (model/useGuardState.ts).
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); same markup, keys and props.
 // Covering test: test/screens-main.test.ts, test/status-fix.test.ts.
-import { blockOn, blockShape, groupKey, type BlockDef, type Person, type Post } from '../../../../shared/domain';
+import { blockOn, blockShape, groupKey, type BlockDef, type Post } from '../../../../shared/domain';
 import {
   capBlock,
   emptyStat,
   fairKey,
-  guardUnavailable,
   lastResort,
-  pickPeople,
   ruleBlock,
   secondDuty,
   statusWarn,
@@ -27,17 +25,14 @@ import type { Guard } from '../model/useGuard';
 import { FixedLine } from './FixedLine';
 import { PostRow } from './PostRow';
 import { StayNextBox } from './StayNextBox';
-import { changeTxt, stayHint } from '../model/stayView';
+import { changeTxt } from '../model/stayView';
 
-// The picker hint of a seat on the 1st day of a «Ίδια άτομα» period: the ΕΠΟΠ hint and ⚠ «μόνο N από X μέρες».
 const STRICT_TIP =
   'Αυστηρά άοπλη: μπαίνουν πρώτα οι άοπλοι· ένοπλος μόνο αν δεν υπάρχει ελεύθερος άοπλος, με προειδοποίηση';
-const withStayHint = (G: Guard, x: Post, p: Person) =>
-  [G.epopHint(p), stayHint(G.state, x, G.date, p.id)].filter(Boolean).join(' · ');
 
 // The seats of one block.
 function seats(G: Guard, ps: Post[]) {
-  const { state, nav, g, pm, date, st, why, locked, assign, next, blocked, epopHint, sw, today, unlocked } = G;
+  const { state, nav, g, pm, date, st, why, locked, setPickK } = G;
   return (
     <ul className="posts">
       {ps.map((x: Post) => {
@@ -68,13 +63,7 @@ function seats(G: Guard, ps: Post[]) {
             }
             why={pid ? why[x.k] || '' : ''}
             locked={locked}
-            onAssign={assign}
-            onNext={next}
-            onSwapDay={(k: string) => sw.open({ pid: g[k], date, k }, undefined, date < today && !!unlocked[date])}
-            onBlocked={blocked}
-            unavailable={(p: Person) => guardUnavailable(state, date, p.id, x.k)}
-            hint={x.stay && stayPos(x.stay, date)?.n === 1 ? (p: Person) => withStayHint(G, x, p) : epopHint}
-            pickFrom={pickPeople(state)}
+            onPick={setPickK}
           />
         );
       })}
