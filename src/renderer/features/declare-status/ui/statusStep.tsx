@@ -9,6 +9,7 @@ import { cx } from '../../../shared/lib/cx';
 import { Alert, Badge, Button, Dialog } from '../../../shared/ui';
 import { CATS, CAT_NAME } from '../model/statusPicks';
 import type { Declare } from '../model/useDeclare';
+import { StatusTiles } from './StatusTiles';
 import type { StepChrome } from './chrome';
 
 /** «Πίσω» / «Άκυρο» and «Συνέχεια» of step 2. */
@@ -60,7 +61,8 @@ function statusSearch(d: Declare) {
           if (e.key !== 'Enter') return;
           e.preventDefault();
           if (!q.trim() && medPicks.length) toDates();
-          else if (shown.length) {
+          // with the six tiles on view and nothing typed, Enter picks nothing (it would choose the first status unseen)
+          else if ((q.trim() || catF) && shown.length) {
             choose(shown[0]);
             setQ('');
           }
@@ -70,7 +72,7 @@ function statusSearch(d: Declare) {
         <span className="field__help">
           Μόνο {catF === 'med' ? 'ιατρικά, ΣΤΕΠ και νοσοκομείο' : CAT_NAME[catF].toLowerCase()}.{' '}
           <Button variant="link" onClick={() => setCatF('')}>
-            Δείξε όλες τις καταστάσεις
+            Άλλη ομάδα
           </Button>
         </span>
       )}
@@ -125,6 +127,9 @@ function statusGrid(d: Declare) {
   );
 }
 
+/** The six tiles show while nothing is typed, no group is chosen and no status is chosen yet. */
+const showTiles = (d: Declare) => !d.catF && !d.q.trim() && !d.picked && !d.medPicks.length;
+
 /** Step 2: which status. */
 export function statusStep(d: Declare, chrome: StepChrome) {
   const { cmd, err, noteInfo, onClose } = d;
@@ -141,7 +146,7 @@ export function statusStep(d: Declare, chrome: StepChrome) {
     >
       {cmd.pids.length > 0 && sum}
       {statusSearch(d)}
-      {statusGrid(d)}
+      {showTiles(d) ? <StatusTiles onPick={d.setCatF} /> : statusGrid(d)}
       {noteInfo && (
         <Alert tone="info">
           <span>

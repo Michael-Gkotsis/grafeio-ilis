@@ -1,0 +1,66 @@
+/*
+ * The six large choices of step 2 of the declaration (`.stiles`).
+ *
+ * Purpose: a grid of tiles, each with a mark, a title, one line of what is inside and a «›».
+ * Does NOT: style the list of statuses (`.stpick`, legacy.css) or the dialog.
+ * Owner layer: renderer/features/declare-status. Imported by features.css into layer(features).
+ * Why: UX v2 step 2 (plan section 10, mockup 20): a person with no pc habit picks a group first, then a status.
+ * Covering test: bench:styles, test/contrast.test.ts.
+ */
+
+.stiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap-3);
+}
+.stiles__tile {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+  padding: var(--gap-3) var(--gap-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.stiles__tile:hover {
+  background: var(--hover);
+}
+.stiles__tile:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.stiles__mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--primary);
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
+.stiles__txt {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.stiles__txt b {
+  font-size: var(--t-lg);
+}
+.stiles__txt small {
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.stiles__go {
+  flex: none;
+  color: var(--muted-fg);
+  font-size: var(--t-xl);
+}
