@@ -61,8 +61,23 @@ export interface OftenRow {
 
 /** The four settings people change most. */
 export const OFTEN: OftenRow[] = [
-  { key: 'hol', title: 'Αργίες', text: 'Ποιες μέρες μετρούν ως αργία για τη μονάδα.', go: { tab: 'duty', dsub: 'hol' } },
-  { key: 'blocks', title: 'Οι υπηρεσίες της μονάδας', text: 'Ποιες υπηρεσίες υπάρχουν και πόσες θέσεις έχουν.', go: { tab: 'duty', dsub: 'blocks' } },
+  {
+    key: 'hol',
+    title: 'Αργίες',
+    text: 'Ποιες μέρες μετρούν ως αργία για τη μονάδα.',
+    go: { tab: 'duty', dsub: 'hol' },
+  },
+  {
+    key: 'blocks',
+    title: 'Οι υπηρεσίες της μονάδας',
+    text: 'Ποιες υπηρεσίες υπάρχουν και πόσες θέσεις έχουν.',
+    go: { tab: 'duty', dsub: 'blocks' },
+  },
   { key: 'look', title: 'Εμφάνιση', text: 'Χρώματα, μέγεθος οθόνης και μενού.', go: { tab: 'look' } },
-  { key: 'backup', title: 'Αντίγραφα ασφαλείας', text: 'Πότε και πού κρατά αντίγραφο η εφαρμογή.', go: { tab: 'backup' } },
+  {
+    key: 'backup',
+    title: 'Αντίγραφα ασφαλείας',
+    text: 'Πότε και πού κρατά αντίγραφο η εφαρμογή.',
+    go: { tab: 'backup' },
+  },
 ];
