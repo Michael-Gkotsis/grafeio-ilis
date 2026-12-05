@@ -24,26 +24,30 @@ export function priorMaps(st: Pick<Settings, 'cellMaps'>, kind: CellMap['kind'],
   return cellMapsOf(st).filter(m => m.done && m.kind === kind && m.hash !== hash && sameName(m.name, name) && (kind !== 'services' || m.phase === phase)).reverse();
 }
 
-// ---- οι γραμμές του εντύπου με ταυτότητα: θετικός αριθμός = γραμμή του αρχείου, αρνητικός = γραμμή αντίγραφο μιας αλλαγής (ίδιος αριθμός στο παλιό και στο νέο)
+// ---- οι γραμμές και οι στήλες του εντύπου με ταυτότητα: θετικός αριθμός = γραμμή (στήλη) του αρχείου, αρνητικός = αντίγραφο μιας αλλαγής (ίδιος αριθμός στο παλιό και στο νέο)
+// Για τις γραμμές, μια «νέα γραμμή» της ΗΚΑΙ (βήμα 4β) είναι αντίγραφο ακριβώς κάτω από τις γραμμές της· μια «νέα στήλη» είναι το ίδιο για τις στήλες.
+type Lines = { t: 'del'; r: number; n: number } | { t: 'copy'; r: number; n: number; to: number };
+const rowsOp = (op: RowOp): Lines | null => (op.t === 'col' ? null : op.t === 'row' ? { t: 'copy', r: op.r, n: op.n, to: op.r + op.n - 1 } : op);
+const colsOp = (op: RowOp): Lines | null => (op.t === 'col' ? { t: 'copy', r: op.c, n: op.n, to: op.c + op.n - 1 } : null);
 const idsTo = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
-function runOp(list: number[], op: RowOp, made: number[]): void { if (op.t === 'del') list.splice(op.r - 1, op.n); else list.splice(op.to, 0, ...made); }
-const maxRow = (sh: MoveSheet): number => [...Object.keys(sh.texts), ...sh.fx].reduce((a, ref) => Math.max(a, refRC(ref).r), 0);
+function runOp(list: number[], op: Lines, made: number[]): void { if (op.t === 'del') list.splice(op.r - 1, op.n); else list.splice(op.to, 0, ...made); }
+const maxLine = (sh: MoveSheet, d: 'r' | 'c'): number => [...Object.keys(sh.texts), ...sh.fx].reduce((a, ref) => Math.max(a, refRC(ref)[d]), 0);
 const plainSlots = (m: Pick<CellMap, 'slots'>): MapSlot[] => m.slots.filter(x => !x.sheet);
-// πόσες γραμμές του παλιού αρχείου μετρούν: όσες έχουν κείμενο, κελί του χάρτη ή αλλαγή γραμμών
-function oldCount(old: MoveSheet, m: Pick<CellMap, 'slots' | 'ops'>): number {
-  const ops = m.ops || [];
-  return Math.max(maxRow(old), ...plainSlots(m).map(x => refRC(x.ref).r), ...ops.map(o => o.r + o.n), ...ops.map(o => (o.t === 'copy' ? o.to : 0))) + ops.reduce((a, o) => a + o.n, 0) + 1;
+// πόσες γραμμές (στήλες) του παλιού αρχείου μετρούν: όσες έχουν κείμενο, κελί του χάρτη ή αλλαγή
+function oldCount(old: MoveSheet, m: Pick<CellMap, 'slots' | 'ops'>, d: 'r' | 'c'): number {
+  const ops = (m.ops || []).map(d === 'r' ? rowsOp : colsOp).filter((o): o is Lines => !!o);
+  return Math.max(maxLine(old, d), ...plainSlots(m).map(x => refRC(x.ref)[d]), ...ops.map(o => o.r + o.n), ...ops.map(o => (o.t === 'copy' ? o.to : 0))) + ops.reduce((a, o) => a + o.n, 0) + 1;
 }
-// οι γραμμές του παλιού εντύπου μετά από όλες τις αλλαγές του χάρτη (θέση → ταυτότητα)
-function oldRows(old: MoveSheet, m: Pick<CellMap, 'slots' | 'ops'>): number[] {
-  const list = idsTo(oldCount(old, m)); let next = 0;
-  for (const op of m.ops || []) runOp(list, op, op.t === 'copy' ? list.slice(op.r - 1, op.r - 1 + op.n).map(() => --next) : []);
+// οι γραμμές (στήλες) του παλιού εντύπου μετά από όλες τις αλλαγές του χάρτη (θέση → ταυτότητα)
+function oldLines(old: MoveSheet, m: Pick<CellMap, 'slots' | 'ops'>, d: 'r' | 'c'): number[] {
+  const list = idsTo(oldCount(old, m, d)); let next = 0;
+  for (const op of m.ops || []) { const o = (d === 'r' ? rowsOp : colsOp)(op); if (o) runOp(list, o, o.t === 'copy' ? list.slice(o.r - 1, o.r - 1 + o.n).map(() => --next) : []); }
   return list;
 }
-// τα κελιά του χάρτη στις γραμμές του ΑΡΧΕΙΟΥ (πριν από τις αλλαγές γραμμών): δεν είναι σταθερό κείμενο, ό,τι έχουν το έγραψε η εφαρμογή ή ο χρήστης στην προηγούμενη χρήση
+// τα κελιά του χάρτη στις γραμμές και στις στήλες του ΑΡΧΕΙΟΥ (πριν από τις αλλαγές): δεν είναι σταθερό κείμενο, ό,τι έχουν το έγραψε η εφαρμογή ή ο χρήστης στην προηγούμενη χρήση
 function dataCells(old: MoveSheet, m: Pick<CellMap, 'slots' | 'ops'>): { r: number; c: number }[] {
-  const rows = oldRows(old, m); const out: { r: number; c: number }[] = [];
-  for (const x of plainSlots(m)) { const a = refRC(x.ref); const id = rows[a.r - 1]; if (id > 0) out.push({ r: id, c: a.c }); }
+  const rows = oldLines(old, m, 'r'), cols = oldLines(old, m, 'c'); const out: { r: number; c: number }[] = [];
+  for (const x of plainSlots(m)) { const a = refRC(x.ref); const r = rows[a.r - 1], c = cols[a.c - 1]; if (r > 0 && c > 0) out.push({ r, c }); }
   return out;
 }
 
@@ -175,25 +179,37 @@ export interface MovePlan {
 // keep: πόσες από τις αλλαγές γραμμών να ξαναγραφτούν το πολύ (όταν το νέο αρχείο δεν τις δέχεται, το main ξαναζητά το σχέδιο χωρίς αυτές)
 export function movePlan(old: MoveSheet, now: MoveSheet, m: Pick<CellMap, 'slots' | 'ops'>, keep = Infinity): MovePlan {
   const al = alignSheets(old, now, dataCells(old, m)); const ops = m.ops || [];
-  const lo = idsTo(oldCount(old, m)); const ln = idsTo(Math.max(maxRow(now), ...al.R.values(), 0) + 1);
-  const img = (id: number): number | undefined => (id > 0 ? al.R.get(id) : id);
+  // lo / ln: οι γραμμές του παλιού και του νέου εντύπου όπως αλλάζουν με κάθε αλλαγή· co / cn: το ίδιο για τις στήλες
+  const lo = idsTo(oldCount(old, m, 'r')); let ln = idsTo(Math.max(maxLine(now, 'r'), ...al.R.values(), 0) + 1);
+  const co = idsTo(oldCount(old, m, 'c')); let cn = idsTo(Math.max(maxLine(now, 'c'), ...al.C.values(), 0) + 1);
+  const imgR = (id: number): number | undefined => (id > 0 ? al.R.get(id) : id), imgC = (id: number): number | undefined => (id > 0 ? al.C.get(id) : id);
+  const spot = (ref: string): string | null => {
+    const a = refRC(ref); const ri = lo[a.r - 1], ci = co[a.c - 1]; const rn = ri == null ? undefined : imgR(ri), cx = ci == null ? undefined : imgC(ci);
+    const r = rn == null ? 0 : ln.indexOf(rn) + 1, c = cx == null ? 0 : cn.indexOf(cx) + 1;
+    return r && c ? rcRef(r, c) : null;
+  };
   const out: RowOp[] = []; let live = true; let next = 0;
   // ordered: κάθε αλλαγή μετρά τις γραμμές όπως είναι μετά τις προηγούμενες
   for (const [k, op] of ops.entries()) {
-    const ids = lo.slice(op.r - 1, op.r - 1 + op.n); const made = op.t === 'copy' ? ids.map(() => --next) : [];
-    const t = live && k < keep ? opFor(op, ids, lo, ln, img) : null;
-    if (t) { out.push(t); runOp(ln, t, made); } else live = false;
-    runOp(lo, op, made);
+    const rows = op.t !== 'col'; const x = (rows ? rowsOp(op) : colsOp(op)) as Lines; const mine = rows ? lo : co, theirs = rows ? ln : cn;
+    const ids = mine.slice(x.r - 1, x.r - 1 + x.n); const made = x.t === 'copy' ? ids.map(() => --next) : [];
+    const t = live && k < keep ? opFor(x, ids, mine, theirs, rows ? imgR : imgC) : null;
+    runOp(mine, x, made);
+    if (!t) { live = false; continue; }
+    if (op.t === 'del' || op.t === 'copy') { out.push(t); runOp(theirs, t, made); continue; }
+    // νέα γραμμή / στήλη: μένει ακριβώς δίπλα στις δικές της, και τα κείμενά της πάνε στα ίδια κελιά της
+    const keepN = [...ln], keepC = [...cn];
+    const near = t.t === 'copy' && t.to === t.r + t.n - 1; if (near) runOp(theirs, t, made);
+    const put = near ? (op.put || []).map(([ref, text]): [string, string] | null => { const to = spot(ref); return to ? [to, text] : null; }) : [null];
+    if (put.some(p => !p)) { ln = keepN; cn = keepC; live = false; continue; }
+    const texts = put.length ? { put: put as [string, string][] } : {};
+    out.push(op.t === 'row' ? { t: 'row', r: t.r, n: t.n, ...texts } : { t: 'col', c: t.r, n: t.n, ...texts });
   }
-  const where = new Map(ln.map((id, i) => [id, i + 1]));
-  const at = (ref: string): string | null => {
-    const a = refRC(ref); const id = lo[a.r - 1]; const nid = id == null ? undefined : img(id); const r = nid == null ? undefined : where.get(nid); const c = al.C.get(a.c);
-    return r && c ? rcRef(r, c) : null;
-  };
-  return { ops: out, opsLost: ops.length - out.length, at, rows: al.newR.map(r => where.get(r)).filter((r): r is number => !!r), cols: al.newC };
+  const whereR = new Map(ln.map((id, i) => [id, i + 1])), whereC = new Map(cn.map((id, i) => [id, i + 1]));
+  return { ops: out, opsLost: ops.length - out.length, at: spot, rows: al.newR.map(r => whereR.get(r)).filter((r): r is number => !!r), cols: al.newC.map(c => whereC.get(c)).filter((c): c is number => !!c) };
 }
 // μια αλλαγή γραμμών για τις γραμμές του νέου αρχείου· null = οι γραμμές της δεν βρέθηκαν όλες, ή δεν είναι πια η μία κάτω από την άλλη
-function opFor(op: RowOp, ids: number[], lo: number[], ln: number[], img: (id: number) => number | undefined): RowOp | null {
+function opFor(op: Lines, ids: number[], lo: number[], ln: number[], img: (id: number) => number | undefined): Lines | null {
   const want = ids.map(img); if (!want.length || want.length !== op.n || want.some(x => x == null)) return null;
   const p = ln.indexOf(want[0] as number); if (p < 0 || want.some((x, i) => ln[p + i] !== x)) return null;
   if (op.t === 'del') return { t: 'del', r: p + 1, n: op.n };
@@ -215,14 +231,15 @@ const sameRule = (a: MapSlot, b: MapSlot): boolean => (a.t === 'count' && b.t ==
 /**
  * @param old το παλιό φύλλο όπως είναι στο αντίγραφο (πριν από τις αλλαγές γραμμών)
  * @param now το νέο φύλλο ΜΕΤΑ τις αλλαγές γραμμών του σχεδίου (plan.ops)
+ * @param oldNow το παλιό φύλλο ΜΕΤΑ τις αλλαγές γραμμών του χάρτη (ΗΚΑΙ με νέες γραμμές ή στήλες: οι επικεφαλίδες της μετρούν αυτές τις θέσεις)· χωρίς αυτό = old
  */
-export function moveMap(m: CellMap, plan: MovePlan, old: MoveSheet, now: MoveSheet, hash: string): MoveRes {
+export function moveMap(m: CellMap, plan: MovePlan, old: MoveSheet, now: MoveSheet, hash: string, oldNow: MoveSheet = old): MoveRes {
   const bad = new Set([...now.fx, ...(now.kids || [])]);   // κελί με τύπο ή μέσα σε ένωση δεν γράφεται ποτέ
   const go = (ref: string): string | null => { const t = plan.at(ref); return t && !bad.has(t) ? t : null; };
   const other = m.slots.filter(x => x.sheet); let slots: MapSlot[]; let heads: MapHead[] = []; const headsLost: string[] = [];
   if (m.kind === 'hkai') {
-    const d = hkDraftOf(m, old);
-    for (const h of d.heads) { const t = plan.at(h.ref); const was = norm(old.texts[h.ref]); if (t && was && norm(now.texts[t]) === was) heads.push({ ...h, ref: t }); else headsLost.push(old.texts[h.ref] || h.ref); }
+    const d = hkDraftOf(m, oldNow);
+    for (const h of d.heads) { const t = plan.at(h.ref); const was = norm(oldNow.texts[h.ref]); if (t && was && norm(now.texts[t]) === was) heads.push({ ...h, ref: t }); else headsLost.push(oldNow.texts[h.ref] || h.ref); }
     const own = d.own.map(x => { const t = go(x.ref); return t && !(x.t === 'count' && isLabel(now.texts[t])) ? { ...x, ref: t } : null; }).filter((x): x is MapSlot => !!x);
     slots = hkSlots({ heads, own, off: d.off.map(ref => plan.at(ref)).filter((x): x is string => !!x), skip: d.skip, zero: d.zero }, now);
   } else {

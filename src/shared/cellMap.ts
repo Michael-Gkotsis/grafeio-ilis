@@ -32,8 +32,12 @@ export type MapSlot = { ref: string; sheet?: string } & (
   | { t: 'list'; state: string; i: number; part: SeatPart });
 // del = οι γραμμές r…r+n-1 (από 1) φεύγουν· copy = αντίγραφο των γραμμών r…r+n-1 (μορφή, ενώσεις, κείμενα) μπαίνει κάτω από τη γραμμή to
 // (to: 0 = πάνω από την πρώτη γραμμή· όχι ανάμεσα στις γραμμές που αντιγράφονται). Κάθε αλλαγή μετρά τις γραμμές όπως είναι μετά τις προηγούμενες.
-export type RowOp = { t: 'del'; r: number; n: number } | { t: 'copy'; r: number; n: number; to: number };
-export const MAX_OPS = 60; export const MAX_OP_ROWS = 200;
+// row / col = «Πρόσθεσε στο έντυπο…» της ΗΚΑΙ (βήμα 4β): n νέες γραμμές ακριβώς κάτω από τις γραμμές r…r+n-1 (ή n νέες στήλες δεξιά από τις στήλες c…c+n-1),
+// ίδιες με αυτές: μορφή, ενώσεις και οι τύποι τους γραμμένοι για τη νέα θέση. Κείμενα και αριθμοί ΔΕΝ αντιγράφονται. Οι τύποι του φύλλου που μετρούν την παλιά
+// γραμμή (στήλη) μετρούν και τη νέα (main/cellGrow.ts). put = τα κείμενα που γράφει ο χρήστης στη νέα γραμμή (στήλη): κελί ΜΕΤΑ την αλλαγή → κείμενο (ο τίτλος της).
+export type RowOp = { t: 'del'; r: number; n: number } | { t: 'copy'; r: number; n: number; to: number }
+  | { t: 'row'; r: number; n: number; put?: [string, string][] } | { t: 'col'; c: number; n: number; put?: [string, string][] };
+export const MAX_OPS = 60; export const MAX_OP_ROWS = 200; export const MAX_GROW = 8; export const MAX_PUT = 12; export const MAX_PUT_TEXT = 120;
 export type MapHead = { ref: string } & ({ t: 'who'; row: RowRule } | { t: 'col'; col: ColRule } | { t: 'skip' });
 export interface CellMap { id: string; kind: 'hkai' | 'services'; phase?: Phase; name: string; sheet: string; hash: string; done: boolean; slots: MapSlot[]; skip?: string[]; ops?: RowOp[]; heads?: MapHead[] }
 
@@ -60,11 +64,28 @@ export function asHeads(x: unknown): MapHead[] {
   return out;
 }
 const rowNum = (x: unknown, min: number, max: number): x is number => Number.isInteger(x) && (x as number) >= min && (x as number) <= max;
+const colOf = (ref: string): number => (/^[A-Z]+/.exec(ref) || [''])[0].split('').reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0);
+// νέα γραμμή / στήλη: τα κείμενα (put) μπαίνουν μόνο σε κελιά της νέας γραμμής (στήλης), ένα ανά κελί
+function asGrow(o: Record<string, unknown>): RowOp | null {
+  const row = o.t === 'row'; const at = row ? o.r : o.c;
+  if (!rowNum(at, 1, row ? 1048576 : 16384 - MAX_GROW) || !rowNum(o.n, 1, MAX_GROW)) return null;
+  const put: [string, string][] = [];
+  if (o.put != null) {
+    if (!Array.isArray(o.put) || o.put.length > MAX_PUT) return null;
+    for (const x of o.put as unknown[]) {
+      if (!Array.isArray(x) || typeof x[0] !== 'string' || !CELL_REF.test(x[0]) || typeof x[1] !== 'string' || !x[1].trim() || x[1].length > MAX_PUT_TEXT || put.some(y => y[0] === x[0])) return null;
+      const k = row ? Number(/\d+$/.exec(x[0])![0]) : colOf(x[0]); if (k <= at + o.n - 1 || k > at + 2 * o.n - 1) return null;
+      put.push([x[0], x[1].trim()]);
+    }
+  }
+  return row ? { t: 'row', r: at, n: o.n, ...(put.length ? { put } : {}) } : { t: 'col', c: at, n: o.n, ...(put.length ? { put } : {}) };
+}
 // Οι αλλαγές γραμμών όπως θα εκτελεστούν· null = έστω μία δεν διαβάζεται (τότε ο χάρτης δεν χρησιμοποιείται: τα κελιά του θα έπεφταν σε λάθος γραμμές)
 export function asRowOps(x: unknown): RowOp[] | null {
   if (x == null) return []; if (!Array.isArray(x) || x.length > MAX_OPS) return null;
   const out: RowOp[] = [];
   for (const o of x as unknown[]) {
+    if (isObj(o) && (o.t === 'row' || o.t === 'col')) { const g = asGrow(o); if (!g) return null; out.push(g); continue; }
     if (!isObj(o) || !rowNum(o.r, 1, 1048576) || !rowNum(o.n, 1, MAX_OP_ROWS)) return null;
     if (o.t === 'del') out.push({ t: 'del', r: o.r, n: o.n });
     else if (o.t === 'copy' && rowNum(o.to, 0, 1048576) && (o.to < o.r || o.to >= o.r + o.n - 1)) out.push({ t: 'copy', r: o.r, n: o.n, to: o.to });

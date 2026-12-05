@@ -42,7 +42,7 @@ const FNS: Record<string, (...a: any[]) => Promise<unknown>> = {
   listTry: async (file, form, d, req) => { const m = await listModelOf(file, state, form, req?.sheet); return listTry(m.sheets, m.buf, state, d, form, m.model.sheet, req); },
   // «Χάρτης…» (Υπηρεσίες): το αρχείο και οι προτάσεις, και η δοκιμή του πρόχειρου με μια μέρα
   mapModel: (file, phase, sheet, ops, keepDir, moveTo) => mapModelOf(file, state, phase, sheet, ops, keepDir, moveTo),
-  hkModel: (file, sheet, keepDir, moveTo) => hkModelOf(file, state, sheet, keepDir, moveTo),
+  hkModel: (file, sheet, keepDir, moveTo, ops) => hkModelOf(file, state, sheet, keepDir, moveTo, ops),
   mapSource: (dir, name, tpl, kind, phase) => mapSource(dir, name, buf(tpl), state, kind, phase),
   mapTry: async (file, req) => mapTry(await xlsxBuffer(file), state, req),
   writeGroup: (jobs, today, opts) => writeGroup(jobs, state, today, opts),

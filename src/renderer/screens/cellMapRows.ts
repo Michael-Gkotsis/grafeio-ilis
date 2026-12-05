@@ -2,16 +2,18 @@
 // κατάστασης, περισσότερες γραμμές σε μια λίστα) ή σβήνει γραμμές (υπηρεσία του εντύπου που η μονάδα δεν έχει). Οι αλλαγές γίνονται στο αρχείο που βγάζει η
 // εφαρμογή· το αρχείο της μονάδας δεν αλλάζει. Εδώ μόνο εμφάνιση: το παράθυρο (cellMap.ts) ζητά τη νέα εικόνα από το main και μετακινεί τα κελιά του πρόχειρου.
 //   RowsBox  = κάτω από το «Τι γράφει εδώ η εφαρμογή;»: «Αντίγραψε», «Σβήσε» και, όταν υπάρχει αντίγραφο, «Βάλ' το κάτω από τη γραμμή…»
-//   RowsNote = πόσες γραμμές έφυγαν και μπήκαν ως τώρα, με «Αναίρεση» της τελευταίας αλλαγής
+//   RowsNote = πόσες γραμμές έφυγαν και μπήκαν ως τώρα, με «Αναίρεση» της τελευταίας αλλαγής και «Αποθήκευση αντιγράφου ως…» (βήμα 4β, cellMapGrow.ts)
 import { html, Alert, Button } from '../ui';
 import { MAX_OPS, MAX_OP_ROWS, type RowOp } from '../../shared/cellMap';
 import { opsCount, rowsText, selRows } from '../../shared/cellMapEdit';
+import { CopyBtn } from './cellMapGrow';
 
 export interface RowsProps {
   ops: RowOp[];                               // οι αλλαγές του πρόχειρου ως τώρα
   clip: { r: number; n: number } | null;      // οι γραμμές που περιμένουν να μπουν ως αντίγραφο
   busy: boolean;                              // το main φτιάχνει τη νέα εικόνα
   onClip(x: { r: number; n: number } | null): void; onOp(op: RowOp): void; onUndo(): void;
+  onCopy?(): void;                            // «Αποθήκευση αντιγράφου ως…»: το έντυπο με τις αλλαγές γραμμών σε νέο αρχείο
 }
 const many = (n: number, one: string, more: string) => (n === 1 ? '1 ' + one : n + ' ' + more);
 export const opsText = (ops: RowOp[]): string => { const c = opsCount(ops); return [c.del ? 'έφυγαν ' + many(c.del, 'γραμμή', 'γραμμές') : '', c.add ? 'μπήκαν ' + many(c.add, 'γραμμή', 'γραμμές') : ''].filter(Boolean).join(', '); };
@@ -40,6 +42,7 @@ export function RowsNote({ rows }: { rows: RowsProps }) {
     <h3 className="cmap__h">Γραμμές του εντύπου</h3>
     <p className="cmap__rowsum">Στο αρχείο που βγάζει η εφαρμογή ${opsText(rows.ops)}. Το δικό σου αρχείο δεν αλλάζει.</p>
     <div className="cmap__acts"><${Button} size="sm" variant="outline" disabled=${rows.busy} why="Αλλάζει το έντυπο…" data-tip="Οι γραμμές γυρίζουν όπως ήταν πριν από την τελευταία αλλαγή" onClick=${rows.onUndo}>Αναίρεση τελευταίας αλλαγής γραμμών<//>
+      ${rows.onCopy && html`<${CopyBtn} busy=${rows.busy} onCopy=${rows.onCopy}/>`}
       ${rows.busy && html`<span className="realpv__busy" role="status">Αλλάζει το έντυπο…</span>`}</div>
   </div>`;
 }

@@ -21,6 +21,8 @@ export interface MapModel {
   kind?: CellMap['kind'];          // χωρίς αυτό: 'services'
   heads?: MapHead[];               // επικεφαλίδες που η εφαρμογή αναγνωρίζει (προτάσεις)
   kids?: string[];                 // κελιά μέσα σε ένωση (όχι το πρώτο της): δεν γράφονται
+  spans?: Record<string, [number, number]>;   // ΗΚΑΙ: το πρώτο κελί κάθε ένωσης → πόσες γραμμές και πόσες στήλες πιάνει («Πρόσθεσε στο έντυπο…», βήμα 4β)
+  opNotes?: string[];              // κελιά με τύπο που διαβάζει μια γραμμή (στήλη) η οποία πήρε νέα δίπλα της, γραμμένο με τρόπο που η εφαρμογή δεν αλλάζει: ο χρήστης τα βλέπει
   moved?: MapMoved;                // «Το αρχείο άλλαξε» (βήμα 4α): το saved είναι τότε ο χάρτης του παλιού αρχείου, μεταφερμένος στο νέο (δεν είναι αποθηκευμένος)
 }
 // Τι βρήκε η σύγκριση του νέου αρχείου με το αντίγραφο που κρατά η εφαρμογή (cellMapMove.ts)
@@ -80,18 +82,30 @@ export function listSlots(slots: MapSlot[], refs: string[], state: string, part:
 }
 
 // ---- αλλαγές γραμμών του εντύπου (βήμα 2γ, cellMap.ts RowOp): τα κελιά του πρόχειρου ακολουθούν τις γραμμές τους
+// Μια αλλαγή όπως τη βλέπουν τα κελιά του πρόχειρου. delc = στήλες που φεύγουν: είναι μόνο η «πίσω» μιας νέας στήλης (backOp), δεν αποθηκεύεται και δεν εκτελείται σε αρχείο.
+export type Shift = RowOp | { t: 'delc'; c: number; n: number };
 // η γραμμή r (από 1) μετά την αλλαγή· null = σβήστηκε
-export const rowAfter = (op: RowOp, r: number): number | null => (op.t === 'del' ? (r < op.r ? r : r < op.r + op.n ? null : r - op.n) : r > op.to ? r + op.n : r);
+export const rowAfter = (op: Shift, r: number): number | null =>
+  op.t === 'del' ? (r < op.r ? r : r < op.r + op.n ? null : r - op.n) : op.t === 'copy' ? (r > op.to ? r + op.n : r) : op.t === 'row' ? (r > op.r + op.n - 1 ? r + op.n : r) : r;
+// η στήλη c (από 1) μετά την αλλαγή· null = έφυγε
+export const colAfter = (op: Shift, c: number): number | null =>
+  op.t === 'col' ? (c > op.c + op.n - 1 ? c + op.n : c) : op.t === 'delc' ? (c < op.c ? c : c < op.c + op.n ? null : c - op.n) : c;
+// ένα κελί μετά την αλλαγή· null = η γραμμή ή η στήλη του έφυγε
+export function refAfter(op: Shift, ref: string): string | null {
+  const a = refRC(ref); const r = rowAfter(op, a.r), c = colAfter(op, a.c);
+  return r == null || c == null ? null : r === a.r && c === a.c ? ref : rcRef(r, c);
+}
 // τα κελιά μετά την αλλαγή: όσα ήταν σε γραμμή που έφυγε βγαίνουν, τα από κάτω ακολουθούν (κελιά άλλου φύλλου δεν αλλάζουν). Οι νέες γραμμές ενός αντιγράφου δεν έχουν κελιά: τα λέει ο χρήστης.
-export function shiftSlots(slots: MapSlot[], op: RowOp): MapSlot[] {
+export function shiftSlots(slots: MapSlot[], op: Shift): MapSlot[] {
   const out: MapSlot[] = [];
-  for (const x of slots) { if (x.sheet) { out.push(x); continue; } const a = refRC(x.ref); const r = rowAfter(op, a.r); if (r != null) out.push(r === a.r ? x : { ...x, ref: rcRef(r, a.c) }); }
+  for (const x of slots) { if (x.sheet) { out.push(x); continue; } const ref = refAfter(op, x.ref); if (ref != null) out.push(ref === x.ref ? x : { ...x, ref }); }
   return out;
 }
 // τα κελιά που χάνονται με την αλλαγή (για να γυρίσουν με την «Αναίρεση»)
-export const goneSlots = (slots: MapSlot[], op: RowOp): MapSlot[] => slots.filter(x => !x.sheet && rowAfter(op, refRC(x.ref).r) == null);
+export const goneSlots = (slots: MapSlot[], op: Shift): MapSlot[] => slots.filter(x => !x.sheet && refAfter(op, x.ref) == null);
 // η αλλαγή που φέρνει τα κελιά πίσω στις γραμμές που είχαν πριν από την op (μόνο για το shiftSlots: δεν εκτελείται σε αρχείο)
-export const backOp = (op: RowOp): RowOp => (op.t === 'copy' ? { t: 'del', r: op.to + 1, n: op.n } : { t: 'copy', r: op.r, n: op.n, to: op.r - 1 });
+export const backOp = (op: RowOp): Shift =>
+  op.t === 'copy' ? { t: 'del', r: op.to + 1, n: op.n } : op.t === 'row' ? { t: 'del', r: op.r + op.n, n: op.n } : op.t === 'col' ? { t: 'delc', c: op.c + op.n, n: op.n } : { t: 'copy', r: op.r, n: op.n, to: op.r - 1 };
 // οι γραμμές του εντύπου (όπως είναι μετά από όλες τις αλλαγές) που είναι αντίγραφα: τα κείμενά τους είναι αντιγραμμένα, άρα η ανίχνευση δεν προτείνει τίποτα εκεί
 export function copiedRows(ops: RowOp[]): Set<number> {
   let rows: number[] = [];
@@ -105,7 +119,9 @@ export function selRows(refs: string[]): { r: number; n: number } | null {
 }
 export const rowsText = (x: { r: number; n: number }, one = 'τη γραμμή ', many = 'τις γραμμές '): string => (x.n === 1 ? one + x.r : many + x.r + '–' + (x.r + x.n - 1));
 // πόσες γραμμές έφυγαν και πόσες μπήκαν συνολικά
-export const opsCount = (ops: RowOp[]): { del: number; add: number } => ({ del: ops.reduce((a, o) => a + (o.t === 'del' ? o.n : 0), 0), add: ops.reduce((a, o) => a + (o.t === 'copy' ? o.n : 0), 0) });
+export const opsCount = (ops: RowOp[]): { del: number; add: number } => ({ del: ops.reduce((a, o) => a + (o.t === 'del' ? o.n : 0), 0), add: ops.reduce((a, o) => a + (o.t === 'copy' || o.t === 'row' ? o.n : 0), 0) });
+// πόσες στήλες μπήκαν (ΗΚΑΙ, «Πρόσθεσε στο έντυπο…»)
+export const opsCols = (ops: RowOp[]): number => ops.reduce((a, o) => a + (o.t === 'col' ? o.n : 0), 0);
 
 // ---- έλεγχος πριν την αποθήκευση: υπηρεσίες της εφαρμογής με θέσεις που δεν έχουν κελί ονόματος και ο χρήστης δεν είπε «δεν μπαίνει»
 export interface MapCheck { noCell: { value: string; label: string; seats: { k: string; label: string }[] }[]; seats: number; lists: number; texts: number }

@@ -176,6 +176,7 @@ export interface Api {
   // ops: οι αλλαγές γραμμών του πρόχειρου· η εικόνα και τα κείμενα έρχονται όπως είναι το έντυπο μετά από αυτές
   mapModel(form: FormKind, o?: { file?: string; sheet?: string; phase?: string; ops?: RowOp[]; moveTo?: boolean }): Promise<MapScreen | Fail>;   // moveTo: «Μετάφερε τον χάρτη σε αυτό το φύλλο» («Το αρχείο άλλαξε»)
   mapTry(form: FormKind, req: MapTryReq): Promise<MapTried | Fail>;
+  mapCopy(form: FormKind, o: { file?: string; sheet: string; ops: RowOp[] }): Promise<{ ok: true; file: string } | Fail | null>;   // «Αποθήκευση αντιγράφου ως…»: το έντυπο με τις αλλαγές του χάρτη σε νέο αρχείο (null = ο χρήστης ακύρωσε)
   mapSave(form: FormKind, req: MapSaveReq): Promise<CmdResult>;
   openPath(file: string): Promise<void>;
   printFile(file: string, sheet?: string | string[]): Promise<{ ok: true } | Fail>;   // προεπισκόπηση εκτύπωσης χωρίς Excel (sheet: τα φύλλα που τσεκάρονται)

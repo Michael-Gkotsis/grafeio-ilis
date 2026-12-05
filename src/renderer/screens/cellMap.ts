@@ -19,7 +19,7 @@ import { stateOn } from '../../shared/rules';
 import { upper } from '../../shared/text';
 import { STATE_TARGETS } from '../../shared/unitLists';
 import { MAP_WORDS, SEAT_PARTS, listRank, mapText, mapValues, type MapSlot, type RowOp, type SeatPart } from '../../shared/cellMap';
-import { PART_LABEL, backOp, boxRefs, deadSeats, dropSlots, freeSeats, goneSlots, listSlots, liveSkip, mapCheck, mapServices, putSlots, rowsText, shiftSlots, slotAt, slotLabel, sortRefs, textWithDay, type SvcOpt } from '../../shared/cellMapEdit';
+import { PART_LABEL, backOp, boxRefs, deadSeats, dropSlots, freeSeats, goneSlots, listSlots, liveSkip, mapCheck, mapServices, putSlots, rowsText, shiftSlots, slotAt, slotLabel, sortRefs, textWithDay, type Shift, type SvcOpt } from '../../shared/cellMapEdit';
 import { RowsBox, RowsNote, opsText, type RowsProps } from './cellMapRows';
 import { MOVED_LATER, MOVED_LATER_DONE, MovedBox, WasSwitch, movedWhy, useMoved, wasMarks, type MovedProps } from './cellMapMoved';
 import type { FormKind } from '../../shared/sources';
@@ -231,7 +231,7 @@ export function CellMapDialog({ form, file, onClose, onSaved }: { form: FormKind
   const acceptAll = () => edit(x => put(x, putSlots(x.slots, x.props), []));
   const setSkip = (ks: string[], on: boolean) => edit(x => ({ ...x, skip: on ? [...new Set([...x.skip, ...ks])] : x.skip.filter(k => !ks.includes(k)) }));
   // αλλαγή γραμμών: το main δίνει την εικόνα και τα κείμενα του εντύπου με τις νέες γραμμές· μόνο τότε αλλάζει το πρόχειρο (αν δεν γίνεται, μένει όπως ήταν)
-  const reRows = (ops: RowOp[], next: (x: Draft) => Draft, text: string, op: RowOp) => {
+  const reRows = (ops: RowOp[], next: (x: Draft) => Draft, text: string, op: Shift) => {
     if (!model || rowBusy) return; setRowBusy(true);
     window.api.mapModel(form, { file, sheet: model.sheet, phase: model.phase, ops }).then(m => {
       setRowBusy(false);
@@ -240,6 +240,7 @@ export function CellMapDialog({ form, file, onClose, onSaved }: { form: FormKind
     }, e => { setRowBusy(false); toast({ tone: 'bad', title: 'Δεν έγινε.', text: String(e?.message || e) }); });
   };
   const rowOp = (op: RowOp) => {
+    if (op.t !== 'del' && op.t !== 'copy') return;   // νέα γραμμή / στήλη με τύπους: μόνο στην οθόνη της ΗΚΑΙ (cellMapGrow.ts)
     const ops = [...(d.ops || []), op]; gone.current[ops.length] = { slots: goneSlots(d.slots, op), props: goneSlots(d.props, op) };
     const lost = gone.current[ops.length].slots.length;
     reRows(ops, x => ({ ...x, slots: shiftSlots(x.slots, op), props: shiftSlots(x.props, op) }),
@@ -250,7 +251,11 @@ export function CellMapDialog({ form, file, onClose, onSaved }: { form: FormKind
     const all = d.ops || []; const op = all[all.length - 1]; if (!op) return; const back = gone.current[all.length] || { slots: [], props: [] };
     reRows(all.slice(0, -1), x => ({ ...x, slots: putSlots(shiftSlots(x.slots, backOp(op)), back.slots), props: putSlots(shiftSlots(x.props, backOp(op)), back.props) }), 'Οι γραμμές γύρισαν όπως ήταν πριν από την τελευταία αλλαγή.', backOp(op));
   };
-  const rows: RowsProps = { ops: d.ops || [], clip, busy: rowBusy, onClip: setClip, onOp: rowOp, onUndo: undoRows };
+  const copyOut = () => {
+    if (!model) return;
+    window.api.mapCopy(form, { ...(file ? { file } : {}), sheet: model.sheet, ops: d.ops || [] }).then(r => { if (!r) return; if (!r.ok) toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); else toast({ text: 'Αποθηκεύτηκε αντίγραφο με τις αλλαγές: ' + r.file }); }, e => toast({ tone: 'bad', title: 'Δεν έγινε.', text: String(e?.message || e) }));
+  };
+  const rows: RowsProps = { ops: d.ops || [], clip, busy: rowBusy, onClip: setClip, onOp: rowOp, onUndo: undoRows, onCopy: copyOut };
   const onSel = (refs: string[], add: boolean) => { mvd.clearLook(); setSel(cur => (add ? (refs.length === 1 && cur.includes(refs[0]) ? cur.filter(a => a !== refs[0]) : [...new Set([...cur, ...refs])]) : refs)); };
   const moved = model ? mvd.props(model, () => setSel([]), () => load({ sheet: model.sheet, phase: model.phase, moveTo: true })) : undefined;
   // τι δείχνουν τα κελιά του χάρτη και των προτάσεων στην εικόνα: η θέση τους, ή το άτομο της μέρας

@@ -4,7 +4,9 @@
 // Το ίδιο τρέχει στην εξαγωγή, στη δοκιμή και στην εικόνα της οθόνης «Χάρτης…», ώστε τα κελιά του χάρτη να δείχνουν πάντα τις ίδιες γραμμές.
 // Ό,τι δεν γίνεται με ασφάλεια σταματά με μήνυμα (RowOpError) και τίποτα δεν γράφεται: γραμμή με τύπο δεν σβήνεται, και σε φύλλο με πίνακα ή σχόλια του Excel δεν σβήνεται καμία γραμμή.
 import { Workbook, colName, type Sheet } from './xlsx';
+import { growLines } from './cellGrow';
 import type { RowOp } from '../shared/cellMap';
+import { refAfter } from '../shared/cellMapEdit';
 
 export class RowOpError extends Error { constructor(m: string) { super(m); this.name = 'RowOpError'; } }
 const rowsOf = (r: number, n: number) => (n === 1 ? 'Η γραμμή ' + r : 'Οι γραμμές ' + r + '–' + (r + n - 1));
@@ -42,16 +44,24 @@ function copyRows(ws: Sheet, wb: Workbook, op: RowOp & { t: 'copy' }): void {
   for (const c of cells) ws.setRaw(colName(c.c) + dst(c.r), { t: c.t, inner: c.inner });
 }
 /**
- * Εκτελεί τις αλλαγές γραμμών ενός χάρτη στο φύλλο του, με τη σειρά.
+ * Εκτελεί τις αλλαγές γραμμών ενός χάρτη στο φύλλο του, με τη σειρά. «Νέα γραμμή» και «νέα στήλη» της ΗΚΑΙ (βήμα 4β): cellGrow.ts.
+ * @returns κελιά με τύπο που ο χρήστης πρέπει να δει (η εφαρμογή δεν τους άλλαξε, ή δεν είναι βέβαιο ότι μετρούν σωστά τη νέα γραμμή / στήλη), όπως είναι μετά από όλες τις αλλαγές
  * @throws RowOpError όταν μια αλλαγή δεν γίνεται με ασφάλεια (το βιβλίο τότε δεν πρέπει να αποθηκευτεί)
  */
-export async function applyRowOps(wb: Workbook, sheet: string, ops: RowOp[] | undefined): Promise<void> {
-  if (!ops?.length) return;
+export async function applyRowOps(wb: Workbook, sheet: string, ops: RowOp[] | undefined): Promise<string[]> {
+  if (!ops?.length) return [];
   let ws: Sheet; try { ws = await wb.sheet(sheet); } catch { throw new RowOpError('Το αρχείο δεν έχει φύλλο «' + sheet + '».'); }
-  for (const op of ops) { if (op.t === 'del') delRows(ws, wb, op); else copyRows(ws, wb, op); }
+  let notes: string[] = [];
+  for (const op of ops) {
+    notes = notes.map(ref => refAfter(op, ref)).filter((x): x is string => !!x);
+    if (op.t === 'del') delRows(ws, wb, op); else if (op.t === 'copy') copyRows(ws, wb, op);
+    else { try { notes.push(...growLines(ws, wb, op)); } catch (e) { throw new RowOpError(e instanceof Error ? e.message : String(e)); } }
+  }
+  return [...new Set(notes)];
 }
 // Το αρχείο με τις αλλαγές γραμμών (για την εικόνα και τα κείμενα της οθόνης «Χάρτης…»)· το tpl δεν αλλάζει
-export async function rowOpsBuffer(tpl: Buffer, sheet: string, ops: RowOp[]): Promise<Buffer> {
-  if (!ops.length) return tpl;
-  const wb = await Workbook.open(tpl); await applyRowOps(wb, sheet, ops); return wb.save();
+export async function rowOpsRun(tpl: Buffer, sheet: string, ops: RowOp[]): Promise<{ buf: Buffer; notes: string[] }> {
+  if (!ops.length) return { buf: tpl, notes: [] };
+  const wb = await Workbook.open(tpl); const notes = await applyRowOps(wb, sheet, ops); return { buf: await wb.save(), notes };
 }
+export const rowOpsBuffer = async (tpl: Buffer, sheet: string, ops: RowOp[]): Promise<Buffer> => (await rowOpsRun(tpl, sheet, ops)).buf;
