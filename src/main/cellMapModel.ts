@@ -4,12 +4,15 @@
 //   map, shared/forms/cellEdit.ts), the proposals of the old list detection and the saved map; `draftMap` checks a draft as the settings reader will check it; `mapTry` fills a copy
 //   in memory for a real day with the code of the export (`fillWithMap`). `hkModelOf` is the model for an ΗΚΑΙ form (step 3,
 //   core/excel-in/cellMapHk.ts): the texts, the cells inside merges and the headings the app reads; no row changes.
+//   «Το αρχείο άλλαξε» (step 4a): when the file has no finished map but an earlier content of it had one, the model has
+//   as `saved` that map moved onto the new file and in `moved` what was found where (cellMapCarry.ts).
 // Does NOT: write the unit's file (it only reads it), save a map (the command `setCellMap` does) or draw the picture of
 //   the sheet (features/forms/cellMapIpc.ts asks the print layout for it).
 // Owner layer: main (architecture).
 // Why: ported from main (#585, src/main/cellMapModel.ts). The trial uses the export code, so what the screen shows is
 //   what the export writes.
-// Covering test: test/cell-map-screen.test.ts, test/cell-map-rows.test.ts (row changes), test/cell-map-hk.test.ts (ΗΚΑΙ).
+// Covering test: test/cell-map-screen.test.ts, test/cell-map-rows.test.ts (row changes), test/cell-map-hk.test.ts (ΗΚΑΙ),
+//   test/cell-map-move.test.ts («Το αρχείο άλλαξε»).
 import type { AppState } from '../core/model/state';
 import type { Phase } from '../core/model/duty';
 import { stateOn } from '../core/duty/posts';
@@ -18,7 +21,6 @@ import { asRowOps, cellMapFor, cellMapsOf, type CellMap, type RowOp } from '../c
 import {
   copiedRows,
   phasePosts,
-  rcRef,
   refRC,
   type MapModel,
   type MapSaveReq,
@@ -27,9 +29,10 @@ import {
 import { crossCells, proposeHeads } from '../core/excel-in/cellMapHk';
 import { proposeSvc } from '../core/excel-in/cellMapPropose';
 import { detectSvc, matchSvc, svcTargets, type SvcSheet } from '../core/excel-in/listSvc';
-import { valueText, type SheetModel } from '../core/excel-in/sheetModel';
+import type { SheetModel } from '../core/excel-in/sheetModel';
 import type { StoredCellMap } from '../core/model/cellMapStore';
-import { modelOfBuffer } from './bookModel';
+import { carryMap, priorKept, withMoved } from './cellMapCarry';
+import { cellTexts, sheetText, visibleSheets } from './cellMapSheet';
 import { xlsxBuffer } from './tplAdapt';
 import { pickProfile, profileSheet } from './tplLists';
 import { rowOpsBuffer } from './shared/forms/cellEdit';
@@ -37,21 +40,12 @@ import { fillWithMap, tplHash, type MapFilled } from './shared/forms/cellFill';
 
 const baseName = (file: string) => file.replace(/^.*[\\/]/, '').replace(/\.xls[xm]?$/i, '');
 
-/** The texts of the cells (cut to 120 characters) and the cells with a formula, by A1 reference. */
-function cellTexts(sheet: SheetModel): { texts: Record<string, string>; fx: string[] } {
-  const texts = Object.fromEntries(
-    sheet.rows.flatMap((row, r) =>
-      (row || []).flatMap((value, c): [string, string][] => {
-        const text = valueText(value).trim();
-        return text ? [[rcRef(r + 1, c + 1), text.slice(0, 120)]] : [];
-      }),
-    ),
-  );
-  const fx = [...sheet.fx].map((key) => {
-    const [r, c] = key.split(':').map(Number);
-    return rcRef(r + 1, c + 1);
-  });
-  return { texts, fx };
+/** What the two model readers give: the model, the bytes for the picture, and the earlier form when the file changed. */
+export interface ModelRead {
+  model: MapModel;
+  buf: Buffer;
+  old?: Buffer;
+  oldSheet?: string;
 }
 
 /** What `readSheets` needs to pick the sheet of the map. */
@@ -69,7 +63,7 @@ interface PickCtx {
  * @throws when the file has no visible sheet
  */
 async function readSheets(data: Buffer, ctx: PickCtx, name?: string) {
-  const sheets = (await modelOfBuffer(data)).filter((sheet) => sheet.state === 'visible');
+  const sheets = await visibleSheets(data);
   if (!sheets.length) throw new Error('Το αρχείο δεν έχει φύλλο που φαίνεται');
   const { saved, profile, lex } = ctx;
   const hit = profile ? profileSheet(sheets, profile, 'services', ctx.s) : null;
@@ -89,8 +83,14 @@ async function readSheets(data: Buffer, ctx: PickCtx, name?: string) {
  * @param want the sheet the user picked; without it see `readSheets`
  * @param ops the row changes of the draft (the screen sends them after each change); without them the ones of the
  *   saved map of the sheet
- * @returns the model and the bytes of the form with the row changes done (an .xls is converted first). The trial
- *   needs the unit's file, not these bytes: it does the row changes itself.
+ * @param keepDir the folder «Πρότυπα εντύπων»: with it, a file with no finished map gets the map of its earlier
+ *   content, moved onto it («Το αρχείο άλλαξε», cellMapCarry.ts). Only at the first open: with `ops` the screen
+ *   already has its draft.
+ * @param moveTo the user asked «Μετάφερε τον χάρτη σε αυτό το φύλλο» (the sheet of the map is gone): the map goes to
+ *   `want`; else the app finds the sheet of the map itself
+ * @returns the model and the bytes of the form with the row changes done (an .xls is converted first), and for the
+ *   picture «Όπως ήταν» the earlier form (`old`, `oldSheet`). The trial needs the unit's file, not these bytes: it
+ *   does the row changes itself.
  * @throws when the file has no visible sheet, or a row change has a wrong shape or cannot be done
  */
 export async function mapModelOf(
@@ -99,10 +99,18 @@ export async function mapModelOf(
   phase: Phase,
   want?: string,
   ops?: RowOp[],
-): Promise<{ model: MapModel; buf: Buffer }> {
+  keepDir?: string,
+  moveTo?: boolean,
+): Promise<ModelRead> {
   const src = await xlsxBuffer(file);
   const hash = tplHash(src);
-  const saved = cellMapFor(s.settings, 'services', hash, phase);
+  const own = cellMapFor(s.settings, 'services', hash, phase);
+  const at = { kind: 'services' as const, name: baseName(file), hash, phase };
+  const prior = !ops && !own?.done ? await priorKept(keepDir, s, at) : null;
+  const carried = prior
+    ? await carryMap(prior, src, await visibleSheets(src), s, hash, moveTo ? want : undefined)
+    : null;
+  const saved = own || carried?.saved || null;
   const lex = buildLexicon({ lists: s.settings.lists });
   const ctx: PickCtx = { s, saved, profile: pickProfile(s, 'services')[0] ?? null, lex };
   const first = await readSheets(src, ctx, want);
@@ -129,24 +137,12 @@ export async function mapModelOf(
     saved,
     ...(asked.length ? { ops: asked } : {}),
   };
-  return { model, buf };
-}
-
-/** The cells inside a merge, without its first cell (only the ones inside the part of the sheet that was read). */
-function mergeKids(sheet: SheetModel): string[] {
-  const lastRow = sheet.rows.length - 1;
-  const lastCol = sheet.rows.reduce((max, row) => Math.max(max, row ? row.length : 0), 0) - 1;
-  const span = (from: number, to: number) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
-  return sheet.merges.flatMap((m) =>
-    span(m.r1, Math.min(m.r2, lastRow)).flatMap((r) =>
-      span(m.c1, Math.min(m.c2, lastCol)).flatMap((c) => (r === m.r1 && c === m.c1 ? [] : [rcRef(r + 1, c + 1)])),
-    ),
-  );
+  return { ...withMoved(model, carried, !!own), buf };
 }
 
 /** What the ΗΚΑΙ screen needs of one sheet, and how many count cells the proposed headings give on it. */
 function hkSheetOf(sheet: SheetModel, s: AppState) {
-  const cells = { ...cellTexts(sheet), kids: mergeKids(sheet) };
+  const cells = sheetText(sheet);
   const heads = proposeHeads(cells, s.settings);
   return { ...cells, heads, name: sheet.name, cellCount: crossCells(heads, cells).length };
 }
@@ -155,16 +151,27 @@ function hkSheetOf(sheet: SheetModel, s: AppState) {
  * The model of the screen for an ΗΚΑΙ form of another unit. The sheet is `want` when the file has it, then the sheet
  * of the saved map, then the visible sheet where the headings the app reads give the most count cells (the first one
  * on a tie).
+ * @param keepDir see `mapModelOf`
+ * @param moveTo see `mapModelOf`
  * @returns the model (kind 'hkai'; `phase` has no effect, `props` is empty) and the bytes of the file (an .xls is
- *   converted first)
+ *   converted first), and for the picture «Όπως ήταν» the earlier form
  * @throws when the file has no visible sheet
  */
-export async function hkModelOf(file: string, s: AppState, want?: string): Promise<{ model: MapModel; buf: Buffer }> {
+export async function hkModelOf(
+  file: string,
+  s: AppState,
+  want?: string,
+  keepDir?: string,
+  moveTo?: boolean,
+): Promise<ModelRead> {
   const buf = await xlsxBuffer(file);
   const hash = tplHash(buf);
-  const saved = cellMapFor(s.settings, 'hkai', hash);
-  const sheets = (await modelOfBuffer(buf)).filter((sheet) => sheet.state === 'visible');
+  const own = cellMapFor(s.settings, 'hkai', hash);
+  const sheets = await visibleSheets(buf);
   if (!sheets.length) throw new Error('Το αρχείο δεν έχει φύλλο που φαίνεται');
+  const prior = own?.done ? null : await priorKept(keepDir, s, { kind: 'hkai', name: baseName(file), hash });
+  const carried = prior ? await carryMap(prior, buf, sheets, s, hash, moveTo ? want : undefined) : null;
+  const saved = own || carried?.saved || null;
   const asked =
     (want && sheets.find((sheet) => sheet.name === want)) ||
     (saved && sheets.find((sheet) => sheet.name === saved.sheet));
@@ -189,7 +196,7 @@ export async function hkModelOf(file: string, s: AppState, want?: string): Promi
     props: [],
     saved,
   };
-  return { model, buf };
+  return { ...withMoved(model, carried, !!own), buf };
 }
 
 /**

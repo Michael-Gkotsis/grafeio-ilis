@@ -187,7 +187,7 @@ export type Command =
   // the profile of the unit's own file (settings.tplProfiles, replaces the same id) and what the user made with «Δημιουργία»: a new ΗΚΑΙ row (lists.hkRows), a new leave kind with its column (lists.leaveKinds). One undo.
   | { t: 'adaptTpl'; profile: TplProfile; create?: TplCreate[]; text: string }
   // template map (core/excel-in/cellMap.ts): the map of a form of another unit (settings.cellMaps, replaces the same id); dropCellMap deletes it
-  | { t: 'setCellMap'; map: CellMap; text: string }
+  | { t: 'setCellMap'; map: CellMap; drop?: string[]; text: string }
   | { t: 'dropCellMap'; id: string; text: string }
   | { t: 'printed'; date: ISODate; at: string; files: string[] }
   | { t: 'importPeople'; rows: ImportRow[]; source: string; deactivateMissing: boolean }

@@ -15,21 +15,24 @@ import type { CmdResult, Fail } from './results';
 /**
  * The model of the screen with the picture of the sheet as it prints (every `td` carries its cell in `data-a`) and the
  * services forms that this template gives (`phases`: the app's ΣΒΕΝ or ΣΠΕΝ form and the user's forms on the same base).
+ * `pvWas` («Το αρχείο άλλαξε»): the picture of the form as it went out before the unit changed the file.
  */
-export type MapScreen = MapModel & { phases: { id: string; name: string }[]; pv: FormPv };
+export type MapScreen = MapModel & { phases: { id: string; name: string }[]; pv: FormPv; pvWas?: FormPv };
 
 /** The result of a trial with the picture of the filled sheet. */
 export type MapTried = MapTryRes & { pv: FormPv };
 
 /**
  * What `mapModel` may be asked for. `file` empty = the bound template. `ops` = the row changes of the draft: the picture
- * and the texts come as the form is after them; without `ops` the ones of the saved map apply.
+ * and the texts come as the form is after them; without `ops` the ones of the saved map apply. `moveTo` = «Μετάφερε τον
+ * χάρτη σε αυτό το φύλλο» («Το αρχείο άλλαξε»): the earlier map is carried onto `sheet`.
  */
 export interface MapModelOpts {
   file?: string;
   sheet?: string;
   phase?: string;
   ops?: RowOp[];
+  moveTo?: boolean;
 }
 
 export interface MapApi {

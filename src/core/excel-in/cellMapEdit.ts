@@ -44,6 +44,34 @@ export interface MapModel {
   heads?: MapHead[];
   /** ΗΚΑΙ only: the cells inside a merge, not its first cell; the app never writes them. */
   kids?: string[];
+  /**
+   * «Το αρχείο άλλαξε» (step 4a): `saved` is then the map of the earlier file, moved onto this one (it is not saved).
+   */
+  moved?: MapMoved;
+}
+
+/** What the comparison of the new file with the kept copy found (cellMapMove.ts). Cells are A1 references. */
+export interface MapMoved {
+  /** How many map cells are in the same place. */
+  same: number;
+  /** The cells found in another place (the new place). */
+  moved: string[];
+  /** The cells not found: the old place and what the app wrote there. */
+  lost: { ref: string; what: string }[];
+  /** ΗΚΑΙ: the texts of the headings not found. */
+  heads: string[];
+  /** How many row changes of the map were not done on the new file. */
+  opsLost: number;
+  /** The rows of the new file with text that are new or changed. */
+  rows: number[];
+  /** The same for columns, as letters. */
+  cols: string[];
+  /** The map cells on the earlier form (for the picture «Όπως ήταν»). */
+  was: string[];
+  /** The sheet of the map is not in the new file (its name): nothing was carried. */
+  gone?: string;
+  /** The new file already has a draft of the user: he has seen the new places. */
+  seen?: boolean;
 }
 
 /** A trial of the draft for the day `date` (ISO). */

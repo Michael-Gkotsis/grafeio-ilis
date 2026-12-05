@@ -38,6 +38,7 @@ import { signSheets } from './sign';
 import { headPart } from './headWrite';
 import { TemplateError } from './templateError';
 import { UnknownFormError } from './unknownForm';
+import type { CellMap } from '../../../core/excel-in/cellMap';
 import { fillByMap } from './cellFill';
 import { pickFront } from './hkaiFront';
 import { addHkRows, hkRowLabels, hkHead, putTitle } from './hkaiRows';
@@ -77,6 +78,8 @@ export interface HkaiOpts {
   cells?: Partial<HkaiMap>;
   sigs?: Sig[] | null;
   headId?: string | null;
+  /** The template map the main process chose for this file («Το αρχείο άλλαξε», `fillByMap` `use`). */
+  cellMap?: CellMap | null;
 }
 
 /** Where the front and the back keep the header rows (`hr`) and the place/date cells (`fd`, `bd`). */
@@ -359,7 +362,7 @@ async function savedProfileFill(tpl: Buffer, s: AppState, d: ISODate, opts: Hkai
  */
 export async function fillHkaiFor(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {}): Promise<ExportResult> {
   // template map (cellFill.ts): a form of another unit that has a map is filled only at the cells of the map
-  const mapped = await fillByMap(tpl, s, d, 'hkai');
+  const mapped = await fillByMap(tpl, s, d, 'hkai', undefined, opts.cellMap);
   if (mapped && 'stop' in mapped) throw new TemplateError(mapped.stop);
   if (mapped) return { name: fileNameOf(s.settings, 'hkai', d), ...mapped };
   const adaptive = await adaptiveFirst(tpl, s, d, opts);

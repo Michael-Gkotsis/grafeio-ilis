@@ -8,6 +8,7 @@
 // Why: ported from main (#594). Step 3b of the template map (@decision Michael 4/12).
 // Covering test: test/cell-map-hk-screen.test.ts (the dialog flow in jsdom).
 import { Alert, Button, Dialog, Select, type ValueEvent } from '../../../shared/ui';
+import { MOVED_LATER } from '../model/moved';
 import { useHkMap } from '../model/useHkMap';
 import { HkMapBody } from './HkMapBody';
 
@@ -19,6 +20,8 @@ export interface HkMapDialogProps {
 }
 
 type Hook = ReturnType<typeof useHkMap>;
+
+const LATER_TIP = 'Ο χάρτης μένει μισός. Μέχρι να τον τελειώσεις, το έντυπο αυτό δεν βγαίνει.';
 
 /** The picker of the sheet of the front page; nothing when the file has one sheet. */
 function SheetPick({ m }: { m: Hook }) {
@@ -67,7 +70,7 @@ export function HkMapDialog({ file, onClose, onSaved }: HkMapDialogProps) {
             variant="outline"
             disabled={!model || !m.slotsN}
             why="Ο χάρτης δεν έχει κανένα κελί"
-            data-tip="Ο χάρτης μένει μισός. Μέχρι να τον τελειώσεις, το έντυπο αυτό δεν βγαίνει."
+            data-tip={m.moved ? MOVED_LATER : LATER_TIP}
             onClick={() => m.save(false)}
           >
             Αποθήκευση για αργότερα
@@ -109,6 +112,7 @@ export function HkMapDialog({ file, onClose, onSaved }: HkMapDialogProps) {
           acceptAll={m.acceptAll}
           setSkip={m.setSkip}
           setZero={m.setZero}
+          moved={m.moved}
         />
       )}
     </Dialog>

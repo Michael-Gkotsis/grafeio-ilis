@@ -10,7 +10,9 @@
 import type { MapCheck, SvcOpt } from '../../../../core/excel-in/cellMapEdit';
 import { Alert, Button } from '../../../shared/ui';
 import type { Draft } from '../model/draft';
+import type { MovedProps } from '../model/moved';
 import type { RowsProps } from '../model/rows';
+import { MovedBox } from './MovedBox';
 import { RowsNote } from './RowsBox';
 
 /** Props of `MissList`. */
@@ -78,6 +80,8 @@ export interface SummaryProps extends Pick<MissListProps, 'pickSvc' | 'setSkip'>
   acceptAll: () => void;
   /** The rows of the form; without it the panel says nothing about rows. */
   rows?: RowsProps;
+  /** «Το αρχείο άλλαξε»; without it the panel has no such box. */
+  moved?: MovedProps;
 }
 
 /** The seats the user said are not on this form, per service, with «Μπαίνει» to take the answer back. */
@@ -114,10 +118,11 @@ function SkipList({ svcs, d, setSkip }: Pick<SummaryProps, 'svcs' | 'd' | 'setSk
 }
 
 /** The panel. */
-export function Summary({ svcs, d, check, acceptAll, setSkip, pickSvc, rows }: SummaryProps) {
+export function Summary({ svcs, d, check, acceptAll, setSkip, pickSvc, rows, moved }: SummaryProps) {
   const n = d.props.length;
   return (
     <div className="cmap__panel">
+      {moved && <MovedBox mv={moved} />}
       <p className="tm__help">
         Πάτα ένα κελί στην εικόνα (ή σύρε πάνω σε πολλά, ή Ctrl+κλικ) και πες τι γράφει εκεί η εφαρμογή. Το αρχείο σου
         δεν αλλάζει.

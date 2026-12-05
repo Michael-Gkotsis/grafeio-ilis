@@ -9,6 +9,7 @@
 // Covering test: test/cell-map-screen.test.ts (the dialog flow in jsdom).
 import type { FormKind } from '../../../../shared/sources';
 import { Alert, Button, Dialog, Select, type ValueEvent } from '../../../shared/ui';
+import { MOVED_LATER } from '../model/moved';
 import { useCellMap } from '../model/useCellMap';
 import { CellMapBody } from './CellMapBody';
 
@@ -21,6 +22,8 @@ export interface CellMapDialogProps {
 }
 
 type Hook = ReturnType<typeof useCellMap>;
+
+const LATER_TIP = 'Ο χάρτης μένει μισός. Μέχρι να τον τελειώσεις, το έντυπο αυτό δεν βγαίνει.';
 
 /** The pickers of the sheet and of the services form; nothing when there is one of each. */
 function Pickers({ m }: { m: Hook }) {
@@ -90,7 +93,7 @@ export function CellMapDialog({ form, file, onClose, onSaved }: CellMapDialogPro
             variant="outline"
             disabled={!model || !m.d.slots.length}
             why="Ο χάρτης δεν έχει κανένα κελί"
-            data-tip="Ο χάρτης μένει μισός. Μέχρι να τον τελειώσεις, το έντυπο αυτό δεν βγαίνει."
+            data-tip={m.moved ? MOVED_LATER : LATER_TIP}
             onClick={() => m.save(false)}
           >
             Αποθήκευση για αργότερα
@@ -134,6 +137,7 @@ export function CellMapDialog({ form, file, onClose, onSaved }: CellMapDialogPro
           setSkip={m.setSkip}
           rows={m.rows}
           pickSvc={m.pickSvc}
+          moved={m.moved}
         />
       )}
     </Dialog>

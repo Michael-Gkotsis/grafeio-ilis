@@ -195,6 +195,9 @@ function notDone(s: AppState, map: CellMap): string {
  * Fills `tpl` for day `d` from the map saved for this file.
  * @param s the state the form shows (for services: already the state of the day, `stateOn`)
  * @param phase only for `services`: a map belongs to one phase
+ * @param use the map the main process chose for this file when the settings have none for it: the same form saved
+ *   again («Το αρχείο άλλαξε», src/main/cellMapCarry.ts `mapSource`). It applies only when its kind and hash are the
+ *   ones of `tpl`.
  * @returns null when no map is saved for this file; `{ stop }` when its map is not complete or a row change of it
  *   cannot be done
  */
@@ -204,10 +207,13 @@ export async function fillByMap(
   d: ISODate,
   kind: CellMap['kind'],
   phase?: Phase,
+  use?: CellMap | null,
 ): Promise<MapFill> {
   // no map at all (every user today): the file is not hashed
-  if (!cellMapsOf(s.settings).length) return null;
-  const map = cellMapFor(s.settings, kind, tplHash(tpl), phase);
+  if (!use && !cellMapsOf(s.settings).length) return null;
+  const hash = tplHash(tpl);
+  const given = use && use.kind === kind && use.hash === hash ? use : null;
+  const map = cellMapFor(s.settings, kind, hash, phase) || given;
   if (!map) return null;
   if (!map.done)
     return {

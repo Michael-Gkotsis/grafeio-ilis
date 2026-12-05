@@ -149,6 +149,21 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   `model/hkView.ts` (what the body draws, the changes of the draft), `model/useHkMap.ts`, `model/useHkPanel.ts`, `ui/HkMapDialog.tsx`,
   `ui/HkMapBody.tsx` (blue = answered heading, green = map cell with the number of the day, yellow = proposal, red = label that wants an
   answer), `ui/HkSummary.tsx`, `ui/HkHeadPanel.tsx` (what a label is), `ui/HkCellPanel.tsx` (cells one by one), `ui/HkPicks.tsx`.
+  «Το αρχείο άλλαξε» (step 4a, main #596): the unit changed its form in Excel, so the file has another sha1 and no map. When a map is saved
+  as done the app keeps the file as `data/Πρότυπα εντύπων/map-<sha1>.xlsx` (`main/shared/forms/cellMapKeep.ts`; never deleted; the USB copy
+  takes it, `TPL_FILE` in `main/shared/images/store.ts`). Pure: `core/excel-in/cellMapMove.ts` (`priorMaps` = the done maps of the earlier
+  forms of the same file: same kind, phase and file name; `sameForm` = every text with a letter outside the map cells, every formula and every
+  merge is in the same cell; `movePlan` + `moveMap` = the map on the new sheet and what stayed, what moved, what was not found: a cell is
+  carried only when its place is certain) with `core/excel-in/cellMapAlign.ts` (`alignSheets`: where every row and column of the old sheet is
+  in the new one; lines with a word that only they have are matched first, in order). Main: `main/cellMapCarry.ts` (`mapSource` = which file
+  and map the export fills: `{}` = as always, `{map}` = the same form saved again: the new file with the map it had, `{copy, warn}` = the form
+  changed: the kept copy with its map and the warning «Το αρχείο … άλλαξε», until the user saves a done map for the new file; `carryMap` +
+  `withMoved` = the earlier map on the new file for the screen, `MapModel.moved`), `main/cellMapSheet.ts` (the sheets and texts both read),
+  `produce` in `main/features/exports/build.ts` (asks `mapSource`), `cellMapIpc.ts` (`MapScreen.pvWas` = the picture «Όπως ήταν»; `mapModel`
+  with `moveTo` = «Μετάφερε τον χάρτη σε αυτό το φύλλο»; `mapSave` keeps the copy and drops the maps of the earlier forms in the same command,
+  `setCellMap` `drop`, one undo). Screen: `ui/MovedBox.tsx` (`MovedBox`, `WasSwitch`, `WasPic`) with `model/moved.ts` + `model/useMoved.ts`:
+  how many cells stayed, how many are in another place («Δείξε τα», «Σωστό»: «Αποθήκευση και χρήση» stays closed until the user pressed it),
+  which were not found, new rows and columns.
 - Duty check of another unit («Αντιστοίχιση…» of the monthly grid): `core/excel-in/{dutyGrid,dutyUnit}.ts`, dialog
   `renderer/features/duty-map`.
 - Roster of another unit («Αντιστοίχιση…» of the Δυναμολόγιο: cadre inside the list, own ranks, ΙΛΗ, ΚΑΤΑΣΤΑΣΗ, lists of absent / present):

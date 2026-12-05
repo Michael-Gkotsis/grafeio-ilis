@@ -14,6 +14,8 @@ import type { MapModel } from '../../../../core/excel-in/cellMapEdit';
 import { coverKeys, skipLabels, type HkDraft } from '../../../../core/excel-in/cellMapHkDraft';
 import { Alert, Button } from '../../../shared/ui';
 import { cellsText, quote, type HkView } from '../model/hkView';
+import type { MovedProps } from '../model/moved';
+import { MovedBox } from './MovedBox';
 
 const HELP =
   'Πάτα μια επικεφαλίδα του πίνακα (π.χ. «Λοχίες» ή «ΚΑΝΟΝΙΚΕΣ») και πες τι σημαίνει. Τα κελιά όπου οι βαθμοί' +
@@ -40,6 +42,8 @@ export interface HkSummaryProps {
   /** Rows and states that are «not on this form»; null = ask about all of them again. */
   setSkip: (keys: string[] | null) => void;
   setZero: (on: boolean) => void;
+  /** «Το αρχείο άλλαξε»; without it the panel has no such box. */
+  moved?: MovedProps;
 }
 
 /** The proposals of the app, with «Δέξου». Nothing when there is none. */
@@ -134,6 +138,7 @@ function SkipNote({ p }: { p: HkSummaryProps }) {
 export function HkSummary(p: HkSummaryProps) {
   return (
     <div className="cmap__panel">
+      {p.moved && <MovedBox mv={p.moved} />}
       <p className="tm__help">{HELP}</p>
       <PropsNote p={p} />
       {!p.view.started && (
