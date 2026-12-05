@@ -13,7 +13,7 @@ import { dm, dow, nowHM, nowParts, pskDays, today, type ISODate } from '../share
 import { Workbook, mergeFirstSheets, mergeSheets, sheetSafe } from './xlsx';
 import { zipHash } from './ziphash';
 import { off, useWorker, warmWorker, workerUp } from './offload';
-import type { Fail, FormPv, FormPvReq, LayoutPv, LayoutReq, MapScreen, MapTried } from '../shared/api';
+import type { Fail, FormPv, FormPvReq, LayoutPv, LayoutReq, MapScreen, MapTried, TplStop } from '../shared/api';
 import { previewOf, printSetup } from './formPreview';
 import type { LayoutSheet } from '../shared/layout';
 import type { Boot, CmdResult, Diag, ExcelBusy, WriteTime, DirTarget, EssoArchiveInfo, EssoInfo, EssoResult, EssoStart, ExportKind, ExportOpts, ExportResult, FormInfo, FormOut, ImportPreview, SourceBook, SourceStatus, TemplateInfo, WritePreview } from '../shared/api';
@@ -121,12 +121,22 @@ const tplPath = (file: string) => (fs.existsSync(path.join(USER_TPL, file)) ? pa
 const FORM_FILE: Record<Exclude<FormKind, 'check'>, string> = { froura: 'froura.xlsx', frouraSpen: 'froura-spen.xlsx', hkai: 'hkai.xlsx', outs: 'exodouxoi.xlsx' };
 const formBinding = (f: FormKind): FormBinding => ownBinding(store.state.settings.forms?.[f]);
 const formOf = (kind: ExportKind, s: AppState): FormKind => (kind === 'froura' || kind === 'frouraPsk' ? (phaseBase(s.settings) === 'spen' ? 'frouraSpen' : 'froura') : kind === 'hkai' ? 'hkai' : kind === 'check' ? 'check' : 'outs');
-function formTpl(f: Exclude<FormKind, 'check'>): string {
-  const b = formBinding(f);
-  if (b.file) { if (!fs.existsSync(b.file)) throw new Error('Δεν βρέθηκε το template ' + b.file + '. Διάλεξε άλλο στα «Αρχεία Excel» ή γύρνα στο template της εφαρμογής.'); return b.file; }
+function appFormTpl(f: Exclude<FormKind, 'check'>): string {
   const file = tplPath(FORM_FILE[f]);
   if (!fs.existsSync(file)) throw new Error('Λείπει το έντυπο ' + FORM_FILE[f] + ' από τον φάκελο templates');
   return file;
+}
+function formTpl(f: Exclude<FormKind, 'check'>): string {
+  const b = formBinding(f);
+  if (b.file) { if (!fs.existsSync(b.file)) throw new Error('Δεν βρέθηκε το template ' + b.file + '. Διάλεξε άλλο στα «Αρχεία Excel» ή γύρνα στο template της εφαρμογής.'); return b.file; }
+  return appFormTpl(f);
+}
+// Το αρχείο υπηρεσιών της μονάδας δεν γέμισε (χάρτης που δεν τελείωσε, αλλαγή γραμμών που δεν γίνεται, άγνωστο έντυπο): η οθόνη δείχνει κουμπί για τον
+// «Χάρτη…» του. Μόνο για Υπηρεσίες με δικό της αρχείο .xlsx/.xlsm (η οθόνη του χάρτη δεν διαβάζει παλιό .xls).
+function tplStopOf(kind: ExportKind, s: AppState, e: unknown): TplStop | undefined {
+  if (!(e instanceof TemplateError) || (kind !== 'froura' && kind !== 'frouraPsk')) return undefined;
+  const form = formOf(kind, s); const file = formBinding(form).file;
+  return file && !/\.xls$/i.test(file) ? { form, file: path.basename(file) } : undefined;
 }
 const formDir = (f: FormKind, date: ISODate) => { const b = formBinding(f); const dir = b.dir || outputDir(); return b.monthly === false ? dir : path.join(dir, date.slice(0, 7)); };
 // Νέα Excel ανά είδος: στον φάκελο του είδους (Ρυθμίσεις → Φάκελοι), αλλιώς στον γενικό
@@ -257,11 +267,12 @@ async function made(what: MadeKind, date: ISODate, s: AppState, sigs?: Sig[] | n
 }
 // Το συμπληρωμένο έντυπο (χωρίς εγγραφή): το ίδιο για το κουμπί και για την αυτόματη ενημέρωση όσων έχουν ήδη βγει
 // sigs: υπογραφές μόνο για αυτή τη φορά (αλλιώς των Ρυθμίσεων ή του εντύπου)
-async function produce(kind: ExportKind, date: ISODate, s: AppState, sigs?: Sig[] | null, headId?: string): Promise<{ name: string; data: Buffer; warnings?: string[]; layout?: LayoutSheet[]; empty?: string[]; sheet?: string }> {
+// appTpl: αυτή τη φορά το έντυπο της εφαρμογής, όχι το αρχείο της μονάδας («Βγάλ' το με το έντυπο της εφαρμογής», όταν το πρότυπό της δεν είναι έτοιμο)
+async function produce(kind: ExportKind, date: ISODate, s: AppState, sigs?: Sig[] | null, headId?: string, appTpl?: boolean): Promise<{ name: string; data: Buffer; warnings?: string[]; layout?: LayoutSheet[]; empty?: string[]; sheet?: string }> {
   const form = formOf(kind, s);
   if (kind === 'check') return made('check', date, s, sigs, undefined, headId);
-  const b = formBinding(form);
-  const buf = await xlsxBuffer(formTpl(form as Exclude<FormKind, 'check'>));   // .xls (ΗΚΑΙ/ΗΚΑΛ της μονάδας): μέσω μετατροπέα, το αρχικό δεν αλλάζει ποτέ
+  const b: FormBinding = appTpl ? {} : formBinding(form);
+  const buf = await xlsxBuffer(appTpl ? appFormTpl(form as Exclude<FormKind, 'check'>) : formTpl(form as Exclude<FormKind, 'check'>));   // .xls (ΗΚΑΙ/ΗΚΑΛ της μονάδας): μέσω μετατροπέα, το αρχικό δεν αλλάζει ποτέ
   if (kind === 'frouraPsk' || kind === 'outsPsk') {
     // ΠΣΚ: ένα αρχείο, ένα φύλλο ανά ημέρα (Παρ, Σαβ, Κυρ)
     const fr = kind === 'frouraPsk'; const days = pskDays(date);
@@ -294,10 +305,10 @@ async function exportFile(kind: ExportKind, date: ISODate, opts: ExportOpts): Pr
     if (hasErrors(checks)) return { ok: false, error: 'Ο προέλεγχος βρήκε λάθη που πρέπει να διορθωθούν πρώτα', checks };
     if (checks.length && !opts.ack) return { ok: false, error: 'Θέλει επιβεβαίωση', checks, needAck: true };
     const { r, out } = await serial(async () => {
-      const r = await produce(kind, date, s, opts.sigs, opts.headId);
+      const r = await produce(kind, date, s, opts.sigs, opts.headId, opts.appTpl);
       const [out] = await writeAll([{ dir: formDir(formOf(kind, s), date), name: r.name, data: r.data }]);
       // οι υπογραφές αυτής της φοράς μένουν και στις αυτόματες ενημερώσεις του ίδιου αρχείου
-      rememberOut({ form: formOf(kind, s), kind, date, file: out, at: nowHM(), hash: await X.zipHash(r.data), vhash: await X.valuesHash(r.data), ...(stamp(out) || {}), ...(opts.sigs ? { sigs: opts.sigs } : {}), ...(opts.headId ? { headId: opts.headId } : {}) });
+      rememberOut({ form: formOf(kind, s), kind, date, file: out, at: nowHM(), hash: await X.zipHash(r.data), vhash: await X.valuesHash(r.data), ...(stamp(out) || {}), ...(opts.sigs ? { sigs: opts.sigs } : {}), ...(opts.headId ? { headId: opts.headId } : {}), ...(opts.appTpl ? { appTpl: true } : {}) });
       return { r, out };
     });
     // ΗΚΑΙ: το «3. Άδειες» που χρησιμοποιήθηκε μένει για τη μέρα (αλλιώς μια νέα προεπιλογή θα άλλαζε το ξαναβγάλσιμο)
@@ -312,7 +323,7 @@ async function exportFile(kind: ExportKind, date: ISODate, opts: ExportOpts): Pr
     return { ok: true, file: out, warnings };
   } catch (e) {
     if (e instanceof LockedError) return { ok: false, error: e.message, locked: true };
-    if (e instanceof TemplateError) return { ok: false, error: e.message, checks: [{ level: 'err', text: e.message }] };
+    if (e instanceof TemplateError) { const tplStop = opts.appTpl ? undefined : tplStopOf(kind, store.state, e); return { ok: false, error: e.message, checks: [{ level: 'err', text: e.message }], ...(tplStop ? { tplStop } : {}) }; }
     return fail(e);
   }
 }
@@ -321,7 +332,8 @@ async function exportFile(kind: ExportKind, date: ISODate, opts: ExportOpts): Pr
 // Κάθε έντυπο που βγήκε για σήμερα ή επόμενη μέρα ξαναγράφεται όταν αλλάξει κάτι στην εφαρμογή (Michael, 11/10).
 // Αν δεν άλλαξε το περιεχόμενο δεν αγγίζεται· αν είναι ανοιχτό στο Excel ή ο προέλεγχος βρίσκει λάθος, περιμένει.
 // vhash, mtime, size: τι έγραψε η εφαρμογή, για να φαίνεται αν ο χρήστης το άλλαξε μετά με το χέρι
-type OutRec = FormOut & { kind: ExportKind; hash: string; vhash?: string; mtime?: number; size?: number; sigs?: Sig[]; headId?: string };
+// appTpl: βγήκε με το έντυπο της εφαρμογής ενώ η μονάδα έχει δικό της αρχείο· η αυτόματη ενημέρωση το ξαναγράφει με το ίδιο έντυπο
+type OutRec = FormOut & { kind: ExportKind; hash: string; vhash?: string; mtime?: number; size?: number; sigs?: Sig[]; headId?: string; appTpl?: boolean };
 const OUTS_FILE = path.join(DATA, 'forms.json');
 const readOuts = (): OutRec[] => { try { return JSON.parse(fs.readFileSync(OUTS_FILE, 'utf8')); } catch { return []; } };
 const writeOuts = (l: OutRec[]) => { try { writeJson(OUTS_FILE, l); } catch (e) { console.error('forms.json', e); } };
@@ -346,7 +358,7 @@ async function regenFormsNow(): Promise<boolean> {
       const s = store.state;
       const errs = preflight(o.kind, s, o.date).filter(c => c.level === 'err');
       if (errs.length) { o.pending = true; o.error = 'Ο προέλεγχος βρήκε λάθος: ' + errs[0].text; continue; }
-      const r = await produce(o.kind, o.date, s, o.sigs, o.headId); const h = await X.zipHash(r.data);
+      const r = await produce(o.kind, o.date, s, o.sigs, o.headId, o.appTpl); const h = await X.zipHash(r.data);
       if (h === o.hash) { o.pending = false; o.error = undefined; continue; }
       await writeAll([{ dir: path.dirname(o.file), name: path.basename(o.file), data: r.data }]);
       o.hash = h; o.vhash = await X.valuesHash(r.data); Object.assign(o, stamp(o.file) || {}); o.at = nowHM(); o.pending = false; o.error = undefined; any = true;
@@ -1367,7 +1379,7 @@ else {
         if (pvCache.size >= 8) pvCache.delete(pvCache.keys().next().value as string);
         p = produce(q.kind, q.date, s, q.sigs, q.headId).then(out => previewOf(out, readMeta().printPrefs?.[printKey(out.name)], q.sheet)); pvCache.set(key, p);
         try { return await p; } catch (e) { pvCache.delete(key); throw e; }
-      } catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) }; }
+      } catch (e) { const tplStop = tplStopOf(q.kind, store.state, e); return { ok: false, error: e instanceof Error ? e.message : String(e), ...(tplStop ? { tplStop } : {}) }; }
     });
     ipcMain.handle('rep:run', async (_e, r: Report, file: string, ids: (number | string)[], date: ISODate, print: boolean, force?: boolean, opts?: { quiet?: boolean; again?: boolean; headId?: string }): Promise<RepOut> => {
       try {

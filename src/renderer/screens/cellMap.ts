@@ -18,7 +18,7 @@ import { stateOn } from '../../shared/rules';
 import { upper } from '../../shared/text';
 import { STATE_TARGETS } from '../../shared/unitLists';
 import { MAP_WORDS, SEAT_PARTS, listRank, mapText, mapValues, type MapSlot, type RowOp, type SeatPart } from '../../shared/cellMap';
-import { PART_LABEL, backOp, boxRefs, deadSeats, dropSlots, freeSeats, goneSlots, listSlots, mapCheck, mapServices, putSlots, rowsText, shiftSlots, slotAt, slotLabel, sortRefs, textWithDay, type SvcOpt } from '../../shared/cellMapEdit';
+import { PART_LABEL, backOp, boxRefs, deadSeats, dropSlots, freeSeats, goneSlots, listSlots, liveSkip, mapCheck, mapServices, putSlots, rowsText, shiftSlots, slotAt, slotLabel, sortRefs, textWithDay, type SvcOpt } from '../../shared/cellMapEdit';
 import { RowsBox, RowsNote, opsText, type RowsProps } from './cellMapRows';
 import type { FormKind } from '../../shared/sources';
 import type { MapScreen, MapTried } from '../../shared/api';
@@ -215,10 +215,12 @@ export function CellMapDialog({ form, file, onClose, onSaved }: { form: FormKind
   useEffect(() => { load({}); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const svcs = useMemo(() => (model ? mapServices(state, model.phase) : []), [state, model?.phase]);   // eslint-disable-line react-hooks/exhaustive-deps
   const edit = (f: (x: Draft) => Draft) => { setDirty(true); setTrial(null); setD(f); };
-  const apply = (add: MapSlot[], drop: string[] = []) => { const refs = [...add.map(x => x.ref), ...drop]; edit(x => ({ ...x, slots: putSlots(dropSlots(x.slots, drop), add), props: dropSlots(x.props, refs) })); setSel([]); };
-  const accept = (refs: string[]) => { edit(x => ({ ...x, slots: putSlots(x.slots, x.props.filter(y => refs.includes(y.ref))), props: dropSlots(x.props, refs) })); setSel([]); };
+  // κελιά που μπαίνουν στον χάρτη: η θέση τους φεύγει από το «Δεν μπαίνουν σε αυτό το έντυπο»
+  const put = (x: Draft, slots: MapSlot[], props: MapSlot[]): Draft => ({ ...x, slots, props, skip: liveSkip(x.skip, slots) });
+  const apply = (add: MapSlot[], drop: string[] = []) => { const refs = [...add.map(x => x.ref), ...drop]; edit(x => put(x, putSlots(dropSlots(x.slots, drop), add), dropSlots(x.props, refs))); setSel([]); };
+  const accept = (refs: string[]) => { edit(x => put(x, putSlots(x.slots, x.props.filter(y => refs.includes(y.ref))), dropSlots(x.props, refs))); setSel([]); };
   const reject = (refs: string[]) => { edit(x => ({ ...x, props: dropSlots(x.props, refs) })); setSel([]); };
-  const acceptAll = () => edit(x => ({ ...x, slots: putSlots(x.slots, x.props), props: [] }));
+  const acceptAll = () => edit(x => put(x, putSlots(x.slots, x.props), []));
   const setSkip = (ks: string[], on: boolean) => edit(x => ({ ...x, skip: on ? [...new Set([...x.skip, ...ks])] : x.skip.filter(k => !ks.includes(k)) }));
   // αλλαγή γραμμών: το main δίνει την εικόνα και τα κείμενα του εντύπου με τις νέες γραμμές· μόνο τότε αλλάζει το πρόχειρο (αν δεν γίνεται, μένει όπως ήταν)
   const reRows = (ops: RowOp[], next: (x: Draft) => Draft, text: string) => {

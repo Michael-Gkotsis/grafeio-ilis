@@ -412,7 +412,7 @@ export async function fillFroura(tpl: Buffer, s: AppState, d: ISODate, phase: Ph
   const std = posts.filter(x => x.k !== 'ly' && x.k !== 'dy' && !custom.has(x.block));
   const held = new Set<string>(seated.seats.keys()); seated.over.forEach(gs => gs.forEach(grp => grp.forEach(x => held.add(x.k))));
   const fit = std.filter(x => held.has(x.k)).length;
-  if (std.length && fit * 2 < std.length) throw new UnknownFormError('Το αρχείο δεν είναι το έντυπο υπηρεσιών της εφαρμογής: βρέθηκαν κελιά για ' + fit + ' από τις ' + std.length + ' θέσεις. Η εφαρμογή δεν έγραψε τίποτα, για να μη χαλάσει το έντυπο. Αν είναι λίστα άλλης μονάδας, δοκίμασε «Αντιστοίχιση…» στα Αρχεία Excel › Έντυπα. Αλλιώς πάτα «Προεπιλογή» για το έντυπο της εφαρμογής.');
+  if (std.length && fit * 2 < std.length) throw new UnknownFormError('Το αρχείο δεν είναι το έντυπο υπηρεσιών της εφαρμογής: βρέθηκαν κελιά για ' + fit + ' από τις ' + std.length + ' θέσεις. Η εφαρμογή δεν έγραψε τίποτα, για να μη χαλάσει το έντυπο. Αν είναι έντυπο άλλης μονάδας, πες στην εφαρμογή τι μπαίνει σε κάθε κελί: «Χάρτης…» στα Αρχεία Excel › Έντυπα. Αλλιώς πάτα «Προεπιλογή» για το έντυπο της εφαρμογής.');
   // νούμερα πέρα από τα κουτιά του template: ο πίνακας μεγαλώνει προς τα κάτω και ξαναδιαβάζεται (Michael, 4/11)
   let stretched = new Set<string>();
   const ext = seated.over.size ? extendFroura(wb, ws, map, seated.over) : null;

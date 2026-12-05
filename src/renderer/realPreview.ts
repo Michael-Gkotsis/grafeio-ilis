@@ -4,7 +4,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { html, cx, Alert, Button, Segmented } from './ui';
 import { PAGE_CSS } from './pageCss';
-import type { FormPv, FormPvReq } from '../shared/api';
+import type { FormPv, FormPvReq, TplStop } from '../shared/api';
+import { useMapOpen } from './mapOpen';
 
 const WAIT = 500;   // ms μετά την τελευταία αλλαγή (το Atom φτιάχνει ένα xlsx κάθε φορά)
 // μόνο στην οθόνη: ροζ πάνω στα κελιά των κενών θέσεων (το αρχείο και η εκτύπωση μένουν όπως είναι)
@@ -17,6 +18,7 @@ export interface RealPreviewProps { req: FormPvReq; watch?: unknown; sheet?: num
 export function RealPreview({ req, watch, sheet, initial, onLoad, className }: RealPreviewProps) {
   const [pv, setPv] = useState<FormPv | null>(initial || null); const [busy, setBusy] = useState(!initial); const [err, setErr] = useState('');
   const [tab, setTab] = useState(0); const [page, setPage] = useState(1); const [retry, setRetry] = useState(0);
+  const [stop, setStop] = useState<TplStop | null>(null); const openMap = useMapOpen();   // το αρχείο υπηρεσιών της μονάδας δεν γέμισε: κουμπί για τον χάρτη του
   const seq = useRef(0); const last = useRef(''); const now = useRef(false); const onLoadRef = useRef(onLoad); onLoadRef.current = onLoad;
   const key = JSON.stringify(req); useEffect(() => () => { seq.current++; }, []);
   const [vis, setVis] = useState(() => typeof document === 'undefined' || document.visibilityState !== 'hidden');
@@ -28,9 +30,9 @@ export function RealPreview({ req, watch, sheet, initial, onLoad, className }: R
       window.api.formPreview(JSON.parse(key)).then(x => {
         if (n !== seq.current) return;   // πιο νέα αίτηση έχει ξεκινήσει: αυτή η απάντηση είναι παλιά
         setBusy(false);
-        if ('ok' in x) { setErr(x.error); return; }
-        setErr(''); setPv(x); onLoadRef.current?.(x);
-      }, e => { if (n === seq.current) { setBusy(false); setErr(String(e)); } });
+        if ('ok' in x) { setErr(x.error); setStop(x.tplStop || null); return; }
+        setErr(''); setStop(null); setPv(x); onLoadRef.current?.(x);
+      }, e => { if (n === seq.current) { setBusy(false); setErr(String(e)); setStop(null); } });
     }, last.current === key && !now.current ? WAIT : 0); now.current = false;   // άλλο αρχείο ή ημέρα: αμέσως· αλλαγή δεδομένων: μετά από λίγο
     last.current = key;
     return () => clearTimeout(t);
@@ -58,7 +60,7 @@ export function RealPreview({ req, watch, sheet, initial, onLoad, className }: R
       ${busy && pv && html`<span className="realpv__busy" role="status">Ενημερώνεται…</span>`}
       ${pages > 1 && html`<span className="rep-pvbar__pg"><${Button} size="icon" variant="ghost" aria-label="Προηγούμενη σελίδα" data-tip="Προηγούμενη σελίδα" disabled=${pg <= 1} onClick=${() => setPage(pg - 1)}>‹<//><span role="status">${'Σελίδα ' + pg + ' από ' + pages}</span><${Button} size="icon" variant="ghost" aria-label="Επόμενη σελίδα" data-tip="Επόμενη σελίδα" disabled=${pg >= pages} onClick=${() => setPage(pg + 1)}>›<//></span>`}
     </div>
-    ${err && html`<${Alert} tone="bad"><span>${err}</span><${Button} size="sm" variant="outline" onClick=${() => { now.current = true; setRetry(n => n + 1); }}>Ξαναδοκίμασε<//><//>`}
+    ${err && html`<${Alert} tone="bad"><span>${err}</span>${stop && html`<${Button} size="sm" onClick=${() => openMap(stop.form)}>Άνοιξε τον χάρτη…<//>`}<${Button} size="sm" variant="outline" onClick=${() => { now.current = true; setRetry(n => n + 1); }}>Ξαναδοκίμασε<//><//>`}
     <div className=${cx('rep-pv', busy && 'is-busy')}>
       <div ref=${host} className="rep-pv__page"></div>
       ${!pv && !err && html`<div className="empty">Φτιάχνεται η προεπισκόπηση…</div>`}
