@@ -9,7 +9,7 @@
 //   moveMap   = ο χάρτης για το νέο αρχείο (ποτέ done: ο χρήστης τον βλέπει και τον αποθηκεύει) και τι έγινε με κάθε κελί: ίδια θέση, άλλη θέση, δεν βρέθηκε.
 // Ό,τι δεν βρίσκεται με βεβαιότητα δεν μεταφέρεται: η οθόνη το ρωτά ξανά. Επικεφαλίδα της ΗΚΑΙ μεταφέρεται μόνο όταν το νέο κελί έχει το ίδιο κείμενο.
 import { upperKey } from './text';
-import { rcRef, refRC } from './cellMapEdit';
+import { liveGrow, rcRef, refRC } from './cellMapEdit';
 import { cellMapsOf, type CellMap, type MapHead, type MapSlot, type RowOp } from './cellMap';
 import { hkDraftOf, hkSlots, isLabel, type HkSheet } from './cellMapHk';
 import type { Phase, Settings } from './domain';
@@ -232,11 +232,12 @@ const sameRule = (a: MapSlot, b: MapSlot): boolean => (a.t === 'count' && b.t ==
  * @param old το παλιό φύλλο όπως είναι στο αντίγραφο (πριν από τις αλλαγές γραμμών)
  * @param now το νέο φύλλο ΜΕΤΑ τις αλλαγές γραμμών του σχεδίου (plan.ops)
  * @param oldNow το παλιό φύλλο ΜΕΤΑ τις αλλαγές γραμμών του χάρτη (ΗΚΑΙ με νέες γραμμές ή στήλες: οι επικεφαλίδες της μετρούν αυτές τις θέσεις)· χωρίς αυτό = old
+ * @param gone άλλα φύλλα του αρχείου που άλλαξαν ή λείπουν (βήμα 5): τα κελιά του χάρτη εκεί δεν μεταφέρονται, ο χρήστης τα λέει ξανά
  */
-export function moveMap(m: CellMap, plan: MovePlan, old: MoveSheet, now: MoveSheet, hash: string, oldNow: MoveSheet = old): MoveRes {
+export function moveMap(m: CellMap, plan: MovePlan, old: MoveSheet, now: MoveSheet, hash: string, oldNow: MoveSheet = old, gone: ReadonlySet<string> = new Set()): MoveRes {
   const bad = new Set([...now.fx, ...(now.kids || [])]);   // κελί με τύπο ή μέσα σε ένωση δεν γράφεται ποτέ
   const go = (ref: string): string | null => { const t = plan.at(ref); return t && !bad.has(t) ? t : null; };
-  const other = m.slots.filter(x => x.sheet); let slots: MapSlot[]; let heads: MapHead[] = []; const headsLost: string[] = [];
+  const other = m.slots.filter(x => x.sheet && !gone.has(x.sheet)); let slots: MapSlot[]; let heads: MapHead[] = []; const headsLost: string[] = [];
   if (m.kind === 'hkai') {
     const d = hkDraftOf(m, oldNow);
     for (const h of d.heads) { const t = plan.at(h.ref); const was = norm(oldNow.texts[h.ref]); if (t && was && norm(now.texts[t]) === was) heads.push({ ...h, ref: t }); else headsLost.push(oldNow.texts[h.ref] || h.ref); }
@@ -251,7 +252,9 @@ export function moveMap(m: CellMap, plan: MovePlan, old: MoveSheet, now: MoveShe
     const t = plan.at(x.ref); const y = t ? by.get(t) : undefined;
     if (!t || !y || !sameRule(x, y)) lost.push({ ref: x.ref, slot: x }); else if (t === x.ref) same++; else moved.push(t);
   }
-  const map: CellMap = { id: m.id, kind: m.kind, ...(m.phase ? { phase: m.phase } : {}), name: m.name, sheet: m.sheet, hash, done: false, slots: [...slots, ...other],
-    ...(m.skip?.length ? { skip: m.skip } : {}), ...(plan.ops.length ? { ops: plan.ops } : {}), ...(heads.length ? { heads } : {}) };
+  for (const x of m.slots) if (x.sheet && gone.has(x.sheet)) lost.push({ ref: x.ref + ' («' + x.sheet + '»)', slot: x });
+  const all = [...slots, ...other]; const grow = liveGrow(m.grow, all);
+  const map: CellMap = { id: m.id, kind: m.kind, ...(m.phase ? { phase: m.phase } : {}), name: m.name, sheet: m.sheet, hash, done: false, slots: all,
+    ...(m.skip?.length ? { skip: m.skip } : {}), ...(plan.ops.length ? { ops: plan.ops } : {}), ...(heads.length ? { heads } : {}), ...(grow.length ? { grow } : {}) };
   return { map, same: same + other.length, moved, lost, heads: headsLost };
 }

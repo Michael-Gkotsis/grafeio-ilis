@@ -5,13 +5,17 @@
 //           σύνολο ολόκληρης ομάδας (κωλυόμενοι, απόντες) μετρά και τις δικές σου στήλες της ομάδας, και όσες προστέθηκαν μετά (liveCol)
 //   seat  = το άτομο μιας θέσης υπηρεσίας της μέρας (guards[date][k]) και ποιο κομμάτι του γράφεται
 //   text  = κείμενο του εντύπου που αλλάζει με τη μέρα (τίτλος «ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ ΤΗΣ {dateLong}»): οι λέξεις {date} {dateLong} {weekday} γίνονται η μέρα
-//   list  = το i-οστό άτομο μιας κατάστασης (st:NOS, st:APS… όπως οι λίστες του unitLists.ts): λίστα ατόμων κάτω από τις υπηρεσίες, ένα κελί ανά γραμμή
+//   list  = το i-οστό άτομο μιας λίστας ονομάτων (cellMapLists.ts): κατάσταση (st:NOS, st:APS…), εξοδούχοι / παραμένοντες της μέρας (out:OUT, out:STAY) ή θάλαμος
+//           (room:3)· part = τι γράφει από το άτομο (βαθμός, όνομα, και από το βήμα 5: α/α, Ο/Σ, πατρώνυμο, θάλαμος, τηλέφωνο, ΑΣΜ, Σ.Ι., από, έως, παρατηρήσεις).
+//           Τα κελιά με το ίδιο i είναι η γραμμή ενός ατόμου (μία στήλη για κάθε part).
 // hash = sha1 του αρχείου για το οποίο φτιάχτηκε ο χάρτης: άλλο αρχείο (ή το ίδιο αλλαγμένο) δεν γεμίζει με αυτόν.
 // done = ο χρήστης απάντησε για όλα· χάρτης που δεν είναι έτοιμος δεν γράφει τίποτα.
 // skip = θέσεις υπηρεσίας που ο χρήστης είπε «δεν μπαίνει σε αυτό το έντυπο»: η εξαγωγή δεν προειδοποιεί για αυτές.
 // ops  = αλλαγές γραμμών του εντύπου (βήμα 2γ: νέα υπηρεσία, νέα λίστα κατάστασης, υπηρεσία του εντύπου που η μονάδα δεν έχει). Γίνονται με τη σειρά στο
 //        αντίγραφο που βγαίνει, ΠΡΙΝ γραφτούν τα κελιά (main/cellEdit.ts)· τα κελιά του χάρτη είναι οι θέσεις ΜΕΤΑ τις αλλαγές. Το αρχείο της μονάδας δεν αλλάζει ποτέ
 //        και το hash μένει του αρχείου της. Κείμενο χωρίς γράμματα (text: '') = το κελί βγαίνει άδειο (σταθερό κείμενο του εντύπου που δεν ισχύει).
+// grow = οι λίστες που παίρνουν νέες γραμμές όταν τα άτομα της μέρας είναι περισσότερα από τις γραμμές τους (βήμα 5): η εξαγωγή βάζει στο αντίγραφο που βγαίνει όσες
+//        γραμμές λείπουν, ακριβώς κάτω από την τελευταία γραμμή της λίστας και ίδιες με αυτήν (main/cellListGrow.ts)· χωρίς αυτό η εξαγωγή λέει πόσοι δεν χώρεσαν.
 // heads = οι επικεφαλίδες της ΗΚΑΙ που απάντησε ο χρήστης στην οθόνη «Χάρτης…» (βήμα 3, cellMapHk.ts): ποιους μετρά μια ετικέτα (who), ποια κατάσταση (col),
 //        ή ότι δεν μετριέται (skip). Είναι μόνο για την οθόνη (προτείνει τα κελιά όπου διασταυρώνονται)· η εξαγωγή γράφει μόνο τα slots και δεν τις διαβάζει.
 import { fullName, hkOn, type AppState, type Person, type Phase, type Settings } from './domain';
@@ -20,16 +24,22 @@ import { asColRule, asRowRule, HkEngine, liveCol, type ColRule, type RowRule } f
 import { buildLexicon } from './lexicon';
 import { hkColsOf, rankTxt } from './ranks';
 import { hkaiClassify, seatMap } from './rules';
-import { STATE_TARGETS, stateWho } from './unitLists';
+import { MORE_PARTS, isListState, isMorePart, listLabel, listRows, morePart, type ListRow, type MorePart } from './cellMapLists';
 
 export const SEAT_PARTS = ['who', 'name', 'last', 'first', 'rank'] as const;   // who = βαθμός + ονοματεπώνυμο
 export type SeatPart = typeof SEAT_PARTS[number];
+// οι στήλες μιας λίστας ονομάτων: οι ίδιες και οι επιπλέον του βήματος 5 (cellMapLists.ts)
+export const LIST_PARTS = [...SEAT_PARTS, ...MORE_PARTS] as const;
+export type ListPart = SeatPart | MorePart;
+const isSeatPart = (v: unknown): v is SeatPart => (SEAT_PARTS as readonly unknown[]).includes(v);
+// στήλη με όνομα: αυτές μετρούν για το αν ένα άτομο έχει κελί
+export const isNamePart = (p: ListPart): boolean => p === 'who' || p === 'name' || p === 'last' || p === 'first';
 // ref: κελί «E10»· sheet: μόνο όταν το κελί είναι σε άλλο φύλλο από του χάρτη· zero: γράφει 0 αντί για κενό
 export type MapSlot = { ref: string; sheet?: string } & (
   | { t: 'count'; row: RowRule; col: ColRule; zero?: boolean }
   | { t: 'seat'; k: string; part: SeatPart }
   | { t: 'text'; text: string }
-  | { t: 'list'; state: string; i: number; part: SeatPart });
+  | { t: 'list'; state: string; i: number; part: ListPart });
 // del = οι γραμμές r…r+n-1 (από 1) φεύγουν· copy = αντίγραφο των γραμμών r…r+n-1 (μορφή, ενώσεις, κείμενα) μπαίνει κάτω από τη γραμμή to
 // (to: 0 = πάνω από την πρώτη γραμμή· όχι ανάμεσα στις γραμμές που αντιγράφονται). Κάθε αλλαγή μετρά τις γραμμές όπως είναι μετά τις προηγούμενες.
 // row / col = «Πρόσθεσε στο έντυπο…» της ΗΚΑΙ (βήμα 4β): n νέες γραμμές ακριβώς κάτω από τις γραμμές r…r+n-1 (ή n νέες στήλες δεξιά από τις στήλες c…c+n-1),
@@ -39,7 +49,7 @@ export type RowOp = { t: 'del'; r: number; n: number } | { t: 'copy'; r: number;
   | { t: 'row'; r: number; n: number; put?: [string, string][] } | { t: 'col'; c: number; n: number; put?: [string, string][] };
 export const MAX_OPS = 60; export const MAX_OP_ROWS = 200; export const MAX_GROW = 8; export const MAX_PUT = 12; export const MAX_PUT_TEXT = 120;
 export type MapHead = { ref: string } & ({ t: 'who'; row: RowRule } | { t: 'col'; col: ColRule } | { t: 'skip' });
-export interface CellMap { id: string; kind: 'hkai' | 'services'; phase?: Phase; name: string; sheet: string; hash: string; done: boolean; slots: MapSlot[]; skip?: string[]; ops?: RowOp[]; heads?: MapHead[] }
+export interface CellMap { id: string; kind: 'hkai' | 'services'; phase?: Phase; name: string; sheet: string; hash: string; done: boolean; slots: MapSlot[]; skip?: string[]; ops?: RowOp[]; heads?: MapHead[]; grow?: string[] }
 
 const CELL_REF = /^[A-Z]{1,3}[1-9]\d{0,6}$/;
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -47,9 +57,9 @@ function asSlot(x: unknown): MapSlot | null {
   if (!isObj(x) || typeof x.ref !== 'string' || !CELL_REF.test(x.ref)) return null;
   const at = { ref: x.ref, ...(typeof x.sheet === 'string' && x.sheet ? { sheet: x.sheet } : {}) };
   if (x.t === 'count') { const row = asRowRule(x.row), col = asColRule(x.col); return row && col ? { ...at, t: 'count', row, col, ...(x.zero === true ? { zero: true } : {}) } : null; }
-  if (x.t === 'seat') return typeof x.k === 'string' && x.k && SEAT_PARTS.includes(x.part as SeatPart) ? { ...at, t: 'seat', k: x.k, part: x.part as SeatPart } : null;
+  if (x.t === 'seat') return typeof x.k === 'string' && x.k && isSeatPart(x.part) ? { ...at, t: 'seat', k: x.k, part: x.part } : null;
   if (x.t === 'text') return typeof x.text === 'string' ? { ...at, t: 'text', text: x.text.trim() ? x.text : '' } : null;
-  if (x.t === 'list') return typeof x.state === 'string' && STATE_TARGETS.some(t => t.value === x.state) && Number.isInteger(x.i) && (x.i as number) >= 0 && SEAT_PARTS.includes(x.part as SeatPart) ? { ...at, t: 'list', state: x.state, i: x.i as number, part: x.part as SeatPart } : null;
+  if (x.t === 'list') return isListState(x.state) && Number.isInteger(x.i) && (x.i as number) >= 0 && (isSeatPart(x.part) || isMorePart(x.part)) ? { ...at, t: 'list', state: x.state, i: x.i as number, part: x.part } : null;
   return null;
 }
 // οι επικεφαλίδες όπως διαβάζονται: όποια δεν διαβάζεται φεύγει (δεν γράφουν τίποτα, άρα ο χάρτης μένει σε χρήση)
@@ -93,14 +103,16 @@ export function asRowOps(x: unknown): RowOp[] | null {
   }
   return out;
 }
+// οι λίστες που παίρνουν νέες γραμμές: μόνο όσες διαβάζονται (μια λίστα που δεν διαβάζεται απλώς δεν μεγαλώνει: η εξαγωγή λέει πόσοι δεν χώρεσαν)
+export const asGrowLists = (x: unknown): string[] => [...new Set((Array.isArray(x) ? x as unknown[] : []).filter(isListState))];
 // Οι χάρτες των ρυθμίσεων, μόνο όσοι διαβάζονται ολόκληροι: χάρτης με έστω ένα χαλασμένο κελί (ή από νεότερη έκδοση) δεν χρησιμοποιείται καθόλου
 export function cellMapsOf(st: Pick<Settings, 'cellMaps'>): CellMap[] {
   const out: CellMap[] = [];
   for (const m of Array.isArray(st.cellMaps) ? st.cellMaps as unknown[] : []) {
     if (!isObj(m) || typeof m.id !== 'string' || (m.kind !== 'hkai' && m.kind !== 'services') || typeof m.sheet !== 'string' || typeof m.hash !== 'string' || !m.hash || !Array.isArray(m.slots)) continue;
     const slots = m.slots.map(asSlot); if (slots.some(x => !x)) continue;
-    const ops = asRowOps(m.ops); if (!ops) continue; const heads = asHeads(m.heads);
-    out.push({ id: m.id, kind: m.kind, ...(typeof m.phase === 'string' ? { phase: m.phase } : {}), name: typeof m.name === 'string' ? m.name : '', sheet: m.sheet, hash: m.hash, done: m.done === true, slots: slots as MapSlot[], ...(Array.isArray(m.skip) && m.skip.length ? { skip: m.skip.filter((k): k is string => typeof k === 'string') } : {}), ...(ops.length ? { ops } : {}), ...(heads.length ? { heads } : {}) });
+    const ops = asRowOps(m.ops); if (!ops) continue; const heads = asHeads(m.heads); const grow = asGrowLists(m.grow);
+    out.push({ id: m.id, kind: m.kind, ...(typeof m.phase === 'string' ? { phase: m.phase } : {}), name: typeof m.name === 'string' ? m.name : '', sheet: m.sheet, hash: m.hash, done: m.done === true, slots: slots as MapSlot[], ...(Array.isArray(m.skip) && m.skip.length ? { skip: m.skip.filter((k): k is string => typeof k === 'string') } : {}), ...(ops.length ? { ops } : {}), ...(heads.length ? { heads } : {}), ...(grow.length ? { grow } : {}) });
   }
   return out;
 }
@@ -125,26 +137,33 @@ export function listRank(slots: MapSlot[]): (x: { state: string; i: number }) =>
   for (const l of by.values()) l.sort((a, b) => a - b);
   return x => Math.max(0, (by.get(x.state) || []).indexOf(x.i));
 }
+// τι γράφει ένα κελί λίστας για το άτομο x, που είναι το n-οστό (από 0) της λίστας του
+const listValue = (x: ListRow, part: ListPart, n: number): string | number | null => { const v = isMorePart(part) ? morePart(x, part, n) : partOf(x.p, part); return v === '' ? null : v; };
 // Η τιμή κάθε κελιού του χάρτη για τη μέρα
 export function mapValues(s: AppState, d: ISODate, m: CellMap): SlotValue[] {
   let eng: HkEngine | null = null;
   const engine = () => (eng ||= new HkEngine(hkaiClassify(s, d), buildLexicon({ lists: s.settings.lists }), hkOn(s.settings, 'prov') ? s.settings.hkai?.prov || {} : {}));
   const pm = seatMap(s); const g = s.guards[d] || {};
-  const lists = new Map<string, Person[]>(); const who = (st: string) => { let v = lists.get(st); if (!v) { v = stateWho(s, d, st); lists.set(st, v); } return v; };
+  const lists = new Map<string, ListRow[]>(); const who = (st: string) => { let v = lists.get(st); if (!v) { v = listRows(s, d, st); lists.set(st, v); } return v; };
   const rank = listRank(m.slots); const own = hkColsOf(s.settings.lists);
   return m.slots.map(x => {
     const at = { sheet: x.sheet || m.sheet, ref: x.ref };
     if (x.t === 'count') { const n = engine().count(x.row, liveCol(x.col, own)); return { ...at, value: n || (x.zero ? 0 : null) }; }
     if (x.t === 'text') return { ...at, value: mapText(x.text, d) };
-    const p = x.t === 'list' ? who(x.state)[rank(x)] : g[x.k] != null ? pm.get(g[x.k] as number) : undefined;
+    if (x.t === 'list') { const n = rank(x); const row = who(x.state)[n]; return { ...at, value: row ? listValue(row, x.part, n) : null }; }
+    const p = g[x.k] != null ? pm.get(g[x.k] as number) : undefined;
     return { ...at, value: p ? partOf(p, x.part) : null };
   });
 }
-// Καταστάσεις με περισσότερα άτομα τη μέρα αυτή από όσα κελιά ονόματος έχει ο χάρτης: [κατάσταση, άτομα, κελιά]. Η εξαγωγή το λέει.
+// Οι γραμμές που έχει κάθε λίστα στον χάρτη: τα διαφορετικά i των κελιών της με όνομα (λίστα χωρίς καμία στήλη ονόματος: όλων των κελιών της)
+export function listCells(slots: MapSlot[]): Map<string, Set<number>> {
+  const named = new Map<string, Set<number>>(), any = new Map<string, Set<number>>();
+  for (const x of slots) if (x.t === 'list') { any.set(x.state, (any.get(x.state) || new Set<number>()).add(x.i)); if (isNamePart(x.part)) named.set(x.state, (named.get(x.state) || new Set<number>()).add(x.i)); }
+  return new Map([...any].map(([k, v]) => [k, named.get(k) || v]));
+}
+// Λίστες με περισσότερα άτομα τη μέρα αυτή από όσες γραμμές έχει ο χάρτης: [λίστα, άτομα, γραμμές]. Η εξαγωγή το λέει.
 export function listsOver(s: AppState, d: ISODate, m: CellMap): { state: string; label: string; people: number; cells: number }[] {
-  const cells = new Map<string, Set<number>>();
-  for (const x of m.slots) if (x.t === 'list' && x.part !== 'rank') cells.set(x.state, (cells.get(x.state) || new Set<number>()).add(x.i));
-  return [...cells].map(([state, is]) => ({ state, label: STATE_TARGETS.find(t => t.value === state)?.label || state, people: stateWho(s, d, state).length, cells: is.size })).filter(x => x.people > x.cells);
+  return [...listCells(m.slots)].map(([state, is]) => ({ state, label: listLabel(state), people: listRows(s, d, state).length, cells: is.size })).filter(x => x.people > x.cells);
 }
 // Θέσεις με άτομο τη μέρα αυτή που ο χάρτης δεν έχει κελί για το όνομά τους (keys: οι θέσεις της φάσης): η εξαγωγή το λέει, δεν το κρύβει
 export function seatsWithoutCell(s: AppState, d: ISODate, m: CellMap, keys: string[]): string[] {

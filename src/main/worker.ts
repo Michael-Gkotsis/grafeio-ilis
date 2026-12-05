@@ -13,7 +13,7 @@ import { xlLook } from '../shared/xlLook';
 import { forBuild, withBuilt } from '../shared/reports';
 import { modelOfFile, tryFill } from './tplAdapt';
 import { listModelOf, listTry } from './tplLists';
-import { hkModelOf, mapModelOf, mapSource, mapTry } from './cellMapModel';
+import { hkModelOf, mapModelOf, mapSource, mapTry, sideModelOf } from './cellMapModel';
 import { xlsxBuffer } from './tplAdapt';
 
 const nodeRequire: NodeRequire = require;
@@ -43,6 +43,7 @@ const FNS: Record<string, (...a: any[]) => Promise<unknown>> = {
   // «Χάρτης…» (Υπηρεσίες): το αρχείο και οι προτάσεις, και η δοκιμή του πρόχειρου με μια μέρα
   mapModel: (file, phase, sheet, ops, keepDir, moveTo) => mapModelOf(file, state, phase, sheet, ops, keepDir, moveTo),
   hkModel: (file, sheet, keepDir, moveTo, ops) => hkModelOf(file, state, sheet, keepDir, moveTo, ops),
+  sideModel: (file, phase, sheet, kind) => sideModelOf(file, state, phase, sheet, kind),
   mapSource: (dir, name, tpl, kind, phase) => mapSource(dir, name, buf(tpl), state, kind, phase),
   mapTry: async (file, req) => mapTry(await xlsxBuffer(file), state, req),
   writeGroup: (jobs, today, opts) => writeGroup(jobs, state, today, opts),

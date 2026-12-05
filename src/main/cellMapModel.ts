@@ -6,6 +6,8 @@
 // «Το αρχείο άλλαξε» (βήμα 4α, shared/cellMapMove.ts): όταν το αρχείο δεν έχει έτοιμο χάρτη αλλά μια προηγούμενη μορφή του είχε (ίδιο όνομα αρχείου, και η εφαρμογή
 // έχει το αντίγραφό της, cellMapKeep.ts), το μοντέλο δίνει ως saved τον παλιό χάρτη μεταφερμένο στο νέο αρχείο και στο moved τι βρέθηκε· mapSource λέει στην εξαγωγή
 // με ποιο αρχείο και ποιον χάρτη γεμίζει: το νέο αρχείο όταν είναι το ίδιο έντυπο, αλλιώς το αντίγραφο ώσπου ο χρήστης να αποθηκεύσει τον νέο χάρτη.
+// Κελιά σε άλλα φύλλα του αρχείου (βήμα 5, λίστες ονομάτων, Θάλαμοι): sideModelOf δίνει στην οθόνη ένα άλλο φύλλο όπως είναι· στο «Το αρχείο άλλαξε» ένα άλλο φύλλο
+// μετρά ως ίδιο μόνο όταν υπάρχει με το ίδιο όνομα και είναι το ίδιο έντυπο (sidesGone): αλλιώς τα κελιά του δεν μεταφέρονται και ο χρήστης τα λέει ξανά.
 import { modelOfBuffer } from './bookModel';
 import { xlsxBuffer } from './tplAdapt';
 import { fillWithMap, tplHash, type MapFilled } from './cellFill';
@@ -25,6 +27,16 @@ import type { AppState, Phase } from '../shared/domain';
 const base = (file: string) => file.replace(/^.*[\\/]/, '').replace(/\.xls[xm]?$/i, '');
 const visible = async (data: Buffer): Promise<SheetModel[]> => (await modelOfBuffer(data)).filter(x => x.state === 'visible');
 const sheetText = (sh: SheetModel): MoveSheet => ({ ...cellTexts(sh), kids: mergeKids(sh) });
+// τα άλλα φύλλα του χάρτη m που στο νέο αρχείο λείπουν ή δεν είναι πια το ίδιο έντυπο
+function sidesGone(m: CellMap, old: SheetModel[], now: SheetModel[]): Set<string> {
+  const out = new Set<string>();
+  for (const name of new Set(m.slots.map(x => x.sheet || '').filter(Boolean))) {
+    const a = old.find(x => x.name === name), b = now.find(x => x.name === name);
+    const slots = m.slots.filter(x => x.sheet === name).map(({ sheet: _s, ...x }) => x as MapSlot);
+    if (!a || !b || !sameForm(sheetText(a), sheetText(b), { slots, ops: [] })) out.add(name);
+  }
+  return out;
+}
 
 // ---- «Το αρχείο άλλαξε»
 // ο πιο πρόσφατος έτοιμος χάρτης του ίδιου εντύπου (ίδιο όνομα αρχείου, άλλη μορφή του) που η εφαρμογή έχει το αντίγραφό του· dir: ο φάκελος «Πρότυπα εντύπων»
@@ -49,13 +61,13 @@ function sheetFor(sheets: SheetModel[], oldSh: SheetModel | undefined, m: CellMa
 }
 async function carry(p: Prior, src: Buffer, sheets: SheetModel[], s: AppState, hash: string, want?: string): Promise<Carried> {
   const m = p.map; const what = whatOf(s, m); const mine = m.slots.filter(x => !x.sheet);
-  const oldSh = (await visible(p.copy)).find(x => x.name === m.sheet); const sh = sheetFor(sheets, oldSh, m, want);
+  const olds = await visible(p.copy); const oldSh = olds.find(x => x.name === m.sheet); const sh = sheetFor(sheets, oldSh, m, want);
   let old = p.copy; let ran = false; try { old = await rowOpsBuffer(p.copy, m.sheet, m.ops || []); ran = true; } catch (e) { if (!(e instanceof RowOpError)) throw e; }
   const at = { old, oldSheet: m.sheet, was: mine.map(x => x.ref) };
   if (!oldSh || !sh) return { saved: null, moved: { same: 0, moved: [], lost: mine.map(x => ({ ref: x.ref, what: what(x) })), heads: [], opsLost: (m.ops || []).length, rows: [], cols: [], was: at.was, gone: m.sheet }, old, oldSheet: m.sheet };
-  const a = sheetText(oldSh), b = sheetText(sh);
-  if (sameForm(a, b, m)) return { saved: { ...m, hash, sheet: sh.name } };
-  if (ran && (await opsInside(old, m, sh))) return { saved: { ...flat(m), hash, sheet: sh.name } };
+  const a = sheetText(oldSh), b = sheetText(sh); const gone = sidesGone(m, olds, sheets);
+  if (!gone.size && sameForm(a, b, m)) return { saved: { ...m, hash, sheet: sh.name } };
+  if (!gone.size && ran && (await opsInside(old, m, sh))) return { saved: { ...flat(m), hash, sheet: sh.name } };
   let plan = movePlan(a, b, m); let after = sh;
   if (plan.ops.length) {
     // το νέο αρχείο δεν δέχεται τις αλλαγές γραμμών (π.χ. η γραμμή έχει πια τύπο): μεταφέρονται μόνο τα κελιά, τις γραμμές τις ξανακάνει ο χρήστης
@@ -63,7 +75,7 @@ async function carry(p: Prior, src: Buffer, sheets: SheetModel[], s: AppState, h
     catch (e) { if (!(e instanceof RowOpError)) throw e; plan = movePlan(a, b, m, 0); }
   }
   const oldAfter = ran && m.ops?.length ? (await visible(old)).find(x => x.name === m.sheet) : undefined;
-  const r = moveMap(m, plan, a, sheetText(after), hash, oldAfter ? sheetText(oldAfter) : a);
+  const r = moveMap(m, plan, a, sheetText(after), hash, oldAfter ? sheetText(oldAfter) : a, gone);
   const moved: MapMoved = { same: r.same, moved: r.moved, lost: r.lost.map(x => ({ ref: x.ref, what: what(x.slot) })), heads: r.heads, opsLost: plan.opsLost, rows: plan.rows, cols: plan.cols.map(c => rcRef(1, c).replace(/\d+$/, '')), was: at.was };
   return { saved: { ...r.map, sheet: sh.name }, moved, old, oldSheet: m.sheet };
 }
@@ -95,9 +107,10 @@ export async function mapSource(dir: string, name: string, buf: Buffer, s: AppSt
   if (!own) {
     const key = [p.map.id, p.map.hash, p.map.slots.length, (p.map.ops || []).length, hash].join(':'); let same = sameSeen.get(key);
     if (same == null) {
-      const now = await visible(buf); const a = (await visible(p.copy)).find(x => x.name === p.map.sheet), b = a && sheetFor(now, a, p.map);
-      same = { sheet: a && b && sameForm(sheetText(a), sheetText(b), p.map) ? b.name : '', flat: false };
-      if (!same.sheet && p.map.ops?.length) {
+      const now = await visible(buf); const olds = await visible(p.copy); const a = olds.find(x => x.name === p.map.sheet), b = a && sheetFor(now, a, p.map);
+      const sides = !sidesGone(p.map, olds, now).size;   // τα άλλα φύλλα με κελιά του χάρτη είναι κι αυτά τα ίδια
+      same = { sheet: sides && a && b && sameForm(sheetText(a), sheetText(b), p.map) ? b.name : '', flat: false };
+      if (sides && !same.sheet && p.map.ops?.length) {
         const b2 = now.find(x => x.name === p.map.sheet) || (now.length === 1 ? now[0] : undefined); let after: Buffer | null = null;
         try { after = await rowOpsBuffer(p.copy, p.map.sheet, p.map.ops); } catch (e) { if (!(e instanceof RowOpError)) throw e; }
         if (b2 && after && (await opsInside(after, p.map, b2))) same = { sheet: b2.name, flat: true };
@@ -142,6 +155,14 @@ export async function mapModelOf(file: string, s: AppState, phase: Phase, want?:
   const { texts, fx } = cellTexts(pick);
   const model: MapModel = { ok: true, file, name: base(file), hash, sheets: sheets.map(x => x.name), sheet: pick.name, phase, texts, fx, props, saved, ...(asked.length ? { ops: asked } : {}) };
   return { ...withMoved(model, car, !!own), buf };
+}
+// Ένα ΑΛΛΟ φύλλο του αρχείου (βήμα 5): τα κείμενα και οι τύποι του όπως είναι στο αρχείο της μονάδας (οι αλλαγές γραμμών του χάρτη αφορούν μόνο το φύλλο του χάρτη).
+// Δεν έχει προτάσεις ούτε saved: τα κελιά του τα κρατά το πρόχειρο της οθόνης, με το όνομα του φύλλου.
+export async function sideModelOf(file: string, s: AppState, phase: Phase, sheet: string, kind: CellMap['kind'] = 'services'): Promise<{ model: MapModel; buf: Buffer }> {
+  const src = await xlsxBuffer(file); const sheets = await visible(src); const sh = sheets.find(x => x.name === sheet);
+  if (!sh) throw new Error('Το αρχείο δεν έχει φύλλο «' + sheet + '»');
+  const t = sheetText(sh);
+  return { model: { ok: true, ...(kind === 'hkai' ? { kind } : {}), file, name: base(file), hash: tplHash(src), sheets: sheets.map(x => x.name), sheet: sh.name, phase, texts: t.texts, fx: t.fx, kids: t.kids, props: [], saved: null, side: true }, buf: src };
 }
 function cellTexts(sh: SheetModel): { texts: Record<string, string>; fx: string[] } {
   const texts: Record<string, string> = {};
@@ -193,7 +214,7 @@ function mergeKids(sh: SheetModel): string[] {
 // Ο χάρτης από το πρόχειρο της οθόνης, ελεγμένος όπως θα διαβαστεί από τις ρυθμίσεις (χαλασμένο κελί = δεν γίνεται χάρτης)
 export function draftMap(req: MapTryReq | MapSaveReq, hash: string, o: { id: string; name: string; done: boolean }): CellMap {
   const hk = req.kind === 'hkai';
-  const m = cellMapsOf({ cellMaps: [{ id: o.id, kind: hk ? 'hkai' : 'services', ...(hk ? {} : { phase: req.phase }), name: o.name, sheet: req.sheet, hash, done: o.done, slots: req.slots, skip: req.skip, ...(hk ? { heads: req.heads } : {}), ops: req.ops }] as CellMap[] })[0];
+  const m = cellMapsOf({ cellMaps: [{ id: o.id, kind: hk ? 'hkai' : 'services', ...(hk ? {} : { phase: req.phase }), name: o.name, sheet: req.sheet, hash, done: o.done, slots: req.slots, skip: req.skip, ...(hk ? { heads: req.heads } : {}), ops: req.ops, grow: req.grow }] as CellMap[] })[0];
   if (!m || m.slots.length !== (req.slots || []).length) throw new Error('Ο χάρτης του προτύπου έχει κελί με λάθος μορφή');
   return m;
 }

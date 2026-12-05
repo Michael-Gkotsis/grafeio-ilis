@@ -6,9 +6,9 @@ import { strengthOn, outMinOn, postOf, statusesFrom } from './rules';
 import { byName } from './hkaiText';
 import { live, isAway, leavePhrase, statusLbl, type UserLists } from './ranks';
 import { norm } from './text';
-import { outNoteOf, withNote } from './weekend';
-import { stillOut, retFor } from './returns';
-import { dm, dow } from './dates';
+import { dutyAt, isWk, leaveStart, leaveText, outLbl, outNoteOf, withNote } from './weekend';
+import { stillOut, retFor, retNote } from './returns';
+import { DOW_FULL, addDays, dm, dow, parseD } from './dates';
 import { hasTimes } from './hours';
 
 export const byRoom = (a: Person, b: Person) => (a.room ?? 99) - (b.room ?? 99) || byName(a, b);
@@ -54,4 +54,16 @@ export function outsAndStay(s: AppState, d: ISODate): { outs: { p: Person; st: S
   // ανά θάλαμο, όπως έρχονται τα χαρτιά (γραφέας, 10/10)
   outs.sort((a, b) => byRoom(a.p, b.p)); stay.sort((a, b) => byRoom(a.p, b.p));
   return { outs, stay };
+}
+// Παρατηρήσεις εξοδούχου: ΔΝ / ΔΝ ΣΚ, η υπηρεσία της επόμενης μέρας (γυρίζει το πρωί γι' αυτήν), η άδεια που ξεκινά
+// τη μέρα της ΔΝ ή την επόμενη, και η παρατήρηση της μέρας σε παρένθεση, και στο τέλος πότε γυρνά (και η διόρθωση του γραφείου):
+// «ΔΝ ΣΚ, ΥΠΗΡΕΣΙΑ ΚΥΡΙΑΚΗ Λ/Υ 14:00, ΑΔΕΙΑ ΑΠΟ ΔΕΥΤΕΡΑ 19/10 (ΙΑΤΡΟΣ ΣΤΕΠ), ΓΥΡΝΑ ΚΥΡΙΑΚΗ 18/10 06:00 (Λ/Υ ΑΠΟ 14:00)»
+export function outsNote(s: AppState, d: ISODate, pid: number, st: Status, ret = true): string {
+  const duty = st.type === 'DN' ? dutyAt(s, addDays(d, 1), pid) : null;
+  const lv = st.type === 'DN' ? leaveStart(s, d, pid) : undefined;
+  const auto = [st.type === 'DN' ? outLbl(st) : isWk(st) ? 'ΔΝ ΣΚ' : '', duty && 'ΥΠΗΡΕΣΙΑ ' + DOW_FULL[parseD(addDays(d, 1)).getDay()] + ' ' + duty.label + (duty.time ? ' ' + duty.time : ''), lv && leaveText(lv)].filter(Boolean).join(', ');
+  // στο τέλος πότε γυρνά (retFor, με τις ίδιες λέξεις της οθόνης «Ποιοι γυρίζουν και πότε»· και όταν η άδειά του τελειώνει σήμερα)
+  // (ret = false: στη μορφή «Όλη η δύναμη» η επιστροφή είναι στη στήλη ΓΥΡΝΑ)
+  const r = ret ? retFor(s, pid, d) : null;
+  return [norm(withNote(auto, outNoteOf(s, d, pid))), r && norm(retNote(r))].filter(Boolean).join(', ');
 }
