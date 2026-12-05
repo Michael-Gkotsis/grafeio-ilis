@@ -275,43 +275,60 @@ export interface MonthGridProps {
   label?: string;
   /** The menu for the picked range; it gets a function that closes it. */
   menu: (sel: GridSel, close: () => void) => ReactNode;
+  /**
+   * UX v2 step 5 (plan section 11): draw the menu as a bar under the grid («Τι κάνεις με αυτές τις μέρες;», word buttons
+   * and «Κλείσε») in place of the small menu that floats next to the days. The same content, the same dismiss.
+   */
+  dock?: boolean;
   /** «Ανταλλαγή» (main #436): when given, a click on a cell goes here and starts no range pick and no menu. */
   onPick?: (row: string, i: number) => void;
 }
 
 /** The grid with its pick. The menu is drawn only after the mouse is released over a day. */
-export function MonthGrid({ days, rows, headLabel, tailLabel, tailLabels, label, menu, onPick }: MonthGridProps) {
+export function MonthGrid({ days, rows, headLabel, tailLabel, tailLabels, label, menu, dock, onPick }: MonthGridProps) {
   const { sel, at, boxRef, menuRef, down, over, close } = useMonthPick(onPick);
   return (
-    <div className={onPick ? 'mg mg--pick' : 'mg'} ref={boxRef}>
-      <div className="mg__scroll">
-        <table className="mg-table" aria-label={label}>
-          <Head days={days} headLabel={headLabel} tailLabel={tailLabel} tailLabels={tailLabels} />
-          {/* biome-ignore lint/a11y/useKeyWithMouseEvents: a mouse pick over the day cells; the grid has no keyboard pick (the card of a member has the statuses as a list) */}
-          <tbody onMouseDown={down} onMouseOver={over}>
-            {rows.map((r) => (
-              <Row
-                key={r.id}
-                row={r}
-                days={days}
-                wide={days.length + 1 + (tailLabel != null ? 1 : 0) + (tailLabels?.length || 0)}
-                lo={sel && sel.row === r.id ? sel.from : -1}
-                hi={sel && sel.row === r.id ? sel.to : -1}
-              />
-            ))}
-          </tbody>
-        </table>
+    <>
+      <div className={onPick ? 'mg mg--pick' : 'mg'} ref={boxRef}>
+        <div className="mg__scroll">
+          <table className="mg-table" aria-label={label}>
+            <Head days={days} headLabel={headLabel} tailLabel={tailLabel} tailLabels={tailLabels} />
+            {/* biome-ignore lint/a11y/useKeyWithMouseEvents: a mouse pick over the day cells; the grid has no keyboard pick (the card of a member has the statuses as a list) */}
+            <tbody onMouseDown={down} onMouseOver={over}>
+              {rows.map((r) => (
+                <Row
+                  key={r.id}
+                  row={r}
+                  days={days}
+                  wide={days.length + 1 + (tailLabel != null ? 1 : 0) + (tailLabels?.length || 0)}
+                  lo={sel && sel.row === r.id ? sel.from : -1}
+                  hi={sel && sel.row === r.id ? sel.to : -1}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {sel && at && !dock && (
+          <div
+            className="mg-menu"
+            ref={menuRef}
+            style={{ left: at.x, top: at.y, transform: at.up ? 'translateY(-100%)' : undefined }}
+            role="menu"
+          >
+            {menu({ row: sel.row, from: sel.from, to: sel.to }, close)}
+          </div>
+        )}
       </div>
-      {sel && at && (
-        <div
-          className="mg-menu"
-          ref={menuRef}
-          style={{ left: at.x, top: at.y, transform: at.up ? 'translateY(-100%)' : undefined }}
-          role="menu"
-        >
-          {menu({ row: sel.row, from: sel.from, to: sel.to }, close)}
+      {sel && at && dock && (
+        <div className="mg-dock" ref={menuRef}>
+          <div className="mg-dock__body" role="menu" aria-label="Τι κάνεις με αυτές τις μέρες">
+            {menu({ row: sel.row, from: sel.from, to: sel.to }, close)}
+          </div>
+          <button type="button" className="mg-dock__x" onClick={close}>
+            Κλείσε
+          </button>
         </div>
       )}
-    </div>
+    </>
   );
 }

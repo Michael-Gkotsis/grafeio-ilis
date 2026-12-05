@@ -9,7 +9,7 @@ import { useMemo } from 'react';
 import { monthIndex, monthLabel, planFilters, planRows, shiftMonth } from '../../../../shared/cadrePlan';
 import { HK } from '../../../../shared/unit';
 import { useNav, useStore } from '../../../shared/model';
-import { Button, MonthGrid, Strip, type GridSel } from '../../../shared/ui';
+import { Button, MonthGrid, Select, type GridSel, type ValueEvent } from '../../../shared/ui';
 import { FAM_NAME, type PlanOp } from '../model/planOps';
 import { usePlanRows } from '../model/usePlanRows';
 import { usePlanWrite } from '../model/usePlanWrite';
@@ -71,20 +71,21 @@ function PlanBar({ d, w }: { d: ReturnType<typeof usePlanData>; w: ReturnType<ty
           </Button>
         )}
       </div>
-      <Strip role="group" aria-label="Φίλτρα γραμμών">
-        {filters.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            className="ui-chip"
-            aria-pressed={filter === f.id || (f.id === 'all' && !filters.some((x) => x.id === filter))}
-            onClick={() => nav.set({ cpf: f.id === 'all' ? undefined : f.id })}
-          >
-            {f.label}
-            <span className="cnt">{counts[f.id] || 0}</span>
-          </button>
-        ))}
-      </Strip>
+      <span className="plan__show">
+        <span className="plan__show-label">Δείξε:</span>
+        <Select
+          className="ui-input"
+          aria-label="Δείξε"
+          value={filters.some((x) => x.id === filter) ? filter : 'all'}
+          onChange={(e: ValueEvent) => nav.set({ cpf: e.target.value === 'all' ? undefined : e.target.value })}
+        >
+          {filters.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.label + ' (' + (counts[f.id] || 0) + ')'}
+            </option>
+          ))}
+        </Select>
+      </span>
       <span style={{ flex: 1 }} />
       <Button
         variant="outline"
@@ -180,6 +181,7 @@ export function CadrePlanView({ onOpen }: CadrePlanViewProps) {
         </div>
       ) : (
         <MonthGrid
+          dock
           days={index.days}
           rows={rows}
           headLabel="Στελέχη"
