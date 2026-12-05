@@ -514,6 +514,8 @@ const settingsCards = {
     await S.state('duty Καταστάσεις choices', async () => { await dutyOpen(S, 'Ποιος μπαίνει πού: ιατρικά και ποινές'); await S.click(/^Άλλαξε$/); });
     await S.state('duty sub-tab Αργίες', () => dutyOpen(S, 'Αργίες'), { close: false });
     await S.state('duty page Υπηρεσίες στελεχών', async () => { await dutyOpen(S, 'Υπηρεσίες στελεχών'); }, { close: false });
+    // UX v2 step 4 left-over: a cadre service is a row; «Άλλαξε» opens its form (base: the form is always open)
+    await S.state('duty page Υπηρεσίες στελεχών: Άλλαξε', async () => { await dutyOpen(S, 'Υπηρεσίες στελεχών'); const sum = S.page.locator('.cdset__sum').first(); if (await sum.count()) { await sum.click({ timeout: 4000 }); await S.quiet(); } }, { close: false });
     // the logo choice moved from «Εμφάνιση» to its own section «Τίτλος και λογότυπο» (U11a)
     await settingsGo(S, (await isGrouped(S)) ? 'Τίτλος και λογότυπο' : 'Εμφάνιση');
     await S.state('brand: a logo choice', () => S.page.locator('.main .ui-chip').nth(1).click(), { close: false });
