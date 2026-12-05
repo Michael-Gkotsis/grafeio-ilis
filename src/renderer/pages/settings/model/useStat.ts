@@ -6,10 +6,11 @@
 import { useMemo } from 'react';
 import type { BlockDef, TypeKey } from '../../../../shared/domain';
 import type { UserLists } from '../../../../shared/ranks';
-import type { StatCell, StatConfig } from '../../../../shared/stat';
+import { statCellOf, type StatCell, type StatConfig } from '../../../../shared/stat';
 import { useNav, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { useDutyCols } from './dutyCols';
+import { statSetMany } from './whoWords';
 import {
   cellChange,
   hkChange,
@@ -65,5 +66,10 @@ export function useStat() {
     setOut: (type: TypeKey, own: string, ok: boolean) => saved(outChange(lists, type, own, ok)),
     setHk: (r: StatRow, col: string) => saved(hkChange(lists, r, col, cols)),
     resetRow: (type: TypeKey, own: string) => save(resetChange(lists, type, own)),
+    /** Many cells of one row in one saved change (the quick buttons and the choices of «Ποιος μπαίνει πού»). */
+    setMany: async (type: TypeKey, own: string, target: Map<string, StatCell>) => {
+      const change = statSetMany(lists, type, own, cols, target, (l, b) => statCellOf(l, type, own || undefined, b).v);
+      if (change) await save(change);
+    },
   };
 }

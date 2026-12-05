@@ -4,14 +4,16 @@
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/stat.ts (Phase 6); the markup, keys and text
 //   nodes are exactly what the htm version rendered. The row and the cells are plain functions, not components.
 // Covering test: test/screens-settings-guide.test.ts, test/settings-stat-view.test.ts.
-import type { ChangeEvent, MouseEvent } from 'react';
+import { useState, type ChangeEvent, type MouseEvent } from 'react';
 import { TYPES } from '../../../../../shared/domain';
 import { statCellOf, statOutOf, statRowKey } from '../../../../../shared/stat';
 import { HK } from '../../../../../shared/unit';
-import { Badge, Button, Caps, Card, Select, type ValueEvent } from '../../../../shared/ui';
+import { Badge, Button, Caps, Card, Select, Switch, type ValueEvent } from '../../../../shared/ui';
 import { HK_EY, OPTS, baseName, medKey, rowName, type StatRow } from '../../model/statView';
 import { useStat } from '../../model/useStat';
+import { bulkTargets, statCells } from '../../model/whoWords';
 import { colHead } from './colHead';
+import { WHO_CHOICES, WhoViewSwitch, WhoWords, type WhoActions, type WhoGroup, type WhoRowView } from './WhoWords';
 
 type StatModel = ReturnType<typeof useStat>;
 
@@ -45,27 +47,30 @@ function hkCell(m: StatModel, r: StatRow) {
         {r.type === 'EY' ? 'ΕΥ' : '—'}
       </td>
     );
+  return <td>{hkSelect(m, r)}</td>;
+}
+
+/** The ΗΚΑΙ choice of an own medical: under ΕΥ or present. Locked when somebody already has it. */
+function hkSelect(m: StatModel, r: StatRow) {
   const used = m.usedMed.has(medKey(r.own));
   return (
-    <td>
-      <Select
-        className="ui-input statsel"
-        aria-label={r.own + ': ' + HK()}
-        value={r.type === 'EY' ? HK_EY : ''}
-        disabled={used}
-        data-tip={
-          used
-            ? 'Το έχουν ήδη κάποιοι, οπότε η ' +
-              HK() +
-              ' μένει όπως είναι. Για άλλη στήλη φτιάξε νέο ιατρικό στις Λίστες.'
-            : 'Πού μετρά στην ' + HK()
-        }
-        onChange={(e: ValueEvent) => m.setHk(r, e.target.value)}
-      >
-        <option value={HK_EY}>ΕΥ</option>
-        <option value="">— (παρών)</option>
-      </Select>
-    </td>
+    <Select
+      className="ui-input statsel"
+      aria-label={r.own + ': ' + HK()}
+      value={r.type === 'EY' ? HK_EY : ''}
+      disabled={used}
+      data-tip={
+        used
+          ? 'Το έχουν ήδη κάποιοι, οπότε η ' +
+            HK() +
+            ' μένει όπως είναι. Για άλλη στήλη φτιάξε νέο ιατρικό στις Λίστες.'
+          : 'Πού μετρά στην ' + HK()
+      }
+      onChange={(e: ValueEvent) => m.setHk(r, e.target.value)}
+    >
+      <option value={HK_EY}>ΕΥ</option>
+      <option value="">— (παρών)</option>
+    </Select>
   );
 }
 
@@ -177,57 +182,116 @@ function statRow(m: StatModel, r: StatRow) {
   );
 }
 
+/** The sentences of the rows («Με λόγια»): the same rows and the same changes as the grid. */
+function statWords(m: StatModel) {
+  const { lists, cells, out, cols } = m;
+  const byKey = new Map<string, StatRow>();
+  const toView = (r: StatRow): WhoRowView => {
+    const k = statRowKey(r.type, r.own);
+    byKey.set(k, r);
+    const o = statOutOf(lists, r.type, r.own || undefined);
+    return {
+      key: k,
+      title: rowName(r.type, r.own),
+      people: m.count.get(k) || 0,
+      cells: statCells(lists, r.type, r.own, cols),
+      custom: !!cells[k] || out[k] != null,
+      resetTip: r.own ? 'Ό,τι και για ' + baseName(r.type) : 'Όπως στην αρχή',
+      note: r.type === 'PUN' ? 'Η ποινή κόβει πάντα την έξοδο.' : o.ok ? 'Βγαίνει έξοδο.' : 'Δεν βγαίνει έξοδο.',
+      extra:
+        r.type === 'PUN' ? undefined : (
+          <>
+            <Switch
+              label={rowName(r.type, r.own) + ': έξοδος'}
+              checked={o.ok}
+              onChange={(ok: boolean) => m.setOut(r.type, r.own, ok)}
+            >
+              {o.ok ? 'Βγαίνει έξοδο' : 'Δεν βγαίνει έξοδο'}
+            </Switch>
+            {r.med && (
+              <span className="who-list__hk">
+                {'Στην ' + HK() + ': '}
+                {hkSelect(m, r)}
+              </span>
+            )}
+          </>
+        ),
+    };
+  };
+  const groups: WhoGroup[] = m.sections.map((sec) => ({
+    title: sec.title,
+    rows: sec.rows.map(toView),
+    empty: sec.empty
+      ? 'Κανένα ακόμα. Πρόσθεσε από τις Λίστες › Ιατρικά· εμφανίζεται εδώ για να ορίσεις τι κάνει.'
+      : undefined,
+  }));
+  const rowOf = (row: WhoRowView) => byKey.get(row.key) as StatRow;
+  const actions: WhoActions = {
+    choices: WHO_CHOICES,
+    set: (row, id, v) => m.setMany(rowOf(row).type, rowOf(row).own, new Map([[id, v]])),
+    bulk: (row, mode) => m.setMany(rowOf(row).type, rowOf(row).own, bulkTargets(row.cells, mode)),
+    reset: (row) => m.resetRow(rowOf(row).type, rowOf(row).own),
+  };
+  return <WhoWords groups={groups} actions={actions} />;
+}
+
 /** The «Καταστάσεις: σε ποιες υπηρεσίες μπαίνουν» card. */
 export function StatCard() {
   const m = useStat();
   const span = m.cols.length + 5;
+  const [view, setView] = useState<'words' | 'grid'>('words');
   return (
     <Card title="Καταστάσεις: σε ποιες υπηρεσίες μπαίνουν">
       <p className="note" style={{ marginTop: 0 }}>
         {NOTE}
       </p>
-      <div style={{ overflowX: 'auto' }}>
-        <table className="sigrid">
-          <thead>
-            <tr>
-              <th>Κατάσταση</th>
-              <th>Σήμερα</th>
-              {m.cols.map(colHead)}
-              <th>Έξοδος</th>
-              <th>{HK()}</th>
-              <th />
-            </tr>
-          </thead>
-          {m.sections.map((sec) => (
-            <tbody key={sec.title}>
-              <tr className="sigrid__sec">
-                <th colSpan={span}>
-                  <Caps text={sec.title} />
-                </th>
+      <WhoViewSwitch view={view} onChange={setView} />
+      {view === 'words' ? (
+        statWords(m)
+      ) : (
+        <div style={{ overflowX: 'auto' }}>
+          <table className="sigrid">
+            <thead>
+              <tr>
+                <th>Κατάσταση</th>
+                <th>Σήμερα</th>
+                {m.cols.map(colHead)}
+                <th>Έξοδος</th>
+                <th>{HK()}</th>
+                <th />
               </tr>
-              {sec.empty && !sec.rows.length && (
-                <tr>
-                  <td colSpan={span} className="muted" style={{ textAlign: 'left' }}>
-                    {'Κανένα ακόμα. Πρόσθεσε από τις '}
-                    {/* biome-ignore lint/a11y/useValidAnchor: frozen DOM, a link with href="#" as before */}
-                    <a
-                      href="#"
-                      onClick={(e: MouseEvent) => {
-                        e.preventDefault();
-                        m.nav.set({ tab: 'lists' });
-                      }}
-                    >
-                      Λίστες › Ιατρικά
-                    </a>
-                    · εμφανίζεται εδώ για να ορίσεις τι κάνει.
-                  </td>
+            </thead>
+            {m.sections.map((sec) => (
+              <tbody key={sec.title}>
+                <tr className="sigrid__sec">
+                  <th colSpan={span}>
+                    <Caps text={sec.title} />
+                  </th>
                 </tr>
-              )}
-              {sec.rows.map((r) => statRow(m, r))}
-            </tbody>
-          ))}
-        </table>
-      </div>
+                {sec.empty && !sec.rows.length && (
+                  <tr>
+                    <td colSpan={span} className="muted" style={{ textAlign: 'left' }}>
+                      {'Κανένα ακόμα. Πρόσθεσε από τις '}
+                      {/* biome-ignore lint/a11y/useValidAnchor: frozen DOM, a link with href="#" as before */}
+                      <a
+                        href="#"
+                        onClick={(e: MouseEvent) => {
+                          e.preventDefault();
+                          m.nav.set({ tab: 'lists' });
+                        }}
+                      >
+                        Λίστες › Ιατρικά
+                      </a>
+                      · εμφανίζεται εδώ για να ορίσεις τι κάνει.
+                    </td>
+                  </tr>
+                )}
+                {sec.rows.map((r) => statRow(m, r))}
+              </tbody>
+            ))}
+          </table>
+        </div>
+      )}
       <p className="note">{FOOT}</p>
     </Card>
   );
