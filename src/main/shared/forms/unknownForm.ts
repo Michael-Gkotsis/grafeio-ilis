@@ -28,6 +28,11 @@ const whatNow = (what: string): string =>
   what +
   ' άλλης μονάδας, δοκίμασε «Αντιστοίχιση…» στα Αρχεία Excel › Έντυπα. Αλλιώς πάτα «Προεπιλογή» για το έντυπο της εφαρμογής.';
 
+/** The same for a services file: the way is the template map (step 2d), not the old «Αντιστοίχιση…». */
+const SVC_NOW =
+  ' Η εφαρμογή δεν έγραψε τίποτα, για να μη χαλάσει το έντυπο. Αν είναι έντυπο άλλης μονάδας, πες στην εφαρμογή τι' +
+  ' μπαίνει σε κάθε κελί: «Χάρτης…» στα Αρχεία Excel › Έντυπα. Αλλιώς πάτα «Προεπιλογή» για το έντυπο της εφαρμογής.';
+
 /**
  * `seatFroura`, with the stop: the seats of the guard in the cells of the template.
  * @throws UnknownFormError when the tables of the file have a cell for fewer than half of the standard seats (not Λ/Υ,
@@ -49,7 +54,7 @@ export function knownSeats(map: FrouraMap, posts: Post[], custom: Set<string>): 
         ' από τις ' +
         standard.length +
         ' θέσεις.' +
-        whatNow('λίστα'),
+        SVC_NOW,
     );
   return seated;
 }

@@ -3,12 +3,13 @@
 // Purpose: `useRealPreview` calls `formPreview` for `req`; a change of `req` asks at once, a change of the data (`watch`)
 //   after a short wait (the Atom makes one xlsx at a time). The answer of an older request is dropped. A hidden window
 //   asks nothing.
+//   When the unit's services file does not fill, main sends `tplStop` with the error: the hook keeps it as `stop`.
 // Does NOT: draw the pages (RealPreview does) or fill a form (main does).
 // Owner layer: renderer/widgets/real-preview. Imports shared/api only.
 // Why: ported from main (#377, src/renderer/realPreview.ts); no `.then` chain: async/await.
 // Covering test: test/real-preview.test.ts.
 import { useEffect, useRef, useState } from 'react';
-import type { FormPv, FormPvReq } from '../../../../shared/api';
+import type { FormPv, FormPvReq, TplStop } from '../../../../shared/api';
 
 /** ms after the last change of the data (the Atom makes one xlsx at a time). */
 const WAIT = 500;
@@ -34,6 +35,7 @@ export function useRealPreview(req: FormPvReq, watch: unknown, initial?: FormPv,
   const [pv, setPv] = useState<FormPv | null>(initial || null);
   const [busy, setBusy] = useState(!initial);
   const [err, setErr] = useState('');
+  const [stop, setStop] = useState<TplStop | null>(null);
   const [retry, setRetry] = useState(0);
   const seq = useRef(0);
   const last = useRef('');
@@ -60,15 +62,18 @@ export function useRealPreview(req: FormPvReq, watch: unknown, initial?: FormPv,
         setBusy(false);
         if ('ok' in x) {
           setErr(x.error);
+          setStop(x.tplStop || null);
           return;
         }
         setErr('');
+        setStop(null);
         setPv(x);
         onLoadRef.current?.(x);
       } catch (e) {
         if (n === seq.current) {
           setBusy(false);
           setErr(String(e));
+          setStop(null);
         }
       }
     };
@@ -82,5 +87,5 @@ export function useRealPreview(req: FormPvReq, watch: unknown, initial?: FormPv,
     now.current = true;
     setRetry((n) => n + 1);
   };
-  return { pv, busy, err, again, key };
+  return { pv, busy, err, stop, again, key };
 }

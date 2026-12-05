@@ -289,6 +289,15 @@ export function slotLabel(slot: MapSlot, svcs: SvcOpt[], slots?: MapSlot[]): str
   return 'Αριθμός';
 }
 
+/**
+ * The seats «not on this form» that still have no name cell: a seat that got a cell leaves the list (else the screen
+ * says it is not on the form while the app writes it). A cell for the rank alone does not count.
+ */
+export function liveSkip(skip: string[], slots: MapSlot[]): string[] {
+  const named = new Set(slots.flatMap((slot) => (slot.t === 'seat' && slot.part !== 'rank' ? [slot.k] : [])));
+  return skip.filter((k) => !named.has(k));
+}
+
 /** Seat cells whose seat is not in the app any more (the service was deleted or changed): they need an answer again. */
 export function deadSeats(svcs: SvcOpt[], slots: MapSlot[]): MapSlot[] {
   const keys = new Set(svcs.flatMap((svc) => svc.seats.map((seat) => seat.k)));

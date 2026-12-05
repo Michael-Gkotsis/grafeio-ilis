@@ -86,7 +86,7 @@ async function regenFormsNow(): Promise<boolean> {
         o.error = 'Ο προέλεγχος βρήκε λάθος: ' + errs[0].text;
         continue;
       }
-      const r = await produce(o.kind, o.date, s, o.sigs, o.headId);
+      const r = await produce(o.kind, o.date, s, o.sigs, o.headId, o.appTpl);
       const h = await X.zipHash(r.data);
       if (h === o.hash) {
         o.pending = false;

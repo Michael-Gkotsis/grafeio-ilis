@@ -16,7 +16,7 @@ import type { ImerReq } from '../imer';
 import type { ImagesApi } from './images';
 import type { FormInfo, TplApi } from './tpl';
 import type { MapApi } from './cellMap';
-import type { CmdResult, Fail } from './results';
+import type { CmdResult, Fail, TplStop } from './results';
 
 import type { HdDoc } from '../hd';
 import type { Block } from '../layout';
@@ -31,7 +31,7 @@ import type {
   StatusKind,
   TableHit,
 } from '../sources';
-export type { ExportKind, FormInfo, CmdResult, Fail };
+export type { ExportKind, FormInfo, CmdResult, Fail, TplStop };
 // print: print preview instead of Excel · sigs: signatures for this export only (Settings › Signatures: permanent)
 export interface ExportOpts {
   open?: boolean;
@@ -39,6 +39,7 @@ export interface ExportOpts {
   print?: boolean;
   sigs?: Sig[];
   headId?: string; // document header for this export only (Ρυθμίσεις › Επικεφαλίδες εγγράφων: the default)
+  appTpl?: boolean; // this time with the form of the app, not the unit's file (its template is not ready)
 }
 // Folder choice in Settings: the general one, the one of a single form, or the one for the new Excel files of a kind
 export type DirTarget = 'output' | { form: FormKind } | { kind: ListKind };
@@ -64,7 +65,7 @@ export interface TemplateInfo {
 }
 export type ExportResult =
   | { ok: true; file: string; warnings: string[] }
-  | { ok: false; error: string; checks?: Check[]; needAck?: boolean; locked?: boolean };
+  | { ok: false; error: string; checks?: Check[]; needAck?: boolean; locked?: boolean; tplStop?: TplStop };
 export interface RepHistEntry {
   at: string;
   date: ISODate;

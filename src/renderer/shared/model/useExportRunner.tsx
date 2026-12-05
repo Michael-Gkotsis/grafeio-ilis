@@ -5,7 +5,7 @@
 // Owner layer: renderer/shared/model. Why: moved verbatim from renderer/common.ts (Phase 5.3b).
 // Covering test: test/reports-flow.test.ts.
 import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import type { ExportKind } from '../../../shared/api';
+import type { ExportKind, TplStop } from '../../../shared/api';
 import type { ISODate } from '../../../shared/dates';
 import type { Check } from '../../../shared/preflight';
 import type { Sig } from '../../../shared/sigs';
@@ -13,7 +13,11 @@ import { useToast, warnN, type ToastIn } from '../ui';
 import { useStore } from './store';
 import { usePrintFile } from './usePrintFile';
 
-/** An export the pre-flight stopped: the checks to show, and `resolve` for whoever waits for the answer. */
+/**
+ * An export the pre-flight stopped: the checks to show, and `resolve` for whoever waits for the answer.
+ * `tpl`: the unit's services file did not fill (a map that is not finished, an unknown form): the gate offers
+ * «Άνοιξε τον χάρτη…» and «Βγάλ' το με το έντυπο της εφαρμογής»; `ack` is the answer the stopped export already had.
+ */
 export type Gate = {
   kind: ExportKind;
   date: ISODate;
@@ -22,6 +26,8 @@ export type Gate = {
   sigs?: Sig[];
   headId?: string;
   checks: Check[];
+  tpl?: TplStop;
+  ack?: boolean;
   resolve: (ok: boolean) => void;
 };
 
@@ -42,6 +48,7 @@ type ExecFn = (
   print?: boolean,
   sigs?: Sig[],
   headId?: string,
+  appTpl?: boolean,
 ) => Promise<boolean>;
 
 /**
@@ -76,7 +83,10 @@ function doneToast(c: RunCtx, label: string, file: string, warnings: string[], p
   };
 }
 
-/** One export. A failure with checks opens the gate and waits for the answer; a locked file offers «Ξανά» (`again`). */
+/**
+ * One export. A failure with checks opens the gate and waits for the answer; a locked file offers «Ξανά» (`again`).
+ * `appTpl`: this time with the form of the app, not the unit's file.
+ */
 async function exportOnce(
   c: RunCtx,
   again: ExecFn,
@@ -87,6 +97,7 @@ async function exportOnce(
   print = false,
   sigs?: Sig[],
   headId?: string,
+  appTpl = false,
 ): Promise<boolean> {
   if (c.busyRef.current) return false;
   c.busyRef.current = true;
@@ -99,6 +110,7 @@ async function exportOnce(
       ack,
       ...(sigs ? { sigs } : {}),
       ...(headId ? { headId } : {}),
+      ...(appTpl ? { appTpl: true } : {}),
     });
   } catch (e) {
     r = { ok: false, error: String(e) } as typeof r;
@@ -107,11 +119,12 @@ async function exportOnce(
     c.setBusy(null);
   }
   if (!r.ok) {
+    const tpl = r.tplStop;
     if (r.checks?.length)
       return new Promise<boolean>((resolve) =>
         c.setGate((g) => {
           g?.resolve(false);
-          return { kind, date, label, print, sigs, headId, checks: r.checks!, resolve };
+          return { kind, date, label, print, sigs, headId, checks: r.checks!, ...(tpl ? { tpl, ack } : {}), resolve };
         }),
       );
     c.toast({
@@ -123,7 +136,7 @@ async function exportOnce(
             {
               label: 'Ξανά',
               fn: () => {
-                again(kind, date, label, ack, print, sigs, headId);
+                again(kind, date, label, ack, print, sigs, headId, appTpl);
               },
             },
           ]
@@ -149,7 +162,16 @@ export function useExportRunner() {
   const [busy, setBusy] = useState<ExportKind | null>(null);
   const busyRef = useRef(false);
   const exec: ExecFn = useCallback(
-    (kind: ExportKind, date: ISODate, label: string, ack: boolean, print = false, sigs?: Sig[], headId?: string) =>
+    (
+      kind: ExportKind,
+      date: ISODate,
+      label: string,
+      ack: boolean,
+      print = false,
+      sigs?: Sig[],
+      headId?: string,
+      appTpl = false,
+    ) =>
       exportOnce(
         { toast, sync, printFile, busyRef, setBusy, setGate },
         exec,
@@ -160,6 +182,7 @@ export function useExportRunner() {
         print,
         sigs,
         headId,
+        appTpl,
       ),
     [toast, sync, printFile],
   );
