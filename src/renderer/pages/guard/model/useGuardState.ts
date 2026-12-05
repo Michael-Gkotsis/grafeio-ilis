@@ -53,6 +53,7 @@ export function useGuardState(b: GuardBase) {
   const flip = (id: string, open: boolean) => setFold((f) => ({ ...f, [id]: !open }));
   const [monthOpen, setMonthOpen] = useState(false); // «Συμπλήρωσε τον μήνα…» dialog
   const [stayAsk, setStayAsk] = useState<StayAsk | null>(null); // «Ίδια άτομα»: a change inside the period (main #435)
+  const [pickK, setPickK] = useState<string | null>(null); // the seat whose picker «Ποιος μπαίνει στη θέση;» is open
   return {
     force,
     setForce,
@@ -74,6 +75,8 @@ export function useGuardState(b: GuardBase) {
     setMonthOpen,
     stayAsk,
     setStayAsk,
+    pickK,
+    setPickK,
   };
 }
 

@@ -25,6 +25,7 @@ import { guardLeft } from './GuardLeft';
 import { guardSide } from './GuardSide';
 import { MonthFillDialog } from './MonthFillDialog';
 import { RulesDialog } from './RulesDialog';
+import { SeatPickDialog } from './SeatPickDialog';
 import { SkipsView } from './SkipsView';
 import { stayAskDialog } from './StayAskDialog';
 import { WhoDoes } from './WhoDoes';
@@ -136,6 +137,7 @@ export function GuardScreen() {
       {addOpen && <AddBlockDialog onClose={() => setAddOpen(false)} />}
       {fr.dialog}
       {forceDialog(G)}
+      {G.pickK && <SeatPickDialog G={G} k={G.pickK} />}
       {stayAskDialog(G)}
     </div>
   );

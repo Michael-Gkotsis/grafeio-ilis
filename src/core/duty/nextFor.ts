@@ -1,6 +1,6 @@
 // «Επόμενος στη σειρά» and the swap check.
 //
-// Purpose: `nextFor` (the first allowed person for a post, skipping the ones already suggested), `swapCheck` (what
+// Purpose: `orderFor` (everyone allowed, in the fair order), `nextFor` (the first allowed person for a post, skipping the ones already suggested), `swapCheck` (what
 //   blocks each of two people in the other one's post).
 // Does NOT: fill a day.
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
@@ -21,10 +21,13 @@ import { shortName } from '../model/person';
 import type { AppState } from '../model/state';
 import { live } from '../people/kinds';
 
-/** «Next in line» for a post: the first who is allowed, except the ones already suggested (`skip`). */
-export function nextFor(s: AppState, date: ISODate, k: string, skip: number[]): number | null {
+/**
+ * The people the rules allow in a post, in the order of the auto-fill (with the look-ahead of the month): the first is
+ * «next in line». The seat itself is taken as empty. Empty when the post does not exist.
+ */
+export function orderFor(s: AppState, date: ISODate, k: string): number[] {
   const x = postsOn(s.settings, date).find((p) => p.k === k) || postBy(s, k);
-  if (!x) return null;
+  if (!x) return [];
   const g = { ...(s.guards[date] || {}) };
   delete g[k];
   const work: AppState = { ...s, guards: { ...s.guards, [date]: g } };
@@ -33,11 +36,12 @@ export function nextFor(s: AppState, date: ISODate, k: string, skip: number[]): 
   const idx = new Map<number, Set<ISODate>>();
   dutyIndexOf(work).forEach((v, id) => idx.set(id, v));
   const list = candidates(work, date, x, people, fair, idx, fixedIds(s));
-  return (
-    (s.rules.strictUnarmed ? strictOrder(work, date, x, list, people, idx, fixedIds(s)) : list).find(
-      (p) => !skip.includes(p.id),
-    )?.id ?? null
-  );
+  return (s.rules.strictUnarmed ? strictOrder(work, date, x, list, people, idx, fixedIds(s)) : list).map((p) => p.id);
+}
+
+/** «Next in line» for a post: the first who is allowed, except the ones already suggested (`skip`). */
+export function nextFor(s: AppState, date: ISODate, k: string, skip: number[]): number | null {
+  return orderFor(s, date, k).find((id) => !skip.includes(id)) ?? null;
 }
 
 /** Exchange of two people who already have a duty on the same day: what blocks each one in the post of the other. */

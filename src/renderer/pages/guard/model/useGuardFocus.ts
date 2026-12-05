@@ -18,7 +18,7 @@ import type { GuardState } from './useGuardState';
  */
 export function useGuardFocus(b: GuardBase, s: GuardState) {
   const { date, g, posts, blocks, toast, tab, mobile } = b;
-  const { locked, setFold } = s;
+  const { locked, setFold, setPickK } = s;
   const [preview, setPreview] = useState(false);
   // «Επόμενη κενή»: goes to the next empty seat, opens its group and the person picker. It continues after the last
   // seat you went to (or are typing in), else from those on screen.
@@ -47,11 +47,12 @@ export function useGuardFocus(b: GuardBase, s: GuardState) {
   useEffect(() => {
     if (!goK) return;
     setGoK(null);
-    const el = document.getElementById('gp-' + goK) as HTMLInputElement | null;
+    const el = document.getElementById('gp-' + goK);
     if (el) {
       el.scrollIntoView({ block: 'center' });
       el.focus();
     }
+    setPickK(goK); // UX v2 step 2: the seat opens its picker «Ποιος μπαίνει στη θέση;»
   }, [goK]);
   useEffect(() => {
     if (locked || tab !== 'posts') return;
