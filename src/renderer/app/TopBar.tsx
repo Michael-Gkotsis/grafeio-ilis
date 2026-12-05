@@ -1,4 +1,4 @@
-// The top bar (44 px): brand, search, ESSO chip, update/Excel chips, undo, guide, «⋯» menu and clock.
+// The top bar (52 px): brand, search, ESSO chip, update/Excel chips, undo, guide, «⋯» menu and clock.
 // Purpose: `TopBar` draws the header from props and the store; every click calls back into the shell.
 // Does NOT: keep state, bind keys (useShortcuts.ts) or decide the texts of the clock and undo (useShellInfo.ts).
 // Owner layer: renderer/app. Why: it was the first 25 lines of Shell's markup. It re-renders with Shell on purpose, so
@@ -66,6 +66,7 @@ function undoButton(lastUndo: AuditEntry | undefined, today: ISODate, undo: Stor
     <Button
       variant="outline"
       size="sm"
+      className="topbar__btn"
       disabled={!lastUndo}
       data-tip={
         lastUndo
@@ -105,14 +106,16 @@ function TopBarTools(p: TopBarProps) {
       )}
       {undoButton(lastUndo, today, undo)}
       <Button
-        variant="ghost"
-        size="icon"
+        variant="outline"
+        size="sm"
+        className="topbar__btn"
         aria-label="Οδηγός χρήσης"
         data-tip="Οδηγός: πώς δουλεύει αυτή η οθόνη και τι επηρεάζει (F1)"
         data-tip-side="left"
         onClick={p.help}
       >
         {Icon.help}
+        <span className="topbar__lbl">Βοήθεια</span>
       </Button>
       <TopBarMore
         backTo={p.backTo ? screenName(p.backTo) : undefined}

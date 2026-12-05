@@ -1,5 +1,5 @@
 /*
- * App shell, part 2: the grouped side menu, wide (196 px) and as the 60 px rail.
+ * App shell, part 2: the grouped side menu, wide (208 px, 220 px from 1300 px of window) and as the 60 px rail.
  *
  * Purpose: the look of SideNav.tsx (direction B of the redesign); the top bar is in shell.css.
  * Does NOT: touch the phone layout (the max-width 767px block of legacy.css keeps hiding the menu and showing the
@@ -12,7 +12,7 @@
 
 /* ---------- side menu ---------- */
 .sidenav {
-  background: var(--nav-bg);
+  background: var(--card);
   color: var(--nav-fg);
   border-right: 1px solid var(--border);
   padding: 8px;
@@ -42,10 +42,10 @@
 }
 
 .sidenav__group {
-  margin: 12px 8px 4px;
-  font-size: 11px;
+  margin: 12px 9px 4px;
+  font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--nav-muted);
 }
@@ -66,13 +66,13 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: var(--h-row);
-  padding: 0 10px;
+  height: var(--h-nav);
+  padding: 0 9px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--r-ctl);
   background: none;
   color: inherit;
-  font-size: 13.5px;
+  font-size: var(--t-md);
   font-weight: 500;
   text-align: left;
   cursor: pointer;
@@ -83,32 +83,29 @@
 }
 
 .navbtn[aria-current="page"] {
-  background: var(--nav-on);
+  background: var(--selected);
   color: var(--nav-on-fg);
   font-weight: 700;
 }
 
-/* the 3 px accent bar is a pseudo-element: shadows are for menus and dialogs only */
-.navbtn[aria-current="page"]::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 4px;
-  bottom: 4px;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--nav-accent);
+.navbtn svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  opacity: 0.8;
 }
 
-.navbtn svg {
-  width: 18px;
-  height: 18px;
-  flex: none;
+.navbtn[aria-current="page"] svg {
+  opacity: 1;
 }
 
 .navbtn .ui-badge {
   margin-left: auto;
-  font-family: var(--f-mono);
+  height: 20px;
+  min-width: 20px;
+  padding: 0 6px;
+  justify-content: center;
+  font-family: var(--f-body);
   border-radius: 999px;
 }
 

@@ -9,7 +9,8 @@
 .ui-card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-sm);
   min-width: 0;
 }
 .ui-card__head {
@@ -17,12 +18,15 @@
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  padding: calc(var(--gap-2) + 1px) var(--gap-3);
-  border-bottom: 1px solid var(--border);
+  padding: calc(var(--gap-2) + 5px) var(--gap-4) var(--gap-2);
+}
+/* no line under the title; a list or table that fills the card gets a thin line above it instead */
+.ui-card__head + .ui-card__body--flush {
+  border-top: 1px solid var(--border);
 }
 .ui-card__head h2 {
   font-family: var(--f-body);
-  font-size: var(--t-md);
+  font-size: var(--t-card);
   font-weight: 700;
   color: var(--h2);
   flex: 1;

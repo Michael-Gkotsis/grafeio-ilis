@@ -1,5 +1,5 @@
 // The «⋯» menu of the top bar: Back, History, Legend, New version and Diagnostics.
-// Purpose: `TopBarMore` keeps the rare top-bar items one click away without taking room in the 44 px bar.
+// Purpose: `TopBarMore` keeps the rare top-bar items one click away without taking room in the 52 px bar.
 // Does NOT: navigate by itself (items call props), bind the shortcuts (useShortcuts.ts; hints only repeat them).
 // Owner layer: renderer/app. Why: Back, Legend and History were always-visible buttons; at 1024 px the bar needs room.
 // Covering test: test/shell-nav.test.ts (items, disabled Back, update dot, keys), test/guide.test.ts (reaches History).
@@ -85,7 +85,7 @@ export function TopBarMore(p: TopBarMoreProps) {
       <button
         ref={button}
         type="button"
-        className={cx('ui-btn', 'ui-btn--outline', 'ui-btn--sm', 'topmore__btn')}
+        className={cx('ui-btn', 'ui-btn--outline', 'ui-btn--sm', 'topbar__btn', 'topmore__btn')}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={p.hasUpdate ? 'Περισσότερα (υπάρχει νέα έκδοση)' : 'Περισσότερα'}
@@ -96,6 +96,7 @@ export function TopBarMore(p: TopBarMoreProps) {
         onKeyUp={(e) => e.key === ' ' && e.preventDefault()}
       >
         {Icon.more}
+        <span className="topbar__lbl">Περισσότερα</span>
         {p.hasUpdate && <span className="topmore__dot" aria-hidden="true" />}
       </button>
       {open && (

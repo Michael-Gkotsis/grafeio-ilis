@@ -151,7 +151,7 @@ export function usePeople() {
   const r = useRoster(b);
   const open = useOpenFrom(r.rows);
   const height = useViewportHeight(b.mobile ? 380 : 350);
-  const rowH = useRowH(40, 32);
+  const rowH = useRowH(46, 40);
   const narrow = useMedia('(max-width: 1279px)');
   const noPR = useMedia('(max-width: 1599px)');
   const actions = peopleActions({ ...b, ...r });

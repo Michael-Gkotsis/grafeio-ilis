@@ -67,7 +67,7 @@ describe('διάταξη', () => {
     const fit = (rowHeight: number) => nMenu * rowHeight + 16 + 3 * 30 + 12 + 8 + 34 + nMenu;
     expect(fit(34)).toBeLessThanOrEqual(698 - 44);   // the PC with a task bar: 698 high, 44 of them the top bar
     expect(html).toContain('class="shell is-rail"');
-    expect(declsOf('.navbtn').some(d => d.height === 'var(--h-row)')).toBe(true);   // compact density shrinks it through the token
+    expect(declsOf('.navbtn').some(d => d.height === 'var(--h-nav)')).toBe(true);   // density and window height shrink it through the token (compact and a 698 px window: 34 px)
   });
   it('F1 = Οδηγός, Shift+F1 = Υπόμνημα, και το Υπόμνημα είναι θέμα του Οδηγού', () => {
     const open = () => {
