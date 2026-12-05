@@ -27,9 +27,9 @@ type P = any;
 export type MapTab = 'map' | 'check';
 export type Show = 'seats' | 'day';
 export interface Draft { slots: MapSlot[]; props: MapSlot[]; skip: string[]; ops?: RowOp[] }   // ops: οι αλλαγές γραμμών ως τώρα (τα κελιά μετρούν μετά από αυτές)
-const WORD_LABEL: Record<string, string> = { '{date}': 'Ημερομηνία 16/11/2026', '{dateLong}': 'Ημερομηνία 16 ΝΟΕΜΒΡΙΟΥ 2026', '{weekday}': 'Ημέρα (ΔΕΥΤΕΡΑ)' };
+export const WORD_LABEL: Record<string, string> = { '{date}': 'Ημερομηνία 16/11/2026', '{dateLong}': 'Ημερομηνία 16 ΝΟΕΜΒΡΙΟΥ 2026', '{weekday}': 'Ημέρα (ΔΕΥΤΕΡΑ)' };
 // χρώματα πάνω στο χαρτί (πάντα άσπρο, και στο σκούρο θέμα): πράσινο = στον χάρτη, κίτρινο = πρόταση, κόκκινο = δεν γράφτηκε, πλαίσιο = επιλεγμένο
-const TINT = { ok: 'rgba(46,160,67,.26)', prop: 'rgba(240,180,0,.38)', bad: 'rgba(255,64,110,.34)' };
+export const TINT = { ok: 'rgba(46,160,67,.26)', prop: 'rgba(240,180,0,.38)', bad: 'rgba(255,64,110,.34)', head: 'rgba(56,132,255,.28)' };   // head: επικεφαλίδα που απάντησε ο χρήστης (χάρτης ΗΚΑΙ, cellMapHk.ts)
 const PIC_CSS = 'td[data-a]{cursor:cell}td[data-v]>.x{display:none}td[data-v]::after{content:attr(data-v);display:block;font-size:.86em;line-height:1.15;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}';
 const tint = (refs: string[], c: string) => (refs.length ? refs.map(a => 'td[data-a="' + a + '"]').join(',') + '{background-image:linear-gradient(' + c + ',' + c + ')}' : '');
 const short = (x: MapSlot, svcs: SvcOpt[], date: ISODate, rank: (x: { state: string; i: number }) => number): string => {
@@ -43,7 +43,7 @@ const short = (x: MapSlot, svcs: SvcOpt[], date: ISODate, rank: (x: { state: str
 
 // ------------------------------------------------------------------ η εικόνα του φύλλου: οι σελίδες όπως τυπώνονται, με κελιά που πατιούνται
 // marks: κελί → χρώμα· values: κελί → τι δείχνει στη θέση του κειμένου του· sel: επιλεγμένα· onSel(refs, add): add = προστίθενται στην επιλογή (Ctrl/Shift)
-export function SheetPic({ pv, marks, values, sel, onSel, zoom }: { pv: MapScreen['pv']; marks: Record<string, 'ok' | 'prop' | 'bad'>; values: Record<string, string>; sel: string[]; onSel(refs: string[], add: boolean): void; zoom: 'fit' | 'full' }) {
+export function SheetPic({ pv, marks, values, sel, onSel, zoom }: { pv: MapScreen['pv']; marks: Record<string, 'ok' | 'prop' | 'bad' | 'head'>; values: Record<string, string>; sel: string[]; onSel(refs: string[], add: boolean): void; zoom: 'fit' | 'full' }) {
   const host = useRef<HTMLDivElement>(null); const root = useRef<ShadowRoot | null>(null); const drag = useRef<{ from: string; add: boolean } | null>(null);
   const onSelRef = useRef(onSel); onSelRef.current = onSel;
   const page = pv.sheets[0]; const [pg, setPg] = useState(1); const pages = (page?.html.match(/<div class="pg[ "]/g) || []).length;
@@ -66,7 +66,7 @@ export function SheetPic({ pv, marks, values, sel, onSel, zoom }: { pv: MapScree
   }, [pv, pg, zoom]);
   useEffect(() => {
     const r = root.current; if (!r) return; const by = (c: string) => Object.keys(marks).filter(a => marks[a] === c);
-    const st = r.getElementById('tint'); if (st) st.textContent = tint(by('ok'), TINT.ok) + tint(by('prop'), TINT.prop) + tint(by('bad'), TINT.bad) + (sel.length ? sel.map(a => 'td[data-a="' + a + '"]').join(',') + '{outline:3px solid #111;outline-offset:-3px}' : '');
+    const st = r.getElementById('tint'); if (st) st.textContent = tint(by('ok'), TINT.ok) + tint(by('prop'), TINT.prop) + tint(by('bad'), TINT.bad) + tint(by('head'), TINT.head) + (sel.length ? sel.map(a => 'td[data-a="' + a + '"]').join(',') + '{outline:3px solid #111;outline-offset:-3px}' : '');
     r.querySelectorAll('td[data-a]').forEach(td => { const v = values[td.getAttribute('data-a') || '']; if (v == null) td.removeAttribute('data-v'); else td.setAttribute('data-v', v); });
   }, [pv, pg, marks, values, sel]);
   return html`<div className="cmap__pic">

@@ -24,6 +24,7 @@ import { base, useSourceStatus } from './srcStatus';
 import { TplMapDialog } from './tplMap';
 import { ListMapDialog } from './listMap';
 import { CellMapDialog } from './cellMap';
+import { HkMapDialog } from './cellMapHk';
 import { DutyMapDialog } from './dutyMap';
 import { RosterMapDialog } from './rosterMap';
 import { pickDuties } from '../../shared/dutyGrid';
@@ -597,6 +598,7 @@ function FormsCard({ outs }: { outs: FormOut[] }) {
           ${f === 'hkai' && b.file && html`<${Button} size="sm" variant="ghost" data-tip="Πες στην εφαρμογή τι σημαίνει κάθε στήλη και γραμμή του εντύπου της μονάδας" onClick=${() => setMapDlg({ form: f, file: b.file, sheet: b.sheet })}>Αντιστοίχιση…<//>`}
           ${(f === 'froura' || f === 'frouraSpen' || f === 'outs') && b.file && html`<${Button} size="sm" variant="ghost" data-tip=${f === 'outs' ? 'Πες στην εφαρμογή ποιες είναι οι λίστες εξοδούχων και αδειούχων του αρχείου της μονάδας' : 'Πες στην εφαρμογή ποια θέση της εφαρμογής είναι κάθε θέση της λίστας του αρχείου της μονάδας'} onClick=${() => setListDlg({ form: f, file: b.file, sheet: b.sheet })}>Αντιστοίχιση…<//>`}
           ${(f === 'froura' || f === 'frouraSpen') && b.file && html`<${Button} size="sm" variant="ghost" data-tip="Δείξε πάνω στην εικόνα του φύλλου τι γράφει η εφαρμογή σε κάθε κελί. Για έντυπο άλλης μονάδας με όποια διάταξη." onClick=${() => setCellDlg({ form: f, file: b.file })}>Χάρτης…<//>`}
+          ${f === 'hkai' && b.file && html`<${Button} size="sm" variant="ghost" data-tip="Δείξε πάνω στην εικόνα του φύλλου τι σημαίνει κάθε επικεφαλίδα του πίνακα. Για έντυπο άλλης μονάδας με όποια διάταξη." onClick=${() => setCellDlg({ form: f, file: b.file })}>Χάρτης…<//>`}
           <${Button} size="sm" variant="ghost" onClick=${() => pickDir(f)}>Φάκελος…<//>
           ${(b.file || b.dir) && html`<${Button} size="sm" variant="ghost" data-tip="Template και φάκελος της εφαρμογής" onClick=${() => save(f, null, label + ': ξανά με το template και τον φάκελο της εφαρμογής')}>Προεπιλογή<//>`}
         </div>
@@ -605,7 +607,7 @@ function FormsCard({ outs }: { outs: FormOut[] }) {
     })}</ul>
     ${dlg && html`<${FormDialog} form=${dlg.form} info=${dlg.info} current=${forms[dlg.form] || {}} onClose=${() => setDlg(null)} onSave=${async (b: FormBinding) => { if (await save(dlg.form, b, FORMS(state.settings).find(x => x[0] === dlg.form)![1] + ': ' + (b.file ? base(b.file) : 'template της εφαρμογής') + (b.sheet ? ' › ' + b.sheet : ''))) { const a = dlg.info.adapt; const f = dlg.form; setDlg(null); if (f === 'hkai' && b.file && a && a.needs && !a.saved) setMapDlg({ form: f, file: b.file, sheet: b.sheet }); } }} onMap=${(b: FormBinding) => { const f = dlg.form; setDlg(null); setMapDlg({ form: f, file: b.file, sheet: b.sheet }); }}/>`}
     ${listDlg && html`<${ListMapDialog} form=${listDlg.form} file=${listDlg.file} sheet=${listDlg.sheet} onClose=${() => setListDlg(null)} onSaved=${() => setListDlg(null)}/>`}
-    ${cellDlg && html`<${CellMapDialog} form=${cellDlg.form} file=${cellDlg.file} onClose=${() => setCellDlg(null)}/>`}
+    ${cellDlg && (cellDlg.form === 'hkai' ? html`<${HkMapDialog} file=${cellDlg.file} onClose=${() => setCellDlg(null)}/>` : html`<${CellMapDialog} form=${cellDlg.form} file=${cellDlg.file} onClose=${() => setCellDlg(null)}/>`)}
     ${mapDlg && html`<${TplMapDialog} form=${mapDlg.form} file=${mapDlg.file} sheet=${mapDlg.sheet} onClose=${() => setMapDlg(null)} onSaved=${() => setMapDlg(null)}/>`}
   <//>`;
 }
