@@ -61,7 +61,7 @@ export const findBar = (o: Outs) => {
         type="search"
         className="ui-input"
         aria-label="Αναζήτηση"
-        placeholder="Επώνυμο ή όνομα (χωρίς τόνους) · Ctrl+F"
+        placeholder="Γράψε επώνυμο…"
         value={o.q}
         onChange={(e) => o.setQ(e.target.value)}
       />

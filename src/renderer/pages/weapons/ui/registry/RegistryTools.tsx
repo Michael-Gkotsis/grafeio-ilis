@@ -1,4 +1,4 @@
-// The tool row of the registry tabs: search, filter chips, the menus «Κατηγορία», «Τύπος», «Φίλτρα», the count, and the bar
+// The tool row of the registry tabs: search, filter chips, the menus «Κατηγορία», «Τύπος», «Άλλα φίλτρα», the count, and the bar
 // of the bulk actions.
 // Purpose: `RegistryTools` draws the row under the tabs and, when rows are ticked, the bar «N επιλεγμένα».
 // Does NOT: hold state (model/useRegistry.tsx) or run a command (the dialogs do).
@@ -128,8 +128,8 @@ function Filters({ m }: { m: RegistryModel }) {
         label={
           weapon
             ? restOn
-              ? 'Φίλτρα: ' + restOn[1]
-              : 'Φίλτρα'
+              ? 'Άλλα φίλτρα: ' + restOn[1]
+              : 'Άλλα φίλτρα'
             : 'Κατάσταση' + (filter !== 'all' ? ': ' + (chips.find(([k]) => k === filter)?.[1] || '') : '')
         }
         items={stateItems}

@@ -44,7 +44,7 @@ export function lyRow(m: BlocksModel, b: BlockDef, x: BlockDef['posts'][number])
           {' Ενεργός'}
         </label>
         <Button size="sm" variant="outline" onClick={() => setEd(b.id)}>
-          Επεξεργασία
+          Άλλαξε
         </Button>
         <MenuBtn
           variant="ghost"

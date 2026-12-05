@@ -41,7 +41,7 @@ function formActions(m: FormsModel, f: FormKind, label: string, b: FormBinding) 
           data-tip="Πες στην εφαρμογή τι σημαίνει κάθε στήλη και γραμμή του εντύπου της μονάδας"
           onClick={() => setMapDlg({ form: f, file: b.file, sheet: b.sheet })}
         >
-          Αντιστοίχιση…
+          Πού γράφει η εφαρμογή σε αυτό το Excel…
         </Button>
       )}
       {(f === 'froura' || f === 'frouraSpen' || f === 'outs') && b.file && (
@@ -55,7 +55,7 @@ function formActions(m: FormsModel, f: FormKind, label: string, b: FormBinding) 
           }
           onClick={() => setListDlg({ form: f, file: b.file, sheet: b.sheet })}
         >
-          Αντιστοίχιση…
+          Πού γράφει η εφαρμογή σε αυτό το Excel…
         </Button>
       )}
       {(f === 'froura' || f === 'frouraSpen' || f === 'hkai') && b.file && (

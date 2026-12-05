@@ -151,8 +151,8 @@ export function WeaponState(props: WeaponStateProps) {
               type="button"
               className="wstate__fix"
               onClick={() => setFix(cur || day[0])}
-              aria-label={'Διόρθωση…: ' + first.reason}
-              data-tip="Διόρθωση…: άλλαξε την ώρα εξόδου ή εισόδου αυτού του νούμερου, με λόγο"
+              aria-label={'Άλλαξε: ' + first.reason}
+              data-tip="Άλλαξε: άλλαξε την ώρα εξόδου ή εισόδου αυτού του νούμερου, με λόγο"
             >
               {times} ✎
             </button>

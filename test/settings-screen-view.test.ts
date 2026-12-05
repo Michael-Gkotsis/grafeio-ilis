@@ -44,7 +44,7 @@ describe('Ρυθμίσεις screen view', () => {
       ['lists', 'Λίστες και κωδικοί', ['lists', 'assets']],
       ['files', 'Αρχεία Excel', ['import', 'files', 'names', 'templates', 'excel']],
       ['paper', 'Χαρτιά: υπογραφές και θέσεις', ['sigs']],
-      ['pc', 'Αυτό το PC', ['look', 'clock', 'backup', 'update']],
+      ['pc', 'Αυτός ο υπολογιστής', ['look', 'clock', 'backup', 'update']],
     ]);
   });
 

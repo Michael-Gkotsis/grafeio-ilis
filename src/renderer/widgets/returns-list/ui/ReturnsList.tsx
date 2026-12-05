@@ -58,7 +58,7 @@ function returnItem(
         ) : null}
         {fixable && TYPES[b.st.type].cat === 'out' ? (
           <Button size="sm" variant="ghost" onClick={() => setFix(b)} data-tip="Άλλαξε πότε γυρνά, με λόγο">
-            Διόρθωση…
+            Άλλαξε
           </Button>
         ) : null}
       </span>

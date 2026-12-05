@@ -84,7 +84,7 @@ export function DutyFillDialog({ fill, ym, onClose, onApply }: DutyFillDialogPro
   const none = !total && 'Δεν υπάρχει τίποτα να μπει';
   return (
     <Dialog
-      title={'Αυτόματη συμπλήρωση · ' + monthLabel(ym)}
+      title={'Συμπλήρωσε αυτόματα · ' + monthLabel(ym)}
       onClose={onClose}
       footer={
         <>

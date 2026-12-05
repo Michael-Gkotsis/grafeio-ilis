@@ -86,7 +86,7 @@ function colRow(
         />
       </div>
       <Button size="sm" variant="ghost" onClick={() => drop(i)}>
-        Διαγραφή
+        Σβήσε
       </Button>
     </div>
   );

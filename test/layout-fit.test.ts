@@ -45,7 +45,7 @@ describe('διάταξη', () => {
     const header = html.slice(head, body);
     expect(header).toContain('ΗΚΑΙ της 09/11/2026');
     // the three actions are inside the page header (before the content), and each exists exactly once on the screen
-    const labels = ['Βγάλε το Excel', 'Εκτύπωση', 'Υπογραφές…'];
+    const labels = ['Αποθήκευση σε Excel', 'Εκτύπωση', 'Υπογραφές στο χαρτί…'];
     const all = buttonsOf(out).map(b => b.label);
     for (const label of labels) {
       expect(buttonsOf(header).map(b => b.label), label).toContain(label);
@@ -103,10 +103,10 @@ describe('διάταξη', () => {
     const out = H.renderIn(bw.world, 'hkai', {}, createElement(HkaiScreen as never));
     expect(flatten(out)).toContain('<p class="page-head__sub">Βγαίνει μόνη της· κάθε αριθμός ανοίγει τα ονόματα.</p>');
   });
-  it('Στελέχη: «Κατάσταση…» αντί για σκέτο «+»', () => {
+  it('Στελέχη: «Δήλωσε κατάσταση» αντί για σκέτο «+»', () => {
     const out = H.renderIn(bw.world, 'cadre', {}, createElement(CadreScreen as never));
     const labels = buttonsOf(out).map(b => b.label);
-    expect(labels).toContain('Κατάσταση…');
+    expect(labels).toContain('Δήλωσε κατάσταση');
     expect(labels).not.toContain('+');
   });
   it('Δυναμολόγιο σε στενή οθόνη: χωρίς Πατρώνυμο και Τηλέφωνο', () => {

@@ -32,8 +32,8 @@ export interface SourceRowProps {
   host: boolean;
   onPick: () => void;
   onEdit: () => void;
-  onDutyMap?: () => void; // duty check only: «Αντιστοίχιση…» of the codes of the unit
-  onRosterMap?: () => void; // personnel only: «Αντιστοίχιση…» of the roster of another unit
+  onDutyMap?: () => void; // duty check only: «Πού γράφει η εφαρμογή σε αυτό το Excel…» of the codes of the unit
+  onRosterMap?: () => void; // personnel only: «Πού γράφει η εφαρμογή σε αυτό το Excel…» of the roster of another unit
   onRead: () => void;
   onWrite: () => void;
   onNew: () => void;
@@ -126,7 +126,7 @@ function noFileButtons({ kind, busy, host, onPick, onNew }: SourceRowProps) {
   );
 }
 
-/** The two extra buttons of the duty check: «Νέος μήνας» (when the sheet is of an earlier month) and «Αντιστοίχιση…» of the codes. */
+/** The two extra buttons of the duty check: «Νέος μήνας» (when the sheet is of an earlier month) and «Πού γράφει η εφαρμογή σε αυτό το Excel…» of the codes. */
 function dutyButtons(s: SourceStatus | undefined, today: string, onNew: () => void, onDutyMap?: () => void) {
   return (
     <>
@@ -145,13 +145,13 @@ function dutyButtons(s: SourceStatus | undefined, today: string, onNew: () => vo
         data-tip="Το αρχείο σου έχει δικούς του κωδικούς ή άλλες στήλες; Δείξε τι σημαίνει ο κάθε κωδικός και ποιες είναι οι στήλες"
         onClick={onDutyMap}
       >
-        Αντιστοίχιση…{s?.dutyNeeds ? ' (' + s.dutyNeeds + ')' : ''}
+        Πού γράφει η εφαρμογή σε αυτό το Excel…{s?.dutyNeeds ? ' (' + s.dutyNeeds + ')' : ''}
       </Button>
     </>
   );
 }
 
-/** «Αντιστοίχιση…» of the personnel: highlighted when the file has cadre, ranks or ΙΛΗ the app's own reader does not know. */
+/** «Πού γράφει η εφαρμογή σε αυτό το Excel…» of the personnel: highlighted when the file has cadre, ranks or ΙΛΗ the app's own reader does not know. */
 function rosterButton(s: SourceStatus | undefined, b: SourceBinding, onRosterMap?: () => void) {
   return (
     <Button
@@ -160,7 +160,7 @@ function rosterButton(s: SourceStatus | undefined, b: SourceBinding, onRosterMap
       data-tip="Το Δυναμολόγιό σου έχει στελέχη μέσα στη λίστα, δικούς του βαθμούς, ΙΛΗ ή ΚΑΤΑΣΤΑΣΗ; Δείξε τι είναι το κάθε φύλλο, στήλη και λέξη"
       onClick={onRosterMap}
     >
-      Αντιστοίχιση…
+      Πού γράφει η εφαρμογή σε αυτό το Excel…
     </Button>
   );
 }

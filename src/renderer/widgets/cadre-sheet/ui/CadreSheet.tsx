@@ -74,9 +74,9 @@ export function CadreSheet(props: CadreSheetProps) {
     >
       <TodayAlert rules={[]} rem={rem} onRem={() => setTab('notes')} />
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        {c.active && <Button onClick={() => setStFor({})}>+ Κατάσταση</Button>}
+        {c.active && <Button onClick={() => setStFor({})}>Δήλωσε κατάσταση</Button>}
         <Button variant="outline" onClick={() => setEdit(true)}>
-          Διόρθωση στοιχείων
+          Άλλαξε
         </Button>
       </div>
       <Tabs

@@ -1,4 +1,4 @@
-// One row of the «Στελέχη» table: drag handle, rank, names, ΑΜ, phone, role, the status and the «Κατάσταση…» button.
+// One row of the «Στελέχη» table: drag handle, rank, names, ΑΜ, phone, role, the status and the «Δήλωσε κατάσταση» button.
 // Purpose: `cadreRow`, a plain function called by `CadreScreen` while it renders (not a component: render counts and
 //   memo boundaries stay as they were).
 // Does NOT: hold state: the drag state and the handlers come from `useCadre`.
@@ -127,12 +127,12 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
           <Button
             size="sm"
             variant="outline"
-            aria-label={'Κατάσταση: ' + rankTxt(c) + ' ' + c.last}
+            aria-label={'Δήλωσε κατάσταση: ' + rankTxt(c) + ' ' + c.last}
             onClick={() => setStFor({ c })}
             data-tip={'Κατάσταση της ' + HK() + ': υπηρεσία, ΕΥ, άδεια, νοσοκομείο…'}
             data-tip-side="left"
           >
-            Κατάσταση…
+            Δήλωσε κατάσταση
           </Button>
         )}
       </span>

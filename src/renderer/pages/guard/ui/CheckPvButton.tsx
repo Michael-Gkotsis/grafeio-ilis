@@ -1,4 +1,4 @@
-// The button «Προεπισκόπηση αρχείου» of the monthly duty check and its dialog with the real file.
+// The button «Δες το χαρτί» of the monthly duty check and its dialog with the real file.
 // Purpose: `CheckPvButton`.
 // Does NOT: fill the form (main does: `formPreview`) or hold the state of the tab (model/useDutyCheck.ts).
 // Owner layer: renderer/pages/guard. Why: moved from screens/guardPreview.ts (port of main #377) with the screen
@@ -29,12 +29,12 @@ export function CheckPvButton({ state, ym, mon }: CheckPvButtonProps) {
         onClick={() => setOpen(true)}
         data-tip="Το ίδιο αρχείο που βγαίνει στο Excel, σε σελίδες όπως θα τυπωθεί"
       >
-        Προεπισκόπηση αρχείου
+        Δες το χαρτί
       </Button>
       {open && (
         <Dialog
           size="xl"
-          title={'Προεπισκόπηση · ' + fileNameOf(state.settings, 'check', { text: norm(mon) })}
+          title={'Το χαρτί · ' + fileNameOf(state.settings, 'check', { text: norm(mon) })}
           description="Είναι το ίδιο αρχείο που βγαίνει στο Excel (το πλέγμα εδώ πάνω φιλτράρεται, το αρχείο έχει πάντα όλους)."
           onClose={() => setOpen(false)}
           footer={

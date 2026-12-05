@@ -1,4 +1,4 @@
-// «Από template: …» under a form, with a link to Templates.
+// «Από το πρότυπο: …» under a form, with a link to «Το Excel της μονάδας».
 // Purpose: `TemplateNote` names the template file(s) a form is made from, and marks the user's own.
 // Does NOT: choose the template (main does) or edit it.
 // Owner layer: renderer/widgets/export. Why: moved verbatim from renderer/common.ts (Phase 5.3b).
@@ -25,7 +25,7 @@ export function TemplateNote({ ids }: TemplateNoteProps) {
     .filter(Boolean) as Boot['templates'];
   return (
     <span className="tplnote">
-      Από template:{' '}
+      Από το πρότυπο:{' '}
       {ts.map((t, i) => (
         <span key={t.file}>
           {i ? ', ' : ''}
@@ -35,7 +35,7 @@ export function TemplateNote({ ids }: TemplateNoteProps) {
       ))}{' '}
       ·{' '}
       <Button variant="link" onClick={() => nav.go('templates', { tab: 'templates' })}>
-        Templates
+        Το Excel της μονάδας
       </Button>
     </span>
   );

@@ -89,7 +89,7 @@ describe('Ctrl+K βρίσκει οθόνες, ενέργειες, Ρυθμίσε
   });
   it('όσα έλειπαν είναι πια μέσα', () => {
     const titles = optionTitles(paletteOf());
-    for (const t of ['Στελέχη', 'Οπλισμός', 'Νέος στρατιώτης', 'Γρήγορη εισαγωγή', 'Κανόνες υπηρεσιών', 'Εκτός δύναμης', 'Εκτύπωση', 'Γράμματα Excel', 'Υπογραφές', 'Πρότυπα εφαρμογής', 'Ρυθμίσεις › Σ.Ι.', 'Ρυθμίσεις › Αργίες'])
+    for (const t of ['Στελέχη', 'Οπλισμός', 'Νέος στρατιώτης', 'Γρήγορη εισαγωγή', 'Κανόνες υπηρεσιών', 'Εκτός δύναμης', 'Εκτύπωση', 'Γράμματα Excel', 'Υπογραφές', 'Πρότυπα εφαρμογής', 'Ρυθμίσεις › Ποιος μπαίνει πού: Σ.Ι.', 'Ρυθμίσεις › Αργίες'])
       expect(titles.some(x => x.startsWith(t) || x.includes('› ' + t)), t).toBe(true);
     // every topic of the Οδηγός is an entry (the old check only saw that the source mapped GUIDE_TITLES)
     expect(titles.filter(x => x.startsWith('Οδηγός: '))).toEqual(GUIDE_TITLES.map(([, t]) => 'Οδηγός: ' + t.replace(/ΗΚΑΙ/g, HK())));
@@ -142,7 +142,7 @@ describe('γκρι κουμπιά λένε γιατί (Μ5)', () => {
     expect(buttonHtml({ disabled: false, why: 'Λείπει: Όνομα' })).not.toContain('data-tip');   // ready: no reason shown
     expect(buttonHtml({ disabled: true })).not.toContain('data-tip');
   });
-  it('Νέος στρατιώτης, Αίτηση, Αυτόματη συμπλήρωση και Νέα υπηρεσία', () => {
+  it('Νέος στρατιώτης, Αίτηση, Συμπλήρωσε αυτόματα και Νέα υπηρεσία', () => {
     const person = renderCase('people-NewPersonDialog');
     for (const label of ['Προσθήκη', 'Προσθήκη και επόμενος']) {
       const b = buttonLabelled(person, label);
@@ -161,9 +161,9 @@ describe('γκρι κουμπιά λένε γιατί (Μ5)', () => {
     const filled = { ...world.state, guards: { ...world.state.guards, [day]: everySeat } };
     const fullWorld: H.World = { ...world, state: filled, store: { ...world.store, state: filled } };
     const full = [H.renderIn(fullWorld, 'guard', { guardDate: day }, createElement(GuardScreen as never))]
-      .find(out => buttonsOf(out).some(b => b.label === 'Αυτόματη συμπλήρωση' && b.disabled));
+      .find(out => buttonsOf(out).some(b => b.label === 'Συμπλήρωσε αυτόματα' && b.disabled));
     expect(full, 'no filled day in the snapshot state').toBeDefined();
-    const fills = buttonsOf(full!).filter(b => b.label === 'Αυτόματη συμπλήρωση');
+    const fills = buttonsOf(full!).filter(b => b.label === 'Συμπλήρωσε αυτόματα');
     expect(fills.map(b => b.attrs['data-tip'])).toContain('Δεν υπάρχουν κενές θέσεις');
   });
   it('όσα γκριζάρουν επειδή λείπει κάτι έχουν λόγο (όχι όσα απλώς περιμένουν να τελειώσει κάτι)', () => {
@@ -273,5 +273,28 @@ describe('«πήγαινε στο…» είναι σύνδεσμοι (Χ5)', () 
       // η Νέα ΕΣΣΟ μένει κείμενο: λέει ότι αλλάζουν και αργότερα, όχι «πήγαινε τώρα» (ο οδηγός της ΕΣΣΟ δεν πρέπει να κλείσει)
       expect(plainIn(s.text).filter(x => !/data-tip=|toast\(|αλλάζουν και μετά από|Ρυθμίσεις › Αρχεία Excel › Στελέχη/.test(x)), s.rel).toEqual([]);
     }
+  });
+});
+
+describe('UX βήμα 0, 4/12: ένα όνομα για κάθε πράγμα, τα παλιά ονόματα μένουν λέξεις αναζήτησης', () => {
+  const finds = (query: string, title: string) => {
+    const titles = optionTitles(paletteOf(query));
+    expect(titles, query).toContain(title);
+  };
+  it('Ctrl+K: το παλιό όνομα βρίσκει την εντολή με το νέο όνομα', () => {
+    finds('εισαγωγη δυναμολογιου', 'Φέρε Δυναμολόγιο από Excel…');
+    finds('αντιστοιχιση', 'Αρχεία Excel › Πού γράφει η εφαρμογή σε αυτό το Excel');
+    finds('αντιστοιχιση προτυπου', 'Οδηγός: Πού γράφει η εφαρμογή σε αυτό το Excel');
+    finds('σειρα δικαιοσυνης', 'Κανόνες υπηρεσιών');
+    finds('υπογραφη', 'Ρυθμίσεις › Υπογραφές');
+    finds('καταστασεις και υπηρεσιες', 'Ρυθμίσεις › Ποιος μπαίνει πού: ιατρικά και ποινές');
+    finds('templates', 'Ρυθμίσεις › Πρότυπα εφαρμογής');
+  });
+  it('Ctrl+K: το νέο όνομα βρίσκει την εντολή', () => {
+    finds('φερε δυναμολογιο', 'Φέρε Δυναμολόγιο από Excel…');
+    finds('ποιος μπαινει που', 'Ρυθμίσεις › Ποιος μπαίνει πού: Σ.Ι.');
+    finds('το excel της μοναδας', 'Ρυθμίσεις › Πρότυπα εφαρμογής');
+    finds('τα excel που εφερα', 'Έντυπα (δικά σου Excel)');
+    finds('πως διαλεγει', 'Κανόνες υπηρεσιών');
   });
 });

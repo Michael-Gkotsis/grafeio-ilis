@@ -24,7 +24,7 @@ export function HistoryScreen() {
             type="search"
             className="ui-input"
             aria-label="Αναζήτηση στο ιστορικό"
-            placeholder="Επώνυμο, ενέργεια ή αρχείο (χωρίς τόνους) · Ctrl+F"
+            placeholder="Γράψε επώνυμο…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />

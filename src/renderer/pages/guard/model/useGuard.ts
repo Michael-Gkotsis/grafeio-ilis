@@ -27,7 +27,7 @@ export function useGuard() {
   // Exceptions in force now or coming.
   const skipN = useMemo(() => skipCount(state.people, today), [state.people, today]);
   const { people } = d;
-  // Why «Αυτόματη συμπλήρωση» is grey (UX Μ5), the weekend of the day, the file name and the export of the day.
+  // Why «Συμπλήρωσε αυτόματα» is grey (UX Μ5), the weekend of the day, the file name and the export of the day.
   const afWhy = afWhyOf(s.locked, people.length, b.empty.length);
   const psk = pskOf(date);
   const fileName = frouraName(state.settings, phase, date);

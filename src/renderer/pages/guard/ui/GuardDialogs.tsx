@@ -16,14 +16,14 @@ export function sheet(G: Guard) {
   return <FrouraPv empty={empty} fileName={fileName} date={date} headId={hpF.headId} state={state} />;
 }
 
-/** «Προεπισκόπηση · …» dialog; nothing while it is closed. */
+/** «Το χαρτί · …» dialog; nothing while it is closed. */
 export function previewDialog(G: Guard) {
   const { date, fileName, preview, setPreview, xb, exportX, hpF } = G;
   if (!preview) return false;
   return (
     <Dialog
       size="xl"
-      title={'Προεπισκόπηση · ' + fileName}
+      title={'Το χαρτί · ' + fileName}
       description="Είναι το ίδιο αρχείο που βγαίνει στο Excel."
       onClose={() => setPreview(false)}
       footer={
@@ -34,7 +34,7 @@ export function previewDialog(G: Guard) {
           <PrintButton kind="froura" date={date} label="η κατάσταση υπηρεσιών" variant="outline" take={hpF.take} />
           {hpF.nodeAt('pv')}
           <Button disabled={!!xb} onClick={exportX}>
-            {xb === 'froura' ? 'Δημιουργία…' : 'Βγάλε το Excel'}
+            {xb === 'froura' ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
           </Button>
         </>
       }

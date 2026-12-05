@@ -50,7 +50,7 @@ function cancelStep(a: StepProps & { started: boolean; onBack: () => void; onCan
             {started ? 'Πίσω' : 'Όχι'}
           </Button>
           <Button variant="destructive" onClick={onCancel}>
-            {abs ? 'Ναι, ακύρωσέ την' : 'Ναι, διάγραψέ την'}
+            {abs ? 'Ναι, ακύρωσέ την' : 'Ναι, σβήσε την'}
           </Button>
         </>
       }
@@ -58,7 +58,7 @@ function cancelStep(a: StepProps & { started: boolean; onBack: () => void; onCan
       <p style={{ margin: 0 }}>
         {started ? (
           <>
-            Έχει ήδη ξεκινήσει. {abs ? 'Ακύρωση' : 'Διαγραφή'} μόνο αν <b>μπήκε κατά λάθος</b>· αν{' '}
+            Έχει ήδη ξεκινήσει. {abs ? 'Ακύρωση' : 'Σβήσε'} μόνο αν <b>μπήκε κατά λάθος</b>· αν{' '}
             {abs ? 'γύρισε' : 'βγήκε'} νωρίτερα, πάτα «Πίσω» και «{W.go}».
           </>
         ) : (

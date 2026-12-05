@@ -22,7 +22,7 @@ export function weaponToolbar(s: WeaponsApi) {
         type="search"
         className="ui-input"
         aria-label="Αναζήτηση"
-        placeholder="Όνομα, ΑΣΜ, θάλαμος ή αριθμός όπλου (χωρίς τόνους) · Ctrl+F"
+        placeholder="Γράψε επώνυμο ή αριθμό όπλου…"
         value={q}
         onChange={(e: ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
       />

@@ -41,7 +41,7 @@ export function onboarding(state: AppState, nav: Nav) {
         </p>
         <ol>
           <li>
-            Πάτα <b>Εισαγωγή Δυναμολογίου</b> και διάλεξε το αρχείο.
+            Πάτα <b>Φέρε Δυναμολόγιο από Excel…</b> και διάλεξε το αρχείο.
           </li>
           <li>
             Δες τι βρέθηκε και πάτα <b>Εισαγωγή</b>.
@@ -50,7 +50,7 @@ export function onboarding(state: AppState, nav: Nav) {
             Στις <b>Ρυθμίσεις</b> βάλε τα στελέχη ανά βαθμό για την {HK()}.
           </li>
         </ol>
-        <Button onClick={() => nav.go('templates', { tab: 'import' })}>Εισαγωγή Δυναμολογίου</Button>
+        <Button onClick={() => nav.go('templates', { tab: 'import' })}>Φέρε Δυναμολόγιο από Excel…</Button>
       </Card>
     </div>
   );

@@ -40,7 +40,7 @@ export function leaveKind(st: Status): LeaveKind {
         go: 'Γύρισε',
         intro: 'Γύρισε νωρίτερα (π.χ. ανακλήθηκε): η άδεια τελειώνει',
       }
-    : { title: 'Έξοδος νωρίτερα', cancel: 'Διαγραφή', go: 'Βγήκε', intro: 'Βγήκε νωρίτερα: η ' + what + ' τελειώνει' };
+    : { title: 'Έξοδος νωρίτερα', cancel: 'Σβήσε', go: 'Βγήκε', intro: 'Βγήκε νωρίτερα: η ' + what + ' τελειώνει' };
   return { abs, tn: timeNames(st.type), what, W };
 }
 

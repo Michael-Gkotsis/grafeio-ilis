@@ -112,7 +112,7 @@ export function SheetImportDialog({ list, book, b, onClose }: SheetImportDialogP
               <Alert tone="warn">
                 <span>
                   Το αρχείο έχει {res.duties.unknown.length} κωδικούς που η εφαρμογή δεν ξέρει και δεν τους διαβάζει.
-                  Πάτα «Αντιστοίχιση…» στη γραμμή του αρχείου για να δείξεις τι σημαίνουν.
+                  Πάτα «Πού γράφει η εφαρμογή σε αυτό το Excel…» στη γραμμή του αρχείου για να δείξεις τι σημαίνουν.
                 </span>
               </Alert>
             )

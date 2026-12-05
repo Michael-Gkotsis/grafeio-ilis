@@ -24,7 +24,7 @@ export interface FillTextProps {
   after?: ReactNode;
 }
 
-/** The text. All hooks run before the early return (a hook after it broke the end of «Συμπλήρωση μήνα…», React #310). */
+/** The text. All hooks run before the early return (a hook after it broke the end of «Συμπλήρωσε τον μήνα…», React #310). */
 export function FillText({ text, day, compact, bold, after }: FillTextProps) {
   const { state } = useStore();
   const [open, setOpen] = useState(false);

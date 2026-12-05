@@ -29,7 +29,7 @@ export function SettingsSearchBox({ s }: { s: SettingsSearch }) {
       className="ui-input settings__search"
       aria-label="Αναζήτηση ρύθμισης"
       aria-controls={s.on ? RESULTS_ID : undefined}
-      placeholder="Βρες ρύθμιση… · Ctrl+F"
+      placeholder="Βρες ρύθμιση…"
       value={s.q}
       onChange={(e) => s.setQ(e.target.value)}
       onKeyDown={s.onKeyDown}

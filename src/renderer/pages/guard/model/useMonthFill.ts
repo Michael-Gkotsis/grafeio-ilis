@@ -1,4 +1,4 @@
-// The state and the run of the «Συμπλήρωση μήνα…» dialog (Υπηρεσίες › Θέσεις).
+// The state and the run of the «Συμπλήρωσε τον μήνα…» dialog (Υπηρεσίες › Θέσεις).
 // Purpose: `useMonthFill`: the choice (rest of the month / next month / own range), the progress and `start`, which fills
 //   one day at a time with a pause between the days, then sends ONE command `fillMonth` (one undo, also after «Σταμάτα»).
 // Does NOT: decide the days or fill a day (core/cadre/monthFill.ts) or draw (ui/MonthFillDialog.tsx).

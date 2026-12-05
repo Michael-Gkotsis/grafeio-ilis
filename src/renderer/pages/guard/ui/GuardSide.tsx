@@ -113,9 +113,7 @@ function epopPart(G: Guard) {
               className="na linkish"
               onClick={() => nav.openPerson(p.id)}
               data-tip={
-                p.cid
-                  ? 'Το όριο αλλάζει στα «Στοιχεία» του στελέχους'
-                  : 'Το όριο αλλάζει στη «Διόρθωση στοιχείων» της καρτέλας'
+                p.cid ? 'Το όριο αλλάζει στα «Στοιχεία» του στελέχους' : 'Το όριο αλλάζει στο «Άλλαξε» της καρτέλας'
               }
             >
               {rkShort(p)} <Badge tone="outline">{epopHint(p)}</Badge>
@@ -207,7 +205,7 @@ function excelCard(G: Guard) {
           : 'Πλήρες.'}
       </p>
       <Button variant="outline" onClick={() => setPreview(true)}>
-        Προεπισκόπηση
+        Δες το χαρτί
       </Button>
       {hpF.node}
       <PrintButton kind="froura" date={date} label="η κατάσταση υπηρεσιών" take={hpF.take} />
@@ -229,7 +227,7 @@ export function guardSide(G: Guard) {
           more(G)
         ) : (
           <button type="button" className="side__link" onClick={() => flip('ex', false)}>
-            Ποιοι είναι
+            Δες ονόματα
           </button>
         )}
       </section>

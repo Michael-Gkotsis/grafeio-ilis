@@ -16,7 +16,7 @@ const COLUMNS_NOTE = '. Οι στήλες βρίσκονται από τις ε�
 export function ImportCard() {
   const { nav, pv, setPv, err, busy, pick } = useImportCard();
   return (
-    <Card title="Εισαγωγή από το Δυναμολόγιο">
+    <Card title="Φέρε Δυναμολόγιο από Excel">
       <p style={{ marginTop: 0 }}>
         Διαβάζει το φύλλο <b>ΣΥΝΟΛΙΚΟ</b> (βαθμός, Ο/Σ, ονοματεπώνυμο, πατρώνυμο, ΑΣΜ, τηλέφωνο, θάλαμος, Σ.Ι., ρόλος),
         τα <b>ΠΟΣΤΑ</b> και το <b>ΕΚΤΟΣ ΔΥΝΑΜΗΣ</b>

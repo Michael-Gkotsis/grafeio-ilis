@@ -51,9 +51,9 @@ function header(m: PeopleModel) {
       <Button
         variant="outline"
         onClick={() => nav.go('templates', { tab: 'import' })}
-        data-tip="Από το Excel του Δυναμολογίου (Ρυθμίσεις › Εισαγωγή Δυναμολογίου)"
+        data-tip="Από το Excel του Δυναμολογίου (Ρυθμίσεις › Φέρε Δυναμολόγιο από Excel)"
       >
-        {narrow ? 'Εισαγωγή' : 'Εισαγωγή Δυναμολογίου'}
+        {narrow ? 'Φέρε από Excel…' : 'Φέρε Δυναμολόγιο από Excel…'}
       </Button>
       <Button
         variant="outline"
@@ -61,7 +61,7 @@ function header(m: PeopleModel) {
         onClick={() => exportXl()}
         data-tip="Ένα Excel με ένα φύλλο για κάθε φίλτρο: Δυναμολόγιο, Άδειες, Τιμωρημένοι, Πόστα, Εκτός δύναμης, Δικαίωμα ΔΝ"
       >
-        {xl ? 'Δημιουργία…' : 'Βγάλε το Excel'}
+        {xl ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
       </Button>
       <Button
         variant="outline"
@@ -86,7 +86,7 @@ function header(m: PeopleModel) {
         data-tip="Ιατρικά, άδεια, έξοδος, ΔΝ, ποινή… (Ctrl+N)"
         data-tip-side="left"
       >
-        {narrow ? '+ Κατάσταση' : '+ Δήλωσε κατάσταση'}
+        Δήλωσε κατάσταση
       </Button>
     </PageHeader>
   );
@@ -101,7 +101,7 @@ function toolbar(m: PeopleModel) {
         type="search"
         className="ui-input"
         aria-label="Αναζήτηση στη λίστα"
-        placeholder="Όνομα, ΑΣΜ, βαθμός, ρόλος, πόστο, ΕΣΣΟ (χωρίς τόνους) · Ctrl+F"
+        placeholder="Γράψε επώνυμο…"
         value={q}
         onChange={(e: ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
       />
@@ -150,7 +150,7 @@ function viewAction(m: PeopleModel) {
         onClick={() => delView(curView)}
         data-tip="Σβήνει τη λίστα (όχι τους ανθρώπους)"
       >
-        Διαγραφή λίστας
+        Σβήσε λίστα
       </button>
     );
   }

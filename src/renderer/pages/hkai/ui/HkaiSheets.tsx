@@ -9,7 +9,7 @@ import { Tabs } from '../../../shared/ui';
 import type { useHkai } from '../model/useHkai';
 import { HkLeavesToggle } from './HkLeavesToggle';
 
-/** The sheets column (the «Μπροστά» and «Πίσω» tabs on a phone); `s` is the result of `useHkai()`. */
+/** The sheets column (the «Μπροστινή σελίδα» and «Πίσω σελίδα» tabs on a phone); `s` is the result of `useHkai()`. */
 export function hkaiSheets(s: ReturnType<typeof useHkai>) {
   const { state, mobile, side, setSide, date, hp } = s;
   return (
@@ -20,8 +20,8 @@ export function hkaiSheets(s: ReturnType<typeof useHkai>) {
             value={side === 'sum' ? 'front' : side}
             onChange={setSide}
             items={[
-              { value: 'front', label: 'Μπροστά' },
-              { value: 'back', label: 'Πίσω' },
+              { value: 'front', label: 'Μπροστινή σελίδα' },
+              { value: 'back', label: 'Πίσω σελίδα' },
             ]}
           />
         )}

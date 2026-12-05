@@ -3,7 +3,7 @@
 // Purpose: `useGuardState`, the `useState`s of the screen after the data, in the order the screen always called them.
 // Does NOT: place anybody (model/useGuardActions.ts) or draw (ui/).
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); hook order is unchanged
-//   (force, skipped, reset effect, unlocked, add, clear, fixed, fold); then «Συμπλήρωση μήνα…» (main #427) and
+//   (force, skipped, reset effect, unlocked, add, clear, fixed, fold); then «Συμπλήρωσε τον μήνα…» (main #427) and
 //   «Αλλαγή μέσα στην περίοδο» (main #435).
 // Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts.
 import { useEffect, useState } from 'react';
@@ -51,7 +51,7 @@ export function useGuardState(b: GuardBase) {
   // Cards that fold: full blocks closed, with empty seats open. What you change by hand stays while you work.
   const [fold, setFold] = useState<Record<string, boolean>>({});
   const flip = (id: string, open: boolean) => setFold((f) => ({ ...f, [id]: !open }));
-  const [monthOpen, setMonthOpen] = useState(false); // «Συμπλήρωση μήνα…» dialog
+  const [monthOpen, setMonthOpen] = useState(false); // «Συμπλήρωσε τον μήνα…» dialog
   const [stayAsk, setStayAsk] = useState<StayAsk | null>(null); // «Ίδια άτομα»: a change inside the period (main #435)
   return {
     force,

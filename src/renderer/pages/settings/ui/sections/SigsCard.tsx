@@ -91,7 +91,7 @@ function toolbar(m: SigsModel) {
         </Button>
       ) : (
         <span className="muted" style={{ marginLeft: 'auto', fontSize: '13px' }}>
-          Θέσεις στο χαρτί: σε κάθε έντυπο, από το «Υπογραφές…»
+          Θέσεις στο χαρτί: σε κάθε έντυπο, από το «Υπογραφές στο χαρτί…»
         </span>
       )}
     </div>

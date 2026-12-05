@@ -1,5 +1,5 @@
 // The «Ιστορικό» tab of the soldier sheet.
-// Purpose: `HistTab` lists the statuses with «Ώρες…», «Λήξη νωρίτερα…», «Διόρθωση…», and the last 5 requests.
+// Purpose: `HistTab` lists the statuses with «Ώρες…», «Τελειώνει νωρίτερα», «Διόρθωση…», and the last 5 requests.
 // Does NOT: open the dialogs (it asks the sheet through the model setters).
 // Owner layer: renderer/widgets/person-sheet. Why: moved verbatim from screens/people.ts (Phase 5.3c).
 // Covering test: test/people.test.ts, test/status-fix.test.ts.
@@ -58,7 +58,7 @@ function histItem(m: PersonSheetModel, s: Status) {
               : 'Δεν θα φύγει: η άδεια φεύγει ολόκληρη'
           }
         >
-          {leaveStarted(s, today) ? 'Λήξη νωρίτερα…' : 'Ακύρωση…'}
+          {leaveStarted(s, today) ? 'Τελειώνει νωρίτερα' : 'Ακύρωση…'}
         </Button>
       )}
       {/* not a move reason: its correction would make it an «Απόσπαση» (main #463) */}
@@ -70,10 +70,10 @@ function histItem(m: PersonSheetModel, s: Status) {
             data-tip={
               TYPES[s.type].cat === 'abs'
                 ? 'Μπήκε λάθος; Άλλαξε είδος, ημερομηνίες, ώρες και κατεύθυνση'
-                : 'Μπήκε λάθος; Άλλαξε ημερομηνίες και στοιχεία ή διάγραψέ το'
+                : 'Μπήκε λάθος; Άλλαξε ημερομηνίες και στοιχεία ή σβήσε το'
             }
           >
-            Διόρθωση…
+            Άλλαξε
           </Button>
         )}
       {s.pending && <Badge tone="warn">αιτείται</Badge>}

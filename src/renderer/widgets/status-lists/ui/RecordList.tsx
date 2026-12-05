@@ -1,5 +1,5 @@
 // «Ιατρικά» and «ΗΚΑΙ › Ποινές»: one list of medical records or penalties, with tabs, search and corrections.
-// Purpose: `RecordList` (mode 'med' or 'pun'), its tabs, kind filters and the «Λήξη νωρίτερα» / «Διόρθωση…» / «Κείμενο»
+// Purpose: `RecordList` (mode 'med' or 'pun'), its tabs, kind filters and the «Τελειώνει νωρίτερα» / «Διόρθωση…» / «Κείμενο»
 //   buttons.
 // Does NOT: decide what each tab lists (model/view.ts does), write the records (the commands do) or draw the dialogs
 //   it opens (features/leave-end, features/fix-status and ui/PunTextDialog.tsx do).
@@ -39,9 +39,9 @@ function recordHead(m: RecordListModel) {
           value={tab}
           onChange={(v: string) => nav.set({ recTab: v })}
           items={[
-            { value: 'med', label: 'Τώρα (' + nMed + ')', tip: 'Όσα ισχύουν τώρα' },
+            { value: 'med', label: 'Ισχύουν τώρα (' + nMed + ')', tip: 'Όσα ισχύουν τώρα' },
             { value: 'changes', label: 'Μεταβολές ημέρας', tip: 'Όσα ξεκινούν ή λήγουν τη μέρα που διαλέγεις' },
-            { value: 'expired', label: 'Έληξαν', tip: 'Όσα έληξαν τις τελευταίες 14 μέρες' },
+            { value: 'expired', label: 'Έχουν λήξει', tip: 'Όσα έληξαν τις τελευταίες 14 μέρες' },
             ...(hasNotes
               ? [
                   {
@@ -78,8 +78,8 @@ function recordHead(m: RecordListModel) {
           value={tab}
           onChange={(v: string) => nav.set({ punTab: v })}
           items={[
-            { value: 'pun', label: 'Τώρα (' + nPun + ')', tip: 'Όσες ισχύουν τώρα' },
-            { value: 'expired', label: 'Έληξαν', tip: 'Όσες έληξαν τις τελευταίες 14 μέρες' },
+            { value: 'pun', label: 'Ισχύουν τώρα (' + nPun + ')', tip: 'Όσες ισχύουν τώρα' },
+            { value: 'expired', label: 'Έχουν λήξει', tip: 'Όσες έληξαν τις τελευταίες 14 μέρες' },
             { value: 'allpun', label: 'Όλες', tip: 'Όλες οι ποινές, με αναζήτηση' },
           ]}
         />
@@ -97,11 +97,7 @@ function recordSearch(m: RecordListModel) {
         type="search"
         className="ui-input"
         aria-label="Αναζήτηση"
-        placeholder={
-          mode === 'med'
-            ? 'Όνομα, κωδικός (π.χ. ΕΥ) ή σημείωση · Ctrl+F'
-            : 'Όνομα, είδος ποινής, ποιος τιμώρησε ή λόγος · Ctrl+F'
-        }
+        placeholder={mode === 'med' ? 'Γράψε επώνυμο…' : 'Γράψε επώνυμο…'}
         value={pq}
         onChange={(e: ChangeEvent<HTMLInputElement>) => setPq(e.target.value)}
       />
@@ -143,7 +139,7 @@ function medFilters(m: RecordListModel) {
   );
 }
 
-/** The last button of a line: «Αυτόματα» / «Έληξε» / «Ισχύει» or «Λήξη νωρίτερα…». */
+/** The last button of a line: «Αυτόματα» / «Έληξε» / «Ισχύει» or «Τελειώνει νωρίτερα». */
 function recordEnd(m: RecordListModel, s: Status) {
   const { tab, today, setEnd, setStop } = m;
   if (tab === 'expired') return <Badge tone="ok">Αυτόματα</Badge>;
@@ -157,7 +153,7 @@ function recordEnd(m: RecordListModel, s: Status) {
       data-tip={'Μόνο αν σταμάτησε πριν από τις ' + dm(s.to) + ' (π.χ. τον έκοψε ο γιατρός). Αλλιώς λήγει μόνο του.'}
       data-tip-side="left"
     >
-      Λήξη νωρίτερα…
+      Τελειώνει νωρίτερα
     </Button>
   );
 }
@@ -189,10 +185,10 @@ function recordItem(m: RecordListModel, s: Status) {
         size="sm"
         variant="ghost"
         onClick={() => setFix(s)}
-        data-tip="Μπήκε λάθος; Άλλαξε ημερομηνίες και στοιχεία ή διάγραψέ το"
+        data-tip="Μπήκε λάθος; Άλλαξε ημερομηνίες και στοιχεία ή σβήσε το"
         data-tip-side="left"
       >
-        Διόρθωση…
+        Άλλαξε
       </Button>
       {s.type === 'PUN' && (
         <Button
@@ -210,7 +206,7 @@ function recordItem(m: RecordListModel, s: Status) {
   );
 }
 
-/** «Λήξη νωρίτερα;» for a record without times: ends it from today, after a question. */
+/** «Τελειώνει νωρίτερα;» for a record without times: ends it from today, after a question. */
 function stopDialog(m: RecordListModel, stop: Status) {
   const { pm, today, run, act, setStop } = m;
   const t = TYPES[stop.type];
@@ -219,7 +215,7 @@ function stopDialog(m: RecordListModel, stop: Status) {
   return (
     <Dialog
       role="alertdialog"
-      title="Λήξη νωρίτερα;"
+      title="Τελειώνει νωρίτερα;"
       description={what + ' · ' + dm(stop.from) + '–' + (stop.open ? 'χωρίς λήξη' : dm(stop.to))}
       onClose={() => setStop(null)}
       footer={

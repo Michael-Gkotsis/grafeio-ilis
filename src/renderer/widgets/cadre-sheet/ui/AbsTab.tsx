@@ -38,7 +38,7 @@ function absLine(m: CadreSheetModel, lists: CadreSheetView['lists'], a: CadreAbs
         </Button>
       )}
       <Button size="sm" variant="ghost" onClick={() => deleteAbs(m, a)}>
-        Διαγραφή
+        Σβήσε
       </Button>
     </li>
   );
@@ -92,7 +92,7 @@ export function absTab(m: CadreSheetModel, c: Cadre, view: CadreSheetView) {
                   </small>
                 </div>
                 <Button size="sm" variant="ghost" onClick={() => deleteNoDuty(m, x.id)}>
-                  Διαγραφή
+                  Σβήσε
                 </Button>
               </li>
             ))}

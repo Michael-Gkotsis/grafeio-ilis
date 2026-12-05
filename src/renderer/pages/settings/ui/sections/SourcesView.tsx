@@ -101,7 +101,7 @@ export function SourcesView() {
         title="Αρχεία Excel ανά είδος"
         actions={
           <Button disabled={!!busy} onClick={() => pick(null)}>
-            {busy === 'new' ? 'Ανάγνωση…' : 'Εισαγωγή νέου Excel…'}
+            {busy === 'new' ? 'Ανάγνωση…' : 'Φέρε νέο Excel…'}
           </Button>
         }
       >

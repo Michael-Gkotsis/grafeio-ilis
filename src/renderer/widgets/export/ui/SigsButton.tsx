@@ -1,4 +1,4 @@
-// The «Υπογραφές…» button of an exportable form.
+// The «Υπογραφές στο χαρτί…» button of an exportable form.
 // Purpose: `SigsButton` is a `SigsMenu` wired to the export context: it exports with other signatures this time (or for good).
 // Does NOT: edit signatures itself (SigsMenu opens the dialog).
 // Owner layer: renderer/widgets/export. Why: moved verbatim from renderer/common.ts (Phase 5.3b).
@@ -8,7 +8,7 @@ import { useExport, useExportBusy } from '../../../shared/model';
 import type { ExportButtonProps } from './PrintButton';
 import { SigsMenu } from './SigsMenu';
 
-/** «Υπογραφές…»: βγαίνει με άλλες υπογραφές αυτή τη φορά (ή και τις επόμενες, στις Ρυθμίσεις). */
+/** «Υπογραφές στο χαρτί…»: βγαίνει με άλλες υπογραφές αυτή τη φορά (ή και τις επόμενες, στις Ρυθμίσεις). */
 export function SigsButton({ kind, date, label, variant = 'ghost', size, disabled, headId, take }: ExportButtonProps) {
   const ex = useExport();
   const busy = useExportBusy();

@@ -37,7 +37,7 @@ export function EditPersonDialog({ p, onClose }: EditPersonDialogProps) {
   };
   return (
     <Dialog
-      title="Διόρθωση στοιχείων"
+      title="Άλλαξε στοιχεία"
       description={rosterNote(state, false)}
       onClose={onClose}
       dirty={dirty && 'Οι διορθώσεις δεν αποθηκεύτηκαν. Αν κλείσεις, χάνονται.'}

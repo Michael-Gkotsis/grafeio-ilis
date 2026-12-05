@@ -51,7 +51,7 @@ function header(m: ImerModel) {
     >
       {hp.node}
       <Button disabled={xl} onClick={() => go(false)} data-tip="Ένα Excel με φύλλο ανά ουλαμό, όπως το έχεις στο χαρτί">
-        {xl ? 'Δημιουργία…' : 'Βγάλε το Excel'}
+        {xl ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
       </Button>
       <Button
         variant="outline"

@@ -27,30 +27,36 @@ function prefRow<K extends 'theme' | 'density' | 'nav' | 'xlZoom'>(
   );
 }
 
-/** «Εμφάνιση (αυτό το PC)». */
+/** «Εμφάνιση (αυτός ο υπολογιστής)». */
 export function AppearanceCard() {
   const m = usePrefs();
   const { prefs, set } = m;
   return (
-    <Card title="Εμφάνιση (αυτό το PC)">
+    <Card title="Εμφάνιση (αυτός ο υπολογιστής)">
       {prefRow(m, 'theme', 'Θέμα', 'Στα Windows 7 το «Όπως τα Windows» είναι φωτεινό.', [
         { value: 'light', label: 'Φωτεινό' },
         { value: 'dark', label: 'Σκοτεινό' },
         { value: 'auto', label: 'Όπως τα Windows' },
       ])}
-      {prefRow(m, 'density', 'Πυκνότητα', 'Η συμπαγής χωρά περισσότερες γραμμές σε οθόνη 1024×768.', [
-        { value: 'normal', label: 'Κανονική' },
-        { value: 'compact', label: 'Συμπαγής' },
+      {prefRow(m, 'density', 'Μέγεθος οθόνης', 'Το πυκνό χωρά περισσότερες γραμμές σε οθόνη 1024×768.', [
+        { value: 'normal', label: 'Άνετο' },
+        { value: 'compact', label: 'Πυκνό' },
       ])}
-      {prefRow(m, 'nav', 'Μενού', 'Αυτόματο: στενό μενού σε οθόνες κάτω από 1024px. Αλλάζει και με Ctrl+B.', [
-        { value: 'full', label: 'Πλήρες' },
-        { value: 'rail', label: 'Στενό' },
+      {prefRow(m, 'nav', 'Μενού αριστερά', 'Αυτόματο: μόνο εικόνες σε οθόνες κάτω από 1024px. Αλλάζει και με Ctrl+B.', [
+        { value: 'full', label: 'Με λέξεις' },
+        { value: 'rail', label: 'Μόνο εικόνες' },
         { value: 'auto', label: 'Αυτόματο' },
       ])}
-      {prefRow(m, 'xlZoom', 'Προεπισκόπηση Excel', 'Το «Χωρά» μικραίνει το έντυπο για να φαίνεται όλο το πλάτος.', [
-        { value: 'fit', label: 'Χωρά' },
-        { value: '100', label: '100%' },
-      ])}
+      {prefRow(
+        m,
+        'xlZoom',
+        'Το χαρτί στην οθόνη',
+        'Το «Να χωρά όλο» μικραίνει το έντυπο για να φαίνεται όλο το πλάτος.',
+        [
+          { value: 'fit', label: 'Να χωρά όλο' },
+          { value: '100', label: 'Πραγματικό μέγεθος' },
+        ],
+      )}
       <div className="pref">
         <div>
           <b>Βαθμός και όπλο πριν το όνομα</b>

@@ -1,4 +1,4 @@
-// The «Βγάλε το Excel» button of a form, with «Εκτύπωση» and «Υπογραφές…» beside it.
+// The «Αποθήκευση σε Excel» button of a form, with «Εκτύπωση» and «Υπογραφές στο χαρτί…» beside it.
 // Purpose: `ExportButton` is the three buttons every exportable form has; the first calls the export context.
 // Does NOT: make the file (the export context does).
 // Owner layer: renderer/widgets/export. Why: moved verbatim from renderer/common.ts (Phase 5.3b).
@@ -37,7 +37,7 @@ export function ExportButton({
         disabled={!!busy || disabled}
         onClick={() => ex(kind, date, label, false, undefined, hp.take())}
       >
-        {busy === kind ? 'Δημιουργία…' : 'Βγάλε το Excel'}
+        {busy === kind ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
       </Button>
       <PrintButton kind={kind} date={date} label={label} size={size} disabled={disabled} take={hp.take} />
       <SigsButton

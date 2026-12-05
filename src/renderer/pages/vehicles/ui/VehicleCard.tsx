@@ -1,6 +1,6 @@
 // The side card (420 px) of the selected vehicle: data, fuel and readings, history, and the actions.
 // Purpose: `VehicleCard` shows one vehicle in three tabs (Στοιχεία / Καύσιμα-Χιλιόμετρα / Ιστορικό), four buttons and the
-//   menu «Ενέργειες ▾»; it opens the dialogs of features/asset-edit; «Επανήλθε» and «Σβήσε» run their own command. ↑/↓ moves
+//   menu «Περισσότερα ▾»; it opens the dialogs of features/asset-edit; «Επανήλθε» and «Σβήσε» run their own command. ↑/↓ moves
 //   to the next vehicle.
 // Does NOT: know which dialog is open (the screen does) or change the vehicle in any other way.
 // Owner layer: renderer/pages/vehicles. Why: ported from main (screens/vehicles.ts VehicleCard, #348, redesign #383, Michael
@@ -247,7 +247,7 @@ function EventTab({
   );
 }
 
-/** The buttons: the four main ones and the menu «Ενέργειες ▾». */
+/** The buttons: the four main ones and the menu «Περισσότερα ▾». */
 function Actions({ row, today, onDlg, onGone }: Pick<VehicleCardProps, 'row' | 'today' | 'onDlg' | 'onGone'>) {
   const doIt = useAssetDo();
   const a = row.a;
@@ -289,9 +289,9 @@ function Actions({ row, today, onDlg, onGone }: Pick<VehicleCardProps, 'row' | '
         Έγινε συντήρηση…
       </Button>
       <Button size="sm" variant="outline" onClick={() => onDlg('edit')}>
-        Αλλαγή…
+        Άλλαξε
       </Button>
-      <MenuBtn size="sm" label="Ενέργειες" items={more} />
+      <MenuBtn size="sm" label="Περισσότερα" items={more} />
     </div>
   );
 }

@@ -3,7 +3,7 @@
 // Does NOT: draw anything (ui/RulesDialog.tsx and its tabs) or hold the pure rules (model/rulesView.ts).
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); hook order is unchanged:
 //   store, toast, tab, rules, cycle start, week, first snapshot, order editor, own services, counts.
-//   @decision Michael 1/11: three tabs in one window (Κανόνες · Σειρά δικαιοσύνης · Ώρες), one draft, one «Αποθήκευση».
+//   @decision Michael 1/11: three tabs in one window (Κανόνες · Πώς διαλέγει η εφαρμογή · Ώρες), one draft, one «Αποθήκευση».
 // Covering test: test/ux-names.test.ts, test/guard-page-view.test.ts.
 import { useMemo, useState } from 'react';
 import { dutyStartOf, DEFAULT_NUM_ROTS } from '../../../../shared/domain';

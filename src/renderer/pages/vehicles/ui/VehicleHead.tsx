@@ -1,4 +1,4 @@
-// The head of the «Οχήματα» screen: title, «?», summary line, «+ Νέο όχημα», «Ενέργειες ▾» and «Εκτύπωση ▾», and the strip.
+// The head of the «Οχήματα» screen: title, «?», summary line, «+ Νέο όχημα», «Περισσότερα ▾» and «Εκτύπωση ▾», and the strip.
 // Purpose: `VehicleTop` draws the one-line head (same look as «Οπλισμός») and `VehicleKpis` the five counts that also work
 //   as filters.
 // Does NOT: hold state (model/useVehicles.tsx), build the Excel (main) or run a command.
@@ -52,7 +52,7 @@ export function VehicleTop({ m }: { m: VehiclesModel }) {
     },
     { sep: true },
     {
-      label: 'Βγάλε το Excel «ΚΑΤΑΣΤΑΣΗ ΟΧΗΜΑΤΩΝ»',
+      label: 'Αποθήκευση σε Excel «ΚΑΤΑΣΤΑΣΗ ΟΧΗΜΑΤΩΝ»',
       fn: () => exportXl(false),
       disabled: xl,
       tip: 'Νέο αρχείο: ένα φύλλο ανά κατηγορία, ΚΑΥΣΙΜΑ και ΣΥΝΤΗΡΗΣΕΙΣ',
@@ -73,7 +73,7 @@ export function VehicleTop({ m }: { m: VehiclesModel }) {
       <span className="op__sum">{summary(m)}</span>
       <span className="op__topacts">
         <Button onClick={() => m.setDlg({ t: 'edit' })}>+ Νέο όχημα</Button>
-        <MenuBtn label="Ενέργειες" items={moreItems} />
+        <MenuBtn label="Περισσότερα" items={moreItems} />
         <span className="op__split">
           <Button
             variant="outline"

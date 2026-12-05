@@ -126,7 +126,7 @@ function adaptNote(a: NonNullable<FormInfo['adapt']>, map: () => void) {
         {word} Σίγουρες: {a.sure}, προτάσεις: {a.suggest}, δεν τις ξέρω: {a.unknown}.
       </span>
       <Button size="sm" variant="outline" onClick={map}>
-        Αντιστοίχιση…
+        Πού γράφει η εφαρμογή σε αυτό το Excel…
       </Button>
     </Alert>
   );

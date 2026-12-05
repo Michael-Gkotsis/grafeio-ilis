@@ -15,7 +15,7 @@ import { declareWarning } from './warning';
 
 /** The pieces every step puts into its dialog. */
 export interface StepChrome {
-  /** The dialog title: «Δήλωση κατάστασης» or «Διόρθωση: …». */
+  /** The dialog title: «Δήλωση κατάστασης» or «Άλλαξε: …». */
   ttl: string;
   /** The small line under the title; the current step is bold. */
   desc: ReactNode;
@@ -38,7 +38,7 @@ export interface StepChrome {
 export function stepChrome(d: Declare): StepChrome {
   const { state, today, pm, fix, order, step, cmd, medPicks, cur, t, setErr, setStep, err } = d;
   const ttl = fix
-    ? 'Διόρθωση: ' + (fix.type === 'PUN' ? 'ποινή' : statusLbl(fix, state.settings.lists))
+    ? 'Άλλαξε: ' + (fix.type === 'PUN' ? 'ποινή' : statusLbl(fix, state.settings.lists))
     : 'Δήλωση κατάστασης';
   const desc = (
     <>

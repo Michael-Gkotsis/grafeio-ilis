@@ -54,7 +54,7 @@ function useRunReport() {
   const busy = useRef(false);
   const go = useCallback(async (s: AppState, r: Report, ids: (number | string)[], d: string, print: boolean, force = false, again = false, headId?: string): Promise<boolean> => {
     const tpl = tplsOf(s).find(t => t.id === r.tpl);
-    if (!tpl) { toast({ tone: 'bad', title: `Δεν βγήκε «${r.name}».`, text: 'Το πρότυπό του δεν υπάρχει πια. Άνοιξέ το με «Αλλαγή» και διάλεξε άλλο.' }); return false; }
+    if (!tpl) { toast({ tone: 'bad', title: `Δεν βγήκε «${r.name}».`, text: 'Το πρότυπό του δεν υπάρχει πια. Άνοιξέ το με «Άλλαξε» και διάλεξε άλλο.' }); return false; }
     if (!ids.length && !hasVals(r)) { toast({ tone: 'bad', title: `Δεν βγήκε «${r.name}».`, text: `Κανείς δεν περνά τα φίλτρα του για ${dayWord(d)} ${dm(d)}.` }); return false; }
     if (busy.current) return false; busy.current = true;
     let res: Awaited<ReturnType<typeof window.api.repRun>>;
@@ -267,7 +267,7 @@ export function ReportsScreen() {
   const copy = async (r: Report) => { const c = { ...r, id: uid(), name: r.name + ' (αντίγραφο)' }; if (await save({ reports: [...reports, c] }, 'Αντίγραφο εντύπου «' + r.name + '»')) openForm(editForm(c.id)); };
   const delTpl = async (t: RepTpl) => { if (await save({ reportTpls: tpls.filter(x => x.id !== t.id) }, 'Διαγραφή προτύπου «' + t.name + '»')) toast({ text: 'Σβήστηκε το πρότυπο «' + t.name + '».', actions: [undoMark()] }); };
   const usedBy = (t: RepTpl) => reports.filter(r => r.tpl === t.id);
-  // «Υπογραφές…»: άλλες για αυτή τη φορά, ή (keep) για αυτό το έντυπο από εδώ και πέρα
+  // «Υπογραφές στο χαρτί…»: άλλες για αυτή τη φορά, ή (keep) για αυτό το έντυπο από εδώ και πέρα
   const sigsGo = async (r0: Report, sigs: Sig[], keep: boolean, print: boolean, hid?: string) => {
     let s = state; let r = reports.find(x => x.id === r0.id) || r0;   // με ό,τι άλλαξε στο μεταξύ (π.χ. θέσεις στο χαρτί)
     if (keep) {
@@ -286,7 +286,7 @@ export function ReportsScreen() {
   if (form) return html`<${ReportPage} key=${form.key} r=${form.r} start=${form.arg.start} preset=${form.arg.preset} tpl=${form.arg.tpl} onClose=${() => openForm(noForm())} onRun=${fromWizard}/>`;
   return html`<div>
     <${PageHeader} title="Έντυπα" sub="Δικά σου έντυπα Excel που γεμίζουν με στοιχεία της εφαρμογής. Το στήνεις μία φορά και μετά βγαίνει με ένα κλικ.">
-      <div className="page-head__acts"><${Button} variant="outline" onClick=${() => openForm(newForm({ start: 'upload' }))} data-tip="Ένα Excel που ήδη έχεις (.xlsx) γίνεται πρότυπο: κρατά τη μορφή του">Ανέβασε Excel…<//>
+      <div className="page-head__acts"><${Button} variant="outline" onClick=${() => openForm(newForm({ start: 'upload' }))} data-tip="Ένα Excel που ήδη έχεις (.xlsx) γίνεται πρότυπο: κρατά τη μορφή του">Φέρε ένα Excel που έχω…<//>
       <${Button} onClick=${() => openForm(newForm())}>+ Νέο έντυπο<//></div><//>
     <div className="dayrow" role="group" aria-label="Έντυπα της μέρας"><span className="dayrow__lbl">Της μέρας (βγαίνουν από την οθόνη τους):</span>
       <${Button} size="sm" variant="outline" onClick=${() => nav.go('guard', { guardDate: tomorrow })}>ΦΡΟΥΡΑ αύριο<//>
@@ -295,7 +295,7 @@ export function ReportsScreen() {
       <${Button} size="sm" variant="outline" onClick=${() => nav.go('outs', { outDate: today })}>Εξοδούχοι<//>
       <${Button} size="sm" variant="outline" onClick=${() => setDayForms(true)} data-tip="Αυριανή ΦΡΟΥΡΑ, σημερινή ${HK()} και Εξοδούχοι: ένας έλεγχος για όλα">${Icon.print}Έντυπα ημέρας<//></div>
     ${dayForms && html`<${DayFormsDialog} onClose=${() => setDayForms(false)}/>`}
-    <${Tabs} value=${tab} onChange=${(v: string) => nav.set({ repTab: v === 'ready' ? undefined : v })} items=${[{ value: 'ready', label: 'Τα έντυπά μου (' + reports.length + ')' }, { value: 'tpls', label: 'Πρότυπα (' + tpls.length + ')' }]}/>
+    <${Tabs} value=${tab} onChange=${(v: string) => nav.set({ repTab: v === 'ready' ? undefined : v })} items=${[{ value: 'ready', label: 'Τα έντυπά μου (' + reports.length + ')' }, { value: 'tpls', label: 'Τα Excel που έφερα (' + tpls.length + ')' }]}/>
     ${tab === 'ready' && (reports.length ? html`<div className="ui-card"><table className="rep-table"><thead><tr><th>Έντυπο</th><th>Ποιοι μπαίνουν</th><th>Τελευταία φορά</th><th></th></tr></thead><tbody>
       ${reports.map(r => html`<tr key=${r.id}>
         <td><b>${r.name}</b><small>${tpls.find(t => t.id === r.tpl)?.name || 'χωρίς πρότυπο'} · ${outText(r)}${r.day === 'tomorrow' ? ' · για αύριο' : r.day === 'ask' ? ' · ρωτά μέρα' : ''}</small><${HeadPick} form="reports" own=${r.hdId} value=${hids[r.id]} onChange=${(v: string | undefined) => setHids(h => ({ ...h, [r.id]: v }))} id=${'hp-' + r.id}/></td>
@@ -304,7 +304,7 @@ export function ReportsScreen() {
           <${Button} size="sm" variant="ghost" onClick=${() => go(r, true)} data-tip="Βγαίνει και ανοίγει η προεπισκόπηση εκτύπωσης">${Icon.print}Τύπωσε<//>
           <${Button} size="sm" variant="ghost" onClick=${() => setSigFor(r)} data-tip=${'Υπογραφές' + (r.sigs ? ' (δικές του)' : '') + ': ' + sigsText(r.sigs ?? sigsSaved(state.settings, 'reports')) + '. Αλλάζεις, προσθέτεις ή αλλάζεις σειρά πριν βγει, ή σέρνεις κεφαλίδα, τίτλο και υπογραφές αλλού («Θέσεις στο χαρτί…»).'}>Υπογραφές…<//>
           <${Button} size="sm" variant="ghost" onClick=${() => setHist(r)} data-tip="Πότε βγήκε και ποιοι μπήκαν· ξαναβγαίνει ίδιο αν χαθεί το χαρτί">Ιστορικό<//>
-          <${Button} size="sm" variant="ghost" onClick=${() => openForm(editForm(r.id))}>Αλλαγή<//>
+          <${Button} size="sm" variant="ghost" onClick=${() => openForm(editForm(r.id))}>Άλλαξε<//>
           <${Button} size="sm" variant="ghost" onClick=${() => copy(r)} data-tip="Ίδιο έντυπο με άλλο όνομα, για να αλλάξεις κάτι">Αντίγραφο<//>
           <${Button} size="sm" variant="ghost" aria-label=${'Διαγραφή ' + r.name} data-tip="Διαγραφή (με αναίρεση)" onClick=${() => del(r)}>${Icon.x}<//></td>
       </tr>`)}</tbody></table></div>
@@ -343,7 +343,7 @@ export function RunDialog({ r, print, hid: hid0, init, onClose, onDone }: P) {
     const reps = repsOf(state); const cur = reps.find(x => x.id === r.id); if (!cur) return;
     const who = state.people.find(x => x.id === id);
     if (await run({ t: 'setSettings', settings: { reports: reps.map(x => (x.id === r.id ? { ...x, pick: { ...x.pick, never: nv, always: (x.pick.always || []).filter(y => y !== id) } } : x)) }, text: 'Ποτέ στο έντυπο «' + r.name + '»' }, false))
-      toast({ text: (who ? who.last + ' ' + who.first : 'Αυτός') + ': δεν θα μπαίνει ποτέ στο «' + r.name + '». Το αλλάζεις από «Αλλαγή» › Ποιοι μπαίνουν.' });
+      toast({ text: (who ? who.last + ' ' + who.first : 'Αυτός') + ': δεν θα μπαίνει ποτέ στο «' + r.name + '». Το αλλάζεις από «Άλλαξε» › Ποιοι μπαίνουν.' });
   };
   const p = usePick(rr, d, init?.ids);
   const out = async (pr: boolean) => { if (await runReport(state, rr, p.rows.map(x => x.id), d, pr, false, false, hid)) onDone(); };
@@ -664,7 +664,7 @@ function StepTpl({ mode, tpl, build, tpls, upload, onBuild, onTpl }: P) {
   return html`<div className="stack">
     ${cur && html`<${Alert} tone="info">Πρότυπο: <b>${cur}</b>. Πάτα «Επόμενο» ή διάλεξε άλλο.<//>`}
     <div><h3 className="rep-h">Δικό σου Excel</h3><p className="note">Ένα έντυπο που ήδη έχεις (.xlsx). Κρατά τη μορφή του (γραμματοσειρές, πλαίσια, λογότυπο, υπογραφές) και η εφαρμογή συμπληρώνει μόνο τα στοιχεία.</p>
-      <${Button} variant="outline" onClick=${upload}>Ανέβασε Excel…<//></div>
+      <${Button} variant="outline" onClick=${upload}>Φέρε ένα Excel που έχω…<//></div>
     <div><h3 className="rep-h">Φτιάξ' το εδώ</h3><p className="note">Η εφαρμογή φτιάχνει το Excel: κεφαλίδα και υπογραφές από τις Ρυθμίσεις, πλαίσια, Α/Α, επικεφαλίδες σε κάθε σελίδα.</p>
       <div className="rep-presets">${PRESETS.map(p => html`<button key=${p.id} type="button" className="rep-preset" onClick=${() => onBuild(p.opts, p.name, false, false, p)}><b>${p.name}</b><small>${p.help}</small></button>`)}
         <button type="button" className="rep-preset" onClick=${() => onBuild(blankBuild(), '')}><b>Απλή λίστα</b><small>Α/Α, βαθμός, ονοματεπώνυμο. Προσθέτεις στήλες στο βήμα 3.</small></button>
@@ -1206,7 +1206,7 @@ function StepPick({ r, upd, p, sub, bsrc }: P) {
             <div className="rep-g__head"><b>Ομάδα ${gi + 1}</b>
               ${gi === og ? html`<small className="muted">όλα μαζί (ΚΑΙ) · ${gCount[gi]} άτομα</small>` : html`<span className="rep-g__sum">${gWords(g) || html`<i className="muted">Κενή ομάδα: μπαίνουν όλοι</i>`}</span><small className="muted">· ${gCount[gi]} άτομα</small>`}
               <span className="rep-g__acts">
-                ${gi !== og && html`<button type="button" className="rep-g__b" onClick=${() => setOpenG(gi)}>Αλλαγή</button>`}
+                ${gi !== og && html`<button type="button" className="rep-g__b" onClick=${() => setOpenG(gi)}>Άλλαξε</button>`}
                 <button type="button" className="rep-g__b" onClick=${() => copyG(gi)}>Αντιγραφή</button>
                 <button type="button" className="rep-g__b" aria-label=${'Διαγραφή ομάδας ' + (gi + 1)} data-tip="Διαγραφή ομάδας" onClick=${() => delG(gi)}>${Icon.x}</button></span></div>
             ${gi === og && condGrid(gi)}

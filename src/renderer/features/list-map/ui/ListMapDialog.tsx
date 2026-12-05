@@ -27,7 +27,10 @@ export function ListMapDialog({ form, file, sheet, onClose, onSaved }: ListMapDi
   return (
     <Dialog
       size="xl"
-      title={form === 'outs' ? 'Εξοδούχοι και αδειούχοι της μονάδας σου' : 'Κατάσταση υπηρεσιών της μονάδας σου'}
+      title={
+        'Πού γράφει η εφαρμογή σε αυτό το Excel: ' +
+        (form === 'outs' ? 'Εξοδούχοι και αδειούχοι' : 'Κατάσταση υπηρεσιών')
+      }
       description={model ? (model.file.split(/[\\/]/).pop() || '') + ' · φύλλο «' + model.sheet + '»' : ''}
       onClose={onClose}
       dirty={m.dirty}

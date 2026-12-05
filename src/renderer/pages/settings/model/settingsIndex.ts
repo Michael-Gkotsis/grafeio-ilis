@@ -42,7 +42,7 @@ export const isTabWhere = (where: SettingEntry['where']): where is TabWhere => '
  */
 export const ROUTES = {
   rules: { view: 'guard', params: { gopen: 'rules' }, screen: 'Υπηρεσίες', part: 'Κανόνες' },
-  order: { view: 'guard', params: { gopen: 'order' }, screen: 'Υπηρεσίες', part: 'Κανόνες › Σειρά δικαιοσύνης' },
+  order: { view: 'guard', params: { gopen: 'order' }, screen: 'Υπηρεσίες', part: 'Κανόνες › Πώς διαλέγει η εφαρμογή' },
   hours: { view: 'guard', params: { gopen: 'hours' }, screen: 'Υπηρεσίες', part: 'Κανόνες › Ώρες' },
   fixed: { view: 'guard', screen: 'Υπηρεσίες', part: 'Μόνιμοι Λ/Υ' },
   hkai: { view: 'hkai', screen: 'ΗΚΑΙ', part: 'Ενότητες' },
@@ -102,7 +102,7 @@ const SETTING_ROWS: SettingEntry[] = [
   },
   {
     label: 'Εναλλαγή υπηρεσιών και νέοι από μέσο όρο',
-    words: 'Κανόνες Σειρά δικαιοσύνης',
+    words: 'Κανόνες Σειρά δικαιοσύνης Πώς διαλέγει η εφαρμογή',
     where: ROUTES.order,
     home: 'duty',
   },
@@ -152,7 +152,12 @@ const SETTING_ROWS: SettingEntry[] = [
     where: ROUTES.codes,
     home: 'lists',
   },
-  { label: 'Εισαγωγή Δυναμολογίου', words: 'ΕΣΣΟ Excel', where: at('import'), home: 'files' },
+  {
+    label: 'Φέρε Δυναμολόγιο από Excel',
+    words: 'Εισαγωγή Δυναμολογίου ΕΣΣΟ Excel',
+    where: at('import'),
+    home: 'files',
+  },
   {
     label: 'Αρχεία Excel ανά είδος: φύλλο, στήλες, εγγραφή',
     words: 'πηγές διαβάζει γράφει',
@@ -162,7 +167,7 @@ const SETTING_ROWS: SettingEntry[] = [
   { label: 'Φάκελοι αρχείων και φάκελος ανά είδος', words: 'Αρχεία Excel Φάκελοι', where: at('files'), home: 'files' },
   {
     label: 'Πρότυπο και φάκελος ανά έντυπο',
-    words: 'Πρότυπα εφαρμογής template',
+    words: 'Πρότυπα εφαρμογής template Templates Το Excel της μονάδας',
     where: at('templates'),
     home: 'files',
   },
@@ -180,7 +185,7 @@ const SETTING_ROWS: SettingEntry[] = [
   },
   {
     label: 'Υπογραφές ανά έντυπο',
-    words: 'Μονάδα και έντυπα Υπογραφές… θεωρήθηκε διοικητής',
+    words: 'Μονάδα και έντυπα Υπογραφές… Υπογραφές στο χαρτί… θεωρήθηκε διοικητής',
     where: at('sigs'),
     home: 'paper',
   },
@@ -194,8 +199,9 @@ const SETTING_ROWS: SettingEntry[] = [
   { label: 'Έντυπα: πρότυπα και έτοιμα', words: 'δικά σου Excel', where: ROUTES.reports, home: 'files' },
   { label: 'Αποθηκευμένες λίστες του Δυναμολογίου', words: 'φίλτρα προβολές', where: ROUTES.views, home: 'lists' },
   {
-    label: 'Εμφάνιση: θέμα, πυκνότητα, μενού, ζουμ Excel, βαθμός μπροστά',
-    words: 'σκοτεινό φωτεινό μέγεθος',
+    label: 'Εμφάνιση: θέμα, μέγεθος οθόνης, μενού αριστερά, το χαρτί στην οθόνη, βαθμός μπροστά',
+    words:
+      'σκοτεινό φωτεινό μέγεθος πυκνότητα Κανονική Συμπαγής μενού Πλήρες Στενό Προεπισκόπηση Excel Χωρά ζουμ Αυτό το PC',
     where: at('look'),
     home: 'pc',
   },
@@ -217,7 +223,12 @@ export function pathOf(where: SettingEntry['where']): string {
   const base = `${groupOf(where.tab).label} › ${sectionLabel(where.tab)}`;
   if (where.tab !== 'duty') return base;
   const sub = dutySubOf(where.dsub);
-  const names: Record<string, string> = { blocks: 'Υπηρεσίες', si: 'Σ.Ι.', stat: 'Καταστάσεις', hol: 'Αργίες' };
+  const names: Record<string, string> = {
+    blocks: 'Υπηρεσίες',
+    si: 'Ποιος μπαίνει πού: Σ.Ι.',
+    stat: 'Ποιος μπαίνει πού: ιατρικά και ποινές',
+    hol: 'Αργίες',
+  };
   return `${base} › ${names[sub]}`;
 }
 

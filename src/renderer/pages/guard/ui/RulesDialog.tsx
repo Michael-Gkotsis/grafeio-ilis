@@ -1,5 +1,5 @@
 // The dialog «Κανόνες υπηρεσιών»: who is placed on duty and in which order; three tabs, one draft, one «Αποθήκευση».
-// Purpose: `RulesDialog`, tabs Κανόνες · Σειρά δικαιοσύνης · Ώρες. The tab ids `rules`, `order`, `hours` are kept.
+// Purpose: `RulesDialog`, tabs Κανόνες · Πώς διαλέγει η εφαρμογή · Ώρες. The tab ids `rules`, `order`, `hours` are kept.
 // Does NOT: hold state (model/useRulesDialog.ts), draw a tab (the other files of ui/, plain functions) or place
 //   anybody.
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); `onTab` and `onFixed` let the
@@ -49,7 +49,7 @@ export function RulesDialog({ onClose, onTab, onFixed }: RulesDialogProps) {
         label="Καρτέλες των κανόνων"
         items={[
           { value: 'rules', label: 'Κανόνες' },
-          { value: 'order', label: 'Σειρά δικαιοσύνης' },
+          { value: 'order', label: 'Πώς διαλέγει η εφαρμογή' },
           { value: 'hours', label: 'Ώρες' + (badT ? ' ⚠' : '') },
         ]}
       />

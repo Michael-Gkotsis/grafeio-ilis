@@ -36,9 +36,9 @@ export function StrengthScreen() {
             size="sm"
             variant="outline"
             onClick={() => nav.declare({ cat: 'kol', from: date, to: date })}
-            data-tip="Υπηρεσία εκτός δικών μας, π.χ. ΣΤΕΠ"
+            data-tip="Κωλυόμενος: υπηρεσία εκτός δικών μας, π.χ. ΣΤΕΠ"
           >
-            + Κωλυόμενος
+            Δήλωσε κατάσταση
           </Button>
           <Button size="sm" variant="link" onClick={() => nav.go('hkai', { hkaiDate: date })}>
             {HK()}

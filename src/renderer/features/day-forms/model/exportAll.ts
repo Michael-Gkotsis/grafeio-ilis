@@ -1,4 +1,4 @@
-// «Βγάλε όλα» / «Τύπωσε όλα»: makes the picked forms one after the other, then opens the print previews one at a time.
+// «Αποθήκευση όλων σε Excel» / «Τύπωσε όλα»: makes the picked forms one after the other, then opens the print previews one at a time.
 // Purpose: `exportAll` is the body of the dialog's `go`; it reports each line through `setDone` and the whole through `setBusy`.
 // Does NOT: choose the forms (the caller passes `pick`) or draw anything.
 // Owner layer: renderer/features/day-forms. Why: moved verbatim from screens/dayForms.ts (Phase 5.3b).
@@ -26,7 +26,7 @@ async function makeOne(c: ExportAllCtx, it: Item, i: number, print: boolean) {
   const { state, hids } = c;
   const head = hids[i] ? { headId: hids[i] } : {};
   let r: ExportResult & { sheets?: string[] };
-  // οι προειδοποιήσεις φάνηκαν εδώ: «Βγάλε όλα» είναι το «Το ξέρω, συνέχισε» και γράφονται στο Ιστορικό
+  // οι προειδοποιήσεις φάνηκαν εδώ: «Αποθήκευση όλων σε Excel» είναι το «Το ξέρω, συνέχισε» και γράφονται στο Ιστορικό
   try {
     if (it.rep) {
       const tpl = (state.settings.reportTpls || []).find((t) => t.id === it.rep!.tpl)!;
@@ -46,7 +46,7 @@ async function makeOne(c: ExportAllCtx, it: Item, i: number, print: boolean) {
   return r;
 }
 
-/** Βγάλε όλα (`print` false: the files open in Excel) or Τύπωσε όλα (`print` true: print previews, one after the other). */
+/** Αποθήκευση όλων σε Excel (`print` false: the files open in Excel) or Τύπωσε όλα (`print` true: print previews, one after the other). */
 export async function exportAll(c: ExportAllCtx, print: boolean) {
   const { items, pick, sync, setBusy, setDone } = c;
   setBusy(print ? 'print' : 'xl');

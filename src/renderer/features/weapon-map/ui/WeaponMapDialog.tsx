@@ -30,7 +30,7 @@ export function WeaponMapDialog({ book, onClose }: WeaponMapDialogProps) {
   return (
     <Dialog
       size="xl"
-      title="Αρχείο οπλισμού της μονάδας σου: αντιστοίχιση"
+      title="Πού γράφει η εφαρμογή σε αυτό το Excel: Αρχείο οπλισμού"
       description={book.name + ' · μόνο ανάγνωση, το αρχείο δεν αλλάζει'}
       onClose={onClose}
       dirty={e.dirty}

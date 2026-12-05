@@ -1,5 +1,5 @@
-// The «Διόρθωση» dialog of a medical record or penalty that was entered by mistake.
-// Purpose: `StatusFixDialog`: «Άλλαξε στοιχεία…» reopens the declaration with the record's data, «Διαγραφή» removes it.
+// The «Άλλαξε» dialog of a medical record or penalty that was entered by mistake.
+// Purpose: `StatusFixDialog`: «Άλλαξε στοιχεία…» reopens the declaration with the record's data, «Σβήσε» removes it.
 // Does NOT: write the corrected record (the declaration dialog does, through `replaceStatus`), or choose where it is
 //   opened from (the people card, the medical list and the leaves list each mount it).
 // Owner layer: renderer/features/fix-status. Why: three screens opened the same dialog from people.ts.
@@ -29,12 +29,12 @@ interface AskProps {
   onClose: () => void;
 }
 
-/** The second step: «Διαγραφή: μπήκε λάθος;». */
+/** The second step: «Σβήσε: μπήκε λάθος;». */
 function deleteAsk({ st, desc, onClose, onBack, onRemove }: AskProps & { onBack: () => void; onRemove: () => void }) {
   return (
     <Dialog
       role="alertdialog"
-      title="Διαγραφή: μπήκε λάθος;"
+      title="Σβήσε: μπήκε λάθος;"
       description={desc}
       onClose={onClose}
       footer={
@@ -43,7 +43,7 @@ function deleteAsk({ st, desc, onClose, onBack, onRemove }: AskProps & { onBack:
             Πίσω
           </Button>
           <Button variant="destructive" onClick={onRemove}>
-            Ναι, διάγραψέ {st.type === 'PUN' ? 'την' : 'το'}
+            Ναι, σβήσε {st.type === 'PUN' ? 'την' : 'το'}
           </Button>
         </>
       }
@@ -51,25 +51,25 @@ function deleteAsk({ st, desc, onClose, onBack, onRemove }: AskProps & { onBack:
       <p style={{ margin: 0 }}>
         Φεύγει ολόκληρ{st.type === 'PUN' ? 'η' : 'ο'}, και οι μέρες που έχουν περάσει, από παντού (
         {st.type === 'PUN' ? 'Ποινές' : 'Ιατρικά'}, {HK()}, Δύναμη, Excel), σαν να μην μπήκε ποτέ. Αν απλώς σταμάτησε
-        νωρίτερα, πάτα «Πίσω» και κλείσε· το «Λήξη νωρίτερα…» κρατά τις μέρες που ίσχυσε.
+        νωρίτερα, πάτα «Πίσω» και κλείσε· το «Τελειώνει νωρίτερα» κρατά τις μέρες που ίσχυσε.
       </p>
     </Dialog>
   );
 }
 
-/** The first step: «Διόρθωση» with «Άλλαξε στοιχεία…» and, for medical records and penalties, «Διαγραφή…». */
+/** The first step: «Άλλαξε» with «Άλλαξε στοιχεία…» and, for medical records and penalties, «Σβήσε (μπήκε λάθος)…». */
 function fixAsk({ st, desc, onClose, onDelete, onEdit }: AskProps & { onDelete: () => void; onEdit: () => void }) {
   const abs = TYPES[st.type as TypeKey].cat === 'abs';
   return (
     <Dialog
-      title="Διόρθωση"
+      title="Άλλαξε"
       description={desc}
       onClose={onClose}
       footer={
         <>
           {!abs && (
             <Button variant="ghost" onClick={onDelete}>
-              Διαγραφή (μπήκε λάθος)…
+              Σβήσε (μπήκε λάθος)…
             </Button>
           )}
           <span style={{ flex: 1 }}></span>
@@ -90,11 +90,11 @@ function fixAsk({ st, desc, onClose, onDelete, onEdit }: AskProps & { onDelete: 
       {abs ? (
         <p style={{ margin: '10px 0 0' }}>
           {st.req ? 'Η σύνδεση με την αίτηση μένει. ' : ''}Αν δεν έφυγε καθόλου, κλείσε και πάτα «Ακύρωση…»· αν γύρισε
-          νωρίτερα, «Λήξη νωρίτερα…».
+          νωρίτερα, «Τελειώνει νωρίτερα».
         </p>
       ) : (
         <p style={{ margin: '10px 0 0' }}>
-          <b>Διαγραφή</b>: μόνο αν μπήκε εντελώς λάθος (λάθος άνθρωπος ή δεν έγινε ποτέ).
+          <b>Σβήσε</b>: μόνο αν μπήκε εντελώς λάθος (λάθος άνθρωπος ή δεν έγινε ποτέ).
         </p>
       )}
     </Dialog>
@@ -102,8 +102,8 @@ function fixAsk({ st, desc, onClose, onDelete, onEdit }: AskProps & { onDelete: 
 }
 
 /**
- * Medical record or penalty that was entered wrongly: «Διόρθωση» opens the declaration with its data (the old one goes
- * when the new one is saved), «Διαγραφή» deletes it whole. Both can be undone.
+ * Medical record or penalty that was entered wrongly: «Άλλαξε» opens the declaration with its data (the old one goes
+ * when the new one is saved), «Σβήσε» deletes it whole. Both can be undone.
  * @decision Michael, 22/10: before, only «Σταμάτησε» was left, and it keeps the days that have passed.
  * @see test/status-fix.test.ts
  */

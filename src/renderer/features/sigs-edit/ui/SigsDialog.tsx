@@ -65,7 +65,7 @@ function sigsFoot(p: SigsDialogProps, list: Sig[], go: (pr: boolean) => void) {
           {Icon.print}Εκτύπωση
         </Button>
       )}
-      <Button onClick={() => go(false)}>Βγάλε το Excel</Button>
+      <Button onClick={() => go(false)}>Αποθήκευση σε Excel</Button>
     </>
   );
 }

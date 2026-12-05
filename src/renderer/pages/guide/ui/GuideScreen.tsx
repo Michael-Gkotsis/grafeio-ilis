@@ -26,7 +26,7 @@ export function GuideScreen() {
           type="search"
           className="ui-input guide__search"
           aria-label="Αναζήτηση στον οδηγό"
-          placeholder="Ψάξε, π.χ. ΔΝ, κενή θέση, υπογραφές · Ctrl+F"
+          placeholder="Ψάξε, π.χ. ΔΝ, κενή θέση, υπογραφές"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />

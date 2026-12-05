@@ -36,11 +36,11 @@ function holidayItem(m: HolidaysModel, x: HolidayRow) {
         <Button
           size="sm"
           variant="ghost"
-          aria-label={'Διαγραφή ' + x.v}
-          data-tip="Διαγραφή (με αναίρεση)"
+          aria-label={'Σβήσε ' + x.v}
+          data-tip="Σβήσε (με αναίρεση)"
           onClick={() => drop(x)}
         >
-          ✕
+          Σβήσε
         </Button>
       )}
     </li>

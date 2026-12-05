@@ -94,7 +94,7 @@ export function excludedOn(state: AppState, date: ISODate, people: Person[]): Ex
 }
 
 /**
- * Why «Αυτόματη συμπλήρωση» is grey (UX Μ5).
+ * Why «Συμπλήρωσε αυτόματα» is grey (UX Μ5).
  * @returns the sentence, or `''` when the button works
  */
 export const afWhyOf = (locked: boolean, nPeople: number, nEmpty: number): string =>

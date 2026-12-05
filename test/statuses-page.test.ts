@@ -92,7 +92,7 @@ describe('«Καταστάσεις» hub', () => {
   });
   it('has the title and each tab shows its widget', () => {
     expect(hub()).toContain('Καταστάσεις');
-    expect(hub()).toContain('Τώρα (');
+    expect(hub()).toContain('Ισχύουν τώρα (');
     expect(hub({ stTab: 'med', recTab: 'changes' })).toContain('Μεταβολές ημέρας');
     expect(hub({ stTab: 'pun' })).toContain('Ποινές');
     expect(hub({ stTab: 'leave' })).toContain('+ Άδεια');
@@ -131,10 +131,10 @@ describe('menu: «Καταστάσεις», «Ημερήσια Διαταγή»,
 });
 
 describe('ΗΚΑΙ and Ημερήσια Διαταγή screens', () => {
-  it('ΗΚΑΙ has no top tabs: only its own Μπροστά / Πίσω switch', () => {
+  it('ΗΚΑΙ has no top tabs: only its own Μπροστινή σελίδα / Πίσω σελίδα switch', () => {
     const html = H.renderIn(world, 'hkai', {}, createElement(HkaiScreen));
     const labels = tabLabels(html).map((l) => l[1]);
-    expect(labels).toEqual(['Μπροστά', 'Πίσω']);
+    expect(labels).toEqual(['Μπροστινή σελίδα', 'Πίσω σελίδα']);
     expect(html).toContain('5. Αιτήσεις');
   });
   it('the hd route renders HdTab', () => {

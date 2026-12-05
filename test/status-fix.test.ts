@@ -103,8 +103,8 @@ const start = (view: string, params: Record<string, unknown>, element: () => El,
 const screen = (comp: unknown, props: object = {}) => () => createElement(comp as never, props);
 
 describe('οθόνες: τίποτα δεν χάνεται σιωπηλά', () => {
-  it('Ιατρικά, Ποινές και καρτέλα στρατιώτη έχουν «Διόρθωση…»', () => {
-    // each place lists statuses with a «Διόρθωση…» button that opens the fix dialog (titled «Διόρθωση»)
+  it('Ιατρικά, Ποινές και καρτέλα στρατιώτη έχουν «Άλλαξε»', () => {
+    // each place lists statuses with a «Άλλαξε» button that opens the fix dialog (titled «Άλλαξε»)
     const places: [string, string, Record<string, unknown>, () => El, string[]][] = [
       ['Ιατρικά', 'records', {}, screen(StatusesPage), []],
       ['Ποινές', 'records', { stTab: 'pun', punTab: 'allpun' }, screen(StatusesPage), []],
@@ -114,9 +114,10 @@ describe('οθόνες: τίποτα δεν χάνεται σιωπηλά', () =
       const s = start(view, params, element);
       s.render();
       for (const tab of tabs) { s.press(new RegExp('^' + tab)); s.render(); }
-      expect(h2(s.render()), where).not.toContain('Διόρθωση');
-      s.press('Διόρθωση…', { index: 0 });
-      expect(h2(s.render()), where).toContain('Διόρθωση');
+      expect(h2(s.render()), where).not.toContain('Άλλαξε');
+      // in the soldier's sheet the first «Άλλαξε» is the one of his data; the second one is in the status list
+      s.press('Άλλαξε', { index: where === 'καρτέλα στρατιώτη' ? 1 : 0 });
+      expect(h2(s.render()), where).toContain('Άλλαξε');
     }
   });
   it('η διόρθωση αποθηκεύεται ως replaceStatus και η διαγραφή ως deleteStatus', async () => {
@@ -125,10 +126,10 @@ describe('οθόνες: τίποτα δεν χάνεται σιωπηλά', () =
     const world = withState(bw.world, bw.world.state, { run });
     const del = start('records', {}, () => cloneElement(elementOf(bw, 'people-StatusFixDialog'), { st: pun }), {}, world);
     del.render();
-    del.press('Διαγραφή (μπήκε λάθος)…');
-    expect(h2(del.render())).toContain('Διαγραφή: μπήκε λάθος;');   // asks first
+    del.press('Σβήσε (μπήκε λάθος)…');
+    expect(h2(del.render())).toContain('Σβήσε: μπήκε λάθος;');   // asks first
     expect(run).not.toHaveBeenCalled();
-    del.press(/^Ναι, διάγραψέ/);
+    del.press(/^Ναι, σβήσε/);
     await settle();
     expect(run).toHaveBeenCalledWith({ t: 'deleteStatus', id: pun.id }, false);
     run.mockClear();

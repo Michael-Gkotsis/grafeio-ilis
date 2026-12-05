@@ -46,7 +46,7 @@ function toolbar(w: WhoModel) {
         type="search"
         className="ui-input"
         aria-label="Αναζήτηση στρατιώτη"
-        placeholder="Όνομα, ΑΣΜ, θάλαμος, Σ.Ι., πόστο (χωρίς τόνους) · Ctrl+F"
+        placeholder="Γράψε επώνυμο…"
         value={q}
         onChange={(e: ChangeEvent<HTMLInputElement>) => {
           setQ(e.target.value);
