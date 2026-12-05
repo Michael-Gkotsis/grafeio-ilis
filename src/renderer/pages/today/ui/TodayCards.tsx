@@ -8,13 +8,14 @@ import { FillText } from '../../../entities/fill-warn';
 import { ReturnsList } from '../../../widgets/returns-list';
 import { SRC } from '../../../shared/lib/auditSource';
 import type { Nav } from '../../../shared/model';
-import { Badge, Button, Card } from '../../../shared/ui';
+import { Badge, Button, Card, Icon } from '../../../shared/ui';
 import { isShown } from '../../../shared/lib/shown';
 import { TYPES, type AppState } from '../../../../shared/domain';
 import { appTitle } from '../../../../shared/brand';
 import { SVC_AWAY_LBL, strengthAt } from '../../../../shared/rules';
 import { statusLbl } from '../../../../shared/ranks';
 import { UNIT, HK } from '../../../../shared/unit';
+import { wantsYouText, type TodayDone } from '../model/done';
 import type { useToday } from '../model/useToday';
 import {
   kolBadge,
@@ -56,15 +57,15 @@ export function onboarding(state: AppState, nav: Nav) {
   );
 }
 
-/** «Πρέπει σήμερα»: the numbered tasks, or the all-clear line. */
-export function tasksCard(tasks: TodayTask[]) {
+/** «Οι δουλειές της μέρας»: the open jobs (each «Θέλει εσένα», with one button), then the ones that are done. */
+export function tasksCard(tasks: TodayTask[], done: TodayDone[]) {
   return (
     <Card
       flush={true}
-      title="Πρέπει σήμερα"
-      actions={<span className="card__meta">{tasks.length ? tasks.length + ' ανοιχτά' : 'όλα εντάξει'}</span>}
+      title="Οι δουλειές της μέρας"
+      actions={<span className="card__meta">{wantsYouText(tasks.length, done.length)}</span>}
     >
-      {tasks.length ? (
+      {tasks.length || done.length ? (
         <ol className="tasks">
           {tasks.map((t, i) => (
             <li key={t.key}>
@@ -73,8 +74,24 @@ export function tasksCard(tasks: TodayTask[]) {
                 <b>{t.title}</b>
                 <small className={t.urgent ? 'txt-bad' : undefined}>{t.sub}</small>
               </div>
+              <Badge tone={t.urgent ? 'bad' : 'warn'}>Θέλει εσένα</Badge>
               <Button variant={i === 0 ? 'default' : 'outline'} onClick={t.fn}>
                 {t.btn}
+              </Button>
+            </li>
+          ))}
+          {done.map((d) => (
+            <li key={d.key} className="tasks__done">
+              <span className="tasks__n tasks__n--ok" aria-hidden="true">
+                {Icon.check}
+              </span>
+              <div>
+                <b>{d.title}</b>
+                <small>{d.sub}</small>
+              </div>
+              <Badge tone="ok">Έγινε</Badge>
+              <Button variant="ghost" onClick={d.fn}>
+                {d.btn}
               </Button>
             </li>
           ))}

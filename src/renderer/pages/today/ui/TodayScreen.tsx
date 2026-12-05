@@ -8,15 +8,17 @@
 //   test/today-page-view.test.ts.
 import { DayFormsDialog } from '../../../features/day-forms';
 import { SourcesAlert } from '../../../widgets/sources-alert';
-import { Alert, Button, Icon, PageHeader } from '../../../shared/ui';
+import { Alert, PageHeader } from '../../../shared/ui';
 import { dutyStartOf } from '../../../../shared/domain';
 import { awayText } from '../../../../shared/rules';
-import { HK } from '../../../../shared/unit';
+import { HK, UNIT } from '../../../../shared/unit';
 import { isShown } from '../../../shared/lib/shown';
 import { useToday } from '../model/useToday';
+import { todayDone } from '../model/done';
 import { endRows, todaySub, todayTasks } from '../model/view';
 import { isUnit } from '../../../../shared/mode';
 import { TodayMoves } from '../../../features/unit-moves';
+import { doNowTiles } from './TodayTiles';
 import { awayCard, endsCard, kolCard, newsCard, onboarding, returnsCard, tasksCard } from './TodayCards';
 
 /** One number box; when its screen is hidden the number stays, without a click (main #421). */
@@ -48,6 +50,7 @@ export function TodayScreen() {
   if (!c.total) return onboarding(state, nav);
   // What must be done today (numbered) and what merely ends
   const tasks = todayTasks({ state, pm, today, tomorrow, empty, due, boot, nav, usb, maint: t.maint, cgaps: t.cgaps });
+  const done = todayDone({ state, today, tomorrow, lastUsb: boot.lastUsb ?? undefined, usbIsDue: due, nav, usb });
   const ends = endRows(scan, t.endTxt);
   // hidden screens (Ρυθμίσεις › Οθόνες και καρτέλες, main #421): their buttons and tasks leave, their numbers stay
   const sh = (view: string, tab?: string) => isShown(state.settings, view, tab);
@@ -55,38 +58,7 @@ export function TodayScreen() {
     kpiBox(l, n, fn, tone, tip, !view || sh(view));
   return (
     <div>
-      <PageHeader title="Σήμερα" sub={todaySub(today, tasks.length, empty, dutyStartOf(state.settings))}>
-        <div className="page-head__acts">
-          <Button
-            variant="outline"
-            onClick={() => setForms(true)}
-            data-tip={
-              'Αυριανή ΦΡΟΥΡΑ, σημερινή ' +
-              HK() +
-              ' και Εξοδούχοι: ένας έλεγχος για όλα, μετά «Αποθήκευση όλων σε Excel» ή «Τύπωσε όλα»'
-            }
-          >
-            {Icon.print}Έντυπα ημέρας
-          </Button>
-          {sh('outs') && (
-            <Button variant="outline" onClick={() => nav.go('outs', { outDate: today })}>
-              Εξοδούχοι σήμερα
-            </Button>
-          )}
-          {sh('hkai') && (
-            <Button
-              variant="outline"
-              onClick={() => nav.go('hkai', { hkaiDate: today })}
-              data-tip="Βγαίνει μόνη της από τις υπηρεσίες και τις καταστάσεις"
-            >
-              {HK()} σήμερα
-            </Button>
-          )}
-          <Button onClick={() => nav.declare({})} data-tip="Ιατρικό, άδεια, έξοδος, ΔΝ ή ποινή, για έναν ή πολλούς">
-            Δήλωσε κατάσταση
-          </Button>
-        </div>
-      </PageHeader>
+      <PageHeader title="Σήμερα" sub={todaySub(today, tasks.length, empty, dutyStartOf(state.settings))} />
       {boot.dataFallback && (
         <Alert tone="warn">
           <span>
@@ -96,58 +68,71 @@ export function TodayScreen() {
         </Alert>
       )}
       <SourcesAlert />
-      <div className="kpis">
-        {kpi(
-          'Στρατιώτες',
-          c.total,
-          () => nav.go('people', { filter: 'all' }),
-          undefined,
-          'Στρατιώτες σε δύναμη. Η ' + HK() + ' μετρά και τα στελέχη, με τις 08:00',
-        )}
-        {kpi(
-          'Παρόντες',
-          c.present - kol.minus.length,
-          () => nav.go('strength', { strengthDate: today, svCat: 'present' }),
-          undefined,
-          'Χωρίς τους απόντες και τους κωλυόμενους που αφαιρούνται (' + kol.minus.length + '), όπως η Δύναμη',
-          'strength',
-        )}
-        {kpi(
-          'Απόντες',
-          c.absent,
-          () => nav.go('strength', { strengthDate: today, svCat: 'away' }),
-          undefined,
-          (awayText(c) || 'Κανείς') + '. Κάθε άτομο μία φορά. Ιατρικά σε ισχύ: ' + scan.nRec,
-          'strength',
-        )}
-        {kpi(
-          'Εξοδούχοι',
-          c.counts.OUT + c.counts.DN,
-          () => nav.go('outs', { outDate: today }),
-          undefined,
-          c.counts.OUT + ' έξοδος · ' + c.counts.DN + ' ΔΝ',
-          'outs',
-        )}
-        {wOut > 0 &&
-          sh('weapons', 'moves') &&
-          kpi(
-            'Όπλα εκτός',
-            wOut,
-            () => nav.go('weapons', { wtab: 'moves', wmoves: 'open' }),
-            'warn',
-            'Όπλα εκτός οπλοβαστού τώρα, κινήσεις και ένοπλες υπηρεσίες: οι ίδιοι που μετράει ο Οπλισμός. Πάτα για να δεις ποιοι και γιατί',
-          )}
-        {kpi(
-          'Κενές αύριο',
-          empty,
-          () => nav.go('guard', { guardDate: tomorrow }),
-          empty ? 'bad' : 'ok',
-          undefined,
-          'guard',
-        )}
-      </div>
       <div className="cols">
-        {tasksCard(tasks)}
+        <div className="today__main">
+          {tasksCard(tasks, done)}
+          {doNowTiles({
+            declare: () => nav.declare({}),
+            forms: () => setForms(true),
+            outs: () => nav.go('outs', { outDate: today }),
+            hkai: () => nav.go('hkai', { hkaiDate: today }),
+            showOuts: sh('outs'),
+            showHkai: sh('hkai'),
+          })}
+          <section className="today__sec" aria-label="Η Ίλη τώρα">
+            <h2 className="today__hd">{UNIT().nom === 'Λόχος' ? 'Ο Λόχος' : 'Η Ίλη'} τώρα</h2>
+            <div className="kpis">
+              {kpi(
+                'Στρατιώτες',
+                c.total,
+                () => nav.go('people', { filter: 'all' }),
+                undefined,
+                'Στρατιώτες σε δύναμη. Η ' + HK() + ' μετρά και τα στελέχη, με τις 08:00',
+              )}
+              {kpi(
+                'Παρόντες',
+                c.present - kol.minus.length,
+                () => nav.go('strength', { strengthDate: today, svCat: 'present' }),
+                undefined,
+                'Χωρίς τους απόντες και τους κωλυόμενους που αφαιρούνται (' + kol.minus.length + '), όπως η Δύναμη',
+                'strength',
+              )}
+              {kpi(
+                'Απόντες',
+                c.absent,
+                () => nav.go('strength', { strengthDate: today, svCat: 'away' }),
+                undefined,
+                (awayText(c) || 'Κανείς') + '. Κάθε άτομο μία φορά. Ιατρικά σε ισχύ: ' + scan.nRec,
+                'strength',
+              )}
+              {kpi(
+                'Εξοδούχοι',
+                c.counts.OUT + c.counts.DN,
+                () => nav.go('outs', { outDate: today }),
+                undefined,
+                c.counts.OUT + ' έξοδος · ' + c.counts.DN + ' ΔΝ',
+                'outs',
+              )}
+              {wOut > 0 &&
+                sh('weapons', 'moves') &&
+                kpi(
+                  'Όπλα εκτός',
+                  wOut,
+                  () => nav.go('weapons', { wtab: 'moves', wmoves: 'open' }),
+                  'warn',
+                  'Όπλα εκτός οπλοβαστού τώρα, κινήσεις και ένοπλες υπηρεσίες: οι ίδιοι που μετράει ο Οπλισμός. Πάτα για να δεις ποιοι και γιατί',
+                )}
+              {kpi(
+                'Κενές αύριο',
+                empty,
+                () => nav.go('guard', { guardDate: tomorrow }),
+                empty ? 'bad' : 'ok',
+                undefined,
+                'guard',
+              )}
+            </div>
+          </section>
+        </div>
         {awayCard(t)}
       </div>
       <div className="cols cols--b">

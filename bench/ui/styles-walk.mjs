@@ -494,7 +494,7 @@ const more = {
 
 // «Σήμερα»: the day-forms dialog and a person opened from the away list
 const today = screen('Σήμερα', async S => {
-  await S.dialog('day forms dialog (Έντυπα ημέρας)', () => S.click('Έντυπα ημέρας'));
+  await S.dialog('day forms dialog (Έντυπα ημέρας)', () => S.click(/Έντυπα ημέρας|Τα χαρτιά της μέρας/));
   await S.dialog('person sheet from a name', () => S.page.locator('.main button.linkish').first().click(), { sheet: true });
 }, { phone: true });
 

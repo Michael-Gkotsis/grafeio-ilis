@@ -10,6 +10,7 @@ import {
   todaySub,
   untilText,
 } from '../src/renderer/pages/today/model/view';
+import { todayDone, wantsYouText } from '../src/renderer/pages/today/model/done';
 import type { Status } from '../src/shared/domain';
 import { fakeState } from './fixtures';
 
@@ -64,5 +65,35 @@ describe('today page view', () => {
   it('leaves the news day empty for today and writes weekday and date for other days', () => {
     expect(newsDay('2026-03-10', '2026-03-10')).toBe('');
     expect(newsDay('2026-03-09', '2026-03-10')).toMatch(/ 09\/03 $/);
+  });
+
+  // UX v2 step 2: the done lines of «Οι δουλειές της μέρας»
+  const doneIn = (printed: Record<string, string>, over: Record<string, unknown> = {}) =>
+    todayDone({
+      state: { ...fakeState(2), printed } as never,
+      today: '2026-03-10',
+      tomorrow: '2026-03-11',
+      usbIsDue: false,
+      nav: { go() {} } as never,
+      usb() {},
+      ...over,
+    });
+
+  it('says «3 θέλουν εσένα, 2 έγιναν» with the right number words', () => {
+    expect(wantsYouText(3, 2)).toBe('3 θέλουν εσένα, 2 έγιναν');
+    expect(wantsYouText(1, 1)).toBe('1 θέλει εσένα, 1 έγινε');
+    expect(wantsYouText(0, 0)).toBe('όλα εντάξει');
+    expect(wantsYouText(0, 1)).toBe('όλα εντάξει, 1 έγινε');
+  });
+
+  it('lists the ΦΡΟΥΡΑ of tomorrow as done only when its paper went out, and a USB copy only when it is not due', () => {
+    expect(doneIn({})).toEqual([]);
+    const out = doneIn({ '2026-03-11': '08:10' }, { lastUsb: '2026-03-09' });
+    expect(out.map((d) => d.key)).toEqual(['frouraDone', 'usbDone']);
+    expect(out[0].sub).toBe('Το χαρτί βγήκε στις 08:10');
+    expect(out[1].sub).toBe('Έγινε χθες');
+    expect(doneIn({}, { lastUsb: '2026-03-10' })[0].sub).toBe('Έγινε σήμερα');
+    expect(doneIn({}, { lastUsb: '2026-02-01', usbIsDue: true })).toEqual([]);
+    expect(doneIn({}, { lastUsb: '2026-03-05' })[0].sub).toBe('Έγινε πριν 5 μέρες');
   });
 });
