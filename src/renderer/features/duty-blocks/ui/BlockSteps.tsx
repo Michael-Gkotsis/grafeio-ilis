@@ -39,7 +39,12 @@ function stepRow(step: StepKey, onStep: (s: StepKey) => void) {
     <ol className="new-steps" aria-label="Βήματα">
       {NEW_STEPS.map(([k, title], i) => (
         <li key={k} className={cx('new-steps__li', k === step && 'is-on')}>
-          <button type="button" className="new-steps__btn" aria-current={k === step ? 'step' : undefined} onClick={() => onStep(k)}>
+          <button
+            type="button"
+            className="new-steps__btn"
+            aria-current={k === step ? 'step' : undefined}
+            onClick={() => onStep(k)}
+          >
             <span className="new-steps__n">{i + 1}</span>
             {title}
           </button>
@@ -73,7 +78,9 @@ function copyRow(form: BlockFormState, others: BlockDef[], lists: Parameters<typ
           </option>
         ))}
       </Select>
-      <span className="field__help">Παίρνει τις ώρες και το όπλο της. Όνομα, θέσεις και ποιοι την κάνουν τα γράφεις εσύ.</span>
+      <span className="field__help">
+        Παίρνει τις ώρες και το όπλο της. Όνομα, θέσεις και ποιοι την κάνουν τα γράφεις εσύ.
+      </span>
     </div>
   );
 }
@@ -115,12 +122,14 @@ export function BlockSteps({ form, id, step, onStep, others, phaseLabel }: Block
         <p className="block-steps__review">{reviewText(f, g, phaseLabel)}</p>
         <BlockGlance g={g} f={f} edit={false} />
         <p className="field__help">
-          Η νέα υπηρεσία μετρά ως δική της: δική της στήλη στον Έλεγχο υπηρεσιών, στη σειρά δικαιοσύνης, στο «Ποιος κάνει
-          τι» και στο Excel δυνατοτήτων, όπου την ενεργοποιείς ή απενεργοποιείς για τον καθένα χωριστά.
+          Η νέα υπηρεσία μετρά ως δική της: δική της στήλη στον Έλεγχο υπηρεσιών, στη σειρά δικαιοσύνης, στο «Ποιος
+          κάνει τι» και στο Excel δυνατοτήτων, όπου την ενεργοποιείς ή απενεργοποιείς για τον καθένα χωριστά.
         </p>
         {hkColRow(form, id)}
         <Switch label="Ενεργή" checked={f.active} onChange={(active) => set({ active })}>
-          {f.active ? 'Ενεργή: μπαίνει στις θέσεις και στην αυτόματη συμπλήρωση' : 'Κλειστή: δεν μπαίνει πουθενά ώσπου να την ανοίξεις'}
+          {f.active
+            ? 'Ενεργή: μπαίνει στις θέσεις και στην αυτόματη συμπλήρωση'
+            : 'Κλειστή: δεν μπαίνει πουθενά ώσπου να την ανοίξεις'}
         </Switch>
       </section>
     </div>
