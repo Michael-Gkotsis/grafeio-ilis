@@ -1,6 +1,6 @@
 // The «ΕΚΕ» filter of a form (Έντυπα): only soldiers in training for a specialty, or only those without (Michael 24/11).
 // Purpose: `ekeOn` (is the filter in force), `byEke` (the filter) and `ekeWords` (its words in the summary of a form).
-// Does NOT: set the ΕΚΕ of a soldier (core/commands) or draw the buttons (renderer/screens/reports.ts).
+// Does NOT: set the ΕΚΕ of a soldier (core/commands) or draw the buttons (renderer/pages/reports/ui/EidChips.tsx).
 // Owner layer: core/reports (pure). Why: the filter counts only in unit mode (otherwise it is not shown and must not cut anybody).
 // Covering test: test/eke.test.ts.
 import type { ISODate } from '../lib/dates';

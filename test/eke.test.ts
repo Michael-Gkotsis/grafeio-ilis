@@ -19,6 +19,7 @@ import { fillReport, inspectTemplate } from '../src/main/reports';
 import { previewOf } from '../src/main/features/print/formPreview';
 import { Workbook } from '../src/main/xlsx';
 import { EkeChips } from '../src/renderer/pages/reports';
+import { setMode } from '../src/renderer/pages/reports/model/stepPick';
 import { PeopleScreen } from '../src/renderer/screens/people';
 import { PersonalTab } from '../src/renderer/screens/personal';
 import { NavCtx, StoreCtx } from '../src/renderer/shared/model';
@@ -295,9 +296,11 @@ describe('ΕΚΕ: Έντυπα (στρατιώτες)', () => {
     expect(inn.every(r => r.pid != null && eke.has(r.pid))).toBe(true);
     expect(inn.length).toBeLessThanOrEqual(all.length);
   });
-  it('το φίλτρο μπαίνει και στο «Ν τυχαίοι»: setMode κρατά pk.eke (πηγή)', () => {
-    const src = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/screens/reports.ts'), 'utf8');
-    expect(src).toContain('eids: pk.eids, eke: pk.eke');
+  it('το φίλτρο μπαίνει και στο «Ν τυχαίοι»: setMode κρατά pk.eke (συμπεριφορά)', () => {
+    const got: Partial<RepPick>[] = [];
+    setMode({ people: true, pk: { ...defaultPick('all'), eids: ['ΟΔΗΓΟΣ'], eke: 'in' }, set: (x) => got.push(x) }, 'random');
+    expect(got).toHaveLength(1);
+    expect(got[0]).toMatchObject({ mode: 'random', eids: ['ΟΔΗΓΟΣ'], eke: 'in' });
     const chips = (st: AppState, on: boolean) => renderToString(React.createElement(StoreCtx.Provider, { value: { state: st } as never }, React.createElement(EkeChips, { pk: defaultPick('all'), set: () => {}, on })));
     expect(chips(unit(fakeState(2)), true)).toContain('data-eke');
     expect(chips(unit(fakeState(2)), false)).not.toContain('data-eke');   // το φίλτρο δεν φαίνεται στα στελέχη
