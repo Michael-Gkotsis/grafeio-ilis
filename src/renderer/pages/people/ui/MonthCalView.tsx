@@ -222,6 +222,7 @@ export function MonthCalView() {
           tailLabel="Υπ."
           label={'Ημερολόγιο μήνα ' + monthLabel(C.ym)}
           menu={menu}
+          dock
           onPick={sw.pick}
         />
       )}

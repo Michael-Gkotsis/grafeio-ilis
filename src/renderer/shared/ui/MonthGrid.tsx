@@ -275,12 +275,17 @@ export interface MonthGridProps {
   label?: string;
   /** The menu for the picked range; it gets a function that closes it. */
   menu: (sel: GridSel, close: () => void) => ReactNode;
+  /**
+   * UX v2 step 5 (plan section 11): draw the menu as a bar under the grid («Τι κάνεις με αυτές τις μέρες;», word buttons
+   * and «Κλείσε») in place of the small menu that floats next to the days. The same content, the same dismiss.
+   */
+  dock?: boolean;
   /** «Ανταλλαγή» (main #436): when given, a click on a cell goes here and starts no range pick and no menu. */
   onPick?: (row: string, i: number) => void;
 }
 
 /** The grid with its pick. The menu is drawn only after the mouse is released over a day. */
-export function MonthGrid({ days, rows, headLabel, tailLabel, tailLabels, label, menu, onPick }: MonthGridProps) {
+export function MonthGrid({ days, rows, headLabel, tailLabel, tailLabels, label, menu, dock, onPick }: MonthGridProps) {
   const { sel, at, boxRef, menuRef, down, over, close } = useMonthPick(onPick);
   return (
     <div className={onPick ? 'mg mg--pick' : 'mg'} ref={boxRef}>
@@ -302,7 +307,17 @@ export function MonthGrid({ days, rows, headLabel, tailLabel, tailLabels, label,
           </tbody>
         </table>
       </div>
-      {sel && at && (
+      {sel && at && dock && (
+        <div className="mg-dock" ref={menuRef}>
+          <div className="mg-dock__body" role="menu" aria-label="Τι κάνεις με αυτές τις μέρες">
+            {menu({ row: sel.row, from: sel.from, to: sel.to }, close)}
+          </div>
+          <button type="button" className="mg-dock__x" onClick={close}>
+            Κλείσε
+          </button>
+        </div>
+      )}
+      {sel && at && !dock && (
         <div
           className="mg-menu"
           ref={menuRef}

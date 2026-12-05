@@ -118,6 +118,8 @@ const cadre = screen('Στελέχη', async S => {
   await S.closeLayers();
   // main #341/#342: the leave plan view (month grid) next to the list; the «Άδειες και απαλλαγές» sheet tab is walked by tabs() above
   await S.state('leave plan view', () => S.tab('Πρόγραμμα αδειών'));
+  // UX v2 step 5: a picked day gives the bar «Τι κάνεις με αυτές τις μέρες» under the grid (base: a menu next to the days)
+  await S.state('leave plan: picked day', async () => { await S.tab('Πρόγραμμα αδειών'); await S.page.locator('.mg-table tbody tr[data-row] td[data-i]').first().click({ timeout: 4000 }); await S.quiet(); });
 });
 
 const guard = screen('Υπηρεσίες', async S => {
