@@ -34,7 +34,8 @@ async function segments(S, prefix = 'filter') {
   const plan = await S.page.locator(sel).evaluateAll((els, max) => {
     const seen = new Map();
     return els.map((e, k) => {
-      const nth = (seen.set(e.parentElement, (seen.get(e.parentElement) || 0) + 1), seen.get(e.parentElement));
+      const nth = (seen.get(e.parentElement) || 0) + 1;
+      seen.set(e.parentElement, nth);
       const home = [...e.parentElement.children].find(c => c.getAttribute('aria-pressed') === 'true');
       return { k, ok: e.getAttribute('aria-pressed') !== 'true' && nth <= max, label: e.textContent.trim().slice(0, 24), home: els.indexOf(home) };
     }).filter(x => x.ok);
@@ -118,6 +119,8 @@ const cadre = screen('Στελέχη', async S => {
   await S.closeLayers();
   // main #341/#342: the leave plan view (month grid) next to the list; the «Άδειες και απαλλαγές» sheet tab is walked by tabs() above
   await S.state('leave plan view', () => S.tab('Πρόγραμμα αδειών'));
+  // UX v2 step 5: a picked day gives the bar «Τι κάνεις με αυτές τις μέρες» under the grid (base: a menu next to the days)
+  await S.state('leave plan: picked day', async () => { await S.tab('Πρόγραμμα αδειών'); await S.page.locator('.mg-table tbody tr[data-row] td[data-i]').first().click({ timeout: 4000 }); await S.quiet(); });
 });
 
 const guard = screen('Υπηρεσίες', async S => {

@@ -259,6 +259,7 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
                 tailLabels={mode === 'person' ? ['Σ', 'Όριο', 'Μεταφ.'] : ['Σ', 'Κενά']}
                 label={'Υπηρεσίες στελεχών ' + monthLabel(ym)}
                 menu={menu}
+                dock
               />
             )}
             <DutyLegend />
