@@ -352,3 +352,10 @@
 .lists__code {
   width: 110px;
 }
+
+/* «Αρχή»: the small titles over the lists of the first page (UX v2 step 7). */
+.settings__sub {
+  margin: var(--gap-4) 0 0;
+  font-size: var(--t-md, 16px);
+  font-weight: 700;
+}

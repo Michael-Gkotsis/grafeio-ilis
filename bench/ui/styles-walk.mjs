@@ -359,8 +359,8 @@ const settings = {
         await S.quiet();
       }, { close: false });
     }
-    // U11c: the overview page («Όλες οι ρυθμίσεις») and a group opened by clicking its card (current tree only)
-    const homeItem = S.page.locator('.settings__navitem').filter({ hasText: /^Όλες οι ρυθμίσεις$/ });
+    // U11c: the overview page («Όλες οι ρυθμίσεις», «Αρχή» after UX v2 step 7) and a group opened by clicking its card (current tree only)
+    const homeItem = S.page.locator('.settings__navitem').filter({ hasText: /^(Όλες οι ρυθμίσεις|Αρχή)$/ });
     if (await homeItem.count()) {
       await S.state('home (overview)', async () => { await homeItem.click(); await S.quiet(); }, { close: false });
       await S.state('home: card opened', async () => { await S.page.locator('.settings__card').first().click(); await S.quiet(); }, { close: false });
