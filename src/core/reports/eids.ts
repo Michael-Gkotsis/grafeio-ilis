@@ -1,7 +1,7 @@
 // Specialty choices of a form's «Ειδικότητα» filter (Έντυπα).
 // Purpose: `eidOptions` (the buttons shown) and `byEid` (the filter). The click (`toggleReligion`) and the test «is it picked» (`isPicked`) are the
 //   same as for the religion (religions.ts), because both work on a list of names compared with `itemKey`.
-// Does NOT: choose who is in a form (candidates.ts calls `byEid`) or draw the buttons (renderer/screens/repEid.ts).
+// Does NOT: choose who is in a form (candidates.ts calls `byEid`) or draw the buttons (renderer/pages/reports/ui/EidChips.tsx).
 // Owner layer: core/reports (pure). Why: the same keys (`itemKey`) must decide "same specialty" in the buttons and in the filter.
 // Covering test: test/eidikotita.test.ts.
 import type { RepPick } from '../model/reportTypes';
