@@ -1,4 +1,4 @@
-// The main side of the screen «Χάρτης…» of a form of another unit (services, and the ΗΚΑΙ).
+// The main side of the screen «Χάρτης…» of a form of another unit (services, the ΗΚΑΙ, and the Εξοδούχοι file).
 //
 // Purpose: `mapModelOf` reads the unit's file and gives the screen the texts of the cells (after the row changes of the
 //   map, shared/forms/cellEdit.ts), the proposals of the old list detection and the saved map; `draftMap` checks a draft as the settings reader will check it; `mapTry` fills a copy
@@ -8,18 +8,23 @@
 //   the changes of the map, for «Αποθήκευση αντιγράφου ως…».
 //   «Το αρχείο άλλαξε» (step 4a): when the file has no finished map but an earlier content of it had one, the model has
 //   as `saved` that map moved onto the new file and in `moved` what was found where (cellMapCarry.ts).
+//   Step 5: `mapModelOf` with kind `outs` = the Εξοδούχοι file of the unit (the same screen with no seats and no phase;
+//   the proposals are the lists the detection finds, cellMapOuts.ts); `sideModelOf` = ANOTHER sheet of the file as it is
+//   (name lists, rooms, the back side of the ΗΚΑΙ on its own sheet); `hkModelOf` proposes the cells of the back page
+//   (cellBackPropose.ts).
 // Does NOT: write the unit's file (it only reads it), save a map (the command `setCellMap` does) or draw the picture of
 //   the sheet (features/forms/cellMapIpc.ts asks the print layout for it).
 // Owner layer: main (architecture).
 // Why: ported from main (#585, src/main/cellMapModel.ts). The trial uses the export code, so what the screen shows is
 //   what the export writes.
 // Covering test: test/cell-map-screen.test.ts, test/cell-map-rows.test.ts (row changes), test/cell-map-hk.test.ts (ΗΚΑΙ),
-//   test/cell-map-move.test.ts («Το αρχείο άλλαξε»), test/cell-map-grow.test.ts (new rows and columns, the copy).
+//   test/cell-map-move.test.ts («Το αρχείο άλλαξε»), test/cell-map-grow.test.ts (new rows and columns, the copy),
+//   test/cell-map-lists.test.ts (other sheets), test/cell-map-outs.test.ts, test/cell-map-back.test.ts.
 import type { AppState } from '../core/model/state';
 import type { Phase } from '../core/model/duty';
 import { stateOn } from '../core/duty/posts';
 import { buildLexicon } from '../core/excel-in/lexicon';
-import { asRowOps, cellMapFor, cellMapsOf, type CellMap, type RowOp } from '../core/excel-in/cellMap';
+import { asRowOps, cellMapFor, cellMapsOf, type CellMap, type MapSlot, type RowOp } from '../core/excel-in/cellMap';
 import {
   copiedRows,
   phasePosts,
@@ -33,7 +38,9 @@ import { proposeSvc } from '../core/excel-in/cellMapPropose';
 import { detectSvc, matchSvc, svcTargets, type SvcSheet } from '../core/excel-in/listSvc';
 import type { SheetModel } from '../core/excel-in/sheetModel';
 import type { StoredCellMap } from '../core/model/cellMapStore';
+import { proposeBack } from './cellBackPropose';
 import { carryMap, priorKept, withMoved } from './cellMapCarry';
+import { outsSheet, proposeOuts } from './cellMapOuts';
 import { cellTexts, mergeSpans, sheetText, visibleSheets } from './cellMapSheet';
 import { xlsxBuffer } from './tplAdapt';
 import { pickProfile, profileSheet } from './tplLists';
@@ -57,11 +64,14 @@ interface PickCtx {
   /** The old «Αντιστοίχιση…» of this file (when there is one): its answers become proposals. */
   profile: ReturnType<typeof pickProfile>[number] | null;
   lex: ReturnType<typeof buildLexicon>;
+  /** An Εξοδούχοι file: the sheet where the detection finds the list (no service list is looked for). */
+  outsAt?: string | null;
 }
 
 /**
  * The visible sheets of `data` and the sheet of the map: `name` when the file has it, then the sheet of the saved map,
- * then of the saved list mapping, then the first sheet with a service list, then the first visible sheet.
+ * then of the saved list mapping, then the first sheet with a service list (an Εξοδούχοι file: the sheet with the
+ * list), then the first visible sheet.
  * @throws when the file has no visible sheet
  */
 async function readSheets(data: Buffer, ctx: PickCtx, name?: string) {
@@ -69,13 +79,25 @@ async function readSheets(data: Buffer, ctx: PickCtx, name?: string) {
   if (!sheets.length) throw new Error('Το αρχείο δεν έχει φύλλο που φαίνεται');
   const { saved, profile, lex } = ctx;
   const hit = profile ? profileSheet(sheets, profile, 'services', ctx.s) : null;
+  const found =
+    ctx.outsAt === undefined
+      ? sheets.find((sheet) => detectSvc(sheet, { lex }))
+      : sheets.find((sheet) => sheet.name === ctx.outsAt);
   const pick =
     (name && sheets.find((sheet) => sheet.name === name)) ||
     (saved && sheets.find((sheet) => sheet.name === saved.sheet)) ||
     hit?.sheet ||
-    sheets.find((sheet) => detectSvc(sheet, { lex })) ||
+    found ||
     sheets[0];
   return { sheets, hit, pick };
+}
+
+/** The proposals of a services sheet: what the old list detection finds there (the saved list mapping first). */
+function svcProposals(pick: SheetModel, hit: Awaited<ReturnType<typeof readSheets>>['hit'], ctx: PickCtx, phase: Phase) {
+  const onHit = !!hit && hit.sheet === pick;
+  const det: SvcSheet | null = onHit ? (hit.det as SvcSheet) : detectSvc(pick, { lex: ctx.lex });
+  const targets = svcTargets(ctx.s, phasePosts(ctx.s, phase), phase);
+  return det ? proposeSvc(pick, det, matchSvc(det, targets, onHit ? ctx.profile?.lst : null), targets) : [];
 }
 
 /**
@@ -103,31 +125,40 @@ export async function mapModelOf(
   ops?: RowOp[],
   keepDir?: string,
   moveTo?: boolean,
+  kind: 'services' | 'outs' = 'services',
 ): Promise<ModelRead> {
   const src = await xlsxBuffer(file);
   const hash = tplHash(src);
-  const own = cellMapFor(s.settings, 'services', hash, phase);
-  const at = { kind: 'services' as const, name: baseName(file), hash, phase };
+  const svc = kind === 'services';
+  const own = cellMapFor(s.settings, kind, hash, svc ? phase : undefined);
+  const at = { kind, name: baseName(file), hash, ...(svc ? { phase } : {}) };
+  const all = await visibleSheets(src);
   const prior = !ops && !own?.done ? await priorKept(keepDir, s, at) : null;
-  const carried = prior
-    ? await carryMap(prior, src, await visibleSheets(src), s, hash, moveTo ? want : undefined)
-    : null;
+  const carried = prior ? await carryMap(prior, src, all, s, hash, moveTo ? want : undefined) : null;
   const saved = own || carried?.saved || null;
   const lex = buildLexicon({ lists: s.settings.lists });
-  const ctx: PickCtx = { s, saved, profile: pickProfile(s, 'services')[0] ?? null, lex };
+  const place = s.settings.place;
+  const names = all.map((sheet) => sheet.name);
+  const ctx: PickCtx = {
+    s,
+    saved,
+    profile: svc ? (pickProfile(s, 'services')[0] ?? null) : null,
+    lex,
+    ...(svc ? {} : { outsAt: want || saved ? null : await outsSheet(src, names, place) }),
+  };
   const first = await readSheets(src, ctx, want);
   const asked = ops ? asRowOps(ops) : first.pick.name === saved?.sheet ? saved.ops || [] : [];
   if (!asked) throw new Error('Οι αλλαγές γραμμών του χάρτη έχουν λάθος μορφή');
   const buf = await rowOpsBuffer(src, first.pick.name, asked);
   const { sheets, hit, pick } = asked.length ? await readSheets(buf, ctx, first.pick.name) : first;
-  const onHit = !!hit && hit.sheet === pick;
-  const det: SvcSheet | null = onHit ? (hit.det as SvcSheet) : detectSvc(pick, { lex });
-  const targets = svcTargets(s, phasePosts(s, phase), phase);
   // a copied row (a new duty, a new list) still has the word of the block it was copied from: nothing is proposed there
   const copies = copiedRows(asked);
-  const found = det ? proposeSvc(pick, det, matchSvc(det, targets, onHit ? ctx.profile?.lst : null), targets) : [];
+  const found: MapSlot[] = svc
+    ? svcProposals(pick, hit, ctx, phase)
+    : await proposeOuts(buf, pick.name, place, 'out:OUT');
   const model: MapModel = {
     ok: true,
+    ...(svc ? {} : { kind }),
     file,
     name: baseName(file),
     hash,
@@ -140,6 +171,44 @@ export async function mapModelOf(
     ...(asked.length ? { ops: asked } : {}),
   };
   return { ...withMoved(model, carried, !!own), buf };
+}
+
+/**
+ * ANOTHER sheet of the file (step 5): its texts and formulas as they are in the unit's file (the row changes of the
+ * map are only for the sheet of the map). It has no `saved`: the draft of the screen keeps its cells, with the name of
+ * the sheet.
+ * @returns proposals only for what the app reads on it: a list of Εξοδούχοι or Παραμένοντες (cellMapOuts.ts), or for
+ *   an ΗΚΑΙ file the cells of the back page (cellBackPropose.ts)
+ * @throws when the file has no visible sheet with this name
+ */
+export async function sideModelOf(
+  file: string,
+  s: AppState,
+  phase: Phase,
+  sheet: string,
+  kind: CellMap['kind'] = 'services',
+): Promise<{ model: MapModel; buf: Buffer }> {
+  const src = await xlsxBuffer(file);
+  const sheets = await visibleSheets(src);
+  const found = sheets.find((x) => x.name === sheet);
+  if (!found) throw new Error('Το αρχείο δεν έχει φύλλο «' + sheet + '»');
+  const props =
+    kind === 'hkai' ? await proposeBack(src, found, s) : await proposeOuts(src, found.name, s.settings.place);
+  const model: MapModel = {
+    ok: true,
+    ...(kind === 'services' ? {} : { kind }),
+    file,
+    name: baseName(file),
+    hash: tplHash(src),
+    sheets: sheets.map((x) => x.name),
+    sheet: found.name,
+    phase,
+    ...sheetText(found),
+    props,
+    saved: null,
+    side: true,
+  };
+  return { model, buf: src };
 }
 
 /** What the ΗΚΑΙ screen needs of one sheet, and how many count cells the proposed headings give on it. */
@@ -167,7 +236,7 @@ function hkPick(sheets: SheetModel[], s: AppState, saved: CellMap | null, want?:
  * @param keepDir see `mapModelOf`
  * @param moveTo see `mapModelOf`
  * @param ops the new rows and columns of the draft («Πρόσθεσε στο έντυπο»); without them the ones of the saved map
- * @returns the model (kind 'hkai'; `phase` has no effect, `props` is empty) and the bytes of the form with the changes
+ * @returns the model (kind 'hkai'; `phase` has no effect, `props` = the proposals of the back page) and the bytes of the form with the changes
  *   done (an .xls is converted first), and for the picture «Όπως ήταν» the earlier form
  * @throws when the file has no visible sheet, or a change has a wrong shape or cannot be done
  */
@@ -194,6 +263,7 @@ export async function hkModelOf(
   const grown = asked.length ? (await visibleSheets(run.buf)).find((sheet) => sheet.name === first.name) : undefined;
   if (asked.length && !grown) throw new Error('Το αρχείο δεν έχει φύλλο «' + first.name + '»');
   const read = grown ? hkSheetOf(grown, s) : first;
+  const shown = grown || sheets.find((sheet) => sheet.name === first.name)!;
   const model: MapModel = {
     ok: true,
     kind: 'hkai',
@@ -207,7 +277,7 @@ export async function hkModelOf(
     fx: read.fx,
     kids: read.kids,
     heads: read.heads,
-    props: [],
+    props: await proposeBack(run.buf, shown, s),
     saved,
     spans: read.spans,
     ...(asked.length ? { ops: asked } : {}),
@@ -241,8 +311,10 @@ export function draftMap(
   // an ΗΚΑΙ map has no phase; it keeps the headings the user answered and its new rows and columns
   const stored: StoredCellMap =
     req.kind === 'hkai'
-      ? { ...at, kind: 'hkai', heads: req.heads, ops: req.ops }
-      : { ...at, kind: 'services', phase: req.phase, ops: req.ops };
+      ? { ...at, kind: 'hkai', heads: req.heads, ops: req.ops, grow: req.grow }
+      : req.kind === 'outs'
+        ? { ...at, kind: 'outs', ops: req.ops, grow: req.grow }
+        : { ...at, kind: 'services', phase: req.phase, ops: req.ops, grow: req.grow };
   const map = cellMapsOf({ cellMaps: [stored] })[0];
   if (!map || map.slots.length !== (req.slots || []).length)
     throw new Error('Ο χάρτης του προτύπου έχει κελί με λάθος μορφή');
@@ -252,5 +324,5 @@ export function draftMap(
 /** The trial: the form filled for the day of `req` with the draft, in memory. Nothing is saved. */
 export async function mapTry(buf: Buffer, s: AppState, req: MapTryReq): Promise<MapFilled> {
   const map = draftMap(req, tplHash(buf), { id: 'δοκιμή', name: '', done: true });
-  return fillWithMap(buf, map.kind === 'hkai' ? s : stateOn(s, req.phase, req.date), req.date, map);
+  return fillWithMap(buf, map.kind === 'services' ? stateOn(s, req.phase, req.date) : s, req.date, map);
 }

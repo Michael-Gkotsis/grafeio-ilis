@@ -61,7 +61,14 @@ export const X = {
     sheets: Parameters<typeof fillOuts>[3],
     sigs?: Sig[] | null,
     headId?: string | null,
-  ) => off('fillOuts', [buf, d, sheets, sigs, headId], () => fillOuts(buf, s, d, sheets, sigs, headId), s),
+    cellMap?: CellMap | null,
+  ) =>
+    off(
+      'fillOuts',
+      [buf, d, sheets, sigs, headId, cellMap],
+      () => fillOuts(buf, s, d, sheets, sigs, headId, cellMap),
+      s,
+    ),
   merge: (bufs: Buffer[], names: string[], pick?: string) =>
     off('mergeFirstSheets', [bufs, names, pick], () => mergeFirstSheets(bufs, names, pick)),
   mergeSheets: (bufs: Buffer[], picks: string[][], names: string[][]) =>
@@ -141,9 +148,12 @@ async function mapSrc(file: string, buf: Buffer, s: AppState, kind: CellMap['kin
   const name = mapName(file);
   return off('mapSource', [TPL_DIR, name, buf, kind, phase], () => mapSource(TPL_DIR, name, buf, s, kind, phase), s);
 }
-/** The map kind an export kind fills by: `services` for ΦΡΟΥΡΑ, `hkai` for the ΗΚΑΙ, null for the rest. */
-const mapKindOf = (kind: ExportKind): CellMap['kind'] | null =>
-  kind === 'froura' || kind === 'frouraPsk' ? 'services' : kind === 'hkai' ? 'hkai' : null;
+/** The map kind an export kind fills by: `services` for ΦΡΟΥΡΑ, `hkai` for the ΗΚΑΙ, `outs` for Εξοδούχοι, else null. */
+const mapKindOf = (kind: ExportKind): CellMap['kind'] | null => {
+  if (kind === 'froura' || kind === 'frouraPsk') return 'services';
+  if (kind === 'outs' || kind === 'outsPsk') return 'outs';
+  return kind === 'hkai' ? 'hkai' : null;
+};
 // The filled form (without writing it): the same for the button and for the automatic refresh of those already made
 // sigs: signatures for this time only (else Settings' or the form's)
 /**
@@ -181,7 +191,7 @@ export async function produce(
       days.map((d) =>
         fr
           ? X.froura(buf, s, d, b.sheet, sigs, headId, src.map)
-          : X.outs(buf, s, d, { outs: b.sheet, stay: b.sheet2 }, sigs, headId),
+          : X.outs(buf, s, d, { outs: b.sheet, stay: b.sheet2 }, sigs, headId, src.map),
       ),
     );
     const tabs = days.map((d) => dow(d).toUpperCase() + ' ' + dm(d).replace('/', '-'));
@@ -213,5 +223,5 @@ export async function produce(
     const opts = { front: b.sheet, back: b.sheet2, cells: b.cells, sigs, headId, cellMap: src.map };
     return told(await X.hkai(buf, s, date, opts));
   }
-  return X.outs(buf, s, date, { outs: b.sheet, stay: b.sheet2 }, sigs, headId);
+  return told(await X.outs(buf, s, date, { outs: b.sheet, stay: b.sheet2 }, sigs, headId, src.map));
 }

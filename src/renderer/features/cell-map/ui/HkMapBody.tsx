@@ -9,7 +9,9 @@
 // Why: ported from main (#594, `HkMapBody`). One selected label opens the label panel; a count cell of the map (also
 //   when it holds a text) and any other selection open the cell panel. The check tab draws the filled form with the same
 //   `SheetPic` (main uses its preview widget, which a feature may not import here).
-// Covering test: test/cell-map-hk-screen.test.ts (render and the dialog flow in jsdom).
+//   Step 5c: `bk` = the back page (cells, proposals, «Πίσω σελίδα» of a cell and of the summary); `side` = the screen of
+//   another sheet of the file (ui/HkSideBody.tsx), shown in the place of the first tab.
+// Covering test: test/cell-map-hk-screen.test.ts, test/cell-map-back.test.ts (render and the dialog flow in jsdom).
 import type { CSSProperties, ReactNode } from 'react';
 import type { Settings } from '../../../../core/model/settings';
 import { addDays, dmy, type ISODate } from '../../../../core/lib/dates';
@@ -19,6 +21,7 @@ import { isLabel } from '../../../../core/excel-in/cellMapHk';
 import type { HkDraft } from '../../../../core/excel-in/cellMapHkDraft';
 import type { MapScreen, MapTried } from '../../../../shared/ipc/cellMap';
 import { Alert, Badge, Button, DateField, Segmented, Tabs, type ValueEvent } from '../../../shared/ui';
+import type { HkBack } from '../model/back';
 import type { Mark, MapTab, Zoom } from '../model/draft';
 import { hkMarks, hkView, type HkView } from '../model/hkView';
 import type { GrowProps } from '../model/grow';
@@ -63,6 +66,10 @@ export interface HkBodyProps {
   moved?: MovedProps;
   /** «Πρόσθεσε στο έντυπο» (step 4b): new rows and columns of the form; without it the screen does not offer them. */
   grow?: GrowProps;
+  /** The back page (step 5c); without it the screen does not offer «Πίσω σελίδα». */
+  bk?: HkBack;
+  /** The screen of another sheet of the file (`HkSideBody`): it takes the place of the tab «1. Τι μπαίνει πού». */
+  side?: ReactNode;
 }
 
 const ZOOMS: { value: Zoom; label: string }[] = [
@@ -125,6 +132,7 @@ function SidePanel({ p, view }: { p: HkBodyProps; view: HkView }) {
         setOwn={p.setOwn}
         back={p.back}
         onBack={onBack}
+        bk={p.bk}
       />
     );
   return (
@@ -140,6 +148,7 @@ function SidePanel({ p, view }: { p: HkBodyProps; view: HkView }) {
       setZero={p.setZero}
       moved={p.moved}
       grow={p.grow}
+      backNote={p.bk?.note}
     />
   );
 }
@@ -151,7 +160,7 @@ function NowPic({ p, view }: { p: HkBodyProps; view: HkView }) {
     <>
       <SheetPic
         pv={p.model.pv}
-        marks={hkMarks(view, p.d, p.props)}
+        marks={hkMarks(view, p.d, p.props, p.bk?.props)}
         values={p.values}
         sel={sel}
         onSel={p.onSel}
@@ -306,7 +315,7 @@ export function HkMapBody(p: HkBodyProps) {
     <div className="tm cmap">
       <div className="tm__sum">
         {p.moved && <Badge tone="warn">Το αρχείο άλλαξε</Badge>}
-        <Badge tone="ok">{view.slots.length} κελιά στον χάρτη</Badge>
+        <Badge tone="ok">{p.bk ? p.bk.all.length : view.slots.length} κελιά στον χάρτη</Badge>
         <Badge>{d.heads.length} επικεφαλίδες</Badge>
         {props.length > 0 && <Badge tone="warn">{props.length} προτάσεις για έλεγχο</Badge>}
         {askN > 0 && (
@@ -315,7 +324,7 @@ export function HkMapBody(p: HkBodyProps) {
         {view.left > 0 && <Badge tone="bad">{view.left} γραμμές ή καταστάσεις χωρίς κελί</Badge>}
       </div>
       <Tabs value={tab} onChange={p.onTab} items={TABS} />
-      {tab === 'map' && <MapStep p={p} view={view} />}
+      {tab === 'map' && (p.side || <MapStep p={p} view={view} />)}
       {tab === 'check' && <CheckStep p={p} view={view} />}
     </div>
   );

@@ -49,8 +49,16 @@ function ClipBar({ rows, to, full }: { rows: RowsProps; to: number; full: string
   );
 }
 
-/** The row actions for the rows of the selected cells `refs`. Nothing when no cell is selected. */
-export function RowsBox({ refs, rows }: { refs: string[]; rows: RowsProps }) {
+const HELP_SVC =
+  'Νέα υπηρεσία ή νέα λίστα: αντίγραψε τις γραμμές μιας που μοιάζει και βάλε το αντίγραφο όπου θέλεις. Υπηρεσία που δεν έχεις: σβήσε τις γραμμές της.';
+const HELP_OUTS =
+  'Νέα λίστα: αντίγραψε τις γραμμές μιας που μοιάζει και βάλε το αντίγραφο όπου θέλεις. Λίστα που δεν έχεις: σβήσε τις γραμμές της.';
+
+/**
+ * The row actions for the rows of the selected cells `refs`. Nothing when no cell is selected.
+ * @param outs the Εξοδούχοι file (it has no services: another help text)
+ */
+export function RowsBox({ refs, rows, outs }: { refs: string[]; rows: RowsProps; outs?: boolean }) {
   const cur = selRows(refs);
   if (!cur) return null;
   const full = whyFull(rows, cur.n);
@@ -59,8 +67,7 @@ export function RowsBox({ refs, rows }: { refs: string[]; rows: RowsProps }) {
     <div className="cmap__rows">
       <h3 className="cmap__h">Γραμμές του εντύπου</h3>
       <p className="tm__help">
-        Νέα υπηρεσία ή νέα λίστα: αντίγραψε τις γραμμές μιας που μοιάζει και βάλε το αντίγραφο όπου θέλεις. Υπηρεσία που
-        δεν έχεις: σβήσε τις γραμμές της. Αλλάζει μόνο το αρχείο που βγάζει η εφαρμογή, όχι το δικό σου.
+        {outs ? HELP_OUTS : HELP_SVC} Αλλάζει μόνο το αρχείο που βγάζει η εφαρμογή, όχι το δικό σου.
       </p>
       <div className="cmap__acts">
         <Button size="sm" variant="outline" disabled={rows.busy || !!full} why={why} onClick={() => rows.onClip(cur)}>

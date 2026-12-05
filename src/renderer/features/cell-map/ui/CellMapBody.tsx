@@ -7,7 +7,9 @@
 // Owner layer: renderer/features/cell-map.
 // Why: ported from main (#585, `CellMapBody`). The check tab draws the filled form with the same `SheetPic` (main uses its
 //   preview widget, which a feature may not import here); the refused cells are red on it.
-// Covering test: test/cell-map-screen.test.ts.
+//   Step 5: the body draws the sheet on the screen (the sheet of the map, or another sheet of the file: `side`), with
+//   the draft as that sheet sees it; the Εξοδούχοι file (`model.kind` `outs`) has lists and no seats.
+// Covering test: test/cell-map-screen.test.ts, test/cell-map-lists-screen.test.ts, test/cell-map-outs.test.ts.
 import type { CSSProperties, ReactNode } from 'react';
 import { addDays, dmy, type ISODate } from '../../../../core/lib/dates';
 import type { MapSlot } from '../../../../core/excel-in/cellMap';
@@ -15,6 +17,7 @@ import { deadSeats, mapCheck, sortRefs, type MapCheck, type SvcOpt } from '../..
 import type { MapScreen, MapTried } from '../../../../shared/ipc/cellMap';
 import { Alert, Badge, Button, DateField, Segmented, Tabs, type ValueEvent } from '../../../shared/ui';
 import { marksOf, type Draft, type Mark, type MapTab, type Show, type Zoom } from '../model/draft';
+import type { ListGroups } from '../model/lists';
 import { SelPanel } from './SelPanel';
 import { SheetPic, TINT } from './SheetPic';
 import { MissList, Summary } from './Summary';
@@ -24,8 +27,10 @@ import { WasPic, WasSwitch } from './MovedBox';
 
 /** Props of `CellMapBody`. */
 export interface BodyProps {
+  /** The model of the sheet on the screen. */
   model: MapScreen;
   svcs: SvcOpt[];
+  /** The draft as the sheet on the screen sees it (a cell of another sheet has `sheet`). */
   d: Draft;
   tab: MapTab;
   sel: string[];
@@ -53,6 +58,12 @@ export interface BodyProps {
   rows?: RowsProps;
   /** «Το αρχείο άλλαξε»: what the app found on the new file; without it the file is the one of the map. */
   moved?: MovedProps;
+  /** The name lists «Άτομο λίστας» offers (with the rooms of the settings). */
+  lists?: ListGroups;
+  /** A list takes new rows or not; without it the summary does not show the lists. */
+  setGrow?: (state: string, on: boolean) => void;
+  /** The screen shows another sheet of the file. */
+  side?: { sheet: string; main: string };
 }
 
 const ZOOMS: { value: Zoom; label: string }[] = [
@@ -100,8 +111,9 @@ function NowPic({ p }: { p: BodyProps }) {
 /** The tab «1. Τι μπαίνει πού»: the picture, and next to it the panel of the selection or the summary. */
 function MapStep({ p, check }: { p: BodyProps; check: MapCheck }) {
   const { model, svcs, d, moved: mv } = p;
+  const outs = model.kind === 'outs';
   const shows: { value: Show; label: string }[] = [
-    { value: 'seats', label: 'Θέσεις' },
+    { value: 'seats', label: outs ? 'Λίστες' : 'Θέσεις' },
     { value: 'day', label: 'Ονόματα της ' + dmy(p.date) },
   ];
   return (
@@ -126,6 +138,7 @@ function MapStep({ p, check }: { p: BodyProps; check: MapCheck }) {
           accept={p.accept}
           reject={p.reject}
           rows={p.rows}
+          lists={p.lists}
         />
       ) : (
         <Summary
@@ -137,6 +150,10 @@ function MapStep({ p, check }: { p: BodyProps; check: MapCheck }) {
           pickSvc={p.pickSvc}
           rows={p.rows}
           moved={mv}
+          side={p.side}
+          setGrow={p.setGrow}
+          outs={outs}
+          others={model.sheets.length > 1}
         />
       )}
     </div>
@@ -178,7 +195,11 @@ function CheckNotes({ p, check, dead }: { p: BodyProps; check: MapCheck; dead: n
       <MissList noCell={check.noCell} pickSvc={p.pickSvc} setSkip={p.setSkip} />
       {d.props.length > 0 && (
         <Alert tone="warn">
-          <span>{d.props.length} προτάσεις δεν τις έχεις δεχτεί: δεν γράφονται.</span>
+          <span>
+            {d.props.length === 1
+              ? '1 πρόταση δεν την έχεις δεχτεί: δεν γράφεται.'
+              : d.props.length + ' προτάσεις δεν τις έχεις δεχτεί: δεν γράφονται.'}
+          </span>
           <Button size="sm" variant="outline" onClick={() => p.onTab('map')}>
             Δες τες
           </Button>
@@ -256,12 +277,14 @@ export function CellMapBody(p: BodyProps) {
   const check = mapCheck(svcs, d.slots, d.skip);
   const dead = deadSeats(svcs, d.slots).length;
   const noCell = check.noCell.reduce((sum, svc) => sum + svc.seats.length, 0);
+  // the proposals of the sheet on the screen
+  const props = d.props.filter((slot) => !slot.sheet).length;
   return (
     <div className="tm cmap">
       <div className="tm__sum">
         {p.moved && <Badge tone="warn">Το αρχείο άλλαξε</Badge>}
         <Badge tone="ok">{d.slots.length} κελιά στον χάρτη</Badge>
-        {d.props.length > 0 && <Badge tone="warn">{d.props.length} προτάσεις για έλεγχο</Badge>}
+        {props > 0 && <Badge tone="warn">{props === 1 ? '1 πρόταση' : props + ' προτάσεις'} για έλεγχο</Badge>}
         {noCell > 0 && <Badge tone="bad">{noCell} θέσεις χωρίς κελί</Badge>}
         {dead > 0 && <Badge tone="bad">{dead} κελιά με θέση που δεν υπάρχει πια</Badge>}
       </div>

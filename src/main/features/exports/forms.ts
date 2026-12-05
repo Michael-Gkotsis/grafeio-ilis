@@ -64,16 +64,18 @@ export function formTpl(f: Exclude<FormKind, 'check'>): string {
   return appFormTpl(f);
 }
 /**
- * The unit's services file or ΗΚΑΙ file was not filled (map not finished, a row change that cannot be done, unknown
- * form): what the screen needs to show the button to its «Χάρτης…».
+ * The unit's services file, ΗΚΑΙ file or Εξοδούχοι file was not filled (map not finished, a row change that cannot be
+ * done, unknown form): what the screen needs to show the button to its «Χάρτης…».
  * @param e the error of the export or of the preview
- * @returns undefined when `e` is not a template error, the form is not Υπηρεσίες or ΗΚΑΙ, the unit has no own file, or the file
- *   is an old .xls (the map screen does not read it)
- * @decision Michael 4/12 (template map, step 2d; ΗΚΑΙ since step 3b): the stop gives the way to the map screen.
+ * @returns undefined when `e` is not a template error, the form is not Υπηρεσίες, ΗΚΑΙ or Εξοδούχοι, the unit has no
+ *   own file, or the file is an old .xls (the map screen does not read it)
+ * @decision Michael 4/12 (template map, step 2d; ΗΚΑΙ since step 3b; Εξοδούχοι since step 5b): the stop gives the way
+ *   to the map screen.
  * @see test/cell-map-stop.test.ts
  */
 export function tplStopOf(kind: ExportKind, s: AppState, e: unknown): TplStop | undefined {
-  if (!(e instanceof TemplateError) || (kind !== 'froura' && kind !== 'frouraPsk' && kind !== 'hkai')) return undefined;
+  const mapped: ExportKind[] = ['froura', 'frouraPsk', 'hkai', 'outs', 'outsPsk'];
+  if (!(e instanceof TemplateError) || !mapped.includes(kind)) return undefined;
   const form = formOf(kind, s);
   const file = formBinding(form).file;
   return file && !/\.xls$/i.test(file) ? { form, file: path.basename(file) } : undefined;

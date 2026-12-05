@@ -1,7 +1,7 @@
-// The four answers of the panel «what goes here» of the screen «Χάρτης…».
+// Three of the four answers of the panel «what goes here» of the screen «Χάρτης…».
 //
-// Purpose: `SeatForm` (a person of a service seat: service, part of the person, one seat per cell), `StateForm` (a person
-//   of a state list), `TextForm` (a text with the day in it) and `NoneForm` (out of the map).
+// Purpose: `SeatForm` (a person of a service seat: service, part of the person, one seat per cell), `TextForm` (a text
+//   with the day in it) and `NoneForm` (out of the map). The fourth answer, a person of a name list, is ListForm.tsx.
 // Does NOT: hold state (model/usePanel.ts does) or change the draft: each form calls `apply` with the cells it made.
 // Owner layer: renderer/features/cell-map.
 // Why: ported from main (#585, `SelPanel`); one component per answer keeps each one short.
@@ -9,11 +9,9 @@
 import type { ISODate } from '../../../../core/lib/dates';
 import { dmy } from '../../../../core/lib/dates';
 import { upper } from '../../../../core/lib/text';
-import { STATE_TARGETS } from '../../../../core/excel-in/listSvc';
 import { MAP_WORDS, SEAT_PARTS, mapText, type MapSlot, type SeatPart } from '../../../../core/excel-in/cellMap';
-import { PART_LABEL, listSlots, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
+import { PART_LABEL, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
 import { Alert, Button, Select, type ValueEvent } from '../../../shared/ui';
-import type { Draft } from '../model/draft';
 import type { Panel } from '../model/usePanel';
 
 const WORD_LABEL: Record<string, string> = {
@@ -106,39 +104,6 @@ export function SeatForm({ panel, svcs, apply }: { panel: Panel; svcs: SvcOpt[];
         onClick={() => apply(seatsPicked.map((x): MapSlot => ({ ref: x.ref, t: 'seat', k: x.k, part })))}
       >
         Βάλε {cellsText(seatsPicked.length)}
-      </Button>
-    </div>
-  );
-}
-
-/** A person of a state list: the state and the part of the person; the cells take person 1, 2... top to bottom. */
-export function StateForm({ panel, d, apply }: { panel: Panel; d: Draft; apply: Apply }) {
-  return (
-    <div className="cmap__form">
-      <div className="field">
-        <label className="field__label" htmlFor="cm-st">
-          Κατάσταση
-        </label>
-        <Select
-          id="cm-st"
-          className="ui-input"
-          value={panel.state}
-          onChange={(e: ValueEvent) => panel.setState(e.target.value)}
-        >
-          {STATE_TARGETS.map((target) => (
-            <option key={target.value} value={target.value}>
-              {target.label}
-            </option>
-          ))}
-        </Select>
-      </div>
-      <PartField id="cm-part2" panel={panel} />
-      <p className="tm__help">
-        Όσοι είναι σε αυτή την κατάσταση τη μέρα του εντύπου μπαίνουν με τη σειρά, ένας σε κάθε κελί από πάνω προς τα
-        κάτω. Αν είναι περισσότεροι από τα κελιά, η εξαγωγή το λέει.
-      </p>
-      <Button onClick={() => apply(listSlots(d.slots, panel.refs, panel.state, panel.part))}>
-        Βάλε {cellsText(panel.refs.length)}
       </Button>
     </div>
   );

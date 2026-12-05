@@ -5,7 +5,7 @@
 //   (`putSlots`, `dropSlots`, `seatSlots`, `listSlots`), the check before a save (`mapCheck`, `deadSeats`) and the text
 //   with the day in it that a cell of the form suggests (`textWithDay`). The A1 helpers and the row and column changes
 //   on the draft (`refRC`, `rcRef`, `rowAfter`, `shiftSlots`, `backOp`, `copiedRows`...) are in cellMapShift.ts and are
-//   exported again from here.
+//   exported again from here; so are the cells of other sheets and the name lists of a draft (cellMapSide.ts, step 5).
 // Does NOT: read or write a file (main/cellMapModel.ts does), make the proposals (cellMapPropose.ts does) or draw anything.
 // Owner layer: core/excel-in (pure).
 // Why: step 2 of the template map (@decision Michael 4/12): the user says on a picture of the sheet what goes into each
@@ -15,8 +15,18 @@ import type { AppState } from '../model/state';
 import type { Phase, Post } from '../model/duty';
 import type { ISODate } from '../lib/dates';
 import { postsOf } from '../duty/posts';
-import { STATE_TARGETS, svcTargets } from './listSvc';
-import { listRank, type CellMap, type MapHead, type MapSlot, type RowOp, type SeatPart } from './cellMap';
+import { svcTargets } from './listSvc';
+import { backSlotLabel } from './cellMapBack';
+import { MORE_LABEL, listLabel } from './cellMapLists';
+import {
+  listRank,
+  type CellMap,
+  type ListPart,
+  type MapHead,
+  type MapSlot,
+  type RowOp,
+  type SeatPart,
+} from './cellMap';
 import { rcRef, refRC } from './cellMapShift';
 
 export {
@@ -35,6 +45,7 @@ export {
   shiftSlots,
   type Shift,
 } from './cellMapShift';
+export { liveGrow, listSums, sideCount, unviewSlots, viewSlots, type ListSum } from './cellMapSide';
 
 /** What main sends to the screen (the picture of the sheet travels next to it: `MapScreen` in shared/ipc/cellMap.ts). */
 export interface MapModel {
@@ -74,6 +85,11 @@ export interface MapModel {
    * «Το αρχείο άλλαξε» (step 4a): `saved` is then the map of the earlier file, moved onto this one (it is not saved).
    */
   moved?: MapMoved;
+  /**
+   * Step 5: another sheet of the file, not the sheet of the map (no row changes, no `saved`): its cells go into the
+   * same map with its name.
+   */
+  side?: boolean;
 }
 
 /** What the comparison of the new file with the kept copy found (cellMapMove.ts). Cells are A1 references. */
@@ -110,9 +126,13 @@ export interface MapTryReq {
   ops?: RowOp[];
   /** ΗΚΑΙ only: the headings the user answered. */
   heads?: MapHead[];
+  /** The name lists that take new rows (step 5). */
+  grow?: string[];
   /** Main sets it from the form; without it: 'services'. */
   kind?: CellMap['kind'];
   date: ISODate;
+  /** The sheet the picture of the trial shows; without it: the sheet of the map. */
+  view?: string;
 }
 
 /** A save of the draft. `done` false = «for later»: the app does not use the map yet. */
@@ -125,6 +145,8 @@ export interface MapSaveReq {
   ops?: RowOp[];
   /** ΗΚΑΙ only: the headings the user answered. */
   heads?: MapHead[];
+  /** The name lists that take new rows (step 5). */
+  grow?: string[];
   /** Main sets it from the form; without it: 'services'. */
   kind?: CellMap['kind'];
   done: boolean;
@@ -215,12 +237,15 @@ export function seatSlots(refs: string[], seats: string[], part: SeatPart): MapS
   return sortRefs(refs).flatMap((ref, i): MapSlot[] => (seats[i] ? [{ ref, t: 'seat', k: seats[i], part }] : []));
 }
 
-/** A state list: the cells go on after the cells the list has already for this part (1st, 2nd... top to bottom). */
-export function listSlots(slots: MapSlot[], refs: string[], state: string, part: SeatPart): MapSlot[] {
+/**
+ * A name list: the cells go on after the cells the list has already for this column (1st, 2nd... top to bottom). The
+ * cells with the same number are the row of one person. A cell of another sheet with the same reference is not `refs`.
+ */
+export function listSlots(slots: MapSlot[], refs: string[], state: string, part: ListPart): MapSlot[] {
   const own = new Set(refs);
   const next = slots.reduce(
     (max, slot) =>
-      slot.t === 'list' && slot.state === state && slot.part === part && !own.has(slot.ref)
+      slot.t === 'list' && slot.state === state && slot.part === part && (slot.sheet || !own.has(slot.ref))
         ? Math.max(max, slot.i + 1)
         : max,
     0,
@@ -252,13 +277,14 @@ export function mapCheck(svcs: SvcOpt[], slots: MapSlot[], skip: string[]): MapC
   return { noCell, seats: count('seat'), lists: count('list'), texts: count('text') };
 }
 
-/** The Greek name of each part of a person. */
-export const PART_LABEL: Record<SeatPart, string> = {
+/** The Greek name of each part of a person and of each more column of a name list. */
+export const PART_LABEL: Record<ListPart, string> = {
   who: 'Βαθμός και ονοματεπώνυμο',
   name: 'Ονοματεπώνυμο',
   last: 'Επώνυμο',
   first: 'Όνομα',
   rank: 'Βαθμός',
+  ...MORE_LABEL,
 };
 
 /**
@@ -271,10 +297,11 @@ export function slotLabel(slot: MapSlot, svcs: SvcOpt[], slots?: MapSlot[]): str
     return seat ? seat.label + ' · ' + PART_LABEL[slot.part] : 'Θέση που δεν υπάρχει πια (' + slot.k + ')';
   }
   if (slot.t === 'list') {
-    const state = STATE_TARGETS.find((target) => target.value === slot.state)?.label || slot.state;
-    return state + ' · ' + ((slots ? listRank(slots)(slot) : slot.i) + 1) + 'ος · ' + PART_LABEL[slot.part];
+    const person = (slots ? listRank(slots)(slot) : slot.i) + 1;
+    return listLabel(slot.state) + ' · ' + person + 'ος · ' + PART_LABEL[slot.part];
   }
   if (slot.t === 'text') return slot.text ? 'Κείμενο: ' + slot.text : 'Άδειο κελί';
+  if (slot.t === 'back') return backSlotLabel(slot, slots);
   return 'Αριθμός';
 }
 

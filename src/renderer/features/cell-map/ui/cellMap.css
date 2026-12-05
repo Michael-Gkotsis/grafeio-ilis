@@ -36,6 +36,10 @@
 .cmap__pick {
   max-width: 280px;
 }
+/* «Άλλο φύλλο του αρχείου»: the names carry the count of their cells */
+.cmap__pick--side {
+  max-width: 320px;
+}
 .cmap__paper {
   max-height: max(280px, calc(100vh - 384px));
   min-height: 200px;

@@ -16,6 +16,7 @@ export type StoredSlot = { ref: string; sheet?: string } & (
   | { t: 'seat'; k: string; part: string }
   | { t: 'text'; text: string }
   | { t: 'list'; state: string; i: number; part: string }
+  | { t: 'back'; item: string; i: number }
 );
 
 /**
@@ -23,12 +24,13 @@ export type StoredSlot = { ref: string; sheet?: string } & (
  * answered for every cell. `phase` is set for a services form (each phase has other seats). `skip` holds the seats the
  * user said are not on this form: the export does not warn about them. `ops` holds the row changes of the form (kept as
  * saved; core/excel-in/cellMap.ts checks them). `heads` holds the headings of an ΗΚΑΙ form the user answered (kept as
- * saved; the reader drops one it cannot read).
+ * saved; the reader drops one it cannot read). `kind` 'outs' = the Εξοδούχοι file of the unit (step 5b). `grow` holds
+ * the name lists that take new rows at the export (step 5; kept as saved, the reader drops one it cannot read).
  * @decision Michael 4/12: the app keeps what goes into every cell of a form of another unit.
  */
 export interface StoredCellMap {
   id: string;
-  kind: 'hkai' | 'services';
+  kind: 'hkai' | 'services' | 'outs';
   phase?: Phase;
   name: string;
   sheet: string;
@@ -38,4 +40,5 @@ export interface StoredCellMap {
   skip?: string[];
   ops?: unknown[];
   heads?: unknown[];
+  grow?: unknown[];
 }

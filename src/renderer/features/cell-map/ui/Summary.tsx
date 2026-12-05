@@ -1,17 +1,19 @@
 // The panel of the screen «Χάρτης…» when no cell is selected: what the map has so far and what it lacks.
 //
 // Purpose: `Summary` shows the proposals to check, the services of the app that have seats with no cell (`MissList`: «I
-//   will show cells» or «not on this form»), the seats the user said are not on this form and the row changes of the
-//   form so far (`RowsNote`).
+//   will show cells» or «not on this form»), the seats the user said are not on this form, the name lists of the map
+//   (ListsNote.tsx, step 5) and the row changes of the form so far (`RowsNote`). The proposals are the ones of the
+//   sheet on the screen.
 // Does NOT: hold the draft or change it: it calls the actions it gets.
 // Owner layer: renderer/features/cell-map.
 // Why: ported from main (#585, `Summary`). `MissList` is shared with the check tab.
-// Covering test: test/cell-map-screen.test.ts (render).
-import type { MapCheck, SvcOpt } from '../../../../core/excel-in/cellMapEdit';
+// Covering test: test/cell-map-screen.test.ts, test/cell-map-lists-screen.test.ts, test/cell-map-outs.test.ts (render).
+import { liveGrow, type MapCheck, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
 import { Alert, Button } from '../../../shared/ui';
 import type { Draft } from '../model/draft';
 import type { MovedProps } from '../model/moved';
 import type { RowsProps } from '../model/rows';
+import { ListsNote, OutsHint, SideNote } from './ListsNote';
 import { MovedBox } from './MovedBox';
 import { RowsNote } from './RowsBox';
 
@@ -82,6 +84,14 @@ export interface SummaryProps extends Pick<MissListProps, 'pickSvc' | 'setSkip'>
   rows?: RowsProps;
   /** «Το αρχείο άλλαξε»; without it the panel has no such box. */
   moved?: MovedProps;
+  /** The screen shows another sheet of the file (`sheet`), not the sheet of the map (`main`). */
+  side?: { sheet: string; main: string };
+  /** A list takes new rows or not; without it the panel does not show the lists. */
+  setGrow?: (state: string, on: boolean) => void;
+  /** The Εξοδούχοι file: no seats; the panel says when the map has no list yet. */
+  outs?: boolean;
+  /** The file has more than one sheet. */
+  others?: boolean;
 }
 
 /** The seats the user said are not on this form, per service, with «Μπαίνει» to take the answer back. */
@@ -117,42 +127,51 @@ function SkipList({ svcs, d, setSkip }: Pick<SummaryProps, 'svcs' | 'd' | 'setSk
   );
 }
 
+/** The proposals of the sheet on the screen, with «Δέξου τις». Nothing when there is none. */
+function PropsNote({ n, outs, acceptAll }: { n: number; outs?: boolean; acceptAll: () => void }) {
+  if (!n) return null;
+  return (
+    <Alert tone="warn">
+      <span>
+        <b>
+          {n} {n === 1 ? 'πρόταση' : 'προτάσεις'}
+        </b>{' '}
+        της εφαρμογής (κίτρινα κελιά). Δες αν κάθε κελί λέει {outs ? 'τη σωστή λίστα και στήλη' : 'τη σωστή θέση'}.
+      </span>
+      <Button size="sm" onClick={acceptAll}>
+        Δέξου {n === 1 ? 'την' : 'τις ' + n}
+      </Button>
+    </Alert>
+  );
+}
+
 /** The panel. */
-export function Summary({ svcs, d, check, acceptAll, setSkip, pickSvc, rows, moved }: SummaryProps) {
-  const n = d.props.length;
+export function Summary(p: SummaryProps) {
+  const { svcs, d, check, setSkip, pickSvc, rows, moved, side, setGrow, outs } = p;
   return (
     <div className="cmap__panel">
       {moved && <MovedBox mv={moved} />}
+      {side && <SideNote sheet={side.sheet} main={side.main} />}
       <p className="tm__help">
         Πάτα ένα κελί στην εικόνα (ή σύρε πάνω σε πολλά, ή Ctrl+κλικ) και πες τι γράφει εκεί η εφαρμογή. Το αρχείο σου
         δεν αλλάζει.
       </p>
-      {rows && (
+      {rows && !outs && (
         <p className="tm__help">
           Νέα υπηρεσία, νέα λίστα ή υπηρεσία του εντύπου που δεν έχεις: διάλεξε κελιά στις γραμμές της και δες «Γραμμές
           του εντύπου», κάτω από τις επιλογές.
         </p>
       )}
-      {n > 0 && (
-        <Alert tone="warn">
-          <span>
-            <b>
-              {n} {n === 1 ? 'πρόταση' : 'προτάσεις'}
-            </b>{' '}
-            της εφαρμογής (κίτρινα κελιά). Δες αν κάθε κελί λέει τη σωστή θέση.
-          </span>
-          <Button size="sm" onClick={acceptAll}>
-            Δέξου {n === 1 ? 'την' : 'τις ' + n}
-          </Button>
-        </Alert>
-      )}
+      <PropsNote n={d.props.filter((slot) => !slot.sheet).length} outs={outs} acceptAll={p.acceptAll} />
+      {outs && <OutsHint slots={d.slots} others={!!p.others} />}
       <MissList noCell={check.noCell} names pickSvc={pickSvc} setSkip={setSkip} />
       {d.skip.length > 0 && <SkipList svcs={svcs} d={d} setSkip={setSkip} />}
-      {!check.noCell.length && d.slots.length > 0 && (
+      {!outs && !check.noCell.length && d.slots.length > 0 && (
         <Alert tone="ok">
           <span>Κάθε θέση της εφαρμογής έχει κελί ή απάντηση. Δες την καρτέλα «Έλεγχος».</span>
         </Alert>
       )}
+      {setGrow && <ListsNote slots={d.slots} grow={liveGrow(d.grow, d.slots)} setGrow={setGrow} />}
       {rows && <RowsNote rows={rows} />}
     </div>
   );

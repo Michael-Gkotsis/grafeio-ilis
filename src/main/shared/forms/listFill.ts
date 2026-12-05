@@ -1,6 +1,7 @@
 // The ΦΡΟΥΡΑ and Εξοδούχοι fills of the form engine, with the lists of another unit tried first.
 //
-// Purpose: `fillFroura` and `fillOuts` (the names the importers know): when the user saved a list mapping for the file
+// Purpose: `fillFroura` and `fillOuts` (the names the importers know): a file with a template map is filled only at the
+//   cells of the map (cellFill.ts); else, when the user saved a list mapping for the file
 //   (`settings.tplProfiles`), the file is filled from it (src/main/tplLists.ts); otherwise, or when no mapping fits the file,
 //   the old fill of `froura.ts` / `outs.ts` runs as before. ΦΡΟΥΡΑ first takes the state of the day (`stateOn`).
 // Does NOT: fill any cell itself or change the old fills; with no saved profile it only calls them.
@@ -52,7 +53,12 @@ export async function fillFroura(
   return fillFrouraOwn(tpl, s, d, phase, sheet, sigs, headId);
 }
 
-/** Εξοδούχοι: the unit's outs and leaves lists when a mapping is saved for the file, else the usual fill. Same arguments as `outs.ts`. */
+/**
+ * Εξοδούχοι: the cells of the template map when the file has one (step 5b; the lists of the map take the «Αυτόματοι
+ * εξοδούχοι» themselves, core/excel-in/cellMapLists.ts `listRows`), else the unit's outs and leaves lists when a
+ * mapping is saved for the file, else the usual fill. Same arguments as `outs.ts`, and `cellMap` as in `fillFroura`.
+ * @throws TemplateError when the map of the file is not complete; UnknownFormError when no list is found on any sheet
+ */
 export async function fillOuts(
   tpl: Buffer,
   s0: AppState,
@@ -60,7 +66,11 @@ export async function fillOuts(
   sheets: { outs?: string; stay?: string } = {},
   sigs?: Sig[] | null,
   headId?: string | null,
+  cellMap?: CellMap | null,
 ): Promise<ExportResult> {
+  const mapped = await fillByMap(tpl, s0, d, 'outs', undefined, cellMap);
+  if (mapped && 'stop' in mapped) throw new TemplateError(mapped.stop);
+  if (mapped) return { name: fileNameOf(s0.settings, 'outs', d), ...mapped };
   // «Αυτόματοι εξοδούχοι» (core/outs/autoOut.ts): only this form, with the setting on (otherwise the same state)
   const s = withAutoOuts(s0, d);
   if (s.settings.tplProfiles?.length) {

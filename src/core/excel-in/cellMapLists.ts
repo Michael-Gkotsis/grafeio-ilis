@@ -1,0 +1,164 @@
+// The name lists of the template map (step 5, Michael 4/12).
+//
+// Purpose: which people a list has on the day of the form (`listRows`) and what each of its columns writes
+//   (`morePart`); the sources a list cell may name (`isListState`, `listLabel`, `listGroups`) and the columns next to
+//   rank and name (`MORE_PARTS`).
+// Does NOT: write a file, find a list on a sheet (main/cellMapOuts.ts proposes them), or add rows to a list
+//   (main/shared/forms/cellListGrow.ts does).
+// Owner layer: core/excel-in (pure).
+// Why: a form of another unit also has lists of names that are not seats of a service: the Εξοδούχοι and the
+//   Παραμένοντες of the day, the people of a state, the soldiers of a room. The sources are `st:NOS`… = a state
+//   (`STATE_TARGETS`), `out:OUT` / `out:STAY` = the outs and the stayers of the day as the app's own form gives them
+//   (with «Αυτόματοι εξοδούχοι» when they are on), `room:3` = the soldiers of room 3 who are in the strength that day.
+//   A version of the app before step 5 cannot read a map with such a list or column and does not use it at all
+//   (`cellMapsOf`), the same as with the new rows of step 4b.
+// Covering test: test/cell-map-lists.test.ts, test/cell-map-outs.test.ts.
+import { dmy, type ISODate } from '../lib/dates';
+import { upper } from '../lib/text';
+import type { Person } from '../model/person';
+import type { Settings } from '../model/settings';
+import { roomCfg } from '../model/settingsAccess';
+import type { AppState } from '../model/state';
+import { strengthOn } from '../duty/indexes';
+import { byName } from '../hkai/hkaiText';
+import { withAutoOuts } from '../outs/autoOut';
+import { outsNote } from '../outs/outsNote';
+import { outsAndStay } from '../outs/outsStay';
+import { statusLbl } from '../people/kinds';
+import { STATE_TARGETS, stateHits } from './listSvc';
+
+/** The two lists of the Εξοδούχοι form: who is out and who stays in. */
+export const OUT_LISTS = [
+  { value: 'out:OUT', label: 'Εξοδούχοι' },
+  { value: 'out:STAY', label: 'Παραμένοντες' },
+] as const;
+
+const ROOM = /^room:([1-9]\d?)$/;
+
+/** The room number of a `room:<n>` source (1–99), or null for any other source. */
+export const roomOf = (state: string): number | null => {
+  const found = ROOM.exec(state);
+  return found ? Number(found[1]) : null;
+};
+
+/** True for a source a list cell may name: a state of `STATE_TARGETS`, `out:OUT`, `out:STAY` or `room:<n>`. */
+export const isListState = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  (STATE_TARGETS.some((target) => target.value === value) ||
+    OUT_LISTS.some((list) => list.value === value) ||
+    ROOM.test(value));
+
+/** The Greek name of a list source, for the screen and the warnings of the export. */
+export const listLabel = (state: string): string => {
+  const known =
+    STATE_TARGETS.find((target) => target.value === state)?.label ||
+    OUT_LISTS.find((list) => list.value === state)?.label;
+  const room = roomOf(state);
+  return known || (room != null ? 'Θάλαμος ' + room : state);
+};
+
+/** The lists the screen offers, in groups. The rooms are as many as the settings have (at most 99). */
+export function listGroups(
+  settings: Pick<Settings, 'rooms'>,
+): { label: string; items: { value: string; label: string }[] }[] {
+  const count = Math.max(0, Math.min(99, roomCfg(settings).n));
+  const rooms = Array.from({ length: count }, (_, i) => ({ value: 'room:' + (i + 1), label: 'Θάλαμος ' + (i + 1) }));
+  return [
+    { label: 'Εξοδούχοι', items: [...OUT_LISTS] },
+    { label: 'Καταστάσεις', items: STATE_TARGETS.map((target) => ({ value: target.value, label: target.label })) },
+    { label: 'Θάλαμοι', items: rooms },
+  ];
+}
+
+/** The columns a list cell can hold next to rank and name (`SEAT_PARTS`). */
+export const MORE_PARTS = ['aa', 'spec', 'father', 'room', 'phone', 'asm', 'si', 'sub', 'from', 'to', 'note'] as const;
+/** One of `MORE_PARTS`. */
+export type MorePart = (typeof MORE_PARTS)[number];
+
+/** The Greek name of each column of `MORE_PARTS`, for the screen. */
+export const MORE_LABEL: Record<MorePart, string> = {
+  aa: 'Α/Α (1, 2, 3…)',
+  spec: 'Ο/Σ (ειδικότητα)',
+  father: 'Πατρώνυμο',
+  room: 'Θάλαμος',
+  phone: 'Τηλέφωνο',
+  asm: 'ΑΣΜ',
+  si: 'Σ.Ι.',
+  sub: 'Ίλη / Λόχος',
+  from: 'Από (ημερομηνία)',
+  to: 'Έως (ημερομηνία)',
+  note: 'Παρατηρήσεις',
+};
+
+/** True for a column of `MORE_PARTS`. */
+export const isMorePart = (value: unknown): value is MorePart => (MORE_PARTS as readonly unknown[]).includes(value);
+
+/**
+ * One person of a list. `from` / `to` = the days (dd/mm/yyyy) of the status that puts him in the list, only for a state
+ * list (`to` is empty for a status with no end); `note` = the remark the app's own form writes for him.
+ */
+export interface ListRow {
+  p: Person;
+  from: string;
+  to: string;
+  note: string;
+}
+
+/**
+ * The people of the list `state` on day `d`, in the order the form shows them: the outs and the stayers as the app's
+ * Εξοδούχοι form (by room, then name), a room by name, a state by last name.
+ */
+export function listRows(s: AppState, d: ISODate, state: string): ListRow[] {
+  if (state === 'out:OUT' || state === 'out:STAY') {
+    // the virtual exits of «Αυτόματοι εξοδούχοι» count here as they do in the app's own form
+    const withAuto = withAutoOuts(s, d);
+    const { outs, stay } = outsAndStay(withAuto, d);
+    return state === 'out:OUT'
+      ? outs.map((out) => ({ p: out.p, from: '', to: '', note: outsNote(withAuto, d, out.p.id, out.st) }))
+      : stay.map((stayer) => ({ p: stayer.p, from: '', to: '', note: stayer.note }));
+  }
+  const room = roomOf(state);
+  if (room != null)
+    return strengthOn(s, d)
+      .filter((person) => person.room === room)
+      .sort(byName)
+      .map((p) => ({ p, from: '', to: '', note: '' }));
+  return stateHits(s, d, state).map(({ p, st }) => ({
+    p,
+    from: dmy(st.from),
+    to: st.open ? '' : dmy(st.to),
+    note: upper(statusLbl(st, s.settings.lists)),
+  }));
+}
+
+/**
+ * What a column of `MORE_PARTS` writes for person number `n` (from 0) of the list.
+ * @returns '' when the cell goes out empty
+ */
+export function morePart(row: ListRow, part: MorePart, n: number): string | number {
+  const person = row.p;
+  switch (part) {
+    case 'aa':
+      return n + 1;
+    case 'spec':
+      return person.spec || '';
+    case 'father':
+      return person.father || '';
+    case 'room':
+      return person.room ?? '';
+    case 'phone':
+      return person.phone || '';
+    case 'asm':
+      return person.asm || '';
+    case 'si':
+      return person.si || '';
+    case 'sub':
+      return person.sub || '';
+    case 'from':
+      return row.from;
+    case 'to':
+      return row.to;
+    default:
+      return row.note;
+  }
+}

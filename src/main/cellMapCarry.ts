@@ -9,12 +9,16 @@
 //   `opsInside` (step 4b) = the unit's file is the earlier form with the changes of the map already inside (the user
 //     saved it with «Αποθήκευση αντιγράφου ως…» and it became the unit's file): the map applies with no changes
 //     (`flat`), and nobody sees a warning.
+//   `sidesGone` (step 5) = the other sheets of the file with cells of the map that are missing in the new file or are
+//     not the same form there: the form counts as «the same» only when there are none, and their cells are not carried
+//     (the user says them again).
 // Does NOT: save a map or write a file: the moved map is a draft the user sees and saves. The comparison itself is pure
 //   (core/excel-in/cellMapMove.ts).
 // Owner layer: main (architecture).
 // Why: a unit changes its form in Excel every few weeks; the export must not stop then, and the user must not build
 //   the map again. Michael 4/12. Ported from main (#596, src/main/cellMapModel.ts).
-// Covering test: test/cell-map-move.test.ts, test/cell-map-moved-screen.test.ts, test/cell-map-grow.test.ts (step 4b).
+// Covering test: test/cell-map-move.test.ts, test/cell-map-moved-screen.test.ts, test/cell-map-grow.test.ts (step 4b),
+//   test/cell-map-lists.test.ts (other sheets).
 import type { AppState } from '../core/model/state';
 import type { Phase } from '../core/model/duty';
 import { cellMapFor, type CellMap, type MapSlot } from '../core/excel-in/cellMap';
@@ -86,6 +90,23 @@ function sheetFor(
   return oldSheet && sheets.find((sheet) => sameForm(sheetText(oldSheet), sheetText(sheet), m));
 }
 
+/**
+ * The other sheets of the map `m` that are missing in the new file, or are not the same form there.
+ * @param old the visible sheets of the kept copy
+ * @param now the visible sheets of the file as it is now
+ */
+function sidesGone(m: CellMap, old: SheetModel[], now: SheetModel[]): Set<string> {
+  const names = [...new Set(m.slots.flatMap((slot) => (slot.sheet ? [slot.sheet] : [])))];
+  return new Set(
+    names.filter((name) => {
+      const before = old.find((sheet) => sheet.name === name);
+      const after = now.find((sheet) => sheet.name === name);
+      const slots = m.slots.filter((slot) => slot.sheet === name).map(({ sheet: _sheet, ...slot }) => slot as MapSlot);
+      return !before || !after || !sameForm(sheetText(before), sheetText(after), { slots, ops: [] });
+    }),
+  );
+}
+
 /** `data` with the changes of the map done (`ran`); `data` itself when the file does not accept them. */
 async function withOps(data: Buffer, sheet: string, m: CellMap): Promise<{ buf: Buffer; ran: boolean }> {
   try {
@@ -154,7 +175,8 @@ export async function carryMap(
   const what = whatOf(s, m);
   const mine = m.slots.filter((slot) => !slot.sheet);
   const was = mine.map((slot) => slot.ref);
-  const oldSheet = (await visibleSheets(prior.copy)).find((sheet) => sheet.name === m.sheet);
+  const olds = await visibleSheets(prior.copy);
+  const oldSheet = olds.find((sheet) => sheet.name === m.sheet);
   const sheet = sheetFor(sheets, oldSheet, m, want);
   const { buf: old, ran } = await withOps(prior.copy, m.sheet, m);
   if (!oldSheet || !sheet) {
@@ -163,13 +185,15 @@ export async function carryMap(
     const moved: MapMoved = { same: 0, moved: [], lost, heads: [], opsLost, rows: [], cols: [], was, gone: m.sheet };
     return { saved: null, moved, old, oldSheet: m.sheet };
   }
-  if (sameForm(sheetText(oldSheet), sheetText(sheet), m)) return { saved: { ...m, hash, sheet: sheet.name } };
-  if (ran && (await opsInside(old, m, sheet))) return { saved: { ...flat(m), hash, sheet: sheet.name } };
+  const gone = sidesGone(m, olds, sheets);
+  const sides = !gone.size;
+  if (sides && sameForm(sheetText(oldSheet), sheetText(sheet), m)) return { saved: { ...m, hash, sheet: sheet.name } };
+  if (sides && ran && (await opsInside(old, m, sheet))) return { saved: { ...flat(m), hash, sheet: sheet.name } };
   const { plan, after } = await planOn(src, oldSheet, sheet, m);
   // the headings of an ΗΚΑΙ map count the places after its new rows and columns
   const oldAfter = ran && m.ops?.length ? (await visibleSheets(old)).find((x) => x.name === m.sheet) : undefined;
   const oldText = sheetText(oldSheet);
-  const res = moveMap(m, plan, oldText, sheetText(after), hash, oldAfter ? sheetText(oldAfter) : oldText);
+  const res = moveMap(m, plan, oldText, sheetText(after), hash, oldAfter ? sheetText(oldAfter) : oldText, gone);
   const moved: MapMoved = {
     same: res.same,
     moved: res.moved,
@@ -238,10 +262,13 @@ async function sameSheet(prior: Prior, buf: Buffer, hash: string): Promise<SameS
   const seen = sameSeen.get(key);
   if (seen !== undefined) return seen;
   const now = await visibleSheets(buf);
-  const oldSheet = (await visibleSheets(prior.copy)).find((sheet) => sheet.name === m.sheet);
+  const olds = await visibleSheets(prior.copy);
+  const oldSheet = olds.find((sheet) => sheet.name === m.sheet);
   const sheet = oldSheet && sheetFor(now, oldSheet, m);
-  const asIs = oldSheet && sheet && sameForm(sheetText(oldSheet), sheetText(sheet), m) ? sheet.name : '';
-  const inside = asIs ? undefined : await flatSheet(prior, now);
+  // the other sheets with cells of the map must be the same too
+  const sides = !sidesGone(m, olds, now).size;
+  const asIs = sides && oldSheet && sheet && sameForm(sheetText(oldSheet), sheetText(sheet), m) ? sheet.name : '';
+  const inside = asIs || !sides ? undefined : await flatSheet(prior, now);
   const same: SameSheet = { sheet: asIs || inside || '', flat: !!inside };
   if (sameSeen.size > 50) sameSeen.clear();
   sameSeen.set(key, same);

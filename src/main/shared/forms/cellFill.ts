@@ -2,7 +2,9 @@
 //
 // Purpose: `fillByMap` writes the values of the day into the cells of the saved map of this file, and nothing else;
 //   `fillWithMap` does the same with a given map (the trial of the screen «Χάρτης…» uses it with the draft); `tplHash` is the
-//   key that ties a map to its file.
+//   key that ties a map to its file. Three kinds of map: a services form, the ΗΚΑΙ, and the Εξοδούχοι file of the unit
+//   (kind `outs`: lists and texts). Lists that take new rows (`grow`) get them after the row changes (cellListGrow.ts);
+//   the cells of the back page of the ΗΚΑΙ get their values from cellBack.ts and are written with the other cells.
 // Does NOT: read the words of the form, find tables, or write a cell the map does not name. Rows change only when the map
 //   holds row changes of the user (cellEdit.ts does them first, on the copy). With no map for the file it returns null
 //   and the caller goes on as before.
@@ -10,7 +12,8 @@
 // Why: the old paths guessed the cells on every export and a wrong guess damaged the unit's form. Every write goes
 //   through `safeWrite`: a cell with a formula, or inside a merged cell, stays as it is and the export says so.
 // Covering test: test/cell-map.test.ts (13 layouts the app has never seen), test/cell-map-screen.test.ts (the trial),
-//   test/cell-map-rows.test.ts (a map with row changes), test/cell-map-hk.test.ts (an ΗΚΑΙ map: the people no cell counts).
+//   test/cell-map-rows.test.ts (a map with row changes), test/cell-map-hk.test.ts (an ΗΚΑΙ map: the people no cell counts),
+//   test/cell-map-lists.test.ts, test/cell-map-outs.test.ts, test/cell-map-back.test.ts (step 5).
 import crypto from 'crypto';
 import type { AppState } from '../../../core/model/state';
 import type { Phase } from '../../../core/model/duty';
@@ -25,9 +28,12 @@ import {
   seatsWithoutCell,
   type CellMap,
 } from '../../../core/excel-in/cellMap';
+import { listRows } from '../../../core/excel-in/cellMapLists';
 import { Workbook, colNum } from '../excel/xlsx';
 import { safeWrite, type PlannedWrite } from '../../safeWrite';
+import { backWrites } from './cellBack';
 import { applyRowOps, RowOpError } from './cellEdit';
+import { growLists } from './cellListGrow';
 
 /** The key of a template file in a map: sha1 of its bytes, hex. A changed file has another key. */
 export const tplHash = (tpl: Buffer): string => crypto.createHash('sha1').update(tpl).digest('hex');
@@ -117,23 +123,45 @@ function hkWarnings(s: AppState, d: ISODate, map: CellMap): string[] {
   ];
 }
 
+/** An Εξοδούχοι map with no list of Εξοδούχοι: how many people of the day were not written. */
+function outsWarnings(s: AppState, d: ISODate, map: CellMap): string[] {
+  if (map.kind !== 'outs' || map.slots.some((slot) => slot.t === 'list' && slot.state === 'out:OUT')) return [];
+  const n = listRows(s, d, 'out:OUT').length;
+  if (!n) return [];
+  return [
+    'Ο χάρτης δεν έχει λίστα εξοδούχων: ' + (n === 1 ? '1 εξοδούχος δεν γράφτηκε' : n + ' εξοδούχοι δεν γράφτηκαν'),
+  ];
+}
+
+/** The lines of the day about people the map does not show: seats (services), counts (ΗΚΑΙ), nothing for Εξοδούχοι. */
+function kindWarnings(s: AppState, d: ISODate, map: CellMap): string[] {
+  if (map.kind === 'services') return seatWarnings(s, d, map);
+  return map.kind === 'hkai' ? hkWarnings(s, d, map) : [];
+}
+
 /**
  * Fills `tpl` for day `d` with the map `map`: the export and the trial of the screen «Χάρτης…» write with this one code.
  * @param s the state the form shows (for services: already the state of the day, `stateOn`)
  * @returns the filled bytes with the warnings; a refused cell is a warning and is listed in `refused`
  * @throws RowOpError when a row change of the map cannot be done; nothing is written then
  */
-export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, map: CellMap): Promise<MapFilled> {
+export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, saved: CellMap): Promise<MapFilled> {
   const wb = await Workbook.open(tpl);
   // the rows change first: the cells of the map are the places after the changes
-  await applyRowOps(wb, map.sheet, map.ops);
-  const plan: PlannedWrite[] = mapValues(s, d, map).map((cell) => {
+  await applyRowOps(wb, saved.sheet, saved.ops);
+  // then the lists that take new rows: `map` has the cells of the new rows too
+  const grown = await growLists(wb, s, d, saved);
+  const map = grown.map;
+  const back = await backWrites(wb, s, d, map);
+  const values: PlannedWrite[] = mapValues(s, d, map).map((cell) => {
     const [, col, row] = /^([A-Z]+)(\d+)$/.exec(cell.ref)!;
     return { sheet: cell.sheet, r: Number(row) - 1, c: colNum(col) - 1, value: cell.value };
   });
+  const plan = [...values, ...back.plan];
   // every map cell is a data cell: the name of yesterday is replaced; formulas and merged cells are still refused
   const boxes = plan.map((w) => ({ sheet: w.sheet, r1: w.r, c1: w.c, r2: w.r, c2: w.c }));
   const report = await safeWrite(wb, plan, { dataBoxes: boxes });
+  await back.finish(report.written);
   const refused = report.refused.map((x) => ({ ref: x.ref, why: WHY[x.reason] || x.detail }));
   const refusedText = report.refused.map(
     (x) =>
@@ -145,7 +173,10 @@ export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, map: Cel
   );
   const warnings = [
     ...refusedText,
-    ...(map.kind === 'services' ? seatWarnings(s, d, map) : hkWarnings(s, d, map)),
+    ...kindWarnings(s, d, map),
+    ...outsWarnings(s, d, map),
+    ...back.warnings,
+    ...grown.warnings,
     ...listWarnings(s, d, map),
   ];
   return {
@@ -177,7 +208,8 @@ function hkNotDone(s: AppState, map: CellMap): string {
  * states with no cell), else the user did not press «Αποθήκευση και χρήση».
  */
 function notDone(s: AppState, map: CellMap): string {
-  if (map.kind !== 'services') return hkNotDone(s, map);
+  if (map.kind === 'hkai') return hkNotDone(s, map);
+  if (map.kind !== 'services') return NOT_PRESSED;
   const left = mapCheck(mapServices(s, map.phase || s.settings.phase), map.slots, map.skip || []).noCell;
   const seats = left.reduce((sum, svc) => sum + svc.seats.length, 0);
   if (!seats) return NOT_PRESSED;

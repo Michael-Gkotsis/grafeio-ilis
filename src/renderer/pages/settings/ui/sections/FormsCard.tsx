@@ -58,13 +58,17 @@ function formActions(m: FormsModel, f: FormKind, label: string, b: FormBinding) 
           Πού γράφει η εφαρμογή σε αυτό το Excel…
         </Button>
       )}
-      {(f === 'froura' || f === 'frouraSpen' || f === 'hkai') && b.file && (
+      {(f === 'froura' || f === 'frouraSpen' || f === 'hkai' || f === 'outs') && b.file && (
         <Button
           size="sm"
           variant="ghost"
           data-tip={
-            'Δείξε πάνω στην εικόνα του φύλλου τι ' +
-            (f === 'hkai' ? 'σημαίνει κάθε επικεφαλίδα του πίνακα' : 'γράφει η εφαρμογή σε κάθε κελί') +
+            'Δείξε πάνω στην εικόνα του φύλλου ' +
+            (f === 'hkai'
+              ? 'τι σημαίνει κάθε επικεφαλίδα του πίνακα'
+              : f === 'outs'
+                ? 'πού είναι η λίστα εξοδούχων και παραμενόντων και τι γράφει κάθε στήλη'
+                : 'τι γράφει η εφαρμογή σε κάθε κελί') +
             '. Για έντυπο άλλης μονάδας με όποια διάταξη.'
           }
           onClick={() => setCellDlg({ form: f, file: b.file })}

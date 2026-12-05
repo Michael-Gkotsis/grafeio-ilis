@@ -90,10 +90,19 @@ export function hkView(
   };
 }
 
-/** The colour of every cell: yellow proposals, green map cells over them, red asked labels, blue answered headings. */
-export function hkMarks(view: HkView, d: HkDraft, props: MapHead[]): Record<string, Mark> {
+/**
+ * The colour of every cell: yellow proposals, green map cells over them, red asked labels, blue answered headings.
+ * @param backProps the back page proposals of this sheet (step 5c)
+ */
+export function hkMarks(
+  view: HkView,
+  d: HkDraft,
+  props: MapHead[],
+  backProps: MapSlot[] = [],
+): Record<string, Mark> {
   const mark = (refs: { ref: string }[], m: Mark) => refs.map((x): [string, Mark] => [x.ref, m]);
   return Object.fromEntries([
+    ...mark(backProps, 'prop'),
     ...mark(view.propCells, 'prop'),
     ...mark(props, 'prop'),
     ...mark(view.slots, 'ok'),
@@ -172,17 +181,19 @@ export const withSkip = (d: HkDraft, keys: string[] | null): HkDraft => ({
 /**
  * What main needs to try or save the draft `d` of the loaded model.
  * @param ops the new rows and columns of the draft («Πρόσθεσε στο έντυπο»): the cells count the places after them
+ * @param side the cells of the other sheets of the file (step 5c), with the name of their sheet
  */
 export const hkReq = (
   file: string | undefined,
   model: Model & Pick<MapModel, 'sheet' | 'phase'>,
   d: HkDraft,
   ops: RowOp[] = [],
+  side: MapSlot[] = [],
 ) => ({
   ...(file ? { file } : {}),
   sheet: model.sheet,
   phase: model.phase,
-  slots: hkSlots(d, sheetOf(model)),
+  slots: [...hkSlots(d, sheetOf(model)), ...side],
   skip: d.skip,
   heads: d.heads,
   ...(ops.length ? { ops } : {}),
