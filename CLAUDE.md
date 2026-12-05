@@ -304,10 +304,16 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
 - Enforced by `test/architecture.test.ts`: imports only go downwards in that renderer order; no slice-to-slice
   import within a layer; import a slice only through its `index.ts`; renderer never imports main; core and shared
   stay free of Node, Electron, React and htm; no new import cycle.
-- `src/shared/*.ts` and most of `src/renderer/screens/*.ts` are deprecated re-exports: add no code there. Still real
-  (htm, not moved yet): «Έντυπα» `screens/reports.ts`. Its helpers are already in `pages/reports/` (`ui/BandsPanel.tsx`,
-  `EidChips.tsx`, `ReligionChips.tsx`, `RepHeadRow.tsx`, `ui/values/` = the value table editor); the rest of the screen
-  moves there next, then the new «Νέο έντυπο» flow is built (plan `designs/entypa-ux-2026-12-05/sxedio.md`).
+- `src/shared/*.ts` and `src/renderer/screens/*.ts` are deprecated re-exports: add no code there.
+  «Έντυπα» is `pages/reports/` (`screens/reports.ts` only re-exports `ReportsScreen`, `RunDialog`, `HistDialog`): the list is
+  `ui/ReportsScreen.tsx` + `ReportsTable.tsx` with `model/useReportsList.ts` and `useRunReport.tsx`; the form page («Νέο έντυπο» /
+  «Άλλαξε») is `ui/ReportPage.tsx` + `PagePreview.tsx` with `model/useReportPage.ts` (state `pageState.ts`, template actions
+  `pageTpl.ts`, save `pageSave.ts`, who is in `usePick.ts`, the picture `usePreview.ts`); its steps are `ui/steps/` (`StepTpl`,
+  `StepPick` + `PickParts` with `model/stepPick.ts`, `StepBlank`, `StepOut`), `ui/build/` (a form the app makes: `Builder`,
+  `BuilderTables`, `ColsEditor`, `ColFmt`, `BlankGrid`, with `model/builder.ts`, `useBlankGrid.ts`) and `ui/map/` (a file of the
+  user: `Mapping`, `ColMap`); shared parts `ui/{BandsPanel,EidChips,ReligionChips,RepHeadRow,RepSigs,TableTabs,TableParts,PickList,
+  Preview,RunDialog,HistDialog}.tsx` and `ui/values/` (the value table editor). The new «Νέο έντυπο» flow is built on it next
+  (plan `designs/entypa-ux-2026-12-05/sxedio.md`).
   «Υπηρεσίες» is `pages/guard/` (seats, check,
   «Ποιος κάνει τι», exceptions, «Κανόνες», permanent person, limit column, real previews); `screens/guard.ts`,
   `whodoes.ts`, `skips.ts`, `outsPlan.ts` only re-export it.

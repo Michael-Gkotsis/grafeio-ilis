@@ -35,7 +35,7 @@ const track =
 
 /** One importer per on-demand screen module, keyed by the name prefetch.ts uses. */
 export const MODULES = {
-  reports: track('reports', () => import('../screens/reports')),
+  reports: track('reports', () => import('../pages/reports')),
   settings: track('settings', () => import('../pages/settings')),
   guide: track('guide', () => import('../pages/guide')),
   diag: track('diag', () => import('../pages/diag')),
