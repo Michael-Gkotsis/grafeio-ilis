@@ -23,6 +23,7 @@ import { frouraEmpty } from './sheets';
 import { ExportProvider, LegendDialog } from './common';
 import { MapOpenCtx } from './mapOpen';
 import { CellMapDialog } from './screens/cellMap';
+import { HkMapDialog } from './screens/cellMapHk';
 import type { FormKind } from '../shared/sources';
 import { setRankNamesOn } from './rankName';
 import { PrefsCtx, applyPrefs, load, loadPrefs, pushRecent, save, savePrefs, type Prefs, type PrefsValue } from './prefs';
@@ -294,7 +295,7 @@ function Shell() {
     ${layer && layer.kind === 'more' && html`<${Sheet} title=${html`<h2 style=${{ fontSize: '18px' }}>Άλλα</h2>`} onClose=${() => setLayer(null)}><div className="morelist">${MOBILE_MORE.filter(vis).map(v => navItem(v))}</div><//>`}
     ${!baseLater && !layer && state && needsBaselineReview(state) && html`<${BaselineReviewDialog} onClose=${() => setBaseLater(true)}/>`}
     ${updOpen && upd && html`<${UpdateDialog} u=${upd} onClose=${() => setUpdOpen(false)}/>`}
-    ${mapDlg && html`<${CellMapDialog} form=${mapDlg} onClose=${() => setMapDlg(null)}/>`}
+    ${mapDlg && (mapDlg === 'hkai' ? html`<${HkMapDialog} onClose=${() => setMapDlg(null)}/>` : html`<${CellMapDialog} form=${mapDlg} onClose=${() => setMapDlg(null)}/>`)}
     ${over === 'legend' && html`<${LegendDialog} onClose=${() => setOver(null)}/>`}
     ${over === 'palette' && html`<${CommandPalette} onClose=${() => setOver(null)}/>`}
   <//><//><//><//>`;

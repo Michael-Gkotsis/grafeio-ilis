@@ -584,7 +584,7 @@ async function fillHkaiClassic(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiO
   if (!opts.map && !cleanHkaiCells(opts.cells).cells) {
     const dm0 = det.get(frName)!.map; const nRows = Object.values(dm0.rows).filter(r => r > 0).length; const nCols = Object.keys(dm0.cols).length;
     if (!dm0.title || nRows < 3 || nCols < 3 || !['sum', 'sumK', 'sumA', 'avail'].some(k => dm0.cols[k]))
-      throw new UnknownFormError('Το αρχείο δεν είναι η ' + reportOf(s.settings) + ' της εφαρμογής: δεν βρέθηκαν μαζί ο τίτλος, οι γραμμές των βαθμών, οι στήλες και τα σύνολά της. Η εφαρμογή δεν έγραψε τίποτα, για να μη χαλάσει το έντυπο. Αν είναι έντυπο άλλης μονάδας, δοκίμασε «Αντιστοίχιση…» στα Αρχεία Excel › Έντυπα. Αλλιώς πάτα «Προεπιλογή» για το έντυπο της εφαρμογής.');
+      throw new UnknownFormError('Το αρχείο δεν είναι η ' + reportOf(s.settings) + ' της εφαρμογής: δεν βρέθηκαν μαζί ο τίτλος, οι γραμμές των βαθμών, οι στήλες και τα σύνολά της. Η εφαρμογή δεν έγραψε τίποτα, για να μη χαλάσει το έντυπο. Αν είναι έντυπο άλλης μονάδας, πες στην εφαρμογή τι σημαίνει κάθε επικεφαλίδα του: «Χάρτης…» στα Αρχεία Excel › Έντυπα. Αλλιώς πάτα «Προεπιλογή» για το έντυπο της εφαρμογής.');
   }
   const backRe = /^\d\s*\.?\s*ΕΓΓΡΑΦΕΣ|^ΧΟΡΗΓΟΥΜΕΝΕΣ ΦΡΟΥΡΕΣ|^ΟΡΓΑΝΑ ΥΠΗΡΕΣΙΑΣ|^ΑΠΟΦΑΣΕΙΣ/;
   let bkName = opts.back && wb.hasSheet(opts.back) ? opts.back : undefined;

@@ -130,3 +130,95 @@ export function hkUnshown(s: AppState, d: ISODate, m: CellMap): HkUnshown {
   for (const [r, by] of Object.entries(eng.cls.manual)) for (const [k, n] of Object.entries(by)) if (n > 0 && k !== 'bl' && plain.some(x => x.row.keys.includes(r)) && !plain.some(x => x.row.keys.includes(r) && shows(x.col, k))) add(states, k, n);
   return { rows: [...rows].map(([key, n]) => ({ key, label: hkRowLabel(key, st), n })), states: [...states].map(([key, n]) => ({ key, label: hkColLabel(key, st.lists), n })) };
 }
+
+// ---- το πρόχειρο της οθόνης «Χάρτης…» της ΗΚΑΙ (βήμα 3β, renderer/screens/cellMapHk.ts)
+// heads = οι απαντημένες επικεφαλίδες· own = κελιά που ο χρήστης είπε ένα ένα (πλήθος σε φόρμα «ετικέτα: αριθμός», κείμενο με τη μέρα)·
+// off = κελιά διασταύρωσης που έβγαλε («Τίποτα»)· skip = γραμμές / καταστάσεις «δεν μπαίνει σε αυτό το έντυπο»· zero = τα πλήθη γράφουν 0 αντί για κενό
+export interface HkDraft { heads: MapHead[]; own: MapSlot[]; off: string[]; skip: string[]; zero: boolean }
+export const HK_DRAFT0: HkDraft = { heads: [], own: [], off: [], skip: [], zero: false };
+const plainSlot = (x: MapSlot, zero: boolean): MapSlot => (x.t === 'count' ? { ref: x.ref, t: 'count', row: x.row, col: x.col, ...(zero ? { zero: true } : {}) } : x);
+// τα κελιά του χάρτη που δίνει το πρόχειρο: οι διασταυρώσεις των επικεφαλίδων (όχι όσες έβγαλε), και από πάνω όσα είπε ένα ένα
+export function hkSlots(d: HkDraft, sh: HkSheet): MapSlot[] {
+  const mine = new Set(d.own.map(x => x.ref)), off = new Set(d.off);
+  return [...crossSlots(crossCells(d.heads, sh)).filter(x => !mine.has(x.ref) && !off.has(x.ref)), ...d.own].map(x => plainSlot(x, d.zero));
+}
+const sameRule = (a: MapSlot, b: MapSlot): boolean => a.t === 'count' && b.t === 'count' && JSON.stringify([a.row, a.col]) === JSON.stringify([b.row, b.col]);
+// το πρόχειρο από έναν αποθηκευμένο χάρτη: κελί που δεν βγαίνει από τις επικεφαλίδες του (ή έχει άλλο κανόνα) είναι «ένα ένα»· διασταύρωση που λείπει είναι «βγαλμένη»
+export function hkDraftOf(saved: CellMap | null, sh: HkSheet): HkDraft {
+  if (!saved) return HK_DRAFT0;
+  const heads = saved.heads || []; const cross = new Map(crossSlots(crossCells(heads, sh)).map(x => [x.ref, x]));
+  const slots = saved.slots.filter(x => !x.sheet); const have = new Set(slots.map(x => x.ref)); const counts = slots.filter(x => x.t === 'count');
+  return {
+    heads, own: slots.filter(x => { const c = cross.get(x.ref); return !c || !sameRule(c, x); }).map(x => plainSlot(x, false)),
+    off: [...cross.keys()].filter(ref => !have.has(ref)), skip: saved.skip || [], zero: counts.length > 0 && counts.every(x => x.t === 'count' && x.zero === true)
+  };
+}
+// τα κίτρινα κελιά: όσα θα έμπαιναν αν ο χρήστης δεχόταν τις προτάσεις επικεφαλίδων (props) που δεν έχει απαντήσει ακόμα
+export function hkPropCells(d: HkDraft, props: MapHead[], sh: HkSheet): CrossCell[] {
+  const done = new Set(d.heads.map(h => h.ref)); const left = props.filter(h => !done.has(h.ref)); if (!left.length) return [];
+  const have = new Set([...hkSlots(d, sh).map(x => x.ref), ...d.off]);
+  return crossCells([...d.heads, ...left], sh).filter(x => !have.has(x.ref));
+}
+// τα κλειδιά «δεν μπαίνει σε αυτό το έντυπο» για ό,τι λείπει
+export const coverKeys = (c: HkCover): string[] => [...c.rows.map(x => ROW_SKIP + x.key), ...c.cols.map(x => COL_SKIP + x.key)];
+// γραμμή ή κατάσταση που πήρε κελί δεν μένει στο «δεν μπαίνει»: αν το κελί φύγει αργότερα, η οθόνη ρωτά ξανά
+export function hkPrune(d: HkDraft, sh: HkSheet, st: Settings): HkDraft {
+  if (!d.skip.length) return d; const open = new Set(coverKeys(hkCover(st, hkSlots(d, sh), []))); const skip = d.skip.filter(k => open.has(k));
+  return skip.length === d.skip.length ? d : { ...d, skip };
+}
+// τι θα έλειπε αν ο χρήστης δεχόταν και τις προτάσεις που περιμένουν (η οθόνη δεν δείχνει ως «χωρίς κελί» ό,τι έχει κίτρινο κελί)
+export function hkCoverShown(d: HkDraft, props: MapHead[], sh: HkSheet, st: Settings): HkCover {
+  return hkCover(st, [...hkSlots(d, sh), ...crossSlots(hkPropCells(d, props, sh))], d.skip);
+}
+// τα ονόματα όσων είπε «δεν μπαίνει σε αυτό το έντυπο»
+export function skipLabels(skip: string[], st: Settings): string[] {
+  return skip.map(k => (k.startsWith(ROW_SKIP) ? hkRowLabel(k.slice(ROW_SKIP.length), st) : k.startsWith(COL_SKIP) ? hkColLabel(k.slice(COL_SKIP.length), st.lists) : k));
+}
+// γιατί δεν ανοίγει ακόμα η «Αποθήκευση και χρήση» ('' = ανοίγει)· refused: κελιά που η δοκιμή δεν έγραψε
+export function hkWhyNot(d: HkDraft, sh: HkSheet, st: Settings, refused: { ref: string }[] = []): string {
+  const slots = hkSlots(d, sh); if (!slots.length) return 'Ο χάρτης δεν έχει κανένα κελί';
+  const ask = askHeads(d.heads, sh); if (ask.length) return 'Επικεφαλίδες που θέλουν απάντηση: ' + ask.slice(0, 4).map(a => '«' + (sh.texts[a.ref] || a.ref) + '»').join(', ') + (ask.length > 4 ? '…' : '');
+  const c = hkCover(st, slots, d.skip); const left = [...c.rows, ...c.cols]; if (left.length) return 'Χωρίς κελί: ' + left.slice(0, 4).map(x => x.label).join(', ') + (left.length > 4 ? '…' : '');
+  if (refused.length) return 'Κελιά που δεν γράφονται: ' + refused.map(x => x.ref).join(', ');
+  return '';
+}
+
+// κελί έξω από πίνακα («ΣΕ ΥΠΗΡΕΣΙΑ: 3»): η πιο κοντινή ετικέτα αριστερά του στην ίδια γραμμή (ως 6 στήλες) και ό,τι διαβάζει εκεί η εφαρμογή με βεβαιότητα.
+// Η οθόνη το βάζει ως πρώτη απάντηση στο πλαίσιο του κελιού· ο χρήστης το βλέπει και πατά «Βάλε» ή το αλλάζει.
+export function leftGuess(ref: string, sh: HkSheet, st: Settings): { ref: string; text: string; row: RowRule; col: ColRule | null } | null {
+  const { r, c } = refRC(ref); if (!r) return null;
+  for (let k = c - 1; k >= 1 && k >= c - 6; k--) {
+    const at = rcRef(r, k); const text = sh.texts[at]; if (!isLabel(text)) continue;
+    const g = headGuesser(st)(text); if (!g) return null;
+    return g.t === 'col' ? { ref: at, text, row: { keys: hkRowList(st.lists) }, col: g.col } : { ref: at, text, row: g.row, col: null };
+  }
+  return null;
+}
+
+// ---- τι λέει ένας κανόνας, για την οθόνη, και οι επιλογές «τι μετρά»
+export type ColPick = 'states' | 'placed' | 'attached' | 'force' | 'prov' | 'sumK' | 'sumA' | 'avail';
+export const COL_PICKS: { value: ColPick; label: string }[] = [
+  { value: 'states', label: 'Όσους είναι σε κατάσταση (διάλεξε από κάτω)' }, { value: 'placed', label: 'Τοποθετημένοι (η δύναμη χωρίς τους προσκολλημένους)' }, { value: 'attached', label: 'Προσκολλημένοι' },
+  { value: 'force', label: 'Σύνολο δύναμης' }, { value: 'prov', label: 'Προβλέπονται από τη σύνθεση' }, { value: 'sumK', label: 'Σύνολο κωλυομένων' }, { value: 'sumA', label: 'Σύνολο απόντων' }, { value: 'avail', label: 'Διαθέσιμοι (δύναμη μείον απόντες)' }
+];
+const wholeOf = (col: ColRule, keys: string[], other: string[]): boolean => col.t === 'state' && keys.every(k => k === 'bl' || col.keys.includes(k)) && !col.keys.some(k => other.includes(k));
+// η επιλογή που δίνει αυτόν τον κανόνα (σύνολο ολόκληρης ομάδας = «Σύνολο κωλυομένων» / «Σύνολο απόντων»)
+export function pickOfCol(col: ColRule, st: Settings): ColPick {
+  const kol = kolKeysOf(st.lists), abs = absKeysOf(st.lists); const live = liveCol(col, hkColsOf(st.lists));
+  if (wholeOf(live, kol, abs)) return 'sumK'; if (wholeOf(live, abs, kol)) return 'sumA';
+  return col.t === 'placed' || col.t === 'attached' || col.t === 'force' || col.t === 'prov' || col.t === 'avail' ? col.t : 'states';
+}
+// ο κανόνας μιας επιλογής· για 'states' τα κλειδιά που διάλεξε ο χρήστης (κανένα = null)
+export function colOfPick(pick: ColPick, keys: string[], st: Settings): ColRule | null {
+  if (pick === 'states') return keys.length ? { t: 'state', keys } : null;
+  return pick === 'force' ? { t: 'force' } : defaultColRule(pick, hkColsOf(st.lists));
+}
+export function colText(col: ColRule, st: Settings): string {
+  const p = pickOfCol(col, st); if (p !== 'states') return COL_PICKS.find(x => x.value === p)!.label.replace(/ \(.*$/, '');
+  return col.t === 'state' ? col.keys.map(k => hkColLabel(k, st.lists)).join(' + ') : col.t === 'sum' ? col.of.map(c => colText(c, st)).join(' + ') : 'Πόστο: ' + (col.t === 'post' ? col.posts.join(', ') : '');
+}
+export function rowText(row: RowRule, st: Settings): string {
+  const all = hkRowList(st.lists); const names = row.keys.length >= all.length && all.every(k => row.keys.includes(k)) ? 'Όλοι' : row.keys.map(k => hkRowLabel(k, st)).join(' + ');
+  const tail = [row.who === 'cadre' ? 'μόνο στελέχη' : row.who === 'soldier' ? 'μόνο στρατιώτες' : '', row.origins ? 'προέλευση ' + row.origins.map(o => o.replace(/^origin:/, '')).join('/') : '', row.ranks ? 'βαθμός ' + row.ranks.map(o => o.replace(/^rank:/, '')).join('/') : ''].filter(Boolean);
+  return names + (tail.length ? ' (' + tail.join(', ') + ')' : '');
+}

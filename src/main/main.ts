@@ -131,10 +131,10 @@ function formTpl(f: Exclude<FormKind, 'check'>): string {
   if (b.file) { if (!fs.existsSync(b.file)) throw new Error('Δεν βρέθηκε το template ' + b.file + '. Διάλεξε άλλο στα «Αρχεία Excel» ή γύρνα στο template της εφαρμογής.'); return b.file; }
   return appFormTpl(f);
 }
-// Το αρχείο υπηρεσιών της μονάδας δεν γέμισε (χάρτης που δεν τελείωσε, αλλαγή γραμμών που δεν γίνεται, άγνωστο έντυπο): η οθόνη δείχνει κουμπί για τον
-// «Χάρτη…» του. Μόνο για Υπηρεσίες με δικό της αρχείο .xlsx/.xlsm (η οθόνη του χάρτη δεν διαβάζει παλιό .xls).
+// Το αρχείο υπηρεσιών ή η ΗΚΑΙ της μονάδας δεν γέμισε (χάρτης που δεν τελείωσε, αλλαγή γραμμών που δεν γίνεται, άγνωστο έντυπο): η οθόνη δείχνει κουμπί για τον
+// «Χάρτη…» του. Μόνο για Υπηρεσίες και ΗΚΑΙ με δικό της αρχείο .xlsx/.xlsm (η οθόνη του χάρτη δεν διαβάζει παλιό .xls).
 function tplStopOf(kind: ExportKind, s: AppState, e: unknown): TplStop | undefined {
-  if (!(e instanceof TemplateError) || (kind !== 'froura' && kind !== 'frouraPsk')) return undefined;
+  if (!(e instanceof TemplateError) || (kind !== 'froura' && kind !== 'frouraPsk' && kind !== 'hkai')) return undefined;
   const form = formOf(kind, s); const file = formBinding(form).file;
   return file && !/\.xls$/i.test(file) ? { form, file: path.basename(file) } : undefined;
 }
