@@ -18,6 +18,7 @@ import { hkOffText } from '../shared/cadre';
 import { foreignBack, hkaiAdaptive } from './tplAdapt';
 import { listsFill } from './tplLists';
 import { fillByMap } from './cellFill';
+import type { CellMap } from '../shared/cellMap';
 import { byRoom, outsAndStay, stayNote } from '../shared/outsStay';
 import { withAutoOuts } from '../shared/autoOut';
 import { FROURA_FORMS, absenceOf, dutyName, frouraLayout, frouraTables, lyLine, tableRowSpan, type FrouraTable, type TableCols } from '../shared/froura';
@@ -384,10 +385,10 @@ function frouraTrim(map: FrouraMap, seats: Map<string, Seat>, vals: XlValue[][],
   }
   return [...rows];
 }
-export async function fillFroura(tpl: Buffer, s: AppState, d: ISODate, phase: Phase = s.settings.phase || 'sven', sheet?: string, sigs?: Sig[] | null, headId?: string | null): Promise<ExportResult> {
+export async function fillFroura(tpl: Buffer, s: AppState, d: ISODate, phase: Phase = s.settings.phase || 'sven', sheet?: string, sigs?: Sig[] | null, headId?: string | null, cellMap?: CellMap | null): Promise<ExportResult> {
   s = stateOn(s, phase, d);   // υπηρεσίες με ημερομηνίες (BlockDef.from/to): εκτός ημερομηνιών δεν μπαίνουν στο έντυπο της μέρας
   // χάρτης προτύπου (cellMap.ts): έντυπο άλλης μονάδας με χάρτη γεμίζει μόνο στα κελιά του χάρτη
-  const cm = await fillByMap(tpl, s, d, 'services', phase);
+  const cm = await fillByMap(tpl, s, d, 'services', phase, cellMap);
   if (cm && 'stop' in cm) throw new TemplateError(cm.stop);
   if (cm) return { name: frouraName(s.settings, phase, d), ...cm };
   // κατάσταση υπηρεσιών της μονάδας σε λίστα (Αντιστοίχιση… στο έντυπο ΦΡΟΥΡΑ): αν υπάρχει αποθηκευμένη αντιστοίχιση για αυτό το αρχείο γεμίζει με αυτήν, αλλιώς ό,τι ήταν πάντα
@@ -540,13 +541,13 @@ export class UnknownFormError extends TemplateError {}
 // front/back: φύλλα μπροστινής και πίσω σελίδας (κενά: όποιο μοιάζει περισσότερο)· map: πού μπαίνει κάθε αριθμός· χωρίς
 // αυτό βρίσκεται από τα κείμενα του εντύπου (detectHkai) και από πάνω ό,τι διόρθωσες (cells, Αρχεία Excel → ΗΚΑΙ)
 // Η πίσω σελίδα από τις ετικέτες της (tplmap.ts): «1. ΕΓΓΡΑΦΕΣ:» … «6. ΛΟΙΠΑ:», «Υπαξιωματικοί:», φρουρές, οχήματα
-type HkaiOpts = { front?: string; back?: string; map?: HkaiMap; cells?: Partial<HkaiMap>; sigs?: Sig[] | null; headId?: string | null };
+type HkaiOpts = { front?: string; back?: string; map?: HkaiMap; cells?: Partial<HkaiMap>; sigs?: Sig[] | null; headId?: string | null; cellMap?: CellMap | null };   // cellMap: ο χάρτης προτύπου που διάλεξε το main για αυτό το αρχείο (cellFill.ts fillByMap use)
 // Μηχανή προσαρμογής: αν το template της μονάδας έχει αποθηκευμένη αντιστοίχιση («Πρότυπο μονάδας») και η παλιά διαδρομή δεν το γεμίζει ολόκληρο
 // (δικές του στήλες ή γραμμές, τύποι που μετρούν άλλο φύλλο, σύνολα που έγιναν αριθμοί), γεμίζει με το fillAdaptive. Αλλιώς ό,τι ήταν πάντα (τα έτοιμα templates, byte-identical).
 export async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {}): Promise<ExportResult> {
   const cells = cleanHkaiCells(opts.cells).cells;   // άκυρες τιμές (π.χ. «2») δεν μετρούν ως διορθώσεις
   // χάρτης προτύπου (cellMap.ts): έντυπο άλλης μονάδας με χάρτη γεμίζει μόνο στα κελιά του χάρτη
-  const cm = await fillByMap(tpl, s, d, 'hkai');
+  const cm = await fillByMap(tpl, s, d, 'hkai', undefined, opts.cellMap);
   if (cm && 'stop' in cm) throw new TemplateError(cm.stop);
   if (cm) return { name: fileNameOf(s.settings, 'hkai', d), ...cm };
   if (s.settings.tplProfiles?.length || await foreignBack(tpl)) {

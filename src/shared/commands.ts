@@ -127,7 +127,8 @@ export type Command =
   // Πρότυπο μονάδας (shared/tplMap.ts): το προφίλ του αρχείου της μονάδας (settings.tplProfiles, αντικαθιστά το ίδιο id) και ό,τι έφτιαξε ο χρήστης με το «Δημιουργία»: νέα γραμμή ΗΚΑΙ (lists.hkRows), νέα κατάσταση/είδος άδειας με τη στήλη της (lists.leaveKinds). Μία αναίρεση.
   | { t: 'adaptTpl'; profile: TplProfile; create?: TplCreate[]; text: string }
   // Χάρτης προτύπου (shared/cellMap.ts): ο χάρτης ενός εντύπου άλλης μονάδας (settings.cellMaps, αντικαθιστά το ίδιο id)· dropCellMap τον σβήνει. Μία αναίρεση.
-  | { t: 'setCellMap'; map: CellMap; text: string }
+  // drop: χάρτες που φεύγουν στην ίδια εντολή (οι χάρτες των προηγούμενων μορφών του ίδιου αρχείου, όταν αποθηκεύεται ο χάρτης της νέας: «Το αρχείο άλλαξε»)
+  | { t: 'setCellMap'; map: CellMap; drop?: string[]; text: string }
   | { t: 'dropCellMap'; id: string; text: string }
   | { t: 'printed'; date: ISODate; at: string; files: string[] }
   | { t: 'importPeople'; rows: ImportRow[]; source: string; deactivateMissing: boolean }
@@ -1486,7 +1487,8 @@ function run(s: AppState, c: Command, ctx: Ctx): Result {
     case 'setCellMap': {
       // ό,τι δεν διαβάζεται ολόκληρο δεν αποθηκεύεται· χάρτες που δεν διαβάζει αυτή η έκδοση (νεότερη) μένουν όπως είναι
       const map = cellMapsOf({ cellMaps: [c.map] })[0]; if (!map) throw new Error('Ο χάρτης του προτύπου δεν αποθηκεύεται (λάθος μορφή)');
-      const all = (Array.isArray(s.settings.cellMaps) ? s.settings.cellMaps : []) as CellMap[]; const at = all.findIndex(x => x?.id === map.id);
+      const gone = new Set((Array.isArray(c.drop) ? c.drop : []).filter(id => id !== map.id));
+      const all = ((Array.isArray(s.settings.cellMaps) ? s.settings.cellMaps : []) as CellMap[]).filter(x => !gone.has(x?.id)); const at = all.findIndex(x => x?.id === map.id);
       return { state: { ...s, settings: { ...s.settings, cellMaps: at >= 0 ? all.map((x, i) => (i === at ? map : x)) : [...all, map] } }, text: 'Πρότυπο εντύπου: ' + c.text, files: [] };
     }
     case 'dropCellMap': {

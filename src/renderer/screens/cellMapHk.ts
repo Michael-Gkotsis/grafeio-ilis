@@ -3,6 +3,7 @@
 // διασταυρώνεται με μια «τι» μπαίνουν μόνα τους στον χάρτη (shared/cellMapHk.ts crossCells). Κελί εκτός πίνακα («ΣΕ ΥΠΗΡΕΣΙΑ: 3», ο τίτλος με τη μέρα) το λέει ένα ένα.
 // Μπλε = επικεφαλίδα που απάντησες, πράσινο = κελί του χάρτη (δείχνει τον αριθμό της μέρας), κίτρινο = πρόταση της εφαρμογής, κόκκινο = ετικέτα που θέλει απάντηση.
 // «Αποθήκευση και χρήση» ανοίγει όταν καμία ετικέτα δεν θέλει απάντηση και κάθε γραμμή και κατάσταση της ΗΚΑΙ έχει κελί ή «δεν μπαίνει σε αυτό το έντυπο».
+// «Το αρχείο άλλαξε» (βήμα 4α, cellMapMoved.ts): όταν το αρχείο δεν είναι πια αυτό που είχε τον χάρτη, η οθόνη ανοίγει με τον χάρτη στις νέες θέσεις και το λέει.
 // HkMapBody: μόνο εμφάνιση (τεστ χωρίς DOM)· HkMapDialog: φορτώνει το αρχείο, κρατά το πρόχειρο, δοκιμάζει και αποθηκεύει (window.api.mapSave → εντολή setCellMap).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { html, Alert, Badge, Button, Dialog, Segmented, Tabs, useToast } from '../ui';
@@ -19,7 +20,8 @@ import { hkRowLabel } from '../../shared/unit';
 import { MAP_WORDS, mapText, mapValues, type MapHead, type MapSlot } from '../../shared/cellMap';
 import { dropSlots, putSlots, slotAt, sortRefs, textWithDay } from '../../shared/cellMapEdit';
 import { COL_PICKS, HK_DRAFT0, askHeads, colOfPick, colText, coverKeys, crossCells, headGuesser, hkCoverShown, hkDraftOf, hkPropCells, hkPrune, hkSlots, hkWhyNot, isLabel, leftGuess, pickOfCol, rowText, skipLabels, type ColPick, type CrossCell, type HeadAsk, type HkDraft, type HkSheet } from '../../shared/cellMapHk';
-import { SheetPic, TINT, WORD_LABEL, type MapTab } from './cellMap';
+import { NO_SEL, NO_VALUES, SheetPic, TINT, WORD_LABEL, noSel, type MapTab } from './cellMap';
+import { MOVED_LATER, MOVED_LATER_DONE, MovedBox, WasSwitch, movedWhy, useMoved, wasMarks, type MovedProps } from './cellMapMoved';
 import type { MapScreen, MapTried } from '../../shared/api';
 type P = any;
 
@@ -128,10 +130,11 @@ function CellPanel({ model, st, d, cross, propCells, sel, date, setOwn, back, on
 }
 
 // ------------------------------------------------------------------ χωρίς επιλογή: τι έχει ο χάρτης ως τώρα και τι λείπει
-function Summary({ model, st, d, props, propCells, ask, cover, started, why, acceptAll, onPick, setSkip, setZero }: P) {
+function Summary({ model, st, d, props, propCells, ask, cover, started, why, acceptAll, onPick, setSkip, setZero, moved }: P) {
   // πριν από το πρώτο κελί λείπουν όλα: δεν τα δείχνει ως «λείπουν»
   const left = started ? [...cover.rows, ...cover.cols] : []; const skipN = d.skip.length; const skipped = skipLabels(d.skip, st);
   return html`<div className="cmap__panel">
+    ${moved && html`<${MovedBox} mv=${moved}/>`}
     <p className="tm__help">Πάτα μια επικεφαλίδα του πίνακα (π.χ. «Λοχίες» ή «ΚΑΝΟΝΙΚΕΣ») και πες τι σημαίνει. Τα κελιά όπου οι βαθμοί συναντούν τις καταστάσεις γεμίζουν μόνα τους. Το αρχείο σου δεν αλλάζει.</p>
     ${props.length > 0 && html`<${Alert} tone="warn"><span>Η εφαρμογή διαβάζει <b>${props.length === 1 ? '1 επικεφαλίδα' : props.length + ' επικεφαλίδες'}</b> (κίτρινες)${propCells.length ? ' που δίνουν ' + cellsN(propCells.length) : ''}. Δες αν λένε το σωστό.</span><${Button} size="sm" onClick=${acceptAll}>Δέξου ${props.length === 1 ? 'την' : 'τις ' + props.length}<//><//>`}
     ${!started && html`<${Alert} tone="info"><span>Η εφαρμογή δεν διάβασε καμία επικεφαλίδα με βεβαιότητα. Ξεκίνα από μια γραμμή βαθμού και μια στήλη κατάστασης: μετά η εφαρμογή σου δείχνει με κόκκινο τις υπόλοιπες. Αν το έντυπο δεν έχει πίνακα (π.χ. «ΣΕ ΥΠΗΡΕΣΙΑ: 3»), πάτα το κελί του αριθμού και πες τι μετρά.</span><//>`}
@@ -152,27 +155,29 @@ export interface HkBodyProps {
   model: MapScreen; st: Settings; d: HkDraft; props: MapHead[]; tab: MapTab; sel: string[]; zoom: 'fit' | 'full'; date: ISODate; values: Record<string, string>; trial: MapTried | null; trialErr: string; busy: boolean;
   onTab(t: MapTab): void; onSel(refs: string[], add: boolean): void; onZoom(z: 'fit' | 'full'): void; onDate(d: ISODate): void;
   setHead(ref: string, h: MapHead | null): void; setOwn(add: MapSlot[], drop: string[]): void; back(refs: string[]): void; acceptAll(): void; setSkip(keys: string[] | null): void; setZero(on: boolean): void;   // setSkip: τα κλειδιά που «δεν μπαίνουν» (null = ρώτα ξανά)
+  moved?: MovedProps;   // «Το αρχείο άλλαξε» (cellMapMoved.ts)
 }
 export function HkMapBody(p: HkBodyProps) {
-  const { model, st, d, props, tab } = p; const sh = sheetOf(model);
+  const { model, st, d, props, tab, moved: mv } = p; const sh = sheetOf(model); const was = !!mv && mv.was && !!mv.pvWas;
   const slots = hkSlots(d, sh); const cross = crossCells(d.heads, sh); const propCells = hkPropCells(d, props, sh); const ask = askHeads(d.heads, sh); const cover = hkCoverShown(d, props, sh, st); const why = hkWhyNot(d, sh, st, p.trial?.refused);
   const marks: Record<string, 'ok' | 'prop' | 'bad' | 'head'> = {};
   for (const x of propCells) marks[x.ref] = 'prop'; for (const h of props) marks[h.ref] = 'prop'; for (const x of slots) marks[x.ref] = 'ok'; for (const a of ask) marks[a.ref] = 'bad'; for (const h of d.heads) marks[h.ref] = 'head';
   const one = p.sel.length === 1 ? p.sel[0] : ''; const isHead = !!one && (isLabel(model.texts[one]) || d.heads.some(h => h.ref === one)) && !slotAt(slots.filter(x => x.t === 'count'), one);
   const started = propCells.length > 0 || slots.some(x => x.t === 'count'); const left = started ? cover.rows.length + cover.cols.length : 0;
   return html`<div className="tm cmap">
-    <div className="tm__sum"><${Badge} tone="ok">${slots.length} κελιά στον χάρτη<//><${Badge}>${d.heads.length} επικεφαλίδες<//>${props.length > 0 && html`<${Badge} tone="warn">${props.length} προτάσεις για έλεγχο<//>`}${ask.length > 0 && html`<${Badge} tone="bad">${ask.length === 1 ? '1 ετικέτα θέλει απάντηση' : ask.length + ' ετικέτες θέλουν απάντηση'}<//>`}${left > 0 && html`<${Badge} tone="bad">${left} γραμμές ή καταστάσεις χωρίς κελί<//>`}</div>
+    <div className="tm__sum">${mv && html`<${Badge} tone="warn">Το αρχείο άλλαξε<//>`}<${Badge} tone="ok">${slots.length} κελιά στον χάρτη<//><${Badge}>${d.heads.length} επικεφαλίδες<//>${props.length > 0 && html`<${Badge} tone="warn">${props.length} προτάσεις για έλεγχο<//>`}${ask.length > 0 && html`<${Badge} tone="bad">${ask.length === 1 ? '1 ετικέτα θέλει απάντηση' : ask.length + ' ετικέτες θέλουν απάντηση'}<//>`}${left > 0 && html`<${Badge} tone="bad">${left} γραμμές ή καταστάσεις χωρίς κελί<//>`}</div>
     <${Tabs} value=${tab} onChange=${p.onTab} items=${[{ value: 'map', label: '1. Τι μπαίνει πού' }, { value: 'check', label: '2. Έλεγχος με πραγματική μέρα' }]}/>
     ${tab === 'map' && html`<div className="cmap__cols">
       <div className="cmap__left">
         <div className="cmap__bar"><span className="tm__help">Τα πράσινα κελιά δείχνουν τους αριθμούς της ${dmy(p.date)}.</span>
-          <${Segmented} small=${true} label="Μέγεθος εικόνας" value=${p.zoom} onChange=${p.onZoom} items=${[{ value: 'fit', label: 'Όλη η σελίδα' }, { value: 'full', label: 'Μεγάλο' }]}/></div>
-        <${SheetPic} pv=${model.pv} marks=${marks} values=${p.values} sel=${p.sel} onSel=${p.onSel} zoom=${p.zoom}/>
-        <p className="cmap__legend"><span className="cmap__sw" style=${{ background: TINT.head }}></span> Επικεφαλίδα που απάντησες <span className="cmap__sw" style=${{ background: TINT.ok }}></span> Κελί του χάρτη <span className="cmap__sw" style=${{ background: TINT.prop }}></span> Πρόταση της εφαρμογής <span className="cmap__sw" style=${{ background: TINT.bad }}></span> Θέλει απάντηση <span className="cmap__sw"></span> Δεν αλλάζει</p>
+          <${Segmented} small=${true} label="Μέγεθος εικόνας" value=${p.zoom} onChange=${p.onZoom} items=${[{ value: 'fit', label: 'Όλη η σελίδα' }, { value: 'full', label: 'Μεγάλο' }]}/><${WasSwitch} mv=${mv}/></div>
+        ${was ? html`<${SheetPic} key="was" pv=${mv!.pvWas} marks=${wasMarks(mv!.moved)} values=${NO_VALUES} sel=${NO_SEL} onSel=${noSel} zoom=${p.zoom}/>`
+          : html`<${SheetPic} key="now" pv=${model.pv} marks=${marks} values=${p.values} sel=${!p.sel.length && mv ? mv.look : p.sel} onSel=${p.onSel} zoom=${p.zoom}/>`}
+        ${was ? html`<p className="cmap__legend"><span className="cmap__sw" style=${{ background: TINT.ok }}></span> Εδώ έγραφε η εφαρμογή πριν από την αλλαγή του αρχείου. Η εικόνα αυτή δεν αλλάζει.</p>` : html`<p className="cmap__legend"><span className="cmap__sw" style=${{ background: TINT.head }}></span> Επικεφαλίδα που απάντησες <span className="cmap__sw" style=${{ background: TINT.ok }}></span> Κελί του χάρτη <span className="cmap__sw" style=${{ background: TINT.prop }}></span> Πρόταση της εφαρμογής <span className="cmap__sw" style=${{ background: TINT.bad }}></span> Θέλει απάντηση <span className="cmap__sw"></span> Δεν αλλάζει</p>`}
       </div>
       ${isHead ? html`<${HeadPanel} key=${one} model=${model} st=${st} d=${d} props=${props} ask=${ask.find(a => a.ref === one)} refCell=${one} date=${p.date} setHead=${p.setHead} setOwn=${p.setOwn} onBack=${() => p.onSel([], false)}/>`
         : p.sel.length ? html`<${CellPanel} key=${sortRefs(p.sel)[0]} model=${model} st=${st} d=${d} cross=${cross} propCells=${propCells} sel=${p.sel} date=${p.date} setOwn=${p.setOwn} back=${p.back} onBack=${() => p.onSel([], false)}/>`
-        : html`<${Summary} model=${model} st=${st} d=${d} props=${props} propCells=${propCells} ask=${ask} cover=${cover} started=${started} why=${why} acceptAll=${p.acceptAll} onPick=${(ref: string) => p.onSel([ref], false)} setSkip=${p.setSkip} setZero=${p.setZero}/>`}
+        : html`<${Summary} model=${model} st=${st} d=${d} props=${props} propCells=${propCells} ask=${ask} cover=${cover} started=${started} why=${why} acceptAll=${p.acceptAll} onPick=${(ref: string) => p.onSel([ref], false)} setSkip=${p.setSkip} setZero=${p.setZero} moved=${mv}/>`}
     </div>`}
     ${tab === 'check' && html`<div className="cmap__cols">
       <div className="cmap__left">
@@ -199,12 +204,13 @@ export function HkMapDialog({ file, onClose, onSaved }: { file?: string; onClose
   const [d, setD] = useState<HkDraft>(HK_DRAFT0); const [props, setProps] = useState<MapHead[]>([]); const [dirty, setDirty] = useState(false);
   const [tab, setTab] = useState<MapTab>('map'); const [sel, setSel] = useState<string[]>([]); const [zoom, setZoom] = useState<'fit' | 'full'>('fit');
   const [date, setDate] = useState<ISODate>(today); const [trial, setTrial] = useState<MapTried | null>(null); const [trialErr, setTrialErr] = useState(''); const [busy, setBusy] = useState(false); const seq = useRef(0);
-  const load = (sheet?: string) => {
+  const mvd = useMoved();   // «Το αρχείο άλλαξε»
+  const load = (sheet?: string, moveTo?: boolean) => {
     setModel(null); setErr('');
-    window.api.mapModel('hkai', { file, ...(sheet ? { sheet } : {}) }).then(m => {
+    window.api.mapModel('hkai', { file, ...(sheet ? { sheet } : {}), ...(moveTo ? { moveTo } : {}) }).then(m => {
       if (!m.ok) { setErr(m.error); return; }
       const d0 = hkDraftOf(m.saved && m.saved.sheet === m.sheet ? m.saved : null, sheetOf(m)); const done = new Set(d0.heads.map(h => h.ref));
-      setModel(m); setD(d0); setProps((m.heads || []).filter(h => !done.has(h.ref))); setSel([]); setTrial(null); setDirty(false); setTab('map');
+      setModel(m); setD(d0); setProps((m.heads || []).filter(h => !done.has(h.ref))); setSel([]); setTrial(null); setDirty(!!m.moved && !m.moved.seen && !m.moved.gone); setTab('map'); mvd.reset(m);
     }, e => setErr('Δεν διαβάστηκε το αρχείο: ' + (e?.message || e)));
   };
   useEffect(() => { load(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -222,7 +228,8 @@ export function HkMapDialog({ file, onClose, onSaved }: { file?: string; onClose
   const acceptAll = () => { edit(x => ({ ...x, heads: [...x.heads, ...props.filter(h => !x.heads.some(y => y.ref === h.ref))] })); setProps([]); };
   const setSkip = (keys: string[] | null) => edit(x => ({ ...x, skip: keys ? [...new Set([...x.skip, ...keys])] : [] }));
   const setZero = (on: boolean) => edit(x => ({ ...x, zero: on }));
-  const onSel = (refs: string[], add: boolean) => setSel(cur => (add ? (refs.length === 1 && cur.includes(refs[0]) ? cur.filter(a => a !== refs[0]) : [...new Set([...cur, ...refs])]) : refs));
+  const onSel = (refs: string[], add: boolean) => { mvd.clearLook(); setSel(cur => (add ? (refs.length === 1 && cur.includes(refs[0]) ? cur.filter(a => a !== refs[0]) : [...new Set([...cur, ...refs])]) : refs)); };
+  const moved = model ? mvd.props(model, () => setSel([]), () => load(model.sheet, true)) : undefined;
   // τι δείχνουν τα κελιά του χάρτη και των προτάσεων στην εικόνα: ο αριθμός της μέρας (ή το κείμενο)
   const values = useMemo(() => {
     const out: Record<string, string> = {}; if (!model) return out;
@@ -240,17 +247,17 @@ export function HkMapDialog({ file, onClose, onSaved }: { file?: string; onClose
   const save = async (done: boolean) => {
     if (!model) return; const r = await window.api.mapSave('hkai', { ...req(), done });
     if (!r.ok) { toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error }); return; }
-    await refresh(); setDirty(false); toast({ text: done ? 'Αποθηκεύτηκε. Το έντυπο γεμίζει πια με τον χάρτη: γράφονται μόνο τα κελιά του.' : 'Αποθηκεύτηκε για αργότερα. Μέχρι να τελειώσει ο χάρτης, το έντυπο αυτό δεν βγαίνει.' }); onSaved?.(); onClose();
+    await refresh(); setDirty(false); toast({ text: done ? 'Αποθηκεύτηκε. Το έντυπο γεμίζει πια με τον χάρτη: γράφονται μόνο τα κελιά του.' : mvd.on ? MOVED_LATER_DONE : 'Αποθηκεύτηκε για αργότερα. Μέχρι να τελειώσει ο χάρτης, το έντυπο αυτό δεν βγαίνει.' }); onSaved?.(); onClose();
   };
-  const slotsN = model ? hkSlots(d, sh).length : 0; const why = model ? hkWhyNot(d, sh, st, trial?.refused) : 'Διαβάζεται το αρχείο';
+  const slotsN = model ? hkSlots(d, sh).length : 0; const why = model ? movedWhy(moved) || hkWhyNot(d, sh, st, trial?.refused) : 'Διαβάζεται το αρχείο';
   return html`<${Dialog} size="xl" title="Χάρτης προτύπου: ΗΚΑΙ" description=${model ? model.name + ' · φύλλο «' + model.sheet + '»' : ''} onClose=${onClose} dirty=${dirty}
     footer=${html`<span className="tm__foot">Η εφαρμογή γράφει μόνο στα κελιά του χάρτη. Τα κείμενα και οι τύποι του αρχείου σου δεν αλλάζουν ποτέ.</span>
-      <${Button} variant="outline" disabled=${!model || !slotsN} why="Ο χάρτης δεν έχει κανένα κελί" data-tip="Ο χάρτης μένει μισός. Μέχρι να τον τελειώσεις, το έντυπο αυτό δεν βγαίνει." onClick=${() => save(false)}>Αποθήκευση για αργότερα<//>
+      <${Button} variant="outline" disabled=${!model || !slotsN} why="Ο χάρτης δεν έχει κανένα κελί" data-tip=${mvd.on ? MOVED_LATER : 'Ο χάρτης μένει μισός. Μέχρι να τον τελειώσεις, το έντυπο αυτό δεν βγαίνει.'} onClick=${() => save(false)}>Αποθήκευση για αργότερα<//>
       <${Button} disabled=${!!why} why=${why || undefined} onClick=${() => save(true)}>Αποθήκευση και χρήση<//>`}>
     ${model && model.sheets.length > 1 && html`<div className="field-row"><div className="field" style=${{ maxWidth: '280px' }}><label className="field__label" htmlFor="hm-sh">Φύλλο της μπροστινής σελίδας</label>
       <${Select} id="hm-sh" className="ui-input" value=${model.sheet} onChange=${(e: P) => load(e.target.value)}>${model.sheets.map(n => html`<option key=${n} value=${n}>${n}</option>`)}<//></div></div>`}
     ${err ? html`<${Alert} tone="bad"><span>${err}</span><//>` : !model ? html`<p className="note">Διαβάζεται το αρχείο…</p>`
       : html`<${HkMapBody} model=${model} st=${st} d=${d} props=${props} tab=${tab} sel=${sel} zoom=${zoom} date=${date} values=${values} trial=${trial} trialErr=${trialErr} busy=${busy}
-          onTab=${goTab} onSel=${onSel} onZoom=${setZoom} onDate=${onDate} setHead=${setHead} setOwn=${setOwn} back=${back} acceptAll=${acceptAll} setSkip=${setSkip} setZero=${setZero}/>`}
+          onTab=${goTab} onSel=${onSel} onZoom=${setZoom} onDate=${onDate} setHead=${setHead} setOwn=${setOwn} back=${back} acceptAll=${acceptAll} setSkip=${setSkip} setZero=${setZero} moved=${moved}/>`}
   <//>`;
 }

@@ -21,6 +21,19 @@ export interface MapModel {
   kind?: CellMap['kind'];          // χωρίς αυτό: 'services'
   heads?: MapHead[];               // επικεφαλίδες που η εφαρμογή αναγνωρίζει (προτάσεις)
   kids?: string[];                 // κελιά μέσα σε ένωση (όχι το πρώτο της): δεν γράφονται
+  moved?: MapMoved;                // «Το αρχείο άλλαξε» (βήμα 4α): το saved είναι τότε ο χάρτης του παλιού αρχείου, μεταφερμένος στο νέο (δεν είναι αποθηκευμένος)
+}
+// Τι βρήκε η σύγκριση του νέου αρχείου με το αντίγραφο που κρατά η εφαρμογή (cellMapMove.ts)
+export interface MapMoved {
+  same: number;                             // κελιά του χάρτη στην ίδια θέση
+  moved: string[];                          // κελιά που βρέθηκαν σε άλλη θέση (η νέα θέση)
+  lost: { ref: string; what: string }[];    // κελιά που δεν βρέθηκαν: η παλιά θέση και τι έγραφε εκεί η εφαρμογή
+  heads: string[];                          // ΗΚΑΙ: κείμενα επικεφαλίδων που δεν βρέθηκαν
+  opsLost: number;                          // αλλαγές γραμμών του χάρτη που δεν έγιναν στο νέο αρχείο
+  rows: number[]; cols: string[];           // γραμμές και στήλες του νέου αρχείου με κείμενο που είναι νέες ή άλλαξαν
+  was: string[];                            // τα κελιά του χάρτη στο παλιό έντυπο (για την εικόνα «Όπως ήταν»)
+  gone?: string;                            // το φύλλο του χάρτη δεν υπάρχει στο νέο αρχείο (το όνομά του): τίποτα δεν μεταφέρθηκε
+  seen?: boolean;                           // το νέο αρχείο έχει ήδη πρόχειρο του χρήστη: τις νέες θέσεις τις έχει δει
 }
 export interface MapTryReq { file?: string; sheet: string; phase: Phase; slots: MapSlot[]; skip: string[]; ops?: RowOp[]; heads?: MapHead[]; kind?: CellMap['kind']; date: ISODate }
 export interface MapSaveReq { file?: string; sheet: string; phase: Phase; slots: MapSlot[]; skip: string[]; ops?: RowOp[]; heads?: MapHead[]; kind?: CellMap['kind']; done: boolean }   // kind: το βάζει το main από το έντυπο (χωρίς αυτό: 'services')
