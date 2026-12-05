@@ -65,6 +65,7 @@ export function useMonthFill(onDone: (before: AppState, after: AppState, dates: 
   const [total, setTotal] = useState(0);
   const [left, setLeft] = useState<number | null>(null);
   const [stopped, setStopped] = useState(false);
+  const [back, setBack] = useState<{ label: string; fn: () => void } | null>(null);
   const stop = useRef(false);
   const rest = useMemo(() => monthRange(state, 'rest', today), [state, today]);
   const next = useMemo(() => monthRange(state, 'next', today), [state, today]);
@@ -84,9 +85,11 @@ export function useMonthFill(onDone: (before: AppState, after: AppState, dates: 
     );
     if (!ns) return;
     onDone(state, ns, filled);
+    const mark = undoMark(); // «Πάρ' το πίσω»: marked right after the command ran
+    setBack(mark);
     toast({
       text: 'Συμπληρώθηκαν ' + plural(days.length, 'μέρα', 'μέρες') + '. Όλο μαζί αναιρείται με μία αναίρεση.',
-      actions: [undoMark()],
+      actions: [mark],
     });
   };
 
@@ -120,6 +123,7 @@ export function useMonthFill(onDone: (before: AppState, after: AppState, dates: 
     total,
     left,
     stopped,
+    back,
     rest,
     next,
     cur,

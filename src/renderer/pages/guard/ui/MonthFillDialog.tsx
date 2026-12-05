@@ -9,7 +9,7 @@ import { dayName, dm, dow, MONTHS, type ISODate } from '../../../../shared/dates
 import type { AppState } from '../../../../shared/domain';
 import { MONTH_MAX, type MonthKind } from '../../../../core/cadre/monthFill';
 import { cx } from '../../../shared/lib/cx';
-import { Alert, Button, DateField, Dialog } from '../../../shared/ui';
+import { Button, DateField, Dialog, NextStep } from '../../../shared/ui';
 import { WarnList, labelMap, warnKinds } from '../../../entities/fill-warn';
 import { postsOf } from '../../../../shared/rules';
 import { plural, useMonthFill, type FillDone, type MonthFill } from '../model/useMonthFill';
@@ -88,7 +88,8 @@ function pickView(F: MonthFill, onClose: () => void) {
   const nextM = MONTHS[+next.from.slice(5, 7) - 1] + ' ' + next.from.slice(0, 4);
   return (
     <Dialog
-      title="Συμπλήρωσε τον μήνα"
+      title="Ποιες μέρες να γεμίσει η εφαρμογή;"
+      description="Γεμίζει μόνο τις κενές θέσεις, μία μέρα μετά την άλλη, με όλους τους κανόνες (ανάπαυση, νούμερα, ΣΚ, όρια)."
       onClose={onClose}
       footer={
         <>
@@ -110,7 +111,7 @@ function pickView(F: MonthFill, onClose: () => void) {
         {option(
           F,
           'rest',
-          'Υπόλοιπο του μήνα',
+          'Το υπόλοιπο του μήνα',
           rest.dates.length ? span(rest) : 'Δεν έμειναν κενές θέσεις ως το τέλος του μήνα',
         )}
         {option(F, 'next', 'Όλος ο επόμενος μήνας (' + nextM + ')', span(next))}
@@ -122,25 +123,20 @@ function pickView(F: MonthFill, onClose: () => void) {
           {cur.error}
         </p>
       ) : (
-        <p className="month-fill__p">
-          Γεμίζουν μόνο οι <b>κενές θέσεις</b>: {seats} θέσεις σε {plural(cur.dates.length, 'μέρα', 'μέρες')}. Όσες
-          έχεις βάλει με το χέρι μένουν και οι περασμένες μέρες δεν αλλάζουν.
-        </p>
+        <NextStep tone="info" title={'Θα γεμίσουν ' + seats + ' κενές θέσεις σε ' + plural(cur.dates.length, 'μέρα', 'μέρες')}>
+          Όσες έχεις βάλει με το χέρι μένουν και οι περασμένες μέρες δεν αλλάζουν.
+        </NextStep>
       )}
-      <p className="month-fill__p">Μία μέρα μετά την άλλη, με όλους τους κανόνες (ανάπαυση, νούμερα, ΣΚ, όρια).</p>
-      <Alert tone="warn">
-        <span>
-          <b>Βάλε πρώτα ό,τι ξέρεις:</b> άδειες, εξόδους, εξαιρέσεις. Άδεια ή έξοδος που μπαίνει μετά βγάζει τον
-          στρατιώτη από την υπηρεσία της μέρας και η θέση μένει κενή.
-        </span>
-      </Alert>
+      <NextStep tone="warn" title="Πριν ξεκινήσεις, βάλε ό,τι ξέρεις">
+        Άδειες, εξόδους, εξαιρέσεις. Άδεια ή έξοδος που μπαίνει μετά βγάζει τον στρατιώτη από την υπηρεσία της μέρας και
+        η θέση μένει κενή.
+      </NextStep>
     </Dialog>
   );
 }
 
-// The four boxes after the run (or after «Σταμάτα»): days, seats filled, seats left empty, «Χωρίς άλλη επιλογή».
-function summaryBoxes(F: MonthFill, n: number, emp: FillDone[], warnN: number) {
-  const emptyN = emp.reduce((a, x) => a + x.empty, 0);
+// The three boxes after the run (or after «Σταμάτα»): days full, days with empty seats, «Χωρίς άλλη επιλογή».
+function summaryBoxes(F: MonthFill, emp: FillDone[], warnN: number) {
   const box = (num: number, label: string, cls?: string) => (
     <div className={cx('month-fill__box', cls)}>
       <b>{num}</b>
@@ -150,10 +146,9 @@ function summaryBoxes(F: MonthFill, n: number, emp: FillDone[], warnN: number) {
   return (
     <>
       <div className="month-fill__sum">
-        {box(F.done.length, 'μέρες')}
-        {box(n, 'θέσεις γεμάτες')}
-        {box(emptyN, 'κενές')}
-        {warnN > 0 && box(warnN, 'χωρίς άλλη επιλογή', 'is-warn')}
+        {box(F.done.length - emp.length, 'μέρες γεμάτες')}
+        {box(emp.length, 'μέρες με κενές θέσεις', emp.length ? 'is-warn' : undefined)}
+        {box(warnN, 'χωρίς άλλη επιλογή', warnN ? 'is-warn' : undefined)}
       </div>
       {F.stopped && <p className="month-fill__p">Οι υπόλοιπες μέρες έμειναν όπως ήταν.</p>}
       {emp.length > 0 && (
@@ -218,6 +213,35 @@ function dayList(done: FillDone[], running: boolean) {
   );
 }
 
+// The buttons of the run view: «Σταμάτα» while it runs; after it «Πάρ' το πίσω» (one undo) and «Εντάξει».
+function runFooter(F: MonthFill, running: boolean, onClose: () => void) {
+  if (running)
+    return (
+      <Button variant="outline" data-autofocus="" onClick={F.stopNow}>
+        Σταμάτα
+      </Button>
+    );
+  return (
+    <>
+      {F.back && (
+        <Button
+          variant="outline"
+          onClick={() => {
+            F.back?.fn();
+            onClose();
+          }}
+          data-tip="Σβήνει όλη τη συμπλήρωση με μία κίνηση"
+        >
+          Πάρ' το πίσω
+        </Button>
+      )}
+      <Button data-autofocus="" onClick={onClose}>
+        Εντάξει
+      </Button>
+    </>
+  );
+}
+
 // The second view: the bar while it runs, then the boxes, the warnings and the days.
 function runView(F: MonthFill, onClose: () => void) {
   const { done, total, left, stopped, phase } = F;
@@ -227,27 +251,20 @@ function runView(F: MonthFill, onClose: () => void) {
   const running = phase === 'run';
   const last = done[done.length - 1];
   const pct = total ? Math.round((done.length / total) * 100) : 0;
+  const emptyN = emp.reduce((a, x) => a + x.empty, 0);
   const title = running
     ? 'Συμπλήρωση… ' + done.length + ' από ' + total + ' μέρες'
     : stopped
       ? 'Σταμάτησε στις ' + done.length + ' από ' + total + ' μέρες'
-      : 'Η συμπλήρωση τελείωσε';
+      : 'Γέμισαν ' + n + ' από τις ' + (n + emptyN) + ' θέσεις';
+  const desc = !running && last ? span({ from: done[0].date, to: last.date, days: done.length }) : undefined;
   return (
     <Dialog
       title={title}
+      description={desc}
       onClose={running ? F.stopNow : onClose}
       closeOnOverlay={false}
-      footer={
-        running ? (
-          <Button variant="outline" data-autofocus="" onClick={F.stopNow}>
-            Σταμάτα
-          </Button>
-        ) : (
-          <Button data-autofocus="" onClick={onClose}>
-            Κλείσε
-          </Button>
-        )
-      }
+      footer={runFooter(F, running, onClose)}
     >
       <div className="updbar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
         <i style={{ width: pct + '%' }} />
@@ -270,7 +287,7 @@ function runView(F: MonthFill, onClose: () => void) {
         </p>
       ) : (
         <>
-          {summaryBoxes(F, n, emp, wl.length)}
+          {summaryBoxes(F, emp, wl.length)}
           {warnBlock(F, wl, we)}
         </>
       )}
