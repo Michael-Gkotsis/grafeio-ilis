@@ -194,7 +194,7 @@ const outsSave = {
   name: 'Εξοδούχοι (αποθήκευση)',
   run: async S => {
     await S.nav('Εξοδούχοι');
-    await S.dialog('save plan (Τι θα αλλάξει)', async () => { await S.click('Όλοι όσοι μπορούν'); await S.click('Αποθήκευση'); });
+    await S.dialog('save plan (Τι θα αλλάξει)', async () => { await S.click(/(Βγάλε όλους|Όλοι) όσοι μπορούν/); await S.click('Αποθήκευση'); });
   }
 };
 
@@ -202,10 +202,20 @@ const outsMore = {
   name: 'Εξοδούχοι (φίλτρα, ώρες, επιστροφές)',
   run: async S => {
     await S.nav('Εξοδούχοι');
-    await S.state('filter Δεν μπορούν, sort by name', async () => { await S.click('Δεν μπορούν'); await S.click('Αλφαβητικά'); }, { close: false });
-    await S.state('room Θ1', async () => { await S.click('Όλοι'); await S.click('Θ1'); }, { close: false });
-    await S.state('row choices', async () => { await S.click('Όλοι οι θάλαμοι'); await S.page.locator('.main .orow .ui-seg button').filter({ hasText: /^Έξοδος/ }).first().click(); }, { close: false });
-    await S.state('day bar edited', async () => { await S.page.locator('#dbo').fill('17:30'); await S.quiet(); }, { close: false });
+    // UX v2 step 3: the room and the sort are selects (before: chips and a segmented switch)
+    const pickSel = async (n, value, chip) => {
+      const sel = S.page.locator('.main .outs__sel select').nth(n);
+      if (await sel.count()) await sel.selectOption(value);
+      else await S.click(chip);
+    };
+    await S.state('filter Δεν μπορούν, sort by name', async () => { await S.click('Δεν μπορούν'); await pickSel(1, 'name', 'Αλφαβητικά'); }, { close: false });
+    await S.state('room Θ1', async () => { await S.click('Όλοι'); await pickSel(0, '1', 'Θ1'); }, { close: false });
+    await S.state('row choices', async () => { await pickSel(0, '', 'Όλοι οι θάλαμοι'); await S.page.locator('.main .orow .ui-seg button').filter({ hasText: /^Έξοδος/ }).first().click(); }, { close: false });
+    await S.state('day bar edited', async () => {
+      const open = S.page.getByRole('button', { name: 'Άλλαξε ώρες' });
+      if (await open.count()) await open.click();
+      await S.page.locator('#dbo').fill('17:30'); await S.quiet();
+    }, { close: false });
     await S.state('returns list open', async () => { await S.click('Ποιοι γυρίζουν και πότε'); }, { close: false });
   }
 };

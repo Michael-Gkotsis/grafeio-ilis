@@ -5,57 +5,81 @@
 // Owner layer: renderer/pages/outs. Why: moved from screens/guard.ts (Phase 6); htm became TSX with the same markup,
 //   text nodes, keys and hook order.
 // Covering test: test/screens-main.test.ts, test/outs-page-view.test.ts.
-import { DateBar, PageHeader } from '../../../shared/ui';
+import { useState } from 'react';
+import { sigFormOf } from '../../../../shared/sigs';
+import { useHeadPick } from '../../../entities/doc-head';
+import { DateBar, MoreMenu, PageHeader } from '../../../shared/ui';
 import { TemplateNote } from '../../../widgets/export';
-import { DOW_GEN, dmy, parseD } from '../../../../shared/dates';
+import { isSat } from '../../../../shared/weekend';
 import { useOuts } from '../model/useOuts';
+import { savedOuts } from '../model/view';
 import { autoAlerts, backsBox, pendAlerts, roomsAlert } from './OutsAlerts';
-import { outsBar } from './OutsBar';
 import { confirmDialog } from './OutsConfirm';
-import { OutsDayBar } from './OutsDayBar';
-import { findBar, roomBar } from './OutsFilters';
+import { OutsDock, OutsPreview } from './OutsDock';
+import { OutsHours } from './OutsHours';
+import { findBar } from './OutsFilters';
 import { outsList } from './OutsList';
+import { outsNext } from './OutsNext';
 
 // Βραδινή εκπαίδευση (Michael, 13/10): η μέρα δεν μετρά στη στέρηση εξόδου κανενός· η λήξη τους μετακινείται μόνη της
 const NIGHT_TIP =
   'Όταν έχει βραδινή εκπαίδευση, η μέρα δεν μετρά στη στέρηση εξόδου (όπως και οι μέρες με υπηρεσία): η λήξη μετακινείται μία μέρα. Δεν αλλάζει τους εξοδούχους.';
 
-/** The «Εξοδούχοι» page: header with day and night training, hours of the day, notices, bar, toolbars, list, dialog. */
+/** The page: head with «Περισσότερα», day strip, hours, banner, notices, search, list, dock «Το χαρτί», dialog. */
 export function OutsScreen() {
   const o = useOuts();
-  const { date, nav } = o;
+  const { date, nav, state } = o;
+  const [pv, setPv] = useState(false);
+  const hp = useHeadPick(sigFormOf('outs'));
+  // the state of a day in words: the chosen day counts the draft, the others what is saved
+  const note = (d: string) => {
+    const c = d === date ? { OUT: o.cnt('OUT'), DN: o.cnt('DN') + o.cnt('DNSK') } : countSaved(state.statuses, d);
+    return c.OUT || c.DN ? c.OUT + (c.OUT === 1 ? ' έξοδος · ' : ' έξοδοι · ') + c.DN + ' ΔΝ' : 'κανένας';
+  };
   return (
     <div>
-      <PageHeader
-        title={'Εξοδούχοι ' + DOW_GEN[parseD(date).getDay()] + ' ' + dmy(date)}
-        sub="Διάλεξε ποιοι βγαίνουν και ποιοι με ΔΝ· όσοι έχουν ⚠ βγαίνουν μόνο με επιβεβαίωση."
-      >
+      <PageHeader title="Εξοδούχοι" sub="Ποιοι βγαίνουν έξοδο και ποιοι διανυκτερεύουν, και το χαρτί των εξοδούχων.">
         <div className="page-head__acts">
-          <DateBar value={date} onChange={(d: string) => nav.set({ outDate: d })} days={o.outDays} />
-          <label className="strict-sw" data-tip={NIGHT_TIP} data-tip-side="bottom">
-            <input
-              type="checkbox"
-              className="ui-check"
-              checked={o.night}
-              onChange={(e) => o.setNight(e.target.checked)}
-            />
-            Βραδινή εκπαίδευση
-          </label>
+          <MoreMenu
+            resetKey={date}
+            sections={[
+              {
+                key: 'day',
+                rows: [
+                  {
+                    key: 'night',
+                    label: 'Βραδινή εκπαίδευση',
+                    checked: o.night,
+                    tip: NIGHT_TIP,
+                    onClick: () => o.setNight(!o.night),
+                  },
+                ],
+              },
+            ]}
+          />
         </div>
       </PageHeader>
-      <OutsDayBar date={date} />
+      <DateBar value={date} onChange={(d: string) => nav.set({ outDate: d })} days={o.outDays} note={note} />
+      <OutsHours date={date} />
       {pendAlerts(o)}
       {autoAlerts(o)}
       {roomsAlert(o)}
       {backsBox(o)}
-      {outsBar(o)}
-      {roomBar(o)}
+      {outsNext(o)}
       {findBar(o)}
       {outsList(o)}
       <p className="note" style={{ margin: '8px 0 0' }}>
         <TemplateNote ids={['outs']} />
       </p>
+      <OutsDock o={o} pick={hp} onView={() => setPv(true)} />
+      {pv && <OutsPreview o={o} pick={hp} onClose={() => setPv(false)} />}
       {o.confirm && confirmDialog(o)}
     </div>
   );
+}
+
+// What is saved for a day, counted by kind («ΔΝ ΣΚ» counts as ΔΝ).
+function countSaved(statuses: Parameters<typeof savedOuts>[0], d: string) {
+  const v = Object.values(savedOuts(statuses, d, isSat(d)));
+  return { OUT: v.filter((x) => x === 'OUT').length, DN: v.filter((x) => x !== 'OUT').length };
 }

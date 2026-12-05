@@ -131,10 +131,11 @@ describe('menu: «Καταστάσεις», «Ημερήσια Διαταγή»,
 });
 
 describe('ΗΚΑΙ and Ημερήσια Διαταγή screens', () => {
-  it('ΗΚΑΙ has no top tabs: only its own Μπροστινή σελίδα / Πίσω σελίδα switch', () => {
+  it('ΗΚΑΙ has no tabs on the screen: the two pages of the paper are inside «Δες το χαρτί» (UX v2 step 3, C11)', () => {
     const html = H.renderIn(world, 'hkai', {}, createElement(HkaiScreen));
     const labels = tabLabels(html).map((l) => l[1]);
-    expect(labels).toEqual(['Μπροστινή σελίδα', 'Πίσω σελίδα']);
+    expect(labels).toEqual([]);
+    expect(html).toContain('Δες το χαρτί');
     expect(html).toContain('5. Αιτήσεις');
   });
   it('the hd route renders HdTab', () => {

@@ -5,59 +5,65 @@
         ΗΚΑΙ της 09/11/2026
       </h1>
       <p class="page-head__sub">
-        Βγαίνει μόνη της· κάθε αριθμός ανοίγει τα ονόματα.
+        Η ημερήσια αναφορά. Βγαίνει μόνη της από τη Δύναμη. Εσύ την ελέγχεις και την τυπώνεις.
       </p>
     </div>
-    <div class="strip datebar" role="group" aria-label="Ημερομηνία">
-      <button type="button" class="daybtn" aria-pressed="false" data-tip="Αργία: ΣΚ">
-        <span class="daybtn__d">
-          Κυρ 08/11
-        </span>
-        <span class="daybtn__n">
-          αργία
-        </span>
-      </button>
-      <button type="button" class="daybtn" aria-pressed="true">
-        <span class="daybtn__d">
-          Δευ 09/11
-          <small>
-             σήμερα
-          </small>
-        </span>
-      </button>
-      <button type="button" class="daybtn" aria-pressed="false">
-        <span class="daybtn__d">
-          Τρί 10/11
-          <small>
-             αύριο
-          </small>
-        </span>
-      </button>
-      <span class="datebar__other">
-        <span class="datebar__lbl">
-          Άλλη μέρα
-        </span>
-        <input aria-label="Άλλη ημερομηνία" class="ui-input datebar__pick" inputMode="numeric" placeholder="ηη/μμ/εεεε" autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value="09/11/2026"/>
-        <input type="date" class="datefld__cal" tabindex="-1" aria-hidden="true" value="2026-11-09"/>
-      </span>
-    </div>
     <div class="page-head__acts">
+      <div class="more">
+        <button type="button" class="ui-btn ui-btn--outline more__btn" aria-haspopup="menu" aria-expanded="false">
+          Περισσότερα
+          <span class="more__caret" aria-hidden="true">
+            ▾
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="strip datebar" role="group" aria-label="Ημερομηνία">
+    <button type="button" class="daybtn" aria-pressed="false" data-tip="Αργία: ΣΚ">
+      <span class="daybtn__d">
+        Κυρ 08/11
+      </span>
+      <span class="daybtn__n">
+        αργία
+      </span>
+    </button>
+    <button type="button" class="daybtn" aria-pressed="true">
+      <span class="daybtn__d">
+        Δευ 09/11
+        <small>
+           σήμερα
+        </small>
+      </span>
+    </button>
+    <button type="button" class="daybtn" aria-pressed="false">
+      <span class="daybtn__d">
+        Τρί 10/11
+        <small>
+           αύριο
+        </small>
+      </span>
+    </button>
+    <span class="datebar__other">
+      <span class="datebar__lbl">
+        Άλλη μέρα
+      </span>
+      <input aria-label="Άλλη ημερομηνία" class="ui-input datebar__pick" inputMode="numeric" placeholder="ηη/μμ/εεεε" autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value="09/11/2026"/>
+      <input type="date" class="datefld__cal" tabindex="-1" aria-hidden="true" value="2026-11-09"/>
+    </span>
+  </div>
+  <div class="next-step next-step--ok" role="status">
+    <span class="next-step__sign" aria-hidden="true">
+      ✓
+    </span>
+    <div class="next-step__text">
+      <p class="next-step__title">
+        Οι αριθμοί βγαίνουν σωστά: 18 − 4 = 14
+      </p>
+    </div>
+    <div class="next-step__acts">
       <button type="button" class="ui-btn ui-btn--default">
-        Αποθήκευση σε Excel
-      </button>
-      <button type="button" class="ui-btn ui-btn--ghost" data-tip="Βγαίνει το Excel και ανοίγει προεπισκόπηση εκτύπωσης. Δεν χρειάζεται Excel.">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M7 9V3h10v6"/>
-          <rect x="3" y="9" width="18" height="8" rx="1.5"/>
-          <path d="M7 14h10v7H7z"/>
-        </svg>
-        Εκτύπωση
-      </button>
-      <button type="button" class="ui-btn ui-btn--ghost" data-tip="Υπογραφές: Ο ΑΛΧΙΑΣ ΙΛΗΣ · Ο ΔΙΟΙΚΗΤΗΣ ΙΛΗΣ. Βάλε, βγάλε ή άλλαξε σειρά, για αυτή τη φορά ή για πάντα, ή σύρε κεφαλίδα και υπογραφές αλλού πάνω στο χαρτί.">
-        Υπογραφές στο χαρτί…
-      </button>
-      <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" data-tip="Ρυθμίσεις › Γραμμές και ονόματα ΗΚΑΙ">
-        Ρυθμίσεις ΗΚΑΙ…
+        Δες το χαρτί
       </button>
     </div>
   </div>
@@ -130,196 +136,184 @@
        στελέχη · μετρά με τις 08:00 (όποιος γυρίσει ως τότε είναι παρών).
     </p>
   </div>
-  <div class="hkai__grid">
-    <div class="hkai__stack">
-      <section class="ui-card">
-        <div class="ui-card__head">
-          <h2>
-            Από πού βγαίνει κάθε αριθμός
-          </h2>
-        </div>
-        <div class="ui-card__body ui-card__body--flush">
-          <ul class="hkai__src">
-            <li class="hkai__srcrow">
-              <span class="hkai__srclabel">
-                Υπηρεσία εντός στρατοπέδου
-              </span>
-              <span class="hkai__srcn num">
-                2
-              </span>
-              <button type="button" class="hkai__link" aria-expanded="false" aria-controls="hkai-names-yp">
-                Δες ονόματα
-              </button>
-            </li>
-            <li class="hkai__srcrow">
-              <span class="hkai__srclabel">
-                Ελεύθεροι υπηρεσίας
-              </span>
-              <span class="hkai__srcn num">
-                1
-              </span>
-              <button type="button" class="hkai__link" aria-expanded="false" aria-controls="hkai-names-ey">
-                Δες ονόματα
-              </button>
-            </li>
-            <li class="hkai__srcrow">
-              <span class="hkai__srclabel">
-                Κανονικές άδειες / ΑΜΔ / ΥΕΘΑ
-              </span>
-              <span class="hkai__srcn num">
-                3
-              </span>
-              <button type="button" class="hkai__link" aria-expanded="false" aria-controls="hkai-names-ka">
-                Δες ονόματα
-              </button>
-            </li>
-            <li class="hkai__srcrow">
-              <span class="hkai__srclabel">
-                Αναρρωτικές άδειες
-              </span>
-              <span class="hkai__srcn num">
-                1
-              </span>
-              <button type="button" class="hkai__link" aria-expanded="false" aria-controls="hkai-names-an">
-                Δες ονόματα
-              </button>
-            </li>
-          </ul>
-          <div class="hkai__foot">
-            <details class="hkai__how">
-              <summary>
-                Πώς μετράει;
-              </summary>
-              <p>
-                Υπηρεσία από την κατάσταση υπηρεσιών, ΕΥ και ποινές από τα ιατρικά και τις ποινές, απόντες από άδειες, αναρρωτικές και νοσοκομείο· τα στελέχη από τις καταστάσεις τους στην καρτέλα Στελέχη. Κάθε άτομο μετριέται μία φορά. Διαθέσιμοι = Δύναμη − Απόντες (ο τύπος του εντύπου). Οι εξοδούχοι δεν μετρούν.
-              </p>
-            </details>
-          </div>
-        </div>
-      </section>
-      <section class="ui-card">
-        <div class="ui-card__head">
-          <h2>
-            5. Αιτήσεις
-          </h2>
-          <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
-            Αιτήσεις
-          </button>
-        </div>
-        <div class="ui-card__body">
-          <p class="note" style="margin:0">
-            1 αίτηση για σήμερα · 1 αίτηση περιμένει απάντηση.
-          </p>
-        </div>
-      </section>
-      <section class="ui-card ui-card--fold is-closed">
-        <div class="ui-card__head">
-          <h2>
-            <button type="button" class="ui-card__toggle" aria-expanded="false">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                <path d="M9 6l6 6-6 6"/>
-              </svg>
-              <span>
-                Συμπληρώνεις εσύ (σήμερα)
-              </span>
-            </button>
-          </h2>
-        </div>
-        <div class="ui-card__sum">
-          <div>
-            Τίποτα γραμμένο για σήμερα.
-          </div>
-          <div>
-            Αριθμοί ανά βαθμό, κείμενα 1–6, αξιωματικός υπηρεσίας, ατυχήματα.
-          </div>
-        </div>
-      </section>
-      <section class="ui-card ui-card--fold is-closed">
-        <div class="ui-card__head">
-          <h2>
-            <button type="button" class="ui-card__toggle" aria-expanded="false">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                <path d="M9 6l6 6-6 6"/>
-              </svg>
-              <span>
-                Ρυθμίσεις της ΗΚΑΙ
-              </span>
-            </button>
-          </h2>
-        </div>
-        <div class="ui-card__sum">
-          <div>
-            Στελέχη ανά βαθμό: 
-            <b>
-              Ίλαρχοι 1 · Ανθυπίλαρχοι-Ανθλγοι 1 · Αρχιλοχίες 1 · Επιλοχίες 1 · Λοχίες 2
-            </b>
-          </div>
-          <div>
-            Κεφαλίδα: 
-            <b>
-              ΚΕΤΘ · 2η ΕΠΧΙΑ
-            </b>
-          </div>
-          <div>
-            Ενότητες: 
-            <b>
-              4 από 5 ανοιχτές
-            </b>
-          </div>
-          <div>
-            Ισχύουν για κάθε μέρα.
-          </div>
-        </div>
-      </section>
-    </div>
-    <div class="hkai__sheets">
-      <div class="hkai__bar">
-        <div class="ui-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected="true">
-            Μπροστινή σελίδα
-          </button>
-          <button type="button" role="tab" aria-selected="false">
-            Πίσω σελίδα
-          </button>
-        </div>
-        <label class="rule" style="margin:0;align-items:center" data-tip="Μόνο για τη 09/11: άδειες που δηλώνεις απευθείας (στρατιωτών και στελεχών), τη μέρα που ξεκινούν. Οι αιτήσεις που εγκρίθηκαν μένουν μόνο στο «5. Αιτήσεις». Τώρα ακολουθεί την προεπιλογή (Ενότητες της ΗΚΑΙ).">
-          <input type="checkbox" class="ui-check"/>
-          <span>
-            <b>
-              Άδειες στο «3. Άδειες»
-            </b>
-             
-            <small>
-              για αυτή τη μέρα
-            </small>
-          </span>
-        </label>
+  <div class="hkai__stack">
+    <section class="ui-card">
+      <div class="ui-card__head">
+        <h2>
+          Από πού βγαίνει κάθε αριθμός
+        </h2>
       </div>
-      <div class="realpv">
-        <div class="rep-pvbar">
-        </div>
-        <div class="rep-pv is-busy">
-          <div class="rep-pv__page">
-          </div>
-          <div class="empty">
-            Φτιάχνεται η προεπισκόπηση…
-          </div>
+      <div class="ui-card__body ui-card__body--flush">
+        <ul class="hkai__src">
+          <li class="hkai__srcrow">
+            <span class="hkai__srclabel">
+              Υπηρεσία εντός στρατοπέδου
+            </span>
+            <span class="hkai__srcn num">
+              2
+            </span>
+            <button type="button" class="hkai__link" aria-expanded="false" aria-controls="hkai-names-yp">
+              Δες ονόματα
+            </button>
+          </li>
+          <li class="hkai__srcrow">
+            <span class="hkai__srclabel">
+              Ελεύθεροι υπηρεσίας
+            </span>
+            <span class="hkai__srcn num">
+              1
+            </span>
+            <button type="button" class="hkai__link" aria-expanded="false" aria-controls="hkai-names-ey">
+              Δες ονόματα
+            </button>
+          </li>
+          <li class="hkai__srcrow">
+            <span class="hkai__srclabel">
+              Κανονικές άδειες / ΑΜΔ / ΥΕΘΑ
+            </span>
+            <span class="hkai__srcn num">
+              3
+            </span>
+            <button type="button" class="hkai__link" aria-expanded="false" aria-controls="hkai-names-ka">
+              Δες ονόματα
+            </button>
+          </li>
+          <li class="hkai__srcrow">
+            <span class="hkai__srclabel">
+              Αναρρωτικές άδειες
+            </span>
+            <span class="hkai__srcn num">
+              1
+            </span>
+            <button type="button" class="hkai__link" aria-expanded="false" aria-controls="hkai-names-an">
+              Δες ονόματα
+            </button>
+          </li>
+        </ul>
+        <div class="hkai__foot">
+          <details class="hkai__how">
+            <summary>
+              Πώς μετράει;
+            </summary>
+            <p>
+              Υπηρεσία από την κατάσταση υπηρεσιών, ΕΥ και ποινές από τα ιατρικά και τις ποινές, απόντες από άδειες, αναρρωτικές και νοσοκομείο· τα στελέχη από τις καταστάσεις τους στην καρτέλα Στελέχη. Κάθε άτομο μετριέται μία φορά. Διαθέσιμοι = Δύναμη − Απόντες (ο τύπος του εντύπου). Οι εξοδούχοι δεν μετρούν.
+            </p>
+          </details>
         </div>
       </div>
-      <span class="tplnote">
-        Από το πρότυπο: 
-        <span>
-          <b>
-            ΗΚΑΙ (μπροστινο, πισω)
-          </b>
-        </span>
-         · 
-        <button type="button" class="ui-btn ui-btn--link">
-          Το Excel της μονάδας
+    </section>
+    <section class="ui-card">
+      <div class="ui-card__head">
+        <h2>
+          5. Αιτήσεις
+        </h2>
+        <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
+          Αιτήσεις
         </button>
+      </div>
+      <div class="ui-card__body">
+        <p class="note" style="margin:0">
+          1 αίτηση για σήμερα · 1 αίτηση περιμένει απάντηση.
+        </p>
+      </div>
+    </section>
+    <section class="ui-card ui-card--fold is-closed">
+      <div class="ui-card__head">
+        <h2>
+          <button type="button" class="ui-card__toggle" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+              <path d="M9 6l6 6-6 6"/>
+            </svg>
+            <span>
+              Συμπληρώνεις εσύ (σήμερα)
+            </span>
+          </button>
+        </h2>
+      </div>
+      <div class="ui-card__sum">
+        <div>
+          Τίποτα γραμμένο για σήμερα.
+        </div>
+        <div>
+          Αριθμοί ανά βαθμό, κείμενα 1–6, αξιωματικός υπηρεσίας, ατυχήματα.
+        </div>
+      </div>
+    </section>
+    <section class="ui-card ui-card--fold is-closed">
+      <div class="ui-card__head">
+        <h2>
+          <button type="button" class="ui-card__toggle" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+              <path d="M9 6l6 6-6 6"/>
+            </svg>
+            <span>
+              Ρυθμίσεις της ΗΚΑΙ
+            </span>
+          </button>
+        </h2>
+      </div>
+      <div class="ui-card__sum">
+        <div>
+          Στελέχη ανά βαθμό: 
+          <b>
+            Ίλαρχοι 1 · Ανθυπίλαρχοι-Ανθλγοι 1 · Αρχιλοχίες 1 · Επιλοχίες 1 · Λοχίες 2
+          </b>
+        </div>
+        <div>
+          Κεφαλίδα: 
+          <b>
+            ΚΕΤΘ · 2η ΕΠΧΙΑ
+          </b>
+        </div>
+        <div>
+          Ενότητες: 
+          <b>
+            4 από 5 ανοιχτές
+          </b>
+        </div>
+        <div>
+          Ισχύουν για κάθε μέρα.
+        </div>
+      </div>
+    </section>
+  </div>
+  <section class="paper-dock" aria-label="Το χαρτί">
+    <div class="paper-dock__text">
+      <b class="paper-dock__title">
+        Το χαρτί: ΗΚΑΙ Δευ 09/11
+      </b>
+      <span class="paper-dock__state">
+        Μπροστινή και πίσω σελίδα
       </span>
     </div>
-  </div>
+    <div class="paper-dock__acts">
+      <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        Δες το χαρτί
+      </button>
+      <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" data-tip="Βγαίνει το Excel και ανοίγει προεπισκόπηση εκτύπωσης. Δεν χρειάζεται Excel.">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M7 9V3h10v6"/>
+          <rect x="3" y="9" width="18" height="8" rx="1.5"/>
+          <path d="M7 14h10v7H7z"/>
+        </svg>
+        Εκτύπωση
+      </button>
+      <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/>
+          <path d="M8 3v5h7V3M8 21v-7h8v7"/>
+        </svg>
+        Αποθήκευση σε Excel
+      </button>
+      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Υπογραφές: Ο ΑΛΧΙΑΣ ΙΛΗΣ · Ο ΔΙΟΙΚΗΤΗΣ ΙΛΗΣ. Βάλε, βγάλε ή άλλαξε σειρά, για αυτή τη φορά ή για πάντα, ή σύρε κεφαλίδα και υπογραφές αλλού πάνω στο χαρτί.">
+        Υπογραφές στο χαρτί…
+      </button>
+    </div>
+  </section>
 </div>
 <div class="ui-toasts" aria-live="polite">
 </div>

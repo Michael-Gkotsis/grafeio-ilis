@@ -28,6 +28,7 @@ export function useDayForms(onClose: () => void) {
   const [busy, setBusy] = useState<'' | 'xl' | 'print'>('');
   const [done, setDone] = useState<Record<number, Done | 'run'>>({});
   const [hids, setHids] = useState<Record<number, string | undefined>>({}); // «Επικεφαλίδα:» of each form, only for this time
+  const [infoOpen, setInfoOpen] = useState<Record<number, boolean>>({}); // «Για ενημέρωση» rows that are open
   const pick = items.map((_, i) => i).filter((i) => on[i] && !bad[i]);
   const nWarn = pick.reduce((a, i) => a + checks[i].length, 0);
   const show = (it: Item, c: Check) => {
@@ -38,5 +39,5 @@ export function useDayForms(onClose: () => void) {
   };
   const go = (print: boolean) => exportAll({ state, items, pick, sync, setBusy, setDone, hids }, print);
   const finished = Object.keys(done).length > 0 && !busy;
-  return { today, items, checks, bad, on, setOn, busy, done, pick, nWarn, show, go, finished, hids, setHids };
+  return { today, items, checks, bad, on, setOn, busy, done, pick, nWarn, show, go, finished, hids, setHids, infoOpen, setInfoOpen };
 }

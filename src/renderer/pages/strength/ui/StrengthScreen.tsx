@@ -31,20 +31,23 @@ export function StrengthScreen() {
         }
       >
         <div className="page-head__acts">
-          <DateBar value={date} onChange={(d: string) => nav.set({ strengthDate: d })} days={[today, tomorrow]} />
           <Button
-            size="sm"
-            variant="outline"
             onClick={() => nav.declare({ cat: 'kol', from: date, to: date })}
             data-tip="Κωλυόμενος: υπηρεσία εκτός δικών μας, π.χ. ΣΤΕΠ"
           >
-            Δήλωσε κατάσταση
+            + Δήλωσε κατάσταση
           </Button>
-          <Button size="sm" variant="link" onClick={() => nav.go('hkai', { hkaiDate: date })}>
-            {HK()}
+          <Button variant="outline" onClick={() => nav.go('hkai', { hkaiDate: date })}>
+            Άνοιξε την {HK()}
           </Button>
         </div>
       </PageHeader>
+      <DateBar
+        value={date}
+        onChange={(d: string) => nav.set({ strengthDate: d })}
+        days={[today, tomorrow]}
+        note={(d: string) => (d === date ? 'στις ' + v.time : null)}
+      />
       <StrengthKpis v={v} cat={cat} onPick={s.pick} />
       <div className="strength__bar">
         <input

@@ -7,12 +7,14 @@
 //   «Καταστάσεις» and the Ημερήσια Διαταγή has its own menu (U5); old links with `hkTab` pass through
 //   app/normalizeRoute.ts. U13 gave it its own `hkai__*` look (the legacy `.strength` grid is no longer used here).
 // Covering test: test/screens-main.test.ts, test/hkai-view.test.ts.
-import { ExportButton } from '../../../widgets/export';
+import { useState } from 'react';
+import { ExportDock } from '../../../widgets/export';
 import { requestLeave } from '../../../shared/lib/pending';
-import { Button, DateBar, PageHeader, Tabs } from '../../../shared/ui';
-import { addDays, dmy } from '../../../../shared/dates';
+import { Button, DateBar, Dialog, MoreMenu, NextStep, PageHeader, Tabs } from '../../../shared/ui';
+import { addDays, dm, dmy, dow } from '../../../../shared/dates';
 import { HK } from '../../../../shared/unit';
 import { useHkai } from '../model/useHkai';
+import { hkaiBalanced } from '../model/view';
 import { hkaiSheets } from './HkaiSheets';
 import { hkaiStrip } from './HkaiStrip';
 import { hkaiSummary } from './HkaiSummary';
@@ -24,30 +26,38 @@ export function HkaiScreen() {
 
 function HkaiMain() {
   const s = useHkai();
-  const { nav, today, date, mobile, side, setSide, hp } = s;
+  const { nav, today, date, mobile, side, setSide, hp, h } = s;
+  const [pv, setPv] = useState(false);
   const strip = hkaiStrip(s);
   const sum = hkaiSummary(s);
-  const sheets = hkaiSheets(s);
+  const ok = hkaiBalanced(h);
   return (
     <div className="hkai">
-      <PageHeader title={HK() + ' της ' + dmy(date)} sub="Βγαίνει μόνη της· κάθε αριθμός ανοίγει τα ονόματα.">
-        <DateBar
-          value={date}
-          onChange={(d: string) => requestLeave(() => nav.set({ hkaiDate: d }))}
-          days={[addDays(today, -1), today, addDays(today, 1)]}
-        />
+      <PageHeader title={HK() + ' της ' + dmy(date)} sub="Η ημερήσια αναφορά. Βγαίνει μόνη της από τη Δύναμη. Εσύ την ελέγχεις και την τυπώνεις.">
         <div className="page-head__acts">
-          <ExportButton kind="hkai" date={date} label={'η ' + HK()} pick={hp} />
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => requestLeave(() => nav.go('templates', { tab: 'hkrows' }))}
-            data-tip="Ρυθμίσεις › Γραμμές και ονόματα ΗΚΑΙ"
-          >
-            Ρυθμίσεις {HK()}…
-          </Button>
+          <MoreMenu
+            resetKey={date}
+            sections={[
+              {
+                key: 'setup',
+                rows: [
+                  {
+                    key: 'rows',
+                    label: 'Ρυθμίσεις ' + HK() + '…',
+                    tip: 'Ρυθμίσεις › Γραμμές και ονόματα ΗΚΑΙ',
+                    onClick: () => requestLeave(() => nav.go('templates', { tab: 'hkrows' })),
+                  },
+                ],
+              },
+            ]}
+          />
         </div>
       </PageHeader>
+      <DateBar
+        value={date}
+        onChange={(d: string) => requestLeave(() => nav.set({ hkaiDate: d }))}
+        days={[addDays(today, -1), today, addDays(today, 1)]}
+      />
       {mobile ? (
         <>
           <div className="hkai__tabs">
@@ -67,18 +77,44 @@ function HkaiMain() {
               {sum}
             </>
           ) : (
-            sheets
+            hkaiSheets(s)
           )}
         </>
       ) : (
         <>
+          <NextStep
+            tone={ok ? 'ok' : 'bad'}
+            title={
+              ok
+                ? 'Οι αριθμοί βγαίνουν σωστά: ' + h.total + ' − ' + h.apo + ' = ' + h.avail
+                : 'Οι αριθμοί δεν βγαίνουν: ' + h.total + ' − ' + h.apo + ' ≠ ' + h.avail
+            }
+            actions={
+              <Button onClick={() => setPv(true)}>Δες το χαρτί</Button>
+            }
+          />
           {strip}
-          <div className="hkai__grid">
-            {sum}
-            {sheets}
-          </div>
+          {sum}
+          {pv && (
+            <Dialog size="xl" title={'Το χαρτί · ' + HK() + ' ' + dm(date)} description="Είναι το ίδιο αρχείο που βγαίνει στο Excel." onClose={() => setPv(false)} footer={<Button variant="outline" onClick={() => setPv(false)}>Κλείσε</Button>}>
+              {hkaiSheets(s)}
+            </Dialog>
+          )}
         </>
       )}
+      <ExportDock
+        kind="hkai"
+        date={date}
+        label={'η ' + HK()}
+        title={
+          <>
+            {HK()} {dow(date)} {dm(date)}
+          </>
+        }
+        status="Μπροστινή και πίσω σελίδα"
+        onView={() => (mobile ? setSide('front') : setPv(true))}
+        pick={hp}
+      />
     </div>
   );
 }

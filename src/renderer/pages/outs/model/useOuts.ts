@@ -59,7 +59,7 @@ export function useOuts() {
   const set = useCallback((pid: number, v: OutVal | null) => setDraft((d) => withChoice(d, pid, v)), []);
   const setNote = useCallback((pid: number, v: string) => setNotes((d) => ({ ...d, [pid]: v })), []);
   const open = useOpenFrom(rows);
-  const height = useViewportHeight(mobile ? 380 : 330);
+  const height = useViewportHeight(mobile ? 380 : 470);
   const c0 = strengthOf(view, date, mins(dayTimes(state, date).out)); // «Παρόντες απόψε»: from the start of going out
   const awayDelta = diffs.reduce((a, c) => a + (c.to ? 1 : 0) - (c.from ? 1 : 0), 0);
   const pmO = useMemo(() => personMap(state.people), [state.people]);
