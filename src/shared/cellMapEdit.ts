@@ -7,7 +7,7 @@ import type { ISODate } from './dates';
 import { postsOf } from './rules';
 import { Grid, type SheetModel } from './sheetModel';
 import { ST, STATE_TARGETS, stateRows, svcTargets, type SvcBlock, type SvcMatch, type SvcRow, type SvcSheet, type SvcTarget } from './unitLists';
-import { listRank, type CellMap, type MapSlot, type RowOp, type SeatPart } from './cellMap';
+import { listRank, type CellMap, type MapHead, type MapSlot, type RowOp, type SeatPart } from './cellMap';
 
 // ---- τι στέλνει το main στην οθόνη (η εικόνα του φύλλου, FormPv, πάει δίπλα: api.ts)
 export interface MapModel {
@@ -17,9 +17,13 @@ export interface MapModel {
   props: MapSlot[];                // προτάσεις της εφαρμογής
   saved: CellMap | null;           // ο χάρτης που είναι ήδη αποθηκευμένος για αυτό το αρχείο και αυτή τη φάση
   ops?: RowOp[];                   // οι αλλαγές γραμμών που έχει ήδη η εικόνα και τα κείμενα (τα κελιά μετρούν μετά από αυτές)
+  // μόνο για την ΗΚΑΙ (βήμα 3, cellMapHk.ts): το phase δεν παίζει ρόλο και τα props είναι άδεια (τα κελιά βγαίνουν από τις επικεφαλίδες)
+  kind?: CellMap['kind'];          // χωρίς αυτό: 'services'
+  heads?: MapHead[];               // επικεφαλίδες που η εφαρμογή αναγνωρίζει (προτάσεις)
+  kids?: string[];                 // κελιά μέσα σε ένωση (όχι το πρώτο της): δεν γράφονται
 }
-export interface MapTryReq { file?: string; sheet: string; phase: Phase; slots: MapSlot[]; skip: string[]; ops?: RowOp[]; date: ISODate }
-export interface MapSaveReq { file?: string; sheet: string; phase: Phase; slots: MapSlot[]; skip: string[]; ops?: RowOp[]; done: boolean }
+export interface MapTryReq { file?: string; sheet: string; phase: Phase; slots: MapSlot[]; skip: string[]; ops?: RowOp[]; heads?: MapHead[]; kind?: CellMap['kind']; date: ISODate }
+export interface MapSaveReq { file?: string; sheet: string; phase: Phase; slots: MapSlot[]; skip: string[]; ops?: RowOp[]; heads?: MapHead[]; kind?: CellMap['kind']; done: boolean }   // kind: το βάζει το main από το έντυπο (χωρίς αυτό: 'services')
 export interface MapTryRes { ok: true; written: number; refused: { ref: string; why: string }[]; warnings: string[] }
 
 // ---- κελιά

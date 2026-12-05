@@ -1,7 +1,8 @@
 // Χάρτης προτύπου (Michael, 4/12): για ένα έντυπο άλλης μονάδας η εφαρμογή κρατά ΤΙ μπαίνει σε ΚΑΘΕ κελί (settings.cellMaps).
 // Ο χάρτης φτιάχνεται μία φορά· η εξαγωγή γράφει μόνο αυτά τα κελιά (main/cellFill.ts) και δεν διαβάζει ξανά τις λέξεις του εντύπου,
 // οπότε η διάταξη (οριζόντια, κάθετα, δύο πίνακες, λέξεις της μονάδας) δεν παίζει ρόλο.
-//   count = πλήθος ατόμων: γραμμές της ΗΚΑΙ (μία ή πολλές) × τι μετριέται, με τους κανόνες του hkRules.ts (ίδιοι αριθμοί με το hkaiCounts)
+//   count = πλήθος ατόμων: γραμμές της ΗΚΑΙ (μία ή πολλές) × τι μετριέται, με τους κανόνες του hkRules.ts (ίδιοι αριθμοί με το hkaiCounts)·
+//           σύνολο ολόκληρης ομάδας (κωλυόμενοι, απόντες) μετρά και τις δικές σου στήλες της ομάδας, και όσες προστέθηκαν μετά (liveCol)
 //   seat  = το άτομο μιας θέσης υπηρεσίας της μέρας (guards[date][k]) και ποιο κομμάτι του γράφεται
 //   text  = κείμενο του εντύπου που αλλάζει με τη μέρα (τίτλος «ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ ΤΗΣ {dateLong}»): οι λέξεις {date} {dateLong} {weekday} γίνονται η μέρα
 //   list  = το i-οστό άτομο μιας κατάστασης (st:NOS, st:APS… όπως οι λίστες του unitLists.ts): λίστα ατόμων κάτω από τις υπηρεσίες, ένα κελί ανά γραμμή
@@ -11,11 +12,13 @@
 // ops  = αλλαγές γραμμών του εντύπου (βήμα 2γ: νέα υπηρεσία, νέα λίστα κατάστασης, υπηρεσία του εντύπου που η μονάδα δεν έχει). Γίνονται με τη σειρά στο
 //        αντίγραφο που βγαίνει, ΠΡΙΝ γραφτούν τα κελιά (main/cellEdit.ts)· τα κελιά του χάρτη είναι οι θέσεις ΜΕΤΑ τις αλλαγές. Το αρχείο της μονάδας δεν αλλάζει ποτέ
 //        και το hash μένει του αρχείου της. Κείμενο χωρίς γράμματα (text: '') = το κελί βγαίνει άδειο (σταθερό κείμενο του εντύπου που δεν ισχύει).
+// heads = οι επικεφαλίδες της ΗΚΑΙ που απάντησε ο χρήστης στην οθόνη «Χάρτης…» (βήμα 3, cellMapHk.ts): ποιους μετρά μια ετικέτα (who), ποια κατάσταση (col),
+//        ή ότι δεν μετριέται (skip). Είναι μόνο για την οθόνη (προτείνει τα κελιά όπου διασταυρώνονται)· η εξαγωγή γράφει μόνο τα slots και δεν τις διαβάζει.
 import { fullName, hkOn, type AppState, type Person, type Phase, type Settings } from './domain';
 import { DOW_FULL, dmy, parseD, type ISODate } from './dates';
-import { asColRule, asRowRule, HkEngine, type ColRule, type RowRule } from './hkRules';
+import { asColRule, asRowRule, HkEngine, liveCol, type ColRule, type RowRule } from './hkRules';
 import { buildLexicon } from './lexicon';
-import { rankTxt } from './ranks';
+import { hkColsOf, rankTxt } from './ranks';
 import { hkaiClassify, seatMap } from './rules';
 import { STATE_TARGETS, stateWho } from './unitLists';
 
@@ -31,7 +34,8 @@ export type MapSlot = { ref: string; sheet?: string } & (
 // (to: 0 = πάνω από την πρώτη γραμμή· όχι ανάμεσα στις γραμμές που αντιγράφονται). Κάθε αλλαγή μετρά τις γραμμές όπως είναι μετά τις προηγούμενες.
 export type RowOp = { t: 'del'; r: number; n: number } | { t: 'copy'; r: number; n: number; to: number };
 export const MAX_OPS = 60; export const MAX_OP_ROWS = 200;
-export interface CellMap { id: string; kind: 'hkai' | 'services'; phase?: Phase; name: string; sheet: string; hash: string; done: boolean; slots: MapSlot[]; skip?: string[]; ops?: RowOp[] }
+export type MapHead = { ref: string } & ({ t: 'who'; row: RowRule } | { t: 'col'; col: ColRule } | { t: 'skip' });
+export interface CellMap { id: string; kind: 'hkai' | 'services'; phase?: Phase; name: string; sheet: string; hash: string; done: boolean; slots: MapSlot[]; skip?: string[]; ops?: RowOp[]; heads?: MapHead[] }
 
 const CELL_REF = /^[A-Z]{1,3}[1-9]\d{0,6}$/;
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -43,6 +47,17 @@ function asSlot(x: unknown): MapSlot | null {
   if (x.t === 'text') return typeof x.text === 'string' ? { ...at, t: 'text', text: x.text.trim() ? x.text : '' } : null;
   if (x.t === 'list') return typeof x.state === 'string' && STATE_TARGETS.some(t => t.value === x.state) && Number.isInteger(x.i) && (x.i as number) >= 0 && SEAT_PARTS.includes(x.part as SeatPart) ? { ...at, t: 'list', state: x.state, i: x.i as number, part: x.part as SeatPart } : null;
   return null;
+}
+// οι επικεφαλίδες όπως διαβάζονται: όποια δεν διαβάζεται φεύγει (δεν γράφουν τίποτα, άρα ο χάρτης μένει σε χρήση)
+export function asHeads(x: unknown): MapHead[] {
+  const out: MapHead[] = [];
+  for (const h of Array.isArray(x) ? x as unknown[] : []) {
+    if (!isObj(h) || typeof h.ref !== 'string' || !CELL_REF.test(h.ref) || out.some(y => y.ref === h.ref)) continue;
+    if (h.t === 'skip') out.push({ ref: h.ref, t: 'skip' });
+    else if (h.t === 'who') { const row = asRowRule(h.row); if (row) out.push({ ref: h.ref, t: 'who', row }); }
+    else if (h.t === 'col') { const col = asColRule(h.col); if (col) out.push({ ref: h.ref, t: 'col', col }); }
+  }
+  return out;
 }
 const rowNum = (x: unknown, min: number, max: number): x is number => Number.isInteger(x) && (x as number) >= min && (x as number) <= max;
 // Οι αλλαγές γραμμών όπως θα εκτελεστούν· null = έστω μία δεν διαβάζεται (τότε ο χάρτης δεν χρησιμοποιείται: τα κελιά του θα έπεφταν σε λάθος γραμμές)
@@ -63,8 +78,8 @@ export function cellMapsOf(st: Pick<Settings, 'cellMaps'>): CellMap[] {
   for (const m of Array.isArray(st.cellMaps) ? st.cellMaps as unknown[] : []) {
     if (!isObj(m) || typeof m.id !== 'string' || (m.kind !== 'hkai' && m.kind !== 'services') || typeof m.sheet !== 'string' || typeof m.hash !== 'string' || !m.hash || !Array.isArray(m.slots)) continue;
     const slots = m.slots.map(asSlot); if (slots.some(x => !x)) continue;
-    const ops = asRowOps(m.ops); if (!ops) continue;
-    out.push({ id: m.id, kind: m.kind, ...(typeof m.phase === 'string' ? { phase: m.phase } : {}), name: typeof m.name === 'string' ? m.name : '', sheet: m.sheet, hash: m.hash, done: m.done === true, slots: slots as MapSlot[], ...(Array.isArray(m.skip) && m.skip.length ? { skip: m.skip.filter((k): k is string => typeof k === 'string') } : {}), ...(ops.length ? { ops } : {}) });
+    const ops = asRowOps(m.ops); if (!ops) continue; const heads = asHeads(m.heads);
+    out.push({ id: m.id, kind: m.kind, ...(typeof m.phase === 'string' ? { phase: m.phase } : {}), name: typeof m.name === 'string' ? m.name : '', sheet: m.sheet, hash: m.hash, done: m.done === true, slots: slots as MapSlot[], ...(Array.isArray(m.skip) && m.skip.length ? { skip: m.skip.filter((k): k is string => typeof k === 'string') } : {}), ...(ops.length ? { ops } : {}), ...(heads.length ? { heads } : {}) });
   }
   return out;
 }
@@ -95,10 +110,10 @@ export function mapValues(s: AppState, d: ISODate, m: CellMap): SlotValue[] {
   const engine = () => (eng ||= new HkEngine(hkaiClassify(s, d), buildLexicon({ lists: s.settings.lists }), hkOn(s.settings, 'prov') ? s.settings.hkai?.prov || {} : {}));
   const pm = seatMap(s); const g = s.guards[d] || {};
   const lists = new Map<string, Person[]>(); const who = (st: string) => { let v = lists.get(st); if (!v) { v = stateWho(s, d, st); lists.set(st, v); } return v; };
-  const rank = listRank(m.slots);
+  const rank = listRank(m.slots); const own = hkColsOf(s.settings.lists);
   return m.slots.map(x => {
     const at = { sheet: x.sheet || m.sheet, ref: x.ref };
-    if (x.t === 'count') { const n = engine().count(x.row, x.col); return { ...at, value: n || (x.zero ? 0 : null) }; }
+    if (x.t === 'count') { const n = engine().count(x.row, liveCol(x.col, own)); return { ...at, value: n || (x.zero ? 0 : null) }; }
     if (x.t === 'text') return { ...at, value: mapText(x.text, d) };
     const p = x.t === 'list' ? who(x.state)[rank(x)] : g[x.k] != null ? pm.get(g[x.k] as number) : undefined;
     return { ...at, value: p ? partOf(p, x.part) : null };

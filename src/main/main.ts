@@ -35,7 +35,7 @@ import { modelOfFile, profileFor, restoreCopy, tryFill, xlsxBuffer, xlsxFile } f
 import type { TplReq } from '../shared/tplMap';
 import { unresolvedCodes } from '../shared/dutyGrid';
 import { listModelOf, listTry } from './tplLists';
-import { draftMap, mapModelOf, mapTry } from './cellMapModel';
+import { draftMap, hkModelOf, mapModelOf, mapTry } from './cellMapModel';
 import { tplHash } from './cellFill';
 import { cellMapFor, type RowOp } from '../shared/cellMap';
 import type { MapSaveReq, MapTryReq } from '../shared/cellMapEdit';
@@ -1515,21 +1515,29 @@ else {
     // στο νήμα των Excel (offload.ts), όπως το tpl:model: ένα μεγάλο αρχείο δεν παγώνει το παράθυρο (έλεγχος 25/11)
     ipcMain.handle('list:model', async (_e, f: FormKind, file?: string, sheet?: string) => { try { const x = listFile(f, file), st = store.state, form = f === 'outs' ? 'outs' as const : 'froura' as const; return await off('listModel', [x, form, sheet], async () => (await listModelOf(x, st, form, sheet)).model, st); } catch (e) { return fail(e); } });
     ipcMain.handle('list:try', async (_e, f: FormKind, req: ListReq) => { try { const r = asListReq(req); const x = listFile(f, req?.file), st = store.state, d = today(), form = f === 'outs' ? 'outs' as const : 'froura' as const; return await off('listTry', [x, form, d, r], async () => { const m = await listModelOf(x, st, form, r.sheet); return listTry(m.sheets, m.buf, st, d, form, m.model.sheet, r); }, st); } catch (e) { return fail(e); } });
-    // «Χάρτης…» (Υπηρεσίες, shared/cellMapEdit.ts): η εικόνα του φύλλου με τις προτάσεις, η δοκιμή με μια μέρα και η αποθήκευση του χάρτη (εντολή setCellMap)
+    // «Χάρτης…» (Υπηρεσίες: shared/cellMapEdit.ts· ΗΚΑΙ: shared/cellMapHk.ts): η εικόνα του φύλλου με τις προτάσεις, η δοκιμή με μια μέρα και η αποθήκευση του χάρτη (εντολή setCellMap)
     const mapFile = (f: FormKind, file?: string): string => {
-      if (f !== 'froura' && f !== 'frouraSpen') throw new Error('Ο χάρτης προτύπου αφορά προς το παρόν τα έντυπα υπηρεσιών');
-      const x = listFile(f, file);
+      if (f !== 'froura' && f !== 'frouraSpen' && f !== 'hkai') throw new Error('Ο χάρτης προτύπου αφορά τα έντυπα υπηρεσιών και την ΗΚΑΙ / ΗΚΑΛ');
+      const own = formBinding(f).file;
+      if (file && file !== own && !srcMeta.allowed(file)) throw new Error('Άγνωστο αρχείο: διάλεξέ το με το «Template…»');
+      const x = file || own; if (!x) throw new Error('Το έντυπο δεν έχει δικό σου template: διάλεξε πρώτα «Template…»');
       if (/\.xls$/i.test(x)) throw new Error('Το ' + path.basename(x) + ' είναι παλιό .xls. Άνοιξέ το στο Excel, αποθήκευσέ το ως .xlsx και διάλεξέ το ξανά με το «Template…».');
       return x;
     };
     // η φάση του χάρτη: τα έντυπα υπηρεσιών που βγαίνουν με αυτό το έντυπο (ΣΒΕΝ ή ΣΠΕΝ και τα δικά σου με την ίδια βάση)· πρώτα το ενεργό
     const mapPhases = (f: FormKind) => { const st = store.state.settings; const b = f === 'frouraSpen' ? 'spen' : 'sven'; return phaseList(st).filter(x => x.base === b).map(x => ({ id: x.id, name: phaseName(st, x.id) })); };
     const mapPhase = (f: FormKind, want?: string): Phase => { const l = mapPhases(f); const cur = store.state.settings.phase || 'sven'; const p = l.find(x => x.id === want) || l.find(x => x.id === cur) || l[0]; if (!p) throw new Error('Δεν υπάρχει έντυπο υπηρεσιών για αυτό το template'); return p.id; };
-    const asMapReq = (f: FormKind, r: MapTryReq | MapSaveReq) => ({ sheet: String(r?.sheet || ''), phase: mapPhase(f, r?.phase), slots: Array.isArray(r?.slots) ? r.slots : [], skip: Array.isArray(r?.skip) ? r.skip.filter(k => typeof k === 'string') : [], ops: Array.isArray(r?.ops) ? r.ops : [] });
+    // η ΗΚΑΙ δεν έχει φάση ούτε αλλαγές γραμμών· κρατά τις επικεφαλίδες που απάντησε ο χρήστης (heads)
+    const asMapReq = (f: FormKind, r: MapTryReq | MapSaveReq) => {
+      const at = { sheet: String(r?.sheet || ''), slots: Array.isArray(r?.slots) ? r.slots : [], skip: Array.isArray(r?.skip) ? r.skip.filter(k => typeof k === 'string') : [] };
+      return f === 'hkai' ? { ...at, kind: 'hkai' as const, phase: store.state.settings.phase || 'sven', heads: Array.isArray(r?.heads) ? r.heads : [] } : { ...at, kind: 'services' as const, phase: mapPhase(f, r?.phase), ops: Array.isArray(r?.ops) ? r.ops : [] };
+    };
     const sheetPic = (file: string, data: Buffer, sheet: string) => previewOf({ name: path.basename(file), data }, undefined, sheet);
     ipcMain.handle('map:model', async (_e, f: FormKind, o?: { file?: string; sheet?: string; phase?: string; ops?: RowOp[] }): Promise<MapScreen | Fail> => {
       try {
-        const x = mapFile(f, o?.file), st = store.state, ph = mapPhase(f, o?.phase); const ops = Array.isArray(o?.ops) ? o.ops : undefined;
+        const x = mapFile(f, o?.file), st = store.state;
+        if (f === 'hkai') { const m = await off('hkModel', [x, o?.sheet], () => hkModelOf(x, st, o?.sheet), st); return { ...m.model, phases: [], pv: await sheetPic(x, m.buf, m.model.sheet) }; }
+        const ph = mapPhase(f, o?.phase); const ops = Array.isArray(o?.ops) ? o.ops : undefined;
         const m = await off('mapModel', [x, ph, o?.sheet, ops], () => mapModelOf(x, st, ph, o?.sheet, ops), st);
         return { ...m.model, phases: mapPhases(f), pv: await sheetPic(x, m.buf, m.model.sheet) };
       } catch (e) { return fail(e); }
@@ -1544,7 +1552,7 @@ else {
     ipcMain.handle('map:save', async (_e, f: FormKind, req: MapSaveReq) => {
       try {
         const x = mapFile(f, req?.file); const r = asMapReq(f, req); const hash = tplHash(await xlsxBuffer(x));
-        const old = cellMapFor(store.state.settings, 'services', hash, r.phase);
+        const old = cellMapFor(store.state.settings, r.kind, hash, r.kind === 'services' ? r.phase : undefined);
         const map = draftMap({ ...r, done: req?.done === true }, hash, { id: old?.id || crypto.randomUUID(), name: path.basename(x).replace(/\.xls[xm]?$/i, ''), done: req?.done === true });
         const c = runCmd({ t: 'setCellMap', map, text: '«' + map.name + '» · ' + map.slots.length + ' κελιά' + (map.done ? '' : ' (δεν είναι έτοιμο)') });
         return c.ok ? reply(c.text, false) : c;

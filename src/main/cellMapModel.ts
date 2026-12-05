@@ -1,6 +1,7 @@
 // Η πλευρά του main για την οθόνη «Χάρτης…» των Υπηρεσιών (shared/cellMapEdit.ts): διαβάζει το αρχείο της μονάδας (ποτέ δεν το γράφει),
 // δίνει στην οθόνη τα κείμενα των κελιών (μετά τις αλλαγές γραμμών του χάρτη, cellEdit.ts), τις προτάσεις της παλιάς ανίχνευσης και τον αποθηκευμένο χάρτη, και δοκιμάζει το πρόχειρο με μια πραγματική μέρα
 // σε αντίγραφο στη μνήμη, με τον ίδιο κώδικα που γράφει η εξαγωγή (cellFill.ts fillWithMap).
+// ΗΚΑΙ (βήμα 3, shared/cellMapHk.ts): hkModelOf δίνει τα κείμενα, τα κελιά μέσα σε ενώσεις και τις επικεφαλίδες που η εφαρμογή αναγνωρίζει· χωρίς αλλαγές γραμμών.
 import { modelOfBuffer } from './bookModel';
 import { xlsxBuffer } from './tplAdapt';
 import { fillWithMap, tplHash, type MapFilled } from './cellFill';
@@ -10,6 +11,7 @@ import { buildLexicon } from '../shared/lexicon';
 import { stateOn } from '../shared/rules';
 import { asRowOps, cellMapFor, cellMapsOf, type CellMap, type RowOp } from '../shared/cellMap';
 import { copiedRows, phasePosts, proposeSvc, rcRef, refRC, type MapModel, type MapSaveReq, type MapTryReq } from '../shared/cellMapEdit';
+import { crossCells, proposeHeads } from '../shared/cellMapHk';
 import { detectSvc, matchSvc, svcTargets, type SvcSheet } from '../shared/unitLists';
 import { valueText, type SheetModel } from '../shared/sheetModel';
 import type { AppState, Phase } from '../shared/domain';
@@ -48,14 +50,34 @@ function cellTexts(sh: SheetModel): { texts: Record<string, string>; fx: string[
   sh.rows.forEach((row, r) => (row || []).forEach((v, c) => { const t = valueText(v).trim(); if (t) texts[rcRef(r + 1, c + 1)] = t.slice(0, 120); }));
   return { texts, fx: [...sh.fx].map(k => { const [r, c] = k.split(':').map(Number); return rcRef(r + 1, c + 1); }) };
 }
+// Η ΗΚΑΙ: το φύλλο (αυτό που ζητήθηκε, αλλιώς του αποθηκευμένου χάρτη, αλλιώς εκείνο όπου οι επικεφαλίδες που αναγνωρίζονται δίνουν τα περισσότερα κελιά)
+export async function hkModelOf(file: string, s: AppState, want?: string): Promise<{ model: MapModel; buf: Buffer }> {
+  const buf = await xlsxBuffer(file); const hash = tplHash(buf);
+  const saved = cellMapFor(s.settings, 'hkai', hash);
+  const sheets = (await modelOfBuffer(buf)).filter(x => x.state === 'visible');
+  if (!sheets.length) throw new Error('Το αρχείο δεν έχει φύλλο που φαίνεται');
+  const read = (sh: SheetModel) => { const t = { ...cellTexts(sh), kids: mergeKids(sh) }; const heads = proposeHeads(t, s.settings); return { ...t, heads, n: crossCells(heads, t).length }; };
+  let pick = (want && sheets.find(x => x.name === want)) || (saved && sheets.find(x => x.name === saved.sheet)) || null; let got = pick ? read(pick) : null;
+  // ordered: το πρώτο φύλλο κερδίζει στην ισοπαλία
+  if (!pick || !got) for (const sh of sheets) { const r = read(sh); if (!got || r.n > got.n) { pick = sh; got = r; } }
+  const { texts, fx, kids, heads } = got!;
+  return { model: { ok: true, kind: 'hkai', file, name: base(file), hash, sheets: sheets.map(x => x.name), sheet: pick!.name, phase: s.settings.phase || 'sven', texts, fx, kids, heads, props: [], saved }, buf };
+}
+// τα κελιά μέσα σε ενώσεις, εκτός από το πρώτο κάθε ένωσης (μόνο όσα πέφτουν μέσα στο φύλλο που διαβάστηκε)
+function mergeKids(sh: SheetModel): string[] {
+  const out: string[] = []; const nR = sh.rows.length; const nC = sh.rows.reduce((a, row) => Math.max(a, row ? row.length : 0), 0);
+  for (const m of sh.merges) for (let r = m.r1; r <= Math.min(m.r2, nR - 1); r++) for (let c = m.c1; c <= Math.min(m.c2, nC - 1); c++) if (r !== m.r1 || c !== m.c1) out.push(rcRef(r + 1, c + 1));
+  return out;
+}
 // Ο χάρτης από το πρόχειρο της οθόνης, ελεγμένος όπως θα διαβαστεί από τις ρυθμίσεις (χαλασμένο κελί = δεν γίνεται χάρτης)
 export function draftMap(req: MapTryReq | MapSaveReq, hash: string, o: { id: string; name: string; done: boolean }): CellMap {
-  const m = cellMapsOf({ cellMaps: [{ id: o.id, kind: 'services', phase: req.phase, name: o.name, sheet: req.sheet, hash, done: o.done, slots: req.slots, skip: req.skip, ops: req.ops }] as CellMap[] })[0];
+  const hk = req.kind === 'hkai';
+  const m = cellMapsOf({ cellMaps: [{ id: o.id, kind: hk ? 'hkai' : 'services', ...(hk ? {} : { phase: req.phase }), name: o.name, sheet: req.sheet, hash, done: o.done, slots: req.slots, skip: req.skip, ...(hk ? { heads: req.heads } : { ops: req.ops }) }] as CellMap[] })[0];
   if (!m || m.slots.length !== (req.slots || []).length) throw new Error('Ο χάρτης του προτύπου έχει κελί με λάθος μορφή');
   return m;
 }
 // Η δοκιμή: το έντυπο γεμάτο για τη μέρα (στη μνήμη) με το πρόχειρο
 export async function mapTry(buf: Buffer, s: AppState, req: MapTryReq): Promise<MapFilled> {
   const m = draftMap(req, tplHash(buf), { id: 'δοκιμή', name: '', done: true });
-  return fillWithMap(buf, stateOn(s, req.phase, req.date), req.date, m);
+  return fillWithMap(buf, m.kind === 'hkai' ? s : stateOn(s, req.phase, req.date), req.date, m);
 }
