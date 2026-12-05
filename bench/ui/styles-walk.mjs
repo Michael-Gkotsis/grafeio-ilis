@@ -64,12 +64,23 @@ const people = screen('Στρατιώτες', async S => {
   // main #429: «Διαγραφή…» of a soldier (features/person-delete)
   await S.dialog('person delete dialog', () => S.click('Διαγραφή…', '.ui-sheet'));
   await S.closeLayers();
+  // UX v2 step 2: step 2 of the declaration as it opens (six large choices; before: the whole list)
+  await S.dialog('declare status step 2 (Τι)', async () => {
+    await S.click(/^(\+ )?(Δήλωσε )?κατάσταση/i);
+    await S.page.locator('.ui-dialog input[role=combobox]').fill('ΔΟΚΙΜΙΟΣ Β');
+    await S.page.locator('.picker__list li[role=option]').first().click();
+    await S.page.locator('.ui-dialog__head h2').click();
+    await S.click('Συνέχεια', '.ui-dialog');
+  });
+  await S.closeLayers();
   await S.dialog('declare status step 4 (Τι θα αλλάξει)', async () => {
-    await S.click(/^\+ (Δήλωσε )?κατάσταση/i);   // the label is shortened at narrower widths
+    await S.click(/^(\+ )?(Δήλωσε )?κατάσταση/i);   // the label is shortened at narrower widths
     await S.page.locator('.ui-dialog input[role=combobox]').fill('ΔΟΚΙΜΙΟΣ Β');
     await S.page.locator('.picker__list li[role=option]').first().click();
     await S.page.locator('.ui-dialog__head h2').click();   // closes the picker list that covers the footer
     await S.click('Συνέχεια', '.ui-dialog');
+    // UX v2 step 2: step 2 starts with six tiles; the search box (same id before and after) opens the list
+    await S.page.locator('#dsq').fill('Κανονική');
     await S.page.locator('.stpick__opt').filter({ hasText: 'Κανονική' }).first().click();
     await S.click('Συνέχεια', '.ui-dialog');
   });
