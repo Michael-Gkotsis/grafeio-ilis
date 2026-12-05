@@ -8,30 +8,31 @@
 import type { ChangeEvent } from 'react';
 import { dmy, dow } from '../../../../../shared/dates';
 import { missingOf } from '../../../../shared/lib/missingOf';
-import { Badge, Button, Card, DateField, type ValueEvent } from '../../../../shared/ui';
+import { Badge, Button, Card, DateField, Switch, type ValueEvent } from '../../../../shared/ui';
 import type { HolidayRow } from '../../model/holidaysView';
 import { useHolidays } from '../../model/useHolidays';
 
 type HolidaysModel = ReturnType<typeof useHolidays>;
 
-/** One holiday: day, name, official or own, and its button. */
-function holidayItem(m: HolidaysModel, x: HolidayRow) {
-  const { today, drop } = m;
+/** One holiday: day, name, official or own, and a switch «Ισχύει / Δεν ισχύει για εμάς» (UX v2 step 4, mockup 44). */
+function holidayItem(m: HolidaysModel, x: HolidayRow & { on: boolean }) {
+  const { today, drop, restore } = m;
   return (
-    <li key={x.k} className={x.k < today ? 'muted' : ''}>
-      <span className="nw">
+    <li key={x.k} className={'hol-row' + (x.k < today ? ' muted' : '') + (x.on ? '' : ' hol-row--off')}>
+      <span className="hol-row__day nw">
         {dow(x.k)} {dmy(x.k)}
-      </span>{' '}
-      <b>{x.v}</b> {x.gen ? <Badge>επίσημη</Badge> : <Badge tone="info">δική σου</Badge>}{' '}
+      </span>
+      <b className="hol-row__name">{x.v}</b>
+      {x.gen ? <Badge>επίσημη</Badge> : <Badge tone="info">δική μας</Badge>}
       {x.gen ? (
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => drop(x)}
-          data-tip="Δεν μετρά ως αργία για τη μονάδα (επαναφέρεται από κάτω)"
+        <Switch
+          label={(x.on ? 'Ισχύει για εμάς: ' : 'Δεν ισχύει για εμάς: ') + x.v}
+          tip="Αν δεν ισχύει για τη μονάδα, δεν μετρά ως αργία"
+          checked={x.on}
+          onChange={(on) => (on ? restore(x.k, x.v) : drop(x))}
         >
-          Δεν ισχύει για εμάς
-        </Button>
+          {x.on ? 'Ισχύει για εμάς' : 'Δεν ισχύει για εμάς'}
+        </Switch>
       ) : (
         <Button
           size="sm"
@@ -47,27 +48,13 @@ function holidayItem(m: HolidaysModel, x: HolidayRow) {
   );
 }
 
-/** The official holidays the unit removed, with «Επαναφορά». */
-function removedList(m: HolidaysModel) {
-  const { removed, restore } = m;
-  return (
-    <details className="note">
-      <summary>Επίσημες που δεν ισχύουν για εμάς ({removed.length})</summary>
-      <ul className="hist">
-        {removed.map(([k, v]) => (
-          <li key={k}>
-            <span className="nw">
-              {dow(k)} {dmy(k)}
-            </span>{' '}
-            {v}{' '}
-            <Button size="sm" variant="ghost" onClick={() => restore(k, v)}>
-              Επαναφορά
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </details>
-  );
+/** The holidays to show: the ones that count, and the official ones the unit removed (switch off), by date. */
+function rowsOf(m: HolidaysModel): (HolidayRow & { on: boolean })[] {
+  const { list, removed, today, old } = m;
+  const off = removed
+    .filter(([k]) => old || k >= today)
+    .map(([k, v]) => ({ k, v, gen: true, on: false }) as HolidayRow & { on: boolean });
+  return [...list.map((x) => ({ ...x, on: true })), ...off].sort((a, b) => a.k.localeCompare(b.k));
 }
 
 /** The form for an own holiday. */
@@ -112,7 +99,7 @@ function addForm(m: HolidaysModel) {
 /** «Αργίες». */
 export function HolidaysCard() {
   const m = useHolidays();
-  const { list, past, old, setOld, removed } = m;
+  const { past, old, setOld } = m;
   return (
     <Card title="Αργίες">
       <p className="note" style={{ marginTop: 0 }}>
@@ -120,13 +107,12 @@ export function HolidaysCard() {
         κάθε χρονιά· αφαίρεσε όποια δεν ισχύει για τη μονάδα και πρόσθεσε δικές σου. Μετρούν στον έλεγχο υπηρεσιών και
         στον κανόνα «όχι αργία δύο φορές στη σειρά».
       </p>
-      <ul className="hist">{list.map((x) => holidayItem(m, x))}</ul>
+      <ul className="hol-list">{rowsOf(m).map((x) => holidayItem(m, x))}</ul>
       {past > 0 && (
         <Button variant="link" onClick={() => setOld(!old)}>
           {old ? 'Κρύψε τις παλιές' : 'Δείξε και τις παλιές (' + past + ')'}
         </Button>
       )}
-      {removed.length > 0 && removedList(m)}
       {addForm(m)}
     </Card>
   );
