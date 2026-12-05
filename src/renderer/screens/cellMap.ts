@@ -40,7 +40,7 @@ const PIC_CSS = 'td[data-a]{cursor:cell}td[data-v]>.x{display:none}td[data-v]::a
 const tint = (refs: string[], c: string) => (refs.length ? refs.map(a => 'td[data-a="' + a + '"]').join(',') + '{background-image:linear-gradient(' + c + ',' + c + ')}' : '');
 const short = (x: MapSlot, svcs: SvcOpt[], date: ISODate, rank: (x: { state: string; i: number }) => number): string => {
   if (x.t === 'text') return upper(mapText(x.text, date));
-  if (x.t === 'count') return '';
+  if (x.t === 'count' || x.t === 'back') return '';
   const tail = x.part === 'who' || x.part === 'name' ? '' : ' (' + PART_SHORT[x.part] + ')';
   if (x.t === 'list') return listLabel(x.state).replace(/ \(.*$/, '') + ' ' + (rank(x) + 1) + tail;
   for (const v of svcs) { const p = v.seats.find(y => y.k === x.k); if (p) return p.label + tail; }

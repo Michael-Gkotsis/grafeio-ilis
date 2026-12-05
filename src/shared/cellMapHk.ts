@@ -7,6 +7,7 @@
 //   askHeads     = ετικέτες δίπλα σε απαντημένες επικεφαλίδες που θέλουν απάντηση (αλλιώς τα κελιά τους μένουν άδεια χωρίς να το ξέρει κανείς)
 //   hkCover      = γραμμές και καταστάσεις της ΗΚΑΙ που δεν έχουν κανένα κελί στον χάρτη (πριν την «Αποθήκευση και χρήση»)
 //   hkUnshown    = άτομα της μέρας που κανένα κελί του χάρτη δεν μετρά (η εξαγωγή το λέει πάντα, και όταν ο χρήστης είπε «δεν μπαίνει»)
+import { BACK_SHORT, BACK_SKIP, isBackItem } from './cellMapBack';
 import { hkOn, type AppState, type Settings } from './domain';
 import type { ISODate } from './dates';
 import { DERIVED_COLS, HkEngine, defaultColRule, liveCol, resolveRow, type ColRule, type RowRule } from './hkRules';
@@ -169,7 +170,7 @@ export function hkPropCells(d: HkDraft, props: MapHead[], sh: HkSheet): CrossCel
 export const coverKeys = (c: HkCover): string[] => [...c.rows.map(x => ROW_SKIP + x.key), ...c.cols.map(x => COL_SKIP + x.key)];
 // γραμμή ή κατάσταση που πήρε κελί δεν μένει στο «δεν μπαίνει»: αν το κελί φύγει αργότερα, η οθόνη ρωτά ξανά
 export function hkPrune(d: HkDraft, sh: HkSheet, st: Settings): HkDraft {
-  if (!d.skip.length) return d; const open = new Set(coverKeys(hkCover(st, hkSlots(d, sh), []))); const skip = d.skip.filter(k => open.has(k));
+  if (!d.skip.length) return d; const open = new Set(coverKeys(hkCover(st, hkSlots(d, sh), []))); const skip = d.skip.filter(k => open.has(k) || k.startsWith(BACK_SKIP));   // τα «δεν μπαίνει» της πίσω σελίδας (βήμα 5γ) τα κρατά η οθόνη
   return skip.length === d.skip.length ? d : { ...d, skip };
 }
 // τι θα έλειπε αν ο χρήστης δεχόταν και τις προτάσεις που περιμένουν (η οθόνη δεν δείχνει ως «χωρίς κελί» ό,τι έχει κίτρινο κελί)
@@ -178,7 +179,7 @@ export function hkCoverShown(d: HkDraft, props: MapHead[], sh: HkSheet, st: Sett
 }
 // τα ονόματα όσων είπε «δεν μπαίνει σε αυτό το έντυπο»
 export function skipLabels(skip: string[], st: Settings): string[] {
-  return skip.map(k => (k.startsWith(ROW_SKIP) ? hkRowLabel(k.slice(ROW_SKIP.length), st) : k.startsWith(COL_SKIP) ? hkColLabel(k.slice(COL_SKIP.length), st.lists) : k));
+  return skip.map(k => { const b = k.startsWith(BACK_SKIP) ? k.slice(BACK_SKIP.length) : ''; return isBackItem(b) ? BACK_SHORT[b] + ' (πίσω σελίδα)' : k.startsWith(ROW_SKIP) ? hkRowLabel(k.slice(ROW_SKIP.length), st) : k.startsWith(COL_SKIP) ? hkColLabel(k.slice(COL_SKIP.length), st.lists) : k; });
 }
 // γιατί δεν ανοίγει ακόμα η «Αποθήκευση και χρήση» ('' = ανοίγει)· refused: κελιά που η δοκιμή δεν έγραψε
 export function hkWhyNot(d: HkDraft, sh: HkSheet, st: Settings, refused: { ref: string }[] = []): string {

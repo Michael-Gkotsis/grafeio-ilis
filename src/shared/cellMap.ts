@@ -8,6 +8,8 @@
 //   list  = το i-οστό άτομο μιας λίστας ονομάτων (cellMapLists.ts): κατάσταση (st:NOS, st:APS…), εξοδούχοι / παραμένοντες της μέρας (out:OUT, out:STAY) ή θάλαμος
 //           (room:3)· part = τι γράφει από το άτομο (βαθμός, όνομα, και από το βήμα 5: α/α, Ο/Σ, πατρώνυμο, θάλαμος, τηλέφωνο, ΑΣΜ, Σ.Ι., από, έως, παρατηρήσεις).
 //           Τα κελιά με το ίδιο i είναι η γραμμή ενός ατόμου (μία στήλη για κάθε part).
+//   back  = κάτι από την πίσω σελίδα της ΗΚΑΙ (βήμα 5γ, cellMapBack.ts): ενότητα μεταβολών (ένα κελί = όλες οι γραμμές, πολλά κελιά = μία γραμμή κειμένου στο
+//           καθένα) ή μονό στοιχείο (Λ/Υ, Δ/Υ, φρουρές, οχήματα…). Η τιμή του βγαίνει στο main (cellBack.ts): το mapValues δεν το γράφει.
 // kind = το έντυπο: 'services' (ένας χάρτης ανά φάση), 'hkai', και από το βήμα 5β 'outs' = το αρχείο Εξοδούχων της μονάδας (λίστες και κείμενα· χωρίς φάση).
 // hash = sha1 του αρχείου για το οποίο φτιάχτηκε ο χάρτης: άλλο αρχείο (ή το ίδιο αλλαγμένο) δεν γεμίζει με αυτόν.
 // done = ο χρήστης απάντησε για όλα· χάρτης που δεν είναι έτοιμος δεν γράφει τίποτα.
@@ -25,6 +27,7 @@ import { asColRule, asRowRule, HkEngine, liveCol, type ColRule, type RowRule } f
 import { buildLexicon } from './lexicon';
 import { hkColsOf, rankTxt } from './ranks';
 import { hkaiClassify, seatMap } from './rules';
+import { isBackItem, type BackItem } from './cellMapBack';
 import { MORE_PARTS, isListState, isMorePart, listLabel, listRows, morePart, type ListRow, type MorePart } from './cellMapLists';
 
 export const SEAT_PARTS = ['who', 'name', 'last', 'first', 'rank'] as const;   // who = βαθμός + ονοματεπώνυμο
@@ -41,7 +44,8 @@ export type MapSlot = { ref: string; sheet?: string } & (
   | { t: 'count'; row: RowRule; col: ColRule; zero?: boolean }
   | { t: 'seat'; k: string; part: SeatPart }
   | { t: 'text'; text: string }
-  | { t: 'list'; state: string; i: number; part: ListPart });
+  | { t: 'list'; state: string; i: number; part: ListPart }
+  | { t: 'back'; item: BackItem; i: number });
 // del = οι γραμμές r…r+n-1 (από 1) φεύγουν· copy = αντίγραφο των γραμμών r…r+n-1 (μορφή, ενώσεις, κείμενα) μπαίνει κάτω από τη γραμμή to
 // (to: 0 = πάνω από την πρώτη γραμμή· όχι ανάμεσα στις γραμμές που αντιγράφονται). Κάθε αλλαγή μετρά τις γραμμές όπως είναι μετά τις προηγούμενες.
 // row / col = «Πρόσθεσε στο έντυπο…» της ΗΚΑΙ (βήμα 4β): n νέες γραμμές ακριβώς κάτω από τις γραμμές r…r+n-1 (ή n νέες στήλες δεξιά από τις στήλες c…c+n-1),
@@ -62,6 +66,7 @@ function asSlot(x: unknown): MapSlot | null {
   if (x.t === 'seat') return typeof x.k === 'string' && x.k && isSeatPart(x.part) ? { ...at, t: 'seat', k: x.k, part: x.part } : null;
   if (x.t === 'text') return typeof x.text === 'string' ? { ...at, t: 'text', text: x.text.trim() ? x.text : '' } : null;
   if (x.t === 'list') return isListState(x.state) && Number.isInteger(x.i) && (x.i as number) >= 0 && isListPart(x.part) ? { ...at, t: 'list', state: x.state, i: x.i as number, part: x.part } : null;
+  if (x.t === 'back') return isBackItem(x.item) && Number.isInteger(x.i) && (x.i as number) >= 0 ? { ...at, t: 'back', item: x.item, i: x.i as number } : null;
   return null;
 }
 // οι επικεφαλίδες όπως διαβάζονται: όποια δεν διαβάζεται φεύγει (δεν γράφουν τίποτα, άρα ο χάρτης μένει σε χρήση)
@@ -141,14 +146,14 @@ export function listRank(slots: MapSlot[]): (x: { state: string; i: number }) =>
 }
 // τι γράφει ένα κελί λίστας για το άτομο x, που είναι το n-οστό (από 0) της λίστας του
 const listValue = (x: ListRow, part: ListPart, n: number): string | number | null => { const v = isMorePart(part) ? morePart(x, part, n) : partOf(x.p, part); return v === '' ? null : v; };
-// Η τιμή κάθε κελιού του χάρτη για τη μέρα
+// Η τιμή κάθε κελιού του χάρτη για τη μέρα (όχι των κελιών της πίσω σελίδας της ΗΚΑΙ: αυτά τα δίνει το main, cellBack.ts)
 export function mapValues(s: AppState, d: ISODate, m: CellMap): SlotValue[] {
   let eng: HkEngine | null = null;
   const engine = () => (eng ||= new HkEngine(hkaiClassify(s, d), buildLexicon({ lists: s.settings.lists }), hkOn(s.settings, 'prov') ? s.settings.hkai?.prov || {} : {}));
   const pm = seatMap(s); const g = s.guards[d] || {};
   const lists = new Map<string, ListRow[]>(); const who = (st: string) => { let v = lists.get(st); if (!v) { v = listRows(s, d, st); lists.set(st, v); } return v; };
   const rank = listRank(m.slots); const own = hkColsOf(s.settings.lists);
-  return m.slots.map(x => {
+  return m.slots.filter((x): x is Exclude<MapSlot, { t: 'back' }> => x.t !== 'back').map(x => {
     const at = { sheet: x.sheet || m.sheet, ref: x.ref };
     if (x.t === 'count') { const n = engine().count(x.row, liveCol(x.col, own)); return { ...at, value: n || (x.zero ? 0 : null) }; }
     if (x.t === 'text') return { ...at, value: mapText(x.text, d) };
