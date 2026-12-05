@@ -1,14 +1,18 @@
-// Public API of the feature «Χάρτης…»: the template map of a services form of another unit.
+// Public API of the feature «Χάρτης…»: the template map of a services form or an ΗΚΑΙ form of another unit.
 //
 // Purpose: re-exports `CellMapDialog` (opened from Ρυθμίσεις › Αρχεία Excel › Έντυπα), `CellMapBody` (renders without a
-//   dialog, for tests), the row actions of the form (`RowsBox`, `RowsNote`) and the pure view logic of the draft.
+//   dialog, for tests), the row actions of the form (`RowsBox`, `RowsNote`), the pure view logic of the draft, and the
+//   same for the ΗΚΑΙ form (`HkMapDialog`, `HkMapBody`).
 // Does NOT: hold code.
 // Owner layer: renderer/features/cell-map.
 // Why: one entry point per slice (CLAUDE.md).
-// Covering test: test/architecture.test.ts (layers), test/cell-map-screen.test.ts, test/cell-map-rows.test.ts.
+// Covering test: test/architecture.test.ts (layers), test/cell-map-screen.test.ts, test/cell-map-rows.test.ts,
+//   test/cell-map-hk-screen.test.ts.
 export { CellMapDialog, type CellMapDialogProps } from './ui/CellMapDialog';
 export { CellMapBody, type BodyProps } from './ui/CellMapBody';
 export { SheetPic, type SheetPicProps } from './ui/SheetPic';
 export { RowsBox, RowsNote } from './ui/RowsBox';
 export { opsText, type RowsProps } from './model/rows';
 export { whyNotReady, type Draft, type MapTab, type Show, type Zoom } from './model/draft';
+export { HkMapDialog, type HkMapDialogProps } from './ui/HkMapDialog';
+export { HkMapBody, type HkBodyProps } from './ui/HkMapBody';

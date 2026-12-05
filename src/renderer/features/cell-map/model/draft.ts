@@ -31,8 +31,8 @@ export type MapTab = 'map' | 'check';
 export type Show = 'seats' | 'day';
 /** The size of the picture: the whole page in the width of the dialog, or full size. */
 export type Zoom = 'fit' | 'full';
-/** The colour of a cell on the picture: in the map, a proposal, or needs an answer. */
-export type Mark = 'ok' | 'prop' | 'bad';
+/** The colour of a cell on the picture: in the map, a proposal, needs an answer, or (ΗΚΑΙ) an answered heading. */
+export type Mark = 'ok' | 'prop' | 'bad' | 'head';
 
 /**
  * The draft of a map: `slots` are in the map, `props` are proposals the user did not answer yet, `skip` are seat keys,

@@ -22,11 +22,10 @@ import { TemplateError } from './templateError';
  */
 export class UnknownFormError extends TemplateError {}
 
-/** The second half of the message: nothing was written, and what the user can do. `what`: «λίστα» or «έντυπο». */
-const whatNow = (what: string): string =>
-  ' Η εφαρμογή δεν έγραψε τίποτα, για να μη χαλάσει το έντυπο. Αν είναι ' +
-  what +
-  ' άλλης μονάδας, δοκίμασε «Αντιστοίχιση…» στα Αρχεία Excel › Έντυπα. Αλλιώς πάτα «Προεπιλογή» για το έντυπο της εφαρμογής.';
+/** The second half of the ΗΚΑΙ message: nothing was written, and the way is the template map (step 3b, main #594). */
+const HK_NOW =
+  ' Η εφαρμογή δεν έγραψε τίποτα, για να μη χαλάσει το έντυπο. Αν είναι έντυπο άλλης μονάδας, πες στην εφαρμογή τι' +
+  ' σημαίνει κάθε επικεφαλίδα του: «Χάρτης…» στα Αρχεία Excel › Έντυπα. Αλλιώς πάτα «Προεπιλογή» για το έντυπο της εφαρμογής.';
 
 /** The same for a services file: the way is the template map (step 2d), not the old «Αντιστοίχιση…». */
 const SVC_NOW =
@@ -73,6 +72,6 @@ export function checkHkaiKnown(s: AppState, found: HkaiMap): void {
     'Το αρχείο δεν είναι η ' +
       reportOf(s.settings) +
       ' της εφαρμογής: δεν βρέθηκαν μαζί ο τίτλος, οι γραμμές των βαθμών, οι στήλες και τα σύνολά της.' +
-      whatNow('έντυπο'),
+      HK_NOW,
   );
 }

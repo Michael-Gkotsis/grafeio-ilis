@@ -132,7 +132,7 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   (`widgets/real-preview`) shows the same button. `renderer/shared/model/mapOpen.ts` (`MapOpenCtx`, `useMapOpen`) lets them ask
   `app/MapOpenProvider.tsx`, which holds the `CellMapDialog` (loaded on demand, so the first file of the app does not grow). `liveSkip`
   (`cellMapEdit.ts`): a seat that gets a name cell leaves `CellMap.skip`.
-  The ΗΚΑΙ by headings (step 3a, main #592; no screen yet): the user says what a HEADING of the form means (`CellMap.heads`, `MapHead`:
+  The ΗΚΑΙ by headings (step 3a, main #592): the user says what a HEADING of the form means (`CellMap.heads`, `MapHead`:
   `who` = which ΗΚΑΙ rows, `col` = which state, `skip` = not counted) and `core/excel-in/cellMapHk.ts` gives the count cells where a «who»
   heading (left of the cell, or above it) meets a «what» heading (`crossCells`; another label between a heading and the cell stops it; a cell
   with a formula, a label or inside a merge is never a count cell). `proposeHeads` / `headGuesser` = the headings the app reads with certainty
@@ -140,6 +140,15 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   states with no cell (save gate; `CellMap.skip` keys `row:` / `col:`); `hkUnshown` = the people of the day no cell counts (the export always
   says it, `cellFill.ts` `hkWarnings`). `hkRules.ts` `liveCol`: a saved total of a whole group also counts own columns added later.
   Main: `hkModelOf` in `main/cellMapModel.ts`; `mapModel` / `mapTry` / `mapSave` accept the form `hkai` (map kind 'hkai', no phase, no row changes).
+  The ΗΚΑΙ screen «Χάρτης…» (step 3b, main #594; opened by «Χάρτης…» on the ΗΚΑΙ row of Ρυθμίσεις › Αρχεία Excel › Έντυπα and by «Άνοιξε
+  τον χάρτη…», `MapOpenProvider` picks it for the form `hkai`; `tplStopOf` also answers for an ΗΚΑΙ file): the draft is pure in
+  `core/excel-in/cellMapHkDraft.ts` (`HkDraft` = answered headings + cells said one by one (`own`: a count in a «label: number» form, a text with
+  the day) + cross cells taken out (`off`) + `skip` + `zero`; `hkSlots` = the map cells of a draft, `hkDraftOf` = the draft of a saved map,
+  `hkPropCells` = yellow cells, `hkCoverShown` / `hkPrune` / `hkWhyNot` = what is missing and why «Αποθήκευση και χρήση» is closed, `leftGuess` =
+  a ready answer for an empty cell next to a label the app reads, and the words of the picks). The dialog is in `renderer/features/cell-map`:
+  `model/hkView.ts` (what the body draws, the changes of the draft), `model/useHkMap.ts`, `model/useHkPanel.ts`, `ui/HkMapDialog.tsx`,
+  `ui/HkMapBody.tsx` (blue = answered heading, green = map cell with the number of the day, yellow = proposal, red = label that wants an
+  answer), `ui/HkSummary.tsx`, `ui/HkHeadPanel.tsx` (what a label is), `ui/HkCellPanel.tsx` (cells one by one), `ui/HkPicks.tsx`.
 - Duty check of another unit («Αντιστοίχιση…» of the monthly grid): `core/excel-in/{dutyGrid,dutyUnit}.ts`, dialog
   `renderer/features/duty-map`.
 - Roster of another unit («Αντιστοίχιση…» of the Δυναμολόγιο: cadre inside the list, own ranks, ΙΛΗ, ΚΑΤΑΣΤΑΣΗ, lists of absent / present):
