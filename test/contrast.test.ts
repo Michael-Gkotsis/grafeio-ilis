@@ -54,6 +54,9 @@ const PAIRS: [string, string, number][] = [
   // preview, gold words on the top bar (was 4.05 in the light theme), and the «written by hand» dot as a 3:1 mark
   ['on-gold', 'gold', 7], ['bar-btn-fg', 'bar-btn', 7], ['xl-bar-fg', 'xl-bar', 4.5], ['backdrop-fg', 'backdrop', 4.5], ['gold', 'bar', 4.5],
   ['hand-dot', 'card', 3], ['hand-dot', 'muted', 3],
+  // UX v2 step 1: the words under a day of the day strip on the hover fill, and the text of the next-step banner on its block
+  ...['ok', 'warn', 'bad'].map(t => [t, 'hover', 4.5] as [string, string, number]),
+  ...['ok-bg', 'warn-bg', 'bad-bg', 'info-bg'].flatMap(b => [['foreground', b, 7], ['muted-fg', b, 4.5]] as [string, string, number][]),
 ];
 
 // [κείμενο/στοιχείο, φόντο, ελάχιστο Lc]

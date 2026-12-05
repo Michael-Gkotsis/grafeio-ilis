@@ -1,9 +1,12 @@
-// Day buttons: weekday above, date below.
-// Purpose: `DateBar` is a strip of buttons for the given days (today and tomorrow named), highlights holidays, shows
-//   an optional count (e.g. empty seats) next to the date, and ends with a date field for any other day.
-// Does NOT: choose the days (the caller passes `days`) or keep the selection (`value` and `onChange` do).
+// The day strip: one track of day buttons, each with the state of its day in words.
+// Purpose: `DateBar` is one track of buttons for the given days (weekday and date, «σήμερα»/«αύριο» named). A day says its
+//   state in words under the date («2 κενές», «όλες γεμάτες ✓», «αργία»), so the person sees which day needs work before
+//   opening it (UX v2, plan section 8). It ends with a date field for any other day.
+// Does NOT: choose the days (the caller passes `days`), keep the selection (`value` and `onChange` do) or compute the
+//   state of a day (the caller passes `note`, or `count` for empty seats).
 // Owner layer: renderer/shared/ui (reads today and the holidays from the store through shared/model).
-// Covering test: test/screens-main.test.ts (the duty and outs screens).
+// Why: the colour is never the only sign: a holiday and a problem are words, the tone only adds colour.
+// Covering test: test/ux-shared-parts.test.ts, test/screens-main.test.ts (the duty and outs screens).
 import type { ISODate } from '../../../shared/dates';
 import { dm, dow } from '../../../shared/dates';
 import { holName, isHol } from '../../../shared/rules';
@@ -12,6 +15,17 @@ import { useStore } from '../model/store';
 import { DateField } from './DateField';
 import { Strip } from './Strip';
 
+/** The state of one day, in words. `tone` only colours the words (they mean the same without it). */
+export interface DayNote {
+  text: string;
+  tone?: 'ok' | 'warn' | 'bad';
+}
+
+/** The words of a count of empty seats: «2 κενές», «1 κενή», «όλες γεμάτες ✓» (`n` is 0 or more). */
+export function emptyNote(n: number): DayNote {
+  return n ? { text: n + (n === 1 ? ' κενή' : ' κενές'), tone: 'bad' } : { text: 'όλες γεμάτες ✓', tone: 'ok' };
+}
+
 /** Props of `DateBar`. */
 export interface DateBarProps {
   /** ISODate: the selected day. */
@@ -19,18 +33,23 @@ export interface DateBarProps {
   onChange: (d: ISODate) => void;
   /** ISODates, in order. */
   days: ISODate[];
-  /** A number shown next to a day's date (0 shows «✓»); `null` for none. */
+  /** Empty seats of a day: shown as words with `emptyNote` (0 = «όλες γεμάτες ✓»); `null` for none. */
   count?: (d: ISODate) => number | null;
+  /** The state of a day in words (counts of outs, «κανένας»…). It wins over `count`; `null` for none. */
+  note?: (d: ISODate) => DayNote | string | null;
 }
 
 /** The day buttons. */
-export function DateBar({ value, onChange, days, count }: DateBarProps) {
+export function DateBar({ value, onChange, days, count, note }: DateBarProps) {
   const { state, today, tomorrow } = useStore();
   return (
     <Strip className="datebar" role="group" aria-label="Ημερομηνία">
       {days.map((d) => {
         const hol = isHol(state.settings, d);
         const n: number | null = count ? count(d) : null;
+        const given = note ? note(d) : null;
+        const nt: DayNote | null = typeof given === 'string' ? { text: given } : given || (n == null ? null : emptyNote(n));
+        const words = [hol && 'αργία', nt?.text].filter(Boolean).join(' · ');
         const tip = [
           hol && 'Αργία: ' + holName(state.settings, d),
           n != null && (n ? n + (n === 1 ? ' κενή θέση' : ' κενές θέσεις') : 'Πλήρης'),
@@ -41,37 +60,28 @@ export function DateBar({ value, onChange, days, count }: DateBarProps) {
           <button
             key={d}
             type="button"
-            className={cx('daybtn', hol && 'is-hol')}
+            className="daybtn"
             aria-pressed={value === d}
             data-tip={tip || undefined}
             onClick={() => onChange(d)}
           >
             <span className="daybtn__d">
-              {dow(d)}
-              {d === today ? ' σήμερα' : d === tomorrow ? ' αύριο' : ''}
+              {dow(d)} {dm(d)}
+              {d === today ? <small> σήμερα</small> : d === tomorrow ? <small> αύριο</small> : null}
             </span>
-            <span className="daybtn__n">
-              {dm(d)}
-              {n == null ? (
-                ''
-              ) : n ? (
-                <>
-                  {' · '}
-                  <b>{n}</b>
-                </>
-              ) : (
-                ' ✓'
-              )}
-            </span>
+            {words ? <span className={cx('daybtn__n', nt?.tone && 'is-' + nt.tone)}>{words}</span> : null}
           </button>
         );
       })}
-      <DateField
-        className="ui-input datebar__pick"
-        aria-label="Άλλη ημερομηνία"
-        value={value}
-        onChange={(e) => e.target.value && onChange(e.target.value)}
-      />
+      <span className="datebar__other">
+        <span className="datebar__lbl">Άλλη μέρα</span>
+        <DateField
+          className="ui-input datebar__pick"
+          aria-label="Άλλη ημερομηνία"
+          value={value}
+          onChange={(e) => e.target.value && onChange(e.target.value)}
+        />
+      </span>
     </Strip>
   );
 }

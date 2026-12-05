@@ -11,11 +11,11 @@
 //   the draft as that sheet sees it; the Εξοδούχοι file (`model.kind` `outs`) has lists and no seats.
 // Covering test: test/cell-map-screen.test.ts, test/cell-map-lists-screen.test.ts, test/cell-map-outs.test.ts.
 import type { CSSProperties, ReactNode } from 'react';
-import { addDays, dmy, type ISODate } from '../../../../core/lib/dates';
+import { dmy, type ISODate } from '../../../../core/lib/dates';
 import type { MapSlot } from '../../../../core/excel-in/cellMap';
 import { deadSeats, mapCheck, sortRefs, type MapCheck, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
 import type { MapScreen, MapTried } from '../../../../shared/ipc/cellMap';
-import { Alert, Badge, Button, DateField, Segmented, Tabs, type ValueEvent } from '../../../shared/ui';
+import { Alert, Badge, Button, NextStep, Segmented, Tabs } from '../../../shared/ui';
 import { marksOf, type Draft, type Mark, type MapTab, type Show, type Zoom } from '../model/draft';
 import type { ListGroups } from '../model/lists';
 import { SelPanel } from './SelPanel';
@@ -24,6 +24,7 @@ import { MissList, Summary } from './Summary';
 import type { MovedProps } from '../model/moved';
 import { opsText, type RowsProps } from '../model/rows';
 import { WasPic, WasSwitch } from './MovedBox';
+import { TrialDay } from './TrialDay';
 
 /** Props of `CellMapBody`. */
 export interface BodyProps {
@@ -219,9 +220,9 @@ function CheckNotes({ p, check, dead }: { p: BodyProps; check: MapCheck; dead: n
         </Alert>
       )}
       {trial && !trial.refused.length && !check.noCell.length && !dead && d.slots.length > 0 && (
-        <Alert tone="ok">
-          <span>Ο χάρτης είναι πλήρης. Πάτα «Αποθήκευση και χρήση».</span>
-        </Alert>
+        <NextStep tone="ok" title="Ο χάρτης είναι πλήρης">
+          Πάτα «Αποθήκευση και χρήση».
+        </NextStep>
       )}
     </div>
   );
@@ -233,29 +234,9 @@ function CheckStep({ p, check, dead }: { p: BodyProps; check: MapCheck; dead: nu
   return (
     <div className="cmap__cols">
       <div className="cmap__left">
-        <div className="cmap__bar">
-          <label className="field__label" htmlFor="cm-date">
-            Δοκιμή με τη μέρα
-          </label>
-          <DateField
-            id="cm-date"
-            className="ui-input"
-            value={p.date}
-            onChange={(e: ValueEvent) => e.target.value && p.onDate(e.target.value)}
-          />
-          <Button size="sm" variant="outline" onClick={() => p.onDate(addDays(p.date, -1))}>
-            ‹ Προηγούμενη
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => p.onDate(addDays(p.date, 1))}>
-            Επόμενη ›
-          </Button>
+        <TrialDay date={p.date} onDate={p.onDate} busy={p.busy}>
           <Segmented small label="Μέγεθος εικόνας" value={p.zoom} onChange={p.onZoom} items={ZOOMS} />
-          {p.busy && (
-            <span className="realpv__busy" role="status">
-              Γεμίζει…
-            </span>
-          )}
-        </div>
+        </TrialDay>
         {p.trialErr ? (
           <Alert tone="bad">
             <span>{p.trialErr}</span>
