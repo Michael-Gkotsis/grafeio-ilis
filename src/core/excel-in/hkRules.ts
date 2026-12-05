@@ -46,6 +46,19 @@ export function defaultColRule(k: string, own: HkColDef[] = []): ColRule | null 
   }
 }
 export const defaultRowRule = (key: string): RowRule => ({ keys: [key] });
+/**
+ * A stored total of a whole group (every built-in key of κωλυόμενοι or of απόντες) also counts the unit's own columns of that group,
+ * also the ones the unit added AFTER the rule was saved (template map, cellMap.ts): the total of the form stays the total.
+ * A rule for a part of a group comes back as it is.
+ */
+export function liveCol(col: ColRule, own: HkColDef[]): ColRule {
+  if (!own.length) return col;
+  if (col.t === 'sum') return { t: 'sum', of: col.of.map(c => liveCol(c, own)) };
+  if (col.t !== 'state') return col;
+  const whole = (base: string[]) => base.every(k => k === 'bl' || col.keys.includes(k));
+  const add = own.filter(x => whole(x.grp === 'kol' ? KOL_KEYS : ABS_KEYS) && !col.keys.includes(x.key)).map(x => x.key);
+  return add.length ? { t: 'state', keys: [...col.keys, ...add] } : col;
+}
 
 // ------------------------------------------------------------------ validating stored rules (they come from JSON)
 const strs = (x: unknown): string[] | null => (Array.isArray(x) && x.every(y => typeof y === 'string') ? (x as string[]) : null);

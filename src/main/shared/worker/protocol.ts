@@ -25,7 +25,7 @@ import type { fillReport, placeSheets, previewReport, previewTemplate } from '..
 import type { zipHash } from '../../ziphash';
 import type { modelOfFile, tryFill } from '../../tplAdapt';
 import type { listModelOf, listTry } from '../../tplLists';
-import type { mapModelOf, mapTry } from '../../cellMapModel';
+import type { hkModelOf, mapModelOf, mapTry } from '../../cellMapModel';
 
 /** Drops the app state (the 2nd parameter of an engine): `[tpl, state, ...rest]` becomes `[tpl, ...rest]`. */
 type DropState<A extends unknown[]> = A extends [infer First, AppState, ...infer Rest] ? [First, ...Rest] : never;
@@ -85,6 +85,8 @@ export interface WorkerFns {
     sheet?: string,
     ops?: Parameters<typeof mapModelOf>[4],
   ) => ReturnType<typeof mapModelOf>;
+  /** The model of the screen «Χάρτης…» for an ΗΚΑΙ form, with the bytes of the file: `[file, sheet?]`. */
+  hkModel: (file: string, sheet?: string) => ReturnType<typeof hkModelOf>;
   /** The trial of the draft of a map on the file: `[file, req]`. */
   mapTry: (file: string, req: Parameters<typeof mapTry>[2]) => ReturnType<typeof mapTry>;
   /** `ym` is `YYYY-MM`. Runs `excel.dutyCheck(state, ym)`; ExcelJS is loaded in the worker on first use only. */

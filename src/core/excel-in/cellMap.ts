@@ -13,19 +13,21 @@
 //   text of the form that changes with the day (the title with the date); a list cell holds the i-th person of a state
 //   (hospital, attached elsewhere...), for the lists of people below the services. Row changes (a new duty, a new state
 //   list, a duty of the form the unit does not have) are done on the output copy before the cells are written, so the
-//   cells of the map are the places AFTER the changes and the unit's file never changes.
-// Covering test: test/cell-map.test.ts.
+//   cells of the map are the places AFTER the changes and the unit's file never changes. An ΗΚΑΙ map also keeps the
+//   headings the user answered on the screen (`heads`, cellMapHk.ts); they are for the screen only.
+// Covering test: test/cell-map.test.ts, test/cell-map-hk.test.ts (headings, totals with own columns).
 import type { AppState } from '../model/state';
 import type { Phase } from '../model/duty';
 import { DOW_FULL, dmy, parseD, type ISODate } from '../lib/dates';
 import { fullName, type Person } from '../model/person';
 import { hkOn } from '../model/settingsAccess';
 import { rankTxt } from '../people/ranks';
+import { hkColsOf } from '../people/hkRows';
 import { hkaiClassify } from '../duty/hkaiCount';
 import { seatMap } from '../duty/indexes';
 import { buildLexicon } from './lexicon';
 import { STATE_TARGETS, stateWho } from './listSvc';
-import { asColRule, asRowRule, HkEngine, type ColRule, type RowRule } from './hkRules';
+import { asColRule, asRowRule, HkEngine, liveCol, type ColRule, type RowRule } from './hkRules';
 
 /** The parts of a person a seat cell can hold. `who` = rank + full name, `name` = full name. */
 export const SEAT_PARTS = ['who', 'name', 'last', 'first', 'rank'] as const;
@@ -57,10 +59,18 @@ export const MAX_OPS = 60;
 export const MAX_OP_ROWS = 200;
 
 /**
+ * A heading of an ΗΚΑΙ form the user answered on the screen «Χάρτης…» (step 3, cellMapHk.ts): `who` = the rows it
+ * counts, `col` = the state it counts, `skip` = it is not counted. The screen makes the count cells from them; the
+ * export writes only `slots` and never reads the headings.
+ */
+export type MapHead = { ref: string } & ({ t: 'who'; row: RowRule } | { t: 'col'; col: ColRule } | { t: 'skip' });
+
+/**
  * A checked template map. `hash` = sha1 of the file it was made for: another file, or the same file after a change,
  * is not filled with it. `done` = the user answered for every cell; a map that is not done writes nothing.
- * `skip` = the seats the user said are not on this form: the export does not warn about them.
- * `ops` = the row changes of the form; the cells of `slots` are the places after them.
+ * `skip` = the seats the user said are not on this form: the export does not warn about them (an ΗΚΑΙ map keeps the
+ * rows and states with that answer here, keys `row:…` / `col:…`).
+ * `ops` = the row changes of the form; the cells of `slots` are the places after them. `heads` = see `MapHead`.
  */
 export interface CellMap {
   id: string;
@@ -73,6 +83,7 @@ export interface CellMap {
   slots: MapSlot[];
   skip?: string[];
   ops?: RowOp[];
+  heads?: MapHead[];
 }
 
 /** The value of one map cell. `null` empties the cell. */
@@ -105,6 +116,24 @@ function asListSlot(at: { ref: string; sheet?: string }, x: Record<string, unkno
   const index = Number.isInteger(x.i) && (x.i as number) >= 0;
   if (!knownState || !index || !SEAT_PARTS.includes(x.part as SeatPart)) return null;
   return { ...at, t: 'list', state: x.state as string, i: x.i as number, part: x.part as SeatPart };
+}
+
+function asHead(x: unknown): MapHead | null {
+  if (!isObj(x) || typeof x.ref !== 'string' || !CELL_REF.test(x.ref)) return null;
+  if (x.t === 'skip') return { ref: x.ref, t: 'skip' };
+  const row = x.t === 'who' ? asRowRule(x.row) : null;
+  if (row) return { ref: x.ref, t: 'who', row };
+  const col = x.t === 'col' ? asColRule(x.col) : null;
+  return col ? { ref: x.ref, t: 'col', col } : null;
+}
+
+/**
+ * The headings as they are read: one that cannot be read, or a second one for the same cell, is left out. The map stays
+ * in use, because a heading writes nothing.
+ */
+export function asHeads(x: unknown): MapHead[] {
+  const heads = (Array.isArray(x) ? (x as unknown[]) : []).map(asHead).filter((head): head is MapHead => !!head);
+  return heads.filter((head, i) => heads.findIndex((other) => other.ref === head.ref) === i);
 }
 
 const rowNum = (x: unknown, min: number, max: number): x is number =>
@@ -171,6 +200,7 @@ function asMap(m: unknown): CellMap | null {
   if (slots.some((slot) => !slot)) return null;
   const ops = asRowOps(m.ops);
   if (!ops) return null;
+  const heads = asHeads(m.heads);
   return {
     id: m.id,
     kind: m.kind,
@@ -184,6 +214,7 @@ function asMap(m: unknown): CellMap | null {
       ? { skip: m.skip.filter((k): k is string => typeof k === 'string') }
       : {}),
     ...(ops.length ? { ops } : {}),
+    ...(heads.length ? { heads } : {}),
   };
 }
 
@@ -252,10 +283,12 @@ export function mapValues(s: AppState, date: ISODate, map: CellMap): SlotValue[]
     return lists.get(state)!;
   };
   const rank = listRank(map.slots);
+  const ownCols = hkColsOf(s.settings.lists);
   return map.slots.map((slot) => {
     const at = { sheet: slot.sheet || map.sheet, ref: slot.ref };
     if (slot.t === 'count') {
-      const n = counts().count(slot.row, slot.col);
+      // a total of a whole group also counts the own columns the unit added after the map was saved
+      const n = counts().count(slot.row, liveCol(slot.col, ownCols));
       return { ...at, value: n || (slot.zero ? 0 : null) };
     }
     if (slot.t === 'text') return { ...at, value: mapText(slot.text, date) };
