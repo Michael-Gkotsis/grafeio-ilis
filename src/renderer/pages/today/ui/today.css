@@ -1,0 +1,73 @@
+/*
+ * «Σήμερα»: the left column (jobs, tiles, numbers) and the done lines of the job list.
+ *
+ * Purpose: `.today__main`, `.today__sec`, `.today__hd`, `.today__tiles`, `.today__tile` and `.tasks__done`.
+ * Does NOT: style the cards (Card.css), the number boxes (`.kpi`, legacy.css) or the task list itself (`.tasks`, legacy.css).
+ * Owner layer: renderer/pages/today. Imported by pages.css into layer(pages).
+ * Why: UX v2 step 2 (plan section 10, mockup 01): the jobs first, then «Κάνε κάτι τώρα», then the numbers of the unit.
+ * Covering test: bench:styles, bench:screens.
+ */
+
+.today__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-4);
+  min-width: 0;
+}
+.today__hd {
+  margin: 0 0 var(--gap-2);
+  color: var(--muted-fg);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.today__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--gap-3);
+}
+.today__tile {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+  padding: var(--gap-3) var(--gap-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--t-md);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+.today__tile:hover {
+  background: var(--hover);
+}
+.today__tile:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.today__tile-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius);
+  background: var(--muted);
+  color: var(--primary);
+}
+.today__tile-tx {
+  min-width: 0;
+}
+.tasks__done b {
+  font-weight: 500;
+}
+.tasks__n--ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+  border: 1px solid var(--ok);
+}

@@ -279,6 +279,8 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   row with its value, a red row; test `test/ux-more-menu.test.ts`), built for this screen in `pages/guard/ui/GuardMore.tsx` («Συμπλήρωσε μόνο από
   θαλάμους…», «Αυστηρά Άοπλοι», «Άδειασε τη μέρα…», «Κανόνες υπηρεσιών…», «Νέα υπηρεσία…»); the row of the hours and «Συμπλήρωσε τον μήνα…» and the
   banner of the empty seats (`NextStep`) are `GuardNote.tsx`; the old Excel card is the dock `ExportDock` in `GuardScreen.tsx`. The commands are the old ones.
+  Step 2, Σήμερα: the card «Οι δουλειές της μέρας» (`TodayCards.tsx` `tasksCard`: each open job has «Θέλει εσένα», the done ones «Έγινε», from
+  `pages/today/model/done.ts` `todayDone`), the tiles «Κάνε κάτι τώρα» (`ui/TodayTiles.tsx`, the old header buttons) and «Η Ίλη τώρα» (the number boxes) in the left column.
 - «Αυτόματοι εξοδούχοι» (main #569 + #571, Michael 4/12; unit mode only, off by default, `settings.autoOut`, `state.outStay`, kv «outStay»): the
   exit holders are CALCULATED from the duties of the day (`autoOutsOn` in `core/outs/autoOut.ts`), never saved; `withAutoOuts` gives a
   read-only copy of the state with virtual exits (`Status.auto`) ONLY to what reads: Εξοδούχοι (`pages/outs/model/useOuts.ts`,
