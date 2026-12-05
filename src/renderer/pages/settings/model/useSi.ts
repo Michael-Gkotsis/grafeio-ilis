@@ -7,9 +7,11 @@ import { useMemo, useState } from 'react';
 import type { BlockDef } from '../../../../shared/domain';
 import type { UserLists } from '../../../../shared/ranks';
 import type { SiConfig } from '../../../../shared/si';
+import type { StatCell } from '../../../../shared/stat';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { useDutyCols } from './dutyCols';
+import { siSetMany } from './whoWords';
 import {
   addBase,
   addCatRow,
@@ -124,6 +126,11 @@ export function useSi() {
     odd,
     rows,
     people: state.people,
+    /** Many cells of one row in one saved change (the quick buttons and the choices of «Ποιος μπαίνει πού»). */
+    setMany: async (label: string, cat: string, target: Map<string, StatCell>) => {
+      const change = siSetMany(lists, label, cat, cols, target);
+      if (change) await save(change);
+    },
     ...rowActions(env),
     ...addActions(env),
   };

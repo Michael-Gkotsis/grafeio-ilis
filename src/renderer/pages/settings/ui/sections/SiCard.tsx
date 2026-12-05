@@ -4,12 +4,14 @@
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/si.ts (Phase 6); the markup, keys and text
 //   nodes are exactly what the htm version rendered. The table rows and the add boxes are plain functions.
 // Covering test: test/screens-settings-guide.test.ts, test/settings-si-view.test.ts.
-import type { ChangeEvent, KeyboardEvent } from 'react';
+import { useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import { parseSi, siCats, siCellOf, siRowKey } from '../../../../../shared/si';
 import { Alert, Badge, Button, Card, Select, type ValueEvent } from '../../../../shared/ui';
 import { catRowChoices, hasLegacyUnarmed, isOwnBase, isUsedCat, ownCategories, type SiRow } from '../../model/siView';
 import { useSi } from '../../model/useSi';
+import { bulkTargets, siCells } from '../../model/whoWords';
 import { colHead } from './colHead';
+import { WHO_CHOICES, WhoViewSwitch, WhoWords, type WhoActions, type WhoGroup, type WhoRowView } from './WhoWords';
 
 type SiModel = ReturnType<typeof useSi>;
 
@@ -208,28 +210,69 @@ function ownCategoriesNote(m: SiModel) {
   );
 }
 
+/** The sentences of the rows («Με λόγια»): the same rows and the same changes as the grid. */
+function siWords(m: SiModel) {
+  const { lists, cfg, cells, cols, count } = m;
+  const byKey = new Map<string, SiRow>();
+  const rows: WhoRowView[] = m.rows.map((r) => {
+    const k = siRowKey(r.label, r.cat);
+    byKey.set(k, r);
+    const n = count.get(k) || 0;
+    const own = !r.cat && isOwnBase(cfg, r.label);
+    return {
+      key: k,
+      title: r.cat ? r.label + ' ' + r.cat : r.label,
+      tag: own ? 'δική σου' : undefined,
+      people: n,
+      cells: siCells(lists, r.label, r.cat, cols),
+      custom: !!cells[k] && Object.keys(cells[k]).length > 0,
+      resetTip: r.cat ? 'Ό,τι και για το ' + r.label : 'Όπως στην αρχή: ο άοπλος όχι σε ένοπλη υπηρεσία',
+      remove: r.cat
+        ? { label: 'Χωρίς δικούς κανόνες', run: () => m.removeCatRow(r.label, r.cat) }
+        : own && !n
+          ? { label: 'Σβήσε τη Σ.Ι.', run: () => m.removeBase(r.label) }
+          : undefined,
+    };
+  });
+  const rowOf = (row: WhoRowView) => byKey.get(row.key) as SiRow;
+  const actions: WhoActions = {
+    choices: WHO_CHOICES.filter(([v]) => v !== 'last'),
+    set: (row, id, v) => m.setMany(rowOf(row).label, rowOf(row).cat, new Map([[id, v]])),
+    bulk: (row, mode) => m.setMany(rowOf(row).label, rowOf(row).cat, bulkTargets(row.cells, mode)),
+    reset: (row) => m.resetRow(rowOf(row).label, rowOf(row).cat),
+  };
+  const groups: WhoGroup[] = [{ rows }];
+  return <WhoWords groups={groups} actions={actions} />;
+}
+
 /** The «Ρυθμίσεις › Σ.Ι.» card. */
 export function SiCard() {
   const m = useSi();
   const { cols, rows, odd, form } = m;
+  const [view, setView] = useState<'words' | 'grid'>('words');
   return (
     <Card title="Σ.Ι.: σε ποιες υπηρεσίες μπαίνει">
       <p className="note" style={{ marginTop: 0 }}>
         {NOTE}
       </p>
-      <div style={{ overflowX: 'auto' }}>
-        <table className="sigrid">
-          <thead>
-            <tr>
-              <th>Σ.Ι.</th>
-              <th>Άτομα</th>
-              {cols.map(colHead)}
-              <th />
-            </tr>
-          </thead>
-          <tbody>{rows.map((row) => siRow(m, row))}</tbody>
-        </table>
-      </div>
+      <WhoViewSwitch view={view} onChange={setView} />
+      {view === 'words' ? (
+        siWords(m)
+      ) : (
+        <div style={{ overflowX: 'auto' }}>
+          <table className="sigrid">
+            <thead>
+              <tr>
+                <th>Σ.Ι.</th>
+                <th>Άτομα</th>
+                {cols.map(colHead)}
+                <th />
+              </tr>
+            </thead>
+            <tbody>{rows.map((row) => siRow(m, row))}</tbody>
+          </table>
+        </div>
+      )}
       {odd.size > 0 && (
         <Alert tone="warn">
           <span>
