@@ -3,10 +3,10 @@
     <div class="ui-dialog__head">
       <div>
         <h2 id="dlg-t">
-          Έντυπα ημέρας
+          Τα χαρτιά της μέρας
         </h2>
         <div class="ui-dialog__desc">
-          Έλεγχος πριν βγουν. Αν συνεχίσεις, οι προειδοποιήσεις γράφονται στο Ιστορικό.
+          Η εφαρμογή τα ελέγχει πριν βγουν. Βγάζεις όσα έχουν ✓. Αν συνεχίσεις, οι προειδοποιήσεις γράφονται στο Ιστορικό.
         </div>
       </div>
       <button type="button" class="ui-btn ui-btn--ghost ui-btn--icon" aria-label="Κλείσιμο" data-tip="Κλείσιμο (Esc)" data-tip-side="left">
@@ -26,23 +26,30 @@
             <span class="muted">
               Αύριο 10/11/2026
             </span>
-            <span class="dayforms__st txt-warn">
-              ⚠ 1 προειδοποίηση
+            <span class="dayforms__st">
+              <span class="ui-badge ui-badge--warn">
+                1 πρέπει να δεις
+              </span>
             </span>
           </label>
-          <ul class="preflight">
-            <li class="is-warn">
-              <span class="preflight__ic">
-                ⚠
-              </span>
-              <span>
-                10 κενές θέσεις (θα μείνουν κενές στο Excel): Θαλαμοφύλακας 3ος (α΄), Θαλαμοφύλακας 1ος (β΄), Θαλαμοφύλακας 2ος (β΄), Θαλαμοφύλακας 3ος (β΄), Θαλαμοφύλακας 4ος (β΄), Μαγειρεία 1ος, Μαγειρεία 2ος, Μαγειρεία 3ος, Μαγειρεία 4ος, Μαγειρεία 5ος
-              </span>
-              <button type="button" class="ui-btn ui-btn--link ui-btn--sm">
-                Δείξε μου
-              </button>
-            </li>
-          </ul>
+          <div class="dayforms__grp is-must">
+            <p class="dayforms__ghd">
+              Πρέπει να δεις πριν βγει · 1
+            </p>
+            <ul class="preflight">
+              <li class="is-warn">
+                <span class="preflight__ic">
+                  ⚠
+                </span>
+                <span>
+                  10 κενές θέσεις (θα μείνουν κενές στο Excel): Θαλαμοφύλακας 3ος (α΄), Θαλαμοφύλακας 1ος (β΄), Θαλαμοφύλακας 2ος (β΄), Θαλαμοφύλακας 3ος (β΄), Θαλαμοφύλακας 4ος (β΄), Μαγειρεία 1ος, Μαγειρεία 2ος, Μαγειρεία 3ος, Μαγειρεία 4ος, Μαγειρεία 5ος
+                </span>
+                <button type="button" class="ui-btn ui-btn--link ui-btn--sm">
+                  Πήγαινε εκεί
+                </button>
+              </li>
+            </ul>
+          </div>
         </section>
         <section class="dayforms__item">
           <label class="dayforms__head">
@@ -53,8 +60,10 @@
             <span class="muted">
               Σήμερα 09/11/2026
             </span>
-            <span class="dayforms__st txt-ok">
-              ✓ έτοιμο
+            <span class="dayforms__st">
+              <span class="ui-badge ui-badge--ok">
+                ✓ Έτοιμο
+              </span>
             </span>
           </label>
         </section>
@@ -67,8 +76,10 @@
             <span class="muted">
               Σήμερα 09/11/2026
             </span>
-            <span class="dayforms__st txt-ok">
-              ✓ έτοιμο
+            <span class="dayforms__st">
+              <span class="ui-badge ui-badge--ok">
+                ✓ Έτοιμο
+              </span>
             </span>
           </label>
         </section>

@@ -15,7 +15,19 @@ import { sigsText, type Sig } from '../../../../shared/sigs';
 import { HK } from '../../../../shared/unit';
 import { SigsDialog } from '../../../features/sigs-edit';
 import { cx } from '../../../shared/lib/cx';
-import { Alert, Button, Card, Combo, DateBar, Dialog, PageHeader, type ValueEvent } from '../../../shared/ui';
+import {
+  Alert,
+  Button,
+  Card,
+  Combo,
+  DateBar,
+  Dialog,
+  Icon,
+  NextStep,
+  PageHeader,
+  PaperDock,
+  type ValueEvent,
+} from '../../../shared/ui';
 import { useHd, type HdModel } from '../model/useHd';
 import { KEEP_SIGS_TEXT, hdUpper } from '../model/view';
 import { Lines } from './Lines';
@@ -23,37 +35,30 @@ import { Preview } from './Preview';
 
 type ComboEvent = ChangeEvent<HTMLInputElement> | ValueEvent;
 
-/** Title, the four buttons, the day bar and the two notices («κρατιέται όπως βγήκε» / «αλλαγές που δεν έχουν βγει»). */
+/** The fields the app could not fill and the user must write: the three organs of the service. */
+function missingOf(m: HdModel): string[] {
+  const { doc } = m;
+  return [
+    ['ΑΥΔΜ', doc.aydm],
+    ['Δ/Ν', doc.dn],
+    ['ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ', doc.ilxos],
+  ].flatMap(([k, v]) => (v?.trim() ? [] : [k]));
+}
+
+/** Where the value of a field came from, in words. */
+const fromTxt = (v: string, auto: string, src: string) =>
+  v ? (auto && v === auto ? 'από ' + src : 'το έγραψες εσύ') : 'δεν βρέθηκε· γράψε το';
+
+/** Title, the day bar and the two notices («κρατιέται όπως βγήκε» / «αλλαγές που δεν έχουν βγει»). */
 function hdHead(m: HdModel) {
-  const { date, today, nav, busy, go, setSigs, setPrev, setEdit, days, saved, dirty, again, sigList, hp } = m;
+  const { date, today, nav, setEdit, days, saved, dirty, again } = m;
+  const gaps = missingOf(m);
   return (
     <>
       <PageHeader
         title={'Ημερήσια Διαταγή της ' + dm(date) + '/' + date.slice(0, 4)}
         sub="Γεμίζει μόνη της από τις υπηρεσίες και τις μεταβολές της μέρας. Γράφεις μόνο ό,τι δεν ξέρει η εφαρμογή."
       >
-        {hp.node}
-        <Button
-          disabled={busy}
-          onClick={() => go(false)}
-          data-tip="Βγαίνει .docx και ανοίγει στο Word. Κρατιέται όπως βγήκε"
-        >
-          {busy ? 'Δημιουργία…' : 'Αποθήκευση σε Word'}
-        </Button>
-        <Button
-          variant="outline"
-          disabled={busy}
-          onClick={() => go(true)}
-          data-tip="Ανοίγει την προεπισκόπηση εκτύπωσης, όπως στα Excel, χωρίς Word"
-        >
-          Εκτύπωση
-        </Button>
-        <Button variant="outline" onClick={() => setSigs(true)} data-tip={'Υπογραφή: ' + sigsText(sigList)}>
-          Υπογραφές στο χαρτί…
-        </Button>
-        <Button variant="outline" onClick={() => setPrev(true)}>
-          Δες το χαρτί
-        </Button>
       </PageHeader>
       <div className="toolbar">
         <DateBar
@@ -63,6 +68,7 @@ function hdHead(m: HdModel) {
             nav.set({ hdDate: d === hdDefaultDay(today) ? undefined : d });
           }}
           days={days}
+          note={(d: string) => (d === date && gaps.length ? 'λείπουν ' + gaps.length + (gaps.length === 1 ? ' πεδίο' : ' πεδία') : null)}
         />
         <span className="muted">{dayName(date, today)} · μεταβολές της μέρας</span>
       </div>
@@ -86,50 +92,91 @@ function hdHead(m: HdModel) {
   );
 }
 
-/** «Όργανα υπηρεσίας»: ΑΥΔΜ, Δ/Ν and ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ, each a field with the cadre names to pick from. */
+/** «Όργανα υπηρεσίας»: ΑΥΔΜ, Δ/Ν and ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ, each a field that says where its value came from. */
 function organsCard(m: HdModel) {
   const { state, names, doc, auto, set } = m;
+  const unit = state.settings.unitName ? ' ' + lowerOrd(state.settings.unitName.toUpperCase()) : '';
+  const rows: { key: 'aydm' | 'dn' | 'ilxos'; name: string; src: string; ph?: string }[] = [
+    { key: 'aydm', name: 'ΑΥΔΜ', src: 'το προηγούμενο έγγραφο', ph: 'π.χ. από άλλη μονάδα' },
+    { key: 'dn', name: 'Δ/Ν' + unit, src: 'τις Υπηρεσίες στελεχών' },
+    { key: 'ilxos', name: 'ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ', src: 'το προηγούμενο έγγραφο' },
+  ];
   return (
     <Card title="Όργανα υπηρεσίας">
-      {/* biome-ignore lint/a11y/noLabelWithoutControl: the Combo input is inside the label */}
-      <label className="hd__f">
-        <span>
-          ΑΥΔΜ <small>· διάλεξε στέλεχος ή γράψε</small>
-        </span>
-        <Combo
-          className="ui-input"
-          options={names}
-          value={doc.aydm}
-          onChange={(e: ComboEvent) => set({ aydm: hdUpper(e.target.value) })}
-          placeholder="π.χ. από άλλη μονάδα"
-        />
-      </label>
-      {/* biome-ignore lint/a11y/noLabelWithoutControl: the Combo input is inside the label */}
-      <label className="hd__f">
-        <span>
-          Δ/Ν {state.settings.unitName ? lowerOrd(state.settings.unitName.toUpperCase()) : ''}{' '}
-          <small>· {doc.dn && doc.dn === auto.dn ? 'από Υπηρεσίες στελεχών' : 'γράψε αν δεν βρέθηκε'}</small>
-        </span>
-        <Combo
-          className="ui-input"
-          options={names}
-          value={doc.dn}
-          onChange={(e: ComboEvent) => set({ dn: hdUpper(e.target.value) })}
-        />
-      </label>
-      {/* biome-ignore lint/a11y/noLabelWithoutControl: the Combo input is inside the label */}
-      <label className="hd__f">
-        <span>
-          ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ <small>· κρατιέται όλη την εβδομάδα</small>
-        </span>
-        <Combo
-          className="ui-input"
-          options={names}
-          value={doc.ilxos}
-          onChange={(e: ComboEvent) => set({ ilxos: hdUpper(e.target.value) })}
-        />
-      </label>
+      {rows.map((r) => (
+        // biome-ignore lint/a11y/noLabelWithoutControl: the Combo input is inside the label
+        <label key={r.key} className={cx('hd__f', !doc[r.key]?.trim() && 'is-missing')}>
+          <span>
+            {r.name} <small>· {fromTxt(doc[r.key], auto[r.key], r.src)}</small>
+          </span>
+          <Combo
+            className="ui-input"
+            options={names}
+            value={doc[r.key]}
+            onChange={(e: ComboEvent) => set({ [r.key]: hdUpper(e.target.value) })}
+            placeholder={r.ph || 'Γράψε ή διάλεξε στέλεχος…'}
+          />
+        </label>
+      ))}
     </Card>
+  );
+}
+
+/** The banner: how many fields the user must write, with a button to the first; or that all are written. */
+function missingBanner(m: HdModel) {
+  const gaps = missingOf(m);
+  if (!gaps.length) return <NextStep tone="ok" title="Όλα τα πεδία που γράφεις εσύ είναι γραμμένα" />;
+  return (
+    <NextStep
+      tone="warn"
+      title={'Λείπουν ' + gaps.length + (gaps.length === 1 ? ' πεδίο' : ' πεδία') + ' που γράφεις εσύ'}
+      actions={
+        <Button onClick={() => document.querySelector<HTMLElement>('.hd__f.is-missing input')?.focus()}>
+          Πήγαινε στο πρώτο
+        </Button>
+      }
+    >
+      {gaps.join(', ')}. Όλα τα άλλα μπήκαν μόνα τους.
+    </NextStep>
+  );
+}
+
+/** The dock «Το χαρτί»: the three buttons of every paper, with Word in place of Excel, and the signatures. */
+function hdDock(m: HdModel) {
+  const { date, busy, go, setSigs, setPrev, sigList, hp } = m;
+  const gaps = missingOf(m);
+  return (
+    <PaperDock
+      title={'ΔΙΑΤΑΓΗ ' + dm(date)}
+      status={gaps.length ? 'Λείπουν ' + gaps.length + (gaps.length === 1 ? ' πεδίο' : ' πεδία') : 'Έτοιμη'}
+      tone={gaps.length ? 'bad' : 'ok'}
+    >
+      {hp.node}
+      <Button variant="outline" size="sm" onClick={() => setPrev(true)}>
+        {Icon.eye}Δες το χαρτί
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={busy}
+        onClick={() => go(true)}
+        data-tip="Ανοίγει την προεπισκόπηση εκτύπωσης, όπως στα Excel, χωρίς Word"
+      >
+        {Icon.print}Εκτύπωση
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={busy}
+        onClick={() => go(false)}
+        data-tip="Βγαίνει .docx και ανοίγει στο Word. Κρατιέται όπως βγήκε"
+      >
+        {busy ? 'Δημιουργία…' : 'Αποθήκευση σε Word'}
+      </Button>
+      <Button variant="ghost" size="sm" onClick={() => setSigs(true)} data-tip={'Υπογραφή: ' + sigsText(sigList)}>
+        Υπογραφές στο χαρτί…
+      </Button>
+    </PaperDock>
   );
 }
 
@@ -266,6 +313,7 @@ export function HdTab() {
   return (
     <div>
       {hdHead(m)}
+      {missingBanner(m)}
       <div className={cx('hd', !narrow && 'hd--wide')}>
         <div className="hd__left">
           {organsCard(m)}
@@ -287,6 +335,7 @@ export function HdTab() {
         </Dialog>
       )}
       {sigs && sigsDialog(m)}
+      {hdDock(m)}
     </div>
   );
 }

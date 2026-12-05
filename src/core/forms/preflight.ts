@@ -41,6 +41,8 @@ export interface Check {
   level: 'err' | 'warn';
   text: string;
   go?: 'guard' | 'outs' | 'records' | 'settings' | 'people' | 'cadre';
+  /** For information only: a rule the user passed by hand. It does not change the paper; the dialog groups these apart. */
+  info?: boolean;
 }
 
 /** All checks for an export of `kind` on `date` (ISODate); the ΠΣΚ kinds check each of their three days. */
@@ -135,7 +137,7 @@ export function frouraChecks(s: AppState, date: ISODate): Check[] {
       lastResort(live(s), date, pid, x, s.settings.lists) ||
       strictOnly(s, date, pid, x) ||
       statusWarn(s, date, pid);
-    if (soft) out.push({ level: 'warn', text: name + ' (' + postTxt(x) + '): ' + soft, go: 'guard' });
+    if (soft) out.push({ level: 'warn', info: true, text: name + ' (' + postTxt(x) + '): ' + soft, go: 'guard' });
     if (p.cid && x.armed && !p.weapon)
       out.push({
         level: 'warn',

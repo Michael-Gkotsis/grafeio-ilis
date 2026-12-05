@@ -191,3 +191,10 @@
   justify-content: space-between;
   margin-bottom: 8px;
 }
+
+/* UX v2 step 3: the sheets live in the dialog «Το χαρτί», so they do not stick to the page */
+.ui-dialog .hkai__sheets {
+  position: static;
+  max-height: none;
+  overflow: visible;
+}

@@ -8,18 +8,6 @@
         Γεμίζει μόνη της από τις υπηρεσίες και τις μεταβολές της μέρας. Γράφεις μόνο ό,τι δεν ξέρει η εφαρμογή.
       </p>
     </div>
-    <button type="button" class="ui-btn ui-btn--default" data-tip="Βγαίνει .docx και ανοίγει στο Word. Κρατιέται όπως βγήκε">
-      Αποθήκευση σε Word
-    </button>
-    <button type="button" class="ui-btn ui-btn--outline" data-tip="Ανοίγει την προεπισκόπηση εκτύπωσης, όπως στα Excel, χωρίς Word">
-      Εκτύπωση
-    </button>
-    <button type="button" class="ui-btn ui-btn--outline" data-tip="Υπογραφή: Ο ΔΚΤΗΣ ΙΛΗΣ">
-      Υπογραφές στο χαρτί…
-    </button>
-    <button type="button" class="ui-btn ui-btn--outline">
-      Δες το χαρτί
-    </button>
   </div>
   <div class="toolbar">
     <div class="strip datebar" role="group" aria-label="Ημερομηνία">
@@ -37,6 +25,9 @@
           <small>
              αύριο
           </small>
+        </span>
+        <span class="daybtn__n">
+          λείπουν 3 πεδία
         </span>
       </button>
       <button type="button" class="daybtn" aria-pressed="false">
@@ -66,6 +57,24 @@
       Αύριο · μεταβολές της μέρας
     </span>
   </div>
+  <div class="next-step next-step--warn" role="status">
+    <span class="next-step__sign" aria-hidden="true">
+      !
+    </span>
+    <div class="next-step__text">
+      <p class="next-step__title">
+        Λείπουν 3 πεδία που γράφεις εσύ
+      </p>
+      <p class="next-step__sub">
+        ΑΥΔΜ, Δ/Ν, ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ. Όλα τα άλλα μπήκαν μόνα τους.
+      </p>
+    </div>
+    <div class="next-step__acts">
+      <button type="button" class="ui-btn ui-btn--default">
+        Πήγαινε στο πρώτο
+      </button>
+    </div>
+  </div>
   <div class="hd hd--wide">
     <div class="hd__left">
       <section class="ui-card">
@@ -75,32 +84,32 @@
           </h2>
         </div>
         <div class="ui-card__body">
-          <label class="hd__f">
+          <label class="hd__f is-missing">
             <span>
               ΑΥΔΜ 
               <small>
-                · διάλεξε στέλεχος ή γράψε
+                · δεν βρέθηκε· γράψε το
               </small>
             </span>
             <input class="ui-input" placeholder="π.χ. από άλλη μονάδα" autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value=""/>
           </label>
-          <label class="hd__f">
+          <label class="hd__f is-missing">
             <span>
               Δ/Ν 4ης ΙΛΗΣ 
               <small>
-                · γράψε αν δεν βρέθηκε
+                · δεν βρέθηκε· γράψε το
               </small>
             </span>
-            <input class="ui-input" autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value=""/>
+            <input class="ui-input" placeholder="Γράψε ή διάλεξε στέλεχος…" autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value=""/>
           </label>
-          <label class="hd__f">
+          <label class="hd__f is-missing">
             <span>
               ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ 
               <small>
-                · κρατιέται όλη την εβδομάδα
+                · δεν βρέθηκε· γράψε το
               </small>
             </span>
-            <input class="ui-input" autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value=""/>
+            <input class="ui-input" placeholder="Γράψε ή διάλεξε στέλεχος…" autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value=""/>
           </label>
         </div>
       </section>
@@ -677,6 +686,39 @@
       </button>
     </div>
   </div>
+  <section class="paper-dock" aria-label="Το χαρτί">
+    <div class="paper-dock__text">
+      <b class="paper-dock__title">
+        Το χαρτί: ΔΙΑΤΑΓΗ 10/11
+      </b>
+      <span class="paper-dock__state is-bad">
+        Λείπουν 3 πεδία
+      </span>
+    </div>
+    <div class="paper-dock__acts">
+      <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        Δες το χαρτί
+      </button>
+      <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" data-tip="Ανοίγει την προεπισκόπηση εκτύπωσης, όπως στα Excel, χωρίς Word">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M7 9V3h10v6"/>
+          <rect x="3" y="9" width="18" height="8" rx="1.5"/>
+          <path d="M7 14h10v7H7z"/>
+        </svg>
+        Εκτύπωση
+      </button>
+      <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" data-tip="Βγαίνει .docx και ανοίγει στο Word. Κρατιέται όπως βγήκε">
+        Αποθήκευση σε Word
+      </button>
+      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-tip="Υπογραφή: Ο ΔΚΤΗΣ ΙΛΗΣ">
+        Υπογραφές στο χαρτί…
+      </button>
+    </div>
+  </section>
 </div>
 <div class="ui-toasts" aria-live="polite">
 </div>

@@ -96,13 +96,13 @@ async function show(s: AppState) {
 const btn = (t: string) => [...document.body.querySelectorAll('button')].find((b) => b.textContent?.trim() === t);
 
 describe('οθόνη Εξοδούχοι με αυτόματους', () => {
-  it('μέρα με υπηρεσίες: μπάρα «Έξοδος 11 (11 αυτόματα)», ενημέρωση, χωρίς «Όλοι όσοι μπορούν»; «Μένει» στέλνει μία εντολή με auto', async () => {
+  it('μέρα με υπηρεσίες: μετρητές «11 έξοδοι (11 αυτόματα)», ενημέρωση, χωρίς «Όλοι όσοι μπορούν»; «Μένει» στέλνει μία εντολή με auto', async () => {
     const { runs } = await show(mk({ [D]: { th1: 1 } }));
     const t = document.body.textContent || '';
-    expect(t).toContain('Έξοδος 11');
+    expect(t).toContain('11 έξοδοι');
     expect(t).toContain('(11 αυτόματα)');
     expect(t).toContain('Αυτόματοι εξοδούχοι.');
-    expect(btn('Όλοι όσοι μπορούν: έξοδος')).toBeUndefined();
+    expect(btn('Βγάλε όλους όσοι μπορούν')).toBeUndefined();
     const row = [...document.body.querySelectorAll('.orow')].find((r) => r.textContent?.includes('αυτόματα'))!;
     expect(row).toBeTruthy();
     expect(row.querySelector('button[aria-pressed="true"]')?.textContent).toContain('Έξοδος');
@@ -122,7 +122,7 @@ describe('οθόνη Εξοδούχοι με αυτόματους', () => {
     const { gos } = await show(mk({}));
     expect(document.body.textContent).toContain('δεν έχουν μπει ακόμα υπηρεσίες');
     expect(document.body.textContent).not.toContain('(αυτόματα)');
-    expect(btn('Όλοι όσοι μπορούν: έξοδος')).toBeTruthy();
+    expect(btn('Βγάλε όλους όσοι μπορούν')).toBeTruthy();
     await act(async () => {
       [...document.body.querySelectorAll('button')].find((b) => b.textContent?.includes('Άνοιγμα Υπηρεσιών'))!.click();
     });
@@ -134,7 +134,7 @@ describe('οθόνη Εξοδούχοι με αυτόματους', () => {
     expect(t).not.toContain('αυτόματα');
     expect(t).not.toContain('Αυτόματοι εξοδούχοι');
     expect(t).not.toContain('δεν έχουν μπει ακόμα υπηρεσίες');
-    expect(btn('Όλοι όσοι μπορούν: έξοδος')).toBeTruthy();
+    expect(btn('Βγάλε όλους όσοι μπορούν')).toBeTruthy();
     expect(runs).toEqual([]);
   });
 });

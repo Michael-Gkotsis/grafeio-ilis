@@ -4,10 +4,10 @@
 // Owner layer: renderer/pages/outs. Why: moved verbatim from screens/guard.ts (Phase 6); same props, markup and text
 //   nodes.
 // Covering test: test/screens-main.test.ts, test/outs-page-view.test.ts.
-import { memo, type CSSProperties } from 'react';
+import { memo, useState, type CSSProperties } from 'react';
 import { RkName, rkFull } from '../../../entities/person';
 import { cx } from '../../../shared/lib/cx';
-import { Badge } from '../../../shared/ui';
+import { Badge, Button } from '../../../shared/ui';
 import { TYPES, fullName, roomTxt, type Person, type Status } from '../../../../shared/domain';
 import { awayName } from '../../../../shared/outsStay';
 import { OUT_OPTS, OUT_OPTS_SAT, type OutVal, type SunWhy } from '../model/view';
@@ -49,6 +49,8 @@ export interface OutRowProps {
 export const OutRow = memo(function OutRow(props: OutRowProps) {
   const { p, unit, style, reason, auto, away, awayTxt, value, changed, onSet, onOpen, noDn, sat, sun, wkNote, note, onNote } =
     props;
+  // «+ Παρατήρηση»: the field shows when the person has a note, or after the click (UX v2 step 3)
+  const [noting, setNoting] = useState(false);
   return (
     <div className={cx('orow', changed && 'is-changed', reason && !away && 'is-blocked')} style={style}>
       <div>
@@ -104,14 +106,28 @@ export const OutRow = memo(function OutRow(props: OutRowProps) {
           )}
         </small>
       </div>
-      <input
-        className="ui-input orow__note"
-        aria-label={'Παρατήρηση ' + rkFull(p)}
-        placeholder="Παρατήρηση"
-        data-tip="Προαιρετική. Γράφεται σε παρένθεση δίπλα στην κατάσταση, π.χ. «ΔΝ (ΙΑΤΡΟΣ ΣΤΕΠ)», και στο Excel"
-        value={note}
-        onChange={(e) => onNote(p.id, e.target.value)}
-      />
+      {noting || note ? (
+        <input
+          className="ui-input orow__note"
+          aria-label={'Παρατήρηση ' + rkFull(p)}
+          placeholder="Παρατήρηση"
+          data-tip="Προαιρετική. Γράφεται σε παρένθεση δίπλα στην κατάσταση, π.χ. «ΔΝ (ΙΑΤΡΟΣ ΣΤΕΠ)», και στο Excel"
+          // biome-ignore lint/a11y/noAutofocus: opened by the click on «+ Παρατήρηση»
+          autoFocus={noting && !note}
+          value={note}
+          onChange={(e) => onNote(p.id, e.target.value)}
+        />
+      ) : (
+        <Button
+          variant="link"
+          size="sm"
+          className="orow__addnote"
+          aria-label={'Παρατήρηση ' + rkFull(p)}
+          onClick={() => setNoting(true)}
+        >
+          + Παρατήρηση
+        </Button>
+      )}
       {auto && value === 'OUT' && (
         <Badge
           tone="dn"

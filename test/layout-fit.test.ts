@@ -37,21 +37,20 @@ const declsOf = (selector: string, media?: RegExp): CssRule['decls'][] => rules
 const flatten = (html: string) => html.split('\n').map(l => l.trim()).join('');
 
 describe('διάταξη', () => {
-  it('ΗΚΑΙ: Excel, Εκτύπωση και Υπογραφές στην κεφαλίδα, όχι κάτω από την προεπισκόπηση', () => {
+  it('ΗΚΑΙ: Excel, Εκτύπωση και Υπογραφές στο στρώμα «Το χαρτί», μία φορά και όχι κάτω από την προεπισκόπηση', () => {
     const out = H.renderIn(bw.world, 'hkai', {}, createElement(HkaiScreen as never));
     const html = flatten(out);
-    const head = html.indexOf('<div class="page-head">'), body = html.indexOf('<div class="hkai__strip">');
-    expect(head).toBeGreaterThan(0); expect(body).toBeGreaterThan(head);
-    const header = html.slice(head, body);
-    expect(header).toContain('ΗΚΑΙ της 09/11/2026');
-    // the three actions are inside the page header (before the content), and each exists exactly once on the screen
+    const head = html.indexOf('<div class="page-head">'), dock = html.indexOf('<section class="paper-dock"');
+    expect(head).toBeGreaterThan(0); expect(dock).toBeGreaterThan(head);
+    expect(html.slice(head, dock)).toContain('ΗΚΑΙ της 09/11/2026');
+    // UX v2 step 3: the three actions are in the dock «Το χαρτί» (UX rule R3), and each exists exactly once on the screen
     const labels = ['Αποθήκευση σε Excel', 'Εκτύπωση', 'Υπογραφές στο χαρτί…'];
     const all = buttonsOf(out).map(b => b.label);
+    const inDock = buttonsOf(html.slice(dock)).map(b => b.label);
     for (const label of labels) {
-      expect(buttonsOf(header).map(b => b.label), label).toContain(label);
+      expect(inDock, label).toContain(label);
       expect(all.filter(l => l === label), label).toHaveLength(1);
     }
-    expect(header.indexOf('page-head__acts')).toBeGreaterThan(0);
   });
   it('μενού: ο Οδηγός και το Ιστορικό βγήκαν (? και «⋯»), μπήκαν οι Σημειώσεις· κουμπιά 34 px ώστε να χωρά σε 1366×698 χωρίς κύλιση', () => {
     const out = H.renderApp(bw.world, { nav: 'rail' });
@@ -101,7 +100,7 @@ describe('διάταξη', () => {
     expect(rules.filter(r => r.selectors.some(s => /\.page-head__sub\b/.test(s)) && /ellipsis/.test(r.decls['text-overflow'] ?? ''))).toEqual([]);
     // ... and the screen puts the whole sentence in the markup
     const out = H.renderIn(bw.world, 'hkai', {}, createElement(HkaiScreen as never));
-    expect(flatten(out)).toContain('<p class="page-head__sub">Βγαίνει μόνη της· κάθε αριθμός ανοίγει τα ονόματα.</p>');
+    expect(flatten(out)).toContain('<p class="page-head__sub">Η ημερήσια αναφορά. Βγαίνει μόνη της από τη Δύναμη. Εσύ την ελέγχεις και την τυπώνεις.</p>');
   });
   it('Στελέχη: «Δήλωσε κατάσταση» αντί για σκέτο «+»', () => {
     const out = H.renderIn(bw.world, 'cadre', {}, createElement(CadreScreen as never));

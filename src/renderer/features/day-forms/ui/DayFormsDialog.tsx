@@ -10,7 +10,8 @@ import { sigFormOf } from '../../../../shared/sigs';
 import type { ExportKind } from '../../../../shared/api';
 import { HeadPick } from '../../../entities/doc-head';
 import { cx } from '../../../shared/lib/cx';
-import { Button, Dialog, Icon, Why } from '../../../shared/ui';
+import type { Check } from '../../../../shared/preflight';
+import { Badge, Button, Dialog, Icon, Why } from '../../../shared/ui';
 import type { Item } from '../model/items';
 import { useDayForms } from '../model/useDayForms';
 
@@ -67,11 +68,47 @@ function dayFormsFoot(d: Day, onClose: () => void) {
   );
 }
 
-/** One form: its tick, its status, its warnings (each with «Δείξε μου») and what happened when it ran. */
+// The warnings of one form in two groups (UX v2 step 3, plan C: «Πρέπει να δεις» and «Για ενημέρωση»): a check that
+// changes the paper is shown at once; one that only tells a rule was passed by hand («info») is one closed row.
+function checkList(d: Day, it: Item, cs: Check[]) {
+  const { busy, show } = d;
+  return (
+    <ul className="preflight">
+      {cs.map((c, k) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the checks have no id; the position is the identity (as before)
+        <li key={k} className={c.level === 'err' ? 'is-err' : 'is-warn'}>
+          <span className="preflight__ic">{c.level === 'err' ? '✕' : '⚠'}</span>
+          <span>{c.text}</span>
+          {c.go && (
+            <Button size="sm" variant="link" disabled={!!busy} onClick={() => show(it, c)}>
+              Πήγαινε εκεί
+            </Button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The words after the name of a form: «✓ Έτοιμο», «2 πρέπει να δεις» and «92 για ενημέρωση». */
+function statusBadges(must: number, info: number, bad: boolean) {
+  if (bad) return <Badge tone="bad">✕ δεν μπορεί να βγει</Badge>;
+  return (
+    <>
+      {must > 0 && <Badge tone="warn">{must + (must === 1 ? ' πρέπει να δεις' : ' πρέπει να δεις')}</Badge>}
+      {info > 0 && <Badge>{info} για ενημέρωση</Badge>}
+      {!must && !info && <Badge tone="ok">✓ Έτοιμο</Badge>}
+    </>
+  );
+}
+
+/** One form: its tick, its state in words, the checks in two groups and what happened when it ran. */
 function dayFormsItem(d: Day, it: Item, i: number) {
-  const { today, checks, bad, on, setOn, busy, done, show, hids, setHids } = d;
+  const { today, checks, bad, on, setOn, busy, done, hids, setHids, infoOpen, setInfoOpen } = d;
   const cs = checks[i];
   const dn = done[i];
+  const must = cs.filter((c) => !c.info);
+  const info = cs.filter((c) => c.info);
   return (
     <section key={it.rep ? it.rep.id : it.kind} className={cx('dayforms__item', !on[i] && 'is-off')}>
       <label className="dayforms__head">
@@ -86,13 +123,7 @@ function dayFormsItem(d: Day, it: Item, i: number) {
         <span className="muted">
           {dayName(it.date, today)} {dmy(it.date)}
         </span>
-        <span className={cx('dayforms__st', bad[i] ? 'txt-bad' : cs.length ? 'txt-warn' : 'txt-ok')}>
-          {bad[i]
-            ? '✕ δεν μπορεί να βγει'
-            : cs.length
-              ? '⚠ ' + cs.length + (cs.length === 1 ? ' προειδοποίηση' : ' προειδοποιήσεις')
-              : '✓ έτοιμο'}
-        </span>
+        <span className="dayforms__st">{statusBadges(must.length, info.length, bad[i])}</span>
       </label>
       <HeadPick
         box="dayforms__pick"
@@ -102,21 +133,22 @@ function dayFormsItem(d: Day, it: Item, i: number) {
         onChange={(v) => setHids((h) => ({ ...h, [i]: v }))}
         id={'dfh' + i}
       />
-      {cs.length > 0 && (
-        <ul className="preflight">
-          {cs.map((c, k) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the checks have no id; the position is the identity (as before)
-            <li key={k} className={c.level === 'err' ? 'is-err' : 'is-warn'}>
-              <span className="preflight__ic">{c.level === 'err' ? '✕' : '⚠'}</span>
-              <span>{c.text}</span>
-              {c.go && (
-                <Button size="sm" variant="link" disabled={!!busy} onClick={() => show(it, c)}>
-                  Δείξε μου
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
+      {must.length > 0 && (
+        <div className="dayforms__grp is-must">
+          <p className="dayforms__ghd">Πρέπει να δεις πριν βγει · {must.length}</p>
+          {checkList(d, it, must)}
+        </div>
+      )}
+      {info.length > 0 && (
+        <div className="dayforms__grp">
+          <p className="dayforms__ghd">
+            Για ενημέρωση · {info.length} <span className="muted">Δεν εμποδίζουν το χαρτί.</span>
+            <Button size="sm" variant="outline" aria-expanded={!!infoOpen[i]} onClick={() => setInfoOpen((o) => ({ ...o, [i]: !o[i] }))}>
+              {infoOpen[i] ? 'Κρύψε ▴' : 'Δες ονόματα ▾'}
+            </Button>
+          </p>
+          {infoOpen[i] && checkList(d, it, info)}
+        </div>
       )}
       {dn && (
         <p className={cx('dayforms__done', dn !== 'run' && !dn.ok && 'txt-bad')}>
@@ -133,8 +165,8 @@ export function DayFormsDialog({ onClose }: DayFormsDialogProps) {
   const { items, busy, nWarn } = d;
   return (
     <Dialog
-      title="Έντυπα ημέρας"
-      description={'Έλεγχος πριν βγουν. ' + (nWarn ? 'Αν συνεχίσεις, οι προειδοποιήσεις γράφονται στο Ιστορικό.' : '')}
+      title="Τα χαρτιά της μέρας"
+      description={'Η εφαρμογή τα ελέγχει πριν βγουν. Βγάζεις όσα έχουν ✓. ' + (nWarn ? 'Αν συνεχίσεις, οι προειδοποιήσεις γράφονται στο Ιστορικό.' : '')}
       onClose={busy ? () => {} : onClose}
       size="lg"
       footer={dayFormsFoot(d, onClose)}
