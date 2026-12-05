@@ -11,7 +11,7 @@ import { HkColsCard, HkRowsCard, TypeColsCard } from '../../../features/hk-rows'
 import { UpdatesCard } from '../../../features/update';
 import { requestLeave } from '../../../shared/lib/pending';
 import { useNav, useStore } from '../../../shared/model';
-import { PageHeader, Tabs } from '../../../shared/ui';
+import { BackLine, PageHeader, Tabs } from '../../../shared/ui';
 import { isUnit } from '../../../../shared/mode';
 import { HOME_SECTION, SET_GROUPS, groupOf, sectionLabel, sectionOf } from '../model/screenView';
 import { useSettingsSearch } from '../model/useSettingsSearch';
@@ -152,7 +152,7 @@ export function TemplatesScreen() {
             <SettingsResults s={search} />
           ) : (
             <>
-              {!home && sections.length > 1 && (
+              {!home && sections.length > 1 && group.key !== 'duty' && (
                 <div className="settings__tabs">
                   <Tabs
                     value={tab}
@@ -160,6 +160,15 @@ export function TemplatesScreen() {
                     items={sections.map((value) => ({ value, label: sectionLabel(value, isUnit(state.settings)) }))}
                   />
                 </div>
+              )}
+              {!home && tab === 'cadreDuty' && (
+                <BackLine
+                  steps={[
+                    { label: 'Ρυθμίσεις', onClick: () => open(HOME_SECTION) },
+                    { label: 'Υπηρεσίες', onClick: () => open('duty') },
+                    { label: sectionLabel(tab) },
+                  ]}
+                />
               )}
               {home ? <SettingsHome open={open} /> : sectionBody(tab, templates)}
             </>

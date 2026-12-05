@@ -323,6 +323,14 @@ const openSection = async (S, section) => {
   await S.quiet();
   const tab = S.page.locator('.settings__tabs [role=tab]').filter({ hasText: new RegExp(`^${either(section)}$`) });
   if (await tab.count()) { await tab.click({ timeout: 4000 }); await S.quiet(); }
+  if (section === 'Υπηρεσίες και αργίες') await dutyOpen(S, 'Οι υπηρεσίες της μονάδας');
+};
+// UX v2 step 4: «Υπηρεσίες» opens on a hub of rows; a row opens its page. On the base (no hub) this does nothing.
+const dutyOpen = async (S, title) => {
+  const back = S.page.locator('.back-line__btn').filter({ hasText: /^Υπηρεσίες$/ });
+  if (await back.count()) { await back.click(); await S.quiet(); }
+  const row = S.page.locator(`.set-row button[aria-label$=": ${title}"]`);
+  if (await row.count()) { await row.first().click(); await S.quiet(); }
 };
 const settings = {
   name: 'Ρυθμίσεις',
@@ -494,8 +502,10 @@ const settingsCards = {
     await settingsGo(S, 'Θάλαμοι και ουλαμοί');
     await S.snap('rooms');
     await settingsGo(S, 'Υπηρεσίες και αργίες');
-    await S.state('duty sub-tab Σ.Ι.', () => S.click(/^(Ποιος μπαίνει πού: )?Σ\.Ι\.$/, '.main .ui-seg'), { close: false });
-    await S.state('duty sub-tab Καταστάσεις', () => S.click(/^(Καταστάσεις|Ποιος μπαίνει πού: ιατρικά και ποινές)$/, '.main .ui-seg'), { close: false });
+    await S.state('duty sub-tab Σ.Ι.', async () => { await dutyOpen(S, 'Ποιος μπαίνει πού: Σ.Ι.'); if (!(await S.page.locator('.back-line').count())) await S.click(/^(Ποιος μπαίνει πού: )?Σ\.Ι\.$/, '.main .ui-seg'); }, { close: false });
+    await S.state('duty sub-tab Καταστάσεις', async () => { await dutyOpen(S, 'Ποιος μπαίνει πού: ιατρικά και ποινές'); if (!(await S.page.locator('.back-line').count())) await S.click(/^(Καταστάσεις|Ποιος μπαίνει πού: ιατρικά και ποινές)$/, '.main .ui-seg'); }, { close: false });
+    await S.state('duty sub-tab Αργίες', () => dutyOpen(S, 'Αργίες'), { close: false });
+    await S.state('duty page Υπηρεσίες στελεχών', async () => { await dutyOpen(S, 'Υπηρεσίες στελεχών'); }, { close: false });
     // the logo choice moved from «Εμφάνιση» to its own section «Τίτλος και λογότυπο» (U11a)
     await settingsGo(S, (await isGrouped(S)) ? 'Τίτλος και λογότυπο' : 'Εμφάνιση');
     await S.state('brand: a logo choice', () => S.page.locator('.main .ui-chip').nth(1).click(), { close: false });

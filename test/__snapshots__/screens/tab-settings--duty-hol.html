@@ -38,31 +38,30 @@
       </button>
     </nav>
     <div class="settings__body">
-      <div class="settings__tabs">
-        <div class="ui-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected="true">
-            Υπηρεσίες και αργίες
-          </button>
-          <button type="button" role="tab" aria-selected="false">
-            Υπηρεσίες στελεχών
-          </button>
-        </div>
-      </div>
       <div class="stack">
-        <div class="ui-seg" role="group">
-          <button type="button" aria-pressed="false">
-            Υπηρεσίες
-          </button>
-          <button type="button" aria-pressed="false">
-            Ποιος μπαίνει πού: Σ.Ι.
-          </button>
-          <button type="button" aria-pressed="false">
-            Ποιος μπαίνει πού: ιατρικά και ποινές
-          </button>
-          <button type="button" aria-pressed="true">
-            Αργίες
-          </button>
-        </div>
+        <nav class="back-line" aria-label="Πού είσαι">
+          <span class="back-line__step">
+            <button type="button" class="back-line__btn">
+              ‹ Ρυθμίσεις
+            </button>
+          </span>
+          <span class="back-line__step">
+            <span aria-hidden="true">
+               › 
+            </span>
+            <button type="button" class="back-line__btn">
+              Υπηρεσίες
+            </button>
+          </span>
+          <span class="back-line__step">
+            <span aria-hidden="true">
+               › 
+            </span>
+            <b aria-current="page">
+              Αργίες
+            </b>
+          </span>
+        </nav>
         <section class="ui-card">
           <div class="ui-card__head">
             <h2>

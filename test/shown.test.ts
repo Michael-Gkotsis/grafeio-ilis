@@ -105,9 +105,10 @@ describe('shown: the settings page', () => {
     expect(settingShown({ hide: [HIDE_V2, 'weapons'] }, 'assets')).toBe(false);
     expect(tabsOf(out)).toContain('Οθόνες και καρτέλες');
     // the section of a hidden part does not open: the overview of «Ρυθμίσεις» opens instead, and the group lists it no more
-    const duty = page([], 'cadreDuty');
-    expect(tabsOf(duty)).toContain('Υπηρεσίες στελεχών');
-    expect(page([HIDE_V2, 'cadre.duty'], 'cadreDuty')).not.toContain('class="settings__tabs"');
+    // (UX v2 step 4: the hub of «Υπηρεσίες» lists the part as a row; hidden, the row goes and the page does not open)
+    expect(page([], 'duty')).toContain('Υπηρεσίες στελεχών');
+    expect(page([HIDE_V2, 'cadre.duty'], 'duty')).not.toContain('Υπηρεσίες στελεχών');
+    expect(page([HIDE_V2, 'cadre.duty'], 'cadreDuty')).not.toContain('class="back-line"');
   });
 });
 

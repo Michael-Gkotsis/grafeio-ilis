@@ -53,7 +53,8 @@ beforeAll(async () => {
       const html = flat(s.render());
       const nav = html.match(/<nav class="settings__nav"[^>]*>(.*?)<\/nav>/)![1];
       const tabRow = html.match(/<div class="ui-tabs"[^>]*>(.*?)<\/div>/)?.[1] ?? '';
-      const labels = [...(nav + tabRow).matchAll(/<button[^>]*>([^<]*)</g)].map(m => m[1]);
+      const hub = html.match(/<ul class="set-list">(.*?)<\/ul>/)?.[1] ?? '';   // UX v2 step 4: «Υπηρεσίες» opens on rows
+      const labels = [...(nav + tabRow + hub).matchAll(/<button[^>]*>([^<]*)</g)].map(m => m[1]);
       // a group and its section can share a label («Αρχεία Excel»): press every button with that label
       for (const label of labels) for (let index = 0; index < labels.filter(l => l === label).length; index++) s.press(label, { index });
       for (const [arg] of set.mock.calls) found.add((arg as { tab: string }).tab);
