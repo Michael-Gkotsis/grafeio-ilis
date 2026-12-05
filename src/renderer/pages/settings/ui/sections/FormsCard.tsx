@@ -12,7 +12,7 @@ import { base } from '../../../../widgets/sources-alert';
 import { formList } from '../../model/sourcesView';
 import { useForms } from '../../model/useForms';
 import { ListMapDialog } from '../../../../features/list-map';
-import { CellMapDialog } from '../../../../features/cell-map';
+import { CellMapDialog, HkMapDialog } from '../../../../features/cell-map';
 import { TplMapDialog } from '../../../../features/tpl-map';
 import { FormDialog } from './FormDialog';
 
@@ -58,11 +58,15 @@ function formActions(m: FormsModel, f: FormKind, label: string, b: FormBinding) 
           Αντιστοίχιση…
         </Button>
       )}
-      {(f === 'froura' || f === 'frouraSpen') && b.file && (
+      {(f === 'froura' || f === 'frouraSpen' || f === 'hkai') && b.file && (
         <Button
           size="sm"
           variant="ghost"
-          data-tip="Δείξε πάνω στην εικόνα του φύλλου τι γράφει η εφαρμογή σε κάθε κελί. Για έντυπο άλλης μονάδας με όποια διάταξη."
+          data-tip={
+            'Δείξε πάνω στην εικόνα του φύλλου τι ' +
+            (f === 'hkai' ? 'σημαίνει κάθε επικεφαλίδα του πίνακα' : 'γράφει η εφαρμογή σε κάθε κελί') +
+            '. Για έντυπο άλλης μονάδας με όποια διάταξη.'
+          }
           onClick={() => setCellDlg({ form: f, file: b.file })}
         >
           Χάρτης…
@@ -178,7 +182,12 @@ export function FormsCard({ outs }: { outs: FormOut[] }) {
           onSaved={() => setListDlg(null)}
         />
       )}
-      {cellDlg && <CellMapDialog form={cellDlg.form} file={cellDlg.file} onClose={() => setCellDlg(null)} />}
+      {cellDlg &&
+        (cellDlg.form === 'hkai' ? (
+          <HkMapDialog file={cellDlg.file} onClose={() => setCellDlg(null)} />
+        ) : (
+          <CellMapDialog form={cellDlg.form} file={cellDlg.file} onClose={() => setCellDlg(null)} />
+        ))}
       {mapDlg && (
         <TplMapDialog
           form={mapDlg.form}

@@ -34,10 +34,11 @@ import {
 import { useRows } from './useRows';
 
 const NO_DRAFT: Draft = { slots: [], props: [], skip: [] };
-const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** The text of a thrown value. */
+export const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** The trial of the draft for a day: the result, its error and whether it runs. A late answer of an older run is dropped. */
-function useTrial(form: FormKind) {
+export function useTrial(form: FormKind) {
   const [trial, setTrial] = useState<MapTried | null>(null);
   const [trialErr, setTrialErr] = useState('');
   const [busy, setBusy] = useState(false);

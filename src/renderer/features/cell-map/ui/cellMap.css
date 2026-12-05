@@ -129,6 +129,31 @@
   margin: 0;
   font-size: 13px;
 }
+/* the ΗΚΑΙ screen (ui/HkPicks.tsx): tick boxes of ΗΚΑΙ rows and states in columns; the group is a <fieldset> with no
+   frame of its own */
+.cmap__checks {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 4px 10px;
+  font-size: 13px;
+}
+.cmap__grp {
+  display: block;
+  margin: 2px 0;
+  font-size: 13px;
+}
+/* a tick box with its words: unlike the legacy `.ui-checkrow`, long words wrap inside the narrow panel */
+.cmap__tick {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
 @media (max-width: 860px) {
   .cmap__cols {
     grid-template-columns: minmax(0, 1fr);
