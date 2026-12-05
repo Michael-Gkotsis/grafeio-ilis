@@ -20,10 +20,11 @@ export const PART_SHORT: Record<ListPart, string> = { who: 'βαθμός και 
 const partsOf = (state: string): readonly ListPart[] => (state.startsWith('st:') ? LIST_PARTS : LIST_PARTS.filter(p => p !== 'from' && p !== 'to'));
 
 // slots: τα κελιά του πρόχειρου όπως τα βλέπει το φύλλο που φαίνεται· first: τι έχει ήδη το πρώτο κελί της επιλογής
-export function ListForm({ slots, refs, first, groups, apply }: { slots: MapSlot[]; refs: string[]; first?: MapSlot; groups: ListGroups; apply(add: MapSlot[]): void }) {
+// dflt: η λίστα που προτείνεται όταν ο χάρτης δεν έχει ακόμα καμία (αρχείο Εξοδούχων: οι εξοδούχοι)
+export function ListForm({ slots, refs, first, groups, apply, dflt }: { slots: MapSlot[]; refs: string[]; first?: MapSlot; groups: ListGroups; apply(add: MapSlot[]): void; dflt?: string }) {
   // πρώτη επιλογή: η λίστα που έχει ήδη το κελί, αλλιώς η λίστα που έβαλε τελευταία ο χρήστης (συνήθως βάζει την επόμενη στήλη της)
   const last = [...slots].reverse().find(x => x.t === 'list');
-  const [state, setState] = useState<string>(first?.t === 'list' ? first.state : last?.t === 'list' ? last.state : STATE_TARGETS[0].value);
+  const [state, setState] = useState<string>(first?.t === 'list' ? first.state : last?.t === 'list' ? last.state : dflt || STATE_TARGETS[0].value);
   const [part, setPart] = useState<ListPart>(first?.t === 'list' ? first.part : 'name');
   const gs = groups.filter(g => g.items.length); const known = gs.some(g => g.items.some(t => t.value === state)); const parts = partsOf(state);
   const pick = (v: string) => { setState(v); if (!partsOf(v).includes(part)) setPart('name'); };
@@ -56,6 +57,12 @@ export function SideSelect({ sheets, main, value, slots, busy, onChange }: { she
   return html`<div className="field" style=${{ maxWidth: '320px' }}><label className="field__label" htmlFor="cm-side">Άλλο φύλλο του αρχείου</label>
     <${Select} id="cm-side" className="ui-input" value=${value} disabled=${!!busy} onChange=${(e: P) => onChange(e.target.value)}>
       <option value="">Κανένα: δείξε το φύλλο του χάρτη</option>${others.map(x => html`<option key=${x} value=${x}>${x + (n[x] ? ' · ' + (n[x] === 1 ? '1 κελί' : n[x] + ' κελιά') : '')}</option>`)}<//></div>`;
+}
+// Αρχείο Εξοδούχων: ο χάρτης δεν έχει ακόμα λίστα εξοδούχων ή παραμενόντων (η οθόνη το λέει, δεν το απαιτεί: μια μονάδα μπορεί να μη γράφει παραμένοντες)
+export function OutsHint({ slots, others }: { slots: MapSlot[]; others: boolean }) {
+  const has = (k: string) => slots.some(x => x.t === 'list' && x.state === k); const miss = [!has('out:OUT') && 'εξοδούχων', !has('out:STAY') && 'παραμενόντων'].filter(Boolean) as string[];
+  if (!miss.length) return null;
+  return html`<${Alert} tone=${has('out:OUT') ? 'info' : 'warn'}><span>Ο χάρτης δεν έχει λίστα ${miss.join(' ούτε ')}. Διάλεξε τα κελιά της στην εικόνα και πάτα «Άτομο λίστας».${others ? ' Αν είναι σε άλλο φύλλο, διάλεξέ το στο «Άλλο φύλλο του αρχείου».' : ''}</span><//>`;
 }
 export function SideNote({ sheet, main }: { sheet: string; main: string }) {
   return html`<${Alert} tone="info"><span>Βλέπεις το φύλλο <b>«${sheet}»</b> του ίδιου αρχείου. Τα κελιά που λες εδώ μπαίνουν στον ίδιο χάρτη με το φύλλο «${main}» και γράφονται στην ίδια εξαγωγή. Οι «Γραμμές του εντύπου» αλλάζουν μόνο στο φύλλο «${main}».</span><//>`;

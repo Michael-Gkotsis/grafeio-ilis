@@ -18,14 +18,15 @@ export interface RowsProps {
 const many = (n: number, one: string, more: string) => (n === 1 ? '1 ' + one : n + ' ' + more);
 export const opsText = (ops: RowOp[]): string => { const c = opsCount(ops); return [c.del ? 'έφυγαν ' + many(c.del, 'γραμμή', 'γραμμές') : '', c.add ? 'μπήκαν ' + many(c.add, 'γραμμή', 'γραμμές') : ''].filter(Boolean).join(', '); };
 
-export function RowsBox({ refs, rows }: { refs: string[]; rows: RowsProps }) {
+// outs: αρχείο Εξοδούχων (δεν έχει υπηρεσίες: άλλο κείμενο βοήθειας)
+export function RowsBox({ refs, rows, outs }: { refs: string[]; rows: RowsProps; outs?: boolean }) {
   const cur = selRows(refs); if (!cur) return null;
   const to = cur.r + cur.n - 1; const clip = rows.clip;
   const full = rows.ops.length >= MAX_OPS ? 'Το έντυπο έχει ήδη ' + MAX_OPS + ' αλλαγές γραμμών' : cur.n > MAX_OP_ROWS ? 'Ως ' + MAX_OP_ROWS + ' γραμμές τη φορά' : '';
   const inside = !!clip && to >= clip.r && to < clip.r + clip.n - 1;
   return html`<div className="cmap__rows">
     <h3 className="cmap__h">Γραμμές του εντύπου</h3>
-    <p className="tm__help">Νέα υπηρεσία ή νέα λίστα: αντίγραψε τις γραμμές μιας που μοιάζει και βάλε το αντίγραφο όπου θέλεις. Υπηρεσία που δεν έχεις: σβήσε τις γραμμές της. Αλλάζει μόνο το αρχείο που βγάζει η εφαρμογή, όχι το δικό σου.</p>
+    <p className="tm__help">${outs ? 'Νέα λίστα: αντίγραψε τις γραμμές μιας που μοιάζει και βάλε το αντίγραφο όπου θέλεις. Λίστα που δεν έχεις: σβήσε τις γραμμές της.' : 'Νέα υπηρεσία ή νέα λίστα: αντίγραψε τις γραμμές μιας που μοιάζει και βάλε το αντίγραφο όπου θέλεις. Υπηρεσία που δεν έχεις: σβήσε τις γραμμές της.'} Αλλάζει μόνο το αρχείο που βγάζει η εφαρμογή, όχι το δικό σου.</p>
     <div className="cmap__acts">
       <${Button} size="sm" variant="outline" disabled=${rows.busy || !!full} why=${full || (rows.busy ? 'Αλλάζει το έντυπο…' : undefined)} onClick=${() => rows.onClip(cur)}>Αντίγραψε ${rowsText(cur)}<//>
       <${Button} size="sm" variant="outline" disabled=${rows.busy || !!full} why=${full || (rows.busy ? 'Αλλάζει το έντυπο…' : undefined)} onClick=${() => rows.onOp({ t: 'del', r: cur.r, n: cur.n })}>Σβήσε ${rowsText(cur)}<//>

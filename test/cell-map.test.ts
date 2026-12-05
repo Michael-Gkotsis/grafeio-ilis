@@ -252,7 +252,7 @@ describe('Χάρτης προτύπου: ανάγνωση από τις ρυθμ
   it('σωστός χάρτης διαβάζεται όπως γράφτηκε', () => { expect(cellMapsOf({ cellMaps: [ok] as unknown as CellMap[] })).toEqual([ok]); });
   it('χαλασμένος χάρτης δεν χρησιμοποιείται καθόλου· οι άλλοι μένουν', () => {
     const bad: unknown[] = [
-      null, 'x', { ...ok, id: 5 }, { ...ok, kind: 'outs' }, { ...ok, hash: '' }, { ...ok, slots: 'x' },
+      null, 'x', { ...ok, id: 5 }, { ...ok, kind: 'roster' }, { ...ok, hash: '' }, { ...ok, slots: 'x' },
       { ...ok, slots: [{ ref: 'c5', t: 'seat', k: 'th1', part: 'name' }] }, { ...ok, slots: [{ ref: 'C0', t: 'seat', k: 'th1', part: 'name' }] },
       { ...ok, slots: [{ ref: 'C5', t: 'seat', k: 'th1', part: 'phone' }] }, { ...ok, slots: [{ ref: 'C5', t: 'seat', k: '', part: 'name' }] },
       { ...ok, slots: [{ ref: 'C5', t: 'count', row: { keys: [] }, col: { t: 'force' } }] }, { ...ok, slots: [{ ref: 'C5', t: 'count', row: { keys: ['Στρατιώτες'] }, col: { t: 'new-kind' } }] },

@@ -134,9 +134,9 @@ function formTpl(f: Exclude<FormKind, 'check'>): string {
   return appFormTpl(f);
 }
 // Το αρχείο υπηρεσιών ή η ΗΚΑΙ της μονάδας δεν γέμισε (χάρτης που δεν τελείωσε, αλλαγή γραμμών που δεν γίνεται, άγνωστο έντυπο): η οθόνη δείχνει κουμπί για τον
-// «Χάρτη…» του. Μόνο για Υπηρεσίες και ΗΚΑΙ με δικό της αρχείο .xlsx/.xlsm (η οθόνη του χάρτη δεν διαβάζει παλιό .xls).
+// «Χάρτη…» του. Μόνο για Υπηρεσίες, ΗΚΑΙ και Εξοδούχους με δικό της αρχείο .xlsx/.xlsm (η οθόνη του χάρτη δεν διαβάζει παλιό .xls).
 function tplStopOf(kind: ExportKind, s: AppState, e: unknown): TplStop | undefined {
-  if (!(e instanceof TemplateError) || (kind !== 'froura' && kind !== 'frouraPsk' && kind !== 'hkai')) return undefined;
+  if (!(e instanceof TemplateError) || (kind !== 'froura' && kind !== 'frouraPsk' && kind !== 'hkai' && kind !== 'outs' && kind !== 'outsPsk')) return undefined;
   const form = formOf(kind, s); const file = formBinding(form).file;
   return file && !/\.xls$/i.test(file) ? { form, file: path.basename(file) } : undefined;
 }
@@ -236,7 +236,7 @@ async function exportGuarded(kind: ExportKind, date: ISODate, opts: ExportOpts):
 const X = {
   froura: (buf: Buffer, s: AppState, d: ISODate, sheet?: string, sigs?: Sig[] | null, headId?: string | null, cellMap?: CellMap | null) => off('fillFroura', [buf, d, undefined, sheet, sigs, headId, cellMap], () => fillFroura(buf, s, d, undefined, sheet, sigs, headId, cellMap), s),
   hkai: (buf: Buffer, s: AppState, d: ISODate, opts: Parameters<typeof fillHkai>[3]) => off('fillHkai', [buf, d, opts], () => fillHkai(buf, s, d, opts), s),
-  outs: (buf: Buffer, s: AppState, d: ISODate, sheets: Parameters<typeof fillOuts>[3], sigs?: Sig[] | null, headId?: string | null) => off('fillOuts', [buf, d, sheets, sigs, headId], () => fillOuts(buf, s, d, sheets, sigs, headId), s),
+  outs: (buf: Buffer, s: AppState, d: ISODate, sheets: Parameters<typeof fillOuts>[3], sigs?: Sig[] | null, headId?: string | null, cellMap?: CellMap | null) => off('fillOuts', [buf, d, sheets, sigs, headId, cellMap], () => fillOuts(buf, s, d, sheets, sigs, headId, cellMap), s),
   merge: (bufs: Buffer[], names: string[], pick?: string) => off('mergeFirstSheets', [bufs, names, pick], () => mergeFirstSheets(bufs, names, pick)),
   mergeSheets: (bufs: Buffer[], picks: string[][], names: string[][]) => off('mergeSheets', [bufs, picks, names], () => mergeSheets(bufs, picks, names)),
   zipHash: (b: Buffer) => off('zipHash', [b], () => zipHash(b)),
@@ -284,13 +284,13 @@ async function produce(kind: ExportKind, date: ISODate, s: AppState, sigs?: Sig[
   const unit = await xlsxBuffer(appTpl ? appFormTpl(form as Exclude<FormKind, 'check'>) : formTpl(form as Exclude<FormKind, 'check'>));   // .xls (ΗΚΑΙ/ΗΚΑΛ της μονάδας): μέσω μετατροπέα, το αρχικό δεν αλλάζει ποτέ
   // «Το αρχείο άλλαξε» (χάρτης προτύπου, βήμα 4α): το αρχείο της μονάδας δεν έχει πια έτοιμο χάρτη αλλά η προηγούμενη μορφή του είχε. Το ίδιο έντυπο γεμίζει με
   // τον χάρτη που είχε (src.map)· αλλαγμένο έντυπο γεμίζει στο αντίγραφο που κρατά η εφαρμογή (src.copy) και η εξαγωγή το λέει (src.warn).
-  const mk = kind === 'froura' || kind === 'frouraPsk' ? 'services' as const : kind === 'hkai' ? 'hkai' as const : null;
+  const mk = kind === 'froura' || kind === 'frouraPsk' ? 'services' as const : kind === 'hkai' ? 'hkai' as const : kind === 'outs' || kind === 'outsPsk' ? 'outs' as const : null;
   const src = mk && b.file ? await mapSrc(b.file, unit, s, mk) : {};
   const buf = src.copy || unit; const told = <T extends { warnings?: string[] }>(r: T): T => (src.warn ? { ...r, warnings: [src.warn, ...(r.warnings || [])] } : r);
   if (kind === 'frouraPsk' || kind === 'outsPsk') {
     // ΠΣΚ: ένα αρχείο, ένα φύλλο ανά ημέρα (Παρ, Σαβ, Κυρ)
     const fr = kind === 'frouraPsk'; const days = pskDays(date);
-    const parts = await Promise.all(days.map(d => (fr ? X.froura(buf, s, d, b.sheet, sigs, headId, src.map) : X.outs(buf, s, d, { outs: b.sheet, stay: b.sheet2 }, sigs, headId))));
+    const parts = await Promise.all(days.map(d => (fr ? X.froura(buf, s, d, b.sheet, sigs, headId, src.map) : X.outs(buf, s, d, { outs: b.sheet, stay: b.sheet2 }, sigs, headId, src.map))));
     const tabs = days.map(d => dow(d).toUpperCase() + ' ' + dm(d).replace('/', '-'));
     // «Όλη η δύναμη»: δύο φύλλα ανά μέρα, «ΠΑΡ 30-10» (εξοδούχοι) και «ΠΑΡ 30-10 ΔΥΝ» (η υπόλοιπη δύναμη)· αλλιώς το πρώτο φύλλο κάθε μέρας
     const two = !fr && isOutsAll(s.settings) && parts.every(x => x.sheets && x.sheets.length === 2);
@@ -302,7 +302,7 @@ async function produce(kind: ExportKind, date: ISODate, s: AppState, sigs?: Sig[
   if (kind === 'froura') return told(await X.froura(buf, s, date, b.sheet, sigs, headId, src.map));
   // ΗΚΑΙ: οι θέσεις βρίσκονται από τα κείμενα του εντύπου (και του δικού σου στον φάκελο templates), και από πάνω ό,τι διόρθωσες
   if (kind === 'hkai') return told(await X.hkai(buf, s, date, { front: b.sheet, back: b.sheet2, cells: b.cells, sigs, headId, cellMap: src.map }));
-  return X.outs(buf, s, date, { outs: b.sheet, stay: b.sheet2 }, sigs, headId);
+  return told(await X.outs(buf, s, date, { outs: b.sheet, stay: b.sheet2 }, sigs, headId, src.map));
 }
 // Ένα γράψιμο αρχείων τη φορά: η αυτόματη ενημέρωση, το «Ενημέρωση Excel» και η εξαγωγή εντύπου δεν διαβάζουν και
 // γράφουν το ίδιο Excel ή το forms.json ταυτόχρονα (αλλιώς χάνεται ό,τι έγραψε ο ένας)
@@ -1531,7 +1531,7 @@ else {
     ipcMain.handle('list:try', async (_e, f: FormKind, req: ListReq) => { try { const r = asListReq(req); const x = listFile(f, req?.file), st = store.state, d = today(), form = f === 'outs' ? 'outs' as const : 'froura' as const; return await off('listTry', [x, form, d, r], async () => { const m = await listModelOf(x, st, form, r.sheet); return listTry(m.sheets, m.buf, st, d, form, m.model.sheet, r); }, st); } catch (e) { return fail(e); } });
     // «Χάρτης…» (Υπηρεσίες: shared/cellMapEdit.ts· ΗΚΑΙ: shared/cellMapHk.ts): η εικόνα του φύλλου με τις προτάσεις, η δοκιμή με μια μέρα και η αποθήκευση του χάρτη (εντολή setCellMap)
     const mapFile = (f: FormKind, file?: string): string => {
-      if (f !== 'froura' && f !== 'frouraSpen' && f !== 'hkai') throw new Error('Ο χάρτης προτύπου αφορά τα έντυπα υπηρεσιών και την ΗΚΑΙ / ΗΚΑΛ');
+      if (f !== 'froura' && f !== 'frouraSpen' && f !== 'hkai' && f !== 'outs') throw new Error('Ο χάρτης προτύπου αφορά τα έντυπα υπηρεσιών, την ΗΚΑΙ / ΗΚΑΛ και τους Εξοδούχους');
       const own = formBinding(f).file;
       if (file && file !== own && !srcMeta.allowed(file)) throw new Error('Άγνωστο αρχείο: διάλεξέ το με το «Template…»');
       const x = file || own; if (!x) throw new Error('Το έντυπο δεν έχει δικό σου template: διάλεξε πρώτα «Template…»');
@@ -1545,6 +1545,7 @@ else {
     const asMapReq = (f: FormKind, r: MapTryReq | MapSaveReq) => {
       const at = { sheet: String(r?.sheet || ''), slots: Array.isArray(r?.slots) ? r.slots : [], skip: Array.isArray(r?.skip) ? r.skip.filter(k => typeof k === 'string') : [] };
       const ops = Array.isArray(r?.ops) ? r.ops : []; const grow = Array.isArray(r?.grow) ? r.grow : [];   // grow: λίστες ονομάτων που παίρνουν νέες γραμμές (βήμα 5)
+      if (f === 'outs') return { ...at, kind: 'outs' as const, phase: store.state.settings.phase || 'sven', ops, grow };   // οι Εξοδούχοι δεν έχουν φάση
       return f === 'hkai' ? { ...at, kind: 'hkai' as const, phase: store.state.settings.phase || 'sven', heads: Array.isArray(r?.heads) ? r.heads : [], ops, grow } : { ...at, kind: 'services' as const, phase: mapPhase(f, r?.phase), ops, grow };
     };
     const sheetPic = (file: string, data: Buffer, sheet: string) => previewOf({ name: path.basename(file), data }, undefined, sheet);
@@ -1554,12 +1555,12 @@ else {
       try {
         const x = mapFile(f, o?.file), st = store.state; const to = o?.moveTo === true; const ops = Array.isArray(o?.ops) ? o.ops : undefined;
         // side: ένα άλλο φύλλο του ίδιου αρχείου, όπως είναι (βήμα 5)
-        if (o?.side === true) { const kind = f === 'hkai' ? 'hkai' as const : 'services' as const; const ph = kind === 'hkai' ? st.settings.phase || 'sven' : mapPhase(f, o.phase); const sheet = String(o.sheet || '');
+        if (o?.side === true) { const kind = f === 'hkai' ? 'hkai' as const : f === 'outs' ? 'outs' as const : 'services' as const; const ph = kind === 'services' ? mapPhase(f, o.phase) : st.settings.phase || 'sven'; const sheet = String(o.sheet || '');
           const m = await off('sideModel', [x, ph, sheet, kind], () => sideModelOf(x, st, ph, sheet, kind), st); return { ...m.model, phases: [], pv: await sheetPic(x, m.buf, m.model.sheet) }; }
         if (f === 'hkai') { const m = await off('hkModel', [x, o?.sheet, TPL_DIR, to, ops], () => hkModelOf(x, st, o?.sheet, TPL_DIR, to, ops), st); return { ...m.model, phases: [], pv: await sheetPic(x, m.buf, m.model.sheet), ...(await picWas(x, m)) }; }
-        const ph = mapPhase(f, o?.phase);
-        const m = await off('mapModel', [x, ph, o?.sheet, ops, TPL_DIR, to], () => mapModelOf(x, st, ph, o?.sheet, ops, TPL_DIR, to), st);
-        return { ...m.model, phases: mapPhases(f), pv: await sheetPic(x, m.buf, m.model.sheet), ...(await picWas(x, m)) };
+        const kind = f === 'outs' ? 'outs' as const : 'services' as const; const ph = kind === 'outs' ? st.settings.phase || 'sven' : mapPhase(f, o?.phase);
+        const m = await off('mapModel', [x, ph, o?.sheet, ops, TPL_DIR, to, kind], () => mapModelOf(x, st, ph, o?.sheet, ops, TPL_DIR, to, kind), st);
+        return { ...m.model, phases: kind === 'outs' ? [] : mapPhases(f), pv: await sheetPic(x, m.buf, m.model.sheet), ...(await picWas(x, m)) };
       } catch (e) { return fail(e); }
     });
     ipcMain.handle('map:try', async (_e, f: FormKind, req: MapTryReq): Promise<MapTried | Fail> => {

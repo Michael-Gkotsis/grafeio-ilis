@@ -13,6 +13,7 @@ import { xlsxBuffer } from './tplAdapt';
 import { fillWithMap, tplHash, type MapFilled } from './cellFill';
 import { RowOpError, rowOpsBuffer, rowOpsRun } from './cellEdit';
 import { keepCopy, keptCopy } from './cellMapKeep';
+import { outsSheet, proposeOuts } from './cellMapOuts';
 import { pickProfile, profileSheet } from './tplLists';
 import { buildLexicon } from '../shared/lexicon';
 import { stateOn } from '../shared/rules';
@@ -124,22 +125,24 @@ export async function mapSource(dir: string, name: string, buf: Buffer, s: AppSt
 // ops: οι αλλαγές γραμμών του πρόχειρου (η οθόνη τις στέλνει μετά από κάθε αλλαγή)· χωρίς αυτές ισχύουν όσες έχει ο αποθηκευμένος χάρτης για το φύλλο.
 // Τα κείμενα, οι προτάσεις και η εικόνα (buf) είναι του εντύπου ΜΕΤΑ τις αλλαγές γραμμών· το hash μένει του αρχείου της μονάδας.
 // moveTo: ο χρήστης ζήτησε «Μετάφερε τον χάρτη σε αυτό το φύλλο» (το φύλλο του χάρτη δεν υπάρχει πια)· αλλιώς η εφαρμογή βρίσκει μόνη της το φύλλο του χάρτη
-export async function mapModelOf(file: string, s: AppState, phase: Phase, want?: string, ops?: RowOp[], keepDir?: string, moveTo?: boolean): Promise<{ model: MapModel; buf: Buffer; old?: Buffer; oldSheet?: string }> {
-  const src = await xlsxBuffer(file); const hash = tplHash(src);
+// kind 'outs' (βήμα 5β): το αρχείο Εξοδούχων της μονάδας. Ίδια οθόνη χωρίς θέσεις υπηρεσιών και χωρίς φάση· οι προτάσεις είναι οι λίστες που βρίσκει η ανίχνευση (cellMapOuts.ts).
+export async function mapModelOf(file: string, s: AppState, phase: Phase, want?: string, ops?: RowOp[], keepDir?: string, moveTo?: boolean, kind: 'services' | 'outs' = 'services'): Promise<{ model: MapModel; buf: Buffer; old?: Buffer; oldSheet?: string }> {
+  const src = await xlsxBuffer(file); const hash = tplHash(src); const svc = kind === 'services'; const ph = svc ? phase : undefined; const place = s.settings.place;
   const lex = buildLexicon({ lists: s.settings.lists });
-  const own = cellMapFor(s.settings, 'services', hash, phase);
+  const own = cellMapFor(s.settings, kind, hash, ph);
   const all = await visible(src); if (!all.length) throw new Error('Το αρχείο δεν έχει φύλλο που φαίνεται');
   // «Το αρχείο άλλαξε»: μόνο στο πρώτο άνοιγμα (με ops η οθόνη έχει ήδη το πρόχειρό της)
-  const prior = !ops && !own?.done ? await priorKept(keepDir, s, 'services', base(file), hash, phase) : null;
+  const prior = !ops && !own?.done ? await priorKept(keepDir, s, kind, base(file), hash, ph) : null;
   const car = prior ? await carry(prior, src, all, s, hash, moveTo ? want : undefined) : null;
   const saved = own || car?.saved || null;
   // η παλιά «Αντιστοίχιση…» αυτού του αρχείου (αν υπάρχει): οι απαντήσεις της γίνονται προτάσεις
-  const prof = pickProfile(s, 'services')[0] ?? null;
+  const prof = svc ? pickProfile(s, 'services')[0] ?? null : null;
+  const outsAt = svc || want || saved ? null : await outsSheet(src, all.map(x => x.name), place);   // Εξοδούχοι: το φύλλο όπου η ανίχνευση βρίσκει τη λίστα
   const read = async (data: Buffer | null, name?: string) => {
     const sheets = data ? await visible(data) : all;
     if (!sheets.length) throw new Error('Το αρχείο δεν έχει φύλλο που φαίνεται');
     const hit = prof ? profileSheet(sheets, prof, 'services', s) : null;
-    const pick = (name && sheets.find(x => x.name === name)) || (saved && sheets.find(x => x.name === saved.sheet)) || hit?.sheet || sheets.find(x => detectSvc(x, { lex })) || sheets[0];
+    const pick = (name && sheets.find(x => x.name === name)) || (saved && sheets.find(x => x.name === saved.sheet)) || hit?.sheet || (svc ? sheets.find(x => detectSvc(x, { lex })) : sheets.find(x => x.name === outsAt)) || sheets[0];
     return { sheets, hit, pick };
   };
   const first = await read(null, want);
@@ -147,22 +150,24 @@ export async function mapModelOf(file: string, s: AppState, phase: Phase, want?:
   if (!asked) throw new Error('Οι αλλαγές γραμμών του χάρτη έχουν λάθος μορφή');
   const buf = await rowOpsBuffer(src, first.pick.name, asked);
   const { sheets, hit, pick } = asked.length ? await read(buf, first.pick.name) : first;
-  const det: SvcSheet | null = hit && hit.sheet === pick ? hit.det as SvcSheet : detectSvc(pick, { lex });
-  const targets = svcTargets(s, phasePosts(s, phase), phase);
+  const det: SvcSheet | null = !svc ? null : hit && hit.sheet === pick ? hit.det as SvcSheet : detectSvc(pick, { lex });
+  const targets = svc ? svcTargets(s, phasePosts(s, phase), phase) : [];
   // γραμμές που είναι αντίγραφα (νέα υπηρεσία, νέα λίστα) έχουν ακόμα τη λέξη του μπλοκ που αντιγράφηκε: εκεί δεν προτείνεται τίποτα, τα λέει ο χρήστης
   const copies = copiedRows(asked);
-  const props = (det ? proposeSvc(pick, det, matchSvc(det, targets, hit && hit.sheet === pick ? prof?.lst : null), targets) : []).filter(x => !copies.has(refRC(x.ref).r));
+  const found = svc ? (det ? proposeSvc(pick, det, matchSvc(det, targets, hit && hit.sheet === pick ? prof?.lst : null), targets) : []) : await proposeOuts(buf, pick.name, place, 'out:OUT');
+  const props = found.filter(x => !copies.has(refRC(x.ref).r));
   const { texts, fx } = cellTexts(pick);
-  const model: MapModel = { ok: true, file, name: base(file), hash, sheets: sheets.map(x => x.name), sheet: pick.name, phase, texts, fx, props, saved, ...(asked.length ? { ops: asked } : {}) };
+  const model: MapModel = { ok: true, ...(svc ? {} : { kind }), file, name: base(file), hash, sheets: sheets.map(x => x.name), sheet: pick.name, phase, texts, fx, props, saved, ...(asked.length ? { ops: asked } : {}) };
   return { ...withMoved(model, car, !!own), buf };
 }
 // Ένα ΑΛΛΟ φύλλο του αρχείου (βήμα 5): τα κείμενα και οι τύποι του όπως είναι στο αρχείο της μονάδας (οι αλλαγές γραμμών του χάρτη αφορούν μόνο το φύλλο του χάρτη).
-// Δεν έχει προτάσεις ούτε saved: τα κελιά του τα κρατά το πρόχειρο της οθόνης, με το όνομα του φύλλου.
+// Δεν έχει saved: τα κελιά του τα κρατά το πρόχειρο της οθόνης, με το όνομα του φύλλου. Προτάσεις: μια λίστα εξοδούχων ή παραμενόντων, όταν η ανίχνευση τη βρίσκει εκεί
+// (cellMapOuts.ts· όχι στην ΗΚΑΙ): π.χ. το φύλλο «ΠΑΡΑΜΕΝΟΝΤΕΣ» του αρχείου Εξοδούχων, ή ένα φύλλο «ΕΞΟΔΟΥΧΟΙ» μέσα στο αρχείο υπηρεσιών.
 export async function sideModelOf(file: string, s: AppState, phase: Phase, sheet: string, kind: CellMap['kind'] = 'services'): Promise<{ model: MapModel; buf: Buffer }> {
   const src = await xlsxBuffer(file); const sheets = await visible(src); const sh = sheets.find(x => x.name === sheet);
   if (!sh) throw new Error('Το αρχείο δεν έχει φύλλο «' + sheet + '»');
-  const t = sheetText(sh);
-  return { model: { ok: true, ...(kind === 'hkai' ? { kind } : {}), file, name: base(file), hash: tplHash(src), sheets: sheets.map(x => x.name), sheet: sh.name, phase, texts: t.texts, fx: t.fx, kids: t.kids, props: [], saved: null, side: true }, buf: src };
+  const t = sheetText(sh); const props = kind === 'hkai' ? [] : await proposeOuts(src, sh.name, s.settings.place);
+  return { model: { ok: true, ...(kind === 'services' ? {} : { kind }), file, name: base(file), hash: tplHash(src), sheets: sheets.map(x => x.name), sheet: sh.name, phase, texts: t.texts, fx: t.fx, kids: t.kids, props, saved: null, side: true }, buf: src };
 }
 function cellTexts(sh: SheetModel): { texts: Record<string, string>; fx: string[] } {
   const texts: Record<string, string> = {};
@@ -213,13 +218,13 @@ function mergeKids(sh: SheetModel): string[] {
 }
 // Ο χάρτης από το πρόχειρο της οθόνης, ελεγμένος όπως θα διαβαστεί από τις ρυθμίσεις (χαλασμένο κελί = δεν γίνεται χάρτης)
 export function draftMap(req: MapTryReq | MapSaveReq, hash: string, o: { id: string; name: string; done: boolean }): CellMap {
-  const hk = req.kind === 'hkai';
-  const m = cellMapsOf({ cellMaps: [{ id: o.id, kind: hk ? 'hkai' : 'services', ...(hk ? {} : { phase: req.phase }), name: o.name, sheet: req.sheet, hash, done: o.done, slots: req.slots, skip: req.skip, ...(hk ? { heads: req.heads } : {}), ops: req.ops, grow: req.grow }] as CellMap[] })[0];
+  const hk = req.kind === 'hkai'; const kind: CellMap['kind'] = hk ? 'hkai' : req.kind === 'outs' ? 'outs' : 'services';
+  const m = cellMapsOf({ cellMaps: [{ id: o.id, kind, ...(kind === 'services' ? { phase: req.phase } : {}), name: o.name, sheet: req.sheet, hash, done: o.done, slots: req.slots, skip: req.skip, ...(hk ? { heads: req.heads } : {}), ops: req.ops, grow: req.grow }] as CellMap[] })[0];
   if (!m || m.slots.length !== (req.slots || []).length) throw new Error('Ο χάρτης του προτύπου έχει κελί με λάθος μορφή');
   return m;
 }
 // Η δοκιμή: το έντυπο γεμάτο για τη μέρα (στη μνήμη) με το πρόχειρο
 export async function mapTry(buf: Buffer, s: AppState, req: MapTryReq): Promise<MapFilled> {
   const m = draftMap(req, tplHash(buf), { id: 'δοκιμή', name: '', done: true });
-  return fillWithMap(buf, m.kind === 'hkai' ? s : stateOn(s, req.phase, req.date), req.date, m);
+  return fillWithMap(buf, m.kind === 'services' ? stateOn(s, req.phase, req.date) : s, req.date, m);
 }

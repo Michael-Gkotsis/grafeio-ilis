@@ -808,7 +808,12 @@ async function outsPlaces(wb: Workbook, want: { outs?: string; stay?: string }, 
   return t1 < t2 ? [{ sheet: outs, from: 1, to: t2 - 1 }, { sheet: outs, from: t2, to: end }] : [{ sheet: outs, from: t1, to: end }, { sheet: outs, from: 1, to: t1 - 1 }];
 }
 // sheets: φύλλα εξοδούχων και παραμενόντων στο template (Αρχεία Excel)· κάθε στήλη από την επικεφαλίδα της (tplmap.ts)
-export async function fillOuts(tpl: Buffer, s: AppState, d: ISODate, sheets: { outs?: string; stay?: string } = {}, sigs?: Sig[] | null, headId?: string | null): Promise<ExportResult> {
+// cellMap: ο χάρτης προτύπου που διάλεξε το main για αυτό το αρχείο (cellFill.ts fillByMap use). Αρχείο άλλης μονάδας με χάρτη (βήμα 5β) γεμίζει μόνο στα κελιά του χάρτη.
+// Αρχείο όπου η εφαρμογή δεν βρίσκει καμία λίστα (ούτε χάρτη, ούτε «Αντιστοίχιση…») σταματά με UnknownFormError και δεν γράφει τίποτα, όπως οι Υπηρεσίες και η ΗΚΑΙ (Michael, 4/12).
+export async function fillOuts(tpl: Buffer, s: AppState, d: ISODate, sheets: { outs?: string; stay?: string } = {}, sigs?: Sig[] | null, headId?: string | null, cellMap?: CellMap | null): Promise<ExportResult> {
+  const cm = await fillByMap(tpl, s, d, 'outs', undefined, cellMap);   // οι λίστες του χάρτη βάζουν μόνες τους τους «Αυτόματους εξοδούχους» (cellMapLists.ts listRows)
+  if (cm && 'stop' in cm) throw new TemplateError(cm.stop);
+  if (cm) return { name: fileNameOf(s.settings, 'outs', d), ...cm };
   s = withAutoOuts(s, d);   // Αυτόματοι εξοδούχοι (shared/autoOut.ts): μόνο αυτό το έντυπο, με το setting ανοιχτό (αλλιώς η ίδια κατάσταση)
   // εξοδούχοι/αδειούχοι της μονάδας δίπλα δίπλα (Αντιστοίχιση… στο έντυπο Εξοδούχοι)
   if (s.settings.tplProfiles?.length) {
@@ -824,11 +829,13 @@ export async function fillOuts(tpl: Buffer, s: AppState, d: ISODate, sheets: { o
     { title: 'ΕΞΟΔΟΥΧΟΙ', list: outs.map(x => ({ p: x.p, note: outsNote(s, d, x.p.id, x.st) })), at: locs[0], key: 'outs' },
     { title: 'ΠΑΡΑΜΕΝΟΝΤΕΣ', list: stay, at: locs[1], key: 'stay' }
   ];
+  let found = 0;   // λίστες του αρχείου που βρέθηκαν
   // από κάτω προς τα πάνω: οι γραμμές που μπαίνουν σε μια λίστα δεν μετακινούν όσα δεν έχουν γραφτεί ακόμα
   for (const { title, list, at: loc, key } of [...lists].sort((a, b) => (a.at.sheet === b.at.sheet ? b.at.from - a.at.from : 0))) {
     const ws = await wb.sheet(loc.sheet); const vals = await wb.values(loc.sheet, 2000, 40);
     const m = mapOuts(vals, ws.merges(), s.settings.place, loc.from, loc.to);
     if (!m) { warnings.push('Στο φύλλο «' + loc.sheet + '» δεν βρέθηκαν οι επικεφαλίδες της λίστας (ΒΑΘΜΟΣ, ΕΠΩΝΥΜΟ, ΟΝΟΜΑ…): οι ' + title + ' δεν γράφτηκαν'); continue; }
+    found++;
     const raw = (c: { r: number; c: number }) => String(vals[c.r - 1]?.[c.c - 1] ?? '');
     const head = headCells(m.head, m.title?.r ?? m.hr, (r, c) => vals[r - 1]?.[c - 1] != null);
     s.settings.unit.forEach((u, i) => { const h = head[i]; if (h && (i < m.head.length || u)) ws.set(refOf(h.c, h.r), u); });
@@ -865,6 +872,8 @@ export async function fillOuts(tpl: Buffer, s: AppState, d: ISODate, sheets: { o
     if (had) { had.refs.head.push(...headRefs); if (dateRef) had.refs.date.push(dateRef); had.key = key; if (tRow) had.titles.push(tRow); }
     else marks.push({ ws, key, refs: { head: headRefs, date: dateRef ? [dateRef] : [] }, titles: tRow ? [tRow] : [] });
   }
+  // καμία λίστα σε κανένα φύλλο: το αρχείο δεν είναι το έντυπο Εξοδούχων της εφαρμογής. Η εξαγωγή σταματά και δεν γράφει τίποτα· ο χρήστης δείχνει τις λίστες στον «Χάρτη…»
+  if (!found) throw new UnknownFormError('Το αρχείο δεν είναι το έντυπο Εξοδούχων της εφαρμογής: δεν βρέθηκαν οι επικεφαλίδες της λίστας (ΒΑΘΜΟΣ, ΕΠΩΝΥΜΟ, ΟΝΟΜΑ…) σε κανένα φύλλο. Η εφαρμογή δεν έγραψε τίποτα, για να μη χαλάσει το έντυπο. Αν είναι έντυπο άλλης μονάδας, πες στην εφαρμογή τι μπαίνει σε κάθε κελί: «Χάρτης…» στα Αρχεία Excel › Έντυπα. Αλλιώς πάτα «Προεπιλογή» για το έντυπο της εφαρμογής.');
   // ένα φύλλο με τις δύο λίστες: μία κεφαλίδα και μία ημερομηνία για τη μετακίνηση (της πρώτης λίστας / της τελευταίας)
   const done: SheetPart[] = [];
   for (const x of marks) {

@@ -22,7 +22,7 @@ const buf = (v: any) => (v instanceof Uint8Array && !Buffer.isBuffer(v) ? Buffer
 const FNS: Record<string, (...a: any[]) => Promise<unknown>> = {
   fillFroura: (tpl, d, phase, sheet, sigs, headId, cellMap) => fillFroura(buf(tpl), state, d, phase, sheet, sigs, headId, cellMap),
   fillHkai: (tpl, d, opts) => fillHkai(buf(tpl), state, d, opts),
-  fillOuts: (tpl, d, sheets, sigs, headId) => fillOuts(buf(tpl), state, d, sheets, sigs, headId),
+  fillOuts: (tpl, d, sheets, sigs, headId, cellMap) => fillOuts(buf(tpl), state, d, sheets, sigs, headId, cellMap),
   signMade: (data, form, marks, sigs, headId, date) => signMade(buf(data), state, form, marks, sigs, headId, date),
   mergeFirstSheets: (bufs: Uint8Array[], names, pick) => mergeFirstSheets(bufs.map(buf), names, pick),
   mergeSheets: (bufs: Uint8Array[], picks, names) => mergeSheets(bufs.map(buf), picks, names),
@@ -41,7 +41,7 @@ const FNS: Record<string, (...a: any[]) => Promise<unknown>> = {
   listModel: async (file, form, sheet) => (await listModelOf(file, state, form, sheet)).model,
   listTry: async (file, form, d, req) => { const m = await listModelOf(file, state, form, req?.sheet); return listTry(m.sheets, m.buf, state, d, form, m.model.sheet, req); },
   // «Χάρτης…» (Υπηρεσίες): το αρχείο και οι προτάσεις, και η δοκιμή του πρόχειρου με μια μέρα
-  mapModel: (file, phase, sheet, ops, keepDir, moveTo) => mapModelOf(file, state, phase, sheet, ops, keepDir, moveTo),
+  mapModel: (file, phase, sheet, ops, keepDir, moveTo, kind) => mapModelOf(file, state, phase, sheet, ops, keepDir, moveTo, kind),
   hkModel: (file, sheet, keepDir, moveTo, ops) => hkModelOf(file, state, sheet, keepDir, moveTo, ops),
   sideModel: (file, phase, sheet, kind) => sideModelOf(file, state, phase, sheet, kind),
   mapSource: (dir, name, tpl, kind, phase) => mapSource(dir, name, buf(tpl), state, kind, phase),
