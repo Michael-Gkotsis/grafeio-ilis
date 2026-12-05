@@ -24,11 +24,13 @@ export { MonthGrid, type GridCell, type GridDay, type GridRow, type GridSel, typ
 export { PageHeader, type PageHeaderProps } from './PageHeader';
 export { RangeField } from './RangeField';
 export { Select, type SelectProps } from './Select';
+export { BackLine, SettingList, SettingRow, type BackStep, type SettingRowProps } from './SettingRow';
 export { Sheet, type SheetProps } from './Sheet';
 export { SheetNav, useSheetNav, type SheetNavState } from './SheetNav';
 export { TimeField, useTimeOptions, type TimeFieldProps, type TimeQuick } from './TimeField';
 export { UnsavedDialog, type UnsavedDialogProps } from './UnsavedDialog';
 export { Strip, type StripProps } from './Strip';
+export { Switch, type SwitchBoxProps } from './Switch';
 export { Segmented, Tabs, type SegmentedProps, type SwitchProps, type TabItem } from './Tabs';
 export {
   TOAST_MAX,

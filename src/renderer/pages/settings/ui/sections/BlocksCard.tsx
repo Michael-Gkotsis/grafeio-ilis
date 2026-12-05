@@ -11,7 +11,7 @@
 import type { ChangeEvent } from 'react';
 import { PHASE_NAME, phaseList, type BlockDef, type Phase } from '../../../../../shared/domain';
 import { AddBlockDialog, EditBlockDialog, PhaseDialog } from '../../../../features/duty-blocks';
-import { Alert, Badge, Button, Card } from '../../../../shared/ui';
+import { Alert, Badge, Button, Card, Switch } from '../../../../shared/ui';
 import { MenuBtn } from '../../../../widgets/registry-kit';
 import {
   VERSION_TIP,
@@ -51,12 +51,9 @@ function keepBox(m: BlocksModel, b: BlockDef) {
   );
 }
 
-/** The «⋯» menu of a service: «Πιο πάνω», «Πιο κάτω», «Νέα έκδοση από…» and «Διαγραφή…» (main #531). */
+/** The «⋯» menu of a service: «Νέα έκδοση από…» and «Διαγραφή…» (main #531; ▲ ▼ are on the row, UX v2 step 4). */
 function rowMenu(m: BlocksModel, b: BlockDef) {
-  const { run, phase, list, setVer, setDl } = m;
-  const up = moveOf(list, b.id, -1);
-  const down = moveOf(list, b.id, 1);
-  const move = (d: number) => run({ t: 'editBlock', phase, id: b.id, name: b.name, n: 0, hrs: {}, move: d });
+  const { setVer, setDl } = m;
   return (
     <MenuBtn
       variant="ghost"
@@ -64,10 +61,8 @@ function rowMenu(m: BlocksModel, b: BlockDef) {
       glyph="⋯"
       caretOnly
       label={'Περισσότερα: ' + b.name}
-      tip="Πιο πάνω, πιο κάτω, νέα έκδοση, διαγραφή"
+      tip="Νέα έκδοση, διαγραφή"
       items={[
-        { label: 'Πιο πάνω', disabled: !up, tip: 'Μπαίνει νωρίτερα στην αυτόματη συμπλήρωση', fn: () => move(up) },
-        { label: 'Πιο κάτω', disabled: !down, tip: 'Μπαίνει αργότερα στην αυτόματη συμπλήρωση', fn: () => move(down) },
         { label: 'Νέα έκδοση από…', disabled: !!b.hidden, tip: VERSION_TIP, fn: () => setVer(b.id) },
         { sep: true },
         { label: 'Διαγραφή…', fn: () => setDl({ id: b.id, name: b.name }) },
@@ -81,8 +76,9 @@ function rowMenu(m: BlocksModel, b: BlockDef) {
  * «Επεξεργασία» and the «⋯» menu. «Ένοπλη» and «Όπλο» change only in the window.
  */
 function blockRow(m: BlocksModel, b: BlockDef, n: number) {
-  const { run, phase, setEd } = m;
+  const { run, phase, list, setEd } = m;
   const line = rowLine(b);
+  const move = (x: BlockDef, d: number) => run({ t: 'editBlock', phase, id: x.id, name: x.name, n: 0, hrs: {}, move: d });
   return (
     <div key={b.id} className={'svc-row' + (b.hidden ? ' svc-row--dim' : '')}>
       <span className="svc-row__n">{n + 1}</span>
@@ -101,18 +97,34 @@ function blockRow(m: BlocksModel, b: BlockDef, n: number) {
         {b.hidden && keepBox(m, b)}
       </span>
       <span className="svc-row__acts">
-        <label className="ui-checkrow svc-row__on" data-tip={activeTip(b)}>
-          <input
-            type="checkbox"
-            className="ui-check"
-            aria-label={'Ενεργή: ' + b.name}
-            checked={!b.hidden}
-            onChange={(e: ChangeEvent<HTMLInputElement>) =>
-              run({ t: 'setBlock', phase, id: b.id, patch: { hidden: !e.target.checked } })
-            }
-          />
-          {' Ενεργή'}
-        </label>
+        <Switch
+          label={'Ενεργή: ' + b.name}
+          tip={activeTip(b)}
+          checked={!b.hidden}
+          onChange={(on) => run({ t: 'setBlock', phase, id: b.id, patch: { hidden: !on } })}
+        >
+          {b.hidden ? 'Κλειστή' : 'Ενεργή'}
+        </Switch>
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label={'Πιο πάνω: ' + b.name}
+          data-tip="Μπαίνει νωρίτερα στην αυτόματη συμπλήρωση"
+          disabled={!moveOf(list, b.id, -1)}
+          onClick={() => move(b, moveOf(list, b.id, -1))}
+        >
+          ▲
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label={'Πιο κάτω: ' + b.name}
+          data-tip="Μπαίνει αργότερα στην αυτόματη συμπλήρωση"
+          disabled={!moveOf(list, b.id, 1)}
+          onClick={() => move(b, moveOf(list, b.id, 1))}
+        >
+          ▼
+        </Button>
         <Button size="sm" variant="outline" aria-label={'Άλλαξε: ' + b.name} onClick={() => setEd(b.id)}>
           Άλλαξε
         </Button>

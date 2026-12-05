@@ -6,10 +6,9 @@
 // Owner layer: renderer/pages/settings. Why: a port of main #430; new markup in BEM (blocks.css), next to the old rows
 //   of BlocksCard.tsx. The parts are plain functions, like the rows of the card.
 // Covering test: test/delete-service.test.ts, test/settings-blocks-view.test.ts, test/screens-settings-guide.test.ts.
-import type { ChangeEvent } from 'react';
 import { PHASE_NAME, type BlockDef } from '../../../../../shared/domain';
 import { dmy } from '../../../../../shared/dates';
-import { Button, Dialog } from '../../../../shared/ui';
+import { Button, Dialog, Switch } from '../../../../shared/ui';
 import { MenuBtn } from '../../../../widgets/registry-kit';
 import { DEL_TEXT, hideWhy, lyActiveTip } from '../../model/blocksView';
 import type { useBlocks } from '../../model/useBlocks';
@@ -33,16 +32,14 @@ export function lyRow(m: BlocksModel, b: BlockDef, x: BlockDef['posts'][number])
         </small>
       </span>
       <span className="svc-row__acts">
-        <label className="ui-checkrow svc-row__on" data-tip={lyActiveTip(!!x.hidden)}>
-          <input
-            type="checkbox"
-            className="ui-check"
-            aria-label={'Ενεργός: ' + x.label}
-            checked={!x.hidden}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => run({ t: 'setLyPost', phase, k, hidden: !e.target.checked })}
-          />
-          {' Ενεργός'}
-        </label>
+        <Switch
+          label={'Ενεργός: ' + x.label}
+          tip={lyActiveTip(!!x.hidden)}
+          checked={!x.hidden}
+          onChange={(on) => run({ t: 'setLyPost', phase, k, hidden: !on })}
+        >
+          {x.hidden ? 'Κλειστός' : 'Ενεργός'}
+        </Switch>
         <Button size="sm" variant="outline" onClick={() => setEd(b.id)}>
           Άλλαξε
         </Button>
