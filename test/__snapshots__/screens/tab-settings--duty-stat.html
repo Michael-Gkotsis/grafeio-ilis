@@ -72,788 +72,174 @@
             <p class="note" style="margin-top:0">
               Μία στήλη για κάθε υπηρεσία, και για όσες προσθέτεις. Αρχικά όπως πριν: ΕΥ σε καμία υπηρεσία, ΕΑ και ΕΟ όχι σε ένοπλη, όχι μαγειρεία και σκοπιά μόνο αν δεν υπάρχει άλλος, ΕΑΡΒ παντού, οι ποινές παντού. Κάθε ιατρικό που προσθέτεις στις Λίστες μπαίνει εδώ χωρίς περιορισμούς, ώσπου να ορίσεις τι κάνει. «Αν δεν υπάρχει άλλος»: η αυτόματη συμπλήρωση τον βάζει τελευταίο, με προειδοποίηση. «Όχι»: μπαίνει με το χέρι μόνο με αιτία. Ισχύει μαζί με τη Σ.Ι. και τη «Δυνατότητα υπηρεσιών» του ατόμου: μετρά το αυστηρότερο.
             </p>
-            <div style="overflow-x:auto">
-              <table class="sigrid">
-                <thead>
-                  <tr>
-                    <th>
-                      Κατάσταση
-                    </th>
-                    <th>
-                      Σήμερα
-                    </th>
-                    <th data-tip="Θαλαμοφύλακες (α΄ πίνακας)">
-                      Θαλαμοφύλακες (α΄ πίνακας)
-                    </th>
-                    <th data-tip="Θαλαμοφύλακες (β΄ πίνακας)">
-                      Θαλαμοφύλακες (β΄ πίνακας)
-                    </th>
-                    <th data-tip="Μαγειρεία">
-                      Μαγειρεία
-                    </th>
-                    <th data-tip="Οπλοφύλακες">
-                      Οπλοφύλακες
-                      <span class="sigrid__tag">
-                        ένοπλη
-                      </span>
-                      <span class="sigrid__tag">
-                        μόνο ΣΠΕΝ
-                      </span>
-                    </th>
-                    <th data-tip="Σκοποί">
-                      Σκοποί
-                      <span class="sigrid__tag">
-                        ένοπλη
-                      </span>
-                      <span class="sigrid__tag">
-                        μόνο ΣΠΕΝ
-                      </span>
-                    </th>
-                    <th data-tip="ΤΑΕ">
-                      ΤΑΕ
-                      <span class="sigrid__tag">
-                        ένοπλη
-                      </span>
-                      <span class="sigrid__tag">
-                        μόνο ΣΠΕΝ
-                      </span>
-                    </th>
-                    <th>
-                      Έξοδος
-                    </th>
-                    <th>
-                      ΗΚΑΙ
-                    </th>
-                    <th>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr class="sigrid__sec">
-                    <th colSpan="11">
-                      Ιατρικά
-                    </th>
-                  </tr>
-                  <tr class="">
-                    <td>
-                      <b data-tip="Ελεύθερος Υπηρεσίας">
+            <div class="ui-seg ui-seg--sm" role="group" aria-label="Πώς τις βλέπεις">
+              <button type="button" aria-pressed="true">
+                Με λόγια
+              </button>
+              <button type="button" aria-pressed="false">
+                Πίνακας
+              </button>
+            </div>
+            <div class="stack who-words">
+              <section class="who-words__grp">
+                <h3 class="who-words__title">
+                  Ιατρικά
+                </h3>
+                <ul class="set-list">
+                  <li class="set-row">
+                    <div class="set-row__txt">
+                      <b class="set-row__title">
                         ΕΥ
                       </b>
-                    </td>
-                    <td class="num">
-                      1
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΥ: Θαλαμοφύλακες (α΄ πίνακας)" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-no">
-                        <span class="ui-dd__v">
-                          ✕ Όχι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
+                      <span class="set-row__text">
+                        1 άτομο. Μπαίνει σε 0 από 6 υπηρεσίες. Δεν μπαίνει: Θαλαμοφύλακες (α΄ πίνακας), Θαλαμοφύλακες (β΄ πίνακας), Μαγειρεία, Οπλοφύλακες και άλλες 2. Δεν βγαίνει έξοδο.
+                      </span>
+                    </div>
+                    <div class="set-row__acts">
+                      <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-label="Άλλαξε: ΕΥ">
+                        Άλλαξε
                       </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΥ: Θαλαμοφύλακες (β΄ πίνακας)" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-no">
-                        <span class="ui-dd__v">
-                          ✕ Όχι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΥ: Μαγειρεία" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-no">
-                        <span class="ui-dd__v">
-                          ✕ Όχι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΥ: Οπλοφύλακες" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-no">
-                        <span class="ui-dd__v">
-                          ✕ Όχι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΥ: Σκοποί" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-no">
-                        <span class="ui-dd__v">
-                          ✕ Όχι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΥ: ΤΑΕ" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-no">
-                        <span class="ui-dd__v">
-                          ✕ Όχι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <input type="checkbox" class="ui-check" aria-label="ΕΥ: έξοδος"/>
-                    </td>
-                    <td class="muted" data-tip="Κωλυόμενοι: ελεύθεροι υπηρεσίας">
-                      ΕΥ
-                    </td>
-                    <td style="text-align:right">
-                    </td>
-                  </tr>
-                  <tr class="">
-                    <td>
-                      <b data-tip="Ελεύθερος Ασκήσεων">
+                    </div>
+                  </li>
+                  <li class="set-row">
+                    <div class="set-row__txt">
+                      <b class="set-row__title">
                         ΕΑ
                       </b>
-                    </td>
-                    <td class="num">
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΑ: Θαλαμοφύλακες (α΄ πίνακας)" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
+                      <span class="set-row__text">
+                        Μπαίνει σε 2 από 6 υπηρεσίες. Δεν μπαίνει: Μαγειρεία, Οπλοφύλακες, Σκοποί, ΤΑΕ. Βγαίνει έξοδο.
+                      </span>
+                    </div>
+                    <div class="set-row__acts">
+                      <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-label="Άλλαξε: ΕΑ">
+                        Άλλαξε
                       </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΑ: Θαλαμοφύλακες (β΄ πίνακας)" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΑ: Μαγειρεία" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-no">
-                        <span class="ui-dd__v">
-                          ✕ Όχι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΑ: Οπλοφύλακες" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-no">
-                        <span class="ui-dd__v">
-                          ✕ Όχι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΑ: Σκοποί" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-no">
-                        <span class="ui-dd__v">
-                          ✕ Όχι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΑ: ΤΑΕ" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-no">
-                        <span class="ui-dd__v">
-                          ✕ Όχι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <input type="checkbox" class="ui-check" aria-label="ΕΑ: έξοδος" checked=""/>
-                    </td>
-                    <td class="muted" data-tip="Παρών: δεν μετρά σε στήλη">
-                      —
-                    </td>
-                    <td style="text-align:right">
-                    </td>
-                  </tr>
-                  <tr class="">
-                    <td>
-                      <b data-tip="Ελεύθερος Ορθοστασίας">
+                    </div>
+                  </li>
+                  <li class="set-row">
+                    <div class="set-row__txt">
+                      <b class="set-row__title">
                         ΕΟ
                       </b>
-                    </td>
-                    <td class="num">
-                      2
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΟ: Θαλαμοφύλακες (α΄ πίνακας)" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
+                      <span class="set-row__text">
+                        2 άτομα. Μπαίνει σε 2 από 6 υπηρεσίες. Δεν μπαίνει: Μαγειρεία, Οπλοφύλακες, Σκοποί, ΤΑΕ. Βγαίνει έξοδο.
+                      </span>
+                    </div>
+                    <div class="set-row__acts">
+                      <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-label="Άλλαξε: ΕΟ">
+                        Άλλαξε
                       </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΟ: Θαλαμοφύλακες (β΄ πίνακας)" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΟ: Μαγειρεία" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-no">
-                        <span class="ui-dd__v">
-                          ✕ Όχι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΟ: Οπλοφύλακες" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-no">
-                        <span class="ui-dd__v">
-                          ✕ Όχι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΟ: Σκοποί" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-no">
-                        <span class="ui-dd__v">
-                          ✕ Όχι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΟ: ΤΑΕ" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-no">
-                        <span class="ui-dd__v">
-                          ✕ Όχι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <input type="checkbox" class="ui-check" aria-label="ΕΟ: έξοδος" checked=""/>
-                    </td>
-                    <td class="muted" data-tip="Παρών: δεν μετρά σε στήλη">
-                      —
-                    </td>
-                    <td style="text-align:right">
-                    </td>
-                  </tr>
-                  <tr class="">
-                    <td>
-                      <b data-tip="Ελεύθερος Αρβύλων">
+                    </div>
+                  </li>
+                  <li class="set-row">
+                    <div class="set-row__txt">
+                      <b class="set-row__title">
                         ΕΑΡΒ
                       </b>
-                    </td>
-                    <td class="num">
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΑΡΒ: Θαλαμοφύλακες (α΄ πίνακας)" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
+                      <span class="set-row__text">
+                        Μπαίνει σε όλες τις υπηρεσίες (6). Βγαίνει έξοδο.
+                      </span>
+                    </div>
+                    <div class="set-row__acts">
+                      <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-label="Άλλαξε: ΕΑΡΒ">
+                        Άλλαξε
                       </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΑΡΒ: Θαλαμοφύλακες (β΄ πίνακας)" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΑΡΒ: Μαγειρεία" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΑΡΒ: Οπλοφύλακες" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΑΡΒ: Σκοποί" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΕΑΡΒ: ΤΑΕ" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <input type="checkbox" class="ui-check" aria-label="ΕΑΡΒ: έξοδος" checked=""/>
-                    </td>
-                    <td class="muted" data-tip="Παρών: δεν μετρά σε στήλη">
-                      —
-                    </td>
-                    <td style="text-align:right">
-                    </td>
-                  </tr>
-                </tbody>
-                <tbody>
-                  <tr class="sigrid__sec">
-                    <th colSpan="11">
-                      Δικά σου ιατρικά (από τις Λίστες)
-                    </th>
-                  </tr>
-                  <tr>
-                    <td colSpan="11" class="muted" style="text-align:left">
-                      Κανένα ακόμα. Πρόσθεσε από τις 
-                      <a href="#">
-                        Λίστες › Ιατρικά
-                      </a>
-                      · εμφανίζεται εδώ για να ορίσεις τι κάνει.
-                    </td>
-                  </tr>
-                </tbody>
-                <tbody>
-                  <tr class="sigrid__sec">
-                    <th colSpan="11">
-                      Ποινές
-                    </th>
-                  </tr>
-                  <tr class="">
-                    <td>
-                      <b data-tip="Κάθε ποινή, εκτός αν ορίσεις κάτι άλλο για το είδος της">
+                    </div>
+                  </li>
+                </ul>
+              </section>
+              <section class="who-words__grp">
+                <h3 class="who-words__title">
+                  Δικά σου ιατρικά (από τις Λίστες)
+                </h3>
+                <p class="note">
+                  Κανένα ακόμα. Πρόσθεσε από τις Λίστες › Ιατρικά· εμφανίζεται εδώ για να ορίσεις τι κάνει.
+                </p>
+                <ul class="set-list">
+                </ul>
+              </section>
+              <section class="who-words__grp">
+                <h3 class="who-words__title">
+                  Ποινές
+                </h3>
+                <ul class="set-list">
+                  <li class="set-row">
+                    <div class="set-row__txt">
+                      <b class="set-row__title">
                         Ποινή (όλες)
                       </b>
-                    </td>
-                    <td class="num">
-                    </td>
-                    <td class="">
-                      <button aria-label="Ποινή (όλες): Θαλαμοφύλακες (α΄ πίνακας)" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
+                      <span class="set-row__text">
+                        Μπαίνει σε όλες τις υπηρεσίες (6). Η ποινή κόβει πάντα την έξοδο.
+                      </span>
+                    </div>
+                    <div class="set-row__acts">
+                      <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-label="Άλλαξε: Ποινή (όλες)">
+                        Άλλαξε
                       </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="Ποινή (όλες): Θαλαμοφύλακες (β΄ πίνακας)" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="Ποινή (όλες): Μαγειρεία" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="Ποινή (όλες): Οπλοφύλακες" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="Ποινή (όλες): Σκοποί" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="Ποινή (όλες): ΤΑΕ" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <input type="checkbox" class="ui-check" aria-label="Ποινή (όλες): έξοδος" disabled="" data-tip="Η ποινή κόβει πάντα την έξοδο"/>
-                    </td>
-                    <td class="muted" data-tip="Οι ποινές μετρούν στη στήλη «Τιμ.» (κωλυόμενοι)">
-                      Τιμ.
-                    </td>
-                    <td style="text-align:right">
-                    </td>
-                  </tr>
-                  <tr class="is-sub">
-                    <td>
-                      <b>
+                    </div>
+                  </li>
+                  <li class="set-row">
+                    <div class="set-row__txt">
+                      <b class="set-row__title">
                         ΠΕΡΙΟΡΙΣΜΟΣ
                       </b>
-                    </td>
-                    <td class="num">
-                    </td>
-                    <td class="">
-                      <button aria-label="ΠΕΡΙΟΡΙΣΜΟΣ: Θαλαμοφύλακες (α΄ πίνακας)" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
+                      <span class="set-row__text">
+                        Μπαίνει σε όλες τις υπηρεσίες (6). Η ποινή κόβει πάντα την έξοδο.
+                      </span>
+                    </div>
+                    <div class="set-row__acts">
+                      <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-label="Άλλαξε: ΠΕΡΙΟΡΙΣΜΟΣ">
+                        Άλλαξε
                       </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΠΕΡΙΟΡΙΣΜΟΣ: Θαλαμοφύλακες (β΄ πίνακας)" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΠΕΡΙΟΡΙΣΜΟΣ: Μαγειρεία" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΠΕΡΙΟΡΙΣΜΟΣ: Οπλοφύλακες" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΠΕΡΙΟΡΙΣΜΟΣ: Σκοποί" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΠΕΡΙΟΡΙΣΜΟΣ: ΤΑΕ" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <input type="checkbox" class="ui-check" aria-label="ΠΕΡΙΟΡΙΣΜΟΣ: έξοδος" disabled="" data-tip="Η ποινή κόβει πάντα την έξοδο"/>
-                    </td>
-                    <td class="muted" data-tip="Οι ποινές μετρούν στη στήλη «Τιμ.» (κωλυόμενοι)">
-                      Τιμ.
-                    </td>
-                    <td style="text-align:right">
-                    </td>
-                  </tr>
-                  <tr class="is-sub">
-                    <td>
-                      <b>
+                    </div>
+                  </li>
+                  <li class="set-row">
+                    <div class="set-row__txt">
+                      <b class="set-row__title">
                         ΚΡΑΤΗΣΗ
                       </b>
-                    </td>
-                    <td class="num">
-                    </td>
-                    <td class="">
-                      <button aria-label="ΚΡΑΤΗΣΗ: Θαλαμοφύλακες (α΄ πίνακας)" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
+                      <span class="set-row__text">
+                        Μπαίνει σε όλες τις υπηρεσίες (6). Η ποινή κόβει πάντα την έξοδο.
+                      </span>
+                    </div>
+                    <div class="set-row__acts">
+                      <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-label="Άλλαξε: ΚΡΑΤΗΣΗ">
+                        Άλλαξε
                       </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΚΡΑΤΗΣΗ: Θαλαμοφύλακες (β΄ πίνακας)" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΚΡΑΤΗΣΗ: Μαγειρεία" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΚΡΑΤΗΣΗ: Οπλοφύλακες" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΚΡΑΤΗΣΗ: Σκοποί" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΚΡΑΤΗΣΗ: ΤΑΕ" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <input type="checkbox" class="ui-check" aria-label="ΚΡΑΤΗΣΗ: έξοδος" disabled="" data-tip="Η ποινή κόβει πάντα την έξοδο"/>
-                    </td>
-                    <td class="muted" data-tip="Οι ποινές μετρούν στη στήλη «Τιμ.» (κωλυόμενοι)">
-                      Τιμ.
-                    </td>
-                    <td style="text-align:right">
-                    </td>
-                  </tr>
-                  <tr class="is-sub">
-                    <td>
-                      <b>
+                    </div>
+                  </li>
+                  <li class="set-row">
+                    <div class="set-row__txt">
+                      <b class="set-row__title">
                         ΦΥΛΑΚΙΣΗ
                       </b>
-                    </td>
-                    <td class="num">
-                    </td>
-                    <td class="">
-                      <button aria-label="ΦΥΛΑΚΙΣΗ: Θαλαμοφύλακες (α΄ πίνακας)" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
+                      <span class="set-row__text">
+                        Μπαίνει σε όλες τις υπηρεσίες (6). Η ποινή κόβει πάντα την έξοδο.
+                      </span>
+                    </div>
+                    <div class="set-row__acts">
+                      <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-label="Άλλαξε: ΦΥΛΑΚΙΣΗ">
+                        Άλλαξε
                       </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΦΥΛΑΚΙΣΗ: Θαλαμοφύλακες (β΄ πίνακας)" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΦΥΛΑΚΙΣΗ: Μαγειρεία" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΦΥΛΑΚΙΣΗ: Οπλοφύλακες" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΦΥΛΑΚΙΣΗ: Σκοποί" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΦΥΛΑΚΙΣΗ: ΤΑΕ" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <input type="checkbox" class="ui-check" aria-label="ΦΥΛΑΚΙΣΗ: έξοδος" disabled="" data-tip="Η ποινή κόβει πάντα την έξοδο"/>
-                    </td>
-                    <td class="muted" data-tip="Οι ποινές μετρούν στη στήλη «Τιμ.» (κωλυόμενοι)">
-                      Τιμ.
-                    </td>
-                    <td style="text-align:right">
-                    </td>
-                  </tr>
-                  <tr class="is-sub">
-                    <td>
-                      <b>
+                    </div>
+                  </li>
+                  <li class="set-row">
+                    <div class="set-row__txt">
+                      <b class="set-row__title">
                         ΣΤΕΡΗΣΗ ΕΞΟΔΟΥ
                       </b>
-                    </td>
-                    <td class="num">
-                    </td>
-                    <td class="">
-                      <button aria-label="ΣΤΕΡΗΣΗ ΕΞΟΔΟΥ: Θαλαμοφύλακες (α΄ πίνακας)" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
+                      <span class="set-row__text">
+                        Μπαίνει σε όλες τις υπηρεσίες (6). Η ποινή κόβει πάντα την έξοδο.
+                      </span>
+                    </div>
+                    <div class="set-row__acts">
+                      <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-label="Άλλαξε: ΣΤΕΡΗΣΗ ΕΞΟΔΟΥ">
+                        Άλλαξε
                       </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΣΤΕΡΗΣΗ ΕΞΟΔΟΥ: Θαλαμοφύλακες (β΄ πίνακας)" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΣΤΕΡΗΣΗ ΕΞΟΔΟΥ: Μαγειρεία" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΣΤΕΡΗΣΗ ΕΞΟΔΟΥ: Οπλοφύλακες" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΣΤΕΡΗΣΗ ΕΞΟΔΟΥ: Σκοποί" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <button aria-label="ΣΤΕΡΗΣΗ ΕΞΟΔΟΥ: ΤΑΕ" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input statsel is-yes">
-                        <span class="ui-dd__v">
-                          ✓ Ναι
-                        </span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-                          <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                      </button>
-                    </td>
-                    <td class="">
-                      <input type="checkbox" class="ui-check" aria-label="ΣΤΕΡΗΣΗ ΕΞΟΔΟΥ: έξοδος" disabled="" data-tip="Η ποινή κόβει πάντα την έξοδο"/>
-                    </td>
-                    <td class="muted" data-tip="Οι ποινές μετρούν στη στήλη «Τιμ.» (κωλυόμενοι)">
-                      Τιμ.
-                    </td>
-                    <td style="text-align:right">
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+                    </div>
+                  </li>
+                </ul>
+              </section>
             </div>
             <p class="note">
               Νέα ιατρικά και είδη ποινής προσθέτεις από τις Λίστες· το όνομα, ο κωδικός στο ημερολόγιο και το «μόνο προειδοποίηση» είναι εκεί. Άδειες, έξοδοι και νοσοκομείο είναι απόντες: καμία υπηρεσία. Το ΣΤΕΠ (εισαγωγή μέσα στο στρατόπεδο) μετρά παρών, αλλά σε καμία υπηρεσία και χωρίς έξοδο.

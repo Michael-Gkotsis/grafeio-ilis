@@ -507,6 +507,11 @@ const settingsCards = {
     await settingsGo(S, 'Υπηρεσίες και αργίες');
     await S.state('duty sub-tab Σ.Ι.', async () => { await dutyOpen(S, 'Ποιος μπαίνει πού: Σ.Ι.'); if (!(await S.page.locator('.back-line').count())) await S.click(/^(Ποιος μπαίνει πού: )?Σ\.Ι\.$/, '.main .ui-seg'); }, { close: false });
     await S.state('duty sub-tab Καταστάσεις', async () => { await dutyOpen(S, 'Ποιος μπαίνει πού: ιατρικά και ποινές'); if (!(await S.page.locator('.back-line').count())) await S.click(/^(Καταστάσεις|Ποιος μπαίνει πού: ιατρικά και ποινές)$/, '.main .ui-seg'); }, { close: false });
+    // UX v2 step 4: the two cards show sentences first; the grid is behind «Πίνακας», the choices behind «Άλλαξε» (base: none)
+    await S.state('duty Σ.Ι. grid', async () => { await dutyOpen(S, 'Ποιος μπαίνει πού: Σ.Ι.'); await S.click(/^Πίνακας$/); }, { close: false });
+    await S.state('duty Σ.Ι. choices', async () => { await dutyOpen(S, 'Ποιος μπαίνει πού: Σ.Ι.'); await S.click(/^Άλλαξε$/); });
+    await S.state('duty Καταστάσεις grid', async () => { await dutyOpen(S, 'Ποιος μπαίνει πού: ιατρικά και ποινές'); await S.click(/^Πίνακας$/); }, { close: false });
+    await S.state('duty Καταστάσεις choices', async () => { await dutyOpen(S, 'Ποιος μπαίνει πού: ιατρικά και ποινές'); await S.click(/^Άλλαξε$/); });
     await S.state('duty sub-tab Αργίες', () => dutyOpen(S, 'Αργίες'), { close: false });
     await S.state('duty page Υπηρεσίες στελεχών', async () => { await dutyOpen(S, 'Υπηρεσίες στελεχών'); }, { close: false });
     // the logo choice moved from «Εμφάνιση» to its own section «Τίτλος και λογότυπο» (U11a)
