@@ -21,7 +21,7 @@ import { serial } from '../../app/serial';
 import { store } from '../../app/state';
 import { fail, runCmd } from '../commands';
 import { X, produce } from './build';
-import { formDir, formOf } from './forms';
+import { formDir, formOf, tplStopOf } from './forms';
 import { rememberOut } from './outs';
 
 /** What the print preview answers: opened, or the reason it did not. */
@@ -90,7 +90,7 @@ async function exportFile(kind: ExportKind, date: ISODate, opts: ExportOpts): Pr
       return { ok: false, error: 'Ο προέλεγχος βρήκε λάθη που πρέπει να διορθωθούν πρώτα', checks };
     if (checks.length && !opts.ack) return { ok: false, error: 'Θέλει επιβεβαίωση', checks, needAck: true };
     const { r, out } = await serial(async () => {
-      const r = await produce(kind, date, s, opts.sigs, opts.headId);
+      const r = await produce(kind, date, s, opts.sigs, opts.headId, opts.appTpl);
       const [out] = await writeAll([{ dir: formDir(formOf(kind, s), date), name: r.name, data: r.data }]);
       // the signatures of this time stay for the automatic refreshes of the same file too
       rememberOut({
@@ -104,6 +104,7 @@ async function exportFile(kind: ExportKind, date: ISODate, opts: ExportOpts): Pr
         ...(stamp(out) || {}),
         ...(opts.sigs ? { sigs: opts.sigs } : {}),
         ...(opts.headId ? { headId: opts.headId } : {}),
+        ...(opts.appTpl ? { appTpl: true } : {}),
       });
       return { r, out };
     });
@@ -134,7 +135,12 @@ async function exportFile(kind: ExportKind, date: ISODate, opts: ExportOpts): Pr
     return { ok: true, file: out, warnings };
   } catch (e) {
     if (e instanceof LockedError) return { ok: false, error: e.message, locked: true };
-    if (e instanceof TemplateError) return { ok: false, error: e.message, checks: [{ level: 'err', text: e.message }] };
+    if (e instanceof TemplateError) {
+      // with the app's own form there is no unit file to map
+      const tplStop = opts.appTpl ? undefined : tplStopOf(kind, store.state, e);
+      const checks = [{ level: 'err' as const, text: e.message }];
+      return { ok: false, error: e.message, checks, ...(tplStop ? { tplStop } : {}) };
+    }
     return fail(e);
   }
 }

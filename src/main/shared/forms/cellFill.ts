@@ -15,7 +15,7 @@ import crypto from 'crypto';
 import type { AppState } from '../../../core/model/state';
 import type { Phase } from '../../../core/model/duty';
 import type { ISODate } from '../../../core/lib/dates';
-import { phasePosts } from '../../../core/excel-in/cellMapEdit';
+import { mapCheck, mapServices, phasePosts } from '../../../core/excel-in/cellMapEdit';
 import {
   cellMapFor,
   cellMapsOf,
@@ -127,6 +127,25 @@ export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, map: Cel
 }
 
 /**
+ * Why a map is not ready, for the message of the export: the services with seats that have no cell, else the user did
+ * not press «Αποθήκευση και χρήση». An ΗΚΑΙ map has no screen yet, so it keeps the general words.
+ */
+function notDone(s: AppState, map: CellMap): string {
+  if (map.kind !== 'services') return 'μένουν κελιά χωρίς απάντηση';
+  const left = mapCheck(mapServices(s, map.phase || s.settings.phase), map.slots, map.skip || []).noCell;
+  const seats = left.reduce((sum, svc) => sum + svc.seats.length, 0);
+  if (!seats) return 'δεν έχεις πατήσει «Αποθήκευση και χρήση» στον χάρτη του';
+  const names = left.slice(0, 4).map((svc) => svc.label);
+  return (
+    (seats === 1 ? 'μένει 1 θέση χωρίς κελί' : 'μένουν ' + seats + ' θέσεις χωρίς κελί') +
+    ' (' +
+    names.join(', ') +
+    (left.length > 4 ? '…' : '') +
+    ')'
+  );
+}
+
+/**
  * Fills `tpl` for day `d` from the map saved for this file.
  * @param s the state the form shows (for services: already the state of the day, `stateOn`)
  * @param phase only for `services`: a map belongs to one phase
@@ -149,7 +168,9 @@ export async function fillByMap(
       stop:
         'Το πρότυπο «' +
         (map.name || map.sheet) +
-        '» δεν είναι έτοιμο: μένουν κελιά χωρίς απάντηση. Η εφαρμογή δεν έγραψε τίποτα. Τελείωσέ το στις Ρυθμίσεις › Αρχεία Excel.',
+        '» δεν είναι έτοιμο: ' +
+        notDone(s, map) +
+        '. Η εφαρμογή δεν έγραψε τίποτα. Τελείωσέ το στις Ρυθμίσεις › Αρχεία Excel.',
     };
   try {
     const filled = await fillWithMap(tpl, s, d, map);

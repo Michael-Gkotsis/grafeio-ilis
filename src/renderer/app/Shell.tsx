@@ -1,6 +1,6 @@
 // The layout of the app: top bar, side menu, the current screen, phone bar and the layers above them.
 // Purpose: `Shell` wires route, overlays, preferences, shortcuts and update state together and provides `PrefsCtx`,
-//   `NavCtx` and the export context to every screen.
+//   `NavCtx`, the export context and «Άνοιξε τον χάρτη…» (`MapOpenProvider`) to every screen.
 // Does NOT: own the store (Root), implement navigation (useRouter.ts), the keys (useShortcuts.ts) or any markup of the
 //   bars and menus (TopBar.tsx, SideNav.tsx, Overlays.tsx).
 // Owner layer: renderer/app. Why: it was 150 lines of hooks and markup in app.ts. Every hook is called in the same
@@ -13,6 +13,7 @@ import { ExportProvider } from '../common';
 import { PrefsCtx } from '../prefs';
 import { cx } from '../ui';
 import { useUpd, useUpdDialog } from '../update';
+import { MapOpenProvider } from './MapOpenProvider';
 import { Overlays } from './Overlays';
 import { PendingBar } from './PendingBar';
 import { BottomNav, SideNav, navItem, type NavMenu } from './SideNav';
@@ -65,42 +66,44 @@ export function Shell() {
   return (
     <PrefsCtx.Provider value={prefsV}>
       <NavCtx.Provider value={nav}>
-        <ExportProvider>
-          <div className={cx('shell', rail && 'is-rail')}>
-            <TopBar
-              backTo={back.length ? back[back.length - 1].view : undefined}
-              goBack={goBack}
-              help={help}
-              title={title}
-              essos={info.essos}
-              unitN={info.unitN}
-              hm={info.hm}
-              clockTip={info.clockTip}
-              lastUndo={info.lastUndo}
+        <MapOpenProvider>
+          <ExportProvider>
+            <div className={cx('shell', rail && 'is-rail')}>
+              <TopBar
+                backTo={back.length ? back[back.length - 1].view : undefined}
+                goBack={goBack}
+                help={help}
+                title={title}
+                essos={info.essos}
+                unitN={info.unitN}
+                hm={info.hm}
+                clockTip={info.clockTip}
+                lastUndo={info.lastUndo}
+                upd={upd}
+                onOpenUpdate={() => setUpdOpen(true)}
+                onOpenLegend={() => overlays.setOver('legend')}
+                onOpenPalette={() => overlays.setOver('palette')}
+              />
+              <SideNav menu={menu} rail={rail} toggleRail={toggleRail} />
+              <main className="main">
+                <ErrorBoundary key={route.view}>
+                  <Suspense fallback={<div className="empty">Φόρτωση…</div>}>
+                    <Screen />
+                  </Suspense>
+                </ErrorBoundary>
+                <PendingBar />
+              </main>
+            </div>
+            <BottomNav menu={menu} onMore={() => overlays.setLayer({ kind: 'more' })} />
+            <Overlays
+              overlays={overlays}
+              renderNavItem={(v) => (shown(v) ? navItem(v, false, menu) : null)}
               upd={upd}
-              onOpenUpdate={() => setUpdOpen(true)}
-              onOpenLegend={() => overlays.setOver('legend')}
-              onOpenPalette={() => overlays.setOver('palette')}
+              updOpen={updOpen}
+              setUpdOpen={setUpdOpen}
             />
-            <SideNav menu={menu} rail={rail} toggleRail={toggleRail} />
-            <main className="main">
-              <ErrorBoundary key={route.view}>
-                <Suspense fallback={<div className="empty">Φόρτωση…</div>}>
-                  <Screen />
-                </Suspense>
-              </ErrorBoundary>
-              <PendingBar />
-            </main>
-          </div>
-          <BottomNav menu={menu} onMore={() => overlays.setLayer({ kind: 'more' })} />
-          <Overlays
-            overlays={overlays}
-            renderNavItem={(v) => (shown(v) ? navItem(v, false, menu) : null)}
-            upd={upd}
-            updOpen={updOpen}
-            setUpdOpen={setUpdOpen}
-          />
-        </ExportProvider>
+          </ExportProvider>
+        </MapOpenProvider>
       </NavCtx.Provider>
     </PrefsCtx.Provider>
   );

@@ -14,6 +14,7 @@ import type { Sig } from '../../shared/sigs';
 /**
  * A form that was written to disk and is tracked so it can be refreshed after a change (forms.json record).
  * `hash`/`vhash`: what the app wrote (file hash, values hash); `mtime`/`size`: the file as the app left it.
+ * `appTpl`: it was made with the form of the app although the unit has its own file; the refresh keeps the same form.
  */
 export type OutRec = FormOut & {
   kind: ExportKind;
@@ -23,6 +24,7 @@ export type OutRec = FormOut & {
   size?: number;
   sigs?: Sig[];
   headId?: string;
+  appTpl?: boolean;
 };
 
 /** Answer of writing one list into its Excel file: the text for the user, or the error (`locked`: open in Excel). */

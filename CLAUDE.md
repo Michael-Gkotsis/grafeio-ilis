@@ -125,6 +125,13 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   rows (`shiftSlots`, `backOp`, `copiedRows` in `cellMapEdit.ts`; copied rows get no proposals); on the screen «Γραμμές του εντύπου» is
   `ui/RowsBox.tsx` with `model/rows.ts` + `model/useRows.ts`. A text cell with no text = the cell goes out empty («Άδειο κελί»); `listRank` =
   which person of a state list a cell takes (no gaps).
+  «Το πρότυπο δεν είναι έτοιμο» (step 2d, main #590): when the unit's services file does not fill (a map that is not finished, an unknown
+  form), main adds `tplStop {form, file}` to the failed result of the export and of the preview (`main/features/exports/forms.ts`
+  `tplStopOf`). The export window (`renderer/shared/model/ExportProvider.tsx`) then offers «Άνοιξε τον χάρτη…» and «Βγάλ' το με το έντυπο
+  της εφαρμογής» (`ExportOpts.appTpl`, this time only; `OutRec.appTpl` keeps the same form for the automatic refresh); the preview
+  (`widgets/real-preview`) shows the same button. `renderer/shared/model/mapOpen.ts` (`MapOpenCtx`, `useMapOpen`) lets them ask
+  `app/MapOpenProvider.tsx`, which holds the `CellMapDialog` (loaded on demand, so the first file of the app does not grow). `liveSkip`
+  (`cellMapEdit.ts`): a seat that gets a name cell leaves `CellMap.skip`.
 - Duty check of another unit («Αντιστοίχιση…» of the monthly grid): `core/excel-in/{dutyGrid,dutyUnit}.ts`, dialog
   `renderer/features/duty-map`.
 - Roster of another unit («Αντιστοίχιση…» of the Δυναμολόγιο: cadre inside the list, own ranks, ΙΛΗ, ΚΑΤΑΣΤΑΣΗ, lists of absent / present):

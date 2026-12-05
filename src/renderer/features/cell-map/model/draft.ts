@@ -18,6 +18,7 @@ import { listRank, mapText, mapValues, type MapSlot, type RowOp } from '../../..
 import {
   deadSeats,
   dropSlots,
+  liveSkip,
   mapCheck,
   putSlots,
   type MapModel,
@@ -61,16 +62,24 @@ export function draftOf(model: Pick<MapModel, 'saved' | 'sheet' | 'props' | 'ops
   };
 }
 
+/** The draft with new map cells and proposals: a seat that got a cell leaves «not on this form». */
+const withCells = (d: Draft, slots: MapSlot[], props: MapSlot[]): Draft => ({
+  ...d,
+  slots,
+  props,
+  skip: liveSkip(d.skip, slots),
+});
+
 /** Puts `add` into the map and takes the cells `drop` out; a proposal on any of these cells is answered. */
 export function applySlots(d: Draft, add: MapSlot[], drop: string[] = []): Draft {
   const refs = [...add.map((slot) => slot.ref), ...drop];
-  return { ...d, slots: putSlots(dropSlots(d.slots, drop), add), props: dropSlots(d.props, refs) };
+  return withCells(d, putSlots(dropSlots(d.slots, drop), add), dropSlots(d.props, refs));
 }
 
 /** Accepts the proposals of the cells `refs`: they enter the map. */
 export function acceptProps(d: Draft, refs: string[]): Draft {
   const accepted = d.props.filter((slot) => refs.includes(slot.ref));
-  return { ...d, slots: putSlots(d.slots, accepted), props: dropSlots(d.props, refs) };
+  return withCells(d, putSlots(d.slots, accepted), dropSlots(d.props, refs));
 }
 
 /** Rejects the proposals of the cells `refs`. */
@@ -80,7 +89,7 @@ export function rejectProps(d: Draft, refs: string[]): Draft {
 
 /** Accepts every proposal. */
 export function acceptAll(d: Draft): Draft {
-  return { ...d, slots: putSlots(d.slots, d.props), props: [] };
+  return withCells(d, putSlots(d.slots, d.props), []);
 }
 
 /** Marks the seats `keys` as «not on this form» (`on`) or takes the mark off. */

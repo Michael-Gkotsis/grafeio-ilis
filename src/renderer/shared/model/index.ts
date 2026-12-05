@@ -5,5 +5,6 @@ export { NavCtx, useNav, useOpenFrom, type Nav } from './nav';
 export type { RouteParams } from './route';
 export { ExportBusyCtx, ExportCtx, useExport, useExportBusy, type ExportFn } from './export';
 export { ExportProvider } from './ExportProvider';
+export { MapOpenCtx, useMapOpen } from './mapOpen';
 export { usePrintFile } from './usePrintFile';
 export { useUsbCopy } from './useUsbCopy';

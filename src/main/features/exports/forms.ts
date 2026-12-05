@@ -1,6 +1,7 @@
 // Which template and which folder each form (ΦΡΟΥΡΑ, ΗΚΑΙ, Εξοδούχοι, check grid) is filled from and written to.
 //
-// Purpose: `formBinding`, `formOf`, `formTpl`, `formDir` and `templates`, the lookups of the forms export.
+// Purpose: `formBinding`, `formOf`, `formTpl`, `appFormTpl`, `formDir`, `tplStopOf` and `templates`, the lookups of
+//   the forms export.
 // Does NOT: fill a template, write a file or know the export queue (build.ts / service.ts); store any binding (the
 //   Settings command does).
 // Owner layer: main (architecture), `features/exports`. Imports app/*, shared/* and core files, never main.ts.
@@ -13,7 +14,8 @@ import { ownBinding } from '../../files';
 import type { ISODate } from '../../../shared/dates';
 import type { AppState } from '../../../shared/domain';
 import { phaseBase } from '../../../shared/domain';
-import type { ExportKind, TemplateInfo } from '../../../shared/api';
+import type { ExportKind, TemplateInfo, TplStop } from '../../../shared/api';
+import { TemplateError } from '../../exports';
 import type { FormBinding, FormKind } from '../../../shared/sources';
 import { unitKindOf, unitText } from '../../../shared/unit';
 import { outputDir } from '../../app/dirs';
@@ -38,6 +40,15 @@ export const formOf = (kind: ExportKind, s: AppState): FormKind =>
         ? 'check'
         : 'outs';
 /**
+ * Path of the app's own template of form `f` in `templates/`, whatever file the unit chose.
+ * @throws Error with a Greek message when the file is missing.
+ */
+export function appFormTpl(f: Exclude<FormKind, 'check'>): string {
+  const file = tplPath(FORM_FILE[f]);
+  if (!fs.existsSync(file)) throw new Error('Λείπει το έντυπο ' + FORM_FILE[f] + ' από τον φάκελο templates');
+  return file;
+}
+/**
  * Path of the template file of form `f`: the chosen one, else the app's own in `templates/`.
  * @throws Error with a Greek message when the chosen or bundled file is missing.
  */
@@ -50,9 +61,22 @@ export function formTpl(f: Exclude<FormKind, 'check'>): string {
       );
     return b.file;
   }
-  const file = tplPath(FORM_FILE[f]);
-  if (!fs.existsSync(file)) throw new Error('Λείπει το έντυπο ' + FORM_FILE[f] + ' από τον φάκελο templates');
-  return file;
+  return appFormTpl(f);
+}
+/**
+ * The unit's services file was not filled (map not finished, a row change that cannot be done, unknown form): what the
+ * screen needs to show the button to its «Χάρτης…».
+ * @param e the error of the export or of the preview
+ * @returns undefined when `e` is not a template error, the form is not Υπηρεσίες, the unit has no own file, or the file
+ *   is an old .xls (the map screen does not read it)
+ * @decision Michael 4/12 (template map, step 2d): the stop gives the way to the map screen.
+ * @see test/cell-map-stop.test.ts
+ */
+export function tplStopOf(kind: ExportKind, s: AppState, e: unknown): TplStop | undefined {
+  if (!(e instanceof TemplateError) || (kind !== 'froura' && kind !== 'frouraPsk')) return undefined;
+  const form = formOf(kind, s);
+  const file = formBinding(form).file;
+  return file && !/\.xls$/i.test(file) ? { form, file: path.basename(file) } : undefined;
 }
 /**
  * Folder a form of `date` is written to: the form's folder (else the general output folder), plus a `YYYY-MM` subfolder

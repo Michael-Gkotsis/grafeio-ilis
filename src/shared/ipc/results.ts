@@ -1,16 +1,25 @@
-// The two result shapes of the IPC contract that other contract files share: `CmdResult` and `Fail`.
+// The result shapes of the IPC contract that other contract files share: `CmdResult`, `Fail` and `TplStop`.
 //
 // Purpose: a low module that `types.ts` and `tpl.ts` both import, so the contract files form no import cycle.
-// Does NOT: define any channel or any other type (types.ts re-exports these two).
+// Does NOT: define any channel or any other type (types.ts re-exports these).
 // Owner layer: shared/ipc (architecture).
 // Why: `tpl.ts` needs `CmdResult` and `Fail`, and `types.ts` needs `tpl.ts` (Api extends TplApi).
 // Covering test: test/ipc-contract.test.ts, test/architecture.test.ts.
 import type { AppState, AuditEntry } from '../../core/model/state';
+import type { FormKind } from '../../core/model/bindings';
 
 // After every action main sends only the changed parts of the state (changes) and the new audit rows (newAudit); the
 // whole audit only when an old row changed (undo). A year of state is over 400 KB: it must not travel on every click.
 export type CmdResult =
   | { ok: true; changes: Partial<AppState>; newAudit: AuditEntry[]; audit?: AuditEntry[]; text: string }
   | { ok: false; error: string };
-/** A failed call: the Greek text to show, and `locked` when the file is open elsewhere. */
-export type Fail = { ok: false; error: string; locked?: boolean };
+/**
+ * The services file of the unit was not filled (its map is not finished, a row change cannot be done, or the app does
+ * not know the form): the screen shows a button that opens «Χάρτης…» of `form`. `file` is the name of the unit's file.
+ */
+export interface TplStop {
+  form: FormKind;
+  file: string;
+}
+/** A failed call: the Greek text to show, `locked` when the file is open elsewhere, `tplStop` as above. */
+export type Fail = { ok: false; error: string; locked?: boolean; tplStop?: TplStop };

@@ -16,14 +16,14 @@ import type { ImerReq } from '../../../shared/imer';
 import type { LayoutSheet } from '../../../shared/layout';
 import type { Sig } from '../../../shared/sigs';
 import type { ExportKind } from '../../../shared/api';
-import type { FormKind } from '../../../shared/sources';
+import type { FormBinding, FormKind } from '../../../shared/sources';
 import { fillFroura, fillHkai, fillOuts, signMade } from '../../exports';
 import { off } from '../../offload';
 import { valuesHash } from '../../sources';
 import { mergeFirstSheets, mergeSheets } from '../../xlsx';
 import { zipHash } from '../../ziphash';
 import { MADE_FORM, type MadeKind } from '../../app/tables';
-import { formBinding, formOf, formTpl } from './forms';
+import { appFormTpl, formBinding, formOf, formTpl } from './forms';
 import { xlsxBuffer } from '../../tplAdapt';
 
 // the heavy ExcelJS is loaded only when it is needed
@@ -117,19 +117,25 @@ async function makeBook(what: MadeKind, date: ISODate, s: AppState, arg?: MadeAr
 }
 // The filled form (without writing it): the same for the button and for the automatic refresh of those already made
 // sigs: signatures for this time only (else Settings' or the form's)
-/** Fills the form of `kind` for `date` from `s` and answers the file name and bytes; writes nothing. */
+/**
+ * Fills the form of `kind` for `date` from `s` and answers the file name and bytes; writes nothing.
+ * @param appTpl this time the form of the app and no binding, although the unit chose its own file («Βγάλ' το με το
+ *   έντυπο της εφαρμογής», when its template is not ready)
+ */
 export async function produce(
   kind: ExportKind,
   date: ISODate,
   s: AppState,
   sigs?: Sig[] | null,
   headId?: string,
+  appTpl?: boolean,
 ): Promise<{ name: string; data: Buffer; warnings?: string[]; layout?: LayoutSheet[]; empty?: string[]; sheet?: string }> {
   const form = formOf(kind, s);
   if (kind === 'check') return made('check', date, s, sigs, undefined, headId);
-  const b = formBinding(form);
+  const b: FormBinding = appTpl ? {} : formBinding(form);
+  const tplForm = form as Exclude<FormKind, 'check'>;
   // .xls (the unit's ΗΚΑΙ/ΗΚΑΛ): through the converter; the original never changes
-  const buf = await xlsxBuffer(formTpl(form as Exclude<FormKind, 'check'>));
+  const buf = await xlsxBuffer(appTpl ? appFormTpl(tplForm) : formTpl(tplForm));
   if (kind === 'frouraPsk' || kind === 'outsPsk') {
     // ΠΣΚ: one file, one sheet per day (Fri, Sat, Sun)
     const fr = kind === 'frouraPsk';

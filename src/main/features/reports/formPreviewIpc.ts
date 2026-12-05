@@ -15,7 +15,7 @@ import { store } from '../../app/state';
 import type { FormKind } from '../../../shared/sources';
 import { handle } from '../../ipc/handle';
 import { printKey } from '../../print';
-import { formOf, formTpl, produce } from '../exports';
+import { formOf, formTpl, produce, tplStopOf } from '../exports';
 import { previewOf } from '../print/formPreview';
 
 const CACHE_MAX = 8;
@@ -52,7 +52,8 @@ export function registerFormPreviewIpc() {
         throw e;
       }
     } catch (e) {
-      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+      const tplStop = tplStopOf(q.kind, store.state, e);
+      return { ok: false, error: e instanceof Error ? e.message : String(e), ...(tplStop ? { tplStop } : {}) };
     }
   });
 }

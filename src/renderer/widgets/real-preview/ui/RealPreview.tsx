@@ -3,15 +3,17 @@
 // Purpose: `RealPreview` shows the pages main made from the real form (the template, the active blocks, the header and the
 //   signatures that apply). Pink cells mark the empty seats of the ΦΡΟΥΡΑ (screen only). It makes the file again after
 //   every change of the data (`watch`), the old pages stay until then.
+//   When the unit's services file does not fill, «Άνοιξε τον χάρτη…» stands next to the reason (main #590).
 // Does NOT: fill a form (main does: `formPreview`) or draw its own picture of the Excel.
 // Owner layer: renderer/widgets/real-preview. Imports shared/ui, shared/lib and its own model.
 // Why: ported from main (#377, src/renderer/realPreview.ts), @decision Michael 24/11: «πάντα να αντικατοπτρίζεται το σωστό
 //   έντυπο». The pages live in a shadow root so the CSS of the print engine does not touch the app.
-// Covering test: test/real-preview.test.ts.
+// Covering test: test/real-preview.test.ts, test/cell-map-stop.test.ts.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormPv, FormPvReq } from '../../../../shared/api';
 import { PAGE_CSS } from '../../../shared/lib/pageCss';
 import { cx } from '../../../shared/lib/cx';
+import { useMapOpen } from '../../../shared/model';
 import { Alert, Button, Segmented } from '../../../shared/ui';
 import { useRealPreview } from '../model/useRealPreview';
 import { markCss, pagesIn } from '../model/view';
@@ -106,7 +108,8 @@ function Pager({ pg, pages, set }: { pg: number; pages: number; set(n: number): 
 
 /** The preview. */
 export function RealPreview({ req, watch, sheet, initial, onLoad, className }: RealPreviewProps) {
-  const { pv, busy, err, again, key } = useRealPreview(req, watch, initial, onLoad);
+  const { pv, busy, err, stop, again, key } = useRealPreview(req, watch, initial, onLoad);
+  const openMap = useMapOpen();
   const [tab, setTab] = useState(0);
   const [page, setPage] = useState(1);
   const i = Math.min(sheet ?? tab, Math.max(0, (pv?.sheets.length || 1) - 1));
@@ -139,6 +142,11 @@ export function RealPreview({ req, watch, sheet, initial, onLoad, className }: R
       {err && (
         <Alert tone="bad">
           <span>{err}</span>
+          {stop && (
+            <Button size="sm" onClick={() => openMap(stop.form)}>
+              Άνοιξε τον χάρτη…
+            </Button>
+          )}
           <Button size="sm" variant="outline" onClick={again}>
             Ξαναδοκίμασε
           </Button>
