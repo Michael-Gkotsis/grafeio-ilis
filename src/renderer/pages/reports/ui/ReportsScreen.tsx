@@ -12,12 +12,12 @@ import type { Layout } from '../../../../shared/layout';
 import { newForm, noForm } from '../../../../shared/repPage';
 import { repDate, rowsOf, sigsNone, type Report } from '../../../../shared/reports';
 import { sigsSaved, type Sig } from '../../../../shared/sigs';
-import { UNIT } from '../../../../shared/unit';
 import { DayFormsDialog } from '../../../features/day-forms';
 import { LayoutDialog, type LayExtra } from '../../../features/layout-edit';
 import { SigsDialog } from '../../../features/sigs-edit';
 import { Button, PageHeader, Tabs } from '../../../shared/ui';
 import type { ListTab } from '../model/listView';
+import { ofUnit } from '../model/text';
 import { useReportsList, type ReportsList } from '../model/useReportsList';
 import { HistDialog } from './HistDialog';
 import { DayTab } from './ListDay';
@@ -33,7 +33,7 @@ function header({ openForm, tab }: ReportsList) {
   return (
     <PageHeader
       title="Έντυπα"
-      sub={'Τα χαρτιά της ' + UNIT().gen + '. Τα στήνεις μία φορά και μετά βγαίνουν με ένα πάτημα.'}
+      sub={'Τα χαρτιά ' + ofUnit() + '. Τα στήνεις μία φορά και μετά βγαίνουν με ένα πάτημα.'}
     >
       <div className="page-head__acts">
         {tab === 'tpls' ? (
