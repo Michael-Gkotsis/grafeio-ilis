@@ -1,15 +1,17 @@
 // The «Νέα υπηρεσία» dialog.
-// Purpose: `AddBlockDialog` adds a service block to a ΦΡΟΥΡΑ form with the shared `BlockForm`.
+// Purpose: `AddBlockDialog` adds a service block to a ΦΡΟΥΡΑ form in 4 steps with a review (`BlockSteps`, UX v2 step 4).
 // Does NOT: edit an existing block (`EditBlockDialog` does) or pick the form (the caller passes `phase`).
 // Owner layer: renderer/features/duty-blocks. Why: moved verbatim from screens/guard.ts (Phase 6, Ρυθμίσεις S3);
 //   the «Υπηρεσίες» screen and Ρυθμίσεις › Υπηρεσίες both open it.
 // Covering test: test/status-fix.test.ts, test/ux-names.test.ts, test/screens-dialogs-forms.test.ts.
-import { phaseName, type Phase } from '../../../../shared/domain';
+import { useState } from 'react';
+import { blocksOf, phaseName, type Phase } from '../../../../shared/domain';
 import { useNav, useStore } from '../../../shared/model';
 import { Button, Dialog, Why, useDirty, useToast } from '../../../shared/ui';
+import { NEW_STEPS, stepWhy, type StepKey } from '../model/steps';
 import { useBlockForm } from '../model/useBlockForm';
 import { addedToastText } from '../model/view';
-import { BlockForm } from './BlockForm';
+import { BlockSteps } from './BlockSteps';
 
 /** Props of `AddBlockDialog`. */
 export interface AddBlockDialogProps {
@@ -27,6 +29,9 @@ export function AddBlockDialog({ onClose, phase: ph }: AddBlockDialogProps) {
   const now = phase === (state.settings.phase || 'sven');
   const form = useBlockForm(undefined, phase);
   const { f } = form;
+  const [step, setStep] = useState<StepKey>('name');
+  const at = NEW_STEPS.findIndex(([k]) => k === step);
+  const nextWhy = stepWhy(step, f);
   const dirty = useDirty([f]);
   const save = async () => {
     if (await run(form.cmd(), false)) {
@@ -51,22 +56,35 @@ export function AddBlockDialog({ onClose, phase: ph }: AddBlockDialogProps) {
       dirty={dirty && 'Η υπηρεσία δεν προστέθηκε. Αν κλείσεις, χάνεται.'}
       footer={
         <>
-          <Why text={form.why} />
+          <Why text={step === 'review' ? form.why : nextWhy} />
           <Button variant="outline" onClick={onClose}>
             Άκυρο
           </Button>
-          <Button disabled={!!form.why} why={form.why} onClick={save}>
-            Προσθήκη
-          </Button>
+          {at > 0 && (
+            <Button variant="outline" onClick={() => setStep(NEW_STEPS[at - 1][0])}>
+              ‹ Πίσω
+            </Button>
+          )}
+          {step === 'review' ? (
+            <Button disabled={!!form.why} why={form.why} onClick={save}>
+              Προσθήκη
+            </Button>
+          ) : (
+            <Button disabled={!!nextWhy} why={nextWhy} onClick={() => setStep(NEW_STEPS[at + 1][0])}>
+              Επόμενο ›
+            </Button>
+          )}
         </>
       }
     >
-      <p className="field__help" style={{ marginTop: 0 }}>
-        {f.name.trim() ? <>Η «{f.name.trim()}»</> : 'Η νέα υπηρεσία'} μετρά ως δική της: δική της στήλη στον Έλεγχο
-        υπηρεσιών, στη σειρά δικαιοσύνης, στο «Ποιος κάνει τι» και στο Excel δυνατοτήτων, όπου την ενεργοποιείς ή
-        απενεργοποιείς για τον καθένα χωριστά.
-      </p>
-      <BlockForm form={form} id="nb" />
+      <BlockSteps
+        form={form}
+        id="nb"
+        step={step}
+        onStep={setStep}
+        others={blocksOf(state.settings, phase).filter((x) => x.kind !== 'ly' && x.who !== 'cadre')}
+        phaseLabel={phaseName(state.settings, phase)}
+      />
     </Dialog>
   );
 }

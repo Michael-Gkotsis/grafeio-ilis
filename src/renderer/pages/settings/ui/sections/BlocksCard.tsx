@@ -182,7 +182,7 @@ function formTabs(m: BlocksModel) {
 /** «Υπηρεσίες». */
 export function BlocksCard() {
   const m = useBlocks();
-  const { cur, phase, list, bad, setPick, add, setAdd, ed, setEd, ren, setRen, ver, setVer, newPh, setNewPh } = m;
+  const { cur, phase, list, bad, setPick, add, setAdd, ed, setEd, ren, setRen, ver, setVer, newPh, setNewPh, setDl } = m;
   return (
     <Card title="Υπηρεσίες">
       {formTabs(m)}
@@ -219,7 +219,22 @@ export function BlocksCard() {
       {add && <AddBlockDialog phase={phase} onClose={() => setAdd(false)} />}
       <DelBlockDialog m={m} />
       {ren && <PhaseDialog edit={phase} onClose={() => setRen(false)} />}
-      {ed && <EditBlockDialog phase={phase} b={list.find((x) => x.id === ed)!} onClose={() => setEd(null)} />}
+      {ed && (
+        <EditBlockDialog
+          phase={phase}
+          b={list.find((x) => x.id === ed)!}
+          onClose={() => setEd(null)}
+          onDelete={() => {
+            const x = list.find((y) => y.id === ed)!;
+            setEd(null);
+            setDl({ id: x.id, name: x.name });
+          }}
+          onCopy={() => {
+            setVer(ed);
+            setEd(null);
+          }}
+        />
+      )}
       {ver && <VersionDialog phase={phase} b={list.find((x) => x.id === ver)!} onClose={() => setVer(null)} />}
     </Card>
   );

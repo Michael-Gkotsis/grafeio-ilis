@@ -422,7 +422,10 @@ const fillIn = async (S, selector, value) => { await S.page.locator(selector).fi
 const openSec = async (S, title) => { await S.page.locator('.ui-dialog .form-sec__btn').filter({ hasText: title }).first().click(); await S.quiet(); };
 const newBlockFilled = async S => {
   await fillIn(S, '#nb-n', 'Πύλη'); await fillIn(S, '#nb-c', '3'); await fillIn(S, '#nb-p', '2');
-  await openSec(S, 'Όπλο'); await S.clickOn('.ui-dialog .weapon-field__opt', 0);
+  // UX v2 step 4: «Νέα υπηρεσία» has 4 steps in view; the base has 5 sections
+  const step = S.page.locator('.ui-dialog .new-steps__btn').filter({ hasText: 'Όπλο' });
+  if (await step.count()) { await step.click(); await S.quiet(); } else await openSec(S, 'Όπλο');
+  await S.clickOn('.ui-dialog .weapon-field__opt', 0);
 };
 // the button of the bar before UX v2 step 2, the row of «Περισσότερα ▾» after it
 const NEW_BLOCK = /^(\+ )?Νέα υπηρεσία(…)?$/;

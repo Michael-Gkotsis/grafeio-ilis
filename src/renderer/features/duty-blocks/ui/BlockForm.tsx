@@ -74,7 +74,7 @@ function codesField({ shown, f, set, errs, others }: BlockFormState) {
 }
 
 /** Name, «Νούμερα» and «Άτομα σε κάθε νούμερο». */
-function nameRow({ f, set }: BlockFormState, id: string) {
+export function nameRow({ f, set }: BlockFormState, id: string) {
   return (
     <div className="field-row" style={{ alignItems: 'flex-end' }}>
       <div className="field" style={{ flex: '2 1 180px', minWidth: 0 }}>
@@ -123,7 +123,7 @@ function nameRow({ f, set }: BlockFormState, id: string) {
 }
 
 /** «Θέσεις: 3 νούμερα × 2 άτομα = 6» with one chip per number. */
-function shapePreview({ f, nums }: BlockFormState, info: ReturnType<typeof shapeInfo>) {
+export function shapePreview({ f, nums }: BlockFormState, info: ReturnType<typeof shapeInfo>) {
   return (
     <div className="bfshape" aria-live="polite">
       <b>
@@ -153,7 +153,7 @@ function shapePreview({ f, nums }: BlockFormState, info: ReturnType<typeof shape
 }
 
 /** The hint about the template boxes of the ΦΡΟΥΡΑ (more numbers than boxes, or fewer). */
-function boxHints({ f }: BlockFormState, info: ReturnType<typeof shapeInfo>) {
+export function boxHints({ f }: BlockFormState, info: ReturnType<typeof shapeInfo>) {
   const { boxes } = info;
   return (
     <>
@@ -177,7 +177,7 @@ function boxHints({ f }: BlockFormState, info: ReturnType<typeof shapeInfo>) {
 }
 
 /** The hours of an existing block, one range per number (a new block has one range for all). */
-function fixedHours({ b, f, set, nums, labels }: BlockFormState, id: string) {
+export function fixedHours({ b, f, set, nums, labels }: BlockFormState, id: string) {
   if (!b) {
     return (
       <RangeField
@@ -226,7 +226,7 @@ const ownOptions = (own: HkColDef[], grp: 'kol' | 'abs') =>
     ));
 
 /** «Στήλη ΗΚΑΙ»: where the people of this duty count; an absent column makes the duty outside the camp. */
-function hkColRow({ b, f, set, own }: BlockFormState, id: string) {
+export function hkColRow({ b, f, set, own }: BlockFormState, id: string) {
   return (
     <div className="field" style={{ maxWidth: '360px' }}>
       <label className="field__label" htmlFor={id + '-k'}>

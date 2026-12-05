@@ -15,10 +15,14 @@ export interface EditBlockDialogProps {
   /** The block to edit. */
   b: BlockDef;
   onClose: () => void;
+  /** «Διαγραφή της υπηρεσίας…»: the caller closes this dialog and asks its own question (no dialog over a dialog). */
+  onDelete?: () => void;
+  /** «Φτιάξε άλλη μία σαν αυτή…»: the caller closes this dialog and opens «Νέα έκδοση από…». */
+  onCopy?: () => void;
 }
 
 /** «Επεξεργασία: …» with the same fields as «Νέα υπηρεσία». */
-export function EditBlockDialog({ phase, b, onClose }: EditBlockDialogProps) {
+export function EditBlockDialog({ phase, b, onClose, onDelete, onCopy }: EditBlockDialogProps) {
   const { run } = useStore();
   const toast = useToast();
   const form = useBlockForm(b, phase);
@@ -42,6 +46,16 @@ export function EditBlockDialog({ phase, b, onClose }: EditBlockDialogProps) {
       dirty={dirty && 'Οι αλλαγές δεν αποθηκεύτηκαν. Αν κλείσεις, χάνονται.'}
       footer={
         <>
+          {onDelete && (
+            <Button variant="destructive" className="dlg-danger" onClick={onDelete}>
+              Διαγραφή της υπηρεσίας…
+            </Button>
+          )}
+          {onCopy && !b.hidden && b.kind !== 'ly' && (
+            <Button variant="ghost" onClick={onCopy}>
+              Φτιάξε άλλη μία σαν αυτή…
+            </Button>
+          )}
           <Why text={form.why} />
           <Button variant="outline" onClick={onClose}>
             Άκυρο

@@ -28,5 +28,6 @@
 @import url("./settings/ui/heads/heads.css");
 @import url("./settings/ui/screens/screens.css");
 @import url("./settings/ui/sections/blocks.css");
+@import url("./settings/ui/sections/holidays.css");
 @import url("./statuses/ui/statuses.css");
 @import url("./strength/ui/strength.css");
