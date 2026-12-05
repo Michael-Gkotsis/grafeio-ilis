@@ -56,6 +56,8 @@ const PAIRS: [string, string, number][] = [
   ['hand-dot', 'card', 3], ['hand-dot', 'muted', 3],
   // UX v2 step 1: the words under a day of the day strip on the hover fill, and the text of the next-step banner on its block
   ...['ok', 'warn', 'bad'].map(t => [t, 'hover', 4.5] as [string, string, number]),
+  // UX v2 step 2, the «Περισσότερα ▾» menu: the grey row on the hover fill, the red row on the menu, the switch on the menu (a 3:1 mark)
+  ['muted-fg', 'hover', 4.5], ['bad', 'card', 4.5], ['input', 'card', 3], ['primary', 'card', 3],
   ...['ok-bg', 'warn-bg', 'bad-bg', 'info-bg'].flatMap(b => [['foreground', b, 7], ['muted-fg', b, 4.5]] as [string, string, number][]),
 ];
 

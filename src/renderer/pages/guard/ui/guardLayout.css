@@ -1,0 +1,37 @@
+/*
+ * The top of the «Υπηρεσίες» screen: the row of tabs with «Περισσότερα ▾», and the note row above the seats.
+ *
+ * Purpose: `.guard__tabs` (tabs left, the menu right) and `.guard__note` (the hours of the duty, «Συμπλήρωσε τον μήνα…»).
+ * Does NOT: style the menu (shared/ui/MoreMenu.css) or the banner (shared/ui/NextStep.css).
+ * Owner layer: renderer/pages/guard. Imported by pages.css into layer(pages).
+ * Why: UX v2 step 2 (plan section 10, mockup 02): the rare controls leave the header and the bar.
+ * Covering test: bench:styles, bench:screens.
+ */
+
+.guard__tabs {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--gap-4);
+  margin-bottom: var(--gap-3);
+}
+.guard__tabs > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.guard__note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-2) var(--gap-4);
+  margin-bottom: var(--gap-3);
+}
+.guard__note-text {
+  margin: 0;
+  color: var(--muted-fg);
+  font-size: var(--t-md);
+}
+.guard__note-text b {
+  color: var(--foreground);
+}

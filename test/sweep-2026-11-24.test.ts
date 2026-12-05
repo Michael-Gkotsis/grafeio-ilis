@@ -441,7 +441,7 @@ describe('7. κενές θέσεις: ό,τι λέει η οθόνη είναι 
     expect(out.empty!.length).toBeGreaterThan(0);
     const msg = frouraChecks(s, d).map(c => c.text).find(x => /κενές θέσεις/.test(x))!;
     expect(msg).toBeDefined(); expect(msg).toMatch(/^2 κενές θέσεις/); expect(msg).not.toContain('ΚΕΝΗ'); expect(msg).toContain('θα μείνουν κενές');
-    const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'pages', 'guard', 'ui', 'GuardSide.tsx'), 'utf8');
+    const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'pages', 'guard', 'ui', 'GuardScreen.tsx'), 'utf8');   // the Excel card became the dock (UX v2 step 2)
     expect(src).not.toMatch(/γράφεται\s*«ΚΕΝΗ»/); expect(src).toContain('κενό στο Excel');
   });
 });

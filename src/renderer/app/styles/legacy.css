@@ -27,7 +27,6 @@ input::placeholder,textarea::placeholder{color:var(--muted-fg);opacity:.8}
 /* the label «check» of the ports from main had no rule: the same look as .ui-checkrow (text 13 px, box next to it) */
 .check{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
 .rooms-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px 12px}
-.page-head__acts .rooms-btn{color:var(--muted-fg)}
 .strict-sw{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer;padding:0 4px}
 .ui-chip{height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--input);background:var(--card);cursor:pointer;font-size:12.5px;font-weight:500;white-space:nowrap}
 .ui-chip:hover{border-color:var(--muted-fg)}
@@ -379,9 +378,10 @@ span.post__name{display:flex;align-items:baseline;gap:4px}span.post__name > .lin
 .typegrid__row{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px;align-items:center}
 .typegrid__lbl{font-size:12px;font-weight:600;color:var(--muted-fg)}
 .guard__bar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;position:sticky;top:var(--top-h);z-index:20;background:var(--background);padding:6px 0;margin:-6px 0}
-.gb-clear{display:flex;justify-content:flex-end;margin-top:6px}
 /* όταν κολλά πάνω: μέρα, κενές, «Επόμενη κενή», αυτόματη συμπλήρωση, Excel */
 .guard__bar .gb-stuck{display:none}
+/* the banner above says the same while the bar is in its place */
+.guard__bar:not(.is-stuck) > .gb-keep,.guard__bar:not(.is-stuck) > .ui-badge{display:none}
 .gb-mon{display:inline-flex;gap:6px;align-items:center}.gb-mon__lbl{font-size:13px;color:var(--muted-fg);white-space:nowrap}
 .guard__bar.is-stuck{box-shadow:0 8px 12px -10px var(--shade-strong)}
 .guard__bar.is-stuck > :not(.gb-stuck):not(.gb-keep):not(.ui-badge){display:none}

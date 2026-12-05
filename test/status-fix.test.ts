@@ -278,11 +278,13 @@ describe('οθόνες: τίποτα δεν χάνεται σιωπηλά', () =
     const world = withState(bw.world, { ...bw.world.state, guards: { ...bw.world.state.guards, [day]: everySeat } }, { run });
     const s = start('guard', { guardDate: day }, screen(GuardScreen), {}, world);
     expect(buttonsOf(s.render()).map(b => b.label)).not.toContain('Καθάρισε');
+    s.press(/^Περισσότερα/); s.render();   // UX v2 step 2: the row is in the «Περισσότερα ▾» menu
     s.press(/^Άδειασε τη μέρα/);
     expect(run).not.toHaveBeenCalled();   // a click only asks
     expect(h2(s.render()).some(t => t.startsWith('Να αδειάσει η '))).toBe(true);
     s.press('Όχι');
     expect(h2(s.render()).some(t => t.startsWith('Να αδειάσει η '))).toBe(false);
+    s.press(/^Περισσότερα/); s.render();
     s.press(/^Άδειασε τη μέρα/); s.render();
     s.press('Ναι, άδειασέ τη');
     await settle();

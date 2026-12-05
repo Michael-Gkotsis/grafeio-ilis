@@ -7,11 +7,11 @@
 //   text nodes, keys and hook order. Frozen: key Ν = next empty seat, the seat codes, every `run({ t: … })` command.
 // Covering test: test/screens-main.test.ts, test/status-fix.test.ts, test/ux-names.test.ts,
 //   test/guard-page-view.test.ts.
-import { addDays } from '../../../../shared/dates';
+import { addDays, dm, dow } from '../../../../shared/dates';
 import { AddBlockDialog } from '../../../features/duty-blocks';
 import { Button, DateBar, Tabs } from '../../../shared/ui';
 import { pickTab, shownTabs } from '../../../shared/lib/shown';
-import { PrintButton, SigsButton, TemplateNote } from '../../../widgets/export';
+import { ExportDock, PrintButton, SigsButton, TemplateNote } from '../../../widgets/export';
 import { emptyOn, guardTabs } from '../model/guardView';
 import type { Guard } from '../model/useGuard';
 import { useGuard } from '../model/useGuard';
@@ -20,6 +20,7 @@ import { DutyHandDialog } from './DutyHandDialog';
 import { FixedDialog } from './FixedDialog';
 import { forceDialog, previewDialog, sheet } from './GuardDialogs';
 import { guardHeader } from './GuardHeader';
+import { guardMore } from './GuardMore';
 import { guardLeft } from './GuardLeft';
 import { guardSide } from './GuardSide';
 import { MonthFillDialog } from './MonthFillDialog';
@@ -64,6 +65,31 @@ function content(G: Guard, cur: string) {
   );
 }
 
+// The dock «Το χαρτί»: the ΦΡΟΥΡΑ of the day, with the preview, print, Excel and signatures (the old Excel card).
+function paperDock(G: Guard) {
+  const { date, empty, setPreview, hpF } = G;
+  return (
+    <ExportDock
+      kind="froura"
+      date={date}
+      label="η κατάσταση υπηρεσιών"
+      title={
+        <>
+          ΦΡΟΥΡΑ {dow(date)} {dm(date)}
+        </>
+      }
+      status={
+        empty.length
+          ? 'Με ' + empty.length + (empty.length === 1 ? ' κενή μένει' : ' κενές μένουν') + ' κενό στο Excel'
+          : 'Πλήρης'
+      }
+      tone={empty.length ? 'bad' : 'ok'}
+      onView={() => setPreview(true)}
+      pick={hpF}
+    />
+  );
+}
+
 /** The «Υπηρεσίες» page. */
 export function GuardScreen() {
   const G = useGuard();
@@ -75,6 +101,10 @@ export function GuardScreen() {
   return (
     <div>
       {guardHeader(G)}
+      <div className="guard__tabs">
+        <Tabs value={cur} onChange={setTab} items={tabs} />
+        {guardMore(G)}
+      </div>
       <div className="guard__days">
         <DateBar
           value={date}
@@ -83,10 +113,8 @@ export function GuardScreen() {
           count={(d: string) => emptyOn(state, G.posts, d)}
         />
       </div>
-      <div style={{ marginBottom: '14px' }}>
-        <Tabs value={cur} onChange={setTab} items={tabs} />
-      </div>
       {content(G, cur)}
+      {!mobile && cur === 'posts' && paperDock(G)}
       {previewDialog(G)}
       {G.once.dialog}
       {G.sw.node}

@@ -16,9 +16,9 @@ import type { Guard } from '../model/useGuard';
 import { fillWeekend } from '../model/guardTexts';
 import { MonthSelect } from './MonthSelect';
 
-// Autofill, «Συμπλήρωσε τον μήνα…», the header picker and Excel: the part of the bar that stays when it sticks.
+// Autofill and «Συμπλήρωσε τον μήνα…»: the part of the bar that stays when it sticks (the banner and the note row scroll away).
 function fillButtons(G: Guard) {
-  const { afWhy, autofill, fr, hpF, xb, exportX, people, setMonthOpen } = G;
+  const { afWhy, autofill, fr, people, setMonthOpen } = G;
   return (
     <span className="gb-stuck">
       <Button size="sm" disabled={!!afWhy} why={afWhy} onClick={autofill}>
@@ -34,17 +34,13 @@ function fillButtons(G: Guard) {
       >
         Συμπλήρωσε τον μήνα…
       </Button>
-      {hpF.nodeAt('bar')}
-      <Button size="sm" variant="outline" disabled={!!xb} onClick={exportX}>
-        {xb === 'froura' ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
-      </Button>
     </span>
   );
 }
 
-/** The bar: day, form, empty count, next empty, autofill, «Συμπλήρωσε τον μήνα…», Excel, holiday, month and «+ Νέα υπηρεσία». */
+/** The bar: form, holiday and month; when it sticks also day, empty count, next empty, autofill and «Συμπλήρωσε τον μήνα…». */
 export function guardBar(G: Guard) {
-  const { state, run, date, phase, empty, posts, locked, stuck, nextEmpty, mon, setAddOpen } = G;
+  const { state, run, date, phase, empty, posts, locked, stuck, nextEmpty, mon } = G;
   return (
     <div className={cx('guard__bar', stuck && 'is-stuck')}>
       <span className="gb-stuck">
@@ -85,14 +81,6 @@ export function guardBar(G: Guard) {
         </span>
         <MonthSelect m={mon} width="150px" small={true} />
       </span>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => setAddOpen(true)}
-        data-tip="Π.χ. σκοπιά, πύλη, ΤΑΕ. Μπαίνει στο έντυπο σε δική της γραμμή."
-      >
-        + Νέα υπηρεσία
-      </Button>
     </div>
   );
 }

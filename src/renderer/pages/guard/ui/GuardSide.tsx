@@ -9,7 +9,7 @@ import { KIND_LBL, TYPES, type DutyKind, type Person, type TypeKey } from '../..
 import { statusLbl } from '../../../../shared/ranks';
 import { RkName, rkShort } from '../../../entities/person';
 import { Badge, Button } from '../../../shared/ui';
-import { PrintButton, SigsButton, TemplateNote } from '../../../widgets/export';
+import { TemplateNote } from '../../../widgets/export';
 import type { ExcludedBy } from '../model/guardView';
 import type { Guard } from '../model/useGuard';
 
@@ -191,30 +191,6 @@ function more(G: Guard) {
   );
 }
 
-// The Excel card: the file name, the preview button and the print and signature buttons.
-function excelCard(G: Guard) {
-  const { date, empty, fileName, setPreview, hpF } = G;
-  return (
-    <section className="xlcard">
-      <h2 className="xlcard__hd">Excel</h2>
-      <p>
-        <span className="mono">{fileName}</span>
-        {' · A4 οριζόντιο. '}
-        {empty.length
-          ? 'Με ' + empty.length + (empty.length === 1 ? ' κενή μένει' : ' κενές μένουν') + ' κενό στο Excel.'
-          : 'Πλήρες.'}
-      </p>
-      <Button variant="outline" onClick={() => setPreview(true)}>
-        Δες το χαρτί
-      </Button>
-      {hpF.node}
-      <PrintButton kind="froura" date={date} label="η κατάσταση υπηρεσιών" take={hpF.take} />
-      <SigsButton kind="froura" date={date} label="η κατάσταση υπηρεσιών" headId={hpF.headId} take={hpF.take} />
-      <TemplateNote ids={['froura', 'check']} />
-    </section>
-  );
-}
-
 /** The column. */
 export function guardSide(G: Guard) {
   const { date, today, fold, flip } = G;
@@ -231,7 +207,7 @@ export function guardSide(G: Guard) {
           </button>
         )}
       </section>
-      {excelCard(G)}
+      <TemplateNote ids={['froura', 'check']} />
     </div>
   );
 }
