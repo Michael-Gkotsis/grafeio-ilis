@@ -16,7 +16,7 @@
   <div class="settings__grid">
     <nav class="settings__nav" aria-label="Ρυθμίσεις">
       <button type="button" class="settings__navitem" aria-current="page">
-        Όλες οι ρυθμίσεις
+        Αρχή
       </button>
       <button type="button" class="settings__navitem">
         Η μονάδα μου
@@ -41,99 +41,238 @@
       </button>
     </nav>
     <div class="settings__body">
-      <ul class="settings__cards">
-        <li>
-          <button type="button" class="ui-card settings__card">
-            <span class="settings__card-title">
-              Η μονάδα μου
-            </span>
-            <span class="settings__card-text">
-              Ίλη ή λόχος, κεφαλίδα, τόπος, τίτλος και λογότυπο, ΕΣΣΟ, θάλαμοι και ουλαμοί, στελέχη ανά βαθμό, οθόνες που φαίνονται
-            </span>
-            <span class="settings__card-link">
-              8 ρυθμίσεις ›
-            </span>
-          </button>
-        </li>
-        <li>
-          <button type="button" class="ui-card settings__card">
-            <span class="settings__card-title">
-              Υπηρεσίες
-            </span>
-            <span class="settings__card-text">
-              Έντυπα υπηρεσιών (ΣΒΕΝ/ΣΠΕΝ), θέσεις και ώρες, κανόνες και σειρά, μόνιμοι Λ/Υ-Δ/Υ, Σ.Ι., αργίες
-            </span>
-            <span class="settings__card-link">
-              11 ρυθμίσεις ›
-            </span>
-          </button>
-        </li>
-        <li>
-          <button type="button" class="ui-card settings__card">
-            <span class="settings__card-title">
-              Έξοδοι και ΗΚΑΙ
-            </span>
-            <span class="settings__card-text">
-              Ώρες εξόδου ανά μέρα, θάλαμοι ΣΚ, ώρα ΗΚΑΙ, ενότητες και γραμμές ΗΚΑΙ, μορφή Εξοδούχων
-            </span>
-            <span class="settings__card-link">
-              7 ρυθμίσεις ›
-            </span>
-          </button>
-        </li>
-        <li>
-          <button type="button" class="ui-card settings__card">
-            <span class="settings__card-title">
-              Λίστες και κωδικοί
-            </span>
-            <span class="settings__card-text">
-              Βαθμοί, Ο/Σ, είδη άδειας και ιατρικών (κείμενο στην ΗΚΑΙ, μόνο σημείωση), κωδικοί ημερολογίου
-            </span>
-            <span class="settings__card-link">
-              3 ρυθμίσεις ›
-            </span>
-          </button>
-        </li>
-        <li>
-          <button type="button" class="ui-card settings__card">
-            <span class="settings__card-title">
-              Αρχεία Excel
-            </span>
-            <span class="settings__card-text">
-              Φέρε Δυναμολόγιο από Excel, ποια Excel κρατά ενημερωμένα, φάκελοι, ονόματα αρχείων, Το Excel της μονάδας, γράμματα Excel
-            </span>
-            <span class="settings__card-link">
-              7 ρυθμίσεις ›
-            </span>
-          </button>
-        </li>
-        <li>
-          <button type="button" class="ui-card settings__card">
-            <span class="settings__card-title">
-              Χαρτιά: υπογραφές και θέσεις
-            </span>
-            <span class="settings__card-text">
-              Ποιος υπογράφει κάθε χαρτί, πού μπαίνουν στη σελίδα, πρότυπο Word Ημερήσιας Διαταγής
-            </span>
-            <span class="settings__card-link">
-              3 ρυθμίσεις ›
-            </span>
-          </button>
-        </li>
-        <li>
-          <button type="button" class="ui-card settings__card">
-            <span class="settings__card-title">
-              Αυτός ο υπολογιστής
-            </span>
-            <span class="settings__card-text">
-              Εμφάνιση, μέγεθος, μενού, ώρα και ζώνη ώρας, αντίγραφα ασφαλείας, ενημερώσεις, διάγνωση
-            </span>
-            <span class="settings__card-link">
-              5 ρυθμίσεις ›
-            </span>
-          </button>
-        </li>
-      </ul>
+      <div class="stack">
+        <div class="next-step next-step--warn" role="status">
+          <span class="next-step__sign" aria-hidden="true">
+            !
+          </span>
+          <div class="next-step__text">
+            <p class="next-step__title">
+              Λείπει 1 πράγμα για να δουλέψει όλη η εφαρμογή
+            </p>
+            <p class="next-step__sub">
+              Πρώτα βήματα: η μονάδα, οι θάλαμοι και το Δυναμολόγιο.
+            </p>
+          </div>
+        </div>
+        <ul class="set-list">
+          <li class="set-row">
+            <div class="set-row__txt">
+              <b class="set-row__title">
+                ✓ Η μονάδα μου
+              </b>
+              <span class="set-row__text">
+                Το όνομα και ο τόπος γράφονται στα χαρτιά.
+              </span>
+              <span class="set-row__now">
+                Τώρα: 4ης ΙΛΗΣ · Αυλώνας
+              </span>
+            </div>
+            <div class="set-row__acts">
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-label="Άλλαξε: ✓ Η μονάδα μου">
+                Άλλαξε
+              </button>
+            </div>
+          </li>
+          <li class="set-row">
+            <div class="set-row__txt">
+              <b class="set-row__title">
+                ✓ Θάλαμοι και ουλαμοί
+              </b>
+              <span class="set-row__text">
+                Από αυτούς βγαίνουν οι εξοδούχοι και οι υπηρεσίες ανά θάλαμο.
+              </span>
+              <span class="set-row__now">
+                Τώρα: 8 θάλαμοι · 2 ουλαμοί
+              </span>
+            </div>
+            <div class="set-row__acts">
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-label="Άλλαξε: ✓ Θάλαμοι και ουλαμοί">
+                Άλλαξε
+              </button>
+            </div>
+          </li>
+          <li class="set-row">
+            <div class="set-row__txt">
+              <b class="set-row__title">
+                ⚠ Το Δυναμολόγιο από Excel
+              </b>
+              <span class="set-row__text">
+                Φέρνεις τους στρατιώτες από το Excel που έχεις ήδη.
+              </span>
+              <span class="set-row__now">
+                Τώρα: Δεν έχεις φέρει ακόμα Δυναμολόγιο από Excel
+              </span>
+            </div>
+            <div class="set-row__acts">
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-label="Άνοιξε ›: ⚠ Το Δυναμολόγιο από Excel">
+                Άνοιξε ›
+              </button>
+            </div>
+          </li>
+        </ul>
+        <h2 class="settings__sub">
+          Αυτά αλλάζουν συχνά
+        </h2>
+        <ul class="set-list">
+          <li class="set-row">
+            <div class="set-row__txt">
+              <b class="set-row__title">
+                Αργίες
+              </b>
+              <span class="set-row__text">
+                Ποιες μέρες μετρούν ως αργία για τη μονάδα.
+              </span>
+            </div>
+            <div class="set-row__acts">
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-label="Άνοιξε ›: Αργίες">
+                Άνοιξε ›
+              </button>
+            </div>
+          </li>
+          <li class="set-row">
+            <div class="set-row__txt">
+              <b class="set-row__title">
+                Οι υπηρεσίες της μονάδας
+              </b>
+              <span class="set-row__text">
+                Ποιες υπηρεσίες υπάρχουν και πόσες θέσεις έχουν.
+              </span>
+            </div>
+            <div class="set-row__acts">
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-label="Άνοιξε ›: Οι υπηρεσίες της μονάδας">
+                Άνοιξε ›
+              </button>
+            </div>
+          </li>
+          <li class="set-row">
+            <div class="set-row__txt">
+              <b class="set-row__title">
+                Εμφάνιση
+              </b>
+              <span class="set-row__text">
+                Χρώματα, μέγεθος οθόνης και μενού.
+              </span>
+            </div>
+            <div class="set-row__acts">
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-label="Άνοιξε ›: Εμφάνιση">
+                Άνοιξε ›
+              </button>
+            </div>
+          </li>
+          <li class="set-row">
+            <div class="set-row__txt">
+              <b class="set-row__title">
+                Αντίγραφα ασφαλείας
+              </b>
+              <span class="set-row__text">
+                Πότε και πού κρατά αντίγραφο η εφαρμογή.
+              </span>
+            </div>
+            <div class="set-row__acts">
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-label="Άνοιξε ›: Αντίγραφα ασφαλείας">
+                Άνοιξε ›
+              </button>
+            </div>
+          </li>
+        </ul>
+        <h2 class="settings__sub">
+          Όλες οι ρυθμίσεις
+        </h2>
+        <ul class="settings__cards">
+          <li>
+            <button type="button" class="ui-card settings__card">
+              <span class="settings__card-title">
+                Η μονάδα μου
+              </span>
+              <span class="settings__card-text">
+                Ίλη ή λόχος, κεφαλίδα, τόπος, τίτλος και λογότυπο, ΕΣΣΟ, θάλαμοι και ουλαμοί, στελέχη ανά βαθμό, οθόνες που φαίνονται
+              </span>
+              <span class="settings__card-link">
+                8 ρυθμίσεις ›
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ui-card settings__card">
+              <span class="settings__card-title">
+                Υπηρεσίες
+              </span>
+              <span class="settings__card-text">
+                Έντυπα υπηρεσιών (ΣΒΕΝ/ΣΠΕΝ), θέσεις και ώρες, κανόνες και σειρά, μόνιμοι Λ/Υ-Δ/Υ, Σ.Ι., αργίες
+              </span>
+              <span class="settings__card-link">
+                11 ρυθμίσεις ›
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ui-card settings__card">
+              <span class="settings__card-title">
+                Έξοδοι και ΗΚΑΙ
+              </span>
+              <span class="settings__card-text">
+                Ώρες εξόδου ανά μέρα, θάλαμοι ΣΚ, ώρα ΗΚΑΙ, ενότητες και γραμμές ΗΚΑΙ, μορφή Εξοδούχων
+              </span>
+              <span class="settings__card-link">
+                7 ρυθμίσεις ›
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ui-card settings__card">
+              <span class="settings__card-title">
+                Λίστες και κωδικοί
+              </span>
+              <span class="settings__card-text">
+                Βαθμοί, Ο/Σ, είδη άδειας και ιατρικών (κείμενο στην ΗΚΑΙ, μόνο σημείωση), κωδικοί ημερολογίου
+              </span>
+              <span class="settings__card-link">
+                3 ρυθμίσεις ›
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ui-card settings__card">
+              <span class="settings__card-title">
+                Αρχεία Excel
+              </span>
+              <span class="settings__card-text">
+                Φέρε Δυναμολόγιο από Excel, ποια Excel κρατά ενημερωμένα, φάκελοι, ονόματα αρχείων, Το Excel της μονάδας, γράμματα Excel
+              </span>
+              <span class="settings__card-link">
+                7 ρυθμίσεις ›
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ui-card settings__card">
+              <span class="settings__card-title">
+                Χαρτιά: υπογραφές και θέσεις
+              </span>
+              <span class="settings__card-text">
+                Ποιος υπογράφει κάθε χαρτί, πού μπαίνουν στη σελίδα, πρότυπο Word Ημερήσιας Διαταγής
+              </span>
+              <span class="settings__card-link">
+                3 ρυθμίσεις ›
+              </span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ui-card settings__card">
+              <span class="settings__card-title">
+                Αυτός ο υπολογιστής
+              </span>
+              <span class="settings__card-text">
+                Εμφάνιση, μέγεθος, μενού, ώρα και ζώνη ώρας, αντίγραφα ασφαλείας, ενημερώσεις, διάγνωση
+              </span>
+              <span class="settings__card-link">
+                5 ρυθμίσεις ›
+              </span>
+            </button>
+          </li>
+        </ul>
+      </div>
     </div>
   </div>
 </div>

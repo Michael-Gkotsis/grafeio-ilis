@@ -73,7 +73,7 @@ describe('Ρυθμίσεις screen view', () => {
     expect(sectionOf('nope')).toBe('home');
     expect(sectionOf('home')).toBe('home');
     expect(sectionOf('settings')).toBe('unit');
-    expect(sectionLabel('home')).toBe('Όλες οι ρυθμίσεις');
+    expect(sectionLabel('home')).toBe('Αρχή');
     expect(SET_SECTIONS.some(([key]) => key === 'home')).toBe(false);
     expect(SET_GROUPS.some((g) => g.sections.includes('home'))).toBe(false);
   });

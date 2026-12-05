@@ -112,9 +112,10 @@ export function TemplatesScreen() {
   // built on every render, used or not, exactly as before (the elements are only created, never mounted)
   const templates = templatesTab(boot);
   const search = useSettingsSearch(tab, nav.params.dsub);
-  const open = (section: string) => requestLeave(() => {
+  const open = (section: string, dsub?: string) =>
+    requestLeave(() => {
       search.setQ('');
-      nav.set({ tab: section });
+      nav.set({ tab: section, dsub });
     });
   return (
     <div>

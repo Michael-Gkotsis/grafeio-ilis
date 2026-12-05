@@ -34,7 +34,7 @@ export const SET_GROUPS: SetGroup[] = [
 export const HOME_SECTION = 'home';
 
 const SECTION_LABELS: Record<string, string> = {
-  [HOME_SECTION]: 'Όλες οι ρυθμίσεις',
+  [HOME_SECTION]: 'Αρχή',
   unit: 'Μονάδα και έντυπα',
   heads: 'Επικεφαλίδες εγγράφων',
   brand: 'Τίτλος και λογότυπο',
