@@ -1,6 +1,6 @@
 // Religion choices of a form's «Θρήσκευμα» filter (Έντυπα).
 // Purpose: `religionOptions` (the buttons shown) and `toggleReligion` (the picked list after a click).
-// Does NOT: filter the people (candidates.ts) or draw the buttons (renderer/screens/repReligion.ts).
+// Does NOT: filter the people (candidates.ts) or draw the buttons (renderer/pages/reports/ui/ReligionChips.tsx).
 // Owner layer: core/reports (pure). Why: the same keys (`itemKey`) must decide "same religion" in the buttons and in the filter.
 // Covering test: test/religion.test.ts.
 import type { Person } from '../model/person';

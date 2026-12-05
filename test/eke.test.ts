@@ -18,7 +18,7 @@ import { Store } from '../src/main/db';
 import { fillReport, inspectTemplate } from '../src/main/reports';
 import { previewOf } from '../src/main/features/print/formPreview';
 import { Workbook } from '../src/main/xlsx';
-import { EkeChips } from '../src/renderer/screens/repEid';
+import { EkeChips } from '../src/renderer/pages/reports';
 import { PeopleScreen } from '../src/renderer/screens/people';
 import { PersonalTab } from '../src/renderer/screens/personal';
 import { NavCtx, StoreCtx } from '../src/renderer/shared/model';

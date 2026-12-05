@@ -301,7 +301,10 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   import within a layer; import a slice only through its `index.ts`; renderer never imports main; core and shared
   stay free of Node, Electron, React and htm; no new import cycle.
 - `src/shared/*.ts` and most of `src/renderer/screens/*.ts` are deprecated re-exports: add no code there. Still real
-  (htm, not moved yet): «Έντυπα» `screens/reports.ts` with its helpers. «Υπηρεσίες» is `pages/guard/` (seats, check,
+  (htm, not moved yet): «Έντυπα» `screens/reports.ts`. Its helpers are already in `pages/reports/` (`ui/BandsPanel.tsx`,
+  `EidChips.tsx`, `ReligionChips.tsx`, `RepHeadRow.tsx`, `ui/values/` = the value table editor); the rest of the screen
+  moves there next, then the new «Νέο έντυπο» flow is built (plan `designs/entypa-ux-2026-12-05/sxedio.md`).
+  «Υπηρεσίες» is `pages/guard/` (seats, check,
   «Ποιος κάνει τι», exceptions, «Κανόνες», permanent person, limit column, real previews); `screens/guard.ts`,
   `whodoes.ts`, `skips.ts`, `outsPlan.ts` only re-export it.
 - Module-level state is set only through `src/core/ambient.ts` (enforced by the architecture test).
