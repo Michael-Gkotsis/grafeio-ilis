@@ -26,9 +26,10 @@ export const findBar = (o: Outs) => {
         value={o.q}
         onChange={(e) => o.setQ(e.target.value)}
       />
-      <label className="outs__sel">
+      <span className="outs__sel">
         Θάλαμος:
         <Select
+          aria-label="Θάλαμος"
           className="ui-input"
           value={o.room == null ? '' : String(o.room)}
           onChange={(e) => o.setRoom(e.target.value === '' ? null : Number(e.target.value))}
@@ -43,14 +44,14 @@ export const findBar = (o: Outs) => {
             );
           })}
         </Select>
-      </label>
-      <label className="outs__sel">
+      </span>
+      <span className="outs__sel">
         Σειρά:
-        <Select className="ui-input" value={o.sort} onChange={(e) => o.setSort(e.target.value)}>
+        <Select aria-label="Σειρά" className="ui-input" value={o.sort} onChange={(e) => o.setSort(e.target.value)}>
           <option value="room">Ανά θάλαμο</option>
           <option value="name">Αλφαβητικά</option>
         </Select>
-      </label>
+      </span>
       <Strip className="chips chips--wrap" role="group" aria-label="Φίλτρα">
         {chips.map(([k, l, n]) => (
           <button
