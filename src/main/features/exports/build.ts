@@ -1,7 +1,8 @@
 // Builds the forms and Excel books of the app in memory: the filled ΦΡΟΥΡΑ / ΗΚΑΙ / Εξοδούχοι and the app's own books.
 //
-// Purpose: `produce` (a filled form for an export kind), `made` (an own book, signed), `X` (the heavy fillers on the
-//   worker thread) and `excel` (the lazily loaded Excel module).
+// Purpose: `produce` (a filled form for an export kind; when the unit's file changed after its template map was made,
+//   the file and the map `mapSource` gives), `made` (an own book, signed), `X` (the heavy fillers on the worker thread),
+//   `excel` (the lazily loaded Excel module) and `mapName` (the name a template map takes from its file).
 // Does NOT: write any file, ask for confirmation, run commands or remember what was made (service.ts / outs.ts).
 // Owner layer: main (architecture), `features/exports`. Imports app/*, shared/*, core files and `forms.ts`.
 // Why: the export button, the saved-forms refresh, the print preview of own books and the ESSO copy all need the same
@@ -25,6 +26,9 @@ import { zipHash } from '../../ziphash';
 import { MADE_FORM, type MadeKind } from '../../app/tables';
 import { appFormTpl, formBinding, formOf, formTpl } from './forms';
 import { xlsxBuffer } from '../../tplAdapt';
+import { cellMapsOf, type CellMap } from '../../../core/excel-in/cellMap';
+import { mapSource, type MapSource } from '../../cellMapCarry';
+import { TPL_DIR } from '../../app/paths';
 
 // the heavy ExcelJS is loaded only when it is needed
 const nodeRequire: NodeRequire = require;
@@ -33,11 +37,19 @@ export const excel = (): typeof import('../../excel') => nodeRequire(path.join(_
 // The heavy form work on the Excel thread (offload.ts), with state s; when the thread is not running, here as before
 /** The form fillers and hashes, each run on the Excel worker thread when it is up, else in this process. */
 export const X = {
-  froura: (buf: Buffer, s: AppState, d: ISODate, sheet?: string, sigs?: Sig[] | null, headId?: string | null) =>
+  froura: (
+    buf: Buffer,
+    s: AppState,
+    d: ISODate,
+    sheet?: string,
+    sigs?: Sig[] | null,
+    headId?: string | null,
+    cellMap?: CellMap | null,
+  ) =>
     off(
       'fillFroura',
-      [buf, d, undefined, sheet, sigs, headId],
-      () => fillFroura(buf, s, d, undefined, sheet, sigs, headId),
+      [buf, d, undefined, sheet, sigs, headId, cellMap],
+      () => fillFroura(buf, s, d, undefined, sheet, sigs, headId, cellMap),
       s,
     ),
   hkai: (buf: Buffer, s: AppState, d: ISODate, opts: Parameters<typeof fillHkai>[3]) =>
@@ -115,6 +127,23 @@ async function makeBook(what: MadeKind, date: ISODate, s: AppState, arg?: MadeAr
       return x.weaponsBook(s, date);
   }
 }
+/** The name of a map: the file name of the form without its extension. */
+export const mapName = (file: string): string => path.basename(file).replace(/\.xls[xm]?$/i, '');
+/**
+ * With which file and which map the form of the unit is filled (`mapSource` of src/main/cellMapCarry.ts). With no
+ * finished map of this kind in the settings nothing is read: `{}` = as always.
+ * @param file the unit's own file of the form (an old .xls has no map)
+ * @param buf its bytes
+ */
+async function mapSrc(file: string, buf: Buffer, s: AppState, kind: CellMap['kind']): Promise<MapSource> {
+  if (/\.xls$/i.test(file) || !cellMapsOf(s.settings).some((m) => m.kind === kind && m.done)) return {};
+  const phase = kind === 'services' ? s.settings.phase || 'sven' : undefined;
+  const name = mapName(file);
+  return off('mapSource', [TPL_DIR, name, buf, kind, phase], () => mapSource(TPL_DIR, name, buf, s, kind, phase), s);
+}
+/** The map kind an export kind fills by: `services` for ΦΡΟΥΡΑ, `hkai` for the ΗΚΑΙ, null for the rest. */
+const mapKindOf = (kind: ExportKind): CellMap['kind'] | null =>
+  kind === 'froura' || kind === 'frouraPsk' ? 'services' : kind === 'hkai' ? 'hkai' : null;
 // The filled form (without writing it): the same for the button and for the automatic refresh of those already made
 // sigs: signatures for this time only (else Settings' or the form's)
 /**
@@ -135,7 +164,15 @@ export async function produce(
   const b: FormBinding = appTpl ? {} : formBinding(form);
   const tplForm = form as Exclude<FormKind, 'check'>;
   // .xls (the unit's ΗΚΑΙ/ΗΚΑΛ): through the converter; the original never changes
-  const buf = await xlsxBuffer(appTpl ? appFormTpl(tplForm) : formTpl(tplForm));
+  const unit = await xlsxBuffer(appTpl ? appFormTpl(tplForm) : formTpl(tplForm));
+  // «Το αρχείο άλλαξε» (template map, step 4a): the unit's file has no finished map now but its earlier form had one.
+  // The same form is filled with the map it had (src.map); a changed form is filled on the copy the app keeps (src.copy)
+  // and the export says so (src.warn).
+  const mapKind = mapKindOf(kind);
+  const src: MapSource = mapKind && b.file ? await mapSrc(b.file, unit, s, mapKind) : {};
+  const buf = src.copy || unit;
+  const told = <T extends { warnings?: string[] }>(r: T): T =>
+    src.warn ? { ...r, warnings: [src.warn, ...(r.warnings || [])] } : r;
   if (kind === 'frouraPsk' || kind === 'outsPsk') {
     // ΠΣΚ: one file, one sheet per day (Fri, Sat, Sun)
     const fr = kind === 'frouraPsk';
@@ -143,7 +180,7 @@ export async function produce(
     const parts = await Promise.all(
       days.map((d) =>
         fr
-          ? X.froura(buf, s, d, b.sheet, sigs, headId)
+          ? X.froura(buf, s, d, b.sheet, sigs, headId, src.map)
           : X.outs(buf, s, d, { outs: b.sheet, stay: b.sheet2 }, sigs, headId),
       ),
     );
@@ -166,12 +203,15 @@ export async function produce(
     return {
       name: fr ? frouraName(s.settings, s.settings.phase || 'sven', when) : fileNameOf(s.settings, 'outs', when),
       data,
-      warnings: [...new Set(parts.flatMap((x) => x.warnings || []))],
+      warnings: [...new Set([...(src.warn ? [src.warn] : []), ...parts.flatMap((x) => x.warnings || [])])],
     };
   }
-  if (kind === 'froura') return X.froura(buf, s, date, b.sheet, sigs, headId);
+  if (kind === 'froura') return told(await X.froura(buf, s, date, b.sheet, sigs, headId, src.map));
   // ΗΚΑΙ: the positions are found from the texts of the form (and of your own in the templates folder), and on top of
   // that whatever you corrected
-  if (kind === 'hkai') return X.hkai(buf, s, date, { front: b.sheet, back: b.sheet2, cells: b.cells, sigs, headId });
+  if (kind === 'hkai') {
+    const opts = { front: b.sheet, back: b.sheet2, cells: b.cells, sigs, headId, cellMap: src.map };
+    return told(await X.hkai(buf, s, date, opts));
+  }
   return X.outs(buf, s, date, { outs: b.sheet, stay: b.sheet2 }, sigs, headId);
 }

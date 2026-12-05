@@ -160,7 +160,9 @@ export function copyImages(dataDir: string, to: string): number {
 
 /** The folder of the form templates of other units, in the data folder and on the USB (same name; frozen, #362). */
 export const TPL_FOLDER = 'Πρότυπα εντύπων';
-const TPL_FILE = /^[0-9a-f-]{36}\.(xlsx|xlsm|docx)$/i;
+// map-<sha1>.xlsx = the kept copy of a form that has a template map (shared/forms/cellMapKeep.ts): it goes to the USB
+// too, so that after a restore «Το αρχείο άλλαξε» still works
+const TPL_FILE = /^([0-9a-f-]{36}\.(xlsx|xlsm|docx)|map-[0-9a-f]{40}\.xlsx)$/i;
 const IMG_FILE = /^[0-9a-f]{40}\.(png|jpg)$/;
 /** Copies the files of `from` that match `ok` into `to`: those missing (and with `changed`, those that differ). Never deletes. Returns how many were written. */
 function copyMissing(from: string, to: string, ok: RegExp, changed: boolean): number {

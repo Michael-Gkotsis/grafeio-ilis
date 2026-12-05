@@ -18,7 +18,9 @@ import { marksOf, type Draft, type Mark, type MapTab, type Show, type Zoom } fro
 import { SelPanel } from './SelPanel';
 import { SheetPic, TINT } from './SheetPic';
 import { MissList, Summary } from './Summary';
+import type { MovedProps } from '../model/moved';
 import { opsText, type RowsProps } from '../model/rows';
+import { WasPic, WasSwitch } from './MovedBox';
 
 /** Props of `CellMapBody`. */
 export interface BodyProps {
@@ -49,6 +51,8 @@ export interface BodyProps {
   pickSvc: (value: string) => void;
   /** The rows of the form; without it the screen shows no row actions. */
   rows?: RowsProps;
+  /** «Το αρχείο άλλαξε»: what the app found on the new file; without it the file is the one of the map. */
+  moved?: MovedProps;
 }
 
 const ZOOMS: { value: Zoom; label: string }[] = [
@@ -70,9 +74,32 @@ function Swatch({ mark, children }: { mark?: Mark; children: ReactNode }) {
   );
 }
 
+/** The picture of the file as it is now with its legend; with no selection it frames the cells «Δείξε τα» asked for. */
+function NowPic({ p }: { p: BodyProps }) {
+  const sel = !p.sel.length && p.moved ? p.moved.look : p.sel;
+  return (
+    <>
+      <SheetPic
+        pv={p.model.pv}
+        marks={marksOf(p.svcs, p.d)}
+        values={p.values}
+        sel={sel}
+        onSel={p.onSel}
+        zoom={p.zoom}
+      />
+      <p className="cmap__legend">
+        <Swatch mark="ok">Στον χάρτη</Swatch>
+        <Swatch mark="prop">Πρόταση της εφαρμογής</Swatch>
+        <Swatch mark="bad">Θέλει απάντηση</Swatch>
+        <Swatch>Δεν αλλάζει</Swatch>
+      </p>
+    </>
+  );
+}
+
 /** The tab «1. Τι μπαίνει πού»: the picture, and next to it the panel of the selection or the summary. */
 function MapStep({ p, check }: { p: BodyProps; check: MapCheck }) {
-  const { model, svcs, d } = p;
+  const { model, svcs, d, moved: mv } = p;
   const shows: { value: Show; label: string }[] = [
     { value: 'seats', label: 'Θέσεις' },
     { value: 'day', label: 'Ονόματα της ' + dmy(p.date) },
@@ -83,14 +110,9 @@ function MapStep({ p, check }: { p: BodyProps; check: MapCheck }) {
         <div className="cmap__bar">
           <Segmented small label="Τι δείχνουν τα κελιά του χάρτη" value={p.show} onChange={p.onShow} items={shows} />
           <Segmented small label="Μέγεθος εικόνας" value={p.zoom} onChange={p.onZoom} items={ZOOMS} />
+          <WasSwitch mv={mv} />
         </div>
-        <SheetPic pv={model.pv} marks={marksOf(svcs, d)} values={p.values} sel={p.sel} onSel={p.onSel} zoom={p.zoom} />
-        <p className="cmap__legend">
-          <Swatch mark="ok">Στον χάρτη</Swatch>
-          <Swatch mark="prop">Πρόταση της εφαρμογής</Swatch>
-          <Swatch mark="bad">Θέλει απάντηση</Swatch>
-          <Swatch>Δεν αλλάζει</Swatch>
-        </p>
+        {mv?.was && mv.pvWas ? <WasPic key="was" mv={mv} zoom={p.zoom} /> : <NowPic key="now" p={p} />}
       </div>
       {p.sel.length ? (
         <SelPanel
@@ -114,6 +136,7 @@ function MapStep({ p, check }: { p: BodyProps; check: MapCheck }) {
           setSkip={p.setSkip}
           pickSvc={p.pickSvc}
           rows={p.rows}
+          moved={mv}
         />
       )}
     </div>
@@ -236,6 +259,7 @@ export function CellMapBody(p: BodyProps) {
   return (
     <div className="tm cmap">
       <div className="tm__sum">
+        {p.moved && <Badge tone="warn">Το αρχείο άλλαξε</Badge>}
         <Badge tone="ok">{d.slots.length} κελιά στον χάρτη</Badge>
         {d.props.length > 0 && <Badge tone="warn">{d.props.length} προτάσεις για έλεγχο</Badge>}
         {noCell > 0 && <Badge tone="bad">{noCell} θέσεις χωρίς κελί</Badge>}

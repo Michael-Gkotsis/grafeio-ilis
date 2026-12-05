@@ -19,12 +19,14 @@ import { withAutoOuts } from '../../../core/outs/autoOut';
 import { fillFroura as fillFrouraOwn } from './froura';
 import { fillOuts as fillOutsOwn } from './outs';
 import type { ExportResult } from './types';
+import type { CellMap } from '../../../core/excel-in/cellMap';
 import { fillByMap } from './cellFill';
 import { TemplateError } from './templateError';
 
 /**
  * ΦΡΟΥΡΑ: the cells of the template map when the file has one, else the unit's service list when a mapping is saved for
- * the file, else the usual fill. Same arguments as `froura.ts`.
+ * the file, else the usual fill. Same arguments as `froura.ts`, and `cellMap`: the template map the main process chose
+ * for this file («Το αρχείο άλλαξε», `fillByMap` `use`).
  * @throws TemplateError when the map of the file is not complete; UnknownFormError when the file is not a form of the app
  */
 export async function fillFroura(
@@ -35,11 +37,12 @@ export async function fillFroura(
   sheet?: string,
   sigs?: Sig[] | null,
   headId?: string | null,
+  cellMap?: CellMap | null,
 ): Promise<ExportResult> {
   // duties with dates (BlockDef.from/to, main #433): out of their days they are not on the form of the day
   const s = stateOn(s0, phase, d);
   // template map (cellFill.ts): a form of another unit that has a map is filled only at the cells of the map
-  const mapped = await fillByMap(tpl, s, d, 'services', phase);
+  const mapped = await fillByMap(tpl, s, d, 'services', phase, cellMap);
   if (mapped && 'stop' in mapped) throw new TemplateError(mapped.stop);
   if (mapped) return { name: frouraName(s.settings, phase, d), ...mapped };
   if (s.settings.tplProfiles?.length) {

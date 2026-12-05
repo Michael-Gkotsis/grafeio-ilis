@@ -1,6 +1,7 @@
 // Handlers: save and delete of a template map («Χάρτης προτύπου»).
 //
-// Purpose: `handleSetCellMap` for the command `setCellMap` (adds a map, or replaces the map with the same id) and
+// Purpose: `handleSetCellMap` for the command `setCellMap` (adds a map, or replaces the map with the same id; `drop`
+//   takes other maps out in the same step) and
 //   `handleDropCellMap` for `dropCellMap`. One undo step each.
 // Does NOT: make a map (the screens do), read the template file or fill any file (main/shared/forms/cellFill.ts).
 // Owner layer: core/commands (pure: no fs, no Electron, no React).
@@ -14,11 +15,16 @@ import type { CommandOf, Result } from '../types';
 
 const stored = (s: AppState): StoredCellMap[] => (Array.isArray(s.settings.cellMaps) ? s.settings.cellMaps : []);
 
-/** Handler of the command `setCellMap`. Throws when the map has a wrong shape (the caller shows the error). */
+/**
+ * Handler of the command `setCellMap`. `drop` = ids of maps that leave in the same command: the maps of the earlier
+ * forms of the same file, when the map of the new form is saved («Το αρχείο άλλαξε», main #596). One undo.
+ * @throws Error when the map has a wrong shape (the caller shows the error)
+ */
 export function handleSetCellMap(s: AppState, c: CommandOf<'setCellMap'>): Result {
   const map = cellMapsOf({ cellMaps: [c.map] })[0];
   if (!map) throw new Error('Ο χάρτης του προτύπου δεν αποθηκεύεται (λάθος μορφή)');
-  const all = stored(s);
+  const gone = new Set((Array.isArray(c.drop) ? c.drop : []).filter((id) => id !== map.id));
+  const all = stored(s).filter((x) => !gone.has(x?.id));
   const at = all.findIndex((x) => x?.id === map.id);
   const cellMaps = at >= 0 ? all.map((x, i) => (i === at ? map : x)) : [...all, map];
   return { state: { ...s, settings: { ...s.settings, cellMaps } }, text: 'Πρότυπο εντύπου: ' + c.text, files: [] };

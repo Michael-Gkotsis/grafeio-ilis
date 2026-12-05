@@ -9,6 +9,7 @@
 // Covering test: test/cell-map-rows.test.ts (the dialog flow in jsdom).
 import { useRef, useState } from 'react';
 import type { RowOp } from '../../../../core/excel-in/cellMap';
+import { backOp } from '../../../../core/excel-in/cellMapEdit';
 import type { MapScreen } from '../../../../shared/ipc/cellMap';
 import type { FormKind } from '../../../../shared/sources';
 import { useToast } from '../../../shared/ui';
@@ -27,6 +28,8 @@ export interface RowsCtx {
   setModel(model: MapScreen): void;
   /** Changes the draft (marks it unsaved, drops the trial and the selection). */
   edit(change: (draft: Draft) => Draft): void;
+  /** A row change was done (`op`; for an undo, its reverse): what else follows the rows («Το αρχείο άλλαξε»). */
+  onRows?(op: RowOp): void;
 }
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -38,7 +41,7 @@ export function useRows(ctx: RowsCtx): { rows: RowsProps; reset(): void } {
   const [busy, setBusy] = useState(false);
   // keyed by the number of row changes after the delete: the undo of exactly that change gives its cells back
   const lost = useRef<Record<number, LostCells>>({});
-  const redo = async (ops: RowOp[], change: (draft: Draft) => Draft, text: string) => {
+  const redo = async (ops: RowOp[], change: (draft: Draft) => Draft, text: string, done: RowOp) => {
     const { model, form, file } = ctx;
     if (!model || busy) return;
     setBusy(true);
@@ -48,6 +51,7 @@ export function useRows(ctx: RowsCtx): { rows: RowsProps; reset(): void } {
       ctx.setModel(next);
       ctx.edit(change);
       setClip(null);
+      ctx.onRows?.(done);
       toast({ text });
     } catch (e) {
       toast({ tone: 'bad', title: 'Δεν έγινε.', text: errorText(e) });
@@ -59,13 +63,13 @@ export function useRows(ctx: RowsCtx): { rows: RowsProps; reset(): void } {
     const ops = [...(ctx.d.ops || []), op];
     const gone = lostBy(ctx.d, op);
     lost.current[ops.length] = gone;
-    void redo(ops, (draft) => afterRowOp(draft, op), rowOpToast(op, gone.slots.length));
+    void redo(ops, (draft) => afterRowOp(draft, op), rowOpToast(op, gone.slots.length), op);
   };
   const onUndo = () => {
     const all = ctx.d.ops || [];
     if (!all.length) return;
     const back = lost.current[all.length];
-    void redo(all.slice(0, -1), (draft) => afterRowUndo(draft, back), ROWS_UNDONE);
+    void redo(all.slice(0, -1), (draft) => afterRowUndo(draft, back), ROWS_UNDONE, backOp(all[all.length - 1]));
   };
   return {
     rows: { ops: ctx.d.ops || [], clip, busy, onClip: setClip, onOp, onUndo },

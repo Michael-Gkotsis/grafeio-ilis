@@ -2,7 +2,8 @@
 //
 // Purpose: `useHkMap` loads the model of the file (main reads it), keeps the draft (answered headings, cells one by one,
 //   «not on this form», zeros), the open proposals, the selection and the view choices, runs the trial for a day and
-//   saves the map (main checks it and runs the command `setCellMap`).
+//   saves the map (main checks it and runs the command `setCellMap`). «Το αρχείο άλλαξε» (the file is not the one that
+//   had the map) is in useMoved.ts.
 // Does NOT: draw anything, read a file or find cells (core/excel-in/cellMapHk.ts, cellMapHkDraft.ts, model/hkView.ts).
 // Owner layer: renderer/features/cell-map. Imports shared/ and core only.
 // Why: ported from main (#594, `HkMapDialog`). A change of the draft drops the last trial: what the check tab shows is
@@ -18,20 +19,26 @@ import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { pickCells, type MapTab, type Zoom } from './draft';
 import { backToHeads, hkReq, hkValues, hkView, sheetOf, withAllProps, withHead, withOwn, withSkip } from './hkView';
+import { carriedNew, movedWhy, MOVED_LATER_DONE } from './moved';
 import { errorText, useTrial } from './useCellMap';
+import { useMoved } from './useMoved';
 
 const SAVED_DONE = 'Αποθηκεύτηκε. Το έντυπο γεμίζει πια με τον χάρτη: γράφονται μόνο τα κελιά του.';
 const SAVED_LATER = 'Αποθηκεύτηκε για αργότερα. Μέχρι να τελειώσει ο χάρτης, το έντυπο αυτό δεν βγαίνει.';
 
-/** The model of the file: loaded once when the dialog opens, and again for another sheet. */
+/**
+ * The model of the file: loaded once when the dialog opens, and again for another sheet. `moveTo` = «Μετάφερε τον
+ * χάρτη σε αυτό το φύλλο» («Το αρχείο άλλαξε»).
+ */
 function useHkModel(file: string | undefined, onLoaded: (model: MapScreen) => void) {
   const [model, setModel] = useState<MapScreen | null>(null);
   const [err, setErr] = useState('');
-  const load = async (sheet?: string) => {
+  const load = async (sheet?: string, moveTo?: boolean) => {
     setModel(null);
     setErr('');
     try {
-      const m = await window.api.mapModel('hkai', { file, ...(sheet ? { sheet } : {}) });
+      const opts = { file, ...(sheet ? { sheet } : {}), ...(moveTo ? { moveTo } : {}) };
+      const m = await window.api.mapModel('hkai', opts);
       if (!m.ok) return setErr(m.error);
       setModel(m);
       onLoaded(m);
@@ -66,12 +73,15 @@ function useHkDraft(prune: (d: HkDraft) => HkDraft, onEdit: () => void) {
     dirty,
     sel,
     setSel,
-    /** A loaded draft, or (with no argument) a saved one: nothing to lose. */
-    reset: (draft?: HkDraft, open?: MapHead[]) => {
+    /**
+     * A loaded draft, or (with no argument) a saved one: nothing to lose, unless it is a carried map the user has not
+     * saved (`unsaved`).
+     */
+    reset: (draft?: HkDraft, open?: MapHead[], unsaved = false) => {
       if (draft) setD(draft);
       if (open) setProps(open);
       setSel([]);
-      setDirty(false);
+      setDirty(unsaved);
     },
     onSel: (refs: string[], add: boolean) => setSel((cur) => pickCells(cur, refs, add)),
     setHead: (ref: string, head: MapHead | null) => {
@@ -104,18 +114,25 @@ export function useHkMap(file: string | undefined, onSaved: (() => void) | undef
   const [zoom, setZoom] = useState<Zoom>('fit');
   const [date, setDate] = useState<ISODate>(today);
   const t = useTrial('hkai');
+  const mvd = useMoved();
   const { model, err, load } = useHkModel(file, (m) => {
     const d0 = hkDraftOf(m.saved && m.saved.sheet === m.sheet ? m.saved : null, sheetOf(m));
     const done = new Set(d0.heads.map((head) => head.ref));
-    draft.reset(
-      d0,
-      (m.heads || []).filter((head) => !done.has(head.ref)),
-    );
+    const open = (m.heads || []).filter((head) => !done.has(head.ref));
+    draft.reset(d0, open, carriedNew(m.moved));
     t.clear();
     setTab('map');
+    mvd.reset(m);
   });
   const draft = useHkDraft((d) => (model ? hkPrune(d, sheetOf(model), settings) : d), t.clear);
   const { d, props } = draft;
+  const moved = model
+    ? mvd.props(
+        model,
+        () => draft.setSel([]),
+        () => load(model.sheet, true),
+      )
+    : undefined;
   const values = useMemo(() => (model ? hkValues(model, d, props, date, state) : {}), [model, d, props, date, state]);
   const runTry = (day: ISODate) => (model ? t.run({ ...hkReq(file, model, d), date: day }) : undefined);
   const save = async (done: boolean) => {
@@ -124,12 +141,17 @@ export function useHkMap(file: string | undefined, onSaved: (() => void) | undef
     if (!r.ok) return toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
     await refresh();
     draft.reset();
-    toast({ text: done ? SAVED_DONE : SAVED_LATER });
+    toast({ text: done ? SAVED_DONE : mvd.on ? MOVED_LATER_DONE : SAVED_LATER });
     onSaved?.();
     onClose();
   };
   return {
     ...draft,
+    onSel: (refs: string[], add: boolean) => {
+      mvd.clearLook();
+      draft.onSel(refs, add);
+    },
+    moved,
     model,
     err,
     settings,
@@ -143,7 +165,7 @@ export function useHkMap(file: string | undefined, onSaved: (() => void) | undef
     /** How many cells the map has; the save «for later» needs one. */
     slotsN: model ? hkView(model, settings, d, props).slots.length : 0,
     /** Why «Αποθήκευση και χρήση» is closed; empty = open. */
-    why: model ? hkView(model, settings, d, props, t.trial?.refused).why : 'Διαβάζεται το αρχείο',
+    why: model ? movedWhy(moved) || hkView(model, settings, d, props, t.trial?.refused).why : 'Διαβάζεται το αρχείο',
     load,
     save,
     onZoom: setZoom,

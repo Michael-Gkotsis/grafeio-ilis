@@ -21,9 +21,11 @@ import type { MapScreen, MapTried } from '../../../../shared/ipc/cellMap';
 import { Alert, Badge, Button, DateField, Segmented, Tabs, type ValueEvent } from '../../../shared/ui';
 import type { Mark, MapTab, Zoom } from '../model/draft';
 import { hkMarks, hkView, type HkView } from '../model/hkView';
+import type { MovedProps } from '../model/moved';
 import { HkCellPanel } from './HkCellPanel';
 import { HkHeadPanel } from './HkHeadPanel';
 import { HkSummary } from './HkSummary';
+import { WasPic, WasSwitch } from './MovedBox';
 import { SheetPic, TINT } from './SheetPic';
 
 /** Props of `HkMapBody`. */
@@ -56,6 +58,8 @@ export interface HkBodyProps {
   /** Rows and states that are «not on this form»; null = ask about all of them again. */
   setSkip: (keys: string[] | null) => void;
   setZero: (on: boolean) => void;
+  /** «Το αρχείο άλλαξε»: what the app found on the new file; without it the file is the one of the map. */
+  moved?: MovedProps;
 }
 
 const ZOOMS: { value: Zoom; label: string }[] = [
@@ -130,34 +134,47 @@ function SidePanel({ p, view }: { p: HkBodyProps; view: HkView }) {
       onPick={(ref) => p.onSel([ref], false)}
       setSkip={p.setSkip}
       setZero={p.setZero}
+      moved={p.moved}
     />
+  );
+}
+
+/** The picture of the file as it is now with its legend; with no selection it frames the cells «Δείξε τα» asked for. */
+function NowPic({ p, view }: { p: HkBodyProps; view: HkView }) {
+  const sel = !p.sel.length && p.moved ? p.moved.look : p.sel;
+  return (
+    <>
+      <SheetPic
+        pv={p.model.pv}
+        marks={hkMarks(view, p.d, p.props)}
+        values={p.values}
+        sel={sel}
+        onSel={p.onSel}
+        zoom={p.zoom}
+      />
+      <p className="cmap__legend">
+        <Swatch mark="head">Επικεφαλίδα που απάντησες</Swatch>
+        <Swatch mark="ok">Κελί του χάρτη</Swatch>
+        <Swatch mark="prop">Πρόταση της εφαρμογής</Swatch>
+        <Swatch mark="bad">Θέλει απάντηση</Swatch>
+        <Swatch>Δεν αλλάζει</Swatch>
+      </p>
+    </>
   );
 }
 
 /** The tab «1. Τι μπαίνει πού»: the picture with the colours, and next to it the panel. */
 function MapStep({ p, view }: { p: HkBodyProps; view: HkView }) {
+  const mv = p.moved;
   return (
     <div className="cmap__cols">
       <div className="cmap__left">
         <div className="cmap__bar">
           <span className="tm__help">Τα πράσινα κελιά δείχνουν τους αριθμούς της {dmy(p.date)}.</span>
           <Segmented small label="Μέγεθος εικόνας" value={p.zoom} onChange={p.onZoom} items={ZOOMS} />
+          <WasSwitch mv={mv} />
         </div>
-        <SheetPic
-          pv={p.model.pv}
-          marks={hkMarks(view, p.d, p.props)}
-          values={p.values}
-          sel={p.sel}
-          onSel={p.onSel}
-          zoom={p.zoom}
-        />
-        <p className="cmap__legend">
-          <Swatch mark="head">Επικεφαλίδα που απάντησες</Swatch>
-          <Swatch mark="ok">Κελί του χάρτη</Swatch>
-          <Swatch mark="prop">Πρόταση της εφαρμογής</Swatch>
-          <Swatch mark="bad">Θέλει απάντηση</Swatch>
-          <Swatch>Δεν αλλάζει</Swatch>
-        </p>
+        {mv?.was && mv.pvWas ? <WasPic key="was" mv={mv} zoom={p.zoom} /> : <NowPic key="now" p={p} view={view} />}
       </div>
       <SidePanel p={p} view={view} />
     </div>
@@ -283,6 +300,7 @@ export function HkMapBody(p: HkBodyProps) {
   return (
     <div className="tm cmap">
       <div className="tm__sum">
+        {p.moved && <Badge tone="warn">Το αρχείο άλλαξε</Badge>}
         <Badge tone="ok">{view.slots.length} κελιά στον χάρτη</Badge>
         <Badge>{d.heads.length} επικεφαλίδες</Badge>
         {props.length > 0 && <Badge tone="warn">{props.length} προτάσεις για έλεγχο</Badge>}

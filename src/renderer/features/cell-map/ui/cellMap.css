@@ -2,7 +2,8 @@
  * The screen «Χάρτης…» (features/cell-map): the picture of the sheet on the left, what goes into the selected cells on
  * the right.
  *
- * Purpose: the layout of the two columns, the bar above the picture, the legend, the panel and its lists.
+ * Purpose: the layout of the two columns, the bar above the picture, the legend, the panel and its lists, and the box
+ *   «Το αρχείο άλλαξε».
  * Does NOT: style the picture itself (it is drawn in a shadow root with the print CSS; the colours of the cells are
  *   set there, see ui/SheetPic.tsx) or the shared `.tm__*` parts of the mapping dialogs (legacy.css).
  * Owner layer: renderer/features/cell-map.
@@ -128,6 +129,27 @@
 .cmap__rowsum {
   margin: 0;
   font-size: 13px;
+}
+/* «Το αρχείο άλλαξε» (ui/MovedBox.tsx): the lines of the box inside an alert, each with its buttons under it */
+.cmap__moved {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+}
+.cmap__moved-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cmap__moved-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 /* the ΗΚΑΙ screen (ui/HkPicks.tsx): tick boxes of ΗΚΑΙ rows and states in columns; the group is a <fieldset> with no
    frame of its own */

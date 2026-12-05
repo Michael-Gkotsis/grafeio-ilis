@@ -19,6 +19,7 @@ import { zipHash } from '../../ziphash';
 import { modelOfFile, tryFill, xlsxBuffer } from '../../tplAdapt';
 import { listModelOf, listTry } from '../../tplLists';
 import { hkModelOf, mapModelOf, mapTry } from '../../cellMapModel';
+import { mapSource } from '../../cellMapCarry';
 import { buildTemplate, fillReport, placeSheets, previewReport, previewTemplate } from '../../reports';
 import type { AppState } from '../../../shared/domain';
 import { xlLook } from '../../../shared/xlLook';
@@ -32,7 +33,8 @@ const nodeRequire: NodeRequire = require;
 
 /** The job table: for each name, the function the worker runs with the wire arguments (Buffers arrive as bytes). */
 export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerResult<K>> } = {
-  fillFroura: (tpl, d, phase, sheet, sigs, headId) => fillFroura(buf(tpl), state, d, phase, sheet, sigs, headId),
+  fillFroura: (tpl, d, phase, sheet, sigs, headId, cellMap) =>
+    fillFroura(buf(tpl), state, d, phase, sheet, sigs, headId, cellMap),
   fillHkai: (tpl, d, opts) => fillHkai(buf(tpl), state, d, opts),
   fillOuts: (tpl, d, sheets, sigs, headId) => fillOuts(buf(tpl), state, d, sheets, sigs, headId),
   signMade: (data, form, marks, sigs, headId, date) => signMade(buf(data), state, form, marks, sigs, headId, date),
@@ -64,8 +66,10 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
     return listTry(m.sheets, m.buf, state, d, form, m.model.sheet, req);
   },
   // «Χάρτης…» (services form of another unit): the file with the proposals, and the trial of the draft for a day
-  mapModel: (file, phase, sheet, ops) => mapModelOf(file, state, phase, sheet, ops),
-  hkModel: (file, sheet) => hkModelOf(file, state, sheet),
+  mapModel: (file, phase, sheet, ops, keepDir, moveTo) => mapModelOf(file, state, phase, sheet, ops, keepDir, moveTo),
+  hkModel: (file, sheet, keepDir, moveTo) => hkModelOf(file, state, sheet, keepDir, moveTo),
+  // «Το αρχείο άλλαξε»: with which file and which map the export fills the unit's form
+  mapSource: (dir, name, tpl, kind, phase) => mapSource(dir, name, buf(tpl), state, kind, phase),
   mapTry: async (file, req) => mapTry(await xlsxBuffer(file), state, req),
   writeGroup: (jobs, today, opts) => writeGroup(jobs, state, today, opts),
   // ExcelJS (heavy): loaded only when needed, as in the main process

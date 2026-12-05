@@ -26,6 +26,7 @@ import type { zipHash } from '../../ziphash';
 import type { modelOfFile, tryFill } from '../../tplAdapt';
 import type { listModelOf, listTry } from '../../tplLists';
 import type { hkModelOf, mapModelOf, mapTry } from '../../cellMapModel';
+import type { mapSource } from '../../cellMapCarry';
 
 /** Drops the app state (the 2nd parameter of an engine): `[tpl, state, ...rest]` becomes `[tpl, ...rest]`. */
 type DropState<A extends unknown[]> = A extends [infer First, AppState, ...infer Rest] ? [First, ...Rest] : never;
@@ -78,15 +79,29 @@ export interface WorkerFns {
   listModel: (file: string, form: 'froura' | 'outs', sheet?: string) => Promise<Awaited<ReturnType<typeof listModelOf>>['model']>;
   /** The trial fill of the list mapping: `[file, form, d, req]`. */
   listTry: (file: string, form: 'froura' | 'outs', d: ISODate, req: Parameters<typeof listTry>[6]) => ReturnType<typeof listTry>;
-  /** The model of the screen «Χάρτης…» with the bytes of the file (`mapModelOf` converts an .xls): `[file, phase, sheet?, ops?]`. */
+  /**
+   * The model of the screen «Χάρτης…» with the bytes of the file (`mapModelOf` converts an .xls):
+   * `[file, phase, sheet?, ops?, keepDir?, moveTo?]`. `keepDir` = the folder «Πρότυπα εντύπων» (the kept copies of
+   * «Το αρχείο άλλαξε»); `moveTo` = carry the earlier map onto `sheet`.
+   */
   mapModel: (
     file: string,
     phase: Parameters<typeof mapModelOf>[2],
     sheet?: string,
     ops?: Parameters<typeof mapModelOf>[4],
+    keepDir?: string,
+    moveTo?: boolean,
   ) => ReturnType<typeof mapModelOf>;
-  /** The model of the screen «Χάρτης…» for an ΗΚΑΙ form, with the bytes of the file: `[file, sheet?]`. */
-  hkModel: (file: string, sheet?: string) => ReturnType<typeof hkModelOf>;
+  /** The model of the screen «Χάρτης…» for an ΗΚΑΙ form, with the bytes of the file: `[file, sheet?, keepDir?, moveTo?]`. */
+  hkModel: (file: string, sheet?: string, keepDir?: string, moveTo?: boolean) => ReturnType<typeof hkModelOf>;
+  /** With which file and which map the export fills the unit's form: `[dir, name, tpl, kind, phase?]`. */
+  mapSource: (
+    dir: string,
+    name: string,
+    tpl: Buffer,
+    kind: Parameters<typeof mapSource>[4],
+    phase?: Parameters<typeof mapSource>[5],
+  ) => ReturnType<typeof mapSource>;
   /** The trial of the draft of a map on the file: `[file, req]`. */
   mapTry: (file: string, req: Parameters<typeof mapTry>[2]) => ReturnType<typeof mapTry>;
   /** `ym` is `YYYY-MM`. Runs `excel.dutyCheck(state, ym)`; ExcelJS is loaded in the worker on first use only. */
