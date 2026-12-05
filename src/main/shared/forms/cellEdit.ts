@@ -2,7 +2,8 @@
 //
 // Purpose: `applyRowOps` does the row changes of a map (`RowOp` of core/excel-in/cellMap.ts) in a workbook in memory, in
 //   the order the user made them: rows that go (a duty of the form the unit does not have) and copies of rows (a new duty,
-//   a new state list, more rows in a list). `rowOpsBuffer` gives the changed file for the picture of the screen «Χάρτης…».
+//   a new state list, more rows in a list); a new row or column of the ΗΚΑΙ (step 4b) is done by cellGrow.ts.
+//   `rowOpsRun` / `rowOpsBuffer` give the changed file for the picture of the screen «Χάρτης…».
 // Does NOT: touch the unit's file on the disk, write a map cell (cellFill.ts does, after the changes), or decide which
 //   rows change (the user does, on the screen).
 // Owner layer: main (architecture), `shared/forms`.
@@ -12,7 +13,9 @@
 //   row is deleted on a sheet with Excel tables or comments.
 // Covering test: test/cell-map-rows.test.ts.
 import type { RowOp } from '../../../core/excel-in/cellMap';
+import { refAfter } from '../../../core/excel-in/cellMapShift';
 import { Workbook, colName, copyLook, rowHasFormula, type Sheet } from '../excel/xlsx';
+import { growLines } from './cellGrow';
 
 /** A row change that cannot be done safely. The message is Greek, for the user. */
 export class RowOpError extends Error {
@@ -83,29 +86,51 @@ function copyRows(ws: Sheet, wb: Workbook, op: RowOp & { t: 'copy' }): void {
   for (const cell of cells) ws.setRaw(colName(cell.c) + copyOf(cell.r), { t: cell.t, inner: cell.inner });
 }
 
-/**
- * Does the row changes of a map on its sheet, in order.
- * @param sheet the sheet of the map
- * @throws RowOpError when a change cannot be done safely; the workbook must then not be saved
- */
-export async function applyRowOps(wb: Workbook, sheet: string, ops: RowOp[] | undefined): Promise<void> {
-  if (!ops?.length) return;
-  const ws = await wb.sheet(sheet).catch(() => null);
-  if (!ws) throw new RowOpError('Το αρχείο δεν έχει φύλλο «' + sheet + '».');
-  // ordered: each change counts the rows as they are after the changes before it
-  for (const op of ops) {
-    if (op.t === 'del') delRows(ws, wb, op);
-    else copyRows(ws, wb, op);
+/** One change on the sheet; the cells with a formula the user must see (only a new row or column gives any). */
+function runOp(ws: Sheet, wb: Workbook, op: RowOp): string[] {
+  if (op.t === 'del') delRows(ws, wb, op);
+  else if (op.t === 'copy') copyRows(ws, wb, op);
+  else {
+    try {
+      return growLines(ws, wb, op);
+    } catch (e) {
+      throw new RowOpError(e instanceof Error ? e.message : String(e));
+    }
   }
+  return [];
 }
 
 /**
- * The file with the row changes done, for the picture and the texts of the screen «Χάρτης…».
+ * Does the changes of a map on its sheet, in order.
+ * @param sheet the sheet of the map
+ * @returns the cells with a formula the user must see (the app did not change it, or it is not certain that it counts
+ *   the new row or column), as they are after all the changes
+ * @throws RowOpError when a change cannot be done safely; the workbook must then not be saved
+ */
+export async function applyRowOps(wb: Workbook, sheet: string, ops: RowOp[] | undefined): Promise<string[]> {
+  if (!ops?.length) return [];
+  const ws = await wb.sheet(sheet).catch(() => null);
+  if (!ws) throw new RowOpError('Το αρχείο δεν έχει φύλλο «' + sheet + '».');
+  // every change counts the rows as they are after the changes before it; the notes so far follow their cells
+  const notes = ops.reduce<string[]>(
+    (sofar, op) => [...sofar.flatMap((ref) => refAfter(op, ref) || []), ...runOp(ws, wb, op)],
+    [],
+  );
+  return [...new Set(notes)];
+}
+
+/**
+ * The file with the changes done and the cells the user must see, for the screen «Χάρτης…».
  * @returns `tpl` itself when there is no change; `tpl` is never changed
  */
-export async function rowOpsBuffer(tpl: Buffer, sheet: string, ops: RowOp[]): Promise<Buffer> {
-  if (!ops.length) return tpl;
+export async function rowOpsRun(tpl: Buffer, sheet: string, ops: RowOp[]): Promise<{ buf: Buffer; notes: string[] }> {
+  if (!ops.length) return { buf: tpl, notes: [] };
   const wb = await Workbook.open(tpl);
-  await applyRowOps(wb, sheet, ops);
-  return wb.save();
+  const notes = await applyRowOps(wb, sheet, ops);
+  return { buf: await wb.save(), notes };
+}
+
+/** The file of `rowOpsRun` alone. */
+export async function rowOpsBuffer(tpl: Buffer, sheet: string, ops: RowOp[]): Promise<Buffer> {
+  return (await rowOpsRun(tpl, sheet, ops)).buf;
 }

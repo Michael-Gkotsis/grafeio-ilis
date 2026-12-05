@@ -3,7 +3,7 @@
 // Purpose: `useHkMap` loads the model of the file (main reads it), keeps the draft (answered headings, cells one by one,
 //   «not on this form», zeros), the open proposals, the selection and the view choices, runs the trial for a day and
 //   saves the map (main checks it and runs the command `setCellMap`). «Το αρχείο άλλαξε» (the file is not the one that
-//   had the map) is in useMoved.ts.
+//   had the map) is in useMoved.ts; «Πρόσθεσε στο έντυπο» (new rows and columns of the form, step 4b) is in useGrow.ts.
 // Does NOT: draw anything, read a file or find cells (core/excel-in/cellMapHk.ts, cellMapHkDraft.ts, model/hkView.ts).
 // Owner layer: renderer/features/cell-map. Imports shared/ and core only.
 // Why: ported from main (#594, `HkMapDialog`). A change of the draft drops the last trial: what the check tab shows is
@@ -12,8 +12,17 @@
 // Covering test: test/cell-map-hk-screen.test.ts (the dialog flow in jsdom).
 import { useEffect, useMemo, useState } from 'react';
 import type { ISODate } from '../../../../core/lib/dates';
+import type { Settings } from '../../../../core/model/settings';
 import type { MapHead, MapSlot } from '../../../../core/excel-in/cellMap';
-import { HK_DRAFT0, hkDraftOf, hkPrune, type HkDraft } from '../../../../core/excel-in/cellMapHkDraft';
+import type { Shift } from '../../../../core/excel-in/cellMapEdit';
+import {
+  HK_DRAFT0,
+  hkDraftOf,
+  hkPrune,
+  hkShift,
+  shiftHeads,
+  type HkDraft,
+} from '../../../../core/excel-in/cellMapHkDraft';
 import type { MapScreen } from '../../../../shared/ipc/cellMap';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
@@ -21,6 +30,7 @@ import { pickCells, type MapTab, type Zoom } from './draft';
 import { backToHeads, hkReq, hkValues, hkView, sheetOf, withAllProps, withHead, withOwn, withSkip } from './hkView';
 import { carriedNew, movedWhy, MOVED_LATER_DONE } from './moved';
 import { errorText, useTrial } from './useCellMap';
+import { useGrow, type GrowCtx } from './useGrow';
 import { useMoved } from './useMoved';
 
 const SAVED_DONE = 'Αποθηκεύτηκε. Το έντυπο γεμίζει πια με τον χάρτη: γράφονται μόνο τα κελιά του.';
@@ -49,7 +59,7 @@ function useHkModel(file: string | undefined, onLoaded: (model: MapScreen) => vo
   useEffect(() => {
     void load();
   }, []);
-  return { model, err, load };
+  return { model, err, load, setModel };
 }
 
 /** The draft, the open proposals, the selection and the actions on them. `onEdit` runs on every change of the draft. */
@@ -102,8 +112,30 @@ function useHkDraft(prune: (d: HkDraft) => HkDraft, onEdit: () => void) {
     },
     setSkip: (keys: string[] | null) => edit((x) => withSkip(x, keys)),
     setZero: (on: boolean) => edit((x) => ({ ...x, zero: on })),
+    /**
+     * The form got a new row or column, or lost its last one (`op`): the draft and the open proposals follow their
+     * lines. `pruneNew` checks the draft on the NEW sheet; `fresh` = the proposals of the new line; `pick` opens next.
+     */
+    shift: (op: Shift, pruneNew: (d: HkDraft) => HkDraft, fresh: MapHead[], pick?: string) => {
+      setDirty(true);
+      onEdit();
+      setD((draft) => pruneNew(hkShift(draft, op)));
+      setProps((list) => [...shiftHeads(list, op), ...fresh]);
+      setSel(pick ? [pick] : []);
+    },
   };
 }
+
+/**
+ * «Πρόσθεσε στο έντυπο»: what follows the lines of the form after main did a change: the draft (checked on the new
+ * sheet), the open proposals and the cells of «Το αρχείο άλλαξε».
+ */
+const lineShift =
+  (draft: ReturnType<typeof useHkDraft>, mvd: ReturnType<typeof useMoved>, settings: Settings): GrowCtx['onShift'] =>
+  (op, next, fresh, pick) => {
+    draft.shift(op, (d) => hkPrune(d, sheetOf(next), settings), fresh, pick);
+    mvd.shift(op);
+  };
 
 /** The hook of the dialog. `onSaved` runs after a successful save, before the dialog closes. */
 export function useHkMap(file: string | undefined, onSaved: (() => void) | undefined, onClose: () => void) {
@@ -115,7 +147,7 @@ export function useHkMap(file: string | undefined, onSaved: (() => void) | undef
   const [date, setDate] = useState<ISODate>(today);
   const t = useTrial('hkai');
   const mvd = useMoved();
-  const { model, err, load } = useHkModel(file, (m) => {
+  const { model, err, load, setModel } = useHkModel(file, (m) => {
     const d0 = hkDraftOf(m.saved && m.saved.sheet === m.sheet ? m.saved : null, sheetOf(m));
     const done = new Set(d0.heads.map((head) => head.ref));
     const open = (m.heads || []).filter((head) => !done.has(head.ref));
@@ -123,9 +155,11 @@ export function useHkMap(file: string | undefined, onSaved: (() => void) | undef
     t.clear();
     setTab('map');
     mvd.reset(m);
+    g.reset(m.ops || []);
   });
   const draft = useHkDraft((d) => (model ? hkPrune(d, sheetOf(model), settings) : d), t.clear);
   const { d, props } = draft;
+  const g = useGrow({ file, model, setModel, onShift: lineShift(draft, mvd, settings), onShow: draft.setSel });
   const moved = model
     ? mvd.props(
         model,
@@ -134,10 +168,10 @@ export function useHkMap(file: string | undefined, onSaved: (() => void) | undef
       )
     : undefined;
   const values = useMemo(() => (model ? hkValues(model, d, props, date, state) : {}), [model, d, props, date, state]);
-  const runTry = (day: ISODate) => (model ? t.run({ ...hkReq(file, model, d), date: day }) : undefined);
+  const runTry = (day: ISODate) => (model ? t.run({ ...hkReq(file, model, d, g.ops), date: day }) : undefined);
   const save = async (done: boolean) => {
     if (!model) return;
-    const r = await window.api.mapSave('hkai', { ...hkReq(file, model, d), done });
+    const r = await window.api.mapSave('hkai', { ...hkReq(file, model, d, g.ops), done });
     if (!r.ok) return toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
     await refresh();
     draft.reset();
@@ -152,6 +186,7 @@ export function useHkMap(file: string | undefined, onSaved: (() => void) | undef
       draft.onSel(refs, add);
     },
     moved,
+    grow: g.grow,
     model,
     err,
     settings,

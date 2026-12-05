@@ -1,7 +1,8 @@
 // What the screens «Χάρτης…» read of one sheet of a unit's file.
 //
 // Purpose: `visibleSheets` = the sheets the user sees; `cellTexts` = the texts of the cells and the cells with a
-//   formula; `mergeKids` = the cells inside a merge; `sheetText` = all three, the shape the ΗΚΑΙ rules
+//   formula; `mergeKids` = the cells inside a merge; `mergeSpans` = how many rows and columns every merge takes;
+//   `sheetText` = the first three, the shape the ΗΚΑΙ rules
 //   (core/excel-in/cellMapHk.ts) and the comparison of two files (core/excel-in/cellMapMove.ts) read.
 // Does NOT: write a file, or know what a map is.
 // Owner layer: main (architecture).
@@ -44,6 +45,16 @@ export function mergeKids(sheet: SheetModel): string[] {
     span(m.r1, Math.min(m.r2, lastRow)).flatMap((r) =>
       span(m.c1, Math.min(m.c2, lastCol)).flatMap((c) => (r === m.r1 && c === m.c1 ? [] : [rcRef(r + 1, c + 1)])),
     ),
+  );
+}
+
+/** The first cell of every merge → how many rows and how many columns the merge takes. */
+export function mergeSpans(sheet: SheetModel): Record<string, [number, number]> {
+  return Object.fromEntries(
+    sheet.merges.map((m): [string, [number, number]] => [
+      rcRef(m.r1 + 1, m.c1 + 1),
+      [m.r2 - m.r1 + 1, m.c2 - m.c1 + 1],
+    ]),
   );
 }
 

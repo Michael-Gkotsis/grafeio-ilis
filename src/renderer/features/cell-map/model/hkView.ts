@@ -14,7 +14,7 @@ import type { AppState } from '../../../../core/model/state';
 import type { Settings } from '../../../../core/model/settings';
 import type { ISODate } from '../../../../core/lib/dates';
 import { upper } from '../../../../core/lib/text';
-import { mapValues, type MapHead, type MapSlot } from '../../../../core/excel-in/cellMap';
+import { mapValues, type MapHead, type MapSlot, type RowOp } from '../../../../core/excel-in/cellMap';
 import { dropSlots, putSlots, type MapModel } from '../../../../core/excel-in/cellMapEdit';
 import {
   askHeads,
@@ -169,12 +169,21 @@ export const withSkip = (d: HkDraft, keys: string[] | null): HkDraft => ({
   skip: keys ? [...new Set([...d.skip, ...keys])] : [],
 });
 
-/** What main needs to try or save the draft `d` of the loaded model. */
-export const hkReq = (file: string | undefined, model: Model & Pick<MapModel, 'sheet' | 'phase'>, d: HkDraft) => ({
+/**
+ * What main needs to try or save the draft `d` of the loaded model.
+ * @param ops the new rows and columns of the draft («Πρόσθεσε στο έντυπο»): the cells count the places after them
+ */
+export const hkReq = (
+  file: string | undefined,
+  model: Model & Pick<MapModel, 'sheet' | 'phase'>,
+  d: HkDraft,
+  ops: RowOp[] = [],
+) => ({
   ...(file ? { file } : {}),
   sheet: model.sheet,
   phase: model.phase,
   slots: hkSlots(d, sheetOf(model)),
   skip: d.skip,
   heads: d.heads,
+  ...(ops.length ? { ops } : {}),
 });

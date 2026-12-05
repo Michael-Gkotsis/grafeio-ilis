@@ -2,7 +2,8 @@
 //
 // Purpose: `RowsBox` (under «Τι γράφει εδώ η εφαρμογή;») offers «Αντίγραψε» and «Σβήσε» for the rows of the selected
 //   cells and, when rows wait as a copy, «Βάλ' το κάτω από τη γραμμή…»; `RowsNote` (the panel with no selection) says how
-//   many rows left and entered so far, with «Αναίρεση» of the last change.
+//   many rows left and entered so far, with «Αναίρεση» of the last change and «Αποθήκευση αντιγράφου ως…» (step 4b,
+//   GrowBox.tsx).
 // Does NOT: change the form or the draft: it calls the actions it gets (model/useRows.ts asks main for the new picture).
 // Owner layer: renderer/features/cell-map.
 // Why: ported from main (#588, src/renderer/screens/cellMapRows.ts). A unit adds a duty or a state list by a copy of rows
@@ -13,6 +14,7 @@ import { MAX_OP_ROWS, MAX_OPS } from '../../../../core/excel-in/cellMap';
 import { rowsText, selRows } from '../../../../core/excel-in/cellMapEdit';
 import { Alert, Button } from '../../../shared/ui';
 import { opsText, type RowsProps } from '../model/rows';
+import { CopyBtn } from './GrowBox';
 
 const BUSY = 'Αλλάζει το έντυπο…';
 
@@ -104,6 +106,7 @@ export function RowsNote({ rows }: { rows: RowsProps }) {
         >
           Αναίρεση τελευταίας αλλαγής γραμμών
         </Button>
+        {rows.onCopy && <CopyBtn busy={rows.busy} onCopy={rows.onCopy} />}
         {rows.busy && (
           <span className="realpv__busy" role="status">
             {BUSY}

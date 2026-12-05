@@ -113,6 +113,7 @@ export function HkMapDialog({ file, onClose, onSaved }: HkMapDialogProps) {
           setSkip={m.setSkip}
           setZero={m.setZero}
           moved={m.moved}
+          grow={m.grow}
         />
       )}
     </Dialog>
