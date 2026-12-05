@@ -6,163 +6,23 @@
 //   data the user writes, not code.
 // Covering test: test/cadre-duty-screens.test.ts.
 import type { ReactNode } from 'react';
-import { DOW_INI, DOW_ORDER, newDutyId } from '../../../../../shared/cadreDuty';
-import type { CadreDutyGroup, CadreService } from '../../../../../shared/domain';
-import { HK } from '../../../../../shared/unit';
-import { Alert, Badge, Button, Card, GoLink, Segmented, Select, type ValueEvent } from '../../../../shared/ui';
+import { newDutyId } from '../../../../../shared/cadreDuty';
+import type { CadreDutyGroup } from '../../../../../shared/domain';
+import { Alert, Badge, Button, Card, GoLink, Segmented } from '../../../../shared/ui';
 import { useCadreDuty } from '../../model/useCadreDuty';
+import { newService, ServiceRow } from './CadreService';
 
 type DutyModel = ReturnType<typeof useCadreDuty>;
-const DOW_FULL = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
 const YES_NO = [
   { value: 'on', label: 'Ναι' },
   { value: 'off', label: 'Όχι' },
 ];
-const newService = (m: DutyModel, hkCol: string): CadreService => ({
-  id: newDutyId(m.ids('s'), 's'),
-  name: '',
-  short: '',
-  perDay: 1,
-  h24: true,
-  hkCol,
-});
-
 // one line on purpose: test/ux-names.test.ts reads the source and wants a GoLink, never plain text
 const UNIT_LINK = (
   <GoLink view="templates" params={{ tab: 'unit' }}>
     Ρυθμίσεις › Μονάδα και έντυπα
   </GoLink>
 );
-
-/** The buttons of the weekdays the service runs on (all lit = every day). */
-function ServiceDays({ v, onChange }: { v: CadreService; onChange: (days: number[] | undefined) => void }) {
-  const toggle = (d: number) => {
-    const cur = v.days?.length ? v.days : [0, 1, 2, 3, 4, 5, 6];
-    const next = cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d].sort();
-    onChange(next.length === 7 || !next.length ? undefined : next);
-  };
-  return (
-    <span className="duty__chips">
-      {DOW_ORDER.map((d) => (
-        <button
-          key={d}
-          type="button"
-          className="ui-chip duty__dow"
-          aria-pressed={!v.days?.length || v.days.includes(d)}
-          aria-label={DOW_FULL[d]}
-          onClick={() => toggle(d)}
-        >
-          {DOW_INI[d]}
-        </button>
-      ))}
-    </span>
-  );
-}
-
-/** The four fields of the top line of a service. */
-function ServiceFields({ v, g, m }: { v: CadreService; g: CadreDutyGroup; m: DutyModel }) {
-  const { setS, cols } = m;
-  return (
-    <div className="field-row">
-      <div className="field" style={{ flex: 2 }}>
-        <label className="field__label" htmlFor={'sv-n-' + v.id}>
-          Υπηρεσία
-        </label>
-        <input
-          id={'sv-n-' + v.id}
-          className="ui-input"
-          placeholder="π.χ. Αξ/κός Κεντρικής Πύλης"
-          value={v.name}
-          onChange={(e) => setS(g.id, v.id, { name: e.target.value })}
-        />
-      </div>
-      <div className="field">
-        <label className="field__label" htmlFor={'sv-s-' + v.id}>
-          Κωδικός στο κελί
-        </label>
-        <input
-          id={'sv-s-' + v.id}
-          className="ui-input"
-          style={{ maxWidth: '120px' }}
-          maxLength={8}
-          placeholder="ΑΥΔΜ"
-          value={v.short}
-          onChange={(e) => setS(g.id, v.id, { short: e.target.value })}
-        />
-      </div>
-      <div className="field">
-        <label className="field__label" htmlFor={'sv-p-' + v.id}>
-          Άτομα τη μέρα
-        </label>
-        <input
-          id={'sv-p-' + v.id}
-          className="ui-input"
-          type="number"
-          min="1"
-          max="9"
-          style={{ maxWidth: '80px' }}
-          value={v.perDay}
-          onChange={(e) => setS(g.id, v.id, { perDay: Math.max(1, Math.floor(Number(e.target.value)) || 1) })}
-        />
-      </div>
-      <div className="field">
-        <label className="field__label" htmlFor={'sv-c-' + v.id}>
-          Στήλη {HK()}
-        </label>
-        <Select
-          id={'sv-c-' + v.id}
-          className="ui-input"
-          value={v.hkCol}
-          onChange={(e: ValueEvent) => setS(g.id, v.id, { hkCol: e.target.value })}
-        >
-          <option value="">Καμία</option>
-          {cols.map(([c, l]) => (
-            <option key={c} value={c}>
-              {l}
-            </option>
-          ))}
-        </Select>
-      </div>
-    </div>
-  );
-}
-
-/** One service of a group. */
-function ServiceBox({ v, g, m }: { v: CadreService; g: CadreDutyGroup; m: DutyModel }) {
-  const { setS, setG } = m;
-  return (
-    <div className="cdset__svc">
-      <ServiceFields v={v} g={g} m={m} />
-      <div className="duty__row">
-        <label className="check">
-          <input type="checkbox" checked={v.h24} onChange={(e) => setS(g.id, v.id, { h24: e.target.checked })} />
-          <span>24ωρη (μετά ακολουθεί ανάπαυση)</span>
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={!!v.offOnly}
-            onChange={(e) => setS(g.id, v.id, e.target.checked ? { offOnly: true } : { offOnly: undefined })}
-          />
-          <span>Μόνο αξιωματικοί</span>
-        </label>
-        <span className="muted" style={{ fontSize: '12px' }}>
-          Γίνεται:
-        </span>
-        <ServiceDays v={v} onChange={(days) => setS(g.id, v.id, { days })} />
-        <span style={{ flex: 1 }} />
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => setG(g.id, { services: g.services.filter((x) => x.id !== v.id) })}
-          data-tip="Οι υπηρεσίες που έχουν ήδη μπει στο πρόγραμμα δεν σβήνονται, αλλά δεν θα φαίνονται"
-        >
-          Διαγραφή υπηρεσίας
-        </Button>
-      </div>
-    </div>
-  );
-}
 
 /** One group with its services. */
 function GroupBox({ g, m }: { g: CadreDutyGroup; m: DutyModel }) {
@@ -199,7 +59,7 @@ function GroupBox({ g, m }: { g: CadreDutyGroup; m: DutyModel }) {
         />
       </div>
       {g.services.map((v) => (
-        <ServiceBox key={v.id} v={v} g={g} m={m} />
+        <ServiceRow key={v.id} v={v} g={g} m={m} />
       ))}
       <div>
         <Button

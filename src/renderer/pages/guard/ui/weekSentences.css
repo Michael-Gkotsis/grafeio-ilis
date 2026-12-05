@@ -1,0 +1,29 @@
+/*
+ * The hours of the week in three sentences (BEM blocks `rl-week`, `rl-days`).
+ *
+ * Purpose: the look of the sentences and of the «Άλλαξε» fold-out in ui/HoursTab.tsx (UX v2 step 4 left-over, mockup 42).
+ * Does NOT: style the table `.weekt` (legacy.css) or the shared Button.
+ * Owner layer: renderer/pages/guard. Imported by pages/pages.css into layer(pages).
+ * Why: tokens only, no nesting, no !important, no colour literals.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.rl-week {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+.rl-days > summary {
+  display: inline-flex;
+  list-style: none;
+  cursor: pointer;
+}
+.rl-days > summary::-webkit-details-marker {
+  display: none;
+}
+.rl-days[open] > summary {
+  margin-bottom: var(--gap-3);
+}
