@@ -1,4 +1,5 @@
-// Public API of the feature «Χάρτης…»: the template map of a services form or an ΗΚΑΙ form of another unit.
+// Public API of the feature «Χάρτης…»: the template map of a services form, an Εξοδούχοι file or an ΗΚΑΙ form of
+// another unit.
 //
 // Purpose: re-exports `CellMapDialog` (opened from Ρυθμίσεις › Αρχεία Excel › Έντυπα), `CellMapBody` (renders without a
 //   dialog, for tests), the row actions of the form (`RowsBox`, `RowsNote`), the pure view logic of the draft, and the
@@ -8,7 +9,8 @@
 // Owner layer: renderer/features/cell-map.
 // Why: one entry point per slice (CLAUDE.md).
 // Covering test: test/architecture.test.ts (layers), test/cell-map-screen.test.ts, test/cell-map-rows.test.ts,
-//   test/cell-map-hk-screen.test.ts, test/cell-map-moved-screen.test.ts, test/cell-map-grow-screen.test.ts.
+//   test/cell-map-hk-screen.test.ts, test/cell-map-moved-screen.test.ts, test/cell-map-grow-screen.test.ts,
+//   test/cell-map-lists-screen.test.ts, test/cell-map-outs.test.ts, test/cell-map-back.test.ts.
 export { CellMapDialog, type CellMapDialogProps } from './ui/CellMapDialog';
 export { CellMapBody, type BodyProps } from './ui/CellMapBody';
 export { SheetPic, type SheetPicProps } from './ui/SheetPic';

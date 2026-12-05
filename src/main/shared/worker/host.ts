@@ -18,7 +18,7 @@ import { readBook, valuesHash, writeGroup } from '../../sources';
 import { zipHash } from '../../ziphash';
 import { modelOfFile, tryFill, xlsxBuffer } from '../../tplAdapt';
 import { listModelOf, listTry } from '../../tplLists';
-import { hkModelOf, mapModelOf, mapTry } from '../../cellMapModel';
+import { hkModelOf, mapModelOf, mapTry, sideModelOf } from '../../cellMapModel';
 import { mapSource } from '../../cellMapCarry';
 import { buildTemplate, fillReport, placeSheets, previewReport, previewTemplate } from '../../reports';
 import type { AppState } from '../../../shared/domain';
@@ -36,7 +36,7 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
   fillFroura: (tpl, d, phase, sheet, sigs, headId, cellMap) =>
     fillFroura(buf(tpl), state, d, phase, sheet, sigs, headId, cellMap),
   fillHkai: (tpl, d, opts) => fillHkai(buf(tpl), state, d, opts),
-  fillOuts: (tpl, d, sheets, sigs, headId) => fillOuts(buf(tpl), state, d, sheets, sigs, headId),
+  fillOuts: (tpl, d, sheets, sigs, headId, cellMap) => fillOuts(buf(tpl), state, d, sheets, sigs, headId, cellMap),
   signMade: (data, form, marks, sigs, headId, date) => signMade(buf(data), state, form, marks, sigs, headId, date),
   mergeFirstSheets: (bufs, names, pick) => mergeFirstSheets(bufs.map(buf), names, pick),
   mergeSheets: (bufs, picks, names) => mergeSheets(bufs.map(buf), picks, names),
@@ -66,8 +66,11 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
     return listTry(m.sheets, m.buf, state, d, form, m.model.sheet, req);
   },
   // «Χάρτης…» (services form of another unit): the file with the proposals, and the trial of the draft for a day
-  mapModel: (file, phase, sheet, ops, keepDir, moveTo) => mapModelOf(file, state, phase, sheet, ops, keepDir, moveTo),
+  mapModel: (file, phase, sheet, ops, keepDir, moveTo, kind) =>
+    mapModelOf(file, state, phase, sheet, ops, keepDir, moveTo, kind),
   hkModel: (file, sheet, keepDir, moveTo, ops) => hkModelOf(file, state, sheet, keepDir, moveTo, ops),
+  // another sheet of the same file, as it is (step 5)
+  sideModel: (file, phase, sheet, kind) => sideModelOf(file, state, phase, sheet, kind),
   // «Το αρχείο άλλαξε»: with which file and which map the export fills the unit's form
   mapSource: (dir, name, tpl, kind, phase) => mapSource(dir, name, buf(tpl), state, kind, phase),
   mapTry: async (file, req) => mapTry(await xlsxBuffer(file), state, req),

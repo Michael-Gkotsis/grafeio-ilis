@@ -1,0 +1,119 @@
+// The shapes of the template map («Χάρτης προτύπου»).
+//
+// Purpose: the checked map (`CellMap`), its cells (`MapSlot`), the parts of a person a cell can hold (`SEAT_PARTS`,
+//   `LIST_PARTS`), the row changes of the form (`RowOp`, `GrowOp`) with their limits, the answered headings of an ΗΚΑΙ
+//   (`MapHead`) and the value of a cell (`SlotValue`).
+// Does NOT: read a map from the settings (cellMapRead.ts) or give the value of a cell (cellMap.ts). No logic past the
+//   three small part checks.
+// Owner layer: core/excel-in (pure).
+// Why: cellMap.ts passed the size limit with the name lists and the back page of step 5. The shapes are apart so that
+//   the reader (cellMapRead.ts), the values (cellMap.ts) and the back page (cellMapBack.ts) share them with no import
+//   cycle; cellMap.ts re-exports them, so importers keep their path.
+// Covering test: test/cell-map.test.ts.
+import type { Phase } from '../model/duty';
+import type { BackItem } from './cellMapBackItems';
+import { MORE_PARTS, isMorePart, type MorePart } from './cellMapLists';
+import type { ColRule, RowRule } from './hkRules';
+
+/** The parts of a person a seat cell can hold. `who` = rank + full name, `name` = full name. */
+export const SEAT_PARTS = ['who', 'name', 'last', 'first', 'rank'] as const;
+/** One of `SEAT_PARTS`. */
+export type SeatPart = (typeof SEAT_PARTS)[number];
+/** The columns of a name list: the parts of a seat and the more columns of step 5 (cellMapLists.ts). */
+export const LIST_PARTS = [...SEAT_PARTS, ...MORE_PARTS] as const;
+/** One of `LIST_PARTS`. */
+export type ListPart = SeatPart | MorePart;
+/** True for a part a seat cell can hold. */
+export const isSeatPart = (value: unknown): value is SeatPart => (SEAT_PARTS as readonly unknown[]).includes(value);
+/** True for a column a list cell can hold. */
+export const isListPart = (value: unknown): value is ListPart => isSeatPart(value) || isMorePart(value);
+/** True for a column with a name in it: only these count for the question «does a person have a cell?». */
+export const isNamePart = (part: ListPart): boolean =>
+  part === 'who' || part === 'name' || part === 'last' || part === 'first';
+
+/**
+ * One cell of a map. `ref` is an A1 reference («E10»); `sheet` only when the cell is on another sheet than the map's.
+ * A count cell is empty when the count is 0, unless `zero` asks for a written 0. A text cell may hold the words of
+ * `MAP_WORDS`; a text cell with no text empties the cell (a fixed text of the form that is not right). A list cell is
+ * person number `i` (from 0) of the name list `state` (cellMapLists.ts: a state «st:NOS», the outs or the stayers of the
+ * day «out:OUT» / «out:STAY», a room «room:3»); `part` = what it writes of the person, and the cells with the same `i`
+ * are the row of one person (one column for each part). A back cell takes something from the back page of the ΗΚΑΙ
+ * (step 5c, cellMapBack.ts): a section of the day's changes (one cell = all its lines, several cells = one text line
+ * in each, `i` from top to bottom) or a single item; main gives its value (main/shared/forms/cellBack.ts).
+ */
+export type MapSlot = { ref: string; sheet?: string } & (
+  | { t: 'count'; row: RowRule; col: ColRule; zero?: boolean }
+  | { t: 'seat'; k: string; part: SeatPart }
+  | { t: 'text'; text: string }
+  | { t: 'list'; state: string; i: number; part: ListPart }
+  | { t: 'back'; item: BackItem; i: number }
+);
+
+/**
+ * One row change of the form, in the order the user made it; rows count from 1, as they are after the changes before it.
+ * `del` = the rows `r`…`r+n-1` go. `copy` = a copy of the rows `r`…`r+n-1` (look, merges, texts) goes below row `to`
+ * (`to` 0 = above the first row; never between the copied rows).
+ * @decision Michael 4/12 18:32: a form must take new duties and state lists, and lose a duty it had fixed.
+ */
+export type RowOp = { t: 'del'; r: number; n: number } | { t: 'copy'; r: number; n: number; to: number } | GrowOp;
+/**
+ * «Πρόσθεσε στο έντυπο» of the ΗΚΑΙ (step 4b): `row` = `n` new rows directly below the rows `r`…`r+n-1`, `col` = `n` new
+ * columns directly right of the columns `c`…`c+n-1`. The new lines are like the old ones: look, merges and their
+ * formulas written for the new place; texts and numbers are NOT copied. The formulas of the sheet that count the old
+ * line count the new one too (main/shared/forms/cellGrow.ts). `put` = the texts the user gave the new line (its title):
+ * a cell AFTER the change → the text, stored as typed.
+ * @decision Michael 4/12: a form must be extendable; the change is in the map, the unit's file never changes.
+ */
+export type GrowOp =
+  | { t: 'row'; r: number; n: number; put?: [string, string][] }
+  | { t: 'col'; c: number; n: number; put?: [string, string][] };
+/** The most row changes a map may hold. */
+export const MAX_OPS = 60;
+/** The most rows one row change may delete or copy. */
+export const MAX_OP_ROWS = 200;
+/** The most new rows or columns of one `row` / `col` change. */
+export const MAX_GROW = 8;
+/** The most texts one `row` / `col` change may hold. */
+export const MAX_PUT = 12;
+/** The longest text of a `row` / `col` change, in characters. */
+export const MAX_PUT_TEXT = 120;
+
+/**
+ * A heading of an ΗΚΑΙ form the user answered on the screen «Χάρτης…» (step 3, cellMapHk.ts): `who` = the rows it
+ * counts, `col` = the state it counts, `skip` = it is not counted. The screen makes the count cells from them; the
+ * export writes only `slots` and never reads the headings.
+ */
+export type MapHead = { ref: string } & ({ t: 'who'; row: RowRule } | { t: 'col'; col: ColRule } | { t: 'skip' });
+
+/**
+ * A checked template map. `hash` = sha1 of the file it was made for: another file, or the same file after a change,
+ * is not filled with it. `done` = the user answered for every cell; a map that is not done writes nothing.
+ * `skip` = the seats the user said are not on this form: the export does not warn about them (an ΗΚΑΙ map keeps the
+ * rows and states with that answer here, keys `row:…` / `col:…`).
+ * `ops` = the row changes of the form; the cells of `slots` are the places after them. `heads` = see `MapHead`.
+ * `kind` = the form: 'services' (one map per phase), 'hkai', and from step 5b 'outs' = the Εξοδούχοι file of the unit
+ * (lists and texts; no phase). `grow` = the lists that take new rows when the day has more people than rows (step 5):
+ * the export puts the missing rows into the output copy, directly below the last row of the list and like it
+ * (main/shared/forms/cellListGrow.ts); without it the export says how many people did not fit.
+ */
+export interface CellMap {
+  id: string;
+  kind: 'hkai' | 'services' | 'outs';
+  phase?: Phase;
+  name: string;
+  sheet: string;
+  hash: string;
+  done: boolean;
+  slots: MapSlot[];
+  skip?: string[];
+  ops?: RowOp[];
+  heads?: MapHead[];
+  grow?: string[];
+}
+
+/** The value of one map cell. `null` empties the cell. */
+export interface SlotValue {
+  sheet: string;
+  ref: string;
+  value: string | number | null;
+}

@@ -16,6 +16,8 @@ import type { Ctx } from '../src/core/commands/types';
 import { fillFroura, fillHkai, TemplateError } from '../src/main/exports';
 import { UnknownFormError } from '../src/main/shared/forms/unknownForm';
 import { tplHash } from '../src/main/shared/forms/cellFill';
+import { backEntries } from '../src/main/backFill';
+import { DEFAULT_FORMAT } from '../src/core/excel-in/backForm';
 import { previewOf } from '../src/main/features/print/formPreview';
 import { cellMapsOf, mapText, type CellMap, type MapSlot } from '../src/core/excel-in/cellMap';
 import { stateWho } from '../src/core/excel-in/listSvc';
@@ -62,6 +64,11 @@ function hkWant(s: AppState, t: TruthCell): number {
   return n;
 }
 // Τα άτομα της μέρας που το έντυπο δεν έχει κελί να τα μετρήσει (βήμα 3): η εξαγωγή τα λέει. Από το hkaiCounts και την αλήθεια της διάταξης, όχι από τον χάρτη.
+// Βήμα 5γ: χάρτης ΗΚΑΙ χωρίς κανένα κελί της πίσω σελίδας = η εξαγωγή λέει πόσες μεταβολές της μέρας δεν γράφτηκαν (το πλήθος από το backEntries, όχι από τον κώδικα του χάρτη)
+function hkBackLost(s: AppState): string[] {
+  const n = backEntries(s, D, DEFAULT_FORMAT).filter(e => ['enroll', 'delete', 'leaves', 'punish', 'requests', 'misc'].includes(e.sec)).length;
+  return n ? ['Ο χάρτης δεν έχει κελιά για την πίσω σελίδα (εγγραφές, διαγραφές, άδειες, ποινές, αιτήσεις, λοιπά): ' + (n === 1 ? '1 μεταβολή της μέρας δεν γράφτηκε' : n + ' μεταβολές της μέρας δεν γράφτηκαν') + '. Για να γράφονται, πες τα κελιά τους στο «Χάρτης…» (Ρυθμίσεις › Αρχεία Excel).'] : [];
+}
 function hkLost(s: AppState, t: HkTpl): string[] {
   const hk = hkaiCounts(s, D); const cells = t.truth.filter(x => x.col !== 'EMPTY'); const out: string[] = []; const st = new Map<string, number>();
   const ppl = (n: number) => (n === 1 ? '1 άτομο' : n + ' άτομα');
@@ -97,7 +104,8 @@ describe('Χάρτης προτύπου: ΗΚΑΙ άλλης μονάδας, 6 �
     it(gen.name + ' σπόρος ' + seed + ': με χάρτη κάθε πλήθος στο κελί του, κανένα άλλο κελί δεν αλλάζει', async () => {
       const t = await gen(seed); const s0 = hkState(seed); const s = withMaps(s0, [hkMap(t)]);
       const r = await fillHkai(t.buf, s, D, { front: t.front });
-      expect([...r.warnings].sort()).toEqual(hkLost(s0, t));   // μόνο όσα άτομα το έντυπο δεν έχει κελί να μετρήσει (βήμα 3)· τίποτα άλλο
+      // μόνο όσα άτομα το έντυπο δεν έχει κελί να μετρήσει (βήμα 3) και, από το βήμα 5γ, μία γραμμή για τις μεταβολές της μέρας (ο χάρτης δεν έχει κελιά της πίσω σελίδας)· τίποτα άλλο
+      expect([...r.warnings].sort()).toEqual([...hkLost(s0, t), ...hkBackLost(s0)].sort());
       const got = await cells(r.data); let need = 0;
       for (const x of t.truth) { const want = hkWant(s0, x); if (want) need++; expect(got.get(x.sheet + '|' + A1(x.r, x.c)) || '', t.name + ' ' + A1(x.r, x.c)).toBe(want ? String(want) : ''); }
       expect(need).toBeGreaterThan(3);
@@ -257,7 +265,7 @@ describe('Χάρτης προτύπου: ανάγνωση από τις ρυθμ
   it('σωστός χάρτης διαβάζεται όπως γράφτηκε', () => { expect(cellMapsOf({ cellMaps: [ok] as unknown as CellMap[] })).toEqual([ok]); });
   it('χαλασμένος χάρτης δεν χρησιμοποιείται καθόλου· οι άλλοι μένουν', () => {
     const bad: unknown[] = [
-      null, 'x', { ...ok, id: 5 }, { ...ok, kind: 'outs' }, { ...ok, hash: '' }, { ...ok, slots: 'x' },
+      null, 'x', { ...ok, id: 5 }, { ...ok, kind: 'roster' }, { ...ok, hash: '' }, { ...ok, slots: 'x' },
       { ...ok, slots: [{ ref: 'c5', t: 'seat', k: 'th1', part: 'name' }] }, { ...ok, slots: [{ ref: 'C0', t: 'seat', k: 'th1', part: 'name' }] },
       { ...ok, slots: [{ ref: 'C5', t: 'seat', k: 'th1', part: 'phone' }] }, { ...ok, slots: [{ ref: 'C5', t: 'seat', k: '', part: 'name' }] },
       { ...ok, slots: [{ ref: 'C5', t: 'count', row: { keys: [] }, col: { t: 'force' } }] }, { ...ok, slots: [{ ref: 'C5', t: 'count', row: { keys: ['Στρατιώτες'] }, col: { t: 'new-kind' } }] },

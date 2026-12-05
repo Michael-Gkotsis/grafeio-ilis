@@ -19,6 +19,7 @@ import { absKeysOf, hkColLabel, hkColsOf, hkRowList, kolKeysOf } from '../people
 import { defaultColRule, liveCol, type ColRule, type RowRule } from './hkRules';
 import { rcRef, refAfter, refRC, shiftSlots, type Shift } from './cellMapShift';
 import type { CellMap, MapHead, MapSlot } from './cellMap';
+import { BACK_SHORT, BACK_SKIP, isBackItem } from './cellMapBack';
 import {
   COL_SKIP,
   ROW_SKIP,
@@ -128,11 +129,14 @@ export const coverKeys = (cover: HkCover): string[] => [
   ...cover.cols.map((col) => COL_SKIP + col.key),
 ];
 
-/** The draft without the `skip` keys of rows and states that have a cell now. Returns `d` itself when nothing changes. */
+/**
+ * The draft without the `skip` keys of rows and states that have a cell now. Returns `d` itself when nothing changes.
+ * The «not on this form» keys of the back page (step 5c, `BACK_SKIP`) stay: the screen keeps them itself.
+ */
 export function hkPrune(d: HkDraft, sheet: HkSheet, settings: Settings): HkDraft {
   if (!d.skip.length) return d;
   const open = new Set(coverKeys(hkCover(settings, hkSlots(d, sheet), [])));
-  const skip = d.skip.filter((key) => open.has(key));
+  const skip = d.skip.filter((key) => open.has(key) || key.startsWith(BACK_SKIP));
   return skip.length === d.skip.length ? d : { ...d, skip };
 }
 
@@ -141,9 +145,11 @@ export function hkCoverShown(d: HkDraft, props: MapHead[], sheet: HkSheet, setti
   return hkCover(settings, [...hkSlots(d, sheet), ...crossSlots(hkPropCells(d, props, sheet))], d.skip);
 }
 
-/** The names of the rows and states behind `skip` keys, as the screen shows them. */
+/** The names of the rows, states and back page items behind `skip` keys, as the screen shows them. */
 export function skipLabels(skip: string[], settings: Settings): string[] {
   return skip.map((key) => {
+    const back = key.startsWith(BACK_SKIP) ? key.slice(BACK_SKIP.length) : '';
+    if (isBackItem(back)) return BACK_SHORT[back] + ' (πίσω σελίδα)';
     if (key.startsWith(ROW_SKIP)) return hkRowLabel(key.slice(ROW_SKIP.length), settings);
     if (key.startsWith(COL_SKIP)) return hkColLabel(key.slice(COL_SKIP.length), settings.lists);
     return key;

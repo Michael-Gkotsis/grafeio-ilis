@@ -1,7 +1,9 @@
 // Fills the Εξοδούχοι / Παραμένοντες (specimen 10).
 //
 // Purpose: `fillOuts`, the form with the outs list and the stay list.
-// Does NOT: write the "Όλη η δύναμη" format (outsAll.ts, outsAllSheet.ts); it only hands over to it.
+// Does NOT: write the "Όλη η δύναμη" format (outsAll.ts, outsAllSheet.ts); it only hands over to it. A file where no
+//   list is found on any sheet is not the Εξοδούχοι form of the app: the fill stops with `UnknownFormError` and writes
+//   nothing (step 5b of the template map, Michael 4/12, as for Υπηρεσίες and the ΗΚΑΙ).
 // Owner layer: main (architecture), `shared/forms`: the engine that FILLS the Excel forms of the Ίλη from the state of
 //   the app. It is not `features/forms` (the IPC of the form templates: pick, bind, info) and not `core/forms` (pure
 //   rules of layout, signatures and the ΗΔ). Uses the Excel engine `shared/excel/xlsx`; no Electron.
@@ -25,6 +27,7 @@ import { outsNote } from './outsNote';
 import { outsPlaces } from './outsPlaces';
 import { fillOutsAll } from './outsAll';
 import { fileNameOf } from '../../../shared/fileNames';
+import { UnknownFormError } from './unknownForm';
 
 /**
  * Fills the Εξοδούχοι / Παραμένοντες (specimen 10) for day `d`. `sheets`: the sheets of the outs and of the stay in the
@@ -167,12 +170,19 @@ export async function fillOuts(
   };
 }
 
+/** What the user reads when no sheet of the file has a list: the way is the template map («Χάρτης…»). */
+const NO_LIST =
+  'Το αρχείο δεν είναι το έντυπο Εξοδούχων της εφαρμογής: δεν βρέθηκαν οι επικεφαλίδες της λίστας (ΒΑΘΜΟΣ, ΕΠΩΝΥΜΟ, ΟΝΟΜΑ…)' +
+  ' σε κανένα φύλλο. Η εφαρμογή δεν έγραψε τίποτα, για να μη χαλάσει το έντυπο. Αν είναι έντυπο άλλης μονάδας, πες στην' +
+  ' εφαρμογή τι μπαίνει σε κάθε κελί: «Χάρτης…» στα Αρχεία Excel › Έντυπα. Αλλιώς πάτα «Προεπιλογή» για το έντυπο της εφαρμογής.';
+
 /** The marks of one sheet: its header and date cells, and `titles` = the title rows of its lists. */
 type OutsMark = { ws: Sheet; key: string; refs: { head: string[]; date: string[] }; titles: number[] };
 /**
  * The sheets to sign. A sheet with both lists: one heading and one date for the move (of the first list / of the
  * last). A designed header goes on the first list; the second list of the sheet (Παραμένοντες) gets the same header:
  * in place of its own header cells, else above its title. The rows that went in above it move its refs down.
+ * @throws UnknownFormError when no list was found on any sheet (`marks` is empty): nothing is written
  */
 async function outsParts(
   wb: Workbook,
@@ -181,6 +191,7 @@ async function outsParts(
   headId: string | null | undefined,
   marks: OutsMark[],
 ): Promise<SheetPart[]> {
+  if (!marks.length) throw new UnknownFormError(NO_LIST);
   const done: SheetPart[] = [];
   // ordered await: each header inserts rows that the next one must see
   for (const x of marks) {

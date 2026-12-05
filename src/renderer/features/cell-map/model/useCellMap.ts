@@ -1,17 +1,20 @@
-// The state and the actions of the dialog «Χάρτης…» of a services form of another unit.
+// The state and the actions of the dialog «Χάρτης…» of a services form or of the Εξοδούχοι file of another unit.
 //
 // Purpose: `useCellMap` loads the model of the file (main reads it), keeps the draft, the selection and the view choices,
 //   runs the trial for a day and saves the map (main checks it and runs the command `setCellMap`). The row changes of
-//   the form are in useRows.ts; «Το αρχείο άλλαξε» (the file is not the one that had the map) is in useMoved.ts.
+//   the form are in useRows.ts; «Το αρχείο άλλαξε» (the file is not the one that had the map) is in useMoved.ts;
+//   «Άλλο φύλλο του αρχείου» is in useSide.ts: the actions then work on the draft as that sheet sees it (model/side.ts).
 // Does NOT: draw anything, read a file or decide what a cell may hold (core/excel-in/cellMapEdit.ts, model/draft.ts).
 // Owner layer: renderer/features/cell-map. Imports shared/ and core only.
 // Why: ported from main (#585, `CellMapDialog`). A change of the draft drops the last trial: what the check tab shows is
 //   always the draft as it is now.
-// Covering test: test/cell-map-screen.test.ts (the dialog flow in jsdom).
-import { useEffect, useMemo, useRef, useState } from 'react';
+// Covering test: test/cell-map-screen.test.ts, test/cell-map-lists-screen.test.ts, test/cell-map-outs.test.ts (the
+//   dialog flow in jsdom).
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import type { ISODate } from '../../../../core/lib/dates';
 import type { MapSlot } from '../../../../core/excel-in/cellMap';
-import { mapServices } from '../../../../core/excel-in/cellMapEdit';
+import { liveGrow, mapServices, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
+import { listGroups } from '../../../../core/excel-in/cellMapLists';
 import type { MapScreen, MapTried } from '../../../../shared/ipc/cellMap';
 import type { FormKind } from '../../../../shared/sources';
 import { useStore } from '../../../shared/model';
@@ -32,8 +35,10 @@ import {
   type Zoom,
 } from './draft';
 import { carriedNew, movedWhy, MOVED_LATER_DONE } from './moved';
+import { growList, seenDraft, unseenDraft, withSideProps } from './side';
 import { useMoved } from './useMoved';
 import { useRows } from './useRows';
+import { useSide } from './useSide';
 
 const NO_DRAFT: Draft = { slots: [], props: [], skip: [] };
 /** The text of a thrown value. */
@@ -62,15 +67,22 @@ export function useTrial(form: FormKind) {
   return { trial, trialErr, busy, run, clear: () => setTrial(null) };
 }
 
-/** The draft, the selection and the actions on them. `onEdit` runs on every change of the draft (the trial is stale then). */
-function useDraft(onEdit: () => void) {
+/** The sheet of the map and the sheet on the screen. */
+type Lens = MutableRefObject<{ main: string; view: string }>;
+
+/**
+ * The draft, the selection and the actions on them. `onEdit` runs on every change of the draft (the trial is stale then).
+ * @param lens every action works on the draft as the sheet on the screen sees it, and the draft is kept as it is saved
+ */
+function useDraft(onEdit: () => void, lens: Lens) {
   const [d, setD] = useState<Draft>(NO_DRAFT);
   const [dirty, setDirty] = useState(false);
   const [sel, setSel] = useState<string[]>([]);
   const edit = (change: (draft: Draft) => Draft) => {
+    const { main, view } = lens.current;
     setDirty(true);
     onEdit();
-    setD(change);
+    setD((draft) => unseenDraft(change(seenDraft(draft, main, view)), main, view));
     setSel([]);
   };
   return {
@@ -79,6 +91,9 @@ function useDraft(onEdit: () => void) {
     sel,
     setSel,
     edit,
+    /** The proposals of another sheet enter the draft: nothing of the user changes, so the draft is not «unsaved». */
+    addSideProps: (props: MapSlot[], name: string) => setD((draft) => withSideProps(draft, props, name)),
+    setGrow: (state: string, on: boolean) => edit((x) => growList(x, state, on)),
     /** A loaded or saved draft: nothing to lose, unless it is a carried map the user has not saved (`unsaved`). */
     reset: (draft?: Draft, unsaved = false) => {
       if (draft) setD(draft);
@@ -119,14 +134,28 @@ function useModel(form: FormKind, file: string | undefined, onLoaded: (model: Ma
   return { model, err, load, setModel };
 }
 
-/** What main needs to try or save the draft `d` of the loaded model: the row changes go only when there are any. */
-const reqOf = (file: string | undefined, model: MapScreen, d: Draft) => ({
-  ...(file ? { file } : {}),
-  sheet: model.sheet,
-  phase: model.phase,
-  slots: d.slots,
-  skip: d.skip,
-  ...(d.ops?.length ? { ops: d.ops } : {}),
+/**
+ * What main needs to try or save the draft `d` of the loaded model: the row changes and the lists with new rows go
+ * only when there are any.
+ */
+const reqOf = (file: string | undefined, model: MapScreen, d: Draft) => {
+  const grow = liveGrow(d.grow, d.slots);
+  return {
+    ...(file ? { file } : {}),
+    sheet: model.sheet,
+    phase: model.phase,
+    slots: d.slots,
+    skip: d.skip,
+    ...(d.ops?.length ? { ops: d.ops } : {}),
+    ...(grow.length ? { grow } : {}),
+  };
+};
+
+/** The trial of a draft for `day`; the picture is of the sheet on the screen when that is not the sheet of the map. */
+const tryReq = (req: ReturnType<typeof reqOf>, day: ISODate, main: string, view: string) => ({
+  ...req,
+  date: day,
+  ...(view !== main ? { view } : {}),
 });
 
 /** The choices of the picture: what the cells of the map show (seats, or the names of the day) and its size. */
@@ -139,6 +168,76 @@ function usePicView() {
 const SAVED_DONE = 'Αποθηκεύτηκε. Το έντυπο γεμίζει πια με τον χάρτη: γράφονται μόνο τα κελιά του.';
 const SAVED_LATER = 'Αποθηκεύτηκε για αργότερα. Μέχρι να τελειώσει ο χάρτης, το έντυπο αυτό δεν βγαίνει.';
 
+/** The tab of the screen and the day of the trial. `run` fills the form for a day with the draft as it is now. */
+export function useCheck(today: ISODate, hasTrial: boolean, run: (day: ISODate) => void, onLeave: () => void) {
+  const [tab, setTab] = useState<MapTab>('map');
+  const [date, setDate] = useState<ISODate>(today);
+  return {
+    tab,
+    date,
+    toMap: () => setTab('map'),
+    onTab: (next: MapTab) => {
+      setTab(next);
+      onLeave();
+      if (next === 'check' && !hasTrial) run(date);
+    },
+    onDate: (day: ISODate) => {
+      setDate(day);
+      if (tab === 'check') run(day);
+    },
+  };
+}
+
+/** The save of the draft: main checks it and runs the command `setCellMap`. `onSaved` runs before the dialog closes. */
+function useSave(form: FormKind, file: string | undefined, onSaved: (() => void) | undefined, onClose: () => void) {
+  const { refresh } = useStore();
+  const toast = useToast();
+  /**
+   * @param later what the user reads after «Αποθήκευση για αργότερα»
+   * @param saved runs after a successful save (the draft has nothing to lose then)
+   */
+  return async (model: MapScreen | null, d: Draft, done: boolean, later: string, saved: () => void) => {
+    if (!model) return;
+    const r = await window.api.mapSave(form, { ...reqOf(file, model, d), done });
+    if (!r.ok) return toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
+    await refresh();
+    saved();
+    toast({ text: done ? SAVED_DONE : later });
+    onSaved?.();
+    onClose();
+  };
+}
+
+/** The draft as the sheet on the screen sees it (`vd`), and what its cells show on the picture (`values`). */
+function useSeen(
+  model: MapScreen | null,
+  d: Draft,
+  at: { main: string; view: string; show: Show; date: ISODate; svcs: SvcOpt[]; outs: boolean },
+) {
+  const { state } = useStore();
+  const { main, view, show, date, svcs, outs } = at;
+  const vd = useMemo(() => seenDraft(d, main, view), [d, main, view]);
+  const values = useMemo(
+    () => (model ? valuesOf(model, vd, show, date, state, svcs, view, outs) : {}),
+    [model, vd, view, show, date, state, svcs, outs],
+  );
+  return { vd, values };
+}
+
+/** What «Θα δείξω κελιά» of the service `value` tells the user. */
+const pickText = (svcs: SvcOpt[], value: string) =>
+  'Διάλεξε στην εικόνα τα κελιά για «' +
+  (svcs.find((svc) => svc.value === value)?.label || '') +
+  '» και πάτα «Άτομο υπηρεσίας».';
+
+/** What the panel offers: the services of the form (none for the Εξοδούχοι file) and the name lists. */
+function useOffers(model: MapScreen | null, outs: boolean) {
+  const { state } = useStore();
+  const svcs = useMemo(() => (model && !outs ? mapServices(state, model.phase) : []), [state, model?.phase, outs]);
+  const lists = useMemo(() => listGroups(state.settings), [state.settings]);
+  return { svcs, lists };
+}
+
 /** The hook of the dialog. `onSaved` runs after a successful save, before the dialog closes. */
 export function useCellMap(
   form: FormKind,
@@ -146,41 +245,41 @@ export function useCellMap(
   onSaved: (() => void) | undefined,
   onClose: () => void,
 ) {
-  const { state, today, refresh } = useStore();
+  const { today } = useStore();
   const toast = useToast();
-  const [tab, setTab] = useState<MapTab>('map');
+  const saveMap = useSave(form, file, onSaved, onClose);
+  const outs = form === 'outs';
   const pic = usePicView();
-  const [date, setDate] = useState<ISODate>(today);
   const t = useTrial(form);
-  const draft = useDraft(t.clear);
+  const lens = useRef({ main: '', view: '' });
+  const draft = useDraft(t.clear, lens);
   const { d } = draft;
   const mvd = useMoved();
   const { model, err, load, setModel } = useModel(form, file, (m) => {
     draft.reset(draftOf(m), carriedNew(m.moved));
-    t.clear();
-    setTab('map');
+    leave();
     rowState.reset();
     mvd.reset(m);
   });
-  const rowState = useRows({ form, file, model, d, setModel, edit: draft.edit, onRows: mvd.shift });
-  const toSheet = () => model && load({ sheet: model.sheet, phase: model.phase, moveTo: true });
-  const moved = model ? mvd.props(model, () => draft.setSel([]), toSheet) : undefined;
-  const svcs = useMemo(() => (model ? mapServices(state, model.phase) : []), [state, model?.phase]);
-  const values = useMemo(
-    () => (model ? valuesOf(model, d, pic.show, date, state, svcs) : {}),
-    [model, d, pic.show, date, state, svcs],
-  );
-  const runTry = (day: ISODate) => (model ? t.run({ ...reqOf(file, model, d), date: day }) : undefined);
-  const save = async (done: boolean) => {
-    if (!model) return;
-    const r = await window.api.mapSave(form, { ...reqOf(file, model, d), done });
-    if (!r.ok) return toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
-    await refresh();
-    draft.reset();
-    toast({ text: done ? SAVED_DONE : mvd.on ? MOVED_LATER_DONE : SAVED_LATER });
-    onSaved?.();
-    onClose();
+  const leave = () => {
+    draft.setSel([]);
+    t.clear();
+    check.toMap();
   };
+  const other = useSide({ form, file, model, onGo: leave, onProps: draft.addSideProps });
+  const { main, view } = other;
+  lens.current = { main, view };
+  const reload = (o: Parameters<typeof load>[0]) => {
+    other.reset();
+    return load(o);
+  };
+  const rowState = useRows({ form, file, model, d, setModel, edit: draft.edit, onRows: mvd.shift });
+  const toSheet = () => model && reload({ sheet: model.sheet, phase: model.phase, moveTo: true });
+  const moved = model ? mvd.props(model, () => draft.setSel([]), toSheet) : undefined;
+  const { svcs, lists } = useOffers(model, outs);
+  const runTry = (day: ISODate) => model && void t.run(tryReq(reqOf(file, model, d), day, main, view));
+  const check = useCheck(today, !!t.trial, runTry, () => draft.setSel([]));
+  const { vd, values } = useSeen(model, d, { main, view, show: pic.show, date: check.date, svcs, outs });
   return {
     ...draft,
     ...pic,
@@ -188,35 +287,34 @@ export function useCellMap(
       mvd.clearLook();
       draft.onSel(refs, add);
     },
+    outs,
     moved,
     model,
     err,
     svcs,
+    lists,
+    /** The draft as the sheet on the screen sees it: what the body draws. `d` is the draft as it is saved. */
+    vd,
+    side: other.side,
+    sideBusy: other.busy || rowState.rows.busy,
+    goSide: other.go,
+    view,
     rows: rowState.rows,
-    tab,
-    date,
+    tab: check.tab,
+    date: check.date,
     values,
     trial: t.trial,
     trialErr: t.trialErr,
     busy: t.busy,
     /** Why «Αποθήκευση και χρήση» is closed; empty = open. */
-    why: model ? movedWhy(moved) || whyNotReady(svcs, d, t.trial) : 'Διαβάζεται το αρχείο',
-    load,
-    save,
-    onTab: (next: MapTab) => {
-      setTab(next);
-      draft.setSel([]);
-      if (next === 'check' && !t.trial) void runTry(date);
-    },
-    onDate: (day: ISODate) => {
-      setDate(day);
-      if (tab === 'check') void runTry(day);
-    },
+    why: model ? movedWhy(moved) || whyNotReady(svcs, d, t.trial, outs) : 'Διαβάζεται το αρχείο',
+    load: reload,
+    save: (done: boolean) => saveMap(model, d, done, mvd.on ? MOVED_LATER_DONE : SAVED_LATER, () => draft.reset()),
+    onTab: check.onTab,
+    onDate: check.onDate,
     pickSvc: (value: string) => {
-      setTab('map');
-      draft.setSel([]);
-      const label = svcs.find((svc) => svc.value === value)?.label || '';
-      toast({ text: 'Διάλεξε στην εικόνα τα κελιά για «' + label + '» και πάτα «Άτομο υπηρεσίας».' });
+      leave();
+      toast({ text: pickText(svcs, value) });
     },
   };
 }

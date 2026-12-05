@@ -1,16 +1,19 @@
 // The dialog «Χάρτης προτύπου: ΗΚΑΙ»: the user says on a picture of the sheet what every heading of the form means.
 //
-// Purpose: `HkMapDialog` shows the picker of the sheet (when the file has more than one), the body with the two tabs,
+// Purpose: `HkMapDialog` shows the picker of the sheet of the front page and «Άλλο φύλλο του αρχείου» (when the file has
+//   more than one sheet; the back side of the form is often on its own sheet, step 5c), the body with the two tabs,
 //   and the two saves: «for later» (the app does not use the map yet) and «save and use» (open only when no label wants
 //   an answer and every ΗΚΑΙ row and state has a cell or the answer «not on this form»).
 // Does NOT: hold the state (model/useHkMap.ts does) or read the file (main reads it; the file is never written).
 // Owner layer: renderer/features/cell-map.
-// Why: ported from main (#594). Step 3b of the template map (@decision Michael 4/12).
-// Covering test: test/cell-map-hk-screen.test.ts (the dialog flow in jsdom).
+// Why: ported from main (#594; #603 the back page). Step 3b of the template map (@decision Michael 4/12).
+// Covering test: test/cell-map-hk-screen.test.ts, test/cell-map-back.test.ts (the dialog flow in jsdom).
 import { Alert, Button, Dialog, Select, type ValueEvent } from '../../../shared/ui';
 import { MOVED_LATER } from '../model/moved';
 import { useHkMap } from '../model/useHkMap';
 import { HkMapBody } from './HkMapBody';
+import { HkSideBody } from './HkSideBody';
+import { SideSelect } from './ListsNote';
 
 /** Props of `HkMapDialog`; `file` empty = the bound ΗΚΑΙ template. */
 export interface HkMapDialogProps {
@@ -23,9 +26,9 @@ type Hook = ReturnType<typeof useHkMap>;
 
 const LATER_TIP = 'Ο χάρτης μένει μισός. Μέχρι να τον τελειώσεις, το έντυπο αυτό δεν βγαίνει.';
 
-/** The picker of the sheet of the front page; nothing when the file has one sheet. */
+/** The picker of the sheet of the front page and «Άλλο φύλλο του αρχείου»; nothing when the file has one sheet. */
 function SheetPick({ m }: { m: Hook }) {
-  const { model } = m;
+  const { model, hb } = m;
   if (!model || model.sheets.length < 2) return null;
   return (
     <div className="field-row">
@@ -46,14 +49,44 @@ function SheetPick({ m }: { m: Hook }) {
           ))}
         </Select>
       </div>
+      <SideSelect
+        sheets={model.sheets}
+        main={model.sheet}
+        value={hb.view}
+        slots={hb.side}
+        busy={hb.busy}
+        onChange={hb.go}
+      />
     </div>
+  );
+}
+
+/** The screen of the other sheet the user picked; null = the sheet of the front page is on the screen. */
+function sideBody(m: Hook) {
+  const { model, hb } = m;
+  if (!model || !hb.sideModel) return null;
+  return (
+    <HkSideBody
+      model={hb.sideModel}
+      main={model.sheet}
+      slots={hb.viewSlots}
+      props={hb.viewProps}
+      note={hb.bk.note}
+      sel={m.sel}
+      zoom={m.zoom}
+      date={m.date}
+      onSel={m.onSel}
+      onZoom={m.onZoom}
+      put={hb.put}
+      drop={hb.drop}
+    />
   );
 }
 
 /** The dialog. */
 export function HkMapDialog({ file, onClose, onSaved }: HkMapDialogProps) {
   const m = useHkMap(file, onSaved, onClose);
-  const { model } = m;
+  const { model, hb } = m;
   return (
     <Dialog
       size="xl"
@@ -114,6 +147,8 @@ export function HkMapDialog({ file, onClose, onSaved }: HkMapDialogProps) {
           setZero={m.setZero}
           moved={m.moved}
           grow={m.grow}
+          bk={hb.bk}
+          side={sideBody(m)}
         />
       )}
     </Dialog>

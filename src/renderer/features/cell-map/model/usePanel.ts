@@ -1,15 +1,15 @@
 // The state of the panel «what goes here» of the screen «Χάρτης…», for the selected cells.
 //
-// Purpose: `usePanel` keeps the answer the user builds for the selected cells (a seat of a service, a person of a state
+// Purpose: `usePanel` keeps the answer the user builds for the selected cells (a seat of a service, a person of a name
 //   list, a text with the day, or nothing) and proposes the first answer: what the first cell has already, else the first
-//   service that still lacks cells and its next free seats.
+//   service that still lacks cells and its next free seats. The answer «person of a list» keeps its own choices
+//   (ui/ListForm.tsx).
 // Does NOT: change the draft (the caller applies the answer) or draw anything.
 // Owner layer: renderer/features/cell-map. Imports core only.
 // Why: ported from main (#585, `SelPanel`). The panel is made again for another first cell (`key`), so the first answer
 //   follows the selection; picking more cells keeps what the user chose.
 // Covering test: test/cell-map-screen.test.ts (the dialog flow in jsdom).
 import { useEffect, useMemo, useState } from 'react';
-import { STATE_TARGETS } from '../../../../core/excel-in/listSvc';
 import type { MapSlot, SeatPart } from '../../../../core/excel-in/cellMap';
 import {
   freeSeats,
@@ -22,7 +22,7 @@ import {
 } from '../../../../core/excel-in/cellMapEdit';
 import type { Draft } from './draft';
 
-/** What the selected cells get: a person of a service seat, a person of a state list, a text, or nothing. */
+/** What the selected cells get: a person of a service seat, a person of a name list, a text, or nothing. */
 export type Kind = 'svc' | 'state' | 'text' | 'none';
 
 /** What `usePanel` reads. */
@@ -32,26 +32,29 @@ export interface PanelIn {
   d: Draft;
   /** The selected cells (at least one). */
   sel: string[];
+  /** The Εξοδούχοι file: no service seats, the first answer is a person of a list. */
+  outs?: boolean;
 }
 
-const kindOf = (slot: MapSlot | undefined): Kind =>
-  slot?.t === 'list' ? 'state' : slot?.t === 'text' ? 'text' : 'svc';
+const kindOf = (slot: MapSlot | undefined, outs: boolean): Kind => {
+  if (!slot) return outs ? 'state' : 'svc';
+  return slot.t === 'list' ? 'state' : slot.t === 'text' ? 'text' : 'svc';
+};
 
 /** The text a text cell starts with: the text with the day that the file's own text suggests, else the file's text. */
 const textFor = (model: PanelIn['model'], ref: string) => textWithDay(model.texts[ref] || '') || model.texts[ref] || '';
 
 /** The state of the panel. `refs` are the selected cells in the order they take seats. */
-export function usePanel({ model, svcs, d, sel }: PanelIn) {
+export function usePanel({ model, svcs, d, sel, outs = false }: PanelIn) {
   const refs = sortRefs(sel);
   const first = slotAt(d.slots, refs[0]) || slotAt(d.props, refs[0]);
-  const [kind, setKind] = useState<Kind>(kindOf(first));
+  const [kind, setKind] = useState<Kind>(kindOf(first, outs));
   const svcOf = (k: string) => svcs.find((svc) => svc.seats.some((seat) => seat.k === k))?.value;
   // first choice: the service the cell has already, else the first one that still has seats without a cell
   const [svc, setSvc] = useState<string>(
     (first?.t === 'seat' && svcOf(first.k)) || mapCheck(svcs, d.slots, d.skip).noCell[0]?.value || svcs[0]?.value || '',
   );
-  const [part, setPart] = useState<SeatPart>(first && (first.t === 'seat' || first.t === 'list') ? first.part : 'name');
-  const [state, setState] = useState<string>(first?.t === 'list' ? first.state : STATE_TARGETS[0].value);
+  const [part, setPart] = useState<SeatPart>(first?.t === 'seat' ? first.part : 'name');
   const cur = svcs.find((x) => x.value === svc);
   const refKey = refs.join();
   // the seats proposed for the cells: the ones the cells have already, else the next free seats of the service
@@ -71,14 +74,14 @@ export function usePanel({ model, svcs, d, sel }: PanelIn) {
   const seatsPicked = refs.map((ref, i) => ({ ref, k: seatOf(ref, i) })).filter((x) => x.k);
   return {
     refs,
+    /** What the first selected cell has already (in the map, else as a proposal). */
+    first,
     kind,
     setKind,
     svc,
     setSvc,
     part,
     setPart,
-    state,
-    setState,
     cur,
     seatOf,
     pickSeat: (ref: string, k: string) => setPicks({ ...picks, [ref]: k }),

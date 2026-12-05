@@ -25,7 +25,7 @@ import type { fillReport, placeSheets, previewReport, previewTemplate } from '..
 import type { zipHash } from '../../ziphash';
 import type { modelOfFile, tryFill } from '../../tplAdapt';
 import type { listModelOf, listTry } from '../../tplLists';
-import type { hkModelOf, mapModelOf, mapTry } from '../../cellMapModel';
+import type { hkModelOf, mapModelOf, mapTry, sideModelOf } from '../../cellMapModel';
 import type { mapSource } from '../../cellMapCarry';
 
 /** Drops the app state (the 2nd parameter of an engine): `[tpl, state, ...rest]` becomes `[tpl, ...rest]`. */
@@ -81,8 +81,8 @@ export interface WorkerFns {
   listTry: (file: string, form: 'froura' | 'outs', d: ISODate, req: Parameters<typeof listTry>[6]) => ReturnType<typeof listTry>;
   /**
    * The model of the screen «Χάρτης…» with the bytes of the file (`mapModelOf` converts an .xls):
-   * `[file, phase, sheet?, ops?, keepDir?, moveTo?]`. `keepDir` = the folder «Πρότυπα εντύπων» (the kept copies of
-   * «Το αρχείο άλλαξε»); `moveTo` = carry the earlier map onto `sheet`.
+   * `[file, phase, sheet?, ops?, keepDir?, moveTo?, kind?]`. `keepDir` = the folder «Πρότυπα εντύπων» (the kept copies
+   * of «Το αρχείο άλλαξε»); `moveTo` = carry the earlier map onto `sheet`; `kind` = `outs` for the Εξοδούχοι file.
    */
   mapModel: (
     file: string,
@@ -91,7 +91,15 @@ export interface WorkerFns {
     ops?: Parameters<typeof mapModelOf>[4],
     keepDir?: string,
     moveTo?: boolean,
+    kind?: Parameters<typeof mapModelOf>[7],
   ) => ReturnType<typeof mapModelOf>;
+  /** Another sheet of the same file for the screen «Χάρτης…», as it is: `[file, phase, sheet, kind?]`. */
+  sideModel: (
+    file: string,
+    phase: Parameters<typeof sideModelOf>[2],
+    sheet: string,
+    kind?: Parameters<typeof sideModelOf>[4],
+  ) => ReturnType<typeof sideModelOf>;
   /** The model of the screen «Χάρτης…» for an ΗΚΑΙ form, with the bytes of the file: `[file, sheet?, keepDir?, moveTo?]`. */
   hkModel: (
     file: string,

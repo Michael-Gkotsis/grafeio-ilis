@@ -1,7 +1,8 @@
 // The state of the two answer panels of the screen «Χάρτης…» of an ΗΚΑΙ form: a label, and cells one by one.
 //
 // Purpose: `useHeadPanel` keeps the answer for one label (heading «who», heading «what», not counted, text with the day,
-//   nothing) and proposes the first answer; `useCellPanel` does the same for selected cells (count, text, nothing);
+//   nothing) and proposes the first answer; `useCellPanel` does the same for selected cells (count, back page, text,
+//   nothing);
 //   `useColPick` is the choice «what it counts» both share.
 // Does NOT: change the draft (the caller applies the answer) or draw anything.
 // Owner layer: renderer/features/cell-map. Imports core only.
@@ -25,14 +26,15 @@ import {
   type ColPick,
   type HkDraft,
 } from '../../../../core/excel-in/cellMapHkDraft';
+import type { HkBack } from './back';
 import { sheetOf } from './hkView';
 
 type Model = Pick<MapModel, 'texts' | 'fx' | 'kids'>;
 
 /** What a label is: a heading «who», a heading «what», a heading that is not counted, a text with the day, or nothing. */
 export type HeadKind = 'who' | 'col' | 'skip' | 'text' | 'none';
-/** What a cell gets: a number of people, a text, or nothing. */
-export type CellKind = 'count' | 'text' | 'none';
+/** What a cell gets: a number of people, something of the back page (step 5c), a text, or nothing. */
+export type CellKind = 'count' | 'back' | 'text' | 'none';
 
 const stateKeys = (col: ColRule | null): string[] => (col && col.t === 'state' ? col.keys : []);
 
@@ -127,19 +129,24 @@ export interface CellPanelIn {
   cross: CrossCell[];
   /** The selected cells (at least one). */
   sel: string[];
+  /** The back page (step 5c); without it the panel does not offer «Πίσω σελίδα». */
+  bk?: HkBack;
 }
 
 /** The state of the panel of cells answered one by one. */
-export function useCellPanel({ model, settings, d, cross, sel }: CellPanelIn) {
+export function useCellPanel({ model, settings, d, cross, sel, bk }: CellPanelIn) {
   const refs = sortRefs(sel);
   const slots: MapSlot[] = hkSlots(d, sheetOf(model));
   const first = slotAt(slots, refs[0]);
+  // a cell with no answer that the app reads as a place of the back page opens on «Πίσω σελίδα»
+  const backProp = first ? undefined : slotAt(bk?.props || [], refs[0]);
+  const kind0: CellKind = first?.t === 'text' ? 'text' : first?.t === 'back' || backProp ? 'back' : 'count';
   // an empty cell next to a label the app reads («ΣΕ ΥΠΗΡΕΣΙΑ: 3»): a ready answer the user sees before «Βάλε»
   const lg = useMemo(
     () => (first || refs.length !== 1 ? null : leftGuess(refs[0], sheetOf(model), settings)),
     [refs[0]],
   );
-  const [kind, setKind] = useState<CellKind>(first?.t === 'text' ? 'text' : 'count');
+  const [kind, setKind] = useState<CellKind>(kind0);
   const [row, setRow] = useState<RowRule | null>(first?.t === 'count' ? first.row : lg ? lg.row : null);
   const colPick = useColPick(first?.t === 'count' ? first.col : lg ? lg.col : null, settings);
   const [text, setText] = useState(first?.t === 'text' ? first.text : textWithDay(model.texts[refs[0]] || '') || '');
@@ -147,6 +154,8 @@ export function useCellPanel({ model, settings, d, cross, sel }: CellPanelIn) {
   return {
     refs,
     slots,
+    /** What the first selected cell has, or the back page proposal for it. */
+    first: first || backProp,
     lg,
     kind,
     setKind,

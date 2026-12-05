@@ -120,9 +120,11 @@ function fixMerges(ws: Sheet, span: Span, inside: Merge[], ending: Merge[]): voi
 /**
  * Formulas: first the ones outside the old lines count the new lines too, then the formulas of the old lines are
  * written for the new lines.
+ * @param down only for a new row: the formulas of the old row are written into the new one as the «fill down» of Excel
+ *   does (every reference with no $ one row lower)
  * @returns the cells the user must see
  */
-function fixFormulas(ws: Sheet, span: Span): string[] {
+function fixFormulas(ws: Sheet, span: Span, down: boolean): string[] {
   const { dim, first, last, n } = span;
   const lineOf = (at: At): number => (dim === 'r' ? at.r : at.c);
   const own = (at: At): boolean => lineOf(at) >= first && lineOf(at) <= last;
@@ -140,6 +142,11 @@ function fixFormulas(ws: Sheet, span: Span): string[] {
   const fresh = all.filter(own).flatMap((fx): string[] => {
     const to = refOf(dim === 'r' ? { r: fx.r + n, c: fx.c } : { r: fx.r, c: fx.c + n });
     if (isArray(fx)) return [to];
+    if (down && dim === 'r') {
+      const filled = shiftAll(fx.f, n, 0);
+      if (filled != null) ws.setFormula(to, filled);
+      return filled == null ? [to] : [];
+    }
     const mine = ownRefs(fx.f, dim, first, n, ws.name);
     ws.setFormula(to, mine.f);
     return mine.other ? [to] : [];
@@ -158,10 +165,13 @@ function growPrint(ws: Sheet, wb: Workbook, span: Span): void {
 
 /**
  * Does one «new row» or «new column» on the sheet.
+ * @param down only for a new row: the formulas of the old row are written into the new one as the «fill down» of Excel
+ *   does (every reference with no $ one row lower, =A9+1 → =A10+1). A name list grows this way at the export
+ *   (cellListGrow.ts); without it the rule of the «new row» of the ΗΚΑΙ applies (`ownRefs`).
  * @returns the cells with a formula the user must see (places after the change)
  * @throws Error with a Greek message for the user when the change cannot be done (cellEdit.ts makes it a `RowOpError`)
  */
-export function growLines(ws: Sheet, wb: Workbook, op: GrowOp): string[] {
+export function growLines(ws: Sheet, wb: Workbook, op: GrowOp, down = false): string[] {
   const dim: Dim = op.t === 'row' ? 'r' : 'c';
   const first = op.t === 'row' ? op.r : op.c;
   const span: Span = { dim, first, last: first + op.n - 1, n: op.n };
@@ -174,7 +184,7 @@ export function growLines(ws: Sheet, wb: Workbook, op: GrowOp): string[] {
   const ending = ws.merges().filter((m) => lo(m) < first && hi(m) === span.last);
   insertLines(ws, wb, span);
   fixMerges(ws, span, inside, ending);
-  const notes = fixFormulas(ws, span);
+  const notes = fixFormulas(ws, span, down);
   // ordered: the first text that lands on a formula stops the change
   for (const [ref, text] of op.put || []) {
     if (ws.formula(ref) != null)

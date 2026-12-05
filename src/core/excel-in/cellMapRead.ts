@@ -1,0 +1,186 @@
+// Reading a template map from the settings.
+//
+// Purpose: the maps of the settings that can be read whole (`cellMapsOf`), the map of a file (`cellMapFor`) and the
+//   checks of their parts (`asHeads`, `asRowOps`, `asGrowLists`).
+// Does NOT: give the value of a cell (cellMap.ts), read or write a file, or change the stored settings: a map that
+//   cannot be read stays in the settings untouched.
+// Owner layer: core/excel-in (pure).
+// Why: users upgrade in place and may go back to an older version. A map with one broken cell, or with a cell kind, a
+//   list source, a column or a row change of a newer version, is not used at all: half a map would leave cells stale
+//   or land on wrong rows. Things that write nothing (headings, the lists that grow) are only left out.
+//   cellMap.ts re-exports this file, so importers keep their path.
+// Covering test: test/cell-map.test.ts, test/cell-map-lists.test.ts, test/cell-map-back.test.ts.
+import type { Phase } from '../model/duty';
+import { isBackItem } from './cellMapBackItems';
+import { isListState } from './cellMapLists';
+import {
+  MAX_GROW,
+  MAX_OP_ROWS,
+  MAX_OPS,
+  MAX_PUT,
+  MAX_PUT_TEXT,
+  isListPart,
+  isSeatPart,
+  type CellMap,
+  type GrowOp,
+  type MapHead,
+  type MapSlot,
+  type RowOp,
+} from './cellMapTypes';
+import { asColRule, asRowRule } from './hkRules';
+
+const CELL_REF = /^[A-Z]{1,3}[1-9]\d{0,6}$/;
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+
+function asSlot(x: unknown): MapSlot | null {
+  if (!isObj(x) || typeof x.ref !== 'string' || !CELL_REF.test(x.ref)) return null;
+  const at = { ref: x.ref, ...(typeof x.sheet === 'string' && x.sheet ? { sheet: x.sheet } : {}) };
+  if (x.t === 'count') {
+    const row = asRowRule(x.row);
+    const col = asColRule(x.col);
+    return row && col ? { ...at, t: 'count', row, col, ...(x.zero === true ? { zero: true } : {}) } : null;
+  }
+  if (x.t === 'seat' && typeof x.k === 'string' && x.k && isSeatPart(x.part))
+    return { ...at, t: 'seat', k: x.k, part: x.part };
+  if (x.t === 'text' && typeof x.text === 'string') return { ...at, t: 'text', text: x.text.trim() ? x.text : '' };
+  if (x.t === 'list' || x.t === 'back') return asRowSlot(at, x);
+  return null;
+}
+
+/** A cell with a number `i`: a person of a name list or a row of the back page. */
+function asRowSlot(at: { ref: string; sheet?: string }, x: Record<string, unknown>): MapSlot | null {
+  if (!Number.isInteger(x.i) || (x.i as number) < 0) return null;
+  const i = x.i as number;
+  if (x.t === 'back') return isBackItem(x.item) ? { ...at, t: 'back', item: x.item, i } : null;
+  return isListState(x.state) && isListPart(x.part) ? { ...at, t: 'list', state: x.state, i, part: x.part } : null;
+}
+
+function asHead(x: unknown): MapHead | null {
+  if (!isObj(x) || typeof x.ref !== 'string' || !CELL_REF.test(x.ref)) return null;
+  if (x.t === 'skip') return { ref: x.ref, t: 'skip' };
+  const row = x.t === 'who' ? asRowRule(x.row) : null;
+  if (row) return { ref: x.ref, t: 'who', row };
+  const col = x.t === 'col' ? asColRule(x.col) : null;
+  return col ? { ref: x.ref, t: 'col', col } : null;
+}
+
+/**
+ * The headings as they are read: one that cannot be read, or a second one for the same cell, is left out. The map stays
+ * in use, because a heading writes nothing.
+ */
+export function asHeads(x: unknown): MapHead[] {
+  const heads = (Array.isArray(x) ? (x as unknown[]) : []).map(asHead).filter((head): head is MapHead => !!head);
+  return heads.filter((head, i) => heads.findIndex((other) => other.ref === head.ref) === i);
+}
+
+const rowNum = (x: unknown, min: number, max: number): x is number =>
+  Number.isInteger(x) && (x as number) >= min && (x as number) <= max;
+
+const colNum = (ref: string): number =>
+  (/^[A-Z]+/.exec(ref) || [''])[0].split('').reduce((sum, ch) => sum * 26 + ch.charCodeAt(0) - 64, 0);
+
+/** One text of a new line: only in a cell of the new line itself (lines `at + n`…`at + 2n - 1`). */
+function asPut(x: unknown, row: boolean, at: number, n: number): [string, string] | null {
+  if (!Array.isArray(x) || typeof x[0] !== 'string' || !CELL_REF.test(x[0]) || typeof x[1] !== 'string') return null;
+  const text = x[1].trim();
+  if (!text || x[1].length > MAX_PUT_TEXT) return null;
+  const line = row ? Number((/\d+$/.exec(x[0]) || ['0'])[0]) : colNum(x[0]);
+  return line > at + n - 1 && line <= at + 2 * n - 1 ? [x[0], text] : null;
+}
+
+/** A new row or column; null when it cannot be read, a text is outside the new line or a cell has two texts. */
+function asGrow(x: Record<string, unknown>): GrowOp | null {
+  const row = x.t === 'row';
+  const at = row ? x.r : x.c;
+  if (!rowNum(at, 1, row ? 1048576 : 16384 - MAX_GROW) || !rowNum(x.n, 1, MAX_GROW)) return null;
+  if (x.put != null && (!Array.isArray(x.put) || x.put.length > MAX_PUT)) return null;
+  const n = x.n;
+  const put = ((x.put as unknown[] | undefined) || []).map((one) => asPut(one, row, at, n));
+  const twice = put.some((one, i) => put.findIndex((other) => other?.[0] === one?.[0]) !== i);
+  if (put.some((one) => !one) || twice) return null;
+  const texts = put.length ? { put: put as [string, string][] } : {};
+  return row ? { t: 'row', r: at, n, ...texts } : { t: 'col', c: at, n, ...texts };
+}
+
+function asRowOp(x: unknown): RowOp | null {
+  if (isObj(x) && (x.t === 'row' || x.t === 'col')) return asGrow(x);
+  if (!isObj(x) || !rowNum(x.r, 1, 1048576) || !rowNum(x.n, 1, MAX_OP_ROWS)) return null;
+  if (x.t === 'del') return { t: 'del', r: x.r, n: x.n };
+  const outside = rowNum(x.to, 0, 1048576) && (x.to < x.r || x.to >= x.r + x.n - 1);
+  return x.t === 'copy' && outside ? { t: 'copy', r: x.r, n: x.n, to: x.to as number } : null;
+}
+
+/**
+ * The row changes as they will run. Nothing saved gives an empty list.
+ * @returns null when one change cannot be read: the map is then not used, because its cells would land on wrong rows
+ */
+export function asRowOps(x: unknown): RowOp[] | null {
+  if (x == null) return [];
+  if (!Array.isArray(x) || x.length > MAX_OPS) return null;
+  const ops = x.map(asRowOp);
+  return ops.some((op) => !op) ? null : (ops as RowOp[]);
+}
+
+/**
+ * The lists that take new rows: only the ones that can be read. A list that cannot be read only does not grow (the
+ * export says how many people did not fit), so the map stays in use.
+ */
+export const asGrowLists = (x: unknown): string[] => [
+  ...new Set((Array.isArray(x) ? (x as unknown[]) : []).filter(isListState)),
+];
+
+const KINDS: readonly unknown[] = ['hkai', 'services', 'outs'];
+
+function asMap(m: unknown): CellMap | null {
+  if (!isObj(m) || typeof m.id !== 'string' || !KINDS.includes(m.kind)) return null;
+  if (typeof m.sheet !== 'string' || typeof m.hash !== 'string' || !m.hash || !Array.isArray(m.slots)) return null;
+  const slots = m.slots.map(asSlot);
+  // one broken cell (or a cell kind of a newer version) makes the whole map unusable: half a map would leave cells stale
+  if (slots.some((slot) => !slot)) return null;
+  const ops = asRowOps(m.ops);
+  if (!ops) return null;
+  const heads = asHeads(m.heads);
+  const grow = asGrowLists(m.grow);
+  return {
+    id: m.id,
+    kind: m.kind as CellMap['kind'],
+    ...(typeof m.phase === 'string' ? { phase: m.phase } : {}),
+    name: typeof m.name === 'string' ? m.name : '',
+    sheet: m.sheet,
+    hash: m.hash,
+    done: m.done === true,
+    slots: slots as MapSlot[],
+    ...(Array.isArray(m.skip) && m.skip.length
+      ? { skip: m.skip.filter((k): k is string => typeof k === 'string') }
+      : {}),
+    ...(ops.length ? { ops } : {}),
+    ...(heads.length ? { heads } : {}),
+    ...(grow.length ? { grow } : {}),
+  };
+}
+
+/**
+ * The maps of the settings that can be read whole. A map with a broken cell, or from a newer version, is left out; it
+ * stays in the settings untouched.
+ */
+export function cellMapsOf(settings: { cellMaps?: unknown } | undefined): CellMap[] {
+  const stored = Array.isArray(settings?.cellMaps) ? (settings.cellMaps as unknown[]) : [];
+  return stored.map(asMap).filter((m): m is CellMap => !!m);
+}
+
+/**
+ * The map of this file (`hash`) for the form, or null. A services form has one map per phase (other seats).
+ * @param hash sha1 of the template file, hex
+ */
+export function cellMapFor(
+  settings: { cellMaps?: unknown } | undefined,
+  kind: CellMap['kind'],
+  hash: string,
+  phase?: Phase,
+): CellMap | null {
+  return (
+    cellMapsOf(settings).find(
+      (m) => m.kind === kind && m.hash === hash && (kind !== 'services' || m.phase === phase),
+    ) || null
+  );
+}

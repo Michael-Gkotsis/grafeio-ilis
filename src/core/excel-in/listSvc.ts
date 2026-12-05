@@ -188,15 +188,21 @@ const STATE_WORDS: [string, RegExp, RegExp][] = [
 /** The word written on the form when a new state list goes in (the STATE_WORDS recognise it again as «sure»). */
 export const STATE_FILE_WORD: Record<string, string> = { 'st:APS': 'ΑΠΕΣΠΑΣΜΕΝΟΙ', 'st:NOS': 'ΝΟΣΟΚΟΜΕΙΟ', 'st:EY': 'Ε.Υ', 'st:EA': 'Ε.Α', 'st:EO': 'Ε.Ο', 'st:STEP': 'ΣΤΕΠ', 'st:PUN': 'ΤΙΜΩΡΗΜΕΝΟΙ', 'st:LEAVE': 'ΑΔΕΙΟΥΧΟΙ', 'st:SICK': 'ΑΝΑΡΡΩΤΙΚΕΣ', 'st:ADIK': 'ΑΓΝΟΟΥΜΕΝΟΙ', 'st:ABS': 'ΑΠΟΝΤΕΣ' };
 const stateLabel = (v: string): string => STATE_TARGETS.find(x => x.value === v)?.label || '';
-/** Who is in this state on day `d`: soldiers (not cadre), not those who come back by the start of the duties (as the ΑΠΟΝΤΕΣ of the ΦΡΟΥΡΑ). */
-export function stateWho(s: AppState, d: ISODate, value: string): Person[] {
+/**
+ * Who is in this state on day `d`, each with the status that puts him in the list (his first one): soldiers (not cadre),
+ * not those who come back by the start of the duties (as the ΑΠΟΝΤΕΣ of the ΦΡΟΥΡΑ). The status serves the columns
+ * «από», «έως», «παρατηρήσεις» of a name list of the template map (cellMapLists.ts).
+ */
+export function stateHits(s: AppState, d: ISODate, value: string): { p: Person; st: Status }[] {
   const t = STATE_TARGETS.find(x => x.value === value); if (!t) return [];
   const pm = new Map(activePeople(s).map(p => [p.id, p])); const dm = dutyMin(s.settings);
   const ok = (x: Status) => !x.pending && coversDay(x, d) && !(TYPES[x.type].away && backBy(x, d, dm));
   const pick = (x: Status) => (t.types === 'abs' ? isAway(x, s.settings.lists) && TYPES[x.type].cat !== 'out' : t.types.includes(x.type));
-  const ids = new Set<number>(); for (const x of s.statuses) if (ok(x) && pick(x) && pm.has(x.pid)) ids.add(x.pid);
-  return [...ids].map(id => pm.get(id)!).sort((a, b) => a.last.localeCompare(b.last, 'el') || a.first.localeCompare(b.first, 'el'));
+  const by = new Map<number, Status>(); for (const x of s.statuses) if (ok(x) && pick(x) && pm.has(x.pid) && !by.has(x.pid)) by.set(x.pid, x);
+  return [...by].map(([id, st]) => ({ p: pm.get(id)!, st })).sort((a, b) => a.p.last.localeCompare(b.p.last, 'el') || a.p.first.localeCompare(b.p.first, 'el'));
 }
+/** Who is in this state on day `d` (the people of `stateHits`, in the same order). */
+export const stateWho = (s: AppState, d: ISODate, value: string): Person[] => stateHits(s, d, value).map(x => x.p);
 /** The rows of a state block: the ones the detection saw and the ones the merged cell of the word covers (rows with nothing in them, e.g. a clean template). */
 export function stateRows(g: Grid, b: SvcBlock, labelCol: number | null, end: number): number[] {
   const rs = new Set(b.rows.map(x => x.r));

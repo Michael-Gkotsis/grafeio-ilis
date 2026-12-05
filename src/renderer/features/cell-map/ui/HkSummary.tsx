@@ -2,7 +2,7 @@
 //
 // Purpose: `HkSummary` shows the proposals to check («Δέξου»), the start hint when the app read no heading, the labels
 //   that want an answer, the ΗΚΑΙ rows and states with no cell («Δεν μπαίνουν σε αυτό το έντυπο»), what the user said is
-//   not on this form («Ρώτα με ξανά») and the choice «writes 0».
+//   not on this form («Ρώτα με ξανά»), the choice «writes 0» and «Πίσω σελίδα» (step 5c, ui/BackForm.tsx).
 // Does NOT: hold the draft or change it: it calls the actions it gets.
 // Owner layer: renderer/features/cell-map.
 // Why: ported from main (#594, `Summary`). Before the first cell everything is missing, so the list «missing» is hidden
@@ -13,9 +13,11 @@ import type { MapHead } from '../../../../core/excel-in/cellMap';
 import type { MapModel } from '../../../../core/excel-in/cellMapEdit';
 import { coverKeys, skipLabels, type HkDraft } from '../../../../core/excel-in/cellMapHkDraft';
 import { Alert, Button } from '../../../shared/ui';
+import type { BackNoteProps } from '../model/back';
 import type { GrowProps } from '../model/grow';
 import { cellsText, quote, type HkView } from '../model/hkView';
 import type { MovedProps } from '../model/moved';
+import { BackNote } from './BackForm';
 import { GrowNote } from './GrowBox';
 import { MovedBox } from './MovedBox';
 
@@ -52,6 +54,8 @@ export interface HkSummaryProps {
   moved?: MovedProps;
   /** «Πρόσθεσε στο έντυπο»: the changes so far; without it the panel does not speak about new rows and columns. */
   grow?: GrowProps;
+  /** «Πίσω σελίδα» (step 5c); without it the panel does not speak about the back page. */
+  backNote?: BackNoteProps;
 }
 
 /** The proposals of the app, with «Δέξου». Nothing when there is none. */
@@ -161,6 +165,7 @@ export function HkSummary(p: HkSummaryProps) {
         <input type="checkbox" className="ui-check" checked={p.d.zero} onChange={(e) => p.setZero(e.target.checked)} />
         <span>Όταν δεν υπάρχει κανείς, γράφει 0 (αλλιώς το κελί μένει άδειο)</span>
       </label>
+      {p.backNote && <BackNote {...p.backNote} />}
       {p.grow && <GrowNote grow={p.grow} />}
       {!p.view.why && (
         <Alert tone="ok">

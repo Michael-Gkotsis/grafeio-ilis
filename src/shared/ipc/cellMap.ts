@@ -25,7 +25,8 @@ export type MapTried = MapTryRes & { pv: FormPv };
 /**
  * What `mapModel` may be asked for. `file` empty = the bound template. `ops` = the row changes of the draft: the picture
  * and the texts come as the form is after them; without `ops` the ones of the saved map apply. `moveTo` = «Μετάφερε τον
- * χάρτη σε αυτό το φύλλο» («Το αρχείο άλλαξε»): the earlier map is carried onto `sheet`.
+ * χάρτη σε αυτό το φύλλο» («Το αρχείο άλλαξε»): the earlier map is carried onto `sheet`. `side` (step 5) = `sheet` as
+ * ANOTHER sheet of the file, as it is in the unit's file (no saved map, no row changes).
  */
 export interface MapModelOpts {
   file?: string;
@@ -33,6 +34,7 @@ export interface MapModelOpts {
   phase?: string;
   ops?: RowOp[];
   moveTo?: boolean;
+  side?: boolean;
 }
 
 /** What `mapCopy` is asked for. `file` empty = the bound template; `ops` = the changes of the draft. */

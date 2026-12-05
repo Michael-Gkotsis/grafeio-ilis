@@ -109,7 +109,7 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   reading and the value of every cell for a day are pure in `core/excel-in/cellMap.ts` (count cells = the rules of `hkRules.ts`,
   seat cells = the person of a service seat, text cells = a text with the day in it, list cells = the i-th person of a state list);
   commands `setCellMap` / `dropCellMap` in `core/commands/handlers/cellMap.ts`. `main/shared/forms/cellFill.ts` (`fillByMap`) writes ONLY the cells of the map through
-  `safeWrite`; `fillFroura` (`listFill.ts`) and `fillHkaiFor` try it first. A file that is not a form of the app and has no map and
+  `safeWrite`; `fillFroura`, `fillOuts` (`listFill.ts`) and `fillHkaiFor` try it first. A file that is not a form of the app and has no map and
   no saved mapping stops with `UnknownFormError` (`main/shared/forms/unknownForm.ts`): the app writes nothing.
   The screen «Χάρτης…» of a services form (step 2, opened from Ρυθμίσεις › Αρχεία Excel › Έντυπα): the model, the actions on the draft and the
   check are pure in `core/excel-in/cellMapEdit.ts`, the proposals from the old list detection in `core/excel-in/cellMapPropose.ts` (`proposeSvc`);
@@ -181,6 +181,28 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   `ui/GrowBox.tsx` (`GrowBox` = a title and «Νέα γραμμή κάτω από…» / «Νέα στήλη δεξιά από…» under the panel of a label; `GrowNote` = «Αλλαγές
   στο έντυπο» with the formulas the user must check and «Αναίρεση τελευταίας αλλαγής»; `CopyBtn`, also in «Γραμμές του εντύπου») with
   `model/grow.ts`, `model/useGrow.ts`, `model/useCopyOut.ts`.
+  Name lists, Εξοδούχοι and the back page of the ΗΚΑΙ (step 5, main #601 #602 #603). The shapes of a map are `core/excel-in/cellMapTypes.ts`
+  and their reading from the settings `cellMapRead.ts` (`cellMap.ts` re-exports both; an older version cannot read a map with anything
+  of step 5 and does not use it). Lists: `core/excel-in/cellMapLists.ts` = the sources of a list cell (`st:*` a state list, `out:OUT` /
+  `out:STAY` the Εξοδούχοι and the Παραμένοντες of the day as the app's own form gives them, with «Αυτόματοι εξοδούχοι»; `room:<n>` the
+  soldiers of a room), the columns next to rank and name (`MORE_PARTS`; the remark of an exit is `core/outs/outsNote.ts`) and `listRows`;
+  `CellMap.grow` = lists that get new rows in the output when the day has more people than rows (`main/shared/forms/cellListGrow.ts`
+  `growLists`, run by `fillWithMap` after the row changes: `growLines` with `down`, at most 300 rows, lists side by side share the rows).
+  A cell on another sheet of the same file has `sheet` (`core/excel-in/cellMapSide.ts`: `viewSlots` / `unviewSlots` = the cells as a
+  sheet sees them, `sideCount`, `listSums`, `liveGrow`); main gives that sheet with `sideModelOf` (`mapModel` with `side`, worker job
+  `sideModel`), the trial shows it with `view`, and in «Το αρχείο άλλαξε» its cells stay only when that sheet is the same form
+  (`sidesGone` in `cellMapCarry.ts`). Εξοδούχοι: map kind `outs` (`mapModelOf` with `kind`; `main/cellMapOuts.ts` `outsSheet`,
+  `proposeOuts` = proposals from the old detection); `fillOuts` tries the map first, and a file where the app finds no list on any sheet
+  stops with `UnknownFormError` (`outsParts` in `main/shared/forms/outs.ts`); `tplStopOf` also answers for `outs`. Back page: cell kind
+  `back` (`core/excel-in/cellMapBack.ts` with the item names in `cellMapBackItems.ts`: a section of the day's changes in ONE cell = all its
+  lines, in SEVERAL cells = one text line each, wrapped to the cell width; single items = officers of the day, Λ/Υ, Δ/Υ, guards, vehicles,
+  accidents; `CellMap.skip` keys `back:<item>`); the values are made in main (`main/shared/forms/cellBack.ts` `backWrites`, which also
+  says every item of the day with no cell; a map with no back cell gives ONE line, only on a day with changes) and the proposals in
+  `main/cellBackPropose.ts` (`proposeBack`). Screen: the services dialog is also the «Χάρτης…» of the Εξοδούχοι row (form `outs`: lists
+  and texts only); `ui/ListForm.tsx` («Άτομο λίστας»), `ui/ListsNote.tsx` (`ListsNote`, `SideSelect` = «Άλλο φύλλο του αρχείου»,
+  `SideNote`, `OutsHint`) with `model/lists.ts`, `model/side.ts` (the draft as the sheet on the screen sees it), `model/useSide.ts`;
+  the ΗΚΑΙ dialog has `ui/BackForm.tsx` (`BackForm` = «Πίσω σελίδα» of a cell, `BackNote` = «Πίσω σελίδα» of the summary),
+  `ui/HkSideBody.tsx` (another sheet of the file: back page cells and texts only) with `model/back.ts` and `model/useHkBack.ts`.
 - Duty check of another unit («Αντιστοίχιση…» of the monthly grid): `core/excel-in/{dutyGrid,dutyUnit}.ts`, dialog
   `renderer/features/duty-map`.
 - Roster of another unit («Αντιστοίχιση…» of the Δυναμολόγιο: cadre inside the list, own ranks, ΙΛΗ, ΚΑΤΑΣΤΑΣΗ, lists of absent / present):

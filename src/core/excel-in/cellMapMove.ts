@@ -23,6 +23,7 @@ import { isLabel } from './cellMapHk';
 import { hkDraftOf, hkSlots } from './cellMapHkDraft';
 import { dataCells, plainSlots, type MapCells, type MovePlan } from './cellMapPlan';
 import { rcRef } from './cellMapShift';
+import { liveGrow } from './cellMapSide';
 
 export type { MoveSheet } from './cellMapAlign';
 
@@ -137,6 +138,8 @@ function carryHk(
  * @param hash sha1 of the new file
  * @param oldNow the old sheet AFTER the changes of the map (an ΗΚΑΙ with new rows or columns: its headings count those
  *   places); without it = `old`
+ * @param gone other sheets of the file that changed or are missing (step 5): the cells of the map there are not
+ *   carried, the user says them again
  */
 export function moveMap(
   m: CellMap,
@@ -145,6 +148,7 @@ export function moveMap(
   now: MoveSheet,
   hash: string,
   oldNow: MoveSheet = old,
+  gone: ReadonlySet<string> = new Set(),
 ): MoveRes {
   // a cell with a formula or inside a merge is never written
   const closed = new Set([...now.fx, ...(now.kids || [])]);
@@ -152,7 +156,8 @@ export function moveMap(
     const to = plan.at(ref);
     return to && !closed.has(to) ? to : null;
   };
-  const other = m.slots.filter((slot) => slot.sheet);
+  const other = m.slots.filter((slot) => slot.sheet && !gone.has(slot.sheet));
+  const sideLost = m.slots.filter((slot) => slot.sheet && gone.has(slot.sheet));
   const carried: Carried =
     m.kind === 'hkai'
       ? carryHk(m, plan, oldNow, now, go)
@@ -170,6 +175,8 @@ export function moveMap(
     const landed = to ? byRef.get(to) : undefined;
     return { slot, to: to && landed && sameRule(slot, landed) ? to : null };
   });
+  const slots = [...carried.slots, ...other];
+  const grow = liveGrow(m.grow, slots);
   const map: CellMap = {
     id: m.id,
     kind: m.kind,
@@ -178,16 +185,20 @@ export function moveMap(
     sheet: m.sheet,
     hash,
     done: false,
-    slots: [...carried.slots, ...other],
+    slots,
     ...(m.skip?.length ? { skip: m.skip } : {}),
     ...(plan.ops.length ? { ops: plan.ops } : {}),
     ...(carried.heads.length ? { heads: carried.heads } : {}),
+    ...(grow.length ? { grow } : {}),
   };
   return {
     map,
     same: fate.filter((x) => x.to === x.slot.ref).length + other.length,
     moved: fate.flatMap((x) => (x.to && x.to !== x.slot.ref ? [x.to] : [])),
-    lost: fate.flatMap((x) => (x.to ? [] : [{ ref: x.slot.ref, slot: x.slot }])),
+    lost: [
+      ...fate.flatMap((x) => (x.to ? [] : [{ ref: x.slot.ref, slot: x.slot }])),
+      ...sideLost.map((slot) => ({ ref: slot.ref + ' («' + slot.sheet + '»)', slot })),
+    ],
     heads: carried.headsLost,
   };
 }
