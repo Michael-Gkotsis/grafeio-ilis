@@ -1,0 +1,33 @@
+/*
+ * «Στελέχη»: the order of a row (BEM block `cadre-ord`): the drag handle and the buttons ▲ ▼.
+ *
+ * Purpose: UX v2 step 5, plan section 11: «Order by drag → ▲ ▼ on each row. Drag still works.»
+ * Does NOT: style the handle itself (`.drag-h` in legacy.css) or the move (the model does it).
+ * Owner layer: renderer/pages/cadre. Imported by pages/pages.css into layer(pages).
+ * Why: tokens only, no nesting, no !important, no colour literals.
+ * Covering test: bench:styles, test/contrast.test.ts, test/cadre-page-view.test.ts.
+ */
+
+.cadre-ord {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.cadre-ord__b {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 11px;
+  cursor: pointer;
+}
+.cadre-ord__b:hover:not(:disabled) {
+  background: var(--hover);
+}
+.cadre-ord__b:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

@@ -38,7 +38,7 @@ describe('Στελέχη › Πρόγραμμα αδειών (nav param cview=pl
   });
   it('the list view has one column per kind of leave and the Απαλλ. column and the «Άδειες σε Excel» button', () => {
     const out = flat(render('cadre', {}, CadreScreen));
-    expect(out).toContain('Άδειες σε Excel');
+    expect(out).toContain('Περισσότερα'); // «Άδειες σε Excel» is a row of this menu since UX step 5a
     expect(out).toContain('>ΚΑ<');
     expect(out).toContain('>ΑΜΔ<');
     expect(out).toContain('>Απαλλ.<');

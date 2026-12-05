@@ -18,6 +18,37 @@ import type { useCadre } from '../model/useCadre';
 
 type CadreModel = ReturnType<typeof useCadre>;
 
+// The first cell: the drag handle and the ▲ ▼ buttons (the same move as a drag, one step).
+function orderCell(m: CadreModel, c: Cadre, i: number) {
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: the span only stops the row click
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the buttons inside have their own keys
+    <span className="cadre-ord" onClick={(e: MouseEvent<HTMLSpanElement>) => e.stopPropagation()}>
+      <span className="drag-h" aria-hidden="true" data-tip="Σύρε για να αλλάξεις σειρά (ή Alt+↑/↓)">
+        ⠿
+      </span>
+      <button
+        type="button"
+        className="cadre-ord__b"
+        aria-label={'Πιο πάνω: ' + c.last}
+        disabled={i === 0}
+        onClick={() => m.move(c.id, m.rows[i - 1].id, false)}
+      >
+        ▲
+      </button>
+      <button
+        type="button"
+        className="cadre-ord__b"
+        aria-label={'Πιο κάτω: ' + c.last}
+        disabled={i === m.rows.length - 1}
+        onClick={() => m.move(c.id, m.rows[i + 1].id, true)}
+      >
+        ▼
+      </button>
+    </span>
+  );
+}
+
 // Drop target: the row under the pointer and whether the dragged one lands in its lower half.
 function dragOver(e: DragEvent<HTMLDivElement>, m: CadreModel, id: string) {
   const { drag, over, setOver } = m;
@@ -104,9 +135,7 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
       onClick={() => m.openCard(c.id)}
       onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => keyDown(e, m, c, i)}
     >
-      <span className="drag-h" aria-hidden="true" data-tip="Σύρε για να αλλάξεις σειρά (ή Alt+↑/↓)">
-        ⠿
-      </span>
+      {orderCell(m, c, i)}
       <span className="num muted">{i + 1}</span>
       <span data-tip={rankTxt(c)}>{rankTxt(c)}</span>
       <span>{c.spec || ''}</span>
@@ -118,7 +147,9 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
       <span className="num">{c.am || ''}</span>
       <span className="num">{c.phone || ''}</span>
       <span data-tip={c.role || undefined}>{c.role || ''}</span>
-      <span className="badges">{c.active ? cadreStatusBadge(st, m.state.settings.lists) : <Badge tone="outline">Εκτός δύναμης</Badge>}</span>
+      <span className="badges">
+        {c.active ? cadreStatusBadge(st, m.state.settings.lists) : <Badge tone="outline">Εκτός δύναμης</Badge>}
+      </span>
       {leaveCells(sm, lvCols, year)}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: frozen DOM, the span only stops the row click */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: frozen DOM, the span only stops the row click */}
