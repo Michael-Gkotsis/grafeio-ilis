@@ -13,7 +13,7 @@
 //   A version of the app before step 5 cannot read a map with such a list or column and does not use it at all
 //   (`cellMapsOf`), the same as with the new rows of step 4b.
 // Covering test: test/cell-map-lists.test.ts, test/cell-map-outs.test.ts.
-import { dmy, type ISODate } from '../lib/dates';
+import { addDays, dmy, type ISODate } from '../lib/dates';
 import { upper } from '../lib/text';
 import type { Person } from '../model/person';
 import type { Settings } from '../model/settings';
@@ -149,7 +149,9 @@ export function listRows(s: AppState, d: ISODate, state: string): ListRow[] {
     const { outs, stay } = outsAndStay(withAuto, d);
     if (state === 'out:STAY')
       return stay.map((stayer) => ({ p: stayer.p, from: '', to: '', note: stayer.note, ret: '' }));
+    // the ΔΝ return of the exits of day d is kept on day d+1 (the screen says «η επιστροφή ΔΝ» of the next day)
     const times = dayTimes(s, d);
+    const backDn = dayTimes(s, addDays(d, 1)).backDn;
     return outs
       .filter((out) => state === 'out:OUT' || (state === 'out:DN') === (out.st.type === 'DN'))
       .map((out) => ({
@@ -157,7 +159,7 @@ export function listRows(s: AppState, d: ISODate, state: string): ListRow[] {
         from: '',
         to: '',
         note: outsNote(withAuto, d, out.p.id, out.st),
-        ret: returnTime(withAuto, d, out.p.id, out.st.type === 'DN' ? times.backDn : times.backOut),
+        ret: returnTime(withAuto, d, out.p.id, out.st.type === 'DN' ? backDn : times.backOut),
       }));
   }
   const room = roomOf(state);

@@ -8,8 +8,9 @@ import { fakeState } from './fixtures';
 import { fillWithMap, tplHash } from '../src/main/shared/forms/cellFill';
 import { draftMap } from '../src/main/cellMapModel';
 import { cellMapsOf, type CellMap, type MapSlot } from '../src/core/excel-in/cellMap';
-import { oldAccept, oldBlank, oldCells, oldIndex, oldKeep, oldSay, oldWarning, type OldMap, type OldSheet } from '../src/core/excel-in/cellMapOld';
+import { oldAccept, oldBlank, oldCells, oldIndex, oldKeep, oldSay, oldWarning, type OldIndex, type OldMap, type OldSheet } from '../src/core/excel-in/cellMapOld';
 import { hkWhyNot, HK_DRAFT0 } from '../src/core/excel-in/cellMapHkDraft';
+import { answerOld } from '../src/renderer/features/cell-map/model/old';
 import { whyNotReady, withOld, type Draft } from '../src/renderer/features/cell-map/model/draft';
 import { footSay } from '../src/renderer/features/cell-map/ui/MapFoot';
 import type { Cadre } from '../src/core/model/cadreRecord';
@@ -212,5 +213,73 @@ describe('A5: «Άδειο κελί» στον χάρτη της ΗΚΑΙ', () =
     const r = await fillWithMap(buf, s0, D, map);
     expect(await value(r.data, 'ΕΜΠΡΟΣ', 'B2')).toBeNull(); expect(await value(r.data, 'ΠΙΣΩ', 'B3')).toBeNull(); expect(await value(r.data, 'ΕΜΠΡΟΣ', 'C2')).toBe('μένει');
     expect(r.warnings.filter((x) => WARN.test(x))).toEqual([]);
+  });
+});
+
+describe('P-166: προτάσεις για σταθερά ονόματα', () => {
+  const sig = (name: string): OldIndex => oldIndex({ ...s0, settings: { ...s0.settings, signers: { sergeant: '', commander: name } } });
+  it('(a) όνομα σε γραμμή με «ΜΟΝΙΜΟΣ» / «ΜΟΝΙΜΑ» (κάθε πεζά, χωρίς τόνους) → «Μένει όπως είναι»', () => {
+    for (const w of ['ΜΟΝΙΜΟΣ', 'μόνιμα', 'Μόνιμος']) { const c = find({ A2: 'ΓΡΑΦΕΙΟ ΙΛΗΣ:', B2: sName, C2: w })[0]; expect(c.keep, w).toBe(true); expect(c.prop).toEqual({ ref: 'B2', t: 'text', text: '' }); }
+    expect(find({ B2: sName })[0].keep).toBeUndefined();   // χωρίς τη λέξη: όπως πριν
+  });
+  it('(a) στρατιώτης με «Πόστο» → «Μένει όπως είναι»· χωρίς πόστο → «Άδειο κελί»', () => {
+    const withPost = oldIndex({ ...s0, people: s0.people.map((p, i) => (i === 0 ? { ...p, post: 'ΚΨΜ' } : p)) });
+    expect(oldCells([sheet({ B2: sName })], omap(), withPost)[0].keep).toBe(true);
+    expect(oldCells([sheet({ B2: sName })], omap(), index)[0].keep).toBeUndefined();
+  });
+  it('(a) υπογραφή: το όνομα των ρυθμίσεων, ή όνομα κάτω / δίπλα από «Ο ΔΙΟΙΚΗΤΗΣ», «Ο ΕΠΙΛΑΡΧΟΣ», «- Ο -»', () => {
+    const name = 'ΙΛΧΟΣ (ΤΘ) ' + sName;
+    expect(oldCells([sheet({ B2: name })], omap(), sig(name))[0].keep).toBe(true);
+    for (const title of ['Ο ΔΙΟΙΚΗΤΗΣ', 'Ο ΕΠΙΛΑΡΧΟΣ', '- Ο -']) {
+      expect(find({ B1: title, B2: sName })[0].keep, 'κάτω ' + title).toBe(true);
+      expect(find({ A2: title, B2: sName })[0].keep, 'δίπλα ' + title).toBe(true);
+    }
+    expect(find({ B1: 'ΑΛΛΟ ΚΕΙΜΕΝΟ', B2: sName })[0].keep).toBeUndefined();
+  });
+  it('(a) «Δέξου τις προτάσεις» βάζει το κελί στο keep και όχι στον χάρτη· οι άλλες προτάσεις μπαίνουν στον χάρτη', () => {
+    const cells = find({ A2: 'Ο ΔΙΟΙΚΗΤΗΣ', B2: sName, B3: 'ΜΕΤΑΒΟΛΕΣ ΤΗΣ 16/12/2026' }).filter((c) => c.ref !== 'A2');
+    const r = answerOld('accept', cells, ['Z9'], 'Φ');
+    expect(r.keep).toEqual(['Z9', 'B2']); expect(r.add).toEqual([{ ref: 'B3', t: 'text', text: 'ΜΕΤΑΒΟΛΕΣ ΤΗΣ {date}' }]);
+    expect(oldAccept(cells)).toEqual(r.add);
+    expect(answerOld('blank', cells, [], 'Φ').add).toHaveLength(2);   // «Άδειασέ τα όλα» αδειάζει και τα δύο
+  });
+  const svcState = (duties: [string, string][] = []): AppState => ({
+    ...s0,
+    cadreList: [{ ...s0.cadreList![0] }, { id: 'c2', rank: 'ΛΓΟΣ', hk: 'ΛΓΟΣ', last: 'ΒΑΣΙΛΕΙΟΥ', first: 'ΓΙΑΝΝΗΣ', active: true }],
+    cadreDuties: duties.map(([cid, svc], i) => ({ id: 'd' + i, date: '2026-11-' + String(i + 1).padStart(2, '0'), svc, cid })),
+    settings: { ...s0.settings, cadreDuty: { ...s0.settings.cadreDuty!, groups: [{ id: 'g1', name: 'Στελέχη', services: [
+      { id: 'au', name: 'Αξιωματικός Υπηρεσίας', short: 'ΑΥΔΜ', perDay: 1, h24: true, hkCol: '' },
+      { id: 'ee', name: 'Επόπτης Εξωτερικής Ασφάλειας', short: 'ΕΕΑΣ', perDay: 1, h24: true, hkCol: '' },
+      { id: 'ox', name: 'Οδηγός', short: 'ΟΔ', perDay: 1, h24: false, hkCol: '' }] }] } as never },
+  });
+  const seat = (label: string, text: string, st: AppState) => oldCells([sheet({ A2: label, B2: text })], omap(), oldIndex(st))[0].prop;
+  it('(b) «ΑΞΚΟΣ ΥΠΗΡΕΣΙΑΣ:» → η υπηρεσία με short ΑΥΔΜ· «ΕΠΟΠΤΗΣ ΑΣΦΑΛΕΙΑΣ» → ΕΕΑΣ· τελεία, άνω-κάτω τελεία, πεζά, τόνοι δεν μετρούν', () => {
+    const st = svcState();
+    expect(seat('ΑΞΚΟΣ ΥΠΗΡΕΣΙΑΣ:', 'ΛΓΟΣ ΜΕΛΕΤΗΣ ΝΙΚΟΣ', st)).toEqual({ ref: 'B2', t: 'seat', k: 'cd:au', part: 'who' });
+    expect(seat('Αξιωματικός Υπηρεσίας:', 'ΛΓΟΣ ΜΕΛΕΤΗΣ ΝΙΚΟΣ', st)).toMatchObject({ k: 'cd:au' });
+    expect(seat('Α.Υ.Δ.Μ.:', 'ΛΓΟΣ ΜΕΛΕΤΗΣ ΝΙΚΟΣ', st)).toMatchObject({ k: 'cd:au' });
+    expect(seat('Επόπτης Ασφαλείας', 'ΛΓΟΣ ΜΕΛΕΤΗΣ ΝΙΚΟΣ', st)).toMatchObject({ k: 'cd:ee' });
+    expect(seat('ΚΑΤΙ ΑΛΛΟ:', 'ΛΓΟΣ ΜΕΛΕΤΗΣ ΝΙΚΟΣ', st)).toEqual({ ref: 'B2', t: 'text', text: '' });   // καμία υπηρεσία, κανένα ιστορικό
+  });
+  it('(b) αν η ετικέτα δεν αποφασίζει: η υπηρεσία που είχε συχνότερα το στέλεχος, μόνο αν νικά καθαρά', () => {
+    const win = svcState([['c1', 'ox'], ['c1', 'ox'], ['c1', 'au']]);
+    expect(seat('ΥΠΗΡΕΣΙΑ:', 'ΛΓΟΣ ΜΕΛΕΤΗΣ ΝΙΚΟΣ', win)).toMatchObject({ t: 'seat', k: 'cd:ox' });
+    expect(seat('ΥΠΗΡΕΣΙΑ:', 'ΛΓΟΣ ΜΕΛΕΤΗΣ ΝΙΚΟΣ', svcState([['c1', 'ox'], ['c1', 'au']]))).toEqual({ ref: 'B2', t: 'text', text: '' });   // ισοπαλία
+    expect(seat('ΥΠΗΡΕΣΙΑ:', 'ΛΓΟΣ ΜΕΛΕΤΗΣ ΝΙΚΟΣ', svcState([['c2', 'ox']]))).toEqual({ ref: 'B2', t: 'text', text: '' });   // το ιστορικό είναι άλλου στελέχους
+  });
+});
+
+describe('P-165: το keep ακολουθεί τις νέες γραμμές μιας λίστας που μεγαλώνει', () => {
+  const grow = async (keep: string[] | undefined) => {
+    const buf = await book((wb) => { const ws = wb.addWorksheet('Φ'); ws.getCell('A1').value = 'ΛΙΣΤΑ'; ws.getCell('A3').value = 1; ws.getCell('A4').value = 2; ws.getCell('B6').value = sName; });
+    const people = s0.people.slice(0, 5);
+    const s: AppState = { ...s0, statuses: people.map((p) => ({ id: 'o' + p.id, pid: p.id, type: 'OUT', from: D, to: D }) as never) };
+    const slots: MapSlot[] = [3, 4].map((r, i): MapSlot => ({ ref: 'A' + r, t: 'list', state: 'out:OUT', i, part: 'name' }));
+    const map: CellMap = { id: 'm', kind: 'services', phase: 'sven', name: 'Φ', sheet: 'Φ', hash: tplHash(buf), done: true, slots, grow: ['out:OUT'], ...(keep ? { keep } : {}) };
+    return (await fillWithMap(buf, s, D, map)).warnings.filter((x) => WARN.test(x));
+  };
+  it('κελί με keep κάτω από λίστα που μεγαλώνει (3 νέες γραμμές): κανένα μήνυμα· χωρίς keep το μήνυμα λέει τη νέα θέση', async () => {
+    expect(await grow(['B6'])).toEqual([]);
+    const w = await grow(undefined); expect(w).toHaveLength(1); expect(w[0]).toContain('B9 ');   // B6 + 3 νέες γραμμές
   });
 });

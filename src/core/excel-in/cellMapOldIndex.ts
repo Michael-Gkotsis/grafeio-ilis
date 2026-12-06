@@ -24,6 +24,8 @@ export interface OldSheet {
 /** A soldier or a cadre member found by the full name. */
 export interface OldPerson {
   cadre?: Cadre;
+  /** A soldier with a «Πόστο» (`Person.post`): a fixed seat of the unit, not a name of a day. */
+  post?: boolean;
 }
 
 /** The names and words of the unit, built once (`oldIndex`). */
@@ -33,7 +35,13 @@ export interface OldIndex {
   /** Penalty and leave kinds in `oldKey` form. */
   words: Set<string>;
   /** The cadre services: the id, the words of the name and the short code. */
-  svcs: { id: string; tokens: string[]; short: string }[];
+  svcs: { id: string; tokens: string[]; short: string; name: string }[];
+  /** The names typed in the signature settings, in `oldKey` form (the commander, the sergeant, the names of every form). */
+  sigNames: Set<string>;
+  /** The titles of the signatures («ΔΙΟΙΚΗΤΗΣ»…) in `oldKey` form, without the article. */
+  sigTitles: Set<string>;
+  /** Cadre member id → cadre service id → how many times he had it (`state.cadreDuties`). */
+  usual: Map<string, Map<string, number>>;
   /** The longest full name in words: the names are looked for in groups of up to this many words. */
   max: number;
 }
@@ -53,7 +61,9 @@ export const oldTokens = (text: string): string[] =>
     .filter((w) => w && !STOP.has(w));
 
 /** The index of the people and words of the state `s`: soldiers, deleted soldiers, the cadre, their services. */
-export function oldIndex(s: Pick<AppState, 'people' | 'gone' | 'cadreList' | 'settings'>): OldIndex {
+export function oldIndex(
+  s: Pick<AppState, 'people' | 'gone' | 'cadreList' | 'settings'> & Partial<Pick<AppState, 'cadreDuties'>>,
+): OldIndex {
   const names = new Map<string, OldPerson>();
   const add = (last: string, first: string, person: OldPerson) => {
     const a = oldKey(last + ' ' + first);
@@ -61,15 +71,37 @@ export function oldIndex(s: Pick<AppState, 'people' | 'gone' | 'cadreList' | 'se
     if (!last || !first) return;
     for (const key of [a, b]) if (!names.has(key) || person.cadre) names.set(key, person);
   };
-  for (const p of [...s.people, ...(s.gone || [])]) add(p.last, p.first, {});
+  for (const p of [...s.people, ...(s.gone || [])]) add(p.last, p.first, p.post ? { post: true } : {});
   for (const c of s.cadreList || []) add(c.last, c.first, { cadre: c });
   const lists = s.settings.lists;
   const words = new Set([...listOf(lists, 'punKinds'), ...listOf(lists, 'leaveKinds')].map(oldKey).filter(Boolean));
   const svcs = dutyCfgOf(s.settings).groups.flatMap((group) =>
-    group.services.map((svc) => ({ id: svc.id, tokens: oldTokens(svc.name), short: oldKey(svc.short) })),
+    group.services.map((svc) => ({
+      id: svc.id,
+      tokens: oldTokens(svc.name.replace(/\./g, '')),
+      short: oldKey(svc.short.replace(/\./g, '')),
+      name: oldKey(svc.name),
+    })),
   );
+  const sigs = [
+    ...Object.values(s.settings.sigs || {}).flat(),
+    ...(s.settings.reports || []).flatMap((r) => r.sigs || []),
+  ];
+  const signers = s.settings.signers;
+  const sigNames = new Set(
+    [signers?.sergeant, signers?.commander, ...sigs.map((sig) => sig.name)]
+      .map((n) => oldKey(n || ''))
+      .filter((n) => n.length >= 5),
+  );
+  const sigTitles = new Set(sigs.map((sig) => oldKey(sig.title)).filter(Boolean));
+  const usual = new Map<string, Map<string, number>>();
+  for (const duty of s.cadreDuties || []) {
+    const mine = usual.get(duty.cid) || new Map<string, number>();
+    mine.set(duty.svc, (mine.get(duty.svc) || 0) + 1);
+    usual.set(duty.cid, mine);
+  }
   const max = Math.max(2, ...[...names.keys()].map((key) => key.split(' ').length));
-  return { names, words, svcs, max: Math.min(max, 6) };
+  return { names, words, svcs, sigNames, sigTitles, usual, max: Math.min(max, 6) };
 }
 
 /**

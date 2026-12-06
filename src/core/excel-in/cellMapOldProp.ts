@@ -88,17 +88,45 @@ function withWords(text: string, label: string): string | null {
   return out;
 }
 
-/** The cadre service whose name the label says; null when none or more than one fits. */
-function serviceOf(label: string, index: OldIndex): string | null {
-  const words = oldTokens(label);
-  if (!words.length) return null;
-  const fit = index.svcs.filter(
+/** Usual words of a form for a cadre service that its settings may call by another name: label word → fits a service. */
+const USUAL: { word: string; fits: (svc: OldIndex['svcs'][number]) => boolean }[] = [
+  {
+    word: 'ΑΞΚΟΣ',
+    fits: (svc) => ['ΑΥΔΜ', 'ΑΥ'].includes(svc.short) || svc.name.includes('ΑΞΙΩΜΑΤΙΚΟΣ ΥΠΗΡΕΣΙΑΣ'),
+  },
+  {
+    word: 'ΑΞΙΩΜΑΤΙΚΟΣ',
+    fits: (svc) => ['ΑΥΔΜ', 'ΑΥ'].includes(svc.short) || svc.name.includes('ΑΞΙΩΜΑΤΙΚΟΣ ΥΠΗΡΕΣΙΑΣ'),
+  },
+  { word: 'ΕΠΟΠΤΗΣ', fits: (svc) => svc.short === 'ΕΕΑΣ' || svc.name.includes('ΕΠΟΠΤΗΣ') },
+];
+
+/** The service the cadre member had most often; null when none, or two have the same count. */
+function usualOf(person: OldPerson, among: OldIndex['svcs'], index: OldIndex): string | null {
+  const counts = [...(index.usual.get(person.cadre?.id || '') || [])]
+    .filter(([id]) => among.some((svc) => svc.id === id))
+    .sort((a, b) => b[1] - a[1]);
+  return counts.length && (counts.length === 1 || counts[0][1] > counts[1][1]) ? counts[0][0] : null;
+}
+
+/**
+ * The cadre service the label says (name, short code, or a usual word, case, accents, colon and dots ignored); when the
+ * label does not decide, the service the named member had most often (only when one clearly wins). null when none or
+ * more than one fits.
+ */
+function serviceOf(label: string, index: OldIndex, person: OldPerson): string | null {
+  const words = oldTokens(label.replace(/\./g, ''));
+  const byName = index.svcs.filter(
     (svc) =>
-      (svc.tokens.length && svc.tokens.every((w) => words.includes(w))) ||
-      (svc.short && words.includes(svc.short)) ||
-      (svc.tokens.length && words.every((w) => svc.tokens.includes(w))),
+      words.length &&
+      ((svc.tokens.length && svc.tokens.every((w) => words.includes(w))) ||
+        (svc.short && words.includes(svc.short)) ||
+        (svc.tokens.length && words.every((w) => svc.tokens.includes(w)))),
   );
-  return fit.length === 1 ? fit[0].id : null;
+  const usual = USUAL.filter((u) => words.includes(u.word));
+  const fit = byName.length ? byName : usual.length ? index.svcs.filter((svc) => usual.some((u) => u.fits(svc))) : [];
+  if (fit.length === 1) return fit[0].id;
+  return usualOf(person, fit.length ? fit : index.svcs, index);
 }
 
 /** The part of a cadre member the old text is: the same text as a part, else the name with words in front, else the name. */
@@ -146,7 +174,7 @@ export function oldProposal(at: { ref: string; sheet?: string }, text: string, w
     return { ...at, t: 'list', state: above.state, i: ctx.nextI(above.state, above.part), part: above.part };
   if (why === 'name') {
     const person = oldPeople(text, ctx.index).find((p) => p.cadre);
-    const svc = person ? serviceOf(labelOf(ctx, r, c), ctx.index) : null;
+    const svc = person ? serviceOf(labelOf(ctx, r, c), ctx.index, person) : null;
     const part = person ? cadreSeatPart(text, person) : null;
     return svc && part ? { ...at, t: 'seat', k: cdKey(svc), part } : empty;
   }
@@ -155,4 +183,43 @@ export function oldProposal(at: { ref: string; sheet?: string }, text: string, w
     return k ? { ...at, t: 'seat', k, part: /^69\d{8}$/.test(text) ? 'phone' : 'wpn' } : empty;
   }
   return empty;
+}
+
+const MONIMOS = /(^| )ΜΟΝΙΜ(ΟΣ|Α|ΗΣ|ΟΙ)( |$)/;
+/** The words of a signature title (the article and the dashes are dropped by `oldKey`). */
+const TITLES = new Set(['ΔΙΟΙΚΗΤΗΣ', 'ΕΠΙΛΑΡΧΟΣ', 'ΛΟΧΙΑΣ', 'ΥΠΟΔΙΟΙΚΗΤΗΣ', 'ΔΙΕΥΘΥΝΤΗΣ', 'ΤΑΓΜΑΤΑΡΧΗΣ', 'Ο']);
+
+/** True when a text is the title of a signature: «Ο ΔΙΟΙΚΗΤΗΣ», «Ο ΕΠΙΛΑΡΧΟΣ», «- Ο -», or a title of the settings. */
+const isTitle = (text: string, index: OldIndex): boolean => {
+  const key = oldKey(text);
+  return (
+    TITLES.has(key.replace(/^(Ο|Η) /, '')) ||
+    index.sigTitles.has(key) ||
+    index.sigTitles.has(key.replace(/^(Ο|Η) /, ''))
+  );
+};
+
+/** True when the cell is directly below, or next to, the title of a signature. */
+function underTitle(ctx: PropCtx, r: number, c: number): boolean {
+  const at = (row: number, col: number) => (ctx.facts.texts.get(row) || []).find(([x]) => x === col)?.[1];
+  const left = [...(ctx.facts.texts.get(r) || [])].filter(([col]) => col < c).pop()?.[1];
+  const above = at(r - 1, c) ?? at(r - 2, c);
+  return [left, above].some((text) => text != null && isTitle(text, ctx.index));
+}
+
+/**
+ * True when the answer for an old name is «Μένει όπως είναι», not «Άδειο κελί»: the row also says «ΜΟΝΙΜΟΣ» / «ΜΟΝΙΜΑ», the
+ * name is one typed in the signature settings, or the cell sits below or next to a signature title. These names do not
+ * change from day to day.
+ * @param post `post` = the name is of a soldier with a «Πόστο», checked last (a cadre seat or a list is better)
+ */
+export function oldKeeps(at: { ref: string }, text: string, ctx: PropCtx, post = false): boolean {
+  const { r, c } = refRC(at.ref);
+  const row = (ctx.facts.texts.get(r) || []).filter(([col]) => col !== c).map(([, x]) => oldKey(x));
+  const key = oldKey(text);
+  if (row.some((x) => MONIMOS.test(x))) return true;
+  if ([...ctx.index.sigNames].some((name) => key.includes(name) || (key.length >= 5 && name.includes(key))))
+    return true;
+  if (underTitle(ctx, r, c)) return true;
+  return post && oldPeople(text, ctx.index).some((p) => p.post && !p.cadre);
 }

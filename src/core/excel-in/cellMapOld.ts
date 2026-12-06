@@ -15,7 +15,7 @@ import { upperKey } from '../lib/text';
 import type { MapSlot } from './cellMapTypes';
 import { refRC } from './cellMapShift';
 import { oldPeople, oldKey, type OldIndex, type OldSheet, BIG_NUMBER, HOUR, hasDate } from './cellMapOldIndex';
-import { oldProposal } from './cellMapOldProp';
+import { oldKeeps, oldProposal } from './cellMapOldProp';
 
 export { oldIndex, oldKey, type OldIndex, type OldSheet } from './cellMapOldIndex';
 
@@ -42,6 +42,8 @@ export interface OldCell {
   why: OldWhy;
   /** What the app suggests: a map cell (a text cell with no text = «Άδειο κελί»). */
   prop: MapSlot;
+  /** The proposal is «Μένει όπως είναι» (a fixed name: a permanent seat, a signature); `prop` is then «Άδειο κελί». */
+  keep?: true;
 }
 
 /** What `oldCells` needs to know about the map. */
@@ -128,9 +130,23 @@ function oldOf(sheet: OldSheet, map: OldMap, index: OldIndex, taken: Set<string>
     );
     const why = whyOld(text, index, wordOk, rowLabel(facts.texts.get(r) || [], c));
     if (!why) continue;
-    const prop = oldProposal({ ref, ...(sheet.name === map.main ? {} : { sheet: sheet.name }) }, text, why, ctx);
+    const at = { ref, ...(sheet.name === map.main ? {} : { sheet: sheet.name }) };
+    const prop = oldProposal(at, text, why, ctx);
     if (prop.t === 'list' || prop.t === 'seat') placed.set(ref, prop);
-    found.push({ sheet: sheet.name, ref, key, text, why, prop });
+    // a fixed name stays: the signature, the permanent seats; a post only when no seat or list fits it better
+    const fixed =
+      why === 'name' &&
+      prop.t !== 'back' &&
+      (oldKeeps(at, text, ctx) || (prop.t === 'text' && !prop.text && oldKeeps(at, text, ctx, true)));
+    found.push({
+      sheet: sheet.name,
+      ref,
+      key,
+      text,
+      why,
+      prop: fixed ? oldBlank({ ref, sheet: sheet.name }, map.main) : prop,
+      ...(fixed ? { keep: true as const } : {}),
+    });
   }
   return found;
 }
@@ -152,8 +168,8 @@ export const oldKeep = (keep: string[] | undefined, cells: OldCell[]): string[] 
   ...new Set([...(keep || []), ...cells.map((cell) => cell.key)]),
 ];
 
-/** The map cells of the proposals of `cells`: «Δέξου τις προτάσεις». */
-export const oldAccept = (cells: OldCell[]): MapSlot[] => cells.map((cell) => cell.prop);
+/** The map cells of the proposals of `cells`: «Δέξου τις προτάσεις» (a cell whose proposal is «Μένει όπως είναι» has none). */
+export const oldAccept = (cells: OldCell[]): MapSlot[] => cells.filter((cell) => !cell.keep).map((cell) => cell.prop);
 
 /** The cell of `cell` as «Άδειο κελί»: a text cell with no text. */
 export const oldBlank = (cell: Pick<OldCell, 'ref' | 'sheet'>, main: string): MapSlot => ({

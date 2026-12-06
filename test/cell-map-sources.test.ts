@@ -81,10 +81,18 @@ describe('A4: ώρες της μέρας και λίστες ΔΝ', () => {
   it('{out} {back} {backDn}: η αλλαγή της μέρας νικά τη γραμμή της εβδομάδας', () => {
     const s = fakeState(10);
     expect(mapText('{out}-{back}-{backDn}', D, s)).toBe('17:00-22:00-06:00');
-    const s2: AppState = { ...s, dayPlan: { [D]: { out: '18:30', backOut: '23:15', backDn: '07:00' } } };
-    expect(mapText('ΑΠΟ {out} ΕΩΣ {back}, ΔΝ {backDn} ΤΗΣ {date}', D, s2)).toBe('ΑΠΟ 18:30 ΕΩΣ 23:15, ΔΝ 07:00 ΤΗΣ 16/11/2026');
+    // P-164: the ΔΝ return of the exits of day D is kept on D+1 (the screen says «η επιστροφή ΔΝ» of the next day)
+    const s2: AppState = { ...s, dayPlan: { [D]: { out: '18:30', backOut: '23:15', backDn: '08:00' }, '2026-11-17': { backDn: '21:00' } } };
+    expect(mapText('ΑΠΟ {out} ΕΩΣ {back}, ΔΝ {backDn} ΤΗΣ {date}', D, s2)).toBe('ΑΠΟ 18:30 ΕΩΣ 23:15, ΔΝ 21:00 ΤΗΣ 16/11/2026');
     expect(mapText('{out}', '2026-11-17', s2)).toBe('17:00');
     expect(vals(s2, [{ ref: 'A1', t: 'text', text: 'ΕΞΟΔΟΣ {out}' }])).toEqual(['ΕΞΟΔΟΣ 18:30']);
+  });
+  it('P-164: χωρίς δική του ώρα, η επιστροφή ΔΝ στη στήλη ret και στο {backDn} είναι της επόμενης μέρας (21:00 αντί 06:00)', () => {
+    const s0 = fakeState(40); const base: AppState = { ...s0, statuses: [st(12, 'DN')] };
+    const s: AppState = { ...base, dayPlan: { '2026-11-17': { backDn: '21:00' } } };
+    expect(listRows(base, D, 'out:DN').map((x) => x.ret)).toEqual(['06:00']);
+    expect(listRows(s, D, 'out:DN').map((x) => x.ret)).toEqual(['21:00']);
+    expect(vals(s, [{ ref: 'A1', t: 'list', state: 'out:DN', i: 0, part: 'ret' }, { ref: 'A2', t: 'text', text: 'ΕΠΙΣΤΡΟΦΗ {backDn}' }])).toEqual(['21:00', 'ΕΠΙΣΤΡΟΦΗ 21:00']);
   });
   it('out:DN = οι ΔΝ, out:EXIT = οι εξοδούχοι χωρίς ΔΝ, με τη σειρά του out:OUT· ret = ώρα επιστροφής', () => {
     const s0 = fakeState(40); const s: AppState = { ...s0, statuses: [st(4, 'OUT'), st(9, 'OUT'), st(12, 'DN'), st(15, 'DN')], dayPlan: { [D]: { backOut: '23:15' }, '2026-11-17': { backDn: '07:00' } } };   // η ΔΝ της μέρας γυρίζει το πρωί της επόμενης, όπως λέει το έντυπο της εφαρμογής (ΓΥΡΝΑ …)

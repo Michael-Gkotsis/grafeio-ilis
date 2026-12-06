@@ -36,9 +36,9 @@ beforeAll(() => {
 afterEach(() => { if (root) act(() => root!.unmount()); host?.remove(); root = null; host = null; });
 
 /** Μια φόρμα με τίτλο (στον χάρτη) και τρία παλιά κείμενα: ένα όνομα, έναν αριθμό όπλου, μια ημερομηνία· όλες οι θέσεις «δεν μπαίνουν». */
-async function screen() {
+async function screen(extra = 0) {
   let s = fakeState(60); s = { ...s, settings: { ...s.settings, phase: 'spen' } }; const p = s.people[0];
-  const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet('Φ'); ws.getCell('A1').value = 'ΚΑΤΑΣΤΑΣΗ ΤΗΣ 01/01/2026'; ws.getCell('B2').value = p.last + ' ' + p.first; ws.getCell('B3').value = 466076; ws.getCell('C4').value = 'ΜΕΤΑΒΟΛΕΣ ΤΗΣ 16/12/2026'; ws.getCell('A9').value = 'ΣΥΝΟΛΟ';
+  const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet('Φ'); ws.getCell('A1').value = 'ΚΑΤΑΣΤΑΣΗ ΤΗΣ 01/01/2026'; ws.getCell('B2').value = p.last + ' ' + p.first; ws.getCell('B3').value = 466076; ws.getCell('C4').value = 'ΜΕΤΑΒΟΛΕΣ ΤΗΣ 16/12/2026'; ws.getCell('A9').value = 'ΣΥΝΟΛΟ'; for (let i = 0; i < extra; i++) ws.getCell('E' + (10 + i)).value = 'ΕΩΣ ' + (10 + i) + '/12/2026';
   const buf = Buffer.from(await wb.xlsx.writeBuffer()); const file = path.join(dir, 'old.xlsx'); fs.writeFileSync(file, buf);
   const skip = mapServices(s, 'spen').flatMap((x) => x.seats.map((y) => y.k));
   const map = draftMap({ sheet: 'Φ', phase: 'spen', slots: [{ ref: 'A1', t: 'text', text: 'ΚΑΤΑΣΤΑΣΗ ΤΗΣ {date}' }], skip, done: true }, tplHash(buf), { id: 'o1', name: 'old', done: true });
@@ -95,6 +95,20 @@ describe('οθόνη «Χάρτης…»: παλιά κείμενα του εν�
     expect(saved[0].keep).toEqual(['B2', 'B3', 'C4']); expect(saved[0].slots).toHaveLength(1);
     // ο χάρτης που αποθηκεύτηκε ξαναδιαβάζεται με το keep και η εξαγωγή δεν προειδοποιεί
     const map = draftMap(saved[0], m.hash, { id: 'o1', name: 'old', done: true }); expect(map.keep).toEqual(['B2', 'B3', 'C4']);
+  }, 30000);
+});
+
+describe('οθόνη «Χάρτης…»: το κουτί λέει ΟΛΑ τα κελιά πριν το κουμπί τα αλλάξει (P-166c)', () => {
+  it('18 παλιά κείμενα: και τα 18 στη λίστα με κύλιση, κανένα «… και N ακόμα»', async () => {
+    const { st, m } = await screen(15);
+    (window as any).api = { mapModel: async () => m, mapTry: async () => ({ ok: true, written: 1, refused: [], warnings: [], pv: m.pv }), mapSave: async () => ({ ok: true, text: '' }) };
+    const store: any = { state: st, today: D2, refresh: async () => {}, run: async () => st };
+    host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host);
+    await act(async () => { root!.render(React.createElement(ToastProvider, null, React.createElement(StoreCtx.Provider, { value: store }, React.createElement(CellMapDialog, { form: 'frouraSpen', onClose() {} })))); });
+    await act(async () => { await Promise.resolve(); });
+    const list = document.body.querySelector('.cmap__old .cmap__oldlist--scroll')!; const items = [...list.querySelectorAll('li')];
+    expect(document.body.textContent).toContain('Παλιά κείμενα στο έντυπο: 18 χωρίς απάντηση');
+    expect(items).toHaveLength(18); expect(items.map((x) => x.querySelector('b')!.textContent)).toContain('E24'); expect(document.body.textContent).not.toContain('ακόμα');
   }, 30000);
 });
 

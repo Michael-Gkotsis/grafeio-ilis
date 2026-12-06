@@ -84,7 +84,10 @@ export interface OldIn {
 
 /** The old cells with no answer for the draft. The names are indexed once per state of people, cadre and lists. */
 export function useOldCells({ sheets, main, slots, keep, kind, state }: OldIn): OldCell[] {
-  const index = useMemo(() => oldIndex(state), [state.people, state.gone, state.cadreList, state.settings]);
+  const index = useMemo(
+    () => oldIndex(state),
+    [state.people, state.gone, state.cadreList, state.cadreDuties, state.settings],
+  );
   return useMemo(
     () => (sheets.length ? oldCells(sheets, { main, slots, keep, kind }, index) : []),
     [sheets, main, slots, keep, kind, index],
@@ -105,7 +108,13 @@ export function answerOld(
   main: string,
 ): { add: MapSlot[]; keep: string[] } {
   if (how === 'keep') return { add: [], keep: oldKeep(keep, cells) };
-  return { add: cells.map((cell) => (how === 'accept' ? cell.prop : oldBlank(cell, main))), keep: keep || [] };
+  // «Δέξου τις προτάσεις»: a proposal of «Μένει όπως είναι» joins `keep`, the others enter the map
+  const stay = how === 'accept' ? cells.filter((cell) => cell.keep) : [];
+  const rest = how === 'accept' ? cells.filter((cell) => !cell.keep) : cells;
+  return {
+    add: rest.map((cell) => (how === 'accept' ? cell.prop : oldBlank(cell, main))),
+    keep: stay.length ? oldKeep(keep, stay) : keep || [],
+  };
 }
 
 /** The cells of `add` split in the ones on the sheet of the map (no `sheet`) and the ones on other sheets. */
