@@ -1,7 +1,7 @@
-// Έντυπα › form page: the tables of a form as buttons (Michael, 22/10): «1 · Στρατιώτες», «2 · Καταστάσεις»…, the
-// tables with numbers «Αριθμοί 1»…, «+ Πίνακας» and «+ Πίνακας με αριθμούς» (step 3); and the tabs of step 4 when the form has 2+
-// tables («1 · Στρατιώτες 57»; each table has its own filters).
-// Purpose: `TableTabs`, `PickTabs`.
+// Έντυπα › form page, «Πού γράφει» of a form with a file of the user and ONE table: the row «Πίνακες» with «+ Πίνακας»
+// and «+ Πίνακας με αριθμούς» (Michael, 22/10). With two or more tables the line «Πίνακες της σελίδας»
+// (ui/TablesLine.tsx) takes its place.
+// Purpose: `TableTabs`.
 // Does NOT: add or delete a table (the callbacks do).
 // Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts; htm became TSX with the same markup.
 // Covering test: test/rep-page.test.ts, test/reports-tables.test.ts.
@@ -133,42 +133,6 @@ export function TableTabs({
           + Πίνακας με αριθμούς
         </Button>
       )}
-    </div>
-  );
-}
-
-/** Props of `PickTabs`: the name and the number of rows of each table, and the chosen one. */
-export interface PickTabsProps {
-  tabs: { name: string; cnt: number }[];
-  ti: number;
-  setTi: (i: number) => void;
-}
-
-/** Step 4 with 2+ tables: one tab per table; the chosen tab joins the panel below it (`.rep-ppanel`). */
-export function PickTabs({ tabs, ti, setTi }: PickTabsProps) {
-  return (
-    <div className="rep-ptabs">
-      <span className="field__label">Ποιοι μπαίνουν σε κάθε πίνακα · κάθε πίνακας έχει δικούς του όρους</span>
-      <div className="rep-ptabs__l" role="tablist" aria-label="Πίνακες του εντύπου">
-        {tabs.map((t, i) => (
-          <button
-            // biome-ignore lint/suspicious/noArrayIndexKey: frozen DOM, the same markup and keys as before the move
-            key={i}
-            type="button"
-            role="tab"
-            aria-selected={ti === i}
-            className="rep-ptab"
-            onClick={() => setTi(i)}
-          >
-            <span className="rep-ptab__n">
-              {i + 1}
-              {' · '}
-              {t.name}
-            </span>
-            <span className="rep-ptab__c">{t.cnt}</span>
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

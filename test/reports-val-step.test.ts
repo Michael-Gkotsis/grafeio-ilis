@@ -28,6 +28,8 @@ const openVals = (): Session => {
   session.press(/^Απλή λίστα/); draw(session);
   session.press('Επόμενο: Ποιοι μπαίνουν ›'); draw(session);
   session.press('Επόμενο: Στήλες ›'); draw(session);
+  // a form with one table: the «+» buttons are on «Η σελίδα»; the new table opens on «Στήλες»
+  session.press('Επόμενο: Η σελίδα ›'); draw(session);
   session.press('+ Πίνακας με αριθμούς'); draw(session);
   return session;
 };

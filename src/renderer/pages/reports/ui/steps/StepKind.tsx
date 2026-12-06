@@ -1,17 +1,19 @@
-// Έντυπα › form page, step «Ποιους αφορά»: the kind of the form as large choices, each with what one row is and how
-// many rows it has on the day of the paper. «Κενός πίνακας» is apart, under the others (not for a file of the user).
+// Έντυπα › form page, step «Ποιους αφορά»: the kind of the form (or of the table the line «Πίνακες της σελίδας» has
+// open) as large choices, each with what one row is and how many rows it has on the day of the paper. «Κενός
+// πίνακας» is apart, under the others (not for a file of the user).
 // Purpose: `StepKind`.
 // Does NOT: change the form (the callback comes from model/useReportPage.ts); the start of a form is `StepStart`.
 // Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts; Έντυπα redesign step D (plan
 //   `designs/entypa-ux-2026-12-05/sxedio.md` section 4.2) added the counts and the new look.
 // Covering test: test/reports-pick-step.test.ts, test/rep-page.test.ts, test/reports-flow-frame.test.ts.
-import { REP_KINDS, type BuildOpts, type RepKind, type RepTpl, type Report } from '../../../../../shared/reports';
+import { REP_KINDS, type BuildOpts, type RepKind, type RepTpl } from '../../../../../shared/reports';
 import type { Mode } from '../../model/draft';
 import { kindCountText, type CountKind } from '../../model/pickRows';
 
 /** Props of `StepKind`. `counts` = the rows of each kind on the day of the paper (model/stepPick.ts `useKindCounts`). */
 export interface StepKindProps {
-  r: Report;
+  /** The kind of the open table now. */
+  kind: RepKind;
   setKind: (kind: RepKind) => void;
   mode: Mode | null;
   tpl: RepTpl | null;
@@ -20,7 +22,7 @@ export interface StepKindProps {
 }
 
 /** One large choice per kind of form («Κενός πίνακας» only for a form the app makes). */
-export function StepKind({ r, setKind, mode, tpl, build, counts }: StepKindProps) {
+export function StepKind({ kind, setKind, mode, tpl, build, counts }: StepKindProps) {
   const n = counts();
   const blank = mode !== 'upload' && REP_KINDS.find((k) => k.id === 'blank');
   return (
@@ -33,7 +35,7 @@ export function StepKind({ r, setKind, mode, tpl, build, counts }: StepKindProps
                 key={k.id}
                 type="button"
                 className="repkind__tile"
-                aria-pressed={r.kind === k.id}
+                aria-pressed={kind === k.id}
                 onClick={() => setKind(k.id)}
               >
                 <b>{k.label}</b>
@@ -47,7 +49,7 @@ export function StepKind({ r, setKind, mode, tpl, build, counts }: StepKindProps
         <button
           type="button"
           className="repkind__tile repkind__tile--wide"
-          aria-pressed={r.kind === 'blank'}
+          aria-pressed={kind === 'blank'}
           onClick={() => setKind('blank')}
         >
           <b>{blank.label}</b>

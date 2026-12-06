@@ -62,6 +62,8 @@ export interface MappingProps {
   onDelVal: (i: number) => void;
   /** The editor of the open value table (it takes the place of the table editor). */
   valEd?: ReactNode;
+  /** The line «Πίνακες της σελίδας» is on view (two or more tables): the row of tables does not show here too. */
+  lined?: boolean;
 }
 
 interface MapCtx extends MappingProps {
@@ -330,19 +332,21 @@ export function Mapping(props: MappingProps) {
   return (
     <div className="stack rep-map">
       {insp.sheets.length > 1 && sheetRow(k)}
-      <TableTabs
-        r={r}
-        ti={ti}
-        setTi={setTi}
-        onAdd={() => setPicking('#head:+')}
-        addTip="Κι άλλος πίνακας στο ίδιο φύλλο, κάτω από τον πρώτο: μετά κάνε κλικ στη γραμμή με τις επικεφαλίδες του"
-        vals={vals}
-        vi={vi}
-        setVi={setVi}
-        onAddVal={onAddVal}
-        onDel={(id) => delMore(k, id)}
-        onDelVal={onDelVal}
-      />
+      {!props.lined && (
+        <TableTabs
+          r={r}
+          ti={ti}
+          setTi={setTi}
+          onAdd={() => setPicking('#head:+')}
+          addTip="Κι άλλος πίνακας στο ίδιο φύλλο, κάτω από τον πρώτο: μετά κάνε κλικ στη γραμμή με τις επικεφαλίδες του"
+          vals={vals}
+          vi={vi}
+          setVi={setVi}
+          onAddVal={onAddVal}
+          onDel={(id) => delMore(k, id)}
+          onDelVal={onDelVal}
+        />
+      )}
       {valEd ? valEd : m ? subEd(k, m) : firstEd(k)}
       {cellsBox(k, vtags)}
       {keys.has('title') && (

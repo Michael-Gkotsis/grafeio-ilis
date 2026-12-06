@@ -82,10 +82,12 @@ export interface RepSigsProps {
   upload?: boolean;
   /** Opens «Θέσεις στο χαρτί…». */
   onLayout?: () => void;
+  /** Only the signatures: the header of the form is drawn by the caller («Η σελίδα» of a form the app makes). */
+  bare?: boolean;
 }
 
 /** The signatures of the form: the switch «Καμία / Από τις Ρυθμίσεις / Δικές του», the header and the editor. */
-export function RepSigs({ r, upd, none, setNone, upload, onLayout }: RepSigsProps) {
+export function RepSigs({ r, upd, none, setNone, upload, onLayout, bare }: RepSigsProps) {
   const { state } = useStore();
   const base = sigsSaved(state.settings, 'reports');
   const [mode, setMode] = useState<SigMode>(() => (r.sigs ? (r.sigs.length ? 'own' : 'none') : none ? 'none' : 'base'));
@@ -100,9 +102,10 @@ export function RepSigs({ r, upd, none, setNone, upload, onLayout }: RepSigsProp
   return (
     <div className="stack" style={{ gap: '8px' }}>
       <div className="rep-opts">
-        <span className="field__label">Υπογραφές</span>
+        {!bare && <span className="field__label">Υπογραφές</span>}
         <Segmented
           small={true}
+          label={bare ? 'Ποιες υπογραφές έχει το έντυπο' : undefined}
           value={mode}
           onChange={to}
           items={[
@@ -122,7 +125,7 @@ export function RepSigs({ r, upd, none, setNone, upload, onLayout }: RepSigsProp
           </Button>
         )}
       </div>
-      <RepHeadRow r={r} upd={upd} st={state.settings} />
+      {!bare && <RepHeadRow r={r} upd={upd} st={state.settings} />}
       {mode === 'base' && (
         <p className="note" style={{ margin: 0 }}>
           {upload ? (

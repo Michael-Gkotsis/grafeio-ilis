@@ -351,7 +351,19 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   «− Αφαίρεσε», «Μόνο κάποιοι…»), `AtPick.tsx`; the words and the numbers of the rows are pure in `model/valRows.ts`
   (`tableNums` = one `evalTables` call, the code of the export); look `ui/reportVals.css` (block `repvals`). Tests:
   `test/reports-val-rows.test.ts`, `test/reports-val-step.test.ts`.
-  The bodies of the other steps get their new look next (steps E to H of the same plan).
+  The line «Πίνακες της σελίδας», «Η σελίδα» and «Πού βγαίνει» (step F, plan sections 4.5 and 4.6): on a form with two or
+  more tables `ui/TablesLine.tsx` shows under the steps (a button per table, «+ Πίνακας», «+ Πίνακας με αριθμούς», «Όλοι με
+  μια ματιά») and the steps «Ποιους αφορά», «Ποιοι μπαίνουν» and «Στήλες» speak about the table the user chose there; its
+  words and the actions on a table are `model/pageTables.ts` (`lineShown`, `tableChips`, `glanceRows`, `tablesNow`,
+  `openTab`, `tableActions`: a new table opens on «Ποιους αφορά», where its kind is chosen). «Η σελίδα» of a form the app
+  makes is a list of rows that each say their value and ONE is open (`ui/build/PageRows.tsx`: «Τίτλος της σελίδας», «Πάνω
+  στη σελίδα», «Υπογραφές», «Χαρτί», «Κι άλλος πίνακας στην ίδια σελίδα», «Πού κάθεται κάθε πίνακας» = the `BandsPanel`,
+  and «Περισσότερες επιλογές»); the choices of ONE table (its title, own day, size and place, no headings, «Σβήσε τον
+  πίνακα») stay under its columns in «Στήλες» (`tableFoot` in `ui/build/BuilderTables.tsx`). «Πού βγαίνει»
+  (`ui/steps/StepOut.tsx`): the name, the four places as large choices, «Ένα χαρτί ή πολλά» and «Περισσότερες επιλογές».
+  The words of both steps are pure in `model/pageRows.ts`; look `ui/reportRows.css` (blocks `reptabs`, `reprows`,
+  `repout`). Tests: `test/reports-tables-line.test.ts`, `test/reports-page-step.test.ts`, `test/reports-out-step.test.ts`.
+  The steps of a form on a file of the user and the «Χάρτης…» screens get their new look next (steps G and H of the same plan).
   «Υπηρεσίες» is `pages/guard/` (seats, check,
   «Ποιος κάνει τι», exceptions, «Κανόνες», permanent person, limit column, real previews); `screens/guard.ts`,
   `whodoes.ts`, `skips.ts`, `outsPlan.ts` only re-export it.

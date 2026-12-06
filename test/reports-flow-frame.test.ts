@@ -70,7 +70,7 @@ describe('Νέο έντυπο: τα βήματα', () => {
       expect(labels(out).filter(l => SAVES.includes(l)), next).toEqual([]);
       s.press('Επόμενο: ' + next + ' ›'); out = draw(s);
     }
-    expect(seen).toEqual(['Ποιους αφορά το χαρτί;', 'Ποιοι στρατιώτες μπαίνουν;', 'Ποιες στήλες έχει ο πίνακας;', 'Πώς είναι η σελίδα;', 'Πού βγαίνει το χαρτί;']);
+    expect(seen).toEqual(['Ποιους αφορά το χαρτί;', 'Ποιοι στρατιώτες μπαίνουν;', 'Ποιες στήλες έχει ο πίνακας;', 'Πώς είναι η σελίδα;', 'Πώς το λες και πού βγαίνει;']);
     expect(question(out)).toBe('Δες το μια φορά και αποθήκευσέ το');
     expect(stepLine(out)[5]).toBe('Έλεγχος *');
     expect(labels(out).filter(l => SAVES.includes(l))).toEqual(SAVES);
@@ -81,7 +81,7 @@ describe('Νέο έντυπο: τα βήματα', () => {
     s.press(/^Απλή λίστα/); draw(s);
     s.press(/^.Πού βγαίνει$/);
     let out = draw(s);
-    expect(question(out)).toBe('Πού βγαίνει το χαρτί;');
+    expect(question(out)).toBe('Πώς το λες και πού βγαίνει;');
     s.press('‹ Πίσω'); out = draw(s);
     expect(question(out)).toBe('Πώς είναι η σελίδα;');
   });
@@ -139,7 +139,7 @@ describe('Νέο έντυπο: ο «Έλεγχος»', () => {
     expect(textOfHtml(out)).toContain('Όνομα «' + form.name + '».');
     expect(labels(out).filter(l => SAVES.includes(l))).toEqual(SAVES);
     s.press('Άλλαξε: Πού βγαίνει'); out = draw(s);
-    expect(question(out)).toBe('Πού βγαίνει το χαρτί;');
+    expect(question(out)).toBe('Πώς το λες και πού βγαίνει;');
     // nothing changed yet: «Αποθήκευση» is there, closed, and says why
     const save = buttonsOf(out).find(b => b.label === 'Αποθήκευση');
     expect(save?.disabled).toBe(true);

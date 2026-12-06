@@ -1,7 +1,7 @@
 // Έντυπα › form page: the paper pane at the right («Το χαρτί σου», how much of it shows, «Περισσότερα ▾» with the
-// sample, the Excel, the places on the paper and the header of this time; the group on view, the layout of the
-// tables, the picture itself, the pages and «Μεγάλωσε το χαρτί») and the dialogs of the page (the question before
-// changes are lost, «Θέσεις στο χαρτί…», the header of this time, the large paper).
+// sample, the Excel, the places on the paper and the header of this time; the group on view, the picture itself, the
+// pages and «Μεγάλωσε το χαρτί») and the dialogs of the page (the question before changes are lost, «Θέσεις στο
+// χαρτί…», the header of this time, the large paper).
 // Purpose: `previewPane`, `pageDialogs`.
 // Does NOT: make the picture (model/usePreview.ts asks main).
 // Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts (`ReportPage`); htm became TSX with the same
@@ -9,7 +9,6 @@
 // Covering test: test/rep-page.test.ts.
 import { TODAY, headName, headPickOf, headPickShown } from '../../../../shared/docHead';
 import type { Layout } from '../../../../shared/layout';
-import { keepBands } from '../../../../shared/repBands';
 import { PV_MAX, PV_SAMPLES, pageText, sampleName } from '../../../../shared/repPage';
 import { cellOf } from '../../../../shared/reports';
 import { sigsClean, sigsSaved } from '../../../../shared/sigs';
@@ -20,7 +19,6 @@ import { paperQuery } from '../model/colRows';
 import { STEP } from '../model/flow';
 import type { PickModel } from '../model/usePick';
 import type { ReportPageModel } from '../model/useReportPage';
-import { BandsPanel } from './BandsPanel';
 import { Preview } from './Preview';
 import { PickList } from './PickList';
 import { layHead } from './RepHeadRow';
@@ -112,9 +110,7 @@ function paperHead(m: ReportPageModel) {
       <span className="repflow__phn" role="status">
         {!raw &&
           !list &&
-          lbls.map((x) => (
-            <span key={x.i}>{(r.more?.length ? x.i + 1 + ' · ' + tname(x.i) + ': ' : '') + x.t}</span>
-          ))}
+          lbls.map((x) => <span key={x.i}>{(r.more?.length ? x.i + 1 + ' · ' + tname(x.i) + ': ' : '') + x.t}</span>)}
       </span>
       {!list && <MoreMenu small={true} name="Περισσότερα: το χαρτί" sections={paperMenu(m)} />}
     </div>
@@ -193,8 +189,8 @@ function colMark({ step, mode, build, nop, vsel, r, ti, cv, prev }: ReportPageMo
 
 /** The right column of the page. */
 export function previewPane(m: ReportPageModel) {
-  const { raw, r, prev, picking, setPicking, groups, g, setPvG, setPage, mode, nop } = m;
-  const { bandItems, bands, bandIds, upd, pg, src, insp, onPick } = m;
+  const { raw, r, prev, picking, setPicking, groups, g, setPvG, setPage } = m;
+  const { pg, src, insp, onPick } = m;
   const who = whoList(m);
   if (who && m.pvTab === 'who') return whoPane(m, who);
   return (
@@ -234,9 +230,6 @@ export function previewPane(m: ReportPageModel) {
             </button>
           ))}
         </div>
-      )}
-      {mode === 'build' && !nop && !raw && bandItems.length > 1 && (
-        <BandsPanel items={bandItems} bands={bands} set={(b) => upd({ bands: keepBands(bandIds, b) })} />
       )}
       <Preview
         pv={prev.pv}

@@ -37,6 +37,11 @@ export interface FlowFacts {
   need: string;
   /** The name the form gets when it is saved. */
   name: string;
+  /**
+   * The table the steps 1 to 3 speak about, when the form has two or more tables with rows (the line «Πίνακες της
+   * σελίδας» is on view): its number from 1, its kind and how many columns it has. Nothing = a form with one table.
+   */
+  tab?: { n: number; kind: RepKind; cols: number };
 }
 
 /** The names of the steps 1 to 6. A file of the user has «Πού γράφει» and «Υπογραφές»; a blank table has rows. */
@@ -50,11 +55,18 @@ export const stepNames = (mode: Mode | null, kind: RepKind): string[] => [
 ];
 
 const WHO: Partial<Record<RepKind, string>> = {
-  people: 'Ποιοι στρατιώτες μπαίνουν;',
-  cadre: 'Ποια στελέχη μπαίνουν;',
-  status: 'Ποιες καταστάσεις μπαίνουν;',
-  blank: 'Πόσες γραμμές έχει ο πίνακας;',
+  people: 'Ποιοι στρατιώτες μπαίνουν',
+  cadre: 'Ποια στελέχη μπαίνουν',
+  status: 'Ποιες καταστάσεις μπαίνουν',
 };
+
+// the question of «Ποιοι μπαίνουν» for a kind; `n` = the number of the table when the form has many
+const whoAsk = (kind: RepKind, n?: number): string =>
+  kind === 'blank'
+    ? 'Πόσες γραμμές έχει ο πίνακας' + (n ? ' ' + n : '') + ';'
+    : (WHO[kind] || 'Ποιες γραμμές μπαίνουν') + (n ? ' στον πίνακα ' + n : '') + ';';
+
+const EACH = 'Κάθε πίνακας έχει δικές του στήλες και δικούς του όρους.';
 
 /** The title of «Έλεγχος»: a ready example, a saved form, or a new form. */
 export const checkTitle = ({ editing, quick }: Pick<FlowFacts, 'editing' | 'quick'>): string =>
@@ -73,15 +85,27 @@ export function stepQuestion(step: number, f: FlowFacts, nums?: number): { title
         ? 'Κάθε γραμμή έχει το κείμενό σου και έναν αριθμό. Μπαίνει στο τέλος του εντύπου, ή όπου γράψεις την ετικέτα της γραμμής (π.χ. {ΠΑΡΟΝΤΕΣ}) μέσα στο Excel σου.'
         : 'Κάθε γραμμή έχει το κείμενό σου αριστερά και έναν αριθμό δεξιά. Μπαίνει κάτω από τους πίνακες με άτομα, πριν από τις υπογραφές.',
     };
+  const t = f.tab;
   if (step === STEP.kind)
-    return { title: 'Ποιους αφορά το χαρτί;', lead: 'Κάθε γραμμή του πίνακα είναι ένα από αυτά.' };
-  if (step === STEP.pick) return { title: WHO[f.r.kind] || 'Ποιες γραμμές μπαίνουν;' };
+    return {
+      title: t ? 'Ποιους αφορά ο πίνακας ' + t.n + ';' : 'Ποιους αφορά το χαρτί;',
+      lead: 'Κάθε γραμμή του πίνακα είναι ένα από αυτά.',
+    };
+  if (step === STEP.pick) return t ? { title: whoAsk(t.kind, t.n), lead: EACH } : { title: whoAsk(f.r.kind) };
+  if (step === STEP.cols && up)
+    return {
+      title: t ? 'Πού γράφει η εφαρμογή τον πίνακα ' + t.n + ';' : 'Πού γράφει η εφαρμογή στο Excel σου;',
+      lead: 'Για κάθε στήλη του αρχείου λες τι μπαίνει.',
+    };
   if (step === STEP.cols)
-    return up
-      ? { title: 'Πού γράφει η εφαρμογή στο Excel σου;', lead: 'Για κάθε στήλη του αρχείου λες τι μπαίνει.' }
+    return t
+      ? { title: 'Ποιες στήλες έχει ο πίνακας ' + t.n + ';', lead: EACH }
       : { title: 'Ποιες στήλες έχει ο πίνακας;' };
-  if (step === STEP.page) return { title: up ? 'Ποιοι υπογράφουν;' : 'Πώς είναι η σελίδα;' };
-  if (step === STEP.out) return { title: 'Πού βγαίνει το χαρτί;' };
+  if (step === STEP.page)
+    return up
+      ? { title: 'Ποιοι υπογράφουν;' }
+      : { title: 'Πώς είναι η σελίδα;', lead: 'Όλα έχουν ήδη μια τιμή. Άλλαξε μόνο ό,τι θέλεις.' };
+  if (step === STEP.out) return { title: 'Πώς το λες και πού βγαίνει;' };
   if (step === STEP.check) return { title: checkTitle(f) };
   return {
     title: 'Από πού θέλεις να ξεκινήσεις;',
@@ -181,17 +205,18 @@ export function checkRows(f: FlowFacts): CheckRow[] {
 /** The sentence of the bottom bar: what the open step holds now, or what is missing on «Έλεγχος». */
 export function footText(step: number, f: FlowFacts, nums?: number): string {
   if (step === STEP.cols && nums != null) return 'Πίνακας με αριθμούς: ' + nGr(nums) + '.';
-  if (step === STEP.kind) return 'Διάλεξες: ' + kindLbl(f.r.kind) + '.';
+  const t = f.tab;
+  const tn = t ? 'Πίνακας ' + t.n + ': ' : '';
+  const ti = f.tinfo[t ? t.n - 1 : 0];
+  const low = (x: string) => (tn ? x.replace(/^./, (c) => c.toLowerCase()) : x);
+  if (step === STEP.kind) return t ? tn + kindLbl(t.kind) + '.' : 'Διάλεξες: ' + kindLbl(f.r.kind) + '.';
   if (step === STEP.pick)
     return f.nop
       ? ''
-      : f.r.kind === 'blank'
-        ? (f.tinfo[0]?.txt || '') + '.'
-        : 'Μπαίνουν ' + (f.tinfo[0]?.cnt ?? 0) + ' τώρα, ' + dayWords(f.r.day) + '.';
-  if (step === STEP.cols)
-    return f.nop
-      ? ''
-      : nStl(colCount(f)) + (tableCount(f) > 1 ? ' στον πίνακα 1, ' + tableCount(f) + ' πίνακες.' : '.');
+      : (t?.kind ?? f.r.kind) === 'blank'
+        ? tn + low(ti?.txt || '') + '.'
+        : tn + low('Μπαίνουν ') + (ti?.cnt ?? 0) + ' τώρα, ' + dayWords(f.r.day) + '.';
+  if (step === STEP.cols) return f.nop ? '' : tn + nStl(t ? t.cols : colCount(f)) + '.';
   if (step === STEP.page) return pageSay(f);
   if (step === STEP.out) return outWords(f.r).replace(/^./, (c) => c.toUpperCase()) + '.';
   if (step === STEP.check) {
