@@ -112,7 +112,9 @@ export type MapHead = { ref: string } & ({ t: 'who'; row: RowRule } | { t: 'col'
  * rows and states with that answer here, keys `row:…` / `col:…`).
  * `ops` = the row changes of the form; the cells of `slots` are the places after them. `heads` = see `MapHead`.
  * `kind` = the form: 'services' (one map per phase), 'hkai', and from step 5b 'outs' = the Εξοδούχοι file of the unit
- * (lists and texts; no phase). `grow` = the lists that take new rows when the day has more people than rows (step 5):
+ * (lists and texts; no phase). `keep` = the cells of the form with an old text (a name, a date, a number of another day) that
+ * the user said «Μένει όπως είναι»: keys `ref` on the sheet of the map, `sheet!ref` on another sheet (cellMapOld.ts; a
+ * map without it is read as before: the export only warns). `grow` = the lists that take new rows when the day has more people than rows (step 5):
  * the export puts the missing rows into the output copy, directly below the last row of the list and like it
  * (main/shared/forms/cellListGrow.ts); without it the export says how many people did not fit.
  */
@@ -126,6 +128,7 @@ export interface CellMap {
   done: boolean;
   slots: MapSlot[];
   skip?: string[];
+  keep?: string[];
   ops?: RowOp[];
   heads?: MapHead[];
   grow?: string[];

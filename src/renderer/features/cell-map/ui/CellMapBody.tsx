@@ -24,7 +24,9 @@ import { MissList, Summary } from './Summary';
 import type { MovedProps } from '../model/moved';
 import { opsText, type RowsProps } from '../model/rows';
 import { WasPic, WasSwitch } from './MovedBox';
+import { oldCount } from './OldBox';
 import { TrialDay } from './TrialDay';
+import { oldOn, type OldProps } from '../model/old';
 
 /** Props of `CellMapBody`. */
 export interface BodyProps {
@@ -65,6 +67,8 @@ export interface BodyProps {
   setGrow?: (state: string, on: boolean) => void;
   /** The screen shows another sheet of the file. */
   side?: { sheet: string; main: string };
+  /** The old texts of the form with no answer (every sheet the user has seen). */
+  old?: OldProps;
 }
 
 const ZOOMS: { value: Zoom; label: string }[] = [
@@ -93,7 +97,11 @@ function NowPic({ p }: { p: BodyProps }) {
     <>
       <SheetPic
         pv={p.model.pv}
-        marks={marksOf(p.svcs, p.d)}
+        marks={marksOf(
+          p.svcs,
+          p.d,
+          oldOn(p.old, p.model.sheet).map((cell) => cell.ref),
+        )}
         values={p.values}
         sel={sel}
         onSel={p.onSel}
@@ -103,6 +111,7 @@ function NowPic({ p }: { p: BodyProps }) {
         <Swatch mark="ok">Στον χάρτη</Swatch>
         <Swatch mark="prop">Πρόταση της εφαρμογής</Swatch>
         <Swatch mark="bad">Θέλει απάντηση</Swatch>
+        <Swatch mark="old">Παλιό κείμενο του εντύπου</Swatch>
         <Swatch>Δεν αλλάζει</Swatch>
       </p>
     </>
@@ -140,6 +149,7 @@ function MapStep({ p, check }: { p: BodyProps; check: MapCheck }) {
           reject={p.reject}
           rows={p.rows}
           lists={p.lists}
+          old={p.old}
         />
       ) : (
         <Summary
@@ -155,6 +165,7 @@ function MapStep({ p, check }: { p: BodyProps; check: MapCheck }) {
           setGrow={p.setGrow}
           outs={outs}
           others={model.sheets.length > 1}
+          old={p.old}
         />
       )}
     </div>
@@ -219,11 +230,16 @@ function CheckNotes({ p, check, dead }: { p: BodyProps; check: MapCheck; dead: n
           </div>
         </Alert>
       )}
-      {trial && !trial.refused.length && !check.noCell.length && !dead && d.slots.length > 0 && (
-        <NextStep tone="ok" title="Ο χάρτης είναι πλήρης">
-          Πάτα «Αποθήκευση και χρήση».
-        </NextStep>
-      )}
+      {trial &&
+        !trial.refused.length &&
+        !check.noCell.length &&
+        !dead &&
+        !p.old?.cells.length &&
+        d.slots.length > 0 && (
+          <NextStep tone="ok" title="Ο χάρτης είναι πλήρης">
+            Πάτα «Αποθήκευση και χρήση».
+          </NextStep>
+        )}
     </div>
   );
 }
@@ -266,6 +282,7 @@ export function CellMapBody(p: BodyProps) {
         {p.moved && <Badge tone="warn">Το αρχείο άλλαξε</Badge>}
         <Badge tone="ok">{d.slots.length} κελιά στον χάρτη</Badge>
         {props > 0 && <Badge tone="warn">{props === 1 ? '1 πρόταση' : props + ' προτάσεις'} για έλεγχο</Badge>}
+        {p.old && p.old.cells.length > 0 && <Badge tone="warn">{oldCount(p.old.cells.length)} χωρίς απάντηση</Badge>}
         {noCell > 0 && <Badge tone="bad">{noCell} θέσεις χωρίς κελί</Badge>}
         {dead > 0 && <Badge tone="bad">{dead} κελιά με θέση που δεν υπάρχει πια</Badge>}
       </div>

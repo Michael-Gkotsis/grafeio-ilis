@@ -129,6 +129,12 @@ export const asGrowLists = (x: unknown): string[] => [
   ...new Set((Array.isArray(x) ? (x as unknown[]) : []).filter(isListState)),
 ];
 
+/** The keys of `CellMap.keep`: «E10» or «Sheet!E10». Anything else is dropped; no key is not a broken map. */
+export function asKeep(x: unknown): string[] {
+  const ok = (k: unknown): k is string => typeof k === 'string' && /^(?:[^!]{1,64}!)?[A-Z]{1,3}[1-9]\d{0,6}$/.test(k);
+  return [...new Set((Array.isArray(x) ? (x as unknown[]) : []).filter(ok))];
+}
+
 const KINDS: readonly unknown[] = ['hkai', 'services', 'outs'];
 
 function asMap(m: unknown): CellMap | null {
@@ -141,6 +147,7 @@ function asMap(m: unknown): CellMap | null {
   if (!ops) return null;
   const heads = asHeads(m.heads);
   const grow = asGrowLists(m.grow);
+  const keep = asKeep(m.keep);
   return {
     id: m.id,
     kind: m.kind as CellMap['kind'],
@@ -153,6 +160,7 @@ function asMap(m: unknown): CellMap | null {
     ...(Array.isArray(m.skip) && m.skip.length
       ? { skip: m.skip.filter((k): k is string => typeof k === 'string') }
       : {}),
+    ...(keep.length ? { keep } : {}),
     ...(ops.length ? { ops } : {}),
     ...(heads.length ? { heads } : {}),
     ...(grow.length ? { grow } : {}),

@@ -41,7 +41,7 @@ import type { StoredCellMap } from '../core/model/cellMapStore';
 import { proposeBack } from './cellBackPropose';
 import { carryMap, priorKept, withMoved } from './cellMapCarry';
 import { outsSheet, proposeOuts } from './cellMapOuts';
-import { cellTexts, mergeSpans, sheetText, visibleSheets } from './cellMapSheet';
+import { mergeSpans, sheetText, visibleSheets } from './cellMapSheet';
 import { xlsxBuffer } from './tplAdapt';
 import { pickProfile, profileSheet } from './tplLists';
 import { rowOpsBuffer, rowOpsRun } from './shared/forms/cellEdit';
@@ -165,7 +165,7 @@ export async function mapModelOf(
     sheets: sheets.map((sheet) => sheet.name),
     sheet: pick.name,
     phase,
-    ...cellTexts(pick),
+    ...sheetText(pick),
     props: found.filter((slot) => !copies.has(refRC(slot.ref).r)),
     saved,
     ...(asked.length ? { ops: asked } : {}),
@@ -307,7 +307,16 @@ export function draftMap(
   hash: string,
   o: { id: string; name: string; done: boolean },
 ): CellMap {
-  const at = { id: o.id, name: o.name, sheet: req.sheet, hash, done: o.done, slots: req.slots, skip: req.skip };
+  const at = {
+    id: o.id,
+    name: o.name,
+    sheet: req.sheet,
+    hash,
+    done: o.done,
+    slots: req.slots,
+    skip: req.skip,
+    keep: req.keep,
+  };
   // an ΗΚΑΙ map has no phase; it keeps the headings the user answered and its new rows and columns
   const stored: StoredCellMap =
     req.kind === 'hkai'

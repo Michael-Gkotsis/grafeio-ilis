@@ -64,6 +64,7 @@ export interface HkView {
  * The view of the draft `d`.
  * @param props the headings the app proposes and the user did not answer yet
  * @param refused cells the last trial did not write
+ * @param old how many old texts of the form have no answer
  */
 export function hkView(
   model: Model,
@@ -71,6 +72,7 @@ export function hkView(
   d: HkDraft,
   props: MapHead[],
   refused?: { ref: string }[],
+  old = 0,
 ): HkView {
   const sheet = sheetOf(model);
   const slots = hkSlots(d, sheet);
@@ -86,22 +88,25 @@ export function hkView(
     cover,
     started,
     left: started ? cover.rows.length + cover.cols.length : 0,
-    why: hkWhyNot(d, sheet, settings, refused),
+    why: hkWhyNot(d, sheet, settings, refused, old),
   };
 }
 
 /**
  * The colour of every cell: yellow proposals, green map cells over them, red asked labels, blue answered headings.
  * @param backProps the back page proposals of this sheet (step 5c)
+ * @param old the old texts of the form with no answer on this sheet (orange, under every other colour)
  */
 export function hkMarks(
   view: HkView,
   d: HkDraft,
   props: MapHead[],
   backProps: MapSlot[] = [],
+  old: string[] = [],
 ): Record<string, Mark> {
   const mark = (refs: { ref: string }[], m: Mark) => refs.map((x): [string, Mark] => [x.ref, m]);
   return Object.fromEntries([
+    ...old.map((ref): [string, Mark] => [ref, 'old']),
     ...mark(backProps, 'prop'),
     ...mark(view.propCells, 'prop'),
     ...mark(props, 'prop'),
@@ -195,6 +200,7 @@ export const hkReq = (
   phase: model.phase,
   slots: [...hkSlots(d, sheetOf(model)), ...side],
   skip: d.skip,
+  ...(d.keep?.length ? { keep: d.keep } : {}),
   heads: d.heads,
   ...(ops.length ? { ops } : {}),
 });

@@ -3,6 +3,7 @@
 //   Με σωστό χάρτη: κάθε κελί που χρειάζεται έχει τη σωστή τιμή και κανένα άλλο κελί δεν αλλάζει.
 //   Χωρίς χάρτη: η εφαρμογή σταματά και δεν γράφει τίποτα (όχι γράψιμο σε άγνωστο αρχείο).
 // Οι σωστές τιμές βγαίνουν από hkaiCounts και guards, όχι από τον κώδικα του χάρτη· οι διατάξεις δεν περνούν από τον κώδικα που ψάχνει πίνακες.
+import { noOld } from './support/oldWarn';
 import { describe, it, expect } from 'vitest';
 import ExcelJS from 'exceljs';
 import fs from 'fs';
@@ -105,7 +106,7 @@ describe('Χάρτης προτύπου: ΗΚΑΙ άλλης μονάδας, 6 �
       const t = await gen(seed); const s0 = hkState(seed); const s = withMaps(s0, [hkMap(t)]);
       const r = await fillHkai(t.buf, s, D, { front: t.front });
       // μόνο όσα άτομα το έντυπο δεν έχει κελί να μετρήσει (βήμα 3) και, από το βήμα 5γ, μία γραμμή για τις μεταβολές της μέρας (ο χάρτης δεν έχει κελιά της πίσω σελίδας)· τίποτα άλλο
-      expect([...r.warnings].sort()).toEqual([...hkLost(s0, t), ...hkBackLost(s0)].sort());
+      expect([...noOld(r.warnings)].sort()).toEqual([...hkLost(s0, t), ...hkBackLost(s0)].sort());
       const got = await cells(r.data); let need = 0;
       for (const x of t.truth) { const want = hkWant(s0, x); if (want) need++; expect(got.get(x.sheet + '|' + A1(x.r, x.c)) || '', t.name + ' ' + A1(x.r, x.c)).toBe(want ? String(want) : ''); }
       expect(need).toBeGreaterThan(3);
@@ -135,7 +136,7 @@ describe('Χάρτης προτύπου: υπηρεσίες άλλης μονά�
     it(gen.name + ' σπόρος ' + seed + ': με χάρτη κάθε άτομο στο κελί της θέσης του, κανένα άλλο κελί δεν αλλάζει', async () => {
       const t = await gen(seed); const s0 = svState(); const s = withMaps(s0, [svMap(t)]);
       const r = await fillFroura(t.buf, s, D2, 'spen');
-      expect(r.warnings).toEqual([]);
+      expect(noOld(r.warnings)).toEqual([]);
       const got = await cells(r.data); let need = 0;
       for (const x of t.truth) { const want = svWant(s0, x.k, x.part); if (want) need++; expect(got.get(t.sheet + '|' + A1(x.r, x.c)) || '', t.name + ' ' + x.k + ' ' + A1(x.r, x.c)).toBe(want); }
       expect(need).toBeGreaterThan(10);
@@ -173,12 +174,12 @@ describe('Χάρτης προτύπου: πότε ισχύει ο χάρτης',
     let f = ''; wb.getWorksheet(t.front)!.eachRow((row, r) => row.eachCell((c, cc) => { if (!f && text(c.value).startsWith('=')) f = A1(r, cc); }));
     const s = withMaps(hkState(1), [{ ...m, slots: [...m.slots, { ref: f, t: 'count', row: { keys: ['Στρατιώτες'] }, col: { t: 'force' }, zero: true }] }]);
     const r = await fillHkai(t.buf, s, D, { front: t.front });
-    expect(r.warnings).toHaveLength(1); expect(r.warnings[0]).toContain(f); expect(r.warnings[0]).toContain('έχει τύπο');
+    expect(noOld(r.warnings)).toHaveLength(1); expect(noOld(r.warnings)[0]).toContain(f); expect(noOld(r.warnings)[0]).toContain('έχει τύπο');
     expect((await cells(r.data)).get(t.front + '|' + f)).toBe((await cells(t.buf)).get(t.front + '|' + f));
 
     const v = await sv1(1); const vm = svMap(v); const s2 = withMaps(svState(), [{ ...vm, slots: vm.slots.filter(x => x.t !== 'seat' || x.k !== 'th2') }]);
     const r2 = await fillFroura(v.buf, s2, D2, 'spen');
-    expect(r2.warnings).toHaveLength(1); expect(r2.warnings[0]).toMatch(/δεν έχει κελί στο πρότυπο/);
+    expect(noOld(r2.warnings)).toHaveLength(1); expect(noOld(r2.warnings)[0]).toMatch(/δεν έχει κελί στο πρότυπο/);
   }, 30000);
   it('το κελί του χάρτη αλλάζει τιμή: παλιό όνομα φεύγει, άδεια θέση αδειάζει το κελί, το 0 γράφεται μόνο όταν ζητηθεί', async () => {
     const t = await sv2(1); const m = svMap(t); const s0 = svState();

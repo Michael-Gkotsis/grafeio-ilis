@@ -26,9 +26,11 @@ import type { Mark, MapTab, Zoom } from '../model/draft';
 import { hkMarks, hkView, type HkView } from '../model/hkView';
 import type { GrowProps } from '../model/grow';
 import type { MovedProps } from '../model/moved';
+import { oldAmong, oldOn, type OldProps } from '../model/old';
 import { HkCellPanel } from './HkCellPanel';
 import { HkHeadPanel } from './HkHeadPanel';
 import { HkSummary } from './HkSummary';
+import { oldCount } from './OldBox';
 import { WasPic, WasSwitch } from './MovedBox';
 import { TrialDay } from './TrialDay';
 import { SheetPic, TINT } from './SheetPic';
@@ -71,6 +73,8 @@ export interface HkBodyProps {
   bk?: HkBack;
   /** The screen of another sheet of the file (`HkSideBody`): it takes the place of the tab «1. Τι μπαίνει πού». */
   side?: ReactNode;
+  /** The old texts of the form with no answer (every sheet the user has seen). */
+  old?: OldProps;
 }
 
 const ZOOMS: { value: Zoom; label: string }[] = [
@@ -100,7 +104,10 @@ function SidePanel({ p, view }: { p: HkBodyProps; view: HkView }) {
   const { model, d, props } = p;
   const one = p.sel.length === 1 ? p.sel[0] : '';
   const counts = view.slots.filter((slot) => slot.t === 'count');
-  const isHead = !!one && (isLabel(model.texts[one]) || d.heads.some((h) => h.ref === one)) && !slotAt(counts, one);
+  // an old text of the form (a title with a date) is answered in the panel of the cell, not as a heading
+  const old = oldAmong(p.old, [one]).length > 0;
+  const isHead =
+    !!one && !old && (isLabel(model.texts[one]) || d.heads.some((h) => h.ref === one)) && !slotAt(counts, one);
   const onBack = () => p.onSel([], false);
   if (isHead)
     return (
@@ -134,6 +141,7 @@ function SidePanel({ p, view }: { p: HkBodyProps; view: HkView }) {
         back={p.back}
         onBack={onBack}
         bk={p.bk}
+        old={p.old}
       />
     );
   return (
@@ -150,6 +158,7 @@ function SidePanel({ p, view }: { p: HkBodyProps; view: HkView }) {
       moved={p.moved}
       grow={p.grow}
       backNote={p.bk?.note}
+      old={p.old}
     />
   );
 }
@@ -161,7 +170,13 @@ function NowPic({ p, view }: { p: HkBodyProps; view: HkView }) {
     <>
       <SheetPic
         pv={p.model.pv}
-        marks={hkMarks(view, p.d, p.props, p.bk?.props)}
+        marks={hkMarks(
+          view,
+          p.d,
+          p.props,
+          p.bk?.props,
+          oldOn(p.old, p.model.sheet).map((cell) => cell.ref),
+        )}
         values={p.values}
         sel={sel}
         onSel={p.onSel}
@@ -172,6 +187,7 @@ function NowPic({ p, view }: { p: HkBodyProps; view: HkView }) {
         <Swatch mark="ok">Κελί του χάρτη</Swatch>
         <Swatch mark="prop">Πρόταση της εφαρμογής</Swatch>
         <Swatch mark="bad">Θέλει απάντηση</Swatch>
+        <Swatch mark="old">Παλιό κείμενο του εντύπου</Swatch>
         <Swatch>Δεν αλλάζει</Swatch>
       </p>
     </>
@@ -290,7 +306,7 @@ function CheckStep({ p, view }: { p: HkBodyProps; view: HkView }) {
 /** The body: the counts of the draft, the tabs and the open tab. */
 export function HkMapBody(p: HkBodyProps) {
   const { d, props, tab } = p;
-  const view = hkView(p.model, p.st, d, props, p.trial?.refused);
+  const view = hkView(p.model, p.st, d, props, p.trial?.refused, p.old?.cells.length);
   const askN = view.ask.length;
   return (
     <div className="tm cmap">
@@ -299,6 +315,7 @@ export function HkMapBody(p: HkBodyProps) {
         <Badge tone="ok">{p.bk ? p.bk.all.length : view.slots.length} κελιά στον χάρτη</Badge>
         <Badge>{d.heads.length} επικεφαλίδες</Badge>
         {props.length > 0 && <Badge tone="warn">{props.length} προτάσεις για έλεγχο</Badge>}
+        {p.old && p.old.cells.length > 0 && <Badge tone="warn">{oldCount(p.old.cells.length)} χωρίς απάντηση</Badge>}
         {askN > 0 && (
           <Badge tone="bad">{askN === 1 ? '1 ετικέτα θέλει απάντηση' : askN + ' ετικέτες θέλουν απάντηση'}</Badge>
         )}

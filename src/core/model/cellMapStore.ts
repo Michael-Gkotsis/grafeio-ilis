@@ -22,7 +22,7 @@ export type StoredSlot = { ref: string; sheet?: string } & (
 /**
  * A stored template map. `hash` is the sha1 of the template file the map was made for; `done` is true when the user
  * answered for every cell. `phase` is set for a services form (each phase has other seats). `skip` holds the seats the
- * user said are not on this form: the export does not warn about them. `ops` holds the row changes of the form (kept as
+ * user said are not on this form: the export does not warn about them. `keep` holds the cells with an old text the user left as they are (the reader drops a key it cannot read). `ops` holds the row changes of the form (kept as
  * saved; core/excel-in/cellMap.ts checks them). `heads` holds the headings of an ΗΚΑΙ form the user answered (kept as
  * saved; the reader drops one it cannot read). `kind` 'outs' = the Εξοδούχοι file of the unit (step 5b). `grow` holds
  * the name lists that take new rows at the export (step 5; kept as saved, the reader drops one it cannot read).
@@ -38,6 +38,7 @@ export interface StoredCellMap {
   done: boolean;
   slots: StoredSlot[];
   skip?: string[];
+  keep?: unknown[];
   ops?: unknown[];
   heads?: unknown[];
   grow?: unknown[];

@@ -209,3 +209,29 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* old texts of the form («Παλιά κείμενα στο έντυπο»): the box of the summary and the answer of a selected old cell */
+.cmap__old {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--warn-line);
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: var(--warn-bg);
+}
+.cmap__oldlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.cmap__oldlist li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}

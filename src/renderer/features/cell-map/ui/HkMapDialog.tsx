@@ -78,6 +78,7 @@ function sideBody(m: Hook) {
       onZoom={m.onZoom}
       put={hb.put}
       drop={hb.drop}
+      old={m.old}
     />
   );
 }
@@ -130,6 +131,7 @@ export function HkMapDialog({ file, onClose, onSaved }: HkMapDialogProps) {
           grow={m.grow}
           bk={hb.bk}
           side={sideBody(m)}
+          old={m.old}
         />
       )}
     </Dialog>

@@ -209,6 +209,7 @@ describe('το παράθυρο «Χάρτης…» της ΗΚΑΙ', () => {
     }
     expect(tint()).not.toContain('rgba(255,64,110'); expect(btn(/^Αποθήκευση και χρήση/)!.disabled).toBe(true);   // μένουν καταστάσεις χωρίς κελί
     await act(async () => { btn(/^Δεν μπαίνουν σε αυτό το έντυπο$/)!.click(); });
+    await act(async () => { btn(/^Όλα μένουν όπως είναι$/)?.click(); });   // τα παλιά κείμενα του εντύπου μένουν όπως είναι
     expect(btn(/^Αποθήκευση και χρήση/)!.disabled).toBe(false);
     await act(async () => { btn(/^Αποθήκευση και χρήση/)!.click(); }); await act(async () => { await Promise.resolve(); });
     expect(saved).toHaveLength(1); expect(closed).toBe(1); const r = saved[0];

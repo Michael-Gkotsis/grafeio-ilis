@@ -74,7 +74,7 @@ export interface MapModel {
   kind?: CellMap['kind'];
   /** ΗΚΑΙ only: the headings the app reads with certainty (proposals). */
   heads?: MapHead[];
-  /** ΗΚΑΙ only: the cells inside a merge, not its first cell; the app never writes them. */
+  /** The cells inside a merge, not its first cell; the app never writes them. */
   kids?: string[];
   /** ΗΚΑΙ only: the first cell of every merge → how many rows and columns it takes («Πρόσθεσε στο έντυπο», step 4b). */
   spans?: Record<string, [number, number]>;
@@ -125,6 +125,8 @@ export interface MapTryReq {
   phase: Phase;
   slots: MapSlot[];
   skip: string[];
+  /** Old cells the user left as they are (`CellMap.keep`). */
+  keep?: string[];
   ops?: RowOp[];
   /** ΗΚΑΙ only: the headings the user answered. */
   heads?: MapHead[];
@@ -144,6 +146,8 @@ export interface MapSaveReq {
   phase: Phase;
   slots: MapSlot[];
   skip: string[];
+  /** Old cells the user left as they are (`CellMap.keep`). */
+  keep?: string[];
   ops?: RowOp[];
   /** ΗΚΑΙ only: the headings the user answered. */
   heads?: MapHead[];

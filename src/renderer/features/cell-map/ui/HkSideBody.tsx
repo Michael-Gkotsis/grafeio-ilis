@@ -21,7 +21,9 @@ import { Alert, Badge, Button, Segmented } from '../../../shared/ui';
 import { backValues, type BackNoteProps } from '../model/back';
 import type { Mark, Zoom } from '../model/draft';
 import { BackForm, BackNote } from './BackForm';
+import { oldOn, type OldProps } from '../model/old';
 import { BackBtn, DayText } from './HkPicks';
+import { OldBox, OldPick } from './OldBox';
 import { SheetPic, TINT } from './SheetPic';
 
 type SideKind = 'back' | 'text' | 'none';
@@ -58,6 +60,8 @@ export interface HkSideProps {
   put: (add: MapSlot[]) => void;
   /** Takes cells of this sheet out of the map. */
   drop: (refs: string[]) => void;
+  /** The old texts of the form with no answer (every sheet the user has seen). */
+  old?: OldProps;
 }
 
 /** What one selected cell has now. */
@@ -138,6 +142,7 @@ function SidePanel({ p }: { p: HkSideProps }) {
         {refs.length > 8 ? <li className="muted">… και {refs.length - 8} ακόμα</li> : null}
       </ul>
       <Warnings refs={refs} model={model} />
+      <OldPick old={p.old} refs={refs} />
       <p className="cmap__q">Τι γράφει εδώ η εφαρμογή;</p>
       <Segmented small label="Τι γράφει εδώ η εφαρμογή" value={kind} onChange={setKind} items={KINDS} />
       {kind === 'back' && <BackForm slots={slots} refs={refs} first={first} apply={p.put} />}
@@ -149,6 +154,7 @@ function SidePanel({ p }: { p: HkSideProps }) {
           setText={setText}
           date={p.date}
           onPut={putText}
+          onEmpty={() => p.put(refs.map((ref): MapSlot => ({ ref, t: 'text', text: '' })))}
         />
       )}
       {kind === 'none' && (
@@ -168,9 +174,10 @@ function SidePanel({ p }: { p: HkSideProps }) {
   );
 }
 
-/** The colour of every cell: yellow proposals, green map cells over them. */
-const marksOf = (mine: MapSlot[], props: MapSlot[]): Record<string, Mark> =>
+/** The colour of every cell: orange old texts, yellow proposals, green map cells over them. */
+const marksOf = (mine: MapSlot[], props: MapSlot[], old: string[]): Record<string, Mark> =>
   Object.fromEntries([
+    ...old.map((ref): [string, Mark] => [ref, 'old']),
     ...props.map((slot): [string, Mark] => [slot.ref, 'prop']),
     ...mine.map((slot): [string, Mark] => [slot.ref, 'ok']),
   ]);
@@ -198,6 +205,7 @@ function SideSummary({ p }: { p: HkSideProps }) {
         Πάτα ένα κελί στην εικόνα (ή σύρε πάνω σε πολλά, ή Ctrl+κλικ) και πες τι γράφει εκεί η εφαρμογή. Τα πλήθη ατόμων
         και οι επικεφαλίδες του πίνακα λέγονται στο φύλλο «{p.main}». Το αρχείο σου δεν αλλάζει.
       </p>
+      {p.old && <OldBox old={p.old} />}
       <BackNote {...p.note} />
     </div>
   );
@@ -217,7 +225,11 @@ export function HkSideBody(p: HkSideProps) {
         <SheetPic
           key={'side:' + p.model.sheet}
           pv={p.model.pv}
-          marks={marksOf(mine, p.props)}
+          marks={marksOf(
+            mine,
+            p.props,
+            oldOn(p.old, p.model.sheet).map((cell) => cell.ref),
+          )}
           values={valuesOf(p, mine, state)}
           sel={p.sel}
           onSel={p.onSel}
@@ -225,8 +237,9 @@ export function HkSideBody(p: HkSideProps) {
         />
         <p className="cmap__legend">
           <span className="cmap__sw" style={swatch('ok')} /> Κελί του χάρτη{' '}
-          <span className="cmap__sw" style={swatch('prop')} /> Πρόταση της εφαρμογής <span className="cmap__sw" /> Δεν
-          αλλάζει
+          <span className="cmap__sw" style={swatch('prop')} /> Πρόταση της εφαρμογής{' '}
+          <span className="cmap__sw" style={swatch('old')} /> Παλιό κείμενο του εντύπου <span className="cmap__sw" />{' '}
+          Δεν αλλάζει
         </p>
       </div>
       {p.sel.length ? <SidePanel key={sortRefs(p.sel)[0]} p={p} /> : <SideSummary p={p} />}

@@ -184,6 +184,14 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   New sources (A2-A4, Michael 6/12; `core/excel-in/cellMapSources.ts`): a seat cell with key `cd:<serviceId>` = the cadre member on that cadre duty of the day
   (`cadreOn`; nobody = empty cell; never in the save gate); more seat parts `whoSpec` (name part), `wpn`, `spec`, `phone`, `asm`, `si`, `father` (empty value = empty cell);
   text words `{out}` `{back}` `{backDn}` (`mapText` now takes the state; `dayTimes`); lists `out:DN` / `out:EXIT` and the list column `ret`. Copies of a unit's form only; no output of the app changes.
+  Old cells (P-074/P-080/P-095, Michael 6/12): text of the unit's form that the map does not write (a soldier, deleted soldier or cadre
+  name, a date, an hour after ΕΞΟΔ/ΕΠΙΣΤΡ, a number of 5+ digits, a penalty or leave word beside a list or seat cell). Pure in
+  `core/excel-in/cellMapOld.ts` (`oldCells`, `oldWarning`, `oldSay`) with `cellMapOldIndex.ts` (the names and words of the state) and
+  `cellMapOldProp.ts` (the proposal of a cell, else «Άδειο κελί» = a text slot with text ''). `CellMap.keep` (additive; «ref» or «sheet!ref»)
+  = cells the user said stay as they are; the reader drops junk keys only. Save gate: «Αποθήκευση και χρήση» stays closed while an old cell
+  has no answer (`whyNotReady`, `hkWhyNot`, `footSay`: «N παλιά κείμενα χωρίς απάντηση»). Export: `main/shared/forms/cellOldRead.ts` +
+  `fillWithMap` add ONE warning with up to 5 examples; the paper is still made. Screen: `ui/OldBox.tsx` (`OldBox`, `OldPick`), orange
+  `TINT.old`, `model/old.ts`, `model/useOld.ts`; the ΗΚΑΙ `HkCellPanel` and `HkSideBody` also have «Άδειο κελί».
   Name lists, Εξοδούχοι and the back page of the ΗΚΑΙ (step 5, main #601 #602 #603). The shapes of a map are `core/excel-in/cellMapTypes.ts`
   and their reading from the settings `cellMapRead.ts` (`cellMap.ts` re-exports both; an older version cannot read a map with anything
   of step 5 and does not use it). Lists: `core/excel-in/cellMapLists.ts` = the sources of a list cell (`st:*` a state list, `out:OUT` /

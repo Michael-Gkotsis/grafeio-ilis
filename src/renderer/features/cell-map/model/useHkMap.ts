@@ -31,6 +31,7 @@ import { backValues } from './back';
 import { pickCells, type Zoom } from './draft';
 import { backToHeads, hkReq, hkValues, hkView, sheetOf, withAllProps, withHead, withOwn, withSkip } from './hkView';
 import { carriedNew, movedWhy, MOVED_LATER_DONE } from './moved';
+import { useHkOld } from './useOld';
 import { errorText, useCheck, useTrial } from './useCellMap';
 import { useGrow, type GrowCtx } from './useGrow';
 import { useHkBack } from './useHkBack';
@@ -214,9 +215,9 @@ export function useHkMap(file: string | undefined, onSaved: (() => void) | undef
   };
   const check = useCheck(today, !!t.trial, runTry, () => setSel([]));
   const { date } = check;
+  const old = useHkOld({ model, hb, draft, state, setOwn: frontAnswers(draft, hb).setOwn });
   const values = useMemo(
-    () =>
-      model ? { ...hkValues(model, d, props, date, state), ...backValues(hb.bprops), ...backValues(hb.all) } : {},
+    () => (model ? { ...hkValues(model, d, props, date, state), ...backValues(hb.bprops), ...backValues(hb.all) } : {}),
     [model, d, props, date, state, hb.bprops, hb.all],
   );
   return {
@@ -242,8 +243,12 @@ export function useHkMap(file: string | undefined, onSaved: (() => void) | undef
     busy: t.busy,
     /** How many cells the map has, on every sheet; the save «for later» needs one. */
     slotsN: model ? hb.all.length : 0,
+    /** The old texts of the form with no answer. */
+    old,
     /** Why «Αποθήκευση και χρήση» is closed; empty = open. */
-    why: model ? movedWhy(moved) || hkView(model, settings, d, props, t.trial?.refused).why : 'Διαβάζεται το αρχείο',
+    why: model
+      ? movedWhy(moved) || hkView(model, settings, d, props, t.trial?.refused, old.cells.length).why
+      : 'Διαβάζεται το αρχείο',
     load,
     save: (done: boolean) => saveMap(req(), done, mvd.on ? MOVED_LATER_DONE : SAVED_LATER, () => draft.reset()),
     onZoom: setZoom,

@@ -176,10 +176,12 @@ export interface DayTextProps {
   /** The day of the example (ISO). */
   date: ISODate;
   onPut: () => void;
+  /** «Άδειο κελί»: the cells go out empty (a fixed text of the form that is not right). Without it the button is not shown. */
+  onEmpty?: () => void;
 }
 
 /** A text with the day in it: the text, the three words of the day, what it writes for `date`, and «Βάλε». */
-export function DayText({ id, label, text, setText, date, onPut }: DayTextProps) {
+export function DayText({ id, label, text, setText, date, onPut, onEmpty }: DayTextProps) {
   const { state } = useStore();
   return (
     <div className="cmap__form">
@@ -207,6 +209,15 @@ export function DayText({ id, label, text, setText, date, onPut }: DayTextProps)
       <Button disabled={!text.trim()} why="Γράψε το κείμενο" onClick={onPut}>
         Βάλε
       </Button>
+      {onEmpty && (
+        <Button
+          variant="outline"
+          data-tip="Η εφαρμογή σβήνει ό,τι γράφει το αρχείο σε αυτό το κελί (π.χ. σταθερό όνομα ή ώρες που δεν ισχύουν)"
+          onClick={onEmpty}
+        >
+          Άδειο κελί
+        </Button>
+      )}
     </div>
   );
 }

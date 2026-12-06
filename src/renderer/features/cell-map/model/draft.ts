@@ -26,8 +26,11 @@ import {
   type MapModel,
   type SvcOpt,
 } from '../../../../core/excel-in/cellMapEdit';
+import { oldSay } from '../../../../core/excel-in/cellMapOld';
 import { cadreServices } from '../../../../core/excel-in/cellMapSources';
+import type { OldCell } from '../../../../core/excel-in/cellMapOld';
 import { PART_SHORT } from './lists';
+import { answerOld, type OldAnswer } from './old';
 
 /** The two tabs of the screen. */
 export type MapTab = 'map' | 'check';
@@ -35,8 +38,11 @@ export type MapTab = 'map' | 'check';
 export type Show = 'seats' | 'day';
 /** The size of the picture: the whole page in the width of the dialog, or full size. */
 export type Zoom = 'fit' | 'full';
-/** The colour of a cell on the picture: in the map, a proposal, needs an answer, or (ΗΚΑΙ) an answered heading. */
-export type Mark = 'ok' | 'prop' | 'bad' | 'head';
+/**
+ * The colour of a cell on the picture: in the map, a proposal, needs an answer, (ΗΚΑΙ) an answered heading, or `old` = an
+ * old text of the form with no answer yet (orange).
+ */
+export type Mark = 'ok' | 'prop' | 'bad' | 'head' | 'old';
 
 /**
  * The draft of a map: `slots` are in the map, `props` are proposals the user did not answer yet, `skip` are seat keys,
@@ -47,6 +53,8 @@ export interface Draft {
   slots: MapSlot[];
   props: MapSlot[];
   skip: string[];
+  /** Old cells the user left as they are (`CellMap.keep`). */
+  keep?: string[];
   ops?: RowOp[];
   grow?: string[];
 }
@@ -66,6 +74,7 @@ export function draftOf(model: Pick<MapModel, 'saved' | 'sheet' | 'props' | 'ops
     slots,
     props: model.props.filter((slot) => !slot.sheet && !have.has(slot.ref)),
     skip: model.saved?.skip || [],
+    keep: saved?.keep || [],
     ops: model.ops || [],
     grow: saved?.grow || [],
   };
@@ -89,6 +98,15 @@ export function applySlots(d: Draft, add: MapSlot[], drop: string[] = []): Draft
 export function acceptProps(d: Draft, refs: string[]): Draft {
   const accepted = d.props.filter((slot) => !slot.sheet && refs.includes(slot.ref));
   return withCells(d, putSlots(d.slots, accepted), dropSlots(d.props, refs));
+}
+
+/**
+ * The draft after the user answered the old cells `cells` (the draft as it is saved: a cell of another sheet has `sheet`).
+ * A cell of the map takes the place of its proposal; «Μένει όπως είναι» only joins `keep`.
+ */
+export function withOld(d: Draft, how: OldAnswer, cells: OldCell[], main: string): Draft {
+  const { add, keep } = answerOld(how, cells, d.keep, main);
+  return add.length ? { ...withCells(d, putSlots(d.slots, add), d.props), keep } : { ...d, keep };
 }
 
 /** Rejects the proposals of the cells `refs`. */
@@ -124,11 +142,17 @@ export function pickCells(selected: string[], refs: string[], add: boolean): str
   return [...new Set([...selected, ...refs])];
 }
 
-/** The colour of every cell of the draft: proposals, then map cells over them, then dead seats over both. */
-export function marksOf(svcs: SvcOpt[], d: Draft): Record<string, Mark> {
+/** The colour of every cell of the draft: old texts (`old`: cells of this sheet), proposals, map cells over them, dead seats over all. */
+export function marksOf(svcs: SvcOpt[], d: Draft, old: string[] = []): Record<string, Mark> {
   const own = (slots: MapSlot[], mark: Mark) =>
     slots.filter((slot) => !slot.sheet).map((slot): [string, Mark] => [slot.ref, mark]);
-  return Object.fromEntries([...own(d.props, 'prop'), ...own(d.slots, 'ok'), ...own(deadSeats(svcs, d.slots), 'bad')]);
+  const orange = old.map((ref): [string, Mark] => [ref, 'old']);
+  return Object.fromEntries([
+    ...orange,
+    ...own(d.props, 'prop'),
+    ...own(d.slots, 'ok'),
+    ...own(deadSeats(svcs, d.slots), 'bad'),
+  ]);
 }
 
 /** The place of a list cell among the cells of its state, from 0 (`listRank` of the map cells or of the proposals). */
@@ -196,14 +220,16 @@ export function valuesOf(
 /**
  * Why «Αποθήκευση και χρήση» is still closed, as the user reads it; empty = it is open.
  * @param outs the Εξοδούχοι file: the map needs one name list
+ * @param old how many old texts of the form have no answer («N παλιά κείμενα χωρίς απάντηση»)
  */
-export function whyNotReady(svcs: SvcOpt[], d: Draft, trial: Tried | null, outs = false): string {
+export function whyNotReady(svcs: SvcOpt[], d: Draft, trial: Tried | null, outs = false, old = 0): string {
   if (!d.slots.length) return 'Ο χάρτης δεν έχει κανένα κελί';
   if (outs && !d.slots.some((slot) => slot.t === 'list')) return 'Ο χάρτης δεν έχει καμία λίστα ονομάτων';
   const dead = deadSeats(svcs, d.slots);
   if (dead.length) return 'Κελιά με θέση που δεν υπάρχει πια: ' + dead.map((slot) => slot.ref).join(', ');
   const check = mapCheck(svcs, d.slots, d.skip);
   if (check.noCell.length) return 'Θέσεις χωρίς κελί: ' + check.noCell.map((svc) => svc.label).join(', ');
+  if (old) return oldSay(old);
   if (trial?.refused.length) return 'Κελιά που δεν γράφονται: ' + trial.refused.map((x) => x.ref).join(', ');
   return '';
 }

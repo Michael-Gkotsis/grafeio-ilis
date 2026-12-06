@@ -84,6 +84,7 @@ const asMapReq = (f: FormKind, r: MapTryReq | MapSaveReq) => {
     sheet: String(r?.sheet || ''),
     slots: Array.isArray(r?.slots) ? r.slots : [],
     skip: Array.isArray(r?.skip) ? r.skip.filter((k) => typeof k === 'string') : [],
+    keep: Array.isArray(r?.keep) ? r.keep.filter((k) => typeof k === 'string') : [],
   };
   const ops = Array.isArray(r?.ops) ? r.ops : [];
   // the name lists that take new rows (step 5)

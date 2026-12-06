@@ -21,6 +21,8 @@ import type { RowsProps } from '../model/rows';
 import { usePanel, type Kind } from '../model/usePanel';
 import { ListForm } from './ListForm';
 import { CadreForm, NoneForm, SeatForm, TextForm, type Apply } from './PanelForms';
+import type { OldProps } from '../model/old';
+import { OldPick } from './OldBox';
 import { RowsBox } from './RowsBox';
 
 const KINDS: { value: Kind; label: string }[] = [
@@ -50,6 +52,8 @@ export interface SelPanelProps {
   rows?: RowsProps;
   /** The name lists «Άτομο λίστας» offers; without it the lists with no rooms. */
   lists?: ListGroups;
+  /** The old texts of the form with no answer: a selected old cell shows its proposal first. */
+  old?: OldProps;
 }
 
 type CadreOpts = ReturnType<typeof cadreServices>;
@@ -81,7 +85,7 @@ function NowLine({
 }
 
 /** The panel. */
-export function SelPanel({ model, svcs, d, sel, date, apply, accept, reject, rows, lists }: SelPanelProps) {
+export function SelPanel({ model, svcs, d, sel, date, apply, accept, reject, rows, lists, old }: SelPanelProps) {
   const outs = model.kind === 'outs';
   const { state } = useStore();
   const cadre = cadreServices(state.settings);
@@ -100,6 +104,7 @@ export function SelPanel({ model, svcs, d, sel, date, apply, accept, reject, row
         ))}
         {refs.length > 8 ? <li className="muted">… και {refs.length - 8} ακόμα</li> : null}
       </ul>
+      <OldPick old={old} refs={refs} svcs={svcs} />
       {fx.length > 0 && (
         <Alert tone="warn">
           <span>

@@ -2,6 +2,7 @@
 // Χάρτης προτύπου, βήμα 5 (Michael 4/12): λίστες ονομάτων. Νέες πηγές (εξοδούχοι, παραμένοντες, θάλαμοι), νέες στήλες (α/α, Ο/Σ, θάλαμος, από, έως, παρατηρήσεις…),
 // λίστες που παίρνουν νέες γραμμές όταν τα άτομα είναι περισσότερα από τις γραμμές τους, και κελιά σε άλλο φύλλο του ίδιου αρχείου.
 // Τα έντυπα είναι φτιαγμένα εδώ (κανένα πραγματικό όνομα)· οι σωστές τιμές βγαίνουν από stateHits / outsAndStay / strengthOn, όχι από τον κώδικα του χάρτη.
+import { noOld } from './support/oldWarn';
 import { describe, it, expect } from 'vitest';
 import ExcelJS from 'exceljs';
 import fs from 'fs';
@@ -68,7 +69,7 @@ describe('Λίστες ονομάτων: πηγές και στήλες', () => 
     });
     // η τρίτη γραμμή δεν έχει άτομο: μένει άδεια, και τίποτα άλλο δεν άλλαξε
     for (const c of 'ABCDEFHI') expect(got.get('ΛΙΣΤΑ|' + c + '6')).toBeUndefined();
-    expect(got.get('ΛΙΣΤΑ|C7')?.f).toBe('COUNTA(C4:C6)'); expect(got.get('ΛΙΣΤΑ|F9')?.v).toBe('Ο ΔΙΟΙΚΗΤΗΣ'); expect(r.warnings).toEqual([]);
+    expect(got.get('ΛΙΣΤΑ|C7')?.f).toBe('COUNTA(C4:C6)'); expect(got.get('ΛΙΣΤΑ|F9')?.v).toBe('Ο ΔΙΟΙΚΗΤΗΣ'); expect(noOld(r.warnings)).toEqual([]);
   });
   it('εξοδούχοι και παραμένοντες: τα ίδια άτομα, η ίδια σειρά και οι ίδιες παρατηρήσεις με το έντυπο Εξοδούχων της εφαρμογής', () => {
     const s0 = base(); const s: AppState = { ...s0, statuses: [st(4, 'OUT'), st(9, 'OUT'), st(12, 'DN'), st(20, 'LEAVE', '2026-11-10', '2026-11-25')] };
@@ -87,7 +88,7 @@ describe('Λίστες ονομάτων: πηγές και στήλες', () => 
     expect(rows.map(x => x.p.last)).toEqual([...rows.map(x => x.p.last)].sort((a, b) => a.localeCompare(b, 'el')));
     const m = map(buf, table('room:2', [3, 4, 5, 6], { A: 'aa', B: 'name' }, 'ΘΑΛΑΜΟΣ 2')); const r = await fillWithMap(buf, s, D, m); const { got } = await read(r.data);
     rows.slice(0, 4).forEach((x, i) => { expect(got.get('ΘΑΛΑΜΟΣ 2|B' + (3 + i))?.v).toBe(up(fullName(x.p))); expect(got.get('ΘΑΛΑΜΟΣ 2|A' + (3 + i))?.v).toBe(i + 1); });
-    expect(r.warnings).toEqual(rows.length > 4 ? ['Η λίστα «Θάλαμος 2» έχει ' + rows.length + ' άτομα και 4 κελιά στο πρότυπο: ' + (rows.length - 4) + ' δεν γράφτηκαν'] : []);
+    expect(noOld(r.warnings)).toEqual(rows.length > 4 ? ['Η λίστα «Θάλαμος 2» έχει ' + rows.length + ' άτομα και 4 κελιά στο πρότυπο: ' + (rows.length - 4) + ' δεν γράφτηκαν'] : []);
     expect(got.get('ΛΙΣΤΑ|A1')?.v).toBe('ΚΑΤΑΣΤΑΣΗ ΝΟΣΗΛΕΥΟΜΕΝΩΝ ΤΗΣ 01/01/2026');
   });
   it('ονόματα λιστών και ομάδες της οθόνης', () => {
@@ -113,7 +114,7 @@ describe('Λίστες ονομάτων: περισσότερα άτομα απ�
   const five = (s0: AppState): AppState => ({ ...s0, statuses: [1, 2, 3, 4, 5].map(i => st(i * 3, 'NOS', '2026-11-1' + i, '2026-11-2' + i)) });
   it('χωρίς «νέες γραμμές»: γράφονται όσοι χωρούν και η εξαγωγή λέει πόσοι έμειναν έξω', async () => {
     const buf = await form(); const s = five(base()); const r = await fillWithMap(buf, s, D, map(buf, table('st:NOS', [4, 5, 6], NOS_COLS))); const { got } = await read(r.data);
-    expect(r.warnings).toEqual(['Η λίστα «Νοσοκομείο» έχει 5 άτομα και 3 κελιά στο πρότυπο: 2 δεν γράφτηκαν']);
+    expect(noOld(r.warnings)).toEqual(['Η λίστα «Νοσοκομείο» έχει 5 άτομα και 3 κελιά στο πρότυπο: 2 δεν γράφτηκαν']);
     expect(got.get('ΛΙΣΤΑ|B7')?.v).toBe('ΣΥΝΟΛΟ'); expect(got.get('ΛΙΣΤΑ|C7')?.f).toBe('COUNTA(C4:C6)');
   });
   it('με «νέες γραμμές»: η λίστα παίρνει όσες λείπουν κάτω από την τελευταία της, ίδιες με αυτήν, και οι τύποι του φύλλου τις μετρούν', async () => {
@@ -134,7 +135,7 @@ describe('Λίστες ονομάτων: περισσότερα άτομα απ�
   it('όταν τα άτομα χωρούν, το έντυπο δεν αλλάζει γραμμές', async () => {
     const buf = await form(); const s0 = base(); const s: AppState = { ...s0, statuses: [st(7, 'NOS')] };
     const r = await fillWithMap(buf, s, D, map(buf, table('st:NOS', [4, 5, 6], NOS_COLS), { grow: ['st:NOS'] })); const { got } = await read(r.data);
-    expect(got.get('ΛΙΣΤΑ|C7')?.f).toBe('COUNTA(C4:C6)'); expect(got.get('ΛΙΣΤΑ|F9')?.v).toBe('Ο ΔΙΟΙΚΗΤΗΣ'); expect(r.warnings).toEqual([]);
+    expect(got.get('ΛΙΣΤΑ|C7')?.f).toBe('COUNTA(C4:C6)'); expect(got.get('ΛΙΣΤΑ|F9')?.v).toBe('Ο ΔΙΟΙΚΗΤΗΣ'); expect(noOld(r.warnings)).toEqual([]);
   });
   it('δύο λίστες δίπλα δίπλα που τελειώνουν στην ίδια γραμμή μοιράζονται τις νέες γραμμές· λίστα σε άλλο φύλλο μεγαλώνει στο δικό της', async () => {
     const buf = await form(); const s0 = base();
@@ -145,13 +146,13 @@ describe('Λίστες ονομάτων: περισσότερα άτομα απ�
     outs.forEach((x, i) => expect(got.get('ΔΥΟ|B' + (4 + i))?.v).toBe(up(fullName(x.p)))); lv.forEach((x, i) => expect(got.get('ΔΥΟ|E' + (4 + i))?.v).toBe(up(fullName(x.p))));
     expect(got.get('ΔΥΟ|E7')).toBeUndefined(); expect(got.get('ΔΥΟ|B10')?.v).toBe('ΥΠΟΓΡΑΦΗ');   // 3 νέες γραμμές (όσες θέλει η μεγαλύτερη λίστα)
     const room = listRows(s, D, 'room:2'); room.forEach((x, i) => expect(got.get('ΘΑΛΑΜΟΣ 2|B' + (3 + i))?.v).toBe(up(fullName(x.p))));
-    expect(got.get('ΛΙΣΤΑ|F9')?.v).toBe('Ο ΔΙΟΙΚΗΤΗΣ'); expect(r.warnings).toEqual([]);
+    expect(got.get('ΛΙΣΤΑ|F9')?.v).toBe('Ο ΔΙΟΙΚΗΤΗΣ'); expect(noOld(r.warnings)).toEqual([]);
   });
   it('λίστα που το τελευταίο της άτομο δεν είναι σε μία γραμμή δεν μεγαλώνει, και η εξαγωγή το λέει', async () => {
     const buf = await form(); const s = five(base());
     const slots: MapSlot[] = [{ ref: 'C4', t: 'list', state: 'st:NOS', i: 0, part: 'last' }, { ref: 'C5', t: 'list', state: 'st:NOS', i: 1, part: 'last' }, { ref: 'D6', t: 'list', state: 'st:NOS', i: 1, part: 'first' }];
     const r = await fillWithMap(buf, s, D, map(buf, slots, { grow: ['st:NOS'] }));
-    expect(r.warnings).toEqual(['Η λίστα «Νοσοκομείο» δεν παίρνει νέες γραμμές: τα κελιά του τελευταίου ατόμου της δεν είναι σε μία γραμμή του φύλλου', 'Η λίστα «Νοσοκομείο» έχει 5 άτομα και 2 κελιά στο πρότυπο: 3 δεν γράφτηκαν']);
+    expect(noOld(r.warnings)).toEqual(['Η λίστα «Νοσοκομείο» δεν παίρνει νέες γραμμές: τα κελιά του τελευταίου ατόμου της δεν είναι σε μία γραμμή του φύλλου', 'Η λίστα «Νοσοκομείο» έχει 5 άτομα και 2 κελιά στο πρότυπο: 3 δεν γράφτηκαν']);
   });
   it('λίστα σε φύλλο που δεν υπάρχει: η εξαγωγή σταματά και δεν γράφει τίποτα', async () => {
     const buf = await form(); const s = five(base());
