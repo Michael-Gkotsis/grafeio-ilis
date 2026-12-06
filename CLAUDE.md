@@ -323,7 +323,7 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   the steps; the name is asked only on «Πού βγαίνει» and is never required; a ready example and a saved form open on «Έλεγχος». The
   steps are `ui/steps/` (`StepStart` = «Αρχή», `StepKind`, `StepPick`, `StepBlank`, `StepOut`, `StepCheck` = «Έλεγχος»), `ui/build/` (a form the app makes: `Builder` with `part` 'cols' or 'page', `BuilderTables`, `ColsEditor`,
   `ColFmt`, `BlankGrid`, with `model/builder.ts`, `useBlankGrid.ts`) and `ui/map/` (a file of the user: `Mapping` with `part`,
-  `ColMap`); shared parts `ui/{BandsPanel,EidChips,ReligionChips,RepHeadRow,RepSigs,TableTabs,TableParts,PickList,Preview,RunDialog,
+  `ColMap`); shared parts `ui/{BandsPanel,EidChips,ReligionChips,RepHeadRow,RepSigs,TableParts,PickList,Preview,RunDialog,
   HistDialog}.tsx` and `ui/values/` (the editor of a «Πίνακας με αριθμούς»). Tests: `test/reports-flow-words.test.ts`, `test/reports-flow-frame.test.ts`,
   `test/rep-page.test.ts`. «Ποιους αφορά» and «Ποιοι μπαίνουν» (step D, plan sections 4.2 and 4.3): `StepKind` = the kinds as large
   choices with the rows of the day (`kindCounts`); `StepPick` shows a sentence of who goes in and ONLY the conditions in use, as rows
@@ -363,7 +363,18 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   (`ui/steps/StepOut.tsx`): the name, the four places as large choices, «Ένα χαρτί ή πολλά» and «Περισσότερες επιλογές».
   The words of both steps are pure in `model/pageRows.ts`; look `ui/reportRows.css` (blocks `reptabs`, `reprows`,
   `repout`). Tests: `test/reports-tables-line.test.ts`, `test/reports-page-step.test.ts`, `test/reports-out-step.test.ts`.
-  The steps of a form on a file of the user and the «Χάρτης…» screens get their new look next (steps G and H of the same plan).
+  A form on a file of the user (step G, plan section 4.8): «Πού γράφει» (`ui/map/Mapping.tsx` with `part` 'cols') says how
+  many columns the app read and shows a column of the file as one row with ONE open row (`ui/map/ColMap.tsx`, the same `cv`
+  and the block `repcols`); a column the app could not read says «Θέλει απάντηση» until the user picks an item or «Μένει
+  κενή» (a hint of this visit only, `useMapAsks`: it is never saved and never closes the save). The words of the rows, of the
+  sentence above them and of the bottom bar are pure in `model/mapRows.ts` (`mapRows`, `readSay`, `mapFoot`, `cellsSay`,
+  `openHeads`, `mapSay`, `sheetLetter`, `colAt`). `ui/map/MapCells.tsx` = «Στοιχεία σε κελιά έξω από τον πίνακα»; a form with
+  one table has «Κι άλλος πίνακας στο ίδιο φύλλο», and the kind of a table 2, 3… is chosen on «Ποιους αφορά». The paper pane
+  (`ui/PagePreview.tsx`) has the two tabs «Το χαρτί με στοιχεία» / «Το άδειο πρότυπο», marks the heading of the open column
+  and opens the column of the cell the user presses (`mapOn`, `mapMarks`, `paperPick`). «Υπογραφές» (`part` 'page') shows
+  the signatures, with the header and «Θέσεις στο χαρτί…» in «Περισσότερες επιλογές». Look `ui/reportMap.css` (block
+  `repmap`). Tests: `test/reports-map-rows.test.ts`, `test/reports-map-step.test.ts`.
+  The «Χάρτης…» screens get their small fits next (step H of the same plan).
   «Υπηρεσίες» is `pages/guard/` (seats, check,
   «Ποιος κάνει τι», exceptions, «Κανόνες», permanent person, limit column, real previews); `screens/guard.ts`,
   `whodoes.ts`, `skips.ts`, `outsPlan.ts` only re-export it.

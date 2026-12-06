@@ -110,7 +110,7 @@ export function colGroups(kind: RepKind, q = ''): FieldGroup[] {
 }
 
 /** What a column shows, in words (the second line of its row). */
-export function colShows(kind: RepKind, c: BuildCol): string {
+export function colShows(kind: RepKind, c: Pick<BuildCol, 'f' | 'text'>): string {
   if (c.f === 'text')
     return c.text?.trim() ? 'Το ίδιο κείμενο σε κάθε γραμμή: «' + c.text.trim() + '»' : 'Δικό σου κείμενο';
   return OWN_SHOWS[c.f] || fieldName(kind, c.f);

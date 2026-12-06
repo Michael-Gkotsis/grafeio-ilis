@@ -17,6 +17,7 @@ import { HeadPick } from '../../../entities/doc-head';
 import { Alert, Button, Dialog, DiscardAsk, MoreMenu, Segmented, type MoreSection } from '../../../shared/ui';
 import { paperQuery } from '../model/colRows';
 import { STEP } from '../model/flow';
+import { colAt, openHeads, sheetLetter } from '../model/mapRows';
 import type { PickModel } from '../model/usePick';
 import type { ReportPageModel } from '../model/useReportPage';
 import { Preview } from './Preview';
@@ -83,6 +84,27 @@ function paperMenu(m: ReportPageModel): MoreSection[] {
   ];
 }
 
+// «Πού γράφει» of a form on a file of the user, with a table with rows open: the paper has two tabs, marks the
+// heading of the open column, and a press on a cell opens the row of its column
+const mapOn = ({ step, mode, vsel, insp }: ReportPageModel) =>
+  step === STEP.cols && mode === 'upload' && vsel < 0 && !!insp;
+
+// the heading cell of the open column (in the filled paper only the first table keeps its row number)
+function mapMarks(m: ReportPageModel): string[] {
+  if (!mapOn(m)) return [];
+  const t = openHeads(m, m.cti);
+  const h = t.headers?.[m.cv.open];
+  return h && (m.raw || !t.id) ? [sheetLetter(h.c) + t.head] : [];
+}
+
+// a press on a cell of the paper: the cell the step waits for, else the row of the column of that cell
+function paperPick(m: ReportPageModel, addr: string) {
+  if (m.picking) return m.onPick(addr);
+  if (!mapOn(m)) return;
+  const i = (openHeads(m, m.cti).headers || []).findIndex((h) => h.c === colAt(addr));
+  if (i >= 0) m.cv.openCol(i);
+}
+
 // on «Ποιοι μπαίνουν» the pane also has the list of the people of the open table
 const whoList = ({ step, nop, open }: ReportPageModel) => (step === STEP.pick && !nop ? open.p : null);
 
@@ -93,7 +115,18 @@ function paperHead(m: ReportPageModel) {
   const list = !!who && pvTab === 'who';
   return (
     <div className="repflow__ph">
-      {who ? (
+      {mapOn(m) ? (
+        <Segmented
+          small={true}
+          label="Τι δείχνει το χαρτί"
+          value={raw ? 'tpl' : 'filled'}
+          onChange={m.setView}
+          items={[
+            { value: 'filled', label: 'Το χαρτί με στοιχεία' },
+            { value: 'tpl', label: 'Το άδειο πρότυπο' },
+          ]}
+        />
+      ) : who ? (
         <Segmented
           small={true}
           label="Τι δείχνει η δεξιά στήλη"
@@ -110,6 +143,7 @@ function paperHead(m: ReportPageModel) {
       <span className="repflow__phn" role="status">
         {!raw &&
           !list &&
+          !mapOn(m) &&
           lbls.map((x) => <span key={x.i}>{(r.more?.length ? x.i + 1 + ' · ' + tname(x.i) + ': ' : '') + x.t}</span>)}
       </span>
       {!list && <MoreMenu small={true} name="Περισσότερα: το χαρτί" sections={paperMenu(m)} />}
@@ -137,9 +171,11 @@ function whoPane(m: ReportPageModel, p: PickModel) {
 }
 
 // the pages and «Μεγάλωσε το χαρτί», under the paper
-function paperFoot({ pages, pg, setPage, prev, setBig }: ReportPageModel) {
+function paperFoot(m: ReportPageModel) {
+  const { pages, pg, setPage, prev, setBig } = m;
   return (
     <div className="repflow__pf">
+      {mapOn(m) && !m.picking && <span className="note">Πάτα ένα κελί στο χαρτί για να ανοίξεις τη στήλη του.</span>}
       {pages > 1 && (
         <span className="rep-pvbar__pg">
           <Button
@@ -190,7 +226,7 @@ function colMark({ step, mode, build, nop, vsel, r, ti, cv, prev }: ReportPageMo
 /** The right column of the page. */
 export function previewPane(m: ReportPageModel) {
   const { raw, r, prev, picking, setPicking, groups, g, setPvG, setPage } = m;
-  const { pg, src, insp, onPick } = m;
+  const { pg, src, insp } = m;
   const who = whoList(m);
   if (who && m.pvTab === 'who') return whoPane(m, who);
   return (
@@ -238,8 +274,8 @@ export function previewPane(m: ReportPageModel) {
         none={src ? undefined : 'Διάλεξε από πού ξεκινάς και το χαρτί φαίνεται εδώ.'}
         picking={!!picking}
         heads={raw ? [r.head, ...(r.more || []).map((t) => t.head)] : []}
-        marks={raw ? [...r.cells.map((c) => c.ref), ...(insp?.tags || []).map((t) => t.ref)] : []}
-        onPick={onPick}
+        marks={[...(raw ? [...r.cells.map((c) => c.ref), ...(insp?.tags || []).map((t) => t.ref)] : []), ...mapMarks(m)]}
+        onPick={(addr) => paperPick(m, addr)}
         {...colMark(m)}
       />
       {paperFoot(m)}

@@ -49,6 +49,7 @@ import { useOpenPick, type OpenPickIn } from './openPick';
 import { useKindCounts } from './stepPick';
 import { useColsView } from './useColsView';
 import { usePick } from './usePick';
+import { mapSay, useMapAsks } from './mapRows';
 import { usePreview } from './usePreview';
 
 // The start the route asks for, once: an existing form (its template is read), a file of the user, a ready example,
@@ -183,10 +184,11 @@ export type ReportPageModel = ReturnType<typeof useReportPage>;
 
 // what the steps «Ποιους αφορά», «Ποιοι μπαίνουν» and «Στήλες» read: the numbers of the kinds, the open table with
 // its people, and the open column (`view` names the step and the table on view)
-const usePickSteps = (a: OpenPickIn, view: string) => ({
+const usePickSteps = (a: OpenPickIn, view: string, saved: boolean) => ({
   open: useOpenPick(a),
   kindCount: useKindCounts(a.state, a.d),
   cv: useColsView(view),
+  asks: useMapAsks(saved),
 });
 
 /** The model of the form page: state, actions, who is in, the picture, and the question before changes are lost. */
@@ -230,12 +232,12 @@ export function useReportPage(props: PageProps) {
   });
   const cti = Math.min(S.ti, (r.more || []).length); // the table the steps 1 to 3 speak about (0 = the first)
   const nop = onlyValues(c);
-  const picks = usePickSteps({ state, r, upd: S.upd, d, p: data.p, cti }, S.step + ':' + cti + ':' + S.vi);
+  const picks = usePickSteps({ state, r, upd: S.upd, d, p: data.p, cti }, S.step + ':' + cti + ':' + S.vi, editing);
   // the signatures of the paper: own ones, none, those of the Ρυθμίσεις, or (a file of the user) those of the file
   const sigN = r.sigs ? S.sigN(r) : mode === 'build' ? (build?.sig === 'none' ? 0 : S.sigN()) : null;
   const why6 = acts.missing(6);
   const tabs = { r, mode, build };
-  const facts: FlowFacts = { r, mode, build, tpl: S.tpl, editing, quick: S.quick, nop, tinfo: data.tinfo, sigN, need: why6, name: formName(c), tab: openTab(tabs, cti) };
+  const facts: FlowFacts = { r, mode, build, tpl: S.tpl, editing, quick: S.quick, nop, tinfo: data.tinfo, sigN, need: why6, name: formName(c), tab: openTab(tabs, cti), map: mapSay(S, cti, picks.asks) };
   return {
     ...S,
     ...data,
