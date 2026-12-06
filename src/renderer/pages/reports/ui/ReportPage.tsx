@@ -6,13 +6,16 @@
 // Owner layer: renderer/pages/reports. Why: Έντυπα redesign step C (plan section 4): the old five steps in the new
 //   order and frame; the parts are plain functions called as `{part(m)}`.
 // Covering test: test/rep-page.test.ts, test/reports-flow.test.ts.
-import type { Dispatch, ReactNode, SetStateAction } from 'react';
-import { pickForKind, subPick, type BuildOpts } from '../../../../shared/reports';
-import { cx } from '../../../shared/lib/cx';
+import { useEffect, useRef, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { keepBands } from '../../../../shared/repBands';
+import type { BuildOpts } from '../../../../shared/reports';
 import { Alert } from '../../../shared/ui';
 import type { PageProps } from '../model/pageState';
 import { STEP, stepQuestion } from '../model/flow';
+import { whereSay } from '../model/pageRows';
+import { tablesNow } from '../model/pageTables';
 import { useReportPage, type ReportPageModel } from '../model/useReportPage';
+import { BandsPanel } from './BandsPanel';
 import { Builder } from './build/Builder';
 import { Mapping } from './map/Mapping';
 import { flowFoot, flowHead, flowSteps } from './FlowFrame';
@@ -23,7 +26,7 @@ import { StepOut } from './steps/StepOut';
 import { StepStart } from './steps/StepStart';
 import { StepKind } from './steps/StepKind';
 import { Fold, LayEditor, layText } from './TableParts';
-import { PickTabs, TableTabs } from './TableTabs';
+import { TablesLine } from './TablesLine';
 import { ValueTableEditor } from './values/ValueTableEditor';
 
 // the editor of the open value table (step 3): it takes the place of the table editor
@@ -60,13 +63,20 @@ function valEditor({ vals, vsel, setVals, delVal, r, upd, mode, fold, d, cv }: R
 
 // «Στήλες» and «Η σελίδα» of a form the app makes
 function buildStep(m: ReportPageModel, build: BuildOpts, part: 'cols' | 'page') {
-  const { fold, setBuild, r, signers, setSigners, upd, setR, setLay, ti, setTi, vals, vsel, setVi } = m;
-  const { addVal, delVal, tinfo, goStep, openExcel } = m;
+  const { setBuild, r, signers, setSigners, upd, setR, setLay, ti, setTi, vals, vsel, setVi } = m;
+  const { addVal, delVal, goStep, openExcel, bandItems, bands, bandIds, nop } = m;
   const valEd = valEditor(m);
+  // «Πού κάθεται κάθε πίνακας»: only with two or more tables on the paper
+  const where =
+    part === 'page' && !nop && bandItems.length > 1
+      ? {
+          say: whereSay(bands),
+          ed: <BandsPanel items={bandItems} bands={bands} set={(b) => upd({ bands: keepBands(bandIds, b) })} />,
+        }
+      : undefined;
   return (
     <Builder
       part={part}
-      fold={fold}
       o={build}
       setO={setBuild as Dispatch<SetStateAction<BuildOpts>>}
       kind={r.kind}
@@ -81,15 +91,15 @@ function buildStep(m: ReportPageModel, build: BuildOpts, part: 'cols' | 'page') 
       vals={vals}
       vi={vsel}
       setVi={setVi}
-      onAddVal={addVal}
+      onAddVal={() => {
+        addVal();
+        goStep(STEP.cols);
+      }}
       onDelVal={delVal}
       valEd={valEd}
-      tinfo={tinfo}
-      onFilters={(i) => {
-        setTi(i);
-        setVi(-1);
-        goStep(STEP.pick);
-      }}
+      onAdd={m.addTable}
+      now={tablesNow(m)}
+      where={where}
       onExcel={openExcel}
       cv={m.cv}
     />
@@ -99,7 +109,7 @@ function buildStep(m: ReportPageModel, build: BuildOpts, part: 'cols' | 'page') 
 // «Πού γράφει» and «Υπογραφές» of a form with a file of the user
 function mapStep(m: ReportPageModel, part: 'cols' | 'page') {
   const { r, upd, setR, insp, tpl, picking, setPicking, setView, view, vals, vsel, setVi, addVal, delVal } = m;
-  const { ti, setTi, subInsp, signers, setSigners, setLay, inspect, inspectSub } = m;
+  const { ti, setTi, subInsp, signers, setSigners, setLay, inspect } = m;
   const valEd = valEditor(m);
   return (
     <Mapping
@@ -125,15 +135,8 @@ function mapStep(m: ReportPageModel, part: 'cols' | 'page') {
       ti={Math.min(ti, (r.more || []).length)}
       setTi={setTi}
       subInsp={subInsp}
-      subKind={(id, k) => {
-        const t = (r.more || []).find((x) => x.id === id);
-        if (!t || !tpl) return;
-        const p = pickForKind(t.kind, t.pick, t.sort, k);
-        upd({
-          more: (r.more || []).map((x) => (x.id === id ? { ...x, sort: p.sort, pick: subPick(p.pick) } : x)),
-        });
-        inspectSub(tpl, id, k, t.head, false);
-      }}
+      subKind={(id, k) => m.setTableKind((r.more || []).findIndex((x) => x.id === id) + 1, k)}
+      lined={m.line}
       signers={signers}
       setSigners={setSigners}
       onLayout={() => setLay(true)}
@@ -143,81 +146,38 @@ function mapStep(m: ReportPageModel, part: 'cols' | 'page') {
   );
 }
 
-// «Ποιοι μπαίνουν»: the notes and the tabs above the choices of the open table
-function pickHead(m: ReportPageModel) {
-  const { r, nop, multi, mode, build, cti, setTi, tinfo, tname } = m;
-  return (
-    <>
-      {!nop && !multi && <TableTabs r={r} t1={mode === 'build' ? build?.t1 : undefined} ti={cti} setTi={setTi} />}
-      {!nop && multi && (
-        <PickTabs tabs={tinfo.map((x, i) => ({ name: tname(i), cnt: x.cnt }))} ti={cti} setTi={setTi} />
-      )}
-      {nop && (
-        <Alert tone="info">
-          Αυτό το έντυπο έχει μόνο πίνακες με αριθμούς: δεν διαλέγεις άτομα. Τους πίνακες και τη στιγμή μέτρησης τα
-          αλλάζεις στο «Στήλες».
-        </Alert>
-      )}
-    </>
-  );
-}
-
-// «Ποιοι μπαίνουν»: the choices of the open table
-function pickBody(m: ReportPageModel) {
-  const { multi, cti, curTitle, r, upd, open, setPvTab } = m;
-  return (
-    <div className={multi ? 'rep-ppanel' : undefined} role={multi ? 'tabpanel' : undefined}>
-      {multi && (
-        <Alert tone="info">
-          {'Οι όροι εδώ αλλάζουν μόνο τον πίνακα '}
-          {cti + 1}
-          {curTitle ? ' «' + curTitle + '»' : ''}. Οι άλλοι πίνακες κρατούν τα δικά τους.
-        </Alert>
-      )}
-      <PickTable r={r} upd={upd} open={open} onDraw={() => setPvTab('who')} />
-    </div>
-  );
-}
-
-// «Ποιοι μπαίνουν» with 2+ tables: «Όλοι οι πίνακες με μια ματιά»
-function glance({ tinfo, cti, tname }: ReportPageModel) {
-  return (
-    <section className="rep-glance" aria-label="Όλοι οι πίνακες με μια ματιά">
-      <h3 className="rep-h">Όλοι οι πίνακες με μια ματιά</h3>
-      <ul>
-        {tinfo.map((x, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: frozen DOM, the same markup and keys as before the move
-          <li key={i} className={cx(i === cti && 'is-cur')}>
-            {i + 1}
-            {' · '}
-            {tname(i)}
-            {': '}
-            {x.txt}
-            {' · '}
-            <span className="num">{x.cnt}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
+// «Ποιοι μπαίνουν» of a form with numbers only: nobody is picked
+const noPick = () => (
+  <Alert tone="info">
+    Αυτό το έντυπο έχει μόνο πίνακες με αριθμούς: δεν διαλέγεις άτομα. Τους πίνακες και τη στιγμή μέτρησης τα αλλάζεις
+    στο «Στήλες».
+  </Alert>
+);
 
 // the body of the open step (1 to 6)
 function stepBody(m: ReportPageModel) {
-  const { step, mode, tpl, build, upd, r, setKind, nop, multi } = m;
+  const { step, mode, tpl, build, upd, r, nop } = m;
   const part = step === STEP.cols ? 'cols' : 'page';
   const table = step === STEP.cols || step === STEP.page;
   return (
     <div className="rep-wiz__main">
       {step === STEP.kind && (
-        <StepKind r={r} setKind={setKind} mode={mode} tpl={tpl} build={build} counts={m.kindCount} />
+        <StepKind
+          kind={m.okind}
+          setKind={(k) => m.setTableKind(m.cti, k)}
+          mode={mode}
+          tpl={tpl}
+          build={build}
+          counts={m.kindCount}
+        />
       )}
-      {step === STEP.pick && pickHead(m)}
-      {step === STEP.pick && !nop && pickBody(m)}
-      {step === STEP.pick && !nop && multi && glance(m)}
+      {step === STEP.pick && nop && noPick()}
+      {step === STEP.pick && !nop && <PickTable r={r} upd={upd} open={m.open} onDraw={() => m.setPvTab('who')} />}
       {table && mode === 'build' && build && buildStep(m, build, part)}
       {table && mode === 'upload' && mapStep(m, part)}
-      {step === STEP.out && <StepOut r={r} upd={upd} mode={mode} insp={m.insp} rows={m.p.rows} d={m.d} />}
+      {step === STEP.out && (
+        <StepOut r={r} upd={upd} mode={mode} insp={m.insp} rows={m.p.rows} d={m.d} auto={m.facts.name} />
+      )}
       {step === STEP.check && <StepCheck m={m} />}
     </div>
   );
@@ -237,12 +197,16 @@ function question(m: ReportPageModel) {
 /** The page of a form: new, from an example, from a file of the user, or a saved form to change. */
 export function ReportPage(props: PageProps) {
   const m = useReportPage(props);
+  // a new step (or another table from the line) shows from its top, not where the last one was left
+  const main = useRef<HTMLDivElement>(null);
+  useEffect(() => main.current?.scrollTo?.(0, 0), [m.step, m.cti, m.vsel]);
   // «Αρχή», and any step before a start is chosen (a saved form whose template is gone)
   const start = m.step === STEP.start || !m.mode;
   return (
     <div className="rep-page" data-dirty={m.dirty ? 'true' : undefined}>
       {flowHead(m)}
       {!start && flowSteps(m)}
+      {!start && m.line && <TablesLine m={m} />}
       {start ? (
         <div className="repflow__body repflow__body--one">
           {m.note && <Alert tone="warn">{m.note}</Alert>}
@@ -257,7 +221,7 @@ export function ReportPage(props: PageProps) {
         </div>
       ) : (
         <div className="repflow__body">
-          <div className="rep-page__main">
+          <div className="rep-page__main" ref={main}>
             {m.note && <Alert tone="warn">{m.note}</Alert>}
             {question(m)}
             {stepBody(m)}

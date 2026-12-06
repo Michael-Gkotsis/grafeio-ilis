@@ -1,6 +1,6 @@
-// Έντυπα › form page, step 3, «Φτιάξ' το εδώ»: the actions of the page builder: titles and their alignment, a new
-// table, the removal of a table (with «Αναίρεση»), the kind of a table, and the list «Πίνακες της σελίδας».
-// Purpose: `BuilderProps`, `BuildCtx`, `builderCtx`, the actions and `tableLines`.
+// Έντυπα › form page, a form the app makes: the actions of the page builder: titles and their alignment, a new
+// table, the removal of a table (with «Αναίρεση») and the kind of a table.
+// Purpose: `BuilderProps`, `BuildCtx`, `builderCtx` and the actions.
 // Does NOT: draw anything (ui/build/Builder.tsx) or make the Excel (main: IPC `repBuild`).
 // Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts (`Builder`) with the same logic; each action
 //   takes the props of this render (`BuildCtx`), as the closures of the old component did.
@@ -20,17 +20,16 @@ import {
   type RepTable,
   type Report,
 } from '../../../../shared/reports';
-import { hasVals, type TAlign, type ValueTable } from '../../../../shared/values';
+import type { TAlign, ValueTable } from '../../../../shared/values';
 import type { Toast } from '../../../shared/ui';
-import type { FoldState, Signers } from './pageState';
-import { kindLbl, nGr, nStl, uid } from './text';
+import type { Signers } from './pageState';
+import { uid } from './text';
 import type { ColsView } from './useColsView';
 
 /** Props of `Builder`. */
 export interface BuilderProps {
   /** Which half shows: `cols` = the tables and their columns («Στήλες»), `page` = title, signatures and paper («Η σελίδα»). */
   part: 'cols' | 'page';
-  fold: FoldState;
   o: BuildOpts;
   setO: Dispatch<SetStateAction<BuildOpts>>;
   /** What the first table is about. */
@@ -55,12 +54,12 @@ export interface BuilderProps {
   onDelVal: (i: number) => void;
   /** The editor of the open value table (it takes the place of the table editor). */
   valEd?: ReactNode;
-  /** Who and how many rows each people table gives (0 = the first). */
-  tinfo?: { txt: string; cnt: number }[];
-  /** «Όροι ›» of the table i: goes to «Ποιοι μπαίνουν». */
-  onFilters: (i: number) => void;
-  /** Why «Ποιοι μπαίνουν» is closed (the button «Όροι ›» says it). */
-  filtersWhy?: string;
+  /** «+ Πίνακας» of «Η σελίδα»: one more table, and the page goes to its first question. */
+  onAdd: () => void;
+  /** «Τώρα έχει έναν πίνακα»: the tables of the page in words. */
+  now: string;
+  /** «Πού κάθεται κάθε πίνακας» (only with two or more tables): where they sit in words, and the panel that moves them. */
+  where?: { say: string; ed: ReactNode };
   /** «Στήλες»: the open column and the list «+ Πρόσθεσε στήλη». */
   cv: ColsView;
 }
@@ -123,9 +122,17 @@ export const noHead1 = ({ o, setO }: BuildCtx, on: boolean) => {
 };
 
 /** «+ Πίνακας»: one more table below the others, about what the first one is about, and it opens. */
-export function addTable({ o, setO, more, r, upd, setTi, setVi }: BuildCtx) {
+export function addTable({
+  o,
+  setO,
+  more,
+  r,
+  upd,
+  setTi,
+  setVi,
+}: Pick<BuildCtx, 'o' | 'setO' | 'more' | 'r' | 'upd' | 'setTi' | 'setVi'>) {
   const id = uid();
-  const k: RepKind = r.kind === 'blank' ? 'people' : r.kind; // ο νέος πίνακας αφορά ό,τι ο 1ος, εκτός από το «Κενός πίνακας» (τον διαλέγεις από τη λίστα του πίνακα)
+  const k: RepKind = r.kind === 'blank' ? 'people' : r.kind; // the new table is about what the first one is about; not «Κενός πίνακας» (the user picks that on «Ποιους αφορά»)
   const { nopeople: _n, ...o0 } = o;
   setO({
     ...o0,
@@ -186,7 +193,7 @@ export function delTable({ o, setO, more, r, upd, setR, setTi, setVi, toast }: B
 }
 
 /** The table `id` is now about `k`: its columns and its «ποιοι μπαίνουν» follow. */
-export function kindOf({ set, more, r, upd }: BuildCtx, id: string, k: RepKind) {
+export function kindOf({ set, more, r, upd }: Pick<BuildCtx, 'set' | 'more' | 'r' | 'upd'>, id: string, k: RepKind) {
   const t = more.find((x) => x.id === id)!;
   set({ more: more.map((x) => (x.id === id ? retypeTable(t, k) : x)) });
   upd({
@@ -212,65 +219,3 @@ export const subSrc = ({ r, upd }: BuildCtx, id: string, src: BlankSrc | undefin
       };
     }),
   });
-
-/** A line of the list «Πίνακες της σελίδας». */
-export interface TableLine {
-  key: string;
-  on: boolean;
-  pick: () => void;
-  /** 1, 2, 3… or Τ (a value table). */
-  n: string;
-  name: string;
-  sub: string;
-  /** The label of ×. */
-  dl?: string;
-  del?: () => void;
-  /** The people table of «Όροι ›» (index in `tinfo`); nothing = no conditions. */
-  fi?: number;
-}
-
-/**
- * One line per table (1, 2, 3… and Τ for the value tables); a click picks which one opens below (`ti` / `vi`).
- */
-export function tableLines(c: BuildCtx): TableLine[] {
-  const { o, more, r, kind, vals, vi, ti, setTi, setVi, onDelVal } = c;
-  return [
-    {
-      key: 'm',
-      on: vi < 0 && ti === 0,
-      pick: () => {
-        setTi(0);
-        setVi(-1);
-      },
-      n: '1',
-      name: o.t1?.trim() || kindLbl(kind),
-      sub:
-        o.nopeople && !more.length && hasVals(r) ? 'Χωρίς πίνακα ατόμων' : kindLbl(kind) + ' · ' + nStl(o.cols.length),
-      fi: (o.nopeople && !more.length && hasVals(r)) || (kind === 'blank' && !r.src) ? undefined : 0,
-    },
-    ...more.map((t, i) => ({
-      key: t.id,
-      on: vi < 0 && ti === i + 1,
-      pick: () => {
-        setTi(i + 1);
-        setVi(-1);
-      },
-      n: String(i + 2),
-      name: t.title?.trim() || kindLbl(t.kind),
-      sub: kindLbl(t.kind) + ' · ' + nStl(t.cols.length),
-      dl: 'Σβήσε τον πίνακα ' + (i + 2),
-      del: () => delTable(c, t.id),
-      fi: t.kind === 'blank' && !(r.more || []).find((x: RepTable) => x.id === t.id)?.src ? undefined : i + 1,
-    })),
-    ...(vals || []).map((v: ValueTable, i: number) => ({
-      key: v.id,
-      on: vi === i,
-      pick: () => setVi(i),
-      n: 'Τ',
-      name: v.title?.trim() || v.rows[0]?.label || 'Πίνακας με αριθμούς',
-      sub: 'Αριθμοί · ' + nGr(v.rows.length),
-      dl: 'Σβήσε τον πίνακα με αριθμούς',
-      del: () => onDelVal(i),
-    })),
-  ];
-}

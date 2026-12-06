@@ -1,26 +1,99 @@
 // Έντυπα › form page, «Στήλες» of a form the app makes: the editor of the table that is open in «Πίνακες της σελίδας»:
 // the first table, a table 2, 3…, or the editor of a value table. The columns come first (and the grid of a «Κενός
-// πίνακας»); the title and the kind, «Για ποια μέρα» and the card «Μέγεθος και θέση στο χαρτί, χωρίς επικεφαλίδες»
-// are under them.
+// πίνακας»); under them the title of the table, «Περισσότερες επιλογές» (its own day, size and place on the paper,
+// no headings) and, for a table 2, 3…, «Σβήσε τον πίνακα».
 // Purpose: `tableEditor`, `colsOf`.
-// Does NOT: keep the options (model/builder.ts).
+// Does NOT: keep the options (model/builder.ts) or say what a table is about (step «Ποιους αφορά»).
 // Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts (`Builder`); htm became TSX with the same
 //   markup.
 // Covering test: test/rep-page.test.ts, test/report-blank.test.ts, test/report-nohead.test.ts.
 import type { ReactNode } from 'react';
 import { regrid, type BuildTable, type RepTable, type TabLay } from '../../../../../shared/reports';
-import { hasVals } from '../../../../../shared/values';
-import { delTable, kindOf, noHead1, noHeadT, noTa, setT1, setTa1, subSrc, type BuildCtx } from '../../model/builder';
-import type { FoldState } from '../../model/pageState';
-import { DayField, Fold, LayEditor, NoHead, TableHead, layText } from '../TableParts';
+import { hasVals, type TAlign } from '../../../../../shared/values';
+import { Button } from '../../../../shared/ui';
+import { delTable, noHead1, noHeadT, noTa, setT1, setTa1, subSrc, type BuildCtx } from '../../model/builder';
+import { DayField, LayEditor, NoHead, TableHead, layText } from '../TableParts';
 import { BlankGrid } from './BlankGrid';
 import { ColsEditor, type ColsEditorProps } from './ColsEditor';
 
-const layFold = (fold: FoldState, l?: TabLay, nohead?: boolean, nh?: ReactNode) => (
-  <Fold id="lay" fold={fold} title="Μέγεθος και θέση στο χαρτί, χωρίς επικεφαλίδες" sum={layText(l, nohead)}>
-    {nh}
-  </Fold>
-);
+// what stands under the columns of a table
+interface FootIn {
+  /** The number of the table, from 1. */
+  n: number;
+  /** How many tables with rows the page has. */
+  total: number;
+  title: string;
+  ta?: TAlign;
+  setTa: (ta?: TAlign) => void;
+  setTitle: (title: string) => void;
+  tday?: string;
+  setDay: (tday?: string) => void;
+  lay?: TabLay;
+  setLay: (lay?: TabLay) => void;
+  nohead?: boolean;
+  setNoHead: (on: boolean) => void;
+  /** «Σβήσε τον πίνακα» (not for the first table). */
+  del?: () => void;
+}
+
+// under the columns: the title of the table, the rare choices with their values, and «Σβήσε τον πίνακα»
+function tableFoot(x: FootIn) {
+  return (
+    <>
+      <TableHead n={x.n} title={x.title} ta={x.ta} setTa={x.setTa} setTitle={x.setTitle} />
+      <details className="repick__more">
+        <summary>
+          <b>Περισσότερες επιλογές</b>
+          <span className="muted">{(x.tday ? 'άλλη μέρα · ' : '') + layText(x.lay, x.nohead)}</span>
+        </summary>
+        <div className="stack">
+          <DayField n={x.n} value={x.tday} set={x.setDay} />
+          <LayEditor n={x.n} lay={x.lay} set={x.setLay} />
+          <NoHead n={x.n} on={x.nohead} set={x.setNoHead} />
+        </div>
+      </details>
+      {x.del && (
+        <div className="reprows__one">
+          <div className="reprows__txt">
+            <b>Αυτός ο πίνακας</b>
+            <span>{'Πίνακας ' + x.n + ' από ' + x.total + '. Μπαίνει κάτω από τον προηγούμενο.'}</span>
+          </div>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="reprows__del"
+            aria-label={'Σβήσε τον πίνακα ' + x.n}
+            onClick={x.del}
+          >
+            Σβήσε τον πίνακα
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}
+
+// «Χωρίς πίνακα ατόμων (μόνο πίνακες με αριθμούς)»: a form with numbers only
+function noPeopleRow({ o, setO, setTi, upd }: BuildCtx) {
+  return (
+    <label className="ui-checkrow">
+      <input
+        type="checkbox"
+        className="ui-check"
+        checked={!!o.nopeople}
+        onChange={(e) => {
+          const { nopeople: _n, ...rest } = o;
+          setO(e.target.checked ? { ...rest, nopeople: true } : rest);
+          if (e.target.checked) {
+            setTi(0);
+            upd({ split: 'none' });
+          }
+        }}
+      />
+      Χωρίς πίνακα ατόμων (μόνο πίνακες με αριθμούς)
+    </label>
+  );
+}
 
 // the columns of a table 2, 3… and the way to change them
 const moreCols = ({ r, setT, cv }: BuildCtx, bt: BuildTable): ColsEditorProps => ({
@@ -53,7 +126,7 @@ export function colsOf(c: BuildCtx): ColsEditorProps | null {
 
 // a table 2, 3…
 function moreEd(c: BuildCtx, bt: BuildTable) {
-  const { fold, set, setT, more, r, upd, ti } = c;
+  const { set, setT, more, r, upd, ti } = c;
   return (
     <>
       <ColsEditor {...moreCols(c, bt)} />
@@ -74,44 +147,34 @@ function moreEd(c: BuildCtx, bt: BuildTable) {
           onSrc={(src, n) => subSrc(c, bt.id, src, n)}
         />
       )}
-      <TableHead
-        t={true}
-        n={ti + 1}
-        kind={bt.kind}
-        title={bt.title}
-        ta={bt.ta}
-        setTa={(ta) => set({ more: more.map((x) => (x.id === bt.id ? noTa(x, ta) : x)) })}
-        setKind={(k) => kindOf(c, bt.id, k)}
-        setTitle={(title) => {
+      {tableFoot({
+        n: ti + 1,
+        total: more.length + 1,
+        title: bt.title,
+        ta: bt.ta,
+        setTa: (ta) => set({ more: more.map((x) => (x.id === bt.id ? noTa(x, ta) : x)) }),
+        setTitle: (title) => {
           setT(bt.id, { title });
           upd({ more: (r.more || []).map((x: RepTable) => (x.id === bt.id ? { ...x, title } : x)) });
-        }}
-        onDel={() => delTable(c, bt.id)}
-      />
-      <DayField
-        n={ti + 1}
-        value={bt.tday}
-        set={(tday) => {
+        },
+        tday: bt.tday,
+        setDay: (tday) => {
           setT(bt.id, { tday });
           upd({ more: (r.more || []).map((t: RepTable) => (t.id === bt.id ? { ...t, tday } : t)) });
-        }}
-      />
-      {layFold(
-        fold,
-        bt.lay,
-        bt.nohead,
-        <>
-          <LayEditor n={ti + 1} lay={bt.lay} set={(lay) => setT(bt.id, { lay })} />
-          <NoHead n={ti + 1} on={bt.nohead} set={(on) => noHeadT(c, bt.id, on)} />
-        </>,
-      )}
+        },
+        lay: bt.lay,
+        setLay: (lay) => setT(bt.id, { lay }),
+        nohead: bt.nohead,
+        setNoHead: (on) => noHeadT(c, bt.id, on),
+        del: () => delTable(c, bt.id),
+      })}
     </>
   );
 }
 
 // the first table
 function firstEd(c: BuildCtx) {
-  const { fold, o, set, kind, r, upd } = c;
+  const { o, set, kind, r, upd, more } = c;
   return (
     <>
       <ColsEditor {...firstCols(c)} />
@@ -125,36 +188,29 @@ function firstEd(c: BuildCtx) {
           onSrc={(src, n) => upd({ src, pick: { from: 'all', mode: 'all', n }, sort: 'pick' })}
         />
       )}
-      <TableHead
-        n={1}
-        kind={kind}
-        title={o.t1 || ''}
-        ta={o.ta1}
-        setTa={(ta) => setTa1(c, ta)}
-        setTitle={(t1) => setT1(c, t1)}
-      />
-      <DayField
-        n={1}
-        value={o.tday}
-        set={(tday) => {
+      {tableFoot({
+        n: 1,
+        total: more.length + 1,
+        title: o.t1 || '',
+        ta: o.ta1,
+        setTa: (ta) => setTa1(c, ta),
+        setTitle: (t1) => setT1(c, t1),
+        tday: o.tday,
+        setDay: (tday) => {
           set({ tday });
           upd({ tday });
-        }}
-      />
-      {layFold(
-        fold,
-        o.lay,
-        o.nohead,
-        <>
-          <LayEditor n={1} lay={o.lay} set={(lay) => set({ lay })} />
-          <NoHead n={1} on={o.nohead} set={(on) => noHead1(c, on)} />
-        </>,
-      )}
+        },
+        lay: o.lay,
+        setLay: (lay) => set({ lay }),
+        nohead: o.nohead,
+        setNoHead: (on) => noHead1(c, on),
+      })}
+      {hasVals(r) && !more.length && noPeopleRow(c)}
     </>
   );
 }
 
-/** What shows under the list of tables: the editor of the open value table, of a table 2, 3…, or of the first one. */
+/** «Στήλες»: the editor of the open value table, of a table 2, 3…, or of the first one. */
 export function tableEditor(c: BuildCtx): ReactNode {
   const { more, ti, valEd } = c;
   const bt = ti > 0 ? more[ti - 1] : null;
@@ -162,9 +218,12 @@ export function tableEditor(c: BuildCtx): ReactNode {
   if (bt) return moreEd(c, bt);
   if (onlyVals(c))
     return (
-      <p className="note" style={{ margin: 0 }}>
-        Χωρίς πίνακα ατόμων: το έντυπο έχει μόνο τους πίνακες με αριθμούς.
-      </p>
+      <>
+        <p className="note" style={{ margin: 0 }}>
+          Χωρίς πίνακα ατόμων: το έντυπο έχει μόνο τους πίνακες με αριθμούς.
+        </p>
+        {noPeopleRow(c)}
+      </>
     );
   return firstEd(c);
 }

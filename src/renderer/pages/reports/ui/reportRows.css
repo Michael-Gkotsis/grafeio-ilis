@@ -1,0 +1,205 @@
+/*
+ * Έντυπα › form page, «Η σελίδα», «Πού βγαίνει» and the line «Πίνακες της σελίδας».
+ * Purpose: block `reptabs` (ui/TablesLine.tsx: the line of the tables under the steps, with «Όλοι με μια ματιά»),
+ *   block `reprows` (ui/build/PageRows.tsx: the rows of «Η σελίδα», each with its value and «Άλλαξε»; the row «Αυτός
+ *   ο πίνακας» under the columns of a table) and block `repout` (ui/steps/StepOut.tsx: the name at the whole width,
+ *   «Πού βγαίνει», «Ένα χαρτί ή πολλά»).
+ * Does NOT: style the four large choices of «Πού βγαίνει» (`.repkind__tile`, reportPick.css), the fold «Περισσότερες
+ *   επιλογές» (`.repick__more`, reportPick.css) or the panel that moves the tables (`.rep-bands`, legacy.css).
+ * Owner: renderer/pages/reports. Imported by pages/pages.css into layer(pages).
+ * Why: Έντυπα redesign step F (plan sections 4.5 and 4.6); tokens only, no nesting, no !important.
+ * Covering test: test/contrast.test.ts, bench:styles, bench:screens.
+ */
+.reptabs {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 7px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.reptabs__l {
+  margin-right: 2px;
+  font-size: var(--t-sm);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.reptabs__chip {
+  height: 30px;
+  max-width: 100%;
+  padding: 0 12px;
+  border: 1px solid var(--input);
+  border-radius: 999px;
+  background: var(--card);
+  font: inherit;
+  font-size: var(--t-sm);
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.reptabs__chip:hover {
+  border-color: var(--muted-fg);
+}
+.reptabs__chip[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-fg);
+  font-weight: 600;
+}
+.reptabs__add.ui-btn {
+  border-style: dashed;
+  border-radius: 999px;
+}
+.reptabs__all.ui-btn {
+  margin-left: auto;
+}
+.reptabs__glance {
+  flex: 1 0 100%;
+  list-style: none;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+  font-size: var(--t-sm);
+  line-height: 1.5;
+}
+
+/* «Η σελίδα»: rows with their values */
+.reprows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.reprows__row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 10px 14px;
+  border-top: 1px solid var(--border);
+}
+.reprows__row:first-child {
+  border-top: 0;
+}
+.reprows__row.is-open {
+  background: var(--selected);
+}
+.reprows__row.is-open:first-child {
+  border-radius: var(--r-card) var(--r-card) 0 0;
+}
+.reprows__row.is-open:last-child {
+  border-radius: 0 0 var(--r-card) var(--r-card);
+}
+.reprows__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.reprows__txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.reprows__txt b {
+  font-size: var(--t-md);
+  font-weight: 650;
+}
+.reprows__txt span {
+  font-size: var(--t-sm);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.reprows__switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+}
+.reprows__adds {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.reprows__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.reprows__body .note {
+  margin: 0;
+}
+.reprows__body .rep-bands {
+  background: var(--card);
+}
+/* «Αυτός ο πίνακας», under the columns of a table 2, 3… */
+.reprows__one {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px 9px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.reprows__del.ui-btn {
+  flex: none;
+  color: var(--bad);
+}
+
+/* «Πού βγαίνει» */
+.repout {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.repout__l {
+  display: block;
+  margin-bottom: 5px;
+  font-size: var(--t-md);
+  font-weight: 650;
+}
+.repout__l small {
+  font-size: var(--t-sm);
+  font-weight: 400;
+  color: var(--muted-fg);
+}
+.repout__name .ui-input {
+  width: 100%;
+  height: 40px;
+  font-size: var(--t-lg);
+}
+.repout__name .field__help,
+.repout__split .field__help {
+  display: block;
+  margin-top: 4px;
+}
+.repout__sheet {
+  margin: 8px 0 0;
+  font-size: var(--t-sm);
+  line-height: 1.6;
+}
+.repout__split {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 14px;
+}
+.repout__split .repout__l {
+  margin: 0;
+}
+.repout__split .ui-select {
+  width: 100%;
+}
+.repout__split .field__help {
+  grid-column: 1 / -1;
+}

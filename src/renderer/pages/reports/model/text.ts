@@ -15,6 +15,7 @@ import {
   type Report,
   type Row,
 } from '../../../../shared/reports';
+import { upper } from '../../../../shared/text';
 import { UNIT } from '../../../../shared/unit';
 import { noPeople } from '../../../../shared/values';
 
@@ -39,7 +40,7 @@ export const outText = (r: Report): string =>
     : r.out !== 'sheet'
       ? 'Excel' + splitText(r)
       : 'φύλλο ' +
-        (r.target?.sheet || r.name).toUpperCase() +
+        upper(r.target?.sheet || r.name).trim() +
         splitText(r) +
         ' στο ' +
         (r.target?.to === 'file' ? fileName(r.target.file) : 'Δυναμολόγιο') +

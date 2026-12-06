@@ -38,7 +38,7 @@ describe('Νέο έντυπο: τα βήματα', () => {
     expect(q(STEP.cols, { mode: 'upload' })).toBe('Πού γράφει η εφαρμογή στο Excel σου;');
     expect(q(STEP.page)).toBe('Πώς είναι η σελίδα;');
     expect(q(STEP.page, { mode: 'upload' })).toBe('Ποιοι υπογράφουν;');
-    expect(q(STEP.out)).toBe('Πού βγαίνει το χαρτί;');
+    expect(q(STEP.out)).toBe('Πώς το λες και πού βγαίνει;');
   });
   it('ο τίτλος του «Έλεγχος»: νέο έντυπο, έτοιμο υπόδειγμα, αποθηκευμένο έντυπο', () => {
     expect(checkTitle({ editing: false, quick: false })).toBe('Δες το μια φορά και αποθήκευσέ το');

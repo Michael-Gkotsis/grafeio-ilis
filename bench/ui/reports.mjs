@@ -49,7 +49,9 @@ await time('Ποιους αφορά', () => stepBtn(0).click());
 await time('Η σελίδα', () => stepBtn(3).click());
 for (let i = 0; i < 3; i++) await time('(κλικ χωρίς αλλαγή: χρόνος του Playwright)', () => page.locator('.repflow__steps').click({ position: { x: 2, y: 2 } }));
 await page.waitForTimeout(800);
-const title = page.getByLabel('Γενικός τίτλος σελίδας', { exact: true });
+// κάθε γραμμή του «Η σελίδα» λέει την τιμή της· το πεδίο φαίνεται όταν την ανοίξεις
+await time('άνοιγμα γραμμής «Τίτλος της σελίδας»', () => page.getByRole('button', { name: 'Άλλαξε: Τίτλος της σελίδας', exact: true }).click());
+const title = page.getByLabel('Τίτλος της σελίδας', { exact: true });
 await title.click();
 for (let i = 0; i < 6; i++) await time('πλήκτρο στον τίτλο', () => page.keyboard.type('Α'));
 await time('Στήλες', () => stepBtn(2).click());
@@ -69,12 +71,14 @@ await time('άνοιγμα στήλης', () => colRow(0).click());
 const head = page.getByLabel('Επικεφαλίδα στήλης 1', { exact: true });
 await head.click();
 for (let i = 0; i < 4; i++) await time('πλήκτρο σε επικεφαλίδα', () => page.keyboard.type('Β'));
+// με έναν πίνακα το «+ Πίνακας» είναι στο «Η σελίδα»· ο νέος πίνακας ανοίγει στο «Ποιους αφορά»
+await stepBtn(3).click(); await page.waitForTimeout(300);
 await time('+ Πίνακας', () => page.getByRole('button', { name: '+ Πίνακας', exact: true }).click());
-await time('πίνακας 2: Καταστάσεις', () => sel('Ο πίνακας 2 αφορά', 'Καταστάσεις'));
+await time('πίνακας 2: Καταστάσεις', () => page.locator('.repkind__tile', { hasText: 'Καταστάσεις' }).first().click());
 await page.waitForTimeout(1500);
 await time('Ποιοι μπαίνουν', () => stepBtn(1).click());
 await page.waitForTimeout(600);
-await time('Ποιοι μπαίνουν: πίνακας 1', () => page.getByRole('tab', { name: /^1 ·/ }).click());
+await time('Ποιοι μπαίνουν: πίνακας 1', () => page.locator('.reptabs__chip').first().click());
 // ένας όρος τη φορά: «+ Πρόσθεσε όρο» ανοίγει τη λίστα, και μετριέται το πάτημα της πρώτης απάντησης που είναι ελεύθερη
 for (let i = 0; i < 3; i++) {
   await time('«+ Πρόσθεσε όρο»', () => page.locator('.repick__addbtn').first().click());

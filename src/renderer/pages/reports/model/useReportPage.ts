@@ -43,6 +43,7 @@ import {
   type BuildPre,
   type PageCtx,
 } from './pageTpl';
+import { lineShown, openKind, openTab, tabName, tableActions } from './pageTables';
 import { kindLbl, repsOf, tplsOf, uid } from './text';
 import { useOpenPick, type OpenPickIn } from './openPick';
 import { useKindCounts } from './stepPick';
@@ -165,6 +166,8 @@ function pageActions(c: PageCtx, ids: (number | string)[], d: string) {
     save: (andRun: boolean) => saveForm(c, andRun, ids, d),
     goStep: (i: number) => {
       c.setPicking(null);
+      // a table with numbers has no «Ποιους αφορά» and no «Ποιοι μπαίνουν»: those steps show the open table with rows
+      if (i === STEP.kind || i === STEP.pick) c.setVi(-1);
       c.setStep(i);
     },
     pickSample: (n: number) => {
@@ -225,23 +228,21 @@ export function useReportPage(props: PageProps) {
     if (S.picking) S.setPicking(null);
     else back();
   });
-  const tname = (i: number) =>
-    i === 0
-      ? mode === 'build' && build?.t1?.trim()
-        ? build.t1.trim().slice(0, 18)
-        : kindLbl(r.kind)
-      : (r.more?.[i - 1]?.title || '').slice(0, 18) || kindLbl(r.more?.[i - 1]?.kind || r.kind);
-  const cti = Math.min(S.ti, (r.more || []).length); // «Ποιοι μπαίνουν» with 2+ tables: tabs, note, «ματιά»
+  const cti = Math.min(S.ti, (r.more || []).length); // the table the steps 1 to 3 speak about (0 = the first)
   const nop = onlyValues(c);
   const picks = usePickSteps({ state, r, upd: S.upd, d, p: data.p, cti }, S.step + ':' + cti + ':' + S.vi);
   // the signatures of the paper: own ones, none, those of the Ρυθμίσεις, or (a file of the user) those of the file
   const sigN = r.sigs ? S.sigN(r) : mode === 'build' ? (build?.sig === 'none' ? 0 : S.sigN()) : null;
   const why6 = acts.missing(6);
-  const facts: FlowFacts = { r, mode, build, tpl: S.tpl, editing, quick: S.quick, nop, tinfo: data.tinfo, sigN, need: why6, name: formName(c) };
+  const tabs = { r, mode, build };
+  const facts: FlowFacts = { r, mode, build, tpl: S.tpl, editing, quick: S.quick, nop, tinfo: data.tinfo, sigN, need: why6, name: formName(c), tab: openTab(tabs, cti) };
   return {
     ...S,
     ...data,
     ...acts,
+    ...tableActions(c, acts.goStep),
+    line: lineShown(S.step, tabs),
+    okind: openKind(tabs, cti),
     state,
     tpls,
     editing,
@@ -254,16 +255,14 @@ export function useReportPage(props: PageProps) {
     bands: bandsOf(bandIds, r.bands),
     nop,
     facts,
-    names: stepNames(mode, r.kind),
+    names: stepNames(mode, openKind(tabs, cti)),
     dirty,
     d,
     back,
-    tname,
+    tname: (i: number) => tabName(tabs, i),
     lbls: (data.prev.pv?.counts || []).map((x, i) => ({ i, t: sampleLabel(x) })).filter((x) => x.t),
     why6,
-    multi: !!r.more?.length,
     cti,
     ...picks,
-    curTitle: (cti === 0 ? (mode === 'build' ? build?.t1 : '') : r.more?.[cti - 1]?.title || '')?.trim(),
   };
 }
