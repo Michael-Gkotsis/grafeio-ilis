@@ -298,6 +298,9 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   (`siCellOf` with `Blk.others` = «Όχι» only when the Σ.Ι. has «Όχι» in every other duty; `lyBlk`, `lyColOf` in `pages/settings/model/dutyCols.ts`).
   The switch «Καμία υπηρεσία» is `caps[pid].none` (`NONE_KEY`, `noDutySet`), set by `setCap`: last column of «Ποιος κάνει τι» and a row of the
   soldier card (`widgets/person-sheet/ui/InfoTab.tsx`). The Excel «Δυνατότητα υπηρεσιών» gets no column for either (`capExtras` skips `ly`). Test: `test/ly-none.test.ts`.
+- «Χωρίς αριθμό όπλου σε ένοπλη υπηρεσία» (Michael 6/12; warning only, never an Excel/Word change): `noWeaponWarn` in `core/duty/weaponWarn.ts`
+  (an armed seat that is not marked unarmed, `Person.weapon` empty, and at least one soldier in strength has a number); shown in the result of
+  the day and month fill (`autofill.ts` `emptyAndWarn`), in the seat line (`pages/guard/ui/GuardBlocks.tsx`) and in `calWarns`. Test: `test/weapon-warn.test.ts`.
 - «Αυτόματοι εξοδούχοι» (main #569 + #571, Michael 4/12; unit mode only, off by default, `settings.autoOut`, `state.outStay`, kv «outStay»): the
   exit holders are CALCULATED from the duties of the day (`autoOutsOn` in `core/outs/autoOut.ts`), never saved; `withAutoOuts` gives a
   read-only copy of the state with virtual exits (`Status.auto`) ONLY to what reads: Εξοδούχοι (`pages/outs/model/useOuts.ts`,
