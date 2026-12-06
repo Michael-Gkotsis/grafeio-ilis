@@ -1,7 +1,7 @@
 // Έντυπα › form page, step 3, «Κενός πίνακας»: the state and the actions of the small grid where the user writes the
 // cells (`BuildOpts.grid`: row × column, without the Α/Α). A cell keeps its text and tells the page when the user has
 // finished (Enter, Tab, a click elsewhere), not at every key; a paste from Excel fills many cells at once.
-// Purpose: `useBlankGrid`, `BlankGridProps`, `GridPart`.
+// Purpose: `useBlankGrid`, `BlankGridProps`, `GridPart`. The hook also says which cell the user is in (`cur`).
 // Does NOT: draw anything (ui/build/BlankGrid.tsx) or fill the form (core/reports).
 // Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts (`BlankGrid`) with the same logic.
 // Covering test: test/rep-page.test.ts, test/report-blank.test.ts.
@@ -148,6 +148,18 @@ function useSrcCount(o: GridPart, r: Report, tpk?: RepPick) {
   );
 }
 
+// the cell the user is in: the ref serves «Βάλε τιμή…» (it must not draw again at every focus), the state the panel
+// «Το κελί που διάλεξες»
+function useCurCell() {
+  const last = useRef<{ i: number; j: number } | null>(null);
+  const [cur, setCur] = useState<{ i: number; j: number } | null>(null);
+  const onFocus = useCallback((i: number, j: number) => {
+    last.current = { i, j };
+    setCur((c) => (c && c.i === i && c.j === j ? c : { i, j }));
+  }, []);
+  return { last, cur, onFocus };
+}
+
 /** Everything `BlankGrid` draws from and calls. */
 export type BlankGridModel = ReturnType<typeof useBlankGrid>;
 
@@ -159,7 +171,7 @@ export function useBlankGrid({ o, set, r, pk: tpk, onRows, onSrc }: BlankGridPro
   const n = blankN(o.nrows, o.src);
   const heads: BuildCol[] = o.cols.filter((c) => c.f !== 'aa');
   const sc = useRef<HTMLDivElement>(null);
-  const last = useRef<{ i: number; j: number } | null>(null); // the last cell that had the cursor
+  const { last, cur: at, onFocus } = useCurCell(); // the last cell that had the cursor
   const [txt, setTxt] = useState(String(n));
   useEffect(() => setTxt(String(n)), [n]);
   const cb = useRef<Latest>({ o, set, r, onRows });
@@ -195,12 +207,12 @@ export function useBlankGrid({ o, set, r, pk: tpk, onRows, onSrc }: BlankGridPro
     cb.current.set({ nrows: x });
     cb.current.onRows(x);
   };
-  const onFocus = useCallback((i: number, j: number) => {
-    last.current = { i, j };
-  }, []);
   const insert = (tag: string) => insertTag({ cb, last, sc, toast, put }, tag);
   const min = o.src ? 0 : 1;
+  // the chosen cell, while it is still inside the table (rows and columns can go away)
+  const cur = at && at.i < n && at.j < heads.length ? at : null;
   return {
+    cur,
     state,
     pk,
     setPk,

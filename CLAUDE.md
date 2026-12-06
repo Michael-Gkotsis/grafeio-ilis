@@ -324,7 +324,7 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   steps are `ui/steps/` (`StepStart` = «Αρχή», `StepKind`, `StepPick`, `StepBlank`, `StepOut`, `StepCheck` = «Έλεγχος»), `ui/build/` (a form the app makes: `Builder` with `part` 'cols' or 'page', `BuilderTables`, `ColsEditor`,
   `ColFmt`, `BlankGrid`, with `model/builder.ts`, `useBlankGrid.ts`) and `ui/map/` (a file of the user: `Mapping` with `part`,
   `ColMap`); shared parts `ui/{BandsPanel,EidChips,ReligionChips,RepHeadRow,RepSigs,TableTabs,TableParts,PickList,Preview,RunDialog,
-  HistDialog}.tsx` and `ui/values/` (the value table editor). Tests: `test/reports-flow-words.test.ts`, `test/reports-flow-frame.test.ts`,
+  HistDialog}.tsx` and `ui/values/` (the editor of a «Πίνακας με αριθμούς»). Tests: `test/reports-flow-words.test.ts`, `test/reports-flow-frame.test.ts`,
   `test/rep-page.test.ts`. «Ποιους αφορά» and «Ποιοι μπαίνουν» (step D, plan sections 4.2 and 4.3): `StepKind` = the kinds as large
   choices with the rows of the day (`kindCounts`); `StepPick` shows a sentence of who goes in and ONLY the conditions in use, as rows
   with their two answers and «Βγάλε» (`ui/steps/PickConds.tsx`: `condRows`, `extraRows` for rooms, Σ.Ι., specialty, ΕΚΕ, religion,
@@ -341,6 +341,16 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   `paperColAt`: the picture has only cell addresses, so the open column is found by the HEADINGS of its table); which row is
   open is `model/useColsView.ts` (`cv` of the page model), and `ui/Preview.tsx` (`col`, `onCol`) marks the open column and
   opens the column the user presses on the paper. Tests: `test/reports-col-rows.test.ts`, `test/reports-cols-step.test.ts`.
+  «Κενός πίνακας» (`ui/build/BlankGrid.tsx`; the grid stays in the left pane, because a table with no headings cannot be found
+  on the picture): «− n +» of the rows, the panel «Το κελί που διάλεξες» for the cell the user is in (`useCurCell` in
+  `model/useBlankGrid.ts`; the ready values and «Άλλη τιμή…» are `ui/build/ValuePick.tsx`) and «Επικόλληση από Excel» (it leads
+  to Ctrl+V: the app may not read the clipboard). Test: `test/reports-blank-step.test.ts`. «Πίνακας με αριθμούς» (the value
+  table, `Report.vals`; the old name «Πίνακας τιμών» is gone from every screen text): `ui/values/ValueTableEditor.tsx` = a list
+  of rows with ONE open row (the same `cv`), `ValueRow.tsx` (a row says how its number is made and shows the number of the
+  day; «Περισσότερα» holds the look of the number, its own day and hour and the tag), `ValueTerms.tsx` («+ Πρόσθεσε»,
+  «− Αφαίρεσε», «Μόνο κάποιοι…»), `AtPick.tsx`; the words and the numbers of the rows are pure in `model/valRows.ts`
+  (`tableNums` = one `evalTables` call, the code of the export); look `ui/reportVals.css` (block `repvals`). Tests:
+  `test/reports-val-rows.test.ts`, `test/reports-val-step.test.ts`.
   The bodies of the other steps get their new look next (steps E to H of the same plan).
   «Υπηρεσίες» is `pages/guard/` (seats, check,
   «Ποιος κάνει τι», exceptions, «Κανόνες», permanent person, limit column, real previews); `screens/guard.ts`,

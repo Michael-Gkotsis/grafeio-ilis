@@ -24,7 +24,7 @@ export function AtPick({ at, set }: AtPickProps) {
   const v = at == null ? '' : AT_CUSTOM.test(at) ? '#c' : at;
   const [txt, setTxt] = useState(at && AT_CUSTOM.test(at) ? at : ''); // the time as typed (valid only as HH:MM)
   return (
-    <div className="rep-opts vt-at">
+    <div className="rep-opts repvals__at">
       <label className="field__label" htmlFor="vt-at">
         Στιγμή μέτρησης
       </label>
@@ -65,7 +65,7 @@ export function AtPick({ at, set }: AtPickProps) {
         />
       )}
       <span className="field__help">
-        Ισχύει για όλους τους πίνακες τιμών του εντύπου· καθορίζει ποιος είναι εξοδούχος, ΔΝ ή παρών εκείνη την ώρα.
+        Ισχύει για όλους τους πίνακες με αριθμούς του εντύπου· καθορίζει ποιος είναι εξοδούχος, ΔΝ ή παρών εκείνη την ώρα.
       </span>
     </div>
   );

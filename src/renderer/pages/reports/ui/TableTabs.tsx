@@ -1,5 +1,5 @@
 // Έντυπα › form page: the tables of a form as buttons (Michael, 22/10): «1 · Στρατιώτες», «2 · Καταστάσεις»…, the
-// value tables «Τιμές 1»…, «+ Πίνακας» and «+ Πίνακας τιμών» (step 3); and the tabs of step 4 when the form has 2+
+// tables with numbers «Αριθμοί 1»…, «+ Πίνακας» and «+ Πίνακας με αριθμούς» (step 3); and the tabs of step 4 when the form has 2+
 // tables («1 · Στρατιώτες 57»; each table has its own filters).
 // Purpose: `TableTabs`, `PickTabs`.
 // Does NOT: add or delete a table (the callbacks do).
@@ -101,10 +101,10 @@ export function TableTabs({
             type="button"
             className="ui-chip ui-chip--sm"
             aria-pressed={vi === i}
-            data-tip="Πίνακας τιμών: κείμενο και αριθμός ανά γραμμή, στο τέλος του εντύπου"
+            data-tip="Πίνακας με αριθμούς: κείμενο και αριθμός ανά γραμμή, στο τέλος του εντύπου"
             onClick={() => setVi?.(i)}
           >
-            {'Τιμές '}
+            {'Αριθμοί '}
             {i + 1}
             {v.title ? ' · ' + v.title.slice(0, 14) : ''}
           </button>
@@ -112,8 +112,8 @@ export function TableTabs({
             <button
               type="button"
               className="rep-chipx__x"
-              aria-label="Σβήσε τον πίνακα τιμών"
-              data-tip="Σβήσε τον πίνακα τιμών"
+              aria-label="Σβήσε τον πίνακα με αριθμούς"
+              data-tip="Σβήσε τον πίνακα με αριθμούς"
               onClick={() => onDelVal(i)}
             >
               {Icon.x}
@@ -126,11 +126,11 @@ export function TableTabs({
           size="sm"
           variant="outline"
           disabled={vs.length >= 4}
-          why="Ως 4 πίνακες τιμών"
+          why="Ως 4 πίνακες με αριθμούς"
           data-tip="Πίνακας με γραμμές όπως «Παρόντες» ή «Ενεργές άδειες = ΚΑ + Τιμητικές + ΔΝ», με αριθμούς από την εφαρμογή. Μπαίνει στο τέλος του εντύπου, πριν τις υπογραφές."
           onClick={onAddVal}
         >
-          + Πίνακας τιμών
+          + Πίνακας με αριθμούς
         </Button>
       )}
     </div>

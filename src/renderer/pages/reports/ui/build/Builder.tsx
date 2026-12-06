@@ -80,7 +80,7 @@ function titleCard(c: BuildCtx, hdLeft: boolean) {
   );
 }
 
-// «Πίνακες της σελίδας» with «+ Πίνακας» and «+ Πίνακας τιμών»
+// «Πίνακες της σελίδας» with «+ Πίνακας» and «+ Πίνακας με αριθμούς»
 function tablesHead(c: BuildCtx) {
   const { more, vals, onAddVal } = c;
   return (
@@ -100,11 +100,11 @@ function tablesHead(c: BuildCtx) {
         size="sm"
         variant="outline"
         disabled={(vals || []).length >= 4}
-        why="Ως 4 πίνακες τιμών"
+        why="Ως 4 πίνακες με αριθμούς"
         data-tip="Πίνακας με γραμμές όπως «Παρόντες» ή «Ενεργές άδειες = ΚΑ + Τιμητικές + ΔΝ», με αριθμούς από την εφαρμογή. Μπαίνει στο τέλος του εντύπου, πριν τις υπογραφές."
         onClick={onAddVal}
       >
-        + Πίνακας τιμών
+        + Πίνακας με αριθμούς
       </Button>
     </div>
   );
@@ -152,7 +152,7 @@ function lineRow({ tinfo, filtersWhy, onFilters }: BuildCtx, x: TableLine) {
   );
 }
 
-// «Χωρίς πίνακα ατόμων (μόνο πίνακες τιμών)»
+// «Χωρίς πίνακα ατόμων (μόνο πίνακες με αριθμούς)»
 function noPeopleRow({ o, setO, setTi, upd }: BuildCtx) {
   return (
     <label className="ui-checkrow">
@@ -169,7 +169,7 @@ function noPeopleRow({ o, setO, setTi, upd }: BuildCtx) {
           }
         }}
       />
-      Χωρίς πίνακα ατόμων (μόνο πίνακες τιμών)
+      Χωρίς πίνακα ατόμων (μόνο πίνακες με αριθμούς)
     </label>
   );
 }

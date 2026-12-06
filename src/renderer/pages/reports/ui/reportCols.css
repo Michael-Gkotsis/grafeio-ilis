@@ -1,6 +1,7 @@
 /*
  * Έντυπα › form page, «Στήλες» of a form the app makes: a column is one row; the open row has its fields under it.
- * Purpose: block `repcols`.
+ * Purpose: block `repcols`; block `repgrid` = the new parts of a «Κενός πίνακας» (the − n + of the rows, the panel
+ *   «Το κελί που διάλεξες»); the grid itself keeps `.rep-grid` (legacy.css).
  * Does NOT: style the list «+ Πρόσθεσε στήλη» (it has the look of «+ Πρόσθεσε όρο», reportPick.css) or the options
  *   of a column (`.rep-colopt`, legacy.css).
  * Owner: renderer/pages/reports (ui/build/ColsEditor.tsx).
@@ -144,4 +145,57 @@
 }
 .repcols__foot .note {
   margin: 0;
+}
+
+/* «Κενός πίνακας»: − n + of the rows */
+.repgrid__step {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.repgrid__step .ui-btn--icon {
+  width: 30px;
+  height: 30px;
+  background: var(--card);
+  font-size: var(--t-md);
+  font-weight: 700;
+}
+/* «Το κελί που διάλεξες» */
+.repgrid__none {
+  margin: 0;
+}
+.repgrid__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.repgrid__cellhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.repgrid__cellhead .muted {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--t-sm);
+}
+.repgrid__clear.ui-btn {
+  color: var(--bad);
+  font-weight: 600;
+}
+.repgrid__vals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 6px;
+  font-size: var(--t-sm);
+}
+.repgrid__paste {
+  display: block;
+  margin-top: 6px;
 }

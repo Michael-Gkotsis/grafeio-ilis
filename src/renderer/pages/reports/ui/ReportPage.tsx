@@ -27,7 +27,7 @@ import { PickTabs, TableTabs } from './TableTabs';
 import { ValueTableEditor } from './values/ValueTableEditor';
 
 // the editor of the open value table (step 3): it takes the place of the table editor
-function valEditor({ vals, vsel, setVals, delVal, r, upd, mode, fold }: ReportPageModel): ReactNode {
+function valEditor({ vals, vsel, setVals, delVal, r, upd, mode, fold, d, cv }: ReportPageModel): ReactNode {
   if (!(vsel >= 0 && vals[vsel])) return null;
   return (
     <ValueTableEditor
@@ -38,6 +38,8 @@ function valEditor({ vals, vsel, setVals, delVal, r, upd, mode, fold }: ReportPa
       del={() => delVal(vsel)}
       at={r.at}
       setAt={(at) => upd({ at })}
+      d={d}
+      cv={cv}
       all={vals}
       upload={mode === 'upload'}
       lay={
@@ -223,7 +225,7 @@ function stepBody(m: ReportPageModel) {
 
 // the question of the open step, above its body
 function question(m: ReportPageModel) {
-  const q = stepQuestion(m.step, m.facts);
+  const q = stepQuestion(m.step, m.facts, m.vals[m.vsel]?.rows.length);
   return (
     <>
       <h2 className="repflow__q">{q.title}</h2>

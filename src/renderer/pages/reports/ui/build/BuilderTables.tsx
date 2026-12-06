@@ -163,7 +163,7 @@ export function tableEditor(c: BuildCtx): ReactNode {
   if (onlyVals(c))
     return (
       <p className="note" style={{ margin: 0 }}>
-        Χωρίς πίνακα ατόμων: το έντυπο έχει μόνο τους πίνακες τιμών.
+        Χωρίς πίνακα ατόμων: το έντυπο έχει μόνο τους πίνακες με αριθμούς.
       </p>
     );
   return firstEd(c);

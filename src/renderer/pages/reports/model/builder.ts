@@ -267,9 +267,9 @@ export function tableLines(c: BuildCtx): TableLine[] {
       on: vi === i,
       pick: () => setVi(i),
       n: 'Τ',
-      name: v.title?.trim() || v.rows[0]?.label || 'Πίνακας τιμών',
-      sub: 'Πίνακας τιμών · ' + nGr(v.rows.length),
-      dl: 'Σβήσε τον πίνακα τιμών',
+      name: v.title?.trim() || v.rows[0]?.label || 'Πίνακας με αριθμούς',
+      sub: 'Αριθμοί · ' + nGr(v.rows.length),
+      dl: 'Σβήσε τον πίνακα με αριθμούς',
       del: () => onDelVal(i),
     })),
   ];
