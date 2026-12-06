@@ -1,5 +1,6 @@
 /*
- * Dialog (.ui-overlay, .ui-dialog sizes, head, body, foot) and its phone sheet-from-the-bottom layout.
+ * Dialog (.ui-overlay, .ui-dialog sizes lg, xl and full = the whole window, head, body, foot) and its phone
+ * sheet-from-the-bottom layout.
  * Does NOT: style the contents of a dialog.
  * Owner layer: renderer/shared/ui. Imported by ui.css into layer(shared-ui) from app/styles/index.css.
  * Why: Dialog.tsx draws these classes.
@@ -86,6 +87,27 @@
     animation: slideup 0.12s ease-out;
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
+}
+
+/* The whole window: a screen that shows the picture of a form (the «Χάρτης…» screens) needs all the room */
+.ui-overlay:has(> .ui-dialog--full) {
+  padding: 0;
+}
+.ui-dialog--full {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border-radius: 0;
+}
+.ui-dialog--full .ui-dialog__body {
+  flex: 1;
+}
+.ui-dialog--full .ui-dialog__foot {
+  border-radius: 0;
+}
+/* the toasts stay above the bar at the bottom of a whole-window dialog */
+body:has(.ui-dialog--full) .ui-toasts {
+  bottom: 76px;
 }
 
 @media (prefers-reduced-motion: reduce) {

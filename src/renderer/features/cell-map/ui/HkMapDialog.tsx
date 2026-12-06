@@ -2,18 +2,19 @@
 //
 // Purpose: `HkMapDialog` shows the picker of the sheet of the front page and «Άλλο φύλλο του αρχείου» (when the file has
 //   more than one sheet; the back side of the form is often on its own sheet, step 5c), the body with the two tabs,
-//   and the two saves: «for later» (the app does not use the map yet) and «save and use» (open only when no label wants
-//   an answer and every ΗΚΑΙ row and state has a cell or the answer «not on this form»).
+//   and the bar at the bottom (ui/MapFoot.tsx): what is missing, and the two saves: «for later» (the app does not use
+//   the map yet) and «save and use» (open only when no label wants an answer and every ΗΚΑΙ row and state has a cell or
+//   the answer «not on this form»). The screen takes the whole window (`size="full"`, Έντυπα redesign step H).
 // Does NOT: hold the state (model/useHkMap.ts does) or read the file (main reads it; the file is never written).
 // Owner layer: renderer/features/cell-map.
 // Why: ported from main (#594; #603 the back page). Step 3b of the template map (@decision Michael 4/12).
 // Covering test: test/cell-map-hk-screen.test.ts, test/cell-map-back.test.ts (the dialog flow in jsdom).
-import { Alert, Button, Dialog, Select, type ValueEvent } from '../../../shared/ui';
-import { MOVED_LATER } from '../model/moved';
+import { Alert, Dialog, Select, type ValueEvent } from '../../../shared/ui';
 import { useHkMap } from '../model/useHkMap';
 import { HkMapBody } from './HkMapBody';
 import { HkSideBody } from './HkSideBody';
 import { SideSelect } from './ListsNote';
+import { MapFoot } from './MapFoot';
 
 /** Props of `HkMapDialog`; `file` empty = the bound ΗΚΑΙ template. */
 export interface HkMapDialogProps {
@@ -23,8 +24,6 @@ export interface HkMapDialogProps {
 }
 
 type Hook = ReturnType<typeof useHkMap>;
-
-const LATER_TIP = 'Ο χάρτης μένει μισός. Μέχρι να τον τελειώσεις, το έντυπο αυτό δεν βγαίνει.';
 
 /** The picker of the sheet of the front page and «Άλλο φύλλο του αρχείου»; nothing when the file has one sheet. */
 function SheetPick({ m }: { m: Hook }) {
@@ -89,30 +88,12 @@ export function HkMapDialog({ file, onClose, onSaved }: HkMapDialogProps) {
   const { model, hb } = m;
   return (
     <Dialog
-      size="xl"
+      size="full"
       title="Χάρτης προτύπου: ΗΚΑΙ"
       description={model ? model.name + ' · φύλλο «' + model.sheet + '»' : ''}
       onClose={onClose}
       dirty={m.dirty}
-      footer={
-        <>
-          <span className="tm__foot">
-            Η εφαρμογή γράφει μόνο στα κελιά του χάρτη. Τα κείμενα και οι τύποι του αρχείου σου δεν αλλάζουν ποτέ.
-          </span>
-          <Button
-            variant="outline"
-            disabled={!model || !m.slotsN}
-            why="Ο χάρτης δεν έχει κανένα κελί"
-            data-tip={m.moved ? MOVED_LATER : LATER_TIP}
-            onClick={() => m.save(false)}
-          >
-            Αποθήκευση για αργότερα
-          </Button>
-          <Button disabled={!!m.why} why={m.why || undefined} onClick={() => m.save(true)}>
-            Αποθήκευση και χρήση
-          </Button>
-        </>
-      }
+      footer={<MapFoot why={m.why} empty={!model || !m.slotsN} moved={!!m.moved} save={m.save} />}
     >
       <SheetPick m={m} />
       {m.err ? (

@@ -891,6 +891,8 @@ button.lists__n{text-decoration:underline dotted;text-underline-offset:3px;color
 .rep-pvbar__cnt{display:flex;gap:2px 14px;flex-wrap:wrap;font-size:12px;font-weight:600;color:var(--muted-fg)}
 .rep-wiz__why,.btn-why{margin-right:auto;font-size:12px;color:var(--muted-fg)}.btn-why{align-self:center}
 .rep-pv{background:var(--backdrop);border-radius:var(--radius);padding:10px;min-height:240px;max-height:62vh;overflow:auto;position:relative}
+/* «Χάρτης…» in the whole window: the picture takes the height that is left (with the row of sheet pickers: less); the strip that `html` keeps for its scrollbar (line 6) would show the page behind at the right edge, so it goes away while the dialog is open */
+.ui-dialog--full .cmap__paper{max-height:max(280px,calc(100vh - 322px))}.ui-dialog--full:has(.cmap__pick) .cmap__paper{max-height:max(280px,calc(100vh - 414px))}html:has(.ui-dialog--full){scrollbar-gutter:auto}
 .rep-pv.is-busy .rep-pv__page{opacity:.55;transition:opacity .2s}
 .rep-pv .empty{color:var(--backdrop-fg)}
 .rep-pv__more{color:var(--backdrop-fg);text-align:center;margin:0}

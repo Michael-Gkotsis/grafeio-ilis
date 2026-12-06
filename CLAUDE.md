@@ -374,7 +374,12 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   and opens the column of the cell the user presses (`mapOn`, `mapMarks`, `paperPick`). «Υπογραφές» (`part` 'page') shows
   the signatures, with the header and «Θέσεις στο χαρτί…» in «Περισσότερες επιλογές». Look `ui/reportMap.css` (block
   `repmap`). Tests: `test/reports-map-rows.test.ts`, `test/reports-map-step.test.ts`.
-  The «Χάρτης…» screens get their small fits next (step H of the same plan).
+  The «Χάρτης…» screens (step H, plan section 6; Michael 6/12: whole window and small fits): both dialogs take the whole
+  window (`Dialog` `size="full"`, class `ui-dialog--full` in `shared/ui/Dialog.css`; the height of the picture is one rule
+  in legacy.css next to `.rep-pv`, which wins over the features layer), their bar at the bottom is
+  `features/cell-map/ui/MapFoot.tsx` (`MapFoot`, `footSay`: one sentence that says what is missing before «Αποθήκευση
+  και χρήση», else that the map is complete; the two saves) and the open items of the summaries have the mark «Θέλει
+  απάντηση». Test: `test/cell-map-foot.test.ts`.
   «Υπηρεσίες» is `pages/guard/` (seats, check,
   «Ποιος κάνει τι», exceptions, «Κανόνες», permanent person, limit column, real previews); `screens/guard.ts`,
   `whodoes.ts`, `skips.ts`, `outsPlan.ts` only re-export it.

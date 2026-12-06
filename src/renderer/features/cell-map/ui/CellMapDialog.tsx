@@ -2,21 +2,22 @@
 // the app writes in each cell.
 //
 // Purpose: `CellMapDialog` shows the pickers of the sheet and of the services form (when the file or the app has more than
-//   one), the body with the two tabs, and the two saves: «for later» (the app does not use the map yet) and «save and use»
-//   (open only when every seat of the app has a cell or the answer «not on this form»; the Εξοδούχοι file: when the
-//   map has one name list). «Άλλο φύλλο του αρχείου» (step 5): the body shows another sheet of the same file and its
-//   cells go into the same map.
+//   one), the body with the two tabs, and the bar at the bottom (ui/MapFoot.tsx): what is missing, and the two saves:
+//   «for later» (the app does not use the map yet) and «save and use» (open only when every seat of the app has a cell
+//   or the answer «not on this form»; the Εξοδούχοι file: when the map has one name list). The screen takes the whole
+//   window (`size="full"`, Έντυπα redesign step H): the picture of the form needs the room. «Άλλο φύλλο του αρχείου»
+//   (step 5): the body shows another sheet of the same file and its cells go into the same map.
 // Does NOT: hold the state (model/useCellMap.ts does) or read the file (main reads it; the file is never written).
 // Owner layer: renderer/features/cell-map.
 // Why: ported from main (#585). Step 2 of the template map (@decision Michael 4/12).
 // Covering test: test/cell-map-screen.test.ts, test/cell-map-lists-screen.test.ts, test/cell-map-outs.test.ts (the
 //   dialog flow in jsdom).
 import type { FormKind } from '../../../../shared/sources';
-import { Alert, Button, Dialog, Select, type ValueEvent } from '../../../shared/ui';
-import { MOVED_LATER } from '../model/moved';
+import { Alert, Dialog, Select, type ValueEvent } from '../../../shared/ui';
 import { useCellMap } from '../model/useCellMap';
 import { CellMapBody } from './CellMapBody';
 import { SideSelect } from './ListsNote';
+import { MapFoot } from './MapFoot';
 
 /** Props of `CellMapDialog`; `file` empty = the bound template. */
 export interface CellMapDialogProps {
@@ -27,8 +28,6 @@ export interface CellMapDialogProps {
 }
 
 type Hook = ReturnType<typeof useCellMap>;
-
-const LATER_TIP = 'Ο χάρτης μένει μισός. Μέχρι να τον τελειώσεις, το έντυπο αυτό δεν βγαίνει.';
 
 /** The pickers of the sheet of the map, of the services form and of another sheet; nothing when there is one of each. */
 function Pickers({ m }: { m: Hook }) {
@@ -92,30 +91,12 @@ export function CellMapDialog({ form, file, onClose, onSaved }: CellMapDialogPro
   const { model } = m;
   return (
     <Dialog
-      size="xl"
+      size="full"
       title={m.outs ? 'Χάρτης προτύπου: Εξοδούχοι' : 'Χάρτης προτύπου: Υπηρεσίες'}
       description={model ? model.name + ' · φύλλο «' + m.view + '»' : ''}
       onClose={onClose}
       dirty={m.dirty}
-      footer={
-        <>
-          <span className="tm__foot">
-            Η εφαρμογή γράφει μόνο στα κελιά του χάρτη. Τα κείμενα και οι τύποι του αρχείου σου δεν αλλάζουν ποτέ.
-          </span>
-          <Button
-            variant="outline"
-            disabled={!model || !m.d.slots.length}
-            why="Ο χάρτης δεν έχει κανένα κελί"
-            data-tip={m.moved ? MOVED_LATER : LATER_TIP}
-            onClick={() => m.save(false)}
-          >
-            Αποθήκευση για αργότερα
-          </Button>
-          <Button disabled={!!m.why} why={m.why || undefined} onClick={() => m.save(true)}>
-            Αποθήκευση και χρήση
-          </Button>
-        </>
-      }
+      footer={<MapFoot why={m.why} empty={!model || !m.d.slots.length} moved={!!m.moved} save={m.save} />}
     >
       <Pickers m={m} />
       {m.err ? (

@@ -12,7 +12,7 @@ import type { Settings } from '../../../../core/model/settings';
 import type { MapHead } from '../../../../core/excel-in/cellMap';
 import type { MapModel } from '../../../../core/excel-in/cellMapEdit';
 import { coverKeys, skipLabels, type HkDraft } from '../../../../core/excel-in/cellMapHkDraft';
-import { Alert, Button } from '../../../shared/ui';
+import { Alert, Badge, Button } from '../../../shared/ui';
 import type { BackNoteProps } from '../model/back';
 import type { GrowProps } from '../model/grow';
 import { cellsText, quote, type HkView } from '../model/hkView';
@@ -90,7 +90,8 @@ function AskList({ p }: { p: HkSummaryProps }) {
               <b>{quote(p.model, a.ref)}</b>{' '}
               <small className="muted">
                 {a.ref} · {cellsText(a.cells.length)}
-              </small>
+              </small>{' '}
+              <Badge tone="warn">Θέλει απάντηση</Badge>
             </span>
             <Button size="sm" variant="outline" onClick={() => p.onPick(a.ref)}>
               Απάντησε
