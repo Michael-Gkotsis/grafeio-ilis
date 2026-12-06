@@ -7,7 +7,7 @@ import type { ChangeEvent } from 'react';
 import { roomTxt, unitOf, type Person, type Settings } from '../../../../shared/domain';
 import { dischargeLabel, essoMonthsOf, isUnit, personDischarge } from '../../../../shared/mode';
 import { dutyLimitInfo, type LimitInfo } from '../../../../core/duty/dutyLimit';
-import { isEpop, monthTxt } from '../../../../shared/rules';
+import { isEpop, monthTxt, noDutySet, NONE_KEY } from '../../../../shared/rules';
 import { HeldBlock } from '../../../entities/asset';
 import { rkShort } from '../../../entities/person';
 import type { PersonSheetModel } from '../model/usePersonSheet';
@@ -50,12 +50,41 @@ function limitRow(lim: LimitInfo | null) {
   );
 }
 
+/** The switch «Καμία υπηρεσία» of the soldier: one press = one `setCap` command = one undo. */
+function noDutyRow({ state, run, toast, ...m }: PersonSheetModel) {
+  const p = m.p!;
+  const on = noDutySet(state, p.id);
+  return (
+    <>
+      <dt>Καμία υπηρεσία</dt>
+      <dd>
+        <label className="kv__check">
+          <input
+            type="checkbox"
+            className="ui-check"
+            checked={on}
+            onChange={async (e: ChangeEvent<HTMLInputElement>) => {
+              const on = e.target.checked;
+              if (await run({ t: 'setCap', pid: p.id, key: NONE_KEY, v: on ? 'off' : 'clear' }, false))
+                toast({ text: rkShort(p) + (on ? ': καμία υπηρεσία' : ': κάνει ξανά υπηρεσίες') });
+            }}
+          />
+          <span>{on ? 'Ναι' : 'Όχι'}</span>
+        </label>
+        <span className="muted" style={{ fontSize: '12px' }}>
+          {' '}
+          Ναι = η συμπλήρωση δεν τον βάζει σε καμία υπηρεσία
+        </span>
+      </dd>
+    </>
+  );
+}
+
 /** The tab: a plain function the sheet calls, not a component (so it adds no render of its own). */
 export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
   const { state, today, run, toast } = m;
   const p = m.p!;
   const { lists, si } = view;
-  const lim = dutyLimitInfo(state, today, p);
   return (
     <dl className="kv">
       <dt>Βαθμός</dt>
@@ -103,7 +132,8 @@ export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
           </dd>
         </>
       )}
-      {limitRow(lim)}
+      {limitRow(dutyLimitInfo(state, today, p))}
+      {noDutyRow(m)}
       <dt>Δικαίωμα ΔΝ</dt>
       <dd>
         <label className="kv__check">

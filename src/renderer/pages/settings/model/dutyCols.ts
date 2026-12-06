@@ -6,6 +6,8 @@
 import { useMemo } from 'react';
 import type { BlockDef, Settings } from '../../../../shared/domain';
 import { blocksOf, phaseList } from '../../../../shared/domain';
+import { capCols, LY_LABEL, lyBlk } from '../../../../shared/rules';
+import type { Blk } from '../../../../shared/si';
 import { useStore } from '../../../shared/model';
 
 /**
@@ -32,6 +34,17 @@ export function dutyColsOf(st: Settings): DutyCol[] {
     seen.add(b.id);
     return true;
   });
+}
+
+/**
+ * The column «Λ/Υ – Δ/Υ» of the Σ.Ι. table (not of Καταστάσεις), or `null` when the form has no Λ/Υ duty. It carries the
+ * other duties (`others`) its default «Ναι / Όχι» is computed from.
+ * @param st - the settings
+ */
+export function lyColOf(st: Settings): (DutyCol & Blk) | null {
+  if (!capCols(st).some((c) => c.kind === 'ly')) return null;
+  const { id, armed, others } = lyBlk(st);
+  return { id, kind: 'ly', name: LY_LABEL, armed, posts: [], others };
 }
 
 /** The duty columns for the settings of the store; the list keeps its reference until the settings change. */

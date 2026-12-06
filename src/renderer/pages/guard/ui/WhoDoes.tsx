@@ -20,6 +20,7 @@ import {
   type ValueEvent,
 } from '../../../shared/ui';
 import { rkShort } from '../../../entities/person';
+import { NONE_KEY } from '../../../../shared/rules';
 import { colTip, DAY2, FILTERS } from '../model/whoView';
 import { useWhoDoes, type WhoModel } from '../model/useWhoDoes';
 import { WhoRow } from './WhoRow';
@@ -36,6 +37,7 @@ const LEGEND_TAIL =
   ' κάνει παρά τη Σ.Ι./το πόστο · μέρα με γραμμή: καμία υπηρεσία εκείνη τη μέρα.\n' +
   '      Ισχύει στην επιλογή ατόμου και στην αυτόματη συμπλήρωση· με το χέρι μπαίνει πάντα, με επιβεβαίωση. ' +
   'Οι μόνιμοι Λ/Υ και Δ/Υ μπαίνουν πάντα στην κενή θέση, με προειδοποίηση. ' +
+  '«Καμία υπηρεσία» (τελευταία στήλη): δεν μπαίνει πουθενά στη συμπλήρωση, ούτε σε νέες υπηρεσίες. ' +
   'Κάθε νέα υπηρεσία («+ Νέα υπηρεσία») γίνεται μόνη της στήλη εδώ.';
 
 function toolbar(w: WhoModel) {
@@ -122,7 +124,7 @@ function filters(w: WhoModel) {
 
 // The header row of the table: one button per duty (click: only those who do not do it) and the weekdays.
 function head(w: WhoModel) {
-  const { state, cols, grid, colF, setColF, colN } = w;
+  const { state, cols, grid, colF, setColF, colN, noneN } = w;
   return (
     // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="row" as before
     // biome-ignore lint/a11y/useFocusableInteractive: frozen DOM, the header row is not focusable
@@ -141,6 +143,16 @@ function head(w: WhoModel) {
           <small className={cx(colN[i] > 0 && 'has-n')}>{colN[i] ? 'όχι ' + colN[i] : 'όλοι'}</small>
         </button>
       ))}
+      <button
+        type="button"
+        className="whod__colhd"
+        aria-pressed={colF === NONE_KEY}
+        data-tip="Καμία υπηρεσία: η συμπλήρωση δεν βάζει τον στρατιώτη σε καμία υπηρεσία. Πάτα: μόνο όσοι το έχουν"
+        onClick={() => setColF(colF === NONE_KEY ? null : NONE_KEY)}
+      >
+        <span className="whod__lbl">Καμία υπηρεσία</span>
+        <small className={cx(noneN > 0 && 'has-n')}>{noneN ? noneN + ' άτομα' : 'κανείς'}</small>
+      </button>
       <span
         className="whod__dayhd"
         data-tip={
@@ -163,7 +175,7 @@ function head(w: WhoModel) {
 
 function table(w: WhoModel) {
   const { cols, rows, height, whodHead, filter, dq, unit, room, colF, only, hintOf, ownOf, cells, grid, lists } = w;
-  const { act, openP } = w;
+  const { act, openP, noneOf } = w;
   return (
     // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="table" as before
     <div className="ptable ptable--whod" role="table" aria-rowcount={rows.length}>
@@ -173,7 +185,7 @@ function table(w: WhoModel) {
         rowHeight={46}
         height={height + whodHead}
         headHeight={whodHead}
-        minWidth={190 + cols.length * 80 + 246}
+        minWidth={190 + (cols.length + 1) * 80 + 246}
         head={head(w)}
         resetKey={filter + '|' + dq + '|' + unit + '|' + room + '|' + colF + '|' + only}
         renderRow={(p: Person, i: number, style: CSSProperties) => {
@@ -186,6 +198,7 @@ function table(w: WhoModel) {
               own={ownOf(p)}
               cols={cols}
               cells={cells.get(p.id)!}
+              none={noneOf(p)}
               odd={i % 2 === 1}
               grid={grid}
               hintTxt={h?.txt}
@@ -195,6 +208,7 @@ function table(w: WhoModel) {
               onCell={act.cell}
               onDay={act.day}
               onReset={act.reset}
+              onNone={act.none}
               onOpen={openP}
             />
           );

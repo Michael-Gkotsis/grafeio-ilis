@@ -20,6 +20,8 @@ export interface WhoRowProps {
   own: boolean;
   cols: CapCol[];
   cells: CapCell[];
+  /** The switch «Καμία υπηρεσία» is on: the fill never puts him in any duty. */
+  none: boolean;
   odd: boolean;
   grid: string;
   hintTxt?: string;
@@ -30,13 +32,14 @@ export interface WhoRowProps {
   onCell: (p: Person, col: CapCol, c: CapCell) => void;
   onDay: (p: Person, d: number) => void;
   onReset: (p: Person) => void;
+  onNone: (p: Person, on: boolean) => void;
   onOpen: (pid: number) => void;
 }
 
 /** The line. The function keeps the name `Row` the render-count scripts know it by. */
 export const WhoRow = memo(function Row(props: WhoRowProps) {
-  const { p, own, cols, cells, odd, grid, hintTxt, hintTip, hintBad, lists, style } = props;
-  const { onCell, onDay, onReset, onOpen } = props;
+  const { p, own, cols, cells, none, odd, grid, hintTxt, hintTip, hintBad, lists, style } = props;
+  const { onCell, onDay, onReset, onNone, onOpen } = props;
   const hint = hintTxt ? { txt: hintTxt, tip: hintTip, bad: hintBad } : null;
   const days: number[] = p.offDays || [];
   return (
@@ -85,6 +88,22 @@ export const WhoRow = memo(function Row(props: WhoRowProps) {
           </span>
         );
       })}
+      <span className="whod__c">
+        <button
+          type="button"
+          className={cx('whod__cell', none ? 'is-off' : 'is-on')}
+          aria-pressed={none}
+          aria-label={rkShort(p) + ', Καμία υπηρεσία: ' + (none ? 'ναι' : 'όχι')}
+          data-tip={
+            none
+              ? 'Καμία υπηρεσία: η συμπλήρωση δεν τον βάζει πουθενά. Πάτα: όπως πριν'
+              : 'Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)'
+          }
+          onClick={() => onNone(p, none)}
+        >
+          {none ? '✕' : '○'}
+        </button>
+      </span>
       {/* biome-ignore lint/a11y/useSemanticElements: frozen DOM, a span with role="group" as before */}
       <span className="whod__days" role="group" aria-label={'Μέρες υπηρεσίας ' + rkShort(p)}>
         {WEEK.map((d) => {

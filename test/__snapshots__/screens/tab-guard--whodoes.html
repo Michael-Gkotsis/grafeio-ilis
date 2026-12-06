@@ -54,8 +54,8 @@
   </div>
   <div class="ptable ptable--whod" role="table" aria-rowcount="12">
     <div class="vlist whod__body" data-rows="12" style="height:560px">
-      <div class="vlist__head" style="min-width:836px;height:60px">
-        <div class="ptable__head whod__head" role="row" style="grid-template-columns:minmax(190px,1.6fr) repeat(5,minmax(80px,88px)) 212px 34px">
+      <div class="vlist__head" style="min-width:996px;height:60px">
+        <div class="ptable__head whod__head" role="row" style="grid-template-columns:minmax(190px,1.6fr) repeat(7,minmax(80px,88px)) 212px 34px">
           <span>
             Στρατιώτης
           </span>
@@ -99,6 +99,22 @@
               όχι 3
             </small>
           </button>
+          <button type="button" class="whod__colhd" aria-pressed="false" data-tip="Λ/Υ – Δ/Υ · ΣΒΕΝ και ΣΠΕΝ. Πάτα: μόνο όσοι δεν κάνουν λ/υ – δ/υ">
+            <span class="whod__lbl">
+              Λ/Υ – Δ/Υ
+            </span>
+            <small class="">
+              όλοι
+            </small>
+          </button>
+          <button type="button" class="whod__colhd" aria-pressed="false" data-tip="Καμία υπηρεσία: η συμπλήρωση δεν βάζει τον στρατιώτη σε καμία υπηρεσία. Πάτα: μόνο όσοι το έχουν">
+            <span class="whod__lbl">
+              Καμία υπηρεσία
+            </span>
+            <small class="">
+              κανείς
+            </small>
+          </button>
           <span class="whod__dayhd" data-tip="Μέρες που κάνει υπηρεσία (καμία υπηρεσία τις άλλες). Μετρά η μέρα που ξεκινά η υπηρεσία, 14:00.">
             <span>
               Μέρες υπηρεσίας
@@ -131,8 +147,8 @@
           </span>
         </div>
       </div>
-      <div class="vlist__inner" style="height:552px;min-width:836px">
-        <div class="ptable__row whod__row" role="row" style="position:absolute;top:0;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(5,minmax(80px,88px)) 212px 34px">
+      <div class="vlist__inner" style="height:552px;min-width:996px">
+        <div class="ptable__row whod__row" role="row" style="position:absolute;top:0;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(7,minmax(80px,88px)) 212px 34px">
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΘ) ΔΟΚΙΜΙΟΣ ΑΛΦΑΣ · καρτέλα οπλίτη">
               <b>
@@ -176,6 +192,16 @@
               ✓
             </button>
           </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΘ) ΔΟΚΙΜΙΟΣ Α., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΤΘ) ΔΟΚΙΜΙΟΣ Α., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΣΤΡ (ΤΘ) ΔΟΚΙΜΙΟΣ Α.">
             <button type="button" class="whod__day" aria-pressed="true" data-tip="Κάνει υπηρεσία Δευτέρα. Πάτα: όχι Δευτέρα">
               Δε
@@ -202,7 +228,7 @@
           <span class="whod__reset">
           </span>
         </div>
-        <div class="ptable__row whod__row is-odd" role="row" style="position:absolute;top:46px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(5,minmax(80px,88px)) 212px 34px">
+        <div class="ptable__row whod__row is-odd" role="row" style="position:absolute;top:46px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(7,minmax(80px,88px)) 212px 34px">
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΣΤΡ (ΔΒ) ΘΕΩΡΗΤΙΚΟΣ ΖΗΤΑΣ · καρτέλα οπλίτη">
               <b>
@@ -246,6 +272,16 @@
               ✓
             </button>
           </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΔΒ) ΘΕΩΡΗΤΙΚΟΣ Ζ., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΔΒ) ΘΕΩΡΗΤΙΚΟΣ Ζ., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΣΤΡ (ΔΒ) ΘΕΩΡΗΤΙΚΟΣ Ζ.">
             <button type="button" class="whod__day" aria-pressed="true" data-tip="Κάνει υπηρεσία Δευτέρα. Πάτα: όχι Δευτέρα">
               Δε
@@ -272,7 +308,7 @@
           <span class="whod__reset">
           </span>
         </div>
-        <div class="ptable__row whod__row" role="row" style="position:absolute;top:92px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(5,minmax(80px,88px)) 212px 34px">
+        <div class="ptable__row whod__row" role="row" style="position:absolute;top:92px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(7,minmax(80px,88px)) 212px 34px">
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΧ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ ΖΗΤΑΣ · καρτέλα οπλίτη">
               <b>
@@ -313,6 +349,16 @@
               ✓
             </button>
           </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΧ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ Ζ., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΤΧ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ Ζ., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΣΤΡ (ΤΧ) ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ Ζ.">
             <button type="button" class="whod__day" aria-pressed="true" data-tip="Κάνει υπηρεσία Δευτέρα. Πάτα: όχι Δευτέρα">
               Δε
@@ -339,7 +385,7 @@
           <span class="whod__reset">
           </span>
         </div>
-        <div class="ptable__row whod__row is-odd" role="row" style="position:absolute;top:138px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(5,minmax(80px,88px)) 212px 34px">
+        <div class="ptable__row whod__row is-odd" role="row" style="position:absolute;top:138px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(7,minmax(80px,88px)) 212px 34px">
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΔΝΕΑΣ (ΠΖ) ΠΙΘΑΝΟΣ ΒΗΤΑΣ · καρτέλα οπλίτη">
               <b>
@@ -380,6 +426,16 @@
               ✓
             </button>
           </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΔΝΕΑΣ (ΠΖ) ΠΙΘΑΝΟΣ Β., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΔΝΕΑΣ (ΠΖ) ΠΙΘΑΝΟΣ Β., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΔΝΕΑΣ (ΠΖ) ΠΙΘΑΝΟΣ Β.">
             <button type="button" class="whod__day" aria-pressed="true" data-tip="Κάνει υπηρεσία Δευτέρα. Πάτα: όχι Δευτέρα">
               Δε
@@ -406,7 +462,7 @@
           <span class="whod__reset">
           </span>
         </div>
-        <div class="ptable__row whod__row" role="row" style="position:absolute;top:184px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(5,minmax(80px,88px)) 212px 34px">
+        <div class="ptable__row whod__row" role="row" style="position:absolute;top:184px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(7,minmax(80px,88px)) 212px 34px">
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΔΝΕΑΣ (ΔΒ) ΥΠΟΘΕΤΙΔΗΣ ΒΗΤΑΣ · καρτέλα οπλίτη">
               <b>
@@ -447,6 +503,16 @@
               ✓
             </button>
           </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΔΝΕΑΣ (ΔΒ) ΥΠΟΘΕΤΙΔΗΣ Β., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΔΝΕΑΣ (ΔΒ) ΥΠΟΘΕΤΙΔΗΣ Β., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΔΝΕΑΣ (ΔΒ) ΥΠΟΘΕΤΙΔΗΣ Β.">
             <button type="button" class="whod__day" aria-pressed="true" data-tip="Κάνει υπηρεσία Δευτέρα. Πάτα: όχι Δευτέρα">
               Δε
@@ -473,7 +539,7 @@
           <span class="whod__reset">
           </span>
         </div>
-        <div class="ptable__row whod__row is-odd" role="row" style="position:absolute;top:230px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(5,minmax(80px,88px)) 212px 34px">
+        <div class="ptable__row whod__row is-odd" role="row" style="position:absolute;top:230px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(7,minmax(80px,88px)) 212px 34px">
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΣΤΡ (ΠΖ) ΦΑΝΤΑΣΙΟΣ ΘΗΤΑΣ · καρτέλα οπλίτη">
               <b>
@@ -517,6 +583,16 @@
               —
             </button>
           </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΠΖ) ΦΑΝΤΑΣΙΟΣ Θ., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΠΖ) ΦΑΝΤΑΣΙΟΣ Θ., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΣΤΡ (ΠΖ) ΦΑΝΤΑΣΙΟΣ Θ.">
             <button type="button" class="whod__day" aria-pressed="true" data-tip="Κάνει υπηρεσία Δευτέρα. Πάτα: όχι Δευτέρα">
               Δε
@@ -543,7 +619,7 @@
           <span class="whod__reset">
           </span>
         </div>
-        <div class="ptable__row whod__row" role="row" style="position:absolute;top:276px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(5,minmax(80px,88px)) 212px 34px">
+        <div class="ptable__row whod__row" role="row" style="position:absolute;top:276px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(7,minmax(80px,88px)) 212px 34px">
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) ΠΛΑΣΜΑΤΙΚΟΣ ΓΑΜΜΑΣ · καρτέλα οπλίτη">
               <b>
@@ -584,6 +660,16 @@
               ✓
             </button>
           </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) ΠΛΑΣΜΑΤΙΚΟΣ Γ., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) ΠΛΑΣΜΑΤΙΚΟΣ Γ., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΕΠΟΠ ΛΧΙΑΣ (ΤΘ) ΠΛΑΣΜΑΤΙΚΟΣ Γ.">
             <button type="button" class="whod__day" aria-pressed="true" data-tip="Κάνει υπηρεσία Δευτέρα. Πάτα: όχι Δευτέρα">
               Δε
@@ -610,7 +696,7 @@
           <span class="whod__reset">
           </span>
         </div>
-        <div class="ptable__row whod__row is-odd" role="row" style="position:absolute;top:322px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(5,minmax(80px,88px)) 212px 34px">
+        <div class="ptable__row whod__row is-odd" role="row" style="position:absolute;top:322px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(7,minmax(80px,88px)) 212px 34px">
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΧ) ΤΥΧΑΙΟΣ ΚΑΠΠΑΣ · καρτέλα οπλίτη">
               <b>
@@ -654,6 +740,16 @@
               —
             </button>
           </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΧ) ΤΥΧΑΙΟΣ Κ., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΤΧ) ΤΥΧΑΙΟΣ Κ., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΣΤΡ (ΤΧ) ΤΥΧΑΙΟΣ Κ.">
             <button type="button" class="whod__day" aria-pressed="true" data-tip="Κάνει υπηρεσία Δευτέρα. Πάτα: όχι Δευτέρα">
               Δε
@@ -680,7 +776,7 @@
           <span class="whod__reset">
           </span>
         </div>
-        <div class="ptable__row whod__row" role="row" style="position:absolute;top:368px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(5,minmax(80px,88px)) 212px 34px">
+        <div class="ptable__row whod__row" role="row" style="position:absolute;top:368px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(7,minmax(80px,88px)) 212px 34px">
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΣΤΡ (ΔΒ) ΑΓΝΩΣΤΟΠΟΥΛΟΣ ΔΕΛΤΑΣ · καρτέλα οπλίτη">
               <b>
@@ -721,6 +817,16 @@
               ✓
             </button>
           </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΔΒ) ΑΓΝΩΣΤΟΠΟΥΛΟΣ Δ., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΔΒ) ΑΓΝΩΣΤΟΠΟΥΛΟΣ Δ., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΣΤΡ (ΔΒ) ΑΓΝΩΣΤΟΠΟΥΛΟΣ Δ.">
             <button type="button" class="whod__day" aria-pressed="true" data-tip="Κάνει υπηρεσία Δευτέρα. Πάτα: όχι Δευτέρα">
               Δε
@@ -747,7 +853,7 @@
           <span class="whod__reset">
           </span>
         </div>
-        <div class="ptable__row whod__row is-odd" role="row" style="position:absolute;top:414px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(5,minmax(80px,88px)) 212px 34px">
+        <div class="ptable__row whod__row is-odd" role="row" style="position:absolute;top:414px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(7,minmax(80px,88px)) 212px 34px">
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΣΤΡ (ΠΖ) ΔΕΙΓΜΑΤΑΣ ΛΑΜΔΑΣ · καρτέλα οπλίτη">
               <b>
@@ -791,6 +897,16 @@
               ✓
             </button>
           </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΠΖ) ΔΕΙΓΜΑΤΑΣ Λ., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΠΖ) ΔΕΙΓΜΑΤΑΣ Λ., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΣΤΡ (ΠΖ) ΔΕΙΓΜΑΤΑΣ Λ.">
             <button type="button" class="whod__day" aria-pressed="true" data-tip="Κάνει υπηρεσία Δευτέρα. Πάτα: όχι Δευτέρα">
               Δε
@@ -817,7 +933,7 @@
           <span class="whod__reset">
           </span>
         </div>
-        <div class="ptable__row whod__row" role="row" style="position:absolute;top:460px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(5,minmax(80px,88px)) 212px 34px">
+        <div class="ptable__row whod__row" role="row" style="position:absolute;top:460px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(7,minmax(80px,88px)) 212px 34px">
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΘ) ΕΙΚΟΝΙΚΟΣ ΕΨΙΛΟΝ · καρτέλα οπλίτη">
               <b>
@@ -858,6 +974,16 @@
               —
             </button>
           </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΘ) ΕΙΚΟΝΙΚΟΣ Ε., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΤΘ) ΕΙΚΟΝΙΚΟΣ Ε., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
+            </button>
+          </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΣΤΡ (ΤΘ) ΕΙΚΟΝΙΚΟΣ Ε.">
             <button type="button" class="whod__day" aria-pressed="true" data-tip="Κάνει υπηρεσία Δευτέρα. Πάτα: όχι Δευτέρα">
               Δε
@@ -884,7 +1010,7 @@
           <span class="whod__reset">
           </span>
         </div>
-        <div class="ptable__row whod__row is-odd" role="row" style="position:absolute;top:506px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(5,minmax(80px,88px)) 212px 34px">
+        <div class="ptable__row whod__row is-odd" role="row" style="position:absolute;top:506px;left:0;right:0;height:46px;grid-template-columns:minmax(190px,1.6fr) repeat(7,minmax(80px,88px)) 212px 34px">
           <span class="whod__name">
             <button type="button" class="linkish" data-tip="ΣΤΡ (ΤΧ) ΠΡΟΣΩΡΙΝΟΣ ΑΛΦΑΣ · καρτέλα οπλίτη">
               <b>
@@ -923,6 +1049,16 @@
           <span class="whod__c">
             <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΧ) ΠΡΟΣΩΡΙΝΟΣ Α., ΤΑΕ: Κάνει ταε" data-tip="Κάνει ταε. Πάτα: δεν κάνει">
               ✓
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-label="ΣΤΡ (ΤΧ) ΠΡΟΣΩΡΙΝΟΣ Α., Λ/Υ – Δ/Υ: Κάνει λ/υ – δ/υ" data-tip="Κάνει λ/υ – δ/υ. Πάτα: δεν κάνει">
+              ✓
+            </button>
+          </span>
+          <span class="whod__c">
+            <button type="button" class="whod__cell is-on" aria-pressed="false" aria-label="ΣΤΡ (ΤΧ) ΠΡΟΣΩΡΙΝΟΣ Α., Καμία υπηρεσία: όχι" data-tip="Πάτα για να μην μπαίνει σε καμία υπηρεσία (ούτε σε νέες)">
+              ○
             </button>
           </span>
           <span class="whod__days" role="group" aria-label="Μέρες υπηρεσίας ΣΤΡ (ΤΧ) ΠΡΟΣΩΡΙΝΟΣ Α.">
@@ -975,7 +1111,7 @@
       ✓!
     </b>
      κάνει παρά τη Σ.Ι./το πόστο · μέρα με γραμμή: καμία υπηρεσία εκείνη τη μέρα.
-      Ισχύει στην επιλογή ατόμου και στην αυτόματη συμπλήρωση· με το χέρι μπαίνει πάντα, με επιβεβαίωση. Οι μόνιμοι Λ/Υ και Δ/Υ μπαίνουν πάντα στην κενή θέση, με προειδοποίηση. Κάθε νέα υπηρεσία («+ Νέα υπηρεσία») γίνεται μόνη της στήλη εδώ.
+      Ισχύει στην επιλογή ατόμου και στην αυτόματη συμπλήρωση· με το χέρι μπαίνει πάντα, με επιβεβαίωση. Οι μόνιμοι Λ/Υ και Δ/Υ μπαίνουν πάντα στην κενή θέση, με προειδοποίηση. «Καμία υπηρεσία» (τελευταία στήλη): δεν μπαίνει πουθενά στη συμπλήρωση, ούτε σε νέες υπηρεσίες. Κάθε νέα υπηρεσία («+ Νέα υπηρεσία») γίνεται μόνη της στήλη εδώ.
   </p>
 </div>
 <div class="ui-toasts" aria-live="polite">

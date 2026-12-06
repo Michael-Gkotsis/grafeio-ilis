@@ -4,13 +4,13 @@
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/si.ts (Phase 6); hook order is unchanged.
 // Covering test: test/settings-si-view.test.ts, test/screens-settings-guide.test.ts.
 import { useMemo, useState } from 'react';
-import type { BlockDef } from '../../../../shared/domain';
 import type { UserLists } from '../../../../shared/ranks';
-import type { SiConfig } from '../../../../shared/si';
+import type { Blk, SiConfig } from '../../../../shared/si';
+import type { BlockDef } from '../../../../shared/domain';
 import type { StatCell } from '../../../../shared/stat';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
-import { useDutyCols } from './dutyCols';
+import { lyColOf, useDutyCols } from './dutyCols';
 import { siSetMany } from './whoWords';
 import {
   addBase,
@@ -37,6 +37,9 @@ function useSiForm() {
   return { nb, setNb, nc, setNc, catRow, setCatRow, catPick, setCatPick, err, setErr };
 }
 
+/** A column of the table: a duty or «Λ/Υ – Δ/Υ» (its `others` are read by the default). */
+type SiCol = Pick<BlockDef, 'id' | 'name' | 'armed'> & Blk;
+
 interface Env {
   cfg: SiConfig;
   lists: UserLists;
@@ -48,7 +51,7 @@ interface Env {
 /** The buttons of the table rows. */
 function rowActions({ cfg, lists, save, toast }: Env) {
   return {
-    toggle: async (label: string, cat: string, b: BlockDef) => {
+    toggle: async (label: string, cat: string, b: SiCol) => {
       const change = toggleCell(lists, cfg, label, cat, b);
       if (await save(change)) toast({ text: change.toast });
     },
@@ -107,7 +110,12 @@ export function useSi() {
   const cfg: SiConfig = lists.si || {};
   const cells = cfg.cells || {};
   const form = useSiForm();
-  const cols = useDutyCols();
+  const dutyCols = useDutyCols();
+  // the last column is «Λ/Υ – Δ/Υ» (only in this table)
+  const cols = useMemo(() => {
+    const ly = lyColOf(state.settings);
+    return ly ? [...dutyCols, ly] : dutyCols;
+  }, [dutyCols, state.settings]);
   const { count, odd, seenBases } = useMemo(
     () => siCounts(state.people, lists, cfg),
     [state.people, lists], // eslint-disable-line react-hooks/exhaustive-deps
