@@ -1,0 +1,158 @@
+// The proposal of the app for an old cell of a unit's form («Παλιά κείμενα στο έντυπο»).
+//
+// Purpose: `oldProposal` gives the map cell the app suggests for one old cell: a date → a text with `{date}`; an hour
+//   after «ΕΞΟΔ» / «ΕΠΙΣΤΡ» → `{out}` / `{back}` / `{backDn}`; a cadre name in the row of a cadre service → the seat `cd:<id>`;
+//   a number of 5+ digits in a row with a seat → that seat (`wpn` or `phone`); a name below a list cell → the next
+//   person of that list; «ΛΟΧΙΑΣ ΥΠΗΡΕΣΙΑΣ: …» of an ΗΚΑΙ → the back page item `ly` / `dy`. Anything else → «Άδειο κελί»
+//   (a text cell with no text).
+// Does NOT: find old cells (cellMapOld.ts), read a file, or write anything. It never guesses: when the app is not sure the
+//   proposal is the empty cell, which the user can still change.
+// Owner layer: core/excel-in (pure).
+// Why: a proposal the user accepts with one click must be right or harmless: an empty cell loses only an old text.
+// Covering test: test/cell-map-old.test.ts.
+import { upperKey } from '../lib/text';
+import { cadrePart, cdKey } from './cellMapSources';
+import type { SeatPart, MapSlot } from './cellMapTypes';
+import {
+  ISO_DATE,
+  NUM_DATE,
+  HOUR,
+  oldKey,
+  oldPeople,
+  oldTokens,
+  type OldIndex,
+  type OldPerson,
+} from './cellMapOldIndex';
+import { refRC, rcRef } from './cellMapShift';
+
+/** The kind of thing an old cell holds (the same as `OldWhy` in cellMapOld.ts). */
+type Why = 'name' | 'date' | 'hour' | 'number' | 'word';
+
+/** What a proposal may look at. */
+export interface PropCtx {
+  index: OldIndex;
+  /** Row → the map cells in it; row → every text in it, left to right. */
+  facts: { slots: Map<number, MapSlot[]>; texts: Map<number, [number, string][]> };
+  /** The map cell, or an earlier proposal, at a cell of this sheet. */
+  slotAt(ref: string): MapSlot | undefined;
+  /** The next free number `i` of a list column (the map cells and the proposals so far). */
+  nextI(state: string, part: string): number;
+  /** An ΗΚΑΙ map. */
+  hkai: boolean;
+}
+
+/** «Άδειο κελί»: a text cell with no text. */
+const blank = (at: { ref: string; sheet?: string }): MapSlot => ({ ...at, t: 'text', text: '' });
+
+/** The cells of the row to the left of column `c`, nearest first: the label of the cell. */
+const labelOf = (ctx: PropCtx, r: number, c: number): string =>
+  [...(ctx.facts.texts.get(r) || [])]
+    .filter(([col, text]) => col < c && /\p{L}/u.test(text) && !oldPeople(text, ctx.index).length)
+    .map(([, text]) => text)
+    .reverse()
+    .join(' ');
+
+const KEY_OUT = /ΕΞΟΔ/;
+const KEY_BACK = /ΕΠΙΣΤΡ/;
+const DN = /(^|[^Α-Ω])Δ ?Ν([^Α-Ω]|$)|ΔΙΑΝΥΚΤ/;
+
+/** A text with its dates and hours replaced by the words of the map; null when an hour has no «ΕΞΟΔ» / «ΕΠΙΣΤΡ» before it. */
+function withWords(text: string, label: string): string | null {
+  const dn = DN.test(oldKey(text)) || DN.test(oldKey(label));
+  const dated = text.replace(NUM_DATE, (all, d: string, m: string) =>
+    Number(d) <= 31 && Number(m) <= 12 ? '{date}' : all,
+  );
+  const parts = dated.split(new RegExp('(' + HOUR.source + ')'));
+  // parts: text, hour, text, hour… ; the keyword for an hour is the last one in the text before it (or in the label)
+  let last = oldKey(label);
+  let out = '';
+  for (let i = 0; i < parts.length; i++) {
+    if (i % 2 === 0) {
+      out += parts[i];
+      last = oldKey(parts[i]) || last;
+      continue;
+    }
+    const before = oldKey(parts[i - 1]);
+    const word = KEY_BACK.test(before)
+      ? 'back'
+      : KEY_OUT.test(before)
+        ? 'out'
+        : KEY_BACK.test(last)
+          ? 'back'
+          : KEY_OUT.test(last)
+            ? 'out'
+            : '';
+    if (!word) return null;
+    out += word === 'out' ? '{out}' : dn ? '{backDn}' : '{back}';
+  }
+  return out;
+}
+
+/** The cadre service whose name the label says; null when none or more than one fits. */
+function serviceOf(label: string, index: OldIndex): string | null {
+  const words = oldTokens(label);
+  if (!words.length) return null;
+  const fit = index.svcs.filter(
+    (svc) =>
+      (svc.tokens.length && svc.tokens.every((w) => words.includes(w))) ||
+      (svc.short && words.includes(svc.short)) ||
+      (svc.tokens.length && words.every((w) => svc.tokens.includes(w))),
+  );
+  return fit.length === 1 ? fit[0].id : null;
+}
+
+/** The part of a cadre member the old text is: the same text as a part, else the name with words in front, else the name. */
+function cadreSeatPart(text: string, person: OldPerson): SeatPart | null {
+  const c = person.cadre;
+  if (!c) return null;
+  const key = oldKey(text);
+  const exact = (['who', 'whoSpec', 'name', 'last', 'first'] as const).find(
+    (part) => oldKey(cadrePart(c, part)) === key,
+  );
+  if (exact) return exact;
+  const name = oldKey(cadrePart(c, 'name'));
+  const swapped = oldKey(c.first + ' ' + c.last);
+  const at = Math.max(key.lastIndexOf(name), key.lastIndexOf(swapped));
+  const end = key.endsWith(name) || key.endsWith(swapped);
+  if (at < 0 || !end) return null;
+  return at === 0 ? 'name' : key.slice(0, at).split(' ').length <= 3 ? 'who' : null;
+}
+
+/** The seat key of the only seat the row has; null when it has none or several. */
+function rowSeat(ctx: PropCtx, r: number): string | null {
+  const keys = new Set((ctx.facts.slots.get(r) || []).flatMap((slot) => (slot.t === 'seat' ? [slot.k] : [])));
+  return keys.size === 1 ? [...keys][0] : null;
+}
+
+const LY = /^(ΛΟΧΙΑΣ|ΛΧΙΑΣ|Λ\/?Υ)(\s+ΥΠΗΡΕΣΙΑΣ)?\s*:/;
+const DY = /^(ΔΕΚΑΝΕΑΣ|Δ\/?Υ)(\s+ΥΠΗΡΕΣΙΑΣ)?\s*:/;
+
+/** The proposal for the old cell `at` that holds `text`. */
+export function oldProposal(at: { ref: string; sheet?: string }, text: string, why: Why, ctx: PropCtx): MapSlot {
+  const { r, c } = refRC(at.ref);
+  const empty = blank(at);
+  if (ctx.hkai && (why === 'name' || why === 'word')) {
+    const head = upperKey(text).replace(/\./g, '');
+    const item = LY.test(head) ? 'ly' : DY.test(head) ? 'dy' : null;
+    if (item) return { ...at, t: 'back', item, i: 0 };
+  }
+  if (why === 'date' || why === 'hour') {
+    if (ISO_DATE.test(text)) return { ...at, t: 'text', text: '{date}' };
+    const done = withWords(text, labelOf(ctx, r, c));
+    return done && done !== text ? { ...at, t: 'text', text: done } : empty;
+  }
+  const above = ctx.slotAt(rcRef(r - 1, c));
+  if (above?.t === 'list' && (why === 'name' || why === 'number'))
+    return { ...at, t: 'list', state: above.state, i: ctx.nextI(above.state, above.part), part: above.part };
+  if (why === 'name') {
+    const person = oldPeople(text, ctx.index).find((p) => p.cadre);
+    const svc = person ? serviceOf(labelOf(ctx, r, c), ctx.index) : null;
+    const part = person ? cadreSeatPart(text, person) : null;
+    return svc && part ? { ...at, t: 'seat', k: cdKey(svc), part } : empty;
+  }
+  if (why === 'number') {
+    const k = rowSeat(ctx, r);
+    return k ? { ...at, t: 'seat', k, part: /^69\d{8}$/.test(text) ? 'phone' : 'wpn' } : empty;
+  }
+  return empty;
+}

@@ -12,7 +12,7 @@
 import { useMemo, useState } from 'react';
 import type { Settings } from '../../../../core/model/settings';
 import type { MapSlot } from '../../../../core/excel-in/cellMap';
-import { shiftSlots, viewSlots, type Shift } from '../../../../core/excel-in/cellMapEdit';
+import { putSlots, shiftSlots, viewSlots, type Shift } from '../../../../core/excel-in/cellMapEdit';
 import { backKey, backOff, isBackSlot } from '../../../../core/excel-in/cellMapBack';
 import { hkSlots, type HkDraft } from '../../../../core/excel-in/cellMapHkDraft';
 import type { MapScreen } from '../../../../shared/ipc/cellMap';
@@ -94,6 +94,8 @@ export function useHkBack(ctx: HkBackCtx) {
     busy: other.busy,
     go: other.go,
     put,
+    /** Old cells answered on other sheets: their cells (with the name of their sheet) enter the map. */
+    putOld: (add: MapSlot[]) => setSide((list) => putSlots(list, add)),
     /** Takes cells of the other sheet on the screen out of the map. */
     drop: (refs: string[]) => {
       ctx.edit((x) => x);

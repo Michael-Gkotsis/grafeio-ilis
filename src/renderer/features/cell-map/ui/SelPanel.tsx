@@ -12,23 +12,28 @@
 //   and the dialog flow in jsdom).
 import type { ISODate } from '../../../../core/lib/dates';
 import { slotAt, slotLabel, type MapModel, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
+import { cadreServices } from '../../../../core/excel-in/cellMapSources';
+import { useStore } from '../../../shared/model';
 import { Alert, Badge, Button, Segmented } from '../../../shared/ui';
 import type { Draft } from '../model/draft';
 import { NO_ROOMS, type ListGroups } from '../model/lists';
 import type { RowsProps } from '../model/rows';
 import { usePanel, type Kind } from '../model/usePanel';
 import { ListForm } from './ListForm';
-import { NoneForm, SeatForm, TextForm, type Apply } from './PanelForms';
+import { CadreForm, NoneForm, SeatForm, TextForm, type Apply } from './PanelForms';
+import type { OldProps } from '../model/old';
+import { OldPick } from './OldBox';
 import { RowsBox } from './RowsBox';
 
 const KINDS: { value: Kind; label: string }[] = [
   { value: 'svc', label: 'Άτομο υπηρεσίας' },
+  { value: 'cd', label: 'Υπηρεσία στελέχους' },
   { value: 'state', label: 'Άτομο λίστας' },
   { value: 'text', label: 'Κείμενο' },
   { value: 'none', label: 'Τίποτα' },
 ];
 // the Εξοδούχοι file has no service seats
-const OUTS_KINDS = KINDS.filter((kind) => kind.value !== 'svc');
+const OUTS_KINDS = KINDS.filter((kind) => kind.value !== 'svc' && kind.value !== 'cd');
 
 /** Props of `SelPanel`. */
 export interface SelPanelProps {
@@ -47,19 +52,29 @@ export interface SelPanelProps {
   rows?: RowsProps;
   /** The name lists «Άτομο λίστας» offers; without it the lists with no rooms. */
   lists?: ListGroups;
+  /** The old texts of the form with no answer: a selected old cell shows its proposal first. */
+  old?: OldProps;
 }
 
+type CadreOpts = ReturnType<typeof cadreServices>;
+
 /** What one selected cell has now. */
-function NowLine({ refId, model, svcs, d }: { refId: string } & Pick<SelPanelProps, 'model' | 'svcs' | 'd'>) {
+function NowLine({
+  refId,
+  model,
+  svcs,
+  d,
+  cadre,
+}: { refId: string; cadre: CadreOpts } & Pick<SelPanelProps, 'model' | 'svcs' | 'd'>) {
   const slot = slotAt(d.slots, refId);
   const prop = slotAt(d.props, refId);
   return (
     <li>
       <b>{refId}</b>{' '}
       {slot ? (
-        <Badge tone="ok">{slotLabel(slot, svcs, d.slots)}</Badge>
+        <Badge tone="ok">{slotLabel(slot, svcs, d.slots, cadre)}</Badge>
       ) : prop ? (
-        <Badge tone="warn">Πρόταση: {slotLabel(prop, svcs, d.props)}</Badge>
+        <Badge tone="warn">Πρόταση: {slotLabel(prop, svcs, d.props, cadre)}</Badge>
       ) : model.texts[refId] ? (
         <span className="muted">κείμενο του εντύπου: «{model.texts[refId].slice(0, 40)}»</span>
       ) : (
@@ -70,9 +85,11 @@ function NowLine({ refId, model, svcs, d }: { refId: string } & Pick<SelPanelPro
 }
 
 /** The panel. */
-export function SelPanel({ model, svcs, d, sel, date, apply, accept, reject, rows, lists }: SelPanelProps) {
+export function SelPanel({ model, svcs, d, sel, date, apply, accept, reject, rows, lists, old }: SelPanelProps) {
   const outs = model.kind === 'outs';
-  const panel = usePanel({ model, svcs, d, sel, outs });
+  const { state } = useStore();
+  const cadre = cadreServices(state.settings);
+  const panel = usePanel({ model, svcs, d, sel, outs, cadre });
   const { refs, fx, prop, kind } = panel;
   return (
     <div className="cmap__panel">
@@ -83,10 +100,11 @@ export function SelPanel({ model, svcs, d, sel, date, apply, accept, reject, row
       </h3>
       <ul className="cmap__now">
         {refs.slice(0, 8).map((ref) => (
-          <NowLine key={ref} refId={ref} model={model} svcs={svcs} d={d} />
+          <NowLine key={ref} refId={ref} model={model} svcs={svcs} d={d} cadre={cadre} />
         ))}
         {refs.length > 8 ? <li className="muted">… και {refs.length - 8} ακόμα</li> : null}
       </ul>
+      <OldPick old={old} refs={refs} svcs={svcs} />
       {fx.length > 0 && (
         <Alert tone="warn">
           <span>
@@ -114,6 +132,7 @@ export function SelPanel({ model, svcs, d, sel, date, apply, accept, reject, row
         items={outs ? OUTS_KINDS : KINDS}
       />
       {kind === 'svc' && <SeatForm panel={panel} svcs={svcs} apply={apply} />}
+      {kind === 'cd' && <CadreForm panel={panel} cadre={cadre} apply={apply} />}
       {kind === 'state' && (
         <ListForm
           slots={d.slots}

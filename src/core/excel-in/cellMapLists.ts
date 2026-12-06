@@ -23,14 +23,21 @@ import { strengthOn } from '../duty/indexes';
 import { byName } from '../hkai/hkaiText';
 import { withAutoOuts } from '../outs/autoOut';
 import { outsNote } from '../outs/outsNote';
+import { dayTimes } from '../outs/dayTimes';
 import { outsAndStay } from '../outs/outsStay';
+import { retFor } from '../outs/returns';
 import { statusLbl } from '../people/kinds';
 import { STATE_TARGETS, stateHits } from './listSvc';
 
-/** The two lists of the Εξοδούχοι form: who is out and who stays in. */
+/**
+ * The lists of the Εξοδούχοι form: who is out and who stays in; and two cuts of the outs: only the ΔΝ, and the outs
+ * without the ΔΝ (A4, Michael 6/12: a unit form has one list for each).
+ */
 export const OUT_LISTS = [
   { value: 'out:OUT', label: 'Εξοδούχοι' },
   { value: 'out:STAY', label: 'Παραμένοντες' },
+  { value: 'out:DN', label: 'Διανυκτερεύοντες (ΔΝ)' },
+  { value: 'out:EXIT', label: 'Εξοδούχοι χωρίς ΔΝ' },
 ] as const;
 
 const ROOM = /^room:([1-9]\d?)$/;
@@ -71,7 +78,20 @@ export function listGroups(
 }
 
 /** The columns a list cell can hold next to rank and name (`SEAT_PARTS`). */
-export const MORE_PARTS = ['aa', 'spec', 'father', 'room', 'phone', 'asm', 'si', 'sub', 'from', 'to', 'note'] as const;
+export const MORE_PARTS = [
+  'aa',
+  'spec',
+  'father',
+  'room',
+  'phone',
+  'asm',
+  'si',
+  'sub',
+  'from',
+  'to',
+  'note',
+  'ret',
+] as const;
 /** One of `MORE_PARTS`. */
 export type MorePart = (typeof MORE_PARTS)[number];
 
@@ -88,6 +108,7 @@ export const MORE_LABEL: Record<MorePart, string> = {
   from: 'Από (ημερομηνία)',
   to: 'Έως (ημερομηνία)',
   note: 'Παρατηρήσεις',
+  ret: 'Ώρα επιστροφής',
 };
 
 /** True for a column of `MORE_PARTS`. */
@@ -102,32 +123,55 @@ export interface ListRow {
   from: string;
   to: string;
   note: string;
+  /** The return time (HH:MM) of an exit, '' for a state or a room list. */
+  ret: string;
+}
+
+const OUT_SOURCES: string[] = OUT_LISTS.map((list) => list.value);
+
+/**
+ * The return time of an exit: the time of his own return (a correction, a leave that ends, the rule of the ΔΝ), else the
+ * time of the day (`fallback`: the return of the outs, or of the ΔΝ). A return that does not come (`open`) has none.
+ */
+function returnTime(s: AppState, d: ISODate, pid: number, fallback: string): string {
+  const own = retFor(s, pid, d);
+  return own ? (own.open ? '' : own.time || fallback) : fallback;
 }
 
 /**
  * The people of the list `state` on day `d`, in the order the form shows them: the outs and the stayers as the app's
- * Εξοδούχοι form (by room, then name), a room by name, a state by last name.
+ * Εξοδούχοι form (by room, then name; `out:DN` / `out:EXIT` keep that order), a room by name, a state by last name.
  */
 export function listRows(s: AppState, d: ISODate, state: string): ListRow[] {
-  if (state === 'out:OUT' || state === 'out:STAY') {
+  if (OUT_SOURCES.includes(state)) {
     // the virtual exits of «Αυτόματοι εξοδούχοι» count here as they do in the app's own form
     const withAuto = withAutoOuts(s, d);
     const { outs, stay } = outsAndStay(withAuto, d);
-    return state === 'out:OUT'
-      ? outs.map((out) => ({ p: out.p, from: '', to: '', note: outsNote(withAuto, d, out.p.id, out.st) }))
-      : stay.map((stayer) => ({ p: stayer.p, from: '', to: '', note: stayer.note }));
+    if (state === 'out:STAY')
+      return stay.map((stayer) => ({ p: stayer.p, from: '', to: '', note: stayer.note, ret: '' }));
+    const times = dayTimes(s, d);
+    return outs
+      .filter((out) => state === 'out:OUT' || (state === 'out:DN') === (out.st.type === 'DN'))
+      .map((out) => ({
+        p: out.p,
+        from: '',
+        to: '',
+        note: outsNote(withAuto, d, out.p.id, out.st),
+        ret: returnTime(withAuto, d, out.p.id, out.st.type === 'DN' ? times.backDn : times.backOut),
+      }));
   }
   const room = roomOf(state);
   if (room != null)
     return strengthOn(s, d)
       .filter((person) => person.room === room)
       .sort(byName)
-      .map((p) => ({ p, from: '', to: '', note: '' }));
+      .map((p) => ({ p, from: '', to: '', note: '', ret: '' }));
   return stateHits(s, d, state).map(({ p, st }) => ({
     p,
     from: dmy(st.from),
     to: st.open ? '' : dmy(st.to),
     note: upper(statusLbl(st, s.settings.lists)),
+    ret: '',
   }));
 }
 
@@ -158,6 +202,8 @@ export function morePart(row: ListRow, part: MorePart, n: number): string | numb
       return row.from;
     case 'to':
       return row.to;
+    case 'ret':
+      return row.ret;
     default:
       return row.note;
   }

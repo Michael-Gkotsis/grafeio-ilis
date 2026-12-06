@@ -4,7 +4,8 @@
 //   `fillWithMap` does the same with a given map (the trial of the screen «Χάρτης…» uses it with the draft); `tplHash` is the
 //   key that ties a map to its file. Three kinds of map: a services form, the ΗΚΑΙ, and the Εξοδούχοι file of the unit
 //   (kind `outs`: lists and texts). Lists that take new rows (`grow`) get them after the row changes (cellListGrow.ts);
-//   the cells of the back page of the ΗΚΑΙ get their values from cellBack.ts and are written with the other cells.
+//   the cells of the back page of the ΗΚΑΙ get their values from cellBack.ts and are written with the other cells. The
+//   texts of another day that the map does not write (names, dates, numbers: cellMapOld.ts) are one warning of the export.
 // Does NOT: read the words of the form, find tables, or write a cell the map does not name. Rows change only when the map
 //   holds row changes of the user (cellEdit.ts does them first, on the copy). With no map for the file it returns null
 //   and the caller goes on as before.
@@ -34,6 +35,8 @@ import { safeWrite, type PlannedWrite } from '../../safeWrite';
 import { backWrites } from './cellBack';
 import { applyRowOps, RowOpError } from './cellEdit';
 import { growLists } from './cellListGrow';
+import { oldCellsOf } from './cellOldRead';
+import { oldWarning } from '../../../core/excel-in/cellMapOld';
 
 /** The key of a template file in a map: sha1 of its bytes, hex. A changed file has another key. */
 export const tplHash = (tpl: Buffer): string => crypto.createHash('sha1').update(tpl).digest('hex');
@@ -152,6 +155,8 @@ export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, saved: C
   // then the lists that take new rows: `map` has the cells of the new rows too
   const grown = await growLists(wb, s, d, saved);
   const map = grown.map;
+  // the texts of another day the map does not write: read before the map cells are written
+  const old = await oldCellsOf(wb, s, map);
   const back = await backWrites(wb, s, d, map);
   const values: PlannedWrite[] = mapValues(s, d, map).map((cell) => {
     const [, col, row] = /^([A-Z]+)(\d+)$/.exec(cell.ref)!;
@@ -174,6 +179,7 @@ export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, saved: C
   const warnings = [
     ...refusedText,
     ...kindWarnings(s, d, map),
+    ...(old.length ? [oldWarning(old, map.sheet)] : []),
     ...outsWarnings(s, d, map),
     ...back.warnings,
     ...grown.warnings,

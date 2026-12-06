@@ -19,6 +19,7 @@ import { svcTargets } from './listSvc';
 import { backSlotLabel } from './cellMapBack';
 import { MORE_LABEL, listLabel } from './cellMapLists';
 import {
+  isNamePart,
   listRank,
   type CellMap,
   type ListPart,
@@ -27,6 +28,7 @@ import {
   type RowOp,
   type SeatPart,
 } from './cellMap';
+import { cdOf } from './cellMapSources';
 import { rcRef, refRC } from './cellMapShift';
 
 export {
@@ -72,7 +74,7 @@ export interface MapModel {
   kind?: CellMap['kind'];
   /** ΗΚΑΙ only: the headings the app reads with certainty (proposals). */
   heads?: MapHead[];
-  /** ΗΚΑΙ only: the cells inside a merge, not its first cell; the app never writes them. */
+  /** The cells inside a merge, not its first cell; the app never writes them. */
   kids?: string[];
   /** ΗΚΑΙ only: the first cell of every merge → how many rows and columns it takes («Πρόσθεσε στο έντυπο», step 4b). */
   spans?: Record<string, [number, number]>;
@@ -123,6 +125,8 @@ export interface MapTryReq {
   phase: Phase;
   slots: MapSlot[];
   skip: string[];
+  /** Old cells the user left as they are (`CellMap.keep`). */
+  keep?: string[];
   ops?: RowOp[];
   /** ΗΚΑΙ only: the headings the user answered. */
   heads?: MapHead[];
@@ -142,6 +146,8 @@ export interface MapSaveReq {
   phase: Phase;
   slots: MapSlot[];
   skip: string[];
+  /** Old cells the user left as they are (`CellMap.keep`). */
+  keep?: string[];
   ops?: RowOp[];
   /** ΗΚΑΙ only: the headings the user answered. */
   heads?: MapHead[];
@@ -268,7 +274,7 @@ export interface MapCheck {
 export function mapCheck(svcs: SvcOpt[], slots: MapSlot[], skip: string[]): MapCheck {
   const named = new Set([
     ...skip,
-    ...slots.flatMap((slot) => (slot.t === 'seat' && slot.part !== 'rank' ? [slot.k] : [])),
+    ...slots.flatMap((slot) => (slot.t === 'seat' && isNamePart(slot.part) ? [slot.k] : [])),
   ]);
   const noCell = svcs
     .map((svc) => ({ ...svc, seats: svc.seats.filter((seat) => !named.has(seat.k)) }))
@@ -284,14 +290,26 @@ export const PART_LABEL: Record<ListPart, string> = {
   last: 'Επώνυμο',
   first: 'Όνομα',
   rank: 'Βαθμός',
+  whoSpec: 'Βαθμός (Ο/Σ) και ονοματεπώνυμο',
+  wpn: 'Αριθμός όπλου',
   ...MORE_LABEL,
 };
 
 /**
  * What a map cell holds, for the screen.
  * @param slots the cells of the map: with them a list cell shows the person it really takes (`listRank`, no holes)
+ * @param cadre the cadre duties of the settings (`cadreServices`): with them a `cd:` cell shows the name of the duty
  */
-export function slotLabel(slot: MapSlot, svcs: SvcOpt[], slots?: MapSlot[]): string {
+export function slotLabel(
+  slot: MapSlot,
+  svcs: SvcOpt[],
+  slots?: MapSlot[],
+  cadre?: { value: string; label: string }[],
+): string {
+  if (slot.t === 'seat' && cdOf(slot.k) != null) {
+    const name = cadre?.find((x) => x.value === slot.k)?.label || cdOf(slot.k);
+    return 'Υπηρεσία στελέχους ' + name + ' · ' + PART_LABEL[slot.part];
+  }
   if (slot.t === 'seat') {
     const seat = svcs.flatMap((svc) => svc.seats).find((x) => x.k === slot.k);
     return seat ? seat.label + ' · ' + PART_LABEL[slot.part] : 'Θέση που δεν υπάρχει πια (' + slot.k + ')';
@@ -310,14 +328,15 @@ export function slotLabel(slot: MapSlot, svcs: SvcOpt[], slots?: MapSlot[]): str
  * says it is not on the form while the app writes it). A cell for the rank alone does not count.
  */
 export function liveSkip(skip: string[], slots: MapSlot[]): string[] {
-  const named = new Set(slots.flatMap((slot) => (slot.t === 'seat' && slot.part !== 'rank' ? [slot.k] : [])));
+  const named = new Set(slots.flatMap((slot) => (slot.t === 'seat' && isNamePart(slot.part) ? [slot.k] : [])));
   return skip.filter((k) => !named.has(k));
 }
 
 /** Seat cells whose seat is not in the app any more (the service was deleted or changed): they need an answer again. */
 export function deadSeats(svcs: SvcOpt[], slots: MapSlot[]): MapSlot[] {
   const keys = new Set(svcs.flatMap((svc) => svc.seats.map((seat) => seat.k)));
-  return slots.filter((slot) => slot.t === 'seat' && !keys.has(slot.k));
+  // a cadre duty (`cd:`) is not a seat of the app's services: it is never dead for that reason
+  return slots.filter((slot) => slot.t === 'seat' && cdOf(slot.k) == null && !keys.has(slot.k));
 }
 
 const WEEKDAYS = /(ΔΕΥΤΕΡΑ|ΤΡΙΤΗ|ΤΕΤΑΡΤΗ|ΠΕΜΠΤΗ|ΠΑΡΑΣΚΕΥΗ|ΣΑΒΒΑΤΟ|ΚΥΡΙΑΚΗ)/;

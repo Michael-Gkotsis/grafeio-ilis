@@ -36,6 +36,7 @@ import {
 } from './draft';
 import { carriedNew, movedWhy, MOVED_LATER_DONE } from './moved';
 import { growList, seenDraft, unseenDraft, withSideProps } from './side';
+import { useServicesOld } from './useOld';
 import { useMoved } from './useMoved';
 import { useRows } from './useRows';
 import { useSide } from './useSide';
@@ -105,6 +106,13 @@ function useDraft(onEdit: () => void, lens: Lens) {
     accept: (refs: string[]) => edit((x) => acceptProps(x, refs)),
     reject: (refs: string[]) => edit((x) => rejectProps(x, refs)),
     acceptAll: () => edit(acceptAll),
+    /** An answer for old cells: the draft as it is saved changes (the cells carry their own sheet). */
+    editRaw: (change: (draft: Draft) => Draft) => {
+      setDirty(true);
+      onEdit();
+      setD(change);
+      setSel([]);
+    },
     setSkip: (keys: string[], on: boolean) => edit((x) => skipSeats(x, keys, on)),
   };
 }
@@ -146,6 +154,7 @@ const reqOf = (file: string | undefined, model: MapScreen, d: Draft) => {
     phase: model.phase,
     slots: d.slots,
     skip: d.skip,
+    ...(d.keep?.length ? { keep: d.keep } : {}),
     ...(d.ops?.length ? { ops: d.ops } : {}),
     ...(grow.length ? { grow } : {}),
   };
@@ -167,6 +176,13 @@ function usePicView() {
 
 const SAVED_DONE = 'Αποθηκεύτηκε. Το έντυπο γεμίζει πια με τον χάρτη: γράφονται μόνο τα κελιά του.';
 const SAVED_LATER = 'Αποθηκεύτηκε για αργότερα. Μέχρι να τελειώσει ο χάρτης, το έντυπο αυτό δεν βγαίνει.';
+
+/** The selection after a click on the picture: the cells «Δείξε τα» framed are forgotten, then the cells join the selection. */
+const selOf =
+  (clearLook: () => void, pick: (refs: string[], add: boolean) => void) => (refs: string[], add: boolean) => {
+    clearLook();
+    pick(refs, add);
+  };
 
 /** The tab of the screen and the day of the trial. `run` fills the form for a day with the draft as it is now. */
 export function useCheck(today: ISODate, hasTrial: boolean, run: (day: ISODate) => void, onLeave: () => void) {
@@ -245,7 +261,7 @@ export function useCellMap(
   onSaved: (() => void) | undefined,
   onClose: () => void,
 ) {
-  const { today } = useStore();
+  const { today, state } = useStore();
   const toast = useToast();
   const saveMap = useSave(form, file, onSaved, onClose);
   const outs = form === 'outs';
@@ -279,14 +295,12 @@ export function useCellMap(
   const { svcs, lists } = useOffers(model, outs);
   const runTry = (day: ISODate) => model && void t.run(tryReq(reqOf(file, model, d), day, main, view));
   const check = useCheck(today, !!t.trial, runTry, () => draft.setSel([]));
+  const old = useServicesOld({ model, other, draft, outs, state });
   const { vd, values } = useSeen(model, d, { main, view, show: pic.show, date: check.date, svcs, outs });
   return {
     ...draft,
     ...pic,
-    onSel: (refs: string[], add: boolean) => {
-      mvd.clearLook();
-      draft.onSel(refs, add);
-    },
+    onSel: selOf(mvd.clearLook, draft.onSel),
     outs,
     moved,
     model,
@@ -307,7 +321,8 @@ export function useCellMap(
     trialErr: t.trialErr,
     busy: t.busy,
     /** Why «Αποθήκευση και χρήση» is closed; empty = open. */
-    why: model ? movedWhy(moved) || whyNotReady(svcs, d, t.trial, outs) : 'Διαβάζεται το αρχείο',
+    why: model ? movedWhy(moved) || whyNotReady(svcs, d, t.trial, outs, old.cells.length) : 'Διαβάζεται το αρχείο',
+    old,
     load: reload,
     save: (done: boolean) => saveMap(model, d, done, mvd.on ? MOVED_LATER_DONE : SAVED_LATER, () => draft.reset()),
     onTab: check.onTab,

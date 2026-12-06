@@ -14,12 +14,13 @@ import { PAGE_CSS } from '../../../shared/lib/pageCss';
 import { Button } from '../../../shared/ui';
 import type { Mark, Zoom } from '../model/draft';
 
-/** The colours on the paper: green = in the map, yellow = proposal, red = needs an answer, blue = answered heading (ΗΚΑΙ). */
+/** The colours on the paper: green = in the map, yellow = proposal, red = needs an answer, blue = answered heading (ΗΚΑΙ), orange = old text of the form with no answer. */
 export const TINT: Record<Mark, string> = {
   ok: 'rgba(46,160,67,.26)',
   prop: 'rgba(240,180,0,.38)',
   bad: 'rgba(255,64,110,.34)',
   head: 'rgba(56,132,255,.28)',
+  old: 'rgba(237,108,2,.42)',
 };
 
 const PIC_CSS =
@@ -109,6 +110,7 @@ function useSheetPic({ pv, marks, values, sel, onSel, zoom }: SheetPicProps, pg:
       tintCss(by('prop'), TINT.prop) +
       tintCss(by('bad'), TINT.bad) +
       tintCss(by('head'), TINT.head) +
+      tintCss(by('old'), TINT.old) +
       (sel.length ? cellsCss(sel) + '{outline:3px solid #111;outline-offset:-3px}' : '');
     for (const td of r.querySelectorAll('td[data-a]')) {
       const value = values[td.getAttribute('data-a') || ''];

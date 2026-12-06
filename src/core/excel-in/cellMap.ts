@@ -21,22 +21,26 @@
 //   test/cell-map-lists.test.ts (name lists).
 import type { AppState } from '../model/state';
 import { DOW_FULL, dmy, parseD, type ISODate } from '../lib/dates';
-import { fullName, type Person } from '../model/person';
 import { hkOn } from '../model/settingsAccess';
-import { rankTxt } from '../people/ranks';
+import { dayTimes } from '../outs/dayTimes';
 import { hkColsOf } from '../people/hkRows';
 import { hkaiClassify } from '../duty/hkaiCount';
 import { seatMap } from '../duty/indexes';
 import { buildLexicon } from './lexicon';
 import { isMorePart, listLabel, listRows, morePart, type ListRow } from './cellMapLists';
-import { isNamePart, type CellMap, type ListPart, type MapSlot, type SeatPart, type SlotValue } from './cellMapTypes';
+import { cadreOn, cadrePart, cdOf, personPart } from './cellMapSources';
+import { isNamePart, type CellMap, type ListPart, type MapSlot, type SlotValue } from './cellMapTypes';
 import { HkEngine, liveCol } from './hkRules';
 
 export * from './cellMapTypes';
 export * from './cellMapRead';
 
-/** The words a text cell may hold: `{date}` = 16/11/2026, `{dateLong}` = 16 ΝΟΕΜΒΡΙΟΥ 2026, `{weekday}` = Δευτέρα. */
-export const MAP_WORDS = ['{date}', '{dateLong}', '{weekday}'] as const;
+/**
+ * The words a text cell may hold: `{date}` = 16/11/2026, `{dateLong}` = 16 ΝΟΕΜΒΡΙΟΥ 2026, `{weekday}` = Δευτέρα; and the
+ * hours of the day (`dayTimes`: the change of that day wins over the weekday row): `{out}` = the start of the exits,
+ * `{back}` = the return of the exits, `{backDn}` = the return of the ΔΝ (all «HH:MM»).
+ */
+export const MAP_WORDS = ['{date}', '{dateLong}', '{weekday}', '{out}', '{back}', '{backDn}'] as const;
 const MONTH_GEN = [
   'ΙΑΝΟΥΑΡΙΟΥ',
   'ΦΕΒΡΟΥΑΡΙΟΥ',
@@ -52,23 +56,26 @@ const MONTH_GEN = [
   'ΔΕΚΕΜΒΡΙΟΥ',
 ];
 
-/** The text of a text cell for day `date`: every word of `MAP_WORDS` becomes the day. The writer makes capitals. */
-export function mapText(text: string, date: ISODate): string {
+/**
+ * The text of a text cell for day `date`: every word of `MAP_WORDS` becomes the day or its hours. The writer makes
+ * capitals.
+ * @param s the state, for the hours of the day (`rules`, `settings`, `dayPlan`)
+ */
+export function mapText(
+  text: string,
+  date: ISODate,
+  s: Pick<AppState, 'rules' | 'settings'> & Partial<Pick<AppState, 'dayPlan'>>,
+): string {
   const day = parseD(date);
+  const times = dayTimes(s, date);
   return text
+    .replace(/\{out\}/g, times.out)
+    .replace(/\{backDn\}/g, times.backDn)
+    .replace(/\{back\}/g, times.backOut)
     .replace(/\{dateLong\}/g, day.getDate() + ' ' + MONTH_GEN[day.getMonth()] + ' ' + day.getFullYear())
     .replace(/\{date\}/g, dmy(date))
     .replace(/\{weekday\}/g, DOW_FULL[day.getDay()]);
 }
-
-const partOf = (person: Person, part: SeatPart): string =>
-  ({
-    who: (rankTxt(person) + ' ' + fullName(person)).trim(),
-    name: fullName(person),
-    last: person.last,
-    first: person.first,
-    rank: rankTxt(person),
-  })[part];
 
 /**
  * Which person of a state list a list cell takes: the place of its number `i` among the numbers the state has in the
@@ -87,7 +94,7 @@ export function listRank(slots: MapSlot[]): (slot: { state: string; i: number })
 
 /** What a list cell writes for the person `row`, who is number `n` (from 0) of his list. An empty text gives null. */
 const listValue = (row: ListRow, part: ListPart, n: number): string | number | null => {
-  const value = isMorePart(part) ? morePart(row, part, n) : partOf(row.p, part);
+  const value = isMorePart(part) ? morePart(row, part, n) : personPart(row.p, part);
   return value === '' ? null : value;
 };
 
@@ -126,14 +133,20 @@ export function mapValues(s: AppState, date: ISODate, map: CellMap): SlotValue[]
       const n = counts().count(slot.row, liveCol(slot.col, ownCols));
       return { ...at, value: n || (slot.zero ? 0 : null) };
     }
-    if (slot.t === 'text') return { ...at, value: mapText(slot.text, date) };
+    if (slot.t === 'text') return { ...at, value: mapText(slot.text, date, s) };
     if (slot.t === 'list') {
       const n = rank(slot);
       const row = inList(slot.state)[n];
       return { ...at, value: row ? listValue(row, slot.part, n) : null };
     }
+    const cd = cdOf(slot.k);
+    if (cd != null) {
+      // a cadre duty of the day (`cd:<serviceId>`): nobody on it = the old text of the form must not stay
+      const member = cadreOn(s, date, cd);
+      return { ...at, value: (member && cadrePart(member, slot.part)) || null };
+    }
     const person = seats[slot.k] != null ? personById.get(seats[slot.k] as number) : undefined;
-    return { ...at, value: person ? partOf(person, slot.part) : null };
+    return { ...at, value: (person && personPart(person, slot.part)) || null };
   });
 }
 
@@ -180,7 +193,7 @@ export function listsOver(
 export function seatsWithoutCell(s: AppState, date: ISODate, map: CellMap, keys: string[]): string[] {
   const named = new Set([
     ...(map.skip || []),
-    ...map.slots.flatMap((slot) => (slot.t === 'seat' && slot.part !== 'rank' ? [slot.k] : [])),
+    ...map.slots.flatMap((slot) => (slot.t === 'seat' && isNamePart(slot.part) ? [slot.k] : [])),
   ]);
   const personById = seatMap(s);
   const seats = s.guards[date] || {};

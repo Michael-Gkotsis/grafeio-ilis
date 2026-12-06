@@ -17,9 +17,11 @@ import type { BackNoteProps } from '../model/back';
 import type { GrowProps } from '../model/grow';
 import { cellsText, quote, type HkView } from '../model/hkView';
 import type { MovedProps } from '../model/moved';
+import type { OldProps } from '../model/old';
 import { BackNote } from './BackForm';
 import { GrowNote } from './GrowBox';
 import { MovedBox } from './MovedBox';
+import { OldBox } from './OldBox';
 
 const HELP =
   'Πάτα μια επικεφαλίδα του πίνακα (π.χ. «Λοχίες» ή «ΚΑΝΟΝΙΚΕΣ») και πες τι σημαίνει. Τα κελιά όπου οι βαθμοί' +
@@ -56,6 +58,8 @@ export interface HkSummaryProps {
   grow?: GrowProps;
   /** «Πίσω σελίδα» (step 5c); without it the panel does not speak about the back page. */
   backNote?: BackNoteProps;
+  /** The old texts of the form with no answer; without it the panel has no such box. */
+  old?: OldProps;
 }
 
 /** The proposals of the app, with «Δέξου». Nothing when there is none. */
@@ -166,6 +170,7 @@ export function HkSummary(p: HkSummaryProps) {
         <input type="checkbox" className="ui-check" checked={p.d.zero} onChange={(e) => p.setZero(e.target.checked)} />
         <span>Όταν δεν υπάρχει κανείς, γράφει 0 (αλλιώς το κελί μένει άδειο)</span>
       </label>
+      {p.old && <OldBox old={p.old} />}
       {p.backNote && <BackNote {...p.backNote} />}
       {p.grow && <GrowNote grow={p.grow} />}
       {!p.view.why && (

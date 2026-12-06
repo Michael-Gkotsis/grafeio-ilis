@@ -20,6 +20,7 @@ import { defaultColRule, liveCol, type ColRule, type RowRule } from './hkRules';
 import { rcRef, refAfter, refRC, shiftSlots, type Shift } from './cellMapShift';
 import type { CellMap, MapHead, MapSlot } from './cellMap';
 import { BACK_SHORT, BACK_SKIP, isBackItem } from './cellMapBack';
+import { oldSay } from './cellMapOld';
 import {
   COL_SKIP,
   ROW_SKIP,
@@ -46,6 +47,8 @@ export interface HkDraft {
   skip: string[];
   /** A count with nobody writes 0 (else the cell stays empty). */
   zero: boolean;
+  /** Old cells of the form the user left as they are (`CellMap.keep`, every sheet). */
+  keep?: string[];
 }
 
 /** The draft of a file with no map. */
@@ -89,6 +92,7 @@ export function hkDraftOf(saved: CellMap | null, sheet: HkSheet): HkDraft {
     off: [...cross.keys()].filter((ref) => !have.has(ref)),
     skip: saved.skip || [],
     zero: counts.length > 0 && counts.every((slot) => slot.t === 'count' && slot.zero === true),
+    ...(saved.keep?.length ? { keep: saved.keep } : {}),
   };
 }
 
@@ -159,8 +163,15 @@ export function skipLabels(skip: string[], settings: Settings): string[] {
 /**
  * Why «Αποθήκευση και χρήση» is still closed, as the user reads it; empty = it is open.
  * @param refused cells the last trial did not write
+ * @param old how many old texts of the form have no answer (cellMapOld.ts): «N παλιά κείμενα χωρίς απάντηση»
  */
-export function hkWhyNot(d: HkDraft, sheet: HkSheet, settings: Settings, refused: { ref: string }[] = []): string {
+export function hkWhyNot(
+  d: HkDraft,
+  sheet: HkSheet,
+  settings: Settings,
+  refused: { ref: string }[] = [],
+  old = 0,
+): string {
   const slots = hkSlots(d, sheet);
   if (!slots.length) return 'Ο χάρτης δεν έχει κανένα κελί';
   const ask = askHeads(d.heads, sheet);
@@ -180,6 +191,7 @@ export function hkWhyNot(d: HkDraft, sheet: HkSheet, settings: Settings, refused
       (left.length > 4 ? '…' : '')
     );
   }
+  if (old) return oldSay(old);
   if (refused.length) return 'Κελιά που δεν γράφονται: ' + refused.map((x) => x.ref).join(', ');
   return '';
 }

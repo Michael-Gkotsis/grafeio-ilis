@@ -135,6 +135,7 @@ describe('το παράθυρο «Χάρτης…» της ΗΚΑΙ: νέα στ
     expect(w.text()).toContain('Αλλαγές στο έντυπο'); expect(w.text()).toContain('μπήκε 1 στήλη');
     for (const label of ['ΚΑΡΑΝΤΙΝΑ', 'ΑΣΚΗΣΗ']) await w.skip(refOf(m, label));   // αριστερά από τη νέα στήλη: στην ίδια θέση
     await act(async () => { btn(/^Δεν μπαίνουν σε αυτό το έντυπο$/)!.click(); });
+    await act(async () => { btn(/^Όλα μένουν όπως είναι$/)?.click(); });   // τα παλιά κείμενα του εντύπου μένουν όπως είναι
     expect(btn(/^Αποθήκευση και χρήση/)!.disabled).toBe(false);
     await act(async () => { btn(/^Αποθήκευση αντιγράφου ως…$/)!.click(); }); await w.settle();
     expect(w.copies).toEqual([['hkai', { file: 'C:\\x\\hkai.xlsx', sheet: m.sheet, ops: [op] }]]); expect(w.text()).toContain('Αποθηκεύτηκε αντίγραφο με τις αλλαγές: C:\\x\\hkai (με αλλαγές).xlsx');
@@ -158,6 +159,7 @@ describe('το παράθυρο «Χάρτης…» της ΗΚΑΙ: νέα στ
     const sr = (document.body.querySelector('.cmap__paper .rep-pv__page') as HTMLElement).shadowRoot!; expect(sr.querySelector('td[data-a="' + fresh + '"]')!.textContent).toBe(m.texts[fresh]);
     for (const label of ['ΚΑΡΑΝΤΙΝΑ', 'ΑΣΚΗΣΗ']) await w.skip(refOf(m, label));
     await act(async () => { btn(/^Δεν μπαίνουν σε αυτό το έντυπο$/)!.click(); });
+    await act(async () => { btn(/^Όλα μένουν όπως είναι$/)?.click(); });   // τα παλιά κείμενα του εντύπου μένουν όπως είναι
     await act(async () => { btn(/^Αποθήκευση και χρήση/)!.click(); }); await w.settle();
     const r = w.saved[0]; expect(r.ops).toBeUndefined(); const sh = sheetOf(m);
     const want = [...(m.heads || []), ...askHeads(m.heads || [], sh).map((x): MapHead => ({ ref: x.ref, t: 'skip' }))]; const byRef = (l: MapHead[]) => [...l].sort((x, y) => (x.ref < y.ref ? -1 : 1));

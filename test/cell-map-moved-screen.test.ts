@@ -123,6 +123,7 @@ describe('το παράθυρο «Χάρτης…» της ΗΚΑΙ όταν τ�
     expect(tint()).toContain('td[data-a="' + mv.was[0] + '"]'); expect(tint()).not.toContain('rgba(56,132,255'); expect(tint()).not.toContain('outline'); expect(text()).toContain('Εδώ έγραφε η εφαρμογή πριν από την αλλαγή του αρχείου.');
     await press(/^Το αρχείο τώρα$/); expect(tint()).toContain('rgba(56,132,255');
     await press(/^Σωστό$/);
+    await act(async () => { btn(/^Όλα μένουν όπως είναι$/)?.click(); });   // τα παλιά κείμενα του εντύπου μένουν όπως είναι
     expect(btn(/^Σωστό$/)).toBeUndefined(); expect(text()).toContain('Τα είδες.'); expect(btn(/^Αποθήκευση και χρήση/)!.disabled).toBe(false);
     await press(/^Αποθήκευση και χρήση/);
     expect(saved).toHaveLength(1); expect(closed).toBe(1); expect(saved[0].done).toBe(true);

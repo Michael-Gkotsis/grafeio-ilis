@@ -14,7 +14,9 @@ import type { Draft } from '../model/draft';
 import type { MovedProps } from '../model/moved';
 import type { RowsProps } from '../model/rows';
 import { ListsNote, OutsHint, SideNote } from './ListsNote';
+import type { OldProps } from '../model/old';
 import { MovedBox } from './MovedBox';
+import { OldBox } from './OldBox';
 import { RowsNote } from './RowsBox';
 
 /** Props of `MissList`. */
@@ -93,6 +95,8 @@ export interface SummaryProps extends Pick<MissListProps, 'pickSvc' | 'setSkip'>
   outs?: boolean;
   /** The file has more than one sheet. */
   others?: boolean;
+  /** The old texts of the form with no answer; without it the panel has no such box. */
+  old?: OldProps;
 }
 
 /** The seats the user said are not on this form, per service, with «Μπαίνει» to take the answer back. */
@@ -164,6 +168,7 @@ export function Summary(p: SummaryProps) {
         </p>
       )}
       <PropsNote n={d.props.filter((slot) => !slot.sheet).length} outs={outs} acceptAll={p.acceptAll} />
+      {p.old && <OldBox old={p.old} svcs={svcs} />}
       {outs && <OutsHint slots={d.slots} others={!!p.others} />}
       <MissList noCell={check.noCell} names pickSvc={pickSvc} setSkip={setSkip} />
       {d.skip.length > 0 && <SkipList svcs={svcs} d={d} setSkip={setSkip} />}

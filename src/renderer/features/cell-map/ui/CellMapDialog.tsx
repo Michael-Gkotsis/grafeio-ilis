@@ -136,6 +136,7 @@ export function CellMapDialog({ form, file, onClose, onSaved }: CellMapDialogPro
           rows={m.side ? undefined : m.rows}
           pickSvc={m.pickSvc}
           moved={m.side ? undefined : m.moved}
+          old={m.old}
         />
       )}
     </Dialog>

@@ -19,8 +19,10 @@ import { colText, rowText } from '../../../../core/excel-in/cellMapHkDraft';
 import { Alert, Badge, Button, Segmented } from '../../../shared/ui';
 import { cellsText, quote } from '../model/hkView';
 import { useCellPanel, type CellKind, type CellPanelIn, type CellPanelState } from '../model/useHkPanel';
+import type { OldProps } from '../model/old';
 import { BackForm } from './BackForm';
 import { BackBtn, ColPickBox, DayText, WhoPick } from './HkPicks';
+import { OldPick } from './OldBox';
 
 const KINDS: { value: CellKind; label: string }[] = [
   { value: 'count', label: 'Αριθμό ατόμων' },
@@ -42,6 +44,8 @@ export interface HkCellPanelProps extends CellPanelIn {
   /** The cells follow their headings again. */
   back: (refs: string[]) => void;
   onBack: () => void;
+  /** The old texts of the form with no answer: a selected old cell shows its proposal first. */
+  old?: OldProps;
 }
 
 /** What one selected cell has now. */
@@ -165,6 +169,7 @@ export function HkCellPanel(p: HkCellPanelProps) {
         {refs.length > 8 ? <li className="muted">… και {refs.length - 8} ακόμα</li> : null}
       </ul>
       <Warnings p={p} s={s} />
+      <OldPick old={p.old} refs={refs} />
       <p className="cmap__q">Τι γράφει εδώ η εφαρμογή;</p>
       <Segmented
         small
@@ -185,6 +190,12 @@ export function HkCellPanel(p: HkCellPanelProps) {
           onPut={() =>
             p.setOwn(
               refs.map((ref): MapSlot => ({ ref, t: 'text', text })),
+              [],
+            )
+          }
+          onEmpty={() =>
+            p.setOwn(
+              refs.map((ref): MapSlot => ({ ref, t: 'text', text: '' })),
               [],
             )
           }
