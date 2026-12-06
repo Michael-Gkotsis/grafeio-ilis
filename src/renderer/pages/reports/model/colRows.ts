@@ -47,7 +47,7 @@ const OWN_NAMES: Record<string, string> = {
 };
 const OWN_SHOWS: Record<string, string> = {
   aa: 'Αύξων αριθμός',
-  col: 'Δικά σου κελιά: τα γράφεις εσύ',
+  col: 'Δικά σου κελιά',
   blank: 'Κενή στήλη, για γράψιμο με το χέρι',
   combo: 'Δύο στοιχεία μαζί',
 };

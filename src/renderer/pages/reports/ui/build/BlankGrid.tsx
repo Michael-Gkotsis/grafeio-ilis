@@ -1,20 +1,21 @@
-// Έντυπα › form page, step 3, «Κενός πίνακας»: how many rows and a small grid where the user writes the cells. A row
-// can take a soldier or a cadre member (the data columns then fill by themselves); «Βάλε τιμή…» puts a {ΕΤΙΚΕΤΑ} in a
-// cell: form items, rows of the value tables of the form, name lists and counts.
+// Έντυπα › form page, «Στήλες», «Κενός πίνακας» (plan section 4.4, picture 16): «Γραμμές από» a list, how many own
+// rows (− n +), the grid where the user writes the cells, the panel «Το κελί που διάλεξες» (a value that changes by
+// itself as a {ΕΤΙΚΕΤΑ}: form items, rows of the tables with numbers, name lists and counts; the person of the row;
+// «Άδειασέ το») and one banner for a table that is ready in Excel.
 // Purpose: `BlankGrid`.
 // Does NOT: keep the cells (model/useBlankGrid.ts) or fill the form (core/reports).
-// Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts; htm became TSX with the same markup.
-// Covering test: test/rep-page.test.ts, test/report-blank.test.ts.
-import { memo, useEffect, useMemo, useState } from 'react';
+// Owner layer: renderer/pages/reports. Why: the old screen had a 5-line help text and the values in a list far from
+//   the cell; the grid stays, because the paper cannot say where a cell is when the table has no headings.
+// Covering test: test/reports-blank-step.test.ts, test/rep-page.test.ts, test/report-blank.test.ts.
+import { memo, useEffect, useState } from 'react';
 import { shortName, type AppState } from '../../../../../shared/domain';
-import { BLANK_MAX, CELLS, listTags, tagKey, whoOf, type Report } from '../../../../../shared/reports';
+import { BLANK_MAX, whoOf } from '../../../../../shared/reports';
 import { cadreSeat } from '../../../../../shared/rules';
-import { metricGroups, rowTag, tagId, tagText, tagsOf, valsUsed } from '../../../../../shared/values';
 import { PersonPicker } from '../../../../entities/person';
 import { cx } from '../../../../shared/lib/cx';
-import { useStore } from '../../../../shared/model';
-import { Button, Icon, Segmented, Select } from '../../../../shared/ui';
-import { useBlankGrid, type BlankGridProps } from '../../model/useBlankGrid';
+import { Alert, Button, Icon, Segmented } from '../../../../shared/ui';
+import { useBlankGrid, type BlankGridModel, type BlankGridProps } from '../../model/useBlankGrid';
+import { QUICK_VALUES, ValuePick } from './ValuePick';
 
 const TAG_IN = /\{[^{}]+\}/; // a cell with a {ΕΤΙΚΕΤΑ} looks different in the grid
 
@@ -66,117 +67,34 @@ const BlankCell = memo(function BlankCell({ i, j, v, label, ph, put, paste, onFo
   );
 });
 
-// «Λίστες ονομάτων»: {ΛΙΣΤΑ ΕΥ}, {ΛΙΣΤΑ ΕΥ ΣΗΜΕΡΑ}… (names in one cell, with commas between them)
-const LIST_TAGS = listTags();
-// the 3-line header, the signatures, the sheet group and the total of people have no meaning in a cell
-const VAL_CELLS = CELLS.filter((c) => !['head', 'sigs', 'group', 'count'].includes(c.k));
-
-// «Βάλε τιμή…»: form items, rows of the value tables of the form and counts (as in the value tables) that go into the
-// cell as a {ΕΤΙΚΕΤΑ}
-function ValuePick({ r, put }: { r: Report; put: (tag: string) => void }) {
-  const { state } = useStore();
-  const groups = useMemo(() => metricGroups(state), [state.settings]);
-  const rows = useMemo(
-    () =>
-      [...tagsOf(valsUsed(r.vals), (id: string) => !!tagKey(id)).map.values()].map((e) => ({
-        tag: rowTag(e.t.rows[e.i]),
-        label: e.t.rows[e.i].label || rowTag(e.t.rows[e.i]),
-      })),
-    [r.vals],
-  );
-  // a count with the same tag as a form item, a row of a value table or an earlier count stays out of the list (it
-  // would take the value of the other one)
-  const ms = useMemo(() => {
-    const seen = new Set([...VAL_CELLS.map((c) => tagId(c.tag)), ...rows.map((x) => tagId(x.tag))]);
-    return groups
-      .map((g) => ({
-        group: g.group,
-        items: g.items.filter((m) => {
-          const id = tagId(m.label);
-          if (!id || seen.has(id)) return false;
-          seen.add(id);
-          return true;
-        }),
-      }))
-      .filter((g) => g.items.length);
-  }, [groups, rows]);
-  return (
-    <Select
-      className="ui-select rep-grid__val"
-      search={true}
-      aria-label="Βάλε τιμή από την εφαρμογή στο κελί"
-      data-tip={
-        'Βάζει μια {ΕΤΙΚΕΤΑ} στο κελί που έγραφες (ή στο πρώτο κελί): όταν βγει το έντυπο γράφεται η τιμή. Η προεπισκόπηση τη δείχνει ήδη.'
-      }
-      value=""
-      onChange={(e) => e.target.value && put(e.target.value)}
-    >
-      <option value="">Βάλε τιμή…</option>
-      <optgroup label="Στοιχεία εντύπου">
-        {VAL_CELLS.map((c) => (
-          <option key={c.k} value={c.tag}>
-            {c.label}
-          </option>
-        ))}
-      </optgroup>
-      {rows.length > 0 && (
-        <optgroup label="Γραμμές των πινάκων τιμών">
-          {rows.map((x) => (
-            <option key={x.tag} value={x.tag}>
-              {x.label}
-            </option>
-          ))}
-        </optgroup>
-      )}
-      <optgroup label="Λίστες ονομάτων">
-        {LIST_TAGS.map((t) => (
-          <option key={t} value={t}>
-            {t}
-          </option>
-        ))}
-      </optgroup>
-      {ms.map((g) => (
-        <optgroup key={g.group} label={'Μετρήσεις · ' + g.group}>
-          {g.items.map((m) => (
-            <option key={m.id} value={tagText(m.label)}>
-              {m.label}
-            </option>
-          ))}
-        </optgroup>
-      ))}
-    </Select>
-  );
-}
-
 // the row of the grid with a person (`BuildOpts.who`): the name in the heading of the row, with ✕ to take it out
 const whoName = (s: AppState, ref: string | null) => {
   const w = whoOf(s, ref);
   return !w ? 'Σβησμένο άτομο' : w.kind === 'people' ? shortName(w.x) : shortName(cadreSeat(w.x, 0));
 };
 
-/** «Γραμμές από λίστα», «Γραμμές», «Βάλε τιμή…» and the grid of the cells of a «Κενός πίνακας». */
-export function BlankGrid(props: BlankGridProps) {
-  const { o, r } = props;
-  const m = useBlankGrid(props);
-  const { state, pk, setPk, n, min, heads, sc, txt, setTxt, setSrc, srcN, who, setWho, people, pick, day, ph } = m;
-  const { put, paste, rows, onFocus, insert } = m;
+// «Γραμμές από» a list, and how many own rows
+function rowsBars(m: BlankGridModel, o: BlankGridProps['o']) {
+  const { n, min, txt, setTxt, setSrc, srcN, rows } = m;
+  const step = (by: number) => rows(Math.max(min, Math.min(BLANK_MAX, n + by)));
   return (
-    <div className="rep-grid">
+    <>
       <div className="rep-grid__bar">
-        <span className="field__label">Γραμμές από λίστα</span>
+        <span className="field__label">Γραμμές από</span>
         <Segmented
           small={true}
+          label="Γραμμές από λίστα"
           value={o.src || ''}
           onChange={setSrc}
           items={[
-            { value: '', label: 'Καμία' },
+            { value: '', label: 'Καμία λίστα' },
             { value: 'people', label: 'Στρατιώτες' },
             { value: 'cadre', label: 'Στελέχη' },
           ]}
         />
         {o.src && (
           <small className="muted">
-            {'Οι όροι στο «Οι γραμμές» (τώρα '}
+            {'Μία γραμμή για καθέναν που περνά τους όρους στο «Οι γραμμές» (τώρα '}
             {srcN}).
           </small>
         )}
@@ -185,28 +103,162 @@ export function BlankGrid(props: BlankGridProps) {
         <label className="field__label" htmlFor="b-nrows">
           {o.src ? 'Δικές σου γραμμές από κάτω' : 'Γραμμές'}
         </label>
-        <input
-          id="b-nrows"
-          type="number"
-          min={min}
-          max={BLANK_MAX}
-          className="ui-input rep-n"
-          value={txt}
-          onChange={(e) => {
-            setTxt(e.target.value);
-            const x = +e.target.value;
-            if (e.target.value !== '' && Number.isInteger(x) && x >= min && x <= BLANK_MAX && x !== n) rows(x);
-          }}
-          onBlur={() => setTxt(String(n))}
-        />
-        <ValuePick r={r} put={insert} />
-        <small className="muted">
-          {'Ως '}
-          {BLANK_MAX}. Γράψε στα κελιά ή άφησέ τα κενά για το χέρι· μπορείς να επικολλήσεις από το Excel. Με «Βάλε
-          τιμή…» ένα κελί παίρνει ημερομηνία, αριθμό κ.ά. από την εφαρμογή. Το κουμπί του ατόμου στη γραμμή δένει
-          στρατιώτη ή στέλεχος: οι στήλες Βαθμός, Όνομα, ΑΣΜ… γεμίζουν μόνες τους, ό,τι γράψεις νικά.
-        </small>
+        <span className="repgrid__step">
+          <Button
+            size="icon"
+            variant="outline"
+            aria-label="Μία γραμμή λιγότερη"
+            disabled={n <= min}
+            why={min ? 'Χρειάζεται τουλάχιστον μία γραμμή' : 'Δεν έχει δικές σου γραμμές'}
+            onClick={() => step(-1)}
+          >
+            −
+          </Button>
+          <input
+            id="b-nrows"
+            type="number"
+            min={min}
+            max={BLANK_MAX}
+            className="ui-input rep-n"
+            value={txt}
+            onChange={(e) => {
+              setTxt(e.target.value);
+              const x = +e.target.value;
+              if (e.target.value !== '' && Number.isInteger(x) && x >= min && x <= BLANK_MAX && x !== n) rows(x);
+            }}
+            onBlur={() => setTxt(String(n))}
+          />
+          <Button
+            size="icon"
+            variant="outline"
+            aria-label="Μία γραμμή ακόμα"
+            disabled={n >= BLANK_MAX}
+            why={'Ως ' + BLANK_MAX + ' γραμμές'}
+            onClick={() => step(1)}
+          >
+            +
+          </Button>
+        </span>
+        <small className="muted">Ό,τι αφήσεις κενό βγαίνει κενό, για γράψιμο με το χέρι.</small>
       </div>
+    </>
+  );
+}
+
+// «Το κελί που διάλεξες»: a value that changes by itself, the person of its row, «Άδειασέ το»
+function cellPanel(m: BlankGridModel, { o, r }: BlankGridProps) {
+  const { cur, heads, insert, setPk, put, who } = m;
+  if (!cur)
+    return (
+      <p className="note repgrid__none">
+        Πάτα σε ένα κελί και γράψε. Enter = το κελί από κάτω. Εδώ του βάζεις μετά μια τιμή που αλλάζει μόνη της
+        (ημερομηνία, αριθμό, όνομα).
+      </p>
+    );
+  const full = !!(o.grid?.[cur.i]?.[cur.j] || '');
+  return (
+    <section className="repgrid__cell" aria-label="Το κελί που διάλεξες">
+      <div className="repgrid__cellhead">
+        <b>Το κελί που διάλεξες</b>
+        <span className="muted">
+          {'γραμμή '}
+          {cur.i + 1}
+          {', '}
+          {heads[cur.j]?.h || 'στήλη ' + (cur.j + 1)}
+        </span>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="repgrid__clear"
+          disabled={!full}
+          why="Το κελί είναι ήδη άδειο"
+          onClick={() => put(cur.i, cur.j, '')}
+        >
+          Άδειασέ το
+        </Button>
+      </div>
+      <div className="repgrid__vals">
+        <span className="muted">Βάλε τιμή που αλλάζει μόνη της:</span>
+        {QUICK_VALUES.map((q) => (
+          <button key={q.tag} type="button" className="ui-chip ui-chip--sm" onClick={() => insert(q.tag)}>
+            {q.label}
+          </button>
+        ))}
+        <ValuePick r={r} put={insert} />
+      </div>
+      <div className="repgrid__vals">
+        <span className="muted">Η γραμμή παίρνει τα στοιχεία ενός ατόμου (βαθμό, όνομα, ΑΣΜ…):</span>
+        <Button size="sm" variant="outline" onClick={() => setPk(cur.i)}>
+          {who[cur.i] ? 'Άλλο άτομο στη γραμμή…' : 'Άτομο της γραμμής…'}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+// a row of the grid: the person button, the name of the person, the number, and the cells
+function gridRow(m: BlankGridModel, o: BlankGridProps['o'], i: number) {
+  const { state, heads, who, setWho, setPk, ph, put, paste, onFocus, cur } = m;
+  return (
+    <tr key={i} className={cur?.i === i ? 'is-cur' : undefined}>
+      <th scope="row">
+        <span className="rep-grid__r">
+          <button
+            type="button"
+            className="rep-grid__who"
+            aria-label={'Άτομο για τη γραμμή ' + (i + 1)}
+            data-tip="Στρατιώτης ή στέλεχος σε αυτή τη γραμμή"
+            onClick={() => setPk(i)}
+          >
+            {Icon.people}
+          </button>
+          {who[i] && (
+            <span className="rep-grid__nm" title={whoName(state, who[i])}>
+              <span>{whoName(state, who[i])}</span>
+              <button
+                type="button"
+                aria-label={'Βγάλε το άτομο από τη γραμμή ' + (i + 1)}
+                onClick={() => setWho(i, null)}
+              >
+                ✕
+              </button>
+            </span>
+          )}
+          <span>{i + 1}</span>
+        </span>
+      </th>
+      {heads.map((c, j) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a cell has no id; its place in the grid is what it is
+        <td key={j}>
+          <BlankCell
+            i={i}
+            j={j}
+            ph={ph[i]?.[j]}
+            v={o.grid?.[i]?.[j] ?? ''}
+            label={'Γραμμή ' + (i + 1) + ', ' + (c.h || 'στήλη ' + (j + 1))}
+            put={put}
+            paste={paste}
+            onFocus={onFocus}
+          />
+        </td>
+      ))}
+    </tr>
+  );
+}
+
+/** «Γραμμές από», «Γραμμές», the grid of the cells, the chosen cell and the Excel banner of a «Κενός πίνακας». */
+export function BlankGrid(props: BlankGridProps) {
+  const { o } = props;
+  const m = useBlankGrid(props);
+  const { pk, setPk, n, heads, sc, people, pick, day } = m;
+  const [pasteSaid, setPasteSaid] = useState(false);
+  const toFirst = () => {
+    (sc.current?.querySelector('input[data-i="0"][data-j="0"]') as HTMLInputElement | null)?.focus();
+    setPasteSaid(true);
+  };
+  return (
+    <div className="rep-grid">
+      {rowsBars(m, o)}
       {pk != null && (
         <div className="rep-grid__pick">
           <b>
@@ -227,71 +279,36 @@ export function BlankGrid(props: BlankGridProps) {
           </Button>
         </div>
       )}
-      {/** biome-ignore lint/a11y/useSemanticElements: frozen DOM, the same markup and keys as before the move */}
-      {/** biome-ignore lint/a11y/noNoninteractiveTabindex: frozen DOM, the same markup and keys as before the move */}
+      {/** biome-ignore lint/a11y/useSemanticElements: a scroll box with a name; a fieldset cannot scroll a table */}
+      {/** biome-ignore lint/a11y/noNoninteractiveTabindex: the box scrolls with the keys when it has more rows than fit */}
       <div ref={sc} className="rep-grid__sc" tabIndex={0} role="group" aria-label="Κελιά του πίνακα">
         <table className="rep-grid__t">
           <thead>
             <tr>
               <th scope="col" aria-label="Γραμμή"></th>
               {heads.map((c, j) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: frozen DOM, the same markup and keys as before the move
+                // biome-ignore lint/suspicious/noArrayIndexKey: a column has no id; its place is what it is
                 <th key={j} scope="col" title={c.h}>
-                  {c.h || '\u00a0'}
+                  {c.h || ' '}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody>
-            {Array.from({ length: n }, (_, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: frozen DOM, the same markup and keys as before the move
-              <tr key={i}>
-                <th scope="row">
-                  <span className="rep-grid__r">
-                    <button
-                      type="button"
-                      className="rep-grid__who"
-                      aria-label={'Άτομο για τη γραμμή ' + (i + 1)}
-                      data-tip="Στρατιώτης ή στέλεχος σε αυτή τη γραμμή"
-                      onClick={() => setPk(i)}
-                    >
-                      {Icon.people}
-                    </button>
-                    {who[i] && (
-                      <span className="rep-grid__nm" title={whoName(state, who[i])}>
-                        <span>{whoName(state, who[i])}</span>
-                        <button
-                          type="button"
-                          aria-label={'Βγάλε το άτομο από τη γραμμή ' + (i + 1)}
-                          onClick={() => setWho(i, null)}
-                        >
-                          ✕
-                        </button>
-                      </span>
-                    )}
-                    <span>{i + 1}</span>
-                  </span>
-                </th>
-                {heads.map((c, j) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: frozen DOM, the same markup and keys as before the move
-                  <td key={j}>
-                    <BlankCell
-                      i={i}
-                      j={j}
-                      ph={ph[i]?.[j]}
-                      v={o.grid?.[i]?.[j] ?? ''}
-                      label={'Γραμμή ' + (i + 1) + ', ' + (c.h || 'στήλη ' + (j + 1))}
-                      put={put}
-                      paste={paste}
-                      onFocus={onFocus}
-                    />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
+          <tbody>{Array.from({ length: n }, (_, i) => gridRow(m, o, i))}</tbody>
         </table>
       </div>
+      {cellPanel(m, props)}
+      <Alert tone="info">
+        <div>
+          <b>Έχεις τον πίνακα έτοιμο στο Excel;</b> Αντίγραψέ τον εκεί και πάτα «Επικόλληση από Excel».{' '}
+          {pasteSaid && <b role="status">Τώρα πάτα Ctrl+V: γεμίζει από το πρώτο κελί και κάτω.</b>}
+          <span className="repgrid__paste">
+            <Button size="sm" variant="outline" onClick={toFirst}>
+              Επικόλληση από Excel
+            </Button>
+          </span>
+        </div>
+      </Alert>
     </div>
   );
 }

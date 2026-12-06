@@ -10,7 +10,7 @@
 // Covering test: test/reports-flow-words.test.ts.
 import type { BuildOpts, RepKind, RepTpl, Report } from '../../../../shared/reports';
 import type { Mode } from './draft';
-import { kindLbl, nStl, outWords } from './text';
+import { kindLbl, nGr, nStl, outWords } from './text';
 
 /** The steps of the page, in order. `start` is «Αρχή» (it is not in the line of steps). */
 export const STEP = { start: 0, kind: 1, pick: 2, cols: 3, page: 4, out: 5, check: 6 } as const;
@@ -60,9 +60,19 @@ const WHO: Partial<Record<RepKind, string>> = {
 export const checkTitle = ({ editing, quick }: Pick<FlowFacts, 'editing' | 'quick'>): string =>
   editing ? 'Άλλαξε το έντυπο' : quick ? 'Το υπόδειγμα είναι έτοιμο' : 'Δες το μια φορά και αποθήκευσέ το';
 
-/** The question of a step (its title) and, for some, one quiet sentence under it. */
-export function stepQuestion(step: number, f: FlowFacts): { title: string; lead?: string } {
+/**
+ * The question of a step (its title) and, for some, one quiet sentence under it. `nums` = a table with numbers with
+ * so many rows is open on «Στήλες» (it has no columns: the question is about its numbers).
+ */
+export function stepQuestion(step: number, f: FlowFacts, nums?: number): { title: string; lead?: string } {
   const up = f.mode === 'upload';
+  if (step === STEP.cols && nums != null)
+    return {
+      title: 'Ποιους αριθμούς γράφει ο πίνακας;',
+      lead: up
+        ? 'Κάθε γραμμή έχει το κείμενό σου και έναν αριθμό. Μπαίνει στο τέλος του εντύπου, ή όπου γράψεις την ετικέτα της γραμμής (π.χ. {ΠΑΡΟΝΤΕΣ}) μέσα στο Excel σου.'
+        : 'Κάθε γραμμή έχει το κείμενό σου αριστερά και έναν αριθμό δεξιά. Μπαίνει κάτω από τους πίνακες με άτομα, πριν από τις υπογραφές.',
+    };
   if (step === STEP.kind)
     return { title: 'Ποιους αφορά το χαρτί;', lead: 'Κάθε γραμμή του πίνακα είναι ένα από αυτά.' };
   if (step === STEP.pick) return { title: WHO[f.r.kind] || 'Ποιες γραμμές μπαίνουν;' };
@@ -169,7 +179,8 @@ export function checkRows(f: FlowFacts): CheckRow[] {
 }
 
 /** The sentence of the bottom bar: what the open step holds now, or what is missing on «Έλεγχος». */
-export function footText(step: number, f: FlowFacts): string {
+export function footText(step: number, f: FlowFacts, nums?: number): string {
+  if (step === STEP.cols && nums != null) return 'Πίνακας με αριθμούς: ' + nGr(nums) + '.';
   if (step === STEP.kind) return 'Διάλεξες: ' + kindLbl(f.r.kind) + '.';
   if (step === STEP.pick)
     return f.nop

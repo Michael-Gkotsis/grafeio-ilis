@@ -87,7 +87,7 @@ function saveButtons({ step, editing, busy, why6, dirty, save }: ReportPageModel
 
 /** The bar at the bottom of the page. */
 export function flowFoot(m: ReportPageModel) {
-  const { step, top, names, goStep, facts, mode, quick } = m;
+  const { step, top, names, goStep, facts, mode, quick, vals, vsel } = m;
   const start = step === STEP.start || !mode;
   // after «Έλεγχος» the way back is one press; a ready example goes back to the examples
   const backTo = step === LAST ? (quick ? STEP.start : STEP.out) : top === LAST ? LAST : step - 1;
@@ -99,7 +99,7 @@ export function flowFoot(m: ReportPageModel) {
           {backText}
         </Button>
       )}
-      <span className="repflow__say">{footText(step, facts)}</span>
+      <span className="repflow__say">{footText(step, facts, vals[vsel]?.rows.length)}</span>
       {saveButtons(m)}
       {start && mode && <Button onClick={() => goStep(STEP.kind)}>Συνέχισε: {names[0]} ›</Button>}
       {!start && step < LAST && <Button onClick={() => goStep(step + 1)}>Επόμενο: {names[step]} ›</Button>}

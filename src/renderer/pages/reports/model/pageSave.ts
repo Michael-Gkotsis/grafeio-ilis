@@ -136,7 +136,7 @@ export function dropValueTable(c: PageCtx, i: number) {
   c.setVi(-1);
   if (!v) return;
   c.toast({
-    text: 'Σβήστηκε ο πίνακας τιμών',
+    text: 'Σβήστηκε ο πίνακας με αριθμούς',
     actions: [
       {
         label: 'Αναίρεση',

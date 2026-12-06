@@ -93,7 +93,7 @@ function useBandItems({ build, r }: PageCtx) {
       })),
       ...valsUsed(r.vals).map((v) => ({
         id: v.id,
-        name: 'Τιμές · ' + (v.title?.trim().slice(0, 24) || v.rows[0]?.label?.slice(0, 24) || 'πίνακας'),
+        name: 'Αριθμοί · ' + (v.title?.trim().slice(0, 24) || v.rows[0]?.label?.slice(0, 24) || 'πίνακας'),
       })),
     ],
     [build, r.kind, r.vals],

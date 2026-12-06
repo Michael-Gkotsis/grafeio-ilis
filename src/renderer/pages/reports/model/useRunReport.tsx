@@ -50,7 +50,7 @@ function doneToast(
   print: boolean,
 ) {
   const file = res.file;
-  const n = noPeople(r) ? 'πίνακες τιμών' : ids.length + ' ' + rowNoun(r.kind);
+  const n = noPeople(r) ? 'πίνακες με αριθμούς' : ids.length + ' ' + rowNoun(r.kind);
   const wn = res.warnings.length
     ? { tone: 'warn' as const, title: 'Βγήκε, με ' + warnN(res.warnings.length), items: res.warnings }
     : {};

@@ -1,9 +1,11 @@
-// Έντυπα › value tables: the terms of one calculation. A term is [±] a count of the catalogue [a filter] [✕];
-// «+ Όρος» adds one. A «−» term takes out the people the «+» terms count (every person once).
+// Έντυπα › «Πίνακας με αριθμούς»: the counts of one calculation. A line is [±] a count of the catalogue, «Μόνο
+// κάποιοι…» (one platoon, room, rank…) and [✕]; «+ Πρόσθεσε» and «− Αφαίρεσε» give one more line. A «−» line takes
+// out the people the «+» lines count (every person once).
 // Purpose: `Terms` (with its own `MetricSelect` and `FilterEditor`).
 // Does NOT: count anything (core/reports/values.ts holds the catalogue and the rules).
-// Owner layer: renderer/pages/reports. Why: moved from screens/valueEditor.ts; htm became TSX with the same markup.
-// Covering test: test/values.test.ts, test/rep-page.test.ts.
+// Owner layer: renderer/pages/reports. Why: moved from screens/valueEditor.ts; Έντυπα redesign step E gave it the
+//   words of the new page («όροι» there are the conditions of who goes in, so a line here is a «μέτρηση»).
+// Covering test: test/reports-val-step.test.ts, test/values.test.ts.
 import { useMemo, useState } from 'react';
 import type { AppState } from '../../../../../shared/domain';
 import {
@@ -32,7 +34,7 @@ function MetricSelect({ s, value, onChange, label }: MetricSelectProps) {
   const m = metricOf(s, value);
   return (
     <Select
-      className={cx('ui-select vt-metric', !m && 'is-off')}
+      className={cx('ui-select repvals__metric', !m && 'is-off')}
       search={true}
       aria-label={label}
       data-tip={m?.tip}
@@ -76,7 +78,7 @@ function FilterEditor({ s, f, set }: FilterEditorProps) {
     set(kept.length ? (Object.fromEntries(kept) as VFilter) : undefined);
   };
   return (
-    <span className="vt-filter">
+    <span className="repvals__only">
       <Select
         className="ui-select"
         aria-label="Ουλαμός"
@@ -145,7 +147,7 @@ function FilterEditor({ s, f, set }: FilterEditorProps) {
   );
 }
 
-/** Props of `Terms`: the terms, the way to change them, the id of «+ Όρος» and how many terms must stay. */
+/** Props of `Terms`: the lines, the way to change them, the id of «+ Πρόσθεσε» and how many lines must stay. */
 export interface TermsProps {
   s: AppState;
   terms: VTerm[];
@@ -154,7 +156,7 @@ export interface TermsProps {
   min: number;
 }
 
-/** The terms of one calculation, each with its sign, count, filter and remove button, and «+ Όρος» (up to 8). */
+/** The lines of one calculation, each with its sign, count, «Μόνο κάποιοι…» and remove button (up to 8). */
 export function Terms({ s, terms, set, id, min }: TermsProps) {
   const put = (i: number, x: Partial<VTerm>) => set(terms.map((t, j) => (j === i ? { ...t, ...x } : t)));
   const [open, setOpen] = useState<number[]>(() =>
@@ -162,20 +164,20 @@ export function Terms({ s, terms, set, id, min }: TermsProps) {
   );
   const toggle = (i: number) => setOpen((o) => (o.includes(i) ? o.filter((x) => x !== i) : [...o, i]));
   return (
-    <div className="vt-terms">
+    <div className="repvals__terms">
       {terms.map((t, i) => {
         const num = metricOf(s, t.metric)?.kind === 'num';
         const shown = open.includes(i) && !num;
         return (
           // biome-ignore lint/suspicious/noArrayIndexKey: frozen DOM, the same markup and keys as before the move
-          <div key={i} className="vt-term">
+          <div key={i} className="repvals__term">
             <button
               type="button"
-              className={cx('vt-sign', t.sign === '-' && 'is-minus')}
-              aria-label={'Πρόσημο του όρου ' + (i + 1) + ': ' + (t.sign === '-' ? 'μείον' : 'συν')}
+              className={cx('repvals__sign', t.sign === '-' && 'is-minus')}
+              aria-label={'Πρόσημο της μέτρησης ' + (i + 1) + ': ' + (t.sign === '-' ? 'μείον' : 'συν')}
               data-tip={
                 t.sign === '-'
-                  ? 'Αφαιρεί όσους μετρά αυτός ο όρος. Πάτα για +'
+                  ? 'Αφαιρεί όσους μετρά αυτή η γραμμή. Πάτα για +'
                   : 'Προσθέτει (κάθε άτομο μία φορά). Πάτα για −'
               }
               onClick={() => put(i, { sign: t.sign === '-' ? '+' : '-' })}
@@ -185,26 +187,28 @@ export function Terms({ s, terms, set, id, min }: TermsProps) {
             <MetricSelect
               s={s}
               value={t.metric}
-              label={'Μέτρηση του όρου ' + (i + 1)}
+              label={'Μέτρηση ' + (i + 1)}
               onChange={(e) => put(i, { metric: e.target.value })}
             />
             <Button
               size="sm"
               variant="ghost"
+              className="repvals__onlybtn"
               aria-pressed={shown}
               disabled={num}
-              why="Αριθμός (όχι άτομα): δεν φιλτράρεται"
+              why="Είναι αριθμός, όχι άτομα: δεν χωρίζεται"
               data-tip="Μόνο ουλαμός, θάλαμος, βαθμός, ένοπλοι ή στελέχη από αυτή τη μέτρηση"
               onClick={() => toggle(i)}
             >
-              Φίλτρο{!num && hasFilter(t.filter) ? ': ' + filterText(t.filter) : ''}
+              {!num && hasFilter(t.filter) ? 'Μόνο: ' + filterText(t.filter) : 'Μόνο κάποιοι…'}
             </Button>
             <Button
               size="icon"
               variant="ghost"
-              aria-label={'Βγάλε τον όρο ' + (i + 1)}
+              className="repvals__x"
+              aria-label={'Βγάλε τη μέτρηση ' + (i + 1)}
               disabled={terms.length <= min}
-              why="Χρειάζεται τουλάχιστον ένας όρος"
+              why="Χρειάζεται τουλάχιστον μία μέτρηση"
               onClick={() => {
                 set(terms.filter((_, j) => j !== i));
                 setOpen((o) => o.filter((x) => x !== i).map((x) => (x > i ? x - 1 : x)));
@@ -230,16 +234,29 @@ export function Terms({ s, terms, set, id, min }: TermsProps) {
           </div>
         );
       })}
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={terms.length >= 8}
-        why="Ως 8 όροι"
-        id={id}
-        onClick={() => set([...terms, { sign: '+', metric: 'str.total' }])}
-      >
-        + Όρος
-      </Button>
+      <span className="repvals__termadd">
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={terms.length >= 8}
+          why="Ως 8 μετρήσεις"
+          id={id}
+          data-tip="Μετρά και όσους έχει άλλη μία μέτρηση (κάθε άτομο μία φορά)"
+          onClick={() => set([...terms, { sign: '+', metric: 'str.total' }])}
+        >
+          + Πρόσθεσε
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={terms.length >= 8}
+          why="Ως 8 μετρήσεις"
+          data-tip="Βγάζει από τον αριθμό όσους έχει άλλη μία μέτρηση"
+          onClick={() => set([...terms, { sign: '-', metric: 'str.total' }])}
+        >
+          − Αφαίρεσε
+        </Button>
+      </span>
     </div>
   );
 }
