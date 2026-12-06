@@ -1,6 +1,6 @@
 // Έντυπα › form page, step 3: small parts of a table card. `LayEditor` = size and place of the table on the paper
 // (Michael, 22/10: width, left / centre / right, equal columns, empty rows above); `DayField` = «Για ποια μέρα» of a
-// table; `NoHead` = «Χωρίς γραμμή επικεφαλίδων» (Michael, 29/10); `TableHead` = title and kind of a table; `Fold` = a
+// table; `NoHead` = «Χωρίς γραμμή επικεφαλίδων» (Michael, 29/10); `TableHead` = the title above a table; `Fold` = a
 // card that opens and closes (the page remembers which are open).
 // Purpose: those components, `foldOpen`, `layText`.
 // Does NOT: change the form by itself (every part gets a setter).
@@ -8,11 +8,11 @@
 // Covering test: test/rep-page.test.ts, test/report-nohead.test.ts, test/report-titles.test.ts.
 import type { ReactNode } from 'react';
 import { DAY_CHOICES } from '../../../../shared/dates';
-import { REP_KINDS, TAB_WIDTHS, type RepKind, type TabLay } from '../../../../shared/reports';
+import { TAB_WIDTHS, type TabLay } from '../../../../shared/reports';
 import type { TAlign } from '../../../../shared/values';
 import { cx } from '../../../shared/lib/cx';
 import type { FoldState } from '../model/pageState';
-import { Button, Icon, Segmented, Select } from '../../../shared/ui';
+import { Segmented, Select } from '../../../shared/ui';
 import { alignSeg } from './values/ValueTableEditor';
 
 const AT_ITEMS: { value: NonNullable<TabLay['at']>; label: string }[] = [
@@ -152,73 +152,32 @@ export function NoHead({ on, set, n }: NoHeadProps) {
   );
 }
 
-/** Props of `TableHead`. A part shows only when its setter is given (the first table: only the title). */
+/** Props of `TableHead`: the title above a table the app makes, and where it stands. */
 export interface TableHeadProps {
-  /** A people table (its help line names step 4). */
-  t?: boolean;
-  kind?: RepKind;
   title?: string;
   ta?: TAlign;
   setTa?: (ta?: TAlign) => void;
-  setKind?: (kind: RepKind) => void;
-  setTitle?: (title: string) => void;
-  onDel?: () => void;
+  setTitle: (title: string) => void;
   n: number;
-  /** No «Κενός πίνακας» in the list of kinds. */
-  noBlank?: boolean;
 }
 
-/** The title and the kind of a table next to each other, then the help line and «Σβήσε τον πίνακα». */
-export function TableHead({ t, kind, title, ta, setTa, setKind, setTitle, onDel, n, noBlank }: TableHeadProps) {
+/** «Τίτλος πάνω από τον πίνακα» and its place (left, centre, right). */
+export function TableHead({ title, ta, setTa, setTitle, n }: TableHeadProps) {
   return (
     <div className="rep-th">
-      {setTitle && (
-        <div className="field rep-th__t">
-          <label className="field__label" htmlFor={'t-title' + n}>
-            Τίτλος πάνω από τον πίνακα
-          </label>
-          <input
-            id={'t-title' + n}
-            className="ui-input"
-            placeholder={n > 1 ? 'π.χ. ΙΑΤΡΙΚΑ (κενό: χωρίς τίτλο)' : 'π.χ. ΠΑΡΟΝΤΕΣ (κενό: χωρίς τίτλο)'}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-          {setTa && alignSeg(ta, 'left', setTa, 'Στοίχιση τίτλου πίνακα ' + n)}
-        </div>
-      )}
-      {setKind && (
-        <div className="field rep-th__k">
-          <label className="field__label" htmlFor={'t-kind' + n}>
-            {'Ο πίνακας '}
-            {n}
-            {' αφορά'}
-          </label>
-          <Select
-            id={'t-kind' + n}
-            className="ui-select"
-            value={kind}
-            onChange={(e) => setKind(e.target.value as RepKind)}
-          >
-            {REP_KINDS.filter((k) => k.id !== 'blank' || !noBlank).map((k) => (
-              <option key={k.id} value={k.id}>
-                {k.label}
-              </option>
-            ))}
-          </Select>
-        </div>
-      )}
-      {onDel && (
-        <>
-          <p className="field__help rep-th__h">
-            {t ? 'Ποιοι μπαίνουν σε αυτόν τον πίνακα το διαλέγεις στο «Ποιοι μπαίνουν». ' : ''}Μπαίνει κάτω από τον προηγούμενο,
-            με δικές του στήλες.
-          </p>
-          <Button size="sm" variant="ghost" aria-label={'Σβήσε τον πίνακα ' + n} onClick={onDel}>
-            {Icon.x}Σβήσε τον πίνακα
-          </Button>
-        </>
-      )}
+      <div className="field rep-th__t">
+        <label className="field__label" htmlFor={'t-title' + n}>
+          Τίτλος πάνω από τον πίνακα
+        </label>
+        <input
+          id={'t-title' + n}
+          className="ui-input"
+          placeholder={n > 1 ? 'π.χ. ΙΑΤΡΙΚΑ (κενό: χωρίς τίτλο)' : 'π.χ. ΠΑΡΟΝΤΕΣ (κενό: χωρίς τίτλο)'}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+        {setTa && alignSeg(ta, 'left', setTa, 'Στοίχιση τίτλου πίνακα ' + n)}
+      </div>
     </div>
   );
 }

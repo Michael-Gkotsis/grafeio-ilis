@@ -1,32 +1,28 @@
-// Έντυπα › form page, step 3 with a file of the user: the sheet, the row of the headings, which column takes what,
-// items in cells; and the tables 2, 3… (a click on the row with their headings, below the first one).
+// Έντυπα › form page with a file of the user. «Πού γράφει» (step 3): how many columns the app read, the sheet and the
+// row of the headings, the columns of the open table as rows (ui/map/ColMap.tsx), «Στοιχεία σε κελιά έξω από τον
+// πίνακα» (ui/map/MapCells.tsx), «Κι άλλος πίνακας στο ίδιο φύλλο» and «Περισσότερες επιλογές». «Υπογραφές» (step 4):
+// the signatures, and the header and the places on the paper in «Περισσότερες επιλογές».
 // Purpose: `Mapping`, `MappingProps`.
-// Does NOT: read the file (main: IPC `repInspect`) or keep the form (the page does).
-// Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts; htm became TSX with the same markup. The
-//   `useMemo` of the value-table tags now runs before the «Διαβάζεται το πρότυπο…» return (a hook cannot come after a
-//   return).
-// Covering test: test/rep-page.test.ts, test/reports-tables.test.ts.
+// Does NOT: read the file (main: IPC `repInspect`), keep the form (the page does) or choose the kind of a table 2, 3…
+//   (the step «Ποιους αφορά» does, for the table chosen on the line «Πίνακες της σελίδας»).
+// Owner layer: renderer/pages/reports. Why: Έντυπα redesign step G (plan section 4.8, picture 15). The switch «Με
+//   στοιχεία / Το πρότυπο» of the picture is now two tabs of the paper pane (ui/PagePreview.tsx).
+// Covering test: test/reports-map-step.test.ts, test/rep-page.test.ts, test/reports-tables.test.ts.
 import { useMemo, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import type { TplInspect } from '../../../../../shared/api';
-import {
-  CELLS,
-  cellOf,
-  tagKey,
-  type RepKind,
-  type RepTable,
-  type RepTpl,
-  type Report,
-} from '../../../../../shared/reports';
-import { tagId, tagsOf, type ValueTable } from '../../../../../shared/values';
-import { cx } from '../../../../shared/lib/cx';
-import { Button, Icon, Segmented, Select, useToast, type Toast } from '../../../../shared/ui';
+import type { Settings } from '../../../../../shared/domain';
+import { tagKey, type RepTable, type RepTpl, type Report } from '../../../../../shared/reports';
+import { tagsOf, type ValueTable } from '../../../../../shared/values';
+import { Alert, Button, Select, useToast, type Toast } from '../../../../shared/ui';
+import { mapRows, readSay, type MapAsks } from '../../model/mapRows';
+import { MAX_TABLES, MAX_VALS } from '../../model/pageTables';
 import type { Signers } from '../../model/pageState';
+import type { ColsView } from '../../model/useColsView';
+import { RepHeadRow } from '../RepHeadRow';
 import { RepSigs, SignerFields } from '../RepSigs';
-import { DayField, NoHead, TableHead } from '../TableParts';
-import { TableTabs } from '../TableTabs';
+import { DayField, NoHead } from '../TableParts';
 import { ColMap } from './ColMap';
-
-type View = 'filled' | 'tpl';
+import { MapCells } from './MapCells';
 
 /** Props of `Mapping`. */
 export interface MappingProps {
@@ -41,8 +37,6 @@ export interface MappingProps {
   /** '#head', '#head:<id>', '#head:+', or the key of an item that waits for a click on a cell. */
   picking: string | null;
   setPicking: (k: string | null) => void;
-  view: View;
-  setView: (v: View) => void;
   signers: Signers;
   setSigners: (s: Signers) => void;
   /** «Ξαναδιάβασε το πρότυπο». */
@@ -54,22 +48,26 @@ export interface MappingProps {
   setTi: (i: number) => void;
   /** The headings of the tables 2, 3… by table id. */
   subInsp: Record<string, TplInspect>;
-  subKind: (id: string, kind: RepKind) => void;
   vals?: ValueTable[];
-  vi: number;
-  setVi: (i: number) => void;
   onAddVal: () => void;
-  onDelVal: (i: number) => void;
-  /** The editor of the open value table (it takes the place of the table editor). */
+  /** The editor of the open value table (it takes the place of the columns). */
   valEd?: ReactNode;
-  /** The line «Πίνακες της σελίδας» is on view (two or more tables): the row of tables does not show here too. */
+  /** The line «Πίνακες της σελίδας» is on view (two or more tables): it has the two «+» buttons. */
   lined?: boolean;
+  /** Which column row is open. */
+  cv: ColsView;
+  /** Which columns the user answered in this visit. */
+  asks: MapAsks;
+  /** The settings (the headers of the documents). */
+  st: Settings;
 }
 
 interface MapCtx extends MappingProps {
   insp: TplInspect;
   toast: Toast;
   setMore: (id: string, x: Partial<RepTable>) => void;
+  /** The open table 2, 3…; null = the first table. */
+  m: RepTable | null;
 }
 
 // Removes the table N, with «Αναίρεση» that puts it back (in the order of the heading rows)
@@ -99,257 +97,219 @@ function delMore({ r, upd, setR, setTi, toast }: MapCtx, id: string) {
     });
 }
 
-function sheetRow({ insp, sheetTo }: MapCtx) {
+// the sheet of the file (when it has more than one) and the row with the headings of the open table
+function headRow({ insp, sheetTo, m, subInsp, picking, setPicking, valEd }: MapCtx) {
+  const key = m ? '#head:' + m.id : '#head';
+  const si = m ? subInsp[m.id] : insp;
+  const ready =
+    si && si.prepared > 1 ? si.prepared + ' έτοιμες γραμμές' : m ? '' : 'οι γραμμές μπαίνουν όσες χρειάζονται';
   return (
-    <div className="rep-opts">
-      <label className="field__label" htmlFor="m-sheet">
-        Φύλλο
-      </label>
-      <Select id="m-sheet" className="ui-select" value={insp.sheet} onChange={(e) => sheetTo(e.target.value)}>
-        {insp.sheets.map((s) => (
-          <option key={s} value={s}>
-            {s}
-          </option>
-        ))}
-      </Select>
+    <div className="repmap__top">
+      {insp.sheets.length > 1 && (
+        <span className="repmap__pair">
+          <label className="field__label" htmlFor="m-sheet">
+            Φύλλο
+          </label>
+          <Select id="m-sheet" className="ui-select" value={insp.sheet} onChange={(e) => sheetTo(e.target.value)}>
+            {insp.sheets.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </Select>
+        </span>
+      )}
+      {!valEd && (
+        <span className="repmap__pair">
+          <span className="field__label">Γραμμή με τις επικεφαλίδες</span>
+          <b className="repmap__n">{m ? m.head : insp.head}</b>
+          <Button
+            size="sm"
+            variant="outline"
+            aria-pressed={picking === key}
+            onClick={() => setPicking(picking === key ? null : key)}
+          >
+            Άλλη γραμμή…
+          </Button>
+          <span className="note">
+            {[!m && insp.guessed ? 'τη βρήκα μόνη μου' : '', ready].filter(Boolean).join(' · ')}
+          </span>
+        </span>
+      )}
     </div>
   );
 }
 
-// a table 2, 3…: its heading row, its kind and its columns
-function subEd(k: MapCtx, m: RepTable) {
-  const { ti, picking, setPicking, subKind, subInsp, setMore } = k;
-  const si = subInsp[m.id];
+// the columns of the open table as rows, under the sentence that says how many the app read
+function colsPart(k: MapCtx) {
+  const { r, upd, insp, m, subInsp, setMore, cv, asks } = k;
+  const tr = m || r;
+  const headers = m ? subInsp[m.id]?.headers : insp.headers;
+  const id = m ? m.id : '';
+  const answered = (c: number) => asks.answered(id, c);
+  const say = headers?.length ? readSay(mapRows(tr.kind, headers, tr.cols, answered)) : null;
   return (
     <>
-      <div className="rep-opts">
-        <span>
-          {'Επικεφαλίδες του πίνακα '}
-          {ti + 1}
-          {' στη γραμμή '}
-          <b>{m.head}</b>
-          {si && si.prepared > 1 ? ' · ' + si.prepared + ' έτοιμες γραμμές' : ''}
-        </span>
-        <Button
-          size="sm"
-          variant="outline"
-          aria-pressed={picking === '#head:' + m.id}
-          onClick={() => setPicking(picking === '#head:' + m.id ? null : '#head:' + m.id)}
-        >
-          Άλλη γραμμή…
-        </Button>
-      </div>
-      <TableHead
-        t={true}
-        n={ti + 1}
-        kind={m.kind}
-        noBlank={true}
-        setKind={(kind) => subKind(m.id, kind)}
-        onDel={() => delMore(k, m.id)}
+      {say && (
+        <Alert tone={say.asks ? 'warn' : 'ok'}>
+          <span>
+            <b>{say.title}</b> {say.text}
+          </span>
+        </Alert>
+      )}
+      <ColMap
+        kind={tr.kind}
+        headers={headers}
+        cols={tr.cols}
+        stNew={tr.pick?.stNew}
+        setCols={(cols) => (m ? setMore(m.id, { cols }) : upd({ cols }))}
+        cv={cv}
+        answered={answered}
+        answer={(c) => asks.answer(id, c)}
       />
-      <div>
-        <span className="field__label">Ποια στήλη παίρνει τι</span>
-        <ColMap
-          kind={m.kind}
-          headers={si?.headers}
-          cols={m.cols}
-          stNew={m.pick?.stNew}
-          setCols={(cols) => setMore(m.id, { cols })}
-        />
-      </div>
-      <DayField n={ti + 1} value={m.tday} set={(tday) => setMore(m.id, { tday })} />
-      {m.nohead && <NoHead n={ti + 1} on={true} set={(on) => setMore(m.id, { nohead: on ? true : undefined })} />}
     </>
   );
 }
 
-// the first table: the heading row and the columns
-function firstEd({ insp, r, upd, picking, setPicking }: MapCtx) {
+// a table 2, 3…: which one it is and «Σβήσε τον πίνακα»
+function oneTable(k: MapCtx, m: RepTable) {
+  const n = k.ti + 1;
   return (
-    <>
-      <div className="rep-opts">
+    <div className="reprows__one">
+      <div className="reprows__txt">
+        <b>Αυτός ο πίνακας</b>
         <span>
-          {'Επικεφαλίδες στη γραμμή '}
-          <b>{insp.head}</b>
-          {insp.guessed ? ' (βρέθηκε μόνη της)' : ''}
-          {' · '}
-          {insp.prepared > 1 ? insp.prepared + ' έτοιμες γραμμές' : 'οι γραμμές μπαίνουν όσες χρειάζονται'}
+          {'Πίνακας ' + n + ' από ' + ((k.r.more || []).length + 1) + '. Είναι κάτω από τον πρώτο, στο ίδιο φύλλο.'}
         </span>
-        <Button
-          size="sm"
-          variant="outline"
-          aria-pressed={picking === '#head'}
-          onClick={() => setPicking(picking === '#head' ? null : '#head')}
-        >
-          Άλλη γραμμή…
-        </Button>
       </div>
-      <div>
-        <span className="field__label">Ποια στήλη παίρνει τι</span>
-        <ColMap
-          kind={r.kind}
-          headers={insp.headers}
-          cols={r.cols}
-          stNew={r.pick.stNew}
-          setCols={(cols) => upd({ cols })}
-        />
-      </div>
-      <DayField n={1} value={r.tday} set={(tday) => upd({ tday })} />
-      {r.nohead && <NoHead n={1} on={true} set={(on) => upd({ nohead: on ? true : undefined })} />}
-    </>
-  );
-}
-
-// «Στοιχεία σε κελιά»: the tags the file has, the cells the user picked, the tags of value-table rows found in the
-// file (they match a row or not), and the list that adds one
-function cellsBox({ insp, r, upd, setPicking, vals }: MapCtx, vtags: ReturnType<typeof tagsOf>['map']) {
-  const valTagCells: { ref: string; tag: string; row?: string }[] = (vals || []).length
-    ? (insp.unknown || []).map((u) => {
-        const e = vtags.get(tagId(u.tag));
-        // biome-ignore lint/complexity/useOptionalChain: frozen DOM, the same markup and keys as before the move
-        return { ...u, row: e && e.t.rows[e.i].label };
-      })
-    : [];
-  const free = CELLS.filter((c) => !r.cells.some((x) => x.k === c.k));
-  return (
-    <div>
-      <span className="field__label">Στοιχεία σε κελιά (κεφαλίδα, ημερομηνία, υπογραφές…)</span>
-      <ul className="rep-cells">
-        {insp.tags.map((t) => (
-          <li key={'t' + t.ref}>
-            <b>{t.ref}</b> {cellOf(t.k)?.label}
-            <small className="muted">
-              {' · από {'}
-              {cellOf(t.k)?.tag}
-              {'} στο Excel'}
-            </small>
-          </li>
-        ))}
-        {r.cells
-          .filter((c) => cellOf(c.k))
-          .map((c) => (
-            <li key={c.ref}>
-              <b>{c.ref}</b> {cellOf(c.k)?.label}
-              <button
-                type="button"
-                className="rep-picks__x"
-                aria-label="Βγάλε"
-                onClick={() => upd({ cells: r.cells.filter((x) => x !== c) })}
-              >
-                {Icon.x}
-              </button>
-            </li>
-          ))}
-        {!insp.tags.length && !r.cells.some((c) => cellOf(c.k)) && !valTagCells.length && (
-          <li className="muted">Κανένα ακόμα.</li>
-        )}
-        {valTagCells.map((t) => (
-          <li key={'v' + t.ref} className={cx(!t.row && 'is-bad')}>
-            <b>{t.ref}</b>
-            {' {'}
-            {t.tag}
-            {'}'}
-            <small className="muted">
-              {' · '}
-              {t.row
-                ? 'παίρνει την τιμή «' + t.row + '» (πίνακας με αριθμούς)'
-                : 'δεν ταιριάζει με καμία γραμμή πίνακα με αριθμούς: μένει κενό'}
-            </small>
-          </li>
-        ))}
-      </ul>
-      <Select
-        className="ui-select"
-        aria-label="Πρόσθεσε στοιχείο σε κελί"
-        value=""
-        onChange={(e) => e.target.value && setPicking(e.target.value)}
+      <Button
+        size="sm"
+        variant="ghost"
+        className="reprows__del"
+        aria-label={'Σβήσε τον πίνακα ' + n}
+        onClick={() => delMore(k, m.id)}
       >
-        <option value="">+ Στοιχείο σε κελί (μετά κλικ στο κελί)…</option>
-        {free.map((c) => (
-          <option key={c.k} value={c.k}>
-            {c.label}
-          </option>
-        ))}
-      </Select>
+        Σβήσε τον πίνακα
+      </Button>
     </div>
   );
 }
 
-// «Προεπισκόπηση», «Άνοιξέ το στο Excel», «Ξαναδιάβασε το πρότυπο» and the note about tags
-function footer({ picking, view, setView, tpl, reread }: MapCtx) {
+// a form with one table has no line «Πίνακες της σελίδας»: the two «+» buttons are here
+function addRow({ r, vals, setPicking, onAddVal }: MapCtx) {
   return (
-    <>
-      <div className="rep-opts">
-        <span className="field__label">Προεπισκόπηση</span>
-        <Segmented
-          small={true}
-          value={picking ? 'tpl' : view}
-          onChange={setView}
-          items={[
-            { value: 'filled', label: 'Με στοιχεία' },
-            { value: 'tpl', label: 'Το πρότυπο' },
-          ]}
-        />
-        <Button size="sm" variant="ghost" onClick={() => tpl && window.api.repOpenTpl(tpl.file)}>
-          Άνοιξέ το στο Excel
+    <div className="reprows__one">
+      <div className="reprows__txt">
+        <b>Κι άλλος πίνακας στο ίδιο φύλλο</b>
+        <span>Πάτα «+ Πίνακας» και μετά κάνε κλικ στη γραμμή με τις επικεφαλίδες του, κάτω από τον πρώτο.</span>
+      </div>
+      <div className="reprows__adds">
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={(r.more || []).length + 1 >= MAX_TABLES}
+          why={'Ως ' + MAX_TABLES + ' πίνακες'}
+          onClick={() => setPicking('#head:+')}
+        >
+          + Πίνακας
         </Button>
-        <Button size="sm" variant="ghost" onClick={reread} data-tip="Αφού το άλλαξες και το αποθήκευσες στο Excel">
-          Ξαναδιάβασε το πρότυπο
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={(vals || []).length >= MAX_VALS}
+          why={'Ως ' + MAX_VALS + ' πίνακες με αριθμούς'}
+          data-tip="Γραμμές όπως «Παρόντες» ή «Ενεργές άδειες», με αριθμούς από την εφαρμογή."
+          onClick={onAddVal}
+        >
+          + Πίνακας με αριθμούς
         </Button>
       </div>
-      <p className="note">
-        {
-          'Μπορείς και να γράψεις μέσα στο Excel ετικέτες σε αγκύλες, π.χ. {ΚΕΦΑΛΙΔΑ}, {ΗΜΕΡΟΜΗΝΙΑ}, {ΤΟΠΟΣ ΗΜΕΡΟΜΗΝΙΑ}, {ΣΥΝΟΛΟ}, {ΛΟΧΙΑΣ}, {ΔΙΟΙΚΗΤΗΣ}: γεμίζουν μόνες τους.'
-        }
-      </p>
-    </>
+    </div>
+  );
+}
+
+// «Περισσότερες επιλογές» of «Πού γράφει»: the own day of the open table, the file in Excel, a new reading
+function colsMore(k: MapCtx) {
+  const { r, upd, m, ti, tpl, reread, setMore, valEd } = k;
+  const tr = m || r;
+  const set = (x: Partial<RepTable>) => (m ? setMore(m.id, x) : upd(x));
+  return (
+    <details className="repick__more">
+      <summary>
+        <b>Περισσότερες επιλογές</b>
+        <span className="muted">{(tr.tday && !valEd ? 'άλλη μέρα · ' : '') + 'το αρχείο στο Excel, ξαναδιάβασμα'}</span>
+      </summary>
+      <div className="stack">
+        {!valEd && <DayField n={ti + 1} value={tr.tday} set={(tday) => set({ tday })} />}
+        {!valEd && tr.nohead && <NoHead n={ti + 1} on={true} set={(on) => set({ nohead: on ? true : undefined })} />}
+        <div className="rep-opts">
+          <Button size="sm" variant="outline" onClick={() => tpl && window.api.repOpenTpl(tpl.file)}>
+            Άνοιξέ το στο Excel
+          </Button>
+          <Button size="sm" variant="outline" onClick={reread}>
+            Ξαναδιάβασε το πρότυπο
+          </Button>
+          <span className="note">Αφού το αλλάξεις και το αποθηκεύσεις στο Excel, πάτα «Ξαναδιάβασε το πρότυπο».</span>
+        </div>
+      </div>
+    </details>
+  );
+}
+
+// «Υπογραφές»: which ones, the names under them when the file has cells for them, and «Περισσότερες επιλογές»
+function sigsPart({ r, upd, insp, signers, setSigners, onLayout, st }: MapCtx) {
+  const keys = new Set([...r.cells.map((c) => c.k), ...insp.tags.map((t) => t.k)]);
+  const moved = (r.layout && Object.keys(r.layout).length) || r.images?.length;
+  return (
+    <div className="stack repmap">
+      <RepSigs r={r} upd={upd} upload={true} bare />
+      {(keys.has('sgtName') || keys.has('cmdName')) && (
+        <SignerFields signers={signers} setSigners={setSigners} both={keys.has('cmdName')} />
+      )}
+      <details className="repick__more">
+        <summary>
+          <b>Περισσότερες επιλογές</b>
+          <span className="muted">άλλη επικεφαλίδα, θέσεις στο χαρτί</span>
+        </summary>
+        <div className="stack">
+          <RepHeadRow r={r} upd={upd} st={st} />
+          <div className="rep-opts">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={onLayout}
+              data-tip="Σύρε κεφαλίδα, ημερομηνία, τίτλο και υπογραφές όπου θέλεις πάνω στο χαρτί. Ισχύει και στο Excel και στην εκτύπωση."
+            >
+              Θέσεις στο χαρτί…{moved ? ' •' : ''}
+            </Button>
+            <span className="note">Σύρεις κεφαλίδα, ημερομηνία, τίτλο και υπογραφές όπου θέλεις.</span>
+          </div>
+        </div>
+      </details>
+    </div>
   );
 }
 
 /** A form with a file of the user: where the app writes («Πού γράφει»), or its signatures («Υπογραφές»). */
 export function Mapping(props: MappingProps) {
-  const { r, upd, insp, vals, ti, valEd, signers, setSigners, onLayout } = props;
+  const { r, upd, insp, vals, ti, valEd, setPicking } = props;
   const toast = useToast();
   // the tags of value-table rows found in the Excel match a row or not (while there are value tables)
   const vtags = useMemo(() => tagsOf(vals || [], (id: string) => !!tagKey(id)).map, [vals]);
   if (!insp) return <div className="empty">Διαβάζεται το πρότυπο…</div>;
-  const keys = new Set([...r.cells.map((c) => c.k), ...insp.tags.map((t) => t.k)]);
   const setMore = (id: string, x: Partial<RepTable>) =>
     upd({ more: (r.more || []).map((t) => (t.id === id ? { ...t, ...x } : t)) });
-  const k: MapCtx = { ...props, insp, toast, setMore };
-  const { setTi, setPicking, vi, setVi, onAddVal, onDelVal } = props;
   const m: RepTable | null = ti > 0 ? r.more?.[ti - 1] || null : null;
-  const signerRow = (keys.has('sgtName') || keys.has('cmdName')) && (
-    <SignerFields signers={signers} setSigners={setSigners} both={keys.has('cmdName')} />
-  );
-  if (props.part === 'page')
-    return (
-      <div className="stack rep-map">
-        {signerRow}
-        <RepSigs r={r} upd={upd} upload={true} onLayout={onLayout} />
-      </div>
-    );
+  const k: MapCtx = { ...props, insp, toast, setMore, m };
+  if (props.part === 'page') return sigsPart(k);
+  const hasTitle = r.cells.some((c) => c.k === 'title') || insp.tags.some((t) => t.k === 'title');
   return (
-    <div className="stack rep-map">
-      {insp.sheets.length > 1 && sheetRow(k)}
-      {!props.lined && (
-        <TableTabs
-          r={r}
-          ti={ti}
-          setTi={setTi}
-          onAdd={() => setPicking('#head:+')}
-          addTip="Κι άλλος πίνακας στο ίδιο φύλλο, κάτω από τον πρώτο: μετά κάνε κλικ στη γραμμή με τις επικεφαλίδες του"
-          vals={vals}
-          vi={vi}
-          setVi={setVi}
-          onAddVal={onAddVal}
-          onDel={(id) => delMore(k, id)}
-          onDelVal={onDelVal}
-        />
-      )}
-      {valEd ? valEd : m ? subEd(k, m) : firstEd(k)}
-      {cellsBox(k, vtags)}
-      {keys.has('title') && (
+    <div className="stack repmap">
+      {headRow(k)}
+      {valEd ? valEd : colsPart(k)}
+      {!valEd && m && oneTable(k, m)}
+      <MapCells insp={insp} r={r} upd={upd} setPicking={setPicking} vals={vals} vtags={vtags} />
+      {hasTitle && (
         <div className="field">
           <label className="field__label" htmlFor="m-title">
             Τίτλος
@@ -363,7 +323,8 @@ export function Mapping(props: MappingProps) {
           />
         </div>
       )}
-      {footer(k)}
+      {!props.lined && addRow(k)}
+      {colsMore(k)}
     </div>
   );
 }

@@ -1,0 +1,55 @@
+/* Έντυπα › form page, «Πού γράφει» of a form on a file of the user (block `repmap`): the sheet and the row of the
+   headings, and on a column row the mark «Θέλει απάντηση» and the word «Άλλαξε» / «Διάλεξε». The rows themselves have
+   the look of «Στήλες» (block `repcols`, reportCols.css). Owner: renderer/pages/reports (ui/map/Mapping.tsx,
+   ui/map/ColMap.tsx). Colours only as palette tokens. */
+.repmap__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+.repmap__pair {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: var(--t-sm);
+}
+.repmap__pair .field__label {
+  margin: 0;
+}
+.repmap__n {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  font-size: var(--t-md);
+}
+.repmap__ask {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: var(--t-xs);
+  font-weight: 600;
+}
+.repmap__go {
+  flex: none;
+  min-width: 56px;
+  color: var(--info);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  text-align: right;
+}
+.repmap__stay {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}

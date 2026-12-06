@@ -42,6 +42,8 @@ export interface FlowFacts {
    * σελίδας» is on view): its number from 1, its kind and how many columns it has. Nothing = a form with one table.
    */
   tab?: { n: number; kind: RepKind; cols: number };
+  /** A file of the user: how many columns of the open table are ready, in a sentence (model/mapRows.ts `mapSay`). */
+  map?: string;
 }
 
 /** The names of the steps 1 to 6. A file of the user has «Πού γράφει» and «Υπογραφές»; a blank table has rows. */
@@ -216,6 +218,7 @@ export function footText(step: number, f: FlowFacts, nums?: number): string {
       : (t?.kind ?? f.r.kind) === 'blank'
         ? tn + low(ti?.txt || '') + '.'
         : tn + low('Μπαίνουν ') + (ti?.cnt ?? 0) + ' τώρα, ' + dayWords(f.r.day) + '.';
+  if (step === STEP.cols && f.map && !f.nop) return tn + low(f.map);
   if (step === STEP.cols) return f.nop ? '' : tn + nStl(t ? t.cols : colCount(f)) + '.';
   if (step === STEP.page) return pageSay(f);
   if (step === STEP.out) return outWords(f.r).replace(/^./, (c) => c.toUpperCase()) + '.';

@@ -42,9 +42,6 @@ input::placeholder,textarea::placeholder{color:var(--muted-fg);opacity:.8}
 .filters .strip{flex:1 1 320px;display:flex;gap:6px;padding-bottom:2px}
 .filters .ui-chip{flex:none}
 .ui-chip--gap{margin-left:10px}
-.rep-chipx{display:inline-flex;align-items:stretch}.rep-chipx .ui-chip{border-top-right-radius:0;border-bottom-right-radius:0;padding-right:7px}
-.rep-chipx__x{display:inline-grid;place-items:center;width:24px;height:28px;padding:0;border:1px solid var(--input);border-left:0;border-radius:0 999px 999px 0;background:var(--card);color:var(--muted-fg);cursor:pointer}
-.rep-chipx__x:hover{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}.rep-chipx__x svg{width:13px;height:13px}
 [data-tip]{position:relative}
 .tip{position:fixed;left:0;top:0;z-index:90;max-width:320px;width:max-content;padding:6px 10px;border-radius:8px;background:var(--foreground);color:var(--background);font-size:13px;font-weight:500;line-height:1.35;text-align:left;white-space:pre-line;pointer-events:none;box-shadow:var(--shadow);visibility:hidden;opacity:0}
 .tip.is-on{visibility:visible;opacity:1;transition:opacity .1s}
@@ -875,11 +872,6 @@ button.lists__n{text-decoration:underline dotted;text-underline-offset:3px;color
 .rep-table td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
 .rep-table tr:last-child td{border-bottom:0}
 .rep-table td small{display:block;color:var(--muted-fg);font-size:12px;margin-top:2px}
-.rep-table--map td{padding:5px 8px}
-.rep-table--map{table-layout:fixed}.rep-table--map td:first-child{width:40%;overflow-wrap:anywhere}   /* δεν βγαίνει έξω από τη στήλη των 410px */
-.rep-table--map .ui-select{width:100%;min-width:0}
-.rep-table--map .ui-select.is-off{color:var(--muted-fg)}
-.rep-map__txt{margin-left:6px;width:180px;display:inline-block}
 .rep-empty{padding:18px 20px}
 .rep-empty h2{margin:0 0 4px;font-size:17px}
 .rep-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:10px}
@@ -930,7 +922,7 @@ button.lists__n{text-decoration:underline dotted;text-underline-offset:3px;color
 .rep-grid__t .ui-input:focus{background:var(--card);box-shadow:inset 0 0 0 2px var(--ring)}
 /* μορφή στήλης: καταστάσεις (ΕΑ, ΑΔΕΙΑ…) και συνδυασμός (ΣΤΡ (ΜΧ)), κάτω από τη στήλη */
 .rep-colopt{display:flex;align-items:center;flex-wrap:wrap;gap:5px 6px;flex-basis:100%;padding:4px 0 2px 27px;font-size:12px}
-.rep-table--map .rep-colopt,.repcols__body .rep-colopt{padding-left:0;margin-top:5px}
+.repcols__body .rep-colopt{padding-left:0;margin-top:5px}
 .rep-colopt .ui-select{width:auto;min-width:150px}
 .rep-colopt__l{color:var(--muted-fg);font-weight:600}
 .rep-colopt__n{font:600 12px var(--f-mono);color:var(--muted-fg)}
@@ -938,16 +930,12 @@ button.lists__n{text-decoration:underline dotted;text-underline-offset:3px;color
 .rep-colopt__help{flex-basis:100%;line-height:1.4}
 .rep-colopt--combo + .rep-colopt, .rep-colopt--combo .rep-colopt{padding-left:0}
 /* πίνακες του εντύπου (1 · Στρατιώτες, 2 · Καταστάσεις, + Πίνακας) */
-.rep-tables{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--muted)}
-.rep-tables .field__label{margin:0 4px 0 0}
-.rep-wiz__main > .rep-tables{margin-bottom:10px}
 /* βήμα 3 («Φτιάξ' το εδώ»): κάρτες από πάνω προς τα κάτω */
 .rep-build{display:flex;flex-direction:column;gap:8px}
 /* βήμα 4 με 2+ πίνακες: καρτέλες που ενώνονται με το πλαίσιο, και «Όλοι οι πίνακες με μια ματιά» */
 .rep-th{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 10px}
-.rep-th__t{flex:1 1 190px}.rep-th__k{flex:0 1 160px}
-.rep-th .ui-input{height:32px}.rep-th .ui-select{width:100%}
-.rep-th__h{flex:1 1 150px;margin:0}
+.rep-th__t{flex:1 1 190px}
+.rep-th .ui-input{height:32px}
 .rep-fold__h{display:flex;align-items:center;gap:8px;width:100%;min-height:30px;padding:3px 8px;border:1px solid var(--border);border-radius:7px;background:var(--muted);font:inherit;font-size:12px;text-align:left;cursor:pointer;color:inherit}
 .rep-fold__h:hover{background:var(--hover)}
 .rep-fold__t{flex:1 1 auto;min-width:0}

@@ -108,9 +108,8 @@ function buildStep(m: ReportPageModel, build: BuildOpts, part: 'cols' | 'page') 
 
 // «Πού γράφει» and «Υπογραφές» of a form with a file of the user
 function mapStep(m: ReportPageModel, part: 'cols' | 'page') {
-  const { r, upd, setR, insp, tpl, picking, setPicking, setView, view, vals, vsel, setVi, addVal, delVal } = m;
+  const { r, upd, setR, insp, tpl, picking, setPicking, setView, vals, addVal, state } = m;
   const { ti, setTi, subInsp, signers, setSigners, setLay, inspect } = m;
-  const valEd = valEditor(m);
   return (
     <Mapping
       part={part}
@@ -124,19 +123,16 @@ function mapStep(m: ReportPageModel, part: 'cols' | 'page') {
         setPicking(k);
         if (k) setView('tpl');
       }}
-      view={view}
-      setView={setView}
       vals={vals}
-      vi={vsel}
-      setVi={setVi}
       onAddVal={addVal}
-      onDelVal={delVal}
-      valEd={valEd}
+      valEd={valEditor(m)}
       ti={Math.min(ti, (r.more || []).length)}
       setTi={setTi}
       subInsp={subInsp}
-      subKind={(id, k) => m.setTableKind((r.more || []).findIndex((x) => x.id === id) + 1, k)}
       lined={m.line}
+      cv={m.cv}
+      asks={m.asks}
+      st={state.settings}
       signers={signers}
       setSigners={setSigners}
       onLayout={() => setLay(true)}
