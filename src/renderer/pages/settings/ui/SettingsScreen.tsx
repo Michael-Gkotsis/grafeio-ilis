@@ -142,7 +142,12 @@ export function TemplatesScreen() {
               type="button"
               className="settings__navitem"
               aria-current={!home && group.key === g.key ? 'page' : undefined}
-              onClick={() => (home || group.key !== g.key ? open(g.sections[0] as string) : search.setQ(''))}
+              // a click on the open group «Υπηρεσίες» also leaves a page of its hub (UX v2 full test: it stayed on «Αργίες»)
+              onClick={() =>
+                home || group.key !== g.key || (g.key === 'duty' && nav.params.dsub)
+                  ? open(g.sections[0] as string)
+                  : search.setQ('')
+              }
             >
               {g.label}
             </button>
