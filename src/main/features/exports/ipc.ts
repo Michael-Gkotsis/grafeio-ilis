@@ -21,7 +21,7 @@ import { xlLook } from '../../../shared/xlLook';
 import type { ImerReq } from '../../../shared/imer';
 import type { Sig } from '../../../shared/sigs';
 import { designMade, sigsOf } from '../../exports';
-import { checkTemplate } from '../../hdDocx';
+import { checkTemplate, splitWords, templateWords, unknownWarning } from '../../hdDocx';
 import { makeHdDocx } from '../../hdDocxHead';
 import { handle } from '../../ipc/handle';
 import { outputDir } from '../../app/dirs';
@@ -160,6 +160,8 @@ export function registerHdIpc() {
       if (own) {
         try {
           buf = await fs.promises.readFile(path.join(TPL_DIR, path.basename(own)));
+          const warn = unknownWarning(splitWords(await templateWords(buf)).unknown);
+          if (warn) warnings.push(warn);
         } catch {
           warnings.push('Το δικό σου πρότυπο Word δεν βρέθηκε: βγήκε με το έτοιμο.');
         }
@@ -202,7 +204,7 @@ export function registerHdIpc() {
       const file = crypto.randomUUID() + '.docx';
       await fs.promises.mkdir(TPL_DIR, { recursive: true });
       await fs.promises.writeFile(path.join(TPL_DIR, file), buf);
-      return { ok: true, file, name: path.basename(src) };
+      return { ok: true, file, name: path.basename(src), ...splitWords(await templateWords(buf)) };
     } catch (e) {
       return fail(e);
     }

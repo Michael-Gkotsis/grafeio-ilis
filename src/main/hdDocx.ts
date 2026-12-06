@@ -3,6 +3,7 @@
 // Οι ετικέτες που κόβει το Word σε κομμάτια (runs) ενώνονται πρώτα μέσα στην παράγραφο. Τιμή με πολλές γραμμές = πολλές παράγραφοι
 // με την ίδια μορφή (αν η ετικέτα είναι μόνη της στην παράγραφο), αλλιώς αλλαγές γραμμής.
 import JSZip from 'jszip';
+import { HD_TAGS } from '../core/forms/hd';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const unesc = (s: string) =>
@@ -15,9 +16,26 @@ const unesc = (s: string) =>
 const P_RE = /<w:p(?:\s[^>]*)?>[\s\S]*?<\/w:p>/g;
 const TAG_RE = /\{([^{}\s]+)\}/g;
 
+/** The text of one paragraph: its `w:t` pieces joined, so a tag Word cut into runs is whole again. */
+const paraText = (p: string): string =>
+  [...p.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g)].map((m) => unesc(m[1])).join('');
+
+/**
+ * The `{…}` words of a Word template, each once, in document order (body, headers, footers). It reads paragraphs the
+ * same way `fillDocx` does, so a word split across runs is found. Does NOT say which words the app fills.
+ * @see test/hd-tpl-words.test.ts
+ */
+export async function templateWords(buf: Buffer): Promise<string[]> {
+  const zip = await JSZip.loadAsync(buf);
+  const names = Object.keys(zip.files).filter((n) => /^word\/(document|header\d*|footer\d*)\.xml$/.test(n));
+  const parts = await Promise.all(names.map((n) => zip.file(n)!.async('string')));
+  const words = parts.flatMap((xml) => [...xml.matchAll(P_RE)].flatMap((p) => [...paraText(p[0]).matchAll(TAG_RE)].map((m) => m[1])));
+  return [...new Set(words)];
+}
+
 // μία παράγραφος: ενώνει τα runs όταν έχει ετικέτα και την αντικαθιστά
 export function fillParagraph(p: string, tags: Record<string, string>): string {
-  const text = [...p.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g)].map((m) => unesc(m[1])).join('');
+  const text = paraText(p);
   if (!/\{[^{}\s]+\}/.test(text)) return p;
   if (![...text.matchAll(TAG_RE)].some((m) => m[1] in tags)) return p;
   const open = /^<w:p(?:\s[^>]*)?>/.exec(p)![0];
@@ -67,6 +85,22 @@ export async function checkTemplate(buf: Buffer): Promise<string | null> {
   }
 }
 
+const KNOWN_WORDS = new Set([...HD_TAGS, 'ΚΕΦΑΛΙΔΑ']); // = HEAD_TAG, declared further down
+/**
+ * Splits the `{…}` words of a template into those the app fills and those it leaves as they are.
+ * @see test/hd-tpl-words.test.ts
+ */
+export const splitWords = (words: string[]) => ({
+  known: words.filter((w) => KNOWN_WORDS.has(w)),
+  unknown: words.filter((w) => !KNOWN_WORDS.has(w)),
+});
+/** The export warning for the unknown words of the unit's template, or null when there are none. */
+export const unknownWarning = (unknown: string[]): string | null =>
+  unknown.length
+    ? 'Το πρότυπο Word έχει λέξεις που η εφαρμογή δεν ξέρει: ' +
+      unknown.map((w) => '{' + w + '}').join(', ') +
+      '. Έμειναν όπως είναι.'
+    : null;
 // ------------------------------------------------------------------ το έτοιμο πρότυπο
 const W = [1668, 2600, 300, 8670]; // ΣΥΝΟΠΤΙΚΗ ΠΕΡΙΓΡΑΦΗ | ετικέτα | : | τιμή (συνολικά 13238, όσο η σελίδα A3 με περιθώρια 1800)
 const bd = (top: string, bottom: string) =>
