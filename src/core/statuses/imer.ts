@@ -96,7 +96,29 @@ export const imerCode = (st: Pick<Settings, 'imer'>, key: string): string => {
   return (r?.edit && cfg(st).codes?.[key]?.code?.trim()) || r?.def || key;
 };
 /**
- * The short absence code of a status in the Έλεγχος υπηρεσιών (Κ.Α, ΑΝ.ΑΔ, Ε.Υ…); on an early-departure day the
+ * The code and legend name of the two types that have no `TYPES.code`: hospital (the user's own code of the row ΝΟΣ,
+ * as in the Ημερολόγιο κωλυομένων) and honorary leave «Τ.Α». Not in `TYPES`: the guide text reads `TYPES.code`.
+ * @decision Michael 6/12 (sim findings P-116, P-148)
+ */
+export const absTypeFallback = (
+  st: Pick<Status, 'type'>,
+  settings: Pick<Settings, 'imer'>,
+): { code: string; name: string } | undefined =>
+  st.type === 'NOS'
+    ? { code: imerCode(settings, 'ΝΟΣ'), name: 'ΝΟΣΟΚΟΜΕΙΟ' }
+    : st.type === 'HON'
+      ? { code: 'Τ.Α', name: 'ΤΙΜΗΤΙΚΗ ΑΔΕΙΑ' }
+      : undefined;
+/**
+ * The absence code of a status for the month papers: `absCode`, and for hospital and honorary leave with no code of
+ * their own the ΝΟΣ / Τ.Α of `absTypeFallback`. Undefined when the status has no absence code.
+ */
+export const absShownCode = (
+  st: Pick<Status, 'type' | 'kind'>,
+  settings: Pick<Settings, 'imer' | 'lists'>,
+): string | undefined => absCode(st, settings.lists) ?? absTypeFallback(st, settings)?.code;
+/**
+ * The short absence code of a status in the Έλεγχος υπηρεσιών (Κ.Α, ΑΝ.ΑΔ, Ε.Υ…, ΝΟΣ, Τ.Α); on an early-departure day the
  * code of the row ΠΡΟΑΝ. instead of Κ.Α. Undefined when the status has no absence code.
  * @decision Michael 28/11
  */
@@ -104,7 +126,7 @@ export const absDayCode = (
   st: Pick<Status, 'type' | 'kind' | 'from' | 'fromTime' | 'leaveFrom'>,
   d: ISODate,
   settings: Pick<Settings, 'imer' | 'lists'>,
-): string | undefined => (isPreDay(st, d) ? imerCode(settings, PRE_CODE) : absCode(st, settings.lists));
+): string | undefined => (isPreDay(st, d) ? imerCode(settings, PRE_CODE) : absShownCode(st, settings));
 /** The row counts in the legend, the hints and by hand: the normal ones always, the `extra` ones only when you changed something. */
 export const imerRowOn = (st: Pick<Settings, 'imer'>, r: ImerRow): boolean =>
   r.edit && (!r.extra || !!cfg(st).codes?.[r.key]?.code?.trim() || !!cfg(st).codes?.[r.key]?.count);

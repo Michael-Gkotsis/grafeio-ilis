@@ -31,7 +31,16 @@ import { postsOn } from '../duty/posts';
 import { seatlessOn } from '../duty/dutyIndex';
 import { statusesFrom, statusesOn } from '../duty/statuses';
 import { outMinOn } from '../duty/presence';
-import { hkaiDiaLines, hkaiEgrLines, hkaiLeaveLines, hkaiPunLines, hkaiReqLines, paperLines } from '../hkai/hkaiText';
+import {
+  hkaiDiaLines,
+  hkaiEgrLines,
+  hkaiLeavesClosed,
+  hkaiLeaveLines,
+  hkaiPunLines,
+  hkaiReqLines,
+  leavesClosedText,
+  paperLines,
+} from '../hkai/hkaiText';
 import { absKeysOf, hkRowList, kolKeysOf } from '../people/hkRows';
 import { live, isAway, leavePhrase } from '../people/kinds';
 import { rankTxt } from '../people/ranks';
@@ -56,7 +65,7 @@ export function preflight(kind: ExportKind, s: AppState, date: ISODate): Check[]
       })),
     );
   if (kind === 'froura') return frouraChecks(s, date);
-  if (kind === 'hkai') return hkaiChecks(s, date);
+  if (kind === 'hkai') return [...hkaiChecks(s, date), ...leavesClosedChecks(s, date)];
   if (kind === 'outs') return outsChecks(s, date);
   return [];
 }
@@ -146,6 +155,15 @@ export function frouraChecks(s: AppState, date: ISODate): Check[] {
       });
   }
   return out;
+}
+
+/**
+ * Leaves start today but the switch «Άδειες στο 3. Άδειες» is off (default, @decision Michael 22/10): the back page
+ * would be empty and nothing said why (P-124). ⚠, so the user must say «Το ξέρω, συνέχισε» or press a button of the screen.
+ */
+export function leavesClosedChecks(s: AppState, date: ISODate): Check[] {
+  const closed = hkaiLeavesClosed(s, date);
+  return closed ? [{ level: 'warn', text: leavesClosedText(closed) }] : [];
 }
 
 /** Checks of the «ΗΚΑΙ» of one day: counted twice, ranks vs force, missing cadre/posts, back-page length. */

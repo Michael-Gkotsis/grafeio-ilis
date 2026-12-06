@@ -24,6 +24,8 @@ import {
   isBackSlot,
   type BackItem,
 } from '../../../../core/excel-in/cellMapBack';
+import { hkOn } from '../../../../core/model/settingsAccess';
+import type { Settings } from '../../../../core/model/settings';
 import type { HkDraft } from '../../../../core/excel-in/cellMapHkDraft';
 
 /**
@@ -133,6 +135,10 @@ export interface BackNoteProps {
   skip: string[];
   /** The file has more sheets. */
   others: boolean;
+  /** The leaves section has a cell and the section default is off: the leaves are written only on days with the switch on. */
+  leavesOff?: boolean;
+  /** «Γράφε τις πάντα»: turns the section default on. */
+  onLeavesAlways?: () => void;
   onAccept: () => void;
   /** «Δεν τα έχει αυτό το έντυπο»: the `back:<item>` keys. */
   onSkip: (keys: string[]) => void;
@@ -148,3 +154,7 @@ export interface HkBack {
   put: (add: MapSlot[]) => void;
   note: BackNoteProps;
 }
+
+/** The leaves section has a cell in the map and the section default is off: «Οι άδειες γράφονται μόνο όταν…». */
+export const leavesOff = (settings: Settings, all: MapSlot[]): boolean =>
+  !hkOn(settings, 'lv') && all.some((slot) => isBackSlot(slot) && slot.item === 'leaves');
