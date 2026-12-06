@@ -176,7 +176,7 @@ export function BlankGrid(props: BlankGridProps) {
         />
         {o.src && (
           <small className="muted">
-            {'Τα φίλτρα στο βήμα 4 (τώρα '}
+            {'Τα φίλτρα στο «Οι γραμμές» (τώρα '}
             {srcN}).
           </small>
         )}

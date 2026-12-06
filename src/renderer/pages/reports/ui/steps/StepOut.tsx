@@ -71,6 +71,7 @@ function nameField({ r, upd }: OutCtx) {
       <input
         id="o-name"
         className="ui-input"
+        aria-label="Όνομα εντύπου"
         data-autofocus=""
         placeholder="π.χ. Αγγαρεία μαγειρείων"
         value={r.name}
@@ -244,7 +245,7 @@ function planNote({ r, rows, random }: OutCtx, extra: Row[][], planText: string)
           {rows.length} {rowNoun(r.kind)}
           {', για '}
           {r.day === 'tomorrow' ? 'αύριο' : r.day === 'ask' ? 'τη μέρα που θα διαλέξεις' : 'σήμερα'}
-          {random ? ': ακριβώς αυτοί της κλήρωσης στο βήμα 4' : ''}.
+          {random ? ': ακριβώς αυτοί της κλήρωσης στο «Ποιοι μπαίνουν»' : ''}.
         </li>
         {(r.more || []).map((t, i) => (
           <li key={t.id}>

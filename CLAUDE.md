@@ -313,13 +313,20 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   (`tabOf`: route param `repTab` missing = the first tab, `ready`, `tpls`), the small dialogs `ui/ListDialogs.tsx` (the header of
   the next output, the question before a delete), the look `ui/reportsList.css`, the state `model/useReportsList.ts` and
   `useRunReport.tsx`. Tests: `test/reports-list.test.ts`, `test/reports-list-view.test.ts`. The form page («Νέο έντυπο» /
-  «Άλλαξε») is `ui/ReportPage.tsx` + `PagePreview.tsx` with `model/useReportPage.ts` (state `pageState.ts`, template actions
-  `pageTpl.ts`, save `pageSave.ts`, who is in `usePick.ts`, the picture `usePreview.ts`); its steps are `ui/steps/` (`StepTpl`,
-  `StepPick` + `PickParts` with `model/stepPick.ts`, `StepBlank`, `StepOut`), `ui/build/` (a form the app makes: `Builder`,
-  `BuilderTables`, `ColsEditor`, `ColFmt`, `BlankGrid`, with `model/builder.ts`, `useBlankGrid.ts`) and `ui/map/` (a file of the
-  user: `Mapping`, `ColMap`); shared parts `ui/{BandsPanel,EidChips,ReligionChips,RepHeadRow,RepSigs,TableTabs,TableParts,PickList,
-  Preview,RunDialog,HistDialog}.tsx` and `ui/values/` (the value table editor). The new «Νέο έντυπο» flow is built on it next
-  (steps C to H of the same plan).
+  «Άλλαξε», step C of the same plan, sections 4 and 4.7) takes the whole window (the rule `.shell:has(.rep-page)` in legacy.css hides
+  the side menu) and is `ui/ReportPage.tsx` with the frame `ui/FlowFrame.tsx` (title line, the line of steps, the bar at the bottom;
+  look `ui/reportPage.css`) and the paper pane `ui/PagePreview.tsx` («Το χαρτί σου», its `MoreMenu`, «Μεγάλωσε το χαρτί»). The steps
+  and all their words are pure in `model/flow.ts` (`STEP`: «Αρχή» 0, «Ποιους αφορά» 1, «Ποιοι μπαίνουν» 2, «Στήλες» 3, «Η σελίδα» 4,
+  «Πού βγαίνει» 5, «Έλεγχος» 6; `stepNames`, `stepQuestion`, `stepMark`, `needOf`, `checkRows`, `footText`, `headWords`); the state
+  is `model/useReportPage.ts` (state `pageState.ts`: `step`, `top` = the last step reached; template actions `pageTpl.ts`, `nameFor`
+  = the name a start gives; save `pageSave.ts`, who is in `usePick.ts`, the picture `usePreview.ts`). The user moves freely between
+  the steps; the name is asked only on «Πού βγαίνει» and is never required; a ready example and a saved form open on «Έλεγχος». The
+  steps are `ui/steps/` (`StepStart` = «Αρχή», `StepKind`, `StepPick` + `PickParts` with `model/stepPick.ts`, `StepBlank`, `StepOut`,
+  `StepCheck` = «Έλεγχος»), `ui/build/` (a form the app makes: `Builder` with `part` 'cols' or 'page', `BuilderTables`, `ColsEditor`,
+  `ColFmt`, `BlankGrid`, with `model/builder.ts`, `useBlankGrid.ts`) and `ui/map/` (a file of the user: `Mapping` with `part`,
+  `ColMap`); shared parts `ui/{BandsPanel,EidChips,ReligionChips,RepHeadRow,RepSigs,TableTabs,TableParts,PickList,Preview,RunDialog,
+  HistDialog}.tsx` and `ui/values/` (the value table editor). Tests: `test/reports-flow-words.test.ts`, `test/reports-flow-frame.test.ts`,
+  `test/rep-page.test.ts`. The body of each step gets its new look next (steps D to H of the same plan).
   «Υπηρεσίες» is `pages/guard/` (seats, check,
   «Ποιος κάνει τι», exceptions, «Κανόνες», permanent person, limit column, real previews); `screens/guard.ts`,
   `whodoes.ts`, `skips.ts`, `outsPlan.ts` only re-export it.

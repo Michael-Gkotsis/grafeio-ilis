@@ -1,7 +1,7 @@
 // Έντυπα: the words of the list. A saved form in one sentence, when it last came out, a file the user brought, a
 // row of the «Ιστορικό», and which tab the route asks for.
 // Purpose: `tabOf`, `formWords`, `lastWords`, `tplWords`, `histWhen`, `histSay`, `ListTab`.
-// Does NOT: hold rules of the forms (core/reports gives `pickText`; model/text.ts gives `outText`), read the store or
+// Does NOT: hold rules of the forms (core/reports gives `pickText`; model/text.ts gives `outWords`), read the store or
 //   draw anything.
 // Owner layer: renderer/pages/reports. Why: the list was a table with four columns; a row now says the form in words
 //   (Έντυπα redesign, plan section 5, UX v2 rule R12: a setting shows its value).
@@ -11,7 +11,7 @@ import { DOW_FULL, addDays, dm, weekday, type ISODate } from '../../../../shared
 import type { AppState } from '../../../../shared/domain';
 import { dailyOk, pickText, rowNoun, type RepTpl, type Report } from '../../../../shared/reports';
 import { hasVals, noPeople } from '../../../../shared/values';
-import { fileName, kindLbl, outText } from './text';
+import { fileName, kindLbl, outWords } from './text';
 
 /** The tabs of the list: the papers of the day, the saved forms, the Excel files the user brought. */
 export type ListTab = 'day' | 'ready' | 'tpls';
@@ -46,7 +46,7 @@ export function formWords(r: Report, state: Pick<AppState, 'settings'>, tpls: Re
   return [
     [who, ...tablesWords(r)].join(', '),
     !tpl ? 'το Excel του δεν υπάρχει πια' : tpl.built ? '' : 'στο Excel «' + tpl.name + '»',
-    r.out === 'file' ? 'νέο αρχείο ' + outText(r) : r.out === 'print' ? 'μόνο ' + outText(r) : outText(r),
+    outWords(r),
     r.day === 'tomorrow' ? 'για αύριο' : r.day === 'ask' ? 'ρωτά τη μέρα' : '',
     r.daily && dailyOk(r) ? 'βγαίνει και από «Τα χαρτιά της μέρας»' : '',
   ]

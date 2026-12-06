@@ -1,5 +1,5 @@
 // Έντυπα: small pure helpers of the screen (texts of the list, ids, where the saved forms and templates are).
-// Purpose: `ofUnit`, `uid`, `fileName`, `outText`, `STEPS`, `needsAsk`, `nameOf`, `tplsOf`, `repsOf`, `lastTxt`,
+// Purpose: `ofUnit`, `uid`, `fileName`, `outText`, `outWords`, `needsAsk`, `nameOf`, `tplsOf`, `repsOf`, `lastTxt`,
 //   `editedInExcel`, `kindLbl`.
 // Does NOT: hold rules of the forms (core/reports) or touch React.
 // Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts with the same logic.
@@ -45,8 +45,9 @@ export const outText = (r: Report): string =>
         (r.target?.to === 'file' ? fileName(r.target.file) : 'Δυναμολόγιο') +
         (r.target?.auto ? ', ενημερώνεται μόνο του' : '');
 
-/** The names of the five steps of the form page, in order. */
-export const STEPS = ['Πρότυπο', 'Τι αφορά', 'Η σελίδα και οι πίνακες', 'Ποιοι μπαίνουν', 'Πού βγαίνει'];
+/** Where a form goes, in words for a sentence: «νέο αρχείο Excel», «μόνο εκτύπωση», «φύλλο ΑΓΓΑΡΕΙΑ στο Δυναμολόγιο». */
+export const outWords = (r: Report): string =>
+  r.out === 'file' ? 'νέο αρχείο ' + outText(r) : r.out === 'print' ? 'μόνο ' + outText(r) : outText(r);
 
 /** Does the form ask something every time it comes out (a random draw of people, or the day)? */
 export const needsAsk = (r: Report): boolean => (r.pick.mode === 'random' && !noPeople(r)) || r.day === 'ask';

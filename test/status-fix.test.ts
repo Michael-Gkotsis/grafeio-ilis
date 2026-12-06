@@ -255,6 +255,8 @@ describe('οθόνες: τίποτα δεν χάνεται σιωπηλά', () =
       const fresh = s.render();
       expect(fresh).toContain('class="rep-page"');
       expect(fresh).not.toContain('data-dirty');
+      // the name field is on the step «Πού βγαίνει» of a form that has a start
+      s.press(/^Απλή λίστα/); s.render(); s.press(/Πού βγαίνει$/); s.render();
       s.type('Νέο όνομα', 'Όνομα εντύπου'); s.render();
       expect(s.render()).toContain('data-dirty="true"');
     });

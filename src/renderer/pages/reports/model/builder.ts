@@ -27,6 +27,8 @@ import { kindLbl, nGr, nStl, uid } from './text';
 
 /** Props of `Builder`. */
 export interface BuilderProps {
+  /** Which half shows: `cols` = the tables and their columns («Στήλες»), `page` = title, signatures and paper («Η σελίδα»). */
+  part: 'cols' | 'page';
   fold: FoldState;
   o: BuildOpts;
   setO: Dispatch<SetStateAction<BuildOpts>>;

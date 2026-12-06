@@ -30,6 +30,7 @@ import type { ValueTable } from '../../../../shared/values';
 import type { StoreValue } from '../../../shared/model';
 import type { Toast } from '../../../shared/ui';
 import { colsFrom, deep, syncMore } from './draft';
+import { LAST, STEP } from './flow';
 import type { PageProps, PageState } from './pageState';
 import { editedInExcel, repsOf, uid } from './text';
 
@@ -171,13 +172,23 @@ export async function uploadTpl(c: PageCtx) {
     head: x.insp.head,
     cols: colsFrom(x.insp),
     cells: [],
-    name: r.name || x.tpl.name,
+    name: nameFor(c, x.tpl.name),
     more: undefined,
     ...(r.kind === 'blank' ? { kind: 'people', ...pickForKind('blank', r.pick, r.sort, 'people') } : {}),
   });
   c.setSubInsp({});
   c.setTi(0);
-  c.setStep(2);
+  c.setStep(STEP.kind, true);
+}
+
+/**
+ * The name a start gives the form. A name the user wrote stays; a name an earlier start gave (the user went back to
+ * «Αρχή» and picked another example or file) is replaced.
+ */
+export function nameFor(c: Pick<PageCtx, 'r' | 'startName'>, name: string): string {
+  const own = !!c.r.name && c.r.name !== c.startName.current;
+  if (!own) c.startName.current = name;
+  return own ? c.r.name : name;
 }
 
 /** What a ready example sets in the form besides its columns. */
@@ -190,8 +201,8 @@ export interface BuildPre {
 }
 
 /**
- * Starts a form the app makes from the options `o`. `jump` = a ready example: the page opens on step 4. `blank` =
- * «Κενός πίνακας» of step 1 (the same result as «Κενός πίνακας» of step 2): the page opens on step 3.
+ * Starts a form the app makes from the options `o`. `jump` = a ready example: the page opens on «Έλεγχος». `blank` =
+ * «Κενός πίνακας» of «Αρχή» (the same result as «Κενός πίνακας» of «Ποιους αφορά»): the page opens on its table.
  */
 export function startBuild(c: PageCtx, o: BuildOpts, name: string, jump = false, blank = false, pre?: BuildPre) {
   const { r } = c;
@@ -206,7 +217,7 @@ export function startBuild(c: PageCtx, o: BuildOpts, name: string, jump = false,
   c.setBuild(b);
   c.setNote('');
   c.upd({
-    name: r.name || name,
+    name: nameFor(c, name),
     title: undefined,
     cells: [],
     more: syncMore(undefined, b.more)?.map((t, i) => ({ ...t, ...(pre?.more?.[i] || {}) })),
@@ -222,7 +233,7 @@ export function startBuild(c: PageCtx, o: BuildOpts, name: string, jump = false,
   });
   c.setTi(0);
   c.setQuick(jump);
-  c.setStep(blank ? 3 : jump ? 4 : 2);
+  c.setStep(blank ? STEP.cols : jump ? LAST : STEP.kind, true);
 }
 
 /**

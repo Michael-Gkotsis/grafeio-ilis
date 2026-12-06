@@ -27,11 +27,13 @@ import { newValueTable, valsUsed, type ValueTable } from '../../../../shared/val
 import { usePending } from '../../../shared/lib/pending';
 import { useStore } from '../../../shared/model';
 import { useEscape, useToast } from '../../../shared/ui';
+import { STEP, stepNames, type FlowFacts } from './flow';
 import { dropValueTable, formName, missingText, onlyValues, saveForm } from './pageSave';
 import { usePageState, type PageProps } from './pageState';
 import {
   inspectSub,
   inspectTpl,
+  nameFor,
   openExcel,
   pickCell,
   setKind,
@@ -55,7 +57,7 @@ function useStart(c: PageCtx) {
       const t = c.tpls.find((x) => x.id === initial.tpl);
       if (t) takeTpl(c, t, initial.kind, true).finally(done);
       else {
-        c.setStep(1);
+        c.setStep(STEP.start, true);
         done();
       }
     } else if (start === 'upload') uploadTpl(c).finally(done);
@@ -66,9 +68,9 @@ function useStart(c: PageCtx) {
     } else if (start === 'tpl') {
       const t = c.tpls.find((x) => x.id === tplId);
       if (t) {
-        c.upd({ name: t.name });
+        c.upd({ name: nameFor(c, t.name) });
         takeTpl(c, t, 'people', false)
-          .then(() => c.setStep(2))
+          .then(() => c.setStep(STEP.kind, true))
           .finally(done);
       } else done();
     }
@@ -112,7 +114,7 @@ function usePageData(c: PageCtx, d: string) {
       })),
     ];
   }, [state, r.kind, r.pick, r.src, r.more, d, p.rows.length]);
-  const raw = step === 3 && mode === 'upload' && (view === 'tpl' || !!picking);
+  const raw = step === STEP.cols && mode === 'upload' && (view === 'tpl' || !!picking);
   const src: RepSource | null =
     mode === 'build' && build ? { build } : mode === 'upload' && tpl ? { file: tpl.file } : null;
   // split by room / platoon / Σ.Ι.: the picture shows the group the user picks
@@ -144,6 +146,12 @@ function pageActions(c: PageCtx, ids: (number | string)[], d: string) {
       inspectSub(c, t, id, kind, head, keep),
     takeTpl: (t: RepTpl, kind: RepKind, keep: boolean) => takeTpl(c, t, kind, keep),
     upload: () => uploadTpl(c),
+    // «Νέο έντυπο από αυτό» of «Αρχή»: a file the user brought before
+    startTpl: async (t: RepTpl) => {
+      c.upd({ name: nameFor(c, t.name) });
+      await takeTpl(c, t, c.r.kind, false);
+      c.setStep(STEP.kind, true);
+    },
     startBuild: (o: BuildOpts, name: string, jump = false, blank = false, pre?: BuildPre) =>
       startBuild(c, o, name, jump, blank, pre),
     setKind: (kind: RepKind) => setKind(c, kind),
@@ -212,7 +220,12 @@ export function useReportPage(props: PageProps) {
         ? build.t1.trim().slice(0, 18)
         : kindLbl(r.kind)
       : (r.more?.[i - 1]?.title || '').slice(0, 18) || kindLbl(r.more?.[i - 1]?.kind || r.kind);
-  const cti = Math.min(S.ti, (r.more || []).length); // step 4 with 2+ tables: tabs, note, «ματιά»
+  const cti = Math.min(S.ti, (r.more || []).length); // «Ποιοι μπαίνουν» with 2+ tables: tabs, note, «ματιά»
+  const nop = onlyValues(c);
+  // the signatures of the paper: own ones, none, those of the Ρυθμίσεις, or (a file of the user) those of the file
+  const sigN = r.sigs ? S.sigN(r) : mode === 'build' ? (build?.sig === 'none' ? 0 : S.sigN()) : null;
+  const why6 = acts.missing(6);
+  const facts: FlowFacts = { r, mode, build, tpl: S.tpl, editing, quick: S.quick, nop, tinfo: data.tinfo, sigN, need: why6, name: formName(c) };
   return {
     ...S,
     ...data,
@@ -227,13 +240,15 @@ export function useReportPage(props: PageProps) {
     bandItems,
     bandIds,
     bands: bandsOf(bandIds, r.bands),
-    nop: onlyValues(c),
+    nop,
+    facts,
+    names: stepNames(mode, r.kind),
     dirty,
     d,
     back,
     tname,
     lbls: (data.prev.pv?.counts || []).map((x, i) => ({ i, t: sampleLabel(x) })).filter((x) => x.t),
-    why6: acts.missing(6),
+    why6,
     multi: !!r.more?.length,
     cti,
     curTitle: (cti === 0 ? (mode === 'build' ? build?.t1 : '') : r.more?.[cti - 1]?.title || '')?.trim(),

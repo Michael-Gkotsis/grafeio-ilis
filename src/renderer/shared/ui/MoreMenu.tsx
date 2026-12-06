@@ -57,6 +57,17 @@ function moveTo(key: string, all: HTMLElement[], at: number): HTMLElement | unde
   return undefined;
 }
 
+/**
+ * Esc on the button of an open menu: a menu opened with a click keeps the focus on the button, and Esc must close the
+ * menu, not the page or the dialog under it. True when the key was that Esc (the event then goes no further).
+ */
+function escOnButton(e: KeyboardEvent, open: boolean): boolean {
+  if (e.key !== 'Escape' || !open) return false;
+  e.preventDefault();
+  e.stopPropagation();
+  return true;
+}
+
 function Row({ row, onPick }: { row: MoreRow; onPick: (r: MoreRow) => void }) {
   const isSwitch = row.checked !== undefined;
   return (
@@ -104,6 +115,7 @@ export function MoreMenu({ sections, label = 'Περισσότερα', resetKey,
   }, [open]);
 
   const onButtonKey = (e: KeyboardEvent) => {
+    if (escOnButton(e, open)) return close(true);
     if (e.key !== 'ArrowDown') return;
     e.preventDefault();
     setOpen(true);

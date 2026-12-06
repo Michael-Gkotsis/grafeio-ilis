@@ -115,6 +115,8 @@ abbr[data-tip]{text-decoration:underline dotted;cursor:help}
 /* πάνω μπάρα 44 px και ομαδοποιημένο μενού (στενό: μόνο εικονίδια): app/styles/shell.css */
 .shell{display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100vh}
 .shell.is-rail{--side-w:var(--rail-w)}
+/* Έντυπα › «Νέο έντυπο» takes the whole window (plan D1): no side menu while the form page is open */
+@media (min-width:761px){.shell:has(.rep-page){grid-template-columns:minmax(0,1fr)}.shell:has(.rep-page) .sidenav{display:none}.shell:has(.rep-page) .main{padding:0}}
 .clockbig{font-family:var(--f-mono);font-size:30px;font-weight:700}.clockbig small{display:block;margin-top:4px;font-size:13px;font-weight:400;color:var(--muted-fg);font-family:var(--f-body)}
 .clockcmp{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:10px 0 4px;font-size:14px}.clockcmp dt{color:var(--muted-fg)}.clockcmp dd{margin:0;font-family:var(--f-mono)}
 .syncbar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 16px;background:var(--info-bg);border-bottom:1px solid var(--border);font-size:14px}
@@ -887,26 +889,9 @@ button.lists__n{text-decoration:underline dotted;text-underline-offset:3px;color
 .rep-preset small{color:var(--muted-fg);font-size:12px;line-height:1.35}
 .rep-preset--up{border-style:dashed}
 .rep-h{margin:0 0 2px;font-size:15px}
-.rep-steps{display:flex;gap:4px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
-.rep-steps button{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px 0 6px;border:0;border-radius:999px;background:none;font:inherit;font-size:13px;color:var(--muted-fg);cursor:pointer}
-.rep-steps button span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--muted);font-size:12px;font-weight:700}
-.rep-steps button[aria-current="step"]{background:var(--secondary);color:var(--secondary-fg);font-weight:600}
-.rep-steps button[aria-current="step"] span,.rep-steps button.is-done span{background:var(--primary);color:var(--primary-fg)}
-.rep-steps button:disabled{opacity:.5;cursor:default}
 /* σελίδα δημιουργίας εντύπου: αριστερά τα βήματα (κυλά), δεξιά η προεπισκόπηση πάντα ορατή (1366×768: ύψος οθόνης μείον μπάρα και καρτέλες) */
-.rep-page{display:flex;flex-direction:column;gap:10px}
-.rep-page__bar{display:flex;align-items:center;gap:8px}   /* μία γραμμή: ← Έντυπα, Όνομα, (κενό), Άκυρο, Αποθήκευση, Αποθήκευση και Βγάλε */
-.rep-page__bar > .ui-btn{flex:none}
-.rep-page__nm{display:flex;align-items:center;gap:6px;flex:1 1 150px;min-width:110px;max-width:290px}
-.rep-page__nm .field__label{margin:0;font-weight:500;color:var(--muted-fg)}
-.rep-page__nm .ui-input{height:36px;font-size:15px;font-weight:600;min-width:0}
-.rep-page__why{flex:1 1 0;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* τι λείπει: κόβεται, ολόκληρο στο tooltip και στα γκρι κουμπιά */
-.rep-page__cols{display:grid;grid-template-columns:clamp(410px,40%,480px) minmax(0,1fr);gap:12px;height:calc(100vh - 226px);min-height:420px}
-.rep-page__main{min-width:0;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:2px 4px 0 2px}
 .rep-page__main .rep-pick{grid-template-columns:1fr}
 .rep-page__main .ui-checkrow{white-space:normal;align-items:flex-start}   /* οι μακριές επιλογές του βήματος 5 δεν βγάζουν οριζόντια κύλιση */
-.rep-page__nav{display:flex;justify-content:space-between;gap:8px;position:sticky;bottom:0;margin-top:auto;padding:8px 0 2px;background:var(--background)}
-.rep-page__pv{min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px}
 .rep-page__pv .rep-pv{flex:1;min-height:0;max-height:none}
 .rep-pvbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:34px}
 .rep-pvbar__lbl{font-size:13px;font-weight:600}
@@ -1106,7 +1091,7 @@ button.lists__n{text-decoration:underline dotted;text-underline-offset:3px;color
 .rep-picks__x{display:inline-grid;place-items:center;width:24px;height:24px;border:0;border-radius:6px;background:none;color:var(--muted-fg);cursor:pointer}
 .rep-picks__x:hover{background:var(--bad-bg);color:var(--bad)}
 .rep-picks__x svg{width:14px;height:14px}
-@media (max-width:980px){.rep-pick{grid-template-columns:1fr}.rep-page__cols,.rep-page[data-dirty] .rep-page__cols{grid-template-columns:minmax(0,1fr);height:auto}.rep-page__main{overflow:visible}.rep-page__pv .rep-pv{flex:none;min-height:320px;max-height:75vh}.rep-page__nav{position:static}}
+@media (max-width:980px){.rep-pick{grid-template-columns:1fr}.rep-page__pv .rep-pv{flex:none;min-height:320px;max-height:75vh}}
 /* Υπογραφές (Ρυθμίσεις και «Υπογραφές…» δίπλα στο Βγάλε το Excel) */
 .sigs{display:flex;flex-direction:column;gap:8px}
 .sigs__list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
