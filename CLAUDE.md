@@ -334,8 +334,14 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   from a list) is one shape, `model/openPick.ts` (`openTable`, `useOpenPick`), drawn by `PickTable` in `StepBlank.tsx`. The people
   who go in are the tab «Ποιοι μπαίνουν (Ν)» of the paper pane (`PagePreview.tsx` `whoPane`, state `pvTab`): `ui/PickList.tsx`,
   also the list of «Βγάλε…». Look: `ui/reportPick.css` (blocks `repkind`, `repick`, `repwho`). Tests:
-  `test/reports-pick-rows.test.ts`, `test/reports-pick-step.test.ts`. The bodies of the other steps get their new look next
-  (steps E to H of the same plan).
+  `test/reports-pick-rows.test.ts`, `test/reports-pick-step.test.ts`. «Στήλες» of a form the app makes (step E, plan section
+  4.4): a column is one row and ONE row is open (`ui/build/ColsEditor.tsx`: `ColsEditor`, and `ColAdd` = the list «+ Πρόσθεσε
+  στήλη», the fields in groups with a search, which takes the place of the step; look `ui/reportCols.css`, block `repcols`).
+  The words of a row, the groups and where a column is on the paper are pure in `model/colRows.ts` (`paperQuery`, `paperCol`,
+  `paperColAt`: the picture has only cell addresses, so the open column is found by the HEADINGS of its table); which row is
+  open is `model/useColsView.ts` (`cv` of the page model), and `ui/Preview.tsx` (`col`, `onCol`) marks the open column and
+  opens the column the user presses on the paper. Tests: `test/reports-col-rows.test.ts`, `test/reports-cols-step.test.ts`.
+  The bodies of the other steps get their new look next (steps E to H of the same plan).
   «Υπηρεσίες» is `pages/guard/` (seats, check,
   «Ποιος κάνει τι», exceptions, «Κανόνες», permanent person, limit column, real previews); `screens/guard.ts`,
   `whodoes.ts`, `skips.ts`, `outsPlan.ts` only re-export it.

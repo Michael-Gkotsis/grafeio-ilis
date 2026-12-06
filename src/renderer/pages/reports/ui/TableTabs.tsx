@@ -148,7 +148,7 @@ export interface PickTabsProps {
 export function PickTabs({ tabs, ti, setTi }: PickTabsProps) {
   return (
     <div className="rep-ptabs">
-      <span className="field__label">Ποιοι μπαίνουν σε κάθε πίνακα · κάθε πίνακας έχει δικά του φίλτρα</span>
+      <span className="field__label">Ποιοι μπαίνουν σε κάθε πίνακα · κάθε πίνακας έχει δικούς του όρους</span>
       <div className="rep-ptabs__l" role="tablist" aria-label="Πίνακες του εντύπου">
         {tabs.map((t, i) => (
           <button

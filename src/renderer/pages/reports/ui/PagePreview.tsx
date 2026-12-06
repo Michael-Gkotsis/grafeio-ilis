@@ -16,6 +16,7 @@ import { sigsClean, sigsSaved } from '../../../../shared/sigs';
 import { LayoutDialog, type LayExtra } from '../../../features/layout-edit';
 import { HeadPick } from '../../../entities/doc-head';
 import { Alert, Button, Dialog, DiscardAsk, MoreMenu, Segmented, type MoreSection } from '../../../shared/ui';
+import { paperQuery } from '../model/colRows';
 import { STEP } from '../model/flow';
 import type { PickModel } from '../model/usePick';
 import type { ReportPageModel } from '../model/useReportPage';
@@ -182,6 +183,14 @@ function paperFoot({ pages, pg, setPage, prev, setBig }: ReportPageModel) {
   );
 }
 
+// «Στήλες» of a form the app makes: the paper marks the open column, and a press on a column of the paper opens it
+function colMark({ step, mode, build, nop, vsel, r, ti, cv, prev }: ReportPageModel) {
+  if (step !== STEP.cols || mode !== 'build' || !build || nop || vsel >= 0) return {};
+  const shown = (prev.pv?.counts || []).map((c) => c.shown);
+  const t = Math.min(ti, (build.more || []).length);
+  return { col: paperQuery(build, r.kind, t, cv.open, shown), onCol: cv.openCol };
+}
+
 /** The right column of the page. */
 export function previewPane(m: ReportPageModel) {
   const { raw, r, prev, picking, setPicking, groups, g, setPvG, setPage, mode, nop } = m;
@@ -238,6 +247,7 @@ export function previewPane(m: ReportPageModel) {
         heads={raw ? [r.head, ...(r.more || []).map((t) => t.head)] : []}
         marks={raw ? [...r.cells.map((c) => c.ref), ...(insp?.tags || []).map((t) => t.ref)] : []}
         onPick={onPick}
+        {...colMark(m)}
       />
       {paperFoot(m)}
     </div>

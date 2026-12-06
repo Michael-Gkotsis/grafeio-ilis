@@ -89,6 +89,7 @@ function buildStep(m: ReportPageModel, build: BuildOpts, part: 'cols' | 'page') 
         goStep(STEP.pick);
       }}
       onExcel={openExcel}
+      cv={m.cv}
     />
   );
 }

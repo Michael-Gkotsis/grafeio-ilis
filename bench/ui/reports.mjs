@@ -55,9 +55,17 @@ for (let i = 0; i < 6; i++) await time('πλήκτρο στον τίτλο', () 
 await time('Στήλες', () => stepBtn(2).click());
 await page.waitForTimeout(500);
 const sel = async (label, text) => { await page.getByLabel(label, { exact: true }).click(); await page.locator('.ui-dd__pop').getByText(text, { exact: false }).first().click(); };
+// κάθε στήλη είναι μία γραμμή· τα πεδία της φαίνονται όταν την ανοίξεις
+const colRow = i => page.locator('.repcols__row').nth(i);
+await time('άνοιγμα στήλης', () => colRow(1).click());
 await time('άνοιγμα λίστας στήλης', () => page.getByLabel('Στοιχείο στήλης 2', { exact: true }).click());
 await time('διάλεξε Συνδυασμός', () => page.locator('.ui-dd__pop').getByText('Συνδυασμός στοιχείων', { exact: false }).first().click());
+await time('άνοιγμα στήλης', () => colRow(2).click());
 await time('στήλη: Ιατρικό τη μέρα', () => sel('Στοιχείο στήλης 3', 'Ιατρικό τη μέρα'));
+await time('«+ Πρόσθεσε στήλη»', () => page.getByRole('button', { name: '+ Πρόσθεσε στήλη', exact: true }).click());
+await time('νέα στήλη από τη λίστα', () => page.getByRole('button', { name: 'Ομάδα αίματος', exact: true }).click());
+await time('‹ Πίσω στις στήλες', () => page.getByRole('button', { name: '‹ Πίσω στις στήλες', exact: true }).click());
+await time('άνοιγμα στήλης', () => colRow(0).click());
 const head = page.getByLabel('Επικεφαλίδα στήλης 1', { exact: true });
 await head.click();
 for (let i = 0; i < 4; i++) await time('πλήκτρο σε επικεφαλίδα', () => page.keyboard.type('Β'));
