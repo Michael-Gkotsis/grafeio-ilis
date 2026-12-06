@@ -22,10 +22,11 @@ import {
   type Row,
 } from '../../../../../shared/reports';
 import { upper } from '../../../../../shared/text';
+import { hasVals } from '../../../../../shared/values';
 import { useStore } from '../../../../shared/model';
 import { Alert, Button, Select } from '../../../../shared/ui';
 import type { Mode } from '../../model/draft';
-import { OUT_CHOICES, outChoice, splitSay, type OutChoice } from '../../model/pageRows';
+import { OUT_CHOICES, outChoice, planLine, splitSay, type OutChoice } from '../../model/pageRows';
 import { fileName } from '../../model/text';
 
 /** Props of `StepOut`. */
@@ -78,7 +79,7 @@ function nameField({ r, upd, auto }: OutCtx) {
 }
 
 // «Πού βγαίνει»: the four places as large choices
-function outsField({ r, upd, t, sheet }: OutCtx) {
+function outsField({ r, upd, t, sheet, auto }: OutCtx) {
   const now = outChoice(r);
   const setOut = async (v: OutChoice['v']) => {
     if (v === 'other') {
@@ -110,16 +111,16 @@ function outsField({ r, upd, t, sheet }: OutCtx) {
           </button>
         ))}
       </div>
-      {sheet && sheetLine(r, t, upd)}
+      {sheet && sheetLine(r, t, upd, auto)}
     </section>
   );
 }
 
 // a sheet in an Excel: which sheet of which file, in one line, and «Άλλο αρχείο…»
-function sheetLine(r: Report, t: Target, upd: OutCtx['upd']) {
+function sheetLine(r: Report, t: Target, upd: OutCtx['upd'], auto: string) {
   return (
     <p className="repout__sheet">
-      {'Φύλλο «' + upper(t.sheet || r.name || 'ΕΝΤΥΠΟ').trim() + '» στο '}
+      {'Φύλλο «' + upper(t.sheet || r.name.trim() || auto).trim() + '» στο '}
       <b>{t.to === 'file' ? fileName(t.file) || 'αρχείο που θα διαλέξεις' : 'Δυναμολόγιο'}</b>.{' '}
       {t.to === 'file' && (
         <Button
@@ -162,7 +163,7 @@ function splitField({ r, upd }: OutCtx) {
 }
 
 // the name of the sheet and «Ενημερώνεται μόνο του» (a sheet in an Excel)
-function sheetFields({ r, t, setT, random }: OutCtx) {
+function sheetFields({ r, t, setT, random, auto }: OutCtx) {
   return (
     <>
       <div className="field">
@@ -173,7 +174,7 @@ function sheetFields({ r, t, setT, random }: OutCtx) {
           id="o-sheet"
           className="ui-input"
           maxLength={31}
-          placeholder={upper(r.name || 'ΕΝΤΥΠΟ').trim()}
+          placeholder={upper(r.name.trim() || auto).trim()}
           value={t.sheet}
           onChange={(e) => setT({ sheet: e.target.value })}
         />
@@ -293,7 +294,7 @@ function planNote({ r, rows, random }: OutCtx, extra: Row[][], planText: string)
             {extra[i]?.length || 0} {rowNoun(t.kind)}.
           </li>
         ))}
-        <li>{planText}</li>
+        <li>{planLine(planText, rows.length, hasVals(r))}</li>
         {random && <li>Μετά, κάθε «Βγάλε…» από τη λίστα κάνει νέα κλήρωση και σου τη δείχνει πριν βγει.</li>}
       </ul>
     </Alert>
@@ -308,7 +309,9 @@ export function StepOut(props: StepOutProps) {
   const setT = (x: Partial<Target>) => upd({ target: { ...t, ...x } });
   const sheet = r.out === 'sheet';
   const canSplit = splitOk(r.kind);
-  const plan = outPlan(state, r, rows, d);
+  // an empty name is saved as `auto` (pageSave), so the file and the sheet are said with that name
+  const named = r.name.trim() ? r : { ...r, name: props.auto };
+  const plan = outPlan(state, named, rows, d);
   const extra = useMemo(() => moreRows(state, r, d), [state, r.more, d]);
   const noRoster = sheet && t.to !== 'file' && !state.settings.sources?.people?.file;
   const c: OutCtx = { ...props, t, setT, sheet, random: r.pick.mode === 'random' };

@@ -78,6 +78,12 @@ describe('Νέο έντυπο: ο «Έλεγχος» λέει το έντυπο 
     expect(rows[4].say).toBe('Όνομα «Αγγαρεία». Νέο αρχείο Excel.');
     expect(rows.some(r => r.need)).toBe(false);
   });
+  it('ο τίτλος και οι επικεφαλίδες λέγονται όπως τα γράφει το χαρτί: κεφαλαία, το «2ης» μένει', () => {
+    const b = { ...build(), title: 'Αγγαρεία 2ης διμοιρίας', cols: [{ f: 'aa', h: 'α/α' }, { f: 'rank', h: 'βαθμ.' }] };
+    const rows = checkRows(facts({ build: b as never }));
+    expect(rows[2].say).toBe('Α/Α, ΒΑΘΜ.');
+    expect(rows[3].say).toContain('Τίτλος «ΑΓΓΑΡΕΙΑ 2ης ΔΙΜΟΙΡΙΑΣ»');
+  });
   it('οι στήλες με τις επικεφαλίδες τους· δεύτερος πίνακας, άλλη μέρα, μία υπογραφή, καμία', () => {
     const b = { ...build(), cols: [{ h: 'Α/Α' }, { h: '' }] as ReturnType<typeof blankBuild>['cols'] };
     expect(checkRows(facts({ build: b }))[2].say).toBe('Α/Α, (χωρίς επικεφαλίδα)');

@@ -142,7 +142,7 @@ export function pickText(
       : pk.mode === 'first'
         ? 'Οι πρώτοι ' + (pk.n || 0) + ' από ' + from
         : from === 'όλους' || from === 'όλα τα στελέχη'
-          ? 'Όλοι οι ' + who
+          ? (cadre ? 'Όλα τα ' : 'Όλοι οι ') + who
           : 'Όλοι από ' + from;
   return head + (extra ? ' (' + extra + ')' : '');
 }

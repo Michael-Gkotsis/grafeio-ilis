@@ -6,13 +6,22 @@
 import { describe, expect, it } from 'vitest';
 import { COND_LISTS, extraClear, extrasOf, findConds, freeConds, kindCountText, kindCounts, moreWords, pickSay, usedConds } from '../src/renderer/pages/reports/model/pickRows';
 import { openTable } from '../src/renderer/pages/reports/model/openPick';
-import { REP_CONDS, candidates, defaultPick, rowsOf, type RepPick, type RepTable, type Report } from '../src/shared/reports';
+import { REP_CONDS, candidates, defaultPick, pickText, rowsOf, type RepPick, type RepTable, type Report } from '../src/shared/reports';
 import { fakeState } from './fixtures';
 
 const D = '2026-10-29';
 const pick = (x: Partial<RepPick> = {}): RepPick => ({ ...defaultPick(), ...x });
 const form = (x: Partial<Report> = {}): Report => ({ id: 'f1', name: 'ΔΟΚΙΜΗ', kind: 'people', day: 'today', pick: pick(), sort: 'name', cells: [], ...x }) as Report;
 const ids = (l: { id: string }[]) => l.map(c => c.id);
+
+describe('η πρόταση «ποιοι μπαίνουν» με σωστό γένος', () => {
+  it('«Όλοι οι στρατιώτες», αλλά «Όλα τα στελέχη»', () => {
+    const s = fakeState();
+    expect(pickText(form(), s)).toBe('Όλοι οι στρατιώτες');
+    expect(pickText(form({ kind: 'cadre' }), s)).toBe('Όλα τα στελέχη');
+    expect(pickText(form({ kind: 'cadre', pick: pick({ from: 'present' }) }), s)).toBe('Όλοι από τα παρόντα στελέχη');
+  });
+});
 
 describe('οι όροι ενός πίνακα: σε χρήση και ελεύθεροι', () => {
   it('σε χρήση είναι μόνο όσοι έχουν απάντηση, με τη σειρά της λίστας· οι άλλοι είναι οι επιλογές του «+ Πρόσθεσε όρο»', () => {

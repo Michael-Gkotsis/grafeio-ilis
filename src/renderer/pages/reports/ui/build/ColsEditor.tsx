@@ -8,6 +8,7 @@
 // Owner layer: renderer/pages/reports. Why: the old list had six controls in every row and cut every text at 1024 px.
 // Covering test: test/reports-cols-step.test.ts, test/rep-page.test.ts.
 import { DEF_COMBO, FIELDS, comboHead, fieldOf, type BuildCol, type RepKind } from '../../../../../shared/reports';
+import { upper } from '../../../../../shared/text';
 import { cx } from '../../../../shared/lib/cx';
 import { Button, Icon, Segmented, Select } from '../../../../shared/ui';
 import {
@@ -198,7 +199,7 @@ function colItem(p: ColsEditorProps, a: ColActs, c: BuildCol, i: number) {
         >
           <span className="repcols__l">{colLetter(i)}</span>
           <span className="repcols__t">
-            <b>{c.h.trim() || fieldOf(kind, c.f)?.head || '(χωρίς επικεφαλίδα)'}</b>
+            <b>{upper(c.h.trim()) || fieldOf(kind, c.f)?.head || '(χωρίς επικεφαλίδα)'}</b>
             {!on && <small>{colShows(kind, c)}</small>}
           </span>
           {!on && <span className="repcols__w">{widthWord(c.w)}</span>}

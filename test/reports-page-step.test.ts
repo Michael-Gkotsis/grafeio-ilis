@@ -26,6 +26,8 @@ describe('«Η σελίδα»: η τιμή κάθε γραμμής με λόγι
     expect(titleSay({ title: 'ΚΑΤΑΣΤΑΣΗ', tta: 'left' })).toBe('«ΚΑΤΑΣΤΑΣΗ», αριστερά');
     expect(titleSay({ title: 'ΚΑΤΑΣΤΑΣΗ', tta: 'right' })).toBe('«ΚΑΤΑΣΤΑΣΗ», δεξιά');
     expect(titleSay({ title: '  ' })).toBe('Χωρίς τίτλο');
+    // the row says the title as the paper writes it: capitals, an ordinal keeps its ending (rule 2)
+    expect(titleSay({ title: 'Κατάσταση παρόντων 2ης διμοιρίας' })).toBe('«ΚΑΤΑΣΤΑΣΗ ΠΑΡΟΝΤΩΝ 2ης ΔΙΜΟΙΡΙΑΣ», στο κέντρο');
   });
   it('οι υπογραφές: οι κοινές των Ρυθμίσεων, δικές του εντύπου, ή καμία', () => {
     expect(sigsSay({}, { sig: 'list' }, base)).toBe('Όπως στις Ρυθμίσεις: Ο ΛΟΧΙΑΣ · Ο ΔΙΟΙΚΗΤΗΣ (ΙΛΧΟΣ ΔΟΚΙΜΗΣ)');

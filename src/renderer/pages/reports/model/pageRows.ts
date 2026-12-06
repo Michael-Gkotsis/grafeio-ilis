@@ -10,6 +10,7 @@
 import { hasBeside, type Bands } from '../../../../shared/repBands';
 import { SPLIT_NOUN, type BuildOpts, type RepSplit, type Report } from '../../../../shared/reports';
 import { sigsClean, sigsText, type Sig } from '../../../../shared/sigs';
+import { upper } from '../../../../shared/text';
 import type { TAlign } from '../../../../shared/values';
 
 /** The rows of «Η σελίδα» that open: the number of each (one is open at a time). */
@@ -17,9 +18,9 @@ export const PAGE_ROW = { title: 0, sigs: 1, paper: 2, where: 3 } as const;
 
 const ALIGN: Record<TAlign, string> = { left: 'αριστερά', center: 'στο κέντρο', right: 'δεξιά' };
 
-/** «Τίτλος της σελίδας»: «ΚΑΤΑΣΤΑΣΗ», στο κέντρο. */
+/** «Τίτλος της σελίδας»: «ΚΑΤΑΣΤΑΣΗ», στο κέντρο. The title shows as the paper writes it (rule 2: capitals). */
 export const titleSay = (o: Pick<BuildOpts, 'title' | 'tta'>): string =>
-  o.title.trim() ? '«' + o.title.trim() + '», ' + ALIGN[o.tta || 'center'] : 'Χωρίς τίτλο';
+  o.title.trim() ? '«' + upper(o.title.trim()) + '», ' + ALIGN[o.tta || 'center'] : 'Χωρίς τίτλο';
 
 /**
  * «Υπογραφές»: none, the own ones of the form, or the common ones of the settings (`base`).
@@ -79,3 +80,11 @@ export function splitSay(r: Pick<Report, 'split' | 'out'>): string {
     '».'
   );
 }
+
+/**
+ * The last line of «Τι θα γίνει με «Αποθήκευση και Βγάλε»»: the plan of the output, or, when nobody is in the first
+ * table and the form has no table of numbers, that no paper comes out (the run stops there, `useRunReport`).
+ * @see test/reports-out-step.test.ts
+ */
+export const planLine = (plan: string, rowsN: number, vals: boolean): string =>
+  rowsN || vals ? plan : 'Τώρα κανείς δεν περνά τους όρους, άρα δεν βγαίνει χαρτί. Το έντυπο αποθηκεύεται κανονικά.';
