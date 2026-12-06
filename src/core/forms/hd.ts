@@ -127,6 +127,16 @@ export function hdAuto(s: AppState, d: ISODate): HdDoc {
 }
 /** The order that was issued (as it was issued), otherwise the automatic one. */
 export const hdDocOf = (s: AppState, d: ISODate): HdDoc => s.hd?.[d] || hdAuto(s, d);
+/**
+ * The fields of an order the app could not fill and the user must write: the three organs of the service
+ * («ΑΥΔΜ», «Δ/Ν», «ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ»). Empty when all three have a text.
+ */
+export const hdGaps = (doc: Pick<HdDoc, 'aydm' | 'dn' | 'ilxos'>): string[] =>
+  [
+    ['ΑΥΔΜ', doc.aydm],
+    ['Δ/Ν', doc.dn],
+    ['ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ', doc.ilxos],
+  ].flatMap(([k, v]) => (v?.trim() ? [] : [k]));
 
 // cleaning before saving: CAPITALS, no empty lines, always 5 sections
 const clean = (t: unknown) =>

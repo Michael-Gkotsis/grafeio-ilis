@@ -1,6 +1,6 @@
 /*
  * Card (.ui-card, head, body, foldable toggle and summary).
- * Does NOT: style a card inside a screen (.rep-more-presets and similar overrides stay in legacy.css).
+ * Does NOT: style a card inside a screen (.rep-empty and similar overrides stay in legacy.css).
  * Owner layer: renderer/shared/ui. Imported by ui.css into layer(shared-ui) from app/styles/index.css.
  * Why: Card.tsx draws all these classes.
  * Covering test: bench:styles, test/contrast.test.ts.

@@ -32,12 +32,6 @@
 .headpick-row {
   margin: 0 0 12px;
 }
-.rep-table td > .headpick {
-  margin-top: 4px;
-}
-.rep-table .headpick .ui-select {
-  max-width: 160px;
-}
 .dayforms__pick:not(:empty) {
   margin: 6px 0 0 26px;
 }

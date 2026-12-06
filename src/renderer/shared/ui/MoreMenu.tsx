@@ -37,6 +37,10 @@ export interface MoreMenuProps {
   label?: string;
   resetKey?: string;
   className?: string;
+  /** A small quiet button: the menu of one row of a list (the list has one menu per row). */
+  small?: boolean;
+  /** The accessible name of the button when the screen has many menus («Περισσότερα: <the row>»). */
+  name?: string;
 }
 
 /** The enabled rows of the open menu, in order. */
@@ -81,7 +85,7 @@ function Row({ row, onPick }: { row: MoreRow; onPick: (r: MoreRow) => void }) {
 }
 
 /** The button «Περισσότερα ▾» and its menu, right-aligned under the button. */
-export function MoreMenu({ sections, label = 'Περισσότερα', resetKey, className }: MoreMenuProps) {
+export function MoreMenu({ sections, label = 'Περισσότερα', resetKey, className, small, name }: MoreMenuProps) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -129,7 +133,8 @@ export function MoreMenu({ sections, label = 'Περισσότερα', resetKey,
       <button
         ref={button}
         type="button"
-        className="ui-btn ui-btn--outline more__btn"
+        className={cx('ui-btn', small ? 'ui-btn--ghost ui-btn--sm' : 'ui-btn--outline', 'more__btn')}
+        aria-label={name}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
@@ -141,7 +146,7 @@ export function MoreMenu({ sections, label = 'Περισσότερα', resetKey,
         </span>
       </button>
       {open && (
-        <div className="more__menu" role="menu" aria-label={label} onKeyDown={onMenuKey}>
+        <div className="more__menu" role="menu" aria-label={name ?? label} onKeyDown={onMenuKey}>
           {sections
             .filter((s) => s.rows.length)
             .map((s) => (

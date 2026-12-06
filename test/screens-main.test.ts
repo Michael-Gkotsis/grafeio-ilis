@@ -82,6 +82,7 @@ const TABS: Case[] = [
   { name: 'weapons--moves', view: 'weapons', comp: WeaponsScreen, params: { wtab: 'moves' } },
   { name: 'weapons--mitroo', view: 'weapons', comp: WeaponsScreen, params: { wtab: 'mitroo' } },
   ...byParam('weapons--moves', 'weapons', WeaponsScreen, 'wmoves', ['day', 'all'], { wtab: 'moves' }),
+  { name: 'reports--mine', view: 'reports', comp: ReportsScreen, params: { repTab: 'ready' } },
   { name: 'reports--templates', view: 'reports', comp: ReportsScreen, params: { repTab: 'tpls' } },
   ...byParam('notes', 'notes', NotesScreen, 'nfilter', NOTE_KEYS),
 ];

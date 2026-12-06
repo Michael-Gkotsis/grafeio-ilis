@@ -10,7 +10,7 @@
 import { lowerOrd } from '../../../../shared/text';
 import type { ChangeEvent } from 'react';
 import { dayName, dm } from '../../../../shared/dates';
-import { HD_SECTIONS, hdDefaultDay, hdPageHtml } from '../../../../shared/hd';
+import { HD_SECTIONS, hdDefaultDay, hdGaps, hdPageHtml } from '../../../../shared/hd';
 import { sigsText, type Sig } from '../../../../shared/sigs';
 import { HK } from '../../../../shared/unit';
 import { SigsDialog } from '../../../features/sigs-edit';
@@ -36,14 +36,7 @@ import { Preview } from './Preview';
 type ComboEvent = ChangeEvent<HTMLInputElement> | ValueEvent;
 
 /** The fields the app could not fill and the user must write: the three organs of the service. */
-function missingOf(m: HdModel): string[] {
-  const { doc } = m;
-  return [
-    ['ΑΥΔΜ', doc.aydm],
-    ['Δ/Ν', doc.dn],
-    ['ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ', doc.ilxos],
-  ].flatMap(([k, v]) => (v?.trim() ? [] : [k]));
-}
+const missingOf = (m: HdModel): string[] => hdGaps(m.doc);
 
 /** Where the value of a field came from, in words. */
 const fromTxt = (v: string, auto: string, src: string) =>
