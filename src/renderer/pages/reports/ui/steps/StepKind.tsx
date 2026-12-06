@@ -1,38 +1,59 @@
-// Έντυπα › form page, step «Ποιους αφορά»: the kind of the form.
+// Έντυπα › form page, step «Ποιους αφορά»: the kind of the form as large choices, each with what one row is and how
+// many rows it has on the day of the paper. «Κενός πίνακας» is apart, under the others (not for a file of the user).
 // Purpose: `StepKind`.
 // Does NOT: change the form (the callback comes from model/useReportPage.ts); the start of a form is `StepStart`.
-// Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts; htm became TSX with the same markup.
-// Covering test: test/rep-page.test.ts, test/reports-flow-frame.test.ts.
+// Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts; Έντυπα redesign step D (plan
+//   `designs/entypa-ux-2026-12-05/sxedio.md` section 4.2) added the counts and the new look.
+// Covering test: test/reports-pick-step.test.ts, test/rep-page.test.ts, test/reports-flow-frame.test.ts.
 import { REP_KINDS, type BuildOpts, type RepKind, type RepTpl, type Report } from '../../../../../shared/reports';
 import type { Mode } from '../../model/draft';
+import { kindCountText, type CountKind } from '../../model/pickRows';
 
-/** Props of `StepKind`. */
+/** Props of `StepKind`. `counts` = the rows of each kind on the day of the paper (model/stepPick.ts `useKindCounts`). */
 export interface StepKindProps {
   r: Report;
   setKind: (kind: RepKind) => void;
   mode: Mode | null;
   tpl: RepTpl | null;
   build: BuildOpts | null;
+  counts: () => Record<CountKind, number>;
 }
 
-/** One large button per kind of form («Κενός πίνακας» only for a form the app makes). */
-export function StepKind({ r, setKind, mode, tpl, build }: StepKindProps) {
+/** One large choice per kind of form («Κενός πίνακας» only for a form the app makes). */
+export function StepKind({ r, setKind, mode, tpl, build, counts }: StepKindProps) {
+  const n = counts();
+  const blank = mode !== 'upload' && REP_KINDS.find((k) => k.id === 'blank');
   return (
-    <div className="stack">
-      <div className="rep-kinds">
-        {REP_KINDS.filter((k) => k.id !== 'blank' || mode !== 'upload').map((k) => (
-          <button
-            key={k.id}
-            type="button"
-            className="rep-preset"
-            aria-pressed={r.kind === k.id}
-            onClick={() => setKind(k.id)}
-          >
-            <b>{k.label}</b>
-            <small>{k.help}</small>
-          </button>
-        ))}
+    <div className="repkind">
+      <div className="repkind__tiles">
+        {REP_KINDS.map(
+          (k) =>
+            k.id !== 'blank' && (
+              <button
+                key={k.id}
+                type="button"
+                className="repkind__tile"
+                aria-pressed={r.kind === k.id}
+                onClick={() => setKind(k.id)}
+              >
+                <b>{k.label}</b>
+                <small>{k.help}</small>
+                <em>{kindCountText(k.id, n[k.id])}</em>
+              </button>
+            ),
+        )}
       </div>
+      {blank && (
+        <button
+          type="button"
+          className="repkind__tile repkind__tile--wide"
+          aria-pressed={r.kind === 'blank'}
+          onClick={() => setKind('blank')}
+        >
+          <b>{blank.label}</b>
+          <small>{blank.help}</small>
+        </button>
+      )}
       <p className="note">
         {mode === 'upload'
           ? 'Οι στήλες του «' + (tpl?.name || '') + '» ξαναδιαβάζονται για το είδος που διαλέγεις.'

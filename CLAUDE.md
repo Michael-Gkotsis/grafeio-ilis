@@ -321,12 +321,21 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   is `model/useReportPage.ts` (state `pageState.ts`: `step`, `top` = the last step reached; template actions `pageTpl.ts`, `nameFor`
   = the name a start gives; save `pageSave.ts`, who is in `usePick.ts`, the picture `usePreview.ts`). The user moves freely between
   the steps; the name is asked only on «Πού βγαίνει» and is never required; a ready example and a saved form open on «Έλεγχος». The
-  steps are `ui/steps/` (`StepStart` = «Αρχή», `StepKind`, `StepPick` + `PickParts` with `model/stepPick.ts`, `StepBlank`, `StepOut`,
-  `StepCheck` = «Έλεγχος»), `ui/build/` (a form the app makes: `Builder` with `part` 'cols' or 'page', `BuilderTables`, `ColsEditor`,
+  steps are `ui/steps/` (`StepStart` = «Αρχή», `StepKind`, `StepPick`, `StepBlank`, `StepOut`, `StepCheck` = «Έλεγχος»), `ui/build/` (a form the app makes: `Builder` with `part` 'cols' or 'page', `BuilderTables`, `ColsEditor`,
   `ColFmt`, `BlankGrid`, with `model/builder.ts`, `useBlankGrid.ts`) and `ui/map/` (a file of the user: `Mapping` with `part`,
   `ColMap`); shared parts `ui/{BandsPanel,EidChips,ReligionChips,RepHeadRow,RepSigs,TableTabs,TableParts,PickList,Preview,RunDialog,
   HistDialog}.tsx` and `ui/values/` (the value table editor). Tests: `test/reports-flow-words.test.ts`, `test/reports-flow-frame.test.ts`,
-  `test/rep-page.test.ts`. The body of each step gets its new look next (steps D to H of the same plan).
+  `test/rep-page.test.ts`. «Ποιους αφορά» and «Ποιοι μπαίνουν» (step D, plan sections 4.2 and 4.3): `StepKind` = the kinds as large
+  choices with the rows of the day (`kindCounts`); `StepPick` shows a sentence of who goes in and ONLY the conditions in use, as rows
+  with their two answers and «Βγάλε» (`ui/steps/PickConds.tsx`: `condRows`, `extraRows` for rooms, Σ.Ι., specialty, ΕΚΕ, religion,
+  and `addView` = the list «+ Πρόσθεσε όρο», which takes the place of the step), the rows only one kind has (`PickKind.tsx`), and
+  the groups (Ή), «Πόσοι», the choices of a draw and «Περισσότερες επιλογές» (`PickParts.tsx`); the rules of the rows are pure in
+  `model/pickRows.ts`, the state in `model/stepPick.ts`. The open table (the first, a table 2, 3…, a «Κενός πίνακας» with rows
+  from a list) is one shape, `model/openPick.ts` (`openTable`, `useOpenPick`), drawn by `PickTable` in `StepBlank.tsx`. The people
+  who go in are the tab «Ποιοι μπαίνουν (Ν)» of the paper pane (`PagePreview.tsx` `whoPane`, state `pvTab`): `ui/PickList.tsx`,
+  also the list of «Βγάλε…». Look: `ui/reportPick.css` (blocks `repkind`, `repick`, `repwho`). Tests:
+  `test/reports-pick-rows.test.ts`, `test/reports-pick-step.test.ts`. The bodies of the other steps get their new look next
+  (steps E to H of the same plan).
   «Υπηρεσίες» is `pages/guard/` (seats, check,
   «Ποιος κάνει τι», exceptions, «Κανόνες», permanent person, limit column, real previews); `screens/guard.ts`,
   `whodoes.ts`, `skips.ts`, `outsPlan.ts` only re-export it.

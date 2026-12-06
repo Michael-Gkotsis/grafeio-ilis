@@ -37,7 +37,7 @@ export type RunReport = (
 const stopText = (s: AppState, r: Report, ids: Ids, d: string): string => {
   if (!tplsOf(s).some((t) => t.id === r.tpl))
     return 'Το πρότυπό του δεν υπάρχει πια. Άνοιξέ το με «Άλλαξε» και διάλεξε άλλο.';
-  return !ids.length && !hasVals(r) ? `Κανείς δεν περνά τα φίλτρα του για ${dayWord(d)} ${dm(d)}.` : '';
+  return !ids.length && !hasVals(r) ? `Κανείς δεν περνά τους όρους του για ${dayWord(d)} ${dm(d)}.` : '';
 };
 
 // the toast of a form that came out: what was written and where, with «Άνοιξέ το» / «Εκτύπωση» / «Φάκελος»

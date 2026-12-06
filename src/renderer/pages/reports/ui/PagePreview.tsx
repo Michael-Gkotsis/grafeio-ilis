@@ -15,10 +15,13 @@ import { cellOf } from '../../../../shared/reports';
 import { sigsClean, sigsSaved } from '../../../../shared/sigs';
 import { LayoutDialog, type LayExtra } from '../../../features/layout-edit';
 import { HeadPick } from '../../../entities/doc-head';
-import { Alert, Button, Dialog, DiscardAsk, MoreMenu, type MoreSection } from '../../../shared/ui';
+import { Alert, Button, Dialog, DiscardAsk, MoreMenu, Segmented, type MoreSection } from '../../../shared/ui';
+import { STEP } from '../model/flow';
+import type { PickModel } from '../model/usePick';
 import type { ReportPageModel } from '../model/useReportPage';
 import { BandsPanel } from './BandsPanel';
 import { Preview } from './Preview';
+import { PickList } from './PickList';
 import { layHead } from './RepHeadRow';
 
 // «Περισσότερα ▾» of the paper: how many rows the sample shows, the Excel of the form, the places on the paper and
@@ -81,19 +84,57 @@ function paperMenu(m: ReportPageModel): MoreSection[] {
   ];
 }
 
-// «Το χαρτί σου», how much of it shows, and «Περισσότερα ▾»
+// on «Ποιοι μπαίνουν» the pane also has the list of the people of the open table
+const whoList = ({ step, nop, open }: ReportPageModel) => (step === STEP.pick && !nop ? open.p : null);
+
+// «Το χαρτί σου», how much of it shows, and «Περισσότερα ▾»; on «Ποιοι μπαίνουν» two tabs: the paper, the people
 function paperHead(m: ReportPageModel) {
-  const { raw, lbls, r, tname } = m;
+  const { raw, lbls, r, tname, pvTab, setPvTab } = m;
+  const who = whoList(m);
+  const list = !!who && pvTab === 'who';
   return (
     <div className="repflow__ph">
-      <b>Το χαρτί σου</b>
+      {who ? (
+        <Segmented
+          small={true}
+          label="Τι δείχνει η δεξιά στήλη"
+          value={pvTab}
+          onChange={setPvTab}
+          items={[
+            { value: 'paper', label: 'Το χαρτί σου' },
+            { value: 'who', label: 'Ποιοι μπαίνουν (' + who.rows.length + ')' },
+          ]}
+        />
+      ) : (
+        <b>Το χαρτί σου</b>
+      )}
       <span className="repflow__phn" role="status">
         {!raw &&
+          !list &&
           lbls.map((x) => (
             <span key={x.i}>{(r.more?.length ? x.i + 1 + ' · ' + tname(x.i) + ': ' : '') + x.t}</span>
           ))}
       </span>
-      <MoreMenu small={true} name="Περισσότερα: το χαρτί" sections={paperMenu(m)} />
+      {!list && <MoreMenu small={true} name="Περισσότερα: το χαρτί" sections={paperMenu(m)} />}
+    </div>
+  );
+}
+
+// the tab «Ποιοι μπαίνουν»: the people of the open table («Ποτέ», another one, out, one by name)
+function whoPane(m: ReportPageModel, p: PickModel) {
+  const { tr, upd } = m.open;
+  const pk = tr.pick;
+  return (
+    <div className="rep-page__pv">
+      {paperHead(m)}
+      <PickList
+        p={p}
+        kind={tr.kind}
+        fill={true}
+        onNever={(id: number) =>
+          upd({ pick: { ...pk, never: [...(pk.never || []), id], always: (pk.always || []).filter((x) => x !== id) } })
+        }
+      />
     </div>
   );
 }
@@ -145,6 +186,8 @@ function paperFoot({ pages, pg, setPage, prev, setBig }: ReportPageModel) {
 export function previewPane(m: ReportPageModel) {
   const { raw, r, prev, picking, setPicking, groups, g, setPvG, setPage, mode, nop } = m;
   const { bandItems, bands, bandIds, upd, pg, src, insp, onPick } = m;
+  const who = whoList(m);
+  if (who && m.pvTab === 'who') return whoPane(m, who);
   return (
     <div className="rep-page__pv">
       {paperHead(m)}

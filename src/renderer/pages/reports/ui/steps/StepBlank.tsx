@@ -1,216 +1,116 @@
-// Έντυπα › form page, step 4 «Ποιοι μπαίνουν» for the tables that are not the plain first one: a table 2, 3…
-// (`SubPick`: the same choices for the day of the form, with no random people: the draw belongs to the first table),
-// the rows from a list of a «Κενός πίνακας» (`BlankSrc`: the same filters as a table of soldiers or cadres; everybody
-// who passes goes in, the own rows of step 3 go below), and the «Κενός πίνακας» as the first table (`StepBlank`).
-// Purpose: `SubPick`, `StepBlank`.
-// Does NOT: decide who is in (core/reports `candidates`, `rowsOf`).
-// Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts; htm became TSX with the same markup.
-// Covering test: test/rep-page.test.ts, test/report-blank.test.ts, test/reports-tables.test.ts.
-import { useMemo } from 'react';
-import {
-  blankN,
-  candidates,
-  rowsOf,
-  splitOk,
-  srcSort,
-  subPick,
-  type BlankSrc as SrcKind,
-  type RepTable,
-  type Report,
-  type Row,
-} from '../../../../../shared/reports';
-import { useStore } from '../../../../shared/model';
+// Έντυπα › form page, step «Ποιοι μπαίνουν» for the tables that are not the plain first one: a table 2, 3… (the same
+// choices for the day of the form, with no draw: the draw belongs to the first table), the rows from a list of a
+// «Κενός πίνακας» (the same conditions as a table of soldiers or cadres; everybody who passes goes in, the own rows of
+// «Στήλες» go below), and the «Κενός πίνακας» with no list (nobody is picked, only the day stays).
+// Purpose: `PickTable`.
+// Does NOT: decide who is in or which table is open (model/openPick.ts, core/reports `candidates`, `rowsOf`).
+// Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts (`SubPick`, `BlankSrc`, `StepBlank`); the
+//   texts are the same, the open table now comes from the page (`OpenPick`), which also shows its people at the right.
+// Covering test: test/rep-page.test.ts, test/report-blank.test.ts, test/reports-tables.test.ts,
+//   test/reports-pick-step.test.ts.
+import { blankN, splitOk, type Report } from '../../../../../shared/reports';
 import { Alert, Segmented } from '../../../../shared/ui';
+import type { OpenPick } from '../../model/openPick';
 import { kindLbl } from '../../model/text';
-import type { PickModel } from '../../model/usePick';
 import { StepPick } from './StepPick';
 
-const none = () => undefined;
-// who is in a table with no draw and no people by name: only the pool and the rows count
-const fixedPick = (pool: Row[], rows: Row[], d: string): PickModel => ({
-  pool,
-  rows,
-  d,
-  gm: null,
-  times: null,
-  random: false,
-  manual: false,
-  recent: 0,
-  reroll: none,
-  replace: none,
-  remove: none,
-  add: none,
-});
-
-/** Props of `SubPick`: the table `t` (number `n`) of the form `r`, for the day `d`. */
-export interface SubPickProps {
-  r: Report;
-  t: RepTable;
-  n: number;
-  d: string;
-  set: (t: RepTable) => void;
-}
-
-/** «Ποιοι μπαίνουν» of a table 2, 3…. */
-export function SubPick({ r, t, n, d, set }: SubPickProps) {
-  const { state } = useStore();
-  const tr = useMemo<Report>(
-    () => ({ ...r, id: t.id, kind: t.kind, pick: subPick(t.pick), sort: t.sort, more: undefined }),
-    [r, t],
-  );
-  const p = useMemo(() => fixedPick(candidates(state, tr, d), rowsOf(state, tr, d), d), [state, tr, d]);
-  const upd = (x: Partial<Report>) =>
-    set({ ...t, ...(x.pick ? { pick: x.pick } : {}), ...(x.sort ? { sort: x.sort } : {}) });
-  if (t.kind === 'blank' && t.src)
-    return (
-      <div className="stack">
-        <BlankSrc r={r} t={t} n={n} d={d} set={set} />
-      </div>
-    );
-  if (t.kind === 'blank')
-    return (
-      <div className="stack">
-        <Alert tone="info">
-          {'Ο πίνακας '}
-          {n}
-          {t.title ? ' «' + t.title + '»' : ''}
-          {' (κενός πίνακας) δεν παίρνει άτομα: οι '}
-          {blankN(t.pick.n)}
-          {' γραμμές του είναι αυτές που ορίζεις και γράφεις στο «Στήλες».'}
-        </Alert>
-      </div>
-    );
+// «Για ποια μέρα» of a «Κενός πίνακας» that is the first table (its date and its value tables follow the day)
+function dayRow(r: Report, upd: (x: Partial<Report>) => void) {
   return (
-    <div className="stack">
-      <p className="note" style={{ margin: 0 }}>
-        {'Πίνακας '}
-        {n}
-        {t.title ? ' «' + t.title + '»' : ''}
-        {' ('}
-        {kindLbl(t.kind).toLowerCase()}): για την ίδια μέρα με τον πρώτο. Μπαίνουν όλοι όσοι περνούν τα φίλτρα ή οι
-        πρώτοι Ν· τυχαίοι μόνο στον πρώτο πίνακα.
-        {r.split && r.split !== 'none' && splitOk(t.kind)
-          ? ' Με χωριστά φύλλα ανά ομάδα, ο καθένας μπαίνει στο φύλλο της ομάδας του.'
-          : ''}
-      </p>
-      <StepPick r={tr} upd={upd} p={p} sub={true} />
+    <div className="field">
+      <span className="field__label">Για ποια μέρα</span>
+      <Segmented
+        small={true}
+        value={r.day}
+        onChange={(day) => upd({ day })}
+        items={[
+          { value: 'today', label: 'Σήμερα' },
+          { value: 'tomorrow', label: 'Αύριο' },
+          { value: 'ask', label: 'Ρώτα κάθε φορά' },
+        ]}
+      />
     </div>
   );
 }
 
-// the fields of a table that `BlankSrc` reads: a table 2, 3…, or the first table seen as one
-type SrcTable = Pick<RepTable, 'id' | 'title' | 'pick' | 'sort'> & { src?: SrcKind };
-
-interface BlankSrcProps<T extends SrcTable> {
-  r: Report;
-  /** The table (the first or 2…6) with `src`, `pick`, `sort`. */
-  t: T;
-  n: number;
-  d: string;
-  set: (t: T) => void;
-}
-
-// A «Κενός πίνακας» with rows from a list: no random people and no «πρώτοι Ν» (everybody who passes goes in), and no
-// split into sheets.
-function BlankSrc<T extends SrcTable>({ r, t, n, d, set }: BlankSrcProps<T>) {
-  const { state } = useStore();
-  const src = t.src as SrcKind;
-  const sort = srcSort(src, t.sort);
-  const tr = useMemo<Report>(
-    () => ({
-      ...r,
-      id: t.id,
-      kind: src,
-      pick: { ...t.pick, mode: 'all' },
-      sort,
-      more: undefined,
-      who: undefined,
-      src: undefined,
-    }),
-    [r, t, sort],
-  );
-  const p = useMemo(() => fixedPick(candidates(state, tr, d), rowsOf(state, tr, d), d), [state, tr, d]);
-  const upd = (x: Partial<Report>) =>
-    set({
-      ...t,
-      ...(x.pick ? { pick: { ...x.pick, mode: 'all', n: t.pick.n } } : {}),
-      ...(x.sort ? { sort: x.sort } : {}),
-    });
-  const m = blankN(t.pick.n, t.src);
+// a «Κενός πίνακας» with rows from a list: who goes in first, and the own rows below
+function srcNote({ t, n }: OpenPick, r: Report) {
+  const src = t ? t.src : r.src;
+  const own = blankN((t ? t.pick : r.pick).n, src);
   return (
-    <div className="stack">
-      <p className="note" style={{ margin: 0 }}>
-        {'Πίνακας '}
-        {n}
-        {t.title ? ' «' + t.title + '»' : ''}
-        {' (κενός πίνακας): πρώτα μπαίνουν όσοι '}
-        {t.src === 'cadre' ? 'από τα στελέχη' : 'στρατιώτες'}
-        {' περνούν τα φίλτρα, για τη μέρα του εντύπου, και από κάτω '}
-        {m ? 'οι ' + m + ' δικές σου γραμμές' : 'όσες δικές σου γραμμές βάλεις στο «Στήλες»'}. Μπαίνουν όλοι όσοι περνούν
-        τα φίλτρα (όχι τυχαίοι).
-      </p>
-      <StepPick r={tr} upd={upd} p={p} sub={true} bsrc={true} />
-    </div>
+    <p className="note" style={{ margin: 0 }}>
+      {'Πίνακας '}
+      {n}
+      {t?.title ? ' «' + t.title + '»' : ''}
+      {' (κενός πίνακας): πρώτα μπαίνουν όσοι '}
+      {src === 'cadre' ? 'από τα στελέχη' : 'στρατιώτες'}
+      {' περνούν τους όρους, για τη μέρα του εντύπου, και από κάτω '}
+      {own ? 'οι ' + own + ' δικές σου γραμμές' : 'όσες δικές σου γραμμές βάλεις στο «Στήλες»'}. Μπαίνουν όλοι όσοι
+      περνούν τους όρους (όχι τυχαίοι).
+    </p>
   );
 }
 
-/** Props of `StepBlank`. */
-export interface StepBlankProps {
+// a table 2, 3… with people
+function subNote({ t, n }: OpenPick, r: Report) {
+  if (!t) return null;
+  return (
+    <p className="note" style={{ margin: 0 }}>
+      {'Πίνακας '}
+      {n}
+      {t.title ? ' «' + t.title + '»' : ''}
+      {' ('}
+      {kindLbl(t.kind).toLowerCase()}): για την ίδια μέρα με τον πρώτο. Μπαίνουν όλοι όσοι περνούν τους όρους ή οι πρώτοι
+      Ν· τυχαίοι μόνο στον πρώτο πίνακα.
+      {r.split && r.split !== 'none' && splitOk(t.kind)
+        ? ' Με χωριστά φύλλα ανά ομάδα, ο καθένας μπαίνει στο φύλλο της ομάδας του.'
+        : ''}
+    </p>
+  );
+}
+
+// a «Κενός πίνακας» with no list: nobody is picked
+function noneNote({ t, n }: OpenPick, r: Report) {
+  return t ? (
+    <Alert tone="info">
+      {'Ο πίνακας '}
+      {n}
+      {t.title ? ' «' + t.title + '»' : ''}
+      {' (κενός πίνακας) δεν παίρνει άτομα: οι '}
+      {blankN(t.pick.n)}
+      {' γραμμές του είναι αυτές που ορίζεις και γράφεις στο «Στήλες».'}
+    </Alert>
+  ) : (
+    <Alert tone="info">
+      {'Ο κενός πίνακας δεν παίρνει άτομα: οι '}
+      {blankN(r.pick.n)}
+      {' γραμμές του πίνακα είναι αυτές που ορίζεις και γράφεις στο «Στήλες».'}
+    </Alert>
+  );
+}
+
+/** Props of `PickTable`: the form, the way to change it, the open table, and what to do when a draw is chosen. */
+export interface PickTableProps {
   r: Report;
   upd: (x: Partial<Report>) => void;
-  d: string;
+  open: OpenPick;
+  onDraw?: () => void;
 }
 
-/**
- * «Ποιοι μπαίνουν» of a «Κενός πίνακας»: with no list nobody goes in (the rows are those of step 3) and only the day
- * stays (the date, the value tables); with a list (`src`), its filters.
- */
-export function StepBlank({ r, upd, d }: StepBlankProps) {
-  if (r.src)
-    return (
-      <div className="stack">
-        <div className="field">
-          <span className="field__label">Για ποια μέρα</span>
-          <Segmented
-            small={true}
-            value={r.day}
-            onChange={(day) => upd({ day })}
-            items={[
-              { value: 'today', label: 'Σήμερα' },
-              { value: 'tomorrow', label: 'Αύριο' },
-              { value: 'ask', label: 'Ρώτα κάθε φορά' },
-            ]}
-          />
-        </div>
-        <BlankSrc
-          r={r}
-          t={{ id: 'main', title: '', src: r.src, pick: r.pick, sort: r.sort }}
-          n={1}
-          d={d}
-          set={(t) => upd({ pick: t.pick, sort: t.sort })}
-        />
-      </div>
-    );
+/** «Ποιοι μπαίνουν» of the open table: its note, and its choices when it takes people. */
+export function PickTable({ r, upd, open, onDraw }: PickTableProps) {
+  const { mode, t, tr, p } = open;
+  const first = !t;
+  if (mode === 'main' && p) return <StepPick r={tr} upd={open.upd} p={p} onDraw={onDraw} />;
   return (
     <div className="stack">
-      <Alert tone="info">
-        {'Ο κενός πίνακας δεν παίρνει άτομα: οι '}
-        {blankN(r.pick.n)}
-        {' γραμμές του πίνακα είναι αυτές που ορίζεις και γράφεις στο «Στήλες».'}
-      </Alert>
-      <div className="field">
-        <span className="field__label">Για ποια μέρα</span>
-        <Segmented
-          small={true}
-          value={r.day}
-          onChange={(day) => upd({ day })}
-          items={[
-            { value: 'today', label: 'Σήμερα' },
-            { value: 'tomorrow', label: 'Αύριο' },
-            { value: 'ask', label: 'Ρώτα κάθε φορά' },
-          ]}
-        />
-      </div>
+      {mode === 'none' && noneNote(open, r)}
+      {first && dayRow(r, upd)}
+      {mode === 'src' && srcNote(open, r)}
+      {mode === 'sub' && subNote(open, r)}
+      {mode !== 'none' && p && (
+        <StepPick key={tr.id} r={tr} upd={open.upd} p={p} sub={true} bsrc={mode === 'src'} />
+      )}
     </div>
   );
 }

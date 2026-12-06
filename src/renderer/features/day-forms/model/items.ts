@@ -36,5 +36,5 @@ export function repCheck(state: AppState, r: Report, d: ISODate): Check[] {
     return [{ level: 'err', text: 'Το πρότυπό του δεν υπάρχει πια. Άνοιξέ το στα Έντυπα με «Αλλαγή».' } as Check];
   return rowsOf(state, r, d).length || hasVals(r)
     ? []
-    : [{ level: 'warn', text: 'Κανείς δεν περνά τα φίλτρα του (0 ' + rowNoun(r.kind) + ').' } as Check];
+    : [{ level: 'warn', text: 'Κανείς δεν περνά τους όρους του (0 ' + rowNoun(r.kind) + ').' } as Check];
 }

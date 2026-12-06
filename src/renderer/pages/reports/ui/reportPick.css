@@ -1,0 +1,381 @@
+/*
+ * Έντυπα › form page, the steps «Ποιους αφορά» and «Ποιοι μπαίνουν» (BEM blocks `repkind`, `repick`, `repwho`).
+ *
+ * Purpose: the look of ui/steps/StepKind.tsx (the kinds as large choices with a count), ui/steps/StepPick.tsx,
+ *   PickConds.tsx, PickParts.tsx (the sentence of who goes in, the conditions as rows with «+ Πρόσθεσε όρο», the add
+ *   list, the choices of a draw, «Περισσότερες επιλογές») and ui/PickList.tsx (the people who go in: the tab «Ποιοι
+ *   μπαίνουν» of the paper pane and the list of «Βγάλε…»). Έντυπα redesign step D, plan section 4.2 and 4.3,
+ *   pictures 02 to 05.
+ * Does NOT: style the frame of the page (ui/reportPage.css), the groups of conditions and the chips (`.rep-g`,
+ *   `.rep-chips` in app/styles/legacy.css) or the shared Segmented, Switch, Button.
+ * Owner layer: renderer/pages/reports. Imported by pages/pages.css into layer(pages).
+ * Why: tokens only, no nesting, no !important, no colour literals.
+ * Covering test: test/contrast.test.ts, bench:styles, bench:screens.
+ */
+
+/* «Ποιους αφορά»: the kinds */
+.repkind {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+}
+.repkind__tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.repkind__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.repkind__tile:hover {
+  border-color: var(--muted-fg);
+  background: var(--hover);
+}
+.repkind__tile b {
+  font-size: var(--t-md);
+  font-weight: 650;
+}
+.repkind__tile small {
+  font-size: var(--t-sm);
+  line-height: 1.3;
+  color: var(--muted-fg);
+}
+.repkind__tile em {
+  margin-top: 2px;
+  font-style: normal;
+  font-size: var(--t-xs);
+  color: var(--muted-fg);
+}
+.repkind__tile[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--selected);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+.repkind__tile[aria-pressed="true"] b::after {
+  content: " ✓";
+  color: var(--ok);
+}
+
+/* «Ποιοι μπαίνουν»: who goes in, in words */
+.repick__say {
+  padding: 10px 14px;
+  border-radius: var(--r-card);
+  background: var(--info-bg);
+  font-size: var(--t-md);
+  line-height: 1.45;
+}
+.repick__say p {
+  margin: 0;
+}
+.repick__say .repick__cnt {
+  margin-top: 3px;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--info);
+}
+
+/* the conditions as rows */
+.repick__conds {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.repick__box {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.repick__box--in {
+  margin-top: 8px;
+}
+.repick__row {
+  display: flex;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 42px;
+  padding: 4px 10px 4px 12px;
+  border-top: 1px solid var(--border);
+}
+.repick__row:first-child {
+  border-top: 0;
+}
+.repick__name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--t-md);
+  font-weight: 600;
+}
+.repick__row--wide {
+  align-items: flex-start;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.repick__row--wide > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.repick__out {
+  flex: none;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--bad);
+  font: inherit;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.repick__out:hover {
+  background: var(--bad-bg);
+}
+.repick__row--add {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.repick__addbtn {
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+  background: none;
+  color: var(--info);
+  font: inherit;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.repick__addbtn:hover {
+  border-color: var(--info);
+  background: var(--hover);
+}
+
+/* the add list (it takes the place of the step) */
+.repick__add {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+}
+.repick__addhead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.repick__find {
+  flex: 1;
+  min-width: 0;
+}
+.repick__addtitle {
+  margin: 0;
+  font-size: var(--t-card);
+  font-weight: 650;
+}
+.repick__add .note {
+  margin: 0;
+}
+.repick__gh {
+  margin: 0 0 4px;
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-fg);
+}
+.repick__ans {
+  flex: none;
+  display: inline-flex;
+  gap: 6px;
+}
+.repick__row > .ui-seg {
+  flex: none;
+}
+
+/* from where and for which day: the day keeps its width, the list takes the rest (a narrow pane: two lines) */
+.repick__from {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.repick__from > .field {
+  flex: 1 1 180px;
+}
+.repick__from > .repick__day {
+  flex: 0 0 auto;
+}
+
+/* the choices of a draw, and «Περισσότερες επιλογές» */
+.repick__draw {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+  font-size: var(--t-sm);
+}
+.repick__draw .note {
+  margin: 0;
+}
+.repick__gap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+.repick__more {
+  border: 1px dashed var(--border);
+  border-radius: var(--r-card);
+}
+.repick__more > summary {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  padding: 8px 12px;
+  font-size: var(--t-md);
+  cursor: pointer;
+}
+.repick__more > summary:hover {
+  background: var(--hover);
+}
+.repick__more > .stack {
+  padding: 4px 12px 12px;
+}
+
+/* the people who go in */
+.repwho {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.repwho__head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--t-sm);
+}
+.repwho__head b {
+  font-size: var(--t-md);
+}
+.repwho__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--border);
+  contain: strict;
+}
+.repwho__row:hover {
+  background: var(--hover);
+}
+.repwho__n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--muted);
+  color: var(--muted-fg);
+  font-size: var(--t-xs);
+  font-weight: 700;
+}
+.repwho__t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.repwho__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.repwho__name b,
+.repwho__t small {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.repwho__name b {
+  font-size: var(--t-md);
+  font-weight: 600;
+}
+.repwho__t small {
+  font-size: var(--t-xs);
+  color: var(--muted-fg);
+}
+.repwho__acts {
+  flex: none;
+  display: inline-flex;
+  gap: 2px;
+}
+.repwho__b {
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--info);
+  font: inherit;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.repwho__b:hover {
+  background: var(--hover);
+}
+.repwho__b--out {
+  color: var(--bad);
+}
+.repwho__b--out:hover {
+  background: var(--bad-bg);
+}
+.repwho__foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+}
+.repwho__foot > .ui-btn {
+  flex: none;
+}
+.repwho__foot > :not(.ui-btn) {
+  flex: 1;
+  min-width: 0;
+}
+.repwho > .empty {
+  padding: 18px 12px;
+}
+
+/* a narrow pane: the kinds in one column */
+@media (max-width: 760px) {
+  .repkind__tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
