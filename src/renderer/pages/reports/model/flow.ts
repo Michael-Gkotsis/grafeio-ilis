@@ -9,6 +9,7 @@
 //   redesign, plan `designs/entypa-ux-2026-12-05/sxedio.md` sections 4 and 4.7).
 // Covering test: test/reports-flow-words.test.ts.
 import type { BuildOpts, RepKind, RepTpl, Report } from '../../../../shared/reports';
+import { upper } from '../../../../shared/text';
 import type { Mode } from './draft';
 import { kindLbl, nGr, nStl, outWords } from './text';
 
@@ -156,7 +157,7 @@ function colsSay(f: FlowFacts): string {
   const tabs = tableCount(f) > 1 ? ' (πίνακας 1 από ' + tableCount(f) + ')' : '';
   if (mode === 'build') {
     if (f.nop) return 'Χωρίς πίνακα ατόμων.';
-    const heads = (build?.cols || []).map((c) => c.h.trim() || '(χωρίς επικεφαλίδα)');
+    const heads = (build?.cols || []).map((c) => upper(c.h.trim()) || '(χωρίς επικεφαλίδα)');
     return heads.length ? heads.join(', ') + tabs : 'Καμία στήλη ακόμα.';
   }
   const n = r.cols.length;
@@ -171,7 +172,7 @@ function pageSay(f: FlowFacts): string {
   const { mode, build } = f;
   if (mode !== 'build' || !build) return sigSay(f.sigN).replace(/^./, (c) => c.toUpperCase()) + '.';
   const parts = [
-    build.title.trim() ? 'Τίτλος «' + build.title.trim() + '»' : 'Χωρίς τίτλο',
+    build.title.trim() ? 'Τίτλος «' + upper(build.title.trim()) + '»' : 'Χωρίς τίτλο',
     ...(build.head ? ['κεφαλίδα'] : []),
     ...(build.date ? ['ημερομηνία'] : []),
     sigSay(f.sigN),

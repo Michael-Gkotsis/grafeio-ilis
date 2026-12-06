@@ -7,7 +7,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { ReportsScreen } from '../src/renderer/screens/reports';
 import { newForm } from '../src/shared/repPage';
-import { OUT_CHOICES, outChoice, splitSay } from '../src/renderer/pages/reports/model/pageRows';
+import { OUT_CHOICES, outChoice, planLine, splitSay } from '../src/renderer/pages/reports/model/pageRows';
 import { outText } from '../src/renderer/pages/reports/model/text';
 import { defaultPick, type Report } from '../src/shared/reports';
 import * as H from './support/screens-harness';
@@ -41,6 +41,12 @@ describe('«Πού βγαίνει»: οι λέξεις', () => {
     expect(splitSay(rep({ split: 'room' }))).toBe('Ένα φύλλο για κάθε θάλαμο, με το ίδιο πρότυπο. Βάλε {ΟΜΑΔΑ} σε ένα κελί του προτύπου για να γράφεται εκεί π.χ. «ΘΑΛΑΜΟΣ 3».');
     expect(splitSay(rep({ split: 'si', out: 'print' }))).toContain('Ένα φύλλο (και σελίδα στην εκτύπωση) για κάθε Σ.Ι.');
     expect(splitSay(rep({ split: 'sub' }))).toContain('«Α ΛΟΧΟΣ»');
+  });
+  it('όταν κανείς δεν περνά τους όρους και δεν υπάρχει πίνακας με αριθμούς, λέει ότι δεν βγαίνει χαρτί (όχι ότι φτιάχνεται αρχείο)', () => {
+    const plan = 'Φτιάχνεται το αρχείο «Α.xlsx» στον φάκελο των Excel, και ανοίγει.';
+    expect(planLine(plan, 12, false)).toBe(plan);
+    expect(planLine(plan, 0, true)).toBe(plan);   // the table of numbers comes out with nobody in the list
+    expect(planLine(plan, 0, false)).toBe('Τώρα κανείς δεν περνά τους όρους, άρα δεν βγαίνει χαρτί. Το έντυπο αποθηκεύεται κανονικά.');
   });
   it('το όνομα του φύλλου στις λέξεις της λίστας είναι όπως το γράφει η εφαρμογή: κεφαλαία χωρίς τόνους', () => {
     expect(outText(rep({ name: 'Ονομαστική θαλάμων', out: 'sheet', target: { to: 'people', sheet: '' } }))).toBe('φύλλο ΟΝΟΜΑΣΤΙΚΗ ΘΑΛΑΜΩΝ στο Δυναμολόγιο');
@@ -78,6 +84,18 @@ describe('«Πού βγαίνει»: το όνομα και τα τέσσερα 
     s.type('Ονομαστική θαλάμων 3 και 7', 'Όνομα εντύπου'); out = draw(s);
     expect(help(out)).toBe('Με αυτό το βρίσκεις και στην αναζήτηση (Ctrl+K).');
     expect(textOfHtml((flat(out).match(/<h1 class="repflow__title">(.*?)<\/h1>/) || [])[1] || '')).toContain('Ονομαστική θαλάμων 3 και 7');
+  });
+  it('με κενό όνομα το αρχείο και το φύλλο λέγονται με το όνομα που θα πάρει το έντυπο, όχι «ΕΝΤΥΠΟ»', () => {
+    const s = openOut();
+    let out = s.render();
+    const auto = (help(out).match(/θα το πω «(.+)»\.$/) || [])[1] || '';
+    expect(auto).not.toBe('');
+    const plan = () => textOfHtml((flat(out).match(/<ul class="rep-plan">(.*?)<\/ul>/) || [])[1] || '');
+    expect(plan()).toContain('Φτιάχνεται το αρχείο «' + auto + ' ');
+    expect(plan()).not.toContain('ΕΝΤΥΠΟ');
+    s.press(/^Φύλλο στο Δυναμολόγιο/); out = draw(s);
+    expect(textOfHtml((flat(out).match(/<p class="repout__sheet">(.*?)<\/p>/) || [])[1] || '')).toContain('Φύλλο «' + auto + '» στο Δυναμολόγιο');
+    expect(plan()).not.toContain('ΕΝΤΥΠΟ');
   });
   it('τα τέσσερα μέρη είναι μεγάλες επιλογές με μία πρόταση· ένα νέο έντυπο βγαίνει σε νέο αρχείο Excel', () => {
     const out = openOut().render();

@@ -68,11 +68,11 @@ export const mapRows = (
     };
   });
 
-/** The banner above the rows: «Διάβασα 5 στήλες. Η 1 θέλει απάντηση.» and one quiet sentence. */
+/** The banner above the rows: «Διάβασα 5 στήλες. Μία θέλει απάντηση.» and one quiet sentence. */
 export function readSay(rows: MapRow[]): { title: string; text: string; asks: number } {
   const asks = rows.filter((x) => x.ask).length;
   const rest =
-    asks === 0 ? 'Όλες έχουν απάντηση.' : asks === 1 ? 'Η 1 θέλει απάντηση.' : 'Οι ' + asks + ' θέλουν απάντηση.';
+    asks === 0 ? 'Όλες έχουν απάντηση.' : asks === 1 ? 'Μία θέλει απάντηση.' : 'Οι ' + asks + ' θέλουν απάντηση.';
   return {
     title: 'Διάβασα ' + nStl(rows.length) + '. ' + rest,
     text:
