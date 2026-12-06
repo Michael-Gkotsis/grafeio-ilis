@@ -77,7 +77,7 @@ async function growGroup(
   map: CellMap,
   slots: MapSlot[],
   group: Job[],
-): Promise<{ slots: MapSlot[]; warning: string | null }> {
+): Promise<{ slots: MapSlot[]; keep: string[] | undefined; warning: string | null }> {
   const { sheet, row } = group[0];
   const n = Math.max(...group.map((job) => job.extra));
   let notes = 0;
@@ -100,12 +100,21 @@ async function growGroup(
     const at = refRC(slot.ref);
     return at.r > row ? { ...slot, ref: rcRef(at.r + n, at.c) } : slot;
   });
+  // the cells the user said stay as they are follow the rows too, or the export would ask about them every day
+  const keep = map.keep?.map((key) => {
+    const bang = key.lastIndexOf('!');
+    const keySheet = bang < 0 ? map.sheet : key.slice(0, bang);
+    const ref = bang < 0 ? key : key.slice(bang + 1);
+    const at = refRC(ref);
+    if (keySheet !== sheet || at.r <= row) return key;
+    return (bang < 0 ? '' : key.slice(0, bang + 1)) + rcRef(at.r + n, at.c);
+  });
   const fresh = group.flatMap((job) =>
     Array.from({ length: job.extra }, (_, k) =>
       job.last.map((slot): MapSlot => ({ ...slot, ref: rcRef(row + k + 1, refRC(slot.ref).c), i: job.maxI + k + 1 })),
     ).flat(),
   );
-  return { slots: [...moved, ...fresh], warning: notes ? notesText(group, n, notes) : null };
+  return { slots: [...moved, ...fresh], keep, warning: notes ? notesText(group, n, notes) : null };
 }
 
 /**
@@ -135,11 +144,13 @@ export async function growLists(
     new Map<string, Job[]>(),
   );
   let slots = map.slots;
+  let keep = map.keep;
   // ordered: from the bottom up, so the rows that go in do not move the lists that wait
   for (const group of [...groups.values()].sort((a, b) => b[0].row - a[0].row)) {
-    const done = await growGroup(wb, map, slots, group);
+    const done = await growGroup(wb, { ...map, keep }, slots, group);
     slots = done.slots;
+    keep = done.keep;
     if (done.warning) warnings.push(done.warning);
   }
-  return { map: { ...map, slots }, warnings };
+  return { map: keep ? { ...map, slots, keep } : { ...map, slots }, warnings };
 }

@@ -16,14 +16,11 @@ import { useStore } from '../../../shared/model';
 import { Badge, Button } from '../../../shared/ui';
 import { oldAmong, type OldProps } from '../model/old';
 
-/** How many old cells the box lists; the rest are counted. */
-const SHOWN = 6;
-
 /** The proposal of an old cell in words. */
 function useProposalText(svcs: SvcOpt[]) {
   const { state } = useStore();
   const cadre = cadreServices(state.settings);
-  return (cell: OldCell) => slotLabel(cell.prop, svcs, [cell.prop], cadre);
+  return (cell: OldCell) => (cell.keep ? 'Μένει όπως είναι' : slotLabel(cell.prop, svcs, [cell.prop], cadre));
 }
 
 /** «1 παλιό κείμενο» / «N παλιά κείμενα». */
@@ -47,15 +44,14 @@ export function OldBox({ old, svcs = [] }: { old: OldProps; svcs?: SvcOpt[] }) {
         Το έντυπο έχει ονόματα, ημερομηνίες ή αριθμούς από άλλη μέρα. Ο χάρτης δεν τα αλλάζει, αν δεν πεις τι γίνεται με
         το καθένα.
       </p>
-      <ul className="cmap__oldlist">
-        {cells.slice(0, SHOWN).map((cell) => (
+      <ul className="cmap__oldlist cmap__oldlist--scroll">
+        {cells.map((cell) => (
           <li key={cell.key}>
             <b>{place(cell, old.main)}</b> «{cell.text.slice(0, 40)}»{' '}
             <small className="muted">{OLD_WHY[cell.why]}</small>
             <small>Πρόταση: {text(cell)}</small>
           </li>
         ))}
-        {cells.length > SHOWN ? <li className="muted">… και {cells.length - SHOWN} ακόμα</li> : null}
       </ul>
       <div className="cmap__acts">
         <Button size="sm" onClick={() => old.accept(cells)}>
@@ -83,7 +79,7 @@ export function OldPick({ old, refs, svcs = [] }: { old?: OldProps; refs: string
   const text = useProposalText(svcs);
   const cells = oldAmong(old, refs);
   if (!old || !cells.length) return null;
-  const empty = cells.every((cell) => cell.prop.t === 'text' && !cell.prop.text);
+  const empty = cells.every((cell) => !cell.keep && cell.prop.t === 'text' && !cell.prop.text);
   return (
     <div className="cmap__old">
       <p className="cmap__q">Παλιό κείμενο του εντύπου</p>

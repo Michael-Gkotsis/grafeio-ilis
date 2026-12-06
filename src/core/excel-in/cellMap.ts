@@ -20,7 +20,7 @@
 // Covering test: test/cell-map.test.ts, test/cell-map-hk.test.ts (headings, totals with own columns),
 //   test/cell-map-lists.test.ts (name lists).
 import type { AppState } from '../model/state';
-import { DOW_FULL, dmy, parseD, type ISODate } from '../lib/dates';
+import { DOW_FULL, addDays, dmy, parseD, type ISODate } from '../lib/dates';
 import { hkOn } from '../model/settingsAccess';
 import { dayTimes } from '../outs/dayTimes';
 import { hkColsOf } from '../people/hkRows';
@@ -38,7 +38,7 @@ export * from './cellMapRead';
 /**
  * The words a text cell may hold: `{date}` = 16/11/2026, `{dateLong}` = 16 ΝΟΕΜΒΡΙΟΥ 2026, `{weekday}` = Δευτέρα; and the
  * hours of the day (`dayTimes`: the change of that day wins over the weekday row): `{out}` = the start of the exits,
- * `{back}` = the return of the exits, `{backDn}` = the return of the ΔΝ (all «HH:MM»).
+ * `{back}` = the return of the exits, `{backDn}` = the return of the ΔΝ of that day's exits (kept on the next day; all «HH:MM»).
  */
 export const MAP_WORDS = ['{date}', '{dateLong}', '{weekday}', '{out}', '{back}', '{backDn}'] as const;
 const MONTH_GEN = [
@@ -70,7 +70,7 @@ export function mapText(
   const times = dayTimes(s, date);
   return text
     .replace(/\{out\}/g, times.out)
-    .replace(/\{backDn\}/g, times.backDn)
+    .replace(/\{backDn\}/g, dayTimes(s, addDays(date, 1)).backDn) // the ΔΝ return of day `date` is kept on the next day
     .replace(/\{back\}/g, times.backOut)
     .replace(/\{dateLong\}/g, day.getDate() + ' ' + MONTH_GEN[day.getMonth()] + ' ' + day.getFullYear())
     .replace(/\{date\}/g, dmy(date))

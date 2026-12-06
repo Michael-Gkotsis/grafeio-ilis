@@ -230,6 +230,11 @@
   gap: 4px;
   font-size: 13px;
 }
+.cmap__oldlist--scroll {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
 .cmap__oldlist li {
   display: flex;
   flex-direction: column;
