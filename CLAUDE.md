@@ -104,6 +104,12 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   try the saved list mapping first; `main/formEdit.ts` (+ `formEditTypes.ts`) changes the structure of the service list in the output copy: takes blocks out,
   puts an app service or a state list in with the look of an existing block, when the mapping has `show:'remove'` or `add`); the dialog
   is `renderer/features/list-map`; its IPC part is in `shared/ipc/tpl.ts`.
+- Seats that break a rule (sim findings P-160, P-167): `core/duty/ruleBreaks.ts` `ruleBreaks(s, days)` lists the filled soldier seats whose
+  person fails `guardUnavailable` now (hard rules only; not the warnings `noWeaponWarn`, `strictOnly`, `lastResort`, `statusWarn`; cadre seats
+  are not judged). The command `refillBroken` (`core/commands/handlers/refillBroken.ts`) empties only the sent seats and fills them with
+  `fillDay(..., only)`, one undo, never a past day. Screen: `renderer/pages/guard/model/{breaksView,useRuleBreaks}.ts` (texts, hook),
+  `ui/BreaksDialog.tsx` + `ruleBreaks.css` (the list), the banner in `ui/GuardNote.tsx`; a full day with such seats is not «πλήρης» in the
+  banner, `DateBar` (`broken`), the closed block row, the bar, `FrouraPv` and «Σήμερα» (`pages/today/model/brokenTask.ts`). No output changes.
 - Template map («Χάρτης προτύπου», Michael 4/12): for a form of another unit the app keeps what goes into each cell
   (`settings.cellMaps`, stored shape `core/model/cellMapStore.ts`; keyed by the sha1 of the template file). The checked map, its
   reading and the value of every cell for a day are pure in `core/excel-in/cellMap.ts` (count cells = the rules of `hkRules.ts`,

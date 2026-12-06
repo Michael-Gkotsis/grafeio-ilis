@@ -14,6 +14,7 @@ import { useGuardBase } from './useGuardBase';
 import { useGuardData } from './useGuardData';
 import { useGuardFocus } from './useGuardFocus';
 import { useGuardState } from './useGuardState';
+import { useRuleBreaks } from './useRuleBreaks';
 
 /** All of the screen's state, data and actions in one object. */
 export function useGuard() {
@@ -23,6 +24,7 @@ export function useGuard() {
   const s = useGuardState(b);
   const a = useGuardActions(b, s);
   const f = useGuardFocus(b, s);
+  const rb = useRuleBreaks(b); // seats that break a rule now (core/duty/ruleBreaks.ts)
   const { state, today, date, ex, phase } = b;
   // Exceptions in force now or coming.
   const skipN = useMemo(() => skipCount(state.people, today), [state.people, today]);
@@ -32,7 +34,7 @@ export function useGuard() {
   const psk = pskOf(date);
   const fileName = frouraName(state.settings, phase, date);
   const exportX = () => ex('froura', date, 'η κατάσταση υπηρεσιών', false, undefined, b.hpF.take());
-  return { ...b, ...d, ...s, ...a, ...f, sw, skipN, afWhy, psk, fileName, exportX };
+  return { ...b, ...d, ...s, ...a, ...f, ...rb, sw, skipN, afWhy, psk, fileName, exportX };
 }
 
 /** What {@link useGuard} returns. */

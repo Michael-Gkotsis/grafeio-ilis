@@ -8,6 +8,7 @@
 import { addDays, DOW_FULL, weekday } from '../../../../shared/dates';
 import { dutyStartOf } from '../../../../shared/domain';
 import { Button, NextStep } from '../../../shared/ui';
+import { breakLines, breakTitle } from '../model/breaksView';
 import type { Guard } from '../model/useGuard';
 
 const AUTOFILL_TIP =
@@ -45,10 +46,37 @@ export function guardNote(G: Guard) {
   );
 }
 
+// A full day where some seats hold a person the rules forbid: not «πλήρης» (the list and «Ξαναγέμισε» are in BreaksDialog).
+function brokenBanner(G: Guard) {
+  const { dayBreaks, posts, pm, month, setBreaksOpen, refillBroken } = G;
+  return (
+    <NextStep
+      tone="warn"
+      title={breakTitle(posts.length, dayBreaks.length)}
+      actions={
+        <>
+          <Button onClick={() => refillBroken(dayBreaks)}>Ξαναγέμισε αυτές τις {dayBreaks.length}</Button>
+          <Button variant="outline" onClick={() => setBreaksOpen(true)}>
+            Δες όλες του μήνα ({month.length})
+          </Button>
+        </>
+      }
+      details={
+        <ul className="breaks__lines">
+          {breakLines(dayBreaks, posts, pm).map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+      }
+    />
+  );
+}
+
 /** The banner: how many seats are empty and what to do; nothing on a locked (past) day. */
 export function guardNext(G: Guard) {
   const { empty, posts, locked, afWhy, autofill, nextEmpty, fr } = G;
   if (locked) return null;
+  if (!empty.length && G.dayBreaks.length) return brokenBanner(G);
   if (!empty.length)
     return (
       <NextStep tone="ok" title="Η μέρα είναι πλήρης">

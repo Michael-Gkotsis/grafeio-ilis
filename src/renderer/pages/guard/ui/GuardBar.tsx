@@ -11,6 +11,7 @@ import { holName, isHol } from '../../../../shared/rules';
 import { cx } from '../../../shared/lib/cx';
 import { Badge, Button, Dialog } from '../../../shared/ui';
 import { PhaseSelect } from '../../../features/duty-blocks';
+import { breakClosed } from '../model/breaksView';
 import { emptyOn } from '../model/guardView';
 import type { Guard } from '../model/useGuard';
 import { fillWeekend } from '../model/guardTexts';
@@ -40,7 +41,7 @@ function fillButtons(G: Guard) {
 
 /** The bar: form, holiday and month; when it sticks also day, empty count, next empty, autofill and «Συμπλήρωσε τον μήνα…». */
 export function guardBar(G: Guard) {
-  const { state, run, date, phase, empty, posts, locked, stuck, nextEmpty, mon } = G;
+  const { state, run, date, phase, empty, posts, locked, stuck, nextEmpty, mon, dayBreaks } = G;
   return (
     <div className={cx('guard__bar', stuck && 'is-stuck')}>
       <span className="gb-stuck">
@@ -54,7 +55,9 @@ export function guardBar(G: Guard) {
           {empty.length} {empty.length === 1 ? 'κενή' : 'κενές'} από {posts.length}
         </Badge>
       ) : (
-        <Badge tone="ok">Πλήρης</Badge>
+        <Badge tone={dayBreaks.length && !locked ? 'warn' : 'ok'}>
+          {dayBreaks.length && !locked ? 'Πλήρης · ⚠ ' + dayBreaks.length : 'Πλήρης'}
+        </Badge>
       )}
       {!locked && empty.length > 0 && (
         <Button
@@ -139,7 +142,11 @@ export function weekendStrip(G: Guard) {
                 ' ' +
                 dm(d) +
                 ': ' +
-                (pskEmpty(d) ? pskEmpty(d) + (pskEmpty(d) === 1 ? ' κενή' : ' κενές') : 'πλήρης'),
+                (pskEmpty(d)
+                  ? pskEmpty(d) + (pskEmpty(d) === 1 ? ' κενή' : ' κενές')
+                  : G.breakCount(d)
+                    ? breakClosed(G.breakCount(d))
+                    : 'πλήρης'),
             )
             .join(' · ')}
         </small>

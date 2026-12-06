@@ -5,15 +5,7 @@
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); same markup, keys and props.
 // Covering test: test/screens-main.test.ts, test/status-fix.test.ts.
 import { blockOn, blockShape, groupKey, type BlockDef, type Post } from '../../../../shared/domain';
-import {
-  capBlock,
-  emptyStat,
-  fairKey,
-  lastResort,
-  ruleBlock,
-  secondDuty,
-  statusWarn,
-} from '../../../../shared/rules';
+import { capBlock, emptyStat, fairKey, lastResort, ruleBlock, secondDuty, statusWarn } from '../../../../shared/rules';
 import { live } from '../../../../shared/ranks';
 import { dmy, type ISODate } from '../../../../shared/dates';
 import { stayPos } from '../../../../core/duty/stay';
@@ -27,6 +19,7 @@ import { FixedLine } from './FixedLine';
 import { PostRow } from './PostRow';
 import { StayNextBox } from './StayNextBox';
 import { changeTxt } from '../model/stayView';
+import { breakClosed } from '../model/breaksView';
 
 const STRICT_TIP =
   'Αυστηρά άοπλη: μπαίνουν πρώτα οι άοπλοι· ένοπλος μόνο αν δεν υπάρχει ελεύθερος άοπλος, με προειδοποίηση';
@@ -89,6 +82,7 @@ function section(G: Guard, b: BlockDef) {
   const { posts, g, fold, flip, pm, setFixedOpen } = G;
   const ps = posts.filter((x) => x.block === b.id);
   const emp = ps.filter((x) => !g[x.k]).length;
+  const brk = G.locked ? 0 : G.dayBreaks.filter((r) => ps.some((x) => x.k === r.key)).length; // full, but against a rule
   const open = fold[b.id] ?? emp > 0;
   const names = blockNames(ps, g, pm);
   const strict = b.only === 'unarmed' && !b.armed && b.who !== 'cadre';
@@ -118,8 +112,8 @@ function section(G: Guard, b: BlockDef) {
             </span>
           )}
           {stayMeta(b, G.date)}
-          <span className={cx('gblock__meta', emp && 'is-bad')}>
-            · {emp ? emp + ' ' + (emp === 1 ? 'κενή' : 'κενές') : 'πλήρης'}
+          <span className={cx('gblock__meta', emp ? 'is-bad' : brk && 'is-warn')}>
+            · {emp ? emp + ' ' + (emp === 1 ? 'κενή' : 'κενές') : brk ? breakClosed(brk) : 'πλήρης'}
           </span>
         </button>
         {!open && names && <span className="gblock__sum">{names}</span>}
