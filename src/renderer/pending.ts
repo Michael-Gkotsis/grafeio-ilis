@@ -20,7 +20,10 @@ export function usePending(dirty: boolean, p: Pending) {
     return () => { reg.delete(id); emit(); };
   }, [dirty]);
 }
-export const pendingNow = () => snap;
+// Οι εκκρεμότητες όπως είναι ΤΩΡΑ στις κάρτες. Το snap κρατά το αντικείμενο του render που δήλωσε την κάρτα, άρα το
+// save/discard του βλέπει την ΠΡΩΤΗ αλλαγή: η «Αποθήκευση» της μπάρας κρατούσε μόνο το πρώτο γράμμα που γράφτηκε (6/12).
+const live = (): Pending[] => [...reg.values()].map(r => r.current);
+export const pendingNow = () => live();
 export const usePendingList = () => useSyncExternalStore(subscribe, () => snap);
 export const useLeaveAsk = () => useSyncExternalStore(subscribe, () => asking);
 
@@ -32,7 +35,7 @@ export function requestLeave(go: () => void) {
 export function closeLeaveAsk() { asking = null; emit(); }
 export async function saveAll(): Promise<boolean> {
   let ok = true;
-  for (const p of [...snap]) { try { if (!(await p.save())) ok = false; } catch { ok = false; } }
+  for (const p of live()) { try { if (!(await p.save())) ok = false; } catch { ok = false; } }
   return ok;
 }
-export function discardAll() { for (const p of [...snap]) p.discard(); }
+export function discardAll() { for (const p of live()) p.discard(); }
