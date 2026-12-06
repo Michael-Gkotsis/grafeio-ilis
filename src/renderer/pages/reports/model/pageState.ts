@@ -12,6 +12,7 @@ import { getSample, type FormArg } from '../../../../shared/repPage';
 import type { BuildOpts, RepTpl, Report } from '../../../../shared/reports';
 import { sigsClean, sigsSaved } from '../../../../shared/sigs';
 import { blankReport, type Mode } from './draft';
+import { LAST, STEP } from './flow';
 
 /** The two names the app writes under a form it makes. */
 export interface Signers {
@@ -47,7 +48,14 @@ const firstReport = (state: AppState, initial?: Report): Report => {
 
 /** The state of the form page. A value and its setter have the names the old `ReportPage` used. */
 export function usePageState(state: AppState, { r: initial, start }: PageProps) {
-  const [step, setStep] = useState(initial ? 3 : 1);
+  // a saved form opens on «Έλεγχος» (the form in words); a new one on «Αρχή». `top` = the last step the user reached
+  const [step, setStepS] = useState<number>(initial ? LAST : STEP.start);
+  const [top, setTop] = useState<number>(initial ? LAST : STEP.start);
+  // `fresh` = the user picked a start: the steps after `i` are not reached with this start
+  const setStep = (i: number, fresh = false) => {
+    setStepS(i);
+    setTop((t) => (fresh ? i : Math.max(t, i)));
+  };
   const [r, setR] = useState<Report>(() => firstReport(state, initial));
   const upd = (x: Partial<Report>) => setR((o) => ({ ...o, ...x }));
   const [mode, setMode] = useState<Mode | null>(null);
@@ -77,17 +85,21 @@ export function usePageState(state: AppState, { r: initial, start }: PageProps) 
   // the sample and the page of the picture (the session remembers the sample per form; it is not in the form)
   const [sample, setSampleS] = useState(() => getSample(r.id));
   const [page, setPage] = useState(1);
-  // a ready example: columns and kind are ready, so the page opens on «Ποιοι μπαίνουν»
+  // a ready example: everything is ready, so the page opens on «Έλεγχος»
   const [quick, setQuick] = useState(false);
   const [pvG, setPvG] = useState('');
   const [runHead, setRunHead] = useState<string | undefined>(); // «Επικεφαλίδα:» only for this run
   const [leaving, setLeaving] = useState(false);
+  // the name the last start gave the form (an example, a file): another start replaces it, a name of the user stays
+  const startName = useRef('');
+  const [headAsk, setHeadAsk] = useState(false); // «Επικεφαλίδα αυτή τη φορά…» is open
+  const [big, setBig] = useState(false); // «Μεγάλωσε το χαρτί» is open
   const form = { r, setR, upd, mode, setMode, tpl, setTpl, build, setBuild, insp, setInsp, subInsp, setSubInsp };
-  const flow = { step, setStep, note, setNote, picking, setPicking, view, setView, busy, setBusy, quick, setQuick };
+  const flow = { step, setStep, top, note, setNote, picking, setPicking, view, setView, busy, setBusy, quick, setQuick };
   const sigs = { signers, setSigners, lay, setLay, sigN, layN, runHead, setRunHead };
   const tabs = { ti, setTi, vi, setVi, folds, setFolds };
   const pv = { sample, setSampleS, page, setPage, pvG, setPvG };
-  return { ...form, ...flow, ...sigs, ...tabs, ...pv, ready, setReady, base, setBase, leaving, setLeaving };
+  return { ...form, ...flow, ...sigs, ...tabs, ...pv, ready, setReady, base, setBase, leaving, setLeaving, startName, headAsk, setHeadAsk, big, setBig };
 }
 
 /** Everything `usePageState` gives. */

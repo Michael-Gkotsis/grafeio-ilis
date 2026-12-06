@@ -1,92 +1,31 @@
-// Έντυπα › form page (new form / change a form): the bar with the name and the save buttons, the five steps, the
-// body of the open step and, at the right, the picture of the form.
+// Έντυπα › form page (new form / change a form), the whole window: the title line, the line of steps, the question of
+// the open step at the left with the paper at the right, and the bar at the bottom. «Αρχή» has one column.
 // Purpose: `ReportPage`.
-// Does NOT: hold the state or the actions (model/useReportPage.ts) or draw the picture pane (ui/PagePreview.tsx).
-// Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts; htm became TSX with the same markup (the
-//   parts are plain functions called as `{part(m)}`, so the element tree is the one the page always had).
+// Does NOT: hold the state or the actions (model/useReportPage.ts), make the words (model/flow.ts), draw the frame
+//   (ui/FlowFrame.tsx) or the paper pane (ui/PagePreview.tsx).
+// Owner layer: renderer/pages/reports. Why: Έντυπα redesign step C (plan section 4): the old five steps in the new
+//   order and frame; the parts are plain functions called as `{part(m)}`.
 // Covering test: test/rep-page.test.ts, test/reports-flow.test.ts.
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
-import { autoName } from '../../../../shared/repPage';
 import { pickForKind, subPick, type BuildOpts } from '../../../../shared/reports';
-import { HeadPick } from '../../../entities/doc-head';
 import { cx } from '../../../shared/lib/cx';
-import { Alert, Button } from '../../../shared/ui';
+import { Alert } from '../../../shared/ui';
 import type { PageProps } from '../model/pageState';
-import { STEPS, outText } from '../model/text';
+import { STEP, stepQuestion } from '../model/flow';
 import { useReportPage, type ReportPageModel } from '../model/useReportPage';
 import { Builder } from './build/Builder';
 import { Mapping } from './map/Mapping';
+import { flowFoot, flowHead, flowSteps } from './FlowFrame';
 import { pageDialogs, previewPane } from './PagePreview';
 import { StepBlank, SubPick } from './steps/StepBlank';
+import { StepCheck } from './steps/StepCheck';
 import { StepOut } from './steps/StepOut';
 import { StepPick } from './steps/StepPick';
-import { StepKind, StepTpl } from './steps/StepTpl';
+import { StepStart } from './steps/StepStart';
+import { StepKind } from './steps/StepKind';
 import { Fold, LayEditor, layText } from './TableParts';
 import { PickTabs, TableTabs } from './TableTabs';
 import { ValueTableEditor } from './values/ValueTableEditor';
-
-// «← Έντυπα», the name, why the form cannot be saved yet, and the save buttons
-function topBar(m: ReportPageModel) {
-  const { back, mode, build, tpl, r, upd, why6, busy, save, runHead, setRunHead } = m;
-  return (
-    <div className="rep-page__bar">
-      <Button variant="ghost" onClick={back} data-tip="Πίσω στη λίστα των εντύπων (Esc)">
-        ← Έντυπα
-      </Button>
-      <label className="rep-page__nm">
-        <span className="field__label">Όνομα</span>
-        <input
-          className="ui-input"
-          aria-label="Όνομα εντύπου"
-          placeholder={autoName(mode === 'build' ? build?.title : tpl?.name)}
-          value={r.name}
-          onChange={(e) => upd({ name: e.target.value })}
-        />
-      </label>
-      <span className="rep-wiz__why rep-page__why" data-tip={why6 || undefined}>
-        {why6}
-      </span>
-      <Button variant="ghost" onClick={back} data-tip="Κλείνει χωρίς αποθήκευση (ρωτά αν άλλαξες κάτι)">
-        Άκυρο
-      </Button>
-      <Button
-        variant="outline"
-        disabled={busy || !!why6}
-        why={why6}
-        data-tip={'Αποθήκευση χωρίς να βγει. Πού βγαίνει: ' + outText(r)}
-        onClick={() => save(false)}
-      >
-        Αποθήκευση
-      </Button>
-      <HeadPick form="reports" own={r.hdId} value={runHead} onChange={setRunHead} id="wiz-run-head" />
-      <Button disabled={busy || !!why6} why={why6} onClick={() => save(true)}>
-        {busy ? 'Γίνεται…' : 'Αποθήκευση και Βγάλε'}
-      </Button>
-    </div>
-  );
-}
-
-function stepList({ step, canGo, missing, goStep }: ReportPageModel) {
-  return (
-    <ol className="rep-steps">
-      {STEPS.map((s, i) => (
-        <li key={s}>
-          <button
-            type="button"
-            aria-current={step === i + 1 ? 'step' : undefined}
-            className={cx(step > i + 1 && 'is-done')}
-            disabled={!canGo(i + 1) && step < i + 1}
-            data-tip={!canGo(i + 1) && step < i + 1 ? missing(i + 1) : undefined}
-            onClick={() => goStep(i + 1)}
-          >
-            <span>{i + 1}</span>
-            {s}
-          </button>
-        </li>
-      ))}
-    </ol>
-  );
-}
 
 // the editor of the open value table (step 3): it takes the place of the table editor
 function valEditor({ vals, vsel, setVals, delVal, r, upd, mode, fold }: ReportPageModel): ReactNode {
@@ -118,13 +57,14 @@ function valEditor({ vals, vsel, setVals, delVal, r, upd, mode, fold }: ReportPa
   );
 }
 
-// step 3 of a form the app makes
-function buildStep(m: ReportPageModel, build: BuildOpts) {
+// «Στήλες» and «Η σελίδα» of a form the app makes
+function buildStep(m: ReportPageModel, build: BuildOpts, part: 'cols' | 'page') {
   const { fold, setBuild, r, signers, setSigners, upd, setR, setLay, ti, setTi, vals, vsel, setVi } = m;
-  const { addVal, delVal, tinfo, goStep, missing, openExcel } = m;
+  const { addVal, delVal, tinfo, goStep, openExcel } = m;
   const valEd = valEditor(m);
   return (
     <Builder
+      part={part}
       fold={fold}
       o={build}
       setO={setBuild as Dispatch<SetStateAction<BuildOpts>>}
@@ -147,21 +87,21 @@ function buildStep(m: ReportPageModel, build: BuildOpts) {
       onFilters={(i) => {
         setTi(i);
         setVi(-1);
-        goStep(4);
+        goStep(STEP.pick);
       }}
-      filtersWhy={missing(4)}
       onExcel={openExcel}
     />
   );
 }
 
-// step 3 of a form with a file of the user
-function mapStep(m: ReportPageModel) {
+// «Πού γράφει» and «Υπογραφές» of a form with a file of the user
+function mapStep(m: ReportPageModel, part: 'cols' | 'page') {
   const { r, upd, setR, insp, tpl, picking, setPicking, setView, view, vals, vsel, setVi, addVal, delVal } = m;
   const { ti, setTi, subInsp, signers, setSigners, setLay, inspect, inspectSub } = m;
   const valEd = valEditor(m);
   return (
     <Mapping
+      part={part}
       r={r}
       upd={upd}
       setR={setR}
@@ -201,32 +141,26 @@ function mapStep(m: ReportPageModel) {
   );
 }
 
-// step 4: the notes and the tabs above the choices of the open table
+// «Ποιοι μπαίνουν»: the notes and the tabs above the choices of the open table
 function pickHead(m: ReportPageModel) {
-  const { quick, r, nop, multi, mode, build, cti, setTi, tinfo, tname } = m;
+  const { r, nop, multi, mode, build, cti, setTi, tinfo, tname } = m;
   return (
     <>
-      {quick && (
-        <Alert tone="info">
-          Ξεκίνησες από το έτοιμο «{r.name}»: οι στήλες είναι έτοιμες. Διάλεξε ποιοι μπαίνουν και πάτα «Αποθήκευση και
-          Βγάλε», ή «Επόμενο» για το πού βγαίνει. Τις στήλες τις αλλάζεις από το βήμα 3.
-        </Alert>
-      )}
       {!nop && !multi && <TableTabs r={r} t1={mode === 'build' ? build?.t1 : undefined} ti={cti} setTi={setTi} />}
       {!nop && multi && (
         <PickTabs tabs={tinfo.map((x, i) => ({ name: tname(i), cnt: x.cnt }))} ti={cti} setTi={setTi} />
       )}
       {nop && (
         <Alert tone="info">
-          Αυτό το έντυπο έχει μόνο πίνακες τιμών: δεν διαλέγεις άτομα. Τους πίνακες και τη στιγμή μέτρησης τα αλλάζεις
-          από το βήμα 3.
+          Αυτό το έντυπο έχει μόνο πίνακες με αριθμούς: δεν διαλέγεις άτομα. Τους πίνακες και τη στιγμή μέτρησης τα
+          αλλάζεις στο «Στήλες».
         </Alert>
       )}
     </>
   );
 }
 
-// step 4: the choices of the open table
+// «Ποιοι μπαίνουν»: the choices of the open table
 function pickBody(m: ReportPageModel) {
   const { multi, cti, curTitle, r, d, upd, p } = m;
   return (
@@ -256,7 +190,7 @@ function pickBody(m: ReportPageModel) {
   );
 }
 
-// step 4 with 2+ tables: «Όλοι οι πίνακες με μια ματιά»
+// «Ποιοι μπαίνουν» with 2+ tables: «Όλοι οι πίνακες με μια ματιά»
 function glance({ tinfo, cti, tname }: ReportPageModel) {
   return (
     <section className="rep-glance" aria-label="Όλοι οι πίνακες με μια ματιά">
@@ -279,70 +213,68 @@ function glance({ tinfo, cti, tname }: ReportPageModel) {
   );
 }
 
-function navRow({ step, goStep, canGo, missing }: ReportPageModel) {
+// the body of the open step (1 to 6)
+function stepBody(m: ReportPageModel) {
+  const { step, mode, tpl, build, upd, r, setKind, nop, multi } = m;
+  const part = step === STEP.cols ? 'cols' : 'page';
+  const table = step === STEP.cols || step === STEP.page;
   return (
-    <div className="rep-page__nav">
-      <Button variant="outline" disabled={step < 2} why="Είσαι στο πρώτο βήμα" onClick={() => goStep(step - 1)}>
-        ‹ Πίσω
-      </Button>
-      <Button
-        variant="outline"
-        disabled={step > 4 || !canGo(step + 1)}
-        why={missing(step + 1)}
-        onClick={() => goStep(step + 1)}
-      >
-        Επόμενο ›
-      </Button>
+    <div className="rep-wiz__main">
+      {step === STEP.kind && <StepKind r={r} setKind={setKind} mode={mode} tpl={tpl} build={build} />}
+      {step === STEP.pick && pickHead(m)}
+      {step === STEP.pick && !nop && pickBody(m)}
+      {step === STEP.pick && !nop && multi && glance(m)}
+      {table && mode === 'build' && build && buildStep(m, build, part)}
+      {table && mode === 'upload' && mapStep(m, part)}
+      {step === STEP.out && <StepOut r={r} upd={upd} mode={mode} insp={m.insp} rows={m.p.rows} d={m.d} />}
+      {step === STEP.check && <StepCheck m={m} />}
     </div>
   );
 }
 
-// the body of the open step
-function stepBody(m: ReportPageModel) {
-  const { step, mode, tpl, build, tpls, upload, startBuild, upd, r, takeTpl, setStep, setKind, nop, multi } = m;
+// the question of the open step, above its body
+function question(m: ReportPageModel) {
+  const q = stepQuestion(m.step, m.facts);
   return (
-    <div className="rep-wiz__main">
-      {step === 1 && (
-        <StepTpl
-          mode={mode}
-          tpl={tpl}
-          build={build}
-          tpls={tpls}
-          upload={upload}
-          onBuild={startBuild}
-          onTpl={async (t) => {
-            upd({ name: r.name || t.name });
-            await takeTpl(t, r.kind, false);
-            setStep(2);
-          }}
-        />
-      )}
-      {step === 2 && <StepKind r={r} setKind={setKind} mode={mode} tpl={tpl} build={build} />}
-      {step === 3 && mode === 'build' && build && buildStep(m, build)}
-      {step === 3 && mode === 'upload' && mapStep(m)}
-      {step === 4 && pickHead(m)}
-      {step === 4 && !nop && pickBody(m)}
-      {step === 4 && !nop && multi && glance(m)}
-      {step === 5 && <StepOut r={r} upd={upd} mode={mode} insp={m.insp} rows={m.p.rows} d={m.d} />}
-    </div>
+    <>
+      <h2 className="repflow__q">{q.title}</h2>
+      {q.lead && <p className="repflow__lead">{q.lead}</p>}
+    </>
   );
 }
 
 /** The page of a form: new, from an example, from a file of the user, or a saved form to change. */
 export function ReportPage(props: PageProps) {
   const m = useReportPage(props);
+  // «Αρχή», and any step before a start is chosen (a saved form whose template is gone)
+  const start = m.step === STEP.start || !m.mode;
   return (
     <div className="rep-page" data-dirty={m.dirty ? 'true' : undefined}>
-      {topBar(m)}
-      {stepList(m)}
-      {m.note && <Alert tone="warn">{m.note}</Alert>}
-      <div className="rep-page__cols">
-        <div className="rep-page__main">
-          {stepBody(m)}
-          {navRow(m)}
+      {flowHead(m)}
+      {!start && flowSteps(m)}
+      {start ? (
+        <div className="repflow__body repflow__body--one">
+          {m.note && <Alert tone="warn">{m.note}</Alert>}
+          {!m.ready ? (
+            <div className="empty">Διαβάζεται το έντυπο…</div>
+          ) : (
+            <>
+              {question({ ...m, step: STEP.start })}
+              <StepStart m={m} />
+            </>
+          )}
         </div>
-        {previewPane(m)}
-      </div>
+      ) : (
+        <div className="repflow__body">
+          <div className="rep-page__main">
+            {m.note && <Alert tone="warn">{m.note}</Alert>}
+            {question(m)}
+            {stepBody(m)}
+          </div>
+          {previewPane(m)}
+        </div>
+      )}
+      {flowFoot(m)}
       {pageDialogs(m)}
     </div>
   );

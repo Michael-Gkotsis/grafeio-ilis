@@ -102,7 +102,7 @@ export function StatusFmt({ f, sf, onChange, id, st, onSt, stNew }: StatusFmtPro
             <option value="on">Όσες ισχύουν τη μέρα</option>
             <option value="new">Μόνο όσες ξεκινούν τη μέρα</option>
           </Select>
-          {stNew && <small className="muted">από το βήμα 4</small>}
+          {stNew && <small className="muted">από το «Ποιοι μπαίνουν»</small>}
         </>
       )}
       {own && (

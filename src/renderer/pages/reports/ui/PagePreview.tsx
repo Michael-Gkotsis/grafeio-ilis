@@ -1,66 +1,107 @@
-// Έντυπα › form page: the picture pane at the right (the sample, the pages, the group on view, the layout of the
-// tables, the picture itself) and the two dialogs of the page (the question before changes are lost, «Θέσεις στο
-// χαρτί…»).
+// Έντυπα › form page: the paper pane at the right («Το χαρτί σου», how much of it shows, «Περισσότερα ▾» with the
+// sample, the Excel, the places on the paper and the header of this time; the group on view, the layout of the
+// tables, the picture itself, the pages and «Μεγάλωσε το χαρτί») and the dialogs of the page (the question before
+// changes are lost, «Θέσεις στο χαρτί…», the header of this time, the large paper).
 // Purpose: `previewPane`, `pageDialogs`.
 // Does NOT: make the picture (model/usePreview.ts asks main).
 // Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts (`ReportPage`); htm became TSX with the same
 //   markup.
 // Covering test: test/rep-page.test.ts.
-import { TODAY } from '../../../../shared/docHead';
+import { TODAY, headName, headPickOf, headPickShown } from '../../../../shared/docHead';
 import type { Layout } from '../../../../shared/layout';
 import { keepBands } from '../../../../shared/repBands';
 import { PV_MAX, PV_SAMPLES, pageText, sampleName } from '../../../../shared/repPage';
 import { cellOf } from '../../../../shared/reports';
 import { sigsClean, sigsSaved } from '../../../../shared/sigs';
 import { LayoutDialog, type LayExtra } from '../../../features/layout-edit';
-import { Alert, Button, DiscardAsk, Segmented } from '../../../shared/ui';
+import { HeadPick } from '../../../entities/doc-head';
+import { Alert, Button, Dialog, DiscardAsk, MoreMenu, type MoreSection } from '../../../shared/ui';
 import type { ReportPageModel } from '../model/useReportPage';
 import { BandsPanel } from './BandsPanel';
 import { Preview } from './Preview';
 import { layHead } from './RepHeadRow';
 
-// «Δείγμα», the buttons of step 3 of a made form, and the pages
-function pvBar(m: ReportPageModel) {
-  const { raw, sample, pickSample, mode, build, step, openExcel, setLay, r, pages, pg, setPage, prev } = m;
-  return (
-    <div className="rep-pvbar">
-      {!raw && (
-        <>
-          <span className="rep-pvbar__lbl">Δείγμα:</span>
-          <Segmented
-            small={true}
-            value={String(sample)}
-            onChange={(v) => pickSample(+v)}
-            items={PV_SAMPLES.map((n) => ({
-              value: String(n),
-              label: sampleName(n),
+// «Περισσότερα ▾» of the paper: how many rows the sample shows, the Excel of the form, the places on the paper and
+// the header of this output
+function paperMenu(m: ReportPageModel): MoreSection[] {
+  const { raw, sample, pickSample, mode, tpl, openExcel, setLay, r, state, runHead, setHeadAsk } = m;
+  const heads = headPickOf(state.settings, 'reports', r.hdId);
+  const moved = !!r.layout && Object.keys(r.layout).length > 0;
+  return [
+    ...(raw
+      ? []
+      : [
+          {
+            key: 'sample',
+            title: 'Πόσες γραμμές δείχνει το δείγμα',
+            rows: PV_SAMPLES.map((n) => ({
+              key: 's' + n,
+              label: n ? n + ' γραμμές' : sampleName(n),
+              checked: sample === n,
               tip: n
-                ? 'Κάθε πίνακας δείχνει ως ' + n + ' γραμμές στην προεπισκόπηση. Το έντυπο βγαίνει πάντα με όλους.'
+                ? 'Κάθε πίνακας δείχνει ως ' + n + ' γραμμές εδώ. Το έντυπο βγαίνει πάντα με όλους.'
                 : 'Κάθε πίνακας δείχνει όλες τις γραμμές του (ως ' + PV_MAX + ')',
-            }))}
-          />
-        </>
-      )}
-      {mode === 'build' && build && step === 3 && (
-        <span className="rep-pvbar__acts">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={openExcel}
-            data-tip="Φτιάχνει το Excel και το ανοίγει, για λογότυπο, άλλη γραμματοσειρά ή ό,τι δεν έχει εδώ. Από εκεί και πέρα το αρχείο είναι το πρότυπο."
-          >
-            Άνοιξέ το στο Excel
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setLay(true)}
-            data-tip="Σύρε κεφαλίδα, ημερομηνία, τίτλο και υπογραφές όπου θέλεις πάνω στο χαρτί. Ισχύει και στο Excel και στην εκτύπωση."
-          >
-            Θέσεις στο χαρτί…{r.layout && Object.keys(r.layout).length ? ' •' : ''}
-          </Button>
-        </span>
-      )}
+              onClick: () => pickSample(n),
+            })),
+          },
+        ]),
+    {
+      key: 'paper',
+      title: 'Το χαρτί',
+      rows: [
+        {
+          key: 'excel',
+          label: 'Άνοιξέ το στο Excel',
+          tip:
+            mode === 'build'
+              ? 'Φτιάχνει το Excel και το ανοίγει, για λογότυπο, άλλη γραμματοσειρά ή ό,τι δεν έχει εδώ. Από εκεί και πέρα το αρχείο είναι το πρότυπο.'
+              : 'Ανοίγει το αρχείο σου στο Excel.',
+          onClick: () => (mode === 'build' ? openExcel() : tpl && window.api.repOpenTpl(tpl.file)),
+        },
+        {
+          key: 'lay',
+          label: 'Θέσεις στο χαρτί…',
+          value: moved ? 'έχει αλλαγές' : undefined,
+          tip: 'Σύρε κεφαλίδα, ημερομηνία, τίτλο και υπογραφές όπου θέλεις πάνω στο χαρτί. Ισχύει και στο Excel και στην εκτύπωση.',
+          onClick: () => setLay(true),
+        },
+        ...(headPickShown(heads)
+          ? [
+              {
+                key: 'head',
+                label: 'Επικεφαλίδα αυτή τη φορά…',
+                value: headName(state.settings, runHead ?? heads.def),
+                tip: 'Μόνο για το «Αποθήκευση και Βγάλε» αυτής της φοράς.',
+                onClick: () => setHeadAsk(true),
+              },
+            ]
+          : []),
+      ],
+    },
+  ];
+}
+
+// «Το χαρτί σου», how much of it shows, and «Περισσότερα ▾»
+function paperHead(m: ReportPageModel) {
+  const { raw, lbls, r, tname } = m;
+  return (
+    <div className="repflow__ph">
+      <b>Το χαρτί σου</b>
+      <span className="repflow__phn" role="status">
+        {!raw &&
+          lbls.map((x) => (
+            <span key={x.i}>{(r.more?.length ? x.i + 1 + ' · ' + tname(x.i) + ': ' : '') + x.t}</span>
+          ))}
+      </span>
+      <MoreMenu small={true} name="Περισσότερα: το χαρτί" sections={paperMenu(m)} />
+    </div>
+  );
+}
+
+// the pages and «Μεγάλωσε το χαρτί», under the paper
+function paperFoot({ pages, pg, setPage, prev, setBig }: ReportPageModel) {
+  return (
+    <div className="repflow__pf">
       {pages > 1 && (
         <span className="rep-pvbar__pg">
           <Button
@@ -86,24 +127,27 @@ function pvBar(m: ReportPageModel) {
           </Button>
         </span>
       )}
+      <Button
+        size="sm"
+        variant="ghost"
+        className="repflow__big"
+        disabled={!prev.pv}
+        why="Το χαρτί δεν είναι έτοιμο ακόμα"
+        onClick={() => setBig(true)}
+      >
+        Μεγάλωσε το χαρτί
+      </Button>
     </div>
   );
 }
 
 /** The right column of the page. */
 export function previewPane(m: ReportPageModel) {
-  const { raw, lbls, r, tname, prev, picking, setPicking, groups, g, setPvG, setPage, mode, nop } = m;
+  const { raw, r, prev, picking, setPicking, groups, g, setPvG, setPage, mode, nop } = m;
   const { bandItems, bands, bandIds, upd, pg, src, insp, onPick } = m;
   return (
     <div className="rep-page__pv">
-      {pvBar(m)}
-      {!raw && lbls.length > 0 && (
-        <div className="rep-pvbar__cnt" role="status">
-          {lbls.map((x) => (
-            <span key={x.i}>{(r.more?.length ? x.i + 1 + ' · ' + tname(x.i) + ': ' : '') + x.t}</span>
-          ))}
-        </div>
-      )}
+      {paperHead(m)}
       {prev.err && <Alert tone="bad">{prev.err}</Alert>}
       {picking && (
         <div className="rep-pickhint" role="status">
@@ -146,12 +190,13 @@ export function previewPane(m: ReportPageModel) {
         pv={prev.pv}
         busy={prev.busy}
         page={pg}
-        none={src ? undefined : 'Διάλεξε πρότυπο (βήμα 1) και η προεπισκόπηση φαίνεται εδώ.'}
+        none={src ? undefined : 'Διάλεξε από πού ξεκινάς και το χαρτί φαίνεται εδώ.'}
         picking={!!picking}
         heads={raw ? [r.head, ...(r.more || []).map((t) => t.head)] : []}
         marks={raw ? [...r.cells.map((c) => c.ref), ...(insp?.tags || []).map((t) => t.ref)] : []}
         onPick={onPick}
       />
+      {paperFoot(m)}
     </div>
   );
 }
@@ -187,9 +232,47 @@ function layoutDialog(m: ReportPageModel, src: NonNullable<ReportPageModel['src'
   );
 }
 
-/** The question before unsaved changes are lost, and «Θέσεις στο χαρτί…». */
+// «Επικεφαλίδα αυτή τη φορά»: the picker every export uses, for the «Αποθήκευση και Βγάλε» of this time
+function headDialog({ r, runHead, setRunHead, setHeadAsk }: ReportPageModel) {
+  return (
+    <Dialog
+      title="Επικεφαλίδα αυτή τη φορά"
+      description="Ισχύει μόνο για το «Αποθήκευση και Βγάλε» αυτής της φοράς. Μετά ισχύει ξανά η αρχική (★)."
+      onClose={() => setHeadAsk(false)}
+      footer={
+        <Button data-autofocus="" onClick={() => setHeadAsk(false)}>
+          Εντάξει
+        </Button>
+      }
+    >
+      <HeadPick form="reports" own={r.hdId} value={runHead} onChange={setRunHead} id="wiz-run-head" />
+    </Dialog>
+  );
+}
+
+// «Μεγάλωσε το χαρτί»: the same picture in a large window
+function bigDialog({ prev, pg, setBig }: ReportPageModel) {
+  return (
+    <Dialog
+      title="Το χαρτί σου"
+      size="xl"
+      onClose={() => setBig(false)}
+      footer={
+        <Button data-autofocus="" onClick={() => setBig(false)}>
+          Κλείσε
+        </Button>
+      }
+    >
+      <div className="repflow__bigpv">
+        <Preview pv={prev.pv} busy={prev.busy} page={pg} />
+      </div>
+    </Dialog>
+  );
+}
+
+/** The question before unsaved changes are lost, «Θέσεις στο χαρτί…», the header of this time and the large paper. */
 export function pageDialogs(m: ReportPageModel) {
-  const { leaving, editing, setLeaving, onClose, lay, src } = m;
+  const { leaving, editing, setLeaving, onClose, lay, src, headAsk, big } = m;
   return (
     <>
       {leaving && (
@@ -204,6 +287,8 @@ export function pageDialogs(m: ReportPageModel) {
         />
       )}
       {lay && src && layoutDialog(m, src)}
+      {headAsk && headDialog(m)}
+      {big && bigDialog(m)}
     </>
   );
 }

@@ -134,7 +134,7 @@ function lineRow({ tinfo, filtersWhy, onFilters }: BuildCtx, x: TableLine) {
           aria-label={'Φίλτρα του πίνακα ' + (x.fi + 1)}
           disabled={!!filtersWhy}
           why={filtersWhy}
-          data-tip="Ποιοι μπαίνουν σε αυτόν τον πίνακα (βήμα 4)"
+          data-tip="Ποιοι μπαίνουν σε αυτόν τον πίνακα (πάει στο «Ποιοι μπαίνουν»)"
           onClick={() => onFilters(x.fi!)}
         >
           Φίλτρα ›
@@ -185,7 +185,7 @@ function tablesCard(c: BuildCtx) {
       </div>
       {tl.filter((x) => x.fi != null).length > 1 && (
         <p className="note rep-tl__hint">
-          Κάθε πίνακας έχει δικά του φίλτρα. Το «Φίλτρα ›» σε πάει στο βήμα 4, σε αυτόν τον πίνακα.
+          Κάθε πίνακας έχει δικά του φίλτρα. Το «Φίλτρα ›» σε πάει στο «Ποιοι μπαίνουν», σε αυτόν τον πίνακα.
         </p>
       )}
       {hasVals(r) && !more.length && noPeopleRow(c)}
@@ -280,19 +280,20 @@ function paperCard({ o, set, onExcel }: BuildCtx) {
   );
 }
 
-/** Step 3 of a form the app makes: title, tables, signatures and paper. */
+/** A form the app makes: the tables and their columns («Στήλες»), or title, signatures and paper («Η σελίδα»). */
 export function Builder(props: BuilderProps) {
   const { state } = useStore();
   const custom = sigsCustom(state.settings, 'reports');
   const toast = useToast();
   const c = builderCtx(props, toast);
+  const page = props.part === 'page';
   return (
     <div className="rep-build">
-      {titleCard(c, !!state.settings.hdLeft)}
-      {tablesCard(c)}
-      {foldBar(c)}
-      {foldOpen(c.fold, 'sig') && sigCard(c, custom)}
-      {foldOpen(c.fold, 'paper') && paperCard(c)}
+      {page && titleCard(c, !!state.settings.hdLeft)}
+      {!page && tablesCard(c)}
+      {page && foldBar(c)}
+      {page && foldOpen(c.fold, 'sig') && sigCard(c, custom)}
+      {page && foldOpen(c.fold, 'paper') && paperCard(c)}
     </div>
   );
 }

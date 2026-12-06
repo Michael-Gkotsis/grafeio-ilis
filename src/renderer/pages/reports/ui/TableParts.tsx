@@ -211,7 +211,7 @@ export function TableHead({ t, kind, title, ta, setTa, setKind, setTitle, onDel,
       {onDel && (
         <>
           <p className="field__help rep-th__h">
-            {t ? 'Ποιοι μπαίνουν σε αυτόν τον πίνακα το διαλέγεις στο βήμα 4. ' : ''}Μπαίνει κάτω από τον προηγούμενο,
+            {t ? 'Ποιοι μπαίνουν σε αυτόν τον πίνακα το διαλέγεις στο «Ποιοι μπαίνουν». ' : ''}Μπαίνει κάτω από τον προηγούμενο,
             με δικές του στήλες.
           </p>
           <Button size="sm" variant="ghost" aria-label={'Σβήσε τον πίνακα ' + n} onClick={onDel}>

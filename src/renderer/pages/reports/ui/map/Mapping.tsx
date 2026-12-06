@@ -30,6 +30,8 @@ type View = 'filled' | 'tpl';
 
 /** Props of `Mapping`. */
 export interface MappingProps {
+  /** Which half shows: `cols` = where the app writes («Πού γράφει»), `page` = the signatures («Υπογραφές»). */
+  part: 'cols' | 'page';
   r: Report;
   upd: (x: Partial<Report>) => void;
   setR: Dispatch<SetStateAction<Report>>;
@@ -302,7 +304,7 @@ function footer({ picking, view, setView, tpl, reread }: MapCtx) {
   );
 }
 
-/** Step 3 of a form with a file of the user. */
+/** A form with a file of the user: where the app writes («Πού γράφει»), or its signatures («Υπογραφές»). */
 export function Mapping(props: MappingProps) {
   const { r, upd, insp, vals, ti, valEd, signers, setSigners, onLayout } = props;
   const toast = useToast();
@@ -315,6 +317,16 @@ export function Mapping(props: MappingProps) {
   const k: MapCtx = { ...props, insp, toast, setMore };
   const { setTi, setPicking, vi, setVi, onAddVal, onDelVal } = props;
   const m: RepTable | null = ti > 0 ? r.more?.[ti - 1] || null : null;
+  const signerRow = (keys.has('sgtName') || keys.has('cmdName')) && (
+    <SignerFields signers={signers} setSigners={setSigners} both={keys.has('cmdName')} />
+  );
+  if (props.part === 'page')
+    return (
+      <div className="stack rep-map">
+        {signerRow}
+        <RepSigs r={r} upd={upd} upload={true} onLayout={onLayout} />
+      </div>
+    );
   return (
     <div className="stack rep-map">
       {insp.sheets.length > 1 && sheetRow(k)}
@@ -347,10 +359,6 @@ export function Mapping(props: MappingProps) {
           />
         </div>
       )}
-      {(keys.has('sgtName') || keys.has('cmdName')) && (
-        <SignerFields signers={signers} setSigners={setSigners} both={keys.has('cmdName')} />
-      )}
-      <RepSigs r={r} upd={upd} upload={true} onLayout={onLayout} />
       {footer(k)}
     </div>
   );

@@ -37,7 +37,7 @@ type LookModel = ReturnType<typeof useXlLook>;
 
 /** One text node, line break and indent included as the htm text had them (the snapshot keeps them). */
 const NOTE_MID =
-  " (π.χ. Ιατρικά, Ποινές, ΘΑΛΑΜΟΙ, νέος μήνας) και τα πρότυπα του «Φτιάξ' το εδώ» στα Έντυπα (εκεί το μέγεθος των " +
+  " (π.χ. Ιατρικά, Ποινές, ΘΑΛΑΜΟΙ, νέος μήνας) και τα έντυπα που φτιάχνει η εφαρμογή στα Έντυπα (εκεί το μέγεθος των " +
   'γραμμών το διαλέγεις στο πρότυπο).\n      Οι ';
 /** One text node: after the ΗΚΑΙ title word, up to the space before «κεφαλίδα». */
 const NOTE_END = ', ΦΡΟΥΡΑ και Εξοδούχοι κρατούν τη διάταξη του εντύπου· σε αυτά αλλάζουν μόνο η ';

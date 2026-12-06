@@ -41,14 +41,18 @@ if (PROF) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSampl
 await time('Έντυπα (Ctrl+E)', () => page.keyboard.press('Control+e'));
 await page.waitForTimeout(300);
 await time('+ Νέο έντυπο', () => page.getByRole('button', { name: '+ Νέο έντυπο' }).first().click());
-await time('έτοιμο: Ονομαστική κατάσταση (βήμα 4)', () => page.getByRole('button', { name: /Ονομαστική κατάσταση/ }).first().click());
+await time('έτοιμο: Ονομαστική κατάσταση (Έλεγχος)', () => page.getByRole('button', { name: /Ονομαστική κατάσταση/ }).first().click());
 await page.waitForTimeout(500);
-await time('βήμα 3', () => page.locator('.rep-steps button').nth(2).click());
-for (let i = 0; i < 3; i++) await time('(κλικ χωρίς αλλαγή: χρόνος του Playwright)', () => page.locator('.rep-steps').click({ position: { x: 2, y: 2 } }));
+// τα βήματα της μπάρας: 0 Ποιους αφορά, 1 Ποιοι μπαίνουν, 2 Στήλες, 3 Η σελίδα, 4 Πού βγαίνει, 5 Έλεγχος
+const stepBtn = i => page.locator('.repflow__step').nth(i);
+await time('Η σελίδα', () => stepBtn(3).click());
+for (let i = 0; i < 3; i++) await time('(κλικ χωρίς αλλαγή: χρόνος του Playwright)', () => page.locator('.repflow__steps').click({ position: { x: 2, y: 2 } }));
 await page.waitForTimeout(800);
 const title = page.getByLabel('Γενικός τίτλος σελίδας', { exact: true });
 await title.click();
 for (let i = 0; i < 6; i++) await time('πλήκτρο στον τίτλο', () => page.keyboard.type('Α'));
+await time('Στήλες', () => stepBtn(2).click());
+await page.waitForTimeout(500);
 const sel = async (label, text) => { await page.getByLabel(label, { exact: true }).click(); await page.locator('.ui-dd__pop').getByText(text, { exact: false }).first().click(); };
 await time('άνοιγμα λίστας στήλης', () => page.getByLabel('Στοιχείο στήλης 2', { exact: true }).click());
 await time('διάλεξε Συνδυασμός', () => page.locator('.ui-dd__pop').getByText('Συνδυασμός στοιχείων', { exact: false }).first().click());
@@ -59,16 +63,16 @@ for (let i = 0; i < 4; i++) await time('πλήκτρο σε επικεφαλίδ
 await time('+ Πίνακας', () => page.getByRole('button', { name: '+ Πίνακας', exact: true }).click());
 await time('πίνακας 2: Καταστάσεις', () => sel('Ο πίνακας 2 αφορά', 'Καταστάσεις'));
 await page.waitForTimeout(1500);
-await time('βήμα 4', () => page.getByRole('button', { name: 'Επόμενο' }).click());
+await time('Ποιοι μπαίνουν', () => stepBtn(1).click());
 await page.waitForTimeout(600);
-await time('βήμα 4: πίνακας 1', () => page.getByRole('tab', { name: /^1 ·/ }).click());
-const chips = page.locator('.rep-wiz__main [aria-pressed]');
-for (let i = 0; i < 3; i++) await time('φίλτρο στο βήμα 4', () => page.locator('.rep-conds .ui-seg button, .rep-conds button').nth(1 + i * 3).click());
+await time('Ποιοι μπαίνουν: πίνακας 1', () => page.getByRole('tab', { name: /^1 ·/ }).click());
+for (let i = 0; i < 3; i++) await time('φίλτρο στο «Ποιοι μπαίνουν»', () => page.locator('.rep-conds .ui-seg button, .rep-conds button').nth(1 + i * 3).click());
 await page.waitForTimeout(600);
-await time('βήμα 5', () => page.getByRole('button', { name: 'Επόμενο' }).click());
-const name = page.locator('#o-name');   // και στη μπάρα πάνω υπάρχει «Όνομα εντύπου» (ίδιο r.name)
+await time('Πού βγαίνει', () => stepBtn(4).click());
+const name = page.locator('#o-name');
 await name.click();
 for (let i = 0; i < 4; i++) await time('πλήκτρο στο όνομα', () => page.keyboard.type('Γ'));
+await time('Έλεγχος', () => stepBtn(5).click());
 const med = xs => { const s = [...xs].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
 const w = Math.max(...Object.keys(R).map(k => k.length));
 for (const [k, xs] of Object.entries(R)) console.log(k.padEnd(w), String(med(xs)).padStart(6), 'ms', ('js/layout/style ' + M[k]).padEnd(32), xs.length > 1 ? '(' + xs.join(', ') + ')' : '');

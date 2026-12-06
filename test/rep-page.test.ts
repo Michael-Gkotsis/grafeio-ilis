@@ -154,6 +154,12 @@ describe('Σελίδα δημιουργίας: σύνδεση με την εφα
     return session;
   };
   const refresh = (s: Session): string => { s.render(); s.flushEffects(); return s.render(); };
+  /** Writes the name of the form. The name field is on the step «Πού βγαίνει»; a new form first starts from «Απλή λίστα». */
+  const writeName = (s: Session, fromStart = true, draw: (s: Session) => unknown = refresh) => {
+    if (fromStart) s.press(/^Απλή λίστα/);
+    draw(s);
+    s.press(/^.Πού βγαίνει$/); draw(s); s.type('ΚΑΤΑΣΤΑΣΗ ΔΟΚΙΜΗ', NAME); draw(s);   // the step button (mark + name), not the row «Άλλαξε» of «Έλεγχος»
+  };
 
   it('δεν είναι πια παράθυρο· μη αποθηκευμένες αλλαγές ρωτούν σε πίσω, Esc και αλλαγή οθόνης', () => {
     const s = openPage();
@@ -163,16 +169,16 @@ describe('Σελίδα δημιουργίας: σύνδεση με την εφα
     // nothing written: back and Esc leave at once (onClose = back to the list)
     const left = vi.fn();
     const clean = openPage(bw.world, { go: left });
-    clean.press('← Έντυπα');
+    clean.press('‹ Έντυπα');
     expect(h2(clean.render())).not.toContain('Να κλείσει χωρίς αποθήκευση;');
     // something written: the page registers an unsaved change (its own ask, no bottom bar) ...
     const dirty = openPage();
-    dirty.type('ΚΑΤΑΣΤΑΣΗ ΔΟΚΙΜΗ', NAME); refresh(dirty);
+    writeName(dirty);
     expect(dirty.render()).toContain('data-dirty="true"');
     expect(pendingNow().map(p => [p.label, p.bar])).toEqual([['Έντυπο «ΚΑΤΑΣΤΑΣΗ ΔΟΚΙΜΗ»', false]]);
     // ... and back, Esc ask first, then «Πίσω στη φόρμα» keeps the page
     for (const how of ['back', 'Esc']) {
-      if (how === 'back') dirty.press('← Έντυπα'); else keys!.dispatch('keydown', { key: 'Escape' });
+      if (how === 'back') dirty.press('‹ Έντυπα'); else keys!.dispatch('keydown', { key: 'Escape' });
       expect(h2(dirty.render()), how).toContain('Να κλείσει χωρίς αποθήκευση;');
       dirty.press('Πίσω στη φόρμα');
       expect(h2(dirty.render()), how).not.toContain('Να κλείσει χωρίς αποθήκευση;');
@@ -203,7 +209,7 @@ describe('Σελίδα δημιουργίας: σύνδεση με την εφα
     // written page: both the menu entry and another screen ask (alertdialog of the app), «Μείνε εδώ» keeps the page
     for (const target of ['Έντυπα', 'Οπλισμός']) {
       const s = await open();
-      s.type('ΚΑΤΑΣΤΑΣΗ ΔΟΚΙΜΗ', NAME); refresh(s);
+      writeName(s);
       menu(s, target); const asked = refresh(s);
       expect(asked, target).toContain('role="alertdialog"');
       expect(h2(asked), target).toContain('Δεν αποθηκεύτηκαν οι αλλαγές');
@@ -214,7 +220,7 @@ describe('Σελίδα δημιουργίας: σύνδεση με την εφα
     }
     // «Πέτα τις αλλαγές» closes the page and goes where the user pressed
     const s = await open();
-    s.type('ΚΑΤΑΣΤΑΣΗ ΔΟΚΙΜΗ', NAME); refresh(s);
+    writeName(s);
     menu(s, 'Έντυπα'); refresh(s);
     s.press('Πέτα τις αλλαγές'); await settle();
     expect(refresh(s)).not.toContain('class="rep-page"');
@@ -223,7 +229,10 @@ describe('Σελίδα δημιουργίας: σύνδεση με την εφα
   it('το δείγμα και η σελίδα μένουν έξω από το έντυπο που αποθηκεύεται', async () => {
     const run = vi.fn(async () => null);
     const s = openPage(withState(bw.world, bw.world.state, { run }), {}, { start: 'build', preset: 'onomastiki' });
-    s.type('ΚΑΤΑΣΤΑΣΗ ΔΟΚΙΜΗ', NAME); refresh(s);
+    // a ready example opens on «Έλεγχος», where the save is. Only `render` here: the probe runs every effect again on a
+    // flush (React runs the start of the page once), and the start would open «Έλεγχος» again
+    const draw = (x: Session) => x.render();
+    writeName(s, false, draw); s.press(/Έλεγχος$/); draw(s);
     s.press('Αποθήκευση'); await settle();
     expect(run).toHaveBeenCalledTimes(1);
     const [cmd] = run.mock.calls[0] as unknown as [{ t: string; settings: { reports: Record<string, unknown>[] } }];
