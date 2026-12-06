@@ -44,6 +44,8 @@ import {
   type PageCtx,
 } from './pageTpl';
 import { kindLbl, repsOf, tplsOf, uid } from './text';
+import { useOpenPick, type OpenPickIn } from './openPick';
+import { useKindCounts } from './stepPick';
 import { usePick } from './usePick';
 import { usePreview } from './usePreview';
 
@@ -175,6 +177,9 @@ function pageActions(c: PageCtx, ids: (number | string)[], d: string) {
 /** Everything the form page draws from and calls. */
 export type ReportPageModel = ReturnType<typeof useReportPage>;
 
+// what the steps «Ποιους αφορά» and «Ποιοι μπαίνουν» read: the numbers of the kinds, and the open table with its people
+const usePickSteps = (a: OpenPickIn) => ({ open: useOpenPick(a), kindCount: useKindCounts(a.state, a.d) });
+
 /** The model of the form page: state, actions, who is in, the picture, and the question before changes are lost. */
 export function useReportPage(props: PageProps) {
   const { state, today, run } = useStore();
@@ -222,6 +227,7 @@ export function useReportPage(props: PageProps) {
       : (r.more?.[i - 1]?.title || '').slice(0, 18) || kindLbl(r.more?.[i - 1]?.kind || r.kind);
   const cti = Math.min(S.ti, (r.more || []).length); // «Ποιοι μπαίνουν» with 2+ tables: tabs, note, «ματιά»
   const nop = onlyValues(c);
+  const picks = usePickSteps({ state, r, upd: S.upd, d, p: data.p, cti });
   // the signatures of the paper: own ones, none, those of the Ρυθμίσεις, or (a file of the user) those of the file
   const sigN = r.sigs ? S.sigN(r) : mode === 'build' ? (build?.sig === 'none' ? 0 : S.sigN()) : null;
   const why6 = acts.missing(6);
@@ -251,6 +257,7 @@ export function useReportPage(props: PageProps) {
     why6,
     multi: !!r.more?.length,
     cti,
+    ...picks,
     curTitle: (cti === 0 ? (mode === 'build' ? build?.t1 : '') : r.more?.[cti - 1]?.title || '')?.trim(),
   };
 }

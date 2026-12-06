@@ -45,6 +45,7 @@ await time('έτοιμο: Ονομαστική κατάσταση (Έλεγχο�
 await page.waitForTimeout(500);
 // τα βήματα της μπάρας: 0 Ποιους αφορά, 1 Ποιοι μπαίνουν, 2 Στήλες, 3 Η σελίδα, 4 Πού βγαίνει, 5 Έλεγχος
 const stepBtn = i => page.locator('.repflow__step').nth(i);
+await time('Ποιους αφορά', () => stepBtn(0).click());
 await time('Η σελίδα', () => stepBtn(3).click());
 for (let i = 0; i < 3; i++) await time('(κλικ χωρίς αλλαγή: χρόνος του Playwright)', () => page.locator('.repflow__steps').click({ position: { x: 2, y: 2 } }));
 await page.waitForTimeout(800);
@@ -66,7 +67,12 @@ await page.waitForTimeout(1500);
 await time('Ποιοι μπαίνουν', () => stepBtn(1).click());
 await page.waitForTimeout(600);
 await time('Ποιοι μπαίνουν: πίνακας 1', () => page.getByRole('tab', { name: /^1 ·/ }).click());
-for (let i = 0; i < 3; i++) await time('φίλτρο στο «Ποιοι μπαίνουν»', () => page.locator('.rep-conds .ui-seg button, .rep-conds button').nth(1 + i * 3).click());
+// ένας όρος τη φορά: «+ Πρόσθεσε όρο» ανοίγει τη λίστα, και μετριέται το πάτημα της πρώτης απάντησης που είναι ελεύθερη
+for (let i = 0; i < 3; i++) {
+  await time('«+ Πρόσθεσε όρο»', () => page.locator('.repick__addbtn').first().click());
+  await time('φίλτρο στο «Ποιοι μπαίνουν»', () => page.locator('.repick__ans button').first().click());
+}
+await time('καρτέλα «Ποιοι μπαίνουν (Ν)»', () => page.locator('.repflow__ph .ui-seg button').nth(1).click());
 await page.waitForTimeout(600);
 await time('Πού βγαίνει', () => stepBtn(4).click());
 const name = page.locator('#o-name');

@@ -94,11 +94,13 @@ export function usePageState(state: AppState, { r: initial, start }: PageProps) 
   const startName = useRef('');
   const [headAsk, setHeadAsk] = useState(false); // «Επικεφαλίδα αυτή τη φορά…» is open
   const [big, setBig] = useState(false); // «Μεγάλωσε το χαρτί» is open
+  // the paper pane on «Ποιοι μπαίνουν»: the paper, or the list of the people of the open table
+  const [pvTab, setPvTab] = useState<'paper' | 'who'>('paper');
   const form = { r, setR, upd, mode, setMode, tpl, setTpl, build, setBuild, insp, setInsp, subInsp, setSubInsp };
   const flow = { step, setStep, top, note, setNote, picking, setPicking, view, setView, busy, setBusy, quick, setQuick };
   const sigs = { signers, setSigners, lay, setLay, sigN, layN, runHead, setRunHead };
   const tabs = { ti, setTi, vi, setVi, folds, setFolds };
-  const pv = { sample, setSampleS, page, setPage, pvG, setPvG };
+  const pv = { sample, setSampleS, page, setPage, pvG, setPvG, pvTab, setPvTab };
   return { ...form, ...flow, ...sigs, ...tabs, ...pv, ready, setReady, base, setBase, leaving, setLeaving, startName, headAsk, setHeadAsk, big, setBig };
 }
 

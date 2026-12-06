@@ -201,7 +201,7 @@ export function usePick(r: Report, d: string, init?: Id[] | null): PickModel {
     if (i < 0) return;
     const nx = replaceOne(rand, i, pool, Math.random, fair && times ? times : undefined);
     if (nx) setRand(nx);
-    else toast({ text: 'Δεν υπάρχει άλλος που να περνά τα φίλτρα.' });
+    else toast({ text: 'Δεν υπάρχει άλλος που να περνά τους όρους.' });
   };
   const remove = (id: Id) => {
     if (random) setRand((x) => x.filter((y) => y.id !== id));

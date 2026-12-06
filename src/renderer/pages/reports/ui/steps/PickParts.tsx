@@ -1,44 +1,25 @@
-// Έντυπα › form page, step 4 «Ποιοι μπαίνουν»: the filter parts of `StepPick`: the grid of the conditions, one group
-// or many groups (Ή), «Πόσοι», and the choices of a random draw.
-// Purpose: `filtOne`, `filtMulti`, `howMany`, `randomOpts`.
-// Does NOT: keep the choices (model/stepPick.ts).
-// Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts (`StepPick`); htm became TSX with the same
-//   markup.
-// Covering test: test/rep-page.test.ts, test/reports-conds.test.ts.
+// Έντυπα › form page, step «Ποιοι μπαίνουν»: the parts of `StepPick` below the conditions: the groups of conditions
+// (Ή), «Πόσοι» with the choices of a draw, and «Περισσότερες επιλογές» (the order, «Πάντα μέσα», «Ποτέ», another group
+// of conditions, «Μόνο όσα δηλώθηκαν τη μέρα»).
+// Purpose: `groupsPart`, `howMany`, `randomOpts`, `morePart`.
+// Does NOT: keep the choices (model/stepPick.ts) or draw the rows of the conditions (ui/steps/PickConds.tsx).
+// Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts (`StepPick`); Έντυπα redesign step D gave
+//   the parts their new order and words (plan `designs/entypa-ux-2026-12-05/sxedio.md` section 4.3).
+// Covering test: test/reports-pick-step.test.ts, test/rep-page.test.ts.
 import { Fragment } from 'react';
-import { REP_CONDS, setGroupCond, type RepPick } from '../../../../../shared/reports';
-import { Alert, Icon, Segmented } from '../../../../shared/ui';
-import { gWords, gval, setMode, type CondSet, type StepPickModel } from '../../model/stepPick';
-
-// the conditions of the group gi, each with «Όλοι / ναι / όχι»
-function condGrid({ gs, pk, upd }: StepPickModel, gi: number) {
-  return (
-    <div className="rep-conds">
-      {REP_CONDS.map((c) => (
-        <Fragment key={c.id}>
-          <span>{c.label}</span>
-          <Segmented
-            small={true}
-            value={gval(gs[gi], c.id)}
-            onChange={(v) => upd({ pick: setGroupCond(pk, gi, c.id, v) })}
-            items={[
-              { value: 'any', label: 'Όλοι' },
-              { value: 'yes', label: c.yes },
-              { value: 'no', label: c.no },
-            ]}
-          />
-        </Fragment>
-      ))}
-    </div>
-  );
-}
+import { sortsOf, type RepPick } from '../../../../../shared/reports';
+import { PersonPicker } from '../../../../entities/person';
+import { Icon, Segmented, Switch } from '../../../../shared/ui';
+import { moreWords } from '../../model/pickRows';
+import { gWords, setMode, type CondSet, type StepPickModel } from '../../model/stepPick';
+import { addRow, condRows } from './PickConds';
 
 // «Μόνο όσα δηλώθηκαν τη μέρα του εντύπου»
 function stNewBox({ pk, upd }: StepPickModel) {
   return (
     <label
       className="ui-checkrow"
-      data-tip="Τα φίλτρα ιατρικό, ποινή, άδεια, εισαγωγή και οι στήλες καταστάσεων κοιτάνε μόνο όσα ξεκινούν τη μέρα του εντύπου, όχι ό,τι ισχύει γενικά."
+      data-tip="Οι όροι ιατρικό, ποινή, άδεια, εισαγωγή και οι στήλες καταστάσεων κοιτάνε μόνο όσα ξεκινούν τη μέρα του εντύπου, όχι ό,τι ισχύει γενικά."
     >
       <input
         type="checkbox"
@@ -51,29 +32,8 @@ function stNewBox({ pk, upd }: StepPickModel) {
   );
 }
 
-/** The filters of a table with one group. */
-export function filtOne(k: StepPickModel) {
-  const { nPass, copyG } = k;
-  return (
-    <div className="rep-filt">
-      <span className="field__label">
-        {'Φίλτρα '}
-        <small className="muted">
-          {'(συνδυάζονται: μπαίνουν όσοι περνούν όλα · τώρα '}
-          {nPass})
-        </small>
-      </span>
-      {condGrid(k, 0)}
-      <button type="button" className="rep-addg" onClick={() => copyG(0)}>
-        + Ή άλλη ομάδα
-      </button>
-      {stNewBox(k)}
-    </div>
-  );
-}
-
-// a group of the list: its line (the open one says «όλα μαζί (ΚΑΙ)», the others say their filters in words) and, when
-// open, its conditions
+// a group of the list: its line (the open one says «όλα μαζί (ΚΑΙ)», the others say their conditions in words) and,
+// when open, its conditions as rows
 function groupCard(k: StepPickModel, g: CondSet, gi: number) {
   const { og, gCount, setOpenG, copyG, delG } = k;
   return (
@@ -125,49 +85,47 @@ function groupCard(k: StepPickModel, g: CondSet, gi: number) {
             </button>
           </span>
         </div>
-        {gi === og && condGrid(k, gi)}
-        {gi === og && !gWords(g) && <small className="muted">Κενή ομάδα: μπαίνουν όλοι</small>}
+        {gi === og && (
+          <div className="repick__box repick__box--in">
+            {condRows(k, gi)}
+            {addRow(k, gi, !gWords(g))}
+          </div>
+        )}
       </div>
     </Fragment>
   );
 }
 
-/** The filters of a table with two or more groups (a person goes in when he passes one of them). */
-export function filtMulti(k: StepPickModel) {
-  const { nPass, gs, og, copyG } = k;
+/** The groups of conditions of a table with two or more (a person goes in when he passes one of them). */
+export function groupsPart(k: StepPickModel) {
+  const { gs, og, copyG } = k;
   return (
-    <div className="rep-filt">
-      <span className="field__label">
-        {'Φίλτρα '}
-        <small className="muted">
-          {'(μπαίνει όποιος περνά μία από τις ομάδες · τώρα '}
-          {nPass})
-        </small>
-      </span>
+    <>
       <div className="rep-groups">{gs.map((g, gi) => groupCard(k, g, gi))}</div>
       <button type="button" className="rep-addg" onClick={() => copyG(og)}>
-        + Ή άλλη ομάδα
+        + Ή άλλη ομάδα όρων
       </button>
-      <span className="field__label rep-gall">Για όλες τις ομάδες</span>
-      {stNewBox(k)}
-    </div>
+    </>
   );
 }
 
-/** «Πόσοι»: all, the first Ν, Ν random (not for a table 2, 3…), and «Ισομερώς από κάθε θάλαμο». */
-export function howMany(k: StepPickModel) {
-  const { pk, set, sub, soldiers } = k;
+/** «Πόσοι»: all, the first Ν, Ν by a draw (not for a table 2, 3…). `onDraw` = the user chose the draw. */
+export function howMany(k: StepPickModel, onDraw?: () => void) {
+  const { pk, set, sub } = k;
   return (
     <div className="rep-opts">
       <span className="field__label">Πόσοι</span>
       <Segmented<RepPick['mode']>
         small={true}
         value={pk.mode}
-        onChange={(mode) => setMode(k, mode)}
+        onChange={(mode) => {
+          setMode(k, mode);
+          if (mode === 'random') onDraw?.();
+        }}
         items={[
           { value: 'all', label: 'Όλοι' },
-          { value: 'first', label: 'Οι πρώτοι Ν' },
-          ...(sub ? [] : [{ value: 'random' as const, label: 'Ν τυχαίοι' }]),
+          { value: 'first', label: 'Οι πρώτοι…' },
+          ...(sub ? [] : [{ value: 'random' as const, label: 'Τυχαίοι…' }]),
         ]}
       />
       {pk.mode !== 'all' && (
@@ -180,44 +138,36 @@ export function howMany(k: StepPickModel) {
           onChange={(e) => set({ n: Math.max(1, +e.target.value || 1) })}
         />
       )}
-      {pk.mode === 'random' && soldiers && (
-        <label className="ui-checkrow">
-          <input
-            type="checkbox"
-            className="ui-check"
-            checked={!!pk.even}
-            onChange={(e) => set({ even: e.target.checked })}
-          />
-          Ισομερώς από κάθε θάλαμο
-        </label>
-      )}
     </div>
   );
 }
 
-/** The choices of a random draw: fair turn, not those of the last days, and how the draw works. */
-export function randomOpts({ pk, set }: StepPickModel) {
+/** The choices of a draw: the same number from every room, fair turn, not those of the last days. */
+export function randomOpts({ pk, set, soldiers }: StepPickModel) {
   return (
-    <>
-      <label className="ui-checkrow">
-        <input
-          type="checkbox"
-          className="ui-check"
-          checked={!!pk.fair}
-          onChange={(e) => set({ fair: e.target.checked })}
-        />
-        Πρώτα όσοι βγήκαν λιγότερες φορές σε αυτό το έντυπο (η μέτρηση ξεκινά από την αρχή με τη Νέα ΕΣΣΟ)
-      </label>
-      <div className="rep-inline">
-        <label className="ui-checkrow">
-          <input
-            type="checkbox"
-            className="ui-check"
-            checked={!!pk.gap}
-            onChange={(e) => set({ gap: e.target.checked ? 1 : undefined })}
-          />
-          Όχι όσοι βγήκαν σε αυτό το έντυπο τις τελευταίες
-        </label>
+    <div className="repick__draw">
+      {soldiers && (
+        <Switch checked={!!pk.even} onChange={(even) => set({ even })} label="Ίδιος αριθμός από κάθε θάλαμο">
+          Ίδιος αριθμός από κάθε θάλαμο
+        </Switch>
+      )}
+      <Switch
+        checked={!!pk.fair}
+        onChange={(fair) => set({ fair })}
+        label="Πρώτα όσοι βγήκαν λιγότερες φορές"
+        tip="Μετρά πόσες φορές βγήκε ο καθένας σε αυτό το έντυπο. Η μέτρηση ξεκινά από την αρχή με τη Νέα ΕΣΣΟ."
+      >
+        Πρώτα όσοι βγήκαν λιγότερες φορές σε αυτό το έντυπο
+      </Switch>
+      <div className="repick__gap">
+        <Switch
+          checked={!!pk.gap}
+          onChange={(on) => set({ gap: on ? 1 : undefined })}
+          label="Όχι όσοι βγήκαν τις τελευταίες μέρες"
+          tip="Όσοι βγήκαν σε αυτό το έντυπο τις τελευταίες μέρες δεν μπαίνουν στην κλήρωση."
+        >
+          Όχι όσοι βγήκαν τις τελευταίες
+        </Switch>
         <input
           type="number"
           min="1"
@@ -230,16 +180,76 @@ export function randomOpts({ pk, set }: StepPickModel) {
         />
         <span>{(pk.gap || 1) === 1 ? 'μέρα' : 'μέρες'}</span>
       </div>
-      <Alert tone="info">
-        <b>Πώς δουλεύει η κλήρωση.</b>
-        {
-          ' Δεξιά είναι μια κλήρωση: με ⟳ δίπλα σε κάποιον μπαίνει άλλος τυχαίος, με ✕ τον βγάζεις, με «Βάλε συγκεκριμένο» βάζεις όποιον θέλεις, με «⟳ Ξανά τυχαία» αλλάζουν όλοι. Αν αλλάξεις φίλτρα ή πόσοι, μένουν όσοι περνούν ακόμα. '
-        }
-        <b>Αυτοί ακριβώς</b>
-        {
-          ' βγαίνουν αν πατήσεις «Αποθήκευση και Βγάλε». Τις επόμενες φορές, από το «Βγάλε…» στη λίστα, γίνεται νέα κλήρωση και τη βλέπεις (και την αλλάζεις) πριν βγει.'
-        }
-      </Alert>
-    </>
+      <p className="note">
+        Η κλήρωση φαίνεται δεξιά, στο «Ποιοι μπαίνουν»: εκεί αλλάζεις έναν, τον βγάζεις, βάζεις όποιον θέλεις ή την
+        τραβάς ξανά. Αυτοί ακριβώς βγαίνουν με το «Αποθήκευση και Βγάλε». Τις επόμενες φορές, από το «Βγάλε…» της λίστας,
+        γίνεται νέα κλήρωση και τη βλέπεις πριν βγει.
+      </p>
+    </div>
+  );
+}
+
+// «Πάντα μέσα» and «Ποτέ σε αυτό το έντυπο»
+function alwaysPart({ pk, set }: StepPickModel) {
+  return (
+    <div className="field-row">
+      <div className="field">
+        <label className="field__label" htmlFor="p-always">
+          {'Πάντα μέσα '}
+          <small className="muted">(ό,τι κι αν λένε οι όροι)</small>
+        </label>
+        <PersonPicker
+          id="p-always"
+          multiple={true}
+          value={pk.always || []}
+          onChange={(always: number[]) => set({ always, never: (pk.never || []).filter((x) => !always.includes(x)) })}
+        />
+      </div>
+      <div className="field">
+        <label className="field__label" htmlFor="p-never">
+          Ποτέ σε αυτό το έντυπο
+        </label>
+        <PersonPicker
+          id="p-never"
+          multiple={true}
+          value={pk.never || []}
+          onChange={(never: number[]) => set({ never, always: (pk.always || []).filter((x) => !never.includes(x)) })}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** «Περισσότερες επιλογές»: the order, «Πάντα μέσα» / «Ποτέ», another group of conditions, only what started on the day. */
+export function morePart(k: StepPickModel) {
+  const { r, upd, bsrc, people, multi, copyG } = k;
+  return (
+    <details className="repick__more">
+      <summary>
+        <b>Περισσότερες επιλογές</b>
+        <small className="muted">{moreWords(r) || 'σειρά, πάντα μέσα, ποτέ μέσα'}</small>
+      </summary>
+      <div className="stack">
+        <div className="rep-opts">
+          <span className="field__label">Σειρά στο έντυπο</span>
+          <Segmented
+            small={true}
+            value={r.sort}
+            onChange={(sort) => upd({ sort })}
+            items={bsrc ? sortsOf(r.kind).filter((x) => x.value !== 'pick') : sortsOf(r.kind)}
+          />
+        </div>
+        {people && alwaysPart(k)}
+        {people && !multi && (
+          <div>
+            <button type="button" className="rep-addg" onClick={() => copyG(0)}>
+              + Ή άλλη ομάδα όρων
+            </button>
+            <small className="muted">Με δεύτερη ομάδα μπαίνει όποιος περνά τη μία ή την άλλη.</small>
+          </div>
+        )}
+        {people && stNewBox(k)}
+      </div>
+    </details>
   );
 }

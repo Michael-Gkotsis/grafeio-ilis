@@ -17,10 +17,9 @@ import { Builder } from './build/Builder';
 import { Mapping } from './map/Mapping';
 import { flowFoot, flowHead, flowSteps } from './FlowFrame';
 import { pageDialogs, previewPane } from './PagePreview';
-import { StepBlank, SubPick } from './steps/StepBlank';
+import { PickTable } from './steps/StepBlank';
 import { StepCheck } from './steps/StepCheck';
 import { StepOut } from './steps/StepOut';
-import { StepPick } from './steps/StepPick';
 import { StepStart } from './steps/StepStart';
 import { StepKind } from './steps/StepKind';
 import { Fold, LayEditor, layText } from './TableParts';
@@ -162,30 +161,17 @@ function pickHead(m: ReportPageModel) {
 
 // «Ποιοι μπαίνουν»: the choices of the open table
 function pickBody(m: ReportPageModel) {
-  const { multi, cti, curTitle, r, d, upd, p } = m;
+  const { multi, cti, curTitle, r, upd, open, setPvTab } = m;
   return (
     <div className={multi ? 'rep-ppanel' : undefined} role={multi ? 'tabpanel' : undefined}>
       {multi && (
         <Alert tone="info">
-          {'Τα φίλτρα εδώ αλλάζουν μόνο τον πίνακα '}
+          {'Οι όροι εδώ αλλάζουν μόνο τον πίνακα '}
           {cti + 1}
           {curTitle ? ' «' + curTitle + '»' : ''}. Οι άλλοι πίνακες κρατούν τα δικά τους.
         </Alert>
       )}
-      {cti > 0 && r.more?.[cti - 1] ? (
-        <SubPick
-          key={r.more[cti - 1].id}
-          r={r}
-          t={r.more[cti - 1]}
-          n={cti + 1}
-          d={d}
-          set={(t) => upd({ more: (r.more || []).map((x) => (x.id === t.id ? t : x)) })}
-        />
-      ) : r.kind === 'blank' ? (
-        <StepBlank r={r} upd={upd} d={d} />
-      ) : (
-        <StepPick r={r} upd={upd} p={p} />
-      )}
+      <PickTable r={r} upd={upd} open={open} onDraw={() => setPvTab('who')} />
     </div>
   );
 }
@@ -220,7 +206,9 @@ function stepBody(m: ReportPageModel) {
   const table = step === STEP.cols || step === STEP.page;
   return (
     <div className="rep-wiz__main">
-      {step === STEP.kind && <StepKind r={r} setKind={setKind} mode={mode} tpl={tpl} build={build} />}
+      {step === STEP.kind && (
+        <StepKind r={r} setKind={setKind} mode={mode} tpl={tpl} build={build} counts={m.kindCount} />
+      )}
       {step === STEP.pick && pickHead(m)}
       {step === STEP.pick && !nop && pickBody(m)}
       {step === STEP.pick && !nop && multi && glance(m)}

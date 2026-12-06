@@ -1,16 +1,18 @@
-// Έντυπα: the list «Μπαίνουν» of a form (who is in it for the day), with the buttons of a row: «Ποτέ», «⟳» another
-// random one, «✕» take him out this time.
+// Έντυπα: the list «Μπαίνουν» of a form (who is in it for the day), with the word buttons of a row: «Άλλος» another
+// random one, «Βγάλε» take him out this time, «Ποτέ» never in this form. It is the tab «Ποιοι μπαίνουν» of the form
+// page and the list of «Βγάλε…».
 // Purpose: `PickList`.
 // Does NOT: decide who is in (model/usePick.ts).
-// Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts; htm became TSX with the same markup.
-// Covering test: test/rep-page.test.ts, test/screens-dialogs-forms.test.ts.
+// Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts; Έντυπα redesign step D (plan
+//   `designs/entypa-ux-2026-12-05/sxedio.md` section 4.3, picture 05) gave the rows two lines and word buttons.
+// Covering test: test/reports-pick-step.test.ts, test/rep-page.test.ts, test/screens-dialogs-forms.test.ts.
 import { memo, useCallback, useMemo, useRef, type CSSProperties } from 'react';
 import { dm } from '../../../../shared/dates';
 import type { Person, Status } from '../../../../shared/domain';
 import { rankTxt, statusLbl } from '../../../../shared/ranks';
 import { rowNoun, type RepKind, type Row } from '../../../../shared/reports';
 import { PersonPicker } from '../../../entities/person';
-import { Button, Icon, VirtualList, useViewportHeight } from '../../../shared/ui';
+import { Button, VirtualList, useViewportHeight } from '../../../shared/ui';
 import { nameOf } from '../model/text';
 import type { PickModel } from '../model/usePick';
 
@@ -57,22 +59,48 @@ const PickRow = memo(function PickRow({ x: row, i, kind, onSwap, onX, onNever, t
     .filter(Boolean)
     .join(' · ');
   return (
-    // biome-ignore lint/a11y/useSemanticElements: frozen DOM, the same markup and keys as before the move
-    <div role="listitem" className="rep-picks__row" style={style}>
-      <span className="rep-picks__n">{i + 1}</span>
-      <b>{nm || '(κενή θέση)'}</b>
-      {grp != null && grp >= 0 && (
-        <span className={'rep-gb rep-gb--' + Math.min(grp + 1, 4)} data-tip={'Περνά την ομάδα ' + (grp + 1)}>
-          {'Ομ. '}
-          {grp + 1}
+    // biome-ignore lint/a11y/useSemanticElements: a row of the virtual list is a div with an absolute place
+    <div role="listitem" className="repwho__row" style={style}>
+      <span className="repwho__n">{i + 1}</span>
+      <span className="repwho__t">
+        <span className="repwho__name">
+          <b>{nm || '(κενή θέση)'}</b>
+          {grp != null && grp >= 0 && (
+            <span className={'rep-gb rep-gb--' + Math.min(grp + 1, 4)} data-tip={'Περνά την ομάδα ' + (grp + 1)}>
+              {'Ομ. '}
+              {grp + 1}
+            </span>
+          )}
         </span>
-      )}
-      <small data-tip={info.length > 40 ? info : undefined}>{info}</small>
-      <span className="rep-picks__acts">
+        <small data-tip={info.length > 40 ? info : undefined}>{info}</small>
+      </span>
+      <span className="repwho__acts">
+        {onSwap && (
+          <button
+            type="button"
+            className="repwho__b"
+            aria-label={'Άλλος τυχαίος αντί για ' + nm}
+            data-tip="Άλλος τυχαίος στη θέση του"
+            onClick={() => onSwap(x.id)}
+          >
+            Άλλος
+          </button>
+        )}
+        {onX && (
+          <button
+            type="button"
+            className="repwho__b repwho__b--out"
+            aria-label={'Βγάλε τον ' + nm}
+            data-tip="Βγαίνει μόνο αυτή τη φορά"
+            onClick={() => onX(x.id)}
+          >
+            Βγάλε
+          </button>
+        )}
         {onNever && (
           <button
             type="button"
-            className="rep-picks__never"
+            className="repwho__b repwho__b--out"
             aria-label={'Ποτέ ο ' + nm}
             data-tip="Να μη μπαίνει ποτέ σε αυτό το έντυπο"
             onClick={() => onNever(x.id as number)}
@@ -80,43 +108,28 @@ const PickRow = memo(function PickRow({ x: row, i, kind, onSwap, onX, onNever, t
             Ποτέ
           </button>
         )}
-        {onSwap && (
-          <button
-            type="button"
-            className="rep-picks__x"
-            aria-label={'Άλλος τυχαίος αντί για ' + nm}
-            data-tip="Άλλος τυχαίος στη θέση του"
-            onClick={() => onSwap(x.id)}
-          >
-            ⟳
-          </button>
-        )}
-        {onX && (
-          <button
-            type="button"
-            className="rep-picks__x"
-            aria-label={'Βγάλε τον ' + nm}
-            data-tip="Βγάλ' τον (αυτή τη φορά)"
-            onClick={() => onX(x.id)}
-          >
-            {Icon.x}
-          </button>
-        )}
       </span>
     </div>
   );
 });
-const PICK_H = 30; // the height of a row (fixed: only the rows on view are drawn)
+const PICK_H = 44; // the height of a row (fixed: only the rows on view are drawn)
 
-/** Props of `PickList`. `onNever` = «Ποτέ σε αυτό το έντυπο» (the caller keeps it in the form). */
+/**
+ * Props of `PickList`. `onNever` = «Ποτέ σε αυτό το έντυπο» (the caller keeps it in the form). `fill` = the list is
+ * the right column of the form page and takes the height of the window; else (a dialog) it takes less than half.
+ */
 export interface PickListProps {
   p: PickModel;
   kind: RepKind;
   onNever?: (id: number) => void;
+  fill?: boolean;
 }
 
-/** The list «Μπαίνουν»: how many, from how many, «⟳ Ξανά τυχαία», the rows, and the field that adds one by name. */
-export function PickList({ p, kind, onNever }: PickListProps) {
+// the px of the form page around the list: top bar, title line, line of steps, pane head, list head and foot, bottom bar
+const PAGE_REST = 392;
+
+/** The list «Μπαίνουν»: how many, from how many, the rows, «⟳ Τράβηξε ξανά» and the field that adds one by name. */
+export function PickList({ p, kind, onNever, fill }: PickListProps) {
   const who = rowNoun(kind);
   const inList = useMemo(() => new Set<Id>(p.rows.map((x) => x.id)), [p.rows]);
   const na = useCallback((x: Person) => (inList.has(x.id) ? 'Είναι ήδη μέσα' : null), [inList]);
@@ -126,41 +139,31 @@ export function PickList({ p, kind, onNever }: PickListProps) {
   const swap = useCallback((id: Id) => cb.current.p.replace(id), []);
   const out = useCallback((id: Id) => cb.current.p.remove(id), []);
   const never = useCallback((id: number) => cb.current.onNever?.(id), []);
-  const height = Math.round(useViewportHeight(0) * 0.46);
+  const tall = useViewportHeight(PAGE_REST);
+  const half = Math.round(useViewportHeight(0) * 0.46);
   return (
-    <div className="rep-picks">
-      <div className="rep-picks__head">
+    <div className="repwho">
+      <div className="repwho__head">
         <b>
           {p.rows.length} {who}
         </b>
         <span className="muted">
           {p.random
-            ? 'τυχαία από ' + p.pool.length + ' που περνούν τα φίλτρα'
+            ? 'με κλήρωση από ' + p.pool.length + ' που περνούν τους όρους'
             : p.rows.length < p.pool.length
-              ? 'από ' + p.pool.length + ' που περνούν τα φίλτρα'
+              ? 'από ' + p.pool.length + ' που περνούν τους όρους'
               : ''}
           {p.recent ? ' (εκτός ' + p.recent + ' που βγήκαν πρόσφατα)' : ''}
         </span>
-        {p.random && (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={!p.pool.length}
-            onClick={p.reroll}
-            data-tip="Νέα κλήρωση για όλους"
-          >
-            ⟳ Ξανά τυχαία
-          </Button>
-        )}
       </div>
       {p.rows.length ? (
-        // biome-ignore lint/a11y/useSemanticElements: frozen DOM, the same markup and keys as before the move
+        // biome-ignore lint/a11y/useSemanticElements: the rows are divs of the virtual list
         <div role="list" aria-label={'Μπαίνουν: ' + p.rows.length}>
           <VirtualList
-            className="rep-picks__list"
+            className="repwho__list"
             items={p.rows}
             rowHeight={PICK_H}
-            height={height}
+            height={fill ? tall : half}
             renderRow={(x, i, style) => (
               <PickRow
                 key={x.id}
@@ -178,15 +181,29 @@ export function PickList({ p, kind, onNever }: PickListProps) {
           />
         </div>
       ) : (
-        <div className="empty">Κανείς δεν περνά τα φίλτρα.</div>
+        <div className="empty">Κανείς δεν περνά τους όρους.</div>
       )}
-      {p.manual && (
-        <div className="rep-picks__add">
-          <PersonPicker
-            placeholder="Βάλε συγκεκριμένο: επώνυμο, όνομα ή ΑΣΜ…"
-            unavailable={na}
-            onChange={(id) => p.add(id)}
-          />
+      {(p.random || p.manual) && (
+        <div className="repwho__foot">
+          {p.random && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!p.pool.length}
+              why="Κανείς δεν περνά τους όρους"
+              onClick={p.reroll}
+              data-tip="Νέα κλήρωση για όλους"
+            >
+              ⟳ Τράβηξε ξανά
+            </Button>
+          )}
+          {p.manual && (
+            <PersonPicker
+              placeholder="Βάλε συγκεκριμένο: επώνυμο, όνομα ή ΑΣΜ…"
+              unavailable={na}
+              onChange={(id) => p.add(id)}
+            />
+          )}
         </div>
       )}
     </div>
