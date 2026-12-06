@@ -144,7 +144,7 @@ export const SITES: DialogSite[] = [
   { site: 'sources.ts:462', component: 'WriteDialog', kind: 'Dialog',
     title: "${KIND[list].label + ': ενημέρωση Excel'}" },
   { site: 'sources.ts:585', component: 'FormDialog', kind: 'Dialog',
-    title: "${'Template: ' + base(i.file)}" },
+    title: "${'Το αρχείο του εντύπου: ' + base(i.file)}" },
   { site: 'weaponMoves.ts:48', component: 'WeaponOutDialog', kind: 'Dialog',
     title: "${'Έξοδος όπλων' + (go.length > 1 ? ' (' + …" },
   { site: 'weaponMoves.ts:78', component: 'WeaponInDialog', kind: 'Dialog',

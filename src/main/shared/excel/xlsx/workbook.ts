@@ -96,7 +96,7 @@ export class Workbook {
   async sheet(nameOrIndex: string | number): Promise<Sheet> {
     const e =
       typeof nameOrIndex === 'number' ? this.names[nameOrIndex] : this.names.find((x) => x.name === nameOrIndex);
-    if (!e) throw new Error('Δεν υπάρχει φύλλο ' + nameOrIndex + ' στο template');
+    if (!e) throw new Error('Δεν υπάρχει φύλλο ' + nameOrIndex + ' στο αρχείο');
     let s = this.sheets.get(e.path);
     if (!s) {
       s = new Sheet(e.name, e.path, await this.zip.file(e.path)!.async('string'));

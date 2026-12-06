@@ -156,14 +156,14 @@ export async function fillFroura(
     if (h && (i < map.head.length || u)) ws.set(refOf(h.c, h.r), u);
   });
   if (map.title) ws.set(refOf(map.title.c, map.title.r), withDate(raw(map.title), titleDate(d, true)));
-  else warnings.push('Το template δεν έχει τίτλο «ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ»: η ημερομηνία δεν γράφτηκε');
+  else warnings.push('Το έντυπο δεν έχει τίτλο «ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ»: η ημερομηνία δεν γράφτηκε');
   const p = (k: string) => (g[k] ? pm.get(g[k]) : undefined);
   for (const [k, cell, l] of [
     ['ly', map.ly, 'Λ/Υ'],
     ['dy', map.dy, 'Δ/Υ'],
   ] as const) {
     if (!cell) {
-      if (p(k)) warnings.push('Το template δεν έχει «' + l + ':»: ο ' + l + ' δεν γράφτηκε');
+      if (p(k)) warnings.push('Το έντυπο δεν έχει «' + l + ':»: ο ' + l + ' δεν γράφτηκε');
       continue;
     }
     const t = (raw(cell) || l + ':').replace(/\s+$/, '');
@@ -253,7 +253,7 @@ export async function fillFroura(
     }));
     if (l) lists.push({ l, rows });
     else if (rows.length)
-      warnings.push('Το template δεν έχει πίνακα «' + what + '»: ' + rows.length + ' δεν γράφτηκαν');
+      warnings.push('Το έντυπο δεν έχει πίνακα «' + what + '»: ' + rows.length + ' δεν γράφτηκαν');
   }
   const byFirst = [...new Set(lists.map((x) => x.l.first))].sort((a, b) => a - b);
   for (const f of byFirst) {

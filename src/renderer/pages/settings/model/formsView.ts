@@ -1,4 +1,4 @@
-// Pure rules of the «Έντυπα: template και φάκελος» card: the binding a template dialog saves.
+// Pure rules of the «Έντυπα: το Excel της μονάδας και ο φάκελος» card: the binding a template dialog saves.
 // Purpose: `formBindingOf` and `formSaveText`, shared by `FormDialog` and `useForms`.
 // Does NOT: render anything, touch React or call `window.api`.
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/sources.ts (Phase 6) so the rules are
@@ -51,4 +51,4 @@ export function formBindingOf(
  * @param b - the saved binding
  */
 export const formSaveText = (label: string, b: FormBinding): string =>
-  label + ': ' + (b.file ? base(b.file) : 'template της εφαρμογής') + (b.sheet ? ' › ' + b.sheet : '');
+  label + ': ' + (b.file ? base(b.file) : 'το έντυπο της εφαρμογής') + (b.sheet ? ' › ' + b.sheet : '');

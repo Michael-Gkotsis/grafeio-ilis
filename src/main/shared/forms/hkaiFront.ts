@@ -40,7 +40,7 @@ export function pickFront(
     throw new TemplateError(
       'Το αρχείο δεν μοιάζει με ' +
         reportOf(s.settings) +
-        ': δεν βρέθηκαν οι γραμμές των βαθμών (Επίλαρχοι, Λοχίες, Στρατιώτες…). Διάλεξε το σωστό αρχείο στα Αρχεία Excel › Template.',
+        ': δεν βρέθηκαν οι γραμμές των βαθμών (Επίλαρχοι, Λοχίες, Στρατιώτες…). Διάλεξε το σωστό αρχείο στα Αρχεία Excel › «Το Excel της μονάδας…».',
     );
   // a form of another unit (some rank rows, but not the whole ΗΚΑΙ of the app) is not written; old «Κελιά…» corrections keep working
   if (!opts.map && !cleanHkaiCells(opts.cells).cells) checkHkaiKnown(s, det.get(front)!.map);

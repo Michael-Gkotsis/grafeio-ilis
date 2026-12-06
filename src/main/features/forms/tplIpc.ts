@@ -26,22 +26,23 @@ import { listModelOf, listTry } from '../../tplLists';
 import { fail, reply, runCmd } from '../commands';
 import { formBinding, formTpl } from '../exports';
 
-/** The file the mapping works on: the bound template, or a file the user picked with «Template…». Throws otherwise. */
+/** The file the mapping works on: the bound template, or a file the user picked with «Το Excel της μονάδας…». Throws otherwise. */
 function tplFile(f: FormKind, file?: string): string {
   if (f !== 'hkai') throw new Error('Η αντιστοίχιση αφορά την ΗΚΑΙ / ΗΚΑΛ');
   if (file && file !== formBinding(f).file && !srcMeta.allowed(file))
-    throw new Error('Άγνωστο αρχείο: διάλεξέ το με το «Template…»');
+    throw new Error('Άγνωστο αρχείο: διάλεξέ το με το «Το Excel της μονάδας…»');
   return file || formTpl(f);
 }
 
-/** The file of a list mapping (ΦΡΟΥΡΑ or Εξοδούχοι): the bound template, or a file the user picked with «Template…». Throws otherwise. */
+/** The file of a list mapping (ΦΡΟΥΡΑ or Εξοδούχοι): the bound template, or a file the user picked with «Το Excel της μονάδας…». Throws otherwise. */
 export function listFile(f: FormKind, file?: string): string {
   if (f !== 'froura' && f !== 'frouraSpen' && f !== 'outs')
     throw new Error('Η αντιστοίχιση λίστας αφορά τα έντυπα ΦΡΟΥΡΑ και Εξοδούχοι');
   const own = formBinding(f).file;
-  if (file && file !== own && !srcMeta.allowed(file)) throw new Error('Άγνωστο αρχείο: διάλεξέ το με το «Template…»');
+  if (file && file !== own && !srcMeta.allowed(file))
+    throw new Error('Άγνωστο αρχείο: διάλεξέ το με το «Το Excel της μονάδας…»');
   const x = file || own;
-  if (!x) throw new Error('Το έντυπο δεν έχει δικό σου template: διάλεξε πρώτα «Template…»');
+  if (!x) throw new Error('Το έντυπο δεν έχει Excel της μονάδας: διάλεξε πρώτα «Το Excel της μονάδας…»');
   return x;
 }
 

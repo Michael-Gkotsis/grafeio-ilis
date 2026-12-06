@@ -32,7 +32,7 @@ export function addHkCols(fr: Sheet, m: HkaiMap, cols: HkColDef[], s: AppState, 
     const label = o.grp === 'kol' ? 'Σύνολο κωλυομένων' : 'Σύνολο απόντων';
     const totL = o.grp === 'kol' ? m.cols.sumK : m.cols.sumA;
     const bad = (why: string) => { warnings.push('Η δική σου στήλη «' + o.name + '» δεν μπήκε στην ' + reportOf(s.settings) + ': ' + why); out.lost.push(o.key); };
-    if (!totL) { bad('το template δεν έχει «' + label + '»'); continue; }
+    if (!totL) { bad('το έντυπο δεν έχει «' + label + '»'); continue; }
     const at = colNum(totL), prev = at - 1;
     // the column before must be of the same group (else the total is not what it shows)
     if (prev < 1 || !group(o.grp).some(k => m.cols[k] && colNum(m.cols[k]) === prev)) { bad('δεν βρέθηκε η τελευταία στήλη της ομάδας πριν από το «' + label + '»'); continue; }

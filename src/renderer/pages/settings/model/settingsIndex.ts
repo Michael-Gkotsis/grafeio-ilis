@@ -196,7 +196,12 @@ const SETTING_ROWS: SettingEntry[] = [
     home: 'paper',
   },
   { label: 'Πρότυπο Word της Ημερήσιας Διαταγής', words: 'ΗΔ ΗΚΑΙ docx', where: ROUTES.hd, home: 'paper' },
-  { label: 'Έντυπα: πρότυπα και έτοιμα', words: 'δικά σου Excel', where: ROUTES.reports, home: 'files' },
+  {
+    label: 'Έντυπα: τα έντυπά μου και τα Excel που έφερα',
+    words: 'δικά σου Excel πρότυπα έτοιμα',
+    where: ROUTES.reports,
+    home: 'files',
+  },
   { label: 'Αποθηκευμένες λίστες του Δυναμολογίου', words: 'φίλτρα προβολές', where: ROUTES.views, home: 'lists' },
   {
     label: 'Εμφάνιση: θέμα, μέγεθος οθόνης, μενού αριστερά, το χαρτί στην οθόνη, βαθμός μπροστά',
@@ -300,7 +305,7 @@ export function markParts(text: string, words: string[]): MarkPart[] {
 /**
  * @param group - a `SET_GROUPS` key
  * @returns how many of the 44 settings of checklist §16 have their home in that group (the number on its overview card).
- * @decision UX U11c: the two rows that stay inside their own screen (Έντυπα: πρότυπα και έτοιμα, Αποθηκευμένες λίστες)
+ * @decision UX U11c: the two rows that stay inside their own screen (Έντυπα: τα έντυπά μου και τα Excel που έφερα, Αποθηκευμένες λίστες)
  *   are counted in the nearest group (Αρχεία Excel, Λίστες και κωδικοί), so the seven counts add up to 44.
  */
 export const groupCount = (group: string): number => SETTING_ROWS.filter((row) => row.home === group).length;
