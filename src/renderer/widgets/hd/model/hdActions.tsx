@@ -71,8 +71,20 @@ export function hdActions({ date, doc, saved, run, undoMark, toast, setEdit, set
         },
         false,
       )
-    )
-      toast({ text: 'Πρότυπο: ' + r.name });
+    ) {
+      const list = (w: string[]) => w.map((x) => '{' + x + '}').join(', ');
+      if (!r.known.length)
+        toast({ tone: 'warn', title: 'Πρότυπο: ' + r.name, text: 'Δεν βρέθηκε καμία λέξη που συμπληρώνει η εφαρμογή.' });
+      else if (r.unknown.length)
+        toast({
+          tone: 'warn',
+          title: 'Πρότυπο: ' + r.name,
+          text:
+            'Συμπληρώνει: ' + list(r.known.slice(0, 3)) + '… (' + r.known.length + '). Δεν ξέρει: ' + list(r.unknown) +
+            '. Αυτή η λέξη θα μείνει όπως είναι στο χαρτί.',
+        });
+      else toast({ text: 'Πρότυπο: ' + r.name });
+    }
   };
   return { go, again, pickTpl };
 }

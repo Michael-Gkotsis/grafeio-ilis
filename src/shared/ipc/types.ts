@@ -278,7 +278,7 @@ export interface Api extends ImagesApi, TplApi, MapApi {
   // Ημερήσια Διαταγή: Word (your own template or the built-in one) or print without Word
   exportHd(req: { date: ISODate; doc: HdDoc; print?: boolean; sigs?: Sig[]; headId?: string }): Promise<ExportResult>;
   // your own Word template with {…} tags
-  pickHdTpl(): Promise<{ ok: true; file: string; name: string } | { ok: false; error: string } | null>;
+  pickHdTpl(): Promise<{ ok: true; file: string; name: string; known: string[]; unknown: string[] } | { ok: false; error: string } | null>;
   exportImer(req: ImerReq, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Ημερολόγιο κωλυομένων
   exportRoster(date: ISODate, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // total Δυναμολόγιο, ΗΚΑΙ header
   exportWeapons(date: ISODate, print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Οπλισμός (weapons.ts)
