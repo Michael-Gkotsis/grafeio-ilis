@@ -27,7 +27,7 @@ import { registerCellMapIpc } from './cellMapIpc';
 /** Registers the five form-template channels; `pickXlsx` opens the Excel file dialog (and allows the file). */
 export function registerFormsIpc(pickXlsx: (title: string) => Promise<string | null>) {
   handle('formPick', async (_e, f: FormKind) => {
-    const file = await pickXlsx('Template για ' + f);
+    const file = await pickXlsx('Το Excel της μονάδας για ' + f);
     if (!file) return null;
     return formInfo(f, file);
   });
@@ -35,7 +35,7 @@ export function registerFormsIpc(pickXlsx: (title: string) => Promise<string | n
   handle('formSave', (_e, f: FormKind, b: FormBinding | null) => {
     const cur = formBinding(f);
     if (b?.file && b.file !== cur.file && !srcMeta.allowed(b.file))
-      return fail('Άγνωστο αρχείο: διάλεξέ το με το «Template…»');
+      return fail('Άγνωστο αρχείο: διάλεξέ το με το «Το Excel της μονάδας…»');
     if (b?.dir && b.dir !== cur.dir && !srcMeta.allowed(b.dir))
       return fail('Άγνωστος φάκελος: διάλεξέ τον με το «Φάκελος…»');
     const forms = { ...(store.state.settings.forms || {}) };

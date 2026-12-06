@@ -78,7 +78,7 @@ Sites marked NOT covered open only after a click (local `useState`) or after an 
 | `sources.ts:388` | `SheetImportDialog` | Dialog | Ανανέωση από Excel | `dialog-sources-SheetImportDialog-no-sheet.html` |
 | `sources.ts:394` | `SheetImportDialog` | Dialog | ${KIND[list].label + ': ανανέωση από Excel'} | `dialog-sources-SheetImportDialog.html` |
 | `sources.ts:462` | `WriteDialog` | Dialog | ${KIND[list].label + ': ενημέρωση Excel'} | `dialog-sources-WriteDialog.html` |
-| `sources.ts:585` | `FormDialog` | Dialog | ${'Template: ' + base(i.file)} | `dialog-sources-FormDialog.html` |
+| `sources.ts:585` | `FormDialog` | Dialog | ${'Το αρχείο του εντύπου: ' + base(i.file)} | `dialog-sources-FormDialog.html` |
 | `weaponMoves.ts:48` | `WeaponOutDialog` | Dialog | ${'Έξοδος όπλων' + (go.length > 1 ? ' (' + … | `dialog-weaponMoves-WeaponOutDialog.html` |
 | `weaponMoves.ts:78` | `WeaponInDialog` | Dialog | ${'Είσοδος όπλων' + (moves.length > 1 ? ' (… | `dialog-weaponMoves-WeaponInDialog.html` |
 | `weaponMoves.ts:106` | `EditMoveDialog` | Dialog | Διόρθωση κίνησης όπλου | `dialog-weaponMoves-EditMoveDialog.html` |

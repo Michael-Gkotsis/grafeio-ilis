@@ -124,8 +124,8 @@ function outputActions({ nav, state, usb }: PaletteContext): PaletteAction[] {
   const to = toScreen(nav);
   return [
     to(
-      'Έντυπα (δικά σου Excel)',
-      'ΕΝΤΥΠΑ ΕΝΤΥΠΟ ΠΡΟΤΥΠΑ ΤΑ EXCEL ΠΟΥ ΕΦΕΡΑ ΠΡΟΤΥΠΟ ΚΑΤΑΣΤΑΣΗ ΟΝΟΜΑΣΤΙΚΗ ΠΑΡΟΥΣΙΟΛΟΓΙΟ ΤΥΧΑΙΑ ΑΓΓΑΡΕΙΑ EXCEL',
+      'Έντυπα (τα χαρτιά της μέρας και τα έντυπά μου)',
+      'ΕΝΤΥΠΑ ΕΝΤΥΠΟ ΔΙΚΑ ΣΟΥ EXCEL ΠΡΟΤΥΠΑ ΤΑ EXCEL ΠΟΥ ΕΦΕΡΑ ΠΡΟΤΥΠΟ ΚΑΤΑΣΤΑΣΗ ΟΝΟΜΑΣΤΙΚΗ ΠΑΡΟΥΣΙΟΛΟΓΙΟ ΤΥΧΑΙΑ ΑΓΓΑΡΕΙΑ EXCEL',
       'reports',
     ),
     ...(state.settings.reports || []).map((r) =>

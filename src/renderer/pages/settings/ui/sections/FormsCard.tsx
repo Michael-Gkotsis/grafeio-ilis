@@ -1,4 +1,4 @@
-// «Ρυθμίσεις › Έντυπα: template και φάκελος»: for each form its own template, folder and month-subfolder box.
+// «Έντυπα: το Excel της μονάδας και ο φάκελος» (Ρυθμίσεις): for each form its own template, folder and month box.
 // Purpose: `FormsCard` (shown inside «Αρχεία Excel»); a form row is a plain function.
 // Does NOT: hold state (model/useForms.ts) or edit a template (FormDialog.tsx).
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/sources.ts (Phase 6); the markup, keys and
@@ -26,7 +26,7 @@ function formActions(m: FormsModel, f: FormKind, label: string, b: FormBinding) 
     <div className="srcrow__act">
       {f !== 'check' && (
         <Button size="sm" variant="outline" onClick={() => pickTpl(f)}>
-          Template…
+          Το Excel της μονάδας…
         </Button>
       )}
       {f !== 'check' && (b.file || f === 'hkai' || f === 'outs') && (
@@ -83,8 +83,8 @@ function formActions(m: FormsModel, f: FormKind, label: string, b: FormBinding) 
         <Button
           size="sm"
           variant="ghost"
-          data-tip="Template και φάκελος της εφαρμογής"
-          onClick={() => save(f, null, label + ': ξανά με το template και τον φάκελο της εφαρμογής')}
+          data-tip="Το έντυπο και ο φάκελος της εφαρμογής"
+          onClick={() => save(f, null, label + ': ξανά με το έντυπο και τον φάκελο της εφαρμογής')}
         >
           Προεπιλογή
         </Button>
@@ -116,7 +116,7 @@ function formRow(m: FormsModel, outs: FormOut[], f: FormKind, label: string) {
               {b.sheet ? ' › ' + b.sheet : ''}
             </span>
           ) : (
-            'Template της εφαρμογής'
+            'Το έντυπο της εφαρμογής'
           )}
           {' · φάκελος: '}
           {(b.dir || state.settings.outputDir || boot.outputDir) + (b.monthly === false ? '' : '\\ΕΕΕΕ-ΜΜ')}
@@ -158,10 +158,10 @@ export function FormsCard({ outs }: { outs: FormOut[] }) {
   const m = useForms();
   const { state, forms, dlg, setDlg, mapDlg, setMapDlg, listDlg, setListDlg, cellDlg, setCellDlg, saveTemplate } = m;
   return (
-    <Card title="Έντυπα: template και φάκελος">
+    <Card title="Έντυπα: το Excel της μονάδας και ο φάκελος">
       <p className="note" style={{ marginTop: 0 }}>
-        Κάθε έντυπο μπορεί να βγαίνει από δικό σου template (αρχείο και φύλλο) σε δικό του φάκελο. Ό,τι έχει ήδη βγει
-        για σήμερα ή επόμενη μέρα <b>ενημερώνεται μόνο του</b> όταν αλλάξεις κάτι στην εφαρμογή.
+        Κάθε έντυπο μπορεί να βγαίνει από το Excel της μονάδας σου (αρχείο και φύλλο) σε δικό του φάκελο. Ό,τι έχει ήδη
+        βγει για σήμερα ή επόμενη μέρα <b>ενημερώνεται μόνο του</b> όταν αλλάξεις κάτι στην εφαρμογή.
       </p>
       <ul className="srclist">{formList(state.settings).map(([f, label]) => formRow(m, outs, f, label))}</ul>
       {dlg && (

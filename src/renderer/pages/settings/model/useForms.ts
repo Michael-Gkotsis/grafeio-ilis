@@ -1,4 +1,4 @@
-// State of the «Έντυπα: template και φάκελος» card: the template dialog and what each row's buttons do.
+// State of the «Έντυπα: το Excel της μονάδας και ο φάκελος» card: the template dialog and what each row's buttons do.
 // Purpose: `useForms`, the hooks of `FormsCard`, in the order the card always called them.
 // Does NOT: draw anything (ui/sections/FormsCard.tsx) or hold the rules (model/formsView.ts).
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/sources.ts (Phase 6); hook order is unchanged.

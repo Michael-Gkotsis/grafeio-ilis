@@ -47,14 +47,15 @@ function mapFile(f: FormKind, file?: string): string {
   if (f !== 'froura' && f !== 'frouraSpen' && f !== 'hkai' && f !== 'outs')
     throw new Error('Ο χάρτης προτύπου αφορά τα έντυπα υπηρεσιών, την ΗΚΑΙ / ΗΚΑΛ και τους Εξοδούχους');
   const own = formBinding(f).file;
-  if (file && file !== own && !srcMeta.allowed(file)) throw new Error('Άγνωστο αρχείο: διάλεξέ το με το «Template…»');
+  if (file && file !== own && !srcMeta.allowed(file))
+    throw new Error('Άγνωστο αρχείο: διάλεξέ το με το «Το Excel της μονάδας…»');
   const x = file || own;
-  if (!x) throw new Error('Το έντυπο δεν έχει δικό σου template: διάλεξε πρώτα «Template…»');
+  if (!x) throw new Error('Το έντυπο δεν έχει Excel της μονάδας: διάλεξε πρώτα «Το Excel της μονάδας…»');
   if (/\.xls$/i.test(x))
     throw new Error(
       'Το ' +
         path.basename(x) +
-        ' είναι παλιό .xls. Άνοιξέ το στο Excel, αποθήκευσέ το ως .xlsx και διάλεξέ το ξανά με το «Template…».',
+        ' είναι παλιό .xls. Άνοιξέ το στο Excel, αποθήκευσέ το ως .xlsx και διάλεξέ το ξανά με το «Το Excel της μονάδας…».',
     );
   return x;
 }
@@ -73,7 +74,7 @@ function mapPhase(f: FormKind, want?: string): Phase {
   const list = mapPhases(f);
   const active = store.state.settings.phase || 'sven';
   const phase = list.find((x) => x.id === want) || list.find((x) => x.id === active) || list[0];
-  if (!phase) throw new Error('Δεν υπάρχει έντυπο υπηρεσιών για αυτό το template');
+  if (!phase) throw new Error('Δεν υπάρχει έντυπο υπηρεσιών για αυτό το αρχείο');
   return phase.id;
 }
 

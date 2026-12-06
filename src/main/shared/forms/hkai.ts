@@ -130,7 +130,7 @@ function savedCells(cells: Partial<HkaiMap> | undefined, warnings: string[]): Pa
     warnings.push(
       'Η αντιστοίχιση κελιών της ΗΚΑΙ έχει μη έγκυρες τιμές (' +
         bad.join(', ') +
-        '): χρησιμοποιήθηκαν αυτές που βρέθηκαν μόνες τους. Διόρθωσέ τες στα Αρχεία Excel › Template.',
+        '): χρησιμοποιήθηκαν αυτές που βρέθηκαν μόνες τους. Διόρθωσέ τες στα Αρχεία Excel › «Κελιά…».',
     );
   return ok;
 }
@@ -145,7 +145,7 @@ function backPut(bk: Sheet, warnings: string[]) {
     if (ref && taken(ref)) {
       if (v != null && v !== '') warnings.push('Το κελί ' + ref + ' του «' + what + '» είναι στήλη απόφασης: δεν γράφτηκε');
     } else if (ref) bk.set(ref, v);
-    else if (v != null && v !== '') warnings.push('Το template δεν έχει «' + what + '»: δεν γράφτηκε');
+    else if (v != null && v !== '') warnings.push('Το έντυπο δεν έχει «' + what + '»: δεν γράφτηκε');
   };
 }
 
@@ -156,7 +156,7 @@ async function putLines(wb: Workbook, bk: Sheet, lines: [string | undefined, unk
     if (ls.length) {
       if (ref && taken(ref)) warnings.push('Το κελί ' + ref + ' του «' + w + ':» έχει ήδη κείμενο: ' + ls.length + ' δεν γράφτηκαν');
       else if (ref) await wb.setRich(bk, ref, ls as Parameters<Workbook['setRich']>[2]);
-      else warnings.push('Το template δεν έχει «' + w + ':»: ' + ls.length + ' δεν γράφτηκαν');
+      else warnings.push('Το έντυπο δεν έχει «' + w + ':»: ' + ls.length + ' δεν γράφτηκαν');
     }
 }
 
@@ -181,7 +181,7 @@ async function putLoi(
   if (ref && isDecision(bk.get(ref) || ''))
     warnings.push('Το κελί ' + ref + ' του «6. ΛΟΙΠΑ» είναι στήλη απόφασης: ' + ls.length + ' δεν γράφτηκαν');
   else if (ref) await wb.setRich(bk, ref, ls as Parameters<Workbook['setRich']>[2]);
-  else warnings.push('Το template δεν έχει «6. ΛΟΙΠΑ»: ' + ls.length + ' δεν γράφτηκαν');
+  else warnings.push('Το έντυπο δεν έχει «6. ΛΟΙΠΑ»: ' + ls.length + ' δεν γράφτηκαν');
 }
 
 /** The bundled path of the ΗΚΑΙ (the name stays: the architecture baseline follows its size). Used by `fillHkaiFor`. */
@@ -225,7 +225,7 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
   hkRowLabels(fr, m, ALL, s);
   hkHead(fr, m, s);
   if (m.title) await putTitle(wb, fr, m, s, d);
-  else warnings.push('Το template δεν έχει τίτλο «ΗΜΕΡΗΣΙΑΣ ΑΝΑΦΟΡΑΣ…»: η ημερομηνία δεν γράφτηκε');
+  else warnings.push('Το έντυπο δεν έχει τίτλο «ΗΜΕΡΗΣΙΑΣ ΑΝΑΦΟΡΑΣ…»: η ημερομηνία δεν γράφτηκε');
   if (m.date) fr.set(m.date, place + ', ' + hkDate(d));
   const rowsOf: [string, number][] = ALL.map((r) => [r, m.rows[r]] as [string, number]).filter(([, r]) => r > 0);
   // pre-check of the template (research §3.6): the totals must be formulas, not typed numbers
@@ -234,12 +234,12 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
     .filter((ref) => !fr.hasFormula(ref));
   if (lost.length)
     throw new TemplateError(
-      'Το template της ' +
+      'Το έντυπο της ' +
         reportOf(s.settings) +
         ' έχει χάσει τύπους στα κελιά ' +
         lost.slice(0, 6).join(', ') +
         (lost.length > 6 ? ' κ.ά.' : '') +
-        '. Τα αθροίσματα δεν θα ήταν σωστά. Βάλε ξανά τους τύπους ή σβήσε το δικό σου hkai.xlsx από τον φάκελο templates (ή διάλεξε άλλο template στα Αρχεία Excel).',
+        '. Τα αθροίσματα δεν θα ήταν σωστά. Βάλε ξανά τους τύπους ή σβήσε το δικό σου hkai.xlsx από τον φάκελο templates (ή διάλεξε άλλο Excel της μονάδας στα Αρχεία Excel).',
     );
   // columns that the form does not have: what would go there is not written, and it says so
   const miss = new Map<string, number>();
@@ -256,7 +256,7 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
   for (const o of ownCols.lost) if (ownCols.n[o]) warnings.push('Η στήλη «' + hkColsOf(s.settings.lists).find((x) => x.key === o)!.name + '» δεν μπήκε στο έντυπο: ' + ownCols.n[o] + ' δεν γράφτηκαν στην ' + reportOf(s.settings));
   for (const [k, n] of miss)
     warnings.push(
-      'Το template δεν έχει στήλη «' +
+      'Το έντυπο δεν έχει στήλη «' +
         (HK_COLS.find((x) => x[0] === k)?.[1] || 'Προβλέπονται') +
         '»: ' +
         n +

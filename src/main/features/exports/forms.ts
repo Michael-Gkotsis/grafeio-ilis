@@ -57,7 +57,7 @@ export function formTpl(f: Exclude<FormKind, 'check'>): string {
   if (b.file) {
     if (!fs.existsSync(b.file))
       throw new Error(
-        'Δεν βρέθηκε το template ' + b.file + '. Διάλεξε άλλο στα «Αρχεία Excel» ή γύρνα στο template της εφαρμογής.',
+        'Δεν βρέθηκε το αρχείο ' + b.file + '. Διάλεξε άλλο στα «Αρχεία Excel» ή γύρνα στο έντυπο της εφαρμογής.',
       );
     return b.file;
   }

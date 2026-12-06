@@ -1,4 +1,4 @@
-// The «Template: <αρχείο>» dialog: which sheet of a template each form is written into, and (ΗΚΑΙ) which cell is which.
+// The «Το αρχείο του εντύπου: <αρχείο>» dialog: which sheet of a template each form is written into, and (ΗΚΑΙ) which cell is which.
 // Purpose: `FormDialog`; the ΗΚΑΙ cell map is a plain function.
 // Does NOT: save anything itself; `onSave` gets the binding built by model/formsView.ts.
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/sources.ts (Phase 6); the markup, keys and
@@ -144,7 +144,7 @@ export function FormDialog({ form, info: i, current, onClose, onSave, onMap }: F
   return (
     <Dialog
       size={form === 'hkai' ? 'xl' : 'lg'}
-      title={'Template: ' + base(i.file)}
+      title={'Το αρχείο του εντύπου: ' + base(i.file)}
       description={i.file}
       onClose={onClose}
       footer={
