@@ -15,7 +15,7 @@ export type Guards = Record<ISODate, Record<string, number>>;
  * Per person: a kind (th, mg…) or the user's own duty («b:» + block id) → the reason for «does not do it», or null =
  * explicitly «does it» (despite Σ.Ι./post).
  */
-export type CapKey = DutyKind | `b:${string}`;
+export type CapKey = DutyKind | 'none' | `b:${string}`;
 /** Capabilities per person id, see CapKey. */
 export type Caps = Record<number, Partial<Record<CapKey, string | null>>>;
 

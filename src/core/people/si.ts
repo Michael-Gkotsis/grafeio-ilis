@@ -158,10 +158,21 @@ function siOfRaw(p: { si?: string; siCat?: string }, lists?: UserLists): SiOf {
   const cat = SI_CAT_BASES.includes(x.base) && p.siCat ? siName(p.siCat) : '';
   return { label, cat, known: true, text: label + (cat ? ' ' + cat : '') };
 }
-type Blk = Pick<BlockDef, 'id' | 'armed'>;
+/**
+ * A duty column of the Σ.Ι. table. `others` is only set for the «Λ/Υ – Δ/Υ» column (`SI_LY`): the duties of the other
+ * columns, which its default rule reads.
+ */
+export interface Blk extends Pick<BlockDef, 'id' | 'armed'> {
+  others?: Blk[];
+}
+/** Key of the «Λ/Υ – Δ/Υ» column in `lists.si.cells` and in the caps of a person (the id of the Λ/Υ-Δ/Υ duty). */
+export const SI_LY = 'ly';
 /**
  * Does this Σ.Ι. go into this duty? First the condition category (if the user changed it), then the Σ.Ι., then the
  * default (unarmed as before: ΑΟΠΛ or Ι4, plus what the user put in the «Σ.Ι. άοπλων» list; not into an armed duty).
+ * The «Λ/Υ – Δ/Υ» column (`b.others`) has its own default: «Όχι» only when the Σ.Ι. has «Όχι» in every other duty,
+ * else «Ναι». It is computed, never stored, so old data keeps its meaning.
+ * @decision Michael 6/12: Ι4 (no duty at all) is not put in Λ/Υ-Δ/Υ by the fill; everyone else as before.
  */
 export function siCellOf(
   lists: UserLists | undefined,
@@ -174,12 +185,19 @@ export function siCellOf(
   if (vc != null) return { ok: vc, from: 'cat' };
   const vr = c?.[label]?.[b.id];
   if (vr != null) return { ok: vr, from: 'row' };
+  if (b.others) {
+    const any = b.others.length === 0 || b.others.some((o) => siCellOf(lists, label, cat, o).ok);
+    return { ok: any, from: 'def' };
+  }
   return { ok: !(b.armed && siUnarmed(label, lists)), from: 'def' };
 }
 /** True when the person's Σ.Ι. lets them into the duty `b`. */
 export function siAllows(p: { si?: string; siCat?: string }, b: Blk, lists?: UserLists): boolean {
   const s = siOf(p, lists);
-  if (!s.known) return !(b.armed && siUnarmed(p.si, lists));
+  if (!s.known) {
+    if (b.others) return b.others.length === 0 || b.others.some((o) => siAllows(p, o, lists));
+    return !(b.armed && siUnarmed(p.si, lists));
+  }
   return siCellOf(lists, s.label, s.cat, b).ok;
 }
 /**

@@ -29,13 +29,16 @@ export const capNo = (t: string) => /^[-–—_.]+$|^ΟΧΙ|^ΔΕΝ|^0$/.test(no
  * Michael 22/10); an inactive one is neither read nor written, and its column stays in the Excel as it is.
  */
 export function capExtras(settings: Settings): { key: CapKey; head: string; acc: string }[] {
-  return capCols(settings)
-    .filter((c) => !(CAP_COLS as string[]).includes(c.key))
-    .map((c) =>
-      c.block
-        ? { key: c.key, head: norm(c.block.name), acc: c.block.name }
-        : { key: c.key, head: 'ΑΛΛΕΣ ΥΠΗΡΕΣΙΕΣ', acc: CAP_ACC[c.kind] || c.label },
-    );
+  return (
+    capCols(settings)
+      // «Λ/Υ – Δ/Υ» is a column of the screen only: the file «Δυνατότητα υπηρεσιών» has no column for it and gets none
+      .filter((c) => c.kind !== 'ly' && !(CAP_COLS as string[]).includes(c.key))
+      .map((c) =>
+        c.block
+          ? { key: c.key, head: norm(c.block.name), acc: c.block.name }
+          : { key: c.key, head: 'ΑΛΛΕΣ ΥΠΗΡΕΣΙΕΣ', acc: CAP_ACC[c.kind] || c.label },
+      )
+  );
 }
 /** «όχι θαλαμοφύλακα», «όχι Πύλη»: how the duty of a column is called in the preview. */
 export const capAcc = (k: CapKey, settings: Settings) =>

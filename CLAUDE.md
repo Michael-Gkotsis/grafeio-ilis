@@ -293,6 +293,14 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   «Υπηρεσίες στελεχών» as rows (UX v2 step 4 left-over): each service is a row with a sentence and «Άλλαξε» (`pages/settings/ui/sections/CadreService.tsx` `ServiceRow`: a `<details>`, the old form `ServiceBox` inside; `model/cadreDutyView.ts` `serviceSentence`); the groups, the limits and «Αποθήκευση» of `CadreDutyCard.tsx` are as before. Test: `test/ux-cadre-duty-rows.test.ts`.
   «Κανόνες υπηρεσιών › Ώρες» (UX v2 step 4 left-over): the exit hours show as three sentences (`weekSentences` in `pages/guard/model/weekRules.ts`: Δευτέρα ως Παρασκευή, Σάββατο, Κυριακή); «Άλλαξε» (a `<details>` in `pages/guard/ui/HoursTab.tsx`) opens the table of the 7 days. The rules dialog stays a dialog: a page in Ρυθμίσεις cannot import `pages/guard`.
   Month grids, the range menu as a bar (UX v2 step 5 left-over): `MonthGrid` (`shared/ui/MonthGrid.tsx`) with `dock` draws the menu of a picked range as a bar `.mg-dock` stuck to the bottom of the screen (word buttons, «Κλείσε»; legacy.css) in place of the floating `.mg-menu`; used by `CadrePlanView`, `CadreDutyView`, `MonthCalView`. The leave plan shows `<span class="plan__show">` «Δείξε» with a `Select` (`planShow.css`) in place of the chips. `.plan` is `overflow:clip` so the sticky bar works.
+- «Λ/Υ – Δ/Υ» and «Καμία υπηρεσία» (Michael 6/12): `capCols` (`core/duty/whoDoes.ts`) has the last column `ly`; `capBlock` checks it for 'ly'
+  posts (the sergeant's cell, then Σ.Ι.; a post holder is never blocked there). In the Σ.Ι. table the column's default is computed, never stored
+  (`siCellOf` with `Blk.others` = «Όχι» only when the Σ.Ι. has «Όχι» in every other duty; `lyBlk`, `lyColOf` in `pages/settings/model/dutyCols.ts`).
+  The switch «Καμία υπηρεσία» is `caps[pid].none` (`NONE_KEY`, `noDutySet`), set by `setCap`: last column of «Ποιος κάνει τι» and a row of the
+  soldier card (`widgets/person-sheet/ui/InfoTab.tsx`). The Excel «Δυνατότητα υπηρεσιών» gets no column for either (`capExtras` skips `ly`). Test: `test/ly-none.test.ts`.
+- «Χωρίς αριθμό όπλου σε ένοπλη υπηρεσία» (Michael 6/12; warning only, never an Excel/Word change): `noWeaponWarn` in `core/duty/weaponWarn.ts`
+  (an armed seat that is not marked unarmed, `Person.weapon` empty, and at least one soldier in strength has a number); shown in the result of
+  the day and month fill (`autofill.ts` `emptyAndWarn`), in the seat line (`pages/guard/ui/GuardBlocks.tsx`) and in `calWarns`. Test: `test/weapon-warn.test.ts`.
 - «Αυτόματοι εξοδούχοι» (main #569 + #571, Michael 4/12; unit mode only, off by default, `settings.autoOut`, `state.outStay`, kv «outStay»): the
   exit holders are CALCULATED from the duties of the day (`autoOutsOn` in `core/outs/autoOut.ts`), never saved; `withAutoOuts` gives a
   read-only copy of the state with virtual exits (`Status.auto`) ONLY to what reads: Εξοδούχοι (`pages/outs/model/useOuts.ts`,

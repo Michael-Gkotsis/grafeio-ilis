@@ -24,6 +24,7 @@ import { stayPos } from '../duty/stay';
 import { strictOnly } from '../duty/unarmed';
 import { secondDuty } from '../duty/twoPerDay';
 import { capBlock } from '../duty/whoDoes';
+import { noWeaponWarn } from '../duty/weaponWarn';
 import { live } from '../people/kinds';
 import { outCell } from '../statuses/imer';
 
@@ -203,7 +204,8 @@ export function calWarns(s: AppState, days: ISODate[], people: Person[]): CalWar
         lastResort(s.statuses, d, pid, post, lists) ||
         strictOnly(s, d, pid, post) ||
         statusWarn(s, d, pid) ||
-        secondDuty(s, d, pid, k);
+        secondDuty(s, d, pid, k) ||
+        noWeaponWarn(s, pid, post);
       if (!w) continue;
       const key = warnKey(pid, d);
       const o = cells.get(key);

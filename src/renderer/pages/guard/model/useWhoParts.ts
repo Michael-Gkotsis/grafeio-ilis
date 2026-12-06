@@ -7,7 +7,7 @@
 import { useDeferredValue, useMemo, useRef, useState } from 'react';
 import { DOW_FULL } from '../../../../shared/dates';
 import { platoonShort, platoonsOf, type Person, type Settings } from '../../../../shared/domain';
-import type { CapCell, CapCol } from '../../../../shared/rules';
+import { NONE_KEY, type CapCell, type CapCol } from '../../../../shared/rules';
 import { UNIT } from '../../../../shared/unit';
 import { rkShort } from '../../../entities/person';
 import type { useStore } from '../../../shared/model';
@@ -108,6 +108,8 @@ interface WhoCommands {
     cell: (p: Person, col: CapCol, c: CapCell) => unknown;
     day: (p: Person, d: number) => Promise<void>;
     reset: (p: Person) => Promise<void>;
+    /** The switch «Καμία υπηρεσία»: `on` = it is on now, so the press switches it off. */
+    none: (p: Person, on: boolean) => Promise<void>;
   };
 }
 
@@ -159,13 +161,20 @@ export function useWhoActions(
       await run({ t: 'setDutyProfile', pid: p.id, reset: true, text: 'χωρίς εξαιρέσεις από τον λοχία' }, false),
       rkShort(p) + ': χωρίς εξαιρέσεις από τον λοχία',
     );
-  const live = useRef({ onCell, onDay, onReset });
-  live.current = { onCell, onDay, onReset };
+  // one press = one command = one undo; on = a string reason in `caps[pid].none` (`off`), off = the key is removed
+  const onNone = async (p: Person, on: boolean) =>
+    done(
+      await run({ t: 'setCap', pid: p.id, key: NONE_KEY, v: on ? 'clear' : 'off' }, false),
+      rkShort(p) + (on ? ': κάνει ξανά υπηρεσίες' : ': καμία υπηρεσία'),
+    );
+  const live = useRef({ onCell, onDay, onReset, onNone });
+  live.current = { onCell, onDay, onReset, onNone };
   const act = useMemo(
     () => ({
       cell: (p: Person, col: CapCol, c: CapCell) => live.current.onCell(p, col, c),
       day: (p: Person, d: number) => live.current.onDay(p, d),
       reset: (p: Person) => live.current.onReset(p),
+      none: (p: Person, on: boolean) => live.current.onNone(p, on),
     }),
     [],
   );

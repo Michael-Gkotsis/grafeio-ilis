@@ -10,7 +10,7 @@ import type { ISODate } from '../../../../shared/dates';
 import { dayName } from '../../../../shared/dates';
 import { blocksOf, unitOf, type Person } from '../../../../shared/domain';
 import { byRoomName } from '../../../../shared/rosterLists';
-import { capCell, capCols, type CapCol } from '../../../../shared/rules';
+import { capCell, capCols, type CapCol, noDutySet, NONE_KEY } from '../../../../shared/rules';
 import { useOpenFrom, useStore } from '../../../shared/model';
 import { useToast, useViewportHeight } from '../../../shared/ui';
 import { useWhoActions, useWhoCounts, useWhoFilters, useWhoLists } from './useWhoParts';
@@ -39,7 +39,7 @@ export function useWhoDoes(date: ISODate, pid?: number | null) {
   const lists = state.settings.lists;
   const cols = capCols(state.settings);
   const whodHead = cols.some((c) => c.short.length > 10) ? 86 : 60; // header height: up to 3 lines of name + «όχι Ν»
-  const grid = 'minmax(190px,1.6fr) repeat(' + cols.length + ',minmax(80px,88px)) 212px 34px';
+  const grid = 'minmax(190px,1.6fr) repeat(' + (cols.length + 1) + ',minmax(80px,88px)) 212px 34px';
   const people = useMemo(() => state.people.filter((p) => p.active).sort(byRoomName), [state.people]);
   // All cells once per change (not on every key of the search).
   const cells = useMemo(
@@ -61,13 +61,15 @@ export function useWhoDoes(date: ISODate, pid?: number | null) {
     [people, unit, room, dq, only, state.settings.rooms],
   );
   const { counts, colN } = useWhoCounts(base, cells, cols, kindOf);
-  const rows = base.filter((p) => (filter === 'all' || kindOf(p)[filter]) && (ci < 0 || !cells.get(p.id)![ci].on));
+  const noneN = useMemo(() => base.filter((p) => noDutySet(state, p.id)).length, [base, state.caps]);
+  const colOk = (p: Person) => (colF === NONE_KEY ? noDutySet(state, p.id) : ci < 0 || !cells.get(p.id)![ci].on);
+  const rows = base.filter((p) => (filter === 'all' || kindOf(p)[filter]) && colOk(p));
   const openP = useOpenFrom(rows);
   const { UNITS, rooms } = useWhoLists(state.settings, people);
   const { setCap, act } = useWhoActions(run, toast, undoMark, setAsk);
   const height = useViewportHeight(400);
   const onlyP = only != null ? people.find((p) => p.id === only) : undefined;
-  const colLbl = ci >= 0 ? 'όχι ' + cols[ci].label.toLowerCase() : null;
+  const colLbl = colF === NONE_KEY ? 'καμία υπηρεσία' : ci >= 0 ? 'όχι ' + cols[ci].label.toLowerCase() : null;
   return {
     state,
     ...filters,
@@ -83,6 +85,7 @@ export function useWhoDoes(date: ISODate, pid?: number | null) {
     ci,
     counts,
     colN,
+    noneN,
     rows,
     openP,
     UNITS,
@@ -93,6 +96,7 @@ export function useWhoDoes(date: ISODate, pid?: number | null) {
     onlyP,
     colLbl,
     ownOf: (p: Person) => ownOf(state.caps, p),
+    noneOf: (p: Person) => noDutySet(state, p.id),
   };
 }
 

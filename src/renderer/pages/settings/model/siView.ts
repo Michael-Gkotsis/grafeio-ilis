@@ -19,6 +19,7 @@ import {
   siName,
   siOf,
   siRowKey,
+  type Blk,
   type SiConfig,
 } from '../../../../shared/si';
 
@@ -92,7 +93,7 @@ export function toggleCell(
   cfg: SiConfig,
   label: string,
   cat: string,
-  b: BlockDef,
+  b: Pick<BlockDef, 'id' | 'name' | 'armed'> & Blk,
 ): SiChange & { toast: string } {
   const cells = cfg.cells || {};
   const next = !siCellOf(lists, label, cat, b).ok;

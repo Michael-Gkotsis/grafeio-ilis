@@ -23,6 +23,7 @@ import { planFor } from './monthPlan';
 import { fixedIds, postsOn } from './posts';
 import { candidates } from './rotation';
 import { stayOnward, stayPos, stayTeam } from './stay';
+import { noWeaponWarn } from './weaponWarn';
 import { stayFree } from './stayFree';
 import { STRICT_SK, isUnarmed, skBar, strictKeys, strictOnly, strictPick, strictTier } from './strictUnarmed';
 import { duringAutoFill, secondDuty, twoMode } from './twoPerDay';
@@ -301,6 +302,8 @@ function emptyAndWarn(
       statusWarn(s, date, pid) ||
       secondDuty(fin, date, pid, x.k);
     if (lr) warn.push(shortName(pm.get(pid)!) + ' (' + x.label + '): ' + lr);
+    const nw = noWeaponWarn(fin, pid, x);
+    if (nw) warn.push(shortName(pm.get(pid)!) + ' (' + x.label + '): ' + nw);
     // also when the 2nd duty is the team post itself and its period goes on tomorrow (fairness audit 4/12)
     const sp = x.stay ? stayPos(x.stay, date) : null;
     const so =

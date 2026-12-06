@@ -18,6 +18,7 @@ import { live } from '../../../../shared/ranks';
 import { dmy, type ISODate } from '../../../../shared/dates';
 import { stayPos } from '../../../../core/duty/stay';
 import { strictOnly } from '../../../../core/duty/strictUnarmed';
+import { noWeaponWarn } from '../../../../core/duty/weaponWarn';
 import { cx } from '../../../shared/lib/cx';
 import { Caps, Icon } from '../../../shared/ui';
 import { blockNames } from '../model/guardView';
@@ -58,7 +59,8 @@ function seats(G: Guard, ps: Post[]) {
                   lastResort(state.statuses, date, pid, x, state.settings.lists) ||
                   strictOnly(state, date, pid, x) ||
                   statusWarn(state, date, pid) ||
-                  secondDuty(state, date, pid, x.k)
+                  secondDuty(state, date, pid, x.k) ||
+                  noWeaponWarn(state, pid, x)
                 : null
             }
             why={pid ? why[x.k] || '' : ''}

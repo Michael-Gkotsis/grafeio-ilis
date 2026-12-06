@@ -17,11 +17,11 @@ const withGate = () => {
 };
 
 describe('στήλες', () => {
-  it('τα είδη και των δύο εντύπων, όχι Λ/Υ· κάθε νέα υπηρεσία δική της στήλη', () => {
-    expect(capCols(fakeState(3).settings).map(c => c.key)).toEqual(['th', 'op', 'mg', 'sk', 'tae']);
+  it('τα είδη και των δύο εντύπων, και Λ/Υ – Δ/Υ τελευταία (Michael 6/12)· κάθε νέα υπηρεσία δική της στήλη', () => {
+    expect(capCols(fakeState(3).settings).map(c => c.key)).toEqual(['th', 'op', 'mg', 'sk', 'tae', 'ly']);
     const { s, b } = withGate();
     const cs = capCols(s.settings);
-    expect(cs.map(c => c.key)).toEqual(['th', 'op', 'mg', 'sk', 'tae', 'b:' + b.id]);
+    expect(cs.map(c => c.key)).toEqual(['th', 'op', 'mg', 'sk', 'tae', 'b:' + b.id, 'ly']);
     expect(cs[5]).toMatchObject({ label: 'Πύλη', phases: ['sven'] });
     expect(col(s, 'sk')).toMatchObject({ armed: true, phases: ['spen'] });
     const hid = run(s, { t: 'setBlock', phase: 'sven', id: b.id, patch: { hidden: true } });

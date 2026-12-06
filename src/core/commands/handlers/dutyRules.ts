@@ -15,7 +15,7 @@ import { DEFAULT_NUM_ROTS, DEFAULT_STRICT_ORDER } from '../../model/dutyRules';
 import { WEEK, shortName, type Person, type Skip } from '../../model/person';
 import { CAP_ACC, type DutyKind } from '../../model/duty';
 import type { AppState } from '../../model/state';
-import { skipTxt, capCell, capCols } from '../../duty/whoDoes';
+import { NONE_KEY, skipTxt, capCell, capCols } from '../../duty/whoDoes';
 import { ARM_MAX } from '../../weapons/armed';
 import type { CommandOf, Result, Ctx, SeatMap } from '../types';
 
@@ -71,8 +71,18 @@ export function handleSetCap(s: AppState, c: CommandOf<'setCap'>, _ctx: Ctx, pm:
   if (Object.keys(cur).length) caps[c.pid] = cur;
   else delete caps[c.pid];
   const col = capCols(s.settings).find((x) => x.key === c.key);
-  const what = col?.block ? col.block.name : (CAP_ACC as Record<string, string>)[c.key] || c.key;
+  const what = col?.block ? col.block.name : (CAP_ACC as Record<string, string>)[c.key] || col?.label || c.key;
   const next = { ...s, caps };
+  // the switch «Καμία υπηρεσία»: on = `off` (a string reason is stored), off = `clear`
+  if (c.key === NONE_KEY)
+    return {
+      state: next,
+      text:
+        'Δυνατότητα υπηρεσιών: ' +
+        shortName(p) +
+        (c.v === 'off' ? ': καμία υπηρεσία' : ': όπως πριν (όχι «καμία υπηρεσία»)'),
+      files: [],
+    };
   const after =
     c.v === 'off'
       ? ' δεν κάνει '
