@@ -165,6 +165,10 @@ const mapMock: Pick<Api, 'mapModel' | 'mapTry' | 'mapSave' | 'mapCopy'> = {
   mapCopy: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν γράφονται αρχεία.' }),
 };
 
+// the preview of a form: every cell has an address, as in the picture of main (the form page finds a column by it);
+// a table per 500 rows
+const pvRef = (k: number, ci: number, row: number) => String.fromCharCode(65 + ci) + (k * 500 + 7 + row);
+
 export function mockApi(): Api {
   let state = seed(); let seq = 0; const audit: AuditEntry[] = []; const undo: { id: number; prev: AppState }[] = [];
   const setDirMock = (t: DirTarget, d: string | undefined) => {
@@ -304,8 +308,8 @@ export function mockApi(): Api {
       const parts = new Map<string, { h: string; n: number }>();
       tabs.forEach((t, k) => {
         const nohead = k ? (build ? build.more![k - 1].nohead : (r.more || [])[k - 1]?.nohead) : build ? build.nohead : r.nohead;
-        const ls = ['<tr><th colspan="' + Math.max(1, t.cols.length) + '" style="border:0;background:#fff;text-align:left">' + esc(t.title) + '</th></tr>', ...(nohead ? [] : ['<tr>' + t.cols.map(c => '<th style="' + th + '">' + esc(c.h) + '</th>').join('') + '</tr>'])];
-        cut(t.rows).forEach((x, i) => ls.push('<tr>' + t.cols.map(c => '<td style="border:1px solid #333">' + esc(t.kind === 'blank' && c.f !== 'aa' && c.o?.vals?.[i]?.includes('{') ? blankFill(c.o.vals[i], bx).v : fieldValue(state, t.kind, x, c.f, i, date, c.text, c.o)) + '</td>').join('') + '</tr>'));
+        const ls = ['<tr><th colspan="' + Math.max(1, t.cols.length) + '" style="border:0;background:#fff;text-align:left">' + esc(t.title) + '</th></tr>', ...(nohead ? [] : ['<tr>' + t.cols.map((c, ci) => '<td data-a="' + pvRef(k, ci, 0) + '" style="' + th + ';font-weight:bold;text-align:center">' + esc(c.h) + '</td>').join('') + '</tr>'])];
+        cut(t.rows).forEach((x, i) => ls.push('<tr>' + t.cols.map((c, ci) => '<td data-a="' + pvRef(k, ci, i + 1) + '" style="border:1px solid #333">' + esc(t.kind === 'blank' && c.f !== 'aa' && c.o?.vals?.[i]?.includes('{') ? blankFill(c.o.vals[i], bx).v : fieldValue(state, t.kind, x, c.f, i, date, c.text, c.o)) + '</td>').join('') + '</tr>'));
         parts.set(k ? build ? build.more![k - 1].id : (r.more || [])[k - 1]?.id : MAIN, { h: '<table class="mock" style="font:12px Calibri,Arial">' + ls.join('') + '</table>', n: ls.length });
       });
       // value tables: text on the left, number on the right

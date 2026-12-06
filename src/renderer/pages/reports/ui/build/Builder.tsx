@@ -22,7 +22,8 @@ import {
 import { RepSigs, SignerFields } from '../RepSigs';
 import { foldOpen } from '../TableParts';
 import { alignSeg } from '../values/ValueTableEditor';
-import { tableEditor } from './BuilderTables';
+import { colsOf, tableEditor } from './BuilderTables';
+import { ColAdd } from './ColsEditor';
 
 const FILLS: Record<string, string> = { none: 'Λευκές', gray: 'Γκρι', olive: 'Λαδί' };
 
@@ -109,7 +110,7 @@ function tablesHead(c: BuildCtx) {
   );
 }
 
-// a line of the list: the table, «Φίλτρα ›» and ×
+// a line of the list: the table, «Όροι ›» and ×
 function lineRow({ tinfo, filtersWhy, onFilters }: BuildCtx, x: TableLine) {
   return (
     <div key={x.key} className="rep-tl__row">
@@ -131,13 +132,13 @@ function lineRow({ tinfo, filtersWhy, onFilters }: BuildCtx, x: TableLine) {
           size="sm"
           variant="outline"
           className="rep-tl__f"
-          aria-label={'Φίλτρα του πίνακα ' + (x.fi + 1)}
+          aria-label={'Όροι του πίνακα ' + (x.fi + 1)}
           disabled={!!filtersWhy}
           why={filtersWhy}
           data-tip="Ποιοι μπαίνουν σε αυτόν τον πίνακα (πάει στο «Ποιοι μπαίνουν»)"
           onClick={() => onFilters(x.fi!)}
         >
-          Φίλτρα ›
+          Όροι ›
         </Button>
       )}
       {x.del ? (
@@ -185,7 +186,7 @@ function tablesCard(c: BuildCtx) {
       </div>
       {tl.filter((x) => x.fi != null).length > 1 && (
         <p className="note rep-tl__hint">
-          Κάθε πίνακας έχει δικά του φίλτρα. Το «Φίλτρα ›» σε πάει στο «Ποιοι μπαίνουν», σε αυτόν τον πίνακα.
+          Κάθε πίνακας έχει δικούς του όρους. Το «Όροι ›» σε πάει στο «Ποιοι μπαίνουν», σε αυτόν τον πίνακα.
         </p>
       )}
       {hasVals(r) && !more.length && noPeopleRow(c)}
@@ -287,6 +288,14 @@ export function Builder(props: BuilderProps) {
   const toast = useToast();
   const c = builderCtx(props, toast);
   const page = props.part === 'page';
+  // «+ Πρόσθεσε στήλη»: the list takes the place of the step
+  const cols = !page && c.cv.add ? colsOf(c) : null;
+  if (cols)
+    return (
+      <div className="rep-build">
+        <ColAdd {...cols} />
+      </div>
+    );
   return (
     <div className="rep-build">
       {page && titleCard(c, !!state.settings.hdLeft)}

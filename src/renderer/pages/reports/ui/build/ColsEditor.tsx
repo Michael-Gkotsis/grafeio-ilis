@@ -1,11 +1,26 @@
-// Έντυπα › «Φτιάξ' το εδώ»: the columns of a table (the item, the heading, the width, the order) with the options of
-// each column.
-// Purpose: `ColsEditor`, `fieldOpts`, `colWith`.
-// Does NOT: know the fields of a kind (core/reports `FIELDS`) or draw the options (ColFmt.tsx).
-// Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts; htm became TSX with the same markup.
-// Covering test: test/rep-page.test.ts, test/reports-tables.test.ts.
+// Έντυπα › form page, «Στήλες» of a table the app makes (plan section 4.4): a column is one row (letter, heading,
+// what it shows, width in a word, ▲ ▼). A press opens ONE row with its fields (what it shows, heading, width, own
+// text, the options of ColFmt.tsx) and «Σβήσε τη στήλη». «+ Πρόσθεσε στήλη» opens `ColAdd`: the fields in groups with
+// a search box; a press puts the column at the end and the paper marks it.
+// Purpose: `ColsEditor`, `ColAdd`, `fieldOpts`, `colWith`.
+// Does NOT: know the fields of a kind (core/reports `FIELDS`), keep which row is open (model/useColsView.ts) or
+//   draw the options of a column (ColFmt.tsx). The words and the groups are model/colRows.ts.
+// Owner layer: renderer/pages/reports. Why: the old list had six controls in every row and cut every text at 1024 px.
+// Covering test: test/reports-cols-step.test.ts, test/rep-page.test.ts.
 import { DEF_COMBO, FIELDS, comboHead, fieldOf, type BuildCol, type RepKind } from '../../../../../shared/reports';
-import { Button, Icon, Select } from '../../../../shared/ui';
+import { cx } from '../../../../shared/lib/cx';
+import { Button, Icon, Segmented, Select } from '../../../../shared/ui';
+import {
+  MAX_COLS,
+  addedText,
+  colGroups,
+  colLetter,
+  colShows,
+  colsCount,
+  widthWord,
+  type FieldChoice,
+} from '../../model/colRows';
+import type { ColsView } from '../../model/useColsView';
 import { ColOptsEditor } from './ColFmt';
 
 /** The `<option>`s of the fields of a kind; a «Κενός πίνακας» has Α/Α, «Στήλη» and the groups «Στρατιώτη» / «Στελέχους». */
@@ -43,115 +58,260 @@ export interface ColsEditorProps {
   cols: BuildCol[];
   setCols: (cols: BuildCol[], from?: number[]) => void;
   stNew?: boolean;
+  /** Which row is open, and the list «+ Πρόσθεσε στήλη». */
+  cv: ColsView;
 }
 
-/** The list «Στήλες» of a table the app makes (up to 16), with «+ Στήλη». */
-export function ColsEditor({ kind, cols, setCols, stNew }: ColsEditorProps) {
-  const setCol = (i: number, x: Partial<BuildCol>) => setCols(cols.map((c, j) => (j === i ? { ...c, ...x } : c)));
-  // the 2nd argument of setCols: the old column each new one comes from (for the grid of «Κενό»)
+const WIDTHS: { value: BuildCol['w']; label: string }[] = [
+  { value: 'narrow', label: 'Στενή' },
+  { value: 'auto', label: 'Κανονική' },
+  { value: 'wide', label: 'Φαρδιά' },
+];
+
+// the actions of the list: one column changes, moves or goes away; the open row follows its column
+function colActs({ cols, setCols, cv }: ColsEditorProps) {
   const ix = cols.map((_, i) => i);
-  const move = (i: number, by: number) => {
-    const cs = [...cols];
-    const j = i + by;
-    if (j < 0 || j >= cs.length) return;
-    [cs[i], cs[j]] = [cs[j], cs[i]];
-    const from = [...ix];
-    [from[i], from[j]] = [from[j], from[i]];
-    setCols(cs, from);
-  };
-  const add = () => {
-    if (kind === 'blank') {
+  return {
+    setCol: (i: number, x: Partial<BuildCol>) => setCols(cols.map((c, j) => (j === i ? { ...c, ...x } : c))),
+    move: (i: number, by: number) => {
+      const j = i + by;
+      if (j < 0 || j >= cols.length) return;
+      const cs = [...cols];
+      [cs[i], cs[j]] = [cs[j], cs[i]];
+      // the 2nd argument of setCols: the old column each new one comes from (for the grid of «Κενός πίνακας»)
+      const from = [...ix];
+      [from[i], from[j]] = [from[j], from[i]];
+      setCols(cs, from);
+      if (cv.open === i) cv.openCol(j);
+      else if (cv.open === j) cv.openCol(i);
+    },
+    del: (i: number) => {
       setCols(
-        [...cols, { f: 'col', h: 'ΣΤΗΛΗ ' + (cols.filter((c) => c.f === 'col').length + 1), w: 'auto' }],
-        [...ix, -1],
+        cols.filter((_, j) => j !== i),
+        ix.filter((j) => j !== i),
       );
-      return;
-    }
-    const used = new Set(cols.map((c) => c.f));
-    const f = FIELDS[kind].find((x) => !used.has(x.k) && x.k !== 'text' && x.k !== 'combo') || FIELDS[kind][0];
-    setCols([...cols, { f: f.k, h: f.head, w: 'auto' }]);
+      cv.openCol(-1);
+    },
   };
+}
+type ColActs = ReturnType<typeof colActs>;
+
+// ▲ ▼ of a row
+function moveBtns(p: ColsEditorProps, a: ColActs, i: number) {
+  const L = colLetter(i);
   return (
-    <div>
-      <span className="field__label">Στήλες</span>
-      <ul className="rep-cols">
-        {cols.map((c, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: frozen DOM, the same markup and keys as before the move
-          <li key={i}>
-            <span className="rep-cols__l">{String.fromCharCode(65 + i)}</span>
-            <Select
-              className="ui-select"
-              aria-label={'Στοιχείο στήλης ' + (i + 1)}
-              value={c.f}
-              onChange={(e) => {
-                const { o, ...x } = colWith(kind, e.target.value, c.h);
-                setCol(i, { ...x, o });
-              }}
-            >
-              {fieldOpts(kind)}
-            </Select>
-            <input
-              className="ui-input"
-              aria-label={'Επικεφαλίδα στήλης ' + (i + 1)}
-              placeholder="Επικεφαλίδα"
-              value={c.h}
-              onChange={(e) => setCol(i, { h: e.target.value })}
-            />
-            <Select
-              className="ui-select rep-cols__w"
-              aria-label={'Πλάτος στήλης ' + (i + 1)}
-              value={c.w}
-              onChange={(e) => setCol(i, { w: e.target.value as BuildCol['w'] })}
-            >
-              <option value="narrow">Στενή</option>
-              <option value="auto">Κανονική</option>
-              <option value="wide">Φαρδιά</option>
-            </Select>
-            <span className="rep-cols__mv">
-              <Button size="icon" variant="ghost" aria-label="Πάνω" disabled={i === 0} onClick={() => move(i, -1)}>
-                {Icon.up}
-              </Button>
-              <Button
-                size="icon"
-                variant="ghost"
-                aria-label="Κάτω"
-                disabled={i === cols.length - 1}
-                onClick={() => move(i, 1)}
-              >
-                {Icon.down}
-              </Button>
-              <Button
-                size="icon"
-                variant="ghost"
-                aria-label="Βγάλε τη στήλη"
-                disabled={cols.length < 2}
-                why="Χρειάζεται τουλάχιστον μία στήλη"
-                onClick={() =>
-                  setCols(
-                    cols.filter((_, j) => j !== i),
-                    ix.filter((j) => j !== i),
-                  )
-                }
-              >
-                {Icon.x}
-              </Button>
-            </span>
-            {c.f === 'text' && (
-              <input
-                className="ui-input rep-cols__txt"
-                aria-label="Κείμενο σε κάθε γραμμή"
-                placeholder="Κείμενο σε κάθε γραμμή"
-                value={c.text || ''}
-                onChange={(e) => setCol(i, { text: e.target.value })}
-              />
-            )}
-            <ColOptsEditor kind={kind} c={c} stNew={stNew} set={(o, h) => setCol(i, { o, h })} />
-          </li>
-        ))}
-      </ul>
-      <Button size="sm" variant="outline" disabled={cols.length >= 16} why="Ως 16 στήλες" onClick={add}>
-        + Στήλη
+    <span className="repcols__mv">
+      <Button
+        size="icon"
+        variant="outline"
+        aria-label={'Πιο πάνω η στήλη ' + L}
+        disabled={i === 0}
+        why="Είναι ήδη η πρώτη στήλη"
+        onClick={() => a.move(i, -1)}
+      >
+        {Icon.up}
       </Button>
+      <Button
+        size="icon"
+        variant="outline"
+        aria-label={'Πιο κάτω η στήλη ' + L}
+        disabled={i === p.cols.length - 1}
+        why="Είναι ήδη η τελευταία στήλη"
+        onClick={() => a.move(i, 1)}
+      >
+        {Icon.down}
+      </Button>
+    </span>
+  );
+}
+
+// the fields of the open row
+function openBody(p: ColsEditorProps, a: ColActs, c: BuildCol, i: number) {
+  const { kind, stNew } = p;
+  return (
+    <div className="repcols__body">
+      <div className="repcols__f repcols__f--all">
+        <span className="field__label">Τι δείχνει</span>
+        <Select
+          className="ui-select"
+          aria-label={'Στοιχείο στήλης ' + (i + 1)}
+          value={c.f}
+          onChange={(e) => {
+            const { o, ...x } = colWith(kind, e.target.value, c.h);
+            a.setCol(i, { ...x, o });
+          }}
+        >
+          {fieldOpts(kind)}
+        </Select>
+      </div>
+      {c.f === 'text' && (
+        <div className="repcols__f repcols__f--all">
+          <span className="field__label">Το κείμενο κάθε γραμμής</span>
+          <input
+            className="ui-input"
+            aria-label="Κείμενο σε κάθε γραμμή"
+            placeholder="Κείμενο σε κάθε γραμμή"
+            value={c.text || ''}
+            onChange={(e) => a.setCol(i, { text: e.target.value })}
+          />
+        </div>
+      )}
+      <div className="repcols__f">
+        <span className="field__label">Επικεφαλίδα στο χαρτί</span>
+        <input
+          className="ui-input"
+          aria-label={'Επικεφαλίδα στήλης ' + (i + 1)}
+          placeholder="Επικεφαλίδα"
+          value={c.h}
+          onChange={(e) => a.setCol(i, { h: e.target.value })}
+        />
+      </div>
+      <div className="repcols__f repcols__f--fit">
+        <span className="field__label">Πλάτος</span>
+        <Segmented
+          small={true}
+          label={'Πλάτος στήλης ' + (i + 1)}
+          value={c.w}
+          onChange={(w) => a.setCol(i, { w })}
+          items={WIDTHS}
+        />
+      </div>
+      <ColOptsEditor kind={kind} c={c} stNew={stNew} set={(o, h) => a.setCol(i, { o, h })} />
+    </div>
+  );
+}
+
+// a column: its row, and its fields when it is the open one
+function colItem(p: ColsEditorProps, a: ColActs, c: BuildCol, i: number) {
+  const { kind, cols, cv } = p;
+  const on = cv.open === i;
+  return (
+    // biome-ignore lint/suspicious/noArrayIndexKey: a column has no id; its place in the table is what the row names
+    <li key={i} className={cx('repcols__item', on && 'is-open')}>
+      <div className="repcols__head">
+        <button
+          type="button"
+          className="repcols__row"
+          aria-expanded={on}
+          data-tip={on ? 'Κλείσε τη στήλη' : 'Άνοιξε τη στήλη για να την αλλάξεις'}
+          onClick={() => cv.openCol(on ? -1 : i)}
+        >
+          <span className="repcols__l">{colLetter(i)}</span>
+          <span className="repcols__t">
+            <b>{c.h.trim() || fieldOf(kind, c.f)?.head || '(χωρίς επικεφαλίδα)'}</b>
+            {!on && <small>{colShows(kind, c)}</small>}
+          </span>
+          {!on && <span className="repcols__w">{widthWord(c.w)}</span>}
+        </button>
+        {moveBtns(p, a, i)}
+        {on && (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="repcols__del"
+            aria-label={'Σβήσε τη στήλη ' + colLetter(i)}
+            disabled={cols.length < 2}
+            why="Χρειάζεται τουλάχιστον μία στήλη"
+            onClick={() => a.del(i)}
+          >
+            Σβήσε τη στήλη
+          </Button>
+        )}
+      </div>
+      {on && openBody(p, a, c, i)}
+    </li>
+  );
+}
+
+/** The list «Στήλες» of a table the app makes (up to 16): one row per column, one open row, «+ Πρόσθεσε στήλη». */
+export function ColsEditor(p: ColsEditorProps) {
+  const { cols, cv } = p;
+  const a = colActs(p);
+  return (
+    <div className="repcols">
+      <ul className="repcols__list" aria-label="Στήλες του πίνακα">
+        {cols.map((c, i) => colItem(p, a, c, i))}
+      </ul>
+      <div className="repcols__foot">
+        <Button
+          variant="outline"
+          disabled={cols.length >= MAX_COLS}
+          why={'Ως ' + MAX_COLS + ' στήλες'}
+          onClick={() => cv.setAdd(true)}
+        >
+          + Πρόσθεσε στήλη
+        </Button>
+        <span className="note">{colsCount(cols.length)}</span>
+      </div>
+    </div>
+  );
+}
+
+// the columns a table may have many times: each press of their name gives one more
+const MANY = new Set(['col', 'blank', 'text', 'combo']);
+
+// a press on a field of the list: a new column at the end, which becomes the open one
+function addCol({ kind, cols, setCols, cv }: ColsEditorProps, f: FieldChoice) {
+  const at = MANY.has(f.k) ? -1 : cols.findIndex((c) => c.f === f.k);
+  if (at >= 0) {
+    cv.added(at, 'Το «' + f.name + '» είναι ήδη η στήλη ' + colLetter(at) + '.');
+    return;
+  }
+  const { o, ...x } =
+    f.k === 'col'
+      ? { f: 'col', h: 'ΣΤΗΛΗ ' + (cols.filter((c) => c.f === 'col').length + 1), o: undefined }
+      : colWith(kind, f.k, '');
+  setCols([...cols, { ...x, w: 'auto', ...(o ? { o } : {}) }], [...cols.map((_, i) => i), -1]);
+  cv.added(cols.length, addedText(f.name, cols.length + 1));
+}
+
+/** The list «+ Πρόσθεσε στήλη»: it takes the place of the step until «‹ Πίσω στις στήλες». */
+export function ColAdd(p: ColsEditorProps) {
+  const { kind, cols, cv } = p;
+  const groups = colGroups(kind, cv.q);
+  const full = cols.length >= MAX_COLS;
+  return (
+    <div className="repick__add repcols__add">
+      <div className="repick__addhead">
+        <Button variant="ghost" size="sm" onClick={() => cv.setAdd(false)}>
+          ‹ Πίσω στις στήλες
+        </Button>
+        <input
+          className="ui-input repick__find"
+          aria-label="Ψάξε στήλη"
+          placeholder="Ψάξε: τηλέφωνο, όπλο…"
+          value={cv.q}
+          onChange={(e) => cv.setQ(e.target.value)}
+        />
+      </div>
+      <h3 className="repick__addtitle">Πρόσθεσε στήλη</h3>
+      <p className="note" role="status">
+        {cv.said ||
+          (full
+            ? 'Ο πίνακας έχει ' + MAX_COLS + ' στήλες. Δεν χωράει άλλη.'
+            : 'Πάτα ό,τι θέλεις να γράφει το χαρτί. Η στήλη μπαίνει στο τέλος και φαίνεται αμέσως δεξιά.')}
+      </p>
+      {groups.map((g) => (
+        <section key={g.id}>
+          <h4 className="repick__gh">{g.title}</h4>
+          <div className="rep-chips">
+            {g.fields.map((f) => (
+              <button
+                key={f.k}
+                type="button"
+                className="ui-chip"
+                aria-pressed={!MANY.has(f.k) && cols.some((c) => c.f === f.k)}
+                data-tip={f.hint || undefined}
+                disabled={full}
+                onClick={() => addCol(p, f)}
+              >
+                {f.name}
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
+      {!groups.length && <div className="empty">Δεν βρέθηκε στήλη με αυτό το όνομα.</div>}
     </div>
   );
 }

@@ -24,6 +24,7 @@ import { hasVals, type TAlign, type ValueTable } from '../../../../shared/values
 import type { Toast } from '../../../shared/ui';
 import type { FoldState, Signers } from './pageState';
 import { kindLbl, nGr, nStl, uid } from './text';
+import type { ColsView } from './useColsView';
 
 /** Props of `Builder`. */
 export interface BuilderProps {
@@ -56,10 +57,12 @@ export interface BuilderProps {
   valEd?: ReactNode;
   /** Who and how many rows each people table gives (0 = the first). */
   tinfo?: { txt: string; cnt: number }[];
-  /** «Φίλτρα ›» of the table i: goes to step 4. */
+  /** «Όροι ›» of the table i: goes to «Ποιοι μπαίνουν». */
   onFilters: (i: number) => void;
-  /** Why step 4 is closed (the button «Φίλτρα ›» says it). */
+  /** Why «Ποιοι μπαίνουν» is closed (the button «Όροι ›» says it). */
   filtersWhy?: string;
+  /** «Στήλες»: the open column and the list «+ Πρόσθεσε στήλη». */
+  cv: ColsView;
 }
 
 /** The props of this render with the toast and the two setters every action uses. */
@@ -222,7 +225,7 @@ export interface TableLine {
   /** The label of ×. */
   dl?: string;
   del?: () => void;
-  /** The people table of «Φίλτρα ›» (index in `tinfo`); nothing = no filters. */
+  /** The people table of «Όροι ›» (index in `tinfo`); nothing = no conditions. */
   fi?: number;
 }
 
