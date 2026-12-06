@@ -1,15 +1,15 @@
 // The panel of the screen «Χάρτης…» when no cell is selected: what the map has so far and what it lacks.
 //
 // Purpose: `Summary` shows the proposals to check, the services of the app that have seats with no cell (`MissList`: «I
-//   will show cells» or «not on this form»), the seats the user said are not on this form, the name lists of the map
-//   (ListsNote.tsx, step 5) and the row changes of the form so far (`RowsNote`). The proposals are the ones of the
-//   sheet on the screen.
+//   will show cells» or «not on this form»; each line has the mark «Θέλει απάντηση», Έντυπα redesign step H), the
+//   seats the user said are not on this form, the name lists of the map (ListsNote.tsx, step 5) and the row changes
+//   of the form so far (`RowsNote`). The proposals are the ones of the sheet on the screen.
 // Does NOT: hold the draft or change it: it calls the actions it gets.
 // Owner layer: renderer/features/cell-map.
 // Why: ported from main (#585, `Summary`). `MissList` is shared with the check tab.
 // Covering test: test/cell-map-screen.test.ts, test/cell-map-lists-screen.test.ts, test/cell-map-outs.test.ts (render).
 import { liveGrow, type MapCheck, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
-import { Button, NextStep } from '../../../shared/ui';
+import { Badge, Button, NextStep } from '../../../shared/ui';
 import type { Draft } from '../model/draft';
 import type { MovedProps } from '../model/moved';
 import type { RowsProps } from '../model/rows';
@@ -38,7 +38,8 @@ export function MissList({ noCell, names, pickSvc, setSkip }: MissListProps) {
         {noCell.map((svc) => (
           <li key={svc.value}>
             <span>
-              <b>{svc.label}</b>: {svc.seats.length === 1 ? '1 θέση' : svc.seats.length + ' θέσεις'} χωρίς κελί
+              <b>{svc.label}</b>: {svc.seats.length === 1 ? '1 θέση' : svc.seats.length + ' θέσεις'} χωρίς κελί{' '}
+              <Badge tone="warn">Θέλει απάντηση</Badge>
               {names && (
                 <small className="muted">
                   {' '}

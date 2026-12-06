@@ -175,6 +175,8 @@ describe('το παράθυρο «Χάρτης…»', () => {
     const pic = document.body.querySelector('.cmap__paper .rep-pv__page') as HTMLElement; const sr = pic.shadowRoot!; expect(sr.querySelectorAll('td[data-a]').length).toBeGreaterThan(40);
     // οι προτάσεις είναι κίτρινες και δεν είναι ακόμα στον χάρτη: η αποθήκευση είναι κλειστή
     expect(sr.getElementById('tint')!.textContent).toContain('rgba(240,180,0'); expect(btn(/^Αποθήκευση και χρήση/)!.disabled).toBe(true);
+    // Έντυπα redesign step H: the screen takes the whole window, and the bar at the bottom says what is missing
+    expect(document.body.querySelector('.ui-dialog--full')).not.toBeNull(); expect(document.body.querySelector('.cmap__say--ask')!.textContent).toBe('Ο χάρτης δεν έχει κανένα κελί.');
     // ένα κελί έξω από τις προτάσεις: κείμενο
     const td = sr.querySelector('td[data-a="A2"]') as HTMLElement; await act(async () => { td.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); window.dispatchEvent(new MouseEvent('mouseup')); });
     expect(document.body.textContent).toContain('Κελί A2');
@@ -186,6 +188,7 @@ describe('το παράθυρο «Χάρτης…»', () => {
     await act(async () => { btn(/^Δέξου τις/)!.click(); });
     expect(sr.getElementById('tint')!.textContent).not.toContain('rgba(240,180,0'); expect(sr.querySelector('td[data-a="A2"]')!.getAttribute('data-v')).toBe('ΗΜΕΡΑ ΔΕΥΤΕΡΑ');
     expect(btn(/^Αποθήκευση και χρήση/)!.disabled).toBe(false);
+    expect(document.body.querySelector('.cmap__say')!.textContent).toMatch(/^Ο χάρτης είναι πλήρης\./); expect(document.body.querySelector('.cmap__say--ask')).toBeNull();
     await act(async () => { btn(/^Αποθήκευση και χρήση/)!.click(); }); await act(async () => { await Promise.resolve(); });
     expect(saved).toHaveLength(1); expect(saved[0].done).toBe(true); expect(saved[0].slots).toHaveLength(m.props.length + 1);
     expect(saved[0].slots.find(x => x.ref === 'A2')).toEqual({ ref: 'A2', t: 'text', text: 'ΗΜΕΡΑ {weekday}' }); expect(closed).toBe(1);
