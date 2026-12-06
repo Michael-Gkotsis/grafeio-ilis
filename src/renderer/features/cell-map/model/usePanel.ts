@@ -20,10 +20,11 @@ import {
   type MapModel,
   type SvcOpt,
 } from '../../../../core/excel-in/cellMapEdit';
+import { cdOf } from '../../../../core/excel-in/cellMapSources';
 import type { Draft } from './draft';
 
 /** What the selected cells get: a person of a service seat, a person of a name list, a text, or nothing. */
-export type Kind = 'svc' | 'state' | 'text' | 'none';
+export type Kind = 'svc' | 'cd' | 'state' | 'text' | 'none';
 
 /** What `usePanel` reads. */
 export interface PanelIn {
@@ -34,10 +35,13 @@ export interface PanelIn {
   sel: string[];
   /** The Εξοδούχοι file: no service seats, the first answer is a person of a list. */
   outs?: boolean;
+  /** The cadre duties of the settings (`cadreServices`); without them the answer «Υπηρεσία στελέχους» has no choice. */
+  cadre?: { value: string; label: string }[];
 }
 
 const kindOf = (slot: MapSlot | undefined, outs: boolean): Kind => {
   if (!slot) return outs ? 'state' : 'svc';
+  if (slot.t === 'seat' && cdOf(slot.k) != null) return 'cd';
   return slot.t === 'list' ? 'state' : slot.t === 'text' ? 'text' : 'svc';
 };
 
@@ -45,7 +49,7 @@ const kindOf = (slot: MapSlot | undefined, outs: boolean): Kind => {
 const textFor = (model: PanelIn['model'], ref: string) => textWithDay(model.texts[ref] || '') || model.texts[ref] || '';
 
 /** The state of the panel. `refs` are the selected cells in the order they take seats. */
-export function usePanel({ model, svcs, d, sel, outs = false }: PanelIn) {
+export function usePanel({ model, svcs, d, sel, outs = false, cadre = [] }: PanelIn) {
   const refs = sortRefs(sel);
   const first = slotAt(d.slots, refs[0]) || slotAt(d.props, refs[0]);
   const [kind, setKind] = useState<Kind>(kindOf(first, outs));
@@ -53,6 +57,10 @@ export function usePanel({ model, svcs, d, sel, outs = false }: PanelIn) {
   // first choice: the service the cell has already, else the first one that still has seats without a cell
   const [svc, setSvc] = useState<string>(
     (first?.t === 'seat' && svcOf(first.k)) || mapCheck(svcs, d.slots, d.skip).noCell[0]?.value || svcs[0]?.value || '',
+  );
+  // the cadre duty: the one the cell has already, else the first of the settings
+  const [cdSvc, setCdSvc] = useState<string>(
+    first?.t === 'seat' && cdOf(first.k) != null ? first.k : cadre[0]?.value || '',
   );
   const [part, setPart] = useState<SeatPart>(first?.t === 'seat' ? first.part : 'name');
   const cur = svcs.find((x) => x.value === svc);
@@ -82,6 +90,8 @@ export function usePanel({ model, svcs, d, sel, outs = false }: PanelIn) {
     setSvc,
     part,
     setPart,
+    cdSvc,
+    setCdSvc,
     cur,
     seatOf,
     pickSeat: (ref: string, k: string) => setPicks({ ...picks, [ref]: k }),

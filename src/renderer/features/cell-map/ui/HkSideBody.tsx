@@ -10,11 +10,13 @@
 // Covering test: test/cell-map-back.test.ts (the dialog flow in jsdom).
 import { useState, type CSSProperties } from 'react';
 import type { ISODate } from '../../../../core/lib/dates';
+import type { AppState } from '../../../../core/model/state';
 import { upper } from '../../../../core/lib/text';
 import { mapText, type MapSlot } from '../../../../core/excel-in/cellMap';
 import { slotAt, sortRefs, textWithDay } from '../../../../core/excel-in/cellMapEdit';
 import { backSlotLabel } from '../../../../core/excel-in/cellMapBack';
 import type { MapScreen } from '../../../../shared/ipc/cellMap';
+import { useStore } from '../../../shared/model';
 import { Alert, Badge, Button, Segmented } from '../../../shared/ui';
 import { backValues, type BackNoteProps } from '../model/back';
 import type { Mark, Zoom } from '../model/draft';
@@ -174,11 +176,11 @@ const marksOf = (mine: MapSlot[], props: MapSlot[]): Record<string, Mark> =>
   ]);
 
 /** What the cells show on the picture: the short name of a back page item, or the text of the day `date`. */
-const valuesOf = (p: HkSideProps, mine: MapSlot[]): Record<string, string> => ({
+const valuesOf = (p: HkSideProps, mine: MapSlot[], state: AppState): Record<string, string> => ({
   ...backValues(p.props),
   ...backValues(p.slots),
   ...Object.fromEntries(
-    mine.flatMap((slot) => (slot.t === 'text' ? [[slot.ref, upper(mapText(slot.text, p.date))]] : [])),
+    mine.flatMap((slot) => (slot.t === 'text' ? [[slot.ref, upper(mapText(slot.text, p.date, state))]] : [])),
   ),
 });
 
@@ -203,6 +205,7 @@ function SideSummary({ p }: { p: HkSideProps }) {
 
 /** The screen of the other sheet. */
 export function HkSideBody(p: HkSideProps) {
+  const { state } = useStore();
   const mine = p.slots.filter((slot) => !slot.sheet);
   return (
     <div className="cmap__cols">
@@ -215,7 +218,7 @@ export function HkSideBody(p: HkSideProps) {
           key={'side:' + p.model.sheet}
           pv={p.model.pv}
           marks={marksOf(mine, p.props)}
-          values={valuesOf(p, mine)}
+          values={valuesOf(p, mine, state)}
           sel={p.sel}
           onSel={p.onSel}
           zoom={p.zoom}

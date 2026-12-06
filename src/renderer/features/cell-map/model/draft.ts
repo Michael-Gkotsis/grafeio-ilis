@@ -26,6 +26,7 @@ import {
   type MapModel,
   type SvcOpt,
 } from '../../../../core/excel-in/cellMapEdit';
+import { cadreServices } from '../../../../core/excel-in/cellMapSources';
 import { PART_SHORT } from './lists';
 
 /** The two tabs of the screen. */
@@ -137,14 +138,15 @@ type RankOf = (slot: { state: string; i: number }) => number;
  * A short text for a cell on the picture: the seat, the place in a state list, or the text for the day.
  * @param rank the place of a list cell with no holes (a list with cells 1 and 3 shows «1» and «2»); without it, `i`
  */
-export function shortLabel(slot: MapSlot, svcs: SvcOpt[], date: ISODate, rank?: RankOf): string {
-  if (slot.t === 'text') return upper(mapText(slot.text, date));
+export function shortLabel(slot: MapSlot, svcs: SvcOpt[], date: ISODate, state: AppState, rank?: RankOf): string {
+  if (slot.t === 'text') return upper(mapText(slot.text, date, state));
   if (slot.t === 'count' || slot.t === 'back') return '';
   const tail = slot.part === 'who' || slot.part === 'name' ? '' : ' (' + PART_SHORT[slot.part] + ')';
   if (slot.t === 'list')
     return listLabel(slot.state).replace(/ \(.*$/, '') + ' ' + ((rank ? rank(slot) : slot.i) + 1) + tail;
   const seat = svcs.flatMap((svc) => svc.seats).find((x) => x.k === slot.k);
-  return seat ? seat.label + tail : '(' + slot.k + ')';
+  const cadre = cadreServices(state.settings).find((x) => x.value === slot.k);
+  return seat ? seat.label + tail : cadre ? cadre.label + tail : '(' + slot.k + ')';
 }
 
 /**
@@ -170,7 +172,7 @@ export function valuesOf(
     return Object.fromEntries(
       [...d.props, ...d.slots]
         .filter((slot) => !slot.sheet)
-        .map((slot) => [slot.ref, shortLabel(slot, svcs, date, d.slots.includes(slot) ? inMap : inProps)]),
+        .map((slot) => [slot.ref, shortLabel(slot, svcs, date, state, d.slots.includes(slot) ? inMap : inProps)]),
     );
   }
   // with every cell of the map: a list that goes on on another sheet shows the right people here

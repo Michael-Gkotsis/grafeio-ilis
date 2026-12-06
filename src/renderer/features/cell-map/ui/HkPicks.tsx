@@ -16,6 +16,7 @@ import { absKeysOf, hkColLabel, hkRowList, hkRowsOf, kolKeysOf } from '../../../
 import type { RowRule } from '../../../../core/excel-in/hkRules';
 import { MAP_WORDS, mapText } from '../../../../core/excel-in/cellMap';
 import { COL_PICKS, rowText, type ColPick } from '../../../../core/excel-in/cellMapHkDraft';
+import { useStore } from '../../../shared/model';
 import { Button, Select, type ValueEvent } from '../../../shared/ui';
 import type { ColPickState } from '../model/useHkPanel';
 
@@ -23,6 +24,9 @@ const WORD_LABEL: Record<string, string> = {
   '{date}': 'Ημερομηνία 16/11/2026',
   '{dateLong}': 'Ημερομηνία 16 ΝΟΕΜΒΡΙΟΥ 2026',
   '{weekday}': 'Ημέρα (ΔΕΥΤΕΡΑ)',
+  '{out}': 'Ώρα εξόδου 17:00',
+  '{back}': 'Ώρα επιστροφής 22:00',
+  '{backDn}': 'Επιστροφή ΔΝ 06:00',
 };
 
 /** «‹ Πίσω στη σύνοψη»: clears the selection. */
@@ -176,6 +180,7 @@ export interface DayTextProps {
 
 /** A text with the day in it: the text, the three words of the day, what it writes for `date`, and «Βάλε». */
 export function DayText({ id, label, text, setText, date, onPut }: DayTextProps) {
+  const { state } = useStore();
   return (
     <div className="cmap__form">
       <div className="field">
@@ -197,7 +202,7 @@ export function DayText({ id, label, text, setText, date, onPut }: DayTextProps)
         ))}
       </div>
       <p className="tm__help">
-        Για τις {dmy(date)} θα γράψει: <b>{upper(mapText(text, date)) || '(κενό)'}</b>
+        Για τις {dmy(date)} θα γράψει: <b>{upper(mapText(text, date, state)) || '(κενό)'}</b>
       </p>
       <Button disabled={!text.trim()} why="Γράψε το κείμενο" onClick={onPut}>
         Βάλε

@@ -15,12 +15,32 @@ import type { BackItem } from './cellMapBackItems';
 import { MORE_PARTS, isMorePart, type MorePart } from './cellMapLists';
 import type { ColRule, RowRule } from './hkRules';
 
-/** The parts of a person a seat cell can hold. `who` = rank + full name, `name` = full name. */
-export const SEAT_PARTS = ['who', 'name', 'last', 'first', 'rank'] as const;
+/**
+ * The parts of a person a seat cell can hold. `who` = rank + full name, `name` = full name, `whoSpec` = rank, the
+ * specialty in parentheses, full name («ΣΤΡ (ΤΘ) ΜΟΥΡΤΟΣ ΦΙΛΙΠΠΟΣ»), `wpn` = the weapon number. The last five are also
+ * columns of a name list (`MORE_PARTS`); an empty value empties the cell.
+ */
+export const SEAT_PARTS = [
+  'who',
+  'name',
+  'last',
+  'first',
+  'rank',
+  'whoSpec',
+  'wpn',
+  'spec',
+  'phone',
+  'asm',
+  'si',
+  'father',
+] as const;
 /** One of `SEAT_PARTS`. */
 export type SeatPart = (typeof SEAT_PARTS)[number];
-/** The columns of a name list: the parts of a seat and the more columns of step 5 (cellMapLists.ts). */
-export const LIST_PARTS = [...SEAT_PARTS, ...MORE_PARTS] as const;
+/**
+ * The columns of a name list: the first five parts of a seat, the more columns of step 5 (cellMapLists.ts) and the two
+ * seat parts a list got later (`wpn`, `whoSpec`). The rest of `SEAT_PARTS` are in `MORE_PARTS` already.
+ */
+export const LIST_PARTS = [...SEAT_PARTS.slice(0, 5), ...MORE_PARTS, 'whoSpec', 'wpn'] as const;
 /** One of `LIST_PARTS`. */
 export type ListPart = SeatPart | MorePart;
 /** True for a part a seat cell can hold. */
@@ -29,21 +49,21 @@ export const isSeatPart = (value: unknown): value is SeatPart => (SEAT_PARTS as 
 export const isListPart = (value: unknown): value is ListPart => isSeatPart(value) || isMorePart(value);
 /** True for a column with a name in it: only these count for the question «does a person have a cell?». */
 export const isNamePart = (part: ListPart): boolean =>
-  part === 'who' || part === 'name' || part === 'last' || part === 'first';
+  part === 'who' || part === 'name' || part === 'last' || part === 'first' || part === 'whoSpec';
 
 /**
  * One cell of a map. `ref` is an A1 reference («E10»); `sheet` only when the cell is on another sheet than the map's.
  * A count cell is empty when the count is 0, unless `zero` asks for a written 0. A text cell may hold the words of
  * `MAP_WORDS`; a text cell with no text empties the cell (a fixed text of the form that is not right). A list cell is
  * person number `i` (from 0) of the name list `state` (cellMapLists.ts: a state «st:NOS», the outs or the stayers of the
- * day «out:OUT» / «out:STAY», a room «room:3»); `part` = what it writes of the person, and the cells with the same `i`
+ * day «out:OUT» / «out:STAY», only the ΔΝ «out:DN», the outs without ΔΝ «out:EXIT», a room «room:3»); `part` = what it writes of the person, and the cells with the same `i`
  * are the row of one person (one column for each part). A back cell takes something from the back page of the ΗΚΑΙ
  * (step 5c, cellMapBack.ts): a section of the day's changes (one cell = all its lines, several cells = one text line
  * in each, `i` from top to bottom) or a single item; main gives its value (main/shared/forms/cellBack.ts).
  */
 export type MapSlot = { ref: string; sheet?: string } & (
   | { t: 'count'; row: RowRule; col: ColRule; zero?: boolean }
-  | { t: 'seat'; k: string; part: SeatPart }
+  | { t: 'seat'; k: string; part: SeatPart } // `k` = `cd:<serviceId>`: the cadre member on that duty of the day
   | { t: 'text'; text: string }
   | { t: 'list'; state: string; i: number; part: ListPart }
   | { t: 'back'; item: BackItem; i: number }

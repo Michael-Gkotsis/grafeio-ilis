@@ -181,6 +181,9 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   `ui/GrowBox.tsx` (`GrowBox` = a title and «Νέα γραμμή κάτω από…» / «Νέα στήλη δεξιά από…» under the panel of a label; `GrowNote` = «Αλλαγές
   στο έντυπο» with the formulas the user must check and «Αναίρεση τελευταίας αλλαγής»; `CopyBtn`, also in «Γραμμές του εντύπου») with
   `model/grow.ts`, `model/useGrow.ts`, `model/useCopyOut.ts`.
+  New sources (A2-A4, Michael 6/12; `core/excel-in/cellMapSources.ts`): a seat cell with key `cd:<serviceId>` = the cadre member on that cadre duty of the day
+  (`cadreOn`; nobody = empty cell; never in the save gate); more seat parts `whoSpec` (name part), `wpn`, `spec`, `phone`, `asm`, `si`, `father` (empty value = empty cell);
+  text words `{out}` `{back}` `{backDn}` (`mapText` now takes the state; `dayTimes`); lists `out:DN` / `out:EXIT` and the list column `ret`. Copies of a unit's form only; no output of the app changes.
   Name lists, Εξοδούχοι and the back page of the ΗΚΑΙ (step 5, main #601 #602 #603). The shapes of a map are `core/excel-in/cellMapTypes.ts`
   and their reading from the settings `cellMapRead.ts` (`cellMap.ts` re-exports both; an older version cannot read a map with anything
   of step 5 and does not use it). Lists: `core/excel-in/cellMapLists.ts` = the sources of a list cell (`st:*` a state list, `out:OUT` /

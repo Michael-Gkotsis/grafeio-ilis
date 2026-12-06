@@ -1,6 +1,7 @@
-// Three of the four answers of the panel «what goes here» of the screen «Χάρτης…».
+// Four of the five answers of the panel «what goes here» of the screen «Χάρτης…».
 //
-// Purpose: `SeatForm` (a person of a service seat: service, part of the person, one seat per cell), `TextForm` (a text
+// Purpose: `SeatForm` (a person of a service seat: service, part of the person, one seat per cell), `CadreForm` (the cadre member of a
+//   cadre duty), `TextForm` (a text
 //   with the day in it) and `NoneForm` (out of the map). The fourth answer, a person of a name list, is ListForm.tsx.
 // Does NOT: hold state (model/usePanel.ts does) or change the draft: each form calls `apply` with the cells it made.
 // Owner layer: renderer/features/cell-map.
@@ -11,6 +12,7 @@ import { dmy } from '../../../../core/lib/dates';
 import { upper } from '../../../../core/lib/text';
 import { MAP_WORDS, SEAT_PARTS, mapText, type MapSlot, type SeatPart } from '../../../../core/excel-in/cellMap';
 import { PART_LABEL, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
+import { useStore } from '../../../shared/model';
 import { Alert, Button, Select, type ValueEvent } from '../../../shared/ui';
 import type { Panel } from '../model/usePanel';
 
@@ -18,6 +20,9 @@ const WORD_LABEL: Record<string, string> = {
   '{date}': 'Ημερομηνία 16/11/2026',
   '{dateLong}': 'Ημερομηνία 16 ΝΟΕΜΒΡΙΟΥ 2026',
   '{weekday}': 'Ημέρα (ΔΕΥΤΕΡΑ)',
+  '{out}': 'Ώρα εξόδου 17:00',
+  '{back}': 'Ώρα επιστροφής 22:00',
+  '{backDn}': 'Επιστροφή ΔΝ 06:00',
 };
 
 /** Puts `add` into the map and takes the cells `drop` out. */
@@ -109,8 +114,61 @@ export function SeatForm({ panel, svcs, apply }: { panel: Panel; svcs: SvcOpt[];
   );
 }
 
+/**
+ * The cadre member on a cadre duty of the day (ΑΥΔΜ, ΕΕΑΣ…): the duty and the part of the person. Nobody on the duty that
+ * day: the cell goes out empty.
+ */
+export function CadreForm({
+  panel,
+  cadre,
+  apply,
+}: {
+  panel: Panel;
+  cadre: { value: string; label: string }[];
+  apply: Apply;
+}) {
+  if (!cadre.length)
+    return (
+      <Alert tone="warn">
+        <span>Δεν υπάρχουν υπηρεσίες στελεχών. Φτιάξε τες στις Ρυθμίσεις › Υπηρεσίες στελεχών.</span>
+      </Alert>
+    );
+  const { refs, part, cdSvc } = panel;
+  return (
+    <div className="cmap__form">
+      <div className="field">
+        <label className="field__label" htmlFor="cm-cd">
+          Υπηρεσία στελέχους
+        </label>
+        <Select
+          id="cm-cd"
+          className="ui-input"
+          value={cdSvc}
+          onChange={(e: ValueEvent) => panel.setCdSvc(e.target.value)}
+        >
+          {cadre.map((svc) => (
+            <option key={svc.value} value={svc.value}>
+              {svc.label}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <PartField id="cm-cd-part" panel={panel} />
+      <p className="tm__help">Αν κανείς δεν έχει την υπηρεσία εκείνη τη μέρα, το κελί μένει άδειο.</p>
+      <Button
+        disabled={!cdSvc}
+        why="Διάλεξε υπηρεσία"
+        onClick={() => apply(refs.map((ref): MapSlot => ({ ref, t: 'seat', k: cdSvc, part })))}
+      >
+        Βάλε {cellsText(refs.length)}
+      </Button>
+    </div>
+  );
+}
+
 /** A text with the day in it; the buttons add a word that the app changes to the date or the weekday. */
 export function TextForm({ panel, date, apply }: { panel: Panel; date: ISODate; apply: Apply }) {
+  const { state } = useStore();
   const { text, refs } = panel;
   return (
     <div className="cmap__form">
@@ -133,7 +191,7 @@ export function TextForm({ panel, date, apply }: { panel: Panel; date: ISODate; 
         ))}
       </div>
       <p className="tm__help">
-        Για τις {dmy(date)} θα γράψει: <b>{upper(mapText(text, date)) || '(κενό)'}</b>
+        Για τις {dmy(date)} θα γράψει: <b>{upper(mapText(text, date, state)) || '(κενό)'}</b>
       </p>
       <div className="cmap__acts">
         <Button

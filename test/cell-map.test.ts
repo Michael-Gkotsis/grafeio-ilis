@@ -221,9 +221,9 @@ describe('Χάρτης προτύπου: η προεπισκόπηση είνα�
 describe('Χάρτης προτύπου: κείμενα της μέρας και λίστες καταστάσεων', () => {
   const stat = (pid: number, type: Status['type']): Status => ({ id: 's' + pid + type, pid, type, from: D2, to: D2 } as Status);
   it('οι λέξεις του κειμένου γίνονται η μέρα', () => {
-    expect(mapText('ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ ΤΗΣ {dateLong}', D2)).toBe('ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ ΤΗΣ 16 ΝΟΕΜΒΡΙΟΥ 2026');
-    expect(mapText('{weekday} {date}', D2)).toBe('Δευτέρα 16/11/2026');
-    expect(mapText('ΧΩΡΙΣ ΛΕΞΕΙΣ', D2)).toBe('ΧΩΡΙΣ ΛΕΞΕΙΣ');
+    expect(mapText('ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ ΤΗΣ {dateLong}', D2, svState())).toBe('ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ ΤΗΣ 16 ΝΟΕΜΒΡΙΟΥ 2026');
+    expect(mapText('{weekday} {date}', D2, svState())).toBe('Δευτέρα 16/11/2026');
+    expect(mapText('ΧΩΡΙΣ ΛΕΞΕΙΣ', D2, svState())).toBe('ΧΩΡΙΣ ΛΕΞΕΙΣ');
   });
   it('ο τίτλος παίρνει τη μέρα και η λίστα τα άτομα της κατάστασης με τη σειρά· ό,τι δεν χωράει το λέει η εξαγωγή', async () => {
     const t = await sv2(1); const s0 = svState(); const g = s0.guards[D2]; const free = s0.people.filter(p => !Object.values(g).includes(p.id)).slice(0, 3);
@@ -267,7 +267,7 @@ describe('Χάρτης προτύπου: ανάγνωση από τις ρυθμ
     const bad: unknown[] = [
       null, 'x', { ...ok, id: 5 }, { ...ok, kind: 'roster' }, { ...ok, hash: '' }, { ...ok, slots: 'x' },
       { ...ok, slots: [{ ref: 'c5', t: 'seat', k: 'th1', part: 'name' }] }, { ...ok, slots: [{ ref: 'C0', t: 'seat', k: 'th1', part: 'name' }] },
-      { ...ok, slots: [{ ref: 'C5', t: 'seat', k: 'th1', part: 'phone' }] }, { ...ok, slots: [{ ref: 'C5', t: 'seat', k: '', part: 'name' }] },
+      { ...ok, slots: [{ ref: 'C5', t: 'seat', k: 'th1', part: 'zzz' }] }, { ...ok, slots: [{ ref: 'C5', t: 'seat', k: '', part: 'name' }] },
       { ...ok, slots: [{ ref: 'C5', t: 'count', row: { keys: [] }, col: { t: 'force' } }] }, { ...ok, slots: [{ ref: 'C5', t: 'count', row: { keys: ['Στρατιώτες'] }, col: { t: 'new-kind' } }] },
       { ...ok, slots: [ok.slots[0], { ref: 'C6', t: 'text' }] }, { ...ok, slots: [{ ref: 'C6', t: 'list', state: 'st:ΑΓΝΩΣΤΟ', i: 0, part: 'name' }] }, { ...ok, slots: [{ ref: 'C6', t: 'list', state: 'st:NOS', i: -1, part: 'name' }] }, { ...ok, slots: [{ ref: 'C6', t: 'picture' }] }
     ];
