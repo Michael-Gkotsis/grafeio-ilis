@@ -93,7 +93,7 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   in the «Έλεγχος υπηρεσιών» and the «Ημερολόγιο μήνα» (`absTypeFallback` / `absShownCode` in `core/statuses/imer.ts`, used by `core/duty/dayCell.ts`
   and the legend of `core/cadre/monthCal.ts`); `TYPES.code` stays as it is (the guide reads it).
 - ΗΚΑΙ leaves warning (P-124): when leaves start on the day and «Άδειες στο 3. Άδειες» is off, `hkaiLeavesClosed` (`core/hkai/hkaiText.ts`) counts them;
-  `leavesClosedChecks` (`core/forms/preflight.ts`) gives the ⚠ of the export; `renderer/pages/hkai/ui/HkLeavesNotice.tsx` shows it with «Γράψε τις σήμερα»
+  `hkaiResultWarnings` (same file) adds it to the warnings of the ΗΚΑΙ export result (`main/features/exports/service.ts`; not a preflight check, so it never asks «Το ξέρω, συνέχισε»); `renderer/pages/hkai/ui/HkLeavesNotice.tsx` shows it with «Γράψε τις σήμερα»
   and «Γράφε τις πάντα» (`renderer/shared/model/useLeavesAlways.ts`); the «Χάρτης…» of the ΗΚΑΙ shows the same note in `BackNote` (`leavesOff`).
 - Preview of a form on the screen (Υπηρεσίες › ΦΡΟΥΡΑ, the check, ΗΚΑΙ): it is the SAME file the export writes (`produce`), as pages as
   they will be printed (@decision Michael 24/11). Main: `main/features/print/formPreview.ts` (`printSetup` is shared with the print
