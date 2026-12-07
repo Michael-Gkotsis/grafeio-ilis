@@ -205,7 +205,7 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   a copy with `svc` are hidden, not deleted, on a day the service has no seats; the print layout skips hidden rows) and
   `main/shared/forms/cellCopyTotals.ts` (`growTotals`, called by `runOp` after a copy: a formula range that ends at the row `to` grows
   with `takeRanges` of `cellGrowRefs.ts`; other formulas that read row `to` go to the notes, `MapModel.opNotes`). `core/excel-in/cellMapSkip.ts`
-  (`skippedOnDay`, `skipWarning`, `skipCountOf`, `skippedAhead`): a seat in `CellMap.skip` that has a person on the day gives ONE warning
+  (`skippedOnDay`, `skipWarning`, `skipCountOf`, `skippedAhead`): a seat in `CellMap.skip` that has a person on the day and is not in `CellMap.skipSeen` (optional, additive: seats of `skip` the user confirmed with «Σωστό, δεν μπαίνουν ποτέ», pruned to `skip` on read and on save; `Draft.skipSeen`, `seeSkip`) gives ONE warning
   of the export («N θέσεις της μέρας δεν είναι στο χαρτί: …», `cellFill.ts` `skipWarnings`); `mapOpenOf` (`main/features/exports/forms.ts`)
   adds `mapOpen` to the export result and to `FormPv` (with `offPaper`), so the toast and `RealPreview` offer «Άνοιξε τον χάρτη…» and
   `FrouraPv` (`pvLine`) does not say «✓ Πλήρης»; the map screen lists the skipped seats that have people from today on first, with

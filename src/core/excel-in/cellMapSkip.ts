@@ -1,7 +1,7 @@
 // Template map: the seats of the day that the user said are not on the form, but have a person (P-151).
 //
 // Purpose: `skippedOnDay` = the services whose seats are in `CellMap.skip` («Δεν μπαίνουν σε αυτό το έντυπο») and have a
-//   person on a day; `skipWarning` / `skipCountOf` = the warning of the export and the number the preview shows; `skippedAhead`
+//   person on a day and are not in `skipSeen` (the user said «Σωστό, δεν μπαίνουν ποτέ»); `skipWarning` / `skipCountOf` = the warning of the export and the number the preview shows; `skippedAhead`
 //   = the same seats with people on some day from a day on, for the map screen («Βάλ' τες στο έντυπο»).
 // Does NOT: read a file, write a cell, or change the map: the answer «not on this form» stays until the user changes it.
 // Owner layer: core/excel-in (pure).
@@ -46,15 +46,24 @@ export function skippedOnDay(s: AppState, d: ISODate, map: CellMap): SkipSvc[] {
   const people = seatMap(s);
   const seats = s.guards[d] || {};
   const has = (k: string): number => (seats[k] != null && people.has(seats[k] as number) ? 1 : 0);
-  return skipped(mapServices(s, map.phase || s.settings.phase), liveSkip(map.skip || [], map.slots), has);
+  const seen = new Set(map.skipSeen || []);
+  const open = liveSkip(map.skip || [], map.slots).filter((k) => !seen.has(k));
+  return skipped(mapServices(s, map.phase || s.settings.phase), open, has);
 }
 
 /**
  * The seats of `svcs` in `skip` (the draft's live answers) with a person on some day from `from` on (the days the guards
  * have). `days` = the most days one seat has.
  * @param from the first day that counts (today)
+ * @param seen seats the user confirmed are never on the form (`skipSeen`): they are not listed
  */
-export function skippedAhead(s: AppState, from: ISODate, svcs: SvcOpt[], skip: string[]): SkipSvc[] {
+export function skippedAhead(
+  s: AppState,
+  from: ISODate,
+  svcs: SvcOpt[],
+  skip: string[],
+  seen: string[] = [],
+): SkipSvc[] {
   const people = seatMap(s);
   const days = Object.keys(s.guards).filter((d) => d >= from);
   const count = (k: string): number =>
@@ -62,7 +71,11 @@ export function skippedAhead(s: AppState, from: ISODate, svcs: SvcOpt[], skip: s
       const id = s.guards[d]?.[k];
       return id != null && people.has(id as number);
     }).length;
-  return skipped(svcs, skip, count);
+  return skipped(
+    svcs,
+    skip.filter((k) => !seen.includes(k)),
+    count,
+  );
 }
 
 /** How many seats a list of services holds. */
@@ -76,7 +89,7 @@ function seatWord(svc: SkipSvc, label: string): string {
 
 /**
  * The warning of the export: «5 θέσεις της μέρας δεν είναι στο χαρτί: Μαγειρεία 1, 2, 3, 4, 5. Στον χάρτη είπες «Δεν μπαίνουν
- * σε αυτό το έντυπο».»; «1 θέση της μέρας …» for one.
+ * σε αυτό το έντυπο». Άνοιξε τον χάρτη για να τις βάλεις ή για να πεις ότι δεν μπαίνουν ποτέ.»; «1 θέση της μέρας …» for one.
  * @returns '' when no seat of the day is missing
  */
 export function skipWarning(list: SkipSvc[]): string {
@@ -90,7 +103,7 @@ export function skipWarning(list: SkipSvc[]): string {
     (n === 1 ? '1 θέση της μέρας' : n + ' θέσεις της μέρας') +
     MARK +
     names.join('; ') +
-    '. Στον χάρτη είπες «Δεν μπαίνουν σε αυτό το έντυπο».'
+    '. Στον χάρτη είπες «Δεν μπαίνουν σε αυτό το έντυπο». Άνοιξε τον χάρτη για να τις βάλεις ή για να πεις ότι δεν μπαίνουν ποτέ.'
   );
 }
 

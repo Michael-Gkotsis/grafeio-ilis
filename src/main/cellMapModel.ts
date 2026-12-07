@@ -315,6 +315,7 @@ export function draftMap(
     done: o.done,
     slots: req.slots,
     skip: req.skip,
+    skipSeen: req.skipSeen,
     keep: req.keep,
   };
   // an ΗΚΑΙ map has no phase; it keeps the headings the user answered and its new rows and columns

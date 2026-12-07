@@ -56,6 +56,8 @@ export interface BodyProps {
   reject: (refs: string[]) => void;
   acceptAll: () => void;
   setSkip: (keys: string[], on: boolean) => void;
+  /** «Σωστό, δεν μπαίνουν ποτέ»: the seats stay off the form even on days with a person. */
+  seeSkip?: (keys: string[]) => void;
   pickSvc: (value: string) => void;
   /** The rows of the form; without it the screen shows no row actions. */
   rows?: RowsProps;
@@ -158,6 +160,7 @@ function MapStep({ p, check }: { p: BodyProps; check: MapCheck }) {
           check={check}
           acceptAll={p.acceptAll}
           setSkip={p.setSkip}
+          seeSkip={p.seeSkip}
           pickSvc={p.pickSvc}
           rows={p.rows}
           moved={mv}

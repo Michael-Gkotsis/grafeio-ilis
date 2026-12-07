@@ -213,7 +213,9 @@ export function oldWarning(cells: OldCell[], main: string): string {
   return (
     'Το έντυπο έχει ' +
     (cells.length === 1 ? '1 κελί' : cells.length + ' κελιά') +
-    ' με ονόματα ή αριθμούς άλλης μέρας που δεν είναι στον χάρτη: ' +
+    (cells.every((cell) => cell.why === 'copy')
+      ? ' με κείμενα που αντιγράφηκαν με γραμμές που δεν είναι στον χάρτη: '
+      : ' με ονόματα ή αριθμούς άλλης μέρας που δεν είναι στον χάρτη: ') +
     cells.slice(0, 5).map(at).join(', ') +
     (cells.length > 5 ? '…' : '') +
     '. Θα βγουν όπως είναι.'

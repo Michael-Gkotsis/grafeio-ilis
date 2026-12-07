@@ -125,6 +125,8 @@ export interface MapTryReq {
   phase: Phase;
   slots: MapSlot[];
   skip: string[];
+  /** Seats of `skip` confirmed not on the form even on days with a person (`CellMap.skipSeen`). */
+  skipSeen?: string[];
   /** Old cells the user left as they are (`CellMap.keep`). */
   keep?: string[];
   ops?: RowOp[];
@@ -146,6 +148,8 @@ export interface MapSaveReq {
   phase: Phase;
   slots: MapSlot[];
   skip: string[];
+  /** Seats of `skip` confirmed not on the form even on days with a person (`CellMap.skipSeen`). */
+  skipSeen?: string[];
   /** Old cells the user left as they are (`CellMap.keep`). */
   keep?: string[];
   ops?: RowOp[];

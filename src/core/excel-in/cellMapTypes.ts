@@ -119,7 +119,9 @@ export type MapHead = { ref: string } & ({ t: 'who'; row: RowRule } | { t: 'col'
  * A checked template map. `hash` = sha1 of the file it was made for: another file, or the same file after a change,
  * is not filled with it. `done` = the user answered for every cell; a map that is not done writes nothing.
  * `skip` = the seats the user said are not on this form: the export does not warn about them (an ΗΚΑΙ map keeps the
- * rows and states with that answer here, keys `row:…` / `col:…`).
+ * rows and states with that answer here, keys `row:…` / `col:…`). `skipSeen` = the seats of `skip` the user confirmed are
+ * not on this form EVEN on days they have a person («Σωστό, δεν μπαίνουν ποτέ»): only the others give the P-151 warning
+ * (a map without it reads as before: every skipped seat with a person warns).
  * `ops` = the row changes of the form; the cells of `slots` are the places after them. `heads` = see `MapHead`.
  * `kind` = the form: 'services' (one map per phase), 'hkai', and from step 5b 'outs' = the Εξοδούχοι file of the unit
  * (lists and texts; no phase). `keep` = the cells of the form with an old text (a name, a date, a number of another day) that
@@ -138,6 +140,7 @@ export interface CellMap {
   done: boolean;
   slots: MapSlot[];
   skip?: string[];
+  skipSeen?: string[];
   keep?: string[];
   ops?: RowOp[];
   heads?: MapHead[];

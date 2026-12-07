@@ -85,6 +85,8 @@ export interface SummaryProps extends Pick<MissListProps, 'pickSvc' | 'setSkip'>
   d: Draft;
   check: MapCheck;
   acceptAll: () => void;
+  /** «Σωστό, δεν μπαίνουν ποτέ»; without it the button is not shown. */
+  seeSkip?: (keys: string[]) => void;
   /** The rows of the form; without it the panel says nothing about rows. */
   rows?: RowsProps;
   /** «Το αρχείο άλλαξε»; without it the panel has no such box. */
@@ -102,10 +104,16 @@ export interface SummaryProps extends Pick<MissListProps, 'pickSvc' | 'setSkip'>
 }
 
 /** The seats the user said are not on this form, per service, with «Μπαίνει» to take the answer back. */
-function SkipList({ svcs, d, setSkip, rows }: Pick<SummaryProps, 'svcs' | 'd' | 'setSkip' | 'rows'>) {
+function SkipList({
+  svcs,
+  d,
+  setSkip,
+  seeSkip,
+  rows,
+}: Pick<SummaryProps, 'svcs' | 'd' | 'setSkip' | 'seeSkip' | 'rows'>) {
   const { state, today } = useStore();
   // the seats that have people from today on come first: the paper will miss them (P-151)
-  const ahead = skippedAhead(state, today, svcs, liveSkip(d.skip, d.slots));
+  const ahead = skippedAhead(state, today, svcs, liveSkip(d.skip, d.slots), d.skipSeen);
   const days = new Map(ahead.map((svc) => [svc.value, svc.days || 0]));
   const skipped = svcs
     .map((svc) => ({ ...svc, seats: svc.seats.filter((seat) => d.skip.includes(seat.k)) }))
@@ -130,6 +138,11 @@ function SkipList({ svcs, d, setSkip, rows }: Pick<SummaryProps, 'svcs' | 'd' | 
             {days.has(svc.value) && rows?.onWant && (
               <Button size="sm" onClick={() => rows.onWant?.(svc.value)}>
                 Βάλ' τες στο έντυπο
+              </Button>
+            )}
+            {days.has(svc.value) && seeSkip && (
+              <Button size="sm" variant="ghost" onClick={() => seeSkip(svc.seats.map((seat) => seat.k))}>
+                Σωστό, δεν μπαίνουν ποτέ
               </Button>
             )}
             <Button
@@ -171,7 +184,7 @@ function PropsNote({ n, outs, acceptAll }: { n: number; outs?: boolean; acceptAl
 
 /** The panel. */
 export function Summary(p: SummaryProps) {
-  const { svcs, d, check, setSkip, pickSvc, rows, moved, side, setGrow, outs } = p;
+  const { svcs, d, check, setSkip, seeSkip, pickSvc, rows, moved, side, setGrow, outs } = p;
   return (
     <div className="cmap__panel">
       {moved && <MovedBox mv={moved} />}
@@ -190,7 +203,7 @@ export function Summary(p: SummaryProps) {
       {p.old && <OldBox old={p.old} svcs={svcs} />}
       {outs && <OutsHint slots={d.slots} others={!!p.others} />}
       <MissList noCell={check.noCell} names pickSvc={pickSvc} setSkip={setSkip} />
-      {d.skip.length > 0 && <SkipList svcs={svcs} d={d} setSkip={setSkip} rows={rows} />}
+      {d.skip.length > 0 && <SkipList svcs={svcs} d={d} setSkip={setSkip} seeSkip={seeSkip} rows={rows} />}
       {!outs && !check.noCell.length && d.slots.length > 0 && (
         <NextStep tone="ok" title="Κάθε θέση της εφαρμογής έχει κελί ή απάντηση">
           Δες την καρτέλα «Έλεγχος».

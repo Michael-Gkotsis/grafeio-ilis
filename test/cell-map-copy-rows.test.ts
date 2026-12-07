@@ -19,6 +19,8 @@ import { backOp, mapServices, opsCount, shiftSlots } from '../src/core/excel-in/
 import { oldCells, oldIndex } from '../src/core/excel-in/cellMapOld';
 import { copiedRows, copyInfo } from '../src/core/excel-in/cellMapShift';
 import { skippedOnDay, skipCountOf, skipWarning } from '../src/core/excel-in/cellMapSkip';
+import { applySlots, seeSkip, skipSeats } from '../src/renderer/features/cell-map/model/draft';
+import { cellMapsOf } from '../src/core/excel-in/cellMapRead';
 import { fillWithMap } from '../src/main/shared/forms/cellFill';
 import { applyRowOps, rowOpsRun } from '../src/main/shared/forms/cellEdit';
 import { Workbook } from '../src/main/shared/excel/xlsx';
@@ -303,7 +305,11 @@ describe('2a: θέση της μέρας που δεν είναι στο χαρ�
     expect(
       line.startsWith((n === 1 ? '1 θέση της μέρας' : n + ' θέσεις της μέρας') + ' δεν είναι στο χαρτί: Μαγειρεία '),
     ).toBe(true);
-    expect(line.endsWith('Στον χάρτη είπες «Δεν μπαίνουν σε αυτό το έντυπο».')).toBe(true);
+    expect(
+      line.endsWith(
+        'Στον χάρτη είπες «Δεν μπαίνουν σε αυτό το έντυπο». Άνοιξε τον χάρτη για να τις βάλεις ή για να πεις ότι δεν μπαίνουν ποτέ.',
+      ),
+    ).toBe(true);
     expect(skipCountOf(out.warnings)).toBe(n);
   });
   it('μία θέση: «1 θέση της μέρας…»· χωρίς άτομο στη θέση δεν υπάρχει προειδοποίηση', async () => {
@@ -313,13 +319,44 @@ describe('2a: θέση της μέρας που δεν είναι στο χαρ�
     const one = skippedOnDay(s, D1, skipMap(['mg2']));
     expect(one).toEqual([]);
     expect(skipWarning(skippedOnDay(s, D1, skipMap(['mg1'])))).toBe(
-      '1 θέση της μέρας δεν είναι στο χαρτί: Μαγειρεία 1ος. Στον χάρτη είπες «Δεν μπαίνουν σε αυτό το έντυπο».',
+      '1 θέση της μέρας δεν είναι στο χαρτί: Μαγειρεία 1ος. Στον χάρτη είπες «Δεν μπαίνουν σε αυτό το έντυπο». Άνοιξε τον χάρτη για να τις βάλεις ή για να πεις ότι δεν μπαίνουν ποτέ.',
     );
     const none = await fillWithMap(await form(), s, D1, skipMap(['mg2']));
     expect(skipCountOf(none.warnings)).toBe(0);
     // a seat that has its own name cell is not «not on the paper»
     const withCell = map([], [{ ref: 'C4', t: 'seat', k: 'mg1', part: 'name' }], { skip: ['mg1'] });
     expect(skippedOnDay(s, D1, withCell)).toEqual([]);
+  });
+});
+
+describe('2a: «Σωστό, δεν μπαίνουν ποτέ» (skipSeen)', () => {
+  const seenMap = (skip: string[], skipSeen?: string[]) =>
+    map([], [{ ref: 'A1', t: 'text', text: 'ΚΑΤΑΣΤΑΣΗ' }], { skip, ...(skipSeen ? { skipSeen } : {}) });
+  it('θέση με άτομο που είναι στο skipSeen: καμία προειδοποίηση· η άλλη θέση προειδοποιεί ακόμα', async () => {
+    const s = unit();
+    const filled = ['mg1', 'mg2', 'mg3', 'mg4', 'mg5'].filter((k) => s.guards[D1]?.[k] != null);
+    expect(filled.length).toBeGreaterThan(1);
+    const all = await fillWithMap(await form(), s, D1, seenMap(filled, filled));
+    expect(skipCountOf(all.warnings)).toBe(0);
+    const part = await fillWithMap(await form(), s, D1, seenMap(filled, [filled[0]]));
+    expect(skipCountOf(part.warnings)).toBe(filled.length - 1);
+    expect(skippedOnDay(s, D1, seenMap(filled, []))).toHaveLength(1);
+  });
+  it('ο αναγνώστης: χωρίς skipSeen όπως πριν· κλειδί που δεν είναι στο skip φεύγει', () => {
+    const base = { ...seenMap(['mg1', 'mg2']), done: true };
+    const read = (extra: object) => cellMapsOf({ cellMaps: [{ ...base, ...extra }] })[0];
+    expect(read({}).skipSeen).toBeUndefined();
+    expect(read({ skipSeen: ['mg1'] }).skipSeen).toEqual(['mg1']);
+    expect(read({ skipSeen: ['mg1', 'zz', 7] }).skipSeen).toEqual(['mg1']);
+    expect(read({ skipSeen: ['zz'] }).skipSeen).toBeUndefined();
+  });
+  it('το προσχέδιο: «Σωστό, δεν μπαίνουν ποτέ» το βάζει· «Μπαίνει» ή κελί το βγάζει από skip και skipSeen', () => {
+    const d = { slots: [], props: [], skip: ['mg1', 'mg2'] };
+    const a = seeSkip(d, ['mg1', 'zz']);
+    expect(a.skipSeen).toEqual(['mg1']);
+    expect(skipSeats(a, ['mg1'], false)).toMatchObject({ skip: ['mg2'], skipSeen: [] });
+    const b = applySlots(a, [{ ref: 'C4', t: 'seat', k: 'mg1', part: 'name' }]);
+    expect(b).toMatchObject({ skip: ['mg2'], skipSeen: [] });
   });
 });
 

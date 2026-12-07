@@ -26,6 +26,7 @@ import {
   draftOf,
   pickCells,
   rejectProps,
+  seeSkip,
   skipSeats,
   valuesOf,
   whyNotReady,
@@ -114,6 +115,7 @@ function useDraft(onEdit: () => void, lens: Lens) {
       setSel([]);
     },
     setSkip: (keys: string[], on: boolean) => edit((x) => skipSeats(x, keys, on)),
+    seeSkip: (keys: string[]) => edit((x) => seeSkip(x, keys)),
   };
 }
 
@@ -154,6 +156,7 @@ const reqOf = (file: string | undefined, model: MapScreen, d: Draft) => {
     phase: model.phase,
     slots: d.slots,
     skip: d.skip,
+    ...(d.skipSeen?.length ? { skipSeen: d.skipSeen } : {}),
     ...(d.keep?.length ? { keep: d.keep } : {}),
     ...(d.ops?.length ? { ops: d.ops } : {}),
     ...(grow.length ? { grow } : {}),
