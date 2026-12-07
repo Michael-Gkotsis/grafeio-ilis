@@ -31,7 +31,14 @@ import { postsOn } from '../duty/posts';
 import { seatlessOn } from '../duty/dutyIndex';
 import { statusesFrom, statusesOn } from '../duty/statuses';
 import { outMinOn } from '../duty/presence';
-import { hkaiDiaLines, hkaiEgrLines, hkaiLeaveLines, hkaiPunLines, hkaiReqLines, paperLines } from '../hkai/hkaiText';
+import {
+  hkaiDiaLines,
+  hkaiEgrLines,
+  hkaiLeaveLines,
+  hkaiPunLines,
+  hkaiReqLines,
+  paperLines,
+} from '../hkai/hkaiText';
 import { absKeysOf, hkRowList, kolKeysOf } from '../people/hkRows';
 import { live, isAway, leavePhrase } from '../people/kinds';
 import { rankTxt } from '../people/ranks';

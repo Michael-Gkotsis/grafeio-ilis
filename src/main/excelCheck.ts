@@ -50,17 +50,19 @@ function checkLines(s: AppState, days: ISODate[], hol: boolean[]): { lines: Line
   return { lines, cols: checkDutyCols(s.settings, 'excel', lines.map((l) => l.row)) };
 }
 
-type Vals = { vals: (string | number)[]; mv: Set<number> };
+type Vals = { vals: (string | number)[]; mv: Set<number>; ab: Set<number> };
 // The values of one row: number, name, a code or an absence reason per day, then the totals; `mv`: the columns that
 // hold the code of a move reason or «-» out of the strength.
 function rowValues(s: AppState, ls: Status[], { p, row }: Line, i: number, days: ISODate[], cols: CheckCols): Vals {
   const vals: (string | number)[] = [i + 1, upperOrd(rankTxt(p)), upperOrd(p.last), upperOrd(p.first + fatherTxt(p))];
   const mv = new Set<number>();
+  const ab = new Set<number>(); // hospital / honorary codes (no dot): drawn as an absence too
   // a duty, else «-» / the move reason out of the strength, else the reason of the absence (Κ.Α, ΑΝ.ΑΔ, Ε.Υ…,
   // ΠΡΟΑΝ.): the same rule as the screen grid
   for (const [j, d] of days.entries()) {
     const dc = dayCell(s, ls, p.id, d, row.codes[j], p);
     if (dc.move) mv.add(vals.length);
+    if (dc.plain) ab.add(vals.length);
     vals.push(dc.text);
   }
   const c = row.byKind;
@@ -71,10 +73,10 @@ function rowValues(s: AppState, ls: Status[], { p, row }: Line, i: number, days:
     ...cols.base.map(([, k]) => c[k] || ''),
     ...cols.own.map((n) => row.own[n] || ''),
   );
-  return { vals, mv };
+  return { vals, mv, ab };
 }
 
-function writeRow(ws: ExcelJS.Worksheet, r: number, { vals, mv }: Vals, hol: boolean[], look: Look) {
+function writeRow(ws: ExcelJS.Worksheet, r: number, { vals, mv, ab }: Vals, hol: boolean[], look: Look) {
   const { F, Z, al, FT } = look;
   const row = ws.getRow(r);
   const nd = hol.length;
@@ -87,7 +89,7 @@ function writeRow(ws: ExcelJS.Worksheet, r: number, { vals, mv }: Vals, hol: boo
     if (j >= FIX.length && j < FIX.length + nd) {
       if (hol[j - FIX.length]) cell.fill = gray;
       // grey italics: an absence reason with a dot (Κ.Α…) and the code of a move reason (Michael 1/12), not a duty code
-      if (typeof v === 'string' && (v.includes('.') || mv.has(j)))
+      if (typeof v === 'string' && (v.includes('.') || mv.has(j) || ab.has(j)))
         cell.font = { name: F, size: Math.max(6, Z - 2), italic: true, color: { argb: 'FF666666' } };
       else if (v) cell.font = { ...FT.data, bold: true };
     }

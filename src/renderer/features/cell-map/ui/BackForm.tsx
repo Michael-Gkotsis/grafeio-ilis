@@ -99,7 +99,17 @@ const missHelp = (others: boolean): string =>
   ' Όσα δεν έχουν κελί και η μέρα έχει κάτι για αυτά, η εξαγωγή τα λέει στις προειδοποιήσεις.';
 
 /** «Πίσω σελίδα» in the summary. */
-export function BackNote({ all, props, waiting, skip, others, onAccept, onSkip }: BackNoteProps) {
+export function BackNote({
+  all,
+  props,
+  waiting,
+  skip,
+  others,
+  leavesOff,
+  onLeavesAlways,
+  onAccept,
+  onSkip,
+}: BackNoteProps) {
   const sums = backSums(all);
   const miss = backMissing(all, skip).filter((key) => !waiting.includes(key));
   return (
@@ -112,6 +122,14 @@ export function BackNote({ all, props, waiting, skip, others, onAccept, onSkip }
           </span>
           <Button size="sm" onClick={onAccept}>
             Δέξου {props.length === 1 ? 'το' : 'τα ' + props.length}
+          </Button>
+        </Alert>
+      )}
+      {leavesOff && (
+        <Alert tone="warn">
+          <span>Οι άδειες γράφονται μόνο όταν είναι ανοιχτός ο διακόπτης «Άδειες στο 3. Άδειες».</span>
+          <Button size="sm" onClick={onLeavesAlways}>
+            Γράφε τις πάντα
           </Button>
         </Alert>
       )}

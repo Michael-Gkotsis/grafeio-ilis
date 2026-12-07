@@ -10,13 +10,23 @@
 //   side of a form is often on its own sheet; its cells go into the same map and the same export.
 // Covering test: test/cell-map-back.test.ts (the dialog flow in jsdom).
 import { useMemo, useState } from 'react';
+import { useLeavesAlways } from '../../../shared/model';
 import type { Settings } from '../../../../core/model/settings';
 import type { MapSlot } from '../../../../core/excel-in/cellMap';
 import { putSlots, shiftSlots, viewSlots, type Shift } from '../../../../core/excel-in/cellMapEdit';
 import { backKey, backOff, isBackSlot } from '../../../../core/excel-in/cellMapBack';
 import { hkSlots, type HkDraft } from '../../../../core/excel-in/cellMapHkDraft';
 import type { MapScreen } from '../../../../shared/ipc/cellMap';
-import { freshBack, propsAfterPut, putPlan, sideAfterPut, withBackPut, type BackNoteProps, type HkBack } from './back';
+import {
+  freshBack,
+  leavesOff,
+  propsAfterPut,
+  putPlan,
+  sideAfterPut,
+  withBackPut,
+  type BackNoteProps,
+  type HkBack,
+} from './back';
 import { sheetOf, withSkip } from './hkView';
 import { useSide } from './useSide';
 
@@ -43,6 +53,7 @@ const ownSheet = (slots: MapSlot[]): MapSlot[] => slots.filter((slot) => !slot.s
 /** The hook. `reset` runs with every load of the file. */
 export function useHkBack(ctx: HkBackCtx) {
   const { model, d } = ctx;
+  const { always } = useLeavesAlways();
   // the cells of the other sheets, as the map stores them
   const [side, setSide] = useState<MapSlot[]>(NO_SLOTS);
   // the open proposals: the ones of the sheet of the front page have no sheet name
@@ -73,6 +84,8 @@ export function useHkBack(ctx: HkBackCtx) {
     waiting: [...bprops.filter(isBackSlot).map((slot) => backKey(slot.item)), ...backOff(ctx.settings)],
     skip: d.skip,
     others: !!model && model.sheets.length > 1,
+    leavesOff: leavesOff(ctx.settings, all),
+    onLeavesAlways: always,
     onAccept: () => put(viewProps),
     onSkip: (keys) => ctx.edit((x) => withSkip(x, keys)),
   };
