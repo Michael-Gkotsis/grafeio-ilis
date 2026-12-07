@@ -158,6 +158,16 @@
   margin: 0;
   font-size: 13px;
 }
+/* «Πόσες φορές» and «Για την υπηρεσία» of the copy action (ui/RowsBox.tsx) */
+.cmap__copyfields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.cmap__times {
+  width: 4.5em;
+}
 /* «Το αρχείο άλλαξε» (ui/MovedBox.tsx): the lines of the box inside an alert, each with its buttons under it */
 .cmap__moved {
   display: flex;

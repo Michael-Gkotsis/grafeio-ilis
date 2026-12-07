@@ -10,6 +10,7 @@ import type { ISODate } from '../../../shared/dates';
 import type { Check } from '../../../shared/preflight';
 import type { Sig } from '../../../shared/sigs';
 import { useToast, warnN, type ToastIn } from '../ui';
+import { useMapOpen } from './mapOpen';
 import { useStore } from './store';
 import { usePrintFile } from './usePrintFile';
 
@@ -39,6 +40,7 @@ interface RunCtx {
   busyRef: { current: boolean };
   setBusy: (k: ExportKind | null) => void;
   setGate: Dispatch<SetStateAction<Gate | null>>;
+  openMap: ReturnType<typeof useMapOpen>;
 }
 type ExecFn = (
   kind: ExportKind,
@@ -61,7 +63,14 @@ type ExecFn = (
 export const verbFor = (label: string, one: string, many: string): string => (/^(οι|τα) /.test(label) ? many : one);
 
 /** The toast after a file came out: its name, the warnings, and the buttons to print it or open the folder. */
-function doneToast(c: RunCtx, label: string, file: string, warnings: string[], print: boolean): ToastIn {
+function doneToast(
+  c: RunCtx,
+  label: string,
+  file: string,
+  warnings: string[],
+  print: boolean,
+  mapOpen?: TplStop,
+): ToastIn {
   return {
     ...(warnings.length
       ? { tone: 'warn' as const, title: `${verbFor(label, 'Βγήκε', 'Βγήκαν')} ${label}, με ${warnN(warnings.length)}`, items: warnings }
@@ -79,6 +88,8 @@ function doneToast(c: RunCtx, label: string, file: string, warnings: string[], p
             },
           ]),
       { label: 'Φάκελος', fn: () => window.api.openFolder('output') },
+      // seats of the day the unit's form has no place for (P-151)
+      ...(mapOpen ? [{ label: 'Άνοιξε τον χάρτη…', fn: () => c.openMap(mapOpen.form) }] : []),
     ],
   };
 }
@@ -145,7 +156,7 @@ async function exportOnce(
     return false;
   }
   await c.sync(); // «βγήκε» και ιστορικό: μόνο ό,τι άλλαξε
-  c.toast(doneToast(c, label, r.file, r.warnings, print));
+  c.toast(doneToast(c, label, r.file, r.warnings, print, r.mapOpen));
   return true;
 }
 
@@ -157,6 +168,7 @@ export function useExportRunner() {
   const toast = useToast();
   const { sync } = useStore();
   const printFile = usePrintFile();
+  const openMap = useMapOpen();
   const [gate, setGate] = useState<Gate | null>(null);
   // Ποιο έντυπο βγαίνει τώρα: τα κουμπιά δείχνουν «Δημιουργία…» και δεύτερο κλικ δεν ξεκινά δεύτερη εξαγωγή
   const [busy, setBusy] = useState<ExportKind | null>(null);
@@ -173,7 +185,7 @@ export function useExportRunner() {
       appTpl = false,
     ) =>
       exportOnce(
-        { toast, sync, printFile, busyRef, setBusy, setGate },
+        { toast, sync, printFile, busyRef, setBusy, setGate, openMap },
         exec,
         kind,
         date,
@@ -184,7 +196,7 @@ export function useExportRunner() {
         headId,
         appTpl,
       ),
-    [toast, sync, printFile],
+    [toast, sync, printFile, openMap],
   );
   const start = useCallback(
     (kind: ExportKind, date: ISODate, label: string, print?: boolean, sigs?: Sig[], headId?: string) =>

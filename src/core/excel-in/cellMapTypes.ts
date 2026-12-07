@@ -75,7 +75,17 @@ export type MapSlot = { ref: string; sheet?: string } & (
  * (`to` 0 = above the first row; never between the copied rows).
  * @decision Michael 4/12 18:32: a form must take new duties and state lists, and lose a duty it had fixed.
  */
-export type RowOp = { t: 'del'; r: number; n: number } | { t: 'copy'; r: number; n: number; to: number } | GrowOp;
+export type RowOp = { t: 'del'; r: number; n: number } | CopyOp | GrowOp;
+/**
+ * A copy of the rows `r`…`r+n-1` below row `to`. Two additive fields (P-152; a map without them reads as before):
+ * `times` = the copy is made that many times, one block directly below the other (1…`MAX_GROW`; `n * times` new rows, ONE
+ * undo); `svc` = the service (`SvcOpt.value`) the new rows are made for: at the export the new rows are hidden on a day
+ * the service has no seats. A copy with `times` or `svc` is a «new service» copy: the texts it copied must be answered
+ * (cellMapOld.ts), a copy of an older map is not asked.
+ */
+export type CopyOp = { t: 'copy'; r: number; n: number; to: number; times?: number; svc?: string };
+/** How many new rows a copy makes. */
+export const copyAdds = (op: CopyOp): number => op.n * (op.times || 1);
 /**
  * «Πρόσθεσε στο έντυπο» of the ΗΚΑΙ (step 4b): `row` = `n` new rows directly below the rows `r`…`r+n-1`, `col` = `n` new
  * columns directly right of the columns `c`…`c+n-1`. The new lines are like the old ones: look, merges and their

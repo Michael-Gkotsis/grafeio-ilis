@@ -172,3 +172,22 @@ export function takeIn(f: string, dim: Dim, first: number, n: number, sheet: str
     left: taken.some((x) => x.left),
   };
 }
+
+/**
+ * The formula with every range that ENDS at row `last` (and starts above it) grown by `add` rows: SUM(C10:C28) →
+ * SUM(C10:C33) for 5 rows copied below row 28. Nothing else changes: a term of a sum, a single cell, a range of another sheet.
+ * @param sheet the name of the sheet of the formula
+ */
+export function takeRanges(f: string, last: number, add: number, sheet: string): string {
+  const name = sheet.toLowerCase();
+  const hits = hitsOf(f);
+  const texts = hits.map((hit): string | null => {
+    if (!hit.b || (hit.q && sheetOf(hit.q) !== name)) return null;
+    const far = hit.b.r >= hit.a.r ? 'b' : 'a';
+    const [end, near] = far === 'b' ? [hit.b, hit.a] : [hit.a, hit.b];
+    if (end.r !== last || near.r >= last || !okEnd(moved(end, 'r', add))) return null;
+    const grown = moved(end, 'r', add);
+    return hitText(far === 'b' ? { ...hit, b: grown } : { ...hit, a: grown });
+  });
+  return rewrite(f, hits, texts);
+}

@@ -107,7 +107,18 @@ function asRowOp(x: unknown): RowOp | null {
   if (!isObj(x) || !rowNum(x.r, 1, 1048576) || !rowNum(x.n, 1, MAX_OP_ROWS)) return null;
   if (x.t === 'del') return { t: 'del', r: x.r, n: x.n };
   const outside = rowNum(x.to, 0, 1048576) && (x.to < x.r || x.to >= x.r + x.n - 1);
-  return x.t === 'copy' && outside ? { t: 'copy', r: x.r, n: x.n, to: x.to as number } : null;
+  if (x.t !== 'copy' || !outside) return null;
+  const times = x.times == null ? 1 : x.times;
+  if (!rowNum(times, 1, MAX_GROW) || x.n * times > MAX_OP_ROWS) return null;
+  if (x.svc != null && (typeof x.svc !== 'string' || !x.svc || x.svc.length > 80)) return null;
+  return {
+    t: 'copy',
+    r: x.r,
+    n: x.n,
+    to: x.to as number,
+    ...(x.times == null ? {} : { times: times as number }),
+    ...(x.svc == null ? {} : { svc: x.svc as string }),
+  };
 }
 
 /**

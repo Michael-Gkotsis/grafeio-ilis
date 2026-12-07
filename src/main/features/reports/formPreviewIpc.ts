@@ -10,15 +10,23 @@
 // Covering test: test/ipc-contract.test.ts (channel), test/real-preview.test.ts (the preview itself).
 import fs from 'fs';
 import type { Fail, FormPv, FormPvReq } from '../../../shared/api';
+import type { AppState } from '../../../shared/domain';
+import { skipCountOf } from '../../../core/excel-in/cellMapSkip';
 import { readMeta } from '../../app/meta';
 import { store } from '../../app/state';
 import type { FormKind } from '../../../shared/sources';
 import { handle } from '../../ipc/handle';
 import { printKey } from '../../print';
-import { formOf, formTpl, produce, tplStopOf } from '../exports';
+import { formOf, formTpl, mapOpenOf, produce, tplStopOf } from '../exports';
 import { previewOf } from '../print/formPreview';
 
 const CACHE_MAX = 8;
+
+/** A preview that says some seats of the day are not on the unit's form (P-151) also gets how many, and the way to the map screen. */
+function withMapOpen(pv: FormPv, kind: FormPvReq['kind'], s: AppState): FormPv {
+  const mapOpen = mapOpenOf(kind, s, pv.warnings);
+  return mapOpen ? { ...pv, offPaper: skipCountOf(pv.warnings), mapOpen } : pv;
+}
 
 /** Registers `formPreview`. */
 export function registerFormPreviewIpc() {
@@ -39,14 +47,14 @@ export function registerFormPreviewIpc() {
       const prefs = JSON.stringify(readMeta().printPrefs || {});
       const key = JSON.stringify([q.kind, q.date, q.sheet || '', q.sigs || null, q.headId || '', stamp, prefs]);
       let p = cache.get(key);
-      if (p) return { ...(await p), ms: 0 };
+      if (p) return withMapOpen({ ...(await p), ms: 0 }, q.kind, s);
       if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value as string);
       p = produce(q.kind, q.date, s, q.sigs, q.headId).then((out) =>
         previewOf(out, readMeta().printPrefs?.[printKey(out.name)], q.sheet),
       );
       cache.set(key, p);
       try {
-        return await p;
+        return withMapOpen(await p, q.kind, s);
       } catch (e) {
         cache.delete(key);
         throw e;

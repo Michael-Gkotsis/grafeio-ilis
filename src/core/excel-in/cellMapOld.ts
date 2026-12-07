@@ -12,15 +12,15 @@
 //   pass over the texts of a sheet; the sets of names are built once, so a unit with 1000 soldiers stays cheap.
 // Covering test: test/cell-map-old.test.ts.
 import { upperKey } from '../lib/text';
-import type { MapSlot } from './cellMapTypes';
-import { refRC } from './cellMapShift';
+import type { MapSlot, RowOp } from './cellMapTypes';
+import { copyInfo, refRC } from './cellMapShift';
 import { oldPeople, oldKey, type OldIndex, type OldSheet, BIG_NUMBER, HOUR, hasDate } from './cellMapOldIndex';
 import { oldKeeps, oldProposal } from './cellMapOldProp';
 
 export { oldIndex, oldKey, type OldIndex, type OldSheet } from './cellMapOldIndex';
 
 /** Why a cell is old: the kind of thing it holds. */
-export type OldWhy = 'name' | 'date' | 'hour' | 'number' | 'word';
+export type OldWhy = 'name' | 'date' | 'hour' | 'number' | 'word' | 'copy';
 
 /** The words of every `OldWhy`, for the summary box. */
 export const OLD_WHY: Record<OldWhy, string> = {
@@ -29,6 +29,7 @@ export const OLD_WHY: Record<OldWhy, string> = {
   hour: 'ώρα',
   number: 'μεγάλος αριθμός (όπλου, τηλεφώνου, ΑΣΜ)',
   word: 'λέξη ποινής ή άδειας',
+  copy: 'κείμενο που αντιγράφηκε με τη γραμμή',
 };
 
 /** A cell of the form with something of another day, with the proposal of the app. */
@@ -54,6 +55,11 @@ export interface OldMap {
   slots: MapSlot[];
   /** `CellMap.keep`. */
   keep?: string[];
+  /**
+   * The row changes of the map (the places of `slots` are after them). The texts of the rows a «new service» copy made
+   * (`CopyOp.times` or `svc`) that the map does not write are old cells too (P-152).
+   */
+  ops?: RowOp[];
   /** An ΗΚΑΙ map: «ΛΟΧΙΑΣ ΥΠΗΡΕΣΙΑΣ: …» becomes an item of the back page. */
   kind?: 'hkai' | 'services' | 'outs';
 }
@@ -99,6 +105,7 @@ const byPlace = (a: string, b: string): number => refRC(a).r - refRC(b).r || ref
 /** The old cells of one sheet, top to bottom and left to right, so a name below a list takes the row after the one above. */
 function oldOf(sheet: OldSheet, map: OldMap, index: OldIndex, taken: Set<string>): OldCell[] {
   const keep = new Set(map.keep || []);
+  const asked = new Set([...copyInfo(map.ops || [])].filter(([, info]) => info.ask).map(([row]) => row));
   const own = map.slots.filter((slot) => (slot.sheet || map.main) === sheet.name);
   const skip = new Set([...sheet.fx, ...(sheet.kids || [])]);
   const facts = rowFacts(sheet, own);
@@ -128,9 +135,16 @@ function oldOf(sheet: OldSheet, map: OldMap, index: OldIndex, taken: Set<string>
     const wordOk = (facts.slots.get(r) || []).some(
       (slot) => (slot.t === 'list' || slot.t === 'seat') && refRC(slot.ref).c < c,
     );
-    const why = whyOld(text, index, wordOk, rowLabel(facts.texts.get(r) || [], c));
+    const why =
+      whyOld(text, index, wordOk, rowLabel(facts.texts.get(r) || [], c)) ||
+      (sheet.name === map.main && asked.has(r) ? 'copy' : null);
     if (!why) continue;
     const at = { ref, ...(sheet.name === map.main ? {} : { sheet: sheet.name }) };
+    if (why === 'copy') {
+      // a text a copy brought along: the proposal is «Άδειο κελί»; the better ones come with the copy (cellMapCopy.ts)
+      found.push({ sheet: sheet.name, ref, key, text, why, prop: oldBlank({ ref, sheet: sheet.name }, map.main) });
+      continue;
+    }
     const prop = oldProposal(at, text, why, ctx);
     if (prop.t === 'list' || prop.t === 'seat') placed.set(ref, prop);
     // a fixed name stays: the signature, the permanent seats; a post only when no seat or list fits it better

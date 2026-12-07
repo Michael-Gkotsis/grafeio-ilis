@@ -7,6 +7,7 @@
 // Why: kept out of types.ts, which is at its size limit.
 // Covering test: test/ipc-contract.test.ts, test/layout.test.ts.
 import type { ISODate } from '../../core/lib/dates';
+import type { TplStop } from './results';
 import type { ExportKind } from '../../core/model/exportKind';
 import type { Layout, LayoutForm, LayoutSheet } from '../layout';
 import type { BuildOpts, Report } from '../reports';
@@ -42,4 +43,7 @@ export interface FormPv {
   warnings: string[];
   marks: string[];
   ms: number;
+  /** Seats of the day the unit's form has no place for (P-151): how many, and the way to the map screen. */
+  offPaper?: number;
+  mapOpen?: TplStop;
 }

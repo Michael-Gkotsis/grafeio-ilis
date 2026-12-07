@@ -289,10 +289,10 @@ export function useCellMap(
     other.reset();
     return load(o);
   };
-  const rowState = useRows({ form, file, model, d, setModel, edit: draft.edit, onRows: mvd.shift });
   const toSheet = () => model && reload({ sheet: model.sheet, phase: model.phase, moveTo: true });
   const moved = model ? mvd.props(model, () => draft.setSel([]), toSheet) : undefined;
   const { svcs, lists } = useOffers(model, outs);
+  const rowState = useRows({ form, file, model, d, setModel, edit: draft.edit, onRows: mvd.shift, svcs, state });
   const runTry = (day: ISODate) => model && void t.run(tryReq(reqOf(file, model, d), day, main, view));
   const check = useCheck(today, !!t.trial, runTry, () => draft.setSel([]));
   const old = useServicesOld({ model, other, draft, outs, state });

@@ -127,12 +127,13 @@ describe('δοκιμή και αποθήκευση', () => {
     const s = svState(); const t = await sv7(1); const { model, buf } = await mapModelOf(fileOf(t.buf), s, 'spen');
     const slots = model.props.filter(x => !(x.t === 'seat' && x.k === 'tae'));
     const a = await mapTry(buf, s, { sheet: model.sheet, phase: 'spen', slots, skip: [], date: D2 }); expect(a.warnings.join(' ')).toContain('ΤΑΕ');
-    const b = await mapTry(buf, s, { sheet: model.sheet, phase: 'spen', slots, skip: ['tae'], date: D2 }); expect(b.warnings).toEqual([]);
+    const b = await mapTry(buf, s, { sheet: model.sheet, phase: 'spen', slots, skip: ['tae'], date: D2 }); expect(b.warnings.join(' ')).not.toContain('δεν έχει κελί');   // P-151: the seat has a person on D2, so the export now says it is not on the paper
+    expect(b.warnings).toEqual(['1 θέση της μέρας δεν είναι στο χαρτί: ΤΑΕ. Στον χάρτη είπες «Δεν μπαίνουν σε αυτό το έντυπο».']);
     const m = draftMap({ sheet: model.sheet, phase: 'spen', slots, skip: ['tae'], done: true } as MapSaveReq, model.hash, { id: 'm1', name: 'x', done: true });
     expect(cellMapsOf({ cellMaps: [m] })[0].skip).toEqual(['tae']);
     const st = apply(s, { t: 'setCellMap', map: m, text: 'x' }, ctx).state; const again = await mapModelOf(fileOf(t.buf), st, 'spen');
     expect(again.model.saved).toMatchObject({ id: 'm1', done: true, skip: ['tae'] }); expect((await mapModelOf(fileOf(t.buf), st, 'sven')).model.saved).toBeNull();   // ο χάρτης είναι ανά φάση
-    expect((await fillWithMap(t.buf, st, D2, m)).warnings).toEqual([]);
+    expect((await fillWithMap(t.buf, st, D2, m)).warnings).toEqual(['1 θέση της μέρας δεν είναι στο χαρτί: ΤΑΕ. Στον χάρτη είπες «Δεν μπαίνουν σε αυτό το έντυπο».']);
   });
   it('πρόχειρο με χαλασμένο κελί δεν γίνεται χάρτης· κελί με τύπο δεν γράφεται και η δοκιμή το λέει', async () => {
     expect(() => draftMap({ sheet: 'Χ', phase: 'spen', slots: [{ ref: 'A0', t: 'text', text: 'x' } as MapSlot], skip: [], done: false }, 'h', { id: 'a', name: '', done: false })).toThrow(/λάθος μορφή/);

@@ -12,10 +12,11 @@
 //   cannot be done safely stops with `RowOpError` and nothing is written: a row with a formula is never deleted, and no
 //   row is deleted on a sheet with Excel tables or comments.
 // Covering test: test/cell-map-rows.test.ts.
-import type { RowOp } from '../../../core/excel-in/cellMap';
+import { copyAdds, type CopyOp, type RowOp } from '../../../core/excel-in/cellMap';
 import { refAfter } from '../../../core/excel-in/cellMapShift';
 import { Workbook, colName, copyLook, rowHasFormula, type Sheet } from '../excel/xlsx';
 import { growLines } from './cellGrow';
+import { growTotals } from './cellCopyTotals';
 
 /** A row change that cannot be done safely. The message is Greek, for the user. */
 export class RowOpError extends Error {
@@ -59,13 +60,13 @@ function delRows(ws: Sheet, wb: Workbook, op: RowOp & { t: 'del' }): void {
  * A merge that passes through row `to` grows (`insertRows`). So does a merge that starts above the rows and ends on
  * their last row when the copy goes right below them (the label of a list): the list gets more rows.
  */
-function copyRows(ws: Sheet, wb: Workbook, op: RowOp & { t: 'copy' }): void {
+function copyBlock(ws: Sheet, wb: Workbook, op: CopyOp, growing: boolean): void {
   const { r, n, to } = op;
   const last = ws.lastRow();
   if (r + n - 1 > last) throw new RowOpError(missing(r, n));
   if (to > last) throw new RowOpError(missing(to, 1));
   const inside = ws.merges().filter((m) => m.r1 >= r && m.r2 <= r + n - 1);
-  const grow = to === r + n - 1 ? ws.merges().filter((m) => m.r1 < r && m.r2 === to) : [];
+  const grow = growing ? ws.merges().filter((m) => m.r1 < r && m.r2 === to) : [];
   const cells = [...ws.cells()]
     .filter((cell) => cell.r >= r && cell.r < r + n && cell.inner && !cell.inner.includes('<f'))
     .map((cell) => ({ r: cell.r, c: cell.c, t: cell.t, inner: cell.inner }));
@@ -86,11 +87,26 @@ function copyRows(ws: Sheet, wb: Workbook, op: RowOp & { t: 'copy' }): void {
   for (const cell of cells) ws.setRaw(colName(cell.c) + copyOf(cell.r), { t: cell.t, inner: cell.inner });
 }
 
+/**
+ * A copy with `times` (P-152): the block goes in `times` times, each directly below the one before, as `times` plain
+ * copies. The copies come from the same source rows (they move down when they are below `to`).
+ */
+function copyRows(ws: Sheet, wb: Workbook, op: CopyOp): void {
+  const growing = op.to === op.r + op.n - 1;
+  for (const i of range(0, op.times || 1)) {
+    const src = op.r > op.to ? op.r + i * op.n : op.r;
+    copyBlock(ws, wb, { ...op, r: src, to: op.to + i * op.n }, growing);
+  }
+}
+
 /** One change on the sheet; the cells with a formula the user must see (only a new row or column gives any). */
 function runOp(ws: Sheet, wb: Workbook, op: RowOp): string[] {
   if (op.t === 'del') delRows(ws, wb, op);
-  else if (op.t === 'copy') copyRows(ws, wb, op);
-  else {
+  else if (op.t === 'copy') {
+    copyRows(ws, wb, op);
+    // the totals that counted up to row `to` count the new rows too; the other formulas go to the notes
+    return growTotals(ws, op.to, copyAdds(op));
+  } else {
     try {
       return growLines(ws, wb, op);
     } catch (e) {

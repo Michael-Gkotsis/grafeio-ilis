@@ -64,7 +64,7 @@ export interface TemplateInfo {
   custom: boolean;
 }
 export type ExportResult =
-  | { ok: true; file: string; warnings: string[] }
+  | { ok: true; file: string; warnings: string[]; mapOpen?: TplStop }
   | { ok: false; error: string; checks?: Check[]; needAck?: boolean; locked?: boolean; tplStop?: TplStop };
 export interface RepHistEntry {
   at: string;

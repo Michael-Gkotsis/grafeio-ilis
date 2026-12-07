@@ -42,5 +42,9 @@ export async function oldCellsOf(wb: Workbook, s: AppState, map: CellMap): Promi
   const sheets = await Promise.all(
     names.filter((name) => wb.hasSheet(name)).map(async (name) => ({ name, ...sheetText(await sheetOf(wb, name)) })),
   );
-  return oldCells(sheets, { main: map.sheet, slots: map.slots, keep: map.keep, kind: map.kind }, oldIndex(s));
+  return oldCells(
+    sheets,
+    { main: map.sheet, slots: map.slots, keep: map.keep, kind: map.kind, ops: map.ops },
+    oldIndex(s),
+  );
 }

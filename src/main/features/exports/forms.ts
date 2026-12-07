@@ -16,6 +16,7 @@ import type { AppState } from '../../../shared/domain';
 import { phaseBase } from '../../../shared/domain';
 import type { ExportKind, TemplateInfo, TplStop } from '../../../shared/api';
 import { TemplateError } from '../../exports';
+import { skipCountOf } from '../../../core/excel-in/cellMapSkip';
 import type { FormBinding, FormKind } from '../../../shared/sources';
 import { unitKindOf, unitText } from '../../../shared/unit';
 import { outputDir } from '../../app/dirs';
@@ -74,11 +75,24 @@ export function formTpl(f: Exclude<FormKind, 'check'>): string {
  * @see test/cell-map-stop.test.ts
  */
 export function tplStopOf(kind: ExportKind, s: AppState, e: unknown): TplStop | undefined {
+  return e instanceof TemplateError ? mapButton(kind, s) : undefined;
+}
+/** The way to the map screen of the unit's own file of `kind`; undefined when the form has no map screen or no own file. */
+function mapButton(kind: ExportKind, s: AppState): TplStop | undefined {
   const mapped: ExportKind[] = ['froura', 'frouraPsk', 'hkai', 'outs', 'outsPsk'];
-  if (!(e instanceof TemplateError) || !mapped.includes(kind)) return undefined;
+  if (!mapped.includes(kind)) return undefined;
   const form = formOf(kind, s);
   const file = formBinding(form).file;
   return file && !/\.xls$/i.test(file) ? { form, file: path.basename(file) } : undefined;
+}
+/**
+ * The button «Άνοιξε τον χάρτη…» for a file that WAS written but says some seats of the day are not on the paper (P-151).
+ * @param warnings the warnings of the export or of the preview
+ * @returns undefined when no warning says so
+ * @see test/cell-map-skip.test.ts
+ */
+export function mapOpenOf(kind: ExportKind, s: AppState, warnings: string[]): TplStop | undefined {
+  return skipCountOf(warnings) > 0 ? mapButton(kind, s) : undefined;
 }
 /**
  * Folder a form of `date` is written to: the form's folder (else the general output folder), plus a `YYYY-MM` subfolder

@@ -30,11 +30,13 @@ import {
   type CellMap,
 } from '../../../core/excel-in/cellMap';
 import { listRows } from '../../../core/excel-in/cellMapLists';
+import { skippedOnDay, skipWarning } from '../../../core/excel-in/cellMapSkip';
 import { Workbook, colNum } from '../excel/xlsx';
 import { safeWrite, type PlannedWrite } from '../../safeWrite';
 import { backWrites } from './cellBack';
 import { applyRowOps, RowOpError } from './cellEdit';
 import { growLists } from './cellListGrow';
+import { hideIdleRows } from './cellCopyHide';
 import { oldCellsOf } from './cellOldRead';
 import { oldWarning } from '../../../core/excel-in/cellMapOld';
 
@@ -78,6 +80,12 @@ function seatWarnings(s: AppState, d: ISODate, map: CellMap): string[] {
     const label = posts.find((post) => post.k === k)?.label || k;
     return 'Η θέση «' + label + '» δεν έχει κελί στο πρότυπο: το άτομό της δεν γράφτηκε';
   });
+}
+
+/** The seats the user said are not on this form that have a person on the day: at most one warning (P-151). */
+function skipWarnings(s: AppState, d: ISODate, map: CellMap): string[] {
+  const text = skipWarning(skippedOnDay(s, d, map));
+  return text ? [text] : [];
 }
 
 /** The state lists with more people than cells, as warnings. */
@@ -138,7 +146,7 @@ function outsWarnings(s: AppState, d: ISODate, map: CellMap): string[] {
 
 /** The lines of the day about people the map does not show: seats (services), counts (ΗΚΑΙ), nothing for Εξοδούχοι. */
 function kindWarnings(s: AppState, d: ISODate, map: CellMap): string[] {
-  if (map.kind === 'services') return seatWarnings(s, d, map);
+  if (map.kind === 'services') return [...seatWarnings(s, d, map), ...skipWarnings(s, d, map)];
   return map.kind === 'hkai' ? hkWarnings(s, d, map) : [];
 }
 
@@ -152,6 +160,8 @@ export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, saved: C
   const wb = await Workbook.open(tpl);
   // the rows change first: the cells of the map are the places after the changes
   await applyRowOps(wb, saved.sheet, saved.ops);
+  // the rows made for a service that does not run on the day are hidden, not deleted: the map cells keep their places
+  await hideIdleRows(wb, s, saved);
   // then the lists that take new rows: `map` has the cells of the new rows too
   const grown = await growLists(wb, s, d, saved);
   const map = grown.map;

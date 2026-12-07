@@ -21,7 +21,7 @@ import { serial } from '../../app/serial';
 import { store } from '../../app/state';
 import { fail, runCmd } from '../commands';
 import { X, produce } from './build';
-import { formDir, formOf, tplStopOf } from './forms';
+import { formDir, formOf, mapOpenOf, tplStopOf } from './forms';
 import { rememberOut } from './outs';
 
 /** What the print preview answers: opened, or the reason it did not. */
@@ -132,7 +132,8 @@ async function exportFile(kind: ExportKind, date: ISODate, opts: ExportOpts): Pr
       const p = await printPreview(out);
       if (!p.ok) warnings.push('Δεν άνοιξε η εκτύπωση: ' + p.error);
     } else if (opts.open) shell.openPath(out);
-    return { ok: true, file: out, warnings };
+    const mapOpen = mapOpenOf(kind, store.state, warnings);
+    return { ok: true, file: out, warnings, ...(mapOpen ? { mapOpen } : {}) };
   } catch (e) {
     if (e instanceof LockedError) return { ok: false, error: e.message, locked: true };
     if (e instanceof TemplateError) {

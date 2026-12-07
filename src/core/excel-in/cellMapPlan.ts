@@ -12,7 +12,7 @@
 //   it finds its cell. Rows and columns are walked the same way (`Dim`).
 //   Ported from main (#596 and step 4b, src/shared/cellMapMove.ts).
 // Covering test: test/cell-map-move.test.ts, test/cell-map-grow.test.ts.
-import type { CellMap, GrowOp, MapSlot, RowOp } from './cellMap';
+import { copyAdds, type CellMap, type CopyOp, type GrowOp, type MapSlot, type RowOp } from './cellMap';
 import { alignSheets, type MoveSheet, type RowCol } from './cellMapAlign';
 import { rcRef, refRC } from './cellMapShift';
 
@@ -22,7 +22,7 @@ export type MapCells = Pick<CellMap, 'slots' | 'ops'>;
 /** Rows or columns. */
 type Dim = 'r' | 'c';
 /** A change as one list of lines sees it: lines go, or copies of lines go in after line `to`. */
-type Lines = { t: 'del'; r: number; n: number } | { t: 'copy'; r: number; n: number; to: number };
+type Lines = { t: 'del'; r: number; n: number } | CopyOp;
 /** An old identity → its identity on the new side. */
 type Image = (id: number) => number | undefined;
 
@@ -59,7 +59,7 @@ function oldCount(old: MoveSheet, m: MapCells, dim: Dim): number {
     ...ops.map((op) => op.r + op.n),
     ...ops.map((op) => (op.t === 'copy' ? op.to : 0)),
   );
-  return last + ops.reduce((n, op) => n + op.n, 0) + 1;
+  return last + ops.reduce((n, op) => n + (op.t === 'copy' ? copyAdds(op) : op.n), 0) + 1;
 }
 
 /** A line list and the last negative identity given. */
@@ -70,7 +70,8 @@ interface OpStep {
 /** One change on a list: one new negative identity for every new line. `ids` = the lines the change takes. */
 function stepOp(step: OpStep, op: Lines): OpStep & { made: number[]; ids: number[] } {
   const ids = step.list.slice(op.r - 1, op.r - 1 + op.n);
-  const made = op.t === 'copy' ? ids.map((_, i) => step.next - 1 - i) : [];
+  // a copy with `times` makes `times` blocks of new lines
+  const made = op.t === 'copy' ? Array.from({ length: copyAdds(op) }, (_, i) => step.next - 1 - i) : [];
   return { list: afterOp(step.list, op, made), next: step.next - made.length, made, ids };
 }
 
@@ -124,7 +125,9 @@ function opFor(op: Lines, ids: number[], oldList: number[], newList: number[], i
   const belowNew = below == null ? undefined : image(below);
   const to = op.to > 0 ? (belowNew == null ? 0 : newList.indexOf(belowNew) + 1) : 0;
   if (op.to > 0 && !to) return null;
-  return to < first + 1 || to >= first + op.n ? { t: 'copy', r: first + 1, n: op.n, to } : null;
+  if (to >= first + 1 && to < first + op.n) return null;
+  // `times` and `svc` go with the copy to the new file
+  return { ...op, r: first + 1, to };
 }
 
 /** The lines of one direction on both sides while the changes are written again. */

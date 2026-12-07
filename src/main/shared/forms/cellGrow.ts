@@ -41,11 +41,11 @@ interface Span {
 }
 
 const F_RE = /<f(\s[^>]*)?(?:\/>|>([\s\S]*?)<\/f>)/;
-const refOf = (at: At): string => colName(at.c) + at.r;
+export const refOf = (at: At): string => colName(at.c) + at.r;
 const range = (from: number, count: number): number[] => Array.from({ length: count }, (_, i) => from + i);
-const isArray = (fx: Fx): boolean => /\st="(array|dataTable)"/.test(fx.attrs);
+export const isArray = (fx: Fx): boolean => /\st="(array|dataTable)"/.test(fx.attrs);
 
-function formulas(ws: Sheet): Fx[] {
+export function formulas(ws: Sheet): Fx[] {
   return [...ws.cells()].flatMap((cell): Fx[] => {
     const m = cell.inner.includes('<f') ? F_RE.exec(cell.inner) : null;
     return m ? [{ r: cell.r, c: cell.c, attrs: m[1] || '', f: unesc(m[2] || '') }] : [];
@@ -56,7 +56,7 @@ function formulas(ws: Sheet): Fx[] {
  * The shared formulas of the sheet become plain: every cell gets the formula of the first cell of its group, written
  * for its own place (what Excel computes by itself).
  */
-function unshare(ws: Sheet): void {
+export function unshare(ws: Sheet): void {
   const shared = formulas(ws).filter((fx) => /\st="shared"/.test(fx.attrs));
   const group = (fx: Fx): string => (/\ssi="(\d+)"/.exec(fx.attrs) || ['', ''])[1];
   const master = (fx: Fx): Fx | undefined => shared.find((one) => one.f && group(one) === group(fx));
