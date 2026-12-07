@@ -15,6 +15,7 @@ import { HK, UNIT } from '../../../../shared/unit';
 import { isShown } from '../../../shared/lib/shown';
 import { useToday } from '../model/useToday';
 import { todayDone } from '../model/done';
+import { brokenTask } from '../model/brokenTask';
 import { endRows, todaySub, todayTasks } from '../model/view';
 import { isUnit } from '../../../../shared/mode';
 import { TodayMoves } from '../../../features/unit-moves';
@@ -49,7 +50,11 @@ export function TodayScreen() {
   const { state, today, tomorrow, boot, nav, usb, forms, setForms, due, pm, c, empty, kol, wOut, scan } = t;
   if (!c.total) return onboarding(state, nav);
   // What must be done today (numbered) and what merely ends
-  const tasks = todayTasks({ state, pm, today, tomorrow, empty, due, boot, nav, usb, maint: t.maint, cgaps: t.cgaps });
+  const rules = brokenTask(isShown(state.settings, 'guard') ? t.broken : 0, today, nav); // seats against a rule: first
+  const tasks = [
+    ...rules,
+    ...todayTasks({ state, pm, today, tomorrow, empty, due, boot, nav, usb, maint: t.maint, cgaps: t.cgaps }),
+  ];
   const done = todayDone({ state, today, tomorrow, lastUsb: boot.lastUsb ?? undefined, usbIsDue: due, nav, usb });
   const ends = endRows(scan, t.endTxt);
   // hidden screens (Ρυθμίσεις › Οθόνες και καρτέλες, main #421): their buttons and tasks leave, their numbers stay

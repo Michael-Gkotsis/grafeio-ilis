@@ -6,12 +6,15 @@
 // Covering test: test/real-preview.test.ts, test/screens-main.test.ts.
 import type { AppState } from '../../../../shared/domain';
 import { cx } from '../../../shared/lib/cx';
+import { breakPaper } from '../model/breaksView';
 import { RealPreview } from '../../../widgets/real-preview';
 
 /** Props of {@link FrouraPv}. */
 export interface FrouraPvProps {
   /** The empty seats of the day (their labels go into the note). */
   empty: { label: string }[];
+  /** Full seats that break a rule (core/duty/ruleBreaks.ts): with no empty seat they replace «✓ Πλήρης». */
+  broken?: number;
   fileName: string;
   date: string;
   /** The document header picked for the export («Επικεφαλίδα:»). */
@@ -20,7 +23,7 @@ export interface FrouraPvProps {
 }
 
 /** The ΦΡΟΥΡΑ of the day: the empty seats (pink on the screen, empty in the Excel too), the file name and the preview. */
-export function FrouraPv({ empty, fileName, date, headId, state }: FrouraPvProps) {
+export function FrouraPv({ empty, broken = 0, fileName, date, headId, state }: FrouraPvProps) {
   const msg = empty.length
     ? '⚠ ' +
       empty.length +
@@ -28,10 +31,12 @@ export function FrouraPv({ empty, fileName, date, headId, state }: FrouraPvProps
       ' · ' +
       empty.map((x) => x.label).join(', ') +
       ' (ροζ στην οθόνη, κενές και στο Excel)'
-    : '✓ Πλήρης';
+    : broken
+      ? breakPaper(broken)
+      : '✓ Πλήρης';
   return (
     <div className="guard__pv">
-      <p className={cx('note', 'guard__pvinfo', empty.length && 'is-warn')} role="status">
+      <p className={cx('note', 'guard__pvinfo', (empty.length || broken) && 'is-warn')} role="status">
         {msg} · {fileName}
       </p>
       <RealPreview req={{ kind: 'froura', date, headId }} watch={state} />

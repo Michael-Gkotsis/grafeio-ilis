@@ -38,12 +38,7 @@ import {
   handleDeleteCadreNoDuty,
   handleClearCadrePlan,
 } from './cadreLeave';
-import {
-  handleSaveCadreDuty,
-  handleDeleteCadreDuty,
-  handleSetCadreDuties,
-  handleSetCadreDutyOf,
-} from './cadreDuty';
+import { handleSaveCadreDuty, handleDeleteCadreDuty, handleSetCadreDuties, handleSetCadreDutyOf } from './cadreDuty';
 import {
   handleAssign,
   handleSwapPosts,
@@ -78,6 +73,7 @@ import {
 import { handleDelPhase, handleHidePhase, handleDelBlock, handleRestoreBlock, handleSetLyPost } from './blockDelete';
 import { handleBlockVersion } from './blockVersion';
 import { handleStayNext } from './stayNext';
+import { handleRefillBroken } from './refillBroken';
 import {
   handleSetNightTraining,
   handleSetWeekRules,
@@ -190,6 +186,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   autofillRange: handleAutofillRange,
   fillMonth: handleFillMonth,
   stayNext: handleStayNext,
+  refillBroken: handleRefillBroken,
   autofill: handleAutofill,
   clearDay: handleClearDay,
   setRules: handleSetRules,

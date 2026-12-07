@@ -74,7 +74,13 @@ export type Command =
   // Duties of the cadre (core/cadre/duty*.ts): one (with id: a change), many at once (auto-fill: adds and deletes), options per member (null: clear)
   | { t: 'saveCadreDuty'; duty: Omit<CadreDuty, 'id'> & { id?: string } }
   | { t: 'deleteCadreDuty'; id: string }
-  | { t: 'setCadreDuties'; add: Omit<CadreDuty, 'id'>[]; del: string[]; text: string; seats?: { date: ISODate; k: string; cid: string }[] }
+  | {
+      t: 'setCadreDuties';
+      add: Omit<CadreDuty, 'id'>[];
+      del: string[];
+      text: string;
+      seats?: { date: ISODate; k: string; cid: string }[];
+    }
   | { t: 'setCadreDutyOf'; cid: string; person: CadreDutyPerson | null }
   // Register of weapons and material (core/assets): id = a real record, or base = the virtual row (from the people list) that becomes a record with the first change
   | {
@@ -96,7 +102,14 @@ export type Command =
       date: ISODate;
     }
   | { t: 'assetMaint'; id: string; base?: Asset; date: ISODate; note?: string; km?: number }
-  | { t: 'assetState'; id: string; base?: Asset; state: 'ok' | 'repair' | 'writeoff' | 'immobile'; why?: string; date: ISODate }
+  | {
+      t: 'assetState';
+      id: string;
+      base?: Asset;
+      state: 'ok' | 'repair' | 'writeoff' | 'immobile';
+      why?: string;
+      date: ISODate;
+    }
   // Vehicles (core/assets/vehicles.ts): fuel (litres + km), kilometres, driver
   | { t: 'assetFuel'; id: string; base?: Asset; date: ISODate; litres: number; km?: number }
   | { t: 'assetKm'; id: string; base?: Asset; date: ISODate; km: number }
@@ -166,7 +179,15 @@ export type Command =
   // «Ημερολόγιο μήνα» (core/cadre/monthCal.ts): Έξοδος/ΔΝ (as the Εξοδούχοι: the command outs per day), exception from
   // duties, or delete of both, for a span, with ONE undo. free: takes the soldier out of the seats he holds in the span
   // (the seat stays empty); without free and with a duty the command fails
-  | { t: 'calMark'; pid: number; from: ISODate; to: ISODate; kind: 'OUT' | 'DN' | 'skip' | 'clear' | 'STAY'; why?: string; free?: boolean }
+  | {
+      t: 'calMark';
+      pid: number;
+      from: ISODate;
+      to: ISODate;
+      kind: 'OUT' | 'DN' | 'skip' | 'clear' | 'STAY';
+      why?: string;
+      free?: boolean;
+    }
   // shortcuts of the card (e.g. «Όχι ΣΚ», «Μόνο μαγειρεία»): same data as the checkboxes, one undo. off: kinds he does
   // not do (from the sergeant); on: kinds he does again (the sergeant's exception goes); reset: without any exception
   // of the sergeant
@@ -214,7 +235,12 @@ export type Command =
   | EditBlockCmd
   // «Νέα έκδοση από…» (Michael 1/12): a copy with its own settings from the day `from`; the old one ends the day before (BlockDef.of)
   | { t: 'blockVersion'; phase: Phase; id: string; from: ISODate }
-  | { t: 'setBlock'; phase: Phase; id: string; patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon' | 'keep'>> }
+  | {
+      t: 'setBlock';
+      phase: Phase;
+      id: string;
+      patch: Partial<Pick<BlockDef, 'armed' | 'hidden' | 'armWeapon' | 'keep'>>;
+    }
   // Delete a duty (Michael 1/12): it stays hidden in the data (BlockDef.gone) so past duties keep their code; k = the Λ/Υ or Δ/Υ alone
   | { t: 'delBlock'; phase: Phase; id: string; k?: 'ly' | 'dy' }
   | { t: 'restoreBlock'; phase: Phase; id: string; k?: 'ly' | 'dy' }
@@ -225,6 +251,8 @@ export type Command =
   | { t: 'autofillRange'; dates: ISODate[]; rooms?: number[] }
   // «Πρότεινε για τις κενές» of «Επόμενη ομάδα» (main #526): date = the 1st day of the next period
   | { t: 'stayNext'; date: ISODate; block: string }
+  // «Ξαναγέμισε αυτές» of the seats that break a rule: only these seats are emptied and filled again, one undo (today and later)
+  | { t: 'refillBroken'; seats: { date: ISODate; k: string }[] }
   | { t: 'fillMonth'; days: { date: ISODate; seats: Record<string, number> }[]; cadreList?: Cadre[]; warn?: string[] }
   // «Ημερολόγιο μήνα» (main #438): the same soldier in the same seat on many days, one undo
   | { t: 'assignDays'; pid: number; k: string; dates: ISODate[]; force?: string }

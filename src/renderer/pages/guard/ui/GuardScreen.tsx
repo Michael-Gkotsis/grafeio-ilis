@@ -12,6 +12,7 @@ import { AddBlockDialog } from '../../../features/duty-blocks';
 import { Button, DateBar, Tabs } from '../../../shared/ui';
 import { pickTab, shownTabs } from '../../../shared/lib/shown';
 import { ExportDock, PrintButton, SigsButton, TemplateNote } from '../../../widgets/export';
+import { breakPaper } from '../model/breaksView';
 import { emptyOn, guardTabs } from '../model/guardView';
 import type { Guard } from '../model/useGuard';
 import { useGuard } from '../model/useGuard';
@@ -25,6 +26,7 @@ import { guardLeft } from './GuardLeft';
 import { guardSide } from './GuardSide';
 import { MonthFillDialog } from './MonthFillDialog';
 import { RulesDialog } from './RulesDialog';
+import { BreaksDialog } from './BreaksDialog';
 import { SeatPickDialog } from './SeatPickDialog';
 import { SkipsView } from './SkipsView';
 import { stayAskDialog } from './StayAskDialog';
@@ -82,9 +84,11 @@ function paperDock(G: Guard) {
       status={
         empty.length
           ? 'Με ' + empty.length + (empty.length === 1 ? ' κενή μένει' : ' κενές μένουν') + ' κενό στο Excel'
-          : 'Πλήρης'
+          : G.dayBreaks.length
+            ? breakPaper(G.dayBreaks.length)
+            : 'Πλήρης'
       }
-      tone={empty.length ? 'bad' : 'ok'}
+      tone={empty.length ? 'bad' : G.dayBreaks.length ? 'warn' : 'ok'}
       onView={() => setPreview(true)}
       pick={hpF}
     />
@@ -112,6 +116,7 @@ export function GuardScreen() {
           onChange={setDate}
           days={[0, 1, 2, 3, 4, 5, 6].map((i) => addDays(today, i))}
           count={(d: string) => emptyOn(state, G.posts, d)}
+          broken={G.breakCount}
         />
       </div>
       {content(G, cur)}
@@ -121,7 +126,10 @@ export function GuardScreen() {
       {G.sw.node}
       {G.handOpen && <DutyHandDialog ym={G.mon.ym} onClose={() => G.setHandOpen(false)} />}
       {G.monthOpen && (
-        <MonthFillDialog onClose={() => G.setMonthOpen(false)} onDone={(before, after, dates) => G.once.ask(before, after, dates)} />
+        <MonthFillDialog
+          onClose={() => G.setMonthOpen(false)}
+          onDone={(before, after, dates) => G.once.ask(before, after, dates)}
+        />
       )}
       {rules && (
         <RulesDialog
@@ -137,6 +145,7 @@ export function GuardScreen() {
       {addOpen && <AddBlockDialog onClose={() => setAddOpen(false)} />}
       {fr.dialog}
       {forceDialog(G)}
+      {G.breaksOpen && <BreaksDialog G={G} />}
       {G.pickK && <SeatPickDialog G={G} k={G.pickK} />}
       {stayAskDialog(G)}
     </div>
