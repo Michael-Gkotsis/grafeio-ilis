@@ -7,6 +7,7 @@ import { RealPreview } from '../../../widgets/real-preview';
 import { TemplateNote } from '../../../widgets/export';
 import { Tabs } from '../../../shared/ui';
 import type { useHkai } from '../model/useHkai';
+import { HkLeavesNotice } from './HkLeavesNotice';
 import { HkLeavesToggle } from './HkLeavesToggle';
 
 /** The sheets column (the «Μπροστινή σελίδα» and «Πίσω σελίδα» tabs on a phone); `s` is the result of `useHkai()`. */
@@ -27,6 +28,7 @@ export function hkaiSheets(s: ReturnType<typeof useHkai>) {
         )}
         <HkLeavesToggle date={date} onToggle={() => setSide('back')} />
       </div>
+      <HkLeavesNotice date={date} onToggle={() => setSide('back')} />
       {/* the same file that the export writes (main makes it): the front is sheet 0, the back sheet 1 */}
       <RealPreview req={{ kind: 'hkai', date, headId: hp.headId }} watch={state} sheet={side === 'back' ? 1 : 0} />
       <TemplateNote ids={['hkai']} />
