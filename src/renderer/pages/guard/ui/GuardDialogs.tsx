@@ -12,8 +12,17 @@ import { FrouraPv } from './FrouraPv';
 
 /** The preview of the Excel: the real ΦΡΟΥΡΑ file of the day, with its empty seats and file name. */
 export function sheet(G: Guard) {
-  const { state, date, empty, fileName, hpF } = G;
-  return <FrouraPv empty={empty} fileName={fileName} date={date} headId={hpF.headId} state={state} />;
+  const { state, date, empty, fileName, hpF, dayBreaks, locked } = G;
+  return (
+    <FrouraPv
+      empty={empty}
+      broken={locked ? 0 : dayBreaks.length}
+      fileName={fileName}
+      date={date}
+      headId={hpF.headId}
+      state={state}
+    />
+  );
 }
 
 /** «Το χαρτί · …» dialog; nothing while it is closed. */

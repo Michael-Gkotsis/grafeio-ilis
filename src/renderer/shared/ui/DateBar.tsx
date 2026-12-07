@@ -21,9 +21,14 @@ export interface DayNote {
   tone?: 'ok' | 'warn' | 'bad';
 }
 
-/** The words of a count of empty seats: «2 κενές», «1 κενή», «όλες γεμάτες ✓» (`n` is 0 or more). */
-export function emptyNote(n: number): DayNote {
-  return n ? { text: n + (n === 1 ? ' κενή' : ' κενές'), tone: 'bad' } : { text: 'όλες γεμάτες ✓', tone: 'ok' };
+/**
+ * The words of a count of empty seats: «2 κενές», «1 κενή», «όλες γεμάτες ✓» (`n` is 0 or more). Empty seats win; with none,
+ * `broken` seats that break a rule say «⚠ 2 σπάνε κανόνα» (`warn`) instead of «όλες γεμάτες ✓».
+ */
+export function emptyNote(n: number, broken = 0): DayNote {
+  if (n) return { text: n + (n === 1 ? ' κενή' : ' κενές'), tone: 'bad' };
+  if (broken) return { text: '⚠ ' + (broken === 1 ? '1 σπάει κανόνα' : broken + ' σπάνε κανόνα'), tone: 'warn' };
+  return { text: 'όλες γεμάτες ✓', tone: 'ok' };
 }
 
 /** Props of `DateBar`. */
@@ -35,12 +40,14 @@ export interface DateBarProps {
   days: ISODate[];
   /** Empty seats of a day: shown as words with `emptyNote` (0 = «όλες γεμάτες ✓»); `null` for none. */
   count?: (d: ISODate) => number | null;
+  /** Filled seats of a day that break a rule: with no empty seat they replace «όλες γεμάτες ✓» (see `emptyNote`). */
+  broken?: (d: ISODate) => number;
   /** The state of a day in words (counts of outs, «κανένας»…). It wins over `count`; `null` for none. */
   note?: (d: ISODate) => DayNote | string | null;
 }
 
 /** The day buttons. */
-export function DateBar({ value, onChange, days, count, note }: DateBarProps) {
+export function DateBar({ value, onChange, days, count, broken, note }: DateBarProps) {
   const { state, today, tomorrow } = useStore();
   return (
     <Strip className="datebar" role="group" aria-label="Ημερομηνία">
@@ -48,11 +55,17 @@ export function DateBar({ value, onChange, days, count, note }: DateBarProps) {
         const hol = isHol(state.settings, d);
         const n: number | null = count ? count(d) : null;
         const given = note ? note(d) : null;
-        const nt: DayNote | null = typeof given === 'string' ? { text: given } : given || (n == null ? null : emptyNote(n));
+        const nt: DayNote | null =
+          typeof given === 'string' ? { text: given } : given || (n == null ? null : emptyNote(n, broken?.(d) || 0));
         const words = [hol && 'αργία', nt?.text].filter(Boolean).join(' · ');
         const tip = [
           hol && 'Αργία: ' + holName(state.settings, d),
-          n != null && (n ? n + (n === 1 ? ' κενή θέση' : ' κενές θέσεις') : 'Πλήρης'),
+          n != null &&
+            (n
+              ? n + (n === 1 ? ' κενή θέση' : ' κενές θέσεις')
+              : broken?.(d)
+                ? 'Πλήρης, αλλά ' + broken(d) + ' σπάνε κανόνα'
+                : 'Πλήρης'),
         ]
           .filter(Boolean)
           .join(' · ');

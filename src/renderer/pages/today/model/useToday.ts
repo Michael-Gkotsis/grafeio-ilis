@@ -13,6 +13,7 @@ import { nowHM } from '../../../../shared/dates';
 import { withAutoOuts } from '../../../../core/outs/autoOut';
 import { cadreDutyGaps, maintDueRows, newsSince, usbDue } from '../../../../shared/reminders';
 import { outCountOn } from '../../../../shared/weaponView';
+import { ruleBreaks } from '../../../../core/duty/ruleBreaks';
 import { awayToday, endText, outUntilText, scanRecords } from './view';
 
 /**
@@ -38,6 +39,8 @@ export function useToday() {
   // Out/DN: until when the person is away («ως 22:00», «ως Δευ 06:00»), else «σήμερα» when the return is unknown
   const outUntil = (s: Status) => outUntilText(state, s, today);
   const empty = frouraEmpty(state, tomorrow);
+  // full seats of today that hold a person the rules forbid (core/duty/ruleBreaks.ts)
+  const broken = useMemo(() => ruleBreaks(state, [today]).length, [state, today]);
   // People prevented (κωλυόμενοι) declared today (duty outside our unit), at the same moment as the present count
   const kol = useMemo(() => kolView(state, today, strengthAt(state.rules, today, today, now)), [state, today, now]);
   // Weapons out now: the same people the Οπλισμός header counts (movements and armed duties)
@@ -85,6 +88,7 @@ export function useToday() {
     away,
     outUntil,
     empty,
+    broken,
     kol,
     wOut,
     scan,

@@ -7,12 +7,15 @@
 import { useState } from 'react';
 import type { AppState } from '../../../../shared/domain';
 import { cx } from '../../../shared/lib/cx';
+import { breakPaper } from '../model/breaksView';
 import { RealPreview } from '../../../widgets/real-preview';
 
 /** Props of {@link FrouraPv}. */
 export interface FrouraPvProps {
   /** The empty seats of the day (their labels go into the note). */
   empty: { label: string }[];
+  /** Full seats that break a rule (core/duty/ruleBreaks.ts): with no empty seat they replace «✓ Πλήρης». */
+  broken?: number;
   fileName: string;
   date: string;
   /** The document header picked for the export («Επικεφαλίδα:»). */
@@ -21,14 +24,16 @@ export interface FrouraPvProps {
 }
 
 /**
- * The line over the preview: the empty seats, the seats of the day the unit's form has no place for (P-151), or «✓ Πλήρης».
+ * The line over the preview: the empty seats, the seats of the day the unit's form has no place for (P-151), the full
+ * seats that break a rule (P-160), or «✓ Πλήρης».
  * @param off how many seats of the day are not on the paper (0 = none)
+ * @param broken full seats that break a rule (shown only when no seat is empty)
  */
-export function pvLine(empty: { label: string }[], off: number): string {
+export function pvLine(empty: { label: string }[], off: number, broken = 0): string {
   const lost = off
     ? '⚠ ' + (off === 1 ? '1 θέση της μέρας δεν είναι στο χαρτί' : off + ' θέσεις της μέρας δεν είναι στο χαρτί')
     : '';
-  if (!empty.length) return lost || '✓ Πλήρης';
+  if (!empty.length) return [lost, broken ? breakPaper(broken) : ''].filter(Boolean).join(' · ') || '✓ Πλήρης';
   const text =
     '⚠ ' +
     empty.length +
@@ -40,13 +45,13 @@ export function pvLine(empty: { label: string }[], off: number): string {
 }
 
 /** The ΦΡΟΥΡΑ of the day: the empty seats (pink on the screen, empty in the Excel too), the file name and the preview. */
-export function FrouraPv({ empty, fileName, date, headId, state }: FrouraPvProps) {
+export function FrouraPv({ empty, broken = 0, fileName, date, headId, state }: FrouraPvProps) {
   // seats of the day the unit's own form has no place for: the preview learns it from main (P-151)
   const [off, setOff] = useState(0);
-  const msg = pvLine(empty, off);
+  const msg = pvLine(empty, off, broken);
   return (
     <div className="guard__pv">
-      <p className={cx('note', 'guard__pvinfo', (empty.length || off) && 'is-warn')} role="status">
+      <p className={cx('note', 'guard__pvinfo', (empty.length || off || broken) && 'is-warn')} role="status">
         {msg} · {fileName}
       </p>
       <RealPreview req={{ kind: 'froura', date, headId }} watch={state} onLoad={(pv) => setOff(pv.offPaper || 0)} />
