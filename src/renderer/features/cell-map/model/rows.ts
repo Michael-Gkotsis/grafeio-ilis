@@ -7,14 +7,26 @@
 // Why: ported from main (#588, src/renderer/screens/cellMap.ts + cellMapRows.ts). The unit's file never changes: the row
 //   changes are done on the copy the app writes, so the texts say «το αρχείο που βγάζει η εφαρμογή».
 // Covering test: test/cell-map-rows.test.ts.
-import type { GrowOp, MapSlot, RowOp } from '../../../../core/excel-in/cellMap';
-import { backOp, goneSlots, opsCount, putSlots, rowsText, shiftSlots } from '../../../../core/excel-in/cellMapEdit';
+import { copyAdds, type GrowOp, type MapSlot, type RowOp } from '../../../../core/excel-in/cellMap';
+import type { CopyPlan } from '../../../../core/excel-in/cellMapCopy';
+import {
+  backOp,
+  goneSlots,
+  liveSkip,
+  opsCount,
+  putSlots,
+  rowsText,
+  shiftSlots,
+  type SvcOpt,
+} from '../../../../core/excel-in/cellMapEdit';
 import type { Draft } from './draft';
 
 /** The cells of the draft a row change took out: map cells and proposals. */
 export interface LostCells {
   slots: MapSlot[];
   props: MapSlot[];
+  /** The seats «not on this form» before a copy for a service took some of them (they come back with the undo). */
+  skip?: string[];
 }
 
 /** What the screen needs for the rows of the form. */
@@ -26,6 +38,16 @@ export interface RowsProps {
   /** Main makes the new picture: the row buttons are closed. */
   busy: boolean;
   onClip(rows: { r: number; n: number } | null): void;
+  /** «Πόσες φορές» of the copy: 1…`MAX_GROW`. */
+  times?: number;
+  onTimes?(n: number): void;
+  /** «Για την υπηρεσία» of the copy: `SvcOpt.value`, empty = none. */
+  svc?: string;
+  onSvc?(value: string): void;
+  /** The services of the map's phase (empty for the Εξοδούχοι file: no service there). */
+  svcs?: SvcOpt[];
+  /** «Βάλ' τες στο έντυπο» of the map screen: the service waits in the copy action. */
+  onWant?(value: string): void;
   onOp(op: RowOp): void;
   onUndo(): void;
   /** «Αποθήκευση αντιγράφου ως…»: the form with the row changes in a new file; without it the button is not shown. */
@@ -39,9 +61,20 @@ export function lostBy(d: Draft, op: RowOp): LostCells {
   return { slots: goneSlots(d.slots, op), props: goneSlots(d.props, op) };
 }
 
-/** The draft after the row change `op`: its cells follow their rows, the change joins `ops`. */
-export function afterRowOp(d: Draft, op: RowOp): Draft {
-  return { ...d, slots: shiftSlots(d.slots, op), props: shiftSlots(d.props, op), ops: [...(d.ops || []), op] };
+/**
+ * The draft after the row change `op`: its cells follow their rows, the change joins `ops`.
+ * @param plan the seat cells and the proposals of a copy for a service (core/excel-in/cellMapCopy.ts): the seats get their
+ *   cells (and leave «not on this form»), the proposals are the yellow cells
+ */
+export function afterRowOp(d: Draft, op: RowOp, plan?: CopyPlan): Draft {
+  const slots = putSlots(shiftSlots(d.slots, op), plan?.slots || []);
+  return {
+    ...d,
+    slots,
+    props: putSlots(shiftSlots(d.props, op), plan?.props || []),
+    skip: plan?.slots.length ? liveSkip(d.skip, slots) : d.skip,
+    ops: [...(d.ops || []), op],
+  };
 }
 
 /**
@@ -57,6 +90,7 @@ export function afterRowUndo(d: Draft, back: LostCells = NONE): Draft {
     ...d,
     slots: putSlots(shiftSlots(d.slots, undo), back.slots),
     props: putSlots(shiftSlots(d.props, undo), back.props),
+    skip: back.skip ? [...new Set([...d.skip, ...back.skip])] : d.skip,
     ops: all.slice(0, -1),
   };
 }
@@ -77,8 +111,12 @@ export function opsText(ops: RowOp[]): string {
 /** The message after a row change (a copy or a delete). `lost` = map cells that were on the deleted rows. */
 export function rowOpToast(op: Exclude<RowOp, GrowOp>, lost: number): string {
   if (op.t === 'copy') {
-    const rows = rowsText({ r: op.to + 1, n: op.n }, 'η γραμμή ', 'οι γραμμές ');
-    return 'Μπήκε αντίγραφο κάτω από τη γραμμή ' + op.to + ': ' + rows + '. Πες τι γράφει η εφαρμογή στα κελιά του.';
+    const rows = rowsText({ r: op.to + 1, n: copyAdds(op) }, 'η γραμμή ', 'οι γραμμές ');
+    const what = op.times && op.times > 1 ? 'Μπήκαν ' + op.times + ' αντίγραφα' : 'Μπήκε αντίγραφο';
+    const next = op.svc
+      ? ' Δες τις προτάσεις (κίτρινα κελιά) και απάντησε στα πορτοκαλί.'
+      : ' Πες τι γράφει η εφαρμογή στα κελιά του.';
+    return what + ' κάτω από τη γραμμή ' + op.to + ': ' + rows + '.' + next;
   }
   const rows = op.n === 1 ? 'Έφυγε η γραμμή ' + op.r : 'Έφυγαν οι γραμμές ' + op.r + '–' + (op.r + op.n - 1);
   return rows + (lost ? ' και ' + count(lost, 'κελί', 'κελιά') + ' του χάρτη' : '') + '.';

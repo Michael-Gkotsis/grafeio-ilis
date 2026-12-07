@@ -9,8 +9,10 @@
 //   the picture stay as they were.
 // Covering test: test/cell-map-rows.test.ts (the dialog flow in jsdom).
 import { useRef, useState } from 'react';
-import type { RowOp } from '../../../../core/excel-in/cellMap';
-import { backOp, type Shift } from '../../../../core/excel-in/cellMapEdit';
+import { MAX_GROW, type RowOp } from '../../../../core/excel-in/cellMap';
+import { copyHours, copyPlan } from '../../../../core/excel-in/cellMapCopy';
+import { backOp, shiftSlots, type Shift, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
+import type { AppState } from '../../../../core/model/state';
 import type { MapScreen } from '../../../../shared/ipc/cellMap';
 import type { FormKind } from '../../../../shared/sources';
 import { useToast } from '../../../shared/ui';
@@ -30,9 +32,21 @@ export interface RowsCtx {
   setModel(model: MapScreen): void;
   /** Changes the draft (marks it unsaved, drops the trial and the selection). */
   edit(change: (draft: Draft) => Draft): void;
+  /** The services of the map's phase (empty for the Εξοδούχοι file) and the state, for the hours of a seat. */
+  svcs: SvcOpt[];
+  state: AppState;
   /** A row change was done (`op`; for an undo, its reverse): what else follows the rows («Το αρχείο άλλαξε»). */
   onRows?(op: Shift): void;
 }
+
+/** «Πόσες φορές»: a whole number from 1 to `MAX_GROW`. */
+const clampTimes = (n: number): number => Math.max(1, Math.min(MAX_GROW, Math.round(n) || 1));
+
+/** What the screen says when «Βάλ' τες στο έντυπο» picked a service: the user chooses the row to copy. */
+const wantText = (svcs: SvcOpt[], value: string): string =>
+  'Διάλεξε στην εικόνα τη γραμμή που μοιάζει με την υπηρεσία «' +
+  (svcs.find((x) => x.value === value)?.label || '') +
+  '» και πάτα «Αντίγραψε».';
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -41,10 +55,12 @@ export function useRows(ctx: RowsCtx): { rows: RowsProps; reset(): void } {
   const toast = useToast();
   const copyOut = useCopyOut(ctx.form, ctx.file);
   const [clip, setClip] = useState<{ r: number; n: number } | null>(null);
+  const [times, setTimes] = useState(1);
+  const [svc, setSvc] = useState('');
   const [busy, setBusy] = useState(false);
   // keyed by the number of row changes after the delete: the undo of exactly that change gives its cells back
   const lost = useRef<Record<number, LostCells>>({});
-  const redo = async (ops: RowOp[], change: (draft: Draft) => Draft, text: string, done: Shift) => {
+  const redo = async (ops: RowOp[], change: (draft: Draft, next: MapScreen) => Draft, text: string, done: Shift) => {
     const { model, form, file } = ctx;
     if (!model || busy) return;
     setBusy(true);
@@ -52,7 +68,7 @@ export function useRows(ctx: RowsCtx): { rows: RowsProps; reset(): void } {
       const next = await window.api.mapModel(form, { file, sheet: model.sheet, phase: model.phase, ops });
       if (!next.ok) return toast({ tone: 'bad', title: 'Δεν έγινε.', text: next.error });
       ctx.setModel(next);
-      ctx.edit(change);
+      ctx.edit((draft) => change(draft, next));
       setClip(null);
       ctx.onRows?.(done);
       toast({ text });
@@ -67,8 +83,18 @@ export function useRows(ctx: RowsCtx): { rows: RowsProps; reset(): void } {
     if (op.t !== 'del' && op.t !== 'copy') return;
     const ops = [...(ctx.d.ops || []), op];
     const gone = lostBy(ctx.d, op);
-    lost.current[ops.length] = gone;
-    void redo(ops, (draft) => afterRowOp(draft, op), rowOpToast(op, gone.slots.length), op);
+    const forSvc = op.t === 'copy' && !!op.svc;
+    lost.current[ops.length] = forSvc ? { ...gone, skip: ctx.d.skip } : gone;
+    // a copy for a service: the seat cells and the proposals of its new rows
+    const plan = (draft: Draft, next: MapScreen) =>
+      op.t === 'copy' && op.svc
+        ? copyPlan(op, shiftSlots(draft.slots, op), next.texts, ctx.svcs, (k) => copyHours(ctx.state, next.phase, k))
+        : undefined;
+    void redo(ops, (draft, next) => afterRowOp(draft, op, plan(draft, next)), rowOpToast(op, gone.slots.length), op);
+  };
+  const onWant = (value: string) => {
+    setSvc(value);
+    toast({ text: wantText(ctx.svcs, value) });
   };
   const onUndo = () => {
     const all = ctx.d.ops || [];
@@ -82,12 +108,20 @@ export function useRows(ctx: RowsCtx): { rows: RowsProps; reset(): void } {
       clip,
       busy,
       onClip: setClip,
+      times,
+      onTimes: (n) => setTimes(clampTimes(n)),
+      svc,
+      onSvc: setSvc,
+      svcs: ctx.svcs,
+      onWant,
       onOp,
       onUndo,
       onCopy: () => (ctx.model ? void copyOut(ctx.model.sheet, ctx.d.ops || []) : undefined),
     },
     reset: () => {
       setClip(null);
+      setTimes(1);
+      setSvc('');
       lost.current = {};
     },
   };

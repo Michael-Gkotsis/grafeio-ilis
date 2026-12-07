@@ -127,12 +127,16 @@ describe('δοκιμή και αποθήκευση', () => {
     const s = svState(); const t = await sv7(1); const { model, buf } = await mapModelOf(fileOf(t.buf), s, 'spen');
     const slots = model.props.filter(x => !(x.t === 'seat' && x.k === 'tae'));
     const a = await mapTry(buf, s, { sheet: model.sheet, phase: 'spen', slots, skip: [], date: D2 }); expect(a.warnings.join(' ')).toContain('ΤΑΕ');
-    const b = await mapTry(buf, s, { sheet: model.sheet, phase: 'spen', slots, skip: ['tae'], date: D2 }); expect(b.warnings).toEqual([]);
+    const b = await mapTry(buf, s, { sheet: model.sheet, phase: 'spen', slots, skip: ['tae'], date: D2 }); expect(b.warnings.join(' ')).not.toContain('δεν έχει κελί');   // P-151: the seat has a person on D2, so the export now says it is not on the paper
+    expect(b.warnings).toEqual(['1 θέση της μέρας δεν είναι στο χαρτί: ΤΑΕ. Στον χάρτη είπες «Δεν μπαίνουν σε αυτό το έντυπο». Άνοιξε τον χάρτη για να τις βάλεις ή για να πεις ότι δεν μπαίνουν ποτέ.']);
     const m = draftMap({ sheet: model.sheet, phase: 'spen', slots, skip: ['tae'], done: true } as MapSaveReq, model.hash, { id: 'm1', name: 'x', done: true });
     expect(cellMapsOf({ cellMaps: [m] })[0].skip).toEqual(['tae']);
     const st = apply(s, { t: 'setCellMap', map: m, text: 'x' }, ctx).state; const again = await mapModelOf(fileOf(t.buf), st, 'spen');
     expect(again.model.saved).toMatchObject({ id: 'm1', done: true, skip: ['tae'] }); expect((await mapModelOf(fileOf(t.buf), st, 'sven')).model.saved).toBeNull();   // ο χάρτης είναι ανά φάση
-    expect((await fillWithMap(t.buf, st, D2, m)).warnings).toEqual([]);
+    expect((await fillWithMap(t.buf, st, D2, m)).warnings).toEqual(['1 θέση της μέρας δεν είναι στο χαρτί: ΤΑΕ. Στον χάρτη είπες «Δεν μπαίνουν σε αυτό το έντυπο». Άνοιξε τον χάρτη για να τις βάλεις ή για να πεις ότι δεν μπαίνουν ποτέ.']);
+    // «Σωστό, δεν μπαίνουν ποτέ»: the seat is in skipSeen, so the daily warning is gone
+    const seen = draftMap({ sheet: model.sheet, phase: 'spen', slots, skip: ['tae'], skipSeen: ['tae'], done: true } as MapSaveReq, model.hash, { id: 'm2', name: 'x', done: true });
+    expect((await fillWithMap(t.buf, st, D2, seen)).warnings).toEqual([]);
   });
   it('πρόχειρο με χαλασμένο κελί δεν γίνεται χάρτης· κελί με τύπο δεν γράφεται και η δοκιμή το λέει', async () => {
     expect(() => draftMap({ sheet: 'Χ', phase: 'spen', slots: [{ ref: 'A0', t: 'text', text: 'x' } as MapSlot], skip: [], done: false }, 'h', { id: 'a', name: '', done: false })).toThrow(/λάθος μορφή/);
@@ -163,6 +167,11 @@ describe('το παράθυρο «Χάρτης…»', () => {
     expect(a).toContain('προτάσεις'); expect(a).toContain('Δεν μπαίνουν σε αυτό το έντυπο'); expect(b).toContain('Τι γράφει εδώ η εφαρμογή'); expect(b).toContain('2 κελιά');
     expect(c).toContain('Κελιά που δεν γράφονται'); expect(c.replace(/<!-- -->/g, '')).toContain('B2: έχει τύπο'); expect(c).toContain('Η εφαρμογή έχει, το έντυπο όχι');
     for (const h of [a, b, c]) expect(h).not.toMatch(/undefined|\[object|NaN/);
+    // P-151: a skipped seat with people from today on has «Βάλ' τες» and «Σωστό, δεν μπαίνουν ποτέ»; once seen, neither
+    const ahead = wrap({ ...base, rows: { onWant() {}, ops: [] } as any, seeSkip() {} });
+    expect(ahead).toContain('Βάλ&#x27; τες στο έντυπο'); expect(ahead).toContain('Σωστό, δεν μπαίνουν ποτέ');
+    const seen = wrap({ ...base, d: { ...base.d, skipSeen: ['tae'] }, rows: { onWant() {}, ops: [] } as any, seeSkip() {} });
+    expect(seen).not.toContain('Σωστό, δεν μπαίνουν ποτέ'); expect(seen).not.toContain('Βάλ&#x27; τες στο έντυπο'); expect(seen).toContain('Μπαίνει');
   });
   it('κλικ σε κελί της εικόνας, «Βάλε», δέξου τις προτάσεις, «Αποθήκευση και χρήση»: στέλνεται ο χάρτης με done', async () => {
     const s = svState(); const { m } = await screen(s); const saved: MapSaveReq[] = [];

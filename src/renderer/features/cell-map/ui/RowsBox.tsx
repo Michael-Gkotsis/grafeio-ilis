@@ -10,9 +10,9 @@
 //   that look like it, and takes out a duty it does not have; the changes are made on the file the app writes, never on
 //   the unit's file, and the texts say so.
 // Covering test: test/cell-map-rows.test.ts (render and the dialog flow in jsdom).
-import { MAX_OP_ROWS, MAX_OPS } from '../../../../core/excel-in/cellMap';
+import { MAX_GROW, MAX_OP_ROWS, MAX_OPS, type RowOp } from '../../../../core/excel-in/cellMap';
 import { rowsText, selRows } from '../../../../core/excel-in/cellMapEdit';
-import { Alert, Button } from '../../../shared/ui';
+import { Alert, Button, Select, type ValueEvent } from '../../../shared/ui';
 import { opsText, type RowsProps } from '../model/rows';
 import { CopyBtn } from './GrowBox';
 
@@ -24,21 +24,71 @@ function whyFull(rows: RowsProps, n: number): string {
   return n > MAX_OP_ROWS ? 'Ως ' + MAX_OP_ROWS + ' γραμμές τη φορά' : '';
 }
 
+/**
+ * The copy of a «new service» (services form): how many times, and for which service. The copy then has `times` (always,
+ * so its texts must be answered) and `svc`; the Εξοδούχοι file keeps the plain copy.
+ */
+function copyOp(rows: RowsProps, clip: { r: number; n: number }, to: number, outs?: boolean): RowOp {
+  if (outs || !rows.onTimes) return { t: 'copy', r: clip.r, n: clip.n, to };
+  return { t: 'copy', r: clip.r, n: clip.n, to, times: rows.times || 1, ...(rows.svc ? { svc: rows.svc } : {}) };
+}
+
+/** «Πόσες φορές» and «Για την υπηρεσία» of the copy action. */
+function CopyFields({ rows }: { rows: RowsProps }) {
+  return (
+    <span className="cmap__copyfields">
+      <label className="field__label" htmlFor="cm-times">
+        Πόσες φορές
+      </label>
+      <input
+        id="cm-times"
+        className="ui-input cmap__times"
+        type="number"
+        min={1}
+        max={MAX_GROW}
+        value={rows.times || 1}
+        onChange={(e) => rows.onTimes?.(Number(e.target.value))}
+      />
+      <label className="field__label" htmlFor="cm-svc">
+        Για την υπηρεσία
+      </label>
+      <Select
+        id="cm-svc"
+        className="ui-input"
+        value={rows.svc || ''}
+        onChange={(e: ValueEvent) => rows.onSvc?.(e.target.value)}
+      >
+        <option value="">Καμία (θα απαντήσω εγώ)</option>
+        {(rows.svcs || []).map((svc) => (
+          <option key={svc.value} value={svc.value}>
+            {svc.label}
+          </option>
+        ))}
+      </Select>
+    </span>
+  );
+}
+
 /** The copy that waits: where it goes («below row `to`») or «Άκυρο». It never goes between the rows it copies. */
-function ClipBar({ rows, to, full }: { rows: RowsProps; to: number; full: string }) {
+function ClipBar({ rows, to, full, outs }: { rows: RowsProps; to: number; full: string; outs?: boolean }) {
   const clip = rows.clip;
   if (!clip) return null;
   const inside = to >= clip.r && to < clip.r + clip.n - 1;
+  const op = copyOp(rows, clip, to, outs);
+  const many = op.t === 'copy' && op.n * (op.times || 1) > MAX_OP_ROWS ? 'Ως ' + MAX_OP_ROWS + ' γραμμές τη φορά' : '';
   return (
     <Alert tone="warn">
       <span>
         Αντίγραφο: {rowsText(clip, 'η γραμμή ', 'οι γραμμές ')}. Πάτα ένα κελί στη γραμμή κάτω από την οποία θα μπει.
       </span>
+      {!outs && rows.onTimes && <CopyFields rows={rows} />}
       <Button
         size="sm"
-        disabled={rows.busy || inside || !!full}
-        why={inside ? 'Το αντίγραφο δεν μπαίνει ανάμεσα στις γραμμές του' : full || (rows.busy ? BUSY : undefined)}
-        onClick={() => rows.onOp({ t: 'copy', r: clip.r, n: clip.n, to })}
+        disabled={rows.busy || inside || !!full || !!many}
+        why={
+          inside ? 'Το αντίγραφο δεν μπαίνει ανάμεσα στις γραμμές του' : full || many || (rows.busy ? BUSY : undefined)
+        }
+        onClick={() => rows.onOp(op)}
       >
         Βάλ' το κάτω από τη γραμμή {to}
       </Button>
@@ -83,7 +133,7 @@ export function RowsBox({ refs, rows, outs }: { refs: string[]; rows: RowsProps;
           Σβήσε {rowsText(cur)}
         </Button>
       </div>
-      <ClipBar rows={rows} to={cur.r + cur.n - 1} full={full} />
+      <ClipBar rows={rows} to={cur.r + cur.n - 1} full={full} outs={outs} />
       {rows.busy && (
         <span className="realpv__busy" role="status">
           {BUSY}

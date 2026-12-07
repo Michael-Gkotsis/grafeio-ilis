@@ -204,6 +204,24 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   has no answer (`whyNotReady`, `hkWhyNot`, `footSay`: «N παλιά κείμενα χωρίς απάντηση»). Export: `main/shared/forms/cellOldRead.ts` +
   `fillWithMap` add ONE warning with up to 5 examples; the paper is still made. Screen: `ui/OldBox.tsx` (`OldBox`, `OldPick`), orange
   `TINT.old`, `model/old.ts`, `model/useOld.ts`; the ΗΚΑΙ `HkCellPanel` and `HkSideBody` also have «Άδειο κελί».
+  A new service on the unit's own form (sim P-151, P-152, P-153, Michael 6/12): `RowOp` `copy` has two optional fields,
+  `times` (1…`MAX_GROW` copies one below the other, ONE change and ONE undo; `copyAdds` = `n * times` new rows, used by `rowAfter`,
+  `backOp`, `copiedRows`, `opsCount`, `movePlan`) and `svc` (`SvcOpt.value`); a map without them reads as before. A copy with `times` or
+  `svc` is a «new service» copy: `copyInfo` (`cellMapShift.ts`: row → source row, block, service, `ask`) tells `oldCells` that the texts it
+  brought along are old cells (`OldWhy` `copy`: orange, proposal «Άδειο κελί», the save gate stays closed); a copy of an older map
+  (no `times`, no `svc`) is not asked. `core/excel-in/cellMapCopy.ts` (`copyPlan`, `copyHours`) = the seat cells of the new rows
+  (seats 1…n of the service, the parts of the source row) and the yellow proposals (label of the source service → label of the new one,
+  hours «HH:MM - HH:MM» → the first shift of the seat, the number of the source seat → 1…n); the screen runs it in `model/useRows.ts` after
+  main gave the new picture (`afterRowOp` takes the plan; the undo gives the seats back to `skip`); `ui/RowsBox.tsx` has «Πόσες φορές» and
+  «Για την υπηρεσία» (not for the Εξοδούχοι file). Main: `main/shared/forms/cellCopyHide.ts` (`hideIdleRows`, called by `fillWithMap`: the rows of
+  a copy with `svc` are hidden, not deleted, on a day the service has no seats; the print layout skips hidden rows) and
+  `main/shared/forms/cellCopyTotals.ts` (`growTotals`, called by `runOp` after a copy: a formula range that ends at the row `to` grows
+  with `takeRanges` of `cellGrowRefs.ts`; other formulas that read row `to` go to the notes, `MapModel.opNotes`). `core/excel-in/cellMapSkip.ts`
+  (`skippedOnDay`, `skipWarning`, `skipCountOf`, `skippedAhead`): a seat in `CellMap.skip` that has a person on the day and is not in `CellMap.skipSeen` (optional, additive: seats of `skip` the user confirmed with «Σωστό, δεν μπαίνουν ποτέ», pruned to `skip` on read and on save; `Draft.skipSeen`, `seeSkip`) gives ONE warning
+  of the export («N θέσεις της μέρας δεν είναι στο χαρτί: …», `cellFill.ts` `skipWarnings`); `mapOpenOf` (`main/features/exports/forms.ts`)
+  adds `mapOpen` to the export result and to `FormPv` (with `offPaper`), so the toast and `RealPreview` offer «Άνοιξε τον χάρτη…» and
+  `FrouraPv` (`pvLine`) does not say «✓ Πλήρης»; the map screen lists the skipped seats that have people from today on first, with
+  «Βάλ' τες στο έντυπο» (`Summary.tsx` `SkipList`, `RowsProps.onWant`). Copies of a unit's form only; no output of the app changes.
   Name lists, Εξοδούχοι and the back page of the ΗΚΑΙ (step 5, main #601 #602 #603). The shapes of a map are `core/excel-in/cellMapTypes.ts`
   and their reading from the settings `cellMapRead.ts` (`cellMap.ts` re-exports both; an older version cannot read a map with anything
   of step 5 and does not use it). Lists: `core/excel-in/cellMapLists.ts` = the sources of a list cell (`st:*` a state list, `out:OUT` /

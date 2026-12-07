@@ -39,6 +39,7 @@ export function useServicesOld(c: ServicesOldIn): OldProps {
     keep: draft.d.keep,
     kind: c.outs ? 'outs' : 'services',
     state: c.state,
+    ops: draft.d.ops,
   });
   const answer = (how: OldAnswer) => (list: OldCell[]) => draft.editRaw((x) => withOld(x, how, list, main));
   return {

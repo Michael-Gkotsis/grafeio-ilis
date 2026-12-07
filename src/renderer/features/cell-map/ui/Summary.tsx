@@ -8,7 +8,9 @@
 // Owner layer: renderer/features/cell-map.
 // Why: ported from main (#585, `Summary`). `MissList` is shared with the check tab.
 // Covering test: test/cell-map-screen.test.ts, test/cell-map-lists-screen.test.ts, test/cell-map-outs.test.ts (render).
-import { liveGrow, type MapCheck, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
+import { liveGrow, liveSkip, type MapCheck, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
+import { skippedAhead } from '../../../../core/excel-in/cellMapSkip';
+import { useStore } from '../../../shared/model';
 import { Badge, Button, NextStep } from '../../../shared/ui';
 import type { Draft } from '../model/draft';
 import type { MovedProps } from '../model/moved';
@@ -83,6 +85,8 @@ export interface SummaryProps extends Pick<MissListProps, 'pickSvc' | 'setSkip'>
   d: Draft;
   check: MapCheck;
   acceptAll: () => void;
+  /** «Σωστό, δεν μπαίνουν ποτέ»; without it the button is not shown. */
+  seeSkip?: (keys: string[]) => void;
   /** The rows of the form; without it the panel says nothing about rows. */
   rows?: RowsProps;
   /** «Το αρχείο άλλαξε»; without it the panel has no such box. */
@@ -100,10 +104,21 @@ export interface SummaryProps extends Pick<MissListProps, 'pickSvc' | 'setSkip'>
 }
 
 /** The seats the user said are not on this form, per service, with «Μπαίνει» to take the answer back. */
-function SkipList({ svcs, d, setSkip }: Pick<SummaryProps, 'svcs' | 'd' | 'setSkip'>) {
+function SkipList({
+  svcs,
+  d,
+  setSkip,
+  seeSkip,
+  rows,
+}: Pick<SummaryProps, 'svcs' | 'd' | 'setSkip' | 'seeSkip' | 'rows'>) {
+  const { state, today } = useStore();
+  // the seats that have people from today on come first: the paper will miss them (P-151)
+  const ahead = skippedAhead(state, today, svcs, liveSkip(d.skip, d.slots), d.skipSeen);
+  const days = new Map(ahead.map((svc) => [svc.value, svc.days || 0]));
   const skipped = svcs
     .map((svc) => ({ ...svc, seats: svc.seats.filter((seat) => d.skip.includes(seat.k)) }))
-    .filter((svc) => svc.seats.length);
+    .filter((svc) => svc.seats.length)
+    .sort((a, b) => Number(days.has(b.value)) - Number(days.has(a.value)));
   return (
     <div>
       <h3 className="cmap__h">Δεν μπαίνουν σε αυτό το έντυπο</h3>
@@ -112,7 +127,24 @@ function SkipList({ svcs, d, setSkip }: Pick<SummaryProps, 'svcs' | 'd' | 'setSk
           <li key={svc.value}>
             <span>
               <b>{svc.label}</b>: {svc.seats.map((seat) => seat.label).join(', ')}
+              {days.has(svc.value) && (
+                <small className="muted">
+                  {' '}
+                  · έχουν άτομο {days.get(svc.value) === 1 ? 'σε 1 μέρα' : 'σε ' + days.get(svc.value) + ' μέρες'} από
+                  σήμερα
+                </small>
+              )}
             </span>
+            {days.has(svc.value) && rows?.onWant && (
+              <Button size="sm" onClick={() => rows.onWant?.(svc.value)}>
+                Βάλ' τες στο έντυπο
+              </Button>
+            )}
+            {days.has(svc.value) && seeSkip && (
+              <Button size="sm" variant="ghost" onClick={() => seeSkip(svc.seats.map((seat) => seat.k))}>
+                Σωστό, δεν μπαίνουν ποτέ
+              </Button>
+            )}
             <Button
               size="sm"
               variant="ghost"
@@ -152,7 +184,7 @@ function PropsNote({ n, outs, acceptAll }: { n: number; outs?: boolean; acceptAl
 
 /** The panel. */
 export function Summary(p: SummaryProps) {
-  const { svcs, d, check, setSkip, pickSvc, rows, moved, side, setGrow, outs } = p;
+  const { svcs, d, check, setSkip, seeSkip, pickSvc, rows, moved, side, setGrow, outs } = p;
   return (
     <div className="cmap__panel">
       {moved && <MovedBox mv={moved} />}
@@ -171,7 +203,7 @@ export function Summary(p: SummaryProps) {
       {p.old && <OldBox old={p.old} svcs={svcs} />}
       {outs && <OutsHint slots={d.slots} others={!!p.others} />}
       <MissList noCell={check.noCell} names pickSvc={pickSvc} setSkip={setSkip} />
-      {d.skip.length > 0 && <SkipList svcs={svcs} d={d} setSkip={setSkip} />}
+      {d.skip.length > 0 && <SkipList svcs={svcs} d={d} setSkip={setSkip} seeSkip={seeSkip} rows={rows} />}
       {!outs && !check.noCell.length && d.slots.length > 0 && (
         <NextStep tone="ok" title="Κάθε θέση της εφαρμογής έχει κελί ή απάντηση">
           Δες την καρτέλα «Έλεγχος».

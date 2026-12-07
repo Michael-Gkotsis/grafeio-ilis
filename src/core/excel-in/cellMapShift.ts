@@ -10,7 +10,7 @@
 //   screen must move the draft cells with their rows and columns. cellMapEdit.ts re-exports everything here, so the
 //   users of the row helpers did not change.
 // Covering test: test/cell-map-rows.test.ts, test/cell-map-grow.test.ts.
-import type { MapSlot, RowOp } from './cellMap';
+import { copyAdds, type MapSlot, type RowOp } from './cellMapTypes';
 
 /** Row and column (both from 1) of an A1 reference; `{ r: 0, c: 0 }` for a text that is not one. */
 export function refRC(ref: string): { r: number; c: number } {
@@ -35,7 +35,7 @@ export type Shift = RowOp | { t: 'delc'; c: number; n: number };
 
 /** Row `r` (from 1) after the change; null when the change deletes it. */
 export function rowAfter(op: Shift, r: number): number | null {
-  if (op.t === 'copy') return r > op.to ? r + op.n : r;
+  if (op.t === 'copy') return r > op.to ? r + copyAdds(op) : r;
   if (op.t === 'row') return r > op.r + op.n - 1 ? r + op.n : r;
   if (op.t !== 'del') return r;
   if (r < op.r) return r;
@@ -78,7 +78,7 @@ export function goneSlots(slots: MapSlot[], op: Shift): MapSlot[] {
 
 /** The change that moves the cells back to the places they had before `op`. Only for `shiftSlots`: no file runs it. */
 export function backOp(op: RowOp): Shift {
-  if (op.t === 'copy') return { t: 'del', r: op.to + 1, n: op.n };
+  if (op.t === 'copy') return { t: 'del', r: op.to + 1, n: copyAdds(op) };
   if (op.t === 'row') return { t: 'del', r: op.r + op.n, n: op.n };
   if (op.t === 'col') return { t: 'delc', c: op.c + op.n, n: op.n };
   return { t: 'copy', r: op.r, n: op.n, to: op.r - 1 };
@@ -91,9 +91,48 @@ export function backOp(op: RowOp): Shift {
 export function copiedRows(ops: RowOp[]): Set<number> {
   const rows = ops.reduce<number[]>((sofar, op) => {
     const moved = sofar.map((r) => rowAfter(op, r)).filter((r): r is number => r != null);
-    return op.t === 'copy' ? [...moved, ...Array.from({ length: op.n }, (_, i) => op.to + 1 + i)] : moved;
+    return op.t === 'copy' ? [...moved, ...Array.from({ length: copyAdds(op) }, (_, i) => op.to + 1 + i)] : moved;
   }, []);
   return new Set(rows);
+}
+
+/**
+ * A row a `copy` change made: `src` = the row it was copied from and `block` = which copy of the rows it is (0 for the
+ * first), both as they are after all the changes (`src` null = that row went); `svc` = the service of the change.
+ */
+export interface CopyRow {
+  src: number | null;
+  block: number;
+  svc?: string;
+  /** The change is a «new service» copy (`times` or `svc`): the texts it copied must be answered (cellMapOld.ts). */
+  ask: boolean;
+}
+
+/**
+ * The rows the copies made (as they are after all the changes), each with its source row, its block and its service.
+ * @param ops the row changes of the map, in order
+ * @returns row (from 1) → what is known of it; a row that a later change deleted is not in it
+ */
+export function copyInfo(ops: RowOp[]): Map<number, CopyRow> {
+  const rows = ops.reduce<Map<number, CopyRow>>((sofar, op) => {
+    const moved = new Map<number, CopyRow>();
+    for (const [row, info] of sofar) {
+      const at = rowAfter(op, row);
+      if (at != null) moved.set(at, { ...info, src: info.src == null ? null : rowAfter(op, info.src) });
+    }
+    if (op.t !== 'copy') return moved;
+    for (let i = 0; i < copyAdds(op); i++) {
+      const block = Math.floor(i / op.n);
+      moved.set(op.to + 1 + i, {
+        src: rowAfter(op, op.r + (i % op.n)),
+        block,
+        ask: op.times != null || !!op.svc,
+        ...(op.svc ? { svc: op.svc } : {}),
+      });
+    }
+    return moved;
+  }, new Map());
+  return rows;
 }
 
 /** The rows the selected cells span, from the first to the last; null with no cell. */
@@ -113,7 +152,7 @@ export function rowsText(rows: { r: number; n: number }, one = 'τη γραμμ�
 export function opsCount(ops: RowOp[]): { del: number; add: number } {
   return {
     del: ops.reduce((sum, op) => sum + (op.t === 'del' ? op.n : 0), 0),
-    add: ops.reduce((sum, op) => sum + (op.t === 'copy' || op.t === 'row' ? op.n : 0), 0),
+    add: ops.reduce((sum, op) => sum + (op.t === 'copy' ? copyAdds(op) : op.t === 'row' ? op.n : 0), 0),
   };
 }
 

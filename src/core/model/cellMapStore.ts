@@ -38,6 +38,7 @@ export interface StoredCellMap {
   done: boolean;
   slots: StoredSlot[];
   skip?: string[];
+  skipSeen?: string[];
   keep?: unknown[];
   ops?: unknown[];
   heads?: unknown[];

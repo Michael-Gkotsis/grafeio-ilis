@@ -53,6 +53,8 @@ export interface Draft {
   slots: MapSlot[];
   props: MapSlot[];
   skip: string[];
+  /** Seats of `skip` confirmed never on the form (`CellMap.skipSeen`). */
+  skipSeen?: string[];
   /** Old cells the user left as they are (`CellMap.keep`). */
   keep?: string[];
   ops?: RowOp[];
@@ -74,6 +76,7 @@ export function draftOf(model: Pick<MapModel, 'saved' | 'sheet' | 'props' | 'ops
     slots,
     props: model.props.filter((slot) => !slot.sheet && !have.has(slot.ref)),
     skip: model.saved?.skip || [],
+    skipSeen: model.saved?.skipSeen || [],
     keep: saved?.keep || [],
     ops: model.ops || [],
     grow: saved?.grow || [],
@@ -86,6 +89,7 @@ const withCells = (d: Draft, slots: MapSlot[], props: MapSlot[]): Draft => ({
   slots,
   props,
   skip: liveSkip(d.skip, slots),
+  skipSeen: (d.skipSeen || []).filter((k) => liveSkip(d.skip, slots).includes(k)),
 });
 
 /** Puts `add` into the map and takes the cells `drop` out; a proposal on any of these cells is answered. */
@@ -129,7 +133,14 @@ export function acceptAll(d: Draft): Draft {
 /** Marks the seats `keys` as «not on this form» (`on`) or takes the mark off. */
 export function skipSeats(d: Draft, keys: string[], on: boolean): Draft {
   const skip = on ? [...new Set([...d.skip, ...keys])] : d.skip.filter((k) => !keys.includes(k));
-  return { ...d, skip };
+  const skipSeen = (d.skipSeen || []).filter((k) => skip.includes(k));
+  return { ...d, skip, skipSeen };
+}
+
+/** «Σωστό, δεν μπαίνουν ποτέ»: the seats `keys` of `skip` stay off the form even on days with a person (no warning). */
+export function seeSkip(d: Draft, keys: string[]): Draft {
+  const seen = [...new Set([...(d.skipSeen || []), ...keys.filter((k) => d.skip.includes(k))])];
+  return { ...d, skipSeen: seen };
 }
 
 /**

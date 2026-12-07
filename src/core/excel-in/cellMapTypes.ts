@@ -75,7 +75,17 @@ export type MapSlot = { ref: string; sheet?: string } & (
  * (`to` 0 = above the first row; never between the copied rows).
  * @decision Michael 4/12 18:32: a form must take new duties and state lists, and lose a duty it had fixed.
  */
-export type RowOp = { t: 'del'; r: number; n: number } | { t: 'copy'; r: number; n: number; to: number } | GrowOp;
+export type RowOp = { t: 'del'; r: number; n: number } | CopyOp | GrowOp;
+/**
+ * A copy of the rows `r`…`r+n-1` below row `to`. Two additive fields (P-152; a map without them reads as before):
+ * `times` = the copy is made that many times, one block directly below the other (1…`MAX_GROW`; `n * times` new rows, ONE
+ * undo); `svc` = the service (`SvcOpt.value`) the new rows are made for: at the export the new rows are hidden on a day
+ * the service has no seats. A copy with `times` or `svc` is a «new service» copy: the texts it copied must be answered
+ * (cellMapOld.ts), a copy of an older map is not asked.
+ */
+export type CopyOp = { t: 'copy'; r: number; n: number; to: number; times?: number; svc?: string };
+/** How many new rows a copy makes. */
+export const copyAdds = (op: CopyOp): number => op.n * (op.times || 1);
 /**
  * «Πρόσθεσε στο έντυπο» of the ΗΚΑΙ (step 4b): `row` = `n` new rows directly below the rows `r`…`r+n-1`, `col` = `n` new
  * columns directly right of the columns `c`…`c+n-1`. The new lines are like the old ones: look, merges and their
@@ -109,7 +119,9 @@ export type MapHead = { ref: string } & ({ t: 'who'; row: RowRule } | { t: 'col'
  * A checked template map. `hash` = sha1 of the file it was made for: another file, or the same file after a change,
  * is not filled with it. `done` = the user answered for every cell; a map that is not done writes nothing.
  * `skip` = the seats the user said are not on this form: the export does not warn about them (an ΗΚΑΙ map keeps the
- * rows and states with that answer here, keys `row:…` / `col:…`).
+ * rows and states with that answer here, keys `row:…` / `col:…`). `skipSeen` = the seats of `skip` the user confirmed are
+ * not on this form EVEN on days they have a person («Σωστό, δεν μπαίνουν ποτέ»): only the others give the P-151 warning
+ * (a map without it reads as before: every skipped seat with a person warns).
  * `ops` = the row changes of the form; the cells of `slots` are the places after them. `heads` = see `MapHead`.
  * `kind` = the form: 'services' (one map per phase), 'hkai', and from step 5b 'outs' = the Εξοδούχοι file of the unit
  * (lists and texts; no phase). `keep` = the cells of the form with an old text (a name, a date, a number of another day) that
@@ -128,6 +140,7 @@ export interface CellMap {
   done: boolean;
   slots: MapSlot[];
   skip?: string[];
+  skipSeen?: string[];
   keep?: string[];
   ops?: RowOp[];
   heads?: MapHead[];

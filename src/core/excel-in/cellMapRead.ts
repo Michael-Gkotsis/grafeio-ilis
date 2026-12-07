@@ -107,7 +107,18 @@ function asRowOp(x: unknown): RowOp | null {
   if (!isObj(x) || !rowNum(x.r, 1, 1048576) || !rowNum(x.n, 1, MAX_OP_ROWS)) return null;
   if (x.t === 'del') return { t: 'del', r: x.r, n: x.n };
   const outside = rowNum(x.to, 0, 1048576) && (x.to < x.r || x.to >= x.r + x.n - 1);
-  return x.t === 'copy' && outside ? { t: 'copy', r: x.r, n: x.n, to: x.to as number } : null;
+  if (x.t !== 'copy' || !outside) return null;
+  const times = x.times == null ? 1 : x.times;
+  if (!rowNum(times, 1, MAX_GROW) || x.n * times > MAX_OP_ROWS) return null;
+  if (x.svc != null && (typeof x.svc !== 'string' || !x.svc || x.svc.length > 80)) return null;
+  return {
+    t: 'copy',
+    r: x.r,
+    n: x.n,
+    to: x.to as number,
+    ...(x.times == null ? {} : { times: times as number }),
+    ...(x.svc == null ? {} : { svc: x.svc as string }),
+  };
 }
 
 /**
@@ -129,6 +140,12 @@ export const asGrowLists = (x: unknown): string[] => [
   ...new Set((Array.isArray(x) ? (x as unknown[]) : []).filter(isListState)),
 ];
 
+/** The keys of `CellMap.skipSeen`: strings that are also in `skip` (a seat that left `skip` leaves here). No key is not a broken map. */
+function asSkipSeen(seen: unknown, skip: unknown): string[] {
+  if (!Array.isArray(seen) || !Array.isArray(skip)) return [];
+  return seen.filter((k): k is string => typeof k === 'string' && skip.includes(k));
+}
+
 /** The keys of `CellMap.keep`: «E10» or «Sheet!E10». Anything else is dropped; no key is not a broken map. */
 export function asKeep(x: unknown): string[] {
   const ok = (k: unknown): k is string => typeof k === 'string' && /^(?:[^!]{1,64}!)?[A-Z]{1,3}[1-9]\d{0,6}$/.test(k);
@@ -148,6 +165,7 @@ function asMap(m: unknown): CellMap | null {
   const heads = asHeads(m.heads);
   const grow = asGrowLists(m.grow);
   const keep = asKeep(m.keep);
+  const skipSeen = asSkipSeen(m.skipSeen, m.skip);
   return {
     id: m.id,
     kind: m.kind as CellMap['kind'],
@@ -160,6 +178,7 @@ function asMap(m: unknown): CellMap | null {
     ...(Array.isArray(m.skip) && m.skip.length
       ? { skip: m.skip.filter((k): k is string => typeof k === 'string') }
       : {}),
+    ...(skipSeen.length ? { skipSeen } : {}),
     ...(keep.length ? { keep } : {}),
     ...(ops.length ? { ops } : {}),
     ...(heads.length ? { heads } : {}),

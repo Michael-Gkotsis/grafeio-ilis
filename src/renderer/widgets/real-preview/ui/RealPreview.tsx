@@ -163,6 +163,11 @@ export function RealPreview({ req, watch, sheet, initial, onLoad, className }: R
           ))}
         </ul>
       )}
+      {pv?.mapOpen && (
+        <Button size="sm" variant="outline" onClick={() => openMap(pv.mapOpen!.form)}>
+          Άνοιξε τον χάρτη…
+        </Button>
+      )}
     </div>
   );
 }
