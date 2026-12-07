@@ -14,6 +14,7 @@ import { writeAll, LockedError } from '../../files';
 import { hasErrors, preflight } from '../../../shared/preflight';
 import { nowHM, pskDays, today, type ISODate } from '../../../shared/dates';
 import { hkLvOn } from '../../../shared/domain';
+import { hkaiResultWarnings } from '../../../shared/hkaiText';
 import type { ExportKind, ExportOpts, ExportResult } from '../../../shared/api';
 import { TemplateError } from '../../exports';
 import { stamp } from '../../sources';
@@ -126,7 +127,7 @@ async function exportFile(kind: ExportKind, date: ISODate, opts: ExportOpts): Pr
         false,
       );
     if (checks.length) store.flush();
-    const warnings = r.warnings || [];
+    const warnings = [...(r.warnings || []), ...(kind === 'hkai' ? hkaiResultWarnings(s, date) : [])];
     // «Εκτύπωση»: the Excel is written as always and the print preview opens instead of Excel
     if (opts.print) {
       const p = await printPreview(out);

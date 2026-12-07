@@ -16,15 +16,15 @@ import type { Person } from '../model/person';
 import { platoonShort } from '../model/rooms';
 import { platoonsOf, unitOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
-import { coversDay, type Status, type TypeKey } from '../model/status';
+import { coversDay, TYPES, type Status, type TypeKey } from '../model/status';
 import { dayCell, monthPeople } from '../duty/dayCell';
 import { bareOf, codeOf } from '../duty/dutyCodes';
 import { dutyStats, monthStats } from '../duty/dutyStats';
 import { allPosts, postBy, postsOf } from '../duty/posts';
 import { byName } from '../hkai/hkaiText';
-import { absCode, live, moveStays, statusLbl } from '../people/kinds';
+import { live, moveStays, statusLbl } from '../people/kinds';
 import { listRows, rankTxt } from '../people/ranks';
-import { DASH, imerCode } from '../statuses/imer';
+import { absShownCode, absTypeFallback, DASH, imerCode } from '../statuses/imer';
 import { PLAN_X, planDays, type PlanDay } from './plan';
 import { linkedSvc } from './seatLink';
 import { autoOn, autoOutWhy, autoOutsOn, type AutoDay } from '../outs/autoOut';
@@ -221,8 +221,12 @@ function absNames(s: AppState, days: PlanDay[]): Map<string, string> {
   const names = new Map<string, string>();
   for (const t of s.statuses) {
     if (t.from > days[days.length - 1].d || (!t.open && t.to < days[0].d)) continue;
-    const c = absCode(t, s.settings.lists);
-    if (c && !names.has(c)) names.set(c, upper(statusLbl(t, s.settings.lists)));
+    const c = absShownCode(t, s.settings);
+    if (!c || names.has(c)) continue;
+    // hospital and honorary leave: the plain names of the legend, unless it is the user's own kind (own name)
+    const fb = absTypeFallback(t, s.settings);
+    const own = upper(statusLbl(t, s.settings.lists));
+    names.set(c, fb && own === upper(TYPES[t.type].label) ? fb.name : own);
   }
   return names;
 }

@@ -14,17 +14,19 @@ import type { AppState } from '../model/state';
 import type { Status } from '../model/status';
 import type { Person } from '../model/person';
 import { absCode, apsMove } from '../people/kinds';
-import { absDayCode, outCell } from '../statuses/imer';
+import { absDayCode, absTypeFallback, outCell } from '../statuses/imer';
 import { dutyMin, statusesFrom } from './statuses';
 
 /**
  * The text of the cell; `abs`: it is a reason of absence (the grid shows it in italics); `move`: the code of a move
- * reason or «-» out of the strength (the Excel shows it in grey italics too).
+ * reason or «-» out of the strength (the Excel shows it in grey italics too); `plain`: the code of hospital / honorary
+ * leave (ΝΟΣ, Τ.Α: no dot, so the Excel needs the flag to draw it as an absence).
  */
 export interface DayCellOut {
   text: string;
   abs: boolean;
   move?: true;
+  plain?: true;
 }
 
 /**
@@ -43,11 +45,12 @@ export function dayCell(
   if (duty) return { text: duty, abs: false };
   const oc = p && !p.cid ? outCell(s, p, d) : null;
   if (oc) return { text: oc.code, abs: true, move: true };
-  const st = statusesFrom(ls, pid, d, dutyMin(s.settings)).find((t) => absCode(t, s.settings.lists));
+  const st = statusesFrom(ls, pid, d, dutyMin(s.settings)).find((t) => absDayCode(t, d, s.settings));
   if (st)
     return {
       text: absDayCode(st, d, s.settings)!,
       abs: true,
+      ...(!absCode(st, s.settings.lists) && absTypeFallback(st, s.settings) ? { plain: true as const } : {}),
       ...(apsMove(st, s.settings.lists) ? { move: true as const } : {}),
     };
   return { text: '', abs: false };

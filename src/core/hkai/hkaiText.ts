@@ -266,6 +266,29 @@ function leaveParts(s: AppState, d: ISODate, force = false): { cadre: Line[]; so
       ),
   };
 }
+/**
+ * How many leave lines the day has when the switch «Άδειες στο 3. Άδειες» is off for it (0 when the switch is on or the
+ * day has no leave starting that day). Same selection as the lines (`leaveParts` with `force`: cadre and soldier leaves
+ * that start on `d`, not linked to a request); the free text is not counted.
+ * @see test/hkai-leaves-closed.test.ts
+ */
+export const hkaiLeavesClosed = (s: AppState, d: ISODate): number => {
+  if (hkLvOn(s, d)) return 0;
+  const { cadre, soldiers } = leaveParts(s, d, true);
+  return cadre.length + soldiers.length;
+};
+/** The sentence of the warning for `n` leaves that are not on the back page (check of the export, ΗΚΑΙ screen). */
+export const leavesClosedText = (n: number): string =>
+  (n === 1 ? '1 άδεια ξεκινά' : n + ' άδειες ξεκινούν') +
+  ' σήμερα, αλλά δεν γράφονται στις «ΑΔΕΙΕΣ» της πίσω σελίδας: ο διακόπτης «Άδειες στο 3. Άδειες» είναι κλειστός.';
+/**
+ * Warnings of the export result of an ΗΚΑΙ of day `d` (not blocking, no confirmation): the sentence of
+ * `leavesClosedText` when leaves start that day and the switch is off; empty otherwise.
+ */
+export const hkaiResultWarnings = (s: AppState, d: ISODate): string[] => {
+  const n = hkaiLeavesClosed(s, d);
+  return n ? [leavesClosedText(n)] : [];
+};
 /** 3. ΑΔΕΙΕΣ of the ΗΚΑΙ: cadre first, then soldiers, one numbering, then the free text; empty when closed. */
 export function hkaiLeaveLines(s: AppState, d: ISODate): Line[] {
   if (!hkLvOn(s, d)) return [];
