@@ -281,6 +281,14 @@ export const hkaiLeavesClosed = (s: AppState, d: ISODate): number => {
 export const leavesClosedText = (n: number): string =>
   (n === 1 ? '1 άδεια ξεκινά' : n + ' άδειες ξεκινούν') +
   ' σήμερα, αλλά δεν γράφονται στις «ΑΔΕΙΕΣ» της πίσω σελίδας: ο διακόπτης «Άδειες στο 3. Άδειες» είναι κλειστός.';
+/**
+ * Warnings of the export result of an ΗΚΑΙ of day `d` (not blocking, no confirmation): the sentence of
+ * `leavesClosedText` when leaves start that day and the switch is off; empty otherwise.
+ */
+export const hkaiResultWarnings = (s: AppState, d: ISODate): string[] => {
+  const n = hkaiLeavesClosed(s, d);
+  return n ? [leavesClosedText(n)] : [];
+};
 /** 3. ΑΔΕΙΕΣ of the ΗΚΑΙ: cadre first, then soldiers, one numbering, then the free text; empty when closed. */
 export function hkaiLeaveLines(s: AppState, d: ISODate): Line[] {
   if (!hkLvOn(s, d)) return [];

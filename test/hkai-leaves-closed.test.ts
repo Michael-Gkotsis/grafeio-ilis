@@ -6,7 +6,8 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import type { AppState } from '../src/shared/domain';
-import { hkaiLeavesClosed, leavesClosedText } from '../src/core/hkai/hkaiText';
+import { hkaiLeavesClosed, hkaiResultWarnings, leavesClosedText } from '../src/core/hkai/hkaiText';
+import { readFileSync } from 'fs';
 import { preflight } from '../src/core/forms/preflight';
 import type { MapSlot } from '../src/core/excel-in/cellMap';
 import { BackNote } from '../src/renderer/features/cell-map/ui/BackForm';
@@ -45,17 +46,25 @@ describe('hkaiLeavesClosed', () => {
   });
 });
 
-describe('προέλεγχος ΗΚΑΙ', () => {
-  it('προειδοποίηση ⚠ με πληθυντικό και ενικό', () => {
-    expect(text(mk(5))).toEqual([{ level: 'warn', text: leavesClosedText(5) }]);
+describe('προέλεγχος και αποτέλεσμα ΗΚΑΙ', () => {
+  it('ο προέλεγχος δεν έχει πια τον έλεγχο των αδειών', () => {
+    expect(text(mk(5))).toEqual([]);
+  });
+  it('το αποτέλεσμα έχει την πρόταση με πληθυντικό και ενικό', () => {
+    expect(hkaiResultWarnings(mk(5), D)).toEqual([leavesClosedText(5)]);
     expect(leavesClosedText(5)).toBe(
       '5 άδειες ξεκινούν σήμερα, αλλά δεν γράφονται στις «ΑΔΕΙΕΣ» της πίσω σελίδας: ο διακόπτης «Άδειες στο 3. Άδειες» είναι κλειστός.',
     );
-    expect(text(mk(1))[0].text.startsWith('1 άδεια ξεκινά σήμερα')).toBe(true);
+    expect(hkaiResultWarnings(mk(1), D)[0].startsWith('1 άδεια ξεκινά σήμερα')).toBe(true);
   });
   it('χωρίς άδειες ή με ανοιχτό διακόπτη δεν υπάρχει προειδοποίηση', () => {
-    expect(text(mk(0))).toEqual([]);
-    expect(text(mk(2, { hkaiManual: { [D]: { cells: {}, text: {}, lv: true } } }))).toEqual([]);
+    expect(hkaiResultWarnings(mk(0), D)).toEqual([]);
+    expect(hkaiResultWarnings(mk(2, { hkaiManual: { [D]: { cells: {}, text: {}, lv: true } } }), D)).toEqual([]);
+  });
+  it('η εξαγωγή του ΗΚΑΙ καλεί τον βοηθό χωρίς να αλλάζει το r.warnings', () => {
+    const src = readFileSync('src/main/features/exports/service.ts', 'utf8');
+    expect(src).toContain("kind === 'hkai' ? hkaiResultWarnings(s, date)");
+    expect(src).toContain('[...(r.warnings || []),');
   });
 });
 
