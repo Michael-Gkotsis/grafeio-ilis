@@ -172,7 +172,7 @@ const dayNum = (d: ISODate | undefined) => (d ? Date.parse(d) / 864e5 : -1e6);
  * he could not serve (leave, hospital, ΕΥ, ΣΤΕΠ…; not out/ΔΝ, not a pending penalty), without overlaps.
  * `fairMap` passes the first duty of the calendar (or the `inOn` of the newcomer, unless he starts from the average).
  * @decision Michael 1/11: the days that are due.
- * @see test/rest-balance.test.ts (restBalance: available all of the last 28 days)
+ * @see test/duty-fairness.test.ts
  */
 export function availDays(s: AppState, pid: number, from: ISODate, date: ISODate): number {
   const n = daysBetween(from, date) - 1;

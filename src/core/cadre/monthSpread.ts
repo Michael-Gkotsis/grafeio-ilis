@@ -1,7 +1,7 @@
-// The spread of a filled month: «Από 4 ως 6 υπηρεσίες · κανείς 3 μέρες στη σειρά» and the men out of that range.
+// The spread of a filled month: «Από 4 ως 6 υπηρεσίες · Ανάπαυση: τηρήθηκε παντού» and the men out of that range.
 //
-// Purpose: `monthSpread` (counts per soldier over a range of days, the range of the men who could serve every day, the runs
-//   of days in a row) and `spreadLines` (the Greek lines for the end of «Συμπλήρωση μήνα…»).
+// Purpose: `monthSpread` (counts per soldier over a range of days, the range of the men who could serve every day, the men
+//   whose duties are closer than «Ανάπαυση» allows) and `spreadLines` (the Greek lines for the end of «Συμπλήρωση μήνα…»).
 // Does NOT: fill or change anything, or judge a rule (`ruleBreaks`, core/duty/ruleBreaks.ts); it is screen text only, no Excel
 //   or Word reads it.
 // Owner layer: core/cadre (pure: no fs, no Electron, no React); it sits next to `monthFill.ts`, which it serves.
@@ -36,10 +36,8 @@ export interface Spread {
   max: number;
   /** The men out of [min, max] (and the permanent posts). */
   out: SpreadOut[];
-  /** Names of the men with 3 days in a row (seats of «Ίδια άτομα» and permanent posts do not count). */
-  run3: string[];
-  /** How many men have 2 days in a row somewhere in the range. */
-  run2: number;
+  /** Names of the men with two duty days closer than `rules.restDays` allows (seats of «Ίδια άτομα» and permanent posts do not count). Empty = «Ανάπαυση» held. */
+  restBroken: string[];
   /** The days of the range, as the plan counts them. */
   days: number;
 }
@@ -127,37 +125,33 @@ export function monthSpread(s: AppState, dates: ISODate[]): Spread {
     const outside = n < min || n > max;
     return w && (outside || fixed.has(p.id)) && n > 0 ? [{ pid: p.id, name: shortName(p), count: n, why: w }] : [];
   });
-  const run3: string[] = [];
-  let run2 = 0;
-  for (const p of pool) {
-    if (fixed.has(p.id)) continue;
-    const has = (i: number) => days[i]?.count.has(p.id) && !days[i].team.has(p.id);
-    let two = false;
-    let three = false;
-    for (let i = 0; i + 1 < days.length; i++)
-      if (has(i) && has(i + 1)) {
-        two = true;
-        if (has(i + 2)) three = true;
-      }
-    if (two) run2++;
-    if (three) run3.push(shortName(p));
-  }
-  return { min, max, out, run3, run2, days: dates.length };
+  const rest = s.rules.restDays || 0;
+  const restBroken = rest
+    ? pool.filter((p) => !fixed.has(p.id) && closeDays(days, p.id, rest)).map((p) => shortName(p))
+    : [];
+  return { min, max, out, restBroken, days: dates.length };
+}
+
+// True when `pid` has two duty days (not both on one «Ίδια άτομα» seat) at most `rest` days apart.
+function closeDays(days: Day[], pid: number, rest: number): boolean {
+  const has = (i: number) => !!days[i]?.count.has(pid) && !days[i].team.has(pid);
+  return days.some((_, i) => has(i) && Array.from({ length: rest }, (__, j) => has(i + j + 1)).some(Boolean));
 }
 
 const dutiesWord = (n: number) => (n === 1 ? '1 υπηρεσία' : n + ' υπηρεσίες');
 
 /**
- * The lines the dialog shows: the range and the runs, then one line per man out of the range (at most 8, then «και N
- * ακόμα»). `rest` = `rules.restDays`: with a rest rule the 2 days in a row are the small-unit rule (#563), so the line says it.
+ * The lines the dialog shows: the range and the state of «Ανάπαυση», then one line per man out of the range (at most 8,
+ * then «και N ακόμα»). `rest` = `rules.restDays`: with «Καμία» (0) nothing is said about rest.
  */
 export function spreadLines(sp: Spread, rest: number): { head: string; out: string[] } {
   const range = sp.max === sp.min ? 'Ακριβώς ' + dutiesWord(sp.max) : 'Από ' + sp.min + ' ως ' + dutiesWord(sp.max);
-  const runs = sp.run3.length
-    ? sp.run3.length + ' με 3 μέρες στη σειρά: ' + sp.run3.slice(0, 5).join(', ')
-    : 'κανείς 3 μέρες στη σειρά';
-  const two = sp.run2 ? ' · 2 μέρες στη σειρά: ' + sp.run2 + (rest > 0 ? ' (κανόνας μικρής μονάδας)' : '') : '';
+  const restSay = !rest
+    ? ''
+    : sp.restBroken.length
+      ? ' · Ανάπαυση: δεν τηρήθηκε για ' + sp.restBroken.slice(0, 5).join(', ')
+      : ' · Ανάπαυση: τηρήθηκε παντού';
   const lines = sp.out.slice(0, 8).map((o) => o.name + ' · ' + dutiesWord(o.count) + ' · ' + o.why);
   if (sp.out.length > 8) lines.push('και ' + (sp.out.length - 8) + ' ακόμα');
-  return { head: range + ' ο καθένας · ' + runs + two, out: lines };
+  return { head: range + ' ο καθένας' + restSay, out: lines };
 }

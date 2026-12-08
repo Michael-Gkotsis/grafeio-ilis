@@ -15,7 +15,6 @@ import { dutyBlock } from './leaveHours';
 import { planFor } from './monthPlan';
 import { fixedIds, postBy, postsOn } from './posts';
 import { candidates } from './rotation';
-import { runRuleFor } from './runGate';
 import { strictOrder } from './strictUnarmed';
 import { capBlock } from './whoDoes';
 import { shortName } from '../model/person';
@@ -42,8 +41,7 @@ export function orderFor(s: AppState, date: ISODate, k: string): number[] {
 
 /** «Next in line» for a post: the first who is allowed, except the ones already suggested (`skip`). */
 export function nextFor(s: AppState, date: ISODate, k: string, skip: number[]): number | null {
-  // «Επόμενος» is a suggestion: it never gives a third day in a row (the picker, by hand, still lists the man)
-  return runRuleFor(s, date, () => orderFor(s, date, k)).find((id) => !skip.includes(id)) ?? null;
+  return orderFor(s, date, k).find((id) => !skip.includes(id)) ?? null;
 }
 
 /** Exchange of two people who already have a duty on the same day: what blocks each one in the post of the other. */

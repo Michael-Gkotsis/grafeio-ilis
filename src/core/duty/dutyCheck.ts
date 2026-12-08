@@ -18,7 +18,6 @@ import { cadreOf, isEpop } from './indexes';
 import { dutyBlock } from './leaveHours';
 import { isFixed, personPostsOn, postBy, postOf } from './posts';
 import { outMinOn } from './presence';
-import { runBlock } from './runRule';
 import { statusesFrom, statusesOf, untilTxt } from './statuses';
 import { stayKeeps, stayLink } from './stay';
 import { capBlock } from './whoDoes';
@@ -54,7 +53,7 @@ export function ruleBlock(
   if (c && !c.monthMax && !isEpop(c, s.settings.lists)) return null;
   if (isFixed(s, pid, k)) return null;
   const ds = (idx || dutyIndexOf(s)).get(pid);
-  const rest = ds && (restBlock(s, date, pid, k, ds) || runBlock(s, date, pid, k, ds));
+  const rest = ds && restBlock(s, date, pid, k, ds);
   // the limit of duties (Michael 24/11) comes last, so the other reasons show first; also for someone without any duty
   return rest || limitBlock(s, date, pid, idx);
 }
