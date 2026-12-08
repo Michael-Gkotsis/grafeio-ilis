@@ -4,10 +4,11 @@
 // Does NOT: render anything, hold state or save (the dialog runs `blockCommand`).
 // Owner layer: renderer/features/duty-blocks. Why: rule R13 (steps with a review for a rare job with a high cost).
 // Covering test: test/ux-new-service-steps.test.ts.
+import type { ISODate } from '../../../../shared/dates';
 import type { BlockDef } from '../../../../shared/domain';
 import type { UserLists } from '../../../../shared/ranks';
 import type { Glance } from './glance';
-import { initialForm, type BlockF } from './view';
+import { fromWords, initialForm, type BlockF } from './view';
 
 /** The four steps: key and title. */
 export const NEW_STEPS = [
@@ -38,11 +39,28 @@ export function copyFrom(f: BlockF, from: BlockDef, lists?: UserLists): BlockF {
 }
 
 /** The last step as one sentence: what the service is, and where the person will see it. */
-export function reviewText(f: BlockF, g: Glance, phaseLabel: string): string {
+export function reviewText(f: BlockF, g: Glance, phaseLabel: string, from?: ISODate | ''): string {
   const name = f.name.trim() || 'Η νέα υπηρεσία';
   return (
     `«${name}»: ${g.seats} · ${g.arms.toLowerCase()} · ${g.hours} · ${g.col}. ` +
     `Θα τη βρεις στις Θέσεις (${f.active ? 'ενεργή' : 'κλειστή: ανοίγει από τις Ρυθμίσεις'}), στον Έλεγχο υπηρεσιών ` +
-    `με δική της στήλη και στο Excel της ΦΡΟΥΡΑΣ ${phaseLabel}, σε δικό της πίνακα.`
+    `με δική της στήλη και στο Excel της ΦΡΟΥΡΑΣ ${phaseLabel}, σε δικό της πίνακα.` +
+    (from ? ` Ισχύει ${fromWords(from)}: οι μέρες πριν δεν αλλάζουν.` : '')
   );
 }
+
+/** «Από πότε;» of a new service: tomorrow (default), another day, or today (the paper of today changes). */
+export type WhenPick = { mode: 'tomorrow' | 'other' | 'today'; day: string };
+
+/** The answer a new service starts with (Michael, plan sim-fixes-r3 2c, Q4): tomorrow, because today's paper is printed. */
+export const FROM_DEFAULT: WhenPick = { mode: 'tomorrow', day: '' };
+
+/** The first day of the service for an answer; `''` while «Από άλλη μέρα» has no day. */
+export function fromDayOf(w: WhenPick, today: ISODate, tomorrow: ISODate): ISODate | '' {
+  return (w.mode === 'today' ? today : w.mode === 'tomorrow' ? tomorrow : w.day) as ISODate | '';
+}
+
+/** Why the answer is not complete (`''` = complete). */
+export const fromWhy = (w: WhenPick): string => (w.mode === 'other' && !w.day ? 'Λείπει: Ημέρα «Από»' : '');
+
+export { fromWords };

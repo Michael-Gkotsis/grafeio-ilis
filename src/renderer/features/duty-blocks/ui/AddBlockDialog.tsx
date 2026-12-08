@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { blocksOf, phaseName, type Phase } from '../../../../shared/domain';
 import { useNav, useStore } from '../../../shared/model';
 import { Button, Dialog, Why, useDirty, useToast } from '../../../shared/ui';
-import { NEW_STEPS, stepWhy, type StepKey } from '../model/steps';
+import { FROM_DEFAULT, NEW_STEPS, fromDayOf, fromWhy, stepWhy, type StepKey, type WhenPick } from '../model/steps';
 import { useBlockForm } from '../model/useBlockForm';
 import { addedToastText } from '../model/view';
 import { BlockSteps } from './BlockSteps';
@@ -22,7 +22,7 @@ export interface AddBlockDialogProps {
 
 /** «Νέα υπηρεσία»: the toast says where the service shows, and offers «Άνοιξε» when it was added inactive. */
 export function AddBlockDialog({ onClose, phase: ph }: AddBlockDialogProps) {
-  const { state, run } = useStore();
+  const { state, run, today, tomorrow } = useStore();
   const toast = useToast();
   const nav = useNav();
   const phase: Phase = ph || state.settings.phase || 'sven';
@@ -30,14 +30,18 @@ export function AddBlockDialog({ onClose, phase: ph }: AddBlockDialogProps) {
   const form = useBlockForm(undefined, phase);
   const { f } = form;
   const [step, setStep] = useState<StepKey>('name');
+  const [when, setWhen] = useState<WhenPick>(FROM_DEFAULT); // «Από πότε;»: a new service starts tomorrow (P-177)
+  const from = fromDayOf(when, today, tomorrow);
+  const why = form.why || fromWhy(when);
   const at = NEW_STEPS.findIndex(([k]) => k === step);
   const nextWhy = stepWhy(step, f);
   const dirty = useDirty([f]);
   const save = async () => {
-    if (await run(form.cmd(), false)) {
+    const c = form.cmd();
+    if (await run(c.t === 'addBlock' && from ? { ...c, from } : c, false)) {
       onClose();
       toast({
-        text: addedToastText(f, now, phaseName(state.settings, phase)),
+        text: addedToastText(f, now, phaseName(state.settings, phase), from),
         ...(!f.active
           ? { actions: [{ label: 'Άνοιξε', fn: () => nav.go('templates', { tab: 'duty', dsub: 'blocks' }) }] }
           : {}),
@@ -56,7 +60,7 @@ export function AddBlockDialog({ onClose, phase: ph }: AddBlockDialogProps) {
       dirty={dirty && 'Η υπηρεσία δεν προστέθηκε. Αν κλείσεις, χάνεται.'}
       footer={
         <>
-          <Why text={step === 'review' ? form.why : nextWhy} />
+          <Why text={step === 'review' ? why : nextWhy} />
           <Button variant="outline" onClick={onClose}>
             Άκυρο
           </Button>
@@ -66,7 +70,7 @@ export function AddBlockDialog({ onClose, phase: ph }: AddBlockDialogProps) {
             </Button>
           )}
           {step === 'review' ? (
-            <Button disabled={!!form.why} why={form.why} onClick={save}>
+            <Button disabled={!!why} why={why} onClick={save}>
               Προσθήκη
             </Button>
           ) : (
@@ -84,6 +88,10 @@ export function AddBlockDialog({ onClose, phase: ph }: AddBlockDialogProps) {
         onStep={setStep}
         others={blocksOf(state.settings, phase).filter((x) => x.kind !== 'ly' && x.who !== 'cadre')}
         phaseLabel={phaseName(state.settings, phase)}
+        when={when}
+        onWhen={setWhen}
+        from={from}
+        tomorrow={tomorrow}
       />
     </Dialog>
   );
