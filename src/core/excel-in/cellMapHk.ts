@@ -9,6 +9,7 @@
 //   main/shared/forms/cellFill.ts writes them. The export never reads the headings.
 // Owner layer: core/excel-in (pure).
 // Why: an ΗΚΑΙ table has 100 to 200 count cells, so an answer for each cell is too much work and too easy to get wrong.
+import { upperKey } from '../lib/text';
 //   One heading is to the left of the cell in its row and the other is above it in its column, so the direction of the
 //   table (ranks down or ranks across, two tables, two halves side by side) has no effect. Ported from main (#592,
 //   src/shared/cellMapHk.ts).
@@ -144,6 +145,8 @@ export function headGuesser(settings: Settings): (text: string) => HeadGuess | n
   const own = hkColsOf(settings.lists);
   return (text) => {
     if (!isLabel(text) || text.length > HEAD_MAX) return null;
+    // «ΔΥΝΑΜΗ» alone over a column is the strength (P-211); «ΔΥΝΑΜΗ ΣΤΕΛΕΧΩΝ» and the like are not read here
+    if (upperKey(text).trim() === 'ΔΥΝΑΜΗ') return { t: 'col', col: { t: 'force' } };
     const row = resolveRow(text, lex.match(text, { kinds: ['hkrow', 'total'] }), { lex, rows, settings }).rule;
     const match = lex.match(text, { kinds: ['hkcol'] });
     const key = match.confidence === 'sure' && match.concept?.startsWith('hkcol:') ? match.concept.slice(6) : '';

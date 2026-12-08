@@ -26,7 +26,7 @@ import {
 import { refRC, rcRef } from './cellMapShift';
 
 /** The kind of thing an old cell holds (the same as `OldWhy` in cellMapOld.ts). */
-type Why = 'name' | 'date' | 'hour' | 'number' | 'word';
+type Why = 'name' | 'date' | 'hour' | 'number' | 'word' | 'num';
 
 /** What a proposal may look at. */
 export interface PropCtx {
