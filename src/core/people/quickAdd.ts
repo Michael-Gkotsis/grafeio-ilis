@@ -99,6 +99,7 @@ export function checkRows(people: Person[], rows: QaRow[]): (string | null)[] {
     const last = clean(r.last),
       first = clean(r.first);
     if (!last && !first) return 'Λείπουν επώνυμο και όνομα';
+    if (/\d/.test(last) || /\d/.test(first)) return 'Το επώνυμο ή το όνομα έχει ψηφία: έλεγξε τις στήλες';
     if (!last) return 'Λείπει το επώνυμο';
     if (!first) return 'Λείπει το όνομα';
     const asm = asmOf(r.asm);
@@ -154,15 +155,33 @@ export function parsePaste(text: string, startCol: number): Partial<QaRow>[] | n
     QA_COLS[startCol] !== 'asm' &&
     QA_COLS[startCol] !== 'phone' &&
     QA_COLS[startCol] !== 'room';
-  return lines
-    .map((l) => {
-      const cells = aa ? l.slice(1) : l;
+  const rows = lines.map((l) => (aa ? l.slice(1) : l));
+  const kinds = columnKinds(rows);
+  // the columns that are the ΑΣΜ or the phone by their digits leave their place; the others go in order from the cursor
+  const free = QA_COLS.slice(startCol).filter((k) => !kinds.includes(k));
+  const keys = kinds.map((k) => k ?? free.shift());
+  return rows
+    .map((cells) => {
       const r: Partial<QaRow> = {};
       cells.forEach((v, j) => {
-        const k = QA_COLS[startCol + j];
+        const k = keys[j];
         if (k) r[k] = v;
       });
       return r;
     })
     .filter((r) => Object.values(r).some(Boolean));
+}
+
+/**
+ * What a column of a paste with no headings is by its digits (P-252): 10 digits that start with 69 = the phone; 9 to 10
+ * digits = the ΑΣΜ; anything else is null. Every filled cell of the column must fit.
+ */
+export function columnKinds(rows: string[][]): (QaKey | null)[] {
+  const width = Math.max(0, ...rows.map((r) => r.length));
+  return Array.from({ length: width }, (_, c) => {
+    const cells = rows.map((r) => (r[c] || '').replace(/\s/g, '')).filter(Boolean);
+    if (!cells.length) return null;
+    if (cells.every((v) => /^69\d{8}$/.test(v))) return 'phone';
+    return cells.every((v) => /^\d{9,10}$/.test(v)) ? 'asm' : null;
+  }).map((k, i, all) => (k && all.indexOf(k) === i ? k : null)); // the first column of a kind wins
 }

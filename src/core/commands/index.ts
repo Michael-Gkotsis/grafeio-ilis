@@ -26,6 +26,7 @@ export { phaseDelWhy } from './phases';
 export { cleanDest, reqText } from './requests';
 export { shapePerson, twinText } from './personShape';
 export { rosterChanges } from './importPeople';
+export { importNames, listNames, type ImportNames } from './importNames';
 export { describeDay } from './describeDay';
 
 installHandlers(HANDLERS);

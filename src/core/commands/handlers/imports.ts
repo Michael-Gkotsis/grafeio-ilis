@@ -22,8 +22,8 @@ import type { CommandOf, Result, Ctx, SeatMap } from '../types';
 import { importPeople } from '../importPeople';
 
 /** Handler of the command `importPeople`. */
-export function handleImportPeople(s: AppState, c: CommandOf<'importPeople'>): Result {
-  return importPeople(s, c.rows, c.source, c.deactivateMissing);
+export function handleImportPeople(s: AppState, c: CommandOf<'importPeople'>, ctx: Ctx): Result {
+  return importPeople(s, c.rows, c.source, c.deactivateMissing, ctx.today);
 }
 /** Handler of the command `importRecords`. */
 export function handleImportRecords(s: AppState, c: CommandOf<'importRecords'>, ctx: Ctx, pm: SeatMap): Result {

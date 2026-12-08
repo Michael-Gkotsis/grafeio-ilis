@@ -13,6 +13,12 @@ import type { SourcesState } from './useSourceStatus';
 /** The file name of a path (either separator). */
 export const base = (f: string) => f.split(/[\\/]/).pop() || f;
 
+/** The reason of a hold: after «Επαναφορά ΕΣΣΟ» it names the day and the safe button first (P-254). */
+const holdWhy = (hold: string) => {
+  const m = /^Η σειρά άλλαξε στις (\S+)/.exec(hold);
+  return m ? 'η σειρά άλλαξε στις ' + m[1] + ' · πάτα πρώτα «Ενημέρωση Excel»' : 'περιμένει «Ανανέωση από Excel»';
+};
+
 /** Why a source needs attention, in words; empty when it is fine. */
 const why = (x: SourceStatus) =>
   !x.exists
@@ -20,7 +26,7 @@ const why = (x: SourceStatus) =>
     : x.remap
       ? 'περιμένει αντιστοίχιση (Στήλες…): ' + x.remap
       : x.hold
-        ? 'περιμένει «Ανανέωση από Excel»'
+        ? holdWhy(x.hold)
         : x.changed
           ? 'άλλαξε εκτός εφαρμογής'
           : x.locked

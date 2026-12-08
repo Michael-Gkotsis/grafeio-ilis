@@ -390,6 +390,11 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   duty rules, ΗΚΑΙ, ΦΡΟΥΡΑ, Έλεγχος, ΗΔ, Δυναμολόγιο. The command parts («Μένει» in `outs` with `auto`, `calMark` kind `STAY`, the saved exit
   before a `setBackFix`) are `core/commands/autoOutCmd.ts`; `deletePerson` drops his «Μένει» (`core/people/personDelete.ts`). The setting
   card is `renderer/pages/settings/ui/sections/AutoOutCard.tsx` (Ρυθμίσεις › Έξοδοι και ΗΚΑΙ, found by the search «αυτόματοι εξοδούχοι»).
+- Roster import (PR 1.2, sim P-244, P-240, P-002, P-162, P-252, P-254; no output changes): `importPeople` NEVER deletes a person. The plan (who is new, back,
+  out, unmatched) is `core/commands/importPlan.ts` (`planImport`); a man who is not in the file goes out of the strength («Δεν είναι στο αρχείο …») only with the
+  box, which starts OFF; seats are emptied by `core/commands/leaveSeats.ts` (also used by the card «Εκτός δύναμης»); rows of the sheet «ΕΚΤΟΣ ΔΥΝΑΜΗΣ» with no ΑΣΜ
+  (`ImportRow.outRow`) are found by `core/people/matchOut.ts`, else «Δεν ταιριάζουν». The names in the window: `core/commands/importNames.ts`, words in
+  `renderer/pages/settings/model/rosterView.ts`; IBAN/ΑΜΚΑ/ΑΦΜ warnings `core/excel-in/rosterPersonal.ts`; `columnKinds` in `core/people/quickAdd.ts`; `holdEsso` in `autowrite/schedule.ts`. Tests: `test/pr12-*.test.ts`.
 - Enforced by `test/architecture.test.ts`: imports only go downwards in that renderer order; no slice-to-slice
   import within a layer; import a slice only through its `index.ts`; renderer never imports main; core and shared
   stay free of Node, Electron, React and htm; no new import cycle.

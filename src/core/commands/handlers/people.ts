@@ -22,7 +22,7 @@ import { normExtra, normPersonal, XKEYS } from '../../people/personal';
 import { cleanEke, ekeWhy } from '../../people/unitMode';
 import type { CommandOf, Ctx, SeatMap, Result } from '../types';
 import { rememberChoices, makePerson } from '../personShape';
-import { setGuard } from '../guards';
+import { leaveSeats } from '../leaveSeats';
 
 /** Handler of the command `updatePerson`. */
 export function handleUpdatePerson(s: AppState, c: CommandOf<'updatePerson'>, ctx: Ctx, pm: SeatMap): Result {
@@ -62,27 +62,17 @@ export function handleUpdatePerson(s: AppState, c: CommandOf<'updatePerson'>, ct
   };
   // went out of strength: leaves the duties from today on (the past ones stay as they were)
   const gone =
-    old.active && !person.active
-      ? Object.keys(s.guards)
-          .filter((d) => d >= ctx.today)
-          .flatMap((d) =>
-            Object.entries(s.guards[d] || {})
-              .filter(([, pid]) => pid === old.id)
-              .map(([k]) => ({ d, k })),
-          )
-      : [];
-  gone.forEach((x) => {
-    next = setGuard(next, x.d, x.k, null);
-  });
+    old.active && !person.active ? leaveSeats(next, new Set([old.id]), ctx.today) : { state: next, count: 0 };
+  next = gone.state;
   const text =
     old.active && !person.active
       ? shortName(person) +
         ': εκτός δύναμης' +
-        (gone.length ? ' (βγήκε από ' + gone.length + (gone.length === 1 ? ' υπηρεσία' : ' υπηρεσίες') + ')' : '')
+        (gone.count ? ' (βγήκε από ' + gone.count + (gone.count === 1 ? ' υπηρεσία' : ' υπηρεσίες') + ')' : '')
       : !old.active && person.active
         ? shortName(person) + ': ξανά σε δύναμη'
         : 'Άλλαξαν τα στοιχεία: ' + shortName(person);
-  return { state: next, text, files: gone.length ? ['Υπηρεσίες', 'Έλεγχος υπηρεσιών'] : [] };
+  return { state: next, text, files: gone.count ? ['Υπηρεσίες', 'Έλεγχος υπηρεσιών'] : [] };
 }
 /** Handler of the command `addPerson`. */
 export function handleAddPerson(s: AppState, c: CommandOf<'addPerson'>, ctx: Ctx): Result {

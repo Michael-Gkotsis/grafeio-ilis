@@ -269,13 +269,13 @@ describe('Δυναμολόγιο', () => {
     expect(isPersonRow('Παπαδόπουλος-Δοκιμίου', 'Άλφας', 'Πατέρας')).toBe(true);
     expect(isPersonRow('8ΟΣ', '8ΟΣ', '18')).toBe(false);
   });
-  it('νέα εισαγωγή σβήνει τις λάθος γραμμές της παλιάς που δεν έχουν ιστορικό', () => {
+  it('νέα εισαγωγή δεν σβήνει κανέναν: όσοι λείπουν βγαίνουν εκτός δύναμης (PR 1.2, P-244)', () => {
     const base = fakeState(0);
     const row = (last: string, asm: string) => ({ rank: 'ΣΤΡ', spec: '', last, first: 'ΑΛΦΑΣ', father: 'Π', asm, phone: '', room: 1, si: '', post: null, role: null, essos: '', attached: false, notes: '' });
     let s = run(base, { t: 'importPeople', rows: [row('ΔΟΚΙΜΙΟΣ', '1'), row('ΣΥΝΟΛΟ', ''), row('ΤΥΧΑΙΟΣ', '3')], source: 'α', deactivateMissing: false });
     s = run(s, { t: 'assign', date: D, k: 'mg1', pid: 3 });
     s = run(s, { t: 'importPeople', rows: [row('ΔΟΚΙΜΙΟΣ', '1')], source: 'β', deactivateMissing: true });
-    expect(s.people.map(p => [p.last, p.active])).toEqual([['ΔΟΚΙΜΙΟΣ', true], ['ΤΥΧΑΙΟΣ', false]]);
+    expect(s.people.map(p => [p.last, p.active])).toEqual([['ΔΟΚΙΜΙΟΣ', true], ['ΣΥΝΟΛΟ', false], ['ΤΥΧΑΙΟΣ', false]]);
   });
 });
 

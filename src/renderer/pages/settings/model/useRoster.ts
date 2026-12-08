@@ -7,6 +7,7 @@ import { useState } from 'react';
 import type { ImportPreview } from '../../../../shared/api';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
+import { needsCheck } from './rosterView';
 
 /**
  * Everything `RosterPreview` reads and calls.
@@ -17,11 +18,11 @@ import { useToast } from '../../../shared/ui';
 export function useRoster(pv: ImportPreview, onDone: () => void) {
   const { refresh } = useStore();
   const toast = useToast();
-  const [deact, setDeact] = useState(true);
+  const [deact, setDeact] = useState(false); // starts OFF every time (P-244)
   const [okd, setOkd] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const doubt = (pv.declared != null && pv.declared !== pv.found) || pv.suspicious.length > 0;
+  const doubt = needsCheck(pv);
   const go = async () => {
     setBusy(true);
     try {
