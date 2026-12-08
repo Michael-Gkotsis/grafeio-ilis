@@ -29,12 +29,14 @@ import { useOverlays } from './useOverlays';
 import { useRouter } from './useRouter';
 import { useShellInfo } from './useShellInfo';
 import { useShortcuts } from './useShortcuts';
+import { useUndoAsk } from './useUndoAsk';
 import { isShown } from '../shared/lib/shown';
 
 /** The shell. Must render inside `StoreCtx` (Root) and the toast provider. */
 export function Shell() {
-  const { state, today, undo } = useStore();
+  const { state, today } = useStore();
   const info = useShellInfo();
+  const { undoAsk, dialog: undoDialog } = useUndoAsk(info.lastUndo);
   const overlays = useOverlays();
   const prefsV = usePrefsState();
   const { rail } = prefsV;
@@ -49,7 +51,7 @@ export function Shell() {
   });
   const { route, back, go, goBack, help } = router;
   const nav = useNavValue(router, overlays, state);
-  useShortcuts({ undo, go, goBack, help, toggleRail, overlays });
+  useShortcuts({ undo: undoAsk, go, goBack, help, toggleRail, overlays });
   const Screen = SCREENS[route.view].component;
   const upd = useUpd();
   const [updOpen, setUpdOpen] = useUpdDialog(upd);
@@ -79,6 +81,7 @@ export function Shell() {
                 hm={info.hm}
                 clockTip={info.clockTip}
                 lastUndo={info.lastUndo}
+                onUndo={undoAsk}
                 upd={upd}
                 onOpenUpdate={() => setUpdOpen(true)}
                 onOpenLegend={() => overlays.setOver('legend')}
@@ -94,6 +97,7 @@ export function Shell() {
                 <PendingBar />
               </main>
             </div>
+            {undoDialog}
             <BottomNav menu={menu} onMore={() => overlays.setLayer({ kind: 'more' })} />
             <Overlays
               overlays={overlays}

@@ -18,7 +18,7 @@ import { TopBarMore } from './TopBarMore';
 import { useNav, type Nav } from './nav';
 import { screenName } from './routes';
 import type { ScreenId } from './screenId';
-import { useStore, type StoreValue } from './store';
+import { useStore } from './store';
 
 interface TopBarProps {
   /** View the «Πίσω» button goes to, or `undefined` when there is no history. */
@@ -35,6 +35,8 @@ interface TopBarProps {
   clockTip: string;
   /** The action the undo button would undo, if any. */
   lastUndo: AuditEntry | undefined;
+  /** The button and Ctrl+Z: undo now, or ask first when the action is old (undoAsk.ts). */
+  onUndo: () => Promise<void>;
   upd: UpdInfo | null;
   onOpenUpdate: () => void;
   onOpenLegend: () => void;
@@ -61,7 +63,7 @@ function clockButton(p: Pick<TopBarProps, 'hm' | 'clockTip'>, today: ISODate, go
 }
 
 /** «Αναίρεση» with a tooltip that names the action it would undo (and Ctrl+Z). */
-function undoButton(lastUndo: AuditEntry | undefined, today: ISODate, undo: StoreValue['undo']) {
+function undoButton(lastUndo: AuditEntry | undefined, today: ISODate, undo: () => Promise<void>) {
   return (
     <Button
       variant="outline"
@@ -88,7 +90,7 @@ function undoButton(lastUndo: AuditEntry | undefined, today: ISODate, undo: Stor
 
 /** The right side of the bar: update and Excel chips, undo, guide, «⋯» menu and clock. */
 function TopBarTools(p: TopBarProps) {
-  const { boot, today, undo } = useStore();
+  const { boot, today } = useStore();
   const { view, go } = useNav();
   const { lastUndo } = p;
   return (
@@ -104,7 +106,7 @@ function TopBarTools(p: TopBarProps) {
           Δοκιμαστικό
         </span>
       )}
-      {undoButton(lastUndo, today, undo)}
+      {undoButton(lastUndo, today, p.onUndo)}
       <Button
         variant="outline"
         size="sm"

@@ -9,6 +9,7 @@
 // Covering test: test/reports-list.test.ts.
 import { HeadPick } from '../../../entities/doc-head';
 import { Button, Dialog } from '../../../shared/ui';
+import { staleAskText } from '../model/staleOwn';
 import type { ReportsList } from '../model/useReportsList';
 
 /** «Επικεφαλίδα την επόμενη φορά: <form>»: the picker every export uses, for the next output of this form only. */
@@ -69,6 +70,41 @@ export function delDialog({ delAsk, setDelAsk, del, delTpl }: ReportsList) {
           : 'Φεύγει από τη λίστα «Τα Excel που έφερα». Το δικό σου αρχείο στον υπολογιστή δεν αλλάζει.'}{' '}
         Μπορείς να το πάρεις πίσω αμέσως μετά με «Αναίρεση».
       </p>
+    </Dialog>
+  );
+}
+
+/** «Να πάρουν τα τωρινά;»: lists the forms with an old signature or header; «Αναίρεση» brings the old ones back. */
+export function staleDialog({ staleAsk, setStaleAsk, staleReset, state }: ReportsList) {
+  if (!staleAsk) return null;
+  const list = staleAsk;
+  const yes = () => {
+    setStaleAsk(null);
+    void staleReset(list);
+  };
+  return (
+    <Dialog
+      role="alertdialog"
+      title={'Να πάρουν τα τωρινά ' + list.length + (list.length === 1 ? ' έντυπο;' : ' έντυπα;')}
+      onClose={() => setStaleAsk(null)}
+      footer={
+        <>
+          <Button variant="outline" data-autofocus="" onClick={() => setStaleAsk(null)}>
+            Όχι
+          </Button>
+          <Button onClick={yes}>Ναι, βάλε τα τωρινά</Button>
+        </>
+      }
+    >
+      <p className="replist-ask">
+        Παίρνουν τις υπογραφές από τις Ρυθμίσεις και την επικεφαλίδα που ισχύει τώρα. Μπορείς να τα πάρεις πίσω αμέσως
+        μετά με «Αναίρεση».
+      </p>
+      <ul className="replist-ask">
+        {staleAskText(list, state.settings).map((t) => (
+          <li key={t}>{t}</li>
+        ))}
+      </ul>
     </Dialog>
   );
 }

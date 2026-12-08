@@ -9,8 +9,9 @@ import { headName, headPickOf, headPickShown } from '../../../../shared/docHead'
 import { editForm, newForm } from '../../../../shared/repPage';
 import { PRESETS, type Report } from '../../../../shared/reports';
 import { sigsSaved, sigsText } from '../../../../shared/sigs';
-import { Button, Icon, MoreMenu, type MoreSection } from '../../../shared/ui';
+import { Badge, Button, Icon, MoreMenu, type MoreSection } from '../../../shared/ui';
 import { formWords, lastWords } from '../model/listView';
+import { staleForms, staleOf } from '../model/staleOwn';
 import { needsAsk } from '../model/text';
 import type { ReportsList } from '../model/useReportsList';
 
@@ -66,6 +67,39 @@ function rowMenu(m: ReportsList, r: Report): MoreSection[] {
   ];
 }
 
+// «παλιά υπογραφή» / «παλιά επικεφαλίδα»: the form keeps its own list or header and Ρυθμίσεις say another (P-214)
+function staleMarks(r: Report, st: ReportsList['state']['settings']) {
+  const s = staleOf(r, st);
+  if (!s.sigs && !s.head) return null;
+  return (
+    <span className="replist-row__say">
+      {s.sigs && (
+        <Badge tone="warn" data-tip="Το έντυπο έχει δικές του υπογραφές, διαφορετικές από των Ρυθμίσεων">
+          παλιά υπογραφή
+        </Badge>
+      )}{' '}
+      {s.head && (
+        <Badge tone="warn" data-tip="Το έντυπο έχει δική του επικεφαλίδα, όχι την τωρινή (★) των Ρυθμίσεων">
+          παλιά επικεφαλίδα
+        </Badge>
+      )}
+    </span>
+  );
+}
+
+// the one button of the list: all the forms with a mark take the settings back, after a question
+function staleBar({ reports, state, setStaleAsk }: ReportsList) {
+  const list = staleForms(reports, state.settings);
+  if (!list.length) return null;
+  return (
+    <div className="replist-sec__say">
+      <Button size="sm" variant="outline" onClick={() => setStaleAsk(list)}>
+        {'Βάλε σε όλα τα τωρινά (' + list.length + ')'}
+      </Button>
+    </div>
+  );
+}
+
 /** One saved form: line 1 its name and buttons, line 2 the form in words, line 3 when it last came out. */
 function formRow(m: ReportsList, r: Report) {
   const { state, tpls, last, today, go, openForm } = m;
@@ -105,6 +139,7 @@ function formRow(m: ReportsList, r: Report) {
           </span>
         </div>
         <span className="replist-row__say">{formWords(r, state, tpls)}</span>
+        {staleMarks(r, state.settings)}
         <span className="replist-row__say">{lastWords(last[r.id], today)}</span>
       </div>
     </li>
@@ -157,6 +192,7 @@ export function MineTab({ m }: { m: ReportsList }) {
   if (!m.reports.length) return emptyState(m);
   return (
     <div className="replist">
+      {staleBar(m)}
       <ul className="replist-box" aria-label="Τα έντυπά μου">
         {m.reports.map((r) => formRow(m, r))}
       </ul>

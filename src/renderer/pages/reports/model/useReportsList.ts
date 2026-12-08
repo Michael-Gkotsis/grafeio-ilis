@@ -14,6 +14,7 @@ import type { LayExtra } from '../../../features/layout-edit';
 import { useNav, useStore, type Nav, type RouteParams, type StoreValue } from '../../../shared/model';
 import { useToast, type Toast } from '../../../shared/ui';
 import { tabOf, type ListTab } from './listView';
+import { resetStale } from './staleOwn';
 import { needsAsk, repsOf, tplsOf, uid } from './text';
 import { useRunReport, type RunReport } from './useRunReport';
 
@@ -73,7 +74,13 @@ function listSaves({ store, toast, reports, tpls, save, openForm }: ListBase) {
     if (await save({ reports: reports.map((x) => (x.id === r.id ? rest : x)) }, 'Υπογραφές εντύπου «' + r.name + '»'))
       toast({ text: 'Το «' + r.name + '» παίρνει ξανά τις υπογραφές των Ρυθμίσεων.' });
   };
-  return { del, copy, delTpl, layoutSave, sigsReset };
+  // «Βάλε σε όλα τα τωρινά (N)»: ONE saved change for all the forms, so one «Αναίρεση» brings them all back
+  const staleReset = async (list: Report[]) => {
+    const ids = new Set(list.map((x) => x.id));
+    if (await save({ reports: resetStale(reports, ids) }, 'Υπογραφές και επικεφαλίδα ' + list.length + ' εντύπων'))
+      toast({ text: list.length + (list.length === 1 ? ' έντυπο παίρνει' : ' έντυπα παίρνουν') + ' ξανά τα τωρινά των Ρυθμίσεων.', actions: [undoMark()] });
+  };
+  return { del, copy, delTpl, layoutSave, sigsReset, staleReset };
 }
 
 interface RunBase extends ListBase {
@@ -170,6 +177,7 @@ export function useReportsList() {
   // «Επικεφαλίδα την επόμενη φορά» of a row, and the question before a delete
   const [headFor, setHeadFor] = useState<Report | null>(null);
   const [delAsk, setDelAsk] = useState<DelAsk | null>(null);
+  const [staleAsk, setStaleAsk] = useState<Report[] | null>(null);
   const save: SaveFn = (settings, text) => run({ t: 'setSettings', settings, text }, false);
   const base: ListBase = { store, toast, reports, tpls, save, openForm };
   const runs = useListRuns({ ...base, nav, runReport, loadLast });
@@ -192,6 +200,8 @@ export function useReportsList() {
     setHeadFor,
     delAsk,
     setDelAsk,
+    staleAsk,
+    setStaleAsk,
     usedBy,
     ...runs,
     ...listSaves(base),

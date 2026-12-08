@@ -55,7 +55,7 @@ describe('Έντυπα: δικές του υπογραφές', () => {
   it('δικό σου Excel με «Ο ΔΚΤΗΣ ΙΛΗΣ» σε ένα κελί και {ΛΟΧΙΑΣ} από κάτω· ίδιο κείμενο μέσα στον πίνακα δεν πειράζεται', async () => {
     const wb = await Workbook.blank('Λ'); const ws = await wb.sheet(0);
     ['Α/Α', 'ΟΝΟΜΑΤΕΠΩΝΥΜΟ', 'ΠΑΡΑΤΗΡΗΣΕΙΣ', 'Χ'].forEach((h, i) => ws.set(colName(i + 1) + 2, h));
-    ws.set('C3', 'Ο ΔΙΟΙΚΗΤΗΣ');   // σε κελί της γραμμής-προτύπου (σημείωση), όχι υπογραφή
+    ws.set('E3', 'Ο ΔΙΟΙΚΗΤΗΣ');   // σε κελί της γραμμής-προτύπου (σημείωση, σε στήλη χωρίς επικεφαλίδα), όχι υπογραφή
     ws.set('A6', 'Ο ΑΛΧΙΑΣ ΙΛΗΣ'); ws.set('C6', 'Ο ΔΚΤΗΣ ΙΛΗΣ'); ws.set('A9', '{ΛΟΧΙΑΣ}'); ws.set('C9', '{ΔΙΟΙΚΗΤΗΣ}');
     const tpl = await wb.save();
     const s = withSet(fakeState(10), { signers: { sergeant: 'ΛΧΙΑΣ ΠΑΛΙΟΣ', commander: 'ΙΛΧΟΣ ΠΑΛΙΟΣ' } }); const ids = s.people.slice(0, 2).map((p: any) => p.id);
@@ -64,7 +64,7 @@ describe('Έντυπα: δικές του υπογραφές', () => {
     expect(def.A7).toBe('Ο ΑΛΧΙΑΣ ΙΛΗΣ'); expect(def.A10).toBe('ΛΧΙΑΣ ΠΑΛΙΟΣ');   // μία γραμμή πιο κάτω (2 άτομα)
     const out = await fillReport(tpl, s, { ...rep, sigs: own }, ids, D);
     const c = await dump(out.data);
-    expect(c.C3).toBe('Ο ΔΙΟΙΚΗΤΗΣ');
+    expect(c.E3).toBe('Ο ΔΙΟΙΚΗΤΗΣ');
     expect([c.A7, c.A8, c.C7, c.C8]).toEqual(['Ο', 'ΕΠΟΠΤΗΣ', 'Ο', 'ΥΠΑΣΠΙΣΤΗΣ']);
     expect(Object.values(c)).not.toContain('ΛΧΙΑΣ ΠΑΛΙΟΣ'); expect(Object.values(c)).not.toContain('ΙΛΧΟΣ ΠΑΛΙΟΣ');
     expect(Object.values(c)).toContain('ΛΧΙΑΣ ΝΕΟΣ');

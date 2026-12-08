@@ -41,6 +41,7 @@ import { titleDate, withDate, refOf, headCells, sheetWith, unitWords } from './c
 import { signSheets } from './sign';
 import { headPart } from './headWrite';
 import { frouraTablesInto } from './frouraTables';
+import { writeNames } from './frouraWrap';
 import { afterDrop, dropHiddenBlocks } from './frouraHidden';
 import { followServices } from './frouraFollow';
 import { seatFroura, extendFroura } from './frouraSeats';
@@ -184,7 +185,7 @@ export async function fillFroura(
         : 'Η θέση ' + (x?.label || k) + ' δεν ανήκει στη ΦΡΟΥΡΑ ' + phaseName(s.settings, phase) + ' και δεν γράφτηκε',
     );
   }
-  for (const [ref, names] of lay.cells) if (names.length) ws.set(at(ref), names.join('\n'));
+  await writeNames(wb, ws, lay.cells, at);
   // hours of the numbers with shifts: in the ΩΡΕΣ column of the table, one row per shift. With the shifts of the form
   // (2 hours from 14:00) they stay as in the template, unless the template has them blank.
   const done = new Set<string>();
@@ -228,7 +229,7 @@ export async function fillFroura(
   const after =
     map.bottom || Math.max(map.dy?.r || 0, map.ly?.r || 0, map.title?.r || 0, ...map.head.map((h) => h.r)) + 1;
   const tabs = frouraTables(s, lay, phase);
-  const added = frouraTablesInto(wb, ws, { after: down(after), look, left, right }, tabs);
+  const added = await frouraTablesInto(wb, ws, { after: down(after), look, left, right }, tabs);
   if (added) ins.push({ after, n: added });
   // punished and absent: in the columns of their table; those that do not fit the ready rows get new ones (numbered)
   const pun = punishedOn(s, d)
