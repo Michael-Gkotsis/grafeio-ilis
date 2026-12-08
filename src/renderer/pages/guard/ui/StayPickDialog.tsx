@@ -14,6 +14,7 @@ import { stayPick } from '../../../../core/duty/stayPick';
 import type { StayFree } from '../../../../core/duty/stayFree';
 import { RkName, rkShort } from '../../../entities/person';
 import { cx } from '../../../shared/lib/cx';
+import { StayPutConfirm, stayEndText, stayPutNeedsAsk } from '../../../features/stay-put';
 import { useStore } from '../../../shared/model';
 import { Button, Dialog, useToast } from '../../../shared/ui';
 import { periodTxt } from '../model/stayView';
@@ -55,6 +56,7 @@ export function StayPickDialog({ b, x, start, onClose }: StayPickDialogProps) {
   const { state, run, undoMark } = useStore();
   const toast = useToast();
   const [sel, setSel] = useState<number | null>(null);
+  const [asking, setAsking] = useState(false);
   const pm = useMemo(() => personMap(state.people), [state.people]);
   const pick = useMemo(
     () => stayPick(state, start, x.k),
@@ -97,12 +99,17 @@ export function StayPickDialog({ b, x, start, onClose }: StayPickDialogProps) {
   const ok = async () => {
     if (sel == null) return;
     const p = pm.get(sel)!;
+    const endTxt = stayEndText(state, x, start, sel);
     const ns = await run({ t: 'assign', date: start, k: x.k, pid: sel, toEnd: true }, false);
     if (ns) {
-      toast({ text: rkShort(p) + ' σε ' + postTxt(x) + ' για όλη την επόμενη περίοδο', actions: [undoMark()] });
+      toast({ text: rkShort(p) + ' σε ' + postTxt(x) + ', ' + dm(start) + endTxt, actions: [undoMark()] });
       onClose();
     }
   };
+  // P-196: the whole period changes, so the user first sees who goes out
+  const press = () => (sel != null && stayPutNeedsAsk(state, x, start, sel) ? setAsking(true) : ok());
+  if (asking && sel != null)
+    return <StayPutConfirm x={x} pid={sel} from={start} onYes={ok} onNo={() => setAsking(false)} />;
   const was = state.guards[start]?.[x.k];
   const partTxt = (f: StayFree) => '⚠ ' + (f.until ? 'μένει ως ' + f.until : f.n + ' από ' + N + ' μέρες');
   return (
@@ -125,7 +132,7 @@ export function StayPickDialog({ b, x, start, onClose }: StayPickDialogProps) {
           <Button
             disabled={sel == null || sel === was}
             why={sel == null ? 'Διάλεξε πρώτα άτομο' : 'Είναι ήδη εκεί'}
-            onClick={ok}
+            onClick={press}
           >
             Βάλ' τον για τις {N} μέρες
           </Button>

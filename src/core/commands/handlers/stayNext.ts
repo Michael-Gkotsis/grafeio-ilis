@@ -8,6 +8,8 @@
 // Why: new command of main #526; the fill is the same `fillDay` with `only`.
 // Covering test: test/stay-change.test.ts.
 import { dm } from '../../lib/dates';
+import { shortName } from '../../model/person';
+import { personMap } from '../../duty/indexes';
 import { blocksOf } from '../../model/settingsAccess';
 import type { AppState } from '../../model/state';
 import { fillDay } from '../../duty/autofill';
@@ -30,16 +32,22 @@ export function handleStayNext(s: AppState, c: CommandOf<'stayNext'>, ctx: Ctx):
   let next: AppState = { ...s, guards: r.guards };
   let put = 0;
   let days = 0;
+  const kept: string[] = [];
+  const pm = personMap(s.people);
   for (const x of posts) {
     const pid = only.has(x.k) ? r.guards[c.date]?.[x.k] : 0;
     if (!pid) continue;
     put++;
     const f = stayFree(next, x, c.date, pid);
-    for (let i = 1; i < f.days.length; i++)
-      if (f.free[i] && !next.guards[f.days[i]]?.[x.k]) {
+    for (let i = 1; i < f.days.length; i++) {
+      const holder = next.guards[f.days[i]]?.[x.k];
+      if (f.free[i] && !holder) {
         next = setGuard(next, f.days[i], x.k, pid);
         days++;
-      }
+      } else if (holder !== pid)
+        // P-196: a day that stays as it was is named with the reason (a name set by hand is not changed here)
+        kept.push(dm(f.days[i]) + ' (' + (f.why[i] || 'το κρατά ' + shortName(pm.get(holder!)!)) + ')');
+    }
   }
   if (!put)
     throw new Error('Κανείς δεν μπαίνει στις κενές θέσεις' + (r.warn.length ? ' (' + r.warn.join('· ') + ')' : ''));
@@ -55,6 +63,7 @@ export function handleStayNext(s: AppState, c: CommandOf<'stayNext'>, ctx: Ctx):
       put +
       (put === 1 ? ' θέση' : ' θέσεις') +
       (days ? ' και ' + days + (days === 1 ? ' μέρα' : ' μέρες') + ' της περιόδου' : '') +
+      (kept.length ? '. Δεν άλλαξαν ' + kept.join(', ') : '') +
       (r.warn.length ? '. Χωρίς άλλη επιλογή: ' + r.warn.join('· ') : ''),
     files: ['Υπηρεσίες ' + dm(c.date), 'Έλεγχος υπηρεσιών'],
   };

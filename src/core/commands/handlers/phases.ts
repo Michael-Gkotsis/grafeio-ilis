@@ -18,6 +18,7 @@ import { blockGroups, blockShape, MAX_NUMS, MAX_PER, reshapeBlock, shiftGroups }
 import { hasShift } from '../../model/shifts';
 import type { AppState } from '../../model/state';
 import { codeErrors } from '../../duty/dutyCodes';
+import { namedRange } from '../../duty/stayPut';
 import type { CommandOf, Result, Ctx } from '../types';
 import { phaseNameOk } from '../phases';
 import { blockShift, cadreOnlyFor, dropEdited, editPosts, hkColFor, setBlockFlags, usedKeys, fillCodes, shapeTxt } from '../blocks';
@@ -202,9 +203,8 @@ export function handleEditBlock(s: AppState, c: CommandOf<'editBlock'>, ctx: Ctx
   const settings = fillCodes(withBlocks(s.settings, c.phase, list), c.phase, b.id);
   const errs = codeErrors(settings, { phase: c.phase, id: b.id });
   if (errs.length) throw new Error(errs[0]);
-  // fewer people (Michael): the posts that were hidden cannot stay filled for tomorrow and later (invisible services
-  // that would count in fairness and make the person «Already» busy); as in setBlock, today's stays and only in the
-  // form in force
+  // fewer people (Michael): hidden posts cannot stay filled from tomorrow (they would count unseen); as in setBlock,
+  // today's stays and only in the form in force
   const nowHidden = new Set(posts.filter((p) => p.hidden && !b.posts.find((o) => o.k === p.k)?.hidden).map((p) => p.k));
   const { guards, gone } = dropEdited(s, ctx, c.phase, b, nb, nowHidden);
   return {
@@ -215,9 +215,29 @@ export function handleEditBlock(s: AppState, c: CommandOf<'editBlock'>, ctx: Ctx
       ', ' +
       name +
       ': άλλαξαν τα στοιχεία' +
-      (gone ? ', βγήκαν ' + gone + (gone === 1 ? ' υπηρεσία' : ' υπηρεσίες') + ' από αύριο και μετά' : ''),
+      (gone ? ', βγήκαν ' + gone + (gone === 1 ? ' υπηρεσία' : ' υπηρεσίες') + ' από αύριο και μετά' : '') +
+      newStayNote(s, b, nb, ctx),
     files: [],
   };
+}
+/**
+ * P-196 (a): «Ίδια άτομα» turned on or changed on a service whose days from today already have names. Nothing changes:
+ * the text says that no teams were made and how to make them. '' in every other case.
+ */
+function newStayNote(s: AppState, b: BlockDef, nb: BlockDef, ctx: Ctx): string {
+  const st = nb.stay;
+  if (!st || (b.stay?.days === st.days && b.stay.from === st.from)) return '';
+  const r = namedRange(
+    s,
+    nb.posts.filter((p) => !p.hidden).map((p) => p.k),
+    st.from > ctx.today ? st.from : ctx.today,
+  );
+  if (!r) return '';
+  return (
+    '. ' +
+    (r[0] === r[1] ? 'Η μέρα ' + dm(r[0]) + ' έχει' : 'Οι μέρες ' + dm(r[0]) + '–' + dm(r[1]) + ' έχουν') +
+    ' ήδη άλλα ονόματα: δεν έγιναν ομάδες. Βάλε την ομάδα με «Ως το τέλος της περιόδου».'
+  );
 }
 /** Handler of the command `setBlock`. */
 export function handleSetBlock(s: AppState, c: CommandOf<'setBlock'>, ctx: Ctx): Result {

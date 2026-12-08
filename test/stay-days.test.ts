@@ -122,7 +122,7 @@ describe('Ίδια άτομα για X μέρες', () => {
     const end = apply(r, { t: 'assign', date: d2, k, pid: nw, force: 'δοκιμή', toEnd: true }, ctx).state;
     for (const i of [1, 2, 3, 4]) expect(at(end, addDays(T, i), k)).toBe(nw);
     expect(at(end, T, k)).toBe(old); // οι προηγούμενες μέρες δεν αλλάζουν
-    // κενές μέρες παίρνουν τον νέο· μέρες που τις κρατά άλλος ΔΕΝ αλλάζουν
+    // κενές μέρες παίρνουν τον νέο· και οι μέρες που τις κρατά άλλος (P-196, Michael 7/12: ο ίδιος ΚΑΘΕ μέρα της περιόδου)
     const other = at(r, addDays(T, 3), seatsOf(s)[1].k)!;
     const g = { ...end.guards };
     g[addDays(T, 3)] = { ...g[addDays(T, 3)] };
@@ -134,7 +134,7 @@ describe('Ίδια άτομα για X μέρες', () => {
       ctx,
     ).state;
     expect(at(end2, addDays(T, 3), k)).toBe(nw);
-    expect(at(end2, addDays(T, 4), k)).toBe(other);
+    expect(at(end2, addDays(T, 4), k)).toBe(nw);
     // ό,τι έχει περάσει (πριν τη μέρα) δεν αγγίζεται
   });
   it('μία αναίρεση γυρίζει όλο το «ως το τέλος»', async () => {
