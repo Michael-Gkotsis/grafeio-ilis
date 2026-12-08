@@ -10,6 +10,7 @@ import type { ChangeEvent } from 'react';
 import type { Person, SavedView } from '../../../../shared/domain';
 import type { Sig } from '../../../../shared/sigs';
 import { HK } from '../../../../shared/unit';
+import { LeaveDialog } from '../../../features/leave-strength';
 import { NewPersonDialog } from '../../../features/person-edit';
 import { QuickAddDialog } from '../../../features/quick-add';
 import { cx } from '../../../shared/lib/cx';
@@ -31,6 +32,7 @@ import { dayName } from '../../../../shared/dates';
 import { usePeople } from '../model/usePeople';
 import { HEAD_KEYS, ariaSort, chipTip, colsOf, gridOf, nextSort, peopleSub, sortArrow } from '../model/view';
 import { PersonCard, PersonRow } from './PersonRow';
+import { PickBar } from './PickBar';
 import { SaveViewDialog } from './SaveViewDialog';
 import { eidSelect, religionSelect, subSelect, unitChips } from './UnitFilters';
 
@@ -75,6 +77,18 @@ function header(m: PeopleModel) {
                 label: 'Φέρε τους στρατιώτες από Excel…',
                 tip: 'Από το Excel του Δυναμολογίου (Ρυθμίσεις › Φέρε Δυναμολόγιο από Excel)',
                 onClick: () => nav.go('templates', { tab: 'import' }),
+              },
+            ],
+          },
+          {
+            key: 'pick',
+            title: 'Πολλοί μαζί',
+            rows: [
+              {
+                key: 'pick',
+                label: 'Επιλογή…',
+                tip: 'Τικάρεις στρατιώτες και τους βγάζεις εκτός δύναμης με ημερομηνία, ώρα και λόγο',
+                onClick: () => m.pick.setPicking(true),
               },
             ],
           },
@@ -337,6 +351,9 @@ function table(m: PeopleModel) {
                 selected={nav.params.person === p.id}
                 nm={marks.get('p' + p.id)}
                 onOpen={open}
+                pick={m.pick.picking}
+                ticked={m.pick.picked.has(p.id)}
+                onTick={m.pick.toggle}
               />
             )}
           />
@@ -354,6 +371,7 @@ function dialogs(m: PeopleModel) {
       {adding === 'one' && <NewPersonDialog onClose={() => setAdding(false)} onMany={() => setAdding('many')} />}
       {adding === 'many' && <QuickAddDialog onClose={() => setAdding(false)} />}
       {saving && <SaveViewDialog onClose={() => setSaving(false)} onSave={saveView} />}
+      {m.leaving && <LeaveDialog pids={[...m.pick.picked]} onClose={() => m.setLeaving(false)} onDone={m.pick.stop} />}
     </>
   );
 }
@@ -367,6 +385,7 @@ export function PeopleList() {
       {header(m)}
       {toolbar(m)}
       {filters(m)}
+      {m.pick.picking && <PickBar pick={m.pick} people={m.state.people} rooms={m.rooms} essos={m.essoList} shown={rows} onLeave={() => m.setLeaving(true)} />}
       {rows.length === 0 ? empty(m) : mobile ? cards(m) : table(m)}
       {dialogs(m)}
     </div>

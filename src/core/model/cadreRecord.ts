@@ -42,6 +42,11 @@ export interface Cadre {
   amka?: string;
   afm?: string;
   religion?: string;
+  // «Εκτός δύναμης…» of PR 2.1 (all optional; an older version ignores them): the day he leaves, the reason and the new unit.
+  // `outOn` after today with `active` true = planned: `applyMoves` makes him inactive on that day.
+  outOn?: ISODate;
+  outWhy?: string;
+  outTo?: string;
 }
 /** An absence of a cadre member (kind: a code of CADRE_ABS), from–to both days included. */
 export interface CadreAbs {

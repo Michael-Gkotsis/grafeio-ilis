@@ -18,6 +18,7 @@ import { essoPersonTxt, parseEsso } from '../../esso/esso';
 import { itemKey, listRows } from '../../people/ranks';
 import { moveStays } from '../../people/kinds';
 import { openStay } from '../../people/unitMode';
+import { seatStartMin } from '../../people/leaveGroup';
 import type { CommandOf, Ctx, Result, SeatMap } from '../types';
 import { setGuard } from '../guards';
 import { run } from '../run';
@@ -47,10 +48,20 @@ function applyMove(p: Person, m: Move): Person {
     q.active = false;
     q.outOn = m.on;
     q.notes = OUT_NOTE + (moveWhy(m.why, m.where) ? ': ' + moveWhy(m.why, m.where) : '');
+    // PR 2.1: the hour, reason and new unit of «Εκτός δύναμης…»; an older move has no `at` and leaves these fields alone
+    if (m.at) {
+      q.outAt = m.at;
+      q.outWhy = upper(m.why);
+      if (m.where) q.outTo = upper(m.where);
+      else delete q.outTo;
+    }
   } else {
     q.active = true;
     q.inOn = m.on;
     delete q.outOn;
+    delete q.outAt;
+    delete q.outWhy;
+    delete q.outTo;
     const nt = (p.notes || '').trim();
     q.notes = nt.startsWith(OUT_NOTE) ? nt.slice(OUT_NOTE.length).replace(/^[:\s]+/, '') : p.notes;
   }
@@ -80,11 +91,18 @@ export function applyDueMoves(
         // With a return date (Michael, 4/12): only the days he is away; his duties from the return day on stay.
         const from = m.on > today ? m.on : today;
         const last = m.back ? addDays(m.back, -1) : '9999-12-31';
+        // PR 2.1: on the day he leaves, a seat that starts before his hour stays
+        const atMin = m.at ? +m.at.slice(0, 2) * 60 + +m.at.slice(3) : 0;
+        const keepSeat = (d: ISODate, k: string) => {
+          if (!m.at || d !== m.on) return false;
+          const start = seatStartMin(next, k);
+          return start != null && start < atMin;
+        };
         const seats = Object.keys(next.guards)
           .filter((d) => d >= from && d <= last)
           .flatMap((d) =>
             Object.entries(next.guards[d] || {})
-              .filter(([, pid]) => pid === p.id)
+              .filter(([k, pid]) => pid === p.id && !keepSeat(d, k))
               .map(([k]) => ({ d, k })),
           );
         next = seats.reduce((st, x) => setGuard(st, x.d, x.k, null), next);
@@ -221,7 +239,15 @@ export function handleDischargeEsso(s: AppState, c: CommandOf<'dischargeEsso'>, 
 
 /** Handler of the command `applyMoves` (every day, by the app): no history line, no undo. */
 export function handleApplyMoves(s: AppState, _c: CommandOf<'applyMoves'>, ctx: Ctx): Result {
-  const r = isUnit(s.settings) ? applyDueMoves(s, ctx.today) : { state: s, texts: [] as string[], gone: 0 };
+  // PR 2.1: also outside unit mode (only «Εκτός δύναμης…» can plan a move there)
+  const r = applyDueMoves(s, ctx.today);
+  // PR 2.1: a cadre member whose planned «Εκτός δύναμης…» day has come
+  const dueCadre = r.state.cadreList.filter((x) => x.active && x.outOn && x.outOn <= ctx.today);
+  if (dueCadre.length) {
+    const ids = new Set(dueCadre.map((x) => x.id));
+    r.state = { ...r.state, cadreList: r.state.cadreList.map((x) => (ids.has(x.id) ? { ...x, active: false } : x)) };
+    r.texts.push(...dueCadre.map((x) => x.last + ' ' + x.first + ': εκτός δύναμης από ' + dm(x.outOn as ISODate)));
+  }
   return {
     state: r.state,
     text: r.texts.length ? 'Κινήσεις δύναμης που έφτασε η ημέρα τους: ' + r.texts.join('; ') : '',

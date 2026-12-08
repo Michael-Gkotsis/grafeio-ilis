@@ -33,6 +33,7 @@ export function usePersonSheet({ pid, list, onMove }: PersonSheetProps) {
   const [edit, setEdit] = useState(false);
   const [mv, setMv] = useState(false);
   const [delP, setDelP] = useState(false);
+  const [leave, setLeave] = useState(false);
   const [fix, setFix] = useState<Status | null>(null);
   const [times, setTimes] = useState<Status | null>(null);
   const [end, setEnd] = useState<Status | null>(null);
@@ -71,6 +72,8 @@ export function usePersonSheet({ pid, list, onMove }: PersonSheetProps) {
     mv,
     setMv,
     delP,
+    leave,
+    setLeave,
     setDelP,
     fix,
     setFix,

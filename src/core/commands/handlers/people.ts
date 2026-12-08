@@ -242,6 +242,7 @@ export function handleSetPersonMove(s: AppState, c: CommandOf<'setPersonMove'>, 
   const q: Person = { ...p };
   if (c.date) q[c.field] = c.date;
   else delete q[c.field];
+  if (c.field === 'outOn') delete q.outAt; // the day was set by hand: the hour no longer moves it
   const what = c.field === 'inOn' ? '1. Εγγραφές' : '2. Διαγραφές';
   return {
     state: { ...s, people: s.people.map((x) => (x === p ? q : x)) },

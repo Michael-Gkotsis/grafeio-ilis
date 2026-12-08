@@ -43,6 +43,10 @@ export interface PersonRowProps {
   noPR?: boolean;
   /** The day of the list, for the «Σε ΕΚΕ» badge (unit mode). */
   day?: ISODate;
+  /** «Επιλογή» mode (PR 2.1): a tick box in the first cell; a click ticks instead of opening the card. */
+  pick?: boolean;
+  ticked?: boolean;
+  onTick?: (id: number) => void;
 }
 
 /** Unit mode cells: ΕΣΣΟ, «Ήρθε» (dd/mm/yy, with the full date and «από» in the tip) and the sub-unit. */
@@ -75,6 +79,9 @@ export const PersonRow = memo(function PersonRow({
   withSub,
   noPR,
   day,
+  pick,
+  ticked,
+  onTick,
 }: PersonRowProps) {
   const eke = unit && day ? ekeBadge(p, day) : null; // «Σε ΕΚΕ» (Michael 24/11): blue while it lasts, grey if it starts later
   const si = p.si ? siOf(p, lists).text : '';
@@ -85,12 +92,19 @@ export const PersonRow = memo(function PersonRow({
       style={{ ...style, gridTemplateColumns: grid }}
       role="row"
       tabIndex={0}
-      onClick={() => onOpen(p.id)}
+      onClick={() => (pick && onTick ? onTick(p.id) : onOpen(p.id))}
       onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
-        if (e.key === 'Enter') onOpen(p.id);
+        if (e.key === 'Enter') (pick && onTick ? onTick(p.id) : onOpen(p.id));
       }}
     >
-      <span className="num muted">{n}</span>
+      {pick ? (
+        <span className="num muted ptable__tick">
+          <input type="checkbox" className="ui-check" aria-label="Επιλογή" checked={!!ticked} onChange={() => onTick?.(p.id)} onClick={(e) => e.stopPropagation()} />
+          {n}
+        </span>
+      ) : (
+        <span className="num muted">{n}</span>
+      )}
       <span data-tip={rankTxt(p)}>{rankTxt(p)}</span>
       <span data-tip={p.spec}>{p.spec}</span>
       <span data-tip={p.last + ' ' + p.first}>

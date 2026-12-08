@@ -1,0 +1,29 @@
+/*
+ * The window «Εκτός δύναμης…» (PR 2.1): block `leavewin`.
+ *
+ * Purpose: the look of features/leave-strength/ui/LeaveDialog.tsx.
+ * Does NOT: style the dialog frame, the buttons or the fields (shared/ui).
+ * Owner layer: renderer/features/leave-strength. Imported by features/features.css into layer(features).
+ * Why: date and hour side by side, and the list of what the move touches.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+.leavewin__when {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.leavewin__list {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+}
+.leavewin__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.leavewin__row--warn {
+  background: var(--warn-bg);
+}

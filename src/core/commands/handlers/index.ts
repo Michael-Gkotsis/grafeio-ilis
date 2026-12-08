@@ -23,7 +23,6 @@ import {
 } from './statusEdits';
 import { handleSaveRequest, handleDeleteRequest, handleDecideRequest } from './requests';
 import {
-  handleSaveCadre,
   handleImportCadres,
   handleImportCadreAbs,
   handleOrderCadre,
@@ -126,6 +125,7 @@ import {
 import { handleSetHd, handleSetImer, handleSetHkaiManual, handleSetHkaiLv, handleFreezeHkaiLv } from './hdHkai';
 import { handleExtendOpen, handleExpire } from './auto';
 import { handleAddMove, handleApplyMoves, handleCancelMove, handleDischargeEsso, handleRenameSub } from './unitMoves';
+import { handleLeaveCadre, handleLeaveStrength, handleSaveCadreKeepOut } from './leaveStrength';
 import { handleRenameEid } from './renameEid';
 
 /**
@@ -136,7 +136,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   declare: handleDeclare,
   declareMany: handleDeclareMany,
   outs: handleOuts,
-  saveCadre: handleSaveCadre,
+  saveCadre: handleSaveCadreKeepOut,
   importCadres: handleImportCadres,
   importCadreAbs: handleImportCadreAbs,
   orderCadre: handleOrderCadre,
@@ -260,4 +260,6 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   cancelMove: handleCancelMove,
   dischargeEsso: handleDischargeEsso,
   applyMoves: handleApplyMoves,
+  leaveStrength: handleLeaveStrength,
+  leaveCadre: handleLeaveCadre,
 };

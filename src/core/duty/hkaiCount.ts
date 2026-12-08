@@ -8,9 +8,11 @@
 // Covering tests: test/hkai.test.ts, test/hkai-auto.test.ts, test/golden-outputs.test.ts.
 import type { ISODate } from '../lib/dates';
 import { upper } from '../lib/text';
-import { strengthOn, cadreAbsOn, hkColOk, hkRankOf, rosterCol } from './indexes';
+import { cadreAbsOn, hkColOk, hkRankOf, rosterCol } from './indexes';
 import { type DutyCol, dutyColsOn, soldierCol } from './kolyomenoi';
-import { hkMin, notLeftYet, statusesFrom } from './statuses';
+import { DEFAULT_HK_TIME, hkMin, notLeftYet, statusesFrom } from './statuses';
+import { hkOutDay } from '../people/leaveGroup';
+import { notYet } from '../people/leaving';
 import type { Cadre } from '../model/cadreRecord';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
@@ -121,7 +123,12 @@ export function hkaiClassify(s: AppState, date: ISODate): HkClass {
   const at = hkMin(s.rules);
   const noCol: { p: Person; kind: string }[] = [];
   const nc: Status[] = [];
-  for (const p of strengthOn(s, date)) {
+  // PR 2.1: a man who left after the ΗΚΑΙ time still counts on the day he left (`hkOutDay`)
+  const hkTime = s.rules?.hkTime || DEFAULT_HK_TIME;
+  const counted = s.people.filter(
+    (p) => (p.active && !notYet(p, date)) || (!p.active && !!p.outAt && (hkOutDay(p, hkTime) ?? '') > date && !notYet(p, date)),
+  );
+  for (const p of counted) {
     const row = hkRankOf(p.rank, s.settings.lists, p.origin);
     // returned by the ΗΚΑΙ time: present (Michael, 18/10); leaves after it: present until he leaves (Michael, 1/11)
     nc.length = 0;
