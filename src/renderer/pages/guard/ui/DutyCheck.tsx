@@ -20,6 +20,7 @@ import type { DutyMonth } from '../model/useDutyMonth';
 import { CheckPvButton } from './CheckPvButton';
 import { limCell } from './LimitParts';
 import { MonthSelect } from './MonthSelect';
+import { seriesNote } from '../../../../core/esso/seriesNote';
 
 /** Props of {@link DutyCheck}. */
 export interface DutyCheckProps {
@@ -288,6 +289,7 @@ export function DutyCheck({ onOpen, m, onHand }: DutyCheckProps) {
       )}
       <p className="note" style={{ margin: '8px 0 0' }}>
         {view === 'list' && !allM ? monLbl(ym) + ': μετρούν μόνο οι υπηρεσίες του μήνα, χωρίς τις προηγούμενες. ' : ''}
+        {seriesNote(state.settings, ym) + ' '}
         Κάθε υπηρεσία κρατιέται με την ημερομηνία της (★ = ΣΚ ή αργία).{' '}
         {view === 'list' && model.rows.some((r) => r.d.hand) ? '✎ = γραμμένες με το χέρι (χωρίς ημερομηνία). ' : ''}
         Πάτα σε άτομο για όλο το ημερολόγιο.

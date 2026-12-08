@@ -497,6 +497,10 @@ const settingsSourcesEsso = {
     await settingsGo(S, 'ΕΣΣΟ');
     await S.snap('esso');
     await S.dialog('esso: new ΕΣΣΟ wizard', () => S.click('Νέα ΕΣΣΟ…'));
+    await S.dialog('esso: new ΕΣΣΟ wizard, who stays', async () => {
+      await S.click('Νέα ΕΣΣΟ…');
+      await S.click('Συνέχεια');
+    });
     await S.dialog('esso: restore question', () => S.click('Επαναφορά'));
   }
 };

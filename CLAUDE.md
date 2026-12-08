@@ -282,6 +282,15 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   `statusesOn`); `core/statuses/overlap.ts` (`overlapsOf`, `nextTop`, `isAbsence`), command `setLeaveTop` (`declare` and `decideRequest`
   take `top`); the question is `OverlapPick` in `renderer/entities/status`; the boxes above «Άδειες» are
   `renderer/widgets/status-lists/ui/OverlapBox.tsx` (CSS through `renderer/widgets/widgets.css`).
+- «Νέα ΕΣΣΟ…» keeps the men who stay (PR 2.2, Michael 8/12, P-245 P-250 P-247 P-248 P-249 P-264): the wizard has 5 steps, the second is «Ποιοι μένουν;»
+  (`renderer/pages/settings/ui/sections/NewEssoStay.tsx` + `essoStay.css`, rules in `model/essoStay.ts`; `EssoStart.stay`, additive). Pure: `core/esso/stayers.ts` (`stayData`: record, states, seats of every day, caps, baseline,
+  notes, requests, «Μετρά για 1», exits, register items they hold; `freshState(…, stay)` puts it on the fresh state, the seats of the men who go are not kept) and
+  `core/esso/stayPlan.ts` (`leavePlan` / `leaveText` = «Φεύγουν N στρατιώτες. Αδειάζουν N θέσεις από σήμερα (N σήμερα).» with `seatsOf` of `leaveSeats.ts`; `markArrivals` = men of the
+  new file get `inOn` = first day and the ΕΣΣΟ of the wizard, so the ΗΚΑΙ/ΗΚΑΛ «ΕΓΓΡΑΦΕΣ» of that day names them; the men who stay keep their own data). Main: `main/features/esso/startParts.ts`
+  (`stayOf`, `markNewMen`, `allowCadreFiles`, `startAudit`); with men who stay the import never puts the others out (`deactivateMissing` off). The cadre Excel bindings stay in `settings.sources`.
+  A month that holds the first day of the series says it on the «Έλεγχος υπηρεσιών» list and under the «Ημερολόγιο μήνα» (`core/esso/seriesNote.ts`). «Επαναφορά ΕΣΣΟ» there and back:
+  `main/features/esso/runMark.ts` (`keepRunning`, `markRunning`; `meta.json` key `essoRun`, additive) writes no new archive when the running series is the one just restored.
+  Paper change: ΗΚΑΙ/ΗΚΑΛ «ΕΓΓΡΑΦΕΣ» of the first day, and «ΛΑΪΟΣ» keeps «Ϊ» in the roster import (`roster.ts`). Test: `test/pr22-esso-stay.test.ts`.
 - Restore, bringing in a copy and the forms on a new PC (sim fixes round 3, P-222, P-224, P-225, P-232; additive): `BackupInfo.time` ('HH:MM' from the name,
   `backupTime`), `lossAfter` (days and actions after a copy: `restorePlan` IPC), `dailyDue` (only `_ημερήσιο.db` of the day count; a new daily copy when the
   newest is older than `meta.restoredAt` or under half the live size) and `importName` (a copy brought in keeps its own day and hour, else the file's mtime)

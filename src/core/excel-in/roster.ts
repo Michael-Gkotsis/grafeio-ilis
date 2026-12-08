@@ -12,7 +12,7 @@
 //   `parseRoster`) because `headerOf` is called from deep inside the readers.
 // Covering tests: test/roster-sync.test.ts, test/column-heads.test.ts, test/origin.test.ts, test/esso.test.ts,
 //   test/personal-excel.test.ts.
-import { norm, normGreek } from '../lib/text';
+import { norm, normGreek, upperKey } from '../lib/text';
 import { parseDmy, type ISODate } from '../lib/dates';
 import { essoPersonTxt, parseEsso } from '../esso/esso';
 import { OUT_NOTE } from '../model/person';
@@ -140,13 +140,13 @@ function records(sheet: RawSheet, skipped: string[] = []): Rec[] {
     const roomN = parseInt(get(row, 'room'), 10);
     out.push({
       // rank, Ο/Σ and Σ.Ι. with look-alike Latin letters (I4, AOΠΛΟ) are written in Greek; the names stay as they were
-      // so that they match the existing people
+      // (diaereses too, «ΛΑΪΟΣ», P-249 h: `personKey` ignores them) so that they match the existing people
       rank: normGreek(get(row, 'rank')),
       origin: h.cols.origin == null ? null : normGreek(get(row, 'origin')),
       spec: normGreek(get(row, 'spec')),
-      last: norm(last),
-      first: norm(first),
-      father: norm(get(row, 'father')),
+      last: upperKey(last).trim(),
+      first: upperKey(first).trim(),
+      father: upperKey(get(row, 'father')).trim(),
       asm: intText(get(row, 'asm')),
       phone: intText(get(row, 'phone')),
       room: Number.isFinite(roomN) && roomN > 0 ? roomN : null,

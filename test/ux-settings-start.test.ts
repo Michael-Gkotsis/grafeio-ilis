@@ -20,7 +20,7 @@ describe('η Αρχή των Ρυθμίσεων', () => {
     expect(startSteps({ ...st, unitName: '4ης ΙΛΗΣ' }).find((x) => x.key === 'unit')).toMatchObject({ done: true, now: '4ης ΙΛΗΣ · Αυλώνας' });
   });
   it('οι 4 ρυθμίσεις που αλλάζουν συχνά ανοίγουν μέρος που υπάρχει', () => {
-    expect(OFTEN).toHaveLength(4);
-    expect(OFTEN.map((x) => x.go.tab + '/' + (x.go.dsub ?? ''))).toEqual(['duty/hol', 'duty/blocks', 'look/', 'backup/']);
+    expect(OFTEN).toHaveLength(5);
+    expect(OFTEN.map((x) => x.go.tab + '/' + (x.go.dsub ?? ''))).toEqual(['duty/hol', 'duty/blocks', 'look/', 'backup/', 'esso/']);
   });
 });

@@ -15,6 +15,7 @@ import { ListMapDialog } from '../../../../features/list-map';
 import { CellMapDialog, HkMapDialog } from '../../../../features/cell-map';
 import { TplMapDialog } from '../../../../features/tpl-map';
 import { FormDialog } from './FormDialog';
+import { monthDir } from '../../model/essoView';
 
 type FormsModel = ReturnType<typeof useForms>;
 type FormBinding = NonNullable<FormsModel['forms'][FormKind]>;
@@ -119,7 +120,9 @@ function formRow(m: FormsModel, outs: FormOut[], f: FormKind, label: string) {
             'Το έντυπο της εφαρμογής'
           )}
           {' · φάκελος: '}
-          {(b.dir || state.settings.outputDir || boot.outputDir) + (b.monthly === false ? '' : '\\ΕΕΕΕ-ΜΜ')}
+          {b.monthly === false
+            ? b.dir || state.settings.outputDir || boot.outputDir
+            : monthDir(b.dir || state.settings.outputDir || boot.outputDir)}
         </small>
         {out.map((o) => (
           <small key={o.file} className={o.error ? 'txt-bad' : ''}>

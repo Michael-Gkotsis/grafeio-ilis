@@ -10,6 +10,7 @@ import { unitKindOf, type UnitKind } from '../../../../shared/unit';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { essoStartArgs, joinDir } from './essoView';
+import { stayArgs } from './essoStay';
 import type { EssoStarted } from './useEsso';
 
 /** The unit header the wizard lets the sergeant correct (three header lines and the name in the report title). */
@@ -62,6 +63,9 @@ export function useNewEsso(info: EssoInfo, onDone: (r: EssoStarted) => void) {
   const [ros, setRos] = useState<ImportPreview | null>(null);
   // the file name of the new empty roster (optional)
   const [rosName, setRosName] = useState('');
+  // the soldiers who stay with all their data (step 2); nobody at the start, as before
+  const [stay, setStay] = useState<ReadonlySet<number>>(() => new Set());
+  const [query, setQuery] = useState('');
   const [ack, setAck] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -73,7 +77,7 @@ export function useNewEsso(info: EssoInfo, onDone: (r: EssoStarted) => void) {
     setBusy(true);
     setErr(null);
     try {
-      const r = await window.api.essoStart(essoStartArgs(e, root, dir, ros, u, rosName));
+      const r = await window.api.essoStart({ ...essoStartArgs(e, root, dir, ros, u, rosName), ...stayArgs(stay) });
       if (!r.ok) {
         setErr(r.error);
         return;
@@ -103,6 +107,11 @@ export function useNewEsso(info: EssoInfo, onDone: (r: EssoStarted) => void) {
     setDir,
     ros,
     setRos,
+    stay,
+    setStay,
+    query,
+    setQuery,
+    state,
     ack,
     setAck,
     busy,

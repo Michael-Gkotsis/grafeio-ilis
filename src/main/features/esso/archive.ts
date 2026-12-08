@@ -42,6 +42,15 @@ export async function settleAuto() {
   await runAuto();
 }
 
+/** The name of a unit form file in the lists of the wizard (P-249 a): Greek, never «Template froura». */
+const FORM_NAME: Record<string, string> = {
+  froura: 'Έντυπο υπηρεσιών ΦΡΟΥΡΑ',
+  frouraSpen: 'Έντυπο υπηρεσιών ΦΡΟΥΡΑ ΣΠΕΝ',
+  hkai: 'Έντυπο ΗΚΑΙ / ΗΚΑΛ',
+  outs: 'Έντυπο Εξοδούχων',
+  check: 'Έντυπο ελέγχου υπηρεσιών',
+};
+
 /** The Excel files of the current series: the sources of each kind and the user's own form templates. */
 export function essoFiles(s: AppState): { orig: string; kind?: ListKind; form?: FormKind; label: string }[] {
   const st = s.settings;
@@ -51,7 +60,7 @@ export function essoFiles(s: AppState): { orig: string; kind?: ListKind; form?: 
       .map(([k, b]) => ({ orig: b!.file, kind: k, label: KIND[k]?.label || k })),
     ...(Object.entries(st.forms || {}) as [FormKind, FormBinding | undefined][])
       .filter(([, b]) => b?.file)
-      .map(([f, b]) => ({ orig: b!.file!, form: f, label: 'Template ' + f })),
+      .map(([f, b]) => ({ orig: b!.file!, form: f, label: FORM_NAME[f] || 'Έντυπο ' + f })),
   ];
 }
 

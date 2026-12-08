@@ -225,14 +225,14 @@ export interface EssoInfo {
   newRoot: string; // defaults: where the archive is written, inside which folder the folder of the new one is created
   archives: EssoArchiveInfo[];
 }
-// roster: preview (token) of the new ΕΣΣΟ's Δυναμολόγιο if you have it; newDir: own folder (else newRoot\<ΕΣΣΟ name>);
-// unit: unit kind (Ίλη/Λόχος), header and unit of the title for the new ΕΣΣΟ
+// roster: preview token of the new Δυναμολόγιο; newDir: own folder (else newRoot\<name>); unit: kind, header, title unit
 export interface EssoStart {
   esso: Esso;
   archiveRoot: string;
   newDir?: string;
   roster?: string;
   rosterName?: string; // file name of the new empty Δυναμολόγιο (optional)
+  stay?: number[]; // ids of the soldiers who stay with all their data (step «Ποιοι μένουν;»)
   unit?: Pick<Settings, 'unitKind' | 'unit' | 'unitName'>;
 }
 // «Νέο αρχείο…»: sheet: the sheet created; inRoster: it went into the Δυναμολόγιο as a sheet; found: Δυναμολόγιο had

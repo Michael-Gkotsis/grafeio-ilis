@@ -1,5 +1,5 @@
 // Pure texts of «Ρυθμίσεις › Αρχή»: «Πρώτα βήματα» (what is set, what is missing) and the settings that change often.
-// Purpose: `startSteps` (3 steps with their state) and `OFTEN` (4 quick rows) for `ui/SettingsHome.tsx` and its test.
+// Purpose: `startSteps` (3 steps with their state) and `OFTEN` (5 quick rows) for `ui/SettingsHome.tsx` and its test.
 // Does NOT: render anything, navigate or write a setting.
 // Owner layer: renderer/pages/settings. Why: UX v2 step 7, plan section 9: the first page says what is missing.
 // Covering test: test/ux-settings-start.test.ts.
@@ -59,7 +59,7 @@ export interface OftenRow {
   go: { tab: string; dsub?: string };
 }
 
-/** The four settings people change most. */
+/** The settings people change most, and «ΕΣΣΟ» (a new series starts there). */
 export const OFTEN: OftenRow[] = [
   {
     key: 'hol',
@@ -80,4 +80,6 @@ export const OFTEN: OftenRow[] = [
     text: 'Πότε και πού κρατά αντίγραφο η εφαρμογή.',
     go: { tab: 'backup' },
   },
+  // P-249 e: a new series starts here; before this it was found only through the search
+  { key: 'esso', title: 'ΕΣΣΟ', text: 'Νέα ΕΣΣΟ, διόρθωση και επαναφορά της προηγούμενης.', go: { tab: 'esso' } },
 ];

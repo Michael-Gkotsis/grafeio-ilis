@@ -9,6 +9,7 @@ import type { ChangeEvent, ReactNode } from 'react';
 import type { DirTarget } from '../../../../../shared/api';
 import { KIND, NEW_KINDS } from '../../../../../shared/sources';
 import { Badge, Button, Card } from '../../../../shared/ui';
+import { monthDir } from '../../model/essoView';
 import { formList } from '../../model/sourcesView';
 import { useFolders } from '../../model/useFolders';
 
@@ -37,7 +38,7 @@ function folderRow(
         )}
         <small>
           <span className="plan__fn" title={own || general}>
-            {(own || general) + sub}
+            {sub ? monthDir(own || general) : own || general}
           </span>
           {!own && t !== 'output' ? ' (ο γενικός)' : ''}
         </small>
@@ -85,7 +86,7 @@ function formRows(m: FoldersModel) {
         />
         <span>Υποφάκελος ανά μήνα (ΕΕΕΕ-ΜΜ)</span>
       </label>,
-      b.monthly === false ? '' : '\\ΕΕΕΕ-ΜΜ',
+      b.monthly === false ? '' : 'ΕΕΕΕ-ΜΜ',
     );
   });
 }

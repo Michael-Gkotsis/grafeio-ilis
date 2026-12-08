@@ -8,9 +8,9 @@ describe('esso view', () => {
     expect(joinDir('/home/x//', 'a')).toBe('/home/x/a');
   });
 
-  it('shows the series with a tonos and numbers four steps', () => {
+  it('shows the series with a tonos and numbers five steps', () => {
     expect(SERIES_ITEMS.map((i) => i.label)).toEqual(['Α΄', 'Β΄', 'Γ΄', 'Δ΄']);
-    expect(ESSO_STEPS).toHaveLength(4);
+    expect(ESSO_STEPS).toHaveLength(5);
   });
 
   it('writes an archive time as dd/mm/yyyy and leaves anything else alone', () => {

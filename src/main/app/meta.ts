@@ -47,7 +47,9 @@ export type Meta = {
   printDuplex?: boolean;
   restoredFrom?: RestoredFrom;
   restoredAt?: string;
+  essoRun?: { dir: string; fp: string };
 };
+// essoRun: the archive the running ΕΣΣΟ was restored from and a fingerprint of its data (P-248: no new copy when nothing changed)
 // restoredFrom: set before the relaunch of a restore until the user closes the note on «Σήμερα» (P-222); restoredAt: the
 // stamp `YYYY-MM-DD_HHMMSS` of the last restore, which the daily copy rule reads (P-232)
 // printPrefs: the settings of the «Εκτύπωση» window per form (printKey); printDuplex: the printer does double-sided
