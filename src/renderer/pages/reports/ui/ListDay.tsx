@@ -11,6 +11,7 @@ import { HK } from '../../../../shared/unit';
 import { Badge, Button, Icon, NextStep } from '../../../shared/ui';
 import { dayBanner, dayPapers, type DayPaper } from '../model/dayPapers';
 import type { ReportsList } from '../model/useReportsList';
+import { StaleBox } from './StaleBox';
 
 function paperRow({ nav, go }: ReportsList, x: DayPaper) {
   const { rep } = x;
@@ -59,6 +60,7 @@ export function DayTab({ m }: { m: ReportsList }) {
       >
         {banner.sub}
       </NextStep>
+      <StaleBox />
       <ul className="replist-box" aria-label="Τα χαρτιά της μέρας">
         {rows.map((x) => paperRow(m, x))}
       </ul>

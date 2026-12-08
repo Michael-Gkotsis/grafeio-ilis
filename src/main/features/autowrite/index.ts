@@ -8,5 +8,5 @@
 // Covering test: test/architecture.test.ts (layers, no cycle).
 export { daily } from './daily';
 export { autoReps, logWrite, onAutoWriteDeps, retryPending, runAuto, writeLog, type AutoWriteDeps } from './run';
-export { HOLD_RESTORE, HOLD_UNDO, hold, holdAll, kindsOf, scheduleAuto } from './schedule';
+export { HOLD_RESTORE, HOLD_UNDO, hold, holdAll, holdPastForms, kindsOf, scheduleAuto } from './schedule';
 export { syncOut } from './sync';

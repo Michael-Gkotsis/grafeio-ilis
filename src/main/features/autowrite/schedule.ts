@@ -14,7 +14,8 @@ import type { AppState } from '../../../shared/domain';
 import { KINDS, STATUS_KINDS, capExtras, kindsForPeople, type ListKind } from '../../../shared/sources';
 import { holdPatch } from '../../sources';
 import { bindingOf, srcMeta } from '../../app/bindings';
-import { autoTimer, dirty, formsDirty, setAutoTimer, setFormsDirty, setRepDirty } from '../../app/state';
+import { autoTimer, dirty, formsDirty, setAutoTimer, setFormsDirty, setFormsHold, setRepDirty } from '../../app/state';
+import { formsChange } from './formsChange';
 import { autoReps, runAuto } from './run';
 
 // Which kinds a change concerns: whatever changes in the people (rank, room, post...) is written to the sheets that
@@ -55,24 +56,24 @@ export function kindsOf(prev: AppState, next: AppState): Set<ListKind> {
 export function scheduleAuto(prev: AppState, next: AppState, toExcel = true) {
   if (prev === next) return;
   if (toExcel) for (const k of kindsOf(prev, next)) dirty.add(k);
-  // the forms use neither capabilities nor «βγήκε στις…»: without other changes they are not made again
-  if (
-    (Object.keys(next) as (keyof AppState)[]).some(
-      (k) =>
-        k !== 'printed' &&
-        k !== 'caps' &&
-        k !== 'lastExpire' &&
-        k !== 'notes' &&
-        k !== 'imer' &&
-        k !== 'hd' &&
-        k !== 'dutyHand' && // duties by hand count in the order only, never in a form (main #420)
-        prev[k] !== next[k],
-    )
-  ) {
-    setFormsDirty(true);
+  const change = formsChange(prev, next);
+  if (change !== 'none') {
+    setFormsDirty(true, change === 'settings');
     if (autoReps().length) setRepDirty(true);
   }
   if (!dirty.size && !formsDirty) return;
+  clearTimeout(autoTimer);
+  setAutoTimer(setTimeout(runAuto, 1200));
+}
+
+/**
+ * Makes the NEXT refresh of the made forms «only settings»: papers of today and earlier days are marked old, not
+ * written (P-200). For a restore of a backup or a start on restored data (a later PR calls it; boot.ts does not yet).
+ * A refresh of later days is not held. The hold lasts for one run.
+ */
+export function holdPastForms() {
+  setFormsHold(true);
+  setFormsDirty(true, true);
   clearTimeout(autoTimer);
   setAutoTimer(setTimeout(runAuto, 1200));
 }

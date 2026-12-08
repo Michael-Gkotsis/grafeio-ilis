@@ -125,7 +125,7 @@ function formRow(m: FormsModel, outs: FormOut[], f: FormKind, label: string) {
           <small key={o.file} className={o.error ? 'txt-bad' : ''}>
             {base(o.file)}
             {': '}
-            {o.error ? o.error : o.pending ? 'περιμένει (ανοιχτό στο Excel)' : 'ενημερωμένο ' + o.at}
+            {o.error ? o.error : o.pending ? 'περιμένει (ανοιχτό στο Excel)' : o.stale ? 'παλιό: ' + o.stale : 'ενημερωμένο ' + o.at}
             {' · '}
             <Button size="sm" variant="link" onClick={() => printFile(o.file)}>
               Εκτύπωση

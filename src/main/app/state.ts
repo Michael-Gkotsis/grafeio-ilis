@@ -58,9 +58,22 @@ export function setSessionStart(next: number): void {
 export const dirty = new Set<ListKind>();
 /** True when the filled forms (ΗΚΑΙ, ΦΡΟΥΡΑ, Εξοδούχοι) that were already produced must be refreshed too. */
 export let formsDirty = false;
-/** Replace `formsDirty`. */
-export function setFormsDirty(next: boolean): void {
+/** True when the pending forms refresh has a reason that is not a change of the settings (data, start, retry). */
+export let formsDataChanged = false;
+/** True when the NEXT forms refresh must not write papers of today or earlier days (`holdPastForms`). */
+export let formsHold = false;
+/**
+ * Replace `formsDirty`. `true` is a data reason by default; `settingsOnly` marks a refresh asked only by a change of
+ * the settings (it never clears a data reason that is already waiting). `false` clears both reasons.
+ */
+export function setFormsDirty(next: boolean, settingsOnly = false): void {
   formsDirty = next;
+  if (!next) formsDataChanged = false;
+  else if (!settingsOnly) formsDataChanged = true;
+}
+/** Replace `formsHold` (set by `holdPastForms`, cleared by the run that used it). */
+export function setFormsHold(next: boolean): void {
+  formsHold = next;
 }
 /** True when the saved reports that update themselves ("Ενημερώνεται μόνο του") must be rewritten. */
 export let repDirty = false;

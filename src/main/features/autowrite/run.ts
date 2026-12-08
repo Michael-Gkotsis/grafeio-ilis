@@ -24,11 +24,14 @@ import {
   autoBusy,
   autoTimer,
   dirty,
+  formsDataChanged,
   formsDirty,
+  formsHold,
   repDirty,
   setAutoBusy,
   setAutoTimer,
   setFormsDirty,
+  setFormsHold,
   setRepDirty,
   store,
   win,
@@ -127,9 +130,12 @@ export async function runAuto() {
       logWrite(path.basename(f), t0, srcMeta.get(ks[0])?.error);
     }
     if (formsDirty) {
+      // a refresh that only the settings asked for must not write papers of today or earlier days (P-200)
+      const settingsOnly = formsHold || !formsDataChanged;
       setFormsDirty(false);
+      setFormsHold(false);
       const t0 = Date.now();
-      if (await regenForms()) logWrite('Έντυπα (ΦΡΟΥΡΑ, ΗΚΑΙ, Εξοδούχοι)', t0);
+      if (await regenForms(settingsOnly)) logWrite('Έντυπα (ΦΡΟΥΡΑ, ΗΚΑΙ, Εξοδούχοι)', t0);
     }
     if (repDirty) {
       setRepDirty(false);
