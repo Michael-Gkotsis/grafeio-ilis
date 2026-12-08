@@ -38,6 +38,7 @@ export {
   colAfter,
   copiedRows,
   goneSlots,
+  hideOps,
   opsCols,
   opsCount,
   rcRef,
@@ -51,6 +52,7 @@ export {
 } from './cellMapShift';
 export { liveGrow, listSums, sideCount, unviewSlots, viewSlots, type ListSum } from './cellMapSide';
 export { svcCaption } from './cellMapVersions';
+export { aheadOnRows, aheadText, type AheadSvc } from './cellMapHide';
 
 /** What main sends to the screen (the picture of the sheet travels next to it: `MapScreen` in shared/ipc/cellMap.ts). */
 export interface MapModel {

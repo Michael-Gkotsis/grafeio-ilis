@@ -108,6 +108,10 @@ function asRowOp(x: unknown): RowOp | null {
   if (isObj(x) && (x.t === 'row' || x.t === 'col')) return asGrow(x);
   if (!isObj(x) || !rowNum(x.r, 1, 1048576) || !rowNum(x.n, 1, MAX_OP_ROWS)) return null;
   if (x.t === 'del') return { t: 'del', r: x.r, n: x.n };
+  if (x.t === 'hide')
+    return typeof x.svc === 'string' && x.svc && x.svc.length <= 80
+      ? { t: 'hide', r: x.r, n: x.n, svc: x.svc }
+      : null;
   const outside = rowNum(x.to, 0, 1048576) && (x.to < x.r || x.to >= x.r + x.n - 1);
   if (x.t !== 'copy' || !outside) return null;
   const times = x.times == null ? 1 : x.times;

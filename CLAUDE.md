@@ -244,6 +244,14 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   `SideNote`, `OutsHint`) with `model/lists.ts`, `model/side.ts` (the draft as the sheet on the screen sees it), `model/useSide.ts`;
   the ΗΚΑΙ dialog has `ui/BackForm.tsx` (`BackForm` = «Πίσω σελίδα» of a cell, `BackNote` = «Πίσω σελίδα» of the summary),
   `ui/HkSideBody.tsx` (another sheet of the file: back page cells and texts only) with `model/back.ts` and `model/useHkBack.ts`.
+  Sim fixes round 3, unit forms (PR1): «Νέα έκδοση από…» on the unit's duty form (P-199): `core/excel-in/cellMapVersions.ts` (`foldVersions`, `svcCaption`) makes ONE
+  entry of the services in `mapServices` (`SvcOpt.from`: the old keys for the first seats + the extra seats of the newest version); `seatAlias` (`core/duty/posts.ts`,
+  remembered by `stateOn`) lets `cellMapsOf` read a saved seat with a new-version key as the seat at the same place of the first version (stored map unchanged);
+  `unplacedWarning` / `unplacedCountOf` (`cellMapSkip.ts`) = ONE warning «N ονόματα δεν μπαίνουν στο έντυπο της μονάδας: …» (export, preview `offPaper`, «Άνοιξε τον χάρτη…»).
+  Rows of a service that still has seats (P-200): `RowOp` `hide` (`HideOp`, `cellMapTypes.ts`: no row moves; an older version refuses the map) hides rows like a copy with `svc`
+  (`copyInfo`, `main/shared/forms/cellCopyHide.ts`; `hideOps` keeps them in `flat`); the question is `ui/RowsAsk.tsx` with `aheadOnRows` (`core/excel-in/cellMapHide.ts`:
+  only a service with dates). A copy of the unit's form (P-180): `CellMap.copies` (sha1 hex, additive) is noted by `noteCopy` in `cellMapIpc.ts` (`withCopy`, `cellMapMove.ts`);
+  `priorMaps` matches it under any file name. Multi-day files keep the styles of every day: `main/shared/excel/xlsx/mergeStyles.ts` (`foldParts`, used by `merge.ts`).
 - Duty check of another unit («Αντιστοίχιση…» of the monthly grid): `core/excel-in/{dutyGrid,dutyUnit}.ts`, dialog
   `renderer/features/duty-map`.
 - Roster of another unit («Αντιστοίχιση…» of the Δυναμολόγιο: cadre inside the list, own ranks, ΙΛΗ, ΚΑΤΑΣΤΑΣΗ, lists of absent / present):

@@ -10,7 +10,7 @@
 //   screen must move the draft cells with their rows and columns. cellMapEdit.ts re-exports everything here, so the
 //   users of the row helpers did not change.
 // Covering test: test/cell-map-rows.test.ts, test/cell-map-grow.test.ts.
-import { copyAdds, type MapSlot, type RowOp } from './cellMapTypes';
+import { copyAdds, type HideOp, type MapSlot, type RowOp } from './cellMapTypes';
 
 /** Row and column (both from 1) of an A1 reference; `{ r: 0, c: 0 }` for a text that is not one. */
 export function refRC(ref: string): { r: number; c: number } {
@@ -81,6 +81,8 @@ export function backOp(op: RowOp): Shift {
   if (op.t === 'copy') return { t: 'del', r: op.to + 1, n: copyAdds(op) };
   if (op.t === 'row') return { t: 'del', r: op.r + op.n, n: op.n };
   if (op.t === 'col') return { t: 'delc', c: op.c + op.n, n: op.n };
+  // a hidden row does not move any cell
+  if (op.t === 'hide') return op;
   return { t: 'copy', r: op.r, n: op.n, to: op.r - 1 };
 }
 
@@ -120,6 +122,11 @@ export function copyInfo(ops: RowOp[]): Map<number, CopyRow> {
       const at = rowAfter(op, row);
       if (at != null) moved.set(at, { ...info, src: info.src == null ? null : rowAfter(op, info.src) });
     }
+    if (op.t === 'hide') {
+      // the rows of a service that stops: hidden on its idle days, never asked about (P-200)
+      for (let i = 0; i < op.n; i++)
+        moved.set(op.r + i, { ...(moved.get(op.r + i) || { src: op.r + i, block: 0, ask: false }), svc: op.svc });
+    }
     if (op.t !== 'copy') return moved;
     for (let i = 0; i < copyAdds(op); i++) {
       const block = Math.floor(i / op.n);
@@ -133,6 +140,22 @@ export function copyInfo(ops: RowOp[]): Map<number, CopyRow> {
     return moved;
   }, new Map());
   return rows;
+}
+
+/**
+ * Every row to hide on a day its service has no seats (`hide` changes and copies made for a service), as it is after all
+ * the changes; rows next to each other with the same service are one change.
+ */
+export function hideOps(ops: RowOp[]): HideOp[] {
+  const rows = [...copyInfo(ops)]
+    .flatMap(([row, info]) => (info.svc ? [{ row, svc: info.svc }] : []))
+    .sort((a, b) => a.row - b.row);
+  return rows.reduce<HideOp[]>((list, { row, svc }) => {
+    const last = list[list.length - 1];
+    if (last && last.svc === svc && last.r + last.n === row) last.n += 1;
+    else list.push({ t: 'hide', r: row, n: 1, svc });
+    return list;
+  }, []);
 }
 
 /** The rows the selected cells span, from the first to the last; null with no cell. */

@@ -7,7 +7,7 @@
 // Why: ported from main (#588, src/renderer/screens/cellMap.ts + cellMapRows.ts). The unit's file never changes: the row
 //   changes are done on the copy the app writes, so the texts say «το αρχείο που βγάζει η εφαρμογή».
 // Covering test: test/cell-map-rows.test.ts.
-import { copyAdds, type GrowOp, type MapSlot, type RowOp } from '../../../../core/excel-in/cellMap';
+import { copyAdds, type GrowOp, type HideOp, type MapSlot, type RowOp } from '../../../../core/excel-in/cellMap';
 import type { CopyPlan } from '../../../../core/excel-in/cellMapCopy';
 import {
   backOp,
@@ -17,6 +17,7 @@ import {
   putSlots,
   rowsText,
   shiftSlots,
+  type AheadSvc,
   type SvcOpt,
 } from '../../../../core/excel-in/cellMapEdit';
 import type { Draft } from './draft';
@@ -48,6 +49,8 @@ export interface RowsProps {
   svcs?: SvcOpt[];
   /** «Βάλ' τες στο έντυπο» of the map screen: the service waits in the copy action. */
   onWant?(value: string): void;
+  /** The services of the rows (from row `r`, `n` rows) that still have seats on some day from today on; none = no question. */
+  ahead?(rows: { r: number; n: number }): AheadSvc[];
   onOp(op: RowOp): void;
   onUndo(): void;
   /** «Αποθήκευση αντιγράφου ως…»: the form with the row changes in a new file; without it the button is not shown. */
@@ -100,16 +103,24 @@ const count = (n: number, one: string, more: string) => (n === 1 ? '1 ' + one : 
 /** The row changes in words: «έφυγαν 2 γραμμές, μπήκαν 4 γραμμές»; empty when the rows are as in the file. */
 export function opsText(ops: RowOp[]): string {
   const { del, add } = opsCount(ops);
+  const hide = ops.reduce((sum, op) => sum + (op.t === 'hide' ? op.n : 0), 0);
   return [
     del ? 'έφυγαν ' + count(del, 'γραμμή', 'γραμμές') : '',
     add ? 'μπήκαν ' + count(add, 'γραμμή', 'γραμμές') : '',
+    hide ? (hide === 1 ? 'κρύβεται 1 γραμμή' : 'κρύβονται ' + hide + ' γραμμές') + ' όταν δεν έχει θέσεις' : '',
   ]
     .filter(Boolean)
     .join(', ');
 }
 
+/** The message after «Κρύψε τις γραμμές…»: nothing was deleted. */
+const hideToast = (op: HideOp): string =>
+  (op.n === 1 ? 'Η γραμμή ' + op.r + ' κρύβεται' : 'Οι γραμμές ' + op.r + '–' + (op.r + op.n - 1) + ' κρύβονται') +
+  ' τις μέρες που η υπηρεσία δεν έχει θέσεις.';
+
 /** The message after a row change (a copy or a delete). `lost` = map cells that were on the deleted rows. */
 export function rowOpToast(op: Exclude<RowOp, GrowOp>, lost: number): string {
+  if (op.t === 'hide') return hideToast(op);
   if (op.t === 'copy') {
     const rows = rowsText({ r: op.to + 1, n: copyAdds(op) }, 'η γραμμή ', 'οι γραμμές ');
     const what = op.times && op.times > 1 ? 'Μπήκαν ' + op.times + ' αντίγραφα' : 'Μπήκε αντίγραφο';

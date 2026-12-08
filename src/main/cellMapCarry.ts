@@ -22,7 +22,7 @@
 import type { AppState } from '../core/model/state';
 import type { Phase } from '../core/model/duty';
 import { cellMapFor, type CellMap, type MapSlot } from '../core/excel-in/cellMap';
-import { mapServices, rcRef, slotLabel, type MapModel, type MapMoved } from '../core/excel-in/cellMapEdit';
+import { hideOps, mapServices, rcRef, slotLabel, type MapModel, type MapMoved } from '../core/excel-in/cellMapEdit';
 import { colText, rowText } from '../core/excel-in/cellMapHkDraft';
 import { moveMap, movePlan, priorMaps, sameForm, type MovePlan } from '../core/excel-in/cellMapMove';
 import type { SheetModel } from '../core/excel-in/sheetModel';
@@ -120,7 +120,9 @@ async function withOps(data: Buffer, sheet: string, m: CellMap): Promise<{ buf: 
 /** The map with no changes of the form: its cells stay where they are (they count the lines after the changes). */
 function flat(m: CellMap): CellMap {
   const { ops: _ops, ...rest } = m;
-  return rest;
+  // the rows are the same rows now, but the rows of a service that stops are still hidden on the days it has no seats
+  const hide = hideOps(m.ops || []);
+  return hide.length ? { ...rest, ops: hide } : rest;
 }
 
 /**

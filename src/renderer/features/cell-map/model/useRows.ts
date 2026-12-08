@@ -11,7 +11,8 @@
 import { useRef, useState } from 'react';
 import { MAX_GROW, type RowOp } from '../../../../core/excel-in/cellMap';
 import { copyHours, copyPlan } from '../../../../core/excel-in/cellMapCopy';
-import { backOp, shiftSlots, type Shift, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
+import { aheadOnRows, backOp, shiftSlots, type Shift, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
+import type { ISODate } from '../../../../core/lib/dates';
 import type { AppState } from '../../../../core/model/state';
 import type { MapScreen } from '../../../../shared/ipc/cellMap';
 import type { FormKind } from '../../../../shared/sources';
@@ -35,6 +36,8 @@ export interface RowsCtx {
   /** The services of the map's phase (empty for the Εξοδούχοι file) and the state, for the hours of a seat. */
   svcs: SvcOpt[];
   state: AppState;
+  /** Today, for «has seats on some day from today on» (the question before a delete). */
+  today?: ISODate;
   /** A row change was done (`op`; for an undo, its reverse): what else follows the rows («Το αρχείο άλλαξε»). */
   onRows?(op: Shift): void;
 }
@@ -80,7 +83,7 @@ export function useRows(ctx: RowsCtx): { rows: RowsProps; reset(): void } {
   };
   const onOp = (op: RowOp) => {
     // a new row or column with formulas is only on the ΗΚΑΙ screen (useGrow.ts)
-    if (op.t !== 'del' && op.t !== 'copy') return;
+    if (op.t !== 'del' && op.t !== 'copy' && op.t !== 'hide') return;
     const ops = [...(ctx.d.ops || []), op];
     const gone = lostBy(ctx.d, op);
     const forSvc = op.t === 'copy' && !!op.svc;
@@ -114,6 +117,10 @@ export function useRows(ctx: RowsCtx): { rows: RowsProps; reset(): void } {
       onSvc: setSvc,
       svcs: ctx.svcs,
       onWant,
+      ahead: (sel) =>
+        ctx.model && ctx.today && ctx.svcs.length
+          ? aheadOnRows(ctx.state, ctx.model.phase, ctx.d.slots, sel, ctx.svcs, ctx.today)
+          : [],
       onOp,
       onUndo,
       onCopy: () => (ctx.model ? void copyOut(ctx.model.sheet, ctx.d.ops || []) : undefined),
