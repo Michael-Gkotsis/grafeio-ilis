@@ -282,6 +282,16 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   `statusesOn`); `core/statuses/overlap.ts` (`overlapsOf`, `nextTop`, `isAbsence`), command `setLeaveTop` (`declare` and `decideRequest`
   take `top`); the question is `OverlapPick` in `renderer/entities/status`; the boxes above «Άδειες» are
   `renderer/widgets/status-lists/ui/OverlapBox.tsx` (CSS through `renderer/widgets/widgets.css`).
+- Restore, bringing in a copy and the forms on a new PC (sim fixes round 3, P-222, P-224, P-225, P-232; additive): `BackupInfo.time` ('HH:MM' from the name,
+  `backupTime`), `lossAfter` (days and actions after a copy: `restorePlan` IPC), `dailyDue` (only `_ημερήσιο.db` of the day count; a new daily copy when the
+  newest is older than `meta.restoredAt` or under half the live size) and `importName` (a copy brought in keeps its own day and hour, else the file's mtime)
+  are pure in `main/shared/db/backups.ts`; the IPC part is `shared/ipc/backups.ts` (`restorePlan`, `restoreSeen`, `RestoredFrom`). `main/features/backups/ipc.ts`
+  writes `meta.restoredFrom` / `restoredAt` before the relaunch (`restoreMark.ts`, `usbDayAfter`: a USB or imported copy sets `lastUsb`); `main/app/boot.ts` then calls
+  `holdPastForms()` once (`heldAtStart`) instead of the plain forms-dirty marking, and «Σήμερα» shows `RestoredNote` with «Κλείσε». The question, the list words
+  and «Φέρε τα δεδομένα από αντίγραφο…» (`pages/today/ui/BringData.tsx`) are `renderer/features/restore-backup`. A unit form file that is missing: `produce`
+  fills the kept copy (`main/features/exports/keptTpl.ts` `keptForMissing`, warning `keptWarning`); with none, `formTpl` throws `MissingTplError` (a
+  `TemplateError`; `TplStop.missing`: the window offers only «Βγάλ' το με το έντυπο της εφαρμογής»); `formDirChecked` writes to the default folder when a folder
+  cannot be made; `lostPaths` (`exports/lostPaths.ts`, `statusAll.lost`) feeds the alert of «Σήμερα». No output changes. Tests: `test/backups-restore.test.ts`, `test/forms-missing-stop.test.ts`.
 - «Μετρά για 1» (a person with 2+ duties on one day counts 1 when the user says so; state.dutyOnce, kv «dutyOnce»): keys and
   counting `core/duty/dutyOnce.ts`, whom to ask `core/cadre/dutyOnceAsk.ts`, dialog and 1/2 switch `renderer/features/duty-once`.
   The «Έλεγχος υπηρεσιών» Excel is `main/excelCheck.ts`; its rows (and the screen grid's) come from `core/cadre/checkRoster.ts`.

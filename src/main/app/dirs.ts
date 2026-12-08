@@ -18,8 +18,10 @@ import { store } from './state';
  * The folder the app writes its Excel and Word files to: the one chosen in Settings, else
  * `Documents\Γραφείο Ίλης`. Reads `store`, so call it only after boot opened the database.
  */
-export const outputDir = () =>
-  ownOsDir(store.state.settings.outputDir) || path.join(app.getPath('documents'), 'Γραφείο Ίλης');
+export const outputDir = () => ownOsDir(store.state.settings.outputDir) || defaultOutputDir();
+
+/** `Documents\Γραφείο Ίλης`: where the files go when no folder is chosen, or the chosen one is not on this PC (P-224). */
+export const defaultOutputDir = () => path.join(app.getPath('documents'), 'Γραφείο Ίλης');
 
 /**
  * New Excel files per kind: the folder of the kind (Settings → Folders), else the general output folder.

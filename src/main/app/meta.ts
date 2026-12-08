@@ -14,6 +14,7 @@ import { writeJson } from '../files';
 import type { PrintOpts } from '../print';
 import type { GroupKey } from '../reports';
 import type { ISODate } from '../../shared/dates';
+import type { RestoredFrom } from '../../shared/ipc/backups';
 import { DATA } from './paths';
 
 // GPU switch (research §5.6): on old Windows 7 graphics cards the acceleration can cost memory or give a black screen.
@@ -44,7 +45,11 @@ export type Meta = {
   repHist?: Record<string, RepHist[]>;
   printPrefs?: Record<string, Partial<PrintOpts>>;
   printDuplex?: boolean;
+  restoredFrom?: RestoredFrom;
+  restoredAt?: string;
 };
+// restoredFrom: set before the relaunch of a restore until the user closes the note on «Σήμερα» (P-222); restoredAt: the
+// stamp `YYYY-MM-DD_HHMMSS` of the last restore, which the daily copy rule reads (P-232)
 // printPrefs: the settings of the «Εκτύπωση» window per form (printKey); printDuplex: the printer does double-sided
 // by itself
 // Forms: how many times each person came out on each form with random picks (per ΕΣΣΟ: a New ΕΣΣΟ starts from zero)

@@ -7,6 +7,7 @@
 // Covering test: test/screens-main.test.ts (HTML snapshot), test/notes.test.ts (note reminders on the screen),
 //   test/today-page-view.test.ts.
 import { DayFormsDialog } from '../../../features/day-forms';
+import { RestoredNote } from '../../../features/restore-backup';
 import { SourcesAlert } from '../../../widgets/sources-alert';
 import { Alert, PageHeader } from '../../../shared/ui';
 import { dutyStartOf } from '../../../../shared/domain';
@@ -72,6 +73,7 @@ export function TodayScreen() {
           </span>
         </Alert>
       )}
+      <RestoredNote from={boot.restoredFrom} />
       <SourcesAlert />
       <div className="cols">
         <div className="today__main">

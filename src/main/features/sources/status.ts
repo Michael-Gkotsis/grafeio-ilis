@@ -32,7 +32,7 @@ import { autoTimer, dirty, setAutoTimer, store, win } from '../../app/state';
 import { bookNow, locateCheck, readBook, syncStamp, tableState } from '../../sources';
 import { runAuto } from '../autowrite';
 import { fail, reply, runCmd } from '../commands';
-import { lastDay, readOuts } from '../exports';
+import { lastDay, lostPaths, readOuts } from '../exports';
 import { baseFor, keysOf, saveBinding } from './binding';
 import { sheetOf } from './book';
 
@@ -123,6 +123,7 @@ async function sourceStatus(): Promise<SourceStatus[]> {
 /** The status the UI shows: the bound Excel files, and the forms made for today or later. */
 export const statusAll = async () => ({
   sources: await sourceStatus(),
+  lost: lostPaths(store.state.settings),
   forms: readOuts()
     .filter((o) => lastDay(o) >= today())
     .map(({ form, date, file, at, error, pending, manual, kind, stale }) => ({

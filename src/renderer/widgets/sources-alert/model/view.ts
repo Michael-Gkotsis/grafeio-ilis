@@ -40,6 +40,13 @@ export function sourceAlertLines(st: SourcesState, today: ISODate): string[] {
     ([f, m]) => base(f) + ': ' + [...m].map(([w, ks]) => ks.join(', ') + ' · ' + w).join('; '),
   );
   for (const x of st.forms) if (x.error) lines.push(base(x.file) + ': ' + x.error);
+  // P-224: the setup came with the data from another PC; its files and drives are not here
+  for (const x of st.lost || [])
+    lines.push(
+      x.what === 'form'
+        ? base(x.path) + ': το έντυπο της μονάδας δεν βρέθηκε σε αυτόν τον υπολογιστή (διάλεξέ το ξανά στα «Αρχεία Excel»)'
+        : 'Ο φάκελος ' + x.path + ' δεν υπάρχει σε αυτόν τον υπολογιστή (τα αρχεία γράφονται στο Έγγραφα\\Γραφείο Ίλης)',
+    );
   // έλεγχος υπηρεσιών: από την 1η του μήνα, αν το φύλλο είναι ακόμα του προηγούμενου
   const duties = st.sources.find((x) => x.kind === 'duties');
   const now = today.slice(0, 7);

@@ -35,7 +35,8 @@ function tplFoot(r: Runner, gate: Gate, c: GateCtx) {
         Άκυρο
       </Button>
       <Button
-        variant="outline"
+        variant={gate.tpl!.missing ? 'default' : 'outline'}
+        data-autofocus={gate.tpl!.missing ? '' : undefined}
         data-tip="Μόνο αυτή τη φορά. Το αρχείο σου μένει στα Αρχεία Excel."
         onClick={async () => {
           r.setGate(null);
@@ -46,15 +47,17 @@ function tplFoot(r: Runner, gate: Gate, c: GateCtx) {
       >
         Βγάλ' το με το έντυπο της εφαρμογής
       </Button>
-      <Button
-        data-autofocus=""
-        onClick={() => {
-          c.close(false);
-          c.openMap(gate.tpl!.form);
-        }}
-      >
-        Άνοιξε τον χάρτη…
-      </Button>
+      {!gate.tpl!.missing && (
+        <Button
+          data-autofocus=""
+          onClick={() => {
+            c.close(false);
+            c.openMap(gate.tpl!.form);
+          }}
+        >
+          Άνοιξε τον χάρτη…
+        </Button>
+      )}
     </>
   );
 }
@@ -94,7 +97,9 @@ function gateDialog(r: Runner, gate: Gate, c: GateCtx) {
       role="alertdialog"
       title={
         gate.tpl
-          ? 'Το πρότυπο «' + gate.tpl.file + '» δεν είναι έτοιμο'
+          ? gate.tpl.missing
+            ? 'Δεν βρέθηκε το έντυπο «' + gate.tpl.file + '»'
+            : 'Το πρότυπο «' + gate.tpl.file + '» δεν είναι έτοιμο'
           : errs.length
             ? 'Δεν ' + verbFor(gate.label, 'μπορεί να βγει ', 'μπορούν να βγουν ') + gate.label
             : 'Έλεγχος πριν ' + verbFor(gate.label, 'βγει ', 'βγουν ') + gate.label
@@ -118,7 +123,9 @@ function gateDialog(r: Runner, gate: Gate, c: GateCtx) {
         ))}
       </ul>
       <p className="note" style={{ margin: 0 }}>
-        {gate.tpl
+        {gate.tpl?.missing
+          ? 'Το αρχείο της μονάδας δεν είναι σε αυτόν τον υπολογιστή. Διάλεξέ το ξανά στα Αρχεία Excel των Ρυθμίσεων, ή βγάλ\' το αυτή τη φορά με το έντυπο της εφαρμογής.'
+          : gate.tpl
           ? 'Η εφαρμογή γράφει σε έντυπο άλλης μονάδας μόνο όταν ξέρει τι μπαίνει σε κάθε κελί. Στον χάρτη το λες μία φορά.'
           : errs.length
             ? 'Διόρθωσε τα ✕ και ξαναδοκίμασε. Έτσι δεν φεύγει ποτέ λάθος έντυπο.'

@@ -6,13 +6,15 @@
 //   and the Αρχεία Excel screen both use it.
 // Covering test: test/screens-main.test.ts (Σήμερα), test/sources.test.ts.
 import { useEffect, useState } from 'react';
-import type { FormOut, SourceStatus } from '../../../../shared/api';
+import type { FormOut, LostPath, SourceStatus } from '../../../../shared/api';
 import { useStore } from '../../../shared/model';
 
 /** The status of the Excel files: sources (Δυναμολόγιο, Υπηρεσίες…) and the forms. */
 export interface SourcesState {
   sources: SourceStatus[];
   forms: FormOut[];
+  /** Form files and output folders of the setup that are not on this PC (P-224). */
+  lost?: LostPath[];
 }
 
 // Κατάσταση των αρχείων: φρεσκάρεται όταν γράφει ο main, όταν γυρνάς στο παράθυρο και κάθε φορά που ανοίγει η οθόνη

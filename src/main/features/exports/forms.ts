@@ -21,10 +21,11 @@ import { seenWarned } from '../../../core/excel-in/cellMapSeen';
 import { skipCountOf, unplacedCountOf } from '../../../core/excel-in/cellMapSkip';
 import type { FormBinding, FormKind } from '../../../shared/sources';
 import { unitKindOf, unitText } from '../../../shared/unit';
-import { outputDir } from '../../app/dirs';
+import { defaultOutputDir, outputDir } from '../../app/dirs';
 import { USER_TPL, tplPath } from '../../app/paths';
 import { store } from '../../app/state';
 import { FORM_FILE, TPL } from '../../app/tables';
+import { outDirFor } from './keptTpl';
 
 /**
  * Forms: which template and which folder (Αρχεία Excel). Without a choice: the app's own templates.
@@ -58,13 +59,23 @@ export function appFormTpl(f: Exclude<FormKind, 'check'>): string {
 export function formTpl(f: Exclude<FormKind, 'check'>): string {
   const b = formBinding(f);
   if (b.file) {
-    if (!fs.existsSync(b.file))
-      throw new Error(
-        'Δεν βρέθηκε το αρχείο ' + b.file + '. Διάλεξε άλλο στα «Αρχεία Excel» ή γύρνα στο έντυπο της εφαρμογής.',
-      );
+    if (!fs.existsSync(b.file)) throw new MissingTplError(b.file);
     return b.file;
   }
   return appFormTpl(f);
+}
+/**
+ * The unit's form file is not on this PC and the app has no kept copy of it (P-224; with a kept copy `produce` fills
+ * that one and never calls `formTpl` for the file). A `TemplateError`, so the window offers the form of the app.
+ */
+export class MissingTplError extends TemplateError {
+  constructor(public file: string) {
+    super(
+      'Δεν βρέθηκε το αρχείο ' +
+        file +
+        '. Διάλεξε το αρχείο ξανά στις Ρυθμίσεις › Αρχεία Excel, ή βγάλ\' το με το έντυπο της εφαρμογής.',
+    );
+  }
 }
 /**
  * The unit's services file, ΗΚΑΙ file or Εξοδούχοι file was not filled (map not finished, a row change that cannot be
@@ -77,12 +88,16 @@ export function formTpl(f: Exclude<FormKind, 'check'>): string {
  * @see test/cell-map-stop.test.ts
  */
 export function tplStopOf(kind: ExportKind, s: AppState, e: unknown): TplStop | undefined {
+  if (e instanceof MissingTplError) {
+    return MAPPED.includes(kind) ? { form: formOf(kind, s), file: path.basename(e.file), missing: true } : undefined;
+  }
   return e instanceof TemplateError ? mapButton(kind, s) : undefined;
 }
+/** The exports of a form that the unit can fill from its own file. */
+const MAPPED: ExportKind[] = ['froura', 'frouraPsk', 'hkai', 'outs', 'outsPsk'];
 /** The way to the map screen of the unit's own file of `kind`; undefined when the form has no map screen or no own file. */
 function mapButton(kind: ExportKind, s: AppState): TplStop | undefined {
-  const mapped: ExportKind[] = ['froura', 'frouraPsk', 'hkai', 'outs', 'outsPsk'];
-  if (!mapped.includes(kind)) return undefined;
+  if (!MAPPED.includes(kind)) return undefined;
   const form = formOf(kind, s);
   const file = formBinding(form).file;
   return file && !/\.xls$/i.test(file) ? { form, file: path.basename(file) } : undefined;
@@ -108,6 +123,17 @@ export const formDir = (f: FormKind, date: ISODate) => {
   const dir = b.dir || outputDir();
   return b.monthly === false ? dir : path.join(dir, date.slice(0, 7));
 };
+/**
+ * `formDir`, but a folder that does not exist on this PC and cannot be made (its drive or parent is missing) gives the
+ * default folder of the app (P-224). The warning says so.
+ * @param date ISODate, local time
+ */
+export function formDirChecked(f: FormKind, date: ISODate): { dir: string; warn?: string } {
+  const b = formBinding(f);
+  const month = (dir: string) => (b.monthly === false ? dir : path.join(dir, date.slice(0, 7)));
+  const base = b.dir || outputDir();
+  return outDirFor(month(base), month(defaultOutputDir()), base);
+}
 /** The template list shown in Settings: the app's own or the chosen file per form, plus the generated check grid. */
 export const templates = (): TemplateInfo[] => [
   ...TPL.map((t) => {

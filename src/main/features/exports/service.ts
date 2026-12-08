@@ -22,7 +22,7 @@ import { serial } from '../../app/serial';
 import { store } from '../../app/state';
 import { fail, runCmd } from '../commands';
 import { X, produce } from './build';
-import { formDir, formOf, mapOpenOf, tplStopOf } from './forms';
+import { formDirChecked, formOf, mapOpenOf, tplStopOf } from './forms';
 import { readOuts, rememberOut } from './outs';
 
 /** What the print preview answers: opened, or the reason it did not. */
@@ -103,9 +103,11 @@ async function exportFile(kind: ExportKind, date: ISODate, given: ExportOpts): P
     if (hasErrors(checks))
       return { ok: false, error: 'Ο προέλεγχος βρήκε λάθη που πρέπει να διορθωθούν πρώτα', checks };
     if (checks.length && !opts.ack) return { ok: false, error: 'Θέλει επιβεβαίωση', checks, needAck: true };
-    const { r, out } = await serial(async () => {
+    const { r, out, where } = await serial(async () => {
       const r = await produce(kind, date, s, opts.sigs, opts.headId, opts.appTpl);
-      const [out] = await writeAll([{ dir: formDir(formOf(kind, s), date), name: r.name, data: r.data }]);
+      // a folder of a drive that is not on this PC: the default folder of the app, with a warning (P-224)
+      const where = formDirChecked(formOf(kind, s), date);
+      const [out] = await writeAll([{ dir: where.dir, name: r.name, data: r.data }]);
       // the signatures of this time stay for the automatic refreshes of the same file too
       rememberOut({
         form: formOf(kind, s),
@@ -120,7 +122,7 @@ async function exportFile(kind: ExportKind, date: ISODate, given: ExportOpts): P
         ...(opts.headId ? { headId: opts.headId } : {}),
         ...(opts.appTpl ? { appTpl: true } : {}),
       });
-      return { r, out };
+      return { r, out, where };
     });
     // ΗΚΑΙ: the «3. Άδειες» that was used stays for the day (else a new default would change the re-export)
     if (kind === 'hkai') runCmd({ t: 'freezeHkaiLv', date, on: hkLvOn(s, date) });
@@ -141,6 +143,7 @@ async function exportFile(kind: ExportKind, date: ISODate, given: ExportOpts): P
       );
     if (checks.length) store.flush();
     const warnings = [...(r.warnings || []), ...(kind === 'hkai' ? hkaiResultWarnings(s, date) : [])];
+    if (where.warn) warnings.push(where.warn);
     // «Εκτύπωση»: the Excel is written as always and the print preview opens instead of Excel
     if (opts.print) {
       const p = await printPreview(out);

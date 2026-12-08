@@ -17,7 +17,7 @@ import { store } from '../../app/state';
 import type { FormKind } from '../../../shared/sources';
 import { handle } from '../../ipc/handle';
 import { printKey } from '../../print';
-import { formOf, formTpl, mapOpenOf, produce, tplStopOf } from '../exports';
+import { MissingTplError, formOf, formTpl, mapOpenOf, produce, tplStopOf } from '../exports';
 import { previewOf } from '../print/formPreview';
 
 const CACHE_MAX = 8;
@@ -41,8 +41,14 @@ export function registerFormPreviewIpc() {
       }
       let stamp = '';
       if (q.kind !== 'check') {
-        const st = fs.statSync(formTpl(formOf(q.kind, s) as Exclude<FormKind, 'check'>));
-        stamp = st.mtimeMs + ':' + st.size;
+        // a missing unit file is not an error here: `produce` may use the kept copy (P-224)
+        try {
+          const st = fs.statSync(formTpl(formOf(q.kind, s) as Exclude<FormKind, 'check'>));
+          stamp = st.mtimeMs + ':' + st.size;
+        } catch (e) {
+          if (!(e instanceof MissingTplError)) throw e;
+          stamp = 'missing:' + e.file;
+        }
       }
       const prefs = JSON.stringify(readMeta().printPrefs || {});
       const key = JSON.stringify([q.kind, q.date, q.sheet || '', q.sigs || null, q.headId || '', stamp, prefs]);

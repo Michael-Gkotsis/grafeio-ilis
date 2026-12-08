@@ -74,7 +74,7 @@
     "src/main/sources.ts::writeGroup": 111,
     "src/main/tplmap.ts::mapFroura": 97,
     "src/main/updater.ts::createUpdater": 364,
-    "src/renderer/shared/api/mockApi.ts::mockApi": 191
+    "src/renderer/shared/api/mockApi.ts::mockApi": 189
   },
   "forEach": {
     "src/core/cadre/cadre.ts": 1,

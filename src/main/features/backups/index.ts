@@ -7,3 +7,4 @@
 // Covering test: test/architecture.test.ts (layers, no cycle).
 export { registerBackupFoldersIpc } from './folders';
 export { registerBackupsIpc } from './ipc';
+export { heldAtStart } from './restoreMark';

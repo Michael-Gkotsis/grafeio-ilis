@@ -70,6 +70,8 @@ export const INVOKE = {
   dirOpen: { channel: 'dir:open', n: 1 },
   listBackups: { channel: 'backups:list', n: 0 },
   restoreBackup: { channel: 'backups:restore', n: 1 },
+  restorePlan: { channel: 'backups:plan', n: 1 },
+  restoreSeen: { channel: 'backups:seen', n: 0 },
   diag: { channel: 'diag', n: 0 },
   updInfo: { channel: 'upd:info', n: 0 },
   updCheck: { channel: 'upd:check', n: 0 },

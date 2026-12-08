@@ -8,6 +8,7 @@
 // Why: the export button, the saved-forms refresh, the print preview of own books and the ESSO copy all need the same
 //   bytes. Moved verbatim from main.ts (Phase 4.2b); the output must not change by one byte (CLAUDE.md rule 1).
 // Covering test: test/exports*.test.ts, test/golden*.test.ts; `npm run bench:golden` (hashes identical).
+import fs from 'fs';
 import path from 'path';
 import { dm, dow, pskDays, type ISODate } from '../../../shared/dates';
 import { isOutsAll, type AppState } from '../../../shared/domain';
@@ -25,6 +26,7 @@ import { mergeFirstSheets, mergeSheets } from '../../xlsx';
 import { zipHash } from '../../ziphash';
 import { MADE_FORM, type MadeKind } from '../../app/tables';
 import { appFormTpl, formBinding, formOf, formTpl } from './forms';
+import { keptForMissing, keptWarning } from './keptTpl';
 import { xlsxBuffer } from '../../tplAdapt';
 import { cellMapsOf, type CellMap } from '../../../core/excel-in/cellMap';
 import { mapSource, type MapSource } from '../../cellMapCarry';
@@ -174,15 +176,21 @@ export async function produce(
   const b: FormBinding = appTpl ? {} : formBinding(form);
   const tplForm = form as Exclude<FormKind, 'check'>;
   // .xls (the unit's ΗΚΑΙ/ΗΚΑΛ): through the converter; the original never changes
-  const unit = await xlsxBuffer(appTpl ? appFormTpl(tplForm) : formTpl(tplForm));
+  // the unit's file is not on this PC (a stick copy to a new PC): the copy the app keeps of it fills instead (P-224)
+  const mapKind = mapKindOf(kind);
+  const kept =
+    !appTpl && b.file && mapKind && !fs.existsSync(b.file)
+      ? await keptForMissing(TPL_DIR, s, mapKind, b.file, mapKind === 'services' ? s.settings.phase || 'sven' : undefined)
+      : null;
+  const unit = kept ?? (await xlsxBuffer(appTpl ? appFormTpl(tplForm) : formTpl(tplForm)));
   // «Το αρχείο άλλαξε» (template map, step 4a): the unit's file has no finished map now but its earlier form had one.
   // The same form is filled with the map it had (src.map); a changed form is filled on the copy the app keeps (src.copy)
   // and the export says so (src.warn).
-  const mapKind = mapKindOf(kind);
   const src: MapSource = mapKind && b.file ? await mapSrc(b.file, unit, s, mapKind) : {};
   const buf = src.copy || unit;
+  const first = [...(kept ? [keptWarning(b.file!)] : []), ...(src.warn ? [src.warn] : [])];
   const told = <T extends { warnings?: string[] }>(r: T): T =>
-    src.warn ? { ...r, warnings: [src.warn, ...(r.warnings || [])] } : r;
+    first.length ? { ...r, warnings: [...first, ...(r.warnings || [])] } : r;
   if (kind === 'frouraPsk' || kind === 'outsPsk') {
     // ΠΣΚ: one file, one sheet per day (Fri, Sat, Sun)
     const fr = kind === 'frouraPsk';
@@ -213,7 +221,7 @@ export async function produce(
     return {
       name: fr ? frouraName(s.settings, s.settings.phase || 'sven', when) : fileNameOf(s.settings, 'outs', when),
       data,
-      warnings: [...new Set([...(src.warn ? [src.warn] : []), ...parts.flatMap((x) => x.warnings || [])])],
+      warnings: [...new Set([...first, ...parts.flatMap((x) => x.warnings || [])])],
     };
   }
   if (kind === 'froura') return told(await X.froura(buf, s, date, b.sheet, sigs, headId, src.map));
