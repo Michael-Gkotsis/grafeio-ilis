@@ -19,18 +19,17 @@ import crypto from 'crypto';
 import type { AppState } from '../../../core/model/state';
 import type { Phase } from '../../../core/model/duty';
 import type { ISODate } from '../../../core/lib/dates';
-import { mapCheck, mapServices, phasePosts } from '../../../core/excel-in/cellMapEdit';
+import { mapCheck, mapServices } from '../../../core/excel-in/cellMapEdit';
 import { hkCover, hkUnshown } from '../../../core/excel-in/cellMapHk';
 import {
   cellMapFor,
   cellMapsOf,
   listsOver,
   mapValues,
-  seatsWithoutCell,
   type CellMap,
 } from '../../../core/excel-in/cellMap';
 import { listRows } from '../../../core/excel-in/cellMapLists';
-import { skippedOnDay, skipWarning } from '../../../core/excel-in/cellMapSkip';
+import { skippedOnDay, skipWarning, unplacedWarning } from '../../../core/excel-in/cellMapSkip';
 import { Workbook, colNum } from '../excel/xlsx';
 import { safeWrite, type PlannedWrite } from '../../safeWrite';
 import { backWrites } from './cellBack';
@@ -68,18 +67,10 @@ export interface MapFilled {
   refused: { ref: string; why: string }[];
 }
 
-/** The seats of the day that have a person but no cell in the map, as warnings. */
+/** The names of the day that have no cell in the map: ONE warning with the names, so the preview can offer the map (P-199). */
 function seatWarnings(s: AppState, d: ISODate, map: CellMap): string[] {
-  const posts = phasePosts(s, map.phase || s.settings.phase);
-  return seatsWithoutCell(
-    s,
-    d,
-    map,
-    posts.map((post) => post.k),
-  ).map((k) => {
-    const label = posts.find((post) => post.k === k)?.label || k;
-    return 'Η θέση «' + label + '» δεν έχει κελί στο πρότυπο: το άτομό της δεν γράφτηκε';
-  });
+  const text = unplacedWarning(s, d, map);
+  return text ? [text] : [];
 }
 
 /** The seats the user said are not on this form that have a person on the day: at most one warning (P-151). */

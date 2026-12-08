@@ -305,7 +305,7 @@ export async function mapCopy(file: string, sheet: string, ops: unknown): Promis
 export function draftMap(
   req: MapTryReq | MapSaveReq,
   hash: string,
-  o: { id: string; name: string; done: boolean },
+  o: { id: string; name: string; done: boolean; copies?: string[] },
 ): CellMap {
   const at = {
     id: o.id,
@@ -317,6 +317,7 @@ export function draftMap(
     skip: req.skip,
     skipSeen: req.skipSeen,
     keep: req.keep,
+    ...(o.copies?.length ? { copies: o.copies } : {}),
   };
   // an ΗΚΑΙ map has no phase; it keeps the headings the user answered and its new rows and columns
   const stored: StoredCellMap =

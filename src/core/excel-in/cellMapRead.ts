@@ -10,7 +10,9 @@
 //   or land on wrong rows. Things that write nothing (headings, the lists that grow) are only left out.
 //   cellMap.ts re-exports this file, so importers keep their path.
 // Covering test: test/cell-map.test.ts, test/cell-map-lists.test.ts, test/cell-map-back.test.ts.
+import { seatAlias } from '../duty/posts';
 import type { Phase } from '../model/duty';
+import type { Settings } from '../model/settings';
 import { isBackItem } from './cellMapBackItems';
 import { isListState } from './cellMapLists';
 import {
@@ -106,6 +108,10 @@ function asRowOp(x: unknown): RowOp | null {
   if (isObj(x) && (x.t === 'row' || x.t === 'col')) return asGrow(x);
   if (!isObj(x) || !rowNum(x.r, 1, 1048576) || !rowNum(x.n, 1, MAX_OP_ROWS)) return null;
   if (x.t === 'del') return { t: 'del', r: x.r, n: x.n };
+  if (x.t === 'hide')
+    return typeof x.svc === 'string' && x.svc && x.svc.length <= 80
+      ? { t: 'hide', r: x.r, n: x.n, svc: x.svc }
+      : null;
   const outside = rowNum(x.to, 0, 1048576) && (x.to < x.r || x.to >= x.r + x.n - 1);
   if (x.t !== 'copy' || !outside) return null;
   const times = x.times == null ? 1 : x.times;
@@ -152,6 +158,12 @@ export function asKeep(x: unknown): string[] {
   return [...new Set((Array.isArray(x) ? (x as unknown[]) : []).filter(ok))];
 }
 
+/** The hashes of `CellMap.copies`: sha1 in hex, no repeats. Anything else is dropped; none is not a broken map. */
+function asCopies(x: unknown): string[] {
+  const ok = (k: unknown): k is string => typeof k === 'string' && /^[0-9a-f]{40}$/.test(k);
+  return [...new Set((Array.isArray(x) ? (x as unknown[]) : []).filter(ok))];
+}
+
 const KINDS: readonly unknown[] = ['hkai', 'services', 'outs'];
 
 function asMap(m: unknown): CellMap | null {
@@ -166,6 +178,7 @@ function asMap(m: unknown): CellMap | null {
   const grow = asGrowLists(m.grow);
   const keep = asKeep(m.keep);
   const skipSeen = asSkipSeen(m.skipSeen, m.skip);
+  const copies = asCopies(m.copies);
   return {
     id: m.id,
     kind: m.kind as CellMap['kind'],
@@ -183,16 +196,40 @@ function asMap(m: unknown): CellMap | null {
     ...(ops.length ? { ops } : {}),
     ...(heads.length ? { heads } : {}),
     ...(grow.length ? { grow } : {}),
+    ...(copies.length ? { copies } : {}),
   };
+}
+
+/** The part of the settings that reads maps: the stored maps and, for the seat alias, the duties of the forms. */
+type MapSettings = Omit<Partial<Settings>, 'cellMaps'> & { cellMaps?: unknown };
+
+/**
+ * A services map saved with the keys of a new version of a service (the screen once offered them, P-199): its seats are
+ * read at the same place of the first version, where the people of the day are. Other keys stay as they are.
+ */
+function withAlias(m: CellMap, settings: MapSettings): CellMap {
+  if (m.kind !== 'services' || !Array.isArray(settings.blocks)) return m;
+  const alias = seatAlias(settings as Settings, m.phase || settings.phase || 'sven');
+  if (!alias.size) return m;
+  const key = (k: string): string => alias.get(k) ?? k;
+  const keys = (list?: string[]): string[] | undefined => list && [...new Set(list.map(key))];
+  const slots = m.slots.map((slot) => (slot.t === 'seat' && alias.has(slot.k) ? { ...slot, k: key(slot.k) } : slot));
+  const skip = keys(m.skip);
+  const skipSeen = keys(m.skipSeen);
+  return { ...m, slots, ...(skip ? { skip } : {}), ...(skipSeen ? { skipSeen } : {}) };
 }
 
 /**
  * The maps of the settings that can be read whole. A map with a broken cell, or from a newer version, is left out; it
- * stays in the settings untouched.
+ * stays in the settings untouched. A seat saved with the key of a new version of a service reads with the key of the
+ * first version (`withAlias`): the stored map does not change.
  */
-export function cellMapsOf(settings: { cellMaps?: unknown } | undefined): CellMap[] {
+export function cellMapsOf(settings: MapSettings | undefined): CellMap[] {
   const stored = Array.isArray(settings?.cellMaps) ? (settings.cellMaps as unknown[]) : [];
-  return stored.map(asMap).filter((m): m is CellMap => !!m);
+  return stored
+    .map(asMap)
+    .filter((m): m is CellMap => !!m)
+    .map((m) => withAlias(m, settings!));
 }
 
 /**

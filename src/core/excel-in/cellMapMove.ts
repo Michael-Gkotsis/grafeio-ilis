@@ -2,7 +2,7 @@
 //
 // Purpose: the unit changed its form in Excel, so the file has another sha1 and no map. The app keeps a copy of the
 //   file as it was when the map was saved (main/shared/forms/cellMapKeep.ts); here the copy is compared with the new file.
-//   `priorMaps` = the finished maps of the same form (same file name) for another content of the file, latest first.
+//   `priorMaps` = the finished maps of the same form (same file name, or a saved copy of it) for another content of the file, latest first.
 //   `sameForm` = the fixed texts, the formulas and the merges are the same in the same cells (only what the app writes
 //     changed, for example yesterday's names): the map applies as it is.
 //   `moveMap` = the map for the new file (never `done`: the user sees it and saves it) and what happened to every
@@ -32,7 +32,8 @@ export { movePlan, type MovePlan } from './cellMapPlan';
 const sameName = (a: string, b: string): boolean => upperKey(a) === upperKey(b);
 
 /**
- * The finished maps of the same form for another content of the file, latest first.
+ * The finished maps of the same form for another content of the file, latest first. The same form = the same file name,
+ * or a file the app made from it with «Αποθήκευση αντιγράφου ως…» (`CellMap.copies`, P-180): then any name does.
  * @param name the file name of the form without its extension (compared with no case and no accents)
  * @param hash sha1 of the file as it is now: its own map is not a prior map
  * @param phase the services form (each phase has its own map); not used for the ΗΚΑΙ
@@ -50,10 +51,19 @@ export function priorMaps(
         m.done &&
         m.kind === kind &&
         m.hash !== hash &&
-        sameName(m.name, name) &&
+        (sameName(m.name, name) || !!m.copies?.includes(hash)) &&
         (kind !== 'services' || m.phase === phase),
     )
     .reverse();
+}
+
+/**
+ * The map with the file `hash` noted as a copy of its own file (`CellMap.copies`). The file of the map itself is not noted.
+ * @param hash sha1 (hex) of the file «Αποθήκευση αντιγράφου ως…» wrote
+ */
+export function withCopy(map: CellMap, hash: string): CellMap {
+  if (hash === map.hash || map.copies?.includes(hash)) return map;
+  return { ...map, copies: [...(map.copies || []), hash] };
 }
 
 /**

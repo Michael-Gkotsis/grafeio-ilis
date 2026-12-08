@@ -12,7 +12,7 @@
 //   it finds its cell. Rows and columns are walked the same way (`Dim`).
 //   Ported from main (#596 and step 4b, src/shared/cellMapMove.ts).
 // Covering test: test/cell-map-move.test.ts, test/cell-map-grow.test.ts.
-import { copyAdds, type CellMap, type CopyOp, type GrowOp, type MapSlot, type RowOp } from './cellMap';
+import { copyAdds, type CellMap, type CopyOp, type GrowOp, type HideOp, type MapSlot, type RowOp } from './cellMap';
 import { alignSheets, type MoveSheet, type RowCol } from './cellMapAlign';
 import { rcRef, refRC } from './cellMapShift';
 
@@ -22,7 +22,7 @@ export type MapCells = Pick<CellMap, 'slots' | 'ops'>;
 /** Rows or columns. */
 type Dim = 'r' | 'c';
 /** A change as one list of lines sees it: lines go, or copies of lines go in after line `to`. */
-type Lines = { t: 'del'; r: number; n: number } | CopyOp;
+type Lines = { t: 'del'; r: number; n: number } | CopyOp | HideOp;
 /** An old identity → its identity on the new side. */
 type Image = (id: number) => number | undefined;
 
@@ -40,6 +40,7 @@ const idsTo = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1
 
 /** The line list after one change. `made` = the identities of the new lines. */
 function afterOp(list: number[], op: Lines, made: number[]): number[] {
+  if (op.t === 'hide') return list;
   return op.t === 'del'
     ? [...list.slice(0, op.r - 1), ...list.slice(op.r - 1 + op.n)]
     : [...list.slice(0, op.to), ...made, ...list.slice(op.to)];
@@ -59,7 +60,7 @@ function oldCount(old: MoveSheet, m: MapCells, dim: Dim): number {
     ...ops.map((op) => op.r + op.n),
     ...ops.map((op) => (op.t === 'copy' ? op.to : 0)),
   );
-  return last + ops.reduce((n, op) => n + (op.t === 'copy' ? copyAdds(op) : op.n), 0) + 1;
+  return last + ops.reduce((n, op) => n + (op.t === 'copy' ? copyAdds(op) : op.t === 'hide' ? 0 : op.n), 0) + 1;
 }
 
 /** A line list and the last negative identity given. */
@@ -121,6 +122,8 @@ function opFor(op: Lines, ids: number[], oldList: number[], newList: number[], i
   const first = newList.indexOf(want[0] as number);
   if (first < 0 || want.some((id, i) => newList[first + i] !== id)) return null;
   if (op.t === 'del') return { t: 'del', r: first + 1, n: op.n };
+  // the rows of a service that stops stay the same rows; the service goes with them
+  if (op.t === 'hide') return { ...op, r: first + 1 };
   const below = op.to > 0 ? oldList[op.to - 1] : undefined;
   const belowNew = below == null ? undefined : image(below);
   const to = op.to > 0 ? (belowNew == null ? 0 : newList.indexOf(belowNew) + 1) : 0;
@@ -186,7 +189,7 @@ function planStep(step: PlanStep, op: RowOp, on: boolean, image: Record<Dim, Ima
   const lost: PlanStep = { ...withSide(step, dim, { old, newList: side.newList }), live: false };
   if (!made) return lost;
   const done = withSide(step, dim, { old, newList: afterOp(side.newList, made, next.made) });
-  if (op.t === 'del' || op.t === 'copy') return { ...done, ops: [...step.ops, made] };
+  if (op.t === 'del' || op.t === 'copy' || op.t === 'hide') return { ...done, ops: [...step.ops, made] };
   const grown = grownOp(op, made, spotter(done, image));
   return grown ? { ...done, ops: [...step.ops, grown] } : lost;
 }

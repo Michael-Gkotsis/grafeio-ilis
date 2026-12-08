@@ -75,7 +75,7 @@ export type MapSlot = { ref: string; sheet?: string } & (
  * (`to` 0 = above the first row; never between the copied rows).
  * @decision Michael 4/12 18:32: a form must take new duties and state lists, and lose a duty it had fixed.
  */
-export type RowOp = { t: 'del'; r: number; n: number } | CopyOp | GrowOp;
+export type RowOp = { t: 'del'; r: number; n: number } | CopyOp | GrowOp | HideOp;
 /**
  * A copy of the rows `r`…`r+n-1` below row `to`. Two additive fields (P-152; a map without them reads as before):
  * `times` = the copy is made that many times, one block directly below the other (1…`MAX_GROW`; `n * times` new rows, ONE
@@ -84,6 +84,13 @@ export type RowOp = { t: 'del'; r: number; n: number } | CopyOp | GrowOp;
  * (cellMapOld.ts), a copy of an older map is not asked.
  */
 export type CopyOp = { t: 'copy'; r: number; n: number; to: number; times?: number; svc?: string };
+/**
+ * `hide` (P-200): the rows `r`…`r+n-1` (as they are after the changes before it) are NOT deleted: the export hides them on a
+ * day when the service `svc` (`SvcOpt.value`) has no seats, like the rows of a copy made for a service. No row moves. A
+ * version that does not know `hide` does not use the map (its reader refuses the change), so it never prints the rows of a
+ * service that stopped.
+ */
+export type HideOp = { t: 'hide'; r: number; n: number; svc: string };
 /** How many new rows a copy makes. */
 export const copyAdds = (op: CopyOp): number => op.n * (op.times || 1);
 /**
@@ -129,6 +136,8 @@ export type MapHead = { ref: string } & ({ t: 'who'; row: RowRule } | { t: 'col'
  * map without it is read as before: the export only warns). `grow` = the lists that take new rows when the day has more people than rows (step 5):
  * the export puts the missing rows into the output copy, directly below the last row of the list and like it
  * (main/shared/forms/cellListGrow.ts); without it the export says how many people did not fit.
+ * `copies` = the sha1 (hex) of the files that «Αποθήκευση αντιγράφου ως…» made from the file of this map (P-180): the copy is
+ * the same form under any file name, so `priorMaps` finds this map for it (additive; an older version ignores it).
  */
 export interface CellMap {
   id: string;
@@ -145,6 +154,7 @@ export interface CellMap {
   ops?: RowOp[];
   heads?: MapHead[];
   grow?: string[];
+  copies?: string[];
 }
 
 /** The value of one map cell. `null` empties the cell. */

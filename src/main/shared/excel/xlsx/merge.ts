@@ -10,6 +10,7 @@
 //   (mergeSheets).
 import JSZip from 'jszip';
 import { resolveTarget, sheetRelsPath } from './drawings';
+import { foldParts } from './mergeStyles';
 import { attr, setAttr } from './refs';
 import { esc } from './text';
 import { Workbook } from './workbook';
@@ -92,8 +93,8 @@ async function carryOver(z: JSZip, src: string, base: JSZip, path: string, tag: 
 
 /**
  * One file with many sheets from already filled files of the same template (e.g. ΦΡΟΥΡΑ ΠΣΚ: one sheet per day).
- * Takes the first sheet of each file; styles and shared strings are the same, since they came from the same
- * template.
+ * Takes the first sheet of each file. Styles and shared strings of a later file that differ from the first one
+ * are folded into the result (`foldParts`); when they are the same (one template) nothing changes.
  * @param bufs  filled xlsx files of one template
  * @param names  the sheet name of each file in the result
  * @param pick  name of the sheet that is kept (when the form is not the first sheet of the template)
@@ -135,7 +136,7 @@ export async function mergeFirstSheets(bufs: Buffer[], names: string[], pick?: s
     const path = `xl/worksheets/sheet_m${i + 1}.xml`;
     const c1 = await carryOver(z, src, base, path, 'm' + (i + 1), ct);
     ct = c1.ct;
-    base.file(path, c1.xml);
+    base.file(path, (await foldParts(base, z))(c1.xml));
     maxId++;
     maxRid++;
     newSheets.push(
@@ -246,7 +247,7 @@ export async function mergeSheets(bufs: Buffer[], picks: string[][], names: stri
       const path = `xl/worksheets/sheet_m${i + 1}_${j + 1}.xml`;
       const c2 = await carryOver(z, src, base, path, `m${i + 1}_${j + 1}`, ct);
       ct = c2.ct;
-      base.file(path, c2.xml);
+      base.file(path, (await foldParts(base, z))(c2.xml));
       maxId++;
       maxRid++;
       newSheets.push(

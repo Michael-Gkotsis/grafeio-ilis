@@ -10,11 +10,13 @@
 //   that look like it, and takes out a duty it does not have; the changes are made on the file the app writes, never on
 //   the unit's file, and the texts say so.
 // Covering test: test/cell-map-rows.test.ts (render and the dialog flow in jsdom).
+import { useState } from 'react';
 import { MAX_GROW, MAX_OP_ROWS, MAX_OPS, type RowOp } from '../../../../core/excel-in/cellMap';
-import { rowsText, selRows } from '../../../../core/excel-in/cellMapEdit';
+import { rowsText, selRows, type AheadSvc } from '../../../../core/excel-in/cellMapEdit';
 import { Alert, Button, Select, type ValueEvent } from '../../../shared/ui';
 import { opsText, type RowsProps } from '../model/rows';
 import { CopyBtn } from './GrowBox';
+import { RowsAsk } from './RowsAsk';
 
 const BUSY = 'Αλλάζει το έντυπο…';
 
@@ -109,8 +111,20 @@ const HELP_OUTS =
  * @param outs the Εξοδούχοι file (it has no services: another help text)
  */
 export function RowsBox({ refs, rows, outs }: { refs: string[]; rows: RowsProps; outs?: boolean }) {
+  // the question before a delete: which rows it is for, and the services that still have seats there
+  const [ask, setAsk] = useState<{ r: number; n: number; list: AheadSvc[] } | null>(null);
   const cur = selRows(refs);
   if (!cur) return null;
+  const del = (): void => {
+    setAsk(null);
+    rows.onOp({ t: 'del', r: cur.r, n: cur.n });
+  };
+  const askFirst = (): void => {
+    const list = rows.ahead?.(cur) || [];
+    if (list.length) setAsk({ ...cur, list });
+    else del();
+  };
+  const asked = ask && ask.r === cur.r && ask.n === cur.n ? ask : null;
   const full = whyFull(rows, cur.n);
   const why = full || (rows.busy ? BUSY : undefined);
   return (
@@ -128,11 +142,23 @@ export function RowsBox({ refs, rows, outs }: { refs: string[]; rows: RowsProps;
           variant="outline"
           disabled={rows.busy || !!full}
           why={why}
-          onClick={() => rows.onOp({ t: 'del', r: cur.r, n: cur.n })}
+          onClick={askFirst}
         >
           Σβήσε {rowsText(cur)}
         </Button>
       </div>
+      {asked && (
+        <RowsAsk
+          list={asked.list}
+          busy={rows.busy}
+          onHide={(svc) => {
+            setAsk(null);
+            rows.onOp({ t: 'hide', r: cur.r, n: cur.n, svc: svc.value });
+          }}
+          onDelete={del}
+          onCancel={() => setAsk(null)}
+        />
+      )}
       <ClipBar rows={rows} to={cur.r + cur.n - 1} full={full} outs={outs} />
       {rows.busy && (
         <span className="realpv__busy" role="status">

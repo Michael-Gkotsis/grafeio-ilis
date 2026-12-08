@@ -102,7 +102,10 @@ function copyRows(ws: Sheet, wb: Workbook, op: CopyOp): void {
 /** One change on the sheet; the cells with a formula the user must see (only a new row or column gives any). */
 function runOp(ws: Sheet, wb: Workbook, op: RowOp): string[] {
   if (op.t === 'del') delRows(ws, wb, op);
-  else if (op.t === 'copy') {
+  else if (op.t === 'hide') {
+    // nothing moves: `hideIdleRows` hides these rows on the days the service has no seats (cellCopyHide.ts)
+    return [];
+  } else if (op.t === 'copy') {
     copyRows(ws, wb, op);
     // the totals that counted up to row `to` count the new rows too; the other formulas go to the notes
     return growTotals(ws, op.to, copyAdds(op));

@@ -255,6 +255,19 @@ describe('2b: οι γραμμές της υπηρεσίας κρύβονται �
     const ws2 = await (await Workbook.open(day2.data)).sheet('ΚΥ');
     expect([10, 11, 12, 13, 14].map((r) => ws2.rowHidden(r))).toEqual([false, false, false, false, false]);
   });
+  it('P-200: η αλλαγή «hide» κρύβει τις υπάρχουσες γραμμές της υπηρεσίας μόνο τη μέρα που δεν έχει θέσεις· δεν σβήνει τίποτα', async () => {
+    const s = unit('2026-12-01');
+    const hide: RowOp = { t: 'hide', r: 4, n: 2, svc: 'blk:mg' };
+    const m = map([hide], slots);
+    const idle = await fillWithMap(await form(), stateOn(s, 'spen', '2026-11-16'), '2026-11-16', m);
+    const ws1 = await (await Workbook.open(idle.data)).sheet('ΚΥ');
+    expect([4, 5].map((r) => ws1.rowHidden(r))).toEqual([true, true]);
+    expect([3, 6, 9].map((r) => ws1.rowHidden(r))).toEqual([false, false, false]);
+    expect((await grid(idle.data)).v.A10).toBe('ΣΥΝΟΛΟ ΥΠΗΡΕΣΙΩΝ');
+    const busy = await fillWithMap(await form(), stateOn(s, 'spen', '2026-12-02'), '2026-12-02', m);
+    const ws2 = await (await Workbook.open(busy.data)).sheet('ΚΥ');
+    expect([4, 5].map((r) => ws2.rowHidden(r))).toEqual([false, false]);
+  });
   it('ένα αντίγραφο χωρίς υπηρεσία δεν κρύβεται ποτέ', async () => {
     const s = unit('2026-12-01');
     const plain: RowOp = { t: 'copy', r: 9, n: 1, to: 9, times: 2 };
