@@ -15,7 +15,9 @@ import type { AppState } from '../model/state';
 import type { Phase, Post } from '../model/duty';
 import type { ISODate } from '../lib/dates';
 import { postsOf } from '../duty/posts';
+import { blocksOf } from '../model/settingsAccess';
 import { svcTargets } from './listSvc';
+import { foldVersions } from './cellMapVersions';
 import { backSlotLabel } from './cellMapBack';
 import { MORE_LABEL, listLabel } from './cellMapLists';
 import {
@@ -48,6 +50,7 @@ export {
   type Shift,
 } from './cellMapShift';
 export { liveGrow, listSums, sideCount, unviewSlots, viewSlots, type ListSum } from './cellMapSide';
+export { svcCaption } from './cellMapVersions';
 
 /** What main sends to the screen (the picture of the sheet travels next to it: `MapScreen` in shared/ipc/cellMap.ts). */
 export interface MapModel {
@@ -192,6 +195,8 @@ export function boxRefs(a: string, b: string, has: (ref: string) => boolean): st
 export interface SvcOpt {
   value: string;
   label: string;
+  /** The day the newest version of the service starts (a service with «Νέα έκδοση από…» is one entry). */
+  from?: ISODate;
   seats: { k: string; label: string }[];
 }
 
@@ -202,11 +207,13 @@ export function phasePosts(s: AppState, phase: Phase): Post[] {
 
 /** The services of the app that the form of `phase` can show: only the ones with seats. */
 export function mapServices(s: AppState, phase: Phase): SvcOpt[] {
-  return svcTargets(s, phasePosts(s, phase), phase)
+  const targets = svcTargets(s, phasePosts(s, phase), phase);
+  return foldVersions(blocksOf(s.settings, phase) || [], targets)
     .filter((target) => !target.kept && target.posts.length)
     .map((target) => ({
       value: target.value,
       label: target.label,
+      ...(target.from ? { from: target.from } : {}),
       seats: target.posts.map((post) => ({ k: post.k, label: post.label })),
     }));
 }

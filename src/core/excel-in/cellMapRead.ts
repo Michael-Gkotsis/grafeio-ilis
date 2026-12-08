@@ -10,7 +10,9 @@
 //   or land on wrong rows. Things that write nothing (headings, the lists that grow) are only left out.
 //   cellMap.ts re-exports this file, so importers keep their path.
 // Covering test: test/cell-map.test.ts, test/cell-map-lists.test.ts, test/cell-map-back.test.ts.
+import { seatAlias } from '../duty/posts';
 import type { Phase } from '../model/duty';
+import type { Settings } from '../model/settings';
 import { isBackItem } from './cellMapBackItems';
 import { isListState } from './cellMapLists';
 import {
@@ -194,13 +196,36 @@ function asMap(m: unknown): CellMap | null {
   };
 }
 
+/** The part of the settings that reads maps: the stored maps and, for the seat alias, the duties of the forms. */
+type MapSettings = Omit<Partial<Settings>, 'cellMaps'> & { cellMaps?: unknown };
+
+/**
+ * A services map saved with the keys of a new version of a service (the screen once offered them, P-199): its seats are
+ * read at the same place of the first version, where the people of the day are. Other keys stay as they are.
+ */
+function withAlias(m: CellMap, settings: MapSettings): CellMap {
+  if (m.kind !== 'services' || !Array.isArray(settings.blocks)) return m;
+  const alias = seatAlias(settings as Settings, m.phase || settings.phase || 'sven');
+  if (!alias.size) return m;
+  const key = (k: string): string => alias.get(k) ?? k;
+  const keys = (list?: string[]): string[] | undefined => list && [...new Set(list.map(key))];
+  const slots = m.slots.map((slot) => (slot.t === 'seat' && alias.has(slot.k) ? { ...slot, k: key(slot.k) } : slot));
+  const skip = keys(m.skip);
+  const skipSeen = keys(m.skipSeen);
+  return { ...m, slots, ...(skip ? { skip } : {}), ...(skipSeen ? { skipSeen } : {}) };
+}
+
 /**
  * The maps of the settings that can be read whole. A map with a broken cell, or from a newer version, is left out; it
- * stays in the settings untouched.
+ * stays in the settings untouched. A seat saved with the key of a new version of a service reads with the key of the
+ * first version (`withAlias`): the stored map does not change.
  */
-export function cellMapsOf(settings: { cellMaps?: unknown } | undefined): CellMap[] {
+export function cellMapsOf(settings: MapSettings | undefined): CellMap[] {
   const stored = Array.isArray(settings?.cellMaps) ? (settings.cellMaps as unknown[]) : [];
-  return stored.map(asMap).filter((m): m is CellMap => !!m);
+  return stored
+    .map(asMap)
+    .filter((m): m is CellMap => !!m)
+    .map((m) => withAlias(m, settings!));
 }
 
 /**

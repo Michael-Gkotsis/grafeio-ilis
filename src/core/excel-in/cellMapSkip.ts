@@ -9,10 +9,12 @@
 //   app said «Πλήρης» (sim P-151). A seat that got a name cell leaves the list (`liveSkip`), so only real gaps count.
 // Covering test: test/cell-map-skip.test.ts.
 import { seatMap } from '../duty/indexes';
+import { upper } from '../lib/text';
 import type { ISODate } from '../lib/dates';
 import type { AppState } from '../model/state';
+import { seatsWithoutCell } from './cellMap';
 import type { CellMap } from './cellMapTypes';
-import { liveSkip, mapServices, type SvcOpt } from './cellMapEdit';
+import { liveSkip, mapServices, phasePosts, type SvcOpt } from './cellMapEdit';
 
 /** A service with seats the map does not show. `days` = on how many days (only for `skippedAhead`). */
 export interface SkipSvc {
@@ -107,9 +109,52 @@ export function skipWarning(list: SkipSvc[]): string {
   );
 }
 
+/** The words that tell the preview and the export result that this warning is the one of names with no cell (P-199). */
+const MARK_NAMES = ' στο έντυπο της μονάδας: ';
+
+/**
+ * The seats of the day that have a person but no cell for the name in the map, as ONE warning: «2 ονόματα δεν μπαίνουν
+ * στο έντυπο της μονάδας: Πύλη 1ος ΓΑΛΑΝΗΣ Λ., Πύλη 2ος ΖΑΧΟΣ Π.. …». The seats the user said are not on the form (`skip`)
+ * are not here: `skipWarning` says them.
+ * @param s the state the form shows (for services: already the state of the day, `stateOn`)
+ * @returns '' when every person of the day has a cell
+ */
+export function unplacedWarning(s: AppState, d: ISODate, map: CellMap): string {
+  const posts = phasePosts(s, map.phase || s.settings.phase);
+  const keys = seatsWithoutCell(
+    s,
+    d,
+    map,
+    posts.map((post) => post.k),
+  );
+  if (!keys.length) return '';
+  const people = seatMap(s);
+  const names = keys.map((k) => {
+    const person = people.get((s.guards[d] || {})[k] as number);
+    const who = person ? upper(person.last + (person.first ? ' ' + person.first.slice(0, 1) + '.' : '')) : '';
+    return (posts.find((post) => post.k === k)?.label || k) + (who ? ' ' + who : '');
+  });
+  const n = keys.length;
+  return (
+    (n === 1 ? '1 όνομα δεν μπαίνει' : n + ' ονόματα δεν μπαίνουν') +
+    MARK_NAMES +
+    names.join(', ') +
+    (n === 1
+      ? '. Η θέση δεν έχει κελί στο πρότυπο: το άτομό της δεν γράφτηκε. Άνοιξε τον χάρτη για να τη βάλεις.'
+      : '. Οι θέσεις δεν έχουν κελί στο πρότυπο: τα άτομά τους δεν γράφτηκαν. Άνοιξε τον χάρτη για να τις βάλεις.')
+  );
+}
+
 /** How many seats the warnings of a preview or an export say are not on the paper (0 = none). */
 export function skipCountOf(warnings: string[]): number {
   const line = warnings.find((w) => w.includes(MARK));
   const m = line ? /^(\d+) θέσ/.exec(line) : null;
+  return m ? Number(m[1]) : 0;
+}
+
+/** How many names the warnings say have no cell in the map (0 = none): the number of `unplacedWarning`. */
+export function unplacedCountOf(warnings: string[]): number {
+  const line = warnings.find((w) => w.includes(MARK_NAMES));
+  const m = line ? /^(\d+) (?:όνομα|ονόματα)/.exec(line) : null;
   return m ? Number(m[1]) : 0;
 }

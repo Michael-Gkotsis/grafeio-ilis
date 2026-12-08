@@ -11,7 +11,7 @@ import type { ISODate } from '../../../../core/lib/dates';
 import { dmy } from '../../../../core/lib/dates';
 import { upper } from '../../../../core/lib/text';
 import { MAP_WORDS, SEAT_PARTS, mapText, type MapSlot, type SeatPart } from '../../../../core/excel-in/cellMap';
-import { PART_LABEL, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
+import { PART_LABEL, svcCaption, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
 import { useStore } from '../../../shared/model';
 import { Alert, Button, Select, type ValueEvent } from '../../../shared/ui';
 import type { Panel } from '../model/usePanel';
@@ -76,7 +76,7 @@ export function SeatForm({ panel, svcs, apply }: { panel: Panel; svcs: SvcOpt[];
         >
           {svcs.map((svc) => (
             <option key={svc.value} value={svc.value}>
-              {svc.label + ' (' + svc.seats.length + (svc.seats.length === 1 ? ' θέση)' : ' θέσεις)')}
+              {svcCaption(svc)}
             </option>
           ))}
         </Select>

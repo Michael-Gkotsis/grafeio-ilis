@@ -77,6 +77,36 @@ export function postsOn(settings: Settings, day: ISODate): Post[] {
   return p;
 }
 
+/** The settings that `stateOn` made, with the seat alias of the form they were made for. */
+const aliasIdx = new WeakMap<Settings, { phase: Phase; alias: Map<string, string> }>();
+
+/** Seat key of a new version → seat key of the first version at the same place (`stateOn` moves the people to them). */
+function versionAlias(list: BlockDef[]): Map<string, string> {
+  const alias = new Map<string, string>();
+  for (const v of list) {
+    const first = v.of ? list.find((b) => b.id === v.of) : undefined;
+    if (!first) continue;
+    for (const [i, p] of v.posts.slice(0, first.posts.length).entries())
+      if (p.k !== first.posts[i].k) alias.set(p.k, first.posts[i].k);
+  }
+  return alias;
+}
+
+/**
+ * The seats of a new version of a service (`BlockDef.of`) as the form of a day reads them: key of the seat in the new
+ * version → key of the seat at the same place in the first version. Only the first seats have one: the extra seats of a
+ * newer version keep their own keys (`stateOn`). Empty when the form has no version (the usual case).
+ * @param settings the settings of the app, or of a state that `stateOn` made (the versions are gone from its duties,
+ *   but it remembers the alias)
+ * @see test/cell-map-versions.test.ts
+ */
+export function seatAlias(settings: Settings, phase: Phase): Map<string, string> {
+  const made = aliasIdx.get(settings);
+  if (made?.phase === phase) return made.alias;
+  const list = blocksOf(settings, phase);
+  return list?.some((b) => b.of) ? versionAlias(list) : new Map();
+}
+
 /**
  * The state as the form of one day (ΦΡΟΥΡΑ) sees it: a duty out of its days = inactive (not on the form); the version
  * in force (BlockDef.of) takes the place of the first one with the post keys of the first one, so that it falls in the
@@ -107,11 +137,9 @@ export function stateOn(s: AppState, phase: Phase, day: ISODate): AppState {
       const { of: _o, ...r } = act;
       return { ...r, id: b.id, posts: act.posts.map((p, i) => (b.posts[i] ? { ...p, k: b.posts[i].k } : p)) };
     });
-  return {
-    ...s,
-    settings: withBlocks(s.settings, phase, out),
-    guards: moved ? { ...s.guards, [day]: guards } : s.guards,
-  };
+  const settings = withBlocks(s.settings, phase, out);
+  aliasIdx.set(settings, { phase, alias: versionAlias(list) });
+  return { ...s, settings, guards: moved ? { ...s.guards, [day]: guards } : s.guards };
 }
 
 const allIdx = new WeakMap<Settings, Post[]>();

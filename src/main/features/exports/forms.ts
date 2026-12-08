@@ -16,7 +16,7 @@ import type { AppState } from '../../../shared/domain';
 import { phaseBase } from '../../../shared/domain';
 import type { ExportKind, TemplateInfo, TplStop } from '../../../shared/api';
 import { TemplateError } from '../../exports';
-import { skipCountOf } from '../../../core/excel-in/cellMapSkip';
+import { skipCountOf, unplacedCountOf } from '../../../core/excel-in/cellMapSkip';
 import type { FormBinding, FormKind } from '../../../shared/sources';
 import { unitKindOf, unitText } from '../../../shared/unit';
 import { outputDir } from '../../app/dirs';
@@ -92,7 +92,7 @@ function mapButton(kind: ExportKind, s: AppState): TplStop | undefined {
  * @see test/cell-map-skip.test.ts
  */
 export function mapOpenOf(kind: ExportKind, s: AppState, warnings: string[]): TplStop | undefined {
-  return skipCountOf(warnings) > 0 ? mapButton(kind, s) : undefined;
+  return skipCountOf(warnings) + unplacedCountOf(warnings) > 0 ? mapButton(kind, s) : undefined;
 }
 /**
  * Folder a form of `date` is written to: the form's folder (else the general output folder), plus a `YYYY-MM` subfolder
