@@ -24,6 +24,7 @@ import { guardHeader } from './GuardHeader';
 import { guardMore } from './GuardMore';
 import { guardLeft } from './GuardLeft';
 import { guardSide } from './GuardSide';
+import { openNewAvgRule } from '../model/ruleLink';
 import { MonthFillDialog } from './MonthFillDialog';
 import { RulesDialog } from './RulesDialog';
 import { BreaksDialog } from './BreaksDialog';
@@ -129,6 +130,7 @@ export function GuardScreen() {
         <MonthFillDialog
           onClose={() => G.setMonthOpen(false)}
           onDone={(before, after, dates) => G.once.ask(before, after, dates)}
+          onRules={() => openNewAvgRule(setRules)}
         />
       )}
       {rules && (

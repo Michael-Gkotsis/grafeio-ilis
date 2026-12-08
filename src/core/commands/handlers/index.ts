@@ -73,6 +73,7 @@ import { handleDelPhase, handleHidePhase, handleDelBlock, handleRestoreBlock, ha
 import { handleBlockVersion } from './blockVersion';
 import { handleStayNext } from './stayNext';
 import { handleRefillBroken } from './refillBroken';
+import { handleSkipMany } from './skipMany';
 import {
   handleSetNightTraining,
   handleSetWeekRules,
@@ -260,6 +261,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   cancelMove: handleCancelMove,
   dischargeEsso: handleDischargeEsso,
   applyMoves: handleApplyMoves,
+  skipMany: handleSkipMany,
   leaveStrength: handleLeaveStrength,
   leaveCadre: handleLeaveCadre,
 };

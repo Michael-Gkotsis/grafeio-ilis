@@ -1,4 +1,4 @@
-// The bar of the «Επιλογή» mode of Στρατιώτες: who is ticked, «Όλος ο θάλαμος», «Όλη η ΕΣΣΟ» and «Εκτός δύναμης…».
+// The bar of the «Επιλογή» mode of Στρατιώτες: who is ticked, «Όλος ο θάλαμος», «Όλη η ΕΣΣΟ», «Υπηρεσίες…» and «Εκτός δύναμης…».
 // Purpose: `PickBar`.
 // Does NOT: keep the ticks (model/pick.ts `usePick`) or run the move (features/leave-strength).
 // Owner layer: renderer/pages/people. Why: PR 2.1.
@@ -18,10 +18,12 @@ export interface PickBarProps {
   /** The people shown now: «Όλοι όσοι φαίνονται». */
   shown: readonly Person[];
   onLeave: () => void;
+  /** Opens «Χωρίς υπηρεσία ως…» (PR 2.4). */
+  onSkip: () => void;
 }
 
 /** The bar. */
-export function PickBar({ pick, people, rooms, essos, shown, onLeave }: PickBarProps) {
+export function PickBar({ pick, people, rooms, essos, shown, onLeave, onSkip }: PickBarProps) {
   return (
     <div className="pickbar" role="toolbar" aria-label="Επιλογή στρατιωτών">
       <b>{pickSay(pick.picked.size)}</b>
@@ -58,6 +60,9 @@ export function PickBar({ pick, people, rooms, essos, shown, onLeave }: PickBarP
       </Button>
       <Button variant="ghost" onClick={pick.clear} disabled={!pick.picked.size} why="Δεν έχεις τικάρει κανέναν">
         Καθάρισε
+      </Button>
+      <Button variant="outline" disabled={!pick.picked.size} why="Τίκαρε πρώτα στρατιώτες" onClick={onSkip}>
+        Υπηρεσίες…
       </Button>
       <Button variant="destructive" disabled={!pick.picked.size} why="Τίκαρε πρώτα στρατιώτες" onClick={onLeave}>
         Εκτός δύναμης…

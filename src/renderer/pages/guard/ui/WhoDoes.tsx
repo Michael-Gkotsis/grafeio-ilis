@@ -4,7 +4,7 @@
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/whodoes.ts (Phase 6); only the Υπηρεσίες screen
 //   shows it. Nothing is forbidden: by hand a person is always placed, with a confirmation.
 // Covering test: test/screens-main.test.ts, test/perf.test.ts, test/guard-page-view.test.ts.
-import type { ChangeEvent, CSSProperties } from 'react';
+import { useState, type ChangeEvent, type CSSProperties } from 'react';
 import { dutyStartOf, shortName, unitOf, WEEK, type Person } from '../../../../shared/domain';
 import type { ISODate } from '../../../../shared/dates';
 import { cx } from '../../../shared/lib/cx';
@@ -19,6 +19,7 @@ import {
   VirtualList,
   type ValueEvent,
 } from '../../../shared/ui';
+import { SkipManyDialog } from '../../../features/skip-many';
 import { rkShort } from '../../../entities/person';
 import { NONE_KEY } from '../../../../shared/rules';
 import { colTip, DAY2, FILTERS } from '../model/whoView';
@@ -40,7 +41,7 @@ const LEGEND_TAIL =
   '«Καμία υπηρεσία» (τελευταία στήλη): δεν μπαίνει πουθενά στη συμπλήρωση, ούτε σε νέες υπηρεσίες. ' +
   'Κάθε νέα υπηρεσία («+ Νέα υπηρεσία») γίνεται μόνη της στήλη εδώ.';
 
-function toolbar(w: WhoModel) {
+function toolbar(w: WhoModel, onSkip: () => void) {
   const { state, q, setQ, setOnly, unit, setUnit, room, setRoom, UNITS, rooms } = w;
   return (
     <div className="toolbar">
@@ -81,6 +82,16 @@ function toolbar(w: WhoModel) {
           </option>
         ))}
       </Select>
+      {room != null && (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={onSkip}
+          data-tip="Χωρίς υπηρεσία (ή χωρίς ένοπλη) ως μια μέρα για όσους είναι στον θάλαμο τώρα. Όσοι έρθουν αργότερα δεν το παίρνουν."
+        >
+          Χωρίς υπηρεσία ως…
+        </Button>
+      )}
     </div>
   );
 }
@@ -296,13 +307,21 @@ function askDialog(w: WhoModel) {
 /** The tab. */
 export function WhoDoes({ date, pid }: WhoDoesProps) {
   const w = useWhoDoes(date, pid);
+  const [skipRoom, setSkipRoom] = useState(false);
   return (
     <div className="whod">
-      {toolbar(w)}
+      {toolbar(w, () => setSkipRoom(true))}
       {filters(w)}
       {body(w)}
       {legend()}
       {askDialog(w)}
+      {skipRoom && w.room != null && (
+        // the men in the room NOW (Michael 8/12): a man who moves in later does not get it
+        <SkipManyDialog
+          pids={w.state.people.filter((p) => p.active && p.room === w.room).map((p) => p.id)}
+          onClose={() => setSkipRoom(false)}
+        />
+      )}
     </div>
   );
 }

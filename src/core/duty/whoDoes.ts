@@ -152,13 +152,21 @@ export function capCell(s: AppState, p: Person, col: CapCol): CapCell {
   return { on: true, src: 'auto', why: '' };
 }
 
-/** Text of a one-off exception: «Εξαίρεση dd/mm-dd/mm: reason». */
+/**
+ * Text of a one-off exception: «Εξαίρεση dd/mm-dd/mm: reason». A group exception (PR 2.4) reads «Χωρίς υπηρεσία ως dd/mm»
+ * or «Χωρίς ένοπλη ως dd/mm», with the reason after it when there is one.
+ */
 export const skipTxt = (k: Skip) =>
-  'Εξαίρεση ' + dm(k.from) + (k.to > k.from ? '-' + dm(k.to) : '') + (k.why ? ': ' + k.why : '');
+  k.armed || k.grp
+    ? (k.armed ? 'Χωρίς ένοπλη ως ' : 'Χωρίς υπηρεσία ως ') + dm(k.to) + (k.why ? ': ' + k.why : '')
+    : 'Εξαίρεση ' + dm(k.from) + (k.to > k.from ? '-' + dm(k.to) : '') + (k.why ? ': ' + k.why : '');
 
-/** The one-off exception (from-to) of a person that covers `date`. */
-export function skipOn(p: Person | undefined, date: ISODate): Skip | undefined {
-  return p?.skips?.find((k) => k.from <= date && date <= k.to);
+/**
+ * The one-off exception (from-to) of a person that covers `date`. With `armed` (the seat is armed) an exception that
+ * blocks only armed seats counts; without it (a day off, no seat in question) it does not.
+ */
+export function skipOn(p: Person | undefined, date: ISODate, armed = false): Skip | undefined {
+  return p?.skips?.find((k) => k.from <= date && date <= k.to && (!k.armed || armed));
 }
 
 /**
@@ -166,12 +174,14 @@ export function skipOn(p: Person | undefined, date: ISODate): Skip | undefined {
  * (a cycle e.g. 14:00 to 14:00). The auto-fill, «Επόμενος», the rotation and the weekend «owed» rule all pass through
  * here.
  * @decision λοχίας 12/10: weekdays without duty.
+ * @param post the seat in question: an exception «Χωρίς ένοπλη…» (PR 2.4, P-262) blocks only an armed one; without a seat
+ *   it is not a day off
  * @decision Michael 24/10: one-off exceptions from-to.
  */
-export function offDayBlock(s: AppState, date: ISODate, pid: number): string | null {
+export function offDayBlock(s: AppState, date: ISODate, pid: number, post?: Post | null): string | null {
   const p = personMap(s.people).get(pid);
   if (!p) return null;
-  const k = skipOn(p, date);
+  const k = skipOn(p, date, !!post?.armed);
   if (k) return skipTxt(k);
   const w = p.offDays;
   if (!w || !w.length) return null;
@@ -189,7 +199,7 @@ export const noDutySet = (s: AppState, pid: number): boolean => typeof s.caps[pi
  * @decision Michael 6/12: «Λ/Υ – Δ/Υ» column and «Καμία υπηρεσία» switch.
  */
 export function capBlock(s: AppState, date: ISODate, pid: number, post?: Post | null): string | null {
-  const off = offDayBlock(s, date, pid);
+  const off = offDayBlock(s, date, pid, post);
   if (off) return off;
   if (!post) return null;
   if (noDutySet(s, pid)) return NONE_WHY;

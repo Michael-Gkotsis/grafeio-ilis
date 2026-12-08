@@ -10,7 +10,8 @@ import type { AppState } from '../../../../shared/domain';
 import { MONTH_MAX, type MonthKind } from '../../../../core/cadre/monthFill';
 import { cx } from '../../../shared/lib/cx';
 import { Button, DateField, Dialog, NextStep } from '../../../shared/ui';
-import { WarnList, labelMap, warnKinds } from '../../../entities/fill-warn';
+import { freshLine } from '../../../../core/duty/noDutyYet';
+import { WarnList, labelMap, warnSplit } from '../../../entities/fill-warn';
 import { postsOf } from '../../../../shared/rules';
 import { plural, useMonthFill, type FillDone, type MonthFill } from '../model/useMonthFill';
 
@@ -19,6 +20,8 @@ export interface MonthFillDialogProps {
   onClose: () => void;
   /** After the command: the state before and after and the filled days (for the «Μετρά για 1» question). */
   onDone: (before: AppState, after: AppState, dates: ISODate[]) => void;
+  /** Opens «Κανόνες» at the rule «Οι νέοι στη δύναμη ξεκινούν από τον μέσο όρο» (the link of the result). */
+  onRules?: () => void;
 }
 
 const span = (r: { from: ISODate; to: ISODate; days: number }) =>
@@ -118,6 +121,17 @@ function pickView(F: MonthFill, onClose: () => void) {
         {option(F, 'own', 'Δικό μου διάστημα', 'από – έως, ως ' + MONTH_MAX + ' μέρες')}
       </div>
       {F.kind === 'own' && ownFields(F)}
+      <div className="month-fill__rooms">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={F.fr.open}
+          data-tip="Γεμίζει όλες τις μέρες μόνο από τους θαλάμους που θα διαλέξεις"
+        >
+          Μόνο από θαλάμους…{F.fr.tag}
+        </Button>
+      </div>
+      {F.fr.dialog}
       {cur.error ? (
         <p className="note is-warn" role="status">
           {cur.error}
@@ -136,7 +150,7 @@ function pickView(F: MonthFill, onClose: () => void) {
 }
 
 // The three boxes after the run (or after «Σταμάτα»): days full, days with empty seats, «Χωρίς άλλη επιλογή».
-function summaryBoxes(F: MonthFill, emp: FillDone[], warnN: number) {
+function summaryBoxes(F: MonthFill, emp: FillDone[], warnN: number, weaponN: number, onRules?: () => void) {
   const box = (num: number, label: string, cls?: string) => (
     <div className={cx('month-fill__box', cls)}>
       <b>{num}</b>
@@ -149,7 +163,18 @@ function summaryBoxes(F: MonthFill, emp: FillDone[], warnN: number) {
         {box(F.done.length - emp.length, 'μέρες γεμάτες')}
         {box(emp.length, 'μέρες με κενές θέσεις', emp.length ? 'is-warn' : undefined)}
         {box(warnN, 'χωρίς άλλη επιλογή', warnN ? 'is-warn' : undefined)}
+        {weaponN > 0 && box(weaponN, 'χωρίς αριθμό όπλου', 'is-warn')}
       </div>
+      {F.fresh.n > 0 && (
+        <p className="note is-warn month-fill__p">
+          {freshLine(F.fresh)}.{' '}
+          {onRules && (
+            <button type="button" className="linkish" onClick={onRules}>
+              Κανόνας «Οι νέοι στη δύναμη ξεκινούν από τον μέσο όρο»
+            </button>
+          )}
+        </p>
+      )}
       {F.spread && (
         <div className="month-fill__p">
           <b>{F.spread.head}</b>
@@ -175,7 +200,7 @@ function summaryBoxes(F: MonthFill, emp: FillDone[], warnN: number) {
 
 // «Χωρίς άλλη επιλογή» (forced) and «Γιατί έμειναν κενές» (empty seats): each heading with its count and the lines
 // grouped by day (main #561; the split is main's full check of 4/12).
-function warnBlock(F: MonthFill, wl: string[], we: string[]) {
+function warnBlock(F: MonthFill, wl: string[], we: string[], ww: string[]) {
   const labels = labelMap(postsOf(F.state.settings));
   return (
     <>
@@ -186,6 +211,15 @@ function warnBlock(F: MonthFill, wl: string[], we: string[]) {
             <span>Μπήκαν γιατί κανείς άλλος δεν ήταν ελεύθερος</span>
           </div>
           <WarnList items={wl} labelToCode={labels} groupByDay={true} since={F.done[0]?.date} />
+        </>
+      )}
+      {ww.length > 0 && (
+        <>
+          <div className="month-fill__wh">
+            <h3>⚠ Χωρίς αριθμό όπλου {ww.length}</h3>
+            <span>Μπήκαν σε ένοπλη υπηρεσία χωρίς αριθμό όπλου· δεν άλλαξε τίποτα</span>
+          </div>
+          <WarnList items={ww} labelToCode={labels} groupByDay={true} since={F.done[0]?.date} />
         </>
       )}
       {we.length > 0 && (
@@ -255,11 +289,11 @@ function runFooter(F: MonthFill, running: boolean, onClose: () => void) {
 }
 
 // The second view: the bar while it runs, then the boxes, the warnings and the days.
-function runView(F: MonthFill, onClose: () => void) {
+function runView(F: MonthFill, onClose: () => void, onRules?: () => void) {
   const { done, total, left, stopped, phase } = F;
   const n = done.reduce((a, x) => a + x.n, 0);
   const emp = done.filter((x) => x.empty);
-  const { forced: wl, empty: we } = warnKinds(done.flatMap((x) => x.warn.map((w) => dm(x.date) + ' ' + w)));
+  const { forced: wl, weapon: ww, empty: we } = warnSplit(done.flatMap((x) => x.warn.map((w) => dm(x.date) + ' ' + w)));
   const running = phase === 'run';
   const last = done[done.length - 1];
   const pct = total ? Math.round((done.length / total) * 100) : 0;
@@ -299,8 +333,8 @@ function runView(F: MonthFill, onClose: () => void) {
         </p>
       ) : (
         <>
-          {summaryBoxes(F, emp, wl.length)}
-          {warnBlock(F, wl, we)}
+          {summaryBoxes(F, emp, wl.length, ww.length, onRules)}
+          {warnBlock(F, wl, we, ww)}
         </>
       )}
       {dayList(done, running)}
@@ -314,7 +348,7 @@ function runView(F: MonthFill, onClose: () => void) {
 }
 
 /** «Συμπλήρωσε τον μήνα…»: mounted only while open. */
-export function MonthFillDialog({ onClose, onDone }: MonthFillDialogProps) {
+export function MonthFillDialog({ onClose, onDone, onRules }: MonthFillDialogProps) {
   const F = useMonthFill(onDone);
-  return F.phase === 'pick' ? pickView(F, onClose) : runView(F, onClose);
+  return F.phase === 'pick' ? pickView(F, onClose) : runView(F, onClose, onRules);
 }

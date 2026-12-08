@@ -9,6 +9,7 @@ import { cx } from '../../../shared/lib/cx';
 import { GoLink } from '../../../shared/ui';
 import { strictOrderTxt } from '../../../../shared/rulesText';
 import { chg, KEY_NAME, opState, ppl } from '../model/rulesView';
+import { RULE_NEW_AVG } from '../model/ruleLink';
 import type { RulesModel } from '../model/useRulesDialog';
 import { restZeroLabel, TwoPerDayRules } from '../../../features/two-per-day';
 import { DaysSelect } from './DaysSelect';
@@ -102,7 +103,7 @@ function holidaySection(d: RulesModel) {
           </small>
         </span>
       </label>
-      <label className="rule">
+      <label className="rule" id={RULE_NEW_AVG}>
         <input
           type="checkbox"
           className="ui-check"

@@ -175,6 +175,8 @@ export type Command =
   | { t: 'setOffDays'; pid: number; days: number[] }
   // one-off exemption from duties from–to (id: change an existing one); delSkip: delete
   | { t: 'setSkip'; pid: number; id?: string; from: ISODate; to: ISODate; why?: string }
+  // «Χωρίς υπηρεσία ως…» (PR 2.4): many soldiers, from today to `to`, all duties or only the armed seats (`armed`), one undo
+  | { t: 'skipMany'; pids: number[]; to: ISODate; armed?: boolean; why?: string }
   | { t: 'delSkip'; pid: number; id: string }
   // «Ημερολόγιο μήνα» (core/cadre/monthCal.ts): Έξοδος/ΔΝ (as the Εξοδούχοι: the command outs per day), exception from
   // duties, or delete of both, for a span, with ONE undo. free: takes the soldier out of the seats he holds in the span
@@ -250,7 +252,7 @@ export type Command =
   | { t: 'hidePhase'; id: 'sven' | 'spen'; hide: boolean }
   | { t: 'autofillRange'; dates: ISODate[]; rooms?: number[] }
   // «Πρότεινε για τις κενές» of «Επόμενη ομάδα» (main #526): date = the 1st day of the next period
-  | { t: 'stayNext'; date: ISODate; block: string }
+  | { t: 'stayNext'; date: ISODate; block: string; replace?: boolean }
   // «Ξαναγέμισε αυτές» of the seats that break a rule: only these seats are emptied and filled again, one undo (today and later)
   | { t: 'refillBroken'; seats: { date: ISODate; k: string }[] }
   | { t: 'fillMonth'; days: { date: ISODate; seats: Record<string, number> }[]; cadreList?: Cadre[]; warn?: string[] }

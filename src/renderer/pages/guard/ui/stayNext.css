@@ -106,3 +106,14 @@
   background: var(--bad-bg);
   color: var(--bad);
 }
+
+/* The question of «Πρότεινε για τις κενές» (PR 2.4, R3-2): the days that hold another team. */
+.stay-next__clash {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.stay-next__clash li {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}

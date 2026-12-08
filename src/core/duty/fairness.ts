@@ -51,6 +51,18 @@ export interface Fair {
   adj?: number;
 }
 
+/**
+ * The day a man starts from the average (`rules.newAvg`): the day he came into strength (`inOn`) or the day after a group
+ * exception «Χωρίς υπηρεσία ως…» with `fresh` ends (PR 2.4, Michael 8/12: only when the rule is on); the later one wins.
+ * @param fresh count the `fresh` exceptions (pass `rules.newAvg`: with the rule off nothing changes in his count)
+ * @returns the day, or `undefined` for a man who always was there
+ */
+export function startOn(p: Pick<Person, 'inOn' | 'skips'> | undefined, fresh: boolean): ISODate | undefined {
+  let d = p?.inOn;
+  if (fresh) for (const k of p?.skips || []) if (k.fresh && (!d || addDays(k.to, 1) > d)) d = addDays(k.to, 1);
+  return d;
+}
+
 const newAvgIdx = new WeakMap<Map<number, DutyStat>, WeakMap<Person[], Map<ISODate, { hol: number; total: number }>>>();
 
 // The newcomers start from the average (`rules.newAvg`): whoever came into strength on day `inOn` (new ΕΣΣΟ, transfer)
@@ -77,7 +89,8 @@ function newcomerAvg(s: AppState, inOn: ISODate): { hol: number; total: number }
       hol = 0,
       total = 0;
     for (const q of pool) {
-      if (q.inOn && q.inOn >= inOn) continue;
+      const qs = startOn(q, true);
+      if (qs && qs >= inOn) continue;
       n++;
       const b = s.baseline?.[q.id];
       if (b) {
@@ -147,7 +160,7 @@ export function fairOf(s: AppState, pid: number, date: ISODate): Fair {
   }
   if (st.hand) addHand(f, st);
   if (s.rules.newAvg && pid > 0) {
-    const inOn = personMap(s.people).get(pid)?.inOn;
+    const inOn = startOn(personMap(s.people).get(pid), true);
     if (inOn && inOn <= date) {
       const a = newcomerAvg(s, inOn);
       f.total += a.total;
@@ -222,7 +235,7 @@ export function fairMap(
   let sumT = 0,
     sumA = 0;
   for (const f of fair.values()) {
-    const inOn = pm.get(f.pid)?.inOn;
+    const inOn = startOn(pm.get(f.pid), !!s.rules.newAvg);
     const from = inOn && inOn > start && !f.avg ? inOn : start;
     const a = availDays(s, f.pid, from, date);
     av.set(f.pid, a);

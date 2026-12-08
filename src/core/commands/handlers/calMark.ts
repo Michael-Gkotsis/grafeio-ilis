@@ -84,7 +84,9 @@ function clearMarks(w: Steps, c: CommandOf<'calMark'>, step: (cmd: Command) => v
       step({ t: 'outs', date: d, changes: [{ pid: c.pid, from: null, to: null }] });
       n++;
     }
-  const hit = (w.next.people.find((x) => x.id === c.pid)?.skips || []).filter((k) => k.from <= c.to && c.from <= k.to);
+  const hit = (w.next.people.find((x) => x.id === c.pid)?.skips || []).filter(
+    (k) => !k.armed && k.from <= c.to && c.from <= k.to,
+  );
   for (const k of hit) {
     step({ t: 'delSkip', pid: c.pid, id: k.id });
     const why = k.why ? { why: k.why } : {};
