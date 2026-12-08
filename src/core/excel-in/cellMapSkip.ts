@@ -130,7 +130,7 @@ export function unplacedWarning(s: AppState, d: ISODate, map: CellMap): string {
   if (!keys.length) return '';
   const people = seatMap(s);
   const names = keys.map((k) => {
-    const person = people.get((s.guards[d] || {})[k] as number);
+    const person = people.get(s.guards[d]?.[k] as number);
     const who = person ? upper(person.last + (person.first ? ' ' + person.first.slice(0, 1) + '.' : '')) : '';
     return (posts.find((post) => post.k === k)?.label || k) + (who ? ' ' + who : '');
   });
