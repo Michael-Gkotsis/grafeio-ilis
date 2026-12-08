@@ -24,7 +24,7 @@ import type { AppState } from '../core/model/state';
 import type { Phase } from '../core/model/duty';
 import { stateOn } from '../core/duty/posts';
 import { buildLexicon } from '../core/excel-in/lexicon';
-import { asRowOps, cellMapFor, cellMapsOf, type CellMap, type MapSlot, type RowOp } from '../core/excel-in/cellMap';
+import { asRowOps, cellMapFor, cellMapsOf, type CellMap, type MapSeen, type MapSlot, type RowOp } from '../core/excel-in/cellMap';
 import {
   copiedRows,
   phasePosts,
@@ -305,7 +305,7 @@ export async function mapCopy(file: string, sheet: string, ops: unknown): Promis
 export function draftMap(
   req: MapTryReq | MapSaveReq,
   hash: string,
-  o: { id: string; name: string; done: boolean; copies?: string[] },
+  o: { id: string; name: string; done: boolean; copies?: string[]; seen?: MapSeen },
 ): CellMap {
   const at = {
     id: o.id,
@@ -318,6 +318,8 @@ export function draftMap(
     skipSeen: req.skipSeen,
     keep: req.keep,
     ...(o.copies?.length ? { copies: o.copies } : {}),
+    ...(req.dnBoth === true ? { dnBoth: true as const } : {}),
+    ...(o.seen ? { seen: o.seen } : {}),
   };
   // an ΗΚΑΙ map has no phase; it keeps the headings the user answered and its new rows and columns
   const stored: StoredCellMap =

@@ -39,8 +39,23 @@ export * from './cellMapRead';
  * The words a text cell may hold: `{date}` = 16/11/2026, `{dateLong}` = 16 ΝΟΕΜΒΡΙΟΥ 2026, `{weekday}` = Δευτέρα; and the
  * hours of the day (`dayTimes`: the change of that day wins over the weekday row): `{out}` = the start of the exits,
  * `{back}` = the return of the exits, `{backDn}` = the return of the ΔΝ of that day's exits (kept on the next day; all «HH:MM»).
+ * P-213: `{unit1}` `{unit2}` `{unit3}` = the three unit lines of the settings, `{unitName}` = the unit name, `{commander}`
+ * and `{sergeant}` = the signers (the text of the settings; the writer makes capitals).
  */
-export const MAP_WORDS = ['{date}', '{dateLong}', '{weekday}', '{out}', '{back}', '{backDn}'] as const;
+export const MAP_WORDS = [
+  '{date}',
+  '{dateLong}',
+  '{weekday}',
+  '{out}',
+  '{back}',
+  '{backDn}',
+  '{unit1}',
+  '{unit2}',
+  '{unit3}',
+  '{unitName}',
+  '{commander}',
+  '{sergeant}',
+] as const;
 const MONTH_GEN = [
   'ΙΑΝΟΥΑΡΙΟΥ',
   'ΦΕΒΡΟΥΑΡΙΟΥ',
@@ -68,7 +83,16 @@ export function mapText(
 ): string {
   const day = parseD(date);
   const times = dayTimes(s, date);
+  const { unit, unitName, signers } = s.settings;
+  // a function as the replacement: a «$» in a name is a name, not a pattern
+  const put = (value: string | undefined) => () => value || '';
   return text
+    .replace(/\{unit1\}/g, put(unit?.[0]))
+    .replace(/\{unit2\}/g, put(unit?.[1]))
+    .replace(/\{unit3\}/g, put(unit?.[2]))
+    .replace(/\{unitName\}/g, put(unitName))
+    .replace(/\{commander\}/g, put(signers?.commander))
+    .replace(/\{sergeant\}/g, put(signers?.sergeant))
     .replace(/\{out\}/g, times.out)
     .replace(/\{backDn\}/g, dayTimes(s, addDays(date, 1)).backDn) // the ΔΝ return of day `date` is kept on the next day
     .replace(/\{back\}/g, times.backOut)

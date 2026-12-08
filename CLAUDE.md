@@ -252,6 +252,15 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   (`copyInfo`, `main/shared/forms/cellCopyHide.ts`; `hideOps` keeps them in `flat`); the question is `ui/RowsAsk.tsx` with `aheadOnRows` (`core/excel-in/cellMapHide.ts`:
   only a service with dates). A copy of the unit's form (P-180): `CellMap.copies` (sha1 hex, additive) is noted by `noteCopy` in `cellMapIpc.ts` (`withCopy`, `cellMapMove.ts`);
   `priorMaps` matches it under any file name. Multi-day files keep the styles of every day: `main/shared/excel/xlsx/mergeStyles.ts` (`foldParts`, used by `merge.ts`).
+  PR2 checks of the map (Michael 7/12, additive; no output of the app changes). P-215: `core/excel-in/cellMapHkDraft.ts` `hkWhyNot` also stops the save when `hkDouble`
+  (`cellMapHkDouble.ts`) finds one ΗΚΑΙ row counted in two sheet rows of one column («Η ίδια κατηγορία μετριέται σε δύο γραμμές…»). P-211: in an ΗΚΑΙ map a
+  1–4 digit number in a row or column with a count cell is an old text (`OldWhy` `num`, `cellMapOld.ts`); a label that is only «ΔΥΝΑΜΗ» is proposed as the
+  strength column (`headGuesser`). P-178: `core/excel-in/cellMapDn.ts` (`dnTwice`, `dnToExit`, `dnWarnings`): a map with `out:OUT` and `out:DN` asks «Θες Εξοδούχοι χωρίς ΔΝ;»
+  (`Summary.tsx` `DnNote`, `draft.ts` `dnFix` / `dnKeep`, answer `CellMap.dnBoth`; `ListForm` offers `out:EXIT` first); a saved map with both and no answer gives
+  an export warning. P-213: the text words `{unit1}…{unit3}`, `{unitName}`, `{commander}`, `{sergeant}` (`MAP_WORDS`); `CellMap.seen` (`MapSeen`, written by
+  `mapSave` in `main/features/forms/cellMapIpc.ts`) is the unit and signers at the save; `core/excel-in/cellMapSeen.ts` (`seenWarnings` in `fillWithMap`: ONE warning, and
+  `mapOpenOf` gives «Άνοιξε τον χάρτη…» for it and for the ΔΝ one; `seenProposal` + `OldMap.seen` = old cells `unit`). A name under a signature title that is not a signer of
+  the settings is an old text with the proposal `{commander}` / `{sergeant}` (`oldKeeps`, `signerWord` in `cellMapOldProp.ts`). Test: `test/pr2-*.test.ts`.
 - Duty check of another unit («Αντιστοίχιση…» of the monthly grid): `core/excel-in/{dutyGrid,dutyUnit}.ts`, dialog
   `renderer/features/duty-map`.
 - Roster of another unit («Αντιστοίχιση…» of the Δυναμολόγιο: cadre inside the list, own ranks, ΙΛΗ, ΚΑΤΑΣΤΑΣΗ, lists of absent / present):

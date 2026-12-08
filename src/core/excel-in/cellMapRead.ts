@@ -26,6 +26,7 @@ import {
   type CellMap,
   type GrowOp,
   type MapHead,
+  type MapSeen,
   type MapSlot,
   type RowOp,
 } from './cellMapTypes';
@@ -164,6 +165,14 @@ function asCopies(x: unknown): string[] {
   return [...new Set((Array.isArray(x) ? (x as unknown[]) : []).filter(ok))];
 }
 
+/** `CellMap.seen`: three unit lines at most, the unit name and the signers, all strings. Anything else = none. */
+export function asSeen(x: unknown): MapSeen | null {
+  if (!isObj(x) || !Array.isArray(x.unit)) return null;
+  const text = (v: unknown): v is string => typeof v === 'string';
+  if (!x.unit.every(text) || !text(x.unitName) || !text(x.commander) || !text(x.sergeant)) return null;
+  return { unit: x.unit.slice(0, 3), unitName: x.unitName, commander: x.commander, sergeant: x.sergeant };
+}
+
 const KINDS: readonly unknown[] = ['hkai', 'services', 'outs'];
 
 function asMap(m: unknown): CellMap | null {
@@ -179,6 +188,7 @@ function asMap(m: unknown): CellMap | null {
   const keep = asKeep(m.keep);
   const skipSeen = asSkipSeen(m.skipSeen, m.skip);
   const copies = asCopies(m.copies);
+  const seen = asSeen(m.seen);
   return {
     id: m.id,
     kind: m.kind as CellMap['kind'],
@@ -197,6 +207,8 @@ function asMap(m: unknown): CellMap | null {
     ...(heads.length ? { heads } : {}),
     ...(grow.length ? { grow } : {}),
     ...(copies.length ? { copies } : {}),
+    ...(m.dnBoth === true ? { dnBoth: true as const } : {}),
+    ...(seen ? { seen } : {}),
   };
 }
 

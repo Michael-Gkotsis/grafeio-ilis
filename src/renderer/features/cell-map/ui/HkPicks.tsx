@@ -14,6 +14,7 @@ import { upper } from '../../../../core/lib/text';
 import { hkRowLabel } from '../../../../core/model/unit';
 import { absKeysOf, hkColLabel, hkRowList, hkRowsOf, kolKeysOf } from '../../../../core/people/hkRows';
 import type { RowRule } from '../../../../core/excel-in/hkRules';
+import { SEEN_WORDS } from '../../../../core/excel-in/cellMapSeen';
 import { MAP_WORDS, mapText } from '../../../../core/excel-in/cellMap';
 import { COL_PICKS, rowText, type ColPick } from '../../../../core/excel-in/cellMapHkDraft';
 import { useStore } from '../../../shared/model';
@@ -27,6 +28,7 @@ const WORD_LABEL: Record<string, string> = {
   '{out}': 'Ώρα εξόδου 17:00',
   '{back}': 'Ώρα επιστροφής 22:00',
   '{backDn}': 'Επιστροφή ΔΝ 06:00',
+  ...Object.fromEntries(SEEN_WORDS.map((w) => [w.word, w.label])),
 };
 
 /** «‹ Πίσω στη σύνοψη»: clears the selection. */

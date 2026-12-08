@@ -16,11 +16,12 @@ import type { MapSlot, RowOp } from './cellMapTypes';
 import { copyInfo, refRC } from './cellMapShift';
 import { oldPeople, oldKey, type OldIndex, type OldSheet, BIG_NUMBER, HOUR, hasDate } from './cellMapOldIndex';
 import { oldKeeps, oldProposal } from './cellMapOldProp';
+import { seenProposal, type SeenValue } from './cellMapSeen';
 
 export { oldIndex, oldKey, type OldIndex, type OldSheet } from './cellMapOldIndex';
 
 /** Why a cell is old: the kind of thing it holds. */
-export type OldWhy = 'name' | 'date' | 'hour' | 'number' | 'word' | 'copy' | 'num';
+export type OldWhy = 'name' | 'date' | 'hour' | 'number' | 'word' | 'copy' | 'num' | 'unit';
 
 /** The words of every `OldWhy`, for the summary box. */
 export const OLD_WHY: Record<OldWhy, string> = {
@@ -31,6 +32,7 @@ export const OLD_WHY: Record<OldWhy, string> = {
   word: 'λέξη ποινής ή άδειας',
   copy: 'κείμενο που αντιγράφηκε με τη γραμμή',
   num: 'αριθμός στον πίνακα των αριθμών',
+  unit: 'μονάδα ή υπογραφή που άλλαξε στις ρυθμίσεις',
 };
 
 /** A cell of the form with something of another day, with the proposal of the app. */
@@ -63,6 +65,11 @@ export interface OldMap {
   ops?: RowOp[];
   /** An ΗΚΑΙ map: «ΛΟΧΙΑΣ ΥΠΗΡΕΣΙΑΣ: …» becomes an item of the back page. */
   kind?: 'hkai' | 'services' | 'outs';
+  /**
+   * P-213: the unit texts that changed since the map was saved (`seenChanges`). A cell with the old text in it is an old
+   * cell (`unit`); the proposal is the same text with the word of the map in its place.
+   */
+  seen?: SeenValue[];
 }
 
 /** The key of `CellMap.keep` for a cell of `sheet`. */
@@ -82,6 +89,10 @@ function whyOld(text: string, index: OldIndex, wordOk: boolean, label: string, i
 
 /** A number of 1 to 4 digits and nothing else (the 5+ digit ones are `BIG_NUMBER`). */
 const PLAIN_NUMBER = /^\d{1,4}$/;
+
+/** A proposal that is a text (a date, an hour) also gets the words for the unit and the signers that changed (P-213). */
+const withUnit = (prop: MapSlot, seen?: SeenValue[]): MapSlot =>
+  prop.t === 'text' && prop.text && seen?.length ? { ...prop, text: seenProposal(prop.text, seen) ?? prop.text } : prop;
 
 /** Row → the map cells of the sheet in it, and row → the texts of the row left to right: one pass for both. */
 function rowFacts(sheet: OldSheet, own: MapSlot[]) {
@@ -145,17 +156,22 @@ function oldOf(sheet: OldSheet, map: OldMap, index: OldIndex, taken: Set<string>
     const wordOk = (facts.slots.get(r) || []).some(
       (slot) => (slot.t === 'list' || slot.t === 'seat') && refRC(slot.ref).c < c,
     );
+    const unit = map.seen?.length ? seenProposal(text, map.seen) : null;
     const why =
       whyOld(text, index, wordOk, rowLabel(facts.texts.get(r) || [], c), countRows.has(r) || countCols.has(c)) ||
-      (sheet.name === map.main && asked.has(r) ? 'copy' : null);
+      (sheet.name === map.main && asked.has(r) ? 'copy' : unit != null ? 'unit' : null);
     if (!why) continue;
     const at = { ref, ...(sheet.name === map.main ? {} : { sheet: sheet.name }) };
+    if (why === 'unit') {
+      found.push({ sheet: sheet.name, ref, key, text, why, prop: { ...at, t: 'text', text: unit || '' } });
+      continue;
+    }
     if (why === 'copy') {
       // a text a copy brought along: the proposal is «Άδειο κελί»; the better ones come with the copy (cellMapCopy.ts)
       found.push({ sheet: sheet.name, ref, key, text, why, prop: oldBlank({ ref, sheet: sheet.name }, map.main) });
       continue;
     }
-    const prop = oldProposal(at, text, why, ctx);
+    const prop = withUnit(oldProposal(at, text, why, ctx), map.seen);
     if (prop.t === 'list' || prop.t === 'seat') placed.set(ref, prop);
     // a fixed name stays: the signature, the permanent seats; a post only when no seat or list fits it better
     const fixed =

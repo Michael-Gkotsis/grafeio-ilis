@@ -8,6 +8,7 @@
 // Owner layer: renderer/features/cell-map.
 // Why: ported from main (#585, `Summary`). `MissList` is shared with the check tab.
 // Covering test: test/cell-map-screen.test.ts, test/cell-map-lists-screen.test.ts, test/cell-map-outs.test.ts (render).
+import { dnTwice } from '../../../../core/excel-in/cellMapDn';
 import { liveGrow, liveSkip, type MapCheck, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
 import { skippedAhead } from '../../../../core/excel-in/cellMapSkip';
 import { useStore } from '../../../shared/model';
@@ -95,6 +96,8 @@ export interface SummaryProps extends Pick<MissListProps, 'pickSvc' | 'setSkip'>
   side?: { sheet: string; main: string };
   /** A list takes new rows or not; without it the panel does not show the lists. */
   setGrow?: (state: string, on: boolean) => void;
+  /** The answer to «Οι ΔΝ είναι και στη λίστα Εξοδούχοι» (P-178); without it the panel does not ask. */
+  setDn?: (fix: boolean) => void;
   /** The Εξοδούχοι file: no seats; the panel says when the map has no list yet. */
   outs?: boolean;
   /** The file has more than one sheet. */
@@ -182,6 +185,29 @@ function PropsNote({ n, outs, acceptAll }: { n: number; outs?: boolean; acceptAl
   );
 }
 
+/** P-178: the map has the list «Εξοδούχοι» (it holds the ΔΝ too) and a ΔΝ list, and the user has not answered yet. */
+function DnNote({ d, setDn }: { d: Draft; setDn?: (fix: boolean) => void }) {
+  if (!setDn || !dnTwice(d.slots) || d.dnBoth) return null;
+  return (
+    <NextStep
+      tone="warn"
+      title="Οι ΔΝ είναι και στη λίστα «Εξοδούχοι»"
+      actions={
+        <>
+          <Button size="sm" onClick={() => setDn(true)}>
+            Ναι, άλλαξέ τη
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setDn(false)}>
+            Όχι, να είναι και στις δύο
+          </Button>
+        </>
+      }
+    >
+      Θες «Εξοδούχοι χωρίς ΔΝ»; Αλλιώς οι ΔΝ γράφονται δύο φορές και τα σύνολα του εντύπου βγαίνουν μεγαλύτερα.
+    </NextStep>
+  );
+}
+
 /** The panel. */
 export function Summary(p: SummaryProps) {
   const { svcs, d, check, setSkip, seeSkip, pickSvc, rows, moved, side, setGrow, outs } = p;
@@ -200,6 +226,7 @@ export function Summary(p: SummaryProps) {
         </p>
       )}
       <PropsNote n={d.props.filter((slot) => !slot.sheet).length} outs={outs} acceptAll={p.acceptAll} />
+      <DnNote d={d} setDn={p.setDn} />
       {p.old && <OldBox old={p.old} svcs={svcs} />}
       {outs && <OutsHint slots={d.slots} others={!!p.others} />}
       <MissList noCell={check.noCell} names pickSvc={pickSvc} setSkip={setSkip} />

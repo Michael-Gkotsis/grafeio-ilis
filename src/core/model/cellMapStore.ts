@@ -44,4 +44,8 @@ export interface StoredCellMap {
   heads?: unknown[];
   grow?: unknown[];
   copies?: unknown[];
+  /** P-178: the ΔΝ may be in two lists (read as `true` only). */
+  dnBoth?: unknown;
+  /** P-213: the unit texts of the settings when the map was saved (the reader drops what it cannot read). */
+  seen?: unknown;
 }

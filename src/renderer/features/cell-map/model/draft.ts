@@ -26,6 +26,7 @@ import {
   type MapModel,
   type SvcOpt,
 } from '../../../../core/excel-in/cellMapEdit';
+import { DN_ASK, dnToExit, dnTwice } from '../../../../core/excel-in/cellMapDn';
 import { oldSay } from '../../../../core/excel-in/cellMapOld';
 import { cadreServices } from '../../../../core/excel-in/cellMapSources';
 import type { OldCell } from '../../../../core/excel-in/cellMapOld';
@@ -59,6 +60,8 @@ export interface Draft {
   keep?: string[];
   ops?: RowOp[];
   grow?: string[];
+  /** P-178: the user said the ΔΝ may be in the list «Εξοδούχοι» and in a ΔΝ list (`CellMap.dnBoth`). */
+  dnBoth?: boolean;
 }
 
 /** The result of a trial as the screen needs it here: only the refused cells. */
@@ -80,6 +83,7 @@ export function draftOf(model: Pick<MapModel, 'saved' | 'sheet' | 'props' | 'ops
     keep: saved?.keep || [],
     ops: model.ops || [],
     grow: saved?.grow || [],
+    dnBoth: saved?.dnBoth === true,
   };
 }
 
@@ -129,6 +133,12 @@ export function acceptAll(d: Draft): Draft {
     d.props.filter((slot) => slot.sheet),
   );
 }
+
+/** «Ναι, άλλαξέ τη»: the list «Εξοδούχοι» of the draft becomes «Εξοδούχοι χωρίς ΔΝ» (P-178). */
+export const dnFix = (d: Draft): Draft => ({ ...d, slots: dnToExit(d.slots), dnBoth: false });
+
+/** «Όχι, να είναι και στις δύο»: the ΔΝ stay in both lists and the question is not asked again (P-178). */
+export const dnKeep = (d: Draft): Draft => ({ ...d, dnBoth: true });
 
 /** Marks the seats `keys` as «not on this form» (`on`) or takes the mark off. */
 export function skipSeats(d: Draft, keys: string[], on: boolean): Draft {
@@ -240,6 +250,7 @@ export function whyNotReady(svcs: SvcOpt[], d: Draft, trial: Tried | null, outs 
   if (dead.length) return 'Κελιά με θέση που δεν υπάρχει πια: ' + dead.map((slot) => slot.ref).join(', ');
   const check = mapCheck(svcs, d.slots, d.skip);
   if (check.noCell.length) return 'Θέσεις χωρίς κελί: ' + check.noCell.map((svc) => svc.label).join(', ');
+  if (dnTwice(d.slots) && !d.dnBoth) return DN_ASK;
   if (old) return oldSay(old);
   if (trial?.refused.length) return 'Κελιά που δεν γράφονται: ' + trial.refused.map((x) => x.ref).join(', ');
   return '';

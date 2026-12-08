@@ -40,6 +40,7 @@ export function useServicesOld(c: ServicesOldIn): OldProps {
     kind: c.outs ? 'outs' : 'services',
     state: c.state,
     ops: draft.d.ops,
+    seen: c.model?.saved?.seen,
   });
   const answer = (how: OldAnswer) => (list: OldCell[]) => draft.editRaw((x) => withOld(x, how, list, main));
   return {
@@ -80,6 +81,7 @@ export function useHkOld(c: HkOldIn): OldProps {
     slots: hb.all,
     keep: d.keep,
     kind: 'hkai',
+    seen: c.model?.saved?.seen,
     state: c.state,
   });
   const answer = (how: OldAnswer) => (list: OldCell[]) => {

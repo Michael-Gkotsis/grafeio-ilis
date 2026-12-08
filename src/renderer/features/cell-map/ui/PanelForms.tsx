@@ -10,6 +10,7 @@
 import type { ISODate } from '../../../../core/lib/dates';
 import { dmy } from '../../../../core/lib/dates';
 import { upper } from '../../../../core/lib/text';
+import { SEEN_WORDS } from '../../../../core/excel-in/cellMapSeen';
 import { MAP_WORDS, SEAT_PARTS, mapText, type MapSlot, type SeatPart } from '../../../../core/excel-in/cellMap';
 import { PART_LABEL, svcCaption, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
 import { useStore } from '../../../shared/model';
@@ -23,6 +24,7 @@ const WORD_LABEL: Record<string, string> = {
   '{out}': 'Ώρα εξόδου 17:00',
   '{back}': 'Ώρα επιστροφής 22:00',
   '{backDn}': 'Επιστροφή ΔΝ 06:00',
+  ...Object.fromEntries(SEEN_WORDS.map((w) => [w.word, w.label])),
 };
 
 /** Puts `add` into the map and takes the cells `drop` out. */

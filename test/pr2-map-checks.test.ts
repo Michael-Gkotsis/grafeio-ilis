@@ -7,7 +7,11 @@ import { coverKeys, hkWhyNot, HK_DRAFT0 } from '../src/core/excel-in/cellMapHkDr
 import { hkDouble } from '../src/core/excel-in/cellMapHkDouble';
 import { hkRowList } from '../src/core/people/hkRows';
 import { oldAccept, oldCells, oldIndex, oldWarning, OLD_WHY } from '../src/core/excel-in/cellMapOld';
-import type { MapSlot } from '../src/core/excel-in/cellMap';
+import { cellMapsOf, type CellMap, type MapSlot } from '../src/core/excel-in/cellMap';
+import { DN_ASK, dnToExit, dnTwice, dnWarned, dnWarnings } from '../src/core/excel-in/cellMapDn';
+import { dnFix, dnKeep, whyNotReady, type Draft } from '../src/renderer/features/cell-map/model/draft';
+import { draftMap } from '../src/main/cellMapModel';
+import type { AppState } from '../src/core/model/state';
 
 const s0 = fakeState(10);
 const rows = hkRowList(s0.settings.lists);
@@ -58,4 +62,34 @@ describe('P-211: αριθμοί του πίνακα που ο χάρτης δε�
     expect(OLD_WHY.num).toBeTruthy(); expect(oldWarning(found, 'Φ')).toContain('B16 140');
   });
   it('άλλα έντυπα δεν ρωτούν για μικρούς αριθμούς', () => { expect(find('services')).toEqual([]); });
+});
+
+describe('P-178: οι ΔΝ σε δύο λίστες', () => {
+  const list = (ref: string, state: string): MapSlot => ({ ref, t: 'list', state, i: 0, part: 'name' });
+  const both = [list('A5', 'out:OUT'), list('F5', 'out:DN')];
+  const day = () => ({ ...fakeState(40), statuses: [{ id: 'a', pid: 4, type: 'OUT', from: '2026-11-16', to: '2026-11-16' }, { id: 'b', pid: 12, type: 'DN', from: '2026-11-16', to: '2026-11-16' }] } as unknown as AppState);
+  const map = (more: Partial<CellMap> = {}): CellMap => ({ id: 'm', kind: 'outs', name: 'Φ.xlsx', sheet: 'Φ', hash: 'h', done: true, slots: both, ...more });
+  it('dnTwice και dnToExit', () => {
+    expect(dnTwice(both)).toBe(true); expect(dnTwice([both[0]])).toBe(false); expect(dnTwice([list('A5', 'out:EXIT'), both[1]])).toBe(false);
+    const fixed = dnToExit(both); expect(fixed.map((x) => x.t === 'list' && x.state)).toEqual(['out:EXIT', 'out:DN']); expect(dnTwice(fixed)).toBe(false);
+  });
+  it('η πύλη ρωτά, το «Όχι» και το «Ναι» την ανοίγουν', () => {
+    const d: Draft = { slots: both, props: [], skip: [] };
+    expect(whyNotReady([], d, null, true)).toBe(DN_ASK);
+    expect(whyNotReady([], dnKeep(d), null, true)).toBe(''); expect(dnKeep(d).dnBoth).toBe(true);
+    const fixed = dnFix(d); expect(whyNotReady([], fixed, null, true)).toBe(''); expect(fixed.slots).toEqual(dnToExit(both));
+  });
+  it('το σημάδι αποθηκεύεται και διαβάζεται· παλιός χάρτης διαβάζεται όπως πριν', () => {
+    const saved = cellMapsOf({ cellMaps: [{ ...map(), dnBoth: true }] })[0]; expect(saved.dnBoth).toBe(true);
+    expect(cellMapsOf({ cellMaps: [map()] })[0].dnBoth).toBeUndefined(); expect('dnBoth' in cellMapsOf({ cellMaps: [{ ...map(), dnBoth: 'yes' }] })[0]).toBe(false);
+    const made = draftMap({ sheet: 'Φ', slots: both, skip: [], kind: 'outs', phase: 'sven', dnBoth: true, done: true }, 'h', { id: 'm', name: 'Φ.xlsx', done: true });
+    expect(made.dnBoth).toBe(true);
+  });
+  it('η εξαγωγή προειδοποιεί μόνο χωρίς σημάδι και με ΔΝ τη μέρα· το κουμπί «Άνοιξε τον χάρτη…»', () => {
+    const w = dnWarnings(day(), '2026-11-16', map()); expect(w).toHaveLength(1); expect(w[0]).toContain('Οι ΔΝ γράφτηκαν και στη λίστα «Εξοδούχοι» και στη λίστα ΔΝ.');
+    expect(dnWarned(w)).toBe(true);
+    expect(dnWarnings(day(), '2026-11-16', map({ dnBoth: true }))).toEqual([]);
+    expect(dnWarnings(day(), '2026-11-16', map({ slots: dnToExit(both) }))).toEqual([]);
+    expect(dnWarnings(fakeState(40), '2026-11-16', map())).toEqual([]);
+  });
 });

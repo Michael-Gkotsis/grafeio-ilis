@@ -173,6 +173,8 @@ export function oldProposal(at: { ref: string; sheet?: string }, text: string, w
   if (above?.t === 'list' && (why === 'name' || why === 'number'))
     return { ...at, t: 'list', state: above.state, i: ctx.nextI(above.state, above.part), part: above.part };
   if (why === 'name') {
+    const signer = signerWord(ctx, r, c);
+    if (signer) return { ...at, t: 'text', text: signer };
     const person = oldPeople(text, ctx.index).find((p) => p.cadre);
     const svc = person ? serviceOf(labelOf(ctx, r, c), ctx.index, person) : null;
     const part = person ? cadreSeatPart(text, person) : null;
@@ -189,28 +191,47 @@ const MONIMOS = /(^| )ΜΟΝΙΜ(ΟΣ|Α|ΗΣ|ΟΙ)( |$)/;
 /** The words of a signature title (the article and the dashes are dropped by `oldKey`). */
 const TITLES = new Set(['ΔΙΟΙΚΗΤΗΣ', 'ΕΠΙΛΑΡΧΟΣ', 'ΛΟΧΙΑΣ', 'ΥΠΟΔΙΟΙΚΗΤΗΣ', 'ΔΙΕΥΘΥΝΤΗΣ', 'ΤΑΓΜΑΤΑΡΧΗΣ', 'Ο']);
 
-/** True when a text is the title of a signature: «Ο ΔΙΟΙΚΗΤΗΣ», «Ο ΕΠΙΛΑΡΧΟΣ», «- Ο -», or a title of the settings. */
+/**
+ * True when a text is the title of a signature: «Ο ΔΙΟΙΚΗΤΗΣ», «Ο ΛΟΧΙΑΣ ΙΛΗΣ» (a title word first, at most 4 words), «- Ο -»,
+ * or a title of the settings.
+ */
 const isTitle = (text: string, index: OldIndex): boolean => {
   const key = oldKey(text);
+  const bare = key.replace(/^(Ο|Η) /, '');
   return (
-    TITLES.has(key.replace(/^(Ο|Η) /, '')) ||
+    TITLES.has(bare) ||
+    (bare.split(' ').length <= 4 && TITLES.has(bare.split(' ')[0])) ||
     index.sigTitles.has(key) ||
-    index.sigTitles.has(key.replace(/^(Ο|Η) /, ''))
+    index.sigTitles.has(bare)
   );
 };
 
-/** True when the cell is directly below, or next to, the title of a signature. */
-function underTitle(ctx: PropCtx, r: number, c: number): boolean {
+/** The title of a signature the cell is directly below or next to; undefined when it is not in a signature place. */
+function titleNear(ctx: PropCtx, r: number, c: number): string | undefined {
   const at = (row: number, col: number) => (ctx.facts.texts.get(row) || []).find(([x]) => x === col)?.[1];
   const left = [...(ctx.facts.texts.get(r) || [])].filter(([col]) => col < c).pop()?.[1];
   const above = at(r - 1, c) ?? at(r - 2, c);
-  return [left, above].some((text) => text != null && isTitle(text, ctx.index));
+  return [left, above].find((text) => text != null && isTitle(text, ctx.index));
+}
+
+const COMMANDER = /^(Ο |Η )?(ΔΙΟΙΚΗΤΗΣ|ΕΠΙΛΑΡΧΟΣ|ΤΑΓΜΑΤΑΡΧΗΣ)( |$)/;
+const SERGEANT = /^(Ο |Η )?ΛΟΧΙΑΣ( |$)/;
+
+/**
+ * The word of the map for the signer a cell is under: `{commander}` under «Ο ΔΙΟΙΚΗΤΗΣ ΙΛΗΣ», `{sergeant}` under «Ο ΛΟΧΙΑΣ ΙΛΗΣ»,
+ * but only when the settings have that signer (an empty signer would empty the cell). null for any other place.
+ */
+function signerWord(ctx: PropCtx, r: number, c: number): string | null {
+  const title = titleNear(ctx, r, c);
+  const key = title ? oldKey(title) : '';
+  if (COMMANDER.test(key)) return ctx.index.signers.commander ? '{commander}' : null;
+  return SERGEANT.test(key) && ctx.index.signers.sergeant ? '{sergeant}' : null;
 }
 
 /**
  * True when the answer for an old name is «Μένει όπως είναι», not «Άδειο κελί»: the row also says «ΜΟΝΙΜΟΣ» / «ΜΟΝΙΜΑ», the
- * name is one typed in the signature settings, or the cell sits below or next to a signature title. These names do not
- * change from day to day.
+ * name is one typed in the signature settings. These names do not change from day to day. A name below or next to a
+ * signature title that is NOT a signer of the settings is an old text (P-213).
  * @param post `post` = the name is of a soldier with a «Πόστο», checked last (a cadre seat or a list is better)
  */
 export function oldKeeps(at: { ref: string }, text: string, ctx: PropCtx, post = false): boolean {
@@ -220,6 +241,6 @@ export function oldKeeps(at: { ref: string }, text: string, ctx: PropCtx, post =
   if (row.some((x) => MONIMOS.test(x))) return true;
   if ([...ctx.index.sigNames].some((name) => key.includes(name) || (key.length >= 5 && name.includes(key))))
     return true;
-  if (underTitle(ctx, r, c)) return true;
+  // a name under a signature title stays only when it is a signer of the settings (above); an old signer is an old text (P-213)
   return post && oldPeople(text, ctx.index).some((p) => p.post && !p.cadre);
 }

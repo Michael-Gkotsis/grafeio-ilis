@@ -48,15 +48,19 @@ export function hkDouble(slots: MapSlot[], settings: Settings): HkDoubled[] {
       const id = (slot.sheet || '') + '|' + at.c + '|' + JSON.stringify(liveCol(slot.col, own));
       return map.set(id, [...(map.get(id) || []), slot]);
     }, new Map<string, CountSlot[]>());
-  const found = new Map<string, HkDoubled>();
-  for (const cells of groups.values()) {
-    for (const [i, a] of cells.entries()) {
-      for (const b of cells.slice(i + 1)) {
-        if (refRC(a.ref).r === refRC(b.ref).r || apart(a.row, b.row)) continue;
-        for (const key of a.row.keys.filter((k) => b.row.keys.includes(k)))
-          if (!found.has(key)) found.set(key, { key, label: hkRowLabel(key, settings), refs: [a.ref, b.ref] });
-      }
-    }
-  }
-  return [...found.values()];
+  const found = [...groups.values()].flatMap((cells) =>
+    cells.flatMap((a, i) =>
+      cells
+        .slice(i + 1)
+        .flatMap((b) =>
+          refRC(a.ref).r === refRC(b.ref).r || apart(a.row, b.row)
+            ? []
+            : a.row.keys
+                .filter((key) => b.row.keys.includes(key))
+                .map((key): HkDoubled => ({ key, label: hkRowLabel(key, settings), refs: [a.ref, b.ref] })),
+        ),
+    ),
+  );
+  // one entry per row key, the first two cells found
+  return found.filter((x, i) => found.findIndex((y) => y.key === x.key) === i);
 }

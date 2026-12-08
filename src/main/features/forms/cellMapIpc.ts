@@ -27,6 +27,7 @@ import type { Phase } from '../../../core/model/duty';
 import type { MapSaveReq, MapTryReq } from '../../../core/excel-in/cellMapEdit';
 import { cellMapFor, cellMapsOf, type CellMap } from '../../../core/excel-in/cellMap';
 import { priorMaps, withCopy } from '../../../core/excel-in/cellMapMove';
+import { seenOf } from '../../../core/excel-in/cellMapSeen';
 import { phaseList, phaseName } from '../../../core/model/settingsAccess';
 import { today } from '../../../core/lib/dates';
 import { srcMeta } from '../../app/bindings';
@@ -86,6 +87,7 @@ const asMapReq = (f: FormKind, r: MapTryReq | MapSaveReq) => {
     skip: Array.isArray(r?.skip) ? r.skip.filter((k) => typeof k === 'string') : [],
     skipSeen: Array.isArray(r?.skipSeen) ? r.skipSeen.filter((k) => typeof k === 'string') : [],
     keep: Array.isArray(r?.keep) ? r.keep.filter((k) => typeof k === 'string') : [],
+    dnBoth: r?.dnBoth === true,
   };
   const ops = Array.isArray(r?.ops) ? r.ops : [];
   // the name lists that take new rows (step 5)
@@ -140,6 +142,8 @@ async function saveMap(f: FormKind, req: MapSaveReq) {
     name: mapName(file),
     done,
     copies: old?.copies,
+    // the unit and the signers of today: the export warns when they change after this save (P-213)
+    seen: seenOf(store.state.settings),
   });
   const drop = map.done ? await keepAndDrop(data, map) : [];
   const text = '«' + map.name + '» · ' + map.slots.length + ' κελιά' + (map.done ? '' : ' (δεν είναι έτοιμο)');

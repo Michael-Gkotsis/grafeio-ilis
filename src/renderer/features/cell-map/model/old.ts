@@ -10,7 +10,8 @@
 //   the ΗΚΑΙ map keep their cells in different drafts, so both hooks give the same `OldProps` to the same boxes.
 // Covering test: test/cell-map-old-screen.test.ts.
 import { useMemo, useRef } from 'react';
-import type { MapSlot, RowOp } from '../../../../core/excel-in/cellMap';
+import type { MapSeen, MapSlot, RowOp } from '../../../../core/excel-in/cellMap';
+import { seenChanges } from '../../../../core/excel-in/cellMapSeen';
 import {
   oldBlank,
   oldCells,
@@ -79,20 +80,23 @@ export interface OldIn {
   slots: MapSlot[];
   keep: string[] | undefined;
   kind: 'services' | 'hkai' | 'outs';
+  /** `CellMap.seen` of the saved map: the unit texts it was saved with (P-213). */
+  seen?: MapSeen;
   state: AppState;
   /** The row changes of the draft: the texts of a «new service» copy are asked too. */
   ops?: RowOp[];
 }
 
 /** The old cells with no answer for the draft. The names are indexed once per state of people, cadre and lists. */
-export function useOldCells({ sheets, main, slots, keep, kind, state, ops }: OldIn): OldCell[] {
+export function useOldCells({ sheets, main, slots, keep, kind, state, ops, seen }: OldIn): OldCell[] {
   const index = useMemo(
     () => oldIndex(state),
     [state.people, state.gone, state.cadreList, state.cadreDuties, state.settings],
   );
+  const changed = useMemo(() => (seen ? seenChanges(seen, state.settings) : []), [seen, state.settings]);
   return useMemo(
-    () => (sheets.length ? oldCells(sheets, { main, slots, keep, kind, ops }, index) : []),
-    [sheets, main, slots, keep, kind, ops, index],
+    () => (sheets.length ? oldCells(sheets, { main, slots, keep, kind, ops, seen: changed }, index) : []),
+    [sheets, main, slots, keep, kind, ops, index, changed],
   );
 }
 
