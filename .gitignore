@@ -8,3 +8,6 @@ samples-private/
 .cache/
 out/
 *.part
+# Local working notes of Claude Code (handover bundle, project memory, decisions): kept on the PC, never in the public repo
+docs/handover/
+.claude/settings.local.json

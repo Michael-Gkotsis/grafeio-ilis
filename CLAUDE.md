@@ -523,6 +523,22 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   `core/`, `main/`, `preload/`, store, IPC, build config = architecture. Shared UI primitives: architecture splits
   them with the same API, then their look is UI work. Print window: markup = UI, pagination = architecture.
 
+## Working with Claude Code on Michael's PC (Michael 8/12, moved from the cloud project)
+- Start of a session: if `docs/handover/START-HERE.md` exists, read it first. `docs/handover/` is local only (in
+  `.gitignore`: the repo is public). The plan of the work that is left is `docs/handover/REMAINING-PLAN.md`.
+- Memory: the project memory of the cloud project is in `docs/handover/memory/` (`MEMORY.md` = the index; read it, then
+  the topic file before work on that topic). Write each new decision of Michael, PR number and open question to
+  `docs/handover/decisions.md` in the same session (date, his words, what it changes). Never commit `docs/handover/`,
+  and never put real data of the unit (names, ΑΣΜ, phones, files from `data/` or `samples-private/`) in a commit or a PR.
+- Models: a plan, a design, a review and any work on the duty calculator, ΗΚΑΙ, Έντυπα, print, multi-file features or
+  proposals = Opus; building an approved plan or a small clear-cut fix = Sonnet 5.5 (`/model`). Never Fable.
+  A new feature: plan (+ mockup) first, build only after Michael approves it.
+- Merge your own PR into `main` when typecheck, test and build pass on CI (`elegxos`), then tell Michael in one line.
+  Never merge with a red check. An output (Excel, Word, print) changes only in a feature Michael asked for (rule 1).
+- Almost nothing is tested on real Win7, real Excel or a real printer: say so in a report; never claim "works on Win7".
+- Permissions: `.claude/settings.json` allows the checks and git work, asks before a push, a PR, a merge or a golden or
+  architecture baseline update, and denies `package:*`, force pushes, a push to `main` and reading `data/`.
+
 ## Repository rules
 - WHEN a PR changes what a screen shows first, its tabs or which dialogs open -> DO update `bench/ui/run.mjs` and
   `bench/ui/styles-walk.mjs` in the same PR and check every state is still reached (else it silently stops being
@@ -533,7 +549,8 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
 Michael's rule (25/11), verbatim: "Before you write any direct response to me, ensure it is written in ASD-STE100
 Simplified Technical English, do not use techno-babble of any kind, do not physicalize things, always use the
 simplest turn of phrase, no need for synonymous phrases for variety, and use active voice."
-- It applies to replies in Greek too (Michael writes Greek; reply in Greek): the same plain rules, outcome first.
+- Reply in English, even when Michael writes Greek (Michael 25/11): plain words, outcome first. Everything the app,
+  Excel and Word show stays Greek.
 
 ## Subagent model selection
 When spawning subagents (Agent tool), pick the cheapest model that can do the job. Default to Sonnet when unsure.
