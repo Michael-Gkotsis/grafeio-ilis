@@ -175,7 +175,7 @@ function derived(plan: OwnPlan, master: RawSheet, s: AppState, ros: RosterProfil
 }
 
 // The same as planSource, but a file of another unit (`b.own`) uses the plan above
-export function planSourceOwn(kind: ListKind, sheet: RawSheet | null, b: SourceBinding, s: AppState, meta: SyncMeta | undefined, today: ISODate, others: RawSheet[] = []): FullPlan {
-  if (kind === 'people' && b.own && sheet) return planOwnWrite(sheet, b, s, meta, today, others);
-  return planSource(kind, sheet, b, s, meta, today);
+export function planSourceOwn(kind: ListKind, sheet: RawSheet | null, b: SourceBinding, s: AppState, meta: SyncMeta | undefined, today: ISODate, others?: RawSheet[]): FullPlan {
+  if (kind === 'people' && b.own && sheet) return planOwnWrite(sheet, b, s, meta, today, others ?? []);
+  return planSource(kind, sheet, b, s, meta, today, kind === 'people' ? others : undefined);
 }

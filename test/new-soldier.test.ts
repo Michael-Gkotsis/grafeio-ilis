@@ -55,7 +55,7 @@ describe('σχέδιο εγγραφής στο Δυναμολόγιο', () => {
     const p = planPeopleWrite(sh, b, s, snapFromSheet(sh, b, s.people));
     expect(p.inserts).toEqual([]); expect(p.added).toBe(1); expect(p.keys).toEqual(['5']);
     const row = Object.fromEntries(p.sets.filter(x => x.r === 7).map(x => [x.c, x.v]));
-    expect(row).toEqual({ 0: 5, 1: 'ΣΤΡ', 2: 'ΠΖ', 3: 'ΚΑΙΝΟΥΡΓΙΟΣ', 4: 'ΝΕΟΣ', 5: 'ΠΑΤΕΡΑΣ', 6: 910001, 7: 6900000999, 8: 9, 9: 'Ι1' });
+    expect(row).toEqual({ 0: 5, 1: 'ΣΤΡ', 2: 'ΠΖ', 3: 'ΚΑΙΝΟΥΡΓΙΟΣ', 4: 'ΝΕΟΣ', 5: 'ΠΑΤΕΡΑΣ', 6: '910001', 7: '6900000999', 8: 9, 9: 'Ι1' });
     expect(p.grow).toEqual({ from: 3, last: 7, to: 8 });
     // δύο νέοι: η τρίτη κενή μένει, ο δεύτερος παίρνει τη δεύτερη
     const s2 = run(s, { t: 'addPerson', person: { ...NEW, last: 'ΔΕΥΤΕΡΟΣ', asm: '910002' } });
@@ -71,7 +71,11 @@ describe('σχέδιο εγγραφής στο Δυναμολόγιο', () => {
     expect(planPeopleWrite(sh, b, s, {}).sets).toEqual([]);
     const sh0 = sheetOf(s0.people); const b0 = bind(sh0);
     expect(planPeopleWrite(sh0, b0, { ...s, people: [...s0.people, { ...me, active: false }] }, snapFromSheet(sh0, b0, s0.people)).sets).toEqual([]);
-    expect(planPeopleWrite(sh0, b0, { ...s, people: [...s0.people, { ...me, added: undefined }] }, snapFromSheet(sh0, b0, s0.people)).sets).toEqual([]);
+    // PR 2.3: a man in the strength with no row gets one also without «νέος» (a man of a second file, a new series)
+    const noFlag = planPeopleWrite(sh0, b0, { ...s, people: [...s0.people, { ...me, added: undefined }] }, snapFromSheet(sh0, b0, s0.people));
+    expect(noFlag.added).toBe(1);
+    // ... but not when the app wrote him before and the sergeant deleted his row (`keys`)
+    expect(planPeopleWrite(sh0, b0, { ...s, people: [...s0.people, { ...me, added: undefined }] }, snapFromSheet(sh0, b0, s0.people), ['5']).sets).toEqual([]);
   });
   it('συνονόματος με άλλο πατρώνυμο: δεν τον μπερδεύει με αυτόν, μπαίνει νέα γραμμή', () => {
     const s = run(s0, { t: 'addPerson', person: { ...NEW, asm: '', last: s0.people[0].last, first: s0.people[0].first, father: 'ΑΛΛΟΣ' } });
@@ -120,7 +124,7 @@ describe('εγγραφή στο αρχείο', () => {
     if (!w.ok) throw new Error(w.error);
     expect([w.added, w.changed, w.rooms]).toEqual([1, 0, undefined]);
     const rows = (await readBook(file)).sheets[0].rows;
-    expect(rows[9].slice(0, 10)).toEqual([7, 'ΣΤΡ', 'ΠΖ', 'ΚΑΙΝΟΥΡΓΙΟΣ', 'ΝΕΟΣ', 'ΠΑΤΕΡΑΣ', 910001, 6900000999, 9, 'Ι1']);
+    expect(rows[9].slice(0, 10)).toEqual([7, 'ΣΤΡ', 'ΠΖ', 'ΚΑΙΝΟΥΡΓΙΟΣ', 'ΝΕΟΣ', 'ΠΑΤΕΡΑΣ', '910001', '6900000999', 9, 'Ι1']);
     for (const c of 'ABCDEFGHIJK') expect(await styleOf(file, c + '10'), c).toBe(await styleOf(file, c + '9'));
     // COUNTIF από την πρώτη γραμμή ως τον τελευταίο μεγαλώνει (και στο άλλο φύλλο)· από τη μέση της λίστας όχι
     expect(await formulas(file, 'ΣΥΝΟΛΙΚΟ')).toEqual({ F14: 'COUNTIF(I4:I10, "1")', G14: 'COUNTIF(I5:I9, "1")' });
@@ -132,7 +136,7 @@ describe('εγγραφή στο αρχείο', () => {
     const s2 = run(s, { t: 'updatePerson', person: { ...s.people[6], phone: '6900000111' } });
     const w2 = await writeSource('people', b, s2, m1, TODAY); if (!w2.ok) throw new Error(w2.error);
     expect([w2.added, w2.changed]).toEqual([0, 1]);
-    expect((await readBook(file)).sheets[0].rows[9][7]).toBe(6900000111);
+    expect((await readBook(file)).sheets[0].rows[9][7]).toBe('6900000111');
     // αναίρεση της προσθήκης: η γραμμή αδειάζει (μένει ο Α/Α), οι άλλοι δεν αλλάζουν
     const w3 = await writeSource('people', b, s0, { ...m1, ...w2.meta } as SourceMeta, TODAY); if (!w3.ok) throw new Error(w3.error);
     expect(w3.cleared).toBe(1); expect(w3.meta.keys).toEqual([]);
@@ -245,7 +249,7 @@ describe('εγγραφή στον θάλαμό του', () => {
     expect(w.rooms).toEqual({ n: 0, added: 1, placed: 1, sheet: 'ΘΑΛΑΜΟΙ' });   // ο θάλαμος 3 δεν έχει πίνακα
     const rows = (await readBook(file)).sheets.find(x => x.name === 'ΘΑΛΑΜΟΙ')!.rows;
     expect(rows.map(r => cellOf(r, 3))).toEqual(['', 'ΕΠΩΝΥΜΟ', 'ΤΥΧΑΙΟΣ', 'ΔΟΚΙΜΙΟΣ', 'ΚΑΙΝΟΥΡΓΙΟΣ', 'ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ', 'ΥΠΟΘΕΤΙΔΗΣ', '', '', 'ΕΠΩΝΥΜΟ', 'ΑΓΝΩΣΤΟΠΟΥΛΟΣ', 'ΦΑΝΤΑΣΙΟΣ']);
-    expect(rows[4].slice(0, 8)).toEqual([3, 'ΣΤΡ', 'ΠΖ', 'ΚΑΙΝΟΥΡΓΙΟΣ', 'ΝΕΟΣ', 'ΠΑΤΕΡΑΣ', 910001, 6900000999]);
+    expect(rows[4].slice(0, 8)).toEqual([3, 'ΣΤΡ', 'ΠΖ', 'ΚΑΙΝΟΥΡΓΙΟΣ', 'ΝΕΟΣ', 'ΠΑΤΕΡΑΣ', '910001', '6900000999']);
     expect(rows.slice(2, 7).map(r => r[0])).toEqual([1, 2, 3, 4, 5]); expect(rows.slice(10, 12).map(r => r[0])).toEqual([1, 2]);
     expect(rows[8][0]).toBe('ΔΥΝΑΜΟΛΟΓΙΟ 2ου ΘΑΛΑΜΟΥ');
     const ws = await (await Workbook.open(fs.readFileSync(file))).sheet('ΘΑΛΑΜΟΙ'); expect(ws.style('D5')).toBe(ws.style('D6'));

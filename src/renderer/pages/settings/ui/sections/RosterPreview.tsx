@@ -69,6 +69,36 @@ function rosterNames(pv: ImportPreview) {
     ));
 }
 
+/** The columns the app read, and the men in the strength it cannot place: no room, no ΑΣΜ (PR 2.3, P-246). */
+function rosterGaps(pv: ImportPreview) {
+  const gaps: [string, string[]][] = [
+    ['Χωρίς θάλαμο', pv.noRoom || []],
+    ['Χωρίς ΑΣΜ', pv.noAsm || []],
+  ];
+  return (
+    <>
+      {!!pv.cols?.length && (
+        <details className="note">
+          <summary>Στήλες που διαβάστηκαν ({pv.cols.length})</summary>
+          <p>{pv.cols.join(' · ')}</p>
+        </details>
+      )}
+      {gaps
+        .filter(([, names]) => names.length)
+        .map(([title, names]) => (
+          <Alert key={title} tone="warn">
+            <span>
+              <b>
+                {title} ({names.length}):
+              </b>{' '}
+              {listNames(names)}
+            </span>
+          </Alert>
+        ))}
+    </>
+  );
+}
+
 /** What the file says: the matching total, the changes (first 120), the warnings and the rows that look wrong. */
 function rosterFindings(pv: ImportPreview) {
   return (
@@ -95,6 +125,7 @@ function rosterFindings(pv: ImportPreview) {
         </details>
       )}
       {rosterNames(pv)}
+      {rosterGaps(pv)}
       {!pv.changes.length && !pv.added && (
         <Alert tone="ok">
           <span>✓ Η εφαρμογή έχει ήδη ό,τι γράφει το Excel για όσους υπάρχουν.</span>
@@ -132,7 +163,7 @@ function rosterFindings(pv: ImportPreview) {
 
 /** The preview with its two boxes, the buttons and the error line. */
 export function RosterPreview({ pv, onDone, onCancel }: RosterPreviewProps) {
-  const { deact, setDeact, okd, setOkd, busy, err, doubt, go } = useRoster(pv, onDone);
+  const { deact, setDeact, okd, setOkd, onlyIn, setOnlyIn, busy, err, doubt, go } = useRoster(pv, onDone);
   const { state } = useStore();
   const same = nothingChanges(pv, deact);
   return (
@@ -178,6 +209,24 @@ export function RosterPreview({ pv, onDone, onCancel }: RosterPreviewProps) {
           </span>
         </label>
       )}
+      {state.people.length > 0 && !!pv.outNew && (
+        <label className="rule">
+          <input
+            type="checkbox"
+            className="ui-check"
+            checked={onlyIn}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => setOnlyIn(e.target.checked)}
+          />
+          <span>
+            <b>Μόνο όσοι είναι σε δύναμη</b>
+            <small>
+              {onlyIn
+                ? pv.outNew + ' άτομα που το αρχείο έχει εκτός δύναμης και δεν υπάρχουν στην εφαρμογή δεν μπαίνουν.'
+                : pv.outNew + ' άτομα εκτός δύναμης του αρχείου μπαίνουν στην εφαρμογή ως εκτός δύναμης.'}
+            </small>
+          </span>
+        </label>
+      )}
       <div style={{ display: 'flex', gap: '8px' }}>
         <Button variant="outline" onClick={onCancel}>
           Άκυρο
@@ -187,7 +236,7 @@ export function RosterPreview({ pv, onDone, onCancel }: RosterPreviewProps) {
           why={same ? 'Το αρχείο δεν αλλάζει τίποτα' : 'Τσέκαρε πρώτα «Το έλεγξα, συνέχισε»'}
           onClick={go}
         >
-          {same ? 'Δεν αλλάζει τίποτα' : 'Εισαγωγή ' + pv.total + ' ατόμων'}
+          {same ? 'Δεν αλλάζει τίποτα' : 'Εισαγωγή ' + (pv.total - (state.people.length > 0 && onlyIn ? pv.outNew || 0 : 0)) + ' ατόμων'}
         </Button>
       </div>
       <span className="note">

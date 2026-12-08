@@ -11,7 +11,7 @@ import { widthChars } from './textfit';
 import { upper } from '../shared/text';
 import type { RawSheet } from '../shared/roster';
 import { exactCountif } from '../shared/codes';
-import { movedBinding, planForKind, putOwnSets, putUnitSets, resultOf, totalsFor } from './unitWrite';
+import { movedBinding, planForKind, putOwnSets, putSets, putUnitSets, resultOf, totalsFor } from './unitWrite';
 import { itemKey, type UserLists } from '../shared/ranks';
 import type { AppState } from '../shared/domain';
 import { tablePart, xlLook, type XlLook } from '../shared/xlLook';
@@ -63,7 +63,7 @@ export interface SourceMeta {
   locked?: boolean;
   pending?: boolean;
   hold?: string; // η εφαρμογή δεν γράφει μόνη της εδώ μέχρι νέα ανάγνωση ή «Ενημέρωση Excel» (μετά από αναίρεση ανάγνωσης ή επαναφορά βάσης)
-  base?: Record<string, string>;
+  base?: Record<string, string>; noRow?: string[]; // noRow: έλεγχος υπηρεσιών, στρατιώτες χωρίς γραμμή στην τελευταία εγγραφή (PR 2.3)
 } // οι εγγραφές όπως ήταν στην τελευταία ανάγνωση/εγγραφή (για τη σύγκρουση)
 export type Metas = Partial<Record<ListKind, SourceMeta>>;
 
@@ -859,7 +859,7 @@ async function applyKind(
     // file of another unit: the writes go through the safe writer, only inside the day cells
     if (kind === 'duties' && b.unit && plan.sets.length) res.warn = await putUnitSets(wb, b, sheet, plan);
     else if (kind === 'people' && b.own) res.warn = await putOwnSets(wb, b, plan);
-    else for (const x of plan.sets) await put(x.r, x.c, x.v, data);
+    else res.warn = await putSets(wb, plan, put, data);
     // νέο Δυναμολόγιο: τα σύνολα θαλάμων κάτω από τον πίνακα και το φύλλο ΘΑΛΑΜΟΙ (αν δεν υπάρχει ήδη)
     if (fresh && plan.extra?.length) {
       const head = await wb.tableStyle('head', L);

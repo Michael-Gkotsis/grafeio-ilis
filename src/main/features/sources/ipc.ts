@@ -27,6 +27,7 @@ import { pending, store } from '../../app/state';
 import { handle } from '../../ipc/handle';
 import { MAX_COLS, OldFormatError, readBook, syncStamp } from '../../sources';
 import { DEFAULT_CONVERTERS } from '../../xlsConvert';
+import { dropNewOut } from '../../../core/commands/importFilter';
 import { retryPending, syncOut } from '../autowrite';
 import { fail, reply, runCmd } from '../commands';
 import { saveBinding } from './binding';
@@ -39,7 +40,7 @@ import { importStatuses, notify, statusAll } from './status';
 /** Registers `pickRoster` and `applyRoster`. @param answer turns a `runCmd` result into the UI answer */
 export function registerRosterIpc(answer: (r: ReturnType<typeof runCmd>) => CmdResult) {
   handle('pickRoster', () => pickRoster());
-  handle('applyRoster', (_e, token: string, deactivateMissing: boolean) => {
+  handle('applyRoster', (_e, token: string, deactivateMissing: boolean, onlyInStrength?: boolean) => {
     const p = pending.get(token);
     if (!p) return fail('Η εισαγωγή έληξε, διάλεξε ξανά το αρχείο');
     pending.delete(token);
@@ -48,7 +49,8 @@ export function registerRosterIpc(answer: (r: ReturnType<typeof runCmd>) => CmdR
     } catch (e) {
       return fail('Δεν πάρθηκε αντίγραφο ασφαλείας πριν την εισαγωγή: ' + String(e));
     }
-    const r = runCmd({ t: 'importPeople', rows: p.rows, source: path.basename(p.file), deactivateMissing });
+    const rows = onlyInStrength ? dropNewOut(store.state, p.rows).rows : p.rows;
+    const r = runCmd({ t: 'importPeople', rows, source: path.basename(p.file), deactivateMissing });
     if (r.ok) afterRoster(p);
     return answer(r);
   });

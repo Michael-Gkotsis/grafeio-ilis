@@ -20,13 +20,14 @@ export function useRoster(pv: ImportPreview, onDone: () => void) {
   const toast = useToast();
   const [deact, setDeact] = useState(false); // starts OFF every time (P-244)
   const [okd, setOkd] = useState(false);
+  const [onlyIn, setOnlyIn] = useState(true); // «Μόνο όσοι είναι σε δύναμη»: ON at the start (PR 2.3)
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const doubt = needsCheck(pv);
   const go = async () => {
     setBusy(true);
     try {
-      const r = await window.api.applyRoster(pv.token, deact);
+      const r = await window.api.applyRoster(pv.token, deact, onlyIn);
       if (!r.ok) {
         setErr(r.error);
         return;
@@ -38,5 +39,5 @@ export function useRoster(pv: ImportPreview, onDone: () => void) {
       setBusy(false);
     }
   };
-  return { deact, setDeact, okd, setOkd, busy, err, doubt, go };
+  return { deact, setDeact, okd, setOkd, onlyIn, setOnlyIn, busy, err, doubt, go };
 }

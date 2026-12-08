@@ -11,17 +11,19 @@
 //   table stay where they were.
 // Covering tests: test/roster-sync.test.ts, test/new-soldier.test.ts, test/insert-rows.test.ts,
 //   test/personal-excel.test.ts.
-import { normGreek } from '../lib/text';
-import { fullName, type Person } from '../model/person';
+import { OUT_NOTE, fullName, type Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { isPersonRow } from './rosterColumns';
 import type { RawSheet } from './roster';
 import { PKEYS, type PKey } from '../people/personal';
+import { currentEsso, essoPersonTxt } from '../esso/esso';
+import { isUnit } from '../model/mode';
 import type { SourceBinding } from '../model/bindings';
 import { cellText } from './cellText';
-import { key2 } from './peopleMatch';
 import { byNameCmp, slotOf } from './peopleSlot';
 import { type PersonSnap, type PeoplePlan, personVals, syncKeys, outVal } from './peopleSnap';
+import { outStayWarn } from './outsideMove';
+import { rowIndex } from './peopleRows';
 import { type RowInsert, placeRows } from './rowInsert';
 import { tableRows, type TableRow } from './tableRows';
 import { type WVal, same, sideBy, noRoomTxt, nameCell } from './writeCells';
@@ -32,6 +34,11 @@ import { type WVal, same, sideBy, noRoomTxt, nameCell } from './writeCells';
  * Rows are not deleted: the roster stays the sergeant's list. The only exception is the «Νέος στρατιώτης» of the app:
  * he goes into a new row below the last one (`added` = the rows the app added), and if that is undone, his row is
  * emptied.
+ * PR 2.3 (P-246, P-238): every man in the strength who has no row (and was not written by the app before) gets a new
+ * row, also a man of a second file. `opts.outSheet`: true = the file has a sheet «ΕΚΤΟΣ ΔΥΝΑΜΗΣ», so a man out of the
+ * strength leaves this sheet (his row goes; `plan.gone` tells the ΘΑΛΑΜΟΙ sheet); false = it has none, so he stays and
+ * the plan warns; undefined = not asked (old callers): nothing moves.
+ * @see test/pr23-linked-excel.test.ts
  */
 export function planPeopleWrite(
   sheet: RawSheet,
@@ -39,6 +46,7 @@ export function planPeopleWrite(
   s: AppState,
   snap: Record<number, PersonSnap>,
   keys: string[] = [],
+  opts: { outSheet?: boolean } = {},
 ): PeoplePlan {
   const plan: PeoplePlan = {
     sets: [],
@@ -55,26 +63,13 @@ export function planPeopleWrite(
     gone: [],
   };
   const scan = tableRows(sheet, b.header, b.cols);
-  const byAsm = new Map<string, TableRow>(),
-    byName = new Map<string, TableRow[]>();
-  for (const row of scan.records) {
-    const asm = cellText(row.v.asm).replace(/\s/g, '');
-    if (asm) byAsm.set(asm, row);
-    const k = key2(cellText(row.v.last), cellText(row.v.first));
-    const l = byName.get(k) || [];
-    l.push(row);
-    byName.set(k, l);
-  }
-  const find = (v: PersonSnap): TableRow | undefined => {
-    if (v.asm && byAsm.has(v.asm)) return byAsm.get(v.asm);
-    const l = byName.get(key2(v.last, v.first)) || [];
-    return l.length === 1 ? l[0] : l.find((x) => normGreek(cellText(x.v.father)) === normGreek(v.father));
-  };
+  const { find, written, hasRow } = rowIndex(scan.records);
   const orig: { r: number; c: number; v: WVal }[] = []; // in the rows of the sheet as it is now
   const pm = new Map(s.people.map((p) => [p.id, p]));
+  const outNow = (p: Person) => !p.active && p.notes.startsWith(OUT_NOTE);
   for (const p of s.people) {
     const old = snap[p.id];
-    if (!old) continue;
+    if (!old || (opts.outSheet && outNow(p))) continue; // his row goes: no cell is written on it
     const cur = personVals(p, b);
     // an empty value clears no cell, except ΔΝ, remarks (there «no» is empty) and IBAN/ΑΜΚΑ/ΑΦΜ (cleared on the card)
     const diff = syncKeys(s).filter(
@@ -111,6 +106,14 @@ export function planPeopleWrite(
   // a new one who was undone (no longer in the app): the row the app gave him goes (at the end of the table it is
   // only emptied, so the totals below stay where they were)
   const dels: number[] = [];
+  // the row of a man who goes: at the end of the table it is only emptied (the totals below stay), else deleted
+  const dropRow = (row: TableRow) => {
+    if (row.r === last && blank(row.r + 1)) {
+      for (let c = scan.width[0]; c <= scan.width[1]; c++)
+        if (c !== b.cols.aa && cellText((sheet.rows[row.r] || [])[c]) !== '') orig.push({ r: row.r, c, v: null });
+    } else dels.push(row.r);
+    plan.cleared++;
+  };
   for (const id of new Set(keys.map(Number))) {
     if (pm.has(id)) {
       plan.keys.push(String(id));
@@ -119,27 +122,29 @@ export function planPeopleWrite(
     const row = snap[id] && find(snap[id]);
     if (snap[id]) plan.gone.push(snap[id]);
     delete plan.snap[id];
-    if (!row) continue;
-    if (row.r === last && blank(row.r + 1)) {
-      for (let c = scan.width[0]; c <= scan.width[1]; c++)
-        if (c !== b.cols.aa && cellText((sheet.rows[row.r] || [])[c]) !== '') orig.push({ r: row.r, c, v: null });
-    } else dels.push(row.r);
-    plan.cleared++;
+    if (row) dropRow(row);
   }
-  // new ones from the app that are not in the sheet yet
-  // (the same only with the same ΑΣΜ, or the same full name and father's name with no other ΑΣΜ: not on the row of a namesake)
-  const written = (v: PersonSnap) =>
-    (v.asm && byAsm.get(v.asm)) ||
-    (byName.get(key2(v.last, v.first)) || []).find(
-      (x) => normGreek(cellText(x.v.father)) === normGreek(v.father) && (!v.asm || !cellText(x.v.asm)),
-    );
+  const leaving = s.people.filter(outNow).flatMap((p) => {
+    const row = find(personVals(p)) || (snap[p.id] && find(snap[p.id]));
+    return row ? [{ p, row }] : [];
+  });
+  if (opts.outSheet)
+    for (const { p, row } of leaving) {
+      plan.gone.push(personVals(p));
+      if (!dels.includes(row.r)) dropRow(row);
+    }
+  else if (opts.outSheet === false && leaving.length) plan.warn = [outStayWarn(leaving.length, b.sheet)];
+  // new ones: every man in the strength with no row (PR 2.3); one the app wrote before (`keys`) and whose row is gone does not come back
+  const wroteBefore = new Set(keys.map(Number));
   const fresh = s.people
-    .filter((p) => p.added && p.active && !plan.snap[p.id])
+    .filter((p) => p.active && (p.added ? !plan.snap[p.id] : !wroteBefore.has(p.id)))
     .filter((p) => {
       const cur = personVals(p, b);
-      if (!written(cur)) return true;
-      plan.snap[p.id] = cur;
-      plan.keys.push(String(p.id));
+      if (!(p.added ? written(cur) : hasRow(cur))) return true;
+      if (p.added) {
+        plan.snap[p.id] = cur;
+        plan.keys.push(String(p.id));
+      }
       return false; // the sergeant already wrote him by hand
     })
     .sort(byNameCmp);
@@ -208,8 +213,10 @@ export function planPeopleWrite(
   plan.sets = orig.map((x) => ({ ...x, r: fin(x.r) }));
   // the details of the new ones
   let k = 0;
+  const esso = isUnit(s.settings) ? currentEsso(s) : null;
   const put = (r: number, p: Person, aa: number | null) => {
     const cur = personVals(p, b);
+    if (esso && !cur.essos) cur.essos = essoPersonTxt(esso); // a new row says the series, also for a man with none on his card
     for (const f of syncKeys(s))
       if (b.cols[f] != null && cur[f] !== '') plan.sets.push({ r, c: b.cols[f], v: outVal(f, cur, p, b) });
     if (b.cols.name != null) plan.sets.push({ r, c: b.cols.name, v: nameCell(p, b) });

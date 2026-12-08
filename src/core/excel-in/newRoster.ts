@@ -18,7 +18,7 @@ import type { SourceBinding } from '../model/bindings';
 import { colLetter } from './cellText';
 import { byNameCmp } from './peopleSlot';
 import { type FullPlan, type PersonSnap, type Extra, type Span, personVals, syncKeys, outVal } from './peopleSnap';
-import { type WVal, num } from './writeCells';
+import type { WVal } from './writeCells';
 import { newHeader } from './writePlan';
 
 /** The title of a new roster: «ΣΥΝΟΛΙΚΟ ΔΥΝΑΜΟΛΟΓΙΟ» with the name of the unit and of the ΕΣΣΟ, single spaces. */
@@ -148,8 +148,8 @@ export function roomSheetNew(
           p.last,
           p.first,
           p.father || null,
-          p.asm ? num(p.asm) : null,
-          p.phone ? num(p.phone) : null,
+          p.asm || null, // text, like the main sheet (PR 2.3)
+          p.phone || null,
           p.email || null,
           p.relEmail || null,
           null,

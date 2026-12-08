@@ -21,11 +21,13 @@ import { isPersonRow } from '../core/excel-in/rosterColumns';
 import { rosterProfileOf } from '../core/excel-in/rosterUnit';
 import { planSourceOwn } from '../core/excel-in/rosterUnitWrite';
 import { planTotals } from '../core/excel-in/totals';
+import { outSheetOf, type OtherCell } from '../core/excel-in/outsideMove';
 import { sheetTotals } from '../core/outs/strengthView';
 import type { AppState } from '../core/model/state';
 import type { ISODate } from '../core/lib/dates';
 import { safeWrite, type WriteReport } from './safeWrite';
-import type { Workbook } from './xlsx';
+import { colName, type Workbook } from './xlsx';
+import type { WVal } from '../core/excel-in/writeCells';
 
 const MAX_COLS = 64; // the same as `MAX_COLS` of main/sources.ts (the columns read for the lists to refill)
 
@@ -42,7 +44,55 @@ export async function planForKind(
   const refill = kind === 'people' && b.own ? rosterProfileOf(s.settings)?.ros?.refill || [] : [];
   const others: RawSheet[] = [];
   for (const n of refill) if (n !== b.sheet && wb.hasSheet(n)) others.push({ name: n, rows: await wb.values(n, 2000, MAX_COLS) });
+  if (kind === 'people' && !b.own) return planSourceOwn(kind, sheet, b, s, meta, today, await sheetsOf(wb, b.sheet));
   return planSourceOwn(kind, sheet, b, s, meta, today, others);
+}
+
+/**
+ * The other sheets of the file for the plan of the roster: every name, and the rows only of the sheet that holds the men out of
+ * the strength (the sheet «ΕΚΤΟΣ ΔΥΝΑΜΗΣ», PR 2.3).
+ */
+async function sheetsOf(wb: Workbook, main: string): Promise<RawSheet[]> {
+  const names = wb.sheetNames();
+  const out = outSheetOf(names, main);
+  return Promise.all(names.map(async (name) => ({ name, rows: name === out ? await wb.values(name, 2000, MAX_COLS) : [] })));
+}
+
+/**
+ * Writes the cells of a plan: the table cells with `put`, and the cells of OTHER sheets of the file (the men moved to the
+ * sheet «ΕΚΤΟΣ ΔΥΝΑΜΗΣ») through `safeWrite`, which refuses a formula, a label or a cell inside a merge. A new row takes the
+ * look of the row `tpl`.
+ * @returns the warnings of the plan, plus one for each kind of cell the safe writer refused
+ */
+export async function putSets(
+  wb: Workbook,
+  plan: FullPlan,
+  put: (r: number, c: number, v: WVal, plain?: number) => Promise<void>,
+  plain?: number,
+): Promise<string[] | undefined> {
+  for (const x of plan.sets) await put(x.r, x.c, x.v, plain);
+  const other = (plan.other || []) as OtherCell[];
+  if (!other.length) return plan.warn;
+  const dataBoxes = [...new Set(other.map((x) => x.sheet))].map((sheet) => {
+    const rows = other.filter((x) => x.sheet === sheet).map((x) => x.r);
+    return { sheet, r1: Math.min(...rows), c1: 0, r2: Math.max(...rows), c2: MAX_COLS };
+  });
+  const writes = other.map((x) => ({
+    sheet: x.sheet,
+    r: x.r,
+    c: x.c,
+    value: x.v == null || typeof x.v === 'string' || typeof x.v === 'number' ? x.v : String(x.v.date),
+    exact: false,
+  }));
+  const rep = await safeWrite(wb, writes, { dataBoxes, margin: 60 });
+  for (const w of rep.written) {
+    const tpl = other.find((x) => x.sheet === w.sheet && x.r === w.r && x.c === w.c)?.tpl;
+    if (tpl == null) continue;
+    const ws = await wb.sheet(w.sheet);
+    const st = ws.style(colName(w.c + 1) + (tpl + 1));
+    if (st != null && ws.style(w.ref) == null) ws.setStyle(w.ref, st);
+  }
+  return withRefused(plan.warn, rep);
 }
 
 /** The totals under the table of the ΣΥΝΟΛΙΚΟ (ΣΤΕΠ, sick leave, leaves, hospital): the same numbers as the page Δύναμη. */

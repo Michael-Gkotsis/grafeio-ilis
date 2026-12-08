@@ -14,6 +14,7 @@ import { nowHM, today } from '../../../shared/dates';
 import { CADRE_OPT } from '../../../shared/cadreSource';
 import { PKEYS, type PKey } from '../../../shared/personal';
 import { KIND, baseOf, isStatusKind, type ListKind, type SourceBinding } from '../../../shared/sources';
+import { noRowNames, noRowText } from '../../../core/excel-in/noRow';
 import { off } from '../../offload';
 import { locateCheck, tableState, writeGroup, writeSource, type SourceMeta, type WriteOutcome } from '../../sources';
 import { bindingOf, current, moveBinding, srcMeta, stampNow } from '../../app/bindings';
@@ -74,7 +75,11 @@ function writeText(
     ' › ' +
     b.sheet +
     (parts ? ' (' + parts + ')' : '') +
-    (r.notFound.length ? '. Δεν βρέθηκαν στο φύλλο: ' + r.notFound.slice(0, 5).join(', ') : '') +
+    (kind === 'duties' && noRowNames(r.notFound).length
+      ? '. ' + noRowText(noRowNames(r.notFound), b.sheet)
+      : r.notFound.length
+        ? '. Δεν βρέθηκαν στο φύλλο: ' + r.notFound.slice(0, 5).join(', ')
+        : '') +
     (r.warn?.length ? '. ' + r.warn.join(' ') : '') +
     (r.rooms?.n
       ? '. Άλλαξε θάλαμος σε ' +
@@ -189,6 +194,7 @@ function afterWrite(kind: ListKind, b: SourceBinding, r: WriteOutcome): SyncOut 
   }
   srcMeta.set(kind, {
     ...r.meta,
+    ...(kind === 'duties' ? { noRow: noRowNames(r.notFound) } : {}), // «Σήμερα» names them (P-023)
     ...(isStatusKind(kind) ? { base: baseOf(kind, store.state, r.meta.keys || []) } : {}),
     at: stampNow(),
     pending: false,
@@ -196,8 +202,15 @@ function afterWrite(kind: ListKind, b: SourceBinding, r: WriteOutcome): SyncOut 
     locked: false,
     hold: undefined,
   });
-  if (r.unchanged)
-    return { ok: true, text: 'Το ' + path.basename(r.file) + ' είχε ήδη τα ίδια', file: r.file, unchanged: true };
+  if (r.unchanged) {
+    const missing = kind === 'duties' ? noRowNames(r.notFound) : [];
+    return {
+      ok: true,
+      text: 'Το ' + path.basename(r.file) + ' είχε ήδη τα ίδια' + (missing.length ? '. ' + noRowText(missing, b.sheet) : ''),
+      file: r.file,
+      unchanged: true,
+    };
+  }
   const text = writeText(kind, r.file, r, b);
   store.addAudit(
     { at: nowHM(), day: today(), text, files: [path.basename(r.file)], source: 'excel', undoable: false },

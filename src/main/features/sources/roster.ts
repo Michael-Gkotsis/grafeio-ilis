@@ -11,6 +11,8 @@ import path from 'path';
 import { dialog } from 'electron';
 import type { ImportPreview } from '../../../shared/api';
 import { importNames, rosterChanges } from '../../../shared/commands';
+import { dropNewOut, rowGaps } from '../../../core/commands/importFilter';
+import { fieldsOf } from '../../../core/excel-in/fields';
 import { today } from '../../../shared/dates';
 import { parseRoster, type RawSheet } from '../../../shared/roster';
 import { withRoomExtras } from '../../../shared/roomExtra';
@@ -123,6 +125,9 @@ export async function rosterPreview(
       missing: names.missingNames.length,
       ...names,
       notRoster,
+      outNew: dropNewOut(store.state, r.rows).dropped.length,
+      ...rowGaps(r.rows),
+      cols: det ? fieldsOf('people').filter((f) => det.cols[f.k] != null).map((f) => f.label) : [],
       warnings: r.warnings,
       essos: r.essos,
       skipped: r.skipped,

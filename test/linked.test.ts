@@ -355,7 +355,7 @@ describe('στοιχεία ατόμου σε όλα τα φύλλα', () => {
     const psnap = snapPeople(s.people);
     const s2: AppState = { ...s, people: s.people.map(p => (p.id === 4 ? { ...p, room: 8, phone: '6911111111' } : p.id === 8 ? { ...p, last: 'ΝΕΟΕΠΩΝΥΜΟΣ' } : p)) };
     const tim = personSets(sheets[1], bind('punish', sheets[1]), s2, psnap);
-    expect(tim.sets).toEqual([{ r: 2, c: 7, v: 6911111111 }, { r: 2, c: 8, v: 8 }]);
+    expect(tim.sets).toEqual([{ r: 2, c: 7, v: '6911111111' }, { r: 2, c: 8, v: 8 }]);
     const out = personSets(sheets[4], bind('outside', sheets[4]), s2, psnap);
     expect(out.sets).toEqual([{ r: 2, c: 3, v: 'ΝΕΟΕΠΩΝΥΜΟΣ' }]);   // βρέθηκε με το παλιό επώνυμο
     // χωρίς αλλαγή από την τελευταία φορά: τίποτα

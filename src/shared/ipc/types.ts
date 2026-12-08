@@ -154,7 +154,7 @@ export interface ImportPreview extends ImportNames {
   changes: { who: string; what: string }[];
   same: number;
   /** Not empty = the file does not look like a roster: the window says it in red and asks a second press (P-002). */
-  notRoster: string;
+  notRoster: string; outNew?: number; noRoom?: string[]; noAsm?: string[]; cols?: string[]; // PR 2.3: out men not in the app (box «Μόνο όσοι είναι σε δύναμη»), men with no room / no ΑΣΜ, the columns read
 }
 
 // Excel files: one workbook as the mapping sees it (cell values and the tables that were recognised)
@@ -183,7 +183,7 @@ export interface SourceStatus {
   month?: string; // duty check: the month of the sheet
   remap?: string; // neither reads nor writes by itself: the columns are not found with certainty (and why)
   rosterNeeds?: number; // personnel: the file has cadre, ranks or ΙΛΗ that the app's own roster reader does not know («Αντιστοίχιση…»)
-  dutyNeeds?: number; // duty check of another unit: codes the app does not know yet («Αντιστοίχιση…»)
+  dutyNeeds?: number; noRow?: string[]; // dutyNeeds: duty check of another unit, codes the app does not know yet («Αντιστοίχιση…»); noRow: soldiers with no row at the last write (PR 2.3)
 }
 export interface WritePreview {
   ok: true;
@@ -296,7 +296,7 @@ export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi {
   exportVehicles(print?: boolean, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Οχήματα: a new Excel («ΚΑΤΑΣΤΑΣΗ ΟΧΗΜΑΤΩΝ»), a sheet per category, ΚΑΥΣΙΜΑ and ΣΥΝΤΗΡΗΣΕΙΣ; print: print preview
   exportCadrePlan(ym: string, print?: boolean, filter?: string, sigs?: Sig[], headId?: string): Promise<ExportResult>; // Πρόγραμμα αδειών στελεχών: a new Excel for the month ym (YYYY-MM); print: print preview instead of Excel
   pickRoster(): Promise<ImportPreview | { ok: false; error: string } | null>;
-  applyRoster(token: string, deactivateMissing: boolean): Promise<CmdResult>;
+  applyRoster(token: string, deactivateMissing: boolean, onlyInStrength?: boolean): Promise<CmdResult>;
   backup(): Promise<{ ok: boolean; file?: string; error?: string }>;
   openFolder(which: 'output' | 'templates' | 'data' | 'backups'): Promise<void>;
   chooseOutputDir(): Promise<string | null>;
