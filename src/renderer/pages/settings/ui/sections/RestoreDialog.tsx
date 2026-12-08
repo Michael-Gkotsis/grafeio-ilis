@@ -10,7 +10,7 @@ import type { EssoArchiveInfo } from '../../../../../shared/api';
 import { HK } from '../../../../../shared/unit';
 import { useStore } from '../../../../shared/model';
 import { Button, Dialog, useToast } from '../../../../shared/ui';
-import { atTxt } from '../../model/essoView';
+import { atTxt, parentDir } from '../../model/essoView';
 
 export interface RestoreDialogProps {
   /** The archive to go back to. */
@@ -52,8 +52,9 @@ export function RestoreDialog({ a, onClose }: RestoreDialogProps) {
         ρυθμίσεις. Τα Excel της ανοίγουν από εκεί που ήταν, ή από τα αντίγραφα του φακέλου αν δεν υπάρχουν πια.
       </p>
       <p>
-        Πρώτα {cur ? 'η ' + essoName(cur) : 'η τωρινή ΕΣΣΟ'} μπαίνει κι αυτή στο αρχείο, για να γυρίσεις σε αυτήν με τον
-        ίδιο τρόπο. Η εφαρμογή δεν γράφει μόνη της στα Excel μέχρι να πατήσεις «Ανανέωση από Excel» ή «Ενημέρωση Excel».
+        Πρώτα {cur ? 'η ' + essoName(cur) : 'η τωρινή ΕΣΣΟ'} μπαίνει κι αυτή στο αρχείο, στον φάκελο{' '}
+        <span className="plan__fn">{parentDir(a.dir)}</span>, για να γυρίσεις σε αυτήν με τον ίδιο τρόπο. Αν δεν άλλαξε
+        τίποτα από την τελευταία επαναφορά, δεν φτιάχνεται νέο αντίγραφο: μένει το αρχείο που υπάρχει. Η εφαρμογή δεν γράφει μόνη της στα Excel μέχρι να πατήσεις «Ανανέωση από Excel» ή «Ενημέρωση Excel».
       </p>
     </Dialog>
   );

@@ -18,15 +18,15 @@ import { copyDurable } from '../../files';
 import { dmy, today, nowHM } from '../../../shared/dates';
 import { restoredPath } from '../../../shared/esso';
 import { SOURCES_FILE, readArchive } from '../../esso';
-import { DATA, archiveRoot, writableDir } from '../../app/paths';
+import { DATA } from '../../app/paths';
 import { srcMeta } from '../../app/bindings';
-import { serial } from '../../app/serial';
 import { msgOf } from '../../app/errors';
 import { store } from '../../app/state';
 import { fail } from '../commands';
 import { writeOuts } from '../exports';
 import { holdAll, holdEsso } from '../autowrite';
-import { archiveNow, settleAuto } from './archive';
+import { settleAuto } from './archive';
+import { keepRunning, markRunning } from './runMark';
 import { essoBusy, knownArchives, okEssoDir, sameDir, setEssoBusy } from './guard';
 
 /**
@@ -49,15 +49,9 @@ export async function restoreEsso(dir: string): Promise<{ ok: true } | { ok: fal
   try {
     await settleAuto();
     const s0 = store.state;
-    let kept = '';
-    if (s0.people.length || Object.keys(s0.settings.sources || {}).length) {
-      const root = writableDir(path.dirname(dir)) ? path.dirname(dir) : archiveRoot();
-      try {
-        kept = (await serial(async () => archiveNow(root))).dir;
-      } catch (err) {
-        return fail('Δεν γράφτηκε αρχείο της τωρινής ΕΣΣΟ, οπότε δεν έγινε η επαναφορά: ' + msgOf(err));
-      }
-    }
+    const k = await keepRunning(s0, dir);
+    if (!k.ok) return fail(k.error);
+    const kept = k.dir;
     const db = path.join(DATA, 'ilh.db'),
       tmp = db + '.restore.tmp';
     try {
@@ -125,6 +119,7 @@ export async function restoreEsso(dir: string): Promise<{ ok: true } | { ok: fal
       ...Object.values(sources).map((b) => b?.file || ''),
       ...Object.values(forms).flatMap((b) => [b?.file || '', b?.dir || '']),
     ]);
+    markRunning(dir);
     holdAll(holdEsso(dmy(today())));
     writeOuts([]);
     store.addAudit(

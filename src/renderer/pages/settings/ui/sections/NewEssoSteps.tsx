@@ -6,6 +6,7 @@
 // Covering test: test/screens-dialogs-shell.test.ts (snapshot esso-NewEssoWizard), test/settings-esso-view.test.ts.
 import type { ChangeEvent } from 'react';
 import { dmy } from '../../../../../shared/dates';
+import { leavePlan } from '../../../../../core/esso/stayPlan';
 import { essoName } from '../../../../../shared/esso';
 import { newStem } from '../../../../../shared/fileNames';
 import type { EssoInfo } from '../../../../../shared/api';
@@ -15,7 +16,7 @@ import { Alert, Badge, Button, Segmented, Why } from '../../../../shared/ui';
 import type { useNewEsso } from '../../model/useNewEsso';
 import { EssoFields } from './EssoFields';
 
-type WizardModel = ReturnType<typeof useNewEsso>;
+export type WizardModel = ReturnType<typeof useNewEsso>;
 
 /** Step 1 «ΕΣΣΟ»: which ΕΣΣΟ starts, where the unit is and the header of the forms. */
 export function stepOne(m: WizardModel, info: EssoInfo) {
@@ -68,14 +69,14 @@ export function stepOne(m: WizardModel, info: EssoInfo) {
       )}
       <Alert tone="warn">
         <span>
-          <b>Η εφαρμογή θα ξεκινήσει χωρίς στρατιώτες.</b> Φεύγουν οι {info.people} στρατιώτες της τωρινής ΕΣΣΟ με τις
-          καταστάσεις, τις υπηρεσίες, τις αιτήσεις, την {HK()} και το ιστορικό τους. Όλα κρατιούνται πρώτα στο αρχείο
-          (επόμενο βήμα) και ξαναφορτώνονται από την «Επαναφορά ΕΣΣΟ».
+          <b>Φεύγουν όσοι δεν τσεκάρεις στο επόμενο βήμα.</b> Από τους {info.people} στρατιώτες της τωρινής ΕΣΣΟ φεύγουν
+          μαζί με τις καταστάσεις, τις υπηρεσίες, τις αιτήσεις, την {HK()} και το ιστορικό τους. Όλα κρατιούνται πρώτα
+          στο αρχείο και ξαναφορτώνονται από την «Επαναφορά ΕΣΣΟ».
         </span>
       </Alert>
       <p className="note">
         Μένουν: κεφαλίδα και μονάδα, υπηρεσίες και κωδικοί, κανόνες, λίστες, Σ.Ι., αργίες, στελέχη, έντυπα. Το έντυπο
-        υπηρεσιών ξεκινά από τη ΦΡΟΥΡΑ ΣΒΕΝ.
+        υπηρεσιών ξεκινά με τη φάση ΣΒΕΝ, όπως κάθε νέα ΕΣΣΟ. Αν θες τη ΣΠΕΝ, την αλλάζεις από Υπηρεσίες › Θέσεις.
       </p>
     </>
   );
@@ -123,8 +124,7 @@ export function stepTwo(m: WizardModel, info: EssoInfo) {
           {!info.files.length && <li className="muted">Κανένα Excel δεν είναι συνδεδεμένο.</li>}
         </ul>
         <span className="field__help">
-          Τα έντυπα που βγήκαν (ΦΡΟΥΡΑ, {HK()}
-          {', εξοδούχοι) δεν αντιγράφονται· μένουν εκεί που είναι: '}
+          Τα έντυπα που βγήκαν (ΦΡΟΥΡΑ, {HK()}, εξοδούχοι) δεν αντιγράφονται· μένουν εκεί που είναι:{' '}
           {info.outDirs.join(' · ')}.
         </span>
       </div>
@@ -173,7 +173,10 @@ export function stepThree(m: WizardModel, info: EssoInfo) {
             </Button>
           )}
         </div>
-        <span className="field__help">Γίνεται ο φάκελος των αρχείων: εκεί πηγαίνουν και τα έντυπα που βγάζεις.</span>
+        <span className="field__help">
+          Γίνεται ο φάκελος των αρχείων: εκεί πηγαίνουν από τώρα και τα έντυπα που βγάζεις, όχι πια στον φάκελο ή στο USB
+          της προηγούμενης ΕΣΣΟ.
+        </span>
       </div>
       <div className="field">
         <span className="field__label">Δυναμολόγιο</span>
@@ -231,9 +234,15 @@ export function stepThree(m: WizardModel, info: EssoInfo) {
   );
 }
 
-/** Step 4 «Επιβεβαίωση»: the summary and the «Κατάλαβα» box that unlocks the start button. */
-export function stepFour(m: WizardModel, info: EssoInfo) {
-  const { cur, e, u, root, target, ros, ack, setAck } = m;
+/** The sentence of the «Κατάλαβα» box: how many soldiers go. */
+function goText(m: WizardModel): string {
+  const n = leavePlan(m.state, m.stay, m.today).going;
+  return n === 0 ? 'Κατάλαβα: δεν φεύγει κανένας στρατιώτης' : 'Κατάλαβα: φεύγουν ' + n + ' στρατιώτες της τωρινής ΕΣΣΟ';
+}
+
+/** Step 5 «Επιβεβαίωση»: the summary and the «Κατάλαβα» box that unlocks the start button. */
+export function stepFour(m: WizardModel) {
+  const { cur, e, u, root, target, ros, ack, setAck, stay } = m;
   return (
     <>
       <ul className="hist">
@@ -254,6 +263,7 @@ export function stepFour(m: WizardModel, info: EssoInfo) {
           {': '}
           {ros ? ros.file + ' (' + ros.active + ' στρατιώτες)' : 'κενό Δυναμολόγιο'} και έλεγχος υπηρεσιών
         </li>
+        <li>{stay.size ? 'Μένουν ' + stay.size + ' στρατιώτες με ό,τι έχουν.' : 'Δεν μένει κανένας στρατιώτης.'}</li>
       </ul>
       <label className="rule">
         <input
@@ -263,7 +273,7 @@ export function stepFour(m: WizardModel, info: EssoInfo) {
           onChange={(ev: ChangeEvent<HTMLInputElement>) => setAck(ev.target.checked)}
         />
         <span>
-          <b>Κατάλαβα: η εφαρμογή ξεκινά χωρίς τους {info.people} στρατιώτες της τωρινής ΕΣΣΟ</b>
+          <b>{goText(m)}</b>
           <small>Δεν αναιρείται με το «Αναίρεση»· γυρνά πίσω μόνο με την «Επαναφορά ΕΣΣΟ».</small>
         </span>
       </label>
@@ -293,7 +303,7 @@ export function wizardFooter(m: WizardModel, onClose: () => void) {
       </Button>
       <Button onClick={() => setStep(2)}>Συνέχεια</Button>
     </>
-  ) : step < 4 ? (
+  ) : step < 5 ? (
     <>
       {back}
       <Button onClick={() => setStep(step + 1)}>Συνέχεια</Button>
@@ -308,7 +318,7 @@ export function wizardFooter(m: WizardModel, onClose: () => void) {
         why={!ack ? 'Τσέκαρε πρώτα το κουτάκι πιο πάνω' : undefined}
         onClick={start}
       >
-        {busy ? 'Γίνεται…' : 'Ξεκίνα τη ' + essoName(e)}
+        {busy ? 'Γίνεται…' : 'Ξεκίνα την ' + essoName(e)}
       </Button>
     </>
   );

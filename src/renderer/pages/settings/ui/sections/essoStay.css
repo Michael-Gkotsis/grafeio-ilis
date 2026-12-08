@@ -1,0 +1,38 @@
+/*
+ * «Νέα ΕΣΣΟ…» step «Ποιοι μένουν;» (BEM block `essostay`): rooms with a tick for the whole room, and the list of men.
+ *
+ * Purpose: the look of ui/sections/NewEssoStay.tsx.
+ * Does NOT: style the dialog (shared/ui/Dialog.css) or the other steps.
+ * Owner layer: renderer/pages/settings. Imported by pages/pages.css into layer(pages) from app/styles/index.css.
+ * Why: PR 2.2 (P-245). Tokens only, no nesting, no !important, no colour literals.
+ * Covering test: bench:styles, test/contrast.test.ts.
+ */
+
+.essostay__rooms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+  margin: 8px 0;
+}
+.essostay__list {
+  max-height: 300px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.essostay__row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+  padding: 3px 0;
+}
+.essostay__room {
+  margin: 8px 0 2px;
+  font-weight: 700;
+}
+.essostay__what {
+  margin-left: auto;
+  color: var(--muted-fg);
+  font-size: var(--t-xs);
+}

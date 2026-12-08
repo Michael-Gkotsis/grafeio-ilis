@@ -11,7 +11,7 @@
 // Covering test: test/esso.test.ts (names, fresh state, archive); the whole flow by the Electron comparison in the PR.
 import fs from 'fs';
 import path from 'path';
-import { today, nowHM } from '../../../shared/dates';
+import { today } from '../../../shared/dates';
 import type { EssoResult, EssoStart } from '../../../shared/api';
 import { ESSO_SERIES, currentEsso, essoName, freshState } from '../../../shared/esso';
 import { KIND, NEW_KINDS, inRoster, type ListKind } from '../../../shared/sources';
@@ -28,6 +28,7 @@ import { writeOuts } from '../exports';
 import { stamp } from '../../sources';
 import { afterRoster, createNew, notify } from '../sources';
 import { archiveNow, copyInto, newRoot, settleAuto } from './archive';
+import { allowCadreFiles, markNewMen, startAudit, stayOf } from './startParts';
 import { essoBusy, okEssoDir, setEssoBusy } from './guard';
 
 /** The reason of a failed start: Greek first, the technical text after it (the result has one string only). */
@@ -87,6 +88,7 @@ export async function startEsso(o: EssoStart): Promise<EssoResult> {
   try {
     await settleAuto();
     const prev = store.state;
+    const stay = stayOf(o, prev);
     const old = currentEsso(prev);
     let arch: ReturnType<typeof archiveNow>;
     try {
@@ -103,7 +105,7 @@ export async function startEsso(o: EssoStart): Promise<EssoResult> {
     const u = unitHead(o);
     try {
       store.transact(() => {
-        store.commit(freshState(prev, e, today(), dir, u));
+        store.commit(freshState(prev, e, today(), dir, u, stay));
       });
     } catch (err) {
       return failedStart(arch.dir, err);
@@ -119,26 +121,8 @@ export async function startEsso(o: EssoStart): Promise<EssoResult> {
     setSessionStart(0);
     writeMeta({ seenAudit: 0 });
     srcMeta.allow([dir]);
-    store.addAudit(
-      {
-        at: nowHM(),
-        day: today(),
-        text:
-          'Νέα ΕΣΣΟ: ' +
-          essoName(e) +
-          '. Η προηγούμενη (' +
-          (old ? essoName(old) : 'χωρίς όνομα') +
-          ', ' +
-          arch.manifest.people +
-          ' σε δύναμη) κρατήθηκε στο ' +
-          arch.dir +
-          ' και ξαναφορτώνεται από Ρυθμίσεις › ΕΣΣΟ › Επαναφορά',
-        files: [],
-        source: 'app',
-        undoable: false,
-      },
-      null,
-    );
+    allowCadreFiles();
+    startAudit(e, old, arch.manifest.people, arch.dir, stay.size);
     const warnings = arch.missing.map((f) => 'Δεν βρέθηκε (δεν μπήκε στο αρχείο): ' + f);
     const files: string[] = [];
     const made = (k: ListKind, r: NewOut) => {
@@ -148,10 +132,11 @@ export async function startEsso(o: EssoStart): Promise<EssoResult> {
     if (ros) {
       // the user's Δυναμολόγιο of the new series: copy it into its folder, import it, use its sheets for the rest
       pending.delete(o.roster!);
+      const before = new Set(store.state.people.map((p) => p.id));
       try {
         const copy = copyInto(dir, ros.file);
         srcMeta.allow([copy]);
-        const r = runCmd({ t: 'importPeople', rows: ros.rows, source: path.basename(copy), deactivateMissing: true });
+        const r = runCmd({ t: 'importPeople', rows: ros.rows, source: path.basename(copy), deactivateMissing: !stay.size });
         if (!r.ok) warnings.push('Δεν μπήκαν οι στρατιώτες από το ' + path.basename(copy) + ': ' + r.error);
         else {
           afterRoster({
@@ -161,6 +146,7 @@ export async function startEsso(o: EssoStart): Promise<EssoResult> {
             stamp: stamp(copy) || ros.stamp,
           });
           files.push(copy);
+          markNewMen(before, e);
         }
       } catch (err) {
         warnings.push('Δεν αντιγράφηκε το Δυναμολόγιο στο ' + dir + ': ' + msgOf(err));

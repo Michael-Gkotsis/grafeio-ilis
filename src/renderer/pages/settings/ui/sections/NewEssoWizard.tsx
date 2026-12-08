@@ -10,6 +10,7 @@ import { ESSO_STEPS } from '../../model/essoView';
 import { useNewEsso } from '../../model/useNewEsso';
 import type { EssoStarted } from '../../model/useEsso';
 import { stepFour, stepOne, stepThree, stepTwo, wizardFooter } from './NewEssoSteps';
+import { StayStep } from './NewEssoStay';
 
 export interface NewEssoWizardProps {
   /** What the main process knows about the archive folder and the connected Excel files. */
@@ -49,9 +50,10 @@ export function NewEssoWizard({ info, onClose, onDone }: NewEssoWizardProps) {
       footer={wizardFooter(m, onClose)}
     >
       {step === 1 && stepOne(m, info)}
-      {step === 2 && stepTwo(m, info)}
-      {step === 3 && stepThree(m, info)}
-      {step === 4 && stepFour(m, info)}
+      {step === 2 && <StayStep m={m} />}
+      {step === 3 && stepTwo(m, info)}
+      {step === 4 && stepThree(m, info)}
+      {step === 5 && stepFour(m)}
       {err && (
         <Alert tone="bad">
           <span>{err}</span>

@@ -17,6 +17,16 @@ import { dmy } from '../../../../shared/dates';
 export const joinDir = (dir: string, name: string): string =>
   dir.replace(/[\\/]+$/, '') + (dir.includes('\\') ? '\\' : '/') + name;
 
+/**
+ * The month subfolder of a papers folder as shown on the screen: the separator the folder uses (`/` only when the path
+ * has `/` and no `\`), else `\` (the Windows way; P-253 f: «…/Α΄ ΕΣΣΟ 2027\ΕΕΕΕ-ΜΜ» mixed both).
+ */
+export const monthDir = (dir: string): string =>
+  dir + (dir.includes('/') && !dir.includes('\\') ? '/' : '\\') + 'ΕΕΕΕ-ΜΜ';
+
+/** The folder that holds `dir` (Windows or POSIX): where the running series goes when `dir` is restored. */
+export const parentDir = (dir: string): string => dir.replace(/[\\/]+$/, '').replace(/[\\/][^\\/]*$/, '') || dir;
+
 /** The Α΄ Β΄ Γ΄ Δ΄ choices of the series switch. */
 export const SERIES_ITEMS: { value: EssoSeries; label: string }[] = ESSO_SERIES.map((s) => ({
   value: s,
@@ -30,8 +40,8 @@ export const SERIES_ITEMS: { value: EssoSeries; label: string }[] = ESSO_SERIES.
  */
 export const atTxt = (at: string): string => (/^\d{4}-\d{2}-\d{2}/.test(at) ? dmy(at.slice(0, 10)) + at.slice(10) : at);
 
-/** The four steps of the «Νέα ΕΣΣΟ» wizard, in order (the dialog description numbers them from 1). */
-export const ESSO_STEPS = ['ΕΣΣΟ', 'Αρχείο τωρινής', 'Excel νέας', 'Επιβεβαίωση'];
+/** The five steps of the «Νέα ΕΣΣΟ» wizard, in order (the dialog description numbers them from 1). */
+export const ESSO_STEPS = ['ΕΣΣΟ', 'Ποιοι μένουν;', 'Αρχείο τωρινής', 'Excel νέας', 'Επιβεβαίωση'];
 
 /**
  * The request that starts the new ΕΣΣΟ.

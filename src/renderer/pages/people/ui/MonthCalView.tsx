@@ -8,6 +8,7 @@
 // Covering test: test/month-cal-7a.test.ts.
 import { monthLabel } from '../../../../core/cadre/plan';
 import { CAL_DN, CAL_OUT } from '../../../../core/cadre/monthCal';
+import { seriesNote } from '../../../../core/esso/seriesNote';
 import { isUnit } from '../../../../core/model/mode';
 import { autoOn } from '../../../../core/outs/autoOut';
 import { TYPES, type Status } from '../../../../core/model/status';
@@ -114,9 +115,12 @@ function CalBar({ C, sw }: { C: MonthCal; sw: CalSwap }) {
 }
 
 /** The legend of the colours and the hint under the grid. */
-function CalLegend() {
+function CalLegend({ ym }: { ym: string }) {
+  const { state } = useStore();
+  const series = seriesNote(state.settings, ym);
   return (
     <>
+      {series && <p className="mg-hint">{series}</p>}
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would add border and legend styling to the legend */}
       <div className="mg-legend" role="group" aria-label="Υπόμνημα">
         {LEGEND.map(([cls, label]) => (
@@ -226,7 +230,7 @@ export function MonthCalView() {
           onPick={sw.pick}
         />
       )}
-      <CalLegend />
+      <CalLegend ym={C.ym} />
       {C.ask && (
         <CalAskDialog
           ask={C.ask}

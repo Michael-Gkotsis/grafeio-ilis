@@ -14,6 +14,7 @@ import { normNote } from '../notes/notes';
 import type { ISODate } from '../lib/dates';
 import { norm } from '../lib/text';
 import type { Esso, EssoSeries } from '../model/documents';
+import { stayData } from './stayers';
 export type { Esso, EssoSeries } from '../model/documents';
 
 /** The four series of a year, in order. */
@@ -73,11 +74,14 @@ export function nextEsso(cur: Esso | null, today: ISODate): Esso {
  * υπηρεσία», the duty schedule and their posts in the guards (negative pid, with the `via` that ties them; the other
  * guard posts go) and the weapons and
  * material register with its history (the holders and drivers that are people go, because the numbers of the people
- * start again from 1: the item becomes ΑΧΡΕΩΤΟ). The Excel files of the old one are no longer sources; the
+ * start again from 1: the item becomes ΑΧΡΕΩΤΟ). The Excel files of the old soldiers are no longer sources (the cadre files stay linked); the
  * folder of the files becomes the folder of the new one (`outputDir`) and the forms go there (without a folder of their
  * own). The duty form starts from ΣΒΕΝ, like every new series. Notes: the general ones and those of the cadre stay;
  * those of the soldiers of the old ΕΣΣΟ stay in its archive.
  * @param unit unit kind, header and unit of the title as set in the first step (empty = as it was)
+ * @param stay ids of the soldiers who stay (step «Ποιοι μένουν;», P-245): they keep their record (ΑΣΜ, room, Σ.Ι.,
+ *   weapon), states, seats, «Ποιος κάνει τι», «Καμία υπηρεσία», notes, requests, the duties of the month and the
+ *   register items they hold; none or missing = every soldier goes, as always
  */
 export function freshState(
   s: AppState,
@@ -85,6 +89,7 @@ export function freshState(
   today: ISODate,
   outputDir: string,
   unit?: Pick<Settings, 'unitKind' | 'unit' | 'unitName'>,
+  stay?: ReadonlySet<number>,
 ): AppState {
   const st = s.settings;
   const forms = Object.fromEntries(
@@ -99,7 +104,8 @@ export function freshState(
   const settings: Settings = {
     ...st,
     essos: { s: e.s, y: e.y, from: today },
-    sources: {},
+    // the cadre stay, so their Excel stays linked (P-247); the files of the soldiers' lists are no longer sources
+    sources: Object.fromEntries(Object.entries(st.sources || {}).filter(([k]) => k === 'cadres' || k === 'cadreAbs')),
     newDirs: {},
     forms,
     outputDir,
@@ -108,20 +114,24 @@ export function freshState(
     baselineReviewed: true,
     ...(unit || {}),
   };
+  const kept = stay?.size ? stayData(s, stay) : null;
   return {
     ...emptyState(),
-    ...cadreAndRegister(s),
+    ...cadreAndRegister(s, kept ? new Set((kept.people || []).map((p) => p.id)) : undefined),
+    ...(kept || {}),
     rules: s.rules,
     settings,
     // empty lists, never missing: the store writes every kv key and an undefined one cannot be bound (P-243)
     gone: [],
-    outStay: {},
+    outStay: kept?.outStay || {},
     cadreList: s.cadreList,
     cadreAbs: s.cadreAbs,
-    notes: (s.notes || [])
-      .map(normNote)
-      .filter((n) => !n.pids || n.cids)
-      .map(({ pids: _x, ...n }) => n),
+    notes: kept
+      ? kept.notes || []
+      : (s.notes || [])
+          .map(normNote)
+          .filter((n) => !n.pids || n.cids)
+          .map(({ pids: _x, ...n }) => n),
   };
 }
 
@@ -136,7 +146,7 @@ function cadreGuards(all: AppState['guards'] | undefined): AppState['guards'] {
 }
 
 /** What a new ΕΣΣΟ keeps of the cadre data and the register (check Π6, 25/11); keys missing in `s` stay missing. */
-function cadreAndRegister(s: AppState): Partial<AppState> {
+function cadreAndRegister(s: AppState, stay?: ReadonlySet<number>): Partial<AppState> {
   const keep: Partial<AppState> = {};
   if (s.cadreGrants) keep.cadreGrants = s.cadreGrants;
   if (s.cadreNoDuty) keep.cadreNoDuty = s.cadreNoDuty;
@@ -164,8 +174,8 @@ function cadreAndRegister(s: AppState): Partial<AppState> {
   if (s.assets)
     keep.assets = s.assets.map(({ holder, driver, ...rest }) => ({
       ...rest,
-      ...(holder && holder.k !== 'person' ? { holder } : {}),
-      ...(driver && driver.k !== 'person' ? { driver } : {}),
+      ...(holder && (holder.k !== 'person' || stay?.has(holder.pid)) ? { holder } : {}),
+      ...(driver && (driver.k !== 'person' || stay?.has(driver.pid)) ? { driver } : {}),
     }));
   if (s.assetLog) keep.assetLog = s.assetLog;
   return keep;
