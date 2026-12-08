@@ -26,9 +26,9 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      # Κάθε πακέτο παίρνει δικό του αριθμό (0.1.<αριθμός run>), ώστε το zip να έχει άλλο όνομα από το προηγούμενο
-      # και να μη μπερδεύεται με παλιό κατέβασμα· ο αριθμός φαίνεται και μέσα στην εφαρμογή
-      - run: npm version "0.1.${{ github.run_number }}" --no-git-tag-version
+      # Every package gets its own number (1.0.<run number>; 0.1.<run number> before version 1, Michael 8/12), so the zip
+      # has another name than the previous one; the number shows in the app too. 1.0.x > 0.1.x, so old installs update.
+      - run: npm version "1.0.${{ github.run_number }}" --no-git-tag-version
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

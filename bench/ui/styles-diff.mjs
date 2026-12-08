@@ -1,4 +1,4 @@
-// Browser DOM + computed-style diff of the renderer against a base git ref (default origin/rewrite).
+// Browser DOM + computed-style diff of the renderer against a base git ref (default origin/main).
 //
 // Purpose: prove "no visible change" for structural renderer PRs and CSS PRs. Builds the CURRENT tree and the BASE ref
 //   (git worktree) the same way, serves both with vite preview, walks every screen, tab and click-opened dialog in
@@ -51,7 +51,7 @@ async function walkSide(browser, url, spec, only) {
 }
 
 async function main() {
-  const base = arg('base', 'origin/rewrite'), only = arg('only', ''), runNames = arg('runs', Object.keys(RUNS).join(',')).split(',');
+  const base = arg('base', 'origin/main'), only = arg('only', ''), runNames = arg('runs', Object.keys(RUNS).join(',')).split(',');
   const t0 = Date.now(), lap = msg => console.log(`[${((Date.now() - t0) / 1000).toFixed(0)}s] ${msg}`);
   const hash = resolveRef(ROOT, base);
   const tree = addWorktree(ROOT, hash);   // removed in finally, also when a build or the walk fails

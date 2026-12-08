@@ -1,7 +1,7 @@
 {
   "name": "grafeio-ilis",
   "productName": "Γραφείο Λοχία",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Εφαρμογή γραφείου Ίλης: προσωπικό, υπηρεσίες, εξοδούχοι, ιατρικά, ποινές, ΗΚΑΙ και Excel από templates. Χωρίς internet.",
   "main": "dist/main/main.js",
