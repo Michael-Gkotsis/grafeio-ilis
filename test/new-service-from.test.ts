@@ -2,17 +2,20 @@
 import { describe, expect, it } from 'vitest';
 import { apply, type Command, type Ctx } from '../src/shared/commands';
 import { postsOn } from '../src/shared/rules';
-import {
-  FROM_DEFAULT,
-  fromDayOf,
-  fromWhy,
-  fromWords,
-} from '../src/renderer/features/duty-blocks/model/steps';
+import { FROM_DEFAULT, fromDayOf, fromWhy, fromWords } from '../src/renderer/features/duty-blocks/model/steps';
 import { addedToastText, initialForm } from '../src/renderer/features/duty-blocks/model/view';
 import { fakeState } from './fixtures';
 
 const ctx: Ctx = { today: '2027-01-13', newId: () => 'a1' };
-const add: Command = { t: 'addBlock', phase: 'sven', name: 'ΠΕΡΙΠΟΛΟ', kind: 'other', armed: false, n: 1, hrs: '24ωρη' };
+const add: Command = {
+  t: 'addBlock',
+  phase: 'sven',
+  name: 'ΠΕΡΙΠΟΛΟ',
+  kind: 'other',
+  armed: false,
+  n: 1,
+  hrs: '24ωρη',
+};
 
 describe('addBlock with from', () => {
   it('sets the first day; the days before have no seat of it', () => {

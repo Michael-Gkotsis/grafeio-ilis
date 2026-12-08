@@ -13,6 +13,7 @@ import { addDays, dmy } from '../../lib/dates';
 import type { BlockDef } from '../../model/duty';
 import { blockOn, blocksOf, phaseName, withBlocks } from '../../model/settingsAccess';
 import type { AppState } from '../../model/state';
+import type { UserLists } from '../../model/lists';
 import type { CommandOf, Ctx, Result } from '../types';
 import { usedKeys } from '../blocks';
 
@@ -32,6 +33,34 @@ function moveGuards(s: AppState, b: BlockDef, keys: string[], from: string, acti
       if (moved.length) guards[d] = g;
     }
   return guards;
+}
+
+/**
+ * «Ποιος μπαίνει πού»: the answers of the Σ.Ι. table and of the Καταστάσεις table are kept under the id of the duty,
+ * so the copy gets its own entry with the same value in every row (label rows, category rows, user's own kinds).
+ * @returns the lists and how many answers were copied; `n` 0 = nothing to copy (the same lists object)
+ */
+export function copyWhoAnswers(
+  lists: UserLists | undefined,
+  oldId: string,
+  newId: string,
+): { lists: UserLists | undefined; n: number } {
+  if (!lists) return { lists, n: 0 };
+  let n = 0;
+  const copy = <T>(cells: Record<string, Record<string, T>> | undefined) => {
+    if (!cells) return cells;
+    return Object.fromEntries(
+      Object.entries(cells).map(([row, byDuty]) => {
+        if (byDuty[oldId] == null || byDuty[newId] != null) return [row, byDuty];
+        n++;
+        return [row, { ...byDuty, [newId]: byDuty[oldId] }];
+      }),
+    );
+  };
+  const si = lists.si?.cells ? { ...lists.si, cells: copy(lists.si.cells) } : lists.si;
+  const stat = lists.stat?.cells ? { ...lists.stat, cells: copy(lists.stat.cells) } : lists.stat;
+  if (!n) return { lists, n };
+  return { lists: { ...lists, ...(si ? { si } : {}), ...(stat ? { stat } : {}) }, n };
 }
 
 /**
@@ -83,6 +112,9 @@ export function handleBlockVersion(s: AppState, c: CommandOf<'blockVersion'>, ct
       ...settings,
       fixed: { ...fx, ...Object.fromEntries(b.posts.flatMap((p, q) => (fx[p.k] ? [[keys[q], fx[p.k]]] : []))) },
     };
+  // the answers of «Ποιος μπαίνει πού» follow the copy (P-195): a rule like «Σ.Ι. Ι3 δεν κάνει ΠΥΛΗ» stays
+  const who = copyWhoAnswers(settings.lists, b.id, id);
+  if (who.n) settings = { ...settings, lists: who.lists };
   return {
     state: { ...s, guards, settings },
     text:
@@ -94,7 +126,8 @@ export function handleBlockVersion(s: AppState, c: CommandOf<'blockVersion'>, ct
       dmy(c.from) +
       ' (η παλιά τελειώνει ' +
       dmy(old.to!) +
-      ')',
+      ')' +
+      (who.n ? ' · μαζί και οι απαντήσεις «Ποιος μπαίνει πού»' : ''),
     files: [],
   };
 }

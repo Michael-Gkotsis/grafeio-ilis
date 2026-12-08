@@ -24,8 +24,8 @@ export function FromField({ value, onChange, tomorrow, id }: FromFieldProps) {
     <fieldset className="field when-field">
       <legend className="field__label">Από πότε;</legend>
       <label>
-        <input type="radio" name={id + '-from'} checked={value.mode === 'tomorrow'} onChange={pick('tomorrow')} />{' '}
-        Από αύριο, {fromWords(tomorrow).replace('από ', '')}
+        <input type="radio" name={id + '-from'} checked={value.mode === 'tomorrow'} onChange={pick('tomorrow')} /> Από
+        αύριο, {fromWords(tomorrow).replace('από ', '')}
       </label>
       <label>
         <input type="radio" name={id + '-from'} checked={value.mode === 'other'} onChange={pick('other')} /> Από άλλη

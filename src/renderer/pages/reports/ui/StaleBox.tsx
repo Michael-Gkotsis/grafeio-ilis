@@ -42,7 +42,7 @@ export function StaleBox() {
             </span>
           </div>
           <Badge tone="warn">παλιό</Badge>
-          <Button size="sm" variant="outline" disabled={busy === f.file} onClick={() => again(f)}>
+          <Button size="sm" variant="outline" disabled={!!busy} onClick={() => again(f)}>
             Ξαναγράψε το
           </Button>
         </li>
