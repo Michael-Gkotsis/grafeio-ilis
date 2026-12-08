@@ -1,4 +1,5 @@
-// Χάρτης προτύπου, βήμα 3α (Michael 4/12): η ΗΚΑΙ με επικεφαλίδες (src/shared/cellMapHk.ts) και η πλευρά του main (cellMapModel.ts hkModelOf).
+// biome-ignore-all format: dense test code, kept line for line as in main
+// Χάρτης προτύπου, βήμα 3α (Michael 4/12): η ΗΚΑΙ με επικεφαλίδες (src/core/excel-in/cellMapHk.ts) και η πλευρά του main (cellMapModel.ts hkModelOf).
 //   Ο χρήστης λέει τι σημαίνει μια επικεφαλίδα· τα κελιά-πλήθη βγαίνουν εκεί που μια «ποιους» διασταυρώνεται με μια «τι».
 //   Στις διατάξεις του tpl-hk-layouts: με τις σωστές επικεφαλίδες βγαίνουν ΑΚΡΙΒΩΣ τα κελιά της αλήθειας· οι προτάσεις της εφαρμογής δεν δίνουν ποτέ λάθος κελί.
 // Κανένα πραγματικό όνομα· τα έντυπα και οι καταστάσεις φτιάχνονται από σπόρο.
@@ -9,17 +10,18 @@ import os from 'os';
 import path from 'path';
 import { hk1, hk2, hk3, hk4, hk5, hk6, type HkTpl } from './tpl-hk-layouts';
 import { genHkState } from './hk-gen';
-import { apply, type Ctx } from '../src/shared/commands';
+import { apply } from '../src/core/commands';
+import type { Ctx } from '../src/core/commands/types';
 import { draftMap, hkModelOf, mapTry } from '../src/main/cellMapModel';
 import { fillHkai, TemplateError } from '../src/main/exports';
-import { tplHash } from '../src/main/cellFill';
-import { askHeads, COL_SKIP, crossCells, crossSlots, headGuesser, hkCover, hkUnshown, isLabel, ROW_SKIP, type HkSheet } from '../src/shared/cellMapHk';
-import { asHeads, cellMapsOf, mapValues, type CellMap, type MapHead, type MapSlot } from '../src/shared/cellMap';
-import { ABS_KEYS, HkEngine, KOL_KEYS, liveCol, type ColRule } from '../src/shared/hkRules';
-import { buildLexicon } from '../src/shared/lexicon';
-import { hkaiClassify, hkaiCounts } from '../src/shared/rules';
-import type { AppState } from '../src/shared/domain';
-import type { MapModel } from '../src/shared/cellMapEdit';
+import { tplHash } from '../src/main/shared/forms/cellFill';
+import { askHeads, COL_SKIP, crossCells, crossSlots, headGuesser, hkCover, hkUnshown, isLabel, ROW_SKIP, type HkSheet } from '../src/core/excel-in/cellMapHk';
+import { asHeads, cellMapsOf, mapValues, type CellMap, type MapHead, type MapSlot } from '../src/core/excel-in/cellMap';
+import { ABS_KEYS, HkEngine, KOL_KEYS, liveCol, type ColRule } from '../src/core/excel-in/hkRules';
+import { buildLexicon } from '../src/core/excel-in/lexicon';
+import { hkaiClassify, hkaiCounts } from '../src/core/duty/hkaiCount';
+import type { AppState } from '../src/core/model/state';
+import type { MapModel } from '../src/core/excel-in/cellMapEdit';
 
 const D = '2026-10-27'; const SEEDS = [1, 2, 3];
 let seq = 0; const ctx: Ctx = { today: D, newId: () => 'u' + ++seq };

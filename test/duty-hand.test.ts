@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // «Υπηρεσίες του μήνα με το χέρι» (Michael, 27/11): ο χρήστης γράφει το ΣΥΝΟΛΟ του μήνα ανά υπηρεσία. Έξτρα = max(0, γραμμένο − όσες έχει η εφαρμογή
 // με ημερομηνία ως τη μέρα αποθήκευσης). Μετρούν στη σειρά δικαιοσύνης, στα όρια και στον Έλεγχο υπηρεσιών· ΚΑΝΕΝΑ Excel δεν αλλάζει. Μόνο ψεύτικα ονόματα.
 import { describe, expect, it, vi } from 'vitest';
@@ -8,14 +9,16 @@ import os from 'os';
 import path from 'path';
 import { apply, type Command } from '../src/shared/commands';
 import { DEFAULT_BLOCKS, emptyState, type AppState } from '../src/shared/domain';
-import { dutyCount, dutyLimitInfo, dutyStats, fairCompare, fairMap, fairOf, handExtras, monthDuties, monthStats, pickPeople, ruleBlock, seatPeople, statOf } from '../src/shared/rules';
+import { dutyStats, fairCompare, fairMap, fairOf, monthDuties, monthStats, pickPeople, ruleBlock, seatPeople, statOf } from '../src/shared/rules';
+import { dutyCount, dutyLimitInfo } from '../src/core/duty/dutyLimit';
+import { handExtras } from '../src/core/duty/dutyHand';
 import { freshState } from '../src/shared/esso';
 import { Workbook } from '../src/main/xlsx';
 import { dutyCheck } from '../src/main/excel';
-import { Store } from '../src/main/db';
-import { checkSheet } from '../src/renderer/sheets';
-import { DutyHandDialog } from '../src/renderer/screens/dutyHand';
-import { StoreCtx, type StoreValue } from '../src/renderer/store';
+import { Store } from '../src/main/shared/db/store';
+import { checkSheet } from '../src/renderer/shared/lib/sheets/check';
+import { DutyHandDialog } from '../src/renderer/pages/guard/ui/DutyHandDialog';
+import { StoreCtx, type StoreValue } from '../src/renderer/shared/model';
 import { fakeState } from './fixtures';
 
 // το παράθυρο ζωγραφίζεται με react-dom/server (χωρίς DOM): η πύλη (portal) δίνει απλώς το περιεχόμενο

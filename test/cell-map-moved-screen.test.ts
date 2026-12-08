@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-// Χάρτης προτύπου, βήμα 4α (Michael 4/12): το πλαίσιο «Το αρχείο άλλαξε» στις δύο οθόνες «Χάρτης…» (src/renderer/screens/cellMapMoved.ts).
+// biome-ignore-all format: dense test code, kept line for line as in main
+// Χάρτης προτύπου, βήμα 4α (Michael 4/12): το πλαίσιο «Το αρχείο άλλαξε» στις δύο οθόνες «Χάρτης…» (src/renderer/features/cell-map: ui/MovedBox.tsx, model/moved.ts, model/useMoved.ts).
 // Το αρχείο της μονάδας δεν είναι πια αυτό που είχε τον χάρτη: η οθόνη ανοίγει με τον χάρτη στις νέες θέσεις, λέει τι βρέθηκε πού, δείχνει το έντυπο
 // «Όπως ήταν», και η «Αποθήκευση και χρήση» ανοίγει μόνο αφού ο χρήστης δει τα κελιά που άλλαξαν θέση. Μόνο ψεύτικα ονόματα.
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -13,23 +14,23 @@ import { hk6 } from './tpl-hk-layouts';
 import { svForm } from './tpl-moved-forms';
 import { genHkState } from './hk-gen';
 import { fakeState } from './fixtures';
-import { apply, type Ctx } from '../src/shared/commands';
+import { apply } from '../src/core/commands';
+import type { Ctx } from '../src/core/commands/types';
 import { draftMap, hkModelOf, mapModelOf } from '../src/main/cellMapModel';
-import { keepCopy } from '../src/main/cellMapKeep';
-import { TPL_FOLDER } from '../src/main/eikones';
-import { tplHash } from '../src/main/cellFill';
-import { previewOf } from '../src/main/formPreview';
-import { Workbook } from '../src/main/xlsx';
-import { askHeads, coverKeys, crossCells, crossSlots, hkCover, type HkSheet } from '../src/shared/cellMapHk';
-import type { MapHead, MapSlot } from '../src/shared/cellMap';
-import { sortRefs, type MapModel, type MapMoved, type MapSaveReq } from '../src/shared/cellMapEdit';
-import type { AppState } from '../src/shared/domain';
-import { CellMapDialog } from '../src/renderer/screens/cellMap';
-import { HkMapDialog } from '../src/renderer/screens/cellMapHk';
-import { MOVED_LATER, MOVED_WHY, MovedBox, movedWhy, newCells, wasMarks, type MovedProps } from '../src/renderer/screens/cellMapMoved';
-import { StoreCtx } from '../src/renderer/store';
-import { ToastProvider } from '../src/renderer/ui';
-import type { MapScreen } from '../src/shared/api';
+import { keepCopy } from '../src/main/shared/forms/cellMapKeep';
+import { TPL_FOLDER } from '../src/main/shared/images';
+import { tplHash } from '../src/main/shared/forms/cellFill';
+import { previewOf } from '../src/main/features/print/formPreview';
+import { Workbook } from '../src/main/shared/excel/xlsx';
+import { askHeads, crossCells, crossSlots, hkCover, type HkSheet } from '../src/core/excel-in/cellMapHk';
+import { coverKeys } from '../src/core/excel-in/cellMapHkDraft';
+import type { MapHead, MapSlot } from '../src/core/excel-in/cellMap';
+import { sortRefs, type MapModel, type MapMoved, type MapSaveReq } from '../src/core/excel-in/cellMapEdit';
+import type { AppState } from '../src/core/model/state';
+import { CellMapDialog, HkMapDialog, MOVED_LATER, MOVED_WHY, MovedBox, movedWhy, newCells, wasMarks, type MovedProps } from '../src/renderer/features/cell-map';
+import { StoreCtx } from '../src/renderer/shared/model';
+import { ToastProvider } from '../src/renderer/shared/ui';
+import type { MapScreen } from '../src/shared/ipc/cellMap';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const D = '2026-10-27', D2 = '2026-11-16'; let seq = 0; const ctx: Ctx = { today: D, newId: () => 'u' + ++seq };
@@ -122,6 +123,7 @@ describe('το παράθυρο «Χάρτης…» της ΗΚΑΙ όταν τ�
     expect(tint()).toContain('td[data-a="' + mv.was[0] + '"]'); expect(tint()).not.toContain('rgba(56,132,255'); expect(tint()).not.toContain('outline'); expect(text()).toContain('Εδώ έγραφε η εφαρμογή πριν από την αλλαγή του αρχείου.');
     await press(/^Το αρχείο τώρα$/); expect(tint()).toContain('rgba(56,132,255');
     await press(/^Σωστό$/);
+    await act(async () => { btn(/^Όλα μένουν όπως είναι$/)?.click(); });   // τα παλιά κείμενα του εντύπου μένουν όπως είναι
     expect(btn(/^Σωστό$/)).toBeUndefined(); expect(text()).toContain('Τα είδες.'); expect(btn(/^Αποθήκευση και χρήση/)!.disabled).toBe(false);
     await press(/^Αποθήκευση και χρήση/);
     expect(saved).toHaveLength(1); expect(closed).toBe(1); expect(saved[0].done).toBe(true);

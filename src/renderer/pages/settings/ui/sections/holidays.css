@@ -1,0 +1,35 @@
+/*
+ * «Αργίες» (BEM block `hol-row`): a row per holiday with the day, the name, the kind and the switch.
+ *
+ * Purpose: the look of ui/sections/HolidaysCard.tsx (UX v2 step 4, mockup 44): the next holidays first, each with a
+ *   switch «Ισχύει / Δεν ισχύει για εμάς».
+ * Does NOT: style the shared Switch, Badge or Button.
+ * Owner layer: renderer/pages/settings. Imported by pages/pages.css into layer(pages).
+ * Why: tokens only, no nesting, no !important, no colour literals.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.hol-list {
+  list-style: none;
+  margin: 0 0 var(--gap-3);
+  padding: 0;
+}
+.hol-row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+  padding: var(--gap-2) 0;
+  border-top: 1px solid var(--border);
+}
+.hol-row__day {
+  min-width: 120px;
+  color: var(--muted-fg);
+}
+.hol-row__name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.hol-row--off .hol-row__name {
+  text-decoration: line-through;
+  color: var(--muted-fg);
+}

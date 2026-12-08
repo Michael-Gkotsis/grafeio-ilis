@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // ΗΚΑΙ/ΗΚΑΛ άλλων μονάδων: τίτλος και ημερομηνία σε κάθε μορφή που έχουμε δει (Michael, 24/11: «πρόβλημα με την ημερομηνία», «Λάθος κελί: 2»).
 // Τυχαία έντυπα (tplgen) με τίτλο «Ημερήσια αναφορά της ___ της / /», ημερομηνία σε δικό της κελί, «ΣΤΓ 915, / /» και κελί με τύπο
 // στη θέση που θα έγραφε η εφαρμογή. Ό,τι κι αν έχει το έντυπο: ποτέ λάθος αντί για αρχείο, ποτέ κελί χωρίς γράμμα στήλης, η
@@ -5,12 +6,12 @@
 import { describe, expect, it } from 'vitest';
 import ExcelJS from 'exceljs';
 import { fillHkai } from '../src/main/exports';
-import { previewOf } from '../src/main/formPreview';
+import { previewOf } from '../src/main/features/print/formPreview';
 import { Workbook, toSerial } from '../src/main/xlsx';
-import { detectHkai } from '../src/shared/sources';
-import { apply } from '../src/shared/commands';
+import { detectHkai } from '../src/core/excel-in/hkaiSheet';
+import { apply } from '../src/core/commands';
 import { hkaiAdaptive, modelOfFile, profileFor } from '../src/main/tplAdapt';
-import { emptyChoices } from '../src/shared/tplMap';
+import { emptyChoices } from '../src/core/excel-in/tplMap';
 import type { AppState } from '../src/shared/domain';
 import { fakeState } from './fixtures';
 import { genHkai, rng, int, pick, chance, save, col } from './tplgen';

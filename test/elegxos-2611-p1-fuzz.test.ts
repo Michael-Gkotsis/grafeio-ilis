@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Έλεγχος 25/11, Π1 (υπηρεσίες στρατιωτών και στελεχών): τυχαίοι συνδυασμοί ρυθμίσεων × 60 μέρες, μόνο με εντολές (apply), όπως ο λοχίας:
 // αυτόματη συμπλήρωση (και από θαλάμους, και ΠΣΚ), στέλεχος με το χέρι σε θέση στρατιωτών και σε θέση «Μόνο στελέχη», υπηρεσία στο πρόγραμμα
 // στελεχών, σβήσιμο από τις δύο πλευρές, ανενεργή υπηρεσία, μόνιμο άτομο, όριο υπηρεσιών, λειτουργία μονάδας με 2 υπηρεσίες/μέρα.
@@ -9,12 +10,15 @@ import { apply, type Command } from '../src/shared/commands';
 import { blocksOf, type AppState, type Cadre, type CadreDutyCfg } from '../src/shared/domain';
 import { addDays, type ISODate } from '../src/shared/dates';
 import { live } from '../src/shared/ranks';
-import { dutyPool, guardUnavailable, isUnarmed, lastResort, statusWarn, cadreOf, cadreOnlyAll, cadreOnlyOf, dutyLimitOf, dutyCount, dutyStats, fixedIds, monthDuties, pickPeople, postsOf, twoMode } from '../src/shared/rules';
-import { dutyCfgOf, dutySheet, linkedSvc, monthCount, monthLimit, personOf, runsOn } from '../src/shared/cadreDuty';
+import { dutyPool, guardUnavailable, isUnarmed, lastResort, statusWarn, cadreOf, dutyStats, fixedIds, monthDuties, pickPeople, postsOf, twoMode } from '../src/shared/rules';
+import { dutyCfgOf, dutySheet, monthCount, monthLimit, personOf, runsOn } from '../src/shared/cadreDuty';
 import { cadreStatusOn } from '../src/shared/cadre';
 import { monthOf } from '../src/shared/cadrePlan';
 import { frouraLayout } from '../src/shared/froura';
 import { Store } from '../src/main/db';
+import { cadreOnlyAll, cadreOnlyOf } from '../src/core/duty/cadreOnly';
+import { dutyCount, dutyLimitOf } from '../src/core/duty/dutyLimit';
+import { linkedSvc } from '../src/core/cadre/seatLink';
 import { rng } from './duty-sim';
 import { fakeState } from './fixtures';
 

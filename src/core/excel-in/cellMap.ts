@@ -1,0 +1,225 @@
+// Template map («Χάρτης προτύπου»): for a form of another unit the app keeps WHAT goes into EVERY cell.
+//
+// Purpose: the value of every map cell for a day (`mapValues`, `mapText`), which person of a list a cell takes
+//   (`listRank`, `listCells`), the lists with more people than rows (`listsOver`) and the seats that have a person but
+//   no cell (`seatsWithoutCell`). It re-exports the shapes (cellMapTypes.ts: `CellMap`, `MapSlot`, `RowOp`…) and the
+//   reading from the settings (cellMapRead.ts: `cellMapsOf`, `cellMapFor`, `asRowOps`…), so this is the one path the
+//   rest of the app imports.
+// Does NOT: read or write a file (main/shared/forms/cellFill.ts does), find tables or read the words of a form, make a
+//   map (the screens do), or give the value of a back page cell of the ΗΚΑΙ (main/shared/forms/cellBack.ts does).
+// Owner layer: core/excel-in (pure).
+// Why: the old paths read the words of the form again on every export and guessed where each value goes; a wrong guess
+//   damaged the unit's form. The map is made once; the export writes only its cells, so the layout of the form (across,
+//   down, two tables, the unit's own words) does not matter. A count cell uses the rules of hkRules.ts (the same numbers
+//   as `hkaiCounts`); a seat cell holds the person of one service seat of the day (`guards[date][k]`); a text cell holds a
+//   text of the form that changes with the day (the title with the date); a list cell holds the i-th person of a name
+//   list (cellMapLists.ts: a state, the outs or the stayers of the day, a room). Row changes (a new duty, a new state
+//   list, a duty of the form the unit does not have) are done on the output copy before the cells are written, so the
+//   cells of the map are the places AFTER the changes and the unit's file never changes. An ΗΚΑΙ map also keeps the
+//   headings the user answered on the screen (`heads`, cellMapHk.ts); they are for the screen only.
+// Covering test: test/cell-map.test.ts, test/cell-map-hk.test.ts (headings, totals with own columns),
+//   test/cell-map-lists.test.ts (name lists).
+import type { AppState } from '../model/state';
+import { DOW_FULL, addDays, dmy, parseD, type ISODate } from '../lib/dates';
+import { hkOn } from '../model/settingsAccess';
+import { dayTimes } from '../outs/dayTimes';
+import { hkColsOf } from '../people/hkRows';
+import { hkaiClassify } from '../duty/hkaiCount';
+import { seatMap } from '../duty/indexes';
+import { buildLexicon } from './lexicon';
+import { isMorePart, listLabel, listRows, morePart, type ListRow } from './cellMapLists';
+import { cadreOn, cadrePart, cdOf, personPart } from './cellMapSources';
+import { isNamePart, type CellMap, type ListPart, type MapSlot, type SlotValue } from './cellMapTypes';
+import { HkEngine, liveCol } from './hkRules';
+
+export * from './cellMapTypes';
+export * from './cellMapRead';
+
+/**
+ * The words a text cell may hold: `{date}` = 16/11/2026, `{dateLong}` = 16 ΝΟΕΜΒΡΙΟΥ 2026, `{weekday}` = Δευτέρα; and the
+ * hours of the day (`dayTimes`: the change of that day wins over the weekday row): `{out}` = the start of the exits,
+ * `{back}` = the return of the exits, `{backDn}` = the return of the ΔΝ of that day's exits (kept on the next day; all «HH:MM»).
+ * P-213: `{unit1}` `{unit2}` `{unit3}` = the three unit lines of the settings, `{unitName}` = the unit name, `{commander}`
+ * and `{sergeant}` = the signers (the text of the settings; the writer makes capitals).
+ */
+export const MAP_WORDS = [
+  '{date}',
+  '{dateLong}',
+  '{weekday}',
+  '{out}',
+  '{back}',
+  '{backDn}',
+  '{unit1}',
+  '{unit2}',
+  '{unit3}',
+  '{unitName}',
+  '{commander}',
+  '{sergeant}',
+] as const;
+const MONTH_GEN = [
+  'ΙΑΝΟΥΑΡΙΟΥ',
+  'ΦΕΒΡΟΥΑΡΙΟΥ',
+  'ΜΑΡΤΙΟΥ',
+  'ΑΠΡΙΛΙΟΥ',
+  'ΜΑΪΟΥ',
+  'ΙΟΥΝΙΟΥ',
+  'ΙΟΥΛΙΟΥ',
+  'ΑΥΓΟΥΣΤΟΥ',
+  'ΣΕΠΤΕΜΒΡΙΟΥ',
+  'ΟΚΤΩΒΡΙΟΥ',
+  'ΝΟΕΜΒΡΙΟΥ',
+  'ΔΕΚΕΜΒΡΙΟΥ',
+];
+
+/**
+ * The text of a text cell for day `date`: every word of `MAP_WORDS` becomes the day or its hours. The writer makes
+ * capitals.
+ * @param s the state, for the hours of the day (`rules`, `settings`, `dayPlan`)
+ */
+export function mapText(
+  text: string,
+  date: ISODate,
+  s: Pick<AppState, 'rules' | 'settings'> & Partial<Pick<AppState, 'dayPlan'>>,
+): string {
+  const day = parseD(date);
+  const times = dayTimes(s, date);
+  const { unit, unitName, signers } = s.settings;
+  // a function as the replacement: a «$» in a name is a name, not a pattern
+  const put = (value: string | undefined) => () => value || '';
+  return text
+    .replace(/\{unit1\}/g, put(unit?.[0]))
+    .replace(/\{unit2\}/g, put(unit?.[1]))
+    .replace(/\{unit3\}/g, put(unit?.[2]))
+    .replace(/\{unitName\}/g, put(unitName))
+    .replace(/\{commander\}/g, put(signers?.commander))
+    .replace(/\{sergeant\}/g, put(signers?.sergeant))
+    .replace(/\{out\}/g, times.out)
+    .replace(/\{backDn\}/g, dayTimes(s, addDays(date, 1)).backDn) // the ΔΝ return of day `date` is kept on the next day
+    .replace(/\{back\}/g, times.backOut)
+    .replace(/\{dateLong\}/g, day.getDate() + ' ' + MONTH_GEN[day.getMonth()] + ' ' + day.getFullYear())
+    .replace(/\{date\}/g, dmy(date))
+    .replace(/\{weekday\}/g, DOW_FULL[day.getDay()]);
+}
+
+/**
+ * Which person of a state list a list cell takes: the place of its number `i` among the numbers the state has in the
+ * map, with no holes. When a cell of a list leaves the map or its row is deleted (i: 0, 2), the next cell takes the
+ * 2nd person, not the 3rd, so no person is lost in the middle.
+ * @returns the person index (from 0) for a list slot of `slots`
+ */
+export function listRank(slots: MapSlot[]): (slot: { state: string; i: number }) => number {
+  const numbers = slots.reduce((byState, slot) => {
+    if (slot.t === 'list') byState.set(slot.state, (byState.get(slot.state) || new Set<number>()).add(slot.i));
+    return byState;
+  }, new Map<string, Set<number>>());
+  const order = new Map([...numbers].map(([state, set]) => [state, [...set].sort((a, b) => a - b)] as const));
+  return (slot) => Math.max(0, (order.get(slot.state) || []).indexOf(slot.i));
+}
+
+/** What a list cell writes for the person `row`, who is number `n` (from 0) of his list. An empty text gives null. */
+const listValue = (row: ListRow, part: ListPart, n: number): string | number | null => {
+  const value = isMorePart(part) ? morePart(row, part, n) : personPart(row.p, part);
+  return value === '' ? null : value;
+};
+
+const isValueSlot = (slot: MapSlot): slot is Exclude<MapSlot, { t: 'back' }> => slot.t !== 'back';
+
+/**
+ * The value of every cell of the map for day `date`, in the order of the slots. The cells of the back page of the ΗΚΑΙ
+ * are left out: main gives their values (main/shared/forms/cellBack.ts).
+ * A seat with no person gives null (the cell is emptied). Text is given as the app holds it; the writer makes capitals.
+ */
+export function mapValues(s: AppState, date: ISODate, map: CellMap): SlotValue[] {
+  let engine: HkEngine | null = null;
+  // the classification of the whole unit is made once, and only when the map has a count cell
+  const counts = (): HkEngine => {
+    engine ||= new HkEngine(
+      hkaiClassify(s, date),
+      buildLexicon({ lists: s.settings.lists }),
+      hkOn(s.settings, 'prov') ? s.settings.hkai?.prov || {} : {},
+    );
+    return engine;
+  };
+  const personById = seatMap(s);
+  const seats = s.guards[date] || {};
+  // the people of a list are found once per list, in the order of `listRows`
+  const lists = new Map<string, ListRow[]>();
+  const inList = (state: string): ListRow[] => {
+    if (!lists.has(state)) lists.set(state, listRows(s, date, state));
+    return lists.get(state)!;
+  };
+  const rank = listRank(map.slots);
+  const ownCols = hkColsOf(s.settings.lists);
+  return map.slots.filter(isValueSlot).map((slot) => {
+    const at = { sheet: slot.sheet || map.sheet, ref: slot.ref };
+    if (slot.t === 'count') {
+      // a total of a whole group also counts the own columns the unit added after the map was saved
+      const n = counts().count(slot.row, liveCol(slot.col, ownCols));
+      return { ...at, value: n || (slot.zero ? 0 : null) };
+    }
+    if (slot.t === 'text') return { ...at, value: mapText(slot.text, date, s) };
+    if (slot.t === 'list') {
+      const n = rank(slot);
+      const row = inList(slot.state)[n];
+      return { ...at, value: row ? listValue(row, slot.part, n) : null };
+    }
+    const cd = cdOf(slot.k);
+    if (cd != null) {
+      // a cadre duty of the day (`cd:<serviceId>`): nobody on it = the old text of the form must not stay
+      const member = cadreOn(s, date, cd);
+      return { ...at, value: (member && cadrePart(member, slot.part)) || null };
+    }
+    const person = seats[slot.k] != null ? personById.get(seats[slot.k] as number) : undefined;
+    return { ...at, value: (person && personPart(person, slot.part)) || null };
+  });
+}
+
+/**
+ * The rows each list has in the map: the different numbers `i` of its cells with a name. A list with no name column at
+ * all counts the numbers of all its cells.
+ */
+export function listCells(slots: MapSlot[]): Map<string, Set<number>> {
+  const rowsOf = (named: boolean) =>
+    slots.reduce(
+      (rows, slot) =>
+        slot.t === 'list' && (!named || isNamePart(slot.part))
+          ? rows.set(slot.state, (rows.get(slot.state) || new Set<number>()).add(slot.i))
+          : rows,
+      new Map<string, Set<number>>(),
+    );
+  const named = rowsOf(true);
+  return new Map([...rowsOf(false)].map(([state, rows]) => [state, named.get(state) || rows]));
+}
+
+/**
+ * The lists that have more people on day `date` than rows in the map. The export reports them: a person the form has
+ * no row for is not hidden. A cell with no name in it (rank, room, α/α…) does not count as a row.
+ */
+export function listsOver(
+  s: AppState,
+  date: ISODate,
+  map: CellMap,
+): { state: string; label: string; people: number; cells: number }[] {
+  return [...listCells(map.slots)]
+    .map(([state, rows]) => ({
+      state,
+      label: listLabel(state),
+      people: listRows(s, date, state).length,
+      cells: rows.size,
+    }))
+    .filter((list) => list.people > list.cells);
+}
+
+/**
+ * The seats (of `keys`, the seats of the phase) that have a person on day `date` but no cell for the name in the map.
+ * The export reports them; it does not hide a person the form has no place for. A cell for the rank alone does not count.
+ */
+export function seatsWithoutCell(s: AppState, date: ISODate, map: CellMap, keys: string[]): string[] {
+  const named = new Set([
+    ...(map.skip || []),
+    ...map.slots.flatMap((slot) => (slot.t === 'seat' && isNamePart(slot.part) ? [slot.k] : [])),
+  ]);
+  const personById = seatMap(s);
+  const seats = s.guards[date] || {};
+  return keys.filter((k) => seats[k] != null && personById.has(seats[k] as number) && !named.has(k));
+}

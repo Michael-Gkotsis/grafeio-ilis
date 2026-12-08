@@ -1,8 +1,10 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Νέα ΕΣΣΟ: μένουν τα δεδομένα στελεχών και μητρώου (υπόλοιπα αδειών, πρόγραμμα υπηρεσιών, οπλισμός). Μόνο ψεύτικα ονόματα.
 import { describe, expect, it } from 'vitest';
 import { apply, type Command } from '../src/shared/commands';
 import { freshState } from '../src/shared/esso';
-import type { AppState, Asset } from '../src/shared/domain';
+import type { AppState } from '../src/shared/domain';
+import type { Asset } from '../src/core/model/assets';
 import { fakeState } from './fixtures';
 
 const TODAY = '2026-12-01';

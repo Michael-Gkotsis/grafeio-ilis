@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Ο έλεγχος «Σήμερα, Δύναμη, ΗΚΑΙ και ΔΥΝΑΜΗ συμφωνούν» για μία μέρα (από το strength-consistency.test.ts, για να τον καλεί και το p8-soak)
 import { activePeople, awayText, postBy, hkaiCounts, hkMin, kolView, statusesAt, strengthOf } from '../src/shared/rules';
 import { strengthView } from '../src/shared/strengthView';

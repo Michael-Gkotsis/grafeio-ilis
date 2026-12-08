@@ -1,0 +1,98 @@
+<div>
+  <div class="page-head">
+    <div>
+      <h1>
+        Ρυθμίσεις
+      </h1>
+      <p class="page-head__sub">
+        Η μονάδα, οι υπηρεσίες, οι λίστες, τα αρχεία Excel και τα έντυπα που συμπληρώνει η εφαρμογή.
+      </p>
+    </div>
+    <input type="search" class="ui-input settings__search" aria-label="Αναζήτηση ρύθμισης" placeholder="Βρες ρύθμιση…" value=""/>
+  </div>
+  <div class="settings__grid">
+    <nav class="settings__nav" aria-label="Ρυθμίσεις">
+      <button type="button" class="settings__navitem">
+        Αρχή
+      </button>
+      <button type="button" class="settings__navitem">
+        Η μονάδα μου
+      </button>
+      <button type="button" class="settings__navitem">
+        Υπηρεσίες
+      </button>
+      <button type="button" class="settings__navitem">
+        Έξοδοι και ΗΚΑΙ
+      </button>
+      <button type="button" class="settings__navitem">
+        Λίστες και κωδικοί
+      </button>
+      <button type="button" class="settings__navitem" aria-current="page">
+        Αρχεία Excel
+      </button>
+      <button type="button" class="settings__navitem">
+        Χαρτιά: υπογραφές και θέσεις
+      </button>
+      <button type="button" class="settings__navitem">
+        Αυτός ο υπολογιστής
+      </button>
+    </nav>
+    <div class="settings__body">
+      <div class="settings__tabs">
+        <div class="ui-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected="true">
+            Φέρε Δυναμολόγιο από Excel
+          </button>
+          <button type="button" role="tab" aria-selected="false">
+            Αρχεία Excel
+          </button>
+          <button type="button" role="tab" aria-selected="false">
+            Ονόματα αρχείων
+          </button>
+          <button type="button" role="tab" aria-selected="false">
+            Πρότυπα εφαρμογής
+          </button>
+          <button type="button" role="tab" aria-selected="false">
+            Γράμματα Excel
+          </button>
+        </div>
+      </div>
+      <section class="ui-card">
+        <div class="ui-card__head">
+          <h2>
+            Φέρε Δυναμολόγιο από Excel
+          </h2>
+        </div>
+        <div class="ui-card__body">
+          <p style="margin-top:0">
+            Διαβάζει το φύλλο 
+            <b>
+              ΣΥΝΟΛΙΚΟ
+            </b>
+             (βαθμός, Ο/Σ, ονοματεπώνυμο, πατρώνυμο, ΑΣΜ, τηλέφωνο, θάλαμος, Σ.Ι., ρόλος), τα 
+            <b>
+              ΠΟΣΤΑ
+            </b>
+             και το 
+            <b>
+              ΕΚΤΟΣ ΔΥΝΑΜΗΣ
+            </b>
+            . Οι στήλες βρίσκονται από τις επικεφαλίδες· αν κάτι δεν βρεθεί σωστά, το δείχνεις στα 
+            <button type="button" class="ui-btn ui-btn--link">
+              Αρχεία Excel
+            </button>
+            .
+          </p>
+          <p class="note">
+            Όσοι υπάρχουν ήδη ενημερώνονται (ταίριασμα με ΑΣΜ, αλλιώς ονοματεπώνυμο και πατρώνυμο). Οι υπηρεσίες, τα ιατρικά και οι ποινές τους μένουν. Μετά την εισαγωγή, όταν διορθώνεις στοιχεία ατόμου στην εφαρμογή (π.χ. Σ.Ι., τηλέφωνο), η διόρθωση γράφεται και στο κελί του στο Δυναμολόγιο.
+          </p>
+          <button type="button" class="ui-btn ui-btn--default">
+            Διάλεξε αρχείο Δυναμολογίου…
+          </button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<div class="ui-toasts" aria-live="polite">
+</div>

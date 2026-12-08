@@ -1,19 +1,27 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Ρυθμίσεις › Οπλισμός και υλικό με λίστες (24/11): μετονομασία τύπου (εγγραφές + αναίρεση), παρελκόμενα λίστα ↔ κείμενο (accs ↔ acc),
 // παλιές ρυθμίσεις χωρίς accs, το κείμενο παρελκομένων στο Excel «ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ» όπως πριν, και η οθόνη (κατηγορίες σε 3 ομάδες, chips).
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import React from 'react';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { apply, type Command } from '../src/shared/commands';
-import type { AppState, Asset } from '../src/shared/domain';
-import { accsToText, assetCfgOf, assetSheets, assetView, cleanAsset, parseAccText } from '../src/shared/assets';
+import type { AppState } from '../src/shared/domain';
+import type { Asset } from '../src/core/model/assets';
+import { accsToText, assetCfgOf, assetView, cleanAsset, parseAccText } from '../src/core/assets/assets';
+import { assetSheets } from '../src/core/assets/assetSheets';
 import { Store } from '../src/main/db';
-import { AssetsCard } from '../src/renderer/screens/assetsSet';
-import { StoreCtx } from '../src/renderer/store';
+import { AssetsCard } from '../src/renderer/pages/settings/ui/sections/AssetsCard';
+import { StoreCtx } from '../src/renderer/shared/model';
 import { fakeState } from './fixtures';
+import * as H from './support/screens-harness';
 
+vi.mock('react', async (orig) => (await import('./support/ssr-shims')).mockReact(orig));
+vi.mock('react-dom', async (orig) => (await import('./support/ssr-shims')).mockReactDom(orig));
+
+beforeAll(() => H.quietKnownWarnings());
 const D = '2026-11-24';
 const WASM = path.join(__dirname, '..', 'node_modules', 'sql.js', 'dist', 'sql-wasm.wasm');
 let n = 0;

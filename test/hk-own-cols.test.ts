@@ -1,3 +1,4 @@
+// biome-ignore-all format: dense test file kept line for line as in main
 // «Δικές μου στήλες» της ΗΚΑΙ (UserLists.hkCols, Michael 17/11).
 // (α) εντολή setHkCols: προσθήκη, μετονομασία, διαγραφή, έλεγχος, κείμενο Ιστορικού· (β) μέτρηση: μια δική σου στήλη ισοδυναμεί με την αντίστοιχη βασική
 // (απόντες = Υπηρεσία φυλακίων, κωλυόμενοι = Σε κίνηση) σε τυχαίους κόσμους· (γ) διαγραφή: όλα γυρνούν στην προεπιλογή, κανείς δεν χάνεται·
@@ -21,7 +22,7 @@ import { fillAdaptive } from '../src/main/fillAdaptive';
 import { Workbook } from '../src/main/xlsx';
 import { modelOfBuffer } from '../src/main/bookModel';
 import { findSoffice } from '../src/main/xlsConvert';
-import { Evaluator } from '../src/shared/sheetEval';
+import { Evaluator } from '../src/core/excel-in/sheetEval';
 import { upper } from '../src/shared/text';
 import { cellRef, colLetter } from '../src/shared/sheetModel';
 

@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // ΦΡΟΥΡΑ (έντυπο της εφαρμογής): ακολουθεί τις υπηρεσίες. Μετονομασμένη βασική υπηρεσία = τίτλος πίνακα· λιγότερα νούμερα = φεύγουν οι κενές γραμμές.
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';

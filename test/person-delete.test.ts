@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Διαγραφή στρατιώτη / στελέχους (shared/personDelete.ts): μένουν οι υπηρεσίες ως και σήμερα με το όνομα, φεύγουν οι υπόλοιπες αναφορές,
 // ο αριθμός δεν ξαναδίνεται, κρυφός παντού αλλού, μία αναίρεση γυρίζει όλα όπως ήταν.
 import { describe, expect, it } from 'vitest';
@@ -7,7 +8,8 @@ import path from 'path';
 import { apply, type Command } from '../src/shared/commands';
 import type { AppState } from '../src/shared/domain';
 import { activePeople, dutyStats, pickPeople, seatMap } from '../src/shared/rules';
-import { goneWithDuty } from '../src/shared/personDelete';
+import { deleteImpact, goneWithDuty } from '../src/core/people/personDelete';
+import { goRows, nameMatches } from '../src/renderer/features/person-delete/model/view';
 import { checkSheet } from '../src/renderer/sheets';
 import { Store } from '../src/main/db';
 import { fakeState } from './fixtures';
@@ -96,5 +98,19 @@ describe('διαγραφή στρατιώτη', () => {
       for (const x of [after, before]) x.statuses.sort((a: any, b: any) => a.id.localeCompare(b.id));   // η αναίρεση βάζει τις καταστάσεις με άλλη σειρά (υπάρχουσα συμπεριφορά)
       expect(after).toEqual(before);
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  });
+});
+
+// the dialog (features/person-delete, rewrite look): main's lines in main's order, zero counts left out, the surname check
+describe('παράθυρο «Διαγραφή…»', () => {
+  it('γραμμές «Φεύγουν» και επώνυμο', () => {
+    const im = deleteImpact(setup(), { pid: PID }, TODAY);
+    expect(im.stay.duties).toBe(3);
+    expect(goRows(im.go).map(x => [x.key, x.n])).toEqual([['duties', 2], ['statuses', 1], ['requests', 1], ['skips', 1], ['caps', 1], ['imer', 1], ['notes', 1], ['fixed', 1], ['hand', 2]]); // hand: the «Μετρά για 1» answer of FUT and the month by hand of 2027-01
+    const none = { duties: 0, statuses: 0, requests: 0, skips: 0, caps: 0, fixed: [], notes: 0, imer: 0, hand: 0, once: 0, extra: 0 };
+    expect(goRows(none)).toEqual([]);
+    expect(goRows({ ...none, duties: 1, fixed: ['ly'], hand: 1, once: 1 }).map(x => [x.key, x.n])).toEqual([['duties', 1], ['fixed', 1], ['hand', 2]]);
+    expect(goRows({ ...none, fixed: ['ly', 'dy'] })[0].text).toBe('Μόνιμες θέσεις (ly, dy)');
+    expect(nameMatches(' παπαδόπουλος ', 'ΠΑΠΑΔΟΠΟΥΛΟΣ')).toBe(true); expect(nameMatches('ΠΑΠΑ', 'ΠΑΠΑΔΟΠΟΥΛΟΣ')).toBe(false);
   });
 });

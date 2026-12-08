@@ -1,3 +1,4 @@
+// biome-ignore-all format: dense test code, kept line for line as in main
 // Ανενεργή υπηρεσία (Ρυθμίσεις › Υπηρεσίες › «Ενεργή» off): ο πίνακας ή οι γραμμές της δεν μένουν στο Excel ΦΡΟΥΡΑ.
 // Όταν ο πίνακας είναι μόνος του στις γραμμές του, οι γραμμές σβήνονται και ό,τι είναι από κάτω ανεβαίνει (συγχωνεύσεις,
 // περιοχή εκτύπωσης, υπογραφές)· όταν είναι δίπλα σε άλλον πίνακα αδειάζει μόνο το κομμάτι του. Χωρίς ανενεργές: όπως πάντα.
@@ -5,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import { fillFroura } from '../src/main/exports';
-import { previewOf } from '../src/main/formPreview';
+import { previewOf } from '../src/main/features/print/formPreview';
 import { Workbook } from '../src/main/xlsx';
 import { blocksOf, withBlocks, type AppState, type BlockDef } from '../src/shared/domain';
 import { fakeState } from './fixtures';

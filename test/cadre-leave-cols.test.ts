@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported verbatim from main (#369)
 // Στελέχη: υπόλοιπο άδειας ανά είδος (ΚΑ, ΑΜΔ…) αντί για ένα σύνολο (σχόλιο συναδέλφου, Michael)
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
@@ -5,8 +6,8 @@ import React from 'react';
 import { apply, type Command } from '../src/shared/commands';
 import type { AppState } from '../src/shared/domain';
 import { leaveCols, summaries } from '../src/shared/cadreBalance';
-import { CadreScreen } from '../src/renderer/screens/cadre';
-import { NavCtx, StoreCtx } from '../src/renderer/store';
+import { CadreScreen } from '../src/renderer/pages/cadre';
+import { NavCtx, StoreCtx } from '../src/renderer/shared/model';
 import { fakeState } from './fixtures';
 
 const D = '2026-11-18';

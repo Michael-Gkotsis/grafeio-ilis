@@ -1,7 +1,7 @@
 {
   "name": "grafeio-ilis",
   "productName": "Γραφείο Λοχία",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Εφαρμογή γραφείου Ίλης: προσωπικό, υπηρεσίες, εξοδούχοι, ιατρικά, ποινές, ΗΚΑΙ και Excel από templates. Χωρίς internet.",
   "main": "dist/main/main.js",
@@ -9,8 +9,12 @@
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
     "start": "electron .",
+    "gen:print-window": "node scripts/gen-print-window.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
+    "lint": "biome lint .",
+    "format": "biome format --write",
+    "check": "biome check .",
     "package:app": "node scripts/package-app.mjs",
     "package:win": "node scripts/package-win.mjs",
     "package:setup": "node scripts/package-win-setup.mjs",
@@ -22,7 +26,9 @@
     "bench:screens": "node bench/ui/screens.mjs",
     "bench:reports": "esbuild bench/reports.ts --bundle --platform=node --target=node16 --outfile=dist/bench-reports.js --log-level=warning --external:electron && node dist/bench-reports.js",
     "bench:golden": "esbuild bench/golden-reports.ts --bundle --platform=node --target=node16 --outfile=dist/golden.js --log-level=warning --external:electron && node dist/golden.js",
-    "bench:ui:reports": "node bench/ui/reports.mjs"
+    "bench:ui:reports": "node bench/ui/reports.mjs",
+    "bench:styles": "node bench/ui/styles-diff.mjs",
+    "bench:compare": "node bench/compare.mjs"
   },
   "engines": {
     "node": ">=16"
@@ -36,6 +42,7 @@
     "sql.js": "1.10.3"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.3",
     "@types/node": "18.19.33",
     "@types/react": "18.3.1",
     "@types/react-dom": "18.3.0",

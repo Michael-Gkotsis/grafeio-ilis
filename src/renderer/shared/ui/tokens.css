@@ -1,0 +1,369 @@
+/*
+ * Semantic tokens: what a colour is for (--background, --primary, --bad ...), per theme, plus sizes and fonts.
+ *
+ * Purpose: the only variables components read. Each one points at a primitive of palette.css; the two dark blocks
+ *   below override the same names, so a rule written with tokens follows the theme by itself.
+ * Does NOT: hold raw colour values (palette.css) or component rules.
+ * Owner layer: shared/ui, CSS layer `tokens`. Covering test: test/contrast.test.ts (every text/background pair of
+ *   both themes, WCAG 2 and APCA; the two dark blocks must be identical).
+ * Themes: light `:root`; dark as «Όπως τα Windows» (`prefers-color-scheme`) and as «Σκοτεινό» (`[data-theme="dark"]`).
+ * Dark surfaces go from the page (darkest) up: page 975, side menu 950, card 925, quiet fill 900, hover 850.
+ * Paper: a preview of a file shows the file the way it is written and printed, so it stays a light sheet with dark
+ *   text in the dark theme too. The scrolling boxes of the Excel preview (`.xl__scroll`) and of the column mapper
+ *   (`.mapper__scroll`) declare the light map again on themselves; everything inside them (cells, row buttons,
+ *   inputs, scrollbars) reads the same tokens and comes out light. Only the tone of the sheet follows the theme:
+ *   --paper, --paper-head, --paper-hdr and --paper-grid are white and Excel greys in the light theme and a soft warm
+ *   off-white in the dark one, so the sheet does not glare next to the dark screen. They are declared on :root only.
+ *   The page previews that are drawn from HTML read --paper too, with white as the fallback: the page of «Έντυπα»
+ *   (shared/lib/pageCss.ts, inside a shadow root: custom properties cross it) and the Word page of the «Ημερήσια
+ *   Διαταγή» (core/forms/hd.ts `hdPageHtml`). The print window does not load these tokens and stays white.
+ *   @decision approved UI proposal 09/11: "the paper stays white". @decision Michael 12/11: white, but not #fff in
+ *   the dark theme, a soft tone that does not burn the eyes.
+ */
+:root,
+.xl__scroll,
+.mapper__scroll {
+  --background: var(--p-neutral-100);
+  --foreground: var(--p-neutral-950);
+  --card: var(--p-white);
+  --muted: var(--p-neutral-75);
+  --muted-fg: var(--p-neutral-700);
+  --border: var(--p-neutral-300);
+  --line: var(--border); /* same as --border; the name some inline styles ask for */
+  --input: var(--p-neutral-500);
+  --ring: var(--p-moss-600);
+  --ring-soft: var(--p-moss-a28);
+  --primary: var(--p-olive-700);
+  --primary-fg: var(--p-white);
+  --secondary: var(--p-sage-200);
+  --secondary-fg: var(--p-sage-900);
+  --hover: var(--p-sage-100);
+  --hover-tint: var(--p-ink-a08); /* hover on a coloured fill (a button inside a warning chip) */
+  --selected: var(--p-olive-150); /* chosen option of a Segmented and similar pickers */
+  --destructive: var(--p-red-600);
+  --destructive-fg: var(--p-white);
+  --ok: var(--p-green-700);
+  --ok-bg: var(--p-green-100);
+  --warn: var(--p-amber-700);
+  --warn-bg: var(--p-amber-100);
+  --bad: var(--p-red-700);
+  --bad-bg: var(--p-red-100);
+  --bad-line: var(--p-red-500);
+  --on-bad: var(--p-white);
+  --empty-row: var(--p-red-50);
+  --wr-line: var(--p-orange-600); /* ⚠ line of a duty that breaks a rule («Ημερολόγιο μήνα», main #438) */
+  --warn-line: var(--p-amber-500); /* left stripe of a «warn» toast (main #551) */
+  --info: var(--p-blue-700);
+  --info-bg: var(--p-blue-100);
+  --ey: var(--p-violet-700);
+  --ey-bg: var(--p-violet-100);
+  --dn: var(--p-teal-700);
+  --dn-bg: var(--p-teal-100);
+  --bar: var(--p-olive-800);
+  --bar-fg: var(--p-white);
+  --bar-muted: var(--p-sage-200);
+  --bar-field: var(--p-olive-700);
+  --bar-line: var(--p-sage-500);
+  --bar-btn: var(--bar-fg); /* filled button on a --bar surface (the «Excel» card) */
+  --bar-btn-fg: var(--bar);
+  --rail: var(--p-olive-850);
+  --rail-on: var(--p-olive-700);
+  --nav-bg: var(--p-neutral-50);
+  --nav-fg: var(--p-neutral-950);
+  --nav-muted: var(--p-neutral-700);
+  --nav-hover: var(--p-sage-100);
+  --nav-on: var(--p-olive-150);
+  --nav-on-fg: var(--p-olive-850);
+  --nav-accent: var(--p-olive-700);
+  --gold: var(--p-gold-400);
+  --on-gold: var(--p-neutral-950); /* text on a --gold fill */
+  --hand-dot: var(--p-orange-600); /* mark of a cell written by hand («Ημερολόγιο κωλυομένων») */
+  --band: var(--p-sage-150);
+  --band-fg: var(--p-olive-850);
+  --band-line: var(--p-sage-600);
+  --thead: var(--p-neutral-50);
+  --h2: var(--p-olive-800);
+  --xl-grid: var(--paper-grid);
+  --xl-head: var(--paper-head);
+  --xl-bg: var(--paper);
+  --xl-fg: var(--p-xl-935);
+  --xl-hdr: var(--paper-hdr);
+  --xl-kenh: var(--p-xl-110);
+  --xl-kenh-fg: var(--p-xl-695);
+  --xl-bar: var(--p-xl-green); /* title bar of the Excel preview */
+  --xl-bar-fg: var(--p-white);
+  --xl-bar-line: var(--p-white-a55);
+  --xl-bar-hover: var(--p-white-a14);
+  --flash: var(--p-yellow-200);
+  --flash-ring: var(--p-yellow-500);
+  --backdrop: var(--p-slate-600); /* behind a page preview */
+  --backdrop-fg: var(--p-slate-100);
+  --overlay: var(--p-ink-a42);
+  --shade: var(--p-ink-a18); /* shadow colour of a pop-up */
+  --shade-strong: var(--p-black-a35); /* shadow colour under a stuck bar */
+  --grid-we: var(--p-olive-a17); /* weekend column of a month grid */
+  --grid-hol: var(--p-gold-a32); /* holiday column of a month grid */
+  --grid-apal: var(--p-orange-a30); /* exemption cell of the leave plan */
+  --grid-sel: var(--p-azure-600); /* the picked days of a month grid */
+  --shadow: 0 16px 40px var(--p-ink-a18), 0 2px 6px var(--p-ink-a08);
+  --shadow-sm: 0 1px 2px var(--p-soot-a06);
+  --sb-thumb: var(--p-soot-a20);
+  --sb-thumb-hover: var(--p-soot-a42);
+}
+/* tone of the paper of an Excel/Word preview: the sheet, its text, the strip of column letters, a grey header cell,
+   the grid. On :root only (the dark blocks below override it, a paper does not declare it again), so a sheet takes
+   the tone of the theme */
+:root {
+  --paper: var(--p-white);
+  --paper-fg: var(--p-black);
+  --paper-head: var(--p-xl-55);
+  --paper-hdr: var(--p-xl-150);
+  --paper-grid: var(--p-xl-225);
+}
+/* native scrollbar parts and controls inside a paper stay light in the dark theme; a field drawn on the sheet
+   (the «βάση» grid) takes the tone of the sheet */
+.xl__scroll,
+.mapper__scroll {
+  color-scheme: light;
+  --card: var(--paper);
+}
+/* dark theme «Όπως τα Windows»: same selectors as before so the specificity stays the same */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: var(--p-neutral-975);
+    --foreground: var(--p-neutral-100);
+    --card: var(--p-neutral-925);
+    --muted: var(--p-neutral-900);
+    --muted-fg: var(--p-neutral-250);
+    --border: var(--p-neutral-650);
+    --input: var(--p-neutral-500);
+    --ring: var(--p-moss-300);
+    --ring-soft: var(--p-lime-a32);
+    --primary: var(--p-olive-300);
+    --primary-fg: var(--p-olive-975);
+    --secondary: var(--p-sage-800);
+    --secondary-fg: var(--p-sage-75);
+    --hover: var(--p-sage-850);
+    --hover-tint: var(--p-snow-a12); /* hover on a coloured fill (a button inside a warning chip) */
+    --selected: var(--p-olive-750); /* chosen option of a Segmented and similar pickers */
+    --destructive: var(--p-red-300);
+    --destructive-fg: var(--p-red-975);
+    --ok: var(--p-green-200);
+    --ok-bg: var(--p-green-900);
+    --warn: var(--p-amber-200);
+    --warn-bg: var(--p-amber-900);
+    --bad: var(--p-red-200);
+    --bad-bg: var(--p-red-900);
+    --bad-line: var(--p-red-300);
+    --on-bad: var(--p-red-975);
+    --empty-row: var(--p-red-950);
+    --wr-line: var(--p-orange-400); /* ⚠ line of a duty that breaks a rule («Ημερολόγιο μήνα», main #438) */
+    --warn-line: var(--p-amber-200); /* left stripe of a «warn» toast (main #551) */
+    --info: var(--p-blue-200);
+    --info-bg: var(--p-blue-900);
+    --ey: var(--p-violet-200);
+    --ey-bg: var(--p-violet-900);
+    --dn: var(--p-teal-200);
+    --dn-bg: var(--p-teal-900);
+    --bar: var(--p-olive-850);
+    --bar-fg: var(--p-olive-50);
+    --bar-muted: var(--p-sage-250);
+    --bar-field: var(--p-olive-750);
+    --bar-line: var(--p-sage-600);
+    --bar-btn: var(--primary); /* filled button on a --bar surface (the «Excel» card) */
+    --bar-btn-fg: var(--primary-fg);
+    --rail: var(--p-olive-950);
+    --rail-on: var(--p-olive-750);
+    --nav-bg: var(--p-neutral-950);
+    --nav-fg: var(--p-neutral-100);
+    --nav-muted: var(--p-neutral-250);
+    --nav-hover: var(--p-sage-850);
+    --nav-on: var(--p-olive-750);
+    --nav-on-fg: var(--p-olive-50);
+    --nav-accent: var(--p-olive-300);
+    --hand-dot: var(--p-orange-400); /* mark of a cell written by hand («Ημερολόγιο κωλυομένων») */
+    --band: var(--p-sage-850);
+    --band-fg: var(--p-olive-150);
+    --band-line: var(--p-sage-400);
+    --thead: var(--p-neutral-900);
+    --h2: var(--p-sage-150);
+    --overlay: var(--p-black-a55);
+    --shade: var(--p-black-a50); /* shadow colour of a pop-up */
+    --shade-strong: var(--p-black-a55); /* shadow colour under a stuck bar */
+    --grid-we: var(--p-olive-a17); /* weekend column of a month grid */
+    --grid-hol: var(--p-gold-a32); /* holiday column of a month grid */
+    --grid-apal: var(--p-orange-a30); /* exemption cell of the leave plan */
+    --grid-sel: var(--p-azure-600); /* the picked days of a month grid */
+    --paper: var(--p-paper-200);
+    --paper-head: var(--p-paper-250);
+    --paper-hdr: var(--p-paper-300);
+    --paper-grid: var(--p-paper-400);
+    --shadow: 0 16px 40px var(--p-black-a50), 0 2px 6px var(--p-black-a30);
+    --shadow-sm: 0 1px 2px var(--p-black-a30);
+    --sb-thumb: var(--p-snow-a26);
+    --sb-thumb-hover: var(--p-snow-a50);
+    color-scheme: dark;
+  }
+}
+/* dark theme «Σκοτεινό»: same values as above, chosen in the settings */
+:root[data-theme="dark"] {
+  --background: var(--p-neutral-975);
+  --foreground: var(--p-neutral-100);
+  --card: var(--p-neutral-925);
+  --muted: var(--p-neutral-900);
+  --muted-fg: var(--p-neutral-250);
+  --border: var(--p-neutral-650);
+  --input: var(--p-neutral-500);
+  --ring: var(--p-moss-300);
+  --ring-soft: var(--p-lime-a32);
+  --primary: var(--p-olive-300);
+  --primary-fg: var(--p-olive-975);
+  --secondary: var(--p-sage-800);
+  --secondary-fg: var(--p-sage-75);
+  --hover: var(--p-sage-850);
+  --hover-tint: var(--p-snow-a12); /* hover on a coloured fill (a button inside a warning chip) */
+  --selected: var(--p-olive-750); /* chosen option of a Segmented and similar pickers */
+  --destructive: var(--p-red-300);
+  --destructive-fg: var(--p-red-975);
+  --ok: var(--p-green-200);
+  --ok-bg: var(--p-green-900);
+  --warn: var(--p-amber-200);
+  --warn-bg: var(--p-amber-900);
+  --bad: var(--p-red-200);
+  --bad-bg: var(--p-red-900);
+  --bad-line: var(--p-red-300);
+  --on-bad: var(--p-red-975);
+  --empty-row: var(--p-red-950);
+  --wr-line: var(--p-orange-400); /* ⚠ line of a duty that breaks a rule («Ημερολόγιο μήνα», main #438) */
+  --warn-line: var(--p-amber-200); /* left stripe of a «warn» toast (main #551) */
+  --info: var(--p-blue-200);
+  --info-bg: var(--p-blue-900);
+  --ey: var(--p-violet-200);
+  --ey-bg: var(--p-violet-900);
+  --dn: var(--p-teal-200);
+  --dn-bg: var(--p-teal-900);
+  --bar: var(--p-olive-850);
+  --bar-fg: var(--p-olive-50);
+  --bar-muted: var(--p-sage-250);
+  --bar-field: var(--p-olive-750);
+  --bar-line: var(--p-sage-600);
+  --bar-btn: var(--primary); /* filled button on a --bar surface (the «Excel» card) */
+  --bar-btn-fg: var(--primary-fg);
+  --rail: var(--p-olive-950);
+  --rail-on: var(--p-olive-750);
+  --nav-bg: var(--p-neutral-950);
+  --nav-fg: var(--p-neutral-100);
+  --nav-muted: var(--p-neutral-250);
+  --nav-hover: var(--p-sage-850);
+  --nav-on: var(--p-olive-750);
+  --nav-on-fg: var(--p-olive-50);
+  --nav-accent: var(--p-olive-300);
+  --hand-dot: var(--p-orange-400); /* mark of a cell written by hand («Ημερολόγιο κωλυομένων») */
+  --band: var(--p-sage-850);
+  --band-fg: var(--p-olive-150);
+  --band-line: var(--p-sage-400);
+  --thead: var(--p-neutral-900);
+  --h2: var(--p-sage-150);
+  --overlay: var(--p-black-a55);
+  --shade: var(--p-black-a50); /* shadow colour of a pop-up */
+  --shade-strong: var(--p-black-a55); /* shadow colour under a stuck bar */
+  --grid-we: var(--p-olive-a17); /* weekend column of a month grid */
+  --grid-hol: var(--p-gold-a32); /* holiday column of a month grid */
+  --grid-apal: var(--p-orange-a30); /* exemption cell of the leave plan */
+  --grid-sel: var(--p-azure-600); /* the picked days of a month grid */
+  --paper: var(--p-paper-200);
+  --paper-head: var(--p-paper-250);
+  --paper-hdr: var(--p-paper-300);
+  --paper-grid: var(--p-paper-400);
+  --shadow: 0 16px 40px var(--p-black-a50), 0 2px 6px var(--p-black-a30);
+  --shadow-sm: 0 1px 2px var(--p-black-a30);
+  --sb-thumb: var(--p-snow-a26);
+  --sb-thumb-hover: var(--p-snow-a50);
+  color-scheme: dark;
+}
+/* sizes and fonts (not part of a theme).
+   Step 0 of the UX plan (4/12, Michael approved): «Κανονική» is the larger look (controls 40 px, top bar 52 px, menu
+   208/220 px, radius 9/13, rows 46 px). «Συμπαγής» (`data-density="compact"`, block below) gives the sizes the app had
+   before, so a name here that holds a size must have its old value in that block. */
+:root {
+  --radius: 9px;
+  --radius-lg: 13px;
+  --r-ctl: 9px; /* corner of a button or a field */
+  --r-card: 13px; /* corner of a card */
+  --r-dlg: 16px; /* corner of a dialog */
+  --f-display: "Segoe UI", Tahoma, Arial, sans-serif;
+  --f-body: "Segoe UI", Tahoma, Arial, sans-serif;
+  --f-mono: Consolas, "Courier New", monospace;
+  --nav-h: 62px;
+  --top-h: 52px;
+  --side-w: 208px;
+  --rail-w: 60px;
+  /* type scale */
+  --t-xs: 12px;
+  --t-sm: 13px;
+  --t-md: 14.5px; /* reading text */
+  --t-ctl: 14px; /* text of a button */
+  --t-card: 15.5px; /* title of a card */
+  --t-lg: 16px;
+  --t-xl: 20px;
+  --t-title: 25px; /* title of a page */
+  --lh: 1.4;
+  /* spacing */
+  --gap-1: 4px;
+  --gap-2: 8px;
+  --gap-3: 12px;
+  --gap-4: 16px;
+  --gap-5: 24px;
+  /* control sizes */
+  --h-ctl: 40px;
+  --h-sm: 34px; /* small button */
+  --pad-ctl: 15px; /* side padding of a button */
+  --h-row: 46px; /* row of a table or a list */
+  --h-nav: 38px; /* button of the side menu */
+  --h-menu: 40px; /* item of a pop-up menu */
+  --dock-w: 420px;
+  --chip-h: 22px;
+  --target-min: 24px;
+}
+/* the menu is 220 px from 1300 px of window, 208 px below (rail below 1024 px in «Αυτόματο») */
+@media (min-width: 1300px) {
+  :root {
+    --side-w: 220px;
+  }
+}
+@media (max-width: 1299px) {
+  :root {
+    --h-nav: 36px;
+  }
+}
+/* a PC with a task bar (698 px high): the 14 menu buttons must fit without a scroll bar */
+@media (max-height: 740px) {
+  :root {
+    --h-nav: 34px;
+  }
+}
+/* compact density: the sizes of before step 0. Same specificity wins over the media blocks above (two selectors) */
+:root[data-density="compact"] {
+  --radius: 8px;
+  --radius-lg: 12px;
+  --r-ctl: 6px;
+  --r-card: 8px;
+  --r-dlg: 10px;
+  --top-h: 44px;
+  --side-w: 196px;
+  --t-md: 14px;
+  --t-ctl: 13.5px;
+  --t-card: 14px;
+  --t-title: 20px;
+  --h-ctl: 32px;
+  --h-sm: 28px;
+  --pad-ctl: 12px;
+  --h-row: 40px;
+  --h-nav: 34px;
+  --h-menu: 34px;
+  --gap-1: 3px;
+  --gap-2: 6px;
+  --gap-3: 9px;
+  --gap-4: 12px;
+  --gap-5: 18px;
+}

@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Προγραμματισμένη αναχώρηση (μονάδα): από τη μέρα που εφαρμόζεται δεν μπαίνει σε υπηρεσίες. Μόνο ψεύτικα ονόματα.
 import { describe, expect, it } from 'vitest';
 import { apply, type Command } from '../src/shared/commands';

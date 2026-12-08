@@ -1,0 +1,170 @@
+// Έντυπα › form page: the tables of a form as the page sees them. The line «Πίνακες της σελίδας» under the steps (it
+// shows only with two or more tables), the table the steps 1 to 3 speak about, «Όλοι με μια ματιά», and the actions
+// «+ Πίνακας» and the kind of a table 2, 3… for both kinds of form (one the app makes, a file of the user).
+// Purpose: `tableChips`, `lineShown`, `tablesNow`, `glanceRows`, `openTab`, `openKind`, `tabName`, `tableActions`.
+// Does NOT: draw anything (ui/TablesLine.tsx, ui/steps/StepKind.tsx) or keep the tables (the page state does; a table
+//   of a form the app makes is changed by model/builder.ts).
+// Owner layer: renderer/pages/reports. Why: Έντυπα redesign step F (plan `designs/entypa-ux-2026-12-05/sxedio.md`
+//   section 4.5, picture 13): one line for the tables in place of the list of «Στήλες» and the tabs of «Ποιοι
+//   μπαίνουν».
+// Covering test: test/reports-tables-line.test.ts.
+import type { Dispatch, SetStateAction } from 'react';
+import { pickForKind, subPick, type BuildOpts, type RepKind, type Report } from '../../../../shared/reports';
+import { hasVals, type ValueTable } from '../../../../shared/values';
+import { addTable, kindOf } from './builder';
+import type { Mode } from './draft';
+import { STEP, type FlowFacts } from './flow';
+import { inspectSub, setKind, type PageCtx } from './pageTpl';
+import { kindLbl, nGr } from './text';
+
+/** The most tables with rows, and the most tables with numbers, a form holds. */
+export const MAX_TABLES = 6,
+  MAX_VALS = 4;
+
+/** What the line reads from the page. */
+export interface TablesIn {
+  r: Report;
+  mode: Mode | null;
+  build: BuildOpts | null;
+  /** Who and how many rows each table with rows takes (0 = the first). */
+  tinfo: { txt: string; cnt: number }[];
+}
+
+const more = ({ r, mode, build }: Pick<TablesIn, 'r' | 'mode' | 'build'>) =>
+  (mode === 'build' ? build?.more : r.more) || [];
+
+// the form has only tables with numbers: its first table is not on the paper
+const noRows = ({ r, mode, build }: Pick<TablesIn, 'r' | 'mode' | 'build'>): boolean =>
+  mode === 'build' && !!build?.nopeople && !(build.more || []).length && hasVals(r);
+
+/** How many tables with rows the form has (the first one counts, also when the form shows only numbers). */
+export const rowTables = (a: Pick<TablesIn, 'r' | 'mode' | 'build'>): number => 1 + more(a).length;
+
+/** The line «Πίνακες της σελίδας» shows on the steps 1 to 3 of a form with two or more tables. */
+export const lineShown = (step: number, a: Pick<TablesIn, 'r' | 'mode' | 'build'>): boolean =>
+  step >= STEP.kind && step <= STEP.cols && !!a.mode && rowTables(a) + (a.r.vals || []).length > 1;
+
+/** One button of the line: a table with rows (`ti`) or a table with numbers (`vi`). */
+export interface TableChip {
+  key: string;
+  label: string;
+  ti?: number;
+  vi?: number;
+}
+
+/** The name of the table `i` (0 = the first): its title (18 letters at most), else what it is about. */
+export function tabName(a: Pick<TablesIn, 'r' | 'mode' | 'build'>, i: number): string {
+  const { r, mode, build } = a;
+  if (i === 0) return (mode === 'build' && build?.t1?.trim().slice(0, 18)) || kindLbl(r.kind);
+  const t = more(a)[i - 1];
+  return t?.title?.trim().slice(0, 18) || kindLbl(t?.kind || r.kind);
+}
+
+// the kind of the table `i` (0 = the first)
+const tabKind = (a: Pick<TablesIn, 'r' | 'mode' | 'build'>, i: number): RepKind =>
+  i === 0 ? a.r.kind : more(a)[i - 1]?.kind || a.r.kind;
+
+// a «Κενός πίνακας» with no list has rows of the user, not people: its button shows no number
+const counted = (a: Pick<TablesIn, 'r' | 'mode' | 'build'>, i: number): boolean =>
+  tabKind(a, i) !== 'blank' || !!(i === 0 ? a.r.src : a.r.more?.[i - 1]?.src);
+
+/** The buttons of the line: «1 · Στρατιώτες · 42», «2 · Στελέχη · 14», then «Αριθμοί 1». */
+export function tableChips(a: TablesIn): TableChip[] {
+  const vals: ValueTable[] = a.r.vals || [];
+  const rows = Array.from({ length: rowTables(a) }, (_, i) => ({
+    key: 't' + i,
+    ti: i,
+    label:
+      i === 0 && noRows(a)
+        ? '1 · Χωρίς πίνακα ατόμων'
+        : i + 1 + ' · ' + tabName(a, i) + (counted(a, i) && a.tinfo[i] ? ' · ' + a.tinfo[i].cnt : ''),
+  }));
+  return [
+    ...rows,
+    ...vals.map((v, i) => ({
+      key: v.id,
+      vi: i,
+      label: 'Αριθμοί ' + (i + 1) + (v.title?.trim() ? ' · ' + v.title.trim().slice(0, 14) : ''),
+    })),
+  ];
+}
+
+/** «Όλοι με μια ματιά»: one sentence for each table of the form. */
+export function glanceRows(a: TablesIn): string[] {
+  const vals: ValueTable[] = a.r.vals || [];
+  return [
+    ...Array.from({ length: rowTables(a) }, (_, i) =>
+      i === 0 && noRows(a)
+        ? '1 · Χωρίς πίνακα ατόμων'
+        : i +
+          1 +
+          ' · ' +
+          tabName(a, i) +
+          ': ' +
+          (a.tinfo[i]?.txt || '') +
+          (counted(a, i) ? ' · ' + (a.tinfo[i]?.cnt ?? 0) : ''),
+    ),
+    ...vals.map(
+      (v, i) => 'Αριθμοί ' + (i + 1) + (v.title?.trim() ? ' · ' + v.title.trim() : '') + ': ' + nGr(v.rows.length),
+    ),
+  ];
+}
+
+/** «Τώρα έχει έναν πίνακα», «Τώρα έχει 2 πίνακες και 1 πίνακα με αριθμούς». */
+export function tablesNow(a: Pick<TablesIn, 'r' | 'mode' | 'build'>): string {
+  const n = noRows(a) ? 0 : rowTables(a);
+  const v = (a.r.vals || []).length;
+  const rows = n === 1 ? 'έναν πίνακα' : n + ' πίνακες';
+  const nums = v === 1 ? 'έναν πίνακα με αριθμούς' : v + ' πίνακες με αριθμούς';
+  return 'Τώρα έχει ' + (n && v ? rows + ' και ' + nums : v ? 'μόνο ' + nums : rows) + '.';
+}
+
+/**
+ * The table the steps 1 to 3 speak about (`FlowFacts.tab`), when the form has two or more tables with rows; `cti` =
+ * the open table from 0.
+ */
+export function openTab(a: Pick<TablesIn, 'r' | 'mode' | 'build'>, cti: number): FlowFacts['tab'] {
+  if (rowTables(a) < 2) return undefined;
+  const cols = cti === 0 ? (a.mode === 'build' ? a.build?.cols : a.r.cols) : more(a)[cti - 1]?.cols;
+  return { n: cti + 1, kind: tabKind(a, cti), cols: (cols || []).length };
+}
+
+/** The kind of the open table: the names of the steps follow it («Οι γραμμές» for a «Κενός πίνακας»). */
+export const openKind = tabKind;
+
+/**
+ * The actions of the page on its tables. «+ Πίνακας» of a form the app makes opens the new table on «Ποιους αφορά»;
+ * with a file of the user it waits for a click on the row with the headings, on «Πού γράφει».
+ */
+export function tableActions(c: PageCtx, goStep: (i: number) => void) {
+  const { r, mode, build, tpl } = c;
+  return {
+    addTable: () => {
+      if (mode === 'build' && build) {
+        const setO = c.setBuild as Dispatch<SetStateAction<BuildOpts>>;
+        addTable({ o: build, setO, more: build.more || [], r, upd: c.upd, setTi: c.setTi, setVi: c.setVi });
+        goStep(STEP.kind);
+        return;
+      }
+      goStep(STEP.cols);
+      c.setVi(-1);
+      c.setView('tpl');
+      c.setPicking('#head:+');
+    },
+    /** The kind of the table `i` (0 = the first). */
+    setTableKind: (i: number, kind: RepKind) => {
+      if (i === 0) return setKind(c, kind);
+      const t = (r.more || [])[i - 1];
+      if (!t || t.kind === kind) return;
+      if (mode === 'build' && build) {
+        const set = (x: Partial<BuildOpts>) => c.setBuild({ ...build, ...x });
+        kindOf({ set, more: build.more || [], r, upd: c.upd }, t.id, kind);
+        return;
+      }
+      if (!tpl) return;
+      const p = pickForKind(t.kind, t.pick, t.sort, kind);
+      c.upd({ more: (r.more || []).map((x) => (x.id === t.id ? { ...x, sort: p.sort, pick: subPick(p.pick) } : x)) });
+      inspectSub(c, tpl, t.id, kind, t.head, false);
+    },
+  };
+}

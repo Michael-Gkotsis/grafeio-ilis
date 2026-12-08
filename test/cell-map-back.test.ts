@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// biome-ignore-all format: dense test code, kept line for line as in main
 // Χάρτης προτύπου, βήμα 5γ: η πίσω σελίδα της ΗΚΑΙ με χάρτη. Το κελί `back` (ενότητα μεταβολών με ένα ή πολλά κελιά, μονό στοιχείο), οι προτάσεις από τις λέξεις
 // του φύλλου, η εξαγωγή (γραμμές που διπλώνουν, μεταβολές που δεν χωρούν, στοιχεία χωρίς κελί, «δεν μπαίνει»), παλιός χάρτης χωρίς κελιά της πίσω σελίδας,
 // και η οθόνη: «Πίσω σελίδα» στη σύνοψη και στο πλαίσιο του κελιού, «Άλλο φύλλο του αρχείου», αποθήκευση με τα κελιά του άλλου φύλλου. Μόνο ψεύτικα ονόματα.
@@ -12,20 +13,22 @@ import os from 'os';
 import path from 'path';
 import { hk6 } from './tpl-hk-layouts';
 import { genHkState } from './hk-gen';
-import { apply, type Ctx } from '../src/shared/commands';
+import { apply } from '../src/core/commands';
+import type { Ctx } from '../src/core/commands/types';
 import { draftMap, hkModelOf, mapTry, sideModelOf } from '../src/main/cellMapModel';
-import { backLines, backOnes } from '../src/main/cellBack';
+import { backLines, backOnes } from '../src/main/shared/forms/cellBack';
 import { fillHkai } from '../src/main/exports';
-import { previewOf } from '../src/main/formPreview';
-import { askHeads, COL_SKIP, crossCells, crossSlots, HK_DRAFT0, hkCover, hkPrune, skipLabels, type HkSheet } from '../src/shared/cellMapHk';
-import { cellMapsOf, mapValues, type CellMap, type MapHead, type MapSlot } from '../src/shared/cellMap';
-import { slotLabel, type MapModel, type MapSaveReq } from '../src/shared/cellMapEdit';
-import { BACK_SKIP, backMissing, backOff, backOld, backSkipped, backSlots, backSums } from '../src/shared/cellMapBack';
-import type { AppState } from '../src/shared/domain';
-import { HkMapBody, HkMapDialog, type HkBodyProps } from '../src/renderer/screens/cellMapHk';
-import { StoreCtx } from '../src/renderer/store';
-import { ToastProvider } from '../src/renderer/ui';
-import type { MapScreen } from '../src/shared/api';
+import { previewOf } from '../src/main/features/print/formPreview';
+import { askHeads, COL_SKIP, crossCells, crossSlots, hkCover, type HkSheet } from '../src/core/excel-in/cellMapHk';
+import { HK_DRAFT0, hkPrune, skipLabels } from '../src/core/excel-in/cellMapHkDraft';
+import { cellMapsOf, mapValues, type CellMap, type MapHead, type MapSlot } from '../src/core/excel-in/cellMap';
+import { slotLabel, type MapModel, type MapSaveReq } from '../src/core/excel-in/cellMapEdit';
+import { BACK_SKIP, backMissing, backOff, backOld, backSkipped, backSlots, backSums } from '../src/core/excel-in/cellMapBack';
+import type { AppState } from '../src/core/model/state';
+import { HkMapBody, HkMapDialog, type HkBodyProps } from '../src/renderer/features/cell-map';
+import { StoreCtx } from '../src/renderer/shared/model';
+import { ToastProvider } from '../src/renderer/shared/ui';
+import type { MapScreen } from '../src/shared/ipc/cellMap';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const D = '2026-10-27'; const BACK = 'ΠΙΣΩ ΟΨΗ'; let seq = 0; const ctx: Ctx = { today: D, newId: () => 'b' + ++seq };

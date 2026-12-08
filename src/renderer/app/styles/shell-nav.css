@@ -1,0 +1,167 @@
+/*
+ * App shell, part 2: the grouped side menu, wide (208 px, 220 px from 1300 px of window) and as the 60 px rail.
+ *
+ * Purpose: the look of SideNav.tsx (direction B of the redesign); the top bar is in shell.css.
+ * Does NOT: touch the phone layout (the max-width 767px block of legacy.css keeps hiding the menu and showing the
+ *   bottom bar) or any screen. Tokens only, no colour literals, no nesting, no !important.
+ * Owner layer: renderer app shell. Layer: legacy, imported after shell.css and BEFORE legacy.css, so the phone rules
+ *   of legacy.css still win ties.
+ * Why own file: one file per component and the 400-line limit of CLAUDE.md.
+ * Covering tests: test/shell-nav.test.ts, test/layout-fit.test.ts, test/contrast.test.ts (--nav-* pairs).
+ */
+
+/* ---------- side menu ---------- */
+.sidenav {
+  background: var(--card);
+  color: var(--nav-fg);
+  border-right: 1px solid var(--border);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: var(--top-h);
+  height: calc(100vh - var(--top-h));
+  align-self: start;
+  z-index: 30;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.sidenav :focus-visible {
+  outline-color: var(--nav-accent);
+}
+
+.sidenav__grp {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sidenav__grp--bare {
+  margin-top: 12px;
+}
+
+.sidenav__group {
+  margin: 12px 9px 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--nav-muted);
+}
+
+.sidenav__grp:first-child .sidenav__group {
+  margin-top: 2px;
+}
+
+/* Settings and the fold button sit at the bottom of the column */
+.sidenav__more {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.navbtn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: var(--h-nav);
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: none;
+  color: inherit;
+  font-size: var(--t-md);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.navbtn:hover {
+  background: var(--nav-hover);
+}
+
+.navbtn[aria-current="page"] {
+  background: var(--selected);
+  color: var(--nav-on-fg);
+  font-weight: 700;
+}
+
+.navbtn svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  opacity: 0.8;
+}
+
+.navbtn[aria-current="page"] svg {
+  opacity: 1;
+}
+
+.navbtn .ui-badge {
+  margin-left: auto;
+  height: 20px;
+  min-width: 20px;
+  padding: 0 6px;
+  justify-content: center;
+  font-family: var(--f-body);
+  border-radius: 999px;
+}
+
+.navbtn__lbl {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidenav__toggle {
+  margin-top: 8px;
+  color: var(--nav-muted);
+  font-size: 13px;
+}
+
+/* ---------- rail (60 px): icons only, group headings hidden for the eye but kept for screen readers ---------- */
+.is-rail .sidenav {
+  padding: 8px 6px;
+}
+
+.is-rail .navbtn {
+  justify-content: center;
+  padding: 0;
+}
+
+.is-rail .navbtn__lbl,
+.is-rail .sidenav__group {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.is-rail .sidenav__grp + .sidenav__grp {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.is-rail .navbtn .ui-badge {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  margin: 0;
+  height: 17px;
+  min-width: 17px;
+  padding: 0 4px;
+  font-size: 11px;
+  justify-content: center;
+}
+
+.is-rail .sidenav__more {
+  padding-top: 0;
+}

@@ -1,0 +1,69 @@
+// What `Store.load` reads from the `kv` table: the part of the app state that is kept as one JSON value per key.
+//
+// Purpose: `applyKv` puts every kv value into the state, with the default for a key that is missing (an old database
+//   has no `cadreNoDuty` and no `cadreGrants`: they stay undefined, as before).
+// Does NOT: read the database (store.ts does) or list the keys (kv.ts); it writes one kv row only in `writeKv`.
+// Owner layer: main (architecture), `shared/db`. Why: moved out of `Store.load`, so the oversize store.ts does not grow
+//   with every new kv key.
+// Covering test: test/db.test.ts.
+import type { Database } from 'sql.js';
+import { DEFAULT_RULES, DEFAULT_SETTINGS, migrateSettings, type AppState } from '../../../shared/domain';
+import { normNote } from '../../../shared/notes';
+
+/** The kv rows by key, the JSON already parsed. */
+export type KvValues = ReadonlyMap<string, unknown>;
+
+/** Sets the kv-kept fields of `s` from `kv`. `s` is the fresh state of `emptyState()`. */
+export function applyKv(s: AppState, kv: KvValues): void {
+  const get = <T>(key: string, fallback: T): T => (kv.get(key) as T | undefined) || fallback;
+  s.rules = { ...DEFAULT_RULES, ...get('rules', {}) };
+  s.settings = migrateSettings({
+    ...JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
+    rev: 0,
+    ...get('settings', {}),
+  });
+  s.printed = get('printed', {});
+  s.baseline = get('baseline', {});
+  s.hkaiManual = get('hkaiManual', {});
+  s.cadreList = get('cadreList', []);
+  s.cadreAbs = get('cadreAbs', []);
+  s.dutyLog = get('dutyLog', {});
+  s.nightTraining = get('nightTraining', {});
+  s.weaponLog = get('weaponLog', []);
+  s.dutyFix = get('dutyFix', []);
+  s.notes = get<Parameters<typeof normNote>[0][]>('notes', []).map(normNote);
+  s.outNotes = get('outNotes', {});
+  s.imer = get('imer', {});
+  s.hd = get('hd', {});
+  s.dayPlan = get('dayPlan', {});
+  s.backFix = get('backFix', []);
+  s.lastExpire = get('lastExpire', '');
+  const noDuty = kv.get('cadreNoDuty');
+  if (noDuty) s.cadreNoDuty = noDuty as AppState['cadreNoDuty']; // an old database has none: stays as before
+  const duties = kv.get('cadreDuties');
+  if (duties) s.cadreDuties = duties as AppState['cadreDuties']; // an old database has none: stays as before
+  const dutyOf = kv.get('cadreDutyOf');
+  if (dutyOf) s.cadreDutyOf = dutyOf as AppState['cadreDutyOf'];
+  const assets = kv.get('assets');
+  if (assets) s.assets = assets as AppState['assets']; // an old database has none: stays as before
+  const assetLog = kv.get('assetLog');
+  if (assetLog) s.assetLog = assetLog as AppState['assetLog'];
+  const gone = kv.get('gone');
+  if (gone) s.gone = gone as AppState['gone']; // an old database has none (core/people/personDelete.ts)
+  const once = kv.get('dutyOnce');
+  if (once) s.dutyOnce = once as AppState['dutyOnce']; // an old database has none: every duty counts
+  const stay = kv.get('outStay');
+  if (stay) s.outStay = stay as AppState['outStay']; // an old database has none: nobody «Μένει» (core/outs/autoOut.ts)
+  s.dutyHand = (kv.get('dutyHand') as AppState['dutyHand']) || {}; // an old database has none: stays empty
+  const grants = kv.get('cadreGrants');
+  if (grants) s.cadreGrants = grants as AppState['cadreGrants']; // an old database has none: stays as before
+}
+
+/**
+ * Writes one kv row. A value that is `undefined` has no JSON text and cannot be bound, so its row goes instead (P-243:
+ * the state of a new ΕΣΣΟ once lacked `gone` and every start stopped with «tried to bind a value of an unknown type»).
+ */
+export function writeKv(db: Database, key: string, value: unknown): void {
+  if (value === undefined) db.run('DELETE FROM kv WHERE key = ?', [key]);
+  else db.run('INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)', [key, JSON.stringify(value)]);
+}

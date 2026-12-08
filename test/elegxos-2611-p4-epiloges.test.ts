@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // 4 επιλογές για λίστες ΑΛΛΗΣ μονάδας (26/11, φάση 4). Συνθετικά δεδομένα μόνο.
 //  1. αδειούχοι: άδεια και τιμητική, όχι εκκρεμείς, όχι όποιος γυρίζει πριν αρχίσουν οι υπηρεσίες
 //  2. ανενεργή υπηρεσία χωρίς «Να μένει στο έντυπο»: το μπλοκ της βγαίνει από το έντυπο της μονάδας
@@ -8,11 +9,11 @@ import ExcelJS from 'exceljs';
 import { apply, type Ctx } from '../src/shared/commands';
 import { fullName, type AppState, type Status } from '../src/shared/domain';
 import { upper } from '../src/shared/text';
-import { sanitizeProfiles, type TplProfile } from '../src/shared/tplStore';
-import { listProfileFrom } from '../src/shared/listMap';
+import { sanitizeProfiles, type TplProfile } from '../src/core/model/tplStore';
+import { listProfileFrom } from '../src/core/excel-in/listMap';
 import { modelOfBuffer } from '../src/main/bookModel';
 import { listsFill } from '../src/main/tplLists';
-import { outsRowsOf, svcKeyOf, detectSvc, nameOf } from '../src/shared/unitLists';
+import { outsRowsOf, svcKeyOf, detectSvc, nameOf } from '../src/core/excel-in/unitLists';
 import { fakeState } from './fixtures';
 
 const D = '2026-11-16';

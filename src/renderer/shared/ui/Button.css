@@ -1,0 +1,131 @@
+/*
+ * Button (.ui-btn and its variants, sizes, disabled look).
+ * Does NOT: style a button that sits inside a screen widget (.topbar .ui-btn, .xlcard .ui-btn live with their widget).
+ * Owner layer: renderer/shared/ui. Imported by ui.css into layer(shared-ui) from app/styles/index.css.
+ * Why: Button.tsx and the Dialog footers use it.
+ * Covering test: bench:styles, test/contrast.test.ts.
+ */
+
+/* Variants map to the four roles of the design system: Κύριο = default, Δευτερεύον = secondary and outline,
+   Ήσυχο = ghost (and link), Κίνδυνος = destructive. */
+.ui-btn {
+  --btn-h: var(--h-ctl);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--btn-h);
+  padding: 0 var(--pad-ctl);
+  border-radius: var(--r-ctl);
+  border: 1px solid transparent;
+  font-weight: 600;
+  font-size: var(--t-ctl);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s;
+  flex: none;
+}
+.ui-btn svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.ui-btn--default {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-fg);
+}
+.ui-btn--default:hover {
+  filter: brightness(1.08);
+}
+.ui-btn--secondary {
+  background: var(--secondary);
+  color: var(--secondary-fg);
+  border-color: var(--input);
+}
+.ui-btn--secondary:hover {
+  filter: brightness(0.97);
+}
+.ui-btn--outline {
+  background: var(--card);
+  border-color: var(--input);
+}
+.ui-btn--outline:hover {
+  background: var(--hover);
+  border-color: var(--primary);
+}
+/* quiet: no border at rest, the hover fill shows where the button is */
+.ui-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--info);
+  box-shadow: none;
+}
+.ui-btn--ghost:hover {
+  background: var(--hover);
+}
+/* danger: red text on the plain button face, as proto.css .btn.dng */
+.ui-btn--destructive {
+  background: var(--card);
+  border-color: var(--bad-line);
+  color: var(--bad);
+}
+.ui-btn--destructive:hover {
+  background: var(--bad-bg);
+  border-color: var(--bad-line);
+}
+.ui-btn--link {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--info);
+  padding: 0;
+  height: auto;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ui-btn--sm {
+  --btn-h: min(var(--h-sm), var(--h-ctl));
+  padding: 0 calc(var(--pad-ctl) - 3px);
+  font-size: calc(var(--t-ctl) - 1px);
+}
+/* icon only: a square the height of the control; the ghost one keeps a thin border (it is the dialog close button) */
+.ui-btn--icon {
+  width: var(--btn-h);
+  padding: 0;
+}
+.ui-btn--icon.ui-btn--ghost {
+  border-color: var(--border);
+  color: var(--foreground);
+}
+/* disabled: grey fill and dashed border instead of opacity, so the text stays readable (the tooltip says why) */
+.ui-btn:disabled {
+  cursor: not-allowed;
+  filter: none;
+  box-shadow: none;
+}
+.ui-btn:disabled:not(.ui-btn--link) {
+  background: var(--muted);
+  color: var(--muted-fg);
+  border-color: var(--input);
+  border-style: dashed;
+}
+.ui-btn--link:disabled {
+  color: var(--muted-fg);
+  text-decoration: none;
+}
+
+@media (max-width: 767px) {
+  .ui-dialog__foot .ui-btn {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-btn {
+    transition: none;
+  }
+}

@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Δομή εντύπου υπηρεσιών άλλης μονάδας, ΠΙΟ ΠΕΡΙΕΡΓΕΣ ΜΟΡΦΕΣ (24/11, Michael: «με υπηρεσίες στελεχών, με άλλα δεδομένα, διάφορα, συνδυαστικές»).
 // Κάθε seed φτιάχνει άλλη εφαρμογή (στελέχη με βαθμούς, υπηρεσία «μόνο στελέχη», δικές μας υπηρεσίες ΠΥΛΗ/ΚΥΛΙΚΕΙΟ με νούμερα × άτομα, καταστάσεις ατόμων)
 // και άλλο έντυπο: άλλο όνομα φύλλου και φύλλα γύρω του, με ή χωρίς τίτλο, στήλη ΑΜ και ΤΗΛ με δικά τους δεδομένα, βαθμός πριν ή μετά το όνομα, ενωμένα κελιά,
@@ -13,9 +14,9 @@ import { rankTxt } from '../src/shared/ranks';
 import { upper } from '../src/shared/text';
 import { modelOfBuffer } from '../src/main/bookModel';
 import { listsFill } from '../src/main/tplLists';
-import { previewOf } from '../src/main/formPreview';
-import { detectSvc, STATE_FILE_WORD, STATE_TARGETS, stateWho, svcKeyOf, svcTargets, type SvcTarget } from '../src/shared/unitLists';
-import type { ListProfile, TplProfile } from '../src/shared/tplStore';
+import { previewOf } from '../src/main/features/print/formPreview';
+import { detectSvc, STATE_FILE_WORD, STATE_TARGETS, stateWho, svcKeyOf, svcTargets, type SvcTarget } from '../src/core/excel-in/unitLists';
+import type { ListProfile, TplProfile } from '../src/core/model/tplStore';
 import { fakeState } from './fixtures';
 
 const N = Number(process.env.FUZZ_N || 30);

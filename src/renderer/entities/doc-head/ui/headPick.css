@@ -1,0 +1,37 @@
+/*
+ * «Επικεφαλίδα: X ★»: the picker shown when a document is made.
+ *
+ * Purpose: the look of entities/doc-head/ui/HeadPick.tsx and where it sits (a dialog row, the report table, the day forms).
+ * Does NOT: style the select itself (shared/ui/Select.css).
+ * Owner layer: renderer/entities/doc-head. Imported by entities/entities.css into layer(entities).
+ * Why: ported from main's legacy rules (13/11, 17/11); tokens only.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+.headpick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.headpick__l {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted-fg);
+  white-space: nowrap;
+}
+.headpick .ui-select {
+  min-width: 0;
+  max-width: 190px;
+}
+.headpick__h {
+  flex-basis: 100%;
+  font-size: 11.5px;
+  color: var(--muted-fg);
+}
+.headpick-row {
+  margin: 0 0 12px;
+}
+.dayforms__pick:not(:empty) {
+  margin: 6px 0 0 26px;
+}

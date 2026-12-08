@@ -1,3 +1,4 @@
+// biome-ignore-all format: dense test code, kept line for line as in main
 // «Πρόσθεσε στο έντυπο…» της ΗΚΑΙ στον «Χάρτη προτύπου» (Michael 4/12, βήμα 4β): νέα γραμμή (βαθμός) ή νέα στήλη (κατάσταση) ίδια με μια του εντύπου. Η νέα παίρνει
 // τη μορφή, τις ενώσεις και τους τύπους της παλιάς, και τα σύνολα του εντύπου τη μετρούν. Γίνεται στο αρχείο που βγαίνει· το αρχείο της μονάδας μένει ίδιο.
 // Μόνο ψεύτικα ονόματα.
@@ -8,20 +9,23 @@ import os from 'os';
 import path from 'path';
 import { hk1, hk6, R } from './tpl-hk-layouts';
 import { genHkState } from './hk-gen';
-import { apply, type Ctx } from '../src/shared/commands';
-import { RowOpError, applyRowOps, rowOpsRun } from '../src/main/cellEdit';
-import { ownRefs, shiftAll, takeIn } from '../src/main/cellGrow';
-import { draftMap, hkModelOf, mapCopy, mapSource, mapTry } from '../src/main/cellMapModel';
-import { keepCopy } from '../src/main/cellMapKeep';
-import { tplHash } from '../src/main/cellFill';
-import { TPL_FOLDER } from '../src/main/eikones';
+import { apply } from '../src/core/commands';
+import type { Ctx } from '../src/core/commands/types';
+import { RowOpError, applyRowOps, rowOpsRun } from '../src/main/shared/forms/cellEdit';
+import { ownRefs, shiftAll, takeIn } from '../src/main/shared/forms/cellGrow';
+import { draftMap, hkModelOf, mapCopy, mapTry } from '../src/main/cellMapModel';
+import { mapSource } from '../src/main/cellMapCarry';
+import { keepCopy } from '../src/main/shared/forms/cellMapKeep';
+import { tplHash } from '../src/main/shared/forms/cellFill';
+import { TPL_FOLDER } from '../src/main/shared/images';
 import { fillHkai } from '../src/main/exports';
-import { Workbook } from '../src/main/xlsx';
-import { asRowOps, type MapHead, type RowOp } from '../src/shared/cellMap';
-import { backOp, opsCols, opsCount, rcRef, refAfter, refRC, shiftSlots, type MapModel } from '../src/shared/cellMapEdit';
-import { askHeads, crossCells, crossSlots, hkDraftOf, hkShift, type HkSheet } from '../src/shared/cellMapHk';
-import { hkaiCounts } from '../src/shared/rules';
-import type { AppState } from '../src/shared/domain';
+import { Workbook } from '../src/main/shared/excel/xlsx';
+import { asRowOps, type MapHead, type RowOp } from '../src/core/excel-in/cellMap';
+import { backOp, opsCols, opsCount, rcRef, refAfter, refRC, shiftSlots, type MapModel } from '../src/core/excel-in/cellMapEdit';
+import { askHeads, crossCells, crossSlots, type HkSheet } from '../src/core/excel-in/cellMapHk';
+import { hkDraftOf, hkShift } from '../src/core/excel-in/cellMapHkDraft';
+import { hkaiCounts } from '../src/core/duty/hkaiCount';
+import type { AppState } from '../src/core/model/state';
 
 const A1 = (r: number, c: number) => { let s = ''; for (let n = c; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s + r; };
 const L = (c: number) => A1(1, c).replace(/\d+$/, '');

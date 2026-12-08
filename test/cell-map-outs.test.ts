@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// biome-ignore-all format: dense test code, kept line for line as in main
 // Χάρτης προτύπου, βήμα 5β: το αρχείο Εξοδούχων ΑΛΛΗΣ μονάδας με χάρτη (kind 'outs'). Προτάσεις από την ανίχνευση του εντύπου της εφαρμογής (cellMapOuts.ts),
 // εξαγωγή μόνο στα κελιά του χάρτη (fillOuts → fillByMap), αρχείο που η εφαρμογή δεν διαβάζει σταματά και δεν γράφει τίποτα, και η οθόνη «Χάρτης…» για form 'outs'.
 // Μόνο φτιαχτά έντυπα και ψεύτικα ονόματα.
@@ -11,21 +12,25 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fakeState } from './fixtures';
-import { draftMap, mapModelOf, mapSource, mapTry, sideModelOf } from '../src/main/cellMapModel';
-import { keepCopy } from '../src/main/cellMapKeep';
+import { draftMap, mapModelOf, mapTry, sideModelOf } from '../src/main/cellMapModel';
+import { mapSource } from '../src/main/cellMapCarry';
+import { keepCopy } from '../src/main/shared/forms/cellMapKeep';
 import { proposeOuts } from '../src/main/cellMapOuts';
-import { tplHash } from '../src/main/cellFill';
-import { fillOuts, outsAndStay, outsNote, TemplateError, UnknownFormError } from '../src/main/exports';
-import { previewOf } from '../src/main/formPreview';
-import { cellMapFor, cellMapsOf, type CellMap, type MapSlot } from '../src/shared/cellMap';
-import { listGroups } from '../src/shared/cellMapLists';
-import type { MapSaveReq } from '../src/shared/cellMapEdit';
-import { fullName, type AppState, type Status } from '../src/shared/domain';
-import { rankTxt } from '../src/shared/ranks';
-import { CellMapBody, CellMapDialog, whyNotReady, type BodyProps } from '../src/renderer/screens/cellMap';
-import { StoreCtx } from '../src/renderer/store';
-import { ToastProvider } from '../src/renderer/ui';
-import type { MapScreen } from '../src/shared/api';
+import { tplHash } from '../src/main/shared/forms/cellFill';
+import { fillOuts, outsAndStay, outsNote, TemplateError } from '../src/main/exports';
+import { UnknownFormError } from '../src/main/shared/forms/unknownForm';
+import { previewOf } from '../src/main/features/print/formPreview';
+import { cellMapFor, cellMapsOf, type CellMap, type MapSlot } from '../src/core/excel-in/cellMap';
+import { listGroups } from '../src/core/excel-in/cellMapLists';
+import type { MapSaveReq } from '../src/core/excel-in/cellMapEdit';
+import { fullName } from '../src/core/model/person';
+import type { AppState } from '../src/core/model/state';
+import type { Status } from '../src/core/model/status';
+import { rankTxt } from '../src/core/people/ranks';
+import { CellMapBody, CellMapDialog, whyNotReady, type BodyProps } from '../src/renderer/features/cell-map';
+import { StoreCtx } from '../src/renderer/shared/model';
+import { ToastProvider } from '../src/renderer/shared/ui';
+import type { MapScreen } from '../src/shared/ipc/cellMap';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const D = '2026-11-16'; const T = fs.readFileSync(path.join(__dirname, '..', 'templates', 'exodouxoi.xlsx'));

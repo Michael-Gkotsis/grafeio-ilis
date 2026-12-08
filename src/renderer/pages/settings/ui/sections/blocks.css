@@ -1,0 +1,120 @@
+/*
+ * «Υπηρεσίες» card (BEM blocks `svc-row`, `svc-forms`, `svc-bar`, `svc-gone`).
+ *
+ * Purpose: the look of ui/sections/BlocksCard.tsx and BlockExtras.tsx: one line per service and per Λ/Υ and Δ/Υ
+ *   (number, name with badges, grey line, «Ενεργή», «Επεξεργασία», «⋯»; main #531), the forms as tabs, the «Κρύψε»
+ *   bar of ΣΒΕΝ/ΣΠΕΝ and the «Διαγραμμένες» / «Κρυμμένα έντυπα» line.
+ * Does NOT: style the shared Button, Badge, chip or checkbox.
+ * Owner layer: renderer/pages/settings. Imported by pages/pages.css into layer(pages).
+ * Why: port of main #430 (Michael 1/12) and #531 (Michael 3/12). Own classes, because legacy.css is the last layer. Tokens only, no nesting,
+ *   no !important, no colour literals.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.svc-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.svc-row--off .svc-row__main {
+  opacity: 0.6;
+}
+.svc-row--dim .svc-row__main {
+  opacity: 0.75;
+}
+.svc-row__n {
+  flex: none;
+  width: 24px;
+  text-align: right;
+  font-size: 13px;
+  color: var(--muted-fg);
+}
+.svc-row__main {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.svc-row__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+.svc-row__name {
+  margin-right: 4px;
+  font-weight: 700;
+}
+.svc-row__meta {
+  display: block;
+  font-size: 12px;
+  color: var(--muted-fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.svc-row__acts {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.svc-row__on {
+  min-width: 78px;
+}
+@media (max-width: 767px) {
+  .svc-row {
+    flex-wrap: wrap;
+  }
+  .svc-row__acts {
+    margin-left: 34px;
+  }
+}
+
+.svc-forms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.svc-forms__now {
+  margin-left: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+.svc-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+  margin-bottom: 8px;
+}
+.svc-bar__text {
+  flex: 1 1 260px;
+  font-size: 13px;
+  color: var(--muted-fg);
+}
+
+.svc-gone {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.svc-gone__line {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted-fg);
+}
+.svc-gone__item + .svc-gone__item::before {
+  content: "· ";
+}
+.svc-gone__note {
+  margin-left: 4px;
+}

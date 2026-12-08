@@ -1,6 +1,7 @@
+// biome-ignore-all format: dense test code, kept line for line as in main
 // Χάρτης προτύπου, βήμα 4α (Michael 4/12): «Το αρχείο άλλαξε». Η μονάδα αλλάζει το έντυπό της στο Excel· η εφαρμογή συγκρίνει το αντίγραφο που κράτησε με το νέο
-// αρχείο και βρίσκει ξανά τα κελιά του χάρτη (src/shared/cellMapMove.ts). Ό,τι δεν βρίσκεται με βεβαιότητα δεν μεταφέρεται.
-// Ώσπου ο χρήστης να αποθηκεύσει τον χάρτη του νέου αρχείου, η εξαγωγή γεμίζει το αντίγραφο (src/main/cellMapModel.ts mapSource, cellMapKeep.ts).
+// αρχείο και βρίσκει ξανά τα κελιά του χάρτη (src/core/excel-in/cellMapMove.ts). Ό,τι δεν βρίσκεται με βεβαιότητα δεν μεταφέρεται.
+// Ώσπου ο χρήστης να αποθηκεύσει τον χάρτη του νέου αρχείου, η εξαγωγή γεμίζει το αντίγραφο (src/main/cellMapCarry.ts mapSource, shared/forms/cellMapKeep.ts).
 // Κανένα πραγματικό όνομα· τα έντυπα και οι καταστάσεις φτιάχνονται από σπόρο.
 import { describe, it, expect } from 'vitest';
 import ExcelJS from 'exceljs';
@@ -11,19 +12,22 @@ import { hk6, type HkTpl } from './tpl-hk-layouts';
 import { svForm } from './tpl-moved-forms';
 import { genHkState } from './hk-gen';
 import { fakeState } from './fixtures';
-import { apply, type Ctx } from '../src/shared/commands';
-import { draftMap, hkModelOf, mapModelOf, mapSource } from '../src/main/cellMapModel';
-import { keepCopy, keptCopy, keptName } from '../src/main/cellMapKeep';
-import { copyTemplates, restoreExtras, TPL_FOLDER } from '../src/main/eikones';
+import { apply } from '../src/core/commands';
+import type { Ctx } from '../src/core/commands/types';
+import { draftMap, hkModelOf, mapModelOf } from '../src/main/cellMapModel';
+import { mapSource } from '../src/main/cellMapCarry';
+import { keepCopy, keptCopy, keptName } from '../src/main/shared/forms/cellMapKeep';
+import { copyTemplates, restoreExtras, TPL_FOLDER } from '../src/main/shared/images';
 import { fillFroura, fillHkai } from '../src/main/exports';
-import { tplHash } from '../src/main/cellFill';
-import { Workbook } from '../src/main/xlsx';
-import { askHeads, crossCells, crossSlots, type HkSheet } from '../src/shared/cellMapHk';
-import { cellMapsOf, type CellMap, type MapHead, type MapSlot, type RowOp } from '../src/shared/cellMap';
-import { rcRef, refRC, type MapModel } from '../src/shared/cellMapEdit';
-import { moveMap, movePlan, priorMaps, sameForm, type MoveSheet } from '../src/shared/cellMapMove';
-import { hkaiCounts } from '../src/shared/rules';
-import { fullName, type AppState } from '../src/shared/domain';
+import { tplHash } from '../src/main/shared/forms/cellFill';
+import { Workbook, insertCols } from '../src/main/shared/excel/xlsx';
+import { askHeads, crossCells, crossSlots, type HkSheet } from '../src/core/excel-in/cellMapHk';
+import { cellMapsOf, type CellMap, type MapHead, type MapSlot, type RowOp } from '../src/core/excel-in/cellMap';
+import { rcRef, refRC, type MapModel } from '../src/core/excel-in/cellMapEdit';
+import { moveMap, movePlan, priorMaps, sameForm, type MoveSheet } from '../src/core/excel-in/cellMapMove';
+import { hkaiCounts } from '../src/core/duty/hkaiCount';
+import { fullName } from '../src/core/model/person';
+import type { AppState } from '../src/core/model/state';
 
 const D = '2026-10-27'; let seq = 0; const ctx: Ctx = { today: D, newId: () => 'u' + ++seq };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cmmove-'));
@@ -302,7 +306,7 @@ describe('«Το αρχείο άλλαξε»: το αντίγραφο και η 
   }, 60000);
   it('νέα στήλη και γραμμή που έφυγε: τα κελιά ακολουθούν, η γραμμή που έφυγε λέγεται', async () => {
     const { t, s, st, dir, keep, map, model } = await hkReady(2); const ref = Object.keys(model.texts).find(k => model.texts[k] === 'Δεκανείς')!; const gone = refRC(ref).r; const c0 = refRC(ref).c;
-    const now = await changed(t.buf, t.front, (ws, wb) => { ws.deleteRow(gone, wb); ws.insertCols(c0 + 2, 1, c0 + 2, wb); });
+    const now = await changed(t.buf, t.front, (ws, wb) => { ws.deleteRow(gone, wb); insertCols(ws, c0 + 2, 1, c0 + 2, wb); });
     const m = await hkModelOf(put(dir, 'hkai.xlsx', now), st, undefined, keep); const mv = m.model.moved!;
     expect(mv.heads).toEqual(['Δεκανείς']); expect(mv.lost.map(x => x.ref)).toEqual(map.slots.filter(x => refRC(x.ref).r === gone).map(x => x.ref));
     const want = map.slots.filter(x => refRC(x.ref).r !== gone).map(x => { const a = refRC(x.ref); return rcRef(a.r > gone ? a.r - 1 : a.r, a.c > c0 + 2 ? a.c + 1 : a.c); });

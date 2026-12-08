@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Έντυπα (Michael, 25/11): το παράθυρο «Εκτύπωση» ξεκινά με «Όσες χρειάζονται» και η προεπισκόπηση του οδηγού δείχνει την ίδια διάταξη.
 // Οι ρυθμίσεις που έχουν αποθηκευτεί για το έντυπο ισχύουν πάνω από αυτό· ΦΡΟΥΡΑ/ΗΚΑΙ/Εξοδούχοι μένουν όπως ήταν. Μόνο ψεύτικα ονόματα.
 import { describe, it, expect } from 'vitest';
@@ -5,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { buildTemplate, fillReport, previewReport } from '../src/main/reports';
 import { fillFroura, fillHkai } from '../src/main/exports';
-import { printSetup } from '../src/main/formPreview';
+import { printSetup } from '../src/main/features/print/formPreview';
 import { openBook, renderOpen } from '../src/main/print';
 import { defaultPick, forBuild, withBuilt, type BuildOpts, type Report } from '../src/shared/reports';
 import { fakeState } from './fixtures';

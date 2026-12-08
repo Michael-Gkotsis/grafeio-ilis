@@ -1,108 +1,532 @@
-# CLAUDE.md: rules for working in this repo (branch `main`)
+# CLAUDE.md: rules for working in this repo (branch `main`, version 1 = the former `rewrite`)
 
 "Γραφείο Λοχία" (grafeio-ilis): offline Electron desktop app for a Greek army squadron ("Ίλη") office:
 personnel, duties, outs, medical, penalties, ΗΚΑΙ, and Excel/Word outputs filled from templates.
 Target: Windows 7 x64, Intel Atom, 2 GB RAM, no internet. Runtime: Electron 22 = Chromium 108 / V8 10.8 / Node 16.17
-(the last Electron for Win7). npm, TypeScript, React + htm. All user-facing texts (screens, Excel, Word, guide) are
-Greek. Code comments on main are Greek too: match the file you edit.
+(the last Electron for Win7). npm, TypeScript, React.
+All user-facing texts (screens, Excel, Word, guide) are Greek. Code, identifiers and comments are English
+(quote unit terms as they are, e.g. `«ΗΚΑΙ» back page`).
 
-## Commands (repo root; CI `.github/workflows/elegxos.yml` runs the first three on every PR)
-- `npm run typecheck`: `tsc --noEmit` over src, test, bench. Must pass.
-- `npm test`: vitest over `test/**/*.test.ts` (rules, Excel/Word output, print, UI render). Must pass.
-- `npm run build`: esbuild main/preload/worker + vite renderer into `dist/`. Must pass.
+## Commands (repo root; CI `.github/workflows/elegxos.yml` runs typecheck, test, build and Biome on every PR)
+- `npm test`: vitest over `test/**/*.test.ts`; includes the golden output hashes, screen HTML snapshots and the
+  architecture ratchet. Must pass.
+- `npm run typecheck`: `tsc --noEmit` over src, test, bench. Must pass. `scripts/*.mjs` is not type-checked.
+- `npm run build`: esbuild main/preload + vite renderer into `dist/`. Must pass.
+- `npm run check`: Biome format + lint. CI lints changed files and runs `biome ci` on added files; reformat existing
+  files only in their own PR. Import sorting is off on purpose: import order can carry side effects.
 - One test file: `npx vitest run test/<name>.test.ts`
-- Optional checks: `npm run bench` (hot paths), `npm run bench:full` (main/db), `npm run bench:ui` (screen timings;
-  headless Linux: `xvfb-run -a npm run bench:ui`), `npm run bench:golden` (writes every output and prints hashes).
-  `npm run bench:screens` (headless: `xvfb-run -a npm run bench:screens`) opens every screen and tab in Electron at 1024×768
-  and reports console errors and cut-off buttons. `SOAK_SEEDS=220 npx vitest run test/elegxos-2611-p8-soak.test.ts` = long 90-day soak.
-- Never run `package:*`: releases are built by CI (`paketo.yml`) on every merge to main. Never build or attach
-  zip/exe/deb packages.
-- There is no linter or formatter on main.
+- `npm run gen:print-window`: run after editing `src/main/shared/print/previewWindow/` (a test fails on a stale bundle).
+- UI/structure PRs also: `npm run bench:ui` (headless Linux: `xvfb-run -a npm run bench:ui`; no screen may get slower,
+  compare with `npm run bench:compare -- new.json` on the same machine) and `npm run bench:styles` (0 differences
+  vs `main`, or each one explained; report in `dist/styles-diff/`).
+- Hot paths: `npm run bench`; main/db: `npm run bench:full`. Never run `package:*` (CI only).
+- `npm run bench:screens` (headless: `xvfb-run -a npm run bench:screens`) opens every screen and tab in Electron at 1024×768 and
+  reports console errors and cut-off buttons. `SOAK_SEEDS=220 npx vitest run test/elegxos-2611-p8-soak.test.ts` = long 90-day soak.
+- Golden baseline, only after an output change Michael asked for (rule 1):
+  `GOLDEN_UPDATE=1 npx vitest run test/golden-outputs.test.ts`, then review `git diff test/golden/outputs.txt`.
+- Architecture baseline, only after you REMOVED violations: `ARCH_UPDATE=1 npx vitest run test/architecture.test.ts`.
+  Never grow a baseline entry or add one by hand; fix the code instead.
 
-## Hard rules
+## Hard rules (tests cite these numbers)
 1. **Outputs and templates.** Never change on your own initiative the `templates/` files or what the app writes into
    Excel/Word: ΗΚΑΙ/ΗΚΑΛ, Ημερήσια Διαταγή (.docx), Υπηρεσίες/ΦΡΟΥΡΑ, Εξοδούχοι, Δυναμολόγιο; headings, columns, fonts,
-   capitals, signatures, print layout, pagination. An output may change only as part of a feature Michael asked for;
-   the PR says which outputs change. Never update a snapshot (`vitest -u`) or loosen an output test to make a PR pass.
+   capitals, signatures, print layout, pagination. An output may change only as part of a feature Michael asked for,
+   in that feature's PR, which says which outputs change and updates the golden baseline. Refactor PRs keep every
+   output byte-identical: the engines xlsx / forms / hdDocx / print are only moved. Never edit `test/golden/outputs.txt`
+   by hand or to make a PR pass.
 2. Everything the app writes into Excel is in CAPITALS. Dates are shown dd/mm/yyyy. Seat codes are exact (e.g. `Θ1α`).
    One exception (Michael, 26/11): an ordinal keeps a lowercase ending: «1ο», «2η», «3ος», not «1Ο». The Excel and Word writers
-   call `upperOrd` (`src/shared/text.ts`): a number stuck to ο/η/ος/ου/ης/οι/ες/ων, with no letter or digit around it.
-   Michael, 3/12: the same everywhere in the app, also screens, previews and toasts. `upper` (= `upperOrd`) and `capsOrd`
-   (keeps accents, like `toUpperCase`) do it; `Caps` (`src/renderer/ui.ts`) shows user text inside headings that have
-   `text-transform: uppercase`; `upperKey` is plain capitals for keys and for reading other files: never use `upper` there.
+   call `upperOrd` (`src/core/lib/text.ts`): a number stuck to ο/η/ος/ου/ης/οι/ες/ων, with no letter or digit around it.
+   The same on screens (Michael, 3/12): free text shown in capitals uses `upper` (= `upperOrd`) or `capsOrd` (keeps accents, like `toUpperCase`),
+   never a bare `toUpperCase()`. `upperKey` is plain capitals for keys and for reading other files: never use `upper` there.
    Text that comes from a form (e.g. «2Η ΕΠΧΙΑ») gets the same ending when an output copy is saved: `wb.save({ lowerOrd: true })`
-   (`src/main/xlsx.ts`). Never use it for a file of the user that the app writes in place (sources, `placeSheets`).
+   (`src/main/shared/excel/xlsx/lowerOrdText.ts`). Never use it for a file of the user that the app writes in place (sources, `placeSheets`).
+   Text that CSS shows in capitals (`text-transform: uppercase`) and may hold an ordinal is drawn with `<Caps text=…/>` (`renderer/shared/ui/Caps.tsx`).
 3. **Frozen data contracts** (users upgrade in place; breaking one loses data or settings):
-   - `data/ilh.db`: tables, `SCHEMA_VERSION`, `KV_KEYS`/`KV_ENTRIES` (`src/main/db.ts`) and the undo patch format
-     (actions of the previous version must stay undoable). A new KV key is added, never renamed or removed.
+   - `data/ilh.db`: tables, `SCHEMA_VERSION`, `KV_KEYS`/`KV_ENTRIES` (`src/main/shared/db/schema.ts`, `kv.ts`) and the
+     undo patch format (actions of the previous version must stay undoable).
    - Files `data/meta.json`, `sources.json`, `forms.json`, `flags.json`, folder `data/Πρότυπα εντύπων`,
      backups `data/backups/ilh_YYYY-MM-DD_*.db`, folders `GrafeioIlis`, `Έγγραφα\Γραφείο Ίλης`, USB backup copies.
    - localStorage keys `grafeio.prefs`, `grafeio.nav`, `grafeio.people`, `grafeio.recent`, `grafeio.quickAdd`.
-   - Auto-update: release file names and the manifest format `src/main/update.ts` reads (old versions must update;
-     breaking it once forced users to install by hand, #236).
-   - Existing keyboard shortcuts and Ctrl+K commands. The worker entry `src/main/worker.ts` (`scripts/build.mjs`).
+   - Auto-update: release file names and the manifest format `src/main/update.ts` reads (old versions must update).
+   - The 19 keyboard shortcuts (14 global; Up/Down and PageUp/PageDown in person/cadre sheets; N next empty seat;
+     1-9 weapon move reason in 3 places) and all Ctrl+K commands.
+   - The worker entry `src/main/worker.ts` (its path is fixed by `scripts/build.mjs`).
 4. **Platform limits (Win7 / Electron 22).** Syntax can be modern (transpiled); built-in APIs are NOT transpiled:
    use only what exists in V8 10.8 / Node 16.
-   - Forbidden in `src/main`, `src/shared`, `src/preload` (`test/node16.test.ts`): `toSorted`, `toReversed`,
+   - Forbidden in `src/main`, `src/shared`, `src/preload`, `src/core` (`test/node16.test.ts`): `toSorted`, `toReversed`,
      `toSpliced`, `findLast`/`findLastIndex`, `structuredClone`, `fetch`. Use `[...a].sort()` etc.
    - Avoid everywhere (no test checks these): `with`, `Object.groupBy`/`Map.groupBy`, Set methods (`union`...),
      `Promise.withResolvers`, `Array.fromAsync`.
-   - No CSS nesting (needs Chromium 112).
+   - No CSS nesting (needs Chromium 112). `@layer`, container queries, `:has()`, `clamp()` are fine.
    - No new heavy runtime dependency (2 GB RAM, Atom): measure the size and justify it. ExcelJS is heavy and is
-     loaded only in `src/main/excel.ts`.
-5. Never delete, skip or loosen a test, and never remove a feature or setting, unless Michael asked for it.
+     loaded lazily only in `src/main/excel.ts`.
+5. **Refactor PRs move code, not logic.** Same behavior or a written behavior change, never both in one PR. Never
+   delete, skip or loosen a test (a test that reads source text is first rewritten as a behavior test with the same
+   purpose). Never remove a feature or setting. In tests only import paths change.
+6. **Code style** (the size and `forEach`/`any` limits are ratchets in `test/architecture.test.ts`):
+   - Declarative array methods; no `forEach`. `for...of` only for `break`/`continue`/ordered `await`; classic `for(;;)`
+     only in measured hot paths with a `// hot path:` comment. No `.then` chains (async/await), no
+     `JSON.parse(JSON.stringify())`. One pass (`flatMap`/`reduce`) instead of long chains on big arrays.
+   - File <= 400 lines, function <= 80 (screen component <= 150). No `any` in new code. Typed props. Descriptive
+     names (`seatMap`, not `pm`). Boundary results are `{ ok: true, ... } | { ok: false, error }`.
+   - Comments in English: file header (purpose, what it does NOT do, owner layer, why, covering test), TSDoc on every
+     export (units/formats, edge cases, `@decision Michael 18/10: ...`, `@see test/x.test.ts`), "why" comments at
+     non-obvious lines (unit rule, Win7/Excel trap); no "what" comments. A PR that moves a file translates its
+     comments; user-facing Greek texts are never touched.
+   - CSS: plain CSS + BEM + `@layer` + 3-tier tokens, one CSS file next to its component. No CSS-in-JS, Tailwind or CSS
+     Modules, no `!important`. Colours only as palette tokens (`test/contrast.test.ts`). `style=` only for dynamic
+     values through CSS variables.
 
-## Architecture
+## Architecture (adapted Feature-Sliced Design; Phase 7 deletes the old re-export paths)
 ```
-src/shared/     pure rules and types shared by main + renderer (domain.ts types, commands.ts = every user action
-                with undo, rules, dates, ΗΚΑΙ, outs, duty); no fs, Electron, React or htm imports
-                dutyGrid.ts + dutyUnit.ts = monthly duty grid of ANOTHER unit (detection, code vocabulary, profile → unitCodes/unitOut overlay)
-                unitLists.ts + listMap.ts = lists of ANOTHER unit: services as a vertical list, outs/leaves side by side, room lists with VLOOKUP (detection, matching, write plans, screen model)
-                rosterUnit.ts + rosterUnitWrite.ts = roster (Δυναμολόγιο) of ANOTHER unit: master list + derived lists, mixed cadre/soldiers, own words (reading, screen model, write plan; used only when the binding has own:true)
-                monthFill.ts = «Συμπλήρωση μήνα…» (Θέσεις): οι μέρες κάθε επιλογής (υπόλοιπο μήνα / επόμενος μήνας / δικό μου ως 62) και το βήμα μίας μέρας· η οθόνη (renderer/screens/monthFill.ts) τρέχει τα βήματα μία μέρα τη φορά και στέλνει ΜΙΑ εντολή fillMonth (μία αναίρεση)· ματιά μπροστά = rules.ts monthPlan/planFor (σχέδιο του μήνα: ίσος στόχος για όλους ως όσες μπορεί ο καθένας) + planAdj στη σειρά δικαιοσύνης (fairMap), σε κάθε αυτόματη συμπλήρωση και στο «Επόμενος»
-                dutyOnce.ts + dutyOnceAsk.ts = «Μετρά για 1»: a person with 2+ duties on one day counts 1 when the user says so (state.dutyOnce, kv «dutyOnce»): person keys, counting, whom the screen asks (renderer/dutyOnce.ts = dialog and 1/2 toggle)
-                dayCell.ts + checkCols.ts = Έλεγχος υπηρεσιών: το κελί μιας μέρας (υπηρεσία, αλλιώς εκτός δύναμης/κωδικός λόγου κίνησης, αλλιώς λόγος απουσίας) για την οθόνη και το Excel, monthPeople = όσοι ήταν σε δύναμη τον μήνα, και οι στήλες υπηρεσιών (settings.checkCols: «Μόνο όσες έχουν υπηρεσίες», «Έντυπο»)
-                monthCal.ts = Στρατιώτες › «Ημερολόγιο μήνα» (7a): μοντέλο πλέγματος (κελί = dayCell + Έξοδος/ΔΝ + εξαίρεση, «Υπ.» = monthStats του Ελέγχου), ουλαμοί, θέσεις διαστήματος (calSeats) και φύλλα του Excel «ΗΜΕΡΟΛΟΓΙΟ ΜΗΝΑ <ΜΗΝΑΣ>» (main/excel.ts monthCalBook)· command calMark = έξοδος/ΔΝ (εντολή outs ανά μέρα), εξαίρεση (setSkip) ή σβήσιμο, με free = βγάζει από τις θέσεις· renderer/screens/monthCal.ts = η οθόνη (κοινό MonthGrid)· «Υπηρεσία…» από το ημερολόγιο: seatGroups/seatEffect (θέσεις μιας μέρας με τους ελέγχους των Θέσεων), daysPlan/daysDefault (ίδια θέση πολλές μέρες), command assignDays (μία αναίρεση), calWarns (⚠ στα κελιά και στη στήλη «Υπ.», μόνο οθόνη)· renderer/calDuty.ts = τα παράθυρα (θέση, πολλές μέρες, άλλος στη θέση, «Βγάλ' τον»)· με «Αυτόματους εξοδούχους» (autoOut.ts) το ημερολόγιο και το Excel δείχνουν «ΕΞ» στα αυτόματα κελιά (CalCell.auto/stay/tip) και το μενού έχει «Μένει μέσα» (calMark STAY, «Σβήσε» σβήνει και τα «Μένει»)
-                autoOut.ts = «Αυτόματοι εξοδούχοι» (μόνο μονάδα, settings.autoOut, state.outStay kv «outStay»): οι εξοδούχοι υπολογίζονται από τις υπηρεσίες της μέρας (autoOutsOn), δεν αποθηκεύονται· withAutoOuts δίνει αντίγραφο με εικονικές εξόδους (Status.auto) ΜΟΝΟ στις οθόνες/Excel που διαβάζουν (Εξοδούχοι, Δύναμη, Σήμερα, εξοδούχοι Excel, Έντυπα, preflight)· ΠΟΤΕ σε εντολές, κανόνες υπηρεσιών, ΗΚΑΙ/ΦΡΟΥΡΑ/Έλεγχο/ΗΔ/Δυναμολόγιο· command outs με auto:true = «Μένει»
-                overlap.ts = επικάλυψη αδειών (Status.top, command setLeaveTop): ποια φαίνεται στα πλέγματα (rules.ts statusesOn) και οι επικαλύψεις που ισχύουν ακόμα, για το πλαίσιο της οθόνης Άδειες
-                dutyHand: rules.ts handExtras/appMonth = «Υπηρεσίες με το χέρι»: το γραμμένο σύνολο του μήνα (state.dutyHand, kv «dutyHand», command setDutyHand) μείον όσες έχει η εφαρμογή ως τη μέρα αποθήκευσης· μετρά σε dutyStats/fairOf/monthStats/monthDuties, ΠΟΤΕ σε Excel/Word (renderer/screens/dutyHand.ts = το πλέγμα)
-                personDelete.ts = «Διαγραφή…» στρατιώτη/στελέχους (commands deletePerson, deleteCadre): μένουν οι υπηρεσίες ως και σήμερα με το όνομα, φεύγουν οι υπόλοιπες αναφορές· η εγγραφή περνά στο state.gone (kv «gone») ώστε ο αριθμός να μη ξαναδοθεί (nextPersonId, nextCadrePid) και να υπάρχει το όνομα (seatMap)· ΟΧΙ «Εκτός δύναμης» (renderer/screens/personDelete.ts = το παράθυρο)
-                stay: BlockDef.stay «Ίδια άτομα για X μέρες» (domain.ts) = rules.ts stayPos/stayTeam (περίοδος, ομάδα), fillDay (κρατά την ομάδα), ruleBlock (stayLink: ανάπαυση όχι μέσα στην περίοδο), command assign toEnd («Ως το τέλος της περιόδου»)· StayDef.at «Αλλαγή στις» = rules.ts stayAt (ώρα αλλαγής ΜΟΝΟ στα backBefore/leavesBefore, το postSpan μένει για Οπλισμό), stayFree/stayPick (ελεύθεροι όλες τις μέρες: πρώτοι στο candidates την 1η μέρα, ⚠ στο fillDay), command stayNext + fillDay `only` («Επόμενη ομάδα», renderer/screens/stayNext.ts)· ΠΟΤΕ αλλαγή σε Excel/Word
-                only: BlockDef.only 'unarmed' «Αυστηρά άοπλη» υπηρεσία (domain.ts, Post.only) = rules.ts strictOnly (ένοπλος τελευταία επιλογή όπως η lastResort: candidates, repair, secondPass, balanceNums, Θέσεις, Ημερολόγιο μήνα, preflight), fillDay0 τη γεμίζει πρώτη και βάζει προειδοποίηση όταν μπει ένοπλος, rules.ts monthPlan μετρά τις θέσεις της χωριστά· ΠΟΤΕ αλλαγή σε Excel/Word
-                swapDuties.ts = «Ανταλλαγή υπηρεσιών» (command swapDuties, 7b): δύο κελιά {pid,date,k?} ανταλλάσσουν υπηρεσίες (ή υπηρεσία + κενό κελί της ίδιας μέρας)· σχέδιο swapPlan (κανόνες της «Αλλαγής» μέσω guardUnavailable, αργίες, σύνολα μήνα, «Μετρά για 1»)
-                cellMap.ts = «Χάρτης προτύπου» (Michael 4/12): for a form of ANOTHER unit the app keeps what goes into each cell (settings.cellMaps: count slots = hkRules.ts rules, seat slots = person of a service seat, text slots = a text with the day in it ({date} {dateLong} {weekday}), list slots = the i-th person of a state list (st:NOS… of unitLists.ts); commands setCellMap / dropCellMap; keyed by the sha1 of the template file; a map that is not `done` or has a broken slot is never used); mapValues = the value of every map cell for a day; `ops` = row changes of the form (RowOp: delete rows, copy rows below a row), done on the output copy before the cells are written, so the map cells are the places AFTER the changes and the unit's file never changes; a text slot with no text = the cell goes out empty; listRank = which person of a state list a cell takes (no gaps); step 4b: RowOp `row` / `col` = n new rows below rows r…r+n-1, or n new columns right of columns c…c+n-1, each like the line next to it (look, merges, formulas; no texts or numbers), `put` = the texts of the new line (its title); old versions cannot read a map with these and do not use it
-                cellMapLists.ts = name lists of the template map (step 5): the sources of a list slot (st:* = a state list; out:OUT / out:STAY = the Εξοδούχοι and the Παραμένοντες of the day, as the app's own form gives them (outsStay.ts, with «Αυτόματοι εξοδούχοι»); room:<n> = the soldiers of a room) and the columns a list cell can hold next to rank and name (MORE_PARTS: α/α, Ο/Σ, πατρώνυμο, θάλαμος, τηλέφωνο, ΑΣΜ, Σ.Ι., Ίλη / Λόχος, από, έως, παρατηρήσεις); listRows = the people of a list for a day; CellMap.grow = lists that get new rows in the output when the day has more people than rows; cells on other sheets of the same file have `sheet` (cellMapEdit.ts viewSlots / unviewSlots: the screen of another sheet works on the cells as that sheet sees them); old versions cannot read a map with these sources or columns and do not use it
-                cellMapBack.ts = the back page of the ΗΚΑΙ in the template map (step 5c): slot kind `back` = a cell that takes something from the back page of the app's ΗΚΑΙ: a section (BACK_SECS: εγγραφές, διαγραφές, άδειες, ποινές, αιτήσεις, λοιπά; ONE cell = all lines of the day in it, SEVERAL cells = the rows of the form, one text line in each, a long line goes on in the next cell) or a single item (BACK_ONES: officers of the day, Λ/Υ, Δ/Υ with or without the word in front, guards, vehicles, accidents); backSlots = the cells the user picked for an item, backOld = a single item has one cell (the old one leaves), backMissing / backSums = for the screen (backOff = items the unit switched off in the ΗΚΑΙ settings: never shown as «no cell»); CellMap.skip keys `back:<item>` = not on this form (no warning at export); mapValues gives no value for these cells (main/cellBack.ts does); old versions cannot read a map with a `back` cell and do not use it
-                cellMapEdit.ts = the screen «Χάρτης…» of a services form (step 2 of the template map): what main sends to the screen (MapModel), the pure actions on the draft (putSlots, seatSlots, listSlots, mapCheck) and the PROPOSALS (proposeSvc: what the old list detection of unitLists.ts finds becomes yellow cells the user accepts or changes; textWithDay); CellMap.skip = seats the user said are not on this form; row changes on the draft (shiftSlots, backOp, copiedRows: the draft cells follow their rows, copied rows get no proposals); Shift = a RowOp or the undo of a new column (`delc`), refAfter = where a cell is after one; MapModel.spans (how many rows and columns a merged label takes) and MapModel.opNotes (cells with a formula the user must check)
-                cellMapHk.ts = the ΗΚΑΙ in the template map (step 3): the user says what a HEADING of the form means (CellMap.heads: who = which ΗΚΑΙ rows, col = which state, skip = not counted) and crossCells gives the count cells where a «who» heading (left of the cell, or above it) meets a «what» heading; another label between a heading and the cell stops it; a cell with a formula, a label or inside a merge is never a count cell; proposeHeads / headGuesser = headings the app reads with certainty from their words (totals and «Διαθέσιμοι» are never proposed); askHeads = labels next to answered headings that want an answer; hkCover = ΗΚΑΙ rows and states with no cell (save gate, CellMap.skip keys `row:` / `col:`); hkUnshown = people of the day no cell counts (the export always says it); hkRules.ts liveCol = a saved total of a whole group also counts own columns added later; the draft of the screen (step 3b): HkDraft = answered headings + cells the user said one by one (`own`: a count in a «label: number» form, a text with the day) + cross cells he removed (`off`) + `skip` + `zero`; hkSlots = the map cells of a draft, hkDraftOf = the draft of a saved map, hkPropCells = yellow cells, hkCoverShown / hkPrune / hkWhyNot = what is missing and why «Αποθήκευση και χρήση» is closed, leftGuess = ready answer for an empty cell next to a label the app reads; hkShift / shiftHeads = the draft and the proposals follow a new row or column
-                cellMapMove.ts = «Το αρχείο άλλαξε» (step 4a): the unit changed its form in Excel, so the file has another sha1 and no map. priorMaps = the done maps of the earlier forms of the same file (same kind, phase and file name); sameForm = every text with a letter outside the map cells, every formula and every merge is in the same cell (the same form saved again: the map of the earlier form applies as it is); movePlan = where every row and column of the old sheet is in the new sheet (lines with a word that only they have are matched first, in order; the lines between them only inside the same part; empty lines keep their distance) and the row changes of the map for the new rows; moveMap = the map on the new sheet + what stayed, what moved, what was not found (a cell is carried only when its place is certain: an ΗΚΑΙ heading only onto the same text, never onto a formula or into a merge); a `row` / `col` change of the map is done again on the new sheet only when its lines are still next to each other there (its `put` texts go to the new places), else it is lost
-                weaponUnit.ts = weapons file of ANOTHER unit read into the registry (assets.ts): sheets, columns, type/place words, plan «Τι θα αλλάξει» (READ only, never writes their file; command importWeapons)
-src/main/       main.ts (entry, IPC handlers), db.ts (sql.js database), xlsx.ts (own Excel engine), exports.ts
-                (ΦΡΟΥΡΑ/ΗΚΑΙ/Εξοδούχοι forms), hdDocx.ts (Word ΗΔ), print.ts, sources.ts (unit Excel files),
-                worker.ts + offload.ts (Excel work off the main thread), update.ts + updater.ts,
-                formPreview.ts (on-screen preview = the produced file through the print layout; printSetup is shared with the print window),
-                tplLists.ts (fill + screen model of those lists; fillFroura / fillOuts call it when a saved mapping matches the file)
-                cellFill.ts (fill by a template map, shared/cellMap.ts: fillFroura / fillHkai / fillOuts call fillByMap first; it writes ONLY the map cells through safeWrite.ts. A file that is not a form of the app and has no map or saved mapping stops with UnknownFormError (exports.ts): the app writes nothing; step 5b: for an Εξοδούχοι file this is a file where the app finds no list on any sheet; a map of kind `outs` with no list of Εξοδούχοι gives a warning when the day has some)
-                cellEdit.ts (row changes of a template map, shared/cellMap.ts RowOp: applyRowOps deletes rows or copies rows (look, merges, texts) in the workbook in memory, in order; fillWithMap, the trial and the picture of the screen «Χάρτης…» all run it; a row with a formula is never deleted; an op that cannot be done stops the export with RowOpError and nothing is written)
-                cellGrow.ts (step 4b, «Πρόσθεσε στο έντυπο…» of the ΗΚΑΙ: RowOp `row` / `col`, called by applyRowOps. growLines puts the new rows or columns next to the old ones with the look, the merges and the formulas of the old ones written for the new place (ownRefs); formulas outside that count the old line count the new one too (takeIn: a range that ends at the old line grows, a term of a sum gets a new term; anything else stays and its cell goes to the notes the screen shows); merges that end at the old line and the print area grow; shared formulas become plain first; only the own sheet; the unit's file never changes)
-                cellListGrow.ts (step 5: growLists, run by fillWithMap after the row changes and before the cells are written: a list of CellMap.grow with more people that day than rows gets new rows below its last row in the output copy (cellGrow.ts growLines with `down`: formulas of the last row are filled down, a range that ends at the last row grows, the print area grows), the map cells below follow, lists side by side share the new rows; at most 300 new rows per list; a list whose last person is not on one row gets a warning and no rows; a change that cannot be done stops the export with RowOpError)
-                cellBack.ts (step 5c, the back page of the ΗΚΑΙ with a map, shared/cellMapBack.ts: backWrites = the value of every `back` cell for the day, called by fillWithMap and written through safeWrite with the other map cells. The lines of a section are the ones of backFill.ts backEntries, numbered for each section; with several cells a line is wrapped to the width of the first cell (with its merge) and a change that does not fit is not written and the export says it; a section in one cell is written again by setRich (wrap, row height). The export says every item of the day with no cell, except `back:` skip keys; a map with no back cell at all gives one line, only on a day with changes. proposeBack = the PROPOSALS of a sheet: sections by locateBack (only on a sheet with three or more of them), single items by tplmap.ts mapHkBack; only empty cells with no formula; hkModelOf and sideModelOf call it)
-                cellMapModel.ts (main side of the screen «Χάρτης…»: mapModelOf reads the unit's file (never writes it) and gives texts, proposals and the saved map; mapTry fills a copy in memory for a real day with the export code, fillWithMap; IPC map:model / map:try / map:save in main.ts; an old .xls is refused; hkModelOf = the same for the ΗΚΑΙ form (step 3): texts, cells inside merges and the headings the app reads; IPC map:* accept the form `hkai`, the map then has kind 'hkai', no phase and no row changes)
-                cellMapOuts.ts (step 5b, the Εξοδούχοι file in the template map, CellMap.kind `outs`: outsSheet = the sheet the screen opens; proposeOuts = the PROPOSALS of a sheet from the old list detection (tplmap.ts mapOuts): which list by the title or the sheet name (ΕΞΟΔΟΥΧΟΙ, ΠΑΡΑΜΕΝΟΝΤΕΣ, ΘΑΛΑΜΟΣ n; two titles on one sheet = two lists), one list cell per ready row and column, title and place as texts with the day; mapModelOf with kind `outs` and sideModelOf call it)
-                cellMapKeep.ts (step 4a: the copy of the unit's form the app keeps when a map is saved as done, `data/Πρότυπα εντύπων/map-<sha1>.xlsx`, never deleted; the USB copy takes it (eikones.ts TPL_FILE)) + in cellMapModel.ts: mapSource = which file and map the export fills when the unit's file has no done map but an earlier form of it had one ({} = as always, {map} = the same form saved again: the new file with the map it had, {copy, warn} = the form changed: the kept copy with its map, and the export says «Το αρχείο … άλλαξε», until the user saves a done map for the new file); carry = the earlier map moved onto the new file for the screen (MapModel.saved + MapModel.moved, MapScreen.pvWas = the picture «Όπως ήταν»); map:save keeps the copy and drops the maps of the earlier forms in the same command (setCellMap `drop`, one undo); map:model `moveTo` = «Μετάφερε τον χάρτη σε αυτό το φύλλο»; step 4b: hkModelOf takes the row and column changes of the draft (`ops`) and gives the form AFTER them; mapCopy + IPC map:copy = «Αποθήκευση αντιγράφου ως…» (the unit's form with the changes of the draft in a NEW file the user picks, never over the unit's file); opsInside = the unit's file is the old form with the map's changes inside (the saved copy became the unit's file): the map applies with no changes and no warning; step 5: sideModelOf + map:model `side` = another sheet of the same file as it is (no row changes; proposals only for a list the app reads on it, cellMapOuts.ts, and the screen shows them the first time the sheet opens); map:try `view` = the sheet the trial picture shows; sidesGone = in «Το αρχείο άλλαξε» the cells of another sheet stay only when that sheet has the same name and is the same form, else they are not carried and the user says them again
-                formEdit.ts (structure of ANOTHER unit's services list in the output copy: remove blocks, add an app service or a state list where asked with the look of an existing block, tidy separators/formulas; called by tplLists.ts when the mapping has show:'remove' or add)
-src/preload/    preload.ts (IPC bridge), print.ts
-src/renderer/   app.ts (shell, nav, shortcuts), screens/*.ts (one per screen; dutyMap.ts, listMap.ts, rosterMap.ts = «Αντιστοίχιση…» dialogs; cellMap.ts = «Χάρτης…» for a services form of another unit: the sheet as it prints (SheetPic, cells picked by click, Ctrl+click or drag), panel «what goes here» (seat of a service, person of a state list, text with the day, nothing), tab «Έλεγχος» = the form filled for a real day, save only when every seat has a cell or the answer «not on this form»; cellMapRows.ts = «Γραμμές του εντύπου» in that screen: copy rows for a new duty or a new state list, delete rows of a duty the unit does not have, undo of the last row change; cellMapHk.ts = «Χάρτης…» for the ΗΚΑΙ form of another unit (step 3b): the same picture of the sheet; the user clicks a HEADING and says what it means (who / what / not counted / text with the day), the cells where headings meet go into the map by themselves; blue = answered heading, green = map cell with the number of the day, yellow = proposal, red = label that wants an answer; a cell outside a table is answered one by one; save only when no label wants an answer and every ΗΚΑΙ row and state has a cell or the answer «not on this form»; opened by «Χάρτης…» on the ΗΚΑΙ row of Αρχεία Excel (sources.ts) and by «Άνοιξε τον χάρτη…»; cellMapMoved.ts = the box «Το αρχείο άλλαξε» of both map screens (step 4a): how many cells stayed, how many are in another place («Δείξε τα», «Σωστό»: «Αποθήκευση και χρήση» stays closed until the user pressed it), which were not found, new rows and columns, the picture «Όπως ήταν», «Μετάφερε τον χάρτη σε αυτό το φύλλο» when the sheet of the map is gone; cellMapGrow.ts = «Πρόσθεσε στο έντυπο» of the ΗΚΑΙ map screen (step 4b): under the panel of a label, a title and «Νέα γραμμή κάτω από…» / «Νέα στήλη δεξιά από…» (GrowBox); in the summary «Αλλαγές στο έντυπο» with the formulas the user must check, «Αναίρεση τελευταίας αλλαγής» and «Αποθήκευση αντιγράφου ως…» (GrowNote; CopyBtn is also in «Γραμμές του εντύπου» of the services screen); cellMapBack.ts = the back page in the ΗΚΑΙ map screen (step 5c): BackForm = «Πίσω σελίδα» in the panel of a cell (which section or single item), BackNote = «Πίσω σελίδα» in the summary (proposals with «Δέξου τα», what the map has, what has no cell, «Δεν τα έχει αυτό το έντυπο»), HkSideBody = the screen of ANOTHER sheet of the file (the back side on its own sheet: «Πίσω σελίδα», «Κείμενο», «Τίποτα»; counts and headings only on the sheet of the front page); cellMapHk.ts HkMapDialog keeps the cells of other sheets (`side`) and the back proposals, and has «Άλλο φύλλο του αρχείου» (SideSelect); cellMapLists.ts = name lists and other sheets in the services map screen (step 5): ListForm = «Άτομο λίστας» (which list: Εξοδούχοι, Παραμένοντες, a state, a room; which column), ListsNote = «Λίστες ονομάτων» in the summary with the choice «πες το μου» / «βάλε νέες γραμμές» per list (Draft.grow), SideSelect + SideNote = «Άλλο φύλλο του αρχείου» (the screen shows another sheet of the file, its cells go into the same map; row changes only on the map's sheet); step 5b: the same screen (cellMap.ts CellMapDialog with form `outs`) is the «Χάρτης…» of the Εξοδούχοι row of Αρχεία Excel: only lists and texts, no seats, no «Γραμμές του εντύπου» gate, save when the map has one list; OutsHint = the map has no list of Εξοδούχοι or Παραμένοντες yet; mapOpen.ts = «Άνοιξε τον χάρτη…» from anywhere (context; app.ts holds the dialog and picks the ΗΚΑΙ screen for form `hkai`): when the unit's services file or ΗΚΑΙ file does not fill (map not finished, unknown form), main sends `tplStop` with the error, and the export dialog (common.ts ExportProvider: «Το πρότυπο … δεν είναι έτοιμο», with «Βγάλ' το με το έντυπο της εφαρμογής» = ExportOpts.appTpl, this time only) and the preview (realPreview.ts) show the button; weaponMap.ts = the same for a weapons file, opened from Οπλισμός › Μητρώο όπλων › Ενέργειες; assets.ts = the Μητρώο όπλων and Υλικό tabs, RegistryView), swapDuties.ts (παράθυρο «Ανταλλαγή υπηρεσιών»: το ανοίγουν Ημερολόγιο μήνα και Θέσεις), store.ts, shown.ts (screens and tabs the user hides: `settings.hide`, table + isShown/shownTabs/pickTab; display only, main never reads it), realPreview.ts (RealPreview: pages of the real export file), fillWarn.ts + warnList.ts (splits the «Χωρίς άλλη επιλογή» text of the fill commands into head/lines/seat/person/reason; WarnList and FillText show it in toasts, Συμπλήρωση μήνα, Ιστορικό, Ημερολόγιο μήνα; display only, the text stays as shared/ writes it), mockApi.ts, styles.css
-templates/      the official .xlsx templates (rule 1)
+src/core/        pure rules shared by main + renderer (duty, outs, hkai, statuses, people, cadre, weapons, assets,
+                 forms, reports, excel-in, model, lib, commands with undo); no fs, Electron, React or htm
+src/shared/ipc/  the one IPC contract; preload and mockApi derive from it
+src/main/        main.ts + app/ (boot, windows), features/<topic>/ (ipc.ts + service), ipc/handle.ts,
+                 shared/ (db, worker, excel/xlsx, forms, print, images)
+src/preload/     built from the IPC contract
+src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer order) > pages/<screen>/ > widgets/
+                 > features/ > entities/ > shared/ (ui, lib, model, api)
 ```
-- The renderer never imports from `src/main`; it reaches main only through the preload API (`src/shared/api.ts`).
-- Colours are tokens in `src/renderer/styles.css` (`test/contrast.test.ts` checks both themes).
-- Branch `rewrite` (paused) restructures this code into another layout with its own CLAUDE.md. Never base main work
-  on it and never merge it: the `rewrite` -> main merge is Michael's only.
+- Month papers: a day in hospital or on τιμητική leave has the code «ΝΟΣ» (the user's own code of the row ΝΟΣ of «Κωδικοί…») or «Τ.Α»
+  in the «Έλεγχος υπηρεσιών» and the «Ημερολόγιο μήνα» (`absTypeFallback` / `absShownCode` in `core/statuses/imer.ts`, used by `core/duty/dayCell.ts`
+  and the legend of `core/cadre/monthCal.ts`); `TYPES.code` stays as it is (the guide reads it).
+- ΗΚΑΙ leaves warning (P-124): when leaves start on the day and «Άδειες στο 3. Άδειες» is off, `hkaiLeavesClosed` (`core/hkai/hkaiText.ts`) counts them;
+  `hkaiResultWarnings` (same file) adds it to the warnings of the ΗΚΑΙ export result (`main/features/exports/service.ts`; not a preflight check, so it never asks «Το ξέρω, συνέχισε»); `renderer/pages/hkai/ui/HkLeavesNotice.tsx` shows it with «Γράψε τις σήμερα»
+  and «Γράφε τις πάντα» (`renderer/shared/model/useLeavesAlways.ts`); the «Χάρτης…» of the ΗΚΑΙ shows the same note in `BackNote` (`leavesOff`).
+- Preview of a form on the screen (Υπηρεσίες › ΦΡΟΥΡΑ, the check, ΗΚΑΙ): it is the SAME file the export writes (`produce`), as pages as
+  they will be printed (@decision Michael 24/11). Main: `main/features/print/formPreview.ts` (`printSetup` is shared with the print
+  window, `previewOf`) and the handler `main/features/reports/formPreviewIpc.ts` (`formPreview`); renderer: `renderer/widgets/real-preview`.
+- Document headers («Επικεφαλίδες εγγράφων»): pictures on disk `main/shared/images` (IPC in `main/features/images`); the
+  picker every export uses is `renderer/entities/doc-head`; the settings section is `renderer/pages/settings/ui/heads/`;
+  pictures inside Excel are `main/shared/excel/xlsx/{pictures,drawings}.ts`.
+- Unit template mapping («Πρότυπο μονάδας»): the engine is pure in `core/excel-in/{tplMap,sheetEval,backForm,hkRules}.ts`;
+  main reads and fills in `main/{tplAdapt,fillAdaptive,backFill,frontBoxes}.ts` and `main/features/forms/tplIpc.ts`; the dialog is
+  `renderer/features/tpl-map`; its IPC part is `shared/ipc/tpl.ts`.
+- Other-unit lists («Αντιστοίχιση…» of ΦΡΟΥΡΑ and Εξοδούχοι: a service list, outs and leaves side by side, rooms with VLOOKUP): the
+  engine is pure in `core/excel-in/{unitLists,listCommon,listSvc,listOuts,listHeads,listSvcPosts,listSvcCont,listRooms,listMap}.ts` (`unitLists.ts` re-exports
+  them); main fills in `main/tplLists.ts`, `main/tplFit.ts` (rows and hours follow the app) and `main/shared/forms/listFill.ts` (the `fillFroura` / `fillOuts` of the engine
+  try the saved list mapping first; `main/formEdit.ts` (+ `formEditTypes.ts`) changes the structure of the service list in the output copy: takes blocks out,
+  puts an app service or a state list in with the look of an existing block, when the mapping has `show:'remove'` or `add`); the dialog
+  is `renderer/features/list-map`; its IPC part is in `shared/ipc/tpl.ts`.
+- Seats that break a rule (sim findings P-160, P-167): `core/duty/ruleBreaks.ts` `ruleBreaks(s, days)` lists the filled soldier seats whose
+  person fails `guardUnavailable` now (hard rules only; not the warnings `noWeaponWarn`, `strictOnly`, `lastResort`, `statusWarn`; cadre seats
+  are not judged). The command `refillBroken` (`core/commands/handlers/refillBroken.ts`) empties only the sent seats and fills them with
+  `fillDay(..., only)`, one undo, never a past day. Screen: `renderer/pages/guard/model/{breaksView,useRuleBreaks}.ts` (texts, hook),
+  `ui/BreaksDialog.tsx` + `ruleBreaks.css` (the list), the banner in `ui/GuardNote.tsx`; a full day with such seats is not «πλήρης» in the
+  banner, `DateBar` (`broken`), the closed block row, the bar, `FrouraPv` and «Σήμερα» (`pages/today/model/brokenTask.ts`). No output changes.
+  P-218 (Michael 7/12): a seat of a «Ίδια άτομα» duty whose only reason is the limit of duties is not a break (`ruleBreaks`); the same fill keeps a team man over the limit with a warning (`placeStay` in `core/duty/autofill.ts`, P-196 b); `BreaksDialog` starts with today's seats not ticked (`BREAK_TODAY`), the link says `breaksLink` «Δες όλες από dd/mm (N)», and the text of `refillBroken` names who changed (up to 5, then «και N ακόμα»).
+- Template map («Χάρτης προτύπου», Michael 4/12): for a form of another unit the app keeps what goes into each cell
+  (`settings.cellMaps`, stored shape `core/model/cellMapStore.ts`; keyed by the sha1 of the template file). The checked map, its
+  reading and the value of every cell for a day are pure in `core/excel-in/cellMap.ts` (count cells = the rules of `hkRules.ts`,
+  seat cells = the person of a service seat, text cells = a text with the day in it, list cells = the i-th person of a state list);
+  commands `setCellMap` / `dropCellMap` in `core/commands/handlers/cellMap.ts`. `main/shared/forms/cellFill.ts` (`fillByMap`) writes ONLY the cells of the map through
+  `safeWrite`; `fillFroura`, `fillOuts` (`listFill.ts`) and `fillHkaiFor` try it first. A file that is not a form of the app and has no map and
+  no saved mapping stops with `UnknownFormError` (`main/shared/forms/unknownForm.ts`): the app writes nothing.
+  The screen «Χάρτης…» of a services form (step 2, opened from Ρυθμίσεις › Αρχεία Excel › Έντυπα): the model, the actions on the draft and the
+  check are pure in `core/excel-in/cellMapEdit.ts`, the proposals from the old list detection in `core/excel-in/cellMapPropose.ts` (`proposeSvc`);
+  main reads the file in `main/cellMapModel.ts` (`mapModelOf`; `mapTry` fills a copy in memory for a real day with `fillWithMap`, the code of the
+  export; the unit's file is never written; an old .xls is refused) and answers in `main/features/forms/cellMapIpc.ts` (`mapModel`, `mapTry`,
+  `mapSave`; IPC part `shared/ipc/cellMap.ts`); the dialog is `renderer/features/cell-map` (`SheetPic` = the sheet as it prints, cells picked
+  by click, Ctrl+click or drag; panel «what goes here»; tab «Έλεγχος» = the form filled for a real day). `CellMap.skip` = seats the user said
+  are not on this form; «Αποθήκευση και χρήση» opens only when every seat has a cell or that answer.
+  Rows of the form (step 2c, main #588): `CellMap.ops` (`RowOp`: delete rows, copy rows below a row) are done again in memory on the
+  unit's file at every export, trial and picture, BEFORE the cells are written (`main/shared/forms/cellEdit.ts` `applyRowOps`; a row with a
+  formula is never deleted; an op that cannot be done stops the export with `RowOpError` and nothing is written). The cells of the map are
+  the places AFTER the changes, the key stays the sha1 of the ORIGINAL file, and the unit's file never changes. The draft cells follow their
+  rows (`shiftSlots`, `backOp`, `copiedRows` in `cellMapShift.ts`; copied rows get no proposals); on the screen «Γραμμές του εντύπου» is
+  `ui/RowsBox.tsx` with `model/rows.ts` + `model/useRows.ts`. A text cell with no text = the cell goes out empty («Άδειο κελί»); `listRank` =
+  which person of a state list a cell takes (no gaps).
+  «Το πρότυπο δεν είναι έτοιμο» (step 2d, main #590): when the unit's services file does not fill (a map that is not finished, an unknown
+  form), main adds `tplStop {form, file}` to the failed result of the export and of the preview (`main/features/exports/forms.ts`
+  `tplStopOf`). The export window (`renderer/shared/model/ExportProvider.tsx`) then offers «Άνοιξε τον χάρτη…» and «Βγάλ' το με το έντυπο
+  της εφαρμογής» (`ExportOpts.appTpl`, this time only; `OutRec.appTpl` keeps the same form for the automatic refresh); the preview
+  (`widgets/real-preview`) shows the same button. `renderer/shared/model/mapOpen.ts` (`MapOpenCtx`, `useMapOpen`) lets them ask
+  `app/MapOpenProvider.tsx`, which holds the `CellMapDialog` (loaded on demand, so the first file of the app does not grow). `liveSkip`
+  (`cellMapEdit.ts`): a seat that gets a name cell leaves `CellMap.skip`.
+  The ΗΚΑΙ by headings (step 3a, main #592): the user says what a HEADING of the form means (`CellMap.heads`, `MapHead`:
+  `who` = which ΗΚΑΙ rows, `col` = which state, `skip` = not counted) and `core/excel-in/cellMapHk.ts` gives the count cells where a «who»
+  heading (left of the cell, or above it) meets a «what» heading (`crossCells`; another label between a heading and the cell stops it; a cell
+  with a formula, a label or inside a merge is never a count cell). `proposeHeads` / `headGuesser` = the headings the app reads with certainty
+  (a total and «Διαθέσιμοι» are never proposed); `askHeads` = labels next to answered headings that want an answer; `hkCover` = ΗΚΑΙ rows and
+  states with no cell (save gate; `CellMap.skip` keys `row:` / `col:`); `hkUnshown` = the people of the day no cell counts (the export always
+  says it, `cellFill.ts` `hkWarnings`). `hkRules.ts` `liveCol`: a saved total of a whole group also counts own columns added later.
+  Main: `hkModelOf` in `main/cellMapModel.ts`; `mapModel` / `mapTry` / `mapSave` accept the form `hkai` (map kind 'hkai', no phase; its only changes are the new rows and columns of step 4b).
+  The ΗΚΑΙ screen «Χάρτης…» (step 3b, main #594; opened by «Χάρτης…» on the ΗΚΑΙ row of Ρυθμίσεις › Αρχεία Excel › Έντυπα and by «Άνοιξε
+  τον χάρτη…», `MapOpenProvider` picks it for the form `hkai`; `tplStopOf` also answers for an ΗΚΑΙ file): the draft is pure in
+  `core/excel-in/cellMapHkDraft.ts` (`HkDraft` = answered headings + cells said one by one (`own`: a count in a «label: number» form, a text with
+  the day) + cross cells taken out (`off`) + `skip` + `zero`; `hkSlots` = the map cells of a draft, `hkDraftOf` = the draft of a saved map,
+  `hkPropCells` = yellow cells, `hkCoverShown` / `hkPrune` / `hkWhyNot` = what is missing and why «Αποθήκευση και χρήση» is closed, `leftGuess` =
+  a ready answer for an empty cell next to a label the app reads, and the words of the picks). The dialog is in `renderer/features/cell-map`:
+  `model/hkView.ts` (what the body draws, the changes of the draft), `model/useHkMap.ts`, `model/useHkPanel.ts`, `ui/HkMapDialog.tsx`,
+  `ui/HkMapBody.tsx` (blue = answered heading, green = map cell with the number of the day, yellow = proposal, red = label that wants an
+  answer), `ui/HkSummary.tsx`, `ui/HkHeadPanel.tsx` (what a label is), `ui/HkCellPanel.tsx` (cells one by one), `ui/HkPicks.tsx`.
+  «Το αρχείο άλλαξε» (step 4a, main #596): the unit changed its form in Excel, so the file has another sha1 and no map. When a map is saved
+  as done the app keeps the file as `data/Πρότυπα εντύπων/map-<sha1>.xlsx` (`main/shared/forms/cellMapKeep.ts`; never deleted; the USB copy
+  takes it, `TPL_FILE` in `main/shared/images/store.ts`). Pure: `core/excel-in/cellMapMove.ts` (`priorMaps` = the done maps of the earlier
+  forms of the same file: same kind, phase and file name; `sameForm` = every text with a letter outside the map cells, every formula and every
+  merge is in the same cell; `movePlan` + `moveMap` = the map on the new sheet and what stayed, what moved, what was not found: a cell is
+  carried only when its place is certain) with `core/excel-in/cellMapAlign.ts` (`alignSheets`: where every row and column of the old sheet is
+  in the new one; lines with a word that only they have are matched first, in order). Main: `main/cellMapCarry.ts` (`mapSource` = which file
+  and map the export fills: `{}` = as always, `{map}` = the same form saved again: the new file with the map it had, `{copy, warn}` = the form
+  changed: the kept copy with its map and the warning «Το αρχείο … άλλαξε», until the user saves a done map for the new file; `carryMap` +
+  `withMoved` = the earlier map on the new file for the screen, `MapModel.moved`), `main/cellMapSheet.ts` (the sheets and texts both read),
+  `produce` in `main/features/exports/build.ts` (asks `mapSource`), `cellMapIpc.ts` (`MapScreen.pvWas` = the picture «Όπως ήταν»; `mapModel`
+  with `moveTo` = «Μετάφερε τον χάρτη σε αυτό το φύλλο»; `mapSave` keeps the copy and drops the maps of the earlier forms in the same command,
+  `setCellMap` `drop`, one undo). Screen: `ui/MovedBox.tsx` (`MovedBox`, `WasSwitch`, `WasPic`) with `model/moved.ts` + `model/useMoved.ts`:
+  how many cells stayed, how many are in another place («Δείξε τα», «Σωστό»: «Αποθήκευση και χρήση» stays closed until the user pressed it),
+  which were not found, new rows and columns.
+  «Πρόσθεσε στο έντυπο…» of the ΗΚΑΙ (step 4b, main #599): `RowOp` `row` / `col` (`GrowOp` in `cellMap.ts`) = n new rows below rows
+  r…r+n-1, or n new columns right of columns c…c+n-1, each like the line next to it (look, merges, formulas; no texts or numbers), `put` = the
+  texts of the new line (its title); an older version cannot read a map with these and does not use it. Pure: `core/excel-in/cellMapShift.ts`
+  (`refRC`, `rcRef`, `Shift` = a `RowOp` or the way back of a new column `delc`, `refAfter`, `shiftSlots`, `backOp`, `copiedRows`;
+  `cellMapEdit.ts` re-exports them), `hkShift` / `shiftHeads` in `cellMapHkDraft.ts` (the draft and the proposals follow a new line),
+  `core/excel-in/cellMapPlan.ts` (`movePlan`, `dataCells`; `cellMapMove.ts` re-exports `movePlan`: with step 4a a `row` / `col` change is done
+  again on the new sheet only when its lines are still next to each other there, else it is lost). Main: `main/shared/forms/cellGrow.ts`
+  (`growLines`, called by `applyRowOps`: the new lines with the look, the merges and the formulas of the old ones; merges that end at the old
+  line and the print area grow; shared formulas become plain first, `xlsx/reFormula.ts`; only the own sheet) with `cellGrowRefs.ts` (the text
+  of a formula: `ownRefs` = for the new cell, `takeIn` = a range that ends at the old line grows and a term of a sum gets a new term;
+  anything else stays and its cell goes to the notes, `MapModel.opNotes`); `hkModelOf` takes the `ops` of the draft and gives the form AFTER
+  them (`MapModel.spans` = the rows and columns a merged label takes, `mergeSpans` in `cellMapSheet.ts`); `mapCopy` + IPC `mapCopy`
+  (`map:copy`) = «Αποθήκευση αντιγράφου ως…» (ΗΚΑΙ and services: the unit's form with the changes in a NEW file, never over the unit's file);
+  `opsInside` in `cellMapCarry.ts` = that copy became the unit's file: the map applies with no changes and no warning. Screen:
+  `ui/GrowBox.tsx` (`GrowBox` = a title and «Νέα γραμμή κάτω από…» / «Νέα στήλη δεξιά από…» under the panel of a label; `GrowNote` = «Αλλαγές
+  στο έντυπο» with the formulas the user must check and «Αναίρεση τελευταίας αλλαγής»; `CopyBtn`, also in «Γραμμές του εντύπου») with
+  `model/grow.ts`, `model/useGrow.ts`, `model/useCopyOut.ts`.
+  New sources (A2-A4, Michael 6/12; `core/excel-in/cellMapSources.ts`): a seat cell with key `cd:<serviceId>` = the cadre member on that cadre duty of the day
+  (`cadreOn`; nobody = empty cell; never in the save gate); more seat parts `whoSpec` (name part), `wpn`, `spec`, `phone`, `asm`, `si`, `father` (empty value = empty cell);
+  text words `{out}` `{back}` `{backDn}` (`mapText` now takes the state; `dayTimes`); lists `out:DN` / `out:EXIT` and the list column `ret`. Copies of a unit's form only; no output of the app changes.
+  Old cells (P-074/P-080/P-095, Michael 6/12): text of the unit's form that the map does not write (a soldier, deleted soldier or cadre
+  name, a date, an hour after ΕΞΟΔ/ΕΠΙΣΤΡ, a number of 5+ digits, a penalty or leave word beside a list or seat cell). Pure in
+  `core/excel-in/cellMapOld.ts` (`oldCells`, `oldWarning`, `oldSay`) with `cellMapOldIndex.ts` (the names and words of the state) and
+  `cellMapOldProp.ts` (the proposal of a cell, else «Άδειο κελί» = a text slot with text ''). `CellMap.keep` (additive; «ref» or «sheet!ref»)
+  = cells the user said stay as they are; the reader drops junk keys only. Save gate: «Αποθήκευση και χρήση» stays closed while an old cell
+  has no answer (`whyNotReady`, `hkWhyNot`, `footSay`: «N παλιά κείμενα χωρίς απάντηση»). Export: `main/shared/forms/cellOldRead.ts` +
+  `fillWithMap` add ONE warning with up to 5 examples; the paper is still made. Screen: `ui/OldBox.tsx` (`OldBox`, `OldPick`), orange
+  `TINT.old`, `model/old.ts`, `model/useOld.ts`; the ΗΚΑΙ `HkCellPanel` and `HkSideBody` also have «Άδειο κελί».
+  A new service on the unit's own form (sim P-151, P-152, P-153, Michael 6/12): `RowOp` `copy` has two optional fields,
+  `times` (1…`MAX_GROW` copies one below the other, ONE change and ONE undo; `copyAdds` = `n * times` new rows, used by `rowAfter`,
+  `backOp`, `copiedRows`, `opsCount`, `movePlan`) and `svc` (`SvcOpt.value`); a map without them reads as before. A copy with `times` or
+  `svc` is a «new service» copy: `copyInfo` (`cellMapShift.ts`: row → source row, block, service, `ask`) tells `oldCells` that the texts it
+  brought along are old cells (`OldWhy` `copy`: orange, proposal «Άδειο κελί», the save gate stays closed); a copy of an older map
+  (no `times`, no `svc`) is not asked. `core/excel-in/cellMapCopy.ts` (`copyPlan`, `copyHours`) = the seat cells of the new rows
+  (seats 1…n of the service, the parts of the source row) and the yellow proposals (label of the source service → label of the new one,
+  hours «HH:MM - HH:MM» → the first shift of the seat, the number of the source seat → 1…n); the screen runs it in `model/useRows.ts` after
+  main gave the new picture (`afterRowOp` takes the plan; the undo gives the seats back to `skip`); `ui/RowsBox.tsx` has «Πόσες φορές» and
+  «Για την υπηρεσία» (not for the Εξοδούχοι file). Main: `main/shared/forms/cellCopyHide.ts` (`hideIdleRows`, called by `fillWithMap`: the rows of
+  a copy with `svc` are hidden, not deleted, on a day the service has no seats; the print layout skips hidden rows) and
+  `main/shared/forms/cellCopyTotals.ts` (`growTotals`, called by `runOp` after a copy: a formula range that ends at the row `to` grows
+  with `takeRanges` of `cellGrowRefs.ts`; other formulas that read row `to` go to the notes, `MapModel.opNotes`). `core/excel-in/cellMapSkip.ts`
+  (`skippedOnDay`, `skipWarning`, `skipCountOf`, `skippedAhead`): a seat in `CellMap.skip` that has a person on the day and is not in `CellMap.skipSeen` (optional, additive: seats of `skip` the user confirmed with «Σωστό, δεν μπαίνουν ποτέ», pruned to `skip` on read and on save; `Draft.skipSeen`, `seeSkip`) gives ONE warning
+  of the export («N θέσεις της μέρας δεν είναι στο χαρτί: …», `cellFill.ts` `skipWarnings`); `mapOpenOf` (`main/features/exports/forms.ts`)
+  adds `mapOpen` to the export result and to `FormPv` (with `offPaper`), so the toast and `RealPreview` offer «Άνοιξε τον χάρτη…» and
+  `FrouraPv` (`pvLine`) does not say «✓ Πλήρης»; the map screen lists the skipped seats that have people from today on first, with
+  «Βάλ' τες στο έντυπο» (`Summary.tsx` `SkipList`, `RowsProps.onWant`). Copies of a unit's form only; no output of the app changes.
+  Name lists, Εξοδούχοι and the back page of the ΗΚΑΙ (step 5, main #601 #602 #603). The shapes of a map are `core/excel-in/cellMapTypes.ts`
+  and their reading from the settings `cellMapRead.ts` (`cellMap.ts` re-exports both; an older version cannot read a map with anything
+  of step 5 and does not use it). Lists: `core/excel-in/cellMapLists.ts` = the sources of a list cell (`st:*` a state list, `out:OUT` /
+  `out:STAY` the Εξοδούχοι and the Παραμένοντες of the day as the app's own form gives them, with «Αυτόματοι εξοδούχοι»; `room:<n>` the
+  soldiers of a room), the columns next to rank and name (`MORE_PARTS`; the remark of an exit is `core/outs/outsNote.ts`) and `listRows`;
+  `CellMap.grow` = lists that get new rows in the output when the day has more people than rows (`main/shared/forms/cellListGrow.ts`
+  `growLists`, run by `fillWithMap` after the row changes: `growLines` with `down`, at most 300 rows, lists side by side share the rows).
+  A cell on another sheet of the same file has `sheet` (`core/excel-in/cellMapSide.ts`: `viewSlots` / `unviewSlots` = the cells as a
+  sheet sees them, `sideCount`, `listSums`, `liveGrow`); main gives that sheet with `sideModelOf` (`mapModel` with `side`, worker job
+  `sideModel`), the trial shows it with `view`, and in «Το αρχείο άλλαξε» its cells stay only when that sheet is the same form
+  (`sidesGone` in `cellMapCarry.ts`). Εξοδούχοι: map kind `outs` (`mapModelOf` with `kind`; `main/cellMapOuts.ts` `outsSheet`,
+  `proposeOuts` = proposals from the old detection); `fillOuts` tries the map first, and a file where the app finds no list on any sheet
+  stops with `UnknownFormError` (`outsParts` in `main/shared/forms/outs.ts`); `tplStopOf` also answers for `outs`. Back page: cell kind
+  `back` (`core/excel-in/cellMapBack.ts` with the item names in `cellMapBackItems.ts`: a section of the day's changes in ONE cell = all its
+  lines, in SEVERAL cells = one text line each, wrapped to the cell width; single items = officers of the day, Λ/Υ, Δ/Υ, guards, vehicles,
+  accidents; `CellMap.skip` keys `back:<item>`); the values are made in main (`main/shared/forms/cellBack.ts` `backWrites`, which also
+  says every item of the day with no cell; a map with no back cell gives ONE line, only on a day with changes) and the proposals in
+  `main/cellBackPropose.ts` (`proposeBack`). Screen: the services dialog is also the «Χάρτης…» of the Εξοδούχοι row (form `outs`: lists
+  and texts only); `ui/ListForm.tsx` («Άτομο λίστας»), `ui/ListsNote.tsx` (`ListsNote`, `SideSelect` = «Άλλο φύλλο του αρχείου»,
+  `SideNote`, `OutsHint`) with `model/lists.ts`, `model/side.ts` (the draft as the sheet on the screen sees it), `model/useSide.ts`;
+  the ΗΚΑΙ dialog has `ui/BackForm.tsx` (`BackForm` = «Πίσω σελίδα» of a cell, `BackNote` = «Πίσω σελίδα» of the summary),
+  `ui/HkSideBody.tsx` (another sheet of the file: back page cells and texts only) with `model/back.ts` and `model/useHkBack.ts`.
+  Sim fixes round 3, unit forms (PR1): «Νέα έκδοση από…» on the unit's duty form (P-199): `core/excel-in/cellMapVersions.ts` (`foldVersions`, `svcCaption`) makes ONE
+  entry of the services in `mapServices` (`SvcOpt.from`: the old keys for the first seats + the extra seats of the newest version); `seatAlias` (`core/duty/posts.ts`,
+  remembered by `stateOn`) lets `cellMapsOf` read a saved seat with a new-version key as the seat at the same place of the first version (stored map unchanged);
+  `unplacedWarning` / `unplacedCountOf` (`cellMapSkip.ts`) = ONE warning «N ονόματα δεν μπαίνουν στο έντυπο της μονάδας: …» (export, preview `offPaper`, «Άνοιξε τον χάρτη…»).
+  Rows of a service that still has seats (P-200): `RowOp` `hide` (`HideOp`, `cellMapTypes.ts`: no row moves; an older version refuses the map) hides rows like a copy with `svc`
+  (`copyInfo`, `main/shared/forms/cellCopyHide.ts`; `hideOps` keeps them in `flat`); the question is `ui/RowsAsk.tsx` with `aheadOnRows` (`core/excel-in/cellMapHide.ts`:
+  only a service with dates). A copy of the unit's form (P-180): `CellMap.copies` (sha1 hex, additive) is noted by `noteCopy` in `cellMapIpc.ts` (`withCopy`, `cellMapMove.ts`);
+  `priorMaps` matches it under any file name. Multi-day files keep the styles of every day: `main/shared/excel/xlsx/mergeStyles.ts` (`foldParts`, used by `merge.ts`).
+  PR2 checks of the map (Michael 7/12, additive; no output of the app changes). P-215: `core/excel-in/cellMapHkDraft.ts` `hkWhyNot` also stops the save when `hkDouble`
+  (`cellMapHkDouble.ts`) finds one ΗΚΑΙ row counted in two sheet rows of one column («Η ίδια κατηγορία μετριέται σε δύο γραμμές…»). P-211: in an ΗΚΑΙ map a
+  1–4 digit number in a row or column with a count cell is an old text (`OldWhy` `num`, `cellMapOld.ts`); a label that is only «ΔΥΝΑΜΗ» is proposed as the
+  strength column (`headGuesser`). P-178: `core/excel-in/cellMapDn.ts` (`dnTwice`, `dnToExit`, `dnWarnings`): a map with `out:OUT` and `out:DN` asks «Θες Εξοδούχοι χωρίς ΔΝ;»
+  (`Summary.tsx` `DnNote`, `draft.ts` `dnFix` / `dnKeep`, answer `CellMap.dnBoth`; `ListForm` offers `out:EXIT` first); a saved map with both and no answer gives
+  an export warning. P-213: the text words `{unit1}…{unit3}`, `{unitName}`, `{commander}`, `{sergeant}` (`MAP_WORDS`); `CellMap.seen` (`MapSeen`, written by
+  `mapSave` in `main/features/forms/cellMapIpc.ts`) is the unit and signers at the save; `core/excel-in/cellMapSeen.ts` (`seenWarnings` in `fillWithMap`: ONE warning, and
+  `mapOpenOf` gives «Άνοιξε τον χάρτη…» for it and for the ΔΝ one; `seenProposal` + `OldMap.seen` = old cells `unit`). A name under a signature title that is not a signer of
+  the settings is an old text with the proposal `{commander}` / `{sergeant}` (`oldKeeps`, `signerWord` in `cellMapOldProp.ts`). Test: `test/pr2-*.test.ts`.
+- Settings changes and the papers of today (sim-fixes-r3 PR3, Michael 7/12; P-200, P-191, P-177, P-195): a refresh of the made forms that only
+  `settings` asked for (`formsChange` in `main/features/autowrite/formsChange.ts`; flags `formsDataChanged` / `formsHold` in `main/app/state.ts`) does NOT
+  write a form of today or an earlier day (`holdsBack`, `staleText` in `main/features/exports/staleHold.ts`): `OutRec.stale` / `FormOut.stale` (additive in
+  `forms.json`) holds the words; `renderer/pages/reports/ui/StaleBox.tsx` (tab «Τα χαρτιά της μέρας») and `FormsCard` show «παλιό» and «Ξαναγράψε το»
+  (`exportFile` with `ExportOpts.again`: the sigs, header and form of the made file stay). `holdPastForms()` (`autowrite/schedule.ts`) makes the NEXT refresh
+  settings-only (for a restore; no caller yet). Changing ΣΒΕΝ/ΣΠΕΝ asks first (`pages/guard/model/phaseAsk.ts`, `phaseDialog` in `GuardBar.tsx`).
+  «Νέα υπηρεσία» asks «Από πότε;» (`features/duty-blocks/ui/FromField.tsx`, `WhenPick` in `model/steps.ts`; command `addBlock` has `from`, default tomorrow).
+  `blockVersion` copies the Σ.Ι. and Καταστάσεις answers to the copy (`copyWhoAnswers`). No output of the app changes.
+- Duty check of another unit («Αντιστοίχιση…» of the monthly grid): `core/excel-in/{dutyGrid,dutyUnit}.ts`, dialog
+  `renderer/features/duty-map`.
+- Roster of another unit («Αντιστοίχιση…» of the Δυναμολόγιο: cadre inside the list, own ranks, ΙΛΗ, ΚΑΤΑΣΤΑΣΗ, lists of absent / present):
+  read in `core/excel-in/{rosterUnit,rosterUnitModel}.ts`, written back in `core/excel-in/rosterUnitWrite.ts` (only when the binding
+  has `own`); main passes the plan to `safeWrite` in `main/unitWrite.ts`; dialog `renderer/features/roster-map`.
+- Weapons file of another unit («Αρχείο οπλισμού μονάδας…» in the Μητρώο; read only): `core/excel-in/weaponUnit*.ts` (read, resolve, plan),
+  command `importWeapons` in `core/commands/handlers/assetsImport.ts`, the new categories / types / place words of a «Δημιουργία» in
+  `handlers/adaptAssets.ts`; main reads the file in `main/features/sources/ipc.ts` (`wpn:pick`); dialog `renderer/features/weapon-map`.
+- Leave overlap («Επικάλυψη αδειών», Michael 28/11): `Status.top` decides which absence the grids show (`core/duty/statuses.ts`
+  `statusesOn`); `core/statuses/overlap.ts` (`overlapsOf`, `nextTop`, `isAbsence`), command `setLeaveTop` (`declare` and `decideRequest`
+  take `top`); the question is `OverlapPick` in `renderer/entities/status`; the boxes above «Άδειες» are
+  `renderer/widgets/status-lists/ui/OverlapBox.tsx` (CSS through `renderer/widgets/widgets.css`).
+- «Νέα ΕΣΣΟ…» keeps the men who stay (PR 2.2, Michael 8/12, P-245 P-250 P-247 P-248 P-249 P-264): the wizard has 5 steps, the second is «Ποιοι μένουν;»
+  (`renderer/pages/settings/ui/sections/NewEssoStay.tsx` + `essoStay.css`, rules in `model/essoStay.ts`; `EssoStart.stay`, additive). Pure: `core/esso/stayers.ts` (`stayData`: record, states, seats of every day, caps, baseline,
+  notes, requests, «Μετρά για 1», exits, register items they hold; `freshState(…, stay)` puts it on the fresh state, the seats of the men who go are not kept) and
+  `core/esso/stayPlan.ts` (`leavePlan` / `leaveText` = «Φεύγουν N στρατιώτες. Αδειάζουν N θέσεις από σήμερα (N σήμερα).» with `seatsOf` of `leaveSeats.ts`; `markArrivals` = men of the
+  new file get `inOn` = first day and the ΕΣΣΟ of the wizard, so the ΗΚΑΙ/ΗΚΑΛ «ΕΓΓΡΑΦΕΣ» of that day names them; the men who stay keep their own data). Main: `main/features/esso/startParts.ts`
+  (`stayOf`, `markNewMen`, `allowCadreFiles`, `startAudit`); with men who stay the import never puts the others out (`deactivateMissing` off). The cadre Excel bindings stay in `settings.sources`.
+  A month that holds the first day of the series says it on the «Έλεγχος υπηρεσιών» list and under the «Ημερολόγιο μήνα» (`core/esso/seriesNote.ts`). «Επαναφορά ΕΣΣΟ» there and back:
+  `main/features/esso/runMark.ts` (`keepRunning`, `markRunning`; `meta.json` key `essoRun`, additive) writes no new archive when the running series is the one just restored.
+  Paper change: ΗΚΑΙ/ΗΚΑΛ «ΕΓΓΡΑΦΕΣ» of the first day, and «ΛΑΪΟΣ» keeps «Ϊ» in the roster import (`roster.ts`). Test: `test/pr22-esso-stay.test.ts`.
+- The linked soldiers' Excel follows the app (PR 2.3, Michael 8/12; P-246 P-238 P-012 P-023; the paper change: the unit's linked Δυναμολόγιο): `core/excel-in/outsideMove.ts`
+  (`outSheetOf`, `outRemark` = reason + day, `planOutSheet` = the cells of the men out of the strength on the sheet «ΕΚΤΟΣ ΔΥΝΑΜΗΣ», `outStayWarn` = «N άτομα εκτός δύναμης μένουν στο φύλλο …»);
+  `planPeopleWrite` (`personnelBack.ts`, `opts.outSheet`: true = his row leaves the main sheet, false = he stays and the plan warns, undefined = nothing moves) writes a row for EVERY
+  man in the strength who has none and was not written by the app before (`keys`), with the ΕΣΣΟ of the series when his card has none; `planSource` gets the other sheets (`others`) and
+  puts the cells in `FullPlan.other`, which `putSets` (`main/unitWrite.ts`) writes through `safeWrite`; with the kind `outside` linked on that sheet, that writer does it. ΑΣΜ and phone are text
+  (`outVal`, ΘΑΛΑΜΟΙ sheet, new roster). The second file: `core/commands/importFilter.ts` (`dropNewOut` = the box «Μόνο όσοι είναι σε δύναμη», ON at the start; `rowGaps` = no room / no ΑΣΜ), the
+  third argument of `applyRoster`, `ImportPreview.outNew/noRoom/noAsm/cols`, `RosterPreview.tsx` `rosterGaps`. The duty check: `core/excel-in/noRow.ts` (`noRowText` in the write result,
+  `noRowShort` on «Σήμερα» through `SourceStatus.noRow` / `SourceMeta.noRow`). Test: `test/pr23-linked-excel.test.ts`.
+- Restore, bringing in a copy and the forms on a new PC (sim fixes round 3, P-222, P-224, P-225, P-232; additive): `BackupInfo.time` ('HH:MM' from the name,
+  `backupTime`), `lossAfter` (days and actions after a copy: `restorePlan` IPC), `dailyDue` (only `_ημερήσιο.db` of the day count; a new daily copy when the
+  newest is older than `meta.restoredAt` or under half the live size) and `importName` (a copy brought in keeps its own day and hour, else the file's mtime)
+  are pure in `main/shared/db/backups.ts`; the IPC part is `shared/ipc/backups.ts` (`restorePlan`, `restoreSeen`, `RestoredFrom`). `main/features/backups/ipc.ts`
+  writes `meta.restoredFrom` / `restoredAt` before the relaunch (`restoreMark.ts`, `usbDayAfter`: a USB or imported copy sets `lastUsb`); `main/app/boot.ts` then calls
+  `holdPastForms()` once (`heldAtStart`) instead of the plain forms-dirty marking, and «Σήμερα» shows `RestoredNote` with «Κλείσε». The question, the list words
+  and «Φέρε τα δεδομένα από αντίγραφο…» (`pages/today/ui/BringData.tsx`) are `renderer/features/restore-backup`. A unit form file that is missing: `produce`
+  fills the kept copy (`main/features/exports/keptTpl.ts` `keptForMissing`, warning `keptWarning`); with none, `formTpl` throws `MissingTplError` (a
+  `TemplateError`; `TplStop.missing`: the window offers only «Βγάλ' το με το έντυπο της εφαρμογής»); `formDirChecked` writes to the default folder when a folder
+  cannot be made; `lostPaths` (`exports/lostPaths.ts`, `statusAll.lost`) feeds the alert of «Σήμερα». No output changes. Tests: `test/backups-restore.test.ts`, `test/forms-missing-stop.test.ts`.
+- The month fill says how fair the month is (PR 1.3, Michael 8/12; screen texts only, no Excel/Word change): «Ανάπαυση» (`rules.restDays`) holds ALWAYS in every fill, also in a small unit
+  (no «one duty with no rest day»: the old `restBalance` is gone); a seat that only the rest days stop stays empty with the normal empty-seat warning (only the manual picker «παρά τον κανόνα» breaks it).
+  The end of «Συμπλήρωση μήνα…» says «Από X ως Y υπηρεσίες ο καθένας · Ανάπαυση: τηρήθηκε παντού» (or who broke it) and names each man out of the range with the reason:
+  `core/cadre/monthSpread.ts` (`monthSpread`, `spreadLines`), `FillSpread` in `pages/guard/model/useMonthFill.ts`, drawn in `MonthFillDialog.tsx`.
+  Tests: `test/pr13-spread.test.ts`, `test/rest-holds.test.ts`.
+- «Μετρά για 1» (a person with 2+ duties on one day counts 1 when the user says so; state.dutyOnce, kv «dutyOnce»): keys and
+  counting `core/duty/dutyOnce.ts`, whom to ask `core/cadre/dutyOnceAsk.ts`, dialog and 1/2 switch `renderer/features/duty-once`.
+  The «Έλεγχος υπηρεσιών» Excel is `main/excelCheck.ts`; its rows (and the screen grid's) come from `core/cadre/checkRoster.ts`.
+  The cell of a day (duty, else «-» or the move reason out of the strength, else the reason of the absence) and the soldiers of
+  the month (`monthPeople`) are `core/duty/dayCell.ts`; which duty columns show (settings.checkCols:
+  «Μόνο όσες έχουν υπηρεσίες», «Έντυπο») is `core/duty/checkCols.ts`; both serve the screen and the Excel.
+- Move reasons that keep the soldier in the strength («Λόγοι κίνησης», «Μετρά ως», main #428): how a reason counts and its code
+  in `core/people/kinds.ts` (`moveChoice`, `moveCode`, `apsMove`: a status APS with kind = the reason); the move and its return in
+  `core/commands/handlers/moveStay.ts` (`openStay` in `core/people/unitMode.ts`); the days out of the strength in
+  `core/statuses/imer.ts` (`outCell`); the list row `renderer/pages/settings/ui/sections/MoveWhyLine.tsx`.
+- «Ίδια άτομα για X μέρες» (BlockDef.stay, main #435): the period and the team `core/duty/stay.ts` (`stayPos`, `stayTeam`, `stayLink`:
+  no rest rule inside one period); the fill keeps the team (`placeStay` in `core/duty/autofill.ts`); command `assign` with `toEnd`
+  («Ως το τέλος της περιόδου»); field `renderer/features/duty-blocks/ui/StayField.tsx`, question `pages/guard/ui/StayAskDialog.tsx`.
+  «Ως το τέλος της περιόδου» / «Βάλ' τον για τις N μέρες» (P-196, Michael 7/12): the man goes on EVERY later day of the period, whoever was there; `stayPut`
+  (`core/duty/stayPut.ts`) is the plan (days that change, days that stay with the reason: away, another seat, a hard rule other than the limit of duties; `daysTxt`, `putGroups`),
+  used by `assign` with `toEnd` and by the question `renderer/features/stay-put` (`StayPutConfirm`: «22, 23, 24/01 αντί για ΝΙΚΑΣ Α.», «Άκυρο» / «Άλλαξε N μέρες»; `stayEndText` for the toast).
+  `stayNext` ("Πρότεινε για τις κενές") still fills only empty days and now names the days that stayed. «Ίδια άτομα» turned on over days with names: `newStayNote` in `handlers/phases.ts` says so. Test: `test/stay-put.test.ts`.
+  «Αλλαγή στις» (StayDef.at, main #526) = `stayAt`, ONLY in the leave checks (`core/duty/leaveHours.ts`); free days `core/duty/stayFree.ts`
+  (first in `candidates` on the 1st day, ⚠ in the fill); «Επόμενη ομάδα» = command `stayNext` (`fillDay` with `only`), picker
+  `core/duty/stayPick.ts`, `pages/guard/ui/StayNextBox.tsx` + `StayPickDialog.tsx`. Never a change to Excel/Word.
+- «Αυστηρά άοπλη» (BlockDef.only 'unarmed', Post.only, main #527; only for an unarmed duty of soldiers): `strictOnly` in
+  `core/duty/unarmed.ts` (with `isUnarmed`, re-exported by `strictUnarmed.ts`) = an armed person is the last choice, like `lastResort` (candidates, autofillRepair, Θέσεις, preflight,
+  command `assign`); `fillDay` fills its posts first and warns when an armed person enters; `core/duty/monthPlan.ts` counts its seats
+  apart (`strictShare`). The switch «Όπλο της υπηρεσίας» is `renderer/features/duty-blocks/ui/WeaponField.tsx`. Never a change to Excel/Word.
+- «Διαγραφή…» of a soldier or a cadre member (main #429; commands `deletePerson`, `deleteCadre`): pure in `core/people/personDelete.ts`
+  (duties up to today keep the name; the record moves to `state.gone`, kv «gone», so the number is never given again and
+  `seatMap` still has the name; NOT «Εκτός δύναμης»); handlers `core/commands/handlers/personDelete.ts`; dialog `renderer/features/person-delete`.
+- «Υπηρεσίες του μήνα με το χέρι» (the user writes the TOTAL of a month per duty; state.dutyHand, kv «dutyHand»; never in an Excel
+  or Word): the extra over what the app has with a date is `core/duty/dutyHand.ts` (added in `dutyStats.withHand`, `fairness.addHand`,
+  `dutyIndex.monthDuties`), the command `setDutyHand` in `core/commands/handlers/dutyHand.ts`, the grid `pages/guard/ui/DutyHandDialog.tsx`
+  + `HandRow.tsx` with its rules in `pages/guard/model/handView.ts`.
+- «Οθόνες και καρτέλες» (main #421; hide screens and tabs, only the view): the rules in `renderer/shared/lib/shown.ts` (`SCREEN_TABLE`; menus,
+  tabs, Ctrl+K, «Σήμερα» and the settings search read `isShown` / `shownTabs` / `pickTab`); `settings.hide` keeps main's list working
+  through `fromMain` and the rewrite saves it with the marker `@2`; section `renderer/pages/settings/ui/screens/`; the message on a hidden
+  screen is `renderer/app/useHiddenScreen.ts`.
+- Στρατιώτες › «Ημερολόγιο μήνα» (main #434: soldiers × days, the cell of the Έλεγχος + Έξοδος/ΔΝ + exception; no new storage):
+  the grid and the Excel sheets `core/cadre/monthCal.ts`, the command `calMark` in `core/commands/handlers/calMark.ts` (outs per day,
+  setSkip, delSkip; `free` empties his seats), the Excel `main/excelMonthCal.ts` (`monthCalBook`, IPC `exportMonthCal`), the tab
+  `pages/people/ui/MonthCalView.tsx` with `model/useMonthCal.tsx`.
+- «Ανταλλαγή υπηρεσιών» (main #436: two cells exchange duty, or a duty passes to an empty cell of the same day; one undo): the plan
+  `core/duty/swapDuties.ts` (`swapPlan`: the rules of «Ανταλλαγή» through `guardUnavailable`, holidays, month totals; `swapOnce`), the
+  command `swapDuties` in `core/commands/handlers/swapDuties.ts`, the dialog `renderer/widgets/swap-duties` (opened by the «Ημερολόγιο
+  μήνα» switch, `pages/people/model/useCalSwap.tsx`, and by «Ανταλλαγή με άλλη μέρα…» of a seat in the Θέσεις); `MonthGrid` `onPick`.
+- «Υπηρεσία…» from the «Ημερολόγιο μήνα» (main #438: the same command and checks as the Θέσεις) and its ⚠ (screen only): the seats of a
+  day with the check, the many-days plan and the warnings `core/cadre/calDuty.ts` (`seatGroups`, `seatEffect`, `daysPlan`, `daysDefault`,
+  `calWarns`), the command `assignDays` in `core/commands/handlers/assignDays.ts` (one undo), the dialogs `pages/people/ui/Cal{Seat,Days,Repl}Dialog.tsx`
+  + `CalDutyAsks.tsx` with `model/useCalDuty.tsx`, the bar `ui/CalWarnBar.tsx` with `model/useCalWarns.tsx` (pref `calWarn`).
+- Own move reason (main #463, Michael 2/12): its status (APS with `kind`, `moveStatus`) is not a medical record (`medRecord` in
+  `core/people/kinds.ts`, used by the «Ιατρικά» lists) and has no «Διόρθωση»; it is set from the «Ημερολόγιο μήνα» with «Κίνηση δύναμης…»
+  (unit mode): `calMoveInit` in `core/cadre/monthCal.ts` opens `features/unit-moves` `MoveDialog` with the days of the span.
+- «Συμπλήρωση μήνα…» (Υπηρεσίες › Θέσεις: fill many days one at a time, «Σταμάτα», one command `fillMonth` = one undo): the days
+  and the step `core/cadre/monthFill.ts` (it fills cadre seats too, so not in core/duty), the dialog `pages/guard/ui/MonthFillDialog.tsx`.
+  The look-ahead (an equal target for the month, up to the days each one can serve) is `core/duty/monthPlan.ts` (`planFor`, `planAdj`
+  in `fairMap`), in every auto-fill and in «Επόμενος».
+- «Χωρίς άλλη επιλογή» as a list (main #561, Michael 4/12; display only): the parser `renderer/entities/fill-warn/model/fillWarn.ts` (`splitFill`, `warnParts`, `fillToast`),
+  `WarnList` and `FillText` in the same slice; the toasts of the Θέσεις read the command text through `StoreValue.lastText`; the seat line `pages/guard/ui/PostRow.tsx`;
+  the result of «Συμπλήρωση μήνα…»; the Ιστορικό and Σήμερα; the «Λίστα» panel `pages/people/ui/CalWarnList.tsx` with `model/useCalWarnJump.ts`.
+- UX v2 shared parts (Michael 4/12, plan `designs/ux-rewrite-2026-12-04/sxedio.md` sections 8 and 14; step 1): the same three parts on every daily
+  screen. The day strip is `DateBar` (`shared/ui/DateBar.tsx`; the state of a day in words from `note`, or from `count` with `emptyNote`; a
+  holiday says «αργία»). The next-step banner is `NextStep` (`shared/ui/NextStep.tsx`; tone warn/bad/info/ok, one sentence, the main button in
+  `actions`, a list in `details`). The dock «Το χαρτί» is `PaperDock` (`shared/ui/PaperDock.tsx`, sticky at the bottom) and `ExportDock`
+  (`widgets/export/ui/ExportDock.tsx`: «Δες το χαρτί», «Εκτύπωση», «Αποθήκευση σε Excel», «Υπογραφές»). Screens adopt them in steps 2–3; the
+  «Χάρτης…» screens already use `NextStep` («Το αρχείο άλλαξε», the proposals, «Ο χάρτης είναι πλήρης») and `DateBar` (`cell-map/ui/TrialDay.tsx`).
+  Test: `test/ux-shared-parts.test.ts`.
+  Step 2, Υπηρεσίες › Θέσεις (Michael 4/12): the rare controls are one menu `MoreMenu` (`shared/ui/MoreMenu.tsx`: sections, a switch row, a
+  row with its value, a red row; test `test/ux-more-menu.test.ts`), built for this screen in `pages/guard/ui/GuardMore.tsx` («Συμπλήρωσε μόνο από
+  θαλάμους…», «Αυστηρά Άοπλοι», «Άδειασε τη μέρα…», «Κανόνες υπηρεσιών…», «Νέα υπηρεσία…»); the row of the hours and «Συμπλήρωσε τον μήνα…» and the
+  banner of the empty seats (`NextStep`) are `GuardNote.tsx`; the old Excel card is the dock `ExportDock` in `GuardScreen.tsx`. The commands are the old ones.
+  Step 2, Σήμερα: the card «Οι δουλειές της μέρας» (`TodayCards.tsx` `tasksCard`: each open job has «Θέλει εσένα», the done ones «Έγινε», from
+  `pages/today/model/done.ts` `todayDone`), the tiles «Κάνε κάτι τώρα» (`ui/TodayTiles.tsx`, the old header buttons) and «Η Ίλη τώρα» (the number boxes) in the left column.
+  Step 2, the seat picker «Ποιος μπαίνει στη θέση;» (`pages/guard/ui/SeatPickDialog.tsx` + `SeatPickRows.tsx`, `model/seatPick.ts` = who can and who cannot, `model/seatHint.ts`): an empty seat has «Βάλε άτομο», a filled one «Άλλαξε»; both open it. «Μπορούν» are in the order of `orderFor` (`core/duty/nextFor.ts`, the same order as «Επόμενος»: the first has the turn), «Δεν μπορούν» show the reason and ask again through `blocked` (swap, move or «παρά τον κανόνα»). The footer has «Γιατί αυτή η σειρά;» (opens «Κανόνες»), «Ανταλλαγή με άλλη μέρα…» and «Άδειασε τη θέση». The key Ν opens it for the next empty seat (`useGuardFocus`). The commands are the old ones.
+  Step 2, Δήλωση κατάστασης: step 2 of the dialog starts with six large choices `features/declare-status/ui/StatusTiles.tsx` (one per group of the
+  status list; a click sets the old `catF` filter; the search box and `#dsq` are as before); the month fill dialog asks one question and ends with three boxes and «Πάρ' το πίσω» (`useMonthFill` `back`).
+  Step 3 (Michael 5/12): the same three parts on the other daily screens. Εξοδούχοι (`pages/outs/ui/OutsScreen.tsx`): `DateBar` with the day's counts, the hours as one sentence `OutsHours.tsx` («Άλλαξε ώρες» opens the old `OutsDayBar`), the banner `OutsNext.tsx` (unsaved changes, else «Βγάλε όλους όσοι μπορούν»), the dock `OutsDock.tsx` (`ExportDock kind="outs"` + the picture dialog `OutsPreview`; `OutsBar.tsx` is gone); search, room and sort are one row in `OutsFilters.tsx` (`findBar`); `OutRow.tsx` shows the remark input after «+ Παρατήρηση». Δύναμη: «+ Δήλωσε κατάσταση» is the main button of the header and the `DateBar` sits under it. ΗΚΑΙ (`pages/hkai/ui/HkaiScreen.tsx`): no tabs on a desktop; the sheets open from `ExportDock` («Δες το χαρτί») in a dialog; the check is a `NextStep`; `MoreMenu` holds «Ρυθμίσεις ΗΚΑΙ…». «Τα χαρτιά της μέρας» (`features/day-forms`): badges per form, «Πρέπει να δεις» and «Για ενημέρωση» (`Check.info` in `core/forms/preflight.ts`, `dayForms.css`). Ημερήσια Διαταγή (`widgets/hd/ui/HdTab.tsx`): the fields the user writes and are empty (ΑΥΔΜ, Δ/Ν, ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ) are listed in a `NextStep`, every value says where it came from, and the buttons are in a `PaperDock` (`hdMissing.css`). Never a change to Excel/Word.
+  Step 4a, the setup of Υπηρεσίες (hub): Ρυθμίσεις › Υπηρεσίες opens on 7 rows (`pages/settings/ui/sections/DutyHub.tsx`, texts and «Τώρα: …» in `model/dutyHub.ts`); a row opens its page under the line «‹ Ρυθμίσεις › Υπηρεσίες › …» (`DutySection.tsx`; `dsub` missing = the hub) or a dialog of the screen «Υπηρεσίες» (`gopen`). New shared parts: `SettingRow` / `SettingList` / `BackLine` (`shared/ui/SettingRow.tsx`) and `Switch` (`shared/ui/Switch.tsx`). A service row has the switch «Ενεργή / Κλειστή» and ▲ ▼ (`BlocksCard.tsx`); the «⋯» menu keeps «Νέα έκδοση από…» and «Διαγραφή…». Tests: `test/ux-duty-hub.test.ts`, `test/ux-setting-row.test.ts`.
+  Step 4b/4c: «Νέα υπηρεσία» is 4 steps with a review (`features/duty-blocks/ui/BlockSteps.tsx`, rules in `model/steps.ts`: `stepWhy`, `copyFrom` = «Όπως μια υπηρεσία που έχω ήδη», `reviewText`; the five-section `BlockForm` stays for «Άλλαξε» and exports the field parts the steps reuse); `EditBlockDialog` has the red «Διαγραφή της υπηρεσίας…» and «Φτιάξε άλλη μία σαν αυτή…» (the caller closes it and asks). «Αργίες» (`HolidaysCard.tsx`, `holidays.css`) has a `Switch` «Ισχύει / Δεν ισχύει για εμάς» per official holiday (the removed ones stay in the list). Tests: `test/ux-new-service-steps.test.ts`.
+  Step 5a: Στρατιώτες (`pages/people/ui/PeopleList.tsx` `header`) and Στελέχη (`pages/cadre/ui/CadreScreen.tsx`) have one main button («+ Νέος στρατιώτης», «+ Νέο στέλεχος»), «Δήλωσε κατάσταση» as an outline button on Στρατιώτες, the quiet signatures button and one `MoreMenu` («Φέρε τους στρατιώτες από Excel…», «Αποθήκευση σε Excel», «Εκτύπωση», «Άδειες σε Excel»). A cadre row has ▲ ▼ next to the drag handle (`pages/cadre/ui/CadreRow.tsx`, `cadreOrder.css`; the first column of `GRID` is 84 px, also in the media rule of legacy.css). Καταστάσεις: «Νέο ιατρικό», «Νέα ποινή», «Νέα άδεια», tab «Αλλαγές της μέρας».
+  Step 7a: Ρυθμίσεις opens on «Αρχή» (`pages/settings/ui/SettingsHome.tsx`; `model/startView.ts` `startSteps` = the first steps with ✓ / ⚠ (Μονάδα, Θάλαμοι, Δυναμολόγιο), `OFTEN` = the four settings that change often; a `NextStep` says how many steps are open). The guide text of the setup follows the new words (`guideText.ts` `set-duty`, `first`). Test: `test/ux-settings-start.test.ts`.
+  «Ποιος μπαίνει πού» in words (UX v2 step 4 left-over): the cards Σ.Ι. and Καταστάσεις open on a sentence per row (`pages/settings/ui/sections/WhoWords.tsx`: `WhoWords`, `WhoViewSwitch` «Με λόγια / Πίνακας»; the dialog of a row has the choices of every duty and «Όλες «Ναι»», «Όλες οι ένοπλες «Όχι»», «Όπως τα έφερε η εφαρμογή»); the sentence and the many-cells change (ONE saved change) are pure in `model/whoWords.ts` (`whoSentence`, `bulkTargets`, `siSetMany`, `statSetMany`); the grid is the old one behind «Πίνακας». Test: `test/ux-who-words.test.ts`.
+  «Υπηρεσίες στελεχών» as rows (UX v2 step 4 left-over): each service is a row with a sentence and «Άλλαξε» (`pages/settings/ui/sections/CadreService.tsx` `ServiceRow`: a `<details>`, the old form `ServiceBox` inside; `model/cadreDutyView.ts` `serviceSentence`); the groups, the limits and «Αποθήκευση» of `CadreDutyCard.tsx` are as before. Test: `test/ux-cadre-duty-rows.test.ts`.
+  «Κανόνες υπηρεσιών › Ώρες» (UX v2 step 4 left-over): the exit hours show as three sentences (`weekSentences` in `pages/guard/model/weekRules.ts`: Δευτέρα ως Παρασκευή, Σάββατο, Κυριακή); «Άλλαξε» (a `<details>` in `pages/guard/ui/HoursTab.tsx`) opens the table of the 7 days. The rules dialog stays a dialog: a page in Ρυθμίσεις cannot import `pages/guard`.
+  Month grids, the range menu as a bar (UX v2 step 5 left-over): `MonthGrid` (`shared/ui/MonthGrid.tsx`) with `dock` draws the menu of a picked range as a bar `.mg-dock` stuck to the bottom of the screen (word buttons, «Κλείσε»; legacy.css) in place of the floating `.mg-menu`; used by `CadrePlanView`, `CadreDutyView`, `MonthCalView`. The leave plan shows `<span class="plan__show">` «Δείξε» with a `Select` (`planShow.css`) in place of the chips. `.plan` is `overflow:clip` so the sticky bar works.
+- «Λ/Υ – Δ/Υ» and «Καμία υπηρεσία» (Michael 6/12): `capCols` (`core/duty/whoDoes.ts`) has the last column `ly`; `capBlock` checks it for 'ly'
+  posts (the sergeant's cell, then Σ.Ι.; a post holder is never blocked there). In the Σ.Ι. table the column's default is computed, never stored
+  (`siCellOf` with `Blk.others` = «Όχι» only when the Σ.Ι. has «Όχι» in every other duty; `lyBlk`, `lyColOf` in `pages/settings/model/dutyCols.ts`).
+  The switch «Καμία υπηρεσία» is `caps[pid].none` (`NONE_KEY`, `noDutySet`), set by `setCap`: last column of «Ποιος κάνει τι» and a row of the
+  soldier card (`widgets/person-sheet/ui/InfoTab.tsx`). The Excel «Δυνατότητα υπηρεσιών» gets no column for either (`capExtras` skips `ly`). Test: `test/ly-none.test.ts`.
+- «Χωρίς αριθμό όπλου σε ένοπλη υπηρεσία» (Michael 6/12; warning only, never an Excel/Word change): `noWeaponWarn` in `core/duty/weaponWarn.ts`
+  (an armed seat that is not marked unarmed, `Person.weapon` empty, and at least one soldier in strength has a number); shown in the result of
+  the day and month fill (`autofill.ts` `emptyAndWarn`), in the seat line (`pages/guard/ui/GuardBlocks.tsx`) and in `calWarns`. Test: `test/weapon-warn.test.ts`.
+- «Αυτόματοι εξοδούχοι» (main #569 + #571, Michael 4/12; unit mode only, off by default, `settings.autoOut`, `state.outStay`, kv «outStay»): the
+  exit holders are CALCULATED from the duties of the day (`autoOutsOn` in `core/outs/autoOut.ts`), never saved; `withAutoOuts` gives a
+  read-only copy of the state with virtual exits (`Status.auto`) ONLY to what reads: Εξοδούχοι (`pages/outs/model/useOuts.ts`,
+  `useOutsDraft.ts`), `widgets/returns-list`, Σήμερα, Δύναμη, the Εξοδούχοι Excel (`main/shared/forms/listFill.ts`), the lists of another
+  unit (`main/tplLists.ts`), the Έντυπα values (`core/reports/valueCtx.ts`), `outsChecks` and the «Ημερολόγιο μήνα»; NEVER to commands,
+  duty rules, ΗΚΑΙ, ΦΡΟΥΡΑ, Έλεγχος, ΗΔ, Δυναμολόγιο. The command parts («Μένει» in `outs` with `auto`, `calMark` kind `STAY`, the saved exit
+  before a `setBackFix`) are `core/commands/autoOutCmd.ts`; `deletePerson` drops his «Μένει» (`core/people/personDelete.ts`). The setting
+  card is `renderer/pages/settings/ui/sections/AutoOutCard.tsx` (Ρυθμίσεις › Έξοδοι και ΗΚΑΙ, found by the search «αυτόματοι εξοδούχοι»).
+- Roster import (PR 1.2, sim P-244, P-240, P-002, P-162, P-252, P-254; no output changes): `importPeople` NEVER deletes a person. The plan (who is new, back,
+  out, unmatched) is `core/commands/importPlan.ts` (`planImport`); a man who is not in the file goes out of the strength («Δεν είναι στο αρχείο …») only with the
+  box, which starts OFF; seats are emptied by `core/commands/leaveSeats.ts` (also used by the card «Εκτός δύναμης»); rows of the sheet «ΕΚΤΟΣ ΔΥΝΑΜΗΣ» with no ΑΣΜ
+  (`ImportRow.outRow`) are found by `core/people/matchOut.ts`, else «Δεν ταιριάζουν». The names in the window: `core/commands/importNames.ts`, words in
+  `renderer/pages/settings/model/rosterView.ts`; IBAN/ΑΜΚΑ/ΑΦΜ warnings `core/excel-in/rosterPersonal.ts`; `columnKinds` in `core/people/quickAdd.ts`; `holdEsso` in `autowrite/schedule.ts`. Tests: `test/pr12-*.test.ts`.
+- «Εκτός δύναμης…» of many soldiers (PR 2.1, Michael 8/12; sim P-236, P-175, P-170, P-260, P-239, P-242, P-265, P-209): ONE command `leaveStrength` (`core/commands/handlers/leaveStrength.ts`, one undo)
+  gives each man an `out` `Move` with `at` (HH:MM; additive) and `Person.outAt` / `outWhy` / `outTo` (additive, written by `applyMove` only when the move has `at`); a later day = he stays in the strength
+  until `applyMoves` (which now runs also outside unit mode; `leavingBlock` blocks outside unit mode only a move with `at`). Seats, exits and weapons: pure in `core/people/leaveGroup.ts`
+  (`leaveImpact`, `leaveSeatsFrom`: on the day he leaves, a seat that starts before his hour stays; `leaveExits`; `hhmm`; `outLine` = the words of the card instead of «Παρών»); weapons are handed in only when the day has come
+  and the box «Ξεχρέωσέ τα» is on. ΗΚΑΙ/ΗΚΑΛ (the one paper change): `hkOutDay` — a man who leaves after `rules.hkTime` counts in that day's count (`hkaiClassify`) and is written in the «2. ΔΙΑΓΡΑΦΕΣ» of the next day
+  (`movesOn`); the line already carries the reason and the new unit from the note. Cadre (Q8): command `leaveCadre` (same file; `Cadre.outOn` / `outWhy` / `outTo` additive; a later day = planned, `applyMoves`).
+  Screens: the window `renderer/features/leave-strength` (`ui/LeaveDialog.tsx`, `ui/CadreLeaveDialog.tsx`, words and checks `model/leaveView.ts`), «Επιλογή…» in the `MoreMenu` of Στρατιώτες
+  (`pages/people/model/pick.ts` `usePick`, `ui/PickBar.tsx`, `ui/pickBar.css`), the button «Εκτός δύναμης…» in `widgets/person-sheet` and `widgets/cadre-sheet`. Tests: `test/pr21-*.test.ts`.
+- Enforced by `test/architecture.test.ts`: imports only go downwards in that renderer order; no slice-to-slice
+  import within a layer; import a slice only through its `index.ts`; renderer never imports main; core and shared
+  stay free of Node, Electron, React and htm; no new import cycle.
+- `src/shared/*.ts` and `src/renderer/screens/*.ts` are deprecated re-exports: add no code there.
+  «Έντυπα» is `pages/reports/` (`screens/reports.ts` only re-exports `ReportsScreen`, `RunDialog`, `HistDialog`). The list
+  (Έντυπα redesign step B, Michael 5/12, plan `designs/entypa-ux-2026-12-05/sxedio.md` section 5) is `ui/ReportsScreen.tsx` with
+  three tabs: `ui/ListDay.tsx` («Τα χαρτιά της μέρας», the first tab; the state of each paper is `model/dayPapers.ts`, from the
+  checks of `preflight` and of `features/day-forms`), `ui/ListMine.tsx` («Τα έντυπά μου»: a row per form, one main button,
+  «Περισσότερα ▾» = `MoreMenu`) and `ui/ListExcel.tsx` («Τα Excel που έφερα»); the words of a row are `model/listView.ts`
+  (`tabOf`: route param `repTab` missing = the first tab, `ready`, `tpls`), the small dialogs `ui/ListDialogs.tsx` (the header of
+  the next output, the question before a delete), the look `ui/reportsList.css`, the state `model/useReportsList.ts` and
+  `useRunReport.tsx`. Tests: `test/reports-list.test.ts`, `test/reports-list-view.test.ts`. The form page («Νέο έντυπο» /
+  «Άλλαξε», step C of the same plan, sections 4 and 4.7) takes the whole window (the rule `.shell:has(.rep-page)` in legacy.css hides
+  the side menu) and is `ui/ReportPage.tsx` with the frame `ui/FlowFrame.tsx` (title line, the line of steps, the bar at the bottom;
+  look `ui/reportPage.css`) and the paper pane `ui/PagePreview.tsx` («Το χαρτί σου», its `MoreMenu`, «Μεγάλωσε το χαρτί»). The steps
+  and all their words are pure in `model/flow.ts` (`STEP`: «Αρχή» 0, «Ποιους αφορά» 1, «Ποιοι μπαίνουν» 2, «Στήλες» 3, «Η σελίδα» 4,
+  «Πού βγαίνει» 5, «Έλεγχος» 6; `stepNames`, `stepQuestion`, `stepMark`, `needOf`, `checkRows`, `footText`, `headWords`); the state
+  is `model/useReportPage.ts` (state `pageState.ts`: `step`, `top` = the last step reached; template actions `pageTpl.ts`, `nameFor`
+  = the name a start gives; save `pageSave.ts`, who is in `usePick.ts`, the picture `usePreview.ts`). The user moves freely between
+  the steps; the name is asked only on «Πού βγαίνει» and is never required; a ready example and a saved form open on «Έλεγχος». The
+  steps are `ui/steps/` (`StepStart` = «Αρχή», `StepKind`, `StepPick`, `StepBlank`, `StepOut`, `StepCheck` = «Έλεγχος»), `ui/build/` (a form the app makes: `Builder` with `part` 'cols' or 'page', `BuilderTables`, `ColsEditor`,
+  `ColFmt`, `BlankGrid`, with `model/builder.ts`, `useBlankGrid.ts`) and `ui/map/` (a file of the user: `Mapping` with `part`,
+  `ColMap`); shared parts `ui/{BandsPanel,EidChips,ReligionChips,RepHeadRow,RepSigs,TableParts,PickList,Preview,RunDialog,
+  HistDialog}.tsx` and `ui/values/` (the editor of a «Πίνακας με αριθμούς»). Tests: `test/reports-flow-words.test.ts`, `test/reports-flow-frame.test.ts`,
+  `test/rep-page.test.ts`. «Ποιους αφορά» and «Ποιοι μπαίνουν» (step D, plan sections 4.2 and 4.3): `StepKind` = the kinds as large
+  choices with the rows of the day (`kindCounts`); `StepPick` shows a sentence of who goes in and ONLY the conditions in use, as rows
+  with their two answers and «Βγάλε» (`ui/steps/PickConds.tsx`: `condRows`, `extraRows` for rooms, Σ.Ι., specialty, ΕΚΕ, religion,
+  and `addView` = the list «+ Πρόσθεσε όρο», which takes the place of the step), the rows only one kind has (`PickKind.tsx`), and
+  the groups (Ή), «Πόσοι», the choices of a draw and «Περισσότερες επιλογές» (`PickParts.tsx`); the rules of the rows are pure in
+  `model/pickRows.ts`, the state in `model/stepPick.ts`. The open table (the first, a table 2, 3…, a «Κενός πίνακας» with rows
+  from a list) is one shape, `model/openPick.ts` (`openTable`, `useOpenPick`), drawn by `PickTable` in `StepBlank.tsx`. The people
+  who go in are the tab «Ποιοι μπαίνουν (Ν)» of the paper pane (`PagePreview.tsx` `whoPane`, state `pvTab`): `ui/PickList.tsx`,
+  also the list of «Βγάλε…». Look: `ui/reportPick.css` (blocks `repkind`, `repick`, `repwho`). Tests:
+  `test/reports-pick-rows.test.ts`, `test/reports-pick-step.test.ts`. «Στήλες» of a form the app makes (step E, plan section
+  4.4): a column is one row and ONE row is open (`ui/build/ColsEditor.tsx`: `ColsEditor`, and `ColAdd` = the list «+ Πρόσθεσε
+  στήλη», the fields in groups with a search, which takes the place of the step; look `ui/reportCols.css`, block `repcols`).
+  The words of a row, the groups and where a column is on the paper are pure in `model/colRows.ts` (`paperQuery`, `paperCol`,
+  `paperColAt`: the picture has only cell addresses, so the open column is found by the HEADINGS of its table); which row is
+  open is `model/useColsView.ts` (`cv` of the page model), and `ui/Preview.tsx` (`col`, `onCol`) marks the open column and
+  opens the column the user presses on the paper. Tests: `test/reports-col-rows.test.ts`, `test/reports-cols-step.test.ts`.
+  «Κενός πίνακας» (`ui/build/BlankGrid.tsx`; the grid stays in the left pane, because a table with no headings cannot be found
+  on the picture): «− n +» of the rows, the panel «Το κελί που διάλεξες» for the cell the user is in (`useCurCell` in
+  `model/useBlankGrid.ts`; the ready values and «Άλλη τιμή…» are `ui/build/ValuePick.tsx`) and «Επικόλληση από Excel» (it leads
+  to Ctrl+V: the app may not read the clipboard). Test: `test/reports-blank-step.test.ts`. «Πίνακας με αριθμούς» (the value
+  table, `Report.vals`; the old name «Πίνακας τιμών» is gone from every screen text): `ui/values/ValueTableEditor.tsx` = a list
+  of rows with ONE open row (the same `cv`), `ValueRow.tsx` (a row says how its number is made and shows the number of the
+  day; «Περισσότερα» holds the look of the number, its own day and hour and the tag), `ValueTerms.tsx` («+ Πρόσθεσε»,
+  «− Αφαίρεσε», «Μόνο κάποιοι…»), `AtPick.tsx`; the words and the numbers of the rows are pure in `model/valRows.ts`
+  (`tableNums` = one `evalTables` call, the code of the export); look `ui/reportVals.css` (block `repvals`). Tests:
+  `test/reports-val-rows.test.ts`, `test/reports-val-step.test.ts`.
+  The line «Πίνακες της σελίδας», «Η σελίδα» and «Πού βγαίνει» (step F, plan sections 4.5 and 4.6): on a form with two or
+  more tables `ui/TablesLine.tsx` shows under the steps (a button per table, «+ Πίνακας», «+ Πίνακας με αριθμούς», «Όλοι με
+  μια ματιά») and the steps «Ποιους αφορά», «Ποιοι μπαίνουν» and «Στήλες» speak about the table the user chose there; its
+  words and the actions on a table are `model/pageTables.ts` (`lineShown`, `tableChips`, `glanceRows`, `tablesNow`,
+  `openTab`, `tableActions`: a new table opens on «Ποιους αφορά», where its kind is chosen). «Η σελίδα» of a form the app
+  makes is a list of rows that each say their value and ONE is open (`ui/build/PageRows.tsx`: «Τίτλος της σελίδας», «Πάνω
+  στη σελίδα», «Υπογραφές», «Χαρτί», «Κι άλλος πίνακας στην ίδια σελίδα», «Πού κάθεται κάθε πίνακας» = the `BandsPanel`,
+  and «Περισσότερες επιλογές»); the choices of ONE table (its title, own day, size and place, no headings, «Σβήσε τον
+  πίνακα») stay under its columns in «Στήλες» (`tableFoot` in `ui/build/BuilderTables.tsx`). «Πού βγαίνει»
+  (`ui/steps/StepOut.tsx`): the name, the four places as large choices, «Ένα χαρτί ή πολλά» and «Περισσότερες επιλογές».
+  The words of both steps are pure in `model/pageRows.ts`; look `ui/reportRows.css` (blocks `reptabs`, `reprows`,
+  `repout`). Tests: `test/reports-tables-line.test.ts`, `test/reports-page-step.test.ts`, `test/reports-out-step.test.ts`.
+  A form on a file of the user (step G, plan section 4.8): «Πού γράφει» (`ui/map/Mapping.tsx` with `part` 'cols') says how
+  many columns the app read and shows a column of the file as one row with ONE open row (`ui/map/ColMap.tsx`, the same `cv`
+  and the block `repcols`); a column the app could not read says «Θέλει απάντηση» until the user picks an item or «Μένει
+  κενή» (a hint of this visit only, `useMapAsks`: it is never saved and never closes the save). The words of the rows, of the
+  sentence above them and of the bottom bar are pure in `model/mapRows.ts` (`mapRows`, `readSay`, `mapFoot`, `cellsSay`,
+  `openHeads`, `mapSay`, `sheetLetter`, `colAt`). `ui/map/MapCells.tsx` = «Στοιχεία σε κελιά έξω από τον πίνακα»; a form with
+  one table has «Κι άλλος πίνακας στο ίδιο φύλλο», and the kind of a table 2, 3… is chosen on «Ποιους αφορά». The paper pane
+  (`ui/PagePreview.tsx`) has the two tabs «Το χαρτί με στοιχεία» / «Το άδειο πρότυπο», marks the heading of the open column
+  and opens the column of the cell the user presses (`mapOn`, `mapMarks`, `paperPick`). «Υπογραφές» (`part` 'page') shows
+  the signatures, with the header and «Θέσεις στο χαρτί…» in «Περισσότερες επιλογές». Look `ui/reportMap.css` (block
+  `repmap`). Tests: `test/reports-map-rows.test.ts`, `test/reports-map-step.test.ts`.
+  The «Χάρτης…» screens (step H, plan section 6; Michael 6/12: whole window and small fits): both dialogs take the whole
+  window (`Dialog` `size="full"`, class `ui-dialog--full` in `shared/ui/Dialog.css`; the height of the picture is one rule
+  in legacy.css next to `.rep-pv`, which wins over the features layer), their bar at the bottom is
+  `features/cell-map/ui/MapFoot.tsx` (`MapFoot`, `footSay`: one sentence that says what is missing before «Αποθήκευση
+  και χρήση», else that the map is complete; the two saves) and the open items of the summaries have the mark «Θέλει
+  απάντηση». Test: `test/cell-map-foot.test.ts`.
+  «Υπηρεσίες» is `pages/guard/` (seats, check,
+  «Ποιος κάνει τι», exceptions, «Κανόνες», permanent person, limit column, real previews); `screens/guard.ts`,
+  `whodoes.ts`, `skips.ts`, `outsPlan.ts` only re-export it.
+- Sim fixes round 3, PR6 (Michael 7/12; no output change except P-227 and P-186): «Να αναιρεθεί;» (P-203) = `renderer/app/undoAsk.ts` (`undoQuestion`: an action older than 10 minutes or of another day asks; pure) + `useUndoAsk.tsx` (the dialog; the top bar button and Ctrl+Z call it, the «Αναίρεση» of a toast has an id and never asks). Old signatures and headers of own Έντυπα (P-214): a new form gets `hdId` = `FOLLOW_DEFAULT` («follow the ★ header of Έντυπα», `core/forms/docHead.ts`; `headFor`, `headPickOf`, `staleOf`, `resetStale` and `cleanHeadSettings` know it; a missing `hdId` stays «Όπως σήμερα» so old forms keep their output; an older version reads it as an unknown id = the ★ of the document, or «Όπως σήμερα» after a settings save) (`firstReport` in `pages/reports/model/pageState.ts`); `pages/reports/model/staleOwn.ts` (`staleOf`, `staleForms`, `resetStale`, `staleAskText`) gives the marks «παλιά υπογραφή» / «παλιά επικεφαλίδα» in `ui/ListMine.tsx` and the button «Βάλε σε όλα τα τωρινά (N)» (`staleReset` in `useReportsList.ts` = ONE `setSettings`, one undo; question `staleDialog` in `ui/ListDialogs.tsx`). Tests: `test/undo-ask.test.ts`, `test/reports-stale-own.test.ts`.
+- Module-level state is set only through `src/core/ambient.ts` (enforced by the architecture test).
+- A page keeps markup in `ui/`, state, view logic (`model/view.ts`, with a test) and actions in `model/`, public API
+  in `index.ts`. A lazy page's chunk is named after its folder (`vite.config.mjs`).
+- Golden outputs are generated by `bench/golden-*.ts`; screen snapshots live in `test/__snapshots__/screens/`.
 
 ## Workflow
-- PRs target main, one concern each. Michael's standing rule (13/10): merge your own PR only when it is rebased on
-  latest main and typecheck, test and build pass; then report it.
+- Version 1 (Michael 8/12): the `rewrite` branch was merged into `main`; `rewrite` is retired. All PRs target `main`:
+  small, one concern each, rebased on latest `main`, from a work branch (never push to `main` directly).
+- A PR may be merged into `main` automatically only when every net passes: `npm test` (golden hashes and screen
+  snapshots identical, unless the approved feature changes them), typecheck, build, and for UI/structure PRs `bench:ui` not slower.
+- Releases are built by CI (`paketo.yml`) from main. Never build or attach zip/exe/deb packages.
+- Ownership: CSS, tokens, themes, look and markup of a screen = UI work, and only AFTER that screen's structural PR.
+  `core/`, `main/`, `preload/`, store, IPC, build config = architecture. Shared UI primitives: architecture splits
+  them with the same API, then their look is UI work. Print window: markup = UI, pagination = architecture.
+
+## Repository rules
+- WHEN a PR changes what a screen shows first, its tabs or which dialogs open -> DO update `bench/ui/run.mjs` and
+  `bench/ui/styles-walk.mjs` in the same PR and check every state is still reached (else it silently stops being
+  measured).
 - WHEN a PR moves, renames or creates a file or folder this file names -> DO update this file in the same PR.
 
 ## Replies to Michael

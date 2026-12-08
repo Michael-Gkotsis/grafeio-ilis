@@ -1,10 +1,12 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Έλεγχος 25/11, πακέτο Π2: αρχείο οπλισμού άλλης μονάδας με το επώνυμο και το όνομα σε δύο στήλες (ΕΠΩΝΥΜΟ, ΟΝΟΜΑ). Πριν, ο κάτοχος
 // διαβαζόταν μόνο με το επώνυμο και καμία γραμμή δεν χρεωνόταν σε στρατιώτη («περιμένει απάντηση»). Μόνο ψεύτικα ονόματα.
 import { describe, expect, it } from 'vitest';
 import { emptyState, type AppState, type Person } from '../src/shared/domain';
 import { apply } from '../src/shared/commands';
-import { emptyWpn, planWeapons, WROLES } from '../src/shared/weaponUnit';
-import { sanitizeProfiles } from '../src/shared/tplStore';
+import { emptyWpn, WROLES } from '../src/core/excel-in/weaponUnit';
+import { planWeapons } from '../src/core/excel-in/weaponUnitPlan';
+import { sanitizeProfiles } from '../src/core/model/tplStore';
 import type { RawSheet } from '../src/shared/roster';
 
 const LAST = ['ΑΛΦΑΙΟΣ', 'ΒΗΤΑΚΗΣ', 'ΓΑΜΑΣ', 'ΔΕΛΤΟΣ', 'ΕΨΙΛΟΣ', 'ΖΗΤΑΣ', 'ΗΤΑΣ', 'ΘΗΤΑΣ', 'ΙΩΤΑΣ', 'ΚΑΠΑΣ'];

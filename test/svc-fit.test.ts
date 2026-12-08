@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Κατάσταση υπηρεσιών ΑΛΛΗΣ μονάδας (26/11, Michael): μπλοκ με 2 άτομα ανά νούμερο δεν γέμιζαν το 2ο άτομο και δεν ακολουθούσαν τα Νούμερα × Άτομα / Ώρες της εφαρμογής.
 // Η φόρμα εδώ έχει τη μορφή του αρχείου που έστειλε ο Michael (ΠΕΡΙΠ. ΣΤΡΑΤΟΠΕΔΟΥ με νούμερα σε 2 γραμμές, ΠΕΡΙΠ. ΠΡΟΚΑΛΥΨΗΣ «1ο 2ο 1ο 2ο», ΔΑΣΟΠΕΡΙΠΟΛΟ «1ο 2ο»).
 //  Α. νούμερο σε συγχωνευμένο κελί (2 γραμμές): και οι 2 γραμμές είναι θέσεις· Β. δύο μπλοκ με την ίδια λέξη = 1ο και 2ο άτομο· Γ. άτομα χωρίς γραμμή παίρνουν τις γραμμές που περισσεύουν
@@ -10,8 +11,8 @@ import { postsOf } from '../src/shared/rules';
 import { upper } from '../src/shared/text';
 import { modelOfBuffer } from '../src/main/bookModel';
 import { listsFill } from '../src/main/tplLists';
-import { detectSvc, svcKeyOf, svcTargets } from '../src/shared/unitLists';
-import type { ListProfile, TplProfile } from '../src/shared/tplStore';
+import { detectSvc, svcKeyOf, svcTargets } from '../src/core/excel-in/unitLists';
+import type { ListProfile, TplProfile } from '../src/core/model/tplStore';
 import { fakeState } from './fixtures';
 
 const D = '2026-11-16';

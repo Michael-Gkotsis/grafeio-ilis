@@ -1,13 +1,15 @@
-// Πλήρης έλεγχος της εφαρμογής (4/12): κείμενα οθόνης που βγήκαν λάθος στη χρήση.
-// «δευ 14/12» με μικρό και διπλή ημερομηνία («παρ 11/12 11/12»), «1 κενές», «1 μέρες χωρίς υπηρεσία».
+// Full check of the app (main, 4/12): screen texts that came out wrong in use.
+// «δευ 14/12» in lower case and a doubled date («παρ 11/12 11/12»), «1 κενές», «1 μέρες χωρίς υπηρεσία».
+// Covers: dayNameIn/dayWord (core/lib/dates), singular for 1 (whyText, frouraChecks), inText (core/lib/text),
+// swapPlan.stay (core/duty/swapDuties). Ported from main test/elegxos-0412-full.test.ts.
 import { describe, it, expect } from 'vitest';
-import { apply, type Command, type Ctx } from '../src/shared/commands';
-import { whyText } from '../src/shared/rules';
-import { frouraChecks } from '../src/shared/preflight';
-import { dayName, dayNameIn, dayWord } from '../src/shared/dates';
-import type { AppState } from '../src/shared/domain';
-import { inText } from '../src/shared/text';
-import { swapPlan } from '../src/shared/swapDuties';
+import { apply, type Command, type Ctx } from '../src/core/commands';
+import { whyText } from '../src/core/duty/whyText';
+import { frouraChecks } from '../src/core/forms/preflight';
+import { dayName, dayNameIn, dayWord } from '../src/core/lib/dates';
+import type { AppState } from '../src/core/model/state';
+import { inText } from '../src/core/lib/text';
+import { swapPlan } from '../src/core/duty/swapDuties';
 import { fakeState } from './fixtures';
 
 let seq = 0;
@@ -28,7 +30,24 @@ describe('η μέρα μέσα σε πρόταση', () => {
 });
 
 describe('ενικός για 1', () => {
-  const twoPosts = (s: AppState): AppState => ({ ...s, settings: { ...s.settings, blocks: [{ id: 'mg', kind: 'mg', name: 'Μ', armed: false, posts: [{ k: 'mg1', label: 'Μ1', short: '1' }, { k: 'mg2', label: 'Μ2', short: '2' }] }] } });
+  const twoPosts = (s: AppState): AppState => ({
+    ...s,
+    settings: {
+      ...s.settings,
+      blocks: [
+        {
+          id: 'mg',
+          kind: 'mg',
+          name: 'Μ',
+          armed: false,
+          posts: [
+            { k: 'mg1', label: 'Μ1', short: '1' },
+            { k: 'mg2', label: 'Μ2', short: '2' },
+          ],
+        },
+      ],
+    },
+  });
   it('«1 μέρα χωρίς υπηρεσία» στο «Γιατί»', () => {
     let s = twoPosts(fakeState(3));
     s = run(s, { t: 'assign', date: '2026-10-11', k: 'mg1', pid: 1 });
@@ -40,7 +59,9 @@ describe('ενικός για 1', () => {
   it('«1 κενή θέση» στον προέλεγχο της ΦΡΟΥΡΑΣ', () => {
     let s = twoPosts(fakeState(3));
     s = run(s, { t: 'assign', date: D, k: 'mg1', pid: 1 });
-    const t = frouraChecks(s, D).map(x => x.text).join('\n');
+    const t = frouraChecks(s, D)
+      .map((x) => x.text)
+      .join('\n');
     expect(t).toContain('1 κενή θέση (θα μείνει κενή στο Excel): Μ2');
   });
 });
@@ -57,8 +78,12 @@ describe('ανταλλαγή σε θέση με «Ίδια άτομα»', () => 
   it('λέει ότι αλλάζει μόνο αυτή η μέρα και όχι η ομάδα της περιόδου', () => {
     const T = '2026-12-01';
     let s = fakeState(20);
-    s = { ...s, people: s.people.map(p => ({ ...p, post: null, si: 'Ι1' })) };
-    s = apply(s, { t: 'editBlock', phase: s.settings.phase || 'sven', id: 'th', name: '', hrs: {}, stay: { days: 3, from: T } }, { today: T, newId: () => 'st' + ++seq }).state;
+    s = { ...s, people: s.people.map((p) => ({ ...p, post: null, si: 'Ι1' })) };
+    s = apply(
+      s,
+      { t: 'editBlock', phase: s.settings.phase || 'sven', id: 'th', name: '', hrs: {}, stay: { days: 3, from: T } },
+      { today: T, newId: () => 'st' + ++seq },
+    ).state;
     s = { ...s, guards: { '2026-12-02': { th1: 3 } } };
     const plan = swapPlan(s, { pid: 3, date: '2026-12-02', k: 'th1' }, { pid: 5, date: '2026-12-02' }, T);
     expect(plan.hard).toBeNull();
@@ -67,7 +92,9 @@ describe('ανταλλαγή σε θέση με «Ίδια άτομα»', () => 
   });
   it('χωρίς «Ίδια άτομα» δεν λέει τίποτα', () => {
     let s = fakeState(20);
-    s = { ...s, people: s.people.map(p => ({ ...p, post: null, si: 'Ι1' })), guards: { '2026-12-02': { th1: 3 } } };
-    expect(swapPlan(s, { pid: 3, date: '2026-12-02', k: 'th1' }, { pid: 5, date: '2026-12-02' }, '2026-12-01').stay).toEqual([]);
+    s = { ...s, people: s.people.map((p) => ({ ...p, post: null, si: 'Ι1' })), guards: { '2026-12-02': { th1: 3 } } };
+    expect(
+      swapPlan(s, { pid: 3, date: '2026-12-02', k: 'th1' }, { pid: 5, date: '2026-12-02' }, '2026-12-01').stay,
+    ).toEqual([]);
   });
 });

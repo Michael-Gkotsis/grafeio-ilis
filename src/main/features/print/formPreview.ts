@@ -1,0 +1,113 @@
+// The preview of a form on the screen: the same file the export writes, through the print layout.
+//
+// Purpose: `printSetup` (the settings and the sheets with which the print window opens a file: one function for the
+//   print and for the screen) and `previewOf` (a produced form as pages of HTML, with the empty seats of the ΦΡΟΥΡΑ).
+// Does NOT: fill a form (`produce` in features/exports does), open the print window (preview.ts) or draw its own
+//   picture of the Excel: what the export makes (the user's own template, the profile of another unit, the header, the
+//   signatures) is what shows, as it will be printed.
+// Owner layer: main (architecture), `features/print`. Imports the print engine and shared/*.
+// Why: ported from main (#377, src/main/formPreview.ts). `printPage` (the print window) and the screen preview call the same
+//   `printSetup`, so what the screen shows is what the print window opens.
+// Covering test: test/real-preview.test.ts.
+import type { FormPv } from '../../../shared/api';
+import {
+  cleanOpts,
+  openBook,
+  printDefaults,
+  printKey,
+  rememberedSheets,
+  renderOpen,
+  sheetFontSize,
+  type Book,
+  type PrintOpts,
+} from '../../print';
+
+/** What the preview needs from the result of the export (`ExportResult`). */
+export interface Produced {
+  name?: string;
+  data: Buffer;
+  warnings?: string[];
+  empty?: string[];
+  sheet?: string;
+}
+/** The monthly grid is big: the first pages are shown. */
+const MAX_PAGES = 8;
+
+/**
+ * The settings and the sheets with which the print window opens a file.
+ * @param saved what is saved for the form (`meta.json` printPrefs[printKey]); the page breaks are never kept
+ * @param sheets the sheets asked for; without them, the remembered ones, else all visible sheets
+ * @param fix the form has «Σταθερό μέγεθος γραμμάτων» (@decision Michael 4/11): «Όσες χρειάζονται» pages with the
+ *   Excel's own letter size, over whatever was saved
+ * @param rep the file is a form of «Έντυπα» (@decision Michael 25/11): the window starts with «Όσες χρειάζονται»;
+ *   what is saved for the form still wins
+ */
+export async function printSetup(
+  book: Book,
+  fileName: string,
+  saved: Partial<PrintOpts> | undefined,
+  sheets?: string[],
+  fix?: boolean,
+  rep?: boolean,
+) {
+  const key = printKey(fileName);
+  const visible = book.sheets.filter((x) => !x.hidden).map((x) => x.name);
+  let base = printDefaults(key, sheets && sheets.length ? sheets : visible);
+  if (rep) base = { ...base, pages: 'auto' };
+  const opts = cleanOpts({ ...(saved || {}), breaks: undefined }, base);
+  if (fix) {
+    const sz = await sheetFontSize(book, (sheets && sheets[0]) || visible[0] || '');
+    const f = cleanOpts({ pages: 'auto', size: sz }, base);
+    base = { ...base, pages: f.pages, size: f.size };
+    opts.pages = f.pages;
+    opts.size = f.size;
+  }
+  // the sheets chosen last time (unless specific ones were asked for); if one is missing, the initial choice
+  const rem = rememberedSheets(opts.sheets, visible);
+  if (rem) opts.sheets = rem;
+  else delete opts.sheets;
+  return { key, base, opts, want: sheets && sheets.length ? sheets : rem };
+}
+
+/**
+ * A produced form as pages, with the print settings the app remembers for it.
+ * @param sheet only this sheet
+ * @param saved the saved print settings of this form
+ */
+export async function previewOf(out: Produced, saved?: Partial<PrintOpts>, sheet?: string): Promise<FormPv> {
+  const t0 = Date.now();
+  const name = out.name || 'προεπισκόπηση.xlsx';
+  const book = await openBook(out.data);
+  const su = await printSetup(book, name, saved);
+  const doc = await renderOpen(book, {
+    file: name,
+    sheets: sheet ? [sheet] : su.want,
+    layout: su.opts,
+    refs: true,
+    maxPages: MAX_PAGES,
+  });
+  const sheets = doc.sheets.map((x) => ({ name: x.name, html: x.html, pages: x.pages }));
+  // the empty seats are marked on the sheet of the ΦΡΟΥΡΑ that the export filled
+  const marks = out.empty && sheets.length === 1 ? out.empty : [];
+  return { css: doc.css, sheets, warnings: out.warnings || [], marks, ms: Date.now() - t0 };
+}
+
+/**
+ * The first page of a report as it will be printed: the same layout as the «Εκτύπωση» window (@decision Michael 25/11):
+ * «Όσες χρειάζονται» unless the form has other saved settings.
+ * @param saved the saved print settings of the form (the worker has no `meta.json`: the caller reads them)
+ * @param fix the form has «Σταθερό μέγεθος γραμμάτων»
+ * @param pages how many pages to render
+ */
+export async function renderReportPage(
+  data: Buffer | Uint8Array,
+  file: string,
+  sheet: string,
+  saved: Partial<PrintOpts> | undefined,
+  fix: boolean,
+  pages: number,
+) {
+  const book = await openBook(data);
+  const su = await printSetup(book, file, saved, [sheet], fix, true);
+  return renderOpen(book, { file, sheets: [sheet], layout: su.opts, refs: true, maxPages: pages });
+}

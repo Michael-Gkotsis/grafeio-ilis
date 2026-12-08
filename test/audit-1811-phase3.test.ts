@@ -1,3 +1,4 @@
+// biome-ignore-all format: dense test file kept line for line as in main
 // Σ2 (έλεγχος 18/11, φάση 3): τα 5 νεότερα Excel (Άδειες-απαλλαγές, Πρόγραμμα αδειών, Υπηρεσίες στελεχών, Μητρώο οπλισμού,
 // Οχήματα) περνούν από το ίδιο τελικό βήμα με τα άλλα (signMade): υπογραφές, επικεφαλίδα εγγράφων, θέσεις στο χαρτί.
 // Χωρίς ρυθμίσεις το αρχείο μένει byte-προς-byte ίδιο με του κατασκευαστή του (excel.ts).
@@ -5,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import { assetBook, cadreDutyBook, cadreLeaveBook, cadrePlanBook, vehicleBook, type Made } from '../src/main/excel';
 import { signMade } from '../src/main/exports';
 import { Workbook } from '../src/main/xlsx';
-import { assetView, registry } from '../src/shared/assets';
+import { assetView, registry } from '../src/core/assets/assets';
 import { presetZones, headUseOf, cleanHeadUse, type DocHead } from '../src/shared/docHead';
 import { LAYOUT_SHEETS } from '../src/shared/layout';
 import { FILE_ROWS } from '../src/shared/fileNames';

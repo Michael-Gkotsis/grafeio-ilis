@@ -1,0 +1,1593 @@
+/* Στυλ της εφαρμογής: εμφάνιση «Α · Πίνακας βάρδιας» (σκούρα μπάρα, πυκνοί πίνακες). Χωρίς web fonts (χωρίς internet): γραμματοσειρές των Windows. */
+/* Layout: AppShell = TopBar + SideNav (desktop) | BottomNav (κινητό) + οθόνη. Tokens σε στυλ shadcn (CSS variables), χωρίς color-mix/oklch για συμβατότητα με Chromium 108. */
+
+html,body{height:100%;margin:0}
+/* ο χώρος της μπάρας κύλισης κρατιέται πάντα: η σελίδα δεν πηδά όταν αλλάζεις οθόνη (π.χ. Δυναμολόγιο → Στελέχη) */
+html{scrollbar-gutter:stable}
+#root{min-height:100%}
+body{background:var(--background);color:var(--foreground);font-family:var(--f-body);font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+::selection{background:var(--ring-soft)}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted-fg)}
+.rk{color:var(--muted-fg);font-weight:500}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* Scrollbar: διακριτικό χάπι χωρίς βελάκια/γωνίες, φαρδαίνει στο hover. Μόνο ::-webkit-scrollbar: το Chromium 108 δεν έχει scrollbar-width/scrollbar-color (και στα νεότερα θα τα παρέκαμπταν) */
+::-webkit-scrollbar{width:12px;height:12px;background:transparent}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+::-webkit-scrollbar-thumb{background:var(--sb-thumb);border:4px solid transparent;background-clip:padding-box;border-radius:999px;min-height:40px}
+::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{background:var(--sb-thumb-hover);background-clip:padding-box;border-width:2px}
+
+/* ---------- components/ui ---------- */
+.healthnote{border-left:3px solid var(--border);background:var(--muted);color:var(--muted-fg);padding:6px 10px;border-radius:0 6px 6px 0;font-size:13px}
+/* υπόδειγμα: πιο αχνό από ό,τι γράφεις, αλλά να διαβάζεται */
+input::placeholder,textarea::placeholder{color:var(--muted-fg);opacity:.8}
+.ui-check{width:18px;height:18px;accent-color:var(--primary);flex:none;cursor:pointer}
+.ui-checkrow{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;white-space:nowrap}
+/* the label «check» of the ports from main had no rule: the same look as .ui-checkrow (text 13 px, box next to it) */
+.check{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+.rooms-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px 12px}
+.strict-sw{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer;padding:0 4px}
+.ui-chip{height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--input);background:var(--card);cursor:pointer;font-size:12.5px;font-weight:500;white-space:nowrap}
+.ui-chip:hover{border-color:var(--muted-fg)}
+.ui-chip[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--primary-fg)}
+.ui-chip .cnt{font-family:var(--f-mono);font-size:12px;margin-left:5px;opacity:.85}
+.ui-chip--sm{height:var(--chip-h);padding:0 9px;font-size:12px}
+/* Strip: λωρίδα που κυλά οριζόντια· οι άκρες σβήνουν όταν κρύβονται κουμπιά */
+.strip{position:relative;overflow-x:auto}
+.strip.fade-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 48px),transparent)}
+.strip.fade-l{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 48px),transparent)}
+.strip.fade-l.fade-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent);mask-image:linear-gradient(to right,transparent,#000 48px,#000 calc(100% - 48px),transparent)}
+.filters{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
+.filters .strip{flex:1 1 320px;display:flex;gap:6px;padding-bottom:2px}
+.filters .ui-chip{flex:none}
+.ui-chip--gap{margin-left:10px}
+[data-tip]{position:relative}
+.tip{position:fixed;left:0;top:0;z-index:90;max-width:320px;width:max-content;padding:6px 10px;border-radius:8px;background:var(--foreground);color:var(--background);font-size:13px;font-weight:500;line-height:1.35;text-align:left;white-space:pre-line;pointer-events:none;box-shadow:var(--shadow);visibility:hidden;opacity:0}
+.tip.is-on{visibility:visible;opacity:1;transition:opacity .1s}
+.tip--line{white-space:nowrap;max-width:none}
+abbr[data-tip]{text-decoration:underline dotted;cursor:help}
+.pendbar{position:sticky;bottom:0;z-index:30;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:16px -4px 0;padding:10px 14px;background:var(--warn-bg);color:var(--foreground);border:1px solid var(--warn);border-radius:12px;box-shadow:var(--shadow)}
+.pendbar > span{flex:1;min-width:200px}
+
+/* ---------- components/common ---------- */
+.picker{position:relative}
+.picker__list{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow);z-index:70;max-height:300px;overflow:auto;list-style:none;margin:0;padding:4px}
+.picker__list--float{position:fixed;top:auto;right:auto;z-index:75}
+.picker__opt{display:flex;gap:8px;align-items:center;padding:7px 10px;border-radius:8px;cursor:pointer}
+.picker__opt > div{flex:1;min-width:0}
+.picker__opt small{display:block;color:var(--muted-fg);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.picker__opt[aria-selected="true"]{background:var(--secondary)}
+.picker__opt > .ui-badge,.picker__opt > .badges{flex:0 1 auto;max-width:50%;overflow:hidden;text-overflow:ellipsis;display:block;line-height:22px}
+.picker__opt--na{opacity:.55;cursor:not-allowed}
+.picker__hd{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-fg);padding:6px 9px 2px}
+.picker__chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.picker__chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 4px 0 10px;border-radius:999px;background:var(--secondary);color:var(--secondary-fg);font-size:13px;font-weight:600}
+.picker__chip button{width:22px;height:22px;border-radius:999px;border:0;background:none;cursor:pointer;color:inherit}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field__label{font-weight:600;font-size:13px}
+.field__help{font-size:12px;color:var(--muted-fg)}
+.field-row{display:flex;gap:12px;flex-wrap:wrap}
+.field-row > .field{flex:1;min-width:140px}
+.plan{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+.plan li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-bottom:1px solid var(--border)}
+.plan li:last-child{border-bottom:0}
+.plan li > div{flex:1;min-width:0}
+.plan__ic{font-weight:700;color:var(--ok);width:16px;text-align:center;flex:none}
+.plan__fn{font-family:var(--f-mono);font-size:13px;font-weight:600;word-break:break-all}
+.plan small{display:block;color:var(--muted-fg)}
+.plan li.is-warn{background:var(--warn-bg)}
+.plan li.is-warn .plan__ic{color:var(--warn)}
+.empty{padding:28px 16px;text-align:center;color:var(--muted-fg)}
+@media (max-width:1279px){.page-head > .weapons__acts{flex:1 1 100%;justify-content:space-between;margin-left:0}}   /* Οπλισμός: κείμενο σε όλο το πλάτος, ημερομηνίες και κουμπιά στην επόμενη γραμμή */
+.vlist{overflow:auto;position:relative}
+.vlist__inner{position:relative}
+.vlist__head{position:sticky;top:0;z-index:3}
+
+/* ExcelSheet (στην εφαρμογή: ExcelSheet.module.css) */
+.xl{border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;background:var(--card);min-width:0;container-type:inline-size}
+.xl__bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--xl-bar);color:var(--xl-bar-fg);font-size:13px}
+.xl__fn{font-family:var(--f-mono);font-weight:600}
+.xl__meta{margin-left:auto;opacity:.92}
+.xl__scroll{overflow:auto;background:var(--xl-bg)}
+.xl table{border-collapse:collapse;font-family:Calibri,Arial,var(--f-body);font-size:12.5px;color:var(--xl-fg);background:var(--xl-bg);width:100%;min-width:540px;table-layout:fixed}
+.xl th{background:var(--xl-head);color:var(--muted-fg);font-weight:500;font-size:11px;border:1px solid var(--xl-grid);padding:2px 4px;text-align:center}
+.xl td{border:1px solid var(--xl-grid);padding:3px 6px;height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xl td.b{border:1px solid var(--xl-fg)}
+.xl td.c{text-align:center}
+.xl td.w{white-space:normal;line-height:1.3}
+.xl td.hdr{background:var(--xl-hdr);font-weight:700;text-align:center}
+.xl td.ttl{font-weight:700;text-align:center}
+.xl td.big{font-size:14px;text-decoration:underline}
+.xl td.cls{font-size:11px;font-weight:700;text-align:center;letter-spacing:.08em}
+.xl td.bold{font-weight:700}
+.xl td.kenh{background:var(--xl-kenh);color:var(--xl-kenh-fg);font-weight:700}
+.xl td.flash{animation:flash 1.8s ease-out}
+.xl tr.xl__gap td{border:0;padding:0;height:auto;background:transparent}
+@keyframes flash{0%,45%{background:var(--flash);box-shadow:inset 0 0 0 2px var(--flash-ring)}}
+.xl__foot{display:flex;gap:8px;align-items:center;font-size:11px;color:var(--muted-fg);padding:6px 12px;border-top:2px dashed var(--border)}
+@container (max-width:520px){.xl__meta{margin-left:0;flex-basis:100%}}
+
+/* ---------- app shell ---------- */
+/* πάνω μπάρα 44 px και ομαδοποιημένο μενού (στενό: μόνο εικονίδια): app/styles/shell.css */
+.shell{display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100vh}
+.shell.is-rail{--side-w:var(--rail-w)}
+/* Έντυπα › «Νέο έντυπο» takes the whole window (plan D1): no side menu while the form page is open */
+@media (min-width:761px){.shell:has(.rep-page){grid-template-columns:minmax(0,1fr)}.shell:has(.rep-page) .sidenav{display:none}.shell:has(.rep-page) .main{padding:0}}
+.clockbig{font-family:var(--f-mono);font-size:30px;font-weight:700}.clockbig small{display:block;margin-top:4px;font-size:13px;font-weight:400;color:var(--muted-fg);font-family:var(--f-body)}
+.clockcmp{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:10px 0 4px;font-size:14px}.clockcmp dt{color:var(--muted-fg)}.clockcmp dd{margin:0;font-family:var(--f-mono)}
+.syncbar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 16px;background:var(--info-bg);border-bottom:1px solid var(--border);font-size:14px}
+.syncbar > div{flex:1;min-width:200px}
+.xlcard .ui-btn:disabled:not(.ui-btn--link){background:transparent;color:var(--bar-muted);border-color:var(--bar-line)}
+.main{padding:20px 24px 48px;min-width:0}
+@media (min-width:1300px){.main{padding:22px 36px 48px}}
+.bottomnav{display:none}
+
+/* ---------- features ---------- */
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.quick button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--card);box-shadow:var(--shadow-sm);cursor:pointer;text-align:left;min-height:86px}
+.quick button:hover{border-color:var(--primary);background:var(--hover)}
+.quick b{font-family:var(--f-display);font-size:16px}
+.quick span{font-size:13px;color:var(--muted-fg)}
+.cols{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;align-items:start}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.tile{border:1px solid var(--border);border-radius:var(--radius-lg);padding:8px 12px;background:var(--card);cursor:pointer;text-align:left;display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px}
+.tile:hover{border-color:var(--foreground)}
+.tile__n{font-family:var(--f-mono);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.tile__l{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted-fg)}
+.tile--main{background:var(--muted)}
+/* Σήμερα: μεγάλοι αριθμοί, λίστα «Πρέπει σήμερα», γραμμές με ετικέτες */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px;margin-bottom:16px}
+.kpi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 18px 10px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--card);box-shadow:var(--shadow-sm);transition:border-color .12s;cursor:pointer;text-align:left;min-width:0}
+.kpi:hover{border-color:var(--primary)}
+/* «Σήμερα»: the number of a hidden screen stays, without a click (Ρυθμίσεις › Οθόνες και καρτέλες) */
+.kpi--static{cursor:default}
+.kpi--static:hover{border-color:var(--border)}
+.kpi__l{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted-fg)}
+.kpi__n{font-family:var(--f-mono);font-size:34px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+/* Δύναμη: κάρτες-φίλτρα και ομάδες με υποομάδες (μία γραμμή ανά άτομο) */
+.kpis--sv{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:8px}
+.kpi--sv[aria-pressed="true"]{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.svline{margin:0 0 4px;font-size:15px}
+.svnote{margin:0 0 12px}
+.svsub{border-top:1px solid var(--border)}
+.svsub:first-child{border-top:0}
+.svsub__head{display:flex;align-items:center;gap:8px;padding:10px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted-fg)}
+.svsub__head b{font-weight:600}
+.svl{list-style:none;margin:0;padding:0}
+.svl__row{display:grid;grid-template-columns:minmax(280px,1.7fr) 34px minmax(110px,1.2fr) minmax(90px,.9fr) minmax(0,2.2fr);gap:2px 12px;align-items:center;min-height:34px;padding:4px 0;border-top:1px solid var(--border);font-size:14px;content-visibility:auto;contain-intrinsic-size:auto 36px}
+.svl__row:first-child{border-top:0}
+.svl__name{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.svl__name:hover{text-decoration:underline}
+.svl__what{min-width:0}
+.svl__what .ui-badge{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+.svl__range,.svl__ret{font-size:13px}
+@media (max-width:900px){.kpis--sv{grid-template-columns:repeat(2,minmax(0,1fr))}.svl__row{grid-template-columns:minmax(0,1fr) auto;padding:6px 0}.svl__what,.svl__range,.svl__ret{grid-column:1 / -1}.svl__room{grid-row:1;grid-column:2}}
+.kpi--bad{background:var(--bad-bg);border-color:var(--bad-line)}
+.kpi--bad .kpi__l,.kpi--bad .kpi__n{color:var(--bad)}
+.kpi--ok .kpi__n{color:var(--ok)}
+.card__meta{font-family:var(--f-mono);font-size:13px;color:var(--muted-fg);white-space:nowrap}
+/* φόρμες μέσα σε κάρτα: απόσταση ανάμεσα στις σειρές πεδίων */
+.ui-card__body > .field + *,.ui-card__body > .field-row + *{margin-top:14px}
+.cols--b > :only-child{grid-column:1/-1}
+.tasks{list-style:none;margin:0;padding:0}
+.tasks li{display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.tasks li:last-child{border-bottom:0}
+.tasks li > div{flex:1;min-width:0}
+.tasks b{display:block;font-size:17px;font-weight:600;line-height:1.3}
+.tasks small{display:block;color:var(--muted-fg);font-size:14px}
+.tasks small.txt-bad{color:var(--bad)}
+.tasks__n{flex:none;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:999px;background:var(--primary);color:var(--primary-fg);font-family:var(--f-mono);font-weight:700;font-size:14px}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:6px 16px;border-bottom:1px solid var(--border);font-size:15px}
+.rows li:last-child{border-bottom:0}
+.rows .linkish{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.rows .linkish:hover{text-decoration:underline}
+.rows li > .muted{font-size:13px;text-align:right}
+.rows__more{margin:0;padding:8px 16px;border-top:1px solid var(--border)}
+.ui-badge.tag{font-family:var(--f-mono);font-size:12px;letter-spacing:.02em;flex:none}
+.cols--b{grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr);margin-top:16px}
+.cols--b:empty{display:none}
+.log__src{font-size:13px;color:var(--muted-fg);white-space:nowrap;margin-left:auto}
+.attn{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.attn li{display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:var(--radius);background:var(--background);border-left:4px solid var(--warn)}
+.attn li.is-bad{border-left-color:var(--bad)}
+.attn li.is-info{border-left-color:var(--info)}
+.attn li > div{flex:1;min-width:0}
+.attn small{display:block;color:var(--muted-fg)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.toolbar .ui-input{flex:1;min-width:200px}
+.toolbar__count{font-size:13px;color:var(--muted-fg);margin-left:auto;white-space:nowrap}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;min-width:0;flex:1}
+.bulkbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;margin-bottom:10px;border-radius:var(--radius);background:var(--secondary);color:var(--secondary-fg);font-weight:600}
+.bulkbar span{flex:1;min-width:120px}.bulkbar .ui-dd__v{min-width:0}   /* το κείμενο του αναδιπλούμενου μέσα στη μπάρα δεν παίρνει τα 120px, ώστε το βελάκι να χωράει */
+/* PeopleTable (στην εφαρμογή: PeopleTable.module.css) */
+.ptable{border:1px solid var(--border);border-radius:var(--r-card);background:var(--card);box-shadow:var(--shadow-sm);overflow:hidden}
+.ptable__head,.ptable__row{display:grid;grid-template-columns:40px minmax(170px,1.7fr) minmax(80px,.9fr) 100px 84px 72px 60px minmax(170px,1.5fr);align-items:center}
+.ptable__head{background:var(--card);font-size:var(--t-xs);font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted-fg);border-bottom:1px solid var(--border)}
+.ptable__head > *{padding:12px 10px 10px;white-space:nowrap;background:none;border:0;text-align:left;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;cursor:pointer}
+.ptable__head > span{cursor:default}
+.ptable__row{height:var(--h-row);border-bottom:1px solid var(--border);cursor:pointer;font-size:14px;width:100%}
+.ptable__row > *{padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptable__row .badges{min-width:0}
+.ptable__row .badges > .ui-badge:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;display:block;line-height:22px}
+.ptable__row.is-odd{background:transparent}   /* no stripes (step 0): the thin line between rows is enough */
+.ptable__row:hover{background:var(--hover)}
+.ptable__row.is-sel{box-shadow:inset 3px 0 0 var(--primary);background:var(--secondary)}
+.pcard{display:flex;gap:10px;align-items:center;height:68px;padding:0 12px;border-bottom:1px solid var(--border);cursor:pointer;width:100%}
+.pcard > div{flex:1;min-width:0}
+.pcard b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard small{display:block;color:var(--muted-fg);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+dl.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}
+dl.kv dt{color:var(--muted-fg)}
+dl.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.hist li{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+/* Guard: πίνακας θέσεων αριστερά, «Δεν μπαίνουν» και Excel δεξιά */
+.guard{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.guard__left{display:flex;flex-direction:column;gap:12px;min-width:0}
+.guard__right{position:sticky;top:calc(var(--top-h) + 12px);min-width:0;display:flex;flex-direction:column;gap:12px}
+.guard__days{margin:-4px 0 14px}
+.mono-lg{font-family:var(--f-mono);font-size:16px;color:var(--foreground);text-transform:uppercase}
+.gtable{background:var(--card);border:1px solid var(--border);border-radius:var(--r-card);box-shadow:var(--shadow-sm)}
+.gtable > :first-child{border-radius:var(--r-card) var(--r-card) 0 0}
+.gtable > .gblock:last-child.is-closed .gblock__hd{border-bottom:0;border-radius:0 0 var(--r-card) var(--r-card)}
+.gtable > :last-child,.gtable > :last-child .post:last-child{border-bottom:0;border-radius:0 0 var(--r-card) var(--r-card)}
+.post{display:grid;grid-template-columns:166px minmax(0,1fr) 64px 232px;gap:0 12px;align-items:center;padding:7px 14px;min-height:52px;border-bottom:1px solid var(--border)}
+.gtable__head{min-height:0;padding:12px 14px 10px;background:var(--card);font-size:var(--t-xs);font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted-fg);border-bottom:1px solid var(--border)}
+.posts{list-style:none;margin:0;padding:0}
+.post.is-empty{background:var(--empty-row)}
+.post__pos{min-width:0}
+.post__pos b{display:block;font-size:16px;font-weight:700;white-space:nowrap}
+.post__hrs{font-family:var(--f-mono);font-size:12px;color:var(--muted-fg);display:flex;flex-wrap:wrap;column-gap:.6em;line-height:1.35}
+.post__who{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.post__name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:15px}
+.post__name .ui-badge{vertical-align:1px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+span.post__name{display:flex;align-items:baseline;gap:4px}span.post__name > .linkish{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}span.post__name > .ui-badge{flex:none}   /* μακρύ όνομα: «…» και όχι κόψιμο, το σήμα ⚠ μένει δίπλα */
+.post__acts{display:flex;align-items:center;gap:2px;justify-content:flex-start;flex-wrap:wrap;min-width:0}   /* 4 buttons (with «Ανταλλαγή με άλλη μέρα…») do not fit in 232 px: they wrap instead of running out of the table */
+.post__acts .ui-btn--sm{padding:0 9px;font-size:14px;font-weight:500}
+.post__pick{grid-column:3/-1;min-width:0}
+.post__pick .ui-input,.post__wide .ui-input{height:34px}
+.post__wide{grid-column:2/-1;display:flex;align-items:center;gap:6px;min-width:0}
+.kenh-tag{align-self:flex-start;display:inline-block;font-family:var(--f-mono);font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--bad);background:var(--bad-bg);border:1px dashed var(--bad-line);border-radius:6px;padding:1px 8px}
+.duty{font-family:var(--f-mono);font-size:13px;color:var(--muted-fg);white-space:nowrap}
+.gblock__hd{display:flex;align-items:center;gap:12px;background:var(--band);color:var(--band-fg);font-family:var(--f-body);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;min-height:40px;padding:0 14px 0 8px;border-bottom:1px solid var(--border);box-shadow:inset 3px 0 0 var(--band-line)}
+.gblock__hd button{all:unset;display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:8px 0;white-space:nowrap}
+.gblock__hd button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.gblock__hd svg{flex:none;width:16px;height:16px;transition:transform .12s;opacity:.8}
+.gblock__hd button[aria-expanded="true"] svg{transform:rotate(90deg)}
+.gblock__meta{font-weight:700}
+.gblock__meta.is-bad{color:var(--bad)}
+.gblock__sum{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:none;letter-spacing:0;font-weight:400;opacity:.9}
+.gblock .fixedline{padding:8px 14px;border-bottom:1px solid var(--border)}
+.side{padding:14px 16px}
+.side__hd,.xlcard__hd{font-family:var(--f-body);font-size:15px;font-weight:700;color:var(--h2);margin:0 0 8px}
+.side__sum{list-style:none;margin:0;padding:0;font-size:15px}
+.side__sum li{padding:2px 0}
+.side__sum b{font-family:var(--f-mono);font-size:16px;margin-right:4px}
+.side__link{all:unset;cursor:pointer;color:var(--info);font-size:13px;margin-top:6px;display:inline-block;text-decoration:underline;text-underline-offset:3px}
+.side__more{margin-top:10px;border-top:1px solid var(--border);padding-top:8px}
+.xlcard{background:var(--bar);color:var(--bar-fg);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.xlcard__hd{color:var(--gold);margin:0}
+.xlcard p{margin:0;font-size:14px;line-height:1.45}
+.xlcard .mono{font-size:13px;word-break:normal}
+.xlcard .ui-btn--outline{background:var(--bar-btn);color:var(--bar-btn-fg);border-color:var(--bar-btn);width:100%}
+.xlcard .ui-btn--outline + .ui-btn--outline{background:transparent;color:var(--bar-fg)}
+.xlcard .ui-btn--ghost{color:var(--bar-fg);border-color:var(--bar-muted);width:100%}
+.xlcard .ui-btn--ghost:hover{background:var(--bar-field)}
+.xlcard .tplnote{display:block;color:var(--bar-muted);margin:0}
+.xlcard .tplnote .ui-btn--link{color:var(--bar-fg)}
+.ui-dialog--xl .xl__scroll{max-height:62vh}
+.avail{display:flex;flex-wrap:wrap;gap:6px}
+.avail button{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--input);border-radius:999px;background:var(--card);cursor:pointer;font-size:13px}
+.avail button:hover{border-color:var(--primary);background:var(--hover)}
+.avail .na{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 4px 0 10px;border:1px dashed var(--border);border-radius:999px;font-size:13px;color:var(--muted-fg)}
+/* Strength */
+.strength{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
+.cat{border-top:1px solid var(--border);padding:10px 0}
+.cat:first-of-type{border-top:0}
+.cat__head{display:flex;align-items:center;gap:8px}
+.cat__head b{flex:1}
+.cat__names{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;margin-top:4px}
+.cat__zero{margin:12px 0 0;color:var(--muted-fg);font-size:14px}
+.cat__names button{background:none;border:0;padding:0;color:var(--info);cursor:pointer;font-size:13px}
+/* History & templates */
+.log{list-style:none;margin:0;padding:0}
+.log li{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--border)}
+.log li:last-child{border-bottom:0}
+.log li > div{flex:1;min-width:200px}
+.log__time{font-family:var(--f-mono);font-size:12px;color:var(--muted-fg);white-space:nowrap;padding-top:2px;width:64px;flex:none}
+.log__files{font-size:12px;color:var(--muted-fg);margin-top:2px;overflow-wrap:anywhere}
+.log li.is-undone{opacity:.55}
+.log li.is-undone b{text-decoration:line-through}
+.tpl{list-style:none;margin:0;padding:0}
+.tpl li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--border)}
+.tpl li:last-child{border-bottom:0}
+.tpl li > div{flex:1;min-width:200px}
+.tpl small{display:block;color:var(--muted-fg);font-family:var(--f-mono);font-size:12px}
+.map{width:100%;border-collapse:collapse;font-size:14px}
+.map th{text-align:left;font-size:12px;color:var(--muted-fg);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--border)}
+.map td{padding:8px;border-bottom:1px solid var(--border);vertical-align:middle}
+.map tr.is-bad td{background:var(--bad-bg)}
+.sync{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+.sync li{display:flex;gap:10px;padding:10px 12px;border-bottom:1px solid var(--border);align-items:flex-start}
+.sync li:last-child{border-bottom:0}
+.sync li > div{flex:1;min-width:0}
+.sync__where{font-family:var(--f-mono);font-size:12px;color:var(--muted-fg)}
+.sync__old{color:var(--muted-fg);text-decoration:line-through}
+.sync__w{display:block;font-size:13px;margin-top:4px;color:var(--warn)}
+.sync__x{display:block;font-size:13px;margin-top:4px;color:var(--bad)}
+.sync li.is-off{opacity:.6}
+.palette{width:min(660px,100%);background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:10px;align-self:flex-start}
+.palette .picker__list{position:static;box-shadow:none;border:0;max-height:52vh}
+.palette .ui-input{height:48px;font-size:16px;border-radius:12px}
+.note{font-size:12px;color:var(--muted-fg)}
+.morelist{display:flex;flex-direction:column;gap:4px}
+
+/* ---------- responsive ---------- */
+@media (max-width:1080px){.strength,.cols{grid-template-columns:minmax(0,1fr)}}
+/* οι Υπηρεσίες θέλουν πλάτος για το όνομα και το «Γιατί»· σε μικρότερες οθόνες το «Δεν μπαίνουν» και το Excel πάνε από κάτω */
+@media (max-width:1240px){.guard{grid-template-columns:minmax(0,1fr)}.guard__right{position:static;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}}
+/* v4: κανόνες λοχία, υπηρεσίες όπως το Excel, εξοδούχοι, ιατρικά/ποινές */
+.nw{white-space:nowrap}
+.guard__rules{display:inline-flex;gap:6px;align-items:center;margin-right:auto}
+.rule{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.rule small{display:block;color:var(--muted-fg);font-size:13px;margin-top:2px}
+/* Κανόνες υπηρεσιών (1/11): καρτέλες, ομάδες, σειρά Αυστηρά Άοπλοι, «Τι άλλο κρίνει», βήματα σειράς δικαιοσύνης */
+.rl-tab{display:flex;flex-direction:column;gap:14px}
+.rl-now{margin:0;font-size:13px}
+.rl-grp{display:flex;flex-direction:column;gap:10px}
+.rl-grp > h3{font-size:14px;font-weight:700;margin:2px 0 0}
+.rl-grp > h3 small{font-size:12px;font-weight:400}
+.rl-two{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;align-items:start}
+.rl-two2{margin-top:14px;display:grid;gap:8px}.rl-two2 h4{margin:0;font-size:14px}.rl-two2 .rl-chip{padding:0 12px;height:32px}
+.rl-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.rl-chip{min-width:38px;height:28px;padding:0 8px;border-radius:6px;border:1px solid var(--input);background:var(--card);color:inherit;cursor:pointer;font-size:13px;font-weight:600}
+.rl-chip[aria-pressed="true"]{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+.rl-chip:disabled{opacity:.5;cursor:default}
+.rl-chips.is-off{opacity:.6}
+.rl-lnk{color:var(--primary);text-decoration:underline;font-size:inherit}
+.rl-strict > span{flex:1;min-width:0}
+.rl-strict label{cursor:pointer}
+.rl-ord{list-style:none;margin:8px 0 0;padding:8px 10px;display:grid;gap:4px;background:var(--muted);border:1px solid var(--border);border-radius:var(--radius);max-width:520px}
+.rl-ord li{display:flex;align-items:center;gap:8px;font-size:13px}
+.rl-ord label{display:flex;align-items:center;gap:6px;cursor:pointer;margin:0}
+.rl-ord small{display:inline;margin:0 0 0 4px}
+.rl-ord li.is-spare{opacity:.85}
+.rl-ord__mv{display:inline-flex;gap:2px;width:52px;flex:none}
+.rl-ord__mv button{width:24px;height:24px;border:1px solid var(--input);background:var(--card);color:inherit;border-radius:5px;cursor:pointer;font-size:13px;line-height:1;padding:0}
+.rl-ord__mv button:disabled{opacity:.35;cursor:default}
+.rl-box{display:grid;grid-template-columns:1fr 1fr;gap:8px 24px;padding:10px 12px;background:var(--muted);border:1px solid var(--border);border-radius:var(--radius);font-size:13px}
+.rl-i{min-width:0}
+.rl-i small{display:block;margin-top:2px;font-size:12px}
+.rl-steps{margin:0;padding-left:22px;display:grid;gap:8px;font-size:14px}
+.rl-steps small{display:block;color:var(--muted-fg);font-size:13px;margin-top:1px}
+.rl-steps .ui-badge{vertical-align:1px}
+.chk__row{cursor:pointer}.chk__row:hover{background:var(--hover)}
+.chk__row .hol{color:var(--warn);font-weight:600}
+.chk__row .lim.is-over,.kv .lim.is-over{color:var(--warn);font-weight:700}
+.chk__row .last{font-size:12px}
+.tplnote{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:12px;color:var(--muted-fg);margin-top:6px}
+.tplnote .ui-btn{font-size:12px;height:auto;padding:0}
+.attn li.is-ok{border-left-color:var(--ok)}
+.linkish{background:none;border:0;padding:0;cursor:pointer;text-align:left;color:inherit;max-width:100%}
+.linkish:hover b,.linkish.who:hover{text-decoration:underline}
+.badges{display:inline-flex;gap:4px;align-items:center;max-width:100%;flex-wrap:nowrap}
+.typegrid{display:flex;flex-direction:column;gap:8px}
+.typegrid__row{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px;align-items:center}
+.typegrid__lbl{font-size:12px;font-weight:600;color:var(--muted-fg)}
+.guard__bar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;position:sticky;top:var(--top-h);z-index:20;background:var(--background);padding:6px 0;margin:-6px 0}
+/* όταν κολλά πάνω: μέρα, κενές, «Επόμενη κενή», αυτόματη συμπλήρωση, Excel */
+.guard__bar .gb-stuck{display:none}
+/* the banner above says the same while the bar is in its place */
+.guard__bar:not(.is-stuck) > .gb-keep,.guard__bar:not(.is-stuck) > .ui-badge{display:none}
+.gb-mon{display:inline-flex;gap:6px;align-items:center}.gb-mon__lbl{font-size:13px;color:var(--muted-fg);white-space:nowrap}
+.guard__bar.is-stuck{box-shadow:0 8px 12px -10px var(--shade-strong)}
+.guard__bar.is-stuck > :not(.gb-stuck):not(.gb-keep):not(.ui-badge){display:none}
+.guard__bar.is-stuck .gb-stuck{display:flex;gap:8px;align-items:center}
+.guard__bar.is-stuck > .gb-stuck:last-child{margin-left:auto}
+.minihd{font-size:13px;margin:4px 0 8px;color:var(--muted-fg)}
+.minihd + .avail{margin-bottom:12px}
+.xl td.pl{white-space:pre-line;line-height:1.35}
+.xl td.u{font-weight:700;text-decoration:underline;font-size:12px}
+.xl td.sm{font-size:10px;line-height:1.15;white-space:normal;padding:2px;vertical-align:middle}
+.xl td.we{background:var(--xl-hdr)}
+.xl td.code{text-align:center;font-weight:700;padding:2px}
+.xl td.code.ab{font-weight:400;font-style:italic;font-size:10px;color:var(--muted-fg)}
+.sigrid{border-collapse:collapse;width:100%;font-size:13px}
+.sigrid th,.sigrid td{padding:4px 8px;border-bottom:1px solid var(--border);text-align:center;white-space:nowrap}
+.sigrid th:first-child,.sigrid td:first-child{text-align:left}
+.sigrid thead th{font-weight:600;color:var(--muted-fg);font-size:12px;white-space:normal;line-height:1.2;vertical-align:bottom;overflow-wrap:anywhere}.sigrid thead th:not(:first-child){min-width:76px;max-width:100px}   /* οι υπηρεσίες σπάνε σε γραμμές (πλήρες όνομα στο data-tip) */
+.sigrid th:first-child,.sigrid td:first-child{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:1px 0 0 var(--border)}.sigrid tr.sigrid__sec th:first-child{position:static;box-shadow:none}   /* η πρώτη στήλη μένει ορατή όταν ο πίνακας κυλά οριζόντια */
+.sigrid tr.is-sub td:first-child{padding-left:22px}
+.sigrid tr.is-cat td:first-child{padding-left:40px;font-size:12px}
+.sigrid td.is-set{background:var(--hover)}
+.sigrid tr.sigrid__sec th{text-align:left;font-size:12px;font-weight:700;color:var(--muted-fg);text-transform:uppercase;letter-spacing:.04em;padding-top:14px}
+.sigrid__tag{display:block;font-weight:400;font-size:11px}
+.hk-src{list-style:none;margin:0;padding:0}
+.hk-src li{border-top:1px solid var(--border);padding:8px 0;font-size:13px}
+.hk-src li:first-child{border-top:0}
+.hk-src .cat__names{margin-top:2px}
+.hk-req{margin:0;padding-left:22px}
+.hk-req li{border-top:1px solid var(--border);padding:6px 0;font-size:13px}
+.hk-req__row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.hk-req li:first-child{border-top:0}
+.hk-req__acts{display:flex;gap:4px}
+
+.chk{overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-lg);margin-top:10px;background:var(--card)}
+.chk__head,.chk__row{display:grid;align-items:center}
+.chk__head{background:var(--thead);font-size:12px;font-weight:600;border-bottom:1px solid var(--border);height:100%}
+.chk__head > *{padding:4px 6px;white-space:nowrap;min-width:0}
+.chk__head > :not(:first-child),.chk__row .num{text-align:center}
+.chk__head > span{padding:4px 2px}
+.chk__row{height:36px;border-bottom:1px solid var(--border);font-size:13px;width:100%;background:var(--card)}
+.chk__row > *{padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chk__row .num{font-family:var(--f-mono);color:var(--muted-fg)}
+.chk__row .tot{font-weight:700;color:var(--foreground)}
+/* όνομα κολλημένο αριστερά όταν το πλέγμα κυλά οριζόντια· οι υπηρεσίες σπάνε σε έως 3 γραμμές (πλήρες όνομα στο data-tip) */
+.chk__head > :first-child,.chk__row > :first-child{position:sticky;left:0;z-index:1;background:inherit;box-shadow:1px 0 0 var(--border);align-self:stretch}
+.chk__head > :first-child{display:flex;align-items:center}.chk__row > :first-child{line-height:35px}
+.chk__head > span .chk__sort{font-size:11px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;overflow-wrap:anywhere;line-height:1.15;width:100%}
+.orow{display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--border);width:100%}
+.orow > div:first-child{flex:1;min-width:0}
+.orow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.orow small{display:block;color:var(--muted-fg);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.orow.is-changed{background:var(--secondary)}
+.orow.is-blocked b{color:var(--muted-fg);font-weight:500}
+.orow .ui-badge{flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.outbar b{font-family:var(--f-mono)}
+/* Εξοδούχοι: η μπάρα με τα σύνολα, την αποθήκευση και το Excel μένει πάνω όταν κυλάς */
+.outbar{position:sticky;top:var(--top-h);z-index:20;box-shadow:0 0 0 6px var(--background)}
+.outbar .outbar__xl{flex:none;max-width:100%;margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-items:center}
+.outs__find > .ui-input{flex:0 1 300px;min-width:200px}
+.outs__find .strip{flex:1 1 320px;display:flex;gap:6px;min-width:0}
+/* Εξοδούχοι: οι θάλαμοι και τα φίλτρα πάνε σε δεύτερη σειρά αντί να κρύβονται δεξιά (στα 1024 δεν φαίνονταν οι τελευταίοι) */
+.strip.chips--wrap{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none}
+.backs-box summary .cnt{font-family:var(--f-mono);color:var(--muted-fg);margin-left:4px}
+.rec{list-style:none;margin:0;padding:0}
+.rec li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--border)}
+.rec li:last-child{border-bottom:0}
+.rec li > div{flex:1;min-width:200px}
+.rec small{display:block;color:var(--muted-fg);font-size:12px;margin-top:2px}
+.rec .who{font-weight:700;font-size:15px}
+@media (max-width:767px){
+  .orow{flex-wrap:wrap;align-content:center;row-gap:6px}
+  .orow > div:first-child{flex-basis:100%}
+  .orow .ui-badge{max-width:100%}
+  .typegrid__row{grid-template-columns:minmax(0,1fr)}
+  .chips{flex-basis:100%}.toolbar__count{margin-left:0}
+  .shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr}
+  .sidenav,.today-lbl,.brand small,.searchbtn span,.searchbtn .ui-kbd,.mockchip,.hide-sm{display:none}
+  .topbar{gap:8px;padding:8px 12px}
+  .brand > span{font-size:15px;letter-spacing:.02em}
+  .searchbtn{flex:none;width:40px;padding:0;justify-content:center;margin-left:auto}
+  .topbar__right{margin-left:0}
+  .main{padding:16px 16px calc(var(--nav-h) + 24px + env(safe-area-inset-bottom,0px))}
+  .page-head h1{font-size:18px}
+  .bottomnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--card);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .bottomnav button{height:var(--nav-h);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:none;font-size:11px;font-weight:600;color:var(--muted-fg);cursor:pointer;position:relative}
+  .bottomnav button svg{width:22px;height:22px}
+  .bottomnav button[aria-current="page"]{color:var(--primary)}
+  .bottomnav .dot{position:absolute;top:8px;left:calc(50% + 8px);min-width:17px;height:17px;border-radius:999px;background:var(--bad-line);color:var(--on-bad);font-size:11px;line-height:17px;padding:0 4px}
+  .rl-two,.rl-box{grid-template-columns:1fr}
+  .post{grid-template-columns:minmax(0,1fr);gap:4px}.gtable__head{display:none}.post__who,.post__pick,.post__acts,.post__wide{grid-column:1/-1}.post .duty{grid-column:1/-1}
+  .palette{border-radius:16px 16px 0 0;align-self:stretch;margin-top:8vh}
+}
+@media (max-width:479px){.brand > span{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* εφαρμογή */
+.boot{display:flex;align-items:center;justify-content:center;height:100vh;color:var(--muted-fg);font-size:15px}
+.crash{display:flex;justify-content:center;padding:32px 0}
+.crash--whole{align-items:center;min-height:100vh;padding:24px}
+.crash__card{max-width:640px;width:100%;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:24px 28px;box-shadow:var(--shadow-sm)}
+.crash__card h2{margin:0 0 10px;font-size:19px}
+.crash__card p{margin:0 0 18px;line-height:1.6}
+.crash__btns{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.crash__card summary{cursor:pointer;color:var(--muted-fg)}
+.crash__card pre{margin:10px 0 0;padding:10px 12px;max-height:240px;overflow:auto;background:var(--muted);border-radius:var(--radius);font:12px/1.5 var(--f-mono);white-space:pre-wrap;word-break:break-word;user-select:text}
+.onboard{max-width:640px;margin:24px auto;text-align:left}
+.onboard ol{padding-left:20px;line-height:1.7}
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px 12px}
+.err{color:var(--bad)}
+/* προέλεγχος πριν από έντυπο */
+.preflight{list-style:none;margin:0 0 12px;padding:0;border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+.preflight li{display:flex;gap:10px;align-items:baseline;padding:10px 12px;border-bottom:1px solid var(--border);font-size:14px}
+.preflight li:last-child{border-bottom:0}
+.preflight li > span:nth-child(2){flex:1;min-width:0}
+.preflight__ic{font-weight:700;width:16px;flex:none;text-align:center}
+.preflight .is-err .preflight__ic{color:var(--bad)}.preflight .is-err{background:var(--bad-bg)}
+.preflight .is-warn .preflight__ic{color:var(--warn)}
+/* «Γιατί αυτός;» */
+.post__why{font-size:13px;color:var(--muted-fg);line-height:1.35}
+/* ενεργό φίλτρο */
+.actfilter{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:2px 4px 2px 10px;border-radius:999px;background:var(--warn-bg);color:var(--foreground)}
+.actfilter button{border:0;background:transparent;cursor:pointer;font-size:13px;padding:2px 6px;border-radius:999px;color:inherit}
+.actfilter button:hover{background:var(--hover-tint)}
+.stack{display:flex;flex-direction:column;gap:16px}
+table.kv{width:100%;border-collapse:collapse;font-size:14px}
+table.kv th{text-align:left;font-weight:500;padding:4px 8px 4px 0;color:var(--muted-fg);vertical-align:top}
+table.kv td{padding:4px 8px 4px 0}
+.mono{font-family:Consolas,monospace;font-size:12px;word-break:break-all}
+.fairlist { margin: 4px 0 6px; padding-left: 20px; font-size: 13px; display: grid; gap: 3px; }
+.txt-bad { color: var(--bad); }
+.log--compact li { padding: 9px 16px; align-items: baseline; }
+.log--compact .log__time { width: auto; min-width: 44px; font-size: 13px; color: var(--muted-fg); }
+.log--compact .log__time b { color: var(--foreground); }
+.log--compact li > div { min-width: 160px; }
+table.legend { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.legend th { text-align: left; font-weight: 600; color: var(--muted-fg); padding: 4px 6px; border-bottom: 1px solid var(--border); }
+table.legend td { padding: 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.rule.is-off { opacity: .6; }
+
+.fixedline{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted-fg);padding:8px 2px 0}
+.fixedline b{color:var(--foreground)}
+.puntext{border:1px solid var(--border);border-radius:8px;padding:12px 14px;background:var(--card);font-family:'Times New Roman',serif;font-size:15px;line-height:1.5;user-select:text}
+.psk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:1px solid var(--border);border-radius:var(--radius-lg);padding:10px 12px;background:var(--card)}
+.psk>div{flex:1;min-width:180px;display:flex;flex-direction:column}.psk small{color:var(--muted-fg);font-size:12px}
+.psk__acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chk__sort{all:unset;cursor:pointer;font:inherit;color:inherit;white-space:nowrap}.chk__sort:hover{text-decoration:underline}.chk__sort:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+
+/* ---------- πλοήγηση, λίστες, ρυθμίσεις εμφάνισης ---------- */
+/* DateField (common.ts): το κρυφό <input type="date"> που ανοίγει μόνο το ημερολόγιο («Άλλη μέρα από το ημερολόγιο…») */
+.datefld__cal{position:absolute;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
+.actfilter .actfilter__act{font-weight:600;color:var(--info);white-space:nowrap}
+.ui-chip--view{border-style:dashed}
+.ui-chip--view svg{width:12px;height:12px;margin-right:4px;vertical-align:-1px;color:var(--warn)}
+.ui-chip--view[aria-pressed="true"] svg{color:inherit}
+/* ζουμ προεπισκόπησης Excel */
+.xl__zoom{margin-left:8px;height:24px;padding:0 10px;border:1px solid var(--xl-bar-line);border-radius:999px;background:transparent;color:var(--xl-bar-fg);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.xl__zoom:hover{background:var(--xl-bar-hover)}
+/* Ρυθμίσεις › Εμφάνιση */
+.pref{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)}
+.pref:first-child{border-top:0;padding-top:0}
+.pref > div:first-child{flex:1 1 260px;min-width:0}
+.pref small{display:block;color:var(--muted-fg);font-size:12px;margin-top:2px}
+/* συμπαγής προβολή: λιγότερα περιθώρια, χαμηλότερα στοιχεία (τα ύψη γραμμών των λιστών τα δίνει η VirtualList) */
+[data-density="compact"] body{font-size:14px}
+[data-density="compact"] .main{padding:16px 20px 28px}
+[data-density="compact"] .page-head{margin-bottom:8px}
+[data-density="compact"] .page-head--section{margin-bottom:12px}   /* the section row keeps 12 px: it sits between the tabs and the list */
+[data-density="compact"] .page-head h1{font-size:18px}
+[data-density="compact"] .ui-chip{height:24px;padding:0 9px}
+[data-density="compact"] .ui-chip--sm{height:var(--chip-h)}
+[data-density="compact"] .toolbar,[data-density="compact"] .filters{margin-bottom:8px}
+[data-density="compact"] .ptable__row{font-size:13px}
+[data-density="compact"] .ptable__head > *{padding:6px 10px}
+[data-density="compact"] .post{padding:3px 12px;min-height:42px}
+[data-density="compact"] .rec li,[data-density="compact"] .log li{padding:7px 12px}
+[data-density="compact"] .attn li{padding:7px 10px}
+[data-density="compact"] .quick button{min-height:70px;padding:10px 12px}
+/* Αρχεία Excel: λίστα ειδών, αντιστοίχιση στηλών με κλικ σε κελί, άτομα που δεν βρέθηκαν, κελιά ΗΚΑΙ */
+.srclist{list-style:none;margin:0;padding:0}
+.srcrow{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--border)}
+.srcrow:first-child{border-top:0;padding-top:0}
+.srcrow__main{flex:1 1 280px;min-width:0}
+.srcrow__main small{display:block;color:var(--muted-fg);font-size:12px;margin-top:2px}
+.srcrow__main small.txt-bad{color:var(--bad)}
+.srcrow__main .plan__fn{font-size:12px}
+.srcrow__act{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.srcrow__act .ui-select{min-width:200px}
+.folders__h{margin:16px 0 6px;font-size:13px;font-weight:600;color:var(--muted-fg)}
+.srcrow__opt{flex-basis:100%;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted-fg);cursor:pointer}
+.mapper{display:grid;grid-template-columns:minmax(240px,310px) minmax(0,1fr);gap:14px;margin-top:12px}
+.mapper__fields{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:62vh;overflow:auto}
+.mapper__f{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius)}
+.mapper__f.is-active{border-color:var(--ring);box-shadow:0 0 0 2px var(--ring)}
+.mapper__fb{display:flex;gap:6px;align-items:center;justify-content:space-between;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.mapper__f .ui-select{height:30px;font-size:13px}
+.mapper__grid{min-width:0;display:flex;flex-direction:column;gap:8px}
+.mapper__hint{padding:6px 10px;background:var(--info-bg);color:var(--info);border-radius:var(--radius);font-size:13px;font-weight:600}
+.mapper__scroll{border:1px solid var(--xl-grid)}
+.mapper__sample{font-size:13px}
+.mapper__sample ul{margin:4px 0 0;padding-left:18px}
+.mapgrid{border-collapse:collapse;font-size:12px;color:var(--xl-fg);background:var(--xl-bg)}
+.mapgrid th,.mapgrid td{border:1px solid var(--xl-grid);padding:3px 6px;white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.mapgrid thead th{position:sticky;top:0;background:var(--xl-head);font-weight:600;vertical-align:top;z-index:1}
+.mapgrid tbody th{background:var(--xl-head);padding:0}
+.mapgrid__rn{width:100%;min-width:34px;height:100%;padding:3px 6px;background:none;border:0;color:inherit;font:inherit;cursor:pointer}
+.mapgrid__rn:hover{background:var(--hover)}
+.mapgrid__tag{display:block;font-weight:600;color:var(--ok);font-size:11px}
+.mapgrid thead th.is-mapped,.mapgrid tr.is-head td.is-mapped{background:var(--ok-bg)}
+.mapgrid tr.is-head td{font-weight:700;background:var(--xl-hdr)}
+.mapgrid td.is-col,.mapgrid tr.is-head td.is-col{background:var(--info-bg)}
+.mapgrid td.is-pick{cursor:crosshair}
+.mapgrid td.is-pick:hover{outline:2px solid var(--ring);outline-offset:-2px}
+.unm{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border)}
+.unm > span:first-child{flex:1 1 200px}
+.unm small{display:block;color:var(--muted-fg);font-size:12px}
+.unm__pick{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.hkmap{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:12px}
+.hkmap h3{font-size:14px;margin:10px 0 6px}
+.hkmap h3:first-child{margin-top:0}
+.hkmap .ui-input[aria-invalid="true"]{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
+.hkmap__row{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:2px 0;font-size:13px}
+.hkmap__row .ui-input{width:90px;height:30px}
+@media (max-width:760px){.mapper{grid-template-columns:1fr}.mapper__fields{max-height:none}}
+.srcalert{margin-bottom:12px}
+.srcalert__list{margin:4px 0 2px;padding-left:18px}
+.basegrid{width:100%}
+.basegrid td{padding:2px 4px}
+.basegrid .ui-input{width:64px;height:28px;padding:2px 6px}
+.seatless{padding:14px 16px}
+/* Ρυθμίσεις: υπο-μενού αριστερά */
+.setgrid{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start}
+.setnav{display:flex;flex-direction:column;gap:2px;position:sticky;top:calc(var(--top-h) + 16px)}
+.setnav button{height:38px;padding:0 12px;border:0;border-radius:var(--radius);background:none;text-align:left;font-weight:600;font-size:14px;color:var(--muted-fg);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.setnav button:hover{background:var(--hover);color:var(--foreground)}
+.setnav button[aria-current="page"]{background:var(--card);color:var(--foreground);box-shadow:var(--shadow-sm),inset 3px 0 0 var(--primary)}
+.setbody{min-width:0}
+@media (max-width:900px){.setgrid{grid-template-columns:minmax(0,1fr)}.setnav{position:static;flex-direction:row;overflow-x:auto;padding-bottom:4px}.setnav button{flex:none}}
+.sigrid .statsel{padding:3px 4px 3px 6px;gap:2px;height:auto;min-height:0;font-size:12px;width:auto;min-width:0}
+.sigrid .statsel > svg{width:13px;height:13px}
+.sigrid .statsel.is-no{color:var(--bad);background:var(--bad-bg)}
+.sigrid .statsel.is-last{color:var(--warn);background:var(--warn-bg)}
+.ptable--roster .ptable__head > *,.ptable--roster .ptable__row > *{padding-left:7px;padding-right:7px}
+.ptable--roster .ptable__head > *{padding-left:5px;padding-right:3px;letter-spacing:.02em}   /* capitals are wider: the narrow columns of the list keep their titles whole */
+.ptable--roster .ptable__head > :first-child{overflow:visible;text-overflow:clip}
+.ptable--roster .ptable__head > *{overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* Δήλωση κατάστασης: λίστα με όλες τις καταστάσεις και σύνοψη των προηγούμενων βημάτων */
+.stpick{display:flex;flex-direction:column;gap:14px}
+.stpick__cat{font-size:12px;font-weight:700;color:var(--muted-fg);margin-bottom:6px}
+.stpick__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
+.stpick__opt{display:flex;flex-direction:column;gap:3px;text-align:left;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:var(--foreground);cursor:pointer;font:inherit;font-size:13px}
+.stpick__opt:hover{background:var(--hover);border-color:var(--input)}
+.stpick__opt:focus-visible{outline:none;box-shadow:0 0 0 3px var(--ring-soft);border-color:var(--ring)}
+.stpick__opt.is-on{border-color:var(--ring);box-shadow:0 0 0 2px var(--ring-soft)}
+.stpick__opt small{color:var(--muted-fg);font-size:12px}
+.stpick__hint{font-weight:400}
+.stpick__box{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-right:6px;vertical-align:-3px;border:1.5px solid var(--input);border-radius:4px;background:var(--card);color:var(--primary-fg);font-size:11px;font-weight:700;line-height:1}
+.stpick__box.is-on{background:var(--primary);border-color:var(--primary)}
+.declrows{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.declsum{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:8px 12px;background:var(--muted);border-radius:var(--radius);font-size:13px}
+.declsum__sep{color:var(--muted-fg)}
+dl.kv dt.kv__sub{padding-left:14px;font-size:13px}
+dl.kv dt.kv__sub::before{content:"└ ";color:var(--border)}
+.kv__check{display:inline-flex;gap:8px;align-items:center;cursor:pointer}
+/* ΕΣΣΟ πάνω δεξιά, δίπλα στην αναζήτηση */
+/* Εξοδούχοι: όποιος δεν βγαίνει κατά τους κανόνες επιλέγεται με ⚠ */
+.orow__warn{color:var(--warn);font-weight:600}
+.orow__note{width:170px;flex:none;height:32px;padding:0 8px;font-size:13px}
+.backs__day{padding:8px 16px 4px;font-size:12px;font-weight:600;color:var(--muted-fg);text-transform:uppercase;letter-spacing:.03em}
+.backs .rows li > span{display:flex;align-items:center;gap:6px;font-size:13px;text-align:right}
+.backs-box{margin:0 0 12px}
+/* Εξοδούχοι: οι ώρες της μέρας (αρχή εξόδου, επιστροφές, εκπαίδευση) και ο πίνακας ωρών των Κανόνων */
+.daybar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-start;margin:0 0 12px;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card)}
+.daybar .field{margin:0;min-width:0}
+.daybar .ui-input{width:104px}
+.daybar .field__help{min-height:1.2em}
+.daybar__acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap;align-self:center;margin-left:auto}
+.weekt{border-collapse:collapse;font-size:13px;width:100%}
+.weekt th,.weekt td{padding:3px 6px;text-align:left;font-weight:500;border-bottom:1px solid var(--border)}
+.weekt thead th{font-size:12px;color:var(--muted-fg)}
+.weekt tbody th{font-weight:600}
+.weekt .weekt__in{width:78px;height:30px;padding:0 6px;font-family:var(--f-mono)}
+.backs-box summary{cursor:pointer;font-weight:600}
+.backs-box__all{float:right;font-weight:500;font-size:13px;color:var(--info)}
+.backs-box__all:hover{text-decoration:underline}
+@media (max-width:767px){.orow__note{flex:1;width:auto;min-width:120px}}
+.ui-seg button.is-nowarn::after{content:" ⚠";visibility:hidden}   /* Εξοδούχοι: the ⚠ keeps its place on every row, so the «Παρατήρηση» boxes line up */
+.ui-seg button.is-warn{color:var(--warn)}
+.ui-seg button.is-warn[aria-pressed="true"]{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
+.orow__away{color:var(--muted-fg)}   /* σε άδεια/νοσοκομείο: ουδέτερη σημείωση, όχι προειδοποίηση */
+.ui-seg button.is-away[aria-pressed="true"]{border-color:var(--info);background:var(--info-bg);color:var(--info)}
+.ui-seg button.is-away--bad[aria-pressed="true"]{border-color:var(--bad-line);background:var(--bad-bg);color:var(--bad)}
+
+/* Οπλισμός: αριθμός όπλου μέσα στη γραμμή */
+.ptable--weapons .ptable__head > *,.ptable--weapons .ptable__row > *{padding-left:7px;padding-right:7px}
+/* (review 29/10) οι επικεφαλίδες δεν πέφτουν πάνω στη διπλανή στήλη (έβγαινε «Θάλ. ▲.Ι.»): σπάνε σε δύο γραμμές· το επίθετο κόβεται με «…» (το κουμπί είναι μέσα στο span) */
+.ptable--weapons .ptable__head > *{white-space:normal;line-height:1.2;padding-left:4px;padding-right:4px;overflow-wrap:normal}.ptable--weapons .ptable__head > :nth-child(-n+3){white-space:nowrap}
+/* Οπλισμός: ο πίνακας κυλά οριζόντια μέσα στο πλαίσιό του· οι πρώτες στήλες (επιλογή, Α/Α, βαθμός, επίθετο) μένουν κολλημένες αριστερά */
+.ptable--weapons .ptable__head,.ptable--moves .ptable__head{height:100%}
+.ptable--weapons .ptable__row,.ptable--moves .ptable__row{background:var(--card)}
+.ptable--weapons .ptable__row.is-odd,.ptable--moves .ptable__row.is-odd{background:var(--card)}   /* sticky cells inherit this, so it stays opaque */
+.ptable--weapons .ptable__row:hover,.ptable--moves .ptable__row:hover{background:var(--hover)}
+.ptable--weapons :is(.ptable__head,.ptable__row) > :nth-child(-n+4),.ptable--moves :is(.ptable__head,.ptable__row) > :nth-child(-n+2){position:sticky;z-index:2;background:inherit;align-self:stretch;min-width:0}
+.ptable--weapons :is(.ptable__head,.ptable__row) > :nth-child(-n+4),.ptable--moves :is(.ptable__head,.ptable__row) > :nth-child(1){display:flex;align-items:center}
+.ptable--moves .ptable__row > .wmv__who{justify-content:center}
+.ptable--weapons :is(.ptable__head,.ptable__row) > :nth-child(1),.ptable--moves :is(.ptable__head,.ptable__row) > :nth-child(1){left:0}
+.ptable--weapons :is(.ptable__head,.ptable__row) > :nth-child(2){left:26px}.ptable--weapons :is(.ptable__head,.ptable__row) > :nth-child(3){left:56px}
+.ptable--weapons :is(.ptable__head,.ptable__row) > :nth-child(4){left:114px;box-shadow:1px 0 0 var(--border)}
+.ptable--moves :is(.ptable__head,.ptable__row) > :nth-child(2){left:36px;box-shadow:1px 0 0 var(--border)}
+.ptable--weapons .ptable__row.is-wout > :first-child{box-shadow:inset 3px 0 0 var(--bad-line)}.ptable--moves .ptable__row.is-auto > :first-child{box-shadow:inset 3px 0 0 var(--warn)}
+.ptable--moves .ptable__head > *{overflow:hidden;text-overflow:ellipsis}
+.weapon-input,.weapon-type{scroll-margin:60px 0 0 240px}
+.ptable__row > span > .linkish{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+.ptable__row .weapon-cell{overflow:visible}
+.weapon-input{height:30px;font-family:var(--f-mono);font-size:13px;padding:0 8px;width:100%}
+.weapon-type{height:30px;font-size:13px;padding:0 4px 0 6px;gap:2px;width:100%}.weapon-type > svg{width:14px;height:14px}
+.weapon-out{display:flex;align-items:center;gap:6px;min-width:0}.weapon-out small{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.weapon-notes{display:flex;gap:6px;align-items:center;min-width:0}   /* τα σήματα στενεύουν με «…» μέσα στο κελί (πλήρες κείμενο στο data-tip) */
+.weapon-notes .ui-badge{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block}
+.weapon-notes .ui-btn{margin-left:auto}
+.ui-chip--warn:not([aria-pressed="true"]) .cnt{color:var(--warn);opacity:1;font-weight:700}
+/* Υπηρεσίες › Ποιος κάνει τι: στρατιώτες × υπηρεσίες και μέρες */
+.whod__head > span:first-child,.whod__row > .whod__name{position:sticky;left:0;z-index:2;background:inherit;box-shadow:1px 0 0 var(--border);align-self:stretch}   /* ο στρατιώτης μένει ορατός όταν κυλά οριζόντια */
+.whod__row{background:var(--card)}.whod__row.is-odd{background:var(--card)}.whod__row:hover{background:var(--hover)}
+.ptable--whod .ptable__head > *,.ptable--whod .ptable__row > *{padding-left:6px;padding-right:6px}
+.whod__head{align-items:stretch;height:100%}
+.whod__head > span:first-child{display:flex;align-items:flex-end}
+.ptable--whod .ptable__head > .whod__colhd{padding-left:2px;padding-right:2px}
+.whod__colhd{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;text-align:center !important;white-space:normal !important;line-height:1.15;border-radius:6px}
+.whod__colhd:hover{background:var(--muted)}
+.whod__colhd[aria-pressed="true"]{background:var(--primary);color:var(--primary-fg)}
+.whod__lbl{font-size:11px;overflow-wrap:anywhere;max-width:100%;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}   /* έως 3 γραμμές, σπάει και μακριά λέξη· πλήρες όνομα στο data-tip */
+.whod__colhd small{font-size:11px;font-weight:500;opacity:.85;font-family:var(--f-mono)}
+.whod__colhd small.has-n{color:var(--bad);opacity:1;font-weight:700}
+.whod__colhd[aria-pressed="true"] small{color:inherit}
+.whod__dayhd{display:flex;flex-direction:column;justify-content:flex-end;gap:2px;font-size:12px;cursor:default}
+.whod__dayhd small{display:flex;gap:2px}.whod__dayhd i{font-style:normal;width:28px;text-align:center;font-size:11px;font-weight:500;opacity:.85}
+.whod__row{height:46px;cursor:default}
+/* Μεγάλοι πίνακες χωρίς VirtualList (Οπλισμός, Ποιος κάνει τι): οι γραμμές εκτός οθόνης δεν στήνονται (στυλ, layout,
+   ζωγραφική) μέχρι να κυλήσεις εκεί. Ίδιο DOM, ίδια συμπεριφορά (focus, Enter στην επόμενη γραμμή, επικόλληση)· το ύψος
+   είναι σταθερό (40px, 46px), οπότε η μπάρα κύλισης δεν πηδά. Μέτρηση: bench/ui, review απόδοσης 18/10. */
+
+.whod__name{display:flex;flex-direction:column;justify-content:center;min-width:0;line-height:1.2}
+.whod__name .linkish{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.whod__name small{font-size:12px;color:var(--muted-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.whod__hint{margin-left:6px;color:var(--warn);font-weight:600}.whod__hint.is-bad{color:var(--bad)}
+.whod__c{display:flex;justify-content:center}
+.whod__cell{width:100%;max-width:62px;height:30px;border-radius:7px;border:1px solid var(--border);background:var(--card);cursor:pointer;font-size:15px;font-weight:700;line-height:1;color:var(--ok)}
+.whod__cell:hover{border-color:var(--muted-fg)}
+.whod__cell:focus-visible,.whod__day:focus-visible,.whod__x:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
+.whod__cell.is-on{color:var(--ok);border-color:transparent;background:transparent}
+.whod__cell.is-on:hover{background:var(--muted)}
+.whod__cell.is-off,.whod__lg.is-off{background:var(--bad-bg);color:var(--bad);border-color:var(--bad-line)}
+.whod__cell.is-auto,.whod__lg.is-auto{background:repeating-linear-gradient(135deg,var(--border) 0 4px,transparent 4px 9px);color:var(--muted-fg);border-style:dashed}
+.whod__cell.is-force,.whod__lg.is-force{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
+.whod__lg{display:inline-block;min-width:22px;text-align:center;border:1px solid;border-radius:5px;padding:0 3px}
+.whod__days{display:flex;gap:2px;align-items:center}
+.whod__day{width:28px;height:26px;border-radius:6px;border:1px solid var(--border);background:var(--card);cursor:pointer;font-size:11px;font-weight:600;padding:0;color:var(--foreground)}
+.whod__day.is-we{border-color:var(--input)}
+.whod__day:hover{border-color:var(--muted-fg)}
+.whod__day.is-off{background:var(--bad-bg);color:var(--bad);border-color:var(--bad-line);text-decoration:line-through}
+.whod__reset{display:flex;justify-content:center}
+.whod__x{width:26px;height:26px;border-radius:6px;border:0;background:none;cursor:pointer;color:var(--muted-fg);font-size:15px}
+.whod__x:hover{background:var(--muted);color:inherit}
+.whod__legend{margin:10px 0 0;line-height:1.7}
+
+/* Οπλισμός: έξοδος/είσοδος στη γραμμή και Κινήσεις */
+.weapon-out{display:flex;gap:6px;align-items:center;min-width:0}
+.weapon-out small{overflow:hidden;text-overflow:ellipsis}
+.weapon-out .weapon-io{margin-left:auto;flex:none}
+.ptable--moves .ptable__head > *,.ptable--moves .ptable__row > *{padding-left:7px;padding-right:7px}
+.ptable--moves .ptable__row{align-items:center}
+.wmv__search{flex:1 1 260px;max-width:420px;height:32px;font-size:13px}
+.wmv__w{display:flex;flex-direction:column;min-width:0;line-height:1.25}.wmv__w small{font-size:11px;color:var(--muted-fg);white-space:nowrap}
+.wmv__reason{min-width:0;display:flex}
+.wmv__reason .ui-badge{height:auto;min-height:22px;padding:2px 8px;white-space:normal;line-height:1.15;font-size:11px;text-align:left;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.wmv__post{white-space:normal;line-height:1.2;font-size:12px}
+.wmv__note{font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wkey{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;margin-right:6px;padding:0 3px;border-radius:4px;border:1px solid currentColor;font:700 11px/1 var(--f-mono);opacity:.75;vertical-align:1px}
+.wpop__reasons .wpop__reason--pick{border-color:var(--input);background:var(--card);color:var(--foreground);font-weight:600}
+.wpop__reasons .wpop__reason--pick[aria-pressed="true"]{border-color:var(--bad-line);background:var(--bad-line);color:var(--on-bad)}
+.kpi--warn{background:var(--warn-bg);border-color:var(--warn)}
+.kpi--warn .kpi__l,.kpi--warn .kpi__n{color:var(--warn)}
+.weapon-acts{display:flex;gap:6px;justify-content:flex-end}
+.weapon-movelist{max-height:220px;overflow-y:auto}
+
+/* Οπλισμός: διακόπτης ΕΝΤΟΣ | ΕΚΤΟΣ στη γραμμή και το μικρό παράθυρο εξόδου/εισόδου */
+.wstate{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-width:0;width:100%}
+.wstate__row{display:flex;align-items:center;gap:8px;max-width:100%}
+.wstate__fix,.wstate__time{border:0;background:none;padding:0;font-family:var(--f-mono);font-size:12px;font-weight:700;color:var(--warn);white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.wstate__fix{text-decoration:underline dotted;cursor:pointer}
+.wstate__fix:hover{text-decoration:none}
+.wstate__sw{display:inline-flex;flex:none;border:1px solid var(--input);border-radius:8px;overflow:hidden;background:var(--card)}
+.wstate__sw button{height:28px;padding:0 9px;border:0;background:none;cursor:pointer;font-size:12px;font-weight:700;letter-spacing:.03em;color:var(--muted-fg)}
+.wstate__sw button + button{border-left:1px solid var(--input)}
+.wstate__sw button:not([aria-pressed="true"]):not(:disabled):hover{background:var(--muted);color:var(--foreground)}
+.wstate__sw button:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.wstate__sw button[aria-pressed="true"]:first-child{background:var(--ok-bg);color:var(--ok);cursor:default}
+.wstate.is-out .wstate__sw{border-color:var(--bad-line)}
+.wstate.is-out .wstate__sw button + button{border-left-color:var(--bad-line)}
+.wstate__sw button[aria-pressed="true"]:last-child{background:var(--bad-line);color:var(--on-bad);cursor:default}
+.wstate.is-auto .wstate__sw{border-color:var(--warn)}
+.wstate.is-auto .wstate__sw button{cursor:default}
+.wstate.is-auto .wstate__sw button + button{border-left-color:var(--warn)}
+.wstate.is-auto .wstate__sw button[aria-pressed="true"]:last-child{background:var(--warn-bg);color:var(--warn)}
+.wstate__why{min-width:0;max-width:100%;font-size:11px;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wstate__soon{min-width:0;max-width:100%;font-size:11px;line-height:15px;color:var(--muted-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wstate__why b{font-weight:700}.wstate.is-out:not(.is-auto) .wstate__why b{color:var(--bad)}.wstate.is-auto .wstate__why b{color:var(--warn)}
+.wstate__why span{font-family:var(--f-mono)}.wstate__why i{font-style:normal;color:var(--muted-fg)}
+.wstate__none{font-size:12px}
+.ptable__row.is-wout{box-shadow:inset 3px 0 0 var(--bad-line)}
+.wpop{position:fixed;z-index:80;background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 32px var(--shade);padding:12px;display:flex;flex-direction:column;gap:8px}
+.wpop__head{display:flex;flex-direction:column;gap:2px}.wpop__head b{font-size:14px}.wpop__head small{font-size:12px;color:var(--muted-fg)}
+.wpop__when{display:flex;gap:8px}
+.wpop__when label,.wpop__field{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:var(--muted-fg)}
+.wpop__field{margin-top:8px}
+.wpop__time{width:88px;height:32px;font-family:var(--f-mono);font-size:14px;font-weight:700}
+.wpop__day{width:120px;height:32px;font-size:13px}
+.wpop__note{height:32px;font-size:13px}
+.wpop__lbl{font-size:12px;font-weight:600;color:var(--muted-fg);margin-top:2px}
+.wpop__reasons{display:flex;flex-wrap:wrap;gap:6px}
+.wpop__reason{height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--bad-line);background:var(--bad-bg);color:var(--bad);font-weight:700;font-size:13px;cursor:pointer}
+.wpop__reason:hover:not(:disabled),.wpop__reason:focus-visible{background:var(--bad-line);color:var(--on-bad);outline:none}
+.wpop__reason:disabled{opacity:.5;cursor:not-allowed}
+.wpop__other{display:flex;gap:6px}.wpop__other .ui-input{height:32px;font-size:13px;flex:1}
+.wpop__foot{margin:0;font-size:12px;color:var(--muted-fg)}
+.wpop__err{margin:6px 0 0;font-size:12px;color:var(--bad);font-weight:600}
+.wpop__err--warn{color:var(--warn)}
+.wpop__acts{display:flex;justify-content:space-between;gap:8px;margin-top:10px}
+.bulkbar__reasons{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.bulkbar__reasons small{font-size:12px;font-weight:600}
+/* Στελέχη: χειροκίνητη σειρά με σύρσιμο */
+.ptable__row .drag-h{cursor:grab;color:var(--muted-fg);text-align:center;padding:0;user-select:none}
+.ptable__row.is-drag{opacity:.45}
+.ptable__row.is-drop-before{box-shadow:inset 0 3px 0 var(--primary)}
+.ptable__row.is-drop-after{box-shadow:inset 0 -3px 0 var(--primary)}
+/* Γρήγορη εισαγωγή στρατιωτών: πίνακας σαν το Excel */
+.qa__top{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
+.qa__keys{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 8px;padding:0;list-style:none;font-size:12px;color:var(--muted-fg)}
+.qa__keys .ui-kbd{margin-right:3px}
+.qa{max-height:52vh;overflow:auto;border:1px solid var(--border);border-radius:var(--radius)}
+.qa table{width:100%;min-width:980px;border-collapse:collapse;font-size:13px}
+.qa thead th{position:sticky;top:0;z-index:1;background:var(--muted);text-align:left;font-weight:600;padding:6px;border-bottom:1px solid var(--border);white-space:nowrap}
+.qa td{padding:0;border-bottom:1px solid var(--border)}
+.qa td + td{border-left:1px solid var(--border)}
+.qa__in{width:100%;height:30px;padding:0 6px;border:0;background:transparent;color:inherit;font:inherit}
+.qa__in:focus{outline:2px solid var(--ring);outline-offset:-2px;background:var(--card)}
+.qa .qa__n{width:34px;text-align:right;padding:0 6px;color:var(--muted-fg);font-variant-numeric:tabular-nums}
+.qa th.qa__rank{width:76px}.qa th.qa__spec{width:60px}.qa th.qa__asm{width:96px}.qa th.qa__phone{width:104px}.qa th.qa__room{width:64px}.qa th.qa__si{width:136px}
+.qa .qa__st{width:150px;padding:0 6px;font-size:12px;line-height:1.2}
+.qa tr.is-err td{background:var(--bad-bg)}
+.qa tr.is-tail .qa__in::placeholder{color:var(--muted-fg)}
+.qa__ok{color:var(--ok);font-weight:700}
+.qa__err{color:var(--bad)}
+.qa__del{display:grid;place-items:center;width:28px;height:30px;border:0;background:transparent;color:var(--muted-fg);cursor:pointer}
+.qa__del:hover{color:var(--bad)}
+.qa__sum{margin-right:auto;font-size:13px;color:var(--muted-fg)}
+/* Πάνω μπάρα: εγγραφή στο Excel στο παρασκήνιο */
+.xlchip{display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 10px;border-radius:999px;font-size:12px;white-space:nowrap;color:var(--bar-fg);opacity:.85;min-width:0;flex-shrink:1}
+.xlchip.is-on{opacity:1;border:1px solid var(--bar-line)}
+.xlchip.is-bad{opacity:1;color:var(--on-gold);background:var(--gold);font-weight:600}
+.xlchip__dot{width:8px;height:8px;border-radius:50%;background:var(--gold);animation:xlpulse 1s ease-in-out infinite alternate;flex:none}
+.xlchip__txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xlchip__short{display:none}
+@keyframes xlpulse{from{opacity:.35}to{opacity:1}}
+/* ως 1240px: το «Γράφτηκε» κρύβεται, το «Γράφεται…» και το «Δεν γράφτηκε» δείχνουν σύντομο κείμενο (όλο στο tooltip) */
+@media (max-width:1240px){.xlchip:not(.is-on):not(.is-bad){display:none}.xlchip{padding:0 8px;overflow:hidden}.xlchip .xlchip__dot,.xlchip__txt{display:none}.xlchip__short{display:inline}}
+/* «Έντυπα ημέρας» (Σήμερα) */
+.dayforms{display:flex;flex-direction:column;gap:14px}
+.dayforms__head{display:flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:8px;font-size:15px}
+.dayforms__st{margin-left:auto;font-size:13px;font-weight:600}
+.dayforms__item.is-off .preflight{opacity:.6}
+.dayforms__item .preflight{margin:0}
+.dayforms__done{margin:6px 0 0 28px;font-size:13px}
+.txt-warn{color:var(--warn)}
+.txt-ok{color:var(--ok)}
+/* Καρτέλα στρατιώτη: ↑/↓ στη λίστα */
+.sheetnav{display:inline-flex;align-items:center;gap:2px;font-size:12px}
+.sheetnav .num{margin-right:4px}
+.ui-sheet__body > .ui-tabs{margin-top:2px}
+/* Λίστες: «Το έχουν N» και ποιοι */
+.lists__n{font-size:12px;white-space:nowrap}
+.lists__who{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 6px;padding:6px 0 2px;max-height:168px;overflow-y:auto}
+.lists__who .na{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:1px solid var(--border);border-radius:999px;font-size:12px;background:var(--card)}
+.lists__who button.na:hover{background:var(--hover)}
+button.lists__n{text-decoration:underline dotted;text-underline-offset:3px;color:var(--primary)}
+
+/* Έντυπα (Michael, 19/10): λίστα, οδηγός 5 βημάτων, προεπισκόπηση με κλικ σε κελί */
+.rep-table{width:100%;border-collapse:collapse;font-size:13px}
+.rep-table th{text-align:left;font-size:var(--t-xs);font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted-fg);background:var(--card);padding:12px 12px 10px;border-bottom:1px solid var(--border)}
+.rep-table td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.rep-table tr:last-child td{border-bottom:0}
+.rep-table td small{display:block;color:var(--muted-fg);font-size:12px;margin-top:2px}
+.rep-empty{padding:18px 20px}
+.rep-empty h2{margin:0 0 4px;font-size:17px}
+.rep-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:10px}
+.rep-preset{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);cursor:pointer;font:inherit;color:inherit}
+.rep-preset:hover{border-color:var(--muted-fg);background:var(--hover)}
+.rep-preset[aria-pressed="true"]{border-color:var(--primary);box-shadow:0 0 0 2px var(--ring-soft)}
+.rep-preset small{color:var(--muted-fg);font-size:12px;line-height:1.35}
+.rep-preset--up{border-style:dashed}
+/* σελίδα δημιουργίας εντύπου: αριστερά τα βήματα (κυλά), δεξιά η προεπισκόπηση πάντα ορατή (1366×768: ύψος οθόνης μείον μπάρα και καρτέλες) */
+.rep-page__main .ui-checkrow{white-space:normal;align-items:flex-start}   /* οι μακριές επιλογές του βήματος 5 δεν βγάζουν οριζόντια κύλιση */
+.rep-page__pv .rep-pv{flex:1;min-height:0;max-height:none}
+.rep-pvbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:34px}
+.rep-pvbar__lbl{font-size:13px;font-weight:600}
+.rep-pvbar__acts{margin-left:auto;display:inline-flex;gap:6px;flex-wrap:wrap}.rep-pvbar__acts ~ .rep-pvbar__pg{margin-left:0}
+.rep-pvbar__pg{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap}
+.rep-pvbar__pg .ui-btn--icon{width:30px;height:30px;font-size:18px}
+.rep-pvbar__cnt{display:flex;gap:2px 14px;flex-wrap:wrap;font-size:12px;font-weight:600;color:var(--muted-fg)}
+.rep-wiz__why,.btn-why{margin-right:auto;font-size:12px;color:var(--muted-fg)}.btn-why{align-self:center}
+.rep-pv{background:var(--backdrop);border-radius:var(--radius);padding:10px;min-height:240px;max-height:62vh;overflow:auto;position:relative}
+/* «Χάρτης…» in the whole window: the picture takes the height that is left (with the row of sheet pickers: less); the strip that `html` keeps for its scrollbar (line 6) would show the page behind at the right edge, so it goes away while the dialog is open */
+.ui-dialog--full .cmap__paper{max-height:max(280px,calc(100vh - 322px))}.ui-dialog--full:has(.cmap__pick) .cmap__paper{max-height:max(280px,calc(100vh - 414px))}html:has(.ui-dialog--full){scrollbar-gutter:auto}
+.rep-pv.is-busy .rep-pv__page{opacity:.55;transition:opacity .2s}
+.rep-pv .empty{color:var(--backdrop-fg)}
+.rep-pv__more{color:var(--backdrop-fg);text-align:center;margin:0}
+.realpv{display:flex;flex-direction:column;gap:8px;min-width:0}.realpv .rep-pvbar{min-height:0}.realpv .rep-pvbar:empty{display:none}
+.realpv__busy{margin-left:auto;font-size:12px;font-weight:600;color:var(--muted-fg)}.realpv .rep-pvbar__pg{margin-left:0}.realpv__busy ~ .rep-pvbar__pg{margin-left:0}
+.realpv__warn{margin:0;padding-left:18px;font-size:13px;color:var(--muted-fg)}
+.rep-pickhint{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:var(--radius);background:var(--info-bg);color:var(--info);font-size:13px}
+.rep-pickhint .ui-btn{margin-left:auto}
+.rep-opts{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;font-size:13px}
+.rep-opts .field__label{margin:0}
+.rep-cols__l{display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border-radius:4px;background:var(--muted);color:var(--muted-fg);font:600 12px var(--f-mono)}
+.rep-cols__mv{display:inline-flex;flex:none}
+.rep-cols__mv .ui-btn--icon{width:22px;height:28px;border-radius:6px;border-color:transparent}
+.rep-cols__mv .ui-btn--icon svg{width:14px;height:14px}
+/* «Κενό»: γραμμές και πλέγμα κελιών (γλιστρά οριζόντια και κάθετα μέσα στην κάρτα) */
+.rep-grid{display:flex;flex-direction:column;gap:6px;min-width:0}
+.rep-grid__bar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}.rep-grid__bar .field__label{margin:0}.rep-grid__bar small{flex:1 1 180px;line-height:1.35}
+.rep-grid__sc{max-height:280px;overflow:auto;border:1px solid var(--border);border-radius:8px;background:var(--card)}
+.rep-grid__t{border-collapse:separate;border-spacing:0;font-size:12px}
+.rep-grid__t th{position:sticky;top:0;z-index:1;padding:3px 6px;background:var(--thead);color:var(--muted-fg);font-weight:600;text-align:left;white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--border)}
+.rep-grid__t tbody th{position:static;top:auto;text-align:right;font:600 11px var(--f-mono);border-bottom:1px solid var(--border);border-right:1px solid var(--border)}
+.rep-grid__t td{padding:0;border-bottom:1px solid var(--border);border-right:1px solid var(--border)}
+.rep-grid__t .ui-input{display:block;width:96px;height:26px;padding:0 6px;border:0;border-radius:0;font-size:12px;background:transparent}
+.rep-grid__t .ui-input.is-tag{color:var(--primary);font-weight:600}
+.rep-grid__val{width:auto;min-width:130px;max-width:200px}
+.rep-grid__r{display:flex;align-items:center;justify-content:flex-end;gap:4px}.rep-grid__who{display:inline-flex;padding:2px;border:0;border-radius:4px;background:none;color:var(--muted-fg);cursor:pointer}.rep-grid__who:hover{color:var(--primary)}.rep-grid__who svg{width:14px;height:14px}
+.rep-grid__nm{display:inline-flex;align-items:center;gap:2px;max-width:96px;padding-left:5px;border-radius:999px;background:var(--secondary);color:var(--secondary-fg);font:600 11px var(--f-body);white-space:nowrap}.rep-grid__nm span{min-width:0;overflow:hidden;text-overflow:ellipsis}.rep-grid__nm button{flex:none;width:16px;height:16px;padding:0;border:0;background:none;color:inherit;cursor:pointer;font-size:10px}
+.rep-grid__pick{display:flex;align-items:center;gap:8px}.rep-grid__pick .picker{flex:1;max-width:320px}
+.rep-grid__t .ui-input:focus{background:var(--card);box-shadow:inset 0 0 0 2px var(--ring)}
+/* μορφή στήλης: καταστάσεις (ΕΑ, ΑΔΕΙΑ…) και συνδυασμός (ΣΤΡ (ΜΧ)), κάτω από τη στήλη */
+.rep-colopt{display:flex;align-items:center;flex-wrap:wrap;gap:5px 6px;flex-basis:100%;padding:4px 0 2px 27px;font-size:12px}
+.repcols__body .rep-colopt{padding-left:0;margin-top:5px}
+.rep-colopt .ui-select{width:auto;min-width:150px}
+.rep-colopt__l{color:var(--muted-fg);font-weight:600}
+.rep-colopt__n{font:600 12px var(--f-mono);color:var(--muted-fg)}
+.rep-colopt__fmt.ui-input{width:200px;height:30px}
+.rep-colopt__help{flex-basis:100%;line-height:1.4}
+.rep-colopt--combo + .rep-colopt, .rep-colopt--combo .rep-colopt{padding-left:0}
+/* πίνακες του εντύπου (1 · Στρατιώτες, 2 · Καταστάσεις, + Πίνακας) */
+/* βήμα 3 («Φτιάξ' το εδώ»): κάρτες από πάνω προς τα κάτω */
+.rep-build{display:flex;flex-direction:column;gap:8px}
+/* βήμα 4 με 2+ πίνακες: καρτέλες που ενώνονται με το πλαίσιο, και «Όλοι οι πίνακες με μια ματιά» */
+.rep-th{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 10px}
+.rep-th__t{flex:1 1 190px}
+.rep-th .ui-input{height:32px}
+.rep-fold__h{display:flex;align-items:center;gap:8px;width:100%;min-height:30px;padding:3px 8px;border:1px solid var(--border);border-radius:7px;background:var(--muted);font:inherit;font-size:12px;text-align:left;cursor:pointer;color:inherit}
+.rep-fold__h:hover{background:var(--hover)}
+.rep-fold__t{flex:1 1 auto;min-width:0}
+.rep-fold__s{flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted-fg)}
+.rep-fold__c{flex:none;color:var(--muted-fg)}
+.rep-fold__b{display:flex;flex-direction:column;gap:8px;padding:8px 2px 2px}
+/* διάταξη πινάκων (Έντυπα › κουτιά που σέρνονται, ζώνες πάνω-κάτω) */
+.rep-bands{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--muted)}   /* λωρίδα: «Διάταξη», τα κουτιά, βελάκια και «Θέση» */
+.rep-bands__lbl{font-size:13px;white-space:nowrap;cursor:help}
+.rep-bands__rows{flex:3 1 150px;min-width:0;display:flex;flex-direction:column;gap:3px}
+.rep-bands__row{display:flex;gap:3px}
+.rep-box{flex:1 1 0;min-width:0;height:22px;padding:0 6px;border:1px solid var(--border);border-radius:4px;background:var(--card);cursor:grab;font-size:11px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;user-select:none}
+.rep-box.is-sel{border:2px solid var(--primary);padding:0 5px;line-height:18px;background:var(--secondary)}
+.rep-box.is-drag{opacity:.45}
+.rep-box.is-drop-left{box-shadow:inset 5px 0 0 var(--primary)}.rep-box.is-drop-right{box-shadow:inset -5px 0 0 var(--primary)}
+.rep-box.is-drop-above{box-shadow:inset 0 4px 0 var(--primary)}.rep-box.is-drop-below{box-shadow:inset 0 -4px 0 var(--primary)}
+.rep-bands__ctl{flex:1 1 138px;display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+.rep-bands__arr{display:inline-flex;flex:none}
+.rep-bands__ctl .ui-btn--icon{width:24px;height:24px;font-size:14px;border-color:transparent}
+.rep-bands__where.ui-select{flex:1 1 130px;width:auto;min-width:0;height:26px;font-size:12px}
+/* πίνακες τιμών (Έντυπα › + Πίνακας τιμών) */
+.rep-cells{list-style:none;margin:6px 0 8px;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13px}
+.rep-cells li{display:flex;align-items:center;gap:6px}
+.rep-cells b{font-family:var(--f-mono);min-width:44px}
+.rep-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.rep-n{width:80px;height:32px}
+.rep-date{width:150px;height:32px}
+.rep-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+/* στενή στήλη (π.χ. 1024): το όνομα του φίλτρου πάνω από τα κουμπιά του, για να μη σπάνε τα κουμπιά σε τρεις γραμμές */
+.rep-addg{display:block;width:100%;margin-top:8px;padding:6px 10px;border:1px dashed var(--border);border-radius:var(--radius);background:transparent;color:var(--primary);font:inherit;font-size:13px;cursor:pointer}
+.rep-addg:hover{background:var(--hover)}
+.rep-groups{display:flex;flex-direction:column;margin-top:4px}
+.rep-g{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--card);padding:8px 10px}
+.rep-g--open{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.rep-g__head{display:flex;align-items:center;gap:8px;font-size:13px;min-width:0}
+.rep-g__head b{flex:none}
+.rep-g__sum{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rep-g__head small{flex:none;white-space:nowrap}
+.rep-g__acts{margin-left:auto;display:inline-flex;gap:2px;flex:none}
+.rep-g__b{border:0;background:transparent;color:var(--primary);font:inherit;font-size:12px;padding:2px 6px;border-radius:var(--radius);cursor:pointer;display:inline-flex;align-items:center}
+.rep-g__b:hover{background:var(--hover)}
+.rep-g__b svg{width:14px;height:14px}
+.rep-or{display:flex;align-items:center;gap:8px;margin:4px 0;color:var(--muted-fg);font-size:12px}
+.rep-or::before,.rep-or::after{content:"";flex:1;height:1px;background:var(--border)}
+.rep-or span{padding:1px 10px;border:1px solid var(--border);border-radius:999px;background:var(--card);font-weight:600}
+.rep-gall{margin-top:10px}
+.rep-gb{flex:none;font-size:12px;font-weight:600;padding:0 6px;border-radius:999px;line-height:18px}
+.rep-gb--1{color:var(--info);background:var(--info-bg)}.rep-gb--2{color:var(--warn);background:var(--warn-bg)}.rep-gb--3{color:var(--ey);background:var(--ey-bg)}.rep-gb--4{color:var(--dn);background:var(--dn-bg)}
+.rep-plan{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+.rep-pvgroups{margin:0 0 8px}
+.rep-picks__x{display:inline-grid;place-items:center;width:24px;height:24px;border:0;border-radius:6px;background:none;color:var(--muted-fg);cursor:pointer}
+.rep-picks__x:hover{background:var(--bad-bg);color:var(--bad)}
+.rep-picks__x svg{width:14px;height:14px}
+@media (max-width:980px){.rep-page__pv .rep-pv{flex:none;min-height:320px;max-height:75vh}}
+/* Υπογραφές (Ρυθμίσεις και «Υπογραφές…» δίπλα στο Βγάλε το Excel) */
+.sigs{display:flex;flex-direction:column;gap:8px}
+.sigs__list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.sigs__row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sigs__n{width:22px;height:22px;border-radius:50%;background:var(--muted);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex:none}
+.sigs__row .ui-select{width:84px}
+.sigs__title{flex:2 1 180px;min-width:150px}
+.sigs__name{flex:1.5 1 150px;min-width:130px}
+.sigs__acts{display:inline-flex;gap:2px;flex:none}
+.sigs__strip{display:flex;gap:8px;padding:10px;border:1px dashed var(--border);border-radius:var(--radius);overflow-x:auto}
+.sigs__strip span{flex:1;min-width:90px;text-align:center;font-size:12px;font-weight:600;display:flex;flex-direction:column}
+.sigs__strip small{font-weight:400;color:var(--muted-fg)}
+.lay-pv{max-height:66vh;padding:12px}
+.lay-pv__page{position:relative;overflow:hidden}
+/* Βάρδιες ανά νούμερο στην Επεξεργασία υπηρεσίας */
+.shiftprev { display: grid; gap: 2px; margin: 6px 0; border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 10px; background: var(--muted); }
+.shiftprev > div { display: grid; grid-template-columns: minmax(44px, max-content) 1fr auto; gap: 8px; align-items: baseline; padding: 2px 0; }
+.shiftprev > div > span { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+.shiftprev small { color: var(--muted-fg); }
+.post__pos.is-slots{display:flex;align-items:center;gap:12px}
+.post__pos.is-slots b{min-width:34px}
+.post__slots{display:flex;flex-direction:column;font-family:var(--f-mono);font-size:12px;line-height:1.4;color:var(--muted-fg);white-space:nowrap;padding:2px 0 2px 10px;border-left:2px solid var(--border)}
+.golink{font-size:inherit;font-weight:inherit;display:inline;vertical-align:baseline;line-height:inherit;min-height:0;text-align:left;white-space:normal}
+
+/* ---------- Υπηρεσίες › Εξαιρέσεις (Michael, 24/10) ---------- */
+.skips{display:flex;flex-direction:column;gap:14px;max-width:1000px}
+.skips__lead{margin:0;color:var(--muted-fg);font-size:14px;max-width:80ch}
+.skips__form{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr) auto;gap:12px;align-items:start;background:var(--band);padding:12px;border-radius:var(--radius)}
+.skips__f-btn{display:flex;gap:8px;align-self:start;margin-top:22px}
+.skips__chosen{height:40px;align-self:flex-start;padding-left:12px}
+.skips__chosen button{width:26px;height:26px}
+.skips__quick{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted-fg)}
+.skips__empty{margin:0;padding:18px;border:1px dashed var(--border);border-radius:var(--radius);color:var(--muted-fg)}
+.skips__list{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--border);border-radius:var(--radius)}
+.skips__row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,1.5fr) auto;gap:12px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border)}
+.skips__row:last-child{border-bottom:0}
+.skips__row.is-edit{background:var(--hover)}
+.skips__row small{display:block;color:var(--muted-fg);font-size:12px}
+.skips__who .linkish{font-size:14px}
+.skips__when{font-size:13px}
+.skips__why{min-width:0;overflow-wrap:anywhere;font-size:14px}
+.skips__act{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+@media (max-width:800px){.skips__form{grid-template-columns:1fr 1fr}.skips__f-who,.skips__f-why{grid-column:1/-1}.skips__row{grid-template-columns:1fr 1fr}.skips__act{justify-content:flex-start}}
+/* ---------- Σημειώσεις (24/10): σελίδα, πλαίσιο γρήγορης προσθήκης, κάρτες και ενότητα στην καρτέλα ατόμου ---------- */
+.note-quick{padding:12px 14px}
+.note-comp{display:flex;flex-direction:column;gap:10px}
+.note-comp__box{position:relative}
+.note-text{height:auto;padding:10px 12px;resize:vertical;line-height:1.45;font-size:15px}
+.note-comp__foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.note-comp__sp{flex:1}
+.note-lbl{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted-fg)}
+.note-rem,.note-who{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.note-rem__date{width:158px}
+.note-pick{flex:1;min-width:200px;max-width:340px;display:flex;align-items:center;gap:8px}
+.note-sug{list-style:none;margin:0;padding:4px;position:absolute;left:8px;top:calc(100% - 6px);z-index:60;width:min(360px,calc(100% - 16px));background:var(--card);border:1px solid var(--input);border-radius:var(--radius);box-shadow:var(--shadow);max-height:260px;overflow-y:auto}
+.note-sug li{display:flex;align-items:baseline;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer}
+.note-sug li[aria-selected="true"]{background:var(--secondary)}
+.note-sug small{margin-left:auto;color:var(--muted-fg);font-size:12px;white-space:nowrap}
+.note-sug__hd{color:var(--muted-fg);cursor:default!important}
+.note-group{display:flex;flex-direction:column;gap:8px}
+.note-group__h{display:flex;align-items:center;gap:10px}
+.note-group__h h2{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-fg)}
+.note-group__line{flex:1;height:1px;background:var(--border)}
+.note-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px;margin-bottom:8px}
+.note-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:11px 13px 8px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow-sm);min-width:0}
+.note-card.is-due{background:var(--bad-bg);border-color:var(--bad-line)}
+.note-card.is-star{border-top:4px solid var(--gold)}
+.note-card.is-done{background:var(--muted)}
+.note-card.is-done .note-card__txt{text-decoration:line-through;color:var(--muted-fg)}
+.note-card__top{display:flex;gap:10px;align-items:flex-start}
+.note-card__txt{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.note-card__meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:12px;color:var(--muted-fg)}
+.note-card.is-due .note-card__meta{color:var(--bad)}
+.note-card__date{font-family:var(--f-mono)}
+.note-card__acts{margin-left:auto;display:flex;gap:2px;opacity:.55;transition:opacity .1s}
+.note-card:hover .note-card__acts,.note-card:focus-within .note-card__acts{opacity:1}
+.note-ck{flex:none;width:22px;height:22px;margin-top:1px;padding:0;border:2px solid var(--input);border-radius:6px;background:var(--card);display:grid;place-items:center;cursor:pointer;color:var(--primary-fg)}
+.note-ck:hover{border-color:var(--primary)}
+.note-ck[aria-checked="true"]{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.note-ib{width:28px;height:28px;border:0;border-radius:6px;background:none;display:grid;place-items:center;cursor:pointer;color:var(--muted-fg)}
+.note-ib:hover{background:var(--hover);color:var(--foreground)}
+.note-ib.is-on{color:var(--warn)}
+.note-ib.is-on svg{fill:currentColor}
+.note-ib svg,.note-rem-badge svg{width:14px;height:14px}
+.note-rem-badge svg{margin-right:2px}
+.who-chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;border:1px solid var(--input);background:var(--card);font-size:12px;font-weight:700;color:var(--foreground);cursor:pointer;max-width:100%}
+.who-chip svg{width:13px;height:13px;flex:none}
+.who-chip.is-gen{border-style:dashed;color:var(--muted-fg);cursor:default}
+.who-chip.is-off{color:var(--muted-fg)}
+.note-who{align-items:flex-start}
+.note-pick--multi{flex-direction:column;align-items:stretch;max-width:520px;gap:6px}
+.note-pick--multi .picker__chips{margin:0}
+.note-pick--multi .picker__chip.is-off{color:var(--muted-fg)}
+.note-pick__add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.who-chip:not(.is-gen):hover{border-color:var(--primary)}
+.notedot{display:inline-grid;place-items:center;vertical-align:middle;margin-left:6px;width:20px;height:20px;border-radius:6px;background:var(--warn-bg);color:var(--warn);border:1px solid var(--gold)}
+.notedot svg{width:12px;height:12px}
+.notedot.is-hot{background:var(--bad-line);color:var(--on-bad);border-color:var(--bad-line)}
+@media (max-width:640px){.note-list{grid-template-columns:1fr}}
+/* καρτέλα «Σημειώσεις» στην κάρτα ατόμου: μία στήλη, πλάτος της κάρτας */
+.note-tab{display:flex;flex-direction:column;gap:14px}
+.note-tab .note-list{grid-template-columns:1fr;margin-bottom:0}
+.note-tab__bar{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.note-tab__empty{margin:0}
+.note-group__fold{background:none;border:0;padding:0;cursor:pointer;font:inherit;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-fg)}
+.note-group__fold:hover{color:var(--foreground)}
+.today-rem{display:inline-flex;align-items:center;gap:5px;text-decoration:underline dotted;text-underline-offset:3px}
+.today-rem:hover{text-decoration-style:solid}
+.today-rem svg{flex:none}
+.ui-sheet__body > .ui-tabs{gap:0}
+.ui-sheet__body > .ui-tabs button{padding:0 6px;font-size:13px;white-space:nowrap}
+.ui-sheet__body .rec li{padding:10px 0}
+.ui-sheet__body .rec li > div{min-width:160px}
+/* Δικές μου βάρδιες (HoursField): γραμμές Νούμερο · Από · Ως · ✕, πιο χαμηλές από τα πεδία των φορμών */
+.shiftown{display:grid;gap:6px;margin:6px 0}
+.shiftown__row{display:grid;grid-template-columns:110px 1fr 1fr 36px;gap:8px;align-items:center}
+.shiftown__row .ui-input{height:30px;padding:0 8px;font-size:13px}
+.shiftown__row .ui-dd.ui-input{padding-right:6px}
+.shiftown__head{font-size:12px;color:var(--muted-fg)}
+.shiftown .shiftown__x{height:30px;width:36px;padding:0}
+
+/* Οπλισμός: σύνθημα κάτω από τον τίτλο, επιλογή (σάρωση, ξανά οι ίδιοι, από υπηρεσία) και μπάρα επιλογής */
+.page-head__quote{margin:4px 0 0;font-size:12px;line-height:1.35;font-style:italic;color:var(--muted-fg)}
+.wpick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.wpick__scan{flex:0 1 380px;min-width:240px;height:32px;font-size:13px}
+.wpick__msg{font-size:13px;font-weight:600;min-width:0;overflow-wrap:anywhere}
+.wpick__msg--ok{color:var(--ok)}.wpick__msg--warn{color:var(--warn)}.wpick__msg--bad{color:var(--bad)}
+.wmenu{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;max-height:320px;overflow:auto}
+.wmenu__item{display:flex;justify-content:space-between;gap:12px;width:100%;padding:7px 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.wmenu__item:hover,.wmenu__item:focus-visible{background:var(--secondary)}
+.bulkbar .bulkbar__sel{flex:0 1 auto;min-width:160px;display:flex;align-items:center;flex-wrap:wrap;gap:0 6px}
+.bulkbar .bulkbar__hid{flex:none;min-width:0;font-weight:500;color:var(--muted-fg)}
+.bulkbar .bulkbar__reasons{flex:1 1 320px;justify-content:flex-end}
+
+/* Οπλισμός: λωρίδα «Εκτός τώρα» ανά λόγο, αυτόματες γραμμές ένοπλων υπηρεσιών (Michael, 24/10) */
+.wreasons{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px;font-size:13px}
+.wreasons > b{margin-right:2px}
+.ui-chip--auto:not([aria-pressed="true"]){border-style:dashed;border-color:var(--warn);color:var(--warn)}
+.wmv__who{display:flex;flex-direction:column;align-items:flex-start;min-width:0;line-height:1.25}.wmv__who .linkish{white-space:normal;text-align:left;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.wmv__who small{font-size:11px;color:var(--muted-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wmv__auto{font-style:normal;font-size:11px;color:var(--warn);font-weight:600}
+.ptable--moves .ptable__row.is-auto{box-shadow:inset 3px 0 0 var(--warn)}
+.weapon-notes .ui-badge:first-child{flex:0 1 auto}.weapon-notes .ui-btn{flex:none}
+/* μπάρα επιλογής: οι αριθμοί των λόγων (1-9) δεν σπάνε τη γραμμή στα 1366 */
+.bulkbar__reasons .wkey{margin-right:4px;min-width:16px;height:16px;font-size:10px}
+.bulkbar__reasons{gap:4px}.bulkbar__reasons .ui-btn--sm{padding-left:7px;padding-right:7px;flex:none}
+.bulkbar .bulkbar__sel{min-width:100px}
+.rep-ta .ui-seg--sm button{height:26px;padding:0 9px;font-size:12px}   /* στοίχιση τίτλου: μικρή, κάτω από το πεδίο */
+/* Ρυθμίσεις › Λίστες › Είδη άδειας: «Κείμενο στην ΗΚΑΙ», κατεύθυνση και δείγμα γραμμής (1/11) */
+.lists__lt{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.lists__prev{flex:1 1 320px;min-width:0;font-size:12px;color:var(--muted-fg);overflow-wrap:anywhere}
+.lists__prev b{color:var(--foreground);font-weight:600}
+
+/* Ημερολόγιο κωλυομένων (Δυναμολόγιο › Ημερολόγιο, imerologio.ts) */
+.imer{overflow:auto;max-height:calc(100vh - 330px);min-height:200px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card)}
+.imer__t{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px}
+.imer__t th,.imer__t td{padding:4px 4px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);text-align:center;white-space:nowrap;font-weight:400}
+.imer__t thead th{position:sticky;top:0;z-index:2;background:var(--muted);font-weight:700}
+.imer__t .imer__l{text-align:left}
+.imer__t tbody th[scope=row].imer__l{font-weight:700}
+.imer__n{color:var(--muted-fg);width:34px}
+.imer__t td.imer__l{max-width:76px;overflow:hidden;text-overflow:ellipsis}.imer__t th.imer__l{max-width:132px;overflow:hidden;text-overflow:ellipsis}
+.imer__d{min-width:34px;line-height:1.2}.imer__d span{display:block;font-weight:600;color:var(--muted-fg);font-size:12px}
+.imer__c{cursor:pointer;font-weight:700;position:relative;min-width:34px;overflow:hidden;text-overflow:ellipsis;max-width:64px}
+.imer__c:hover{outline:2px solid var(--ring);outline-offset:-2px}.imer__c:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.imer__c.is-abs,.imer__key i.is-abs{background:var(--bad-bg);color:var(--bad)}
+.imer__c.is-duty,.imer__key i.is-duty{background:var(--ok-bg);color:var(--ok)}
+.imer__c.is-free,.imer__key i.is-free{background:var(--warn-bg);color:var(--warn)}
+.imer__c.is-future,.imer__key i.is-future{background:repeating-linear-gradient(135deg,transparent 0 4px,var(--border) 4px 5px)}
+.imer__c.is-today{box-shadow:inset 2px 0 0 var(--primary),inset -2px 0 0 var(--primary)}
+.imer__c.is-hand::after,.imer__key i.is-hand::after{content:"";position:absolute;top:2px;right:2px;width:6px;height:6px;border-radius:50%;background:var(--hand-dot)}
+.imer__grp th{background:var(--secondary);text-align:left!important;font-weight:700!important}
+.imer__tot th,.imer__tot td{background:var(--muted);font-weight:700!important}.imer__tot th{text-align:left}
+.imer__key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:13px;color:var(--muted-fg);align-items:center}
+.imer__key span{display:inline-flex;gap:6px;align-items:center}.imer__key i{display:inline-block;width:16px;height:14px;border:1px solid var(--border);border-radius:3px;position:relative}
+.imer__range{font-size:15px;white-space:nowrap}
+.imer__ch{display:flex;flex-wrap:wrap;gap:8px}
+.imer__opt{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.imer__opt>span{font-weight:600;min-width:52px}
+.imer__codes{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}.imer__codes th,.imer__codes td{padding:5px 8px;border:1px solid var(--border);text-align:left}.imer__codes th{background:var(--muted)}
+.imer__codes .ui-input{width:96px;height:34px}
+
+/* ΗΚΑΙ › Ημερήσια Διαταγή (hd.ts) */
+.hd{display:block}.hd--wide{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,.8fr);gap:16px;align-items:start}
+.hd__left{display:grid;gap:12px;min-width:0}.hd__right{position:sticky;top:8px}
+.hd__f{display:block;margin-bottom:10px}.hd__f>span{display:block;font-weight:600;margin-bottom:4px}.hd__f small,.hd__lab small{font-weight:400;color:var(--muted-fg)}
+.hd__sec{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px dashed var(--border)}.hd__lab{font-weight:600}
+.hd__lines{display:grid;gap:6px;min-width:0}.hd__line{display:flex;gap:6px;align-items:flex-start}.hd__line .ui-input{height:auto;padding:6px 8px;resize:vertical;font-size:13px}
+.hd__x{flex:none;width:32px;height:32px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);cursor:pointer;font-size:18px;line-height:1}.hd__x:hover{background:var(--bad-bg);color:var(--bad)}
+.hd__add{justify-self:start;border:0;background:none;color:var(--primary);font-weight:600;cursor:pointer;padding:2px 0}.hd__zero{font-size:18px}
+.hd__ta{height:auto;padding:8px 10px;resize:vertical}
+.hd__zoom{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;text-align:left}
+.hd__page{background:var(--paper);color:var(--paper-fg);border:1px solid var(--border);border-radius:6px;overflow:hidden;box-shadow:var(--shadow)}
+
+/* ---------- Υπηρεσίες: σχήμα νούμερα × άτομα (Michael, 4/11) ---------- */
+.bfshape{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px;padding:8px 10px;border:1px dashed var(--border);border-radius:var(--radius)}
+.bfshape small{color:var(--muted-fg)}
+.bfchips{display:flex;flex-wrap:wrap;gap:6px}
+.bfchip{border:1px solid var(--border);border-radius:var(--radius);padding:2px 10px;font-size:13px;background:var(--bg,transparent);white-space:nowrap}
+/* Αυτόματη ενημέρωση: κουμπί πάνω δεξιά, πρόοδος και βήματα του παραθύρου */
+.updchip{background:var(--info-bg);color:var(--info);border-color:transparent;font-weight:700;white-space:nowrap}
+.updbar{height:8px;border-radius:999px;background:var(--muted);overflow:hidden;margin:10px 0 14px}
+.updbar>i{display:block;height:100%;background:var(--primary);transition:width .2s}
+.updsteps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.updnotes{margin:6px 0 0;padding-left:20px}.updnotes li{margin:3px 0}
+.updchip__short{display:none}
+/* στα 1024 το «Νέα έκδοση» έσπρωχνε την «Αναίρεση» έξω από την οθόνη: γίνεται «↑ Νέα» (όλο το κείμενο στη συμβουλή) */
+@media (max-width:1240px){.updchip{padding:0 8px}.updchip__long{display:none}.updchip__short{display:inline}}
+
+/* Στελέχη › Άδειες και απαλλαγές (17/11): στήλες λίστας, πλάκες υπολοίπων, καρτέλα απαλλαγών, κουτί Ρυθμίσεων */
+.cadre-tbl{min-width:960px}
+@media (max-width:1279px){.cadre-tbl{min-width:942px}.cadre-lv{display:none}.cadre-tbl :is(.ptable__head,.ptable__row){grid-template-columns:84px 40px 92px 44px minmax(110px,1.4fr) minmax(80px,1fr) 66px 100px minmax(56px,.6fr) minmax(110px,1.4fr) 160px!important}}
+.lv{display:flex;flex-direction:column;gap:14px}
+.lv__top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.lv__year{display:flex;align-items:center;gap:8px}
+.lv-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.lv-tile{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--card);padding:10px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.lv-tile.is-own{border-style:dashed;border-color:var(--warn)}
+.lv-tile.is-bad{background:var(--bad-bg);border-color:var(--bad-line)}
+.lv-tile__name{font-size:13px;font-weight:600}
+.lv-tile__big b{font-size:26px;line-height:1.1}.lv-tile__big span{font-size:13px;font-weight:600}
+.lv-tile__sub{font-size:12px;color:var(--muted-fg)}
+.lv-bar{height:8px;border-radius:4px;background:var(--muted);overflow:hidden}.lv-bar i{display:block;height:100%;background:var(--primary)}
+.lv-tile.is-bad .lv-bar i{background:var(--bad)}
+.lv__acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lv-led{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--card);overflow:hidden}
+.lv-led__head{display:flex;align-items:center;gap:10px;padding:10px 12px}.lv-led__head h3{margin:0;font-size:15px}
+.lv-led__foot{padding:10px 12px;font-size:12px;color:var(--muted-fg);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lv-table{width:100%;border-collapse:collapse;font-size:13px}
+.lv-table th{background:var(--card);text-align:left;font-size:var(--t-xs);font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted-fg);padding:12px 12px 10px;border-bottom:1px solid var(--border)}
+.lv-table td{padding:10px 12px;border-bottom:1px solid var(--border)}
+.lv-table .r{text-align:right}.lv-neg{color:var(--bad);font-weight:600}
+.lv-open td{color:var(--muted-fg);font-style:italic}
+.lvset{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
+.lvset__q{border:1px solid var(--border);border-radius:var(--radius-lg);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.lvset__kinds{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.lvset__row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ui-sheet--wide{width:min(580px,100%)}
+
+/* Στελέχη › Πρόγραμμα αδειών (17/11): πλέγμα μήνα (monthGrid.ts), μενού επιλογής, υπόμνημα */
+.plan{display:flex;flex-direction:column;gap:12px;margin-top:12px;overflow:clip}   /* clip, not hidden: a hidden box is a scroll container and the sticky bar «Τι κάνεις με αυτές τις μέρες» (.mg-dock) would not stick */
+.plan__bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.plan__bar > .strip{display:flex;gap:6px;min-width:0}   /* the chips of Στελέχη and «Ημερολόγιο μήνα» stood glued together */
+.plan__month{display:flex;align-items:center;gap:8px}.plan__month b{font-size:16px;min-width:150px;text-align:center}
+.mg{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--card);overflow:hidden}
+.mg__scroll{overflow-x:auto}
+.mg-table{border-collapse:collapse;table-layout:fixed;font-size:11.5px;min-width:100%;width:max-content}
+.mg-table th,.mg-table td{border:1px solid var(--border);padding:0;text-align:center;height:28px}
+.mg-table thead th{background:var(--thead);font-weight:600;height:36px}
+.mg-name{position:sticky;left:0;z-index:2;background:var(--card);width:178px;min-width:178px;max-width:178px;text-align:left!important;padding:0 6px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}
+thead .mg-name{background:var(--thead);font-weight:600}
+.mg-who{all:unset;cursor:pointer;display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.mg-who:hover{text-decoration:underline}.mg-who:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
+.mg-d{width:27px;min-width:27px;padding:0;line-height:1.15}.mg-d b{display:block;font-size:12px}.mg-d span{display:block;font-weight:400;font-size:11px;color:var(--muted-fg)}
+.mg-tail{width:122px;min-width:122px;font-size:11px;white-space:nowrap;padding:0 6px!important;background:var(--thead)}
+tbody .mg-tail{background:var(--card)}
+.mg-tail:not(.mg-tail--n){position:sticky;right:0;z-index:2;box-shadow:inset 1px 0 0 var(--border)}   /* «Μένουν» / «Υπ.» stay in view when the 31 days scroll (1366 px cut them) */
+.mg-neg{color:var(--bad);font-weight:700}
+.mg-c{position:relative;width:27px;min-width:27px;font-size:11px;font-weight:700;cursor:cell;user-select:none;-webkit-user-select:none;white-space:nowrap;overflow:hidden}
+.is-we{background:var(--grid-we)}.is-hol{background:var(--grid-hol)}
+.mg-c.mg-ka,.mg-sw.mg-ka{background:var(--info-bg);color:var(--info)}
+.mg-c.mg-amd,.mg-sw.mg-amd{background:var(--ok-bg);color:var(--ok)}
+.mg-c.mg-leave,.mg-sw.mg-leave{background:var(--dn-bg);color:var(--dn)}
+.mg-c.mg-apal,.mg-sw.mg-apal{background:var(--grid-apal);color:var(--warn)}
+.mg-c.mg-other,.mg-sw.mg-other{background:var(--secondary);color:var(--secondary-fg)}
+/* Στρατιώτες › «Ημερολόγιο μήνα» (main #434): here, next to the plan colours, so a duty on a weekend or holiday keeps its colour over .is-we/.is-hol (same layer); [data-month-cal] keeps the cadre duty colours (.mg-duty below) as they are */
+[data-month-cal] .mg-c.mg-duty,[data-month-cal] .mg-sw.mg-duty{background:var(--ok-bg);color:var(--ok)}
+[data-month-cal] .mg-c.mg-abs,[data-month-cal] .mg-sw.mg-abs{background:var(--info-bg);color:var(--info)}
+[data-month-cal] .mg-c.mg-out,[data-month-cal] .mg-sw.mg-out{background:var(--warn-bg);color:var(--warn)}
+[data-month-cal] .mg-sw.mg-stay{background:var(--card)}
+/* automatic exit (autoOut): the tone of the exit, pale background with a dashed inner frame */
+[data-month-cal] .mg-c.mg-out.mg-auto,[data-month-cal] .mg-sw.mg-out.mg-auto{background:var(--card)}
+[data-month-cal] .mg-c.mg-out.mg-auto:not(.is-sel),[data-month-cal] .mg-sw.mg-out.mg-auto{outline:1px dashed var(--warn-line);outline-offset:-3px}
+[data-month-cal] .mg-c.mg-skip,[data-month-cal] .mg-sw.mg-skip{background-image:repeating-linear-gradient(45deg,transparent 0 3px,var(--border) 3px 5px)}
+[data-month-cal] .mg-c.mg-mv,[data-month-cal] .mg-sw.mg-mv{box-shadow:inset 0 -3px 0 var(--dn)}
+/* «Ανταλλαγή υπηρεσιών» (main #436): a click picks a cell; the first picked cell (over the calendar colours above) */
+.mg--pick .mg-c{cursor:pointer}
+[data-month-cal] .mg-c.mg-pick{outline:2px solid var(--primary);outline-offset:-2px;background:var(--secondary)}
+/* «Ημερολόγιο μήνα» (main #438): the name is a link; a duty that breaks a rule now (⚠, screen only); «Επόμενη ⚠» flash; «Υπ.» over the limit */
+[data-month-cal] .mg-who{text-decoration:underline;text-underline-offset:2px}
+[data-month-cal] .mg-who:hover{text-decoration-thickness:2px}
+[data-month-cal] .mg-c.mg-wr{box-shadow:inset 0 0 0 2px var(--wr-line)}
+[data-month-cal] .mg-c.mg-wr::after{content:"";position:absolute;right:0;top:0;border-style:solid;border-width:0 8px 8px 0;border-color:transparent var(--wr-line) transparent transparent}
+[data-month-cal] .mg-c.mg-flash{outline:3px solid var(--wr-line);outline-offset:-3px}
+[data-month-cal] .mg-tail b.mg-over{color:var(--warn);background:var(--warn-bg);border-radius:4px;padding:1px 6px;box-shadow:inset 0 0 0 1px var(--wr-line)}
+.mg-x{font-style:normal;color:var(--bad);font-weight:800}
+.mg-c .mg-x{position:absolute;right:1px;top:-1px;font-size:10px}
+.mg-c:not(.mg-ka):not(.mg-amd):not(.mg-leave):not(.mg-apal):not(.mg-other) .mg-x{position:static;font-size:11px}
+.mg-c.is-sel{outline:2px solid var(--grid-sel);outline-offset:-2px}
+.mg-menu{position:fixed;z-index:80;width:260px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:6px;display:flex;flex-direction:column;gap:2px}
+.mg-menu__head{display:flex;flex-direction:column;padding:4px 8px 6px;border-bottom:1px solid var(--border);margin-bottom:4px;font-size:13px}.mg-menu__head span{font-size:12px;color:var(--muted-fg)}
+.mg-menu__list{display:flex;flex-direction:column;gap:1px}
+.mg-menu__it{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--radius);cursor:pointer;font-size:13px}
+.mg-menu__it:hover,.mg-menu__it:focus-visible{background:var(--hover)}.mg-menu__it:focus-visible{outline:2px solid var(--ring)}
+.mg-menu__it[disabled]{opacity:.45;cursor:not-allowed}
+.mg-menu__warn{margin-left:auto;color:var(--warn)}
+.mg-menu__sep{height:1px;background:var(--border);margin:3px 0}
+.mg-menu__other{display:flex;flex-direction:column;gap:8px;padding:4px 8px 8px}.mg-menu__acts{display:flex;gap:8px;justify-content:flex-end}
+.mg-sw{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:4px;border:1px solid var(--border);font-style:normal;font-size:12px;font-weight:700;flex:none}
+.mg-sw.mg-no{color:var(--bad);background:var(--card);font-weight:800}.mg-sw.mg-we{background:var(--grid-we)}.mg-sw.mg-hol{background:var(--grid-hol)}.mg-sw.mg-clr{background:var(--card)}
+.mg-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;align-items:center}.mg-legend span{display:inline-flex;align-items:center;gap:6px}
+.mg-hint{margin:0;padding:8px 12px;border-radius:var(--radius);background:var(--info-bg);color:var(--info);font-size:13px;max-width:900px}
+/* Υπηρεσίες στελεχών (Michael, 17/11): πλέγμα + κάρτες δεξιά, ομάδες ως γραμμές-επικεφαλίδες */
+.plan.duty{border:0;border-radius:0;overflow:visible;white-space:normal;font-family:inherit;font-size:inherit;color:inherit}
+.plan.duty .mg-d,.plan.duty .mg-c,.plan.duty .mg-tail{font-variant-numeric:tabular-nums}
+.duty__main{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:12px;align-items:start}
+.duty__grid{display:flex;flex-direction:column;gap:10px;min-width:0}
+.duty__side{display:flex;flex-direction:column;gap:12px;min-width:0}
+@media (max-width:1500px){.duty__main{grid-template-columns:minmax(0,1fr)}.duty__side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+.duty .plan__bar{flex-wrap:nowrap}
+@media (max-width:1299px){.duty .plan__bar{flex-wrap:wrap}}   /* the 40 px buttons and the menu of 208 px leave no room for one line */.duty .plan__month b{min-width:130px}.duty .plan__bar .ui-btn{white-space:nowrap}
+.duty__slot{display:inline-flex;gap:8px}
+.duty__row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.duty__chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.duty__dow{min-width:30px;justify-content:center}
+.duty__kv{display:grid;grid-template-columns:1fr auto;gap:5px 10px;font-size:13px}.duty__kv span{color:var(--muted-fg)}.duty__kv b{text-align:right;font-weight:600}
+.duty__chk{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.duty__it{padding:6px 8px;border-left:3px solid var(--border);border-radius:var(--radius);background:var(--empty-row)}
+.duty__it.is-warn{border-left-color:var(--warn);background:var(--warn-bg)}.duty__it.is-ok{border-left-color:var(--ok);background:var(--ok-bg)}
+.duty__more{font-size:12px;color:var(--muted-fg)}
+.mg-band th{background:var(--thead);text-align:left!important;padding:0 8px!important;height:24px;font-size:12px;font-weight:400;position:sticky;left:0;white-space:nowrap}
+.mg-band th b{font-weight:700}
+.mg-c.mg-duty,.mg-sw.mg-duty{background:var(--primary);color:var(--primary-fg)}
+.mg-c.mg-duty.mg-part{background:var(--info-bg);color:var(--info)}
+.mg-c.mg-duty.mg-dbl{box-shadow:inset 0 0 0 2px var(--bad)}
+.mg-c.mg-why{text-decoration:underline dotted}
+.mg-c.mg-name3{font-size:10.5px;font-weight:700;letter-spacing:-.3px}
+/* Ημερολόγιο μήνα: δικός κωδικός 5-6 γραμμάτων («ΓΚΡΠ.1», «ΠΡΟΑΝ.») χωρά στο κελί χωρίς να φαρδαίνει τη στήλη (πλήρης έλεγχος 4/12) */
+.mg-c.mg-long{font-size:9px;letter-spacing:-.4px;padding-left:0;padding-right:0}
+.mg-c.mg-seat,.mg-sw.mg-seat{background:var(--card);color:var(--primary);box-shadow:inset 0 0 0 2px var(--primary)}
+.mg-c.mg-faint:not(.mg-duty):not(.mg-seat){opacity:.62}
+.mg-c.mg-off{background:repeating-linear-gradient(135deg,transparent 0 4px,var(--border) 4px 5px)}
+.mg-c.mg-empty{background:var(--bad-bg)}
+.mg-sw.mg-faint{opacity:.62}
+.mg-tail--n{width:50px!important;min-width:50px;padding:0 3px!important;text-align:center}
+thead .mg-tail--n{font-size:11px}
+.mg-over{display:block;background:var(--warn-bg);color:var(--warn);font-weight:700;border-radius:3px}
+.mg-over2{display:block;background:var(--bad-bg);color:var(--bad);font-weight:700;border-radius:3px}
+.mg-pos{color:var(--ok);font-weight:700}
+.mg-svc{display:block;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.mg-menu__grp{display:flex;flex-direction:column;gap:1px}.mg-menu__grp small{padding:4px 8px 0;color:var(--muted-fg);font-weight:700}
+.mg-menu__scroll{max-height:280px;overflow:auto}
+.mg-menu__warn.is-strong{color:var(--bad)}
+.mg-menu__note{padding:4px 8px;font-size:12px;color:var(--muted-fg)}
+/* UX v2 step 5: the menu of a picked range as a bar under the grid (MonthGrid `dock`): head, word buttons in a row, «Κλείσε» */
+.mg-dock{position:sticky;bottom:0;z-index:5;display:flex;align-items:flex-start;gap:12px;margin-top:8px;padding:8px 10px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow)}
+.mg-dock__body{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.mg-dock .mg-menu__head{border-bottom:0;margin:0;padding:0 4px}
+.mg-dock .mg-menu__list{flex-direction:row;flex-wrap:wrap;gap:6px}
+.mg-dock .mg-menu__it{border:1px solid var(--border);padding:5px 10px}
+.mg-dock .mg-menu__sep{display:none}
+.mg-dock .mg-menu__other{flex-direction:row;align-items:center;padding:0}
+.mg-dock__x{all:unset;box-sizing:border-box;flex:0 0 auto;padding:5px 10px;border-radius:var(--radius);cursor:pointer;font-size:13px;color:var(--muted-fg)}
+.mg-dock__x:hover,.mg-dock__x:focus-visible{background:var(--hover)}.mg-dock__x:focus-visible{outline:2px solid var(--ring)}
+.cdset__svc{border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
+.duty .mg-name{width:150px;min-width:150px;max-width:150px}
+.duty .mg-d,.duty .mg-c{width:30px;min-width:30px}
+.duty .mg-tail--n{width:40px!important;min-width:40px}
+.duty .mg-who{font-size:11.5px}
+.mg-c.mg-s3{font-size:11px;letter-spacing:-.2px}.mg-c.mg-s4{font-size:10px;letter-spacing:-.3px}
+.mg-sw--code{width:auto;min-width:22px;padding:0 5px}.duty .mg-c{overflow:hidden}
+
+/* Μητρώο οπλισμού και υλικού (Οπλισμός › Μητρώο): κατηγορίες | πίνακας | καρτέλα, χωράει σε 1366 χωρίς οριζόντια κύλιση της σελίδας */
+.mit__grid{display:grid;grid-template-columns:168px minmax(0,1fr) 330px;gap:12px;align-items:start;margin-top:10px}
+.mit__cats{display:flex;flex-direction:column;padding:6px;gap:2px}
+.mit__cat{display:flex;justify-content:space-between;align-items:center;gap:8px;background:none;border:0;border-left:3px solid transparent;border-radius:var(--radius);padding:7px 9px;font-size:14px;cursor:pointer;text-align:left;color:inherit}
+.mit__cat:hover{background:var(--hover)}.mit__cat.is-on{background:var(--muted);border-left-color:var(--primary);font-weight:700}
+.mit__cat--gap{margin-top:6px;border-top:1px solid var(--border);border-radius:0 0 var(--radius) var(--radius);padding-top:9px}
+.mit__cat--link{color:var(--muted-fg);font-size:13px}
+.mit__main{min-width:0}
+.mit__table{overflow:hidden;border:1px solid var(--border);border-radius:var(--radius)}
+.mit__body{overflow-x:auto}
+.mit__head,.mit__row{display:grid;align-items:center}
+.mit__head > span{padding:9px 8px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mit__row{cursor:pointer;font-size:13px}.mit__row > *{padding:0 8px}
+.mit__row.is-sel{background:var(--hover);box-shadow:inset 3px 0 0 var(--primary)}
+.mit__row .ui-badge{font-size:12px;padding:1px 6px}
+.mit__st{display:flex;gap:3px;flex-wrap:nowrap;overflow:hidden}.mit__st .ui-badge{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.mit__late{color:var(--bad);font-weight:700}
+.mit__hint{margin:8px 2px 0;font-size:12px}
+.mit__card{padding:12px;display:flex;flex-direction:column;gap:8px;position:sticky;top:8px;max-height:calc(100vh - 130px);overflow:auto;font-size:13px}
+.mit__card--empty{justify-content:center;min-height:120px;text-align:center}
+.mit__card h3{margin:0;font-size:18px}.mit__card h4{margin:6px 0 0;font-size:13px}
+.mit__card-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.mit__kv{gap:4px 10px;font-size:13px}.mit__kv dt{color:var(--muted-fg)}
+.mit__acts{display:flex;flex-wrap:wrap;gap:6px}
+.mit__hist{margin:0;padding:0 0 0 12px;list-style:none;border-left:2px solid var(--border);display:flex;flex-direction:column;gap:4px}
+.mit__link{margin:0;font-size:12px}
+@media (max-width:1100px){.mit__grid{grid-template-columns:150px minmax(0,1fr)}.mit__card{grid-column:1 / -1;position:static;max-height:none}}
+.mit__chips{display:flex;flex-wrap:wrap;gap:6px}
+/* Οπλισμός › Μητρώο όπλων και Υλικό (24/11): κεφαλίδα μίας γραμμής, φίλτρα, γραμμές 34px, πλαϊνή καρτέλα 420px, φόρμα σε ενότητες */
+.op__top{display:flex;align-items:center;gap:10px;margin-bottom:6px;min-height:40px}
+.op__top h1{font-size:20px;font-weight:600;line-height:1.25;margin:0}   /* the same title as every PageHeader: the other tabs of Οπλισμός jumped from 20 to 25 px */
+.op__help{display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:1px solid var(--input);border-radius:50%;background:var(--card);color:var(--muted-fg);cursor:pointer}
+.op__help:hover,.op__help:focus-visible{color:var(--foreground);border-color:var(--muted-fg)}
+.op__help svg{width:16px;height:16px}
+.op__sum{color:var(--muted-fg);font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.op__topacts{margin-left:auto;display:flex;gap:8px;align-items:center}
+.op__tabrow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border);margin-bottom:10px}
+.op__tabrow .ui-tabs{border-bottom:0;margin-bottom:-1px;overflow-x:auto;overflow-y:hidden}
+.op__tabrow .ui-tabs button{margin-bottom:0}
+.op__tabrow .ui-tabs::-webkit-scrollbar{height:0}
+.op__split{display:inline-flex;margin-bottom:4px}
+.op__split > .ui-btn:first-child{border-top-right-radius:0;border-bottom-right-radius:0}
+.op__split .op__menu .ui-btn{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:-1px;padding:0 10px}
+.op__menu{display:inline-flex}
+.op__tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.op__search{flex:0 1 280px;min-width:200px}
+.op__chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.op__count{margin-left:auto;font-size:13px;color:var(--muted-fg);white-space:nowrap}
+.op__types{min-width:200px;max-height:320px;overflow:auto;gap:8px}
+.op__bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;margin-bottom:8px;border-radius:var(--radius-lg);background:var(--primary);color:var(--primary-fg)}
+.op__bulk .ui-btn--outline{background:transparent;border-color:var(--primary-fg);color:var(--primary-fg)}
+.op__bulk .ui-btn--outline:hover:not(:disabled){background:var(--primary-fg);color:var(--primary)}
+.op__bulk-x{margin-left:auto;display:inline-grid;place-items:center;width:28px;height:28px;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
+.op__bulk-x:hover{background:var(--primary-fg);color:var(--primary)}
+.op__grid{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:12px;align-items:start}
+.op__grid--solo{grid-template-columns:minmax(0,1fr)}
+.op__main{min-width:0}
+.op__table{overflow:hidden}
+.op__body{overflow-x:auto}
+.op__head,.op__row{display:grid;align-items:center}
+.op__head > span{padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;line-height:34px}
+.ptable__row.op__row{height:34px;font-size:13px}
+.op__row > *{padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.op__row.is-sel{background:var(--secondary);box-shadow:inset 3px 0 0 var(--primary)}
+.op__chk{display:flex;align-items:center;justify-content:center;padding:0!important}
+.op__chk input{width:16px;height:16px;margin:0;cursor:pointer}
+.op__row .ui-badge{font-size:12px;padding:1px 6px}
+.op__st{display:flex;gap:3px;flex-wrap:nowrap;overflow:hidden}.op__st .ui-badge{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.op__card{padding:0;display:flex;flex-direction:column;position:sticky;top:8px;max-height:calc(100vh - 150px);font-size:13px;overflow:hidden}
+.op__card-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding:12px 14px 8px}
+.op__card h3{margin:0;font-size:18px}
+.op__x{display:inline-grid;place-items:center;width:28px;height:28px;flex:none;border:0;border-radius:50%;background:none;color:var(--muted-fg);cursor:pointer}
+.op__x:hover{background:var(--hover);color:var(--foreground)}
+.op__ptabs{padding:0 8px}.op__ptabs button{height:36px;padding:0 10px;font-size:13px}
+.op__pbody{padding:12px 14px;overflow:auto;flex:1 1 auto;min-height:80px}
+.op__accs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.op__accs li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)}
+.op__acts{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-top:1px solid var(--border)}
+.wmenu__item.is-on{font-weight:700}.wmenu__item:disabled{opacity:.5;cursor:not-allowed}
+.op__sep{height:1px;margin:4px 0;background:var(--border)}
+@media (max-width:1100px){.op__grid{grid-template-columns:minmax(0,1fr)}.op__card{position:static;max-height:max(320px,calc(100vh - 220px))}}   /* card under the table: scrolls inside itself, the table keeps its height (320px at least) */
+.op__form{display:flex;flex-direction:column;gap:18px}
+.op__sec{display:flex;flex-direction:column;gap:10px}
+.op__sech{margin:0;padding-bottom:4px;border-bottom:1px solid var(--border);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--primary)}
+.op__newt{display:flex;gap:6px;align-items:center}.op__newt .ui-input{flex:1;min-width:0}
+.op__war{align-self:flex-end;padding-bottom:8px}
+.op__accg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 16px;align-items:center}
+.op__acc{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px}
+.op__addacc{justify-self:start;border-style:dashed}
+.op__step{display:inline-flex;align-items:stretch;border:1px solid var(--input);border-radius:8px;overflow:hidden;background:var(--card)}
+.op__step button{width:26px;border:0;background:none;color:inherit;font-size:15px;cursor:pointer}
+.op__step button:hover:not(:disabled){background:var(--hover)}.op__step button:disabled{opacity:.4;cursor:not-allowed}
+.op__step output{min-width:30px;display:grid;place-items:center;font-weight:700;font-size:13px;border-left:1px solid var(--input);border-right:1px solid var(--input)}
+/* Οχήματα (24/11): λωρίδα μετρήσεων 52px με φίλτρα, στο ίδιο σχέδιο με τον Οπλισμό */
+.op__topacts .op__split{margin-bottom:0}
+.op__kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.op__kpi{display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--card);color:var(--foreground);cursor:pointer;text-align:left;min-width:0;overflow:hidden}
+.op__kpi:hover{border-color:var(--primary)}
+.op__kpi[aria-pressed="true"]{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.op__kpi-n{font-family:var(--f-mono);font-size:24px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.op__kpi-l{font-size:13px;color:var(--muted-fg);line-height:1.2;min-width:0;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.op__kpi--ok .op__kpi-n{color:var(--ok)}
+.op__kpi--warn{background:var(--warn-bg);border-color:var(--warn)}.op__kpi--warn .op__kpi-n,.op__kpi--warn .op__kpi-l{color:var(--warn)}
+.op__kpi--bad{background:var(--bad-bg);border-color:var(--bad-line)}.op__kpi--bad .op__kpi-n,.op__kpi--bad .op__kpi-l{color:var(--bad)}
+@media (max-width:900px){.op__kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* ---- «Πρότυπο μονάδας»: οθόνη αντιστοίχισης ΗΚΑΙ/ΗΚΑΛ ---- */
+.tm{display:flex;flex-direction:column;gap:10px;min-width:0}
+.tm__sum{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tm__cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,1fr);gap:12px;align-items:start}
+.tm__file,.tm__side,.tm__half{min-width:0}
+.tm__side{display:flex;flex-direction:column;gap:10px}
+.tm__help{margin:0 0 8px;font-size:13px;color:var(--muted-fg);line-height:1.45}
+.tm__help b{color:var(--foreground)}
+.tm__scroll{overflow:auto;max-height:max(300px,calc(100vh - 430px));border:1px solid var(--border);border-radius:6px}
+.tm__scroll--flat{max-height:none}
+.tm__tbl{border-collapse:separate;border-spacing:0;font-size:12px;min-width:100%}
+.tm__tbl th,.tm__tbl td{border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:3px 6px;text-align:left;vertical-align:top;background:var(--card);max-width:170px;overflow:hidden;text-overflow:ellipsis}
+.tm__tbl thead th{position:sticky;top:0;z-index:2;font-weight:700}
+.tm__corner{left:0;z-index:3;position:sticky;background:var(--muted)!important;font-size:11px}
+.tm__rl{position:sticky;left:0;z-index:1;background:var(--muted)!important;font-weight:600;white-space:nowrap;max-width:200px}
+.tm__h,.tm__rl{cursor:pointer}
+.tm__tbl--num .tm__h,.tm__tbl--num .tm__rl{cursor:default}
+.tm-sure{box-shadow:inset 0 -3px 0 var(--ok);background:var(--ok-bg)!important;color:var(--ok)}
+.tm-suggest{box-shadow:inset 0 -3px 0 var(--warn);background:var(--warn-bg)!important;color:var(--warn)}
+.tm-unknown{box-shadow:inset 0 -3px 0 var(--bad-line);background:var(--bad-bg)!important;color:var(--bad)}
+.tm-ignored{background:var(--muted)!important;color:var(--muted-fg);text-decoration:line-through}
+.tm-mine{box-shadow:inset 0 -3px 0 var(--info);background:var(--info-bg)!important;color:var(--info)}
+.tm__h.is-sel,.tm__rl.is-sel{outline:2px solid var(--foreground);outline-offset:-2px}
+.tm__tbl td.is-selcol{background:var(--info-bg)}
+.tm__tbl .is-total th,.tm__tbl .is-total td{font-weight:700}
+.tm__num{text-align:right!important;font-variant-numeric:tabular-nums}
+.tm__num.is-written{background:var(--ok-bg)}
+.tm__num.is-formula{background:var(--info-bg)}
+.tm__sw{display:inline-block;width:12px;height:12px;border:1px solid var(--border);border-radius:3px;vertical-align:-1px}
+.tm__num.is-stale{background:repeating-linear-gradient(135deg,var(--muted) 0 4px,transparent 4px 8px);color:var(--muted-fg);font-style:italic;outline:1px dashed var(--bad-line);outline-offset:-2px}
+.tm__sw.is-written{background:var(--ok-bg)}.tm__sw.is-formula{background:var(--info-bg)}
+.tm__sw.is-stale{background:repeating-linear-gradient(135deg,var(--muted) 0 3px,transparent 3px 6px);border:1px dashed var(--bad-line)}
+.tm__stale-note{margin:6px 12px;color:var(--bad);font-weight:600}
+.tm__sec{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 12px;border-bottom:1px solid var(--border)}
+.tm__hint{flex:1 0 100%;color:var(--muted-fg);font-style:italic}
+.tm__list.tm__list--flat{max-height:none;overflow:visible}
+.tm__sec-note{flex:1 0 100%;color:var(--muted-fg);font-size:12px}
+.tm__sec .tm__sec-btn{flex:none}
+.tm__fmts{display:flex;flex-wrap:wrap;gap:10px 16px}
+.tm__fmt{display:flex;flex-direction:column;gap:4px;min-width:200px;flex:1 1 220px;font-weight:600}
+.tm__sample{margin:4px 0 0;padding:8px 10px;background:var(--muted);border:1px solid var(--border);border-radius:6px;white-space:pre-wrap;word-break:break-word;font:13px/1.4 Consolas,monospace}
+.tm__legend{margin:6px 12px}
+.tm__list{list-style:none;margin:0;padding:0;max-height:max(240px,calc(100vh - 470px));overflow:auto}
+.tm__list li button{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:4px 12px;border:0;border-bottom:1px solid var(--border);background:none;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.tm__list li button:hover{background:var(--muted)}
+.tm__list li.is-sel button{background:var(--info-bg)}
+.tm__list-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm__list-to{font-size:12px;color:var(--muted-fg);max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm__body{display:flex;flex-direction:column;gap:10px}
+.tm__acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tm__new{border-top:1px solid var(--border);padding-top:8px}
+.tm__new h3,.tm__h3{margin:0 0 6px;font-size:13px;font-weight:700}
+.tm__mini{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding:8px;border:1px dashed var(--border);border-radius:6px}
+.tm__checks{display:flex;flex-direction:column;gap:4px;max-height:140px;overflow:auto}
+.tm__check{display:flex;gap:6px;align-items:center;font-size:13px}
+.tm__wgrid{display:grid;grid-template-columns:minmax(140px,1fr) minmax(200px,1.4fr) auto;gap:10px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--border)}
+.tm__wgrid--head{font-size:12px;font-weight:700;color:var(--muted-fg)}
+.tm__word{display:block}
+.tm__word .tm__mini{margin:0 12px 8px}
+.tm__code{font-family:var(--f-mono);font-size:12px;background:var(--muted);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.tm__issues{margin:0 0 8px;padding-left:18px;font-size:13px}
+.tm__ok{margin:0;color:var(--ok);font-weight:600;font-size:13px}
+.tm__fix{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tm__note{margin:0}
+.tm__foot{font-size:12px;color:var(--muted-fg);max-width:46ch}
+@media (max-width:900px){.tm__cols{grid-template-columns:minmax(0,1fr)}.tm__scroll{max-height:320px}.tm__wgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}}
+
+/* ---- «Πρότυπο μονάδας»: οθόνη αντιστοίχισης ΗΚΑΙ/ΗΚΑΛ ---- */
+.tm{display:flex;flex-direction:column;gap:10px;min-width:0}
+.tm__sum{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tm__cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,1fr);gap:12px;align-items:start}
+.tm__file,.tm__side,.tm__half{min-width:0}
+.tm__side{display:flex;flex-direction:column;gap:10px}
+.tm__help{margin:0 0 8px;font-size:13px;color:var(--muted-fg);line-height:1.45}
+.tm__help b{color:var(--foreground)}
+.tm__scroll{overflow:auto;max-height:max(300px,calc(100vh - 430px));border:1px solid var(--border);border-radius:6px}
+.tm__scroll--flat{max-height:none}
+.tm__tbl{border-collapse:separate;border-spacing:0;font-size:12px;min-width:100%}
+.tm__tbl th,.tm__tbl td{border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:3px 6px;text-align:left;vertical-align:top;background:var(--card);max-width:170px;overflow:hidden;text-overflow:ellipsis}
+.tm__tbl thead th{position:sticky;top:0;z-index:2;font-weight:700}
+.tm__corner{left:0;z-index:3;position:sticky;background:var(--muted)!important;font-size:11px}
+.tm__rl{position:sticky;left:0;z-index:1;background:var(--muted)!important;font-weight:600;white-space:nowrap;max-width:200px}
+.tm__h,.tm__rl{cursor:pointer}
+.tm__tbl--num .tm__h,.tm__tbl--num .tm__rl{cursor:default}
+.tm-sure{box-shadow:inset 0 -3px 0 var(--ok);background:var(--ok-bg)!important;color:var(--ok)}
+.tm-suggest{box-shadow:inset 0 -3px 0 var(--warn);background:var(--warn-bg)!important;color:var(--warn)}
+.tm-unknown{box-shadow:inset 0 -3px 0 var(--bad-line);background:var(--bad-bg)!important;color:var(--bad)}
+.tm-ignored{background:var(--muted)!important;color:var(--muted-fg);text-decoration:line-through}
+.tm-mine{box-shadow:inset 0 -3px 0 var(--info);background:var(--info-bg)!important;color:var(--info)}
+.tm__h.is-sel,.tm__rl.is-sel{outline:2px solid var(--foreground);outline-offset:-2px}
+.tm__tbl td.is-selcol{background:var(--info-bg)}
+.tm__tbl .is-total th,.tm__tbl .is-total td{font-weight:700}
+.tm__num{text-align:right!important;font-variant-numeric:tabular-nums}
+.tm__num.is-written{background:var(--ok-bg)}
+.tm__num.is-formula{background:var(--info-bg)}
+.tm__sw{display:inline-block;width:12px;height:12px;border:1px solid var(--border);border-radius:3px;vertical-align:-1px}
+.tm__num.is-stale{background:repeating-linear-gradient(135deg,var(--muted) 0 4px,transparent 4px 8px);color:var(--muted-fg);font-style:italic;outline:1px dashed var(--bad-line);outline-offset:-2px}
+.tm__sw.is-written{background:var(--ok-bg)}.tm__sw.is-formula{background:var(--info-bg)}
+.tm__sw.is-stale{background:repeating-linear-gradient(135deg,var(--muted) 0 3px,transparent 3px 6px);border:1px dashed var(--bad-line)}
+.tm__stale-note{margin:6px 12px;color:var(--bad);font-weight:600}
+.tm__sec{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 12px;border-bottom:1px solid var(--border)}
+.tm__hint{flex:1 0 100%;color:var(--muted-fg);font-style:italic}
+.tm__list.tm__list--flat{max-height:none;overflow:visible}
+.tm__sec-note{flex:1 0 100%;color:var(--muted-fg);font-size:12px}
+.tm__sec .tm__sec-btn{flex:none}
+.tm__fmts{display:flex;flex-wrap:wrap;gap:10px 16px}
+.tm__fmt{display:flex;flex-direction:column;gap:4px;min-width:200px;flex:1 1 220px;font-weight:600}
+.tm__sample{margin:4px 0 0;padding:8px 10px;background:var(--muted);border:1px solid var(--border);border-radius:6px;white-space:pre-wrap;word-break:break-word;font:13px/1.4 Consolas,monospace}
+.tm__legend{margin:6px 12px}
+.tm__list{list-style:none;margin:0;padding:0;max-height:max(240px,calc(100vh - 470px));overflow:auto}
+.tm__list li button{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:4px 12px;border:0;border-bottom:1px solid var(--border);background:none;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.tm__list li button:hover{background:var(--muted)}
+.tm__list li.is-sel button{background:var(--info-bg)}
+.tm__list-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm__list-to{font-size:12px;color:var(--muted-fg);max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm__body{display:flex;flex-direction:column;gap:10px}
+.tm__acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tm__new{border-top:1px solid var(--border);padding-top:8px}
+.tm__new h3,.tm__h3{margin:0 0 6px;font-size:13px;font-weight:700}
+.tm__mini{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding:8px;border:1px dashed var(--border);border-radius:6px}
+.tm__checks{display:flex;flex-direction:column;gap:4px;max-height:140px;overflow:auto}
+.tm__check{display:flex;gap:6px;align-items:center;font-size:13px}
+.tm__wgrid{display:grid;grid-template-columns:minmax(140px,1fr) minmax(200px,1.4fr) auto;gap:10px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--border)}
+.tm__wgrid--head{font-size:12px;font-weight:700;color:var(--muted-fg)}
+.tm__word{display:block}
+.tm__word .tm__mini{margin:0 12px 8px}
+.tm__code{font-family:var(--f-mono);font-size:12px;background:var(--muted);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.tm__issues{margin:0 0 8px;padding-left:18px;font-size:13px}
+.tm__ok{margin:0;color:var(--ok);font-weight:600;font-size:13px}
+.tm__fix{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tm__note{margin:0}
+.tm__foot{font-size:12px;color:var(--muted-fg);max-width:46ch}
+@media (max-width:900px){.tm__cols{grid-template-columns:minmax(0,1fr)}.tm__scroll{max-height:320px}.tm__wgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}}

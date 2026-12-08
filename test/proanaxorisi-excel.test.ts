@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Προαναχώρηση άδειας: Excel «Άδειες» της μονάδας (Michael, 28/11). Μόνο ψεύτικα ονόματα.
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
@@ -6,7 +7,8 @@ import path from 'path';
 import { apply, type Ctx } from '../src/shared/commands';
 import type { Status } from '../src/shared/domain';
 import type { RawSheet } from '../src/shared/roster';
-import { defaultBinding, diffStatuses, identity, parsePre, parseStatuses, planWrite, recVal, timeCols, type SourceBinding } from '../src/shared/sources';
+import { defaultBinding, diffStatuses, identity, parseStatuses, planWrite, recVal, timeCols, type SourceBinding } from '../src/shared/sources';
+import { parsePre } from '../src/core/excel-in/statusPre';
 import { Workbook } from '../src/main/xlsx';
 import { readBook, writeSource } from '../src/main/sources';
 import { fakeState } from './fixtures';

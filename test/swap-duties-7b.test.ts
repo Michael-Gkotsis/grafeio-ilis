@@ -1,13 +1,15 @@
-// Ανταλλαγή υπηρεσιών (7b): εντολή swapDuties και σχέδιο swapPlan (shared/swapDuties.ts)
+// biome-ignore-all format: ported from main #436 as it is (dense lines); the checks are the same
+// Ανταλλαγή υπηρεσιών (7b): εντολή swapDuties και σχέδιο swapPlan (core/duty/swapDuties.ts)
 import { describe, expect, it } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { Store } from '../src/main/db';
+import { Store } from '../src/main/shared/db/store';
 import { apply, type Command } from '../src/shared/commands';
 import type { AppState } from '../src/shared/domain';
 import { dutyStats, guardUnavailable, isHol, monthDuties } from '../src/shared/rules';
-import { swapPlan } from '../src/shared/swapDuties';
+import { swapPlan } from '../src/core/duty/swapDuties';
+import { blockWhy, cellOf, planLines, seatTxt } from '../src/renderer/widgets/swap-duties/model/view';
 import { fakeState } from './fixtures';
 
 const T = '2026-11-20'; const WED = '2026-12-02', SUN = '2026-12-06', MON = '2026-12-07';
@@ -51,7 +53,7 @@ describe('Ανταλλαγή υπηρεσιών: περιπτώσεις', () => 
 
 describe('Ανταλλαγή υπηρεσιών: κανόνες', () => {
   it('σπάει κανόνας (άδεια): θέλει αιτία· με force περνά και η αιτία μπαίνει στο ιστορικό', () => {
-    let s = run(base(), { t: 'declare', cmd: { type: 'LEAVE', pids: [4], from: WED, to: WED } as any });
+    const s = run(base(), { t: 'declare', cmd: { type: 'LEAVE', pids: [4], from: WED, to: WED } });
     expect(() => run(s, { t: 'swapDuties', a: A('th1'), b: { pid: 4, date: SUN, k: 'th7' } })).toThrow(/Δεν γίνεται η ανταλλαγή/);
     const r = exec(s, { t: 'swapDuties', a: A('th1'), b: { pid: 4, date: SUN, k: 'th7' }, force: 'εντολή λοχία' });
     expect(r.state.guards[WED].th1).toBe(4); expect(r.text).toMatch(/εντολή λοχία/);
@@ -141,5 +143,24 @@ describe('Ανταλλαγή υπηρεσιών: μετρητές, «Μετρά 
     st.revert(p);
     expect(JSON.stringify({ g: st.state.guards, o: st.state.dutyOnce })).toBe(before);
     st.close();
+  });
+});
+
+// rewrite: the texts of the dialog (widgets/swap-duties/model/view.ts), main's words unchanged
+describe('Ανταλλαγή υπηρεσιών: παράθυρο (rewrite)', () => {
+  it('γραμμές ελέγχου, κελί και γιατί είναι γκρι το κουμπί', () => {
+    const s = base(); const who = (id: number) => 'P' + id;
+    const pl = swapPlan(s, A('th1'), { pid: 4, date: SUN, k: 'th7' }, T);
+    expect(planLines(pl, who).map(l => (l.ok ? '✓ ' : '⚠ ') + l.text)).toEqual([
+      '✓ Κανείς δεν έχει άδεια, ιατρικό, έξοδο ή κανόνα που να εμποδίζει',
+      '⚠ ΣΚ/αργία: P3 +1 αργία (0 → 1)', '⚠ ΣΚ/αργία: P4 −1 αργία (1 → 0)',
+      '✓ Τα σύνολα του μήνα μένουν ίδια',
+    ]);
+    expect(planLines(swapPlan(s, A('th1'), { pid: 8, date: WED }, T), who).slice(-2).map(l => l.text)).toEqual(['Υπηρεσίες δεκέμβριος: P3 1 → 0', 'Υπηρεσίες δεκέμβριος: P8 0 → 1']);
+    expect(cellOf(s, 3, WED)).toEqual({ pid: 3, date: WED, k: 'th1' }); expect(cellOf(s, 8, WED)).toEqual({ pid: 8, date: WED });
+    expect(seatTxt(null)).toBe('τίποτα (κενό κελί)'); expect(seatTxt(pl.moves[0].from)).toMatch(/^Τετ 02\/12 · /);
+    expect(blockWhy(null, '', false)).toBe('Διάλεξε με ποιον'); expect(blockWhy(pl, '', false)).toBeUndefined();
+    expect(blockWhy({ ...pl, soft: ['x'] }, ' ', false)).toBe('Γράψε τον λόγο');
+    expect(blockWhy({ ...pl, past: [WED] }, '', false)).toBe('Ξεκλείδωσε τη μέρα που πέρασε'); expect(blockWhy({ ...pl, past: [WED] }, '', true)).toBeUndefined();
   });
 });

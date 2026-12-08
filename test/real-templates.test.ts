@@ -7,7 +7,7 @@ import path from 'path';
 import { readBookModel } from '../src/main/bookModel';
 import { detectBook, describeShape, type Region } from '../src/shared/shape';
 import type { Match } from '../src/shared/lexicon';
-import { readRoster, countKinds } from '../src/shared/rosterRead';
+import { readRoster, countKinds } from '../src/core/excel-in/rosterRead';
 import { convertXls } from '../src/main/xlsConvert';
 import { fillAdaptive, pickFront } from '../src/main/fillAdaptive';
 import { genHkState, DAYS } from './hk-gen';
@@ -23,17 +23,42 @@ function files(d: string, depth = 0): string[] {
   }
   return out;
 }
-const matches = (x: Region): Match[] => (x.type === 'matrix' ? [...x.cols.map(c => c.match), ...x.rows.map(r => r.match)] : x.type === 'list' ? x.cols.map(c => c.match) : [...x.left, ...x.right].map(c => c.match));
+const matches = (x: Region): Match[] =>
+  x.type === 'matrix'
+    ? [...x.cols.map((c) => c.match), ...x.rows.map((r) => r.match)]
+    : x.type === 'list'
+      ? x.cols.map((c) => c.match)
+      : [...x.left, ...x.right].map((c) => c.match);
 
 describe.skipIf(!dir)('real unit files (local only)', () => {
   it('reads and detects every file', async () => {
     const tot = { sure: 0, suggest: 0, unknown: 0 };
     for (const f of files(dir!)) {
-      const t0 = Date.now(); const book = await readBookModel(f); const shape = detectBook(book);
+      const t0 = Date.now();
+      const book = await readBookModel(f);
+      const shape = detectBook(book);
       const c = { sure: 0, suggest: 0, unknown: 0 };
       for (const s of shape.sheets) for (const r of s.regions) for (const m of matches(r)) c[m.confidence]++;
-      tot.sure += c.sure; tot.suggest += c.suggest; tot.unknown += c.unknown;
-      console.log('## ' + path.relative(dir!, f) + ' (' + book.from + (book.converter ? ' via ' + book.converter : '') + ', ' + (Date.now() - t0) + ' ms) sure=' + c.sure + ' suggest=' + c.suggest + ' unknown=' + c.unknown + '\n' + shape.sheets.map(describeShape).join('\n'));
+      tot.sure += c.sure;
+      tot.suggest += c.suggest;
+      tot.unknown += c.unknown;
+      console.log(
+        '## ' +
+          path.relative(dir!, f) +
+          ' (' +
+          book.from +
+          (book.converter ? ' via ' + book.converter : '') +
+          ', ' +
+          (Date.now() - t0) +
+          ' ms) sure=' +
+          c.sure +
+          ' suggest=' +
+          c.suggest +
+          ' unknown=' +
+          c.unknown +
+          '\n' +
+          shape.sheets.map(describeShape).join('\n'),
+      );
       // the people list of every roster-like sheet (counts only; names never printed)
       for (const sh of book.sheets) {
         const x = readRoster(sh); if (!x.found) continue;

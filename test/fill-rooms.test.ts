@@ -7,9 +7,18 @@ import { fakeState } from './fixtures';
 import type { AppState } from '../src/shared/domain';
 
 const D = '2026-10-12';
-const ctx = { today: D, newId: (() => { let i = 0; return () => 'n' + ++i; })() };
+const ctx = {
+  today: D,
+  newId: (() => {
+    let i = 0;
+    return () => 'n' + ++i;
+  })(),
+};
 const run = (s: AppState, c: Command) => apply(s, c, ctx);
-const roomsOf = (s: AppState, days: string[]) => { const pm = personMap(s.people); return new Set(days.flatMap(d => Object.values(s.guards[d] || {})).map(id => pm.get(id)!.room)); };
+const roomsOf = (s: AppState, days: string[]) => {
+  const pm = personMap(s.people);
+  return new Set(days.flatMap((d) => Object.values(s.guards[d] || {})).map((id) => pm.get(id)!.room));
+};
 
 describe('Συμπλήρωση μόνο από θαλάμους', () => {
   it('χωρίς θαλάμους (ή με κενή λίστα) ίδια με πριν', () => {
@@ -41,10 +50,14 @@ describe('Συμπλήρωση μόνο από θαλάμους', () => {
   });
   it('οι μόνιμοι Λ/Υ και Δ/Υ μπαίνουν όπως πάντα, κι ας είναι σε άλλον θάλαμο', () => {
     let s = fakeState(80);
-    s = run(s, { t: 'setSettings', settings: { fixed: { ly: 2 } }, text: 'μόνιμος' }).state;   // id 2: θάλαμος 2
+    s = run(s, { t: 'setSettings', settings: { fixed: { ly: 2 } }, text: 'μόνιμος' }).state; // id 2: θάλαμος 2
     const g = run(s, { t: 'autofill', date: D, rooms: [5] }).state.guards[D];
     expect(g.ly).toBe(2);
     const pm = personMap(s.people);
-    expect(Object.entries(g).filter(([k]) => k !== 'ly').every(([, id]) => pm.get(id)!.room === 5)).toBe(true);
+    expect(
+      Object.entries(g)
+        .filter(([k]) => k !== 'ly')
+        .every(([, id]) => pm.get(id)!.room === 5),
+    ).toBe(true);
   });
 });

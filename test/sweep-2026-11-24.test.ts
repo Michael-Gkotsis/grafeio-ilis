@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Τελικός έλεγχος παλινδρόμησης της παρτίδας του 24/11 (Michael): «bug free, βεβαιώσου ότι θα τεσταριστούν και δεν θα έχουμε regression· βεβαιώσου πχ ότι
 // μια υπηρεσία χρεώνεται σωστά στις υπηρεσίες στελεχών ή χρέωση οπλισμού και πάει λέγοντας». Εδώ τα νέα χαρακτηριστικά δουλεύουν ΜΑΖΙ σε μία κατάσταση
 // ενός μήνα: υπηρεσία «Μόνο στελέχη» (#380) + όριο υπηρεσιών στρατιώτη (#378) + κρυμμένη υπηρεσία (#379), προεπισκόπηση πραγματικού αρχείου (#377),
@@ -11,16 +12,20 @@ import { Store } from '../src/main/db';
 import { apply, type Command } from '../src/shared/commands';
 import { blocksOf, type AppState, type Cadre, type CadreDutyCfg } from '../src/shared/domain';
 import { addDays, type ISODate } from '../src/shared/dates';
-import { cadreOnlyOf, dutyCount, dutyLimitOf, fillDay, hkaiCounts, monthTxt, postsOf, seatMap } from '../src/shared/rules';
+import { fillDay as fillDayBase, hkaiCounts, monthTxt, postsOf, seatMap } from '../src/shared/rules';
+import { fillSeats } from '../src/core/cadre/dutyFill';
+import { cadreOnlyOf } from '../src/core/duty/cadreOnly';
+import { dutyCount, dutyLimitOf } from '../src/core/duty/dutyLimit';
 import { monthCount, monthLimit } from '../src/shared/cadreDuty';
 import { fillFroura, fillHkai } from '../src/main/exports';
-import { previewOf, printSetup } from '../src/main/formPreview';
+import { previewOf, printSetup } from '../src/main/features/print/formPreview';
 import { openBook, renderOpen } from '../src/main/print';
 import { Workbook } from '../src/main/xlsx';
-import { assetSheets, assetView, heldBy, registry } from '../src/shared/assets';
+import { assetSheets } from '../src/core/assets/assetSheets';
+import { assetView, heldBy, registry } from '../src/core/assets/assets';
 import { W_NUM, canOut, normWeapon, secondWeapons, weaponInfo, weaponKey, weaponSheets } from '../src/shared/weapons';
 import { openMoveList, outCountOn } from '../src/shared/weaponView';
-import { mockApi } from '../src/renderer/mockApi';
+import { mockApi } from '../src/renderer/shared/api/mockApi';
 import { normGreek } from '../src/shared/text';
 import { frouraChecks } from '../src/shared/preflight';
 import { fillOuts } from '../src/main/exports';
@@ -41,6 +46,8 @@ const CFG: Partial<CadreDutyCfg> = {
   limits: { off: { base: 12, extra: 1 }, nco: { base: 12, extra: 1 } }, rest: 1, carry: true, fairHol: true
 };
 const LIMIT = 12;
+// the commands give `fillSeats` to `fillDay`: core/duty cannot import core/cadre, so the caller hands the cadre filler over
+const fillDay = (s: AppState, d: ISODate, rooms: readonly number[] | null) => fillDayBase(s, d, rooms, fillSeats);
 
 interface Seed { s: AppState; key: string; hid: string[]; cl: Cadre[]; hidName: string }
 // 60 στρατιώτες (χωρίς πόστα και Σ.Ι.), 4 στελέχη στην ομάδα g, υπηρεσία «Μόνο στελέχη», κρυμμένα τα μαγειρεία, όριο υπηρεσιών
@@ -434,7 +441,7 @@ describe('7. κενές θέσεις: ό,τι λέει η οθόνη είναι 
     expect(out.empty!.length).toBeGreaterThan(0);
     const msg = frouraChecks(s, d).map(c => c.text).find(x => /κενές θέσεις/.test(x))!;
     expect(msg).toBeDefined(); expect(msg).toMatch(/^2 κενές θέσεις/); expect(msg).not.toContain('ΚΕΝΗ'); expect(msg).toContain('θα μείνουν κενές');
-    const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'screens', 'guard.ts'), 'utf8');
+    const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'pages', 'guard', 'ui', 'GuardScreen.tsx'), 'utf8');   // the Excel card became the dock (UX v2 step 2)
     expect(src).not.toMatch(/γράφεται\s*«ΚΕΝΗ»/); expect(src).toContain('κενό στο Excel');
   });
 });

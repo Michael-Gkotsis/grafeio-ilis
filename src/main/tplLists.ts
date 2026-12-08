@@ -1,42 +1,46 @@
-// Η πλευρά του main για τις λίστες ΑΛΛΗΣ μονάδας (3β): κατάσταση υπηρεσιών σε λίστα, εξοδούχοι/αδειούχοι δίπλα δίπλα, θαλαμιζόμενοι με VLOOKUP.
-//   listsFill     γεμίζει το αρχείο της μονάδας (ΦΡΟΥΡΑ ή Εξοδούχοι) όταν υπάρχει αποθηκευμένη αντιστοίχιση για αυτό: null = η παλιά διαδρομή (fillFroura / fillOuts)
-//   svcModel…     το μοντέλο για το παράθυρο «Αντιστοίχιση…» (μόνο ανάγνωση)
-// Όλες οι εγγραφές περνούν από το safeWrite (τύποι, ετικέτες, παιδιά συγχωνεύσεων δεν πειράζονται ποτέ) και βγαίνουν με κεφαλαία. Δεν προστίθεται φύλλο ή κείμενο εξήγησης.
+// biome-ignore-all format: dense table-style code, kept line for line as in main (reformatted it breaks the size limits of rule 6; a later PR splits it)
+// The main side of the lists of ANOTHER unit (phase 3b): a service list, the outs and leaves side by side, people in rooms with VLOOKUP.
+// Purpose: `listsFill` fills the unit's file (ΦΡΟΥΡΑ or Εξοδούχοι) when a mapping is saved for it (null = the old way, `fillFroura` /
+//   `fillOuts`); `listModelOf` and `draftState` / `listTry` feed the dialog «Αντιστοίχιση…» (read only).
+// Does NOT: decide what a list means (core/excel-in/unitLists.ts does). Every write goes through `safeWrite` (a formula, a label
+//   or the child of a merge is never touched), comes out in capitals, and no sheet or explanation text is added.
+// Owner layer: main (architecture).
+// Why: ported from main (src/main/tplLists.ts, #371).
+// Covering test: test/unit-lists.test.ts.
 import { Workbook } from './xlsx';
 import { modelOfBuffer } from './bookModel';
 import { safeWrite, type PlannedWrite, type WriteReport } from './safeWrite';
-import { buildLexicon } from '../shared/lexicon';
-import { postsOf, seatMap } from '../shared/rules';
-import { outsAndStay } from '../shared/outsStay';
-import { withAutoOuts } from '../shared/autoOut';
-import { formatOf, frontTexts } from '../shared/backForm';
-import { sigsCustom, sigsFor, sigsSaved, type Sig } from '../shared/sigs';
-import { profilesOf, type ProfileKind, type TplProfile } from '../shared/tplStore';
-import { STATE_FILE_WORD, STATE_TARGETS, appHours, fixCols, headRowsOf, headTexts, hiddenBlockKeys, stateWho, detectOuts, detectRooms, detectSvc, matchSvc, oursKey, outsRowsOf, planOuts, planRooms, planSvc, planTitle, svcKeyOf, svcTargets, type OutsSheet, type RoomPlan, type SvcMatch, type SvcPlan, type SvcSheet, type SvcTarget } from '../shared/unitLists';
-import type { SheetModel } from '../shared/sheetModel';
-import type { AppState, Post } from '../shared/domain';
-import type { ISODate } from '../shared/dates';
-import { unitText } from '../shared/unit';
-import { fullName } from '../shared/domain';
-import { rankTxt } from '../shared/ranks';
-import { apply } from '../shared/commands';
-import { activePeople } from '../shared/rules';
-import { listProfileFrom, outsView, svcView, type ListForm, type ListModel, type ListReq, type ListTryRes } from '../shared/listMap';
+import { buildLexicon } from '../core/excel-in/lexicon';
+import { postsOf } from '../core/duty/posts';
+import { seatMap, activePeople } from '../core/duty/indexes';
+import { outsAndStay } from '../core/outs/outsStay';
+import { withAutoOuts } from '../core/outs/autoOut';
+import { formatOf, frontTexts } from '../core/excel-in/backForm';
+import { sigsCustom, sigsFor, sigsSaved, type Sig } from '../core/forms/sigs';
+import { profilesOf, type ListProfile, type ProfileKind, type TplProfile } from '../core/model/tplStore';
+import { STATE_FILE_WORD, STATE_TARGETS, fixCols, headRowsOf, headTexts, hiddenBlockKeys, stateWho, detectOuts, detectRooms, detectSvc, matchSvc, oursKey, outsRowsOf, planOuts, planRooms, planSvc, planTitle, svcKeyOf, svcTargets, type OutsSheet, type RoomPlan, type SvcMatch, type SvcPlan, type SvcSheet, type SvcTarget } from '../core/excel-in/unitLists';
+import type { SheetModel } from '../core/excel-in/sheetModel';
+import type { AppState } from '../core/model/state';
+import type { Post } from '../core/model/duty';
+import type { ISODate } from '../core/lib/dates';
+import { fullName } from '../core/model/person';
+import { rankTxt } from '../core/people/ranks';
+import { apply } from '../core/commands';
+import { listProfileFrom, outsView, svcView, type ListForm, type ListModel, type ListReq, type ListTryRes } from '../core/excel-in/listMap';
 import { xlsxBuffer } from './tplAdapt';
 import { restructureSvc, type AddSvc } from './formEdit';
-import { key as cellKey } from '../shared/sheetModel';
-import type { ListProfile } from '../shared/tplStore';
+import { fitBlocks } from './tplFit';
 
 export interface ListsOut { data: Buffer; warnings: string[]; sheet: string; report: ListsReport }
 export interface ListsReport { written: number; refused: { ref: string; reason: string }[]; unplaced: string[]; cleared: number; rooms: RoomPlan[]; placed: number; lines: { label: string; text: string }[] }
 const lexFor = (s: AppState, p?: TplProfile | null) => buildLexicon({ lists: s.settings.lists, ...(p && Object.keys(p.words).length ? {} : {}) });
 
 const svcDetect = (sh: SheetModel, lst: ListProfile, lex: ReturnType<typeof buildLexicon>): SvcSheet | null => {
-  const fc = fixCols(sh, 'services', lst).cols;                // στήλη που διάλεξε ο χρήστης και μετακινήθηκε: ξαναβρίσκεται από την επικεφαλίδα της
+  const fc = fixCols(sh, 'services', lst).cols;                // a column the user chose that moved: found again from its heading
   const svcCols = fc ? Object.fromEntries(Object.entries(fc).filter(([k]) => !k.includes('.'))) : undefined;
   return detectSvc(sh, { lex, ...(svcCols && Object.keys(svcCols).length ? { cols: svcCols } : {}) });
 };
-// Το φύλλο της αντιστοίχισης μέσα σε αυτό το αρχείο: με το ίδιο όνομα, αλλιώς όποιο έχει τουλάχιστον τις μισές λέξεις θέσεων της αντιστοίχισης
+/** The sheet of the mapping inside this file: the one with the same name, else the one that has at least half of the post words of the mapping. */
 export function profileSheet(sheets: SheetModel[], p: TplProfile, kind: 'services' | 'outs', s: AppState): { sheet: SheetModel; det: SvcSheet | OutsSheet; warnings: string[] } | null {
   const lex = lexFor(s, p); const lst = p.lst; if (!lst) return null;
   const det = (sh: SheetModel) => {
@@ -54,10 +58,11 @@ export function profileSheet(sheets: SheetModel[], p: TplProfile, kind: 'service
     const have = new Set((d as SvcSheet).blocks.map(b => b.key)); const hit = [...saved].filter(k => have.has(k)).length;
     if (saved.size && hit / saved.size >= 0.5) return { sheet: sh, det: d, warnings: warnOf(sh) };
   }
-  // το φύλλο άλλαξε όνομα και δεν υπάρχουν επιλογές χρήστη να συγκριθούν: το πρώτο φύλλο που έχει λίστα υπηρεσιών
+  // the sheet was renamed and there are no user choices to compare: the first sheet that has a service list
   if (kind === 'services') for (const sh of sheets) { const d = det(sh); if (d) return { sheet: sh, det: d, warnings: warnOf(sh) }; }
   return null;
 }
+/** The saved profiles of a kind that have a list mapping. */
 export function pickProfile(s: AppState, kind: ProfileKind): TplProfile[] { return profilesOf(s.settings).filter(p => p.kind === kind && p.lst); }
 
 function sigPlan(sh: SheetModel, s: AppState, d: ISODate, form: 'froura' | 'outs', given: Sig[] | null | undefined, warnings: string[]): PlannedWrite[] {
@@ -66,20 +71,21 @@ function sigPlan(sh: SheetModel, s: AppState, d: ISODate, form: 'froura' | 'outs
   if (!sigs.some(x => x.name)) return [];
   const fp = frontTexts(sh, { unit: '', place: '', d, fmt: formatOf(undefined).date, sigs });
   for (const x of sigs) if (x.name && x.title && !fp.sigsDone.includes(x.title)) warnings.push('Η υπογραφή «' + [x.art, x.title].filter(Boolean).join(' ') + '» δεν βρέθηκε στη λίστα (ή δεν έχει γραμμή για το όνομα): το όνομα δεν γράφτηκε');
-  // μόνο οι γραμμές ονομάτων υπογραφής (όχι τίτλος/τόπος: αυτά τα χειρίζεται η λίστα η ίδια)
+  // only the signature name lines (not the title or the place: the list handles those itself)
   return fp.writes.filter(w => typeof w.value === 'string' && sigs.some(x => x.name && w.value === (x.name || '').toUpperCase())).map(w => ({ sheet: w.sheet, r: w.r, c: w.c, value: w.value, exact: true, over: w.over }));
 }
 const reportOf = (rep: WriteReport) => rep.refused.map(x => ({ ref: x.sheet + '!' + x.ref, reason: x.reason }));
 
-// ------------------------------------------------------------------ δομή του εντύπου: μπλοκ που βγαίνουν, υπηρεσίες που μπαίνουν (formEdit.ts)
+// ------------------------------------------------------------------ the structure of the form: blocks that go out, duties that come in (formEdit.ts)
+/** A duty of the app as it goes into the form: its numbers, people per number and hours, after the block `a.after`, with the look of `a.like`. */
 export const addOf = (t: SvcTarget, a: { after: string; like: string }): AddSvc => ({ value: t.value, label: t.label, nums: t.groups.length, per: Math.max(1, ...t.groups.map(gp => gp.length)), hours: t.groups.map(gp => (gp[0]?.hours || '').trim()), after: a.after, like: a.like });
 interface Shaped { tpl: Buffer; sheets: SheetModel[]; sh: SheetModel; det: SvcSheet; lst: ListProfile; ours: Record<string, string> }
-async function shapeSvc(tpl: Buffer, sheets: SheetModel[], sh: SheetModel, det: SvcSheet, lst: ListProfile, targets: SvcTarget[], ours: Record<string, string>, lex: ReturnType<typeof buildLexicon>, warnings: string[], s: AppState, d: ISODate, hidden: string[] = []): Promise<Shaped | null> {
-  const remove = [...new Set([...Object.entries(lst.show || {}).filter(([, v]) => v === 'remove').map(([k]) => k), ...hidden])].filter(k => det.blocks.some(b => svcKeyOf(b) === k));
+/** The duties to add (a request for something that is no longer there, or already on the form, is dropped, with a warning when it is the app's fault). */
+function addsOf(lst: ListProfile, det: SvcSheet, targets: SvcTarget[], warnings: string[], s: AppState, d: ISODate): AddSvc[] {
   const placed = new Set(matchSvc(det, targets, lst).filter(m => (m.sure === 'sure' || m.sure === 'mine') && m.value).map(m => m.value));
   const add: AddSvc[] = [];
   for (const a of lst.add || []) {
-    if (a.value.startsWith('st:')) {                          // λίστα ατόμων σε κατάσταση: γραμμές όσοι είναι σε αυτή τη μέρα (τουλάχιστον 2)
+    if (a.value.startsWith('st:')) {                          // a list of people in a state: one row for each person on that day (at least 2)
       const st = STATE_TARGETS.find(x => x.value === a.value); const word = STATE_FILE_WORD[a.value];
       if (!st || !word) { warnings.push('Η κατάσταση που ζητήθηκε να μπει στο έντυπο δεν υπάρχει: δεν μπήκε.'); continue; }
       if (placed.has(a.value)) continue;
@@ -87,27 +93,17 @@ async function shapeSvc(tpl: Buffer, sheets: SheetModel[], sh: SheetModel, det: 
     }
     const t = targets.find(x => x.value === a.value);
     if (!t || t.kept || !t.groups.length) { warnings.push('Η υπηρεσία που ζητήθηκε να μπει στο έντυπο δεν είναι ενεργή στην εφαρμογή: δεν μπήκε.'); continue; }
-    if (placed.has(a.value)) continue;                     // υπάρχει ήδη στο αρχείο (π.χ. το έντυπο έχει ήδη βγει από εδώ)
+    if (placed.has(a.value)) continue;                     // it is already in the file (e.g. the form already came out of here)
     add.push(addOf(t, a));
   }
-  // Οι γραμμές ακολουθούν την εφαρμογή (μόνο αν ο χρήστης το άνοιξε στην Αντιστοίχιση): μπλοκ με άλλα Νούμερα × Άτομα από την υπηρεσία του αντικαθίσταται από μπλοκ με τη μορφή του ίδιου του μπλοκ
-  if (lst.fit === true) {
-    const ms = matchSvc(det, targets, lst).filter(m => (m.sure === 'sure' || m.sure === 'mine') && m.value.startsWith('blk:') && !lst.show?.[m.labelKey]);
-    const cnt = new Map<string, number>(); for (const m of ms) cnt.set(m.value, (cnt.get(m.value) || 0) + 1);
-    for (const m of ms) {
-      const t = targets.find(x => x.value === m.value); const b = m.block; const bi = det.blocks.indexOf(b);
-      if (!t || t.kept || !t.groups.length || cnt.get(m.value) !== 1 || bi < 0 || remove.includes(svcKeyOf(b)) || add.some(a => a.value === m.value)) continue;
-      if (det.blocks.filter(x => x.key === b.key).length > 1 || !b.rows.length) continue;
-      if (b.groups.length === t.groups.length && b.groups.every((gr, i) => gr.length === t.groups[i].length)) continue;
-      const last = b.rows[b.rows.length - 1].r; let hasF = false;
-      for (let r = b.rows[0].r; r <= last && !hasF; r++) for (let c = 0; c < (sh.rows[r]?.length ?? 0); c++) if (sh.fx.has(cellKey(r, c))) { hasF = true; break; }
-      if (hasF) { warnings.push('Το μπλοκ «' + b.label + '» έχει τύπους μέσα στις γραμμές του: οι γραμμές του δεν προσαρμόστηκαν στην εφαρμογή.'); continue; }
-      const hc = det.cols.hours.c; const mine = appHours(s, t);
-      const fileHours = (gi: number) => { const ug = b.groups[gi]; const row = ug ? b.rows[ug[0]] : undefined; return hc != null && row ? String(sh.rows[row.r]?.[hc] ?? '').trim() : ''; };
-      add.push({ value: m.value, label: b.label, nums: t.groups.length, per: Math.max(1, ...t.groups.map(gp => gp.length)), hours: t.groups.map((_, gi) => mine?.[gi] || fileHours(gi)), after: bi === 0 ? '^' : svcKeyOf(det.blocks[bi - 1]), like: svcKeyOf(b), stack: true, shifts: b.rows.some(x => x.shift !== '') });
-      remove.push(svcKeyOf(b));
-    }
-  }
+  return add;
+}
+/** Restructures the copy: the saved keys and the `ours` marks follow the new rows. null = nothing to do, or it was not safe (a warning says why). */
+async function shapeSvc(tpl: Buffer, sh: SheetModel, det: SvcSheet, lst: ListProfile, targets: SvcTarget[], ours: Record<string, string>, lex: ReturnType<typeof buildLexicon>, warnings: string[], s: AppState, d: ISODate, hidden: string[] = []): Promise<Shaped | null> {
+  const remove = [...new Set([...Object.entries(lst.show || {}).filter(([, v]) => v === 'remove').map(([k]) => k), ...hidden])].filter(k => det.blocks.some(b => svcKeyOf(b) === k));
+  const add = addsOf(lst, det, targets, warnings, s, d);
+  // the rows follow the app (only when the user turned it on in «Αντιστοίχιση»): a block with other Numbers × People than the duty is replaced by a block with the shape of the duty
+  if (lst.fit === true) fitBlocks(sh, det, lst, targets, s, remove, add, warnings);
   if (!remove.length && !add.length) return null;
   const r = await restructureSvc(tpl, sh, det, { remove, add }, x => svcDetect(x, lst, lex));
   if (!r.ok) { warnings.push(...r.warnings); return null; }
@@ -120,8 +116,10 @@ async function shapeSvc(tpl: Buffer, sheets: SheetModel[], sh: SheetModel, det: 
   return { tpl: r.data, sheets: r.sheets, sh: r.sheet, det: r.det, lst: { ...lst, posts, show }, ours: o2 };
 }
 
-// ------------------------------------------------------------------ το γέμισμα
+// ------------------------------------------------------------------ the fill
+/** What to fill: `kind`; `profile` / `sheets` / `dryRun` are for the trial (nothing is saved). */
 export interface FillIn { kind: 'services' | 'outs'; sheets?: SheetModel[]; sigs?: Sig[] | null; sheet?: string; profile?: TplProfile | null; dryRun?: boolean }
+/** Fills the unit's file with the saved mapping. `null` = no mapping fits this file (the caller uses the old way). */
 export async function listsFill(tpl: Buffer, s: AppState, d: ISODate, o: FillIn): Promise<ListsOut | null> {
   const profiles = o.profile ? [o.profile] : pickProfile(s, o.kind);
   if (!profiles.length) return null;
@@ -135,14 +133,14 @@ export async function listsFill(tpl: Buffer, s: AppState, d: ISODate, o: FillIn)
   if (o.kind === 'services') {
     let det = hit.det as SvcSheet; const posts: Post[] = postsOf(s.settings);
     const targets: SvcTarget[] = svcTargets(s, posts);
-    // δομή: μπλοκ που δεν υπάρχουν πια στο έντυπο βγαίνουν, υπηρεσίες που λείπουν μπαίνουν (στο αντίγραφο που βγαίνει)· οι θέσεις των γραμμών μετά είναι άλλες
-    // ανενεργή υπηρεσία χωρίς «Να μένει στο έντυπο»: το μπλοκ της βγαίνει κι εδώ (υπολογίζεται κάθε φορά, δεν γράφεται στο προφίλ)
+    // structure: blocks that are no longer on the form go out, duties that are missing come in (in the copy that comes out); the rows after that are other rows
+    // an inactive service without «Να μένει στο έντυπο»: its block leaves here too (computed each time, not written in the profile)
     const hidden = lstE ? hiddenBlockKeys(s, det, lstE, targets) : [];
     if (lstE && (lstE.fit === true || lstE.add?.length || hidden.length || Object.values(lstE.show || {}).includes('remove'))) {
-      const sp = await shapeSvc(tpl, sheets, hit.sh, det, lstE, targets, ours, lex, warnings, s, d, hidden);
+      const sp = await shapeSvc(tpl, hit.sh, det, lstE, targets, ours, lex, warnings, s, d, hidden);
       if (sp) { tplE = sp.tpl; sheets = sp.sheets; hit = { p: hit.p, sh: sp.sh, det: sp.det }; det = sp.det; lstE = sp.lst; ours = sp.ours; }
     }
-    // τι είναι κάθε μπλοκ: οι επιλογές του χρήστη, αλλιώς μόνο ό,τι είναι σίγουρο (ό,τι μένει Πρόταση / άγνωστο δεν γράφεται)· «φαίνεται, δεν γεμίζει» = ανενεργό
+    // what each block is: the choices of the user, else only what is sure (a Πρόταση or unknown block is not written); «shows but is not filled» = off
     const ms: SvcMatch[] = matchSvc(det, targets, lstE).map(m => (lstE?.show?.[m.labelKey] ? { ...m, value: '', sure: 'ignored' as const } : m.sure === 'sure' || m.sure === 'mine' ? m : { ...m, value: '' }));
     const sp: SvcPlan = planSvc(hit.sh, det, ms, targets, s, d, posts, ours, lex, lstE?.name, lstE?.fit === true);
     plan.push(...sp.writes); placed = sp.placed.length; cleared = sp.cleared; unplaced.push(...sp.unplaced.map(x => x.label + ': ' + x.who));
@@ -153,14 +151,14 @@ export async function listsFill(tpl: Buffer, s: AppState, d: ISODate, o: FillIn)
     const t = planTitle(hit.sh, det.title, d); if (t.write) plan.push(t.write); if (t.warning) warnings.push(t.warning);
     plan.push(...sigPlan(hit.sh, s, d, 'froura', o.sigs, warnings));
   } else {
-    const det = hit.det as OutsSheet; const sa = withAutoOuts(s, d); const { outs } = outsAndStay(sa, d);   // Αυτόματοι εξοδούχοι (autoOut.ts)
+    const det = hit.det as OutsSheet; const sa = withAutoOuts(s, d); const { outs } = outsAndStay(sa, d);   // Αυτόματοι εξοδούχοι (core/outs/autoOut.ts)
     const rows = outsRowsOf(sa, d, outs);
     const op = planOuts(hit.sh, det, rows, ours, hit.p.lst?.name);
     plan.push(...op.writes); placed = op.counts.o + op.counts.l; lines.push({ label: 'Εξοδούχοι', text: op.counts.o + ' άτομα' }, { label: 'Αδειούχοι', text: op.counts.l + ' άτομα' }); cleared = op.cleared; unplaced.push(...op.unplaced.map(x => x.who)); warnings.push(...op.warnings);
     const t = planTitle(hit.sh, det.titleRow, d, /^ΚΑΤΑΣΤΑΣΗ ΕΞΟΔΟΥΧΩΝ/, 'ΚΑΤΑΣΤΑΣΗ ΕΞΟΔΟΥΧΩΝ'); if (t.write) plan.push(t.write); if (t.warning) warnings.push(t.warning);
     plan.push(...sigPlan(hit.sh, s, d, 'outs', o.sigs, warnings));
   }
-  // οι θαλαμιζόμενοι του ίδιου αρχείου (κλειδιά για τους τύπους της μονάδας)
+  // the people in rooms of the same file (keys for the formulas of the unit)
   const rooms: RoomPlan[] = [];
   if (o.kind === 'services') for (const rp of pickProfile(s, 'rooms')) {
     for (const det of detectRooms(sheets)) {
@@ -174,9 +172,9 @@ export async function listsFill(tpl: Buffer, s: AppState, d: ISODate, o: FillIn)
   const data = o.dryRun ? tpl : await wb.save({ lowerOrd: true });
   return { data, warnings: [...new Set(warnings)], sheet: hit.sh.name, report: { written: rep.written.length, refused: reportOf(rep), unplaced, cleared, rooms, placed, lines } };
 }
-void seatMap; void svcKeyOf; void unitText;
 
-// ------------------------------------------------------------------ η οθόνη «Αντιστοίχιση…»
+// ------------------------------------------------------------------ the screen «Αντιστοίχιση…»
+/** The model of the dialog «Αντιστοίχιση…» for a file (`want` = the sheet the user picked). */
 export async function listModelOf(file: string, s: AppState, form: ListForm, want?: string): Promise<{ model: ListModel; sheets: SheetModel[]; buf: Buffer }> {
   const buf = await xlsxBuffer(file); const sheets = await modelOfBuffer(buf);
   const kind = form === 'outs' ? 'outs' as const : 'services' as const; const lex = lexFor(s);
@@ -185,7 +183,7 @@ export async function listModelOf(file: string, s: AppState, form: ListForm, wan
   const det = (sh: SheetModel, cols?: Record<string, number>) => (kind === 'services' ? detectSvc(sh, { lex, ...(cols ? { cols } : {}) }) : detectOuts(sh, cols ? { cols } : {}));
   const pickName = want && sheets.some(x => x.name === want) ? want : hit?.sheet.name ?? sheets.find(x => det(x))?.name ?? sheets[0]?.name ?? '';
   const sh = sheets.find(x => x.name === pickName);
-  const own = prof && prof.lst && hit?.sheet.name === pickName ? prof.lst : null;
+  const own = prof?.lst && hit?.sheet.name === pickName ? prof.lst : null;
   const d = sh ? det(sh, sh && own ? fixCols(sh, kind, own).cols : undefined) : null;
   const rp = pickProfile(s, 'rooms')[0];
   const model: ListModel = {
@@ -200,12 +198,12 @@ export async function listModelOf(file: string, s: AppState, form: ListForm, wan
   if (d && kind === 'outs') model.outs = outsView(d as OutsSheet);
   return { model, sheets, buf };
 }
-// Η δοκιμή: το προφίλ από τις επιλογές (με τις νέες υπηρεσίες που ζήτησε ο χρήστης) και η συμπλήρωση σε αντίγραφο στη μνήμη με τα σημερινά
+/** The trial: the profile from the choices (with the new services the user asked for) and a fill on a copy in memory with today's data. */
 export function draftState(s: AppState, form: ListForm, sheet: string, req: ListReq): { state: AppState; profile: TplProfile } {
   const kind = form === 'outs' ? 'outs' as const : 'services' as const;
   const prev = pickProfile(s, kind)[0] ?? null;
   const ctx = { today: '2000-01-01', newId: () => 'x' };
-  const cols = Object.fromEntries(Object.entries(req.cols).filter(([k, v]) => typeof v === 'number' && v >= 0));
+  const cols = Object.fromEntries(Object.entries(req.cols).filter(([_k, v]) => typeof v === 'number' && v >= 0));
   const prof = listProfileFrom(kind, { prev, sheet, posts: req.posts, cols, show: req.show, add: req.add, name: req.name, heads: req.heads, fit: req.fit });
   let st = apply(s, { t: 'adaptTpl', profile: prof, create: req.creates.map(c => ({ k: 'service' as const, name: c.name })), text: 'δοκιμή' }, ctx).state;
   const on = req.rooms.filter(r => r.on);
@@ -213,6 +211,7 @@ export function draftState(s: AppState, form: ListForm, sheet: string, req: List
   const saved = pickProfile(st, kind)[0]; if (!saved) throw new Error('Η αντιστοίχιση δεν αποθηκεύεται (λάθος μορφή)');
   return { state: st, profile: saved };
 }
+/** The trial fill with today's data: what would be written, kept, refused. Nothing is saved. */
 export async function listTry(sheets: SheetModel[], buf: Buffer, s: AppState, d: ISODate, form: ListForm, sheet: string, req: ListReq): Promise<ListTryRes> {
   const { state, profile } = draftState(s, form, sheet, req);
   const out = await listsFill(buf, state, d, { kind: form === 'outs' ? 'outs' : 'services', sheets, profile, dryRun: true });

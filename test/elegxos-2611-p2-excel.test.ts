@@ -1,10 +1,12 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Έλεγχος 25/11, πακέτο Π2: το Μητρώο οπλισμού λέει ό,τι η Κατάσταση οπλισμού. Αλλάζουν τιμές του Excel ΜΗΤΡΩΟ ΟΠΛΙΣΜΟΥ
 // (Michael 25/11: «Ναι, και τα δύο»): (1) υλικό με τον ίδιο αριθμό δεν κρύβει το κύριο όπλο ατόμου, (2) δεύτερο όπλο ΑΠΩΝ σε υπηρεσία
 // εκτός στρατοπέδου. Μόνο ψεύτικα ονόματα.
 import { describe, expect, it } from 'vitest';
 import { apply, type Command } from '../src/shared/commands';
 import { blocksOf, type AppState } from '../src/shared/domain';
-import { assetCfgOf, assetSheets, registry, rowPlace } from '../src/shared/assets';
+import { assetCfgOf, registry, rowPlace } from '../src/core/assets/assets';
+import { assetSheets } from '../src/core/assets/assetSheets';
 import { secondText, secondWeapons, weaponInfo } from '../src/shared/weapons';
 import { fakeState } from './fixtures';
 

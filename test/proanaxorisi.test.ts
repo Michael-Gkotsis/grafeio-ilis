@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Προαναχώρηση άδειας στρατιώτη (Michael, 28/11): φεύγει πριν από την επίσημη πρώτη μέρα. Μόνο ψεύτικα ονόματα.
 import { describe, it, expect } from 'vitest';
 import { apply, type Command, type Ctx } from '../src/shared/commands';

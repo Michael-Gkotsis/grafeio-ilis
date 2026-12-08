@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines)
 // Θρήσκευμα (Michael, 18/11): πεδίο καρτέλας, λίστα στις Ρυθμίσεις, στήλη και φίλτρο στα Έντυπα, φίλτρο στο Προσωπικό. Μόνο ψεύτικα στοιχεία.
 import { describe, expect, it } from 'vitest';
 import type { Cadre } from '../src/shared/domain';

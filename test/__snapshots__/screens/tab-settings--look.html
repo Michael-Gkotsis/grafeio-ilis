@@ -1,0 +1,166 @@
+<div>
+  <div class="page-head">
+    <div>
+      <h1>
+        Ρυθμίσεις
+      </h1>
+      <p class="page-head__sub">
+        Η μονάδα, οι υπηρεσίες, οι λίστες, τα αρχεία Excel και τα έντυπα που συμπληρώνει η εφαρμογή.
+      </p>
+    </div>
+    <input type="search" class="ui-input settings__search" aria-label="Αναζήτηση ρύθμισης" placeholder="Βρες ρύθμιση…" value=""/>
+  </div>
+  <div class="settings__grid">
+    <nav class="settings__nav" aria-label="Ρυθμίσεις">
+      <button type="button" class="settings__navitem">
+        Αρχή
+      </button>
+      <button type="button" class="settings__navitem">
+        Η μονάδα μου
+      </button>
+      <button type="button" class="settings__navitem">
+        Υπηρεσίες
+      </button>
+      <button type="button" class="settings__navitem">
+        Έξοδοι και ΗΚΑΙ
+      </button>
+      <button type="button" class="settings__navitem">
+        Λίστες και κωδικοί
+      </button>
+      <button type="button" class="settings__navitem">
+        Αρχεία Excel
+      </button>
+      <button type="button" class="settings__navitem">
+        Χαρτιά: υπογραφές και θέσεις
+      </button>
+      <button type="button" class="settings__navitem" aria-current="page">
+        Αυτός ο υπολογιστής
+      </button>
+    </nav>
+    <div class="settings__body">
+      <div class="settings__tabs">
+        <div class="ui-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected="true">
+            Εμφάνιση
+          </button>
+          <button type="button" role="tab" aria-selected="false">
+            Ώρα και ζώνη ώρας
+          </button>
+          <button type="button" role="tab" aria-selected="false">
+            Αντίγραφα ασφαλείας
+          </button>
+          <button type="button" role="tab" aria-selected="false">
+            Ενημερώσεις
+          </button>
+        </div>
+      </div>
+      <section class="ui-card">
+        <div class="ui-card__head">
+          <h2>
+            Εμφάνιση (αυτός ο υπολογιστής)
+          </h2>
+        </div>
+        <div class="ui-card__body">
+          <div class="pref">
+            <div>
+              <b>
+                Θέμα
+              </b>
+              <small>
+                Στα Windows 7 το «Όπως τα Windows» είναι φωτεινό.
+              </small>
+            </div>
+            <div class="ui-seg ui-seg--sm" role="group">
+              <button type="button" aria-pressed="false">
+                Φωτεινό
+              </button>
+              <button type="button" aria-pressed="false">
+                Σκοτεινό
+              </button>
+              <button type="button" aria-pressed="true">
+                Όπως τα Windows
+              </button>
+            </div>
+          </div>
+          <div class="pref">
+            <div>
+              <b>
+                Μέγεθος οθόνης
+              </b>
+              <small>
+                Το πυκνό χωρά περισσότερες γραμμές σε οθόνη 1024×768.
+              </small>
+            </div>
+            <div class="ui-seg ui-seg--sm" role="group">
+              <button type="button" aria-pressed="true">
+                Άνετο
+              </button>
+              <button type="button" aria-pressed="false">
+                Πυκνό
+              </button>
+            </div>
+          </div>
+          <div class="pref">
+            <div>
+              <b>
+                Μενού αριστερά
+              </b>
+              <small>
+                Αυτόματο: μόνο εικόνες σε οθόνες κάτω από 1024px. Αλλάζει και με Ctrl+B.
+              </small>
+            </div>
+            <div class="ui-seg ui-seg--sm" role="group">
+              <button type="button" aria-pressed="false">
+                Με λέξεις
+              </button>
+              <button type="button" aria-pressed="false">
+                Μόνο εικόνες
+              </button>
+              <button type="button" aria-pressed="true">
+                Αυτόματο
+              </button>
+            </div>
+          </div>
+          <div class="pref">
+            <div>
+              <b>
+                Το χαρτί στην οθόνη
+              </b>
+              <small>
+                Το «Να χωρά όλο» μικραίνει το έντυπο για να φαίνεται όλο το πλάτος.
+              </small>
+            </div>
+            <div class="ui-seg ui-seg--sm" role="group">
+              <button type="button" aria-pressed="true">
+                Να χωρά όλο
+              </button>
+              <button type="button" aria-pressed="false">
+                Πραγματικό μέγεθος
+              </button>
+            </div>
+          </div>
+          <div class="pref">
+            <div>
+              <b>
+                Βαθμός και όπλο πριν το όνομα
+              </b>
+              <small>
+                π.χ. ΣΤΡ (ΠΖ) ΠΑΠΑΔΟΠΟΥΛΟΣ Γ. στις οθόνες· τα Excel δεν αλλάζουν
+              </small>
+            </div>
+            <div class="ui-seg ui-seg--sm" role="group">
+              <button type="button" aria-pressed="true">
+                Ναι
+              </button>
+              <button type="button" aria-pressed="false">
+                Όχι
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<div class="ui-toasts" aria-live="polite">
+</div>

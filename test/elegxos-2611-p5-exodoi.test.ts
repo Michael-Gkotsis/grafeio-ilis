@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Έλεγχος 25/11, πακέτο Π5: όλα τα αρχεία που βγάζει η εφαρμογή, με επικεφαλίδα που σχεδίασες (μεγάλες και στενές εικόνες,
 // πολλές γραμμές) και τα Έντυπα με κάθε στήλη, 400 άτομα και κενές τιμές. Κανόνες: «Όπως σήμερα» = ίδιο αρχείο με πριν,
 // η επικεφαλίδα δεν προσθέτει σελίδα, ΚΕΦΑΛΑΙΑ, ημερομηνίες ηη/μμ/εεεε, ποτέ «undefined»/«NaN». Μόνο ψεύτικα ονόματα.
@@ -9,9 +10,9 @@ import zlib from 'zlib';
 import crypto from 'crypto';
 import { fillFroura, fillHkai, fillOuts, signMade } from '../src/main/exports';
 import * as XL from '../src/main/excel';
-import { previewOf } from '../src/main/formPreview';
+import { previewOf } from '../src/main/features/print/formPreview';
 import { Workbook } from '../src/main/xlsx';
-import { setImageDir } from '../src/main/eikones';
+import { setImageDir } from '../src/main/shared/images';
 import { buildTemplate, fillReport } from '../src/main/reports';
 import { FIELDS, SPLITS, candidates, defaultPick, forBuild, withBuilt, type RepKind, type Report } from '../src/shared/reports';
 import type { DocHead, HeadItem } from '../src/shared/docHead';

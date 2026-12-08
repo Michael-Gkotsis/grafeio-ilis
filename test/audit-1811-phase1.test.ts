@@ -1,3 +1,4 @@
+// biome-ignore-all format: dense test file kept line for line as in main
 // Έλεγχος 18/11, φάση 1: Άγνοια/Λιποταξία/Αδικαιολόγητη απουσία στη ΔΥΝΑΜΗ των Εξοδούχων (ομάδα Β5 ή της επιλογής), όνομα αρχείου
 // «ΕΞΟΔΟΥΧΟΙ-ΔΥΝΑΜΗ» από τις Ρυθμίσεις, και αντίγραφο/επαναφορά εικόνων και προτύπων εντύπων από USB
 import { describe, it, expect } from 'vitest';
@@ -6,7 +7,7 @@ import os from 'os';
 import path from 'path';
 import { fillOuts } from '../src/main/exports';
 import { Workbook } from '../src/main/xlsx';
-import { copyTemplates, restoreExtras, TPL_FOLDER, IMG_DIR } from '../src/main/eikones';
+import { copyTemplates, restoreExtras, TPL_FOLDER, IMG_DIR } from '../src/main/shared/images';
 import { apply, type Ctx } from '../src/shared/commands';
 import { dayBook, DAY_GROUPS } from '../src/shared/outsDay';
 import { fileNameOf } from '../src/shared/fileNames';

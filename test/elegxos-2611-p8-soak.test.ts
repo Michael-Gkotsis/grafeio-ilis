@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Έλεγχος 26/11, πακέτο Π8 (τελικός έλεγχος όλων μαζί): «μια μέρα στο γραφείο» × 90 μέρες με τυχαίες ρυθμίσεις (κέντρο/μονάδα, λίγοι ή
 // πολλοί στρατιώτες, στελέχη με πρόγραμμα υπηρεσιών, «Μόνο στελέχη», μόνιμοι, όριο, όπλα και υλικό) και τυχαίες ενέργειες όπως του λοχία
 // (άδειες, ΣΤΕΠ, ποινές, έξοδοι, κινήσεις δύναμης, νέοι και φεύγοντες, αυτόματη συμπλήρωση, χρεώσεις όπλων, άδειες στελεχών, αναίρεση).
@@ -9,14 +10,15 @@ import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'
 import { apply, type Command } from '../src/shared/commands';
 import { blocksOf, type AppState, type Person, type TypeKey } from '../src/shared/domain';
 import { addDays, type ISODate } from '../src/shared/dates';
-import { cadreOf, cadreOnlyAll, dutyStats, guardUnavailable, postsOf, statusWarn, twoMode } from '../src/shared/rules';
-import { linkedSvc } from '../src/shared/cadreDuty';
-import { registry } from '../src/shared/assets';
+import { cadreOf, dutyStats, guardUnavailable, postsOf, statusWarn, twoMode } from '../src/shared/rules';
+import { cadreOnlyAll } from '../src/core/duty/cadreOnly';
+import { linkedSvc } from '../src/core/cadre/seatLink';
+import { registry } from '../src/core/assets/assets';
 import { weaponKey } from '../src/shared/weapons';
 import { Store } from '../src/main/db';
 import { fillFroura, fillHkai, fillOuts, sigsOf } from '../src/main/exports';
 import { buildTemplate, fillReport } from '../src/main/reports';
-import { makeHdDocx } from '../src/main/hdDocx';
+import { makeHdDocx } from '../src/main/hdDocxHead';
 import { defaultPick, withBuilt, PRESETS, type Report } from '../src/shared/reports';
 import { hdTags } from '../src/shared/hd';
 import JSZip from 'jszip';
@@ -36,6 +38,7 @@ const pick = <T,>(r: () => number, a: T[]): T => a[Math.floor(r() * a.length)];
 
 // ---------- η ρύθμιση ----------
 // τα ίδια κλειδιά KV με το db.ts (δεν εξάγονται)
+const ORD = /(?<![\p{L}\d])(\d+)(ος|ου|ης|οι|ες|ων|ο|η)(?![\p{L}\d])/gu;   // ordinal number: its ending stays lower case (1ο, 2η, 3ος)
 const KV_KEYS = ['rules', 'settings', 'printed', 'baseline', 'hkaiManual', 'cadreList', 'cadreAbs', 'cadreGrants', 'cadreNoDuty', 'cadreDuties', 'cadreDutyOf', 'assets', 'assetLog', 'dutyLog', 'nightTraining', 'weaponLog', 'dutyFix', 'notes', 'outNotes', 'imer', 'hd', 'dayPlan', 'backFix', 'lastExpire', 'dutyOnce'];
 const SIZES = [0, 1, 2, 3, 5, 8, 14, 25, 40, 70, 120];
 interface Cfg { n: number; unit: boolean; nc: number; limit: number; fixed: boolean; two: 'never' | 'last' | 'free'; weapons: boolean }
@@ -86,7 +89,6 @@ function linkErrors(s: AppState, d: ISODate, err: string[]) {
 
 // ---------- έλεγχος των Excel ----------
 const LOWER = /[a-zα-ωά-ώ]/;
-const ORD = /(?<![\p{L}\d])(\d+)(ος|ου|ης|οι|ες|ων|ο|η)(?![\p{L}\d])/gu;   // τακτικός αριθμός: η κατάληξη μένει με πεζά (1ο, 2η, 3ος)
 const SEAT = /^([Α-Ω]+\d*[α-ω]|\d+ο)$/;          // κωδικοί θέσεων, π.χ. Θ1α, και τα νούμερα «1ο» της ΦΡΟΥΡΑΣ: ακριβώς όπως είναι
 // Γνωστό (Π8, ερώτηση στον Michael): η σημείωση κάτω από τον Έλεγχο υπηρεσιών είναι με πεζά από το #362· περιμένει απάντηση πριν αλλάξει η έξοδος
 const KNOWN_LOWER = /^Θ1α… θαλαμοφύλακας/;

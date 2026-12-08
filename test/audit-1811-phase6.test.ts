@@ -1,27 +1,29 @@
+// biome-ignore-all format: ported verbatim from main (#368)
 // Έλεγχος 18/11, φάση 6: Σ11 στήλες/χωρισμός Έντυπων, Σ13 ΑΥΔΜ και Ιλχος της ΗΔ από το πρόγραμμα στελεχών, Σ14 υπενθυμίσεις του Σήμερα,
 // Σ15 Ctrl+K και οδηγός, Σ16 Άγνοια/Λιποταξία/Αδικαιολόγητη απουσία στο Excel της μονάδας και άδειες στελεχών σε δικές σου στήλες της ΗΚΑΙ.
 // Μόνο ψεύτικα ονόματα. Κάθε έλεγχος έχει και «ό,τι υπήρχε μένει ίδιο».
 import { describe, it, expect } from 'vitest';
-import fs from 'fs';
-import path from 'path';
-import type { AppState, Asset, Cadre, CadreDutyCfg, Person, Status } from '../src/shared/domain';
+import type { AppState, Cadre, CadreDutyCfg, Person, Status } from '../src/shared/domain';
+import type { Asset } from '../src/core/model/assets';
 import { FIELDS, SPLITS, SPLIT_NOUN, DATE_FIELDS, fieldValue, groupOf, groupsOf } from '../src/shared/reports';
 import { hdAuto, hdDocOf, hdRosterOn, hdTags, cadreTxt } from '../src/shared/hd';
 import { cadreDutyGaps, maintDueRows } from '../src/shared/reminders';
-import { assetView } from '../src/shared/assets';
+import { assetView } from '../src/core/assets/assets';
 import { hkaiCadreLeaveLines, hkaiLeaveLines, lineText } from '../src/shared/hkaiText';
 import { apply, type Command } from '../src/shared/commands';
 import { quotaBalances, apalLeft } from '../src/shared/cadreBalance';
 import { baseOf, diffStatuses, KIND, parseStatuses, planWrite, typeOfValue, fieldValue as srcValue, type SourceBinding } from '../src/shared/sources';
 import type { RawSheet } from '../src/shared/roster';
 import { GUIDE } from '../src/renderer/guideText';
+import { reminderTasks } from '../src/renderer/pages/today/model/view';
+import { paletteActions } from '../src/renderer/app/paletteActions';
+import { SET_SECTIONS } from '../src/renderer/pages/settings/model/screenView';
 import { GUIDE_TITLES } from '../src/renderer/guideTopic';
 import { fakeState } from './fixtures';
 
 const D = '2026-11-17';
 let n = 0;
 const run = (s: AppState, c: Command) => apply(s, c, { today: D, newId: () => 'z' + ++n }).state;
-const src = (f: string) => fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', f), 'utf8');
 
 const CFG: Partial<CadreDutyCfg> = {
   groups: [
@@ -147,27 +149,32 @@ describe('Σ14: υπενθυμίσεις του Σήμερα', () => {
     expect(cadreDutyGaps(fakeState(6), D)).toEqual([]);   // πρόγραμμα που δεν χρησιμοποιείται
   });
   it('η οθόνη έχει τις εργασίες με πλοήγηση', () => {
-    const t = src('screens/other.ts');
-    expect(t).toMatch(/key: 'cduty'[^\n]*nav\.go\('cadre', \{ cview: 'duty'/);
-    expect(t).toMatch(/nav\.go\('vehicles'\)/); expect(t).toMatch(/nav\.go\('weapons', \{ wtab: 'mitroo' \}\)/);
+    const calls: [string, unknown][] = [];
+    const nav = { go: (v: string, p?: unknown) => calls.push([v, p]) } as never;
+    const mk = (id: string, vehicle: boolean) => ({ row: { a: { id, type: 'Χ', no: id }, cat: { kind: vehicle ? 'vehicle' : 'material' } }, overdue: false }) as never;
+    const tasks = reminderTasks({ tomorrow: '2026-11-18', nav, maint: [mk('v', true), mk('m', false)], cgaps: [{ id: 's1', name: 'ΑΥΔΜ' }] } as never);
+    expect(tasks.map(t => t.key)).toEqual(['maintV', 'maintA', 'cduty']);
+    for (const t of tasks) t.fn();
+    expect(calls).toEqual([['vehicles', undefined], ['weapons', { wtab: 'mitroo' }], ['cadre', { cview: 'duty', cmonth: '2026-11', cdm: 'svc' }]]);
   });
 });
 
 describe('Σ15: Ctrl+K και οδηγός', () => {
-  const tabs = [...src('screens/settings.ts').match(/const SET_SECTIONS[^;]+;/)![0].matchAll(/\['(\w+)', '/g)].map(m => m[1]);
-  const other = src('screens/other.ts');
-  const palette = other.slice(other.indexOf('export function CommandPalette'));
+  const tabs = SET_SECTIONS.map(([k]) => k);
+  const calls: [string, Record<string, unknown> | undefined][] = [];
+  const actions = paletteActions({ nav: { go: (v: string, p?: Record<string, unknown>) => calls.push([v, p]) } as never, state: fakeState(6), today: D, tomorrow: '2026-11-18', usb: () => {} });
+  const go = (title: string) => { calls.length = 0; actions.find(a => a.t === title)?.fn(); return calls[0]; };
   it('κάθε νέα εντολή υπάρχει και πάει σε ενότητα που υπάρχει', () => {
-    const want: [string, RegExp][] = [
-      ['Μητρώο', /Μητρώο οπλισμού και υλικού'[^\n]*wtab: 'mitroo'/], ['Υπηρεσίες στελεχών', /Υπηρεσίες στελεχών \(πρόγραμμα μήνα\)'[^\n]*cview: 'duty'/], ['Πρόγραμμα', /Πρόγραμμα αδειών'[^\n]*cview: 'plan'/],
-      ['Άδειες στελεχών', /Άδειες και απαλλαγές στελεχών'[^\n]*tab: 'unit'/], ['Επικεφαλίδες', /Επικεφαλίδες εγγράφων'[^\n]*tab: 'heads'/], ['Ονόματα αρχείων', /Ονόματα αρχείων'[^\n]*tab: 'names'/],
-      ['Δικές μου στήλες', /Δικές μου στήλες '[^\n]*tab: 'unit'/], ['Αντιστοίχιση', /Αντιστοίχιση προτύπου'[^\n]*tab: 'files'/], ['Κινήσεις δύναμης', /Κινήσεις δύναμης[^\n]*tab: 'esso'/]
+    const want: [string, string, Record<string, unknown>][] = [
+      ['Οπλισμός › Μητρώο οπλισμού και υλικού', 'weapons', { wtab: 'mitroo' }], ['Στελέχη › Υπηρεσίες στελεχών (πρόγραμμα μήνα)', 'cadre', { cview: 'duty' }], ['Στελέχη › Πρόγραμμα αδειών', 'cadre', { cview: 'plan' }],
+      ['Ρυθμίσεις › Άδειες και απαλλαγές στελεχών', 'templates', { tab: 'unit' }], ['Ρυθμίσεις › Επικεφαλίδες εγγράφων', 'templates', { tab: 'heads' }], ['Ρυθμίσεις › Ονόματα αρχείων', 'templates', { tab: 'names' }],
+      ['Ρυθμίσεις › Δικές μου στήλες ΗΚΑΙ', 'templates', { tab: 'unit' }], ['Αρχεία Excel › Πού γράφει η εφαρμογή σε αυτό το Excel', 'templates', { tab: 'files' }], ['Ρυθμίσεις › Κινήσεις δύναμης (ΕΣΣΟ και κινήσεις)', 'templates', { tab: 'esso' }]
     ];
-    for (const [n, re] of want) expect(palette, n).toMatch(re);
+    for (const [t, view, params] of want) expect(go(t), t).toEqual([view, params]);
     for (const t of ['unit', 'heads', 'names', 'files', 'esso', 'cadreDuty', 'assets']) expect(tabs).toContain(t);
   });
   it('οι τίτλοι των εντολών είναι μοναδικοί', () => {
-    const titles = [...palette.matchAll(/\{ t: '([^']+)'/g)].map(m => m[1]);
+    const titles = actions.map(a => a.t);
     expect(new Set(titles).size).toBe(titles.length);
   });
   it('οδηγός: τρία νέα θέματα, ίδια με τους τίτλους του Ctrl+K, με σύνδεσμους που υπάρχουν', () => {

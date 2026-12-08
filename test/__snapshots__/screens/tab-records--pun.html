@@ -1,0 +1,66 @@
+<div>
+  <div class="page-head">
+    <div>
+      <h1>
+        Καταστάσεις
+      </h1>
+      <p class="page-head__sub">
+        Ιατρικά, ποινές, άδειες και αιτήσεις όλων, σε ένα μέρος
+      </p>
+    </div>
+  </div>
+  <div class="statuses__tabs">
+    <div class="ui-tabs" role="tablist">
+      <button type="button" role="tab" aria-selected="false">
+        Ιατρικά (3)
+      </button>
+      <button type="button" role="tab" aria-selected="true">
+        Ποινές
+      </button>
+      <button type="button" role="tab" aria-selected="false">
+        Άδειες (4)
+      </button>
+      <button type="button" role="tab" aria-selected="false">
+        Αιτήσεις (1)
+      </button>
+    </div>
+  </div>
+  <div>
+    <div class="page-head page-head--section">
+      <div>
+        <h2 class="page-head__title">
+          Ποινές
+        </h2>
+        <p class="page-head__sub">
+          Ισχύουν αμέσως και γράφονται στην ΗΚΑΙ της μέρας που επιβλήθηκαν.
+        </p>
+      </div>
+      <button type="button" class="ui-btn ui-btn--default">
+        Νέα ποινή
+      </button>
+    </div>
+    <div style="margin-bottom:12px">
+      <div class="ui-seg" role="group">
+        <button type="button" aria-pressed="true" data-tip="Όσες ισχύουν τώρα">
+          Ισχύουν τώρα (0)
+        </button>
+        <button type="button" aria-pressed="false" data-tip="Όσες έληξαν τις τελευταίες 14 μέρες">
+          Έχουν λήξει
+        </button>
+        <button type="button" aria-pressed="false" data-tip="Όλες οι ποινές, με αναζήτηση">
+          Όλες
+        </button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <input type="search" class="ui-input" aria-label="Αναζήτηση" placeholder="Γράψε επώνυμο…" value=""/>
+    </div>
+    <div class="ui-card">
+      <div class="empty">
+        Καμία ποινή σε ισχύ.
+      </div>
+    </div>
+  </div>
+</div>
+<div class="ui-toasts" aria-live="polite">
+</div>

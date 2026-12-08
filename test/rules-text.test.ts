@@ -31,7 +31,7 @@ describe('κείμενα κανόνων', () => {
   });
   it('ο οδηγός των κανόνων λέει τις τρεις καρτέλες και τη μία ώρα εξόδου, χωρίς 16:00 και Κ-κωδικούς', () => {
     const body = GUIDE.find(x => x.id === 'rules')!.body;
-    expect(body).toMatch(/Καρτέλα «Κανόνες»/); expect(body).toMatch(/Καρτέλα «Σειρά δικαιοσύνης»/); expect(body).toMatch(/Καρτέλα «Ώρες»/); expect(body).toMatch(/Μία ώρα εξόδου/);
+    expect(body).toMatch(/Καρτέλα «Κανόνες»/); expect(body).toMatch(/Καρτέλα «Πώς διαλέγει η εφαρμογή»/); expect(body).toMatch(/Καρτέλα «Ώρες»/); expect(body).toMatch(/Μία ώρα εξόδου/);
     expect(body).not.toMatch(/16:00|Κ-\d\d/);
   });
 });

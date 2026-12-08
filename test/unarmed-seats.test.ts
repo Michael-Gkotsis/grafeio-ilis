@@ -1,6 +1,7 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Άοπλες θέσεις σε ένοπλη υπηρεσία (PR 7): PostDef.unarmed, editBlock, αυτόματη συμπλήρωση, όπλο, έντυπα
 import { describe, it, expect } from 'vitest';
-import { apply, type Ctx } from '../src/shared/commands';
+import { apply, type Command, type Ctx } from '../src/shared/commands';
 import { armedRows } from '../src/shared/armed';
 import { blocksOf, buildPosts, type AppState } from '../src/shared/domain';
 import { candidates, fieldValue, type DutyRow, type Report } from '../src/shared/reports';
@@ -10,7 +11,7 @@ import { fakeState } from './fixtures';
 let seq = 0;
 const D = '2026-10-14';
 const ctx: Ctx = { today: D, newId: () => 'u' + ++seq };
-const run = (s: AppState, cmd: any) => apply(s, cmd, ctx).state;
+const run = (s: AppState, cmd: Command) => apply(s, cmd, ctx).state;
 const AOPLO = [2, 4, 7];
 // ΣΠΕΝ, ένοπλοι οπλοφύλακες, 3 με Σ.Ι. Ι3 ΑΟΠΛΟ, «Αυστηρά Άοπλοι» με σειρά μόνο «2ο-3ο νούμερο»
 function base(strict = true): AppState {

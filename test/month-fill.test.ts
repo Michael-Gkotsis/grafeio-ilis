@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // «Συμπλήρωση μήνα…»: οι μέρες κάθε επιλογής, μόνο κενές θέσεις μελλοντικών ημερών, ίδιο αποτέλεσμα με μέρα-μέρα (autofillRange),
 // «Σταμάτα» κρατά ό,τι γέμισε, και μία αναίρεση τα γυρίζει όλα. Μόνο ψεύτικα ονόματα.
 import { describe, it, expect } from 'vitest';
@@ -6,9 +7,9 @@ import os from 'os';
 import path from 'path';
 import { apply, type Command } from '../src/shared/commands';
 import { addDays } from '../src/shared/dates';
-import { emptySeats, fillStep, monthDays, monthRange } from '../src/shared/monthFill';
+import { emptySeats, fillStep, monthDays, monthRange } from '../src/core/cadre/monthFill';
 import { postsOf } from '../src/shared/rules';
-import { Store } from '../src/main/db';
+import { Store } from '../src/main/shared/db/store';
 import { fakeState } from './fixtures';
 import type { AppState } from '../src/shared/domain';
 

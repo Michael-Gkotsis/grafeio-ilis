@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Έλεγχος υπηρεσιών (Michael, 1/12): ο κωδικός της μέρας (dayCell) είναι ένας για την οθόνη και το Excel, και οι δύο επιλογές
 // στηλών (checkCols). Με τις προεπιλογές δεν αλλάζει τίποτα: το Excel βγαίνει όπως πριν (τα κελιά και η σύνοψη του αρχείου).
 import { describe, expect, it } from 'vitest';
@@ -5,13 +6,13 @@ import crypto from 'crypto';
 import ExcelJS from 'exceljs';
 import JSZip from 'jszip';
 import { DEFAULT_BLOCKS, type AppState, type BlockDef, type Status } from '../src/shared/domain';
-import { dayCell } from '../src/shared/dayCell';
-import { checkColsOf, checkOwnCols, checkFormsOf } from '../src/shared/checkCols';
+import { dayCell } from '../src/core/duty/dayCell';
+import { checkColsOf, checkOwnCols, checkFormsOf } from '../src/core/duty/checkCols';
 import { live } from '../src/shared/ranks';
 import { PRE_CODE } from '../src/shared/hours';
 import { dutyCheck } from '../src/main/excel';
 import { Workbook } from '../src/main/xlsx';
-import { checkSheet } from '../src/renderer/sheets';
+import { checkSheet } from '../src/renderer/shared/lib/sheets/check';
 import { fakeState } from './fixtures';
 
 const YM = '2026-10';

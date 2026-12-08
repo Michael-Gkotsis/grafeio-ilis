@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // «Μόνο στελέχη» ↔ υπηρεσία στελεχών, αμφίδρομα (Michael, 24/11): στέλεχος στη θέση των Υπηρεσιών = η υπηρεσία (π.χ. ΑΥΔΜ) στο πρόγραμμα στελεχών,
 // η υπηρεσία στο πρόγραμμα γεμίζει τη θέση, και το σβήσιμο από τη μία πλευρά σβήνει και την άλλη. Μόνο ψεύτικα ονόματα.
 import { describe, expect, it } from 'vitest';

@@ -1,0 +1,82 @@
+/*
+ * Card (.ui-card, head, body, foldable toggle and summary).
+ * Does NOT: style a card inside a screen (.rep-empty and similar overrides stay in legacy.css).
+ * Owner layer: renderer/shared/ui. Imported by ui.css into layer(shared-ui) from app/styles/index.css.
+ * Why: Card.tsx draws all these classes.
+ * Covering test: bench:styles, test/contrast.test.ts.
+ */
+
+.ui-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+.ui-card__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: calc(var(--gap-2) + 5px) var(--gap-4) var(--gap-2);
+}
+/* no line under the title; a list or table that fills the card gets a thin line above it instead */
+.ui-card__head + .ui-card__body--flush {
+  border-top: 1px solid var(--border);
+}
+.ui-card__head h2 {
+  font-family: var(--f-body);
+  font-size: var(--t-card);
+  font-weight: 700;
+  color: var(--h2);
+  flex: 1;
+  min-width: 0;
+}
+.ui-card__body {
+  padding: var(--gap-3);
+}
+.ui-card__body--flush {
+  padding: 0;
+}
+/* foldable cards (Υπηρεσίες) */
+.ui-card__head h2 .ui-card__toggle {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  max-width: 100%;
+}
+.ui-card__toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.ui-card__toggle svg {
+  flex: none;
+  color: var(--muted-fg);
+  transition: transform 0.12s;
+}
+.ui-card__toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.ui-card__toggle:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ui-card--fold.is-closed .ui-card__head {
+  padding-bottom: 2px;
+}
+.ui-card__sum {
+  padding: 2px var(--gap-3) var(--gap-2) 34px;
+  font-size: 13px;
+  color: var(--muted-fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-card__toggle svg {
+    transition: none;
+  }
+}

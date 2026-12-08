@@ -1,0 +1,14 @@
+/*
+ * «Ημερήσια Διαταγή», UX v2 step 3 (modifier `hd__f.is-missing`): a field the app could not fill is tinted, so the
+ * banner «Λείπουν N πεδία» and the field are the same colour.
+ *
+ * Purpose: the look of the missing fields of widgets/hd/ui/HdTab.tsx.
+ * Does NOT: restyle the fields (`.hd__f`, legacy.css). Owner layer: renderer/widgets/hd; imported by widgets.css.
+ * Why: tokens only, no nesting, no !important. Covering test: test/contrast.test.ts.
+ */
+
+.hd__f.is-missing {
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: var(--warn-bg);
+}

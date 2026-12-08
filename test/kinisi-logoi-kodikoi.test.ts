@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Λόγοι κίνησης με κωδικό και «Μετρά ως» (Michael, 1/12): ο νέος λόγος κρατά τον στρατιώτη σε δύναμη (κατάσταση APS με kind = ο λόγος),
 // ο κωδικός φαίνεται στο Ημερολόγιο κωλυομένων και στον Έλεγχο υπηρεσιών (οθόνη = Excel), μένει αφού γυρίσει· οι παλιές κινήσεις «Εκτός δύναμης»
 // δείχνουν «-» και μετά την επιστροφή· ο Έλεγχος υπηρεσιών δείχνει όσους ήταν σε δύναμη τον μήνα. Μόνο ψεύτικα ονόματα.
@@ -6,7 +7,7 @@ import { apply, type Command, type Ctx } from '../src/shared/commands';
 import type { AppState } from '../src/shared/domain';
 import { hkaiAdikLines, linesText } from '../src/shared/hkaiText';
 import { cellOf, autoCell } from '../src/shared/imer';
-import { dayCell, monthPeople } from '../src/shared/dayCell';
+import { dayCell, monthPeople } from '../src/core/duty/dayCell';
 import { hkaiClassify, strengthOf, statusesOn } from '../src/shared/rules';
 import { LEAVE_AWAY_NO_COL, LEAVE_NO_COL, live, listRows, moveChoice, moveCode, moveCodeDefault, moveEffect, type ListItem } from '../src/shared/ranks';
 import { dutyCheck } from '../src/main/excel';

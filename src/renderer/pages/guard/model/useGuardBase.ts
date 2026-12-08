@@ -1,0 +1,105 @@
+// The first hooks of the «Υπηρεσίες» screen: store, navigation, the day, the tab and the dialog flags.
+// Purpose: `useGuardBase`, the «Μετρά για 1» question, the context hooks, the day on screen, the tab, the «Κανόνες» flag, the Ctrl+K opening and the
+//   «Ποιος κάνει τι» person; plus what is read from the state for that day (seats, blocks, empty seats).
+// Does NOT: place anybody (model/useGuardActions.ts) or draw (ui/).
+// Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); hook order is unchanged
+//   (store, toast, nav, media, export, busy, header pickers, tab, rules, fill rooms, Ctrl+K effect, who).
+// Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts.
+import { useEffect, useState } from 'react';
+import { blocksOf } from '../../../../shared/domain';
+import { postsOn, seatMap } from '../../../../shared/rules';
+import { useExport, useExportBusy, useNav, useStore } from '../../../shared/model';
+import { useMedia, useToast } from '../../../shared/ui';
+import { useHeadPick } from '../../../entities/doc-head';
+import { useFillRooms } from '../../../features/fill-rooms';
+import { useDutyOnce } from '../../../features/duty-once';
+
+/**
+ * Store, navigation, the day and the small state of the screen.
+ * @returns the context (`once`, `state`, `run`, `today`, `undoMark`, `toast`, `nav`, `mobile`, `ex`, `xb`), the day (`date`,
+ *   `setDate`), the tab (`tab`, `setTab`, `rules`, `setRules`, `who`, `setProf`) and the day's data (`g`, `seatless`,
+ *   `posts`, `pm`, `blocks`, `phase`, `empty`, `printed`)
+ */
+export function useGuardBase() {
+  // «Μετρά για 1» (main #414): first, as in main's GuardScreen
+  const once = useDutyOnce();
+  const { state, run, today, tomorrow, undoMark, lastText } = useStore();
+  const toast = useToast();
+  const nav = useNav();
+  const mobile = useMedia('(max-width: 767px)');
+  const ex = useExport();
+  const xb = useExportBusy();
+  // The header picker of each export (Επικεφαλίδες εγγράφων): the day's ΦΡΟΥΡΑ, the weekend ΦΡΟΥΡΑ and the weekend outs.
+  const hpF = useHeadPick('froura');
+  const hpPf = useHeadPick('froura');
+  const hpPo = useHeadPick('outs');
+  const date = nav.params.guardDate || tomorrow;
+  const setDate = (d: string) => nav.set({ guardDate: d });
+  const [tab, setTab] = useState('posts');
+  const [rules, setRules] = useState(false);
+  const fr = useFillRooms();
+  const [handOpen, setHandOpen] = useState(false); // «Υπηρεσίες του μήνα με το χέρι» (main #420)
+  // From Ctrl+K: opens a tab straight away, or the rules, or the duties by hand (on the check tab).
+  useEffect(() => {
+    const o = nav.params.gopen;
+    if (!o) return;
+    nav.set({ gopen: undefined });
+    if (o === 'rules') setRules(true);
+    else if (o === 'hand') {
+      setTab('check');
+      setHandOpen(true);
+    } else setTab(o);
+  }, [nav.params.gopen]); // eslint-disable-line react-hooks/exhaustive-deps
+  // «Ποιος κάνει τι»: the tab, with only the soldier when you come from a name (the key starts it again).
+  const [who, setWho] = useState<{ pid: number | null; n: number }>({ pid: null, n: 0 });
+  const setProf = (pid: number) => {
+    setWho((w) => ({ pid: pid >= 0 ? pid : null, n: w.n + 1 }));
+    setTab('who');
+  };
+  const g = state.guards[date] || {};
+  const seatless = state.dutyLog?.[date] || [];
+  const posts = postsOn(state.settings, date);
+  const pm = seatMap(state);
+  const blocks = blocksOf(state.settings) || state.settings.blocks;
+  const phase = state.settings.phase || 'sven';
+  const empty = posts.filter((x) => !g[x.k]);
+  const printed = state.printed[date];
+  return {
+    once,
+    handOpen,
+    setHandOpen,
+    state,
+    run,
+    lastText,
+    today,
+    undoMark,
+    toast,
+    nav,
+    mobile,
+    ex,
+    xb,
+    hpF,
+    hpPf,
+    hpPo,
+    date,
+    setDate,
+    tab,
+    setTab,
+    rules,
+    setRules,
+    fr,
+    who,
+    setProf,
+    g,
+    seatless,
+    posts,
+    pm,
+    blocks,
+    phase,
+    empty,
+    printed,
+  };
+}
+
+/** What {@link useGuardBase} returns. */
+export type GuardBase = ReturnType<typeof useGuardBase>;

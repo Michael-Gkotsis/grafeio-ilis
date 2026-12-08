@@ -1,0 +1,108 @@
+/*
+ * «Επόμενη ομάδα» of a «Ίδια άτομα» duty (block `stay-next`): the seats of the next period under the seats of the duty,
+ * and the picker «Αλλαγή…» (block `stay-pick`).
+ *
+ * Purpose: the look of pages/guard/ui/StayNextBox.tsx (port of main #526 in the rewrite design).
+ * Does NOT: style the parts of a seat row it reuses (`.post__pos`, `.post__who`, `.kenh-tag`) or the dialog frame (shared `Dialog`).
+ * Owner layer: renderer/pages/guard. Imported by pages/pages.css into layer(pages).
+ * Why: main kept these rules in styles.css as `.stnx*`; here they are BEM and tokens only, no nesting, no
+ *   !important, no colour literals.
+ * Covering test: test/contrast.test.ts, test/stay-change.test.ts.
+ */
+
+.stay-next {
+  margin: 0;
+  padding: 6px 0 4px;
+  border-top: 1px dashed var(--border);
+}
+.stay-next__hd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+}
+.stay-next__hd .ui-btn {
+  margin-left: auto;
+}
+.stay-next__row {
+  display: grid;
+  grid-template-columns: 166px minmax(0, 1fr) minmax(0, max-content) max-content;
+  gap: 0 12px;
+  align-items: center;
+  padding: 7px 14px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--border);
+}
+.stay-next__state .ui-badge {
+  white-space: normal;
+}
+@media (max-width: 767px) {
+  .stay-next__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+
+.stay-pick__list {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.stay-pick__opt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  cursor: pointer;
+}
+.stay-pick__opt:hover {
+  border-color: var(--primary);
+  background: var(--hover);
+}
+.stay-pick__opt.is-on {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary);
+}
+.stay-pick__opt.is-off {
+  cursor: default;
+  color: var(--muted-fg);
+  border-style: dashed;
+  background: transparent;
+}
+.stay-pick__who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.stay-pick__who small {
+  color: var(--muted-fg);
+  font-size: 12px;
+}
+.stay-pick__days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.stay-pick__day {
+  font-size: 12px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.stay-pick__day.is-off {
+  background: var(--bad-bg);
+  color: var(--bad);
+}

@@ -1,0 +1,46 @@
+/*
+ * The seats that break a rule (block `breaks`): the lines of the banner and the list dialog.
+ *
+ * Purpose: the look of the lines inside the banner of pages/guard/ui/GuardNote.tsx and of ui/BreaksDialog.tsx.
+ * Does NOT: style the banner frame (shared `NextStep`) or the dialog frame (shared `Dialog`).
+ * Owner layer: renderer/pages/guard. Imported by pages/pages.css into layer(pages).
+ * Why: sim findings P-160, P-167: a seat with a person the rules forbid must be seen and fixed in one place.
+ * Covering test: test/contrast.test.ts.
+ */
+
+.breaks__lines {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.breaks__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.breaks__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.breaks__tick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.breaks__why {
+  color: var(--muted-fg);
+}
+.breaks__note {
+  display: block;
+  font-size: 12px;
+}
+.breaks__none {
+  margin: 0;
+  color: var(--muted-fg);
+}
+.gblock__meta.is-warn {
+  color: var(--warn);
+}

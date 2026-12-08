@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Michael, 26/11: «γιατί δείχνει αυδμ/αυδμ ενώ είναι 2 διαφορετικοί κωδικοί». Στέλεχος σε δύο θέσεις «Μόνο στελέχη» την ίδια μέρα:
 // στον Έλεγχο υπηρεσιών (οθόνη και Excel) φαίνεται ο κωδικός της υπηρεσίας στελεχών κάθε θέσης (ΑΥΔΜ/ΕΕΑΣ), όχι ο κωδικός θέσης (Υ1/Υ2).
 // Αν η 2η θέση δεν έχει διαλέξει «Αντιστοιχεί στην υπηρεσία στελεχών», μετρά ως η 1η υπηρεσία της ομάδας (ΑΥΔΜ), όπως πριν. Μόνο ψεύτικα ονόματα.
@@ -9,7 +10,7 @@ import { cellCode, personCells } from '../src/shared/cadreDuty';
 import { monthIndex } from '../src/shared/cadrePlan';
 import { Workbook } from '../src/main/xlsx';
 import { dutyCheck } from '../src/main/excel';
-import { checkSheet } from '../src/renderer/sheets';
+import { checkSheet } from '../src/renderer/shared/lib/sheets/check';
 import { fakeState } from './fixtures';
 
 let n = 0;

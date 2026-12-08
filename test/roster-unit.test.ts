@@ -1,3 +1,4 @@
+// biome-ignore-all format: dense test code, kept line for line as in main
 // Δυναμολόγιο ΑΛΛΗΣ μονάδας (phase 4): ανάγνωση, αντιστοίχιση, εγγραφή. FUZZ_N=200 npx vitest run test/roster-unit.test.ts για περισσότερα seeds (προεπιλογή 30).
 // Αλήθεια ανά άτομο από τον γεννήτορα (mockgen.genUnitRoster). Ελέγχονται: 0 λάθος «σίγουρα», με προφίλ η ανάγνωση = αλήθεια,
 // 0 εγγραφές εκτός αντιστοιχισμένων στηλών/γραμμών, τύποι και σύνοψη άθικτα, κανένα σβήσιμο, κύκλος εγγραφής-ανάγνωσης.
@@ -8,14 +9,17 @@ import path from 'path';
 import { Workbook } from '../src/main/xlsx';
 import { safeWrite } from '../src/main/safeWrite';
 import { genUnitRoster, type UnitRoster } from './mockgen';
-import { DEFAULT_SETTINGS, emptyState, type AppState } from '../src/shared/domain';
-import { apply, rosterChanges } from '../src/shared/commands';
-import { parseRoster, type RawSheet } from '../src/shared/roster';
-import { buildRosterModel, emptyRos, ownBinding, rosterNeeds, rosterProfileFrom, rosterTrial, readOwnRoster } from '../src/shared/rosterUnit';
-import { planOwnWrite, ownSnap } from '../src/shared/rosterUnitWrite';
-import { sanitizeProfiles, type RosterProfile } from '../src/shared/tplStore';
-import { phraseKey } from '../src/shared/lexicon';
-import { personVals, cellText } from '../src/shared/sources';
+import { DEFAULT_SETTINGS } from '../src/core/model/settings';
+import { emptyState, type AppState } from '../src/core/model/state';
+import { apply, rosterChanges } from '../src/core/commands';
+import { parseRoster, type RawSheet } from '../src/core/excel-in/roster';
+import { emptyRos, readOwnRoster } from '../src/core/excel-in/rosterUnit';
+import { buildRosterModel, ownBinding, rosterNeeds, rosterProfileFrom, rosterTrial } from '../src/core/excel-in/rosterUnitModel';
+import { planOwnWrite, ownSnap } from '../src/core/excel-in/rosterUnitWrite';
+import { sanitizeProfiles, type RosterProfile } from '../src/core/model/tplStore';
+import { phraseKey } from '../src/core/excel-in/lexicon';
+import { personVals } from '../src/core/excel-in/peopleSnap';
+import { cellText } from '../src/core/excel-in/cellText';
 
 const N = Number(process.env.FUZZ_N || 30); const TODAY = '2026-11-10';
 const settings = { ...DEFAULT_SETTINGS, mode: 'unit' } as AppState['settings'];

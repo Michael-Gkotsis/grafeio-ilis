@@ -1,0 +1,84 @@
+// The toolbar of the «Εξοδούχοι» screen: the search, the room and sort selects (UX v2 step 3) and the filter chips.
+// Purpose: `findBar`, a plain function returning the markup, called as `{findBar(o)}`.
+// Does NOT: hold state (model/useOuts.ts) or filter the rows (model/view.ts `filterOutRows`).
+// Owner layer: renderer/pages/outs. Why: moved verbatim from screens/guard.ts (Phase 6).
+// Covering test: test/screens-main.test.ts, test/outs-page-view.test.ts.
+import { ActiveFilter, Select, Strip } from '../../../shared/ui';
+import type { Outs } from '../model/useOuts';
+
+const FILTER_NAMES: Record<string, string> = { can: 'Μπορούν να βγουν', cant: 'Δεν μπορούν', sel: 'Διαλεγμένοι' };
+
+/** The search box, the four filter chips, the active-filter line and the count of people shown. */
+export const findBar = (o: Outs) => {
+  const chips: [string, string, number][] = [
+    ['all', 'Όλοι', o.people.length],
+    ['can', 'Μπορούν να βγουν', o.people.length - o.cantN],
+    ['cant', 'Δεν μπορούν', o.cantN],
+    ['sel', 'Διαλεγμένοι', o.cnt('OUT') + o.cnt('DN') + o.cnt('DNSK')],
+  ];
+  return (
+    <div className="toolbar outs__find">
+      <input
+        type="search"
+        className="ui-input"
+        aria-label="Αναζήτηση"
+        placeholder="Γράψε επώνυμο…"
+        value={o.q}
+        onChange={(e) => o.setQ(e.target.value)}
+      />
+      <span className="outs__sel">
+        Θάλαμος:
+        <Select
+          aria-label="Θάλαμος"
+          className="ui-input"
+          value={o.room == null ? '' : String(o.room)}
+          onChange={(e) => o.setRoom(e.target.value === '' ? null : Number(e.target.value))}
+        >
+          <option value="">Όλοι</option>
+          {o.roomList.map((r) => {
+            const n = o.people.filter((p) => p.room === r);
+            return (
+              <option key={r} value={String(r)}>
+                Θάλαμος {r} · {n.filter((p) => o.draft[p.id]).length}/{n.length} βγαίνουν
+              </option>
+            );
+          })}
+        </Select>
+      </span>
+      <span className="outs__sel">
+        Σειρά:
+        <Select aria-label="Σειρά" className="ui-input" value={o.sort} onChange={(e) => o.setSort(e.target.value)}>
+          <option value="room">Ανά θάλαμο</option>
+          <option value="name">Αλφαβητικά</option>
+        </Select>
+      </span>
+      <Strip className="chips chips--wrap" role="group" aria-label="Φίλτρα">
+        {chips.map(([k, l, n]) => (
+          <button
+            key={k}
+            type="button"
+            className="ui-chip"
+            aria-pressed={o.filter === k}
+            onClick={() => o.setFilter(k)}
+          >
+            {l}
+            <span className="cnt">{n}</span>
+          </button>
+        ))}
+      </Strip>
+      <ActiveFilter
+        parts={[
+          o.room != null && 'Θάλαμος ' + o.room,
+          o.filter !== 'all' && FILTER_NAMES[o.filter],
+          o.dq && '«' + o.dq + '»',
+        ]}
+        onClear={() => {
+          o.setFilter('all');
+          o.setQ('');
+          o.setRoom(null);
+        }}
+      />
+      <span className="toolbar__count">{o.rows.length} άτομα</span>
+    </div>
+  );
+};

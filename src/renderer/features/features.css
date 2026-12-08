@@ -1,0 +1,22 @@
+/*
+ * Aggregator of the co-located CSS of the features layer.
+ *
+ * Purpose: one file that index.css imports into layer(features), so no feature imports CSS itself.
+ * Does NOT: hold any rule. CSS is not imported from TSX because the CSS tests (test/support/css.ts) follow
+ *   @import from index.css and the SSR tests do not load CSS.
+ * Owner layer: renderer/features.
+ * Why: the features layer is filled one slice at a time (so far: layout-edit).
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+@import url("./layout-edit/ui/layout.css");
+@import url("./duty-once/ui/dutyOnce.css");
+@import url("./person-delete/ui/personDelete.css");
+@import url("./duty-blocks/ui/unarmed.css");
+@import url("./duty-blocks/ui/when.css");
+@import url("./duty-blocks/ui/stay.css");
+@import url("./duty-blocks/ui/weapon.css");
+@import url("./duty-blocks/ui/form.css");
+@import url("./cell-map/ui/cellMap.css");
+@import url("./declare-status/ui/statusTiles.css");
+@import url("./day-forms/ui/dayForms.css");
+@import url("./leave-strength/ui/leaveStrength.css");

@@ -1,0 +1,262 @@
+/*
+ * Έντυπα, the list (BEM blocks `replist`, `replist-box`, `replist-row`, `replist-sec`, `replist-presets`, `replist-how`)
+ * and its two dialogs («Ιστορικό»: `replist-count`; «Βγάλε…»: `runq`).
+ *
+ * Purpose: the look of ui/ListDay.tsx, ListMine.tsx, ListExcel.tsx, HistDialog.tsx and RunDialog.tsx (Έντυπα redesign,
+ *   plan section 5, pictures 17 to 22): a card of rows, each row with a small paper sign, its name, one or two quiet
+ *   sentences and its buttons; the questions of «Βγάλε…» with their numbers.
+ * Does NOT: style the shared Button, Badge, NextStep or MoreMenu (only where the menu of a row sits and how wide the
+ *   value of a menu row may be), or the ready examples (`.rep-preset` stays in legacy.css).
+ * Owner layer: renderer/pages/reports. Imported by pages/pages.css into layer(pages).
+ * Why: tokens only, no nesting, no !important, no colour literals. The card has no `overflow: hidden`, so the menu of
+ *   the last row is not cut.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.replist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+  margin-top: var(--gap-3);
+}
+/* the banner brings its own margins; here the gap of the column is the only space */
+.replist > .next-step {
+  margin: 0;
+}
+.replist-box {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.replist-row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+  padding: var(--gap-3) var(--gap-4);
+  border-top: 1px solid var(--border);
+}
+.replist-row:first-child {
+  border-top: 0;
+}
+/* the small sheet at the left: «A4» for a paper, «XLS» for a file of the user */
+.replist-row__ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--paper-fg);
+  font-size: 9px;
+  font-weight: 700;
+}
+.replist-row__txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.replist-row__top {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+  min-width: 0;
+}
+.replist-row__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--t-card);
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* a row with no buttons next to its name (a paper of the day, an output of the «Ιστορικό»): the name may take two lines */
+.replist-row__txt > .replist-row__name {
+  white-space: normal;
+}
+.replist-row__say {
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+  overflow-wrap: anywhere;
+}
+.replist-row__acts {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+/* the value of a menu row («2 υπογραφές», the name of a header) never makes the menu wider than the list */
+.replist-row .more__val {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.replist-foot,
+.replist-ask {
+  margin: 0;
+}
+.replist-foot {
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+
+/* «Φτιάξε νέο από έτοιμο υπόδειγμα»: a title, one sentence, three cards in a row */
+.replist-sec {
+  margin-top: var(--gap-2);
+}
+.replist-sec__h {
+  margin: 0;
+  font-size: var(--t-card);
+  font-weight: 650;
+}
+.replist-sec__say {
+  margin: 2px 0 var(--gap-2);
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.replist-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-3);
+}
+
+/* «Πώς δουλεύει»: the three steps of an own Excel */
+.replist-how {
+  list-style: none;
+  margin: 0;
+  padding: var(--gap-3) var(--gap-4);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.replist-how__step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap-3);
+}
+.replist-how__n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--info-bg);
+  color: var(--info);
+  font-size: var(--t-xs);
+  font-weight: 700;
+}
+.replist-how__txt {
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.replist-how__txt b {
+  display: block;
+  color: var(--foreground);
+  font-size: var(--t-md);
+}
+
+/* «Ιστορικό»: how many times, at the left of the foot of the dialog */
+.replist-count {
+  margin-right: auto;
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+
+/* «Βγάλε…»: the questions, each with its number in a circle */
+.runq {
+  list-style: none;
+  margin: 0 0 var(--gap-3);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-4);
+}
+.runq__q {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap-3);
+}
+.runq__n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--info-bg);
+  color: var(--info);
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
+.runq__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+.runq__title {
+  font-size: var(--t-md);
+  font-weight: 650;
+  line-height: 26px;
+}
+.runq__who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+.runq__n-row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.runq__n-row .field__label {
+  margin: 0;
+}
+.runq__count {
+  width: 96px;
+}
+/* the question is the label of the header picker: its own «Επικεφαλίδα:» stays for a screen reader only */
+.runq .headpick__l {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.runq .headpick .ui-select {
+  max-width: 320px;
+}
+
+/* a narrow window (a phone, half a screen): the buttons of a row go under its name, the cards one under the other */
+@media (max-width: 760px) {
+  .replist-row {
+    flex-wrap: wrap;
+  }
+  .replist-row__top {
+    flex-wrap: wrap;
+  }
+  .replist-row__name {
+    flex-basis: 100%;
+    white-space: normal;
+  }
+  .replist-row__acts {
+    flex-wrap: wrap;
+  }
+  .replist-presets,
+  .replist-how {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

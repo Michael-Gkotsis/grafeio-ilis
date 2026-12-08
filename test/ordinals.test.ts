@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Τακτικοί αριθμοί στα αρχεία που γράφει η εφαρμογή: «1ο», «2η», «3ος», όχι «1Ο» (Michael, 26/11). Όλα τα άλλα μένουν με κεφαλαία.
 import { describe, it, expect } from 'vitest';
 import { capsOrd, lowerOrd, upper, upperKey, upperOrd } from '../src/shared/text';
@@ -24,20 +25,6 @@ describe('upperOrd', () => {
   });
 });
 
-describe('upper σε όλη την εφαρμογή (Michael, 3/12)', () => {
-  it('upper, capsOrd και lowerOrd κρατούν μικρή την κατάληξη· το upperKey (κλειδιά, αναζήτηση) δεν την αλλάζει', () => {
-    expect(upper('μετάθεση στην 2η επχία')).toBe('ΜΕΤΑΘΕΣΗ ΣΤΗΝ 2η ΕΠΧΙΑ');
-    expect(upper('υπηρεσία σκοπός 3ης σκοπιάς (α)')).toBe('ΥΠΗΡΕΣΙΑ ΣΚΟΠΟΣ 3ης ΣΚΟΠΙΑΣ (Α)');
-    expect(upper('1ΟΣ ΛΟΧΟΣ')).toBe('1ος ΛΟΧΟΣ');
-    expect(upper('Θ1α')).toBe('Θ1Α');
-    expect(capsOrd('2η επχια')).toBe('2η ΕΠΧΙΑ');
-    expect(capsOrd('άδεια 1ος')).toBe('ΆΔΕΙΑ 1ος');         // κρατά τους τόνους, όπως το toUpperCase
-    expect(lowerOrd('2Η ΕΠΧΙΑ 10ΟΣ Θ1Α')).toBe('2η ΕΠΧΙΑ 10ος Θ1Α');
-    expect(upperKey('2η επχία')).toBe('2Η ΕΠΧΙΑ');
-    expect(upperOrd).toBe(upper);
-  });
-});
-
 describe('Excel: κελιά και λίστες', () => {
   it('το κείμενο που γράφει η εφαρμογή κρατά την κατάληξη μικρή, και η λίστα επιλογής ίδια', async () => {
     const wb = await Workbook.blank('ΕΛΕΓΧΟΣ'); const ws = await wb.sheet('ΕΛΕΓΧΟΣ');
@@ -47,6 +34,28 @@ describe('Excel: κελιά και λίστες', () => {
     expect([rows[0][0], rows[1][0], rows[2][0]]).toEqual(['2η ΕΠΧΙΑ Ν/Σ', 'ΜΑΓΕΙΡΕΙΑ 5ος', 'Θ1Α']);
     const sheetXml = await (await import('jszip')).default.loadAsync(await back.save()).then(z => z.file('xl/worksheets/sheet1.xml')!.async('string'));
     expect(sheetXml).toContain('<formula1>&quot;1ο,2η,ΑΛΛΟ&quot;</formula1>');
+  });
+});
+
+describe('lowerOrd (screen text)', () => {
+  it('gives the ordinal ending its lower case back and keeps accents', () => {
+    expect(lowerOrd('4ΗΣ ΙΛΗΣ')).toBe('4ης ΙΛΗΣ');
+    expect(lowerOrd('2Η ΕΠΧΙΑ ΛΉΞΗ')).toBe('2η ΕΠΧΙΑ ΛΉΞΗ');
+    expect(lowerOrd('Θ1Α')).toBe('Θ1Α');
+  });
+});
+
+describe('upper σε όλη την εφαρμογή (Michael, 3/12)', () => {
+  it('upper, capsOrd και lowerOrd κρατούν μικρή την κατάληξη· το upperKey (κλειδιά, αναζήτηση) δεν την αλλάζει', () => {
+    expect(upper('μετάθεση στην 2η επχία')).toBe('ΜΕΤΑΘΕΣΗ ΣΤΗΝ 2η ΕΠΧΙΑ');
+    expect(upper('υπηρεσία σκοπός 3ης σκοπιάς (α)')).toBe('ΥΠΗΡΕΣΙΑ ΣΚΟΠΟΣ 3ης ΣΚΟΠΙΑΣ (Α)');
+    expect(upper('1ΟΣ ΛΟΧΟΣ')).toBe('1ος ΛΟΧΟΣ');
+    expect(upper('Θ1α')).toBe('Θ1Α');
+    expect(capsOrd('2η επχια')).toBe('2η ΕΠΧΙΑ');
+    expect(capsOrd('άδεια 1ος')).toBe('ΆΔΕΙΑ 1ος');
+    expect(lowerOrd('2Η ΕΠΧΙΑ 10ΟΣ Θ1Α')).toBe('2η ΕΠΧΙΑ 10ος Θ1Α');
+    expect(upperKey('2η επχία')).toBe('2Η ΕΠΧΙΑ');
+    expect(upperOrd).toBe(upper);
   });
 });
 
@@ -79,14 +88,13 @@ describe('Excel: κείμενο που ήρθε από το έντυπο (save l
   });
 });
 
-describe('οθόνη: επικεφαλίδες με text-transform (Michael, 3/12)', () => {
-  it('Caps γράφει «2η», όχι «2Η», και το CSS δεν το αλλάζει', async () => {
-    const { renderToStaticMarkup } = await import('react-dom/server'); const { html, Caps } = await import('../src/renderer/ui');
-    expect(renderToStaticMarkup(html`<${Caps} t="Φρουρά 2η επχία"/>`)).toBe('<span class="caps">ΦΡΟΥΡΑ 2η ΕΠΧΙΑ</span>');
-  });
-  it('το text-transform δεν μένει στο πεδίο της Γρήγορης εισαγωγής ούτε στο .caps', async () => {
-    const css = (await import('fs')).readFileSync(new URL('../src/renderer/styles.css', import.meta.url), 'utf8');
+describe('οθόνη: Γρήγορη εισαγωγή γράφει κεφαλαία με κώδικα (Michael, 3/12)', () => {
+  it('το text-transform δεν μένει στο πεδίο και η γραμμή δείχνει «2η»', async () => {
+    const css = (await import('fs')).readFileSync(new URL('../src/renderer/app/styles/legacy.css', import.meta.url), 'utf8');
     expect(/\.qa__in\{[^}]*text-transform/.test(css)).toBe(false);
-    expect(css).toContain('.caps{text-transform:none}');
+    const { renderToStaticMarkup } = await import('react-dom/server'); const { createElement } = await import('react'); const { QuickAddRow } = await import('../src/renderer/features/quick-add/ui/QuickAddRow');
+    const r = { rank: '', last: 'παπαδοπουλος 2η', first: '', spec: '', asm: '', phone: '', room: '', si: '' } as never;
+    const x = renderToStaticMarkup(createElement('table', null, createElement('tbody', null, createElement(QuickAddRow, { r, i: 0, err: null, lists: {}, onCell() {}, onKey() {}, onPaste() {}, onDel() {}, tail: false, af: false } as never))));
+    expect(x).toContain('value="ΠΑΠΑΔΟΠΟΥΛΟΣ 2η"');
   });
 });

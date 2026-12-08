@@ -1,9 +1,9 @@
 // Το UI της εφαρμογής με ρεαλιστικά δεδομένα (bench/state.ts) και απαντήσεις όπως του main: μόνο ό,τι άλλαξε.
-import '../../src/renderer/styles.css';
+import '../../src/renderer/app/styles/index.css';
 import { createRoot } from 'react-dom/client';
 import { html } from '../../src/renderer/ui';
 import { App } from '../../src/renderer/app';
-import { mockApi } from '../../src/renderer/mockApi';
+import { mockApi } from '../../src/renderer/shared/api/mockApi';
 import { applyPrefs, loadPrefs } from '../../src/renderer/prefs';
 import { installTips } from '../../src/renderer/tips';
 import { apply, type Command } from '../../src/shared/commands';

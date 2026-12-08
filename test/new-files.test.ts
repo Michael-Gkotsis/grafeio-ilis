@@ -137,10 +137,10 @@ describe('νέο Δυναμολόγιο', () => {
     const rooms = rows.map(r => r[b.cols.room] ?? 99) as number[];
     expect(rooms).toEqual([...rooms].sort((x, y) => x - y));
     expect(rows[rows.length - 1][b.cols.room]).toBeUndefined();
-    const r2 = rows.find(r => r[b.cols.asm] === 900001)!;
+    const r2 = rows.find(r => r[b.cols.asm] === '900001')!;
     expect(rows[rows.indexOf(r2) - 1][b.cols.room]).toBe(1);   // θαλαμάρχης: πρώτος στον 2ο θάλαμο, πριν από τον αλφαβητικά πρώτο
     expect([r2[b.cols.remarks], r2[b.cols.dn]]).toEqual(['ΘΑΛΑΜΑΡΧΗΣ', 'ΝΑΙ']);
-    expect(rows.some(r => r[b.cols.asm] === 900006)).toBe(false);   // εκτός δύναμης: όχι στο ΣΥΝΟΛΙΚΟ
+    expect(rows.some(r => r[b.cols.asm] === '900006')).toBe(false);   // εκτός δύναμης: όχι στο ΣΥΝΟΛΙΚΟ
     expect(detectTables(sheets).find(h => h.best === 'people')?.sheet).toBe('ΣΥΝΟΛΙΚΟ');
   });
 
@@ -181,10 +181,10 @@ describe('νέο Δυναμολόγιο', () => {
     expect(w2.ok && w2.added).toBe(1);
     const { sheets: after } = await readBook(file);
     const tot = after[0].rows.slice(2).filter(r => r[b.cols.asm] != null);
-    const at = tot.findIndex(r => r[b.cols.asm] === 910001);
+    const at = tot.findIndex(r => r[b.cols.asm] === '910001');
     // μετά τον θαλαμάρχη του 2ου, αλφαβητικά πρώτος στους υπόλοιπους
-    expect(tot[at - 1][b.cols.asm]).toBe(900001); expect(tot[at + 1][b.cols.room]).toBe(2);
-    expect(roomBlocks(after[1]).find(x => x.room === 2)!.rows.some(x => x.v.asm === 910001)).toBe(true);
+    expect(tot[at - 1][b.cols.asm]).toBe('900001'); expect(tot[at + 1][b.cols.room]).toBe(2);
+    expect(roomBlocks(after[1]).find(x => x.room === 2)!.rows.some(x => x.v.asm === '910001')).toBe(true);
     const ws = await (await Workbook.open(fs.readFileSync(file))).sheet('ΣΥΝΟΛΙΚΟ');
     const n = s2.people.filter(p => p.active).length;
     expect(fx(ws, 'F' + (3 + n + 2))).toBe(`COUNTIF(I3:I${2 + n},"1")`);

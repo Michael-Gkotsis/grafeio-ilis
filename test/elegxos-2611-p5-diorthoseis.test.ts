@@ -1,16 +1,17 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Πέντε μικρές διορθώσεις του ελέγχου 25/11 (Π5): κλειδί εκτύπωσης με σύντομους μήνες, «Επικεφαλίδα» στην ΗΚΑΙ,
 // κλειδί προεπισκόπησης των Εντύπων, παραδείγματα στα Ονόματα αρχείων, χαρακτήρες ελέγχου στα ονόματα. Μόνο ψεύτικα δεδομένα.
 import { describe, it, expect } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { printKey } from '../src/main/print';
+import { printKey } from '../src/main/shared/print/options';
 import { DATE_FMTS, FILE_ROWS, fileName, fileNameOf, frouraName, safeName, sameNames, sampleWhen, TEXT_TAIL, type FileId, type FileNames } from '../src/shared/fileNames';
 import { MONTHS } from '../src/shared/dates';
 import { norm, upper } from '../src/shared/text';
 import { repFileName } from '../src/shared/reports';
-import { NavCtx, StoreCtx } from '../src/renderer/store';
-import { ExportButton } from '../src/renderer/common';
-import { previewKey } from '../src/renderer/screens/reports';
+import { NavCtx, StoreCtx } from '../src/renderer/shared/model';
+import { ExportButton } from '../src/renderer/widgets/export';
+import { previewKey } from '../src/core/reports/formPage';
 import { fakeState } from './fixtures';
 
 const st0 = fakeState(5).settings;

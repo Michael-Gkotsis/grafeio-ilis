@@ -1,0 +1,94 @@
+<div>
+  <div class="page-head">
+    <div>
+      <h1>
+        Ρυθμίσεις
+      </h1>
+      <p class="page-head__sub">
+        Η μονάδα, οι υπηρεσίες, οι λίστες, τα αρχεία Excel και τα έντυπα που συμπληρώνει η εφαρμογή.
+      </p>
+    </div>
+    <input type="search" class="ui-input settings__search" aria-label="Αναζήτηση ρύθμισης" placeholder="Βρες ρύθμιση…" value=""/>
+  </div>
+  <div class="settings__grid">
+    <nav class="settings__nav" aria-label="Ρυθμίσεις">
+      <button type="button" class="settings__navitem">
+        Αρχή
+      </button>
+      <button type="button" class="settings__navitem">
+        Η μονάδα μου
+      </button>
+      <button type="button" class="settings__navitem">
+        Υπηρεσίες
+      </button>
+      <button type="button" class="settings__navitem">
+        Έξοδοι και ΗΚΑΙ
+      </button>
+      <button type="button" class="settings__navitem">
+        Λίστες και κωδικοί
+      </button>
+      <button type="button" class="settings__navitem">
+        Αρχεία Excel
+      </button>
+      <button type="button" class="settings__navitem">
+        Χαρτιά: υπογραφές και θέσεις
+      </button>
+      <button type="button" class="settings__navitem" aria-current="page">
+        Αυτός ο υπολογιστής
+      </button>
+    </nav>
+    <div class="settings__body">
+      <div class="settings__tabs">
+        <div class="ui-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected="false">
+            Εμφάνιση
+          </button>
+          <button type="button" role="tab" aria-selected="false">
+            Ώρα και ζώνη ώρας
+          </button>
+          <button type="button" role="tab" aria-selected="true">
+            Αντίγραφα ασφαλείας
+          </button>
+          <button type="button" role="tab" aria-selected="false">
+            Ενημερώσεις
+          </button>
+        </div>
+      </div>
+      <section class="ui-card">
+        <div class="ui-card__head">
+          <h2>
+            Αντίγραφα ασφαλείας
+          </h2>
+        </div>
+        <div class="ui-card__body">
+          <p style="margin-top:0">
+            Αυτόματα: ένα κάθε μέρα και πριν από κάθε εισαγωγή, στον φάκελο data\backups. Επειδή είναι στον ίδιο δίσκο, πάρε και 
+            <b>
+              αντίγραφο σε USB
+            </b>
+             κάθε 7 μέρες.
+      Τελευταίο σε USB: 
+            <b class="txt-bad">
+              ποτέ
+            </b>
+            .
+          </p>
+          <div class="toolbar">
+            <button type="button" class="ui-btn ui-btn--default">
+              Αντίγραφο σε USB…
+            </button>
+            <button type="button" class="ui-btn ui-btn--outline" data-tip="Για καινούργιο PC ή αν χάλασε η βάση: διάλεξε ένα ilh_….db από το USB και μετά «Επαναφορά»">
+              Φέρε αντίγραφο από USB…
+            </button>
+            <button type="button" class="ui-btn ui-btn--ghost">
+              Άνοιξε τον φάκελο
+            </button>
+          </div>
+          Φόρτωση…
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<div class="ui-toasts" aria-live="polite">
+</div>

@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Ημερομηνία εισαγωγής στο μέλλον (έλεγχος δικαιοσύνης 4/12, πρόβλημα 1): πριν από αυτή τη μέρα ο στρατιώτης δεν μπαίνει σε υπηρεσία,
 // στη μονάδα και στο κέντρο. Μόνο ψεύτικα ονόματα.
 import { describe, expect, it } from 'vitest';
@@ -6,8 +7,8 @@ import type { AppState } from '../src/shared/domain';
 import { addDays } from '../src/shared/dates';
 import { fillDay, guardUnavailable, hkaiCounts, ruleBlock, strengthOf, strengthOn } from '../src/shared/rules';
 import { leavingBlock, notYet } from '../src/shared/mode';
-import { strengthView } from '../src/shared/strengthView';
-import { rosterSheets } from '../src/shared/rosterLists';
+import { strengthView } from '../src/core/outs/strengthView';
+import { rosterSheets } from '../src/core/people/rosterLists';
 import { fakeState } from './fixtures';
 
 const TODAY = '2026-12-01', ARR = '2026-12-15';
@@ -55,7 +56,7 @@ describe('ημερομηνία εισαγωγής στο μέλλον', () => {
   });
 });
 
-// Μέτρηση μίας μέρας (Michael, 4/12): όποιος έρχεται στο μέλλον δεν μετρά στις αριθμούς και τις λίστες των μερών πριν από την ημερομηνία εισαγωγής
+// Count of one day (Michael 4/12, Q4): a soldier who arrives later is left out of the numbers and lists of the days before his arrival.
 describe('δύναμη μίας μέρας με ημερομηνία εισαγωγής στο μέλλον', () => {
   const D1 = '2026-12-04', D2 = '2026-12-10';
   const mk = (unit: boolean) => run(arriving(unit), { t: 'setPersonMove', pid: PID, field: 'inOn', date: D2 });

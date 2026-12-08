@@ -1,13 +1,14 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Προαναχώρηση άδειας: οθόνες Άδειες και πεδίο «Προαναχώρηση» (react-dom/server, χωρίς DOM). Μόνο ψεύτικα ονόματα.
 import { describe, it, expect, vi } from 'vitest';
 
-vi.mock('../src/renderer/clock', () => ({ useNowMin: () => 600, useNowSec: () => 0, useClock: () => 0 }));
+vi.mock('../src/renderer/shared/lib/clock', async orig => ({ ...(await orig<typeof import('../src/renderer/shared/lib/clock')>()), useNowMin: () => 600, useNowSec: () => 0, useClock: () => 0 }));
 import { renderToString } from 'react-dom/server';
 import React from 'react';
 import type { AppState } from '../src/shared/domain';
 import { NavCtx, StoreCtx } from '../src/renderer/store';
 import { LeavesTab } from '../src/renderer/screens/leaves';
-import { PreField } from '../src/renderer/common';
+import { PreField } from '../src/renderer/entities/status';
 import { fakeState } from './fixtures';
 
 const D = '2026-11-28';

@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Μόνιμο άτομο ανά υπηρεσία (Michael, 24/11): ό,τι έκαναν ο Λ/Υ και ο Δ/Υ γίνεται ρύθμιση κάθε θέσης (settings.fixed[κλειδί θέσης]).
 // Ο Λ/Υ και ο Δ/Υ δουλεύουν όπως πριν· οι άλλες υπηρεσίες παίρνουν το ίδιο. Τυχαίες μορφές εντύπων, ΦΡΟΥΡΑ και προεπισκόπηση. Μόνο ψεύτικα ονόματα.
 import { describe, expect, it } from 'vitest';
@@ -8,7 +9,7 @@ import { blocksOf, type AppState } from '../src/shared/domain';
 import { addDays } from '../src/shared/dates';
 import { fillDay, fixedIds, isFixed, postsOf } from '../src/shared/rules';
 import { fillFroura } from '../src/main/exports';
-import { previewOf } from '../src/main/formPreview';
+import { previewOf } from '../src/main/features/print/formPreview';
 import { Workbook } from '../src/main/xlsx';
 import { fakeState } from './fixtures';
 

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// biome-ignore-all format: dense test code, kept line for line as in main
 // Η οθόνη «Χάρτης…» των Υπηρεσιών (Michael 4/12, βήμα 2β): προτάσεις από την παλιά ανίχνευση, πράξεις πάνω στο πρόχειρο, δοκιμή με μια μέρα
 // (ο ίδιος κώδικας με την εξαγωγή) και το παράθυρο: κλικ σε κελί της εικόνας, «Βάλε», «Αποθήκευση και χρήση». Μόνο ψεύτικα ονόματα.
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -11,18 +12,21 @@ import os from 'os';
 import path from 'path';
 import { sv1, sv7 } from './tpl-sv-layouts';
 import { fakeState } from './fixtures';
-import { apply, type Ctx } from '../src/shared/commands';
+import { apply } from '../src/core/commands';
+import type { Ctx } from '../src/core/commands/types';
 import { draftMap, mapModelOf, mapTry } from '../src/main/cellMapModel';
-import { fillWithMap, tplHash } from '../src/main/cellFill';
-import { previewOf } from '../src/main/formPreview';
-import { cellMapsOf, type MapSlot } from '../src/shared/cellMap';
-import { boxRefs, freeSeats, listSlots, mapCheck, mapServices, putSlots, dropSlots, seatSlots, sortRefs, textWithDay, type MapSaveReq } from '../src/shared/cellMapEdit';
-import { fullName, type AppState, type Status } from '../src/shared/domain';
-import { rankTxt } from '../src/shared/ranks';
-import { CellMapBody, CellMapDialog, whyNotReady, type BodyProps } from '../src/renderer/screens/cellMap';
-import { StoreCtx } from '../src/renderer/store';
-import { ToastProvider } from '../src/renderer/ui';
-import type { MapScreen } from '../src/shared/api';
+import { fillWithMap, tplHash } from '../src/main/shared/forms/cellFill';
+import { previewOf } from '../src/main/features/print/formPreview';
+import { cellMapsOf, type MapSlot } from '../src/core/excel-in/cellMap';
+import { boxRefs, freeSeats, listSlots, mapCheck, mapServices, putSlots, dropSlots, seatSlots, sortRefs, textWithDay, type MapSaveReq } from '../src/core/excel-in/cellMapEdit';
+import { fullName } from '../src/core/model/person';
+import type { AppState } from '../src/core/model/state';
+import type { Status } from '../src/core/model/status';
+import { rankTxt } from '../src/core/people/ranks';
+import { CellMapBody, CellMapDialog, whyNotReady, type BodyProps } from '../src/renderer/features/cell-map';
+import { StoreCtx } from '../src/renderer/shared/model';
+import { ToastProvider } from '../src/renderer/shared/ui';
+import type { MapScreen } from '../src/shared/ipc/cellMap';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const D2 = '2026-11-16'; let seq = 0; const ctx: Ctx = { today: D2, newId: () => 'u' + ++seq };
@@ -123,12 +127,16 @@ describe('δοκιμή και αποθήκευση', () => {
     const s = svState(); const t = await sv7(1); const { model, buf } = await mapModelOf(fileOf(t.buf), s, 'spen');
     const slots = model.props.filter(x => !(x.t === 'seat' && x.k === 'tae'));
     const a = await mapTry(buf, s, { sheet: model.sheet, phase: 'spen', slots, skip: [], date: D2 }); expect(a.warnings.join(' ')).toContain('ΤΑΕ');
-    const b = await mapTry(buf, s, { sheet: model.sheet, phase: 'spen', slots, skip: ['tae'], date: D2 }); expect(b.warnings).toEqual([]);
+    const b = await mapTry(buf, s, { sheet: model.sheet, phase: 'spen', slots, skip: ['tae'], date: D2 }); expect(b.warnings.join(' ')).not.toContain('δεν έχει κελί');   // P-151: the seat has a person on D2, so the export now says it is not on the paper
+    expect(b.warnings).toEqual(['1 θέση της μέρας δεν είναι στο χαρτί: ΤΑΕ. Στον χάρτη είπες «Δεν μπαίνουν σε αυτό το έντυπο». Άνοιξε τον χάρτη για να τις βάλεις ή για να πεις ότι δεν μπαίνουν ποτέ.']);
     const m = draftMap({ sheet: model.sheet, phase: 'spen', slots, skip: ['tae'], done: true } as MapSaveReq, model.hash, { id: 'm1', name: 'x', done: true });
     expect(cellMapsOf({ cellMaps: [m] })[0].skip).toEqual(['tae']);
     const st = apply(s, { t: 'setCellMap', map: m, text: 'x' }, ctx).state; const again = await mapModelOf(fileOf(t.buf), st, 'spen');
     expect(again.model.saved).toMatchObject({ id: 'm1', done: true, skip: ['tae'] }); expect((await mapModelOf(fileOf(t.buf), st, 'sven')).model.saved).toBeNull();   // ο χάρτης είναι ανά φάση
-    expect((await fillWithMap(t.buf, st, D2, m)).warnings).toEqual([]);
+    expect((await fillWithMap(t.buf, st, D2, m)).warnings).toEqual(['1 θέση της μέρας δεν είναι στο χαρτί: ΤΑΕ. Στον χάρτη είπες «Δεν μπαίνουν σε αυτό το έντυπο». Άνοιξε τον χάρτη για να τις βάλεις ή για να πεις ότι δεν μπαίνουν ποτέ.']);
+    // «Σωστό, δεν μπαίνουν ποτέ»: the seat is in skipSeen, so the daily warning is gone
+    const seen = draftMap({ sheet: model.sheet, phase: 'spen', slots, skip: ['tae'], skipSeen: ['tae'], done: true } as MapSaveReq, model.hash, { id: 'm2', name: 'x', done: true });
+    expect((await fillWithMap(t.buf, st, D2, seen)).warnings).toEqual([]);
   });
   it('πρόχειρο με χαλασμένο κελί δεν γίνεται χάρτης· κελί με τύπο δεν γράφεται και η δοκιμή το λέει', async () => {
     expect(() => draftMap({ sheet: 'Χ', phase: 'spen', slots: [{ ref: 'A0', t: 'text', text: 'x' } as MapSlot], skip: [], done: false }, 'h', { id: 'a', name: '', done: false })).toThrow(/λάθος μορφή/);
@@ -159,6 +167,11 @@ describe('το παράθυρο «Χάρτης…»', () => {
     expect(a).toContain('προτάσεις'); expect(a).toContain('Δεν μπαίνουν σε αυτό το έντυπο'); expect(b).toContain('Τι γράφει εδώ η εφαρμογή'); expect(b).toContain('2 κελιά');
     expect(c).toContain('Κελιά που δεν γράφονται'); expect(c.replace(/<!-- -->/g, '')).toContain('B2: έχει τύπο'); expect(c).toContain('Η εφαρμογή έχει, το έντυπο όχι');
     for (const h of [a, b, c]) expect(h).not.toMatch(/undefined|\[object|NaN/);
+    // P-151: a skipped seat with people from today on has «Βάλ' τες» and «Σωστό, δεν μπαίνουν ποτέ»; once seen, neither
+    const ahead = wrap({ ...base, rows: { onWant() {}, ops: [] } as any, seeSkip() {} });
+    expect(ahead).toContain('Βάλ&#x27; τες στο έντυπο'); expect(ahead).toContain('Σωστό, δεν μπαίνουν ποτέ');
+    const seen = wrap({ ...base, d: { ...base.d, skipSeen: ['tae'] }, rows: { onWant() {}, ops: [] } as any, seeSkip() {} });
+    expect(seen).not.toContain('Σωστό, δεν μπαίνουν ποτέ'); expect(seen).not.toContain('Βάλ&#x27; τες στο έντυπο'); expect(seen).toContain('Μπαίνει');
   });
   it('κλικ σε κελί της εικόνας, «Βάλε», δέξου τις προτάσεις, «Αποθήκευση και χρήση»: στέλνεται ο χάρτης με done', async () => {
     const s = svState(); const { m } = await screen(s); const saved: MapSaveReq[] = [];
@@ -171,6 +184,8 @@ describe('το παράθυρο «Χάρτης…»', () => {
     const pic = document.body.querySelector('.cmap__paper .rep-pv__page') as HTMLElement; const sr = pic.shadowRoot!; expect(sr.querySelectorAll('td[data-a]').length).toBeGreaterThan(40);
     // οι προτάσεις είναι κίτρινες και δεν είναι ακόμα στον χάρτη: η αποθήκευση είναι κλειστή
     expect(sr.getElementById('tint')!.textContent).toContain('rgba(240,180,0'); expect(btn(/^Αποθήκευση και χρήση/)!.disabled).toBe(true);
+    // Έντυπα redesign step H: the screen takes the whole window, and the bar at the bottom says what is missing
+    expect(document.body.querySelector('.ui-dialog--full')).not.toBeNull(); expect(document.body.querySelector('.cmap__say--ask')!.textContent).toBe('Ο χάρτης δεν έχει κανένα κελί.');
     // ένα κελί έξω από τις προτάσεις: κείμενο
     const td = sr.querySelector('td[data-a="A2"]') as HTMLElement; await act(async () => { td.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); window.dispatchEvent(new MouseEvent('mouseup')); });
     expect(document.body.textContent).toContain('Κελί A2');
@@ -182,6 +197,7 @@ describe('το παράθυρο «Χάρτης…»', () => {
     await act(async () => { btn(/^Δέξου τις/)!.click(); });
     expect(sr.getElementById('tint')!.textContent).not.toContain('rgba(240,180,0'); expect(sr.querySelector('td[data-a="A2"]')!.getAttribute('data-v')).toBe('ΗΜΕΡΑ ΔΕΥΤΕΡΑ');
     expect(btn(/^Αποθήκευση και χρήση/)!.disabled).toBe(false);
+    expect(document.body.querySelector('.cmap__say')!.textContent).toMatch(/^Ο χάρτης είναι πλήρης\./); expect(document.body.querySelector('.cmap__say--ask')).toBeNull();
     await act(async () => { btn(/^Αποθήκευση και χρήση/)!.click(); }); await act(async () => { await Promise.resolve(); });
     expect(saved).toHaveLength(1); expect(saved[0].done).toBe(true); expect(saved[0].slots).toHaveLength(m.props.length + 1);
     expect(saved[0].slots.find(x => x.ref === 'A2')).toEqual({ ref: 'A2', t: 'text', text: 'ΗΜΕΡΑ {weekday}' }); expect(closed).toBe(1);

@@ -1,0 +1,71 @@
+// The overview of «Ρυθμίσεις»: one card per group with its one-line summary and the number of settings in it.
+// Purpose: `SettingsHome` (the body of the `home` section) and `settingsTotal` (the «44 ρυθμίσεις» of the head).
+// Does NOT: navigate by itself (the screen passes `open`), search, or draw a section.
+// Owner layer: renderer/pages/settings. Why: U11c, a calm first page instead of «Μονάδα και έντυπα».
+// Covering test: test/screens-settings-guide.test.ts (render), test/settings-screen-view.test.ts (summary, counts).
+import { useStore } from '../../../shared/model';
+import { NextStep, SettingList, SettingRow } from '../../../shared/ui';
+import { SET_GROUPS, groupSummary } from '../model/screenView';
+import { groupCount } from '../model/settingsIndex';
+import { OFTEN, startSteps } from '../model/startView';
+
+/** @returns the text «N ρυθμίσεις» (or «1 ρύθμιση») */
+export const countText = (n: number): string => (n === 1 ? '1 ρύθμιση' : `${n} ρυθμίσεις`);
+
+/** @returns all settings of checklist §16, for the head of the overview */
+export const settingsTotal = (): number => SET_GROUPS.reduce((sum, group) => sum + groupCount(group.key), 0);
+
+/**
+ * «Αρχή» (UX v2 step 7, plan section 9): «Πρώτα βήματα» with what is set and what is missing, the 4 settings that
+ * change often, then the 7 cards of the groups. A whole card is one button that opens the first section of its group.
+ * @param open - asks about unsaved changes and opens a section key (and, for «Υπηρεσίες», one of its parts)
+ */
+export function SettingsHome({ open }: { open: (section: string, dsub?: string) => void }) {
+  const { state } = useStore();
+  const steps = startSteps(state.settings);
+  const missing = steps.filter((x) => !x.done);
+  return (
+    <div className="stack">
+      <NextStep
+        tone={missing.length ? 'warn' : 'ok'}
+        title={
+          missing.length
+            ? `Λείπ${missing.length === 1 ? 'ει' : 'ουν'} ${missing.length} ${missing.length === 1 ? 'πράγμα' : 'πράγματα'} για να δουλέψει όλη η εφαρμογή`
+            : 'Τα πρώτα βήματα είναι έτοιμα'
+        }
+      >
+        Πρώτα βήματα: η μονάδα, οι θάλαμοι και το Δυναμολόγιο.
+      </NextStep>
+      <SettingList>
+        {steps.map((x) => (
+          <SettingRow
+            key={x.key}
+            title={(x.done ? '✓ ' : '⚠ ') + x.title}
+            text={x.text}
+            now={x.now}
+            action={x.done ? 'Άλλαξε' : 'Άνοιξε ›'}
+            onClick={() => open(x.tab)}
+          />
+        ))}
+      </SettingList>
+      <h2 className="settings__sub">Αυτά αλλάζουν συχνά</h2>
+      <SettingList>
+        {OFTEN.map((x) => (
+          <SettingRow key={x.key} title={x.title} text={x.text} onClick={() => open(x.go.tab, x.go.dsub)} />
+        ))}
+      </SettingList>
+      <h2 className="settings__sub">Όλες οι ρυθμίσεις</h2>
+      <ul className="settings__cards">
+        {SET_GROUPS.map((group) => (
+          <li key={group.key}>
+            <button type="button" className="ui-card settings__card" onClick={() => open(group.sections[0] as string)}>
+              <span className="settings__card-title">{group.label}</span>
+              <span className="settings__card-text">{groupSummary(group.key)}</span>
+              <span className="settings__card-link">{countText(groupCount(group.key))} ›</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

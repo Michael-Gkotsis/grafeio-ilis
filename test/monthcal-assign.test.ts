@@ -1,12 +1,15 @@
+// biome-ignore-all format: ported from main #438 as it is (dense lines); the checks are the same
 // Ημερολόγιο μήνα: υπηρεσία από το ημερολόγιο (θέσεις με έλεγχο, σχέδιο πολλών ημερών, εντολή assignDays, προειδοποιήσεις)
 import { describe, expect, it } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { Store } from '../src/main/db';
+import { Store } from '../src/main/shared/db/store';
 import { apply, type Command } from '../src/shared/commands';
 import type { AppState } from '../src/shared/domain';
-import { calModel, calWarns, daysDefault, daysPlan, seatEffect, seatGroups, warnKey } from '../src/shared/monthCal';
+import { calModel } from '../src/core/cadre/monthCal';
+import { calWarns, daysDefault, daysPlan, seatEffect, seatGroups, warnKey } from '../src/core/cadre/calDuty';
+import { daysNeed, dutyWhy, seatNeed, spanDays, warnList, warnText } from '../src/renderer/pages/people/model/calDutyView';
 import { guardUnavailable } from '../src/shared/rules';
 import { fakeState } from './fixtures';
 
@@ -116,5 +119,26 @@ describe('Ημερολόγιο μήνα: προειδοποιήσεις', () => 
     const s = { ...base(), rules: { ...base().rules, dutyMax: 1, dutyMaxPer: 'month' as const }, guards: { [TUE]: { th1: 3 }, [THU]: { th2: 3 }, [SAT]: { th3: 3 } } };
     const w = calWarns(s, m.days.map(d => d.d), s.people);
     expect(w.over.get(3)).toMatch(/όριο/); expect(w.over.has(4)).toBe(false);
+  });
+});
+
+// rewrite: the texts of the screen (pages/people/model/calDutyView.ts), main's words unchanged
+describe('Ημερολόγιο μήνα: κείμενα οθόνης (rewrite)', () => {
+  it('γιατί είναι γκρι «Υπηρεσία…» και τα κουμπιά, λίστα της μπάρας ⚠', () => {
+    const s = base(); const p = s.people.find(x => x.id === 8)!;
+    expect(dutyWhy(s, p, [WED])).toBeNull();
+    expect(dutyWhy(s, { ...p, active: false }, [WED])).toBe('Εκτός δύναμης αυτή τη μέρα');
+    expect(dutyWhy(s, { ...p, active: false }, [WED, THU])).toBe('Εκτός δύναμης αυτές τις μέρες');
+    expect(spanDays({ from: WED, to: FRI })).toEqual([WED, THU, FRI]);
+    const seats = all(seatGroups(s, THU, 3));
+    expect(seatNeed(undefined, '', false, false)).toBe('Διάλεξε θέση');
+    expect(seatNeed(seats[0], ' ', false, false)).toBe('Λείπει: Αιτία');
+    expect(seatNeed(seats[0], 'x', true, false)).toBe('Περασμένη μέρα: ξεκλείδωσέ την πρώτα');
+    expect(seatNeed(seats[0], 'x', true, true)).toBe('');
+    const rows = daysPlan(s, 8, 'th5', [FRI, SAT], new Set([FRI, SAT]));
+    expect(daysNeed([], '', T, false)).toBe('Διάλεξε μέρες'); expect(daysNeed(rows, '', T, false)).toBe('Λείπει: Αιτία');
+    const w = { ...base(), guards: { ...base().guards, [THU]: { th2: 3 } } };
+    const m = calModel(w, '2026-12', 'all'); const list = warnList(m, calWarns(w, m.days.map(d => d.d), m.rows.map(r => r.p)));
+    expect(list.n).toBe(2); expect(warnText(list, '12')).toMatch(/ 02, 03\/12$/);
   });
 });

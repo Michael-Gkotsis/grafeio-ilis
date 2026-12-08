@@ -1,0 +1,201 @@
+// Screen «Στελέχη» (Michael, 17/10): their own card in the menu, apart from the «Δυναμολόγιο» of the soldiers.
+// Purpose: `CadreScreen`, route `cadre`. Their statuses are the columns of the ΗΚΑΙ (obstructed, absent) and feed it as
+//   before.
+// Does NOT: hold state (model/useCadre.ts), the rules (model/view.ts) or the member's card (a side card of the Shell).
+// Owner layer: renderer/pages/cadre. Why: moved verbatim from screens/cadre.ts (Phase 6); htm became TSX with the same
+//   markup, text nodes, keys and hook order.
+// Covering test: test/screens-main.test.ts, test/layout-fit.test.ts, test/cadre-page-view.test.ts.
+import type { ChangeEvent } from 'react';
+import type { Sig } from '../../../../shared/sigs';
+import { CADRE_FILTERS } from '../../../../shared/cadre';
+import { dayName } from '../../../../shared/dates';
+import { HK } from '../../../../shared/unit';
+import { CadreDialog, StatusDialog } from '../../../features/cadre-edit';
+import { ActiveFilter, Button, MoreMenu, PageHeader, Select, Strip, Tabs, type ValueEvent } from '../../../shared/ui';
+import { SigsMenu } from '../../../widgets/export';
+import { pickTab, shownTabs } from '../../../shared/lib/shown';
+import { useStore } from '../../../shared/model';
+import { CADRE_VIEWS } from '../model/view';
+import { useCadre } from '../model/useCadre';
+import { cadreRow } from './CadreRow';
+import { CadreAltView } from './CadreAltView';
+
+type CadreModel = ReturnType<typeof useCadre>;
+
+/** The header row of the roster table; `dateLbl` is the shown day (empty for today), `year` the year of the leave columns. */
+function rosterHead(dateLbl: string, year: number, lvCols: CadreModel['lvCols'], grid: string) {
+  return (
+    <>
+      {/* biome-ignore lint/a11y/useFocusableInteractive: frozen DOM, the header row is not focusable */}
+      {/* biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="row" as before */}
+      <div className="ptable__head" role="row" style={{ gridTemplateColumns: grid }}>
+        <span />
+        <span>Α/Α</span>
+        <span>Βαθμός</span>
+        <span>Ο/Σ</span>
+        <span>Επίθετο</span>
+        <span>Όνομα</span>
+        <span>ΑΜ</span>
+        <span>Τηλέφωνο</span>
+        <span>Θέση</span>
+        <span>{'Κατάσταση' + (dateLbl ? ' · ' + dateLbl : '')}</span>
+        {lvCols.map((q) => (
+          <span key={q.id} className="cadre-lv" data-tip={q.name + ': μένουν από όσες δικαιούται το ' + year}>
+            {q.short}
+          </span>
+        ))}
+        <span className="cadre-lv" data-tip="Απαλλαγές που μένουν">
+          Απαλλ.
+        </span>
+        <span />
+      </div>
+    </>
+  );
+}
+
+/** The «Στελέχη» page: header with the exports, search and day, filter chips and the roster table. */
+export function CadreScreen() {
+  const m = useCadre();
+  const { today, q, setQ, filter, date, days, edit, setEdit, stFor, setStFor, xl, all, counts, rows, active } = m;
+  const { setFilter, clear, dateLbl, exportXl, sub, parts, nav, year, xlLv, exportLeave, lvCols, grid } = m;
+  // three views (Michael 17/11): the list, the monthly leave plan and the duties of the cadre; the choice stays like the
+  // other screens (nav param `cview`); a hidden tab opens the first shown one (main #421)
+  const st = useStore().state.settings;
+  const view: string = pickTab(
+    st,
+    'cadre',
+    nav.params.cview === 'plan' ? 'plan' : nav.params.cview === 'duty' ? 'duty' : 'list',
+  );
+  const tabs = (
+    <Tabs
+      value={view}
+      onChange={(v: string) => nav.set({ cview: v === 'list' ? undefined : v })}
+      items={shownTabs(st, 'cadre', CADRE_VIEWS)}
+    />
+  );
+  if (view !== 'list') return <CadreAltView view={view} tabs={tabs} />;
+  return (
+    <div>
+      <PageHeader title="Στελέχη" sub={sub}>
+        {m.hp.node}
+        <Button onClick={() => setEdit({ hk: 'Λοχίες' })}>+ Νέο στέλεχος</Button>
+        <SigsMenu
+          form="cadre"
+          date={date}
+          label="τα Στελέχη"
+          print={false}
+          disabled={xl || !all.length}
+          headId={m.hp.headId}
+          go={(_: boolean, sigs?: Sig[], hid?: string) => exportXl(sigs, hid)}
+        />
+        <MoreMenu
+          sections={[
+            {
+              key: 'paper',
+              title: 'Τα χαρτιά των στελεχών',
+              rows: [
+                {
+                  key: 'xl',
+                  label: xl ? 'Δημιουργία…' : 'Αποθήκευση σε Excel',
+                  disabled: xl || !all.length,
+                  why: !all.length ? 'Δεν υπάρχουν στελέχη' : undefined,
+                  tip: 'Ένα Excel: στελέχη με την κατάσταση της μέρας, όλες οι καταστάσεις από τη μέρα αυτή και μετά, εκτός δύναμης',
+                  onClick: () => exportXl(),
+                },
+                {
+                  key: 'leave',
+                  label: xlLv ? 'Δημιουργία…' : 'Άδειες σε Excel',
+                  disabled: xlLv || !all.length,
+                  why: !all.length ? 'Δεν υπάρχουν στελέχη' : undefined,
+                  tip: 'Νέο Excel: πόσες μέρες άδειας και απαλλαγές μένουν σε κάθε στέλεχος',
+                  onClick: exportLeave,
+                },
+              ],
+            },
+          ]}
+        />
+      </PageHeader>
+      {tabs}
+      <div className="toolbar">
+        <input
+          type="search"
+          className="ui-input"
+          aria-label="Αναζήτηση στα στελέχη"
+          placeholder="Γράψε επώνυμο…"
+          value={q}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
+        />
+        <Select
+          className="ui-select"
+          aria-label="Καταστάσεις στην ημερομηνία"
+          data-tip="Η κατάσταση αυτής της μέρας, και στο Excel"
+          value={date}
+          onChange={(e: ValueEvent) => nav.set({ cdate: e.target.value === today ? undefined : e.target.value })}
+        >
+          {days.map((d) => (
+            <option key={d} value={d}>
+              {dayName(d, today)}
+            </option>
+          ))}
+        </Select>
+      </div>
+      <div className="filters">
+        <Strip role="group" aria-label="Γρήγορα φίλτρα">
+          {CADRE_FILTERS.map(([k, l]) => (
+            <button
+              key={k}
+              type="button"
+              className="ui-chip"
+              aria-pressed={filter === k}
+              data-tip={
+                k === 'kol' || k === 'apo'
+                  ? 'Στην ' + HK() + ' ' + (dateLbl ? dateLbl.toLowerCase() : 'σήμερα')
+                  : undefined
+              }
+              onClick={() => setFilter(filter === k && k !== 'all' ? 'all' : k)}
+            >
+              {l}
+              <span className="cnt">{counts[k] || 0}</span>
+            </button>
+          ))}
+        </Strip>
+        <ActiveFilter parts={parts} onClear={clear} />
+        <span className="toolbar__count">
+          {rows.length} από {filter === 'inactive' ? counts.inactive || 0 : active}
+        </span>
+      </div>
+      {rows.length === 0 ? (
+        <div className="ui-card empty">
+          {!all.length ? (
+            <>
+              Δεν έχουν μπει στελέχη. Αν δεν τα περάσεις, η {HK()} παίρνει τους αριθμούς ανά βαθμό που γράφεις στην
+              οθόνη της.{' '}
+              <Button variant="link" onClick={() => setEdit({ hk: 'Λοχίες' })}>
+                Πέρασε το πρώτο
+              </Button>
+            </>
+          ) : (
+            <>
+              Κανείς δεν ταιριάζει.{' '}
+              <Button variant="link" onClick={clear}>
+                Καθάρισε αναζήτηση και φίλτρα
+              </Button>
+            </>
+          )}
+        </div>
+      ) : (
+        // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="table" as before
+        <div className="ptable ptable--roster" role="table" aria-rowcount={rows.length}>
+          <div style={{ overflowX: 'auto' }}>
+            <div className="cadre-tbl">
+              {rosterHead(dateLbl, year, lvCols, grid)}
+              {rows.map((c, i) => cadreRow(c, i, m))}
+            </div>
+          </div>
+        </div>
+      )}
+      {edit && <CadreDialog c={edit} onClose={() => setEdit(null)} />}
+      {stFor && <StatusDialog c={stFor.c} abs={stFor.abs} onClose={() => setStFor(null)} />}
+    </div>
+  );
+}

@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Σήμανση ΕΚΕ, εκπαίδευση ειδικότητας (Michael, 24/11, λειτουργία μονάδας): εντολή με αναίρεση, κατάσταση ανά μέρα, σήμα και φίλτρο
 // στους Στρατιώτες, φίλτρο και στήλες στα Έντυπα (και με τυχαίες φόρμες), τίποτα στη λειτουργία κέντρου. Μόνο ψεύτικα στοιχεία.
 import { describe, expect, it, vi } from 'vitest';
@@ -15,16 +16,18 @@ import { DATE_FIELDS, FIELDS, candidates, defaultPick, fieldValue, guessField, p
 import { dmy } from '../src/shared/dates';
 import { Store } from '../src/main/db';
 import { fillReport, inspectTemplate } from '../src/main/reports';
-import { previewOf } from '../src/main/formPreview';
+import { previewOf } from '../src/main/features/print/formPreview';
 import { Workbook } from '../src/main/xlsx';
+import { EkeChips } from '../src/renderer/pages/reports';
+import { setMode } from '../src/renderer/pages/reports/model/stepPick';
 import { PeopleScreen } from '../src/renderer/screens/people';
 import { PersonalTab } from '../src/renderer/screens/personal';
-import { NavCtx, StoreCtx } from '../src/renderer/store';
+import { NavCtx, StoreCtx } from '../src/renderer/shared/model';
 import { fakeState } from './fixtures';
 import { genReport, chance, int, pick, rng, shuffle } from './tplgen';
 
 // η οθόνη Στρατιώτες διαβάζει το ρολόι της εφαρμογής (useSyncExternalStore): στον διακομιστή του τεστ δίνουμε μία σταθερή ώρα
-vi.mock('../src/renderer/clock', async orig => ({ ...(await orig<typeof import('../src/renderer/clock')>()), useNowMin: () => 600 }));
+vi.mock('../src/renderer/shared/lib/clock', async orig => ({ ...(await orig<typeof import('../src/renderer/shared/lib/clock')>()), useNowMin: () => 600 }));
 
 const D = '2026-11-24';
 let n = 0;
@@ -293,10 +296,15 @@ describe('ΕΚΕ: Έντυπα (στρατιώτες)', () => {
     expect(inn.every(r => r.pid != null && eke.has(r.pid))).toBe(true);
     expect(inn.length).toBeLessThanOrEqual(all.length);
   });
-  it('το φίλτρο μπαίνει και στο «Ν τυχαίοι»: setMode κρατά pk.eke (πηγή)', () => {
-    const src = fs.readFileSync(path.join(__dirname, '..', 'src/renderer/screens/reports.ts'), 'utf8');
-    expect(src).toContain('eids: pk.eids, eke: pk.eke');
-    expect(src).toMatch(/soldiers && isUnit\(state\.settings\) && html`<div data-eke="">/);   // το φίλτρο δεν φαίνεται σε κέντρο και στα στελέχη
+  it('το φίλτρο μπαίνει και στο «Ν τυχαίοι»: setMode κρατά pk.eke (συμπεριφορά)', () => {
+    const got: Partial<RepPick>[] = [];
+    setMode({ people: true, pk: { ...defaultPick('all'), eids: ['ΟΔΗΓΟΣ'], eke: 'in' }, set: (x) => got.push(x) }, 'random');
+    expect(got).toHaveLength(1);
+    expect(got[0]).toMatchObject({ mode: 'random', eids: ['ΟΔΗΓΟΣ'], eke: 'in' });
+    const chips = (st: AppState, on: boolean) => renderToString(React.createElement(StoreCtx.Provider, { value: { state: st } as never }, React.createElement(EkeChips, { pk: defaultPick('all'), set: () => {}, on })));
+    expect(chips(unit(fakeState(2)), true)).toContain('data-eke');
+    expect(chips(unit(fakeState(2)), false)).not.toContain('data-eke');   // το φίλτρο δεν φαίνεται στα στελέχη
+    expect(chips(fakeState(2), true)).not.toContain('data-eke');   // ... ούτε σε κέντρο
     const draw = candidates(world(), { kind: 'people', pick: { ...defaultPick('random'), need: undefined, not: undefined, eke: 'in', n: 2 } }, D).map(x => (x as { id: number }).id);
     expect(draw.every(i => [1, 2, 4].includes(i))).toBe(true);
   });

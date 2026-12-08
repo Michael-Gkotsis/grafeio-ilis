@@ -1,3 +1,4 @@
+// biome-ignore-all format: dense test, as the other ported duty tests
 // Όριο υπηρεσιών (Michael, 24/11): «όριο 19 υπηρεσίες κάποιος και μετά να συμπληρώνει τους υπόλοιπους μέχρι να έρθουν even,
 // και προειδοποίηση όταν ξεπερνάει το όριο». Στρατιώτες: Rules.dutyMax/dutyMaxPer και Person.dutyMax· στελέχη: ένα όριο του μήνα
 // για θέσεις στρατιωτών (cadreSeatLimit). Μόνο ψεύτικα ονόματα.
@@ -7,8 +8,9 @@ import os from 'os';
 import path from 'path';
 import { Store } from '../src/main/db';
 import { apply, type Command } from '../src/shared/commands';
-import { cadreSeatLimit, dutyCount, dutyLimitInfo, dutyLimitOf, dutyStats, fillDay, monthBlock, monthDuties, monthTxt, postsOf, ruleBlock, whyText } from '../src/shared/rules';
-import { dutyCfgOf } from '../src/shared/cadreDuty';
+import { cadreSeatLimit, dutyStats, fillDay, monthBlock, monthDuties, monthTxt, postsOf, ruleBlock, whyText } from '../src/shared/rules';
+import { dutyCount, dutyLimitInfo, dutyLimitOf } from '../src/core/duty/dutyLimit';
+import { dutyCfgOf } from '../src/core/cadre/dutyCfg';
 import { addDays } from '../src/shared/dates';
 import type { AppState, Cadre } from '../src/shared/domain';
 import { fakeState } from './fixtures';

@@ -1,0 +1,144 @@
+/*
+ * Έντυπα › form page, «Πίνακας με αριθμούς» (the value table): the parts of its rows.
+ * Purpose: block `repvals`. The list and the open row are the block `repcols` (reportCols.css); this block adds the
+ *   number of the day, the lines of a calculation (sign, count, «Μόνο κάποιοι…», remove), «ως ποσοστό του…», the
+ *   result line, «Περισσότερα» of a row, the tag for the user's own Excel and «Στιγμή μέτρησης».
+ * Does NOT: style the fold «Περισσότερες επιλογές» (`.repick__more`, reportPick.css) or the title switch (`.rep-ta`,
+ *   legacy.css).
+ * Owner: renderer/pages/reports (ui/values/). Why: Έντυπα redesign step E; the old `.vt-*` rules of legacy.css moved
+ *   here with new names, because a rule of the legacy layer wins over this layer.
+ */
+.repvals__n {
+  flex: none;
+  padding: 0 4px;
+  font-size: var(--t-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.repvals__bad {
+  color: var(--bad);
+}
+/* the open row has no letter, so its fields start at the edge */
+.repcols__body.repvals__body {
+  padding-left: 10px;
+}
+
+/* the lines of a calculation */
+.repvals__terms {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.repvals__term {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 6px;
+}
+.repvals__sign {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--input);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ok);
+  font: 600 15px var(--f-mono);
+  line-height: 1;
+  cursor: pointer;
+}
+.repvals__sign.is-minus {
+  border-color: var(--bad-line);
+  color: var(--bad);
+}
+.repvals__term .repvals__metric {
+  grid-row: 1;
+  grid-column: 2;
+  width: 100%;
+  min-width: 0;
+}
+.repvals__x {
+  grid-row: 1;
+  grid-column: 3;
+}
+.repvals__onlybtn {
+  grid-row: 2;
+  grid-column: 2 / -1;
+  justify-self: start;
+}
+.repvals__only {
+  display: flex;
+  flex-wrap: wrap;
+  grid-row: 3;
+  grid-column: 2 / -1;
+  gap: 5px;
+  padding-bottom: 4px;
+}
+.repvals__only .ui-select {
+  width: auto;
+  min-width: 130px;
+}
+.repvals__termadd {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.repvals__pct {
+  font-size: var(--t-sm);
+}
+.repvals__den {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 18px;
+}
+.repvals__sum {
+  font-size: var(--t-sm);
+}
+.repvals__sum b {
+  color: var(--foreground);
+}
+
+/* «Περισσότερα» of a row */
+.repvals__more {
+  flex-basis: 100%;
+  background: var(--card);
+}
+.repvals__when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.repvals__when .field__label {
+  margin: 0;
+}
+.repvals__time.ui-input {
+  width: 130px;
+}
+.repvals__tag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-xs);
+}
+.repvals__tag .field__label {
+  margin: 0;
+}
+.repvals__tagin.ui-input {
+  width: 190px;
+}
+.repvals__tagin.is-bad {
+  border-color: var(--bad-line);
+}
+
+/* «Στιγμή μέτρησης» */
+.repvals__at {
+  align-items: flex-start;
+}
+.repvals__at .field {
+  flex: none;
+}
+.repvals__at .field__help {
+  flex-basis: 100%;
+}

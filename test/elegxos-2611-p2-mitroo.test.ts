@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Έλεγχος 25/11, πακέτο Π2 (Οπλισμός, Υλικό, Οχήματα, Μητρώο). Τυχαίες σειρές εντολών σε 300 όπλα και 100 υλικά
 // (χρέωση, επιστροφή, μετονομασία τύπου, κίνηση δύναμης, απόλυση, αλλαγή αριθμού, διαγραφή, συντήρηση, κατάσταση) και μετά από κάθε
 // εντολή: το Μητρώο, ο Οπλισμός (Όπλα ανά άτομο, δεύτερα όπλα), η καρτέλα του ατόμου (Χρεωμένα) και το Excel «Κατάσταση οπλισμού»
@@ -9,8 +10,10 @@ import os from 'os';
 import path from 'path';
 import { apply, type Command } from '../src/shared/commands';
 import { addDays } from '../src/shared/dates';
-import type { AppState, AssetHolder } from '../src/shared/domain';
-import { assetCfgOf, assetSheets, heldBy, heldGroups, holderText, registry, sameHolder, type AssetRow } from '../src/shared/assets';
+import type { AppState } from '../src/shared/domain';
+import type { AssetHolder } from '../src/core/model/assets';
+import { assetCfgOf, heldBy, heldGroups, holderText, registry, sameHolder, type AssetRow } from '../src/core/assets/assets';
+import { assetSheets } from '../src/core/assets/assetSheets';
 import { secondWeapons, weaponInfo, weaponKey, weaponSheets, W_NUM } from '../src/shared/weapons';
 import { listOf } from '../src/shared/ranks';
 import { Store } from '../src/main/db';

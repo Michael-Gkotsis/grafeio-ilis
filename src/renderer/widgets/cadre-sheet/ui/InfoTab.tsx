@@ -1,0 +1,79 @@
+// The «Στοιχεία» tab of the cadre sheet.
+// Purpose: `InfoTab` lists the data of the member and the «Διαγραφή στελέχους…» button.
+// Does NOT: delete anything (the sheet's dialog and model/actions.ts do).
+// Owner layer: renderer/widgets/cadre-sheet. Why: moved verbatim from screens/cadre.ts (Phase 5.3c).
+// Covering test: test/cadre.test.ts.
+import type { Cadre } from '../../../../shared/domain';
+import type { LimitInfo } from '../../../../core/duty/dutyLimit';
+import { HK, hkRowLabel } from '../../../../shared/unit';
+import { HeldBlock } from '../../../entities/asset';
+import { Button } from '../../../shared/ui';
+
+/**
+ * The tab. @param wtxt weapon text, from `cadreSheetView` @param dutyOf the duty options of the member as a line ('' = none)
+ * @param onDuty opens «Στοιχεία υπηρεσιών» @param lim the monthly limit in the soldiers' posts (null = nothing to show)
+ */
+export function infoTab(
+  c: Cadre,
+  wtxt: string,
+  onDelete: () => void,
+  dutyOf: string,
+  onDuty: () => void,
+  lim: LimitInfo | null,
+) {
+  return (
+    <>
+      <dl className="kv">
+        <dt>Βαθμός</dt>
+        <dd>{c.rank || '—'}</dd>
+        <dt>Προέλευση</dt>
+        <dd>{c.origin || '—'}</dd>
+        <dt>Ο/Σ</dt>
+        <dd>{c.spec || '—'}</dd>
+        <dt>Επίθετο</dt>
+        <dd>{c.last || '—'}</dd>
+        <dt>Όνομα</dt>
+        <dd>{c.first || '—'}</dd>
+        <dt>ΑΜ</dt>
+        <dd className="num">{c.am || '—'}</dd>
+        <dt>Τηλέφωνο</dt>
+        <dd className="num">{c.phone || '—'}</dd>
+        <dt>Θέση</dt>
+        <dd>{c.role || '—'}</dd>
+        <dt>Γραμμή {HK()}</dt>
+        <dd>{hkRowLabel(c.hk)}</dd>
+        {c.monthMax != null && <dt>Υπηρεσίες τον μήνα</dt>}
+        {c.monthMax != null && <dd>το πολύ {c.monthMax}</dd>}
+        {lim && <dt>Όριο σε θέσεις στρατιωτών</dt>}
+        {lim && (
+          <dd data-cadre-limit="">
+            <span className={lim.over ? 'lim is-over' : 'lim'}>{lim.txt} τον μήνα</span>{' '}
+            <span className="muted" style={{ fontSize: '12px' }}>
+              ({lim.own ? 'δικό του όριο' : 'όριο κατηγορίας, όπως στο πρόγραμμα στελεχών'}
+              {lim.over ? ' · πάνω από το όριο' : ''})
+            </span>
+          </dd>
+        )}
+        <dt>Όπλο</dt>
+        <dd>{wtxt || '—'}</dd>
+        <dt>Σε δύναμη</dt>
+        <dd>{c.active ? 'Ναι' : 'Όχι'}</dd>
+        <HeldBlock cid={c.id} />
+        {dutyOf && <dt>Υπηρεσίες στελεχών</dt>}
+        {dutyOf && <dd data-cadre-dutyof="">{dutyOf}</dd>}
+      </dl>
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+        <Button
+          variant="outline"
+          onClick={onDuty}
+          data-tip="Ομάδα υπηρεσιών, όριο του μήνα και περιορισμοί (ελαφράς, μητέρα…)"
+        >
+          Στοιχεία υπηρεσιών…
+        </Button>
+        <Button variant="ghost" onClick={() => onDelete()}>
+          Διαγραφή στελέχους…
+        </Button>
+      </div>
+    </>
+  );
+}

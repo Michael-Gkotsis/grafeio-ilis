@@ -1,0 +1,178 @@
+// Έντυπα: «Βγάλε». One call makes the file (or the sheet, or the print) of a form and says what happened in a toast.
+// Purpose: `useRunReport` (the function every «Βγάλε» button of the screen calls), `RunReport`.
+// Does NOT: pick the people (the caller passes their ids: a random draw is made on the screen, so the file has exactly
+//   the people the user saw) or write any Excel (main does, IPC `repRun`).
+// Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts with the same logic and texts.
+// Covering test: test/reports-flow.test.ts, test/rep-page.test.ts.
+import { useCallback, useRef } from 'react';
+import { dayWord, dm } from '../../../../shared/dates';
+import type { AppState } from '../../../../shared/domain';
+import { rowNoun, type Report } from '../../../../shared/reports';
+import { hasVals, noPeople } from '../../../../shared/values';
+import { usePrintFile } from '../../../shared/model';
+import { useToast, warnN, type Toast } from '../../../shared/ui';
+import { fileName, tplsOf } from './text';
+
+type Ids = (number | string)[];
+type RunRes = Awaited<ReturnType<typeof window.api.repRun>>;
+type RunOk = Extract<RunRes, { ok: true }>;
+
+/**
+ * Makes the form `r` for the day `d` with the people `ids`. `print` = print it, `force` = write over a sheet the form
+ * did not make, `again` = the same people as the last time, `headId` = the header picked for this time only.
+ * Resolves true when the form came out.
+ */
+export type RunReport = (
+  s: AppState,
+  r: Report,
+  ids: Ids,
+  d: string,
+  print: boolean,
+  force?: boolean,
+  again?: boolean,
+  headId?: string,
+) => Promise<boolean>;
+
+// why the form cannot start: its template is gone, or nobody passes its filters
+const stopText = (s: AppState, r: Report, ids: Ids, d: string): string => {
+  if (!tplsOf(s).some((t) => t.id === r.tpl))
+    return 'Το πρότυπό του δεν υπάρχει πια. Άνοιξέ το με «Άλλαξε» και διάλεξε άλλο.';
+  return !ids.length && !hasVals(r) ? `Κανείς δεν περνά τους όρους του για ${dayWord(d)} ${dm(d)}.` : '';
+};
+
+// the toast of a form that came out: what was written and where, with «Άνοιξέ το» / «Εκτύπωση» / «Φάκελος»
+function doneToast(
+  toast: Toast,
+  printFile: ReturnType<typeof usePrintFile>,
+  r: Report,
+  res: RunOk,
+  ids: Ids,
+  print: boolean,
+) {
+  const file = res.file;
+  const n = noPeople(r) ? 'πίνακες με αριθμούς' : ids.length + ' ' + rowNoun(r.kind);
+  const wn = res.warnings.length
+    ? { tone: 'warn' as const, title: 'Βγήκε, με ' + warnN(res.warnings.length), items: res.warnings }
+    : {};
+  if (r.out === 'sheet' && !print) {
+    const sh = res.sheets || [];
+    toast({
+      ...wn,
+      text: (
+        <span>
+          {'Γράφτηκε '}
+          {sh.length > 1 ? sh.length + ' φύλλα' : 'το φύλλο «' + (sh[0] || '') + '»'}
+          {' στο '}
+          <b>{fileName(file)}</b>
+          {' ('}
+          {n})
+        </span>
+      ),
+      actions: [
+        {
+          label: 'Άνοιξέ το',
+          fn: () => {
+            window.api.openPath(file);
+          },
+        },
+        {
+          label: 'Εκτύπωση',
+          fn: () => {
+            printFile(file, sh);
+          },
+        },
+      ],
+    });
+    return;
+  }
+  toast({
+    ...wn,
+    text: (
+      <span>
+        {'Βγήκε: '}
+        <b>{fileName(file)}</b>
+        {' ('}
+        {n})
+      </span>
+    ),
+    actions: [
+      ...(print
+        ? []
+        : [
+            {
+              label: 'Εκτύπωση',
+              fn: () => {
+                printFile(file);
+              },
+            },
+          ]),
+      { label: 'Φάκελος', fn: () => window.api.openFolder('output') },
+    ],
+  });
+}
+
+/** The function «Βγάλε»: one run at a time (a second call while one is open resolves false). */
+export function useRunReport(): RunReport {
+  const toast = useToast();
+  const printFile = usePrintFile();
+  const busy = useRef(false);
+  const go: RunReport = useCallback(
+    async (s, r, ids, d, print, force = false, again = false, headId) => {
+      const tpl = tplsOf(s).find((t) => t.id === r.tpl);
+      const stop = stopText(s, r, ids, d);
+      if (!tpl || stop) {
+        toast({ tone: 'bad', title: `Δεν βγήκε «${r.name}».`, text: stop });
+        return false;
+      }
+      if (busy.current) return false;
+      busy.current = true;
+      let res: RunRes;
+      try {
+        res = await window.api.repRun(r, tpl.file, ids, d, print, force, { again, ...(headId ? { headId } : {}) });
+      } catch (e) {
+        res = { ok: false, error: String(e) };
+      } finally {
+        busy.current = false;
+      }
+      if (res.ok) {
+        doneToast(toast, printFile, r, res, ids, print);
+        return true;
+      }
+      // a sheet with the same name that the form did not make: it is written over only when the user says so
+      if (res.confirm) {
+        toast({
+          tone: 'warn',
+          title: `Δεν γράφτηκε «${r.name}».`,
+          text: `${res.error} Να γραφτεί από πάνω; Ό,τι έχει χάνεται (μένει αντίγραφο στον φάκελο «_προηγούμενα»).`,
+          actions: [
+            {
+              label: 'Γράψε από πάνω',
+              fn: () => {
+                go(s, r, ids, d, print, true, again, headId);
+              },
+            },
+          ],
+        });
+        return false;
+      }
+      toast({
+        tone: 'bad',
+        title: `Δεν βγήκε «${r.name}».`,
+        text: res.error,
+        actions: res.locked
+          ? [
+              {
+                label: 'Ξανά',
+                fn: () => {
+                  go(s, r, ids, d, print, force, again, headId);
+                },
+              },
+            ]
+          : undefined,
+      });
+      return false;
+    },
+    [toast, printFile],
+  );
+  return go;
+}

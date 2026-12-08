@@ -41,34 +41,65 @@ if (PROF) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSampl
 await time('Έντυπα (Ctrl+E)', () => page.keyboard.press('Control+e'));
 await page.waitForTimeout(300);
 await time('+ Νέο έντυπο', () => page.getByRole('button', { name: '+ Νέο έντυπο' }).first().click());
-await time('έτοιμο: Ονομαστική κατάσταση (βήμα 4)', () => page.getByRole('button', { name: /Ονομαστική κατάσταση/ }).first().click());
+await time('έτοιμο: Ονομαστική κατάσταση (Έλεγχος)', () => page.getByRole('button', { name: /Ονομαστική κατάσταση/ }).first().click());
 await page.waitForTimeout(500);
-await time('βήμα 3', () => page.locator('.rep-steps button').nth(2).click());
-for (let i = 0; i < 3; i++) await time('(κλικ χωρίς αλλαγή: χρόνος του Playwright)', () => page.locator('.rep-steps').click({ position: { x: 2, y: 2 } }));
+// τα βήματα της μπάρας: 0 Ποιους αφορά, 1 Ποιοι μπαίνουν, 2 Στήλες, 3 Η σελίδα, 4 Πού βγαίνει, 5 Έλεγχος
+const stepBtn = i => page.locator('.repflow__step').nth(i);
+await time('Ποιους αφορά', () => stepBtn(0).click());
+await time('Η σελίδα', () => stepBtn(3).click());
+for (let i = 0; i < 3; i++) await time('(κλικ χωρίς αλλαγή: χρόνος του Playwright)', () => page.locator('.repflow__steps').click({ position: { x: 2, y: 2 } }));
 await page.waitForTimeout(800);
-const title = page.getByLabel('Γενικός τίτλος σελίδας', { exact: true });
+// κάθε γραμμή του «Η σελίδα» λέει την τιμή της· το πεδίο φαίνεται όταν την ανοίξεις
+await time('άνοιγμα γραμμής «Τίτλος της σελίδας»', () => page.getByRole('button', { name: 'Άλλαξε: Τίτλος της σελίδας', exact: true }).click());
+const title = page.getByLabel('Τίτλος της σελίδας', { exact: true });
 await title.click();
 for (let i = 0; i < 6; i++) await time('πλήκτρο στον τίτλο', () => page.keyboard.type('Α'));
+await time('Στήλες', () => stepBtn(2).click());
+await page.waitForTimeout(500);
 const sel = async (label, text) => { await page.getByLabel(label, { exact: true }).click(); await page.locator('.ui-dd__pop').getByText(text, { exact: false }).first().click(); };
+// κάθε στήλη είναι μία γραμμή· τα πεδία της φαίνονται όταν την ανοίξεις
+const colRow = i => page.locator('.repcols__row').nth(i);
+await time('άνοιγμα στήλης', () => colRow(1).click());
 await time('άνοιγμα λίστας στήλης', () => page.getByLabel('Στοιχείο στήλης 2', { exact: true }).click());
 await time('διάλεξε Συνδυασμός', () => page.locator('.ui-dd__pop').getByText('Συνδυασμός στοιχείων', { exact: false }).first().click());
+await time('άνοιγμα στήλης', () => colRow(2).click());
 await time('στήλη: Ιατρικό τη μέρα', () => sel('Στοιχείο στήλης 3', 'Ιατρικό τη μέρα'));
+await time('«+ Πρόσθεσε στήλη»', () => page.getByRole('button', { name: '+ Πρόσθεσε στήλη', exact: true }).click());
+await time('νέα στήλη από τη λίστα', () => page.getByRole('button', { name: 'Ομάδα αίματος', exact: true }).click());
+await time('‹ Πίσω στις στήλες', () => page.getByRole('button', { name: '‹ Πίσω στις στήλες', exact: true }).click());
+await time('άνοιγμα στήλης', () => colRow(0).click());
 const head = page.getByLabel('Επικεφαλίδα στήλης 1', { exact: true });
 await head.click();
 for (let i = 0; i < 4; i++) await time('πλήκτρο σε επικεφαλίδα', () => page.keyboard.type('Β'));
+// με έναν πίνακα το «+ Πίνακας» είναι στο «Η σελίδα»· ο νέος πίνακας ανοίγει στο «Ποιους αφορά»
+await stepBtn(3).click(); await page.waitForTimeout(300);
 await time('+ Πίνακας', () => page.getByRole('button', { name: '+ Πίνακας', exact: true }).click());
-await time('πίνακας 2: Καταστάσεις', () => sel('Ο πίνακας 2 αφορά', 'Καταστάσεις'));
+await time('πίνακας 2: Καταστάσεις', () => page.locator('.repkind__tile', { hasText: 'Καταστάσεις' }).first().click());
 await page.waitForTimeout(1500);
-await time('βήμα 4', () => page.getByRole('button', { name: 'Επόμενο' }).click());
+await time('Ποιοι μπαίνουν', () => stepBtn(1).click());
 await page.waitForTimeout(600);
-await time('βήμα 4: πίνακας 1', () => page.getByRole('tab', { name: /^1 ·/ }).click());
-const chips = page.locator('.rep-wiz__main [aria-pressed]');
-for (let i = 0; i < 3; i++) await time('φίλτρο στο βήμα 4', () => page.locator('.rep-conds .ui-seg button, .rep-conds button').nth(1 + i * 3).click());
+await time('Ποιοι μπαίνουν: πίνακας 1', () => page.locator('.reptabs__chip').first().click());
+// ένας όρος τη φορά: «+ Πρόσθεσε όρο» ανοίγει τη λίστα, και μετριέται το πάτημα της πρώτης απάντησης που είναι ελεύθερη
+for (let i = 0; i < 3; i++) {
+  await time('«+ Πρόσθεσε όρο»', () => page.locator('.repick__addbtn').first().click());
+  await time('φίλτρο στο «Ποιοι μπαίνουν»', () => page.locator('.repick__ans button').first().click());
+}
+await time('καρτέλα «Ποιοι μπαίνουν (Ν)»', () => page.locator('.repflow__ph .ui-seg button').nth(1).click());
 await page.waitForTimeout(600);
-await time('βήμα 5', () => page.getByRole('button', { name: 'Επόμενο' }).click());
-const name = page.locator('#o-name');   // και στη μπάρα πάνω υπάρχει «Όνομα εντύπου» (ίδιο r.name)
+await time('Πού βγαίνει', () => stepBtn(4).click());
+const name = page.locator('#o-name');
 await name.click();
 for (let i = 0; i < 4; i++) await time('πλήκτρο στο όνομα', () => page.keyboard.type('Γ'));
+await time('Έλεγχος', () => stepBtn(5).click());
+// «Πίνακας με αριθμούς» (στο τέλος, για να μην αλλάζει τις μετρήσεις από πάνω): κάθε γραμμή δείχνει τον αριθμό της μέρας
+await stepBtn(2).click(); await page.waitForTimeout(500);
+await time('«+ Πίνακας με αριθμούς»', () => page.getByRole('button', { name: '+ Πίνακας με αριθμούς', exact: true }).click());
+await time('άνοιγμα γραμμής αριθμού', () => page.locator('.repcols__row').first().click());
+const rowText = page.getByLabel('Κείμενο της γραμμής 1', { exact: true });
+await rowText.click();
+for (let i = 0; i < 4; i++) await time('πλήκτρο στο κείμενο γραμμής αριθμού', () => page.keyboard.type('Δ'));
+await time('«− Αφαίρεσε» (νέα μέτρηση)', () => page.getByRole('button', { name: '− Αφαίρεσε', exact: true }).click());
+await time('«+ Πρόσθεσε αριθμό»', () => page.getByRole('button', { name: '+ Πρόσθεσε αριθμό', exact: true }).click());
 const med = xs => { const s = [...xs].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
 const w = Math.max(...Object.keys(R).map(k => k.length));
 for (const [k, xs] of Object.entries(R)) console.log(k.padEnd(w), String(med(xs)).padStart(6), 'ms', ('js/layout/style ' + M[k]).padEnd(32), xs.length > 1 ? '(' + xs.join(', ') + ')' : '');

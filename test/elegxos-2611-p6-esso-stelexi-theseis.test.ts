@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Νέα ΕΣΣΟ: οι υπηρεσίες στελεχών σε θέσεις (guards με αρνητικό pid) μένουν, ώστε οι απαλλαγές να μην αλλάζουν. Μόνο ψεύτικα ονόματα.
 import { describe, expect, it } from 'vitest';
 import { apply, type Command } from '../src/shared/commands';

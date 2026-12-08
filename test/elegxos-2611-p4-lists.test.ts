@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Έλεγχος 26/11 (φάση 4): 4 λάθη σε λίστες άλλης μονάδας. Συνθετικά δεδομένα μόνο.
 //  1. εξοδούχοι: άγραφο πρότυπο με Α/Α στην επικεφαλίδα αλλά κενά κελιά → έπαιρνε μία γραμμή
 //  2. κατάσταση υπηρεσιών: φύλλο που άλλαξε όνομα χωρίς επιλογές χρήστη → η αντιστοίχιση χανόταν
@@ -13,12 +14,13 @@ import { upper } from '../src/shared/text';
 import { modelOfBuffer } from '../src/main/bookModel';
 import { listsFill } from '../src/main/tplLists';
 import { fillFroura } from '../src/main/exports';
-import { detectSvc } from '../src/shared/unitLists';
-import { buildRosterModel, ownBinding, readOwnRoster, rosterProfileFrom, emptyRos } from '../src/shared/rosterUnit';
-import { planOwnWrite, ownSnap } from '../src/shared/rosterUnitWrite';
+import { detectSvc } from '../src/core/excel-in/unitLists';
+import { readOwnRoster, emptyRos } from '../src/core/excel-in/rosterUnit';
+import { buildRosterModel, ownBinding, rosterProfileFrom } from '../src/core/excel-in/rosterUnitModel';
+import { planOwnWrite, ownSnap } from '../src/core/excel-in/rosterUnitWrite';
 import { DEFAULT_SETTINGS, emptyState } from '../src/shared/domain';
-import type { RawSheet } from '../src/shared/roster';
-import type { TplProfile } from '../src/shared/tplStore';
+import type { RawSheet } from '../src/core/excel-in/roster';
+import type { TplProfile } from '../src/core/model/tplStore';
 import { fakeState } from './fixtures';
 
 const D = '2026-11-16';

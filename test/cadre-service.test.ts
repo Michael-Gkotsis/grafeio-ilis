@@ -1,3 +1,4 @@
+// biome-ignore-all format: dense test code, kept line for line as in main
 // Υπηρεσία «Μόνο στελέχη» (Michael, 24/11): μια υπηρεσία του εντύπου (BlockDef.who = 'cadre') συνδέεται με ομάδα στελεχών του προγράμματος στελεχών
 // και γεμίζει μόνη της με στελέχη της ομάδας, ώστε να τυπώνεται η ΦΡΟΥΡΑ χωρίς χέρι. Εδώ: «βεβαιώσου ότι μια υπηρεσία χρεώνεται σωστά στις υπηρεσίες
 // στελεχών». Μόνο ψεύτικα ονόματα.
@@ -10,11 +11,13 @@ import { Store } from '../src/main/db';
 import { apply, type Command } from '../src/shared/commands';
 import { blocksOf, type AppState, type Cadre, type CadreDutyCfg } from '../src/shared/domain';
 import { addDays, type ISODate } from '../src/shared/dates';
-import { cadreOnlyOf, fillDay, hkaiCounts, monthTxt, pickPeople, postsOf, ruleBlock, seatMap, whyText } from '../src/shared/rules';
+import { fillDay as fillDayBase, hkaiCounts, monthTxt, pickPeople, postsOf, ruleBlock, seatMap, whyText } from '../src/shared/rules';
 import { autoFill, dutyCfgOf, dutyIndex, dutySheet, eligibility, monthCount, monthLimit, personCells, serviceOf } from '../src/shared/cadreDuty';
 import { monthIndex } from '../src/shared/cadrePlan';
 import { fillFroura } from '../src/main/exports';
 import { Workbook } from '../src/main/xlsx';
+import { cadreOnlyOf } from '../src/core/duty/cadreOnly';
+import { fillSeats } from '../src/core/cadre/dutyFill';
 import { fakeState } from './fixtures';
 import { simulate } from './duty-sim';
 
@@ -41,6 +44,8 @@ function setup(k: number, cfg: Partial<CadreDutyCfg> = CFG(), block = true): { s
   return { s, k: key, cl: s.cadreList };
 }
 // αυτόματη συμπλήρωση μέρα με τη μέρα, όπως ο λοχίας (με το cadreList που γυρίζει)
+// the commands give `fillSeats` to `fillDay`: core/duty cannot import core/cadre, so the caller hands the cadre filler over
+const fillDay = (s: AppState, d: ISODate, rooms: readonly number[] | null) => fillDayBase(s, d, rooms, fillSeats);
 function fillDays(s: AppState, days: number, from: ISODate = D0): { s: AppState; warn: string[][]; empty: string[][] } {
   const warn: string[][] = [], empty: string[][] = [];
   for (let i = 0; i < days; i++) { const r = fillDay(s, addDays(from, i), null); s = { ...s, guards: r.guards, ...(r.cadreList ? { cadreList: r.cadreList } : {}) }; warn.push(r.warn); empty.push(r.empty); }

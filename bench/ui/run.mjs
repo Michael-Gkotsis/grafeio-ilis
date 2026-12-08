@@ -14,7 +14,7 @@ try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const CPU = +arg('cpu', 4), N = +arg('n', 180), DAYS = +arg('days', 120), REPS = +arg('reps', 3), PROF = arg('profile', '');
-const cfg = { root: 'bench/ui', base: './', plugins: [react()], logLevel: 'warn', build: { outDir: '../../dist/bench-ui', emptyOutDir: true, target: 'chrome108', minify: !PROF }, preview: { port: 4179 } };
+const cfg = { root: 'bench/ui', base: './', publicDir: path.resolve('src/renderer/public'), plugins: [react()], logLevel: 'warn', build: { outDir: '../../dist/bench-ui', emptyOutDir: true, target: 'chrome108', minify: !PROF }, preview: { port: 4179 } };
 await build(cfg);
 // τα δεδομένα χτίζονται εδώ (node), όχι στη σελίδα: η μέτρηση είναι μόνο το UI
 await esbuild({ entryPoints: ['bench/state.ts'], bundle: true, platform: 'node', format: 'cjs', outfile: 'dist/bench-state.cjs', logLevel: 'warning' });
@@ -41,11 +41,14 @@ const R = {}, D = {};   // D: στοιχεία στη σελίδα
 const t0 = Date.now();
 if (!process.argv.includes('--electron')) await page.goto(url);
 await page.waitForSelector('.sidenav .navbtn');
+// το πρώτο ζωγράφισμα είναι ο σκελετός του index.html· το «boot» είναι η πρώτη πραγματική οθόνη
+R['πρώτο ζωγράφισμα (σκελετός)'] = Math.round(await page.evaluate(() => (performance.getEntriesByName('first-contentful-paint')[0] || performance.getEntriesByName('first-paint')[0] || { startTime: -1 }).startTime));
 R['boot ως την πρώτη οθόνη'] = Math.round(await page.evaluate(() => performance.now()));
 R['boot: από τα δεδομένα ως την πρώτη οθόνη'] = R['boot ως την πρώτη οθόνη'] - Math.round(await page.evaluate(() => window.__benchData));
 // κλικ και αναμονή ως την επόμενη εικόνα (απόδοση React + layout + paint)
 const clickMs = sel => page.evaluate(async sel => {
-  const el = typeof sel === 'string' ? document.querySelector(sel) : null; if (!el) return -1;
+  // 'nav:K' = the K-th menu button in document order (U4: buttons sit in groups, so :nth-of-type no longer counts them all)
+  const el = typeof sel !== 'string' ? null : sel.startsWith('nav:') ? document.querySelectorAll('.sidenav .navbtn')[+sel.slice(4) - 1] : document.querySelector(sel); if (!el) return -1;
   const a = performance.now(); el.click();
   await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
   return performance.now() - a;
@@ -65,7 +68,7 @@ if (PROF) {
   await cdp.send('Profiler.start');
   await cdp.send('Performance.enable'); const m0 = await metrics();
   if (PROF === 'boot') { await page.reload(); await page.waitForSelector('.sidenav .navbtn'); console.log('boot ms', await page.evaluate(() => performance.now() - window.__benchData)); }
-  else console.log('ms', await clickMs(`.sidenav .navbtn:nth-of-type(${i + 1})`));
+  else console.log('ms', await clickMs(`nav:${i + 1}`));
   const m1 = await metrics(); console.log(Object.fromEntries(Object.keys(m1).map(k => [k, Math.round((m1[k] - m0[k]) * (k.endsWith('Count') || k === 'Nodes' ? 1 : 1000))])));
   if (PROF.includes('>')) { const tab = PROF.split('>')[1]; console.log('tab ms', await page.evaluate(async t => { const el = [...document.querySelectorAll('.main [role=tab]')].find(e => e.textContent.startsWith(t)); const a = performance.now(); el.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }, tab)); }
   const { profile } = await cdp.send('Profiler.stop');
@@ -85,11 +88,14 @@ if (PROF) {
 }
 const navs = await page.$$eval('.sidenav .navbtn:not(.sidenav__toggle)', els => els.map((e, i) => [i, e.querySelector('.navbtn__lbl')?.textContent || '']));
 for (const [i, name] of navs) {
-  const sel = `.sidenav .navbtn:nth-of-type(${i + 1})`;
+  const sel = `nav:${i + 1}`;
   const xs = [];
-  for (let r = 0; r < REPS; r++) { await clickMs('.sidenav .navbtn:nth-of-type(1)'); xs.push(await clickMs(sel)); }
+  for (let r = 0; r < REPS; r++) { await clickMs('nav:1'); xs.push(await clickMs(sel)); }
   R['οθόνη ' + name] = med(xs); D['οθόνη ' + name] = await page.evaluate(() => document.getElementsByTagName('*').length);
   // καρτέλες της οθόνης
+  // «Ρυθμίσεις» lands on its overview (no tabs, U11c): open the first group so its section tabs are measured as before
+  const groupBtn = await page.$('.main .settings__navitem:nth-of-type(2)');
+  if (groupBtn && !(await page.$('.main [role=tab]'))) { await groupBtn.click(); await page.waitForTimeout(100); }
   // κλικ με τη σειρά στη σελίδα (όχι nth-of-type, που μετρά ανά γονέα: οι καρτέλες σε δεύτερη σειρά, π.χ. ΗΚΑΙ › Μπροστά/Πίσω, έβγαιναν -1)
   const tabs = await page.$$eval('.main [role=tab]', els => els.map(e => e.textContent));
   for (let j = 0; j < tabs.length; j++) {
@@ -99,7 +105,7 @@ for (const [i, name] of navs) {
 }
 // μετά από μια εντολή: η οθόνη ξαναζωγραφίζεται με το νέο κομμάτι της κατάστασης (Ctrl+Z στο bench «αγγίζει» το κλειδί)
 const after = async (navIdx, key, tab) => {
-  await clickMs(`.sidenav .navbtn:nth-of-type(${navIdx})`);
+  await clickMs(`nav:${navIdx}`);
   if (tab) await page.evaluate(t => [...document.querySelectorAll('.main [role=tab]')].find(e => e.textContent.startsWith(t))?.click(), tab);
   await page.waitForTimeout(300);
   const xs = [];
@@ -119,10 +125,10 @@ const NAV_NAME = { 'Δυναμολόγιο': 'Στρατιώτες' };
 const navIdx = name => { const i = navs.find(([, n]) => n === (NAV_NAME[name] || name))?.[0]; if (i == null) throw new Error('Δεν βρέθηκε κουμπί πλοήγησης «' + name + '»'); return i + 1; };
 for (const [scr, key, tab] of [['Σήμερα', 'statuses'], ['Δυναμολόγιο', 'people'], ['Υπηρεσίες', 'guards', 'Θέσεις'], ['Υπηρεσίες', 'guards', 'Έλεγχος'], ['Υπηρεσίες', 'guards', 'Ποιος'], ['Εξοδούχοι', 'statuses'], ['ΗΚΑΙ', 'statuses'], ['Οπλισμός', 'people', 'Όπλα'],
   // νέες οθόνες (έλεγχος 25/11): στελέχη, μητρώο, υλικό, οχήματα
-  ['Στελέχη', 'cadreDuties', 'Υπηρεσίες'], ['Στελέχη', 'cadreAbs', 'Πρόγραμμα'], ['Οπλισμός', 'assets', 'Μητρώο'], ['Οπλισμός', 'assets', 'Υλικό'], ['Οχήματα', 'assets']])
+  ['Στελέχη', 'cadreDuties', 'Υπηρεσίες'], ['Στελέχη', 'cadreAbs', 'Πρόγραμμα'], ['Δυναμολόγιο', 'statuses', 'Ημερολόγιο μήνα'], ['Οπλισμός', 'assets', 'Μητρώο'], ['Οπλισμός', 'assets', 'Υλικό'], ['Οχήματα', 'assets']])
   R['μετά από εντολή (' + key + '): ' + scr + (tab ? ' › ' + tab : '')] = await after(navIdx(scr), key, tab);
 // αναζήτηση στο Δυναμολόγιο: ένα γράμμα· πρώτα η καρτέλα «Λίστα» (η οθόνη θυμάται την τελευταία καρτέλα, το Ημερολόγιο, χωρίς αναζήτηση: έβγαινε -1)
-await clickMs(`.sidenav .navbtn:nth-of-type(${navIdx('Δυναμολόγιο')})`);
+await clickMs('nav:2');
 await page.evaluate(() => [...document.querySelectorAll('.main [role=tab]')].find(e => e.textContent.startsWith('Λίστα'))?.click());
 await page.waitForTimeout(100);
 const typing = await page.evaluate(async () => {

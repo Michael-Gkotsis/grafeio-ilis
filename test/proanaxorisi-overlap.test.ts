@@ -1,19 +1,20 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Επικάλυψη αδειών (Michael, 28/11): ποια άδεια φαίνεται στα πλέγματα. Μόνο ψεύτικα ονόματα.
 import { describe, it, expect, vi } from 'vitest';
 
-vi.mock('../src/renderer/clock', () => ({ useNowMin: () => 600, useNowSec: () => 0, useClock: () => 0 }));
+vi.mock('../src/renderer/shared/lib/clock', async orig => ({ ...(await orig<typeof import('../src/renderer/shared/lib/clock')>()), useNowMin: () => 600, useNowSec: () => 0, useClock: () => 0 }));
 import { renderToString } from 'react-dom/server';
 import React from 'react';
 import { apply, type Command, type Ctx } from '../src/shared/commands';
 import type { AppState, Status } from '../src/shared/domain';
 import { dayCode } from '../src/shared/dayCode';
 import { autoCell } from '../src/shared/imer';
-import { overlapsOf } from '../src/shared/overlap';
+import { overlapsOf } from '../src/core/statuses/overlap';
 import { outBlock, planStatusChange, statusesOn, strengthOf } from '../src/shared/rules';
 import { strengthView } from '../src/shared/strengthView';
 import { NavCtx, StoreCtx } from '../src/renderer/store';
 import { LeavesTab } from '../src/renderer/screens/leaves';
-import { OverlapPick } from '../src/renderer/common';
+import { OverlapPick } from '../src/renderer/entities/status';
 import { fakeState } from './fixtures';
 
 const TODAY = '2026-11-28';

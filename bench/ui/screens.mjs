@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Περνά όλες τις οθόνες και καρτέλες της εφαρμογής στο Electron της εφαρμογής (Chromium 108) σε 1024×768 με τρεις ρυθμίσεις δεδομένων
 // (κέντρο, πλήρη δεδομένα, μονάδα με πλήρη δεδομένα) και λίγα άτομα: γράφει σφάλματα κονσόλας, σελίδα που σκρολάρει πλάγια και κουμπιά
 // ή καρτέλες που κόβονται. Έξοδος 1 αν βρεθεί κάτι. Χρήση: xvfb-run -a node bench/ui/screens.mjs  (ΠΡΟΣ ΤΑ ΕΞΩ: --size 1366x768)
@@ -10,7 +11,7 @@ import path from 'path';
 const require = createRequire(import.meta.url);
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const [W, H] = arg('size', '1024x768').split('x').map(Number);
-const cfg = { root: 'bench/ui', base: './', plugins: [react()], logLevel: 'warn', build: { outDir: '../../dist/bench-ui', emptyOutDir: true, target: 'chrome108', minify: true }, preview: { port: 4181 } };
+const cfg = { root: 'bench/ui', base: './', publicDir: path.resolve('src/renderer/public'), plugins: [react()], logLevel: 'warn', build: { outDir: '../../dist/bench-ui', emptyOutDir: true, target: 'chrome108', minify: true }, preview: { port: 4181 } };
 await build(cfg);
 await esbuild({ entryPoints: ['bench/state.ts'], bundle: true, platform: 'node', format: 'cjs', outfile: 'dist/bench-state.cjs', logLevel: 'warning' });
 const { benchState } = require(path.resolve('dist/bench-state.cjs'));

@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Π3 (έλεγχος 25/11), με έγκριση του Michael: τρία σφάλματα σε ΗΚΑΙ/ΗΚΑΛ άλλων μονάδων.
 //  Α. Γραμμές «(Μ)» = μόνιμοι (ΥΠΟΔΕΙΓΜΑ 50ης ΕΜΑ: «Λχίες (Μ)», «Επχίες (M/ΕΜΘ)»): μετρούσαν μόνο προέλευση «Μόνιμος», που δεν
 //     υπάρχει στη λίστα της εφαρμογής (ΕΠΟΠ, ΟΒΑ, ΣΜΥ, ΣΣΕ)· τα μόνιμα στελέχη έβγαιναν 0. Μόνιμο = στέλεχος χωρίς προέλευση ή ΣΜΥ/ΣΣΕ.
@@ -8,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import ExcelJS from 'exceljs';
 import { buildLexicon } from '../src/shared/lexicon';
-import { HkEngine, resolveRow } from '../src/shared/hkRules';
+import { HkEngine, resolveRow } from '../src/core/excel-in/hkRules';
 import { hkaiClassify, type HkClass, type HkWho } from '../src/shared/rules';
 import { hkRowList } from '../src/shared/ranks';
 import { upper } from '../src/shared/text';

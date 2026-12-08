@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Πίσω στο κέντρο: το έντυπο υπηρεσιών γυρνά στη ΣΒΕΝ μόνο αν το άλλαξε η μετάβαση στη μονάδα. Μόνο ψεύτικα δεδομένα.
 import { describe, expect, it } from 'vitest';
 import { apply, type Command } from '../src/shared/commands';

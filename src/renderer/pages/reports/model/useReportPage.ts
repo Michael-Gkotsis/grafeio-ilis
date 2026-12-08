@@ -1,0 +1,270 @@
+// Έντυπα › form page (new form / change a form): the model of the page. It puts together the state
+// (model/pageState.ts), the actions (pageTpl.ts, pageSave.ts), who is in the form (usePick.ts) and the picture
+// (usePreview.ts), and asks before unsaved changes are lost.
+// Purpose: `useReportPage`, `ReportPageModel`.
+// Does NOT: draw anything (ui/ReportPage.tsx and the steps).
+// Owner layer: renderer/pages/reports. Why: moved from screens/reports.ts (`ReportPage`) with the same logic; the
+//   effects run in the same order as before.
+// Covering test: test/rep-page.test.ts, test/reports-flow.test.ts.
+import { useEffect, useMemo } from 'react';
+import type { RepSource } from '../../../../shared/api';
+import { MAIN, bandsOf } from '../../../../shared/repBands';
+import { clampPage, formSnap, isFormDirty, sampleLabel, setSample, shownPages } from '../../../../shared/repPage';
+import {
+  PRESETS,
+  blankBuild,
+  groupsOf,
+  moreRows,
+  pickText,
+  repDate,
+  splitOk,
+  subPick,
+  type BuildOpts,
+  type RepKind,
+  type RepTpl,
+} from '../../../../shared/reports';
+import { newValueTable, valsUsed, type ValueTable } from '../../../../shared/values';
+import { usePending } from '../../../shared/lib/pending';
+import { useStore } from '../../../shared/model';
+import { useEscape, useToast } from '../../../shared/ui';
+import { STEP, stepNames, type FlowFacts } from './flow';
+import { dropValueTable, formName, missingText, onlyValues, saveForm } from './pageSave';
+import { usePageState, type PageProps } from './pageState';
+import {
+  inspectSub,
+  inspectTpl,
+  nameFor,
+  openExcel,
+  pickCell,
+  setKind,
+  startBuild,
+  takeTpl,
+  uploadTpl,
+  type BuildPre,
+  type PageCtx,
+} from './pageTpl';
+import { lineShown, openKind, openTab, tabName, tableActions } from './pageTables';
+import { kindLbl, repsOf, tplsOf, uid } from './text';
+import { useOpenPick, type OpenPickIn } from './openPick';
+import { useKindCounts } from './stepPick';
+import { useColsView } from './useColsView';
+import { usePick } from './usePick';
+import { mapSay, useMapAsks } from './mapRows';
+import { usePreview } from './usePreview';
+
+// The start the route asks for, once: an existing form (its template is read), a file of the user, a ready example,
+// or a saved template. `ready` is set when it has finished.
+function useStart(c: PageCtx) {
+  useEffect(() => {
+    const { r: initial, start, preset, tpl: tplId } = c.props;
+    const done = () => c.setReady(true);
+    if (initial) {
+      const t = c.tpls.find((x) => x.id === initial.tpl);
+      if (t) takeTpl(c, t, initial.kind, true).finally(done);
+      else {
+        c.setStep(STEP.start, true);
+        done();
+      }
+    } else if (start === 'upload') uploadTpl(c).finally(done);
+    else if (start === 'build') {
+      const p = PRESETS.find((x) => x.id === preset);
+      startBuild(c, p ? p.opts : blankBuild(), p ? p.name : '', !!p, false, p);
+      done();
+    } else if (start === 'tpl') {
+      const t = c.tpls.find((x) => x.id === tplId);
+      if (t) {
+        c.upd({ name: nameFor(c, t.name) });
+        takeTpl(c, t, 'people', false)
+          .then(() => c.setStep(STEP.kind, true))
+          .finally(done);
+      } else done();
+    }
+    // only when the page opens
+  }, []);
+}
+
+// Layout of the tables (phase 3): the first table, the tables 2, 3… and the value tables as boxes in bands. The tables
+// of an uploaded file do not move (they have the places of their file).
+function useBandItems({ build, r }: PageCtx) {
+  return useMemo(
+    () => [
+      { id: MAIN, name: '1 · ' + (build?.t1?.trim() ? build.t1.trim().slice(0, 24) : kindLbl(r.kind)) },
+      ...(build?.more || []).map((t, i) => ({
+        id: t.id,
+        name: i + 2 + ' · ' + (t.title?.trim().slice(0, 24) || kindLbl(t.kind)),
+      })),
+      ...valsUsed(r.vals).map((v) => ({
+        id: v.id,
+        name: 'Αριθμοί · ' + (v.title?.trim().slice(0, 24) || v.rows[0]?.label?.slice(0, 24) || 'πίνακας'),
+      })),
+    ],
+    [build, r.kind, r.vals],
+  );
+}
+
+// Who is in the form on the day `d`, what each table takes, and the picture of the form.
+function usePageData(c: PageCtx, d: string) {
+  const { state, r, mode, build, tpl, step, view, picking, sample, page, pvG } = c;
+  const p = usePick(r, d);
+  const ids = useMemo(() => p.rows.map((x) => x.id), [p.rows]);
+  // who and how many rows each table gives (1 = the form, 2… = r.more): for step 3 («Ποιοι: …»), the tabs and the
+  // «ματιά» of step 4
+  const tinfo = useMemo(() => {
+    const mr = moreRows(state, r, d);
+    return [
+      { txt: pickText(r, state), cnt: p.rows.length },
+      ...(r.more || []).map((t, i) => ({
+        txt: pickText({ kind: t.kind, pick: subPick(t.pick), src: t.src }, state),
+        cnt: mr[i].length,
+      })),
+    ];
+  }, [state, r.kind, r.pick, r.src, r.more, d, p.rows.length]);
+  const raw = step === STEP.cols && mode === 'upload' && (view === 'tpl' || !!picking);
+  const src: RepSource | null =
+    mode === 'build' && build ? { build } : mode === 'upload' && tpl ? { file: tpl.file } : null;
+  // split by room / platoon / Σ.Ι.: the picture shows the group the user picks
+  const groups = useMemo(
+    () => (splitOk(r.kind) && r.split && r.split !== 'none' ? groupsOf(state, r.kind, p.rows, r.split) : []),
+    [state, r.kind, r.split, p.rows],
+  );
+  const g = groups.find((x) => x.key === pvG) || groups[0];
+  const pvIds = useMemo(() => (g ? g.rows.map((x) => x.id) : ids), [g, ids]);
+  const prev = usePreview(src, r, pvIds, d, raw, raw ? undefined : sample);
+  const pages = prev.pv ? shownPages(prev.pv.pages) : 1;
+  return { p, ids, tinfo, raw, src, groups, g, pvIds, prev, pages, pg: clampPage(page, pages) };
+}
+
+// the actions of the page, bound to the state of this render
+function pageActions(c: PageCtx, ids: (number | string)[], d: string) {
+  const vals: ValueTable[] = c.r.vals || [];
+  const setVals = (v: ValueTable[]) => c.upd({ vals: v.length ? v : undefined });
+  return {
+    setVals,
+    addVal: () => {
+      setVals([...vals, newValueTable(uid())]);
+      c.setVi(vals.length);
+    },
+    delVal: (i: number) => dropValueTable(c, i),
+    inspect: (t: RepTpl, kind: RepKind, sheet?: string, head?: number, keep = false) =>
+      inspectTpl(c, t, kind, sheet, head, keep),
+    inspectSub: (t: RepTpl, id: string, kind: RepKind, head: number, keep: boolean) =>
+      inspectSub(c, t, id, kind, head, keep),
+    takeTpl: (t: RepTpl, kind: RepKind, keep: boolean) => takeTpl(c, t, kind, keep),
+    upload: () => uploadTpl(c),
+    // «Νέο έντυπο από αυτό» of «Αρχή»: a file the user brought before
+    startTpl: async (t: RepTpl) => {
+      c.upd({ name: nameFor(c, t.name) });
+      await takeTpl(c, t, c.r.kind, false);
+      c.setStep(STEP.kind, true);
+    },
+    startBuild: (o: BuildOpts, name: string, jump = false, blank = false, pre?: BuildPre) =>
+      startBuild(c, o, name, jump, blank, pre),
+    setKind: (kind: RepKind) => setKind(c, kind),
+    openExcel: () => openExcel(c),
+    onPick: (ref: string) => pickCell(c, ref),
+    missing: (i: number) => missingText(c, i),
+    canGo: (i: number) => !missingText(c, i),
+    save: (andRun: boolean) => saveForm(c, andRun, ids, d),
+    goStep: (i: number) => {
+      c.setPicking(null);
+      // a table with numbers has no «Ποιους αφορά» and no «Ποιοι μπαίνουν»: those steps show the open table with rows
+      if (i === STEP.kind || i === STEP.pick) c.setVi(-1);
+      c.setStep(i);
+    },
+    pickSample: (n: number) => {
+      c.setSampleS(n);
+      setSample(c.r.id, n);
+      c.setPage(1);
+    },
+  };
+}
+
+/** Everything the form page draws from and calls. */
+export type ReportPageModel = ReturnType<typeof useReportPage>;
+
+// what the steps «Ποιους αφορά», «Ποιοι μπαίνουν» and «Στήλες» read: the numbers of the kinds, the open table with
+// its people, and the open column (`view` names the step and the table on view)
+const usePickSteps = (a: OpenPickIn, view: string, saved: boolean) => ({
+  open: useOpenPick(a),
+  kindCount: useKindCounts(a.state, a.d),
+  cv: useColsView(view),
+  asks: useMapAsks(saved),
+});
+
+/** The model of the form page: state, actions, who is in, the picture, and the question before changes are lost. */
+export function useReportPage(props: PageProps) {
+  const { state, today, run } = useStore();
+  const toast = useToast();
+  const tpls = tplsOf(state);
+  const editing = !!props.r && repsOf(state).some((x) => x.id === props.r!.id);
+  const S = usePageState(state, props);
+  const c: PageCtx = { ...S, state, today, run, toast, tpls, props };
+  const { r, mode, build } = S;
+  const fold = { open: S.folds, toggle: (k: string) => S.setFolds((o) => ({ ...o, [k]: !o[k] })) };
+  const vals: ValueTable[] = r.vals || [];
+  const bandItems = useBandItems(c);
+  const bandIds = bandItems.map((x) => x.id);
+  // something changed since the page opened: back, Esc and a change of screen ask before it is thrown away. The
+  // template comes late when an existing form opens, and changes mode / build / r with it.
+  const snap = formSnap(r, build, mode, S.signers);
+  useEffect(() => {
+    if (S.ready && S.base == null) S.setBase(snap);
+  }, [S.ready, S.base, snap]);
+  const dirty = isFormDirty(S.base, snap, S.busy);
+  const d = repDate(r, today);
+  useStart(c);
+  const data = usePageData(c, d);
+  const acts = pageActions(c, data.ids, d);
+  // unsaved changes: the question when the screen changes (shared/lib/pending.ts); «Πέτα» closes the page
+  usePending(dirty, {
+    label: 'Έντυπο «' + formName(c) + '»',
+    save: () => acts.save(false),
+    discard: props.onClose,
+    bar: false,
+  });
+  const back = () => {
+    if (dirty) S.setLeaving(true);
+    else props.onClose();
+  };
+  useEscape(() => {
+    if (S.picking) S.setPicking(null);
+    else back();
+  });
+  const cti = Math.min(S.ti, (r.more || []).length); // the table the steps 1 to 3 speak about (0 = the first)
+  const nop = onlyValues(c);
+  const picks = usePickSteps({ state, r, upd: S.upd, d, p: data.p, cti }, S.step + ':' + cti + ':' + S.vi, editing);
+  // the signatures of the paper: own ones, none, those of the Ρυθμίσεις, or (a file of the user) those of the file
+  const sigN = r.sigs ? S.sigN(r) : mode === 'build' ? (build?.sig === 'none' ? 0 : S.sigN()) : null;
+  const why6 = acts.missing(6);
+  const tabs = { r, mode, build };
+  const facts: FlowFacts = { r, mode, build, tpl: S.tpl, editing, quick: S.quick, nop, tinfo: data.tinfo, sigN, need: why6, name: formName(c), tab: openTab(tabs, cti), map: mapSay(S, cti, picks.asks) };
+  return {
+    ...S,
+    ...data,
+    ...acts,
+    ...tableActions(c, acts.goStep),
+    line: lineShown(S.step, tabs),
+    okind: openKind(tabs, cti),
+    state,
+    tpls,
+    editing,
+    onClose: props.onClose,
+    fold,
+    vals,
+    vsel: Math.min(S.vi, vals.length - 1),
+    bandItems,
+    bandIds,
+    bands: bandsOf(bandIds, r.bands),
+    nop,
+    facts,
+    names: stepNames(mode, openKind(tabs, cti)),
+    dirty,
+    d,
+    back,
+    tname: (i: number) => tabName(tabs, i),
+    lbls: (data.prev.pv?.counts || []).map((x, i) => ({ i, t: sampleLabel(x) })).filter((x) => x.t),
+    why6,
+    cti,
+    ...picks,
+  };
+}

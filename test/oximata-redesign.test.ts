@@ -1,16 +1,25 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Οχήματα (24/11, επανασχεδιασμός στο σχέδιο του Οπλισμού): γραμμή τίτλου με «?», λωρίδα μετρήσεων, γραμμές και πλαϊνή καρτέλα με καρτέλες,
 // φόρμα σε ενότητες με παρελκόμενα ως λίστα (accs ↔ acc, Excel όπως πριν) και οι ενέργειες (γέμισμα, χιλιόμετρα, συντήρηση, ακινησία, οδηγός) από άκρη σε άκρη.
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import React from 'react';
 import { apply, type Command } from '../src/shared/commands';
-import type { AppState, Asset } from '../src/shared/domain';
-import { assetCfgOf, registry } from '../src/shared/assets';
-import { vehicleSheets } from '../src/shared/vehicles';
-import { HeldBlock, accsOf } from '../src/renderer/screens/assets';
-import { VehiclesScreen, vehKpis } from '../src/renderer/screens/vehicles';
-import { NavCtx, StoreCtx } from '../src/renderer/store';
+import type { AppState } from '../src/shared/domain';
+import type { Asset } from '../src/core/model/assets';
+import { assetCfgOf, registry } from '../src/core/assets/assets';
+import { vehicleSheets } from '../src/core/assets/vehicleSheets';
+import { HeldBlock } from '../src/renderer/entities/asset';
+import { accsOf } from '../src/renderer/features/asset-edit';
+import { VehiclesScreen } from '../src/renderer/pages/vehicles';
+import { vehKpis } from '../src/renderer/pages/vehicles/model/view';
+import { NavCtx, StoreCtx } from '../src/renderer/shared/model';
 import { fakeState } from './fixtures';
+import * as H from './support/screens-harness';
+
+vi.mock('react', async (orig) => (await import('./support/ssr-shims')).mockReact(orig));
+vi.mock('react-dom', async (orig) => (await import('./support/ssr-shims')).mockReactDom(orig));
+beforeAll(() => H.quietKnownWarnings());
 
 const D = '2026-11-24';
 let n = 0;
@@ -42,10 +51,10 @@ function sample(): AppState {
 }
 
 describe('οθόνη Οχήματα στο σχέδιο του Οπλισμού', () => {
-  it('γραμμή τίτλου, ένα κύριο κουμπί, Ενέργειες, Εκτύπωση, λωρίδα μετρήσεων και γραμμές', () => {
+  it('γραμμή τίτλου, ένα κύριο κουμπί, Περισσότερα, Εκτύπωση, λωρίδα μετρήσεων και γραμμές', () => {
     const h = page(sample());
     expect(h).toContain('<h1>Οχήματα</h1>'); expect(h).toContain('aria-label="Βοήθεια"');
-    expect(h).toContain('+ Νέο όχημα'); expect(h).toContain('Ενέργειες'); expect(h).toContain('Εκτύπωση');
+    expect(h).toContain('+ Νέο όχημα'); expect(h).toContain('Περισσότερα'); expect(h).toContain('Εκτύπωση');
     for (const l of ['Σύνολο', 'Διαθέσιμα', 'Σε ακινησία', 'Προς επισκευή', 'Συντήρηση σε ≤30 μέρες']) expect(h).toContain('>' + l + '<');
     for (const p of ['ΕΣ 12345', 'ΕΣ 22871', 'ΕΣ 30411', 'ΕΣ 40102', 'ΕΣ 12399']) expect(h).toContain(p);
     expect(h).toContain('Τροχοφόρα'); expect(h).toContain('Ερπυστριοφόρα'); expect(h).toContain('5 οχήματα');
@@ -69,7 +78,7 @@ describe('οθόνη Οχήματα στο σχέδιο του Οπλισμού'
     const s = sample(); const h = page(s, rowOf(s, 'ΕΣ 12345').key);
     expect(h).toContain('data-asset-card'); expect(h).toContain('ΜΑΝ 6t · ΕΣ 12345'); expect(h).toContain('↑/↓ ');
     for (const l of ['Στοιχεία', 'Καύσιμα / Χιλιόμετρα (0)', 'Ιστορικό (']) expect(h).toContain(l);
-    for (const b of ['+ Γέμισμα…', '+ Χιλιόμετρα…', 'Έγινε συντήρηση…', 'Αλλαγή…', 'Ενέργειες']) expect(h).toContain(b);
+    for (const b of ['+ Γέμισμα…', '+ Χιλιόμετρα…', 'Έγινε συντήρηση…', 'Άλλαξε', 'Περισσότερα']) expect(h).toContain(b);
     expect(h).toContain('48.210'); expect(h).toContain('04/12/2026');
     expect(page(s, rowOf(s, 'ΕΣ 30411').key)).toContain('+ Ώρες…');   // ερπυστριοφόρο: ώρες κινητήρα
   });

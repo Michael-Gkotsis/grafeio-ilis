@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Κενή θέση (έλεγχος δικαιοσύνης 4/12, ερώτηση: Michael διάλεξε «κράτα τη σειρά, πες γιατί έμεινε κενή»): όταν μόνο 1-2 μπορούσαν να μπουν
 // και έχουν ήδη άλλη θέση, η συμπλήρωση το λέει με το όνομα. Μόνο ψεύτικα ονόματα.
 import { describe, expect, it } from 'vitest';

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// biome-ignore-all format: dense test code, kept line for line as in main
 // Γραμμές του εντύπου στον «Χάρτη προτύπου» (Michael 4/12, βήμα 2γ): υπηρεσία του εντύπου που η μονάδα δεν έχει φεύγει, νέα υπηρεσία ή νέα λίστα μπαίνει ως
 // αντίγραφο γραμμών, σταθερό κείμενο γίνεται άδειο κελί. Οι αλλαγές γίνονται στο αρχείο που βγαίνει, πριν γραφτούν τα κελιά· το αρχείο της μονάδας μένει ίδιο.
 // Μόνο ψεύτικα ονόματα.
@@ -12,20 +13,22 @@ import os from 'os';
 import path from 'path';
 import { sv7 } from './tpl-sv-layouts';
 import { fakeState } from './fixtures';
-import { apply, type Ctx } from '../src/shared/commands';
+import { apply } from '../src/core/commands';
+import type { Ctx } from '../src/core/commands/types';
 import { draftMap, mapModelOf, mapTry } from '../src/main/cellMapModel';
-import { fillByMap, fillWithMap, tplHash } from '../src/main/cellFill';
-import { RowOpError, applyRowOps, rowOpsBuffer } from '../src/main/cellEdit';
-import { Workbook } from '../src/main/xlsx';
-import { previewOf } from '../src/main/formPreview';
-import { asRowOps, cellMapsOf, listRank, mapValues, type CellMap, type MapSlot, type RowOp } from '../src/shared/cellMap';
-import { backOp, copiedRows, goneSlots, listSlots, mapServices, opsCount, rowAfter, rowsText, selRows, shiftSlots, slotLabel, type MapSaveReq } from '../src/shared/cellMapEdit';
-import { fullName, type AppState, type Status } from '../src/shared/domain';
-import { CellMapDialog } from '../src/renderer/screens/cellMap';
-import { RowsBox, RowsNote, opsText, type RowsProps } from '../src/renderer/screens/cellMapRows';
-import { StoreCtx } from '../src/renderer/store';
-import { ToastProvider } from '../src/renderer/ui';
-import type { MapScreen } from '../src/shared/api';
+import { fillByMap, fillWithMap, tplHash } from '../src/main/shared/forms/cellFill';
+import { RowOpError, applyRowOps, rowOpsBuffer } from '../src/main/shared/forms/cellEdit';
+import { Workbook } from '../src/main/shared/excel/xlsx';
+import { previewOf } from '../src/main/features/print/formPreview';
+import { asRowOps, cellMapsOf, listRank, mapValues, type CellMap, type MapSlot, type RowOp } from '../src/core/excel-in/cellMap';
+import { backOp, copiedRows, goneSlots, listSlots, mapServices, opsCount, rowAfter, rowsText, selRows, shiftSlots, slotLabel, type MapSaveReq } from '../src/core/excel-in/cellMapEdit';
+import { fullName } from '../src/core/model/person';
+import type { AppState } from '../src/core/model/state';
+import type { Status } from '../src/core/model/status';
+import { CellMapDialog, RowsBox, RowsNote, opsText, type RowsProps } from '../src/renderer/features/cell-map';
+import { StoreCtx } from '../src/renderer/shared/model';
+import { ToastProvider } from '../src/renderer/shared/ui';
+import type { MapScreen } from '../src/shared/ipc/cellMap';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const D2 = '2026-11-16'; let seq = 0; const ctx: Ctx = { today: D2, newId: () => 'u' + ++seq };

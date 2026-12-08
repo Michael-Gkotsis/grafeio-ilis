@@ -1,0 +1,39 @@
+/*
+ * «Τα χαρτιά της μέρας» dialog, UX v2 step 3 (elements `dayforms__grp`, `dayforms__ghd`).
+ *
+ * Purpose: the two groups of warnings of one form: «Πρέπει να δεις πριν βγει» and «Για ενημέρωση».
+ * Does NOT: restyle the rest of the dialog (`.dayforms*`, `.preflight`, legacy.css).
+ * Owner layer: renderer/features/day-forms. Imported by features/features.css into layer(features).
+ * Why: tokens only, no nesting, no !important.
+ * Covering test: test/contrast.test.ts.
+ */
+
+.dayforms__grp {
+  margin: 8px 0 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  overflow: hidden;
+}
+.dayforms__grp.is-must {
+  border-color: var(--bad-line);
+}
+.dayforms__ghd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  font-weight: 700;
+  background: var(--muted);
+}
+.dayforms__grp.is-must .dayforms__ghd {
+  color: var(--bad);
+  background: var(--bad-bg);
+}
+.dayforms__ghd .ui-btn {
+  margin-left: auto;
+}
+.dayforms__grp .preflight {
+  padding: 4px 12px 8px;
+}

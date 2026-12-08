@@ -1,0 +1,74 @@
+/*
+ * A row of a setup page (.set-row) and the line over a page (.back-line).
+ *
+ * Purpose: name, one sentence, «Τώρα: …» at the left; the button at the right. The line «‹ Ρυθμίσεις › Υπηρεσίες».
+ * Does NOT: style the cards of the sections (pages/settings).
+ * Owner layer: renderer/shared/ui. Imported by ui.css into layer(shared-ui) from app/styles/index.css.
+ * Why: UX v2 plan section 9 (rules R11, R12). Tokens only, no nesting, no !important.
+ * Covering test: bench:styles, test/contrast.test.ts, test/ux-setting-row.test.ts.
+ */
+
+.set-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  overflow: hidden;
+}
+.set-row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-4);
+  padding: var(--gap-3) var(--gap-4);
+  border-bottom: 1px solid var(--border);
+}
+.set-row:last-child {
+  border-bottom: 0;
+}
+.set-row__txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.set-row__text {
+  color: var(--muted-fg);
+}
+.set-row__now {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.set-row__acts {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+  flex: none;
+}
+.back-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 var(--gap-3);
+  color: var(--muted-fg);
+}
+.back-line__btn {
+  border: 0;
+  background: none;
+  padding: 4px 6px;
+  border-radius: 6px;
+  color: var(--primary);
+  font: inherit;
+  cursor: pointer;
+}
+.back-line__btn:hover {
+  background: var(--hover);
+}
+.back-line b {
+  color: var(--foreground);
+}

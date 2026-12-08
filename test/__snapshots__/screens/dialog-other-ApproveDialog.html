@@ -1,0 +1,76 @@
+<div class="ui-overlay">
+  <div class="ui-dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t">
+    <div class="ui-dialog__head">
+      <div>
+        <h2 id="dlg-t">
+          Έγκριση: ΣΤΡ (ΤΘ) ΔΟΚΙΜΙΟΣ Α., άδεια 10/11
+        </h2>
+      </div>
+      <button type="button" class="ui-btn ui-btn--ghost ui-btn--icon" aria-label="Κλείσιμο" data-tip="Κλείσιμο (Esc)" data-tip-side="left">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+          <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="ui-dialog__body">
+      <div class="ui-alert ui-alert--warn">
+        <span>
+          <span>
+            <b>
+              <span>
+                <span class="rk">
+                  ΣΤΡ (ΤΘ) 
+                </span>
+                ΔΟΚΙΜΙΟΣ Α.
+              </span>
+            </b>
+             έχει ήδη ΚΑ 09/11–13/11. Αν εγκριθεί, θα έχει δύο άδειες μαζί· στην ΗΚΑΙ θα μετρά μόνο η μία.
+          </span>
+        </span>
+      </div>
+      <div class="field overlap-pick" role="radiogroup" aria-label="Επικάλυψη αδειών">
+        <span class="field__label">
+          Στις μέρες 10/11, ποια άδεια φαίνεται στα πλέγματα;
+        </span>
+        <label class="overlap-pick__opt overlap-pick__opt--on">
+          <input type="radio" class="ui-check" name="ovpick" checked=""/>
+          <span>
+            <b>
+              Η νέα: Κανονική
+            </b>
+            <small>
+              Ημερολόγιο κωλυομένων, Έλεγχος υπηρεσιών, Δυναμολόγιο αξιολόγησης, στήλη της ΗΚΑΙ, Δύναμη και Σήμερα
+            </small>
+          </span>
+        </label>
+        <label class="overlap-pick__opt">
+          <input type="radio" class="ui-check" name="ovpick"/>
+          <span>
+            <b>
+              Η παλιά: ΚΑ
+            </b>
+            <small>
+              Η νέα φαίνεται μόνο στις μέρες που δεν επικαλύπτονται
+            </small>
+          </span>
+        </label>
+        <span class="field__help">
+          Και με τις δύο επιλογές δεν μπαίνει σε υπηρεσία ή έξοδο σε καμία από τις μέρες. Αλλάζεις την επιλογή αργότερα από τις Άδειες.
+        </span>
+      </div>
+      <span class="note">
+        Με την έγκριση γίνεται άδεια· στην ΗΚΑΙ μένει μόνο η αίτηση.
+      </span>
+    </div>
+    <div class="ui-dialog__foot">
+      <button type="button" class="ui-btn ui-btn--outline" data-autofocus="">
+        Άκυρο
+      </button>
+      <button type="button" class="ui-btn ui-btn--default">
+        Έγκριση παρ&#x27; όλα αυτά
+      </button>
+    </div>
+  </div>
+</div>
+<div class="ui-toasts" aria-live="polite">
+</div>

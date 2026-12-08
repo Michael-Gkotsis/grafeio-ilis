@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// biome-ignore-all format: dense test code, kept line for line as in main
 // Η οθόνη «Χάρτης…» με λίστες ονομάτων και άλλα φύλλα (βήμα 5 του «Χάρτη προτύπου»): «Άτομο λίστας» (εξοδούχοι, παραμένοντες, καταστάσεις, θάλαμοι, με τις στήλες τους),
 // η σύνοψη «Λίστες ονομάτων» με την επιλογή «νέες γραμμές», και «Άλλο φύλλο του αρχείου»: τα κελιά του μπαίνουν στον ίδιο χάρτη με το όνομα του φύλλου. Μόνο ψεύτικα ονόματα.
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -11,15 +12,15 @@ import os from 'os';
 import path from 'path';
 import { fakeState } from './fixtures';
 import { draftMap, mapModelOf, sideModelOf } from '../src/main/cellMapModel';
-import { previewOf } from '../src/main/formPreview';
-import type { MapSlot } from '../src/shared/cellMap';
-import { listSlots, mapServices, viewSlots, type MapSaveReq, type MapTryReq } from '../src/shared/cellMapEdit';
-import { listGroups } from '../src/shared/cellMapLists';
-import type { AppState } from '../src/shared/domain';
-import { CellMapBody, CellMapDialog, type BodyProps } from '../src/renderer/screens/cellMap';
-import { StoreCtx } from '../src/renderer/store';
-import { ToastProvider } from '../src/renderer/ui';
-import type { MapScreen } from '../src/shared/api';
+import { previewOf } from '../src/main/features/print/formPreview';
+import type { MapSlot } from '../src/core/excel-in/cellMap';
+import { listSlots, mapServices, viewSlots, type MapSaveReq, type MapTryReq } from '../src/core/excel-in/cellMapEdit';
+import { listGroups } from '../src/core/excel-in/cellMapLists';
+import type { AppState } from '../src/core/model/state';
+import { CellMapBody, CellMapDialog, type BodyProps } from '../src/renderer/features/cell-map';
+import { StoreCtx } from '../src/renderer/shared/model';
+import { ToastProvider } from '../src/renderer/shared/ui';
+import type { MapScreen } from '../src/shared/ipc/cellMap';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const D = '2026-11-16';

@@ -1,0 +1,18 @@
+/*
+ * «Δείξε: Όλοι ▾» of the leave plan (BEM block `plan__show`).
+ *
+ * Purpose: the look of the one filter box that replaced the four chips of «Στελέχη › Πρόγραμμα αδειών» (UX v2 step 5).
+ * Does NOT: style the shared Select.
+ * Owner layer: renderer/pages/cadre. Imported by pages/pages.css into layer(pages).
+ * Why: tokens only, no nesting, no !important, no colour literals.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.plan__show {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.plan__show-label {
+  color: var(--muted-fg);
+}

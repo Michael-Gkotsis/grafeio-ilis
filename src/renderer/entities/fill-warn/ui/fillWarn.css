@@ -1,0 +1,109 @@
+/*
+ * «Χωρίς άλλη επιλογή» list (block `wl`) and its toggle in the Ιστορικό (block `wl-toggle`).
+ *
+ * Purpose: the look of entities/fill-warn/ui/WarnList.tsx and FillText.tsx (main #561, Michael 4/12).
+ * Does NOT: style the seat row (pages/guard/ui/guard.css), the month-fill boxes (pages/guard/ui/monthFill.css) or the
+ *   toast (shared/ui/Toast.css).
+ * Owner layer: renderer/entities. Imported by entities/entities.css into layer(entities).
+ * Why: main kept these rules in styles.css as `.wl*` / `.histwarn`; here they are tokens only, no nesting, no
+ *   !important, no colour literals.
+ * Covering test: test/contrast.test.ts, test/fill-warn-ui.test.ts.
+ */
+
+.wl {
+  flex: none;
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--warn-bg);
+  max-height: 330px;
+  overflow: auto;
+}
+.wl li {
+  border-top: 1px solid var(--border);
+  font-size: 13.5px;
+}
+.wl li:first-child {
+  border-top: 0;
+}
+.wl__row {
+  display: grid;
+  grid-template-columns: minmax(34px, max-content) minmax(0, 1fr);
+  gap: 0 8px;
+  padding: 6px 10px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+}
+button.wl__row {
+  cursor: pointer;
+}
+button.wl__row:hover {
+  background: var(--card);
+}
+.wl__k {
+  font-family: var(--f-mono);
+  font-weight: 700;
+  font-size: 12.5px;
+  background: var(--card);
+  color: var(--warn);
+  border: 1px solid var(--warn-line);
+  border-radius: 5px;
+  padding: 0 6px;
+  align-self: start;
+  margin-top: 1px;
+  text-align: center;
+}
+.wl__k.is-none {
+  border-color: transparent;
+  background: none;
+}
+.wl__t {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wl__t b {
+  display: block;
+  font-weight: 700;
+}
+.wl__y {
+  display: block;
+  color: var(--foreground);
+  white-space: pre-line;
+}
+.wl__day {
+  padding: 4px 10px;
+  background: var(--card);
+  font-weight: 800;
+  font-size: 12.5px;
+  color: var(--warn);
+  position: sticky;
+  top: 0;
+}
+/* the list inside the side panel of the «Ημερολόγιο μήνα» is shorter: one box per soldier */
+.wl--box {
+  max-height: 230px;
+}
+.wl-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--warn-line);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.wl-toggle.is-static {
+  cursor: default;
+}

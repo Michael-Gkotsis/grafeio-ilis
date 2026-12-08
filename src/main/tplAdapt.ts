@@ -1,3 +1,4 @@
+// biome-ignore-all format: dense table-style code, kept line for line as in main (a formatter would triple its length)
 // The main-process side of the mapping screen «Πρότυπο μονάδας» and of the adaptive ΗΚΑΙ/ΗΚΑΛ output.
 //   modelOfFile / tryFill / restoreCopy   the three answers of the screen (the model, the trial fill with today's state, the copy with the formulas back)
 //   profileFor                            builds the profile + the settings entries from the user's choices (the command adaptTpl saves them)
@@ -5,20 +6,20 @@
 // The original file is never changed: .xls goes through the converter (cached copy), everything else is read. Nothing here writes to disk except the one copy the user saves.
 import fs from 'fs';
 import { modelOfBuffer } from './bookModel';
-import { convertXls } from './xlsConvert';
-import { oldFormatError } from './sources';
+import { convertXls, oldFormatMessage } from './xlsConvert';
+import { OldFormatError } from './sources';
 import { applyFormulaFixes, fillAdaptive, restoreFormulas, type FillReport } from './fillAdaptive';
 import { apply } from '../shared/commands';
 import { detectBook } from '../shared/shape';
 import { cellRef, colLetter, type SheetModel } from '../shared/sheetModel';
-import { applyProfile, profilesOf, type TplProfile } from '../shared/tplProfile';
-import { buildTplModel, classicFits, emptyChoices, kindOfSettings, lexFor, profileFromChoices, type ModelRes, type TplCreate, type TplModel, type TplReq, type TryRes, type TryRow, type VocabIn } from '../shared/tplMap';
-import { mapMatrix, pickFront } from '../shared/hkRules';
+import { applyProfile, profilesOf, type TplProfile } from '../core/excel-in/tplProfile';
+import { buildTplModel, classicFits, emptyChoices, kindOfSettings, lexFor, profileFromChoices, type ModelRes, type TplCreate, type TplModel, type TplReq, type TryRes, type TryRow, type VocabIn } from '../core/excel-in/tplMap';
+import { mapMatrix, pickFront } from '../core/excel-in/hkRules';
 import { hkRowList } from '../shared/ranks';
-import { Evaluator, UNSUPPORTED } from '../shared/sheetEval';
+import { Evaluator, UNSUPPORTED } from '../core/excel-in/sheetEval';
 import { Workbook } from './xlsx';
-import { pickBack, SEC_NAME } from '../shared/backForm';
-import { upperKey as upper } from '../shared/text';   // διαβάζει έντυπα: μόνο κεφαλαία για σύγκριση
+import { pickBack, SEC_NAME } from '../core/excel-in/backForm';
+import { upperKey as upper } from '../shared/text'; // reads other units' forms: capitals only, for comparing
 import type { Sig } from '../shared/sigs';
 import { activePeople } from '../shared/rules';
 import type { AppState } from '../shared/domain';
@@ -29,7 +30,7 @@ import type { ISODate } from '../shared/dates';
 export async function xlsxFile(file: string): Promise<string> {
   if (!/\.xls$/i.test(file)) return file;
   const conv = await convertXls(file);        // one conversion at a time, kept per path + time + size (xlsConvert.ts)
-  if (!conv) throw oldFormatError(file);
+  if (!conv) throw new OldFormatError(oldFormatMessage(file));
   return conv.file;
 }
 export async function xlsxBuffer(file: string): Promise<Buffer> { return fs.promises.readFile(await xlsxFile(file)); }
@@ -139,13 +140,13 @@ export function backIsForeign(sheets: SheetModel[], s: AppState, profile: TplPro
   if (!p) return false;
   return p.form.decision.length > 0 || p.form.sections.some(x => (x.layout === 'below' && x.slots.length > 0) || x.id === 'absences' || x.id === 'reports');
 }
-// force: η παλιά διαδρομή απέτυχε (TemplateError)· γεμίζει η μηχανή ακόμη και χωρίς αποθηκευμένη αντιστοίχιση
+// force: the old path failed (TemplateError): the engine fills even without a saved mapping
 export async function hkaiAdaptive(tpl: Buffer, s: AppState, d: ISODate, o: { front?: string; cells?: object; sigs?: Sig[] | null; force?: boolean }): Promise<AdaptiveOut | null> {
   const kind = kindOfSettings(s.settings);
   const ps = profilesOf(s.settings).filter(p => p.kind === kind);
   const sheets = await modelOfBuffer(tpl);
   const hit = ps.length ? matchProfile(sheets, s, ps) : null;
-  // κελιά που διόρθωσες στο «Template…» μετρούν μόνο όταν το έντυπο δεν έχει αντιστοίχιση: η «Αντιστοίχιση…» είναι πιο πλήρης και δεν αγνοείται πια από αυτά
+  // cells corrected in «Template…» count only when the form has no mapping: «Αντιστοίχιση…» is more complete and is no longer ignored because of them
   if (!hit && o.cells && Object.keys(o.cells).length) return null;
   const foreign = backIsForeign(sheets, s, hit?.profile ?? null);
   if (!hit && !foreign && !o.force) return null;

@@ -1,0 +1,252 @@
+/*
+ * The screen «Χάρτης…» (features/cell-map): the picture of the sheet on the left, what goes into the selected cells on
+ * the right.
+ *
+ * Purpose: the layout of the two columns, the bar above the picture, the legend, the panel and its lists, and the box
+ *   «Το αρχείο άλλαξε».
+ * Does NOT: style the picture itself (it is drawn in a shadow root with the print CSS; the colours of the cells are
+ *   set there, see ui/SheetPic.tsx) or the shared `.tm__*` parts of the mapping dialogs (legacy.css).
+ * Owner layer: renderer/features/cell-map.
+ * Why: ported from main (#585, `.cmap__*` in styles.css). `--cmap-sw` is the colour of one legend swatch, set from the
+ *   same table the picture uses; without it the swatch is the paper.
+ * Covering test: test/contrast.test.ts (tokens only), bench:styles.
+ */
+.cmap__cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(290px, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.cmap__left,
+.cmap__panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cmap__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: center;
+}
+.cmap__bar .ui-input {
+  width: auto;
+}
+.cmap__pick {
+  max-width: 280px;
+}
+/* «Άλλο φύλλο του αρχείου»: the names carry the count of their cells */
+.cmap__pick--side {
+  max-width: 320px;
+}
+.cmap__paper {
+  max-height: max(280px, calc(100vh - 384px));
+  min-height: 200px;
+  padding: 6px;
+}
+/* the screen takes the whole window (Dialog size "full"): the panel gets the height of the margins; the height of
+   the picture is in legacy.css next to `.rep-pv`, because that rule (62vh) is in the legacy layer and wins here */
+.ui-dialog--full .cmap__panel {
+  max-height: max(320px, calc(100vh - 262px));
+}
+/* with the row of sheet pickers above the tabs */
+.ui-dialog--full:has(.cmap__pick) .cmap__panel {
+  max-height: max(320px, calc(100vh - 338px));
+}
+/* the sentence of the bar at the bottom: what is missing (two lines at most), or that the map is complete */
+.cmap__say {
+  flex: 1 1 260px;
+  min-width: 0;
+  font-size: var(--t-sm);
+  color: var(--muted-fg);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.cmap__say--ask {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.cmap__legend {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted-fg);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: center;
+}
+.cmap__sw {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--cmap-sw, var(--paper));
+  margin-left: 8px;
+}
+.cmap__panel {
+  max-height: max(320px, calc(100vh - 330px));
+  overflow: auto;
+  padding-right: 2px;
+}
+.cmap__h {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.cmap__q {
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+.cmap__now,
+.cmap__miss {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.cmap__miss li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.cmap__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.cmap__form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cmap__seats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 220px;
+  overflow: auto;
+}
+.cmap__seat {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+/* «Γραμμές του εντύπου» (ui/RowsBox.tsx): a part of the panel, under a line */
+.cmap__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.cmap__rowsum {
+  margin: 0;
+  font-size: 13px;
+}
+/* «Πόσες φορές» and «Για την υπηρεσία» of the copy action (ui/RowsBox.tsx) */
+.cmap__copyfields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.cmap__times {
+  width: 4.5em;
+}
+/* «Το αρχείο άλλαξε» (ui/MovedBox.tsx): the lines of the box inside an alert, each with its buttons under it */
+.cmap__moved {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+}
+.cmap__moved-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cmap__moved-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* the ΗΚΑΙ screen (ui/HkPicks.tsx): tick boxes of ΗΚΑΙ rows and states in columns; the group is a <fieldset> with no
+   frame of its own */
+.cmap__checks {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 4px 10px;
+  font-size: 13px;
+}
+.cmap__grp {
+  display: block;
+  margin: 2px 0;
+  font-size: 13px;
+}
+/* a tick box with its words: unlike the legacy `.ui-checkrow`, long words wrap inside the narrow panel */
+.cmap__tick {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+@media (max-width: 860px) {
+  .cmap__cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* old texts of the form («Παλιά κείμενα στο έντυπο»): the box of the summary and the answer of a selected old cell */
+.cmap__old {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--warn-line);
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: var(--warn-bg);
+}
+.cmap__oldlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.cmap__oldlist--scroll {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.cmap__oldlist li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}

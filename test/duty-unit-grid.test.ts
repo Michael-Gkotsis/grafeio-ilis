@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported verbatim from main (#370)
 // Μηνιαίο πλέγμα υπηρεσιών ΑΛΛΗΣ μονάδας (πρότυπα άλλων μονάδων, 3α). Μπαίνει στο mockgen (genUnitGrid) με αλήθεια ανά κελί και ελέγχεται:
 //  · ανίχνευση: οι γραμμές των ατόμων και οι στήλες των ημερών, χωρίς τις στήλες συνόλων (Σ/ΚΑ/ΕΤΑΠ/ΤΙΜ με τύπους)
 //  · λεξιλόγιο: κάθε κωδικός βρίσκεται· ΜΗΔΕΝ λάθος «σίγουρα» (ό,τι λέγεται σίγουρο ισούται με την αλήθεια)
@@ -15,10 +16,10 @@ import { codeKey } from '../src/shared/domain';
 import type { AppState } from '../src/shared/domain';
 import type { RawSheet } from '../src/shared/roster';
 import { bestFor, dutiesCmd, dutyDays, planDuties, planDutiesWrite, tableRows, type SourceBinding } from '../src/shared/sources';
-import { buildDutyModel, colsByRole, collectCodes, dutyProfileFrom, findDutyGrid, guessCode, pickDuties, unresolvedCodes } from '../src/shared/dutyGrid';
-import { withUnit } from '../src/shared/dutyUnit';
+import { buildDutyModel, colsByRole, collectCodes, dutyProfileFrom, findDutyGrid, guessCode, pickDuties, unresolvedCodes } from '../src/core/excel-in/dutyGrid';
+import { withUnit } from '../src/core/excel-in/dutyUnit';
 import { buildLexicon } from '../src/shared/lexicon';
-import type { DutyMeaning } from '../src/shared/tplStore';
+import type { DutyMeaning } from '../src/core/model/tplStore';
 import { Workbook, colName } from '../src/main/xlsx';
 import { safeWrite } from '../src/main/safeWrite';
 import { genUnitGrid, type UnitGrid, type UnitMeaning } from './mockgen';

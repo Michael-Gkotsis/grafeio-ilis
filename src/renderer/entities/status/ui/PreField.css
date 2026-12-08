@@ -1,0 +1,32 @@
+/*
+ * «Προαναχώρηση»: the tick and the fields of the early departure in the leave dialogs.
+ *
+ * Purpose: the look of entities/status/ui/PreField.tsx: the fields sit under the tick, on a soft band, so they read as
+ *   one part of the leave.
+ * Does NOT: style the fields themselves (shared/ui).
+ * Owner layer: renderer/entities/status. Imported by entities/entities.css into layer(entities).
+ * Why: Michael 28/11 (early departure); tokens only.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+.pre-field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pre-field--on {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--muted);
+}
+.pre-field__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 26px;
+}
+.pre-field__note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-fg);
+}

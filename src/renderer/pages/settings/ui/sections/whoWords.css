@@ -1,0 +1,50 @@
+/*
+ * «Ποιος μπαίνει πού» in words (BEM blocks `who-words`, `who-quick`, `who-list`): the sentences and the dialog of a row.
+ *
+ * Purpose: the look of ui/sections/WhoWords.tsx (UX v2 step 4, mockup 43): the group titles, the quick buttons and one
+ *   line per duty with its choices.
+ * Does NOT: style the shared SettingRow, Segmented, Badge or Dialog.
+ * Owner layer: renderer/pages/settings. Imported by pages/pages.css into layer(pages).
+ * Why: tokens only, no nesting, no !important, no colour literals.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.who-words__title {
+  margin: 0 0 var(--gap-2);
+  font-size: var(--t-xs);
+  color: var(--muted-fg);
+}
+.who-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+  margin-bottom: var(--gap-3);
+}
+.who-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.who-list__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-3);
+  padding: var(--gap-2) 0;
+  border-top: 1px solid var(--border);
+}
+.who-list__name {
+  min-width: 0;
+}
+.who-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-4);
+  margin-bottom: var(--gap-3);
+}
+.who-list__hk {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-2);
+}

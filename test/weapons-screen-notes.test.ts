@@ -1,13 +1,13 @@
+// biome-ignore-all format: dense test file kept line for line as in main
 // Οθόνη Οπλισμού: οι σημειώσεις της γραμμής δεν σπάνε με παλιά/περίεργα δεδομένα.
 // Σφάλμα 18/11 (φωτογραφίες Michael, έκδοση 11/11): «Cannot read properties of undefined (reading 'label')». Ο οπλίτης
 // είχε έξοδο όπλου χωρίς είσοδο και μετά σβήστηκε ο αριθμός του: «Ένοπλη χωρίς όπλο» ζητούσε την επόμενη ένοπλη υπηρεσία, που δεν υπήρχε.
+// Ported from main (#361): the remarks come from `weaponNotes` (renderer/pages/weapons/model), as data instead of elements.
 import { describe, it, expect } from 'vitest';
-import { renderToString } from 'react-dom/server';
-import React from 'react';
 import { apply, type Command, type Ctx } from '../src/shared/commands';
 import { weaponInfo } from '../src/shared/weapons';
 import type { AppState } from '../src/shared/domain';
-import { notes } from '../src/renderer/screens/weapons';
+import { weaponNotes } from '../src/renderer/pages/weapons/model/view';
 import { fakeState } from './fixtures';
 
 let seq = 0;
@@ -17,7 +17,7 @@ const D = '2026-11-18';
 const html = (s: AppState, pid: number) => {
   const p = s.people.find(x => x.id === pid)!;
   const pm = new Map(s.people.map(x => [x.id, x]));
-  return renderToString(React.createElement(React.Fragment, null, ...notes(p, weaponInfo(s, D), s.settings.lists, pm, s.statuses, D)));
+  return weaponNotes(p, weaponInfo(s, D), s.settings.lists, pm, s.statuses, D).items.map(n => n.text + ' ' + n.tip).join(' | ');
 };
 
 describe('Οπλισμός: σημειώσεις γραμμής', () => {

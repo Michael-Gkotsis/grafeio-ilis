@@ -1,0 +1,99 @@
+/*
+ * The day strip (.datebar, .daybtn): one track of day buttons, each with the state of its day in words.
+ *
+ * Purpose: one rounded track instead of separate chips; the chosen day is filled; the words under the date say what
+ *   the day needs («2 κενές», «όλες γεμάτες ✓», «αργία»).
+ * Does NOT: choose the days or compute their state (DateBar.tsx gets them from the screen).
+ * Owner layer: renderer/shared/ui. Imported by ui.css into layer(shared-ui) from app/styles/index.css.
+ * Why: moved out of legacy.css with the UX v2 look (plan section 6, «Day strip»). Shared-ui sits below legacy, so the old
+ *   rules were removed from legacy.css when they moved here.
+ * Colour: the tone of the words only adds colour; the words mean the same without it. On the filled day the words take
+ *   the text colour of the fill (contrast), so no tone colour is used there.
+ * Covering test: bench:styles, test/contrast.test.ts, test/ux-shared-parts.test.ts.
+ */
+
+.datebar {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 4px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.datebar > * {
+  flex: none;
+}
+.daybtn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  min-width: 96px;
+  min-height: 46px;
+  padding: 5px 14px 6px;
+  border: 0;
+  border-radius: calc(var(--radius-lg) - 3px);
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+  text-align: left;
+  line-height: 1.25;
+}
+.daybtn:hover {
+  background: var(--hover);
+}
+.daybtn__d {
+  font-size: var(--t-md);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.daybtn__d small {
+  font-size: var(--t-sm);
+  font-weight: 400;
+}
+.daybtn__n {
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--muted-fg);
+  white-space: nowrap;
+}
+.daybtn__n.is-bad {
+  color: var(--bad);
+}
+.daybtn__n.is-warn {
+  color: var(--warn);
+}
+.daybtn__n.is-ok {
+  color: var(--ok);
+}
+.daybtn[aria-pressed="true"],
+.daybtn[aria-pressed="true"]:hover {
+  background: var(--primary);
+  color: var(--primary-fg);
+}
+.daybtn[aria-pressed="true"] .daybtn__n {
+  color: inherit;
+}
+.datebar__other {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  margin-left: 4px;
+  padding: 0 4px 0 10px;
+  border-left: 1px solid var(--border);
+}
+.datebar__lbl {
+  font-size: var(--t-xs);
+  color: var(--muted-fg);
+}
+.datebar__pick {
+  width: 140px;
+  height: var(--h-sm);
+}

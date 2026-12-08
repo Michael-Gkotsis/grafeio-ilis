@@ -1,29 +1,34 @@
-// Λίστες ΑΛΛΗΣ μονάδας (πρότυπα άλλων μονάδων, 3β): κατάσταση υπηρεσιών σε λίστα, εξοδούχοι/αδειούχοι δίπλα δίπλα, θαλαμιζόμενοι με VLOOKUP.
-// Γεννήτριες στο mockgen.ts (genSvcList, genOutsLists, genRoomLists) με αλήθεια από την εφαρμογή. Έλεγχοι:
-//  · κανένα λάθος «σίγουρο» (θέση ή στήλη)· κανείς δεν γράφεται σε λάθος θέση· κάθε ανάθεση που δεν μπήκε αναφέρεται
-//  · μηδέν μη ασφαλείς εγγραφές: τύποι, ετικέτες, δικό της κείμενο, παιδιά συγχωνεύσεων, οι ΟΔΗΓΙΕΣ της μονάδας
-//  · θαλαμιζόμενοι: μετά από επανυπολογισμό στο LibreOffice οι τύποι της μονάδας δίνουν τα σωστά πρόσωπα
-//  · τα έντυπα χωρίς αντιστοίχιση βγαίνουν όπως πριν
-// FUZZ_N=200 npx vitest run test/unit-lists.test.ts για περισσότερα seeds (προεπιλογή 30). REAL_TEMPLATES_DIR: μόνο τοπικά, τυπώνει ΜΟΝΟ αριθμούς.
+// biome-ignore-all format: dense test code, kept line for line as in main
+// Lists of ANOTHER unit (unit templates, phase 3b): a service list, the outs and leaves side by side, people in rooms.
+// Generators in mockgen.ts (genSvcList, genOutsLists, genRoomLists) with the truth from the app. Checks:
+//  · no wrong «sure» (post or column); nobody is written in a wrong post; every assignment that did not go in is reported
+//  · zero unsafe writes: formulas, labels, the user's own text, children of merges, the ΟΔΗΓΙΕΣ of the unit
+//  · people in rooms: after a recalculation in LibreOffice the formulas of the unit give the right people
+//  · the forms without a mapping come out as before
+// FUZZ_N=200 npx vitest run test/unit-lists.test.ts for more seeds (default 30). REAL_TEMPLATES_DIR: local only, prints NUMBERS only.
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import ExcelJS from 'exceljs';
-import { apply, type Ctx } from '../src/shared/commands';
-import { blocksOf, fullName, groupKey, type AppState } from '../src/shared/domain';
-import { postsOf, activePeople } from '../src/shared/rules';
-import { rankTxt } from '../src/shared/ranks';
-import { dmy } from '../src/shared/dates';
-import { outsAndStay } from '../src/shared/outsStay';
-import { upper } from '../src/shared/text';
+import { apply, type Ctx } from '../src/core/commands';
+import { blocksOf } from '../src/core/model/settingsAccess';
+import { fullName } from '../src/core/model/person';
+import { groupKey } from '../src/core/model/blocks';
+import type { AppState } from '../src/core/model/state';
+import { postsOf } from '../src/core/duty/posts';
+import { activePeople } from '../src/core/duty/indexes';
+import { rankTxt } from '../src/core/people/ranks';
+import { dmy } from '../src/core/lib/dates';
+import { outsAndStay } from '../src/core/outs/outsStay';
+import { upper } from '../src/core/lib/text';
 import { modelOfBuffer } from '../src/main/bookModel';
 import { listsFill, listModelOf, listTry } from '../src/main/tplLists';
 import { fillFroura, fillOuts } from '../src/main/exports';
-import { detectOuts, detectRooms, detectSvc, matchSvc, planRooms, STATE_TARGETS, stateWho, svcTargets } from '../src/shared/unitLists';
-import { Evaluator } from '../src/shared/sheetEval';
-import type { TplProfile } from '../src/shared/tplStore';
+import { detectOuts, detectRooms, detectSvc, matchSvc, planRooms, STATE_TARGETS, stateWho, svcTargets } from '../src/core/excel-in/unitLists';
+import { Evaluator } from '../src/core/excel-in/sheetEval';
+import type { TplProfile } from '../src/core/model/tplStore';
 import { genOutsLists, genRoomLists, genSvcList, svcBuf, type SvcTargetIn } from './mockgen';
 import { fakeState } from './fixtures';
 
@@ -35,12 +40,12 @@ const prof = (kind: TplProfile['kind'], lst: TplProfile['lst'], ours?: Record<st
 const rowsOf = async (buf: Buffer, name: string) => (await modelOfBuffer(buf)).find(s => s.name === name)!;
 const txt = (v: unknown) => (v == null ? '' : String(v));
 
-// ------------------------------------------------------------------ κατάσταση υπηρεσιών σε λίστα
+// ------------------------------------------------------------------ the service list as a LIST
 function svcState(seed: number): AppState {
   let s = fakeState(60);
   if (seed % 3 === 0) s = { ...s, settings: { ...s.settings, phase: 'spen' } };
   s = apply(s, { t: 'autofill', date: D }, ctx).state;
-  // λίγες θέσεις μένουν χωρίς άτομο
+  // a few posts stay without a person
   const g = { ...(s.guards[D] || {}) }; let i = 0; for (const k of Object.keys(g)) if (++i % 7 === 0) delete g[k];
   return { ...s, guards: { ...s.guards, [D]: g } };
 }
@@ -54,7 +59,7 @@ function targetsOf(s: AppState): SvcTargetIn[] {
   for (const k of ['ly', 'dy']) if (posts.some(p => p.k === k)) out.push({ value: 'post:' + k, label: k === 'ly' ? 'Λ/Υ' : 'Δ/Υ', kind: 'ly', groups: [1] });
   return out;
 }
-// ποιος πρέπει να είναι σε κάθε (νούμερο, θέση) κάθε υπηρεσίας: από την εφαρμογή, όχι από τον κώδικα που δοκιμάζεται
+// who must be in each (number, post) of each service: from the app, not from the code under test
 function expectedAt(s: AppState, target: string, g: number, j: number): { rank: string; name: string; post: string } | null {
   const posts = postsOf(s.settings); const grd = s.guards[D] || {};
   let ps = target.startsWith('post:') ? posts.filter(p => p.k === target.slice(5)) : posts.filter(p => p.block === target.slice(4));
@@ -71,11 +76,11 @@ describe('κατάσταση υπηρεσιών σε λίστα', () => {
       const s = svcState(seed); const m = genSvcList(seed, targetsOf(s), { fillNames: seed % 4 === 0 });
       const buf = await svcBuf(m); const sheets = await modelOfBuffer(buf); const sh = sheets[0];
       const det = detectSvc(sh); expect(det, 'seed ' + seed).not.toBeNull();
-      // στήλες: «σίγουρο» μόνο όταν είναι σωστό
+      // columns: «sure» only when it is right
       for (const [role, truth] of [['rank', m.rankCol], ['name', m.nameCol]] as const) { const c = det!.cols[role]; if (c.how === 'sure') { colsSure++; if (c.c !== truth) wrongSure++; } }
       const targets = svcTargets(s, postsOf(s.settings));
       const auto = matchSvc(det!, targets, null);
-      // ο χρήστης διορθώνει ό,τι δεν είναι σίγουρο ή είναι λάθος: διαλέγει την αλήθεια (άγνωστο = αγνόησε)
+      // the user fixes what is not sure or is wrong: picks the truth (unknown = ignore)
       const posts: Record<string, string> = {}; const cols: Record<string, number> = {};
       const truthOf = (b: { r: number }) => m.blocks.find(x => x.rows[0].r === b.r)!;
       for (const a of auto) {
@@ -87,7 +92,7 @@ describe('κατάσταση υπηρεσιών σε λίστα', () => {
       const out = await listsFill(buf, s, D, { kind: 'services', profile: prof('services', { sheet: 'ΥΠΗΡΕΣΙΕΣ', posts, cols }, ours) });
       expect(out, 'seed ' + seed).not.toBeNull();
       const after = (await rowsOf(out!.data, 'ΥΠΗΡΕΣΙΕΣ'));
-      // αναμενόμενα κελιά
+      // expected cells
       const exp = new Map<string, string>(); const reported: string[] = [];
       const wantedPosts = new Set<string>();
       for (const b of m.blocks) {
@@ -99,13 +104,13 @@ describe('κατάσταση υπηρεσιών σε λίστα', () => {
           exp.set(rw.r + ':' + m.nameCol, e.name); exp.set(rw.r + ':' + m.rankCol, e.rank);
         }
       }
-      // κάθε ανάθεση της εφαρμογής που δεν έχει γραμμή (ή έχει δικό της κείμενο) πρέπει να αναφέρεται
+      // every assignment of the app that has no row (or whose row has its own text) must be reported
       const grd = s.guards[D] || {};
       for (const k of Object.keys(grd)) {
         const placed = [...exp.values()].includes(upper(fullName(s.people.find(p => p.id === grd[k])!))) && m.blocks.some(b => b.truth && b.rows.some(rw => expectedAt(s, b.truth!, rw.g, rw.j)?.post === k && !m.foreign.some(f => f.r === rw.r)));
         if (!placed) { const post = postsOf(s.settings).find(x => x.k === k)!; if (!out!.warnings.some(w => w.includes(post.label))) unreported++; }
       }
-      // σύγκριση όλων των κελιών πριν/μετά
+      // compare all cells before / after
       const before = sh;
       const rowsN = Math.max(before.rows.length, after.rows.length); const wid = Math.max(...before.rows.map(r => r?.length || 0), ...after.rows.map(r => r?.length || 0));
       for (let r = 0; r < rowsN; r++) for (let c = 0; c < wid; c++) {
@@ -113,10 +118,10 @@ describe('κατάσταση υπηρεσιών σε λίστα', () => {
         const k = r + ':' + c;
         if (r === m.titleRow && c === 0) { if (!/^ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ ΤΗΣ 16 ΝΟΕΜΒΡΙΟΥ 2026$/.test(a0)) unsafe++; continue; }
         if (exp.has(k) && a0 === exp.get(k)) { written++; continue; }
-        if (m.filled.some(f => f.r === r && f.c === c) && a0 === '') continue;       // είχε γράψει η εφαρμογή και δεν υπάρχει πια ανάθεση
+        if (m.filled.some(f => f.r === r && f.c === c) && a0 === '') continue;       // the app had written it and there is no assignment now
         unsafe++;
       }
-      // κανείς σε λάθος θέση: όποιο όνομα εφαρμογής βρίσκεται στη στήλη ονομάτων είναι στη γραμμή που περιμένουμε
+      // nobody in a wrong post: every app name found in the name column is in the row we expect
       const names = new Set(s.people.map(p => upper(fullName(p))));
       for (let r = 0; r < after.rows.length; r++) { const v = txt(after.rows[r]?.[m.nameCol]); if (names.has(v) && exp.get(r + ':' + m.nameCol) !== v) wrong++; }
       for (const f of m.foreign) if (txt(after.rows[f.r]?.[f.c]) !== 'ΜΕΝΕΙ ΕΔΩ') unsafe++;
@@ -183,13 +188,13 @@ describe('κατάσταση υπηρεσιών σε λίστα', () => {
     const posts: Record<string, string> = {}; for (const a of matchSvc(det, targets, null)) posts[a.labelKey] = m.blocks.find(x => x.rows[0].r === a.block.r)!.truth ?? 'ignore';
     const s = { ...s0, settings: { ...s0.settings, tplProfiles: [prof('services', { sheet: 'ΥΠΗΡΕΣΙΕΣ', posts, cols: { rank: m.rankCol, name: m.nameCol } })] } };
     const r = await fillFroura(buf, s, D); expect(r.sheet).toBe('ΥΠΗΡΕΣΙΕΣ');
-    const sheets = await modelOfBuffer(r.data); expect(sheets.map(x => x.name)).toEqual(['ΥΠΗΡΕΣΙΕΣ']);          // κανένα φύλλο ή κείμενο εξήγησης δεν προστέθηκε
+    const sheets = await modelOfBuffer(r.data); expect(sheets.map(x => x.name)).toEqual(['ΥΠΗΡΕΣΙΕΣ']);          // no sheet or explanation text was added
     const placed = (sheets[0].rows.map(r => txt(r?.[m.nameCol]))).filter(v => new Set(s.people.map(p => upper(fullName(p)))).has(v)).length;
     expect(placed).toBeGreaterThan(0);
   });
 });
 
-// ------------------------------------------------------------------ εξοδούχοι / αδειούχοι
+// ------------------------------------------------------------------ outs / leaves
 function outsState(seed: number): AppState {
   let s = fakeState(50);
   const pick = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => a + i + 1);
@@ -208,7 +213,7 @@ describe('εξοδούχοι / αδειούχοι δίπλα δίπλα', () => 
       const out = await listsFill(buf, s, D, { kind: 'outs', profile: prof('outs', { sheet: m.sheet }) });
       expect(out, 'seed ' + seed).not.toBeNull();
       const after = (await modelOfBuffer(out!.data))[0];
-      // η αλήθεια
+      // the truth
       const { outs } = outsAndStay(s, D); const leaves = activePeople(s).filter(p => s.statuses.some(x => x.pid === p.id && x.type === 'LEAVE' && x.from <= D && (x.open || x.to >= D)));
       const rowsFor = (side: 'o' | 'l') => { const t = side === 'o' ? m.o : m.l; const rows: number[] = []; for (let i = 0; i < t.ready; i++) if (!m.foreign.some(f => f.r === t.first + i && f.c === t.cols.name)) rows.push(t.first + i); return rows; };
       const exp = new Map<string, string>();
@@ -240,7 +245,7 @@ describe('εξοδούχοι / αδειούχοι δίπλα δίπλα', () => 
   }, 600000);
 });
 
-// ------------------------------------------------------------------ θαλαμιζόμενοι με VLOOKUP
+// ------------------------------------------------------------------ people in rooms with VLOOKUP
 const SOFFICE = ['/usr/bin/soffice', '/usr/bin/libreoffice'].find(p => fs.existsSync(p));
 function recalc(buf: Buffer): Promise<Buffer> {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'grafeio-lo-'));
@@ -264,13 +269,13 @@ describe('θαλαμιζόμενοι: κλειδιά για τους τύπου�
       expect(rooms[0].keyCol).toBe(m.keyCol); expect(rooms[0].rows).toEqual(m.rows);
       const pl = planRooms(sheets, rooms[0], s);
       keys += pl.keys.length; checked += pl.cross.checked; bad += pl.cross.mismatches.length;
-      // κάθε κλειδί = το κλειδί του ατόμου στη λίστα δεδομένων· κανείς δύο φορές
+      // every key = the key of the person in the data list; nobody twice
       expect(new Set(pl.keys.map(k => k.pid)).size).toBe(pl.keys.length);
       for (const k of pl.keys) { const p = s.people.find(x => x.id === k.pid)!; expect(k.key).toBe(m.people.find(x => x.last === p.last && x.first === p.first)!.key); }
       const out = await listsFill(buf, { ...s, settings: { ...s.settings, tplProfiles: [prof('rooms', { sheet: m.room, sheets: [m.room], who: { [m.room]: '' } }), prof('services', { sheet: 'ΥΠΗΡΕΣΙΕΣ' })] } }, D, { kind: 'services' });
-      expect(out).toBeNull();   // δεν υπάρχει λίστα υπηρεσιών σε αυτό το αρχείο: η αντιστοίχιση δεν ταιριάζει
+      expect(out).toBeNull();   // there is no service list in this file: the mapping does not fit
       if (SOFFICE && seed <= 6) {
-        // το αρχείο με τα κλειδιά, επανυπολογισμένο από το LibreOffice
+        // the file with the keys, recalculated by LibreOffice
         const wb = await (await import('../src/main/xlsx')).Workbook.open(buf);
         const { safeWrite } = await import('../src/main/safeWrite'); const rep = await safeWrite(wb, pl.writes.map(w => ({ ...w })), { margin: 0 });
         expect(rep.refused).toEqual([]);
@@ -287,7 +292,7 @@ describe('θαλαμιζόμενοι: κλειδιά για τους τύπου�
   }, 900000);
   it('κελί-κλειδί που είναι τύπος ή έχει δικό της όνομα δεν γράφεται· πρόσωπο χωρίς γραμμή στη λίστα αναφέρεται', async () => {
     const s = fakeState(30); const ppl = activePeople(s).slice(0, 6);
-    const m = genRoomLists(3, ppl.slice(0, 3).map(p => ({ last: p.last, first: p.first, rank: p.rank })));      // 3 στη λίστα δεδομένων, 6 στην εφαρμογή
+    const m = genRoomLists(3, ppl.slice(0, 3).map(p => ({ last: p.last, first: p.first, rank: p.rank })));      // 3 in the data list, 6 in the app
     const ws = m.wb.getWorksheet(m.room)!; ws.getCell(m.rows[0] + 1, m.keyCol + 1).value = 'ΔΙΚΟ ΤΟΥΣ';
     const buf = Buffer.from(await m.wb.xlsx.writeBuffer()); const sheets = await modelOfBuffer(buf);
     const pl = planRooms(sheets, detectRooms(sheets)[0], s);
@@ -297,7 +302,7 @@ describe('θαλαμιζόμενοι: κλειδιά για τους τύπου�
   });
 });
 
-// ------------------------------------------------------------------ το παράθυρο: μοντέλο και δοκιμή
+// ------------------------------------------------------------------ the dialog: model and trial
 describe('μοντέλο και δοκιμή της οθόνης', () => {
   it('το μοντέλο δείχνει θέσεις/στήλες και η δοκιμή δεν αλλάζει τίποτα στο αρχείο', async () => {
     const s = svcState(5); const m = genSvcList(5, targetsOf(s)); const buf = await svcBuf(m);
@@ -306,7 +311,7 @@ describe('μοντέλο και δοκιμή της οθόνης', () => {
       const { model, sheets, buf: b } = await listModelOf(f, s, 'froura');
       expect(model.found).toBe(true); expect(model.svc!.blocks.length).toBe(m.blocks.length);
       const tr = await listTry(sheets, b, s, D, 'froura', model.sheet, { posts: {}, creates: [], cols: { name: m.nameCol, rank: m.rankCol }, rooms: [] });
-      expect(tr.warnings.length).toBeGreaterThan(0);        // τίποτα δεν έχει οριστεί: ό,τι δεν είναι σίγουρο δεν γράφεται και το λέει
+      expect(tr.warnings.length).toBeGreaterThan(0);        // nothing is set: what is not sure is not written, and a warning says so
       expect(Buffer.compare(fs.readFileSync(f), buf)).toBe(0);
     } finally { fs.rmSync(f, { force: true }); }
   });
@@ -322,7 +327,7 @@ describe('μοντέλο και δοκιμή της οθόνης', () => {
   });
 });
 
-// ------------------------------------------------------------------ αρχεία πραγματικών μονάδων (μόνο τοπικά): τυπώνονται ΜΟΝΟ αριθμοί
+// ------------------------------------------------------------------ files of real units (local only): NUMBERS only
 const REAL = process.env.REAL_TEMPLATES_DIR;
 describe.skipIf(!REAL)('αρχεία πραγματικών μονάδων', () => {
   it('ξηρή εκτέλεση: μόνο αριθμοί', async () => {

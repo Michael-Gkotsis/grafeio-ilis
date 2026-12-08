@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Δομή του εντύπου υπηρεσιών ΑΛΛΗΣ μονάδας (24/11, Michael): μπλοκ που βγαίνουν από το έντυπο, υπηρεσίες της εφαρμογής που μπαίνουν όπου θέλεις (π.χ. ΠΥΛΗ)
 // με τη μορφή ενός υπάρχοντος μπλοκ, μπλοκ που φαίνονται αλλά δεν γεμίζουν. Δεν υπάρχει τίποτα ειδικό για κάποιο υπόδειγμα: οι φόρμες εδώ φτιάχνονται τυχαία ανά seed
 // (στήλες σε διαφορετικές θέσεις, με/χωρίς βάρδιες και ώρες, συγχωνευμένη ή όχι λέξη, διαχωριστικές γραμμές με χρώμα, πλαίσια, τύπος κάτω από τη λίστα, υπογραφές,
@@ -19,9 +20,9 @@ import { upper } from '../src/shared/text';
 import { modelOfBuffer } from '../src/main/bookModel';
 import { listsFill, listTry } from '../src/main/tplLists';
 import { fillFroura } from '../src/main/exports';
-import { previewOf } from '../src/main/formPreview';
-import { detectSvc, svcKeyOf, svcTargets, type SvcTarget } from '../src/shared/unitLists';
-import type { ListProfile, TplProfile } from '../src/shared/tplStore';
+import { previewOf } from '../src/main/features/print/formPreview';
+import { detectSvc, svcKeyOf, svcTargets, type SvcTarget } from '../src/core/excel-in/unitLists';
+import type { ListProfile, TplProfile } from '../src/core/model/tplStore';
 import { fakeState } from './fixtures';
 import fs from 'fs';
 import os from 'os';
@@ -30,8 +31,8 @@ import React from 'react';
 import { renderToString } from 'react-dom/server';
 import { Workbook } from '../src/main/xlsx';
 import { listModelOf } from '../src/main/tplLists';
-import { ListMapBody, noEdits, missingOf, addsOf } from '../src/renderer/screens/listMap';
-import { emptyListReq } from '../src/shared/listMap';
+import { ListMapBody, noEdits, missingOf, addsOf } from '../src/renderer/features/list-map';
+import { emptyListReq } from '../src/core/excel-in/listMap';
 import { genSvcList, svcBuf } from './mockgen';
 
 const N = Number(process.env.FUZZ_N || 25);

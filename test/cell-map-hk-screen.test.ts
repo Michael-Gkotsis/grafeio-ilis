@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// biome-ignore-all format: dense test code, kept line for line as in main
 // Η οθόνη «Χάρτης…» της ΗΚΑΙ (Michael 4/12, βήμα 3β): το πρόχειρο (επικεφαλίδες, κελιά «ένα ένα», βγαλμένα κελιά, «δεν μπαίνει», μηδενικά), γιατί δεν ανοίγει
 // η «Αποθήκευση και χρήση», οι λέξεις που δείχνει η οθόνη, η φόρμα «ετικέτα: αριθμός» με κελιά ένα ένα ως το αρχείο, και το παράθυρο: δέξου τις προτάσεις,
 // απάντησε τις κόκκινες ετικέτες, «Δεν μπαίνουν σε αυτό το έντυπο», αποθήκευση. Μόνο ψεύτικα ονόματα.
@@ -12,20 +13,22 @@ import os from 'os';
 import path from 'path';
 import { hk4, hk6, type HkTpl } from './tpl-hk-layouts';
 import { genHkState } from './hk-gen';
-import { apply, type Ctx } from '../src/shared/commands';
+import { apply } from '../src/core/commands';
+import type { Ctx } from '../src/core/commands/types';
 import { draftMap, hkModelOf, mapTry } from '../src/main/cellMapModel';
 import { fillHkai } from '../src/main/exports';
-import { previewOf } from '../src/main/formPreview';
-import { askHeads, COL_PICKS, COL_SKIP, colOfPick, colText, coverKeys, crossCells, crossSlots, HK_DRAFT0, hkCover, hkCoverShown, hkDraftOf, hkPropCells, hkPrune, hkSlots, hkWhyNot, leftGuess, pickOfCol, ROW_SKIP, rowText, skipLabels, type HkDraft, type HkSheet } from '../src/shared/cellMapHk';
-import type { MapHead, MapSlot } from '../src/shared/cellMap';
-import { sortRefs, type MapModel, type MapSaveReq } from '../src/shared/cellMapEdit';
-import { absKeysOf, hkRowList, kolKeysOf } from '../src/shared/ranks';
-import { hkaiCounts } from '../src/shared/rules';
-import type { AppState } from '../src/shared/domain';
-import { HkMapBody, HkMapDialog, type HkBodyProps } from '../src/renderer/screens/cellMapHk';
-import { StoreCtx } from '../src/renderer/store';
-import { ToastProvider } from '../src/renderer/ui';
-import type { MapScreen } from '../src/shared/api';
+import { previewOf } from '../src/main/features/print/formPreview';
+import { askHeads, COL_SKIP, crossCells, crossSlots, hkCover, ROW_SKIP, type HkSheet } from '../src/core/excel-in/cellMapHk';
+import { COL_PICKS, colOfPick, colText, coverKeys, HK_DRAFT0, hkCoverShown, hkDraftOf, hkPropCells, hkPrune, hkSlots, hkWhyNot, leftGuess, pickOfCol, rowText, skipLabels, type HkDraft } from '../src/core/excel-in/cellMapHkDraft';
+import type { CellMap, MapHead, MapSlot } from '../src/core/excel-in/cellMap';
+import { sortRefs, type MapModel, type MapSaveReq } from '../src/core/excel-in/cellMapEdit';
+import { absKeysOf, hkRowList, kolKeysOf } from '../src/core/people/hkRows';
+import { hkaiCounts } from '../src/core/duty/hkaiCount';
+import type { AppState } from '../src/core/model/state';
+import { HkMapBody, HkMapDialog, type HkBodyProps } from '../src/renderer/features/cell-map';
+import { StoreCtx } from '../src/renderer/shared/model';
+import { ToastProvider } from '../src/renderer/shared/ui';
+import type { MapScreen } from '../src/shared/ipc/cellMap';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const D = '2026-10-27'; let seq = 0; const ctx: Ctx = { today: D, newId: () => 'u' + ++seq };
@@ -76,7 +79,7 @@ describe('το πρόχειρο του χάρτη ΗΚΑΙ', () => {
     for (const zero of [false, true]) {
       const d: HkDraft = { heads, own, off: [cross[7].ref, cross[9].ref], skip: [COL_SKIP + 'os', ROW_SKIP + 'ΔΕΑ'], zero };
       const map = draftMap({ kind: 'hkai', sheet: model.sheet, phase: model.phase, slots: hkSlots(d, sh), skip: d.skip, heads, done: false }, model.hash, { id: 'm', name: 'x', done: false });
-      const st = apply(s, { t: 'setCellMap', map, text: 'x' }, ctx).state; const back = hkDraftOf(st.settings.cellMaps![0], sh);
+      const st = apply(s, { t: 'setCellMap', map, text: 'x' }, ctx).state; const back = hkDraftOf(st.settings.cellMaps![0] as CellMap, sh);
       expect({ ...back, own: byRef(back.own), off: sortRefs(back.off) }).toEqual({ ...d, own: byRef(d.own), off: sortRefs(d.off) });
       expect(hkSlots(back, sh)).toEqual(hkSlots(d, sh));
     }
@@ -206,6 +209,7 @@ describe('το παράθυρο «Χάρτης…» της ΗΚΑΙ', () => {
     }
     expect(tint()).not.toContain('rgba(255,64,110'); expect(btn(/^Αποθήκευση και χρήση/)!.disabled).toBe(true);   // μένουν καταστάσεις χωρίς κελί
     await act(async () => { btn(/^Δεν μπαίνουν σε αυτό το έντυπο$/)!.click(); });
+    await act(async () => { btn(/^Όλα μένουν όπως είναι$/)?.click(); });   // τα παλιά κείμενα του εντύπου μένουν όπως είναι
     expect(btn(/^Αποθήκευση και χρήση/)!.disabled).toBe(false);
     await act(async () => { btn(/^Αποθήκευση και χρήση/)!.click(); }); await act(async () => { await Promise.resolve(); });
     expect(saved).toHaveLength(1); expect(closed).toBe(1); const r = saved[0];

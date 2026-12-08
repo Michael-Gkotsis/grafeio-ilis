@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Έλεγχος 25/11, Π1: απάντηση του Michael (25/11) «Στην αλλαγή ας αλλάζουν, αλλά και vice versa»: αλλάζεις υπηρεσία από «Στρατιώτες» σε «Μόνο στελέχη» και πίσω,
 // και οι παλιές μέρες αλλάζουν και προς τις δύο μεριές. Μόνο ψεύτικα ονόματα.
 import { describe, expect, it } from 'vitest';

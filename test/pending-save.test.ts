@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Μπάρα «Δεν αποθηκεύτηκαν οι αλλαγές» (pending.ts): μετά το «Αποθήκευση» πρέπει να φεύγει και να μη ρωτά όταν φεύγεις από την οθόνη.
 // Κάθε κάρτα με «Αποθήκευση» στις Ρυθμίσεις ανοίγει εδώ σε πραγματικό DOM (jsdom), αλλάζουμε ένα πεδίο, πατάμε «Αποθήκευση» και
 // η εντολή εφαρμόζεται όπως στην εφαρμογή (apply + JSON, όπως περνά από το IPC)· μετά δεν πρέπει να μένει καμία εκκρεμότητα.
@@ -7,9 +8,9 @@ import React, { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { apply, type Command } from '../src/shared/commands';
 import type { AppState } from '../src/shared/domain';
-import { NavCtx, StoreCtx, useStore } from '../src/renderer/store';
-import { ToastProvider } from '../src/renderer/ui';
-import { pendingNow } from '../src/renderer/pending';
+import { NavCtx, StoreCtx, useStore } from '../src/renderer/shared/model';
+import { ToastProvider } from '../src/renderer/shared/ui';
+import { pendingNow } from '../src/renderer/shared/lib/pending';
 import { fakeState } from './fixtures';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -55,15 +56,17 @@ export const settle = async () => { await act(async () => { await new Promise(r 
 // το σύνολο των εκκρεμοτήτων (η μπάρα κάτω δείχνει αυτά τα ονόματα)
 export const pendingLabels = () => pendingNow().map(p => p.label);
 
-import { CadreDutyCard } from '../src/renderer/screens/cadreDutySet';
-import { AssetsCard } from '../src/renderer/screens/assetsSet';
-import { CadreLeaveCard } from '../src/renderer/screens/cadreLeave';
-import { FileNamesCard } from '../src/renderer/screens/fileNamesCard';
-import { HkColsCard } from '../src/renderer/screens/hkcols';
-import { HkHeadCard } from '../src/renderer/screens/hkrows';
-import { CadreCard, HkaiManualCard, PunTextDialog } from '../src/renderer/screens/other';
-import { SettingsCard } from '../src/renderer/screens/settings';
-import { RoomsCard, BrandCard } from '../src/renderer/screens/units';
+import { CadreDutyCard } from '../src/renderer/pages/settings/ui/sections/CadreDutyCard';
+import { AssetsCard } from '../src/renderer/pages/settings/ui/sections/AssetsCard';
+import { CadreLeaveCard } from '../src/renderer/pages/settings/ui/sections/CadreLeaveCard';
+import { FileNamesCard } from '../src/renderer/pages/settings/ui/sections/FileNamesCard';
+import { HkColsCard, HkHeadCard } from '../src/renderer/features/hk-rows';
+import { CadreCard } from '../src/renderer/pages/hkai/ui/CadreCard';
+import { HkaiManualCard } from '../src/renderer/pages/hkai/ui/HkaiManualCard';
+import { PunTextDialog } from '../src/renderer/widgets/status-lists';
+import { SettingsCard } from '../src/renderer/pages/settings/ui/sections/SettingsCard';
+import { RoomsCard } from '../src/renderer/pages/settings/ui/sections/RoomsCard';
+import { BrandCard } from '../src/renderer/pages/settings/ui/sections/BrandCard';
 
 const seeded = () => { const s = fakeState(5); s.settings = { ...s.settings, cadreDuty: { groups: [{ id: 'g1', name: 'ΠΥΛΗ', services: [{ id: 's1', name: 'Κεντρική πύλη', short: 'ΠΥΛ', perDay: 1, h24: true, hkCol: 'yp' }] }], limits: { off: { base: 3, extra: 1 }, nco: { base: 4, extra: 1 } }, rest: 1, carry: true, fairHol: true } }; return s; };
 
@@ -142,7 +145,7 @@ describe('κάθε κάρτα με «Αποθήκευση»: η μπάρα φε�
   });
   it('Στοιχεία της ΗΚΑΙ (χειροκίνητα): κείμενο με κενό στο τέλος', async () => {
     const C = () => React.createElement(HkaiManualCard, { date: D });
-    await saveClean(C, fakeState(3), 'Στοιχεία της ΗΚΑΙ 26/11', async el => { await type(q(el, '#hk-egr'), 'Κάτι '); });
+    await saveClean(C, fakeState(3), 'Στοιχεία της ΗΚΑΙ 26/11', async el => { await click(q(el, '.ui-card__toggle')); await type(q(el, '#hk-egr'), 'Κάτι '); });   // U13: the card is folded until clicked
   });
 });
 

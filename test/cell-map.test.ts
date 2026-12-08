@@ -1,7 +1,9 @@
+// biome-ignore-all format: dense test code, kept line for line as in main
 // Χάρτης προτύπου (Michael, 4/12): 13 διατάξεις εντύπων άλλων μονάδων που η εφαρμογή δεν έχει δει (tpl-hk-layouts, tpl-sv-layouts).
 //   Με σωστό χάρτη: κάθε κελί που χρειάζεται έχει τη σωστή τιμή και κανένα άλλο κελί δεν αλλάζει.
 //   Χωρίς χάρτη: η εφαρμογή σταματά και δεν γράφει τίποτα (όχι γράψιμο σε άγνωστο αρχείο).
 // Οι σωστές τιμές βγαίνουν από hkaiCounts και guards, όχι από τον κώδικα του χάρτη· οι διατάξεις δεν περνούν από τον κώδικα που ψάχνει πίνακες.
+import { noOld } from './support/oldWarn';
 import { describe, it, expect } from 'vitest';
 import ExcelJS from 'exceljs';
 import fs from 'fs';
@@ -10,20 +12,24 @@ import { HK_LAYOUTS, hk6, type HkTpl, type TruthCell } from './tpl-hk-layouts';
 import { SV_LAYOUTS, sv1, sv2, type SvTpl } from './tpl-sv-layouts';
 import { genHkState } from './hk-gen';
 import { fakeState } from './fixtures';
-import { apply, type Ctx } from '../src/shared/commands';
-import { fillFroura, fillHkai, TemplateError, UnknownFormError } from '../src/main/exports';
-import { tplHash } from '../src/main/cellFill';
+import { apply } from '../src/core/commands';
+import type { Ctx } from '../src/core/commands/types';
+import { fillFroura, fillHkai, TemplateError } from '../src/main/exports';
+import { UnknownFormError } from '../src/main/shared/forms/unknownForm';
+import { tplHash } from '../src/main/shared/forms/cellFill';
 import { backEntries } from '../src/main/backFill';
-import { DEFAULT_FORMAT } from '../src/shared/backForm';
-import { previewOf } from '../src/main/formPreview';
-import { cellMapsOf, mapText, type CellMap, type MapSlot } from '../src/shared/cellMap';
-import { stateWho } from '../src/shared/unitLists';
-import type { Status } from '../src/shared/domain';
-import { hkaiCounts } from '../src/shared/rules';
-import { fullName, type AppState } from '../src/shared/domain';
-import { hkColLabel, rankTxt } from '../src/shared/ranks';
-import { hkRowLabel } from '../src/shared/unit';
-import type { ColRule } from '../src/shared/hkRules';
+import { DEFAULT_FORMAT } from '../src/core/excel-in/backForm';
+import { previewOf } from '../src/main/features/print/formPreview';
+import { cellMapsOf, mapText, type CellMap, type MapSlot } from '../src/core/excel-in/cellMap';
+import { stateWho } from '../src/core/excel-in/listSvc';
+import type { Status } from '../src/core/model/status';
+import { hkaiCounts } from '../src/core/duty/hkaiCount';
+import { fullName } from '../src/core/model/person';
+import type { AppState } from '../src/core/model/state';
+import { rankTxt } from '../src/core/people/ranks';
+import { hkColLabel } from '../src/core/people/hkRows';
+import { hkRowLabel } from '../src/core/model/unit';
+import type { ColRule } from '../src/core/excel-in/hkRules';
 
 const D = '2026-10-27', D2 = '2026-11-16';
 const SEEDS = [1, 2, 3];
@@ -100,7 +106,7 @@ describe('Χάρτης προτύπου: ΗΚΑΙ άλλης μονάδας, 6 �
       const t = await gen(seed); const s0 = hkState(seed); const s = withMaps(s0, [hkMap(t)]);
       const r = await fillHkai(t.buf, s, D, { front: t.front });
       // μόνο όσα άτομα το έντυπο δεν έχει κελί να μετρήσει (βήμα 3) και, από το βήμα 5γ, μία γραμμή για τις μεταβολές της μέρας (ο χάρτης δεν έχει κελιά της πίσω σελίδας)· τίποτα άλλο
-      expect([...r.warnings].sort()).toEqual([...hkLost(s0, t), ...hkBackLost(s0)].sort());
+      expect([...noOld(r.warnings)].sort()).toEqual([...hkLost(s0, t), ...hkBackLost(s0)].sort());
       const got = await cells(r.data); let need = 0;
       for (const x of t.truth) { const want = hkWant(s0, x); if (want) need++; expect(got.get(x.sheet + '|' + A1(x.r, x.c)) || '', t.name + ' ' + A1(x.r, x.c)).toBe(want ? String(want) : ''); }
       expect(need).toBeGreaterThan(3);
@@ -130,7 +136,7 @@ describe('Χάρτης προτύπου: υπηρεσίες άλλης μονά�
     it(gen.name + ' σπόρος ' + seed + ': με χάρτη κάθε άτομο στο κελί της θέσης του, κανένα άλλο κελί δεν αλλάζει', async () => {
       const t = await gen(seed); const s0 = svState(); const s = withMaps(s0, [svMap(t)]);
       const r = await fillFroura(t.buf, s, D2, 'spen');
-      expect(r.warnings).toEqual([]);
+      expect(noOld(r.warnings)).toEqual([]);
       const got = await cells(r.data); let need = 0;
       for (const x of t.truth) { const want = svWant(s0, x.k, x.part); if (want) need++; expect(got.get(t.sheet + '|' + A1(x.r, x.c)) || '', t.name + ' ' + x.k + ' ' + A1(x.r, x.c)).toBe(want); }
       expect(need).toBeGreaterThan(10);
@@ -168,12 +174,12 @@ describe('Χάρτης προτύπου: πότε ισχύει ο χάρτης',
     let f = ''; wb.getWorksheet(t.front)!.eachRow((row, r) => row.eachCell((c, cc) => { if (!f && text(c.value).startsWith('=')) f = A1(r, cc); }));
     const s = withMaps(hkState(1), [{ ...m, slots: [...m.slots, { ref: f, t: 'count', row: { keys: ['Στρατιώτες'] }, col: { t: 'force' }, zero: true }] }]);
     const r = await fillHkai(t.buf, s, D, { front: t.front });
-    expect(r.warnings).toHaveLength(1); expect(r.warnings[0]).toContain(f); expect(r.warnings[0]).toContain('έχει τύπο');
+    expect(noOld(r.warnings)).toHaveLength(1); expect(noOld(r.warnings)[0]).toContain(f); expect(noOld(r.warnings)[0]).toContain('έχει τύπο');
     expect((await cells(r.data)).get(t.front + '|' + f)).toBe((await cells(t.buf)).get(t.front + '|' + f));
 
     const v = await sv1(1); const vm = svMap(v); const s2 = withMaps(svState(), [{ ...vm, slots: vm.slots.filter(x => x.t !== 'seat' || x.k !== 'th2') }]);
     const r2 = await fillFroura(v.buf, s2, D2, 'spen');
-    expect(r2.warnings).toHaveLength(1); expect(r2.warnings[0]).toMatch(/δεν έχει κελί στο πρότυπο/);
+    expect(noOld(r2.warnings)).toHaveLength(1); expect(noOld(r2.warnings)[0]).toMatch(/δεν έχει κελί στο πρότυπο/);
   }, 30000);
   it('το κελί του χάρτη αλλάζει τιμή: παλιό όνομα φεύγει, άδεια θέση αδειάζει το κελί, το 0 γράφεται μόνο όταν ζητηθεί', async () => {
     const t = await sv2(1); const m = svMap(t); const s0 = svState();
@@ -216,9 +222,9 @@ describe('Χάρτης προτύπου: η προεπισκόπηση είνα�
 describe('Χάρτης προτύπου: κείμενα της μέρας και λίστες καταστάσεων', () => {
   const stat = (pid: number, type: Status['type']): Status => ({ id: 's' + pid + type, pid, type, from: D2, to: D2 } as Status);
   it('οι λέξεις του κειμένου γίνονται η μέρα', () => {
-    expect(mapText('ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ ΤΗΣ {dateLong}', D2)).toBe('ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ ΤΗΣ 16 ΝΟΕΜΒΡΙΟΥ 2026');
-    expect(mapText('{weekday} {date}', D2)).toBe('Δευτέρα 16/11/2026');
-    expect(mapText('ΧΩΡΙΣ ΛΕΞΕΙΣ', D2)).toBe('ΧΩΡΙΣ ΛΕΞΕΙΣ');
+    expect(mapText('ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ ΤΗΣ {dateLong}', D2, svState())).toBe('ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ ΤΗΣ 16 ΝΟΕΜΒΡΙΟΥ 2026');
+    expect(mapText('{weekday} {date}', D2, svState())).toBe('Δευτέρα 16/11/2026');
+    expect(mapText('ΧΩΡΙΣ ΛΕΞΕΙΣ', D2, svState())).toBe('ΧΩΡΙΣ ΛΕΞΕΙΣ');
   });
   it('ο τίτλος παίρνει τη μέρα και η λίστα τα άτομα της κατάστασης με τη σειρά· ό,τι δεν χωράει το λέει η εξαγωγή', async () => {
     const t = await sv2(1); const s0 = svState(); const g = s0.guards[D2]; const free = s0.people.filter(p => !Object.values(g).includes(p.id)).slice(0, 3);
@@ -262,7 +268,7 @@ describe('Χάρτης προτύπου: ανάγνωση από τις ρυθμ
     const bad: unknown[] = [
       null, 'x', { ...ok, id: 5 }, { ...ok, kind: 'roster' }, { ...ok, hash: '' }, { ...ok, slots: 'x' },
       { ...ok, slots: [{ ref: 'c5', t: 'seat', k: 'th1', part: 'name' }] }, { ...ok, slots: [{ ref: 'C0', t: 'seat', k: 'th1', part: 'name' }] },
-      { ...ok, slots: [{ ref: 'C5', t: 'seat', k: 'th1', part: 'phone' }] }, { ...ok, slots: [{ ref: 'C5', t: 'seat', k: '', part: 'name' }] },
+      { ...ok, slots: [{ ref: 'C5', t: 'seat', k: 'th1', part: 'zzz' }] }, { ...ok, slots: [{ ref: 'C5', t: 'seat', k: '', part: 'name' }] },
       { ...ok, slots: [{ ref: 'C5', t: 'count', row: { keys: [] }, col: { t: 'force' } }] }, { ...ok, slots: [{ ref: 'C5', t: 'count', row: { keys: ['Στρατιώτες'] }, col: { t: 'new-kind' } }] },
       { ...ok, slots: [ok.slots[0], { ref: 'C6', t: 'text' }] }, { ...ok, slots: [{ ref: 'C6', t: 'list', state: 'st:ΑΓΝΩΣΤΟ', i: 0, part: 'name' }] }, { ...ok, slots: [{ ref: 'C6', t: 'list', state: 'st:NOS', i: -1, part: 'name' }] }, { ...ok, slots: [{ ref: 'C6', t: 'picture' }] }
     ];

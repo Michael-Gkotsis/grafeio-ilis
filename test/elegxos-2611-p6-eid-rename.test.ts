@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Μετονομασία ειδικότητας: λίστα, στρατιώτες, στελέχη, φίλτρα εντύπων και αποθηκευμένες λίστες. Μόνο ψεύτικα ονόματα.
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';

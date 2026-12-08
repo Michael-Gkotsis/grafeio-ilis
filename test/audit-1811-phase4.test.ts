@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported verbatim from main (#367)
 // Έλεγχος 18/11, φάση 4: Απόσπαση μένει σε δύναμη ως απών (Σ12), δύο λίστες τύπων όπλων (Σ7), δεύτερα όπλα στην Κατάσταση οπλισμού (Σ8),
 // προειδοποίηση όταν βγαίνει εκτός δύναμης κάποιος με χρεωμένα (Σ9). Μόνο ψεύτικα ονόματα.
 import { describe, it, expect } from 'vitest';
@@ -7,13 +8,15 @@ import { apply, type Command, type Ctx } from '../src/shared/commands';
 import { fillOuts } from '../src/main/exports';
 import { weaponsBook } from '../src/main/excel';
 import { Workbook } from '../src/main/xlsx';
-import { ADIK_APS_TYPES, ADIK_GROUPS, ADIK_TYPES, TYPES, adikGroupOf, type AppState, type Asset, type Status, type TypeKey } from '../src/shared/domain';
+import { ADIK_APS_TYPES, ADIK_GROUPS, ADIK_TYPES, TYPES, adikGroupOf, type AppState, type Status, type TypeKey } from '../src/shared/domain';
 import { DAY_GROUPS, dayBook } from '../src/shared/outsDay';
 import { awayName } from '../src/shared/outsStay';
 import { activePeople, hkMin, hkaiCounts, strengthOf } from '../src/shared/rules';
 import { hkaiAdikLines, lineText } from '../src/shared/hkaiText';
 import { autoCell } from '../src/shared/imer';
-import { assetCfgOf, assetSheets, assetView, catOfType, heldWarn, registry, typeCatId } from '../src/shared/assets';
+import { assetSheets } from '../src/core/assets/assetSheets';
+import type { Asset } from '../src/core/model/assets';
+import { assetCfgOf, assetView, catOfType, heldWarn, registry, typeCatId } from '../src/core/assets/assets';
 import { secondText, secondWeapons, weaponInfo, weaponSheets } from '../src/shared/weapons';
 import { addDays } from '../src/shared/dates';
 import { genState, DAYS } from './outs-gen';

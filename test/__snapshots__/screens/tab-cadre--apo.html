@@ -1,0 +1,201 @@
+<div>
+  <div class="page-head">
+    <div>
+      <h1>
+        Στελέχη
+      </h1>
+      <p class="page-head__sub">
+        Δυναμικό στελεχών: 6 · κωλυόμενοι 0 · απόντες 1 σήμερα. Σύρε μια γραμμή για τη σειρά της ιεραρχίας.
+      </p>
+    </div>
+    <button type="button" class="ui-btn ui-btn--default">
+      + Νέο στέλεχος
+    </button>
+    <button type="button" class="ui-btn ui-btn--ghost" data-tip="Υπογραφές: καμία. Βάλε, βγάλε ή άλλαξε σειρά, για αυτή τη φορά ή για πάντα, ή σύρε κεφαλίδα και υπογραφές αλλού πάνω στο χαρτί.">
+      Υπογραφές στο χαρτί…
+    </button>
+    <div class="more">
+      <button type="button" class="ui-btn ui-btn--outline more__btn" aria-haspopup="menu" aria-expanded="false">
+        Περισσότερα
+        <span class="more__caret" aria-hidden="true">
+          ▾
+        </span>
+      </button>
+    </div>
+  </div>
+  <div class="ui-tabs" role="tablist">
+    <button type="button" role="tab" aria-selected="true">
+      Λίστα
+    </button>
+    <button type="button" role="tab" aria-selected="false">
+      Πρόγραμμα αδειών
+    </button>
+    <button type="button" role="tab" aria-selected="false">
+      Υπηρεσίες στελεχών
+    </button>
+  </div>
+  <div class="toolbar">
+    <input type="search" class="ui-input" aria-label="Αναζήτηση στα στελέχη" placeholder="Γράψε επώνυμο…" value=""/>
+    <button aria-label="Καταστάσεις στην ημερομηνία" data-tip="Η κατάσταση αυτής της μέρας, και στο Excel" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select">
+      <span class="ui-dd__v">
+        Σήμερα
+      </span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </button>
+  </div>
+  <div class="filters">
+    <div class="strip" role="group" aria-label="Γρήγορα φίλτρα">
+      <button type="button" class="ui-chip" aria-pressed="false">
+        Όλοι
+        <span class="cnt">
+          6
+        </span>
+      </button>
+      <button type="button" class="ui-chip" aria-pressed="false" data-tip="Στην ΗΚΑΙ σήμερα">
+        Κωλυόμενοι
+        <span class="cnt">
+          0
+        </span>
+      </button>
+      <button type="button" class="ui-chip" aria-pressed="true" data-tip="Στην ΗΚΑΙ σήμερα">
+        Απόντες
+        <span class="cnt">
+          1
+        </span>
+      </button>
+      <button type="button" class="ui-chip" aria-pressed="false">
+        Εκτός δύναμης
+        <span class="cnt">
+          0
+        </span>
+      </button>
+    </div>
+    <span class="actfilter" role="status">
+      Φίλτρο: 
+      <b>
+        Απόντες
+      </b>
+      <button type="button" aria-label="Καθάρισε το φίλτρο" data-tip="Καθάρισε το φίλτρο">
+        ✕
+      </button>
+    </span>
+    <span class="toolbar__count">
+      1 από 6
+    </span>
+  </div>
+  <div class="ptable ptable--roster" role="table" aria-rowcount="1">
+    <div style="overflow-x:auto">
+      <div class="cadre-tbl">
+        <div class="ptable__head" role="row" style="grid-template-columns:84px 40px 92px 44px minmax(110px,1.4fr) minmax(80px,1fr) 66px 100px minmax(56px,.6fr) minmax(110px,1.4fr) 58px 58px 62px 160px">
+          <span>
+          </span>
+          <span>
+            Α/Α
+          </span>
+          <span>
+            Βαθμός
+          </span>
+          <span>
+            Ο/Σ
+          </span>
+          <span>
+            Επίθετο
+          </span>
+          <span>
+            Όνομα
+          </span>
+          <span>
+            ΑΜ
+          </span>
+          <span>
+            Τηλέφωνο
+          </span>
+          <span>
+            Θέση
+          </span>
+          <span>
+            Κατάσταση
+          </span>
+          <span class="cadre-lv" data-tip="Κανονική άδεια: μένουν από όσες δικαιούται το 2026">
+            ΚΑ
+          </span>
+          <span class="cadre-lv" data-tip="Άδεια μικρής διάρκειας: μένουν από όσες δικαιούται το 2026">
+            ΑΜΔ
+          </span>
+          <span class="cadre-lv" data-tip="Απαλλαγές που μένουν">
+            Απαλλ.
+          </span>
+          <span>
+          </span>
+        </div>
+        <div class="ptable__row" style="grid-template-columns:84px 40px 92px 44px minmax(110px,1.4fr) minmax(80px,1fr) 66px 100px minmax(56px,.6fr) minmax(110px,1.4fr) 58px 58px 62px 160px" role="row" tabindex="0" draggable="true">
+          <span class="cadre-ord">
+            <span class="drag-h" aria-hidden="true" data-tip="Σύρε για να αλλάξεις σειρά (ή Alt+↑/↓)">
+              ⠿
+            </span>
+            <button type="button" class="cadre-ord__b" aria-label="Πιο πάνω: ΥΠΟΘΕΤΙΚΟΣ" disabled="">
+              ▲
+            </button>
+            <button type="button" class="cadre-ord__b" aria-label="Πιο κάτω: ΥΠΟΘΕΤΙΚΟΣ" disabled="">
+              ▼
+            </button>
+          </span>
+          <span class="num muted">
+            1
+          </span>
+          <span data-tip="ΙΛΧΟΣ">
+            ΙΛΧΟΣ
+          </span>
+          <span>
+            ΤΘ
+          </span>
+          <span data-tip="ΥΠΟΘΕΤΙΚΟΣ">
+            <b>
+              ΥΠΟΘΕΤΙΚΟΣ
+            </b>
+            <span class="notedot" data-tip="1 σημείωση" aria-label="1 σημειώσεις">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M5 4h14a1 1 0 0 1 1 1v9l-6 6H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/>
+                <path d="M14 20v-5a1 1 0 0 1 1-1h5M8 9h8M8 13h4"/>
+              </svg>
+            </span>
+          </span>
+          <span data-tip="ΓΙΑΝΝΗΣ">
+            ΓΙΑΝΝΗΣ
+          </span>
+          <span class="num">
+            20450
+          </span>
+          <span class="num">
+            6900000010
+          </span>
+          <span>
+          </span>
+          <span class="badges">
+            <span class="ui-badge ui-badge--warn" data-tip="Κανονική άδεια · 09/11–11/11 · Απών στην ΗΚΑΙ, στήλη «Κ.Άδ.»">
+              Κανονική άδεια · 09/11–11/11
+            </span>
+          </span>
+          <span class="cadre-lv num" data-tip="Κανονική άδεια: μένουν -3 από 30 το 2026" style="color:var(--bad)">
+            -3/30
+          </span>
+          <span class="cadre-lv num" data-tip="Άδεια μικρής διάρκειας: μένουν 10 από 10 το 2026">
+            10/10
+          </span>
+          <span class="cadre-lv num" data-tip="Απαλλαγές που μένουν">
+            0
+          </span>
+          <span>
+            <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-label="Δήλωσε κατάσταση: ΙΛΧΟΣ ΥΠΟΘΕΤΙΚΟΣ" data-tip="Κατάσταση της ΗΚΑΙ: υπηρεσία, ΕΥ, άδεια, νοσοκομείο…" data-tip-side="left">
+              Δήλωσε κατάσταση
+            </button>
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="ui-toasts" aria-live="polite">
+</div>

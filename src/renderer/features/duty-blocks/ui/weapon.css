@@ -1,0 +1,65 @@
+/*
+ * The section «Όπλο» of the service form (BEM block `weapon-field`).
+ *
+ * Purpose: the look of ui/WeaponField.tsx: three option cards side by side (they wrap on a narrow window), the line
+ *   «Ποιοι είναι άοπλοι» with today's count, and the «Όπλο» select of an armed duty.
+ * Does NOT: style the select (shared `ui-input`) or the unarmed seats (unarmed.css).
+ * Owner layer: renderer/features/duty-blocks. Imported by features/features.css into layer(features).
+ * Why: port of main #527 and #531 (`.bfopts`, `.bfopt`, `.bfarms` in main's styles.css). Tokens only, no nesting, no
+ *   !important, no colour literals.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.weapon-field__opts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.weapon-field__opt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 8px 10px;
+  text-align: left;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.weapon-field__opt small {
+  color: var(--muted-fg);
+  font-size: 12px;
+}
+.weapon-field__opt:hover {
+  border-color: var(--muted-fg);
+}
+.weapon-field__opt[aria-pressed="true"] {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+  background: var(--secondary);
+}
+.weapon-field__opt:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.weapon-field__who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  font-size: 13px;
+}
+.weapon-field__now {
+  margin-left: auto;
+  font-weight: 700;
+}
+.weapon-field__own {
+  max-width: 260px;
+}

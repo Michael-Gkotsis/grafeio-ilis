@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// biome-ignore-all format: dense test code, kept line for line as in main
 // «Πρόσθεσε στο έντυπο…» στην οθόνη «Χάρτης…» της ΗΚΑΙ (Michael 4/12, βήμα 4β): οι λέξεις των δύο πλαισίων, η νέα στήλη από την ετικέτα ως την αποθήκευση
 // (το main δίνει το έντυπο μετά την αλλαγή, το πρόχειρο ακολουθεί, ο νέος τίτλος ανοίγει για απάντηση), η αναίρεση και το «Αποθήκευση αντιγράφου ως…».
 // Το main είναι το πραγματικό (hkModelOf + η εικόνα του φύλλου)· μόνο ψεύτικα ονόματα.
@@ -12,16 +13,15 @@ import path from 'path';
 import { hk6 } from './tpl-hk-layouts';
 import { genHkState } from './hk-gen';
 import { hkModelOf } from '../src/main/cellMapModel';
-import { previewOf } from '../src/main/formPreview';
-import { askHeads, crossCells, crossSlots, HK_DRAFT0, type HkSheet } from '../src/shared/cellMapHk';
-import type { MapHead, RowOp } from '../src/shared/cellMap';
-import { rcRef, refRC, type MapModel, type MapSaveReq } from '../src/shared/cellMapEdit';
-import { HkMapBody, HkMapDialog, type HkBodyProps } from '../src/renderer/screens/cellMapHk';
-import { GrowBox, GrowNote, growOps, growText, type GrowProps } from '../src/renderer/screens/cellMapGrow';
-import { RowsNote, type RowsProps } from '../src/renderer/screens/cellMapRows';
-import { StoreCtx } from '../src/renderer/store';
-import { ToastProvider } from '../src/renderer/ui';
-import type { MapScreen } from '../src/shared/api';
+import { previewOf } from '../src/main/features/print/formPreview';
+import { askHeads, crossCells, crossSlots, type HkSheet } from '../src/core/excel-in/cellMapHk';
+import { HK_DRAFT0 } from '../src/core/excel-in/cellMapHkDraft';
+import type { MapHead, RowOp } from '../src/core/excel-in/cellMap';
+import { rcRef, refRC, type MapModel, type MapSaveReq } from '../src/core/excel-in/cellMapEdit';
+import { GrowBox, GrowNote, HkMapBody, HkMapDialog, RowsNote, growOps, growText, type GrowProps, type HkBodyProps, type RowsProps } from '../src/renderer/features/cell-map';
+import { StoreCtx } from '../src/renderer/shared/model';
+import { ToastProvider } from '../src/renderer/shared/ui';
+import type { MapScreen } from '../src/shared/ipc/cellMap';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const D = '2026-10-27';
@@ -135,6 +135,7 @@ describe('το παράθυρο «Χάρτης…» της ΗΚΑΙ: νέα στ
     expect(w.text()).toContain('Αλλαγές στο έντυπο'); expect(w.text()).toContain('μπήκε 1 στήλη');
     for (const label of ['ΚΑΡΑΝΤΙΝΑ', 'ΑΣΚΗΣΗ']) await w.skip(refOf(m, label));   // αριστερά από τη νέα στήλη: στην ίδια θέση
     await act(async () => { btn(/^Δεν μπαίνουν σε αυτό το έντυπο$/)!.click(); });
+    await act(async () => { btn(/^Όλα μένουν όπως είναι$/)?.click(); });   // τα παλιά κείμενα του εντύπου μένουν όπως είναι
     expect(btn(/^Αποθήκευση και χρήση/)!.disabled).toBe(false);
     await act(async () => { btn(/^Αποθήκευση αντιγράφου ως…$/)!.click(); }); await w.settle();
     expect(w.copies).toEqual([['hkai', { file: 'C:\\x\\hkai.xlsx', sheet: m.sheet, ops: [op] }]]); expect(w.text()).toContain('Αποθηκεύτηκε αντίγραφο με τις αλλαγές: C:\\x\\hkai (με αλλαγές).xlsx');
@@ -158,6 +159,7 @@ describe('το παράθυρο «Χάρτης…» της ΗΚΑΙ: νέα στ
     const sr = (document.body.querySelector('.cmap__paper .rep-pv__page') as HTMLElement).shadowRoot!; expect(sr.querySelector('td[data-a="' + fresh + '"]')!.textContent).toBe(m.texts[fresh]);
     for (const label of ['ΚΑΡΑΝΤΙΝΑ', 'ΑΣΚΗΣΗ']) await w.skip(refOf(m, label));
     await act(async () => { btn(/^Δεν μπαίνουν σε αυτό το έντυπο$/)!.click(); });
+    await act(async () => { btn(/^Όλα μένουν όπως είναι$/)?.click(); });   // τα παλιά κείμενα του εντύπου μένουν όπως είναι
     await act(async () => { btn(/^Αποθήκευση και χρήση/)!.click(); }); await w.settle();
     const r = w.saved[0]; expect(r.ops).toBeUndefined(); const sh = sheetOf(m);
     const want = [...(m.heads || []), ...askHeads(m.heads || [], sh).map((x): MapHead => ({ ref: x.ref, t: 'skip' }))]; const byRef = (l: MapHead[]) => [...l].sort((x, y) => (x.ref < y.ref ? -1 : 1));

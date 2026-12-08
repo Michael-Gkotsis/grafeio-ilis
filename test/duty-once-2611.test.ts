@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // «Μετρά για 1» (Michael, 26/11): όταν κάποιος έχει 2 υπηρεσίες την ίδια μέρα, ρωτά αν μετρά για μία ή δύο. Χωρίς απάντηση μετρά κάθε υπηρεσία.
 // Έλεγχος υπηρεσιών: και οι δύο κωδικοί στο κελί («Θ1α/Μ1»), και οι υπηρεσίες του προγράμματος στελεχών. Μόνο ψεύτικα ονόματα.
 import { describe, expect, it, vi } from 'vitest';
@@ -8,15 +9,17 @@ import { renderToString } from 'react-dom/server';
 import React from 'react';
 import { apply, type Command } from '../src/shared/commands';
 import { DEFAULT_BLOCKS, blocksOf, type AppState, type CadreDutyCfg, type Rules } from '../src/shared/domain';
-import { dutyCount, dutyLimitInfo, dutyStats, fairOf, monthDuties, monthStats, pickPeople, fillDay } from '../src/shared/rules';
-import { cadreCheckTotal, monthCount, rosterCodes } from '../src/shared/cadreDuty';
-import { onceCandidates, onceText } from '../src/shared/dutyOnceAsk';
+import { dutyStats, fairOf, monthDuties, monthStats, pickPeople, fillDay } from '../src/shared/rules';
+import { dutyCount, dutyLimitInfo } from '../src/core/duty/dutyLimit';
+import { monthCount } from '../src/core/cadre/dutyCount';
+import { cadreCheckTotal, rosterCodes } from '../src/core/cadre/checkRoster';
+import { onceCandidates, onceText } from '../src/core/cadre/dutyOnceAsk';
 import { Workbook } from '../src/main/xlsx';
 import { dutyCheck } from '../src/main/excel';
-import { Store } from '../src/main/db';
-import { checkSheet } from '../src/renderer/sheets';
-import { DutyOnceDialog } from '../src/renderer/dutyOnce';
-import { StoreCtx, type StoreValue } from '../src/renderer/store';
+import { Store } from '../src/main/shared/db/store';
+import { checkSheet } from '../src/renderer/shared/lib/sheets/check';
+import { DutyOnceDialog } from '../src/renderer/features/duty-once';
+import { StoreCtx, type StoreValue } from '../src/renderer/shared/model';
 import { fakeState } from './fixtures';
 
 // Το παράθυρο ζωγραφίζεται με react-dom/server (χωρίς DOM): η πύλη (portal) δίνει απλώς το περιεχόμενο

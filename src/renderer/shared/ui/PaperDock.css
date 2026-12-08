@@ -1,0 +1,59 @@
+/*
+ * The «Το χαρτί» dock (.paper-dock).
+ *
+ * Purpose: a rounded bar at the bottom of the screen: name and state of the paper at the left, the buttons at the right.
+ * Does NOT: style the buttons (Button.css) or know which paper it is.
+ * Owner layer: renderer/shared/ui. Imported by ui.css into layer(shared-ui) from app/styles/index.css.
+ * Why: UX v2 plan section 6, «Το χαρτί». `position: sticky` keeps it at the bottom of the page while the list scrolls,
+ *   and leaves it in the flow at the end of a short page. It has the one large shadow of the screen (no blur, no
+ *   see-through layer: Win7 / Atom).
+ * Covering test: bench:styles, test/contrast.test.ts, test/ux-shared-parts.test.ts.
+ */
+
+.paper-dock {
+  position: sticky;
+  bottom: var(--gap-3);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--gap-2) var(--gap-4);
+  margin-top: var(--gap-4);
+  padding: var(--gap-3) var(--gap-4);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+.paper-dock__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.paper-dock__title {
+  font-size: var(--t-lg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.paper-dock__state {
+  font-size: var(--t-sm);
+  color: var(--muted-fg);
+}
+.paper-dock__state.is-ok {
+  color: var(--ok);
+}
+.paper-dock__state.is-warn {
+  color: var(--warn);
+}
+.paper-dock__state.is-bad {
+  color: var(--bad);
+}
+.paper-dock__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+  justify-content: flex-end;
+  align-items: center;
+}

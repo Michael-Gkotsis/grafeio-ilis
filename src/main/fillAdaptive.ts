@@ -1,3 +1,4 @@
+// biome-ignore-all format: dense table-style code, kept line for line as in main (a formatter would triple its length)
 // The adaptive fill of the ΗΚΑΙ/ΗΚΑΛ: the unit's OWN template (any columns, rows, words) gets the numbers of the day.
 //   fillAdaptive(tpl, state, date, profile, opts) → { buffer, report }     every write goes through safeWrite (formulas, labels, merge children are never touched)
 //   restoreFormulas(model)   proposes SUM formulas for total cells that lost theirs (a list; applyFormulaFixes applies it, separately and explicitly)
@@ -13,19 +14,19 @@ import { safeWrite, type PlannedWrite, type Refused, type WriteResult } from './
 import { Grid, cellRef, colLetter, key as cellKey, valueText, type SheetModel } from '../shared/sheetModel';
 import { buildLexicon, hkRowOfRankId, phraseKey, type Lexicon } from '../shared/lexicon';
 import { detectBook, type BookShape, type DrivenCell, type ListRegion, type MatrixRegion, type SheetShape } from '../shared/shape';
-import { learnedNames } from '../shared/tplProfile';
-import type { TplProfile } from '../shared/tplStore';
+import { learnedNames } from '../core/excel-in/tplProfile';
+import type { TplProfile } from '../core/model/tplStore';
 import { hkaiClassify, type HkWho } from '../shared/rules';
 import { hkColOwn, hkRowList, isAbsCol, isKolCol, type UserLists } from '../shared/ranks';
 import { hkOn, type AppState } from '../shared/domain';
 import type { ISODate } from '../shared/dates';
-import { ABS_KEYS, expectedCells, HkEngine, KOL_KEYS, mapMatrix, pickFront, unplaced, type FrontMap, type RuleCtx } from '../shared/hkRules';
-import { critMatches, Evaluator, UNSUPPORTED } from '../shared/sheetEval';
+import { ABS_KEYS, expectedCells, HkEngine, KOL_KEYS, mapMatrix, pickFront, unplaced, type FrontMap, type RuleCtx } from '../core/excel-in/hkRules';
+import { critMatches, Evaluator, UNSUPPORTED } from '../core/excel-in/sheetEval';
 import { emptyBack, planExtras, type BackReport } from './backFill';
 import { planBoxes, type BoxInfo } from './frontBoxes';
 import type { Sig } from '../shared/sigs';
 import { HK_COLS } from '../shared/sources';
-import { stateLabel } from '../shared/tplMap';
+import { stateLabel } from '../core/excel-in/tplMap';
 
 export interface FillOpts {
   dryRun?: boolean;
@@ -71,13 +72,12 @@ const SPLIT_ROW: Record<string, string> = { 'rank:ΥΠΟΛΟΧΑΓΟΣ': 'Ανθ
 const CELL = /^\$?([A-Z]{1,3})\$?(\d+)$/;
 interface DataPlan { plan: PlannedWrite[]; box: { sheet: string; r1: number; c1: number; r2: number; c2: number } | null; info: NonNullable<FillReport['data']>; warnings: string[] }
 
-function planData(sheets: SheetModel[], shape: BookShape, front: SheetShape, region: MatrixRegion, map: FrontMap, who: HkWho[], eng: HkEngine, lex: Lexicon): DataPlan | null {
-  const d = region.driven; if (!d) return null;
-  const dm = sheets.find(s => s.name === d.dataSheet); const fsrc = front.formulas.find(f => f.dataSheet === d.dataSheet); if (!dm || !fsrc) return null;
-  const warnings: string[] = []; const info: DataPlan['info'] = { sheet: dm.name, rows: 0, columns: { rank: '', status: null }, vocab: [], unwritable: [], cleared: 0 };
-  const rankCol = d.critCols.find(x => x.role === 'rank')?.col, statusCol = d.critCols.find(x => x.role === 'status')?.col;
-  if (rankCol == null) { warnings.push('Το φύλλο «' + dm.name + '»: δεν βρέθηκε στήλη βαθμού στους τύπους· δεν γράφτηκε'); return { plan: [], box: null, info, warnings }; }
-  info.columns = { rank: colLetter(rankCol), status: statusCol != null ? colLetter(statusCol) : null };
+type VoteMap = Map<number, Map<string, number>>;
+const topWord = (m: VoteMap, k: number) => { const x = m.get(k); return x ? [...x.entries()].sort((a, b) => b[1] - a[1])[0][0] : undefined; };
+interface DataCtx { sheets: SheetModel[]; front: SheetShape; map: FrontMap; eng: HkEngine; lex: Lexicon; dm: SheetModel; info: DataPlan['info']; warnings: string[]; rowW: VoteMap; colW: VoteMap; statusCol?: number }
+
+// the words the front formulas use for rank (per row) and status (per column), by vote
+function voteWords(sheets: SheetModel[], front: SheetShape, region: MatrixRegion, cells: DrivenCell[], rankCol: number, statusCol: number | undefined): { rowW: VoteMap; colW: VoteMap } {
   const fg = new Grid(sheets.find(s => s.name === front.name)!);
   // the word of a condition: the quoted text, or the text of the cell it points at («$A7» = the row label)
   const wordOf = (cd: DrivenCell['conds'][number]): string | null => {
@@ -85,85 +85,99 @@ function planData(sheets: SheetModel[], shape: BookShape, front: SheetShape, reg
     const m = cd.ref ? CELL.exec(cd.ref.trim()) : null; if (!m) return null;
     const c = m[1].split('').reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1; const t = fg.textThrough(Number(m[2]) - 1, c); return t || null;
   };
-  const rowW = new Map<number, Map<string, number>>(), colW = new Map<number, Map<string, number>>();
-  const vote = (m: Map<number, Map<string, number>>, k: number, w: string) => { const x = m.get(k) || new Map<string, number>(); x.set(w, (x.get(w) || 0) + 1); m.set(k, x); };
-  for (const cell of fsrc.cells) {
+  const rowW: VoteMap = new Map(), colW: VoteMap = new Map();
+  const vote = (m: VoteMap, k: number, w: string) => { const x = m.get(k) || new Map<string, number>(); x.set(w, (x.get(w) || 0) + 1); m.set(k, x); };
+  for (const cell of cells) {
     if (cell.r < region.r1 || cell.r > region.r2 || cell.c < region.c1 || cell.c > region.c2) continue;
     const rc = cell.conds.find(x => x.col === rankCol), sc = statusCol != null ? cell.conds.find(x => x.col === statusCol) : undefined;
     const rw = rc && wordOf(rc), sw = sc && wordOf(sc);
     if (rw) vote(rowW, cell.r, rw); if (sw) vote(colW, cell.c, sw);
   }
-  const top = (m: Map<number, Map<string, number>>, k: number) => { const x = m.get(k); return x ? [...x.entries()].sort((a, b) => b[1] - a[1])[0][0] : undefined; };
-  // vocabularies: the words of the formulas plus the validation list of the column, each with its concept
-  const vocab = (col: number, kinds: ('rank' | 'hkrow' | 'status' | 'hkcol')[], words: string[]) => {
-    const seen = new Set<string>();
-    for (const w of words) if (!seen.has(w)) { seen.add(w); const m = lex.match(w, { kinds }); info.vocab.push({ col: colLetter(col), text: w, concept: m.confidence === 'sure' ? m.concept : null, source: 'formula' }); }
-    for (const v of dm.validations) if (v.type === 'list' && v.c1 <= col && v.c2 >= col) for (const w of v.items || []) if (w && !seen.has(w)) { seen.add(w); const m = lex.match(w, { kinds }); info.vocab.push({ col: colLetter(col), text: w, concept: m.confidence === 'sure' ? m.concept : null, source: 'list' }); }
-  };
-  vocab(rankCol, ['rank', 'hkrow'], [...new Set([...rowW.values()].flatMap(m => [...m.keys()]))]);
-  if (statusCol != null) vocab(statusCol, ['status', 'hkcol'], [...new Set([...colW.values()].flatMap(m => [...m.keys()]))]);
-  const presentWord = info.vocab.find(v => v.col === colLetter(statusCol ?? -1) && v.concept === 'status:ΠΑΡΩΝ')?.text;
-  // where is the data area? the list region of the data sheet that holds the rank column
-  const dshape = shape.sheets.find(s => s.name === dm.name);
-  const list = dshape?.regions.find((x): x is ListRegion => x.type === 'list' && x.c1 <= rankCol && x.c2 >= rankCol && (statusCol == null || (x.c1 <= statusCol && x.c2 >= statusCol)));
-  if (!list) { warnings.push('Το φύλλο «' + dm.name + '»: δεν αναγνωρίστηκε η περιοχή των ατόμων· δεν γράφτηκε'); return { plan: [], box: null, info, warnings }; }
-  // template row of a person, and the check that the row's word says the same as its label
-  const rowOfWho = (w: HkWho) => map.rows.find(r => r.rule && eng.matches(r.rule, w));
-  const badRow = new Set<number>();
-  for (const r of map.rows) {
-    if (!r.rule) continue; const word = top(rowW, r.r); if (!word) continue;
-    const m = lex.match(word, { kinds: ['hkrow', 'rank'] });
+  return { rowW, colW };
+}
+
+// vocabularies: the words of the formulas plus the validation list of the column, each with its concept
+function addVocab(x: DataCtx, col: number, kinds: ('rank' | 'hkrow' | 'status' | 'hkcol')[], words: string[]): void {
+  const seen = new Set<string>();
+  const add = (w: string, source: 'formula' | 'list') => { seen.add(w); const m = x.lex.match(w, { kinds }); x.info.vocab.push({ col: colLetter(col), text: w, concept: m.confidence === 'sure' ? m.concept : null, source }); };
+  for (const w of words) if (!seen.has(w)) add(w, 'formula');
+  for (const v of x.dm.validations) if (v.type === 'list' && v.c1 <= col && v.c2 >= col) for (const w of v.items || []) if (w && !seen.has(w)) add(w, 'list');
+}
+
+// template rows whose counted word says another row or rank than the row's label
+function badRows(x: DataCtx): Set<number> {
+  const bad = new Set<number>();
+  for (const r of x.map.rows) {
+    if (!r.rule) continue; const word = topWord(x.rowW, r.r); if (!word) continue;
+    const m = x.lex.match(word, { kinds: ['hkrow', 'rank'] });
     if (m.confidence !== 'sure' || !m.concept) continue;
     const rowKey = m.concept.startsWith('hkrow:') ? m.concept.slice(6) : SPLIT_ROW[m.concept] ?? hkRowOfRankId(m.concept);
-    if (rowKey && !r.rule.keys.includes(rowKey)) { badRow.add(r.r); warnings.push('Η γραμμή «' + r.text + '» μετρά τη λέξη «' + word + '» που είναι άλλη γραμμή: δεν γράφτηκε στο φύλλο δεδομένων'); }
-    else if (r.rule.ranks && m.concept.startsWith('rank:') && !r.rule.ranks.includes(m.concept)) { badRow.add(r.r); warnings.push('Η γραμμή «' + r.text + '» μετρά τη λέξη «' + word + '» που είναι άλλος βαθμός: δεν γράφτηκε στο φύλλο δεδομένων'); }
+    if (rowKey && !r.rule.keys.includes(rowKey)) { bad.add(r.r); x.warnings.push('Η γραμμή «' + r.text + '» μετρά τη λέξη «' + word + '» που είναι άλλη γραμμή: δεν γράφτηκε στο φύλλο δεδομένων'); }
+    else if (r.rule.ranks && m.concept.startsWith('rank:') && !r.rule.ranks.includes(m.concept)) { bad.add(r.r); x.warnings.push('Η γραμμή «' + r.text + '» μετρά τη λέξη «' + word + '» που είναι άλλος βαθμός: δεν γράφτηκε στο φύλλο δεδομένων'); }
   }
-  // template column of a state key, and the same check for its word
+  return bad;
+}
+
+// template column of a state key, and the same check for its word
+function stateCols(x: DataCtx): { badCol: Set<number>; colOfKey: Map<string, number> } {
   const badCol = new Set<number>(); const colOfKey = new Map<string, number>();
-  for (const c of map.cols) {
-    if (c.rule?.t !== 'state' || c.derived) continue; const word = colW.get(c.c) && top(colW, c.c); if (!word) continue;
-    const m = lex.match(word, { kinds: ['status', 'hkcol'] });
+  for (const c of x.map.cols) {
+    if (c.rule?.t !== 'state' || c.derived) continue; const word = x.colW.get(c.c) && topWord(x.colW, c.c); if (!word) continue;
+    const m = x.lex.match(word, { kinds: ['status', 'hkcol'] });
     const k = m.confidence === 'sure' && m.concept ? STATUS_COL[m.concept] ?? (m.concept.startsWith('hkcol:') ? m.concept.slice(6) : null) : null;
-    if (k && !c.rule.keys.includes(k)) { badCol.add(c.c); warnings.push('Η στήλη «' + c.text + '» μετρά τη λέξη «' + word + '» που είναι άλλη κατάσταση: δεν γράφτηκε στο φύλλο δεδομένων'); continue; }
+    if (k && !c.rule.keys.includes(k)) { badCol.add(c.c); x.warnings.push('Η στήλη «' + c.text + '» μετρά τη λέξη «' + word + '» που είναι άλλη κατάσταση: δεν γράφτηκε στο φύλλο δεδομένων'); continue; }
     for (const k2 of c.rule.keys) if (!colOfKey.has(k2)) colOfKey.set(k2, c.c);
   }
-  // κατάσταση χωρίς στήλη στο έντυπο (π.χ. υπηρεσία σε ΗΚΑΛ που μετρά μόνο απόντες): η λέξη της λίστας του φύλλου με την ίδια έννοια
-  // («ΥΠΗΡΕΣΙΑ»), αν δεν τη μετρά άλλη στήλη· αλλιώς ο κωλυόμενος είναι μέσα στο στρατόπεδο: η λέξη «ΠΑΡΩΝ» (έλεγχος 25/11)
-  const counted = new Set([...colW.keys()].map(c => top(colW, c)));
-  const wordOfKey = (k: string): string | undefined => {
-    const v = info.vocab.find(x => x.col === colLetter(statusCol ?? -1) && x.concept && (STATUS_COL[x.concept] ?? (x.concept.startsWith('hkcol:') ? x.concept.slice(6) : null)) === k && !counted.has(x.text));
-    if (v) return v.text;
-    return KOL_KEYS.includes(k) && !ABS_KEYS.includes(k) ? presentWord : undefined;
-  };
+  return { badCol, colOfKey };
+}
+
+// a state without a column in the form (e.g. a service in a ΗΚΑΛ that counts only the absent): the word of the data sheet's list with the same concept («ΥΠΗΡΕΣΙΑ»), if no other column counts it; else the person is inside the camp: the word «ΠΑΡΩΝ» (check 25/11)
+function wordOfKey(x: DataCtx, k: string, presentWord: string | undefined): string | undefined {
+  const counted = new Set([...x.colW.keys()].map(c => topWord(x.colW, c)));
+  const v = x.info.vocab.find(y => y.col === colLetter(x.statusCol ?? -1) && y.concept && (STATUS_COL[y.concept] ?? (y.concept.startsWith('hkcol:') ? y.concept.slice(6) : null)) === k && !counted.has(y.text));
+  if (v) return v.text;
+  return KOL_KEYS.includes(k) && !ABS_KEYS.includes(k) ? presentWord : undefined;
+}
+// the numbers typed by hand (except «Μισθοτροφοδοτηθέντες», written in their own cell) are not people of the data sheet
+function handWarnings(manual: Record<string, Record<string, number>>, sheet: string): string[] {
+  const hand = Object.entries(manual).flatMap(([r, cs]) => Object.entries(cs || {}).filter(([k, n]) => k !== 'ab' && n > 0).map(([k, n]) => r + ': ' + stateLabel(k) + ' ' + n));
+  return hand.length ? ['Οι αριθμοί που έγραψες με το χέρι (' + hand.join(', ') + ') δεν μπαίνουν: το έντυπο μετρά τα άτομα του φύλλου «' + sheet + '».'] : [];
+}
+
+interface DataPerson { w: HkWho; rank: string; status: string | null }
+// the rank word and status word each person is written with; who cannot be written goes to info.unwritable
+function choosePeople(x: DataCtx, who: HkWho[], bad: { badRow: Set<number>; badCol: Set<number>; colOfKey: Map<string, number> }, presentWord: string | undefined): DataPerson[] {
+  const { info, map, dm, sheets, front } = x;
   const attachedShown = map.cols.some(c => c.rule?.t === 'attached' && map.rows.some(r => r.rule && !dm.formulas.has(cellKey(r.r, c.c)) && !sheets.find(s => s.name === front.name)!.formulas.has(cellKey(r.r, c.c))));
-  const people: { w: HkWho; rank: string; status: string | null }[] = [];
+  const people: DataPerson[] = [];
   for (const w of who) {
     if (attachedShown && w.attached) { info.unwritable.push('προσκολλημένος: μετριέται στη στήλη Προσκολλημένοι'); continue; }
-    const row = rowOfWho(w); const rw = row && !badRow.has(row.r) ? top(rowW, row.r) : undefined;
+    const row = map.rows.find(r => r.rule && x.eng.matches(r.rule, w)); const rw = row && !bad.badRow.has(row.r) ? topWord(x.rowW, row.r) : undefined;
     if (!rw) { info.unwritable.push(row ? 'η γραμμή «' + row.text + '» δεν έχει λέξη βαθμού στους τύπους' : 'κανένα γραμμή του εντύπου δεν τον μετρά (' + w.row + ')'); continue; }
     const rank = rw.replace(/[*?~]/g, ''); if (!critMatches(rw, rank)) { info.unwritable.push('η λέξη «' + rw + '» έχει μπαλαντέρ'); continue; }
     let status: string | null = null;
     if (w.col == null) status = presentWord ?? null;
     else {
-      const c = colOfKey.get(w.col); const sw = c != null && !badCol.has(c) ? top(colW, c) : wordOfKey(w.col);
+      const c = bad.colOfKey.get(w.col); const sw = c != null && !bad.badCol.has(c) ? topWord(x.colW, c) : wordOfKey(x, w.col, presentWord);
       if (!sw) info.unwritable.push('κατάσταση «' + w.col + '» χωρίς λέξη στο φύλλο· γράφτηκε χωρίς κατάσταση');
       else { status = sw.replace(/[*?~]/g, ''); if (!critMatches(sw, status)) { status = null; info.unwritable.push('η λέξη «' + sw + '» έχει μπαλαντέρ'); } }
     }
     people.push({ w, rank, status });
   }
-  if (info.unwritable.length) warnings.push(info.unwritable.length + ' άτομα δεν γράφτηκαν ή γράφτηκαν χωρίς κατάσταση στο φύλλο «' + dm.name + '»');
-  // writes: the data area is the rows below the header(s); every value cell of it is replaced, formulas and merge children stay
-  const r1 = list.r1, n = people.length;
-  if (list.totalRow != null && r1 + n - 1 >= list.totalRow) { warnings.push('Το φύλλο «' + dm.name + '»: δεν χωρούν ' + n + ' γραμμές πριν το σύνολο· δεν γράφτηκε'); return { plan: [], box: null, info, warnings }; }
-  const r2 = Math.max(list.r2, r1 + n - 1); const c1 = list.c1, c2 = list.c2;
-  const box = { sheet: dm.name, r1, c1, r2, c2 };
+  return people;
+}
+
+// writes: the data area is the rows below the header(s); every value cell of it is replaced, formulas and merge children stay
+function writeData(x: DataCtx, list: ListRegion, people: DataPerson[], rankCol: number, statusCol: number | undefined): { plan: PlannedWrite[]; box: NonNullable<DataPlan['box']> } {
+  const { dm, info } = x; const n = people.length;
+  const r1 = list.r1, r2 = Math.max(list.r2, r1 + n - 1); const c1 = list.c1, c2 = list.c2;
   const cols = new Map<string, number>(); for (const c of list.cols) { const k = c.match.confidence === 'sure' ? c.match.concept : null; if (k && !cols.has(k)) cols.set(k, c.c); }
   const plan: PlannedWrite[] = []; const put = (r: number, c: number, v: string | number | null, exact = false) => {
     if (dm.formulas.has(cellKey(r, c)) || dm.fx.has(cellKey(r, c))) return;
     const cur = dm.rows[r]?.[c]; if ((v == null || v === '') && (cur == null || cur === '')) return;
     plan.push({ sheet: dm.name, r, c, value: v, ...(exact ? { exact } : {}) });
   };
-  const fieldsOf = (w: HkWho) => { const x = w.p ?? w.c!; const last = x.last, first = x.first; return { last, first, name: (last + ' ' + first).trim(), father: w.p?.father ?? '', asm: w.p?.asm ?? w.c?.am ?? '', phone: x.phone ?? '' }; };
+  const fieldsOf = (w: HkWho) => { const y = w.p ?? w.c!; const last = y.last, first = y.first; return { last, first, name: (last + ' ' + first).trim(), father: w.p?.father ?? '', asm: w.p?.asm ?? w.c?.am ?? '', phone: y.phone ?? '' }; };
   for (let i = 0; i < Math.max(r2 - r1 + 1, 0); i++) {
     const r = r1 + i; const p = people[i];
     for (let c = c1; c <= c2; c++) {
@@ -180,7 +194,29 @@ function planData(sheets: SheetModel[], shape: BookShape, front: SheetShape, reg
     }
   }
   info.rows = n;
-  return { plan, box, info, warnings };
+  return { plan, box: { sheet: dm.name, r1, c1, r2, c2 } };
+}
+
+function planData(sheets: SheetModel[], shape: BookShape, front: SheetShape, region: MatrixRegion, map: FrontMap, who: HkWho[], eng: HkEngine, lex: Lexicon): DataPlan | null {
+  const d = region.driven; if (!d) return null;
+  const dm = sheets.find(s => s.name === d.dataSheet); const fsrc = front.formulas.find(f => f.dataSheet === d.dataSheet); if (!dm || !fsrc) return null;
+  const warnings: string[] = []; const info: DataPlan['info'] = { sheet: dm.name, rows: 0, columns: { rank: '', status: null }, vocab: [], unwritable: [], cleared: 0 };
+  const rankCol = d.critCols.find(x => x.role === 'rank')?.col, statusCol = d.critCols.find(x => x.role === 'status')?.col;
+  if (rankCol == null) { warnings.push('Το φύλλο «' + dm.name + '»: δεν βρέθηκε στήλη βαθμού στους τύπους· δεν γράφτηκε'); return { plan: [], box: null, info, warnings }; }
+  info.columns = { rank: colLetter(rankCol), status: statusCol != null ? colLetter(statusCol) : null };
+  const x: DataCtx = { sheets, front, map, eng, lex, dm, info, warnings, statusCol, ...voteWords(sheets, front, region, fsrc.cells, rankCol, statusCol) };
+  addVocab(x, rankCol, ['rank', 'hkrow'], [...new Set([...x.rowW.values()].flatMap(m => [...m.keys()]))]);
+  if (statusCol != null) addVocab(x, statusCol, ['status', 'hkcol'], [...new Set([...x.colW.values()].flatMap(m => [...m.keys()]))]);
+  const presentWord = info.vocab.find(v => v.col === colLetter(statusCol ?? -1) && v.concept === 'status:ΠΑΡΩΝ')?.text;
+  // where is the data area? the list region of the data sheet that holds the rank column
+  const dshape = shape.sheets.find(s => s.name === dm.name);
+  const list = dshape?.regions.find((y): y is ListRegion => y.type === 'list' && y.c1 <= rankCol && y.c2 >= rankCol && (statusCol == null || (y.c1 <= statusCol && y.c2 >= statusCol)));
+  if (!list) { warnings.push('Το φύλλο «' + dm.name + '»: δεν αναγνωρίστηκε η περιοχή των ατόμων· δεν γράφτηκε'); return { plan: [], box: null, info, warnings }; }
+  const people = choosePeople(x, who, { badRow: badRows(x), ...stateCols(x) }, presentWord);
+  if (info.unwritable.length) warnings.push(info.unwritable.length + ' άτομα δεν γράφτηκαν ή γράφτηκαν χωρίς κατάσταση στο φύλλο «' + dm.name + '»');
+  const n = people.length;
+  if (list.totalRow != null && list.r1 + n - 1 >= list.totalRow) { warnings.push('Το φύλλο «' + dm.name + '»: δεν χωρούν ' + n + ' γραμμές πριν το σύνολο· δεν γράφτηκε'); return { plan: [], box: null, info, warnings }; }
+  return { ...writeData(x, list, people, rankCol, statusCol), info, warnings };
 }
 
 // ------------------------------------------------------------------ the fill
@@ -227,14 +263,11 @@ export async function fillAdaptive(tpl: Buffer, s: AppState, date: ISODate, prof
   let dataBoxes: { sheet: string; r1: number; c1: number; r2: number; c2: number }[] = [];
   if (region.driven) {
     const dp = planData(sheets, shape, sh, region, map, cls.who, eng, lex);
-    if (dp) { plan.push(...dp.plan); if (dp.box) dataBoxes = [dp.box]; rep.data = dp.info; rep.warnings.push(...dp.warnings); }
-    // οι αριθμοί που γράφεις με το χέρι (εκτός από τους Μισθοτροφοδοτηθέντες, που γράφονται στο κελί τους) δεν είναι άτομα του φύλλου δεδομένων
-    const hand = Object.entries(cls.manual).flatMap(([r, cs]) => Object.entries(cs || {}).filter(([k, n]) => k !== 'ab' && n > 0).map(([k, n]) => r + ': ' + stateLabel(k) + ' ' + n));
-    if (dp && hand.length) rep.warnings.push('Οι αριθμοί που έγραψες με το χέρι (' + hand.join(', ') + ') δεν μπαίνουν: το έντυπο μετρά τα άτομα του φύλλου «' + dp.info.sheet + '».');
+    if (dp) { plan.push(...dp.plan); if (dp.box) dataBoxes = [dp.box]; rep.data = dp.info; rep.warnings.push(...dp.warnings, ...handWarnings(cls.manual, dp.info.sheet)); }
   }
   const wb = await Workbook.open(tpl);
   if (opts.extras !== false) {
-    // τα κουτάκια με ονόματα κάτω από τον πίνακα (έντυπα άλλων μονάδων)
+    // the boxes with names under the table (forms of other units)
     const bx = await planBoxes(wb, model, map, cls.who, lex, STATUS_COL); plan.push(...bx.plan); rep.warnings.push(...bx.warnings); rep.boxes = bx.boxes;
     const ex = await planExtras(wb, sheets, sh.name, lex, s, date, profile, { sigs: opts.sigs });
     plan.push(...ex.plan.filter(w => !ex.blocked(w))); rep.warnings.push(...ex.warnings); rep.back = ex.report;

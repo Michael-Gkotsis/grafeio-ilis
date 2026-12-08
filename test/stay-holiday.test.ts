@@ -1,9 +1,11 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // «Ίδια άτομα» και αργία μέσα στην περίοδο (έλεγχος δικαιοσύνης 4/12, πρόβλημα 4): την 1η μέρα όποιος έκανε αργία πρόσφατα πάει πίσω
 // (όπως όποιος μένει μόνο μέρος της περιόδου) και, αν μπει, η συμπλήρωση το λέει. Η ομάδα μένει ίδια μέσα στην περίοδο. Μόνο ψεύτικα ονόματα.
 import { describe, expect, it } from 'vitest';
 import { apply, type Command } from '../src/shared/commands';
 import { emptyState, blocksOf, type AppState, type Person } from '../src/shared/domain';
-import { fillDay, isHol, postsOn, stayPick } from '../src/shared/rules';
+import { fillDay, isHol, postsOn } from '../src/shared/rules';
+import { stayPick } from '../src/core/duty/stayPick';
 
 const MON = '2027-01-04', WED = '2027-01-06', NY = '2027-01-01';
 let n = 0;

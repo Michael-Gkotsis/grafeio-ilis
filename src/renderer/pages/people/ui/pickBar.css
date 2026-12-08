@@ -1,0 +1,25 @@
+/*
+ * The bar of the «Επιλογή» mode of Στρατιώτες and the tick of a row.
+ *
+ * Purpose: the look of ui/PickBar.tsx and of the tick box in `PersonRow`.
+ * Does NOT: style the buttons or the selects (shared/ui).
+ * Owner layer: renderer/pages/people. Imported by pages/pages.css into layer(pages).
+ * Why: PR 2.1 (many soldiers leave the strength at once).
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+.pickbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 8px 12px;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn);
+  border-radius: var(--radius);
+}
+.ptable__tick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

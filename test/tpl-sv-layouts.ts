@@ -1,3 +1,4 @@
+// biome-ignore-all format: dense test code, kept line for line as in main
 // Έντυπα ημερήσιων υπηρεσιών με διάταξη που η εφαρμογή δεν έχει δει (χάρτης προτύπου, Michael 4/12), το καθένα με την αλήθεια του:
 // ποιο κελί πρέπει να έχει το άτομο ποιας θέσης. Θέσεις ΣΠΕΝ: ly dy th1-4 op1-4 sk3a sk3b sk4a sk4b mg1-5 tae. Κανένα πραγματικό όνομα.
 import ExcelJS from 'exceljs';

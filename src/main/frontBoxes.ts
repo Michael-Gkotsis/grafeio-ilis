@@ -1,3 +1,4 @@
+// biome-ignore-all format: dense table-style code, kept line for line as in main (a formatter would triple its length)
 // Τα κουτάκια με ονόματα κάτω από τον πίνακα της ΗΚΑΙ/ΗΚΑΛ μιας άλλης μονάδας (Michael 18/11, ΗΚΑΛ Λόχου Σκαπανέων):
 // «ΚΑΝΟΝΙΚΗ ΑΔΕΙΑ/ΑΜΔ», «ΑΠΟΣΠΑΣΗ - ΔΙΑΘΕΣΗ», «ΦΥΛΑΚΙΟ - ΠΕΡΙΠΟΛΟ»… με τα ονόματα από κάτω, ένα σε κάθε γραμμή.
 // Το πρότυπο κρατά τα ονόματα της μέρας που φτιάχτηκε· αυτά σβήνονται και γράφονται τα σημερινά.
@@ -5,13 +6,13 @@
 // Ποια κατάσταση: η στήλη του πίνακα με το ίδιο όνομα, αλλιώς σίγουρη λέξη του λεξικού, αλλιώς η μόνη στήλη του πίνακα με την ίδια
 // πρώτη λέξη («ΦΥΛΑΚΙΟ - ΠΕΡΙΠΟΛΟ» → «Φυλάκιο - Λαγούδι»). Κουτάκι που δεν ξέρουμε τι μετρά: μόνο σβήνονται τα παλιά ονόματα.
 // Αγγίζονται μόνο κελιά που είναι κενά ή έχουν όνομα με βαθμό (όχι άλλο κείμενο του εντύπου).
-import type { Workbook } from './xlsx';
+import { cellStyleOf, type Workbook } from './xlsx';
 import type { PlannedWrite } from './safeWrite';
 import { Grid, cellRef, valueText, type SheetModel } from '../shared/sheetModel';
 import { phraseKey, type Lexicon } from '../shared/lexicon';
-import type { FrontMap } from '../shared/hkRules';
+import type { FrontMap } from '../core/excel-in/hkRules';
 import type { HkWho } from '../shared/rules';
-import { upperKey as upper } from '../shared/text';   // διαβάζει έντυπα: μόνο κεφαλαία για σύγκριση
+import { upperKey as upper } from '../shared/text'; // reads other units' forms: capitals only, for comparing
 
 export interface BoxInfo { ref: string; text: string; keys: string[]; how: 'col' | 'word' | 'first' | 'none'; slots: number; people: number; cleared: number }
 const MAX_SLOTS = 15;
@@ -20,7 +21,7 @@ const first = (t: string) => (upper(t).split(/[\s\-–/,.()]+/).find(w => w.leng
 export async function planBoxes(wb: Workbook, sh: SheetModel, map: FrontMap, who: HkWho[], lex: Lexicon, statusCol: Record<string, string>): Promise<{ plan: PlannedWrite[]; warnings: string[]; boxes: BoxInfo[] }> {
   const plan: PlannedWrite[] = []; const warnings: string[] = []; const boxes: BoxInfo[] = [];
   const g = new Grid(sh); const ws = await wb.sheet(sh.name);
-  const styled = (r: number, c: number) => { const x = ws.styleOf(cellRef(r, c)); return x != null && x !== 0; };
+  const styled = (r: number, c: number) => { const x = cellStyleOf(ws, cellRef(r, c)); return x != null && x !== 0; };
   const cols = map.cols.filter(c => c.rule?.t === 'state' && c.text) as (FrontMap['cols'][number] & { rule: { t: 'state'; keys: string[] } })[];
   // τι μετρά μια επικεφαλίδα· null = δεν είναι επικεφαλίδα κουτιού
   const keysOf = (t: string): { keys: string[]; how: BoxInfo['how'] } | null => {
@@ -65,12 +66,12 @@ export async function planBoxes(wb: Workbook, sh: SheetModel, map: FrontMap, who
     // περισσότερα ονόματα από γραμμές: τα υπόλοιπα στην τελευταία, χωρισμένα με κόμμα (δεν χάνεται κανείς)
     const n = slots.length; const lines = people.length > n ? [...people.slice(0, n - 1), people.slice(n - 1).join(', ')] : people;
     let cleared = 0;
-    slots.forEach((s, i) => {
+    for (const [i, s] of slots.entries()) {
       const v = lines[i] ?? null;
-      if (v == null && !s.old.trim()) return;
+      if (v == null && !s.old.trim()) continue;
       if (v == null) cleared++;
       plan.push({ sheet: sh.name, r: s.r, c: h.c, value: v, ...(s.old ? { over: s.old } : {}) });
-    });
+    }
     boxes.push({ ref: cellRef(h.r, h.c), text: h.text, keys: h.k.keys, how: h.k.how, slots: slots.length, people: people.length, cleared });
     if (h.k.how === 'none' && cleared) warnings.push('Το κουτάκι «' + h.text + '» δεν αντιστοιχεί σε στήλη του πίνακα: σβήστηκαν τα παλιά ονόματα και δεν γράφτηκαν νέα');
   }

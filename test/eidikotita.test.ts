@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Ειδικότητα (Michael, 24/11): λίστα στις Ρυθμίσεις, καρτέλα στρατιώτη και στελέχους, στήλη και φίλτρο στα Έντυπα, φίλτρο στο Προσωπικό,
 // και μεταφορά της ειδικότητας που είχαν ήδη τα στελέχη στη λίστα. Μόνο ψεύτικα στοιχεία.
 import { describe, expect, it } from 'vitest';

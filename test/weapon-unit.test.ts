@@ -1,3 +1,4 @@
+// biome-ignore-all format: dense test code, kept line for line as in main
 // Αρχείο οπλισμού ΑΛΛΗΣ μονάδας (phase 5): ανάγνωση, αντιστοίχιση, σχέδιο εισαγωγής στο Μητρώο. FUZZ_N=200 npx vitest run test/weapon-unit.test.ts για περισσότερα seeds (προεπιλογή 30).
 // Αλήθεια ανά όπλο από τον γεννήτορα (mockgen.genUnitWeapons). Ελέγχονται: 0 λάθος «σίγουρα», με προφίλ η ανάγνωση = αλήθεια, κύριο / δεύτερο όπλο,
 // συγκρούσεις χωρίς αλλαγή, τίποτα δεν σβήνεται, τύποι και λίστες που βγαίνουν από άλλο φύλλο άθικτα, επανάληψη χωρίς αλλαγές, .xls με ψεύτικο μετατροπέα.
@@ -10,15 +11,19 @@ import { Workbook } from '../src/main/xlsx';
 import { readBook } from '../src/main/sources';
 import type { XlsConverter } from '../src/main/xlsConvert';
 import { genUnitWeapons, type UnitWeapons, type WpnHolder } from './mockgen';
-import { emptyState, type AppState, type Cadre, type Person } from '../src/shared/domain';
-import { apply } from '../src/shared/commands';
-import { assetCfgOf, placeText, registry } from '../src/shared/assets';
-import { weaponKey } from '../src/shared/weapons';
-import { emptyWpn, planWeapons, resolveWeapons, placeParts } from '../src/shared/weaponUnit';
-import type { WeaponProfile } from '../src/shared/tplStore';
-import { phraseKey } from '../src/shared/lexicon';
-import { sanitizeProfiles } from '../src/shared/tplStore';
-import type { RawSheet } from '../src/shared/roster';
+import { emptyState, type AppState } from '../src/core/model/state';
+import type { Cadre } from '../src/core/model/cadreRecord';
+import type { Person } from '../src/core/model/person';
+import { apply } from '../src/core/commands';
+import { assetCfgOf, placeText, registry } from '../src/core/assets/assets';
+import { weaponKey } from '../src/core/weapons/weaponKeys';
+import { emptyWpn, placeParts } from '../src/core/excel-in/weaponUnit';
+import { planWeapons } from '../src/core/excel-in/weaponUnitPlan';
+import { resolveWeapons } from '../src/core/excel-in/weaponUnitResolve';
+import type { WeaponProfile } from '../src/core/model/tplStore';
+import { phraseKey } from '../src/core/excel-in/lexicon';
+import { sanitizeProfiles } from '../src/core/model/tplStore';
+import type { RawSheet } from '../src/core/excel-in/roster';
 
 const N = Number(process.env.FUZZ_N || 30); const TODAY = '2026-11-18';
 const ctx = () => { let n = 0; return { today: TODAY, newId: () => 'x' + ++n }; };

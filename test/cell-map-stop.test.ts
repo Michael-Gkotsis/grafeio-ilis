@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// biome-ignore-all format: dense test code, kept line for line as in main
 // «Το πρότυπο δεν είναι έτοιμο» (Michael 4/12, βήμα 2δ του «Χάρτη προτύπου»): όταν το αρχείο υπηρεσιών της μονάδας δεν γεμίζει, η εξαγωγή λέει τι μένει και
 // το παράθυρο δίνει «Άνοιξε τον χάρτη…» και «Βγάλ' το με το έντυπο της εφαρμογής»· το ίδιο κουμπί στην προεπισκόπηση· θέση που πήρε κελί φεύγει από το
 // «Δεν μπαίνουν σε αυτό το έντυπο». Μόνο ψεύτικα ονόματα.
@@ -7,18 +8,17 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { sv2 } from './tpl-sv-layouts';
 import { fakeState } from './fixtures';
-import { apply, type Ctx } from '../src/shared/commands';
+import { apply } from '../src/core/commands';
+import type { Ctx } from '../src/core/commands/types';
 import { fillFroura, TemplateError } from '../src/main/exports';
-import { tplHash } from '../src/main/cellFill';
-import type { CellMap, MapSlot } from '../src/shared/cellMap';
-import { liveSkip, mapServices } from '../src/shared/cellMapEdit';
-import type { AppState } from '../src/shared/domain';
-import { ExportProvider, useExport } from '../src/renderer/common';
-import { MapOpenCtx } from '../src/renderer/mapOpen';
-import { RealPreview } from '../src/renderer/realPreview';
-import { NavCtx, StoreCtx } from '../src/renderer/store';
-import { ToastProvider } from '../src/renderer/ui';
-import type { ExportOpts, ExportResult } from '../src/shared/api';
+import { tplHash } from '../src/main/shared/forms/cellFill';
+import type { CellMap, MapSlot } from '../src/core/excel-in/cellMap';
+import { liveSkip, mapServices } from '../src/core/excel-in/cellMapEdit';
+import type { AppState } from '../src/core/model/state';
+import { ExportProvider, MapOpenCtx, NavCtx, StoreCtx, useExport } from '../src/renderer/shared/model';
+import { RealPreview } from '../src/renderer/widgets/real-preview';
+import { ToastProvider } from '../src/renderer/shared/ui';
+import type { ExportOpts, ExportResult } from '../src/shared/ipc/types';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const D2 = '2026-10-13';

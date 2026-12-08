@@ -1,3 +1,4 @@
+// biome-ignore-all format: dense test code, kept line for line as in main
 // Η προεπισκόπηση στην οθόνη είναι το ΙΔΙΟ αρχείο που γράφει η εξαγωγή (Michael, 24/11): previewOf γυρίζει σε σελίδες το αποτέλεσμα του fill,
 // όχι δική του ζωγραφιά. Μόνο ψεύτικα ονόματα.
 import { describe, it, expect } from 'vitest';
@@ -5,14 +6,16 @@ import fs from 'fs';
 import path from 'path';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { apply, type Ctx } from '../src/shared/commands';
+import { apply } from '../src/core/commands';
+import type { Ctx } from '../src/core/commands/types';
 import { fillFroura, fillHkai, fillOuts } from '../src/main/exports';
-import { previewOf, printSetup } from '../src/main/formPreview';
+import { previewOf, printSetup } from '../src/main/features/print/formPreview';
 import { openBook, renderOpen } from '../src/main/print';
 import { Workbook } from '../src/main/xlsx';
-import { postsOf, seatMap } from '../src/shared/rules';
-import { dutyName } from '../src/shared/froura';
-import { RealPreview } from '../src/renderer/realPreview';
+import { postsOf } from '../src/core/duty/posts';
+import { seatMap } from '../src/core/duty/indexes';
+import { dutyName } from '../src/core/duty/froura';
+import { RealPreview } from '../src/renderer/widgets/real-preview';
 import type { FormPv } from '../src/shared/api';
 import { fakeState } from './fixtures';
 
@@ -85,7 +88,7 @@ describe('προεπισκόπηση = το αρχείο της εξαγωγής
   });
 });
 
-// ό,τι βγάζει η εκτύπωση (printPage στο main.ts: printSetup + renderOpen με τη layout) = ό,τι δείχνει η οθόνη, και με αποθηκευμένες ρυθμίσεις εκτύπωσης
+// ό,τι βγάζει η εκτύπωση (printPage στο features/print/preview.ts: printSetup + renderOpen με τη layout) = ό,τι δείχνει η οθόνη, και με αποθηκευμένες ρυθμίσεις εκτύπωσης
 const plain = (h: string) => h.replace(/<[^>]*>/g, '\u0001').replace(/\u0001+/g, '|');
 const pages = (h: string) => h.split(/<div class="pg[ "]/).slice(1).map(plain);
 async function printed(out: { name?: string; data: Buffer }, saved?: object) {

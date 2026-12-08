@@ -1,19 +1,29 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Οπλισμός (24/11, επανασχεδιασμός): καρτέλες «Μητρώο όπλων» και «Υλικό» χωριστά, φόρμα με παρελκόμενα ως λίστα (accs ↔ acc, Excel όπως πριν),
 // και η χρέωση οπλισμού από άκρη σε άκρη: Μητρώο ↔ Όπλα ανά άτομο ↔ καρτέλα ατόμου ↔ Excel, με μαζικές ενέργειες σε μία αναίρεση.
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import React from 'react';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { apply, type Command } from '../src/shared/commands';
-import type { AppState, Asset } from '../src/shared/domain';
-import { assetSheets, assetView, registry } from '../src/shared/assets';
+import type { AppState } from '../src/shared/domain';
+import type { Asset } from '../src/core/model/assets';
+import { assetView, registry } from '../src/core/assets/assets';
+import { assetSheets } from '../src/core/assets/assetSheets';
 import { outPeople, weaponInfo } from '../src/shared/weapons';
 import { Store } from '../src/main/db';
-import { HeldBlock, RegistryView, accsOf } from '../src/renderer/screens/assets';
-import { NavCtx, StoreCtx } from '../src/renderer/store';
+import { HeldBlock } from '../src/renderer/entities/asset';
+import { accsOf } from '../src/renderer/features/asset-edit';
+import { RegistryView } from '../src/renderer/pages/weapons/ui/registry/RegistryView';
+import { NavCtx, StoreCtx } from '../src/renderer/shared/model';
 import { fakeState } from './fixtures';
+import * as H from './support/screens-harness';
+
+vi.mock('react', async (orig) => (await import('./support/ssr-shims')).mockReact(orig));
+vi.mock('react-dom', async (orig) => (await import('./support/ssr-shims')).mockReactDom(orig));
+beforeAll(() => H.quietKnownWarnings());
 
 const D = '2026-11-24';
 const WASM = path.join(__dirname, '..', 'node_modules', 'sql.js', 'dist', 'sql-wasm.wasm');

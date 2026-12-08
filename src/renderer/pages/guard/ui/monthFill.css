@@ -1,0 +1,105 @@
+/*
+ * «Συμπλήρωση μήνα…» dialog (block `month-fill`): the three choices, the own range, the lines and the list of days.
+ *
+ * Purpose: the look of pages/guard/ui/MonthFillDialog.tsx (port of main #427 in the rewrite design).
+ * Does NOT: style the progress bar (`.updbar`, shared with the update dialog) or the `.field` / `.note` rules.
+ * Owner layer: renderer/pages/guard. Imported by pages/pages.css into layer(pages).
+ * Why: main kept these rules in styles.css as `.mfopt`/`.mflist`; here they are BEM and tokens only, no nesting,
+ *   no !important, no colour literals.
+ * Covering test: test/contrast.test.ts, test/screens-dialogs.test.ts.
+ */
+
+.month-fill__opts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.month-fill__opt {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.month-fill__opt.is-on {
+  border-color: var(--primary);
+  background: var(--muted);
+}
+.month-fill__txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.month-fill__txt small {
+  color: var(--muted-fg);
+}
+.month-fill__own {
+  display: flex;
+  gap: 12px;
+  margin-top: 10px;
+}
+.month-fill__p {
+  margin: 8px 0;
+}
+.month-fill__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 40vh;
+  overflow: auto;
+}
+/* the result (main #561): four boxes, the «Χωρίς άλλη επιλογή» heading and the closed list of the days */
+.month-fill__sum {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.month-fill__box {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  background: var(--card);
+}
+.month-fill__box b {
+  display: block;
+  font-size: 22px;
+  line-height: 1.2;
+}
+.month-fill__box span {
+  font-size: 13px;
+  color: var(--muted-fg);
+}
+.month-fill__box.is-warn {
+  background: var(--warn-bg);
+  border-color: var(--warn-line);
+}
+.month-fill__box.is-warn b,
+.month-fill__box.is-warn span {
+  color: var(--warn);
+}
+.month-fill__wh {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  margin: 4px 0 0;
+}
+.month-fill__wh h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.month-fill__wh span {
+  font-size: 13px;
+  color: var(--muted-fg);
+}
+.month-fill__days > summary {
+  cursor: pointer;
+  font-weight: 700;
+  margin: 10px 0 4px;
+}

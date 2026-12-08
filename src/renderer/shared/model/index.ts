@@ -1,0 +1,11 @@
+// Public API of shared/model: the app-wide contexts that every layer may read (store and navigation).
+// The providers that build the values live in app/ (useStoreValue.tsx, useNavValue.ts).
+export { StoreCtx, useStore, useAppState, type StoreValue } from './store';
+export { NavCtx, useNav, useOpenFrom, type Nav } from './nav';
+export type { RouteParams } from './route';
+export { ExportBusyCtx, ExportCtx, useExport, useExportBusy, type ExportFn } from './export';
+export { ExportProvider } from './ExportProvider';
+export { MapOpenCtx, useMapOpen } from './mapOpen';
+export { usePrintFile } from './usePrintFile';
+export { useUsbCopy } from './useUsbCopy';
+export { useLeavesAlways } from './useLeavesAlways';

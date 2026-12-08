@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // Έλεγχος 25/11, Π1: μόνιμο άτομο και όριο υπηρεσιών. Michael (25/11, κάρτα): «Όπως τώρα + ειδοποίηση». Ο μόνιμος μπαίνει κάθε μέρα στη θέση του,
 // και η αυτόματη συμπλήρωση λέει ότι πέρασε το όριο. Χωρίς όριο, ή κάτω από αυτό, καμία νέα ειδοποίηση. Μόνο ψεύτικα ονόματα.
 import { describe, expect, it } from 'vitest';

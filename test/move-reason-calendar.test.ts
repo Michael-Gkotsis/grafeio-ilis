@@ -1,15 +1,18 @@
 // @vitest-environment jsdom
-// Δικός σου λόγος κίνησης (Michael, 2/12): δεν φαίνεται στα Ιατρικά, και μπαίνει από το Ημερολόγιο μήνα με «Κίνηση δύναμης…». Μόνο ψεύτικα ονόματα.
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
+// Own move reason (main #463, Michael 2/12): it does not show in the «Ιατρικά», and it is set from the «Ημερολόγιο μήνα»
+// with «Κίνηση δύναμης…». Fake names only.
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { apply, type Command } from '../src/shared/commands';
 import type { AppState } from '../src/shared/domain';
 import { LEAVE_AWAY_NO_COL, MOVE_OUT, medRecord, moveStatus } from '../src/shared/ranks';
-import { calMoveInit } from '../src/shared/monthCal';
-import { MoveDialog } from '../src/renderer/screens/moves';
-import { NavCtx, StoreCtx } from '../src/renderer/store';
-import { ToastProvider } from '../src/renderer/ui';
+import { calMoveInit } from '../src/core/cadre/monthCal';
+import { MoveDialog } from '../src/renderer/features/unit-moves';
+import { isMedStatus } from '../src/renderer/widgets/status-lists/model/view';
+import { NavCtx, StoreCtx } from '../src/renderer/shared/model';
+import { ToastProvider } from '../src/renderer/shared/ui';
 import { fakeState } from './fixtures';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
@@ -37,6 +40,8 @@ describe('δικός λόγος κίνησης: όχι στα Ιατρικά', (
     // ο ίδιος λόγος, αν τον γυρίσεις μετά σε «Εκτός δύναμης», πάλι δεν πάει στα Ιατρικά
     expect(medRecord(st, lists([{ name: 'ΣΧΟΛΕΙΟ', col: MOVE_OUT }]))).toBe(false);
     expect(medRecord({ type: 'LEAVE' }, s.settings.lists)).toBe(false);
+    // rewrite: the «Ιατρικά» screen (Τώρα, Μεταβολές, Έληξαν) uses the same rule
+    expect(isMedStatus(st, s.settings.lists)).toBe(false);
   });
 });
 
@@ -50,6 +55,7 @@ describe('Ημερολόγιο μήνα: «Κίνηση δύναμης…»', ()
     expect(calMoveInit(mk([{ name: 'ΑΛΛΗ ΜΟΝΑΔΑ', col: MOVE_OUT }, { name: 'ΣΕΜΙΝΑΡΙΟ', col: LEAVE_AWAY_NO_COL }]), T, T).why).toBe('ΣΕΜΙΝΑΡΙΟ');
   });
   it('το παράθυρο ανοίγει με τον λόγο και τις μέρες, και η «Αποθήκευση κίνησης» γράφει την κατάσταση με τον λόγο', async () => {
+    (globalThis as any).window.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
     const s = mk(); const init = calMoveInit(s, '2026-12-10', '2026-12-12'); const runs: Command[] = []; let closed = false;
     const store: any = { state: s, today: T, run: async (c: Command) => { runs.push(c); return run(s, c); }, undoMark: () => ({ label: '', fn() {} }) };
     const nav: any = { view: 'people', params: {}, go() {}, set() {}, declare() {}, openPerson() {}, guard: (f: () => void) => f(), setDirty() {} };

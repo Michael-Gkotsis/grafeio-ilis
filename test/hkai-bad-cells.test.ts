@@ -1,3 +1,4 @@
+// biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
 // ΗΚΑΙ με δικό σου template και αποθηκευμένη αντιστοίχιση που έχει άκυρο κελί (π.χ. «2» στον Τίτλο): η εξαγωγή και η προεπισκόπηση δεν
 // σταματούν πια με «Λάθος κελί: 2»· η άκυρη τιμή παραλείπεται, βγαίνει προειδοποίηση και το έντυπο γράφεται όπως αν δεν υπήρχε. Μόνο ψεύτικα ονόματα.
 import { describe, it, expect } from 'vitest';
@@ -6,7 +7,7 @@ import path from 'path';
 import { apply } from '../src/shared/commands';
 import { cleanHkaiCells } from '../src/shared/sources';
 import { fillHkai } from '../src/main/exports';
-import { previewOf } from '../src/main/formPreview';
+import { previewOf } from '../src/main/features/print/formPreview';
 import { fakeState } from './fixtures';
 
 const D = '2026-10-12'; let n = 0;

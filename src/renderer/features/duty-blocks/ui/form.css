@@ -1,0 +1,145 @@
+/*
+ * The service form in five sections (main #531): «Με μια ματιά» (block `block-glance`) and one section (block
+ * `form-sec`).
+ *
+ * Purpose: the look of ui/BlockGlance.tsx and ui/FormSec.tsx.
+ * Does NOT: style the fields inside a section (shared `field`, `rule`, `ui-input`) or the badges (shared `Badge`).
+ * Owner layer: renderer/features/duty-blocks. Imported by features/features.css into layer(features).
+ * Why: main kept these rules in styles.css as `.bfsum` / `.bfsec*`; here they are BEM and tokens only, no nesting, no
+ *   !important, no colour literals.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.block-glance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.form-sec {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 8px;
+}
+.form-sec.is-open {
+  border-color: var(--muted-fg);
+}
+.form-sec__h {
+  margin: 0;
+  font-size: inherit;
+}
+.form-sec__btn {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.form-sec__btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.form-sec__chev {
+  flex: none;
+  width: 12px;
+  color: var(--muted-fg);
+}
+.form-sec__title {
+  flex: none;
+  font-weight: 700;
+}
+.form-sec__dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--bad-line);
+}
+.form-sec__sum {
+  flex: 1 1 0;
+  min-width: 0;
+  color: var(--muted-fg);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.form-sec__body {
+  padding: 4px 12px 12px;
+}
+.form-sec__body[hidden] {
+  display: none;
+}
+.form-sec__body > .field {
+  margin-bottom: 12px;
+}
+
+/* «Νέα υπηρεσία» in 4 steps (UX v2 step 4): the row of steps, the open step, the review sentence. */
+.new-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0 0 var(--gap-4);
+  padding: 0;
+}
+.new-steps__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-2);
+  min-height: 36px;
+  padding: 4px 12px 4px 6px;
+  border: 1px solid var(--input);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--muted-fg);
+  font: inherit;
+  cursor: pointer;
+}
+.new-steps__li.is-on .new-steps__btn {
+  border-color: var(--primary);
+  background: var(--selected);
+  color: var(--foreground);
+  font-weight: 600;
+}
+.new-steps__n {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--primary-fg);
+  font-size: 13px;
+}
+.block-steps__step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+}
+.block-steps__step[hidden] {
+  display: none;
+}
+.block-steps__review {
+  margin: 0;
+  padding: var(--gap-3) var(--gap-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* The red «Διαγραφή της υπηρεσίας…» is at the other side from «Αποθήκευση» (rule R15). */
+.dlg-danger {
+  margin-right: auto;
+}
