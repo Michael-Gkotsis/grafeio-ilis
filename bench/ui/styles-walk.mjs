@@ -65,6 +65,10 @@ const people = screen('Στρατιώτες', async S => {
   // main #429: «Διαγραφή…» of a soldier (features/person-delete)
   await S.dialog('person delete dialog', () => S.click('Διαγραφή…', '.ui-sheet'));
   await S.closeLayers();
+  // PR 2.1: «Εκτός δύναμης…» of the card (features/leave-strength; the same window opens from «Επιλογή…» of the list)
+  await withRow(S, 'person sheet (leave)');
+  await S.dialog('leave strength dialog', () => S.click('Εκτός δύναμης…', '.ui-sheet'));
+  await S.closeLayers();
   // UX v2 step 2: step 2 of the declaration as it opens (six large choices; before: the whole list)
   await S.dialog('declare status step 2 (Τι)', async () => {
     await S.click(/^(\+ )?(Δήλωσε )?κατάσταση/i);
@@ -115,6 +119,9 @@ const people = screen('Στρατιώτες', async S => {
 const cadre = screen('Στελέχη', async S => {
   await withRow(S, 'cadre sheet');
   await tabs(S, '.ui-sheet', 'sheet tab', false);
+  await S.dialog('cadre leave dialog', () => S.click('Εκτός δύναμης…', '.ui-sheet'));
+  await S.closeLayers();
+  await withRow(S, 'cadre sheet (delete)');
   await S.dialog('cadre delete dialog', async () => { await S.tab('Στοιχεία', '.ui-sheet'); await S.click('Διαγραφή στελέχους', '.ui-sheet'); });
   await S.closeLayers();
   // main #341/#342: the leave plan view (month grid) next to the list; the «Άδειες και απαλλαγές» sheet tab is walked by tabs() above

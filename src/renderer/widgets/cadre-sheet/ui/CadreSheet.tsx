@@ -5,6 +5,7 @@
 //   tabs and the edit dialogs come from features.
 // Owner layer: renderer/widgets/cadre-sheet. Why: moved verbatim from screens/cadre.ts (Phase 5.3c); `app/Overlays.tsx` drops it in.
 // Covering test: test/cadre.test.ts, test/sheet-nav.test.ts, test/dialog-cases.test.ts.
+import { useState } from 'react';
 import type { Cadre } from '../../../../shared/domain';
 import { HK, hkRowLabel } from '../../../../shared/unit';
 import { rankTxt } from '../../../../shared/ranks';
@@ -12,6 +13,7 @@ import { CadreDialog, DutyPersonDialog, StatusDialog } from '../../../features/c
 import { NotesTab } from '../../../features/note-compose';
 import { PersonalTab } from '../../../features/personal-data';
 import { DeletePersonDialog } from '../../../features/person-delete';
+import { CadreLeaveDialog } from '../../../features/leave-strength';
 import { TodayAlert, notesTabLabel } from '../../../entities/note';
 import { Button, Sheet, SheetNav, Tabs } from '../../../shared/ui';
 import { memberDeleted } from '../model/actions';
@@ -44,6 +46,7 @@ function deleteDialog(m: CadreSheetModel, c: Cadre, onClose: () => void) {
 export function CadreSheet(props: CadreSheetProps) {
   const { cid, onClose } = props;
   const m = useCadreSheet(props);
+  const [leave, setLeave] = useState(false);
   const { c, tab, setTab, edit, setEdit, stFor, setStFor, del, nav, state, today, at, total, move } = m;
   if (!c) return null;
   const view = cadreSheetView(state, c, today, m.lvYear);
@@ -65,7 +68,7 @@ export function CadreSheet(props: CadreSheetProps) {
             c.spec,
             c.role,
             HK() + ': ' + hkRowLabel(c.hk),
-            !c.active && 'ΕΚΤΟΣ ΔΥΝΑΜΗΣ',
+            !c.active && 'ΕΚΤΟΣ ΔΥΝΑΜΗΣ' + (c.outOn ? ' από ' + c.outOn.split('-').reverse().join('/') + (c.outWhy ? ' · ' + c.outWhy + (c.outTo ? ': ' + c.outTo : '') : '') : ''),
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -78,6 +81,11 @@ export function CadreSheet(props: CadreSheetProps) {
         <Button variant="outline" onClick={() => setEdit(true)}>
           Άλλαξε
         </Button>
+        {c.active && (
+          <Button variant="outline" onClick={() => setLeave(true)} data-tip="Φεύγει από τη δύναμη: ημερομηνία, λόγος, νέα μονάδα">
+            Εκτός δύναμης…
+          </Button>
+        )}
       </div>
       <Tabs
         value={tab}
@@ -102,6 +110,7 @@ export function CadreSheet(props: CadreSheetProps) {
       {m.dutyDlg && <DutyPersonDialog c={c} onClose={() => m.setDutyDlg(false)} />}
       {stFor && <StatusDialog c={c} abs={stFor.abs} apal={stFor.apal} onClose={() => setStFor(null)} />}
       {del && deleteDialog(m, c, onClose)}
+      {leave && <CadreLeaveDialog cid={cid} name={rankTxt(c) + ' ' + c.last} onClose={() => setLeave(false)} />}
     </Sheet>
   );
 }

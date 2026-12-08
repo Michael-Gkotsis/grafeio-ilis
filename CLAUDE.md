@@ -400,6 +400,14 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   box, which starts OFF; seats are emptied by `core/commands/leaveSeats.ts` (also used by the card «Εκτός δύναμης»); rows of the sheet «ΕΚΤΟΣ ΔΥΝΑΜΗΣ» with no ΑΣΜ
   (`ImportRow.outRow`) are found by `core/people/matchOut.ts`, else «Δεν ταιριάζουν». The names in the window: `core/commands/importNames.ts`, words in
   `renderer/pages/settings/model/rosterView.ts`; IBAN/ΑΜΚΑ/ΑΦΜ warnings `core/excel-in/rosterPersonal.ts`; `columnKinds` in `core/people/quickAdd.ts`; `holdEsso` in `autowrite/schedule.ts`. Tests: `test/pr12-*.test.ts`.
+- «Εκτός δύναμης…» of many soldiers (PR 2.1, Michael 8/12; sim P-236, P-175, P-170, P-260, P-239, P-242, P-265, P-209): ONE command `leaveStrength` (`core/commands/handlers/leaveStrength.ts`, one undo)
+  gives each man an `out` `Move` with `at` (HH:MM; additive) and `Person.outAt` / `outWhy` / `outTo` (additive, written by `applyMove` only when the move has `at`); a later day = he stays in the strength
+  until `applyMoves` (which now runs also outside unit mode; `leavingBlock` blocks outside unit mode only a move with `at`). Seats, exits and weapons: pure in `core/people/leaveGroup.ts`
+  (`leaveImpact`, `leaveSeatsFrom`: on the day he leaves, a seat that starts before his hour stays; `leaveExits`; `hhmm`; `outLine` = the words of the card instead of «Παρών»); weapons are handed in only when the day has come
+  and the box «Ξεχρέωσέ τα» is on. ΗΚΑΙ/ΗΚΑΛ (the one paper change): `hkOutDay` — a man who leaves after `rules.hkTime` counts in that day's count (`hkaiClassify`) and is written in the «2. ΔΙΑΓΡΑΦΕΣ» of the next day
+  (`movesOn`); the line already carries the reason and the new unit from the note. Cadre (Q8): command `leaveCadre` (same file; `Cadre.outOn` / `outWhy` / `outTo` additive; a later day = planned, `applyMoves`).
+  Screens: the window `renderer/features/leave-strength` (`ui/LeaveDialog.tsx`, `ui/CadreLeaveDialog.tsx`, words and checks `model/leaveView.ts`), «Επιλογή…» in the `MoreMenu` of Στρατιώτες
+  (`pages/people/model/pick.ts` `usePick`, `ui/PickBar.tsx`, `ui/pickBar.css`), the button «Εκτός δύναμης…» in `widgets/person-sheet` and `widgets/cadre-sheet`. Tests: `test/pr21-*.test.ts`.
 - Enforced by `test/architecture.test.ts`: imports only go downwards in that renderer order; no slice-to-slice
   import within a layer; import a slice only through its `index.ts`; renderer never imports main; core and shared
   stay free of Node, Electron, React and htm; no new import cycle.

@@ -56,6 +56,11 @@ export interface Person {
   skips?: Skip[]; // one-off exclusions from duties with dates (Υπηρεσίες › Εξαιρέσεις), in date order
   inOn?: ISODate; // joined the strength on this day («Νέος στρατιώτης» or a new strength row): «ΗΚΑΙ» 1. ΕΓΓΡΑΦΕΣ
   outOn?: ISODate; // left the strength on this day: «ΗΚΑΙ» 2. ΔΙΑΓΡΑΦΕΣ (dropped if he re-enters the strength)
+  // «Εκτός δύναμης…» of PR 2.1 (all optional, written only by `leaveStrength`; an older version ignores them): the hour he
+  // left on `outOn` (HH:MM; after the ΗΚΑΙ time he still counts on that day's ΗΚΑΙ), the reason and the new unit
+  outAt?: string;
+  outWhy?: string;
+  outTo?: string;
   moves?: Move[]; // strength moves (unit mode): planned and past ones, in the order entered
   serve?: 9 | 12; // months of service for the approximate discharge (unit mode); missing = 12
   added?: boolean; // created in the app («Νέος στρατιώτης»): gets a new strength row until the next import
@@ -94,6 +99,7 @@ export interface Move {
   why: string;
   where?: string;
   on: ISODate;
+  at?: string; // hour of the move (HH:MM), only on an `out` of «Εκτός δύναμης…» (PR 2.1)
   back?: ISODate;
   done?: boolean;
   of?: string;

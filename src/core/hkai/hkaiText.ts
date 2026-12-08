@@ -19,6 +19,8 @@ import type { PersonRequest } from '../model/records';
 import { ADIK_APS_TYPES, ADIK_WORD, type Status } from '../model/status';
 import { dutyBlock } from '../duty/leaveHours';
 import { personMap } from '../duty/indexes';
+import { DEFAULT_HK_TIME } from '../duty/statuses';
+import { hkOutDay } from '../people/leaveGroup';
 import { postBy } from '../duty/posts';
 import { hkWho, punGroupKey, punText } from '../statuses/punish';
 import { collator, upper } from '../lib/text';
@@ -330,7 +332,9 @@ export const outReason = (p: Person) =>
   (p.notes.startsWith(OUT_NOTE) ? p.notes.slice(OUT_NOTE.length).replace(/^[:\s]+/, '') : p.notes).trim();
 /** The people who entered (`inOn`) or left (`outOn`) the force on day `d`, by name. */
 export const movesOn = (s: AppState, field: 'inOn' | 'outOn', d: ISODate) =>
-  s.people.filter((p) => p[field] === d).sort(byName);
+  s.people
+    .filter((p) => (field === 'outOn' ? hkOutDay(p, s.rules?.hkTime || DEFAULT_HK_TIME) === d : p[field] === d))
+    .sort(byName);
 // the people who moved, and then whatever was written freely on the ΗΚΑΙ screen: «1. ΣΤΡ (ΠΖ) …: <reason>.»
 function moveLines(s: AppState, d: ISODate, field: 'inOn' | 'outOn', free: 'egr' | 'dia'): Line[] {
   const unit = isUnit(s.settings); // unit mode: «ΗΡΘΕ ΑΠΟ <where from>» in the ΕΓΓΡΑΦΕΣ

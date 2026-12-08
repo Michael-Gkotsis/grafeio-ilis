@@ -34,6 +34,7 @@ import {
   type SortState,
 } from './view';
 import { peopleActions } from './peopleActions';
+import { usePick } from './pick';
 
 /**
  * The first hooks of the list: store, nav, toast, phone width, search, note marks, the route filters and the
@@ -156,5 +157,7 @@ export function usePeople() {
   const noPR = useMedia('(max-width: 1599px)');
   const actions = peopleActions({ ...b, ...r });
   const stOf = (p: Person) => (r.withSt ? filterStatus(b.filter as RosterFilter, r.ssOf.get(p.id) || []) : undefined);
-  return { ...b, ...r, open, height, rowH, narrow, noPR, stOf, ...actions };
+  const pick = usePick();
+  const [leaving, setLeaving] = useState(false);
+  return { ...b, ...r, open, height, rowH, narrow, noPR, stOf, ...actions, pick, leaving, setLeaving };
 }

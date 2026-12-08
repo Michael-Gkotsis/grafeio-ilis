@@ -68,9 +68,11 @@ function arrivals(people: readonly Person[]): Map<number, ISODate> {
 export function leavingBlock(s: Pick<AppState, 'people' | 'settings'>, date: ISODate, pid: number): string | null {
   const arr = pid > 0 ? arrivals(s.people).get(pid) : undefined;
   if (arr && date < arr) return 'Δεν έχει έρθει ακόμα (έρχεται ' + arr.slice(8) + '/' + arr.slice(5, 7) + ')';
-  if (pid <= 0 || !isUnit(s.settings)) return null;
-  const moves = waitingMoves(s.people).get(pid);
-  if (!moves) return null;
+  if (pid <= 0) return null;
+  const all = waitingMoves(s.people).get(pid);
+  // PR 2.1: outside unit mode only a move of «Εκτός δύναμης…» (it has an hour, `at`) blocks; an old waiting move does not
+  const moves = isUnit(s.settings) ? all : all?.filter((m) => m.at);
+  if (!moves?.length) return null;
   let out: Move | null = null;
   for (const m of moves) {
     if (m.on > date) break;

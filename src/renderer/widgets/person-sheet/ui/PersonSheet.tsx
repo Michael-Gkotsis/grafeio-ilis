@@ -17,9 +17,11 @@ import { LeaveEndDialog, LeaveTimesDialog } from '../../../features/leave-end';
 import { NotesTab } from '../../../features/note-compose';
 import { EditPersonDialog } from '../../../features/person-edit';
 import { DeletePersonDialog } from '../../../features/person-delete';
+import { LeaveDialog } from '../../../features/leave-strength';
+import { outLine } from '../../../../core/people/leaveGroup';
 import { PersonalTab } from '../../../features/personal-data';
 import { MoveDialog, MovesHistory } from '../../../features/unit-moves';
-import { Button, Sheet, SheetNav, Tabs } from '../../../shared/ui';
+import { Badge, Button, Sheet, SheetNav, Tabs } from '../../../shared/ui';
 import { type PersonSheetModel, type PersonSheetProps, usePersonSheet } from '../model/usePersonSheet';
 import { personSheetView } from '../model/view';
 import { dutyTab } from './DutyTab';
@@ -54,6 +56,11 @@ function actionRow(m: PersonSheetModel, pid: number) {
       {isUnit(state.settings) && (
         <Button variant="outline" onClick={() => setMv(true)}>
           Κίνηση…
+        </Button>
+      )}
+      {m.p?.active && (
+        <Button variant="outline" onClick={() => m.setLeave(true)} data-tip="Φεύγει από τη δύναμη: ημερομηνία, ώρα, λόγος, νέα μονάδα">
+          Εκτός δύναμης…
         </Button>
       )}
       <Button variant="ghost" onClick={() => m.setDelP(true)} data-tip="Φεύγει από την εφαρμογή (όχι «Εκτός δύναμης»)">
@@ -107,7 +114,11 @@ export function PersonSheet(props: PersonSheetProps) {
             {p.active ? '' : ' · ΕΚΤΟΣ ΔΥΝΑΜΗΣ'}
           </div>
           <div style={{ marginTop: '6px' }}>
-            <StatusBadge statuses={state.statuses} pid={pid} date={today} lists={state.settings.lists} />
+            {p.active ? (
+              <StatusBadge statuses={state.statuses} pid={pid} date={today} lists={state.settings.lists} />
+            ) : (
+              <Badge tone="warn">{outLine(p)}</Badge>
+            )}
           </div>
         </>
       }
@@ -143,6 +154,7 @@ export function PersonSheet(props: PersonSheetProps) {
       {edit && <EditPersonDialog p={p} onClose={() => setEdit(false)} />}
       {mv && <MoveDialog p={p} onClose={() => setMv(false)} />}
       {m.delP && deleteDialog(m, p, pid, onClose)}
+      {m.leave && <LeaveDialog pids={[pid]} onClose={() => m.setLeave(false)} />}
       {times && <LeaveTimesDialog st={times} onClose={() => setTimes(null)} />}
       {end && <LeaveEndDialog st={end} onClose={() => setEnd(null)} />}
       {fix && <StatusFixDialog st={fix} onClose={() => setFix(null)} />}
