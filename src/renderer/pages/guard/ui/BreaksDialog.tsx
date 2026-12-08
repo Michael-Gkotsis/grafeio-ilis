@@ -11,7 +11,7 @@ import type { RuleBreak } from '../../../../core/duty/ruleBreaks';
 import { rkShort } from '../../../entities/person';
 import { Button, Dialog } from '../../../shared/ui';
 import { postsOn } from '../../../../shared/rules';
-import { breakRange, breakSeatLabel } from '../model/breaksView';
+import { BREAK_TODAY, breakRange, breakSeatLabel } from '../model/breaksView';
 import type { Guard } from '../model/useGuard';
 
 const idOf = (r: RuleBreak) => r.date + '|' + r.key;
@@ -23,8 +23,9 @@ export interface BreaksDialogProps {
 
 /** The list dialog; `G.month` is not empty while it is open (it closes itself when the last seat is fixed). */
 export function BreaksDialog({ G }: BreaksDialogProps) {
-  const { month, state, pm, setBreaksOpen, setDate, setFold, setPickK, setTab, refillBroken } = G;
-  const [off, setOff] = useState<ReadonlySet<string>>(new Set());
+  const { month, state, pm, today, setBreaksOpen, setDate, setFold, setPickK, setTab, refillBroken } = G;
+  // P-218 (b): the paper of today is printed already, so today's seats start NOT ticked
+  const [off, setOff] = useState<ReadonlySet<string>>(new Set(month.filter((r) => r.date === today).map(idOf)));
   const close = () => setBreaksOpen(false);
   const on = month.filter((r) => !off.has(idOf(r)));
   const go = (r: RuleBreak) => {
@@ -85,7 +86,10 @@ export function BreaksDialog({ G }: BreaksDialogProps) {
                 <span className="breaks__seat">
                   {seat} · {p ? rkShort(p) : '?'}
                 </span>
-                <span className="breaks__why">{r.why}</span>
+                <span className="breaks__why">
+                  {r.why}
+                  {r.date === today && <small className="breaks__note">{BREAK_TODAY}</small>}
+                </span>
                 <Button size="sm" variant="outline" onClick={() => go(r)}>
                   Πήγαινε
                 </Button>

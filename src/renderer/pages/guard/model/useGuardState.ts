@@ -31,6 +31,8 @@ export interface StayAsk {
   reason?: string;
   move?: string;
   left: number;
+  /** «Ως το τέλος» was pressed and the question about the names that go out is open (features/stay-put). */
+  confirm?: boolean;
 }
 
 /**

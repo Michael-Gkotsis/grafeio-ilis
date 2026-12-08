@@ -6,7 +6,7 @@ import os from 'os';
 import path from 'path';
 import { Store } from '../src/main/shared/db/store';
 import { apply } from '../src/shared/commands';
-import type { AppState } from '../src/shared/domain';
+import { shortName, type AppState } from '../src/shared/domain';
 import { ruleBreaks } from '../src/core/duty/ruleBreaks';
 import { fakeState } from './fixtures';
 
@@ -28,11 +28,12 @@ describe('refillBroken', () => {
     expect(r.state.guards[THU].th3).toBe(7); // άλλη θέση της ίδιας μέρας: ίδια
     expect(r.state.guards[WED]).toEqual(s.guards[WED]); // άλλη μέρα: ίδια
     expect(ruleBreaks(r.state, [THU])).toEqual([]);
-    expect(r.text).toBe('Ξαναγέμισε 1 θέση.');
+    expect(r.text).toMatch(/^Ξαναγέμισε 1 θέση\. .+ 03\/12: .+ αντί για .+\.$/); // P-218: names who changed
+    expect(r.text).toContain(' αντί για ' + shortName(r.state.people.find((p) => p.id === 3)!));
   });
   it('πολλές μέρες μαζί, με το κείμενο «Ξαναγέμισαν N θέσεις.»', () => {
     const r = apply(broken(), { t: 'refillBroken', seats: [{ date: THU, k: 'th2' }, { date: WED, k: 'th1' }] }, ctx);
-    expect(r.text).toBe('Ξαναγέμισαν 2 θέσεις.');
+    expect(r.text).toMatch(/^Ξαναγέμισαν 2 θέσεις\. .+ 02\/12: .+ αντί για .+ · .+ 03\/12: .+ αντί για .+\.$/);
     expect(ruleBreaks(r.state, [WED, THU])).toEqual([]);
   });
   it('κανείς δεν μπορεί: η θέση μένει κενή και το κείμενο τη λέει', () => {
@@ -58,5 +59,14 @@ describe('refillBroken', () => {
     st.revert(patch);
     expect(JSON.stringify(st.state.guards)).toBe(before);
     st.close();
+  });
+  it('P-218 c: ονομάζει ως 5 θέσεις και μετά «και N ακόμα»', () => {
+    const days = Array.from({ length: 8 }, (_, i) => '2026-12-' + String(2 + i).padStart(2, '0'));
+    const s = base(Object.fromEntries(days.map((d) => [d, { th1: 3 }])));
+    const seats = ruleBreaks(s, days).map((x) => ({ date: x.date, k: x.key }));
+    expect(seats).toHaveLength(8); // the rest rule breaks both neighbours
+    const r = apply(s, { t: 'refillBroken', seats }, ctx);
+    expect(r.text.match(/ αντί για /g)).toHaveLength(5);
+    expect(r.text).toMatch(/ · και \d+ ακόμα\.$/);
   });
 });

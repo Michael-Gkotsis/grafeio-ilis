@@ -9,13 +9,14 @@ import { useState } from 'react';
 import { postBy } from '../../../../core/duty/posts';
 import type { ISODate } from '../../../../core/lib/dates';
 import { postTxt } from '../../../../core/model/blocks';
+import { StayPutConfirm, stayPutNeedsAsk } from '../../../features/stay-put';
 import { useStore } from '../../../shared/model';
 import { Alert, Button, Dialog } from '../../../shared/ui';
 import { dayTxt, nameOf } from '../model/calDutyView';
 
 /** Props of {@link CalDutyAsks}. `onStay(toEnd)`; `onDel()` after the unlock. */
 export interface CalDutyAsksProps {
-  stay: { k: string; left: number } | null;
+  stay: { k: string; left: number; pid: number; date: ISODate } | null;
   onStay: (toEnd: boolean) => void;
   del: { pid: number; date: ISODate; k: string } | null;
   onDel: () => void;
@@ -62,18 +63,33 @@ function DelAsk({
 /** The open question, or nothing. */
 export function CalDutyAsks({ stay, onStay, del, onDel, onClose }: CalDutyAsksProps) {
   const { state } = useStore();
+  const [conf, setConf] = useState(false); // P-196: the names that go out are shown first
   if (del) return <DelAsk del={del} onDel={onDel} onClose={onClose} />;
   if (!stay) return null;
-  const days = postBy(state, stay.k)?.stay?.days || 0;
+  const post = postBy(state, stay.k);
+  const days = post?.stay?.days || 0;
+  const close = () => {
+    setConf(false);
+    onClose();
+  };
+  const go = (toEnd: boolean) => {
+    setConf(false);
+    onStay(toEnd);
+  };
+  if (conf && post)
+    return <StayPutConfirm x={post} pid={stay.pid} from={stay.date} onYes={() => go(true)} onNo={close} />;
   const footer = (
     <>
-      <Button variant="outline" onClick={onClose}>
+      <Button variant="outline" onClick={close}>
         Άκυρο
       </Button>
-      <Button variant="outline" onClick={() => onStay(false)}>
+      <Button variant="outline" onClick={() => go(false)}>
         Μόνο αυτή τη μέρα
       </Button>
-      <Button data-autofocus="" onClick={() => onStay(true)}>
+      <Button
+        data-autofocus=""
+        onClick={() => (post && stayPutNeedsAsk(state, post, stay.date, stay.pid) ? setConf(true) : go(true))}
+      >
         Ως το τέλος της περιόδου
       </Button>
     </>
@@ -84,12 +100,12 @@ export function CalDutyAsks({ stay, onStay, del, onDel, onClose }: CalDutyAsksPr
       size="sm"
       title="Αλλαγή μέσα στην περίοδο"
       description={'Η υπηρεσία έχει ίδια άτομα για ' + days + ' μέρες. Έμειναν ' + left + ' ως το τέλος της περιόδου.'}
-      onClose={onClose}
+      onClose={close}
       footer={footer}
     >
       <p className="cd__q">
-        «Ως το τέλος» βάζει τον ίδιο στη θέση και τις επόμενες μέρες της περιόδου που είναι κενές ή τις έχει ο
-        προηγούμενος της ομάδας.
+        «Ως το τέλος» βάζει τον ίδιο στη θέση όλες τις επόμενες μέρες της περιόδου, όποιος κι αν είναι εκεί. Πρώτα
+        δείχνει ποιοι βγαίνουν. Δεν μπαίνει τις μέρες που λείπει ή έχει άλλη θέση.
       </p>
     </Dialog>
   );

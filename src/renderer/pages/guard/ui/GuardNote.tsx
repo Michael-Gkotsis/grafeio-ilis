@@ -8,7 +8,7 @@
 import { addDays, DOW_FULL, weekday } from '../../../../shared/dates';
 import { dutyStartOf } from '../../../../shared/domain';
 import { Button, NextStep } from '../../../shared/ui';
-import { breakLines, breakTitle } from '../model/breaksView';
+import { breakLines, breaksLink, breakTitle } from '../model/breaksView';
 import type { Guard } from '../model/useGuard';
 
 const AUTOFILL_TIP =
@@ -48,7 +48,7 @@ export function guardNote(G: Guard) {
 
 // A full day where some seats hold a person the rules forbid: not «πλήρης» (the list and «Ξαναγέμισε» are in BreaksDialog).
 function brokenBanner(G: Guard) {
-  const { dayBreaks, posts, pm, month, setBreaksOpen, refillBroken } = G;
+  const { dayBreaks, posts, pm, month, setBreaksOpen, refillBroken, today, date } = G;
   return (
     <NextStep
       tone="warn"
@@ -57,7 +57,7 @@ function brokenBanner(G: Guard) {
         <>
           <Button onClick={() => refillBroken(dayBreaks)}>Ξαναγέμισε αυτές τις {dayBreaks.length}</Button>
           <Button variant="outline" onClick={() => setBreaksOpen(true)}>
-            Δες όλες του μήνα ({month.length})
+            {breaksLink(date > today ? date : today, month.length)}
           </Button>
         </>
       }

@@ -116,6 +116,7 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   `fillDay(..., only)`, one undo, never a past day. Screen: `renderer/pages/guard/model/{breaksView,useRuleBreaks}.ts` (texts, hook),
   `ui/BreaksDialog.tsx` + `ruleBreaks.css` (the list), the banner in `ui/GuardNote.tsx`; a full day with such seats is not «πλήρης» in the
   banner, `DateBar` (`broken`), the closed block row, the bar, `FrouraPv` and «Σήμερα» (`pages/today/model/brokenTask.ts`). No output changes.
+  P-218 (Michael 7/12): a seat of a «Ίδια άτομα» duty whose only reason is the limit of duties is not a break (`ruleBreaks`); the same fill keeps a team man over the limit with a warning (`placeStay` in `core/duty/autofill.ts`, P-196 b); `BreaksDialog` starts with today's seats not ticked (`BREAK_TODAY`), the link says `breaksLink` «Δες όλες από dd/mm (N)», and the text of `refillBroken` names who changed (up to 5, then «και N ακόμα»).
 - Template map («Χάρτης προτύπου», Michael 4/12): for a form of another unit the app keeps what goes into each cell
   (`settings.cellMaps`, stored shape `core/model/cellMapStore.ts`; keyed by the sha1 of the template file). The checked map, its
   reading and the value of every cell for a day are pure in `core/excel-in/cellMap.ts` (count cells = the rules of `hkRules.ts`,
@@ -294,6 +295,10 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
 - «Ίδια άτομα για X μέρες» (BlockDef.stay, main #435): the period and the team `core/duty/stay.ts` (`stayPos`, `stayTeam`, `stayLink`:
   no rest rule inside one period); the fill keeps the team (`placeStay` in `core/duty/autofill.ts`); command `assign` with `toEnd`
   («Ως το τέλος της περιόδου»); field `renderer/features/duty-blocks/ui/StayField.tsx`, question `pages/guard/ui/StayAskDialog.tsx`.
+  «Ως το τέλος της περιόδου» / «Βάλ' τον για τις N μέρες» (P-196, Michael 7/12): the man goes on EVERY later day of the period, whoever was there; `stayPut`
+  (`core/duty/stayPut.ts`) is the plan (days that change, days that stay with the reason: away, another seat, a hard rule other than the limit of duties; `daysTxt`, `putGroups`),
+  used by `assign` with `toEnd` and by the question `renderer/features/stay-put` (`StayPutConfirm`: «22, 23, 24/01 αντί για ΝΙΚΑΣ Α.», «Άκυρο» / «Άλλαξε N μέρες»; `stayEndText` for the toast).
+  `stayNext` ("Πρότεινε για τις κενές") still fills only empty days and now names the days that stayed. «Ίδια άτομα» turned on over days with names: `newStayNote` in `handlers/phases.ts` says so. Test: `test/stay-put.test.ts`.
   «Αλλαγή στις» (StayDef.at, main #526) = `stayAt`, ONLY in the leave checks (`core/duty/leaveHours.ts`); free days `core/duty/stayFree.ts`
   (first in `candidates` on the 1st day, ⚠ in the fill); «Επόμενη ομάδα» = command `stayNext` (`fillDay` with `only`), picker
   `core/duty/stayPick.ts`, `pages/guard/ui/StayNextBox.tsx` + `StayPickDialog.tsx`. Never a change to Excel/Word.

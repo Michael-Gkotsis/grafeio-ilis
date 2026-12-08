@@ -14,7 +14,7 @@ import { type CadreFiller, soldierPosts } from './cadreOnly';
 import { alreadyOn, guardUnavailable } from './dutyCheck';
 import { dutyIndexOf, monthBlock, seatlessOn } from './dutyIndex';
 import { emptyWhy } from './emptyWhy';
-import { fixedOverLimit, withLimitGate } from './dutyLimit';
+import { fixedOverLimit, withLimitGate, withoutLimit } from './dutyLimit';
 import { fairMap } from './fairness';
 import { isHol } from './holidays';
 import { activePeople, dutyPool, personMap } from './indexes';
@@ -29,6 +29,7 @@ import { STRICT_SK, isUnarmed, skBar, strictKeys, strictOnly, strictPick, strict
 import { duringAutoFill, secondDuty, twoMode } from './twoPerDay';
 import type { Cadre } from '../model/cadreRecord';
 import type { Post } from '../model/duty';
+import { blocksOf } from '../model/settingsAccess';
 import type { Guards } from '../model/dutyRules';
 import { type Person, shortName } from '../model/person';
 import type { AppState } from '../model/state';
@@ -124,7 +125,7 @@ function fillOne(
     setDay();
     mark(id);
   };
-  const fixedWarn = placeFirst(s, date, g, idx, () => work, put, posts, { people, over, only: opt.only });
+  const fixedWarn = placeFirst(s, date, g, idx, () => work, put, posts, { rooms: pool0, over, only: opt.only });
   const fixed = fixedIds(s);
   const memo = new Map<string, number[]>();
   const mine = new Set<string>(); // the posts this fill put in (only these are moved in the repair)
@@ -212,19 +213,22 @@ function placeFirst(
   work: () => AppState,
   put: (k: string, id: number) => void,
   posts: Post[],
-  pool: { people: Person[]; over: OverMap; only?: ReadonlySet<string> | null },
+  pool: { rooms: Person[]; over: OverMap; only?: ReadonlySet<string> | null },
 ): string[] {
   const warn = placeFixed(s, date, g, idx, work, put, pool.only);
-  const out = (pid: number) => pool.over.has(pid) || !pool.people.some((p) => p.id === pid);
-  placeStay(s, date, g, idx, work, put, posts, out);
-  return warn;
+  // the chosen rooms still bind a team man; the limit of duties does not (P-196 b: only the user changes a team)
+  const out = (pid: number) => !pool.rooms.some((p) => p.id === pid);
+  return [...warn, ...placeStay(s, date, g, idx, work, put, posts, out, pool.over)];
 }
 
 /**
  * 2. «Ίδια άτομα για X μέρες» (Michael 1/12, main #435): from the 2nd day of a period each post takes its team, when he
  * can that day; else the post stays for the fairness order (a stand-in for that day only). The permanent person of the
  * post comes first. They are not in `mine`, so the repair never moves the team.
- * @param out the people this fill may not use (not in the chosen rooms, or over the limit)
+ * @decision Michael 2/12, 7/12 (P-196 b): a team man over the limit of duties stays on his team seat, with a warning;
+ *   he must still pass every other hard rule (away, leave, Σ.Ι., rest): only the limit is waived, only here.
+ * @param out the people this fill may not use (not in the chosen rooms)
+ * @returns the warnings (a team man over the limit)
  */
 function placeStay(
   s0: AppState,
@@ -235,24 +239,35 @@ function placeStay(
   put: (k: string, id: number) => void,
   posts: Post[],
   out: (pid: number) => boolean,
-): void {
+  over: OverMap,
+): string[] {
   const fixed = fixedIds(s0);
   const strict = !!s0.rules.strictUnarmed;
+  const warn: string[] = [];
+  const told = new Set<number>(); // one line per man in a fill
   for (const x of posts) {
     const s = work();
     if (g[x.k] || !x.stay || s.settings.fixed?.[x.k]) continue;
     const pid = stayTeam(s, x, date);
     if (!pid || fixed.has(pid) || out(pid)) continue;
     if (
-      guardUnavailable(s, date, pid, x.k, idx) ||
+      withoutLimit(() => guardUnavailable(s, date, pid, x.k, idx)) ||
       seatlessOn(s, date, pid) ||
       lastResort(live(s), date, pid, x, s.settings.lists) ||
       statusWarn(s, date, pid) ||
       (strict && skBar(x) && isUnarmed(s, date, pid))
     )
       continue;
+    const o = over.get(pid);
+    if (o && !told.has(pid)) {
+      told.add(pid);
+      const name = blocksOf(s.settings).find((b) => b.id === x.block)?.name || x.label;
+      const who = shortName(personMap(s.people).get(pid)!);
+      warn.push(who + ': ' + (o.n + 1) + 'η υπηρεσία του μήνα, όριο ' + o.max + ', μένει στην ομάδα της ' + name);
+    }
     put(x.k, pid);
   }
+  return warn;
 }
 
 /**

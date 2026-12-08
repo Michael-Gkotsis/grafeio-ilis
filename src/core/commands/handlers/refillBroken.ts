@@ -12,10 +12,13 @@ import { dm, dow, type ISODate } from '../../lib/dates';
 import type { Guards } from '../../model/dutyRules';
 import type { AppState } from '../../model/state';
 import { fillDay } from '../../duty/autofill';
+import { personMap } from '../../duty/indexes';
 import { postsOn } from '../../duty/posts';
+import { shortName } from '../../model/person';
 import type { CommandOf, Ctx, Result } from '../types';
 
 const NAMED = 3; // the empty seats named in the text; the rest is «…»
+const CHANGED = 5; // the changed seats named in the text; the rest is «και N ακόμα»
 
 /**
  * Handler of the command `refillBroken` (`seats` = `{date, k}` of filled soldier seats, any order).
@@ -32,6 +35,9 @@ export function handleRefillBroken(s: AppState, c: CommandOf<'refillBroken'>, ct
   let w = s;
   let done = 0;
   const left: string[] = [];
+  const changed: string[] = [];
+  const pm = personMap(s.people);
+  const nameOf = (id: number | undefined) => (id && pm.get(id) ? shortName(pm.get(id)!) : '?');
   for (const date of [...byDay.keys()].sort()) {
     const only = byDay.get(date)!;
     const day = Object.fromEntries(Object.entries(w.guards[date] || {}).filter(([k]) => !only.has(k)));
@@ -40,8 +46,12 @@ export function handleRefillBroken(s: AppState, c: CommandOf<'refillBroken'>, ct
     w = { ...w, guards };
     for (const k of only) {
       const label = postsOn(w.settings, date).find((x) => x.k === k)?.label || k;
-      if (guards[date]?.[k]) done++;
+      const was = s.guards[date]?.[k];
+      const now = guards[date]?.[k];
+      if (now) done++;
       else left.push(dow(date) + ' ' + dm(date) + ' ' + label);
+      // P-218 (c): who changed, so the sergeant need not open each day
+      if (now && now !== was) changed.push(label + ' ' + dm(date) + ': ' + nameOf(now) + ' αντί για ' + nameOf(was));
     }
   }
   const dates = [...byDay.keys()].sort();
@@ -50,6 +60,12 @@ export function handleRefillBroken(s: AppState, c: CommandOf<'refillBroken'>, ct
     state: w,
     text:
       (done === 1 ? 'Ξαναγέμισε 1 θέση.' : 'Ξαναγέμισαν ' + done + ' θέσεις.') +
+      (changed.length
+        ? ' ' +
+          changed.slice(0, CHANGED).join(' · ') +
+          (changed.length > CHANGED ? ' · και ' + (changed.length - CHANGED) + ' ακόμα' : '') +
+          '.'
+        : '') +
       (left.length
         ? ' ' +
           (left.length === 1 ? '1 έμεινε κενή' : left.length + ' έμειναν κενές') +
