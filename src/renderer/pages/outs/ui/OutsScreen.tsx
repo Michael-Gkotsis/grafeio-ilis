@@ -16,6 +16,7 @@ import { savedOuts } from '../model/view';
 import { autoAlerts, backsBox, pendAlerts, roomsAlert } from './OutsAlerts';
 import { confirmDialog } from './OutsConfirm';
 import { OutsDock, OutsPreview } from './OutsDock';
+import { useOutsFmt } from './OutsFmtSelect';
 import { OutsHours } from './OutsHours';
 import { findBar } from './OutsFilters';
 import { outsList } from './OutsList';
@@ -28,6 +29,7 @@ const NIGHT_TIP =
 /** The page: head with «Περισσότερα», day strip, hours, banner, notices, search, list, dock «Το χαρτί», dialog. */
 export function OutsScreen() {
   const o = useOuts();
+  const fmt = useOutsFmt();
   const { date, nav, state } = o;
   const [pv, setPv] = useState(false);
   const hp = useHeadPick(sigFormOf('outs'));
@@ -52,6 +54,12 @@ export function OutsScreen() {
                     checked: o.night,
                     tip: NIGHT_TIP,
                     onClick: () => o.setNight(!o.night),
+                  },
+                  {
+                    key: 'fmt',
+                    label: 'Μορφή Excel',
+                    value: fmt.name,
+                    onClick: () => fmt.set(fmt.fmt === 'all' ? 'cur' : 'all'),
                   },
                 ],
               },

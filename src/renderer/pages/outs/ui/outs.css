@@ -1,7 +1,7 @@
 /*
- * The «Εξοδούχοι» screen, UX v2 step 3 (blocks `outs-hours`, `outs__sel`, `outs__fmt`, element `orow__addnote`).
+ * The «Εξοδούχοι» screen, UX v2 step 3 (blocks `outs-hours`, `outs__sel`, element `orow__addnote`).
  *
- * Purpose: the look of the hours sentence, the room and sort selects, the format line above the dock and the «+ Παρατήρηση» link.
+ * Purpose: the look of the hours sentence, the room and sort selects and the «+ Παρατήρηση» link.
  * Does NOT: style the rows (`.orow`, legacy.css) or the shared parts (banner, dock, day strip).
  * Owner layer: renderer/pages/outs. Imported by pages/pages.css into layer(pages).
  * Why: plain BEM with tokens, no nesting, no !important.
@@ -38,11 +38,6 @@
 .outs__sel .ui-input {
   width: auto;
   min-width: 120px;
-}
-.outs__fmt {
-  display: flex;
-  justify-content: flex-end;
-  margin: 8px 0 0;
 }
 .orow__addnote {
   flex: none;

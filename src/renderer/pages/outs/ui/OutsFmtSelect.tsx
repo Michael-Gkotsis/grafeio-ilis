@@ -13,10 +13,24 @@ import { OUTS_FMT, isOutsAll, type OutsFmt } from '../../../../shared/domain';
 const OUTS_FMT_TIP =
   'Τωρινή: Εξοδούχοι και Παραμένοντες σε δύο φύλλα. Όλη η δύναμη: κάθε άτομο μία φορά, σε δύο σελίδες: σελίδα 1 οι εξοδούχοι (Πίνακας Α), σελίδα 2 η υπόλοιπη δύναμη (είναι ήδη έξω, μένουν μέσα) με το άθροισμα της δύναμης και πότε γυρίζουν οι απόντες. Η επιλογή σου μένει και για τις επόμενες φορές.';
 
-/** The format select; a change is stored as the setting `outsFmt` and stays for the next times (ΠΣΚ included). */
-export function OutsFmtSelect() {
+/** The saved format and the way to change it (one undo entry, the choice stays for the next times). */
+export function useOutsFmt() {
   const { state, run } = useStore();
   const fmt: OutsFmt = isOutsAll(state.settings) ? 'all' : 'cur';
+  const set = (v: OutsFmt) => {
+    if (v === fmt) return;
+    const name = OUTS_FMT.find((x) => x[0] === v)![1];
+    run(
+      { t: 'setSettings', settings: { outsFmt: v }, text: 'μορφή Excel εξοδούχων: ' + name },
+      'Μορφή Excel εξοδούχων: ' + name + '. Μένει και για τις επόμενες φορές.',
+    );
+  };
+  return { fmt, set, name: OUTS_FMT.find((x) => x[0] === fmt)![1] };
+}
+
+/** The format select; a change is stored as the setting `outsFmt` and stays for the next times (ΠΣΚ included). */
+export function OutsFmtSelect() {
+  const { fmt, set } = useOutsFmt();
   return (
     <div className="gb-mon">
       <small className="gb-mon__lbl" data-tip={OUTS_FMT_TIP}>
@@ -28,18 +42,7 @@ export function OutsFmtSelect() {
         aria-label="Μορφή Excel εξοδούχων"
         data-tip={OUTS_FMT_TIP}
         value={fmt}
-        onChange={(e) => {
-          const v = e.target.value as OutsFmt;
-          if (v !== fmt)
-            run(
-              {
-                t: 'setSettings',
-                settings: { outsFmt: v },
-                text: 'μορφή Excel εξοδούχων: ' + OUTS_FMT.find((x) => x[0] === v)![1],
-              },
-              'Μορφή Excel εξοδούχων: ' + OUTS_FMT.find((x) => x[0] === v)![1] + '. Μένει και για τις επόμενες φορές.',
-            );
-        }}
+        onChange={(e) => set(e.target.value as OutsFmt)}
       >
         {OUTS_FMT.map(([k, l]) => (
           <option key={k} value={k}>
