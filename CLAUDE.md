@@ -116,6 +116,7 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   `fillDay(..., only)`, one undo, never a past day. Screen: `renderer/pages/guard/model/{breaksView,useRuleBreaks}.ts` (texts, hook),
   `ui/BreaksDialog.tsx` + `ruleBreaks.css` (the list), the banner in `ui/GuardNote.tsx`; a full day with such seats is not «πλήρης» in the
   banner, `DateBar` (`broken`), the closed block row, the bar, `FrouraPv` and «Σήμερα» (`pages/today/model/brokenTask.ts`). No output changes.
+  P-218 (Michael 7/12): a seat of a «Ίδια άτομα» duty whose only reason is the limit of duties is not a break (`ruleBreaks`); the same fill keeps a team man over the limit with a warning (`placeStay` in `core/duty/autofill.ts`, P-196 b); `BreaksDialog` starts with today's seats not ticked (`BREAK_TODAY`), the link says `breaksLink` «Δες όλες από dd/mm (N)», and the text of `refillBroken` names who changed (up to 5, then «και N ακόμα»).
 - Template map («Χάρτης προτύπου», Michael 4/12): for a form of another unit the app keeps what goes into each cell
   (`settings.cellMaps`, stored shape `core/model/cellMapStore.ts`; keyed by the sha1 of the template file). The checked map, its
   reading and the value of every cell for a day are pure in `core/excel-in/cellMap.ts` (count cells = the rules of `hkRules.ts`,

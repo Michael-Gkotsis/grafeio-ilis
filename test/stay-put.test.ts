@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { apply, type Command } from '../src/shared/commands';
 import { addDays } from '../src/shared/dates';
-import { postsOf } from '../src/shared/rules';
+import { fillDay, postsOf } from '../src/shared/rules';
 import { daysTxt, putGroups, stayPut } from '../src/core/duty/stayPut';
 import { fakeState } from './fixtures';
 import type { AppState, Status } from '../src/shared/domain';
@@ -92,5 +92,48 @@ describe('Ίδια άτομα: όταν ανοίγει σε υπηρεσία π�
     const k = seat(fakeState(60)).k;
     const s = put(base(7), T, k, 11);
     expect(edit(s, 7).text).not.toContain('άλλα ονόματα');
+  });
+});
+
+describe('Ίδια άτομα: το γέμισμα κρατά την ομάδα και πάνω από το όριο (P-196 b)', () => {
+  const filled = () => {
+    const s = base(5);
+    const ks = postsOf(s.settings)
+      .filter((x) => x.block === BLOCK)
+      .map((x) => x.k);
+    return { s: run(s, { t: 'autofillRange', dates: [T] }), ks };
+  };
+  it('όποιος έφτασε το όριο μένει στη θέση της ομάδας του και βγαίνει προειδοποίηση', () => {
+    const { s, ks } = filled();
+    const tight = { ...s, rules: { ...s.rules, dutyMax: 1, dutyMaxPer: 'month' as const } };
+    const d2 = addDays(T, 1);
+    const r = fillDay(tight, d2);
+    for (const k of ks) expect(r.guards[d2]?.[k]).toBe(at(s, T, k));
+    expect(r.warn.filter((w) => /όριο 1, μένει στην ομάδα της/.test(w)).length).toBe(ks.length);
+    expect(r.warn[0]).toMatch(/^.+ .\.: 2η υπηρεσία του μήνα, όριο 1, μένει στην ομάδα της /);
+  });
+  it('η άδεια τον βγάζει από την ομάδα ακόμα και πάνω από το όριο', () => {
+    const { s, ks } = filled();
+    const man = at(s, T, ks[0])!;
+    const d2 = addDays(T, 1);
+    const away = { id: 'L9', pid: man, type: 'LEAVE', kind: 'Κανονική', from: d2, to: d2 } as Status;
+    const tight = { ...s, statuses: [away], rules: { ...s.rules, dutyMax: 1, dutyMaxPer: 'month' as const } };
+    expect(fillDay(tight, d2).guards[d2]?.[ks[0]]).not.toBe(man);
+  });
+  it('«Άδειασε τη μέρα» και ξανά αυτόματα: η ομάδα της περιόδου ξαναμπαίνει (και πάνω από το όριο)', () => {
+    const { s, ks } = filled();
+    const d3 = addDays(T, 2);
+    const full = run(
+      { ...s, rules: { ...s.rules, dutyMax: 1, dutyMaxPer: 'month' as const } },
+      { t: 'autofillRange', dates: [addDays(T, 1), d3] },
+    );
+    const cleared = run(full, { t: 'clearDay', date: d3 });
+    expect(cleared.guards[d3]).toBeUndefined();
+    const again = run(cleared, { t: 'autofillRange', dates: [d3] });
+    for (const k of ks) expect(at(again, d3, k)).toBe(at(s, T, k));
+  });
+  it('χωρίς όριο καμία προειδοποίηση για ομάδα', () => {
+    const { s } = filled();
+    expect(fillDay(s, addDays(T, 1)).warn.filter((w) => /μένει στην ομάδα/.test(w))).toEqual([]);
   });
 });

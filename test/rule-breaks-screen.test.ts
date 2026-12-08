@@ -34,7 +34,7 @@ describe('Υπηρεσίες: μέρα πλήρης αλλά με θέσεις �
     expect(t).toContain('Όλες οι ' + posts.length + ' θέσεις έχουν άτομο, αλλά ' + (k === 1 ? '1 σπάει κανόνα' : k + ' σπάνε κανόνα'));
     expect(t).not.toContain('Η μέρα είναι πλήρης');
     expect(t).toContain('Ξαναγέμισε αυτές τις ' + k);
-    expect(t).toMatch(/Δες όλες του μήνα \(\d+\)/);
+    expect(t).toMatch(/Δες όλες από \d\d\/\d\d \(\d+\)/); // P-218 d: from the day the list starts, not «του μήνα»
     expect(t).toContain('⚠ ' + (k === 1 ? '1 σπάει κανόνα' : k + ' σπάνε κανόνα')); // η λωρίδα των ημερών
     expect(t).toContain('πλήρης · ⚠'); // κλειστή γραμμή / μπάρα
   });
@@ -55,5 +55,17 @@ describe('Υπηρεσίες: μέρα πλήρης αλλά με θέσεις �
     expect(t.split('Πήγαινε').length - 1).toBe(month.length);
     expect(t).toContain('Ξαναγέμισε τις ' + month.length + ' θέσεις');
     expect(t).toContain(month[0].why);
+  });
+  it('οι θέσεις της σημερινής μέρας δεν είναι τικαρισμένες και έχουν σημείωση (P-218 b)', () => {
+    const posts = postsOf(world.state.settings);
+    const w = withDay(Object.fromEntries(posts.map(x => [x.k, world.state.people[0].id])));
+    const month = ruleBreaks(w.state, [H.TOMORROW]);
+    const mk = (today: string) => ({ month, state: w.state, pm: seatMap(w.state), today, setBreaksOpen() {}, setDate() {}, setFold() {}, setPickK() {}, setTab() {}, refillBroken: async () => {} });
+    const isToday = textOfHtml(H.renderIn(w, 'guard', {}, createElement(BreaksDialog as never, { G: mk(H.TOMORROW) })));
+    expect(isToday).toContain('σήμερα: το χαρτί έχει ήδη τυπωθεί');
+    expect(isToday).toContain('Ξαναγέμισε τις 0 από ' + month.length + ' θέσεις');
+    const other = textOfHtml(H.renderIn(w, 'guard', {}, createElement(BreaksDialog as never, { G: mk('2000-01-01') })));
+    expect(other).not.toContain('σήμερα: το χαρτί');
+    expect(other).toContain('Ξαναγέμισε τις ' + month.length + ' θέσεις');
   });
 });

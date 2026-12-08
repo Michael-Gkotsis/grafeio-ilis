@@ -4,7 +4,7 @@
 // Does NOT: find the breaks (core/duty/ruleBreaks.ts), draw (ui/BreaksDialog.tsx, GuardNote.tsx...) or change a seat.
 // Owner layer: renderer/pages/guard. Why: the same count is said in six places; one file keeps the Greek the same.
 // Covering test: test/rule-breaks-ui.test.ts.
-import { addDays, type ISODate } from '../../../../shared/dates';
+import { addDays, dm, type ISODate } from '../../../../shared/dates';
 import type { Person, Post } from '../../../../shared/domain';
 import { shortName } from '../../../../shared/domain';
 import type { RuleBreak } from '../../../../core/duty/ruleBreaks';
@@ -61,6 +61,12 @@ export function monthDays(today: ISODate, shown: ISODate, guardDays: readonly IS
   for (let d = from; d <= to && out.length < 400; d = addDays(d, 1)) out.push(d);
   return out;
 }
+
+/** The small note on today's seat in the list: it starts not ticked (P-218). */
+export const BREAK_TODAY = 'σήμερα: το χαρτί έχει ήδη τυπωθεί';
+
+/** The button that opens the list: it counts from the day the list starts («από 22/01»), not «του μήνα» (P-218 d). */
+export const breaksLink = (from: ISODate, n: number): string => 'Δες όλες από ' + dm(from) + ' (' + n + ')';
 
 /** The title of the list dialog: «Θέσεις που σπάνε κανόνα · 5/1 έως 31/1 · 25». */
 export const breakRange = (from: string, to: string, n: number): string =>

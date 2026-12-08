@@ -5,6 +5,7 @@ import type { AppState } from '../src/shared/domain';
 import { ruleBreaks } from '../src/core/duty/ruleBreaks';
 import { calWarns, warnKey } from '../src/core/cadre/calDuty';
 import { postsOf } from '../src/shared/rules';
+import { apply } from '../src/shared/commands';
 import { fakeState } from './fixtures';
 
 const WED = '2026-12-02', THU = '2026-12-03', FRI = '2026-12-04';
@@ -51,3 +52,23 @@ describe('ruleBreaks', () => {
     expect(ruleBreaks(s, [WED])).toEqual([]);
   });
 });
+
+describe('ruleBreaks: «Ίδια άτομα» και όριο υπηρεσιών (P-218 a)', () => {
+  const team = (stay: boolean): AppState => {
+    const s0 = withGuards(base(), { [WED]: { th1: 3 }, [FRI]: { th1: 3 } });
+    const s = stay ? apply(s0, { t: 'editBlock', phase: 'sven', id: 'th', name: '', hrs: {}, stay: { days: 3, from: WED } }, { today: WED, newId: () => 'n1' }).state : s0;
+    return { ...s, rules: { ...s.rules, dutyMax: 1, dutyMaxPer: 'month' as const } };
+  };
+  it('θέση ομάδας που σπάει ΜΟΝΟ το όριο δεν είναι παράβαση', () => {
+    expect(ruleBreaks(team(true), [WED, FRI])).toEqual([]);
+  });
+  it('χωρίς «Ίδια άτομα» το ίδιο όριο μπαίνει στη λίστα (δεν χαλαρώνει αλλού)', () => {
+    expect(ruleBreaks(team(false), [WED]).some((x) => /όριο/.test(x.why))).toBe(true);
+  });
+  it('η ομάδα που σπάει άλλον κανόνα (άδεια) μπαίνει κανονικά', () => {
+    const s = team(true);
+    const leave = { id: 'L1', pid: 3, type: 'LEAVE', kind: 'Κανονική', from: FRI, to: FRI } as AppState['statuses'][number];
+    expect(ruleBreaks({ ...s, statuses: [leave] }, [WED, FRI]).map((x) => x.date)).toEqual([FRI]);
+  });
+});
+
