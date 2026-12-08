@@ -7,7 +7,7 @@
 import { useNav, useStore } from '../../../shared/model';
 import { Alert, Button } from '../../../shared/ui';
 import { useSourceStatus } from '../model/useSourceStatus';
-import { sourceAlertLines } from '../model/view';
+import { sourceAlertDetails, sourceAlertLines } from '../model/view';
 
 // Για το «Σήμερα»: τι θέλει προσοχή στα αρχεία, ανά αρχείο (το Δυναμολόγιο έχει συνήθως πολλά είδη)
 export function SourcesAlert() {
@@ -16,6 +16,7 @@ export function SourcesAlert() {
   const nav = useNav();
   const go = () => nav.go('templates', { tab: 'files' });
   const lines = sourceAlertLines(st, today);
+  const details = sourceAlertDetails(st);
   if (!lines.length)
     return state.people.length && !state.settings.sources?.people ? (
       <div className="srcalert">
@@ -46,6 +47,14 @@ export function SourcesAlert() {
           <Button variant="link" onClick={go}>
             Δες τα
           </Button>
+          {details.length > 0 && (
+            <details className="note">
+              <summary>Λεπτομέρειες</summary>
+              {details.map((d) => (
+                <div key={d}>{d}</div>
+              ))}
+            </details>
+          )}
         </span>
       </Alert>
     </div>

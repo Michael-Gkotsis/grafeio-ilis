@@ -17,12 +17,17 @@ export interface WriteDialogProps {
 
 /** The part of the preview that says how many changes there are and lists the first 80 lines. */
 function changeLines(pv: WritePreview) {
-  return !pv.total && !pv.create ? (
+  return !pv.total && !pv.create && !pv.failed ? (
     <Alert tone="ok">
       <span>✓ Το Excel έχει ήδη ό,τι έχει η εφαρμογή.</span>
     </Alert>
   ) : (
     <>
+      {pv.failed && (
+        <Alert tone="warn">
+          <span>Η τελευταία εγγραφή στο Excel δεν έγινε: {pv.failed} Πάτα «Γράψε στο Excel» για να γραφτεί ξανά.</span>
+        </Alert>
+      )}
       <p style={{ marginTop: 0 }}>
         <b>{pv.total}</b> {pv.total === 1 ? 'αλλαγή θα γραφτεί' : 'αλλαγές θα γραφτούν'}. Η προηγούμενη έκδοση μένει στο
         _προηγούμενα.
@@ -116,7 +121,7 @@ export function WriteDialog({ list, onClose }: WriteDialogProps) {
             Άκυρο
           </Button>
           <Button
-            disabled={busy || !pv || !pv.ok || (!pv.total && !pv.create && !pv.tidy?.length)}
+            disabled={busy || !pv || !pv.ok || (!pv.total && !pv.create && !pv.tidy?.length && !pv.failed)}
             why={pv?.ok ? 'Το Excel έχει ήδη όσα ξέρει η εφαρμογή· δεν χρειάζεται αλλαγή' : 'Το Excel δεν διαβάστηκε'}
             onClick={go}
           >

@@ -47,7 +47,7 @@
     "src/main/excel.ts::imerBook": 188,
     "src/main/excel.ts::weaponsBook": 108,
     "src/main/features/esso/restore.ts::restoreEsso": 113,
-    "src/main/features/esso/start.ts::startEsso": 111,
+    "src/main/features/esso/start.ts::startEsso": 109,
     "src/main/reports.ts::buildTemplate": 349,
     "src/main/reports.ts::fillReport": 131,
     "src/main/reports.ts::fillSheet": 415,

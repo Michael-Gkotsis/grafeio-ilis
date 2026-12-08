@@ -293,7 +293,10 @@ export function leaveBack(s: AppState, pid: number, d: ISODate): Ret {
     back: Ret | null = null,
     prev: Status[] = [];
   for (let i = 0, x = d; i < MAX_DAYS; i++, x = addDays(x, 1)) {
-    const a = i ? awayAll(s, pid, x) : awayOn(s, pid, x);
+    // day 0: a leave that ended this morning (return time before the ΗΚΑΙ time) is not in `awayOn`, but it is the only
+    // thing to say about him: he is back at its end. Without it `lastSt` stays empty (P-266).
+    const now = i ? awayAll(s, pid, x) : awayOn(s, pid, x);
+    const a = now.length || i ? now : awayAll(s, pid, x);
     if (!a.length) break;
     if (i > 0) {
       // the leave ended the previous day with a return time (he is back), or today he has only an out / ΔΝ: it does not

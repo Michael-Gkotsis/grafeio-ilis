@@ -29,7 +29,7 @@ import { CorruptDbError, quickCheck } from './errors';
 import { backupsToDelete, listBackups } from './backups';
 import { MIGRATIONS, SCHEMA_VERSION, UNDO_KEEP } from './schema';
 import { KV_ENTRIES, KV_KEYS, entriesOf } from './kv';
-import { applyKv } from './kvState';
+import { applyKv, writeKv } from './kvState';
 import { diffMap, emptyPatch, type Patch } from './patch';
 
 /**
@@ -245,7 +245,7 @@ export class Store {
             if (d.changed.length || d.removed.length || d.added.length)
               patch.kvd!.push({ key: k, put: [...d.changed, ...d.removed].map((x) => [x, b.get(x)]), del: d.added });
           } else patch.kv.put.push([k, prev[k]]);
-          this.db.run('INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)', [k, JSON.stringify(next[k])]);
+          writeKv(this.db, k, next[k]);
         }
       this.db.run('COMMIT');
     } catch (e) {

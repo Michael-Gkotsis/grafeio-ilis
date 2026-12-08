@@ -6,6 +6,7 @@
 // Covering test: test/screens-main.test.ts (Σήμερα), test/sources.test.ts.
 import { KIND } from '../../../../core/excel-in/fields';
 import type { SourceStatus } from '../../../../shared/api';
+import { plainError } from '../../../../core/lib/errorText';
 import { MONTHS, type ISODate } from '../../../../shared/dates';
 import type { SourcesState } from './useSourceStatus';
 
@@ -24,7 +25,14 @@ const why = (x: SourceStatus) =>
           ? 'άλλαξε εκτός εφαρμογής'
           : x.locked
             ? 'είναι ανοιχτό στο Excel, η αλλαγή περιμένει'
-            : x.error || '';
+            : plainError(x.error).say;
+
+/** The technical texts of the failed writes, for «Λεπτομέρειες» under the alert (empty when none). */
+export const sourceAlertDetails = (st: SourcesState): string[] =>
+  st.sources.flatMap((x) => {
+    const d = !x.exists || x.remap || x.hold || x.changed || x.locked ? '' : plainError(x.error).detail;
+    return d ? [base(x.file) + ' · ' + KIND[x.kind].label + ': ' + d] : [];
+  });
 
 /** One line per file that needs attention (empty when all is well). @param today ISODate, local time */
 export function sourceAlertLines(st: SourcesState, today: ISODate): string[] {

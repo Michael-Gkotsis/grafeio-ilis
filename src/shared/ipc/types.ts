@@ -193,6 +193,7 @@ export interface WritePreview {
   ambiguous?: PlanLine[];
   warn?: string[];
   tidy?: string[];
+  failed?: string; // the last write of this file did not work (Greek sentence): the dialog offers to write again
 } // tidy: formatting that is missing (title, choice lists)
 export interface FormOut {
   form: FormKind;

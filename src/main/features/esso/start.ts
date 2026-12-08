@@ -9,6 +9,7 @@
 //   archive, backup, state swap, reset of the sync memory, audit line, new Excel files, status push). The function is
 //   over 80 lines and keeps its ratchet entry under the new path (no rewrite in a move).
 // Covering test: test/esso.test.ts (names, fresh state, archive); the whole flow by the Electron comparison in the PR.
+import fs from 'fs';
 import path from 'path';
 import { today, nowHM } from '../../../shared/dates';
 import type { EssoResult, EssoStart } from '../../../shared/api';
@@ -19,6 +20,7 @@ import { writeMeta } from '../../app/meta';
 import { bindingOf, srcMeta } from '../../app/bindings';
 import { serial } from '../../app/serial';
 import { msgOf } from '../../app/errors';
+import { plainError } from '../../../core/lib/errorText';
 import type { NewOut } from '../../app/types';
 import { autoTimer, dirty, pending, store, setFormsDirty, setSeenUntil, setSessionStart } from '../../app/state';
 import { fail, runCmd } from '../commands';
@@ -27,6 +29,22 @@ import { stamp } from '../../sources';
 import { afterRoster, createNew, notify } from '../sources';
 import { archiveNow, copyInto, newRoot, settleAuto } from './archive';
 import { essoBusy, okEssoDir, setEssoBusy } from './guard';
+
+/** The reason of a failed start: Greek first, the technical text after it (the result has one string only). */
+function reasonOf(err: unknown): string {
+  const { say, detail } = plainError(msgOf(err));
+  return detail ? say + ' Λεπτομέρειες: ' + detail : say;
+}
+
+/** A start that failed: the archive it made is only a copy of what is still here, so the folder goes; Greek reason. */
+function failedStart(archiveDir: string, err: unknown) {
+  try {
+    fs.rmSync(archiveDir, { recursive: true, force: true });
+  } catch (rmErr) {
+    console.error('archive cleanup', rmErr);
+  }
+  return fail('Δεν ξεκίνησε η νέα ΕΣΣΟ και η βάση έμεινε όπως ήταν. Αιτία: ' + reasonOf(err));
+}
 
 /** The unit kind and header of the wizard's first step, when they are well formed; else undefined. */
 function unitHead(o: EssoStart) {
@@ -88,9 +106,7 @@ export async function startEsso(o: EssoStart): Promise<EssoResult> {
         store.commit(freshState(prev, e, today(), dir, u));
       });
     } catch (err) {
-      return fail(
-        'Δεν ξεκίνησε η νέα ΕΣΣΟ, η βάση έμεινε όπως ήταν (το αρχείο κρατήθηκε στο ' + arch.dir + '): ' + msgOf(err),
-      );
+      return failedStart(arch.dir, err);
     }
     // what the app knew about the old Excel files and the forms it made no longer applies
     clearTimeout(autoTimer);
