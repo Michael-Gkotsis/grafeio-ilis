@@ -152,6 +152,12 @@ export function asKeep(x: unknown): string[] {
   return [...new Set((Array.isArray(x) ? (x as unknown[]) : []).filter(ok))];
 }
 
+/** The hashes of `CellMap.copies`: sha1 in hex, no repeats. Anything else is dropped; none is not a broken map. */
+function asCopies(x: unknown): string[] {
+  const ok = (k: unknown): k is string => typeof k === 'string' && /^[0-9a-f]{40}$/.test(k);
+  return [...new Set((Array.isArray(x) ? (x as unknown[]) : []).filter(ok))];
+}
+
 const KINDS: readonly unknown[] = ['hkai', 'services', 'outs'];
 
 function asMap(m: unknown): CellMap | null {
@@ -166,6 +172,7 @@ function asMap(m: unknown): CellMap | null {
   const grow = asGrowLists(m.grow);
   const keep = asKeep(m.keep);
   const skipSeen = asSkipSeen(m.skipSeen, m.skip);
+  const copies = asCopies(m.copies);
   return {
     id: m.id,
     kind: m.kind as CellMap['kind'],
@@ -183,6 +190,7 @@ function asMap(m: unknown): CellMap | null {
     ...(ops.length ? { ops } : {}),
     ...(heads.length ? { heads } : {}),
     ...(grow.length ? { grow } : {}),
+    ...(copies.length ? { copies } : {}),
   };
 }
 

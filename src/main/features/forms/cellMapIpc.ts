@@ -25,8 +25,8 @@ import type { Fail } from '../../../shared/ipc/results';
 import type { MapCopyOpts, MapModelOpts, MapScreen, MapTried } from '../../../shared/ipc/cellMap';
 import type { Phase } from '../../../core/model/duty';
 import type { MapSaveReq, MapTryReq } from '../../../core/excel-in/cellMapEdit';
-import { cellMapFor, type CellMap } from '../../../core/excel-in/cellMap';
-import { priorMaps } from '../../../core/excel-in/cellMapMove';
+import { cellMapFor, cellMapsOf, type CellMap } from '../../../core/excel-in/cellMap';
+import { priorMaps, withCopy } from '../../../core/excel-in/cellMapMove';
 import { phaseList, phaseName } from '../../../core/model/settingsAccess';
 import { today } from '../../../core/lib/dates';
 import { srcMeta } from '../../app/bindings';
@@ -135,11 +135,28 @@ async function saveMap(f: FormKind, req: MapSaveReq) {
   const data = await xlsxBuffer(file);
   const hash = tplHash(data);
   const old = cellMapFor(store.state.settings, r.kind, hash, r.kind === 'services' ? r.phase : undefined);
-  const map = draftMap({ ...r, done }, hash, { id: old?.id || crypto.randomUUID(), name: mapName(file), done });
+  const map = draftMap({ ...r, done }, hash, {
+    id: old?.id || crypto.randomUUID(),
+    name: mapName(file),
+    done,
+    copies: old?.copies,
+  });
   const drop = map.done ? await keepAndDrop(data, map) : [];
   const text = '«' + map.name + '» · ' + map.slots.length + ' κελιά' + (map.done ? '' : ' (δεν είναι έτοιμο)');
   const c = runCmd({ t: 'setCellMap', map, ...(drop.length ? { drop } : {}), text });
   return c.ok ? reply(c.text, false) : c;
+}
+
+/**
+ * The saved maps of the unit's file get the hash of the copy (`CellMap.copies`, P-180), so the copy finds its map under
+ * any name. A file with no saved map notes nothing. One undo for each map (a services file has one map per phase).
+ */
+async function noteCopy(source: Buffer, copy: string): Promise<void> {
+  const hash = tplHash(source);
+  for (const map of cellMapsOf(store.state.settings).filter((m) => m.hash === hash)) {
+    const next = withCopy(map, copy);
+    if (next !== map) runCmd({ t: 'setCellMap', map: next, text: '«' + map.name + '» · αντίγραφο' });
+  }
 }
 
 /**
@@ -161,6 +178,7 @@ async function copyMap(f: FormKind, o?: MapCopyOpts) {
     return fail('Διάλεξε άλλο όνομα: το αρχικό αρχείο δεν αλλάζει ποτέ');
   await fs.promises.writeFile(pick.filePath, data);
   srcMeta.allow([pick.filePath]);
+  await noteCopy(await xlsxBuffer(file), tplHash(data));
   return { ok: true as const, file: pick.filePath };
 }
 

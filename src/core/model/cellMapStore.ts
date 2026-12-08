@@ -43,4 +43,5 @@ export interface StoredCellMap {
   ops?: unknown[];
   heads?: unknown[];
   grow?: unknown[];
+  copies?: unknown[];
 }

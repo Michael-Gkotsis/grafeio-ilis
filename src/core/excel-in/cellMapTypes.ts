@@ -129,6 +129,8 @@ export type MapHead = { ref: string } & ({ t: 'who'; row: RowRule } | { t: 'col'
  * map without it is read as before: the export only warns). `grow` = the lists that take new rows when the day has more people than rows (step 5):
  * the export puts the missing rows into the output copy, directly below the last row of the list and like it
  * (main/shared/forms/cellListGrow.ts); without it the export says how many people did not fit.
+ * `copies` = the sha1 (hex) of the files that «Αποθήκευση αντιγράφου ως…» made from the file of this map (P-180): the copy is
+ * the same form under any file name, so `priorMaps` finds this map for it (additive; an older version ignores it).
  */
 export interface CellMap {
   id: string;
@@ -145,6 +147,7 @@ export interface CellMap {
   ops?: RowOp[];
   heads?: MapHead[];
   grow?: string[];
+  copies?: string[];
 }
 
 /** The value of one map cell. `null` empties the cell. */
