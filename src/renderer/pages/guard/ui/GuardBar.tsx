@@ -1,5 +1,5 @@
 // The bar above the seats, the weekend (ΠΣΚ) strip and the «Άδειασε τη μέρα» question of the «Θέσεις» tab.
-// Purpose: `guardBar`, `weekendStrip`, `clearDialog`, plain functions called as `{guardBar(G)}` (not components, so the
+// Purpose: `guardBar`, `weekendStrip`, `clearDialog`, `phaseDialog`, plain functions called as `{guardBar(G)}` (not components, so the
 //   render count is the one the screen always had).
 // Does NOT: hold state (model/useGuard.ts) or place anybody (the commands are the old ones).
 // Owner layer: renderer/pages/guard. Why: moved verbatim from screens/guard.ts (Phase 6); same markup, text nodes and
@@ -15,6 +15,7 @@ import { breakClosed } from '../model/breaksView';
 import { emptyOn } from '../model/guardView';
 import type { Guard } from '../model/useGuard';
 import { fillWeekend } from '../model/guardTexts';
+import { phaseAsk } from '../model/phaseAsk';
 import { MonthSelect } from './MonthSelect';
 
 // Autofill and «Συμπλήρωσε τον μήνα…»: the part of the bar that stays when it sticks (the banner and the note row scroll away).
@@ -41,7 +42,7 @@ function fillButtons(G: Guard) {
 
 /** The bar: form, holiday and month; when it sticks also day, empty count, next empty, autofill and «Συμπλήρωσε τον μήνα…». */
 export function guardBar(G: Guard) {
-  const { state, run, date, phase, empty, posts, locked, stuck, nextEmpty, mon, dayBreaks } = G;
+  const { state, date, phase, empty, posts, locked, stuck, nextEmpty, mon, dayBreaks } = G;
   return (
     <div className={cx('guard__bar', stuck && 'is-stuck')}>
       <span className="gb-stuck">
@@ -49,7 +50,7 @@ export function guardBar(G: Guard) {
           {dow(date)} {dm(date)}
         </b>
       </span>
-      <PhaseSelect value={phase} onChange={(v: Phase) => run({ t: 'setPhase', phase: v })} prefix="ΦΡΟΥΡΑ " />
+      <PhaseSelect value={phase} onChange={(v: Phase) => v !== phase && G.setPhaseTo(v)} prefix="ΦΡΟΥΡΑ " />
       {empty.length ? (
         <Badge tone="bad">
           {empty.length} {empty.length === 1 ? 'κενή' : 'κενές'} από {posts.length}
@@ -119,6 +120,37 @@ export function clearDialog(G: Guard) {
         Βγαίνουν και οι <b>{Object.values(g).filter(Boolean).length}</b> από τις θέσεις αυτής της μέρας (μένουν κενές).
         Μπορείς να το αναιρέσεις αμέσως μετά.
       </p>
+    </Dialog>
+  );
+}
+
+/** «Αλλαγή σε <ΦΑΣΗ>;»: the duty form changes for EVERY day, so it is asked first (P-191); nothing while it is not asked. */
+export function phaseDialog(G: Guard) {
+  const { run, state, date, phaseTo, setPhaseTo } = G;
+  if (!phaseTo) return null;
+  const q = phaseAsk(state.settings, date, phaseTo);
+  return (
+    <Dialog
+      role="alertdialog"
+      title={q.title}
+      onClose={() => setPhaseTo(null)}
+      footer={
+        <>
+          <Button variant="outline" data-autofocus="" onClick={() => setPhaseTo(null)}>
+            Άκυρο
+          </Button>
+          <Button
+            onClick={() => {
+              setPhaseTo(null);
+              run({ t: 'setPhase', phase: phaseTo });
+            }}
+          >
+            {q.yes}
+          </Button>
+        </>
+      }
+    >
+      <p style={{ margin: 0 }}>{q.text}</p>
     </Dialog>
   );
 }

@@ -343,11 +343,12 @@ describe('σύνδεση στην εφαρμογή', () => {
     const reopened = new Store(dir, WASM); await reopened.open();
     expect(reopened.state.notes.map(x => x.text)).toEqual(['Δεύτερη']);   // and it was written to the database
     reopened.close();
-    // main: scheduleAuto (the code that decides what to regenerate) is not exported and keeps module state, so this one
-    // stays a source rule; it finds the function by name instead of by file path
-    const holders = readSources(SRC_DIR, 20).filter(f => /function scheduleAuto\b/.test(f.text));
-    expect(holders).toHaveLength(1);
-    expect(holders[0].text).toMatch(/k !== 'lastExpire'\s*&&\s*k !== 'notes'/);
+    // main: scheduleAuto asks `formsChange` (PR3: the key list moved there, so this is now a behaviour check) what a
+    // change means for the made forms: a change of only the notes is none
+    const { formsChange } = await import('../src/main/features/autowrite/formsChange');
+    const b0 = base();
+    expect(formsChange(b0, { ...b0, notes: [...b0.notes] })).toBe('none');
+    expect(readSources(SRC_DIR, 20).filter(f => /function scheduleAuto\b/.test(f.text))).toHaveLength(1);
   });
   it('Ctrl+K: Νέα σημείωση, Σημειώσεις, και αναζήτηση μέσα στις σημειώσεις', () => {
     const palette = (query = '') => {

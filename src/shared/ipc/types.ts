@@ -34,12 +34,12 @@ import type {
 export type { ExportKind, FormInfo, CmdResult, Fail, TplStop };
 // print: print preview instead of Excel · sigs: signatures for this export only (Settings › Signatures: permanent)
 export interface ExportOpts {
-  open?: boolean;
-  ack?: boolean;
+  open?: boolean; ack?: boolean;
   print?: boolean;
   sigs?: Sig[];
   headId?: string; // document header for this export only (Ρυθμίσεις › Επικεφαλίδες εγγράφων: the default)
   appTpl?: boolean; // this time with the form of the app, not the unit's file (its template is not ready)
+  again?: boolean; // «Ξαναγράψε το»: sigs, header and form of the made file of this day stay
 }
 // Folder choice in Settings: the general one, the one of a single form, or the one for the new Excel files of a kind
 export type DirTarget = 'output' | { form: FormKind } | { kind: ListKind };
@@ -206,6 +206,7 @@ export interface FormOut {
   error?: string;
   pending?: boolean;
   manual?: boolean;
+  kind?: ExportKind; stale?: string; // kind: for «Ξαναγράψε το»; stale: words of a paper kept after a settings change (P-200)
 }
 
 // ΕΣΣΟ (Settings › ΕΣΣΟ): what goes into the current one's archive, where, and the archives of old ΕΣΣΟ

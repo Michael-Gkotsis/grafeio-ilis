@@ -11,9 +11,11 @@ import { cx } from '../../../shared/lib/cx';
 import { Select, Switch, type ValueEvent } from '../../../shared/ui';
 import type { BlockDef } from '../../../../shared/domain';
 import { glanceOf } from '../model/glance';
-import { NEW_STEPS, copyFrom, reviewText, type StepKey } from '../model/steps';
+import { NEW_STEPS, copyFrom, reviewText, type StepKey, type WhenPick } from '../model/steps';
+import type { ISODate } from '../../../../shared/dates';
 import type { BlockFormState } from '../model/useBlockForm';
 import { BlockGlance } from './BlockGlance';
+import { FromField } from './FromField';
 import { boxHints, fixedHours, hkColRow, nameRow, shapePreview } from './BlockForm';
 import { UnarmedField } from './UnarmedField';
 import { WeaponField } from './WeaponField';
@@ -31,6 +33,11 @@ export interface BlockStepsProps {
   /** The services of this form that can be the start («Όπως μια υπηρεσία που έχω ήδη»). */
   others: BlockDef[];
   phaseLabel: string;
+  /** «Από πότε;» of the last step: the answer, its change, the day it means and tomorrow (for its words). */
+  when: WhenPick;
+  onWhen: (w: WhenPick) => void;
+  from: ISODate | '';
+  tomorrow: ISODate;
 }
 
 /** The row of the 4 steps: the open one is marked; a step can be opened at any time (the fields keep their values). */
@@ -86,7 +93,7 @@ function copyRow(form: BlockFormState, others: BlockDef[], lists: Parameters<typ
 }
 
 /** The 4 steps; the steps that are not open stay in the page, hidden, so nothing typed is lost. */
-export function BlockSteps({ form, id, step, onStep, others, phaseLabel }: BlockStepsProps) {
+export function BlockSteps({ form, id, step, onStep, others, phaseLabel, when, onWhen, from, tomorrow }: BlockStepsProps) {
   const { state } = useStore();
   const { f, set, labels, rotB, start, shown, own } = form;
   const info = shapeInfo(undefined, f);
@@ -119,7 +126,8 @@ export function BlockSteps({ form, id, step, onStep, others, phaseLabel }: Block
         <UnarmedField form={form} />
       </section>
       <section hidden={step !== 'review'} className="block-steps__step">
-        <p className="block-steps__review">{reviewText(f, g, phaseLabel)}</p>
+        <p className="block-steps__review">{reviewText(f, g, phaseLabel, from)}</p>
+        <FromField value={when} onChange={onWhen} tomorrow={tomorrow} id={id} />
         <BlockGlance g={g} f={f} edit={false} />
         <p className="field__help">
           Η νέα υπηρεσία μετρά ως δική της: δική της στήλη στον Έλεγχο υπηρεσιών, στη σειρά δικαιοσύνης, στο «Ποιος

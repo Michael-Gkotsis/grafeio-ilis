@@ -5,6 +5,7 @@
 // Owner layer: renderer/features/duty-blocks. Why: moved verbatim from renderer/blockForm.ts and screens/guard.ts
 //   (Phase 6, Ρυθμίσεις S3); the logic is the same, only split out of the markup.
 // Covering test: test/duty-blocks-view.test.ts, test/ux-names.test.ts, test/screens-dialogs-forms.test.ts.
+import { dm, dow, type ISODate } from '../../../../shared/dates';
 import { capsOrd } from '../../../../core/lib/text';
 import { normTime } from '../../../../shared/hours';
 import { svcColOk, svcDefault, type UserLists } from '../../../../shared/ranks';
@@ -262,14 +263,17 @@ export function blockCommand(b: BlockDef | undefined, phase: Phase, f: BlockF, r
   };
 }
 
+/** «από Πέμ 14/01»: the first day of a new service inside a sentence. */
+export const fromWords = (day: ISODate): string => 'από ' + dow(day) + ' ' + dm(day);
+
 /** The toast after «Προσθήκη» of a service: inactive, in the current ΦΡΟΥΡΑ, or in another one. */
-export function addedToastText(f: BlockF, inCurrentPhase: boolean, phaseLabel: string): string {
+export function addedToastText(f: BlockF, inCurrentPhase: boolean, phaseLabel: string, from?: ISODate | ''): string {
   const tail = !f.active
     ? '. Είναι ανενεργή: την ενεργοποιείς στις Ρυθμίσεις › Υπηρεσίες.'
     : inCurrentPhase
       ? '. Τη βλέπεις στις θέσεις και στο έντυπο.'
       : '. Τη βλέπεις όταν ισχύει η ΦΡΟΥΡΑ ' + phaseLabel + '.';
-  return 'Προστέθηκε: ' + f.name + tail;
+  return 'Προστέθηκε: ' + f.name + (from ? ', ' + fromWords(from) : '') + tail;
 }
 
 /** Value of the last option of the phase list: «+ Νέο έντυπο υπηρεσιών…». */

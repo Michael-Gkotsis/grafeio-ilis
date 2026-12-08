@@ -7,7 +7,7 @@
 //   «Αλλαγή μέσα στην περίοδο» (main #435).
 // Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts.
 import { useEffect, useState } from 'react';
-import type { Person } from '../../../../shared/domain';
+import type { Person, Phase } from '../../../../shared/domain';
 import type { GuardBase } from './useGuardBase';
 
 /** The question «Βάλε τον … παρά τον κανόνα;»: the seat, the person, the rule, the reason typed and what it does. */
@@ -47,6 +47,7 @@ export function useGuardState(b: GuardBase) {
   const locked = date < today && !unlocked[date];
   const [addOpen, setAddOpen] = useState(false);
   const [clearAsk, setClearAsk] = useState(false);
+  const [phaseTo, setPhaseTo] = useState<Phase | null>(null); // the duty form the user picked, asked before it changes (P-191)
   const [fixedOpen, setFixedOpen] = useState<string | false>(false); // id of the service whose permanent person you set
   // Cards that fold: full blocks closed, with empty seats open. What you change by hand stays while you work.
   const [fold, setFold] = useState<Record<string, boolean>>({});
@@ -66,6 +67,8 @@ export function useGuardState(b: GuardBase) {
     setAddOpen,
     clearAsk,
     setClearAsk,
+    phaseTo,
+    setPhaseTo,
     fixedOpen,
     setFixedOpen,
     fold,

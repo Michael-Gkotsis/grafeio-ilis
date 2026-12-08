@@ -19,6 +19,7 @@ import { serial } from '../../app/serial';
 import { store } from '../../app/state';
 import type { OutRec } from '../../app/types';
 import { X, produce } from './build';
+import { holdsBack, staleText } from './staleHold';
 
 // ------------------------------------------------------------------ Excel files already made: they update themselves
 // Every form made for today or a later day is written again when something changes in the app (Michael, 11/10).
@@ -52,9 +53,13 @@ export function rememberOut(o: OutRec) {
   const t = today();
   writeOuts([...readOuts().filter((x) => x.file !== o.file && lastDay(x) >= t), o]);
 }
-/** Refreshes the made forms in the I/O queue; true when at least one file was rewritten. */
-export const regenForms = () => serial(regenFormsNow);
-async function regenFormsNow(): Promise<boolean> {
+/**
+ * Refreshes the made forms in the I/O queue; true when at least one file was rewritten.
+ * @param settingsOnly the refresh comes only from a change of the settings: a form of today or an earlier day that
+ *   would change is NOT written, it gets `stale` (the user rewrites it with «Ξαναγράψε το»)
+ */
+export const regenForms = (settingsOnly = false) => serial(() => regenFormsNow(settingsOnly));
+async function regenFormsNow(settingsOnly: boolean): Promise<boolean> {
   const t = today();
   const list = readOuts().filter((o) => lastDay(o) >= t);
   let any = false;
@@ -91,6 +96,13 @@ async function regenFormsNow(): Promise<boolean> {
       if (h === o.hash) {
         o.pending = false;
         o.error = undefined;
+        o.stale = undefined;
+        continue;
+      }
+      if (holdsBack(settingsOnly, o.date, t)) {
+        o.pending = false;
+        o.error = undefined;
+        o.stale = staleText(o.date, t);
         continue;
       }
       await writeAll([{ dir: path.dirname(o.file), name: path.basename(o.file), data: r.data }]);
@@ -100,6 +112,7 @@ async function regenFormsNow(): Promise<boolean> {
       o.at = nowHM();
       o.pending = false;
       o.error = undefined;
+      o.stale = undefined;
       any = true;
       store.addAudit(
         {

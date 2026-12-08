@@ -125,7 +125,17 @@ export const statusAll = async () => ({
   sources: await sourceStatus(),
   forms: readOuts()
     .filter((o) => lastDay(o) >= today())
-    .map(({ form, date, file, at, error, pending, manual }) => ({ form, date, file, at, error, pending, manual })),
+    .map(({ form, date, file, at, error, pending, manual, kind, stale }) => ({
+      form,
+      date,
+      file,
+      at,
+      error,
+      pending,
+      manual,
+      kind,
+      stale,
+    })),
 });
 /** Pushes the status to the window as the `sources` event; never throws (a closed window is skipped). */
 export const notify = () => {

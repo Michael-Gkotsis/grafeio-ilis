@@ -11,6 +11,7 @@
 //   the old `case` bodies, unchanged.
 // Covering tests: test/own-phases.test.ts, test/own-kind.test.ts, test/shifts.test.ts, test/golden-outputs.test.ts,
 //   test/rules.test.ts, test/duty-fuzz.test.ts.
+import { dm, dow } from '../../lib/dates';
 import type { BlockDef } from '../../model/duty';
 import { blocksOf, phaseBase, phaseList, phaseName, withBlocks } from '../../model/settingsAccess';
 import { blockGroups, blockShape, MAX_NUMS, MAX_PER, reshapeBlock, shiftGroups } from '../../model/blocks';
@@ -109,6 +110,7 @@ export function handleAddBlock(s: AppState, c: CommandOf<'addBlock'>, ctx: Ctx):
   const b: BlockDef = {
     ...seed,
     ...(c.off ? { hidden: true } : {}),
+    ...(c.from && /^\d{4}-\d{2}-\d{2}$/.test(c.from) ? { from: c.from } : {}),
     ...(sh ? { shift: sh } : {}),
     ...(cadreOnlyFor(s, c.who, c.cadreGroup, c.cadreAs) || {}),
     posts: reshapeBlock(seed, n, per, name, usedKeys(s.settings)),
@@ -127,6 +129,7 @@ export function handleAddBlock(s: AppState, c: CommandOf<'addBlock'>, ctx: Ctx):
       shapeTxt(n, per) +
       (c.armed ? ', ένοπλη' : c.only === 'unarmed' && b.only ? ', αυστηρά άοπλη' : '') +
       (c.off ? ', ανενεργή' : '') +
+      (b.from ? ', από ' + dow(b.from) + ' ' + dm(b.from) : '') +
       ')',
     files: [],
   };

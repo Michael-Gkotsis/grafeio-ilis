@@ -23,7 +23,7 @@ import { store } from '../../app/state';
 import { fail, runCmd } from '../commands';
 import { X, produce } from './build';
 import { formDir, formOf, mapOpenOf, tplStopOf } from './forms';
-import { rememberOut } from './outs';
+import { readOuts, rememberOut } from './outs';
 
 /** What the print preview answers: opened, or the reason it did not. */
 type PreviewResult = { ok: true } | { ok: false; error: string };
@@ -81,8 +81,21 @@ export async function exportGuarded(kind: ExportKind, date: ISODate, opts: Expor
   }
 }
 
+/** «Ξαναγράψε το»: the signatures, header and form choice that the made file of this day had stay (what the caller gave wins). */
+function againOpts(kind: ExportKind, date: ISODate, o: ExportOpts): ExportOpts {
+  const was = readOuts().find((x) => x.kind === kind && x.date === date);
+  if (!was) return o;
+  return {
+    ...o,
+    sigs: o.sigs ?? was.sigs,
+    headId: o.headId ?? was.headId,
+    appTpl: o.appTpl ?? was.appTpl,
+  };
+}
+
 /** Checks, makes, writes and remembers one form, then opens or prints it; `exportGuarded` is the guarded entry. */
-async function exportFile(kind: ExportKind, date: ISODate, opts: ExportOpts): Promise<ExportResult> {
+async function exportFile(kind: ExportKind, date: ISODate, given: ExportOpts): Promise<ExportResult> {
+  const opts = given.again ? againOpts(kind, date, given) : given;
   try {
     const s = store.state;
     // Pre-check: with ✕ no form comes out, with ⚠ it needs a confirmation that is written to the history

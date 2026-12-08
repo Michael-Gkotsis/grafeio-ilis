@@ -10,7 +10,7 @@ import { rkShort } from '../../../entities/person';
 import { Alert, Button } from '../../../shared/ui';
 import { monLbl } from '../model/checkView';
 import type { Guard } from '../model/useGuard';
-import { guardBar, clearDialog, weekendStrip } from './GuardBar';
+import { guardBar, clearDialog, phaseDialog, weekendStrip } from './GuardBar';
 import { guardBlocks } from './GuardBlocks';
 import { guardNext, guardNote } from './GuardNote';
 
@@ -98,6 +98,7 @@ export function guardLeft(G: Guard) {
       <div ref={sentinel} aria-hidden="true" />
       {guardBar(G)}
       {clearDialog(G)}
+      {phaseDialog(G)}
       {weekendStrip(G)}
       {gtable(G)}
       {seatlessCard(G)}

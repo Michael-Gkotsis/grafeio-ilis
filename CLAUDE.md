@@ -261,6 +261,14 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   `mapSave` in `main/features/forms/cellMapIpc.ts`) is the unit and signers at the save; `core/excel-in/cellMapSeen.ts` (`seenWarnings` in `fillWithMap`: ONE warning, and
   `mapOpenOf` gives «Άνοιξε τον χάρτη…» for it and for the ΔΝ one; `seenProposal` + `OldMap.seen` = old cells `unit`). A name under a signature title that is not a signer of
   the settings is an old text with the proposal `{commander}` / `{sergeant}` (`oldKeeps`, `signerWord` in `cellMapOldProp.ts`). Test: `test/pr2-*.test.ts`.
+- Settings changes and the papers of today (sim-fixes-r3 PR3, Michael 7/12; P-200, P-191, P-177, P-195): a refresh of the made forms that only
+  `settings` asked for (`formsChange` in `main/features/autowrite/formsChange.ts`; flags `formsDataChanged` / `formsHold` in `main/app/state.ts`) does NOT
+  write a form of today or an earlier day (`holdsBack`, `staleText` in `main/features/exports/staleHold.ts`): `OutRec.stale` / `FormOut.stale` (additive in
+  `forms.json`) holds the words; `renderer/pages/reports/ui/StaleBox.tsx` (tab «Τα χαρτιά της μέρας») and `FormsCard` show «παλιό» and «Ξαναγράψε το»
+  (`exportFile` with `ExportOpts.again`: the sigs, header and form of the made file stay). `holdPastForms()` (`autowrite/schedule.ts`) makes the NEXT refresh
+  settings-only (for a restore; no caller yet). Changing ΣΒΕΝ/ΣΠΕΝ asks first (`pages/guard/model/phaseAsk.ts`, `phaseDialog` in `GuardBar.tsx`).
+  «Νέα υπηρεσία» asks «Από πότε;» (`features/duty-blocks/ui/FromField.tsx`, `WhenPick` in `model/steps.ts`; command `addBlock` has `from`, default tomorrow).
+  `blockVersion` copies the Σ.Ι. and Καταστάσεις answers to the copy (`copyWhoAnswers`). No output of the app changes.
 - Duty check of another unit («Αντιστοίχιση…» of the monthly grid): `core/excel-in/{dutyGrid,dutyUnit}.ts`, dialog
   `renderer/features/duty-map`.
 - Roster of another unit («Αντιστοίχιση…» of the Δυναμολόγιο: cadre inside the list, own ranks, ΙΛΗ, ΚΑΤΑΣΤΑΣΗ, lists of absent / present):

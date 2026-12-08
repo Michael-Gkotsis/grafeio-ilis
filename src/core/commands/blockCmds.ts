@@ -29,6 +29,8 @@ export type AddBlockCmd = {
   cadreAs?: string;
   // «Αυστηρά άοπλη» (main #527): kept only for an unarmed duty of soldiers
   only?: 'unarmed';
+  /** First day the service is in force (P-177); missing = always, as before. Old undo entries do not have it. */
+  from?: ISODate;
 };
 
 // nums/per (Michael, 4/11): numbers and people per number; the old n = nums. armed/hidden/armWeapon change from here
