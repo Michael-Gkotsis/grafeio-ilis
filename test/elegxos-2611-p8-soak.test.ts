@@ -212,6 +212,9 @@ async function simulate(seed: number): Promise<Run> {
           // ανεξάρτητα από τους κανόνες της εφαρμογής: ολόκληρη μέρα σε άδεια, αναρρωτική, νοσοκομείο ή ΣΤΕΠ → όχι σε υπηρεσία, εκτός μόνιμου ή ειδοποίησης
           const gone = s.statuses.find(x => x.pid === g[k] && ['LEAVE', 'SICK', 'NOS', 'HON'].includes(x.type) && x.from < d && d < x.to);
           if (gone && !/Χωρίς άλλη επιλογή|ΠΡΟΣΟΧΗ|Μόνιμος/.test(res.text) && !(s.settings.fixed && Object.values(s.settings.fixed).includes(g[k]))) out.errs.push(d + ' ' + k + ': ' + g[k] + ' σε ' + gone.type + ' ' + gone.from + '–' + gone.to + ' βγήκε σε υπηρεσία');
+          // PR 1.3: η αυτόματη δεν δίνει 3η μέρα στη σειρά χωρίς ειδοποίηση (μόνιμος και ομάδα «Ίδια άτομα» εκτός)
+          const on = (dd: ISODate) => Object.values(s.guards[dd] || {}).includes(g[k]);
+          if (on(addDays(d, -1)) && on(addDays(d, -2)) && !/3η μέρα στη σειρά/.test(res.text) && !postsOf(s.settings).find(x => x.k === k)?.stay && !(s.settings.fixed && Object.values(s.settings.fixed).includes(g[k]))) out.errs.push(d + ' ' + k + ': ' + g[k] + ' 3η μέρα στη σειρά χωρίς ειδοποίηση');
           if (twoMode(s) === 'never' && (times.get(g[k]) || 0) > 1) out.errs.push(d + ' ' + k + ': ' + g[k] + ' σε δύο θέσεις');
           if (statusWarn(s, d, g[k]) && !/ΠΡΟΣΟΧΗ|ειδοποίηση|πάνω από|Μόνιμος/.test(res.text) && !(s.settings.fixed && Object.values(s.settings.fixed).includes(g[k]))) out.errs.push(d + ' ' + k + ': ' + g[k] + ' με κατάσταση (' + statusWarn(s, d, g[k]) + ') βγήκε σε υπηρεσία');
         }

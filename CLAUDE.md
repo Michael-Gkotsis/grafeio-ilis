@@ -292,6 +292,12 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   fills the kept copy (`main/features/exports/keptTpl.ts` `keptForMissing`, warning `keptWarning`); with none, `formTpl` throws `MissingTplError` (a
   `TemplateError`; `TplStop.missing`: the window offers only «Βγάλ' το με το έντυπο της εφαρμογής»); `formDirChecked` writes to the default folder when a folder
   cannot be made; `lostPaths` (`exports/lostPaths.ts`, `statusAll.lost`) feeds the alert of «Σήμερα». No output changes. Tests: `test/backups-restore.test.ts`, `test/forms-missing-stop.test.ts`.
+- The month fill shares duties fairly (PR 1.3, Michael 8/12; screen texts only, no Excel/Word change): «not 3 days in a row» is `core/duty/runRule.ts` (`runBlock`, call scope `duringRunRule`,
+  `withoutRunRule`; read by `ruleBlock` only inside a fill or «Επόμενος», so `ruleBreaks` and the manual picker are as before) with the gate `core/duty/runGate.ts`
+  (`runFeasible`, `runRuleFor`: on only when free men are 2.5 times the soldier seats, else the fill works as before); `autofillRun.ts` `lastResortRun` gives a seat nobody else can take
+  to a 3rd-day man and `emptyAndWarn` says «3η μέρα στη σειρά (δεν υπήρχε άλλος)» (a short unit keeps its seats). The end of «Συμπλήρωση μήνα…» says «Από X ως Y υπηρεσίες ο καθένας · κανείς 3 μέρες στη σειρά»
+  and names each man out of the range with the reason: `core/cadre/monthSpread.ts` (`monthSpread`, `spreadLines`), `FillSpread` in `pages/guard/model/useMonthFill.ts`, drawn in `MonthFillDialog.tsx`.
+  Tests: `test/pr13-fill-fair.test.ts`, `test/pr13-spread.test.ts`.
 - «Μετρά για 1» (a person with 2+ duties on one day counts 1 when the user says so; state.dutyOnce, kv «dutyOnce»): keys and
   counting `core/duty/dutyOnce.ts`, whom to ask `core/cadre/dutyOnceAsk.ts`, dialog and 1/2 switch `renderer/features/duty-once`.
   The «Έλεγχος υπηρεσιών» Excel is `main/excelCheck.ts`; its rows (and the screen grid's) come from `core/cadre/checkRoster.ts`.
