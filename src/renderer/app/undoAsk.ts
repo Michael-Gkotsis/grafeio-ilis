@@ -23,7 +23,11 @@ export interface UndoQuestion {
  * @decision Michael 7/12 (plan 5a): older than 10 minutes or of another day asks; «Ξανά δεν γίνεται.» (no redo).
  * @see test/undo-ask.test.ts
  */
-export function undoQuestion(e: Pick<AuditEntry, 'text' | 'at' | 'day'>, today: ISODate, nowMin: number): UndoQuestion | null {
+export function undoQuestion(
+  e: Pick<AuditEntry, 'text' | 'at' | 'day'>,
+  today: ISODate,
+  nowMin: number,
+): UndoQuestion | null {
   const [h, m] = e.at.split(':').map(Number);
   const age = nowMin - (h * 60 + m);
   const sameDay = e.day === today;

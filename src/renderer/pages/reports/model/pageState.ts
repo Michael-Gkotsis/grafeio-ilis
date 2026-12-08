@@ -6,7 +6,6 @@
 // Covering test: test/rep-page.test.ts.
 import { useRef, useState } from 'react';
 import type { TplInspect } from '../../../../shared/api';
-import { TODAY, headUseOf } from '../../../../shared/docHead';
 import type { AppState } from '../../../../shared/domain';
 import { getSample, type FormArg } from '../../../../shared/repPage';
 import type { BuildOpts, RepTpl, Report } from '../../../../shared/reports';
@@ -39,12 +38,12 @@ export interface PageProps {
   onRun: (r: Report, s: AppState, ids: (number | string)[], d: string, hid?: string) => void;
 }
 
-// a new form starts with the first header of the row «Έντυπα»
-const firstReport = (state: AppState, initial?: Report): Report => {
-  if (initial) return { ...initial };
-  const def = headUseOf(state.settings, 'reports').def;
-  return def === TODAY ? blankReport() : { ...blankReport(), hdId: def };
-};
+/**
+ * A new form starts with no header of its own (`hdId` missing) and no copy of the signatures, so it follows Ρυθμίσεις. The
+ * old code copied the default header (★) into the form, which froze it (P-214, sim Report 3).
+ * @see test/reports-stale-own.test.ts
+ */
+export const firstReport = (initial?: Report): Report => (initial ? { ...initial } : blankReport());
 
 /** The state of the form page. A value and its setter have the names the old `ReportPage` used. */
 export function usePageState(state: AppState, { r: initial, start }: PageProps) {
@@ -56,7 +55,7 @@ export function usePageState(state: AppState, { r: initial, start }: PageProps) 
     setStepS(i);
     setTop((t) => (fresh ? i : Math.max(t, i)));
   };
-  const [r, setR] = useState<Report>(() => firstReport(state, initial));
+  const [r, setR] = useState<Report>(() => firstReport(initial));
   const upd = (x: Partial<Report>) => setR((o) => ({ ...o, ...x }));
   const [mode, setMode] = useState<Mode | null>(null);
   const [tpl, setTpl] = useState<RepTpl | null>(null);

@@ -21,7 +21,7 @@ import { ofUnit } from '../model/text';
 import { useReportsList, type ReportsList } from '../model/useReportsList';
 import { HistDialog } from './HistDialog';
 import { DayTab } from './ListDay';
-import { delDialog, headDialog } from './ListDialogs';
+import { delDialog, headDialog, staleDialog } from './ListDialogs';
 import { ExcelTab } from './ListExcel';
 import { MineTab } from './ListMine';
 import { ReportPage } from './ReportPage';
@@ -162,6 +162,7 @@ export function ReportsScreen() {
       {layFor && layoutDialog(m, layFor)}
       {headDialog(m)}
       {delDialog(m)}
+      {staleDialog(m)}
       {runDialogs(m)}
     </div>
   );
