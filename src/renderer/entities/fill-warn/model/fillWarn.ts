@@ -7,6 +7,7 @@
 //   toast read it, and FSD forbids a page importing a page.
 // Covering test: test/fill-warn.test.ts.
 import { dow, parseD, type ISODate } from '../../../../core/lib/dates';
+import { NO_WEAPON_TXT } from '../../../../core/duty/weaponWarn';
 
 /** What the auto-fill writes between the head and the lines. */
 const SEP = '. Χωρίς άλλη επιλογή: ';
@@ -134,11 +135,24 @@ export function warnKinds(items: string[]): { forced: string[]; empty: string[] 
   return { forced: items.filter((x) => !isEmptyWhy(x)), empty: items.filter(isEmptyWhy) };
 }
 
-/** «2 χωρίς άλλη επιλογή, 1 κενή»: what exists of the two kinds, joined by a comma. */
-export function warnCount(items: string[]): string {
+/**
+ * True for the line «Χωρίς αριθμό όπλου σε ένοπλη υπηρεσία»: a warning only (Michael 6/12), the man was not forced in for lack
+ * of another choice (P-255 d).
+ */
+export const isWeaponWhy = (item: string): boolean => item.includes(NO_WEAPON_TXT);
+
+/** The lines in three groups: `forced` (no other choice), `weapon` (no weapon number in an armed seat), `empty`. */
+export function warnSplit(items: string[]): { forced: string[]; weapon: string[]; empty: string[] } {
   const { forced, empty } = warnKinds(items);
+  return { forced: forced.filter((x) => !isWeaponWhy(x)), weapon: forced.filter(isWeaponWhy), empty };
+}
+
+/** «2 χωρίς άλλη επιλογή, 6 χωρίς αριθμό όπλου, 1 κενή»: what exists of the three kinds, joined by a comma. */
+export function warnCount(items: string[]): string {
+  const { forced, weapon, empty } = warnSplit(items);
   return [
     forced.length ? `${forced.length} χωρίς άλλη επιλογή` : '',
+    weapon.length ? `${weapon.length} χωρίς αριθμό όπλου` : '',
     empty.length ? `${empty.length}${empty.length === 1 ? ' κενή' : ' κενές'}` : '',
   ]
     .filter(Boolean)

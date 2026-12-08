@@ -120,7 +120,7 @@ const outOf = (st: Status): TypeKey | null => (st.type === 'OUT' || st.type === 
 // One cell: the cell of the Έλεγχος (dayCell), else the Έξοδος/ΔΝ, else only the exception.
 function cellOf(s: AppState, ls: Status[], p: Person, d: ISODate, duty: string, outs: Status[], ad?: AutoDay): CalCell {
   const dc = dayCell(s, ls, p.id, d, duty, p);
-  const skip = p.skips?.some((k) => k.from <= d && d <= k.to);
+  const skip = p.skips?.some((k) => !k.armed && k.from <= d && d <= k.to);
   if (dc.text)
     return {
       text: dc.text,

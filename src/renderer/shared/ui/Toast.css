@@ -76,7 +76,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--warn-bg);
-  max-height: 230px;
+  max-height: min(60vh, 460px); /* PR 2.4 (P-255 d): a fill of many days shows more of its warnings */
   overflow: auto;
 }
 .ui-toast__wl li {

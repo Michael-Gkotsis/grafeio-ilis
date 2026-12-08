@@ -6,9 +6,11 @@
 import type { ISODate } from '../../../../shared/dates';
 import { dm } from '../../../../shared/dates';
 import { postTxt, type AppState, type Person, type Settings } from '../../../../shared/domain';
+import { freshLine, freshSeats } from '../../../../core/duty/noDutyYet';
 import { postsOf, postsOn } from '../../../../shared/rules';
 import { fillToast, labelMap } from '../../../entities/fill-warn';
 import { rkShort } from '../../../entities/person';
+import { openNewAvgRule } from './ruleLink';
 import type { GuardBase } from './useGuardBase';
 
 /**
@@ -43,6 +45,8 @@ export interface FillWarnCtx {
   state: AppState;
   /** The text of the last command (the store keeps it, see `StoreValue.lastText`). */
   lastText?: () => string;
+  /** Opens the dialog «Κανόνες» (the link of the line «N από M θέσεις πήγαν σε άτομα χωρίς υπηρεσία ακόμα»). */
+  setRules?: (open: boolean) => void;
 }
 
 /**
@@ -53,10 +57,21 @@ export interface FillWarnCtx {
  * @param dates the days that were filled (the count of new seats is read from them)
  * @param cmdText the text of the command
  */
-export function fillWarnToast(plain: string, before: AppState, after: AppState, dates: ISODate[], cmdText: string) {
+export function fillWarnToast(
+  plain: string,
+  before: AppState,
+  after: AppState,
+  dates: ISODate[],
+  cmdText: string,
+  setRules?: (open: boolean) => void,
+) {
   const seats = (s: AppState, d: ISODate) => Object.values(s.guards[d] || {}).filter(Boolean).length;
   const filled = dates.reduce((a, d) => a + seats(after, d) - seats(before, d), 0);
-  return fillToast(plain, cmdText, filled, labelMap(postsOf(before.settings)));
+  // P-261: how many seats went to men with no duty yet, and the way to the rule that starts them from the average
+  const fresh = freshLine(freshSeats(before, after, dates));
+  const text = plain + (fresh ? ' ' + fresh + '.' : '');
+  const link = fresh && setRules ? [{ label: 'Κανόνες', fn: () => openNewAvgRule(setRules) }] : [];
+  return { ...fillToast(text, cmdText, filled, labelMap(postsOf(before.settings))), link };
 }
 
 /**
@@ -94,7 +109,8 @@ export const autofillDay =
           (fr.onlyRooms.length ? ' από αυτούς τους θαλάμους' : '') +
           ' δεν επιτρέπεται εκεί με τους κανόνες.'
         : 'Συμπληρώθηκαν οι κενές θέσεις' + fr.from + ' με τη σειρά δικαιοσύνης, τηρώντας όλους τους κανόνες';
-      toast({ ...fillWarnToast(plain, warn.state, ns, [date], cmdText), actions: [undoMark()] });
+      const t = fillWarnToast(plain, warn.state, ns, [date], cmdText, warn.setRules);
+      toast({ ...t, actions: [undoMark(), ...t.link] });
     }
   };
 
@@ -106,11 +122,11 @@ export const autofillDay =
  * @param empty the days of `psk` that have an empty seat
  */
 export async function fillWeekend(
-  G: Pick<GuardBase, 'run' | 'once' | 'fr' | 'toast' | 'undoMark' | 'state' | 'lastText'>,
+  G: Pick<GuardBase, 'run' | 'once' | 'fr' | 'toast' | 'undoMark' | 'state' | 'lastText' | 'setRules'>,
   psk: ISODate[],
   empty: ISODate[],
 ) {
-  const { run, once, fr, toast, undoMark, state, lastText } = G;
+  const { run, once, fr, toast, undoMark, state, lastText, setRules } = G;
   const ns = await run({ t: 'autofillRange', dates: empty, ...fr.arg }, false);
   const cmdText = lastText?.() || '';
   once.ask(state, ns, psk);
@@ -118,5 +134,6 @@ export async function fillWeekend(
   fr.reset();
   const plain =
     'Συμπληρώθηκε το ΠΣΚ ' + dm(psk[0]) + '–' + dm(psk[2]) + fr.from + ', μία μέρα μετά την άλλη, με τους κανόνες και ανάμεσά τους.';
-  toast({ ...fillWarnToast(plain, state, ns, psk, cmdText), actions: [undoMark()] });
+  const t = fillWarnToast(plain, state, ns, psk, cmdText, setRules);
+  toast({ ...t, actions: [undoMark(), ...t.link] });
 }

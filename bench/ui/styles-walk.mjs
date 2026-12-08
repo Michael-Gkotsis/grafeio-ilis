@@ -69,6 +69,18 @@ const people = screen('Στρατιώτες', async S => {
   await withRow(S, 'person sheet (leave)');
   await S.dialog('leave strength dialog', () => S.click('Εκτός δύναμης…', '.ui-sheet'));
   await S.closeLayers();
+  // PR 2.4: «Επιλογή» → «Υπηρεσίες…» (features/skip-many; the base build has no such window, so both sides skip it)
+  await S.dialog('skip many dialog (Επιλογή)', async () => {
+    for (const m of await S.page.locator('.more__btn').all()) {
+      await m.click();
+      const it = S.page.locator('[role=menuitem]').filter({ hasText: 'Επιλογή…' });
+      if (await it.count()) { await it.first().click(); break; }
+      await m.click();
+    }
+    await S.click('Όλοι όσοι φαίνονται');
+    await S.click('Υπηρεσίες…');
+  });
+  await S.closeLayers();
   // UX v2 step 2: step 2 of the declaration as it opens (six large choices; before: the whole list)
   await S.dialog('declare status step 2 (Τι)', async () => {
     await S.click(/^(\+ )?(Δήλωσε )?κατάσταση/i);
@@ -191,6 +203,12 @@ const guardWho = {
   run: async S => {
     await S.nav('Υπηρεσίες'); await S.tab('Ποιος κάνει τι');
     await S.dialog('who-does question', () => S.page.locator('.whod__cell.is-auto:not(.is-on)').first().click());
+    // PR 2.4: the room button «Χωρίς υπηρεσία ως…» (features/skip-many)
+    await S.dialog('who-does: skip many (room)', async () => {
+      await S.page.locator('.whod .toolbar [aria-label="Θάλαμος"]').click();
+      await S.page.locator('[role=option]').filter({ hasText: /^Θάλαμος 1 / }).first().click();
+      await S.click('Χωρίς υπηρεσία ως…');
+    });
   }
 };
 
@@ -452,6 +470,8 @@ const dutyBlocks = {
     await S.dialog('guard: new phase (typed)', async () => { await pickPhase(S, 'Νέο έντυπο υπηρεσιών'); await fillIn(S, '#ph-n', 'ΑΣΚΗΣΗ'); });
     // «Συμπλήρωση μήνα…» (main #427): the choice view; «Δικό μου διάστημα» shows the two date fields
     await S.dialog('guard: month fill', () => S.click(/Συμπλήρωση μήνα…|Συμπλήρωσε τον μήνα…/));
+    // PR 2.4: the line «Μόνο από θαλάμους…» of the choice view, and its rooms window
+    await S.dialog('guard: month fill (rooms)', async () => { await S.click(/Συμπλήρωση μήνα…|Συμπλήρωσε τον μήνα…/); await S.click('Μόνο από θαλάμους…'); });
     await S.dialog('guard: month fill (own range)', async () => { await S.click(/Συμπλήρωση μήνα…|Συμπλήρωσε τον μήνα…/); await S.clickOn('.ui-dialog .month-fill__opt', 2); });
     await settingsGo(S, 'Υπηρεσίες και αργίες');
     await S.snap('settings: services');

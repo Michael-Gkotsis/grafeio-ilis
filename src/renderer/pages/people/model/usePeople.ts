@@ -159,5 +159,21 @@ export function usePeople() {
   const stOf = (p: Person) => (r.withSt ? filterStatus(b.filter as RosterFilter, r.ssOf.get(p.id) || []) : undefined);
   const pick = usePick();
   const [leaving, setLeaving] = useState(false);
-  return { ...b, ...r, open, height, rowH, narrow, noPR, stOf, ...actions, pick, leaving, setLeaving };
+  const [skipping, setSkipping] = useState(false); // «Χωρίς υπηρεσία ως…» (PR 2.4)
+  return {
+    ...b,
+    ...r,
+    open,
+    height,
+    rowH,
+    narrow,
+    noPR,
+    stOf,
+    ...actions,
+    pick,
+    leaving,
+    setLeaving,
+    skipping,
+    setSkipping,
+  };
 }

@@ -11,6 +11,8 @@ import type { AppState } from '../../../../shared/domain';
 import { emptySeats, fillStep, monthDays, monthRange, type MonthKind } from '../../../../core/cadre/monthFill';
 import { monthSpread, spreadLines } from '../../../../core/cadre/monthSpread';
 import { fillFailText } from '../../../../core/duty/fillFail';
+import { freshSeats } from '../../../../core/duty/noDutyYet';
+import { useFillRooms } from '../../../features/fill-rooms';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 
@@ -28,6 +30,14 @@ export interface FillSpread {
   out: string[];
 }
 
+/** What the end of a run says: «Σταμάτα» was pressed, the spread, and the seats that went to men with no duty yet (PR 2.4). */
+export interface FillEnd {
+  stopped: boolean;
+  spread: FillSpread | null;
+  fresh: { n: number; m: number };
+}
+const NO_END: FillEnd = { stopped: false, spread: null, fresh: { n: 0, m: 0 } };
+
 /** «1 μέρα» / «3 μέρες». */
 export const plural = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many);
 
@@ -39,6 +49,7 @@ const pause = () => new Promise<void>((r) => setTimeout(r, 0));
 async function fillDays(
   state: AppState,
   dates: ISODate[],
+  rooms: readonly number[],
   stop: { current: boolean },
   onStep: (list: FillDone[], left: number) => void,
 ) {
@@ -49,7 +60,7 @@ async function fillDays(
   // ordered await: the pause lets the screen draw between two days
   for (const d of dates) {
     if (stop.current) break;
-    const r = fillStep(st, d);
+    const r = fillStep(st, d, rooms); // only from the rooms picked in the dialog (P-242 a)
     st = r.state;
     filled.push(d);
     list.push({ date: d, n: r.n, empty: r.empty, warn: r.warn });
@@ -63,12 +74,13 @@ async function fillDays(
 async function fillDaysSafe(
   state: AppState,
   dates: ISODate[],
+  rooms: readonly number[],
   stop: { current: boolean },
   set: { setDone: (list: FillDone[]) => void; setLeft: (left: number) => void },
   onFail: (text: string) => void,
 ) {
   try {
-    return await fillDays(state, dates, stop, (list, left) => {
+    return await fillDays(state, dates, rooms, stop, (list, left) => {
       set.setDone(list);
       set.setLeft(left);
     });
@@ -86,6 +98,16 @@ function spreadOf(st: AppState, from: ISODate, last: ISODate | undefined): FillS
   return spreadLines(monthSpread(st, dates), st.rules.restDays || 0);
 }
 
+// The three choices of days, the one picked and how many empty seats it has.
+function useRanges(state: AppState, today: ISODate, kind: MonthKind, from: ISODate, to: ISODate) {
+  const rest = useMemo(() => monthRange(state, 'rest', today), [state, today]);
+  const next = useMemo(() => monthRange(state, 'next', today), [state, today]);
+  const own = useMemo(() => monthRange(state, 'own', today, { from, to }), [state, today, from, to]);
+  const cur = kind === 'rest' ? rest : kind === 'next' ? next : own;
+  const seats = useMemo(() => cur.dates.reduce((a, d) => a + emptySeats(state, d), 0), [cur, state]);
+  return { rest, next, cur, seats };
+}
+
 /**
  * @param onDone gets the state before and after and the filled days, for the «Μετρά για 1» question
  */
@@ -99,14 +121,11 @@ export function useMonthFill(onDone: (before: AppState, after: AppState, dates: 
   const [done, setDone] = useState<FillDone[]>([]);
   const [total, setTotal] = useState(0);
   const [left, setLeft] = useState<number | null>(null);
-  const [end, setEnd] = useState<{ stopped: boolean; spread: FillSpread | null }>({ stopped: false, spread: null });
+  const [end, setEnd] = useState<FillEnd>(NO_END);
+  const fr = useFillRooms();
   const [back, setBack] = useState<{ label: string; fn: () => void } | null>(null);
   const stop = useRef(false);
-  const rest = useMemo(() => monthRange(state, 'rest', today), [state, today]);
-  const next = useMemo(() => monthRange(state, 'next', today), [state, today]);
-  const own = useMemo(() => monthRange(state, 'own', today, { from, to }), [state, today, from, to]);
-  const cur = kind === 'rest' ? rest : kind === 'next' ? next : own;
-  const seats = useMemo(() => cur.dates.reduce((a, d) => a + emptySeats(state, d), 0), [cur, state]);
+  const { rest, next, cur, seats } = useRanges(state, today, kind, from, to);
 
   // Sends the filled days as one command; the toast says that one undo takes it all back.
   const send = async (st: AppState, filled: ISODate[], list: FillDone[]) => {
@@ -136,9 +155,10 @@ export function useMonthFill(onDone: (before: AppState, after: AppState, dates: 
     setTotal(cur.dates.length);
     setLeft(null);
     const bad = (text: string) => toast({ tone: 'bad', title: 'Δεν έγινε.', text });
-    const r = await fillDaysSafe(state, cur.dates, stop, { setDone, setLeft }, bad);
+    const r = await fillDaysSafe(state, cur.dates, fr.onlyRooms, stop, { setDone, setLeft }, bad);
     if (!r) return setPhase('pick'); // nothing was sent: the state is as before
-    setEnd({ stopped: stop.current && r.filled.length < cur.dates.length, spread: r.spread });
+    const stopped = stop.current && r.filled.length < cur.dates.length;
+    setEnd({ stopped, spread: r.spread, fresh: freshSeats(state, r.state, r.filled) }); // P-261
     await send(r.state, r.filled, r.list);
     setPhase('done');
   };
@@ -158,6 +178,7 @@ export function useMonthFill(onDone: (before: AppState, after: AppState, dates: 
     left,
     ...end,
     back,
+    fr,
     rest,
     next,
     cur,

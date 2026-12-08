@@ -2,12 +2,14 @@
 //
 // Purpose: `handleStayNext`: fills only the empty seats of a «Ίδια άτομα» duty on the 1st day of its next period
 //   (fairness order, first whoever is free on all the days, look-ahead of the month), then puts the same person on
-//   the empty days of the period where he is free. A seat with a person does not change. One undo.
+//   the empty days of the period where he is free. A seat with a person does not change, unless `replace` (R3-2, PR 2.4):
+//   then a day that holds another man where the new one is free gets the new one (the screen asked first). `stayClashes`
+//   lists those days. One undo.
 // Does NOT: change a seat by hand (command `assign` with `toEnd`) or fill other duties.
 // Owner layer: core/commands (pure: no fs, no Electron, no React).
 // Why: new command of main #526; the fill is the same `fillDay` with `only`.
 // Covering test: test/stay-change.test.ts.
-import { dm } from '../../lib/dates';
+import { dm, type ISODate } from '../../lib/dates';
 import { shortName } from '../../model/person';
 import { personMap } from '../../duty/indexes';
 import { blocksOf } from '../../model/settingsAccess';
@@ -19,8 +21,33 @@ import { stayFree } from '../../duty/stayFree';
 import { setGuard } from '../guards';
 import type { CommandOf, Ctx, Result } from '../types';
 
+/** A day of the period that holds another man and would get the new one with `replace`. */
+export interface StayClash {
+  date: ISODate;
+  /** The name of the man who holds the day now, and the one who would take it. */
+  from: string;
+  to: string;
+}
+
+/**
+ * The days of the next period that hold another man where the proposal for the empty seats is free (R3-2).
+ * @returns the days, or `[]` when the command would not run
+ */
+export function stayClashes(s: AppState, date: ISODate, block: string, today: ISODate): StayClash[] {
+  try {
+    return handle(s, { t: 'stayNext', date, block, replace: true }, { today } as Ctx).clash;
+  } catch {
+    return [];
+  }
+}
+
 /** Handler of the command `stayNext`. */
 export function handleStayNext(s: AppState, c: CommandOf<'stayNext'>, ctx: Ctx): Result {
+  const { result } = handle(s, c, ctx);
+  return result;
+}
+
+function handle(s: AppState, c: CommandOf<'stayNext'>, ctx: Ctx): { result: Result; clash: StayClash[] } {
   if (c.date < ctx.today) throw new Error('Η περίοδος έχει ήδη αρχίσει');
   const posts = postsOn(s.settings, c.date).filter((x) => x.block === c.block && x.stay);
   const ps = posts.length ? stayPos(posts[0].stay, c.date) : null;
@@ -33,7 +60,9 @@ export function handleStayNext(s: AppState, c: CommandOf<'stayNext'>, ctx: Ctx):
   let put = 0;
   let days = 0;
   const kept: string[] = [];
+  const clash: StayClash[] = [];
   const pm = personMap(s.people);
+  const nameOf = (id: number) => (pm.get(id) ? shortName(pm.get(id)!) : '?');
   for (const x of posts) {
     const pid = only.has(x.k) ? r.guards[c.date]?.[x.k] : 0;
     if (!pid) continue;
@@ -44,6 +73,10 @@ export function handleStayNext(s: AppState, c: CommandOf<'stayNext'>, ctx: Ctx):
       if (f.free[i] && !holder) {
         next = setGuard(next, f.days[i], x.k, pid);
         days++;
+      } else if (holder && holder !== pid && f.free[i] && c.replace) {
+        // R3-2: the screen asked; the day goes to the new man
+        clash.push({ date: f.days[i], from: nameOf(holder), to: nameOf(pid) });
+        next = setGuard(next, f.days[i], x.k, pid);
       } else if (holder !== pid)
         // P-196: a day that stays as it was is named with the reason (a name set by hand is not changed here)
         kept.push(dm(f.days[i]) + ' (' + (f.why[i] || 'το κρατά ' + shortName(pm.get(holder!)!)) + ')');
@@ -52,7 +85,7 @@ export function handleStayNext(s: AppState, c: CommandOf<'stayNext'>, ctx: Ctx):
   if (!put)
     throw new Error('Κανείς δεν μπαίνει στις κενές θέσεις' + (r.warn.length ? ' (' + r.warn.join('· ') + ')' : ''));
   const name = blocksOf(s.settings).find((b) => b.id === c.block)?.name || c.block;
-  return {
+  const result: Result = {
     state: next,
     text:
       'Υπηρεσίες ' +
@@ -63,8 +96,10 @@ export function handleStayNext(s: AppState, c: CommandOf<'stayNext'>, ctx: Ctx):
       put +
       (put === 1 ? ' θέση' : ' θέσεις') +
       (days ? ' και ' + days + (days === 1 ? ' μέρα' : ' μέρες') + ' της περιόδου' : '') +
+      (clash.length ? '. Άλλαξαν ' + clash.map((x) => dm(x.date) + ' (' + x.from + ')').join(', ') : '') +
       (kept.length ? '. Δεν άλλαξαν ' + kept.join(', ') : '') +
       (r.warn.length ? '. Χωρίς άλλη επιλογή: ' + r.warn.join('· ') : ''),
     files: ['Υπηρεσίες ' + dm(c.date), 'Έλεγχος υπηρεσιών'],
   };
+  return { result, clash };
 }

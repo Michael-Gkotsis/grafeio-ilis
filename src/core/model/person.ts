@@ -18,6 +18,15 @@ export interface Skip {
   from: ISODate;
   to: ISODate;
   why?: string;
+  /**
+   * Written by the group action «Χωρίς υπηρεσία ως…» (PR 2.4, P-251): the text reads «Χωρίς υπηρεσία ως dd/mm».
+   * Additive: an older version shows it as a plain exception and obeys it as one.
+   */
+  grp?: true;
+  /** Blocks only the armed seats (PR 2.4, P-262). An older version reads it as a full exception (the safe side). */
+  armed?: true;
+  /** When `rules.newAvg` is on, he starts from the average on the day after `to` (PR 2.4, P-261; only for a man with no duty yet). */
+  fresh?: true;
 }
 /** A soldier. Optional fields are written only when set; Excel columns are noted where the app and the file differ. */
 export interface Person {

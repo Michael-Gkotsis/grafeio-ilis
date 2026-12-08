@@ -142,6 +142,31 @@ const typing = await page.evaluate(async () => {
   return xs.sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 });
 R['Δυναμολόγιο: πληκτρολόγηση στην αναζήτηση'] = Math.round(typing);
+// PR 2.4: the windows that open from a button: «Συμπλήρωσε τον μήνα…» (with «Μόνο από θαλάμους…»), its rooms window, and
+// «Χωρίς υπηρεσία ως…» (from «Επιλογή» → «Υπηρεσίες…» of Στρατιώτες and from the room button of «Ποιος κάνει τι»)
+const clickTxt = txt => page.evaluate(async t => {
+  const find = () => [...document.querySelectorAll('button,[role=menuitem],[role=option]')].find(e => !e.disabled && e.textContent.trim().startsWith(t));
+  let el = find();
+  for (const m of el ? [] : document.querySelectorAll('.more__btn')) { m.click(); await new Promise(r => setTimeout(r, 120)); el = find(); if (el) break; m.click(); }
+  if (!el) return false; el.click(); return true;
+}, txt);
+const openMs = async (navI, tab, steps) => {
+  await clickMs(`nav:${navI}`);
+  if (tab) await page.evaluate(t => [...document.querySelectorAll('.main [role=tab]')].find(e => e.textContent.startsWith(t))?.click(), tab);
+  await page.waitForTimeout(300);
+  for (const st of steps.slice(0, -1)) { await st(); await page.waitForTimeout(150); }
+  const a = Date.now(); await steps[steps.length - 1]();
+  await page.waitForSelector('.ui-dialog', { timeout: 3000 }); const ms = Date.now() - a;
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  await page.evaluate(() => document.querySelectorAll('.ui-dialog [aria-label="Κλείσιμο"], .ui-dialog__x').forEach(b => b.click()));
+  return ms;
+};
+const say = txt => async () => { if (!(await clickTxt(txt))) throw new Error('Δεν βρέθηκε «' + txt + '»'); };
+R['παράθυρο: Υπηρεσίες › Συμπλήρωσε τον μήνα…'] = await openMs(navIdx('Υπηρεσίες'), 'Θέσεις', [say('Συμπλήρωσε τον μήνα')]);
+R['παράθυρο: μήνας › Μόνο από θαλάμους…'] = await openMs(navIdx('Υπηρεσίες'), 'Θέσεις', [say('Συμπλήρωσε τον μήνα'), say('Μόνο από θαλάμους')]);
+R['παράθυρο: Στρατιώτες › Επιλογή › Υπηρεσίες…'] = await openMs(navIdx('Δυναμολόγιο'), 'Λίστα', [say('Επιλογή…'), say('Όλοι όσοι φαίνονται'), say('Υπηρεσίες…')]);
+R['παράθυρο: Ποιος κάνει τι › Χωρίς υπηρεσία ως…'] = await openMs(navIdx('Υπηρεσίες'), 'Ποιος', [
+  async () => { await page.evaluate(() => document.querySelector('.whod .toolbar [aria-label="Θάλαμος"]')?.click()); await page.waitForTimeout(150); await clickTxt('Θάλαμος 1 '); }, say('Χωρίς υπηρεσία ως')]);
 R['σφάλματα σελίδας'] = errors.length;
 const heap = await page.evaluate(() => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1);
 R['μνήμη JS (MB)'] = heap;

@@ -117,7 +117,15 @@ export function handleSetSkip(s: AppState, c: CommandOf<'setSkip'>, ctx: Ctx, pm
   const why = c.why?.trim();
   const old = c.id ? p.skips?.find((k) => k.id === c.id) : undefined;
   if (c.id && !old) throw new Error('Δεν βρέθηκε η εξαίρεση');
-  const k: Skip = { id: old?.id || ctx.newId(), from: c.from, to: c.to, ...(why ? { why } : {}) };
+  // a group exception (PR 2.4) keeps its flags when the dates or the reason change
+  const flags = old
+    ? {
+        ...(old.grp ? { grp: true as const } : {}),
+        ...(old.armed ? { armed: true as const } : {}),
+        ...(old.fresh ? { fresh: true as const } : {}),
+      }
+    : {};
+  const k: Skip = { id: old?.id || ctx.newId(), from: c.from, to: c.to, ...(why ? { why } : {}), ...flags };
   const skips = [...(p.skips || []).filter((x) => x.id !== k.id), k].sort((a, b) =>
     a.from < b.from ? -1 : a.from > b.from ? 1 : a.to < b.to ? -1 : a.to > b.to ? 1 : 0,
   );

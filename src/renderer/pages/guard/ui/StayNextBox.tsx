@@ -14,8 +14,10 @@ import { stayPos } from '../../../../core/duty/stay';
 import { stayFree } from '../../../../core/duty/stayFree';
 import { RkName } from '../../../entities/person';
 import { useStore } from '../../../shared/model';
-import { Badge, Button, useToast } from '../../../shared/ui';
-import { dayTxt, freeTxt, periodTxt } from '../model/stayView';
+import { Badge, Button } from '../../../shared/ui';
+import { freeTxt, periodTxt } from '../model/stayView';
+import { useStayPropose } from '../model/useStayPropose';
+import { StayClashDialog } from './StayClashDialog';
 import { StayPickDialog } from './StayPickDialog';
 
 /** Props of `StayNextBox`. */
@@ -28,12 +30,11 @@ export interface StayNextBoxProps {
 
 /** The next team, or nothing outside a period or when the next period has already begun. */
 export function StayNextBox({ b, date }: StayNextBoxProps) {
-  const { state, run, today, undoMark } = useStore();
-  const toast = useToast();
+  const { state, today } = useStore();
   const ps = b.stay ? stayPos(b.stay, date) : null;
   const start = ps ? addDays(ps.end, 1) : date;
   const [pick, setPick] = useState<Post | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { busy, ask, setAsk, go, propose } = useStayPropose(start, b.id);
   const rows = useMemo(() => {
     if (!ps || start < today) return [];
     const g = state.guards[start] || {};
@@ -47,15 +48,6 @@ export function StayNextBox({ b, date }: StayNextBoxProps) {
   }, [state.guards, state.statuses, state.people, state.caps, state.settings, start, today]);
   if (!ps || !rows.length) return null;
   const emptyN = rows.filter((r) => !r.p).length;
-  const propose = async () => {
-    setBusy(true);
-    try {
-      const ns = await run({ t: 'stayNext', date: start, block: b.id }, false);
-      if (ns) toast({ text: 'Επόμενη ομάδα ' + dayTxt(start) + ': γέμισαν οι κενές θέσεις', actions: [undoMark()] });
-    } finally {
-      setBusy(false);
-    }
-  };
   return (
     <section className="stay-next" aria-label={'Επόμενη ομάδα ' + b.name}>
       <div className="stay-next__hd">
@@ -102,6 +94,7 @@ export function StayNextBox({ b, date }: StayNextBoxProps) {
           </li>
         ))}
       </ul>
+      {ask && <StayClashDialog days={ask} onGo={go} onClose={() => setAsk(null)} />}
       {pick && <StayPickDialog b={b} x={pick} start={start} onClose={() => setPick(null)} />}
     </section>
   );

@@ -11,6 +11,7 @@ import type { Person, SavedView } from '../../../../shared/domain';
 import type { Sig } from '../../../../shared/sigs';
 import { HK } from '../../../../shared/unit';
 import { LeaveDialog } from '../../../features/leave-strength';
+import { SkipManyDialog } from '../../../features/skip-many';
 import { NewPersonDialog } from '../../../features/person-edit';
 import { QuickAddDialog } from '../../../features/quick-add';
 import { cx } from '../../../shared/lib/cx';
@@ -372,6 +373,7 @@ function dialogs(m: PeopleModel) {
       {adding === 'many' && <QuickAddDialog onClose={() => setAdding(false)} />}
       {saving && <SaveViewDialog onClose={() => setSaving(false)} onSave={saveView} />}
       {m.leaving && <LeaveDialog pids={[...m.pick.picked]} onClose={() => m.setLeaving(false)} onDone={m.pick.stop} />}
+      {m.skipping && <SkipManyDialog pids={[...m.pick.picked]} onClose={() => m.setSkipping(false)} onDone={m.pick.stop} />}
     </>
   );
 }
@@ -385,7 +387,7 @@ export function PeopleList() {
       {header(m)}
       {toolbar(m)}
       {filters(m)}
-      {m.pick.picking && <PickBar pick={m.pick} people={m.state.people} rooms={m.rooms} essos={m.essoList} shown={rows} onLeave={() => m.setLeaving(true)} />}
+      {m.pick.picking && <PickBar pick={m.pick} people={m.state.people} rooms={m.rooms} essos={m.essoList} shown={rows} onLeave={() => m.setLeaving(true)} onSkip={() => m.setSkipping(true)} />}
       {rows.length === 0 ? empty(m) : mobile ? cards(m) : table(m)}
       {dialogs(m)}
     </div>
