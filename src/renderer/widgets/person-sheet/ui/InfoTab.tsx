@@ -7,7 +7,7 @@ import type { ChangeEvent } from 'react';
 import { roomTxt, unitOf, type Person, type Settings } from '../../../../shared/domain';
 import { dischargeLabel, essoMonthsOf, isUnit, personDischarge } from '../../../../shared/mode';
 import { dutyLimitInfo, type LimitInfo } from '../../../../core/duty/dutyLimit';
-import { isEpop, monthTxt, noDutySet, NONE_KEY } from '../../../../shared/rules';
+import { isEpop, monthTxt, noDutySet, NONE_KEY, skipTxt } from '../../../../shared/rules';
 import { HeldBlock } from '../../../entities/asset';
 import { rkShort } from '../../../entities/person';
 import type { PersonSheetModel } from '../model/usePersonSheet';
@@ -76,6 +76,19 @@ function noDutyRow({ state, run, toast, ...m }: PersonSheetModel) {
           Ναι = η συμπλήρωση δεν τον βάζει σε καμία υπηρεσία
         </span>
       </dd>
+      {groupSkipRow(p, m.today)}
+    </>
+  );
+}
+
+/** The group exceptions of the soldier that are on or still to come (PR 2.4): «Χωρίς υπηρεσία ως dd/mm», «Χωρίς ένοπλη ως dd/mm». */
+function groupSkipRow(p: PersonSheetModel['p'], today: string) {
+  const ks = (p?.skips || []).filter((k) => (k.grp || k.armed) && k.to >= today);
+  if (!ks.length) return null;
+  return (
+    <>
+      <dt>Εξαίρεση</dt>
+      <dd>{ks.map((k) => skipTxt(k)).join(' · ')}</dd>
     </>
   );
 }

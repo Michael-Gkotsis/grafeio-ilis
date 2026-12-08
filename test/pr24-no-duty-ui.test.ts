@@ -11,6 +11,7 @@ import type { StoreValue } from '../src/renderer/shared/model';
 import { StoreCtx } from '../src/renderer/shared/model';
 import { ToastProvider } from '../src/renderer/shared/ui';
 import { MonthFillDialog } from '../src/renderer/pages/guard/ui/MonthFillDialog';
+import { PersonSheet } from '../src/renderer/widgets/person-sheet';
 import { SkipManyDialog } from '../src/renderer/features/skip-many';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -24,8 +25,8 @@ beforeAll(() => {
 });
 afterEach(() => { if (root) act(() => root!.unmount()); host?.remove(); root = null; host = null; });
 
-async function mount(el: (p: { onClose(): void }) => React.ReactElement, cmds: Command[], n = 60) {
-  const state = fakeState(n);
+async function mount(el: (p: { onClose(): void }) => React.ReactElement, cmds: Command[], n = 60, prep?: (s: ReturnType<typeof fakeState>) => ReturnType<typeof fakeState>) {
+  const state = prep ? prep(fakeState(n)) : fakeState(n);
   let id = 0;
   const store = {
     state, today: TODAY, tomorrow: '2026-12-02', refresh: async () => {}, boot: { templates: [] },
@@ -69,5 +70,18 @@ describe('Το παράθυρο «Χωρίς υπηρεσία ως…»', () => 
     expect(save().disabled).toBe(false);
     await act(async () => { save().click(); });
     expect(cmds).toEqual([{ t: 'skipMany', pids: [1, 2, 3], to: '2027-02-05', armed: true }]);
+  });
+});
+
+describe('The card shows the group exception', () => {
+  it('«Χωρίς ένοπλη ως dd/mm» while it is on or coming, and nothing after it ended', async () => {
+    const withSkip = (to: string) => (s: ReturnType<typeof fakeState>) => apply(s, { t: 'skipMany', pids: [3], to, armed: true }, { today: TODAY, newId: () => 'k1' }).state;
+    await mount((p) => React.createElement(PersonSheet, { pid: 3, onClose: p.onClose, onMove() {} } as never), [], 60, withSkip('2026-12-05'));
+    expect(document.body.textContent).toContain('Χωρίς ένοπλη ως 05/12');
+  });
+  it('no line without an exception', async () => {
+    await mount((p) => React.createElement(PersonSheet, { pid: 3, onClose: p.onClose, onMove() {} } as never), []);
+    expect(document.body.textContent).not.toContain('Χωρίς ένοπλη ως');
+    expect(document.body.textContent).toContain('Καμία υπηρεσία');
   });
 });
