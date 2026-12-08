@@ -22,6 +22,12 @@ All user-facing texts (screens, Excel, Word, guide) are Greek. Code, identifiers
 - Hot paths: `npm run bench`; main/db: `npm run bench:full`. Never run `package:*` (CI only).
 - `npm run bench:screens` (headless: `xvfb-run -a npm run bench:screens`) opens every screen and tab in Electron at 1024×768 and
   reports console errors and cut-off buttons. `SOAK_SEEDS=220 npx vitest run test/elegxos-2611-p8-soak.test.ts` = long 90-day soak.
+- Design system («Γραφείο Λοχία» Design System artifact, https://claude.ai/artifact/D6UzVYtf7F2rsbL4qR9hZ4; DS-1, Michael 8/12):
+  `npm run ds:export` writes `dist/design-system/project/` (tokens.json + CONTRAST.md from `scripts/ds/tokens.mjs`, the renderer
+  built for a plain browser in `screens/`, the page «Οθόνες» `components/Screens/`); Claude publishes it with the artifact tools
+  after a merge. `npm run ds:local` = the app of this checkout or worktree in a browser (mockApi, hot reload). Workflow (Michael):
+  try a design in the system, see it on «Οθόνες», then apply it in a PR. A new token needs its usage note in `scripts/ds/notes-*.json`
+  (`test/ds-tokens.test.ts`).
 - Golden baseline, only after an output change Michael asked for (rule 1):
   `GOLDEN_UPDATE=1 npx vitest run test/golden-outputs.test.ts`, then review `git diff test/golden/outputs.txt`.
 - Architecture baseline, only after you REMOVED violations: `ARCH_UPDATE=1 npx vitest run test/architecture.test.ts`.
