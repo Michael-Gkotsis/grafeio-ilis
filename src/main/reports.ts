@@ -7,7 +7,7 @@ import { NOHEAD_MARK, Workbook, colName, colNum, sheetSafe, toSerial, type Sheet
 import { TemplateError, unitWords } from './exports';
 import { signReport } from './shared/forms/reportHead';
 import type { LayoutSheet } from '../shared/layout';
-import { preparedRows } from './reportRows';
+import { preparedRows } from './reportRows'; import { clearStaleOf } from './reportStale';
 import { SIG_TAG } from './sigs';
 import { renderBook, type PrintOpts } from './print';
 import { renderReportPage } from './features/print/formPreview';
@@ -774,8 +774,8 @@ async function fillSheet(
       for (let row = D + K - 1; row >= D + N; row--) if (!ws.deleteRow(row, wb)) break;
     }
     for (const i of G) {
-      const t = tabs[i];
-      const cols = colsOf[i];
+      const [t, cols] = [tabs[i], colsOf[i]];
+      clearStaleOf(ws, t.kind, { head: HR, data: D, rows: N < K && r.trim ? N : Math.max(N, K), own: cols, others: G.filter((j) => j !== i).map((j) => colsOf[j]), spots: it.vts }); // «— μένει κενή —»: οι παλιές τιμές φεύγουν (P-186)
       for (let j = 0; j < Math.max(t.rows.length, 1); j++) {
         const row = D + j;
         for (const c of cols) {
