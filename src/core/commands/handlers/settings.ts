@@ -15,7 +15,7 @@ import { applyHkCols } from '../../people/hkCols';
 import { HK } from '../../model/unit';
 import type { CommandOf, Result } from '../types';
 import type { Settings } from '../../model/settings';
-import { cleanHeads, cleanHeadUse } from '../../forms/docHead';
+import { FOLLOW_DEFAULT, cleanHeads, cleanHeadUse } from '../../forms/docHead';
 import { cleanImages } from '../../reports/images';
 
 /**
@@ -35,7 +35,7 @@ function cleanHeadSettings(changed: Partial<Settings>, settings: Settings): void
     settings.reports = settings.reports.map((r) => {
       const { hdId, images, ...rest } = r;
       const im = cleanImages(images);
-      return { ...rest, ...(hdId && known.has(hdId) ? { hdId } : {}), ...(im ? { images: im } : {}) };
+      return { ...rest, ...(hdId && (hdId === FOLLOW_DEFAULT || known.has(hdId)) ? { hdId } : {}), ...(im ? { images: im } : {}) };
     });
   }
 }

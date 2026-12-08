@@ -2,6 +2,7 @@
 // P-214: a new form follows Ρυθμίσεις; a form with its own old signatures or header is marked; one reset for all of them.
 import { describe, expect, it } from 'vitest';
 import type { Settings } from '../src/shared/domain';
+import { FOLLOW_DEFAULT, headFor, headPickOf, TODAY } from '../src/shared/docHead';
 import { defaultPick, type Report } from '../src/shared/reports';
 import { firstReport } from '../src/renderer/pages/reports/model/pageState';
 import { resetStale, staleAskText, staleForms, staleOf } from '../src/renderer/pages/reports/model/staleOwn';
@@ -14,7 +15,7 @@ const st = { sigs: { reports: [sig('ΝΕΟΣ')] }, heads, headUse: { reports: { 
 describe('P-214: ένα νέο έντυπο ακολουθεί τις Ρυθμίσεις', () => {
   it('δεν κρατά αντίγραφο της επικεφαλίδας ούτε των υπογραφών', () => {
     const r = firstReport();
-    expect(r.hdId).toBeUndefined();
+    expect(r.hdId).toBe(FOLLOW_DEFAULT);
     expect(r.sigs).toBeUndefined();
   });
   it('ένα έντυπο που αλλάζει μένει ως έχει', () => {
@@ -49,7 +50,30 @@ describe('P-214: «Βάλε σε όλα τα τωρινά»', () => {
     const a = rep({ id: 'a', sigs: [sig('ΠΑΛΙΟΣ')], hdId: 'h1', layout: undefined }), b = rep({ id: 'b', hdId: 'h1', sigs: [sig('ΕΠΙΤΗΔΕΣ')] });
     const out = resetStale([a, b], new Set(['a']));
     expect(out[0].sigs).toBeUndefined();
-    expect(out[0].hdId).toBeUndefined();
+    expect(out[0].hdId).toBe(FOLLOW_DEFAULT);
     expect(out[1]).toBe(b);
+  });
+});
+
+describe('P-214 follow-up: «ακολούθα την ★ επικεφαλίδα»', () => {
+  const z = (t: string) => [[{ k: 'text', t }], [], []];
+  const real = { sigs: {}, unit: [], heads: [{ id: 'h1', name: 'Α', z: z('A') }, { id: 'h2', name: 'Β', z: z('B') }], headUse: { reports: { on: ['today', 'h1', 'h2'], def: 'h2' } } } as unknown as Settings;
+  it('η τιμή λύνεται στην τωρινή ★ και ακολουθεί την αλλαγή της', () => {
+    expect(headFor(real, 'reports', FOLLOW_DEFAULT)?.id).toBe('h2');
+    const later = { ...real, headUse: { reports: { on: ['today', 'h1', 'h2'], def: 'h1' } } } as unknown as Settings;
+    expect(headFor(later, 'reports', FOLLOW_DEFAULT)?.id).toBe('h1');
+  });
+  it('χωρίς ★ (μόνο «Όπως σήμερα») δίνει το ίδιο με το «Όπως σήμερα»', () => {
+    expect(headFor({ unit: [], heads: real.heads } as unknown as Settings, 'reports', FOLLOW_DEFAULT)).toBeNull();
+  });
+  it('χωρίς hdId μένει «Όπως σήμερα», όπως πριν', () => {
+    expect(headFor(real, 'reports', TODAY)).toBeNull();
+  });
+  it('το πάνελ επιλογής δείχνει την ★ ως προεπιλογή', () => {
+    expect(headPickOf(real, 'reports', FOLLOW_DEFAULT).def).toBe('h2');
+    expect(headPickOf(real, 'reports', undefined).def).toBe(TODAY);
+  });
+  it('δεν είναι ποτέ «παλιά επικεφαλίδα»', () => {
+    expect(staleOf(rep({ hdId: FOLLOW_DEFAULT }), real).head).toBe(false);
   });
 });

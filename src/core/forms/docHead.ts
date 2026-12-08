@@ -18,6 +18,13 @@ export type { DocHead, HeadAl, HeadItem, HeadUse, HeadZones } from '../model/doc
 
 /** The id of «Όπως σήμερα». */
 export const TODAY = 'today';
+/**
+ * The stored `Report.hdId` that means «follow the default (★) header of «Έντυπα»»: the form takes whatever the ★ is when it is
+ * made, so a later change of the ★ reaches it (P-214). A missing `hdId` is NOT this value: it stays «Όπως σήμερα», so
+ * forms saved before keep their output.
+ * Never the id of a real header (`newHeadId` makes «h…»). An older version reads it as an unknown id (see `headFor`).
+ */
+export const FOLLOW_DEFAULT = 'default';
 export const TODAY_NAME = 'Όπως σήμερα';
 export const ZONE_NAMES = ['Αριστερά', 'Μέση', 'Δεξιά'] as const;
 /** Picture height, centimetres. */
@@ -133,7 +140,7 @@ export function setDefault(st: WithUse, form: SigForm, id: string): Settings['he
  *   (same result)
  */
 export function headFor(st: WithUse & Unit, form: SigForm, headId?: string | null): DocHead | null {
-  const id = headId && (headId === TODAY || st.heads?.some((h) => h.id === headId)) ? headId : headUseOf(st, form).def;
+  const id = headId && headId !== FOLLOW_DEFAULT && (headId === TODAY || st.heads?.some((h) => h.id === headId)) ? headId : headUseOf(st, form).def;
   const h = id === TODAY ? undefined : st.heads?.find((x) => x.id === id);
   return !h || JSON.stringify(h.z) === JSON.stringify(presetZones('today', st)) ? null : h;
 }
@@ -275,14 +282,14 @@ export function cleanHeadUse(raw: unknown, heads: DocHead[] | undefined): Settin
 
 /**
  * The «Επικεφαλίδα:» picker at the moment a document is made: the available headers of the document and the default
- * (★). In «Έντυπα» the default is the form's own header (`Report.hdId`, else «Όπως σήμερα») and the available ones
+ * (★). In «Έντυπα» the default is the form's own header (`Report.hdId`: `FOLLOW_DEFAULT` = the ★ of «Έντυπα», missing = «Όπως σήμερα») and the available ones
  * are it and the ones allowed for «Έντυπα». Fewer than two choices = nothing is shown (`headPickShown`).
  */
 export function headPickOf(st: WithUse, form: SigForm, own?: string): HeadUse {
   if (form !== 'reports') return headUseOf(st, form);
   const known = (id?: string) => (id && (id === TODAY || st.heads?.some((h) => h.id === id)) ? id : TODAY);
-  const def = known(own);
   const u = headUseOf(st, 'reports');
+  const def = own === FOLLOW_DEFAULT ? u.def : known(own);
   return { on: [def, ...u.on.filter((x) => x !== def)], def };
 }
 export const headPickShown = (u: HeadUse) => u.on.length > 1;

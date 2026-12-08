@@ -9,6 +9,7 @@ import type { TplInspect } from '../../../../shared/api';
 import type { AppState } from '../../../../shared/domain';
 import { getSample, type FormArg } from '../../../../shared/repPage';
 import type { BuildOpts, RepTpl, Report } from '../../../../shared/reports';
+import { FOLLOW_DEFAULT } from '../../../../shared/docHead';
 import { sigsClean, sigsSaved } from '../../../../shared/sigs';
 import { blankReport, type Mode } from './draft';
 import { LAST, STEP } from './flow';
@@ -39,11 +40,13 @@ export interface PageProps {
 }
 
 /**
- * A new form starts with no header of its own (`hdId` missing) and no copy of the signatures, so it follows Ρυθμίσεις. The
- * old code copied the default header (★) into the form, which froze it (P-214, sim Report 3).
+ * A new form starts with `hdId` = `FOLLOW_DEFAULT` (it follows the ★ header of «Έντυπα», also when the ★ changes later) and no
+ * copy of the signatures. The old code copied the ★ id into the form, which froze it (P-214, sim Report 3). A missing `hdId`
+ * would mean «Όπως σήμερα», not the ★.
  * @see test/reports-stale-own.test.ts
  */
-export const firstReport = (initial?: Report): Report => (initial ? { ...initial } : blankReport());
+export const firstReport = (initial?: Report): Report =>
+  initial ? { ...initial } : { ...blankReport(), hdId: FOLLOW_DEFAULT };
 
 /** The state of the form page. A value and its setter have the names the old `ReportPage` used. */
 export function usePageState(state: AppState, { r: initial, start }: PageProps) {
