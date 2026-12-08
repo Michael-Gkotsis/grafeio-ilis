@@ -10,6 +10,7 @@
 //   verbatim from src/main/exports.ts (Phase 4.9a).
 // Covering test: test/own-phases.test.ts, test/service-edit.test.ts and test/exports.test.ts.
 import { type Workbook, colName, colNum, type Sheet } from '../excel/xlsx';
+import { lineHeights, wrapMen } from './frouraWrap';
 import { tableRowSpan, type FrouraTable, type TableCols } from '../../../shared/froura';
 
 /**
@@ -27,7 +28,7 @@ export interface ExtraAt {
  * Tables of the own services of the user under the tables of the form, two side by side (in the columns of the first
  * two tables of the form), with one empty row before each row of tables. Returns how many rows were inserted.
  */
-export function frouraTablesInto(wb: Workbook, ws: Sheet, at0: ExtraAt, tabs: FrouraTable[]): number {
+export async function frouraTablesInto(wb: Workbook, ws: Sheet, at0: ExtraAt, tabs: FrouraTable[]): Promise<number> {
   if (!tabs.length) return 0;
   const lk = at0.look;
   const st = lk
@@ -50,7 +51,8 @@ export function frouraTablesInto(wb: Workbook, ws: Sheet, at0: ExtraAt, tabs: Fr
   };
   // Α/Α "1ο" as written, not "1Ο" (Michael, 4/11)
   // a number over rs rows (one per shift): Α/Α, name and ΠΑΡ/ΣΕΙΣ merged vertically, the hours one per row
-  const line = (
+  const oneLine = lineHeights(ws);
+  const line = async (
     at: TableCols,
     t: FrouraTable,
     r: number,
@@ -71,15 +73,17 @@ export function frouraTablesInto(wb: Workbook, ws: Sheet, at0: ExtraAt, tabs: Fr
       ws.addMerge(at.aa + r + ':' + at.aa + end);
       ws.addMerge(at.note + r + ':' + at.note + end);
     }
+    const wrapped = await wrapMen(wb, ws, at.name + r, v.name.split('\n').length, oneLine); // 2+ men: wrap and lines (P-227)
+    if (wrapped != null) ws.setStyle(at.name + r, wrapped);
   };
   let r = after + 1;
   for (const g of groups) {
     r++;
     for (const { t, at } of g) {
-      line(at, t, r, { aa: 'Α/Α', name: t.title, hours: ['ΩΡΕΣ'], note: 'ΠΑΡ/ΣΕΙΣ' });
+      await line(at, t, r, { aa: 'Α/Α', name: t.title, hours: ['ΩΡΕΣ'], note: 'ΠΑΡ/ΣΕΙΣ' });
       let rr = r + 1;
       for (const x of t.rows) {
-        line(at, t, rr, {
+        await line(at, t, rr, {
           aa: x.n,
           name: x.name,
           hours: x.shifts && x.shifts.length > 1 ? x.shifts : [x.hours],
