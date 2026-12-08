@@ -5,6 +5,7 @@
 // Owner layer: renderer/widgets/sources-alert. Why: moved verbatim from screens/srcStatus.ts (Phase 5.3c part 2).
 // Covering test: test/screens-main.test.ts (Σήμερα), test/sources.test.ts.
 import { KIND } from '../../../../core/excel-in/fields';
+import { noRowShort } from '../../../../core/excel-in/noRow';
 import type { SourceStatus } from '../../../../shared/api';
 import { plainError } from '../../../../core/lib/errorText';
 import { MONTHS, type ISODate } from '../../../../shared/dates';
@@ -31,7 +32,9 @@ const why = (x: SourceStatus) =>
           ? 'άλλαξε εκτός εφαρμογής'
           : x.locked
             ? 'είναι ανοιχτό στο Excel, η αλλαγή περιμένει'
-            : plainError(x.error).say;
+            : !x.error && x.noRow?.length
+              ? noRowShort(x.noRow)
+              : plainError(x.error).say;
 
 /** The technical texts of the failed writes, for «Λεπτομέρειες» under the alert (empty when none). */
 export const sourceAlertDetails = (st: SourcesState): string[] =>

@@ -291,6 +291,14 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   A month that holds the first day of the series says it on the «Έλεγχος υπηρεσιών» list and under the «Ημερολόγιο μήνα» (`core/esso/seriesNote.ts`). «Επαναφορά ΕΣΣΟ» there and back:
   `main/features/esso/runMark.ts` (`keepRunning`, `markRunning`; `meta.json` key `essoRun`, additive) writes no new archive when the running series is the one just restored.
   Paper change: ΗΚΑΙ/ΗΚΑΛ «ΕΓΓΡΑΦΕΣ» of the first day, and «ΛΑΪΟΣ» keeps «Ϊ» in the roster import (`roster.ts`). Test: `test/pr22-esso-stay.test.ts`.
+- The linked soldiers' Excel follows the app (PR 2.3, Michael 8/12; P-246 P-238 P-012 P-023; the paper change: the unit's linked Δυναμολόγιο): `core/excel-in/outsideMove.ts`
+  (`outSheetOf`, `outRemark` = reason + day, `planOutSheet` = the cells of the men out of the strength on the sheet «ΕΚΤΟΣ ΔΥΝΑΜΗΣ», `outStayWarn` = «N άτομα εκτός δύναμης μένουν στο φύλλο …»);
+  `planPeopleWrite` (`personnelBack.ts`, `opts.outSheet`: true = his row leaves the main sheet, false = he stays and the plan warns, undefined = nothing moves) writes a row for EVERY
+  man in the strength who has none and was not written by the app before (`keys`), with the ΕΣΣΟ of the series when his card has none; `planSource` gets the other sheets (`others`) and
+  puts the cells in `FullPlan.other`, which `putSets` (`main/unitWrite.ts`) writes through `safeWrite`; with the kind `outside` linked on that sheet, that writer does it. ΑΣΜ and phone are text
+  (`outVal`, ΘΑΛΑΜΟΙ sheet, new roster). The second file: `core/commands/importFilter.ts` (`dropNewOut` = the box «Μόνο όσοι είναι σε δύναμη», ON at the start; `rowGaps` = no room / no ΑΣΜ), the
+  third argument of `applyRoster`, `ImportPreview.outNew/noRoom/noAsm/cols`, `RosterPreview.tsx` `rosterGaps`. The duty check: `core/excel-in/noRow.ts` (`noRowText` in the write result,
+  `noRowShort` on «Σήμερα» through `SourceStatus.noRow` / `SourceMeta.noRow`). Test: `test/pr23-linked-excel.test.ts`.
 - Restore, bringing in a copy and the forms on a new PC (sim fixes round 3, P-222, P-224, P-225, P-232; additive): `BackupInfo.time` ('HH:MM' from the name,
   `backupTime`), `lossAfter` (days and actions after a copy: `restorePlan` IPC), `dailyDue` (only `_ημερήσιο.db` of the day count; a new daily copy when the
   newest is older than `meta.restoredAt` or under half the live size) and `importName` (a copy brought in keeps its own day and hour, else the file's mtime)

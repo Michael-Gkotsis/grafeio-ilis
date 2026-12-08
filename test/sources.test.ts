@@ -190,17 +190,18 @@ describe('εγγραφή καταστάσεων στο φύλλο', () => {
 
 describe('διορθώσεις ατόμων πίσω στο Δυναμολόγιο', () => {
   it('αλλάζει το Σ.Ι. κάποιου → γράφεται μόνο το κελί του Σ.Ι. στη γραμμή του', () => {
-    const s0 = fakeState(30); const sh = book(s0)[0];
+    // 20 men = the 20 rows of `book`: every man has a row (PR 2.3 writes a row for a man who has none)
+    const s0 = fakeState(20); const sh = book(s0)[0];
     const b: SourceBinding = { file: 'x.xlsx', sheet: 'ΣΥΝΟΛΙΚΟ', header: 2, cols: bestFor('people', [sh])!.cols, write: true };
     const snap = snapFromSheet(sh, b, s0.people);
     const s = { ...s0, people: s0.people.map(p => (p.id === 6 ? { ...p, si: 'Ι3 ΑΟΠΛΟ', phone: '6911111111' } : p)) };
     const plan = planPeopleWrite(sh, b, s, snap);
-    expect(plan.sets).toEqual([{ r: 8, c: 7, v: 6911111111 }, { r: 8, c: 9, v: 'Ι3 ΑΟΠΛΟ' }]);
+    expect(plan.sets).toEqual([{ r: 8, c: 7, v: '6911111111' }, { r: 8, c: 9, v: 'Ι3 ΑΟΠΛΟ' }]);
     // ήδη γραμμένο: την επόμενη φορά δεν ξαναγράφει
     expect(planPeopleWrite(sh, b, s, plan.snap).sets).toEqual([]);
   });
   it('ό,τι άλλαξε στο Excel και όχι στην εφαρμογή δεν το πατά', () => {
-    const s0 = fakeState(30); const sh = book(s0)[0];
+    const s0 = fakeState(20); const sh = book(s0)[0];
     const b: SourceBinding = { file: 'x.xlsx', sheet: 'ΣΥΝΟΛΙΚΟ', header: 2, cols: bestFor('people', [sh])!.cols, write: true };
     const snap = snapFromSheet(sh, b, s0.people);
     sh.rows[8][8] = 7;   // κάποιος άλλαξε τον θάλαμο στο Excel
@@ -211,7 +212,7 @@ describe('διορθώσεις ατόμων πίσω στο Δυναμολόγι
 describe('εγγραφή σε αρχείο', () => {
   it('Δυναμολόγιο .xlsm: γράφει το κελί, κρατά μακροεντολές, άλλα φύλλα και την προηγούμενη έκδοση', async () => {
     const dir = tmp(); const file = path.join(dir, 'ΔΥΝΑΜΟΛΟΓΙΟ.xlsm');
-    const s0 = fakeState(30); const sheets = book(s0);
+    const s0 = fakeState(20); const sheets = book(s0);
     await toFile(sheets, file, zip => zip.file('xl/vbaProject.bin', Buffer.from('fake-vba')));
     const r0 = await readBook(file);
     const b: SourceBinding = { file, sheet: 'ΣΥΝΟΛΙΚΟ', header: 2, cols: bestFor('people', r0.sheets)!.cols, write: true };

@@ -20,7 +20,7 @@ import { rankTxt } from '../people/ranks';
 import { PKEYS } from '../people/personal';
 import type { SourceBinding } from '../model/bindings';
 import type { RowInsert } from './rowInsert';
-import { type WVal, num, type SourcePlan, rankCell } from './writeCells';
+import { type WVal, type SourcePlan, rankCell } from './writeCells';
 
 /**
  * The fields of a person that are synced between the app and the roster «Δυναμολόγιο», in the order they are compared.
@@ -113,7 +113,7 @@ export interface PeoplePlan {
   warn?: string[];
 }
 const snapVal = (k: string, v: string): WVal =>
-  v === '' ? null : k === 'inOn' ? { date: v } : k === 'room' ? Number(v) : k === 'asm' || k === 'phone' ? num(v) : v;
+  v === '' ? null : k === 'inOn' ? { date: v } : k === 'room' ? Number(v) : v; // ΑΣΜ and phone stay text: a zero at the start must stay (PR 2.3, P-012)
 /** The value that is written in the cell: the rank without the origin when the table has a column of its own for it. */
 export const outVal = (k: string, cur: PersonSnap, p: Person, b: SourceBinding): WVal =>
   k === 'rank' ? rankCell(p, b) : snapVal(k, cur[k]);

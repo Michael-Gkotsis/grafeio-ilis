@@ -22,15 +22,26 @@ import { cellText } from './cellText';
 import { planDutiesWrite } from './dutyCheckBack';
 import { isCadreKind, isStatusKind, canCreate } from './fields';
 import { planPeopleNew } from './newRoster';
+import { outSheetOf, planOutSheet, type OtherCell } from './outsideMove';
 import { makeMatcher } from './peopleMatch';
 import { type PersonSnap, personVals, type FullPlan, snapPeople } from './peopleSnap';
 import { planPeopleWrite } from './personnelBack';
 import { planPostsWrite, planOutsideWrite, planCapsWrite } from './postsBack';
 import { snapFromSheet } from './rooms';
 import { tableRows } from './tableRows';
-import { type WVal, rankCell, num, same, nameCell, type SourcePlan } from './writeCells';
+import { type WVal, rankCell, same, nameCell, type SourcePlan } from './writeCells';
 import { newHeader, planWrite } from './writePlan';
 
+/**
+ * The cells for the sheet «ΕΚΤΟΣ ΔΥΝΑΜΗΣ» of the same file. When the user linked that sheet as a kind of its own (`outside`),
+ * that writer does it, and here nothing is written.
+ */
+function outCells(sheet: RawSheet, b: SourceBinding, s: AppState): { other: OtherCell[]; warn?: string[] } {
+  const own = s.settings.sources?.outside;
+  if (own && own.file === b.file && own.sheet === sheet.name) return { other: [] };
+  const x = planOutSheet(sheet, s);
+  return { other: x.cells, ...(x.warn ? { warn: [x.warn] } : {}) };
+}
 const LINKED = ['rank', 'origin', 'spec', 'last', 'first', 'father', 'asm', 'phone', 'room'];
 /**
  * Details of a person (rank, room, phone…) that changed in the app since the last read or write of this table: they
@@ -82,9 +93,7 @@ export function personSets(
             ? null
             : k === 'room'
               ? Number(c.room)
-              : k === 'asm' || k === 'phone'
-                ? num(c[k])
-                : c[k];
+              : c[k]; // ΑΣΜ and phone as text (PR 2.3)
       if (!same(v[k], val)) {
         out.sets.push({ r, c: b.cols[k], v: val });
         ch = true;
@@ -112,7 +121,9 @@ export interface SyncMeta {
 /**
  * One writing plan for any kind (used by the preview, the write and the browser test): picks the writer of the kind,
  * adds the header of a new table and the changes to the details of the people. `meta`: what the app saw at the last
- * read or write.
+ * read or write. `others`: the other sheets of the file (the names of all, the rows of the one that starts with ΕΚΤΟΣ):
+ * with them the men out of the strength go from the main sheet to the sheet «ΕΚΤΟΣ ΔΥΝΑΜΗΣ» (PR 2.3); without them
+ * (undefined) nothing moves.
  */
 export function planSource(
   kind: ListKind,
@@ -121,6 +132,7 @@ export function planSource(
   s: AppState,
   meta: SyncMeta | undefined,
   today: ISODate,
+  others?: RawSheet[],
 ): FullPlan {
   const psnap = snapPeople(s.people);
   const sh = sheet || { name: b.sheet, rows: [] };
@@ -132,8 +144,13 @@ export function planSource(
     return { ...plan, psnap: {} };
   }
   if (kind === 'people') {
-    const p = planPeopleWrite(sh, b, s, meta?.snap || snapFromSheet(sh, b, s.people), meta?.keys);
+    const outName = others && outSheetOf(others.map((x) => x.name), b.sheet);
+    const p = planPeopleWrite(sh, b, s, meta?.snap || snapFromSheet(sh, b, s.people), meta?.keys, {
+      outSheet: others ? !!outName : undefined,
+    });
+    const out = outName ? outCells(others!.find((x) => x.name === outName)!, b, s) : { other: [] as OtherCell[] };
     return {
+      ...(out.other.length ? { other: out.other } : {}),
       sets: p.sets,
       insert: null,
       inserts: p.inserts,
@@ -150,7 +167,7 @@ export function planSource(
       snap: p.snap,
       psnap,
       grow: p.grow,
-      ...(p.warn ? { warn: p.warn } : {}),
+      ...(p.warn || out.warn ? { warn: [...(p.warn || []), ...(out.warn || [])] } : {}),
     };
   }
   const plan: SourcePlan = isStatusKind(kind)

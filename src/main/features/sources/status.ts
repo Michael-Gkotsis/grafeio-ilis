@@ -112,6 +112,7 @@ async function sourceStatus(): Promise<SourceStatus[]> {
       locked: m?.locked,
       pending: m?.pending,
       hold: m?.hold,
+      ...(m?.noRow?.length ? { noRow: m.noRow } : {}),
       month,
       ...(loc.need ? { remap: loc.need } : {}),
       ...(dutyNeeds ? { dutyNeeds } : {}),

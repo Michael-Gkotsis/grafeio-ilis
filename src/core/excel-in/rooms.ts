@@ -23,7 +23,7 @@ import { groupSlot } from './peopleSlot';
 import { type PersonSnap, personVals, PEOPLE_SYNC, UNIT_SYNC, essoKey, remarksOf } from './peopleSnap';
 import { type RowInsert, placeRows } from './rowInsert';
 import { type TableRow, tableRows } from './tableRows';
-import { type WVal, rankCell, num } from './writeCells';
+import { type WVal, rankCell } from './writeCells';
 
 /**
  * One table of the ΘΑΛΑΜΟΙ sheet (one per room: «ΔΥΝΑΜΟΛΟΓΙΟ 1ου ΘΑΛΑΜΟΥ», headers, people). It is not read as a
@@ -150,8 +150,8 @@ export function planRoomSheet(sheet: RawSheet, add: Person[], gone: PersonSnap[]
         last: p.last,
         first: p.first,
         father: p.father || null,
-        asm: p.asm ? num(p.asm) : null,
-        phone: p.phone ? num(p.phone) : null,
+        asm: p.asm || null, // text, like the main sheet (PR 2.3): a zero at the start stays and the sheets agree
+        phone: p.phone || null,
       };
       for (const [k, v] of Object.entries(vals)) if (c[k] != null && v != null) out.sets.push({ r, c: c[k], v });
     }),
