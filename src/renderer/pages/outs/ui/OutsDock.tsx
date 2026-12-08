@@ -25,30 +25,26 @@ export const outsStatus = (o: Outs) =>
     .filter(Boolean)
     .join(' · ');
 
-/** The format select and the dock. With unsaved changes the Excel is shut, and the dock says why. */
+/** The dock; the format select of the Excel is its first item. With unsaved changes the Excel is shut, and the dock says why. */
 export function OutsDock({ o, pick, onView }: { o: Outs; pick: HeadPickState; onView: () => void }) {
   const unsaved = o.nChanges > 0;
   return (
-    <>
-      <div className="outs__fmt">
-        <OutsFmtSelect />
-      </div>
-      <ExportDock
-        kind="outs"
-        date={o.date}
-        label={isOutsAll(o.state.settings) ? 'η δύναμη (όλη)' : 'οι εξοδούχοι και παραμένοντες'}
-        title={
-          <>
-            ΕΞΟΔΟΥΧΟΙ {dow(o.date)} {dm(o.date)}
-          </>
-        }
-        status={unsaved ? 'Αποθήκευσε πρώτα για να βγει το Excel' : outsStatus(o)}
-        tone={unsaved ? 'warn' : undefined}
-        disabled={unsaved}
-        onView={unsaved ? undefined : onView}
-        pick={pick}
-      />
-    </>
+    <ExportDock
+      kind="outs"
+      date={o.date}
+      label={isOutsAll(o.state.settings) ? 'η δύναμη (όλη)' : 'οι εξοδούχοι και παραμένοντες'}
+      title={
+        <>
+          ΕΞΟΔΟΥΧΟΙ {dow(o.date)} {dm(o.date)}
+        </>
+      }
+      status={unsaved ? 'Αποθήκευσε πρώτα για να βγει το Excel' : outsStatus(o)}
+      tone={unsaved ? 'warn' : undefined}
+      disabled={unsaved}
+      onView={unsaved ? undefined : onView}
+      pick={pick}
+      extra={<OutsFmtSelect />}
+    />
   );
 }
 

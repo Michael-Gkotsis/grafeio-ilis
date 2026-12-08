@@ -21,15 +21,18 @@ export interface ExportDockProps extends Pick<ExportButtonProps, 'kind' | 'date'
   onView?: () => void;
   /** The «Επικεφαλίδα:» choice of the screen (the same box also shows the preview); without it the dock has its own. */
   pick?: HeadPickState;
+  /** A screen's own choice that shapes the paper (e.g. the Excel format of the outs): drawn first in the dock, before the buttons. */
+  extra?: ReactNode;
 }
 
 /** The dock with the header choice, «Δες το χαρτί», «Εκτύπωση», «Αποθήκευση σε Excel» and the signatures. */
-export function ExportDock({ kind, date, label, disabled, title, status, tone, onView, pick }: ExportDockProps) {
+export function ExportDock({ kind, date, label, disabled, title, status, tone, onView, pick, extra }: ExportDockProps) {
   const own = useHeadPick(sigFormOf(kind));
   const hp = pick || own;
   const same = { kind, date, label, disabled, size: 'sm', take: hp.take };
   return (
     <PaperDock title={title} status={status} tone={tone}>
+      {extra}
       {hp.node}
       {onView ? (
         <Button variant="outline" size="sm" onClick={onView}>
