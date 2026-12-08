@@ -33,6 +33,3 @@ export const shownBackups = (list: BackupInfo[]): BackupInfo[] => list.slice(0, 
 
 /** The size in KB, rounded. */
 export const sizeKb = (b: BackupInfo): number => Math.round(b.size / 1024);
-
-/** The subtitle of the restore dialog: the day and the label. */
-export const restoreSubtitle = (b: BackupInfo): string => dmy(b.day) + ' · ' + b.label;

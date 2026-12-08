@@ -6,15 +6,15 @@
 // Owner layer: main (architecture), `features/backups`. Imports app/*, `db`-free helpers, `ipc/handle` and
 //   `features/commands`; never main.ts.
 // Why: moved verbatim from main.ts (Phase 4.6b), same channels in the same order. The imported name keeps the frozen
-//   form `ilh_YYYY-MM-DD_HHMMSS_από-αρχείο.db` (CLAUDE.md rule 3).
+//   form `ilh_YYYY-MM-DD_HHMMSS_από-αρχείο.db` (CLAUDE.md rule 3); its day and hour are those of the source (P-225).
 // Covering test: test/ipc-contract.test.ts (channels); the dialogs and the file copy are covered by the Electron
 //   comparison in the PR (no unit test).
 import fs from 'fs';
 import path from 'path';
 import { dialog, shell } from 'electron';
 import { copyDurable } from '../../files';
+import { importName } from '../../shared/db';
 import { restoreExtras } from '../../shared/images';
-import { nowParts, today } from '../../../shared/dates';
 import { BACKUPS, DATA, USB_DIR, USER_TPL } from '../../app/paths';
 import { readMeta } from '../../app/meta';
 import { outputDir } from '../../app/dirs';
@@ -37,9 +37,8 @@ export function registerBackupFoldersIpc() {
     const src = r.filePaths[0];
     const bad = store.validate(src);
     if (bad) return { ok: false, error: 'Το αρχείο δεν είναι καλό αντίγραφο: ' + bad };
-    const d = nowParts();
-    const name =
-      'ilh_' + today() + '_' + [d.h, d.mi, d.s].map((n) => String(n).padStart(2, '0')).join('') + '_από-αρχείο.db';
+    // the day and hour of the copy itself, not of the import (P-225)
+    const name = importName(path.basename(src), fs.statSync(src).mtime, (n) => fs.existsSync(path.join(BACKUPS, n)));
     fs.mkdirSync(BACKUPS, { recursive: true });
     copyDurable(src, path.join(BACKUPS, name));
     // the pictures and the form templates next to the backup (only those missing here)

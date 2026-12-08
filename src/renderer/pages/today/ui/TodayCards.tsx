@@ -15,6 +15,7 @@ import { appTitle } from '../../../../shared/brand';
 import { SVC_AWAY_LBL, strengthAt } from '../../../../shared/rules';
 import { statusLbl } from '../../../../shared/ranks';
 import { UNIT, HK } from '../../../../shared/unit';
+import { BringData } from './BringData';
 import { wantsYouText, type TodayDone } from '../model/done';
 import type { useToday } from '../model/useToday';
 import {
@@ -38,7 +39,8 @@ export function onboarding(state: AppState, nav: Nav) {
       <Card title={'Καλώς ήρθες στο ' + appTitle(state.settings)}>
         <p style={{ marginTop: 0 }}>
           Για να ξεκινήσεις χρειάζεται το προσωπικό {UNIT().nom === 'Λόχος' ? 'του Λόχου' : 'της Ίλης'}. Πάρ' το από το
-          Δυναμολόγιο (το αρχείο .xlsm με το φύλλο «ΣΥΝΟΛΙΚΟ»).
+          Δυναμολόγιο (το αρχείο .xlsm με το φύλλο «ΣΥΝΟΛΙΚΟ»). Αν έχεις αντίγραφο από άλλον υπολογιστή, πάτα{' '}
+          <b>Φέρε τα δεδομένα από αντίγραφο…</b>
         </p>
         <ol>
           <li>
@@ -51,7 +53,10 @@ export function onboarding(state: AppState, nav: Nav) {
             Στις <b>Ρυθμίσεις</b> βάλε τα στελέχη ανά βαθμό για την {HK()}.
           </li>
         </ol>
-        <Button onClick={() => nav.go('templates', { tab: 'import' })}>Φέρε Δυναμολόγιο από Excel…</Button>
+        <div className="toolbar">
+          <Button onClick={() => nav.go('templates', { tab: 'import' })}>Φέρε Δυναμολόγιο από Excel…</Button>
+          <BringData />
+        </div>
       </Card>
     </div>
   );

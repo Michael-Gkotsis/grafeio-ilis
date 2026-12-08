@@ -142,7 +142,7 @@ export function RealPreview({ req, watch, sheet, initial, onLoad, className }: R
       {err && (
         <Alert tone="bad">
           <span>{err}</span>
-          {stop && (
+          {stop && !stop.missing && (
             <Button size="sm" onClick={() => openMap(stop.form)}>
               Άνοιξε τον χάρτη…
             </Button>

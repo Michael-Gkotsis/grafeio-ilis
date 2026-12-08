@@ -23,8 +23,8 @@ import { off, useWorker, warmWorker } from '../offload';
 import { readBook, setBookReader } from '../sources';
 import { CorruptDbError, Store } from '../shared/db';
 import { createUpdater } from '../updater';
-import { HOLD_UNDO, daily, hold, kindsOf, retryPending, runAuto, scheduleAuto } from '../features/autowrite';
-import { registerBackupFoldersIpc, registerBackupsIpc } from '../features/backups';
+import { HOLD_UNDO, daily, hold, holdPastForms, kindsOf, retryPending, runAuto, scheduleAuto } from '../features/autowrite';
+import { heldAtStart, registerBackupFoldersIpc, registerBackupsIpc } from '../features/backups';
 import { registerCommandsIpc, reply, type runCmd, snapshot } from '../features/commands';
 import { registerDiagIpc } from '../features/diag';
 import { registerImagesIpc } from '../features/images';
@@ -145,6 +145,7 @@ function registerBootIpc(): void {
       version: app.getVersion(),
       templates: templates(),
       lastUsb: readMeta().lastUsb || null,
+      ...(readMeta().restoredFrom ? { restoredFrom: readMeta().restoredFrom } : {}),
       seenUntil,
       sessionStart,
       dataFallback: DATA_AT.fallback,
@@ -213,6 +214,14 @@ function showWindow(): void {
   setTimeout(warmWorker, 2500);
   setTimeout(() => {
     for (const k of KINDS) if (bindingOf(k.id)) dirty.add(k.id);
+    const meta = readMeta();
+    if (meta.restoredFrom && heldAtStart(meta)) {
+      // the first start after a restore: the data are older than the papers of today, so those are marked old, not
+      // written again (P-222); its own timer runs the refresh
+      writeMeta({ restoredFrom: { ...meta.restoredFrom, held: true } });
+      holdPastForms();
+      return;
+    }
     setFormsDirty(true);
     runAuto();
   }, 4000);

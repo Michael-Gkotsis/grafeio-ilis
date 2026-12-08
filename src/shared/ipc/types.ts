@@ -16,7 +16,8 @@ import type { ImerReq } from '../imer';
 import type { ImagesApi } from './images';
 import type { FormInfo, TplApi } from './tpl';
 import type { MapApi } from './cellMap';
-import type { CmdResult, Fail, TplStop } from './results';
+import type { BackupInfo, BackupsApi, RestoredFrom, RestorePlan } from './backups';
+import type { CmdResult, Fail, LostPath, TplStop } from './results';
 
 import type { HdDoc } from '../hd';
 import type { Block } from '../layout';
@@ -31,7 +32,7 @@ import type {
   StatusKind,
   TableHit,
 } from '../sources';
-export type { ExportKind, FormInfo, CmdResult, Fail, TplStop };
+export type { ExportKind, FormInfo, CmdResult, Fail, TplStop, LostPath, BackupInfo, RestoredFrom, RestorePlan };
 // print: print preview instead of Excel · sigs: signatures for this export only (Settings › Signatures: permanent)
 export interface ExportOpts {
   open?: boolean; ack?: boolean;
@@ -52,6 +53,7 @@ export interface Boot {
   version: string;
   templates: TemplateInfo[];
   lastUsb: string | null;
+  restoredFrom?: RestoredFrom; // the data are from a copy (restore): «Σήμερα» says so until «Κλείσε»
   seenUntil: number;
   sessionStart: number;
   dataFallback?: boolean;
@@ -107,12 +109,6 @@ export interface UpdInfo {
   readyVersion: string;
   prev: string | null;
   releases: string;
-}
-export interface BackupInfo {
-  name: string;
-  day: string;
-  label: string;
-  size: number;
 }
 export interface Diag {
   startupMs: number;
@@ -266,7 +262,7 @@ export interface TplFile {
 }
 // Draft of a form for the preview: from a template file, or from the options of «Φτιάξ' το εδώ» (no file yet)
 export type RepSource = { file: string } | { build: BuildOpts };
-export interface Api extends ImagesApi, TplApi, MapApi {
+export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi {
   boot(): Promise<Boot>;
   run(cmd: Command): Promise<CmdResult>;
   undo(id?: number): Promise<CmdResult>; // id: undoes only if that is still the last action
@@ -342,8 +338,8 @@ export interface Api extends ImagesApi, TplApi, MapApi {
   srcWrite(kind: ListKind): Promise<{ ok: true; text: string; file: string } | Fail>;
   // name: own file name (optional, else the default)
   srcNewFile(kind: ListKind, name?: string): Promise<NewFile | Fail | null>;
-  srcStatus(): Promise<{ sources: SourceStatus[]; forms: FormOut[] }>;
-  onSources(cb: (st: { sources: SourceStatus[]; forms: FormOut[] }) => void): () => void;
+  srcStatus(): Promise<{ sources: SourceStatus[]; forms: FormOut[]; lost?: LostPath[] }>;
+  onSources(cb: (st: { sources: SourceStatus[]; forms: FormOut[]; lost?: LostPath[] }) => void): () => void;
   onBusy(cb: (b: ExcelBusy) => void): () => void;
   formPick(form: FormKind): Promise<FormInfo | Fail | null>;
   formInfo(form: FormKind): Promise<FormInfo | Fail>;

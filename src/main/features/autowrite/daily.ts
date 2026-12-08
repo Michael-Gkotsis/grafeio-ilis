@@ -17,14 +17,25 @@ import { bindingOf } from '../../app/bindings';
 import { DATA } from '../../app/paths';
 import { autoTimer, dirty, setAutoTimer, store } from '../../app/state';
 import { runCmd } from '../commands';
+import { readMeta } from '../../app/meta';
+import { dailyDue, listBackups } from '../../shared/db';
 import { runAuto } from './run';
+
+/** The size of the live database file in bytes; 0 when it cannot be read (the size rule is then off). */
+function liveSize(): number {
+  try {
+    return fs.statSync(path.join(DATA, 'ilh.db')).size;
+  } catch {
+    return 0;
+  }
+}
 
 // The day of the previous call (ISODate, local time); '' before the first one
 let dayOf = '';
 
 /**
  * Every day: the medical/penalty statuses that ended yesterday are written to the history (Κ-04, Κ-10), and one copy
- * of the database is made. With the app open from one day to the next, the sheets with «Μόνο όσες ισχύουν» are
+ * of the database is made (the rule of the copy is `dailyDue`: only the daily files count, P-232). With the app open from one day to the next, the sheets with «Μόνο όσες ισχύουν» are
  * rewritten so that what expired yesterday is deleted (without a data change they would not be written until the
  * next start).
  */
@@ -49,8 +60,7 @@ export function daily() {
   }
   dayOf = d;
   const dir = path.join(DATA, 'backups');
-  const has = fs.existsSync(dir) && fs.readdirSync(dir).some((f) => f.startsWith('ilh_' + d));
-  if (!has) {
+  if (dailyDue(listBackups(dir), d, { size: liveSize(), restoredAt: readMeta().restoredAt })) {
     try {
       store.backup('ημερήσιο');
       store.pruneBackups();

@@ -21,7 +21,7 @@ import '../../files';
 import '../../../shared/ranks';
 import '../../../shared/sources';
 export { CorruptDbError } from './errors';
-export { backupsToDelete, listBackups } from './backups';
+export { DAILY_LABEL, IMPORT_LABEL, importName, lossAfter, backupStamp, backupsToDelete, backupTime, dailyDue, listBackups } from './backups';
 export type { BackupInfo } from './backups';
 export type { Patch } from './patch';
 export { Store } from './store';

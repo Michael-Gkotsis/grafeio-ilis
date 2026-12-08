@@ -16,10 +16,22 @@ export type CmdResult =
 /**
  * The services file of the unit was not filled (its map is not finished, a row change cannot be done, or the app does
  * not know the form): the screen shows a button that opens «Χάρτης…» of `form`. `file` is the name of the unit's file.
+ * `missing` (P-224): the unit's file is not on this PC and the app has no kept copy of it: no map to open, only
+ * «Βγάλ' το με το έντυπο της εφαρμογής» and the way to pick the file again in Ρυθμίσεις › Αρχεία Excel.
  */
 export interface TplStop {
   form: FormKind;
   file: string;
+  missing?: true;
+}
+
+/**
+ * A path the unit's setup points to that is not on this PC (P-224): a form file of the unit, or an output folder whose
+ * drive or parent is missing. `path` is as saved.
+ */
+export interface LostPath {
+  what: 'form' | 'dir';
+  path: string;
 }
 /** A failed call: the Greek text to show, `locked` when the file is open elsewhere, `tplStop` as above. */
 export type Fail = { ok: false; error: string; locked?: boolean; tplStop?: TplStop };
