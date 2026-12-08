@@ -10,6 +10,7 @@ import { addDays, dm, type ISODate } from '../../../../shared/dates';
 import type { AppState } from '../../../../shared/domain';
 import { emptySeats, fillStep, monthDays, monthRange, type MonthKind } from '../../../../core/cadre/monthFill';
 import { monthSpread, spreadLines } from '../../../../core/cadre/monthSpread';
+import { fillFailText } from '../../../../core/duty/fillFail';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 
@@ -56,6 +57,25 @@ async function fillDays(
     await pause();
   }
   return { state: st, filled, list, spread: spreadOf(st, dates[0], filled[filled.length - 1]) };
+}
+
+// `fillDays`, but an error inside a day goes to `onFail` (Greek text) and the answer is null: nothing is sent (PR 1.4).
+async function fillDaysSafe(
+  state: AppState,
+  dates: ISODate[],
+  stop: { current: boolean },
+  set: { setDone: (list: FillDone[]) => void; setLeft: (left: number) => void },
+  onFail: (text: string) => void,
+) {
+  try {
+    return await fillDays(state, dates, stop, (list, left) => {
+      set.setDone(list);
+      set.setLeft(left);
+    });
+  } catch (e) {
+    onFail(fillFailText(e));
+    return null;
+  }
 }
 
 // The spread over every day from the first day of the range to the last day filled (hand seats and past fills count).
@@ -115,10 +135,9 @@ export function useMonthFill(onDone: (before: AppState, after: AppState, dates: 
     setDone([]);
     setTotal(cur.dates.length);
     setLeft(null);
-    const r = await fillDays(state, cur.dates, stop, (list, left) => {
-      setDone(list);
-      setLeft(left);
-    });
+    const bad = (text: string) => toast({ tone: 'bad', title: 'Δεν έγινε.', text });
+    const r = await fillDaysSafe(state, cur.dates, stop, { setDone, setLeft }, bad);
+    if (!r) return setPhase('pick'); // nothing was sent: the state is as before
     setEnd({ stopped: stop.current && r.filled.length < cur.dates.length, spread: r.spread });
     await send(r.state, r.filled, r.list);
     setPhase('done');

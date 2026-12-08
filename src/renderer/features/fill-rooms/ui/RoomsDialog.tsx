@@ -6,6 +6,7 @@
 import { useMemo, useState } from 'react';
 import { roomCfg } from '../../../../shared/domain';
 import { dutyPool } from '../../../../shared/rules';
+import { roomNumbers } from '../model/roomList';
 import { useStore } from '../../../shared/model';
 import { Button, Dialog } from '../../../shared/ui';
 
@@ -27,7 +28,7 @@ export function RoomsDialog({ value, onSave, onClose }: RoomsDialogProps) {
     for (const p of dutyPool(state)) if (p.room != null) m.set(p.room, (m.get(p.room) || 0) + 1);
     return m;
   }, [state.people, state.settings.lists]);
-  const rooms = Array.from({ length: Math.max(roomCfg(state.settings).n, ...count.keys()) }, (_, i) => i + 1);
+  const rooms = roomNumbers(roomCfg(state.settings).n, count.keys());
   const flip = (r: number) =>
     setOn((o) => (o.includes(r) ? o.filter((x) => x !== r) : [...o, r].sort((a, b) => a - b)));
   const done = (v: number[]) => {

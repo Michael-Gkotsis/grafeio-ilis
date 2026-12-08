@@ -298,6 +298,7 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   to a 3rd-day man and `emptyAndWarn` says «3η μέρα στη σειρά (δεν υπήρχε άλλος)» (a short unit keeps its seats). The end of «Συμπλήρωση μήνα…» says «Από X ως Y υπηρεσίες ο καθένας · κανείς 3 μέρες στη σειρά»
   and names each man out of the range with the reason: `core/cadre/monthSpread.ts` (`monthSpread`, `spreadLines`), `FillSpread` in `pages/guard/model/useMonthFill.ts`, drawn in `MonthFillDialog.tsx`.
   Tests: `test/pr13-fill-fair.test.ts`, `test/pr13-spread.test.ts`.
+- «Συμπλήρωσε μόνο από θαλάμους…» never closes the app (PR 1.4, Michael 8/12, M-09; no output changes): `core/duty/fillFail.ts` (`guardedFill` makes an error inside `autofill` / `autofillRange` one Greek failed result with no change; `fillFailText` is the same text for the month fill in `pages/guard/model/useMonthFill.ts`); the rooms of `features/fill-rooms/ui/RoomsDialog.tsx` come from `model/roomList.ts` (`roomNumbers`: a soldier with room 2000000000 is one row, not a range). Test: `test/fill-rooms-safe.test.ts`.
 - «Μετρά για 1» (a person with 2+ duties on one day counts 1 when the user says so; state.dutyOnce, kv «dutyOnce»): keys and
   counting `core/duty/dutyOnce.ts`, whom to ask `core/cadre/dutyOnceAsk.ts`, dialog and 1/2 switch `renderer/features/duty-once`.
   The «Έλεγχος υπηρεσιών» Excel is `main/excelCheck.ts`; its rows (and the screen grid's) come from `core/cadre/checkRoster.ts`.

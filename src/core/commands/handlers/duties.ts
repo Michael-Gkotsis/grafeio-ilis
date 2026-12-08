@@ -22,6 +22,7 @@ import { dutyBlock, lastResort, statusWarn } from '../../duty/leaveHours';
 import { strictOnly } from '../../duty/strictUnarmed';
 import { swapCheck } from '../../duty/nextFor';
 import { fillDay } from '../../duty/autofill';
+import { guardedFill } from '../../duty/fillFail';
 import { fillSeats } from '../../cadre/dutyFill';
 import { postBy, postOf, postsOf, postsOn } from '../../duty/posts';
 import { alreadyOn, ruleBlock } from '../../duty/dutyCheck';
@@ -172,7 +173,7 @@ export function handleAutofillRange(s: AppState, c: CommandOf<'autofillRange'>, 
   const warn: string[] = [];
   const rm = roomsOnly(c.rooms);
   for (const d of c.dates) {
-    const r = fillDay(st, d, rm, fillSeats);
+    const r = guardedFill(() => fillDay(st, d, rm, fillSeats));
     st = { ...st, guards: r.guards, ...(r.cadreList ? { cadreList: r.cadreList } : {}) };
     parts.push(dayNameIn(d, ctx.today) + ' ' + r.n);
     empty += r.empty.length;
@@ -247,7 +248,7 @@ export function handleFillMonth(s: AppState, c: CommandOf<'fillMonth'>, ctx: Ctx
 /** Handler of the command `autofill`. */
 export function handleAutofill(s: AppState, c: CommandOf<'autofill'>): Result {
   const rm = roomsOnly(c.rooms);
-  const r = fillDay(s, c.date, rm, fillSeats);
+  const r = guardedFill(() => fillDay(s, c.date, rm, fillSeats));
   return {
     state: { ...s, guards: r.guards, ...(r.cadreList ? { cadreList: r.cadreList } : {}) },
     text:
