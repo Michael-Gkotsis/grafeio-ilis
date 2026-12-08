@@ -441,6 +441,7 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   (`movesOn`); the line already carries the reason and the new unit from the note. Cadre (Q8): command `leaveCadre` (same file; `Cadre.outOn` / `outWhy` / `outTo` additive; a later day = planned, `applyMoves`).
   Screens: the window `renderer/features/leave-strength` (`ui/LeaveDialog.tsx`, `ui/CadreLeaveDialog.tsx`, words and checks `model/leaveView.ts`), «Επιλογή…» in the `MoreMenu` of Στρατιώτες
   (`pages/people/model/pick.ts` `usePick`, `ui/PickBar.tsx`, `ui/pickBar.css`), the button «Εκτός δύναμης…» in `widgets/person-sheet` and `widgets/cadre-sheet`. Tests: `test/pr21-*.test.ts`.
+- Office levels (company < unit < brigade; Phase 1 PR 1.1, pure core, nothing calls it yet): `src/core/org/` = `types.ts` (`Office`, `OrgFile`, `Invite`, `PackMeta`), `orgFile.ts` (`readOrg` never throws, `addChild`, `freshness`, `readInvite`, `readPackMeta`), `merge.ts` (`mergeStates`: ONE read-only state of the offices below, soldier ids `(index+1)*1_000_000+id`, cadre/status/request ids prefixed `<officeId>:`), `sums.ts` (`officeRow` from `hkaiCounts`, `sumRows`). Test: `test/levels-core.test.ts`.
 - Enforced by `test/architecture.test.ts`: imports only go downwards in that renderer order; no slice-to-slice
   import within a layer; import a slice only through its `index.ts`; renderer never imports main; core and shared
   stay free of Node, Electron, React and htm; no new import cycle.
