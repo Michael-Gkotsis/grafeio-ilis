@@ -48,6 +48,7 @@ import { saveBinding } from './binding';
 import { notReports, sheetOf } from './book';
 import { notify } from './status';
 import { newStem, safeName } from '../../../shared/fileNames';
+import { plainError } from '../../../core/lib/errorText';
 import { isUnit } from '../../../core/model/mode';
 import { planSourceOwn } from '../../../core/excel-in/rosterUnitWrite';
 
@@ -172,6 +173,8 @@ export async function planOut(kind: ListKind): Promise<WritePreview | { ok: fals
       ],
     };
     const plan = planSourceOwn(kind, had ? sheet : null, b, store.state, srcMeta.get(kind), today(), book ? book.sheets : []);
+    const meta = srcMeta.get(kind);
+    const failedBefore = meta?.pending && meta.error ? meta.error : '';
     const steps = plan.inserts || [],
       sheet2 = steps.length ? withRows(sheet, steps) : sheet;
     const lines = describeSets(
@@ -204,6 +207,7 @@ export async function planOut(kind: ListKind): Promise<WritePreview | { ok: fals
       ambiguous: ambiguousLines(sheet, b, plan.ambiguous),
       warn: plan.warn,
       ...(tidy.length ? { tidy } : {}),
+      ...(failedBefore ? { failed: plainError(failedBefore).say } : {}),
     };
   } catch (e) {
     return fail(e);

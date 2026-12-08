@@ -5,6 +5,7 @@
 // Covering test: test/screens-dialogs-forms.test.ts (snapshot sources-WriteDialog).
 import { useEffect, useState } from 'react';
 import type { Fail, WritePreview } from '../../../../shared/api';
+import { plainError } from '../../../../core/lib/errorText';
 import type { ListKind } from '../../../../shared/sources';
 import { useToast } from '../../../shared/ui';
 
@@ -29,7 +30,8 @@ export function useWrite(list: ListKind, onClose: () => void) {
     try {
       const r = await window.api.srcWrite(list);
       if (!r.ok) {
-        toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
+        const { say, detail } = plainError(r.error);
+        toast({ tone: 'bad', title: 'Δεν έγινε.', text: detail ? say + ' Λεπτομέρειες: ' + detail : say });
         return;
       }
       onClose();

@@ -113,6 +113,9 @@ export function freshState(
     ...cadreAndRegister(s),
     rules: s.rules,
     settings,
+    // empty lists, never missing: the store writes every kv key and an undefined one cannot be bound (P-243)
+    gone: [],
+    outStay: {},
     cadreList: s.cadreList,
     cadreAbs: s.cadreAbs,
     notes: (s.notes || [])

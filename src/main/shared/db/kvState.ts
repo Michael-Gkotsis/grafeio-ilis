@@ -2,10 +2,11 @@
 //
 // Purpose: `applyKv` puts every kv value into the state, with the default for a key that is missing (an old database
 //   has no `cadreNoDuty` and no `cadreGrants`: they stay undefined, as before).
-// Does NOT: read the database (store.ts does), write anything, or list the keys (kv.ts).
+// Does NOT: read the database (store.ts does) or list the keys (kv.ts); it writes one kv row only in `writeKv`.
 // Owner layer: main (architecture), `shared/db`. Why: moved out of `Store.load`, so the oversize store.ts does not grow
 //   with every new kv key.
 // Covering test: test/db.test.ts.
+import type { Database } from 'sql.js';
 import { DEFAULT_RULES, DEFAULT_SETTINGS, migrateSettings, type AppState } from '../../../shared/domain';
 import { normNote } from '../../../shared/notes';
 
@@ -56,4 +57,13 @@ export function applyKv(s: AppState, kv: KvValues): void {
   s.dutyHand = (kv.get('dutyHand') as AppState['dutyHand']) || {}; // an old database has none: stays empty
   const grants = kv.get('cadreGrants');
   if (grants) s.cadreGrants = grants as AppState['cadreGrants']; // an old database has none: stays as before
+}
+
+/**
+ * Writes one kv row. A value that is `undefined` has no JSON text and cannot be bound, so its row goes instead (P-243:
+ * the state of a new ΕΣΣΟ once lacked `gone` and every start stopped with «tried to bind a value of an unknown type»).
+ */
+export function writeKv(db: Database, key: string, value: unknown): void {
+  if (value === undefined) db.run('DELETE FROM kv WHERE key = ?', [key]);
+  else db.run('INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)', [key, JSON.stringify(value)]);
 }
