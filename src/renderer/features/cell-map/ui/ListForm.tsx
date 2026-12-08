@@ -29,15 +29,29 @@ export interface ListFormProps {
   dflt?: string;
 }
 
+/** The list «Εξοδούχοι χωρίς ΔΝ» first (P-178). */
+const exitFirst = <T extends { value: string }>(items: T[]): T[] => [
+  ...items.filter((item) => item.value === 'out:EXIT'),
+  ...items.filter((item) => item.value !== 'out:EXIT'),
+];
+
 const lastList = (slots: MapSlot[]) => [...slots].reverse().find((slot) => slot.t === 'list');
 
 /** The form. */
 export function ListForm({ slots, refs, first, groups, apply, dflt }: ListFormProps) {
   const last = lastList(slots);
-  const start = first?.t === 'list' ? first.state : last?.t === 'list' ? last.state : dflt || STATE_TARGETS[0].value;
+  // P-178: with a ΔΝ list on the sheet the first choice is «Εξοδούχοι χωρίς ΔΝ», so the ΔΝ are not written twice
+  const hasDn = slots.some((slot) => slot.t === 'list' && slot.state === 'out:DN');
+  const own = first?.t === 'list' ? first.state : null;
+  const lastState = last?.t === 'list' ? last.state : undefined;
+  const start =
+    own ||
+    (hasDn && (!lastState || lastState === 'out:OUT') ? 'out:EXIT' : lastState || dflt || STATE_TARGETS[0].value);
   const [state, setState] = useState<string>(start);
   const [part, setPart] = useState<ListPart>(first?.t === 'list' ? first.part : 'name');
-  const shown = groups.filter((group) => group.items.length);
+  const shown = groups
+    .filter((group) => group.items.length)
+    .map((group) => (hasDn ? { ...group, items: exitFirst(group.items) } : group));
   const known = shown.some((group) => group.items.some((item) => item.value === state));
   const pick = (value: string) => {
     setState(value);

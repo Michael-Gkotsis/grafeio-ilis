@@ -138,6 +138,10 @@ export type MapHead = { ref: string } & ({ t: 'who'; row: RowRule } | { t: 'col'
  * (main/shared/forms/cellListGrow.ts); without it the export says how many people did not fit.
  * `copies` = the sha1 (hex) of the files that «Αποθήκευση αντιγράφου ως…» made from the file of this map (P-180): the copy is
  * the same form under any file name, so `priorMaps` finds this map for it (additive; an older version ignores it).
+ * `dnBoth` (P-178) = the user said the ΔΝ may be in the list «Εξοδούχοι» (`out:OUT`) and in a ΔΝ list (`out:DN`) of the same
+ * form: the question «Θες Εξοδούχοι χωρίς ΔΝ;» is not asked again and the export does not warn. `seen` (P-213) = the unit
+ * lines, the unit name and the signers as they were when the map was saved (`MapSeen`); the export warns when they changed.
+ * Both are additive: an older version ignores them.
  */
 export interface CellMap {
   id: string;
@@ -155,6 +159,19 @@ export interface CellMap {
   heads?: MapHead[];
   grow?: string[];
   copies?: string[];
+  dnBoth?: true;
+  seen?: MapSeen;
+}
+
+/**
+ * The unit texts of the settings at the time a map was saved (P-213): the three unit lines (`Settings.unit`), `unitName`,
+ * and the two signers. The export compares them with the settings of today (cellMapSeen.ts).
+ */
+export interface MapSeen {
+  unit: string[];
+  unitName: string;
+  commander: string;
+  sergeant: string;
 }
 
 /** The value of one map cell. `null` empties the cell. */

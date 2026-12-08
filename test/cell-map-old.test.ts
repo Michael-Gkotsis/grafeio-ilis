@@ -230,14 +230,17 @@ describe('P-166: προτάσεις για σταθερά ονόματα', () =>
   it('(a) υπογραφή: το όνομα των ρυθμίσεων, ή όνομα κάτω / δίπλα από «Ο ΔΙΟΙΚΗΤΗΣ», «Ο ΕΠΙΛΑΡΧΟΣ», «- Ο -»', () => {
     const name = 'ΙΛΧΟΣ (ΤΘ) ' + sName;
     expect(oldCells([sheet({ B2: name })], omap(), sig(name))[0].keep).toBe(true);
+    // PR2 (P-213): κάτω ή δίπλα από τον τίτλο μένει μόνο το όνομα που είναι υπογράφων των ρυθμίσεων· άλλο όνομα είναι παλιό κείμενο
+    const mine = (texts: Record<string, string>) => oldCells([sheet(texts)], omap(), sig(sName))[0];
     for (const title of ['Ο ΔΙΟΙΚΗΤΗΣ', 'Ο ΕΠΙΛΑΡΧΟΣ', '- Ο -']) {
-      expect(find({ B1: title, B2: sName })[0].keep, 'κάτω ' + title).toBe(true);
-      expect(find({ A2: title, B2: sName })[0].keep, 'δίπλα ' + title).toBe(true);
+      expect(mine({ B1: title, B2: sName }).keep, 'κάτω ' + title).toBe(true);
+      expect(mine({ A2: title, B2: sName }).keep, 'δίπλα ' + title).toBe(true);
+      expect(find({ B1: title, B2: sName })[0].keep, 'άλλος υπογράφων ' + title).toBeUndefined();
     }
     expect(find({ B1: 'ΑΛΛΟ ΚΕΙΜΕΝΟ', B2: sName })[0].keep).toBeUndefined();
   });
   it('(a) «Δέξου τις προτάσεις» βάζει το κελί στο keep και όχι στον χάρτη· οι άλλες προτάσεις μπαίνουν στον χάρτη', () => {
-    const cells = find({ A2: 'Ο ΔΙΟΙΚΗΤΗΣ', B2: sName, B3: 'ΜΕΤΑΒΟΛΕΣ ΤΗΣ 16/12/2026' }).filter((c) => c.ref !== 'A2');
+    const cells = oldCells([sheet({ A2: 'Ο ΔΙΟΙΚΗΤΗΣ', B2: sName, B3: 'ΜΕΤΑΒΟΛΕΣ ΤΗΣ 16/12/2026' })], omap(), sig(sName)).filter((c) => c.ref !== 'A2');
     const r = answerOld('accept', cells, ['Z9'], 'Φ');
     expect(r.keep).toEqual(['Z9', 'B2']); expect(r.add).toEqual([{ ref: 'B3', t: 'text', text: 'ΜΕΤΑΒΟΛΕΣ ΤΗΣ {date}' }]);
     expect(oldAccept(cells)).toEqual(r.add);

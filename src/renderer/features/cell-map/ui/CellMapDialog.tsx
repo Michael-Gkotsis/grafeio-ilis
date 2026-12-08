@@ -113,6 +113,7 @@ export function CellMapDialog({ form, file, onClose, onSaved }: CellMapDialogPro
           d={m.vd}
           lists={m.lists}
           setGrow={m.setGrow}
+          setDn={m.setDn}
           side={m.side ? { sheet: m.view, main: model.sheet } : undefined}
           tab={m.tab}
           sel={m.sel}

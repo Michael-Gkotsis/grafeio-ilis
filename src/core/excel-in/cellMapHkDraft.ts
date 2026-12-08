@@ -21,6 +21,7 @@ import { rcRef, refAfter, refRC, shiftSlots, type Shift } from './cellMapShift';
 import type { CellMap, MapHead, MapSlot } from './cellMap';
 import { BACK_SHORT, BACK_SKIP, isBackItem } from './cellMapBack';
 import { oldSay } from './cellMapOld';
+import { hkDouble } from './cellMapHkDouble';
 import {
   COL_SKIP,
   ROW_SKIP,
@@ -191,6 +192,11 @@ export function hkWhyNot(
       (left.length > 4 ? '…' : '')
     );
   }
+  const twice = hkDouble(slots, settings)[0];
+  if (twice)
+    return (
+      'Η ίδια κατηγορία μετριέται σε δύο γραμμές: ' + twice.label + ' (' + twice.refs.join(', ') + '). Βγάλε τη μία.'
+    );
   if (old) return oldSay(old);
   if (refused.length) return 'Κελιά που δεν γράφονται: ' + refused.map((x) => x.ref).join(', ');
   return '';

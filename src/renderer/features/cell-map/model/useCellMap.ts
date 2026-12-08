@@ -17,12 +17,15 @@ import { liveGrow, mapServices, type SvcOpt } from '../../../../core/excel-in/ce
 import { listGroups } from '../../../../core/excel-in/cellMapLists';
 import type { MapScreen, MapTried } from '../../../../shared/ipc/cellMap';
 import type { FormKind } from '../../../../shared/sources';
+import { dnTwice } from '../../../../core/excel-in/cellMapDn';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import {
   acceptAll,
   acceptProps,
   applySlots,
+  dnFix,
+  dnKeep,
   draftOf,
   pickCells,
   rejectProps,
@@ -96,6 +99,8 @@ function useDraft(onEdit: () => void, lens: Lens) {
     /** The proposals of another sheet enter the draft: nothing of the user changes, so the draft is not «unsaved». */
     addSideProps: (props: MapSlot[], name: string) => setD((draft) => withSideProps(draft, props, name)),
     setGrow: (state: string, on: boolean) => edit((x) => growList(x, state, on)),
+    /** The answer to «Οι ΔΝ είναι και στη λίστα Εξοδούχοι» (P-178). */
+    setDn: (fix: boolean) => edit(fix ? dnFix : dnKeep),
     /** A loaded or saved draft: nothing to lose, unless it is a carried map the user has not saved (`unsaved`). */
     reset: (draft?: Draft, unsaved = false) => {
       if (draft) setD(draft);
@@ -160,6 +165,7 @@ const reqOf = (file: string | undefined, model: MapScreen, d: Draft) => {
     ...(d.keep?.length ? { keep: d.keep } : {}),
     ...(d.ops?.length ? { ops: d.ops } : {}),
     ...(grow.length ? { grow } : {}),
+    ...(d.dnBoth && dnTwice(d.slots) ? { dnBoth: true } : {}),
   };
 };
 

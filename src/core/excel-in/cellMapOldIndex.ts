@@ -38,6 +38,8 @@ export interface OldIndex {
   svcs: { id: string; tokens: string[]; short: string; name: string }[];
   /** The names typed in the signature settings, in `oldKey` form (the commander, the sergeant, the names of every form). */
   sigNames: Set<string>;
+  /** The signers of the settings (P-213): a word of the map is proposed only for one that is not empty. */
+  signers: { commander: string; sergeant: string };
   /** The titles of the signatures («ΔΙΟΙΚΗΤΗΣ»…) in `oldKey` form, without the article. */
   sigTitles: Set<string>;
   /** Cadre member id → cadre service id → how many times he had it (`state.cadreDuties`). */
@@ -101,7 +103,16 @@ export function oldIndex(
     usual.set(duty.cid, mine);
   }
   const max = Math.max(2, ...[...names.keys()].map((key) => key.split(' ').length));
-  return { names, words, svcs, sigNames, sigTitles, usual, max: Math.min(max, 6) };
+  return {
+    names,
+    words,
+    svcs,
+    sigNames,
+    signers: { commander: signers?.commander || '', sergeant: signers?.sergeant || '' },
+    sigTitles,
+    usual,
+    max: Math.min(max, 6),
+  };
 }
 
 /**

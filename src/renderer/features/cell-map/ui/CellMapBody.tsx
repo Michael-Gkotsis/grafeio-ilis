@@ -67,6 +67,8 @@ export interface BodyProps {
   lists?: ListGroups;
   /** A list takes new rows or not; without it the summary does not show the lists. */
   setGrow?: (state: string, on: boolean) => void;
+  /** The answer to the question about the ΔΝ in two lists (P-178): `true` = «Εξοδούχοι χωρίς ΔΝ». */
+  setDn?: (fix: boolean) => void;
   /** The screen shows another sheet of the file. */
   side?: { sheet: string; main: string };
   /** The old texts of the form with no answer (every sheet the user has seen). */
@@ -166,6 +168,7 @@ function MapStep({ p, check }: { p: BodyProps; check: MapCheck }) {
           moved={mv}
           side={p.side}
           setGrow={p.setGrow}
+          setDn={p.setDn}
           outs={outs}
           others={model.sheets.length > 1}
           old={p.old}

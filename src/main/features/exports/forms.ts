@@ -16,6 +16,8 @@ import type { AppState } from '../../../shared/domain';
 import { phaseBase } from '../../../shared/domain';
 import type { ExportKind, TemplateInfo, TplStop } from '../../../shared/api';
 import { TemplateError } from '../../exports';
+import { dnWarned } from '../../../core/excel-in/cellMapDn';
+import { seenWarned } from '../../../core/excel-in/cellMapSeen';
 import { skipCountOf, unplacedCountOf } from '../../../core/excel-in/cellMapSkip';
 import type { FormBinding, FormKind } from '../../../shared/sources';
 import { unitKindOf, unitText } from '../../../shared/unit';
@@ -86,13 +88,15 @@ function mapButton(kind: ExportKind, s: AppState): TplStop | undefined {
   return file && !/\.xls$/i.test(file) ? { form, file: path.basename(file) } : undefined;
 }
 /**
- * The button «Άνοιξε τον χάρτη…» for a file that WAS written but says some seats of the day are not on the paper (P-151).
+ * The button «Άνοιξε τον χάρτη…» for a file that WAS written but says some seats of the day are not on the paper (P-151),
+ * the ΔΝ are in two lists (P-178) or the unit or a signer changed after the map was saved (P-213).
  * @param warnings the warnings of the export or of the preview
  * @returns undefined when no warning says so
  * @see test/cell-map-skip.test.ts
  */
 export function mapOpenOf(kind: ExportKind, s: AppState, warnings: string[]): TplStop | undefined {
-  return skipCountOf(warnings) + unplacedCountOf(warnings) > 0 ? mapButton(kind, s) : undefined;
+  const open = skipCountOf(warnings) + unplacedCountOf(warnings) > 0 || dnWarned(warnings) || seenWarned(warnings);
+  return open ? mapButton(kind, s) : undefined;
 }
 /**
  * Folder a form of `date` is written to: the form's folder (else the general output folder), plus a `YYYY-MM` subfolder

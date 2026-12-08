@@ -139,6 +139,8 @@ export interface MapTryReq {
   heads?: MapHead[];
   /** The name lists that take new rows (step 5). */
   grow?: string[];
+  /** P-178: the user said the ΔΝ may be in the list «Εξοδούχοι» and in a ΔΝ list (`CellMap.dnBoth`). */
+  dnBoth?: boolean;
   /** Main sets it from the form; without it: 'services'. */
   kind?: CellMap['kind'];
   date: ISODate;
@@ -162,6 +164,8 @@ export interface MapSaveReq {
   heads?: MapHead[];
   /** The name lists that take new rows (step 5). */
   grow?: string[];
+  /** P-178: the user said the ΔΝ may be in the list «Εξοδούχοι» and in a ΔΝ list (`CellMap.dnBoth`). */
+  dnBoth?: boolean;
   /** Main sets it from the form; without it: 'services'. */
   kind?: CellMap['kind'];
   done: boolean;

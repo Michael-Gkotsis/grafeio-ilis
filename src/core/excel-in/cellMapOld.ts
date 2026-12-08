@@ -16,11 +16,12 @@ import type { MapSlot, RowOp } from './cellMapTypes';
 import { copyInfo, refRC } from './cellMapShift';
 import { oldPeople, oldKey, type OldIndex, type OldSheet, BIG_NUMBER, HOUR, hasDate } from './cellMapOldIndex';
 import { oldKeeps, oldProposal } from './cellMapOldProp';
+import { seenProposal, type SeenValue } from './cellMapSeen';
 
 export { oldIndex, oldKey, type OldIndex, type OldSheet } from './cellMapOldIndex';
 
 /** Why a cell is old: the kind of thing it holds. */
-export type OldWhy = 'name' | 'date' | 'hour' | 'number' | 'word' | 'copy';
+export type OldWhy = 'name' | 'date' | 'hour' | 'number' | 'word' | 'copy' | 'num' | 'unit';
 
 /** The words of every `OldWhy`, for the summary box. */
 export const OLD_WHY: Record<OldWhy, string> = {
@@ -30,6 +31,8 @@ export const OLD_WHY: Record<OldWhy, string> = {
   number: 'μεγάλος αριθμός (όπλου, τηλεφώνου, ΑΣΜ)',
   word: 'λέξη ποινής ή άδειας',
   copy: 'κείμενο που αντιγράφηκε με τη γραμμή',
+  num: 'αριθμός στον πίνακα των αριθμών',
+  unit: 'μονάδα ή υπογραφή που άλλαξε στις ρυθμίσεις',
 };
 
 /** A cell of the form with something of another day, with the proposal of the app. */
@@ -62,20 +65,34 @@ export interface OldMap {
   ops?: RowOp[];
   /** An ΗΚΑΙ map: «ΛΟΧΙΑΣ ΥΠΗΡΕΣΙΑΣ: …» becomes an item of the back page. */
   kind?: 'hkai' | 'services' | 'outs';
+  /**
+   * P-213: the unit texts that changed since the map was saved (`seenChanges`). A cell with the old text in it is an old
+   * cell (`unit`); the proposal is the same text with the word of the map in its place.
+   */
+  seen?: SeenValue[];
 }
 
 /** The key of `CellMap.keep` for a cell of `sheet`. */
 export const keepKey = (sheet: string, main: string, ref: string): string => (sheet === main ? ref : sheet + '!' + ref);
 
 /** What a cell holds that changes from day to day, or null. The order: a name, a date, an hour, a number, a word. */
-function whyOld(text: string, index: OldIndex, wordOk: boolean, label: string): OldWhy | null {
+function whyOld(text: string, index: OldIndex, wordOk: boolean, label: string, inCounts = false): OldWhy | null {
   if (oldPeople(text, index).length) return 'name';
   if (hasDate(text)) return 'date';
   // an hour with no «ΕΞΟΔ» / «ΕΠΙΣΤΡ» in front is a fixed label of the form («14:00-16:00»), not the hours of a day
   if (HOUR.test(text) && /ΕΞΟΔ|ΕΠΙΣΤΡ/.test(upperKey(text) + ' ' + label)) return 'hour';
   if (BIG_NUMBER.test(text)) return 'number';
-  return wordOk && index.words.has(oldKey(text)) ? 'word' : null;
+  if (wordOk && index.words.has(oldKey(text))) return 'word';
+  // ΗΚΑΙ: a small number (140, 4) in a row or column of the count table that the map does not write is an old count (P-211)
+  return inCounts && PLAIN_NUMBER.test(text.trim()) ? 'num' : null;
 }
+
+/** A number of 1 to 4 digits and nothing else (the 5+ digit ones are `BIG_NUMBER`). */
+const PLAIN_NUMBER = /^\d{1,4}$/;
+
+/** A proposal that is a text (a date, an hour) also gets the words for the unit and the signers that changed (P-213). */
+const withUnit = (prop: MapSlot, seen?: SeenValue[]): MapSlot =>
+  prop.t === 'text' && prop.text && seen?.length ? { ...prop, text: seenProposal(prop.text, seen) ?? prop.text } : prop;
 
 /** Row → the map cells of the sheet in it, and row → the texts of the row left to right: one pass for both. */
 function rowFacts(sheet: OldSheet, own: MapSlot[]) {
@@ -115,6 +132,10 @@ function oldOf(sheet: OldSheet, map: OldMap, index: OldIndex, taken: Set<string>
   for (const slot of map.slots)
     if (slot.t === 'list')
       top.set(slot.state + '|' + slot.part, Math.max(top.get(slot.state + '|' + slot.part) ?? -1, slot.i));
+  // the rows and columns that hold a count cell of the map: only there a plain number is a count of another day
+  const countAt = own.filter((slot) => slot.t === 'count').map((slot) => refRC(slot.ref));
+  const countRows = new Set(map.kind === 'hkai' ? countAt.map((at) => at.r) : []);
+  const countCols = new Set(map.kind === 'hkai' ? countAt.map((at) => at.c) : []);
   const ctx = {
     index,
     facts,
@@ -135,17 +156,22 @@ function oldOf(sheet: OldSheet, map: OldMap, index: OldIndex, taken: Set<string>
     const wordOk = (facts.slots.get(r) || []).some(
       (slot) => (slot.t === 'list' || slot.t === 'seat') && refRC(slot.ref).c < c,
     );
+    const unit = map.seen?.length ? seenProposal(text, map.seen) : null;
     const why =
-      whyOld(text, index, wordOk, rowLabel(facts.texts.get(r) || [], c)) ||
-      (sheet.name === map.main && asked.has(r) ? 'copy' : null);
+      whyOld(text, index, wordOk, rowLabel(facts.texts.get(r) || [], c), countRows.has(r) || countCols.has(c)) ||
+      (sheet.name === map.main && asked.has(r) ? 'copy' : unit != null ? 'unit' : null);
     if (!why) continue;
     const at = { ref, ...(sheet.name === map.main ? {} : { sheet: sheet.name }) };
+    if (why === 'unit') {
+      found.push({ sheet: sheet.name, ref, key, text, why, prop: { ...at, t: 'text', text: unit || '' } });
+      continue;
+    }
     if (why === 'copy') {
       // a text a copy brought along: the proposal is «Άδειο κελί»; the better ones come with the copy (cellMapCopy.ts)
       found.push({ sheet: sheet.name, ref, key, text, why, prop: oldBlank({ ref, sheet: sheet.name }, map.main) });
       continue;
     }
-    const prop = oldProposal(at, text, why, ctx);
+    const prop = withUnit(oldProposal(at, text, why, ctx), map.seen);
     if (prop.t === 'list' || prop.t === 'seat') placed.set(ref, prop);
     // a fixed name stays: the signature, the permanent seats; a post only when no seat or list fits it better
     const fixed =
@@ -168,7 +194,7 @@ function oldOf(sheet: OldSheet, map: OldMap, index: OldIndex, taken: Set<string>
 /**
  * The old cells of `sheets` that still have no answer: not a map cell, not in `keep`, not a formula, not inside a merge
  * (but its first cell may be), not empty, and holding a name of a soldier, a deleted soldier or a cadre member, a date, an
- * hour, a number of 5 or more digits, or (only in a row that has a list or seat cell to its left) a penalty or leave kind.
+ * hour, a number of 5 or more digits (of 1 to 4 digits too, in an ΗΚΑΙ, in a row or column with a count cell), or (only in a row that has a list or seat cell to its left) a penalty or leave kind.
  * @param sheets the sheets as the screen or the export sees them, after the row changes of the map
  * @param index the names and words of the state (`oldIndex`), built once
  */

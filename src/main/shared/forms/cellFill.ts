@@ -38,6 +38,8 @@ import { growLists } from './cellListGrow';
 import { hideIdleRows } from './cellCopyHide';
 import { oldCellsOf } from './cellOldRead';
 import { oldWarning } from '../../../core/excel-in/cellMapOld';
+import { dnWarnings } from '../../../core/excel-in/cellMapDn';
+import { seenWarnings } from '../../../core/excel-in/cellMapSeen';
 
 /** The key of a template file in a map: sha1 of its bytes, hex. A changed file has another key. */
 export const tplHash = (tpl: Buffer): string => crypto.createHash('sha1').update(tpl).digest('hex');
@@ -185,6 +187,8 @@ export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, saved: C
     ...back.warnings,
     ...grown.warnings,
     ...listWarnings(s, d, map),
+    ...dnWarnings(s, d, map),
+    ...seenWarnings(map, s.settings),
   ];
   return {
     data: await wb.save({ lowerOrd: true }),
