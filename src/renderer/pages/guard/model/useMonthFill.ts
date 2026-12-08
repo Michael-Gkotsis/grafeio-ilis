@@ -6,9 +6,11 @@
 //   function short.
 // Covering test: test/month-fill.test.ts.
 import { useMemo, useRef, useState } from 'react';
-import { dm, type ISODate } from '../../../../shared/dates';
+import { addDays, dm, type ISODate } from '../../../../shared/dates';
 import type { AppState } from '../../../../shared/domain';
 import { emptySeats, fillStep, monthDays, monthRange, type MonthKind } from '../../../../core/cadre/monthFill';
+import { monthSpread, spreadLines } from '../../../../core/cadre/monthSpread';
+import { fillFailText } from '../../../../core/duty/fillFail';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 
@@ -18,6 +20,12 @@ export interface FillDone {
   n: number;
   empty: number;
   warn: string[];
+}
+
+/** The end of the run: how fair the month is, and the men out of the range with the reason (PR 1.3). */
+export interface FillSpread {
+  head: string;
+  out: string[];
 }
 
 /** «1 μέρα» / «3 μέρες». */
@@ -48,7 +56,34 @@ async function fillDays(
     onStep([...list], Math.round((((Date.now() - t0) / list.length) * (dates.length - list.length)) / 1000));
     await pause();
   }
-  return { state: st, filled, list };
+  return { state: st, filled, list, spread: spreadOf(st, dates[0], filled[filled.length - 1]) };
+}
+
+// `fillDays`, but an error inside a day goes to `onFail` (Greek text) and the answer is null: nothing is sent (PR 1.4).
+async function fillDaysSafe(
+  state: AppState,
+  dates: ISODate[],
+  stop: { current: boolean },
+  set: { setDone: (list: FillDone[]) => void; setLeft: (left: number) => void },
+  onFail: (text: string) => void,
+) {
+  try {
+    return await fillDays(state, dates, stop, (list, left) => {
+      set.setDone(list);
+      set.setLeft(left);
+    });
+  } catch (e) {
+    onFail(fillFailText(e));
+    return null;
+  }
+}
+
+// The spread over every day from the first day of the range to the last day filled (hand seats and past fills count).
+function spreadOf(st: AppState, from: ISODate, last: ISODate | undefined): FillSpread | null {
+  if (!last) return null;
+  const dates: ISODate[] = [];
+  for (let d = from; d <= last; d = addDays(d, 1)) dates.push(d);
+  return spreadLines(monthSpread(st, dates), st.rules.restDays || 0);
 }
 
 /**
@@ -64,7 +99,7 @@ export function useMonthFill(onDone: (before: AppState, after: AppState, dates: 
   const [done, setDone] = useState<FillDone[]>([]);
   const [total, setTotal] = useState(0);
   const [left, setLeft] = useState<number | null>(null);
-  const [stopped, setStopped] = useState(false);
+  const [end, setEnd] = useState<{ stopped: boolean; spread: FillSpread | null }>({ stopped: false, spread: null });
   const [back, setBack] = useState<{ label: string; fn: () => void } | null>(null);
   const stop = useRef(false);
   const rest = useMemo(() => monthRange(state, 'rest', today), [state, today]);
@@ -100,11 +135,10 @@ export function useMonthFill(onDone: (before: AppState, after: AppState, dates: 
     setDone([]);
     setTotal(cur.dates.length);
     setLeft(null);
-    const r = await fillDays(state, cur.dates, stop, (list, left) => {
-      setDone(list);
-      setLeft(left);
-    });
-    setStopped(stop.current && r.filled.length < cur.dates.length);
+    const bad = (text: string) => toast({ tone: 'bad', title: 'Δεν έγινε.', text });
+    const r = await fillDaysSafe(state, cur.dates, stop, { setDone, setLeft }, bad);
+    if (!r) return setPhase('pick'); // nothing was sent: the state is as before
+    setEnd({ stopped: stop.current && r.filled.length < cur.dates.length, spread: r.spread });
     await send(r.state, r.filled, r.list);
     setPhase('done');
   };
@@ -122,7 +156,7 @@ export function useMonthFill(onDone: (before: AppState, after: AppState, dates: 
     done,
     total,
     left,
-    stopped,
+    ...end,
     back,
     rest,
     next,

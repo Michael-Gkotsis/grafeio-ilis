@@ -6,10 +6,9 @@
 // Why: One function so that the order of the steps stays visible in one place.
 // Covering tests: test/fill-repair.test.ts, test/duty-fuzz.test.ts, test/golden-outputs.test.ts.
 import { dm, dow, type ISODate } from '../lib/dates';
-import { balanceNums, fillAfterHoliday, repair, strictTopUp } from './autofillRepair';
+import { balanceNums, fillAfterHoliday, repair, secondPass, strictTopUp } from './autofillRepair';
 import { type CadreOnlyResult, fillCadreOnly } from './autofillCadre';
 import { fillOverLimit, limitPlan, type OverMap, withoutOver } from './autofillLimit';
-import { secondAndBalance } from './restBalance';
 import { type CadreFiller, soldierPosts } from './cadreOnly';
 import { alreadyOn, guardUnavailable } from './dutyCheck';
 import { dutyIndexOf, monthBlock, seatlessOn } from './dutyIndex';
@@ -26,7 +25,7 @@ import { stayOnward, stayPos, stayTeam } from './stay';
 import { noWeaponWarn } from './weaponWarn';
 import { stayFree } from './stayFree';
 import { STRICT_SK, isUnarmed, skBar, strictKeys, strictOnly, strictPick, strictTier } from './strictUnarmed';
-import { duringAutoFill, secondDuty, twoMode } from './twoPerDay';
+import { duringAutoFill, duringSecondPass, secondDuty, twoMode } from './twoPerDay';
 import type { Cadre } from '../model/cadreRecord';
 import type { Post } from '../model/duty';
 import { blocksOf } from '../model/settingsAccess';
@@ -77,7 +76,6 @@ interface FillOpt {
   only?: ReadonlySet<string> | null;
 }
 const NO_CADRE: CadreOnlyResult = { n: 0, empty: [], warn: [] };
-const NO_TWO = { n: 0, warn: [] as string[] };
 
 /**
  * One fill; `rooms` (Michael, 13/11): only for this fill, takes only the people of these rooms (empty = all). The
@@ -152,14 +150,13 @@ function fillOne(
     s.rules.noConsecHol && isHol(s.settings, date)
       ? fillAfterHoliday(s, date, g, mine, order, people, fair, idx, fixed, strict, mark)
       : 0;
-  n += nHol;
   const lim = fillOverLimit(s, date, g, mine, order, pool0, over, fair, idx, fixed, strict, mark);
-  n += lim.n;
-  // unit mode: a 2nd duty for whoever has one today (posts left empty), then one duty with no rest day to balance (#563)
-  const two = twoMode(s) !== 'never' ? secondAndBalance(s, date, g, mine, order, people, fair, idx, fixed, strict, mark, unmark) : NO_TWO;
-  n += two.n;
+  n += nHol + lim.n;
+  // unit mode: a 2nd duty for whoever has one today (posts left empty); the rest days hold also here (Michael 8/12)
+  const two = twoMode(s) !== 'never' ? duringSecondPass(() => secondPass(s, date, g, mine, order, people, fair, idx, fixed, strict, mark)) : 0;
+  n += two;
   const co = opt.only ? NO_CADRE : fillCadreOnly(s, date, g, rooms, opt.filler);
-  const { empty, warn } = emptyAndWarn(s, date, g, mine, order, skNone, idx, [...fixedWarn, ...(nHol + lim.hol ? [holText(date, nHol + lim.hol)] : []), ...lim.warn, ...two.warn, ...co.warn]);
+  const { empty, warn } = emptyAndWarn(s, date, g, mine, order, skNone, idx, [...fixedWarn, ...(nHol + lim.hol ? [holText(date, nHol + lim.hol)] : []), ...lim.warn, ...co.warn]);
   return { guards: { ...s.guards, [date]: g }, n: n + co.n, empty: [...empty, ...co.empty], warn, ...(co.cadreList ? { cadreList: co.cadreList } : {}) };
 }
 

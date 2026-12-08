@@ -150,6 +150,18 @@ function summaryBoxes(F: MonthFill, emp: FillDone[], warnN: number) {
         {box(emp.length, 'μέρες με κενές θέσεις', emp.length ? 'is-warn' : undefined)}
         {box(warnN, 'χωρίς άλλη επιλογή', warnN ? 'is-warn' : undefined)}
       </div>
+      {F.spread && (
+        <div className="month-fill__p">
+          <b>{F.spread.head}</b>
+          {F.spread.out.length > 0 && (
+            <ul className="month-fill__list">
+              {F.spread.out.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       {F.stopped && <p className="month-fill__p">Οι υπόλοιπες μέρες έμειναν όπως ήταν.</p>}
       {emp.length > 0 && (
         <p className="note is-warn month-fill__p">
