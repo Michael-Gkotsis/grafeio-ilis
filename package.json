@@ -24,6 +24,8 @@
     "bench:full": "esbuild bench/full.ts --bundle --platform=node --target=node16 --outfile=dist/bench-full.js --log-level=warning --external:electron && node dist/bench-full.js",
     "bench:ui": "node bench/ui/run.mjs --electron",
     "bench:screens": "node bench/ui/screens.mjs",
+    "ds:export": "node scripts/ds/export.mjs",
+    "ds:local": "vite --config vite.config.mjs --port 5199 --strictPort",
     "bench:reports": "esbuild bench/reports.ts --bundle --platform=node --target=node16 --outfile=dist/bench-reports.js --log-level=warning --external:electron && node dist/bench-reports.js",
     "bench:golden": "esbuild bench/golden-reports.ts --bundle --platform=node --target=node16 --outfile=dist/golden.js --log-level=warning --external:electron && node dist/golden.js",
     "bench:ui:reports": "node bench/ui/reports.mjs",
