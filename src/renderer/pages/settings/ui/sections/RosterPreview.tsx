@@ -9,6 +9,8 @@ import type { ImportPreview } from '../../../../../shared/api';
 import { useStore } from '../../../../shared/model';
 import { Alert, Badge, Button } from '../../../../shared/ui';
 import { useRoster } from '../../model/useRoster';
+import { missingText, nothingChanges, seatsText } from '../../model/rosterView';
+import { listNames } from '../../../../../core/commands/importNames';
 
 export interface RosterPreviewProps {
   /** The preview the main process made of the roster file. */
@@ -45,6 +47,28 @@ function rosterTiles(pv: ImportPreview) {
   );
 }
 
+/** The men by name: new, back in the strength, put out by the file, and the rows that match nobody. */
+function rosterNames(pv: ImportPreview) {
+  const lines: [string, string[], string][] = [
+    ['Νέοι', pv.newNames, 'info'],
+    ['Ξαναμπαίνουν στη δύναμη', pv.backNames, 'info'],
+    ['Βγαίνουν εκτός δύναμης από το φύλλο «ΕΚΤΟΣ ΔΥΝΑΜΗΣ»', pv.outNames, 'info'],
+    ['Δεν ταιριάζουν (δεν μπαίνουν στην εφαρμογή· βρες τους στους Στρατιώτες)', pv.unmatched, 'warn'],
+  ];
+  return lines
+    .filter(([, names]) => names.length)
+    .map(([title, names, tone]) => (
+      <Alert key={title} tone={tone === 'warn' ? 'warn' : 'info'}>
+        <span>
+          <b>
+            {title} ({names.length}):
+          </b>{' '}
+          {listNames(names)}
+        </span>
+      </Alert>
+    ));
+}
+
 /** What the file says: the matching total, the changes (first 120), the warnings and the rows that look wrong. */
 function rosterFindings(pv: ImportPreview) {
   return (
@@ -70,9 +94,15 @@ function rosterFindings(pv: ImportPreview) {
           {pv.changes.length > 120 && <p>… και {pv.changes.length - 120} ακόμα</p>}
         </details>
       )}
+      {rosterNames(pv)}
       {!pv.changes.length && !pv.added && (
         <Alert tone="ok">
           <span>✓ Η εφαρμογή έχει ήδη ό,τι γράφει το Excel για όσους υπάρχουν.</span>
+        </Alert>
+      )}
+      {pv.notRoster && (
+        <Alert tone="bad">
+          <span>{pv.notRoster}</span>
         </Alert>
       )}
       {pv.warnings.map((w) => (
@@ -104,6 +134,7 @@ function rosterFindings(pv: ImportPreview) {
 export function RosterPreview({ pv, onDone, onCancel }: RosterPreviewProps) {
   const { deact, setDeact, okd, setOkd, busy, err, doubt, go } = useRoster(pv, onDone);
   const { state } = useStore();
+  const same = nothingChanges(pv, deact);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
       <div>
@@ -142,12 +173,7 @@ export function RosterPreview({ pv, onDone, onCancel }: RosterPreviewProps) {
           <span>
             <b>Όσοι δεν είναι στο αρχείο → εκτός δύναμης</b>
             <small>
-              {pv.missing
-                ? pv.missing + ' άτομα της εφαρμογής δεν βρέθηκαν στο αρχείο.'
-                : 'Όλοι της εφαρμογής βρέθηκαν στο αρχείο.'}
-              {
-                ' Όσοι έχουν ιστορικό κρατιούνται· όσοι δεν έχουν καμία καταχώρηση (π.χ. λάθος γραμμές παλιάς εισαγωγής) σβήνονται.'
-              }
+              {missingText(pv, deact)} {seatsText(pv, deact)}
             </small>
           </span>
         </label>
@@ -156,8 +182,12 @@ export function RosterPreview({ pv, onDone, onCancel }: RosterPreviewProps) {
         <Button variant="outline" onClick={onCancel}>
           Άκυρο
         </Button>
-        <Button disabled={busy || (doubt && !okd)} why="Τσέκαρε πρώτα «Το έλεγξα, συνέχισε»" onClick={go}>
-          Εισαγωγή {pv.total} ατόμων
+        <Button
+          disabled={busy || same || (doubt && !okd)}
+          why={same ? 'Το αρχείο δεν αλλάζει τίποτα' : 'Τσέκαρε πρώτα «Το έλεγξα, συνέχισε»'}
+          onClick={go}
+        >
+          {same ? 'Δεν αλλάζει τίποτα' : 'Εισαγωγή ' + pv.total + ' ατόμων'}
         </Button>
       </div>
       <span className="note">

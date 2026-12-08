@@ -10,7 +10,8 @@ import crypto from 'crypto';
 import path from 'path';
 import { dialog } from 'electron';
 import type { ImportPreview } from '../../../shared/api';
-import { apply, rosterChanges } from '../../../shared/commands';
+import { importNames, rosterChanges } from '../../../shared/commands';
+import { today } from '../../../shared/dates';
 import { parseRoster, type RawSheet } from '../../../shared/roster';
 import { withRoomExtras } from '../../../shared/roomExtra';
 import {
@@ -24,7 +25,7 @@ import {
 import { bindingOf, srcMeta, stampNow } from '../../app/bindings';
 import { pending, store, win } from '../../app/state';
 import { readBook } from '../../sources';
-import { ctx, fail, runCmd } from '../commands';
+import { fail, runCmd } from '../commands';
 import { markSynced } from './binding';
 import { notReports, ovOf, sheetOf } from './book';
 import { notify } from './status';
@@ -96,20 +97,12 @@ export async function rosterPreview(
         );
         return x ? ({ file, sheet: x.sheet, header: x.header, cols: x.cols, write: true } as SourceBinding) : null;
       })();
-    const sim = apply(
-      store.state,
-      { t: 'importPeople', rows: r.rows, source: path.basename(file), deactivateMissing: true },
-      ctx(),
-    ).state;
-    const before = new Set(store.state.people.map((p) => p.id));
-    const added = sim.people.filter((p) => !before.has(p.id)).length;
-    const missing = sim.people.filter(
-      (p) =>
-        before.has(p.id) &&
-        !p.active &&
-        store.state.people.find((q) => q.id === p.id)!.active &&
-        !r.rows.some((x) => x.asm && x.asm === p.asm),
-    ).length;
+    const names = importNames(store.state, r.rows, path.basename(file), today());
+    // a file with no ΑΣΜ at all is not a roster (P-002: a weapons file was read as one); the window asks a second press
+    const notRoster =
+      !b?.own && !r.rows.some((x) => x.asm)
+        ? 'Δεν μοιάζει με Δυναμολόγιο: το αρχείο δεν έχει στήλη ΑΣΜ, ούτε φύλλο «ΣΥΝΟΛΙΚΟ» με στρατιώτες.'
+        : '';
     const token = crypto.randomUUID();
     pending.clear(); // one preview at a time: the cancelled ones do not keep the sheet in memory
     pending.set(token, {
@@ -123,11 +116,13 @@ export async function rosterPreview(
       ok: true,
       token,
       file: path.basename(file),
-      total: r.rows.length,
+      total: r.rows.length - names.unmatched.length,
       active: r.rows.filter((x) => x.active !== false).length,
-      added,
-      updated: r.rows.length - added,
-      missing,
+      added: names.newNames.length,
+      updated: r.rows.length - names.newNames.length - names.unmatched.length,
+      missing: names.missingNames.length,
+      ...names,
+      notRoster,
       warnings: r.warnings,
       essos: r.essos,
       skipped: r.skipped,

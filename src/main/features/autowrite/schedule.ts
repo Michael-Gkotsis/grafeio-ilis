@@ -87,6 +87,15 @@ export const HOLD_RESTORE =
   'Έγινε επαναφορά της βάσης από αντίγραφο, οπότε το Excel μπορεί να έχει νεότερα στοιχεία. Η εφαρμογή δεν γράφει εδώ μόνη της μέχρι να πατήσεις «Ανανέωση από Excel» ή «Ενημέρωση Excel» (με προεπισκόπηση).';
 
 /**
+ * Reason shown when «Επαναφορά ΕΣΣΟ» puts a kind on hold (P-254): says the series changed and names the safe button first.
+ * @param day dd/mm/yyyy
+ */
+export const holdEsso = (day: string) =>
+  'Η σειρά άλλαξε στις ' +
+  day +
+  ' (Επαναφορά ΕΣΣΟ) και το Excel μπορεί να έχει άλλους στρατιώτες. Η εφαρμογή δεν γράφει εδώ μόνη της. Πάτα πρώτα «Ενημέρωση Excel» (δείχνει τι θα γραφτεί). Το «Ανανέωση από Excel» βγάζει από τη δύναμη όσους λείπουν από το αρχείο.';
+
+/**
  * Stops the listed kinds from being written back by themselves (only those with a file that was synced before).
  * @param why the text shown to the user
  */

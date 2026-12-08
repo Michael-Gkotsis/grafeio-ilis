@@ -7,6 +7,7 @@ import type { AppState, AuditEntry } from '../../core/model/state';
 import type { Settings } from '../../core/model/settings';
 import type { Command } from '../commands';
 import type { ISODate } from '../../core/lib/dates';
+import type { ImportNames } from '../../core/commands/importNames';
 import type { ExportKind } from '../../core/model/exportKind';
 import type { Check } from '../preflight';
 import type { Esso } from '../esso';
@@ -135,7 +136,7 @@ export interface ExcelBusy {
   at?: string;
   error?: string;
 } // the indicator «Γράφεται στο Excel…» / «Γράφτηκε 10:42»
-export interface ImportPreview {
+export interface ImportPreview extends ImportNames {
   ok: true;
   token: string;
   file: string;
@@ -152,6 +153,8 @@ export interface ImportPreview {
   suspicious: string[];
   changes: { who: string; what: string }[];
   same: number;
+  /** Not empty = the file does not look like a roster: the window says it in red and asks a second press (P-002). */
+  notRoster: string;
 }
 
 // Excel files: one workbook as the mapping sees it (cell values and the tables that were recognised)

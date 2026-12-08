@@ -19,6 +19,8 @@ import { OUT_NOTE } from '../model/person';
 import type { ImportRow } from '../model/importRow';
 import { withOrigin, type UserLists } from '../people/ranks';
 import { PKEYS, personalFromCell, type PKey } from '../people/personal';
+import { matchOutRow } from '../people/matchOut';
+import { personalWarnings } from './rosterPersonal';
 import type { CellValue } from '../model/cells';
 import { DN_WORD, HEADERS, essosOf, isDnYes, isPersonRow, stripDn, type Field } from './rosterColumns';
 
@@ -228,6 +230,26 @@ export function parseRoster(
     OV = [];
   }
 }
+// The sheet «ΕΚΤΟΣ ΔΥΝΑΜΗΣ»: who is out and why. A row with no ΑΣΜ finds the man of the first sheet (rank + name, father on
+// a tie); else it waits for the app's people (`outRows`) and never becomes a new person (P-240).
+function readOutside(outside: RawSheet | undefined, recs: Rec[], out: Map<string, Rec>) {
+  const inactive = new Map<string, string>(),
+    outRows = new Set<string>();
+  const mainKey = new Map(recs.map((r) => [r, r.asm ? '#' + r.asm : keyOf(r)]));
+  if (outside)
+    for (const r of records(outside)) {
+      const k = r.asm ? '#' + r.asm : keyOf(r);
+      const hit = r.asm || out.has(k) ? null : matchOutRow(recs, r);
+      if (hit) {
+        inactive.set(mainKey.get(hit)!, r.remarks);
+        continue;
+      }
+      inactive.set(k, r.remarks);
+      if (!out.has(k)) out.set(k, r);
+      if (!r.asm && !recs.some((x) => keyOf(x) === k)) outRows.add(k);
+    }
+  return { inactive, outRows };
+}
 function parse(sheets: RawSheet[], ov: RosterOverrides, lists?: UserLists, unit = false): RosterResult {
   const warnings: string[] = [];
   const named = (o?: RosterOverride) => (o ? sheets.find((s) => s.name === o.sheet) : undefined);
@@ -239,7 +261,7 @@ function parse(sheets: RawSheet[], ov: RosterOverrides, lists?: UserLists, unit 
   if (!main)
     return {
       rows: [],
-      warnings: ['Δεν βρέθηκε φύλλο με στήλες «Επώνυμο» και «Όνομα».'],
+      warnings: ['Δεν μοιάζει με Δυναμολόγιο: δεν βρέθηκε φύλλο με στήλες «Επώνυμο» και «Όνομα».'],
       main: '',
       essos: '',
       skipped: [],
@@ -284,12 +306,7 @@ function parse(sheets: RawSheet[], ov: RosterOverrides, lists?: UserLists, unit 
     }
   const dnCol = recs.some((r) => r.dn != null);
   const outside = named(ov.outside) || byName(/^ΕΚΤΟΣ/);
-  const inactive = new Map<string, string>();
-  if (outside)
-    for (const r of records(outside)) {
-      inactive.set(r.asm ? '#' + r.asm : keyOf(r), r.remarks);
-      if (!out.has(r.asm ? '#' + r.asm : keyOf(r))) out.set(r.asm ? '#' + r.asm : keyOf(r), r);
-    }
+  const { inactive, outRows } = readOutside(outside, recs, out);
   const all = [...out.values()];
   const rows: ImportRow[] = [...out.entries()].map(([k, r]) => {
     const off = inactive.has(k);
@@ -322,6 +339,7 @@ function parse(sheets: RawSheet[], ov: RosterOverrides, lists?: UserLists, unit 
     if (off) row.notes = OUT_NOTE + (inactive.get(k) ? ': ' + inactive.get(k) : '');
     // with a sheet ΕΚΤΟΣ in the file we know who is in strength; without it the import decides (commands.ts)
     if (outside) row.active = !off;
+    if (outRows.has(k)) row.outRow = true;
     // only when the file says something about ΔΝ; otherwise whatever is set in the app stays
     if (dnSheet || dnCol) row.dn = !!r.dn || dnWord || dnList.has('#' + r.asm) || dnList.has(keyOf(r));
     else if (dnWord) row.dn = true;
@@ -337,8 +355,9 @@ function parse(sheets: RawSheet[], ov: RosterOverrides, lists?: UserLists, unit 
     );
   const noRoom = rows.filter((r) => r.active !== false && r.room == null).length;
   if (noRoom) warnings.push(noRoom + ' άτομα χωρίς θάλαμο: δεν θα μπαίνουν στην πρόταση εξόδου ανά θάλαμο.');
-  const noAsm = rows.filter((r) => !r.asm).length;
+  const noAsm = rows.filter((r) => !r.asm && !r.outRow).length;
   if (noAsm) warnings.push(noAsm + ' άτομα χωρίς ΑΣΜ: ταιριάζουν μόνο με ονοματεπώνυμο και πατρώνυμο.');
+  warnings.push(...personalWarnings(rows));
   // Second safety net: the sheet writes its own «ΣΥΝΟΛΟ». If it does not agree with what we found, say so before the import.
   const declared = declaredTotal(main);
   const found = recs.length;

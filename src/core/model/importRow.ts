@@ -17,4 +17,9 @@ export interface ImportRow extends Omit<Person, 'id' | 'active' | 'post' | 'atta
   post?: string | null;
   attached?: boolean;
   notes?: string;
+  /**
+   * The row comes from the sheet «ΕΚΤΟΣ ΔΥΝΑΜΗΣ» and has no ΑΣΜ: the import looks for the man in the app by rank, surname,
+   * name (and father) and takes him out of the strength; it never makes a new person from it.
+   */
+  outRow?: true;
 }
