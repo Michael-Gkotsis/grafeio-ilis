@@ -12,6 +12,7 @@ import fs from 'fs';
 import type { Fail, FormPv, FormPvReq } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
 import { skipCountOf, unplacedCountOf } from '../../../core/excel-in/cellMapSkip';
+import { withAdvice } from '../../../core/excel-in/cellMapAdvice';
 import { readMeta } from '../../app/meta';
 import { store } from '../../app/state';
 import type { FormKind } from '../../../shared/sources';
@@ -25,7 +26,8 @@ const CACHE_MAX = 8;
 /** A preview that says some seats of the day are not on the unit's form (P-151) also gets how many, and the way to the map screen. */
 function withMapOpen(pv: FormPv, kind: FormPvReq['kind'], s: AppState): FormPv {
   const mapOpen = mapOpenOf(kind, s, pv.warnings);
-  return mapOpen ? { ...pv, offPaper: skipCountOf(pv.warnings) + unplacedCountOf(pv.warnings), mapOpen } : pv;
+  const shown = { ...pv, warnings: withAdvice(pv.warnings) };
+  return mapOpen ? { ...shown, offPaper: skipCountOf(pv.warnings) + unplacedCountOf(pv.warnings), mapOpen } : shown;
 }
 
 /** Registers `formPreview`. */

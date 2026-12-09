@@ -22,7 +22,8 @@ import { serial } from '../../app/serial';
 import { store } from '../../app/state';
 import { fail, runCmd } from '../commands';
 import { X, produce } from './build';
-import { formDirChecked, formOf, mapOpenOf, tplStopOf } from './forms';
+import { withAdvice } from '../../../core/excel-in/cellMapAdvice';
+import { formDirChecked, formOf, mapButton, mapOpenOf, tplStopOf } from './forms';
 import { readOuts, rememberOut, sameOnDisk } from './outs';
 
 /** What the print preview answers: opened, or the reason it did not. */
@@ -105,7 +106,11 @@ async function exportFile(kind: ExportKind, date: ISODate, given: ExportOpts): P
     const checks = preflight(kind, s, date);
     if (hasErrors(checks))
       return { ok: false, error: 'Ο προέλεγχος βρήκε λάθη που πρέπει να διορθωθούν πρώτα', checks };
-    if (checks.length && !opts.ack) return { ok: false, error: 'Θέλει επιβεβαίωση', checks, needAck: true };
+    if (checks.length && !opts.ack) {
+      // the unit's own file is in use: the window offers «Μία φορά με το έντυπο της εφαρμογής» (PR 2.13)
+      const own = opts.appTpl ? undefined : mapButton(kind, s);
+      return { ok: false, error: 'Θέλει επιβεβαίωση', checks, needAck: true, ...(own ? { ownForm: own } : {}) };
+    }
     const { r, out, where } = await serial(async () => {
       const r = await produce(kind, date, s, opts.sigs, opts.headId, opts.appTpl);
       // a folder of a drive that is not on this PC: the default folder of the app, with a warning (P-224)
@@ -158,7 +163,8 @@ async function exportFile(kind: ExportKind, date: ISODate, given: ExportOpts): P
       if (!p.ok) warnings.push('Δεν άνοιξε η εκτύπωση: ' + p.error);
     } else if (opts.open) shell.openPath(out);
     const mapOpen = mapOpenOf(kind, store.state, warnings);
-    return { ok: true, file: out, warnings, ...(mapOpen ? { mapOpen } : {}) };
+    // an ΗΚΑΙ warning on a unit's form ends with what to do next (P-114)
+    return { ok: true, file: out, warnings: withAdvice(warnings), ...(mapOpen ? { mapOpen } : {}) };
   } catch (e) {
     if (e instanceof LockedError) return { ok: false, error: e.message, locked: true };
     if (e instanceof TemplateError) {

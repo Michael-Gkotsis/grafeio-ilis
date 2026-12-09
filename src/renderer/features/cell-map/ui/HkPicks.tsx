@@ -11,7 +11,7 @@ import type { Settings } from '../../../../core/model/settings';
 import type { ISODate } from '../../../../core/lib/dates';
 import { dmy } from '../../../../core/lib/dates';
 import { upper } from '../../../../core/lib/text';
-import { hkRowLabel } from '../../../../core/model/unit';
+import { HK, hkRowLabel } from '../../../../core/model/unit';
 import { absKeysOf, hkColLabel, hkRowList, hkRowsOf, kolKeysOf } from '../../../../core/people/hkRows';
 import type { RowRule } from '../../../../core/excel-in/hkRules';
 import { SEEN_WORDS } from '../../../../core/excel-in/cellMapSeen';
@@ -83,7 +83,7 @@ export function WhoPick({ settings, row, onRow }: WhoPickProps) {
           Κανένας
         </Button>
       </div>
-      <fieldset className="cmap__checks" aria-label="Γραμμές της ΗΚΑΙ που μετρά">
+      <fieldset className="cmap__checks" aria-label={'Γραμμές της ' + HK() + ' που μετρά'}>
         {all.map((k) => (
           <Tick
             key={k}

@@ -76,6 +76,19 @@ function gateFoot(r: Runner, errs: Check[], close: (ok: boolean) => void) {
       <Button variant="outline" data-autofocus="" onClick={() => close(false)}>
         Άκυρο
       </Button>
+      {gate!.own && (
+        <Button
+          variant="outline"
+          data-tip="Μόνο αυτή τη φορά. Το αρχείο σου μένει στα Αρχεία Excel."
+          onClick={async () => {
+            const g = gate!;
+            setGate(null);
+            g.resolve(await exec(g.kind, g.date, g.label, true, g.print, g.sigs, g.headId, true));
+          }}
+        >
+          Μία φορά με το έντυπο της εφαρμογής
+        </Button>
+      )}
       <Button
         onClick={async () => {
           const g = gate!;

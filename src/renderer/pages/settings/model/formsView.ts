@@ -52,3 +52,30 @@ export function formBindingOf(
  */
 export const formSaveText = (label: string, b: FormBinding): string =>
   label + ': ' + (b.file ? base(b.file) : 'το έντυπο της εφαρμογής') + (b.sheet ? ' › ' + b.sheet : '');
+
+/**
+ * «Προεπιλογή»: the form of the app again, but the folder choice stays (P-090 b): the folder, and «χωρίς υποφάκελο μήνα»
+ * (P-231).
+ * @param b - the binding stored now
+ * @returns the binding with only `dir` and `monthly`; null when the form has neither (nothing is stored then)
+ */
+export function defaultBinding(b: FormBinding): FormBinding | null {
+  const keep: FormBinding = { ...(b.dir ? { dir: b.dir } : {}), ...(b.monthly === false ? { monthly: false } : {}) };
+  return Object.keys(keep).length ? keep : null;
+}
+
+/** The text of the toast after «Προεπιλογή». */
+export const defaultText = (label: string, kept: boolean): string =>
+  label + ': ξανά με το έντυπο της εφαρμογής' + (kept ? ' (ο φάκελος μένει)' : ' και τον φάκελο της εφαρμογής');
+
+/**
+ * The binding a picked file gets for a form that has a «Χάρτης…»: the sheets the app found, the folder choice and the
+ * month box of now. The ΗΚΑΙ cell changes of the old window stay only for the same file.
+ * @param i - what main found in the file
+ * @param current - the binding stored now
+ */
+export function pickedBinding(form: FormKind, i: FormInfo, current: FormBinding): FormBinding {
+  const same = !!current.file && current.file === i.file;
+  const b = formBindingOf(form, i, current, i.sheet, i.sheet2 || '', null);
+  return same ? b : { ...b, cells: undefined };
+}

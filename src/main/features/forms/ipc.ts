@@ -22,15 +22,20 @@ import { fail, reply, runCmd } from '../commands';
 import { formBinding } from '../exports';
 import { formInfo } from './info';
 import { knownPath } from './known';
+import { knownMapOf } from './mapKnown';
 import { registerTplIpc } from './tplIpc';
 import { registerCellMapIpc } from './cellMapIpc';
 
 /** Registers the five form-template channels; `pickXlsx` opens the Excel file dialog (and allows the file). */
 export function registerFormsIpc(pickXlsx: (title: string) => Promise<string | null>) {
   handle('formPick', async (_e, f: FormKind) => {
-    const file = await pickXlsx('Το Excel της μονάδας για ' + f);
+    // the title says the name of the form, never its code word (P-091)
+    const file = await pickXlsx('Το Excel της μονάδας για ' + formWord(f));
     if (!file) return null;
-    return formInfo(f, file);
+    const info = await formInfo(f, file);
+    if (!info.ok) return info;
+    const map = await knownMapOf(f, file);
+    return map ? { ...info, map } : info;
   });
   handle('formInfo', (_e, f: FormKind) => formInfo(f));
   handle('formSave', (_e, f: FormKind, b: FormBinding | null) => {

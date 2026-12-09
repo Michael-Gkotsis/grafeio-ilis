@@ -19,13 +19,14 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { dialog } from 'electron';
+import { app, dialog } from 'electron';
 import type { FormKind } from '../../../shared/sources';
 import type { Fail } from '../../../shared/ipc/results';
 import type { MapCopyOpts, MapModelOpts, MapScreen, MapTried } from '../../../shared/ipc/cellMap';
 import type { Phase } from '../../../core/model/duty';
 import type { MapSaveReq, MapTryReq } from '../../../core/excel-in/cellMapEdit';
 import { cellMapFor, cellMapsOf, type CellMap } from '../../../core/excel-in/cellMap';
+import { copiesFor, noteTo, type CopyNotes } from '../../../core/excel-in/cellMapKnown';
 import { priorMaps, withCopy } from '../../../core/excel-in/cellMapMove';
 import { seenOf } from '../../../core/excel-in/cellMapSeen';
 import { phaseList, phaseName } from '../../../core/model/settingsAccess';
@@ -42,6 +43,9 @@ import { xlsxBuffer } from '../../tplAdapt';
 import { fail, reply, runCmd } from '../commands';
 import { formBinding, mapName } from '../exports';
 import { previewOf } from '../print/formPreview';
+
+/** Copies made before the map of their source was saved: source sha1 → copy sha1 (this session). */
+const copyNotes: CopyNotes = new Map();
 
 /** The file a map is made for: a services form, the ΗΚΑΙ or Εξοδούχοι, with the unit's own .xlsx file. Throws otherwise. */
 function mapFile(f: FormKind, file?: string): string {
@@ -62,7 +66,7 @@ function mapFile(f: FormKind, file?: string): string {
 }
 
 /** The services forms this template gives: ΣΒΕΝ or ΣΠΕΝ and the user's forms on the same base. */
-function mapPhases(f: FormKind): { id: Phase; name: string }[] {
+export function mapPhases(f: FormKind): { id: Phase; name: string }[] {
   const settings = store.state.settings;
   const base = f === 'frouraSpen' ? 'spen' : 'sven';
   return phaseList(settings)
@@ -104,7 +108,7 @@ const asMapReq = (f: FormKind, r: MapTryReq | MapSaveReq) => {
 };
 
 /** The map kind of a form: `hkai`, `outs`, else `services`. */
-const kindOf = (f: FormKind): CellMap['kind'] => (f === 'hkai' ? 'hkai' : f === 'outs' ? 'outs' : 'services');
+export const kindOf = (f: FormKind): CellMap['kind'] => (f === 'hkai' ? 'hkai' : f === 'outs' ? 'outs' : 'services');
 
 /** The picture of one sheet as it prints, with the cell of every `td` in `data-a`. */
 const sheetPic = (file: string, data: Buffer, sheet: string) =>
@@ -141,7 +145,8 @@ async function saveMap(f: FormKind, req: MapSaveReq) {
     id: old?.id || crypto.randomUUID(),
     name: mapName(file),
     done,
-    copies: old?.copies,
+    // copies made before this map was saved are known now (R3-1)
+    copies: copiesFor(copyNotes, hash, old?.copies),
     // the unit and the signers of today: the export warns when they change after this save (P-213)
     seen: seenOf(store.state.settings),
   });
@@ -157,6 +162,8 @@ async function saveMap(f: FormKind, req: MapSaveReq) {
  */
 async function noteCopy(source: Buffer, copy: string): Promise<void> {
   const hash = tplHash(source);
+  // a map saved LATER takes the copy from here (R3-1)
+  noteTo(copyNotes, hash, copy);
   for (const map of cellMapsOf(store.state.settings).filter((m) => m.hash === hash)) {
     const next = withCopy(map, copy);
     if (next !== map) runCmd({ t: 'setCellMap', map: next, text: '«' + map.name + '» · αντίγραφο' });
@@ -174,7 +181,8 @@ async function copyMap(f: FormKind, o?: MapCopyOpts) {
   const base = path.basename(file).replace(/\.[^.]+$/, '');
   const pick = await dialog.showSaveDialog(win!, {
     title: 'Αποθήκευση αντιγράφου με τις αλλαγές',
-    defaultPath: path.join(path.dirname(file), base + ' (με αλλαγές).xlsx'),
+    // Έγγραφα, never the folder of the unit's own file: a careless Enter must not put the copy next to it (P-182 a)
+    defaultPath: path.join(app.getPath('documents'), base + ' (με αλλαγές).xlsx'),
     filters: [{ name: 'Excel', extensions: ['xlsx'] }],
   });
   if (pick.canceled || !pick.filePath) return null;

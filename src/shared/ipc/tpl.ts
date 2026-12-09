@@ -7,6 +7,7 @@
 // Why: ported from main (#349–#351); kept out of types.ts, which is at its size limit.
 // Covering test: test/tpl-map.test.ts, test/ipc-contract.test.ts.
 import type { ModelRes, TplReq, TryRes } from '../../core/excel-in/tplMap';
+import type { MapKnown } from '../../core/excel-in/cellMapKnown';
 import type { ListModel, ListReq, ListTryRes } from '../../core/excel-in/listMap';
 import type { FormKind, HkaiMap } from '../sources';
 import type { CmdResult, Fail } from './results';
@@ -33,6 +34,8 @@ export interface FormInfo {
   hkai?: { map: HkaiMap; found: number; total: number; missing: string[] };
   /** Only for the unit's own ΗΚΑΙ/ΗΚΑΛ file (Πρότυπο μονάδας). */
   adapt?: AdaptInfo;
+  /** A file just picked that the app knows: its map is kept, not finished, or the map of an earlier form of the file exists. */
+  map?: MapKnown;
 }
 
 export interface TplApi {

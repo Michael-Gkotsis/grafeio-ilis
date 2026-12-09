@@ -569,9 +569,17 @@ const settingsSourcesEsso = {
   run: async S => {
     await settingsGo(S, 'Αρχεία Excel');
     await S.snap('files');
-    for (const label of ['Κελιά…', 'Φύλλα…', 'Εισαγωγή νέου Excel…']) {
-      await S.dialog(`files: ${label}`, () => S.click(label));
-    }
+    // PR 2.13: «Κελιά…» and «Φύλλα…» are rows of the «Περισσότερα ▾» of a form row («Χάρτης…» is the main button)
+    const viaMore = async label => {
+      for (const m of await S.page.locator('.srcrow .more__btn').all()) {
+        await m.click();
+        const item = S.page.locator('[role=menuitem]').filter({ hasText: label }).first();
+        if (await item.count()) return item.click();
+        await S.page.keyboard.press('Escape');
+      }
+    };
+    for (const label of ['Κελιά…', 'Φύλλα…']) await S.dialog(`files: ${label}`, () => viaMore(label));
+    await S.dialog('files: Εισαγωγή νέου Excel…', () => S.click('Εισαγωγή νέου Excel…'));
     await settingsGo(S, 'ΕΣΣΟ');
     await S.snap('esso');
     await S.dialog('esso: new ΕΣΣΟ wizard', () => S.click('Νέα ΕΣΣΟ…'));

@@ -18,6 +18,7 @@ import type { ExportKind, TemplateInfo, TplStop } from '../../../shared/api';
 import { TemplateError } from '../../exports';
 import { dnWarned } from '../../../core/excel-in/cellMapDn';
 import { seenWarned } from '../../../core/excel-in/cellMapSeen';
+import { noCellWarned } from '../../../core/excel-in/cellMapAdvice';
 import { skipCountOf, unplacedCountOf } from '../../../core/excel-in/cellMapSkip';
 import type { FormBinding, FormKind } from '../../../shared/sources';
 import { unitKindOf, unitText } from '../../../shared/unit';
@@ -96,7 +97,7 @@ export function tplStopOf(kind: ExportKind, s: AppState, e: unknown): TplStop | 
 /** The exports of a form that the unit can fill from its own file. */
 const MAPPED: ExportKind[] = ['froura', 'frouraPsk', 'hkai', 'outs', 'outsPsk'];
 /** The way to the map screen of the unit's own file of `kind`; undefined when the form has no map screen or no own file. */
-function mapButton(kind: ExportKind, s: AppState): TplStop | undefined {
+export function mapButton(kind: ExportKind, s: AppState): TplStop | undefined {
   if (!MAPPED.includes(kind)) return undefined;
   const form = formOf(kind, s);
   const file = formBinding(form).file;
@@ -110,7 +111,11 @@ function mapButton(kind: ExportKind, s: AppState): TplStop | undefined {
  * @see test/cell-map-skip.test.ts
  */
 export function mapOpenOf(kind: ExportKind, s: AppState, warnings: string[]): TplStop | undefined {
-  const open = skipCountOf(warnings) + unplacedCountOf(warnings) > 0 || dnWarned(warnings) || seenWarned(warnings);
+  const open =
+    skipCountOf(warnings) + unplacedCountOf(warnings) > 0 ||
+    dnWarned(warnings) ||
+    seenWarned(warnings) ||
+    noCellWarned(warnings);
   return open ? mapButton(kind, s) : undefined;
 }
 /**

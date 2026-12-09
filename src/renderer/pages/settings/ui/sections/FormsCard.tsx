@@ -7,8 +7,9 @@
 import type { ChangeEvent } from 'react';
 import type { FormOut } from '../../../../../shared/api';
 import type { FormKind } from '../../../../../shared/sources';
-import { Badge, Button, Card } from '../../../../shared/ui';
+import { Badge, Button, Card, MoreMenu, type MoreRow, type MoreSection } from '../../../../shared/ui';
 import { base } from '../../../../widgets/sources-alert';
+import { defaultBinding, defaultText } from '../../model/formsView';
 import { formList } from '../../model/sourcesView';
 import { useForms } from '../../model/useForms';
 import { ListMapDialog } from '../../../../features/list-map';
@@ -20,49 +21,63 @@ import { monthDir } from '../../model/essoView';
 type FormsModel = ReturnType<typeof useForms>;
 type FormBinding = NonNullable<FormsModel['forms'][FormKind]>;
 
+const MAP_FORMS: FormKind[] = ['froura', 'frouraSpen', 'hkai', 'outs'];
+
+/** The rare buttons of a form row («Περισσότερα»): the older windows and «Προεπιλογή» (the folder stays). */
+function moreSections(m: FormsModel, f: FormKind, label: string, b: FormBinding): MoreSection[] {
+  const { save, editTpl, setMapDlg, setListDlg } = m;
+  const list = f === 'froura' || f === 'frouraSpen' || f === 'outs';
+  const rows: MoreRow[] = [
+    ...(f !== 'check' && (b.file || f === 'hkai' || f === 'outs')
+      ? [{ key: 'sheets', label: f === 'hkai' ? 'Κελιά…' : 'Φύλλα…', onClick: () => editTpl(f) }]
+      : []),
+    ...(f === 'hkai' && b.file
+      ? [
+          {
+            key: 'where',
+            label: 'Πού γράφει η εφαρμογή σε αυτό το Excel…',
+            tip: 'Πες στην εφαρμογή τι σημαίνει κάθε στήλη και γραμμή του εντύπου της μονάδας',
+            onClick: () => setMapDlg({ form: f, file: b.file, sheet: b.sheet }),
+          },
+        ]
+      : []),
+    ...(list && b.file
+      ? [
+          {
+            key: 'where',
+            label: 'Πού γράφει η εφαρμογή σε αυτό το Excel…',
+            tip:
+              f === 'outs'
+                ? 'Πες στην εφαρμογή ποιες είναι οι λίστες εξοδούχων και αδειούχων του αρχείου της μονάδας'
+                : 'Πες στην εφαρμογή ποια θέση της εφαρμογής είναι κάθε θέση της λίστας του αρχείου της μονάδας',
+            onClick: () => setListDlg({ form: f, file: b.file, sheet: b.sheet }),
+          },
+        ]
+      : []),
+    ...(b.file || b.dir
+      ? [
+          {
+            key: 'default',
+            label: 'Προεπιλογή',
+            tip: 'Το έντυπο της εφαρμογής. Ο φάκελος που διάλεξες μένει.',
+            onClick: () => save(f, defaultBinding(b), defaultText(label, !!defaultBinding(b))),
+          },
+        ]
+      : []),
+  ];
+  return rows.length ? [{ key: 'more', rows }] : [];
+}
+
 /** One form: its template and folder, the files it made, the buttons and the month-subfolder box. */
 function formActions(m: FormsModel, f: FormKind, label: string, b: FormBinding) {
-  const { save, pickTpl, editTpl, pickDir, setMapDlg, setListDlg, setCellDlg } = m;
+  const { pickTpl, pickDir, setCellDlg } = m;
+  const sections = moreSections(m, f, label, b);
   return (
     <div className="srcrow__act">
-      {f !== 'check' && (
-        <Button size="sm" variant="outline" onClick={() => pickTpl(f)}>
-          Το Excel της μονάδας…
-        </Button>
-      )}
-      {f !== 'check' && (b.file || f === 'hkai' || f === 'outs') && (
-        <Button size="sm" variant="ghost" onClick={() => editTpl(f)}>
-          {f === 'hkai' ? 'Κελιά…' : 'Φύλλα…'}
-        </Button>
-      )}
-      {f === 'hkai' && b.file && (
+      {MAP_FORMS.includes(f) && b.file && (
         <Button
           size="sm"
-          variant="ghost"
-          data-tip="Πες στην εφαρμογή τι σημαίνει κάθε στήλη και γραμμή του εντύπου της μονάδας"
-          onClick={() => setMapDlg({ form: f, file: b.file, sheet: b.sheet })}
-        >
-          Πού γράφει η εφαρμογή σε αυτό το Excel…
-        </Button>
-      )}
-      {(f === 'froura' || f === 'frouraSpen' || f === 'outs') && b.file && (
-        <Button
-          size="sm"
-          variant="ghost"
-          data-tip={
-            f === 'outs'
-              ? 'Πες στην εφαρμογή ποιες είναι οι λίστες εξοδούχων και αδειούχων του αρχείου της μονάδας'
-              : 'Πες στην εφαρμογή ποια θέση της εφαρμογής είναι κάθε θέση της λίστας του αρχείου της μονάδας'
-          }
-          onClick={() => setListDlg({ form: f, file: b.file, sheet: b.sheet })}
-        >
-          Πού γράφει η εφαρμογή σε αυτό το Excel…
-        </Button>
-      )}
-      {(f === 'froura' || f === 'frouraSpen' || f === 'hkai' || f === 'outs') && b.file && (
-        <Button
-          size="sm"
-          variant="ghost"
+          variant="default"
           data-tip={
             'Δείξε πάνω στην εικόνα του φύλλου ' +
             (f === 'hkai'
@@ -77,19 +92,15 @@ function formActions(m: FormsModel, f: FormKind, label: string, b: FormBinding) 
           Χάρτης…
         </Button>
       )}
+      {f !== 'check' && (
+        <Button size="sm" variant="outline" onClick={() => pickTpl(f)}>
+          Το Excel της μονάδας…
+        </Button>
+      )}
       <Button size="sm" variant="ghost" onClick={() => pickDir(f)}>
         Φάκελος…
       </Button>
-      {(b.file || b.dir) && (
-        <Button
-          size="sm"
-          variant="ghost"
-          data-tip="Το έντυπο και ο φάκελος της εφαρμογής"
-          onClick={() => save(f, null, label + ': ξανά με το έντυπο και τον φάκελο της εφαρμογής')}
-        >
-          Προεπιλογή
-        </Button>
-      )}
+      {sections.length > 0 && <MoreMenu small sections={sections} name={'Περισσότερα: ' + label} />}
     </div>
   );
 }
