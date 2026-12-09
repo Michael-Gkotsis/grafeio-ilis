@@ -167,6 +167,7 @@ export async function listsFill(tpl: Buffer, s: AppState, d: ISODate, o: FillIn)
     }
   }
   const wb = await Workbook.open(tplE); wb.widen = false;
+  wb.keepSize = o.kind === 'outs'; // the unit's exit form keeps its letter size: long names wrap, the row grows (P-085 a)
   const rep = await safeWrite(wb, plan, { ours, dryRun: o.dryRun, margin: 0 });
   for (const x of rep.refused) if (x.reason !== 'conflict') warnings.push('Δεν γράφτηκε το ' + x.ref + ' (' + (x.reason === 'label' ? 'έχει δικό σου κείμενο' : x.reason === 'formula' ? 'έχει τύπο' : x.reason === 'merge-child' ? 'είναι μέσα σε ενωμένο κελί' : 'είναι εκτός πίνακα') + ')');
   const data = o.dryRun ? tpl : await wb.save({ lowerOrd: true });

@@ -47,6 +47,8 @@ export interface SheetPart {
   names?: string[];
   sigs?: { sigs: Sig[] | null; def: Sig[] };
   designed?: boolean;
+  /** the header that moved to the right takes the width of its text (a «Κενός πίνακας», P-204) */
+  spanHead?: boolean;
 }
 
 /**

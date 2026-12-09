@@ -156,6 +156,8 @@ function kindWarnings(s: AppState, d: ISODate, map: CellMap): string[] {
  */
 export async function fillWithMap(tpl: Buffer, s: AppState, d: ISODate, saved: CellMap): Promise<MapFilled> {
   const wb = await Workbook.open(tpl);
+  // the unit's exit form keeps the letter size of its form: a long name wraps and the row grows, it never shrinks (P-085 a)
+  wb.keepSize = saved.kind === 'outs';
   // the rows change first: the cells of the map are the places after the changes
   await applyRowOps(wb, saved.sheet, saved.ops);
   // the rows made for a service that does not run on the day are hidden, not deleted: the map cells keep their places

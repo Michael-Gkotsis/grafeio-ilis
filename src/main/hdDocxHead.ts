@@ -1,16 +1,18 @@
 // The designed header (Settings › Επικεφαλίδες εγγράφων) in the Word of the «Ημερήσια Διαταγή».
 //
-// Purpose: `putDocxHead` (a 3-column table without borders: column widths as in Excel, one paragraph per item,
+// Purpose: `putDocxHead` (a 3-column table without borders: column widths by the width of the text of each box (P-089), one paragraph per item,
 //   pictures inline in word/media) and `makeHdDocx` (the filled Word, with the designed header when there is one).
 //   The table goes in place of the paragraph with the tag {ΚΕΦΑΛΙΔΑ}, else first in the body.
 // Does NOT: fill the other tags (hdDocx.ts `fillDocx` does) or choose the header (core/forms/docHead.ts `headFor`).
 // Owner layer: main (architecture). Uses jszip and shared/images.
-// Why: the same header as the Excel files and the HTML page (core/forms/hdHead.ts); an empty box lends its width.
+// Why: the same header as the Excel files and the HTML page (core/forms/hdHead.ts); an empty box takes no place.
+//   The HTML page (hdHead.ts) still uses equal boxes: only the Word and the print (Excel) follow the text (PR 2.12).
 //   @decision Michael 13/11: document headers with pictures.
-// Covering test: test/doc-head-docx.test.ts, test/head-pick.test.ts.
+// Covering test: test/doc-head-docx.test.ts, test/head-pick.test.ts, test/pr212-text-fits.test.ts.
 import JSZip from 'jszip';
 import type { DocHead, HeadAl, HeadItem } from '../core/model/docHead';
-import { zonesOf } from '../core/forms/headLayout';
+import { CM_PX } from '../core/forms/headLayout';
+import { textPx } from './textfit';
 import { upperOrd } from '../core/lib/text';
 import { loadHeadImage } from './shared/images';
 import { HEAD_TAG, builtinTemplate, fillDocx } from './hdDocx';
@@ -18,6 +20,7 @@ import { HEAD_TAG, builtinTemplate, fillDocx } from './hdDocx';
 /** The text `fillDocx` puts at {ΚΕΦΑΛΙΔΑ}; `putDocxHead` then replaces its paragraph. */
 export const HEAD_MARK = '\u0001ΚΕΦΑΛΙΔΑ\u0001';
 const EMU_CM = 360000; // 1 cm in EMU
+const TW_PX = 15; // 1 px (96 dpi) = 15 twips
 const NS_A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
 const NS_PIC = 'http://schemas.openxmlformats.org/drawingml/2006/picture';
 const NS_R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -132,18 +135,31 @@ function cellOf(x: Ctx, items: HeadItem[], w: number): string {
   const xc = tc(tw, bodyOf(x, rest, tw));
   return `<w:tbl><w:tblPr><w:tblW w:w="${w}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="${right ? tw : iw}"/><w:gridCol w:w="${right ? iw : tw}"/></w:tblGrid><w:tr>${right ? xc + ic : ic + xc}</w:tr></w:tbl><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>`;
 }
+/** The room a box asks for, in twips: its longest text line, a picture above the text, or a picture beside it plus the text. */
+function needTw(x: Ctx, items: HeadItem[]): number {
+  const px = (it: HeadItem) => {
+    if (it.k === 'date') return textPx(upperOrd(x.dateText), { name: x.font, sz: x.defSz, b: true });
+    return it.k === 'text' && it.t ? textPx(upperOrd(it.t), { name: x.font, sz: it.sz ?? x.defSz, b: !!it.b }) : 0;
+  };
+  const pic = (it: ImgItem) => {
+    const img = it.id ? loadHeadImage(it.id, !!it.gray) : null;
+    return img ? (it.h * CM_PX * img.w) / img.h : 0;
+  };
+  const text = Math.max(0, ...items.map(px));
+  const above = Math.max(0, ...items.filter((it): it is ImgItem => it.k === 'img' && !it.side).map(pic));
+  const beside = Math.max(0, ...items.filter((it): it is ImgItem => it.k === 'img' && !!it.side).map(pic));
+  return Math.round((Math.max(text + beside, above) + 8) * TW_PX) + 120; // 120 = the two cell margins
+}
 /** The header table of `width` twips, or null when no box has anything. */
 function tableOf(x: Ctx, head: DocHead, width: number): string | null {
-  // the widths: zonesOf on 60 equal columns (cut at 1/3 and 2/3, an empty box lends its width)
-  const N = 60;
+  // each box with something in it gets the width of its text (P-089): the free room is shared in the same ratio, so the
+  // boxes keep their order and an empty box takes no place
   const used = [0, 1, 2].map((z) =>
     (head.z[z] || []).some((it) => (it.k === 'text' ? !!it.t : it.k === 'img' ? !!it.id : it.k === 'date')),
   );
-  const zs = zonesOf(
-    Array.from({ length: N }, () => 10),
-    used,
-  );
-  const tw = zs.map(([a, b]) => Math.round((Math.max(0, b - a + 1) * width) / N));
+  const asks = [0, 1, 2].map((z) => (used[z] ? needTw(x, head.z[z] || []) : 0));
+  const all = asks.reduce((a, b) => a + b, 0) || 1;
+  const tw = asks.map((a) => Math.round((a * width) / all));
   const live = [0, 1, 2].filter((z) => tw[z] > 0 && (head.z[z] || []).length);
   const grid = live.map((z) => tw[z]);
   if (!grid.length) return null;
