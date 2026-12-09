@@ -127,7 +127,7 @@ export const statusAll = async () => ({
   lost: lostPaths(store.state.settings),
   forms: readOuts()
     .filter((o) => lastDay(o) >= today())
-    .map(({ form, date, file, at, error, pending, manual, kind, stale }) => ({
+    .map(({ form, date, file, at, error, pending, manual, kind, stale, madeDay, printedAt, printedDay, printedHash, hash }) => ({
       form,
       date,
       file,
@@ -137,6 +137,8 @@ export const statusAll = async () => ({
       manual,
       kind,
       stale,
+      ...(madeDay ? { madeDay } : {}),
+      ...(printedAt ? { printedAt, printedDay, changed: !!printedHash && printedHash !== hash } : {}),
     })),
 });
 /** Pushes the status to the window as the `sources` event; never throws (a closed window is skipped). */

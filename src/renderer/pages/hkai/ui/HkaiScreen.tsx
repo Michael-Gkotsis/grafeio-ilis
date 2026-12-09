@@ -10,6 +10,7 @@
 import { Writable } from '../../../shared/model';
 import { useState } from 'react';
 import { ExportDock } from '../../../widgets/export';
+import { PaperNote } from '../../../widgets/sources-alert';
 import { requestLeave } from '../../../shared/lib/pending';
 import { Button, DateBar, Dialog, MoreMenu, NextStep, PageHeader, Tabs } from '../../../shared/ui';
 import { addDays, dm, dmy, dow } from '../../../../shared/dates';
@@ -61,6 +62,7 @@ function HkaiMain() {
         onChange={(d: string) => requestLeave(() => nav.set({ hkaiDate: d }))}
         days={[addDays(today, -1), today, addDays(today, 1)]}
       />
+      <PaperNote kind="hkai" date={date} />
       {mobile ? (
         <>
           <div className="hkai__tabs">

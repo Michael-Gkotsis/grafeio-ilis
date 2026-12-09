@@ -11,7 +11,7 @@ import { HistoryRow } from './HistoryRow';
 
 /** The «Ιστορικό» page: search and source filter, the log (60 lines, then «Δείξε παλιότερες») and the undo button. */
 export function HistoryScreen() {
-  const { audit, today, undo, last, q, setQ, dq, src, setSrc, list, setMore, shown } = useHistory();
+  const { audit, today, undo, last, q, setQ, dq, src, setSrc, list, lines, setMore, shown } = useHistory();
   return (
     <div>
       <PageHeader
@@ -69,16 +69,23 @@ export function HistoryScreen() {
                 </tr>
               </thead>
               <tbody>
-                {shown.map((e) => (
-                  <HistoryRow key={e.id} entry={e} today={today} isLast={e === last} onUndo={undo} />
+                {shown.map((g) => (
+                  <HistoryRow
+                    key={g.entry.id}
+                    entry={g.entry}
+                    count={g.count}
+                    today={today}
+                    isLast={g.entry === last}
+                    onUndo={undo}
+                  />
                 ))}
               </tbody>
             </table>
-            {shown.length < list.length && (
+            {shown.length < lines.length && (
               <div className="toolbar history__more">
                 <Button variant="outline" size="sm" onClick={() => setMore((m) => m + 1)}>
                   {'Δείξε παλιότερες ('}
-                  {list.length - shown.length}
+                  {lines.length - shown.length}
                   {')'}
                 </Button>
               </div>

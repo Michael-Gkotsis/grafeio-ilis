@@ -19,7 +19,9 @@ import { store } from '../../app/state';
 import { handle, handlePrint } from '../../ipc/handle';
 import { cleanOpts, infoOf, renderOpen, sectionsHtml } from '../../print';
 import { fail } from '../commands';
+import { markPrinted } from '../exports';
 import { knownPath } from '../forms';
+import { notify } from '../sources';
 import { savePrintPrefs } from './prefs';
 import { printJobs, printPreview } from './preview';
 
@@ -175,6 +177,7 @@ export function registerPrintJobIpc() {
             margins: { marginType: 'none' },
           },
           (ok, reason) => {
+            if (ok && markPrinted(job.file)) notify();
             if (ok)
               store.addAudit(
                 {

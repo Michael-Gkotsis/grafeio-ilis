@@ -12,6 +12,8 @@ import { Badge, Button } from '../../../shared/ui';
 /** Props of {@link HistoryRow}. */
 export interface HistoryRowProps {
   entry: AuditEntry;
+  /** How many equal entries of the same minute this line holds; 2 or more shows «×N». */
+  count?: number;
   /** ISODate (local time) of today: shown as «Σήμερα» instead of dd/mm. */
   today: string;
   /** True only for the newest action: it is the only one with an undo button. */
@@ -20,7 +22,7 @@ export interface HistoryRowProps {
 }
 
 /** A ledger row. Undone rows get `is-undone` (muted, text struck through); files are joined with « · » or «—». */
-export function HistoryRow({ entry: e, today, isLast, onUndo }: HistoryRowProps) {
+export function HistoryRow({ entry: e, count = 1, today, isLast, onUndo }: HistoryRowProps) {
   return (
     <tr className={e.undone ? 'history__row is-undone' : 'history__row'}>
       <td className="history__time">
@@ -32,10 +34,15 @@ export function HistoryRow({ entry: e, today, isLast, onUndo }: HistoryRowProps)
           day={e.day}
           bold={true}
           after={
-            e.undone && (
+            (e.undone || count > 1) && (
               <>
-                {' '}
-                <Badge>Αναιρέθηκε</Badge>
+                {count > 1 && <b className="history__times"> ×{count}</b>}
+                {e.undone && (
+                  <>
+                    {' '}
+                    <Badge>Αναιρέθηκε</Badge>
+                  </>
+                )}
               </>
             )
           }

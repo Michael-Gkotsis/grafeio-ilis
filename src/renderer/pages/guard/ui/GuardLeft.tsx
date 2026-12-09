@@ -7,6 +7,7 @@
 import { dm } from '../../../../shared/dates';
 import { KIND_NAME, type DutyKind } from '../../../../shared/domain';
 import { rkShort } from '../../../entities/person';
+import { PaperNote } from '../../../widgets/sources-alert';
 import { Alert, Button } from '../../../shared/ui';
 import { monLbl } from '../model/checkView';
 import type { Guard } from '../model/useGuard';
@@ -86,13 +87,7 @@ export function guardLeft(G: Guard) {
           </Button>
         </Alert>
       )}
-      {printed && (
-        <Alert tone="info">
-          <span>
-            Βγήκε Excel για αυτή τη μέρα στις <b>{printed}</b>. Αν αλλάξεις κάτι, βγάλ' το ξανά.
-          </span>
-        </Alert>
-      )}
+      {printed && <PaperNote kind="froura" date={date} />}
       {guardNote(G)}
       {guardNext(G)}
       <div ref={sentinel} aria-hidden="true" />

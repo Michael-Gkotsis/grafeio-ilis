@@ -352,6 +352,14 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   The end of «Συμπλήρωση μήνα…» says «Από X ως Y υπηρεσίες ο καθένας · Ανάπαυση: τηρήθηκε παντού» (or who broke it) and names each man out of the range with the reason:
   `core/cadre/monthSpread.ts` (`monthSpread`, `spreadLines`), `FillSpread` in `pages/guard/model/useMonthFill.ts`, drawn in `MonthFillDialog.tsx`.
   Tests: `test/pr13-spread.test.ts`, `test/rest-holds.test.ts`.
+- The state of a paper of a day (PR 2.8, Michael 9/12; P-076 P-097 P-147 P-125 P-235 P-253 c P-068 P-249 j; no output changes): ONE pure function `core/forms/paperState.ts`
+  (`paperState` = «Δεν βγήκε» / «Βγήκε 07:35» / «Τυπώθηκε 07:35» / «Άλλαξε μετά την εκτύπωση»; `paperOf` finds the made file of ONE kind and day, a ΠΣΚ file covers its 3 days,
+  never the month paper; `changedLine`). Main remembers it additively in `forms.json` (`OutRec.madeDay`, `printedAt`, `printedDay`, `printedHash`; `markPrinted` in
+  `main/features/exports/outs.ts`, called by the `print` handler of the print window; `FormOut.changed` = `printedHash !== hash`, made in `features/sources/status.ts`).
+  A file is not written again when the bytes the writer made equal the file on disk (`sameOnDisk`, `service.ts`); the automatic rewrite keeps a copy in `_προηγούμενα`
+  only every `PREV_EVERY`. Screens: `widgets/sources-alert` `usePaper`, `PaperNote` (Υπηρεσίες, ΗΚΑΙ; orange + «Τύπωσε ξανά»), `pages/reports/model/dayPapers.ts` (badge per row),
+  `pages/today/model/paperTasks.ts` (task «Το χαρτί της ΦΡΟΥΡΑΣ που τύπωσες 07:35 άλλαξε»; the done line «Υπηρεσίες αύριο» reads `donePaper`, not `state.printed`).
+  «Ιστορικό»: `groupAudit` (`pages/history/model/view.ts`) shows equal lines of one minute once with «×N». Tests: `test/pr28-*.test.ts`.
 - «Μετρά για 1» (a person with 2+ duties on one day counts 1 when the user says so; state.dutyOnce, kv «dutyOnce»): keys and
   counting `core/duty/dutyOnce.ts`, whom to ask `core/cadre/dutyOnceAsk.ts`, dialog and 1/2 switch `renderer/features/duty-once`.
   The «Έλεγχος υπηρεσιών» Excel is `main/excelCheck.ts`; its rows (and the screen grid's) come from `core/cadre/checkRoster.ts`.

@@ -25,6 +25,8 @@ export type OutRec = FormOut & {
   sigs?: Sig[];
   headId?: string;
   appTpl?: boolean;
+  /** PR 2.8: hash of the content that was printed (`printedAt`/`printedDay` say when); a different `hash` = changed after print. */
+  printedHash?: string;
 };
 
 /** Answer of writing one list into its Excel file: the text for the user, or the error (`locked`: open in Excel). */

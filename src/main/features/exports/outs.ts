@@ -13,7 +13,7 @@ import { writeAll, writeJson } from '../../files';
 import { nowHM, pskDays, today, type ISODate } from '../../../shared/dates';
 import { preflight } from '../../../shared/preflight';
 import type { ExportKind } from '../../../shared/api';
-import { stamp } from '../../sources';
+import { PREV_EVERY, stamp } from '../../sources';
 import { OUTS_FILE } from '../../app/paths';
 import { serial } from '../../app/serial';
 import { store } from '../../app/state';
@@ -51,7 +51,42 @@ export const lastDay = (o: { kind: ExportKind; date: ISODate }) =>
 /** Remembers a just-made form (replacing the same file), dropping those whose last day has passed. */
 export function rememberOut(o: OutRec) {
   const t = today();
-  writeOuts([...readOuts().filter((x) => x.file !== o.file && lastDay(x) >= t), o]);
+  const all = readOuts();
+  const prev = all.find((x) => x.file === o.file);
+  // the print of this file is not forgotten when the file is made again: the state of the paper needs it (PR 2.8)
+  const printed = prev?.printedAt
+    ? { printedAt: prev.printedAt, printedDay: prev.printedDay, printedHash: prev.printedHash }
+    : {};
+  writeOuts([...all.filter((x) => x.file !== o.file && lastDay(x) >= t), { ...printed, madeDay: t, ...o }]);
+}
+
+/**
+ * True when `file` is on disk with exactly the content `hash` (the `zipHash` of the bytes the writer just made): the
+ * export then does not write it again, so there is no new version and no copy in «_προηγούμενα» (P-068, P-077 d).
+ */
+export async function sameOnDisk(file: string, hash: string): Promise<boolean> {
+  try {
+    return (await X.zipHash(await fs.promises.readFile(file))) === hash;
+  } catch {
+    return false; // missing or not a zip: write it
+  }
+}
+
+/**
+ * Remembers that the print window printed `file`: the paper on the desk is this content. A later write with other
+ * content makes the state «Άλλαξε μετά την εκτύπωση» (core/forms/paperState.ts). A file the app does not track is ignored.
+ * @returns true when a record changed (the screens need a new status)
+ */
+export function markPrinted(file: string): boolean {
+  const f = path.resolve(file);
+  const list = readOuts();
+  const rec = list.find((o) => path.resolve(o.file) === f);
+  if (!rec) return false;
+  rec.printedAt = nowHM();
+  rec.printedDay = today();
+  rec.printedHash = rec.hash;
+  writeOuts(list);
+  return true;
 }
 /**
  * Refreshes the made forms in the I/O queue; true when at least one file was rewritten.
@@ -105,8 +140,12 @@ async function regenFormsNow(settingsOnly: boolean): Promise<boolean> {
         o.stale = staleText(o.date, t);
         continue;
       }
-      await writeAll([{ dir: path.dirname(o.file), name: path.basename(o.file), data: r.data }]);
+      // an automatic rewrite keeps a copy in «_προηγούμενα» only every few minutes (P-253 c)
+      await writeAll([{ dir: path.dirname(o.file), name: path.basename(o.file), data: r.data }], {
+        prevEvery: PREV_EVERY,
+      });
       o.hash = h;
+      o.madeDay = t;
       o.vhash = await X.valuesHash(r.data);
       Object.assign(o, stamp(o.file) || {});
       o.at = nowHM();

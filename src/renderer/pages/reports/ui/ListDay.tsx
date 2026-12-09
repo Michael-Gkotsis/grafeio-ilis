@@ -8,6 +8,7 @@
 // Covering test: test/screens-main.test.ts, test/reports-list-view.test.ts.
 import { useMemo } from 'react';
 import { HK } from '../../../../shared/unit';
+import { useSourceStatus } from '../../../widgets/sources-alert';
 import { Badge, Button, Icon, NextStep } from '../../../shared/ui';
 import { dayBanner, dayPapers, type DayPaper } from '../model/dayPapers';
 import type { ReportsList } from '../model/useReportsList';
@@ -25,6 +26,14 @@ function paperRow({ nav, go }: ReportsList, x: DayPaper) {
         <span className="replist-row__say">{x.say}</span>
       </div>
       <Badge tone={x.tone}>{x.badge}</Badge>
+      {x.paper && (
+        <Badge tone={x.paper.tone === 'warn' ? 'warn' : x.paper.tone === 'ok' ? 'ok' : 'outline'}>{x.paper.text}</Badge>
+      )}
+      {x.paper?.again && x.file && (
+        <Button size="sm" variant="outline" onClick={() => void window.api.printFile(x.file as string)}>
+          Τύπωσε ξανά
+        </Button>
+      )}
       {rep ? (
         <Button size="sm" variant="outline" disabled={x.tone === 'bad'} why={x.badge} onClick={() => go(rep)}>
           {x.btn}
@@ -41,7 +50,8 @@ function paperRow({ nav, go }: ReportsList, x: DayPaper) {
 /** The tab «Τα χαρτιά της μέρας»: the banner with «Βγάλε όσα είναι έτοιμα…» and one row for each paper. */
 export function DayTab({ m }: { m: ReportsList }) {
   const { state, today, tomorrow, setDayForms } = m;
-  const rows = useMemo(() => dayPapers(state, today, tomorrow), [state, today, tomorrow]);
+  const { forms } = useSourceStatus();
+  const rows = useMemo(() => dayPapers(state, today, tomorrow, forms), [state, today, tomorrow, forms]);
   const banner = dayBanner(rows);
   return (
     <div className="replist">

@@ -5,7 +5,7 @@
 // Covering test: test/screens-main.test.ts.
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useStore } from '../../../shared/model';
-import { HISTORY_PAGE, filterAudit } from './view';
+import { HISTORY_PAGE, filterAudit, groupAudit } from './view';
 
 /**
  * Everything the screen reads and calls.
@@ -20,8 +20,9 @@ export function useHistory() {
   const dq = useDeferredValue(q);
   const [src, setSrc] = useState('all');
   const list = useMemo(() => filterAudit(audit, dq, src), [audit, dq, src]);
+  const lines = useMemo(() => groupAudit(list), [list]);
   const [more, setMore] = useState(0);
   useEffect(() => setMore(0), [dq, src]);
-  const shown = list.slice(0, HISTORY_PAGE * (more + 1));
-  return { audit, today, undo, last, q, setQ, dq, src, setSrc, list, setMore, shown };
+  const shown = lines.slice(0, HISTORY_PAGE * (more + 1));
+  return { audit, today, undo, last, q, setQ, dq, src, setSrc, list, lines, setMore, shown };
 }

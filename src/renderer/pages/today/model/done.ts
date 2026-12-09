@@ -8,6 +8,7 @@ import type { AppState } from '../../../../shared/domain';
 import { dm, dow, type ISODate } from '../../../../shared/dates';
 import { usbAge } from '../../../../shared/reminders';
 import type { Nav } from '../../../shared/model';
+import { stampText, type PaperRec } from '../../../../core/forms/paperState';
 import { isShown } from '../../../shared/lib/shown';
 
 /** A line that is done: the title, one sentence, and a quiet link to see it again. */
@@ -30,22 +31,27 @@ export interface TodayDoneInput {
   usbIsDue: boolean;
   nav: Nav;
   usb: () => void;
+  /** The made duty paper of `tomorrow` that is not old (`donePaper`); nothing = no «Έγινε» line. */
+  paper?: PaperRec;
 }
 
 /**
- * The lines that are done today: the paper of the ΦΡΟΥΡΑ of tomorrow went out (`state.printed`), and a USB copy that is
+ * The lines that are done today: the paper of the ΦΡΟΥΡΑ of tomorrow went out (its made file, `donePaper`), and a USB copy that is
  * not due yet.
  * @param a - state, days, the last USB copy and the two actions
  */
 export function todayDone(a: TodayDoneInput): TodayDone[] {
-  const { state, tomorrow, lastUsb, usbIsDue, nav, usb, today } = a;
+  const { state, tomorrow, lastUsb, usbIsDue, nav, usb, today, paper } = a;
   const out: TodayDone[] = [];
-  const at = state.printed[tomorrow];
-  if (at && isShown(state.settings, 'guard'))
+  if (paper && isShown(state.settings, 'guard'))
     out.push({
       key: 'frouraDone',
       title: 'Υπηρεσίες αύριο, ' + dow(tomorrow) + ' ' + dm(tomorrow),
-      sub: 'Το χαρτί βγήκε στις ' + at,
+      sub:
+        'Το χαρτί ' +
+        (paper.printedAt
+          ? 'τυπώθηκε στις ' + stampText(paper.printedDay, paper.printedAt, today)
+          : 'βγήκε στις ' + stampText(paper.madeDay, paper.at, today)),
       btn: 'Δες ξανά',
       fn: () => nav.go('guard', { guardDate: tomorrow }),
     });
