@@ -21,6 +21,7 @@ import {
   unitTotal,
 } from '../src/renderer/pages/unit-today';
 import { emptyState } from '../src/shared/domain';
+import { allFilters, gridOf } from '../src/renderer/pages/people';
 const people = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ id: i + 1, last: 'Χ' + i, first: 'Ψ', asm: '1' })) as never;
 
@@ -150,5 +151,17 @@ describe('the scope «Όλη η Μονάδα»', () => {
     expect(at({})).toContain('Εγκρίθηκε');
     expect(at({ all: [c('c1', '1ος Λόχος')] })).toBe('');
     expect(at({ office: c('c1', '1ος Λόχος') })).toBe('');
+  });
+});
+
+describe('the filters of Στρατιώτες in «Όλη η Μονάδα»', () => {
+  it('leaves out the platoons and the rooms of the own office and counts the offices from the people', () => {
+    expect(allFilters(true)).toEqual({ platoons: false, rooms: false, subNamesFromList: false });
+    expect(allFilters(false)).toEqual({ platoons: true, rooms: true, subNamesFromList: true });
+  });
+  it('gives the «Λόχος / Ίλη» column more room only there', () => {
+    const sub = (wide: boolean) => gridOf(false, false, true, true, false, wide)[0].split(' ');
+    expect(sub(true).join(' ')).toContain('minmax(120px,1fr)');
+    expect(sub(false).join(' ')).not.toContain('minmax(120px,1fr)');
   });
 });

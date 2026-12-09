@@ -80,7 +80,7 @@ export function UnitToday() {
                     <Badge tone={r.tone}>{r.fresh}</Badge>
                   </td>
                   <td className="ut__act">
-                    <Button size="sm" variant="outline" onClick={() => setScope(r.id)}>
+                    <Button size="sm" variant="ghost" onClick={() => setScope(r.id)}>
                       Άνοιξε ›
                     </Button>
                   </td>

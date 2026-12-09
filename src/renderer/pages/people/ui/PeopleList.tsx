@@ -32,7 +32,7 @@ import { SigsMenu } from '../../../widgets/export';
 import { ROSTER_FILTERS } from '../../../../shared/rosterLists';
 import { dayName } from '../../../../shared/dates';
 import { usePeople } from '../model/usePeople';
-import { HEAD_KEYS, ariaSort, chipTip, colsOf, gridOf, nextSort, peopleSub, sortArrow } from '../model/view';
+import { HEAD_KEYS, allFilters, ariaSort, chipTip, colsOf, gridOf, nextSort, peopleSub, sortArrow } from '../model/view';
 import { PersonCard, PersonRow } from './PersonRow';
 import { PickBar } from './PickBar';
 import { SaveViewDialog } from './SaveViewDialog';
@@ -135,7 +135,8 @@ function toolbar(m: PeopleModel) {
         value={q}
         onChange={(e: ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
       />
-      <Segmented small={true} value={unit} onChange={setUnit} items={UNITS} />
+      {allFilters(m.all).platoons && <Segmented small={true} value={unit} onChange={setUnit} items={UNITS} />}
+      {allFilters(m.all).rooms && (
       <Select
         className="ui-select"
         aria-label="Θάλαμος"
@@ -149,6 +150,7 @@ function toolbar(m: PeopleModel) {
           </option>
         ))}
       </Select>
+      )}
       {m.unitMode && !m.subChips && subSelect(m)}
       {religionSelect(m)}
       {eidSelect(m)}
@@ -317,7 +319,7 @@ function cards(m: PeopleModel) {
 function table(m: PeopleModel) {
   const { rows, height, rowH, stOf, lists, open, narrow, withSt, filter, unit, room, dq, sort, nav, marks } = m;
   const { unitMode, withSub, noPR, date } = m;
-  const [grid, gridMin] = gridOf(narrow, withSt, unitMode, withSub, noPR);
+  const [grid, gridMin] = gridOf(narrow, withSt, unitMode, withSub, noPR, m.all);
   const cols = colsOf(narrow, unitMode, withSub, noPR);
   return (
     // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="table" as before

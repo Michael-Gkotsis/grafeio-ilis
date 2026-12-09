@@ -12,6 +12,7 @@ export {
   DEF_SORT,
   HEAD_KEYS,
   NARROW_HIDE,
+  allFilters,
   ariaSort,
   colsOf,
   countFilters,
