@@ -75,6 +75,15 @@ describe('invitations', () => {
     // the same invitation again: still fine, nothing new
     expect(openInvite(opened.org, JSON.stringify(made.invite))).toEqual({ ok: true, org: opened.org });
   });
+  it('an office with no name takes the name of the invitation; a named office keeps its own', () => {
+    if (!made.ok) return;
+    const child = loadOrg(tmp());
+    const opened = openInvite(child, JSON.stringify(made.invite));
+    expect(opened.ok && opened.org.self.name).toBe('1ος Λόχος');
+    const named = { ...child, self: { ...child.self, name: 'Δικό μου' } };
+    const kept = openInvite(named, JSON.stringify(made.invite));
+    expect(kept.ok && kept.org.self.name).toBe('Δικό μου');
+  });
   it('an invitation for another office id is refused', () => {
     if (!made.ok) return;
     const other = {
@@ -98,7 +107,11 @@ describe('names', () => {
 describe('browser mode', () => {
   it('has three fake companies, one late by 3 days', async () => {
     const r = await orgMock.orgRows('2026-12-09');
-    expect(r.ok && r.rows.map((x) => x.office.name)).toEqual(['1ος Λόχος', 'Λόχος Διοίκησης και Υποστήριξης', '3ος Λόχος']);
+    expect(r.ok && r.rows.map((x) => x.office.name)).toEqual([
+      '1ος Λόχος',
+      'Λόχος Διοίκησης και Υποστήριξης',
+      '3ος Λόχος',
+    ]);
     expect(r.ok && r.rows[2].fresh).toEqual({ ok: false, late: 3 });
   });
 });

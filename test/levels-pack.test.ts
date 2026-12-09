@@ -113,6 +113,15 @@ describe('rebinding by invitation', () => {
     );
     expect(second.ok && second.status).toBe('new');
   });
+  it('a first package with an empty name keeps the name the unit gave', () => {
+    const r = takePack(
+      env(tmp()),
+      waiting(),
+      makePack(metaOf({ from: { ...real, name: '' }, invite: 'given-1' }), dbBytes),
+      'a.gil',
+    );
+    expect(r.ok && r.org.children[0].name).toBe('Όνομα πρόσκλησης');
+  });
   it('meta.invite for a child that already has a copy is refused', () => {
     const org = orgOf({ children: [{ ...given, last: { at: '2026-12-01T10:00:00', file: 'x.gil' } }] });
     const r = takePack(env(tmp()), org, makePack(metaOf({ from: real, invite: 'given-1' }), dbBytes), 'a.gil');

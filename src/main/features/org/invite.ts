@@ -49,5 +49,8 @@ export function openInvite(org: OrgFile, text: string): { ok: true; org: OrgFile
   if (org.children.some((c) => c.id === inv.from.id)) {
     return { ok: false, error: 'Αυτό το γραφείο είναι κάτω από εσένα.' };
   }
-  return { ok: true, org: { ...org, parent: inv.from, inviteId: inv.to.id } };
+  // an office with no name takes the one the higher office gave it, else its packages carry an empty name and the higher
+  // office would show «Γραφείο χωρίς όνομα» (found by bench/levels-e2e.mjs)
+  const self = org.self.name ? org.self : { ...org.self, name: inv.to.name };
+  return { ok: true, org: { ...org, self, parent: inv.from, inviteId: inv.to.id } };
 }
