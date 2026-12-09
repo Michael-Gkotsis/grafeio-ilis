@@ -33,6 +33,8 @@ export const readFlags = (): { disableGpu?: boolean } => {
 // has seen the history
 /** `data/meta.json`. */
 export const META = path.join(DATA, 'meta.json');
+/** The days a paper was made for, per kind (ISODate lists, oldest first, at most 14). */
+export type MadeDays = { hkai?: string[]; outs?: string[] };
 /** Shape of meta.json (frozen; every key optional). */
 export type Meta = {
   lastUsb?: string;
@@ -48,7 +50,9 @@ export type Meta = {
   restoredFrom?: RestoredFrom;
   restoredAt?: string;
   essoRun?: { dir: string; fp: string };
+  madeDays?: MadeDays;
 };
+// madeDays (PR 2.9, additive): the days the ΗΚΑΙ and the Εξοδούχοι paper were made for, last 14 days (so «Σήμερα» can say «Χθες δεν βγήκε ΗΚΑΙ»)
 // essoRun: the archive the running ΕΣΣΟ was restored from and a fingerprint of its data (P-248: no new copy when nothing changed)
 // restoredFrom: set before the relaunch of a restore until the user closes the note on «Σήμερα» (P-222); restoredAt: the
 // stamp `YYYY-MM-DD_HHMMSS` of the last restore, which the daily copy rule reads (P-232)

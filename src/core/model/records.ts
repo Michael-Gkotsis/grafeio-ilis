@@ -24,8 +24,18 @@ export interface Note {
   pid?: number;
   cid?: string;
   rem?: ISODate;
+  /** «HH:MM» the reminder wants on its day (PR 2.9, additive; an older version ignores it). */
+  remAt?: string;
   star?: boolean;
   done?: ISODate;
+}
+/** What `editNote` changes (a missing field stays; `rem: ''` removes the reminder and its hour; `remAt: ''` removes the hour). */
+export interface NotePatch {
+  text?: string;
+  who?: { pids?: number[]; cids?: string[] } | null;
+  rem?: ISODate | '';
+  remAt?: string;
+  star?: boolean;
 }
 /**
  * A weapon move (Michael, 18/10: «όπως οι εξοδούχοι»): it leaves the rack with a reason from the list «Λόγοι εξόδου

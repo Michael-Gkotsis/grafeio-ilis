@@ -16,6 +16,7 @@ import type { CmdResult, SourceStatus } from '../../../shared/api';
 import {
   KIND,
   baseOf,
+  bestFor,
   bindingMonth,
   diffStatuses,
   isStatusKind,
@@ -43,11 +44,18 @@ const autoReading = new Set<ListKind>();
  * how many of its codes have no meaning yet (the button «Αντιστοίχιση…»).
  */
 async function dutyFacts(kind: ListKind, b: SourceBinding, exists: boolean) {
-  const out: { month?: string; dutyNeeds?: number } = {};
+  const out: { month?: string; monthSheet?: boolean; dutyNeeds?: number } = {};
   if (kind !== 'duties' || !exists) return out;
   try {
     const sh = (await bookNow(b.file))?.sheets.find((x) => x.name === b.sheet);
     out.month = (sh && bindingMonth(sh, b, today())) || undefined;
+    // P-038: the file may already hold the sheet of this month (the binding points at an older one)
+    const ym = today().slice(0, 7);
+    if (out.month && out.month < ym)
+      out.monthSheet = !!(await bookNow(b.file))?.sheets.some((x) => {
+        const h = bestFor('duties', [x]);
+        return !!h && bindingMonth(x, { ...b, header: h.header }, today()) === ym;
+      });
     if (sh && b.unit) out.dutyNeeds = unresolvedCodes(sh, b, store.state.settings);
   } catch {
     /* try again later */
@@ -100,7 +108,7 @@ async function sourceStatus(): Promise<SourceStatus[]> {
         autoReading.delete(kind);
       }
     }
-    const { month, dutyNeeds } = await dutyFacts(kind, bindingOf(kind) || b, t.exists);
+    const { month, monthSheet, dutyNeeds } = await dutyFacts(kind, bindingOf(kind) || b, t.exists);
     const rosterNeed = await rosterFacts(kind, bindingOf(kind) || b, t.exists);
     out.push({
       kind,
@@ -115,6 +123,7 @@ async function sourceStatus(): Promise<SourceStatus[]> {
       hold: m?.hold,
       ...(m?.noRow?.length ? { noRow: m.noRow } : {}),
       month,
+      ...(monthSheet ? { monthSheet } : {}),
       ...(loc.need ? { remap: loc.need } : {}),
       ...(dutyNeeds ? { dutyNeeds } : {}),
       ...(rosterNeed ? { rosterNeeds: rosterNeed } : {}),

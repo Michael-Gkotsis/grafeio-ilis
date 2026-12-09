@@ -53,7 +53,7 @@ export interface Boot {
   templatesDir: string;
   version: string;
   templates: TemplateInfo[];
-  lastUsb: string | null;
+  lastUsb: string | null; madeDays?: { hkai?: string[]; outs?: string[] }; // madeDays: days the ΗΚΑΙ / Εξοδούχοι paper was made for (PR 2.9)
   restoredFrom?: RestoredFrom; // the data are from a copy (restore): «Σήμερα» says so until «Κλείσε»
   seenUntil: number;
   sessionStart: number;
@@ -180,7 +180,7 @@ export interface SourceStatus {
   locked?: boolean;
   pending?: boolean;
   hold?: string; // does not write by itself until a new read or «Ενημέρωση Excel» (and why)
-  month?: string; // duty check: the month of the sheet
+  month?: string; monthSheet?: boolean; // duty check: the month of the sheet; monthSheet: the file has a sheet of the current month already (PR 2.9)
   remap?: string; // neither reads nor writes by itself: the columns are not found with certainty (and why)
   rosterNeeds?: number; // personnel: the file has cadre, ranks or ΙΛΗ that the app's own roster reader does not know («Αντιστοίχιση…»)
   dutyNeeds?: number; noRow?: string[]; // dutyNeeds: duty check of another unit, codes the app does not know yet («Αντιστοίχιση…»); noRow: soldiers with no row at the last write (PR 2.3)

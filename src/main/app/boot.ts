@@ -146,6 +146,7 @@ function registerBootIpc(): void {
       version: app.getVersion(),
       templates: templates(),
       lastUsb: readMeta().lastUsb || null,
+      ...(readMeta().madeDays ? { madeDays: readMeta().madeDays } : {}),
       ...(readMeta().restoredFrom ? { restoredFrom: readMeta().restoredFrom } : {}),
       seenUntil,
       sessionStart,

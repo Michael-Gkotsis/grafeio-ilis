@@ -68,6 +68,15 @@ export function todayDone(a: TodayDoneInput): TodayDone[] {
   return out;
 }
 
+/** The quiet word of the USB row in the menu: «πριν 3 μέρες», «σήμερα», or «δεν έχει παρθεί ποτέ». */
+export function usbWhen(lastUsb: string | null | undefined, today: ISODate): string {
+  const n = lastUsb ? usbAge(lastUsb, today) : null;
+  return n == null ? 'δεν έχει παρθεί ποτέ' : n === 0 ? 'σήμερα' : n === 1 ? 'χθες' : 'πριν ' + n + ' μέρες';
+}
+
+/** «Έγιναν 4 ▾» (one: «Έγινε 1 ▾»): the line that folds the done jobs. */
+export const doneTitle = (n: number): string => (n === 1 ? 'Έγινε 1 ▾' : 'Έγιναν ' + n + ' ▾');
+
 /** «3 θέλουν εσένα», «1 θέλει εσένα» or «όλα εντάξει»; `done` adds «, 2 έγιναν». */
 export function wantsYouText(open: number, done: number): string {
   const head = open === 0 ? 'όλα εντάξει' : open + (open === 1 ? ' θέλει εσένα' : ' θέλουν εσένα');

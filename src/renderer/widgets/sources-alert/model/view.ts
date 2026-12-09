@@ -70,11 +70,27 @@ export function sourceAlertLines(st: SourcesState, today: ISODate): string[] {
   const acc = (ym: string) => MONTHS[Number(ym.slice(5, 7)) - 1].replace(/ς$/, '');
   if (duties?.month && duties.month < now)
     lines.push(
-      'Ο έλεγχος υπηρεσιών δείχνει ακόμα ' +
-        acc(duties.month) +
-        '. Πάτα «Νέος μήνας» για να μπει φύλλο για τον ' +
-        acc(now) +
-        ' στο ίδιο αρχείο (ή Στήλες… / Άλλο αρχείο… αν το έχεις ήδη).',
+      duties.monthSheet
+        ? // P-038: «Νέος μήνας» would be wrong, the sheet is there: the user only points the app at it
+          'Ο έλεγχος υπηρεσιών δείχνει ακόμα ' +
+            acc(duties.month) +
+            ', αλλά το αρχείο έχει ήδη φύλλο για τον ' +
+            acc(now) +
+            '. Πάτα «Στήλες…» και διάλεξέ το.'
+        : 'Ο έλεγχος υπηρεσιών δείχνει ακόμα ' +
+            acc(duties.month) +
+            '. Πάτα «Νέος μήνας» για να μπει φύλλο για τον ' +
+            acc(now) +
+            ' στο ίδιο αρχείο (ή Στήλες… / Άλλο αρχείο… αν το έχεις ήδη).',
     );
   return lines;
 }
+
+/** The mark of the «unset» note (no Δυναμολόγιο linked yet), kept when the user closes it. */
+export const UNSET_SIG = 'unset';
+
+/**
+ * What makes one alert different from another: the lines and the details of the failed writes. `''` when nothing is
+ * wrong. The user's «Κλείσε» is remembered with this text (`Prefs.srcSeen`); a new line or a new reason shows it again.
+ */
+export const alertSig = (lines: string[], details: string[]): string => (lines.length ? [...lines, ...details].join('\n') : '');

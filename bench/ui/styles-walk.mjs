@@ -648,6 +648,15 @@ const more = {
 const today = screen('Σήμερα', async S => {
   await S.dialog('day forms dialog (Έντυπα ημέρας)', () => S.click(/Έντυπα ημέρας|Τα χαρτιά της μέρας/));
   await S.dialog('person sheet from a name', () => S.page.locator('.main button.linkish').first().click(), { sheet: true });
+  await S.closeLayers();
+  // PR 2.9: the new layout. The menu next to «Κάνε κάτι τώρα» (always has «Αντίγραφο σε USB»), the folded «Έγιναν N ▾»
+  // (only when a job is done) and a box of «Ο Λόχος τώρα», which opens a list of Δύναμη.
+  await S.state('menu of «Κάνε κάτι τώρα» (Αντίγραφο σε USB)', async () => { await S.page.locator('.today__hdrow .more__btn').click(); });
+  await S.closeLayers();
+  if (await S.page.locator('.tasks__fold summary').count())
+    await S.state('done jobs open (Έγιναν N ▾)', async () => { await S.page.locator('.tasks__fold summary').first().click(); });
+  await S.state('box Κωλυόμενοι opens its list', async () => { await S.page.locator('button.lochos__box--kol').click(); await S.quiet(); }, { close: false });
+  await S.nav('Σήμερα');
 }, { phone: true });
 
 export const GROUPS = [

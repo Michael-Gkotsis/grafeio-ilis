@@ -17,6 +17,8 @@ import { PREV_EVERY, stamp } from '../../sources';
 import { OUTS_FILE } from '../../app/paths';
 import { serial } from '../../app/serial';
 import { store } from '../../app/state';
+import { readMeta, writeMeta } from '../../app/meta';
+import { noteMade } from '../../../core/forms/madeDays';
 import type { OutRec } from '../../app/types';
 import { X, produce } from './build';
 import { seatsOfDays } from '../../../core/forms/paperSeats';
@@ -64,6 +66,8 @@ export function rememberOut(o: OutRec) {
       }
     : {};
   writeOuts([...all.filter((x) => x.file !== o.file && lastDay(x) >= t), { ...printed, madeDay: t, ...o }]);
+  const made = noteMade(readMeta().madeDays, o.kind, o.date as ISODate);
+  if (made) writeMeta({ madeDays: made });
 }
 
 /**

@@ -15,6 +15,8 @@ export interface SourcesState {
   forms: FormOut[];
   /** Form files and output folders of the setup that are not on this PC (P-224). */
   lost?: LostPath[];
+  /** True after the first answer of main (before it, empty lists mean «not known yet», not «all is well»). */
+  loaded?: boolean;
 }
 
 // Κατάσταση των αρχείων: φρεσκάρεται όταν γράφει ο main, όταν γυρνάς στο παράθυρο και κάθε φορά που ανοίγει η οθόνη
@@ -28,13 +30,13 @@ export function useSourceStatus(): SourcesState {
     const load = () =>
       window.api.srcStatus().then((x) => {
         if (on) {
-          setSt(x);
+          setSt({ ...x, loaded: true });
           sync();
         }
       });
     load();
     const off = window.api.onSources((x) => {
-      setSt(x);
+      setSt({ ...x, loaded: true });
       sync();
     });
     window.addEventListener('focus', load);

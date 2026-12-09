@@ -21,7 +21,7 @@ import type { BlockDef, DutyKind, Phase } from '../model/duty';
 import type { AppState, Baseline } from '../model/state';
 import type { Asset, AssetHolder } from '../model/assets';
 import type { Cadre, CadreAbs, CadreDuty, CadreDutyPerson, CadreGrant } from '../model/cadreRecord';
-import type { PersonRequest, WeaponMove } from '../model/records';
+import type { NotePatch, PersonRequest, WeaponMove } from '../model/records';
 import type { HkaiManual } from '../model/hkaiSettings';
 import type { Settings } from '../model/settings';
 import type { DutyCell } from '../excel-in/dutyCheckIn';
@@ -140,11 +140,11 @@ export type Command =
   | { t: 'deleteStatus'; id: string }
   // notes of the office (shared/notes.ts): who without pids/cids = general; one note is tied to many people; rem '' =
   // no reminder
-  | { t: 'addNote'; note: { text: string; pids?: number[]; cids?: string[]; rem?: ISODate; star?: boolean } }
+  | { t: 'addNote'; note: { text: string; pids?: number[]; cids?: string[]; rem?: ISODate; remAt?: string; star?: boolean } }
   | {
       t: 'editNote';
       id: string;
-      patch: { text?: string; who?: { pids?: number[]; cids?: string[] } | null; rem?: ISODate | ''; star?: boolean };
+      patch: NotePatch;
     }
   | { t: 'doneNote'; id: string; done: boolean }
   | { t: 'deleteNote'; id: string }

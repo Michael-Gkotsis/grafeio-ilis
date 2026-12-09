@@ -49,7 +49,14 @@ export function handleExpire(s: AppState, _c: CommandOf<'expire'>, ctx: Ctx, pm:
     source: 'auto',
     undoable: false,
     files: [],
-    text: ex.length ? 'Έληξαν και αφαιρέθηκαν ' + ex.length + ' καταχωρήσεις' : '',
+    // P-105 a: the line names the men (up to 3), so the history does not say «2 καταχωρήσεις» about nobody
+    text: ex.length
+      ? 'Έληξαν και αφαιρέθηκαν ' +
+        ex.length +
+        (ex.length === 1 ? ' καταχώρηση: ' : ' καταχωρήσεις: ') +
+        [...new Set(ex.map((x) => shortName(pm.get(x.pid)!)))].slice(0, 3).join(', ') +
+        (new Set(ex.map((x) => x.pid)).size > 3 ? ' κ.ά.' : '')
+      : '',
     extra: ex.map(
       (x) =>
         'Έληξε: ' +
