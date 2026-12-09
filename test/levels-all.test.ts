@@ -156,8 +156,8 @@ describe('the scope «Όλη η Μονάδα»', () => {
 
 describe('the filters of Στρατιώτες in «Όλη η Μονάδα»', () => {
   it('leaves out the platoons and the rooms of the own office and counts the offices from the people', () => {
-    expect(allFilters(true)).toEqual({ platoons: false, rooms: false, subNamesFromList: false });
-    expect(allFilters(false)).toEqual({ platoons: true, rooms: true, subNamesFromList: true });
+    expect(allFilters(true)).toEqual({ platoons: false, rooms: false, subNamesFromList: false, officeButtons: true });
+    expect(allFilters(false)).toEqual({ platoons: true, rooms: true, subNamesFromList: true, officeButtons: false });
   });
   it('gives the «Λόχος / Ίλη» column more room only there', () => {
     const sub = (wide: boolean) => gridOf(false, false, true, true, false, wide)[0].split(' ');

@@ -36,7 +36,7 @@ import { HEAD_KEYS, allFilters, ariaSort, chipTip, colsOf, gridOf, nextSort, peo
 import { PersonCard, PersonRow } from './PersonRow';
 import { PickBar } from './PickBar';
 import { SaveViewDialog } from './SaveViewDialog';
-import { eidSelect, religionSelect, subSelect, unitChips } from './UnitFilters';
+import { eidSelect, officeButtons, religionSelect, subSelect, unitChips } from './UnitFilters';
 
 type PeopleModel = ReturnType<typeof usePeople>;
 
@@ -135,7 +135,7 @@ function toolbar(m: PeopleModel) {
         value={q}
         onChange={(e: ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
       />
-      {allFilters(m.all).platoons && <Segmented small={true} value={unit} onChange={setUnit} items={UNITS} />}
+      {officeButtons(m)}{allFilters(m.all).platoons && <Segmented small={true} value={unit} onChange={setUnit} items={UNITS} />}
       {allFilters(m.all).rooms && (
       <Select
         className="ui-select"
