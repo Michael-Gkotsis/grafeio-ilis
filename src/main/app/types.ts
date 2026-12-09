@@ -10,6 +10,7 @@
 import type { Book, PrintOpts } from '../print';
 import type { ExportKind, FormOut } from '../../shared/api';
 import type { Sig } from '../../shared/sigs';
+import type { PrintedSeats } from '../../core/forms/paperSeats';
 
 /**
  * A form that was written to disk and is tracked so it can be refreshed after a change (forms.json record).
@@ -27,6 +28,8 @@ export type OutRec = FormOut & {
   appTpl?: boolean;
   /** PR 2.8: hash of the content that was printed (`printedAt`/`printedDay` say when); a different `hash` = changed after print. */
   printedHash?: string;
+  /** Duty papers (`froura`, `frouraPsk`): the seats of the days the file covers at the print; additive, an older version ignores it. */
+  printedSeats?: PrintedSeats;
 };
 
 /** Answer of writing one list into its Excel file: the text for the user, or the error (`locked`: open in Excel). */

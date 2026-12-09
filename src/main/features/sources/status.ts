@@ -25,6 +25,7 @@ import {
   type SourceBinding,
   type StatusKind,
 } from '../../../shared/sources';
+import { seatsChangedCount } from '../../../core/forms/paperSeats';
 import { unresolvedCodes } from '../../../core/excel-in/dutyGrid';
 import { rosterNeeds } from '../../../core/excel-in/rosterUnitModel';
 import { bindingOf, moveBinding, srcMeta, stampNow } from '../../app/bindings';
@@ -127,19 +128,42 @@ export const statusAll = async () => ({
   lost: lostPaths(store.state.settings),
   forms: readOuts()
     .filter((o) => lastDay(o) >= today())
-    .map(({ form, date, file, at, error, pending, manual, kind, stale, madeDay, printedAt, printedDay, printedHash, hash }) => ({
-      form,
-      date,
-      file,
-      at,
-      error,
-      pending,
-      manual,
-      kind,
-      stale,
-      ...(madeDay ? { madeDay } : {}),
-      ...(printedAt ? { printedAt, printedDay, changed: !!printedHash && printedHash !== hash } : {}),
-    })),
+    .map(
+      ({
+        form,
+        date,
+        file,
+        at,
+        error,
+        pending,
+        manual,
+        kind,
+        stale,
+        madeDay,
+        printedAt,
+        printedDay,
+        printedHash,
+        hash,
+        printedSeats,
+      }) => {
+        const changed = !!printedHash && printedHash !== hash;
+        const seats = changed ? seatsChangedCount(printedSeats, store.state.guards) : undefined;
+        return {
+          form,
+          date,
+          file,
+          at,
+          error,
+          pending,
+          manual,
+          kind,
+          stale,
+          ...(madeDay ? { madeDay } : {}),
+          ...(printedAt ? { printedAt, printedDay, changed } : {}),
+          ...(seats ? { seatsChanged: seats } : {}),
+        };
+      },
+    ),
 });
 /** Pushes the status to the window as the `sources` event; never throws (a closed window is skipped). */
 export const notify = () => {

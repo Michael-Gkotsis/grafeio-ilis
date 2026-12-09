@@ -19,6 +19,7 @@ import { serial } from '../../app/serial';
 import { store } from '../../app/state';
 import type { OutRec } from '../../app/types';
 import { X, produce } from './build';
+import { seatsOfDays } from '../../../core/forms/paperSeats';
 import { holdsBack, staleText } from './staleHold';
 
 // ------------------------------------------------------------------ Excel files already made: they update themselves
@@ -55,7 +56,12 @@ export function rememberOut(o: OutRec) {
   const prev = all.find((x) => x.file === o.file);
   // the print of this file is not forgotten when the file is made again: the state of the paper needs it (PR 2.8)
   const printed = prev?.printedAt
-    ? { printedAt: prev.printedAt, printedDay: prev.printedDay, printedHash: prev.printedHash }
+    ? {
+        printedAt: prev.printedAt,
+        printedDay: prev.printedDay,
+        printedHash: prev.printedHash,
+        printedSeats: prev.printedSeats,
+      }
     : {};
   writeOuts([...all.filter((x) => x.file !== o.file && lastDay(x) >= t), { ...printed, madeDay: t, ...o }]);
 }
@@ -85,6 +91,11 @@ export function markPrinted(file: string): boolean {
   rec.printedAt = nowHM();
   rec.printedDay = today();
   rec.printedHash = rec.hash;
+  if (rec.kind === 'froura' || rec.kind === 'frouraPsk')
+    rec.printedSeats = seatsOfDays(
+      store.state.guards,
+      rec.kind === 'frouraPsk' ? pskDays(rec.date as ISODate) : [rec.date as ISODate],
+    );
   writeOuts(list);
   return true;
 }

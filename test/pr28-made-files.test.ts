@@ -17,6 +17,10 @@ vi.mock(
     }),
 );
 
+// the duty record also keeps the seats at the print (`printedSeats`)
+const { setStore } = await import('../src/main/app/state');
+setStore({ state: { guards: { '2099-01-01': { a: 1 } } } } as never);
+
 const { markPrinted, readOuts, rememberOut, sameOnDisk, writeOuts } = await import('../src/main/features/exports/outs');
 const { zipHash } = await import('../src/main/ziphash');
 const { paperState } = await import('../src/core/forms/paperState');
@@ -47,6 +51,7 @@ describe('made files', () => {
     let rec = readOuts()[0];
     expect(rec.printedAt).toBeTruthy();
     expect(rec.printedHash).toBe('h1');
+    expect(rec.printedSeats).toEqual({ '2099-01-01': { a: 1 } });
     rememberOut({ ...(base as object), hash: 'h2' } as never);
     rec = readOuts()[0];
     const changed = !!rec.printedHash && rec.printedHash !== rec.hash;

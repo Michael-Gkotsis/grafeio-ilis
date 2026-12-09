@@ -25,6 +25,8 @@ export interface PaperRec {
   printedDay?: string;
   /** True when the content of the file changed after that print. */
   changed?: boolean;
+  /** Duty papers only: how many seats differ from the printed ones (`seatsChangedCount`); missing = not known. */
+  seatsChanged?: number;
 }
 
 /** The four states, in the order a paper goes through them. */
@@ -82,4 +84,12 @@ export function paperOf<T extends PaperRec>(recs: T[], kind: ExportKind, date: I
 
 /** The words of «Σήμερα» when a printed paper changed: «Το χαρτί της ΦΡΟΥΡΑΣ που τύπωσες 07:35 άλλαξε». */
 export const changedLine = (name: string, rec: PaperRec, today: ISODate): string =>
-  'Το χαρτί της ' + name + ' που τύπωσες ' + stampText(rec.printedDay, rec.printedAt || rec.at, today) + ' άλλαξε';
+  'Το χαρτί της ' +
+  name +
+  ' που τύπωσες ' +
+  stampText(rec.printedDay, rec.printedAt || rec.at, today) +
+  ' άλλαξε' +
+  seatsWord(rec.seatsChanged);
+
+/** « (1 θέση)» / « (2 θέσεις)»; nothing when the count is missing or 0 (a name changed, not a seat). */
+const seatsWord = (n: number | undefined): string => (n && n >= 1 ? ' (' + n + (n === 1 ? ' θέση)' : ' θέσεις)') : '');
