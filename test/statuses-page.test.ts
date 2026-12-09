@@ -112,7 +112,7 @@ describe('menu: «Καταστάσεις», «Ημερήσια Διαταγή»,
   it('names the entries and puts the Ημερήσια Διαταγή after Έντυπα', () => {
     expect(screenName('records')).toBe('Καταστάσεις');
     expect(screenName('hd')).toBe('Ημερήσια Διαταγή');
-    expect(NAV_GROUPS[2].items).toEqual(['reports', 'hd', 'weapons', 'vehicles']);
+    expect(NAV_GROUPS[2].items).toEqual(['reports', 'hd', 'weapons', 'vehicles', 'exchange']);
     expect(MENU_TAB).toMatchObject({ records: 'stTab' });
     expect(MENU_TAB.hkai).toBeUndefined();
   });

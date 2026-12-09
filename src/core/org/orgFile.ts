@@ -54,6 +54,8 @@ export function readOrg(json: unknown, newId: () => string): OrgFile {
   if (parent) out.parent = parent;
   if (str(o.folder)) out.folder = str(o.folder);
   if (str(o.inviteId)) out.inviteId = str(o.inviteId);
+  const sent = isObj(o.sent) ? o.sent : null;
+  if (sent && str(sent.at) && str(sent.to)) out.sent = { at: str(sent.at) as string, to: str(sent.to) as string };
   return out;
 }
 

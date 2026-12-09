@@ -10,7 +10,7 @@
 import fs from 'fs';
 import path from 'path';
 import { randomUUID } from 'crypto';
-import { readOrg, type OrgFile } from '../../../core/org';
+import { levelRefusal, readOrg, type OrgFile } from '../../../core/org';
 import type { OrgPatch } from '../../../shared/ipc/org';
 import { writeJson } from '../../files';
 
@@ -40,6 +40,8 @@ export function patchOrg(org: OrgFile, p: OrgPatch): { ok: true; org: OrgFile } 
   if (days !== undefined && !(Number.isInteger(days) && days >= 1 && days <= 30)) {
     return { ok: false, error: 'Οι μέρες υπενθύμισης είναι από 1 ως 30.' };
   }
+  const why = p.level ? levelRefusal(org, p.level) : null;
+  if (why) return { ok: false, error: why };
   const next: OrgFile = { ...org, self: { ...org.self } };
   if (p.level) next.self.level = p.level;
   if (p.name !== undefined) next.self.name = p.name.trim();

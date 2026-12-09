@@ -57,9 +57,15 @@ export const ROUTES = {
 
 const at = (tab: string, dsub?: string): TabWhere => (dsub ? { tab, dsub } : { tab });
 
-/** The rows of checklist §16 (44 user settings; «Εσωτερικά» is not a user setting and is left out). */
+/** The rows of checklist §16 (45 user settings; «Εσωτερικά» is not a user setting and is left out). */
 const SETTING_ROWS: SettingEntry[] = [
   { label: 'Τύπος μονάδας: Ίλη ή Λόχος', words: 'Μονάδα και έντυπα', where: at('unit'), home: 'me' },
+  {
+    label: 'Επίπεδο γραφείου: λόχος, μονάδα, ταξιαρχία',
+    words: 'Μονάδα και έντυπα Ανταλλαγή πρόσκληση πακέτο γραφείο πάνω κάτω υπενθύμιση',
+    where: at('unit'),
+    home: 'me',
+  },
   { label: 'Κεφαλίδα εντύπων, 3 γραμμές', words: 'Μονάδα και έντυπα τίτλος εντύπων', where: at('unit'), home: 'me' },
   { label: 'Μονάδα στον τίτλο της ΗΚΑΙ', words: 'Μονάδα και έντυπα Ίλη Λόχος', where: at('unit'), home: 'me' },
   { label: 'Τόπος στις υπογραφές', words: 'Μονάδα και έντυπα πόλη', where: at('unit'), home: 'me' },

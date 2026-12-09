@@ -28,6 +28,8 @@ export interface OrgFile {
   folder?: string;
   /** The id the office above gave this office in its invitation (`self.id` never changes; see features/org/invite.ts). */
   inviteId?: string;
+  /** The last package this office wrote for the office above: local 'YYYY-MM-DDTHH:MM:SS' and the id of that office. */
+  sent?: { at: string; to: string };
 }
 
 /** An invitation (higher office -> lower office). */

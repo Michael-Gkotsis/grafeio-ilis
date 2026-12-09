@@ -78,12 +78,12 @@ describe('Ρυθμίσεις screen view', () => {
     expect(SET_GROUPS.some((g) => g.sections.includes('home'))).toBe(false);
   });
 
-  it('has a one-line summary and a count for each group, the counts add up to the 44 settings', () => {
+  it('has a one-line summary and a count for each group, the counts add up to the 45 settings', () => {
     for (const g of SET_GROUPS) {
       expect(groupSummary(g.key).length, g.key).toBeGreaterThan(20);
       expect(groupCount(g.key), g.key).toBeGreaterThan(0);
     }
-    expect(SET_GROUPS.reduce((n, g) => n + groupCount(g.key), 0)).toBe(44);
+    expect(SET_GROUPS.reduce((n, g) => n + groupCount(g.key), 0)).toBe(45);
     expect(groupSummary('zzz')).toBe('');
     expect(groupCount('zzz')).toBe(0);
   });

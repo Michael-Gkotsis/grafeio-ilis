@@ -1,0 +1,58 @@
+// «Στείλε…»: where the package goes (USB, a file, the shared folder).
+// Purpose: `SendDialog`, one button per place; the shared folder only when one is set.
+// Does NOT: write the package (model/useSendPack.ts) or choose the folder (main opens its own dialog).
+// Owner layer: renderer/features/org-send. Why: the table of «Ανταλλαγή» and the card of «Σήμερα» ask the same question.
+// Covering test: test/levels-screens.test.ts.
+import type { OrgFile } from '../../../../core/org';
+import type { PackPlace } from '../../../../shared/ipc/org';
+import { Button, Dialog } from '../../../shared/ui';
+import { useSendPack } from '../model/useSendPack';
+
+/** The three places; the third needs `org.folder`. */
+export function sendPlaces(org: OrgFile): { place: PackPlace; label: string; help: string }[] {
+  return [
+    {
+      place: 'usb',
+      label: 'Σε USB',
+      help: 'Διαλέγεις το USB. Το πακέτο μπαίνει στον φάκελο «Γραφείο Λοχία - Ανταλλαγή».',
+    },
+    { place: 'file', label: 'Σε αρχείο…', help: 'Διαλέγεις φάκελο και το πακέτο γράφεται εκεί.' },
+    ...(org.folder
+      ? [{ place: 'folder' as const, label: 'Στον κοινό φάκελο', help: 'Γράφεται στον φάκελο ' + org.folder }]
+      : []),
+  ];
+}
+
+/** Asks where the package goes, sends it, and closes when it was written. */
+export function SendDialog({ org, onClose }: { org: OrgFile; onClose: () => void }) {
+  const { send, busy } = useSendPack();
+  const to = org.parent?.name || 'το γραφείο πάνω από εσένα';
+  return (
+    <Dialog
+      title="Στείλε το πακέτο"
+      description={'Το πακέτο έχει τα στοιχεία του γραφείου σου για ' + to + '.'}
+      onClose={onClose}
+      footer={
+        <Button variant="outline" onClick={onClose}>
+          Άκυρο
+        </Button>
+      }
+    >
+      <div className="org-send">
+        {sendPlaces(org).map((p) => (
+          <div key={p.place} className="org-send__row">
+            <Button
+              disabled={busy}
+              onClick={async () => {
+                if (await send(p.place)) onClose();
+              }}
+            >
+              {p.label}
+            </Button>
+            <small className="field__help">{p.help}</small>
+          </div>
+        ))}
+      </div>
+    </Dialog>
+  );
+}

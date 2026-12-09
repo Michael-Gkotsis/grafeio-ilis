@@ -22,10 +22,19 @@ let org: OrgFile = {
   remindDays: 1,
 };
 
-/** The nine `org*` methods of `Api` with fake data. */
+/** The ten `org*` methods of `Api` with fake data. */
 export const orgMock: Pick<
   Api,
-  'orgRead' | 'orgSet' | 'orgInvite' | 'orgOpenInvite' | 'orgSend' | 'orgTake' | 'orgMirror' | 'orgRows' | 'orgMerged'
+  | 'orgRead'
+  | 'orgSet'
+  | 'orgPickFolder'
+  | 'orgInvite'
+  | 'orgOpenInvite'
+  | 'orgSend'
+  | 'orgTake'
+  | 'orgMirror'
+  | 'orgRows'
+  | 'orgMerged'
 > = {
   orgRead: async () => ({ ok: true, org }),
   orgSet: async (p) => {
@@ -34,12 +43,47 @@ export const orgMock: Pick<
       self: { ...org.self, ...(p.level && { level: p.level }), ...(p.name !== undefined && { name: p.name }) },
       remindDays: p.remindDays ?? org.remindDays,
     };
+    if (p.folder !== undefined) {
+      const { folder: _old, ...rest } = org;
+      org = p.folder ? { ...rest, folder: p.folder } : rest;
+    }
     return { ok: true, org };
   },
-  orgInvite: async () => NO_FILES,
-  orgOpenInvite: async () => NO_FILES,
-  orgSend: async () => NO_FILES,
-  orgTake: async () => NO_FILES,
+  orgPickFolder: async () => {
+    org = { ...org, folder: 'Z:\\Ανταλλαγή (δοκιμή)' };
+    return { ok: true, org };
+  },
+  orgInvite: async (name, level) => {
+    if (!name.trim()) return { ok: false, error: 'Γράψε το όνομα του γραφείου.' };
+    org = { ...org, children: [...org.children, { id: 'fake-new-' + org.children.length, level, name: name.trim() }] };
+    return { ok: true, org, file: 'Πρόσκληση ' + name.trim() + '.gil' };
+  },
+  orgOpenInvite: async () => {
+    if (org.parent) return { ok: false, error: 'Έχεις ήδη γραφείο πάνω από εσένα.' };
+    org = {
+      ...org,
+      parent: { id: 'fake-up', level: org.self.level === 'unit' ? 'brigade' : 'unit', name: 'Γραφείο Δοκιμής' },
+    };
+    return { ok: true, org };
+  },
+  orgSend: async (place) => {
+    const parent = org.parent;
+    if (!parent) return { ok: false, error: 'Δεν έχεις γραφείο πάνω από εσένα. Άνοιξε πρώτα μια πρόσκληση.' };
+    if (place === 'folder' && !org.folder) return { ok: false, error: 'Δεν έχεις βάλει κοινό φάκελο.' };
+    org = { ...org, sent: { at: addDays(today(), 0) + 'T' + new Date().toTimeString().slice(0, 8), to: parent.id } };
+    return { ok: true, file: 'Δοκιμή\\' + (org.self.name || 'Γραφείο') + ' προς ' + parent.name + '.gil' };
+  },
+  orgTake: async () => ({
+    ok: true,
+    lines: [
+      {
+        file: '3ος Λόχος προς Μονάδα.gil',
+        status: 'new',
+        text: 'Πακέτο του 3ου Λόχου: δεν ήταν κανένα παλιότερο, μπήκε.',
+      },
+    ],
+    org,
+  }),
   orgMirror: async () => NO_FILES,
   orgRows: async () => ({
     ok: true,

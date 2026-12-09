@@ -5,6 +5,7 @@
 // Covering test: test/screens-main.test.ts and the behaviour tests that render `App` (test/support/behaviour.ts).
 import type { Boot } from '../../shared/api';
 import { ToastProvider } from '../ui';
+import { OrgProvider } from './OrgProvider';
 import { Shell } from './Shell';
 import { StoreCtx } from './store';
 import { useStoreValue } from './useStoreValue';
@@ -13,7 +14,9 @@ function Root({ boot }: { boot: Boot }) {
   const store = useStoreValue(boot);
   return (
     <StoreCtx.Provider value={store}>
-      <Shell />
+      <OrgProvider>
+        <Shell />
+      </OrgProvider>
     </StoreCtx.Provider>
   );
 }

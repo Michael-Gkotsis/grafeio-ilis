@@ -5,7 +5,7 @@
 // Η λέξη ΗΚΑΙ γίνεται ΗΚΑΛ μόνη της σε λόχο.
 
 import { TYPES, TYPE_KEYS, STEP_COL, effects, kolColName } from '../shared/domain';
-import { HD_TOPIC } from './guideHd'; import { HEADS_TOPIC } from './guideHeads'; import { FORMS_TOPIC } from './guideForms'; import { MODE_TOPIC } from './guideMode'; import { CADRE_LEAVE_GUIDE } from './guideCadre'; import { CADRE_DUTY_GUIDE, CADRE_DUTY_TOPIC } from './guideCadreDuty'; import { ASSETS_GUIDE, SET_ASSETS_TOPIC, VEHICLES_TOPIC } from './guideAssets'; import { MORE_TOPICS } from './guideMore'; import { LEAVES_GUIDE } from './guideLeaves'; import { WEAPON_GUIDE } from './guideWeapon';
+import { HD_TOPIC } from './guideHd'; import { HEADS_TOPIC } from './guideHeads'; import { FORMS_TOPIC } from './guideForms'; import { MODE_TOPIC } from './guideMode'; import { LEVEL_TOPIC } from './guideLevel'; import { CADRE_LEAVE_GUIDE } from './guideCadre'; import { CADRE_DUTY_GUIDE, CADRE_DUTY_TOPIC } from './guideCadreDuty'; import { ASSETS_GUIDE, SET_ASSETS_TOPIC, VEHICLES_TOPIC } from './guideAssets'; import { MORE_TOPICS } from './guideMore'; import { LEAVES_GUIDE } from './guideLeaves'; import { WEAPON_GUIDE } from './guideWeapon';
 
 export type GuideGroup = 'start' | 'menu' | 'settings' | 'more';
 export interface GuideTopic {
@@ -865,7 +865,7 @@ ${WEAPON_GUIDE}
 
 ## Άλλαξε
 Αλλάζει μόνο το όνομα της ΕΣΣΟ που φαίνεται πάνω δεξιά και στα νέα Excel.`
-  }, MODE_TOPIC,
+  }, MODE_TOPIC, LEVEL_TOPIC,
   {
     id: 'set-backup', group: 'settings', title: 'Αντίγραφα ασφαλείας',
     go: { view: 'templates', params: { tab: 'backup' }, label: 'Αντίγραφα ασφαλείας' },
