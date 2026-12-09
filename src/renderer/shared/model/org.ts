@@ -20,7 +20,12 @@ export interface OrgValue {
   reload: () => Promise<void>;
 }
 
-export const OrgCtx = createContext<OrgValue>({ org: null, setOrg: () => {}, sentAt: undefined, reload: async () => {} });
+export const OrgCtx = createContext<OrgValue>({
+  org: null,
+  setOrg: () => {},
+  sentAt: undefined,
+  reload: async () => {},
+});
 
 /** The office tree of this office. */
 export const useOrg = (): OrgValue => useContext(OrgCtx);
