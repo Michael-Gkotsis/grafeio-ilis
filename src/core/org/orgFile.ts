@@ -1,0 +1,102 @@
+// Reading and checking the office tree files.
+//
+// Purpose: `readOrg`, `readInvite`, `readPackMeta`, `childById`, `addChild`, `freshness`.
+// Does NOT: touch the disk or the clock (the caller gives the id maker and today).
+// Owner layer: core/org (no fs, no Electron, no React).
+// Why: org.json, invitations and packages come from disk or from another PC: they can be junk, so nothing here throws.
+// Covering test: test/levels-core.test.ts.
+import { daysBetween, type ISODate } from '../lib/dates';
+import type { ChildOffice, Invite, Office, OrgFile, OrgLevel, PackMeta } from './types';
+
+const LEVELS: readonly OrgLevel[] = ['company', 'unit', 'brigade'];
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
+
+/** An office from unknown JSON: needs a non-empty id and a known level; the name may be empty. */
+const readOffice = (v: unknown): Office | null => {
+  if (!isObj(v)) return null;
+  const id = str(v.id);
+  const level = LEVELS.find((l) => l === v.level);
+  if (!id || !level) return null;
+  return { id, level, name: str(v.name) ?? '' };
+};
+
+const readChild = (v: unknown): ChildOffice | null => {
+  const office = readOffice(v);
+  if (!office) return null;
+  const last = isObj(v) && isObj(v.last) ? v.last : null;
+  const at = last && str(last.at);
+  const file = last && str(last.file);
+  return at && file ? { ...office, last: { at, file } } : office;
+};
+
+/**
+ * The org file from unknown JSON. Missing or bad input = a company with a new id. Junk fields are dropped; children
+ * with a bad shape, a repeated id or the id of `self` are dropped. Never throws.
+ */
+export function readOrg(json: unknown, newId: () => string): OrgFile {
+  const o = isObj(json) ? json : {};
+  const self = readOffice(o.self) ?? { id: newId(), level: 'company' as const, name: '' };
+  const seen = new Set([self.id]);
+  const children = (Array.isArray(o.children) ? o.children : []).flatMap((c) => {
+    const child = readChild(c);
+    if (!child || seen.has(child.id)) return [];
+    seen.add(child.id);
+    return [child];
+  });
+  const days = o.remindDays;
+  const out: OrgFile = {
+    self,
+    children,
+    remindDays: typeof days === 'number' && Number.isInteger(days) && days >= 1 && days <= 30 ? days : 1,
+  };
+  const parent = readOffice(o.parent);
+  if (parent) out.parent = parent;
+  if (str(o.folder)) out.folder = str(o.folder);
+  return out;
+}
+
+/** An invitation from unknown JSON, or null. */
+export function readInvite(json: unknown): Invite | null {
+  if (!isObj(json) || json.v !== 1) return null;
+  const from = readOffice(json.from);
+  const to = readOffice(json.to);
+  return from && to ? { v: 1, from, to } : null;
+}
+
+/** The meta of a package from unknown JSON, or null. `schema` must be a whole number >= 1. */
+export function readPackMeta(json: unknown): PackMeta | null {
+  if (!isObj(json) || json.v !== 1) return null;
+  const from = readOffice(json.from);
+  const to = readOffice(json.to);
+  const at = str(json.at);
+  const appVersion = str(json.appVersion);
+  const schema = json.schema;
+  if (!from || !to || !at || appVersion === undefined) return null;
+  if (typeof schema !== 'number' || !Number.isInteger(schema) || schema < 1) return null;
+  return { v: 1, from, to, at, schema, appVersion };
+}
+
+/** The child with this id, if any. */
+export const childById = (org: OrgFile, id: string): ChildOffice | undefined => org.children.find((c) => c.id === id);
+
+/** A new OrgFile with the child added. Refuses the id of a child already there and the id of this office. */
+export function addChild(org: OrgFile, child: Office): { ok: true; org: OrgFile } | { ok: false; error: string } {
+  if (child.id === org.self.id) return { ok: false, error: 'Αυτό είναι το δικό σου γραφείο.' };
+  if (childById(org, child.id)) return { ok: false, error: 'Αυτό το γραφείο υπάρχει ήδη στη λίστα.' };
+  return { ok: true, org: { ...org, children: [...org.children, child] } };
+}
+
+/**
+ * Is the newest package of an office recent enough? `last` = 'YYYY-MM-DDTHH:MM'; only the date part counts.
+ * `late` = whole days since that date; -1 = no package yet (days unknown). Fine while `late <= remindDays`.
+ */
+export function freshness(
+  last: string | undefined,
+  today: ISODate,
+  remindDays: number,
+): { ok: true } | { ok: false; late: number } {
+  if (!last) return { ok: false, late: -1 };
+  const days = daysBetween(last.slice(0, 10), today) - 1; // daysBetween counts both ends
+  return days <= remindDays ? { ok: true } : { ok: false, late: days };
+}
