@@ -59,3 +59,14 @@ export function missedDay(made: MadeDays | undefined, kind: keyof MadeDays, day:
   // used before `day`, and not only in the last day or two of a restored list
   return l.some((d) => d < day && d >= addDays(day, -MADE_KEEP));
 }
+
+/**
+ * The `madeDays` «Σήμερα» should trust: the one that came with the newest source status (main pushes it after every
+ * export), else the one `Boot` gave at the start. Both come from `meta.json`, so the status one is never older.
+ * @param fromStatus - `madeDays` of the last source status, missing before the first answer
+ * @param fromBoot - `madeDays` of `Boot`
+ * @see test/pr29-made-days.test.ts
+ */
+export function newestMade(fromStatus: MadeDays | undefined, fromBoot: MadeDays | undefined): MadeDays | undefined {
+  return fromStatus ?? fromBoot;
+}

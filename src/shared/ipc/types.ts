@@ -342,8 +342,8 @@ export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi, OrgApi {
   srcWrite(kind: ListKind): Promise<{ ok: true; text: string; file: string } | Fail>;
   // name: own file name (optional, else the default)
   srcNewFile(kind: ListKind, name?: string): Promise<NewFile | Fail | null>;
-  srcStatus(): Promise<{ sources: SourceStatus[]; forms: FormOut[]; lost?: LostPath[] }>;
-  onSources(cb: (st: { sources: SourceStatus[]; forms: FormOut[]; lost?: LostPath[] }) => void): () => void;
+  srcStatus(): Promise<{ sources: SourceStatus[]; forms: FormOut[]; lost?: LostPath[]; madeDays?: { hkai?: string[]; outs?: string[] } }>;
+  onSources(cb: (st: { sources: SourceStatus[]; forms: FormOut[]; lost?: LostPath[]; madeDays?: { hkai?: string[]; outs?: string[] } }) => void): () => void;
   onBusy(cb: (b: ExcelBusy) => void): () => void;
   formPick(form: FormKind): Promise<FormInfo | Fail | null>;
   formInfo(form: FormKind): Promise<FormInfo | Fail>;

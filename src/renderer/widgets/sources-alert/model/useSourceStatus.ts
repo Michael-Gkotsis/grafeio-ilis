@@ -15,6 +15,8 @@ export interface SourcesState {
   forms: FormOut[];
   /** Form files and output folders of the setup that are not on this PC (P-224). */
   lost?: LostPath[];
+  /** Days the ΗΚΑΙ / Εξοδούχοι paper was made for, as main knew them at the last answer (PR 2.9). */
+  madeDays?: { hkai?: string[]; outs?: string[] };
   /** True after the first answer of main (before it, empty lists mean «not known yet», not «all is well»). */
   loaded?: boolean;
 }

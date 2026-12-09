@@ -30,7 +30,9 @@ export function TodayJobs({ tasks, done, today }: TodayJobsProps) {
         <ol className="tasks">
           {open.map((t, i) => (
             <li key={t.key}>
-              <span className="tasks__at">{dueLabel(t.due, today)}</span>
+              <span className={'tasks__at' + (dueLabel(t.due, today) ? '' : ' tasks__at--now')}>
+                {dueLabel(t.due, today) || 'Τώρα'}
+              </span>
               <div>
                 <b>{t.title}</b>
                 <small className={t.urgent ? 'txt-bad' : undefined}>{t.sub}</small>

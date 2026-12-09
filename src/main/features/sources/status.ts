@@ -30,6 +30,7 @@ import { seatsChangedCount } from '../../../core/forms/paperSeats';
 import { unresolvedCodes } from '../../../core/excel-in/dutyGrid';
 import { rosterNeeds } from '../../../core/excel-in/rosterUnitModel';
 import { bindingOf, moveBinding, srcMeta, stampNow } from '../../app/bindings';
+import { readMeta } from '../../app/meta';
 import { autoTimer, dirty, setAutoTimer, store, win } from '../../app/state';
 import { bookNow, locateCheck, readBook, syncStamp, tableState } from '../../sources';
 import { runAuto } from '../autowrite';
@@ -135,6 +136,8 @@ async function sourceStatus(): Promise<SourceStatus[]> {
 export const statusAll = async () => ({
   sources: await sourceStatus(),
   lost: lostPaths(store.state.settings),
+  // PR 2.9: fresh with every push, so «Σήμερα» is right after midnight or after a paper made since the start
+  ...(readMeta().madeDays ? { madeDays: readMeta().madeDays } : {}),
   forms: readOuts()
     .filter((o) => lastDay(o) >= today())
     .map(

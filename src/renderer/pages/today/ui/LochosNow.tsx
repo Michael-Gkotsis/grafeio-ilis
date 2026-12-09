@@ -41,7 +41,7 @@ function box(b: NowBox) {
 /** The section with its boxes. */
 export function lochosNow(boxes: NowBox[]) {
   return (
-    <section className="today__sec" aria-label={nowTitle()}>
+    <section className="today__sec lochos-wrap" aria-label={nowTitle()}>
       <h2 className="today__hd">{nowTitle()}</h2>
       <div className="lochos">{boxes.map(box)}</div>
     </section>

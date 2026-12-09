@@ -30,3 +30,14 @@ describe('madeDays', () => {
     expect(missedDay({ hkai: ['2026-12-07'] }, 'hkai', '2026-12-06')).toBe(false); // first use
   });
 });
+
+describe('newestMade', () => {
+  it('prefers the made days of the source status over the ones of Boot', async () => {
+    const { newestMade } = await import('../src/core/forms/madeDays');
+    const boot = { hkai: ['2026-12-07'] };
+    const status = { hkai: ['2026-12-07', '2026-12-08'] };
+    expect(newestMade(status, boot)).toBe(status);
+    expect(newestMade(undefined, boot)).toBe(boot);
+    expect(newestMade(undefined, undefined)).toBeUndefined();
+  });
+});

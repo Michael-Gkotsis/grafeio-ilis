@@ -18,6 +18,7 @@ import { useOrg, useReadOnly } from '../../../shared/model';
 import { childDone, childTasks } from '../model/readOnly';
 import { useToday } from '../model/useToday';
 import { todayDone, usbWhen } from '../model/done';
+import { newestMade } from '../../../../core/forms/madeDays';
 import { dayJobs } from '../model/dayJobs';
 import { donePaper, paperTasks } from '../model/paperTasks';
 import { brokenTask } from '../model/brokenTask';
@@ -41,13 +42,14 @@ export function TodayScreen() {
   const org = ro ? null : ownOrg;
   const [sending, setSending] = useState(false);
   const { state, today, tomorrow, boot, nav, usb, forms, setForms, due, pm, c, empty, kol, wOut, scan } = t;
-  const made = useSourceStatus().forms;
+  const status = useSourceStatus();
+  const made = status.forms;
   if (!c.total) return onboarding(state, nav);
   // What must be done today and what merely ends. Order: what is needed now, then by the hour (TodayJobs sorts)
   const rules = brokenTask(isShown(state.settings, 'guard') ? t.broken : 0, today, nav); // seats against a rule
   const tasks = childTasks(ro, [
     ...rules,
-    ...dayJobs({ state, today, nowMin: t.now, made, madeDays: boot.madeDays, nav }),
+    ...dayJobs({ state, today, nowMin: t.now, made, madeDays: newestMade(status.madeDays, boot.madeDays), nav }),
     ...orgTask(org, sentAt, today, () => setSending(true)),
     ...paperTasks(made, today, tomorrow, (f) => void window.api.printFile(f)),
     ...todayTasks({ state, pm, today, tomorrow, empty, due, boot, nav, usb, maint: t.maint, cgaps: t.cgaps }),

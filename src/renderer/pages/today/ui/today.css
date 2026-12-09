@@ -24,11 +24,23 @@
 .today__hdrow .today__hd {
   margin: 0;
 }
+.lochos-wrap {
+  container-type: inline-size;
+}
 /* «Ο Λόχος τώρα»: four coloured boxes (M-03); palette tokens only, the pairs are checked by contrast.test.ts */
 .lochos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--gap-3);
+}
+/* four boxes in one row only when they fit; else 2 x 2 (never 3 + 1); «Όπλα εκτός» takes a full row */
+@container (max-width: 600px) {
+  .lochos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.lochos__box--weapons {
+  grid-column: 1 / -1;
 }
 .lochos__box {
   display: flex;
@@ -36,6 +48,7 @@
   align-items: flex-start;
   gap: 2px;
   min-width: 0;
+  overflow-wrap: anywhere;
   padding: var(--gap-3) var(--gap-4);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -99,6 +112,10 @@
   font-family: var(--f-mono);
   font-weight: 700;
   font-size: var(--t-sm);
+}
+.tasks__at--now {
+  font-family: inherit;
+  font-weight: 400;
 }
 .tasks__fold {
   display: block;
