@@ -10,6 +10,7 @@ import { dm, daysBetween } from '../../../../shared/dates';
 import type { AppState, PersonRequest } from '../../../../shared/domain';
 import { postTxt } from '../../../../shared/domain';
 import { approvalPlan } from '../../../../shared/rules';
+import { shortName } from '../../../../core/model/person';
 import { allPosts } from '../../../../core/duty/posts';
 
 /** One seat a leave would empty: the man, the day, the seat key and its label («Θ1α»). */
@@ -78,4 +79,25 @@ export function takenNote(s: AppState, r: PersonRequest): string {
     .reduce((n, x) => n + days(x.from, x.to), 0);
   const now = days(lv.from, lv.to);
   return kind + ' ' + year + ': ' + taken + (taken === 1 ? ' μέρα' : ' μέρες') + ', με αυτή ' + (taken + now);
+}
+
+/**
+ * The requests of `rs` that the command `approveMany` really approved. The command names those it left out after
+ * «Δεν έγιναν: » (short names, as `shortName`); with no such part all were approved.
+ * @param text - the text the command returned
+ * @see test/pr26-requests-many.test.ts
+ */
+export function approvedOf(s: AppState, rs: PersonRequest[], text: string): PersonRequest[] {
+  const at = text.indexOf('Δεν έγιναν: ');
+  if (at < 0) return rs;
+  const left = text.slice(at + 'Δεν έγιναν: '.length).split(', ');
+  const used = new Set<number>();
+  return rs.filter((r) => {
+    const who = s.people.find((p) => p.id === r.pid);
+    const name = who ? shortName(who) : r.id;
+    const i = left.findIndex((n, j) => n === name && !used.has(j));
+    if (i < 0) return true;
+    used.add(i);
+    return false;
+  });
 }

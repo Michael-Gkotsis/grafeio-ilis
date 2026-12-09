@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { apply, type Command, type Ctx } from '../src/shared/commands';
 import type { AppState } from '../src/shared/domain';
-import { dutyNote, seatLosses, stillEmpty, takenNote } from '../src/renderer/widgets/requests/model/duties';
+import { approvedOf, dutyNote, seatLosses, stillEmpty, takenNote } from '../src/renderer/widgets/requests/model/duties';
 import { fakeState } from './fixtures';
 
 const TODAY = '2026-11-02', D = '2026-11-04', D2 = '2026-11-05';
@@ -34,6 +34,10 @@ describe('Έγκριση επιλεγμένων', () => {
     expect(r.text).toMatch(/^Εγκρίθηκε 1 αίτηση\. Δεν έγιναν: /);
     expect(() => apply(r.state, { t: 'approveMany', ids: [a, b] }, ctx)).toThrow(/ήδη/);
     expect(() => apply(s, { t: 'approveMany', ids: [] }, ctx)).toThrow();
+    // the screen answers only the one the command really approved
+    const rs = s.requests;
+    expect(approvedOf(s, rs, r.text).map((x) => x.id)).toEqual([b]);
+    expect(approvedOf(s, rs, 'Εγκρίθηκαν 2 αιτήσεις')).toHaveLength(2);
   });
 });
 

@@ -11,14 +11,14 @@ import type { PersonRequest } from '../../../../shared/domain';
 import { approvalPlan } from '../../../../shared/rules';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
-import { seatLosses, stillEmpty, type SeatLoss } from './duties';
+import { approvedOf, seatLosses, stillEmpty, type SeatLoss } from './duties';
 
 /**
  * @param shown - the requests on the screen, in order (this day, then other days)
  * @param answered - called with the ids that got an answer, so their rows stay where they are
  */
 export function useManyApprove(shown: PersonRequest[], answered: (ids: string[]) => void) {
-  const { state, run, today, undoMark } = useStore();
+  const { state, run, today, undoMark, lastText } = useStore();
   const toast = useToast();
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [lost, setLost] = useState<SeatLoss[]>([]);
@@ -34,11 +34,15 @@ export function useManyApprove(shown: PersonRequest[], answered: (ids: string[])
     // the new leaves show first where leaves overlap (the default of the single approval)
     const top = plans.some((x) => x.plan?.overlaps.some((o) => isAbsence(o.status)));
     if (!(await run({ t: 'approveMany', ids: rs.map((r) => r.id), ...(top ? { top: true } : {}) }, false))) return;
-    answered(rs.map((r) => r.id));
+    // the command may leave some out («Δεν έγιναν: …»): only the real ones are answered, the toast says its words
+    const text = lastText?.() || '';
+    const done = approvedOf(state, rs, text);
+    const doneIds = new Set(done.map((r) => r.id));
+    answered([...doneIds]);
     setTicked(new Set());
-    addLost(plans.flatMap((x) => x.losses));
+    addLost(plans.filter((_, i) => doneIds.has(rs[i].id)).flatMap((x) => x.losses));
     toast({
-      text: rs.length === 1 ? 'Εγκρίθηκε 1 αίτηση.' : 'Εγκρίθηκαν ' + rs.length + ' αιτήσεις.',
+      text: text || (done.length === 1 ? 'Εγκρίθηκε 1 αίτηση.' : 'Εγκρίθηκαν ' + done.length + ' αιτήσεις.'),
       actions: [undoMark()],
     });
   };
