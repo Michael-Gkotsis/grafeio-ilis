@@ -286,6 +286,13 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   settings-only (for a restore; no caller yet). Changing ΣΒΕΝ/ΣΠΕΝ asks first (`pages/guard/model/phaseAsk.ts`, `phaseDialog` in `GuardBar.tsx`).
   «Νέα υπηρεσία» asks «Από πότε;» (`features/duty-blocks/ui/FromField.tsx`, `WhenPick` in `model/steps.ts`; command `addBlock` has `from`, default tomorrow).
   `blockVersion` copies the Σ.Ι. and Καταστάσεις answers to the copy (`copyWhoAnswers`). No output of the app changes.
+- Unit's forms: «Χάρτης…» opens first, the folder stays (PR 2.13, Michael 9/12; P-078 P-091 P-210 P-179 P-228 P-090 P-231 P-182 P-114 P-155a R3-1; no output change): the row of a form in Ρυθμίσεις › Αρχεία Excel
+  has «Χάρτης…» as its main button (`FormsCard.tsx`); «Κελιά…» / «Φύλλα…», «Πού γράφει…» and «Προεπιλογή» are in its `MoreMenu`. «Το Excel της μονάδας…» (`useForms.pickTpl`) saves the file with the sheets
+  main found (`pickedBinding`, `formsView.ts`) and says what the app knows (`FormInfo.map`, from `main/features/forms/mapKnown.ts` `knownMapOf`; pure in `core/excel-in/cellMapKnown.ts`: `mapKnown`, `knownSay` «Ο χάρτης
+  κρατήθηκε (48 κελιά)» / «Το αρχείο άλλαξε…»); a new file opens the map; an old .xls keeps the old window. «Προεπιλογή» keeps `dir` and `monthly:false` (`defaultBinding`). «Αποθήκευση αντιγράφου ως…» opens in Έγγραφα;
+  a copy made before the map is saved is noted in memory (`noteTo` / `copiesFor`) and `saveMap` writes it in `CellMap.copies`. The «no cell» warnings of the back page end with `ADVICE` and give «Άνοιξε τον χάρτη…»
+  (`core/excel-in/cellMapAdvice.ts`, `mapOpenOf`). The check window offers «Μία φορά με το έντυπο της εφαρμογής» when the unit's file is in use (`ExportResult.ownForm`, `Gate.own`). The ΗΚΑΙ map screen says ΗΚΑΛ in a Λόχος (`HK()`).
+  «Βγάλε όλους όσοι μπορούν» gives a man whose duty of yesterday ends after the exit start the remark «Βγαίνει ΩΩ:ΛΛ (τέλος υπηρεσίας)» (`dutyEndsAfterOut` in `core/outs/autoOut.ts`, `makeAllCan`). Test: `test/pr213-forms-first.test.ts`.
 - Duty check of another unit («Αντιστοίχιση…» of the monthly grid): `core/excel-in/{dutyGrid,dutyUnit}.ts`, dialog
   `renderer/features/duty-map`.
 - Roster of another unit («Αντιστοίχιση…» of the Δυναμολόγιο: cadre inside the list, own ranks, ΙΛΗ, ΚΑΤΑΣΤΑΣΗ, lists of absent / present):

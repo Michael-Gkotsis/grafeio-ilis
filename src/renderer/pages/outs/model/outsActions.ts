@@ -9,6 +9,8 @@ import { personMap } from '../../../../shared/rules';
 import { dayWord, dm, type ISODate } from '../../../../shared/dates';
 import { shortName, type AppState, type Person } from '../../../../shared/domain';
 import { isDeprivation } from '../../../../shared/punish';
+import { dutyEndsAfterOut } from '../../../../core/outs/autoOut';
+import { hhmm } from '../../../../core/outs/strengthView';
 import { roomsTxt, type AwayMap, type OutDraft, type OutVal, type toChanges } from './view';
 
 /** What the actions read and call. */
@@ -26,6 +28,9 @@ export interface ActionsIn {
   aways: AwayMap;
   draft: OutDraft;
   setDraft: (v: OutDraft | ((d: OutDraft) => OutDraft)) => void;
+  /** The remarks of the day (the draft); `setNotes` is missing in the tests that only fill the draft. */
+  notes?: Record<number, string>;
+  setNotes?: (v: Record<number, string> | ((n: Record<number, string>) => Record<number, string>)) => void;
 }
 
 /** What «Αποθήκευση» reads. */
@@ -75,18 +80,28 @@ export function makeByRooms(a: ActionsIn) {
   };
 }
 
-/** «Όλοι όσοι μπορούν: έξοδος»: «Έξοδος» for everybody allowed who has no choice yet (in the picked room, if any). */
+/**
+ * «Όλοι όσοι μπορούν: έξοδος»: «Έξοδος» for everybody allowed who has no choice yet (in the picked room, if any).
+ * A man whose duty of yesterday ends after the exit start (the guard changes at 13:00 on a holiday, the exit starts at
+ * 09:00) gets the remark «Βγαίνει 13:00 (τέλος υπηρεσίας)»: his exit starts when his duty ends (P-155 a, Michael Q6).
+ */
 export function makeAllCan(a: ActionsIn) {
-  const { people, reasons, aways, room, setDraft } = a;
-  return () =>
-    setDraft((d) => ({
-      ...d,
+  const { state, date, people, reasons, aways, room, setDraft, setNotes } = a;
+  return () => {
+    const go = (d: OutDraft) =>
+      people.filter((p) => !reasons[p.id] && !aways.has(p.id) && !d[p.id] && (room == null || p.room === room));
+    setDraft((d) => ({ ...d, ...Object.fromEntries(go(d).map((p) => [p.id, 'OUT' as OutVal])) }));
+    if (!setNotes) return;
+    const ends = dutyEndsAfterOut(state, date);
+    setNotes((n) => ({
+      ...n,
       ...Object.fromEntries(
-        people
-          .filter((p) => !reasons[p.id] && !aways.has(p.id) && !d[p.id] && (room == null || p.room === room))
-          .map((p) => [p.id, 'OUT' as OutVal]),
+        go(a.draft)
+          .filter((p) => ends.has(p.id) && !n[p.id])
+          .map((p) => [p.id, 'Βγαίνει ' + hhmm(ends.get(p.id)!) + ' (τέλος υπηρεσίας)']),
       ),
     }));
+  };
 }
 
 /**

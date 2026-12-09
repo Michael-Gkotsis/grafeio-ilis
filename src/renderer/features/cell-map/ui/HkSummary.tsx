@@ -8,6 +8,7 @@
 // Why: ported from main (#594, `Summary`). Before the first cell everything is missing, so the list «missing» is hidden
 //   and the start hint shows.
 // Covering test: test/cell-map-hk-screen.test.ts (render and the dialog flow in jsdom).
+import { HK } from '../../../../core/model/unit';
 import type { Settings } from '../../../../core/model/settings';
 import type { MapHead } from '../../../../core/excel-in/cellMap';
 import type { MapModel } from '../../../../core/excel-in/cellMapEdit';
@@ -114,7 +115,7 @@ function CoverBox({ p }: { p: HkSummaryProps }) {
   if (!left) return null;
   return (
     <div>
-      <h3 className="cmap__h">Η ΗΚΑΙ έχει, το έντυπο όχι</h3>
+      <h3 className="cmap__h">Η {HK()} έχει, το έντυπο όχι</h3>
       {cover.rows.length > 0 && (
         <p className="cmap__rowsum">
           <b>Γραμμές χωρίς κελί:</b> {cover.rows.map((x) => x.label).join(', ')}

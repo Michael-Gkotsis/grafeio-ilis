@@ -9,6 +9,7 @@
 // Owner layer: renderer/features/cell-map.
 // Why: ported from main (#594; #603 the back page). Step 3b of the template map (@decision Michael 4/12).
 // Covering test: test/cell-map-hk-screen.test.ts, test/cell-map-back.test.ts (the dialog flow in jsdom).
+import { HK } from '../../../../core/model/unit';
 import { Alert, Dialog, Select, type ValueEvent } from '../../../shared/ui';
 import { useHkMap } from '../model/useHkMap';
 import { HkMapBody } from './HkMapBody';
@@ -90,7 +91,7 @@ export function HkMapDialog({ file, onClose, onSaved }: HkMapDialogProps) {
   return (
     <Dialog
       size="full"
-      title="Χάρτης προτύπου: ΗΚΑΙ"
+      title={'Χάρτης προτύπου: ' + HK()}
       description={model ? model.name + ' · φύλλο «' + model.sheet + '»' : ''}
       onClose={onClose}
       dirty={m.dirty}

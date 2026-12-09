@@ -56,10 +56,14 @@ export function autoDayState(s: AppState, d: ISODate): AutoDayState {
 }
 const hhmm = (m: number) =>
   String(Math.floor((m % 1440) / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-// A duty of the day before that ends after the exit start of `d` keeps him in (20:00 → 20:00 with exit 17:00); 14:00 →
-// 14:00 does not. A seat with no known end ends at the start of the next cycle (settings.dutyStart), as `leavesBefore`.
-function dutyKeeps(s: AppState, d: ISODate): Map<number, string> {
-  const r = new Map<number, string>();
+/**
+ * The soldiers whose duty of the day before ends AFTER the exit start of day `d`, with the minute of `d` it ends at
+ * (PR 2.13, P-155 a: on a holiday the guard changes at 13:00 and the exit starts at 09:00). A seat with no known end ends
+ * at the start of the next cycle (`settings.dutyStart`). A man with two such seats keeps the first one found.
+ * @returns person id → minutes after midnight of `d`
+ */
+export function dutyEndsAfterOut(s: AppState, d: ISODate): Map<number, number> {
+  const r = new Map<number, number>();
   const g = s.guards[addDays(d, -1)];
   if (!g) return r;
   const out = 1440 + outMinOn(s, d);
@@ -67,9 +71,14 @@ function dutyKeeps(s: AppState, d: ISODate): Map<number, string> {
     const post = postBy(s, k);
     if (!post) continue;
     const end = postSpan(post).end ?? 1440 + dutyMin(s.settings);
-    if (end > out && !r.has(g[k])) r.set(g[k], 'Υπηρεσία από χθες ως ' + hhmm(end));
+    if (end > out && !r.has(g[k])) r.set(g[k], end - 1440);
   }
   return r;
+}
+// A duty of the day before that ends after the exit start of `d` keeps him in (20:00 → 20:00 with exit 17:00); 14:00 →
+// 14:00 does not (the automatic exit holders only; the manual list gives him an exit from the end of the duty, PR 2.13).
+function dutyKeeps(s: AppState, d: ISODate): Map<number, string> {
+  return new Map([...dutyEndsAfterOut(s, d)].map(([pid, end]) => [pid, 'Υπηρεσία από χθες ως ' + hhmm(end + 1440)]));
 }
 interface Ctx {
   s: AppState;

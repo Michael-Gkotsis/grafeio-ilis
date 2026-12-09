@@ -28,6 +28,8 @@ export type Gate = {
   headId?: string;
   checks: Check[];
   tpl?: TplStop;
+  /** The unit's own file is in use: the window also offers «Μία φορά με το έντυπο της εφαρμογής» (PR 2.13). */
+  own?: TplStop;
   ack?: boolean;
   resolve: (ok: boolean) => void;
 };
@@ -135,7 +137,7 @@ async function exportOnce(
       return new Promise<boolean>((resolve) =>
         c.setGate((g) => {
           g?.resolve(false);
-          return { kind, date, label, print, sigs, headId, checks: r.checks!, ...(tpl ? { tpl, ack } : {}), resolve };
+          return { kind, date, label, print, sigs, headId, checks: r.checks!, ...(tpl ? { tpl, ack } : {}), ...(r.ownForm ? { own: r.ownForm } : {}), resolve };
         }),
       );
     c.toast({

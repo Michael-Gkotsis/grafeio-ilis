@@ -79,7 +79,7 @@ export function useOuts() {
   const rh = useRowH(mobile ? 136 : 52, mobile ? 136 : 44);
   const facts = { nChanges, sunWhy, pendDays, set, setNote, open, height, c0, awayDelta, pmO, warns, rh };
   const day = { state, nav, today, date, outDays, rooms, people, sat, sunBackOnly, sunLeave };
-  const input = { state, run, undoMark, toast, today, date, rooms, people, room, reasons, aways, draft, setDraft };
+  const input = { state, run, undoMark, toast, today, date, rooms, people, room, reasons, aways, draft, setDraft, notes, setNotes };
   const save = { auto: autoOn(state), changes, noteChanges, warns, nChanges, sunBackOnly, sunLeave, pmO, setConfirm };
   const handlers = makeOutsHandlers(input, save);
   // PR 2.7 (P-258): a link or another screen with changes that wait asks first; the banner above the list is the bar

@@ -7,8 +7,9 @@ import { useState } from 'react';
 import type { FormInfo } from '../../../../shared/api';
 import type { FormBinding, FormKind } from '../../../../shared/sources';
 import { usePrintFile, useStore } from '../../../shared/model';
-import { useToast } from '../../../shared/ui';
-import { formSaveText } from './formsView';
+import { useToast, type ToastIn } from '../../../shared/ui';
+import { knownSay } from '../../../../core/excel-in/cellMapKnown';
+import { formSaveText, pickedBinding } from './formsView';
 import { formList } from './sourcesView';
 
 /**
@@ -25,16 +26,17 @@ export function useForms() {
   const [listDlg, setListDlg] = useState<{ form: FormKind; file?: string; sheet?: string } | null>(null);
   const [cellDlg, setCellDlg] = useState<{ form: FormKind; file?: string } | null>(null);
   const forms = state.settings.forms || {};
-  const save = async (f: FormKind, b: FormBinding | null, text: string) => {
+  const save = async (f: FormKind, b: FormBinding | null, text: string, actions?: ToastIn['actions']) => {
     const r = await window.api.formSave(f, b);
     if (!r.ok) {
       toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
       return false;
     }
     await refresh();
-    toast({ text });
+    toast({ text, ...(actions ? { actions } : {}) });
     return true;
   };
+  // the unit's file: «Χάρτης…» opens first; an old .xls has no map and keeps the old window
   const pickTpl = async (f: FormKind) => {
     const r = await window.api.formPick(f);
     if (!r) return;
@@ -42,7 +44,18 @@ export function useForms() {
       toast({ tone: 'bad', title: 'Δεν έγινε.', text: r.error });
       return;
     }
-    setDlg({ form: f, info: r });
+    if (/\.xls$/i.test(r.file)) {
+      setDlg({ form: f, info: r });
+      return;
+    }
+    const b = pickedBinding(f, r, forms[f] || {});
+    const label = formList(state.settings).find((x) => x[0] === f)![1];
+    const open = () => setCellDlg({ form: f, file: r.file });
+    const say = knownSay(r.map ?? null);
+    // a file the app knows says so (P-091); a file it does not know goes straight to the map
+    const actions = say ? [{ label: 'Χάρτης…', fn: open }] : undefined;
+    if (!(await save(f, b, say || formSaveText(label, b), actions))) return;
+    if (!say) open();
   };
   const editTpl = async (f: FormKind) => {
     const r = await window.api.formInfo(f);
