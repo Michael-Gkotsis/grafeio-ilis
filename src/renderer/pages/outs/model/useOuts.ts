@@ -20,7 +20,7 @@ import { isSat } from '../../../../shared/weekend';
 import { makeOutsHandlers } from './outsActions';
 import { useOutsDraft } from './useOutsDraft';
 import { useOutsFilter, useOutsRows } from './useOutsRows';
-import { leaveWords } from './leaveWords';
+import { leaveSave, leaveWords } from './leaveWords';
 import { countAuto, countOf, outCounts, outDaysOf, pendingDays, saveFacts, sunWhyOf, withChoice, type OutVal } from './view';
 
 /**
@@ -86,7 +86,7 @@ export function useOuts() {
     label: 'Εξοδούχοι',
     bar: false,
     words: leaveWords(nChanges, date),
-    save: handlers.save,
+    save: leaveSave(warns.length, handlers.save, () => setConfirm(true)),
     discard: () => {
       setDraft(saved);
       setNotes(savedNotes);

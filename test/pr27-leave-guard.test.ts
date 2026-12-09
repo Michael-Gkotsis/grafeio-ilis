@@ -4,7 +4,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { formWord } from '../src/core/model/formWords';
-import { leaveWords } from '../src/renderer/pages/outs/model/leaveWords';
+import { leaveSave, leaveWords } from '../src/renderer/pages/outs/model/leaveWords';
 import { toastMs } from '../src/renderer/shared/ui/Toast';
 import { pendingNow } from '../src/renderer/pending';
 import { OutsScreen } from '../src/renderer/pages/outs';
@@ -62,5 +62,21 @@ describe('toasts and words', () => {
   it('no code word of a form in the words', () => {
     for (const f of ['froura', 'frouraSpen', 'hkai', 'outs', 'check'] as const)
       expect(formWord(f)).not.toMatch(/froura/i);
+  });
+});
+
+describe('Εξοδούχοι: «Αποθήκευση» της ερώτησης με προειδοποιήσεις', () => {
+  it('with warnings it opens the confirm dialog and does not save', async () => {
+    const save = vi.fn(async () => true);
+    const open = vi.fn();
+    expect(await leaveSave(2, save, open)()).toBe(false);
+    expect(open).toHaveBeenCalledOnce();
+    expect(save).not.toHaveBeenCalled();
+  });
+  it('with no warnings it saves', async () => {
+    const save = vi.fn(async () => true);
+    const open = vi.fn();
+    expect(await leaveSave(0, save, open)()).toBe(true);
+    expect(open).not.toHaveBeenCalled();
   });
 });

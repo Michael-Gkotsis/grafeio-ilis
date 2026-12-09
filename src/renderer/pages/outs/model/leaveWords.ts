@@ -26,3 +26,25 @@ export function leaveWords(n: number, date: ISODate): PendingWords {
     stay: 'Μένω εδώ',
   };
 }
+
+/**
+ * The «Αποθήκευση» of the leave question. With warnings it must not save: the warnings are shown in the confirm
+ * dialog first, as on the normal path, so the user stays on the screen.
+ * @param warnCount - how many warnings the changes have
+ * @param save - the normal save of the screen
+ * @param openConfirm - opens the confirm dialog that lists the warnings
+ * @returns `false` when the user stays (nothing saved yet), else the result of `save`
+ */
+export function leaveSave<T>(
+  warnCount: number,
+  save: () => Promise<T>,
+  openConfirm: () => void,
+): () => Promise<T | false> {
+  return async () => {
+    if (warnCount > 0) {
+      openConfirm();
+      return false;
+    }
+    return save();
+  };
+}
