@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { OrgFile } from '../src/core/org';
 import { INVOKE, EVENTS } from '../src/shared/ipc/contract';
 import { emptyState } from '../src/shared/domain';
-import { installGuard } from '../src/renderer/app/officeGuard';
+import { guardApi } from '../src/shared/ipc/guard';
 import { ScopeSwitch, scopeSections } from '../src/renderer/app/ScopeSwitch';
 import {
   GUARD,
@@ -28,7 +28,6 @@ import { readOnlyStore } from '../src/renderer/app/scopeStore';
 import { SCREEN_TABLE, isShown } from '../src/renderer/shared/lib/shown';
 import { OrgCtx, StoreCtx, type StoreValue } from '../src/renderer/shared/model';
 import { mockMirror } from '../src/renderer/shared/api/orgMock';
-import type { Api } from '../src/shared/api';
 
 const org: OrgFile = {
   self: { id: 'u', level: 'unit', name: 'Μονάδα Δοκιμής' },
@@ -56,7 +55,7 @@ describe('what a child office shows', () => {
 
 describe('the guard', () => {
   it('decides every method of the api (INVOKE and EVENTS) and nothing else', () => {
-    expect(Object.keys(GUARD).sort()).toEqual([...Object.keys(INVOKE), ...Object.keys(EVENTS)].sort());
+    expect(Object.keys(GUARD).sort()).toEqual([...Object.keys(INVOKE), ...Object.keys(EVENTS), 'guard'].sort());
   });
   it('lets only the harmless calls through', () => {
     const pass = Object.entries(GUARD)
@@ -64,6 +63,7 @@ describe('the guard', () => {
       .map(([n]) => n);
     expect(pass.sort()).toEqual(
       [
+        'guard',
         'onBusy',
         'onUpdate',
         'orgMirror',
@@ -93,12 +93,10 @@ describe('the guard', () => {
     ]);
     expect(guardAnswer('sources')).toEqual({ sources: [], forms: [] });
   });
-  it('blocks a call before main, keeps an allowed one, and puts the real methods back', async () => {
+  it('blocks a call before main while on, keeps an allowed one, and works again when off', async () => {
     const real = { run: vi.fn(), exportFile: vi.fn(), orgMirror: vi.fn(), onSources: vi.fn(), newChannel: vi.fn() };
-    const api = { ...real } as unknown as Api;
-    const restore = installGuard(api)!;
-    expect(restore).toBeTypeOf('function');
-    const a = api as unknown as Record<string, (...x: unknown[]) => unknown>;
+    let on = true;
+    const a = guardApi(real as never, () => on) as Record<string, (...x: unknown[]) => unknown>;
     expect(await a.run({ t: 'x' })).toEqual({ ok: false, error: READ_ONLY });
     expect(await a.exportFile('x', '2026-12-09')).toEqual({ ok: false, error: READ_ONLY });
     expect(await a.newChannel()).toEqual({ ok: false, error: READ_ONLY }); // unknown = blocked (allow-list)
@@ -108,13 +106,9 @@ describe('the guard', () => {
       0, 0, 0, 0,
     ]);
     expect(real.orgMirror).toHaveBeenCalledWith('c1');
-    restore();
+    on = false;
     await a.run({ t: 'x' });
     expect(real.run).toHaveBeenCalledTimes(1);
-  });
-  it('fails closed when the api object cannot be patched', () => {
-    const api = Object.freeze({ run: async () => 1 }) as unknown as Api;
-    expect(installGuard(api)).toBeNull();
   });
 });
 
@@ -130,8 +124,6 @@ describe('the store of a child office', () => {
     const copy = { ...emptyState(), people: [{ id: 7 }] } as never;
     const say = vi.fn();
     const mainRun = vi.fn();
-    const api = { run: mainRun, undo: mainRun } as unknown as Api;
-    const restore = installGuard(api)!;
     const s = readOnlyStore(base, copy, say);
     expect(s.state.people).toHaveLength(1);
     expect(s.audit).toEqual([]);
@@ -142,7 +134,6 @@ describe('the store of a child office', () => {
     await s.undo();
     expect(say).toHaveBeenCalledTimes(2);
     expect(mainRun).not.toHaveBeenCalled();
-    restore();
   });
 });
 

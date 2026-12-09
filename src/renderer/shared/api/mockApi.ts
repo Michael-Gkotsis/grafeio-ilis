@@ -8,6 +8,7 @@ import { emptyState, type AppState, type AuditEntry, type Person } from '../../.
 import { addDays, nowHM, nowMin, today } from '../../../shared/dates';
 import { fillDay } from '../../../shared/rules';
 import { mockMirror, orgMock } from './orgMock';
+import { guardApi } from '../../../shared/ipc/guard';
 import type { Api, CmdResult, DirTarget, FormPv, FormPvReq, SourceBook, UpdInfo } from '../../../shared/api';
 import type { RawSheet } from '../../../shared/roster';
 import { KIND, ambiguousLines, describeSets, detectTables, diffStatuses, hkaiMapOf, parseStatuses, planSource, type ListKind, type SourceBinding } from '../../../shared/sources';
@@ -176,6 +177,13 @@ const mapMock: Pick<Api, 'mapModel' | 'mapTry' | 'mapSave' | 'mapCopy'> = {
 // a table per 500 rows
 const pvRef = (k: number, ci: number, row: number) => String.fromCharCode(65 + ci) + (k * 500 + 7 + row);
 
+/** The same guard as the preload (shared/ipc/guard.ts), so browser mode behaves like Electron. */
+function withGuard(raw: Omit<Api, 'guard'>): Api {
+  let guarded = false;
+  const methods = guardApi(raw as unknown as Record<string, (...a: never[]) => unknown>, () => guarded);
+  return { ...methods, guard: (on: boolean) => { guarded = !!on; } } as unknown as Api;
+}
+
 export function mockApi(): Api {
   let state = seed(); let seq = 0; const audit: AuditEntry[] = []; const undo: { id: number; prev: AppState }[] = [];
   const setDirMock = (t: DirTarget, d: string | undefined) => {
@@ -185,7 +193,7 @@ export function mockApi(): Api {
     else { const n = { ...(st.newDirs || {}) }; if (d) n[t.kind] = d; else delete n[t.kind]; state = { ...state, settings: { ...st, newDirs: n } }; }
   };
   const res = (text: string): CmdResult => ({ ok: true, changes: state, newAudit: [], audit: [...audit], text });
-  return {
+  return withGuard({
     boot: async () => ({ state, audit, dataDir: '(δοκιμή)', outputDir: '(δοκιμή)', templatesDir: '(δοκιμή)', version: 'dev', lastUsb: null, seenUntil: 0, sessionStart: audit.length ? audit[0].id : 0, templates: [
       { id: 'froura', name: 'Κατάσταση υπηρεσιών (ΦΡΟΥΡΑ ΣΒΕΝ)', file: 'froura.xlsx', ok: true, custom: false },
       { id: 'froura', name: 'Κατάσταση υπηρεσιών (ΦΡΟΥΡΑ ΣΠΕΝ)', file: 'froura-spen.xlsx', ok: true, custom: false },
@@ -363,5 +371,5 @@ export function mockApi(): Api {
     repOpenTpl: async () => {},
     repFiles: async files => Object.fromEntries(files.map(f => [f, { exists: true, mtime: 0 }])),
     repLast: async () => ({})
-  };
+  });
 }

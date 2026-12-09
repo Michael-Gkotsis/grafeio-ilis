@@ -16,7 +16,7 @@ import { dutyStartOf } from '../../../../shared/domain';
 import { awayText } from '../../../../shared/rules';
 import { HK, UNIT } from '../../../../shared/unit';
 import { isShown } from '../../../shared/lib/shown';
-import { useOrg } from '../../../shared/model';
+import { useOrg, useScope } from '../../../shared/model';
 import { useToday } from '../model/useToday';
 import { todayDone } from '../model/done';
 import { brokenTask } from '../model/brokenTask';
@@ -53,7 +53,9 @@ function kpiBox(l: string, n: number, fn: () => void, tone?: string, tip?: strin
 /** The «Σήμερα» page. */
 export function TodayScreen() {
   const t = useToday();
-  const { org, sentAt } = useOrg();
+  const { org: ownOrg, sentAt } = useOrg();
+  // a child office shown read only: the own «send to parent» card and job are not its business
+  const org = useScope().office ? null : ownOrg;
   const [sending, setSending] = useState(false);
   const { state, today, tomorrow, boot, nav, usb, forms, setForms, due, pm, c, empty, kol, wOut, scan } = t;
   if (!c.total) return onboarding(state, nav);

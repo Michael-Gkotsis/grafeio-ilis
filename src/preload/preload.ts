@@ -8,6 +8,7 @@
 // Covering test: test/ipc-contract.test.ts.
 import { contextBridge, ipcRenderer } from 'electron';
 import { EVENTS, INVOKE } from '../shared/ipc/contract';
+import { guardApi } from '../shared/ipc/guard';
 import { buildInvokers } from '../shared/ipc/spec';
 import type { Api } from '../shared/ipc/types';
 
@@ -22,5 +23,13 @@ const subscribe = (channel: string) => (cb: (payload: unknown) => void) => {
 
 const invokers = buildInvokers(INVOKE, (channel, ...args) => ipcRenderer.invoke(channel, ...args));
 const events = Object.fromEntries(Object.entries(EVENTS).map(([method, { channel }]) => [method, subscribe(channel)]));
-const api = { ...invokers, ...events } as unknown as Api;
+// The object contextBridge exposes is frozen, so the guard lives here: a private flag, set only by `guard(on)`.
+let guarded = false;
+const methods = guardApi({ ...invokers, ...events } as Record<string, (...a: never[]) => unknown>, () => guarded);
+const api = {
+  ...methods,
+  guard: (on: boolean) => {
+    guarded = !!on;
+  },
+} as unknown as Api;
 contextBridge.exposeInMainWorld('api', api);

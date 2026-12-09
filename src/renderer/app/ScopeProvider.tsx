@@ -1,26 +1,24 @@
 // Shows one office at a time: the own office, or a child office read only (Office levels PR 1.4).
 //
 // Purpose: `ScopeProvider` keeps the scope (starts on the own office, never remembered). For a child office it asks main
-//   for the copy (`orgMirror`), closes `window.api` for the own data (`installGuard`), and gives the screens a store whose
+//   for the copy (`orgMirror`), turns on the guard of the bridge (`window.api.guard(true)`, shared/ipc/guard.ts), and gives the screens a store whose
 //   `state` is the copy and whose changes only show the read-only sentence. Going back puts everything as it was.
 // Does NOT: draw the switch or the banner (ScopeSwitch.tsx, ScopeBanner.tsx), write anything or keep the copy after leaving.
 // Owner layer: renderer/app. Why: the screens stay as they are; they read `useStore()` and do not know the scope. The
 //   children are keyed by the scope, so the shell opens again on «Σήμερα» of the copy (and of the own office on return).
-// Fail closed: no copy, a copy that did not open, or an api that cannot be guarded = the own office stays and a notice says why.
+// Fail closed: no copy or a copy that did not open = the own office stays and a notice says why.
 // Covering test: test/levels-scope.test.ts.
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { applyAmbient } from '../../core/ambient';
 import { childById } from '../../core/org';
 import { ScopeCtx, StoreCtx, useOrg, useStore, type ScopeValue } from '../shared/model';
 import { useToast } from '../ui';
-import { installGuard } from './officeGuard';
 import { OWN, READ_ONLY, missingText } from './scopeModel';
 import { readOnlyStore } from './scopeStore';
 import type { AppState } from '../../shared/domain';
 import type { ChildOffice } from '../../core/org';
 
 const NO_COPY = 'Δεν υπάρχει αντίγραφο';
-const NO_GUARD = 'Δεν μπορώ να δείξω αυτό το γραφείο με ασφάλεια. Το γραφείο σου μένει ως έχει.';
 
 /** Wraps the shell; the own store comes from Root, the copy from main. */
 export function ScopeProvider({ children }: { children: ReactNode }) {
@@ -30,13 +28,13 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
   const [shown, setShown] = useState<{ office: ChildOffice; copy: AppState } | null>(null);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<ScopeValue['notice']>(null);
-  const restore = useRef<(() => void) | null>(null);
   const ask = useRef(0); // a newer switch makes an older answer useless
-  const leave = useCallback(() => {
-    restore.current?.();
-    restore.current = null;
-  }, []);
-  useEffect(() => leave, [leave]);
+  // The guard is a flag in the preload (reset by a reload of the window): off at start, and off when this provider goes.
+  const leave = useCallback(() => window.api.guard?.(false), []);
+  useEffect(() => {
+    leave();
+    return leave;
+  }, [leave]);
   const setScope = useCallback(
     async (id: string | null) => {
       const n = ++ask.current;
@@ -59,8 +57,7 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
         );
         return;
       }
-      restore.current = installGuard();
-      if (!restore.current) return setNotice({ tone: 'bad', title: NO_GUARD });
+      window.api.guard(true);
       setShown({ office, copy: r.state });
     },
     [org, leave],
