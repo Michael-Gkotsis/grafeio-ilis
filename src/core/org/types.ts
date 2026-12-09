@@ -16,7 +16,7 @@ export interface Office {
   name: string;
 }
 
-/** An office below this one. `last` = its newest package: local 'YYYY-MM-DDTHH:MM' and the file name of the copy. */
+/** An office below this one. `last` = its newest package: local 'YYYY-MM-DDTHH:MM:SS' and the file name of the copy. */
 export type ChildOffice = Office & { last?: { at: string; file: string } };
 
 /** The file `data/org.json`. `remindDays` 1..30 = after how many days without a package the office is late. */
@@ -26,6 +26,8 @@ export interface OrgFile {
   children: ChildOffice[];
   remindDays: number;
   folder?: string;
+  /** The id the office above gave this office in its invitation (`self.id` never changes; see features/org/invite.ts). */
+  inviteId?: string;
 }
 
 /** An invitation (higher office -> lower office). */
@@ -35,7 +37,7 @@ export interface Invite {
   to: Office;
 }
 
-/** The meta of a package. `at` = local 'YYYY-MM-DDTHH:MM'; `schema` = database `SCHEMA_VERSION` of the sender. */
+/** The meta of a package. `at` = local 'YYYY-MM-DDTHH:MM:SS' (older: no seconds); `schema` = database `SCHEMA_VERSION` of the sender. */
 export interface PackMeta {
   v: 1;
   from: Office;
@@ -43,4 +45,6 @@ export interface PackMeta {
   at: string;
   schema: number;
   appVersion: string;
+  /** `OrgFile.inviteId` of the sender, when it differs from `from.id`: the receiver rebinds its child with that id. */
+  invite?: string;
 }

@@ -15,7 +15,7 @@ import { writeDurable } from '../../files';
 import { PACK_EXT, READ_DIR, packName } from './names';
 import { makePack, readPack, takePack, type TakeEnv } from './packs';
 
-/** Writes a package for the office above into `dir` (made if missing). `at` = 'YYYY-MM-DDTHH:MM'. */
+/** Writes a package for the office above into `dir` (made if missing). `at` = 'YYYY-MM-DDTHH:MM:SS'. */
 export function writePack(
   dir: string,
   org: OrgFile,
@@ -24,7 +24,15 @@ export function writePack(
   env: { schema: number; appVersion: string },
 ): { ok: true; file: string } | { ok: false; error: string } {
   if (!org.parent) return { ok: false, error: 'Δεν έχεις γραφείο πάνω από εσένα. Άνοιξε πρώτα μια πρόσκληση.' };
-  const meta = { v: 1 as const, from: org.self, to: org.parent, at, schema: env.schema, appVersion: env.appVersion };
+  const meta = {
+    v: 1 as const,
+    from: org.self,
+    to: org.parent,
+    at,
+    schema: env.schema,
+    appVersion: env.appVersion,
+    ...(org.inviteId && org.inviteId !== org.self.id && { invite: org.inviteId }),
+  };
   const file = path.join(dir, packName(org.self.name || 'Γραφείο', org.parent.name || 'Γραφείο', at));
   try {
     fs.mkdirSync(dir, { recursive: true });

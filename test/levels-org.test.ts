@@ -6,6 +6,7 @@ import path from 'path';
 import { loadOrg, patchOrg, saveOrg } from '../src/main/features/org/orgDisk';
 import { makeInvite, openInvite, inviteName } from '../src/main/features/org/invite';
 import { packName } from '../src/main/features/org/names';
+import { readOrg, readPackMeta } from '../src/core/org';
 import { orgMock } from '../src/renderer/shared/api/orgMock';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'gil-org-'));
@@ -43,7 +44,8 @@ describe('invitations', () => {
     expect(opened.ok).toBe(true);
     if (!opened.ok) return;
     expect(opened.org.parent?.id).toBe('p1');
-    expect(opened.org.self.id).toBe(made.invite.to.id);
+    expect(opened.org.self.id).toBe(child.self.id);
+    expect(opened.org.inviteId).toBe(made.invite.to.id);
     expect(opened.org.self.level).toBe('company');
     // the same invitation again: still fine, nothing new
     expect(openInvite(opened.org, JSON.stringify(made.invite))).toEqual({ ok: true, org: opened.org });
@@ -73,5 +75,31 @@ describe('browser mode', () => {
     const r = await orgMock.orgRows('2026-12-09');
     expect(r.ok && r.rows.map((x) => x.office.name)).toEqual(['1ος Λόχος', '2ος Λόχος', '3ος Λόχος']);
     expect(r.ok && r.rows[2].fresh).toEqual({ ok: false, late: 3 });
+  });
+});
+
+describe('office ids never change', () => {
+  it('a unit with children opens a brigade invitation: self.id stays', () => {
+    const brigade = { ...loadOrg(tmp()), self: { id: 'b1', level: 'brigade' as const, name: 'Ταξιαρχία' } };
+    const made = makeInvite(brigade, 'Μονάδα', 'unit');
+    if (!made.ok) throw new Error(made.error);
+    const unit = {
+      ...loadOrg(tmp()),
+      self: { id: 'u1', level: 'unit' as const, name: 'Μονάδα' },
+      children: [{ id: 'c1', level: 'company' as const, name: '1ος Λόχος' }],
+    };
+    const r = openInvite(unit, JSON.stringify(made.invite));
+    expect(r.ok && r.org.self.id).toBe('u1');
+    expect(r.ok && r.org.children).toEqual(unit.children);
+    expect(r.ok && r.org.inviteId).toBe(made.invite.to.id);
+  });
+  it('readOrg and readPackMeta keep the new fields and drop junk', () => {
+    const o = (id: string) => ({ id, level: 'unit', name: 'x' });
+    expect(readOrg({ self: o('a'), inviteId: 'z' }, () => 'n').inviteId).toBe('z');
+    expect(readOrg({ self: o('a'), inviteId: 5 }, () => 'n').inviteId).toBeUndefined();
+    const m = { v: 1, from: o('a'), to: o('b'), at: 't', schema: 1, appVersion: 'v' };
+    expect(readPackMeta({ ...m, invite: 'z' })?.invite).toBe('z');
+    expect(readPackMeta({ ...m, invite: '' })?.invite).toBeUndefined();
+    expect(readPackMeta({ ...m, invite: 7 })?.invite).toBeUndefined();
   });
 });

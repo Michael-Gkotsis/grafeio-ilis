@@ -53,6 +53,7 @@ export function readOrg(json: unknown, newId: () => string): OrgFile {
   const parent = readOffice(o.parent);
   if (parent) out.parent = parent;
   if (str(o.folder)) out.folder = str(o.folder);
+  if (str(o.inviteId)) out.inviteId = str(o.inviteId);
   return out;
 }
 
@@ -74,7 +75,8 @@ export function readPackMeta(json: unknown): PackMeta | null {
   const schema = json.schema;
   if (!from || !to || !at || appVersion === undefined) return null;
   if (typeof schema !== 'number' || !Number.isInteger(schema) || schema < 1) return null;
-  return { v: 1, from, to, at, schema, appVersion };
+  const invite = str(json.invite);
+  return { v: 1, from, to, at, schema, appVersion, ...(invite && { invite }) };
 }
 
 /** The child with this id, if any. */

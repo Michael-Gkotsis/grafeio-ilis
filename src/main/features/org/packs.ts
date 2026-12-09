@@ -4,6 +4,7 @@
 // Does NOT: open dialogs or folders (ipc.ts, shared.ts), flush the database (the caller does) or open a copy
 //   (shared/db/mirror.ts). `takePack` never touches `data/ilh.db`.
 // Owner layer: main (architecture), `features/org`. Takes the data folder and a `validate` function as arguments.
+// Rebind: `meta.invite` names a child with no copy yet = the same office under the id we gave it; never one that has a copy.
 // Why: a package comes from another PC and can be junk, old, for another office or from a newer app. The copy is
 //   written to a `.tmp` file first, checked, then renamed over `ilh.db`; the copy it replaces stays as `ilh.prev.db`.
 //   Same or older `at` than the copy we have = ignored, so the same package twice changes nothing.
@@ -50,7 +51,14 @@ export function takePack(env: TakeEnv, org: OrgFile, bytes: Uint8Array, fileName
   if (!p.ok) return p;
   const { meta } = p;
   if (meta.to.id !== org.self.id) return { ok: false, error: 'Αυτό το πακέτο είναι για άλλο γραφείο.' };
-  const child = childById(org, meta.from.id);
+  let child = childById(org, meta.from.id);
+  // the first package of an office that opened an invitation: it still has the id we gave it, so it becomes the real id
+  const waiting = !child && meta.invite ? childById(org, meta.invite) : undefined;
+  if (waiting && !waiting.last) {
+    child = { id: meta.from.id, level: meta.from.level, name: meta.from.name };
+    const rebound = child;
+    org = { ...org, children: org.children.map((c) => (c === waiting ? rebound : c)) };
+  }
   if (!child || !safeId(child.id)) {
     return { ok: false, error: 'Αυτό το πακέτο είναι από γραφείο που δεν είναι κάτω από εσένα.' };
   }

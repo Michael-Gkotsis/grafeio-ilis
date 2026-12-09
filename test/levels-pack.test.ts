@@ -95,6 +95,48 @@ describe('package', () => {
   });
 });
 
+describe('rebinding by invitation', () => {
+  const given = { id: 'given-1', level: 'company' as const, name: 'Όνομα πρόσκλησης' };
+  const real = { id: 'real-1', level: 'company' as const, name: '1ος Λόχος' };
+  const waiting = (): OrgFile => orgOf({ children: [given] });
+  it('the first package with meta.invite rebinds the child; the second works by from.id', () => {
+    const dir = tmp();
+    const first = takePack(env(dir), waiting(), makePack(metaOf({ from: real, invite: 'given-1' }), dbBytes), 'a.gil');
+    if (!first.ok) throw new Error(first.error);
+    expect(first.org.children.map((c) => c.id)).toEqual(['real-1']);
+    expect(fs.existsSync(path.join(dir, 'orgs', 'real-1', 'ilh.db'))).toBe(true);
+    const second = takePack(
+      env(dir),
+      first.org,
+      makePack(metaOf({ from: real, at: '2026-12-10T10:00:00' }), dbBytes),
+      'b.gil',
+    );
+    expect(second.ok && second.status).toBe('new');
+  });
+  it('meta.invite for a child that already has a copy is refused', () => {
+    const org = orgOf({ children: [{ ...given, last: { at: '2026-12-01T10:00:00', file: 'x.gil' } }] });
+    const r = takePack(env(tmp()), org, makePack(metaOf({ from: real, invite: 'given-1' }), dbBytes), 'a.gil');
+    expect(r.ok).toBe(false);
+  });
+});
+
+describe('package time', () => {
+  it('two packages in the same minute: the later seconds win; an old minute-only value still compares', () => {
+    const dir = tmp();
+    const a = takePack(env(dir), orgOf(), makePack(metaOf({ at: '2026-12-09T10:00:10' }), dbBytes), 'a.gil');
+    if (!a.ok) throw new Error(a.error);
+    const b = takePack(env(dir), a.org, makePack(metaOf({ at: '2026-12-09T10:00:50' }), dbBytes), 'b.gil');
+    expect(b.ok && b.status).toBe('new');
+    const old = takePack(
+      env(dir),
+      orgOf({ children: [{ ...kid, last: { at: '2026-12-09T10:00', file: 'o.gil' } }] }),
+      makePack(metaOf({ at: '2026-12-09T10:00:05' }), dbBytes),
+      'c.gil',
+    );
+    expect(old.ok && old.status).toBe('new');
+  });
+});
+
 describe('write and the folders', () => {
   it('writes <from> προς <to> name; the lower office has no parent = refused', () => {
     const out = tmp();

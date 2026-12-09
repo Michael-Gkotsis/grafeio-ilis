@@ -36,7 +36,7 @@ const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const parentWin = () => win ?? undefined;
 const stamp = () => {
   const n = nowParts();
-  return `${today()}T${String(n.h).padStart(2, '0')}:${String(n.mi).padStart(2, '0')}`;
+  return `${today()}T${[n.h, n.mi, n.s].map((v) => String(v).padStart(2, '0')).join(':')}`;
 };
 
 /** Asks for a folder; the USB choice is remembered like the USB copy does (`meta.usbDir`). */

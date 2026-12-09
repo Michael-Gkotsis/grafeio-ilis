@@ -7,7 +7,7 @@
 // Owner layer: main (architecture), `shared/db`. No Electron.
 // Why: a copy of another office must never change (CLAUDE.md levels brief): the next package is compared with it, and
 //   a migration written back would make it look like a different file. `Store` is not changed for this.
-// Covering test: test/levels-mirror.test.ts.
+// Covering test: test/levels-pack.test.ts.
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
