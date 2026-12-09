@@ -1,0 +1,13 @@
+<!-- @dsCard group="Μηνύματα" height=380 subtitle="NextStep: the one next step of a screen" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  const btn = (t, v) => h(U.Button, { variant: v }, t);
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'dsc' },
+      h(U.NextStep, { tone: 'warn', title: 'Λείπουν 20 θέσεις για τη Τρίτη', actions: [btn('Συμπλήρωσε αυτόματα'), btn('Επόμενη κενή', 'outline')] },
+        'Η ΦΡΟΥΡΑ ξεκινά στις 14:00.'),
+      h(U.NextStep, { tone: 'bad', title: 'Δεν βρέθηκε το Δυναμολόγιο', actions: btn('Όρισε το αρχείο') }),
+      h(U.NextStep, { tone: 'info', title: 'Οι αλλαγές γράφονται στο Excel στις 14:00' }),
+      h(U.NextStep, { tone: 'ok', title: 'Η μέρα είναι πλήρης' }, 'Όλες οι θέσεις έχουν άτομο.')));
+</script>

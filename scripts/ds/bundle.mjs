@@ -77,6 +77,21 @@ export async function buildBundle(repo) {
     'Tabs',
     'Badge',
     'Alert',
+    'NextStep',
+    'DateBar',
+    'PaperDock',
+    'MoreMenu',
+    'SettingRow',
+    'PageHeader',
+    'MonthGrid',
+    'KpiStrip',
+    'Sheet',
+    'ActiveFilter',
+    'Icon',
+    'Logo',
+    'LegendDialog',
+    'VirtualList',
+    'Caps',
   ];
   const header = `/* @ds-bundle: ${JSON.stringify({ format: 4, namespace: NAMESPACE, components: names.map((name) => ({ name })) })} */`;
   return { text: `${header}\n${body}window.${NAMESPACE} = ${NAMESPACE};\n`, names };

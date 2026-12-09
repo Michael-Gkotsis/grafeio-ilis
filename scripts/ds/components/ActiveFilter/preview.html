@@ -1,0 +1,12 @@
+<!-- @dsCard group="Πλοήγηση" height=170 subtitle="ActiveFilter and GoLink" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  function Demo() {
+    const [on, setOn] = React.useState(true);
+    return h('div', { className: 'dsc dsc--card' },
+      on ? h(U.ActiveFilter, { parts: ['Θάλαμος 2', 'Ι1', false], onClear: () => setOn(false) }) : h(U.Button, { variant: 'link', onClick: () => setOn(true) }, 'Βάλε ξανά το φίλτρο'),
+      h('p', null, 'Οι αργίες αλλάζουν στο ', h(U.GoLink, { view: 'settings', params: { tab: 'duty' } }, 'Ρυθμίσεις › Υπηρεσίες'), '.'));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(U.DemoStore, null, h(Demo)));
+</script>

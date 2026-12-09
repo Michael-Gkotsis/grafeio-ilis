@@ -27,7 +27,7 @@ All user-facing texts (screens, Excel, Word, guide) are Greek. Code, identifiers
   built for a plain browser in `screens/`, the page «Οθόνες» `components/Screens/`); Claude publishes it with the artifact tools
   after a merge. `npm run ds:local` = the app of this checkout or worktree in a browser (mockApi, hot reload). Workflow (Michael):
   try a design in the system, see it on «Οθόνες», then apply it in a PR. A new token needs its usage note in `scripts/ds/notes-*.json`
-  (`test/ds-tokens.test.ts`). Stage 2 (Michael 9/12): the component cards are `scripts/ds/components/<Comp>/` (preview + guide written by
+  (`test/ds-tokens.test.ts`). Stages 2 and 3 (Michael 9/12): the 28 component cards are `scripts/ds/components/<Comp>/` (preview + guide written by
   hand; `pairs.json` = the colour pairs whose contrast export adds to each guide; `cards.css` = the card frame); `components/bundle.js` is
   the REAL shared/ui built by `scripts/ds/bundle.mjs` from `bundle-entry.tsx` (React from the page; `DemoStore` for the fields that read
   the store), `bundle.css` = the renderer's built CSS. A change to a shared/ui component's look or props: update its card in the same PR.

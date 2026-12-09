@@ -1,0 +1,17 @@
+<!-- @dsCard group="Επιφάνειες" height=420 subtitle="Sheet: the side panel; SheetNav" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  function Demo() {
+    const [open, setOpen] = React.useState(true);
+    const [at, setAt] = React.useState(4);
+    if (!open) return h('div', { className: 'dsc' }, h(U.Button, { onClick: () => setOpen(true) }, 'Άνοιξε την καρτέλα'));
+    return h(U.Sheet, {
+      title: 'ΣΤΡ ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ Ξ.',
+      subtitle: 'ΑΣΜ 100037 · Θάλαμος 2',
+      actions: h(U.SheetNav, { at, n: 119, move: (d) => setAt(Math.min(118, Math.max(0, at + d))) }),
+      onClose: () => setOpen(false),
+    }, h('p', null, 'Παρών · Ι1 · Οπλισμός G3A3 4810137'), h(U.Button, { variant: 'outline' }, 'Δήλωσε κατάσταση'));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>

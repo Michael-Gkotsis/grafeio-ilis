@@ -1,0 +1,11 @@
+<!-- @dsCard group="Επιφάνειες" height=260 subtitle="PaperDock: the paper of the screen and its buttons" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  const acts = [h(U.Button, { key: 'a', variant: 'outline' }, 'Δες το χαρτί'), h(U.Button, { key: 'b', variant: 'outline' }, 'Εκτύπωση'), h(U.Button, { key: 'c' }, 'Αποθήκευση σε Excel')];
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'dsc' },
+      h(U.PaperDock, { title: 'ΦΡΟΥΡΑ Τρίτης 08/12', status: 'Θα βγει με 2 κενές θέσεις', tone: 'warn' }, acts),
+      h(U.PaperDock, { title: 'Εξοδούχοι Τρίτης 08/12', status: 'Έτοιμο', tone: 'ok' }, acts),
+      h(U.PaperDock, { title: 'ΗΚΑΙ Τρίτης 08/12', status: 'Λείπει το πρότυπο της μονάδας', tone: 'bad' }, acts.slice(2))));
+</script>

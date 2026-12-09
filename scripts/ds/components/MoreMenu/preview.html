@@ -1,0 +1,21 @@
+<!-- @dsCard group="Ενέργειες" height=380 subtitle="MoreMenu: the rare controls of a screen" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  function Demo() {
+    const [strict, setStrict] = React.useState(true);
+    const sections = [
+      { key: 'fill', title: 'Συμπλήρωση', rows: [
+        { key: 'rooms', label: 'Συμπλήρωσε μόνο από θαλάμους…', onClick: () => {} },
+        { key: 'strict', label: 'Αυστηρά Άοπλοι', checked: strict, onClick: () => setStrict(!strict) },
+        { key: 'rules', label: 'Κανόνες υπηρεσιών', value: '4 κανόνες', onClick: () => {} },
+        { key: 'off', label: 'Συμπλήρωση μήνα…', disabled: true, why: 'Λείπει: πρόγραμμα αδειών', onClick: () => {} },
+      ] },
+      { key: 'risk', rows: [{ key: 'empty', label: 'Άδειασε τη μέρα…', danger: true, onClick: () => {} }] },
+    ];
+    return h('div', { className: 'dsc dsc--end' },
+      h(U.MoreMenu, { sections }),
+      h('span', { className: 'dsc__lbl' }, 'Click «Περισσότερα».'));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>

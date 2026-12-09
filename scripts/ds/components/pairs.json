@@ -111,5 +111,73 @@
     ["warn", "foreground", "warn-bg", 4.5],
     ["bad", "foreground", "bad-bg", 4.5],
     ["info", "foreground", "info-bg", 4.5]
-  ]
+  ],
+  "NextStep": [
+    ["warn: title", "foreground", "warn-bg", 4.5],
+    ["warn: line under the title", "muted-fg", "warn-bg", 4.5],
+    ["warn: sign", "warn-bg", "warn", 4.5],
+    ["warn: edge", "warn", "warn-bg", 3],
+    ["bad: title", "foreground", "bad-bg", 4.5],
+    ["bad: sign", "bad-bg", "bad", 4.5],
+    ["info: title", "foreground", "info-bg", 4.5],
+    ["info: sign", "info-bg", "info", 4.5],
+    ["ok: title", "foreground", "ok-bg", 4.5],
+    ["ok: sign", "ok-bg", "ok", 4.5]
+  ],
+  "DateBar": [
+    ["Date", "foreground", "card", 4.5],
+    ["Words", "muted-fg", "card", 4.5],
+    ["Words: empty seats", "bad", "card", 4.5],
+    ["Words: rule broken", "warn", "card", 4.5],
+    ["Words: full", "ok", "card", 4.5],
+    ["Hover", "foreground", "hover", 4.5],
+    ["Chosen day", "primary-fg", "primary", 4.5]
+  ],
+  "PaperDock": [
+    ["Title", "foreground", "card", 4.5],
+    ["State", "muted-fg", "card", 4.5],
+    ["State ok", "ok", "card", 4.5],
+    ["State warn", "warn", "card", 4.5],
+    ["State bad", "bad", "card", 4.5]
+  ],
+  "MoreMenu": [
+    ["Row", "foreground", "card", 4.5],
+    ["Row, hover", "foreground", "hover", 4.5],
+    ["Section title, value, disabled row", "muted-fg", "card", 4.5],
+    ["Danger row", "bad", "card", 4.5],
+    ["Switch off", "input", "card", 3],
+    ["Switch on", "primary", "card", 3],
+    ["Focus ring", "ring", "hover", 3]
+  ],
+  "SettingRow": [
+    ["Name and value", "foreground", "card", 4.5],
+    ["Sentence", "muted-fg", "card", 4.5],
+    ["BackLine step", "primary", "background", 4.5],
+    ["BackLine step, hover", "primary", "hover", 4.5],
+    ["BackLine: this page", "foreground", "background", 4.5]
+  ],
+  "PageHeader": [["Title", "foreground", "background", 4.5], ["Subtitle", "muted-fg", "background", 4.5]],
+  "MonthGrid": [
+    ["Cell text", "foreground", "card", 4.5],
+    ["Rule broken corner", "wr-line", "card", 3],
+    ["Filled by the app (dashed edge)", "warn-line", "card", 3],
+    ["Focus ring", "ring", "card", 3]
+  ],
+  "KpiStrip": [
+    ["Label", "muted-fg", "card", 4.5],
+    ["Number", "foreground", "card", 4.5],
+    ["Number ok", "ok", "card", 4.5],
+    ["Hover", "foreground", "hover", 4.5],
+    ["Pressed", "foreground", "selected", 4.5],
+    ["Check: wrong sum", "bad", "card", 4.5]
+  ],
+  "Sheet": [
+    ["Title", "foreground", "card", 4.5],
+    ["Subtitle", "muted-fg", "card", 4.5],
+    ["Left edge on the page (a divider: the app asks 1.3:1)", "border", "background", 1.3]
+  ],
+  "ActiveFilter": [["Chip text", "foreground", "warn-bg", 4.5], ["GoLink", "info", "card", 4.5]],
+  "Icon": [["Icon in a text colour", "foreground", "card", 3], ["Icon in a quiet colour", "muted-fg", "card", 3]],
+  "LegendDialog": [["Text", "foreground", "card", 4.5], ["Second text", "muted-fg", "card", 4.5]],
+  "Caps": [["Text", "foreground", "card", 4.5]]
 }

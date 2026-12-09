@@ -13,6 +13,9 @@
 .dsc--card {
   background: var(--card);
 }
+.dsc--end {
+  align-items: flex-end;
+}
 .dsc__row {
   display: flex;
   flex-wrap: wrap;
@@ -25,6 +28,31 @@
   font-size: var(--t-xs);
   font-weight: 600;
   color: var(--muted-fg);
+}
+.dsc__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: var(--gap-2);
+}
+.dsc__icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap-1);
+  font-size: var(--t-xs);
+  color: var(--muted-fg);
+}
+.dsc__icon svg {
+  width: 24px;
+  height: 24px;
+  color: var(--foreground);
+}
+.dsc__caps {
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.dsc__line {
+  border-bottom: 1px solid var(--border);
 }
 .dsc__box {
   flex: 1;
