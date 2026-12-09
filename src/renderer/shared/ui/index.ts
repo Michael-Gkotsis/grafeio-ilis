@@ -12,6 +12,7 @@ export { PaperDock, type PaperDockProps } from './PaperDock';
 export { ChoiceField, type ChoiceFieldProps } from './ChoiceField';
 export { Combo, type ComboOpt, type ComboProps } from './Combo';
 export { DateBar, emptyNote, type DateBarProps, type DayNote } from './DateBar';
+export { OpenDayNote, openDayText } from './OpenDayNote';
 export { DateField, type DateFieldProps } from './DateField';
 export { DateRangeField, type DateRangeFieldProps } from './DateRangeField';
 export { Dialog, DialogLeave, DiscardAsk, type DialogProps, type DiscardAskProps } from './Dialog';

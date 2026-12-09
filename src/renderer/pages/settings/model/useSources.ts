@@ -3,6 +3,7 @@
 // Does NOT: draw anything (ui/sections/SourcesView.tsx) or hold the rules (model/sourcesView.ts).
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/sources.ts (Phase 6); hook order is unchanged.
 // Covering test: test/settings-sources-view.test.ts, test/screens-settings-guide.test.ts.
+import { today } from '../../../../shared/dates';
 import { useState } from 'react';
 import type { ImportPreview, SourceBook } from '../../../../shared/api';
 import { KIND, sheetHost, type ListKind, type SourceBinding, type StatusKind } from '../../../../shared/sources';
@@ -47,7 +48,7 @@ async function pickFile(env: Env, kind: ListKind | null) {
     }
     if (!kind) setLayer({ kind: 'match', book: r });
     else {
-      const b = bindingForPick(kind, r);
+      const b = bindingForPick(kind, r, today());
       // the file of another unit (its own grid): «Αντιστοίχιση…» opens at once, where its own codes are set
       setLayer(kind === 'duties' && b.unit ? { kind: 'dutymap', book: r, b } : { kind: 'map', list: kind, book: r, b });
     }

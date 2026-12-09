@@ -1,14 +1,14 @@
 // The day strip: one track of day buttons, each with the state of its day in words.
 // Purpose: `DateBar` is one track of buttons for the given days (weekday and date, «σήμερα»/«αύριο» named). A day says its
 //   state in words under the date («2 κενές», «όλες γεμάτες ✓», «αργία»), so the person sees which day needs work before
-//   opening it (UX v2, plan section 8). It ends with a date field for any other day.
+//   opening it (UX v2, plan section 8). It starts with «‹» (the day before) and a date field for any other day (P-193).
 // Does NOT: choose the days (the caller passes `days`), keep the selection (`value` and `onChange` do) or compute the
 //   state of a day (the caller passes `note`, or `count` for empty seats).
 // Owner layer: renderer/shared/ui (reads today and the holidays from the store through shared/model).
 // Why: the colour is never the only sign: a holiday and a problem are words, the tone only adds colour.
 // Covering test: test/ux-shared-parts.test.ts, test/screens-main.test.ts (the duty and outs screens).
 import type { ISODate } from '../../../shared/dates';
-import { dm, dow } from '../../../shared/dates';
+import { addDays, dm, dow } from '../../../shared/dates';
 import { holName, isHol } from '../../../shared/rules';
 import { cx } from '../lib/cx';
 import { useStore } from '../model/store';
@@ -51,6 +51,26 @@ export function DateBar({ value, onChange, days, count, broken, note }: DateBarP
   const { state, today, tomorrow } = useStore();
   return (
     <Strip className="datebar" role="group" aria-label="Ημερομηνία">
+      <span className="datebar__other">
+        <span className="datebar__lbl">Άλλη μέρα</span>
+        <span className="datebar__ctl">
+          <button
+            type="button"
+            className="datebar__prev"
+            aria-label="Προηγούμενη μέρα"
+            data-tip="Προηγούμενη μέρα"
+            onClick={() => onChange(addDays(value, -1))}
+          >
+            ‹
+          </button>
+          <DateField
+            className="ui-input datebar__pick"
+            aria-label="Άλλη ημερομηνία"
+            value={value}
+            onChange={(e) => e.target.value && onChange(e.target.value)}
+          />
+        </span>
+      </span>
       {days.map((d) => {
         const hol = isHol(state.settings, d);
         const n: number | null = count ? count(d) : null;
@@ -86,15 +106,6 @@ export function DateBar({ value, onChange, days, count, broken, note }: DateBarP
           </button>
         );
       })}
-      <span className="datebar__other">
-        <span className="datebar__lbl">Άλλη μέρα</span>
-        <DateField
-          className="ui-input datebar__pick"
-          aria-label="Άλλη ημερομηνία"
-          value={value}
-          onChange={(e) => e.target.value && onChange(e.target.value)}
-        />
-      </span>
     </Strip>
   );
 }

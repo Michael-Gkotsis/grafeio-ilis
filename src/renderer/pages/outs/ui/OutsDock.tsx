@@ -38,6 +38,7 @@ export function OutsDock({ o, pick, onView }: { o: Outs; pick: HeadPickState; on
           ΕΞΟΔΟΥΧΟΙ {dow(o.date)} {dm(o.date)}
         </>
       }
+      printName={'ΕΞΟΔΟΥΧΟΙ ' + dow(o.date) + ' ' + dm(o.date)}
       status={unsaved ? 'Αποθήκευσε πρώτα για να βγει το Excel' : outsStatus(o)}
       tone={unsaved ? 'warn' : undefined}
       disabled={unsaved}

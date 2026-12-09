@@ -82,7 +82,7 @@ describe('Έντυπα › «Τα χαρτιά της μέρας»', () => {
     expect(text).toMatch(/χαρτιά της μέρας (θέλει|θέλουν) κάτι από εσένα\.|χαρτιά της μέρας είναι έτοιμα\./);
     s.press('Άνοιξε τις Υπηρεσίες'); s.press('Άνοιξε την ΗΚΑΙ'); s.press('Άνοιξε την Ημερήσια Διαταγή'); s.press('Άνοιξε τους Εξοδούχους');
     // the same places as the old row of buttons «Της μέρας»
-    expect(go.mock.calls).toEqual([['guard', { guardDate: H.TOMORROW }], ['hkai', { hkaiDate: H.TODAY }], ['hd', { hdDate: undefined }], ['outs', { outDate: H.TODAY }]]);
+    expect(go.mock.calls).toEqual([['guard', { guardDate: H.TOMORROW }], ['hkai', { hkaiDate: H.TODAY }], ['hd', { hdDate: H.TOMORROW }], ['outs', { outDate: H.TODAY }]]);
   });
   it('το κουμπί της μπάρας ανοίγει το παράθυρο «Τα χαρτιά της μέρας»', () => {
     const s = open();

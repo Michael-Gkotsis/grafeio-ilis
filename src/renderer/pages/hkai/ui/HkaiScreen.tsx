@@ -118,6 +118,7 @@ function HkaiMain() {
             {HK()} {dow(date)} {dm(date)}
           </>
         }
+        printName={HK() + ' ' + dow(date) + ' ' + dm(date)}
         status="Μπροστινή και πίσω σελίδα"
         onView={() => (mobile ? setSide('front') : setPv(true))}
         pick={hp}

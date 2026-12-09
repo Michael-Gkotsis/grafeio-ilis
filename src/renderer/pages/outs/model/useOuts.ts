@@ -35,7 +35,7 @@ export function useOuts() {
   const toast = useToast();
   const nav = useNav();
   const mobile = useMedia('(max-width: 767px)');
-  const date = nav.params.outDate || today;
+  const date = nav.params.outDate || today; // always today (P-239 d); open-day rule = useShownDay(nav.params.outDate)
   const outDays = outDaysOf(today, tomorrow);
   const rooms = outRoomsOn(state.rules, date);
   const people = activePeople(state);
