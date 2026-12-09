@@ -1,0 +1,19 @@
+<!-- @dsCard group="Επιφάνειες" height=460 subtitle="LegendDialog (Shift+F1) and UnsavedDialog" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  function Demo() {
+    const [which, setWhich] = React.useState('');
+    const close = () => setWhich('');
+    return h('div', { className: 'dsc' },
+      h('div', { className: 'dsc__row' },
+        h(U.Button, { variant: 'outline', onClick: () => setWhich('legend') }, 'Υπόμνημα κωδικών (Shift+F1)'),
+        h(U.Button, { variant: 'outline', onClick: () => setWhich('unsaved') }, 'Κλείσιμο με δουλειά που δεν μπήκε')),
+      which === 'legend' && h(U.LegendDialog, { onClose: close }),
+      which === 'unsaved' && h(U.UnsavedDialog, {
+        title: 'Κλείσιμο χωρίς να μπει η άδεια;', saveLabel: 'Βάλ’ την τώρα', canSave: true, onSave: close,
+        discardLabel: 'Κλείσε χωρίς να μπει', onDiscard: close, onBack: close,
+      }, 'Έγραψες μια άδεια για τον ΠΑΡΑΔΕΙΓΜΑΤΑΚΗ Ξ. που δεν μπήκε ακόμα.'));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(U.DemoStore, null, h(Demo)));
+</script>

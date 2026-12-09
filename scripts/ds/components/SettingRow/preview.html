@@ -1,0 +1,14 @@
+<!-- @dsCard group="Επιφάνειες" height=320 subtitle="SettingRow, SettingList, BackLine" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  const noop = () => {};
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'dsc' },
+      h(U.BackLine, { steps: [{ label: 'Ρυθμίσεις', onClick: noop }, { label: 'Υπηρεσίες', onClick: noop }, { label: 'Αργίες' }] }),
+      h(U.SettingList, null,
+        h(U.SettingRow, { title: 'Αργίες', text: 'Οι μέρες που μετρούν ως αργία στις υπηρεσίες.', now: '14 επίσημες, 2 δικές μας', onClick: noop }),
+        h(U.SettingRow, { title: 'Ανάπαυση', text: 'Πόσες μέρες μετά από υπηρεσία δεν μπαίνει ξανά.', now: '1 μέρα', action: 'Άλλαξε', onClick: noop }),
+        h(U.SettingRow, { title: 'Αυτόματοι εξοδούχοι', text: 'Οι εξοδούχοι βγαίνουν από τις υπηρεσίες της μέρας.' },
+          h(U.Switch, { checked: true, onChange: noop, label: 'Αυτόματοι εξοδούχοι' })))));
+</script>

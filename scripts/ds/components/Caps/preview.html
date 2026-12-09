@@ -1,0 +1,11 @@
+<!-- @dsCard group="Κείμενο" height=170 subtitle="Caps: capitals with the ordinal ending in lower case" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  const row = (label, kid) => h('div', { className: 'dsc__row' }, h('span', { className: 'dsc__lbl' }, label), kid);
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'dsc dsc--card' },
+      row('Caps', h('span', { className: 'dsc__caps' }, h(U.Caps, { text: '2ης ίλης αρμάτων' }))),
+      row('Plain uppercase', h('span', { className: 'dsc__caps' }, '2ης ίλης αρμάτων')),
+      row('Caps', h('span', { className: 'dsc__caps' }, h(U.Caps, { text: '1ος όροφος, 3η σκοπιά' })))));
+</script>

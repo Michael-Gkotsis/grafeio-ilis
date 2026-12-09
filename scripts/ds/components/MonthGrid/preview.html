@@ -1,0 +1,25 @@
+<!-- @dsCard group="Πίνακες" height=300 subtitle="MonthGrid: people × days; pick a range in one row" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  const DOW = ['Κυ', 'Δε', 'Τρ', 'Τε', 'Πε', 'Πα', 'Σα'];
+  const days = Array.from({ length: 31 }, (_, i) => {
+    const d = new Date(2026, 11, i + 1);
+    return { n: i + 1, dow: DOW[d.getDay()], we: d.getDay() === 0 || d.getDay() === 6, hol: i === 24 ? 'Χριστούγεννα' : undefined };
+  });
+  const cells = (marks) => days.map((d) => (marks[d.n] ? { text: marks[d.n] } : {}));
+  const rows = [
+    { id: 'a', head: 'ΛΧΙΑΣ ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ', cells: cells({ 3: 'Α', 4: 'Α', 5: 'Α', 18: 'Υ' }), tail: '3' },
+    { id: 'b', head: 'ΕΠΟΠ ΥΠΟΘΕΤΙΔΗΣ', cells: cells({ 10: 'Υ', 22: 'Α', 23: 'Α' }), tail: '2' },
+    { id: 'c', head: 'ΑΝΘΣΤΗΣ ΔΟΚΙΜΙΟΣ', cells: cells({ 7: 'Υ', 14: 'Υ' }), tail: '0' },
+  ];
+  const menu = (sel, close) => [
+    h('span', { key: 't' }, 'Ημέρες ' + sel.from + '–' + sel.to + ':'),
+    h(U.Button, { key: 'a', size: 'sm', onClick: close }, 'Άδεια'),
+    h(U.Button, { key: 'b', size: 'sm', variant: 'ghost', onClick: close }, 'Κλείσε'),
+  ];
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'dsc dsc--card' },
+      h(U.MonthGrid, { days, rows, headLabel: 'Στέλεχος', tailLabel: 'Άδειες', label: 'Δεκέμβριος 2026', menu }),
+      h('span', { className: 'dsc__lbl' }, 'Drag over the days of one row, or click and Shift+click.')));
+</script>

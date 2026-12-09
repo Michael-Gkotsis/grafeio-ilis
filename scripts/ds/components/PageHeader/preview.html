@@ -1,0 +1,10 @@
+<!-- @dsCard group="Πλοήγηση" height=230 subtitle="PageHeader: the heading of a screen" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'dsc' },
+      h(U.PageHeader, { title: 'Υπηρεσίες', sub: 'Ποιος μπαίνει σε κάθε θέση της μέρας.' },
+        h(U.Button, { variant: 'outline' }, 'Δήλωσε κατάσταση'), h(U.Button, null, '+ Νέα υπηρεσία')),
+      h(U.PageHeader, { level: 2, title: 'Κανόνες υπηρεσιών', sub: 'Level 2: a part of a screen.' })));
+</script>

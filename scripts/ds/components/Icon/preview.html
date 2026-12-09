@@ -1,0 +1,10 @@
+<!-- @dsCard group="Εικόνες" height=230 subtitle="Icon: the 32 line icons" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  const names = Object.keys(U.Icon);
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'dsc dsc--card' },
+      h('div', { className: 'dsc__grid' }, names.map((n) => h('span', { key: n, className: 'dsc__icon', title: n }, U.Icon[n], h('small', null, n)))),
+      h('div', { className: 'dsc__row' }, h(U.Button, { variant: 'outline' }, U.Icon.print, 'Εκτύπωση'), h(U.Button, { variant: 'outline' }, U.Icon.save, 'Αποθήκευση σε Excel'))));
+</script>

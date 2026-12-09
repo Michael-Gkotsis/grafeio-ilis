@@ -1,0 +1,9 @@
+<!-- @dsCard group="Εικόνες" height=170 subtitle="Logo: the shield in its four drawings" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  const item = (kind, size) => h('span', { key: kind + size, className: 'dsc__icon' }, h(U.Logo, { kind, size }), h('small', null, kind + ' · ' + size));
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'dsc dsc--card' },
+      h('div', { className: 'dsc__row' }, item('chev', 64), item('star1', 64), item('star2', 64), item('star3', 64), item('chev', 32), item('chev', 24))));
+</script>

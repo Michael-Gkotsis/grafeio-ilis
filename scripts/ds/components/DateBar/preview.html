@@ -1,0 +1,15 @@
+<!-- @dsCard group="Πλοήγηση" height=190 subtitle="DateBar: the day strip with the state of each day" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  const iso = (add) => { const d = new Date(); d.setDate(d.getDate() + add); return d.toISOString().slice(0, 10); };
+  const days = [-1, 0, 1, 2, 3, 4].map(iso);
+  const empty = { [days[0]]: 0, [days[1]]: 0, [days[2]]: 3, [days[3]]: 20, [days[4]]: 0, [days[5]]: null };
+  function Demo() {
+    const [day, setDay] = React.useState(days[1]);
+    return h('div', { className: 'dsc' },
+      h(U.DateBar, { value: day, onChange: setDay, days, count: (d) => empty[d], broken: (d) => (d === days[4] ? 1 : 0) }),
+      h('span', { className: 'dsc__lbl' }, 'Click a day; the chosen day is filled.'));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(U.DemoStore, null, h(Demo)));
+</script>
