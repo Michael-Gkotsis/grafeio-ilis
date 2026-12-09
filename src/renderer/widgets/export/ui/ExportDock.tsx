@@ -25,10 +25,12 @@ export interface ExportDockProps extends Pick<ExportButtonProps, 'kind' | 'date'
   pick?: HeadPickState;
   /** A screen's own choice that shapes the paper (e.g. the Excel format of the outs): drawn first in the dock, before the buttons. */
   extra?: ReactNode;
+  /** The paper with its day as the print button says it: «ΦΡΟΥΡΑ Τετ 23/12» (the button reads «Εκτύπωση ΦΡΟΥΡΑ Τετ 23/12»). */
+  printName?: string;
 }
 
 /** The dock with the header choice, «Δες το χαρτί», «Εκτύπωση», «Αποθήκευση σε Excel» and the signatures. */
-export function ExportDock({ kind, date, label, disabled, title, status, tone, onView, pick, extra }: ExportDockProps) {
+export function ExportDock({ kind, date, label, disabled, title, status, tone, onView, pick, extra, printName }: ExportDockProps) {
   const own = useHeadPick(sigFormOf(kind));
   const hp = pick || own;
   // a child office shown read only makes no paper: one quiet line says why
@@ -48,7 +50,7 @@ export function ExportDock({ kind, date, label, disabled, title, status, tone, o
           {Icon.eye}Δες το χαρτί
         </Button>
       ) : null}
-      <PrintButton {...same} variant="outline" />
+      <PrintButton {...same} variant="outline" printName={printName} />
       <ExcelButton {...same} variant="outline" icon={true} />
       <SigsButton {...same} headId={hp.headId} />
     </PaperDock>

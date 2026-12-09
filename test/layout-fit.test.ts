@@ -45,8 +45,10 @@ describe('διάταξη', () => {
     expect(html.slice(head, dock)).toContain('ΗΚΑΙ της 09/11/2026');
     // UX v2 step 3: the three actions are in the dock «Το χαρτί» (UX rule R3), and each exists exactly once on the screen
     const labels = ['Αποθήκευση σε Excel', 'Εκτύπωση', 'Υπογραφές στο χαρτί…'];
-    const all = buttonsOf(out).map(b => b.label);
-    const inDock = buttonsOf(html.slice(dock)).map(b => b.label);
+    // PR 2.10: the print button names its paper and day («Εκτύπωση ΗΚΑΙ Δευ 09/11»)
+    const plain = (l: string) => (l.startsWith('Εκτύπωση ') ? 'Εκτύπωση' : l);
+    const all = buttonsOf(out).map(b => plain(b.label));
+    const inDock = buttonsOf(html.slice(dock)).map(b => plain(b.label));
     for (const label of labels) {
       expect(inDock, label).toContain(label);
       expect(all.filter(l => l === label), label).toHaveLength(1);

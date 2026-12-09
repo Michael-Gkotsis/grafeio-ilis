@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react';
 import { blocksOf } from '../../../../shared/domain';
 import { postsOn, seatMap } from '../../../../shared/rules';
-import { useExport, useExportBusy, useNav, useStore } from '../../../shared/model';
+import { useExport, useExportBusy, useNav, useShownDay, useStore } from '../../../shared/model';
 import { useMedia, useToast } from '../../../shared/ui';
 import { useHeadPick } from '../../../entities/doc-head';
 import { useFillRooms } from '../../../features/fill-rooms';
@@ -24,7 +24,7 @@ import { usePaper } from '../../../widgets/sources-alert';
 export function useGuardBase() {
   // «Μετρά για 1» (main #414): first, as in main's GuardScreen
   const once = useDutyOnce();
-  const { state, run, today, tomorrow, undoMark, lastText } = useStore();
+  const { state, run, today, undoMark, lastText } = useStore();
   const toast = useToast();
   const nav = useNav();
   const mobile = useMedia('(max-width: 767px)');
@@ -34,7 +34,7 @@ export function useGuardBase() {
   const hpF = useHeadPick('froura');
   const hpPf = useHeadPick('froura');
   const hpPo = useHeadPick('outs');
-  const date = nav.params.guardDate || tomorrow;
+  const date = useShownDay(nav.params.guardDate);
   const setDate = (d: string) => nav.set({ guardDate: d });
   const [tab, setTab] = useState('posts');
   const [rules, setRules] = useState(false);

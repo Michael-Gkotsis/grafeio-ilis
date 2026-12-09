@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { sigFormOf } from '../../../../shared/sigs';
 import { useHeadPick } from '../../../entities/doc-head';
-import { DateBar, MoreMenu, PageHeader } from '../../../shared/ui';
+import { DateBar, MoreMenu, OpenDayNote, PageHeader } from '../../../shared/ui';
 import { TemplateNote } from '../../../widgets/export';
 import { isSat } from '../../../../shared/weekend';
 import { useOuts } from '../model/useOuts';
@@ -68,6 +68,7 @@ export function OutsScreen() {
         </div>
       </PageHeader>
       <DateBar value={date} onChange={(d: string) => nav.set({ outDate: d })} days={o.outDays} note={note} />
+      <OpenDayNote value={date} onToday={() => nav.set({ outDate: o.today })} />
       <OutsHours date={date} />
       {pendAlerts(o)}
       {autoAlerts(o)}

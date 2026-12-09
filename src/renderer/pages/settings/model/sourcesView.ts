@@ -17,6 +17,7 @@ import {
 import { HK } from '../../../../shared/unit';
 import type { SourceBook } from '../../../../shared/api';
 import { pickDuties } from '../../../../core/excel-in/dutyGrid';
+import { monthOf } from '../../../../core/excel-in/sheetMonth';
 import { addDays } from '../../../../shared/dates';
 import { KIND_NAME, type AppState, type DutyKind, type Settings } from '../../../../shared/domain';
 import { postBy } from '../../../../shared/rules';
@@ -39,13 +40,24 @@ export const NEW_SHEET = '\u0000new';
 export const prevMonth = (today: string): string => addDays(today.slice(0, 8) + '01', -1).slice(0, 7);
 
 /**
+ * The sheets of a duty-check file with the sheet of the month of `today` alone when it has one that reads (P-230 a: the window
+ * opened on «ΝΟΕΜΒΡΙΟΣ» in December). The other sheets come back when this one does not read.
+ * @param sheets - the sheets of the file
+ * @param today - ISODate; missing = no change
+ */
+const thisMonthFirst = (sheets: SourceBook['sheets'], today?: string): SourceBook['sheets'] => {
+  const mine = today ? sheets.filter((sh) => monthOf(sh.name, today) === today.slice(0, 7)) : [];
+  return mine.length && pickDuties(mine) ? mine : sheets;
+};
+
+/**
  * The binding the mapping dialog starts from after the sergeant picked a file for `kind`.
  * @param kind - the kind the file was picked for
  * @param r - the book read from the file
  * @returns the best table the recognition found (writes on, only what is valid from today), else a default binding
  */
-export function bindingForPick(kind: ListKind, r: SourceBook): SourceBinding {
-  const best = kind === 'duties' ? pickDuties(r.sheets) : bestFor(kind, r.sheets);
+export function bindingForPick(kind: ListKind, r: SourceBook, today?: string): SourceBinding {
+  const best = kind === 'duties' ? pickDuties(thisMonthFirst(r.sheets, today)) : bestFor(kind, r.sheets);
   const unit = !!(best && 'unit' in best && best.unit); // the file of another unit: its own grid and codes
   return best
     ? { file: r.file, sheet: best.sheet, header: best.header, cols: best.cols, write: true, scope: 'active', ...(unit ? { unit } : {}) }

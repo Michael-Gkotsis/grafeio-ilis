@@ -7,10 +7,10 @@
 // Covering test: test/screens-main.test.ts, test/hd.test.ts.
 import { useMemo, useState } from 'react';
 import type { ISODate } from '../../../../shared/dates';
-import { hdAuto, hdCadreNames, hdDefaultDay, hdTags, type HdDoc } from '../../../../shared/hd';
+import { hdAuto, hdCadreNames, hdTags, type HdDoc } from '../../../../shared/hd';
 import { sigsSaved } from '../../../../shared/sigs';
 import { useHeadPick } from '../../../entities/doc-head';
-import { useNav, useStore } from '../../../shared/model';
+import { useNav, useOpenDay, useStore } from '../../../shared/model';
 import { useMedia, useToast } from '../../../shared/ui';
 import { hdActions } from './hdActions';
 import { useHeadView } from './useHeadView';
@@ -22,9 +22,10 @@ export type HdModel = ReturnType<typeof useHd>;
 export function useHd() {
   const { state, today, run, undoMark } = useStore();
   const nav = useNav();
+  const open = useOpenDay();
   const toast = useToast();
   const narrow = useMedia('(max-width: 1279px)');
-  const date: ISODate = nav.params.hdDate || hdDefaultDay(today);
+  const date: ISODate = nav.params.hdDate || open.day;
   const [edit, setEdit] = useState<{ date: ISODate; doc: HdDoc } | null>(null);
   const [busy, setBusy] = useState(false);
   const [prev, setPrev] = useState(false);
@@ -59,6 +60,7 @@ export function useHd() {
   return {
     state,
     today,
+    open,
     run,
     nav,
     narrow,

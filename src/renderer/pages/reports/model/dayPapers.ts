@@ -144,7 +144,7 @@ export function dayPapers(
     ...hd,
     want: wantOf('Ημερήσια Διαταγή', hd),
     btn: 'Άνοιξε την Ημερήσια Διαταγή',
-    go: ['hd', { hdDate: undefined }],
+    go: ['hd', { hdDate: hdDay }],
   };
   // the order of the old row of buttons: ΦΡΟΥΡΑ, ΗΚΑΙ, Ημερήσια Διαταγή, Εξοδούχοι, then the own forms
   const at = rows.findIndex((x) => x.key === 'hkai') + 1;

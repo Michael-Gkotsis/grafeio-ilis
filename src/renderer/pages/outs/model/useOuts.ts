@@ -7,7 +7,7 @@
 // Covering test: test/screens-main.test.ts, test/outs-page-view.test.ts.
 import { awayDeltaOf } from './outDelta';
 import { useCallback, useMemo } from 'react';
-import { useNav, useOpenFrom, useStore } from '../../../shared/model';
+import { useNav, useOpenFrom, useShownDay, useStore } from '../../../shared/model';
 import { usePending } from '../../../shared/lib/pending';
 import { useRowH } from '../../../shared/lib/prefs';
 import { useMedia, useToast, useViewportHeight } from '../../../shared/ui';
@@ -35,7 +35,7 @@ export function useOuts() {
   const toast = useToast();
   const nav = useNav();
   const mobile = useMedia('(max-width: 767px)');
-  const date = nav.params.outDate || today;
+  const date = useShownDay(nav.params.outDate);
   const outDays = outDaysOf(today, tomorrow);
   const rooms = outRoomsOn(state.rules, date);
   const people = activePeople(state);

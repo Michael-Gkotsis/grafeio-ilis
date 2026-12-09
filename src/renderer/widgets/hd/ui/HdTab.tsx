@@ -10,7 +10,7 @@
 import { lowerOrd } from '../../../../shared/text';
 import type { ChangeEvent } from 'react';
 import { dayName, dm } from '../../../../shared/dates';
-import { HD_SECTIONS, hdDefaultDay, hdGaps, hdPageHtml } from '../../../../shared/hd';
+import { HD_SECTIONS, hdGaps, hdPageHtml } from '../../../../shared/hd';
 import { sigsText, type Sig } from '../../../../shared/sigs';
 import { HK } from '../../../../shared/unit';
 import { SigsDialog } from '../../../features/sigs-edit';
@@ -24,6 +24,7 @@ import {
   Dialog,
   Icon,
   NextStep,
+  OpenDayNote,
   PageHeader,
   PaperDock,
   type ValueEvent,
@@ -58,13 +59,14 @@ function hdHead(m: HdModel) {
           value={date}
           onChange={(d: string) => {
             setEdit(null);
-            nav.set({ hdDate: d === hdDefaultDay(today) ? undefined : d });
+            nav.set({ hdDate: d === m.open.day ? undefined : d });
           }}
           days={days}
           note={(d: string) => (d === date && gaps.length ? 'λείπουν ' + gaps.length + (gaps.length === 1 ? ' πεδίο' : ' πεδία') : null)}
         />
         <span className="muted">{dayName(date, today)} · μεταβολές της μέρας</span>
       </div>
+      <OpenDayNote value={date} onToday={() => nav.set({ hdDate: today })} />
       {saved && !dirty && (
         <Alert tone="info">
           Αυτή η Ημερήσια Διαταγή έχει βγει και κρατιέται όπως βγήκε, ακόμα κι αν αλλάξουν τα δεδομένα.{' '}

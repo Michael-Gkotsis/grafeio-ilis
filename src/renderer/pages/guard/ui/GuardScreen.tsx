@@ -9,7 +9,7 @@
 //   test/guard-page-view.test.ts.
 import { addDays, dm, dow } from '../../../../shared/dates';
 import { AddBlockDialog } from '../../../features/duty-blocks';
-import { Button, DateBar, Tabs } from '../../../shared/ui';
+import { Button, DateBar, OpenDayNote, Tabs } from '../../../shared/ui';
 import { pickTab, shownTabs } from '../../../shared/lib/shown';
 import { ExportDock, PrintButton, SigsButton, TemplateNote } from '../../../widgets/export';
 import { breakPaper } from '../model/breaksView';
@@ -82,6 +82,7 @@ function paperDock(G: Guard) {
           ΦΡΟΥΡΑ {dow(date)} {dm(date)}
         </>
       }
+      printName={'ΦΡΟΥΡΑ ' + dow(date) + ' ' + dm(date)}
       status={
         empty.length
           ? 'Με ' + empty.length + (empty.length === 1 ? ' κενή μένει' : ' κενές μένουν') + ' κενό στο Excel'
@@ -111,15 +112,18 @@ export function GuardScreen() {
         <Tabs value={cur} onChange={setTab} items={tabs} />
         {guardMore(G)}
       </div>
-      <div className="guard__days">
-        <DateBar
-          value={date}
-          onChange={setDate}
-          days={[0, 1, 2, 3, 4, 5, 6].map((i) => addDays(today, i))}
-          count={(d: string) => emptyOn(state, G.posts, d)}
-          broken={G.breakCount}
-        />
-      </div>
+      {(cur === 'posts' || (mobile && cur === 'xl')) && (
+        <div className="guard__days">
+          <DateBar
+            value={date}
+            onChange={setDate}
+            days={[0, 1, 2, 3, 4, 5, 6].map((i) => addDays(today, i))}
+            count={(d: string) => emptyOn(state, G.posts, d)}
+            broken={G.breakCount}
+          />
+          <OpenDayNote value={date} onToday={() => setDate(today)} />
+        </div>
+      )}
       {content(G, cur)}
       {!mobile && cur === 'posts' && paperDock(G)}
       {previewDialog(G)}

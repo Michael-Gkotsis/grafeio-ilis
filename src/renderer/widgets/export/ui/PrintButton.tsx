@@ -20,10 +20,12 @@ export interface ExportButtonProps {
   headId?: string;
   /** `useHeadPick().take`: gives this time's header choice and forgets it. */
   take?: () => string | undefined;
+  /** The paper and its day for the button text: «ΦΡΟΥΡΑ Τετ 23/12» gives «Εκτύπωση ΦΡΟΥΡΑ Τετ 23/12» (P-127). */
+  printName?: string;
 }
 
 /** Εκτύπωση: βγαίνει το Excel όπως πάντα και ανοίγει προεπισκόπηση με τον διάλογο εκτυπωτή των Windows (χωρίς Excel). */
-export function PrintButton({ kind, date, label, variant = 'ghost', size, disabled, take }: ExportButtonProps) {
+export function PrintButton({ kind, date, label, variant = 'ghost', size, disabled, take, printName }: ExportButtonProps) {
   const ex = useExport();
   const busy = useExportBusy();
   return (
@@ -34,7 +36,7 @@ export function PrintButton({ kind, date, label, variant = 'ghost', size, disabl
       onClick={() => ex(kind, date, label, true, undefined, take?.())}
       data-tip="Βγαίνει το Excel και ανοίγει προεπισκόπηση εκτύπωσης. Δεν χρειάζεται Excel."
     >
-      {Icon.print}Εκτύπωση
+      {Icon.print}Εκτύπωση{printName ? ' ' + printName : ''}
     </Button>
   );
 }
