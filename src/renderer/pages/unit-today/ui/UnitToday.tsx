@@ -77,10 +77,10 @@ export function UnitToday() {
                     </td>
                   ))}
                   <td>
-                    <Badge tone={r.tone}>
-                      <span className="ut__date">{r.fresh.replace(/ \(.*$/, '')}</span>
-                      {r.fresh.includes(' (') && <span className="ut__late"> {r.fresh.replace(/^.*?(?=\()/, '')}</span>}
+                    <Badge tone={r.tone} className="ut__date">
+                      {r.fresh}
                     </Badge>
+                    {r.behind && <span className="ut__behind">{r.behind}</span>}
                   </td>
                   <td className="ut__act">
                     <Button size="sm" variant="ghost" onClick={() => setScope(r.id)}>

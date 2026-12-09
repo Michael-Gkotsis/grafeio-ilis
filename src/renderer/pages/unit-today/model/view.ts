@@ -16,20 +16,26 @@ export interface UnitRow {
   id: string;
   name: string;
   row: OfficeRow | null;
-  /** «✓ 09/12 09:05», «⚠ 05/12 (4 μέρες πίσω)» or «Δεν ήρθε ακόμα πακέτο». */
+  /** «✓ 09/12 09:05», «⚠ 05/12 10:00» (with `behind` under it) or «Δεν ήρθε ακόμα πακέτο». */
   fresh: string;
+  /** «3 μέρες πίσω» (a late office), shown under the badge. */
+  behind?: string;
   tone: 'ok' | 'warn' | 'bad';
 }
 
 const hm = (at: string) => at.slice(11, 16);
 
 /** The «Στοιχεία της» cell of one line. */
-function freshCell(l: OrgRowLine): Pick<UnitRow, 'fresh' | 'tone'> {
+function freshCell(l: OrgRowLine): Pick<UnitRow, 'fresh' | 'behind' | 'tone'> {
   if (!l.last) return { fresh: 'Δεν ήρθε ακόμα πακέτο', tone: 'bad' };
   const day = dm(l.last.at.slice(0, 10));
   if (l.fresh.ok) return { fresh: '✓ ' + day + ' ' + hm(l.last.at), tone: 'ok' };
   const n = l.fresh.late;
-  return { fresh: '⚠ ' + day + ' (' + n + (n === 1 ? ' μέρα' : ' μέρες') + ' πίσω)', tone: 'warn' };
+  return {
+    fresh: '⚠ ' + day + ' ' + hm(l.last.at),
+    behind: n + (n === 1 ? ' μέρα' : ' μέρες') + ' πίσω',
+    tone: 'warn',
+  };
 }
 
 /** The rows in the order of the org file. */

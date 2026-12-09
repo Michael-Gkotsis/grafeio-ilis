@@ -43,9 +43,10 @@ describe('«Σήμερα · Όλη η Μονάδα»', () => {
     const rows = unitRows(lines);
     expect(rows.map((r) => [r.name, r.fresh, r.tone])).toEqual([
       ['1ος Λόχος', '✓ 09/12 09:05', 'ok'],
-      ['2ος Λόχος', '⚠ 05/12 (4 μέρες πίσω)', 'warn'],
+      ['2ος Λόχος', '⚠ 05/12 10:00', 'warn'],
       ['3ος Λόχος', 'Δεν ήρθε ακόμα πακέτο', 'bad'],
     ]);
+    expect(rows[1].behind).toBe('4 μέρες πίσω');
     expect(rows[2].row).toBeNull();
   });
   it('totals only the offices that have a copy', () => {

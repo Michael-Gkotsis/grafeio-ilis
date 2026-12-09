@@ -46,16 +46,24 @@
   min-width: 11rem;
   overflow-wrap: anywhere;
 }
-.ut__table .ui-badge {
-  white-space: normal;
+.ut__behind {
+  display: block;
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
 }
 .ut__date {
   white-space: nowrap;
+}
+.ut__table td.ut__num {
+  padding-inline: var(--gap-1);
 }
 .ut__num {
   white-space: nowrap;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+.ut__table td.ut__act {
+  padding-inline: var(--gap-1);
 }
 .ut__act {
   text-align: right;
