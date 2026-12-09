@@ -12,6 +12,7 @@ import { dutyType } from './capability';
 import { NO_LOG } from './dutyIndex';
 import { baseTotal, type DutyStat, dutyStats, statOf } from './dutyStats';
 import { dutyPool, personMap } from './indexes';
+import { noDutyYet } from './noDutyYet';
 import { type FillPlan, planAdj } from './monthPlan';
 import { postsOf } from './posts';
 import { statusesOf } from './statuses';
@@ -49,6 +50,7 @@ export interface Fair {
   avg?: true;
   share?: number;
   adj?: number;
+  rr?: number;
 }
 
 /**
@@ -210,6 +212,23 @@ export function availDays(s: AppState, pid: number, from: ISODate, date: ISODate
 }
 
 /**
+ * Tie-break key `rr` for the men with no duty yet: a round over the rooms in list order (his place inside his room in
+ * `s.people`, then the room number); a man with no room comes after all the rooms, by list order. Once per fill.
+ * @decision Michael 8/12: with no history the first fill spreads the duties over the rooms in list order (P-034).
+ */
+function roundRank(s: AppState, fair: Map<number, Fair & { pid: number }>) {
+  const seen = new Map<number, number>();
+  let i = 0;
+  for (const p of s.people) {
+    const f = fair.get(p.id);
+    const place = seen.get(p.room ?? -1) || 0;
+    seen.set(p.room ?? -1, place + 1);
+    i++;
+    if (f && noDutyYet(s, p.id)) f.rr = p.room == null ? 1e9 + i : place * 1e4 + p.room;
+  }
+}
+
+/**
  * The fairness order for a day: the numbers of everybody and, on a weekday, the correction «how many are due» (Michael,
  * 1/11). The order «oldest last duty» leaves the ones who had a leave or a status behind in the total: `adj` = days of
  * the post x (total - due), as +-2, added to the last duty. Whoever did fewer than are due enters earlier, whoever did
@@ -226,6 +245,7 @@ export function fairMap(
 ): Map<number, Fair & { pid: number }> {
   const fair = new Map(people.map((p) => [p.id, { ...fairOf(s, p.id, date), pid: p.id }]));
   if (!fair.size) return fair;
+  roundRank(s, fair);
   let start = date;
   for (const d in s.guards) if (d < start && Object.keys(s.guards[d]).length) start = d;
   const dl = s.dutyLog || NO_LOG;
@@ -253,6 +273,9 @@ export function fairMap(
   return fair;
 }
 
+// Two men with no duty yet and the same `adj` differ by float noise (~1e-11) in the day difference: that is a tie.
+const noise = (a: Fair, b: Fair, w: number) => (a.rr !== undefined && b.rr !== undefined && Math.abs(w) < 1e-6 ? 0 : w);
+
 /**
  * The comparison of two people for a day (`h` = holiday or weekend) and a kind of post: the fairness order, and a
  * seeded tie-break.
@@ -272,9 +295,9 @@ export function fairCompare(h: boolean, kind: string, date: ISODate) {
     // then the holidays; weekend / holiday: the holidays
     (h
       ? a.hol - b.hol || a.lastHolBefore.localeCompare(b.lastHolBefore)
-      : dayNum(a.lastBefore) + (a.adj || 0) - dayNum(b.lastBefore) - (b.adj || 0) ||
+      : noise(a, b, dayNum(a.lastBefore) + (a.adj || 0) - dayNum(b.lastBefore) - (b.adj || 0)) ||
         a.total - b.total ||
         a.hol - b.hol) ||
     (a.byKind[kind] || 0) - (b.byKind[kind] || 0) ||
-    sr(a.pid) - sr(b.pid);
+    (a.rr ?? sr(a.pid)) - (b.rr ?? sr(b.pid));
 }

@@ -15,9 +15,10 @@ const D = '2026-10-12';
 let seq = 0; const ctx: Ctx = { today: D, newId: () => 'x' + ++seq };
 function longNames() {
   let s = fakeState(90);
-  s.people = s.people.map((p, i) => (i % 3 ? p : { ...p, last: 'ΧΑΤΖΗΓΕΩΡΓΙΑΔΗΣ' + i, first: 'ΠΑΝΑΓΙΩΤΗΣ' }));
+  s.people = s.people.map((p, i) => (i % 3 && i >= 30 ? p : { ...p, last: 'ΧΑΤΖΗΓΕΩΡΓΙΑΔΗΣ' + i, first: 'ΠΑΝΑΓΙΩΤΗΣ' }));
   s = apply(s, { t: 'autofill', date: D }, ctx).state;
-  return apply(s, { t: 'outs', date: D, changes: [3, 6, 9].map(pid => ({ pid, from: null, to: 'OUT' as const })) }, ctx).state;
+  // P-034: the fill starts at the top of the list: the first 30 men all have long names (they get the seats), the men sent out are from the end
+  return apply(s, { t: 'outs', date: D, changes: [84, 87, 90].map(pid => ({ pid, from: null, to: 'OUT' as const })) }, ctx).state;
 }
 const widths = async (buf: Buffer, sheet: string | number) => { const ws = await (await Workbook.open(buf)).sheet(sheet); return Array.from({ length: 30 }, (_, i) => ws.colWidth(i + 1)); };
 

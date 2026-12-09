@@ -34,7 +34,7 @@ describe('μόνιμο άτομο ανά θέση', () => {
   });
   it('αλλαγή για μία μέρα με το χέρι· την επόμενη ξαναμπαίνει ο μόνιμος', () => {
     let s = fillDayState();
-    const k = Object.keys(s.settings.fixed!)[0]; const sub = s.people.find(p => p.id !== 5 && !Object.values(s.guards[D] || {}).includes(p.id))!.id;
+    const k = Object.keys(s.settings.fixed!)[0]; const sub = s.people.find(p => p.id !== 5 && !p.post && !Object.values(s.guards[D] || {}).includes(p.id))!.id;
     s = run(s, { t: 'assign', date: D, k, pid: sub }); expect(s.guards[D][k]).toBe(sub);
     s = run(s, { t: 'autofill', date: addDays(D, 1) }); expect(s.guards[addDays(D, 1)][k]).toBe(5);
     function fillDayState() { const t = run(fakeState(40), { t: 'addBlock', phase: fakeState(1).settings.phase, name: 'ΠΥΛΗ', armed: false, n: 1, hrs: '' }); const kk = blocksOf(t.settings).find(b => b.name === 'ΠΥΛΗ')!.posts[0].k; return run(fixedOn(t, { [kk]: 5 }), { t: 'autofill', date: D }); }

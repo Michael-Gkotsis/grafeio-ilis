@@ -162,6 +162,7 @@ describe('Επόμενη ομάδα: «Πρότεινε για τις κενές
   it('γεμίζει μόνο τις κενές θέσεις της υπηρεσίας, όλες τις μέρες της περιόδου, και δεν αγγίζει όποιον υπάρχει', () => {
     const { s, ks } = prep();
     const mine = s.people
+      .filter((p) => !p.post) // P-034: the first man of the list with no duty is man 6 with a ΚΨΜ post: he cannot take these seats
       .map((p) => p.id)
       .find((id) => !Object.values(s.guards).some((g) => Object.values(g).includes(id)))!;
     const s1 = apply(s, { t: 'assign', date: NEXT, k: ks[0], pid: mine, toEnd: true }, ctx).state;
@@ -197,6 +198,7 @@ describe('Επόμενη ομάδα: «Πρότεινε για τις κενές
   it('«Αλλαγή…» (assign ως το τέλος): δεν τον βάζει τις μέρες που λείπει', () => {
     const { s, ks } = prep();
     const mine = s.people
+      .filter((p) => !p.post) // P-034: the first man of the list with no duty is man 6 with a ΚΨΜ post: he cannot take these seats
       .map((p) => p.id)
       .find((id) => !Object.values(s.guards).some((g) => Object.values(g).includes(id)))!;
     const s2 = withSt(s, leave(mine, addDays(NEXT, 2), addDays(NEXT, 9), { fromTime: '06:00' }));

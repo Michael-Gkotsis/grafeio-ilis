@@ -50,7 +50,7 @@ describe('Στελέχη σε υπηρεσία: μόνο με το χέρι', ()
     const used = Object.values(s.guards).flatMap(g => Object.values(g));
     expect(used.length).toBeGreaterThan(30);
     expect(used.every(p => p > 0)).toBe(true);
-    for (let i = 0; i < 25; i++) expect(nextFor(s, '2026-10-20', 'th1', [...Array(i).keys()].map(x => x + 1))).not.toBeLessThan(0);
+    for (let i = 0; i < 25; i++) expect(nextFor(s, '2026-10-20', 'th1', [...Array(i).keys()].map(x => x + 1)) ?? 0).not.toBeLessThan(0); // null = list used up (P-034: the men at the top of the list served first), never a cadre
     expect(dutyPool(s).some(p => p.cid)).toBe(false);
     // κανένα στέλεχος δεν πήρε pid από την αυτόματη
     expect(s.cadreList.map(c => c.pid)).toEqual([-1, undefined, undefined]);

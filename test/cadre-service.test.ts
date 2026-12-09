@@ -240,8 +240,8 @@ describe('6. χωρίς υπηρεσία «Μόνο στελέχη» τίποτ�
   // και με τη μέρα εισαγωγής στο σχέδιο του μήνα (έλεγχος δικαιοσύνης 4/12, πρόβλημα 1· Michael 4/12: «Update»)
   // σπόροι 2, 3: ίδιες θέσεις, νέες ειδοποιήσεις «κενή· μόνο ο … μπορούσε να μπει» (έλεγχος δικαιοσύνης 4/12, ερώτηση· Michael 4/12: «Update»)
   const GOLD: Record<number, string> = {
-    1: '353a779deae63aa8726dc67f28044bbd572ddced', 2: 'd3df7b7d3e6e3ec9cdc73fdc54b545f86e00a6e6', 3: 'd547bb8c313af6d6ae3dc98c70871af2bb258718',
-    5: 'c84a5146d9f7fb959e163aff9d2e1a8b84419b7a', 11: '8c75da7d57c4bea8031d26f4a5b3752e3daedc6e'
+    1: '1803cf8d77c1cee9b12cd858dc3908db6c6ee99a', 2: '2e79ccb14e176ba4ae447cbaf83ea8002412ba27', 3: '0e4f40d42e66f3f89005abd1a507d1c0215a3e18',
+    5: '233bd5325566374f73d0fcc00085ad693aa0d7dc', 11: '134eb59fca338c94d51ff7d193c821e97e5c45aa'
   };
   for (const seed of Object.keys(GOLD).map(Number)) {
     it('σπόρος ' + seed + ': ίδιες θέσεις και ειδοποιήσεις με πριν', () => {

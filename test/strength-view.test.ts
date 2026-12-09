@@ -17,6 +17,8 @@ function seed(): AppState {
     st(10, 'KOL', D, NEXT, { note: 'Υπηρεσία ΣΤΕΠ', minus: true, hkCol: 'yp' }), st(11, 'KOL', D, D, { note: 'Συνοδεία' }), st(12, 'KOL', D, D, { note: 'Υπηρεσία ΣΤΕΠ', minus: true, fromTime: '12:00' }),
     st(13, 'EY', D, D), st(14, 'PUN', PREV, NEXT, { kind: 'Περιορισμός' }), st(15, 'EA', D, NEXT), st(16, 'STEP', D, D)
   ];
+  // P-034: with no history the fill starts at the top of the list; the men 1-16 carry the statuses, so they have history and the fill takes the others
+  s.baseline = Object.fromEntries(Array.from({ length: 16 }, (_, i) => [i + 1, { th: 1 }]));
   s.guards = fillDay(s, D).guards; s.guards = fillDay({ ...s }, NEXT).guards;
   return s;
 }
