@@ -5,6 +5,7 @@
 // Owner layer: renderer/pages/cadre. Why: moved verbatim from screens/cadre.ts (Phase 6); the markup, keys and text
 //   nodes are exactly what the htm version rendered.
 // Covering test: test/screens-main.test.ts, test/cadre-page-view.test.ts.
+import { Writable } from '../../../shared/model';
 import type { DragEvent, KeyboardEvent, MouseEvent } from 'react';
 import type { Cadre } from '../../../../shared/domain';
 import { rankTxt } from '../../../../shared/ranks';
@@ -155,6 +156,7 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: frozen DOM, the span only stops the row click */}
       <span onClick={(e: MouseEvent<HTMLSpanElement>) => e.stopPropagation()}>
         {c.active && (
+          <Writable>
           <Button
             size="sm"
             variant="outline"
@@ -165,6 +167,7 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
           >
             Δήλωσε κατάσταση
           </Button>
+          </Writable>
         )}
       </span>
     </div>

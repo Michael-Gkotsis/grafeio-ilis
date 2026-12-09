@@ -6,6 +6,7 @@
 //   so the React render counts stay as they were.
 // Covering test: test/screens-main.test.ts (HTML snapshot), test/perf.test.ts, test/layout-fit.test.ts,
 //   test/people-page-view.test.ts.
+import { Writable } from '../../../shared/model';
 import type { ChangeEvent } from 'react';
 import type { Person, SavedView } from '../../../../shared/domain';
 import type { Sig } from '../../../../shared/sigs';
@@ -44,6 +45,7 @@ function header(m: PeopleModel) {
   const { nav, narrow, xl, total, today, setAdding, exportXl, printRoster, unitMode, essoList, hp } = m;
   return (
     <PageHeader title="Στρατιώτες" sub={peopleSub(total, unitMode, essoList.length)}>
+      <Writable>
       {hp.node}
       <Button
         onClick={() => setAdding('one')}
@@ -115,6 +117,7 @@ function header(m: PeopleModel) {
           },
         ]}
       />
+      </Writable>
     </PageHeader>
   );
 }

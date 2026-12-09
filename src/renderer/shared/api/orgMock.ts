@@ -14,7 +14,7 @@ const NO_FILES = { ok: false as const, error: 'Στη δοκιμή στον brow
 const co = (n: number, late: number) => ({
   id: 'fake-co-' + n,
   level: 'company' as const,
-  name: n + 'ος Λόχος',
+  name: n === 2 ? 'Λόχος Διοίκησης και Υποστήριξης' : n + 'ος Λόχος',
   last: { at: addDays(today(), -late) + 'T09:00', file: `${n}ος Λόχος προς Μονάδα.gil` },
 });
 let org: OrgFile = {

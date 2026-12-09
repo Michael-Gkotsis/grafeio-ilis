@@ -5,6 +5,7 @@
 // Owner layer: renderer/widgets/status-lists. Why: moved verbatim from screens/leaves.ts (Phase 6.0); the «Καταστάσεις»
 //   hub and the ΗΚΑΙ both drop it in as one piece.
 // Covering test: test/screens-main.test.ts, test/leaves.test.ts, test/proanaxorisi-overlap.test.ts.
+import { Writable } from '../../../shared/model';
 import type { ChangeEvent } from 'react';
 import { dm, dow } from '../../../../shared/dates';
 import { TYPES, fullName, type Status } from '../../../../shared/domain';
@@ -110,7 +111,7 @@ function leavesHead(m: LeavesModel) {
             Αιτήσεις
           </Button>
         )}
-        <Button onClick={() => nav.declare({ cat: 'abs' })}>Νέα άδεια</Button>
+        <Writable><Button onClick={() => nav.declare({ cat: 'abs' })}>Νέα άδεια</Button></Writable>
       </PageHeader>
       <OverlapBox overlaps={overlaps} pm={pm} lists={state.settings.lists} onChange={setOvDlg} />
       <div style={{ marginBottom: '12px' }}>

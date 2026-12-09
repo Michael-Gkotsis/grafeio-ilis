@@ -98,7 +98,7 @@ describe('names', () => {
 describe('browser mode', () => {
   it('has three fake companies, one late by 3 days', async () => {
     const r = await orgMock.orgRows('2026-12-09');
-    expect(r.ok && r.rows.map((x) => x.office.name)).toEqual(['1ος Λόχος', '2ος Λόχος', '3ος Λόχος']);
+    expect(r.ok && r.rows.map((x) => x.office.name)).toEqual(['1ος Λόχος', 'Λόχος Διοίκησης και Υποστήριξης', '3ος Λόχος']);
     expect(r.ok && r.rows[2].fresh).toEqual({ ok: false, late: 3 });
   });
 });

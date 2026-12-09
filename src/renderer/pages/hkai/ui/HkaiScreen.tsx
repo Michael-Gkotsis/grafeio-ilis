@@ -7,6 +7,7 @@
 //   «Καταστάσεις» and the Ημερήσια Διαταγή has its own menu (U5); old links with `hkTab` pass through
 //   app/normalizeRoute.ts. U13 gave it its own `hkai__*` look (the legacy `.strength` grid is no longer used here).
 // Covering test: test/screens-main.test.ts, test/hkai-view.test.ts.
+import { Writable } from '../../../shared/model';
 import { useState } from 'react';
 import { ExportDock } from '../../../widgets/export';
 import { requestLeave } from '../../../shared/lib/pending';
@@ -35,6 +36,7 @@ function HkaiMain() {
     <div className="hkai">
       <PageHeader title={HK() + ' της ' + dmy(date)} sub="Η ημερήσια αναφορά. Βγαίνει μόνη της από τη Δύναμη. Εσύ την ελέγχεις και την τυπώνεις.">
         <div className="page-head__acts">
+          <Writable>
           <MoreMenu
             resetKey={date}
             sections={[
@@ -51,6 +53,7 @@ function HkaiMain() {
               },
             ]}
           />
+          </Writable>
         </div>
       </PageHeader>
       <DateBar
@@ -90,7 +93,9 @@ function HkaiMain() {
                 : 'Οι αριθμοί δεν βγαίνουν: ' + h.total + ' − ' + h.apo + ' ≠ ' + h.avail
             }
             actions={
-              <Button onClick={() => setPv(true)}>Δες το χαρτί</Button>
+              <Writable>
+                <Button onClick={() => setPv(true)}>Δες το χαρτί</Button>
+              </Writable>
             }
           />
           {strip}

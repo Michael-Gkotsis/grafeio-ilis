@@ -11,3 +11,4 @@ export { useUsbCopy } from './useUsbCopy';
 export { useLeavesAlways } from './useLeavesAlways';
 export { OrgCtx, useOrg, type OrgValue } from './org';
 export { ScopeCtx, useScope, type ScopeValue } from './scope';
+export { Writable, useReadOnly } from './Writable';

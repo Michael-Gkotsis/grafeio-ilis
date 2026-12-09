@@ -57,3 +57,9 @@
   justify-content: flex-end;
   align-items: center;
 }
+
+/* a child office shown read only: one quiet line in place of the buttons */
+.paper-dock__ro {
+  font-size: var(--t-sm);
+  color: var(--muted-fg);
+}

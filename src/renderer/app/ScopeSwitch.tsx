@@ -41,8 +41,12 @@ export function ScopeSwitch() {
   return (
     <MoreMenu
       className="topbar__scope"
-      label={switchLabel(org, office)}
-      name="Άλλαξε γραφείο"
+      label={
+        <span className="topbar__scope-name" title={switchLabel(org, office)}>
+          {switchLabel(org, office)}
+        </span>
+      }
+      name={'Άλλαξε γραφείο: ' + switchLabel(org, office)}
       resetKey={office?.id ?? 'own'}
       sections={scopeSections(org, office?.id ?? null, today, setScope)}
     />

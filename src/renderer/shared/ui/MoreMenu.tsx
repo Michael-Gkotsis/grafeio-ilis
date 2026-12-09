@@ -34,7 +34,7 @@ export interface MoreSection {
 /** Props of `MoreMenu`. `resetKey` closes the menu when it changes (the screen changed under it). */
 export interface MoreMenuProps {
   sections: MoreSection[];
-  label?: string;
+  label?: ReactNode;
   resetKey?: string;
   className?: string;
   /** A small quiet button: the menu of one row of a list (the list has one menu per row). */
@@ -158,7 +158,7 @@ export function MoreMenu({ sections, label = 'Περισσότερα', resetKey,
         </span>
       </button>
       {open && (
-        <div className="more__menu" role="menu" aria-label={name ?? label} onKeyDown={onMenuKey}>
+        <div className="more__menu" role="menu" aria-label={name ?? (typeof label === 'string' ? label : undefined)} onKeyDown={onMenuKey}>
           {sections
             .filter((s) => s.rows.length)
             .map((s) => (

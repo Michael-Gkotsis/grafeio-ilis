@@ -4,6 +4,7 @@
 // Owner layer: renderer/pages/strength. Why: moved from screens/other.ts (Phase 6); htm became TSX with the same
 //   text nodes, keys and hook order; U12 gave it its own `strength__*` look.
 // Covering test: test/screens-main.test.ts, test/strength-page-view.test.ts.
+import { Writable } from '../../../shared/model';
 import { useState } from 'react';
 import { ActiveFilter, Button, Card, DateBar, PageHeader, Strip } from '../../../shared/ui';
 import { DOW_FULL, dmy, parseD } from '../../../../shared/dates';
@@ -31,12 +32,14 @@ export function StrengthScreen() {
         }
       >
         <div className="page-head__acts">
-          <Button
-            onClick={() => nav.declare({ cat: 'kol', from: date, to: date })}
-            data-tip="Κωλυόμενος: υπηρεσία εκτός δικών μας, π.χ. ΣΤΕΠ"
-          >
-            + Δήλωσε κατάσταση
-          </Button>
+          <Writable>
+            <Button
+              onClick={() => nav.declare({ cat: 'kol', from: date, to: date })}
+              data-tip="Κωλυόμενος: υπηρεσία εκτός δικών μας, π.χ. ΣΤΕΠ"
+            >
+              + Δήλωσε κατάσταση
+            </Button>
+          </Writable>
           <Button variant="outline" onClick={() => nav.go('hkai', { hkaiDate: date })}>
             Άνοιξε την {HK()}
           </Button>

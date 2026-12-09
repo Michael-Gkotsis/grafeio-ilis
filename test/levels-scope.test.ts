@@ -24,6 +24,8 @@ import {
   scopeHide,
   switchLabel,
 } from '../src/renderer/app/scopeModel';
+import { childDone, childTasks } from '../src/renderer/pages/today/model/readOnly';
+import { ScopeCtx, Writable, type ScopeValue } from '../src/renderer/shared/model';
 import { readOnlyStore } from '../src/renderer/app/scopeStore';
 import { SCREEN_TABLE, isShown } from '../src/renderer/shared/lib/shown';
 import { OrgCtx, StoreCtx, type StoreValue } from '../src/renderer/shared/model';
@@ -190,5 +192,32 @@ describe('the fake copies of the browser mode', () => {
     expect(a.ok && b.ok && [a.state.people.length, b.state.people.length]).toEqual([40, 50]);
     expect(a.ok && a.state.people[0].last).toBe('Χ0-Α');
     expect(mockMirror(st, 'nope').ok).toBe(false);
+  });
+});
+
+describe('a read-only office on «Σήμερα» and on the screens', () => {
+  const jobs = ['empty', 'req', 'notes', 'usb', 'maintV', 'maintA', 'cduty', 'orgSend', 'broken'].map((key) => ({
+    key,
+  }));
+  it('keeps only the jobs that describe the company, never the ones about this PC', () => {
+    expect(childTasks(true, jobs).map((j) => j.key)).toEqual(['empty', 'req', 'cduty']);
+    expect(childTasks(false, jobs)).toHaveLength(jobs.length);
+  });
+  it('drops the «Έγινε» lines about this PC', () => {
+    const done = ['frouraDone', 'usbDone', 'other'].map((key) => ({ key }));
+    expect(childDone(true, done).map((d) => d.key)).toEqual(['other']);
+    expect(childDone(false, done)).toHaveLength(3);
+  });
+  it('<Writable> draws its children only for the own office', () => {
+    const scope = (office: ScopeValue['office']) =>
+      renderToStaticMarkup(
+        createElement(
+          ScopeCtx.Provider,
+          { value: { office, loading: false, setScope() {}, notice: null, closeNotice() {} } },
+          createElement(Writable, null, createElement('button', null, 'Δήλωσε κατάσταση')),
+        ),
+      );
+    expect(scope(null)).toContain('Δήλωσε κατάσταση');
+    expect(scope(org.children[0])).toBe('');
   });
 });

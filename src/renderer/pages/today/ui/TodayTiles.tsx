@@ -17,6 +17,8 @@ export interface TileActs {
   /** True when the screen of the tile is shown (Ρυθμίσεις › Οθόνες και καρτέλες). */
   showOuts: boolean;
   showHkai: boolean;
+  /** A child office shown read only: the tiles that declare or make papers leave. */
+  readOnly?: boolean;
 }
 
 function tile(key: string, icon: ReactNode, text: string, fn: () => void, tip?: string) {
@@ -36,6 +38,8 @@ export function doNowTiles(a: TileActs) {
     <section className="today__sec" aria-label="Κάνε κάτι τώρα">
       <h2 className="today__hd">Κάνε κάτι τώρα</h2>
       <div className="today__tiles">
+        {!a.readOnly && (
+          <>
         {tile(
           'declare',
           Icon.med,
@@ -51,6 +55,8 @@ export function doNowTiles(a: TileActs) {
           'Αυριανή ΦΡΟΥΡΑ, σημερινή ' +
             HK() +
             ' και Εξοδούχοι: ένας έλεγχος για όλα, μετά «Αποθήκευση όλων σε Excel» ή «Τύπωσε όλα»',
+        )}
+          </>
         )}
         {a.showOuts && tile('outs', Icon.out, 'Εξοδούχοι σήμερα', a.outs)}
         {a.showHkai &&

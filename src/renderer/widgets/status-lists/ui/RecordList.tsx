@@ -6,6 +6,7 @@
 // Owner layer: renderer/widgets/status-lists. Why: moved verbatim from screens/other.ts (Phase 6.0); «Ιατρικά» and the
 //   ΗΚΑΙ both drop it in as one piece. Ίδια λίστα, άλλο φίλτρο (Michael, 18/10).
 // Covering test: test/screens-main.test.ts, test/screens-tabs.test.ts, test/note-only.test.ts.
+import { Writable } from '../../../shared/model';
 import type { ChangeEvent } from 'react';
 import { addDays, dayWord, dm, dow } from '../../../../shared/dates';
 import { TYPES, effects, fullName, type Status } from '../../../../shared/domain';
@@ -32,7 +33,7 @@ function recordHead(m: RecordListModel) {
   return mode === 'med' ? (
     <>
       <PageHeader level={2} title="Ιατρικά" sub="Όταν λήξει ένα ιατρικό, αφαιρείται μόνο του την επόμενη μέρα.">
-        <Button onClick={() => nav.declare({ cat: 'med', from: today, to: addDays(today, 2) })}>Νέο ιατρικό</Button>
+        <Writable><Button onClick={() => nav.declare({ cat: 'med', from: today, to: addDays(today, 2) })}>Νέο ιατρικό</Button></Writable>
       </PageHeader>
       <div style={{ marginBottom: '12px' }}>
         <Segmented
@@ -71,7 +72,7 @@ function recordHead(m: RecordListModel) {
         title="Ποινές"
         sub={'Ισχύουν αμέσως και γράφονται στην ' + HK() + ' της μέρας που επιβλήθηκαν.'}
       >
-        <Button onClick={() => nav.declare({ cat: 'pun', from: today, to: addDays(today, 4) })}>Νέα ποινή</Button>
+        <Writable><Button onClick={() => nav.declare({ cat: 'pun', from: today, to: addDays(today, 4) })}>Νέα ποινή</Button></Writable>
       </PageHeader>
       <div style={{ marginBottom: '12px' }}>
         <Segmented
