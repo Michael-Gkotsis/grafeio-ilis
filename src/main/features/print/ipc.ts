@@ -36,6 +36,9 @@ const isRepFile = (file: string): boolean => {
   );
 };
 
+/** How long a window may stay open after «Κλείσιμο» before it is destroyed (ms). */
+const CLOSE_FORCE_MS = 400;
+
 /** Registers `printFile` (opens the preview of a known Excel) and the window's `layout`, `forget` and `duplex`. */
 export function registerPrintIpc() {
   handle('printFile', (_e, file: string, sheet?: string | string[]) => {
@@ -201,7 +204,14 @@ export function registerPrintJobIpc() {
       );
     },
   );
+  // «Κλείσιμο» always works (P-241: after a stuck print it did nothing until Escape): if the window is still there after
+  // a moment, it is destroyed, with its print job, and the usual `closed` clean-up runs.
   handlePrint('close', (e) => {
-    BrowserWindow.fromWebContents(e.sender)?.close();
+    const pw = BrowserWindow.fromWebContents(e.sender);
+    if (!pw) return;
+    pw.close();
+    setTimeout(() => {
+      if (!pw.isDestroyed()) pw.destroy();
+    }, CLOSE_FORCE_MS);
   });
 }

@@ -20,6 +20,7 @@
 // Covering test: test/cell-map.test.ts, test/cell-map-hk.test.ts (headings, totals with own columns),
 //   test/cell-map-lists.test.ts (name lists).
 import type { AppState } from '../model/state';
+import { upper } from '../lib/text';
 import { DOW_FULL, addDays, dmy, parseD, type ISODate } from '../lib/dates';
 import { hkOn } from '../model/settingsAccess';
 import { dayTimes } from '../outs/dayTimes';
@@ -193,20 +194,25 @@ export function listCells(slots: MapSlot[]): Map<string, Set<number>> {
 
 /**
  * The lists that have more people on day `date` than rows in the map. The export reports them: a person the form has
- * no row for is not hidden. A cell with no name in it (rank, room, α/α…) does not count as a row.
+ * no row for is not hidden: `left` says who it is. A cell with no name in it (rank, room, α/α…) does not count as a row.
  */
 export function listsOver(
   s: AppState,
   date: ISODate,
   map: CellMap,
-): { state: string; label: string; people: number; cells: number }[] {
+): { state: string; label: string; people: number; cells: number; left: string[] }[] {
   return [...listCells(map.slots)]
-    .map(([state, rows]) => ({
-      state,
-      label: listLabel(state),
-      people: listRows(s, date, state).length,
-      cells: rows.size,
-    }))
+    .map(([state, rows]) => {
+      const all = listRows(s, date, state);
+      return {
+        state,
+        label: listLabel(state),
+        people: all.length,
+        cells: rows.size,
+        // the names the form has no row for (P-128): last name and first initial, in capitals
+        left: all.slice(rows.size).map(({ p }) => upper(p.last + (p.first ? ' ' + p.first.slice(0, 1) + '.' : ''))),
+      };
+    })
     .filter((list) => list.people > list.cells);
 }
 

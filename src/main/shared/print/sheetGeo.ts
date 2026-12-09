@@ -10,6 +10,7 @@
 import { FIXED_MARK, NOHEAD_MARK } from '../excel/xlsx';
 import type { Book } from './book';
 import { XErr } from './formula';
+import { glueSignature } from './signatureGlue';
 import { areaOf, areasOf, definedName, titleRows } from './pagesetup';
 import { ptPx } from './sheet';
 import { normHead } from './sortKey';
@@ -182,24 +183,8 @@ export async function geoOf(book: Book, name: string, idx: number): Promise<Geo>
       if (g != null) prevG = g;
     }
     if (cur.length) units.push(cur);
-    // signatures: the last block without borders stays together with the last 2 rows of the table above it
-    if (units.length > 1) {
-      const last = units[units.length - 1];
-      const rows = last.flat();
-      if (rows.length <= 12 && !rows.some((r) => framed.has(r))) {
-        const prev = units[units.length - 2];
-        let n = 0;
-        const glue: number[][] = [];
-        while (prev.length && n < 2) {
-          const u = prev.pop()!;
-          glue.unshift(u);
-          if (!u.every((y) => blank.has(y))) n++;
-        }
-        if (!prev.length) units.splice(units.length - 2, 1);
-        units[units.length - 1] = [[...glue.flat(), ...rows]];
-      }
-    }
-    return units;
+    // signatures: stay together with the last 2 rows of the table above them (P-189)
+    return glueSignature(units, framed, blank);
   };
   // Forms, tables without headings (NOHEAD_MARK): the hidden row stays in the table search (it still holds the
   // headings, so it sorts normally), and its emptied areas tell tablesOf that no heading exists there

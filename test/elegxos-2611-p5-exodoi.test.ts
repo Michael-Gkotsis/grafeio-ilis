@@ -71,7 +71,8 @@ describe('Π5: επικεφαλίδα που σχεδίασες σε όλα τα
     for (const k of Object.keys(none)) {
       expect(today[k].data.equals(none[k].data), k + ': «Όπως σήμερα»').toBe(true);
       expect(withBig[k].data.equals(none[k].data), k + ': η επικεφαλίδα μπήκε').toBe(false);
-      const a = await previewOf(none[k]), b = await previewOf(withBig[k]);
+      const ONE = { pages: 1 };   // PR 2.11: the first proposal now adds pages for a big header (letters ≥ 7 pt); the same saved choice keeps the old comparison
+      const a = await previewOf(none[k], ONE), b = await previewOf(withBig[k], ONE);
       expect(b.sheets.map(x => x.pages), k + ': σελίδες').toEqual(a.sheets.map(x => x.pages));
       const wb = await Workbook.open(withBig[k].data); const bad: string[] = []; let head = 0;
       for (const sh of wb.sheetNames()) {

@@ -48,7 +48,7 @@ async function monthExport(
     const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
     const warnings: string[] = [...r.warnings];
     if (print) {
-      const p = await printPreview(out);
+      const p = await printPreview(out, warnings);
       if (!p.ok) warnings.push('Δεν άνοιξε η εκτύπωση: ' + p.error);
     } else shell.openPath(out);
     return { ok: true as const, file: out, warnings };
@@ -113,7 +113,7 @@ export function registerExportsIpc() {
       const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
       const warnings = r.warnings;
       if (print) {
-        const p = await printPreview(out);
+        const p = await printPreview(out, warnings);
         if (!p.ok) warnings.push('Δεν άνοιξε η εκτύπωση: ' + p.error);
       } else shell.openPath(out);
       return { ok: true, file: out, warnings };
@@ -128,7 +128,7 @@ export function registerExportsIpc() {
       const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
       const warnings = r.warnings;
       if (print) {
-        const p = await printPreview(out);
+        const p = await printPreview(out, warnings);
         if (!p.ok) warnings.push('Δεν άνοιξε η εκτύπωση: ' + p.error);
       } else shell.openPath(out);
       return { ok: true, file: out, warnings };
@@ -220,7 +220,7 @@ export function registerImerIpc() {
       const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
       const warnings = r.warnings;
       if (print) {
-        const p = await printPreview(out);
+        const p = await printPreview(out, warnings);
         if (!p.ok) warnings.push('Δεν άνοιξε η εκτύπωση: ' + p.error);
       } else shell.openPath(out);
       return { ok: true, file: out, warnings };

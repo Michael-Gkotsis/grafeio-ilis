@@ -34,11 +34,12 @@ describe('Έντυπα: εκτύπωση «Όσες χρειάζονται»', (
     const { b, r, out } = await make();
     const pv = await previewReport(b.data, s, r, ids, D, 1);
     const w = await printWin(out.data, out.name, out.sheets[0], undefined, false, true);
-    expect(w.su.opts.pages).toBe('auto');
+    // PR 2.11 (Michael 8/12): the first proposal is the fewest pages with letters of 7 pt or more (was «Όσες χρειάζονται» at 12 pt)
+    expect(typeof w.su.opts.pages).toBe('number');
     expect(pv.pages).toBe(w.pages); expect(pv.pages).toBeGreaterThan(1);
-    expect(w.doc.sheets[0].pt).toBeGreaterThanOrEqual(8);
-    const old = await printWin(out.data, out.name, out.sheets[0]);   // χωρίς το σημάδι: 1 σελίδα, όπως πριν
-    expect(old.su.opts.pages).toBe(1); expect(old.pages).toBe(1);
+    expect(w.doc.sheets[0].pt).toBeGreaterThanOrEqual(6.95);
+    const old = await printWin(out.data, out.name, out.sheets[0]);   // PR 2.11: χωρίς το σημάδι «Έντυπα» η ίδια πρόταση (δεν εξαρτάται πια από αυτό)
+    expect(old.su.opts.pages).toBe(w.su.opts.pages); expect(old.pages).toBe(w.pages);
   });
   it('(β) με αποθηκευμένες ρυθμίσεις { pages: 1 } η προεπισκόπηση και η εκτύπωση δίνουν 1 σελίδα', async () => {
     const { b, r, out } = await make();

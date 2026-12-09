@@ -107,6 +107,12 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
 - Preview of a form on the screen (Υπηρεσίες › ΦΡΟΥΡΑ, the check, ΗΚΑΙ): it is the SAME file the export writes (`produce`), as pages as
   they will be printed (@decision Michael 24/11). Main: `main/features/print/formPreview.ts` (`printSetup` is shared with the print
   window, `previewOf`) and the handler `main/features/reports/formPreviewIpc.ts` (`formPreview`); renderer: `renderer/widgets/real-preview`.
+- First proposal of the print window (PR 2.11, Michael 8/12; P-066 P-103 P-138 P-149 P-084 P-189 P-241 P-128 P-100b; print only, no Excel/Word change): `main/shared/print/proposal.ts`
+  (`firstProposal`, `proposeFor`; pure on the measured sheets) = the page set-up of the file when its letters stay 7 pt or more, else the fewest pages per sheet with letters of 7 pt or more
+  (a sheet too wide for 7 pt gets the biggest letters its width allows); called by `printSetup` (`features/print/formPreview.ts`) when nothing is saved for the form; a saved choice still wins,
+  and a form with «Σταθερό μέγεθος γραμμάτων» keeps its own size. `shared/print/signatureGlue.ts` (`glueSignature`, used by `regroup` in `sheetGeo.ts`) keeps the closing rows with no border with the last 2 rows of the table.
+  The window: `previewWindow/sent.ts` (`sentText` «Στάλθηκε στον εκτυπωτή: 3 σελίδες», `REST_MS` 3 s; `st.rest`), the box «Πρόσεξε πριν τυπώσεις» (`warnHtml` in `window.ts`; the warnings of the export go
+  `printPreview(file, …, warnings)` → `previewHtml` `init.warnings`), and `print:close` destroys a window that does not close. The ΗΚΑΙ/ΦΡΟΥΡΑ list warning names who was left out (`listsOver().left`). Tests: `test/pr211-*.test.ts`.
 - Document headers («Επικεφαλίδες εγγράφων»): pictures on disk `main/shared/images` (IPC in `main/features/images`); the
   picker every export uses is `renderer/entities/doc-head`; the settings section is `renderer/pages/settings/ui/heads/`;
   pictures inside Excel are `main/shared/excel/xlsx/{pictures,drawings}.ts`.

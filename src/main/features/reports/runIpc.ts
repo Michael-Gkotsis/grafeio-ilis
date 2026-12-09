@@ -73,7 +73,7 @@ export function registerReportRunIpc() {
           logWrite('Έντυπο ' + r.name, t0);
           const warnings = [...(out.warnings || [])];
           if (print) {
-            const p = await printPreview(f, out.sheets, !!r.fixsz, true);
+            const p = await printPreview(f, out.sheets, !!r.fixsz, true, warnings);
             if (!p.ok) warnings.push('Δεν άνοιξε η εκτύπωση: ' + p.error);
           } else if (!opts?.quiet) shell.openPath(f);
           res = { ok: true, file: f, warnings, sheets: out.sheets };

@@ -76,7 +76,7 @@ app.commandLine.appendSwitch('lang', 'el');
 onCommandApplied((prev, next) => scheduleAuto(prev, next));
 // The exports print through this hook: features/print imports features/forms, which imports features/exports, so a
 // direct import there would close a cycle.
-onPrintPreview(printPreview);
+onPrintPreview((file, warnings) => printPreview(file, undefined, undefined, undefined, warnings));
 // runAuto (features/autowrite) calls the status push (features/sources, which imports autowrite) and the report writer
 // (features/reports, which imports autowrite's autoReps and logWrite): either import would be a cycle, so main.ts hands
 // both over.

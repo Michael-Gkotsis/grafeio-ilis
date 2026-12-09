@@ -7,6 +7,7 @@
 // Why: the pages are copied into `#out`, the only thing visible on paper (`@media print`), one job per paper size and
 //   orientation. Without a duplex printer the front sides print first, then the user turns the sheets.
 // Covering test: test/print-window-gen.test.ts; the print calls are compared in the Electron run of the PR.
+import { sentText, REST_MS } from './sent';
 import { $, api, copies, dlg, go, pages, pdf, plural, prn, range, say, st } from './state';
 import type { JobReply, PrinterEntry } from './types';
 
@@ -138,16 +139,34 @@ async function twoPasses(list: HTMLElement[], useDialog: boolean, n: number): Pr
   return send(reversed ? [...rear].reverse() : rear, useDialog, 1, false);
 }
 
+/** Enables the three buttons that print or save, when there are pages and the pause after a print is over. */
+export function enablePrintButtons(): void {
+  const off = !pages().length || st.rest;
+  go.disabled = off;
+  dlg.disabled = off;
+  pdf.disabled = off;
+}
+
+/** After a good print the buttons rest (`REST_MS`): a second press cannot send the same sheet again. «Κλείσιμο» never rests. */
+function restButtons(): void {
+  st.rest = true;
+  window.setTimeout(() => {
+    st.rest = false;
+    enablePrintButtons();
+  }, REST_MS);
+}
+
 /** The «Εκτύπωση» and «Διάλογος των Windows» buttons. */
 async function printAll(useDialog: boolean): Promise<void> {
   const list = pages();
-  if (!list.length) return;
+  if (!list.length || st.rest) return;
   const n = Math.min(99, Math.max(1, +copies.value || 1));
   const back = st.opts.side === 'back' && list.length > 1;
   go.disabled = true;
   dlg.disabled = true;
   pdf.disabled = true;
   say('');
+  let sent = false;
   try {
     const reply = back && !st.duplex ? await twoPasses(list, useDialog, n) : await send(list, useDialog, n, back);
     if (!reply) return;
@@ -155,12 +174,11 @@ async function printAll(useDialog: boolean): Promise<void> {
       if (reply.error) say(reply.error);
       return;
     }
-    if (prn.value && !useDialog) say('Στάλθηκε στον εκτυπωτή ' + prn.options[prn.selectedIndex].text + '.', true);
+    sent = true;
+    say(sentText(list.length, n), true);
   } finally {
-    const none = !pages().length;
-    go.disabled = none;
-    dlg.disabled = none;
-    pdf.disabled = none;
+    if (sent) restButtons();
+    enablePrintButtons();
   }
 }
 
@@ -194,7 +212,7 @@ async function savePdf(): Promise<void> {
     else if (reply?.error) say(reply.error);
   } finally {
     out.innerHTML = '';
-    pdf.disabled = !pages().length;
+    enablePrintButtons();
   }
 }
 

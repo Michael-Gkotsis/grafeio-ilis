@@ -152,8 +152,8 @@ export function panel(): void {
       (land ? 'οριζόντια' : port ? 'κατακόρυφα' : 'κατακόρυφα και οριζόντια')
     : '';
   const none = !info.total;
-  go.disabled = none;
-  dlg.disabled = none;
-  pdf.disabled = none;
+  go.disabled = none || st.rest;
+  dlg.disabled = none || st.rest;
+  pdf.disabled = none || st.rest;
   sorts();
 }

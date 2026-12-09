@@ -15,10 +15,11 @@
 // Covering test: test/print.test.ts, test/print-layout.test.ts and the golden hashes of `npm run bench:golden`.
 export { Book } from './book';
 export { formatValue } from './numfmt';
-export { bookSheets, openBook, renderBook, renderOpen, sheetFontSize } from './render';
+export { bookSheets, openBook, renderBook, renderOpen, sheetFontSize, wantedSheets } from './render';
 export { cleanOpts, PRINT_DEFAULT, printDefaults, printKey, rememberedSheets } from './options';
 export type { PrintOpts, PrintSort, RenderOpts } from './options';
 export type { PrintDoc, PrintSheet } from './pagesetup';
+export { firstProposal, proposeFor, READABLE_PT } from './proposal';
 export { sortKey } from './sortKey';
 export type { SortCol, SortKind } from './types';
 export { infoOf, previewHtml, sectionsHtml } from './window';

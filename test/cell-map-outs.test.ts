@@ -125,7 +125,7 @@ describe('Εξοδούχοι με χάρτη: εξαγωγή', () => {
     expect(got.get('ΕΞΟΔΟΥΧΟΙ|A1')?.v).toBe('ΚΑΤΑΣΤΑΣΗ ΕΞΟΔΟΥΧΩΝ ΤΗΣ 16/11/2026'); expect(got.get('ΠΑΡΑΜΕΝΟΝΤΕΣ|A1')?.v).toBe('ΠΑΡΑΜΕΝΟΝΤΕΣ ΤΗΣ 16/11/2026');
     // οι παραμένοντες δεν παίρνουν νέες γραμμές: γράφονται οι 4 πρώτοι και η εξαγωγή λέει πόσοι δεν χώρεσαν
     stay.slice(0, 4).forEach((x, i) => expect(got.get('ΠΑΡΑΜΕΝΟΝΤΕΣ|C' + (4 + i))?.v).toBe(up(x.p.last))); expect(got.get('ΠΑΡΑΜΕΝΟΝΤΕΣ|C8')).toBeUndefined();
-    expect(r.warnings.filter(w => /Παραμένοντες/.test(w))).toEqual(['Η λίστα «Παραμένοντες» έχει ' + stay.length + ' άτομα και 4 κελιά στο πρότυπο: ' + (stay.length - 4) + ' δεν γράφτηκαν']);
+    expect(r.warnings.filter(w => /Παραμένοντες/.test(w))).toEqual(['Η λίστα «Παραμένοντες» έχει ' + stay.length + ' άτομα και 4 κελιά στο πρότυπο: ' + (stay.length - 4) + ' δεν γράφτηκαν: ' + stay.slice(4, 9).map(x => up(x.p.last + ' ' + x.p.first.slice(0, 1) + '.')).join(', ') + (stay.length > 9 ? ' και ' + (stay.length - 9) + ' ακόμα' : '')]);
     expect(Buffer.compare(buf, await formA().then(() => buf))).toBe(0);
   });
   it('χάρτης που δεν είναι έτοιμος: η εξαγωγή σταματά με το όνομά του και δεν γράφει τίποτα', async () => {
@@ -144,7 +144,7 @@ describe('Εξοδούχοι με χάρτη: εξαγωγή', () => {
     const s = withMap(s0, m); const r = await fillOuts(buf, s, D); const got = await read(r.data); const { outs } = outsAndStay(s, D);
     outs.slice(0, 3).forEach((x, i) => expect(got.get('ΑΔΕΙΕΣ ΕΞΟΔΟΥ|B' + (4 + i))?.v).toBe(up((rankTxt(x.p) + ' ' + fullName(x.p)).trim())));
     expect(got.get('ΑΔΕΙΕΣ ΕΞΟΔΟΥ|A1')?.v).toBe('ΟΠΛΙΤΕΣ ΕΚΤΟΣ ΣΤΡΑΤΟΠΕΔΟΥ'); expect(got.get('ΑΔΕΙΕΣ ΕΞΟΔΟΥ|B8')?.v).toBe('Ο ΕΠΟΠΤΗΣ'); expect(got.get('ΑΔΕΙΕΣ ΕΞΟΔΟΥ|B7')).toBeUndefined();
-    expect(r.warnings).toEqual(['Η λίστα «Εξοδούχοι» έχει 5 άτομα και 3 κελιά στο πρότυπο: 2 δεν γράφτηκαν']);
+    expect(r.warnings).toEqual(['Η λίστα «Εξοδούχοι» έχει 5 άτομα και 3 κελιά στο πρότυπο: 2 δεν γράφτηκαν: ' + outs.slice(3).map(x => up(x.p.last + ' ' + x.p.first.slice(0, 1) + '.')).join(', ')]);
   });
   it('το έντυπο της εφαρμογής γεμίζει όπως πάντα, και με χάρτη άλλου αρχείου στις ρυθμίσεις', async () => {
     const { s0, m } = await ready('own'); const a = await fillOuts(T, s0, D), b = await fillOuts(T, withMap(s0, m), D);
