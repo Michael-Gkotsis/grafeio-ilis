@@ -1,0 +1,13 @@
+<!-- @dsCard group="Μηνύματα" height=190 subtitle="Badge: 9 tones; Kbd" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  const row = (label, ...kids) => h('div', { className: 'dsc__row' }, h('span', { className: 'dsc__lbl' }, label), ...kids);
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'dsc dsc--card' },
+      row('States', h(U.Badge, null, 'Πρόχειρο'), h(U.Badge, { tone: 'ok' }, '✓ Πλήρης'), h(U.Badge, { tone: 'warn' }, '⚠ 2 κενές'),
+        h(U.Badge, { tone: 'bad' }, 'ΚΕΝΗ'), h(U.Badge, { tone: 'info' }, 'Νέα')),
+      row('Statuses', h(U.Badge, { tone: 'ey' }, 'Ε.Υ.'), h(U.Badge, { tone: 'dn' }, 'ΔΝ')),
+      row('Quiet', h(U.Badge, { tone: 'outline' }, 'Αργία'), h(U.Badge, { tone: 'note' }, 'παλιό')),
+      row('Kbd', h(U.Kbd, null, 'Ctrl'), '+', h(U.Kbd, null, 'K'))));
+</script>

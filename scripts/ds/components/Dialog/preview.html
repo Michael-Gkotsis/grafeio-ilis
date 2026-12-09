@@ -1,0 +1,20 @@
+<!-- @dsCard group="Επιφάνειες" height=420 subtitle="Dialog: title, description, body, foot" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  function Demo() {
+    const [open, setOpen] = React.useState(true);
+    const close = () => setOpen(false);
+    if (!open) return h('div', { className: 'dsc' }, h(U.Button, { onClick: () => setOpen(true) }, 'Άνοιξε τον διάλογο'));
+    return h(U.Dialog, {
+      title: 'Άδειασε τη μέρα;',
+      description: 'Τρί 08/12/2026 · 12 θέσεις',
+      onClose: close,
+      footer: [
+        h(U.Button, { key: 'n', variant: 'ghost', onClick: close }, 'Ακύρωση'),
+        h(U.Button, { key: 'y', variant: 'destructive', onClick: close }, 'Άδειασε τη μέρα'),
+      ],
+    }, h('p', null, 'Οι 12 θέσεις της μέρας μένουν κενές. Η Αναίρεση τις φέρνει πίσω.'));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>

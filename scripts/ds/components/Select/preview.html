@@ -1,0 +1,19 @@
+<!-- @dsCard group="Πεδία" height=230 subtitle="Select: a list of fixed choices" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  const row = (label, kid) => h('div', { className: 'dsc__row' }, h('span', { className: 'dsc__lbl' }, label), h('div', { className: 'dsc__box' }, kid));
+  const opts = ['Όλοι', 'Θάλαμος 1', 'Θάλαμος 2', 'Θάλαμος 3'].map((t, i) => h('option', { key: t, value: String(i) }, t));
+  function Demo() {
+    const [v, set] = React.useState('0');
+    const [f, setF] = React.useState('1');
+    return h('div', { className: 'dsc dsc--card' },
+      row('Default', h(U.Select, { value: v, onChange: (e) => set(e.target.value) }, opts)),
+      row('As a field', h(U.Select, { className: 'ui-input', value: f, onChange: (e) => setF(e.target.value) },
+        h('optgroup', { label: 'Οπλισμένοι' }, h('option', { value: '1' }, 'ΦΡΟΥΡΑ'), h('option', { value: '2' }, 'ΣΚΟΠΟΣ')),
+        h('optgroup', { label: 'Άοπλοι' }, h('option', { value: '3' }, 'ΘΑΛΑΜΟΦΥΛΑΚΑΣ')))),
+      row('Disabled', h(U.Select, { value: '0', disabled: true }, opts)),
+      row('Open, hover', h('span', { className: 'dsc__lbl' }, 'Click a list; use ↑ ↓ and Enter. 10+ choices get a search field.')));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>

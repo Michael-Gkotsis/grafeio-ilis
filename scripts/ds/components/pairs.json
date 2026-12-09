@@ -1,0 +1,115 @@
+{
+  "Button": [
+    ["Main (default): text", "primary-fg", "primary", 4.5],
+    ["Second (secondary): text", "secondary-fg", "secondary", 4.5],
+    ["Second (secondary): edge on the page", "input", "background", 3],
+    ["Outline: text", "foreground", "card", 4.5],
+    ["Outline: edge", "input", "card", 3],
+    ["Outline, hover: text", "foreground", "hover", 4.5],
+    ["Outline, hover: edge", "primary", "hover", 3],
+    ["Quiet (ghost): text on a card", "info", "card", 4.5],
+    ["Quiet (ghost): text on the page", "info", "background", 4.5],
+    ["Quiet (ghost), hover: text", "info", "hover", 4.5],
+    ["Danger (destructive): text", "bad", "card", 4.5],
+    ["Danger (destructive): edge", "bad-line", "card", 3],
+    ["Danger, hover: text", "bad", "bad-bg", 4.5],
+    ["Link: text", "info", "card", 4.5],
+    ["Disabled / busy: text", "muted-fg", "muted", 4.5],
+    ["Disabled / busy: dashed edge", "input", "muted", 2.5],
+    ["Focus ring on a card", "ring", "card", 3],
+    ["Focus ring on the page", "ring", "background", 3]
+  ],
+  "Input": [
+    ["Text", "foreground", "card", 4.5],
+    ["Edge", "input", "card", 3],
+    ["Hover: edge", "muted-fg", "card", 3],
+    ["Focus: edge", "ring", "card", 3],
+    ["Disabled and read-only: text", "muted-fg", "muted", 4.5],
+    ["Disabled: dashed edge", "input", "muted", 2.5]
+  ],
+  "Fields": [
+    ["Text", "foreground", "card", 4.5],
+    ["Edge", "input", "card", 3],
+    ["Focus and open: edge", "ring", "card", 3],
+    ["List: active option", "secondary-fg", "secondary", 4.5],
+    ["List: chosen option mark", "primary", "card", 3],
+    ["List: group title, empty list", "muted-fg", "card", 4.5]
+  ],
+  "Select": [
+    ["Text", "foreground", "card", 4.5],
+    ["Edge", "input", "card", 3],
+    ["Hover: edge", "muted-fg", "card", 3],
+    ["Focus and open: edge", "ring", "card", 3],
+    ["List: active option", "secondary-fg", "secondary", 4.5],
+    ["List: chosen option mark", "primary", "card", 3],
+    ["List: group title", "muted-fg", "card", 4.5]
+  ],
+  "Combo": [
+    ["Text", "foreground", "card", 4.5],
+    ["Edge", "input", "card", 3],
+    ["Focus: edge", "ring", "card", 3],
+    ["List: active option", "secondary-fg", "secondary", 4.5],
+    ["List: group title", "muted-fg", "card", 4.5]
+  ],
+  "ChoiceField": [
+    ["Label and text", "foreground", "card", 4.5],
+    ["Edge", "input", "card", 3],
+    ["Focus: edge", "ring", "card", 3],
+    ["Help text", "muted-fg", "card", 4.5]
+  ],
+  "Switch": [
+    ["Off: track", "input", "card", 3],
+    ["Off: knob on the track", "card", "input", 3],
+    ["On: track", "primary", "card", 3],
+    ["On: knob on the track", "primary-fg", "primary", 3],
+    ["Label", "foreground", "card", 4.5],
+    ["Focus ring", "ring", "card", 3]
+  ],
+  "Card": [
+    ["Title", "h2", "card", 4.5],
+    ["Text", "foreground", "card", 4.5],
+    ["Summary of a closed card", "muted-fg", "card", 4.5],
+    ["Edge on the page (a divider: the app asks 1.3:1)", "border", "background", 1.3]
+  ],
+  "Dialog": [
+    ["Title and text", "foreground", "card", 4.5],
+    ["Description", "muted-fg", "card", 4.5],
+    ["Line above the buttons (a divider: the app asks 1.45:1)", "border", "card", 1.45]
+  ],
+  "Toast": [
+    ["Title and text", "foreground", "card", 4.5],
+    ["Done (ok): mark", "ok", "ok-bg", 4.5],
+    ["Done (ok): stripe", "ok", "card", 3],
+    ["Warning (warn): mark", "warn", "warn-bg", 4.5],
+    ["Warning (warn): stripe", "warn-line", "card", 3],
+    ["Error (bad): mark", "bad", "bad-bg", 4.5],
+    ["Error (bad): stripe", "bad-line", "card", 3],
+    ["Close ×", "muted-fg", "card", 4.5],
+    ["Warning list: text", "foreground", "warn-bg", 4.5]
+  ],
+  "Tabs": [
+    ["Tab: text", "muted-fg", "background", 4.5],
+    ["Tab, chosen: text", "foreground", "background", 4.5],
+    ["Tab, chosen: line under it", "primary", "background", 3],
+    ["Segmented: text", "foreground", "card", 4.5],
+    ["Segmented: edge", "input", "card", 3],
+    ["Segmented, chosen: text", "foreground", "selected", 4.5],
+    ["Segmented, chosen: edge", "primary", "selected", 3]
+  ],
+  "Badge": [
+    ["Plain", "muted-fg", "muted", 4.5],
+    ["ok", "ok", "ok-bg", 4.5],
+    ["warn", "warn", "warn-bg", 4.5],
+    ["bad", "bad", "bad-bg", 4.5],
+    ["info", "info", "info-bg", 4.5],
+    ["ey (Ε.Υ.)", "ey", "ey-bg", 4.5],
+    ["dn (ΔΝ)", "dn", "dn-bg", 4.5],
+    ["outline and note, on a card", "muted-fg", "card", 4.5]
+  ],
+  "Alert": [
+    ["Plain", "foreground", "muted", 4.5],
+    ["warn", "foreground", "warn-bg", 4.5],
+    ["bad", "foreground", "bad-bg", 4.5],
+    ["info", "foreground", "info-bg", 4.5]
+  ]
+}

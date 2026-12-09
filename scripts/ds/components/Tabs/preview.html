@@ -1,0 +1,19 @@
+<!-- @dsCard group="Επιλογές" height=220 subtitle="Tabs and Segmented" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  const row = (label, kid) => h('div', { className: 'dsc__row' }, h('span', { className: 'dsc__lbl' }, label), kid);
+  function Demo() {
+    const [tab, setTab] = React.useState('seats');
+    const [view, setView] = React.useState('words');
+    const [range, setRange] = React.useState('day');
+    return h('div', { className: 'dsc' },
+      row('Tabs', h(U.Tabs, { value: tab, onChange: setTab, items: [
+        { value: 'seats', label: 'Θέσεις (20)' }, { value: 'check', label: 'Έλεγχος υπηρεσιών' }, { value: 'who', label: 'Ποιος κάνει τι' }] })),
+      row('Segmented', h(U.Segmented, { value: view, onChange: setView, label: 'Προβολή', items: [
+        { value: 'words', label: 'Με λόγια' }, { value: 'grid', label: 'Πίνακας' }] })),
+      row('Segmented sm', h(U.Segmented, { small: true, value: range, onChange: setRange, label: 'Διάστημα', items: [
+        { value: 'day', label: 'Μέρα' }, { value: 'week', label: 'Εβδομάδα' }, { value: 'month', label: 'Μήνας' }] })));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>

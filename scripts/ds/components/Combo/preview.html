@@ -1,0 +1,20 @@
+<!-- @dsCard group="Πεδία" height=230 subtitle="Combo: a text field with suggestions" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  const row = (label, kid) => h('div', { className: 'dsc__row' }, h('span', { className: 'dsc__lbl' }, label), h('div', { className: 'dsc__box' }, kid));
+  const who = [
+    { value: 'Διοικητής', group: 'Αξιωματικοί' },
+    { value: 'Υποδιοικητής', group: 'Αξιωματικοί' },
+    { value: 'Αξιωματικός Υπηρεσίας', group: 'Αξιωματικοί' },
+    { value: 'Λοχίας Υπηρεσίας', group: 'Υπαξιωματικοί' },
+  ];
+  function Demo() {
+    const [v, set] = React.useState('');
+    return h('div', { className: 'dsc dsc--card' },
+      row('Default', h(U.Combo, { className: 'ui-input', options: who, value: v, onChange: (e) => set(e.target.value), placeholder: 'Ποιος τιμώρησε' })),
+      row('Disabled', h(U.Combo, { className: 'ui-input', options: who, value: 'Διοικητής', disabled: true })),
+      row('Typing', h('span', { className: 'dsc__lbl' }, 'Type «Λοχ»: the list keeps what matches. Any text is accepted.')));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>

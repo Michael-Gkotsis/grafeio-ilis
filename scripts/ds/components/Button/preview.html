@@ -1,0 +1,27 @@
+<!-- @dsCard group="Ενέργειες" height=300 subtitle="Button: 6 variants, 2 sizes, disabled, busy" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  const row = (label, ...kids) => h('div', { className: 'dsc__row' }, h('span', { className: 'dsc__lbl' }, label), ...kids);
+  const wait = () => new Promise((done) => setTimeout(done, 2000));
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'dsc' },
+      row('Variants',
+        h(U.Button, null, 'Αποθήκευση'),
+        h(U.Button, { variant: 'secondary' }, 'Δες το χαρτί'),
+        h(U.Button, { variant: 'outline' }, 'Άλλαξε'),
+        h(U.Button, { variant: 'ghost' }, 'Ακύρωση'),
+        h(U.Button, { variant: 'destructive' }, 'Διαγραφή…'),
+        h(U.Button, { variant: 'link' }, 'Δες όλες')),
+      row('Small (sm)',
+        h(U.Button, { size: 'sm' }, 'Βάλε άτομο'),
+        h(U.Button, { size: 'sm', variant: 'outline' }, 'Άλλαξε'),
+        h(U.Button, { size: 'sm', variant: 'destructive' }, 'Άδειασε')),
+      row('Disabled + why',
+        h(U.Button, { disabled: true, why: 'Λείπει: ημερομηνία' }, 'Αποθήκευση'),
+        h(U.Why, { text: 'Λείπει: ημερομηνία' })),
+      row('Busy (loading)',
+        h(U.Button, { onClick: wait }, 'Πάτα με: 2 δευτερόλεπτα'),
+        h(U.Button, { disabled: true, 'aria-busy': true }, 'Αποθήκευση…')),
+      row('Hover, focus, active', h('span', { className: 'dsc__lbl' }, 'Point at a button; press Tab for the focus ring.'))));
+</script>

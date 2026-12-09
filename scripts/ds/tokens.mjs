@@ -188,6 +188,7 @@ export const ratio = (a, b) => {
  * Reads the code and gives the design system's data.
  * @param {string} repo root of the repository (or worktree)
  * @returns {{tokens: object, appNames: string[], contrast: {a: string, b: string, kind: string, aa: number|null, min: number, light: number, dark: number}[], sizeCss: string}}
+ *   `hexOf(name, 'light' | 'dark')` = the #rrggbb of a colour token in a theme (null for a transparent colour);
  *   `appNames` = every custom property of palette.css + tokens.css; `sizeCss` = the media blocks and the compact
  *   density block of tokens.css, verbatim (unlayered in the screens page they win over the system's plain :root sizes).
  */
@@ -334,5 +335,5 @@ export function buildTokens(repo) {
 
   const appNames = [...prim, ...light, ...sizes].map((d) => d.name);
   const sizeCss = tok.slice(tok.indexOf('/* the menu is 220 px'));
-  return { tokens, appNames, contrast, sizeCss };
+  return { tokens, appNames, contrast, sizeCss, hexOf: (n, theme) => hex(n, theme === 'dark' ? darkMap : lightMap) };
 }

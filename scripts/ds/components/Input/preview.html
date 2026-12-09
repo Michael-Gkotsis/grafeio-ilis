@@ -1,0 +1,13 @@
+<!-- @dsCard group="Πεδία" height=250 subtitle="Input (.ui-input): default, read-only, disabled" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement;
+  const row = (label, kid) => h('div', { className: 'dsc__row' }, h('span', { className: 'dsc__lbl' }, label), h('div', { className: 'dsc__box' }, kid));
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'dsc dsc--card' },
+      row('Default', h('input', { className: 'ui-input', defaultValue: 'ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ' })),
+      row('Empty', h('input', { className: 'ui-input', placeholder: 'Επώνυμο' })),
+      row('Read-only (static)', h('div', { className: 'ui-input ui-input--static' }, '2026 Γ΄')),
+      row('Disabled', h('input', { className: 'ui-input', disabled: true, defaultValue: '6900123456' })),
+      row('Hover, focus', h('span', { className: 'dsc__lbl' }, 'Point at a field; click it for the focus edge.'))));
+</script>
