@@ -18,3 +18,6 @@ export const toParentTitle = (level: OrgLevel): string =>
 /** «Στείλε στη Μονάδα…» or «Στείλε στην Ταξιαρχία…». */
 export const sendButton = (level: OrgLevel): string =>
   level === 'brigade' ? 'Στείλε στην Ταξιαρχία…' : 'Στείλε στη Μονάδα…';
+
+/** «Όλη η Μονάδα» or «Όλη η Ταξιαρχία»: the name of the scope that joins the offices below (`level` = the own office). */
+export const allName = (level: OrgLevel): string => (level === 'brigade' ? 'Όλη η Ταξιαρχία' : 'Όλη η Μονάδα');

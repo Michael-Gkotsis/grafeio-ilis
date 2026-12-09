@@ -12,9 +12,11 @@ import type { ChildOffice } from '../../../core/org';
 export interface ScopeValue {
   /** The child office shown read only, or null for the own office. */
   office: ChildOffice | null;
+  /** «Όλη η Μονάδα» (PR 1.5): the offices with a copy that the joined state holds, or null. Read only, like `office`. */
+  all: ChildOffice[] | null;
   /** A copy is being loaded. */
   loading: boolean;
-  /** Shows the own office (`null`) or a child office (its id). The scope is never remembered: it starts on the own office. */
+  /** Shows the own office (`null`), all offices together (`'all'`) or a child office (its id). The scope is never remembered: it starts on the own office. */
   setScope: (id: string | null) => void;
   /** Why the office could not be shown (no package yet, a copy that did not open), for the banner. */
   notice: { tone: 'warn' | 'bad'; title: string } | null;
@@ -24,6 +26,7 @@ export interface ScopeValue {
 
 export const ScopeCtx = createContext<ScopeValue>({
   office: null,
+  all: null,
   loading: false,
   setScope: () => {},
   notice: null,

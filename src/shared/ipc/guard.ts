@@ -5,9 +5,10 @@
 // Does NOT: know about Electron or the renderer; the preload owns the flag (`guard(on)`), the renderer only turns it on/off.
 // Owner layer: shared/ipc (architecture). Why here: the object `contextBridge` exposes is frozen, so the renderer cannot
 //   patch it; the check must run in the preload, and the mock api (browser mode) uses the same table.
-// Allow-list (pass): `orgRead` (the org file), `orgMirror` and `orgRows` (copies of the offices below, never the own data),
-//   `onBusy` (Excel busy flag), `upd*` and `onUpdate` (program update, no office data), `guard` itself. Everything else is
-//   blocked; `orgMerged` too (it joins the own data).
+// Allow-list (pass): `orgRead` (the org file), `orgMirror`, `orgRows` and `orgMerged` (copies of the offices below, never the
+//   own data: «Όλη η Μονάδα» (PR 1.5) reloads the joined copies while the guard is on; the join runs in the worker and only the
+//   own settings are passed along, nothing is written), `onBusy` (Excel busy flag), `upd*` and `onUpdate` (program update, no
+//   office data), `guard` itself. Everything else is blocked.
 // Covering test: test/levels-scope.test.ts, test/ipc-contract.test.ts.
 import type { Api } from './types';
 
@@ -30,7 +31,7 @@ export const GUARD = Object.fromEntries([
   // reads the org file or the copies of the offices below (never the own data), the program update (no office data)
   ...kinds(
     'pass',
-    'guard orgRead orgMirror orgRows onBusy onUpdate updInfo updCheck updAuto updStart updCancel updSeen',
+    'guard orgRead orgMirror orgRows orgMerged onBusy onUpdate updInfo updCheck updAuto updStart updCancel updSeen',
   ),
   ...kinds('pass', 'updSkip updRestart updFile updRollback updOpenReleases'),
   ...kinds('void', 'openFolder openPath essoOpen repOpenTpl restoreSeen setGpu'),
@@ -45,7 +46,7 @@ export const GUARD = Object.fromEntries([
   ...kinds('fail', 'exportWeapons exportCadre exportCadreLeave exportCadrePlan exportCadreDuty exportMonthCal'),
   ...kinds('fail', 'exportAssets exportVehicles pickImage pickRoster applyRoster backup dirChoose dirReset'),
   ...kinds('fail', 'restoreBackup restorePlan diag usbCopy importBackup orgSet orgPickFolder orgInvite'),
-  ...kinds('fail', 'orgOpenInvite orgSend orgTake orgMerged srcPick srcRead wpnPick srcSave srcImport srcApply'),
+  ...kinds('fail', 'orgOpenInvite orgSend orgTake srcPick srcRead wpnPick srcSave srcImport srcApply'),
   ...kinds('fail', 'srcPeople srcPlan srcWrite srcNewFile formPick formInfo formSave tplModel tplTry tplSave'),
   ...kinds('fail', 'tplRestore listModel listTry mapModel mapTry mapSave mapCopy printFile essoInfo essoRoster'),
   ...kinds('fail', 'essoStart essoPick essoRestore repUpload repInspect repBuild repPreview layoutPreview'),

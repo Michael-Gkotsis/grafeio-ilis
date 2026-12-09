@@ -16,13 +16,14 @@ import type { ScreenId } from './screenId';
 export function useHiddenScreen(): (view: ScreenId) => void {
   const { state, run } = useStore();
   const toast = useToast();
-  const { office } = useScope();
-  const latest = useRef({ settings: state.settings, run, toast, office });
-  latest.current = { settings: state.settings, run, toast, office };
+  const { office, all } = useScope();
+  const away = office !== null || all !== null;
+  const latest = useRef({ settings: state.settings, run, toast, away });
+  latest.current = { settings: state.settings, run, toast, away };
   return useCallback((view: ScreenId) => {
     const name = screenName(view);
     // a child office shows only a few screens: nothing to switch on, the own office has them
-    if (latest.current.office) {
+    if (latest.current.away) {
       latest.current.toast({ text: 'Η οθόνη «' + name + '» δεν φαίνεται όταν βλέπεις άλλο γραφείο.' });
       return;
     }

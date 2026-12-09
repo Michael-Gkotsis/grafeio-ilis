@@ -68,6 +68,7 @@ describe('the guard', () => {
         'guard',
         'onBusy',
         'onUpdate',
+        'orgMerged',
         'orgMirror',
         'orgRead',
         'orgRows',
@@ -155,13 +156,20 @@ describe('the words and the switch', () => {
     expect(switchLabel(org, null)).toBe('Η Μονάδα μόνη της');
     expect(switchLabel(org, org.children[0])).toBe('1ος Λόχος');
   });
-  it('lists the own office first, then each child, and picks through setScope', () => {
+  it('lists «Όλη η Μονάδα» first, then the own office, then each child, and picks through setScope', () => {
     const pick = vi.fn();
     const [sec] = scopeSections(org, 'c1', '2026-12-09', pick);
-    expect(sec.rows.map((r) => r.label)).toEqual(['Μονάδα Δοκιμής (εδώ)', '1ος Λόχος', '2ος Λόχος', '3ος Λόχος']);
-    sec.rows[2].onClick();
+    expect(sec.rows.map((r) => r.label)).toEqual([
+      'Όλη η Μονάδα',
+      'Μονάδα Δοκιμής (εδώ)',
+      '1ος Λόχος',
+      '2ος Λόχος',
+      '3ος Λόχος',
+    ]);
+    sec.rows[3].onClick();
+    sec.rows[1].onClick();
     sec.rows[0].onClick();
-    expect(pick.mock.calls).toEqual([['c2'], [null]]);
+    expect(pick.mock.calls).toEqual([['c2'], [null], ['all']]);
   });
   it('draws a button only for an office that has offices below it', () => {
     const draw = (o: OrgFile | null) =>
@@ -213,7 +221,7 @@ describe('a read-only office on «Σήμερα» and on the screens', () => {
       renderToStaticMarkup(
         createElement(
           ScopeCtx.Provider,
-          { value: { office, loading: false, setScope() {}, notice: null, closeNotice() {} } },
+          { value: { office, all: null, loading: false, setScope() {}, notice: null, closeNotice() {} } },
           createElement(Writable, null, createElement('button', null, 'Δήλωσε κατάσταση')),
         ),
       );

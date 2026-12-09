@@ -1,0 +1,109 @@
+// «Σήμερα · Όλη η Μονάδα»: one row per office below with its numbers of the day, and the total (Office levels PR 1.5).
+//
+// Purpose: `UnitToday` loads `orgRows` for the day of the app and draws the late offices as a `NextStep`, the table and
+//   the «Σύνολο» row. «Άνοιξε ›» and «Δες τον» switch to that office.
+// Does NOT: change anything (it is read only), compute the numbers (main does, with the ΗΚΑΙ counts of each office) or
+//   decide the words (model/view.ts).
+// Owner layer: renderer/pages/unit-today. Why: a unit with companies needs one page where the late ones and the strength
+//   show together; the company «Σήμερα» is a page of one office and stays as it is.
+// Covering test: test/levels-all.test.ts.
+import { useEffect, useState } from 'react';
+import { Badge, Button, Card, NextStep, PageHeader } from '../../../shared/ui';
+import { useOrg, useScope, useStore } from '../../../shared/model';
+import type { OrgRowLine } from '../../../../shared/ipc/org';
+import type { OfficeRow } from '../../../../core/org';
+import { lateNote, lateOffices, officeColumn, seeWord, unitRows, unitTitle, unitTotal } from '../model/view';
+
+const COLS = ['total', 'apo', 'kol', 'avail', 'guardsN'] as const;
+/** The five numbers of a row, or empty cells when no package came. */
+const NUMS = (r: OfficeRow | null): [string, number | string][] => COLS.map((k) => [k, r ? r[k] : '']);
+
+/** The page; it is drawn only in the scope «Όλη η Μονάδα». */
+export function UnitToday() {
+  const { org } = useOrg();
+  const { today } = useStore();
+  const { setScope } = useScope();
+  const [lines, setLines] = useState<OrgRowLine[] | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let live = true;
+    window.api.orgRows(today).then((r) => {
+      if (!live) return;
+      if (r.ok) setLines(r.rows);
+      else setError(r.error);
+    });
+    return () => {
+      live = false;
+    };
+  }, [today]);
+  if (!org) return null;
+  const note = lines && lateNote(lateOffices(lines));
+  const rows = lines ? unitRows(lines) : [];
+  const total = unitTotal(rows);
+  return (
+    <div className="ut">
+      <PageHeader title={unitTitle(org.self.level)} sub={lines ? undefined : error || 'Φορτώνει…'} />
+      {note && (
+        <NextStep
+          tone="warn"
+          title={note.title}
+          actions={note.one && <Button onClick={() => setScope(note.one!.office.id)}>{seeWord(note.one)}</Button>}
+        />
+      )}
+      {lines && (
+        <Card flush={true} title="Τα γραφεία σήμερα">
+          <table className="ut__table">
+            <thead>
+              <tr>
+                {[officeColumn(lines), 'Δύναμη', 'Απόντες', 'Κωλυόμενοι', 'Διαθέσιμοι', 'Υπηρεσία', 'Στοιχεία της'].map(
+                  (h, i) => (
+                    <th key={h} scope="col" className={i > 0 && i < 6 ? 'ut__num' : undefined}>
+                      {h}
+                    </th>
+                  ),
+                )}
+                <th scope="col">
+                  <span className="ut__sr">Άνοιξε</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <th scope="row">{r.name}</th>
+                  {NUMS(r.row).map(([k, n]) => (
+                    <td key={k} className="ut__num">
+                      {n}
+                    </td>
+                  ))}
+                  <td>
+                    <Badge tone={r.tone}>{r.fresh}</Badge>
+                  </td>
+                  <td className="ut__act">
+                    <Button size="sm" variant="outline" onClick={() => setScope(r.id)}>
+                      Άνοιξε ›
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            {total && (
+              <tfoot>
+                <tr>
+                  <th scope="row">Σύνολο</th>
+                  {NUMS(total).map(([k, n]) => (
+                    <td key={k} className="ut__num">
+                      {n}
+                    </td>
+                  ))}
+                  <td />
+                  <td />
+                </tr>
+              </tfoot>
+            )}
+          </table>
+        </Card>
+      )}
+    </div>
+  );
+}

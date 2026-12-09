@@ -13,7 +13,7 @@ import { applyAmbient } from '../../core/ambient';
 import { childById } from '../../core/org';
 import { ScopeCtx, StoreCtx, useOrg, useStore, type ScopeValue } from '../shared/model';
 import { useToast } from '../ui';
-import { OWN, READ_ONLY, missingText } from './scopeModel';
+import { ALL, OWN, READ_ONLY, missingText } from './scopeModel';
 import { readOnlyStore } from './scopeStore';
 import type { AppState } from '../../shared/domain';
 import type { ChildOffice } from '../../core/org';
@@ -25,7 +25,9 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
   const own = useStore();
   const { org } = useOrg();
   const toast = useToast();
-  const [shown, setShown] = useState<{ office: ChildOffice; copy: AppState } | null>(null);
+  const [shown, setShown] = useState<{ office: ChildOffice | null; all: ChildOffice[] | null; copy: AppState } | null>(
+    null,
+  );
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<ScopeValue['notice']>(null);
   const ask = useRef(0); // a newer switch makes an older answer useless
@@ -40,25 +42,34 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
       const n = ++ask.current;
       setNotice(null);
       leave();
-      const office = org && id && id !== OWN ? childById(org, id) : undefined;
-      if (!office) {
+      const withCopy = org?.children.filter((c) => c.last) ?? [];
+      const office = org && id && id !== OWN && id !== ALL ? childById(org, id) : undefined;
+      if (id === ALL && withCopy.length === 0 && org) {
+        setShown(null);
+        setLoading(false);
+        setNotice({ tone: 'warn', title: 'Δεν έχει έρθει ακόμα πακέτο από κανένα γραφείο.' });
+        return;
+      }
+      if (!office && !(id === ALL && org)) {
         setShown(null);
         setLoading(false);
         return;
       }
       setLoading(true);
-      const r = await window.api.orgMirror(office.id);
+      const r = office ? await window.api.orgMirror(office.id) : await window.api.orgMerged();
       if (n !== ask.current) return;
       setLoading(false);
       if (!r.ok) {
         setShown(null);
         setNotice(
-          r.error.startsWith(NO_COPY) ? { tone: 'warn', title: missingText(office) } : { tone: 'bad', title: r.error },
+          office && r.error.startsWith(NO_COPY)
+            ? { tone: 'warn', title: missingText(office) }
+            : { tone: 'bad', title: r.error },
         );
         return;
       }
       window.api.guard(true);
-      setShown({ office, copy: r.state });
+      setShown({ office: office ?? null, all: office ? null : withCopy, copy: r.state });
     },
     [org, leave],
   );
@@ -68,13 +79,20 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
   );
   applyAmbient(store.state, ['namesakes', 'unit']);
   const value = useMemo<ScopeValue>(
-    () => ({ office: shown?.office ?? null, loading, setScope, notice, closeNotice: () => setNotice(null) }),
+    () => ({
+      office: shown?.office ?? null,
+      all: shown?.all ?? null,
+      loading,
+      setScope,
+      notice,
+      closeNotice: () => setNotice(null),
+    }),
     [shown, loading, setScope, notice],
   );
   return (
     <ScopeCtx.Provider value={value}>
       <StoreCtx.Provider value={store}>
-        <Fragment key={shown?.office.id ?? OWN}>{children}</Fragment>
+        <Fragment key={shown?.office?.id ?? (shown?.all ? ALL : OWN)}>{children}</Fragment>
       </StoreCtx.Provider>
     </ScopeCtx.Provider>
   );

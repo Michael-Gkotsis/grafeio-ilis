@@ -8,8 +8,11 @@
 import type { ReactNode } from 'react';
 import { useScope } from './scope';
 
-/** True while a child office is shown (its data are a copy that never changes here). */
-export const useReadOnly = (): boolean => useScope().office !== null;
+/** True while a child office or all offices together are shown (their data are copies that never change here). */
+export const useReadOnly = (): boolean => {
+  const { office, all } = useScope();
+  return office !== null || all !== null;
+};
 
 /** Draws its children only when the office shown is the own office. */
 export function Writable({ children }: { children: ReactNode }) {
