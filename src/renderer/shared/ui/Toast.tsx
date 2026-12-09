@@ -43,9 +43,12 @@ export type ToastData = ToastIn & { id: string };
 /** The most toasts on the screen together. */
 export const TOAST_MAX = 3;
 
-/** Milliseconds a toast stays: 6000, or 10000 with buttons; 0 = it does not close by itself (`warn`, `bad`). */
+/**
+ * Milliseconds a toast stays: 6000, or 15000 with buttons (PR 2.7, P-131: «Αναίρεση» pressed 9 s later did nothing);
+ * 0 = it does not close by itself (`warn`, `bad`). The undo button leaves at the next action (`useToastPrune`).
+ */
 export const toastMs = (t: ToastIn): number =>
-  t.tone && t.tone !== 'ok' ? 0 : (t.actions || []).length ? 10000 : 6000;
+  t.tone && t.tone !== 'ok' ? 0 : (t.actions || []).length ? 15000 : 6000;
 
 /**
  * The new toast goes last. Above `TOAST_MAX` the oldest `ok` one leaves first, else the oldest.

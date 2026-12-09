@@ -19,7 +19,7 @@ import {
 describe('close time', () => {
   it('an ok toast closes by itself: 6 seconds, 10 with buttons', () => {
     expect(toastMs({ text: 'ok' })).toBe(6000);
-    expect(toastMs({ tone: 'ok', text: 'ok', actions: [{ label: 'Αναίρεση', fn: () => {} }] })).toBe(10000);
+    expect(toastMs({ tone: 'ok', text: 'ok', actions: [{ label: 'Αναίρεση', fn: () => {} }] })).toBe(15000);
   });
   it('warn and bad do not close by themselves', () => {
     expect(toastMs({ tone: 'warn', title: 'Χ' })).toBe(0);
@@ -128,7 +128,7 @@ describe('in a live provider', () => {
     });
     expect(count()).toBe(1);
   });
-  it('with buttons it closes at 10 seconds; the mouse over it stops the timer', () => {
+  it('with buttons it closes at 15 seconds; the mouse over it stops the timer', () => {
     vi.useFakeTimers();
     mount();
     act(() => {
@@ -151,7 +151,7 @@ describe('in a live provider', () => {
       el.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }));
     });
     act(() => {
-      vi.advanceTimersByTime(3900);
+      vi.advanceTimersByTime(8900);
     });
     expect(count()).toBe(1);
     act(() => {

@@ -10,6 +10,7 @@
 //   and `newDirs` are frozen settings (CLAUDE.md rule 3); `dirChoose` writes them only through `runCmd`.
 // Covering test: test/ipc-contract.test.ts (channels), test/ipc-guards.test.ts (argument guards); the
 //   dialogs are covered by the Electron comparison in the PR.
+import { formWord } from '../../../core/model/formWords';
 import fs from 'fs';
 import { dialog, shell } from 'electron';
 import type { DirTarget } from '../../../shared/api';
@@ -40,7 +41,7 @@ export function registerDirsIpc() {
       return runCmd({
         t: 'setSettings',
         settings: { forms },
-        text: 'φάκελος για το έντυπο ' + t.form + ': ' + what,
+        text: 'φάκελος για το έντυπο ' + formWord(t.form) + ': ' + what,
       });
     }
     const newDirs = { ...(store.state.settings.newDirs || {}) };

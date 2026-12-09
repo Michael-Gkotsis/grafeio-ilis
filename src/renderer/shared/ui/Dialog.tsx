@@ -41,7 +41,8 @@ export interface DialogProps {
   /**
    * Something was written and not saved. Then Esc, ✕ and a click outside ask first (an Esc meant for a
    * dropdown list no longer throws the form away). A string replaces the default text with what exactly is lost. The «Άκυρο» of the
-   * dialog closes without a question.
+   * dialog closes without a question. Left out (`undefined`): a press outside asks once a field inside was changed (PR 2.7,
+   * P-197); `false` = never asks.
    */
   dirty?: boolean | string;
 }
@@ -49,9 +50,16 @@ export interface DialogProps {
 // The question before closing: Esc, ✕ and the overlay call `tryClose`; a link inside calls `leave(after)`.
 function useCloseGuard(dirty: boolean | string | undefined, onClose: () => void) {
   const [asking, setAsking] = useState<false | { after?: () => void }>(false);
+  // why (P-197): a dialog that does not say `dirty` still lost its choices on a press at its edge; a field that changed
+  // inside it counts as a change, but only for the press outside (Esc and ✕ keep their old behavior).
+  const touched = useRef(false);
   const tryClose = () => {
     if (dirty) setAsking({});
     else onClose();
+  };
+  const pressOutside = () => {
+    if (dirty === undefined && touched.current) setAsking({});
+    else tryClose();
   };
   const leave = (after: () => void) => {
     if (dirty) setAsking({ after });
@@ -61,7 +69,7 @@ function useCloseGuard(dirty: boolean | string | undefined, onClose: () => void)
     }
   };
   useEscape(tryClose);
-  return { asking, setAsking, tryClose, leave };
+  return { asking, setAsking, tryClose, pressOutside, touched, leave };
 }
 
 // On open: focus the first field and lock the page scroll; unlock on close.
@@ -95,14 +103,14 @@ export function Dialog({
   dirty,
 }: DialogProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const { asking, setAsking, tryClose, leave } = useCloseGuard(dirty, onClose);
+  const { asking, setAsking, tryClose, pressOutside, touched, leave } = useCloseGuard(dirty, onClose);
   useFocusAndLock(ref);
   return createPortal(
     // biome-ignore lint/a11y/noStaticElementInteractions: a press on the overlay closes; frozen DOM
     <div
       className="ui-overlay"
       onMouseDown={(e: MouseEvent) => {
-        if (e.target === e.currentTarget && closeOnOverlay) tryClose();
+        if (e.target === e.currentTarget && closeOnOverlay) pressOutside();
       }}
     >
       {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole: `role` is a prop (dialog or alertdialog) */}
@@ -112,6 +120,9 @@ export function Dialog({
         role={role}
         aria-modal="true"
         aria-labelledby="dlg-t"
+        onChange={() => {
+          touched.current = true;
+        }}
       >
         <div className="ui-dialog__head">
           <div>
