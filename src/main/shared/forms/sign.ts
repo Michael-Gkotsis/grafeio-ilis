@@ -20,6 +20,8 @@ import type { SheetPart, MadeMark } from './types';
 import { hkDate, type ISODate } from '../../../core/lib/dates';
 import { headFor } from '../../../core/forms/docHead';
 import { applyHead, headBlocks, type HeadDone } from './headWrite';
+import { spanHead } from '../../layoutSpan';
+import type { FontSpec } from '../../textfit';
 
 /**
  * The signatures of a form: those given at the moment it is made (`over`), else the user's own from the Settings;
@@ -30,6 +32,15 @@ import { applyHead, headBlocks, type HeadDone } from './headWrite';
 export function sigsOf(s: AppState, form: SigForm, over?: Sig[] | null): { sigs: Sig[] | null; def: Sig[] } {
   const def = sigsFor(s.settings, sigsSaved(s.settings, form));
   return { sigs: over ? sigsFor(s.settings, over) : sigsCustom(s.settings, form) ? def : null, def };
+}
+
+/** After `swapHeadDate` moved the header to the right: it takes the width of its text, left of its place, not into the date. */
+function spanHeadBlock(ws: Sheet, blocks: Block[], font: FontSpec): void {
+  const h = blocks.find((b) => b.id === 'head'),
+    d = blocks.find((b) => b.id === 'date');
+  if (!h) return;
+  const floor = d && d.c2 < h.c1 && d.r1 <= h.r2 && h.r1 <= d.r2 ? d.c2 + 1 : 1;
+  h.c1 = spanHead(ws, h, floor, font);
 }
 
 /**
@@ -69,6 +80,7 @@ export async function signSheets(
     // date on the left and heading on the right (unless hdLeft); the positions the user dragged count AFTER, from the
     // new place (Michael, 29/10 22:04: the ΗΚΑΙ keeps the heading on the left)
     const sw = s.settings.hdLeft || form === 'hkai' || x.designed ? blocks : await swapHeadDate(wb, x.ws, blocks);
+    if (x.spanHead && sw !== blocks) spanHeadBlock(x.ws, sw, { name: L.font, sz: hdr?.sz ?? 10, b: hdr?.b ?? true });
     out.push({ key: x.key, sheet: x.ws.name, blocks: applyMoves(wb, x.ws, sw, mv(x.key)) });
   }
   return out;
@@ -109,7 +121,13 @@ export async function signMade(
       const dateText =
         (m0.date[0] && ws.get(m0.date[0])) ||
         (date ? (s.settings.place ? s.settings.place + ', ' : '') + hkDate(date) : '');
-      const r = await applyHead(wb, ws, s, hd, { cols: m0.cols, old: m0.head, dates: m0.date, dateText });
+      const r = await applyHead(wb, ws, s, hd, {
+        cols: m0.cols,
+        old: m0.head,
+        dates: m0.date,
+        dateText,
+        fit: form === 'hd',
+      });
       hdone = r;
       m = {
         ...m0,
@@ -152,7 +170,13 @@ export async function designMade(
   const wb = await Workbook.open(data);
   for (const m of marks)
     if (wb.hasSheet(m.sheet))
-      await applyHead(wb, await wb.sheet(m.sheet), s, hd, { cols: m.cols, old: m.head, dates: m.date, dateText });
+      await applyHead(wb, await wb.sheet(m.sheet), s, hd, {
+        cols: m.cols,
+        old: m.head,
+        dates: m.date,
+        dateText,
+        fit: form === 'hd',
+      });
   return wb.save({ lowerOrd: true });
 }
 

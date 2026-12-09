@@ -26,6 +26,8 @@ export interface LayoutIn {
   img: (id: string) => ImgInfo | null;
   textPx?: (t: string, sz: number, b: boolean) => number;
   dateText?: string;
+  /** true: every part gets at least the width of its longest line when the columns allow it (`zonesOf` `need`) */
+  fit?: boolean;
 }
 /**
  * One text cell. `over`: it does not fit in the box; written in one cell (c1 = c2) without wrap, it runs on into the
@@ -64,7 +66,7 @@ export interface HeadLayout {
  * The edges of the three column groups: [c1, c2] per box (from 1). Fewer than 3 columns: all in the first box, the
  * others empty (c1 > c2). An empty box lends its width to the boxes next to it.
  */
-export function zonesOf(colPx: number[], used: boolean[] = [true, true, true]): [number, number][] {
+export function zonesOf(colPx: number[], used: boolean[] = [true, true, true], need?: number[]): [number, number][] {
   const n = colPx.length;
   if (n < 3)
     return [
@@ -114,11 +116,53 @@ export function zonesOf(colPx: number[], used: boolean[] = [true, true, true]): 
   }
   if (!um && ul && ur && s2 <= s1) s2 = s1;
   if (s1 > s2) s1 = s2;
+  if (need) [s1, s2] = widenCuts(colPx, used, need, s1, s2);
   return [
     [1, s1 - 1],
     [s1, s2 - 1],
     [s2, n],
   ];
+}
+
+/**
+ * Moves the two cuts along the column edges until every box with something in it is at least `need[z]` px wide, taking the
+ * columns from a neighbour that stays wide enough (and keeps one column). A box that cannot get its width stays as it is
+ * (its text then wraps or runs on, as before).
+ */
+function widenCuts(colPx: number[], used: boolean[], need: number[], s1: number, s2: number): [number, number] {
+  const n = colPx.length;
+  const wid = (a: number, b: number) => colPx.slice(a - 1, Math.max(a - 1, b)).reduce((x, y) => x + y, 0);
+  const want = (z: number) => (used[z] ? need[z] || 0 : 0);
+  const room = (z: number, c: [number, number]) => wid(c[0], c[1]) >= want(z) && (c[1] >= c[0] || !used[z]);
+  const boxes = (c: [number, number]): [number, number][] => [
+    [1, c[0] - 1],
+    [c[0], c[1] - 1],
+    [c[1], n],
+  ];
+  let cut: [number, number] = [s1, s2];
+  for (let i = 0; i < 2 * n; i++) {
+    const [a, b] = cut;
+    const [l, m, r] = boxes(cut).map((x, z) => room(z, x));
+    // a short box takes one column from a neighbour that stays wide enough with one column left; first the middle
+    const tries: [number, number][] = !m
+      ? [
+          [a, b + 1],
+          [a - 1, b],
+        ]
+      : !l
+        ? [[a + 1, b]]
+        : !r
+          ? [[a, b - 1]]
+          : [];
+    const next = tries.find(([x, y]) => {
+      if (x < 2 || y > n || y < x) return false;
+      const t = boxes([x, y]);
+      return [0, 1, 2].every((z) => room(z, t[z]) || z === (!m ? 1 : !l ? 0 : 2) || !room(z, boxes(cut)[z]));
+    });
+    if (!next) break;
+    cut = next;
+  }
+  return cut;
 }
 const baseRowPt = (sz: number) => Math.max(12.75, Math.round(sz * 1.3 * 4) / 4);
 
@@ -215,14 +259,27 @@ function layZone(x: Ctx, zone: number, c1: number, c2: number): number {
   return Math.max(cur, zoneRows);
 }
 
+/** The px each box needs for its longest text line (with the room `layZone` asks for), for `zonesOf`. */
+function needOf(inp: LayoutIn, tw: (t: string, sz: number, b: boolean) => number): number[] {
+  return [0, 1, 2].map((z) =>
+    Math.max(
+      0,
+      ...(inp.head.z[z] || []).map((it) => {
+        if (it.k === 'date') return tw(upper(inp.dateText || ''), inp.hdrSz, false) + 8;
+        return it.k === 'text' && it.t ? tw(upper(it.t), it.sz ?? inp.hdrSz, !!it.b) + 8 : 0;
+      }),
+    ),
+  );
+}
+
 /** Where every row, text and picture of the header goes. */
 export function layoutHead(inp: LayoutIn): HeadLayout {
   const { head, colPx, hdrSz } = inp;
   const used = [0, 1, 2].map((z) =>
     (head.z[z] || []).some((it) => (it.k === 'text' ? !!it.t : it.k === 'img' ? !!inp.img(it.id) : it.k === 'date')),
   );
-  const zones = zonesOf(colPx, used);
   const tw = inp.textPx || ((s: string, sz: number, b: boolean) => s.length * sz * (96 / 72) * (b ? 0.68 : 0.6));
+  const zones = zonesOf(colPx, used, inp.fit ? needOf(inp, tw) : undefined);
   const base = baseRowPt(hdrSz);
   const need: number[] = [];
   const ctx: Ctx = {

@@ -65,7 +65,7 @@ export async function signReport(
   const more = hdone
     ? [...headBlocks(wb, ws, hdone), title]
     : [blockOf(ws, 'head', parts.head), blockOf(ws, 'date', parts.date), title];
-  const part = { ws, key: 'main', more, after: end, names: parts.names, designed: !!hd };
+  const part = { ws, key: 'main', more, after: end, names: parts.names, designed: !!hd, spanHead: r.kind === 'blank' };
   const layout = await signSheets(wb, [part], s, 'reports', r.sigs, o.warnings, () => r.layout);
   // in the print only the table shrinks or grows; header, date, title and signatures keep their size
   wb.markFixed(ws.name, layout[0]?.blocks || []);

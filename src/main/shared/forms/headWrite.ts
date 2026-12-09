@@ -43,6 +43,8 @@ export interface HeadAt {
   dateStyle?: number | null;
   /** `old` empty: the header goes below this row (else at the top) */
   at?: number;
+  /** true: each part of the header gets the width of its text when the columns allow it (Ημερήσια Διαταγή, P-060) */
+  fit?: boolean;
 }
 /** What `applyHead` did. */
 export interface HeadDone {
@@ -85,6 +87,7 @@ export async function applyHead(wb: Workbook, ws: Sheet, s: AppState, head: DocH
     colPx,
     hdrSz,
     dateText: o.dateText,
+    fit: o.fit,
     textPx: (x, sz, b) => textPx(x, { name: L.font, sz, b }),
     img: (id) => {
       const x = loadHeadImage(id, false);
