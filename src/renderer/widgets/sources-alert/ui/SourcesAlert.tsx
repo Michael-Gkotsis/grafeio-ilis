@@ -4,10 +4,12 @@
 // Does NOT: judge the status (model/view.ts) or fetch it (model/useSourceStatus.ts).
 // Owner layer: renderer/widgets/sources-alert. Why: moved verbatim from screens/srcStatus.ts (Phase 5.3c part 2).
 // Covering test: test/screens-main.test.ts (Σήμερα), test/sources.test.ts.
+import { useEffect } from 'react';
+import { usePrefs } from '../../../shared/lib/prefs';
 import { useNav, useStore } from '../../../shared/model';
 import { Alert, Button } from '../../../shared/ui';
 import { useSourceStatus } from '../model/useSourceStatus';
-import { sourceAlertDetails, sourceAlertLines } from '../model/view';
+import { UNSET_SIG, alertSig, sourceAlertDetails, sourceAlertLines } from '../model/view';
 
 // Για το «Σήμερα»: τι θέλει προσοχή στα αρχεία, ανά αρχείο (το Δυναμολόγιο έχει συνήθως πολλά είδη)
 export function SourcesAlert() {
@@ -17,15 +19,31 @@ export function SourcesAlert() {
   const go = () => nav.go('templates', { tab: 'files' });
   const lines = sourceAlertLines(st, today);
   const details = sourceAlertDetails(st);
+  const { prefs, set } = usePrefs();
+  const unset = !lines.length && !!state.people.length && !state.settings.sources?.people;
+  const sig = unset ? UNSET_SIG : alertSig(lines, details);
+  // «Κλείσε» (M-05): it stays closed until the alert says something else; when nothing is wrong the mark is forgotten,
+  // so the same trouble later shows again
+  const quiet = !!sig && prefs.srcSeen === sig;
+  useEffect(() => {
+    if (st.loaded && !sig && prefs.srcSeen) set('srcSeen', undefined);
+  }, [st.loaded, sig, prefs.srcSeen, set]);
+  const close = (
+    <Button variant="ghost" size="sm" onClick={() => set('srcSeen', sig)}>
+      Κλείσε
+    </Button>
+  );
+  if (quiet) return null;
   if (!lines.length)
-    return state.people.length && !state.settings.sources?.people ? (
+    return unset ? (
       <div className="srcalert">
         <Alert tone="info">
           <span>
             <b>Αρχεία Excel.</b> Οι διορθώσεις στα άτομα δεν γράφονται ακόμα σε κανένα Excel.{' '}
             <Button variant="link" onClick={go}>
               Όρισε το Δυναμολόγιο
-            </Button>
+            </Button>{' '}
+            {close}
           </span>
         </Alert>
       </div>
@@ -46,7 +64,8 @@ export function SourcesAlert() {
           )}{' '}
           <Button variant="link" onClick={go}>
             Δες τα
-          </Button>
+          </Button>{' '}
+          {close}
           {details.length > 0 && (
             <details className="note">
               <summary>Λεπτομέρειες</summary>

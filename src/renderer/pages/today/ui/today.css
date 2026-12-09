@@ -1,18 +1,134 @@
 /*
  * «Σήμερα»: the left column (jobs, tiles, numbers) and the done lines of the job list.
  *
- * Purpose: `.today__main`, `.today__sec`, `.today__hd`, `.today__tiles`, `.today__tile` and `.tasks__done`.
- * Does NOT: style the cards (Card.css), the number boxes (`.kpi`, legacy.css) or the task list itself (`.tasks`, legacy.css).
+ * Purpose: `.today__top`, `.today__hdrow`, `.lochos`, `.tasks__at`, `.tasks__fold`, `.today__sec`, `.today__hd`, `.today__tiles`, `.today__tile` and `.tasks__done`.
+ * Does NOT: style the cards (Card.css), the old number boxes (`.kpi`, legacy.css, still used by Δύναμη) or the task list itself (`.tasks`, legacy.css).
  * Owner layer: renderer/pages/today. Imported by pages.css into layer(pages).
- * Why: UX v2 step 2 (plan section 10, mockup 01): the jobs first, then «Κάνε κάτι τώρα», then the numbers of the unit.
+ * Why: UX v2 step 2 (plan section 10, mockup 01), then PR 2.9 (Michael 8/12): «Κάνε κάτι τώρα» and «Ο Λόχος τώρα» side by side, the jobs below.
  * Covering test: bench:styles, bench:screens.
  */
 
-.today__main {
+.today__top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--gap-4);
+  margin-bottom: var(--gap-4);
+}
+.today__hdrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-2);
+  margin-bottom: var(--gap-2);
+}
+.today__hdrow .today__hd {
+  margin: 0;
+}
+.lochos-wrap {
+  container-type: inline-size;
+}
+/* «Ο Λόχος τώρα»: four coloured boxes (M-03); palette tokens only, the pairs are checked by contrast.test.ts */
+.lochos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap-3);
+}
+/* four boxes in one row only when they fit; else 2 x 2 (never 3 + 1); «Όπλα εκτός» takes a full row */
+@container (max-width: 600px) {
+  .lochos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.lochos__box--weapons {
+  grid-column: 1 / -1;
+}
+.lochos__box {
   display: flex;
   flex-direction: column;
-  gap: var(--gap-4);
+  align-items: flex-start;
+  gap: 2px;
   min-width: 0;
+  overflow-wrap: anywhere;
+  padding: var(--gap-3) var(--gap-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+.lochos__box--static {
+  cursor: default;
+}
+.lochos__box:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.lochos__n {
+  font-family: var(--f-mono);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.lochos__l {
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.lochos__box--dyn {
+  background: var(--bar);
+  color: var(--bar-fg);
+  border-color: var(--bar);
+}
+.lochos__box--present {
+  background: var(--ok-bg);
+  color: var(--ok);
+  border-color: var(--ok);
+}
+.lochos__box--kol {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-color: var(--warn);
+}
+.lochos__box--away {
+  background: var(--bad-bg);
+  color: var(--bad);
+  border-color: var(--bad);
+}
+.lochos__box--weapons {
+  background: var(--card);
+  color: var(--foreground);
+}
+.lochos__box:not(.lochos__box--static):hover {
+  filter: brightness(0.97);
+}
+/* «Οι δουλειές της μέρας»: the hour a job is needed, and «Έγιναν N ▾» */
+.tasks__at {
+  flex: none;
+  min-width: 52px;
+  color: var(--muted-fg);
+  font-family: var(--f-mono);
+  font-weight: 700;
+  font-size: var(--t-sm);
+}
+.tasks__at--now {
+  font-family: inherit;
+  font-weight: 400;
+}
+.tasks__fold {
+  display: block;
+}
+.tasks__fold summary {
+  cursor: pointer;
+  color: var(--muted-fg);
+  font-weight: 600;
+}
+.tasks__donelist {
+  list-style: none;
+  margin: var(--gap-2) 0 0;
+  padding: 0;
 }
 .today__hd {
   margin: 0 0 var(--gap-2);

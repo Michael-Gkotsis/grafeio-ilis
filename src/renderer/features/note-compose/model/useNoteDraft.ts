@@ -15,6 +15,8 @@ export interface Draft {
   pids: number[];
   cids: string[];
   rem: string;
+  /** «HH:MM» of the reminder, or '' for no hour. */
+  remAt: string;
   star: boolean;
 }
 
@@ -34,6 +36,7 @@ export function firstDraft(start: Start): Draft {
     pids: start.pid != null ? [start.pid] : [],
     cids: start.cid ? [start.cid] : [],
     rem: '',
+    remAt: '',
     star: false,
   };
 }
@@ -56,10 +59,14 @@ export function useNoteDraft(start: Start = {}) {
       ...(d.pids.length ? { pids: d.pids } : {}),
       ...(d.cids.length ? { cids: d.cids } : {}),
       ...(d.rem ? { rem: d.rem } : {}),
+      ...(d.rem && d.remAt ? { remAt: d.remAt } : {}),
       ...(d.star ? { star: true } : {}),
     };
     if (!(await run({ t: 'addNote', note }, false))) return false;
-    toast({ text: d.rem ? 'Σημειώθηκε. Υπενθύμιση ' + dm(d.rem) + '.' : 'Σημειώθηκε.', actions: [undoMark()] });
+    toast({
+      text: d.rem ? 'Σημειώθηκε. Υπενθύμιση ' + dm(d.rem) + (d.remAt ? ' ' + d.remAt : '') + '.' : 'Σημειώθηκε.',
+      actions: [undoMark()],
+    });
     setD(first());
     return true;
   };

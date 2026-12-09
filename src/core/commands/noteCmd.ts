@@ -7,11 +7,35 @@
 // Why: The four commands share the same checks and the same label, so they live in one function (the handler
 //   `handleNote` calls it).
 // Covering tests: test/notes.test.ts.
-import { dm } from '../lib/dates';
+import { dm, type ISODate } from '../lib/dates';
 import type { AppState } from '../model/state';
-import type { Note } from '../model/records';
+import type { Note, NotePatch } from '../model/records';
 import { NOTE_MAX, noteHead, noteWho, normNote } from '../notes/notes';
 import type { Command, Ctx, Result } from './types';
+
+const checkAt = (at: string): string => {
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(at)) throw new Error('Η ώρα υπενθύμισης δεν είναι σωστή');
+  return at;
+};
+/** «22/12» or «22/12 14:30». */
+const remWhen = (n: Note): string => dm(n.rem!) + (n.remAt ? ' ' + n.remAt : '');
+/** The end of the history line of a change of the reminder (empty when it did not change). */
+const remChange = (old: Note, n: Note): string =>
+  n.rem === old.rem && n.remAt === old.remAt ? '' : n.rem ? ' · υπενθύμιση ' + remWhen(n) : ' · χωρίς υπενθύμιση';
+/** The reminder day and hour of an edit; the hour belongs to its day: no reminder, no hour (P-109 b). */
+function patchRem(n: Note, p: NotePatch, old: Note, today: ISODate): void {
+  if (p.rem !== undefined) {
+    if (p.rem) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(p.rem)) throw new Error('Η ημερομηνία υπενθύμισης δεν είναι σωστή');
+      if (p.rem !== old.rem && p.rem < today) throw new Error('Η υπενθύμιση είναι σε μέρα που πέρασε');
+      n.rem = p.rem;
+    } else delete n.rem;
+  }
+  if (p.remAt !== undefined || p.rem === '') {
+    if (p.remAt && n.rem) n.remAt = checkAt(p.remAt);
+    else delete n.remAt;
+  }
+}
 
 /** Notes: pure commands without Excel (files: []); the text in the History is the beginning of the note. */
 export function noteCmd(
@@ -54,11 +78,12 @@ export function noteCmd(
       checkRem(x.rem);
       if (x.rem < ctx.today) throw new Error('Η υπενθύμιση είναι σε μέρα που πέρασε');
       n.rem = x.rem;
+      if (x.remAt) n.remAt = checkAt(x.remAt);
     }
     if (x.star) n.star = true;
     return {
       state: { ...s, notes: [...notes, n] },
-      text: 'Σημείωση' + label(n) + (n.rem ? ' · υπενθύμιση ' + dm(n.rem) : ''),
+      text: 'Σημείωση' + label(n) + (n.rem ? ' · υπενθύμιση ' + remWhen(n) : ''),
       files: [],
     };
   }
@@ -88,22 +113,11 @@ export function noteCmd(
   if (p.who !== undefined) {
     setWho(n, p.who || {});
   }
-  if (p.rem !== undefined) {
-    if (p.rem) {
-      checkRem(p.rem);
-      if (p.rem !== old.rem && p.rem < ctx.today) throw new Error('Η υπενθύμιση είναι σε μέρα που πέρασε');
-      n.rem = p.rem;
-    } else delete n.rem;
-  }
+  patchRem(n, p, old, ctx.today);
   if (p.star !== undefined) {
     if (p.star) n.star = true;
     else delete n.star;
   }
   if (JSON.stringify(n) === JSON.stringify(old)) return { state: s, text: '', files: [] };
-  return put(
-    n,
-    'Άλλαξε σημείωση' +
-      label(n) +
-      (n.rem !== old.rem ? (n.rem ? ' · υπενθύμιση ' + dm(n.rem) : ' · χωρίς υπενθύμιση') : ''),
-  );
+  return put(n, 'Άλλαξε σημείωση' + label(n) + remChange(old, n));
 }

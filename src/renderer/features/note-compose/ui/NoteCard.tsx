@@ -80,12 +80,17 @@ export function NoteCard({ n, self, onEdit, onOpen }: NoteCardProps) {
       <div className="note-card__meta">
         <WhoChip n={n} onOpen={onOpen} self={self} />
         {rl && (
-          <Badge tone={rl.tone === 'muted' ? undefined : rl.tone} className="note-rem-badge">
+          <Badge
+            tone={rl.tone === 'muted' ? undefined : rl.tone}
+            className="note-rem-badge"
+            data-tip={'Υπενθύμιση ' + dm(n.rem!)}
+          >
             {Icon.bell}
             {rl.text}
+            {n.remAt && !n.done ? ' ' + n.remAt : ''}
           </Badge>
         )}
-        <span className="note-card__date">{n.done ? 'Ολοκληρώθηκε ' + dm(n.done) : dm(n.at)}</span>
+        <span className="note-card__date">{n.done ? 'Ολοκληρώθηκε ' + dm(n.done) : 'Γράφτηκε ' + dm(n.at)}</span>
         <span className="note-card__acts">
           <button
             type="button"

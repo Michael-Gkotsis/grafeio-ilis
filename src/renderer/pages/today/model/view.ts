@@ -7,10 +7,10 @@
 // Covering test: test/today-page-view.test.ts, test/screens-main.test.ts (HTML snapshot), test/notes.test.ts.
 import type { Boot } from '../../../../shared/api';
 import type { AppState, Person, Status } from '../../../../shared/domain';
-import { RECORD_CATS, TYPES, TYPE_KEYS, dutyStartOf, kolColName, shortName } from '../../../../shared/domain';
+import { TYPES, TYPE_KEYS, dutyStartOf, kolColName, shortName } from '../../../../shared/domain';
 import { dm, dmy, dow, parseD, DOW_GEN, type ISODate } from '../../../../shared/dates';
 import { live, isAway, noDutyOf, statusLbl } from '../../../../shared/ranks';
-import { awayNow, activePeople, isRecordExpiredOn, statusesAt, statusesOn, strengthAt } from '../../../../shared/rules';
+import { awayNow, activePeople, statusesAt, statusesOn, strengthAt } from '../../../../shared/rules';
 import { punLbl } from '../../../../shared/punish';
 import { HK } from '../../../../shared/unit';
 import { returnOf } from '../../../../shared/returns';
@@ -19,23 +19,13 @@ import { noteDue, noteGroups, noteHead, noteWho } from '../../../../shared/notes
 import type { Nav } from '../../../shared/model';
 import { reqWaiting } from '../../../shared/lib/reqWaiting';
 import { isShown } from '../../../shared/lib/shown';
+import { dueKey, noteJobDue } from './jobOrder';
+export { endRows, scanRecords, type EndRow, type RecordScan } from './endRecords';
 
 /** One person who is away today, with the status that makes them away. */
 export interface AwayRow {
   p: Person;
   s: Status;
-}
-
-/** What {@link scanRecords} finds. */
-export interface RecordScan {
-  /** Medical records and penalties that end today. */
-  ending: Status[];
-  /** Medical records and penalties that end tomorrow. */
-  endTom: Status[];
-  /** Records that expired yesterday. */
-  expired: Status[];
-  /** Records in force today (known or not). */
-  nRec: number;
 }
 
 /**
@@ -69,35 +59,6 @@ export function awayToday(state: AppState, today: ISODate, now: number): AwayRow
 export function outUntilText(state: AppState, s: Status, today: ISODate): string {
   const r = returnOf(state, s.pid, s.from);
   return !r || r.pending || r.open ? 'σήμερα' : 'ως ' + (r.day === today ? '' : dow(r.day) + ' ') + r.time;
-}
-
-/**
- * One scan of all statuses, only when they change (not on every render of «Σήμερα»).
- * @param state - the app state
- * @param pm - people by id (a status of an unknown person is only counted, never listed)
- * @param today - ISODate, local app time
- * @param tomorrow - ISODate, `today + 1`
- */
-export function scanRecords(
-  state: AppState,
-  pm: ReadonlyMap<number, Person>,
-  today: ISODate,
-  tomorrow: ISODate,
-): RecordScan {
-  const o: RecordScan = { ending: [], endTom: [], expired: [], nRec: 0 };
-  for (const s of live(state)) {
-    const cat = TYPES[s.type].cat;
-    const rec = RECORD_CATS.includes(cat);
-    const known = pm.has(s.pid);
-    if (s.from <= today && s.to >= today && rec) o.nRec++;
-    if (!known) continue;
-    // Only medical records and penalties: leaves show in «Ποιοι γυρίζουν» (not the same person three times)
-    // P-105 c: a record with no end holds today's date as its end; it is not «λήγει σήμερα»
-    if (s.to === today && rec && !s.open) o.ending.push(s);
-    if (s.to === tomorrow && !s.open && (rec || s.type === 'PUN')) o.endTom.push(s);
-    if (isRecordExpiredOn(s, today)) o.expired.push(s);
-  }
-  return o;
 }
 
 /**
@@ -135,6 +96,8 @@ export interface TodayTask {
   title: string;
   sub: string;
   urgent?: boolean;
+  /** When the job is needed, sortable «ΕΕΕΕ-ΜΜ-ΗΗTΩΩ:ΛΛ» (`dueKey`); missing = needed now (PR 2.9, jobOrder.ts). */
+  due?: string;
   btn: string;
   fn: () => void;
 }
@@ -243,6 +206,7 @@ export function todayTasks(a: TodayTaskInput): TodayTask[] {
       title: 'Υπηρεσίες αύριο, ' + dow(tomorrow) + ' ' + dm(tomorrow),
       sub: empty + (empty === 1 ? ' κενή θέση' : ' κενές θέσεις') + ' · πριν τις ' + dutyStartOf(state.settings),
       urgent: true,
+      due: dueKey(today, dutyStartOf(state.settings)),
       btn: 'Συμπλήρωσε',
       fn: () => nav.go('guard', { guardDate: tomorrow }),
     });
@@ -276,11 +240,14 @@ export function todayTasks(a: TodayTaskInput): TodayTask[] {
               '«' +
               noteHead(n.text, 46) +
               '»' +
+              (n.remAt ? ' · ' + (n.rem === today ? '' : dm(n.rem!) + ' ') + n.remAt : '') +
               (n.rem! < today ? ' (εκπρόθεσμη)' : '')
             );
           })
           .join(' · ') + (remNotes.length > 2 ? ' · και ' + (remNotes.length - 2) + ' ακόμα' : ''),
       urgent: remNotes.some((n) => n.rem! < today),
+      // a reminder with an hour is a job at that hour (P-109 b); the others are needed now
+      ...noteJobDue(remNotes, today),
       btn: 'Δες τις',
       fn: () => nav.go('notes', { nfilter: 'rem' }),
     });
@@ -297,32 +264,6 @@ export function todayTasks(a: TodayTaskInput): TodayTask[] {
       fn: usb,
     });
   return [...tasks, ...reminderTasks(a)].filter((t) => TASK_SHOWN[t.key]?.(state.settings) ?? true);
-}
-
-/** One line of «Λήγουν»: the record, when it ends, and the tooltip. */
-export interface EndRow {
-  s: Status;
-  /** «λήγει σήμερα», «λήγει αύριο» or «έληξε χθες, αφαιρέθηκε αυτόματα». */
-  when: string;
-  /** Tooltip text, empty for no tooltip. */
-  tip: string;
-}
-
-/**
- * The rows of «Λήγουν»: expired yesterday first, then ending today, then ending tomorrow.
- * @param scan - what {@link scanRecords} found
- * @param endTxt - the tooltip sentence for a record that ends today
- */
-export function endRows({ expired, ending, endTom }: RecordScan, endTxt: (s: Status) => string): EndRow[] {
-  return [
-    ...expired.map((s) => ({
-      s,
-      when: 'έληξε χθες, αφαιρέθηκε αυτόματα',
-      tip: 'Από σήμερα δεν ισχύει· γράφτηκε στο Ιστορικό',
-    })),
-    ...ending.map((s) => ({ s, when: 'λήγει σήμερα', tip: endTxt(s) })),
-    ...endTom.map((s) => ({ s, when: 'λήγει αύριο', tip: '' })),
-  ];
 }
 
 /**

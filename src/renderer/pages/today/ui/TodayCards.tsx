@@ -1,14 +1,12 @@
-// The cards of «Σήμερα»: onboarding, tasks, away, prevented (κωλυόμενοι), returns, endings and news.
+// The cards of «Σήμερα»: onboarding, away, prevented (κωλυόμενοι), returns and endings (the jobs are TodayJobs.tsx).
 // Purpose: plain functions that return the markup of one card each; `TodayScreen` calls them as `{card(x)}`.
 // Does NOT: hold state (they read what `useToday()` returned), or become components (that would add renders).
 // Owner layer: renderer/pages/today. Why: moved from screens/today.ts (Phase 6) to keep the screen under 150 lines.
 // Covering test: test/screens-main.test.ts (HTML snapshot), test/notes.test.ts, test/today-page-view.test.ts.
 import { RkName } from '../../../entities/person';
-import { FillText } from '../../../entities/fill-warn';
 import { ReturnsList } from '../../../widgets/returns-list';
-import { SRC } from '../../../shared/lib/auditSource';
 import type { Nav } from '../../../shared/model';
-import { Badge, Button, Card, Icon } from '../../../shared/ui';
+import { Badge, Button, Card } from '../../../shared/ui';
 import { isShown } from '../../../shared/lib/shown';
 import { TYPES, type AppState } from '../../../../shared/domain';
 import { appTitle } from '../../../../shared/brand';
@@ -16,17 +14,14 @@ import { SVC_AWAY_LBL, strengthAt } from '../../../../shared/rules';
 import { statusLbl } from '../../../../shared/ranks';
 import { UNIT, HK } from '../../../../shared/unit';
 import { BringData } from './BringData';
-import { wantsYouText, type TodayDone } from '../model/done';
 import type { useToday } from '../model/useToday';
 import {
   kolBadge,
   kolBadgeTip,
   kolNote,
-  newsDay,
   recordWhat,
   untilText,
   type EndRow,
-  type TodayTask,
 } from '../model/view';
 
 /** What `useToday()` returns, passed to every card. */
@@ -59,52 +54,6 @@ export function onboarding(state: AppState, nav: Nav) {
         </div>
       </Card>
     </div>
-  );
-}
-
-/** «Οι δουλειές της μέρας»: the open jobs (each «Θέλει εσένα», with one button), then the ones that are done. */
-export function tasksCard(tasks: TodayTask[], done: TodayDone[]) {
-  return (
-    <Card
-      flush={true}
-      title="Οι δουλειές της μέρας"
-      actions={<span className="card__meta">{wantsYouText(tasks.length, done.length)}</span>}
-    >
-      {tasks.length || done.length ? (
-        <ol className="tasks">
-          {tasks.map((t, i) => (
-            <li key={t.key}>
-              <span className="tasks__n">{i + 1}</span>
-              <div>
-                <b>{t.title}</b>
-                <small className={t.urgent ? 'txt-bad' : undefined}>{t.sub}</small>
-              </div>
-              <Badge tone={t.urgent ? 'bad' : 'warn'}>Θέλει εσένα</Badge>
-              <Button variant={i === 0 ? 'default' : 'outline'} onClick={t.fn}>
-                {t.btn}
-              </Button>
-            </li>
-          ))}
-          {done.map((d) => (
-            <li key={d.key} className="tasks__done">
-              <span className="tasks__n tasks__n--ok" aria-hidden="true">
-                {Icon.check}
-              </span>
-              <div>
-                <b>{d.title}</b>
-                <small>{d.sub}</small>
-              </div>
-              <Badge tone="ok">Έγινε</Badge>
-              <Button variant="ghost" onClick={d.fn}>
-                {d.btn}
-              </Button>
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <div className="empty">Όλα εντάξει. Τίποτα δεν περιμένει από σένα αυτή τη στιγμή.</div>
-      )}
-    </Card>
   );
 }
 
@@ -261,41 +210,6 @@ export function endsCard({ state, nav, pm, scan }: Today, ends: EndRow[]) {
           </li>
         ))}
       </ul>
-    </Card>
-  );
-}
-
-/** «Από το προηγούμενο άνοιγμα»: the first 10 actions since the last visit. */
-export function newsCard({ today, nav, news }: Today) {
-  return (
-    <Card
-      flush={true}
-      title="Από το προηγούμενο άνοιγμα"
-      actions={
-        <Button size="sm" variant="ghost" onClick={() => nav.go('history')}>
-          Όλο το ιστορικό
-        </Button>
-      }
-    >
-      <ul className="log log--compact">
-        {news.slice(0, 10).map((e) => (
-          <li key={e.id}>
-            <span className="log__time">
-              {newsDay(e.day, today)}
-              <b>{e.at}</b>
-            </span>
-            <div>
-              <FillText text={e.text} day={e.day} compact={true} />
-            </div>
-            <span className="log__src">{SRC[e.source][0]}</span>
-          </li>
-        ))}
-      </ul>
-      {news.length > 10 && (
-        <p className="note" style={{ margin: '8px 0 0' }}>
-          Και άλλες {news.length - 10} ενέργειες στο Ιστορικό.
-        </p>
-      )}
     </Card>
   );
 }

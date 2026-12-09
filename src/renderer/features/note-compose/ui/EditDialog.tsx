@@ -26,6 +26,7 @@ export function EditDialog({ note, onClose }: EditDialogProps) {
     text: note.text,
     ...noteLinks(note),
     rem: note.rem || '',
+    remAt: note.remAt || '',
     star: !!note.star,
   }));
   const set = (x: Partial<Draft>) => setF((o) => ({ ...o, ...x }));
@@ -37,7 +38,7 @@ export function EditDialog({ note, onClose }: EditDialogProps) {
         {
           t: 'editNote',
           id: note.id,
-          patch: { text: f.text, who: { pids: f.pids, cids: f.cids }, rem: f.rem, star: f.star },
+          patch: { text: f.text, who: { pids: f.pids, cids: f.cids }, rem: f.rem, remAt: f.rem ? f.remAt : '', star: f.star },
         },
         false,
       )
@@ -83,7 +84,7 @@ export function EditDialog({ note, onClose }: EditDialogProps) {
           }}
         />
         <WhoField d={f} set={set} />
-        <RemPick id="ne-rem" value={f.rem} onChange={(rem) => set({ rem })} />
+        <RemPick id="ne-rem" value={f.rem} onChange={(rem) => set({ rem })} at={f.remAt} onAt={(remAt) => set({ remAt })} />
         <label className="ui-checkrow">
           <input type="checkbox" className="ui-check" checked={f.star} onChange={() => set({ star: !f.star })} />
           Σημαντική

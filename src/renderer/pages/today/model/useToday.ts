@@ -15,6 +15,7 @@ import { cadreDutyGaps, maintDueRows, newsSince, usbDue } from '../../../../shar
 import { outCountOn } from '../../../../shared/weaponView';
 import { ruleBreaks } from '../../../../core/duty/ruleBreaks';
 import { awayToday, endText, outUntilText, scanRecords } from './view';
+import { sinceDay } from './endedSince';
 
 /**
  * Everything the screen reads and calls.
@@ -59,10 +60,12 @@ export function useToday() {
     ],
   ); // eslint-disable-line react-hooks/exhaustive-deps
   // One scan of all statuses, only when they change (not on every render of «Σήμερα»)
+  // (P-105: it looks back to the day of the last use, so a Monday after a weekend names what ended and who came back)
+  const since = useMemo(() => sinceDay(audit, boot.seenUntil, today), [audit, boot.seenUntil, today]);
   const scan = useMemo(
-    () => scanRecords(state, pm, today, tomorrow),
+    () => scanRecords(state, pm, today, tomorrow, since),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state.statuses, state.settings.lists, state.people, today, tomorrow],
+    [state.statuses, state.settings.lists, state.people, today, tomorrow, since],
   );
   const endTxt = (s: Status) => endText(state, s, today, tomorrow, now);
   // maintenance of vehicles, weapons and material that is over or due soon, and cadre services with nobody tomorrow

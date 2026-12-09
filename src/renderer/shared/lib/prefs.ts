@@ -16,6 +16,8 @@ export interface Prefs {
   rankNames: boolean;
   /** «Δείξε ⚠» of the «Ημερολόγιο μήνα» (main #438): the warnings on the duty cells. */
   calWarn: boolean;
+  /** The alert of the Excel files that the user closed on «Σήμερα» (PR 2.9, optional): its words; a different alert shows again. */
+  srcSeen?: string;
 }
 export const DEFAULT_PREFS: Prefs = { theme: 'auto', density: 'normal', nav: 'auto', xlZoom: 'fit', rankNames: true, calWarn: true };
 const KEY = 'grafeio.prefs';

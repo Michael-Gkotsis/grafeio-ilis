@@ -61,7 +61,13 @@ export function NoteComposer({ draft, autoFocus, onSaved, ns = 'nt', compact }: 
         {men.list}
       </div>
       <WhoField d={d} set={set} ns={ns} compact={compact} />
-      <RemPick id={ns + '-rem'} value={d.rem} onChange={(rem) => set({ rem })} />
+      <RemPick
+        id={ns + '-rem'}
+        value={d.rem}
+        onChange={(rem) => set({ rem })}
+        at={d.remAt}
+        onAt={(remAt) => set({ remAt })}
+      />
       <div className="note-comp__foot">
         <label className="ui-checkrow">
           <input type="checkbox" className="ui-check" checked={d.star} onChange={() => set({ star: !d.star })} />

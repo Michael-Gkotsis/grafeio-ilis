@@ -4,7 +4,7 @@
 // Does NOT: hold state (the screen passes the actions) or decide what a hidden screen shows (`sh` does).
 // Owner layer: renderer/pages/today. Why: the header had four buttons; the first screen needs one place that says what to do.
 // Covering test: test/screens-main.test.ts (HTML snapshot), test/today-page-view.test.ts.
-import { Icon } from '../../../shared/ui';
+import { Icon, MoreMenu } from '../../../shared/ui';
 import { HK } from '../../../../shared/unit';
 import type { ReactNode } from 'react';
 
@@ -19,6 +19,10 @@ export interface TileActs {
   showHkai: boolean;
   /** A child office shown read only: the tiles that declare or make papers leave. */
   readOnly?: boolean;
+  /** «Αντίγραφο σε USB»: always in the menu, whether the copy is due or not (P-032). */
+  usb: () => void;
+  /** «Έγινε σήμερα» / «πριν N μέρες» / «ποτέ»: the quiet word at the right of the menu row. */
+  usbWhen: string;
 }
 
 function tile(key: string, icon: ReactNode, text: string, fn: () => void, tip?: string) {
@@ -36,7 +40,19 @@ function tile(key: string, icon: ReactNode, text: string, fn: () => void, tip?: 
 export function doNowTiles(a: TileActs) {
   return (
     <section className="today__sec" aria-label="Κάνε κάτι τώρα">
-      <h2 className="today__hd">Κάνε κάτι τώρα</h2>
+      <div className="today__hdrow">
+        <h2 className="today__hd">Κάνε κάτι τώρα</h2>
+        {!a.readOnly && (
+          <MoreMenu
+            sections={[
+              {
+                key: 'more',
+                rows: [{ key: 'usb', label: 'Αντίγραφο σε USB', value: a.usbWhen, onClick: a.usb }],
+              },
+            ]}
+          />
+        )}
+      </div>
       <div className="today__tiles">
         {!a.readOnly && (
           <>
