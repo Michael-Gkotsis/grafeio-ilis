@@ -26,8 +26,11 @@ export function glueSignature(blocks: number[][][], framed: Set<number>, blank: 
   const flat = blocks.flatMap((b, bi) => b.map((unit) => ({ unit, bi })));
   const isFramed = (unit: number[]) => unit.some((r) => framed.has(r));
   const isBlank = (unit: number[]) => unit.every((r) => blank.has(r));
-  // the tail: the units after the last unit with a border
-  const lastFramed = flat.map((f) => isFramed(f.unit)).lastIndexOf(true);
+  // the tail: the units after the last unit with a border; a sheet with no border at all keeps the old rule (the last
+  // block is the tail when there is a block before it)
+  const framedAt = flat.map((f) => isFramed(f.unit)).lastIndexOf(true);
+  const lastFramed =
+    framedAt >= 0 ? framedAt : blocks.length > 1 ? flat.length - blocks[blocks.length - 1].length - 1 : -1;
   if (lastFramed < 0 || lastFramed === flat.length - 1) return blocks;
   const tail = flat.slice(lastFramed + 1);
   if (tail.every((f) => isBlank(f.unit))) return blocks;

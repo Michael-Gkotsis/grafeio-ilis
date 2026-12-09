@@ -58,4 +58,11 @@ describe('PR 2.11: the signature never goes alone to a page (P-189)', () => {
     const long = [[[1], [2], ...Array.from({ length: 13 }, (_, i) => [i + 3])]];
     expect(glueSignature(long, new Set([1, 2]), new Set())).toBe(long);
   });
+  it('a sheet with no border at all: the last block still goes with the 2 rows before it (the old rule)', () => {
+    const blocks = [
+      [[1], [2], [3]],
+      [[4], [5]],
+    ];
+    expect(glueSignature(blocks, new Set(), new Set())).toEqual([[[1]], [[2, 3, 4, 5]]]);
+  });
 });
