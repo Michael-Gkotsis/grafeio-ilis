@@ -73,13 +73,13 @@ describe('Λ2: στήλη ΗΚΑΙ ανά βασική κατάσταση', () =
 });
 
 describe('Λ3: λόγοι κίνησης', () => {
-  it('προεπιλογή: οι τρεις βασικοί με τη σειρά τους, χωρίς κρυφούς', () => {
-    expect(listRows(undefined, 'moveWhys').map(r => [r.name, r.builtin, r.hidden])).toEqual([['ΜΕΤΑΘΕΣΗ', true, false], ['ΑΠΟΣΠΑΣΗ', true, false], ['ΑΠΟΛΥΣΗ', true, false]]);
-    expect(listOf(undefined, 'moveWhys')).toEqual(['ΜΕΤΑΘΕΣΗ', 'ΑΠΟΣΠΑΣΗ', 'ΑΠΟΛΥΣΗ']);
+  it('προεπιλογή: οι τρεις βασικοί με τη σειρά τους και ο έτοιμος δικός «ΣΧΟΛΕΙΟ» (PR 2.5, Michael 8/12), χωρίς κρυφούς', () => {
+    expect(listRows(undefined, 'moveWhys').map(r => [r.name, r.builtin, r.hidden])).toEqual([['ΜΕΤΑΘΕΣΗ', true, false], ['ΑΠΟΣΠΑΣΗ', true, false], ['ΑΠΟΛΥΣΗ', true, false], ['ΣΧΟΛΕΙΟ', false, false]]);
+    expect(listOf(undefined, 'moveWhys')).toEqual(['ΜΕΤΑΘΕΣΗ', 'ΑΠΟΣΠΑΣΗ', 'ΑΠΟΛΥΣΗ', 'ΣΧΟΛΕΙΟ']);
   });
   it('δικός σου λόγος μπαίνει στο τέλος, με κεφαλαία· η Απόσπαση μένει με τη σταθερή τιμή της', () => {
     const s = setLists(fakeState(3), { moveWhys: { add: [{ name: itemName('νοσοκομειο', 'moveWhys') }] } });
-    expect(listOf(s.settings.lists, 'moveWhys')).toEqual(['ΜΕΤΑΘΕΣΗ', 'ΑΠΟΣΠΑΣΗ', 'ΑΠΟΛΥΣΗ', 'ΝΟΣΟΚΟΜΕΙΟ']);
+    expect(listOf(s.settings.lists, 'moveWhys')).toEqual(['ΜΕΤΑΘΕΣΗ', 'ΑΠΟΣΠΑΣΗ', 'ΑΠΟΛΥΣΗ', 'ΣΧΟΛΕΙΟ', 'ΝΟΣΟΚΟΜΕΙΟ']);
     const r = run(run(s, { t: 'setSettings', settings: { mode: 'unit' }, text: 'x' }), { t: 'addMove', pid: 1, dir: 'out', why: 'ΑΠΟΣΠΑΣΗ', on: D });
     // η Απόσπαση αναγνωρίζεται από τη σταθερή τιμή της: μένει σε δύναμη ως απών (κατάσταση APS, φάση 4), όχι κίνηση εκτός δύναμης
     expect(r.statuses.some(x => x.pid === 1 && x.type === 'APS' && x.from === D)).toBe(true);

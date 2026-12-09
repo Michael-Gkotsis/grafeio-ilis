@@ -18,7 +18,7 @@ import { statusesOf } from './statuses';
 import { postTxt } from '../model/blocks';
 import { kolColName, kolColOf, kolHk } from '../model/kol';
 import type { UserLists } from '../model/lists';
-import { shortName } from '../model/person';
+import { shortName, type Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { ADIK_APS_TYPES, type Status, type TypeKey, TYPES } from '../model/status';
 import { isAbsCol, typeHkOf } from '../people/hkRows';
@@ -66,6 +66,10 @@ export interface StatusCmd {
   leaveFrom?: ISODate;
   // the new leave shows in the grids over the ones it overlaps (Michael, 28/11; core/statuses/overlap.ts)
   top?: boolean;
+  /** PR 2.5 (P-237): the outs/ΔΝ on the days of this absence leave with it (the days before and after stay). */
+  dropOuts?: boolean;
+  /** PR 2.5 (P-257): ids of OPEN hospital records this absence closes at its start (`closeAt` in declare.ts). */
+  closeIds?: string[];
 }
 
 /**
@@ -100,6 +104,8 @@ export interface StatusPlan {
   blocked: { pid: number; date: ISODate; reason: string }[];
   cancels: Status[];
   alongside: { pid: number; status: Status }[]; // another medical status on the same days: both hold
+  /** PR 2.5 (P-237): the outs/ΔΝ on the days of an absence (they stay unless the declaration says `dropOuts`). */
+  outs: Status[];
 }
 
 const overlapsRange = (s: Status, from: ISODate, to: ISODate) => !(to < s.from || (!s.open && from > s.to));
@@ -163,6 +169,50 @@ function hkaiDesc(type: TypeKey, lists: UserLists | undefined, long: string, row
 }
 
 /**
+ * The «Εξοδούχοι» lines of the plan: the outs a no-out status cancels (what stays of a longer one), and (PR 2.5, P-237) the
+ * outs on the days of an absence that leave with it when the declaration says `dropOuts`.
+ */
+function outFiles(s: AppState, cmd: StatusCmd, pm: Map<number, Person>, cancels: Status[], outs: Status[]): PlanFile[] {
+  const keep = (x: Status) =>
+    splitOut(x, cmd.from, outCutTo(s, cmd), () => '')
+      .map((y) => rangeTxt(y.from, y.to))
+      .join(', ');
+  const files: PlanFile[] = [];
+  if (cancels.length)
+    files.push({
+      fn: 'Εξοδούχοι',
+      warn: true,
+      desc:
+        'Ακυρώνεται η έξοδος: ' +
+        cancels
+          .map(
+            (x) =>
+              shortName(pm.get(x.pid)!) + ' (' + rangeTxt(x.from, x.to) + (keep(x) ? ', μένει ' + keep(x) : '') + ')',
+          )
+          .join(', ') +
+        '. ' +
+        (cmd.type === 'PUN' ? 'Ο τιμωρημένος' : TYPES[cmd.type].label) +
+        ' δεν βγαίνει έξοδο.',
+    });
+  if (cmd.dropOuts && outs.length)
+    files.push({
+      fn: 'Εξοδούχοι',
+      desc:
+        'Βγαίνουν οι έξοδοι των ημερών της κατάστασης: ' +
+        outs.map((x) => shortName(pm.get(x.pid)!) + ' ' + rangeTxt(x.from, x.to)).join(', ') +
+        '.',
+    });
+  return files;
+}
+
+/**
+ * The first status of the person that clashes with the new one; a real overlap comes before an out on the same days
+ * (the outs are asked on their own line, `StatusPlan.outs`).
+ */
+const firstClash = (mine: Status[], clash: (x: Status) => boolean): Status | undefined =>
+  mine.find((x) => clash(x) && TYPES[x.type].cat !== 'out') || mine.find(clash);
+
+/**
  * The plan of one declaration (dry-run). `today`: the duties before today are not deleted (they were done), they are
  * only reported. A leave of the «absent in the app, in no column» kind says so in the ΗΚΑΙ line.
  * @decision Michael 3/11: absent in the app, in no ΗΚΑΙ column.
@@ -179,13 +229,15 @@ export function planStatusChange(s: AppState, cmd0: StatusCmd, today?: ISODate):
     blocked: StatusPlan['blocked'] = [],
     cancels: Status[] = [],
     alongside: StatusPlan['alongside'] = [],
+    outs: Status[] = [], // PR 2.5
     warned: StatusPlan['conflicts'] = [];
   const lists = s.settings.lists;
   const isNote = medNote(cmd, lists); // «only a note» (Michael, 4/11): blocks nobody, only the same kind twice
   const clash = (x: Status) =>
     t.cat !== 'kol' &&
     ((t.cat === 'med' && TYPES[x.type].cat === 'med' ? sameMed(x, cmd, lists) : TYPES[x.type].cat === t.cat) ||
-      (isAway(x, lists) && isAway(cmd, lists))); // κωλυόμενοι: several together are possible (other duty, other hours)
+      (isAway(x, lists) && isAway(cmd, lists)) ||
+      (cmd.type === 'EY' && (TYPES[x.type].cat === 'abs' || x.type === 'NOS'))); // κωλυόμενοι: several together are possible (other duty, other hours); P-121 (Michael 8/12): an ΕΥ over a leave or hospital asks like two absences
   // with a departure time the duty of the previous day counts too (it ends at noon of the first day of the leave)
   const first = cmd.fromTime && hasTimes(cmd.type) ? addDays(cmd.from, -1) : cmd.from;
   const dates = Object.keys(s.guards)
@@ -206,11 +258,12 @@ export function planStatusChange(s: AppState, cmd0: StatusCmd, today?: ISODate):
     const mine = (
       isNote ? statusesOf(s.statuses, pid).filter((x) => medNote(x, lists)) : statusesOf(live(s), pid)
     ).filter(meets);
-    const ov = mine.find(clash);
+    const ov = firstClash(mine, clash);
     if (ov) overlaps.push({ pid, status: ov });
     else if (t.cat === 'med' && !isNote)
       mine.filter((x) => TYPES[x.type].cat === 'med').forEach((x) => alongside.push({ pid, status: x }));
     if (isNote) continue;
+    if (t.cat !== 'out' && isAway(cmd, lists)) outs.push(...mine.filter((x) => TYPES[x.type].cat === 'out'));
     if (t.cat === 'out') {
       for (let d = cmd.from; d <= cmd.to; d = addDays(d, 1)) {
         const r = outBlock(s, d, pid);
@@ -277,26 +330,7 @@ export function planStatusChange(s: AppState, cmd0: StatusCmd, today?: ISODate):
     });
   const hkDesc = hkaiDesc(cmd.type, lists, t.long, rows(n));
   if (hkDesc && cmd.type !== 'PUN' && t.cat !== 'abs' && !isNote) files.push({ fn: HK(), desc: hkDesc });
-  const keep = (x: Status) =>
-    splitOut(x, cmd.from, outCutTo(s, cmd), () => '')
-      .map((y) => rangeTxt(y.from, y.to))
-      .join(', ');
-  if (cancels.length)
-    files.push({
-      fn: 'Εξοδούχοι',
-      warn: true,
-      desc:
-        'Ακυρώνεται η έξοδος: ' +
-        cancels
-          .map(
-            (x) =>
-              shortName(pm.get(x.pid)!) + ' (' + rangeTxt(x.from, x.to) + (keep(x) ? ', μένει ' + keep(x) : '') + ')',
-          )
-          .join(', ') +
-        '. ' +
-        (cmd.type === 'PUN' ? 'Ο τιμωρημένος' : t.label) +
-        ' δεν βγαίνει έξοδο.',
-    });
+  files.push(...outFiles(s, cmd, pm, cancels, outs));
   files.push(...conflictFiles(s, conflicts));
   [...new Set(warned.map((x) => x.date))].forEach((date) => {
     files.push({
@@ -319,5 +353,5 @@ export function planStatusChange(s: AppState, cmd0: StatusCmd, today?: ISODate):
           .join(' · ') + ': υπηρεσία που έγινε, μένει.',
     });
   });
-  return { files, overlaps, conflicts, past, blocked, cancels, alongside };
+  return { files, overlaps, conflicts, past, blocked, cancels, alongside, outs };
 }

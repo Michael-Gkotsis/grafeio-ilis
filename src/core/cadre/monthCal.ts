@@ -198,7 +198,7 @@ export function calMoveInit(
   to: ISODate,
 ): { on: ISODate; back: ISODate; why?: string } {
   const lists = s.settings.lists;
-  const why = listRows(lists, 'moveWhys').find((r) => !r.builtin && !r.hidden && moveStays(r.name, lists))?.name;
+  const why = listRows(lists, 'moveWhys').find((r) => !r.builtin && !r.ready && !r.hidden && moveStays(r.name, lists))?.name;
   return { on: from, back: addDays(to, 1), ...(why ? { why } : {}) };
 }
 

@@ -19,7 +19,7 @@ import type { Post } from '../model/duty';
 import type { AppState } from '../model/state';
 import type { ListProfile } from '../model/tplStore';
 import { activePeople, seatMap } from '../duty/indexes';
-import { dutyMin } from '../duty/statuses';
+import { dutyMin, statusesOn } from '../duty/statuses';
 import { rankTxt } from '../people/ranks';
 import { isAway } from '../people/kinds';
 import { backBy } from '../statuses/hours';
@@ -198,7 +198,13 @@ export function stateHits(s: AppState, d: ISODate, value: string): { p: Person; 
   const pm = new Map(activePeople(s).map(p => [p.id, p])); const dm = dutyMin(s.settings);
   const ok = (x: Status) => !x.pending && coversDay(x, d) && !(TYPES[x.type].away && backBy(x, d, dm));
   const pick = (x: Status) => (t.types === 'abs' ? isAway(x, s.settings.lists) && TYPES[x.type].cat !== 'out' : t.types.includes(x.type));
-  const by = new Map<number, Status>(); for (const x of s.statuses) if (ok(x) && pick(x) && pm.has(x.pid) && !by.has(x.pid)) by.set(x.pid, x);
+  // PR 2.5 (P-257): a man is in ONE list, the one of the status that shows (`top`, as the ΗΚΑΙ): when his first status is an absence only that one counts
+  const by = new Map<number, Status>();
+  for (const id of pm.keys()) {
+    const l = statusesOn(s.statuses, id, d).filter(x => ok(x) && TYPES[x.type].cat !== 'out');
+    const st = (l.length && isAway(l[0], s.settings.lists) ? [l[0]] : l).find(pick);
+    if (st) by.set(id, st);
+  }
   return [...by].map(([id, st]) => ({ p: pm.get(id)!, st })).sort((a, b) => a.p.last.localeCompare(b.p.last, 'el') || a.p.first.localeCompare(b.p.first, 'el'));
 }
 /** Who is in this state on day `d` (the people of `stateHits`, in the same order). */

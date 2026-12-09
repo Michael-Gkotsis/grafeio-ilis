@@ -9,6 +9,7 @@ import type { TypeKey } from '../../../../shared/domain';
 import { normGreek, upperOrd, lowerOrd } from '../../../../shared/text';
 import {
   LEAVE_NO_COL,
+  SCHOOL_MOVE,
   cadreAbsOf,
   itemKey,
   leaveNameKey,
@@ -42,6 +43,8 @@ export function withList(lists: UserLists, id: ListId, fn: (u: Editable) => void
 // Replaces the own item `r` by `edit(item)`; the other items stay.
 const editItem = (lists: UserLists, id: ListId, r: ListRow, edit: (x: ListItem) => ListItem): UserLists =>
   withList(lists, id, (u) => {
+    // the ready reason «ΣΧΟΛΕΙΟ» becomes the user's own item the first time it is changed
+    if (r.ready && !u.add.some((x) => itemKey(x.name) === itemKey(r.name))) u.add = [SCHOOL_MOVE, ...u.add];
     u.add = u.add.map((x) => (itemKey(x.name) !== itemKey(r.name) ? x : edit(x)));
   });
 

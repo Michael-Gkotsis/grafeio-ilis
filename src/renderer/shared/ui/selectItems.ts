@@ -16,6 +16,8 @@ export interface Item {
   keep: boolean;
   /** The `label` of the `<optgroup>` it sits in. */
   group?: string;
+  /** `<option data-search="…">`: more words the search finds it by (not shown), e.g. «σχολείο» for «Απόσπαση σε άλλη μονάδα». */
+  search?: string;
 }
 
 /** Index of the first enabled option of `xs`; 0 when there is none (the list then shows nothing selectable). */
@@ -34,6 +36,7 @@ interface OptionProps {
   disabled?: boolean;
   label?: string;
   'data-keep'?: unknown;
+  'data-search'?: string;
 }
 
 /** The text of a React node: strings and numbers as they are, elements by their children, `null`/booleans as ''. */
@@ -61,7 +64,7 @@ export function itemsOf(children: ReactNode, group?: string): Item[] {
     if (child.type !== 'option') return [];
     const text = textOf(props.children);
     const value = props.value == null ? text : String(props.value);
-    return [{ value, text, disabled: !!props.disabled, keep: props['data-keep'] != null, group }];
+    return [{ value, text, disabled: !!props.disabled, keep: props['data-keep'] != null, group, search: props['data-search'] }];
   });
 }
 

@@ -150,7 +150,8 @@ export type Command =
   | { t: 'deleteNote'; id: string }
   // correction of a medical/penalty entered wrongly: the old one goes and the declaration is made again (same checks),
   // one undo
-  | { t: 'replaceStatus'; id: string; cmds: StatusCmd[] }
+  // `word`: what the history says in place of «Διόρθωση» (PR 2.5, P-137: «Παράταση» for a leave that goes on)
+  | { t: 'replaceStatus'; id: string; cmds: StatusCmd[]; word?: string }
   // Leave (regular, honorary, sick): cancel = all of it goes (he did not leave, or it was entered wrongly); end = he
   // came back earlier, on the day and time you say
   | { t: 'cancelLeave'; id: string }

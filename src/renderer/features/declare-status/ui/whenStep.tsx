@@ -94,6 +94,8 @@ function datesFields(d: Declare) {
         from={cmd.from}
         to={cmd.to}
         open={open}
+        onBad={d.setToBad}
+        focusTo={d.extend}
         onChange={(from: string, to: string) => set({ from, to })}
       />
       {cmd.type === 'NOS' && !d.isKol && noteField(d)}
@@ -274,17 +276,24 @@ function kolFields(d: Declare) {
 
 /** Leave overlap (Michael 28/11): after the warning, which leave the grids show on the overlapping days. */
 function overlapAsk(d: Declare) {
-  const { ack, ovAsk, ovRange, topNew, setTopNew, full, state } = d;
+  const { ack, ovAsk, ovRange, topNew, setTopNew, closeIt, setCloseIt, closeOn, full, state } = d;
   if (!ack || !ovAsk.length) return null;
   const lists = state.settings.lists;
+  const canClose = closeOn !== '';
   return (
     <OverlapPick
       range={ovRange}
-      value={topNew ? 'new' : 'old'}
-      onChange={(k: string) => setTopNew(k === 'new')}
+      label={canClose ? 'Έχει ήδη Νοσοκομείο από ' + dm(ovAsk[0].status.from) + ' (χωρίς λήξη)' : undefined}
+      note={!canClose}
+      value={closeIt ? 'close' : topNew ? 'new' : 'old'}
+      onChange={(k: string) => {
+        setCloseIt(k === 'close');
+        if (k !== 'close') setTopNew(k === 'new');
+      }}
       opts={newOldOpts(
         statusLbl(full, lists),
         ovAsk.map((o) => statusLbl(o.status, lists)),
+        canClose ? closeOn : undefined,
       )}
     />
   );
@@ -316,6 +325,28 @@ function noteField(d: Declare) {
   );
 }
 
+/** PR 2.5 (P-237): the outs on the days of the new state, one tick (default on) that takes them out with it. */
+function outsAsk(d: Declare) {
+  const { ack, err, dropOuts, setDropOuts } = d;
+  if (!ack || !err || typeof err === 'string' || !err.outs.length) return null;
+  return (
+    <label className="rule">
+      <input
+        type="checkbox"
+        className="ui-check"
+        checked={dropOuts}
+        onChange={(e: ChangeEvent<HTMLInputElement>) => setDropOuts(e.target.checked)}
+      />
+      <span>
+        <b>Βγάλε τις εξόδους αυτών των ημερών</b>
+        <small>
+          Οι έξοδοι αυτών των ημερών φεύγουν από τη λίστα. Τα αρχεία που έχουν ήδη βγει δεν ξαναγράφονται.
+        </small>
+      </span>
+    </label>
+  );
+}
+
 /** Step 3: from when to when, times, direction, penalty and ΣΤΕΠ fields, and the remark. */
 export function whenStep(d: Declare, chrome: StepChrome) {
   const { statusFirst, setStep, ack, cmd, err, setErr, isKol, onClose, next } = d;
@@ -339,7 +370,9 @@ export function whenStep(d: Declare, chrome: StepChrome) {
           >
             Πίσω
           </Button>
-          <Button onClick={next}>Συνέχεια: Τι θα αλλάξει</Button>
+          <Button onClick={next} disabled={d.toBad} why="Διόρθωσε πρώτα το «Έως».">
+            Συνέχεια: Τι θα αλλάξει
+          </Button>
         </>
       }
     >
@@ -354,6 +387,7 @@ export function whenStep(d: Declare, chrome: StepChrome) {
         </Alert>
       )}
       {overlapAsk(d)}
+      {outsAsk(d)}
     </Dialog>
   );
 }

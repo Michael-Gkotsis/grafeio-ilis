@@ -10,8 +10,9 @@ import type { RouteParams } from '../../../shared/model';
  * The start state of the declaration for correcting `st`: the old record goes when the new one is saved. A ΣΤΕΠ /
  * κωλυόμενος record also carries its «minus», ΗΚΑΙ column and «noOut» choices.
  */
-export const declareParamsOf = (st: Status): RouteParams => ({
+export const declareParamsOf = (st: Status, extend = false): RouteParams => ({
   replace: st.id,
+  ...(extend ? { extend: true } : {}),
   pids: [st.pid],
   type: st.type,
   kind: st.kind,

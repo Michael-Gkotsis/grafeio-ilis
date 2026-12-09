@@ -31,15 +31,21 @@ export interface StepChrome {
   errNode: ReactNode;
 }
 
+/** «Δήλωση κατάστασης», «Άλλαξε: …» for a correction or «Παράταση: …» (P-137: no word about a mistake). */
+function titleOf(d: Declare): string {
+  const { fix, state } = d;
+  if (!fix) return 'Δήλωση κατάστασης';
+  const what = fix.type === 'PUN' ? 'ποινή' : statusLbl(fix, state.settings.lists);
+  return (d.extend ? 'Παράταση: ' : 'Άλλαξε: ') + what;
+}
+
 /**
  * Builds the shared pieces of the current render.
  * @decision Michael, 18/10: with a person chosen, Esc, ✕ and a click outside ask before the declaration is thrown away.
  */
 export function stepChrome(d: Declare): StepChrome {
-  const { state, today, pm, fix, order, step, cmd, medPicks, cur, t, setErr, setStep, err } = d;
-  const ttl = fix
-    ? 'Άλλαξε: ' + (fix.type === 'PUN' ? 'ποινή' : statusLbl(fix, state.settings.lists))
-    : 'Δήλωση κατάστασης';
+  const { state, today, pm, fix, order, step, cmd, medPicks, cur, t, setErr, setStep, err, ovAsk, open } = d;
+  const ttl = titleOf(d);
   const desc = (
     <>
       {order.map((n, i) => (
@@ -57,7 +63,7 @@ export function stepChrome(d: Declare): StepChrome {
   const dirty =
     cmd.pids.length > 0 &&
     (fix
-      ? 'Η διόρθωση δεν αποθηκεύτηκε. Αν κλείσεις, μένει όπως ήταν.'
+      ? 'Η ' + (d.extend ? 'παράταση' : 'διόρθωση') + ' δεν αποθηκεύτηκε. Αν κλείσεις, μένει όπως ήταν.'
       : 'Η δήλωση δεν αποθηκεύτηκε. Αν κλείσεις, χάνονται όσα διάλεξες.');
   const stBadges =
     medPicks.length > 1 ? (
@@ -112,6 +118,6 @@ export function stepChrome(d: Declare): StepChrome {
       )}
     </div>
   );
-  const errNode = err && typeof err !== 'string' ? declareWarning(err, pm, state.settings.lists, today) : err;
+  const errNode = err && typeof err !== 'string' ? declareWarning(err, pm, state.settings.lists, today, { from: cmd.from, to: open ? '9999-12-31' : cmd.to, asks: ovAsk.length > 0 }) : err;
   return { ttl, desc, who, dirty, stBadges, sum, errNode };
 }

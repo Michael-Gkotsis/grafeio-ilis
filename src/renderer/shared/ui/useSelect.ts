@@ -94,7 +94,7 @@ export function useSelect({ children, value, onChange, disabled, search }: Selec
   const lid = useRef(nextId('dd')).current;
   const pos = useFloat(btn, open);
   const searchable = search ?? items.length >= SEARCH_FROM;
-  const filter = (s: string) => (s ? items.filter((x) => x.keep || matches(x.text, s)) : items);
+  const filter = (s: string) => (s ? items.filter((x) => x.keep || matches(x.text + (x.search ? ' ' + x.search : ''), s)) : items);
   const vis = open ? filter(q) : items;
   useListEffects({ open, act, ready: pos != null, btn, list, setOpen });
   const pick = (x?: Item) => {

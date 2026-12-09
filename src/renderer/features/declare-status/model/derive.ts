@@ -6,7 +6,7 @@
 // Covering test: test/status-fix.test.ts, test/screens-dialogs-forms.test.ts.
 import type { StatusCmd, StatusPlan } from '../../../../core/duty/planChange';
 import type { ISODate } from '../../../../shared/dates';
-import { daysBetween, dm } from '../../../../shared/dates';
+import { addDays, daysBetween, dm } from '../../../../shared/dates';
 import { TYPES, type TypeKey } from '../../../../shared/domain';
 import { hasTimes, normTime } from '../../../../shared/hours';
 import { medNote } from '../../../../shared/ranks';
@@ -40,6 +40,8 @@ export interface DeclareDerived {
   /** Penalty longer than its kind's maximum days, else 0. */
   max: number;
   dep: boolean;
+  /** PR 2.5: when the open hospital would close, «28/01 15:00» (or the day before without an hour); '' = not offered. */
+  closeOn: string;
   /** The overlapping days of the leave-overlap question, e.g. «03/12–07/12» or «από 03/12»; '' = no question. */
   ovRange: string;
   /** For a deprivation of outs: when it ends for each person, where that differs from `cmd.to`. */
@@ -70,8 +72,12 @@ export function deriveDeclare(s: DeclareState): DeclareDerived {
   const tBack = timed && !open ? normTime(cmd.toTime) : '';
   const preOn = cmd.pre && !open && (cmd.type === 'LEAVE' || cmd.type === 'HON');
   const tPre = preOn ? normTime(cmd.preTime) : '';
-  const top = ack && s.ovAsk.length > 0 && s.topNew;
-  const full = statusCmdOf(cmd, { hasKind, med, open, tOut, tBack, unlock, ack, isAbs: t.cat === 'abs', preOn, tPre, top });
+  const asked = ack && s.ovAsk.length > 0;
+  const top = asked && s.topNew && !s.closeIt;
+  const closeIds = asked && s.closeIt ? s.ovAsk.map((o) => o.status.id) : [];
+  const dropOuts = ack && s.dropOuts && typeof s.err === 'object' && !!s.err && s.err.outs.length > 0;
+  const parts = { hasKind, med, open, tOut, tBack, unlock, ack, isAbs: t.cat === 'abs', preOn, tPre, top, closeIds, dropOuts };
+  const full = statusCmdOf(cmd, parts);
   const cmds = statusCmdsOf(full, medPicks);
   const max = isPun ? overMax(cmd.kind, daysBetween(cmd.from, cmd.to), lists) : 0;
   // deprivation of outs: when it ends for each one, since days with a duty or night training do not count
@@ -81,7 +87,13 @@ export function deriveDeclare(s: DeclareState): DeclareDerived {
         .map((pid) => ({ pid, to: deprivationEnd(base, pid, cmd.from, daysBetween(cmd.from, cmd.to)) }))
         .filter((x) => x.to !== cmd.to)
     : [];
-  const curKey = hasKind ? cmd.type + ':' + cmd.kind : med ? 'm:' + med.name : cmd.type;
+  const curKey = hasKind
+    ? cmd.type + ':' + cmd.kind
+    : med
+      ? 'm:' + med.name
+      : cmd.type === 'APS' && cmd.kind
+        ? 'APS:' + cmd.kind
+        : cmd.type;
   const cur = picks.find((x) => x.key === curKey);
   const shown = picks.filter(
     (x) =>
@@ -105,6 +117,7 @@ export function deriveDeclare(s: DeclareState): DeclareDerived {
     full,
     cmds,
     ovRange: overlapDays(s.ovAsk, full, open),
+    closeOn: closeOffered(s.ovAsk, full.from) ? (full.fromTime ? dm(full.from) + ' ' + full.fromTime : dm(addDays(full.from, -1))) : '',
     max,
     dep,
     depEnds,
@@ -113,6 +126,13 @@ export function deriveDeclare(s: DeclareState): DeclareDerived {
     shown,
   };
 }
+
+/**
+ * PR 2.5 (P-257): the first choice «Κλείσε το νοσοκομείο…» is offered when every overlap is an OPEN hospital that started
+ * before the new absence (then closing it leaves no overlap at all).
+ */
+export const closeOffered = (asks: StatusPlan['overlaps'], from: string) =>
+  asks.length > 0 && asks.every((o) => o.status.type === 'NOS' && !!o.status.open && o.status.from < from);
 
 const OPEN_END = '9999-12-31';
 

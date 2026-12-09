@@ -24,13 +24,15 @@ export interface OverlapPickProps {
   onChange: (key: string) => void;
   /** Show the help line under the choices (default yes). */
   note?: boolean;
+  /** Another question line in place of «Στις μέρες …, ποια άδεια φαίνεται…» (PR 2.5: «Έχει ήδη Νοσοκομείο από …»). */
+  label?: string;
 }
 
 /** Both choices keep the soldier absent: only what the grids show changes. */
-export function OverlapPick({ range, opts, value, onChange, note = true }: OverlapPickProps) {
+export function OverlapPick({ range, opts, value, onChange, note = true, label }: OverlapPickProps) {
   return (
     <div className="field overlap-pick" role="radiogroup" aria-label="Επικάλυψη αδειών">
-      <span className="field__label">Στις μέρες {range}, ποια άδεια φαίνεται στα πλέγματα;</span>
+      <span className="field__label">{label ?? 'Στις μέρες ' + range + ', ποια άδεια φαίνεται στα πλέγματα;'}</span>
       {opts.map((o) => (
         <label key={o.key} className={'overlap-pick__opt' + (value === o.key ? ' overlap-pick__opt--on' : '')}>
           <input

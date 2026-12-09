@@ -64,7 +64,8 @@ function kindField({ f, setF, group, st, c, lists }: KindFieldProps) {
             group(g).length > 0 && (
               <optgroup key={g} label={g === 'kol' ? 'Κωλυόμενοι' : g === 'apo' ? 'Απόντες' : 'Μόνο στη λίστα'}>
                 {group(g).map(([k, l, col]) => (
-                  <option key={k} value={k}>
+                  // P-058: cadre have no «Σχολείο»; the search «σχολ» finds the secondment
+                  <option key={k} value={k} data-search={k === 'allh' ? 'σχολείο' : undefined}>
                     {l}
                     {col ? ' (' + colShort(col, lists) + ')' : ''}
                   </option>

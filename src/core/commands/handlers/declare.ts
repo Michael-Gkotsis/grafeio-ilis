@@ -18,7 +18,7 @@ import { kolColOf } from '../../model/kol';
 import { shortName } from '../../model/person';
 import type { AppState } from '../../model/state';
 import { outBlock } from '../../duty/dutyCheck';
-import { planStatusChange, sameMed, splitOut, outCutTo, planTo, canOpen } from '../../duty/planChange';
+import { planStatusChange, sameMed, splitOut, outCutTo, planTo, canOpen, type StatusCmd, type StatusPlan } from '../../duty/planChange';
 import { statusesOn } from '../../duty/statuses';
 import { noNotes, isAway, statusLbl } from '../../people/kinds';
 import { isDeprivation, punLbl } from '../../statuses/punish';
@@ -35,6 +35,42 @@ import { run } from '../run';
 import { nextTop } from '../../statuses/overlap';
 import { autoOn } from '../../outs/autoOut';
 import { backToAuto, stayMarks } from '../autoOutCmd';
+
+/**
+ * PR 2.5 (P-257): the open hospital records a new absence closes. At the hour of the new absence the hospital ends that day with that
+ * time; without an hour it ends the day before (the two never share a day). Only an OPEN record of the same person that started
+ * earlier can be closed; anything else in `closeIds` is ignored.
+ */
+export function closeAt(s: AppState, cmd: Pick<StatusCmd, 'pids' | 'from' | 'fromTime' | 'closeIds'>): Map<string, Status> {
+  const ids = new Set(cmd.closeIds || []);
+  const to = cmd.fromTime ? cmd.from : addDays(cmd.from, -1);
+  const closed = s.statuses
+    .filter((x) => ids.has(x.id) && x.open && cmd.pids.includes(x.pid) && x.from < cmd.from)
+    .map((x): [string, Status] => {
+      const n: Status = { ...x, to };
+      delete n.open;
+      delete n.days;
+      if (cmd.fromTime) n.toTime = cmd.fromTime;
+      else delete n.toTime;
+      return [x.id, n];
+    });
+  return new Map(closed);
+}
+
+/**
+ * What a declaration takes away or closes (PR 2.5): the outs it cancels, and with `dropOuts` the outs on the days of an
+ * absence (P-237, «Βγάλε τις εξόδους…»); `drop` = their ids; `closed` = the open hospitals it ends (`closeAt`, P-257).
+ */
+function takeAway(s: AppState, cmd: StatusCmd, plan: StatusPlan) {
+  const cancels = [...plan.cancels, ...(cmd.dropOuts ? plan.outs : [])];
+  return { cancels, drop: new Set(cancels.map((x) => x.id)), closed: closeAt(s, cmd) };
+}
+
+/** « · Νοσοκομείο έως 28/01 15:00» for each hospital the declaration closed (empty when none). */
+const closedText = (s: AppState, closed: Map<string, Status>): string =>
+  [...closed.values()]
+    .map((x) => ' · ' + statusLbl(x, s.settings.lists) + ' έως ' + dm(x.to) + (x.toTime ? ' ' + x.toTime : ''))
+    .join('');
 
 /** Handler of the command `declare`. */
 export function handleDeclare(s: AppState, c: CommandOf<'declare'>, ctx: Ctx, pm: SeatMap): Result {
@@ -77,12 +113,12 @@ export function handleDeclare(s: AppState, c: CommandOf<'declare'>, ctx: Ctx, pm
         ' ' +
         when,
     );
-  const drop = new Set(plan.cancels.map((x) => x.id));
+  const { cancels, drop, closed } = takeAway(s, cmd, plan);
   let next: AppState = {
     ...s,
     statuses: [
-      ...s.statuses.filter((x) => !drop.has(x.id)),
-      ...plan.cancels.flatMap((x) => splitOut(x, cmd.from, outCutTo(s, planTo(cmd)), ctx.newId)),
+      ...s.statuses.filter((x) => !drop.has(x.id)).map((x) => closed.get(x.id) || x),
+      ...cancels.flatMap((x) => splitOut(x, cmd.from, outCutTo(s, planTo(cmd)), ctx.newId)),
       ...cmd.pids.map((pid) => {
         const st: Status = { id: ctx.newId(), pid, type: cmd.type, from: cmd.from, to };
         if (open) st.open = true;
@@ -117,7 +153,7 @@ export function handleDeclare(s: AppState, c: CommandOf<'declare'>, ctx: Ctx, pm
     cmd.type === 'PUN'
       ? 'Ποινή (' + punLbl(cmd.kind || PUN_KINDS[0]) + ')'
       : 'Δηλώθηκε ' + statusLbl(cmd, s.settings.lists);
-  return { state: next, text: verb + ' ' + when + ': ' + who(s, cmd.pids), files: plan.files.map((f) => f.fn) };
+  return { state: next, text: verb + ' ' + when + ': ' + who(s, cmd.pids) + closedText(s, closed), files: plan.files.map((f) => f.fn) };
 }
 /** Handler of the command `declareMany`. */
 export function handleDeclareMany(s: AppState, c: CommandOf<'declareMany'>, ctx: Ctx): Result {
@@ -273,7 +309,7 @@ export function handleReplaceStatus(s: AppState, c: CommandOf<'replaceStatus'>, 
   }
   return {
     state,
-    text: 'Διόρθωση: ' + r.text + ' (ήταν ' + was + ')',
+    text: (c.word || 'Διόρθωση') + ': ' + r.text + ' (ήταν ' + was + ')',
     files: [...new Set([st.type === 'PUN' ? 'Ποινές' : leaveFile(st), ...r.files, ...(leave ? [HK()] : [])])],
   };
 }

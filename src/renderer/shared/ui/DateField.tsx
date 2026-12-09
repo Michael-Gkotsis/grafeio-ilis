@@ -26,6 +26,11 @@ export interface DateFieldProps extends Omit<ComboProps, 'value' | 'onChange' | 
   max?: ISODate;
   /** An optional date: an empty field clears the date (`onChange` gets ''); else the old date comes back. */
   clearable?: boolean;
+  /**
+   * PR 2.5 (P-053): a typed day that cannot be used stays in the field (red) instead of going back to the old day, and
+   * this gets its text; it gets '' when the field is good again. Without it the text goes back, as before.
+   */
+  onReject?: (text: string) => void;
 }
 
 // Milliseconds of rest after which a typed, valid day is taken without Enter or leaving the field.
@@ -84,7 +89,7 @@ function openCalendar(input: HTMLInputElement | null) {
 }
 
 /** The date field. */
-export function DateField({ value, onChange, min, max, className, clearable, ...rest }: DateFieldProps) {
+export function DateField({ value, onChange, min, max, className, clearable, onReject, ...rest }: DateFieldProps) {
   const { state, today } = useStore();
   const shown = value ? dmy(value) : '';
   const [text, setText] = useState(shown);
@@ -111,8 +116,10 @@ export function DateField({ value, onChange, min, max, className, clearable, ...
     const d = parseDmy(t, anchor);
     if (ok(d)) {
       setText(dmy(d));
+      onReject?.('');
       if (d !== value) onChange?.(valueEvent(d));
-    } else setText(shown);
+    } else if (onReject) onReject(t.trim());
+    else setText(shown);
   };
   const change = (e: { target: { value: string } }) => {
     const t: string = e.target.value;

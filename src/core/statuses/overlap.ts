@@ -31,6 +31,10 @@ const endOf = (x: Pick<Status, 'to' | 'open'>) => (x.open ? OPEN_END : x.to);
 export const nextTop = (statuses: Status[], pid: number) =>
   1 + Math.max(0, ...statuses.filter((x) => x.pid === pid).map((x) => x.top || 0));
 
+/** One ends on `day` at an hour and the other starts that day at the same hour or later: they only meet (PR 2.5, the hospital closed at the hour of the sick leave). */
+const endsBefore = (a: Status, b: Status) => !a.open && !!a.toTime && !!b.fromTime && a.to === b.from && a.toTime <= b.fromTime;
+const meetAtHour = (a: Status, b: Status) => endsBefore(a, b) || endsBefore(b, a);
+
 /** Pairs of absences of the same person that overlap and have not ended (on days from today on), sorted by day. */
 export function overlapsOf(statuses: Status[], today: ISODate): Overlap[] {
   const byPid = statuses
@@ -42,6 +46,7 @@ export function overlapsOf(statuses: Status[], today: ISODate): Overlap[] {
         const from = a.from > b.from ? a.from : b.from;
         const e = endOf(a) < endOf(b) ? endOf(a) : endOf(b);
         if (from > e) return [];
+        if (from === e && meetAtHour(a, b)) return [];
         const day = from > today ? from : today;
         const first = statusesOn(statuses, pid, day).filter((x) => x === a || x === b);
         return [{ pid, from, to: e === OPEN_END ? day : e, list: first.length === 2 ? first : [a, b] }];
