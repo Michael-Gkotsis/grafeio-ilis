@@ -22,6 +22,13 @@ import type { UserLists } from '../model/lists';
 import { dutyIndexOf } from '../duty/dutyIndex';
 import { upper } from '../lib/text';
 import { withArticle } from '../lib/greek';
+import { HK } from '../model/unit';
+
+/**
+ * The one sentence that says when a penalty is in force and where it is written (P-054, P-111 c, P-146 a, P-255 b).
+ * A penalty applies at once (`noPending`, core/model/status.ts), so every screen says this and none says «όταν εγκριθεί».
+ */
+export const punApplyNote = (): string => 'ισχύει αμέσως και γράφεται στην ' + HK() + ' (4. Ποινές)';
 
 /** Highest days per kind; above them the app warns (it does not forbid). */
 export const PUN_MAX: Record<string, number> = { Κράτηση: 8, 'Στέρηση εξόδου': 4 };

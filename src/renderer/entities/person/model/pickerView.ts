@@ -3,10 +3,11 @@
 // Does NOT: render anything or know the markup (ui/PersonPicker.tsx does).
 // Owner layer: renderer/entities/person. Why: view logic lives in `model/`, the component only draws.
 // Covering test: test/screens-main.test.ts (pickers in dialogs), test/ux-names.test.ts (search by Greek/Latin text).
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { Person } from '../../../../shared/domain';
 import { useFloat } from '../../../shared/ui';
 import { useStore } from '../../../shared/model/store';
+import { roomChips } from './rooms';
 import { searchPeople } from './search';
 
 /** A row of the list: the person and the reason they cannot be chosen (`null`: free). */
@@ -23,6 +24,11 @@ export interface PickerInput {
   /** Another list than the soldiers (guard duties, ΕΠΟΠ/ΟΒΑ cadre with duties). */
   people?: Person[];
   unavailable?: (p: Person) => string | null | undefined;
+  /**
+   * Many people in a hurry (P-120, P-221): room chips, the text stays after a pick, Enter adds only when ONE name
+   * matches (or after an arrow key), and the list closes after a pick. Multiple mode only.
+   */
+  bulk?: boolean;
   onBlocked?: (p: Person, why: string) => void;
   /** Called with the picked id in single mode. */
   onPickOne: (id: number) => void;
@@ -32,26 +38,21 @@ export interface PickerInput {
 
 /** Everything the markup reads. */
 export function usePersonPicker(input: PickerInput) {
-  const { multiple, chosen, people, unavailable, onBlocked, onPickOne, onPickMany } = input;
+  const { multiple, chosen, people, unavailable, bulk, onBlocked, onPickOne, onPickMany } = input;
   const { state, today } = useStore();
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState(0);
+  // bulk: an arrow key says «this row, I mean it»; typing resets it
+  const [moved, setMoved] = useState(false);
   const dq = useDeferredValue(q);
   const all: Person[] = people || state.people;
   const pm = useMemo(() => new Map(all.map((p) => [p.id, p])), [all]);
-  // Everyone who matches, not only the first 8 (@decision Michael 17/10: «να τους βγάζεις όλους στο search»); the
-  // list scrolls. Cadre members (when the list has any) come last, in their own group.
-  const items = useMemo(() => {
-    const l: PickerRow[] = searchPeople(all, dq)
-      .filter((p) => !chosen.includes(p.id))
-      .map((p) => ({ p, na: unavailable ? unavailable(p) : null }));
-    return l.some((x) => x.p.cid) ? [...l.filter((x) => !x.p.cid), ...l.filter((x) => x.p.cid)] : l;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dq, chosen.join(','), unavailable, all]);
+  const items = usePickerRows(all, dq, chosen, unavailable);
   useEffect(() => {
     const i = items.findIndex((x) => !x.na);
     setSel(i < 0 ? 0 : i);
+    setMoved(false);
   }, [items]);
   const box = useRef<HTMLInputElement>(null);
   const pos = useFloat(box, open, 420);
@@ -73,12 +74,105 @@ export function usePersonPicker(input: PickerInput) {
     }
     if (multiple) {
       onPickMany([...chosen, x.p.id]);
-      setQ('');
+      // bulk: the text stays for the next namesake and the list closes, so it never covers «Συνέχεια»
+      if (bulk) setOpen(false);
+      else setQ('');
     } else {
       setOpen(false);
       setQ('');
       onPickOne(x.p.id);
     }
   };
-  return { state, today, q, setQ, open, setOpen, sel, setSel, pm, items, box, pos, list, pick };
+  const rooms = useRoomChips(bulk && multiple, all, dq, chosen, unavailable);
+  /** A whole room at once: the text goes, because the room chip used it up. */
+  const pickRoom = (ids: number[]) => {
+    onPickMany([...chosen, ...ids]);
+    setQ('');
+    setOpen(false);
+  };
+  /** Enter in bulk mode: only when one name matches, or the user moved to a row with an arrow. */
+  const enter = () => {
+    if (!bulk || items.length === 1 || moved) pick(sel);
+  };
+  return {
+    state,
+    today,
+    q,
+    setQ,
+    open,
+    setOpen,
+    sel,
+    setSel,
+    pm,
+    items,
+    box,
+    pos,
+    list,
+    pick,
+    rooms,
+    pickRoom,
+    enter,
+    setMoved,
+  };
+}
+
+/**
+ * The keys of the search box: arrows move (and in bulk mode say «this row, I mean it»), Enter picks (in bulk mode only
+ * when one name matches or after an arrow), Escape closes the list, Backspace on an empty box takes the last chip back.
+ * @param chosen - the chosen ids in multiple mode, else null
+ * @param onChange - multiple mode: gets the list without the last one
+ */
+export function pickerKeys(
+  v: ReturnType<typeof usePersonPicker>,
+  chosen: number[] | null,
+  onChange: ((ids: number[]) => void) | undefined,
+) {
+  return (e: KeyboardEvent<HTMLInputElement>) => {
+    const { q, open, setOpen, setSel, items } = v;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setOpen(true);
+      v.setMoved(true);
+      setSel((i) => Math.min(items.length - 1, i + 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      v.setMoved(true);
+      setSel((i) => Math.max(0, i - 1));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      v.enter();
+    } else if (e.key === 'Escape' && open) {
+      e.stopPropagation();
+      setOpen(false);
+    } else if (e.key === 'Backspace' && !q && chosen?.length) {
+      onChange?.(chosen.slice(0, -1));
+    }
+  };
+}
+
+// The room chips of the bulk mode, worked out again only when the text, the choice or the list changes.
+function useRoomChips(
+  on: boolean | undefined,
+  all: Person[],
+  text: string,
+  chosen: number[],
+  unavailable: PickerInput['unavailable'],
+) {
+  return useMemo(
+    () => (on ? roomChips(all, text, chosen, unavailable) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [on, text, chosen.join(','), unavailable, all],
+  );
+}
+
+// Everyone who matches, not only the first 8 (@decision Michael 17/10: «να τους βγάζεις όλους στο search»); the
+// list scrolls. Cadre members (when the list has any) come last, in their own group.
+function usePickerRows(all: Person[], text: string, chosen: number[], unavailable: PickerInput['unavailable']) {
+  return useMemo(() => {
+    const l: PickerRow[] = searchPeople(all, text)
+      .filter((p) => !chosen.includes(p.id))
+      .map((p) => ({ p, na: unavailable ? unavailable(p) : null }));
+    return l.some((x) => x.p.cid) ? [...l.filter((x) => !x.p.cid), ...l.filter((x) => x.p.cid)] : l;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, chosen.join(','), unavailable, all]);
 }

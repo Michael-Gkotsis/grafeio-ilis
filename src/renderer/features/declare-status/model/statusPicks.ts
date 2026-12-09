@@ -7,7 +7,7 @@
 // Covering test: test/screens-dialogs-forms.test.ts (step 2 snapshot), test/status-fix.test.ts.
 import type { ListItem } from '../../../../core/model/lists';
 import { TYPES, TYPE_KEYS, type Status, type TypeKey } from '../../../../shared/domain';
-import { punLbl } from '../../../../shared/punish';
+import { punApplyNote, punLbl } from '../../../../shared/punish';
 import { leavePhrase } from '../../../../shared/ranks';
 import { HK } from '../../../../shared/unit';
 
@@ -109,7 +109,7 @@ export function statusPicks(
             kind: n,
             short: 'Ποινή',
             long: punLbl(n),
-            help: sum({ type: k, kind: n }) + ' · ισχύει αμέσως και γράφεται στην ' + HK() + ' (4. Ποινές)',
+            help: sum({ type: k, kind: n }) + ' · ' + punApplyNote(),
           })),
           ...own,
         ];

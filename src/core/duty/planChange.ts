@@ -254,7 +254,7 @@ export function planStatusChange(s: AppState, cmd0: StatusCmd, today?: ISODate):
   }
   const rows = (k: number) => '+' + k + (k > 1 ? ' γραμμές' : ' γραμμή');
   if (cmd.type === 'PUN')
-    files.push({ fn: HK(), desc: 'Αιτείται στις Αποφάσεις Διοικητή (4. Ποινές)· ισχύει όταν εγκριθεί' });
+    files.push({ fn: HK(), desc: 'Γράφεται στις Αποφάσεις Διοικητή (4. Ποινές)· ισχύει αμέσως' });
   else if (isNote && !medNoteXl(cmd, lists)) {
     // note: nothing in the files
   } else if (t.cat === 'med' || t.cat === 'other')

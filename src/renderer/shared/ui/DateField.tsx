@@ -28,6 +28,9 @@ export interface DateFieldProps extends Omit<ComboProps, 'value' | 'onChange' | 
   clearable?: boolean;
 }
 
+// Milliseconds of rest after which a typed, valid day is taken without Enter or leaving the field.
+const TYPED_PAUSE = 800;
+
 // The Combo value of the last option: opens the browser's date picker.
 const CAL = '\u0001cal';
 
@@ -62,13 +65,36 @@ function dateOptions({ settings, today, anchor, min, ok }: OptionsInput): ComboO
   ];
 }
 
+/**
+ * The text the field shows after its value changed. After a commit by the pause (`paused`) the user may still be
+ * typing («15/1» then «2» for 15/12), so the typed text stays; else the text is the formatted date.
+ * @see test/pr26-date-pause.test.ts
+ */
+export function textAfterValue(shown: string, typed: string, paused: boolean): string {
+  return paused ? typed : shown;
+}
+
+// The browser's date picker; an old engine without `showPicker` just gets the focus.
+function openCalendar(input: HTMLInputElement | null) {
+  try {
+    input?.showPicker();
+  } catch {
+    input?.focus();
+  }
+}
+
 /** The date field. */
 export function DateField({ value, onChange, min, max, className, clearable, ...rest }: DateFieldProps) {
   const { state, today } = useStore();
   const shown = value ? dmy(value) : '';
   const [text, setText] = useState(shown);
-  useEffect(() => setText(shown), [shown]);
+  // true after the pause took a half-typed day: the text stays as typed until blur / Enter / a pick (P-221 b)
+  const paused = useRef(false);
+  useEffect(() => setText((t) => textAfterValue(shown, t, paused.current)), [shown]);
   const cal = useRef<HTMLInputElement>(null);
+  // a typed day without a year or without leaving the field still counts after a short pause (P-221 b)
+  const idle = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(idle.current), []);
   const ok = (d: ISODate | null): d is ISODate => !!d && (!min || d >= min) && (!max || d <= max);
   const anchor = value || today;
   const opts = useMemo(
@@ -76,6 +102,7 @@ export function DateField({ value, onChange, min, max, className, clearable, ...
     [anchor, today, min, max, state.settings],
   );
   const commit = (t: string) => {
+    paused.current = false;
     if (clearable && !t.trim()) {
       setText('');
       if (value) onChange?.(valueEvent(''));
@@ -90,17 +117,21 @@ export function DateField({ value, onChange, min, max, className, clearable, ...
   const change = (e: { target: { value: string } }) => {
     const t: string = e.target.value;
     if (t === CAL) {
-      try {
-        cal.current?.showPicker();
-      } catch {
-        cal.current?.focus();
-      }
+      openCalendar(cal.current);
       return;
     }
+    paused.current = false;
     setText(t);
     // with the year, or from the list: at once; otherwise when you leave the field or press Enter
     const d = parseDmy(t, anchor);
+    clearTimeout(idle.current);
     if (ok(d) && /\d{4}\s*$/.test(t) && d !== value) onChange?.(valueEvent(d));
+    else if (ok(d) && d !== value) {
+      idle.current = setTimeout(() => {
+        paused.current = true;
+        onChange?.(valueEvent(d));
+      }, TYPED_PAUSE);
+    }
   };
   return (
     <Fragment>
@@ -113,10 +144,11 @@ export function DateField({ value, onChange, min, max, className, clearable, ...
         value={text}
         aria-invalid={(text && !ok(parseDmy(text, anchor))) || undefined}
         onChange={change}
-        onBlur={() => commit(text)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') commit(text);
+        onBlur={() => {
+          clearTimeout(idle.current);
+          commit(text);
         }}
+        onKeyDown={(e) => e.key === 'Enter' && commit(text)}
       />
       <input
         ref={cal}
