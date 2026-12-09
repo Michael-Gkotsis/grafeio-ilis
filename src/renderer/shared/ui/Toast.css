@@ -9,7 +9,8 @@
 .ui-toasts {
   position: fixed;
   left: calc(var(--side-w) + 16px);
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  /* PR 2.7 (P-077, P-131): at the top, over the title line, where no row has a button; before, the bottom stack hid them */
+  top: calc(var(--top-h) + 10px);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -112,12 +113,9 @@
     width: 0;
   }
 }
-/* toasts sit bottom left next to the menu, never over the «Αποθήκευση» buttons on the right */
+/* toasts sit top left next to the menu, never over the buttons of a row */
 body:has(.shell.is-rail) .ui-toasts {
   left: calc(var(--rail-w) + 16px);
-}
-body:has(.pendbar) .ui-toasts {
-  bottom: 80px;
 }
 .ui-toast__a button {
   background: none;
@@ -153,7 +151,7 @@ body:has(.pendbar) .ui-toasts {
     left: 16px;
     right: 16px;
     width: auto;
-    bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom, 0px));
+    top: calc(var(--top-h) + 8px);
   }
 }
 

@@ -7,6 +7,7 @@
 // Covering test: test/screens-main.test.ts, test/outs-page-view.test.ts.
 import { useCallback, useMemo } from 'react';
 import { useNav, useOpenFrom, useStore } from '../../../shared/model';
+import { usePending } from '../../../shared/lib/pending';
 import { useRowH } from '../../../shared/lib/prefs';
 import { useMedia, useToast, useViewportHeight } from '../../../shared/ui';
 import { addDays } from '../../../../shared/dates';
@@ -19,6 +20,7 @@ import { isSat } from '../../../../shared/weekend';
 import { makeOutsHandlers } from './outsActions';
 import { useOutsDraft } from './useOutsDraft';
 import { useOutsFilter, useOutsRows } from './useOutsRows';
+import { leaveWords } from './leaveWords';
 import { countAuto, countOf, outCounts, outDaysOf, pendingDays, saveFacts, sunWhyOf, withChoice, type OutVal } from './view';
 
 /**
@@ -78,6 +80,18 @@ export function useOuts() {
   const day = { state, nav, today, date, outDays, rooms, people, sat, sunBackOnly, sunLeave };
   const input = { state, run, undoMark, toast, today, date, rooms, people, room, reasons, aways, draft, setDraft };
   const save = { auto: autoOn(state), changes, noteChanges, warns, nChanges, sunBackOnly, sunLeave, pmO, setConfirm };
+  const handlers = makeOutsHandlers(input, save);
+  // PR 2.7 (P-258): a link or another screen with changes that wait asks first; the banner above the list is the bar
+  usePending(nChanges > 0, {
+    label: 'Εξοδούχοι',
+    bar: false,
+    words: leaveWords(nChanges, date),
+    save: handlers.save,
+    discard: () => {
+      setDraft(saved);
+      setNotes(savedNotes);
+    },
+  });
   return {
     ...dr,
     ...fl,
@@ -85,7 +99,7 @@ export function useOuts() {
     ...counts,
     ...facts,
     ...day,
-    ...makeOutsHandlers(input, save),
+    ...handlers,
     autoDay,
     autoIds,
     autoN,

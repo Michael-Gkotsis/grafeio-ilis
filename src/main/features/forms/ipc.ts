@@ -9,6 +9,7 @@
 // Why: moved verbatim from main.ts (Phase 4.5), same channels in the same order. `forms` in the settings is a frozen
 //   data contract (CLAUDE.md rule 3); only the main process changes it, through `formSave`.
 // Covering test: test/ipc-contract.test.ts (channels), test/ipc-guards*.test.ts; the Electron comparison in the PR.
+import { formWord } from '../../../core/model/formWords';
 import fs from 'fs';
 import path from 'path';
 import { dialog, shell } from 'electron';
@@ -44,7 +45,10 @@ export function registerFormsIpc(pickXlsx: (title: string) => Promise<string | n
     const r = runCmd({
       t: 'setSettings',
       settings: { forms },
-      text: 'έντυπο ' + f + (b?.file ? ': ' + path.basename(b.file) : b?.dir ? ': φάκελος ' + b.dir : ': προεπιλογή'),
+      text:
+        'έντυπο ' +
+        formWord(f) +
+        (b?.file ? ': ' + path.basename(b.file) : b?.dir ? ': φάκελος ' + b.dir : ': προεπιλογή'),
     });
     return r.ok ? reply(r.text, false) : r;
   });

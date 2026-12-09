@@ -17,6 +17,15 @@ export const outsNext = (o: Outs) => {
         title={'Έχεις ' + o.nChanges + (o.nChanges === 1 ? ' αλλαγή' : ' αλλαγές') + ' που δεν αποθηκεύτηκαν'}
         actions={
           <>
+            {o.autoDay !== 'on' && (
+              <Button
+                variant="outline"
+                onClick={o.allCan}
+                data-tip="Βάζει «Έξοδος» σε όσους επιτρέπεται και δεν έχουν ήδη επιλογή"
+              >
+                {o.room == null ? 'Βγάλε όλους όσοι μπορούν' : 'Θάλαμος ' + o.room + ': βγάλε όσους μπορούν'}
+              </Button>
+            )}
             <Button
               variant="outline"
               onClick={() => {

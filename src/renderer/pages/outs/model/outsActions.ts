@@ -134,7 +134,7 @@ export function makeSave(a: SaveIn) {
       },
       false,
     );
-    if (!done) return;
+    if (!done) return false;
     setConfirm(false);
     toast({
       text:
@@ -147,6 +147,7 @@ export function makeSave(a: SaveIn) {
         (sunLeave.length ? '. Άδεια από Κυριακή: ' + names(sunLeave) : ''),
       actions: [undoMark()],
     });
+    return true;
   };
 }
 

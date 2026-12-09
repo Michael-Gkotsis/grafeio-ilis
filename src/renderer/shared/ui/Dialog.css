@@ -105,10 +105,6 @@
 .ui-dialog--full .ui-dialog__foot {
   border-radius: 0;
 }
-/* the toasts stay above the bar at the bottom of a whole-window dialog */
-body:has(.ui-dialog--full) .ui-toasts {
-  bottom: 76px;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .ui-overlay,

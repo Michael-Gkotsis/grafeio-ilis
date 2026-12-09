@@ -8,6 +8,15 @@
 // @decision Michael 22/10: «να μην έχουμε regression»; before this, a change was lost silently.
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 
+/** The words of the leave question when a card brings its own. */
+export interface PendingWords {
+  title: string;
+  text: string;
+  save: string;
+  discard: string;
+  stay: string;
+}
+
 /**
  * One card's unsaved work.
  * `bar: false`: the page has its own «Αποθήκευση»/«Άκυρο» (Έντυπα › creation page): no bar at the bottom, only the
@@ -15,6 +24,8 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
  */
 export interface Pending {
   label: string;
+  /** Own words of the leave question (Εξοδούχοι: «Αποθήκευση / Χωρίς αποθήκευση / Μένω»); else the common ones. */
+  words?: PendingWords;
   save: () => Promise<unknown> | unknown;
   discard: () => void;
   bar?: false;

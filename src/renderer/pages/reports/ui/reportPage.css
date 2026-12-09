@@ -384,10 +384,9 @@
   }
 }
 
-/* the toasts stay above the bar at the bottom, and start at the left edge (there is no side menu on this page) */
+/* the toasts start at the left edge (there is no side menu on this page) */
 @media (min-width: 981px) {
   body:has(.rep-page) .ui-toasts {
     left: 16px;
-    bottom: 72px;
   }
 }

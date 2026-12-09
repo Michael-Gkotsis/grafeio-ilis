@@ -14,6 +14,7 @@ export function PendingBar() {
   const asking = useLeaveAsk();
   const [busy, setBusy] = useState(false);
   const names = [...new Set(list.map((p) => p.label))].join(', ');
+  const words = list.find((p) => p.words)?.words;
   const shown = list.some((p) => p.bar !== false);
   const saveThen = async (go?: () => void) => {
     setBusy(true);
@@ -48,12 +49,12 @@ export function PendingBar() {
       {asking && list.length > 0 && (
         <Dialog
           role="alertdialog"
-          title="Δεν αποθηκεύτηκαν οι αλλαγές"
+          title={words?.title ?? 'Δεν αποθηκεύτηκαν οι αλλαγές'}
           onClose={closeLeaveAsk}
           footer={
             <>
               <Button variant="ghost" onClick={closeLeaveAsk}>
-                Μείνε εδώ
+                {words?.stay ?? 'Μείνε εδώ'}
               </Button>
               <Button
                 variant="outline"
@@ -64,16 +65,22 @@ export function PendingBar() {
                   asking();
                 }}
               >
-                Πέτα τις αλλαγές
+                {words?.discard ?? 'Πέτα τις αλλαγές'}
               </Button>
               <Button data-autofocus="" disabled={busy} onClick={() => saveThen(asking)}>
-                Αποθήκευση και συνέχεια
+                {words?.save ?? 'Αποθήκευση και συνέχεια'}
               </Button>
             </>
           }
         >
           <p style={{ margin: 0 }}>
-            Άλλαξες <b>{names}</b> και δεν το αποθήκευσες. Αν συνεχίσεις χωρίς αποθήκευση, οι αλλαγές χάνονται.
+            {words ? (
+              words.text
+            ) : (
+              <>
+                Άλλαξες <b>{names}</b> και δεν το αποθήκευσες. Αν συνεχίσεις χωρίς αποθήκευση, οι αλλαγές χάνονται.
+              </>
+            )}
           </p>
         </Dialog>
       )}
