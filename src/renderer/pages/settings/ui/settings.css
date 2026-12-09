@@ -23,6 +23,11 @@
 }
 .settings__tabs {
   margin-bottom: var(--gap-3);
+  overflow-x: auto; /* a long tab row scrolls inside itself, never the page (1024 px target) */
+}
+.settings__tabs .ui-tabs {
+  width: max-content;
+  min-width: 100%;
 }
 
 /* Group list. Sticky below the top bar, like the guide topic list. */
