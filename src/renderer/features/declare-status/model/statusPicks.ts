@@ -65,6 +65,17 @@ const ownMedPick = (m: ListItem, sum: PickSummary): StatusPick => ({
     : sum({ type: m.like as TypeKey, kind: m.name }) + (m.warn ? ' · προειδοποίηση όταν μπαίνει σε υπηρεσία' : ''),
 });
 
+/** A move reason that keeps the man in the strength, as a status: the secondment `APS` with the reason as its kind. */
+const movePick = (name: string, sum: PickSummary): StatusPick => ({
+  key: 'APS:' + name,
+  cat: 'other',
+  type: 'APS',
+  kind: name,
+  short: name,
+  long: name + ' (απόσπαση)',
+  help: sum({ type: 'APS', kind: name }),
+});
+
 /**
  * All statuses in one list: every kind of leave and penalty on its own, and the user's own medical kinds next to the
  * built-in ones.
@@ -72,6 +83,7 @@ const ownMedPick = (m: ListItem, sum: PickSummary): StatusPick => ({
  * @param leaveKinds - the leave kinds of the user's lists
  * @param meds - the user's own medical kinds (Ρυθμίσεις › Υπηρεσίες και αργίες)
  * @param sum - the one-line help of a status
+ * @param moves - the move reasons that keep the man in the strength («ΣΧΟΛΕΙΟ»…): each is a secondment with that reason (PR 2.5, P-058)
  * @decision Michael 18/10: the own medical kinds come after the last built-in medical status.
  * @decision Michael 4/11: «Μόνο σημείωση».
  */
@@ -80,6 +92,7 @@ export function statusPicks(
   leaveKinds: string[],
   meds: ListItem[],
   sum: PickSummary,
+  moves: string[] = [],
 ): StatusPick[] {
   const lastMed = TYPE_KEYS.filter((x) => TYPES[x].cat === 'med').slice(-1)[0];
   return CATS.flatMap(([c]) =>
@@ -119,7 +132,8 @@ export function statusPicks(
           ? 'Υπηρεσία εκτός δικών μας (π.χ. ΣΤΕΠ): δεν μπαίνει στις υπηρεσίες μας· φαίνεται στη Δύναμη και στο Σήμερα, και προαιρετικά στην ' +
             HK()
           : sum({ type: k });
-      return [{ key: k, cat: c, type: k, short: t.label, long: t.long, help }, ...own];
+      const moveOwn = k === 'APS' ? moves.map((n) => movePick(n, sum)) : [];
+      return [{ key: k, cat: c, type: k, short: t.label, long: t.long, help }, ...moveOwn, ...own];
     }),
   );
 }

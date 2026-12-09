@@ -36,6 +36,8 @@ export interface DeclareInitial {
   hkCol?: string;
   noOut?: boolean;
   dest?: string;
+  /** «Παράταση…» (PR 2.5, P-137): the same window as the correction, with the end date ready to change and its own words. */
+  extend?: boolean;
   /** A leave with an early departure: the official first day (`from`/`fromTime` are the early departure). */
   leaveFrom?: ISODate;
 }
@@ -121,6 +123,9 @@ export interface CmdParts {
   tPre: string | null;
   /** Leave overlap: the new leave shows in the grids where it overlaps another (Michael 28/11). */
   top: boolean;
+  /** PR 2.5: the open hospitals to close at the start (P-257) and «Βγάλε τις εξόδους…» (P-237); `[]` / false = nothing. */
+  closeIds: string[];
+  dropOuts: boolean;
 }
 
 /** The command of the draft: only the fields that belong to the type, the rest `undefined`. */
@@ -134,7 +139,7 @@ export function statusCmdOf(draft: DeclareDraft, x: CmdParts): StatusCmd {
   return {
     ...cmd,
     open: x.open || undefined,
-    kind: x.hasKind ? cmd.kind : x.med ? x.med.name : undefined,
+    kind: x.hasKind ? cmd.kind : x.med ? x.med.name : cmd.type === 'APS' && cmd.kind ? cmd.kind : undefined,
     note: cmd.note || undefined,
     by: isPun ? cmd.by : undefined,
     reason: isPun ? cmd.reason : undefined,
@@ -145,6 +150,8 @@ export function statusCmdOf(draft: DeclareDraft, x: CmdParts): StatusCmd {
     unlockPast: x.unlock || undefined,
     force: x.ack || undefined,
     top: x.top || undefined,
+    closeIds: x.closeIds.length ? x.closeIds : undefined,
+    dropOuts: x.dropOuts || undefined,
     minus: (isKol && cmd.minus) || undefined,
     hkCol: isKol && cmd.minus ? cmd.hkCol : undefined,
     noOut: (isKol && cmd.noOut) || undefined,

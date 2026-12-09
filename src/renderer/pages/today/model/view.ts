@@ -92,8 +92,9 @@ export function scanRecords(
     if (s.from <= today && s.to >= today && rec) o.nRec++;
     if (!known) continue;
     // Only medical records and penalties: leaves show in «Ποιοι γυρίζουν» (not the same person three times)
-    if (s.to === today && rec) o.ending.push(s);
-    if (s.to === tomorrow && (rec || s.type === 'PUN')) o.endTom.push(s);
+    // P-105 c: a record with no end holds today's date as its end; it is not «λήγει σήμερα»
+    if (s.to === today && rec && !s.open) o.ending.push(s);
+    if (s.to === tomorrow && !s.open && (rec || s.type === 'PUN')) o.endTom.push(s);
     if (isRecordExpiredOn(s, today)) o.expired.push(s);
   }
   return o;

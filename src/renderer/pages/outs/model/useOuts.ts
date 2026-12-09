@@ -5,6 +5,7 @@
 //   store, toast, nav, media, draft, filters, rows, Sunday reasons, returns, setters, open, height, people map,
 //   row height.
 // Covering test: test/screens-main.test.ts, test/outs-page-view.test.ts.
+import { awayDeltaOf } from './outDelta';
 import { useCallback, useMemo } from 'react';
 import { useNav, useOpenFrom, useStore } from '../../../shared/model';
 import { usePending } from '../../../shared/lib/pending';
@@ -63,7 +64,7 @@ export function useOuts() {
   const open = useOpenFrom(rows);
   const height = useViewportHeight(mobile ? 380 : 470);
   const c0 = strengthOf(view, date, mins(dayTimes(state, date).out)); // «Παρόντες απόψε»: from the start of going out
-  const awayDelta = diffs.reduce((a, c) => a + (c.to ? 1 : 0) - (c.from ? 1 : 0), 0);
+  const awayDelta = awayDeltaOf(diffs, aways); // P-237 b: a man who is away tonight does not move «Παρόντες απόψε»
   const pmO = useMemo(() => personMap(state.people), [state.people]);
   // Who goes out against the rules or with ΔΝ without the right: shown in «Τι θα αλλάξει», saving asks to confirm.
   // «ΔΝ ΣΚ» people who come back on Sunday morning (duty or something else on Sunday) or leave then.

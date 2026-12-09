@@ -8,10 +8,11 @@
 import type { StatusPlan } from '../../../../core/duty/planChange';
 import { planStatusChanges } from '../../../../shared/rules';
 import { isAbsence } from '../../../../core/statuses/overlap';
+import { TYPES } from '../../../../shared/domain';
 import { timeNames } from '../../../../shared/hours';
 import { rkShort } from '../../../entities/person';
 import { preProblem } from '../../../entities/status';
-import type { DeclareDerived } from './derive';
+import { closeOffered, type DeclareDerived } from './derive';
 import type { DeclareState } from './state';
 import type { StatusPick } from './statusPicks';
 
@@ -53,13 +54,13 @@ function whenError(s: DeclareState, v: DeclareDerived): string | null {
 
 /** «Αποθήκευση»: runs the command, closes, and tells what was done (with «Αναίρεση» and maybe «Βρες αντικαταστάτη»). */
 const applyOf = (s: DeclareState, v: DeclareDerived, plan: StatusPlan | null, onClose: () => void) => async () => {
-  const { store, toast, nav, fix, cmd, pm } = s;
+  const { store, toast, nav, fix, cmd, pm, extend } = s;
   const { run, undoMark } = store;
   const { cmds, full, medPicks, med, t } = v;
   if (
     !(await run(
       fix
-        ? { t: 'replaceStatus', id: fix.id, cmds }
+        ? { t: 'replaceStatus', id: fix.id, cmds, ...(extend ? { word: 'Παράταση' } : {}) }
         : cmds.length > 1
           ? { t: 'declareMany', cmds }
           : { t: 'declare', cmd: full },
@@ -80,7 +81,7 @@ const applyOf = (s: DeclareState, v: DeclareDerived, plan: StatusPlan | null, on
   toast({
     text:
       (fix
-        ? 'Διορθώθηκε ' + (cmd.type === 'PUN' ? 'η ποινή' : names) + ': '
+        ? (extend ? 'Παράταση ' : 'Διορθώθηκε ') + (cmd.type === 'PUN' ? 'η ποινή' : names) + ': '
         : cmd.type === 'PUN'
           ? 'Ποινή: '
           : 'Δηλώθηκε ' + names + ': ') + w,
@@ -96,7 +97,7 @@ export function declareActions(
   onClose: () => void,
 ): DeclareActions {
   const { store, cmd, base, ack, picks, medSel, setErr, setAck, setStep, setPicked, setMedSel, setCmd } = s;
-  const { setOvAsk, setTopNew } = s;
+  const { setOvAsk, setTopNew, setCloseIt, setDropOuts } = s;
   const next = () => {
     const bad = whenError(s, v);
     if (bad) {
@@ -105,12 +106,17 @@ export function declareActions(
     }
     // overlap or «no out»: a warning and a confirmation, not a ban (Michael, 17/10)
     const p = planStatusChanges(base, v.cmds, store.today);
-    if (p.overlaps.length + p.blocked.length && !ack) {
+    // an out on the days of an absence is asked on its own line (`outs`, P-237), not as an overlap
+    const overlaps = TYPES[v.full.type].cat === 'out' ? p.overlaps : p.overlaps.filter((o) => TYPES[o.status.type].cat !== 'out');
+    if (overlaps.length + p.blocked.length + p.outs.length && !ack) {
       // leave overlap (Michael 28/11): which one the grids show is asked under the warning, the new one by default
-      setOvAsk(isAbsence(v.full) ? p.overlaps.filter((o) => isAbsence(o.status)) : []);
+      const asks = isAbsence(v.full) ? overlaps.filter((o) => isAbsence(o.status)) : [];
+      setOvAsk(asks);
       setTopNew(true);
+      setCloseIt(closeOffered(asks, v.full.from));
+      setDropOuts(true);
       setAck(true);
-      setErr({ overlaps: p.overlaps, blocked: p.blocked });
+      setErr({ overlaps, blocked: p.blocked, outs: p.outs });
       return;
     }
     setStep(4);

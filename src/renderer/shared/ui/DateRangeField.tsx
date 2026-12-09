@@ -4,7 +4,8 @@
 // «Έως» by the same number of days.
 // Owner layer: renderer/shared/ui.
 // Covering test: test/date-time-fields.test.ts, test/screens-dialogs-forms.test.ts.
-import { addDays, daysBetween, dayName, type ISODate } from '../../../shared/dates';
+import { useEffect, useState } from 'react';
+import { addDays, daysBetween, dayName, dmy, parseDmy, type ISODate } from '../../../shared/dates';
 import { useStore } from '../model/store';
 import { DateField } from './DateField';
 
@@ -18,11 +19,42 @@ export interface DateRangeFieldProps {
   onChange: (from: ISODate, to: ISODate) => void;
   /** Without an end date (only «Από»): «Χωρίς λήξη». */
   open?: boolean;
+  /** PR 2.5 (P-053): told when «Έως» holds a day that cannot be used (the text stays in the field, red); false again when fixed. */
+  onBad?: (bad: boolean) => void;
+  /** The cursor starts in «Έως» («Παράταση…»). */
+  focusTo?: boolean;
+}
+
+/** The red line under a «Έως» that cannot be used: before the start, or not a date. */
+export function badToText(text: string, from: ISODate): string {
+  const d = parseDmy(text, from);
+  if (!d) return 'Δεν διαβάζω την ημερομηνία «' + text + '». Γράψε π.χ. ' + dmy(from) + '.';
+  return 'Το «Έως» (' + dmy(d) + ') είναι πριν από το «Από» (' + dmy(from) + '). Γράψε μέρα ίδια ή μετά.';
+}
+
+/**
+ * The text a «Έως» was typed with when it cannot be used (`bad`, '' = fine), `reject` to set it, and `fresh` that changes
+ * to put the field back to the kept day. «Χωρίς λήξη» takes the field away, and so does leaving the step: no stale «bad»
+ * may keep the button closed.
+ */
+function useBadTo(open: boolean | undefined, onBad?: (bad: boolean) => void) {
+  const [bad, setBad] = useState('');
+  const [fresh, setFresh] = useState(0);
+  const reject = (t: string) => {
+    setBad(t);
+    onBad?.(!!t);
+  };
+  useEffect(() => {
+    if (open && bad) reject('');
+  }, [open]);
+  useEffect(() => () => onBad?.(false), []);
+  return { bad, reject, fresh, reset: () => setFresh(fresh + 1) };
 }
 
 /** The pair of date fields. */
-export function DateRangeField({ from, to, onChange, open }: DateRangeFieldProps) {
+export function DateRangeField({ from, to, onChange, open, onBad, focusTo }: DateRangeFieldProps) {
   const { today } = useStore();
+  const { bad, reject, fresh, reset } = useBadTo(open, onBad);
   const n = daysBetween(from, to);
   const fromField = (
     <div className="field">
@@ -35,8 +67,14 @@ export function DateRangeField({ from, to, onChange, open }: DateRangeFieldProps
         value={from}
         onChange={(e) => {
           const f = e.target.value;
+          if (!f) return;
+          // a new «Από» puts a bad «Έως» text away: the field shows the day that is really kept (P-053)
+          if (bad) {
+            reject('');
+            reset();
+          }
           // «Έως» follows «Από»: the same number of days stay (a 5-day penalty does not become 9 days, P-056 a)
-          if (f) onChange(f, to < from ? f : addDays(to, daysBetween(from, f) - 1));
+          onChange(f, to < from ? f : addDays(to, daysBetween(from, f) - 1));
         }}
       />
       <span className="field__help">{dayName(from, today)}</span>
@@ -64,16 +102,25 @@ export function DateRangeField({ from, to, onChange, open }: DateRangeFieldProps
             Έως *
           </label>
           <DateField
+            key={fresh}
             id="dr-to"
+            data-autofocus={focusTo ? '' : undefined}
             className="ui-input"
             min={from}
+            onReject={onBad ? reject : undefined}
             value={to}
             onChange={(e) => {
               const t = e.target.value;
               if (t) onChange(from, t < from ? from : t);
             }}
           />
-          <span className="field__help">{dayName(to, today)}</span>
+          {bad ? (
+            <span className="field__error" role="alert">
+              {badToText(bad, from)}
+            </span>
+          ) : (
+            <span className="field__help">{dayName(to, today)}</span>
+          )}
         </div>
       </div>
       <span className="field__help">

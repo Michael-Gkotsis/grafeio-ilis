@@ -14,11 +14,12 @@ import { normTime } from '../lib/time';
 export { normTime };
 
 /**
- * Kinds that have times: the leaves (regular, honorary, sick), hospital, STEP and the prevented (KOL). Medical kinds
- * (ΕΥ, ΕΑ…), penalties and outs are whole days.
+ * Kinds that have times: the leaves (regular, honorary, sick), hospital, STEP, the prevented (KOL) and the absences with
+ * no end (άγνοια, λιποταξία, αδικαιολόγητη απουσία: the hour he came back, P-144). Medical kinds (ΕΥ, ΕΑ…), penalties
+ * and outs are whole days.
  * @decision Michael 18/10: «and for the other statuses where it matters».
  */
-export const TIMED: TypeKey[] = ['LEAVE', 'HON', 'SICK', 'NOS', 'STEP', 'KOL'];
+export const TIMED: TypeKey[] = ['LEAVE', 'HON', 'SICK', 'NOS', 'STEP', 'KOL', 'AGN', 'LIP', 'ADK'];
 /** True when the kind carries times. */
 export const hasTimes = (t: TypeKey) => TIMED.includes(t);
 // Names of the two times: leaves use departure/return, hospital and STEP use admission/exit.

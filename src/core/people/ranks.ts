@@ -110,6 +110,14 @@ export function optionsOf(base: readonly string[], seen: Iterable<string | null 
  * know them by these.
  */
 export const MOVE_WHYS = ['ΜΕΤΑΘΕΣΗ', 'ΑΠΟΣΠΑΣΗ', 'ΑΠΟΛΥΣΗ'];
+/**
+ * The ready move reason «ΣΧΟΛΕΙΟ» (Michael 8/12, P-058): an OWN reason (not a base one: it must not take the man out of the
+ * strength) that keeps him in, absent, in the ΗΚΑΙ column «Αποσπασμένοι σε άλλη μονάδα» (`allh`): it counts as «Απόσπαση».
+ * It is not stored: `listRows` and `userItem` add it while the user has no item of that name, so units that already use
+ * the app have it without any change of stored data. A user's own item of the same name wins (that is «changed»); «Απόκρυψη»
+ * hides it from the choices.
+ */
+export const SCHOOL_MOVE: ListItem = { name: 'ΣΧΟΛΕΙΟ', col: 'allh', code: 'ΣΧΟΛ' };
 /** Base items of every list, by list id; the user's hide/add changes are layered on top by listRows. */
 export const LIST_BASE: Record<ListId, readonly string[]> = {
   soldierRanks: SOLDIER_RANKS,
@@ -173,7 +181,11 @@ export const itemName = (v: string, id: ListId = 'specs') => {
 export interface ListRow extends ListItem {
   builtin: boolean;
   hidden: boolean;
+  /** True for a ready item that is not stored (`SCHOOL_MOVE` until the user changes it). */
+  ready?: boolean;
 }
+/** The ready reason «ΣΧΟΛΕΙΟ» (by name, as stored or not): the settings only let the user hide it, never delete it. */
+export const isSchoolMove = (name: string) => itemKey(name) === itemKey(SCHOOL_MOVE.name);
 /** Every row of a list for the settings card: the base rows first, then the user's own in insertion order. */
 export function listRows(lists: UserLists | undefined, id: ListId): ListRow[] {
   const u = lists?.[id] || {};
@@ -181,17 +193,18 @@ export function listRows(lists: UserLists | undefined, id: ListId): ListRow[] {
   const base = LIST_BASE[id].map((name) => ({ name, builtin: true, hidden: hide.has(itemKey(name)) }));
   const have = new Set(LIST_BASE[id].map(itemKey));
   const add: ListRow[] = [];
-  for (const x of u.add || []) {
+  const school = id === 'moveWhys' && !(u.add || []).some((x) => itemKey(x.name || '') === itemKey(SCHOOL_MOVE.name));
+  for (const x of school ? [SCHOOL_MOVE, ...(u.add || [])] : u.add || []) {
     const k = itemKey(x.name || '');
     if (!k || have.has(k)) continue;
     have.add(k);
-    add.push({ ...x, builtin: false, hidden: hide.has(k) });
+    add.push({ ...x, builtin: false, hidden: hide.has(k), ...(x === SCHOOL_MOVE ? { ready: true } : {}) });
   }
   return [...base, ...add];
 }
 /** What the forms and the Excel dropdowns offer: the base items not hidden, plus the user's own. */
 export const listOf = (lists: UserLists | undefined, id: ListId): string[] =>
-  lists?.[id]
+  lists?.[id] || id === 'moveWhys' // the ready «ΣΧΟΛΕΙΟ» is added by `listRows` (SCHOOL_MOVE)
     ? listRows(lists, id)
         .filter((x) => !x.hidden)
         .map((x) => x.name)

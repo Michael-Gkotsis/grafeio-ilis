@@ -9,7 +9,7 @@
 // @decision Michael 18/10: the user can add ΗΚΑΙ rows («Ίλαρχος, Λοχαγός, Ταγματάρχης…»).
 // Covering tests: test/lists.test.ts, test/origin.test.ts, test/cadre-tab.test.ts.
 import { TYPES, type TypeKey } from '../model/status';
-import { itemKey, originRow, rankTxt } from './ranks';
+import { itemKey, originRow, rankTxt, SCHOOL_MOVE } from './ranks';
 import type { HkColDef, UserLists, ListId, ListItem } from '../model/lists';
 
 /**
@@ -100,7 +100,9 @@ export function hkOfRank(
 /** A user's own list item by name (ignoring accents and dots), or undefined. */
 export const userItem = (lists: UserLists | undefined, id: ListId, name: string | undefined): ListItem | undefined => {
   const k = itemKey(name || '');
-  return k ? (lists?.[id]?.add || []).find((x) => itemKey(x.name) === k) : undefined;
+  const own = k ? (lists?.[id]?.add || []).find((x) => itemKey(x.name) === k) : undefined;
+  // «ΣΧΟΛΕΙΟ» is ready for every unit (ranks.ts SCHOOL_MOVE) until the user has an item of that name
+  return own || (id === 'moveWhys' && k === itemKey(SCHOOL_MOVE.name) ? SCHOOL_MOVE : undefined);
 };
 /**
  * ΗΚΑΙ columns: prevented (HK_K) and absent (HK_A), as [key, short label, full label]. They are here and not in

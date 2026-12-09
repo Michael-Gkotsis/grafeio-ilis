@@ -4,7 +4,7 @@
 // Owner layer: renderer/features/leave-end. Why: the dialog function stays under the size limit with the same texts.
 // Covering test: test/status-fix.test.ts, test/screens-dialogs-forms.test.ts.
 import { dm } from '../../../../shared/dates';
-import { TYPES, type Status, type TypeKey } from '../../../../shared/domain';
+import { ADIK_TYPES, TYPES, type Status, type TypeKey } from '../../../../shared/domain';
 import { timeNames } from '../../../../shared/hours';
 import { statusLbl } from '../../../../shared/ranks';
 import type { UserLists } from '../../../../shared/ranks';
@@ -33,12 +33,14 @@ export interface LeaveKind {
 export function leaveKind(st: Status): LeaveKind {
   const abs = TYPES[st.type as TypeKey].cat === 'abs';
   const what = TYPES[st.type as TypeKey].long.toLowerCase();
-  const W: LeaveWording = abs
+  // P-144: an absence with no end comes back (it is not a leave: it stays in the medical list)
+  const back = abs || ADIK_TYPES.includes(st.type);
+  const W: LeaveWording = back
     ? {
-        title: 'Διακοπή άδειας',
-        cancel: 'Ακύρωση άδειας',
+        title: abs ? 'Διακοπή άδειας' : 'Επιστροφή',
+        cancel: abs ? 'Ακύρωση άδειας' : 'Σβήσε',
         go: 'Γύρισε',
-        intro: 'Γύρισε νωρίτερα (π.χ. ανακλήθηκε): η άδεια τελειώνει',
+        intro: abs ? 'Γύρισε νωρίτερα (π.χ. ανακλήθηκε): η άδεια τελειώνει' : 'Γύρισε: η ' + what + ' τελειώνει',
       }
     : { title: 'Έξοδος νωρίτερα', cancel: 'Σβήσε', go: 'Βγήκε', intro: 'Βγήκε νωρίτερα: η ' + what + ' τελειώνει' };
   return { abs, tn: timeNames(st.type), what, W };

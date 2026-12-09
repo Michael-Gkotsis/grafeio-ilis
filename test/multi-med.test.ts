@@ -36,11 +36,12 @@ describe('πολλά ιατρικά μαζί', () => {
     expect(s.statuses.filter(x => x.pid === 3)).toHaveLength(2);
     expect(planStatusChange(s, { type: 'EA', kind: 'ΕΛ ΠΟΔ', pids: [3], from: '2026-10-15', to: '2026-10-15' }, TODAY).overlaps).toHaveLength(1);
   });
-  it('άλλα είδη μένουν όπως πριν: άδεια πάνω σε άδεια δεν περνά, ιατρικό πάνω σε άδεια περνά χωρίς σημείωση', () => {
+  it('άλλα είδη μένουν όπως πριν: άδεια πάνω σε άδεια δεν περνά, ιατρικό (ΕΑ) πάνω σε άδεια περνά χωρίς σημείωση· ο ΕΥ ρωτά (P-121, Michael 8/12)', () => {
     const s0 = declare(fakeState(20), 'LEAVE', 4, TODAY, '2026-10-16');
     expect(planStatusChange(s0, { type: 'LEAVE', pids: [4], from: '2026-10-15', to: '2026-10-15' }, TODAY).overlaps).toHaveLength(1);
-    const p = planStatusChange(s0, { type: 'EY', pids: [4], from: TODAY, to: TODAY }, TODAY);
+    const p = planStatusChange(s0, { type: 'EA', pids: [4], from: TODAY, to: TODAY }, TODAY);
     expect(p.overlaps).toEqual([]); expect(p.alongside).toEqual([]);
+    expect(planStatusChange(s0, { type: 'EY', pids: [4], from: TODAY, to: TODAY }, TODAY).overlaps).toHaveLength(1);
   });
   it('κανόνες: μετρά ο πιο αυστηρός (ΕΑΡΒ + ΕΑ = όχι ένοπλη, ΕΑ + ΕΥ = καμία υπηρεσία, όχι έξοδος)', () => {
     let s = declare(fakeState(20), 'EARV', 3, TODAY);

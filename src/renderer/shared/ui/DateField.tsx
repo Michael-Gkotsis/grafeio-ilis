@@ -7,7 +7,7 @@
 // @decision 12/10: dates are written dd/mm/yyyy.
 // `onChange` gets `{ target: { value: 'εεεε-μμ-ηη' } }` like the browser's date input, only for a valid day inside
 // min/max.
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, dmy, dow, parseDmy, type ISODate } from '../../../shared/dates';
 import { holName } from '../../../shared/rules';
 import type { Settings } from '../../../shared/domain';
@@ -26,6 +26,11 @@ export interface DateFieldProps extends Omit<ComboProps, 'value' | 'onChange' | 
   max?: ISODate;
   /** An optional date: an empty field clears the date (`onChange` gets ''); else the old date comes back. */
   clearable?: boolean;
+  /**
+   * PR 2.5 (P-053): a typed day that cannot be used stays in the field (red) instead of going back to the old day, and
+   * this gets its text; it gets '' when the field is good again. Without it the text goes back, as before.
+   */
+  onReject?: (text: string) => void;
 }
 
 // Milliseconds of rest after which a typed, valid day is taken without Enter or leaving the field.
@@ -84,7 +89,7 @@ function openCalendar(input: HTMLInputElement | null) {
 }
 
 /** The date field. */
-export function DateField({ value, onChange, min, max, className, clearable, ...rest }: DateFieldProps) {
+export function DateField({ value, onChange, min, max, className, clearable, onReject, ...rest }: DateFieldProps) {
   const { state, today } = useStore();
   const shown = value ? dmy(value) : '';
   const [text, setText] = useState(shown);
@@ -111,8 +116,10 @@ export function DateField({ value, onChange, min, max, className, clearable, ...
     const d = parseDmy(t, anchor);
     if (ok(d)) {
       setText(dmy(d));
+      onReject?.('');
       if (d !== value) onChange?.(valueEvent(d));
-    } else setText(shown);
+    } else if (onReject) onReject(t.trim());
+    else setText(shown);
   };
   const change = (e: { target: { value: string } }) => {
     const t: string = e.target.value;
@@ -150,17 +157,30 @@ export function DateField({ value, onChange, min, max, className, clearable, ...
         }}
         onKeyDown={(e) => e.key === 'Enter' && commit(text)}
       />
-      <input
-        ref={cal}
-        type="date"
-        className="datefld__cal"
-        tabIndex={-1}
-        aria-hidden="true"
-        value={value || ''}
-        min={min}
-        max={max}
-        onChange={(e) => e.target.value && ok(e.target.value) && onChange?.(valueEvent(e.target.value))}
-      />
+      {calInput(cal, value, min, max, (d) => ok(d) && onChange?.(valueEvent(d)))}
     </Fragment>
+  );
+}
+
+/** The hidden native calendar that «Ημερολόγιο…» opens; `pick` gets the chosen day (empty is ignored). */
+function calInput(
+  cal: RefObject<HTMLInputElement>,
+  value: DateFieldProps['value'],
+  min: ISODate | undefined,
+  max: ISODate | undefined,
+  pick: (d: ISODate) => unknown,
+) {
+  return (
+    <input
+      ref={cal}
+      type="date"
+      className="datefld__cal"
+      tabIndex={-1}
+      aria-hidden="true"
+      value={value || ''}
+      min={min}
+      max={max}
+      onChange={(e) => e.target.value && pick(e.target.value)}
+    />
   );
 }

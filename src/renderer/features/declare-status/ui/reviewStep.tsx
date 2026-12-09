@@ -49,14 +49,14 @@ function reviewIntro(d: Declare, stBadges: ReactNode) {
       {fix && (
         <Alert tone="info">
           <span>
-            Η παλιά καταχώρηση (
+            {d.extend ? 'Η άδεια που ισχύει (' : 'Η παλιά καταχώρηση ('}
             {fix.type === 'PUN' ? 'ποινή ' + punLbl(fix.kind) : statusLbl(fix, state.settings.lists)},{' '}
             {fix.open
               ? 'από ' + dm(fix.from) + ' χωρίς λήξη'
               : fix.from === fix.to
                 ? dm(fix.from)
                 : dm(fix.from) + '–' + dm(fix.to)}
-            ) φεύγει και στη θέση της γράφεται η παρακάτω.
+            ) {d.extend ? 'παίρνει τη νέα λήξη: γράφεται η παρακάτω στη θέση της.' : 'φεύγει και στη θέση της γράφεται η παρακάτω.'}
           </span>
         </Alert>
       )}
@@ -236,7 +236,7 @@ function reviewPlan(d: Declare) {
 
 /** The closing notes of the review. */
 function reviewNotes(d: Declare) {
-  const { ack, cmd, t, isKol, open, state, ovAsk, ovRange, topNew } = d;
+  const { ack, cmd, t, isKol, open, state, ovAsk, ovRange, topNew, closeIt, closeOn, full } = d;
   return (
     <>
       {isKol && (
@@ -265,9 +265,12 @@ function reviewNotes(d: Declare) {
       )}
       {ack && ovAsk.length > 0 && (
         <span className="note">
-          Στα πλέγματα φαίνεται {topNew ? 'η νέα άδεια' : 'η παλιά άδεια'} στις μέρες {ovRange}.
+          {closeIt
+            ? 'Το νοσοκομείο κλείνει στις ' + closeOn + ' και η νέα άδεια ξεκινά εκεί. Μία αναίρεση τα γυρίζει και τα δύο.'
+            : 'Στα πλέγματα φαίνεται ' + (topNew ? 'η νέα άδεια' : 'η παλιά άδεια') + ' στις μέρες ' + ovRange + '.'}
         </span>
       )}
+      {full.dropOuts && <span className="note">Βγαίνουν και οι έξοδοι των ημερών της κατάστασης.</span>}
       <span className="note">Μπορείς να το αναιρέσεις αμέσως μετά ή από το Ιστορικό.</span>
     </>
   );

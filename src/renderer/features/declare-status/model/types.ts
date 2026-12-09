@@ -9,4 +9,4 @@ import type { StatusPlan } from '../../../../core/duty/planChange';
  * A text, or the warning that the plan found overlaps or days without out («Προσοχή: …»). The warning is data here and
  * the UI writes it, so the model has no markup.
  */
-export type DeclareError = string | Pick<StatusPlan, 'overlaps' | 'blocked'>;
+export type DeclareError = string | Pick<StatusPlan, 'overlaps' | 'blocked' | 'outs'>;

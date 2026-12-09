@@ -59,6 +59,10 @@ export function planStatusChanges(s: AppState, cmds: StatusCmd[], today?: ISODat
       ps.flatMap((p) => p.cancels),
       (x) => x.id,
     ),
+    outs: uniq(
+      ps.flatMap((p) => p.outs),
+      (x) => x.id,
+    ),
     alongside: uniq(
       ps.flatMap((p) => p.alongside),
       (x) => x.pid + '|' + x.status.id,

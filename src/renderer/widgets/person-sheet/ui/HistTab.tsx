@@ -48,7 +48,8 @@ function histItem(m: PersonSheetModel, s: Status) {
           Ώρες…
         </Button>
       )}
-      {TYPES[s.type].cat === 'abs' && awayNow(s, today, nowM) && (
+      {/* P-144: an absence with no end (and the hospital) ends here too, with the hour he came back */}
+      {hasTimes(s.type) && TYPES[s.type].away && awayNow(s, today, nowM) && (
         <Button
           variant="link"
           onClick={() => setEnd(s)}

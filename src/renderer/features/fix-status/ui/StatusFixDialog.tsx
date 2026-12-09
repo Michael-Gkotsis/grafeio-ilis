@@ -58,7 +58,14 @@ function deleteAsk({ st, desc, onClose, onBack, onRemove }: AskProps & { onBack:
 }
 
 /** The first step: «Άλλαξε» with «Άλλαξε στοιχεία…» and, for medical records and penalties, «Σβήσε (μπήκε λάθος)…». */
-function fixAsk({ st, desc, onClose, onDelete, onEdit }: AskProps & { onDelete: () => void; onEdit: () => void }) {
+function fixAsk({
+  st,
+  desc,
+  onClose,
+  onDelete,
+  onEdit,
+  onExtend,
+}: AskProps & { onDelete: () => void; onEdit: () => void; onExtend: () => void }) {
   const abs = TYPES[st.type as TypeKey].cat === 'abs';
   return (
     <Dialog
@@ -76,6 +83,11 @@ function fixAsk({ st, desc, onClose, onDelete, onEdit }: AskProps & { onDelete: 
           <Button variant="outline" onClick={onClose}>
             Άκυρο
           </Button>
+          {abs && !st.open && (
+            <Button variant="outline" onClick={onExtend} data-tip="Η άδεια συνεχίζεται: άλλαξε μόνο τη μέρα λήξης">
+              Παράταση…
+            </Button>
+          )}
           <Button data-autofocus="" onClick={onEdit}>
             Άλλαξε στοιχεία…
           </Button>
@@ -120,11 +132,16 @@ export function StatusFixDialog({ st, onClose }: StatusFixDialogProps) {
     onClose();
     nav.declare(declareParamsOf(st));
   };
+  // P-137: the same window, with the end date ready to change (the history says «Παράταση»)
+  const extend = () => {
+    onClose();
+    nav.declare(declareParamsOf(st, true));
+  };
   const remove = async () => {
     if (!(await run({ t: 'deleteStatus', id: st.id }, false))) return;
     onClose();
     toast({ text: 'Διαγράφηκε: ' + what + (p ? ' του ' + rkShort(p) : ''), actions: [undoMark()] });
   };
   if (del) return deleteAsk({ st, desc, onClose, onBack: () => setDel(false), onRemove: remove });
-  return fixAsk({ st, desc, onClose, onDelete: () => setDel(true), onEdit: edit });
+  return fixAsk({ st, desc, onClose, onDelete: () => setDel(true), onEdit: edit, onExtend: extend });
 }

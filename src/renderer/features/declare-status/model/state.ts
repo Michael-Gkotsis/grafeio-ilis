@@ -18,7 +18,7 @@ import {
   type TypeKey,
 } from '../../../../shared/domain';
 import { personMap } from '../../../../shared/rules';
-import { listOf, medKinds } from '../../../../shared/ranks';
+import { listOf, listRows, medKinds, moveStays } from '../../../../shared/ranks';
 import { useNav, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { initialDraft, type DeclareDraft, type DeclareInitial } from './draft';
@@ -34,6 +34,8 @@ export interface DeclareState {
   pm: Map<number, Person>;
   /** The record being corrected («Διόρθωση…»), if the dialog was opened with `replace`. */
   fix: Status | undefined;
+  /** «Παράταση…» of a leave (P-137): the correction window with its own words and the end date in focus. */
+  extend: boolean;
   /** The state without the record being corrected: the plan is made on it. */
   base: AppState;
   /** True when the dialog starts at the status (opened from a status button, no people yet). */
@@ -56,6 +58,15 @@ export interface DeclareState {
   /** The new leave shows in the grids on the overlapping days (the default). */
   topNew: boolean;
   setTopNew: (v: boolean) => void;
+  /** PR 2.5 (P-053): «Έως» holds a day that cannot be used; «Συνέχεια» stays closed. */
+  toBad: boolean;
+  setToBad: (v: boolean) => void;
+  /** PR 2.5 (P-257): the open hospital closes when the new absence starts (the first choice, when it is offered). */
+  closeIt: boolean;
+  setCloseIt: (v: boolean) => void;
+  /** PR 2.5 (P-237): the outs of the days of the new state leave with it (ticked by default). */
+  dropOuts: boolean;
+  setDropOuts: (v: boolean) => void;
   /** Changes fields of the draft and clears the error, the warning confirmation and the overlap question. */
   set: (patch: Partial<DeclareDraft>) => void;
   meds: ListItem[];
@@ -70,11 +81,29 @@ export interface DeclareState {
   setPicked: (v: boolean) => void;
 }
 
-/** The leave-overlap question (Michael 28/11): what it asks about and the answer. */
+/**
+ * The questions under the warning of step 3: the leave overlap (Michael 28/11) and its answers, «Κλείσε το νοσοκομείο»
+ * (P-257), «Βγάλε τις εξόδους…» (P-237), and whether «Έως» holds a day that cannot be used (P-053).
+ */
 function useOverlapAsk() {
   const [ovAsk, setOvAsk] = useState<StatusPlan['overlaps']>([]);
   const [topNew, setTopNew] = useState(true);
-  return { ovAsk, setOvAsk, topNew, setTopNew };
+  const [closeIt, setCloseIt] = useState(false);
+  const [dropOuts, setDropOuts] = useState(true);
+  const [toBad, setToBad] = useState(false);
+  return { ovAsk, setOvAsk, topNew, setTopNew, closeIt, setCloseIt, dropOuts, setDropOuts, toBad, setToBad };
+}
+
+/** Every status the declaration offers: leaves, penalties, the user's medical kinds and the move reasons that keep a man in (P-058). */
+function usePicks(settings: AppState['settings'], punKinds: string[], leaveKinds: string[], meds: ListItem[]) {
+  return useMemo(() => {
+    const bl = (blocksOf(settings) || settings.blocks) as BlockDef[];
+    const lists = settings.lists;
+    const moves = listRows(lists, 'moveWhys')
+      .filter((r) => !r.builtin && !r.hidden && moveStays(r.name, lists))
+      .map((r) => r.name);
+    return statusPicks(punKinds, leaveKinds, meds, (x) => statSummary(x, bl, lists), moves);
+  }, [settings]);
 }
 
 /** All the dialog's state hooks, in the order they had in the component. */
@@ -112,10 +141,7 @@ export function useDeclareState(initial: DeclareInitial): DeclareState {
   };
   // the user's own medical kinds (Ρυθμίσεις › Λίστες): next to the built-in ones, with the built-in type and their name as the kind
   const meds = medKinds(state.settings.lists);
-  const picks = useMemo(() => {
-    const bl = (blocksOf(state.settings) || state.settings.blocks) as BlockDef[];
-    return statusPicks(punKinds, leaveKinds, meds, (x) => statSummary(x, bl, state.settings.lists));
-  }, [state.settings]);
+  const picks = usePicks(state.settings, punKinds, leaveKinds, meds);
   // medical: one or more together for the same reason, each written on its own line in the Excel (Michael, 18/10)
   const [medSel, setMedSel] = useState<string[]>(() =>
     initial.type && TYPES[initial.type as TypeKey]?.cat === 'med'
@@ -131,6 +157,7 @@ export function useDeclareState(initial: DeclareInitial): DeclareState {
     nav,
     pm,
     fix,
+    extend: !!initial.extend && !!fix,
     base,
     statusFirst,
     order,

@@ -23,7 +23,7 @@
     "src/core/commands/handlers/phases.ts::handleEditBlock": 84,
     "src/core/commands/noteCmd.ts::noteCmd": 93,
     "src/core/duty/autofillRepair.ts::repair": 102,
-    "src/core/duty/planChange.ts::planStatusChange": 154,
+    "src/core/duty/planChange.ts::planStatusChange": 138,
     "src/core/excel-in/cadreAbsWrite.ts::planCadreAbsWrite": 119,
     "src/core/excel-in/cadreRead.ts::planCadres": 94,
     "src/core/excel-in/cadreWrite.ts::planCadresWrite": 83,

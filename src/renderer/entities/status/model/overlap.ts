@@ -13,18 +13,33 @@ export type NewOld = 'new' | 'old';
 /**
  * @param mine label of the new leave, e.g. «Αναρρωτική»
  * @param olds labels of the leaves it overlaps (one or more; the same label once)
+ * @param close PR 2.5 (P-257): when the overlap is an open hospital, when it can be closed («28/01 15:00»); then
+ *   «Κλείσε το νοσοκομείο…» is the first choice and the other two read «Κράτα και τα δύο · φαίνεται …»
  */
-export function newOldOpts(mine: string, olds: string[]): OverlapOpt[] {
+export function newOldOpts(mine: string, olds: string[], close?: string): OverlapOpt[] {
+  const both = close ? 'Κράτα και τα δύο · φαίνεται ' : '';
+  const first: OverlapOpt[] = close
+    ? [
+        {
+          key: 'close',
+          title: 'Κλείσε το νοσοκομείο στις ' + close,
+          sub: 'Η ' + HK() + ', τα πλέγματα και οι λίστες των εντύπων («ΝΟΣΟΚΟΜΕΙΟ») δείχνουν το ίδιο.',
+        },
+      ]
+    : [];
   return [
+    ...first,
     {
       key: 'new',
-      title: 'Η νέα: ' + mine,
+      title: close ? both + 'η ' + mine : 'Η νέα: ' + mine,
       sub:
         'Ημερολόγιο κωλυομένων, Έλεγχος υπηρεσιών, Δυναμολόγιο αξιολόγησης, στήλη της ' + HK() + ', Δύναμη και Σήμερα',
     },
     {
       key: 'old',
-      title: (olds.length > 1 ? 'Οι παλιές' : 'Η παλιά') + ': ' + [...new Set(olds)].join(', '),
+      title: close
+        ? both + 'το ' + [...new Set(olds)].join(', ')
+        : (olds.length > 1 ? 'Οι παλιές' : 'Η παλιά') + ': ' + [...new Set(olds)].join(', '),
       sub: 'Η νέα φαίνεται μόνο στις μέρες που δεν επικαλύπτονται',
     },
   ];
