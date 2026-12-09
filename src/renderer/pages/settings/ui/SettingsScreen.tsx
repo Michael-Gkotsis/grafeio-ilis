@@ -16,6 +16,7 @@ import { isUnit } from '../../../../shared/mode';
 import { HOME_SECTION, SET_GROUPS, groupOf, sectionLabel, sectionOf } from '../model/screenView';
 import { useSettingsSearch } from '../model/useSettingsSearch';
 import { AppearanceCard } from './sections/AppearanceCard';
+import { OfficeLevelCard } from './sections/OfficeLevelCard';
 import { AutoOutCard } from './sections/AutoOutCard';
 import { BackupsCard } from './sections/BackupsCard';
 import { BrandCard } from './sections/BrandCard';
@@ -46,6 +47,7 @@ function sectionBody(tab: string, templates: ReactNode) {
   return tab === 'unit' ? (
     <div className="stack">
       <SettingsCard />
+      <OfficeLevelCard />
       <CadreLeaveCard />
     </div>
   ) : tab === 'heads' ? (

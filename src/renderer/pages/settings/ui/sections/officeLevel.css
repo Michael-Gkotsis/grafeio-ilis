@@ -1,0 +1,78 @@
+/*
+ * «Επίπεδο γραφείου» (BEM block `ol`): three large choices, two boxes (above, below) and the reminder days.
+ *
+ * Purpose: the look of ui/sections/OfficeLevelCard.tsx.
+ * Does NOT: style the shared Card, Button or Dialog.
+ * Owner layer: renderer/pages/settings. Imported by pages/pages.css into layer(pages).
+ * Why: tokens only, no nesting, no !important, no colour literals.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+}
+.ol__tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap-2);
+}
+.ol__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--gap-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ol__tile:hover {
+  border-color: var(--muted-fg);
+  background: var(--hover);
+}
+.ol__tile:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.ol__tile b {
+  font-size: var(--t-md);
+}
+.ol__tile small {
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.ol__tile[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--selected);
+}
+.ol__box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-3);
+  padding: var(--gap-2) 0;
+  border-top: 1px solid var(--border);
+}
+.ol__box > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ol__val {
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.ol__remind {
+  align-items: center;
+  border-top: 1px solid var(--border);
+  padding-top: var(--gap-3);
+}
+.ol__days {
+  width: 72px;
+}

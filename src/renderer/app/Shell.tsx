@@ -21,7 +21,6 @@ import { TopBar } from './TopBar';
 import { usePrefsState } from './hooks';
 import { NavCtx } from './nav';
 import { SCREENS } from './routes';
-import type { ScreenId } from './screenId';
 import { useStore } from './store';
 import { useNavValue } from './useNavValue';
 import { useHiddenScreen } from './useHiddenScreen';
@@ -31,6 +30,7 @@ import { useShellInfo } from './useShellInfo';
 import { useShortcuts } from './useShortcuts';
 import { useUndoAsk } from './useUndoAsk';
 import { isShown } from '../shared/lib/shown';
+import { useMenuShown } from './useMenuShown';
 
 /** The shell. Must render inside `StoreCtx` (Root) and the toast provider. */
 export function Shell() {
@@ -61,7 +61,7 @@ export function Shell() {
     document.title = title;
   }, [title]);
   // Hidden screens (Ρυθμίσεις › Οθόνες και καρτέλες) leave every menu, with their badges.
-  const shown = (v: ScreenId) => isShown(state.settings, v);
+  const shown = useMenuShown(state.settings);
   // the requests badge goes with the tab «Αιτήσεις»
   const badges = { ...info.badges, requests: isShown(state.settings, 'records', 'req') ? info.badges.requests : 0 };
   const menu: NavMenu = { view: route.view, badges, go: (v) => go(v), shown };

@@ -21,8 +21,9 @@ vi.mock('react-dom', async (orig) => (await import('./support/ssr-shims')).mockR
 vi.mock('react/jsx-runtime', async (orig) => (await import('./support/ssr-shims')).mockJsxRuntime(orig));
 vi.mock('react/jsx-dev-runtime', async (orig) => (await import('./support/ssr-shims')).mockJsxRuntime(orig));
 
-// the old menu, plus «Οχήματα» (the vehicles screen, Michael 17/11)
+// the old menu, plus «Οχήματα» (the vehicles screen, Michael 17/11) and «Ανταλλαγή» (office levels PR 1.3; the shell draws it only when the office has a tree)
 const OLD_MENU = [
+  'exchange',
   'home',
   'people',
   'cadre',
@@ -58,7 +59,7 @@ describe('routes: NAV_ALL and NAV_GROUPS', () => {
     expect(NAV_GROUPS.map((g) => [g.label, [...g.items]])).toEqual([
       ['ΗΜΕΡΑ', ['home', 'guard', 'outs', 'strength', 'hkai']],
       ['ΑΝΘΡΩΠΟΙ', ['people', 'cadre', 'records']],
-      ['ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ', ['reports', 'hd', 'weapons', 'vehicles']],
+      ['ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ', ['reports', 'hd', 'weapons', 'vehicles', 'exchange']],
       ['', ['notes']],
     ]);
   });

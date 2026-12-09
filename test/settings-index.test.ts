@@ -22,10 +22,10 @@ const tabOf = (q: string) => {
 };
 
 describe('settings search index', () => {
-  it('has one entry per section and 44 rows of checklist §16', () => {
+  it('has one entry per section and 45 rows of checklist §16', () => {
     const sections = SETTINGS_INDEX.filter((e) => e.words === '' && isTabWhere(e.where));
     expect(sections.map((e) => e.label)).toEqual(SET_SECTIONS.map(([, label]) => label));
-    expect(SETTINGS_INDEX).toHaveLength(SET_SECTIONS.length + 44);
+    expect(SETTINGS_INDEX).toHaveLength(SET_SECTIONS.length + 45);
   });
 
   it('points every entry at a real section, sub-tab or screen', () => {

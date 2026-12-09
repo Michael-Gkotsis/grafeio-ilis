@@ -86,6 +86,7 @@ if (PROF) {
   console.log('--- self\n' + top(self, 25) + '\n--- total\n' + top(tot, 45));
   await browser.close(); srv.httpServer.close(); process.exit(0);
 }
+// Office levels: «Ανταλλαγή» is in this list when the office has a tree (the fake unit of browser mode has), so it is timed with the others
 const navs = await page.$$eval('.sidenav .navbtn:not(.sidenav__toggle)', els => els.map((e, i) => [i, e.querySelector('.navbtn__lbl')?.textContent || '']));
 for (const [i, name] of navs) {
   const sel = `nav:${i + 1}`;

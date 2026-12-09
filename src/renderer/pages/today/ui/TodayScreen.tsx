@@ -6,7 +6,9 @@
 //   React render counts stay as they were.
 // Covering test: test/screens-main.test.ts (HTML snapshot), test/notes.test.ts (note reminders on the screen),
 //   test/today-page-view.test.ts.
+import { useState } from 'react';
 import { DayFormsDialog } from '../../../features/day-forms';
+import { SendDialog } from '../../../features/org-send';
 import { RestoredNote } from '../../../features/restore-backup';
 import { SourcesAlert } from '../../../widgets/sources-alert';
 import { Alert, PageHeader } from '../../../shared/ui';
@@ -14,13 +16,16 @@ import { dutyStartOf } from '../../../../shared/domain';
 import { awayText } from '../../../../shared/rules';
 import { HK, UNIT } from '../../../../shared/unit';
 import { isShown } from '../../../shared/lib/shown';
+import { useOrg } from '../../../shared/model';
 import { useToday } from '../model/useToday';
 import { todayDone } from '../model/done';
 import { brokenTask } from '../model/brokenTask';
+import { orgTask } from '../model/orgTask';
 import { endRows, todaySub, todayTasks } from '../model/view';
 import { isUnit } from '../../../../shared/mode';
 import { TodayMoves } from '../../../features/unit-moves';
 import { doNowTiles } from './TodayTiles';
+import { ToParentCard } from './ToParentCard';
 import { awayCard, endsCard, kolCard, newsCard, onboarding, returnsCard, tasksCard } from './TodayCards';
 
 /** One number box; when its screen is hidden the number stays, without a click (main #421). */
@@ -48,12 +53,15 @@ function kpiBox(l: string, n: number, fn: () => void, tone?: string, tip?: strin
 /** The «Σήμερα» page. */
 export function TodayScreen() {
   const t = useToday();
+  const { org, sentAt } = useOrg();
+  const [sending, setSending] = useState(false);
   const { state, today, tomorrow, boot, nav, usb, forms, setForms, due, pm, c, empty, kol, wOut, scan } = t;
   if (!c.total) return onboarding(state, nav);
   // What must be done today (numbered) and what merely ends
   const rules = brokenTask(isShown(state.settings, 'guard') ? t.broken : 0, today, nav); // seats against a rule: first
   const tasks = [
     ...rules,
+    ...orgTask(org, sentAt, today, () => setSending(true)),
     ...todayTasks({ state, pm, today, tomorrow, empty, due, boot, nav, usb, maint: t.maint, cgaps: t.cgaps }),
   ];
   const done = todayDone({ state, today, tomorrow, lastUsb: boot.lastUsb ?? undefined, usbIsDue: due, nav, usb });
@@ -145,11 +153,13 @@ export function TodayScreen() {
       <div className="cols cols--b">
         {kol.man.length > 0 && kolCard(t)}
         {t.away.length > 0 && returnsCard(t)}
+        {org?.parent && <ToParentCard org={org} sentAt={sentAt} today={today} onSend={() => setSending(true)} />}
         {isUnit(t.state.settings) && <TodayMoves />}
         {ends.length > 0 && endsCard(t, ends)}
         {t.news.length > 0 && newsCard(t)}
       </div>
       {forms && <DayFormsDialog onClose={() => setForms(false)} />}
+      {sending && org && <SendDialog org={org} onClose={() => setSending(false)} />}
     </div>
   );
 }

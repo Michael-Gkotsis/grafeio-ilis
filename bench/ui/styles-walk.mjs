@@ -437,6 +437,36 @@ const settingsPending = {
   }
 };
 
+// Office levels (PR 1.3). «Ανταλλαγή» is in the menu only when the office has a parent or children: the fake unit of the browser
+// mode has three companies, so the screen is reached; a build without it (the base) stops at the check. «Άνοιξε πρόσκληση…» gives the
+// fake unit an office above, which adds the card «Προς την Ταξιαρχία» on «Σήμερα» and the row «Στείλε…».
+const hasExchange = S => S.navButtons().evaluateAll(els => els.some(e => (e.querySelector('.navbtn__lbl')?.textContent || '') === 'Ανταλλαγή'));
+const settingsLevel = {
+  name: 'Ρυθμίσεις (επίπεδο γραφείου)',
+  run: async S => {
+    await settingsGo(S, 'Μονάδα και έντυπα');
+    if (!(await S.page.locator('.ol').count())) return;
+    await S.page.locator('.ol').scrollIntoViewIfNeeded();
+    await S.snap('card');
+    await S.dialog('make invitation', () => S.click('Φτιάξε πρόσκληση…'));
+  }
+};
+const exchange = {
+  name: 'Ανταλλαγή',
+  run: async S => {
+    await S.nav('Σήμερα');
+    await S.page.waitForTimeout(400);
+    if (!(await hasExchange(S))) return;
+    await S.nav('Ανταλλαγή'); await S.snap('screen');
+    await S.dialog('shared folder', () => S.click('Άλλαξε φάκελο…'));
+    await settingsGo(S, 'Μονάδα και έντυπα');
+    await S.state('open invitation', () => S.click('Άνοιξε πρόσκληση…'), { close: false });
+    await S.nav('Σήμερα'); await S.snap('today with the card above');
+    await S.nav('Ανταλλαγή'); await S.snap('screen with an office above');
+    await S.dialog('send', () => S.click('Στείλε…'));
+  }
+};
+
 // S3 of the «Ρυθμίσεις» move: the service-block dialogs (features/duty-blocks), opened from «Υπηρεσίες» and from
 // Ρυθμίσεις › Υπηρεσίες και αργίες › Υπηρεσίες: «Νέα υπηρεσία», «Επεξεργασία», «Νέο έντυπο υπηρεσιών», «Όνομα»
 const PHASE_SELECT = 'button[aria-label="Έντυπο υπηρεσιών"]';
@@ -594,6 +624,6 @@ const today = screen('Σήμερα', async S => {
 
 export const GROUPS = [
   today, people, cadre, guard, guardClear, guardWho, guardExport, outs, outsSave, outsMore, medical, strength,
-  hkai, weapons, vehicles, weaponsAsk, forms, notes, settings, settingsBackups, settingsUpdates, settingsFiles, settingsPending, settingsCards, settingsSourcesEsso, dutyBlocks, history, guide,
+  hkai, weapons, vehicles, weaponsAsk, forms, notes, settings, settingsBackups, settingsUpdates, settingsFiles, settingsPending, settingsLevel, exchange, settingsCards, settingsSourcesEsso, dutyBlocks, history, guide,
   diag, more
 ];
