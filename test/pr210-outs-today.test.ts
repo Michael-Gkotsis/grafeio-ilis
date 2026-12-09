@@ -5,8 +5,8 @@ import * as H from './support/screens-harness';
 import { OutsScreen } from '../src/renderer/screens/guard';
 import { clockChanged } from '../src/renderer/clock';
 
-vi.mock('react', async orig => (await import('./support/ssr-shims')).mockReact(orig));
-vi.mock('react-dom', async orig => (await import('./support/ssr-shims')).mockReactDom(orig));
+vi.mock('react', async (orig) => (await import('./support/ssr-shims')).mockReact(orig));
+vi.mock('react-dom', async (orig) => (await import('./support/ssr-shims')).mockReactDom(orig));
 
 let world: H.World;
 beforeAll(async () => {
