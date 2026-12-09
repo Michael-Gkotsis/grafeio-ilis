@@ -1,0 +1,15 @@
+<!-- @dsCard group="Επιλογές" height=200 subtitle="Switch: on / off" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  function Demo() {
+    const [a, setA] = React.useState(true);
+    const [b, setB] = React.useState(false);
+    return h('div', { className: 'dsc dsc--card' },
+      h(U.Switch, { checked: a, onChange: setA, label: 'Αυτόματοι εξοδούχοι' }, 'Αυτόματοι εξοδούχοι'),
+      h(U.Switch, { checked: b, onChange: setB, label: 'Καμία υπηρεσία' }, 'Καμία υπηρεσία'),
+      h(U.Switch, { checked: true, onChange: () => {}, label: 'Ισχύει', disabled: true, tip: 'Δεν αλλάζει εδώ' }, 'Ισχύει (disabled, on)'),
+      h(U.Switch, { checked: false, onChange: () => {}, label: 'Δεν ισχύει', disabled: true }, 'Δεν ισχύει (disabled, off)'));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>

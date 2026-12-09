@@ -1,0 +1,22 @@
+<!-- @dsCard group="Πεδία" height=330 subtitle="DateField, TimeField, MonthField, RangeField, DateRangeField" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  const row = (label, kid) => h('div', { className: 'dsc__row' }, h('span', { className: 'dsc__lbl' }, label), h('div', { className: 'dsc__box' }, kid));
+  function Demo() {
+    const [day, setDay] = React.useState('');
+    const [time, setTime] = React.useState('14:00');
+    const [month, setMonth] = React.useState('');
+    const [range, setRange] = React.useState('08:00 - 14:00');
+    const iso = (add) => { const d = new Date(); d.setDate(d.getDate() + add); return d.toISOString().slice(0, 10); };
+    const [span, setSpan] = React.useState([iso(1), iso(5)]);
+    return h('div', { className: 'dsc dsc--card' },
+      row('DateField', h(U.DateField, { value: day, onChange: (e) => setDay(e.target.value), clearable: true })),
+      row('TimeField', h(U.TimeField, { value: time, onChange: setTime })),
+      row('MonthField', h(U.MonthField, { value: month, onChange: (e) => setMonth(e.target.value) })),
+      row('RangeField', h(U.RangeField, { value: range, onChange: (e) => setRange(e.target.value) })),
+      row('DateRangeField', h(U.DateRangeField, { from: span[0], to: span[1], onChange: (a, b) => setSpan([a, b]) })),
+      row('Disabled', h(U.DateField, { value: '', disabled: true })));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(U.DemoStore, null, h(Demo)));
+</script>

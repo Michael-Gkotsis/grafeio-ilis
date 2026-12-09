@@ -1,0 +1,33 @@
+/* Frame of a design system card (not part of the app): rows with a label, on the page or on a card. Tokens only. */
+.dsc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+  padding: var(--gap-4);
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--f-body);
+  font-size: var(--t-md);
+  line-height: var(--lh);
+}
+.dsc--card {
+  background: var(--card);
+}
+.dsc__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.dsc__lbl {
+  flex: none;
+  width: 120px;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--muted-fg);
+}
+.dsc__box {
+  flex: 1;
+  min-width: 0;
+  max-width: 320px;
+}

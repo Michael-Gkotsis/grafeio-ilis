@@ -34,4 +34,6 @@ export function buildTokens(repo: string): {
   appNames: string[];
   contrast: DsContrast[];
   sizeCss: string;
+  /** #rrggbb of a colour token in a theme; null for a transparent colour. */
+  hexOf: (name: string, theme: 'light' | 'dark') => string | null;
 };

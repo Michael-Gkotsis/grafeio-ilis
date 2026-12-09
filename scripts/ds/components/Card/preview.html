@@ -1,0 +1,16 @@
+<!-- @dsCard group="Επιφάνειες" height=360 subtitle="Card: plain, with actions, foldable" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  function Demo() {
+    const [open, setOpen] = React.useState(false);
+    return h('div', { className: 'dsc' },
+      h(U.Card, { title: 'Οι δουλειές της μέρας', actions: h(U.Badge, { tone: 'warn' }, '3 θέλουν εσένα') },
+        'Υπηρεσίες αύριο, Τετ 09/12 · 1 κενή θέση · πριν τις 14:00'),
+      h(U.Card, { title: 'ΦΡΟΥΡΑ · ΣΠΕΝ', open, onToggle: () => setOpen(!open), summary: '6 θέσεις · πλήρης' },
+        'Θ1α ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ Ξ. · Θ1β ΥΠΟΘΕΤΙΔΗΣ Δ. · Θ2α ΔΟΚΙΜΙΟΣ Η.'),
+      h(U.Card, { title: 'Χωρίς περιθώριο (flush)', flush: true },
+        h('div', { className: 'dsc dsc--card' }, 'A table or a list that touches the edges.')));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>

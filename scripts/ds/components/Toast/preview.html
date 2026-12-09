@@ -1,0 +1,13 @@
+<!-- @dsCard group="Μηνύματα" height=430 subtitle="Toast: done, warning, error" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  const noop = () => {};
+  const toasts = [
+    { id: 'a', tone: 'ok', text: 'Αποθηκεύτηκε σε Excel: ΦΡΟΥΡΑ 08-12.xlsx', actions: [{ label: 'Αναίρεση', fn: noop }] },
+    { id: 'b', tone: 'warn', title: 'Συμπληρώθηκε με 2 προειδοποιήσεις', items: ['ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ Ξ.: χωρίς άλλη επιλογή', 'ΥΠΟΘΕΤΙΔΗΣ Δ.: χωρίς αριθμό όπλου'] },
+    { id: 'c', tone: 'bad', title: 'Δεν γράφτηκε το αρχείο', text: 'Το Excel είναι ανοιχτό. Κλείσ’ το και ξαναδοκίμασε.' },
+  ];
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'dsc' }, toasts.map((t) => h(U.ToastItem, { key: t.id, t, remove: noop }))));
+</script>

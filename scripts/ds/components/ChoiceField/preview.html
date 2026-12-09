@@ -1,0 +1,16 @@
+<!-- @dsCard group="Πεδία" height=230 subtitle="ChoiceField: a list with «Άλλο…»" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  function Demo() {
+    const [rank, setRank] = React.useState('ΣΤΡ');
+    const [arm, setArm] = React.useState('');
+    return h('div', { className: 'dsc dsc--card' },
+      h('div', { className: 'dsc__box' }, h(U.ChoiceField, { label: 'Βαθμός', value: rank, options: ['ΣΤΡ', 'ΔΝΕΑΣ', 'ΛΧΙΑΣ'], onChange: setRank })),
+      h('div', { className: 'dsc__box' }, h(U.ChoiceField, {
+        label: 'Οπλισμός', value: arm, options: ['G3A3', 'M16'], onChange: setArm,
+        placeholder: 'Διάλεξε', otherHelp: 'Η νέα τιμή δεν θυμάται για την επόμενη φορά.' })),
+      h('span', { className: 'dsc__lbl' }, 'Pick «Άλλο (γράψε το)…» to type a value.'));
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+</script>

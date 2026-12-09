@@ -1,0 +1,11 @@
+<!-- @dsCard group="Μηνύματα" height=220 subtitle="Alert: plain, info, warn, bad" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'dsc dsc--card' },
+      h(U.Alert, null, 'Οι αλλαγές γράφονται στο Excel όταν πατήσεις «Αποθήκευση».'),
+      h(U.Alert, { tone: 'info' }, 'Η ΦΡΟΥΡΑ της Πέμπτης έχει 2 νέες θέσεις από 10/12.'),
+      h(U.Alert, { tone: 'warn' }, '⚠ Ο ΠΑΡΑΔΕΙΓΜΑΤΑΚΗΣ Ξ. δεν έχει αριθμό όπλου.'),
+      h(U.Alert, { tone: 'bad' }, '✕ Το αρχείο Δυναμολόγιο.xlsx δεν βρέθηκε.')));
+</script>
