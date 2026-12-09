@@ -32,6 +32,31 @@ describe('org.json', () => {
   });
 });
 
+describe('org.json checks at the boundary', () => {
+  const withKids = readOrg(
+    { self: { id: 'u', level: 'unit', name: 'M' }, children: [{ id: 'c', level: 'company', name: '1ος' }] },
+    () => 'x',
+  );
+  it('refuses «Λόχος / Ίλη» for an office with children, and days outside 1 to 30', () => {
+    const r = patchOrg(withKids, { level: 'company' });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toMatch(/1 γραφείο από κάτω/);
+    expect(patchOrg(withKids, { level: 'brigade' }).ok).toBe(true);
+    expect(patchOrg(withKids, { remindDays: 0 }).ok).toBe(false);
+    expect(patchOrg(withKids, { remindDays: 31 }).ok).toBe(false);
+    expect(patchOrg({ ...withKids, children: [] }, { level: 'company' }).ok).toBe(true);
+  });
+  it('keeps a valid `sent` and drops junk', () => {
+    const base = { self: { id: 'u', level: 'company', name: 'M' } };
+    expect(readOrg({ ...base, sent: { at: '2026-12-09T10:00:00', to: 'p' } }, () => 'x').sent).toEqual({
+      at: '2026-12-09T10:00:00',
+      to: 'p',
+    });
+    for (const bad of [{ at: 5, to: 'p' }, { at: 'x' }, 'x', null])
+      expect(readOrg({ ...base, sent: bad }, () => 'x').sent).toBeUndefined();
+  });
+});
+
 describe('invitations', () => {
   const parent = { ...loadOrg(tmp()), self: { id: 'p1', level: 'unit' as const, name: 'Μονάδα' } };
   const made = makeInvite(parent, '1ος Λόχος', 'company');

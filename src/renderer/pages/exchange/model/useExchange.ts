@@ -1,6 +1,6 @@
 // State and actions of «Ανταλλαγή»: the rows of the offices below, taking packages, the shared folder.
 //
-// Purpose: `useExchange` loads `orgRows` for today, takes packages from USB or a file, and changes the shared folder.
+// Purpose: `useExchange` loads `orgRows` for today, takes packages from USB or a file, and picks or clears the shared folder.
 //   Every answer of main becomes a toast with its Greek text.
 // Does NOT: send a package (features/org-send) or decide the words of a row (model/view.ts).
 // Owner layer: renderer/pages/exchange. Why: keeps ui/ExchangeScreen.tsx short.
@@ -56,16 +56,19 @@ export function useExchange() {
       setBusy(false);
     }
   };
-  /** Sets or removes (`''`) the shared folder. */
-  const setFolder = async (folder: string): Promise<boolean> => {
-    const r = await window.api.orgSet({ folder });
-    if (!r.ok) {
-      toast({ tone: 'bad', text: r.error });
-      return false;
-    }
+  /** «Άλλαξε φάκελο…»: main opens the folder dialog and saves the choice. A closed dialog changes nothing. */
+  const pickFolder = async () => {
+    const r = await window.api.orgPickFolder();
+    if (!r.ok) return toast({ tone: 'bad', text: r.error });
+    if (r.org.folder !== org?.folder) toast({ tone: 'ok', text: 'Ο κοινός φάκελος είναι: ' + r.org.folder });
     setOrg(r.org);
-    toast({ tone: 'ok', text: folder ? 'Ο κοινός φάκελος είναι: ' + folder : 'Δεν υπάρχει πια κοινός φάκελος.' });
-    return true;
   };
-  return { org, rows, busy, take, setFolder };
+  /** «Καθάρισε»: no shared folder any more. */
+  const clearFolder = async () => {
+    const r = await window.api.orgSet({ folder: '' });
+    if (!r.ok) return toast({ tone: 'bad', text: r.error });
+    setOrg(r.org);
+    toast({ tone: 'ok', text: 'Δεν υπάρχει πια κοινός φάκελος.' });
+  };
+  return { org, rows, busy, take, pickFolder, clearFolder };
 }

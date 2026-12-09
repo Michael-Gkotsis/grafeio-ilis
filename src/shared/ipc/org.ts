@@ -43,6 +43,8 @@ export interface OrgApi {
   orgRead(): Promise<{ ok: true; org: OrgFile } | Fail>;
   /** Changes level, name, reminder days or shared folder; writes `data/org.json`. */
   orgSet(patch: OrgPatch): Promise<{ ok: true; org: OrgFile } | Fail>;
+  /** Opens a folder dialog and saves the choice as the shared folder. Cancel = `ok` with the org file unchanged. */
+  orgPickFolder(): Promise<{ ok: true; org: OrgFile } | Fail>;
   /** The higher office makes an invitation for a new office below it (a save dialog). `null` = closed. */
   orgInvite(name: string, level: OrgLevel): Promise<{ ok: true; org: OrgFile; file: string } | Fail | null>;
   /** The lower office opens an invitation file (an open dialog). `null` = closed. */

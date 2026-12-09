@@ -1,8 +1,8 @@
 // Office levels PR 1.3: the words and rules of «Ανταλλαγή», of the card «Επίπεδο γραφείου» and of the «Σήμερα» job.
 import { describe, expect, it } from 'vitest';
-import type { OrgFile } from '../src/core/org';
+import { hasTree, type OrgFile } from '../src/core/org';
 import { sendButton, sendText, toParentTitle } from '../src/renderer/features/org-send';
-import { exchangeLines, gotText, hasTree } from '../src/renderer/pages/exchange';
+import { exchangeLines, gotText } from '../src/renderer/pages/exchange';
 import {
   LEVEL_CHOICES,
   belowLevel,
@@ -43,7 +43,12 @@ describe('«Ανταλλαγή»', () => {
   it('says when the last package came', () => {
     const [, a, b, c] = exchangeLines(unit, rows).map((l) => gotText(l.got));
     expect([a, b, c]).toEqual(['✓ 09/12', '⚠ 06/12 (3 μέρες πίσω)', 'Ποτέ']);
-    expect(gotText(exchangeLines(unit, rows)[0].got)).toBe('—');
+    expect(gotText(exchangeLines(unit, rows)[0].got)).toBe('Δεν στάλθηκε ακόμα');
+    const sent = { ...unit, sent: { at: '2026-12-08T10:00:00', to: 'b' } };
+    expect(gotText(exchangeLines(sent, rows)[0].got)).toBe('Στάλθηκε 08/12');
+    expect(gotText(exchangeLines({ ...sent, sent: { at: sent.sent.at, to: 'other' } }, rows)[0].got)).toBe(
+      'Δεν στάλθηκε ακόμα',
+    );
   });
   it('still shows the last package when the rows could not be read', () => {
     expect(gotText(exchangeLines(unit, [])[1].got)).toBe('✓ 09/12');

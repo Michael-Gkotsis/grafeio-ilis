@@ -4,7 +4,7 @@
 // Owner layer: renderer/app. Why: kept out of Shell for its size; Office levels PR 1.3.
 // Covering test: test/shown.test.ts, test/levels-screens.test.ts.
 import type { Settings } from '../../core/model/settings';
-import { hasTree } from '../pages/exchange';
+import { hasTree } from '../../core/org';
 import { isShown } from '../shared/lib/shown';
 import { useOrg } from '../shared/model';
 import type { ScreenId } from './screenId';

@@ -1,4 +1,4 @@
-// The office levels context: the org file and when this office last sent a package.
+// The office levels context: the org file and when this office last sent a package (from `org.sent`).
 //
 // Purpose: `OrgCtx` and `useOrg()`; every screen that shows the office tree (side menu, «Ανταλλαγή», «Σήμερα», the
 //   settings card) reads the same value.
@@ -14,13 +14,13 @@ export interface OrgValue {
   org: OrgFile | null;
   /** Keeps a new org file (every answer of `orgSet`, `orgInvite`, `orgOpenInvite`, `orgTake` has one). */
   setOrg: (org: OrgFile) => void;
-  /** 'YYYY-MM-DDTHH:MM' of the last package this office sent to its current parent, if this PC knows it. */
+  /** The local time of the last package this office sent to its current parent (`org.sent`), if any. */
   sentAt: string | undefined;
-  /** Remembers that a package went out now. */
-  markSent: () => void;
+  /** Reads the org file again (after a package was sent, main saved the time). */
+  reload: () => Promise<void>;
 }
 
-export const OrgCtx = createContext<OrgValue>({ org: null, setOrg: () => {}, sentAt: undefined, markSent: () => {} });
+export const OrgCtx = createContext<OrgValue>({ org: null, setOrg: () => {}, sentAt: undefined, reload: async () => {} });
 
 /** The office tree of this office. */
 export const useOrg = (): OrgValue => useContext(OrgCtx);

@@ -1,6 +1,6 @@
 // The IPC handlers of the office levels: org file, invitations, packages and the read-only copies.
 //
-// Purpose: `registerOrgIpc` registers `orgRead`, `orgSet`, `orgInvite`, `orgOpenInvite`, `orgSend`, `orgTake`,
+// Purpose: `registerOrgIpc` registers `orgRead`, `orgSet`, `orgPickFolder`, `orgInvite`, `orgOpenInvite`, `orgSend`, `orgTake`,
 //   `orgMirror`, `orgRows`, `orgMerged`.
 // Does NOT: decide the rules (orgDisk.ts, invite.ts, packs.ts, service.ts) or open a copy here (the worker does:
 //   shared/db/mirror.ts).
@@ -72,7 +72,17 @@ async function send(org: OrgFile, place: PackPlace) {
     dir = r.filePaths[0];
   }
   store.flush(); // the package is the file on disk: write it first
-  return writePack(dir, org, fs.readFileSync(path.join(DATA, 'ilh.db')), stamp(), env);
+  const at = stamp();
+  const r = writePack(dir, org, fs.readFileSync(path.join(DATA, 'ilh.db')), at, env);
+  // the time is what «Σήμερα» and «Ανταλλαγή» show; a failed save of it must not hide a package that was written
+  if (r.ok) {
+    try {
+      saveOrg(DATA, { ...org, sent: { at, to: org.parent.id } });
+    } catch (e) {
+      console.error('org: sent', e);
+    }
+  }
+  return r;
 }
 
 async function filesFor(org: OrgFile, place: PackPlace): Promise<string[] | null | { error: string }> {
@@ -91,7 +101,7 @@ async function filesFor(org: OrgFile, place: PackPlace): Promise<string[] | null
   return r.canceled || !r.filePaths.length ? null : r.filePaths;
 }
 
-/** Registers the nine office channels. */
+/** Registers the ten office channels. */
 export function registerOrgIpc() {
   registerOrgFileIpc();
   registerOrgPackIpc();
@@ -106,6 +116,22 @@ function registerOrgFileIpc() {
     try {
       saveOrg(DATA, r.org);
       return r;
+    } catch (e) {
+      return fail('Δεν γράφτηκε το αρχείο του γραφείου: ' + msg(e));
+    }
+  });
+  handle('orgPickFolder', async () => {
+    const org = loadOrg(DATA);
+    const r = await dialog.showOpenDialog(parentWin()!, {
+      title: 'Διάλεξε τον κοινό φάκελο',
+      defaultPath: org.folder && fs.existsSync(org.folder) ? org.folder : undefined,
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    if (r.canceled || !r.filePaths[0]) return { ok: true, org };
+    const next = { ...org, folder: r.filePaths[0] };
+    try {
+      saveOrg(DATA, next);
+      return { ok: true, org: next };
     } catch (e) {
       return fail('Δεν γράφτηκε το αρχείο του γραφείου: ' + msg(e));
     }

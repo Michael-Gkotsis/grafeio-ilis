@@ -1,7 +1,7 @@
 // Sending a package to the office above: one call, one toast.
 //
-// Purpose: `useSendPack` gives `send(place)` and `busy`; it writes the package through `orgSend`, remembers the time
-//   (`markSent`) and shows the Greek text as a toast. `sendText` is the pure text of the toast.
+// Purpose: `useSendPack` gives `send(place)` and `busy`; it writes the package through `orgSend`, reads the org file again
+//   (main saved the time in `org.sent`) and shows the Greek text as a toast. `sendText` is the pure text of the toast.
 // Does NOT: ask where (ui/SendDialog.tsx and the table do) or write files (main does).
 // Owner layer: renderer/features/org-send. Why: «Ανταλλαγή» and «Σήμερα» both send; one place keeps the same words.
 // Covering test: test/levels-screens.test.ts.
@@ -19,7 +19,7 @@ export const sendText = (file: string): string => 'Το πακέτο γράφτ�
 /** `send(place)` writes the package for the office above; the answer of main becomes a toast. Closed dialog = no toast. */
 export function useSendPack() {
   const toast = useToast();
-  const { markSent } = useOrg();
+  const { reload } = useOrg();
   const [busy, setBusy] = useState(false);
   const send = async (place: PackPlace): Promise<boolean> => {
     setBusy(true);
@@ -30,7 +30,7 @@ export function useSendPack() {
         toast({ tone: 'bad', title: 'Δεν στάλθηκε', text: r.error });
         return false;
       }
-      markSent();
+      await reload();
       toast({ tone: 'ok', text: sendText(r.file) });
       return true;
     } finally {

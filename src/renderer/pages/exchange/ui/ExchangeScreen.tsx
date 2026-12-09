@@ -49,7 +49,7 @@ function OfficeTable({ lines, onSend }: { lines: ExLine[]; onSend: () => void })
 
 /** «Ανταλλαγή»: shown in the menu only when the office has a parent or children. */
 export function ExchangeScreen() {
-  const { org, rows, busy, take, setFolder } = useExchange();
+  const { org, rows, busy, take, pickFolder, clearFolder } = useExchange();
   const [sending, setSending] = useState(false);
   if (!org) return <PageHeader title="Ανταλλαγή" sub="Φορτώνει…" />;
   const lines = exchangeLines(org, rows);
@@ -75,7 +75,7 @@ export function ExchangeScreen() {
         </Button>
       </PageHeader>
       <OfficeTable lines={lines} onSend={() => setSending(true)} />
-      <FolderCard folder={org.folder} onSet={setFolder} />
+      <FolderCard folder={org.folder} onPick={pickFolder} onClear={clearFolder} />
       {sending && <SendDialog org={org} onClose={() => setSending(false)} />}
     </div>
   );

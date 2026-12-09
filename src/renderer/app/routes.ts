@@ -20,7 +20,6 @@ import { PeopleScreen } from '../pages/people';
 import { GuardScreen } from '../pages/guard';
 import { OutsScreen } from '../pages/outs';
 import { NotesScreen } from '../pages/notes';
-import { ExchangeScreen } from '../pages/exchange';
 import { VehiclesScreen } from '../pages/vehicles';
 import { WeaponsScreen } from '../pages/weapons';
 import { SCREEN_SOURCES } from './loaders';
@@ -57,7 +56,7 @@ const TABLE: Record<ScreenId, Omit<ScreenEntry, 'id'>> = {
   hd: { name: 'Ημερήσια Διαταγή', icon: Icon.notes, component: HdTab },
   notes: { name: 'Σημειώσεις', icon: Icon.notes, component: NotesScreen },
   // in the menus only when the office has a parent or children (Shell.tsx)
-  exchange: { name: 'Ανταλλαγή', icon: Icon.file, component: ExchangeScreen },
+  exchange: { name: 'Ανταλλαγή', icon: Icon.file, component: lazyScreen('exchange') },
   history: { name: 'Ιστορικό', icon: Icon.history, component: HistoryScreen },
   templates: { name: 'Ρυθμίσεις', icon: Icon.gear, component: lazyScreen('templates') },
   guide: { name: 'Οδηγός', icon: Icon.help, component: lazyScreen('guide') },
