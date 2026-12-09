@@ -1,0 +1,102 @@
+/*
+ * «Σήμερα · Όλη η Μονάδα» (BEM block `ut`): the table of offices with the total row; and the panel `pick-office`.
+ *
+ * Purpose: the look of pages/unit-today/ui/UnitToday.tsx and PickOffice.tsx.
+ * Does NOT: style the shared Card, Badge, Button or NextStep.
+ * Owner layer: renderer/pages/unit-today. Imported by pages/pages.css into layer(pages).
+ * Why: tokens only, no nesting, no !important, no colour literals.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.ut {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-4);
+}
+.ut {
+  min-width: 0;
+}
+.ut__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.ut__table th,
+.ut__table td {
+  padding: var(--gap-2);
+  border-top: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+.ut__table thead th {
+  border-top: 0;
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.ut__table tbody th {
+  font-weight: 600;
+}
+.ut__table tfoot th,
+.ut__table tfoot td {
+  font-weight: 700;
+  border-top: 2px solid var(--border);
+}
+.ut__table tbody th,
+.ut__table tfoot th {
+  min-width: 11rem;
+  overflow-wrap: anywhere;
+}
+.ut__behind {
+  display: block;
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.ut__date {
+  white-space: nowrap;
+}
+.ut__table td.ut__num {
+  padding-inline: var(--gap-1);
+}
+.ut__num {
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ut__table td.ut__act {
+  padding-inline: var(--gap-1);
+}
+.ut__act {
+  text-align: right;
+  white-space: nowrap;
+}
+.ut__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.pick-office__text {
+  margin: 0 0 var(--gap-3);
+}
+.pick-office__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+}
+
+/* «Όλη η Μονάδα» › Στρατιώτες: the office buttons next to the search field */
+.office-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+  min-width: 0;
+}
+.office-btns .ui-chip {
+  max-width: 14rem;
+}
+.office-btns__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

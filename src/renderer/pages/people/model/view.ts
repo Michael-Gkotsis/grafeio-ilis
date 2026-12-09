@@ -92,6 +92,21 @@ const UNIT_WN: Record<string, [string, number]> = {
   sub: ['minmax(64px,.8fr)', 64],
 };
 
+/** The «Λόχος/Ίλη» column in «Όλη η Μονάδα»: room for «3ος Λόχος» uncut (a longer name gets an ellipsis and a tip). */
+const SUB_WIDE: [string, number] = ['minmax(120px,1fr)', 120];
+
+/**
+ * Which own-office filters show in «Όλη η Μονάδα» (the people are of several offices): the platoon buttons and the
+ * room dropdown mean the own office only, so they are left out; the offices are the «Λόχος / Ίλη» buttons, counted from
+ * the people (not from the own list of names).
+ */
+export const allFilters = (all: boolean): { platoons: boolean; rooms: boolean; subNamesFromList: boolean; officeButtons: boolean } => ({
+  platoons: !all,
+  rooms: !all,
+  subNamesFromList: !all,
+  officeButtons: all,
+});
+
 /** Unit mode: the columns ΕΣΣΟ and «Ήρθε» (and «Λόχος/Ίλη» when the unit has sub-units), after the room. */
 const UNIT_COLS = (sub: boolean): [string, string][] => [
   ['essos', 'ΕΣΣΟ'],
@@ -122,11 +137,19 @@ export const HEAD_KEYS = ['rank', 'spec', 'last', 'first', 'father'];
  * @param withSt - true when the «Άδεια» / «Ποινή» column is shown
  * @returns `[gridTemplateColumns, minWidthPx]`
  */
-export function gridOf(narrow: boolean, withSt: boolean, unit = false, withSub = false, noPR = false): [string, number] {
+export function gridOf(
+  narrow: boolean,
+  withSt: boolean,
+  unit = false,
+  withSub = false,
+  noPR = false,
+  wideSub = false,
+): [string, number] {
   const ks = colsOf(narrow, unit, withSub, noPR).map(([k]) => k);
   const head = ks.filter((k) => HEAD_KEYS.includes(k));
   const tail = ks.filter((k) => !HEAD_KEYS.includes(k));
-  const w = (k: string) =>
+  const w = (k: string): [string, number] =>
+    (wideSub && k === 'sub' && SUB_WIDE) ||
     ((narrow || (unit && noPR && k === 'room')) && (COL_WN[k] || UNIT_WN[k])) || COL_W[k] || UNIT_W[k];
   const aa = narrow ? 38 : 44;
   const cols = [

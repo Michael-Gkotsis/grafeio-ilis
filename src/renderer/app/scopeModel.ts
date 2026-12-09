@@ -11,10 +11,13 @@ import type { ChildOffice, OrgFile } from '../../core/org';
 import { freshness } from '../../core/org';
 import type { ISODate } from '../../shared/dates';
 export { GUARD, READ_ONLY, guardAnswer, type GuardKind } from '../../shared/ipc/guard';
+import { allName } from '../features/org-send';
 import { HIDE_V2, SCOPE_HIDE, SCREEN_TABLE } from '../shared/lib/shown';
 
 /** The scope of the screens: the office itself. A child office is its id. */
 export const OWN = 'own';
+/** The scope that joins all offices below («Όλη η Μονάδα»). Not an office id: ids are made by `crypto.randomUUID`. */
+export const ALL = 'all';
 
 /** The screens that read the state in the renderer (numbers, not the paper). The others are hidden in a child scope. */
 export const SCOPE_SCREENS: readonly string[] = ['home', 'strength', 'people', 'cadre', 'records', 'hkai'];
@@ -51,8 +54,30 @@ export function freshWord(office: ChildOffice, today: ISODate, remindDays: numbe
 const SELF_WORD = { company: 'Ο λόχος', unit: 'Η Μονάδα', brigade: 'Η Ταξιαρχία' } as const;
 
 /** The button of the switch: «Η Μονάδα μόνη της» for the own office, else the name of the office shown. */
-export const switchLabel = (org: OrgFile, shown: ChildOffice | null): string =>
-  shown ? shown.name : SELF_WORD[org.self.level] + ' μόνη της';
+export const switchLabel = (org: OrgFile, shown: ChildOffice | null, all = false): string =>
+  all ? allName(org.self.level) : shown ? shown.name : SELF_WORD[org.self.level] + ' μόνη της';
+
+/**
+ * What a screen of «Όλη η Μονάδα» is: `today` = the collective page, `merged` = the screen reads the joined state,
+ * `pick` = the screen shows one office at a time, so it asks which. The menu lists the same screens as a child office
+ * (`SCOPE_SCREENS`); a screen reached any other way (Ctrl+K, a link) also asks.
+ * Why listed + a panel (and not hidden): the person learns where to go, and no data of the wrong office is shown.
+ */
+export function allScreen(view: string): 'today' | 'merged' | 'pick' {
+  if (view === 'home') return 'today';
+  return view === 'people' || view === 'cadre' || view === 'records' ? 'merged' : 'pick';
+}
+
+/** The banner of «Όλη η Μονάδα»; `n` = offices with a copy; `level` = the own office. */
+export const allBannerText = (n: number, level: OrgFile['self']['level']): string =>
+  'Βλέπεις ' +
+  (level === 'brigade' ? 'όλη την Ταξιαρχία' : 'όλη τη Μονάδα') +
+  ' (' +
+  n +
+  (level === 'brigade' ? (n === 1 ? ' μονάδα' : ' μονάδες') : n === 1 ? ' λόχος' : ' λόχοι') +
+  '). Τα στοιχεία κάθε ' +
+  (level === 'brigade' ? 'μονάδας' : 'λόχου') +
+  ' είναι του τελευταίου πακέτου του. Ό,τι βλέπεις εδώ δεν αλλάζει.';
 
 /** The row of the own office in the list. */
 export const ownRowLabel = (org: OrgFile): string => (org.self.name || SELF_WORD[org.self.level]) + ' (εδώ)';

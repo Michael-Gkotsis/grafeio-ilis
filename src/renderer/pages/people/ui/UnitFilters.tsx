@@ -7,6 +7,7 @@
 import type { EssoRow, SubRow } from '../../../../shared/mode';
 import { itemKey } from '../../../../shared/ranks';
 import { Select, type ValueEvent } from '../../../shared/ui';
+import { allFilters } from '../model/view';
 import type { usePeople } from '../model/usePeople';
 
 type PeopleModel = ReturnType<typeof usePeople>;
@@ -93,6 +94,7 @@ export function unitChips(m: PeopleModel) {
       ))}
       {unitMode &&
         subChips &&
+        !m.all &&
         subList.map((r: SubRow) => {
           const k = 'sub:' + itemKey(r.name);
           return (
@@ -122,5 +124,39 @@ export function unitChips(m: PeopleModel) {
         </button>
       )}
     </>
+  );
+}
+
+/**
+ * «Όλη η Μονάδα»: the offices as buttons next to the search field («Όλοι» first), so all show at once; a long name gets
+ * an ellipsis (CSS) and the full name in `title`. More than `SUB_CHIPS_MAX` offices = the dropdown (`subSelect`).
+ */
+export function officeButtons(m: PeopleModel) {
+  const { filter, setFilter, subList, counts, curView, total } = m;
+  if (!allFilters(m.all).officeButtons || !m.unitMode || !m.subChips) return null;
+  const pressed = (k: string) => !curView && filter === k;
+  return (
+    <div className="office-btns">
+      <button type="button" className="ui-chip" aria-pressed={pressed('all')} onClick={() => setFilter('all')}>
+        Όλοι
+        <span className="cnt">{total}</span>
+      </button>
+      {subList.map((r: SubRow) => {
+        const k = 'sub:' + itemKey(r.name);
+        return (
+          <button
+            key={r.name}
+            type="button"
+            className="ui-chip"
+            title={r.name}
+            aria-pressed={pressed(k)}
+            onClick={() => setFilter(filter === k ? 'all' : k)}
+          >
+            <span className="office-btns__name">{r.name}</span>
+            <span className="cnt">{counts[k] || 0}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }

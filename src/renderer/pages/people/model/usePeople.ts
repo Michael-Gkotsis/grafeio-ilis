@@ -18,12 +18,13 @@ import { useHeadPick } from '../../../entities/doc-head';
 import { searchPeople } from '../../../entities/person';
 import { useRowH } from '../../../shared/lib/prefs';
 import { useNowMin } from '../../../shared/lib/clock';
-import { useNav, useOpenFrom, useStore } from '../../../shared/model';
+import { useNav, useOpenFrom, useScope, useStore } from '../../../shared/model';
 import { useMedia, useToast, useViewportHeight } from '../../../shared/ui';
 import {
   DEF_SORT,
   countFilters,
   inPlace,
+  allFilters,
   passesFilter,
   religionRows,
   eidRows,
@@ -84,6 +85,7 @@ function usePeopleBase() {
  */
 function useRoster(b: ReturnType<typeof usePeopleBase>) {
   const { state, today, dq, filter, unit, room, date, sort, unitMode } = b;
+  const all = useScope().all !== null;
   // ουλαμοί από τις Ρυθμίσεις › Θάλαμοι και ουλαμοί (προεπιλογή 1–4 → 1ος, 5–8 → 2ος)
   const UNITS = useMemo(
     () => [
@@ -127,8 +129,8 @@ function useRoster(b: ReturnType<typeof usePeopleBase>) {
   const essoList = useMemo(() => (unitMode ? essoRows(active) : []), [unitMode, active]);
   // Λόχοι / Ίλες: ως 6 ονόματα κουμπιά με πλήθος, περισσότερα dropdown δίπλα στον θάλαμο
   const subList = useMemo(
-    () => (unitMode ? subRows(state.people, state.settings.lists) : []),
-    [unitMode, state.people, state.settings.lists],
+    () => (unitMode ? subRows(state.people, allFilters(all).subNamesFromList ? state.settings.lists : undefined) : []),
+    [unitMode, state.people, state.settings.lists, all],
   );
   const relList = useMemo(() => religionRows(active, state.settings.lists), [active, state.settings.lists]);
   const eidList = useMemo(() => eidRows(active, state.settings.lists), [active, state.settings.lists]);
@@ -143,7 +145,7 @@ function useRoster(b: ReturnType<typeof usePeopleBase>) {
   );
   const total = active.length;
   const sub = { essoList, subList, withSub: subList.length > 0, subChips: subList.length <= SUB_CHIPS_MAX };
-  return { UNITS, days, active, total, views, lists, withSt, ssOf, counts, rooms, relList, eidList, viewN, curView, rows, ...sub };
+  return { all, UNITS, days, active, total, views, lists, withSt, ssOf, counts, rooms, relList, eidList, viewN, curView, rows, ...sub };
 }
 
 /** The hooks of the «Δυναμολόγιο» list, in the order the screen always called them. */

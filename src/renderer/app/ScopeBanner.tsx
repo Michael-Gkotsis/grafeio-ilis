@@ -7,11 +7,12 @@
 // Covering test: test/levels-scope.test.ts (words), test/levels-scope-render.test.tsx.
 import { Button } from '../ui';
 import { NextStep } from '../shared/ui';
-import { useScope } from '../shared/model';
-import { bannerText } from './scopeModel';
+import { useOrg, useScope } from '../shared/model';
+import { allBannerText, bannerText } from './scopeModel';
 
 export function ScopeBanner() {
-  const { office, loading, notice, closeNotice, setScope } = useScope();
+  const { office, all, loading, notice, closeNotice, setScope } = useScope();
+  const { org } = useOrg();
   if (loading) return <div className="empty">Φόρτωση…</div>;
   if (notice) {
     return (
@@ -23,6 +24,15 @@ export function ScopeBanner() {
             Εντάξει
           </Button>
         }
+      />
+    );
+  }
+  if (all && org) {
+    return (
+      <NextStep
+        tone="info"
+        title={allBannerText(all.length, org.self.level)}
+        actions={<Button onClick={() => setScope(null)}>Γύρνα στο γραφείο σου</Button>}
       />
     );
   }

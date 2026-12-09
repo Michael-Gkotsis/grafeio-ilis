@@ -5,7 +5,7 @@
 // Owner layer: renderer/shared/api.
 // Why: the screens of «Επίπεδο γραφείου» (PR 1.3) can be seen at port 5200 without the Electron app.
 // Covering test: test/levels-ipc.test.ts.
-import type { OrgFile } from '../../../core/org';
+import { mergeStates, type OrgFile } from '../../../core/org';
 import type { Api } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
 import { addDays, today } from '../../../shared/dates';
@@ -99,7 +99,7 @@ export const orgMock: Pick<
       };
     }),
   }),
-  orgMerged: async () => NO_FILES,
+  orgMerged: async () => NO_FILES, // mockApi.ts replaces it with `mockMerged` (it needs the state of the page)
 };
 
 /**
@@ -132,4 +132,13 @@ export function mockMirror(state: AppState, id: string): Awaited<ReturnType<Api[
       settings: { ...state.settings, unit: [state.settings.unit[0], state.settings.unit[1], n + 'ος Λόχος'] },
     },
   };
+}
+
+/** The fake joined state of «Όλη η Μονάδα»: `mergeStates` of the fake companies that `mockMirror` gives (the own state is not in it). */
+export function mockMerged(state: AppState): Awaited<ReturnType<Api['orgMerged']>> {
+  const copies = org.children.flatMap((office) => {
+    const r = mockMirror(state, office.id);
+    return office.last && r.ok ? [{ office, state: r.state }] : [];
+  });
+  return { ok: true, state: mergeStates(copies, state.settings) };
 }

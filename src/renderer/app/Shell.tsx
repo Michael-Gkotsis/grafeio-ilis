@@ -21,7 +21,7 @@ import { BottomNav, SideNav, navItem, type NavMenu } from './SideNav';
 import { TopBar } from './TopBar';
 import { usePrefsState } from './hooks';
 import { NavCtx } from './nav';
-import { SCREENS } from './routes';
+import { ScreenSlot } from './ScreenSlot';
 import { useStore } from './store';
 import { useNavValue } from './useNavValue';
 import { useHiddenScreen } from './useHiddenScreen';
@@ -53,7 +53,6 @@ export function Shell() {
   const { route, back, go, goBack, help } = router;
   const nav = useNavValue(router, overlays, state);
   useShortcuts({ undo: undoAsk, go, goBack, help, toggleRail, overlays });
-  const Screen = SCREENS[route.view].component;
   const upd = useUpd();
   const [updOpen, setUpdOpen] = useUpdDialog(upd);
   // The title (Settings › Appearance) also shows in the window's title bar.
@@ -93,7 +92,7 @@ export function Shell() {
                 <ScopeBanner />
                 <ErrorBoundary key={route.view}>
                   <Suspense fallback={<div className="empty">Φόρτωση…</div>}>
-                    <Screen />
+                    <ScreenSlot view={route.view} />
                   </Suspense>
                 </ErrorBoundary>
                 <PendingBar />

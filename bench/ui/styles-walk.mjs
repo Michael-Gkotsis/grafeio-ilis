@@ -477,10 +477,19 @@ const childOffice = {
     await S.page.waitForTimeout(300);
     if (!(await scopeSwitch(S).count())) return;
     await S.state('office switch open', () => scopeSwitch(S).click(), { close: false });
-    await S.page.locator('.more__menu [role=menuitem]').nth(1).click();
+    await S.page.locator('.more__menu [role=menuitem]').nth(2).click(); // 0 = «Όλη η Μονάδα», 1 = own office, 2 = first company
     await S.page.waitForSelector('.next-step--info', { timeout: 5000 }).catch(() => {});
     await S.snap('today of the copy');
     for (const name of ['Δύναμη', 'Στρατιώτες', 'Στελέχη', 'Καταστάσεις', 'ΗΚΑΙ']) { await S.nav(name); await S.snap(name + ' of the copy'); }
+    await S.page.getByRole('button', { name: 'Γύρνα στο γραφείο σου' }).click();
+    await S.page.waitForTimeout(200);
+    // PR 1.5: «Όλη η Μονάδα»: the collective «Σήμερα», a list of the joined state (the «Λόχος / Ίλη» column) and the panel «Διάλεξε γραφείο»
+    await S.state('office switch open (all)', () => scopeSwitch(S).click(), { close: false });
+    await S.page.locator('.more__menu [role=menuitem]').nth(0).click();
+    await S.page.waitForSelector('.ut__table', { timeout: 5000 }).catch(() => {});
+    await S.snap('today of all offices');
+    await S.nav('Στρατιώτες'); await S.snap('Στρατιώτες of all offices');
+    await S.nav('Δύναμη'); await S.snap('panel pick office');
     await S.page.getByRole('button', { name: 'Γύρνα στο γραφείο σου' }).click();
     await S.page.waitForTimeout(200);
   }

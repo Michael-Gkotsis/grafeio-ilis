@@ -10,6 +10,7 @@ import { reqWhat } from '../../../../shared/hkaiText';
 import { upperOrd } from '../../../../shared/text';
 import { HK } from '../../../../shared/unit';
 import { RkName, rkShort } from '../../../entities/person';
+import { useReadOnly, Writable } from '../../../shared/model';
 import { Badge, Button, Card } from '../../../shared/ui';
 import { useRequestsCard, type RequestsCardModel } from '../model/useRequestsCard';
 import { ApproveDialog } from './ApproveDialog';
@@ -78,6 +79,7 @@ function decisionBadges(m: RequestsCardModel, r: PersonRequest) {
 function requestActions(m: RequestsCardModel, r: PersonRequest) {
   const { decide, approve, setEdit, del } = m;
   return (
+    <Writable>
     <span className="hk-req__acts">
       {!r.decision && (
         <>
@@ -110,6 +112,7 @@ function requestActions(m: RequestsCardModel, r: PersonRequest) {
         Σβήσε
       </Button>
     </span>
+    </Writable>
   );
 }
 
@@ -127,13 +130,13 @@ function requestNotes(m: RequestsCardModel, r: PersonRequest) {
 }
 
 /** One request: the sentence, its badge and its buttons. `showDate` adds the day (requests of other days). */
-function requestItem(m: RequestsCardModel, r: PersonRequest, showDate: boolean) {
+function requestItem(m: RequestsCardModel, r: PersonRequest, showDate: boolean, readOnly: boolean) {
   const p = m.pm.get(r.pid)!;
   return (
     <li key={r.id}>
       <div className="hk-req__row">
         <span>
-          {!r.decision && (
+          {!r.decision && !readOnly && (
             <input
               type="checkbox"
               className="ui-check req-tick"
@@ -156,7 +159,7 @@ function requestItem(m: RequestsCardModel, r: PersonRequest, showDate: boolean) 
 }
 
 /** Requests of other days that wait for an answer, and the old ones without an answer below them. */
-function otherDays(m: RequestsCardModel) {
+function otherDays(m: RequestsCardModel, readOnly: boolean) {
   const { other, waitN } = m;
   return (
     other.length > 0 && (
@@ -166,7 +169,7 @@ function otherDays(m: RequestsCardModel) {
           {waitN < other.length ? (waitN ? ' και παλιές χωρίς απάντηση' : ': μόνο παλιές χωρίς απάντηση') : ''}
         </span>
         <ul className="hk-req" style={{ listStyle: 'none', paddingLeft: 0 }}>
-          {other.map((r) => requestItem(m, r, true))}
+          {other.map((r) => requestItem(m, r, true, readOnly))}
         </ul>
       </div>
     )
@@ -175,12 +178,13 @@ function otherDays(m: RequestsCardModel) {
 
 export function RequestsCard({ date }: RequestsCardProps) {
   const m = useRequestsCard(date);
+  const readOnly = useReadOnly();
   const { today, list, edit, setEdit, ask, setAsk, decide } = m;
   return (
     <Card
       title={'5. Αιτήσεις (' + (date === today ? 'σήμερα' : dm(date)) + ')'}
       actions={
-        <>
+        <Writable>
           <Button
             size="sm"
             variant="outline"
@@ -191,20 +195,22 @@ export function RequestsCard({ date }: RequestsCardProps) {
           <Button size="sm" variant="ghost" onClick={() => setEdit({ date })}>
             + Άλλη αίτηση
           </Button>
-        </>
+        </Writable>
       }
     >
+      <Writable>
       <ManyBar m={m} />
+      </Writable>
       <LostSeats m={m} />
       {list.length ? (
-        <ol className="hk-req">{list.map((r) => requestItem(m, r, false))}</ol>
+        <ol className="hk-req">{list.map((r) => requestItem(m, r, false, readOnly))}</ol>
       ) : (
         <p className="note" style={{ margin: 0 }}>
           Καμία αίτηση για {dm(date)}. Γράφονται στην {HK()} ως «1. ΣΤΡ (ΠΖ) … : ΑΙΤΕΙΤΑΙ …». Γράφονται μία φορά· με το
           «Εγκρίθηκε» η άδεια μπαίνει στις Άδειες χωρίς να ξαναγραφτεί.
         </p>
       )}
-      {otherDays(m)}
+      {otherDays(m, readOnly)}
       <ManyAsk m={m} />
       {edit && <RequestDialog req={edit} onClose={() => setEdit(null)} />}
       {ask && (
