@@ -19,7 +19,7 @@ import type { FormInfo, TplApi } from './tpl';
 import type { MapApi } from './cellMap';
 import type { BackupInfo, BackupsApi, RestoredFrom, RestorePlan } from './backups';
 import type { CmdResult, Fail, LostPath, TplStop } from './results';
-
+import type { OrgApi } from './org';
 import type { HdDoc } from '../hd';
 import type { Block } from '../layout';
 import type { FormPv, FormPvReq, LayoutPv, LayoutReq } from './layout';
@@ -266,7 +266,7 @@ export interface TplFile {
 }
 // Draft of a form for the preview: from a template file, or from the options of «Φτιάξ' το εδώ» (no file yet)
 export type RepSource = { file: string } | { build: BuildOpts };
-export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi {
+export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi, OrgApi {
   boot(): Promise<Boot>;
   run(cmd: Command): Promise<CmdResult>;
   undo(id?: number): Promise<CmdResult>; // id: undoes only if that is still the last action

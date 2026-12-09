@@ -1,0 +1,204 @@
+// The IPC handlers of the office levels: org file, invitations, packages and the read-only copies.
+//
+// Purpose: `registerOrgIpc` registers `orgRead`, `orgSet`, `orgInvite`, `orgOpenInvite`, `orgSend`, `orgTake`,
+//   `orgMirror`, `orgRows`, `orgMerged`.
+// Does NOT: decide the rules (orgDisk.ts, invite.ts, packs.ts, service.ts) or open a copy here (the worker does:
+//   shared/db/mirror.ts).
+// Owner layer: main (architecture), `features/org`. Imports app/*, `shared/db`, `shared/worker`, `files`.
+// Why: no screen yet (PR 1.3); every answer is `{ ok: true, ... } | { ok: false, error }` with a Greek error, and
+//   `null` when the user closes a dialog. The USB folder is a folder the user picks (as the USB copy does); the
+//   package goes into `Γραφείο Λοχία - Ανταλλαγή` inside it.
+// Covering test: test/ipc-contract.test.ts (channels); the dialogs are covered by the Electron run in the PR.
+import fs from 'fs';
+import path from 'path';
+import { app, dialog } from 'electron';
+import { nowParts, today } from '../../../shared/dates';
+import type { OrgFile } from '../../../core/org';
+import type { PackPlace } from '../../../shared/ipc/org';
+import { DATA } from '../../app/paths';
+import { readMeta, writeMeta } from '../../app/meta';
+import { store, win } from '../../app/state';
+import { SCHEMA_VERSION } from '../../shared/db/schema';
+import { off } from '../../shared/worker';
+import { handle } from '../../ipc/handle';
+import { loadMirror, mergedOf, officeRowsOf } from '../../shared/db/mirror';
+import { fail } from '../commands';
+import { loadOrg, patchOrg, saveOrg } from './orgDisk';
+import { inviteName, makeInvite, openInvite } from './invite';
+import { PACK_EXT, SWAP_DIR } from './names';
+import { packFilesIn, takeFiles, writePack } from './service';
+import type { TakeEnv } from './packs';
+
+const WASM = () => path.join(__dirname, 'sql-wasm.wasm');
+/** What `takePack` needs: this data folder, the newest schema this app reads, and the check of `Store`. */
+export const takeEnv = (): TakeEnv => ({ dataDir: DATA, schema: SCHEMA_VERSION, validate: (f) => store.validate(f) });
+const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const parentWin = () => win ?? undefined;
+const stamp = () => {
+  const n = nowParts();
+  return `${today()}T${String(n.h).padStart(2, '0')}:${String(n.mi).padStart(2, '0')}`;
+};
+
+/** Asks for a folder; the USB choice is remembered like the USB copy does (`meta.usbDir`). */
+async function pickUsb(): Promise<string | null> {
+  const m = readMeta();
+  const r = await dialog.showOpenDialog(parentWin()!, {
+    title: 'Διάλεξε το USB (ή φάκελο)',
+    defaultPath: m.usbDir && fs.existsSync(m.usbDir) ? m.usbDir : undefined,
+    properties: ['openDirectory', 'createDirectory'],
+  });
+  if (r.canceled || !r.filePaths[0]) return null;
+  writeMeta({ usbDir: r.filePaths[0] });
+  return r.filePaths[0];
+}
+
+async function send(org: OrgFile, place: PackPlace) {
+  const env = { schema: SCHEMA_VERSION, appVersion: app.getVersion() };
+  if (!org.parent) return fail('Δεν έχεις γραφείο πάνω από εσένα. Άνοιξε πρώτα μια πρόσκληση.');
+  let dir: string;
+  if (place === 'folder') {
+    if (!org.folder) return fail('Δεν έχεις βάλει κοινό φάκελο.');
+    dir = org.folder;
+  } else if (place === 'usb') {
+    const usb = await pickUsb();
+    if (!usb) return null;
+    dir = path.join(usb, SWAP_DIR);
+  } else {
+    const r = await dialog.showOpenDialog(parentWin()!, {
+      title: 'Διάλεξε φάκελο για το πακέτο',
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    if (r.canceled || !r.filePaths[0]) return null;
+    dir = r.filePaths[0];
+  }
+  store.flush(); // the package is the file on disk: write it first
+  return writePack(dir, org, fs.readFileSync(path.join(DATA, 'ilh.db')), stamp(), env);
+}
+
+async function filesFor(org: OrgFile, place: PackPlace): Promise<string[] | null | { error: string }> {
+  if (place === 'folder') return org.folder ? packFilesIn(org.folder) : { error: 'Δεν έχεις βάλει κοινό φάκελο.' };
+  if (place === 'usb') {
+    const usb = await pickUsb();
+    if (!usb) return null;
+    const dir = path.join(usb, SWAP_DIR);
+    return packFilesIn(fs.existsSync(dir) ? dir : usb);
+  }
+  const r = await dialog.showOpenDialog(parentWin()!, {
+    title: 'Διάλεξε πακέτο (.gil)',
+    filters: [{ name: 'Πακέτο Γραφείου Λοχία', extensions: [PACK_EXT.slice(1)] }],
+    properties: ['openFile', 'multiSelections'],
+  });
+  return r.canceled || !r.filePaths.length ? null : r.filePaths;
+}
+
+/** Registers the nine office channels. */
+export function registerOrgIpc() {
+  registerOrgFileIpc();
+  registerOrgPackIpc();
+}
+
+/** The org file and the invitations. */
+function registerOrgFileIpc() {
+  handle('orgRead', () => ({ ok: true, org: loadOrg(DATA) }));
+  handle('orgSet', (_e, patch) => {
+    const r = patchOrg(loadOrg(DATA), patch);
+    if (!r.ok) return fail(r.error);
+    try {
+      saveOrg(DATA, r.org);
+      return r;
+    } catch (e) {
+      return fail('Δεν γράφτηκε το αρχείο του γραφείου: ' + msg(e));
+    }
+  });
+  handle('orgInvite', async (_e, name: string, level) => {
+    const r = makeInvite(loadOrg(DATA), name, level);
+    if (!r.ok) return fail(r.error);
+    const pick = await dialog.showSaveDialog(parentWin()!, {
+      title: 'Αποθήκευση πρόσκλησης',
+      defaultPath: inviteName(r.invite.to.name, r.invite.from.name || 'Γραφείο'),
+      filters: [{ name: 'Πρόσκληση Γραφείου Λοχία', extensions: [PACK_EXT.slice(1)] }],
+    });
+    if (pick.canceled || !pick.filePath) return null;
+    try {
+      fs.writeFileSync(pick.filePath, JSON.stringify(r.invite));
+      saveOrg(DATA, r.org);
+      return { ok: true, org: r.org, file: pick.filePath };
+    } catch (e) {
+      return fail('Δεν γράφτηκε η πρόσκληση: ' + msg(e));
+    }
+  });
+  handle('orgOpenInvite', async () => {
+    const pick = await dialog.showOpenDialog(parentWin()!, {
+      title: 'Άνοιξε πρόσκληση',
+      filters: [{ name: 'Πρόσκληση Γραφείου Λοχία', extensions: [PACK_EXT.slice(1)] }],
+      properties: ['openFile'],
+    });
+    if (pick.canceled || !pick.filePaths[0]) return null;
+    try {
+      const r = openInvite(loadOrg(DATA), fs.readFileSync(pick.filePaths[0], 'utf8'));
+      if (!r.ok) return fail(r.error);
+      saveOrg(DATA, r.org);
+      return r;
+    } catch (e) {
+      return fail('Δεν ανοίχτηκε η πρόσκληση: ' + msg(e));
+    }
+  });
+}
+
+/** Packages and the read-only copies. */
+function registerOrgPackIpc() {
+  handle('orgSend', async (_e, place: PackPlace) => {
+    try {
+      return await send(loadOrg(DATA), place);
+    } catch (e) {
+      return fail('Δεν γράφτηκε το πακέτο: ' + msg(e));
+    }
+  });
+  handle('orgTake', async (_e, place: PackPlace) => {
+    try {
+      const org = loadOrg(DATA);
+      const files = await filesFor(org, place);
+      if (!files) return null;
+      if ('error' in files) return fail(files.error);
+      const r = takeFiles(takeEnv(), org, files);
+      if (r.lines.some((l) => l.status === 'new')) saveOrg(DATA, r.org);
+      return { ok: true, lines: r.lines, org: r.org };
+    } catch (e) {
+      return fail('Δεν διαβάστηκαν τα πακέτα: ' + msg(e));
+    }
+  });
+  handle('orgMirror', async (_e, id: string) => {
+    try {
+      const state = await off('mirrorState', [DATA, WASM(), id], () => loadMirror(DATA, WASM(), id));
+      return state ? { ok: true, state } : fail('Δεν υπάρχει αντίγραφο αυτού του γραφείου.');
+    } catch (e) {
+      return fail('Δεν ανοίχτηκε το αντίγραφο: ' + msg(e));
+    }
+  });
+  handle('orgRows', async (_e, date: string) => {
+    try {
+      const { children, remindDays } = loadOrg(DATA);
+      const rows = await off('officeRows', [DATA, WASM(), children, date, remindDays], () =>
+        officeRowsOf(DATA, WASM(), children, date, remindDays),
+      );
+      return { ok: true, rows };
+    } catch (e) {
+      return fail('Δεν διαβάστηκαν τα γραφεία: ' + msg(e));
+    }
+  });
+  handle('orgMerged', async () => {
+    try {
+      const { children } = loadOrg(DATA);
+      const s = store.state;
+      const state = await off(
+        'mergedState',
+        [DATA, WASM(), children],
+        () => mergedOf(DATA, WASM(), children, s.settings),
+        s,
+      );
+      return { ok: true, state };
+    } catch (e) {
+      return fail('Δεν έγιναν οι συγκεντρωτικές λίστες: ' + msg(e));
+    }
+  });
+}

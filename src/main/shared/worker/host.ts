@@ -20,6 +20,7 @@ import { modelOfFile, tryFill, xlsxBuffer } from '../../tplAdapt';
 import { listModelOf, listTry } from '../../tplLists';
 import { hkModelOf, mapModelOf, mapTry, sideModelOf } from '../../cellMapModel';
 import { mapSource } from '../../cellMapCarry';
+import { loadMirror, mergedOf, officeRowsOf } from '../db/mirror';
 import { buildTemplate, fillReport, placeSheets, previewReport, previewTemplate } from '../../reports';
 import type { AppState } from '../../../shared/domain';
 import { xlLook } from '../../../shared/xlLook';
@@ -30,6 +31,15 @@ import { buf } from './wire';
 
 let state: AppState;
 const nodeRequire: NodeRequire = require;
+
+// opening a copy (`Store.load`) sets the clock and unit kind the rules read; the worker's own state gets them back
+const keepAmbient = async <T>(job: Promise<T>): Promise<T> => {
+  try {
+    return await job;
+  } finally {
+    if (state) applyAmbient(state, WORKER_AMBIENT);
+  }
+};
 
 /** The job table: for each name, the function the worker runs with the wire arguments (Buffers arrive as bytes). */
 export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerResult<K>> } = {
@@ -78,6 +88,11 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
   // ExcelJS (heavy): loaded only when needed, as in the main process
   dutyCheck: (ym) =>
     (nodeRequire(path.join(__dirname, 'excel.js')) as typeof import('../../excel')).dutyCheck(state, ym),
+  // office levels: copies of the offices below are read, never written
+  mirrorState: (dir, wasm, id) => keepAmbient(loadMirror(dir, wasm, id)),
+  officeRows: (dir, wasm, children, date, remindDays) =>
+    keepAmbient(officeRowsOf(dir, wasm, children, date, remindDays)),
+  mergedState: (dir, wasm, children) => keepAmbient(mergedOf(dir, wasm, children, state.settings)),
 };
 
 /**

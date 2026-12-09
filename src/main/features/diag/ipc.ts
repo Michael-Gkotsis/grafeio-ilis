@@ -16,7 +16,8 @@ import path from 'path';
 import { app, dialog } from 'electron';
 import { listBackups } from '../../shared/db';
 import { copyImages, copyTemplates } from '../../shared/images';
-import { writeJson } from '../../files';
+import { copyDurable, writeJson } from '../../files';
+import { ORG_FILE } from '../org/orgDisk';
 import { workerUp } from '../../offload';
 import { nowHM, today } from '../../../shared/dates';
 import type { Diag } from '../../../shared/api';
@@ -44,6 +45,12 @@ function copyExtras(dir: string) {
     copyTemplates(DATA, dir);
   } catch (e) {
     console.error('πρότυπα εντύπων', e);
+  }
+  // the org file (office levels) goes to the USB; `data/orgs` does not (it comes again with the next package)
+  try {
+    if (fs.existsSync(path.join(DATA, ORG_FILE))) copyDurable(path.join(DATA, ORG_FILE), path.join(dir, ORG_FILE));
+  } catch (e) {
+    console.error('org.json', e);
   }
 }
 

@@ -1,0 +1,60 @@
+// The office levels part of the IPC contract: the org file, invitations, packages and the read-only copies.
+//
+// Purpose: `OrgPatch`, `TakeLine`, `OrgRowLine` and `OrgApi` (part of `Api`).
+// Does NOT: read or write any file (src/main/features/org does) or decide the screen texts (PR 1.3).
+// Owner layer: shared/ipc (architecture).
+// Why: kept out of types.ts, which is at its size limit. Every method answers `{ ok: true, ... } | Fail`; a method
+//   that opens a dialog answers `null` when the user closes it.
+// Covering test: test/levels-ipc.test.ts, test/ipc-contract.test.ts.
+import type { ISODate } from '../dates';
+import type { AppState } from '../domain';
+import type { ChildOffice, OfficeRow, OrgFile, OrgLevel } from '../../core/org';
+import type { Fail } from './results';
+
+/** What the user may change in the org file. Every field is optional; `folder: ''` removes the shared folder. */
+export interface OrgPatch {
+  level?: OrgLevel;
+  name?: string;
+  remindDays?: number;
+  folder?: string;
+}
+
+/** The place a package goes to or comes from: a file the user picks, the USB folder, or the shared folder. */
+export type PackPlace = 'file' | 'usb' | 'folder';
+
+/** What happened to one package file. `new` = the copy was replaced, `old` = the copy we have is newer or the same. */
+export interface TakeLine {
+  file: string;
+  status: 'new' | 'old' | 'refused';
+  /** A Greek sentence for the screen. */
+  text: string;
+}
+
+/** One office below this one for a day: its numbers (null = no copy yet) and whether its package is late. */
+export interface OrgRowLine {
+  office: ChildOffice;
+  row: OfficeRow | null;
+  last?: { at: string; file: string };
+  fresh: { ok: true } | { ok: false; late: number };
+}
+
+export interface OrgApi {
+  /** The org file (a company with no children when `data/org.json` does not exist). */
+  orgRead(): Promise<{ ok: true; org: OrgFile } | Fail>;
+  /** Changes level, name, reminder days or shared folder; writes `data/org.json`. */
+  orgSet(patch: OrgPatch): Promise<{ ok: true; org: OrgFile } | Fail>;
+  /** The higher office makes an invitation for a new office below it (a save dialog). `null` = closed. */
+  orgInvite(name: string, level: OrgLevel): Promise<{ ok: true; org: OrgFile; file: string } | Fail | null>;
+  /** The lower office opens an invitation file (an open dialog). `null` = closed. */
+  orgOpenInvite(): Promise<{ ok: true; org: OrgFile } | Fail | null>;
+  /** Writes a package for the office above. `file` = a save dialog (`null` = closed). */
+  orgSend(place: PackPlace): Promise<{ ok: true; file: string } | Fail | null>;
+  /** Reads the packages addressed to this office from the place. `null` = a dialog was closed. */
+  orgTake(place: PackPlace): Promise<{ ok: true; lines: TakeLine[]; org: OrgFile } | Fail | null>;
+  /** The state of the copy of one office below (read only). */
+  orgMirror(id: string): Promise<{ ok: true; state: AppState } | Fail>;
+  /** One line per office below, for a day. */
+  orgRows(date: ISODate): Promise<{ ok: true; rows: OrgRowLine[] } | Fail>;
+  /** One state that joins this office and all copies, for the collective lists. */
+  orgMerged(): Promise<{ ok: true; state: AppState } | Fail>;
+}

@@ -25,3 +25,4 @@ export { DAILY_LABEL, IMPORT_LABEL, importName, lossAfter, backupStamp, backupsT
 export type { BackupInfo } from './backups';
 export type { Patch } from './patch';
 export { Store } from './store';
+export { loadMirror, mergedOf, officeRowsOf } from './mirror';
