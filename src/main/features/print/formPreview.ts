@@ -15,6 +15,7 @@ import {
   openBook,
   printDefaults,
   printKey,
+  proposeFor,
   rememberedSheets,
   renderOpen,
   sheetFontSize,
@@ -39,8 +40,9 @@ const MAX_PAGES = 8;
  * @param sheets the sheets asked for; without them, the remembered ones, else all visible sheets
  * @param fix the form has «Σταθερό μέγεθος γραμμάτων» (@decision Michael 4/11): «Όσες χρειάζονται» pages with the
  *   Excel's own letter size, over whatever was saved
- * @param rep the file is a form of «Έντυπα» (@decision Michael 25/11): the window starts with «Όσες χρειάζονται»;
- *   what is saved for the form still wins
+ * @param _rep the file is a form of «Έντυπα». It no longer changes the start: every file starts with
+ *   `firstProposal` (@decision Michael 8/12, PR 2.11; before: «Όσες χρειάζονται», Michael 25/11). Kept so that the
+ *   callers do not change. What is saved for the form still wins.
  */
 export async function printSetup(
   book: Book,
@@ -48,25 +50,29 @@ export async function printSetup(
   saved: Partial<PrintOpts> | undefined,
   sheets?: string[],
   fix?: boolean,
-  rep?: boolean,
+  _rep?: boolean,
 ) {
   const key = printKey(fileName);
   const visible = book.sheets.filter((x) => !x.hidden).map((x) => x.name);
-  let base = printDefaults(key, sheets && sheets.length ? sheets : visible);
-  if (rep) base = { ...base, pages: 'auto' };
-  const opts = cleanOpts({ ...(saved || {}), breaks: undefined }, base);
+  const defaults = printDefaults(key, sheets && sheets.length ? sheets : visible);
+  const kept = { ...(saved || {}), breaks: undefined };
+  // the sheets chosen last time (unless specific ones were asked for); if one is missing, the initial choice
+  const rem = rememberedSheets(cleanOpts(kept, defaults).sheets, visible);
+  const want = sheets && sheets.length ? sheets : rem;
+  let base = defaults;
   if (fix) {
     const sz = await sheetFontSize(book, (sheets && sheets[0]) || visible[0] || '');
-    const f = cleanOpts({ pages: 'auto', size: sz }, base);
-    base = { ...base, pages: f.pages, size: f.size };
-    opts.pages = f.pages;
-    opts.size = f.size;
+    const f = cleanOpts({ pages: 'auto', size: sz }, defaults);
+    base = { ...defaults, pages: f.pages, size: f.size };
+  } else base = await proposeFor(book, want, defaults);
+  const opts = cleanOpts(kept, base);
+  if (fix) {
+    opts.pages = base.pages;
+    opts.size = base.size;
   }
-  // the sheets chosen last time (unless specific ones were asked for); if one is missing, the initial choice
-  const rem = rememberedSheets(opts.sheets, visible);
   if (rem) opts.sheets = rem;
   else delete opts.sheets;
-  return { key, base, opts, want: sheets && sheets.length ? sheets : rem };
+  return { key, base, opts, want };
 }
 
 /**

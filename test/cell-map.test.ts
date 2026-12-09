@@ -238,7 +238,7 @@ describe('Χάρτης προτύπου: κείμενα της μέρας και
     const m = svMap(t); const r = await fillFroura(t.buf, withMaps(s1, [{ ...m, slots: [...m.slots, ...extra] }]), D2, 'spen'); const got = await cells(r.data);
     expect(got.get(t.sheet + '|' + title)).toBe('ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ ΤΗΣ 16 ΝΟΕΜΒΡΙΟΥ 2026');
     for (const i of [0, 1]) { expect(got.get(t.sheet + '|B' + (last + i))).toBe(fullName(want[i]).toUpperCase()); expect(got.get(t.sheet + '|A' + (last + i))).toBe(rankTxt(want[i]).toUpperCase()); }
-    expect(r.warnings).toEqual(['Η λίστα «Νοσοκομείο» έχει 3 άτομα και 2 κελιά στο πρότυπο: 1 δεν γράφτηκαν']);
+    expect(r.warnings).toEqual(['Η λίστα «Νοσοκομείο» έχει 3 άτομα και 2 κελιά στο πρότυπο: 1 δεν γράφτηκαν: ' + (want[2].last + ' ' + want[2].first.slice(0, 1) + '.').toUpperCase()]);
     expect(await othersChanged(t.buf, r.data, new Set([...m.slots, ...extra].map(x => t.sheet + '|' + x.ref)))).toEqual([]);
     // την επόμενη μέρα χωρίς κανέναν στο νοσοκομείο τα κελιά της λίστας αδειάζουν
     const m2 = { ...m, hash: tplHash(r.data), slots: [...m.slots, ...extra] };

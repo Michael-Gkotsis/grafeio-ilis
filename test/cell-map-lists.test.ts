@@ -88,7 +88,7 @@ describe('Λίστες ονομάτων: πηγές και στήλες', () => 
     expect(rows.map(x => x.p.last)).toEqual([...rows.map(x => x.p.last)].sort((a, b) => a.localeCompare(b, 'el')));
     const m = map(buf, table('room:2', [3, 4, 5, 6], { A: 'aa', B: 'name' }, 'ΘΑΛΑΜΟΣ 2')); const r = await fillWithMap(buf, s, D, m); const { got } = await read(r.data);
     rows.slice(0, 4).forEach((x, i) => { expect(got.get('ΘΑΛΑΜΟΣ 2|B' + (3 + i))?.v).toBe(up(fullName(x.p))); expect(got.get('ΘΑΛΑΜΟΣ 2|A' + (3 + i))?.v).toBe(i + 1); });
-    expect(noOld(r.warnings)).toEqual(rows.length > 4 ? ['Η λίστα «Θάλαμος 2» έχει ' + rows.length + ' άτομα και 4 κελιά στο πρότυπο: ' + (rows.length - 4) + ' δεν γράφτηκαν'] : []);
+    expect(noOld(r.warnings)).toEqual(rows.length > 4 ? ['Η λίστα «Θάλαμος 2» έχει ' + rows.length + ' άτομα και 4 κελιά στο πρότυπο: ' + (rows.length - 4) + ' δεν γράφτηκαν: ' + leftNames(s, 'room:2', 4)] : []);
     expect(got.get('ΛΙΣΤΑ|A1')?.v).toBe('ΚΑΤΑΣΤΑΣΗ ΝΟΣΗΛΕΥΟΜΕΝΩΝ ΤΗΣ 01/01/2026');
   });
   it('ονόματα λιστών και ομάδες της οθόνης', () => {
@@ -110,11 +110,14 @@ describe('Λίστες ονομάτων: ανάγνωση από τις ρυθμ
   });
 });
 
+/** The names a list has no row for (P-128): last name and first initial, in capitals, the first five. */
+const leftNames = (s: AppState, state: string, rows: number) => listRows(s, D, state).slice(rows).map(x => up(x.p.last + ' ' + x.p.first.slice(0, 1) + '.')).slice(0, 5).join(', ');
+
 describe('Λίστες ονομάτων: περισσότερα άτομα από γραμμές', () => {
   const five = (s0: AppState): AppState => ({ ...s0, statuses: [1, 2, 3, 4, 5].map(i => st(i * 3, 'NOS', '2026-11-1' + i, '2026-11-2' + i)) });
   it('χωρίς «νέες γραμμές»: γράφονται όσοι χωρούν και η εξαγωγή λέει πόσοι έμειναν έξω', async () => {
     const buf = await form(); const s = five(base()); const r = await fillWithMap(buf, s, D, map(buf, table('st:NOS', [4, 5, 6], NOS_COLS))); const { got } = await read(r.data);
-    expect(noOld(r.warnings)).toEqual(['Η λίστα «Νοσοκομείο» έχει 5 άτομα και 3 κελιά στο πρότυπο: 2 δεν γράφτηκαν']);
+    expect(noOld(r.warnings)).toEqual(['Η λίστα «Νοσοκομείο» έχει 5 άτομα και 3 κελιά στο πρότυπο: 2 δεν γράφτηκαν: ' + leftNames(s, 'st:NOS', 3)]);
     expect(got.get('ΛΙΣΤΑ|B7')?.v).toBe('ΣΥΝΟΛΟ'); expect(got.get('ΛΙΣΤΑ|C7')?.f).toBe('COUNTA(C4:C6)');
   });
   it('με «νέες γραμμές»: η λίστα παίρνει όσες λείπουν κάτω από την τελευταία της, ίδιες με αυτήν, και οι τύποι του φύλλου τις μετρούν', async () => {
@@ -152,7 +155,7 @@ describe('Λίστες ονομάτων: περισσότερα άτομα απ�
     const buf = await form(); const s = five(base());
     const slots: MapSlot[] = [{ ref: 'C4', t: 'list', state: 'st:NOS', i: 0, part: 'last' }, { ref: 'C5', t: 'list', state: 'st:NOS', i: 1, part: 'last' }, { ref: 'D6', t: 'list', state: 'st:NOS', i: 1, part: 'first' }];
     const r = await fillWithMap(buf, s, D, map(buf, slots, { grow: ['st:NOS'] }));
-    expect(noOld(r.warnings)).toEqual(['Η λίστα «Νοσοκομείο» δεν παίρνει νέες γραμμές: τα κελιά του τελευταίου ατόμου της δεν είναι σε μία γραμμή του φύλλου', 'Η λίστα «Νοσοκομείο» έχει 5 άτομα και 2 κελιά στο πρότυπο: 3 δεν γράφτηκαν']);
+    expect(noOld(r.warnings)).toEqual(['Η λίστα «Νοσοκομείο» δεν παίρνει νέες γραμμές: τα κελιά του τελευταίου ατόμου της δεν είναι σε μία γραμμή του φύλλου', 'Η λίστα «Νοσοκομείο» έχει 5 άτομα και 2 κελιά στο πρότυπο: 3 δεν γράφτηκαν: ' + leftNames(s, 'st:NOS', 2)]);
   });
   it('λίστα σε φύλλο που δεν υπάρχει: η εξαγωγή σταματά και δεν γράφει τίποτα', async () => {
     const buf = await form(); const s = five(base());

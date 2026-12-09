@@ -66,7 +66,7 @@
     "src/main/shared/print/plan.ts::planFile": 83,
     "src/main/shared/print/planFit.ts::planFit": 179,
     "src/main/shared/print/sheet.ts::parseSheet": 84,
-    "src/main/shared/print/sheetGeo.ts::geoOf": 238,
+    "src/main/shared/print/sheetGeo.ts::geoOf": 222,
     "src/main/shared/print/tables.ts::tablesOf": 137,
     "src/main/shared/print/window.ts::previewHtml": 146,
     "src/main/sigs.ts::placeSigs": 137,

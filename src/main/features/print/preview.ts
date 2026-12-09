@@ -27,9 +27,16 @@ export const printJobs = new Map<number, PrintJob>();
  * @param sheets the sheets asked for; without them, the remembered ones, else all visible sheets
  * @param fix the form has «Σταθερό μέγεθος γραμμάτων» (@decision Michael 4/11): «Όσες χρειάζονται» pages with the
  *   Excel's own letter size, over whatever was saved
- * @param rep the file is a form of «Έντυπα»: the window starts with «Όσες χρειάζονται» (@decision Michael 25/11)
+ * @param rep the file is a form of «Έντυπα» (see `printSetup`: it no longer changes the first proposal)
+ * @param warnings the warnings of the export, shown in the window before «Εκτύπωση» (P-128)
  */
-async function printPage(file: string, sheets?: string[], fix?: boolean, rep?: boolean): Promise<Omit<PrintJob, 'file'>> {
+async function printPage(
+  file: string,
+  sheets?: string[],
+  fix?: boolean,
+  rep?: boolean,
+  warnings?: string[],
+): Promise<Omit<PrintJob, 'file'>> {
   const book = await openBook(await fs.promises.readFile(file));
   const { key, base, opts, want } = await printSetup(book, file, readMeta().printPrefs?.[printKey(file)], sheets, fix, rep);
   const remember = true;
@@ -37,7 +44,7 @@ async function printPage(file: string, sheets?: string[], fix?: boolean, rep?: b
   const tmp = path.join(app.getPath('temp'), 'grafeio-print-' + crypto.randomUUID() + '.html');
   await fs.promises.writeFile(
     tmp,
-    previewHtml(doc, path.basename(file), { opts, remember, duplex: !!readMeta().printDuplex }),
+    previewHtml(doc, path.basename(file), { opts, remember, duplex: !!readMeta().printDuplex, warnings }),
   );
   return { tmp, sheets: doc.sheets.map((x) => x.name), book, key, base, opts };
 }
@@ -48,6 +55,7 @@ let previewGate: Promise<void> = Promise.resolve();
  * @param sheets the sheets to show; without them, the remembered ones, else all visible sheets
  * @param fix see `printPage`
  * @param rep see `printPage`
+ * @param warnings see `printPage`
  * @returns `{ ok: true }` once the window is loading, or `{ ok: false, error }`; never throws.
  */
 export async function printPreview(
@@ -55,6 +63,7 @@ export async function printPreview(
   sheets?: string[],
   fix?: boolean,
   rep?: boolean,
+  warnings?: string[],
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const prev = previewGate;
   let free = () => {};
@@ -63,7 +72,7 @@ export async function printPreview(
   });
   await prev;
   try {
-    const p = await printPage(file, sheets, fix, rep);
+    const p = await printPage(file, sheets, fix, rep, warnings);
     const pw = new BrowserWindow({
       parent: win || undefined,
       modal: !!win,

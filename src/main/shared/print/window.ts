@@ -61,13 +61,28 @@ export const sectionsHtml = (doc: PrintDoc) =>
 const seg = (name: string, label: string, opts: [string, string, string?][]) =>
   `<div class="grp"><span class="lbl" id="l-${name}">${label}</span><div class="seg" role="radiogroup" aria-labelledby="l-${name}">${opts.map(([v, t, id]) => `<label><input type="radio" name="${name}" value="${v}"><span${id ? ` id="${id}"` : ''}>${t}</span></label>`).join('')}</div>`;
 
+/** The look of the warnings box of the window (the colours of `.legible.warn`). */
+const WARN_CSS =
+  '\n.warn{margin:10px 14px 0;padding:9px 11px;border-radius:8px;background:#fbedd2;color:#7a4700;font-size:13px;max-height:34vh;overflow:auto}' +
+  '\n.warn b{font-size:14px}.warn ul{margin:6px 0 0;padding-left:18px}.warn li+li{margin-top:3px}';
+
+/**
+ * The warnings of the export as a box at the top of the settings column: the sergeant reads them BEFORE «Εκτύπωση»
+ * (P-128). Every line is the text of the export, with the names it carries.
+ * @returns '' when there is no warning
+ */
+export const warnHtml = (warnings?: string[]): string =>
+  warnings?.length
+    ? `<div class="warn" id="warn" role="alert"><b>Πρόσεξε πριν τυπώσεις (${warnings.length})</b><ul>${warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></div>`
+    : '';
+
 /**
  * The preview page: on the left the pages as they will print, on the right the settings (pages, sides, orientation...).
  */
 export function previewHtml(
   doc: PrintDoc,
   file: string,
-  init: { opts?: PrintOpts; remember?: boolean; duplex?: boolean } = {},
+  init: { opts?: PrintOpts; remember?: boolean; duplex?: boolean; warnings?: string[] } = {},
 ): string {
   const one = doc.sheets[0];
   const data = {
@@ -125,7 +140,7 @@ table.grid td{outline:0.5px solid #bbb}
 .chk{display:flex;gap:7px;align-items:flex-start;font-size:13px;cursor:pointer}.chk input{margin-top:3px;accent-color:#4b5320}
 .legible{display:flex;flex-direction:column;gap:5px;padding:9px 11px;border-radius:8px;font-size:13px}
 .legible.ok{background:#ddf0e2;color:#1e6b34}.legible.warn{background:#fbedd2;color:#7a4700}.legible.bad{background:#fadfdc;color:#8a1c12}
-.legible b{font-size:14px}
+.legible b{font-size:14px}${WARN_CSS}
 .manual{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#e3e7d8;padding:5px 9px;border-radius:7px;font-size:12.5px}
 .range{display:flex;gap:8px;align-items:center}.range input{flex:1;accent-color:#4b5320}.range output{min-width:46px;text-align:right;font-weight:600}
 .foot{border-top:1px solid #dadecf;padding:10px 14px;display:flex;flex-direction:column;gap:8px;background:#f3f4ef}
@@ -152,7 +167,7 @@ ${doc.css}
 <div class="bar"><b>${esc(file)}</b><span class="meta" id="meta"></span><div class="sheets" id="sheets" role="group" aria-label="Φύλλα"></div></div>
 <div class="wrap">
 <div id="view"><div id="pages">${sectionsHtml(doc)}</div><p class="hint">Κλικ σε μια γραμμή: η νέα σελίδα ξεκινά από εκεί. Κλικ στην πρώτη γραμμή μιας σελίδας: ενώνεται με την προηγούμενη.</p></div>
-<aside class="side" aria-label="Ρυθμίσεις εκτύπωσης"><div class="scroll">
+<aside class="side" aria-label="Ρυθμίσεις εκτύπωσης">${warnHtml(init.warnings)}<div class="scroll">
 ${seg('pages', 'Σε πόσες σελίδες', [
   ['1', '1'],
   ['2', '2'],

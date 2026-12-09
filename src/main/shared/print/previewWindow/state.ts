@@ -41,6 +41,8 @@ export const st = {
   want: null as string | null,
   /** The open column menu and the sort row it belongs to (`at` = -1: a new sort). */
   menuAt: null as { btn: HTMLElement; at: number } | null,
+  /** True for `REST_MS` after a good print: the print buttons stay grey (P-241). */
+  rest: false,
   /** Resolver of the «Γύρισε τα φύλλα» question while it is open. */
   flipNext: null as ((ok: boolean) => void) | null,
 };

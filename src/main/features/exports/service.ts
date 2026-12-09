@@ -27,7 +27,7 @@ import { readOuts, rememberOut, sameOnDisk } from './outs';
 
 /** What the print preview answers: opened, or the reason it did not. */
 type PreviewResult = { ok: true } | { ok: false; error: string };
-type PreviewHook = (file: string) => Promise<PreviewResult>;
+type PreviewHook = (file: string, warnings?: string[]) => Promise<PreviewResult>;
 let preview: PreviewHook = () => {
   throw new Error('onPrintPreview was not installed'); // loud on purpose: a silent skip would drop the printing
 };
@@ -43,8 +43,11 @@ export function onPrintPreview(fn: PreviewHook): void {
   preview = fn;
 }
 
-/** Opens the print preview of `file` (the hook above). */
-export const printPreview: PreviewHook = (file) => preview(file);
+/**
+ * Opens the print preview of `file` (the hook above).
+ * @param warnings the warnings of the export: the window shows them before «Εκτύπωση» (P-128)
+ */
+export const printPreview: PreviewHook = (file, warnings) => preview(file, warnings);
 
 // One export at a time, and never an endless wait: if something hangs (slow disk, antivirus), after EXPORT_MAX
 // the button unlocks with a message instead of staying on «Δημιουργία…»
@@ -151,7 +154,7 @@ async function exportFile(kind: ExportKind, date: ISODate, given: ExportOpts): P
     if (where.warn) warnings.push(where.warn);
     // «Εκτύπωση»: the Excel is written as always and the print preview opens instead of Excel
     if (opts.print) {
-      const p = await printPreview(out);
+      const p = await printPreview(out, warnings);
       if (!p.ok) warnings.push('Δεν άνοιξε η εκτύπωση: ' + p.error);
     } else if (opts.open) shell.openPath(out);
     const mapOpen = mapOpenOf(kind, store.state, warnings);

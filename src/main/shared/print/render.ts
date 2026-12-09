@@ -45,24 +45,26 @@ export async function sheetFontSize(book: Book, name: string): Promise<number> {
 }
 
 /**
+ * The sheets a render uses: the asked ones that exist; with no choice (or none that exists any more) all sheets if they
+ * are few (forms), else the active sheet of the book. An empty list = the user unchecked all sheets.
+ */
+export function wantedSheets(book: Book, asked?: string[]): string[] {
+  const all = book.sheets.filter((x) => !x.hidden).map((x) => x.name);
+  const want = asked?.filter((n) => all.includes(n)) || [];
+  if (want.length || (asked && !asked.length)) return want;
+  if (all.length <= 4) return all;
+  const active = book.sheets[book.activeTab];
+  return [active && !active.hidden ? active.name : all[0]];
+}
+
+/**
  * Renders an opened book into pages: picks the sheets, plans the paper and scale, and draws every sheet.
  * @see test/print-layout.test.ts
  */
 export async function renderOpen(book: Book, opts: RenderOpts): Promise<PrintDoc> {
   const visible = book.sheets.filter((x) => !x.hidden);
   const all = visible.map((x) => x.name);
-  let want = opts.sheets?.filter((n) => all.includes(n)) || [];
-  // no choice (or a sheet that does not exist any more): all sheets if they are few (forms), else the active sheet of
-  // the book. An empty list = the user unchecked all sheets.
-  if (!want.length && !(opts.sheets && !opts.sheets.length))
-    want =
-      all.length <= 4
-        ? all
-        : [
-            book.sheets[book.activeTab] && !book.sheets[book.activeTab].hidden
-              ? book.sheets[book.activeTab].name
-              : all[0],
-          ];
+  const want = wantedSheets(book, opts.sheets);
   const geos: Geo[] = [];
   const cols: SortCol[] = [];
   for (const name of want) {

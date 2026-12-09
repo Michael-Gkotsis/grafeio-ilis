@@ -81,6 +81,10 @@ function skipWarnings(s: AppState, d: ISODate, map: CellMap): string[] {
   return text ? [text] : [];
 }
 
+/** Up to 5 names, then «και N ακόμα»: the warning says WHO is missing, not only how many (P-128). */
+const namesText = (names: string[]): string =>
+  names.length <= 5 ? names.join(', ') : names.slice(0, 5).join(', ') + ' και ' + (names.length - 5) + ' ακόμα';
+
 /** The state lists with more people than cells, as warnings. */
 function listWarnings(s: AppState, d: ISODate, map: CellMap): string[] {
   return listsOver(s, d, map).map(
@@ -93,7 +97,8 @@ function listWarnings(s: AppState, d: ISODate, map: CellMap): string[] {
       list.cells +
       ' κελιά στο πρότυπο: ' +
       (list.people - list.cells) +
-      ' δεν γράφτηκαν',
+      ' δεν γράφτηκαν: ' +
+      namesText(list.left),
   );
 }
 
