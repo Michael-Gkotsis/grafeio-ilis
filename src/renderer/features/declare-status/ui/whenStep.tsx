@@ -15,6 +15,7 @@ import { Alert, Button, Combo, DateField, DateRangeField, Dialog, Select, TimeFi
 import { timesHelp } from '../../../shared/lib/timesHelp';
 import type { ChangeEvent } from 'react';
 import { OverlapPick, PreField, PreTimeSlot, newOldOpts, type PrePatch } from '../../../entities/status';
+import { timeOnly } from '../model/draft';
 import type { Declare } from '../model/useDeclare';
 import type { StepChrome } from './chrome';
 
@@ -37,7 +38,7 @@ function timesFields(d: Declare) {
                 id="dpt-out"
                 label={fromLabel}
                 value={cmd.fromTime}
-                onChange={(v: string) => set({ fromTime: v })}
+                onChange={(v: string) => set({ fromTime: timeOnly(v) })}
                 help={'Προαιρετικό · ' + dow(cmd.from) + ' ' + dm(cmd.from)}
               />
             )}
@@ -46,7 +47,7 @@ function timesFields(d: Declare) {
                 id="dpt-in"
                 label={'Ώρα ' + timeNames(cmd.type).toG}
                 value={cmd.toTime}
-                onChange={(v: string) => set({ toTime: v })}
+                onChange={(v: string) => set({ toTime: timeOnly(v) })}
                 help={'Προαιρετικό · ' + dow(cmd.to) + ' ' + dm(cmd.to)}
               />
             )}
@@ -74,12 +75,7 @@ function datesFields(d: Declare) {
   const { state, cmd, set, t, open } = d;
   return (
     <>
-      <DateRangeField
-        from={cmd.from}
-        to={cmd.to}
-        open={open}
-        onChange={(from: string, to: string) => set({ from, to })}
-      />
+      {/* above the days, so the open list of «Από» never covers it (P-056 b) */}
       {canOpen(cmd.type) && (
         <label className="rule">
           <input
@@ -94,6 +90,13 @@ function datesFields(d: Declare) {
           </span>
         </label>
       )}
+      <DateRangeField
+        from={cmd.from}
+        to={cmd.to}
+        open={open}
+        onChange={(from: string, to: string) => set({ from, to })}
+      />
+      {cmd.type === 'NOS' && !d.isKol && noteField(d)}
       {timesFields(d)}
       {t.cat === 'abs' && (
         <div className="field">
@@ -139,7 +142,7 @@ function punFields(d: Declare) {
           <div className="field-row">
             <div className="field">
               <label className="field__label" htmlFor="dpby">
-                Ποιος τιμώρησε
+                Από ποιον (ποιος τιμώρησε)
               </label>
               <Combo
                 id="dpby"
@@ -149,6 +152,9 @@ function punFields(d: Declare) {
                 value={cmd.by}
                 onChange={(e: { target: { value: string } }) => set({ by: e.target.value })}
               />
+              {!cmd.by.trim() && (
+                <span className="field__help">Αν μείνει κενό, στην {HK()} γράφεται «ΑΠΟ ΤΟΝ ……».</span>
+              )}
             </div>
             <div className="field">
               <label className="field__label" htmlFor="dpon">
@@ -284,9 +290,36 @@ function overlapAsk(d: Declare) {
   );
 }
 
+/** The remark of a status that is not a ΣΤΕΠ: a hospital puts it right under the days, the others at the end. */
+function noteField(d: Declare) {
+  const { cmd, set, isPun } = d;
+  const hospital = cmd.type === 'NOS';
+  return (
+    <div className="field">
+      <label className="field__label" htmlFor="dsn">
+        {isPun ? 'Παρατήρηση' : hospital ? 'Νοσοκομείο ή παρατήρηση' : 'Παρατήρηση (λόγος)'}
+      </label>
+      <input
+        id="dsn"
+        className="ui-input"
+        placeholder={
+          isPun
+            ? 'Προαιρετικό, π.χ. αριθμός διαταγής'
+            : hospital
+              ? 'Προαιρετικό, π.χ. 401 ΓΣΝΑ'
+              : 'Προαιρετικό, π.χ. γιατί ή αριθμός διαταγής'
+        }
+        value={cmd.note}
+        onChange={(e: ChangeEvent<HTMLInputElement>) => set({ note: e.target.value })}
+      />
+    </div>
+  );
+}
+
 /** Step 3: from when to when, times, direction, penalty and ΣΤΕΠ fields, and the remark. */
 export function whenStep(d: Declare, chrome: StepChrome) {
-  const { statusFirst, setStep, ack, cmd, err, setErr, set, isPun, isKol, onClose, next } = d;
+  const { statusFirst, setStep, ack, cmd, err, setErr, isKol, onClose, next } = d;
+  const hospital = cmd.type === 'NOS';
   const { ttl, desc, dirty, sum, errNode } = chrome;
   return (
     <Dialog
@@ -314,20 +347,7 @@ export function whenStep(d: Declare, chrome: StepChrome) {
       {datesFields(d)}
       {punFields(d)}
       {kolFields(d)}
-      {!isKol && (
-        <div className="field">
-          <label className="field__label" htmlFor="dsn">
-            {isPun ? 'Παρατήρηση' : 'Παρατήρηση (λόγος)'}
-          </label>
-          <input
-            id="dsn"
-            className="ui-input"
-            placeholder={isPun ? 'Προαιρετικό, π.χ. αριθμός διαταγής' : 'Προαιρετικό, π.χ. γιατί ή αριθμός διαταγής'}
-            value={cmd.note}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => set({ note: e.target.value })}
-          />
-        </div>
-      )}
+      {!isKol && !hospital && noteField(d)}
       {err && (
         <Alert tone={ack ? 'warn' : 'bad'}>
           <span>{errNode}</span>

@@ -74,6 +74,7 @@ import { handleBlockVersion } from './blockVersion';
 import { handleStayNext } from './stayNext';
 import { handleRefillBroken } from './refillBroken';
 import { handleSkipMany } from './skipMany';
+import { handleApproveMany } from './approveMany';
 import {
   handleSetNightTraining,
   handleSetWeekRules,
@@ -170,6 +171,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   updateRequest: handleSaveRequest,
   deleteRequest: handleDeleteRequest,
   decideRequest: handleDecideRequest,
+  approveMany: handleApproveMany,
   setPersonMove: handleSetPersonMove,
   setPunInfo: handleSetPunInfo,
   setTimes: handleSetTimes,

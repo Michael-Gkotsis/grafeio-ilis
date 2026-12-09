@@ -8,6 +8,7 @@
 // Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { nextEmptyKey } from './guardView';
+import { useSeatRoute } from './useSeatRoute';
 import type { GuardBase } from './useGuardBase';
 import type { GuardState } from './useGuardState';
 
@@ -27,6 +28,7 @@ export function useGuardFocus(b: GuardBase, s: GuardState) {
   useEffect(() => {
     lastK.current = null;
   }, [date]);
+  useSeatRoute(b, s);
   const nextEmpty = useCallback(() => {
     const id = (document.activeElement as HTMLElement | null)?.id || '';
     const from = id.startsWith('gp-') ? id.slice(3) : lastK.current;

@@ -9,11 +9,13 @@ import type { PersonRequest } from '../../../../shared/domain';
 import { reqWhat } from '../../../../shared/hkaiText';
 import { upperOrd } from '../../../../shared/text';
 import { HK } from '../../../../shared/unit';
-import { RkName } from '../../../entities/person';
+import { RkName, rkShort } from '../../../entities/person';
 import { Badge, Button, Card } from '../../../shared/ui';
 import { useRequestsCard, type RequestsCardModel } from '../model/useRequestsCard';
 import { ApproveDialog } from './ApproveDialog';
+import { dutyNote, seatLosses, takenNote } from '../model/duties';
 import { RequestDialog } from './RequestDialog';
+import { LostSeats, ManyAsk, ManyBar } from './RequestsMany';
 
 /** Props of `RequestsCard`. */
 export interface RequestsCardProps {
@@ -96,16 +98,7 @@ function requestActions(m: RequestsCardModel, r: PersonRequest) {
         </>
       )}
       {r.decision ? (
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => decide(r, null)}
-          data-tip={
-            r.decision === 'ok' && r.leave
-              ? 'Η αίτηση ξαναπεριμένει απάντηση και η άδεια βγαίνει'
-              : 'Η αίτηση ξαναπεριμένει απάντηση'
-          }
-        >
+        <Button size="sm" variant="ghost" onClick={() => decide(r, null)}>
           Αναίρεση απόφασης
         </Button>
       ) : (
@@ -120,6 +113,19 @@ function requestActions(m: RequestsCardModel, r: PersonRequest) {
   );
 }
 
+/** Under a waiting leave request: the duties it would empty, and the days of that leave the man has this year. */
+function requestNotes(m: RequestsCardModel, r: PersonRequest) {
+  if (r.decision || !r.leave) return null;
+  const duty = dutyNote(seatLosses(m.state, r, m.today));
+  const taken = takenNote(m.state, r);
+  return (
+    <>
+      {duty && <span className="req-note req-note--duty">{duty}</span>}
+      {taken && <span className="req-note">{taken}</span>}
+    </>
+  );
+}
+
 /** One request: the sentence, its badge and its buttons. `showDate` adds the day (requests of other days). */
 function requestItem(m: RequestsCardModel, r: PersonRequest, showDate: boolean) {
   const p = m.pm.get(r.pid)!;
@@ -127,11 +133,21 @@ function requestItem(m: RequestsCardModel, r: PersonRequest, showDate: boolean) 
     <li key={r.id}>
       <div className="hk-req__row">
         <span>
+          {!r.decision && (
+            <input
+              type="checkbox"
+              className="ui-check req-tick"
+              aria-label={'Διάλεξε την αίτηση του ' + rkShort(p)}
+              checked={m.ticked.has(r.id)}
+              onChange={() => m.flip(r.id)}
+            />
+          )}
           {showDate && <span className="num">{dm(r.date)} </span>}
           <button type="button" className="linkish" onClick={() => m.nav.openPerson(p.id)}>
             <RkName p={p} />
           </button>{' '}
           αιτείται {upperOrd(reqWhat(r, m.state.settings.lists))}.{decisionBadges(m, r)}
+          {requestNotes(m, r)}
         </span>
         {requestActions(m, r)}
       </div>
@@ -178,6 +194,8 @@ export function RequestsCard({ date }: RequestsCardProps) {
         </>
       }
     >
+      <ManyBar m={m} />
+      <LostSeats m={m} />
       {list.length ? (
         <ol className="hk-req">{list.map((r) => requestItem(m, r, false))}</ol>
       ) : (
@@ -187,6 +205,7 @@ export function RequestsCard({ date }: RequestsCardProps) {
         </p>
       )}
       {otherDays(m)}
+      <ManyAsk m={m} />
       {edit && <RequestDialog req={edit} onClose={() => setEdit(null)} />}
       {ask && (
         <ApproveDialog
