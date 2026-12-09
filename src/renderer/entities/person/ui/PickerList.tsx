@@ -23,14 +23,33 @@ export interface PickerChipsProps {
   onRemove: (pid: number) => void;
 }
 
+/** The short names that more than one active person has («ΚΑΤΣΑΡΟΣ Α.»). */
+const namesakes = (pm: Map<number, Person>): Set<string> => {
+  const seen = new Set<string>();
+  const twice = new Set<string>();
+  for (const p of pm.values()) {
+    if (!p.active) continue;
+    const n = shortName(p);
+    if (seen.has(n)) twice.add(n);
+    seen.add(n);
+  }
+  return twice;
+};
+
 /** The chosen people as chips with a ✕ button (multiple mode). */
 export function PickerChips({ chosen, pm, onRemove }: PickerChipsProps) {
+  const same = namesakes(pm);
+  const label = (pid: number) => {
+    const p = pm.get(pid)!;
+    // two men with the same short name (P-111): the father's name tells them apart
+    return shortName(p) + (same.has(shortName(p)) && p.father ? ' του ' + p.father : '');
+  };
   return (
     <div className="picker__chips">
       {chosen.map((pid) => (
         <span key={pid} className="picker__chip">
-          {shortName(pm.get(pid)!)}
-          <button type="button" aria-label={'Αφαίρεση ' + shortName(pm.get(pid)!)} onClick={() => onRemove(pid)}>
+          {label(pid)}
+          <button type="button" aria-label={'Αφαίρεση ' + label(pid)} onClick={() => onRemove(pid)}>
             ✕
           </button>
         </span>

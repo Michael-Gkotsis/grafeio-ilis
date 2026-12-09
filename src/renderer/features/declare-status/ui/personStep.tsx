@@ -43,14 +43,18 @@ export function personStep(d: Declare, c: StepChrome) {
     >
       <div className="field">
         <label className="field__label" htmlFor="dsp">
-          {statusFirst ? 'Ποιοι στρατιώτες *' : 'Ποιος στρατιώτης *'}{' '}
+          {statusFirst ? 'Ποιοι στρατιώτες *' : 'Ποιος στρατιώτης *'}
+          {cmd.pids.length > 0 && ' · ' + cmd.pids.length + (cmd.pids.length === 1 ? ' άτομο' : ' άτομα')}{' '}
           <span className="muted" style={{ fontWeight: 400 }}>
-            {statusFirst ? '(γράψε επώνυμο και Enter, μετά τον επόμενο)' : '(ένας ή περισσότεροι)'}
+            {statusFirst
+              ? '(γράψε επώνυμο και Enter, ή «Θ9» για όλον τον θάλαμο)'
+              : '(ένας ή περισσότεροι · «Θ9» για όλον τον θάλαμο)'}
           </span>
         </label>
         <PersonPicker
           id="dsp"
           multiple={true}
+          bulk={true}
           value={cmd.pids}
           onChange={(pids: number[]) => set({ pids })}
           date={cmd.from}

@@ -1,0 +1,41 @@
+/*
+ * «Αιτήσεις» for many requests: the bar, the tick of a row, the notes under a row, the list of the empty seats.
+ *
+ * Purpose: `.req-many`, `.req-tick`, `.req-note`, `.req-lost` (PR 2.6).
+ * Does NOT: style the rows themselves (`.hk-req`, legacy.css).
+ * Owner layer: renderer/widgets/requests. Imported by widgets.css into layer(widgets).
+ * Covering test: bench:styles, test/contrast.test.ts.
+ */
+
+.req-many {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+  justify-content: space-between;
+  margin-bottom: var(--gap-2);
+}
+.req-tick {
+  margin-right: var(--gap-2);
+  vertical-align: middle;
+}
+.req-note {
+  display: block;
+  font-size: 12px;
+  color: var(--muted-fg);
+}
+.req-note--duty {
+  color: var(--warn);
+  font-weight: 600;
+}
+.req-lost ul {
+  list-style: none;
+  margin: var(--gap-2) 0 0;
+  padding: 0;
+}
+.req-lost li {
+  display: flex;
+  gap: var(--gap-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 0;
+}

@@ -161,3 +161,9 @@ export const statusCmdsOf = (full: StatusCmd, medPicks: StatusPick[]): StatusCmd
   medPicks.length > 1
     ? medPicks.map((x) => ({ ...full, type: x.type, kind: x.key.startsWith('m:') ? x.kind : undefined }))
     : [full];
+
+/**
+ * What a time field of the declaration keeps while the user types: digits and the separators `normTime` reads
+ * («14», «1400», «14.00», «14:00»). A hospital name typed there by mistake never gets in (P-255 a).
+ */
+export const timeOnly = (raw: string): string => raw.replace(/[^\d:.,\s]/g, '');

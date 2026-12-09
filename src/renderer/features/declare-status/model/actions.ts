@@ -72,7 +72,10 @@ const applyOf = (s: DeclareState, v: DeclareDerived, plan: StatusPlan | null, on
   const w = cmd.pids.length === 1 ? rkShort(pm.get(cmd.pids[0])!) : cmd.pids.length + ' άτομα';
   const acts = [undoMark()];
   if (plan?.conflicts.length) {
-    acts.unshift({ label: 'Βρες αντικαταστάτη', fn: () => nav.go('guard', { guardDate: plan.conflicts[0].date }) });
+    acts.unshift({
+      label: 'Βρες αντικαταστάτη',
+      fn: () => nav.go('guard', { guardDate: plan.conflicts[0].date, gseat: plan.conflicts[0].k }),
+    });
   }
   toast({
     text:

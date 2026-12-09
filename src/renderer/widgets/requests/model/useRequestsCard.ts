@@ -9,6 +9,8 @@ import { approvalPlan, personMap, planNeedsOk, type StatusPlan } from '../../../
 import { rkShort } from '../../../entities/person';
 import { useNav, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
+import { seatLosses } from './duties';
+import { useManyApprove } from './useManyApprove';
 import { decisionToast, sortedRequests } from './view';
 
 /** All the state and derived data `RequestsCard` draws from. */
@@ -17,6 +19,9 @@ export type RequestsCardModel = ReturnType<typeof useRequestsCard>;
 /** @param date ISODate of the ΗΚΑΙ whose requests are listed. */
 export function useRequestsCard(date: string) {
   const { state, run, today, undoMark } = useStore();
+  // the requests answered during this visit stay where they are (P-107): a row that leaves the list moves the next one
+  // under the pointer
+  const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
   const toast = useToast();
   const nav = useNav();
   const [edit, setEdit] = useState<Partial<PersonRequest> | null>(null);
@@ -33,12 +38,14 @@ export function useRequestsCard(date: string) {
   const other = useMemo(
     () =>
       sortedRequests(
-        state.requests.filter((r) => r.date !== date && !r.decision),
+        state.requests.filter((r) => r.date !== date && (!r.decision || answered.has(r.id))),
         pm,
       ),
-    [state.requests, pm, date],
+    [state.requests, pm, date, answered],
   );
   const waitN = other.filter(isWaiting).length;
+  // the answers of many at once («Έγκριση επιλεγμένων»); its rows stay where they are too
+  const bulk = useManyApprove([...list, ...other], (ids) => setAnswered((a) => new Set([...a, ...ids])));
   const [ask, setAsk] = useState<{ r: PersonRequest; plan: StatusPlan } | null>(null);
   const del = async (r: PersonRequest) => {
     if (await run({ t: 'deleteRequest', id: r.id }, false))
@@ -46,7 +53,11 @@ export function useRequestsCard(date: string) {
   };
   // top: the new leave shows in the grids where it overlaps another (Michael, 28/11)
   const decide = async (r: PersonRequest, ok: boolean | null, top?: boolean) => {
+    const losses = ok ? seatLosses(state, r, today) : [];
     if (!(await run({ t: 'decideRequest', id: r.id, ok, ...(top ? { top: true } : {}) }, false))) return;
+    setAnswered((a) => new Set(a).add(r.id));
+    bulk.untick(r.id);
+    if (losses.length) bulk.addLost(losses);
     toast({ text: decisionToast(r, ok, pm.get(r.pid)!), actions: [undoMark()] });
   };
   // «Εγκρίθηκε» on a leave request (Λ1, Λ2): the same check as the declaration; an overlap with another leave,
@@ -56,5 +67,5 @@ export function useRequestsCard(date: string) {
     if (plan && planNeedsOk(plan)) setAsk({ r, plan });
     else decide(r, true);
   };
-  return { state, today, nav, edit, setEdit, pm, list, other, waitN, ask, setAsk, del, decide, approve };
+  return { ...bulk, state, today, nav, edit, setEdit, pm, list, other, waitN, ask, setAsk, del, decide, approve };
 }

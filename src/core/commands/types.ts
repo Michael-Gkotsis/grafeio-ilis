@@ -133,6 +133,8 @@ export type Command =
   // leave request: ok = approved (becomes a leave), false = rejected, null = undo of the decision
   // top: the new leave shows in the grids where it overlaps another
   | { t: 'decideRequest'; id: string; ok: boolean | null; top?: boolean }
+  // «Έγκριση επιλεγμένων» (PR 2.6): many requests approved in ONE command = one undo; `top` as in `decideRequest`
+  | { t: 'approveMany'; ids: string[]; top?: boolean }
   // leave overlap: this leave shows in the grids (top = 1 + the highest top of the person)
   | { t: 'setLeaveTop'; id: string }
   | { t: 'deleteStatus'; id: string }

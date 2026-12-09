@@ -1,0 +1,29 @@
+/*
+ * The room chips of the person picker (`.picker__rooms`): «+ Όλος ο Θ9 (18)» above the search box.
+ *
+ * Purpose: one press adds a whole room to a declaration (P-120).
+ * Does NOT: style the chips of the chosen people (`.picker__chip`, legacy.css) or the result list.
+ * Owner layer: renderer/entities/person. Imported by entities.css into layer(entities).
+ * Covering test: bench:styles, test/contrast.test.ts.
+ */
+
+.picker__rooms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+  margin-bottom: var(--gap-2);
+}
+.picker__room {
+  height: 30px;
+  padding: 0 var(--gap-3);
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.picker__room:hover {
+  background: var(--secondary);
+}

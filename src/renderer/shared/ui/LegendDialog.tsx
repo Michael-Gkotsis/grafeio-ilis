@@ -90,7 +90,7 @@ export function LegendDialog({ onClose }: LegendDialogProps) {
                 </td>
                 <td>
                   {effects(t) || 'Μπαίνει κανονικά σε υπηρεσίες και έξοδο'}
-                  {k === 'PUN' ? '. Αιτείται στην ' + HK() + ' και ισχύει όταν εγκριθεί.' : ''}
+                  {k === 'PUN' ? '. Γράφεται στην ' + HK() + ' και ισχύει αμέσως.' : ''}
                 </td>
               </tr>
             );

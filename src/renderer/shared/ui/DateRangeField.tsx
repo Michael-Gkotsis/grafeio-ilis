@@ -1,9 +1,10 @@
 // «Από – Έως» pair of date fields.
 // Purpose: `DateRangeField` edits a closed range (with the duration line) or an open one (only «Από»).
-// Does NOT: hold state; the caller keeps `from` and `to`. Keeps `to >= from` when either changes.
+// Does NOT: hold state; the caller keeps `from` and `to`. Keeps `to >= from` when either changes; a new «Από» moves
+// «Έως» by the same number of days.
 // Owner layer: renderer/shared/ui.
 // Covering test: test/date-time-fields.test.ts, test/screens-dialogs-forms.test.ts.
-import { daysBetween, dayName, type ISODate } from '../../../shared/dates';
+import { addDays, daysBetween, dayName, type ISODate } from '../../../shared/dates';
 import { useStore } from '../model/store';
 import { DateField } from './DateField';
 
@@ -34,7 +35,8 @@ export function DateRangeField({ from, to, onChange, open }: DateRangeFieldProps
         value={from}
         onChange={(e) => {
           const f = e.target.value;
-          if (f) onChange(f, to < f ? f : to);
+          // «Έως» follows «Από»: the same number of days stay (a 5-day penalty does not become 9 days, P-056 a)
+          if (f) onChange(f, to < from ? f : addDays(to, daysBetween(from, f) - 1));
         }}
       />
       <span className="field__help">{dayName(from, today)}</span>

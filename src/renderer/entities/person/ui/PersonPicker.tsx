@@ -4,10 +4,9 @@
 // Does NOT: decide who is available (the caller's `unavailable` does) or change anything by itself.
 // Owner layer: renderer/entities/person. Why: dialogs of duties, statuses, weapons and reports all pick people.
 // Covering test: test/screens-main.test.ts, test/screens-dialogs-forms.test.ts, test/ux-names.test.ts.
-import type { KeyboardEvent } from 'react';
 import type { Person } from '../../../../shared/domain';
 import type { ISODate } from '../../../../shared/dates';
-import { usePersonPicker } from '../model/pickerView';
+import { pickerKeys, usePersonPicker } from '../model/pickerView';
 import { PickerChips, PickerList } from './PickerList';
 
 export interface CommonProps {
@@ -22,6 +21,8 @@ export interface CommonProps {
   onBlocked?: (p: Person, why: string) => void;
   /** A small note next to the rank (e.g. «2 από 4 τον μήνα» for ΕΠΟΠ/ΟΒΑ in the duties). */
   hint?: (p: Person) => string | null | undefined | false;
+  /** Many people in a hurry (the declaration): room chips, the text stays, Enter needs one match. Multiple only. */
+  bulk?: boolean;
   /** Another list than the soldiers (guard duties, ΕΠΟΠ/ΟΒΑ cadre with duties). */
   people?: Person[];
 }
@@ -41,7 +42,7 @@ export type PersonPickerProps = PersonPickerOneProps | PersonPickerManyProps;
 
 /** The picker: search by surname, first name or ΑΣΜ, accents and Latin spelling ignored. */
 export function PersonPicker(props: PersonPickerProps) {
-  const { id, date, unavailable, placeholder, autoFocus, onBlocked, hint, people } = props;
+  const { id, date, unavailable, placeholder, autoFocus, onBlocked, hint, people, bulk } = props;
   const multiple = props.multiple === true;
   const chosen: number[] = props.multiple ? props.value || [] : [];
   const v = usePersonPicker({
@@ -49,33 +50,26 @@ export function PersonPicker(props: PersonPickerProps) {
     chosen,
     people,
     unavailable,
+    bulk,
     onBlocked,
     onPickOne: (pid) => !props.multiple && props.onChange(pid),
     onPickMany: (ids) => props.multiple && props.onChange(ids),
   });
   const { state, today, q, setQ, open, setOpen, sel, setSel, pm, items, pos } = v;
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setOpen(true);
-      setSel((s) => Math.min(items.length - 1, s + 1));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setSel((s) => Math.max(0, s - 1));
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      v.pick(sel);
-    } else if (e.key === 'Escape' && open) {
-      e.stopPropagation();
-      setOpen(false);
-    } else if (e.key === 'Backspace' && !q && props.multiple && chosen.length) {
-      props.onChange(chosen.slice(0, -1));
-    }
-  };
+  const onKeyDown = pickerKeys(v, props.multiple ? chosen : null, props.multiple ? props.onChange : undefined);
   return (
     <div className="picker">
       {props.multiple && chosen.length > 0 && (
         <PickerChips chosen={chosen} pm={pm} onRemove={(pid) => props.onChange(chosen.filter((x) => x !== pid))} />
+      )}
+      {v.rooms.length > 0 && (
+        <div className="picker__rooms">
+          {v.rooms.map((r) => (
+            <button key={r.room} type="button" className="picker__room" onClick={() => v.pickRoom(r.ids)}>
+              + Όλος ο Θ{r.room} ({r.ids.length})
+            </button>
+          ))}
+        </div>
       )}
       <input
         ref={v.box}
@@ -92,6 +86,7 @@ export function PersonPicker(props: PersonPickerProps) {
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
+        onClick={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         onKeyDown={onKeyDown}
       />
