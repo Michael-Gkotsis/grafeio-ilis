@@ -167,18 +167,18 @@ describe('«N από M θέσεις πήγαν σε άτομα χωρίς υπη
   });
 });
 
-describe('P-034 (NOT changed in this PR: a spread over the rooms changes the golden outputs and the pinned fills)', () => {
-  const mk = (pid: number) => ({ pid, total: 0, hol: 0, byKind: {}, byType: {}, lastBefore: '', lastHolBefore: '' });
-  it('men with equal history are ordered by seedRank(date, pid), not by room or list order', () => {
+describe('P-034 (Michael 8/12): with no history the first fill goes round the rooms in list order', () => {
+  const mk = (pid: number, rr?: number) => ({ pid, rr, total: 0, hol: 0, byKind: {}, byType: {}, lastBefore: '', lastHolBefore: '' });
+  it('men with equal history and no round key are still ordered by seedRank(date, pid)', () => {
     const cmp = fairCompare(false, 'th', T);
     const ids = Array.from({ length: 16 }, (_, i) => i + 1);
     const sorted = [...ids].sort((a, b) => cmp(mk(a), mk(b)));
     expect(sorted).toEqual([...ids].sort((a, b) => seedRank(T, a) - seedRank(T, b)));
     expect(sorted).not.toEqual(ids);
   });
-  it('the first fill of 120 men with no history takes most of them from the end of the list', () => {
+  it('the first fill of 120 men with no history no longer takes most of them from the end of the list', () => {
     const ids = Object.values(fillDay(fakeState(120), T).guards[T]).filter((id) => id > 0);
-    expect(ids.filter((id) => id > 60).length).toBeGreaterThan(ids.length / 2);
+    expect(ids.filter((id) => id > 60).length).toBeLessThanOrEqual(ids.length / 2);
   });
 });
 

@@ -68,8 +68,9 @@ describe('εξαίρεση από υπηρεσίες', () => {
     expect(apply(s, { t: 'assign', date: MON, k: 'th1', pid: 3 }, ctx).state.guards[MON].th1).toBe(3);
   });
   it('μετά την εξαίρεση βγαίνει πρώτος, και η σειρά δικαιοσύνης δεν αλλάζει', () => {
+    // restDays 0: P-034, the only man with no history is first of the round for the next weekend and is kept aside on Monday
     const base = history(60, 3);
-    const s = skip(base, 3, SAT, SUN);
+    const s = { ...skip(base, 3, SAT, SUN), rules: { ...base.rules, restDays: 0 } };
     expect(Object.values(fillDay(s, SAT).guards[SAT])).not.toContain(3);
     expect(Object.values(fillDay(s, MON).guards[MON])).toContain(3);
     expect(fairOf(s, 3, MON)).toEqual(fairOf(base, 3, MON));

@@ -113,6 +113,7 @@ describe('Ίδια άτομα για X μέρες', () => {
     const r = fill(s, days(5));
     const old = at(r, T, k)!;
     const nw = r.people
+      .filter((p) => !p.post) // P-034: the first man with no duty is man 6 (a ΚΨΜ post), who cannot take the seat
       .map((p) => p.id)
       .find((id) => !Object.values(r.guards).some((g) => Object.values(g).includes(id)))!;
     const d2 = addDays(T, 1);
@@ -146,6 +147,7 @@ describe('Ίδια άτομα για X μέρες', () => {
     const before = JSON.stringify(st.state.guards);
     const k = seatsOf(st.state)[0].k;
     const nw = st.state.people
+      .filter((p) => !p.post) // P-034: see above
       .map((p) => p.id)
       .find((id) => !Object.values(st.state.guards).some((g) => Object.values(g).includes(id)))!;
     const patch = st.commit(

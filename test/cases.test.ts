@@ -176,7 +176,9 @@ describe('σειρά δικαιοσύνης (έρευνα §3.2)', () => {
     expect(fillDay(s, D).guards[D]).toEqual(fillDay(s, D).guards[D]);
   });
   it('η κλήρωση δεν διαλέγει αλφαβητικά', () => {
+    // equal history for all (P-034: men with NO history go round the rooms in list order; the draw is for the others)
     const s = fakeState(40);
+    s.baseline = Object.fromEntries(s.people.map((p) => [p.id, { th: 1 }]));
     const first = fillDay(s, D).guards[D].ly;
     const firstOther = fillDay(s, addDays(D, 7)).guards[addDays(D, 7)].ly;
     expect(first === 1 && firstOther === 1).toBe(false);

@@ -369,7 +369,7 @@ describe('4. χρέωση οπλισμού από άκρη σε άκρη: Μητ
 describe('5. παλιά δεδομένα (πριν από τις αλλαγές του 24/11): φορτώνουν, γεμίζουν και βγαίνουν όπως πριν', () => {
   // τα αποτελέσματα του e0be67d (πριν από το όριο και τις υπηρεσίες στελεχών), 60 μέρες, 40 στρατιώτες· ίδιοι αριθμοί με το cadre-service.test.ts
   // (νέοι αριθμοί με τη ματιά μπροστά σε κάθε αυτόματη συμπλήρωση, Michael 3/12· και με τη μέρα εισαγωγής, έλεγχος 4/12, Michael 4/12)
-  const GOLD: Record<number, string> = { 1: '353a779deae63aa8726dc67f28044bbd572ddced', 5: 'c84a5146d9f7fb959e163aff9d2e1a8b84419b7a' };
+  const GOLD: Record<number, string> = { 1: '1803cf8d77c1cee9b12cd858dc3908db6c6ee99a', 5: '233bd5325566374f73d0fcc00085ad693aa0d7dc' };
   for (const sd of [1, 5]) it('σπόρος ' + sd + ': οι θέσεις και οι ειδοποιήσεις είναι ίδιες με πριν (sha1)', () => {
     const a = simulate({ seed: sd, n: 40, days: 60 });
     expect(crypto.createHash('sha1').update(JSON.stringify(a.s.guards) + JSON.stringify(a.log)).digest('hex')).toBe(GOLD[sd]);
