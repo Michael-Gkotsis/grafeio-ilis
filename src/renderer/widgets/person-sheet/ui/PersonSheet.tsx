@@ -5,6 +5,7 @@
 //   «Προσωπικά» tabs and the dialogs come from features.
 // Owner layer: renderer/widgets/person-sheet. Why: moved verbatim from screens/people.ts (Phase 5.3c); `app/Overlays.tsx` drops it in.
 // Covering test: test/people.test.ts, test/sheet-nav.test.ts, test/dialog-cases.test.ts.
+import { Writable } from '../../../shared/model';
 import { dmy } from '../../../../shared/dates';
 import { plainName, unitOf, type Person, type Settings } from '../../../../shared/domain';
 import { isUnit } from '../../../../shared/mode';
@@ -49,7 +50,9 @@ function actionRow(m: PersonSheetModel, pid: number) {
   const { state, nav, setEdit, setMv } = m;
   return (
     <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-      <Button onClick={() => nav.declare({ pids: [pid] })}>Δήλωσε κατάσταση</Button>
+      <Writable>
+        <Button onClick={() => nav.declare({ pids: [pid] })}>Δήλωσε κατάσταση</Button>
+      </Writable>
       <Button variant="outline" onClick={() => setEdit(true)}>
         Άλλαξε
       </Button>

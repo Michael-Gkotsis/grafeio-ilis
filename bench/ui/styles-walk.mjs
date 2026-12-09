@@ -467,6 +467,25 @@ const exchange = {
   }
 };
 
+// Office levels PR 1.4: a child office shown read only. The switch is in the top bar only when the office has children (the fake unit has
+// three companies); a build without it stops at the check. The banner stays under the top bar on every screen of the copy.
+const scopeSwitch = S => S.page.locator('.topbar__scope .more__btn');
+const childOffice = {
+  name: 'Γραφείο λόχου (μόνο για ανάγνωση)',
+  run: async S => {
+    await S.nav('Σήμερα');
+    await S.page.waitForTimeout(300);
+    if (!(await scopeSwitch(S).count())) return;
+    await S.state('office switch open', () => scopeSwitch(S).click(), { close: false });
+    await S.page.locator('.more__menu [role=menuitem]').nth(1).click();
+    await S.page.waitForSelector('.next-step--info', { timeout: 5000 }).catch(() => {});
+    await S.snap('today of the copy');
+    for (const name of ['Δύναμη', 'Στρατιώτες', 'Στελέχη', 'Καταστάσεις', 'ΗΚΑΙ']) { await S.nav(name); await S.snap(name + ' of the copy'); }
+    await S.page.getByRole('button', { name: 'Γύρνα στο γραφείο σου' }).click();
+    await S.page.waitForTimeout(200);
+  }
+};
+
 // S3 of the «Ρυθμίσεις» move: the service-block dialogs (features/duty-blocks), opened from «Υπηρεσίες» and from
 // Ρυθμίσεις › Υπηρεσίες και αργίες › Υπηρεσίες: «Νέα υπηρεσία», «Επεξεργασία», «Νέο έντυπο υπηρεσιών», «Όνομα»
 const PHASE_SELECT = 'button[aria-label="Έντυπο υπηρεσιών"]';
@@ -624,6 +643,6 @@ const today = screen('Σήμερα', async S => {
 
 export const GROUPS = [
   today, people, cadre, guard, guardClear, guardWho, guardExport, outs, outsSave, outsMore, medical, strength,
-  hkai, weapons, vehicles, weaponsAsk, forms, notes, settings, settingsBackups, settingsUpdates, settingsFiles, settingsPending, settingsLevel, exchange, settingsCards, settingsSourcesEsso, dutyBlocks, history, guide,
+  hkai, weapons, vehicles, weaponsAsk, forms, notes, settings, settingsBackups, settingsUpdates, settingsFiles, settingsPending, settingsLevel, exchange, childOffice, settingsCards, settingsSourcesEsso, dutyBlocks, history, guide,
   diag, more
 ];

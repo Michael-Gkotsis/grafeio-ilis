@@ -14,7 +14,7 @@ import { CadreDialog, StatusDialog } from '../../../features/cadre-edit';
 import { ActiveFilter, Button, MoreMenu, PageHeader, Select, Strip, Tabs, type ValueEvent } from '../../../shared/ui';
 import { SigsMenu } from '../../../widgets/export';
 import { pickTab, shownTabs } from '../../../shared/lib/shown';
-import { useStore } from '../../../shared/model';
+import { useStore, Writable } from '../../../shared/model';
 import { CADRE_VIEWS } from '../model/view';
 import { useCadre } from '../model/useCadre';
 import { cadreRow } from './CadreRow';
@@ -77,6 +77,7 @@ export function CadreScreen() {
   return (
     <div>
       <PageHeader title="Στελέχη" sub={sub}>
+        <Writable>
         {m.hp.node}
         <Button onClick={() => setEdit({ hk: 'Λοχίες' })}>+ Νέο στέλεχος</Button>
         <SigsMenu
@@ -114,6 +115,7 @@ export function CadreScreen() {
             },
           ]}
         />
+        </Writable>
       </PageHeader>
       {tabs}
       <div className="toolbar">

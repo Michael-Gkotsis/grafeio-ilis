@@ -39,6 +39,12 @@ export interface OrgRowLine {
 }
 
 export interface OrgApi {
+  /**
+   * Turns the guard of the bridge on or off (Office levels PR 1.4). While it is on, every method that is not on the allow-list
+   * of `shared/ipc/guard.ts` answers at once, in the shape it returns, and never reaches main. Local to the bridge (no channel):
+   * the flag is private to the preload and starts off, so a reload of the window starts clean.
+   */
+  guard(on: boolean): void;
   /** The org file (a company with no children when `data/org.json` does not exist). */
   orgRead(): Promise<{ ok: true; org: OrgFile } | Fail>;
   /** Changes level, name, reminder days or shared folder; writes `data/org.json`. */

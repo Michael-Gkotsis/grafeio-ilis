@@ -14,6 +14,7 @@ import { Caps } from '../shared/ui';
 import { Button, Icon, Kbd, Logo } from '../ui';
 import { UpdateChip } from '../update';
 import { ExcelChip } from './ExcelChip';
+import { ScopeSwitch } from './ScopeSwitch';
 import { TopBarMore } from './TopBarMore';
 import { useNav, type Nav } from './nav';
 import { screenName } from './routes';
@@ -95,6 +96,7 @@ function TopBarTools(p: TopBarProps) {
   const { lastUndo } = p;
   return (
     <div className="topbar__right">
+      <ScopeSwitch />
       <UpdateChip u={p.upd} onOpen={p.onOpenUpdate} />
       <ExcelChip />
       {boot.version === 'dev' && (

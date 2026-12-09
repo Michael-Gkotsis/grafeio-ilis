@@ -1,0 +1,34 @@
+// The office scope context: which office the screens show (Office levels PR 1.4).
+//
+// Purpose: `ScopeCtx` and `useScope()`; the top bar switch and the banner read it and ask `setScope`.
+// Does NOT: load a copy, guard the api or build the store (app/ScopeProvider.tsx does).
+// Owner layer: renderer/shared/model. Why: without a provider (tests, a screen on its own) the scope is the own office
+//   and no screen draws a switch, as for a company with no tree.
+// Covering test: test/levels-scope.test.ts.
+import { createContext, useContext } from 'react';
+import type { ChildOffice } from '../../../core/org';
+
+/** What `useScope()` gives. */
+export interface ScopeValue {
+  /** The child office shown read only, or null for the own office. */
+  office: ChildOffice | null;
+  /** A copy is being loaded. */
+  loading: boolean;
+  /** Shows the own office (`null`) or a child office (its id). The scope is never remembered: it starts on the own office. */
+  setScope: (id: string | null) => void;
+  /** Why the office could not be shown (no package yet, a copy that did not open), for the banner. */
+  notice: { tone: 'warn' | 'bad'; title: string } | null;
+  /** Closes `notice`. */
+  closeNotice: () => void;
+}
+
+export const ScopeCtx = createContext<ScopeValue>({
+  office: null,
+  loading: false,
+  setScope: () => {},
+  notice: null,
+  closeNotice: () => {},
+});
+
+/** The scope of the nearest provider. */
+export const useScope = (): ScopeValue => useContext(ScopeCtx);

@@ -11,6 +11,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { READ_ONLY } from '../src/shared/ipc/guard';
 import { EVENTS, INVOKE, type ContractCoversApi } from '../src/shared/ipc/contract';
 import { PRINT } from '../src/shared/ipc/print';
 
@@ -86,7 +87,24 @@ describe('the contract tables', () => {
 describe('window.api (preload built from the contract)', () => {
   it('exposes exactly the contract keys', async () => {
     const api = await expose('preload', 'api');
-    expect(Object.keys(api).sort()).toEqual([...Object.keys(INVOKE), ...Object.keys(EVENTS)].sort());
+    expect(Object.keys(api).sort()).toEqual([...Object.keys(INVOKE), ...Object.keys(EVENTS), 'guard'].sort());
+  });
+
+  it('guard(true) blocks every method that is not allowed before ipcRenderer; guard(false) restores them', async () => {
+    const api = await expose('preload', 'api');
+    api.guard(true);
+    expect(await api.run({ t: 'x' })).toEqual({ ok: false, error: READ_ONLY });
+    expect(await api.listBackups()).toEqual([]);
+    expect(await api.formDir('hkai')).toBeNull();
+    expect(typeof api.onSources(() => {})).toBe('function');
+    expect(callsOf()).toHaveLength(0);
+    expect(electron.on).not.toHaveBeenCalled();
+    await api.orgMirror('c1'); // allowed
+    await api.orgRead();
+    expect(callsOf().map((c) => c[0])).toEqual(['org:mirror', 'org:read']);
+    api.guard(false);
+    await api.run({ t: 'x' });
+    expect(callsOf().map((c) => c[0])).toEqual(['org:mirror', 'org:read', 'cmd']);
   });
 
   it.each(Object.entries(INVOKE))('%s sends %j on its channel with exactly n arguments', async (method, spec) => {

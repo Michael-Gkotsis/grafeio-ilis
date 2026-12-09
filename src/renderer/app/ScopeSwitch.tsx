@@ -1,0 +1,54 @@
+// The office switch of the top bar (Office levels PR 1.4): «Η Μονάδα μόνη της ▾» and the list of the offices below.
+//
+// Purpose: `ScopeSwitch` draws a `MoreMenu` with the own office («… (εδώ)») and each child office with how fresh its last
+//   package is (✓ dd/mm on time, ⚠ dd/mm late); a pick calls `setScope`. Drawn only for an office that has offices below.
+// Does NOT: load a copy or guard the api (ScopeProvider.tsx).
+// Owner layer: renderer/app. Why: reuses `MoreMenu` (keyboard: arrows, Home, End, Esc; the focus ring is the shared one).
+//   «Όλη η Μονάδα» (all offices together) comes in PR 1.5.
+// Covering test: test/levels-scope.test.ts (rows), test/levels-scope-render.test.tsx.
+import { useOrg, useScope, useStore } from '../shared/model';
+import { MoreMenu, type MoreSection } from '../shared/ui';
+import { freshWord, hasChildren, ownRowLabel, switchLabel } from './scopeModel';
+
+/** The rows of the list: the own office first, then one per child office. */
+export function scopeSections(
+  org: NonNullable<ReturnType<typeof useOrg>['org']>,
+  shownId: string | null,
+  today: string,
+  setScope: (id: string | null) => void,
+): MoreSection[] {
+  return [
+    {
+      key: 'offices',
+      rows: [
+        { key: 'own', label: ownRowLabel(org), value: shownId ? undefined : 'Τώρα', onClick: () => setScope(null) },
+        ...org.children.map((c) => ({
+          key: c.id,
+          label: c.name,
+          value: freshWord(c, today, org.remindDays) + (shownId === c.id ? ' · Τώρα' : ''),
+          onClick: () => setScope(c.id),
+        })),
+      ],
+    },
+  ];
+}
+
+export function ScopeSwitch() {
+  const { org } = useOrg();
+  const { office, setScope } = useScope();
+  const { today } = useStore();
+  if (!org || !hasChildren(org)) return null;
+  return (
+    <MoreMenu
+      className="topbar__scope"
+      label={
+        <span className="topbar__scope-name" title={switchLabel(org, office)}>
+          {switchLabel(org, office)}
+        </span>
+      }
+      name={'Άλλαξε γραφείο: ' + switchLabel(org, office)}
+      resetKey={office?.id ?? 'own'}
+      sections={scopeSections(org, office?.id ?? null, today, setScope)}
+    />
+  );
+}

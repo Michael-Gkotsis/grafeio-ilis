@@ -16,6 +16,7 @@ import { useUpd, useUpdDialog } from '../update';
 import { MapOpenProvider } from './MapOpenProvider';
 import { Overlays } from './Overlays';
 import { PendingBar } from './PendingBar';
+import { ScopeBanner } from './ScopeBanner';
 import { BottomNav, SideNav, navItem, type NavMenu } from './SideNav';
 import { TopBar } from './TopBar';
 import { usePrefsState } from './hooks';
@@ -89,6 +90,7 @@ export function Shell() {
               />
               <SideNav menu={menu} rail={rail} toggleRail={toggleRail} />
               <main className="main">
+                <ScopeBanner />
                 <ErrorBoundary key={route.view}>
                   <Suspense fallback={<div className="empty">Φόρτωση…</div>}>
                     <Screen />

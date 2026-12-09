@@ -36,7 +36,7 @@
   gap: 8px;
   white-space: nowrap;
   flex: 0 3 auto; /* a long unit name gives way before the search does */
-  min-width: 0;
+  min-width: 24px; /* never under the logo: it must not be covered by the search */
 }
 
 .brand .logo {
@@ -74,7 +74,7 @@
 .searchbtn {
   flex: 1 1 auto;
   max-width: 400px;
-  min-width: 0;
+  min-width: 40px; /* the icon alone at least */
   display: flex;
   align-items: center;
   gap: 8px;
@@ -216,6 +216,39 @@
 .topbar .topbar__btn:hover:not(:disabled) {
   background: var(--bar-field);
   border-color: transparent;
+  color: var(--bar-fg);
+}
+
+.topbar .topbar__scope .more__btn {
+  height: 36px;
+  padding: 0 12px;
+  border-color: var(--bar-line);
+  border-radius: var(--r-ctl);
+  background: transparent;
+  box-shadow: none;
+  color: var(--bar-fg);
+  font-size: var(--t-ctl);
+}
+
+.topbar .topbar__scope {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* a long office name is cut with «…»; the full name is the title of the button */
+.topbar .topbar__scope .more__btn {
+  max-width: 190px;
+}
+
+.topbar__scope-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar .topbar__scope .more__btn:hover {
+  background: var(--bar-field);
   color: var(--bar-fg);
 }
 

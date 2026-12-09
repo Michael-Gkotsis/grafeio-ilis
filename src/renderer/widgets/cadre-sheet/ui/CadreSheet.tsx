@@ -5,6 +5,7 @@
 //   tabs and the edit dialogs come from features.
 // Owner layer: renderer/widgets/cadre-sheet. Why: moved verbatim from screens/cadre.ts (Phase 5.3c); `app/Overlays.tsx` drops it in.
 // Covering test: test/cadre.test.ts, test/sheet-nav.test.ts, test/dialog-cases.test.ts.
+import { Writable } from '../../../shared/model';
 import { useState } from 'react';
 import type { Cadre } from '../../../../shared/domain';
 import { HK, hkRowLabel } from '../../../../shared/unit';
@@ -77,7 +78,11 @@ export function CadreSheet(props: CadreSheetProps) {
     >
       <TodayAlert rules={[]} rem={rem} onRem={() => setTab('notes')} />
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        {c.active && <Button onClick={() => setStFor({})}>Δήλωσε κατάσταση</Button>}
+        {c.active && (
+          <Writable>
+            <Button onClick={() => setStFor({})}>Δήλωσε κατάσταση</Button>
+          </Writable>
+        )}
         <Button variant="outline" onClick={() => setEdit(true)}>
           Άλλαξε
         </Button>

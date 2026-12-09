@@ -7,7 +7,8 @@ import { apply, type Command } from '../../../shared/commands';
 import { emptyState, type AppState, type AuditEntry, type Person } from '../../../shared/domain';
 import { addDays, nowHM, nowMin, today } from '../../../shared/dates';
 import { fillDay } from '../../../shared/rules';
-import { orgMock } from './orgMock';
+import { mockMirror, orgMock } from './orgMock';
+import { guardApi } from '../../../shared/ipc/guard';
 import type { Api, CmdResult, DirTarget, FormPv, FormPvReq, SourceBook, UpdInfo } from '../../../shared/api';
 import type { RawSheet } from '../../../shared/roster';
 import { KIND, ambiguousLines, describeSets, detectTables, diffStatuses, hkaiMapOf, parseStatuses, planSource, type ListKind, type SourceBinding } from '../../../shared/sources';
@@ -176,6 +177,13 @@ const mapMock: Pick<Api, 'mapModel' | 'mapTry' | 'mapSave' | 'mapCopy'> = {
 // a table per 500 rows
 const pvRef = (k: number, ci: number, row: number) => String.fromCharCode(65 + ci) + (k * 500 + 7 + row);
 
+/** The same guard as the preload (shared/ipc/guard.ts), so browser mode behaves like Electron. */
+function withGuard(raw: Omit<Api, 'guard'>): Api {
+  let guarded = false;
+  const methods = guardApi(raw as unknown as Record<string, (...a: never[]) => unknown>, () => guarded);
+  return { ...methods, guard: (on: boolean) => { guarded = !!on; } } as unknown as Api;
+}
+
 export function mockApi(): Api {
   let state = seed(); let seq = 0; const audit: AuditEntry[] = []; const undo: { id: number; prev: AppState }[] = [];
   const setDirMock = (t: DirTarget, d: string | undefined) => {
@@ -185,7 +193,7 @@ export function mockApi(): Api {
     else { const n = { ...(st.newDirs || {}) }; if (d) n[t.kind] = d; else delete n[t.kind]; state = { ...state, settings: { ...st, newDirs: n } }; }
   };
   const res = (text: string): CmdResult => ({ ok: true, changes: state, newAudit: [], audit: [...audit], text });
-  return {
+  return withGuard({
     boot: async () => ({ state, audit, dataDir: '(δοκιμή)', outputDir: '(δοκιμή)', templatesDir: '(δοκιμή)', version: 'dev', lastUsb: null, seenUntil: 0, sessionStart: audit.length ? audit[0].id : 0, templates: [
       { id: 'froura', name: 'Κατάσταση υπηρεσιών (ΦΡΟΥΡΑ ΣΒΕΝ)', file: 'froura.xlsx', ok: true, custom: false },
       { id: 'froura', name: 'Κατάσταση υπηρεσιών (ΦΡΟΥΡΑ ΣΠΕΝ)', file: 'froura-spen.xlsx', ok: true, custom: false },
@@ -276,7 +284,7 @@ export function mockApi(): Api {
     formPick: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.' }),
     formInfo: async f => ({ ok: true, file: f + '.xlsx', custom: false, sheets: f === 'hkai' ? ['μπροστινο', 'πισω'] : f === 'outs' ? ['ΕΞΟΔΟΥΧΟΙ', 'ΠΑΡΑΜΕΝΟΝΤΕΣ'] : ['ΦΡΟΥΡΑ ΣΒΕΝ'], sheet: f === 'hkai' ? 'μπροστινο' : f === 'outs' ? 'ΕΞΟΔΟΥΧΟΙ' : 'ΦΡΟΥΡΑ ΣΒΕΝ', sheet2: f === 'hkai' ? 'πισω' : f === 'outs' ? 'ΠΑΡΑΜΕΝΟΝΤΕΣ' : undefined, hkai: f === 'hkai' ? { map: hkaiMapOf(), found: 40, total: 40, missing: [] } : undefined }),
     formSave: async (f, b) => { const forms = { ...(state.settings.forms || {}) }; if (b) forms[f] = b; else delete forms[f]; state = { ...state, settings: { ...state.settings, forms } }; return res(''); },
-    formDir: async () => null, ...tplMock, ...mapMock, ...backupsMock, ...orgMock,
+    formDir: async () => null, ...tplMock, ...mapMock, ...backupsMock, ...orgMock, orgMirror: async id => mockMirror(state, id),
     openPath: async () => {},
     printFile: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν τυπώνονται αρχεία.' }),
     essoInfo: async () => ({ people: state.people.filter(p => p.active).length, files: (Object.entries(state.settings.sources || {}) as [ListKind, SourceBinding][]).map(([k, b]) => ({ label: KIND[k].label, file: b.file, exists: true })), outDirs: ['C:\\Έγγραφα\\Γραφείο Ίλης'], archiveRoot: 'C:\\Έγγραφα\\Γραφείο Ίλης\\Αρχείο ΕΣΣΟ', newRoot: 'C:\\Έγγραφα\\Γραφείο Ίλης', archives: [{ dir: 'C:\\Έγγραφα\\Γραφείο Ίλης\\Αρχείο ΕΣΣΟ\\Β΄ ΕΣΣΟ 2026 (έως 10-08-2026)', name: 'Β΄ ΕΣΣΟ 2026', at: '2026-08-10 09:12', people: 118, files: 2 }] }),
@@ -363,5 +371,5 @@ export function mockApi(): Api {
     repOpenTpl: async () => {},
     repFiles: async files => Object.fromEntries(files.map(f => [f, { exists: true, mtime: 0 }])),
     repLast: async () => ({})
-  };
+  });
 }

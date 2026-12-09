@@ -7,6 +7,7 @@
 import { useCallback, useRef } from 'react';
 import { hideNext } from '../shared/lib/shown';
 import { useStore } from './store';
+import { useScope } from '../shared/model';
 import { useToast } from '../ui';
 import { screenName } from './routes';
 import type { ScreenId } from './screenId';
@@ -15,10 +16,16 @@ import type { ScreenId } from './screenId';
 export function useHiddenScreen(): (view: ScreenId) => void {
   const { state, run } = useStore();
   const toast = useToast();
-  const latest = useRef({ settings: state.settings, run, toast });
-  latest.current = { settings: state.settings, run, toast };
+  const { office } = useScope();
+  const latest = useRef({ settings: state.settings, run, toast, office });
+  latest.current = { settings: state.settings, run, toast, office };
   return useCallback((view: ScreenId) => {
     const name = screenName(view);
+    // a child office shows only a few screens: nothing to switch on, the own office has them
+    if (latest.current.office) {
+      latest.current.toast({ text: 'Η οθόνη «' + name + '» δεν φαίνεται όταν βλέπεις άλλο γραφείο.' });
+      return;
+    }
     latest.current.toast({
       text: 'Η οθόνη «' + name + '» είναι κρυφή. Ρυθμίσεις › Οθόνες και καρτέλες',
       actions: [

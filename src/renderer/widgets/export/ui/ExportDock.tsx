@@ -7,6 +7,8 @@
 // Covering test: test/ux-shared-parts.test.ts, test/reports-flow.test.ts.
 import type { ReactNode } from 'react';
 import { sigFormOf } from '../../../../shared/sigs';
+import { READ_ONLY } from '../../../../shared/ipc/guard';
+import { useReadOnly } from '../../../shared/model';
 import { useHeadPick, type HeadPickState } from '../../../entities/doc-head';
 import { Button, Icon, PaperDock } from '../../../shared/ui';
 import { ExcelButton } from './ExcelButton';
@@ -29,6 +31,13 @@ export interface ExportDockProps extends Pick<ExportButtonProps, 'kind' | 'date'
 export function ExportDock({ kind, date, label, disabled, title, status, tone, onView, pick, extra }: ExportDockProps) {
   const own = useHeadPick(sigFormOf(kind));
   const hp = pick || own;
+  // a child office shown read only makes no paper: one quiet line says why
+  if (useReadOnly())
+    return (
+      <PaperDock title={title}>
+        <span className="paper-dock__ro">{READ_ONLY}</span>
+      </PaperDock>
+    );
   const same = { kind, date, label, disabled, size: 'sm', take: hp.take };
   return (
     <PaperDock title={title} status={status} tone={tone}>
