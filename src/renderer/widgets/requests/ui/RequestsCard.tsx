@@ -80,38 +80,38 @@ function requestActions(m: RequestsCardModel, r: PersonRequest) {
   const { decide, approve, setEdit, del } = m;
   return (
     <Writable>
-      <span className="hk-req__acts">
-        {!r.decision && (
-          <>
-            <Button
-              size="sm"
-              onClick={() => (r.leave ? approve(r) : decide(r, true))}
-              data-tip={
-                r.leave
-                  ? 'Γίνεται άδεια· στην ' + HK() + ' μένει μόνο η αίτηση, δεν ξαναγράφεται'
-                  : 'Ο Διοικητής ενέκρινε την αίτηση'
-              }
-            >
-              Εγκρίθηκε
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => decide(r, false)}>
-              Απορρίφθηκε
-            </Button>
-          </>
-        )}
-        {r.decision ? (
-          <Button size="sm" variant="ghost" onClick={() => decide(r, null)}>
-            Αναίρεση απόφασης
+    <span className="hk-req__acts">
+      {!r.decision && (
+        <>
+          <Button
+            size="sm"
+            onClick={() => (r.leave ? approve(r) : decide(r, true))}
+            data-tip={
+              r.leave
+                ? 'Γίνεται άδεια· στην ' + HK() + ' μένει μόνο η αίτηση, δεν ξαναγράφεται'
+                : 'Ο Διοικητής ενέκρινε την αίτηση'
+            }
+          >
+            Εγκρίθηκε
           </Button>
-        ) : (
-          <Button size="sm" variant="ghost" onClick={() => setEdit(r)}>
-            Αλλαγή
+          <Button size="sm" variant="outline" onClick={() => decide(r, false)}>
+            Απορρίφθηκε
           </Button>
-        )}
-        <Button size="sm" variant="ghost" onClick={() => del(r)}>
-          Σβήσε
+        </>
+      )}
+      {r.decision ? (
+        <Button size="sm" variant="ghost" onClick={() => decide(r, null)}>
+          Αναίρεση απόφασης
         </Button>
-      </span>
+      ) : (
+        <Button size="sm" variant="ghost" onClick={() => setEdit(r)}>
+          Αλλαγή
+        </Button>
+      )}
+      <Button size="sm" variant="ghost" onClick={() => del(r)}>
+        Σβήσε
+      </Button>
+    </span>
     </Writable>
   );
 }
@@ -199,7 +199,7 @@ export function RequestsCard({ date }: RequestsCardProps) {
       }
     >
       <Writable>
-        <ManyBar m={m} />
+      <ManyBar m={m} />
       </Writable>
       <LostSeats m={m} />
       {list.length ? (
