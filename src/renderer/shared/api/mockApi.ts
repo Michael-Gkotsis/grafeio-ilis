@@ -7,6 +7,7 @@ import { apply, type Command } from '../../../shared/commands';
 import { emptyState, type AppState, type AuditEntry, type Person } from '../../../shared/domain';
 import { addDays, nowHM, nowMin, today } from '../../../shared/dates';
 import { fillDay } from '../../../shared/rules';
+import { orgMock } from './orgMock';
 import type { Api, CmdResult, DirTarget, FormPv, FormPvReq, SourceBook, UpdInfo } from '../../../shared/api';
 import type { RawSheet } from '../../../shared/roster';
 import { KIND, ambiguousLines, describeSets, detectTables, diffStatuses, hkaiMapOf, parseStatuses, planSource, type ListKind, type SourceBinding } from '../../../shared/sources';
@@ -275,7 +276,7 @@ export function mockApi(): Api {
     formPick: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν διαβάζονται αρχεία.' }),
     formInfo: async f => ({ ok: true, file: f + '.xlsx', custom: false, sheets: f === 'hkai' ? ['μπροστινο', 'πισω'] : f === 'outs' ? ['ΕΞΟΔΟΥΧΟΙ', 'ΠΑΡΑΜΕΝΟΝΤΕΣ'] : ['ΦΡΟΥΡΑ ΣΒΕΝ'], sheet: f === 'hkai' ? 'μπροστινο' : f === 'outs' ? 'ΕΞΟΔΟΥΧΟΙ' : 'ΦΡΟΥΡΑ ΣΒΕΝ', sheet2: f === 'hkai' ? 'πισω' : f === 'outs' ? 'ΠΑΡΑΜΕΝΟΝΤΕΣ' : undefined, hkai: f === 'hkai' ? { map: hkaiMapOf(), found: 40, total: 40, missing: [] } : undefined }),
     formSave: async (f, b) => { const forms = { ...(state.settings.forms || {}) }; if (b) forms[f] = b; else delete forms[f]; state = { ...state, settings: { ...state.settings, forms } }; return res(''); },
-    formDir: async () => null, ...tplMock, ...mapMock, ...backupsMock,
+    formDir: async () => null, ...tplMock, ...mapMock, ...backupsMock, ...orgMock,
     openPath: async () => {},
     printFile: async () => ({ ok: false, error: 'Στη δοκιμή στον browser δεν τυπώνονται αρχεία.' }),
     essoInfo: async () => ({ people: state.people.filter(p => p.active).length, files: (Object.entries(state.settings.sources || {}) as [ListKind, SourceBinding][]).map(([k, b]) => ({ label: KIND[k].label, file: b.file, exists: true })), outDirs: ['C:\\Έγγραφα\\Γραφείο Ίλης'], archiveRoot: 'C:\\Έγγραφα\\Γραφείο Ίλης\\Αρχείο ΕΣΣΟ', newRoot: 'C:\\Έγγραφα\\Γραφείο Ίλης', archives: [{ dir: 'C:\\Έγγραφα\\Γραφείο Ίλης\\Αρχείο ΕΣΣΟ\\Β΄ ΕΣΣΟ 2026 (έως 10-08-2026)', name: 'Β΄ ΕΣΣΟ 2026', at: '2026-08-10 09:12', people: 118, files: 2 }] }),

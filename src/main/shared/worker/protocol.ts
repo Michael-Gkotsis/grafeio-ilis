@@ -27,6 +27,8 @@ import type { modelOfFile, tryFill } from '../../tplAdapt';
 import type { listModelOf, listTry } from '../../tplLists';
 import type { hkModelOf, mapModelOf, mapTry, sideModelOf } from '../../cellMapModel';
 import type { mapSource } from '../../cellMapCarry';
+import type { ChildOffice } from '../../../core/org';
+import type { loadMirror, officeRowsOf } from '../db/mirror';
 
 /** Drops the app state (the 2nd parameter of an engine): `[tpl, state, ...rest]` becomes `[tpl, ...rest]`. */
 type DropState<A extends unknown[]> = A extends [infer First, AppState, ...infer Rest] ? [First, ...Rest] : never;
@@ -120,6 +122,18 @@ export interface WorkerFns {
   mapTry: (file: string, req: Parameters<typeof mapTry>[2]) => ReturnType<typeof mapTry>;
   /** `ym` is `YYYY-MM`. Runs `excel.dutyCheck(state, ym)`; ExcelJS is loaded in the worker on first use only. */
   dutyCheck: (ym: Parameters<typeof dutyCheck>[1]) => ReturnType<typeof dutyCheck>;
+  /** The state of the copy of office `id` in `<dir>/orgs`; never written (db/mirror.ts): `[dir, wasm, id]`. */
+  mirrorState: (dir: string, wasm: string, id: string) => ReturnType<typeof loadMirror>;
+  /** One line per child office for a day: `[dir, wasm, children, date, remindDays]`. */
+  officeRows: (
+    dir: string,
+    wasm: string,
+    children: ChildOffice[],
+    date: ISODate,
+    remindDays: number,
+  ) => ReturnType<typeof officeRowsOf>;
+  /** The merged state of the copies of `children`, with the settings of the worker's own state: `[dir, wasm, children]`. */
+  mergedState: (dir: string, wasm: string, children: ChildOffice[]) => Promise<AppState>;
 }
 
 /** The name of a worker function. */
