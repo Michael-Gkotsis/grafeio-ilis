@@ -7,7 +7,7 @@
 // @decision 12/10: dates are written dd/mm/yyyy.
 // `onChange` gets `{ target: { value: 'εεεε-μμ-ηη' } }` like the browser's date input, only for a valid day inside
 // min/max.
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, dmy, dow, parseDmy, type ISODate } from '../../../shared/dates';
 import { holName } from '../../../shared/rules';
 import type { Settings } from '../../../shared/domain';
@@ -157,17 +157,30 @@ export function DateField({ value, onChange, min, max, className, clearable, onR
         }}
         onKeyDown={(e) => e.key === 'Enter' && commit(text)}
       />
-      <input
-        ref={cal}
-        type="date"
-        className="datefld__cal"
-        tabIndex={-1}
-        aria-hidden="true"
-        value={value || ''}
-        min={min}
-        max={max}
-        onChange={(e) => e.target.value && ok(e.target.value) && onChange?.(valueEvent(e.target.value))}
-      />
+      {calInput(cal, value, min, max, (d) => ok(d) && onChange?.(valueEvent(d)))}
     </Fragment>
+  );
+}
+
+/** The hidden native calendar that «Ημερολόγιο…» opens; `pick` gets the chosen day (empty is ignored). */
+function calInput(
+  cal: RefObject<HTMLInputElement>,
+  value: DateFieldProps['value'],
+  min: ISODate | undefined,
+  max: ISODate | undefined,
+  pick: (d: ISODate) => unknown,
+) {
+  return (
+    <input
+      ref={cal}
+      type="date"
+      className="datefld__cal"
+      tabIndex={-1}
+      aria-hidden="true"
+      value={value || ''}
+      min={min}
+      max={max}
+      onChange={(e) => e.target.value && pick(e.target.value)}
+    />
   );
 }
