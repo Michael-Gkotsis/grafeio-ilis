@@ -8,7 +8,7 @@
 // Covering test: test/architecture.test.ts (layers, no cycle).
 export { X, excel, made, mapName, produce, type MadeArg } from './build';
 export { MissingTplError, formBinding, formDir, formDirChecked, formOf, formTpl, mapOpenOf, templates, tplStopOf } from './forms';
-export { lastDay, readOuts, regenForms, writeOuts } from './outs';
+export { lastDay, markPrinted, readOuts, regenForms, writeOuts } from './outs';
 export { onPrintPreview } from './service';
 export { registerExportsIpc, registerHdIpc, registerImerIpc } from './ipc';
 export { registerAssetsIpc } from './assetsIpc';

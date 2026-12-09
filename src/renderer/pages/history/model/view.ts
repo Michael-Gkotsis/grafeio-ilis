@@ -24,3 +24,32 @@ export function filterAudit(audit: AuditEntry[], query: string, source: string):
       (!needle || normGreek(`${e.text} ${e.files.join(' ')}`).includes(needle)),
   );
 }
+
+/** One line of the screen: the newest entry of a run, and how many equal entries the run holds. */
+export interface AuditGroup {
+  entry: AuditEntry;
+  count: number;
+}
+
+/**
+ * Groups neighbours that say the same thing in the same minute (same day, time, text, files, source and undo state)
+ * into one line with a count: the same file written 6 times in one minute shows once with «×6» (P-235 a).
+ * Display only: the stored log is not changed.
+ * @param list - the log, newest first
+ */
+export function groupAudit(list: AuditEntry[]): AuditGroup[] {
+  return list.reduce<AuditGroup[]>((out, e) => {
+    const last = out[out.length - 1];
+    const same =
+      last &&
+      last.entry.day === e.day &&
+      last.entry.at === e.at &&
+      last.entry.text === e.text &&
+      last.entry.source === e.source &&
+      last.entry.undone === e.undone &&
+      last.entry.files.join('\n') === e.files.join('\n');
+    if (same) last.count++;
+    else out.push({ entry: e, count: 1 });
+    return out;
+  }, []);
+}

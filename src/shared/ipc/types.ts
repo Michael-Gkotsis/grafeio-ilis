@@ -198,7 +198,7 @@ export interface WritePreview {
   tidy?: string[];
   failed?: string; // the last write of this file did not work (Greek sentence): the dialog offers to write again
 } // tidy: formatting that is missing (title, choice lists)
-export interface FormOut {
+export interface FormOut extends Pick<import('../../core/forms/paperState').PaperRec, 'madeDay' | 'printedAt' | 'printedDay' | 'changed' | 'seatsChanged'> {
   form: FormKind;
   date: string;
   file: string;

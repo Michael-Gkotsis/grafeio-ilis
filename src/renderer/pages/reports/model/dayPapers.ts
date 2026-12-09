@@ -6,6 +6,7 @@
 // Owner layer: renderer/pages/reports. Why: the old row of five buttons said nothing about the state of a paper
 //   (Έντυπα redesign, plan section 5, UX v2 rule R3: the screen says what is next).
 // Covering test: test/reports-list-view.test.ts.
+import { paperOf, paperState, type PaperRec, type PaperState as MadeState } from '../../../../core/forms/paperState';
 import type { ExportKind } from '../../../../shared/api';
 import { dayWord, dm, type ISODate } from '../../../../shared/dates';
 import type { AppState } from '../../../../shared/domain';
@@ -34,6 +35,10 @@ export interface DayPaper {
   btn: string;
   go?: [view: string, params: Record<string, unknown>];
   rep?: Report;
+  /** The same state every screen shows: «Δεν βγήκε», «Βγήκε 07:35», «Τυπώθηκε 07:35», «Άλλαξε μετά την εκτύπωση». */
+  paper?: MadeState;
+  /** The made file, for «Τύπωσε ξανά» (only when the paper was made). */
+  file?: string;
 }
 
 interface PaperState {
@@ -95,7 +100,12 @@ const APP: Record<string, { say: string; btn: () => string; view: string; param:
  * The rows of the tab, in the order the day needs them. `today` and `tomorrow` are ISODates (local time).
  * @decision Michael 5/12 (Έντυπα redesign, picture 19): each paper says its state and has the button of its screen.
  */
-export function dayPapers(state: AppState, today: ISODate, tomorrow: ISODate): DayPaper[] {
+export function dayPapers(
+  state: AppState,
+  today: ISODate,
+  tomorrow: ISODate,
+  made: (PaperRec & { file?: string })[] = [],
+): DayPaper[] {
   const rows: DayPaper[] = dayItems(state, today, tomorrow).map((it) => {
     if (it.rep) {
       const st = checkState(repCheck(state, it.rep, it.date));
@@ -112,7 +122,10 @@ export function dayPapers(state: AppState, today: ISODate, tomorrow: ISODate): D
     const checks = preflight(it.kind as ExportKind, state, it.date);
     const st = it.kind === 'froura' ? frouraState(state, it.date, checks) : checkState(checks);
     const app = APP[it.kind];
+    const rec = paperOf(made, it.kind as ExportKind, it.date);
     return {
+      paper: paperState(rec, today),
+      ...(rec?.file ? { file: rec.file } : {}),
       key: it.kind,
       title: it.name + forDay(it.date, today),
       say: app.say,

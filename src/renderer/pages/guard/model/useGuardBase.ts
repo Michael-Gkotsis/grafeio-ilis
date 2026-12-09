@@ -13,6 +13,7 @@ import { useMedia, useToast } from '../../../shared/ui';
 import { useHeadPick } from '../../../entities/doc-head';
 import { useFillRooms } from '../../../features/fill-rooms';
 import { useDutyOnce } from '../../../features/duty-once';
+import { usePaper } from '../../../widgets/sources-alert';
 
 /**
  * Store, navigation, the day and the small state of the screen.
@@ -63,7 +64,7 @@ export function useGuardBase() {
   const blocks = blocksOf(state.settings) || state.settings.blocks;
   const phase = state.settings.phase || 'sven';
   const empty = posts.filter((x) => !g[x.k]);
-  const printed = state.printed[date];
+  const printed = usePaper('froura', date).rec?.at;
   return {
     once,
     handOpen,

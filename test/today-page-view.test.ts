@@ -68,9 +68,10 @@ describe('today page view', () => {
   });
 
   // UX v2 step 2: the done lines of «Οι δουλειές της μέρας»
-  const doneIn = (printed: Record<string, string>, over: Record<string, unknown> = {}) =>
+  const doneIn = (paper: { at: string } | undefined, over: Record<string, unknown> = {}) =>
     todayDone({
-      state: { ...fakeState(2), printed } as never,
+      state: fakeState(2) as never,
+      paper: paper && { date: '2026-03-11', ...paper },
       today: '2026-03-10',
       tomorrow: '2026-03-11',
       usbIsDue: false,
@@ -87,13 +88,13 @@ describe('today page view', () => {
   });
 
   it('lists the ΦΡΟΥΡΑ of tomorrow as done only when its paper went out, and a USB copy only when it is not due', () => {
-    expect(doneIn({})).toEqual([]);
-    const out = doneIn({ '2026-03-11': '08:10' }, { lastUsb: '2026-03-09' });
+    expect(doneIn(undefined)).toEqual([]);
+    const out = doneIn({ at: '08:10' }, { lastUsb: '2026-03-09' });
     expect(out.map((d) => d.key)).toEqual(['frouraDone', 'usbDone']);
     expect(out[0].sub).toBe('Το χαρτί βγήκε στις 08:10');
     expect(out[1].sub).toBe('Έγινε χθες');
-    expect(doneIn({}, { lastUsb: '2026-03-10' })[0].sub).toBe('Έγινε σήμερα');
-    expect(doneIn({}, { lastUsb: '2026-02-01', usbIsDue: true })).toEqual([]);
-    expect(doneIn({}, { lastUsb: '2026-03-05' })[0].sub).toBe('Έγινε πριν 5 μέρες');
+    expect(doneIn(undefined, { lastUsb: '2026-03-10' })[0].sub).toBe('Έγινε σήμερα');
+    expect(doneIn(undefined, { lastUsb: '2026-02-01', usbIsDue: true })).toEqual([]);
+    expect(doneIn(undefined, { lastUsb: '2026-03-05' })[0].sub).toBe('Έγινε πριν 5 μέρες');
   });
 });

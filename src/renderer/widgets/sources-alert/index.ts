@@ -3,3 +3,5 @@
 export { SourcesAlert } from './ui/SourcesAlert';
 export { useSourceStatus, type SourcesState } from './model/useSourceStatus';
 export { base } from './model/view';
+export { usePaper, type PaperNow } from './model/usePaper';
+export { PaperNote, PaperBadge } from './ui/PaperNote';

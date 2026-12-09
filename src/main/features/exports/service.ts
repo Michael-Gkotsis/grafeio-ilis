@@ -23,7 +23,7 @@ import { store } from '../../app/state';
 import { fail, runCmd } from '../commands';
 import { X, produce } from './build';
 import { formDirChecked, formOf, mapOpenOf, tplStopOf } from './forms';
-import { readOuts, rememberOut } from './outs';
+import { readOuts, rememberOut, sameOnDisk } from './outs';
 
 /** What the print preview answers: opened, or the reason it did not. */
 type PreviewResult = { ok: true } | { ok: false; error: string };
@@ -107,7 +107,12 @@ async function exportFile(kind: ExportKind, date: ISODate, given: ExportOpts): P
       const r = await produce(kind, date, s, opts.sigs, opts.headId, opts.appTpl);
       // a folder of a drive that is not on this PC: the default folder of the app, with a warning (P-224)
       const where = formDirChecked(formOf(kind, s), date);
-      const [out] = await writeAll([{ dir: where.dir, name: r.name, data: r.data }]);
+      const hash = await X.zipHash(r.data);
+      const target = path.join(where.dir, r.name);
+      // the same content as the file on disk: nothing is written, so no new version and no copy (P-068, P-077 d)
+      const out = (await sameOnDisk(target, hash))
+        ? target
+        : (await writeAll([{ dir: where.dir, name: r.name, data: r.data }]))[0];
       // the signatures of this time stay for the automatic refreshes of the same file too
       rememberOut({
         form: formOf(kind, s),
@@ -115,7 +120,7 @@ async function exportFile(kind: ExportKind, date: ISODate, given: ExportOpts): P
         date,
         file: out,
         at: nowHM(),
-        hash: await X.zipHash(r.data),
+        hash,
         vhash: await X.valuesHash(r.data),
         ...(stamp(out) || {}),
         ...(opts.sigs ? { sigs: opts.sigs } : {}),
