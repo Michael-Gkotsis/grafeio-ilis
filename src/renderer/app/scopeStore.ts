@@ -1,0 +1,44 @@
+// The store of a child office shown read only (Office levels PR 1.4).
+//
+// Purpose: `readOnlyStore(base, copy, say)` builds the `StoreValue` the screens read in a child scope: `state` is the copy
+//   (with `settings.hide` = what a child scope hides), `audit` is empty, `today` / `tomorrow` stay, and `run`, `undo`,
+//   `refresh`, `sync` do nothing but call `say` (one toast) and answer null / resolve.
+// Does NOT: ask main for the copy (ScopeProvider) or close `window.api` (officeGuard.ts).
+// Owner layer: renderer/app. Why `boot`: screens read `boot.lastUsb` (the «Σήμερα» job «Αντίγραφο στο USB»), `boot.restoredFrom`
+//   (the note «Τα δεδομένα είναι από αντίγραφο») and `boot.state` of the OWN office, so the copy's boot has the copy as
+//   state, no audit, `lastUsb` = today (no job) and no `restoredFrom`; `version`, folders and `templates` are the program's.
+// Covering test: test/levels-scope.test.ts.
+import type { AppState } from '../../shared/domain';
+import type { StoreValue } from './store';
+import { scopeHide } from './scopeModel';
+
+/** The copy as the screens see it: its own settings, but with the screens of a child scope only. */
+export const scopedState = (copy: AppState): AppState => ({
+  ...copy,
+  settings: { ...copy.settings, hide: scopeHide() },
+});
+
+/**
+ * @param base - the store of the own office (its `today`, `tomorrow` and program `boot` are kept)
+ * @param copy - the state of the copy (`org:mirror`)
+ * @param say - shows the read-only sentence (one toast per refused call)
+ */
+export function readOnlyStore(base: StoreValue, copy: AppState, say: () => void): StoreValue {
+  const state = scopedState(copy);
+  return {
+    state,
+    audit: [],
+    boot: { ...base.boot, state, audit: [], lastUsb: base.today, restoredFrom: undefined },
+    today: base.today,
+    tomorrow: base.tomorrow,
+    run: async () => {
+      say();
+      return null;
+    },
+    lastText: () => '',
+    undo: async () => say(),
+    undoMark: () => ({ label: 'Αναίρεση', fn: say }),
+    refresh: async () => {},
+    sync: async () => {},
+  };
+}

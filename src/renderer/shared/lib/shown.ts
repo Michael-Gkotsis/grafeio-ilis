@@ -20,6 +20,8 @@ export type ScreenRow = [string, string, boolean, TabRow[]];
 
 /** First element of a list saved by the rewrite. A list without it was saved by main #421 (other screen ids). */
 export const HIDE_V2 = '@2';
+/** Prefix of an id that hides a screen for the office switch only: it also hides the always-shown screens. */
+export const SCOPE_HIDE = '!';
 
 /** Every screen that can be hidden, with its tabs, in the order of «Ρυθμίσεις › Οθόνες και καρτέλες». */
 // biome-ignore format: one screen per line reads as the table on the settings page
@@ -101,6 +103,8 @@ export function isShown(st: Hide, view: string, tab?: string): boolean {
   const s = SCREEN.get(view);
   if (!s) return true;
   const h = hideSet(st);
+  // `!view` = hidden by the office switch (app/scopeModel.ts), also for the always-shown screens; never saved
+  if (h.has(SCOPE_HIDE + view)) return false;
   if (!s[2] && h.has(view)) return false;
   return tab === undefined || lockedTab(view, tab) || !h.has(view + '.' + tab);
 }

@@ -219,6 +219,22 @@
   color: var(--bar-fg);
 }
 
+.topbar .topbar__scope .more__btn {
+  height: 36px;
+  padding: 0 12px;
+  border-color: var(--bar-line);
+  border-radius: var(--r-ctl);
+  background: transparent;
+  box-shadow: none;
+  color: var(--bar-fg);
+  font-size: var(--t-ctl);
+}
+
+.topbar .topbar__scope .more__btn:hover {
+  background: var(--bar-field);
+  color: var(--bar-fg);
+}
+
 .topbar .topbar__btn svg {
   width: 17px;
   height: 17px;

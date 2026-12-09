@@ -104,6 +104,19 @@ for (const [i, name] of navs) {
     R['  ' + name + ' › ' + tabs[j].replace(/\s*\(\d+\)/, '')] = med(ys); D['  ' + name + ' › ' + tabs[j].replace(/\s*\(\d+\)/, '')] = await page.evaluate(() => document.getElementsByTagName('*').length);
   }
 }
+// Office levels PR 1.4: a child office shown read only (the office switch of the top bar): its screens are timed like the own ones
+if (await page.$('.topbar__scope .more__btn')) {
+  await page.click('.topbar__scope .more__btn');
+  await page.locator('.more__menu [role=menuitem]').nth(1).click();
+  await page.waitForSelector('.next-step--info', { timeout: 5000 }).catch(() => {});
+  const cnavs = await page.$$eval('.sidenav .navbtn:not(.sidenav__toggle)', els => els.map((e, i) => [i, e.querySelector('.navbtn__lbl')?.textContent || '']));
+  for (const [i, name] of cnavs) {
+    const xs = []; for (let r = 0; r < REPS; r++) { await clickMs('nav:1'); xs.push(await clickMs(`nav:${i + 1}`)); }
+    R['γραφείο › ' + name] = med(xs); D['γραφείο › ' + name] = await page.evaluate(() => document.getElementsByTagName('*').length);
+  }
+  await page.getByRole('button', { name: 'Γύρνα στο γραφείο σου' }).click();
+  await page.waitForTimeout(200);
+}
 // μετά από μια εντολή: η οθόνη ξαναζωγραφίζεται με το νέο κομμάτι της κατάστασης (Ctrl+Z στο bench «αγγίζει» το κλειδί)
 const after = async (navIdx, key, tab) => {
   await clickMs(`nav:${navIdx}`);

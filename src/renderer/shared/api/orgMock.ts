@@ -7,6 +7,7 @@
 // Covering test: test/levels-ipc.test.ts.
 import type { OrgFile } from '../../../core/org';
 import type { Api } from '../../../shared/api';
+import type { AppState } from '../../../shared/domain';
 import { addDays, today } from '../../../shared/dates';
 
 const NO_FILES = { ok: false as const, error: 'Στη δοκιμή στον browser δεν διαβάζονται ούτε γράφονται αρχεία.' };
@@ -84,7 +85,7 @@ export const orgMock: Pick<
     ],
     org,
   }),
-  orgMirror: async () => NO_FILES,
+  orgMirror: async () => NO_FILES, // mockApi.ts replaces it with `mockMirror` (it needs the state of the page)
   orgRows: async () => ({
     ok: true,
     rows: org.children.map((office, i) => {
@@ -100,3 +101,35 @@ export const orgMock: Pick<
   }),
   orgMerged: async () => NO_FILES,
 };
+
+/**
+ * The fake copy of one fake company: the first 40 / 45 / 50 people of the page's state with other made-up surnames,
+ * the statuses of those people, other cadre names and no duties, notes or requests. Fake names only.
+ * @param state - the state of the browser page (the unit itself)
+ * @param id - `fake-co-1` … `fake-co-3`; any other id has no copy
+ */
+export function mockMirror(state: AppState, id: string): Awaited<ReturnType<Api['orgMirror']>> {
+  const n = Number(id.replace('fake-co-', ''));
+  if (!(n >= 1 && n <= 3)) return { ok: false, error: 'Δεν υπάρχει αντίγραφο αυτού του γραφείου.' };
+  const tag = 'ΑΒΓ'[n - 1];
+  const people = state.people.slice(0, 40 + (n - 1) * 5).map((p) => ({ ...p, last: p.last + '-' + tag, asm: p.asm ? n + p.asm : p.asm }));
+  const ids = new Set(people.map((p) => p.id));
+  return {
+    ok: true,
+    state: {
+      ...state,
+      people,
+      statuses: state.statuses.filter((x) => ids.has(x.pid) && (x.pid + n) % 4 !== 0),
+      cadreList: state.cadreList.slice(0, 3 + n).map((c) => ({ ...c, last: c.last + '-' + tag })),
+      cadreAbs: [],
+      guards: {},
+      dutyLog: {},
+      dutyHand: {},
+      baseline: {},
+      weaponLog: [],
+      requests: [],
+      notes: [],
+      settings: { ...state.settings, unit: [state.settings.unit[0], state.settings.unit[1], n + 'ος Λόχος'] },
+    },
+  };
+}
