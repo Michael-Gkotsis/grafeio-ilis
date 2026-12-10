@@ -7,6 +7,8 @@ import { TYPES, type AppState, type Status, type TypeKey } from '../src/shared/d
 
 let seq = 0;
 const ctx: Ctx = { today: '2026-10-20', newId: () => 'k' + ++seq };
+/** Sets the id counter (statuses «g…», command ids «k…»): a test file split from another starts where that file had it. */
+export const idsFrom = (n: number) => { seq = n; };
 export const run = (s: AppState, c: Command) => { try { return apply(s, c, ctx).state; } catch { return s; } };
 const rng = (seed: number) => () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 export const DAYS: ISODate[] = []; for (let d = '2026-10-21'; d <= '2026-11-04'; d = addDays(d, 1)) DAYS.push(d);
