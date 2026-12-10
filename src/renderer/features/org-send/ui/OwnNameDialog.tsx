@@ -41,7 +41,7 @@ export function OwnNameDialog({ onSaved, onClose }: { onSaved: () => void; onClo
           <Button variant="outline" onClick={onClose}>
             Άκυρο
           </Button>
-          <Button disabled={busy || !name.trim()} onClick={go}>
+          <Button disabled={busy || !name.trim()} why={busy ? undefined : 'Γράψε πρώτα το όνομα'} onClick={go}>
             Συνέχεια
           </Button>
         </>
