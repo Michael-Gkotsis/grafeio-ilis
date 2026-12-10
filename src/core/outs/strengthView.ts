@@ -13,7 +13,7 @@
 //   Κωλυόμενοι, in its own subgroup «Εισαγωγή ΣΤΕΠ» (not per note), with the ΗΚΑΙ column
 //   `STEP_COL` only if it has one (now nowhere, without a label).
 //   @decision Michael 29/10: Εισαγωγή ΣΤΕΠ is prevented automatically.
-// Covering tests: test/strength-view.test.ts, test/strength-consistency.test.ts, test/step-col.test.ts,
+// Covering tests: test/strength-view.test.ts, test/strength-consistency*.test.ts, test/step-col.test.ts,
 //   test/own-leave-modes.test.ts.
 import { ADIK_IN, TYPES, TYPE_KEYS, type Status } from '../model/status';
 import { kolColName } from '../model/kol';

@@ -8,8 +8,8 @@
 // Why: Phase 2.7 split of the old 3100-line commands.ts: the `switch` of `run` became a typed handler map, one
 //   function per command type, grouped by topic, so every command can be read and tested on its own. The bodies are
 //   the old `case` bodies, unchanged.
-// Covering tests: test/declare-many.test.ts, test/multi-med.test.ts, test/outs-combos.test.ts,
-//   test/status-fix.test.ts, test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz.test.ts.
+// Covering tests: test/declare-many.test.ts, test/multi-med.test.ts, test/outs-combos*.test.ts,
+//   test/status-fix.test.ts, test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz*.test.ts.
 import { HK } from '../../model/unit';
 import { addDays, daysBetween, dm } from '../../lib/dates';
 import { norm } from '../../lib/text';

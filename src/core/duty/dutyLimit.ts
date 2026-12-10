@@ -11,7 +11,7 @@
 //   (`Person.dutyMax`, wins); the period is `Rules.dutyMaxPer`: 'all' (every duty the app knows, like «Όλοι οι μήνες» in the
 //   duty check) or 'month'. The day itself does not count. The auto-fill does not take someone at the limit while another
 //   person exists; by hand it asks for confirmation (`ruleBlock`), never blocks.
-// Covering test: test/duty-limit.test.ts.
+// Covering test: test/duty-limit*.test.ts.
 import type { ISODate } from '../lib/dates';
 import type { Rules } from '../model/dutyRules';
 import type { Person } from '../model/person';

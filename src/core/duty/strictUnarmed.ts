@@ -6,7 +6,7 @@
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: The switch is closed/opened in the Κανόνες. When it is on, free unarmed people go first in the posts of their
 //   tier.
-// Covering tests: test/strict.test.ts, test/armed.test.ts, test/duty-fuzz.test.ts.
+// Covering tests: test/strict.test.ts, test/armed.test.ts, test/duty-fuzz*.test.ts.
 import type { ISODate } from '../lib/dates';
 import { allBlocks } from './capability';
 import { armedLeft, armedNeeded } from './holdBack';

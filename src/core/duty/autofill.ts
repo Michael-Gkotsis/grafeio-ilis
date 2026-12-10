@@ -4,7 +4,7 @@
 // Does NOT: repair the result afterwards (autofillRepair.ts).
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: One function so that the order of the steps stays visible in one place.
-// Covering tests: test/fill-repair.test.ts, test/duty-fuzz.test.ts, test/golden-outputs.test.ts.
+// Covering tests: test/fill-repair.test.ts, test/duty-fuzz*.test.ts, test/golden-outputs.test.ts.
 import { dm, dow, type ISODate } from '../lib/dates';
 import { balanceNums, fillAfterHoliday, repair, secondPass, strictTopUp } from './autofillRepair';
 import { type CadreOnlyResult, fillCadreOnly } from './autofillCadre';

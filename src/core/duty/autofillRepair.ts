@@ -5,7 +5,7 @@
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: Each step only improves the result of the one before; none breaks a rule, and none touches posts the user set by
 //   hand.
-// Covering tests: test/fill-repair.test.ts, test/strict.test.ts, test/duty-fuzz.test.ts.
+// Covering tests: test/fill-repair.test.ts, test/strict.test.ts, test/duty-fuzz*.test.ts.
 import type { ISODate } from '../lib/dates';
 import { guardUnavailable, ruleBlock } from './dutyCheck';
 import { seatlessOn } from './dutyIndex';

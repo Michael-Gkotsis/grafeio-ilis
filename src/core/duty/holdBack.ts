@@ -6,7 +6,7 @@
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: Both rules reserve people for later in the same day or week, so they share the memo style: one answer per day,
 //   kept with the fair object.
-// Covering tests: test/rotation.test.ts, test/strict.test.ts, test/armed.test.ts, test/duty-fuzz.test.ts.
+// Covering tests: test/rotation.test.ts, test/strict.test.ts, test/armed.test.ts, test/duty-fuzz*.test.ts.
 import { addDays, type ISODate } from '../lib/dates';
 import { guardUnavailable, ruleBlock } from './dutyCheck';
 import { dutyIndexOf } from './dutyIndex';

@@ -8,7 +8,7 @@
 //   rules of layout, signatures and the ΗΔ). Uses the Excel engine `shared/excel/xlsx`; no Electron.
 // Why: a template may have the two lists on two sheets, on one sheet, or only one list; both formats find them the same
 //   way (Phase 4.9a, verbatim).
-// Covering test: test/outs-all.test.ts, test/outs-combos.test.ts and test/template-fuzz.test.ts.
+// Covering test: test/outs-all.test.ts, test/outs-combos*.test.ts and test/template-fuzz.test.ts.
 import { type Workbook, sheetSafe, type Sheet, type XlValue } from '../excel/xlsx';
 import { mapOuts, textCells, tnorm } from '../../tplmap';
 import type { OutsLoc } from './types';

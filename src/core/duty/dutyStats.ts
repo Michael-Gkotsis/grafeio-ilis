@@ -5,7 +5,7 @@
 // Does NOT: order people (fairness.ts).
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: The previous duties (without a date) are added to the totals as the baseline, not to the calendar.
-// Covering tests: test/duty-fairness.test.ts, test/rules.test.ts, test/duty-fuzz.test.ts.
+// Covering tests: test/duty-fairness.test.ts, test/rules.test.ts, test/duty-fuzz*.test.ts.
 import type { ISODate } from '../lib/dates';
 import { dutyType } from './capability';
 import { NO_LOG } from './dutyIndex';

@@ -9,7 +9,7 @@
 //   rules of layout, signatures and the ΗΔ). Uses the Excel engine `shared/excel/xlsx`; no Electron.
 // Why: it moved verbatim from src/main/exports.ts (Phase 4.9a). `fillOuts` is longer than 80 lines and stays one
 //   function in this PR.
-// Covering test: test/outs-snapshot.test.ts, test/outs-combos.test.ts, test/outs-fmt.test.ts and the golden hashes of
+// Covering test: test/outs-snapshot.test.ts, test/outs-combos*.test.ts, test/outs-fmt.test.ts and the golden hashes of
 //   `npm run bench:golden`.
 import { dmy, type ISODate } from '../../../shared/dates';
 import { isOutsAll, fatherTxt, fullName, type AppState, type Person } from '../../../shared/domain';

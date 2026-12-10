@@ -9,7 +9,7 @@
 //   function per command type, grouped by topic, so every command can be read and tested on its own. The bodies are
 //   the old `case` bodies, unchanged.
 // Covering tests: test/roster-sync.test.ts, test/duties-import.test.ts, test/sources.test.ts,
-//   test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz.test.ts.
+//   test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz*.test.ts.
 import { TYPES, type Status } from '../../model/status';
 import type { Person } from '../../model/person';
 import { CAP_ACC, KIND_NAME, type DutyKind } from '../../model/duty';

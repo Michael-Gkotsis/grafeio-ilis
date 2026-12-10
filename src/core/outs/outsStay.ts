@@ -6,7 +6,7 @@
 // Owner layer: core/outs (no fs, no Electron, no React); imports core/hkai (byName), core/people, core/duty.
 // Why: in the Δύναμη of the forms (shared/values.ts) the same people count. Out time: whoever came back by then counts
 //   as if he was inside.
-// Covering tests: test/outs-combos.test.ts, test/one-exit-time.test.ts, test/outs-screen-leave.test.ts,
+// Covering tests: test/outs-combos*.test.ts, test/one-exit-time.test.ts, test/outs-screen-leave.test.ts,
 //   test/values.test.ts.
 import type { ISODate } from '../lib/dates';
 import { ADIK_IN, TYPES, coversDay, type Status } from '../model/status';

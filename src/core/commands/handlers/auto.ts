@@ -8,7 +8,7 @@
 //   function per command type, grouped by topic, so every command can be read and tested on its own. The bodies are
 //   the old `case` bodies, unchanged.
 // Covering tests: test/expired-excel.test.ts, test/open-future.test.ts, test/golden-outputs.test.ts,
-//   test/rules.test.ts, test/duty-fuzz.test.ts.
+//   test/rules.test.ts, test/duty-fuzz*.test.ts.
 import { addDays, dm } from '../../lib/dates';
 import { TYPES, RECORD_CATS } from '../../model/status';
 import { shortName } from '../../model/person';

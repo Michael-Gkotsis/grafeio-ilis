@@ -9,7 +9,7 @@
 //   function per command type, grouped by topic, so every command can be read and tested on its own. The bodies are
 //   the old `case` bodies, unchanged.
 // Covering tests: test/leave-end.test.ts, test/open-ended.test.ts, test/deprivation.test.ts,
-//   test/leave-hours.test.ts, test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz.test.ts,
+//   test/leave-hours.test.ts, test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz*.test.ts,
 //   test/proanaxorisi-overlap.test.ts.
 import { HK } from '../../model/unit';
 import { addDays, dm } from '../../lib/dates';
