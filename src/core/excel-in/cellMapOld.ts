@@ -4,7 +4,7 @@
 //   day (a name, a date, an hour, a number of 5+ digits, a word of a penalty or leave kind in a row with a list or seat
 //   cell), each with the proposal of the app (cellMapOldProp.ts); `oldKeep`, `oldAccept`, `oldBlank` are the answers of the
 //   user as map changes (`CellMap.keep`, the map cells); `oldSay` and `oldWarning` are the texts of the save gate and of the
-//   export. The names and words are built once (cellMapOldIndex.ts, re-exported here).
+//   export (one short line). The names and words are built once (cellMapOldIndex.ts, re-exported here).
 // Does NOT: read or write a file, draw anything, or decide for the user: a cell with no answer only asks.
 // Owner layer: core/excel-in (pure).
 // Why: the export writes ONLY the map cells, so the names of an earlier day, old weapon numbers or «ΜΕΤΑΒΟΛΕΣ ΤΗΣ
@@ -259,34 +259,19 @@ export const oldBlank = (cell: Pick<OldCell, 'ref' | 'sheet'>, main: string): Ma
 export const oldSay = (n: number): string =>
   n === 0 ? '' : n === 1 ? '1 παλιό κείμενο χωρίς απάντηση' : n + ' παλιά κείμενα χωρίς απάντηση';
 
-/** The warning of `oldWarning` starts like this: the export shows it once for each form and day (PR 2.15). */
-const OLD_START =
-  /^Το έντυπο έχει (1 κελί|\d+ κελιά) με (ονόματα ή αριθμούς άλλης μέρας|κείμενα που αντιγράφηκαν με γραμμές)/;
+/** The warning of `oldWarning` has this shape: the export shows it once for each form and day (PR 2.15). */
+const OLD_START = /^Το έντυπο έχει (1 παλιό κελί|\d+ παλιά κελιά)\.$/;
 
 /** True when a warning of an export is the one of `oldWarning`. */
 export const oldWarned = (warning: string): boolean => OLD_START.test(warning);
 
-const cut = (text: string): string => (text.length > 20 ? text.slice(0, 20) + '…' : text);
-
 /**
- * The warning of the export for a map saved before the old cells existed: how many cells hold something of another day
- * and the first 5 as examples.
+ * The warning of the export for a map saved before the old cells existed, in ONE short line: how many cells hold something
+ * of another day. The cells themselves are on the map screen: the toast has «Δες τα» (PR 2.15, P-158).
  * @param cells the old cells of the filled form (not map cells, not in `keep`)
- * @param main the sheet of the map: a cell of another sheet shows the sheet name
  * @returns '' when there is none
  */
-export function oldWarning(cells: OldCell[], main: string): string {
+export function oldWarning(cells: OldCell[]): string {
   if (!cells.length) return '';
-  const at = (cell: OldCell) =>
-    cell.ref + (cell.sheet === main ? '' : ' («' + cell.sheet + '»)') + ' ' + cut(cell.text);
-  return (
-    'Το έντυπο έχει ' +
-    (cells.length === 1 ? '1 κελί' : cells.length + ' κελιά') +
-    (cells.every((cell) => cell.why === 'copy')
-      ? ' με κείμενα που αντιγράφηκαν με γραμμές που δεν είναι στον χάρτη: '
-      : ' με ονόματα ή αριθμούς άλλης μέρας που δεν είναι στον χάρτη: ') +
-    cells.slice(0, 5).map(at).join(', ') +
-    (cells.length > 5 ? '…' : '') +
-    '. Θα βγουν όπως είναι.'
-  );
+  return 'Το έντυπο έχει ' + (cells.length === 1 ? '1 παλιό κελί' : cells.length + ' παλιά κελιά') + '.';
 }

@@ -14,13 +14,15 @@ import { dm, type ISODate } from '../lib/dates';
 import { upper } from '../lib/text';
 import type { AppState } from '../model/state';
 import type { CellMap } from './cellMapTypes';
-import { oldKey, oldPeople, type OldPerson } from './cellMapOldIndex';
+import { oldKey, oldPeople, permsOf, type OldPerson } from './cellMapOldIndex';
 
 /** A text cell of a map that names a man out of the strength. */
 export interface GoneText {
   ref: string;
   /** The sheet when it is not the sheet of the map. */
   sheet?: string;
+  /** The text the cell writes. */
+  text: string;
   /** «ΘΑΝΟΣ ΜΙΧΑΗΛ»: last and first name in capitals. */
   name: string;
   /** The day he left, when the record has it. */
@@ -60,13 +62,15 @@ export function goneTexts(s: Pick<AppState, 'people' | 'gone' | 'cadreList'>, ma
   const left = leftIndex(s);
   if (!left.names.size) return [];
   return map.slots.flatMap((slot) => {
-    const hit = slot.t === 'text' && slot.text ? oldPeople(slot.text, left)[0] : undefined;
+    if (slot.t !== 'text' || !slot.text) return [];
+    const hit = oldPeople(slot.text, left)[0];
     const since = hit?.out?.on as ISODate | undefined;
     return hit
       ? [
           {
             ref: slot.ref,
             ...(slot.sheet ? { sheet: slot.sheet } : {}),
+            text: slot.text,
             name: hit.label || '',
             ...(since ? { since } : {}),
           },
@@ -81,11 +85,15 @@ const GONE_WARNING = /^Το κελί \S+( «[^»]*»)? γράφει .+, που �
 /** True when a warning of an export is one of `goneWarnings`. */
 export const goneWarned = (warning: string): boolean => GONE_WARNING.test(warning);
 
-/** One warning for each text cell that names a man out of the strength; they say what to do (the permanent post of the app). */
+/**
+ * One warning for each text cell that names a man out of the strength. It ends with the advice «Κάν' το «Μόνιμη θέση…»» only
+ * when that button shows for the cell: the text is the name of the permanent person of a post (`settings.fixed`, `permsOf`).
+ */
 export function goneWarnings(
-  s: Pick<AppState, 'people' | 'gone' | 'cadreList'>,
+  s: Pick<AppState, 'people' | 'gone' | 'cadreList' | 'settings'>,
   map: Pick<CellMap, 'slots' | 'sheet'>,
 ): string[] {
+  const perms = permsOf(s);
   return goneTexts(s, map).map(
     (g) =>
       'Το κελί ' +
@@ -95,7 +103,7 @@ export function goneWarnings(
       g.name +
       ', που είναι εκτός δύναμης' +
       (g.since ? ' από ' + dm(g.since) : '') +
-      ". Κάν' το «Μόνιμη θέση…»",
+      (perms.has(oldKey(g.text)) ? ". Κάν' το «Μόνιμη θέση…»" : ''),
   );
 }
 

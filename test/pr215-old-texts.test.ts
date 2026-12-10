@@ -85,7 +85,17 @@ describe('P-256: όνομα εκτός δύναμης σε σταθερό κεί
     const w = r.warnings.filter(goneWarned);
     expect(w).toHaveLength(1);
     expect(w[0]).toMatch(new RegExp('^Το κελί C30 γράφει ' + leftName.toUpperCase() + ', που είναι εκτός δύναμης από 10/11'));
-    expect(w[0]).toContain('«Μόνιμη θέση…»');
+    // C30 is not the permanent person of any post: the warning names him and the date, with no advice
+    expect(w[0]).not.toContain('Μόνιμη θέση');
+  });
+  it('η συμβουλή «Κάν\' το «Μόνιμη θέση…»» μόνο όταν το κουμπί φαίνεται: το κείμενο είναι του μόνιμου ανθρώπου μιας θέσης', async () => {
+    const buf = await book();
+    const fixed: AppState = { ...s0, settings: { ...s0.settings, fixed: { Θ1α: left.id } } };
+    const w = (await fillWithMap(buf, fixed, D, await mapOf(buf, [{ ref: 'C30', t: 'text', text: leftName }]))).warnings.filter(goneWarned);
+    expect(w).toHaveLength(1); expect(w[0]).toMatch(/από 10\/11\. Κάν' το «Μόνιμη θέση…»$/);
+    // the same man, but the text is not his name as the app writes it (rank and specialty in another order): no button, no advice
+    const odd = (await fillWithMap(buf, fixed, D, await mapOf(buf, [{ ref: 'C30', t: 'text', text: 'ΤΘ ΣΤΡ ' + leftName }]))).warnings.filter(goneWarned);
+    expect(odd).toHaveLength(1); expect(odd[0]).not.toContain('Μόνιμη θέση');
   });
   it('σβησμένος στρατιώτης (gone) το ίδιο· κείμενο με {λέξη} ή άδειο όχι', async () => {
     const buf = await book();
@@ -96,7 +106,7 @@ describe('P-256: όνομα εκτός δύναμης σε σταθερό κεί
 });
 
 describe('P-158: ένα μήνυμα για κάθε έντυπο και μέρα', () => {
-  const w = ['Το έντυπο έχει 2 κελιά με ονόματα ή αριθμούς άλλης μέρας που δεν είναι στον χάρτη: B1 x, C3 y. Θα βγουν όπως είναι.', 'άλλο μήνυμα'];
+  const w = ['Το έντυπο έχει 2 παλιά κελιά.', 'άλλο μήνυμα'];
   it('η πρώτη φορά το δείχνει, η δεύτερη της ίδιας μέρας και του ίδιου εντύπου όχι· άλλη μέρα ή έντυπο ξανά', () => {
     expect(oldWarned(w[0])).toBe(true); expect(oldWarned(w[1])).toBe(false);
     expect(oldOnce('froura', '2026-12-01', w)).toEqual(w);
