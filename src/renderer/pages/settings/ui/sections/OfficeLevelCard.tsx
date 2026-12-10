@@ -1,13 +1,15 @@
 // Card «Επίπεδο γραφείου»: the level of this office, the office above, the offices below and the reminder days.
 // Purpose: `OfficeLevelCard` (Ρυθμίσεις › Μονάδα και έντυπα). Every change goes through `orgSet`, `orgInvite` or
-//   `orgOpenInvite` and is saved at once in `data/org.json`.
+//   `orgOpenInvite` and is saved at once in `data/org.json`. The own office name has a field only for a unit, a brigade
+//   or a company with an office above (`needsName`); «Φτιάξε πρόσκληση…» asks it first when it is empty.
 // Does NOT: change the «Λειτουργία» (Μονάδα / Κέντρο εκπαίδευσης), which is another setting, or exchange packages
 //   (the screen «Ανταλλαγή» does). It draws nothing until the org file is read, so a screen with no provider is as before.
 // Owner layer: renderer/pages/settings. Why: Office levels, PR 1.3.
 // Covering test: test/levels-screens.test.ts.
 import { useState } from 'react';
-import type { OrgLevel } from '../../../../../core/org';
+import { MAX_NAME, type OrgFile, type OrgLevel } from '../../../../../core/org';
 import { useOrg } from '../../../../shared/model';
+import { OwnNameDialog } from '../../../../features/org-send';
 import { Button, Card, Dialog, useToast } from '../../../../shared/ui';
 import {
   LEVEL_CHOICES,
@@ -16,6 +18,7 @@ import {
   belowTitle,
   inviteHelp,
   levelRefusal,
+  needsName,
   remindOf,
 } from '../../model/levelView';
 
@@ -52,7 +55,7 @@ function InviteDialog({
           id="ol-name"
           className="ui-input"
           data-autofocus=""
-          maxLength={80}
+          maxLength={MAX_NAME}
           placeholder="π.χ. 2ος Λόχος"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -66,11 +69,47 @@ function InviteDialog({
   );
 }
 
+/** The own office name: saved on blur or Enter (main trims it and refuses empty or over `MAX_NAME`). */
+function OwnNameField({ org, setOrg }: { org: OrgFile; setOrg: (org: OrgFile) => void }) {
+  const toast = useToast();
+  const [text, setText] = useState<string | null>(null);
+  const save = async (value: string) => {
+    if (value.trim() === org.self.name) return setText(null);
+    const r = await window.api.orgSet({ name: value });
+    // The typed text stays until main answers, so the old name does not flash; a refused name stays to be fixed.
+    if (r.ok) {
+      setOrg(r.org);
+      setText(null);
+    } else toast({ tone: 'bad', text: r.error });
+  };
+  return (
+    <div className="field">
+      <label className="field__label" htmlFor="ol-self-name">
+        Όνομα του γραφείου σου
+      </label>
+      <input
+        id="ol-self-name"
+        className="ui-input"
+        maxLength={MAX_NAME}
+        placeholder="π.χ. 2ος Λόχος ή 1ο Τάγμα"
+        value={text ?? org.self.name}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={(e) => save(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur();
+        }}
+      />
+      <span className="field__help">Το βλέπουν τα γραφεία πάνω και κάτω από εσένα.</span>
+    </div>
+  );
+}
+
 /** The card, or nothing until the org file is read. */
 export function OfficeLevelCard() {
   const { org, setOrg } = useOrg();
   const toast = useToast();
   const [asking, setAsking] = useState(false);
+  const [naming, setNaming] = useState(false);
   const [days, setDays] = useState<string | null>(null);
   if (!org) return null;
   const level = org.self.level;
@@ -135,6 +174,7 @@ export function OfficeLevelCard() {
         <p className="field__help">
           Η «Λειτουργία» (Μονάδα / Κέντρο εκπαίδευσης) είναι άλλη ρύθμιση και μένει όπως είναι.
         </p>
+        {needsName(org) && <OwnNameField org={org} setOrg={setOrg} />}
         <div className="ol__box">
           <div>
             <b>Πάνω από εσένα</b>
@@ -156,7 +196,7 @@ export function OfficeLevelCard() {
             </span>
           </div>
           {below && (
-            <Button size="sm" variant="outline" onClick={() => setAsking(true)}>
+            <Button size="sm" variant="outline" onClick={() => (org.self.name ? setAsking(true) : setNaming(true))}>
               Φτιάξε πρόσκληση…
             </Button>
           )}
@@ -176,6 +216,15 @@ export function OfficeLevelCard() {
           <span>μέρες</span>
         </div>
       </div>
+      {naming && (
+        <OwnNameDialog
+          onSaved={() => {
+            setNaming(false);
+            setAsking(true);
+          }}
+          onClose={() => setNaming(false)}
+        />
+      )}
       {asking && below && <InviteDialog level={level} onGo={makeInvite} onClose={() => setAsking(false)} />}
     </Card>
   );

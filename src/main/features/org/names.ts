@@ -16,8 +16,26 @@ export const READ_DIR = 'Διαβάστηκαν';
 export const fileSafe = (name: string): string =>
   [...name].map((c) => (c.charCodeAt(0) < 32 || '<>:"/\\|?*'.includes(c) ? '_' : c)).join('');
 
-/** `<from> προς <to> dd-mm-yyyy HHMM.gil`; `at` = 'YYYY-MM-DDTHH:MM:SS'. */
+/** `<from> προς <to> dd-mm-yyyy HHMMSS.gil`; `at` = 'YYYY-MM-DDTHH:MM:SS' (seconds missing = 00). */
 export function packName(from: string, to: string, at: string): string {
   const [y, m, d] = at.slice(0, 10).split('-');
-  return fileSafe(`${from} προς ${to} ${d}-${m}-${y} ${at.slice(11, 13)}${at.slice(14, 16)}${PACK_EXT}`);
+  return fileSafe(
+    `${from} προς ${to} ${d}-${m}-${y} ${at.slice(11, 13)}${at.slice(14, 16)}${at.slice(17, 19) || '00'}${PACK_EXT}`,
+  );
+}
+
+/**
+ * `name`, or `name (2)`, `name (3)`… before the extension, for the first one `exists` says is free. Never overwrites.
+ * Throws after 999 tries (the caller's `try` turns it into a refusal).
+ */
+export function freeName(name: string, exists: (candidate: string) => boolean): string {
+  if (!exists(name)) return name;
+  const base = name.slice(0, -PACK_EXT.length);
+  // " (2).gil" sorts before ".gil" in `packFilesIn`; harmless, `takePack` keeps the newest by `meta.at`, so the file
+  // order only matters for packages written in the same second
+  for (let n = 2; n < 1000; n++) {
+    const next = `${base} (${n})${PACK_EXT}`;
+    if (!exists(next)) return next;
+  }
+  throw new Error('Υπάρχουν πολλά πακέτα με το ίδιο όνομα στον φάκελο.');
 }

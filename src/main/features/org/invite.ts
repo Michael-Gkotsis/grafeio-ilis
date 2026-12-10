@@ -10,7 +10,16 @@
 //   office than the parent, is refused.
 // Covering test: test/levels-org.test.ts.
 import { randomUUID } from 'crypto';
-import { addChild, readInvite, type Invite, type OrgFile, type OrgLevel } from '../../../core/org';
+import {
+  MAX_NAME,
+  NAME_FIRST,
+  addChild,
+  nameProblem,
+  readInvite,
+  type Invite,
+  type OrgFile,
+  type OrgLevel,
+} from '../../../core/org';
 import { fileSafe } from './names';
 
 /** The file name of an invitation. */
@@ -22,8 +31,11 @@ export function makeInvite(
   name: string,
   level: OrgLevel,
 ): { ok: true; org: OrgFile; invite: Invite } | { ok: false; error: string } {
+  if (!org.self.name) return { ok: false, error: NAME_FIRST };
   const child = { id: randomUUID(), level, name: name.trim() };
   if (!child.name) return { ok: false, error: 'Γράψε το όνομα του γραφείου.' };
+  const tooLong = nameProblem(child.name); // only the length can fail here: the empty case was answered above
+  if (tooLong) return { ok: false, error: tooLong };
   const added = addChild(org, child);
   if (!added.ok) return added;
   return { ok: true, org: added.org, invite: { v: 1, from: org.self, to: child } };
@@ -49,5 +61,9 @@ export function openInvite(org: OrgFile, text: string): { ok: true; org: OrgFile
   if (org.children.some((c) => c.id === inv.from.id)) {
     return { ok: false, error: 'Αυτό το γραφείο είναι κάτω από εσένα.' };
   }
-  return { ok: true, org: { ...org, parent: inv.from, inviteId: inv.to.id } };
+  // an office with no name takes the one the higher office gave it, else its packages carry an empty name and the higher
+  // office would show «Γραφείο χωρίς όνομα» (found by bench/levels-e2e.mjs)
+  // sliced to MAX_NAME: an old or hand-made file may carry a name that the own-name field could never save
+  const self = org.self.name ? org.self : { ...org.self, name: inv.to.name.slice(0, MAX_NAME) };
+  return { ok: true, org: { ...org, self, parent: inv.from, inviteId: inv.to.id } };
 }

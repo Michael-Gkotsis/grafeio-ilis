@@ -4,8 +4,8 @@
 // Does NOT: read or write files. Changes (`orgSet`) live in this page only.
 // Owner layer: renderer/shared/api.
 // Why: the screens of «Επίπεδο γραφείου» (PR 1.3) can be seen at port 5200 without the Electron app.
-// Covering test: test/levels-ipc.test.ts.
-import { mergeStates, type OrgFile } from '../../../core/org';
+// Covering test: test/levels-ipc.test.ts, test/levels-name.test.ts.
+import { NAME_FIRST, mergeStates, nameProblem, type OrgFile } from '../../../core/org';
 import type { Api } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
 import { addDays, today } from '../../../shared/dates';
@@ -39,9 +39,11 @@ export const orgMock: Pick<
 > = {
   orgRead: async () => ({ ok: true, org }),
   orgSet: async (p) => {
+    const bad = p.name === undefined ? null : nameProblem(p.name);
+    if (bad) return { ok: false, error: bad };
     org = {
       ...org,
-      self: { ...org.self, ...(p.level && { level: p.level }), ...(p.name !== undefined && { name: p.name }) },
+      self: { ...org.self, ...(p.level && { level: p.level }), ...(p.name !== undefined && { name: p.name.trim() }) },
       remindDays: p.remindDays ?? org.remindDays,
     };
     if (p.folder !== undefined) {
@@ -55,7 +57,10 @@ export const orgMock: Pick<
     return { ok: true, org };
   },
   orgInvite: async (name, level) => {
+    if (!org.self.name) return { ok: false, error: NAME_FIRST };
     if (!name.trim()) return { ok: false, error: 'Γράψε το όνομα του γραφείου.' };
+    const tooLong = nameProblem(name.trim());
+    if (tooLong) return { ok: false, error: tooLong };
     org = { ...org, children: [...org.children, { id: 'fake-new-' + org.children.length, level, name: name.trim() }] };
     return { ok: true, org, file: 'Πρόσκληση ' + name.trim() + '.gil' };
   },
@@ -70,9 +75,10 @@ export const orgMock: Pick<
   orgSend: async (place) => {
     const parent = org.parent;
     if (!parent) return { ok: false, error: 'Δεν έχεις γραφείο πάνω από εσένα. Άνοιξε πρώτα μια πρόσκληση.' };
+    if (!org.self.name) return { ok: false, error: NAME_FIRST };
     if (place === 'folder' && !org.folder) return { ok: false, error: 'Δεν έχεις βάλει κοινό φάκελο.' };
     org = { ...org, sent: { at: addDays(today(), 0) + 'T' + new Date().toTimeString().slice(0, 8), to: parent.id } };
-    return { ok: true, file: 'Δοκιμή\\' + (org.self.name || 'Γραφείο') + ' προς ' + parent.name + '.gil' };
+    return { ok: true, file: 'Δοκιμή\\' + org.self.name + ' προς ' + parent.name + '.gil' };
   },
   orgTake: async () => ({
     ok: true,

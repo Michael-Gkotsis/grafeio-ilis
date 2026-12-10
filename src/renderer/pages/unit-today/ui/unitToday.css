@@ -43,7 +43,7 @@
 }
 .ut__table tbody th,
 .ut__table tfoot th {
-  min-width: 11rem;
+  min-width: 9rem;
   overflow-wrap: anywhere;
 }
 .ut__behind {
@@ -52,8 +52,14 @@
   font-size: var(--t-sm);
 }
 .ut__date {
-  white-space: nowrap;
+  /* A date stays on one line; only «Δεν ήρθε ακόμα πακέτο» may wrap, so the table fits 1024 wide with any font. */
+  white-space: normal;
+  height: auto;
+  min-height: var(--badge-h);
+  min-width: 7rem;
+  padding-block: var(--gap-1);
 }
+.ut__table th.ut__num,
 .ut__table td.ut__num {
   padding-inline: var(--gap-1);
 }

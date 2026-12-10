@@ -113,6 +113,15 @@ describe('rebinding by invitation', () => {
     );
     expect(second.ok && second.status).toBe('new');
   });
+  it('a first package with an empty name keeps the name the unit gave', () => {
+    const r = takePack(
+      env(tmp()),
+      waiting(),
+      makePack(metaOf({ from: { ...real, name: '' }, invite: 'given-1' }), dbBytes),
+      'a.gil',
+    );
+    expect(r.ok && r.org.children[0].name).toBe('Όνομα πρόσκλησης');
+  });
   it('meta.invite for a child that already has a copy is refused', () => {
     const org = orgOf({ children: [{ ...given, last: { at: '2026-12-01T10:00:00', file: 'x.gil' } }] });
     const r = takePack(env(tmp()), org, makePack(metaOf({ from: real, invite: 'given-1' }), dbBytes), 'a.gil');
@@ -142,7 +151,7 @@ describe('write and the folders', () => {
     const out = tmp();
     const child = { self: kid, parent: self, children: [], remindDays: 1 };
     const r = writePack(out, child, dbBytes, '2026-12-09T14:05', { schema: SCHEMA_VERSION, appVersion: 't' });
-    expect(r.ok && path.basename(r.file)).toBe('1ος Λόχος προς Μονάδα 09-12-2026 1405.gil');
+    expect(r.ok && path.basename(r.file)).toBe('1ος Λόχος προς Μονάδα 09-12-2026 140500.gil');
     expect(writePack(out, { ...child, parent: undefined }, dbBytes, 'x', { schema: 1, appVersion: 't' }).ok).toBe(
       false,
     );
