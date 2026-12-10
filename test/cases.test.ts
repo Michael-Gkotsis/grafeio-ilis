@@ -1,6 +1,6 @@
 // Πίνακας περιπτώσεων (έρευνα §4.4): κάθε κανόνας του λοχία με μία περίπτωση «επιτρέπεται» και μία «απαγορεύεται»,
 // ημερομηνίες-παγίδες, σειρά δικαιοσύνης, προέλεγχος, εισαγωγή Δυναμολογίου, αντίγραφα, ασφαλής εγγραφή.
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -305,9 +305,13 @@ describe('ασφαλής εγγραφή Excel', () => {
   });
   it(`κρατά μόνο τις ${KEEP_PREV} τελευταίες εκδόσεις`, async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gi-'));
-    for (let i = 0; i < KEEP_PREV + 3; i++) { await writeXlsx(dir, 'b.xlsx', await xlsx(String(i))); await new Promise(r => setTimeout(r, 1005 * (i > KEEP_PREV ? 1 : 0))); }
+    // each write one second later on a fake clock (Date only): every copy gets its own «@ hhmmss» name without waiting
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      for (let i = 0; i < KEEP_PREV + 3; i++) { vi.setSystemTime(new Date(2026, 9, 12, 9, 0, i)); await writeXlsx(dir, 'b.xlsx', await xlsx(String(i))); }
+    } finally { vi.useRealTimers(); }
     expect(fs.readdirSync(path.join(dir, PREV_DIR)).length).toBeLessThanOrEqual(KEEP_PREV);
-  }, 20000);
+  });
   it('χαλασμένο αρχείο δεν αντικαθιστά το καλό', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gi-'));
     await writeXlsx(dir, 'c.xlsx', await xlsx('ok'));
