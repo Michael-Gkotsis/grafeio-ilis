@@ -4,7 +4,10 @@
 // (άδειες, ΣΤΕΠ, ποινές, έξοδοι, κινήσεις δύναμης, νέοι και φεύγοντες, αυτόματη συμπλήρωση, χρεώσεις όπλων, άδειες στελεχών, αναίρεση).
 // Κάθε μέρα: (α) Σήμερα = Δύναμη = ΗΚΑΙ = ΔΥΝΑΜΗ, (β) η αυτόματη δεν βάζει άτομο σε άδεια ή δύο φορές, (γ) κάθε όπλο έναν κάτοχο, (δ) η αναίρεση
 // γυρίζει την αρχική κατάσταση, (στ) καμία εξαίρεση εκτός από τα μηνύματα κανόνων. Κάθε 15 μέρες βγαίνουν και τα Excel (κεφαλαία, χωρίς ISO ημερομηνίες).
-// Κανονικά 14 σπόροι (~40 s)· SOAK_SEEDS=220 (8 λεπτά), SOAK_DAYS=90, SOAK_EXCEL=5 (Excel κάθε 5 μέρες), SOAK_STATS=1 (στατιστικά) για μεγαλύτερο τρέξιμο. Μόνο ψεύτικα ονόματα.
+// SOAK_SEEDS=220, SOAK_DAYS=90, SOAK_EXCEL=5 (Excel κάθε 5 μέρες), SOAK_STATS=1 (στατιστικά) για μεγαλύτερο τρέξιμο. Μόνο ψεύτικα ονόματα.
+// The simulation; the seeds run in elegxos-2611-p8-soak-{a,b,c}.test.ts (soakPart: seed − 1 mod 3), so the three parts
+// run in parallel and SOAK_SEEDS=220 still runs all 220 (`npx vitest run elegxos-2611-p8-soak`). Default 14 seeds,
+// measured 10/12 alone on a loaded host: one file 372 s, parts a/b/c 85/52/54 s.
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { apply, type Command } from '../src/shared/commands';
@@ -161,8 +164,9 @@ async function simulate(seed: number): Promise<Run> {
     let res; try { res = apply(cur(), c, ctx(d)); } catch (e: any) { if (BUG(e)) out.errs.push(d + ' ' + c.t + ' ΕΞΑΙΡΕΣΗ ' + e.message + ' ' + String(e.stack).split('\n')[1]); out.thrown++; (COV[c.t] ||= [0, 0])[1]++; return null; }
     out.cmds++; (COV[c.t] ||= [0, 0])[0]++;
     if (/undefined|NaN|\[object/.test(res.text)) out.errs.push(d + ' ' + c.t + ': κείμενο «' + res.text + '»');
-    const prev0 = cur(); const before = norm(prev0); const p = st.commit(res.state);
-    if (r() < 0.2) { const after = norm(cur()); st.revert(p); out.undos++; if (norm(st.state) !== before) out.undoBad.push(d + ' ' + c.t + ' ΔΙΑΦΟΡΑ: ' + which(prev0, st.state) + (process.env.SOAK_DBG ? ' | ' + which(prev0, st.state).split(',').map(k => 'A=' + String(JSON.stringify((prev0 as any)[k])).slice(0, 600) + ' B=' + String(JSON.stringify((st.state as any)[k])).slice(0, 600)).join(' ') : '')); st.commit(res.state); if (norm(cur()) !== after) out.undoBad.push(d + ' ' + c.t + ' (ξανά) ΔΙΑΦΟΡΑ: ' + which(res.state, cur())); }
+    // the canonical JSON of the whole state is costly: only for the undo checked (commit does not change prev0)
+    const prev0 = cur(); const p = st.commit(res.state);
+    if (r() < 0.2) { const before = norm(prev0); const after = norm(cur()); st.revert(p); out.undos++; if (norm(st.state) !== before) out.undoBad.push(d + ' ' + c.t + ' ΔΙΑΦΟΡΑ: ' + which(prev0, st.state) + (process.env.SOAK_DBG ? ' | ' + which(prev0, st.state).split(',').map(k => 'A=' + String(JSON.stringify((prev0 as any)[k])).slice(0, 600) + ' B=' + String(JSON.stringify((st.state as any)[k])).slice(0, 600)).join(' ') : '')); st.commit(res.state); if (norm(cur()) !== after) out.undoBad.push(d + ' ' + c.t + ' (ξανά) ΔΙΑΦΟΡΑ: ' + which(res.state, cur())); }
     return res;
   };
   const people = () => cur().people.filter(p => p.active);
@@ -231,15 +235,23 @@ async function simulate(seed: number): Promise<Run> {
   return out;
 }
 
-describe('Π8: μια μέρα στο γραφείο × ' + DAYS + ' μέρες, τυχαίες ρυθμίσεις', () => {
-  for (let seed = 1; seed <= SEEDS; seed++) it('σπόρος ' + seed, async () => {
-    const o = await simulate(seed);
-    if (process.env.SOAK_STATS) { const s = o.s; console.log('σπόρος', seed, 'άτομα', s.people.length, 'στελέχη', s.cadreList.length, 'εντολές', o.cmds, 'απορρίφθηκαν', o.thrown, 'αναιρέσεις', o.undos, 'συμπληρώσεις', o.fills, 'κενές', o.empty, 'ημέρες με υπηρεσίες', Object.keys(s.guards).length, 'θέσεις', Object.values(s.guards).reduce((a, g) => a + Object.keys(g).length, 0), 'προγρ.στελ.', (s.cadreDuties || []).length, 'καταστάσεις', s.statuses.length, 'όπλα-έξοδοι', s.weaponLog.length, 'ιστορικό υλικού', (s.assetLog || []).length); }
-    if (process.env.SOAK_STATS && seed === SEEDS) console.log('ΕΝΤΟΛΕΣ ' + Object.entries(COV).map(([k, v]) => k + ' ' + v[0] + '/' + v[1]).join(', '));
-    expect(o.cmds).toBeGreaterThan(DAYS);
-    expect(o.errs.slice(0, 12)).toEqual([]);
-    expect(o.undoBad.slice(0, 8)).toEqual([]);
-    expect(o.excel).toBeGreaterThan(0);
-  }, 600000);
-});
+/**
+ * The tests of one part file: seed s when (s − 1) % parts === part, of SOAK_SEEDS. Same titles, checks and timeout as
+ * the single file had; SOAK_STATS prints the command counts of this part after its last seed.
+ * @see test/elegxos-2611-p8-soak-a.test.ts
+ */
+export function soakPart(part: number, parts: number): void {
+  const mine = Array.from({ length: SEEDS }, (_, i) => i + 1).filter(seed => (seed - 1) % parts === part);
+  describe('Π8: μια μέρα στο γραφείο × ' + DAYS + ' μέρες, τυχαίες ρυθμίσεις', () => {
+    for (const seed of mine) it('σπόρος ' + seed, async () => {
+      const o = await simulate(seed);
+      if (process.env.SOAK_STATS) { const s = o.s; console.log('σπόρος', seed, 'άτομα', s.people.length, 'στελέχη', s.cadreList.length, 'εντολές', o.cmds, 'απορρίφθηκαν', o.thrown, 'αναιρέσεις', o.undos, 'συμπληρώσεις', o.fills, 'κενές', o.empty, 'ημέρες με υπηρεσίες', Object.keys(s.guards).length, 'θέσεις', Object.values(s.guards).reduce((a, g) => a + Object.keys(g).length, 0), 'προγρ.στελ.', (s.cadreDuties || []).length, 'καταστάσεις', s.statuses.length, 'όπλα-έξοδοι', s.weaponLog.length, 'ιστορικό υλικού', (s.assetLog || []).length); }
+      if (process.env.SOAK_STATS && seed === mine[mine.length - 1]) console.log('ΕΝΤΟΛΕΣ ' + Object.entries(COV).map(([k, v]) => k + ' ' + v[0] + '/' + v[1]).join(', '));
+      expect(o.cmds).toBeGreaterThan(DAYS);
+      expect(o.errs.slice(0, 12)).toEqual([]);
+      expect(o.undoBad.slice(0, 8)).toEqual([]);
+      expect(o.excel).toBeGreaterThan(0);
+    }, 600000);
+  });
+}
 void blocksOf;
