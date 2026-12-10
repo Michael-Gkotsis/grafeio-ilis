@@ -98,9 +98,11 @@ export function ListForm({ slots, refs, first, groups, apply, dflt }: ListFormPr
         Για άλλη στήλη της ίδιας λίστας (βαθμός, θάλαμος, παρατηρήσεις…) διάλεξε τα κελιά της στις ίδιες γραμμές και
         βάλε τα με τον ίδιο τρόπο.
       </p>
-      <Button onClick={() => apply(listSlots(slots, refs, state, part))}>
-        Βάλε {refs.length === 1 ? 'στο κελί' : 'στα ' + refs.length + ' κελιά'}
-      </Button>
+      <div className="cmap__put">
+        <Button onClick={() => apply(listSlots(slots, refs, state, part))}>
+          Βάλε {refs.length === 1 ? 'στο κελί' : 'στα ' + refs.length + ' κελιά'}
+        </Button>
+      </div>
     </div>
   );
 }

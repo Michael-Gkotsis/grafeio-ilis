@@ -48,11 +48,11 @@
 /* the screen takes the whole window (Dialog size "full"): the panel gets the height of the margins; the height of
    the picture is in legacy.css next to `.rep-pv`, because that rule (62vh) is in the legacy layer and wins here */
 .ui-dialog--full .cmap__panel {
-  max-height: max(320px, calc(100vh - 262px));
+  max-height: max(320px, calc(100vh - 290px));
 }
 /* with the row of sheet pickers above the tabs */
 .ui-dialog--full:has(.cmap__pick) .cmap__panel {
-  max-height: max(320px, calc(100vh - 338px));
+  max-height: max(320px, calc(100vh - 366px));
 }
 /* the sentence of the bar at the bottom: what is missing (two lines at most), or that the map is complete */
 .cmap__say {
@@ -91,6 +91,21 @@
   max-height: max(320px, calc(100vh - 330px));
   overflow: auto;
   padding-right: 2px;
+}
+/* the button that puts the answer stays in view while the panel scrolls (P-075, P-168), and the buttons of a message in
+   the panel go to the next line instead of being cut at the right (P-220) */
+.cmap__put {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 0;
+  background: var(--card);
+}
+.cmap__panel .ui-alert {
+  flex-wrap: wrap;
 }
 .cmap__h {
   margin: 0;
