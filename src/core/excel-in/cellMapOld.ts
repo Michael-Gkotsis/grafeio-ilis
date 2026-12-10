@@ -17,11 +17,23 @@ import { copyInfo, refRC } from './cellMapShift';
 import { oldPeople, oldKey, type OldIndex, type OldSheet, BIG_NUMBER, HOUR, hasDate } from './cellMapOldIndex';
 import { oldKeeps, oldProposal } from './cellMapOldProp';
 import { seenProposal, type SeenValue } from './cellMapSeen';
+import { besideList, otherName, penaltyLine, weekdays } from './cellMapOther';
 
 export { oldIndex, oldKey, type OldIndex, type OldSheet } from './cellMapOldIndex';
 
 /** Why a cell is old: the kind of thing it holds. */
-export type OldWhy = 'name' | 'date' | 'hour' | 'number' | 'word' | 'copy' | 'num' | 'unit';
+export type OldWhy =
+  | 'name'
+  | 'date'
+  | 'hour'
+  | 'number'
+  | 'word'
+  | 'copy'
+  | 'num'
+  | 'unit'
+  | 'beside'
+  | 'other'
+  | 'day';
 
 /** The words of every `OldWhy`, for the summary box. */
 export const OLD_WHY: Record<OldWhy, string> = {
@@ -33,6 +45,9 @@ export const OLD_WHY: Record<OldWhy, string> = {
   copy: 'κείμενο που αντιγράφηκε με τη γραμμή',
   num: 'αριθμός στον πίνακα των αριθμών',
   unit: 'μονάδα ή υπογραφή που άλλαξε στις ρυθμίσεις',
+  beside: 'κείμενο δίπλα σε κελί λίστας',
+  other: 'όνομα ή ποινή άλλης μονάδας',
+  day: 'ημέρα της εβδομάδας',
 };
 
 /** A cell of the form with something of another day, with the proposal of the app. */
@@ -48,6 +63,8 @@ export interface OldCell {
   prop: MapSlot;
   /** The proposal is «Μένει όπως είναι» (a fixed name: a permanent seat, a signature); `prop` is then «Άδειο κελί». */
   keep?: true;
+  /** PR 2.15: the name is the permanent person of a post: «Μόνιμη θέση…» makes the cell the seat of that post (`oldPerm`). */
+  perm?: MapSlot;
 }
 
 /** What `oldCells` needs to know about the map. */
@@ -76,9 +93,19 @@ export interface OldMap {
 export const keepKey = (sheet: string, main: string, ref: string): string => (sheet === main ? ref : sheet + '!' + ref);
 
 /** What a cell holds that changes from day to day, or null. The order: a name, a date, an hour, a number, a word. */
-function whyOld(text: string, index: OldIndex, wordOk: boolean, label: string, inCounts = false): OldWhy | null {
+function whyOld(
+  text: string,
+  index: OldIndex,
+  wordOk: boolean,
+  label: string,
+  inCounts = false,
+  dayOk = false,
+): OldWhy | null {
   if (oldPeople(text, index).length) return 'name';
+  // PR 2.15: another unit's officer or penalty, and the weekday of the day the form was written (only one weekday on the sheet)
+  if (otherName(text) || penaltyLine(text, index)) return 'other';
   if (hasDate(text)) return 'date';
+  if (dayOk && weekdays(text).length) return 'day';
   // an hour with no «ΕΞΟΔ» / «ΕΠΙΣΤΡ» in front is a fixed label of the form («14:00-16:00»), not the hours of a day
   if (HOUR.test(text) && /ΕΞΟΔ|ΕΠΙΣΤΡ/.test(upperKey(text) + ' ' + label)) return 'hour';
   if (BIG_NUMBER.test(text)) return 'number';
@@ -148,6 +175,8 @@ function oldOf(sheet: OldSheet, map: OldMap, index: OldIndex, taken: Set<string>
     },
   };
   const found: OldCell[] = [];
+  // weekday names in a row of headings («ΔΕΥ ΤΡΙ ΤΕΤ…») are part of the form; one weekday is the day it was written
+  const dayOk = new Set(Object.values(sheet.texts).flatMap(weekdays)).size === 1;
   for (const ref of Object.keys(sheet.texts).sort(byPlace)) {
     const key = keepKey(sheet.name, map.main, ref);
     if (skip.has(ref) || taken.has(sheet.name + '!' + ref) || keep.has(key)) continue;
@@ -158,16 +187,17 @@ function oldOf(sheet: OldSheet, map: OldMap, index: OldIndex, taken: Set<string>
     );
     const unit = map.seen?.length ? seenProposal(text, map.seen) : null;
     const why =
-      whyOld(text, index, wordOk, rowLabel(facts.texts.get(r) || [], c), countRows.has(r) || countCols.has(c)) ||
-      (sheet.name === map.main && asked.has(r) ? 'copy' : unit != null ? 'unit' : null);
+      whyOld(text, index, wordOk, rowLabel(facts.texts.get(r) || [], c), countRows.has(r) || countCols.has(c), dayOk) ||
+      (sheet.name === map.main && asked.has(r) ? 'copy' : unit != null ? 'unit' : null) ||
+      (/\p{L}/u.test(text) && besideList(facts.slots.get(r) || [], c) ? 'beside' : null);
     if (!why) continue;
     const at = { ref, ...(sheet.name === map.main ? {} : { sheet: sheet.name }) };
     if (why === 'unit') {
       found.push({ sheet: sheet.name, ref, key, text, why, prop: { ...at, t: 'text', text: unit || '' } });
       continue;
     }
-    if (why === 'copy') {
-      // a text a copy brought along: the proposal is «Άδειο κελί»; the better ones come with the copy (cellMapCopy.ts)
+    if (why === 'copy' || why === 'beside') {
+      // a text a copy brought along, or one beside a list cell: the proposal is «Άδειο κελί»; the better ones come with the copy (cellMapCopy.ts)
       found.push({ sheet: sheet.name, ref, key, text, why, prop: oldBlank({ ref, sheet: sheet.name }, map.main) });
       continue;
     }
@@ -178,6 +208,7 @@ function oldOf(sheet: OldSheet, map: OldMap, index: OldIndex, taken: Set<string>
       why === 'name' &&
       prop.t !== 'back' &&
       (oldKeeps(at, text, ctx) || (prop.t === 'text' && !prop.text && oldKeeps(at, text, ctx, true)));
+    const perm = why === 'name' ? index.perms.get(oldKey(text)) : undefined;
     found.push({
       sheet: sheet.name,
       ref,
@@ -186,6 +217,7 @@ function oldOf(sheet: OldSheet, map: OldMap, index: OldIndex, taken: Set<string>
       why,
       prop: fixed ? oldBlank({ ref, sheet: sheet.name }, map.main) : prop,
       ...(fixed ? { keep: true as const } : {}),
+      ...(perm ? { perm: { ...at, t: 'seat' as const, k: perm.k, part: perm.part } } : {}),
     });
   }
   return found;
@@ -211,6 +243,9 @@ export const oldKeep = (keep: string[] | undefined, cells: OldCell[]): string[] 
 /** The map cells of the proposals of `cells`: «Δέξου τις προτάσεις» (a cell whose proposal is «Μένει όπως είναι» has none). */
 export const oldAccept = (cells: OldCell[]): MapSlot[] => cells.filter((cell) => !cell.keep).map((cell) => cell.prop);
 
+/** «Μόνιμη θέση…»: the seat cells of the old cells that have a permanent post; a cell with none is left out. */
+export const oldPerm = (cells: OldCell[]): MapSlot[] => cells.flatMap((cell) => (cell.perm ? [cell.perm] : []));
+
 /** The cell of `cell` as «Άδειο κελί»: a text cell with no text. */
 export const oldBlank = (cell: Pick<OldCell, 'ref' | 'sheet'>, main: string): MapSlot => ({
   ref: cell.ref,
@@ -222,6 +257,13 @@ export const oldBlank = (cell: Pick<OldCell, 'ref' | 'sheet'>, main: string): Ma
 /** The line of the save gate: «N παλιά κείμενα χωρίς απάντηση»; empty when none is left. */
 export const oldSay = (n: number): string =>
   n === 0 ? '' : n === 1 ? '1 παλιό κείμενο χωρίς απάντηση' : n + ' παλιά κείμενα χωρίς απάντηση';
+
+/** The warning of `oldWarning` starts like this: the export shows it once for each form and day (PR 2.15). */
+const OLD_START =
+  /^Το έντυπο έχει (1 κελί|\d+ κελιά) με (ονόματα ή αριθμούς άλλης μέρας|κείμενα που αντιγράφηκαν με γραμμές)/;
+
+/** True when a warning of an export is the one of `oldWarning`. */
+export const oldWarned = (warning: string): boolean => OLD_START.test(warning);
 
 const cut = (text: string): string => (text.length > 20 ? text.slice(0, 20) + '…' : text);
 

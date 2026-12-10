@@ -12,6 +12,8 @@ import { dutyCfgOf } from '../cadre/dutyCfg';
 import type { Cadre } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
 import { listOf } from '../people/ranks';
+import { personPart } from './cellMapSources';
+import type { SeatPart } from './cellMapTypes';
 
 /** What the detection reads of one sheet: the texts, the formula cells and the cells inside merges (not their first). */
 export interface OldSheet {
@@ -26,6 +28,10 @@ export interface OldPerson {
   cadre?: Cadre;
   /** A soldier with a «Πόστο» (`Person.post`): a fixed seat of the unit, not a name of a day. */
   post?: boolean;
+  /** PR 2.15: out of the strength (`active` false) or deleted, with the day he left when the record has it. */
+  out?: { on?: string };
+  /** The name as the warning writes it (only in the index of `goneTexts`). */
+  label?: string;
 }
 
 /** The names and words of the unit, built once (`oldIndex`). */
@@ -44,6 +50,11 @@ export interface OldIndex {
   sigTitles: Set<string>;
   /** Cadre member id → cadre service id → how many times he had it (`state.cadreDuties`). */
   usual: Map<string, Map<string, number>>;
+  /**
+   * PR 2.15 «Μόνιμη θέση…»: a text that is the name of the permanent person of a post (`settings.fixed`), in `oldKey` form → the
+   * seat key and the part of the person the text is. Only the parts a form writes for a person: `whoSpec`, `who`, `name`.
+   */
+  perms: Map<string, { k: string; part: SeatPart }>;
   /** The longest full name in words: the names are looked for in groups of up to this many words. */
   max: number;
 }
@@ -61,6 +72,19 @@ export const oldTokens = (text: string): string[] =>
   oldKey(text)
     .split(' ')
     .filter((w) => w && !STOP.has(w));
+
+/** The permanent persons of the posts as texts: see `OldIndex.perms`. */
+export function permsOf(s: Pick<AppState, 'people' | 'gone' | 'settings'>): OldIndex['perms'] {
+  const perms: OldIndex['perms'] = new Map();
+  for (const [k, pid] of Object.entries(s.settings.fixed || {})) {
+    const person = pid == null ? undefined : [...s.people, ...(s.gone || [])].find((p) => p.id === pid);
+    for (const part of ['whoSpec', 'who', 'name'] as const) {
+      const key = person ? oldKey(personPart(person, part)) : '';
+      if (key && !perms.has(key)) perms.set(key, { k, part });
+    }
+  }
+  return perms;
+}
 
 /** The index of the people and words of the state `s`: soldiers, deleted soldiers, the cadre, their services. */
 export function oldIndex(
@@ -111,6 +135,7 @@ export function oldIndex(
     signers: { commander: signers?.commander || '', sergeant: signers?.sergeant || '' },
     sigTitles,
     usual,
+    perms: permsOf(s),
     max: Math.min(max, 6),
   };
 }
@@ -119,7 +144,7 @@ export function oldIndex(
  * The people a text names: a last and a first name next to each other, in either order (accents and case ignored). A
  * lone last name is not enough.
  */
-export function oldPeople(text: string, index: OldIndex): OldPerson[] {
+export function oldPeople(text: string, index: Pick<OldIndex, 'names' | 'max'>): OldPerson[] {
   const words = oldKey(text).split(' ');
   const found: OldPerson[] = [];
   for (let i = 0; i < words.length - 1; i++) {

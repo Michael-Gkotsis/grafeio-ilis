@@ -24,9 +24,10 @@ import {
   type OldPerson,
 } from './cellMapOldIndex';
 import { refRC, rcRef } from './cellMapShift';
+import { weekdayText } from './cellMapOther';
 
 /** The kind of thing an old cell holds (the same as `OldWhy` in cellMapOld.ts). */
-type Why = 'name' | 'date' | 'hour' | 'number' | 'word' | 'num';
+type Why = 'name' | 'date' | 'hour' | 'number' | 'word' | 'num' | 'other' | 'day';
 
 /** What a proposal may look at. */
 export interface PropCtx {
@@ -152,6 +153,7 @@ function rowSeat(ctx: PropCtx, r: number): string | null {
   return keys.size === 1 ? [...keys][0] : null;
 }
 
+const OFFICER = /(^| )(ΑΞΚΟΣ|ΑΞΙΩΜΑΤΙΚΟΣ)( |$)/;
 const LY = /^(ΛΟΧΙΑΣ|ΛΧΙΑΣ|Λ\/?Υ)(\s+ΥΠΗΡΕΣΙΑΣ)?\s*:/;
 const DY = /^(ΔΕΚΑΝΕΑΣ|Δ\/?Υ)(\s+ΥΠΗΡΕΣΙΑΣ)?\s*:/;
 
@@ -164,6 +166,10 @@ export function oldProposal(at: { ref: string; sheet?: string }, text: string, w
     const item = LY.test(head) ? 'ly' : DY.test(head) ? 'dy' : null;
     if (item) return { ...at, t: 'back', item, i: 0 };
   }
+  if (why === 'day') return { ...at, t: 'text', text: weekdayText(text) };
+  // the officer of another unit in the box next to «ΑΞΚΟΣ ΥΠΗΡΕΣΙΑΣ ΛΟΧΟΥ:» of an ΗΚΑΙ / ΗΚΑΛ: «Αξιωματικοί υπηρεσίας» (P-212 a)
+  if (why === 'other')
+    return ctx.hkai && OFFICER.test(oldKey(labelOf(ctx, r, c))) ? { ...at, t: 'back', item: 'off', i: 0 } : empty;
   if (why === 'date' || why === 'hour') {
     if (ISO_DATE.test(text)) return { ...at, t: 'text', text: '{date}' };
     const done = withWords(text, labelOf(ctx, r, c));
