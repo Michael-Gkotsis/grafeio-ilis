@@ -4,8 +4,10 @@
 // στελεχών, σβήσιμο από τις δύο πλευρές, ανενεργή υπηρεσία, μόνιμο άτομο, όριο υπηρεσιών, λειτουργία μονάδας με 2 υπηρεσίες/μέρα.
 // Μετά από κάθε εντολή: οι δύο καρτέλες (Υπηρεσίες και πρόγραμμα στελεχών) λένε τα ίδια, τα σύνολα ταιριάζουν με το πλέγμα, και η αναίρεση
 // γυρίζει όλα πίσω. Μόνο ψεύτικα ονόματα.
+// The simulation and its checks; the tests are in elegxos-2611-p1-fuzz-{a,b,c}.test.ts (split so they run in parallel):
+// a and b the seeds (seedRange), c the undo, the edge cases and the repeat test.
 import { describe, expect, it } from 'vitest';
-import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
+import path from 'node:path';
 import { apply, type Command } from '../src/shared/commands';
 import { blocksOf, type AppState, type Cadre, type CadreDutyCfg } from '../src/shared/domain';
 import { addDays, type ISODate } from '../src/shared/dates';
@@ -15,23 +17,22 @@ import { dutyCfgOf, dutySheet, monthCount, monthLimit, personOf, runsOn } from '
 import { cadreStatusOn } from '../src/shared/cadre';
 import { monthOf } from '../src/shared/cadrePlan';
 import { frouraLayout } from '../src/shared/froura';
-import { Store } from '../src/main/db';
 import { cadreOnlyAll, cadreOnlyOf } from '../src/core/duty/cadreOnly';
 import { dutyCount, dutyLimitOf } from '../src/core/duty/dutyLimit';
 import { linkedSvc } from '../src/core/cadre/seatLink';
 import { rng } from './duty-sim';
 import { fakeState } from './fixtures';
 
-const WASM = path.join(__dirname, '..', 'node_modules', 'sql.js', 'dist', 'sql-wasm.wasm');
-const D0 = '2026-12-01';
-const DAYS = 60;
+export const WASM = path.join(__dirname, '..', 'node_modules', 'sql.js', 'dist', 'sql-wasm.wasm');
+export const D0 = '2026-12-01';
+export const DAYS = 60;
 let seq = 0;
-const ctx = (today: ISODate = D0) => ({ today, newId: () => 'z' + ++seq });
+export const ctx = (today: ISODate = D0) => ({ today, newId: () => 'z' + ++seq });
 
 // μία ρύθμιση από τον σπόρο
 interface Cfg { unit: boolean; two: 'never' | 'last' | 'free'; rest: number; limit: number; per: 'all' | 'month'; fixed: boolean; second: boolean; rooms: boolean; own: number }
-interface Ext { n?: number; nc?: number; leaveAll?: boolean }
-function setup(seed: number, x: Ext = {}): { s: AppState; cfg: Cfg; r: () => number } {
+export interface Ext { n?: number; nc?: number; leaveAll?: boolean }
+export function setup(seed: number, x: Ext = {}): { s: AppState; cfg: Cfg; r: () => number } {
   seq = 0; const r = rng(seed * 7919 + 13); const pick = <T,>(a: T[]) => a[Math.floor(r() * a.length)];
   const cfg: Cfg = { unit: r() < 0.4, two: pick(['never', 'last', 'free'] as const), rest: pick([0, 1, 1, 2]), limit: r() < 0.5 ? 0 : pick([3, 5, 8, 20]), per: pick(['all', 'month'] as const), fixed: r() < 0.5, second: r() < 0.6, rooms: r() < 0.3, own: Math.floor(r() * 4) };
   let s = fakeState(30 + Math.floor(r() * 30));
@@ -162,7 +163,7 @@ function afterFill(prev: AppState, s: AppState, d: ISODate, text: string, err: (
 }
 
 // ---------------- η μέρα του λοχία ----------------
-function day(s: AppState, d: ISODate, r: () => number, cfg: Cfg, run: (s: AppState, c: Command, d: ISODate) => AppState | null): AppState {
+export function day(s: AppState, d: ISODate, r: () => number, cfg: Cfg, run: (s: AppState, c: Command, d: ISODate) => AppState | null): AppState {
   const pick = <T,>(a: T[]) => a[Math.floor(r() * a.length)];
   const co = () => cadreOnlyOf(s.settings); const cl = () => s.cadreList.filter(c => c.active);
   const seatOf = (c: Cadre) => pickPeople(s).find(p => p.cid === c.id)!.id;
@@ -187,7 +188,7 @@ function day(s: AppState, d: ISODate, r: () => number, cfg: Cfg, run: (s: AppSta
   return s;
 }
 
-function simulate(seed: number, check: boolean, x: Ext = {}): { s: AppState; errs: string[]; cmds: number; empty: number; text: string[] } {
+export function simulate(seed: number, check: boolean, x: Ext = {}): { s: AppState; errs: string[]; cmds: number; empty: number; text: string[] } {
   const { s: s0, cfg, r } = setup(seed, x); let empty = 0; const text: string[] = []; let s = s0; const errs: string[] = []; let cmds = 0;
   const run = (st: AppState, c: Command, d: ISODate): AppState | null => {
     let res; try { res = apply(st, c, ctx(d)); } catch { return null; }   // κανόνας που ζητά αιτία ή «καμία αλλαγή»: όπως ο λοχίας, προχωρά
@@ -204,57 +205,25 @@ function simulate(seed: number, check: boolean, x: Ext = {}): { s: AppState; err
   return { s, errs, cmds, empty, text };
 }
 
-describe('Π1: υπηρεσίες στρατιωτών και στελεχών, τυχαίες ρυθμίσεις × 60 μέρες', () => {
-  for (let seed = 1; seed <= 16; seed++) it('σπόρος ' + seed, () => {
-    const { s, errs, cmds } = simulate(seed, true);
-    expect(cmds).toBeGreaterThan(DAYS);
-    expect(errs.slice(0, 15)).toEqual([]);
-    // οθόνη/Excel του προγράμματος: το σύνολο κάθε γραμμής = το μέτρημα του μήνα· ΦΡΟΥΡΑ: το όνομα του στελέχους στη θέση του
-    for (const ym of ['2026-12', '2027-01']) for (const row of dutySheet(s, ym).byPerson) {
-      const c = s.cadreList.find(x => row.name.startsWith(x.last.toUpperCase()))!; expect(row.sum).toBe(monthCount(s, c.id, ym).done);
-    }
-    for (let i = 0; i < DAYS; i += 7) {
-      const d = addDays(D0, i); const lay = frouraLayout(s, d); const g = s.guards[d] || {};
-      for (const k of cadreOnlyOf(s.settings).keys()) if (g[k] != null) { const c = cadreOf(s, g[k])!; expect(lay.extra.find(x => x.k === k)?.name || [...lay.cells.values()].flat().join('|')).toContain(c.last); }
-    }
+/**
+ * The seed tests of one part file, seeds from..to of 1..16. Same titles and checks as the single file had.
+ * @see test/elegxos-2611-p1-fuzz-a.test.ts
+ */
+export function seedRange(from: number, to: number): void {
+  describe('Π1: υπηρεσίες στρατιωτών και στελεχών, τυχαίες ρυθμίσεις × 60 μέρες', () => {
+    for (let seed = from; seed <= to; seed++) it('σπόρος ' + seed, () => {
+      const { s, errs, cmds } = simulate(seed, true);
+      expect(cmds).toBeGreaterThan(DAYS);
+      expect(errs.slice(0, 15)).toEqual([]);
+      // οθόνη/Excel του προγράμματος: το σύνολο κάθε γραμμής = το μέτρημα του μήνα· ΦΡΟΥΡΑ: το όνομα του στελέχους στη θέση του
+      for (const ym of ['2026-12', '2027-01']) for (const row of dutySheet(s, ym).byPerson) {
+        const c = s.cadreList.find(x => row.name.startsWith(x.last.toUpperCase()))!; expect(row.sum).toBe(monthCount(s, c.id, ym).done);
+      }
+      for (let i = 0; i < DAYS; i += 7) {
+        const d = addDays(D0, i); const lay = frouraLayout(s, d); const g = s.guards[d] || {};
+        for (const k of cadreOnlyOf(s.settings).keys()) if (g[k] != null) { const c = cadreOf(s, g[k])!; expect(lay.extra.find(x => x.k === k)?.name || [...lay.cells.values()].flat().join('|')).toContain(c.last); }
+      }
+    });
   });
-});
-
-describe('Π1: η αναίρεση γυρίζει πίσω και τις δύο καρτέλες', () => {
-  const norm = (s: AppState) => JSON.stringify({ g: s.guards, d: [...(s.cadreDuties || [])].sort((a, b) => a.id.localeCompare(b.id)), c: s.cadreList, b: blocksOf(s.settings) });
-  for (const seed of [3, 8]) it('σπόρος ' + seed + ': κάθε εντολή, μετά αναίρεση, μετά ξανά', async () => {
-    const { s: s0, cfg, r } = setup(seed);
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'p1-')); const st = new Store(dir, WASM); await st.open(); st.commit(s0);
-    let undos = 0; const bad: string[] = [];
-    const run = (cur: AppState, c: Command, d: ISODate): AppState | null => {
-      let res; try { res = apply(cur, c, ctx(d)); } catch { return null; }
-      const before = norm(st.state); const p = st.commit(res.state);
-      if (r() < 0.35) { st.revert(p); undos++; if (norm(st.state) !== before) bad.push(d + ' ' + c.t); st.commit(res.state); }
-      return st.state;
-    };
-    let s = st.state;
-    for (let i = 0; i < 30; i++) s = day(s, addDays(D0, i), r, cfg, run);
-    st.close(); fs.rmSync(dir, { recursive: true, force: true });
-    expect(undos).toBeGreaterThan(10); expect(bad).toEqual([]);
-  });
-});
-
-// Michael 25/11: «με ελάχιστα άτομα και υπηρεσίες περισσότερες από άτομα»: κανένας ή ελάχιστοι στρατιώτες, κανένα ή ένα στέλεχος, όλοι σε άδεια.
-// Η αυτόματη δεν σκάει, δεν βάζει κανέναν δύο φορές (εκτός από 2 υπηρεσίες/μέρα της μονάδας), αφήνει κενές θέσεις και το λέει
-describe('Π1: ακραίες περιπτώσεις (λίγα άτομα, περισσότερες θέσεις από άτομα)', () => {
-  const cases: [string, Ext][] = [['0 στρατιώτες, 0 στελέχη', { n: 0, nc: 0 }], ['1 στρατιώτης, 1 στέλεχος', { n: 1, nc: 1 }], ['2 στρατιώτες, 2 στελέχη', { n: 2, nc: 2 }],
-    ['3 στρατιώτες', { n: 3 }], ['5 στρατιώτες', { n: 5 }], ['8 στρατιώτες, 1 στέλεχος', { n: 8, nc: 1 }], ['12 στρατιώτες (λίγο κάτω από τις θέσεις)', { n: 12 }],
-    ['όλοι σε άδεια κάποια στιγμή, 3 στελέχη', { n: 10, nc: 3, leaveAll: true }]];
-  for (const [name, x] of cases) for (const seed of [2, 7, 11]) it(name + ', σπόρος ' + seed, () => {
-    const { s, errs, empty, text } = simulate(seed, true, x);
-    expect(errs.slice(0, 15)).toEqual([]);
-    const seats = postsOf(s.settings).length;
-    if ((x.n || 0) < seats) expect(empty).toBeGreaterThan(0);                       // δεν φτάνουν: μένουν κενές και το λέει
-    expect(text.every(t => !/undefined|NaN|\?\?/.test(t))).toBe(true);
-  });
-});
-
-// ίδιος σπόρος, ίδιο αποτέλεσμα (για να ξανατρέχει ένα σφάλμα)
-it('Π1: επαναλήψιμο από τον σπόρο', () => { expect(norm2(simulate(5, false).s)).toBe(norm2(simulate(5, false).s)); });
-const norm2 = (s: AppState) => JSON.stringify([s.guards, (s.cadreDuties || []).map(x => [x.date, x.svc, x.cid, x.via])]);
+}
 void runsOn;
