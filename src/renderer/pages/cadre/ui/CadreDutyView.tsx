@@ -11,7 +11,7 @@ import { monthLabel, shiftMonth } from '../../../../shared/cadrePlan';
 import { rankTxt } from '../../../../shared/ranks';
 import type { Cadre, CadreService } from '../../../../shared/domain';
 import { serviceOf, type Reason } from '../../../../shared/cadreDuty';
-import { useNav, useStore } from '../../../shared/model';
+import { useNav, useReadOnly, useStore, Writable } from '../../../shared/model';
 import { Button, GoLink, MonthGrid, Segmented, Strip, type GridSel } from '../../../shared/ui';
 import { usePersonRows, useSvcRows } from '../model/dutyRows';
 import { useDutyData } from '../model/useDutyData';
@@ -108,43 +108,46 @@ function DutyBar({
           items={MODES}
         />
         <span style={{ flex: 1 }} />
-        <span className="duty__slot" data-slot="autofill">
+        {/* fill, clear and the two papers write: none in a read-only office (Office levels 1.7) */}
+        <Writable>
+          <span className="duty__slot" data-slot="autofill">
+            <Button
+              disabled={none}
+              why={noSvc}
+              onClick={f.preview}
+              data-tip="Γεμίζει μόνο τις κενές υπηρεσίες του μήνα· δεν αλλάζει ό,τι υπάρχει. Πρώτα δείχνει τι θα γίνει."
+            >
+              Συμπλήρωσε αυτόματα
+            </Button>
+            <Button
+              variant="outline"
+              disabled={!f.autoIds.length}
+              why={f.autoIds.length ? undefined : 'Δεν υπάρχουν αυτόματες υπηρεσίες αυτόν τον μήνα'}
+              onClick={f.askClear}
+              data-tip="Σβήνει μόνο όσες μπήκαν αυτόματα· οι δικές σου μένουν"
+            >
+              Σβήσε αυτόματα
+            </Button>
+          </span>
           <Button
-            disabled={none}
+            variant="outline"
+            disabled={!!w.xl || none}
             why={noSvc}
-            onClick={f.preview}
-            data-tip="Γεμίζει μόνο τις κενές υπηρεσίες του μήνα· δεν αλλάζει ό,τι υπάρχει. Πρώτα δείχνει τι θα γίνει."
+            onClick={() => w.exportXl(false)}
+            data-tip="Νέο Excel: ο μήνας ανά άτομο και ανά ημέρα"
           >
-            Συμπλήρωσε αυτόματα
+            {w.xl === 'xl' ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
           </Button>
           <Button
             variant="outline"
-            disabled={!f.autoIds.length}
-            why={f.autoIds.length ? undefined : 'Δεν υπάρχουν αυτόματες υπηρεσίες αυτόν τον μήνα'}
-            onClick={f.askClear}
-            data-tip="Σβήνει μόνο όσες μπήκαν αυτόματα· οι δικές σου μένουν"
+            disabled={!!w.xl || none}
+            why={noSvc}
+            onClick={() => w.exportXl(true)}
+            data-tip="Άνοιγμα της εκτύπωσης (A4 οριζόντια, μία σελίδα φάρδος)"
           >
-            Σβήσε αυτόματα
+            {w.xl === 'print' ? 'Άνοιγμα…' : 'Εκτύπωση'}
           </Button>
-        </span>
-        <Button
-          variant="outline"
-          disabled={!!w.xl || none}
-          why={noSvc}
-          onClick={() => w.exportXl(false)}
-          data-tip="Νέο Excel: ο μήνας ανά άτομο και ανά ημέρα"
-        >
-          {w.xl === 'xl' ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
-        </Button>
-        <Button
-          variant="outline"
-          disabled={!!w.xl || none}
-          why={noSvc}
-          onClick={() => w.exportXl(true)}
-          data-tip="Άνοιγμα της εκτύπωσης (A4 οριζόντια, μία σελίδα φάρδος)"
-        >
-          {w.xl === 'print' ? 'Άνοιγμα…' : 'Εκτύπωση'}
-        </Button>
+        </Writable>
       </div>
       {filters.length > 1 && !none && (
         <div className="plan__bar" style={{ marginTop: '-4px' }}>
@@ -192,6 +195,7 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
   const svcRows = useSvcRows(index, gf, ym);
   const days = index.days.map((x) => x.d);
   const none = !cfg.groups.length;
+  const ro = useReadOnly(); // every row of the day menu writes: a read-only office picks no days
   const menu = (sel: GridSel, close: () => void): ReactNode => {
     const ds = days.slice(sel.from, sel.to + 1);
     if (mode === 'person') {
@@ -258,7 +262,7 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
                 headLabel={mode === 'person' ? 'Στελέχη' : 'Υπηρεσίες'}
                 tailLabels={mode === 'person' ? ['Σ', 'Όριο', 'Μεταφ.'] : ['Σ', 'Κενά']}
                 label={'Υπηρεσίες στελεχών ' + monthLabel(ym)}
-                menu={menu}
+                menu={ro ? undefined : menu}
                 dock
               />
             )}

@@ -146,16 +146,19 @@ function recordEnd(m: RecordListModel, s: Status) {
   if (tab === 'expired') return <Badge tone="ok">Αυτόματα</Badge>;
   if (tab === 'allpun' || s.to < today)
     return <Badge tone={s.to < today ? 'outline' : 'warn'}>{s.to < today ? 'Έληξε' : 'Ισχύει'}</Badge>;
+  // it writes: none in a read-only office; the badges above stay (Office levels 1.7)
   return (
-    <Button
-      size="sm"
-      variant="ghost"
-      onClick={() => (hasTimes(s.type) ? setEnd(s) : setStop(s))}
-      data-tip={'Μόνο αν σταμάτησε πριν από τις ' + dm(s.to) + ' (π.χ. τον έκοψε ο γιατρός). Αλλιώς λήγει μόνο του.'}
-      data-tip-side="left"
-    >
-      Τελειώνει νωρίτερα
-    </Button>
+    <Writable>
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={() => (hasTimes(s.type) ? setEnd(s) : setStop(s))}
+        data-tip={'Μόνο αν σταμάτησε πριν από τις ' + dm(s.to) + ' (π.χ. τον έκοψε ο γιατρός). Αλλιώς λήγει μόνο του.'}
+        data-tip-side="left"
+      >
+        Τελειώνει νωρίτερα
+      </Button>
+    </Writable>
   );
 }
 
@@ -182,26 +185,29 @@ function recordItem(m: RecordListModel, s: Status) {
           {skipTxt(state, s)}
         </small>
       </div>
-      <Button
-        size="sm"
-        variant="ghost"
-        onClick={() => setFix(s)}
-        data-tip="Μπήκε λάθος; Άλλαξε ημερομηνίες και στοιχεία ή σβήσε το"
-        data-tip-side="left"
-      >
-        Άλλαξε
-      </Button>
-      {s.type === 'PUN' && (
+      {/* «Άλλαξε» and «Κείμενο» (it saves the text first) write: none in a read-only office */}
+      <Writable>
         <Button
           size="sm"
-          variant="outline"
-          onClick={() => setTxt(s)}
-          data-tip="Έτοιμο κείμενο για το Word, με «Αντιγραφή»"
+          variant="ghost"
+          onClick={() => setFix(s)}
+          data-tip="Μπήκε λάθος; Άλλαξε ημερομηνίες και στοιχεία ή σβήσε το"
           data-tip-side="left"
         >
-          Κείμενο
+          Άλλαξε
         </Button>
-      )}
+        {s.type === 'PUN' && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setTxt(s)}
+            data-tip="Έτοιμο κείμενο για το Word, με «Αντιγραφή»"
+            data-tip-side="left"
+          >
+            Κείμενο
+          </Button>
+        )}
+      </Writable>
       {recordEnd(m, s)}
     </li>
   );

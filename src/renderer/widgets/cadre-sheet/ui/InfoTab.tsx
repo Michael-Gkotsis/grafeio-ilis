@@ -7,6 +7,7 @@ import type { Cadre } from '../../../../shared/domain';
 import type { LimitInfo } from '../../../../core/duty/dutyLimit';
 import { HK, hkRowLabel } from '../../../../shared/unit';
 import { HeldBlock } from '../../../entities/asset';
+import { Writable } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
 
 /**
@@ -70,9 +71,11 @@ export function infoTab(
         >
           Στοιχεία υπηρεσιών…
         </Button>
-        <Button variant="ghost" onClick={() => onDelete()}>
-          Διαγραφή στελέχους…
-        </Button>
+        <Writable>
+          <Button variant="ghost" onClick={() => onDelete()}>
+            Διαγραφή στελέχους…
+          </Button>
+        </Writable>
       </div>
     </>
   );

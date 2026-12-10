@@ -11,6 +11,7 @@ import type { Person } from '../../../../shared/domain';
 import type { ImerPart } from '../../../../shared/imer';
 import { rankTxt } from '../../../../shared/ranks';
 import { cx } from '../../../shared/lib/cx';
+import { useReadOnly, Writable } from '../../../shared/model';
 import { Button, Icon, PageHeader, Segmented } from '../../../shared/ui';
 import { SigsMenu } from '../../../widgets/export';
 import { useImer } from '../model/useImer';
@@ -49,24 +50,43 @@ function header(m: ImerModel) {
       title="Ημερολόγιο κωλυομένων και απόντων"
       sub="Γεμίζει μόνο του από άδειες, ιατρικά, υπηρεσίες και πόστα. Πάτα ένα κελί για να το αλλάξεις με το χέρι."
     >
-      {hp.node}
-      <Button disabled={xl} onClick={() => go(false)} data-tip="Ένα Excel με φύλλο ανά ουλαμό, όπως το έχεις στο χαρτί">
-        {xl ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
-      </Button>
-      <Button
-        variant="outline"
-        disabled={xl}
-        onClick={() => go(true)}
-        aria-label="Εκτύπωση"
-        data-tip="Εκτύπωση χωρίς να ανοίξεις Excel"
-      >
-        {Icon.print}
-        Εκτύπωση
-      </Button>
-      <Button variant="outline" onClick={() => setCodes(true)} data-tip="Τίτλος, φύλλα, κωδικοί και τι μετρά ως Π ή Α">
-        Κωδικοί…
-      </Button>
-      <SigsMenu form="imer" date={today} label="το Ημερολόγιο" disabled={xl} variant="outline" headId={hp.headId} go={go} />
+      {/* a read-only office makes no paper and changes no codes (Office levels 1.7) */}
+      <Writable>
+        {hp.node}
+        <Button
+          disabled={xl}
+          onClick={() => go(false)}
+          data-tip="Ένα Excel με φύλλο ανά ουλαμό, όπως το έχεις στο χαρτί"
+        >
+          {xl ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
+        </Button>
+        <Button
+          variant="outline"
+          disabled={xl}
+          onClick={() => go(true)}
+          aria-label="Εκτύπωση"
+          data-tip="Εκτύπωση χωρίς να ανοίξεις Excel"
+        >
+          {Icon.print}
+          Εκτύπωση
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => setCodes(true)}
+          data-tip="Τίτλος, φύλλα, κωδικοί και τι μετρά ως Π ή Α"
+        >
+          Κωδικοί…
+        </Button>
+        <SigsMenu
+          form="imer"
+          date={today}
+          label="το Ημερολόγιο"
+          disabled={xl}
+          variant="outline"
+          headId={hp.headId}
+          go={go}
+        />
+      </Writable>
     </PageHeader>
   );
 }
@@ -243,6 +263,7 @@ function gridTable(m: ImerModel) {
 export function ImerTab() {
   const m = useImer();
   const { n, grid, pick, setPick, codes, setCodes, run, undoMark, toast, go } = m;
+  const ro = useReadOnly(); // a cell of a read-only office opens nothing: its dialog saves
   return (
     <div>
       {header(m)}
@@ -256,7 +277,7 @@ export function ImerTab() {
       ) : (
         gridTable(m)
       )}
-      {pick && (
+      {pick && !ro && (
         <CellDialog p={pick.p} d={pick.d} onClose={() => setPick(null)} run={run} undoMark={undoMark} toast={toast} />
       )}
       {codes && (

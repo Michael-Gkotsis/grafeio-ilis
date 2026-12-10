@@ -201,7 +201,10 @@ export function RequestsCard({ date }: RequestsCardProps) {
       <Writable>
       <ManyBar m={m} />
       </Writable>
-      <LostSeats m={m} />
+      {/* «Βρες αντικαταστάτη» opens «Υπηρεσίες», a screen a read-only office does not have (Office levels 1.7) */}
+      <Writable>
+        <LostSeats m={m} />
+      </Writable>
       {list.length ? (
         <ol className="hk-req">{list.map((r) => requestItem(m, r, false, readOnly))}</ol>
       ) : (

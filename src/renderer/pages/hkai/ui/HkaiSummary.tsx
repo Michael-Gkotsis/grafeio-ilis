@@ -6,6 +6,7 @@
 //   KpiStrip, the names into HkaiNumbersCard and the three cards that do not change from day to day into the folded
 //   «Ρυθμίσεις της ΗΚΑΙ» at the end.
 // Covering test: test/screens-main.test.ts.
+import { Writable } from '../../../shared/model';
 import { RequestsLink } from '../../../widgets/requests';
 import type { useHkai } from '../model/useHkai';
 import { HkaiManualCard } from './HkaiManualCard';
@@ -21,8 +22,11 @@ export function hkaiSummary(s: ReturnType<typeof useHkai>) {
       <HkaiNumbersCard s={s} />
       <RequestsLink date={date} />
       <HkaiMovesCard date={date} />
-      <HkaiManualCard date={date} />
-      <HkaiSettingsCard warn={!cadre} />
+      {/* two editors: a read-only office shows nothing of them, also not their headers (Office levels 1.7) */}
+      <Writable>
+        <HkaiManualCard date={date} />
+        <HkaiSettingsCard warn={!cadre} />
+      </Writable>
     </div>
   );
 }

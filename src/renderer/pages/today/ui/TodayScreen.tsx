@@ -44,7 +44,7 @@ export function TodayScreen() {
   const { state, today, tomorrow, boot, nav, usb, forms, setForms, due, pm, c, empty, kol, wOut, scan } = t;
   const status = useSourceStatus();
   const made = status.forms;
-  if (!c.total) return onboarding(state, nav);
+  if (!c.total && !ro) return onboarding(state, nav); // its buttons fill the own office: never a copy
   // What must be done today and what merely ends. Order: what is needed now, then by the hour (TodayJobs sorts)
   const rules = brokenTask(isShown(state.settings, 'guard') ? t.broken : 0, today, nav); // seats against a rule
   const tasks = childTasks(ro, [

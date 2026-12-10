@@ -8,6 +8,7 @@
 import { DOW_INI, DOW_ORDER } from '../../../../shared/cadreDuty';
 import { rankTxt } from '../../../../shared/ranks';
 import type { Cadre } from '../../../../shared/domain';
+import { Writable } from '../../../shared/model';
 import { Alert, Button, DateField, Dialog, Select, Why, type ValueEvent } from '../../../shared/ui';
 import { useDutyPersonForm, type DutyPersonDraft } from '../model/useDutyPersonForm';
 
@@ -205,9 +206,12 @@ export function DutyPersonDialog({ c, onClose }: DutyPersonDialogProps) {
           <Button variant="outline" onClick={onClose}>
             Άκυρο
           </Button>
-          <Button disabled={bad} why="Έλεγξε το όριο και τις υπηρεσίες" onClick={save}>
-            Αποθήκευση
-          </Button>
+          {/* opened from a read-only office it only shows (Office levels 1.7) */}
+          <Writable>
+            <Button disabled={bad} why="Έλεγξε το όριο και τις υπηρεσίες" onClick={save}>
+              Αποθήκευση
+            </Button>
+          </Writable>
         </>
       }
     >

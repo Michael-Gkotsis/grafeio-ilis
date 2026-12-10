@@ -9,6 +9,7 @@ import { statusLbl, type UserLists } from '../../../../shared/ranks';
 import type { Overlap } from '../../../../core/statuses/overlap';
 import { RkName, rkFull } from '../../../entities/person';
 import { OverlapPick } from '../../../entities/status';
+import { Writable } from '../../../shared/model';
 import { Alert, Button, Dialog } from '../../../shared/ui';
 import { leaveSpan } from '../model/leaveView';
 import { useOverlapDialog } from '../model/useOverlapDialog';
@@ -38,9 +39,11 @@ export function OverlapBox({ overlaps, pm, lists, onChange }: OverlapBoxProps) {
                 .join(' και ')}
               . Στα πλέγματα φαίνεται: <b>{statusLbl(o.list[0], lists)}</b>.
             </span>
-            <Button size="sm" variant="outline" onClick={() => onChange(o)}>
-              Άλλαξε…
-            </Button>
+            <Writable>
+              <Button size="sm" variant="outline" onClick={() => onChange(o)}>
+                Άλλαξε…
+              </Button>
+            </Writable>
           </span>
         </Alert>
       ))}

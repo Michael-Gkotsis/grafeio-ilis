@@ -10,6 +10,7 @@ import { rangeTxt } from '../../../../shared/cadrePlan';
 import type { Cadre, CadreAbs } from '../../../../shared/domain';
 import { HK } from '../../../../shared/unit';
 import { CADRE_TONE, absRange, cadreStatusBadge } from '../../../entities/person';
+import { Writable } from '../../../shared/model';
 import { Badge, Button } from '../../../shared/ui';
 import { OnceToggle } from '../../../features/duty-once';
 import { onceKeyOfCadre } from '../../../../core/duty/dutyOnce';
@@ -32,14 +33,17 @@ function absLine(m: CadreSheetModel, lists: CadreSheetView['lists'], a: CadreAbs
           {a.note ? ' · ' + a.note : ''}
         </small>
       </div>
-      {edit && (
-        <Button size="sm" variant="ghost" onClick={() => m.setStFor({ abs: a })}>
-          Αλλαγή
+      {/* «Αλλαγή» and «Σβήσε» write: none in a read-only office (Office levels 1.7) */}
+      <Writable>
+        {edit && (
+          <Button size="sm" variant="ghost" onClick={() => m.setStFor({ abs: a })}>
+            Αλλαγή
+          </Button>
+        )}
+        <Button size="sm" variant="ghost" onClick={() => deleteAbs(m, a)}>
+          Σβήσε
         </Button>
-      )}
-      <Button size="sm" variant="ghost" onClick={() => deleteAbs(m, a)}>
-        Σβήσε
-      </Button>
+      </Writable>
     </li>
   );
 }
@@ -91,9 +95,11 @@ export function absTab(m: CadreSheetModel, c: Cadre, view: CadreSheetView) {
                     {x.note ? ' · ' + x.note : ''}
                   </small>
                 </div>
-                <Button size="sm" variant="ghost" onClick={() => deleteNoDuty(m, x.id)}>
-                  Σβήσε
-                </Button>
+                <Writable>
+                  <Button size="sm" variant="ghost" onClick={() => deleteNoDuty(m, x.id)}>
+                    Σβήσε
+                  </Button>
+                </Writable>
               </li>
             ))}
           </ul>

@@ -362,6 +362,16 @@ try {
     await U.shot('d3-B-in-A-hkai');
     console.log('--- B own ΗΚΑΙ:', bHkai.slice(0, 600));
     console.log('--- A sees B ΗΚΑΙ:', aSees.slice(0, 600));
+    // Office levels 1.7: the editors of the ΗΚΑΙ are B's own; in A's view of B they are not there at all
+    const EDITORS = ['Συμπληρώνεις εσύ', 'Ρυθμίσεις της ΗΚΑΙ'];
+    ok(
+      EDITORS.every((x) => bHkai.includes(x)),
+      'B own ΗΚΑΙ has its editors',
+    );
+    ok(
+      [...EDITORS, 'Να μη γραφτεί'].every((x) => !aSees.includes(x)),
+      'no ΗΚΑΙ editor in the view of B: ' + [...EDITORS, 'Να μη γραφτεί'].filter((x) => aSees.includes(x)).join(', '),
+    );
     ok(fs.existsSync(bCopy) && sha(bCopy) === before, 'copy of B byte-identical after viewing');
     for (const l of SCREENS6) {
       await U.nav(l);

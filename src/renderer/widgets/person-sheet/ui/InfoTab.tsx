@@ -10,6 +10,7 @@ import { dutyLimitInfo, type LimitInfo } from '../../../../core/duty/dutyLimit';
 import { isEpop, monthTxt, noDutySet, NONE_KEY, skipTxt } from '../../../../shared/rules';
 import { HeldBlock } from '../../../entities/asset';
 import { rkShort } from '../../../entities/person';
+import { Writable } from '../../../shared/model';
 import type { PersonSheetModel } from '../model/usePersonSheet';
 import type { PersonSheetView } from '../model/view';
 
@@ -59,16 +60,18 @@ function noDutyRow({ state, run, toast, ...m }: PersonSheetModel) {
       <dt>Καμία υπηρεσία</dt>
       <dd>
         <label className="kv__check">
-          <input
-            type="checkbox"
-            className="ui-check"
-            checked={on}
-            onChange={async (e: ChangeEvent<HTMLInputElement>) => {
-              const on = e.target.checked;
-              if (await run({ t: 'setCap', pid: p.id, key: NONE_KEY, v: on ? 'off' : 'clear' }, false))
-                toast({ text: rkShort(p) + (on ? ': καμία υπηρεσία' : ': κάνει ξανά υπηρεσίες') });
-            }}
-          />
+          <Writable>
+            <input
+              type="checkbox"
+              className="ui-check"
+              checked={on}
+              onChange={async (e: ChangeEvent<HTMLInputElement>) => {
+                const on = e.target.checked;
+                if (await run({ t: 'setCap', pid: p.id, key: NONE_KEY, v: on ? 'off' : 'clear' }, false))
+                  toast({ text: rkShort(p) + (on ? ': καμία υπηρεσία' : ': κάνει ξανά υπηρεσίες') });
+              }}
+            />
+          </Writable>
           <span>{on ? 'Ναι' : 'Όχι'}</span>
         </label>
         <span className="muted" style={{ fontSize: '12px' }}>
@@ -93,9 +96,36 @@ function groupSkipRow(p: PersonSheetModel['p'], today: string) {
   );
 }
 
+/** The switch «Δικαίωμα ΔΝ»: one press = one `updatePerson`; a read-only office sees only «Ναι»/«Όχι». */
+function dnRow({ run, toast, ...m }: PersonSheetModel) {
+  const p = m.p!;
+  return (
+    <>
+      <dt>Δικαίωμα ΔΝ</dt>
+      <dd>
+        <label className="kv__check">
+          <Writable>
+            <input
+              type="checkbox"
+              className="ui-check"
+              checked={!!p.dn}
+              onChange={async (e: ChangeEvent<HTMLInputElement>) => {
+                const dn = e.target.checked;
+                if (await run({ t: 'updatePerson', person: { ...p, dn } }, false))
+                  toast({ text: rkShort(p) + (dn ? ' έχει δικαίωμα ΔΝ' : ' δεν έχει δικαίωμα ΔΝ') });
+              }}
+            />
+          </Writable>
+          <span>{p.dn ? 'Ναι' : 'Όχι'}</span>
+        </label>
+      </dd>
+    </>
+  );
+}
+
 /** The tab: a plain function the sheet calls, not a component (so it adds no render of its own). */
 export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
-  const { state, today, run, toast } = m;
+  const { state, today } = m;
   const p = m.p!;
   const { lists, si } = view;
   return (
@@ -147,22 +177,7 @@ export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
       )}
       {limitRow(dutyLimitInfo(state, today, p))}
       {noDutyRow(m)}
-      <dt>Δικαίωμα ΔΝ</dt>
-      <dd>
-        <label className="kv__check">
-          <input
-            type="checkbox"
-            className="ui-check"
-            checked={!!p.dn}
-            onChange={async (e: ChangeEvent<HTMLInputElement>) => {
-              const dn = e.target.checked;
-              if (await run({ t: 'updatePerson', person: { ...p, dn } }, false))
-                toast({ text: rkShort(p) + (dn ? ' έχει δικαίωμα ΔΝ' : ' δεν έχει δικαίωμα ΔΝ') });
-            }}
-          />
-          <span>{p.dn ? 'Ναι' : 'Όχι'}</span>
-        </label>
-      </dd>
+      {dnRow(m)}
       {p.notes && (
         <>
           <dt>Σημ. Δυναμολογίου</dt>

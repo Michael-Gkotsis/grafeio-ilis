@@ -7,7 +7,7 @@
 //   «Καταστάσεις» and the Ημερήσια Διαταγή has its own menu (U5); old links with `hkTab` pass through
 //   app/normalizeRoute.ts. U13 gave it its own `hkai__*` look (the legacy `.strength` grid is no longer used here).
 // Covering test: test/screens-main.test.ts, test/hkai-view.test.ts.
-import { Writable } from '../../../shared/model';
+import { useReadOnly, Writable } from '../../../shared/model';
 import { useState } from 'react';
 import { ExportDock } from '../../../widgets/export';
 import { PaperNote } from '../../../widgets/sources-alert';
@@ -33,6 +33,9 @@ function HkaiMain() {
   const strip = hkaiStrip(s);
   const sum = hkaiSummary(s);
   const ok = hkaiBalanced(h);
+  // a read-only office has no paper: on a phone the summary only, without the page tabs (Office levels 1.7)
+  const ro = useReadOnly();
+  const tabs = mobile && !ro;
   return (
     <div className="hkai">
       <PageHeader title={HK() + ' της ' + dmy(date)} sub="Η ημερήσια αναφορά. Βγαίνει μόνη της από τη Δύναμη. Εσύ την ελέγχεις και την τυπώνεις.">
@@ -62,8 +65,10 @@ function HkaiMain() {
         onChange={(d: string) => requestLeave(() => nav.set({ hkaiDate: d }))}
         days={[addDays(today, -1), today, addDays(today, 1)]}
       />
-      <PaperNote kind="hkai" date={date} />
-      {mobile ? (
+      <Writable>
+        <PaperNote kind="hkai" date={date} />
+      </Writable>
+      {tabs ? (
         <>
           <div className="hkai__tabs">
             <Tabs

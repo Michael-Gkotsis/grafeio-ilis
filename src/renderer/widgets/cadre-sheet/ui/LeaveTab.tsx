@@ -9,7 +9,7 @@ import { useMemo, useState } from 'react';
 import { APAL, apalCard, apalLedger, daysTxt, leaveCfgOf, quotaBalances } from '../../../../shared/cadreBalance';
 import { dm } from '../../../../shared/dates';
 import type { Cadre, CadreGrant } from '../../../../shared/domain';
-import { useStore } from '../../../shared/model';
+import { useReadOnly, useStore, Writable } from '../../../shared/model';
 import { Badge, Button, Select, useToast, type ValueEvent } from '../../../shared/ui';
 import { GrantDialog, type GrantKind } from './GrantDialog';
 import { LeaveTile } from './LeaveTile';
@@ -61,9 +61,12 @@ function LeaveTop({ c, year, setYear, years }: Omit<LeaveTabProps, 'onApal'>) {
           ))}
         </Select>
       </label>
-      <Button variant="outline" size="sm" disabled={busy} onClick={exportXl}>
-        {busy ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
-      </Button>
+      {/* a paper: none in a read-only office (Office levels 1.7) */}
+      <Writable>
+        <Button variant="outline" size="sm" disabled={busy} onClick={exportXl}>
+          {busy ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
+        </Button>
+      </Writable>
     </div>
   );
 }
@@ -89,12 +92,14 @@ function GrantList({ grants, onChange }: { grants: CadreGrant[]; onChange: (g: C
             </b>
             {g.note ? <small>{g.note}</small> : ''}
           </div>
-          <Button size="sm" variant="ghost" onClick={() => onChange(g)}>
-            Αλλαγή
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => del(g)}>
-            Σβήσε
-          </Button>
+          <Writable>
+            <Button size="sm" variant="ghost" onClick={() => onChange(g)}>
+              Αλλαγή
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => del(g)}>
+              Σβήσε
+            </Button>
+          </Writable>
         </li>
       ))}
     </ul>
@@ -139,14 +144,16 @@ function LedgerTable({
               <td className="num">{dm(r.d)}</td>
               <td>
                 {r.what}
-                {r.kind === 'start' && r.id && (
-                  <>
-                    {' '}
-                    <button type="button" className="linkish" onClick={() => onStart(r.id)}>
-                      Αλλαγή
-                    </button>
-                  </>
-                )}
+                <Writable>
+                  {r.kind === 'start' && r.id && (
+                    <>
+                      {' '}
+                      <button type="button" className="linkish" onClick={() => onStart(r.id)}>
+                        Αλλαγή
+                      </button>
+                    </>
+                  )}
+                </Writable>
               </td>
               <td className="r">{r.gain ? '+' + daysTxt(r.gain) : ''}</td>
               <td className="r">{r.take ? '−' + daysTxt(r.take) : ''}</td>
@@ -188,9 +195,11 @@ function ApalLedger({
         <h3>Καρτέλα απαλλαγών</h3>
         <Badge tone={card.left < 0 ? 'bad' : 'ok'}>{daysTxt(card.left)} μένουν</Badge>
         <span style={{ flex: 1 }} />
-        <Button size="sm" onClick={onApal}>
-          + Πήρε απαλλαγή…
-        </Button>
+        <Writable>
+          <Button size="sm" onClick={onApal}>
+            + Πήρε απαλλαγή…
+          </Button>
+        </Writable>
       </div>
       <LedgerTable card={card} year={year} onStart={(id) => ask({ kind: 'start', grant: grantOf(id) })} />
       <div className="lv-led__foot">
@@ -201,9 +210,11 @@ function ApalLedger({
           {cfg.apalExpire === 'year' ? '. Στο τέλος της χρονιάς οι απαλλαγές που έμειναν λήγουν' : ''}. Για ό,τι έγινε
           πριν από την εφαρμογή:{' '}
         </span>
-        <Button size="sm" variant="outline" onClick={() => ask({ kind: 'start', grant: start })}>
-          Αρχικό υπόλοιπο…
-        </Button>
+        <Writable>
+          <Button size="sm" variant="outline" onClick={() => ask({ kind: 'start', grant: start })}>
+            Αρχικό υπόλοιπο…
+          </Button>
+        </Writable>
       </div>
     </section>
   );
@@ -219,6 +230,7 @@ export function LeaveTab({ c, year, setYear, years, onApal }: LeaveTabProps) {
   );
   const grants = (state.cadreGrants || []).filter((g) => g.cid === c.id && g.year === year && g.quota !== APAL);
   const carry = grants.filter((g) => g.kind === 'carry').reduce((sum, g) => sum + g.days, 0);
+  const ro = useReadOnly(); // a read-only office: the balance from last year as text, no button that opens the dialog
   return (
     <div className="lv" data-cadre-leave="">
       <LeaveTop c={c} year={year} setYear={setYear} years={years} />
@@ -234,12 +246,18 @@ export function LeaveTab({ c, year, setYear, years, onApal }: LeaveTabProps) {
         </p>
       )}
       <div className="lv__acts">
-        <Button variant="outline" size="sm" onClick={() => setDlg({ kind: 'extra' })}>
-          + Έξτρα άδεια σε αυτόν…
-        </Button>
-        <Button variant="outline" size="sm" onClick={() => setDlg({ kind: 'carry' })}>
-          Υπόλοιπο από πέρσι: {daysTxt(carry)}
-        </Button>
+        <Writable>
+          <Button variant="outline" size="sm" onClick={() => setDlg({ kind: 'extra' })}>
+            + Έξτρα άδεια σε αυτόν…
+          </Button>
+        </Writable>
+        {ro ? (
+          <span>Υπόλοιπο από πέρσι: {daysTxt(carry)}</span>
+        ) : (
+          <Button variant="outline" size="sm" onClick={() => setDlg({ kind: 'carry' })}>
+            Υπόλοιπο από πέρσι: {daysTxt(carry)}
+          </Button>
+        )}
         <span className="muted" style={{ fontSize: '12px' }}>
           Οι μέρες του κάθε είδους αλλάζουν στις <UnitSettingsLink />.
         </span>
