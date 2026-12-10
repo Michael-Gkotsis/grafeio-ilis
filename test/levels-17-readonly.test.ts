@@ -3,16 +3,19 @@
 //   change, delete, grant, mark or make a file are gone while the content stays; the own office keeps every one of them.
 //   Also the Ctrl+K list: its write commands leave it in a read-only office.
 // Does NOT: test the guard in the preload (test/levels-scope.test.ts) or the merged data (test/levels-core.test.ts).
-// Owner layer: test. Covering: <Writable>/useReadOnly users in pages/{hkai,people,today}, widgets/{person-sheet,
-//   cadre-sheet,status-lists,requests}, features/{note-compose,duty-once,unit-moves}, app/{Overlays,paletteActions}.
+// Owner layer: test. Covering: <Writable>/useReadOnly users in pages/{hkai,people,today,cadre}, widgets/{person-sheet,
+//   cadre-sheet,status-lists,requests}, features/{note-compose,duty-once,unit-moves,personal-data}, app/{Overlays,paletteActions}.
 import { createElement, type ReactElement } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ChildOffice } from '../src/core/org';
 import { paletteActions, type PaletteContext } from '../src/renderer/app/paletteActions';
+import { PersonalTab } from '../src/renderer/features/personal-data';
+import { CadreScreen } from '../src/renderer/pages/cadre';
 import { HkaiScreen } from '../src/renderer/pages/hkai';
 import { useHkai } from '../src/renderer/pages/hkai/model/useHkai';
 import { HkaiMovesCard } from '../src/renderer/pages/hkai/ui/HkaiMovesCard';
 import { hkaiSheets } from '../src/renderer/pages/hkai/ui/HkaiSheets';
+import { PeopleScreen } from '../src/renderer/pages/people';
 import { StatusesPage } from '../src/renderer/pages/statuses';
 import { ScopeCtx, type ScopeValue } from '../src/renderer/shared/model';
 import { LeaveTab } from '../src/renderer/widgets/cadre-sheet/ui/LeaveTab';
@@ -20,6 +23,7 @@ import { RequestsCard } from '../src/renderer/widgets/requests';
 import { addDays } from '../src/shared/dates';
 import type { AppState, Status } from '../src/shared/domain';
 import { elementOf, loadWorld, withState, type BehaviourWorld } from './support/behaviour';
+import { startSession } from './support/probe';
 import * as H from './support/screens-harness';
 
 // server render of the sheets (portals) and of `useSyncExternalStore`, as the other screen tests do
@@ -187,5 +191,141 @@ describe('Ctrl+K in a read-only office', () => {
     const ro = titles(true);
     expect(ro.filter((t) => WRITES.includes(t) || t.startsWith('Δήλωσε'))).toEqual([]);
     expect(ro).toContain('Στρατιώτες');
+  });
+});
+
+describe('«Στελέχη» in a read-only office: the last write gestures', () => {
+  const roster = (s: ScopeName, w = world, params = {}) =>
+    H.renderIn(w, 'cadre', params, createElement(ScopeCtx.Provider, { value: SCOPES[s] }, createElement(CadreScreen)));
+  it('no ▲ ▼ and no drag handle; the order column stays, empty', () => {
+    check(
+      (s) => roster(s),
+      ['Πιο πάνω:', 'Πιο κάτω:', 'draggable="true"', 'Σύρε για να αλλάξεις σειρά'],
+      [world.state.cadreList[0].last],
+    );
+    // a direct child span per column: the row has as many as the header in every scope
+    for (const s of [...RO, 'own'] as ScopeName[]) {
+      const html = flat(roster(s));
+      expect(html, s).toMatch(
+        s === 'own'
+          ? /role="row" tabindex="0" draggable="true"><span class="cadre-ord"/
+          : /role="row" tabindex="0"><span><\/span>/,
+      );
+    }
+  });
+  it('Alt+↓ and a drop move nobody in a read-only office; the own office moves', () => {
+    const moves = (s: ScopeName) => {
+      const run = vi.fn(async () => null);
+      const w = withState(world, world.state, { run });
+      const session = startSession(() => roster(s, w));
+      try {
+        session.render();
+        const [row] = session.handlers('onKeyDown', /./).filter((r) => r.props.role === 'row');
+        (row.props.onKeyDown as (e: object) => void)({ key: 'ArrowDown', altKey: true, preventDefault() {} });
+        expect(row.props.onDragStart === undefined, s).toBe(s !== 'own');
+        return run.mock.calls.length;
+      } finally {
+        session.stop();
+      }
+    };
+    expect(moves('own')).toBe(1);
+    expect(moves('child')).toBe(0);
+    expect(moves('all')).toBe(0);
+  });
+  it('an empty list: no «Πέρασε το πρώτο»; the sentence stays', () => {
+    const empty = withState(world, { ...world.state, cadreList: [] });
+    check((s) => roster(s, empty), ['Πέρασε το πρώτο'], ['Δεν έχουν μπει στελέχη']);
+  });
+  it('the drag hint of «Πρόγραμμα αδειών» and the click hint of «Υπηρεσίες στελεχών» are gone; the legend stays', () => {
+    const view = (s: ScopeName, cview: string, w = world) => roster(s, w, { cview });
+    // «Υπηρεσίες στελεχών» draws its grid only with a group of services and a member in it
+    const cid = world.state.cadreList.find((c) => c.active)?.id as string;
+    const svc = { id: 's1', name: 'Αξιωματικός ΑΥΔΜ', short: 'ΑΥΔΜ', perDay: 1, h24: true, hkCol: 'yp' };
+    const cadreDuty = { groups: [{ id: 'g1', name: 'ΑΥΔΜ', services: [svc] }] } as AppState['settings']['cadreDuty'];
+    const duty = withState(world, {
+      ...world.state,
+      settings: { ...world.state.settings, cadreDuty },
+      cadreDutyOf: { [cid]: { group: 'g1' } },
+    });
+    check(
+      (s) => view(s, 'plan'),
+      ['Σύρε πάνω στις μέρες ενός στελέχους', 'Σύρε πάνω στις μέρες για να βάλεις'],
+      ['Πρόγραμμα αδειών του μήνα: ποιος λείπει και πότε.', 'Αργία'],
+    );
+    check((s) => view(s, 'duty', duty), ['Κλικ σε κελί'], ['Δεν θέλει υπηρεσία']);
+  });
+});
+
+describe('«Δυναμολόγιο» in a read-only office: the last write gestures', () => {
+  const tab = (s: ScopeName, ptab: string) => render(s, 'people', { ptab }, createElement(PeopleScreen));
+  it('«Ημερολόγιο μήνα»: no «Σύρε πάνω στις μέρες…»; «Ημερολόγιο κωλυομένων»: no «Πάτα ένα κελί…»', () => {
+    check((s) => tab(s, 'cal'), ['Σύρε πάνω στις μέρες ενός στρατιώτη'], ['Υπόμνημα']);
+    check((s) => tab(s, 'imer'), ['Πάτα ένα κελί'], ['Γεμίζει μόνο του από άδειες, ιατρικά, υπηρεσίες και πόστα.']);
+  });
+  it('the «Επιλογή» bar turned on in the own office is gone when the office turns read-only, back after', () => {
+    let scope: ScopeName = 'own';
+    const session = startSession(() => tab(scope, 'list'));
+    type Row = { key: string; onClick?: () => void };
+    try {
+      session.render();
+      const menu = session.elements().find((r) => Array.isArray(r.props.sections));
+      const rows = (menu!.props.sections as { rows: Row[] }[]).flatMap((x) => x.rows);
+      rows.find((r) => r.key === 'pick')?.onClick?.();
+      const BAR = 'aria-label="Επιλογή στρατιωτών"';
+      expect(session.render()).toContain(BAR);
+      for (const s of RO) {
+        scope = s;
+        expect(session.render(), s).not.toContain(BAR);
+      }
+      scope = 'own';
+      expect(session.render()).toContain(BAR);
+    } finally {
+      session.stop();
+    }
+  });
+});
+
+describe('«Προσωπικά» in a read-only office', () => {
+  const p = () => world.state.people[0];
+  const personal = (s: ScopeName, w = world) =>
+    H.renderIn(
+      w,
+      'people',
+      {},
+      createElement(
+        ScopeCtx.Provider,
+        { value: SCOPES[s] },
+        createElement(PersonalTab, { who: { pid: p().id }, rec: p() }),
+      ),
+    );
+  it('the fields stay where they are, read only (text) or disabled (lists); the own office edits', () => {
+    const own = personal('own');
+    expect(own).not.toMatch(/readonly|disabled/);
+    for (const s of RO) {
+      const out = personal(s);
+      expect(out.match(/readonly=""/g)?.length, s).toBe(5); // IBAN, ΑΜΚΑ, ΑΦΜ, e-mail, relative's e-mail
+      expect(out, s).toContain('disabled=""');
+      expect(out.replace(/ (readonly|disabled)=""/g, ''), s).toBe(own);
+    }
+  });
+  it('neither a blur nor closing the card saves in a read-only office', () => {
+    const saves = (s: ScopeName) => {
+      const run = vi.fn(async () => null);
+      const session = startSession(() => personal(s, withState(world, world.state, { run })));
+      session.render();
+      session.seedState((v) => typeof v === 'object' && v !== null && 'iban' in v, {
+        ...{ iban: '', amka: '', afm: '', email: '', relEmail: '', blood: '' },
+        iban: 'GR16 0110 1250 0000 0001 2300 695',
+      });
+      session.render();
+      session.flushEffects();
+      const iban = session.elements().find((r) => r.props.id === 'pr-iban');
+      (iban!.props.onBlur as () => void)();
+      session.stop(); // the close of the card: its cleanup saves what was typed
+      return run.mock.calls.length;
+    };
+    expect(saves('own')).toBeGreaterThan(0);
+    expect(saves('child')).toBe(0);
+    expect(saves('all')).toBe(0);
   });
 });

@@ -42,13 +42,16 @@ const totRows = (tot: ImerPart['tot'], label: string) =>
 
 type ImerModel = ReturnType<typeof useImer>;
 
-// Title, the buttons that make the Excel or the print, the codes dialog and the signatures.
-function header(m: ImerModel) {
+// Title, the buttons that make the Excel or the print, the codes dialog and the signatures (`ro`: none, and no cell hint).
+function header(m: ImerModel, ro: boolean) {
   const { xl, go, setCodes, today, hp } = m;
   return (
     <PageHeader
       title="Ημερολόγιο κωλυομένων και απόντων"
-      sub="Γεμίζει μόνο του από άδειες, ιατρικά, υπηρεσίες και πόστα. Πάτα ένα κελί για να το αλλάξεις με το χέρι."
+      sub={
+        'Γεμίζει μόνο του από άδειες, ιατρικά, υπηρεσίες και πόστα.' +
+        (ro ? '' : ' Πάτα ένα κελί για να το αλλάξεις με το χέρι.')
+      }
     >
       {/* a read-only office makes no paper and changes no codes (Office levels 1.7) */}
       <Writable>
@@ -266,7 +269,7 @@ export function ImerTab() {
   const ro = useReadOnly(); // a cell of a read-only office opens nothing: its dialog saves
   return (
     <div>
-      {header(m)}
+      {header(m, ro)}
       {toolbar(m)}
       {n === 0 || !grid.days.length ? (
         <div className="ui-card empty">

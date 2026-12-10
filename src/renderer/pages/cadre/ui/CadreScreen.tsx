@@ -174,9 +174,11 @@ export function CadreScreen() {
             <>
               Δεν έχουν μπει στελέχη. Αν δεν τα περάσεις, η {HK()} παίρνει τους αριθμούς ανά βαθμό που γράφεις στην
               οθόνη της.{' '}
-              <Button variant="link" onClick={() => setEdit({ hk: 'Λοχίες' })}>
-                Πέρασε το πρώτο
-              </Button>
+              <Writable>
+                <Button variant="link" onClick={() => setEdit({ hk: 'Λοχίες' })}>
+                  Πέρασε το πρώτο
+                </Button>
+              </Writable>
             </>
           ) : (
             <>

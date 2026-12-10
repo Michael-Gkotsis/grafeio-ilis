@@ -7,7 +7,7 @@
 import { useState, type ReactNode } from 'react';
 import type { Cadre } from '../../../../shared/domain';
 import { DutyPersonDialog } from '../../../features/cadre-edit';
-import { useNav } from '../../../shared/model';
+import { useNav, useReadOnly } from '../../../shared/model';
 import { PageHeader } from '../../../shared/ui';
 import { CadreDutyView } from './CadreDutyView';
 import { CadrePlanView } from './CadrePlanView';
@@ -22,6 +22,7 @@ export interface CadreAltViewProps {
 export function CadreAltView({ view, tabs }: CadreAltViewProps) {
   const nav = useNav();
   const [dutyFor, setDutyFor] = useState<Cadre | null>(null);
+  const ro = useReadOnly(); // the drag writes: a read-only office gets no drag hint (Office levels 1.7)
   if (view === 'duty')
     return (
       <div>
@@ -38,7 +39,10 @@ export function CadreAltView({ view, tabs }: CadreAltViewProps) {
     <div>
       <PageHeader
         title="Στελέχη"
-        sub="Πρόγραμμα αδειών του μήνα: ποιος λείπει και πότε. Σύρε πάνω στις μέρες για να βάλεις άδεια ή απαλλαγή."
+        sub={
+          'Πρόγραμμα αδειών του μήνα: ποιος λείπει και πότε.' +
+          (ro ? '' : ' Σύρε πάνω στις μέρες για να βάλεις άδεια ή απαλλαγή.')
+        }
       />
       {tabs}
       <CadrePlanView onOpen={(id: string, ids: string[]) => nav.openCadre(id, ids)} />
