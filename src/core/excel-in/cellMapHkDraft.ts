@@ -145,9 +145,15 @@ export function hkPrune(d: HkDraft, sheet: HkSheet, settings: Settings): HkDraft
   return skip.length === d.skip.length ? d : { ...d, skip };
 }
 
-/** What would be missing if the user also accepted the open proposals: the screen does not call a yellow cell «missing». */
-export function hkCoverShown(d: HkDraft, props: MapHead[], sheet: HkSheet, settings: Settings): HkCover {
-  return hkCover(settings, [...hkSlots(d, sheet), ...crossSlots(hkPropCells(d, props, sheet))], d.skip);
+/** What would be missing if the user also accepted the open proposals (`lines` = the yellow cells of single lines): the screen does not call a yellow cell «missing». */
+export function hkCoverShown(
+  d: HkDraft,
+  props: MapHead[],
+  sheet: HkSheet,
+  settings: Settings,
+  lines: CrossCell[] = [],
+): HkCover {
+  return hkCover(settings, [...hkSlots(d, sheet), ...crossSlots([...hkPropCells(d, props, sheet), ...lines])], d.skip);
 }
 
 /** The names of the rows, states and back page items behind `skip` keys, as the screen shows them. */
@@ -229,8 +235,8 @@ export function leftGuess(ref: string, sheet: HkSheet, settings: Settings): Left
     : { ref: at, text, row: guess.row, col: null };
 }
 
-/** The choices of «what it counts» on the screen. */
-export type ColPick = 'states' | 'placed' | 'attached' | 'force' | 'prov' | 'sumK' | 'sumA' | 'avail';
+/** The choices of «what it counts» on the screen. `svc` (the men of a service, cellMapHkSvc.ts) has its own place in the list. */
+export type ColPick = 'states' | 'placed' | 'attached' | 'force' | 'prov' | 'sumK' | 'sumA' | 'avail' | 'svc';
 
 /** The choices of «what it counts», in the order the screen lists them. */
 export const COL_PICKS: { value: ColPick; label: string }[] = [
@@ -266,7 +272,7 @@ export function pickOfCol(col: ColRule, settings: Settings): ColPick {
  * @returns null when `states` has no state
  */
 export function colOfPick(pick: ColPick, keys: string[], settings: Settings): ColRule | null {
-  if (pick === 'states') return keys.length ? { t: 'state', keys } : null;
+  if (pick === 'states' || pick === 'svc') return keys.length ? { t: 'state', keys } : null;
   return pick === 'force' ? { t: 'force' } : defaultColRule(pick, hkColsOf(settings.lists));
 }
 

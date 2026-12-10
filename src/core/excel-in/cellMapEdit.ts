@@ -31,6 +31,7 @@ import {
   type SeatPart,
 } from './cellMap';
 import { cdOf } from './cellMapSources';
+import { seatHasCell } from './cellMapSeats';
 import { rcRef, refRC } from './cellMapShift';
 
 export {
@@ -81,6 +82,8 @@ export interface MapModel {
   heads?: MapHead[];
   /** The cells inside a merge, not its first cell; the app never writes them. */
   kids?: string[];
+  /** ΗΚΑΙ only: a label of a single line («ΤΙΜΩΡΗΜΕΝΟΙ:») → the box to its right with a cell look (`lineLabels`; PR 2.14). */
+  boxes?: Record<string, string>;
   /** ΗΚΑΙ only: the first cell of every merge → how many rows and columns it takes («Πρόσθεσε στο έντυπο», step 4b). */
   spans?: Record<string, [number, number]>;
   /**
@@ -244,15 +247,12 @@ export function slotAt(slots: MapSlot[], ref: string): MapSlot | undefined {
 }
 
 /**
- * The seats of a service that have no cell yet for this part. The cells `refs` do not count: they take a seat again.
+ * The seats of a service that have no cell yet for this part (any cell with a name counts for a name part). The cells
+ * `refs` do not count: they take a seat again.
  * @returns seat keys in the order of the service; empty when every seat has a cell
  */
 export function freeSeats(svc: SvcOpt, slots: MapSlot[], part: SeatPart, refs: string[]): string[] {
-  const own = new Set(refs);
-  const used = new Set(
-    slots.flatMap((slot) => (slot.t === 'seat' && slot.part === part && !own.has(slot.ref) ? [slot.k] : [])),
-  );
-  return svc.seats.map((seat) => seat.k).filter((k) => !used.has(k));
+  return svc.seats.map((seat) => seat.k).filter((k) => !seatHasCell(slots, k, part, refs));
 }
 
 /** Cell i gets seat i (top to bottom); cells with no seat left get nothing. */

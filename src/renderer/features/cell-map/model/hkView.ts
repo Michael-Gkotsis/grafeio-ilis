@@ -25,12 +25,18 @@ import {
   type HkSheet,
 } from '../../../../core/excel-in/cellMapHk';
 import { hkCoverShown, hkPropCells, hkSlots, hkWhyNot, type HkDraft } from '../../../../core/excel-in/cellMapHkDraft';
+import { hkLines } from '../../../../core/excel-in/cellMapHkLines';
 import type { Mark } from './draft';
 
-type Model = Pick<MapModel, 'texts' | 'fx' | 'kids'>;
+type Model = Pick<MapModel, 'texts' | 'fx' | 'kids' | 'boxes'>;
 
 /** The sheet of a loaded model as the ΗΚΑΙ rules read it. */
-export const sheetOf = (model: Model): HkSheet => ({ texts: model.texts, fx: model.fx, kids: model.kids });
+export const sheetOf = (model: Model): HkSheet => ({
+  texts: model.texts,
+  fx: model.fx,
+  kids: model.kids,
+  boxes: model.boxes,
+});
 
 /** «1 κελί» / «N κελιά». */
 export const cellsText = (n: number): string => (n === 1 ? '1 κελί' : n + ' κελιά');
@@ -46,8 +52,10 @@ export interface HkView {
   slots: MapSlot[];
   /** The cross cells of the answered headings. */
   cross: CrossCell[];
-  /** The yellow cells: what the open proposals would add. */
+  /** The yellow cells: what the open proposals would add, and the single lines the app reads (`lines`). */
   propCells: CrossCell[];
+  /** The yellow cells of single lines («ΤΙΜΩΡΗΜΕΝΟΙ: 3»): a part of `propCells`. */
+  lines: CrossCell[];
   /** The labels that want an answer. */
   ask: HeadAsk[];
   /** Rows and states with no cell, also counting the yellow cells. */
@@ -76,14 +84,16 @@ export function hkView(
 ): HkView {
   const sheet = sheetOf(model);
   const slots = hkSlots(d, sheet);
-  const propCells = hkPropCells(d, props, sheet);
-  const cover = hkCoverShown(d, props, sheet, settings);
+  const lines = hkLines(d, props, sheet, settings);
+  const propCells = [...hkPropCells(d, props, sheet), ...lines];
+  const cover = hkCoverShown(d, props, sheet, settings, lines);
   const started = propCells.length > 0 || slots.some((slot) => slot.t === 'count');
   return {
     sheet,
     slots,
     cross: crossCells(d.heads, sheet),
     propCells,
+    lines,
     ask: askHeads(d.heads, sheet),
     cover,
     started,
@@ -125,7 +135,7 @@ export function hkValues(
   state: AppState,
 ): Record<string, string> {
   const sheet = sheetOf(model);
-  const yellow = hkPropCells(d, props, sheet).map(
+  const yellow = [...hkPropCells(d, props, sheet), ...hkLines(d, props, sheet, state.settings)].map(
     (cell): MapSlot => ({ ref: cell.ref, t: 'count', row: cell.row, col: cell.col }),
   );
   const map = {
@@ -171,10 +181,14 @@ export const backToHeads = (d: HkDraft, refs: string[]): HkDraft => ({
   off: d.off.filter((ref) => !refs.includes(ref)),
 });
 
-/** The draft with every proposal `props` accepted. */
-export const withAllProps = (d: HkDraft, props: MapHead[]): HkDraft => ({
+/** The draft with every proposal `props` accepted, and the cells of single lines `lines` said one by one. */
+export const withAllProps = (d: HkDraft, props: MapHead[], lines: CrossCell[] = []): HkDraft => ({
   ...d,
   heads: [...d.heads, ...props.filter((head) => !d.heads.some((h) => h.ref === head.ref))],
+  own: putSlots(
+    d.own,
+    lines.map((cell): MapSlot => ({ ref: cell.ref, t: 'count', row: cell.row, col: cell.col })),
+  ),
 });
 
 /** The draft with the rows and states `keys` as «not on this form»; null = ask about all of them again. */

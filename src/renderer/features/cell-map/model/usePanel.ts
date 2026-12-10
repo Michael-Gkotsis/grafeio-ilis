@@ -1,8 +1,9 @@
 // The state of the panel «what goes here» of the screen «Χάρτης…», for the selected cells.
 //
 // Purpose: `usePanel` keeps the answer the user builds for the selected cells (a seat of a service, a person of a name
-//   list, a text with the day, or nothing) and proposes the first answer: what the first cell has already, else the first
-//   service that still lacks cells and its next free seats. The answer «person of a list» keeps its own choices
+//   list, a text with the day, or nothing) and proposes the first answer: what the first cell has already, else the kind
+//   of the last cell the user put (a list stays a list, so a list cell is two presses), the first service that still
+//   lacks cells and its next free seats, and rank and name (P-154). The answer «person of a list» keeps its own choices
 //   (ui/ListForm.tsx).
 // Does NOT: change the draft (the caller applies the answer) or draw anything.
 // Owner layer: renderer/features/cell-map. Imports core only.
@@ -20,6 +21,7 @@ import {
   type MapModel,
   type SvcOpt,
 } from '../../../../core/excel-in/cellMapEdit';
+import { columnPart, seatChoices } from '../../../../core/excel-in/cellMapSeats';
 import { cdOf } from '../../../../core/excel-in/cellMapSources';
 import type { Draft } from './draft';
 
@@ -39,8 +41,15 @@ export interface PanelIn {
   cadre?: { value: string; label: string }[];
 }
 
-const kindOf = (slot: MapSlot | undefined, outs: boolean): Kind => {
-  if (!slot) return outs ? 'state' : 'svc';
+/** The kind a cell with no answer opens on: the kind of the cell the user put last (a text cell is not carried over). */
+const nextKind = (slots: MapSlot[], outs: boolean): Kind => {
+  const last = slots[slots.length - 1];
+  if (outs || last?.t === 'list') return 'state';
+  return last?.t === 'seat' && cdOf(last.k) != null ? 'cd' : 'svc';
+};
+
+const kindOf = (slot: MapSlot | undefined, slots: MapSlot[], outs: boolean): Kind => {
+  if (!slot) return nextKind(slots, outs);
   if (slot.t === 'seat' && cdOf(slot.k) != null) return 'cd';
   return slot.t === 'list' ? 'state' : slot.t === 'text' ? 'text' : 'svc';
 };
@@ -52,17 +61,22 @@ const textFor = (model: PanelIn['model'], ref: string) => textWithDay(model.text
 export function usePanel({ model, svcs, d, sel, outs = false, cadre = [] }: PanelIn) {
   const refs = sortRefs(sel);
   const first = slotAt(d.slots, refs[0]) || slotAt(d.props, refs[0]);
-  const [kind, setKind] = useState<Kind>(kindOf(first, outs));
+  const [kind, setKind] = useState<Kind>(kindOf(first, d.slots, outs));
   const svcOf = (k: string) => svcs.find((svc) => svc.seats.some((seat) => seat.k === k))?.value;
   // first choice: the service the cell has already, else the first one that still has seats without a cell
   const [svc, setSvc] = useState<string>(
     (first?.t === 'seat' && svcOf(first.k)) || mapCheck(svcs, d.slots, d.skip).noCell[0]?.value || svcs[0]?.value || '',
   );
-  // the cadre duty: the one the cell has already, else the first of the settings
+  // the cadre duty: the one the cell has already, else the first duty with no cell, else the first of the settings
+  const noCadreCell = cadre.find((duty) => !d.slots.some((slot) => slot.t === 'seat' && slot.k === duty.value));
   const [cdSvc, setCdSvc] = useState<string>(
-    first?.t === 'seat' && cdOf(first.k) != null ? first.k : cadre[0]?.value || '',
+    first?.t === 'seat' && cdOf(first.k) != null ? first.k : noCadreCell?.value || cadre[0]?.value || '',
   );
-  const [part, setPart] = useState<SeatPart>(first?.t === 'seat' ? first.part : 'name');
+  // P-154: a seat cell the user puts writes what the other seat cells of its column write (so a form with a rank column
+  // does not get the rank twice), else rank and name like the cells the app proposes. A cell that has a part keeps it.
+  const [part, setPart] = useState<SeatPart>(
+    first?.t === 'seat' ? first.part : columnPart(d.slots, d.props, refs[0]) || 'who',
+  );
   const cur = svcs.find((x) => x.value === svc);
   const refKey = refs.join();
   // the seats proposed for the cells: the ones the cells have already, else the next free seats of the service
@@ -93,6 +107,8 @@ export function usePanel({ model, svcs, d, sel, outs = false, cadre = [] }: Pane
     cdSvc,
     setCdSvc,
     cur,
+    /** The seats of the service: the ones with no cell first, the ones with a cell last (P-075). */
+    choices: cur ? seatChoices(cur.seats, d.slots, part, refs) : [],
     seatOf,
     pickSeat: (ref: string, k: string) => setPicks({ ...picks, [ref]: k }),
     text,

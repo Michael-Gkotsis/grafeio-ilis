@@ -96,22 +96,24 @@ export function SeatForm({ panel, svcs, apply }: { panel: Panel; svcs: SvcOpt[];
               onChange={(e: ValueEvent) => panel.pickSeat(ref, e.target.value)}
             >
               <option value="">Καμία θέση</option>
-              {(panel.cur?.seats || []).map((seat) => (
+              {panel.choices.map((seat) => (
                 <option key={seat.k} value={seat.k}>
-                  {seat.label}
+                  {(seat.done ? '✓ ' : '') + seat.label}
                 </option>
               ))}
             </Select>
           </div>
         ))}
       </div>
-      <Button
-        disabled={!seatsPicked.length || dup}
-        why={dup ? 'Η ίδια θέση είναι σε δύο κελιά' : !seatsPicked.length ? 'Διάλεξε θέση' : undefined}
-        onClick={() => apply(seatsPicked.map((x): MapSlot => ({ ref: x.ref, t: 'seat', k: x.k, part })))}
-      >
-        Βάλε {cellsText(seatsPicked.length)}
-      </Button>
+      <div className="cmap__put">
+        <Button
+          disabled={!seatsPicked.length || dup}
+          why={dup ? 'Η ίδια θέση είναι σε δύο κελιά' : !seatsPicked.length ? 'Διάλεξε θέση' : undefined}
+          onClick={() => apply(seatsPicked.map((x): MapSlot => ({ ref: x.ref, t: 'seat', k: x.k, part })))}
+        >
+          Βάλε {cellsText(seatsPicked.length)}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -157,13 +159,15 @@ export function CadreForm({
       </div>
       <PartField id="cm-cd-part" panel={panel} />
       <p className="tm__help">Αν κανείς δεν έχει την υπηρεσία εκείνη τη μέρα, το κελί μένει άδειο.</p>
-      <Button
-        disabled={!cdSvc}
-        why="Διάλεξε υπηρεσία"
-        onClick={() => apply(refs.map((ref): MapSlot => ({ ref, t: 'seat', k: cdSvc, part })))}
-      >
-        Βάλε {cellsText(refs.length)}
-      </Button>
+      <div className="cmap__put">
+        <Button
+          disabled={!cdSvc}
+          why="Διάλεξε υπηρεσία"
+          onClick={() => apply(refs.map((ref): MapSlot => ({ ref, t: 'seat', k: cdSvc, part })))}
+        >
+          Βάλε {cellsText(refs.length)}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -195,7 +199,7 @@ export function TextForm({ panel, date, apply }: { panel: Panel; date: ISODate; 
       <p className="tm__help">
         Για τις {dmy(date)} θα γράψει: <b>{upper(mapText(text, date, state)) || '(κενό)'}</b>
       </p>
-      <div className="cmap__acts">
+      <div className="cmap__acts cmap__put">
         <Button
           disabled={!text.trim()}
           why="Γράψε το κείμενο"
@@ -220,14 +224,16 @@ export function NoneForm({ panel, apply }: { panel: Panel; apply: Apply }) {
   return (
     <div className="cmap__form">
       <p className="tm__help">Η εφαρμογή δεν γράφει τίποτα σε αυτά τα κελιά: μένουν όπως είναι στο αρχείο.</p>
-      <Button
-        variant="outline"
-        disabled={!panel.inMap.length && !panel.prop.length}
-        why="Τα κελιά δεν είναι στον χάρτη"
-        onClick={() => apply([], panel.refs)}
-      >
-        Βγάλε από τον χάρτη
-      </Button>
+      <div className="cmap__put">
+        <Button
+          variant="outline"
+          disabled={!panel.inMap.length && !panel.prop.length}
+          why="Τα κελιά δεν είναι στον χάρτη"
+          onClick={() => apply([], panel.refs)}
+        >
+          Βγάλε από τον χάρτη
+        </Button>
+      </div>
     </div>
   );
 }

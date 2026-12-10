@@ -240,9 +240,9 @@ function CheckNotes({ p, view }: { p: HkBodyProps; view: HkView }) {
           </div>
         </Alert>
       )}
-      {props.length > 0 && (
+      {props.length + view.lines.length > 0 && (
         <Alert tone="warn">
-          <span>{props.length} προτάσεις δεν τις έχεις δεχτεί: τα κελιά τους δεν γράφονται.</span>
+          <span>{props.length + view.lines.length} προτάσεις δεν τις έχεις δεχτεί: τα κελιά τους δεν γράφονται.</span>
           <Button size="sm" variant="outline" onClick={() => p.onTab('map')}>
             Δες τες
           </Button>
@@ -314,7 +314,9 @@ export function HkMapBody(p: HkBodyProps) {
         {p.moved && <Badge tone="warn">Το αρχείο άλλαξε</Badge>}
         <Badge tone="ok">{p.bk ? p.bk.all.length : view.slots.length} κελιά στον χάρτη</Badge>
         <Badge>{d.heads.length} επικεφαλίδες</Badge>
-        {props.length > 0 && <Badge tone="warn">{props.length} προτάσεις για έλεγχο</Badge>}
+        {props.length + view.lines.length > 0 && (
+          <Badge tone="warn">{props.length + view.lines.length} προτάσεις για έλεγχο</Badge>
+        )}
         {p.old && p.old.cells.length > 0 && <Badge tone="warn">{oldCount(p.old.cells.length)} χωρίς απάντηση</Badge>}
         {askN > 0 && (
           <Badge tone="bad">{askN === 1 ? '1 ετικέτα θέλει απάντηση' : askN + ' ετικέτες θέλουν απάντηση'}</Badge>

@@ -18,7 +18,8 @@ import { SEEN_WORDS } from '../../../../core/excel-in/cellMapSeen';
 import { MAP_WORDS, mapText } from '../../../../core/excel-in/cellMap';
 import { COL_PICKS, rowText, type ColPick } from '../../../../core/excel-in/cellMapHkDraft';
 import { useStore } from '../../../shared/model';
-import { Button, Select, type ValueEvent } from '../../../shared/ui';
+import { SVC_PICK, svcColumns } from '../../../../core/excel-in/cellMapHkSvc';
+import { Button, GoLink, Select, type ValueEvent } from '../../../shared/ui';
 import type { ColPickState } from '../model/useHkPanel';
 
 const WORD_LABEL: Record<string, string> = {
@@ -136,6 +137,44 @@ function StateGroup({
   );
 }
 
+/** «Οι άνδρες της υπηρεσίας …»: the services that have a column of their own, and the way to make one (P-181). */
+function SvcPick({ settings, c }: { settings: Settings; c: ColPickState }) {
+  const list = svcColumns(settings);
+  return (
+    <div className="cmap__form">
+      {list.length > 0 ? (
+        <div className="field">
+          <label className="field__label" htmlFor="hm-svc">
+            Υπηρεσία
+          </label>
+          <Select
+            id="hm-svc"
+            className="ui-input"
+            value={c.svcId}
+            onChange={(e: ValueEvent) => c.setSvcId(e.target.value)}
+          >
+            <option value="">Διάλεξε υπηρεσία</option>
+            {list.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name + ' (στήλη «' + x.col + '»)'}
+              </option>
+            ))}
+          </Select>
+        </div>
+      ) : (
+        <p className="tm__help">Καμία υπηρεσία δεν έχει δική σου στήλη ΗΚΑΙ ακόμα.</p>
+      )}
+      <p className="tm__help">
+        Οι άνδρες μιας υπηρεσίας μετρούν σε στήλη δική τους: φτιάξε την στις{' '}
+        <GoLink view="templates" params={{ tab: 'hkrows' }}>
+          Ρυθμίσεις › Έξοδοι και ΗΚΑΙ › Δικές μου στήλες
+        </GoLink>{' '}
+        και διάλεξέ την στη «Στήλη ΗΚΑΙ» της υπηρεσίας.
+      </p>
+    </div>
+  );
+}
+
 /** What a heading or a cell counts: the choice, and for «states» the states (two or more = their sum). */
 export function ColPickBox({ settings, c }: { settings: Settings; c: ColPickState }) {
   return (
@@ -150,18 +189,22 @@ export function ColPickBox({ settings, c }: { settings: Settings; c: ColPickStat
           value={c.pick}
           onChange={(e: ValueEvent) => c.setPick(e.target.value as ColPick)}
         >
-          {COL_PICKS.map((x) => (
+          {[...COL_PICKS, SVC_PICK].map((x) => (
             <option key={x.value} value={x.value}>
               {x.label}
             </option>
           ))}
         </Select>
       </div>
+      {c.pick === 'svc' && <SvcPick settings={settings} c={c} />}
       {c.pick === 'states' && (
         <>
           <StateGroup title="Κωλυόμενοι" keys={kolKeysOf(settings.lists)} c={c} settings={settings} />
           <StateGroup title="Απόντες" keys={absKeysOf(settings.lists)} c={c} settings={settings} />
-          <p className="tm__help">Δύο ή περισσότερες μαζί = το άθροισμά τους (π.χ. «ΑΔΕΙΑ» = κανονικές + ειδικές).</p>
+          <p className="tm__help">
+            Δύο ή περισσότερες μαζί = το άθροισμά τους (π.χ. «ΑΔΕΙΑ» = κανονικές + ειδικές). Για τους άνδρες μιας
+            υπηρεσίας διάλεξε πάνω «{SVC_PICK.label}».
+          </p>
         </>
       )}
     </div>
@@ -208,18 +251,20 @@ export function DayText({ id, label, text, setText, date, onPut, onEmpty }: DayT
       <p className="tm__help">
         Για τις {dmy(date)} θα γράψει: <b>{upper(mapText(text, date, state)) || '(κενό)'}</b>
       </p>
-      <Button disabled={!text.trim()} why="Γράψε το κείμενο" onClick={onPut}>
-        Βάλε
-      </Button>
-      {onEmpty && (
-        <Button
-          variant="outline"
-          data-tip="Η εφαρμογή σβήνει ό,τι γράφει το αρχείο σε αυτό το κελί (π.χ. σταθερό όνομα ή ώρες που δεν ισχύουν)"
-          onClick={onEmpty}
-        >
-          Άδειο κελί
+      <div className="cmap__put">
+        <Button disabled={!text.trim()} why="Γράψε το κείμενο" onClick={onPut}>
+          Βάλε
         </Button>
-      )}
+        {onEmpty && (
+          <Button
+            variant="outline"
+            data-tip="Η εφαρμογή σβήνει ό,τι γράφει το αρχείο σε αυτό το κελί (π.χ. σταθερό όνομα ή ώρες που δεν ισχύουν)"
+            onClick={onEmpty}
+          >
+            Άδειο κελί
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

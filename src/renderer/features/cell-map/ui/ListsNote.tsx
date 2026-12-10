@@ -102,16 +102,34 @@ export function SideSelect({ sheets, main, value, slots, busy, onChange }: SideS
   );
 }
 
-/** The Εξοδούχοι file: the map has no list of Εξοδούχοι or Παραμένοντες yet. `others` = the file has more sheets. */
-export function OutsHint({ slots, others }: { slots: MapSlot[]; others: boolean }) {
-  const has = (id: string) => slots.some((slot) => slot.t === 'list' && slot.state === id);
-  const miss = [...(has('out:OUT') ? [] : ['εξοδούχων']), ...(has('out:STAY') ? [] : ['παραμενόντων'])];
-  if (!miss.length) return null;
+const OUTS_LISTS: [string, string][] = [
+  ['out:OUT', 'εξοδούχων'],
+  ['out:STAY', 'παραμενόντων'],
+];
+const hasList = (slots: MapSlot[], id: string) => slots.some((slot) => slot.t === 'list' && slot.state === id);
+
+/**
+ * The Εξοδούχοι file: the map has no list of Εξοδούχοι or Παραμένοντες yet. A list the app proposes (yellow cells) is
+ * not «missing»: the message says to accept it (P-085). `others` = the file has more sheets.
+ */
+export function OutsHint({ slots, props, others }: { slots: MapSlot[]; props: MapSlot[]; others: boolean }) {
+  const lacks = OUTS_LISTS.filter(([id]) => !hasList(slots, id));
+  const names = (list: [string, string][]) => list.map(([, name]) => name);
+  const proposed = lacks.filter(([id]) => hasList(props, id));
+  const miss = lacks.filter(([id]) => !hasList(props, id));
+  if (!lacks.length) return null;
   return (
-    <Alert tone={has('out:OUT') ? 'info' : 'warn'}>
+    <Alert tone={hasList(slots, 'out:OUT') || hasList(props, 'out:OUT') ? 'info' : 'warn'}>
       <span>
-        Ο χάρτης δεν έχει λίστα {miss.join(' ούτε ')}. Διάλεξε τα κελιά της στην εικόνα και πάτα «Άτομο λίστας».
-        {others ? ' Αν είναι σε άλλο φύλλο, διάλεξέ το στο «Άλλο φύλλο του αρχείου».' : ''}
+        {proposed.length > 0 &&
+          'Η εφαρμογή προτείνει λίστα ' +
+            names(proposed).join(' και ') +
+            ' (κίτρινα κελιά): πάτα «Δέξου» αν είναι σωστή. '}
+        {miss.length > 0 &&
+          'Ο χάρτης δεν έχει λίστα ' +
+            names(miss).join(' ούτε ') +
+            '. Διάλεξε τα κελιά της στην εικόνα και πάτα «Άτομο λίστας».' +
+            (others ? ' Αν είναι σε άλλο φύλλο, διάλεξέ το στο «Άλλο φύλλο του αρχείου».' : '')}
       </span>
     </Alert>
   );

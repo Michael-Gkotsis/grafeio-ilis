@@ -39,6 +39,7 @@ import { detectSvc, matchSvc, svcTargets, type SvcSheet } from '../core/excel-in
 import type { SheetModel } from '../core/excel-in/sheetModel';
 import type { StoredCellMap } from '../core/model/cellMapStore';
 import { proposeBack } from './cellBackPropose';
+import { lineBoxes } from './cellMapBoxes';
 import { carryMap, priorKept, withMoved } from './cellMapCarry';
 import { outsSheet, proposeOuts } from './cellMapOuts';
 import { mergeSpans, sheetText, visibleSheets } from './cellMapSheet';
@@ -276,6 +277,7 @@ export async function hkModelOf(
     texts: read.texts,
     fx: read.fx,
     kids: read.kids,
+    boxes: await lineBoxes(run.buf, read.name, read, s.settings),
     heads: read.heads,
     props: await proposeBack(run.buf, shown, s),
     saved,
