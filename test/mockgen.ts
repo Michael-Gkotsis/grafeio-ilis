@@ -63,6 +63,19 @@ export interface Mock {
   desc: string[];
 }
 
+// ------------------------------------------------------------------ memo (test speed)
+// The generators are seeded: the same arguments give the same file and truth. ExcelJS makes them slow, and several test files
+// ask for the same file again (another loop over the same seeds). The first call makes it; every call returns its OWN copy
+// (structuredClone, Buffers kept as Buffers), so a caller that changes what it got never changes what another caller gets.
+const made = new Map<string, Promise<unknown>>();
+async function once<T extends object>(key: string, make: () => Promise<T>): Promise<T> {
+  if (!made.has(key)) made.set(key, make());
+  const v = (await made.get(key)) as T;
+  const copy = structuredClone(v) as Record<string, unknown>;
+  for (const [k, x] of Object.entries(v)) if (Buffer.isBuffer(x)) copy[k] = Buffer.from(x);
+  return copy as T;
+}
+
 // ------------------------------------------------------------------ sheet helper (0-based)
 class S {
   constructor(readonly ws: ExcelJS.Worksheet) {}
@@ -930,7 +943,9 @@ const rand = (r: Rnd): { top: number; left: number; plain: boolean; mode: HkOpts
   mode: pick(r, ['formulas', 'values', 'numbers'] as const),
 });
 
-export async function genMock(kind: MockKind, seed: number): Promise<Mock> {
+/** A mock file of `kind` with its truth; seeded (same args, same file), memoized: each call gets its own copy. @see test/shape-accuracy.test.ts */
+export const genMock = (kind: MockKind, seed: number): Promise<Mock> => once('mock ' + kind + ' ' + seed, () => makeMock(kind, seed));
+async function makeMock(kind: MockKind, seed: number): Promise<Mock> {
   const r = rng(seed * 7919 + KINDS.concat(REAL_KINDS).indexOf(kind) * 104729 + 13);
   const wb = new ExcelJS.Workbook();
   const items: Item[] = [];
@@ -1994,7 +2009,10 @@ const ACC_RANK: Record<string, string> = { 'Επίλαρχοι': 'Ταγματά
 const ACC_STATUS: Record<string, string> = { ka: 'Κανονική Άδεια', an: 'Αναρρωτική Άδεια', eid: 'Ειδική Άδεια', nos: 'Νοσοκομείο', apal: 'Απαλλαγή', ekp: 'Εκπαίδευση', fp: 'Φύλλο Πορείας', adik: 'Αδικαιολογήτως Απών' };
 const OWN_COLS: { text: string; key?: string; split?: boolean }[] = [{ text: 'Βραχονησίδα', key: 'fyl' }, { text: 'Σιτιστές - Γραφείς - Μάγειρες', key: 'mag' }, { text: 'ΛΑΦ Πόλης' }, { text: 'ΕΚΕ' }, { text: 'Σε ειδική Υπηρεσίας' }];
 
-export async function genFillMock(seed: number, force: Partial<FillFlags> = {}): Promise<FillMock> {
+/** A unit ΗΚΑΙ/ΗΚΑΛ template with its state and the truth of every cell; seeded, memoized: each call gets its own copy. @see test/fill-adaptive.test.ts */
+export const genFillMock = (seed: number, force: Partial<FillFlags> = {}): Promise<FillMock> =>
+  once('fill ' + seed + ' ' + JSON.stringify(force), () => makeFillMock(seed, force));
+async function makeFillMock(seed: number, force: Partial<FillFlags>): Promise<FillMock> {
   const r = rng(seed * 6700417 + 91);
   const f: FillFlags = {
     lochos: chance(r, 0.3), own: chance(r, 0.3), originSplit: false, rankSplit: false, countifs: chance(r, 0.25),
@@ -2363,7 +2381,9 @@ export interface UnitRoster { buf: Buffer; master: string; abs: string; pres: st
 const U_SYL = [['ΚΑΡ', 'ΜΑΝ', 'ΠΑΠ', 'ΣΤΑ', 'ΒΛΑ', 'ΔΗΜ', 'ΧΡΙ', 'ΛΥΚ'], ['ΑΛ', 'ΟΝ', 'ΕΡ', 'ΙΩ', 'ΥΡ', 'ΑΝ', 'ΟΥΛ', 'ΕΛ'], ['ΛΗΣ', 'ΤΗΣ', 'ΝΗΣ', 'ΔΗΣ', 'ΡΑΣ', 'ΚΟΣ', 'ΜΟΣ', 'ΣΟΣ']];
 const U_FIRST = ['ΓΕΩΡΓΙΟΣ', 'ΝΙΚΟΛΑΟΣ', 'ΙΩΑΝΝΗΣ', 'ΔΗΜΗΤΡΙΟΣ', 'ΚΩΝΣΤΑΝΤΙΝΟΣ', 'ΑΝΤΩΝΙΟΣ', 'ΧΡΗΣΤΟΣ', 'ΘΕΟΔΩΡΟΣ', 'ΠΑΝΑΓΙΩΤΗΣ', 'ΕΥΑΓΓΕΛΟΣ'];
 const uName = (i: number) => U_SYL[0][i % 8] + U_SYL[1][((i / 8) | 0) % 8] + U_SYL[2][((i / 64) | 0) % 8];
-export async function genUnitRoster(seed: number): Promise<UnitRoster> {
+/** A unit's own roster with its truth per person; seeded, memoized: each call gets its own copy. @see test/roster-unit.test.ts */
+export const genUnitRoster = (seed: number): Promise<UnitRoster> => once('roster ' + seed, () => makeUnitRoster(seed));
+async function makeUnitRoster(seed: number): Promise<UnitRoster> {
   const r = rng(seed * 7919 + 13); const wb = new ExcelJS.Workbook();
   const master = pick(r, ['ΑΛΦΑΒΗΤΙΚΗ ΚΑΤΑΣΤΑΣΗ', 'ΚΑΤΑΛΟΓΟΣ', 'ΔΥΝΑΜΗ ΑΛΦΑΒΗΤΙΚΑ']);
   const abs = 'ΑΝΑΛΥΤΙΚΗ ΚΑΤΑΣΤΑΣΗ ΑΠΟΝΤΩΝ', pres = 'ΠΑΡΟΝΤΕΣ', summary = 'ΔΚΤΗΣ';
