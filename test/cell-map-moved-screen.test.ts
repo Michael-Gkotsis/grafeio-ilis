@@ -31,6 +31,7 @@ import { CellMapDialog, HkMapDialog, MOVED_LATER, MOVED_WHY, MovedBox, movedWhy,
 import { StoreCtx } from '../src/renderer/shared/model';
 import { ToastProvider } from '../src/renderer/shared/ui';
 import type { MapScreen } from '../src/shared/ipc/cellMap';
+import { mapIdle, waitUntil } from './support/wait';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const D = '2026-10-27', D2 = '2026-11-16'; let seq = 0; const ctx: Ctx = { today: D, newId: () => 'u' + ++seq };
@@ -171,7 +172,7 @@ describe('το παράθυρο «Χάρτης…» των Υπηρεσιών ό
     await mount(React.createElement(CellMapDialog, { form: 'frouraSpen', onClose() {} }), st, D2);
     const text = () => (document.body.textContent || '');
     expect(text()).toContain('Το φύλλο «ΚΥ», που είχε ο χάρτης, δεν υπάρχει πια στο αρχείο.'); expect(btn(/^Όπως ήταν$/)).toBeTruthy();
-    await press(/^Μετάφερε τον χάρτη σε αυτό το φύλλο$/); await act(async () => { await new Promise(r => setTimeout(r, 50)); });
+    await press(/^Μετάφερε τον χάρτη σε αυτό το φύλλο$/); await waitUntil(mapIdle, 'το main μετέφερε τον χάρτη (χωρίς «Διαβάζεται το αρχείο…»)', 30000);
     expect(asked).toEqual([{}, { sheet: m.sheet, phase: 'spen', moveTo: true }]);
     expect(text()).toContain(map.slots.length + ' κελιά σε άλλη θέση.'); expect(text()).not.toContain('δεν υπάρχει πια στο αρχείο'); expect(tint()).toContain('td[data-a="D6"]');
   }, 60000);

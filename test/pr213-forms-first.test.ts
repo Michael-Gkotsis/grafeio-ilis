@@ -13,6 +13,7 @@ import { defaultBinding, defaultText, pickedBinding } from '../src/renderer/page
 import { ExportProvider, StoreCtx, useExport } from '../src/renderer/shared/model';
 import { ToastProvider } from '../src/renderer/shared/ui';
 import type { FormInfo } from '../src/shared/ipc/tpl';
+import { waitUntil } from './support/wait';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const slots = (n: number) => Array.from({ length: n }, (_, i) => ({ ref: 'A' + (i + 1), t: 'text', text: 'x' })) as CellMap['slots'];
@@ -91,7 +92,6 @@ describe('το παράθυρο ελέγχου προσφέρει «Μία φο�
     const e = console.error; vi.spyOn(console, 'error').mockImplementation((...a: unknown[]) => { if (!/^Warning:/.test(String(a[0]))) e(...a); });
   });
   afterEach(() => { if (root) act(() => root!.unmount()); host?.remove(); root = null; host = null; });
-  const settle = async () => { for (let i = 0; i < 12; i++) await act(async () => { await new Promise(r => setTimeout(r, 5)); }); };
   const btn = (re: RegExp) => [...document.body.querySelectorAll('button')].find(x => re.test(x.textContent || '')) as HTMLButtonElement | undefined;
   function Go() { const ex = useExport(); return React.createElement('button', { onClick: () => { ex('hkai', '2026-10-13', 'η ΗΚΑΙ'); } }, 'βγάλε'); }
   const run = async (first: object) => {
@@ -100,13 +100,13 @@ describe('το παράθυρο ελέγχου προσφέρει «Μία φο�
     const store: any = { state: fakeState(10), today: '2026-10-13', refresh: async () => {}, sync: async () => {}, run: async () => {} };
     host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host);
     await act(async () => { root!.render(React.createElement(ToastProvider, null, React.createElement(StoreCtx.Provider, { value: store }, React.createElement(ExportProvider, null, React.createElement(Go))))); });
-    await settle(); await act(async () => { btn(/^βγάλε$/)!.click(); }); await settle();
+    await act(async () => { btn(/^βγάλε$/)!.click(); }); await waitUntil(() => !!document.body.querySelector('[role=alertdialog]'), 'το παράθυρο ελέγχου άνοιξε');
     return calls;
   };
   it('με το αρχείο της μονάδας: το κουμπί βγάζει το έντυπο της εφαρμογής μία φορά', async () => {
     const calls = await run({ ok: false, error: 'x', needAck: true, checks: [{ level: 'warn', text: 'Προσοχή' }], ownForm: { form: 'hkai', file: 'ΗΚΑΙ.xlsx' } });
     expect(btn(/^Μία φορά με το έντυπο της εφαρμογής$/)).toBeTruthy(); expect(btn(/^Το ξέρω, συνέχισε$/)).toBeTruthy();
-    await act(async () => { btn(/^Μία φορά με το έντυπο της εφαρμογής$/)!.click(); }); await settle();
+    await act(async () => { btn(/^Μία φορά με το έντυπο της εφαρμογής$/)!.click(); }); await waitUntil(() => calls.length >= 2, 'η δεύτερη εξαγωγή ζητήθηκε');
     expect(calls.map(o => !!(o as any)?.appTpl)).toEqual([false, true]);
   });
   it('χωρίς αρχείο της μονάδας δεν υπάρχει το κουμπί', async () => {

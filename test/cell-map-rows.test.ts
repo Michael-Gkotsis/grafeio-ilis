@@ -29,6 +29,7 @@ import { CellMapDialog, RowsBox, RowsNote, opsText, type RowsProps } from '../sr
 import { StoreCtx } from '../src/renderer/shared/model';
 import { ToastProvider } from '../src/renderer/shared/ui';
 import type { MapScreen } from '../src/shared/ipc/cellMap';
+import { mapIdle, waitUntil } from './support/wait';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const D2 = '2026-11-16'; let seq = 0; const ctx: Ctx = { today: D2, newId: () => 'u' + ++seq };
@@ -194,7 +195,7 @@ describe('γέμισμα, δοκιμή και οθόνη με αλλαγές γ�
     const store: any = { state: s, today: D2, refresh: async () => {}, run: async () => s };
     host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host);
     await act(async () => { root!.render(React.createElement(ToastProvider, null, React.createElement(StoreCtx.Provider, { value: store }, React.createElement(CellMapDialog, { form: 'frouraSpen', onClose() {} })))); });
-    const settle = async () => { for (let i = 0; i < 40; i++) await act(async () => { await new Promise(r => setTimeout(r, 5)); }); };
+    const settle = () => waitUntil(mapIdle, 'το παράθυρο ησύχασε (χωρίς «Διαβάζεται το αρχείο…» και «Αλλάζει το έντυπο…»)');
     await settle();
     const btn = (re: RegExp) => [...document.body.querySelectorAll('button')].find(x => re.test(x.textContent || '')) as HTMLButtonElement | undefined;
     const sr = () => (document.body.querySelector('.cmap__paper .rep-pv__page') as HTMLElement).shadowRoot!;
