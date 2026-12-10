@@ -58,5 +58,8 @@ export function mergeSpans(sheet: SheetModel): Record<string, [number, number]> 
   );
 }
 
-/** The texts, the formula cells and the cells inside merges of one sheet. */
-export const sheetText = (sheet: SheetModel): Required<HkSheet> => ({ ...cellTexts(sheet), kids: mergeKids(sheet) });
+/** The texts, the formula cells and the cells inside merges of one sheet (not the boxes of single lines: `cellMapBoxes.ts`). */
+export const sheetText = (sheet: SheetModel): Required<Omit<HkSheet, 'boxes'>> => ({
+  ...cellTexts(sheet),
+  kids: mergeKids(sheet),
+});
