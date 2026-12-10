@@ -7,12 +7,14 @@
 // Owner layer: renderer/features/cell-map.
 // Why: ported from main (#585, `SelPanel`); one component per answer keeps each one short.
 // Covering test: test/cell-map-screen.test.ts (render and the dialog flow in jsdom).
+import { useMemo } from 'react';
 import type { ISODate } from '../../../../core/lib/dates';
 import { dmy } from '../../../../core/lib/dates';
 import { upper } from '../../../../core/lib/text';
 import { SEEN_WORDS } from '../../../../core/excel-in/cellMapSeen';
 import { MAP_WORDS, SEAT_PARTS, mapText, type MapSlot, type SeatPart } from '../../../../core/excel-in/cellMap';
 import { PART_LABEL, svcCaption, type SvcOpt } from '../../../../core/excel-in/cellMapEdit';
+import { oldKey, permsOf } from '../../../../core/excel-in/cellMapOldIndex';
 import { useStore } from '../../../shared/model';
 import { Alert, Button, Select, type ValueEvent } from '../../../shared/ui';
 import type { Panel } from '../model/usePanel';
@@ -176,6 +178,9 @@ export function CadreForm({
 export function TextForm({ panel, date, apply }: { panel: Panel; date: ISODate; apply: Apply }) {
   const { state } = useStore();
   const { text, refs } = panel;
+  // PR 2.15: the text is the name of the permanent person of a post: «Μόνιμη θέση…» makes the cell follow the post
+  const perms = useMemo(() => permsOf(state), [state.settings.fixed, state.people, state.gone]);
+  const perm = perms.get(oldKey(text));
   return (
     <div className="cmap__form">
       <div className="field">
@@ -214,6 +219,15 @@ export function TextForm({ panel, date, apply }: { panel: Panel; date: ISODate; 
         >
           Άδειο κελί
         </Button>
+        {perm && (
+          <Button
+            variant="outline"
+            data-tip="Το όνομα είναι του μόνιμου ανθρώπου μιας θέσης: το κελί γράφει όποιον έχει τη θέση κάθε μέρα"
+            onClick={() => apply(refs.map((ref): MapSlot => ({ ref, t: 'seat', k: perm.k, part: perm.part })))}
+          >
+            Μόνιμη θέση…
+          </Button>
+        )}
       </div>
     </div>
   );

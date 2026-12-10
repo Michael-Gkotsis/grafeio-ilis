@@ -45,7 +45,7 @@ export const leaveTitle = (n: number): string => 'Εκτός δύναμης: ' +
 
 /** A line of the list before the save. `warn` = the user must look at it. */
 export interface ImpactRow {
-  key: 'seats' | 'exits' | 'held';
+  key: 'seats' | 'exits' | 'held' | 'forms';
   label: string;
   value: string;
   warn?: boolean;
@@ -57,6 +57,7 @@ const SEATS_NAMED = 3;
  * The lines of the list before the save: the seats that empty (and how many today, named), the exits that go and the
  * weapons held. A line with nothing to say is left out.
  * @param due true when the day has come: only then the weapons can be handed in
+ * @param forms the unit's forms whose map writes one of the men by name (PR 2.15, `formsNaming`)
  * @see test/pr21-leave-view.test.ts
  */
 export function impactRows(
@@ -64,6 +65,7 @@ export function impactRows(
   d: Pick<LeaveDraft, 'on' | 'at'>,
   today: ISODate,
   due: boolean,
+  forms: string[] = [],
 ): ImpactRow[] {
   const rows: ImpactRow[] = [];
   if (i.seats.length) {
@@ -89,6 +91,8 @@ export function impactRows(
       value: i.heldCount + (due ? '' : ' · μένουν χρεωμένα ως τις ' + dm(d.on)),
       warn: true,
     });
+  if (forms.length)
+    rows.push({ key: 'forms', label: 'Έντυπα της μονάδας με το όνομά τους', value: forms.join(', '), warn: true });
   return rows;
 }
 
