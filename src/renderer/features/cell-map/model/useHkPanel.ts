@@ -15,6 +15,7 @@ import { useMemo, useState } from 'react';
 import type { Settings } from '../../../../core/model/settings';
 import type { ColRule, RowRule } from '../../../../core/excel-in/hkRules';
 import { hkRowList } from '../../../../core/people/hkRows';
+import { svcColumns } from '../../../../core/excel-in/cellMapHkSvc';
 import type { MapHead, MapSlot } from '../../../../core/excel-in/cellMap';
 import { slotAt, sortRefs, textWithDay, type MapModel } from '../../../../core/excel-in/cellMapEdit';
 import { crossCells, headGuesser, type CrossCell, type HeadAsk } from '../../../../core/excel-in/cellMapHk';
@@ -38,12 +39,18 @@ export type CellKind = 'count' | 'back' | 'text' | 'none';
 
 const stateKeys = (col: ColRule | null): string[] => (col && col.t === 'state' ? col.keys : []);
 
-/** The choice «what it counts», starting from the rule `col0` (null = states, none ticked). */
+/**
+ * The choice «what it counts», starting from the rule `col0` (null = states, none ticked). `svcId` = the service picked
+ * for «Οι άνδρες της υπηρεσίας …»: its own column is the state.
+ */
 export function useColPick(col0: ColRule | null, settings: Settings) {
   const first: ColPick = col0 ? pickOfCol(col0, settings) : 'states';
   const [pick, setPick] = useState<ColPick>(first);
   const [keys, setKeys] = useState<string[]>(first === 'states' ? stateKeys(col0) : []);
-  return { pick, setPick, keys, setKeys, col: colOfPick(pick, keys, settings) };
+  const [svcId, setSvcId] = useState('');
+  const svcKey = svcColumns(settings).find((x) => x.id === svcId)?.key;
+  const col = pick === 'svc' ? colOfPick(pick, svcKey ? [svcKey] : [], settings) : colOfPick(pick, keys, settings);
+  return { pick, setPick, keys, setKeys, svcId, setSvcId, col };
 }
 
 /** What `ColPickBox` needs. */

@@ -96,23 +96,27 @@ function GivesHelp({ s }: { s: HeadPanelState }) {
 function PutButton({ p, s }: { p: HkHeadPanelProps; s: HeadPanelState }) {
   if (s.kind === 'none')
     return (
-      <Button
-        variant="outline"
-        disabled={!s.cur && !s.prop && !s.own}
-        why="Η ετικέτα δεν είναι στον χάρτη"
-        onClick={() => p.setOwn([], [p.refCell])}
-      >
-        Βγάλε από τον χάρτη
-      </Button>
+      <div className="cmap__put">
+        <Button
+          variant="outline"
+          disabled={!s.cur && !s.prop && !s.own}
+          why="Η ετικέτα δεν είναι στον χάρτη"
+          onClick={() => p.setOwn([], [p.refCell])}
+        >
+          Βγάλε από τον χάρτη
+        </Button>
+      </div>
     );
   return (
-    <Button
-      disabled={!s.next}
-      why={s.kind === 'who' ? 'Διάλεξε γραμμές' : 'Διάλεξε κατάσταση'}
-      onClick={() => p.setHead(p.refCell, s.next)}
-    >
-      {s.kind === 'skip' ? 'Δεν μετριέται' : 'Βάλε'}
-    </Button>
+    <div className="cmap__put">
+      <Button
+        disabled={!s.next}
+        why={s.kind === 'who' ? 'Διάλεξε γραμμές' : 'Διάλεξε κατάσταση'}
+        onClick={() => p.setHead(p.refCell, s.next)}
+      >
+        {s.kind === 'skip' ? 'Δεν μετριέται' : 'Βάλε'}
+      </Button>
+    </div>
   );
 }
 
@@ -127,6 +131,13 @@ export function HkHeadPanel(p: HkHeadPanelProps) {
         Ετικέτα {p.refCell}: {quote(p.model, p.refCell)}
       </h3>
       <NowLine p={p} s={s} />
+      {kind !== 'skip' && s.cur?.t !== 'skip' && (
+        <div className="cmap__acts">
+          <Button size="sm" variant="outline" onClick={() => p.setHead(p.refCell, { ref: p.refCell, t: 'skip' })}>
+            Δεν μετριέται
+          </Button>
+        </div>
+      )}
       <div className="field">
         <label className="field__label" htmlFor="hm-kind">
           Τι είναι αυτή η ετικέτα;

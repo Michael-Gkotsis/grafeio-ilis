@@ -84,9 +84,11 @@ export function BackForm(p: BackFormProps) {
         </Select>
       </div>
       <p className="tm__help">{helpOf(item, refs.length)}</p>
-      <Button onClick={() => apply(backSlots(slots, refs, item))}>
-        Βάλε {one ? 'στο κελί' : 'στα ' + refs.length + ' κελιά'}
-      </Button>
+      <div className="cmap__put">
+        <Button onClick={() => apply(backSlots(slots, refs, item))}>
+          Βάλε {one ? 'στο κελί' : 'στα ' + refs.length + ' κελιά'}
+        </Button>
+      </div>
     </div>
   );
 }
