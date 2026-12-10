@@ -1,6 +1,7 @@
 // Η τωρινή μορφή του Excel Εξοδούχων μένει ίδια κελί προς κελί όταν προστίθεται η μορφή «Όλη η δύναμη».
 // Το outs-snapshot.json έχει το sha1 των κελιών (τιμές, στυλ, συγχωνεύσεις, εκτύπωση) ανά τυχαία κατάσταση, μέρα και μορφή, όπως
-// γράφονταν πριν από τη μορφή «Όλη η δύναμη». Αλλαγή που τα αλλάζει επίτηδες: UPDATE_SNAP=1 npx vitest run test/outs-snapshot.test.ts
+// γράφονταν πριν από τη μορφή «Όλη η δύναμη». Αλλαγή που τα αλλάζει επίτηδες: OUTS_UPDATE=1 npx vitest run test/outs-snapshot.test.ts
+// A missing snapshot fails the test; only OUTS_UPDATE=1 writes it.
 import { describe, it, expect } from 'vitest';
 import crypto from 'crypto';
 import fs from 'fs';
@@ -27,7 +28,8 @@ describe('Εξοδούχοι: η τωρινή μορφή ίδια κελί πρ�
         got[seed + ' ' + d + ' ' + fmt] = await digest(r.data) + ' ' + r.name;
       }
     }
-    if (process.env.UPDATE_SNAP || !fs.existsSync(FILE)) { fs.writeFileSync(FILE, JSON.stringify(got, null, 1) + '\n'); return; }
+    if (process.env.OUTS_UPDATE) { fs.writeFileSync(FILE, JSON.stringify(got, null, 1) + '\n'); return; }
+    expect(fs.existsSync(FILE), 'missing ' + FILE + ': create it with OUTS_UPDATE=1').toBe(true);
     expect(got).toEqual(JSON.parse(fs.readFileSync(FILE, 'utf8')));
   }, 120000);
 });
