@@ -7,14 +7,17 @@ Target: Windows 7 x64, Intel Atom, 2 GB RAM, no internet. Runtime: Electron 22 =
 All user-facing texts (screens, Excel, Word, guide) are Greek. Code, identifiers and comments are English
 (quote unit terms as they are, e.g. `«ΗΚΑΙ» back page`).
 
-## Commands (repo root; CI `.github/workflows/elegxos.yml` runs typecheck, test, build and Biome on every PR)
-- `npm test`: vitest over `test/**/*.test.ts`; includes the golden output hashes, screen HTML snapshots and the
-  architecture ratchet. Must pass.
+## Commands (repo root; CI `.github/workflows/elegxos.yml` runs typecheck, both test tiers (parallel jobs), build and Biome on every PR)
+- `npm test`: fast tier, vitest over `test/**/*.test.ts` minus the slow list; includes the golden output hashes, screen
+  HTML snapshots and the architecture ratchet. Must pass. `npm run test:slow`: slow tier (seeded fuzz/soak/property
+  sweeps, `perf`). `npm run test:all`: both (release packaging runs this). Both must pass.
+- Slow list = `SLOW` in `vitest.workspace.mjs`: add a file only when most of its time is loops over many seeds/random
+  states or wall-clock thresholds and it takes > ~8 s alone; deterministic example tests stay fast.
 - `npm run typecheck`: `tsc --noEmit` over src, test, bench. Must pass. `scripts/*.mjs` is not type-checked.
 - `npm run build`: esbuild main/preload + vite renderer into `dist/`. Must pass.
 - `npm run check`: Biome format + lint. CI lints changed files and runs `biome ci` on added files; reformat existing
   files only in their own PR. Import sorting is off on purpose: import order can carry side effects.
-- One test file: `npx vitest run test/<name>.test.ts`
+- One test file (either tier): `npx vitest run test/<name>.test.ts`
 - `npm run gen:print-window`: run after editing `src/main/shared/print/previewWindow/` (a test fails on a stale bundle).
 - UI/structure PRs also: `npm run bench:ui` (headless Linux: `xvfb-run -a npm run bench:ui`; no screen may get slower,
   compare with `npm run bench:compare -- new.json` on the same machine) and `npm run bench:styles` (0 differences
