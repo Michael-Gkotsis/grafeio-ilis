@@ -118,7 +118,7 @@ describe('η ετικέτα στην ΗΚΑΙ: ένα πάτημα για «Δε
     const svc = [...document.querySelectorAll('.ui-dd__pop [role="option"]')].find((x) => /ΠΕΡΙΠΟΛΟΣ/.test(x.textContent || ''))!; await act(async () => { (svc as HTMLElement).click(); });
     expect(btn(/^Βάλε$/)!.disabled).toBe(false); await act(async () => { btn(/^Βάλε$/)!.click(); });
     expect(heads).toEqual([['B2', { ref: 'B2', t: 'col', col: { t: 'state', keys: ['u1'] } }]]);
-    await act(async () => { btn(/Δικές μου στήλες/)!.click(); }); expect(nav.go).toHaveBeenCalledWith('templates', { tab: 'unit' });
+    await act(async () => { btn(/Δικές μου στήλες/)!.click(); }); expect(nav.go).toHaveBeenCalledWith('templates', { tab: 'hkrows' });   // «Δικές μου στήλες» = HkColsCard, section «Έξοδοι και ΗΚΑΙ»
   });
   it('χωρίς υπηρεσία με δική της στήλη το πλαίσιο το λέει και δείχνει τον σύνδεσμο', async () => {
     await open(settings());
