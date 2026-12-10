@@ -293,6 +293,16 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   a copy made before the map is saved is noted in memory (`noteTo` / `copiesFor`) and `saveMap` writes it in `CellMap.copies`. The «no cell» warnings of the back page end with `ADVICE` and give «Άνοιξε τον χάρτη…»
   (`core/excel-in/cellMapAdvice.ts`, `mapOpenOf`). The check window offers «Μία φορά με το έντυπο της εφαρμογής» when the unit's file is in use (`ExportResult.ownForm`, `Gate.own`). The ΗΚΑΙ map screen says ΗΚΑΛ in a Λόχος (`HK()`).
   «Βγάλε όλους όσοι μπορούν» gives a man whose duty of yesterday ends after the exit start the remark «Βγαίνει ΩΩ:ΛΛ (τέλος υπηρεσίας)» (`dutyEndsAfterOut` in `core/outs/autoOut.ts`, `makeAllCan`). Test: `test/pr213-forms-first.test.ts`.
+- «Χάρτης…»: fewer presses for each cell (PR 2.14, Michael 10/12; P-075 P-079 P-184 P-168 P-154 P-181 P-220 P-085b). A new cell of the services
+  map opens on the kind of the last cell put (`nextKind` in `model/usePanel.ts`: a list stays a list), on the next seat with no cell and on the
+  part `who` (rank and name, also for a cadre seat; the one output change: a seat cell placed by hand writes what the proposed ones write).
+  `core/excel-in/cellMapSeats.ts` (`seatHasCell`: any cell with a name is the cell of the seat; `seatChoices`: seats with a cell show «✓» and go
+  last; `freeSeats` uses it). The button that puts an answer is in a `.cmap__put` row, sticky at the bottom of the panel. ΗΚΑΙ: single lines
+  under the table are proposals: main gives `MapModel.boxes` (label → box with a cell look, `main/cellMapBoxes.ts`), `core/excel-in/cellMapHkLines.ts`
+  `hkLines` = the yellow cells (same rule as `leftGuess`; none inside a table), counted with the other proposals and accepted by «Δέξου» or the
+  «Σωστό» of the cell. «Δεν μετριέται» is a button on top of the label panel. «Οι άνδρες της υπηρεσίας …» (`SVC_PICK`,
+  `core/excel-in/cellMapHkSvc.ts` `svcColumns` = the services whose «Στήλη ΗΚΑΙ» is an own column) is a choice of «Τι μετρά», with a `GoLink` to
+  «Δικές μου στήλες». `OutsHint` counts the proposals. Test: `test/pr214-*.test.ts`.
 - Duty check of another unit («Αντιστοίχιση…» of the monthly grid): `core/excel-in/{dutyGrid,dutyUnit}.ts`, dialog
   `renderer/features/duty-map`.
 - Roster of another unit («Αντιστοίχιση…» of the Δυναμολόγιο: cadre inside the list, own ranks, ΙΛΗ, ΚΑΤΑΣΤΑΣΗ, lists of absent / present):

@@ -228,7 +228,7 @@ export function Summary(p: SummaryProps) {
       <PropsNote n={d.props.filter((slot) => !slot.sheet).length} outs={outs} acceptAll={p.acceptAll} />
       <DnNote d={d} setDn={p.setDn} />
       {p.old && <OldBox old={p.old} svcs={svcs} />}
-      {outs && <OutsHint slots={d.slots} others={!!p.others} />}
+      {outs && <OutsHint slots={d.slots} props={d.props} others={!!p.others} />}
       <MissList noCell={check.noCell} names pickSvc={pickSvc} setSkip={setSkip} />
       {d.skip.length > 0 && <SkipList svcs={svcs} d={d} setSkip={setSkip} seeSkip={seeSkip} rows={rows} />}
       {!outs && !check.noCell.length && d.slots.length > 0 && (
