@@ -1,12 +1,13 @@
 // The words and rows of «Ανταλλαγή» (the offices above and below, and when their packages came).
 //
-// Purpose: `exchangeLines` (one row per office), `gotText` (the «Ήρθε τελευταίο» cell).
+// Purpose: `exchangeLines` (one row per office), `gotText` (the «Ήρθε τελευταίο» cell), `takeResult` (the toast after
+//   a take).
 // Does NOT: call the api, draw anything or read the clock (the caller passes the lines of `orgRows`).
 // Owner layer: renderer/pages/exchange. Why: the rules are testable without a render.
 // Covering test: test/levels-screens.test.ts.
 import { dm } from '../../../../core/lib/dates';
 import type { OrgFile, OrgLevel } from '../../../../core/org';
-import type { OrgRowLine } from '../../../../shared/ipc/org';
+import type { OrgRowLine, TakeLine } from '../../../../shared/ipc/org';
 
 /** What the «Ήρθε τελευταίο» cell says: never, late, on time, or, for the office above, the day we last sent / not yet. */
 export type Got =
@@ -57,4 +58,27 @@ export function gotText(g: Got): string {
   if (g.kind === 'never') return 'Ποτέ';
   if (g.kind === 'ok') return '✓ ' + dm(g.date);
   return '⚠ ' + dm(g.date) + ' (' + g.late + (g.late === 1 ? ' μέρα' : ' μέρες') + ' πίσω)';
+}
+
+/** What the toast after a take shows: `text` = the packages that were read, `items` = the ⚠ rows (older or refused). */
+export interface TakeResult {
+  tone: 'ok' | 'warn' | 'bad';
+  title: string;
+  text: string | undefined;
+  items: string[];
+}
+
+/**
+ * The toast of a take with at least one line. A package that was read (`new`) is good news and goes to `text`; only
+ * the others (`old`, `refused`) are ⚠ items. Tone: `bad` if any was refused, else `ok` if any was read, else `warn`.
+ */
+export function takeResult(lines: TakeLine[]): TakeResult {
+  const read = lines.filter((l) => l.status === 'new').map((l) => l.text);
+  const tone = lines.some((l) => l.status === 'refused') ? 'bad' : read.length ? 'ok' : 'warn';
+  return {
+    tone,
+    title: lines.length === 1 ? 'Πακέτο' : lines.length + ' πακέτα',
+    text: read.join(' ') || undefined,
+    items: lines.filter((l) => l.status !== 'new').map((l) => l.text),
+  };
 }

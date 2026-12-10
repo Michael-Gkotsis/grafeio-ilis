@@ -13,7 +13,7 @@ import fs from 'fs';
 import path from 'path';
 import { app, dialog } from 'electron';
 import { nowParts, today } from '../../../shared/dates';
-import type { OrgFile } from '../../../core/org';
+import { NAME_FIRST, type OrgFile } from '../../../core/org';
 import type { PackPlace } from '../../../shared/ipc/org';
 import { DATA } from '../../app/paths';
 import { readMeta, writeMeta } from '../../app/meta';
@@ -55,6 +55,7 @@ async function pickUsb(): Promise<string | null> {
 async function send(org: OrgFile, place: PackPlace) {
   const env = { schema: SCHEMA_VERSION, appVersion: app.getVersion() };
   if (!org.parent) return fail('Δεν έχεις γραφείο πάνω από εσένα. Άνοιξε πρώτα μια πρόσκληση.');
+  if (!org.self.name) return fail(NAME_FIRST);
   let dir: string;
   if (place === 'folder') {
     if (!org.folder) return fail('Δεν έχεις βάλει κοινό φάκελο.');
@@ -141,7 +142,7 @@ function registerOrgFileIpc() {
     if (!r.ok) return fail(r.error);
     const pick = await dialog.showSaveDialog(parentWin()!, {
       title: 'Αποθήκευση πρόσκλησης',
-      defaultPath: inviteName(r.invite.to.name, r.invite.from.name || 'Γραφείο'),
+      defaultPath: inviteName(r.invite.to.name, r.invite.from.name),
       filters: [{ name: 'Πρόσκληση Γραφείου Λοχία', extensions: [PACK_EXT.slice(1)] }],
     });
     if (pick.canceled || !pick.filePath) return null;

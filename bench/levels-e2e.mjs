@@ -218,9 +218,12 @@ try {
 
   await scenario('a', 'Unit A: level «Μονάδα» and an invitation for «2ος Λόχος»', async (ok) => {
     await U.setLevel('Μονάδα');
-    // no screen names the own office yet (left fault): the name is given through the same IPC call a screen would use
-    await U.page.evaluate(() => window.api.orgSet({ name: '4η Μονάδα' }));
+    // a unit writes its own office name in the field of the card; it saves on Enter (blur)
+    await U.page.fill('#ol-self-name', '4η Μονάδα');
+    await U.page.press('#ol-self-name', 'Enter');
+    await wait(500);
     ok(U.org()?.self.level === 'unit', 'org.json level = unit');
+    ok(U.org()?.self.name === '4η Μονάδα', 'org.json own name = «4η Μονάδα» (field #ol-self-name)');
     await U.shot('a1-level-card');
     inviteB = path.join(FILES, 'Πρόσκληση 2ος Λόχος.gil');
     await U.dlg(inviteB);
@@ -249,6 +252,7 @@ try {
       'org.json parent = unit, own level company',
     );
     ok((await B.text('#st-level')).includes('Πάνω από εσένα'), 'card «Πάνω από εσένα» shown');
+    ok((await B.text('#st-level')).includes('4η Μονάδα'), 'B shows the name of A: «4η Μονάδα»');
     await B.shot('b1-parent');
     await B.nav('Σήμερα');
     const t = await B.text();
@@ -503,10 +507,15 @@ try {
       aId0 = U.org().self.id;
       await C.setLevel('Ταξιαρχία');
       const invC = path.join(FILES, 'Πρόσκληση Μονάδα από Ταξιαρχία.gil');
-      await C.page.evaluate(() => window.api.orgSet({ name: '1η Ταξιαρχία' }));
       await C.levelCard();
       await C.dlg(invC);
+      // C has no own name yet: «Φτιάξε πρόσκληση…» asks it first, then the name of the office below (Michael 10/12)
       await C.click('Φτιάξε πρόσκληση…');
+      ok((await C.page.locator('#ol-own-name').count()) === 1, 'C: the dialog asks the own name first');
+      ok((await C.page.locator('#ol-name').count()) === 0, 'C: the company name is not asked yet');
+      await C.page.fill('#ol-own-name', '1η Ταξιαρχία');
+      await C.click('Συνέχεια');
+      ok(C.org()?.self.name === '1η Ταξιαρχία', 'org.json of C: own name saved from the dialog');
       await C.page.fill('#ol-name', '4η Μονάδα');
       await C.page.locator('[role=dialog]').getByRole('button', { name: 'Φτιάξε πρόσκληση' }).last().click();
       await wait(900);

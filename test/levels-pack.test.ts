@@ -151,7 +151,7 @@ describe('write and the folders', () => {
     const out = tmp();
     const child = { self: kid, parent: self, children: [], remindDays: 1 };
     const r = writePack(out, child, dbBytes, '2026-12-09T14:05', { schema: SCHEMA_VERSION, appVersion: 't' });
-    expect(r.ok && path.basename(r.file)).toBe('1ος Λόχος προς Μονάδα 09-12-2026 1405.gil');
+    expect(r.ok && path.basename(r.file)).toBe('1ος Λόχος προς Μονάδα 09-12-2026 140500.gil');
     expect(writePack(out, { ...child, parent: undefined }, dbBytes, 'x', { schema: 1, appVersion: 't' }).ok).toBe(
       false,
     );

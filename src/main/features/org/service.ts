@@ -9,10 +9,10 @@
 // Covering test: test/levels-pack.test.ts.
 import fs from 'fs';
 import path from 'path';
-import type { OrgFile } from '../../../core/org';
+import { NAME_FIRST, type OrgFile } from '../../../core/org';
 import type { TakeLine } from '../../../shared/ipc/org';
 import { writeDurable } from '../../files';
-import { PACK_EXT, READ_DIR, packName } from './names';
+import { PACK_EXT, READ_DIR, freeName, packName } from './names';
 import { makePack, readPack, takePack, type TakeEnv } from './packs';
 
 /** Writes a package for the office above into `dir` (made if missing). `at` = 'YYYY-MM-DDTHH:MM:SS'. */
@@ -24,6 +24,7 @@ export function writePack(
   env: { schema: number; appVersion: string },
 ): { ok: true; file: string } | { ok: false; error: string } {
   if (!org.parent) return { ok: false, error: 'Δεν έχεις γραφείο πάνω από εσένα. Άνοιξε πρώτα μια πρόσκληση.' };
+  if (!org.self.name) return { ok: false, error: NAME_FIRST };
   const meta = {
     v: 1 as const,
     from: org.self,
@@ -33,9 +34,12 @@ export function writePack(
     appVersion: env.appVersion,
     ...(org.inviteId && org.inviteId !== org.self.id && { invite: org.inviteId }),
   };
-  const file = path.join(dir, packName(org.self.name || 'Γραφείο', org.parent.name || 'Γραφείο', at));
   try {
     fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(
+      dir,
+      freeName(packName(org.self.name, org.parent.name || 'Γραφείο', at), (n) => fs.existsSync(path.join(dir, n))),
+    );
     writeDurable(file, makePack(meta, db));
     return { ok: true, file };
   } catch (e) {

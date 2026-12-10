@@ -99,7 +99,7 @@ describe('invitations', () => {
 
 describe('names', () => {
   it('the package name is safe for FAT32', () => {
-    expect(packName('1ος Λόχος', 'Μον:άδα?', '2026-12-09T14:05')).toBe('1ος Λόχος προς Μον_άδα_ 09-12-2026 1405.gil');
+    expect(packName('1ος Λόχος', 'Μον:άδα?', '2026-12-09T14:05')).toBe('1ος Λόχος προς Μον_άδα_ 09-12-2026 140500.gil');
     expect(inviteName('A/B', 'C')).toBe('Πρόσκληση A_B από C.gil');
   });
 });
