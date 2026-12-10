@@ -74,11 +74,13 @@ function OwnNameField({ org, setOrg }: { org: OrgFile; setOrg: (org: OrgFile) =>
   const toast = useToast();
   const [text, setText] = useState<string | null>(null);
   const save = async (value: string) => {
-    setText(null);
-    if (value.trim() === org.self.name) return;
+    if (value.trim() === org.self.name) return setText(null);
     const r = await window.api.orgSet({ name: value });
-    if (r.ok) setOrg(r.org);
-    else toast({ tone: 'bad', text: r.error });
+    // The typed text stays until main answers, so the old name does not flash; a refused name stays to be fixed.
+    if (r.ok) {
+      setOrg(r.org);
+      setText(null);
+    } else toast({ tone: 'bad', text: r.error });
   };
   return (
     <div className="field">

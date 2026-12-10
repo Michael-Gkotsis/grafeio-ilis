@@ -250,6 +250,17 @@ describe('the card «Επίπεδο γραφείου»', () => {
     await settle();
     expect(orgSet).toHaveBeenCalledTimes(1);
   });
+  it('the field keeps the typed text while orgSet is pending and when it refuses the name', async () => {
+    const error = nameProblem('α'.repeat(MAX_NAME + 1)) ?? '';
+    orgSet.mockResolvedValueOnce({ ok: false, error } as never);
+    const s = open(unitNoName, card);
+    typeIn(s, 'ol-self-name', 'α'.repeat(MAX_NAME + 1));
+    draw(s);
+    field(s, 'ol-self-name').onBlur({ target: { value: 'α'.repeat(MAX_NAME + 1) } });
+    expect(draw(s)).toContain('α'.repeat(MAX_NAME + 1));
+    await settle();
+    expect(draw(s)).toContain('α'.repeat(MAX_NAME + 1));
+  });
   it('«Φτιάξε πρόσκληση…» with a name goes straight to the company name', () => {
     const s = open({ ...unitNoName, self: { ...unitNoName.self, name: 'Μονάδα' } }, card);
     s.press('Φτιάξε πρόσκληση…');
