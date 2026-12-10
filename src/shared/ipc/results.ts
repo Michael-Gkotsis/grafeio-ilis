@@ -23,6 +23,8 @@ export interface TplStop {
   form: FormKind;
   file: string;
   missing?: true;
+  /** PR 2.15: the only reason to open the map is the old cells of the form: the button says «Δες τα». */
+  see?: true;
 }
 
 /**

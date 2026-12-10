@@ -91,7 +91,7 @@ function doneToast(
           ]),
       { label: 'Φάκελος', fn: () => window.api.openFolder('output') },
       // seats of the day the unit's form has no place for (P-151)
-      ...(mapOpen ? [{ label: 'Άνοιξε τον χάρτη…', fn: () => c.openMap(mapOpen.form) }] : []),
+      ...(mapOpen ? [{ label: mapOpen.see ? 'Δες τα' : 'Άνοιξε τον χάρτη…', fn: () => c.openMap(mapOpen.form) }] : []),
     ],
   };
 }

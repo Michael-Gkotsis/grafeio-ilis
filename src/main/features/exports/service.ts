@@ -13,7 +13,7 @@ import { shell } from 'electron';
 import { writeAll, LockedError } from '../../files';
 import { hasErrors, preflight } from '../../../shared/preflight';
 import { nowHM, pskDays, today, type ISODate } from '../../../shared/dates';
-import { hkLvOn } from '../../../shared/domain';
+import { hkLvOn, type AppState } from '../../../shared/domain';
 import { hkaiResultWarnings } from '../../../shared/hkaiText';
 import type { ExportKind, ExportOpts, ExportResult } from '../../../shared/api';
 import { TemplateError } from '../../exports';
@@ -24,6 +24,7 @@ import { fail, runCmd } from '../commands';
 import { X, produce } from './build';
 import { withAdvice } from '../../../core/excel-in/cellMapAdvice';
 import { formDirChecked, formOf, mapButton, mapOpenOf, tplStopOf } from './forms';
+import { oldOnce } from './oldOnce';
 import { readOuts, rememberOut, sameOnDisk } from './outs';
 
 /** What the print preview answers: opened, or the reason it did not. */
@@ -97,6 +98,13 @@ function againOpts(kind: ExportKind, date: ISODate, o: ExportOpts): ExportOpts {
   };
 }
 
+/**
+ * The warnings of an export result: the ones of the fill, the ΗΚΑΙ leaves one, and the old-cells warning only the first time for
+ * this form and day (PR 2.15, P-158).
+ */
+const resultWarnings = (kind: ExportKind, s: AppState, date: ISODate, own: string[]): string[] =>
+  oldOnce(formOf(kind, s), date, [...own, ...(kind === 'hkai' ? hkaiResultWarnings(s, date) : [])]);
+
 /** Checks, makes, writes and remembers one form, then opens or prints it; `exportGuarded` is the guarded entry. */
 async function exportFile(kind: ExportKind, date: ISODate, given: ExportOpts): Promise<ExportResult> {
   const opts = given.again ? againOpts(kind, date, given) : given;
@@ -155,7 +163,7 @@ async function exportFile(kind: ExportKind, date: ISODate, given: ExportOpts): P
         false,
       );
     if (checks.length) store.flush();
-    const warnings = [...(r.warnings || []), ...(kind === 'hkai' ? hkaiResultWarnings(s, date) : [])];
+    const warnings = resultWarnings(kind, s, date, r.warnings || []);
     if (where.warn) warnings.push(where.warn);
     // «Εκτύπωση»: the Excel is written as always and the print preview opens instead of Excel
     if (opts.print) {

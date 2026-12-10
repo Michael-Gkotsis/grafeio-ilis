@@ -17,6 +17,8 @@ import { phaseBase } from '../../../shared/domain';
 import type { ExportKind, TemplateInfo, TplStop } from '../../../shared/api';
 import { TemplateError } from '../../exports';
 import { dnWarned } from '../../../core/excel-in/cellMapDn';
+import { goneWarned } from '../../../core/excel-in/cellMapGone';
+import { oldWarned } from '../../../core/excel-in/cellMapOld';
 import { seenWarned } from '../../../core/excel-in/cellMapSeen';
 import { noCellWarned } from '../../../core/excel-in/cellMapAdvice';
 import { skipCountOf, unplacedCountOf } from '../../../core/excel-in/cellMapSkip';
@@ -115,8 +117,11 @@ export function mapOpenOf(kind: ExportKind, s: AppState, warnings: string[]): Tp
     skipCountOf(warnings) + unplacedCountOf(warnings) > 0 ||
     dnWarned(warnings) ||
     seenWarned(warnings) ||
+    warnings.some(goneWarned) ||
     noCellWarned(warnings);
-  return open ? mapButton(kind, s) : undefined;
+  const button = open || warnings.some(oldWarned) ? mapButton(kind, s) : undefined;
+  // old cells alone: the button says «Δες τα» (PR 2.15)
+  return button && !open ? { ...button, see: true } : button;
 }
 /**
  * Folder a form of `date` is written to: the form's folder (else the general output folder), plus a `YYYY-MM` subfolder
