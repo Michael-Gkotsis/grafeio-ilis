@@ -12,15 +12,15 @@ export const SLOW = [
   'test/elegxos-2611-p2-mitroo{,-*}.test.ts', // 30 random command orders
   'test/elegxos-2611-p3-monimoi-ypiresia.test.ts', // seeded ΗΚΑΙ/ΗΚΑΛ states
   'test/duty-fuzz{,-*}.test.ts', // months of simulated autofill
-  'test/duty-limit{,-*}.test.ts', // seeded 60-day autofill hashes
+  'test/duty-limit-seeds.test.ts', // seeded 60-day autofill hashes (duty-limit.test.ts = examples, fast)
   'test/duty-unit-grid.test.ts', // FUZZ_N
   'test/hkai-title-date-random{,-*}.test.ts', // seeds × variants
   'test/tpl-map{,-fuzz*}.test.ts', // FUZZ_N (not tpl-map-screen)
   'test/template-fuzz{,-*}.test.ts', // FUZZ_N
   'test/outs-combos{,-*}.test.ts', // 300 seeds
   'test/outs-all.test.ts', // random states
-  'test/perf.test.ts', // wall-clock thresholds
-  'test/roster-unit.test.ts', // FUZZ_N
+  'test/perf{,-*}.test.ts', // wall-clock thresholds
+  'test/roster-unit{,-*}.test.ts', // FUZZ_N
   'test/weapon-unit.test.ts', // FUZZ_N
   'test/unit-lists.test.ts', // FUZZ_N
   'test/form-edit.test.ts',
