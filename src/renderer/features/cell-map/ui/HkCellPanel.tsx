@@ -71,7 +71,17 @@ function NowLine({ refId, p, s }: { refId: string; p: HkCellPanelProps; s: CellP
           ) : null}
         </>
       ) : yellow ? (
-        <Badge tone="warn">Πρόταση: {rule(yellow)}</Badge>
+        <>
+          <Badge tone="warn">Πρόταση: {rule(yellow)}</Badge>
+          {yellow.who === yellow.of && (
+            <Button
+              size="sm"
+              onClick={() => p.setOwn([{ ref: refId, t: 'count', row: yellow.row, col: yellow.col }], [])}
+            >
+              Σωστό
+            </Button>
+          )}
+        </>
       ) : backProp?.t === 'back' ? (
         <Badge tone="warn">Πρόταση: {backSlotLabel(backProp, p.bk?.props)}</Badge>
       ) : p.model.texts[refId] ? (
@@ -142,9 +152,11 @@ function CountForm({ p, s }: { p: HkCellPanelProps; s: CellPanelState }) {
       <b className="cmap__grp">Ποιους μετρά</b>
       <WhoPick settings={p.settings} row={row} onRow={s.setRow} />
       <ColPickBox settings={p.settings} c={colPick} />
-      <Button disabled={!row || !col} why={!row ? 'Διάλεξε ποιους μετρά' : 'Διάλεξε τι μετρά'} onClick={put}>
-        Βάλε {refs.length === 1 ? 'στο κελί' : 'στα ' + refs.length + ' κελιά'}
-      </Button>
+      <div className="cmap__put">
+        <Button disabled={!row || !col} why={!row ? 'Διάλεξε ποιους μετρά' : 'Διάλεξε τι μετρά'} onClick={put}>
+          Βάλε {refs.length === 1 ? 'στο κελί' : 'στα ' + refs.length + ' κελιά'}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -204,14 +216,16 @@ export function HkCellPanel(p: HkCellPanelProps) {
       {kind === 'none' && (
         <div className="cmap__form">
           <p className="tm__help">Η εφαρμογή δεν γράφει τίποτα σε αυτά τα κελιά: μένουν όπως είναι στο αρχείο.</p>
-          <Button
-            variant="outline"
-            disabled={!s.inMap.length}
-            why="Τα κελιά δεν είναι στον χάρτη"
-            onClick={() => p.setOwn([], refs)}
-          >
-            Βγάλε από τον χάρτη
-          </Button>
+          <div className="cmap__put">
+            <Button
+              variant="outline"
+              disabled={!s.inMap.length}
+              why="Τα κελιά δεν είναι στον χάρτη"
+              onClick={() => p.setOwn([], refs)}
+            >
+              Βγάλε από τον χάρτη
+            </Button>
+          </div>
         </div>
       )}
     </div>

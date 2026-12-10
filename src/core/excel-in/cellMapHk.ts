@@ -26,11 +26,13 @@ import { DERIVED_COLS, HkEngine, defaultColRule, liveCol, resolveRow, type ColRu
 import { rcRef, refRC } from './cellMapEdit';
 import type { CellMap, MapHead, MapSlot } from './cellMap';
 
-/** The sheet as the screen knows it: the texts of the cells, the cells with a formula, the cells inside a merge (not its first cell). */
+/** The sheet as the screen knows it: the texts of the cells, the cells with a formula, the cells inside a merge (not its first cell), the boxes of single lines. */
 export interface HkSheet {
   texts: Record<string, string>;
   fx: string[];
   kids?: string[];
+  /** A label of a single line (`lineLabels`) → the box to its right that has a cell look (`cellMapHkLines.ts`). */
+  boxes?: Record<string, string>;
 }
 
 const LETTER = /\p{L}/u;

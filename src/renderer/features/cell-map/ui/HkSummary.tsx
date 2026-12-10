@@ -63,16 +63,30 @@ export interface HkSummaryProps {
   old?: OldProps;
 }
 
-/** The proposals of the app, with «Δέξου». Nothing when there is none. */
+/** The proposals of the app, with «Δέξου»: headings and single lines. Nothing when there is none. */
 function PropsNote({ p }: { p: HkSummaryProps }) {
-  const n = p.props.length;
-  const cells = p.view.propCells.length;
+  const heads = p.props.length;
+  const lines = p.view.lines.length;
+  const n = heads + lines;
+  const cells = p.view.propCells.length - lines;
   if (!n) return null;
   return (
     <Alert tone="warn">
       <span>
-        Η εφαρμογή διαβάζει <b>{n === 1 ? '1 επικεφαλίδα' : n + ' επικεφαλίδες'}</b> (κίτρινες)
-        {cells ? ' που δίνουν ' + cellsText(cells) : ''}. Δες αν λένε το σωστό.
+        Η εφαρμογή διαβάζει{' '}
+        {heads > 0 && (
+          <>
+            <b>{heads === 1 ? '1 επικεφαλίδα' : heads + ' επικεφαλίδες'}</b> (κίτρινες)
+            {cells ? ' που δίνουν ' + cellsText(cells) : ''}
+          </>
+        )}
+        {heads > 0 && lines > 0 && ' και '}
+        {lines > 0 && (
+          <>
+            <b>{lines === 1 ? '1 γραμμή' : lines + ' γραμμές'}</b> με αριθμό δίπλα στην ετικέτα (κίτρινα κελιά)
+          </>
+        )}
+        . Δες αν λένε το σωστό.
       </span>
       <Button size="sm" onClick={p.acceptAll}>
         Δέξου {n === 1 ? 'την' : 'τις ' + n}

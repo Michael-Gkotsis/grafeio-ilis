@@ -16,6 +16,8 @@ import type { ISODate } from '../../../../core/lib/dates';
 import type { Settings } from '../../../../core/model/settings';
 import type { MapHead, MapSlot } from '../../../../core/excel-in/cellMap';
 import type { Shift } from '../../../../core/excel-in/cellMapEdit';
+import type { CrossCell } from '../../../../core/excel-in/cellMapHk';
+import { hkLines } from '../../../../core/excel-in/cellMapHkLines';
 import {
   HK_DRAFT0,
   hkDraftOf,
@@ -67,7 +69,11 @@ function useHkModel(file: string | undefined, onLoaded: (model: MapScreen) => vo
 }
 
 /** The draft, the open proposals, the selection and the actions on them. `onEdit` runs on every change of the draft. */
-function useHkDraft(prune: (d: HkDraft) => HkDraft, onEdit: () => void) {
+function useHkDraft(
+  prune: (d: HkDraft) => HkDraft,
+  onEdit: () => void,
+  linesOf: (d: HkDraft, props: MapHead[]) => CrossCell[],
+) {
   const [d, setD] = useState<HkDraft>(HK_DRAFT0);
   const [props, setProps] = useState<MapHead[]>([]);
   const [dirty, setDirty] = useState(false);
@@ -112,7 +118,7 @@ function useHkDraft(prune: (d: HkDraft) => HkDraft, onEdit: () => void) {
       setSel([]);
     },
     acceptAll: () => {
-      edit((x) => withAllProps(x, props));
+      edit((x) => withAllProps(x, props, linesOf(x, props)));
       setProps([]);
     },
     setSkip: (keys: string[] | null) => edit((x) => withSkip(x, keys)),
@@ -198,7 +204,11 @@ export function useHkMap(file: string | undefined, onSaved: (() => void) | undef
     mvd.reset(m);
     g.reset(m.ops || []);
   });
-  const draft = useHkDraft((d) => (model ? hkPrune(d, sheetOf(model), settings) : d), t.clear);
+  const draft = useHkDraft(
+    (d) => (model ? hkPrune(d, sheetOf(model), settings) : d),
+    t.clear,
+    (d, open) => (model ? hkLines(d, open, sheetOf(model), settings) : []),
+  );
   const { d, props, setSel } = draft;
   const leave = () => {
     setSel([]);
