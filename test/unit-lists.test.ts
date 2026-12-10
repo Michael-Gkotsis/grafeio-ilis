@@ -41,9 +41,16 @@ const rowsOf = async (buf: Buffer, name: string) => (await modelOfBuffer(buf)).f
 const txt = (v: unknown) => (v == null ? '' : String(v));
 
 // ------------------------------------------------------------------ the service list as a LIST
+// Two days only (spen or not), each costs an autofill: made once, every test gets its own copy (only the ids would differ).
+const svcMade = new Map<boolean, AppState>();
 function svcState(seed: number): AppState {
+  const spen = seed % 3 === 0;
+  if (!svcMade.has(spen)) svcMade.set(spen, makeSvcState(spen));
+  return structuredClone(svcMade.get(spen) as AppState);
+}
+function makeSvcState(spen: boolean): AppState {
   let s = fakeState(60);
-  if (seed % 3 === 0) s = { ...s, settings: { ...s.settings, phase: 'spen' } };
+  if (spen) s = { ...s, settings: { ...s.settings, phase: 'spen' } };
   s = apply(s, { t: 'autofill', date: D }, ctx).state;
   // a few posts stay without a person
   const g = { ...(s.guards[D] || {}) }; let i = 0; for (const k of Object.keys(g)) if (++i % 7 === 0) delete g[k];

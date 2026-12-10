@@ -47,9 +47,16 @@ const chance = (r: () => number, p: number) => r() < p;
 const canon = (o: unknown): string => (o && typeof o === 'object' ? '{' + Object.keys(o as object).sort().map(k => k + ':' + canon((o as Record<string, unknown>)[k])).join(',') + '}' : String(o));
 const nk = (s: string) => upper(s).replace(/\s+/g, ' ').trim();
 
+// Two days only (spen or not), each costs an autofill: made once, every test gets its own copy (only the ids would differ).
+const stateMade = new Map<boolean, AppState>();
 function state(seed: number): AppState {
+  const spen = seed % 3 === 0;
+  if (!stateMade.has(spen)) stateMade.set(spen, makeState(spen));
+  return structuredClone(stateMade.get(spen) as AppState);
+}
+function makeState(spen: boolean): AppState {
   let s = fakeState(60);
-  if (seed % 3 === 0) s = { ...s, settings: { ...s.settings, phase: 'spen' } };
+  if (spen) s = { ...s, settings: { ...s.settings, phase: 'spen' } };
   s = apply(s, { t: 'autofill', date: D }, ctx).state;
   return s;
 }
