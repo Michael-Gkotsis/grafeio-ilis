@@ -47,6 +47,13 @@ export interface Cadre {
   outOn?: ISODate;
   outWhy?: string;
   outTo?: string;
+  /**
+   * The office name of the member, set only by `mergeCadre` (core/org/merge.ts) for «Όλη η Μονάδα»; never stored:
+   * `handleSaveCadre` builds the saved record from an explicit field list, so this key never reaches `cadreList`.
+   * @decision Michael 10/12: the office is set at merge time only; no save, import, dialog, kv or schema change.
+   * @see test/levels-17-cadre-office.test.ts
+   */
+  sub?: string;
 }
 /** An absence of a cadre member (kind: a code of CADRE_ABS), from–to both days included. */
 export interface CadreAbs {

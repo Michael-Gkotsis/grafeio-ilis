@@ -36,9 +36,10 @@ await build({
   stdin: {
     contents: `import { Store } from './src/main/db'; import { emptyState } from './src/shared/domain'; import { fakePeople } from './test/fixtures';
       import { apply } from './src/shared/commands'; import { today } from './src/shared/dates'; import { officeRow } from './src/core/org';
-      export async function seed(dir, n, absent, prefix) {
+      export async function seed(dir, n, absent, prefix, cadre = 0) {
         const s = new Store(dir, require('path').resolve('node_modules/sql.js/dist/sql-wasm.wasm')); await s.open();
         let st = emptyState(); st.people = fakePeople(n).map(p => ({ ...p, last: prefix + p.last }));
+        st.cadreList = Array.from({ length: cadre }, (_, i) => ({ id: 'c' + i, rank: 'ΛΧΙΑΣ', hk: 'Λοχίες', last: prefix + 'ΣΤΕΛΕΧΟΣ' + i, first: 'Α', active: true }));
         let k = 0; for (const type of ['LEAVE', 'EY'].slice(0, absent)) st = apply(st, { t: 'declare', cmd: { type, pids: [2 + k++], from: today(), to: today() } }, { today: today(), newId: () => 'e2e' + k }).state;
         s.commit(st); s.flush(); s.close(); return officeRow(st, today());
       }`,
@@ -64,8 +65,8 @@ class Office {
     fs.mkdirSync(this.data, { recursive: true });
     for (const n of ['dist', 'templates']) fs.symlinkSync(path.resolve(n), path.join(this.cwd, n));
   }
-  seed(n, absent, prefix) {
-    return seed(this.data, n, absent, prefix);
+  seed(n, absent, prefix, cadre) {
+    return seed(this.data, n, absent, prefix, cadre);
   }
   org() {
     const f = path.join(this.data, 'org.json');
@@ -209,7 +210,7 @@ const U = new Office('unitA'),
   C = new Office('brigadeC');
 let bRow, inviteB, pack1, pack2;
 try {
-  bRow = await B.seed(7, 2, 'Β');
+  bRow = await B.seed(7, 2, 'Β', 2);
   console.log('B own row (from the state):', JSON.stringify(bRow));
   await U.seed(12, 1, 'Α');
   await C.seed(5, 0, 'Γ');
@@ -437,6 +438,26 @@ try {
     ok(/Β[Α-Ω]/.test(t) && /2ος Λόχος/.test(t), 'Στρατιώτες lists B soldiers with the office «2ος Λόχος»');
     await U.shot('e2-all-people');
     console.log('Στρατιώτες (all) head:', t.replace(/\s+/g, ' ').slice(0, 400));
+    // PR 1.7: so do the cadre. Στελέχη lists the members of B with the office «2ος Λόχος» in its own column; the column
+    // takes the place of the empty «Δήλωσε κατάσταση» one, so the table is no wider than the own list (min-width of .cadre-tbl)
+    await U.nav('Στελέχη');
+    const cadre = await U.page.$$eval('.cadre-tbl .ptable__row', (rs) =>
+      rs.map((r) => [...r.children].map((x) => x.textContent.trim())),
+    );
+    const cHead = await U.page.$$eval('.cadre-tbl .ptable__head > *', (e) => e.map((x) => x.textContent.trim()));
+    console.log('Στελέχη (all):', JSON.stringify(cHead), JSON.stringify(cadre));
+    const col = cHead.indexOf('Λόχος/Ίλη');
+    const bRows = cadre.filter((r) => r.some((x) => x.startsWith('ΒΣΤΕΛΕΧΟΣ')));
+    ok(
+      col > 0 && bRows.length === 2 && bRows.every((r) => r[col] === '2ος Λόχος'),
+      'Στελέχη rows of B show «2ος Λόχος» in «Λόχος/Ίλη»: ' + JSON.stringify(bRows),
+    );
+    const wide = await U.page.$eval('.cadre-tbl', (t) => [
+      t.scrollWidth,
+      Number.parseFloat(getComputedStyle(t).minWidth),
+    ]);
+    ok(wide[0] <= wide[1], 'Στελέχη (all) no wider than the own list: scrollWidth ' + wide.join(' / min-width '));
+    await U.shot('e3-all-cadre');
   });
 
   // a package with another schema, made from a real one

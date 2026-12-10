@@ -1,4 +1,5 @@
-// One row of the «Στελέχη» table: drag handle, rank, names, ΑΜ, phone, role, the status and the «Δήλωσε κατάσταση» button.
+// One row of the «Στελέχη» table: drag handle, rank, names, ΑΜ, phone, role, the office («Όλη η Μονάδα» only), the
+// status and the «Δήλωσε κατάσταση» button.
 // Purpose: `cadreRow`, a plain function called by `CadreScreen` while it renders (not a component: render counts and
 //   memo boundaries stay as they were).
 // Does NOT: hold state: the drag state and the handlers come from `useCadre`.
@@ -103,7 +104,7 @@ function leaveCells(sm: CadreSummary | undefined, lvCols: CadreModel['lvCols'], 
 
 /** The table row of member `c` at position `i` of the shown rows. */
 export function cadreRow(c: Cadre, i: number, m: CadreModel) {
-  const { stOf, marks, card, drag, over, setDrag, setStFor, end, sums, year, lvCols } = m;
+  const { stOf, marks, card, drag, over, setDrag, end, sums, year, lvCols } = m;
   const st = stOf.get(c.id);
   const sm = c.active ? sums.get(c.id) : undefined;
   return (
@@ -148,10 +149,20 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
       <span className="num">{c.am || ''}</span>
       <span className="num">{c.phone || ''}</span>
       <span data-tip={c.role || undefined}>{c.role || ''}</span>
+      {m.withOffice && <span data-tip={c.sub && c.sub.length > 12 ? c.sub : undefined}>{c.sub || ''}</span>}
       <span className="badges">
         {c.active ? cadreStatusBadge(st, m.state.settings.lists) : <Badge tone="outline">Εκτός δύναμης</Badge>}
       </span>
       {leaveCells(sm, lvCols, year)}
+      {!m.withOffice && buttonCell(c, m)}
+    </div>
+  );
+}
+
+/** The last cell: «Δήλωσε κατάσταση» for an active member (own office only; read only scopes have no such column). */
+function buttonCell(c: Cadre, m: CadreModel) {
+  return (
+    <>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: frozen DOM, the span only stops the row click */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: frozen DOM, the span only stops the row click */}
       <span onClick={(e: MouseEvent<HTMLSpanElement>) => e.stopPropagation()}>
@@ -161,7 +172,7 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
             size="sm"
             variant="outline"
             aria-label={'Δήλωσε κατάσταση: ' + rankTxt(c) + ' ' + c.last}
-            onClick={() => setStFor({ c })}
+            onClick={() => m.setStFor({ c })}
             data-tip={'Κατάσταση της ' + HK() + ': υπηρεσία, ΕΥ, άδεια, νοσοκομείο…'}
             data-tip-side="left"
           >
@@ -170,6 +181,6 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
           </Writable>
         )}
       </span>
-    </div>
+    </>
   );
 }

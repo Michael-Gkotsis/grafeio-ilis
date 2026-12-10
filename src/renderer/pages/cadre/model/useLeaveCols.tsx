@@ -9,14 +9,14 @@ import { leaveCols, summaries } from '../../../../shared/cadreBalance';
 import { quotaShort } from '../../../../shared/cadrePlan';
 import { useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
-import { gridLv } from './view';
+import { gridAll, gridLv } from './view';
 
 /**
  * @returns `year` (of today), `sums` (balance per member id), `lvCols` (one column per kind of leave: id, name, short
- *   label), `grid` (the table columns with them), `xlLv` (the leave export runs) and `exportLeave`, which
+ *   label), `grid` (the table columns with them; `withOffice`: with «Λόχος/Ίλη», see `gridAll`), `xlLv` (the leave export runs) and `exportLeave`, which
  *   makes the new Excel of all members and toasts its name, or why it failed
  */
-export function useLeaveCols() {
+export function useLeaveCols(withOffice = false) {
   const { state, today } = useStore();
   const toast = useToast();
   const year = Number(today.slice(0, 4));
@@ -28,7 +28,7 @@ export function useLeaveCols() {
     () => leaveCols(state, sums).map((q) => ({ id: q.id, name: q.name, short: quotaShort(q, state.settings.lists) })),
     [state.cadreList, state.settings, sums],
   );
-  const grid = useMemo(() => gridLv(lvCols.length), [lvCols]);
+  const grid = useMemo(() => (withOffice ? gridAll : gridLv)(lvCols.length), [lvCols, withOffice]);
   const [xlLv, setXlLv] = useState(false);
   const exportLeave = async () => {
     setXlLv(true);
