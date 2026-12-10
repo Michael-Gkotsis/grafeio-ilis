@@ -15,7 +15,7 @@ import { upperKey } from '../lib/text';
 import type { MapSlot, RowOp } from './cellMapTypes';
 import { copyInfo, refRC } from './cellMapShift';
 import { oldPeople, oldKey, type OldIndex, type OldSheet, BIG_NUMBER, HOUR, hasDate } from './cellMapOldIndex';
-import { oldKeeps, oldProposal } from './cellMapOldProp';
+import { oldKeeps, oldProposal, signerName } from './cellMapOldProp';
 import { seenProposal, type SeenValue } from './cellMapSeen';
 import { besideList, otherName, penaltyLine, weekdays } from './cellMapOther';
 
@@ -102,8 +102,9 @@ function whyOld(
   dayOk = false,
 ): OldWhy | null {
   if (oldPeople(text, index).length) return 'name';
-  // PR 2.15: another unit's officer or penalty, and the weekday of the day the form was written (only one weekday on the sheet)
-  if (otherName(text) || penaltyLine(text, index)) return 'other';
+  // PR 2.15: another unit's officer or penalty, and the weekday of the day the form was written (only one weekday on the sheet);
+  // a name typed in the signature settings (the unit's own commander, often not a person of the app) is not another unit's
+  if ((otherName(text) && !signerName(text, index)) || penaltyLine(text, index)) return 'other';
   if (hasDate(text)) return 'date';
   if (dayOk && weekdays(text).length) return 'day';
   // an hour with no «ΕΞΟΔ» / «ΕΠΙΣΤΡ» in front is a fixed label of the form («14:00-16:00»), not the hours of a day

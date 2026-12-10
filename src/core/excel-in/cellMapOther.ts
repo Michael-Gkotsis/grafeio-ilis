@@ -63,18 +63,23 @@ export function otherName(text: string): boolean {
 
 /** True when `text` holds a penalty or leave word (whole words) and a number: «ΚΡΑΤΗΣΗ 3 ΗΜΕΡΕΣ» of another unit's man. */
 export function penaltyLine(text: string, index: Pick<OldIndex, 'words'>): boolean {
-  if (!/\d/.test(text)) return false;
-  const padded = ' ' + oldKey(text) + ' ';
+  // the number of a numbered label («3. ΚΑΝΟΝΙΚΗ ΑΔΕΙΑ», «(2) ΚΡΑΤΗΣΗ») is part of the form, not a count of days
+  const body = text.replace(/^\s*\(?\d{1,2}\s*[.)]\s*/, '');
+  if (!/\d/.test(body)) return false;
+  const padded = ' ' + oldKey(body) + ' ';
   return [...index.words].some((word) => padded.includes(' ' + word + ' '));
 }
 
 const DAYS = new Map(DOW_FULL.map((day) => [oldKey(day), day]));
 
-/** The weekday names a text holds (whole words, case and accents ignored), in `oldKey` form. */
-export const weekdays = (text: string): string[] =>
-  oldKey(text)
-    .split(' ')
-    .filter((word) => DAYS.has(word));
+/**
+ * The weekday names a text holds (whole words, case and accents ignored), in `oldKey` form. A weekday followed by a word of
+ * letters is not one: «ΤΡΙΤΗ», «ΤΕΤΑΡΤΗ», «ΠΕΜΠΤΗ» are also ordinals («ΤΡΙΤΗ ΒΑΡΔΙΑ», «ΠΕΜΠΤΗ ΣΚΟΠΙΑ»).
+ */
+export const weekdays = (text: string): string[] => {
+  const words = oldKey(text).split(' ');
+  return words.filter((word, i) => DAYS.has(word) && !/^\p{L}/u.test(words[i + 1] || ''));
+};
 
 /** `text` with every weekday name changed to `{weekday}`; the rest of the text stays as it is. */
 export const weekdayText = (text: string): string =>
