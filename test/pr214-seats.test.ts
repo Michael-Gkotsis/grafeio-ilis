@@ -8,7 +8,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { fakeState } from './fixtures';
 import type { MapSlot } from '../src/core/excel-in/cellMap';
 import { freeSeats, mapServices, type SvcOpt } from '../src/core/excel-in/cellMapEdit';
-import { seatChoices, seatHasCell } from '../src/core/excel-in/cellMapSeats';
+import { columnPart, seatChoices, seatHasCell } from '../src/core/excel-in/cellMapSeats';
 import { cadreServices } from '../src/core/excel-in/cellMapSources';
 import { SelPanel } from '../src/renderer/features/cell-map/ui/SelPanel';
 import { StoreCtx } from '../src/renderer/shared/model';
@@ -42,6 +42,19 @@ describe('θέσεις με κελί: ✓ και στο τέλος', () => {
   });
 });
 
+describe('μέρος για νέο κελί θέσης: αντιγράφει τη στήλη του (Michael 10/12)', () => {
+  it('το πιο συχνό μέρος της στήλης· ισοπαλία: το κοντινότερο κελί από πάνω· άδεια στήλη ή άλλη στήλη: τίποτα', () => {
+    const slots = [seat('F23', 'th1', 'name'), seat('F24', 'th2', 'name'), seat('F25', 'th3', 'whoSpec'), seat('D23', 'th1', 'rank'), { ref: 'F26', t: 'text', text: 'Χ' } as MapSlot];
+    expect(columnPart(slots, [], 'F30')).toBe('name'); expect(columnPart(slots, [], 'D30')).toBe('rank'); expect(columnPart(slots, [], 'H30')).toBeNull();
+    expect(columnPart([seat('F23', 'th1', 'name'), seat('F25', 'th3', 'whoSpec')], [], 'F30')).toBe('whoSpec');   // ισοπαλία: το F25 είναι πιο κοντά από πάνω
+    expect(columnPart([seat('F23', 'th1', 'name'), seat('F25', 'th3', 'whoSpec')], [], 'F24')).toBe('name');
+    expect(columnPart([seat('F31', 'th1', 'rank'), seat('F40', 'th3', 'name')], [], 'F30')).toBe('rank');   // μόνο από κάτω: το κοντινότερο
+    expect(columnPart([], [seat('F23', 'th1', 'name')], 'F30')).toBe('name');   // και οι προτάσεις μετρούν
+    expect(columnPart([seat('F30', 'th1', 'rank')], [], 'F30')).toBeNull();   // το ίδιο το κελί δεν μετρά
+    expect(columnPart([{ ...seat('F23', 'th1', 'name'), sheet: 'Άλλο' }], [], 'F30')).toBeNull();   // άλλο φύλλο
+  });
+});
+
 describe('το πλαίσιο «Τι γράφει εδώ η εφαρμογή;»', () => {
   const fs0 = fakeState(40);
   const duty = (id: string, name: string) => ({ id, name, short: id.toUpperCase(), perDay: 1, h24: true, hkCol: '' });
@@ -70,6 +83,16 @@ describe('το πλαίσιο «Τι γράφει εδώ η εφαρμογή;»'
     expect(document.getElementById('cm-part')!.textContent).toBe('Βαθμός και ονοματεπώνυμο');
     await act(async () => { btn(/^Βάλε στο κελί/)!.click(); });
     expect(applied).toEqual([{ add: [seat('F30', 'th2', 'who')], drop: undefined }]);
+  });
+  it('νέο κελί σε στήλη με κελιά «Ονοματεπώνυμο»: γράφει «Ονοματεπώνυμο», όχι βαθμό και όνομα (η φόρμα έχει δική της στήλη βαθμού)', async () => {
+    const applied = await open([seat('F23', 'th1', 'name'), seat('D23', 'th1', 'rank')], [svc]);
+    expect(document.getElementById('cm-part')!.textContent).toBe('Ονοματεπώνυμο');
+    await act(async () => { btn(/^Βάλε στο κελί/)!.click(); });
+    expect(applied[0].add).toEqual([seat('F30', 'th2', 'name')]);
+  });
+  it('κελί που έχει ήδη μέρος το κρατά, ό,τι κι αν έχει η στήλη του', async () => {
+    await open([seat('F30', 'th2', 'rank'), seat('F23', 'th1', 'name')], [svc]);
+    expect(document.getElementById('cm-part')!.textContent).toBe('Βαθμός');
   });
   it('το κουμπί «Βάλε στο κελί» είναι σε ράφι που μένει στο κάτω μέρος του πλαισίου', async () => {
     await open([], [svc]);

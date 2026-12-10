@@ -2,13 +2,15 @@
 //
 // Purpose: `seatHasCell` answers «does this seat have a cell for this part?» (any cell with a name in it counts for a
 //   name part: «rank and name» and «name» are the same seat), `seatChoices` gives the seats of a service with the free
-//   ones first and the ones with a cell last (marked `done`, the screen shows a ✓).
+//   ones first and the ones with a cell last (marked `done`, the screen shows a ✓), `columnPart` gives the part a seat
+//   cell put by hand starts with: the one the other seat cells of its column write.
 // Does NOT: change the draft or draw anything.
 // Owner layer: core/excel-in (pure).
 // Why: a new cell used to open on the first seat of the list, so the same seat twice was easy (P-075). `freeSeats`
 //   (cellMapEdit.ts) uses the same check, so the seat proposed for a new cell is the first seat with no cell.
 // Covering test: test/pr214-seats.test.ts.
 import { isNamePart, type MapSlot, type SeatPart } from './cellMap';
+import { refRC } from './cellMapShift';
 
 /** One seat of a service as a choice of the screen. `done` = it has a cell already. */
 export interface SeatChoice {
@@ -40,4 +42,23 @@ export function seatChoices(
 ): SeatChoice[] {
   const all = seats.map((seat): SeatChoice => ({ ...seat, done: seatHasCell(slots, seat.k, part, own) }));
   return [...all.filter((seat) => !seat.done), ...all.filter((seat) => seat.done)];
+}
+
+/**
+ * The part a new seat cell copies from its column: the most common part among the seat cells (answered or proposed, on
+ * the sheet of the map) in the same column; on a tie the part of the nearest cell above wins (else the nearest below).
+ * @param slots the cells of the map; `props` the open proposals
+ * @returns null when the column has no seat cell
+ */
+export function columnPart(slots: MapSlot[], props: MapSlot[], ref: string): SeatPart | null {
+  const at = refRC(ref);
+  const cells = [...slots, ...props].flatMap((slot) => {
+    const there = slot.t === 'seat' && !slot.sheet && slot.ref !== ref ? refRC(slot.ref) : null;
+    return slot.t === 'seat' && there && there.c === at.c ? [{ part: slot.part, gap: at.r - there.r }] : [];
+  });
+  const count = (part: SeatPart) => cells.filter((cell) => cell.part === part).length;
+  // nearest above = smallest positive gap; cells below come after every cell above
+  const rank = (gap: number) => (gap > 0 ? gap : 1e6 - gap);
+  const best = [...cells].sort((a, b) => count(b.part) - count(a.part) || rank(a.gap) - rank(b.gap))[0];
+  return best ? best.part : null;
 }

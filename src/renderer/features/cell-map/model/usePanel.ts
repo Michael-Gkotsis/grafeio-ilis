@@ -21,7 +21,7 @@ import {
   type MapModel,
   type SvcOpt,
 } from '../../../../core/excel-in/cellMapEdit';
-import { seatChoices } from '../../../../core/excel-in/cellMapSeats';
+import { columnPart, seatChoices } from '../../../../core/excel-in/cellMapSeats';
 import { cdOf } from '../../../../core/excel-in/cellMapSources';
 import type { Draft } from './draft';
 
@@ -72,8 +72,11 @@ export function usePanel({ model, svcs, d, sel, outs = false, cadre = [] }: Pane
   const [cdSvc, setCdSvc] = useState<string>(
     first?.t === 'seat' && cdOf(first.k) != null ? first.k : noCadreCell?.value || cadre[0]?.value || '',
   );
-  // P-154: a seat cell the user puts writes rank and name, like the cells the app proposes
-  const [part, setPart] = useState<SeatPart>(first?.t === 'seat' ? first.part : 'who');
+  // P-154: a seat cell the user puts writes what the other seat cells of its column write (so a form with a rank column
+  // does not get the rank twice), else rank and name like the cells the app proposes. A cell that has a part keeps it.
+  const [part, setPart] = useState<SeatPart>(
+    first?.t === 'seat' ? first.part : columnPart(d.slots, d.props, refs[0]) || 'who',
+  );
   const cur = svcs.find((x) => x.value === svc);
   const refKey = refs.join();
   // the seats proposed for the cells: the ones the cells have already, else the next free seats of the service

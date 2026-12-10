@@ -15,7 +15,7 @@
 import type { Settings } from '../model/settings';
 import { hkRowList } from '../people/hkRows';
 import type { MapHead } from './cellMapTypes';
-import { headGuesser, isLabel, type CrossCell, type HkSheet } from './cellMapHk';
+import { COL_SKIP, headGuesser, isLabel, type CrossCell, type HkSheet } from './cellMapHk';
 import { hkPropCells, hkSlots, leftGuess, type HkDraft } from './cellMapHkDraft';
 import { refRC } from './cellMapShift';
 
@@ -50,7 +50,10 @@ export function hkLines(d: HkDraft, props: MapHead[], sheet: HkSheet, settings: 
   return Object.keys(boxes).flatMap((label): CrossCell[] => {
     const ref = boxes[label];
     const read = used.has(label) || used.has(ref) ? null : guess(sheet.texts[label] || '');
-    return read?.t === 'col' && leftGuess(ref, sheet, settings)?.ref === label
+    // a state the user said is not on this form gets no proposal
+    const off =
+      read?.t === 'col' && read.col.t === 'state' && read.col.keys.every((k) => d.skip.includes(COL_SKIP + k));
+    return read?.t === 'col' && !off && leftGuess(ref, sheet, settings)?.ref === label
       ? [{ ref, row: { keys: rows }, col: read.col, who: label, of: label }]
       : [];
   });

@@ -15,6 +15,7 @@ import { hkModelOf } from '../src/main/cellMapModel';
 import type { MapSlot } from '../src/core/excel-in/cellMap';
 import type { MapModel } from '../src/core/excel-in/cellMapEdit';
 import type { HkSheet } from '../src/core/excel-in/cellMapHk';
+import { COL_SKIP } from '../src/core/excel-in/cellMapHk';
 import { HK_DRAFT0, colOfPick, hkSlots } from '../src/core/excel-in/cellMapHkDraft';
 import { hkLines } from '../src/core/excel-in/cellMapHkLines';
 import { svcColumns } from '../src/core/excel-in/cellMapHkSvc';
@@ -65,6 +66,14 @@ describe('μονές γραμμές κάτω από τον πίνακα (P-079):
     // «Δέξου»: τα κελιά μπαίνουν στον χάρτη ένα ένα και δεν είναι πια προτάσεις
     const d = withAllProps(HK_DRAFT0, [], lines); expect(hkSlots(d, sh).map((x) => x.ref)).toEqual(lines.map((x) => x.ref)); expect(hkLines(d, [], sh, s.settings)).toEqual([]);
     expect(d.own.every((x) => x.t === 'count')).toBe(true);
+  }, 30000);
+  it('κατάσταση που ο χρήστης είπε «Δεν μπαίνει σε αυτό το έντυπο» δεν παίρνει πρόταση γραμμής', async () => {
+    const t = await hk4(1); const s = hkState(1); const { model } = await hkModelOf(fileOf(t.buf), s); const sh = sheetOf(model);
+    const lines = hkLines(HK_DRAFT0, [], sh, s.settings); const first = lines[0]; expect(first.col.t).toBe('state');
+    const keys = (first.col as { keys: string[] }).keys;
+    const left = hkLines({ ...HK_DRAFT0, skip: keys.map((k) => COL_SKIP + k) }, [], sh, s.settings).map((x) => x.ref);
+    expect(left).not.toContain(first.ref); expect(left).toHaveLength(lines.length - 1);
+    expect(hkLines({ ...HK_DRAFT0, skip: [COL_SKIP + keys[0], 'row:Λοχίες'] }, [], sh, s.settings)).toHaveLength(keys.length > 1 ? lines.length : lines.length - 1);   // μισή απάντηση (μία από δύο καταστάσεις) δεν κρύβει τη γραμμή
   }, 30000);
   it('η οθόνη τις δείχνει κίτρινες με τον αριθμό της μέρας, και δεν τις λέει «χωρίς κελί»', async () => {
     const t = await hk4(1); const s = hkState(1); const { model } = await hkModelOf(fileOf(t.buf), s); const sh = sheetOf(model);
