@@ -24,9 +24,10 @@ import {
   type OldPerson,
 } from './cellMapOldIndex';
 import { refRC, rcRef } from './cellMapShift';
+import { weekdayText } from './cellMapOther';
 
 /** The kind of thing an old cell holds (the same as `OldWhy` in cellMapOld.ts). */
-type Why = 'name' | 'date' | 'hour' | 'number' | 'word' | 'num';
+type Why = 'name' | 'date' | 'hour' | 'number' | 'word' | 'num' | 'other' | 'day';
 
 /** What a proposal may look at. */
 export interface PropCtx {
@@ -152,6 +153,7 @@ function rowSeat(ctx: PropCtx, r: number): string | null {
   return keys.size === 1 ? [...keys][0] : null;
 }
 
+const OFFICER = /(^| )(ΑΞΚΟΣ|ΑΞΙΩΜΑΤΙΚΟΣ)( |$)/;
 const LY = /^(ΛΟΧΙΑΣ|ΛΧΙΑΣ|Λ\/?Υ)(\s+ΥΠΗΡΕΣΙΑΣ)?\s*:/;
 const DY = /^(ΔΕΚΑΝΕΑΣ|Δ\/?Υ)(\s+ΥΠΗΡΕΣΙΑΣ)?\s*:/;
 
@@ -164,6 +166,10 @@ export function oldProposal(at: { ref: string; sheet?: string }, text: string, w
     const item = LY.test(head) ? 'ly' : DY.test(head) ? 'dy' : null;
     if (item) return { ...at, t: 'back', item, i: 0 };
   }
+  if (why === 'day') return { ...at, t: 'text', text: weekdayText(text) };
+  // the officer of another unit in the box next to «ΑΞΚΟΣ ΥΠΗΡΕΣΙΑΣ ΛΟΧΟΥ:» of an ΗΚΑΙ / ΗΚΑΛ: «Αξιωματικοί υπηρεσίας» (P-212 a)
+  if (why === 'other')
+    return ctx.hkai && OFFICER.test(oldKey(labelOf(ctx, r, c))) ? { ...at, t: 'back', item: 'off', i: 0 } : empty;
   if (why === 'date' || why === 'hour') {
     if (ISO_DATE.test(text)) return { ...at, t: 'text', text: '{date}' };
     const done = withWords(text, labelOf(ctx, r, c));
@@ -228,6 +234,12 @@ function signerWord(ctx: PropCtx, r: number, c: number): string | null {
   return SERGEANT.test(key) && ctx.index.signers.sergeant ? '{sergeant}' : null;
 }
 
+/** True when `text` is (or holds) a name typed in the signature settings: it stays on every paper. */
+export function signerName(text: string, index: Pick<OldIndex, 'sigNames'>): boolean {
+  const key = oldKey(text);
+  return [...index.sigNames].some((name) => key.includes(name) || (key.length >= 5 && name.includes(key)));
+}
+
 /**
  * True when the answer for an old name is «Μένει όπως είναι», not «Άδειο κελί»: the row also says «ΜΟΝΙΜΟΣ» / «ΜΟΝΙΜΑ», the
  * name is one typed in the signature settings. These names do not change from day to day. A name below or next to a
@@ -237,10 +249,8 @@ function signerWord(ctx: PropCtx, r: number, c: number): string | null {
 export function oldKeeps(at: { ref: string }, text: string, ctx: PropCtx, post = false): boolean {
   const { r, c } = refRC(at.ref);
   const row = (ctx.facts.texts.get(r) || []).filter(([col]) => col !== c).map(([, x]) => oldKey(x));
-  const key = oldKey(text);
   if (row.some((x) => MONIMOS.test(x))) return true;
-  if ([...ctx.index.sigNames].some((name) => key.includes(name) || (key.length >= 5 && name.includes(key))))
-    return true;
+  if (signerName(text, ctx.index)) return true;
   // a name under a signature title stays only when it is a signer of the settings (above); an old signer is an old text (P-213)
   return post && oldPeople(text, ctx.index).some((p) => p.post && !p.cadre);
 }

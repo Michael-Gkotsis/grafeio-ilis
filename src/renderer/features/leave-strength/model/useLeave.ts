@@ -8,6 +8,7 @@ import { nowHM } from '../../../../shared/dates';
 import { leaveImpact } from '../../../../core/people/leaveGroup';
 import { useNav, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
+import { useNamedForms } from './useNamedForms';
 import { impactRows, leaveMiss, leaveReason, leaveToast, type LeaveDraft } from './leaveView';
 
 /** The draft (date and hour start at today and now), the lines before the save and `save` (ONE command = one undo). */
@@ -29,6 +30,8 @@ export function useLeave(pids: number[], onClose: () => void, onDone?: () => voi
     () => leaveImpact(state, pids, d.on, d.at, today),
     [state.guards, state.statuses, state.people, state.assets, state.settings, pids, d.on, d.at, today],
   );
+  // PR 2.15: the unit's forms whose map writes one of these men by name (a typed name does not follow him out)
+  const forms = useNamedForms(state.people.filter((p) => pids.includes(p.id)));
   const save = async () => {
     const cmd = {
       t: 'leaveStrength',
@@ -51,5 +54,14 @@ export function useLeave(pids: number[], onClose: () => void, onDone?: () => voi
     onDone?.();
     onClose();
   };
-  return { d, set, due, today, impact, rows: impactRows(impact, d, today, due), miss: leaveMiss(d, pids.length), save };
+  return {
+    d,
+    set,
+    due,
+    today,
+    impact,
+    rows: impactRows(impact, d, today, due, forms),
+    miss: leaveMiss(d, pids.length),
+    save,
+  };
 }

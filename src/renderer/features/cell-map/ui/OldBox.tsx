@@ -101,6 +101,11 @@ export function OldPick({ old, refs, svcs = [] }: { old?: OldProps; refs: string
         <Button size="sm" variant={empty ? undefined : 'outline'} onClick={() => old.blank(cells)}>
           Άδειο κελί
         </Button>
+        {cells.every((cell) => cell.perm) && (
+          <Button size="sm" variant="outline" onClick={() => old.perm(cells)}>
+            Μόνιμη θέση…
+          </Button>
+        )}
         <Button size="sm" variant="ghost" onClick={() => old.keep(cells)}>
           Μένει όπως είναι
         </Button>

@@ -219,7 +219,7 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   `cellMapOldProp.ts` (the proposal of a cell, else «Άδειο κελί» = a text slot with text ''). `CellMap.keep` (additive; «ref» or «sheet!ref»)
   = cells the user said stay as they are; the reader drops junk keys only. Save gate: «Αποθήκευση και χρήση» stays closed while an old cell
   has no answer (`whyNotReady`, `hkWhyNot`, `footSay`: «N παλιά κείμενα χωρίς απάντηση»). Export: `main/shared/forms/cellOldRead.ts` +
-  `fillWithMap` add ONE warning with up to 5 examples; the paper is still made. Screen: `ui/OldBox.tsx` (`OldBox`, `OldPick`), orange
+  `fillWithMap` add ONE short warning «Το έντυπο έχει N παλιά κελιά.» (PR 2.15; no list; the toast has «Δες τα»); the paper is still made. Screen: `ui/OldBox.tsx` (`OldBox`, `OldPick`), orange
   `TINT.old`, `model/old.ts`, `model/useOld.ts`; the ΗΚΑΙ `HkCellPanel` and `HkSideBody` also have «Άδειο κελί».
   A new service on the unit's own form (sim P-151, P-152, P-153, Michael 6/12): `RowOp` `copy` has two optional fields,
   `times` (1…`MAX_GROW` copies one below the other, ONE change and ONE undo; `copyAdds` = `n * times` new rows, used by `rowAfter`,
@@ -303,6 +303,13 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   «Σωστό» of the cell. «Δεν μετριέται» is a button on top of the label panel. «Οι άνδρες της υπηρεσίας …» (`SVC_PICK`,
   `core/excel-in/cellMapHkSvc.ts` `svcColumns` = the services whose «Στήλη ΗΚΑΙ» is an own column) is a choice of «Τι μετρά», with a `GoLink` to
   «Δικές μου στήλες». `OutsHint` counts the proposals. Test: `test/pr214-*.test.ts`.
+- Old texts and old names on the unit's forms (PR 2.15, Michael 10/12; P-183 P-268 P-212 P-256 P-158; the one paper change: an old text beside a list cell goes out when the answer is «Άδειο κελί»):
+  `core/excel-in/cellMapOther.ts` (`otherName`: rank + (specialty) + name of a person who is not in the app; `penaltyLine`: a penalty word with a number; `weekdays` / `weekdayText`: ONE weekday on a sheet is
+  the day it was written, a row of weekday headings is not; `besideList`: a text right of a list cell in the row of the list, with no map cell to its right) feeds `oldCells` (`OldWhy` `beside`, `other`, `day`; proposal «Άδειο κελί»,
+  `{weekday}`, or «Αξιωματικοί υπηρεσίας» of an ΗΚΑΙ for the box next to «ΑΞΚΟΣ ΥΠΗΡΕΣΙΑΣ ΛΟΧΟΥ:»). `core/excel-in/cellMapGone.ts` (`goneWarnings`, called by `fillWithMap`): a TEXT cell of the saved map that is the name of a man out of the strength
+  or deleted gives «Το κελί C30 γράφει ΘΑΝΟΣ ΜΙΧΑΗΛ, που είναι εκτός δύναμης …» (`goneWarned` → «Άνοιξε τον χάρτη…»; the advice «Κάν' το «Μόνιμη θέση…»» only when `permsOf` has the text, i.e. when the button shows); `formsNaming` lists the forms that write a man by name in «Εκτός δύναμης…» (`impactRows` `forms`, `CadreLeaveDialog`).
+  «Μόνιμη θέση…» (`OldIndex.perms` / `permsOf`: the permanent person of a post in `settings.fixed` as the texts `whoSpec` / `who` / `name`; `OldCell.perm`, `oldPerm`, `OldAnswer` `perm`; `TextForm`) makes a fixed name cell the seat cell of that post.
+  `main/features/exports/oldOnce.ts`: the old-cells warning (`oldWarned`) shows once for each form and day in this run of the app (the preview always says it); `TplStop.see` = the only reason is old cells, the button says «Δες τα». Test: `test/pr215-*.test.ts`.
 - Duty check of another unit («Αντιστοίχιση…» of the monthly grid): `core/excel-in/{dutyGrid,dutyUnit}.ts`, dialog
   `renderer/features/duty-map`.
 - Roster of another unit («Αντιστοίχιση…» of the Δυναμολόγιο: cadre inside the list, own ranks, ΙΛΗ, ΚΑΤΑΣΤΑΣΗ, lists of absent / present):

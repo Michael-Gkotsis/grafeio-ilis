@@ -24,6 +24,7 @@ import { fail, runCmd } from '../commands';
 import { X, produce } from './build';
 import { withAdvice } from '../../../core/excel-in/cellMapAdvice';
 import { formDirChecked, formOf, mapButton, mapOpenOf, tplStopOf } from './forms';
+import { oldOnce } from './oldOnce';
 import { readOuts, rememberOut, sameOnDisk } from './outs';
 
 /** What the print preview answers: opened, or the reason it did not. */
@@ -155,7 +156,9 @@ async function exportFile(kind: ExportKind, date: ISODate, given: ExportOpts): P
         false,
       );
     if (checks.length) store.flush();
-    const warnings = [...(r.warnings || []), ...(kind === 'hkai' ? hkaiResultWarnings(s, date) : [])];
+    const own = [...(r.warnings || []), ...(kind === 'hkai' ? hkaiResultWarnings(s, date) : [])];
+    // the old-cells warning of the unit's form shows once for each form and day (PR 2.15, P-158)
+    const warnings = oldOnce(formOf(kind, s), date, own);
     if (where.warn) warnings.push(where.warn);
     // «Εκτύπωση»: the Excel is written as always and the print preview opens instead of Excel
     if (opts.print) {

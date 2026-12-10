@@ -50,6 +50,7 @@ export function useServicesOld(c: ServicesOldIn): OldProps {
     accept: answer('accept'),
     blank: answer('blank'),
     keep: answer('keep'),
+    perm: answer('perm'),
     show: () => {
       const here = cells.filter((cell) => cell.sheet === view);
       if (here.length) draft.setSel(here.map((cell) => cell.ref));
@@ -99,6 +100,7 @@ export function useHkOld(c: HkOldIn): OldProps {
     accept: answer('accept'),
     blank: answer('blank'),
     keep: answer('keep'),
+    perm: answer('perm'),
     show: () => {
       const here = cells.filter((cell) => cell.sheet === view);
       if (here.length) draft.setSel(here.map((cell) => cell.ref));

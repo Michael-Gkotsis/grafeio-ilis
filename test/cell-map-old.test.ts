@@ -177,12 +177,11 @@ describe('A1: η εξαγωγή προειδοποιεί για ό,τι ο χά�
     wb.addWorksheet('ΠΙΣΩ').getCell('B3').value = 'ΛΟΧΙΑΣ ΥΠΗΡΕΣΙΑΣ: ΣΤΡ ΚΑΡΡΑΣ ΑΝΑΣΤΑΣΙΟΣ';
   });
   const mapOf = async (buf: Buffer, more: Partial<CellMap> = {}): Promise<CellMap> => ({ id: 'm', kind: 'services', phase: 'sven', name: 'Φ', sheet: 'Φ', hash: tplHash(buf), done: true, slots: [{ ref: 'A1', t: 'text', text: 'ΜΕΤΑΒΟΛΕΣ ΤΗΣ {date}' }], ...more });
-  it('ένα μήνυμα με πόσα κελιά και τα πρώτα 5 παραδείγματα· το χαρτί βγαίνει και τα κελιά μένουν όπως είναι', async () => {
+  it('ένα μήνυμα με πόσα κελιά, σε μία γραμμή· το χαρτί βγαίνει και τα κελιά μένουν όπως είναι', async () => {
     const buf = await make(); const r = await fillWithMap(buf, s0, D, await mapOf(buf));
     const w = r.warnings.filter((x) => WARN.test(x)); expect(w).toHaveLength(1);
-    expect(w[0]).toMatch(/^Το έντυπο έχει 9 κελιά με ονόματα ή αριθμούς άλλης μέρας που δεν είναι στον χάρτη: B1 ΛΓΟΣ ΜΕΛΕΤΗΣ ΝΙΚΟΣ, D1 \S+ \S+, D2 \S+ \S+, C3 466076, D3 /);
-    expect(w[0]).toMatch(/…\. Θα βγουν όπως είναι\.$/);   // πάνω από 5: «…»
-    expect(w[0].split(', ').length).toBe(5); expect(w[0]).not.toContain('Θ1α'); expect(w[0]).not.toContain('ΣΥΝΟΛΟ'); expect(w[0]).not.toContain('B6');   // ο τύπος δεν μετρά
+    expect(w[0]).toBe('Το έντυπο έχει 9 παλιά κελιά.');   // μία σύντομη γραμμή: χωρίς λίστα κελιών (PR 2.15, P-158)
+    expect(w[0]).not.toContain('Θ1α'); expect(w[0]).not.toContain('B1'); expect(w[0]).not.toContain('Θα βγουν');
     expect(await value(r.data, 'Φ', 'A1')).toBe('ΜΕΤΑΒΟΛΕΣ ΤΗΣ 16/11/2026'); expect(await value(r.data, 'Φ', 'B1')).toBe('ΛΓΟΣ ΜΕΛΕΤΗΣ ΝΙΚΟΣ'); expect(await value(r.data, 'Φ', 'C3')).toBe('466076');
   });
   it('με keep ή με κελί στον χάρτη (και άδειο κελί) το μήνυμα φεύγει· το άδειο κελί αδειάζει το κελί', async () => {
@@ -193,15 +192,15 @@ describe('A1: η εξαγωγή προειδοποιεί για ό,τι ο χά�
     const slots: MapSlot[] = [{ ref: 'A1', t: 'text', text: 'ΜΕΤΑΒΟΛΕΣ ΤΗΣ {date}' }, ...cells.map((ref): MapSlot => ({ ref, t: 'text', text: '' })), { ref: 'B3', sheet: 'ΠΙΣΩ', t: 'text', text: '' }];
     const blanked = await fillWithMap(buf, s0, D, await mapOf(buf, { slots })); expect(blanked.warnings.filter((x) => WARN.test(x))).toEqual([]);
     expect(await value(blanked.data, 'Φ', 'B1')).toBeNull(); expect(await value(blanked.data, 'Φ', 'C3')).toBeNull(); expect(await value(blanked.data, 'ΠΙΣΩ', 'B3')).toBeNull();
-    expect(all).toContain('B1'); expect(await value(buf, 'Φ', 'B1')).toBe('ΛΓΟΣ ΜΕΛΕΤΗΣ ΝΙΚΟΣ');   // το αρχείο της μονάδας δεν αλλάζει
+    expect(all).toBe('Το έντυπο έχει 9 παλιά κελιά.'); expect(await value(buf, 'Φ', 'B1')).toBe('ΛΓΟΣ ΜΕΛΕΤΗΣ ΝΙΚΟΣ');   // το αρχείο της μονάδας δεν αλλάζει
   });
   it('ένα κελί: «1 κελί»· καμία: κανένα μήνυμα· το κείμενο της oldWarning', async () => {
     const buf = await book((wb) => { const ws = wb.addWorksheet('Φ'); ws.getCell('A1').value = 'Τίτλος'; ws.getCell('B2').value = sName; });
     const r = await fillWithMap(buf, s0, D, await mapOf(buf, { slots: [{ ref: 'A1', t: 'text', text: 'Τίτλος {date}' }] }));
-    expect(r.warnings.filter((x) => WARN.test(x))).toEqual(['Το έντυπο έχει 1 κελί με ονόματα ή αριθμούς άλλης μέρας που δεν είναι στον χάρτη: B2 ' + sName.slice(0, 20) + (sName.length > 20 ? '…' : '') + '. Θα βγουν όπως είναι.']);
-    expect(oldWarning([], 'Φ')).toBe('');
+    expect(r.warnings.filter((x) => WARN.test(x))).toEqual(['Το έντυπο έχει 1 παλιό κελί.']);
+    expect(oldWarning([])).toBe('');
     const other = oldCells([{ name: 'ΠΙΣΩ', texts: { C3: '16/12/2026' }, fx: [] }], omap(), index);
-    expect(oldWarning(other, 'Φ')).toBe('Το έντυπο έχει 1 κελί με ονόματα ή αριθμούς άλλης μέρας που δεν είναι στον χάρτη: C3 («ΠΙΣΩ») 16/12/2026. Θα βγουν όπως είναι.');
+    expect(oldWarning(other)).toBe('Το έντυπο έχει 1 παλιό κελί.');
   });
 });
 
@@ -281,8 +280,8 @@ describe('P-165: το keep ακολουθεί τις νέες γραμμές μ�
     const map: CellMap = { id: 'm', kind: 'services', phase: 'sven', name: 'Φ', sheet: 'Φ', hash: tplHash(buf), done: true, slots, grow: ['out:OUT'], ...(keep ? { keep } : {}) };
     return (await fillWithMap(buf, s, D, map)).warnings.filter((x) => WARN.test(x));
   };
-  it('κελί με keep κάτω από λίστα που μεγαλώνει (3 νέες γραμμές): κανένα μήνυμα· χωρίς keep το μήνυμα λέει τη νέα θέση', async () => {
+  it('κελί με keep κάτω από λίστα που μεγαλώνει (3 νέες γραμμές): κανένα μήνυμα· χωρίς keep το μήνυμα λέει ότι υπάρχει', async () => {
     expect(await grow(['B6'])).toEqual([]);
-    const w = await grow(undefined); expect(w).toHaveLength(1); expect(w[0]).toContain('B9 ');   // B6 + 3 νέες γραμμές
+    const w = await grow(undefined); expect(w).toEqual(['Το έντυπο έχει 1 παλιό κελί.']);   // το keep του B6 ακολούθησε το κελί 3 γραμμές κάτω· χωρίς keep ρωτά
   });
 });

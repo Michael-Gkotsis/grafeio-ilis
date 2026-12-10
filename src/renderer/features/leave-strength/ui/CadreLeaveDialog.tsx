@@ -8,6 +8,8 @@ import { addDays } from '../../../../shared/dates';
 import { useStore } from '../../../shared/model';
 import { Button, DateField, Dialog, Segmented, Why, useToast, type ValueEvent } from '../../../shared/ui';
 import { LEAVE_WHYS, leaveReason } from '../model/leaveView';
+import { useNamedForms } from '../model/useNamedForms';
+import { CadreForms } from './CadreForms';
 
 /** Props of `CadreLeaveDialog`. */
 export interface CadreLeaveDialogProps {
@@ -19,13 +21,14 @@ export interface CadreLeaveDialogProps {
 
 /** The window: a later date keeps him in the strength until that day. */
 export function CadreLeaveDialog({ cid, name, onClose }: CadreLeaveDialogProps) {
-  const { run, today, undoMark } = useStore();
+  const { state, run, today, undoMark } = useStore();
   const toast = useToast();
   const [on, setOn] = useState(today);
   const [why, setWhy] = useState('ΜΕΤΑΘΕΣΗ');
   const [other, setOther] = useState('');
   const [where, setWhere] = useState('');
   const reason = leaveReason({ why, other });
+  const forms = useNamedForms(state.cadreList.filter((c) => c.id === cid));
   const miss = !on ? 'Λείπει: Ημερομηνία' : !reason ? 'Λείπει: Λόγος' : '';
   const save = async () => {
     if (!(await run({ t: 'leaveCadre', cid, on, why: reason, where: where.trim() || undefined }, false))) return;
@@ -85,6 +88,7 @@ export function CadreLeaveDialog({ cid, name, onClose }: CadreLeaveDialogProps) 
         </label>
         <input id="cl-to" className="ui-input" value={where} onChange={(e) => setWhere(e.target.value)} />
       </div>
+      <CadreForms forms={forms} />
       <div className="note">
         Μια μεταγενέστερη ημερομηνία τον κρατά σε δύναμη ως τότε. Οι υπηρεσίες του από τότε αδειάζουν. Η αναίρεση τον
         γυρίζει πίσω.

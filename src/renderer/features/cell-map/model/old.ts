@@ -17,6 +17,7 @@ import {
   oldCells,
   oldIndex,
   oldKeep,
+  oldPerm,
   type OldCell,
   type OldSheet,
 } from '../../../../core/excel-in/cellMapOld';
@@ -37,6 +38,8 @@ export interface OldProps {
   blank(cells: OldCell[]): void;
   /** «Μένει όπως είναι»: the cells keep the text of the form. */
   keep(cells: OldCell[]): void;
+  /** «Μόνιμη θέση…» (PR 2.15): the cells become the seat of the post the man holds for good, so they follow the post. */
+  perm(cells: OldCell[]): void;
   /** «Δείξε τα»: the old cells of the sheet on the screen are selected (another sheet opens when this has none). */
   show(): void;
 }
@@ -101,7 +104,7 @@ export function useOldCells({ sheets, main, slots, keep, kind, state, ops, seen 
 }
 
 /** How the user answers a list of old cells. */
-export type OldAnswer = 'accept' | 'blank' | 'keep';
+export type OldAnswer = 'accept' | 'blank' | 'keep' | 'perm';
 
 /**
  * The map cells and the `keep` list after the user answered `cells`.
@@ -114,6 +117,7 @@ export function answerOld(
   main: string,
 ): { add: MapSlot[]; keep: string[] } {
   if (how === 'keep') return { add: [], keep: oldKeep(keep, cells) };
+  if (how === 'perm') return { add: oldPerm(cells), keep: keep || [] };
   // «Δέξου τις προτάσεις»: a proposal of «Μένει όπως είναι» joins `keep`, the others enter the map
   const stay = how === 'accept' ? cells.filter((cell) => cell.keep) : [];
   const rest = how === 'accept' ? cells.filter((cell) => !cell.keep) : cells;

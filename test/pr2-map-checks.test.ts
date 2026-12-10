@@ -59,7 +59,7 @@ describe('P-211: αριθμοί του πίνακα που ο χάρτης δε�
     const found = find('hkai');
     expect(found.map((x) => x.ref + ':' + x.why)).toEqual(['B16:num', 'M16:num', 'B30:num']);
     expect(oldAccept(found).every((slot) => slot.t === 'text' && slot.text === '')).toBe(true);
-    expect(OLD_WHY.num).toBeTruthy(); expect(oldWarning(found, 'Φ')).toContain('B16 140');
+    expect(OLD_WHY.num).toBeTruthy(); expect(oldWarning(found)).toBe('Το έντυπο έχει 3 παλιά κελιά.');
   });
   it('άλλα έντυπα δεν ρωτούν για μικρούς αριθμούς', () => { expect(find('services')).toEqual([]); });
 });
