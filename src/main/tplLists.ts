@@ -10,7 +10,7 @@
 import { Workbook } from './xlsx';
 import { modelOfBuffer } from './bookModel';
 import { safeWrite, type PlannedWrite, type WriteReport } from './safeWrite';
-import { buildLexicon } from '../core/excel-in/lexicon';
+import { listsLexicon, type Lexicon } from '../core/excel-in/lexicon';
 import { postsOf } from '../core/duty/posts';
 import { seatMap, activePeople } from '../core/duty/indexes';
 import { outsAndStay } from '../core/outs/outsStay';
@@ -33,16 +33,16 @@ import { fitBlocks } from './tplFit';
 
 export interface ListsOut { data: Buffer; warnings: string[]; sheet: string; report: ListsReport }
 export interface ListsReport { written: number; refused: { ref: string; reason: string }[]; unplaced: string[]; cleared: number; rooms: RoomPlan[]; placed: number; lines: { label: string; text: string }[] }
-const lexFor = (s: AppState, p?: TplProfile | null) => buildLexicon({ lists: s.settings.lists, ...(p && Object.keys(p.words).length ? {} : {}) });
+const lexFor = (s: AppState) => listsLexicon(s.settings.lists);   // one per lists object: an export asks 2-3 times
 
-const svcDetect = (sh: SheetModel, lst: ListProfile, lex: ReturnType<typeof buildLexicon>): SvcSheet | null => {
+const svcDetect = (sh: SheetModel, lst: ListProfile, lex: Lexicon): SvcSheet | null => {
   const fc = fixCols(sh, 'services', lst).cols;                // a column the user chose that moved: found again from its heading
   const svcCols = fc ? Object.fromEntries(Object.entries(fc).filter(([k]) => !k.includes('.'))) : undefined;
   return detectSvc(sh, { lex, ...(svcCols && Object.keys(svcCols).length ? { cols: svcCols } : {}) });
 };
 /** The sheet of the mapping inside this file: the one with the same name, else the one that has at least half of the post words of the mapping. */
 export function profileSheet(sheets: SheetModel[], p: TplProfile, kind: 'services' | 'outs', s: AppState): { sheet: SheetModel; det: SvcSheet | OutsSheet; warnings: string[] } | null {
-  const lex = lexFor(s, p); const lst = p.lst; if (!lst) return null;
+  const lex = lexFor(s); const lst = p.lst; if (!lst) return null;
   const det = (sh: SheetModel) => {
     if (kind === 'services') return svcDetect(sh, lst, lex);
     const fc = fixCols(sh, 'outs', lst).cols; const outsCols = fc ? Object.fromEntries(Object.entries(fc).filter(([k]) => k.includes('.'))) : undefined;
@@ -99,7 +99,7 @@ function addsOf(lst: ListProfile, det: SvcSheet, targets: SvcTarget[], warnings:
   return add;
 }
 /** Restructures the copy: the saved keys and the `ours` marks follow the new rows. null = nothing to do, or it was not safe (a warning says why). */
-async function shapeSvc(tpl: Buffer, sh: SheetModel, det: SvcSheet, lst: ListProfile, targets: SvcTarget[], ours: Record<string, string>, lex: ReturnType<typeof buildLexicon>, warnings: string[], s: AppState, d: ISODate, hidden: string[] = []): Promise<Shaped | null> {
+async function shapeSvc(tpl: Buffer, sh: SheetModel, det: SvcSheet, lst: ListProfile, targets: SvcTarget[], ours: Record<string, string>, lex: Lexicon, warnings: string[], s: AppState, d: ISODate, hidden: string[] = []): Promise<Shaped | null> {
   const remove = [...new Set([...Object.entries(lst.show || {}).filter(([, v]) => v === 'remove').map(([k]) => k), ...hidden])].filter(k => det.blocks.some(b => svcKeyOf(b) === k));
   const add = addsOf(lst, det, targets, warnings, s, d);
   // the rows follow the app (only when the user turned it on in «Αντιστοίχιση»): a block with other Numbers × People than the duty is replaced by a block with the shape of the duty
