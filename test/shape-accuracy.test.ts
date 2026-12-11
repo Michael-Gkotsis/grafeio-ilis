@@ -2,6 +2,7 @@
 // (modelOfBuffer) and the detector (detectBook); every column/row/label/geometry is scored as
 // sure-correct | suggested | missed | WRONG-SURE. A wrong-sure answer fails the test; the other numbers must stay above honest thresholds.
 // FUZZ_N=200 npx vitest run test/shape-accuracy.test.ts for more seeds (default 25 per kind).
+// The time budget of a 5000-row roster is in test/shape-accuracy-perf.test.ts (the `perf` project).
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import os from 'os';
@@ -10,7 +11,7 @@ import { execFileSync } from 'child_process';
 import { modelOfBuffer, readBookModel } from '../src/main/bookModel';
 import { findSoffice } from '../src/main/xlsConvert';
 import { detectBook } from '../src/shared/shape';
-import { KINDS, REAL_KINDS, genMock, emptyWorkbook, bigRoster, type MockKind } from './mockgen';
+import { KINDS, REAL_KINDS, genMock, emptyWorkbook, type MockKind } from './mockgen';
 import { score, add, emptyTally, type Scored, type Tally } from './shape-evaluate';
 
 const N = Number(process.env.FUZZ_N || 25);
@@ -158,17 +159,6 @@ describe('hard files', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
-  it('a big roster is read and detected within the time budget', async () => {
-    const { buf, first, last } = await bigRoster(5000);
-    const t0 = Date.now();
-    const book = await modelOfBuffer(buf);
-    const shape = detectBook({ sheets: book });
-    const ms = Date.now() - t0;
-    const l = shape.sheets[0].regions.find((x) => x.type === 'list');
-    expect(l && l.type === 'list' && l.r1).toBe(first);
-    expect(l && l.type === 'list' && l.r2).toBe(last);
-    expect(ms).toBeLessThan(15000);
-  }, 60000);
 });
 
 const soffice = findSoffice();

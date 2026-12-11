@@ -2,6 +2,7 @@
 // before the other: without look-ahead the ones who stay at the end have already done their share and got overloaded (up to 17),
 // the ones who leave first did few (10). With the plan of the month (monthPlan/planFor) the numbers come closer, with the same
 // rules and the same empty seats, in every fill (one day, ΠΣΚ, «Συμπλήρωση μήνα») and in «Επόμενος». Only fake names.
+// The speed check (400 people) is in test/month-plan-perf.test.ts (the `perf` project).
 import { describe, it, expect } from 'vitest';
 import { apply } from '../src/shared/commands';
 import { fillStep, monthRange } from '../src/core/cadre/monthFill';
@@ -102,11 +103,5 @@ describe('Ματιά μπροστά', () => {
         expect(capBlock(m.st, d, pid, x)).toBeNull();
       }
     }
-  });
-  it('το σχέδιο είναι γρήγορο (μία φορά ανά μήνα): 400 άτομα', () => {
-    const big = fakeState(400);
-    const t = Date.now();
-    monthPlan(big, DEC);
-    expect(Date.now() - t).toBeLessThan(500);
   });
 });

@@ -8,11 +8,14 @@ All user-facing texts (screens, Excel, Word, guide) are Greek. Code, identifiers
 (quote unit terms as they are, e.g. `«ΗΚΑΙ» back page`).
 
 ## Commands (repo root; CI `.github/workflows/elegxos.yml` runs typecheck, both test tiers (parallel jobs), build and Biome on every PR)
-- `npm test`: fast tier, vitest over `test/**/*.test.ts` minus the slow list; includes the golden output hashes, screen
-  HTML snapshots and the architecture ratchet. Must pass. `npm run test:slow`: slow tier (seeded fuzz/soak/property
-  sweeps, `perf`). `npm run test:all`: both (release packaging runs this). Both must pass.
+- `npm test`: fast tier, vitest over `test/**/*.test.ts` minus the slow and perf lists; includes the golden output hashes,
+  screen HTML snapshots and the architecture ratchet. Must pass. `npm run test:slow`: slow tier (seeded fuzz/soak/property
+  sweeps), then the perf tier in a second `vitest run`. `npm run test:all`: all of them (release packaging runs this).
+  All must pass.
 - Slow list = `SLOW` in `vitest.workspace.mjs`: add a file only when most of its time is loops over many seeds/random
-  states or wall-clock thresholds and it takes > ~8 s alone; deterministic example tests stay fast.
+  states or it takes > ~8 s alone; deterministic example tests stay fast.
+- Perf list = `PERF` (project `perf`: one file at a time, run alone after the other tiers): every test that asserts a
+  wall-clock limit, in `test/perf*.test.ts` or a `test/<feature>-perf.test.ts` next to its feature file.
 - `npm run typecheck`: `tsc --noEmit` over src, test, bench. Must pass. `scripts/*.mjs` is not type-checked.
 - `npm run build`: esbuild main/preload + vite renderer into `dist/`. Must pass.
 - `npm run check`: Biome format + lint. CI lints changed files and runs `biome ci` on added files; reformat existing

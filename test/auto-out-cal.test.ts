@@ -1,10 +1,10 @@
 // Αυτόματοι εξοδούχοι στο Ημερολόγιο μήνα (Michael, 4/12, PR 2): κελιά, «Μένει μέσα»/«Σβήσε» (σχέδιο §5 γραμμή 16), Excel (E3a), ταχύτητα.
 // Μόνο ψεύτικα ονόματα. Με το setting κλειστό ή σε κέντρο το μοντέλο και το Excel μένουν όπως πριν.
+// The speed check (150 soldiers × 31 days) is in test/auto-out-cal-perf.test.ts (the `perf` project).
 import { describe, expect, it } from 'vitest';
 import { apply, type Command } from '../src/shared/commands';
 import type { AppState, Status, TypeKey } from '../src/shared/domain';
 import { CAL_DN, CAL_OUT, calBook, calModel } from '../src/core/cadre/monthCal';
-import { autoOutsOn } from '../src/core/outs/autoOut';
 import { monthCalBook } from '../src/main/excel';
 import { Workbook } from '../src/main/xlsx';
 import { fakeState } from './fixtures';
@@ -189,45 +189,5 @@ describe('Ημερολόγιο μήνα: Excel και ίδια συμπεριφ�
     );
     // το ίδιο το κελί με αποθηκευμένη ΕΞ μένει ίδιο και με setting
     expect(cell(duty({ statuses: [st(2, 'OUT', D)] }), 2, D)).toEqual({ text: CAL_OUT, kind: 'out' });
-  });
-});
-
-describe('Ημερολόγιο μήνα: ταχύτητα με αυτόματους εξοδούχους', () => {
-  it('150 στρατιώτες × 31 μέρες: το setting ανοιχτό δεν κοστίζει πάνω από 50 ms', () => {
-    const guards: AppState['guards'] = {};
-    for (let i = 1; i <= 31; i++)
-      guards['2026-12-' + String(i).padStart(2, '0')] = { th1: (i % 150) + 1, th2: ((i + 7) % 150) + 1 };
-    const sts: Status[] = [];
-    for (let i = 0; i < 40; i++)
-      sts.push(
-        st(i * 3 + 1, i % 2 ? 'STEP' : 'LEAVE', '2026-12-' + String(1 + (i % 20)).padStart(2, '0'), {
-          to: '2026-12-' + String(5 + (i % 20)).padStart(2, '0'),
-        }),
-      );
-    const base = mk({ guards, statuses: sts }, false, 'unit', 150);
-    const on = { ...base, settings: { ...base.settings, autoOut: { from: FROM } } };
-    const time = (s: AppState) => {
-      calModel(s, YM, 'all');
-      let best = 1e9;
-      for (let k = 0; k < 5; k++) {
-        const t0 = performance.now();
-        calModel({ ...s, statuses: [...s.statuses] }, YM, 'all');
-        best = Math.min(best, performance.now() - t0);
-      }
-      return best;
-    };
-    const tOff = time(base),
-      tOn = time(on);
-    console.log(
-      'calModel 150×31: κλειστό ' +
-        tOff.toFixed(1) +
-        ' ms, ανοιχτό ' +
-        tOn.toFixed(1) +
-        ' ms (διαφορά ' +
-        (tOn - tOff).toFixed(1) +
-        ' ms)',
-    );
-    expect(tOn - tOff).toBeLessThan(50);
-    expect(autoOutsOn(on, D).outs.size).toBeGreaterThan(50);
   });
 });
