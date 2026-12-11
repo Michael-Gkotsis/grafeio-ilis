@@ -20,7 +20,8 @@ function month(s0: AppState, days = 31) {
   let s = s0; const out: unknown[] = [];
   for (let i = 0, d = '2026-10-01'; i < days; i++, d = addDays(d, 1)) {
     const r = fillDay(s, d); s = { ...s, guards: r.guards };
-    out.push([d, r.guards[d], r.empty, r.warn, whyAll(s, d), postsOf(s.settings).slice(0, 6).map(x => nextFor({ ...s, guards: { ...s.guards, [d]: {} } }, d, x.k, []))]);
+    const blank = { ...s, guards: { ...s.guards, [d]: {} } };   // one state for the 6 «Επόμενος»: the duty caches are keyed by the guards object
+    out.push([d, r.guards[d], r.empty, r.warn, whyAll(s, d), postsOf(s.settings).slice(0, 6).map(x => nextFor(blank, d, x.k, []))]);
   }
   return out;
 }
@@ -36,9 +37,11 @@ function strictBase(): AppState {
 
 describe('προεπιλογές: τίποτα δεν αλλάζει', () => {
   const EXPLICIT: Partial<Rules> = { numRots: [...DEFAULT_NUM_ROTS], strictOrder: [...DEFAULT_STRICT_ORDER], newAvg: false };
+  // the month of spen(fakeState(30)) with the rules as they are: built once, compared by three checks below
+  let plain: unknown[] | null = null; const plainMonth = (s: AppState) => (plain ||= month(s));
   it('ΣΠΕΝ, Αυστηρά Άοπλοι κλειστά: ίδιος μήνας συμπλήρωσης, «Επόμενος» και «Γιατί» με απούσες και με ρητές προεπιλογές', () => {
     const s = spen(fakeState(30));
-    expect(month(withRules(s, EXPLICIT))).toEqual(month(s));
+    expect(month(withRules(s, EXPLICIT))).toEqual(plainMonth(s));
   });
   it('ΣΠΕΝ, Αυστηρά Άοπλοι ανοιχτά (με ΕΑ και άοπλους): το ίδιο', () => {
     const s = strictBase();
@@ -48,8 +51,8 @@ describe('προεπιλογές: τίποτα δεν αλλάζει', () => {
     const s = spen(fakeState(30));
     // inOn την πρώτη μέρα του ημερολογίου: ήταν εκεί από την αρχή. (Αργότερα το inOn μετρά στο «πόσες αναλογούν» της καθημερινής σειράς: οι μέρες πριν δεν τους αναλογούν υπηρεσίες)
     const withIn = { ...s, people: s.people.map(p => (p.id > 24 ? { ...p, inOn: '2026-10-01' } : p)) };
-    expect(month(withIn)).toEqual(month(s));
-    expect(month(withRules(withIn, { newAvg: false }))).toEqual(month(s));
+    expect(month(withIn)).toEqual(plainMonth(s));
+    expect(month(withRules(withIn, { newAvg: false }))).toEqual(plainMonth(s));
   });
   it('strictTier χωρίς σειρά: οι τιμές που ήταν (1, 2, 3, 4)', () => {
     const s = strictBase();
