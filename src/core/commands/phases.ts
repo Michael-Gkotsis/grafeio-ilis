@@ -19,11 +19,11 @@ export function phaseNameOk(st: Settings, raw: string, self?: Phase): string {
     .replace(/\s+/g, ' ')
     .replace(/^ΦΡΟΥΡΑ\s+/, '')
     .trim();
-  if (!name) throw new Error('Γράψε όνομα για το έντυπο υπηρεσιών');
+  if (!name) throw new Error('Γράψε όνομα για το σετ υπηρεσιών');
   if (/[\\/:*?"<>|]/.test(name))
     throw new Error('Το όνομα μπαίνει στο όνομα του αρχείου Excel: χωρίς \\ / : * ? " < > |');
   if (phaseList(st).some((x) => x.id !== self && norm(x.name) === norm(name)))
-    throw new Error('Υπάρχει ήδη έντυπο υπηρεσιών ' + name);
+    throw new Error('Υπάρχει ήδη σετ υπηρεσιών ' + name);
   return name;
 }
 /**

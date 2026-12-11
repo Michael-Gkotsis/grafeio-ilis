@@ -28,7 +28,8 @@ export function useBlocks() {
   const [ed, setEd] = useState<string | null>(null);
   const [ver, setVer] = useState<string | null>(null); // «Νέα έκδοση από…» (main #433): the id of the service
   const [ren, setRen] = useState(false);
-  const [newPh, setNewPh] = useState(false); // «+ Νέο έντυπο…» next to the form tabs (main #531)
+  const [newPh, setNewPh] = useState(false); // «+ Νέο σετ υπηρεσιών…» next to the form tabs (main #531)
+  const [askDel, setAskDel] = useState(false); // «Διαγραφή» of an own set asks first (P-198 a)
   const [dl, setDl] = useState<DelAsk | null>(null);
   const cur = currentPhase(state.settings, pick);
   const phase = cur.id;
@@ -51,6 +52,8 @@ export function useBlocks() {
     bad,
     delWhy,
     del,
+    askDel,
+    setAskDel,
     setPick,
     add,
     setAdd,

@@ -23,15 +23,16 @@ import type { CommandOf, Result, Ctx } from '../types';
 import { phaseNameOk } from '../phases';
 import { blockShift, cadreOnlyFor, dropEdited, editPosts, hkColFor, setBlockFlags, usedKeys, fillCodes, shapeTxt } from '../blocks';
 import { dropFutureGuards } from '../guards';
+import { mapsForCopy } from '../phaseMaps';
 
 /** Handler of the command `setPhase`. */
 export function handleSetPhase(s: AppState, c: CommandOf<'setPhase'>): Result {
   if (c.phase === s.settings.phase) return { state: s, text: '', files: [] };
-  if (!phaseList(s.settings).some((x) => x.id === c.phase)) throw new Error('Δεν βρέθηκε το έντυπο υπηρεσιών');
+  if (!phaseList(s.settings).some((x) => x.id === c.phase)) throw new Error('Δεν βρέθηκε το σετ υπηρεσιών');
   return {
     // a form chosen by hand is the user's: `unitSpen` goes, so the way back to centre mode does not change it
     state: { ...s, settings: (({ unitSpen: _unitSpen, ...rest }) => ({ ...rest, phase: c.phase }))(s.settings) },
-    text: 'Έντυπο υπηρεσιών: ΦΡΟΥΡΑ ' + phaseName(s.settings, c.phase),
+    text: 'Σετ υπηρεσιών: ΦΡΟΥΡΑ ' + phaseName(s.settings, c.phase),
     files: [],
   };
 }
@@ -43,7 +44,7 @@ export function handleSetPhase(s: AppState, c: CommandOf<'setPhase'>): Result {
 export function handleAddPhase(s: AppState, c: CommandOf<'addPhase'>, ctx: Ctx): Result {
   const name = phaseNameOk(s.settings, c.name);
   // a hidden ΣΒΕΝ/ΣΠΕΝ («Κρύψε») can still be the base of a new form; deleted duties are not copied
-  if (!phaseList(s.settings, true).some((x) => x.id === c.from)) throw new Error('Δεν βρέθηκε το έντυπο υπηρεσιών');
+  if (!phaseList(s.settings, true).some((x) => x.id === c.from)) throw new Error('Δεν βρέθηκε το σετ υπηρεσιών');
   const id =
     'f' +
     ctx
@@ -61,9 +62,12 @@ export function handleAddPhase(s: AppState, c: CommandOf<'addPhase'>, ctx: Ctx):
         .map((b) => ({ ...b, posts: b.posts.map((p) => ({ ...p })) })),
     },
   ];
+  // the map of the unit's form goes with the copy, in the same command (one undo): the copy keeps the seat keys (P-192)
+  const extra = mapsForCopy(s.settings.cellMaps, c.from, id, ctx.newId);
+  const cellMaps = extra.length ? [...(s.settings.cellMaps || []), ...extra] : s.settings.cellMaps;
   return {
-    state: { ...s, settings: { ...s.settings, phases } },
-    text: 'Νέο έντυπο υπηρεσιών: ΦΡΟΥΡΑ ' + name + ' (αντίγραφο της ΦΡΟΥΡΑ ' + phaseName(s.settings, c.from) + ')',
+    state: { ...s, settings: { ...s.settings, phases, ...(cellMaps ? { cellMaps } : {}) } },
+    text: 'Νέο σετ υπηρεσιών: ΦΡΟΥΡΑ ' + name + ' (αντίγραφο της ΦΡΟΥΡΑ ' + phaseName(s.settings, c.from) + ')',
     files: [],
   };
 }

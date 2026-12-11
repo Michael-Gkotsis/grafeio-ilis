@@ -207,7 +207,7 @@ export function moveOf(all: BlockDef[], id: string, dir: -1 | 1): number {
 /** The tooltip of a form tab (main #531). */
 export const phaseTip = (x: { id: Phase; base: 'sven' | 'spen'; custom: boolean }): string =>
   x.custom
-    ? 'Δικό σου έντυπο υπηρεσιών, βγαίνει στο Excel με το έντυπο της ' + (x.base === 'sven' ? 'ΣΒΕΝ' : 'ΣΠΕΝ')
+    ? 'Δικό σου σετ υπηρεσιών, βγαίνει στο Excel με το έντυπο της ' + (x.base === 'sven' ? 'ΣΒΕΝ' : 'ΣΠΕΝ')
     : x.id === 'sven'
       ? '2 πίνακες θαλαμοφυλάκων και μαγειρεία'
       : 'Θαλαμοφύλακες, οπλοφύλακες, σκοποί, ΤΑΕ, μαγειρεία';

@@ -24,7 +24,7 @@ import {
   rowLine,
 } from '../../model/blocksView';
 import { useBlocks } from '../../model/useBlocks';
-import { DelBlockDialog, baseFormBar, goneLine, lyRow } from './BlockExtras';
+import { DelBlockDialog, DelPhaseDialog, baseFormBar, goneLine, lyRow } from './BlockExtras';
 import { VersionDialog } from './VersionDialog';
 
 type BlocksModel = ReturnType<typeof useBlocks>;
@@ -136,29 +136,30 @@ function blockRow(m: BlocksModel, b: BlockDef, n: number) {
 
 /** The toolbar of an own form: its description, «Μετονομασία…» and «Διαγραφή». */
 function ownFormBar(m: BlocksModel) {
-  const { cur, delWhy, del, setRen } = m;
+  const { cur, delWhy, setAskDel, setRen } = m;
   return (
     <div className="toolbar" style={{ marginBottom: '8px' }}>
       <span className="muted" style={{ fontSize: '13px' }}>
-        Δικό σου έντυπο · βγαίνει στο Excel με το έντυπο της {PHASE_NAME[cur.base]}
+        Δικό σου σετ υπηρεσιών · βγαίνει στο Excel με το έντυπο της {PHASE_NAME[cur.base]}
       </span>
       <Button size="sm" variant="ghost" style={{ marginLeft: 'auto' }} onClick={() => setRen(true)}>
         Μετονομασία…
       </Button>
-      <Button size="sm" variant="ghost" disabled={!!delWhy} why={delWhy} onClick={del}>
+      <Button size="sm" variant="ghost" disabled={!!delWhy} why={delWhy} onClick={() => setAskDel(true)}>
         Διαγραφή
       </Button>
     </div>
   );
 }
 
-/** The forms as tabs (main #531): ΣΒΕΝ, ΣΠΕΝ and the own ones, the one in force marked, and «+ Νέο έντυπο…». */
+/** The forms as tabs (main #531): ΣΒΕΝ, ΣΠΕΝ and the own ones, the one in force marked, and «+ Νέο σετ υπηρεσιών…». */
 function formTabs(m: BlocksModel) {
   const { state, phase, setPick, setNewPh } = m;
   const now = state.settings.phase || 'sven';
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset adds border and legend styling
-    <div className="svc-forms" role="group" aria-label="Έντυπο υπηρεσιών">
+    <div className="svc-forms" role="group" aria-label="Σετ υπηρεσιών">
+      <small className="muted">Σετ υπηρεσιών</small>
       {phaseList(state.settings).map((x) => (
         <button
           key={x.id}
@@ -173,7 +174,7 @@ function formTabs(m: BlocksModel) {
         </button>
       ))}
       <Button variant="outline" size="sm" onClick={() => setNewPh(true)}>
-        + Νέο έντυπο…
+        + Νέο σετ υπηρεσιών…
       </Button>
     </div>
   );
@@ -203,7 +204,7 @@ export function BlocksCard() {
         </Alert>
       )}
       <p className="note" style={{ marginTop: 0 }}>
-        Διάλεξε πάνω ποιου εντύπου τις υπηρεσίες βλέπεις (η ΦΡΟΥΡΑ που ισχύει αλλάζει από τις Θέσεις). Σε ένοπλη θέση
+        Διάλεξε πάνω ποιου σετ τις υπηρεσίες βλέπεις (η ΦΡΟΥΡΑ που ισχύει αλλάζει από τις Θέσεις). Σε ένοπλη θέση
         δεν μπαίνει όποιος έχει ΕΑ, ΕΥ, ΕΟ, ΝΟΣ ή ΣΤΕΠ.
       </p>
       {cur.custom && ownFormBar(m)}
@@ -218,6 +219,7 @@ export function BlocksCard() {
       </div>
       {add && <AddBlockDialog phase={phase} onClose={() => setAdd(false)} />}
       <DelBlockDialog m={m} />
+      <DelPhaseDialog m={m} />
       {ren && <PhaseDialog edit={phase} onClose={() => setRen(false)} />}
       {ed && (
         <EditBlockDialog
