@@ -77,6 +77,9 @@ function WhoDialog({ row, a, onClose }: { row: WhoRowView; a: WhoActions; onClos
         <Button size="sm" variant="outline" onClick={() => a.bulk(row, 'yes')}>
           Όλες «Ναι»
         </Button>
+        <Button size="sm" variant="outline" onClick={() => a.bulk(row, 'allNo')}>
+          Όλες «Όχι»
+        </Button>
         <Button size="sm" variant="outline" onClick={() => a.bulk(row, 'armedNo')}>
           Όλες οι ένοπλες «Όχι»
         </Button>

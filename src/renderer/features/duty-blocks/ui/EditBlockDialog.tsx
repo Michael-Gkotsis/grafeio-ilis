@@ -23,7 +23,7 @@ export interface EditBlockDialogProps {
 
 /** «Επεξεργασία: …» with the same fields as «Νέα υπηρεσία». */
 export function EditBlockDialog({ phase, b, onClose, onDelete, onCopy }: EditBlockDialogProps) {
-  const { run } = useStore();
+  const { run, lastText } = useStore();
   const toast = useToast();
   const form = useBlockForm(b, phase);
   const { f } = form;
@@ -31,7 +31,13 @@ export function EditBlockDialog({ phase, b, onClose, onDelete, onCopy }: EditBlo
   const save = async () => {
     if (await run(form.cmd(), false)) {
       onClose();
-      toast({ text: 'Αποθηκεύτηκε: ' + (b.kind === 'ly' ? b.name : f.name.trim() || b.name) });
+      // P-143: when seats were emptied the text of the command names the men who left them
+      const said = lastText?.() ?? '';
+      toast({
+        text: said.includes('βγήκαν')
+          ? said
+          : 'Αποθηκεύτηκε: ' + (b.kind === 'ly' ? b.name : f.name.trim() || b.name),
+      });
     }
   };
   return (

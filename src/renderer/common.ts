@@ -74,14 +74,17 @@ function OwnShifts({ id, sh, setSh, labels, start }: P) {
     ${warn.length > 0 && html`<${Alert} tone="warn"><span>${warn.join(' ')} (Δεν εμποδίζει την αποθήκευση.)</span><//>`}
     <span className="field__help">Γράψε τις βάρδιες όπως τις θέλεις (π.χ. τη νύχτα 3 ώρες, τη μέρα 2) και διάλεξε ποιο νούμερο κάνει την καθεμία. Το νούμερο μετρά και στους κανόνες: ο κανόνας «3ο/4ο νούμερο» και το «Αυστηρά Άοπλοι» κοιτούν το νούμερο που διάλεξες. Γράφονται στις Θέσεις και στη ΦΡΟΥΡΑ με τη σειρά της ώρας από τις ${start}.</span><//>`;
 }
-export function HoursField({ id, mode, setMode, sh, setSh, labels, rot, start, fixed }: P) {
+export function HoursField({ id, mode, setMode, sh, setSh, labels, rot, start, fixed, h24 }: P) {
+  // h24 (P-015, «Νέα υπηρεσία» only): { on, label, pick } = «24ωρη από την ώρα αλλαγής», stored as the fixed hours HH:MM-HH:MM
+  const items = [{ value: 'day', label: 'Όλη μέρα' }, ...(h24 ? [{ value: 'h24', label: h24.label }] : []), { value: 'fixed', label: 'Ίδιες ώρες' }, { value: 'shift', label: 'Βάρδιες' }];
   const slots = mode === 'shift' && !sh.own && !shiftBad(sh) ? shiftSlots(start, shiftOf(sh), labels.length) : [];
   // πρώτη φορά στις δικές μου βάρδιες: ξεκινά από τις βάρδιες του «κάθε τόσες ώρες», να μη γράφεις από το μηδέν
   const pick = (own: boolean) => setSh({ ...sh, own, ...(own && !(sh.list || []).length ? { list: shiftList(start, shiftOf({ ...sh, own: false }), labels.length) } : {}) });
   return html`<div className="field"><span className="field__label">Ώρες</span>
-    ${!rot && html`<${Segmented} small=${true} value=${mode} onChange=${setMode} items=${[{ value: 'day', label: 'Όλη μέρα' }, { value: 'fixed', label: 'Ίδιες ώρες' }, { value: 'shift', label: 'Βάρδιες' }]}/>`}
+    ${!rot && html`<${Segmented} small=${true} value=${h24?.on ? 'h24' : mode} onChange=${(v: string) => (v === 'h24' ? h24.pick() : setMode(v))} items=${items}/>`}
     ${mode === 'day' && html`<span className="field__help">Χωρίς ώρες στις Θέσεις και στο έντυπο, όπως η μαγειρεία.</span>`}
-    ${mode === 'fixed' && fixed}
+    ${mode === 'fixed' && !h24?.on && fixed}
+    ${mode === 'fixed' && h24?.on && html`<span className="field__help">${h24.help}</span>`}
     ${mode === 'shift' && html`<${Segmented} small=${true} value=${sh.own ? 'own' : 'every'} onChange=${(v: string) => pick(v === 'own')} items=${[{ value: 'every', label: 'Κάθε τόσες ώρες' }, { value: 'own', label: 'Δικές μου βάρδιες' }]}/>`}
     ${mode === 'shift' && sh.own && html`<${OwnShifts} id=${id} sh=${sh} setSh=${setSh} labels=${labels} start=${start}/>`}
     ${mode === 'shift' && !sh.own && html`<${Fragment}><div className="field-row" style=${{ alignItems: 'flex-start' }}>

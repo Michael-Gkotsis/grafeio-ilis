@@ -46,11 +46,26 @@ const untilTxt = (s: { open?: boolean; to: string }, date: ISODate) =>
   s.open ? ' χωρίς λήξη' : s.to === date ? '' : ' έως ' + dm(s.to);
 
 /**
+ * The name of a column inside a sentence («δεν κάνει ΠΥΛΗ»): a service of the user is written as the user wrote it; only
+ * the built-in labels go to small letters (P-028: `toLowerCase` made «ΠΥΛΗ» «πυλη»).
+ */
+export const colWord = (col: CapCol): string => (col.block ? col.label : col.label.toLowerCase());
+
+/**
+ * The columns of «Ποιος κάνει τι» the unit has: those of the form in force (P-026). The built-in duties that only the
+ * other form has («Οπλοφ.», «Σκοπιά», «ΤΑΕ» in a ΣΒΕΝ unit) do not show; their stored answers stay.
+ */
+export const shownCols = (cols: CapCol[], phase: string): CapCol[] => {
+  const mine = cols.filter((c) => c.phases.includes(phase));
+  return mine.length ? mine : cols;
+};
+
+/**
  * A cell: ✓ does it · ✕ does not (sergeant) · — not, from Σ.Ι./post · ✓! does it despite the Σ.Ι./post.
  * @returns the symbol, the CSS class and the tip
  */
 export function cellView(c: CapCell, col: CapCol): { sym: string; cls: string; tip: string } {
-  const what = col.label.toLowerCase();
+  const what = colWord(col);
   if (c.src === 'force')
     return {
       sym: '✓!',

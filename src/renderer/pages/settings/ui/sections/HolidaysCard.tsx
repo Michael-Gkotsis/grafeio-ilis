@@ -23,7 +23,7 @@ function holidayItem(m: HolidaysModel, x: HolidayRow & { on: boolean }) {
         {dow(x.k)} {dmy(x.k)}
       </span>
       <b className="hol-row__name">{x.v}</b>
-      {x.gen ? <Badge>επίσημη</Badge> : <Badge tone="info">δική μας</Badge>}
+      {x.gen ? <Badge>επίσημη</Badge> : <Badge tone="info">{x.yearly ? 'δική μας, κάθε χρόνο' : 'δική μας'}</Badge>}
       {x.gen ? (
         <Switch
           label={(x.on ? 'Ισχύει για εμάς: ' : 'Δεν ισχύει για εμάς: ') + x.v}
@@ -59,8 +59,9 @@ function rowsOf(m: HolidaysModel): (HolidayRow & { on: boolean })[] {
 
 /** The form for an own holiday. */
 function addForm(m: HolidaysModel) {
-  const { d, setD, n, setN, add } = m;
+  const { d, setD, n, setN, add, yearly, setYearly, warn } = m;
   return (
+    <>
     <div className="field-row" style={{ alignItems: 'flex-end' }}>
       <div className="field">
         <label className="field__label" htmlFor="hol-d">
@@ -80,6 +81,9 @@ function addForm(m: HolidaysModel) {
           onChange={(e: ChangeEvent<HTMLInputElement>) => setN(e.target.value)}
         />
       </div>
+      <Switch label="Κάθε χρόνο" checked={yearly} onChange={setYearly}>
+        Κάθε χρόνο
+      </Switch>
       <div className="field" style={{ flex: 0 }}>
         <Button
           disabled={!d || !n.trim()}
@@ -93,6 +97,8 @@ function addForm(m: HolidaysModel) {
         </Button>
       </div>
     </div>
+    {warn && <p className="note">{warn}</p>}
+    </>
   );
 }
 

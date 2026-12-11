@@ -14,6 +14,7 @@ import {
   type BlockDef,
   type Phase,
 } from '../../../../shared/domain';
+import { codeProblem, codesFor, proposeCode } from '../../../../core/duty/newCode';
 import { hkColsOf } from '../../../../shared/ranks';
 import { useStore } from '../../../shared/model';
 import { SEED_BLOCK, blockCommand, blockWhy, initialForm, isRotating, numberLabels, type BlockF } from './view';
@@ -53,8 +54,14 @@ export function useBlockForm(b: BlockDef | undefined, phase: Phase) {
     return [mine, codeErrors(t).filter((x) => !mine.includes(x))];
   }, [f.codes, posts, st, phase, b]);
   const { nums, labels } = numberLabels(b, f.nums, f.per);
-  const why = blockWhy(f, errs);
-  const cmd = () => blockCommand(b, phase, f, rotB);
+  // P-016: a new service shows the code it will get (the proposal from its name until the clerk types one)
+  const count = shown.length || 1;
+  const proposal = useMemo(() => (b ? '' : proposeCode(st, f.name, count)), [b, st, f.name, count]);
+  const codeNow = f.code.trim() || proposal;
+  const codeErr = b ? '' : codeProblem(st, codeNow, count);
+  const newCodes = b ? undefined : codesFor(codeNow, count);
+  const why = blockWhy(f, errs.length || !codeErr ? errs : [codeErr]);
+  const cmd = () => blockCommand(b, phase, f, rotB, codeErr ? undefined : newCodes);
   const own = hkColsOf(st.lists); // the user's own ΗΚΑΙ columns (Ρυθμίσεις › Μονάδα και έντυπα)
-  return { b, phase, f, set, posts, shown, errs, others, labels, nums, rotB, start, why, cmd, own };
+  return { b, phase, f, set, posts, shown, errs, others, labels, nums, rotB, start, why, cmd, own, proposal, codeErr };
 }

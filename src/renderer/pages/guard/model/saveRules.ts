@@ -10,6 +10,7 @@ import { RULE_TXT } from '../../../../shared/rulesText';
 import type { useStore } from '../../../shared/model';
 import type { useToast } from '../../../shared/ui';
 import { rulesToSave, weekToSave, type RulesDraft } from './rulesView';
+import { savedText } from './savedText';
 import type { WeekDraft } from './weekRules';
 
 /** What {@link saveRules} needs from the dialog. */
@@ -26,6 +27,8 @@ export interface SaveRulesArgs {
   wk: WeekDraft;
   /** Closes the dialog after a successful save. */
   onClose: () => void;
+  /** The values the dialog opened with; the message names only what changed from them (P-018). */
+  init?: { r: RulesDraft; ds: string; wk: WeekDraft };
 }
 
 /**
@@ -33,7 +36,7 @@ export interface SaveRulesArgs {
  * @returns an async function that saves all three parts, closes the dialog and toasts the rules text
  */
 export const saveRules =
-  ({ run, toast, st, r, ds, wk, onClose }: SaveRulesArgs) =>
+  ({ run, toast, st, r, ds, wk, onClose, init }: SaveRulesArgs) =>
   async () => {
     const nr = rulesToSave(r);
     const nds = normTime(ds)!;
@@ -48,5 +51,5 @@ export const saveRules =
     if (!(await run({ t: 'setRules', rules: nr, text: RULE_TXT(nr, st) }, false))) return;
     if (!(await run({ t: 'setWeekRules', week: weekToSave(wk) }, false))) return;
     onClose();
-    toast({ text: 'Οι κανόνες άλλαξαν: ' + RULE_TXT(nr, st) });
+    toast({ text: savedText(init, { r, ds: nds, wk }, RULE_TXT(nr, st)) });
   };

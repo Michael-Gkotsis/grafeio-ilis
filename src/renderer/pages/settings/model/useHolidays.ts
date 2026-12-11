@@ -12,6 +12,7 @@ import {
   dropChange,
   generatedHolidays,
   pastCount,
+  pastWarning,
   removedHolidays,
   restoreChange,
   shownHolidays,
@@ -29,10 +30,11 @@ export function useHolidays() {
   const { state, run, today } = useStore();
   const [d, setD] = useState('');
   const [n, setN] = useState('');
+  const [yearly, setYearly] = useState(false);
   const [old, setOld] = useState(false);
   const st = state.settings;
   const gen = generatedHolidays(today);
-  const all = allHolidays(st, gen);
+  const all = allHolidays(st, gen, today);
   const past = pastCount(all, today);
   const list = shownHolidays(all, today, old);
   const removed = removedHolidays(st, gen);
@@ -40,10 +42,12 @@ export function useHolidays() {
   const drop = (x: HolidayRow) => save(dropChange(st, x));
   const restore = (k: string, v: string) => save(restoreChange(st, k, v));
   const add = async () => {
-    if (await save(addChange(st, d, n))) {
+    if (await save(addChange(st, d, n, yearly))) {
       setD('');
       setN('');
+      setYearly(false);
     }
   };
-  return { today, d, setD, n, setN, old, setOld, list, past, removed, drop, restore, add };
+  const warn = pastWarning(d, today, yearly);
+  return { today, d, setD, n, setN, yearly, setYearly, warn, old, setOld, list, past, removed, drop, restore, add };
 }

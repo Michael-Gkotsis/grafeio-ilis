@@ -15,6 +15,9 @@ export interface HolidayRow {
   k: ISODate;
   v: string;
   gen: boolean;
+  /** An own holiday that repeats every year (P-029): `k` is its next day from today, `src` the date it was saved with. */
+  yearly?: boolean;
+  src?: ISODate;
 }
 
 /** What a button writes: the `settings` patch and the history text. */
@@ -33,13 +36,30 @@ export const generatedHolidays = (today: ISODate): [string, string][] => {
 };
 
 /** Every holiday that counts, by date: the official ones the unit did not remove, then the unit's own. */
-export const allHolidays = (settings: Settings, gen: [string, string][]): HolidayRow[] => {
+export const allHolidays = (settings: Settings, gen: [string, string][], today: ISODate = ''): HolidayRow[] => {
   const off = settings.holidaysOff || [];
+  const yearly = settings.holidaysYearly || [];
   return [
     ...gen.filter(([k]) => !off.includes(k) && !settings.holidays[k]).map(([k, v]) => ({ k, v, gen: true })),
-    ...Object.entries(settings.holidays).map(([k, v]) => ({ k, v, gen: false })),
+    ...Object.entries(settings.holidays).map(([src, v]): HolidayRow => {
+      const next = today && yearly.includes(src.slice(5)) && src < today ? nextYearly(src, today) : src;
+      return { k: next, v, gen: false, ...(yearly.includes(src.slice(5)) ? { yearly: true, src } : {}) };
+    }),
   ].sort((a, b) => a.k.localeCompare(b.k));
 };
+
+/** The next day on or after `today` of an own holiday saved on `src` that repeats every year. */
+export function nextYearly(src: ISODate, today: ISODate): ISODate {
+  const md = src.slice(5);
+  const y = +today.slice(0, 4);
+  return (y + '-' + md >= today ? y : y + 1) + '-' + md;
+}
+
+/** The warning under «Πρόσθεσε» when the day has passed and does not repeat («Κάθε χρόνο» off); `''` = none. */
+export const pastWarning = (d: ISODate, today: ISODate, yearly: boolean): string =>
+  d && today && d < today && !yearly
+    ? 'Η μέρα έχει περάσει: δεν θα μετρήσει στο μέλλον. Διάλεξε «Κάθε χρόνο» αν επαναλαμβάνεται.'
+    : '';
 
 /** How many holidays are before today (the «Δείξε και τις παλιές (n)» count). */
 export const pastCount = (all: HolidayRow[], today: ISODate): number => all.filter((x) => x.k < today).length;
@@ -58,9 +78,11 @@ export const removedHolidays = (settings: Settings, gen: [string, string][]): [s
 export function dropChange(settings: Settings, x: HolidayRow): HolidayChange {
   const text = 'αφαιρέθηκε η αργία ' + x.v + ' ' + dmy(x.k);
   if (x.gen) return { patch: { holidaysOff: [...(settings.holidaysOff || []), x.k] }, text };
+  const src = x.src ?? x.k;
   const h = { ...settings.holidays };
-  delete h[x.k];
-  return { patch: { holidays: h }, text };
+  delete h[src];
+  const yearly = (settings.holidaysYearly || []).filter((m) => m !== src.slice(5));
+  return { patch: { holidays: h, ...(settings.holidaysYearly ? { holidaysYearly: yearly } : {}) }, text };
 }
 
 /** «Επαναφορά» of a removed official holiday. */
@@ -70,10 +92,15 @@ export const restoreChange = (settings: Settings, k: ISODate, v: string): Holida
 });
 
 /** «Πρόσθεσε»: the new holiday (also back on, if it was an official one that had been removed). */
-export const addChange = (settings: Settings, d: ISODate, name: string): HolidayChange => ({
+export const addChange = (settings: Settings, d: ISODate, name: string, yearly = false): HolidayChange => ({
   patch: {
     holidays: { ...settings.holidays, [d]: name.trim() },
     holidaysOff: (settings.holidaysOff || []).filter((x) => x !== d),
+    ...(yearly
+      ? { holidaysYearly: [...new Set([...(settings.holidaysYearly || []), d.slice(5)])] }
+      : settings.holidaysYearly
+        ? { holidaysYearly: settings.holidaysYearly.filter((m) => m !== d.slice(5)) }
+        : {}),
   },
-  text: 'νέα αργία ' + name.trim() + ' ' + dmy(d),
+  text: 'νέα αργία ' + name.trim() + ' ' + dmy(d) + (yearly ? ' (κάθε χρόνο)' : ''),
 });

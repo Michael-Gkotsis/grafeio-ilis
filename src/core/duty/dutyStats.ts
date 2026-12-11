@@ -44,7 +44,7 @@ export interface DutyStat {
 // counted again.
 const statsCache = new WeakMap<
   Guards,
-  { hol: Settings['holidays']; off: Settings['holidaysOff']; log: DutyLog; st: Map<number, DutyStat> }
+  { hol: Settings['holidays']; off: Settings['holidaysOff']; yr: Settings['holidaysYearly']; log: DutyLog; st: Map<number, DutyStat> }
 >();
 
 /** A person with no duties. */
@@ -54,7 +54,7 @@ export const emptyStat = (): DutyStat => ({ byKind: {}, total: 0, hol: 0, last: 
 export function dutyStats(s: AppState): Map<number, DutyStat> {
   const c = statsCache.get(s.guards);
   const log = s.dutyLog || NO_LOG;
-  if (c && c.hol === s.settings.holidays && c.off === s.settings.holidaysOff && c.log === log)
+  if (c && c.hol === s.settings.holidays && c.off === s.settings.holidaysOff && c.yr === s.settings.holidaysYearly && c.log === log)
     return withBaseline(s, withHand(s, withOnce(s, c.st)));
   const st = new Map<number, DutyStat>();
   const one = (pid: number, d: ISODate, k: string, kind: DutyKind, h: boolean) => {
@@ -83,7 +83,7 @@ export function dutyStats(s: AppState): Map<number, DutyStat> {
     }
     for (const e of log[d] || []) one(e.pid, d, '', e.kind, h);
   }
-  statsCache.set(s.guards, { hol: s.settings.holidays, off: s.settings.holidaysOff, log, st });
+  statsCache.set(s.guards, { hol: s.settings.holidays, off: s.settings.holidaysOff, yr: s.settings.holidaysYearly, log, st });
   return withBaseline(s, withHand(s, withOnce(s, st)));
 }
 

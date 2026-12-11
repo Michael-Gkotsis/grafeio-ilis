@@ -179,7 +179,7 @@ export function fillAfterHoliday(
       .filter(
         (p) =>
           !guardUnavailable(wf, date, p.id, x.k, idx) &&
-          guardUnavailable(w, date, p.id, x.k, idx)?.startsWith('Έκανε αργία'),
+          /^(Έκανε|Θα κάνει) αργία/.test(guardUnavailable(w, date, p.id, x.k, idx) || ''),
       )
       .map((p) => fair.get(p.id)!)
       // «Αυστηρά άοπλη» (main #527): an unarmed person before an armed one, then the fairness order

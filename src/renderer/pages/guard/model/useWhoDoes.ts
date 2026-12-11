@@ -14,7 +14,7 @@ import { capCell, capCols, type CapCol, noDutySet, NONE_KEY } from '../../../../
 import { useOpenFrom, useStore } from '../../../shared/model';
 import { useToast, useViewportHeight } from '../../../shared/ui';
 import { useWhoActions, useWhoCounts, useWhoFilters, useWhoLists } from './useWhoParts';
-import { dayHint, kindsOf, matchesQuery, ownOf } from './whoView';
+import { colWord, dayHint, kindsOf, matchesQuery, ownOf, shownCols } from './whoView';
 
 /** What a click on an «auto» cell asks before it is done. */
 export interface WhoAsk {
@@ -37,7 +37,7 @@ export function useWhoDoes(date: ISODate, pid?: number | null) {
   const { dq, only, filter, colF, unit, room } = filters;
   const [ask, setAsk] = useState<WhoAsk | null>(null);
   const lists = state.settings.lists;
-  const cols = capCols(state.settings);
+  const cols = useMemo(() => shownCols(capCols(state.settings), state.settings.phase || 'sven'), [state.settings]);
   const whodHead = cols.some((c) => c.short.length > 10) ? 86 : 60; // header height: up to 3 lines of name + «όχι Ν»
   const grid = 'minmax(190px,1.6fr) repeat(' + (cols.length + 1) + ',minmax(80px,88px)) 212px 34px';
   const people = useMemo(() => state.people.filter((p) => p.active).sort(byRoomName), [state.people]);
@@ -69,7 +69,7 @@ export function useWhoDoes(date: ISODate, pid?: number | null) {
   const { setCap, act } = useWhoActions(run, toast, undoMark, setAsk);
   const height = useViewportHeight(400);
   const onlyP = only != null ? people.find((p) => p.id === only) : undefined;
-  const colLbl = colF === NONE_KEY ? 'καμία υπηρεσία' : ci >= 0 ? 'όχι ' + cols[ci].label.toLowerCase() : null;
+  const colLbl = colF === NONE_KEY ? 'καμία υπηρεσία' : ci >= 0 ? 'όχι ' + colWord(cols[ci]) : null;
   return {
     state,
     ...filters,

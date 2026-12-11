@@ -88,6 +88,15 @@
               <input id="nb-p" type="number" min="1" max="10" class="ui-input" value="1"/>
             </div>
           </div>
+          <div class="field" style="max-width:260px">
+            <label class="field__label" for="nb-code">
+              Κωδικός στον Έλεγχο υπηρεσιών
+            </label>
+            <input id="nb-code" class="ui-input" placeholder="Υ1" value=""/>
+            <span class="field__help">
+              Κενό = «Υ1». Με πολλές θέσεις ο αριθμός μεγαλώνει (Υ1, …).
+            </span>
+          </div>
           <div class="bfshape" aria-live="polite">
             <b>
               Θέσεις: 1 νούμερο × 1 άτομο = 1
@@ -122,6 +131,9 @@
             <div class="ui-seg ui-seg--sm" role="group">
               <button type="button" aria-pressed="true">
                 Όλη μέρα
+              </button>
+              <button type="button" aria-pressed="false">
+                24ωρη από την ώρα αλλαγής (14:00–14:00)
               </button>
               <button type="button" aria-pressed="false">
                 Ίδιες ώρες

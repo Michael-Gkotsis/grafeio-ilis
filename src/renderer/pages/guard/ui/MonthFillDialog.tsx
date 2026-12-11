@@ -13,6 +13,7 @@ import { Button, DateField, Dialog, NextStep } from '../../../shared/ui';
 import { freshLine } from '../../../../core/duty/noDutyYet';
 import { WarnList, labelMap, warnSplit } from '../../../entities/fill-warn';
 import { postsOf } from '../../../../shared/rules';
+import { fillHolidays } from '../model/fillHolidays';
 import { plural, useMonthFill, type FillDone, type MonthFill } from '../model/useMonthFill';
 
 /** Props of {@link MonthFillDialog}. */
@@ -24,8 +25,18 @@ export interface MonthFillDialogProps {
   onRules?: () => void;
 }
 
-const span = (r: { from: ISODate; to: ISODate; days: number }) =>
-  dow(r.from) + ' ' + dm(r.from) + ' – ' + dow(r.to) + ' ' + dm(r.to) + ' · ' + plural(r.days, 'μέρα', 'μέρες');
+// P-104 a: the same number as the button: the days that have empty seats, not every day of the range
+const span = (r: { from: ISODate; to: ISODate; dates: ISODate[] }, tail = ' με κενές θέσεις') =>
+  dow(r.from) +
+  ' ' +
+  dm(r.from) +
+  ' – ' +
+  dow(r.to) +
+  ' ' +
+  dm(r.to) +
+  ' · ' +
+  plural(r.dates.length, 'μέρα', 'μέρες') +
+  tail;
 
 // One option of the choice: a radio with a title and a line under it.
 function option(F: MonthFill, k: MonthKind, title: string, sub: string) {
@@ -188,6 +199,14 @@ function summaryBoxes(F: MonthFill, emp: FillDone[], warnN: number, weaponN: num
         </div>
       )}
       {F.stopped && <p className="month-fill__p">Οι υπόλοιπες μέρες έμειναν όπως ήταν.</p>}
+      {fillHolidays(F.state.settings, F.done.map((x) => x.date)) && (
+        <p className="note month-fill__p">
+          {fillHolidays(
+            F.state.settings,
+            F.done.map((x) => x.date),
+          )}
+        </p>
+      )}
       {emp.length > 0 && (
         <p className="note is-warn month-fill__p">
           Κενές θέσεις: {emp.map((x) => dow(x.date) + ' ' + dm(x.date) + ' (' + x.empty + ')').join(', ')}. Κανείς δεν
@@ -303,7 +322,7 @@ function runView(F: MonthFill, onClose: () => void, onRules?: () => void) {
     : stopped
       ? 'Σταμάτησε στις ' + done.length + ' από ' + total + ' μέρες'
       : 'Γέμισαν ' + n + ' από τις ' + (n + emptyN) + ' θέσεις';
-  const desc = !running && last ? span({ from: done[0].date, to: last.date, days: done.length }) : undefined;
+  const desc = !running && last ? span({ from: done[0].date, to: last.date, dates: done.map((x) => x.date) }, '') : undefined;
   return (
     <Dialog
       title={title}
