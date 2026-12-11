@@ -11,7 +11,7 @@
     "start": "electron .",
     "gen:print-window": "node scripts/gen-print-window.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run --project fast",
+    "test": "vitest run --project fast --project screens",
     "test:slow": "vitest run --project slow",
     "test:all": "vitest run",
     "lint": "biome lint .",

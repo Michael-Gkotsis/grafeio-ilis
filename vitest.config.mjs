@@ -3,8 +3,9 @@ import { defineConfig } from 'vitest/config';
 // Shared options of both test tiers; the tiers themselves (which files) are the projects of vitest.workspace.mjs.
 // The screen HTML snapshots pin the OS time zone (process.env.TZ). That only works in a child process, not in a worker
 // thread, and the Settings clock card and the shell tooltip print the Windows time on purpose
-// (see test/support/screens-harness.ts). So these files run in forks; every other test keeps the default pool.
+// (see test/support/screens-harness.ts). So these files run in forks (the `screens` project of vitest.workspace.mjs;
+// projects ignore poolMatchGlobs); every other test keeps the default pool.
 // testTimeout 20 s: under parallel load on a shared host, tests that take 0.3-2.4 s alone hit the 5 s default.
 export default defineConfig({
-  test: { testTimeout: 20000, poolMatchGlobs: [['**/test/screens-*.test.ts', 'forks']] },
+  test: { testTimeout: 20000 },
 });

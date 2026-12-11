@@ -35,10 +35,15 @@ export const SLOW = [
   'test/service-hkcol.test.ts', // random states
 ];
 
+const SCREENS = 'test/screens-*.test.ts';
+
 export default defineWorkspace([
   {
     extends: './vitest.config.mjs',
-    test: { name: 'fast', include: ['test/**/*.test.ts'], exclude: [...configDefaults.exclude, ...SLOW] },
+    test: { name: 'fast', include: ['test/**/*.test.ts'], exclude: [...configDefaults.exclude, ...SLOW, SCREENS] },
   },
+  // Part of the fast tier. Workspace projects ignore poolMatchGlobs (vitest 1.6), so the screen snapshots get their own
+  // project in forks: they pin process.env.TZ, which a worker thread does not honour (see vitest.config.mjs).
+  { extends: './vitest.config.mjs', test: { name: 'screens', include: [SCREENS], pool: 'forks' } },
   { extends: './vitest.config.mjs', test: { name: 'slow', include: SLOW } },
 ]);
