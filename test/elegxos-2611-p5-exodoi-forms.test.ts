@@ -1,7 +1,7 @@
 // biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
-// Έλεγχος 25/11, πακέτο Π5: τα Έντυπα με κάθε στήλη, 400 άτομα και κενές τιμές. ΚΕΦΑΛΑΙΑ, ημερομηνίες ηη/μμ/εεεε, ποτέ «undefined»/«NaN».
-// Χωριστά από τις επικεφαλίδες (test/elegxos-2611-p5-exodoi.test.ts) μόνο για να τρέχουν παράλληλα: η κατάσταση των 400 ατόμων
-// (bench/state.ts) είναι το μεγαλύτερο μέρος του χρόνου. Μόνο ψεύτικα ονόματα.
+// Check of 25/11, package Π5: the «Έντυπα» with every column, 400 people and empty values. CAPITALS, dates dd/mm/yyyy, never «undefined»/«NaN».
+// Kept apart from the document-header check (test/elegxos-2611-p5-exodoi.test.ts) only so that both run in parallel: building the
+// 400-person state (bench/state.ts) is most of the time. Only made-up names.
 import { describe, it, expect } from 'vitest';
 import { Workbook } from '../src/main/xlsx';
 import { buildTemplate, fillReport } from '../src/main/reports';
@@ -12,7 +12,7 @@ import { badCells } from './elegxos-2611-p5-exodoi-cells';
 
 const D = '2026-10-12';
 const LOWER = /[a-zα-ωάέήίόύώϊϋΐΰς]/;
-const ORD = /(?<![\p{L}\d])(\d+)(ος|ου|ης|οι|ες|ων|ο|η)(?![\p{L}\d])/gu;   // τακτικός αριθμός: η κατάληξη μένει με πεζά (1ο, 2η, 3ος)
+const ORD = /(?<![\p{L}\d])(\d+)(ος|ου|ης|οι|ες|ων|ο|η)(?![\p{L}\d])/gu;   // ordinal number: the ending stays lowercase (1ο, 2η, 3ος)
 
 describe('Π5: Έντυπα με κάθε στήλη, 400 άτομα, κενές τιμές', () => {
   const s0 = benchState({ n: 400, days: 30, end: D });

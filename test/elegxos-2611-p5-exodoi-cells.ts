@@ -1,7 +1,7 @@
 // biome-ignore-all format: moved from test/elegxos-2611-p5-exodoi.test.ts as it is (dense lines)
-// Shared by test/elegxos-2611-p5-exodoi.test.ts and test/elegxos-2611-p5-exodoi-forms.test.ts (έλεγχος 25/11, Π5): the check of every text
+// Shared by test/elegxos-2611-p5-exodoi.test.ts and test/elegxos-2611-p5-exodoi-forms.test.ts (check of 25/11, Π5): the check of every text
 // cell of an output file. Owner layer: test only.
-// τα ελέγχει κάθε κελί κειμένου: τίποτα σπασμένο, καμία ημερομηνία ISO ή με διψήφιο έτος, καμία ημέρα/μήνας με ένα ψηφίο
+// Checks every text cell: nothing broken, no ISO date or date with a two-digit year, no day/month with one digit.
 export function badCells(rows: unknown[][], sh: string): string[] {
   const out: string[] = [];
   rows.forEach((r, i) => r.forEach((c, j) => {

@@ -35,16 +35,21 @@ beforeAll(() => {
 afterAll(() => { setImageDir(null); });
 
 const MADE_FORM: Record<string, string> = { lists: 'roster', rosterPrint: 'roster' };
-async function everyFile(s: AppState, headId?: string): Promise<Record<string, { name?: string; data: Buffer }>> {
-  const out: Record<string, { name?: string; data: Buffer }> = {};
-  out.froura = await fillFroura(T('froura.xlsx'), s, D, undefined, undefined, undefined, headId);
-  out.hkai = await fillHkai(T('hkai.xlsx'), s, D, { headId });
-  out.outs = await fillOuts(T('exodouxoi.xlsx'), s, D, {}, undefined, headId);
-  const made: Record<string, XL.Made> = {
+// the 10 files of the app before the header is signed in (they do not depend on the header)
+async function madeBooks(s: AppState): Promise<Record<string, XL.Made>> {
+  return {
     lists: await XL.rosterLists(s, D), cadre: await XL.cadreLists(s, D), cadreLeave: await XL.cadreLeaveBook(s, 2026, D), cadrePlan: await XL.cadrePlanBook(s, '2026-10', D),
     cadreDuty: await XL.cadreDutyBook(s, '2026-10', D), vehicles: await XL.vehicleBook(s, D), weapons: await XL.weaponsBook(s, D), rosterPrint: await XL.rosterPrint(s, D),
     check: await XL.dutyCheck(s, '2026-10'), imer: await XL.imerBook(s, { from: '2026-10-01', to: D } as Parameters<typeof XL.imerBook>[1])
   };
+}
+// `books` = files of madeBooks to sign again; without it they are built anew
+async function everyFile(s: AppState, headId?: string, books?: Record<string, XL.Made>): Promise<Record<string, { name?: string; data: Buffer }>> {
+  const out: Record<string, { name?: string; data: Buffer }> = {};
+  out.froura = await fillFroura(T('froura.xlsx'), s, D, undefined, undefined, undefined, headId);
+  out.hkai = await fillHkai(T('hkai.xlsx'), s, D, { headId });
+  out.outs = await fillOuts(T('exodouxoi.xlsx'), s, D, {}, undefined, headId);
+  const made = books ?? await madeBooks(s);
   for (const [k, m] of Object.entries(made)) out[k] = { name: m.name, data: (await signMade(m.data, s, (MADE_FORM[k] || k) as Parameters<typeof signMade>[2], m.marks, undefined, headId, D)).data };
   return out;
 }
@@ -54,7 +59,9 @@ describe('Π5: επικεφαλίδα που σχεδίασες σε όλα τα
     const txt = (t: string): HeadItem => ({ k: 'text', t });
     const big: DocHead = { id: 'hbig', name: 'Μεγάλη', z: [[{ k: 'img', id: img.tall, h: 6 }, ...Array.from({ length: 10 }, (_, i) => txt('γραμμή κεφαλίδας με πολλά γράμματα για να δούμε αν χωρά ' + i))], [{ k: 'img', id: img.wide, h: 6 }], [{ k: 'date' }, { k: 'img', id: img.sq, h: 6, side: true }, txt('τέλος')]] };
     const s0 = benchState({ n: 150, days: 40, end: D }); const s = { ...s0, settings: { ...s0.settings, heads: [big] } };
-    const none = await everyFile(s); const today = await everyFile(s, 'today'); const withBig = await everyFile(s, 'hbig');
+    // «Όπως σήμερα» builds its own files (two builds that must give the same bytes); the big header signs the files of `none` again
+    const books = await madeBooks(s);
+    const none = await everyFile(s, undefined, books); const today = await everyFile(s, 'today'); const withBig = await everyFile(s, 'hbig', books);
     expect(Object.keys(none)).toHaveLength(13);
     for (const k of Object.keys(none)) {
       expect(today[k].data.equals(none[k].data), k + ': «Όπως σήμερα»').toBe(true);
