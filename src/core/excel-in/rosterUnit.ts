@@ -15,7 +15,7 @@
 // Covering test: test/roster-unit.test.ts.
 import { normGreek } from '../lib/text';
 import { valueText, type SheetModel } from './sheetModel';
-import { buildLexicon, normText, phraseKey, type Lexicon } from './lexicon';
+import { listsLexicon, normText, phraseKey, type Lexicon } from './lexicon';
 import { detectSheet, type ListRegion } from './shape';
 import { readRoster, type RosterAsk, type RosterPerson, type RosterRead } from './rosterRead';
 import { withOrigin, listRows } from '../people/ranks';
@@ -106,7 +106,7 @@ export interface OwnRead {
 }
 export interface ReadIn { settings: Settings; people: Person[]; ros: RosterProfile; lex?: Lexicon; assume?: 'cadre' | 'soldier' }
 
-export const lexOf = (settings: Settings, profile?: TplProfile | null): Lexicon => buildLexicon({ lists: settings.lists, ...(profile ? { learned: {} } : {}) });
+export const lexOf = (settings: Settings, _profile?: TplProfile | null): Lexicon => listsLexicon(settings.lists);   // one per lists object (lexicon.ts)
 
 // the columns of the table header (all of them, also the ones we do not know)
 function headerCols(m: SheetModel, reg: ListRegion): { c: number; text: string; concept: string | null; confidence: string }[] {

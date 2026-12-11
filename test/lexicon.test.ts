@@ -1,7 +1,14 @@
 // The Lexicon: names (built-in, learned, user) for ranks, statuses, services, posts, person fields and the ΗΚΑΙ rows/columns.
 // Absolute rule: prefer unknown over a wrong sure.
 import { describe, it, expect } from 'vitest';
-import { defaultLexicon, buildLexicon, normText, phraseKey, type ConceptKind } from '../src/shared/lexicon';
+import {
+  defaultLexicon,
+  buildLexicon,
+  listsLexicon,
+  normText,
+  phraseKey,
+  type ConceptKind,
+} from '../src/shared/lexicon';
 
 const L = defaultLexicon();
 const COL: ConceptKind[] = ['hkcol', 'status', 'service', 'post', 'total'];
@@ -89,5 +96,19 @@ describe('own, learned and user names', () => {
     expect(X.match('Πύλη').concept).toBe('service:' + phraseKey('Πύλη'));
     expect(X.match('Βιβλιοθηκάριος').concept).toBe('post:' + phraseKey('Βιβλιοθηκάριος'));
     expect(L.match('Κουζίνα').concept).not.toBe('hkcol:mag'); // the default lexicon is untouched
+  });
+});
+describe('listsLexicon', () => {
+  it('one lexicon per lists object, the same answers as buildLexicon, a new one when the lists change', () => {
+    const lists = { soldierRanks: { add: [{ name: 'ΕΙΔ ΟΔΗΓΟΣ' }] } };
+    const a = listsLexicon(lists);
+    expect(listsLexicon(lists)).toBe(a);
+    expect(a.match('Ειδ. Οδηγός')).toEqual(buildLexicon({ lists }).match('Ειδ. Οδηγός'));
+    const changed = { ...lists, leaveKinds: { add: [{ name: 'Αιμοδοσίας' }] } };
+    expect(listsLexicon(changed)).not.toBe(a);
+    expect(listsLexicon(changed).match('Αιμοδοσίας').concept).toBe(
+      buildLexicon({ lists: changed }).match('Αιμοδοσίας').concept,
+    );
+    expect(listsLexicon(undefined)).toBe(defaultLexicon());
   });
 });

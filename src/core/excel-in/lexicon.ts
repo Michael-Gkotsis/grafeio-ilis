@@ -6,8 +6,9 @@
 //   suggest  probably, but the user should confirm (compound header, extra words, typo, weak synonym)
 //   unknown  no idea. The rule of the engine: prefer unknown to a wrong sure.
 //
-// Purpose: class `Lexicon` (`match`, `concept`, `label`, `ofKind`), `defaultLexicon`, `buildLexicon`. The types are in
-//   lexiconTypes.ts, the text tools in lexiconText.ts and the built-in concepts in lexiconData.ts; this file re-exports them.
+// Purpose: class `Lexicon` (`match`, `concept`, `label`, `ofKind`), `defaultLexicon`, `buildLexicon`, `listsLexicon`.
+//   The types are in lexiconTypes.ts, the text tools in lexiconText.ts and the built-in concepts in lexiconData.ts; this
+//   file re-exports them.
 // Does NOT: read a file or write settings (the learned and user names arrive in `LexiconOpts`).
 // Owner layer: core/excel-in (pure: no fs, no Electron, no React).
 // Why: ported from main (#343, «Μηχανή προσαρμογής 1/4»); one 840-line file, split to meet the size rules.
@@ -17,6 +18,7 @@ import { listOf } from '../people/ranks';
 import { ALL_BUILTIN, HKROWS, HKROW_NAMES, RANKS, STATUSES } from './lexiconData';
 import { editDistance, normText, phraseForms, phraseKey } from './lexiconText';
 import type { Concept, ConceptKind, Confidence, LexiconOpts, Match, MatchOpts } from './lexiconTypes';
+import type { UserLists } from '../model/lists';
 
 export { editDistance, normText, phraseForms, phraseKey } from './lexiconText';
 export { hkRowOfRankId } from './lexiconData';
@@ -369,3 +371,21 @@ export class Lexicon {
 let DEFAULT: Lexicon | null = null;
 export const defaultLexicon = (): Lexicon => (DEFAULT ||= new Lexicon());
 export const buildLexicon = (o?: LexiconOpts): Lexicon => (o ? new Lexicon(o) : defaultLexicon());
+// Keyed by the `settings.lists` object: the commands copy it on every change and never edit it in place, so a new
+// version is a new key, and a lexicon goes away with its object (no global entry, no stale reuse across test files)
+const listsIdx = new WeakMap<UserLists, Lexicon>();
+/**
+ * The same as `buildLexicon({ lists })`, built once per `lists` object (a build costs about 40 ms on a fast PC; one export
+ * or roster read asked for it several times). `undefined` = the default lexicon, which knows the same names.
+ * Memory: one lexicon (~0.4 MB, its match cache at most 20000 texts) per live `lists` object.
+ * @see test/lexicon.test.ts
+ */
+export function listsLexicon(lists: UserLists | undefined): Lexicon {
+  if (!lists) return defaultLexicon();
+  let lex = listsIdx.get(lists);
+  if (!lex) {
+    lex = new Lexicon({ lists });
+    listsIdx.set(lists, lex);
+  }
+  return lex;
+}
