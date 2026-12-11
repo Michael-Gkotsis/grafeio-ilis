@@ -7,9 +7,9 @@
 //   (indexes, statuses, holidays, posts) and weekend.ts. Core/duty files that need this file import it, never the
 //   reverse for the low layer.
 // Why: Pure functions of the state. The «Αρχή εξόδου» of a day is valid also for people who return from a leave
-//   (Michael, 1/11).
+//   (Michael, 1/11). Being pure, `returnOf` and `leaveOut` keep their answers per state object (`perState`).
 // Covering tests: test/returns.test.ts, test/return-hours.test.ts, test/return-one-source.test.ts,
-//   test/leave-end.test.ts.
+//   test/leave-end.test.ts, test/strength-consistency.test.ts (also the speed of the Δύναμη checks).
 import { addDays, type ISODate } from '../lib/dates';
 import { strengthOn } from '../duty/indexes';
 import { postOf } from '../duty/posts';
@@ -117,11 +117,39 @@ export function leaveEnd(s: AppState, pid: number, d: ISODate, now: Status[]): {
   return { out, r: r && { ...r, base: out.type === 'DN' ? 'τέλος άδειας, ΔΝ' : 'τέλος άδειας, έξοδος' } };
 }
 
+// hot path: the answers of `returnOf` and `leaveOut` per state object, person and day. The Δύναμη, Σήμερα and ΗΚΑΙ ask
+// them again for every person at every minute they count. A state is never changed, only replaced (commands, undo and
+// the store build a new object), so an answer stays right for as long as its state lives, and the WeakMap drops it
+// with the state.
+type PerState<T> = WeakMap<AppState, Map<ISODate, Map<number, T>>>;
+const retIdx: PerState<Ret | null> = new WeakMap();
+const leaveOutIdx: PerState<LeaveOut> = new WeakMap();
+
+function perState<T>(idx: PerState<T>, s: AppState, pid: number, d: ISODate, make: () => T): T {
+  let byDay = idx.get(s);
+  if (!byDay) {
+    byDay = new Map();
+    idx.set(s, byDay);
+  }
+  let byPid = byDay.get(d);
+  if (!byPid) {
+    byPid = new Map();
+    byDay.set(d, byPid);
+  }
+  if (byPid.has(pid)) return byPid.get(pid) as T;
+  const r = make();
+  byPid.set(pid, r);
+  return r;
+}
+
 /**
  * When somebody who is out or ΔΝ on day `d` returns (the ΔΝ of `d` = night of `d` to the morning of `d+1`). null: he is
- * not out / ΔΝ (or he is absent otherwise).
+ * not out / ΔΝ (or he is absent otherwise). Kept per state object, person and day; the result is read-only.
  */
-export function returnOf(s: AppState, pid: number, d: ISODate): Ret | null {
+export const returnOf = (s: AppState, pid: number, d: ISODate): Ret | null =>
+  perState(retIdx, s, pid, d, () => returnNow(s, pid, d));
+
+function returnNow(s: AppState, pid: number, d: ISODate): Ret | null {
   const now = awayOn(s, pid, d);
   if (!now.some(hasOut) || now.some((x) => !hasOut(x))) return null;
   const fix = (s.backFix || []).find((f) => f.pid === pid && f.day === d);
@@ -225,13 +253,20 @@ export function outHeldBy(
   return null;
 }
 
+type LeaveOut = { out: Status; r: Ret | null } | null;
+
 /**
  * A leave that ends on day `d` and an out / ΔΝ on the same day, from the out start (`m` minutes) on: the out / ΔΝ
  * person and when he returns (`leaveEnd`; or `leaveBack` when a new leave starts tomorrow: the out / ΔΝ of the day is
- * judged without the leave that ended).
+ * judged without the leave that ended). From the out start on the answer does not depend on `m`, so it is kept per
+ * state object, person and day; the result is read-only.
  */
-export function leaveOut(s: AppState, pid: number, d: ISODate, m: number): { out: Status; r: Ret | null } | null {
+export function leaveOut(s: AppState, pid: number, d: ISODate, m: number): LeaveOut {
   if (m < mins(dayTimes(s, d).out)) return null;
+  return perState(leaveOutIdx, s, pid, d, () => leaveOutNow(s, pid, d));
+}
+
+function leaveOutNow(s: AppState, pid: number, d: ISODate): LeaveOut {
   const now = awayOn(s, pid, d),
     out = now.find(hasOut);
   if (!out || now.some((x) => !hasOut(x) && (x.open || x.to !== d))) return null;
@@ -311,7 +346,12 @@ export function leaveBack(s: AppState, pid: number, d: ISODate): Ret {
           // a leave that ended with a time on the day of the out / ΔΝ and another leave after it: the out / ΔΝ of the
           // day is judged without the leave that ended
           const ended = new Set(lv.map((y) => y.id));
-          const r = returnOf({ ...s, statuses: s.statuses.filter((y) => !ended.has(y.id)) }, pid, last);
+          // hot path: with no ended leave the filter is an equal copy; passing `s` keeps the status indexes warm
+          const r = returnOf(
+            ended.size ? { ...s, statuses: s.statuses.filter((y) => !ended.has(y.id)) } : s,
+            pid,
+            last,
+          );
           if (r) return { ...r, base: o.type === 'DN' ? 'τέλος άδειας, ΔΝ' : 'τέλος άδειας, έξοδος' };
         }
         break;
