@@ -8,7 +8,7 @@
 import { useMemo } from 'react';
 import { monthIndex, monthLabel, planFilters, planRows, shiftMonth } from '../../../../shared/cadrePlan';
 import { HK } from '../../../../shared/unit';
-import { useNav, useStore } from '../../../shared/model';
+import { useNav, useReadOnly, useStore, Writable } from '../../../shared/model';
 import { Button, MonthGrid, Select, type GridSel, type ValueEvent } from '../../../shared/ui';
 import { FAM_NAME, type PlanOp } from '../model/planOps';
 import { usePlanRows } from '../model/usePlanRows';
@@ -87,24 +87,27 @@ function PlanBar({ d, w }: { d: ReturnType<typeof usePlanData>; w: ReturnType<ty
         </Select>
       </span>
       <span style={{ flex: 1 }} />
-      <Button
-        variant="outline"
-        disabled={!!w.xl || !people.length}
-        why={noRows}
-        onClick={() => w.exportXl(false)}
-        data-tip="Νέο Excel: το πρόγραμμα αυτού του μήνα (όπως το βλέπεις)"
-      >
-        {w.xl === 'xl' ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
-      </Button>
-      <Button
-        variant="outline"
-        disabled={!!w.xl || !people.length}
-        why={noRows}
-        onClick={() => w.exportXl(true)}
-        data-tip="Άνοιγμα της εκτύπωσης (A4 οριζόντια, μία σελίδα φάρδος)"
-      >
-        {w.xl === 'print' ? 'Άνοιγμα…' : 'Εκτύπωση'}
-      </Button>
+      {/* the two papers: none in a read-only office (Office levels 1.7) */}
+      <Writable>
+        <Button
+          variant="outline"
+          disabled={!!w.xl || !people.length}
+          why={noRows}
+          onClick={() => w.exportXl(false)}
+          data-tip="Νέο Excel: το πρόγραμμα αυτού του μήνα (όπως το βλέπεις)"
+        >
+          {w.xl === 'xl' ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
+        </Button>
+        <Button
+          variant="outline"
+          disabled={!!w.xl || !people.length}
+          why={noRows}
+          onClick={() => w.exportXl(true)}
+          data-tip="Άνοιγμα της εκτύπωσης (A4 οριζόντια, μία σελίδα φάρδος)"
+        >
+          {w.xl === 'print' ? 'Άνοιγμα…' : 'Εκτύπωση'}
+        </Button>
+      </Writable>
     </div>
   );
 }
@@ -133,11 +136,14 @@ function PlanLegend() {
           Αργία
         </span>
       </div>
-      <p className="mg-hint">
-        Σύρε πάνω στις μέρες ενός στελέχους (ή κλικ και Shift+κλικ) και διάλεξε τι είναι. Οι άδειες γράφονται ως
-        κανονικές καταστάσεις στελεχών ({HK()}, ΣΤΕΛΕΧΗ.xlsx όπως όταν τις βάζεις από την καρτέλα) και κόβουν τις μέρες
-        από το υπόλοιπο.
-      </p>
+      {/* the drag picks days to write: a read-only office has no such gesture (Office levels 1.7) */}
+      <Writable>
+        <p className="mg-hint">
+          Σύρε πάνω στις μέρες ενός στελέχους (ή κλικ και Shift+κλικ) και διάλεξε τι είναι. Οι άδειες γράφονται ως
+          κανονικές καταστάσεις στελεχών ({HK()}, ΣΤΕΛΕΧΗ.xlsx όπως όταν τις βάζεις από την καρτέλα) και κόβουν τις
+          μέρες από το υπόλοιπο.
+        </p>
+      </Writable>
     </>
   );
 }
@@ -149,6 +155,7 @@ export function CadrePlanView({ onOpen }: CadrePlanViewProps) {
   const { ym, index, people, all } = d;
   const w = usePlanWrite(ym, d.filter);
   const rows = usePlanRows(people, index, Number(ym.slice(0, 4)), onOpen);
+  const ro = useReadOnly(); // every row of the day menu writes: a read-only office picks no days
   const menu = (sel: GridSel, close: () => void) => {
     const c = people.find((x) => x.id === sel.row);
     if (!c) return null;
@@ -187,7 +194,7 @@ export function CadrePlanView({ onOpen }: CadrePlanViewProps) {
           headLabel="Στελέχη"
           tailLabel={'Μένουν ' + ym.slice(0, 4)}
           label={'Πρόγραμμα αδειών ' + monthLabel(ym)}
-          menu={menu}
+          menu={ro ? undefined : menu}
         />
       )}
       <PlanLegend />

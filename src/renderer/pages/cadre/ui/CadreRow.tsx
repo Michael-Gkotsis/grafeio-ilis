@@ -1,10 +1,11 @@
-// One row of the «Στελέχη» table: drag handle, rank, names, ΑΜ, phone, role, the status and the «Δήλωσε κατάσταση» button.
+// One row of the «Στελέχη» table: drag handle, rank, names, ΑΜ, phone, role, the office («Όλη η Μονάδα» only), the
+// status and the «Δήλωσε κατάσταση» button.
 // Purpose: `cadreRow`, a plain function called by `CadreScreen` while it renders (not a component: render counts and
 //   memo boundaries stay as they were).
 // Does NOT: hold state: the drag state and the handlers come from `useCadre`.
 // Owner layer: renderer/pages/cadre. Why: moved verbatim from screens/cadre.ts (Phase 6); the markup, keys and text
 //   nodes are exactly what the htm version rendered.
-// Covering test: test/screens-main.test.ts, test/cadre-page-view.test.ts.
+// Covering test: test/screens-main.test.ts, test/cadre-page-view.test.ts, test/levels-17-readonly.test.ts.
 import { Writable } from '../../../shared/model';
 import type { DragEvent, KeyboardEvent, MouseEvent } from 'react';
 import type { Cadre } from '../../../../shared/domain';
@@ -19,8 +20,9 @@ import type { useCadre } from '../model/useCadre';
 
 type CadreModel = ReturnType<typeof useCadre>;
 
-// The first cell: the drag handle and the ▲ ▼ buttons (the same move as a drag, one step).
+// The first cell: the drag handle and the ▲ ▼ buttons (the same move as a drag, one step); empty in a read-only office.
 function orderCell(m: CadreModel, c: Cadre, i: number) {
+  if (m.readOnly) return <span />;
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the span only stops the row click
     // biome-ignore lint/a11y/useKeyWithClickEvents: the buttons inside have their own keys
@@ -60,10 +62,10 @@ function dragOver(e: DragEvent<HTMLDivElement>, m: CadreModel, id: string) {
   if (over?.id !== id || over.after !== after) setOver({ id, after });
 }
 
-// Enter opens the card; Alt+↑/↓ moves the row one place (to the neighbour in the shown rows).
+// Enter opens the card; Alt+↑/↓ moves the row one place (to the neighbour in the shown rows; not in a read-only office).
 function keyDown(e: KeyboardEvent<HTMLDivElement>, m: CadreModel, c: Cadre, i: number) {
   if (e.key === 'Enter') m.openCard(c.id);
-  else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+  else if (!m.readOnly && e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
     e.preventDefault();
     const nb = m.rows[i + (e.key === 'ArrowUp' ? -1 : 1)];
     if (nb) m.move(c.id, nb.id, e.key === 'ArrowDown');
@@ -101,9 +103,30 @@ function leaveCells(sm: CadreSummary | undefined, lvCols: CadreModel['lvCols'], 
   );
 }
 
+// The drag of a row (manual order); a read-only office gets none: its order is a copy that never changes here.
+function dragProps(m: CadreModel, id: string) {
+  const { drag, over, setDrag, end } = m;
+  if (m.readOnly) return {};
+  return {
+    draggable: 'true' as const,
+    onDragStart: (e: DragEvent<HTMLDivElement>) => {
+      setDrag(id);
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', id);
+    },
+    onDragEnd: end,
+    onDragOver: (e: DragEvent<HTMLDivElement>) => dragOver(e, m, id),
+    onDrop: (e: DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      if (drag && over) m.move(drag, over.id, over.after);
+      end();
+    },
+  };
+}
+
 /** The table row of member `c` at position `i` of the shown rows. */
 export function cadreRow(c: Cadre, i: number, m: CadreModel) {
-  const { stOf, marks, card, drag, over, setDrag, setStFor, end, sums, year, lvCols } = m;
+  const { stOf, marks, card, drag, over, sums, year, lvCols } = m;
   const st = stOf.get(c.id);
   const sm = c.active ? sums.get(c.id) : undefined;
   return (
@@ -120,19 +143,7 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
       style={{ gridTemplateColumns: m.grid }}
       role="row"
       tabIndex={0}
-      draggable="true"
-      onDragStart={(e: DragEvent<HTMLDivElement>) => {
-        setDrag(c.id);
-        e.dataTransfer.effectAllowed = 'move';
-        e.dataTransfer.setData('text/plain', c.id);
-      }}
-      onDragEnd={end}
-      onDragOver={(e: DragEvent<HTMLDivElement>) => dragOver(e, m, c.id)}
-      onDrop={(e: DragEvent<HTMLDivElement>) => {
-        e.preventDefault();
-        if (drag && over) m.move(drag, over.id, over.after);
-        end();
-      }}
+      {...dragProps(m, c.id)}
       onClick={() => m.openCard(c.id)}
       onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => keyDown(e, m, c, i)}
     >
@@ -148,10 +159,20 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
       <span className="num">{c.am || ''}</span>
       <span className="num">{c.phone || ''}</span>
       <span data-tip={c.role || undefined}>{c.role || ''}</span>
+      {m.withOffice && <span data-tip={c.sub && c.sub.length > 12 ? c.sub : undefined}>{c.sub || ''}</span>}
       <span className="badges">
         {c.active ? cadreStatusBadge(st, m.state.settings.lists) : <Badge tone="outline">Εκτός δύναμης</Badge>}
       </span>
       {leaveCells(sm, lvCols, year)}
+      {!m.withOffice && buttonCell(c, m)}
+    </div>
+  );
+}
+
+/** The last cell: «Δήλωσε κατάσταση» for an active member (own office only; read only scopes have no such column). */
+function buttonCell(c: Cadre, m: CadreModel) {
+  return (
+    <>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: frozen DOM, the span only stops the row click */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: frozen DOM, the span only stops the row click */}
       <span onClick={(e: MouseEvent<HTMLSpanElement>) => e.stopPropagation()}>
@@ -161,7 +182,7 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
             size="sm"
             variant="outline"
             aria-label={'Δήλωσε κατάσταση: ' + rankTxt(c) + ' ' + c.last}
-            onClick={() => setStFor({ c })}
+            onClick={() => m.setStFor({ c })}
             data-tip={'Κατάσταση της ' + HK() + ': υπηρεσία, ΕΥ, άδεια, νοσοκομείο…'}
             data-tip-side="left"
           >
@@ -170,6 +191,6 @@ export function cadreRow(c: Cadre, i: number, m: CadreModel) {
           </Writable>
         )}
       </span>
-    </div>
+    </>
   );
 }

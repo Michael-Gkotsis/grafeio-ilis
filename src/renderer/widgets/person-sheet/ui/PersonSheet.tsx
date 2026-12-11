@@ -45,31 +45,39 @@ const unitTxt = (st: Settings, p: Person) =>
       (p.inOn ? ' · ήρθε ' + dmy(p.inOn) + (p.came ? ' από ' + p.came : '') : '')
     : '';
 
-/** The buttons under the title: «Δήλωσε κατάσταση», «Άλλαξε», «Κίνηση…» (unit mode), «Διαγραφή…». */
+/** The buttons under the title: «Δήλωσε κατάσταση», «Άλλαξε», «Κίνηση…» (unit mode), «Διαγραφή…». All write: none in a read-only office. */
 function actionRow(m: PersonSheetModel, pid: number) {
   const { state, nav, setEdit, setMv } = m;
   return (
-    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-      <Writable>
+    <Writable>
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
         <Button onClick={() => nav.declare({ pids: [pid] })}>Δήλωσε κατάσταση</Button>
-      </Writable>
-      <Button variant="outline" onClick={() => setEdit(true)}>
-        Άλλαξε
-      </Button>
-      {isUnit(state.settings) && (
-        <Button variant="outline" onClick={() => setMv(true)}>
-          Κίνηση…
+        <Button variant="outline" onClick={() => setEdit(true)}>
+          Άλλαξε
         </Button>
-      )}
-      {m.p?.active && (
-        <Button variant="outline" onClick={() => m.setLeave(true)} data-tip="Φεύγει από τη δύναμη: ημερομηνία, ώρα, λόγος, νέα μονάδα">
-          Εκτός δύναμης…
+        {isUnit(state.settings) && (
+          <Button variant="outline" onClick={() => setMv(true)}>
+            Κίνηση…
+          </Button>
+        )}
+        {m.p?.active && (
+          <Button
+            variant="outline"
+            onClick={() => m.setLeave(true)}
+            data-tip="Φεύγει από τη δύναμη: ημερομηνία, ώρα, λόγος, νέα μονάδα"
+          >
+            Εκτός δύναμης…
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          onClick={() => m.setDelP(true)}
+          data-tip="Φεύγει από την εφαρμογή (όχι «Εκτός δύναμης»)"
+        >
+          Διαγραφή…
         </Button>
-      )}
-      <Button variant="ghost" onClick={() => m.setDelP(true)} data-tip="Φεύγει από την εφαρμογή (όχι «Εκτός δύναμης»)">
-        Διαγραφή…
-      </Button>
-    </div>
+      </div>
+    </Writable>
   );
 }
 

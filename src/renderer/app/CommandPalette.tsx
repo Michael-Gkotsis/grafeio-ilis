@@ -14,6 +14,7 @@ import { rankTxt } from '../../shared/ranks';
 import { StatusBadge, useUsbCopy } from '../common';
 import { RkName, rkOn } from '../rankName';
 import { useEscape } from '../ui';
+import { useReadOnly } from '../shared/model';
 import { useNav } from './nav';
 import { useStore } from './store';
 import { usePaletteItems, type PaletteItem } from './usePaletteItems';
@@ -115,7 +116,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);
   const dq = useDeferredValue(q);
-  const found = usePaletteItems(dq, { nav, state, today, tomorrow, usb });
+  const found = usePaletteItems(dq, { nav, state, today, tomorrow, usb, readOnly: useReadOnly() });
   const { items } = found;
   useEffect(() => setSel(0), [dq]);
   const runItem = (i: number) => {

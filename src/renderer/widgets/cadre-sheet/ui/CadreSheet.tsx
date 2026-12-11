@@ -77,21 +77,24 @@ export function CadreSheet(props: CadreSheetProps) {
       }
     >
       <TodayAlert rules={[]} rem={rem} onRem={() => setTab('notes')} />
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        {c.active && (
-          <Writable>
-            <Button onClick={() => setStFor({})}>Δήλωσε κατάσταση</Button>
-          </Writable>
-        )}
-        <Button variant="outline" onClick={() => setEdit(true)}>
-          Άλλαξε
-        </Button>
-        {c.active && (
-          <Button variant="outline" onClick={() => setLeave(true)} data-tip="Φεύγει από τη δύναμη: ημερομηνία, λόγος, νέα μονάδα">
-            Εκτός δύναμης…
+      {/* every button here writes: none in a read-only office (Office levels 1.7) */}
+      <Writable>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          {c.active && <Button onClick={() => setStFor({})}>Δήλωσε κατάσταση</Button>}
+          <Button variant="outline" onClick={() => setEdit(true)}>
+            Άλλαξε
           </Button>
-        )}
-      </div>
+          {c.active && (
+            <Button
+              variant="outline"
+              onClick={() => setLeave(true)}
+              data-tip="Φεύγει από τη δύναμη: ημερομηνία, λόγος, νέα μονάδα"
+            >
+              Εκτός δύναμης…
+            </Button>
+          )}
+        </div>
+      </Writable>
       <Tabs
         value={tab}
         onChange={(t: string) => nav.guard(() => setTab(t))}

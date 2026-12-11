@@ -4,6 +4,7 @@
 // Owner layer: renderer/pages/hkai. Why: moved verbatim from screens/other.ts (Phase 6).
 // Covering test: test/screens-main.test.ts.
 import { RkName } from '../../../entities/person';
+import { Writable } from '../../../shared/model';
 import { Button, Card } from '../../../shared/ui';
 import type { Person } from '../../../../shared/domain';
 import { dm } from '../../../../shared/dates';
@@ -29,16 +30,18 @@ export function HkaiMovesCard({ date }: { date: string }) {
                 {field === 'outOn' && outReason(p) ? ': ' + outReason(p) : ''}
               </span>
             </span>
-            <span className="hk-req__acts">
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => drop(p, field)}
-                data-tip={'Μένει όπως είναι στο προσωπικό, απλώς δεν γράφεται στην ' + HK()}
-              >
-                Να μη γραφτεί
-              </Button>
-            </span>
+            <Writable>
+              <span className="hk-req__acts">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => drop(p, field)}
+                  data-tip={'Μένει όπως είναι στο προσωπικό, απλώς δεν γράφεται στην ' + HK()}
+                >
+                  Να μη γραφτεί
+                </Button>
+              </span>
+            </Writable>
           </div>
         </li>
       ))}

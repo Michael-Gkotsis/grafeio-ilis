@@ -5,7 +5,7 @@
 // Covering test: test/duty-once-2611.test.ts.
 import { dmy, type ISODate } from '../../../../shared/dates';
 import { isOnce } from '../../../../core/duty/dutyOnce';
-import { useStore } from '../../../shared/model';
+import { useReadOnly, useStore } from '../../../shared/model';
 import { Segmented } from '../../../shared/ui';
 
 /** Props of `OnceToggle`. */
@@ -24,6 +24,8 @@ const ITEMS = [
 export function OnceToggle({ date, who }: OnceToggleProps) {
   const { state, run } = useStore();
   const once = isOnce(state.dutyOnce, date, who);
+  // a read-only office keeps the answer, as text: the switch would save (Office levels 1.7)
+  if (useReadOnly()) return <b className="num">{once ? '1' : '2'}</b>;
   return (
     <Segmented
       small={true}

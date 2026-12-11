@@ -22,8 +22,9 @@ import { CadreAltView } from './CadreAltView';
 
 type CadreModel = ReturnType<typeof useCadre>;
 
-/** The header row of the roster table; `dateLbl` is the shown day (empty for today), `year` the year of the leave columns. */
-function rosterHead(dateLbl: string, year: number, lvCols: CadreModel['lvCols'], grid: string) {
+/** The header row of the roster table: the shown day (`dateLbl`, empty for today), the leave columns of `year` and, in «Όλη η Μονάδα», «Λόχος/Ίλη». */
+function rosterHead(m: CadreModel) {
+  const { dateLbl, year, lvCols, grid, withOffice } = m;
   return (
     <>
       {/* biome-ignore lint/a11y/useFocusableInteractive: frozen DOM, the header row is not focusable */}
@@ -38,6 +39,7 @@ function rosterHead(dateLbl: string, year: number, lvCols: CadreModel['lvCols'],
         <span>ΑΜ</span>
         <span>Τηλέφωνο</span>
         <span>Θέση</span>
+        {withOffice && <span>Λόχος/Ίλη</span>}
         <span>{'Κατάσταση' + (dateLbl ? ' · ' + dateLbl : '')}</span>
         {lvCols.map((q) => (
           <span key={q.id} className="cadre-lv" data-tip={q.name + ': μένουν από όσες δικαιούται το ' + year}>
@@ -47,7 +49,7 @@ function rosterHead(dateLbl: string, year: number, lvCols: CadreModel['lvCols'],
         <span className="cadre-lv" data-tip="Απαλλαγές που μένουν">
           Απαλλ.
         </span>
-        <span />
+        {!withOffice && <span />}
       </div>
     </>
   );
@@ -57,7 +59,7 @@ function rosterHead(dateLbl: string, year: number, lvCols: CadreModel['lvCols'],
 export function CadreScreen() {
   const m = useCadre();
   const { today, q, setQ, filter, date, days, edit, setEdit, stFor, setStFor, xl, all, counts, rows, active } = m;
-  const { setFilter, clear, dateLbl, exportXl, sub, parts, nav, year, xlLv, exportLeave, lvCols, grid } = m;
+  const { setFilter, clear, dateLbl, exportXl, sub, parts, nav, xlLv, exportLeave } = m;
   // three views (Michael 17/11): the list, the monthly leave plan and the duties of the cadre; the choice stays like the
   // other screens (nav param `cview`); a hidden tab opens the first shown one (main #421)
   const st = useStore().state.settings;
@@ -172,9 +174,11 @@ export function CadreScreen() {
             <>
               Δεν έχουν μπει στελέχη. Αν δεν τα περάσεις, η {HK()} παίρνει τους αριθμούς ανά βαθμό που γράφεις στην
               οθόνη της.{' '}
-              <Button variant="link" onClick={() => setEdit({ hk: 'Λοχίες' })}>
-                Πέρασε το πρώτο
-              </Button>
+              <Writable>
+                <Button variant="link" onClick={() => setEdit({ hk: 'Λοχίες' })}>
+                  Πέρασε το πρώτο
+                </Button>
+              </Writable>
             </>
           ) : (
             <>
@@ -190,7 +194,7 @@ export function CadreScreen() {
         <div className="ptable ptable--roster" role="table" aria-rowcount={rows.length}>
           <div style={{ overflowX: 'auto' }}>
             <div className="cadre-tbl">
-              {rosterHead(dateLbl, year, lvCols, grid)}
+              {rosterHead(m)}
               {rows.map((c, i) => cadreRow(c, i, m))}
             </div>
           </div>

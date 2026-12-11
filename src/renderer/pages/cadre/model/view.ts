@@ -1,7 +1,7 @@
 // Pure rules of the «Στελέχη» screen: status per member, counts per filter, filtered rows, the header subtitle, the
 // date label, the export toast and the new order after a move.
 // Purpose: `cadreStatusMap`, `countsPerFilter`, `filterRows`, `cadreSub`, `dateLabel`, `activeParts`,
-//   `exportToastText`, `reorderIds` and the table `GRID`, for the screen and its test.
+//   `exportToastText`, `reorderIds` and the table `GRID` / `gridLv` / `gridAll`, for the screen and its test.
 // Does NOT: render anything, touch React, read the store or run commands (model/useCadre.ts does).
 // Owner layer: renderer/pages/cadre. Why: moved verbatim from screens/cadre.ts (Phase 6) so it is testable without a
 //   render.
@@ -35,6 +35,17 @@ export const GRID =
  * @param nq - how many kinds of leave have a column
  */
 export const gridLv = (nq: number) => GRID.replace(/ 160px$/, ' 58px'.repeat(nq) + ' 62px 160px');
+
+/**
+ * «Όλη η Μονάδα» (read only, so the «Δήλωσε κατάσταση» column is empty): the column «Λόχος/Ίλη» goes after «Θέση» and
+ * the empty button column leaves, so the table is no wider than the own office's. Same number of columns as `GRID`, so
+ * below 1280 px the rule of `.cadre-tbl` in legacy.css lays it out too (the office gets the 1.4fr column, the status
+ * the 160 px one).
+ * @decision Michael 10/12: the office of each member shows only in «Όλη η Μονάδα › Στελέχη».
+ * @param nq - how many kinds of leave have a column
+ * @see test/levels-17-cadre-office.test.ts
+ */
+export const gridAll = (nq: number) => GRID.replace(/ 160px$/, ' minmax(110px,1.4fr)' + ' 58px'.repeat(nq) + ' 62px');
 
 /** The three views of the screen (nav param `cview`): the list, the monthly leave plan and the duties of the cadre. */
 export const CADRE_VIEWS = [

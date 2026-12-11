@@ -11,6 +11,7 @@ import type { Person } from '../../../../shared/domain';
 import type { ImerPart } from '../../../../shared/imer';
 import { rankTxt } from '../../../../shared/ranks';
 import { cx } from '../../../shared/lib/cx';
+import { Writable } from '../../../shared/model';
 import { Button, Icon, PageHeader, Segmented } from '../../../shared/ui';
 import { SigsMenu } from '../../../widgets/export';
 import { useImer } from '../model/useImer';
@@ -41,32 +42,54 @@ const totRows = (tot: ImerPart['tot'], label: string) =>
 
 type ImerModel = ReturnType<typeof useImer>;
 
-// Title, the buttons that make the Excel or the print, the codes dialog and the signatures.
-function header(m: ImerModel) {
+// Title, the buttons that make the Excel or the print, the codes dialog and the signatures (`ro`: none, and no cell hint).
+function header(m: ImerModel, ro: boolean) {
   const { xl, go, setCodes, today, hp } = m;
   return (
     <PageHeader
       title="Ημερολόγιο κωλυομένων και απόντων"
-      sub="Γεμίζει μόνο του από άδειες, ιατρικά, υπηρεσίες και πόστα. Πάτα ένα κελί για να το αλλάξεις με το χέρι."
+      sub={
+        'Γεμίζει μόνο του από άδειες, ιατρικά, υπηρεσίες και πόστα.' +
+        (ro ? '' : ' Πάτα ένα κελί για να το αλλάξεις με το χέρι.')
+      }
     >
-      {hp.node}
-      <Button disabled={xl} onClick={() => go(false)} data-tip="Ένα Excel με φύλλο ανά ουλαμό, όπως το έχεις στο χαρτί">
-        {xl ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
-      </Button>
-      <Button
-        variant="outline"
-        disabled={xl}
-        onClick={() => go(true)}
-        aria-label="Εκτύπωση"
-        data-tip="Εκτύπωση χωρίς να ανοίξεις Excel"
-      >
-        {Icon.print}
-        Εκτύπωση
-      </Button>
-      <Button variant="outline" onClick={() => setCodes(true)} data-tip="Τίτλος, φύλλα, κωδικοί και τι μετρά ως Π ή Α">
-        Κωδικοί…
-      </Button>
-      <SigsMenu form="imer" date={today} label="το Ημερολόγιο" disabled={xl} variant="outline" headId={hp.headId} go={go} />
+      {/* a read-only office makes no paper and changes no codes (Office levels 1.7) */}
+      <Writable>
+        {hp.node}
+        <Button
+          disabled={xl}
+          onClick={() => go(false)}
+          data-tip="Ένα Excel με φύλλο ανά ουλαμό, όπως το έχεις στο χαρτί"
+        >
+          {xl ? 'Δημιουργία…' : 'Αποθήκευση σε Excel'}
+        </Button>
+        <Button
+          variant="outline"
+          disabled={xl}
+          onClick={() => go(true)}
+          aria-label="Εκτύπωση"
+          data-tip="Εκτύπωση χωρίς να ανοίξεις Excel"
+        >
+          {Icon.print}
+          Εκτύπωση
+        </Button>
+        <Button
+          variant="outline"
+          onClick={() => setCodes(true)}
+          data-tip="Τίτλος, φύλλα, κωδικοί και τι μετρά ως Π ή Α"
+        >
+          Κωδικοί…
+        </Button>
+        <SigsMenu
+          form="imer"
+          date={today}
+          label="το Ημερολόγιο"
+          disabled={xl}
+          variant="outline"
+          headId={hp.headId}
+          go={go}
+        />
+      </Writable>
     </PageHeader>
   );
 }
@@ -122,11 +145,10 @@ function toolbar(m: ImerModel) {
   );
 }
 
-// One day cell: its code, colour and the click or key that opens the cell dialog.
+// One day cell: its code, colour and the click or key that opens the cell dialog (`ro`: a plain cell, no focus, no press).
 function dayCell(m: ImerModel, p: Person, c: ImerModel['sections'][number]['cells'][number][number], d: ISODate) {
-  const { today, setPick } = m;
+  const { today, setPick, ro } = m;
   return (
-    // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a td with role="button" as before
     <td
       key={d}
       className={cx(
@@ -136,18 +158,21 @@ function dayCell(m: ImerModel, p: Person, c: ImerModel['sections'][number]['cell
         d > today && !c.code && 'is-future',
         d === today && 'is-today',
       )}
-      tabIndex={0}
-      // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: frozen DOM, as before
-      role="button"
+      tabIndex={ro ? undefined : 0}
+      role={ro ? undefined : 'button'}
       aria-label={p.last + ' ' + p.first + ' ' + dm(d) + (c.code ? ': ' + c.code : ': κενό')}
       data-tip={c.hand ? 'Με το χέρι' + (c.auto ? ' (αυτόματα: ' + c.auto + ')' : '') : undefined}
-      onClick={() => setPick({ p, d })}
-      onKeyDown={(e: KeyboardEvent<HTMLTableCellElement>) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          setPick({ p, d });
-        }
-      }}
+      onClick={ro ? undefined : () => setPick({ p, d })}
+      onKeyDown={
+        ro
+          ? undefined
+          : (e: KeyboardEvent<HTMLTableCellElement>) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setPick({ p, d });
+              }
+            }
+      }
     >
       {c.code}
     </td>
@@ -242,10 +267,10 @@ function gridTable(m: ImerModel) {
 /** The «Ημερολόγιο κωλυομένων» tab. */
 export function ImerTab() {
   const m = useImer();
-  const { n, grid, pick, setPick, codes, setCodes, run, undoMark, toast, go } = m;
+  const { n, grid, pick, setPick, codes, setCodes, run, undoMark, toast, go, ro } = m;
   return (
     <div>
-      {header(m)}
+      {header(m, ro)}
       {toolbar(m)}
       {n === 0 || !grid.days.length ? (
         <div className="ui-card empty">
@@ -256,7 +281,7 @@ export function ImerTab() {
       ) : (
         gridTable(m)
       )}
-      {pick && (
+      {pick && !ro && (
         <CellDialog p={pick.p} d={pick.d} onClose={() => setPick(null)} run={run} undoMark={undoMark} toast={toast} />
       )}
       {codes && (

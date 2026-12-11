@@ -249,7 +249,7 @@ function filters(m: PeopleModel) {
               ]
         }
         onClear={clear}
-        extra={viewAction(m)}
+        extra={<Writable>{viewAction(m)}</Writable>}
       />
       <span className="toolbar__count">
         {rows.length} από {filter === 'inactive' ? counts.inactive || 0 : total}
@@ -263,9 +263,9 @@ function empty(m: PeopleModel) {
   const { total, nav, setAdding, clear } = m;
   return (
     <div className="ui-card empty">
+      {total === 0 && 'Δεν υπάρχει ακόμα προσωπικό. '}
       {total === 0 ? (
-        <>
-          {'Δεν υπάρχει ακόμα προσωπικό. '}
+        <Writable>
           <Button variant="link" onClick={() => setAdding('many')}>
             Γράψε τους στρατιώτες τον έναν μετά τον άλλον
           </Button>
@@ -273,7 +273,7 @@ function empty(m: PeopleModel) {
           <Button variant="link" onClick={() => nav.go('templates', { tab: 'import' })}>
             κάνε εισαγωγή από το Δυναμολόγιο
           </Button>
-        </>
+        </Writable>
       ) : (
         <>
           {'Κανείς δεν ταιριάζει. '}

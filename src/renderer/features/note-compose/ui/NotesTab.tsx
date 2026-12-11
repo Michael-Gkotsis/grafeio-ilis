@@ -5,7 +5,7 @@
 // Owner layer: renderer/features/note-compose. Why: moved verbatim from screens/notes.ts (Phase 5.3c); both sheets use it.
 // Covering test: test/notes.test.ts.
 import { useEffect, useMemo, useState } from 'react';
-import { useNav, useStore } from '../../../shared/model';
+import { useNav, useStore, Writable } from '../../../shared/model';
 import type { Note } from '../../../../shared/domain';
 import { personGroups, whoKey } from '../../../../shared/notes';
 import { useOpenWho } from '../model/useOpenWho';
@@ -52,9 +52,12 @@ export function NotesTab({ who }: NotesTabProps) {
           Άνοιγμα στη σελίδα
         </button>
       </div>
-      <div className="ui-card note-quick">
-        <NoteComposer draft={draft} ns="np" compact={true} />
-      </div>
+      {/* a new note writes: none in a read-only office (Office levels 1.7) */}
+      <Writable>
+        <div className="ui-card note-quick">
+          <NoteComposer draft={draft} ns="np" compact={true} />
+        </div>
+      </Writable>
       <NoteGroup title="Πρέπει σήμερα" list={g.due} {...rest} />
       <NoteGroup title="Με υπενθύμιση" list={g.soon} {...rest} />
       <NoteGroup title="Χωρίς υπενθύμιση" list={g.rest} {...rest} />

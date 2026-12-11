@@ -5,6 +5,7 @@
 // Covering test: test/screens-main.test.ts.
 import { RealPreview } from '../../../widgets/real-preview';
 import { TemplateNote } from '../../../widgets/export';
+import { Writable } from '../../../shared/model';
 import { Tabs } from '../../../shared/ui';
 import type { useHkai } from '../model/useHkai';
 import { HkLeavesNotice } from './HkLeavesNotice';
@@ -26,9 +27,13 @@ export function hkaiSheets(s: ReturnType<typeof useHkai>) {
             ]}
           />
         )}
-        <HkLeavesToggle date={date} onToggle={() => setSide('back')} />
+        <Writable>
+          <HkLeavesToggle date={date} onToggle={() => setSide('back')} />
+        </Writable>
       </div>
-      <HkLeavesNotice date={date} onToggle={() => setSide('back')} />
+      <Writable>
+        <HkLeavesNotice date={date} onToggle={() => setSide('back')} />
+      </Writable>
       {/* the same file that the export writes (main makes it): the front is sheet 0, the back sheet 1 */}
       <RealPreview req={{ kind: 'hkai', date, headId: hp.headId }} watch={state} sheet={side === 'back' ? 1 : 0} />
       <TemplateNote ids={['hkai']} />

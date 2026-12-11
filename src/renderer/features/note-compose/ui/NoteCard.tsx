@@ -5,7 +5,7 @@
 //   and the «Σημειώσεις» tab of both sheets draw the same cards.
 // Covering test: test/notes.test.ts.
 import { cx } from '../../../shared/lib/cx';
-import { useStore } from '../../../shared/model';
+import { useStore, Writable } from '../../../shared/model';
 import { Badge, Icon, useToast } from '../../../shared/ui';
 import { dm } from '../../../../shared/dates';
 import type { Note } from '../../../../shared/domain';
@@ -63,18 +63,21 @@ export function NoteCard({ n, self, onEdit, onOpen }: NoteCardProps) {
   return (
     <article className={cx('note-card', due && 'is-due', n.star && !n.done && 'is-star', n.done && 'is-done')}>
       <div className="note-card__top">
-        {/* biome-ignore lint/a11y/useSemanticElements: markup kept as it was (Phase 5.3c moves, it does not redraw) */}
-        <button
-          type="button"
-          className="note-ck"
-          role="checkbox"
-          aria-checked={!!n.done}
-          aria-label={n.done ? 'Ξανάνοιξε τη σημείωση' : 'Ολοκληρώθηκε'}
-          data-tip={n.done ? 'Ξανάνοιξε' : 'Ολοκληρώθηκε'}
-          onClick={done}
-        >
-          {n.done ? Icon.check : null}
-        </button>
+        {/* done, star, change and delete write: none in a read-only office (Office levels 1.7) */}
+        <Writable>
+          {/* biome-ignore lint/a11y/useSemanticElements: markup kept as it was (Phase 5.3c moves, it does not redraw) */}
+          <button
+            type="button"
+            className="note-ck"
+            role="checkbox"
+            aria-checked={!!n.done}
+            aria-label={n.done ? 'Ξανάνοιξε τη σημείωση' : 'Ολοκληρώθηκε'}
+            data-tip={n.done ? 'Ξανάνοιξε' : 'Ολοκληρώθηκε'}
+            onClick={done}
+          >
+            {n.done ? Icon.check : null}
+          </button>
+        </Writable>
         <div className="note-card__txt">{n.text}</div>
       </div>
       <div className="note-card__meta">
@@ -91,30 +94,32 @@ export function NoteCard({ n, self, onEdit, onOpen }: NoteCardProps) {
           </Badge>
         )}
         <span className="note-card__date">{n.done ? 'Ολοκληρώθηκε ' + dm(n.done) : 'Γράφτηκε ' + dm(n.at)}</span>
-        <span className="note-card__acts">
-          <button
-            type="button"
-            className={cx('note-ib', n.star && 'is-on')}
-            aria-label={n.star ? 'Βγάλε από τις σημαντικές' : 'Σημαντική'}
-            aria-pressed={!!n.star}
-            data-tip={n.star ? 'Σημαντική (πάτα για να φύγει)' : 'Σημείωσέ τη σημαντική'}
-            onClick={star}
-          >
-            {Icon.star}
-          </button>
-          <button
-            type="button"
-            className="note-ib"
-            aria-label="Άλλαξε"
-            data-tip="Άλλαξε, υπενθύμιση"
-            onClick={() => onEdit(n)}
-          >
-            {Icon.edit}
-          </button>
-          <button type="button" className="note-ib" aria-label="Σβήσε" data-tip="Σβήσε (με Αναίρεση)" onClick={del}>
-            {Icon.trash}
-          </button>
-        </span>
+        <Writable>
+          <span className="note-card__acts">
+            <button
+              type="button"
+              className={cx('note-ib', n.star && 'is-on')}
+              aria-label={n.star ? 'Βγάλε από τις σημαντικές' : 'Σημαντική'}
+              aria-pressed={!!n.star}
+              data-tip={n.star ? 'Σημαντική (πάτα για να φύγει)' : 'Σημείωσέ τη σημαντική'}
+              onClick={star}
+            >
+              {Icon.star}
+            </button>
+            <button
+              type="button"
+              className="note-ib"
+              aria-label="Άλλαξε"
+              data-tip="Άλλαξε, υπενθύμιση"
+              onClick={() => onEdit(n)}
+            >
+              {Icon.edit}
+            </button>
+            <button type="button" className="note-ib" aria-label="Σβήσε" data-tip="Σβήσε (με Αναίρεση)" onClick={del}>
+              {Icon.trash}
+            </button>
+          </span>
+        </Writable>
       </div>
     </article>
   );

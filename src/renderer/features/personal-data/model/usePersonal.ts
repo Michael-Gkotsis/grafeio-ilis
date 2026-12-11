@@ -3,11 +3,11 @@
 //   saves a field when it loses the focus (`setPersonal`), and saves what was typed when the card closes.
 // Does NOT: draw anything (ui/PersonalTab.tsx). The checks (digits etc.) only warn, they never block.
 // Owner layer: renderer/features/personal-data. Why: moved verbatim from screens/personal.ts (Phase 5.3c).
-// Covering test: test/personal.test.ts.
+// Covering test: test/personal.test.ts, test/levels-17-readonly.test.ts.
 import { useEffect, useRef, useState } from 'react';
 import { isUnit } from '../../../../shared/mode';
 import { itemKey, listOf } from '../../../../shared/ranks';
-import { useStore } from '../../../shared/model';
+import { useReadOnly, useStore } from '../../../shared/model';
 import {
   normExtra,
   normPersonal,
@@ -41,6 +41,8 @@ const norm1 = (k: PersonalKey, v: unknown) => (isX(k) ? normExtra(k, v) : normPe
 /** State of the tab. `rec` is the person or cadre member; the parent mounts the tab with a key per person. */
 export function usePersonal(who: PersonalWho, rec: Rec) {
   const { state, run, today } = useStore();
+  // a read-only office (Office levels 1.7): the fields only show, and neither the blur nor the close saves
+  const ro = useReadOnly();
   const [f, setF] = useState(() => draftOf(rec));
   const [saved, setSaved] = useState<PersonalKey | 'religion' | 'eid' | 'eke' | null>(null);
   // religion (Michael 18/11): picked from Settings › Λίστες › Θρησκεύματα; saved as soon as it is chosen
@@ -59,10 +61,11 @@ export function usePersonal(who: PersonalWho, rec: Rec) {
     if (await run({ t: 'setEke', pid: who.pid as number, ...(from ? { from } : {}), ...(to ? { to } : {}) }, false))
       setSaved('eke');
   };
-  const live = useRef({ f, rec, who, run });
-  live.current = { f, rec, who, run };
+  const live = useRef({ f, rec, who, run, ro });
+  live.current = { f, rec, who, run, ro };
   const save = async (k: PersonalKey) => {
     const { f: cur, rec: r, who: w, run: go } = live.current;
+    if (live.current.ro) return;
     const v = norm1(k, cur[k]);
     if (v === ((r as Record<string, unknown>)[k] || '')) return;
     if (await go({ t: 'setPersonal', ...w, [k]: v } as never, false)) setSaved(k);
@@ -71,6 +74,7 @@ export function usePersonal(who: PersonalWho, rec: Rec) {
   useEffect(
     () => () => {
       const { f: cur, rec: r, who: w, run: go } = live.current;
+      if (live.current.ro) return;
       const patch: Rec = {};
       for (const x of [...PFIELDS, ...(w.pid != null ? XFIELDS : [])]) {
         const v = norm1(x.k, cur[x.k]);
@@ -80,7 +84,27 @@ export function usePersonal(who: PersonalWho, rec: Rec) {
     },
     [],
   );
-  return { run, f, setF, saved, setSaved, soldier, save, rel, setRel, religions, relOutside, eid, setEid, eids, eidOutside, eke, setEke, today };
+  return {
+    run,
+    f,
+    setF,
+    saved,
+    setSaved,
+    soldier,
+    save,
+    rel,
+    setRel,
+    religions,
+    relOutside,
+    eid,
+    setEid,
+    eids,
+    eidOutside,
+    eke,
+    setEke,
+    today,
+    ro,
+  };
 }
 
 /** What `usePersonal` returns. */

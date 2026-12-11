@@ -3,7 +3,7 @@
 //   forms, not on other screens); soldiers' are also written to the Δυναμολόγιο Excel, the cadre's to their own Excel.
 // Does NOT: hold state or save (model/usePersonal.ts). The checks only warn.
 // Owner layer: renderer/features/personal-data. Why: moved verbatim from screens/personal.ts (Phase 5.3c); both sheets use it.
-// Covering test: test/personal.test.ts.
+// Covering test: test/personal.test.ts, test/levels-17-readonly.test.ts.
 import type { ChangeEvent, KeyboardEvent } from 'react';
 import { Button, DateField, GoLink, Select, type ValueEvent } from '../../../shared/ui';
 import {
@@ -42,6 +42,7 @@ function personalReligion(d: Personal_, who: PersonalWho) {
       </label>
       <Select
         id="pr-religion"
+        disabled={d.ro}
         className="ui-input"
         value={rel}
         onChange={async (e: ValueEvent) => {
@@ -79,6 +80,7 @@ function personalEid(d: Personal_, who: PersonalWho) {
       </label>
       <Select
         id="pr-eid"
+        disabled={d.ro}
         className="ui-input"
         value={eid}
         onChange={async (e: ValueEvent) => {
@@ -116,6 +118,7 @@ function personalEke(d: Personal_, rec: PersonalTabProps['rec']) {
           type="checkbox"
           className="ui-check"
           checked={!!eke}
+          disabled={d.ro}
           onChange={(e: ChangeEvent<HTMLInputElement>) => (e.target.checked ? setEke(d.today) : setEke())}
         />
         Σε ΕΚΕ (εκπαίδευση ειδικότητας)
@@ -130,6 +133,7 @@ function personalEke(d: Personal_, rec: PersonalTabProps['rec']) {
               id="pr-eke-from"
               className="ui-input"
               max={eke.to}
+              disabled={d.ro}
               value={eke.from || ''}
               onChange={(e: ValueEvent) => e.target.value && setEke(e.target.value, eke.to)}
             />
@@ -142,10 +146,11 @@ function personalEke(d: Personal_, rec: PersonalTabProps['rec']) {
               id="pr-eke-to"
               className="ui-input"
               min={eke.from}
+              disabled={d.ro}
               value={eke.to || ''}
               onChange={(e: ValueEvent) => e.target.value && setEke(eke.from, e.target.value)}
             />
-            {eke.to && eke.from && (
+            {eke.to && eke.from && !d.ro && (
               <Button variant="link" onClick={() => setEke(eke.from)}>
                 Χωρίς «Έως»
               </Button>
@@ -184,6 +189,7 @@ function personalBasic(d: Personal_) {
               spellCheck={false}
               placeholder={x.ph}
               value={f[x.k]}
+              readOnly={d.ro}
               onChange={(e: ChangeEvent<HTMLInputElement>) => {
                 setSaved(null);
                 setF({ ...f, [x.k]: e.target.value });
@@ -225,6 +231,7 @@ function personalExtra(d: Personal_, who: PersonalWho) {
             {x.k === 'blood' ? (
               <Select
                 id="pr-blood"
+                disabled={d.ro}
                 className="ui-input"
                 value={f.blood}
                 onChange={async (e: ValueEvent) => {
@@ -251,6 +258,7 @@ function personalExtra(d: Personal_, who: PersonalWho) {
                 spellCheck={false}
                 placeholder={x.ph}
                 value={f[x.k]}
+                readOnly={d.ro}
                 onChange={(e: ChangeEvent<HTMLInputElement>) => {
                   setSaved(null);
                   setF({ ...f, [x.k]: e.target.value });

@@ -273,8 +273,8 @@ export interface MonthGridProps {
   tailLabels?: string[];
   /** Accessible name of the table. */
   label?: string;
-  /** The menu for the picked range; it gets a function that closes it. */
-  menu: (sel: GridSel, close: () => void) => ReactNode;
+  /** The menu for the picked range; it gets a function that closes it. None (a read-only office): no range pick at all. */
+  menu?: (sel: GridSel, close: () => void) => ReactNode;
   /**
    * UX v2 step 5 (plan section 11): draw the menu as a bar under the grid («Τι κάνεις με αυτές τις μέρες;», word buttons
    * and «Κλείσε») in place of the small menu that floats next to the days. The same content, the same dismiss.
@@ -294,7 +294,7 @@ export function MonthGrid({ days, rows, headLabel, tailLabel, tailLabels, label,
           <table className="mg-table" aria-label={label}>
             <Head days={days} headLabel={headLabel} tailLabel={tailLabel} tailLabels={tailLabels} />
             {/* biome-ignore lint/a11y/useKeyWithMouseEvents: a mouse pick over the day cells; the grid has no keyboard pick (the card of a member has the statuses as a list) */}
-            <tbody onMouseDown={down} onMouseOver={over}>
+            <tbody onMouseDown={menu || onPick ? down : undefined} onMouseOver={over}>
               {rows.map((r) => (
                 <Row
                   key={r.id}
@@ -308,7 +308,7 @@ export function MonthGrid({ days, rows, headLabel, tailLabel, tailLabels, label,
             </tbody>
           </table>
         </div>
-        {sel && at && !dock && (
+        {menu && sel && at && !dock && (
           <div
             className="mg-menu"
             ref={menuRef}
@@ -319,7 +319,7 @@ export function MonthGrid({ days, rows, headLabel, tailLabel, tailLabels, label,
           </div>
         )}
       </div>
-      {sel && at && dock && (
+      {menu && sel && at && dock && (
         <div className="mg-dock" ref={menuRef}>
           <div className="mg-dock__body" role="menu" aria-label="Τι κάνεις με αυτές τις μέρες">
             {menu({ row: sel.row, from: sel.from, to: sel.to }, close)}

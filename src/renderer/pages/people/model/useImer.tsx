@@ -10,7 +10,7 @@ import { platoonShort, platoonsOf, type Person } from '../../../../shared/domain
 import { imerGrid, imerRange, sumTotals } from '../../../../shared/imer';
 import type { Sig } from '../../../../shared/sigs';
 import { useHeadPick } from '../../../entities/doc-head';
-import { useNav, useStore } from '../../../shared/model';
+import { useNav, useReadOnly, useStore } from '../../../shared/model';
 import { useToast, warnN, type Toast } from '../../../shared/ui';
 
 /** Asks main for the Excel (or the print) of the shown week and toasts the result. `req.from/to` are ISODate. */
@@ -113,5 +113,7 @@ export function useImer() {
     sections,
     total,
     cols,
+    // a cell of a read-only office opens nothing: its dialog saves (Office levels 1.7)
+    ro: useReadOnly(),
   };
 }

@@ -4,7 +4,7 @@
 // Owner layer: renderer/features/unit-moves. Why: the card and the move dialog show the same list.
 // Covering test: test/unit-moves.test.ts.
 import type { Move, Person } from '../../../../shared/domain';
-import { useStore } from '../../../shared/model';
+import { useStore, Writable } from '../../../shared/model';
 import { Button, useToast } from '../../../shared/ui';
 import { moveTxt } from '../model/moveText';
 
@@ -29,14 +29,17 @@ export function MovesHistory({ p }: MovesHistoryProps) {
         {list.map((m) => (
           <li key={m.id}>
             {moveTxt(m)}
-            {!m.done && (
-              <>
-                {' '}
-                <Button size="sm" variant="ghost" onClick={() => cancel(m)}>
-                  Ακύρωση
-                </Button>
-              </>
-            )}
+            {/* «Ακύρωση» writes: none in a read-only office (Office levels 1.7) */}
+            <Writable>
+              {!m.done && (
+                <>
+                  {' '}
+                  <Button size="sm" variant="ghost" onClick={() => cancel(m)}>
+                    Ακύρωση
+                  </Button>
+                </>
+              )}
+            </Writable>
           </li>
         ))}
       </ul>

@@ -47,50 +47,53 @@ function leaveItem(m: LeavesModel, s: Status) {
           {s.note ? ' · ' + s.note : ''}
         </small>
       </div>
-      {view === 'now' && hasTimes(s.type) && (
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => setTimes(s)}
-          data-tip="Ώρα αναχώρησης την πρώτη μέρα, ώρα επιστροφής την τελευταία και κατεύθυνση"
-          data-tip-side="left"
-        >
-          Ώρες και κατεύθυνση…
-        </Button>
-      )}
-      {view === 'now' && (
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => setFix(s)}
-          data-tip="Μπήκε λάθος; Άλλαξε είδος, ημερομηνίες, ώρες και κατεύθυνση"
-          data-tip-side="left"
-        >
-          Άλλαξε
-        </Button>
-      )}
-      {view === 'now' &&
-        (leaveStarted(s, today) ? (
+      {/* every button of the line writes: none in a read-only office (Office levels 1.7) */}
+      <Writable>
+        {view === 'now' && hasTimes(s.type) && (
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => setEnd(s)}
-            data-tip="Γύρισε νωρίτερα: η άδεια τελειώνει τη μέρα και ώρα που λες"
+            onClick={() => setTimes(s)}
+            data-tip="Ώρα αναχώρησης την πρώτη μέρα, ώρα επιστροφής την τελευταία και κατεύθυνση"
             data-tip-side="left"
           >
-            Τελειώνει νωρίτερα
+            Ώρες και κατεύθυνση…
           </Button>
-        ) : (
+        )}
+        {view === 'now' && (
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => setEnd(s)}
-            data-tip="Δεν θα φύγει: η άδεια φεύγει ολόκληρη"
+            onClick={() => setFix(s)}
+            data-tip="Μπήκε λάθος; Άλλαξε είδος, ημερομηνίες, ώρες και κατεύθυνση"
             data-tip-side="left"
           >
-            Ακύρωση…
+            Άλλαξε
           </Button>
-        ))}
+        )}
+        {view === 'now' &&
+          (leaveStarted(s, today) ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setEnd(s)}
+              data-tip="Γύρισε νωρίτερα: η άδεια τελειώνει τη μέρα και ώρα που λες"
+              data-tip-side="left"
+            >
+              Τελειώνει νωρίτερα
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setEnd(s)}
+              data-tip="Δεν θα φύγει: η άδεια φεύγει ολόκληρη"
+              data-tip-side="left"
+            >
+              Ακύρωση…
+            </Button>
+          ))}
+      </Writable>
     </li>
   );
 }

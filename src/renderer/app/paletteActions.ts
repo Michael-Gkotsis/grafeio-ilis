@@ -26,6 +26,8 @@ export interface PaletteAction {
   /** The screen and tab it opens: hidden ones leave the list (Ρυθμίσεις › Οθόνες και καρτέλες, main #421). */
   view?: ScreenId;
   tab?: string;
+  /** It changes data or makes a file: left out in a read-only office (Office levels 1.7). */
+  write?: true;
 }
 
 /** What the actions need from the shell. */
@@ -38,9 +40,12 @@ export interface PaletteContext {
   tomorrow: ISODate;
   /** The «Αντίγραφο σε USB» command of common.ts (useUsbCopy). */
   usb: () => void;
+  /** A child office or «Όλη η Μονάδα» is shown: the `write` commands leave the list. */
+  readOnly?: boolean;
 }
 
 const act = (t: string, k: string, fn: () => void): PaletteAction => ({ t, k, fn });
+const writes = (a: PaletteAction): PaletteAction => ({ ...a, write: true });
 
 /** The words of «Κανόνες υπηρεσιών»; «ΠΩΣ ΔΙΑΛΕΓΕΙ Η ΕΦΑΡΜΟΓΗ» is the new name of the tab «Σειρά δικαιοσύνης» (UX step 0, 4/12). */
 const RULES_WORDS = 'ΚΑΝΟΝΕΣ ΥΠΗΡΕΣΙΩΝ ΑΝΑΠΑΥΣΗ ΟΡΙΑ ΣΕΙΡΑ ΔΙΚΑΙΟΣΥΝΗΣ ΠΩΣ ΔΙΑΛΕΓΕΙ Η ΕΦΑΡΜΟΓΗ ΑΥΣΤΗΡΑ ΑΟΠΛΟΙ';
@@ -81,11 +86,15 @@ function workActions({ nav, today, tomorrow }: PaletteContext): PaletteAction[] 
     to('Εξοδούχοι σήμερα', 'ΕΞΟΔΟΥΧΟΙ ΕΞΟΔΟΣ ΔΝ ΔΙΑΝΥΚΤΕΡΕΥΣΗ ΠΑΡΑΜΕΝΟΝΤΕΣ', 'outs', { outDate: today }),
     to('Υπηρεσίες αύριο', 'ΥΠΗΡΕΣΙΕΣ ΦΡΟΥΡΑ ΘΑΛΑΜΟΦΥΛΑΚΕΣ ΜΑΓΕΙΡΕΙΑ ΛΥ', 'guard', { guardDate: tomorrow }),
     to(HK() + ' σήμερα', HK() + ' ΗΜΕΡΗΣΙΑ ΑΝΑΦΟΡΑ ΚΑΤΑΣΤΑΣΗ', 'hkai', { hkaiDate: today }),
-    act('Δήλωσε ιατρικό (ΕΑ, ΕΑΡΒ, ΕΥ, ΕΟ, ΝΟΣ)', 'ΙΑΤΡΙΚΑ ΕΑ ΕΑΡΒ ΑΡΒΥΛΩΝ ΕΥ ΕΟ ΝΟΣ', () =>
-      nav.declare({ cat: 'med', from: today, to: addDays(today, 2) }),
+    writes(
+      act('Δήλωσε ιατρικό (ΕΑ, ΕΑΡΒ, ΕΥ, ΕΟ, ΝΟΣ)', 'ΙΑΤΡΙΚΑ ΕΑ ΕΑΡΒ ΑΡΒΥΛΩΝ ΕΥ ΕΟ ΝΟΣ', () =>
+        nav.declare({ cat: 'med', from: today, to: addDays(today, 2) }),
+      ),
     ),
-    act('Νέα ποινή (αίτηση στην ' + HK() + ')', 'ΠΟΙΝΗ ΤΙΜΩΡΗΜΕΝΟΣ ΚΡΑΤΗΣΗ ΠΕΡΙΟΡΙΣΜΟΣ', () =>
-      nav.declare({ cat: 'pun', from: today, to: addDays(today, 4) }),
+    writes(
+      act('Νέα ποινή (αίτηση στην ' + HK() + ')', 'ΠΟΙΝΗ ΤΙΜΩΡΗΜΕΝΟΣ ΚΡΑΤΗΣΗ ΠΕΡΙΟΡΙΣΜΟΣ', () =>
+        nav.declare({ cat: 'pun', from: today, to: addDays(today, 4) }),
+      ),
     ),
     // The old ΗΚΑΙ words stay in the keywords, so a search for «ΗΚΑΙ ποινές» still finds them.
     to('Καταστάσεις › Ιατρικά', 'ΚΑΤΑΣΤΑΣΕΙΣ ΙΑΤΡΙΚΑ ΕΥ ΕΑ ΕΟ ΣΤΕΠ ΛΗΞΗ', 'records', { stTab: 'med', recTab: 'med' }),
@@ -99,7 +108,7 @@ function workActions({ nav, today, tomorrow }: PaletteContext): PaletteAction[] 
       stTab: 'req',
     }),
     to('Ημερήσια Διαταγή', 'ΗΜΕΡΗΣΙΑ ΔΙΑΤΑΓΗ ΗΔ WORD ΑΥΔΜ ΙΛΧΟΣ ' + HK(), 'hd'),
-    act('Δώσε άδεια', 'ΑΔΕΙΑ', () => nav.declare({ cat: 'abs' })),
+    writes(act('Δώσε άδεια', 'ΑΔΕΙΑ', () => nav.declare({ cat: 'abs' }))),
     to('Δύναμη σήμερα', 'ΔΥΝΑΜΗ ΚΑΤΑΣΤΑΣΗ', 'strength', { strengthDate: today }),
     to('Φέρε Δυναμολόγιο από Excel…', 'ΕΙΣΑΓΩΓΗ ΕΙΣΑΓΩΓΗ ΔΥΝΑΜΟΛΟΓΙΟΥ ΔΥΝΑΜΟΛΟΓΙΟ ΕΣΣΟ EXCEL ΦΕΡΕ', 'templates', {
       tab: 'import',
@@ -108,7 +117,9 @@ function workActions({ nav, today, tomorrow }: PaletteContext): PaletteAction[] 
       tab: 'files',
     }),
     to('Ιστορικό ενεργειών', 'ΙΣΤΟΡΙΚΟ ΑΝΑΙΡΕΣΗ', 'history'),
-    act('Νέα σημείωση (Ctrl+Shift+N)', 'ΝΕΑ ΣΗΜΕΙΩΣΗ ΣΗΜΕΙΩΣΕΙΣ ΧΑΡΤΑΚΙ ΥΠΕΝΘΥΜΙΣΗ ΘΥΜΗΣΟΥ', () => nav.note({})),
+    writes(
+      act('Νέα σημείωση (Ctrl+Shift+N)', 'ΝΕΑ ΣΗΜΕΙΩΣΗ ΣΗΜΕΙΩΣΕΙΣ ΧΑΡΤΑΚΙ ΥΠΕΝΘΥΜΙΣΗ ΘΥΜΗΣΟΥ', () => nav.note({})),
+    ),
     to('Σημειώσεις', 'ΣΗΜΕΙΩΣΕΙΣ ΧΑΡΤΑΚΙΑ ΥΠΕΝΘΥΜΙΣΕΙΣ', 'notes'),
     to('Σημειώσεις › Υπενθυμίσεις', 'ΣΗΜΕΙΩΣΕΙΣ ΥΠΕΝΘΥΜΙΣΕΙΣ ΥΠΕΝΘΥΜΙΣΗ ΣΗΜΕΡΑ', 'notes', { nfilter: 'rem' }),
     to(
@@ -129,12 +140,12 @@ function outputActions({ nav, state, usb }: PaletteContext): PaletteAction[] {
       'reports',
     ),
     ...(state.settings.reports || []).map((r) =>
-      act('Βγάλε: ' + r.name, 'ΕΝΤΥΠΟ ΕΝΤΥΠΑ ΒΓΑΛΕ ' + norm(r.name), () => nav.go('reports', { repRun: r.id })),
+      writes(act('Βγάλε: ' + r.name, 'ΕΝΤΥΠΟ ΕΝΤΥΠΑ ΒΓΑΛΕ ' + norm(r.name), () => nav.go('reports', { repRun: r.id }))),
     ),
     to('Οθόνες και καρτέλες', 'ΟΘΟΝΕΣ ΚΑΡΤΕΛΕΣ ΚΡΥΨΕ ΚΡΥΦΕΣ ΜΕΝΟΥ ΑΠΟΚΡΥΨΗ ΕΜΦΑΝΙΣΗ ΑΝΟΙΞΕ ΟΛΕΣ', 'templates', {
       tab: 'screens',
     }),
-    act('Αντίγραφο σε USB', 'ΑΝΤΙΓΡΑΦΟ USB BACKUP ΑΣΦΑΛΕΙΑ', () => usb()),
+    writes(act('Αντίγραφο σε USB', 'ΑΝΤΙΓΡΑΦΟ USB BACKUP ΑΣΦΑΛΕΙΑ', () => usb())),
     to('Νέα ΕΣΣΟ / Επαναφορά ΕΣΣΟ', 'ΝΕΑ ΕΣΣΟ ΣΕΙΡΑ ΑΡΧΕΙΟ ΕΠΑΝΑΦΟΡΑ RESTORE', 'templates', { tab: 'esso' }),
     to('Επαναφορά από αντίγραφο', 'ΕΠΑΝΑΦΟΡΑ ΑΝΤΙΓΡΑΦΟ BACKUP', 'templates', { tab: 'backup' }),
     to('Διάγνωση (μνήμη, ταχύτητα)', 'ΔΙΑΓΝΩΣΗ ΜΝΗΜΗ ΤΑΧΥΤΗΤΑ GPU', 'diag'),
@@ -158,12 +169,16 @@ function screenActions({ nav, tomorrow }: PaletteContext): PaletteAction[] {
   return [
     to('Σήμερα', 'ΣΗΜΕΡΑ ΑΡΧΙΚΗ ΑΠΟΝΤΕΣ ΛΗΓΟΥΝ ΓΥΡΙΖΟΥΝ', 'home'),
     to('Στρατιώτες', 'ΔΥΝΑΜΟΛΟΓΙΟ ΣΤΡΑΤΙΩΤΕΣ ΠΡΟΣΩΠΙΚΟ ΛΙΣΤΑ', 'people'),
-    to('Νέος στρατιώτης', 'ΝΕΟΣ ΣΤΡΑΤΙΩΤΗΣ ΠΡΟΣΘΗΚΗ ΚΑΤΑΤΑΞΗ', 'people', { quickAdd: 'one' }),
-    to(
-      'Γρήγορη εισαγωγή στρατιωτών (πολλοί μαζί)',
-      'ΓΡΗΓΟΡΗ ΕΙΣΑΓΩΓΗ ΠΟΛΛΟΙ ΣΤΡΑΤΙΩΤΕΣ ΕΠΙΚΟΛΛΗΣΗ ΝΕΑ ΕΣΣΟ',
-      'people',
-      { quickAdd: 'many' },
+    writes(to('Νέος στρατιώτης', 'ΝΕΟΣ ΣΤΡΑΤΙΩΤΗΣ ΠΡΟΣΘΗΚΗ ΚΑΤΑΤΑΞΗ', 'people', { quickAdd: 'one' })),
+    writes(
+      to(
+        'Γρήγορη εισαγωγή στρατιωτών (πολλοί μαζί)',
+        'ΓΡΗΓΟΡΗ ΕΙΣΑΓΩΓΗ ΠΟΛΛΟΙ ΣΤΡΑΤΙΩΤΕΣ ΕΠΙΚΟΛΛΗΣΗ ΝΕΑ ΕΣΣΟ',
+        'people',
+        {
+          quickAdd: 'many',
+        },
+      ),
     ),
     to('Εκτός δύναμης (Στρατιώτες)', 'ΕΚΤΟΣ ΔΥΝΑΜΗΣ ΔΙΑΓΡΑΦΕΣ ΑΠΟΛΥΣΗ ΜΕΤΑΘΕΣΗ ΜΕΤΑΚΙΝΗΣΗ', 'people', {
       filter: 'inactive',
@@ -316,5 +331,5 @@ export function paletteActions(ctx: PaletteContext): PaletteAction[] {
     ...screenActions(ctx),
     ...settingsActions(ctx),
     ...moreActions(ctx),
-  ].filter((a) => shownAction(ctx.state.settings, a));
+  ].filter((a) => shownAction(ctx.state.settings, a) && !(ctx.readOnly && a.write));
 }

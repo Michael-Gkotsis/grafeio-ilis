@@ -13,6 +13,7 @@ import { awayNow } from '../../../../shared/rules';
 import { upperOrd } from '../../../../shared/text';
 import { HK } from '../../../../shared/unit';
 import { leaveStarted } from '../../../features/leave-end';
+import { Writable } from '../../../shared/model';
 import { Badge, Button } from '../../../shared/ui';
 import type { PersonSheetModel } from '../model/usePersonSheet';
 import type { PersonSheetView } from '../model/view';
@@ -37,46 +38,49 @@ function histItem(m: PersonSheetModel, s: Status) {
         {preText(s) ? ', ' + preText(s) : ''}
         {s.dest ? ', → ' + s.dest : ''})
       </span>
-      {hasTimes(s.type) && !s.pending && s.to >= today && (
-        <Button
-          variant="link"
-          onClick={() => setTimes(s)}
-          data-tip={
-            'Ώρα ' + timeNames(s.type).fromG + ' την πρώτη μέρα και ώρα ' + timeNames(s.type).toG + ' την τελευταία'
-          }
-        >
-          Ώρες…
-        </Button>
-      )}
-      {/* P-144: an absence with no end (and the hospital) ends here too, with the hour he came back */}
-      {hasTimes(s.type) && TYPES[s.type].away && awayNow(s, today, nowM) && (
-        <Button
-          variant="link"
-          onClick={() => setEnd(s)}
-          data-tip={
-            leaveStarted(s, today)
-              ? 'Γύρισε νωρίτερα: η άδεια τελειώνει τη μέρα και ώρα που λες'
-              : 'Δεν θα φύγει: η άδεια φεύγει ολόκληρη'
-          }
-        >
-          {leaveStarted(s, today) ? 'Τελειώνει νωρίτερα' : 'Ακύρωση…'}
-        </Button>
-      )}
-      {/* not a move reason: its correction would make it an «Απόσπαση» (main #463) */}
-      {!moveStatus(s) &&
-        (RECORD_CATS.includes(TYPES[s.type].cat) || s.type === 'KOL' || TYPES[s.type].cat === 'abs') && (
+      {/* «Ώρες…», «Τελειώνει νωρίτερα», «Άλλαξε» open dialogs that save: none in a read-only office (Office levels 1.7) */}
+      <Writable>
+        {hasTimes(s.type) && !s.pending && s.to >= today && (
           <Button
             variant="link"
-            onClick={() => setFix(s)}
+            onClick={() => setTimes(s)}
             data-tip={
-              TYPES[s.type].cat === 'abs'
-                ? 'Μπήκε λάθος; Άλλαξε είδος, ημερομηνίες, ώρες και κατεύθυνση'
-                : 'Μπήκε λάθος; Άλλαξε ημερομηνίες και στοιχεία ή σβήσε το'
+              'Ώρα ' + timeNames(s.type).fromG + ' την πρώτη μέρα και ώρα ' + timeNames(s.type).toG + ' την τελευταία'
             }
           >
-            Άλλαξε
+            Ώρες…
           </Button>
         )}
+        {/* P-144: an absence with no end (and the hospital) ends here too, with the hour he came back */}
+        {hasTimes(s.type) && TYPES[s.type].away && awayNow(s, today, nowM) && (
+          <Button
+            variant="link"
+            onClick={() => setEnd(s)}
+            data-tip={
+              leaveStarted(s, today)
+                ? 'Γύρισε νωρίτερα: η άδεια τελειώνει τη μέρα και ώρα που λες'
+                : 'Δεν θα φύγει: η άδεια φεύγει ολόκληρη'
+            }
+          >
+            {leaveStarted(s, today) ? 'Τελειώνει νωρίτερα' : 'Ακύρωση…'}
+          </Button>
+        )}
+        {/* not a move reason: its correction would make it an «Απόσπαση» (main #463) */}
+        {!moveStatus(s) &&
+          (RECORD_CATS.includes(TYPES[s.type].cat) || s.type === 'KOL' || TYPES[s.type].cat === 'abs') && (
+            <Button
+              variant="link"
+              onClick={() => setFix(s)}
+              data-tip={
+                TYPES[s.type].cat === 'abs'
+                  ? 'Μπήκε λάθος; Άλλαξε είδος, ημερομηνίες, ώρες και κατεύθυνση'
+                  : 'Μπήκε λάθος; Άλλαξε ημερομηνίες και στοιχεία ή σβήσε το'
+              }
+            >
+              Άλλαξε
+            </Button>
+          )}
+      </Writable>
       {s.pending && <Badge tone="warn">αιτείται</Badge>}
       {s.to < today && RECORD_CATS.includes(TYPES[s.type].cat) && (
         <span className="muted" style={{ fontSize: '12px' }}>

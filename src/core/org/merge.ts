@@ -42,9 +42,10 @@ const mergeRequest = (r: PersonRequest, i: number, prefix: string): PersonReques
   ...(r.sid !== undefined && { sid: prefix + r.sid }),
 });
 
-const mergeCadre = (c: Cadre, i: number, prefix: string): Cadre => ({
+const mergeCadre = (c: Cadre, i: number, prefix: string, name: string): Cadre => ({
   ...c,
   id: prefix + c.id,
+  sub: name,
   ...(c.pid !== undefined && { pid: remapPid(i, c.pid) }),
 });
 
@@ -52,7 +53,7 @@ const mergeAbs = (a: CadreAbs, prefix: string): CadreAbs => ({ ...a, id: prefix 
 
 /**
  * One state for the collective lists. Carries people, gone, statuses, requests, cadreList and cadreAbs of every office
- * (in the order given); everything else is the empty state. `person.sub` = the office name; settings = `own` with
+ * (in the order given); everything else is the empty state. `person.sub` and `cadre.sub` = the office name; settings = `own` with
  * `mode: 'unit'`. Ids that point to a record of the same office follow the record (see the header).
  */
 export function mergeStates(offices: { office: Office; state: AppState }[], own: Settings): AppState {
@@ -64,7 +65,9 @@ export function mergeStates(offices: { office: Office; state: AppState }[], own:
   );
   out.statuses = parts.flatMap(({ i, prefix, state }) => state.statuses.map((s) => mergeStatus(s, i, prefix)));
   out.requests = parts.flatMap(({ i, prefix, state }) => state.requests.map((r) => mergeRequest(r, i, prefix)));
-  out.cadreList = parts.flatMap(({ i, prefix, state }) => state.cadreList.map((c) => mergeCadre(c, i, prefix)));
+  out.cadreList = parts.flatMap(({ i, prefix, name, state }) =>
+    state.cadreList.map((c) => mergeCadre(c, i, prefix, name)),
+  );
   out.cadreAbs = parts.flatMap(({ prefix, state }) => state.cadreAbs.map((a) => mergeAbs(a, prefix)));
   out.settings = { ...own, mode: 'unit' };
   return out;

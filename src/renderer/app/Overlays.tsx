@@ -15,6 +15,7 @@ import { NoteDialog } from '../screens/notes';
 import { CommandPalette } from './CommandPalette';
 import { MOBILE_MORE } from './routes';
 import type { ScreenId } from './screenId';
+import { useReadOnly } from '../shared/model';
 import { useStore } from './store';
 import type { OverlayState } from './useOverlays';
 
@@ -70,18 +71,20 @@ function Cards({ overlays: o }: Pick<OverlaysProps, 'overlays'>) {
 function Layers({ overlays: o, renderNavItem }: Pick<OverlaysProps, 'overlays' | 'renderNavItem'>) {
   const { state } = useStore();
   const { layer, setLayer } = o;
+  // a read-only office: the two dialogs that save (Ctrl+N, Ctrl+Shift+N, Ctrl+K, any `nav.declare`) never open
+  const ro = useReadOnly();
   return (
     <>
-      {layer && layer.kind === 'declare' && (
+      {!ro && layer && layer.kind === 'declare' && (
         <DeclareStatusDialog initial={layer.data || {}} onClose={() => setLayer(null)} />
       )}
-      {layer && layer.kind === 'note' && <NoteDialog start={layer.data} onClose={() => setLayer(null)} />}
+      {!ro && layer && layer.kind === 'note' && <NoteDialog start={layer.data} onClose={() => setLayer(null)} />}
       {layer && layer.kind === 'more' && (
         <Sheet title={<h2 style={{ fontSize: '18px' }}>Άλλα</h2>} onClose={() => setLayer(null)}>
           <div className="morelist">{MOBILE_MORE.map((v) => renderNavItem(v))}</div>
         </Sheet>
       )}
-      {!o.baseLater && !layer && state && needsBaselineReview(state) && (
+      {!ro && !o.baseLater && !layer && state && needsBaselineReview(state) && (
         <BaselineReviewDialog onClose={() => o.setBaseLater(true)} />
       )}
     </>
