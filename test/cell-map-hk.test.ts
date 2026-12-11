@@ -26,9 +26,23 @@ import type { MapModel } from '../src/core/excel-in/cellMapEdit';
 const D = '2026-10-27'; const SEEDS = [1, 2, 3];
 let seq = 0; const ctx: Ctx = { today: D, newId: () => 'u' + ++seq };
 const A1 = (r: number, c: number) => { let s = ''; for (let n = c; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s; return s + r; };
-const hkState = (seed: number) => genHkState(seed, { nofixed: true, plainRanks: true });
+// The states, forms and models below are built once per seed (and form) and shared by the tests: no test changes them.
+const states = new Map<number, AppState>();
+const hkState = (seed: number) => states.get(seed) ?? states.set(seed, genHkState(seed, { nofixed: true, plainRanks: true })).get(seed)!;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cmaphk-'));
 const fileOf = (buf: Buffer, name = 'hkai.xlsx') => { const f = path.join(dir, name); fs.writeFileSync(f, buf); return f; };
+type HkGen = (seed: number) => Promise<HkTpl>;
+const once = <T>(memo: Map<HkGen, Map<number, T>>, gen: HkGen, seed: number, make: () => T): T => {
+  const bySeed = memo.get(gen) ?? memo.set(gen, new Map()).get(gen)!;
+  return bySeed.get(seed) ?? bySeed.set(seed, make()).get(seed)!;
+};
+const tpls = new Map<HkGen, Map<number, Promise<HkTpl>>>();
+const tplOf = (gen: HkGen, seed: number) => once(tpls, gen, seed, () => gen(seed));
+const read = new Map<HkGen, Map<number, Promise<{ t: HkTpl; model: MapModel }>>>();
+// the form `gen` makes for `seed` and what hkModelOf reads in it with hkState(seed)
+const modelOf = (gen: HkGen, seed: number) => once(read, gen, seed, async () => {
+  const t = await tplOf(gen, seed); const { model } = await hkModelOf(fileOf(t.buf), hkState(seed)); return { t, model };
+});
 const sheetOf = (m: MapModel): HkSheet => ({ texts: m.texts, fx: m.fx, kids: m.kids });
 const colRule = (col: string): ColRule => col === 'placed' ? { t: 'placed' } : col === 'attached' ? { t: 'attached' } : col === 'n' ? { t: 'force' } : { t: 'state', keys: col.split('+') };
 const colText = (c: ColRule): string => c.t === 'state' ? c.keys.join('+') : c.t === 'force' ? 'n' : c.t;
@@ -74,30 +88,30 @@ describe('ΗΚΑΙ με επικεφαλίδες: τα κελιά που βγα�
   ];
   for (const [name, gen, flip] of TABLES) for (const seed of SEEDS) {
     it(name + ' σπόρος ' + seed + ': με τις σωστές επικεφαλίδες βγαίνουν ακριβώς τα κελιά της αλήθειας', async () => {
-      const t = await gen(seed); const { model } = await hkModelOf(fileOf(t.buf), hkState(seed));
+      const { t, model } = await modelOf(gen, seed);
       expect(model.kind).toBe('hkai'); expect(model.sheet).toBe(t.front);
       const sh = sheetOf(model);
       expect(gotCells(truthHeads(t, sh, flip), sh)).toEqual(wantCells(t));
     }, 30000);
     it(name + ' σπόρος ' + seed + ': οι προτάσεις της εφαρμογής δεν δίνουν κανένα λάθος κελί', async () => {
-      const t = await gen(seed); const { model } = await hkModelOf(fileOf(t.buf), hkState(seed));
+      const { t, model } = await modelOf(gen, seed);
       const want = new Set(wantCells(t)); const got = gotCells(model.heads || [], sheetOf(model));
       expect(got.filter(x => !want.has(x))).toEqual([]);
     }, 30000);
   }
   it('έντυπα με τις λέξεις της εφαρμογής (HK5, HK6): οι προτάσεις δίνουν όλα τα κελιά', async () => {
     for (const gen of [hk5, hk6]) for (const seed of SEEDS) {
-      const t = await gen(seed); const { model } = await hkModelOf(fileOf(t.buf), hkState(seed));
+      const { t, model } = await modelOf(gen, seed);
       expect(gotCells(model.heads || [], sheetOf(model)), t.name).toEqual(wantCells(t));
     }
   }, 30000);
   it('φόρμα «ετικέτα: αριθμός» (HK4): δεν έχει διασταυρώσεις, άρα καμία πρόταση· τα κελιά τα λέει ο χρήστης ένα ένα', async () => {
-    const t = await hk4(1); const { model } = await hkModelOf(fileOf(t.buf), hkState(1));
+    const { model } = await modelOf(hk4, 1);
     expect(model.heads).toEqual([]); expect(askHeads([], sheetOf(model))).toEqual([]);
   });
   it('κελί με τύπο, ετικέτα ή μέσα σε ένωση δεν γίνεται ποτέ κελί-πλήθος', async () => {
     for (const [, gen, flip] of TABLES) {
-      const t = await gen(2); const { model } = await hkModelOf(fileOf(t.buf), hkState(2)); const sh = sheetOf(model);
+      const { t, model } = await modelOf(gen, 2); const sh = sheetOf(model);
       const bad = new Set([...sh.fx, ...(sh.kids || []), ...Object.keys(sh.texts).filter(k => isLabel(sh.texts[k]))]);
       expect(crossCells(truthHeads(t, sh, flip), sh).filter(x => bad.has(x.ref))).toEqual([]);
     }
@@ -116,7 +130,7 @@ describe('ΗΚΑΙ με επικεφαλίδες: τα κελιά που βγα�
 
 describe('ΗΚΑΙ με επικεφαλίδες: τι θέλει απάντηση', () => {
   it('HK6: οι δύο δικές στήλες του εντύπου θέλουν απάντηση· σύνολα με τύπο, τίτλοι και υπογραφές όχι', async () => {
-    const t = await hk6(1); const { model } = await hkModelOf(fileOf(t.buf), hkState(1)); const sh = sheetOf(model);
+    const { t, model } = await modelOf(hk6, 1); const sh = sheetOf(model);
     const ask = askHeads(model.heads || [], sh);
     expect(ask.map(a => sh.texts[a.ref] + ' ' + a.t + ' ' + a.cells.length)).toEqual(['ΚΑΡΑΝΤΙΝΑ col 12', 'ΑΣΚΗΣΗ col 12']);
     // «δεν μετριέται»: δεν ρωτιέται ξανά και δεν δίνει κελιά
@@ -124,7 +138,7 @@ describe('ΗΚΑΙ με επικεφαλίδες: τι θέλει απάντησ
     expect(askHeads(heads, sh)).toEqual([]); expect(gotCells(heads, sh)).toEqual(wantCells(t));
   });
   it('HK2: οι ετικέτες που η εφαρμογή δεν διαβάζει με βεβαιότητα ρωτιούνται· οι γραμμές συνόλων (τύποι) όχι', async () => {
-    const t = await hk2(1); const { model } = await hkModelOf(fileOf(t.buf), hkState(1)); const sh = sheetOf(model);
+    const { model } = await modelOf(hk2, 1); const sh = sheetOf(model);
     const ask = askHeads(model.heads || [], sh).map(a => sh.texts[a.ref] + ' ' + a.t);
     expect(ask).toEqual(['ΑΞΚΟΙ who', 'ΕΠΟΠ who', 'ΟΒΑ who', 'ΟΡΓΑΝΙΚΗ ΔΥΝΑΜΗ col', 'ΣΕ ΥΠΗΡΕΣΙΑ col', 'ΑΠΟΣΠΑΣΜΕΝΟΙ col']);
   });
@@ -140,7 +154,7 @@ describe('ΗΚΑΙ με επικεφαλίδες: τι θέλει απάντησ
 describe('ΗΚΑΙ με επικεφαλίδες: δοκιμή, αποθήκευση, εξαγωγή', () => {
   it('HK6 από την αρχή ως το αρχείο: προτάσεις, απαντήσεις, δοκιμή, αποθήκευση, εξαγωγή με τους σωστούς αριθμούς', async () => {
     for (const seed of SEEDS) {
-      const t = await hk6(seed); const s = hkState(seed); const f = fileOf(t.buf); const { model, buf } = await hkModelOf(f, s); const sh = sheetOf(model);
+      const t = await tplOf(hk6, seed); const s = hkState(seed); const f = fileOf(t.buf); const { model, buf } = await hkModelOf(f, s); const sh = sheetOf(model);
       const heads: MapHead[] = [...(model.heads || []), ...askHeads(model.heads || [], sh).map((a): MapHead => ({ ref: a.ref, t: 'skip' }))];
       const slots = crossSlots(crossCells(heads, sh));
       const cover = hkCover(s.settings, slots, []); expect(cover.rows).toEqual([]);
@@ -160,7 +174,7 @@ describe('ΗΚΑΙ με επικεφαλίδες: δοκιμή, αποθήκευ
     }
   }, 60000);
   it('χάρτης ΗΚΑΙ που δεν είναι έτοιμος σταματά την εξαγωγή και λέει τι μένει', async () => {
-    const t = await hk5(1); const s = hkState(1); const { model } = await hkModelOf(fileOf(t.buf), s);
+    const { t, model } = await modelOf(hk5, 1); const s = hkState(1);
     const slots = crossSlots(crossCells(model.heads || [], sheetOf(model)));
     const map = draftMap({ kind: 'hkai', sheet: model.sheet, phase: model.phase, slots, skip: [], heads: model.heads, done: false }, model.hash, { id: 'm1', name: 'δοκιμή', done: false });
     const st = apply(s, { t: 'setCellMap', map, text: 'x' }, ctx).state;
@@ -185,7 +199,7 @@ describe('ΗΚΑΙ με χάρτη: άτομα που το έντυπο δεν �
   it('γραμμές και καταστάσεις χωρίς κελί: ίδια νούμερα με το hkaiCounts, σε κάθε διάταξη και σπόρο', async () => {
     let rowsSeen = 0, statesSeen = 0;
     for (const gen of [hk1, hk2, hk3, hk4, hk5, hk6]) for (const seed of SEEDS) {
-      const t = await gen(seed); const s = hkState(seed); const hk = hkaiCounts(s, D); const cellsOf = t.truth.filter(x => x.col !== 'EMPTY');
+      const t = await tplOf(gen, seed); const s = hkState(seed); const hk = hkaiCounts(s, D); const cellsOf = t.truth.filter(x => x.col !== 'EMPTY');
       const m: CellMap = { id: 'm', kind: 'hkai', name: t.name, sheet: t.front, hash: 'h', done: true, slots: slotsOf(t) };
       const rows: Record<string, number> = {}, states: Record<string, number> = {};
       for (const [r, x] of Object.entries(hk.rank)) {

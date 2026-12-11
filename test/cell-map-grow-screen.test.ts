@@ -22,6 +22,7 @@ import { GrowBox, GrowNote, HkMapBody, HkMapDialog, RowsNote, growOps, growText,
 import { StoreCtx } from '../src/renderer/shared/model';
 import { ToastProvider } from '../src/renderer/shared/ui';
 import type { MapScreen } from '../src/shared/ipc/cellMap';
+import { mapIdle, waitUntil } from './support/wait';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const D = '2026-10-27';
@@ -103,8 +104,8 @@ describe('το παράθυρο «Χάρτης…» της ΗΚΑΙ: νέα στ
     const store: any = { state: x.s, today: D, refresh: async () => {}, run: async () => x.s }; let closed = 0;
     host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host);
     await act(async () => { root!.render(React.createElement(ToastProvider, null, React.createElement(StoreCtx.Provider, { value: store }, React.createElement(HkMapDialog, { file: 'C:\\x\\hkai.xlsx', onClose: () => { closed++; } })))); });
-    // το main της δοκιμής είναι το πραγματικό και αργεί: περίμενε ώσπου να φύγει το «Αλλάζει το έντυπο…»
-    const settle = async () => { for (let i = 0; i < 400; i++) { await act(async () => { await new Promise(r => setTimeout(r, 10)); }); if (i > 2 && !/Αλλάζει το έντυπο…/.test(document.body.textContent || '')) return; } throw new Error('το main δεν απάντησε'); };
+    // το main της δοκιμής είναι το πραγματικό και αργεί: περίμενε ώσπου να διαβαστεί το αρχείο και να φύγει το «Αλλάζει το έντυπο…»
+    const settle = () => waitUntil(mapIdle, 'το main απάντησε (χωρίς «Διαβάζεται το αρχείο…» και «Αλλάζει το έντυπο…»)', 30000);
     await settle();
     const btn = (re: RegExp) => [...document.body.querySelectorAll('button')].find(b => re.test(b.textContent || '')) as HTMLButtonElement | undefined;
     const sr = () => (document.body.querySelector('.cmap__paper .rep-pv__page') as HTMLElement).shadowRoot!;

@@ -9,7 +9,7 @@
 //   function per command type, grouped by topic, so every command can be read and tested on its own. The bodies are
 //   the old `case` bodies, unchanged.
 // Covering tests: test/requests-approve.test.ts, test/golden-outputs.test.ts, test/rules.test.ts,
-//   test/duty-fuzz.test.ts.
+//   test/duty-fuzz*.test.ts.
 import { HK } from '../../model/unit';
 import { dm } from '../../lib/dates';
 import { shortName } from '../../model/person';

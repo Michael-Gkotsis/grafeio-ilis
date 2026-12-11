@@ -9,8 +9,8 @@
 // Why: Phase 2.7 split of the old 3100-line commands.ts: the `switch` of `run` became a typed handler map, one
 //   function per command type, grouped by topic, so every command can be read and tested on its own. The bodies are
 //   the old `case` bodies, unchanged.
-// Covering tests: test/duty-fuzz.test.ts, test/fill-repair.test.ts, test/rotation.test.ts,
-//   test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz.test.ts.
+// Covering tests: test/duty-fuzz*.test.ts, test/fill-repair.test.ts, test/rotation.test.ts,
+//   test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz*.test.ts.
 import { dayNameIn, dm, type ISODate } from '../../lib/dates';
 import { shortName } from '../../model/person';
 import { KIND_NAME, type Post } from '../../model/duty';

@@ -1,5 +1,5 @@
 // Εκτύπωση χωρίς Excel: σελίδες, κλίμακα, τύποι και μορφές όπως θα τα τύπωνε ο Excel
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import JSZip from 'jszip';
@@ -81,9 +81,13 @@ describe('εκτύπωση: έντυπα της εφαρμογής', () => {
   it('Έλεγχος υπηρεσιών: ίδια δεδομένα, ίδιο αρχείο (δεν ξαναγράφεται μόνο του χωρίς λόγο)', async () => {
     let s = fakeState(20);
     s = apply(s, { t: 'autofill', date: '2026-10-01' }, ctx).state;
-    const a = await dutyCheck(s, '2026-10');
-    await new Promise(r => setTimeout(r, 1100));   // άλλο δευτερόλεπτο στο ρολόι
-    const b = await dutyCheck(s, '2026-10');
+    // another second on the clock: a fake Date, no real wait
+    vi.useFakeTimers({ toFake: ['Date'] });
+    let a: Awaited<ReturnType<typeof dutyCheck>>, b: typeof a;
+    try {
+      vi.setSystemTime(new Date(2026, 9, 12, 9, 0, 0)); a = await dutyCheck(s, '2026-10');
+      vi.setSystemTime(new Date(2026, 9, 12, 9, 0, 1, 100)); b = await dutyCheck(s, '2026-10');
+    } finally { vi.useRealTimers(); }
     const z = async (buf: Buffer) => { const x = await JSZip.loadAsync(buf); return Promise.all(Object.keys(x.files).sort().map(async n => n + (await x.files[n].async('string')))); };
     expect(await z(b.data)).toEqual(await z(a.data));
   });

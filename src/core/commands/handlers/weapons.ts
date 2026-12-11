@@ -9,7 +9,7 @@
 //   function per command type, grouped by topic, so every command can be read and tested on its own. The bodies are
 //   the old `case` bodies, unchanged.
 // Covering tests: test/weapons.test.ts, test/armed.test.ts, test/golden-outputs.test.ts, test/rules.test.ts,
-//   test/duty-fuzz.test.ts.
+//   test/duty-fuzz*.test.ts.
 import { dm } from '../../lib/dates';
 import { shortName, type Person } from '../../model/person';
 import type { AppState } from '../../model/state';

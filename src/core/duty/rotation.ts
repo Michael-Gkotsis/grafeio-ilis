@@ -5,7 +5,7 @@
 // Does NOT: fill a whole day (autofill.ts).
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: Nobody does the same type of service twice while someone else who is available has not done it yet.
-// Covering tests: test/rotation.test.ts, test/duty-fairness.test.ts, test/duty-fuzz.test.ts.
+// Covering tests: test/rotation.test.ts, test/duty-fairness.test.ts, test/duty-fuzz*.test.ts.
 import type { ISODate } from '../lib/dates';
 import { dutyType } from './capability';
 import { guardUnavailable } from './dutyCheck';

@@ -5,7 +5,10 @@ import { emptyState, TYPES, type AppState, type Person, type Status, type TypeKe
 import { addDays, dm, isWeekend, type ISODate } from '../src/shared/dates';
 import { apply, type Command } from '../src/shared/commands';
 import { everyBlock, blocksOf, type Phase } from '../src/shared/domain';
-const CTX = { today: '2026-10-01', newId: (() => { let i = 0; return () => 'c' + ++i; })() };
+let idSeq = 0;
+const CTX = { today: '2026-10-01', newId: () => 'c' + ++idSeq };
+/** Sets the counter of new ids («c…», services and forms of `custom` and `events`): a test file split from another starts where that file had it. */
+export const idsFrom = (n: number) => { idSeq = n; };
 const allBlocksOf = (s: AppState) => everyBlock(s.settings);
 import { fillDay, postsOf, isHol, dutyBlock, capBlock, guardUnavailable, isUnarmed, dutyPool, dutyIndexOf, statusesOn, postBy, fixedIds, lastResort, statusWarn, strictKeys, strictTier } from '../src/shared/rules';
 

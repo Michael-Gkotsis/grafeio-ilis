@@ -6,7 +6,7 @@
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: Holiday and weekend order, weekday order and the correction for the days a person could not serve are one
 //   comparison, shared by the auto-fill, «Επόμενος» and «Γιατί αυτός;».
-// Covering tests: test/duty-fairness.test.ts, test/rotation.test.ts, test/duty-fuzz.test.ts.
+// Covering tests: test/duty-fairness.test.ts, test/rotation.test.ts, test/duty-fuzz*.test.ts.
 import { addDays, daysBetween, type ISODate } from '../lib/dates';
 import { dutyType } from './capability';
 import { NO_LOG } from './dutyIndex';

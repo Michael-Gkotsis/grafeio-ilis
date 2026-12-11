@@ -48,27 +48,34 @@ function world(seed: number) {
 
 // Τα όπλα που έχει ο καθένας κατά το Μητρώο (κύριο + δεύτερα, όχι προς διαγραφή) και κατά τον Οπλισμό / την Κατάσταση οπλισμού
 function checkAgree(s: AppState, tag: string) {
+  // one expect per person and check was most of the time: the mismatches are collected and asserted once per state
+  const bad: string[] = [];
+  const same = (what: string, got: string[], want: string[]) => { const g = JSON.stringify(got), w = JSON.stringify(want); if (g !== w) bad.push(tag + ' ' + what + ': ' + g + ' ≠ ' + w); };
   const reg = registry(s); const sec = secondWeapons(s);
   const sheet = weaponSheets(s, D)[0]; const head = sheet.head; const iLast = head.indexOf('ΕΠΙΘΕΤΟ');
+  // the sheet rows by surname and name, in sheet order (Map keys compare like the === of a filter per person)
+  const byName = new Map<unknown, Map<unknown, typeof sheet.rows>>();
+  for (const row of sheet.rows) { const m = byName.get(row[iLast]) || byName.set(row[iLast], new Map()).get(row[iLast])!; const l = m.get(row[iLast + 1]) || m.set(row[iLast + 1], []).get(row[iLast + 1])!; l.push(row); }
   // κάθε αριθμός όπλου (όχι διπλός στο Δυναμολόγιο) μία φορά στο Μητρώο
   const wk = reg.filter(x => x.cat?.kind === 'weapon').map(x => weaponKey(x.a.no)).filter(Boolean);
   const dupPrim = new Set<string>(); const seenP = new Set<string>();
   for (const p of [...s.people, ...s.cadreList]) { const k = weaponKey(p.weapon); if (!k) continue; if (seenP.has(k)) dupPrim.add(k); seenP.add(k); }
-  const seenR = new Set<string>(); for (const k of wk) { if (!dupPrim.has(k)) expect(seenR.has(k), tag + ' διπλή γραμμή ' + k).toBe(false); seenR.add(k); }
+  const seenR = new Set<string>(); for (const k of wk) { if (!dupPrim.has(k) && seenR.has(k)) bad.push(tag + ' διπλή γραμμή ' + k); seenR.add(k); }
   for (const p of s.people) {
     if (!p.active) continue;
     const h: AssetHolder = { k: 'person', pid: p.id };
     const held = heldBy(reg, h); const card = heldGroups(reg, h).flatMap(([, l]) => l);
     // η καρτέλα του ατόμου (Χρεωμένα) = το Μητρώο
-    expect(card.map(x => x.key).sort(), tag + ' καρτέλα ' + p.id).toEqual(held.filter(x => x.cat?.kind !== 'vehicle').map(x => x.key).sort());
+    same('καρτέλα ' + p.id, card.map(x => x.key).sort(), held.filter(x => x.cat?.kind !== 'vehicle').map(x => x.key).sort());
     // ο Οπλισμός (δεύτερα όπλα) = τα όπλα του Μητρώου του ατόμου που δεν είναι το κύριο και δεν είναι προς διαγραφή
     const mine = held.filter(x => x.cat?.kind === 'weapon' && !x.link && x.a.state !== 'writeoff' && !seenP.has(weaponKey(x.a.no))).map(x => weaponKey(x.a.no)).sort();
-    expect([...new Set((sec.get(p.id) || []).map(a => weaponKey(a.no)))].sort(), tag + ' δεύτερα ' + p.id).toEqual([...new Set(mine)].sort());
+    same('δεύτερα ' + p.id, [...new Set((sec.get(p.id) || []).map(a => weaponKey(a.no)))].sort(), [...new Set(mine)].sort());
     // η Κατάσταση οπλισμού (φύλλο ΟΛΟΙ): το κύριο και τα δεύτερα του ατόμου
-    const xl = sheet.rows.filter(row => row[iLast] === p.last && row[iLast + 1] === p.first).map(row => weaponKey(String(row[W_NUM]))).filter(Boolean).sort();
+    const xl = (byName.get(p.last)?.get(p.first) || []).map(row => weaponKey(String(row[W_NUM]))).filter(Boolean).sort();
     const want = [...(weaponKey(p.weapon) ? [weaponKey(p.weapon)] : []), ...new Set(mine)].sort();
-    expect(xl, tag + ' Excel ' + p.id).toEqual(want);
+    same('Excel ' + p.id, xl, want);
   }
+  expect(bad, tag).toEqual([]);
 }
 
 describe('Π2: Μητρώο ↔ Οπλισμός ↔ καρτέλα ↔ Excel σε 300 όπλα και 100 υλικά', () => {

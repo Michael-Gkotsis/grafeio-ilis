@@ -2,6 +2,7 @@
 // Χάρτης προτύπου, A1/A5 (Michael 6/12, P-074, P-080, P-095): τα παλιά κείμενα του εντύπου της μονάδας (ονόματα άλλης μέρας,
 // ημερομηνίες, ώρες, αριθμοί όπλων) που ο χάρτης δεν γράφει: εύρεση, πρόταση, απαντήσεις (`keep`), πύλη αποθήκευσης, προειδοποίηση
 // της εξαγωγής, και το «Άδειο κελί» της ΗΚΑΙ. Οι σωστές τιμές γράφονται εδώ με το χέρι.
+// The speed check (600 rows) is in test/cell-map-old-perf.test.ts (the `perf` project).
 import { describe, it, expect } from 'vitest';
 import ExcelJS from 'exceljs';
 import { fakeState } from './fixtures';
@@ -117,11 +118,6 @@ describe('A1: οι προτάσεις', () => {
     // ύστερα από απάντηση το κελί δεν ξαναρωτιέται
     const answered = oldCells([sheet({ B2: 'ΜΕΤΑΒΟΛΕΣ ΤΗΣ 16/12/2026', B3: sName })], omap(oldAccept(cells.slice(0, 1)), { keep: oldKeep([], cells.slice(1)) }), index);
     expect(answered).toEqual([]);
-  });
-  it('μια σελίδα 600 γραμμών με 600 ονόματα βγαίνει γρήγορα (ένα πέρασμα, τα ονόματα φτιάχνονται μία φορά)', () => {
-    const texts = Object.fromEntries(s0.people.slice(0, 40).flatMap((p, i) => Array.from({ length: 15 }, (_, k) => ['B' + (i * 15 + k + 1), p.last + ' ' + p.first])));
-    const t0 = Date.now(); const r = oldCells([sheet(texts)], omap(), index);
-    expect(r.length).toBe(600); expect(Date.now() - t0).toBeLessThan(1500);
   });
 });
 

@@ -19,6 +19,7 @@ import { ExportProvider, MapOpenCtx, NavCtx, StoreCtx, useExport } from '../src/
 import { RealPreview } from '../src/renderer/widgets/real-preview';
 import { ToastProvider } from '../src/renderer/shared/ui';
 import type { ExportOpts, ExportResult } from '../src/shared/ipc/types';
+import { waitUntil } from './support/wait';
 
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 const D2 = '2026-10-13';
@@ -35,14 +36,15 @@ beforeAll(() => {
   const e = console.error; vi.spyOn(console, 'error').mockImplementation((...a: unknown[]) => { if (!/^Warning:/.test(String(a[0]))) e(...a); });
 });
 afterEach(() => { if (root) act(() => root!.unmount()); host?.remove(); root = null; host = null; });
-const settle = async () => { for (let i = 0; i < 20; i++) await act(async () => { await new Promise(r => setTimeout(r, 5)); }); };
+const dialog = () => document.body.querySelector('[role=alertdialog]');
+const asked = () => waitUntil(() => !!dialog(), 'το παράθυρο «Το πρότυπο δεν είναι έτοιμο» άνοιξε');
 const btn = (re: RegExp) => [...document.body.querySelectorAll('button')].find(x => re.test(x.textContent || '')) as HTMLButtonElement | undefined;
 const mount = async (el: React.ReactElement, opened: string[]) => {
   const store: any = { state: fakeState(10), today: D2, refresh: async () => {}, sync: async () => {}, run: async () => {} };
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host);
   await act(async () => { root!.render(React.createElement(ToastProvider, null, React.createElement(StoreCtx.Provider, { value: store }, React.createElement(NavCtx.Provider, { value: { go() {} } as any },
     React.createElement(MapOpenCtx.Provider, { value: (f: string) => { opened.push(f); } }, el))))); });
-  await settle();
+  await waitUntil(() => !(document.body.textContent || '').includes('Φτιάχνεται η προεπισκόπηση…'), 'η οθόνη φορτώθηκε');
 };
 
 describe('η εξαγωγή λέει τι μένει στον χάρτη', () => {
@@ -71,24 +73,24 @@ describe('το παράθυρο «Το πρότυπο δεν είναι έτοι
   it('λέει το αρχείο και τον λόγο· «Άνοιξε τον χάρτη…» ανοίγει τον χάρτη αυτού του εντύπου', async () => {
     const calls: (ExportOpts | undefined)[] = []; const opened: string[] = []; api(calls, { ok: false, error: TEXT, checks: [{ level: 'err', text: TEXT }], tplStop: STOP });
     await mount(React.createElement(ExportProvider, null, React.createElement(Go)), opened);
-    await act(async () => { btn(/^βγάλε$/)!.click(); }); await settle();
+    await act(async () => { btn(/^βγάλε$/)!.click(); }); await asked();
     const dlg = document.body.querySelector('[role=alertdialog]')!; expect(dlg.textContent).toContain('Το πρότυπο «ΥΠΗΡΕΣΙΕΣ_ΛΟΧΟΥ.xlsx» δεν είναι έτοιμο'); expect(dlg.textContent).toContain('μένουν 2 θέσεις χωρίς κελί (ΤΑΕ)');
     expect(btn(/^Άκυρο$/)).toBeTruthy(); expect(btn(/^Βγάλ' το με το έντυπο της εφαρμογής$/)).toBeTruthy(); expect(btn(/^Κλείσιμο$/)).toBeFalsy();
-    await act(async () => { btn(/^Άνοιξε τον χάρτη…$/)!.click(); }); await settle();
+    await act(async () => { btn(/^Άνοιξε τον χάρτη…$/)!.click(); }); await waitUntil(() => opened.length > 0 && !dialog(), 'ο χάρτης άνοιξε και το παράθυρο έκλεισε');
     expect(opened).toEqual(['frouraSpen']); expect(document.body.querySelector('[role=alertdialog]')).toBeNull(); expect(calls.length).toBe(1);
   });
   it('«Βγάλ\' το με το έντυπο της εφαρμογής»: η εξαγωγή ξαναγίνεται με appTpl και βγαίνει', async () => {
     const calls: (ExportOpts | undefined)[] = []; const opened: string[] = []; api(calls, { ok: false, error: TEXT, checks: [{ level: 'err', text: TEXT }], tplStop: STOP });
     await mount(React.createElement(ExportProvider, null, React.createElement(Go)), opened);
-    await act(async () => { btn(/^βγάλε$/)!.click(); }); await settle();
-    await act(async () => { btn(/^Βγάλ' το με το έντυπο της εφαρμογής$/)!.click(); }); await settle();
+    await act(async () => { btn(/^βγάλε$/)!.click(); }); await asked();
+    await act(async () => { btn(/^Βγάλ' το με το έντυπο της εφαρμογής$/)!.click(); }); await waitUntil(() => (document.body.textContent || '').includes('Βγήκε η ΦΡΟΥΡΑ'), 'βγήκε η ΦΡΟΥΡΑ');
     expect(calls.map(o => !!o?.appTpl)).toEqual([false, true]); expect(opened).toEqual([]); expect(document.body.querySelector('[role=alertdialog]')).toBeNull();
     expect(document.body.textContent).toContain('Βγήκε η ΦΡΟΥΡΑ');
   });
   it('λάθος προτύπου χωρίς δικό της αρχείο υπηρεσιών: το παράθυρο όπως πριν, με «Κλείσιμο»', async () => {
     const calls: (ExportOpts | undefined)[] = []; const opened: string[] = []; api(calls, { ok: false, error: 'Το template έχει χάσει τύπους', checks: [{ level: 'err', text: 'Το template έχει χάσει τύπους' }] });
     await mount(React.createElement(ExportProvider, null, React.createElement(Go)), opened);
-    await act(async () => { btn(/^βγάλε$/)!.click(); }); await settle();
+    await act(async () => { btn(/^βγάλε$/)!.click(); }); await asked();
     expect(document.body.querySelector('[role=alertdialog]')!.textContent).toContain('Δεν μπορεί να βγει η ΦΡΟΥΡΑ'); expect(btn(/^Κλείσιμο$/)).toBeTruthy(); expect(btn(/^Άνοιξε τον χάρτη…$/)).toBeFalsy();
   });
 });

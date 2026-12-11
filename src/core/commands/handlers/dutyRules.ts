@@ -9,7 +9,7 @@
 //   function per command type, grouped by topic, so every command can be read and tested on its own. The bodies are
 //   the old `case` bodies, unchanged.
 // Covering tests: test/offdays.test.ts, test/skips.test.ts, test/duty-profile.test.ts, test/golden-outputs.test.ts,
-//   test/rules.test.ts, test/duty-fuzz.test.ts.
+//   test/rules.test.ts, test/duty-fuzz*.test.ts.
 import { DOW_FULL } from '../../lib/dates';
 import { DEFAULT_NUM_ROTS, DEFAULT_STRICT_ORDER } from '../../model/dutyRules';
 import { WEEK, shortName, type Person, type Skip } from '../../model/person';

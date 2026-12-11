@@ -7,21 +7,30 @@ Target: Windows 7 x64, Intel Atom, 2 GB RAM, no internet. Runtime: Electron 22 =
 All user-facing texts (screens, Excel, Word, guide) are Greek. Code, identifiers and comments are English
 (quote unit terms as they are, e.g. `«ΗΚΑΙ» back page`).
 
-## Commands (repo root; CI `.github/workflows/elegxos.yml` runs typecheck, test, build and Biome on every PR)
-- `npm test`: vitest over `test/**/*.test.ts`; includes the golden output hashes, screen HTML snapshots and the
-  architecture ratchet. Must pass.
+## Commands (repo root; CI `.github/workflows/elegxos.yml` runs typecheck, both test tiers (parallel jobs), build and Biome on every PR)
+- `npm test`: fast tier, vitest over `test/**/*.test.ts` minus the slow and perf lists; includes the golden output hashes,
+  screen HTML snapshots and the architecture ratchet. Must pass. `npm run test:slow`: slow tier (seeded fuzz/soak/property
+  sweeps), then the perf tier in a second `vitest run`. `npm run test:all`: all of them (release packaging runs this).
+  All must pass. The fast tier is two runs: projects `fast` + `screens` isolated, then `fast-shared` with
+  `--poolOptions.threads.isolate=false` (one module graph per thread): the files with no mocks, stubs, fake timers, jsdom,
+  env/global writes or module-state setters, by the rule `ISOLATE_IF` in `vitest.workspace.mjs` (new files too).
+- Slow list = `SLOW` in `vitest.workspace.mjs`: add a file only when most of its time is loops over many seeds/random
+  states or it takes > ~8 s alone; deterministic example tests stay fast.
+- Perf list = `PERF` (project `perf`: one file at a time, run alone after the other tiers): every test that asserts a
+  wall-clock limit, in `test/perf*.test.ts` or a `test/<feature>-perf.test.ts` next to its feature file.
 - `npm run typecheck`: `tsc --noEmit` over src, test, bench. Must pass. `scripts/*.mjs` is not type-checked.
 - `npm run build`: esbuild main/preload + vite renderer into `dist/`. Must pass.
 - `npm run check`: Biome format + lint. CI lints changed files and runs `biome ci` on added files; reformat existing
   files only in their own PR. Import sorting is off on purpose: import order can carry side effects.
-- One test file: `npx vitest run test/<name>.test.ts`
+- One test file (either tier): `npx vitest run test/<name>.test.ts`
 - `npm run gen:print-window`: run after editing `src/main/shared/print/previewWindow/` (a test fails on a stale bundle).
 - UI/structure PRs also: `npm run bench:ui` (headless Linux: `xvfb-run -a npm run bench:ui`; no screen may get slower,
   compare with `npm run bench:compare -- new.json` on the same machine) and `npm run bench:styles` (0 differences
   vs `main`, or each one explained; report in `dist/styles-diff/`).
 - Hot paths: `npm run bench`; main/db: `npm run bench:full`. Never run `package:*` (CI only).
 - `npm run bench:screens` (headless: `xvfb-run -a npm run bench:screens`) opens every screen and tab in Electron at 1024×768 and
-  reports console errors and cut-off buttons. `SOAK_SEEDS=220 npx vitest run test/elegxos-2611-p8-soak.test.ts` = long 90-day soak.
+  reports console errors and cut-off buttons. `SOAK_SEEDS=220 npx vitest run elegxos-2611-p8-soak` = long 90-day soak
+  (files `-a/-b/-c`, seeds split by (seed − 1) mod 3).
 - Design system («Γραφείο Λοχία» Design System artifact, https://claude.ai/artifact/D6UzVYtf7F2rsbL4qR9hZ4; DS-1, Michael 8/12):
   `npm run ds:export` writes `dist/design-system/project/` (tokens.json + CONTRAST.md from `scripts/ds/tokens.mjs`, the renderer
   built for a plain browser in `screens/`, the page «Οθόνες» `components/Screens/`); Claude publishes it with the artifact tools

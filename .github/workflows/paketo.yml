@@ -30,7 +30,7 @@ jobs:
       # has another name than the previous one; the number shows in the app too. 1.0.x > 0.1.x, so old installs update.
       - run: npm version "1.0.${{ github.run_number }}" --no-git-tag-version
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run test:all # και το αργό σύνολο: καμία έκδοση χωρίς όλες τις δοκιμές
       - run: npm run build
       # Το Setup.exe φτιάχνεται με το makensis (NSIS)
       # Ο καθρέφτης του Ubuntu πού και πού κολλά (έτσι έπεσε το 0.1.234 μετά από 5 λεπτά): όριο χρόνου και έως 4 προσπάθειες

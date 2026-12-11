@@ -6,7 +6,7 @@
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: @decision Michael 24/11: after the limit the others fill the days «μέχρι να έρθουν even»; if nobody else exists the
 //   one least over the limit enters, with a warning. It is a separate file because the fill file is at its size limit.
-// Covering test: test/duty-limit.test.ts.
+// Covering test: test/duty-limit*.test.ts.
 import { dm, type ISODate } from '../lib/dates';
 import { dutyLimitOf, dutyCount, limitsOn, withoutLimit } from './dutyLimit';
 import type { Fair } from './fairness';

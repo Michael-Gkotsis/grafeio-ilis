@@ -7,35 +7,14 @@ import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import { Workbook } from '../src/main/xlsx';
-import { safeWrite } from '../src/main/safeWrite';
-import { genUnitRoster, type UnitRoster } from './mockgen';
-import { DEFAULT_SETTINGS } from '../src/core/model/settings';
-import { emptyState, type AppState } from '../src/core/model/state';
+import { genUnitRoster } from './mockgen';
+import { emptyState } from '../src/core/model/state';
 import { apply, rosterChanges } from '../src/core/commands';
 import { parseRoster, type RawSheet } from '../src/core/excel-in/roster';
 import { emptyRos, readOwnRoster } from '../src/core/excel-in/rosterUnit';
-import { buildRosterModel, ownBinding, rosterNeeds, rosterProfileFrom, rosterTrial } from '../src/core/excel-in/rosterUnitModel';
-import { planOwnWrite, ownSnap } from '../src/core/excel-in/rosterUnitWrite';
-import { sanitizeProfiles, type RosterProfile } from '../src/core/model/tplStore';
-import { phraseKey } from '../src/core/excel-in/lexicon';
-import { personVals } from '../src/core/excel-in/peopleSnap';
-import { cellText } from '../src/core/excel-in/cellText';
-
-const N = Number(process.env.FUZZ_N || 30); const TODAY = '2026-11-10';
-const settings = { ...DEFAULT_SETTINGS, mode: 'unit' } as AppState['settings'];
-const load = async (g: UnitRoster) => { const wb = await Workbook.open(g.buf); const sheets: RawSheet[] = []; for (const n of wb.sheetNames()) { const fx = new Set<string>(); sheets.push({ name: n, rows: await wb.values(n, 2000, 200, fx), fx }); } return { wb, sheets }; };
-const ctx = () => { let n = 0; return { today: TODAY, newId: () => 'x' + ++n }; };
-const stat = { fuzz: 0, people: 0, cadre: 0, soldier: 0, asks: 0, sureCols: 0, wrongSure: 0, words: 0, wordSure: 0, writes: 0, outside: 0, refused: 0, news: 0 };
-
-// το προφίλ που θα έφτιαχνε ο χρήστης: σειρά ονόματος, απαντήσεις βαθμών, ΙΛΗ → Λόχοι/Ίλες, λέξεις
-function userProfile(g: UnitRoster): RosterProfile {
-  const ros = emptyRos(g.master); if (g.mode === 'one') ros.order = 'last-first';
-  for (const p of g.people) if (/ΔΝΕΑΣ/.test(p.rank) || /ΛΧΙΑΣ/.test(p.rank)) ros.ranks[p.rank.replace(/\(.*\)/, '').replace(/[^Α-Ω ]/g, ' ').replace(/\s+/g, ' ').trim()] = p.kind;
-  for (const c of g.codes) ros.subs[phraseKey(c)] = 'ΙΛΗ ' + c.replace(/[^Α-Ω0-9]/g, '');
-  for (const w of g.unknownWords) ros.status[phraseKey(w)] = 'ignore';
-  return ros;
-}
-const withSubs = (g: UnitRoster) => ({ ...settings, lists: { subUnits: { add: g.codes.map(c => ({ name: 'ΙΛΗ ' + c.replace(/[^Α-Ω0-9]/g, '') })) } } }) as AppState['settings'];
+import { buildRosterModel, rosterNeeds, rosterProfileFrom, rosterTrial } from '../src/core/excel-in/rosterUnitModel';
+import { sanitizeProfiles } from '../src/core/model/tplStore';
+import { N, settings, load, ctx, stat, userProfile, withSubs } from './roster-unit-setup';
 
 describe('το δικό μας αρχείο διαβάζεται όπως πριν', () => {
   it('Δυναμολόγιο της εφαρμογής: ίδια ανάγνωση και δεν ζητά αντιστοίχιση', () => {
@@ -99,70 +78,7 @@ describe('με προφίλ: η ανάγνωση = αλήθεια', () => {
   });
 });
 
-describe('εγγραφή πίσω', () => {
-  it('μόνο αντιστοιχισμένες στήλες/γραμμές, τύποι και σύνοψη άθικτα, κανένα σβήσιμο, κύκλος', async () => {
-    let did = 0;
-    for (let seed = 1; seed <= Math.min(N, 20); seed++) {
-      const g = await genUnitRoster(seed); const { wb, sheets } = await load(g); const st0 = withSubs(g); const ros = userProfile(g);
-      const master = sheets.find(s => s.name === g.master)!;
-      const prof = rosterProfileFrom(buildRosterModel({ settings: st0, people: [], sheets, ros }), ros, null);
-      let state: AppState = { ...emptyState(), settings: { ...st0, tplProfiles: [prof] } };
-      const rd = readOwnRoster(master, { settings: state.settings, people: [], ros }); const b = ownBinding(rd, 'x.xlsx');
-      state = apply(state, { t: 'importPeople', rows: rd.rows, source: 'x', deactivateMissing: false }, ctx()).state;
-      const snap = ownSnap(master, b, state.people);
-      expect(Object.keys(snap).length).toBe(state.people.length);
-      // αλλαγές στην εφαρμογή: ΙΛΗ και βαθμός ενός, νέος στρατιώτης, και ένας που άλλαξε το κελί του ο ίδιος ο χρήστης
-      const [a, c] = state.people; const present = [...new Set(g.people.map(p => p.code))]; const mine = g.people.find(p => p.last === a.last)!.code;
-      const alt = present.find(x => x !== mine); if (!alt) continue; const other = 'ΙΛΗ ' + alt.replace(/[^Α-Ω0-9]/g, '');
-      const edited = { ...a, sub: other, rank: a.rank === 'ΣΤΡ' ? 'ΔΝΕΑΣ' : 'ΣΤΡ' };
-      const fresh = { id: 900, rank: 'ΣΤΡ', spec: 'ΠΖ', last: 'ΝΕΟΣΥΝΤΑΧΘΕΙΣ', first: 'ΚΩΣΤΑΣ', father: '', asm: '', phone: '', room: null, si: '', post: null, role: null, essos: '', attached: false, active: true, notes: '', added: '2026-11-10', sub: other } as never;
-      const tr = master.rows[g.people.find(p => p.last === c.last)!.r]; // ο χρήστης έγραψε δικό του κείμενο στο κελί βαθμού του c
-      void tr;
-      const mod = master.rows.map(r => [...(r || [])]); const cr = g.people.find(p => p.last === c.last)!.r; mod[cr][b.cols.rank] = 'ΔΙΚΟ ΜΟΥ ΚΕΙΜΕΝΟ';
-      const sheet2: RawSheet = { ...master, rows: mod };
-      state = { ...state, people: [...state.people.map(p => (p.id === a.id ? edited : p.id === c.id ? { ...p, rank: p.rank === 'ΣΤΡ' ? 'ΔΝΕΑΣ' : 'ΣΤΡ' } : p)), fresh] };
-      const plan = planOwnWrite(sheet2, b, state, { snap }, TODAY, sheets);
-      const recRows = new Set(g.people.map(p => p.r)); const mapped = new Set(Object.values(b.cols));
-      const rep = await safeWrite(wb, plan.sets.map(x => ({ sheet: g.master, r: x.r, c: x.c, value: x.v as never })), { dataBoxes: plan.sets.map(x => ({ sheet: g.master, r1: x.r, c1: x.c, r2: x.r, c2: x.c })), margin: 60 });
-      for (const x of plan.sets) { stat.writes++; const isNew = x.r > Math.max(...g.people.map(p => p.r)); if (!mapped.has(x.c) || !(recRows.has(x.r) || isNew) || master.fx?.has(x.r + ':' + x.c)) stat.outside++; expect(x.r).not.toBe(cr + 0 * 0 && x.r === cr && x.c === b.cols.rank ? x.r : -5); }
-      expect(plan.sets.some(x => x.r === cr && x.c === b.cols.rank), 'δικό σου κείμενο μένει').toBe(false);
-      expect(plan.conflicts!.length).toBeGreaterThan(0);
-      stat.refused += rep.refused.length;
-      // νέος: στην πρώτη κενή αριθμημένη γραμμή μετά τους ανθρώπους
-      const nr = plan.sets.filter(x => x.c === b.cols.last || x.c === b.cols.first || x.c === b.cols.name); expect(nr.length).toBeGreaterThan(0); stat.news++;
-      const lastP = Math.max(...g.people.map(p => p.r)); expect(Math.min(...nr.map(x => x.r))).toBe(lastP + 1);
-      const out = await Workbook.open(await wb.save()); const after = await out.values(g.master, 2000, 200);
-      // τίποτα εκτός σχεδίου δεν άλλαξε· καμία γραμμή δεν χάθηκε
-      const planned = new Set(plan.sets.map(x => x.r + ':' + x.c));
-      for (let r = 0; r < master.rows.length; r++) for (let cc = 0; cc < (master.rows[r] || []).length; cc++) if (!planned.has(r + ':' + cc)) expect(cellText(after[r]?.[cc]), 'seed ' + seed + ' ' + r + ':' + cc).toBe(cellText(master.rows[r][cc]));
-      expect(g.people.every(p => cellText(after[p.r]?.[b.cols.aa]) !== '' )).toBe(true);
-      // σύνοψη: ο τύπος μένει
-      const sm = out.sheetNames().includes(g.summary); expect(sm).toBe(true);
-      for (const ref of g.formulaCells) expect((await out.sheet(g.summary)).hasFormula(ref), ref).toBe(true);
-      expect(plan.other!.length).toBe(0);
-      // κύκλος: διαβάζοντας ξανά βρίσκουμε τα ίδια πρόσωπα με τις αλλαγές
-      const rd2 = readOwnRoster({ name: g.master, rows: after }, { settings: state.settings, people: state.people, ros });
-      const back = rd2.rows.find(r => r.last === a.last)!; expect(back.sub).toBe(other); expect(rd2.rows.some(r => r.last === 'ΝΕΟΣΥΝΤΑΧΘΕΙΣ')).toBe(true);
-      // ό,τι έγραψε η εφαρμογή είναι με κεφαλαία
-      for (const w of rep.written) if (typeof w.value === 'string') expect(w.value).toBe(w.value.toUpperCase());
-      void personVals; did++;
-    }
-    expect(did).toBeGreaterThan(0); expect(stat.outside).toBe(0);
-  }, 600000);
-  it('λίστες απόντων / παρόντων: μόνο αν τσεκαριστούν, μόνο κατάσταση και ΙΛΗ, χωρίς μετακίνηση γραμμών', async () => {
-    const g = await genUnitRoster(4); const { sheets } = await load(g); const st0 = withSubs(g); const ros = { ...userProfile(g), roles: { [g.abs]: 'abs', [g.pres]: 'pres' } as RosterProfile['roles'] };
-    const master = sheets.find(s => s.name === g.master)!;
-    const prof = rosterProfileFrom(buildRosterModel({ settings: st0, people: [], sheets, ros }), ros, null);
-    let state: AppState = { ...emptyState(), settings: { ...st0, tplProfiles: [prof] } };
-    const rd = readOwnRoster(master, { settings: state.settings, people: [], ros }); const b = ownBinding(rd, 'x.xlsx');
-    state = apply(state, { t: 'importPeople', rows: rd.rows, source: 'x', deactivateMissing: false }, ctx()).state;
-    const snap = ownSnap(master, b, state.people);
-    const off = planOwnWrite(master, b, state, { snap }, TODAY, sheets); expect(off.other!.length).toBe(0);
-    const on = { ...state, settings: { ...state.settings, tplProfiles: [{ ...prof, ros: { ...prof.ros!, roles: ros.roles, refill: [g.abs, g.pres] } }] } };
-    const p1 = planOwnWrite(master, b, on, { snap }, TODAY, sheets);
-    for (const x of p1.other!) { const sh = sheets.find(s => s.name === x.sheet)!; expect([g.abs, g.pres]).toContain(x.sheet); expect(sh.fx?.has(x.r + ':' + x.c) ?? false).toBe(false); }
-  });
-});
+// «εγγραφή πίσω» (writing back) is in test/roster-unit-write.test.ts, so that both run in parallel.
 
 const dir = process.env.REAL_TEMPLATES_DIR;
 describe.skipIf(!dir || !fs.existsSync(path.join(dir || '', 'DYNAMOLOGIO.xlsx')))('αρχείο μονάδας (τοπικό, μόνο αριθμοί)', () => {

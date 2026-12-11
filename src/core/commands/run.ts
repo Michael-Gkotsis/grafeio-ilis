@@ -9,7 +9,7 @@
 //   `declare`), so the handlers must import `run`. If `run` imported the handler table the two would form an import
 //   cycle (run -> handlers -> run), which the architecture test forbids; so the table is installed from `index.ts` at
 //   load time. The module state is this one `handlers` variable, set once.
-// Covering tests: test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz.test.ts.
+// Covering tests: test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz*.test.ts.
 import { seatMap } from '../duty/indexes';
 import type { AppState } from '../model/state';
 import type { Command, Ctx, Handler, Result } from './types';

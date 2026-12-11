@@ -13,8 +13,8 @@
 //     B4 duty outside the camp (BlockDef.hkCol in an absent column, Michael 17/11), B5 Άγνοια/Λιποταξία/Αδικαιολόγητη
 //     απουσία (or another group Β of the user's choice, settings.outsAdik), B6 Αποσπασμένοι (secondment, Michael 18/11)
 //   Γ. stay in tonight: G1 duty, G2 penalty, G3 ΣΤΕΠ/blocked/medical, G4 return today and stay, G5 did not go out
-// Covering tests: test/outs-day.test.ts, test/outs-combos.test.ts, test/outs-all.test.ts,
-//   test/strength-consistency.test.ts.
+// Covering tests: test/outs-day.test.ts, test/outs-combos*.test.ts, test/outs-all.test.ts,
+//   test/strength-consistency*.test.ts.
 import type { ISODate } from '../lib/dates';
 import { addDays, dm } from '../lib/dates';
 import { ADIK_APS_TYPES, TYPES, adikGroupOf, type Status } from '../model/status';

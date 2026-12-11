@@ -9,7 +9,7 @@
 //   function per command type, grouped by topic, so every command can be read and tested on its own. The bodies are
 //   the old `case` bodies, unchanged.
 // Covering tests: test/dayplan.test.ts, test/return-hours.test.ts, test/one-exit-time.test.ts,
-//   test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz.test.ts.
+//   test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz*.test.ts.
 import { addDays, dayWord, dm, DOW_FULL, weekday } from '../../lib/dates';
 import { TYPES } from '../../model/status';
 import type { BackFix, DayPlan } from '../../model/dutyRules';

@@ -1,4 +1,5 @@
 // Υπηρεσίες στελεχών, φάση 3β: αυτόματη συμπλήρωση μήνα (autoFill). Μόνο ψεύτικα ονόματα.
+// The speed check (60 cadre × 5 services × 31 days) is in test/cadre-duty-fill-perf.test.ts (the `perf` project).
 import { describe, expect, it } from 'vitest';
 import { apply, type Command } from '../src/shared/commands';
 import type { AppState, Cadre, CadreDutyCfg } from '../src/shared/domain';
@@ -193,34 +194,6 @@ describe('autoFill υπηρεσιών στελεχών', () => {
     const { s: t } = apl(s);
     for (const d of ['2026-12-08', '2026-12-09', '2026-12-12'])
       expect(fillDay(t, d).guards).toEqual(fillDay(s, d).guards);
-  });
-  it('απόδοση: 60 στελέχη × 5 υπηρεσίες × 31 μέρες', () => {
-    const cfg: Partial<CadreDutyCfg> = {
-      ...ONE,
-      groups: [
-        {
-          id: 'g',
-          name: 'Ομάδα',
-          services: [1, 2, 3, 4, 5].map((i) => ({
-            id: 'v' + i,
-            name: 'Υπ' + i,
-            short: 'Υ' + i,
-            perDay: 1,
-            h24: true,
-            hkCol: '',
-          })),
-        },
-      ],
-      limits: { off: { base: 9, extra: 1 }, nco: { base: 9, extra: 1 } },
-      rest: 1,
-    };
-    const s = team(cfg, 60);
-    const t0 = Date.now();
-    const r = autoFill(s, YM);
-    const ms = Date.now() - t0;
-    expect(r.add.length + r.empty.length).toBe(155);
-    expect(r.add.length).toBeGreaterThan(100);
-    expect(ms).toBeLessThan(2000);
   });
 });
 

@@ -14,6 +14,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { READ_ONLY } from '../src/shared/ipc/guard';
 import { EVENTS, INVOKE, type ContractCoversApi } from '../src/shared/ipc/contract';
 import { PRINT } from '../src/shared/ipc/print';
+// loaded once with the file (electron is mocked above, vi.mock is hoisted): a dynamic import inside a test that times
+// out under load resolves later and registers handlers during the NEXT test, after its beforeEach cleared the mocks
+import { eventChannel, handle, handleGuarded, handlePrint } from '../src/main/ipc/handle';
+import { createUpdater } from '../src/main/updater';
 
 const electron = vi.hoisted(() => ({
   exposed: {} as Record<string, Record<string, (...args: unknown[]) => unknown>>,
@@ -211,8 +215,7 @@ describe('window.printer (print window bridge built from the contract)', () => {
 });
 
 describe('main-side helpers (src/main/ipc/handle.ts)', () => {
-  it('handle and handlePrint register on the contract channel; eventChannel names the push channels', async () => {
-    const { eventChannel, handle, handlePrint } = await import('../src/main/ipc/handle');
+  it('handle and handlePrint register on the contract channel; eventChannel names the push channels', () => {
     const fn = () => 'x';
     handle('listBackups', fn);
     handlePrint('pdf', fn);
@@ -227,8 +230,7 @@ describe('main-side helpers (src/main/ipc/handle.ts)', () => {
     ]);
   });
 
-  it('handleGuarded answers the fallback when the handler throws, and passes arguments through otherwise', async () => {
-    const { handleGuarded } = await import('../src/main/ipc/handle');
+  it('handleGuarded answers the fallback when the handler throws, and passes arguments through otherwise', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     handleGuarded('updAuto', (on: boolean) => `auto:${on}`, 'fallback');
     handleGuarded(
@@ -244,8 +246,7 @@ describe('main-side helpers (src/main/ipc/handle.ts)', () => {
     expect(start({})).toBe('fallback');
   });
 
-  it('the update push of src/main/updater.ts goes out on the contract channel of onUpdate', async () => {
-    const { createUpdater } = await import('../src/main/updater');
+  it('the update push of src/main/updater.ts goes out on the contract channel of onUpdate', () => {
     const send = vi.fn();
     const win = { isDestroyed: () => false, webContents: { send } };
     const updater = createUpdater({

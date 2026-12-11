@@ -10,7 +10,7 @@
 //   function per command type, grouped by topic, so every command can be read and tested on its own. The bodies are
 //   the old `case` bodies, unchanged.
 // Covering tests: test/own-phases.test.ts, test/own-kind.test.ts, test/shifts.test.ts, test/golden-outputs.test.ts,
-//   test/rules.test.ts, test/duty-fuzz.test.ts.
+//   test/rules.test.ts, test/duty-fuzz*.test.ts.
 import { dm, dow } from '../../lib/dates';
 import type { BlockDef } from '../../model/duty';
 import { blocksOf, phaseBase, phaseList, phaseName, withBlocks } from '../../model/settingsAccess';

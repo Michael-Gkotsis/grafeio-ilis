@@ -6,7 +6,7 @@
 // Owner layer: core/commands (pure: no fs, no Electron, no React); imports core/model, core/duty and the other core
 //   folders.
 // Why: Used by the block handlers and by `assign`.
-// Covering tests: test/own-phases.test.ts, test/duty-fuzz.test.ts.
+// Covering tests: test/own-phases.test.ts, test/duty-fuzz*.test.ts.
 import type { ISODate } from '../lib/dates';
 import type { Phase } from '../model/duty';
 import type { AppState } from '../model/state';

@@ -7,13 +7,11 @@ import { describe, expect, it } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import crypto from 'crypto';
 import { Store } from '../src/main/db';
 import { apply, type Command } from '../src/shared/commands';
-import { blocksOf, type AppState, type Cadre, type CadreDutyCfg } from '../src/shared/domain';
+import { blocksOf, type AppState, type Cadre } from '../src/shared/domain';
 import { addDays, type ISODate } from '../src/shared/dates';
-import { fillDay as fillDayBase, hkaiCounts, monthTxt, postsOf, seatMap } from '../src/shared/rules';
-import { fillSeats } from '../src/core/cadre/dutyFill';
+import { hkaiCounts, monthTxt, postsOf, seatMap } from '../src/shared/rules';
 import { cadreOnlyOf } from '../src/core/duty/cadreOnly';
 import { dutyCount, dutyLimitOf } from '../src/core/duty/dutyLimit';
 import { monthCount, monthLimit } from '../src/shared/cadreDuty';
@@ -28,26 +26,12 @@ import { openMoveList, outCountOn } from '../src/shared/weaponView';
 import { mockApi } from '../src/renderer/shared/api/mockApi';
 import { normGreek } from '../src/shared/text';
 import { frouraChecks } from '../src/shared/preflight';
-import { fillOuts } from '../src/main/exports';
 import { fakeState } from './fixtures';
-import { simulate } from './duty-sim';
+import { CFG, D0, DAYS, T, WASM, fillDays, run } from './sweep-2026-11-24-fill';
 
-const D0 = '2026-12-01';   // Τρίτη
 const YM = '2026-12';
-const DAYS = 30;
-const WASM = path.join(__dirname, '..', 'node_modules', 'sql.js', 'dist', 'sql-wasm.wasm');
-const T = (n: string) => fs.readFileSync(path.join(__dirname, '..', 'templates', n));
-let n = 0;
-const ctx = { today: D0, newId: () => 'sw' + ++n };
-const run = (s: AppState, c: Command) => apply(s, c, ctx).state;
 const dd = (i: number) => YM + '-' + String(i).padStart(2, '0');
-const CFG: Partial<CadreDutyCfg> = {
-  groups: [{ id: 'g', name: 'Αξιωματικοί', services: [{ id: 'sv', name: 'ΑΥΔΜ', short: 'ΑΥΔΜ', perDay: 1, h24: true, hkCol: '' }] }],
-  limits: { off: { base: 12, extra: 1 }, nco: { base: 12, extra: 1 } }, rest: 1, carry: true, fairHol: true
-};
 const LIMIT = 12;
-// the commands give `fillSeats` to `fillDay`: core/duty cannot import core/cadre, so the caller hands the cadre filler over
-const fillDay = (s: AppState, d: ISODate, rooms: readonly number[] | null) => fillDayBase(s, d, rooms, fillSeats);
 
 interface Seed { s: AppState; key: string; hid: string[]; cl: Cadre[]; hidName: string }
 // 60 στρατιώτες (χωρίς πόστα και Σ.Ι.), 4 στελέχη στην ομάδα g, υπηρεσία «Μόνο στελέχη», κρυμμένα τα μαγειρεία, όριο υπηρεσιών
@@ -70,11 +54,6 @@ function seed(o: { limit?: number; cadre?: boolean; hide?: boolean } = {}): Seed
     s = run(s, { t: 'updatePerson', person: { ...s.people.find(p => p.id === 7)!, dutyMax: 2 } });
   }
   return { s, key, hid: mg.posts.map(p => p.k), cl: s.cadreList, hidName: mg.name };
-}
-function fillDays(s: AppState, days = DAYS, from: ISODate = D0): { s: AppState; warn: string[][]; empty: string[][] } {
-  const warn: string[][] = [], empty: string[][] = [];
-  for (let i = 0; i < days; i++) { const r = fillDay(s, addDays(from, i), null); s = { ...s, guards: r.guards, ...(r.cadreList ? { cadreList: r.cadreList } : {}) }; warn.push(r.warn); empty.push(r.empty); }
-  return { s, warn, empty };
 }
 
 // ένας μήνας συμπληρωμένος μία φορά, και κοινός στα τεστ
@@ -366,46 +345,8 @@ describe('4. χρέωση οπλισμού από άκρη σε άκρη: Μητ
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
-describe('5. παλιά δεδομένα (πριν από τις αλλαγές του 24/11): φορτώνουν, γεμίζουν και βγαίνουν όπως πριν', () => {
-  // τα αποτελέσματα του e0be67d (πριν από το όριο και τις υπηρεσίες στελεχών), 60 μέρες, 40 στρατιώτες· ίδιοι αριθμοί με το cadre-service.test.ts
-  // (νέοι αριθμοί με τη ματιά μπροστά σε κάθε αυτόματη συμπλήρωση, Michael 3/12· και με τη μέρα εισαγωγής, έλεγχος 4/12, Michael 4/12)
-  const GOLD: Record<number, string> = { 1: '1803cf8d77c1cee9b12cd858dc3908db6c6ee99a', 5: '233bd5325566374f73d0fcc00085ad693aa0d7dc' };
-  for (const sd of [1, 5]) it('σπόρος ' + sd + ': οι θέσεις και οι ειδοποιήσεις είναι ίδιες με πριν (sha1)', () => {
-    const a = simulate({ seed: sd, n: 40, days: 60 });
-    expect(crypto.createHash('sha1').update(JSON.stringify(a.s.guards) + JSON.stringify(a.log)).digest('hex')).toBe(GOLD[sd]);
-  });
-  it('η παλιά κατάσταση δεν έχει κανένα νέο πεδίο· αποθηκεύεται, ξαναφορτώνει και συμπληρώνει όπως η αρχική', async () => {
-    const old = simulate({ seed: 3, n: 40, days: 30 }).s;
-    const json = JSON.stringify(old);
-    for (const f of ['"dutyMax"', '"dutyMaxPer"', '"accs"', '"cadreGroup"', '"cadreAs"', '"who"']) expect(json.includes(f), f).toBe(false);
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sweep-old-'));
-    try {
-      const st = new Store(dir, WASM); await st.open(); st.commit(old); st.flush(); st.close();
-      const st2 = new Store(dir, WASM); await st2.open();
-      const loaded = st2.state; st2.close();
-      expect(JSON.stringify(loaded.guards)).toBe(JSON.stringify(old.guards));
-      expect(loaded.people).toEqual([...old.people].sort((x, y) => x.id - y.id));   // η βάση τα δίνει με τη σειρά των id
-      // επόμενες μέρες με την ίδια εντολή που στέλνει το UI
-      const last = Object.keys(old.guards).sort().pop()!;
-      let a: AppState = { ...old, people: [...old.people].sort((x, y) => x.id - y.id) }, b = loaded;
-      for (let i = 1; i <= 5; i++) { const d = addDays(last, i); a = apply(a, { t: 'autofill', date: d }, { today: d, newId: () => 'a' + i }).state; b = apply(b, { t: 'autofill', date: d }, { today: d, newId: () => 'a' + i }).state; }
-      expect(b.guards).toEqual(a.guards);
-    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
-  });
-  it('με τα νέα χαρακτηριστικά ανενεργά (ομάδα στελεχών, όριο 999 στον καθένα) τα αρχεία βγαίνουν byte-προς-byte ίδια', async () => {
-    const old = simulate({ seed: 2, n: 40, days: 30 }); const d = old.days[old.days.length - 1];
-    let nw = run(old.s, { t: 'setSettings', settings: { cadreDuty: CFG }, text: 'δοκιμή' });
-    nw = run(nw, { t: 'setRules', rules: { ...nw.rules, dutyMax: 999, dutyMaxPer: 'month' }, text: 'όριο' });
-    nw = run(nw, { t: 'updatePerson', person: { ...nw.people[0], dutyMax: 999 } });
-    const same = async (f: (s: AppState) => Promise<{ data: Buffer }>) => expect(Buffer.compare((await f(old.s)).data, (await f(nw)).data)).toBe(0);
-    await same(s => fillFroura(T('froura.xlsx'), s, d));
-    await same(s => fillHkai(T('hkai.xlsx'), s, d));
-    await same(s => fillOuts(T('exodouxoi.xlsx'), s, d, { outs: undefined, stay: undefined }));
-    // και η αυτόματη συμπλήρωση των επόμενων 20 ημερών δίνει τις ίδιες θέσεις και ειδοποιήσεις
-    const a = fillDays(old.s, 20, addDays(d, 1)); const b = fillDays(nw, 20, addDays(d, 1));
-    expect(b.s.guards).toEqual(a.s.guards); expect(b.warn).toEqual(a.warn); expect(b.empty).toEqual(a.empty);
-  });
-});
+// «5. παλιά δεδομένα …» is in test/sweep-2026-11-24-old.test.ts and test/sweep-2026-11-24-gold.test.ts (they run in parallel: their
+// four duty simulations are most of the time).
 
 describe('6. mock API (πρόγραμμα περιήγησης): προεπισκόπηση και συμπλήρωση με υπηρεσία «Μόνο στελέχη»', () => {
   it('formPreview και autofill δεν σκάνε· η θέση στελεχών γεμίζει με στέλεχος', async () => {

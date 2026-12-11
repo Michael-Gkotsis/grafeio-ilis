@@ -16,6 +16,7 @@ concurrency:
 jobs:
   elegxos:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,7 +27,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
+      - run: npm test # γρήγορο σύνολο· το αργό τρέχει παράλληλα στο slow
       - run: npm run build
       # Biome: lint errors on every file this PR changed; format + lint on files this PR adds.
       # Existing files are not reformatted here (that would grow them past the architecture size ratchet);
@@ -37,3 +38,16 @@ jobs:
         run: |
           added=$(git diff --name-only -M --diff-filter=A origin/${{ github.base_ref }}...HEAD)
           if [ -n "$added" ]; then echo "$added" | xargs npx biome ci --no-errors-on-unmatched; fi
+
+  # Αργό σύνολο δοκιμών (σπόροι, fuzz, soak, χρόνοι): η λίστα στο vitest.workspace.mjs. Παράλληλα με το elegxos.
+  slow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run test:slow

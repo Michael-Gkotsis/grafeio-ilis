@@ -31,7 +31,15 @@ const UNIT: [string, string, string] = ['ΜΟΝΑΔΑ ΔΟΚΙΜΗΣ', 'ΓΡΑΜ
 const keep = (name: string, data: Buffer) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, name), data); } };
 
 // every: βάρδιες θαλαμοφυλάκων/οπλοφυλάκων κάθε τόσα λεπτά (90: 4 ανά νούμερο, 240: 1–2)
+// The same arguments give the same day (only the ids differ) and each costs an autofill, most of this file's time: made once
+// per arguments, every test gets its own copy (a test may build on it).
+const busyMade = new Map<string, AppState>();
 function busy(phase: 'sven' | 'spen' = 'sven', gate = false, every = 0): AppState {
+  const k = phase + ' ' + gate + ' ' + every;
+  if (!busyMade.has(k)) busyMade.set(k, makeBusy(phase, gate, every));
+  return structuredClone(busyMade.get(k) as AppState);
+}
+function makeBusy(phase: 'sven' | 'spen', gate: boolean, every: number): AppState {
   let s = fakeState(90);
   s = { ...s, settings: { ...s.settings, unit: UNIT } };
   if (phase === 'spen') s = apply(s, { t: 'setPhase', phase: 'spen' }, ctx).state;

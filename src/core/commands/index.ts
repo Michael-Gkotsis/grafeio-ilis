@@ -9,7 +9,7 @@
 //   folders.
 // Why: Every user action is a pure function (state, command) -> new state + history entry, so main can store the
 //   difference and undo it.
-// Covering tests: test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz.test.ts.
+// Covering tests: test/golden-outputs.test.ts, test/rules.test.ts, test/duty-fuzz*.test.ts.
 import { noPending } from '../model/status';
 import type { AppState } from '../model/state';
 import { fitDeprivations } from '../statuses/punish';
