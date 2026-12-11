@@ -278,13 +278,14 @@ export const sameWeapon = (info: WeaponInfo, p: Pick<Person, 'id' | 'weapon'>, w
 
 /** Does the person pass the filter `f`? */
 export function weaponMatch(f: WeaponFilter, p: Person, info: WeaponInfo): boolean {
-  const has = !!weaponKey(p.weapon);
-  if (f === 'return') return !p.active && has;
+  if (f === 'return') return !p.active && !!weaponKey(p.weapon);
   if (!p.active) return false;
   if (f === 'all') return true;
-  if (f === 'with') return has;
   if (f === 'out') return isOut(info, p.id) && !isAbsent(info, p.id);
   if (f === 'away') return isAbsent(info, p.id);
+  // the key only where a filter needs it: `weaponSheets` asks every filter for every person
+  const has = !!weaponKey(p.weapon);
+  if (f === 'with') return has;
   if (f === 'without') return !has && !info.unarmed.has(p.id);
   if (f === 'unarmed') return has && info.unarmed.has(p.id);
   return (has && sameWeapon(info, p).length > 0) || (!!rackKey(p.rack) && sameRack(info, p).length > 0);

@@ -16,6 +16,7 @@ import type { AppState } from '../model/state';
 import type { Cadre } from '../model/cadreRecord';
 import type { Person } from '../model/person';
 import type { WeaponMove } from '../model/records';
+import type { Asset } from '../model/assets';
 import { ARM_BACK, armedRows, calDay, hmOf, rowById, type ArmRow } from './armed';
 import { weaponBack, rankTxt } from '../people/ranks';
 import { seatMap } from '../duty/indexes';
@@ -55,6 +56,8 @@ export interface WeaponSheet {
   /** How many people, when there are lines of second weapons (then the lines are more than the people). */
   people?: number;
 }
+/** The cells of a line after «Α/Α»: of the person (`a` absent) or of one of their second weapons (`a`). */
+type LineOf = (p: Person, a?: Asset) => (string | number)[];
 /**
  * The body rows of one sheet. With second weapons, one line each goes under the line of the person, with the data of the
  * person repeated and the same columns; `persons` is then the number of people (not lines).
@@ -63,38 +66,47 @@ function sheetRows(
   f: WeaponFilter,
   people: Person[],
   info: WeaponInfo,
-  s: AppState,
+  line: LineOf,
   sec: ReturnType<typeof secondWeapons>,
 ): { rows: (string | number)[][]; persons?: number } {
-  const lists = s.settings.lists;
-  const who = (p: Person) => [rankTxt(p), p.spec, p.last, p.first, p.father, p.asm, p.room ?? '', p.si ? siOf(p, lists).text : ''];
-  if (!sec.size)
-    return {
-      rows: people.filter((p) => weaponMatch(f, p, info)).map((p, j) => [
-        j + 1,
-        ...who(p),
-        p.wtype || '',
-        normWeapon(p.weapon),
-        normRack(p.rack),
-        normPos(p.wpos),
-        inOutText(p, info),
-      ]),
-    };
+  if (!sec.size) return { rows: people.filter((p) => weaponMatch(f, p, info)).map((p, j) => [j + 1, ...line(p)]) };
   const rows: (string | number)[][] = [];
   let n = 0;
   let extra = 0;
   for (const p of people) {
     if (weaponMatch(f, p, info)) {
-      rows.push([rows.length + 1, ...who(p), p.wtype || '', normWeapon(p.weapon), normRack(p.rack), normPos(p.wpos), inOutText(p, info)]);
+      rows.push([rows.length + 1, ...line(p)]);
       n++;
     }
     for (const a of sec.get(p.id) || [])
       if (secondShown(f, p, a, info)) {
-        rows.push([rows.length + 1, ...who(p), a.type || '', normWeapon(a.no), normRack(a.rack), normPos(a.wpos), secondText(p, a, info)]);
+        rows.push([rows.length + 1, ...line(p, a)]);
         extra++;
       }
   }
   return { rows, persons: extra ? n : undefined };
+}
+/**
+ * The cells of the lines for one call of `weaponSheets`. A person is on up to 8 sheets with the same cells (the rank,
+ * the Σ.Ι. and the weapon keys cost the most), so each line is made once; every row still gets its own copy.
+ */
+function lineMaker(s: AppState, info: WeaponInfo): LineOf {
+  const lists = s.settings.lists;
+  const made = new Map<Person | Asset, (string | number)[]>();
+  const who = (p: Person) => [rankTxt(p), p.spec, p.last, p.first, p.father, p.asm, p.room ?? '', p.si ? siOf(p, lists).text : ''];
+  const make = (p: Person, a?: Asset) =>
+    a
+      ? [...who(p), a.type || '', normWeapon(a.no), normRack(a.rack), normPos(a.wpos), secondText(p, a, info)]
+      : [...who(p), p.wtype || '', normWeapon(p.weapon), normRack(p.rack), normPos(p.wpos), inOutText(p, info)];
+  return (p, a) => {
+    const k = a || p;
+    let l = made.get(k);
+    if (!l) {
+      l = make(p, a);
+      made.set(k, l);
+    }
+    return l;
+  };
 }
 /**
  * The sheets of the Excel «Οπλισμός» for day `d`: one per filter, then «ΚΙΝΗΣΕΙΣ ΟΠΛΩΝ». The first one (everybody) also
@@ -106,11 +118,14 @@ export function weaponSheets(s: AppState, d: ISODate): WeaponSheet[] {
   // «ΑΠΟΝΤΑ» gets a sheet only when somebody is away (the old workbooks keep their sheets).
   const sec = secondWeapons(s);
   const filters = WEAPON_FILTERS.filter(([f]) => f !== 'away' || people.some((p) => weaponMatchX(f, p, info, sec)));
+  const line = lineMaker(s, info);
   return filters.map(([f, , name, note], i) => {
-    const { rows, persons } = sheetRows(f, people, info, s, sec);
-    if (f === 'dup')
+    const { rows, persons } = sheetRows(f, people, info, line, sec);
+    // the key of each row once, not twice per comparison
+    const key = f === 'dup' ? new Map(rows.map((r) => [r, weaponKey(r[W_NUM])])) : null;
+    if (key)
       rows
-        .sort((a, b) => weaponKey(a[W_NUM]).localeCompare(weaponKey(b[W_NUM])) || 0)
+        .sort((a, b) => key.get(a)!.localeCompare(key.get(b)!) || 0)
         .forEach((r, j) => {
           r[0] = j + 1;
         });
