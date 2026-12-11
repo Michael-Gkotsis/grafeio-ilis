@@ -23,6 +23,7 @@ import { cleanEke, ekeWhy } from '../../people/unitMode';
 import type { CommandOf, Ctx, SeatMap, Result } from '../types';
 import { rememberChoices, makePerson } from '../personShape';
 import { leaveSeats } from '../leaveSeats';
+import { NONE_KEY } from '../../duty/whoDoes';
 
 /** Handler of the command `updatePerson`. */
 export function handleUpdatePerson(s: AppState, c: CommandOf<'updatePerson'>, ctx: Ctx, pm: SeatMap): Result {
@@ -37,6 +38,8 @@ export function handleUpdatePerson(s: AppState, c: CommandOf<'updatePerson'>, ct
   const dx = Math.floor(Number(person.dutyMax));
   if (dx >= 1) person.dutyMax = dx;
   else delete person.dutyMax;
+  // P-027: a limit of 0 is «Καμία υπηρεσία» (the switch `caps[pid].none`), not a silent 1
+  const noneNow = person.dutyMax == null && String(c.person.dutyMax) === '0';
   // out of strength from the card (4/11): the note becomes «Εκτός δύναμης: <reason>», like those who came from the
   // ΕΚΤΟΣ ΔΥΝΑΜΗΣ sheet, so that it is written in the ΕΚΤΟΣ ΔΥΝΑΜΗΣ sheet and does not return to strength with the next
   // roster import (mergeRow). Back in strength: only the word goes, the reason stays in the note.
@@ -59,6 +62,7 @@ export function handleUpdatePerson(s: AppState, c: CommandOf<'updatePerson'>, ct
     ...s,
     people: s.people.map((p) => (p.id === person.id ? person : p)),
     settings: rememberChoices(s.settings, person, old),
+    ...(noneNow ? { caps: { ...s.caps, [person.id]: { ...(s.caps[person.id] || {}), [NONE_KEY]: 'Από τον λοχία' } } } : {}),
   };
   // went out of strength: leaves the duties from today on (the past ones stay as they were)
   const gone =
@@ -71,7 +75,7 @@ export function handleUpdatePerson(s: AppState, c: CommandOf<'updatePerson'>, ct
         (gone.count ? ' (βγήκε από ' + gone.count + (gone.count === 1 ? ' υπηρεσία' : ' υπηρεσίες') + ')' : '')
       : !old.active && person.active
         ? shortName(person) + ': ξανά σε δύναμη'
-        : 'Άλλαξαν τα στοιχεία: ' + shortName(person);
+        : 'Άλλαξαν τα στοιχεία: ' + shortName(person) + (noneNow ? ' (όριο 0 = καμία υπηρεσία)' : '');
   return { state: next, text, files: gone.count ? ['Υπηρεσίες', 'Έλεγχος υπηρεσιών'] : [] };
 }
 /** Handler of the command `addPerson`. */

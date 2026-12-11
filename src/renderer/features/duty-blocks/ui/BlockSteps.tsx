@@ -11,10 +11,11 @@ import { cx } from '../../../shared/lib/cx';
 import { Select, Switch, type ValueEvent } from '../../../shared/ui';
 import type { BlockDef } from '../../../../shared/domain';
 import { glanceOf } from '../model/glance';
-import { NEW_STEPS, copyFrom, reviewText, type StepKey, type WhenPick } from '../model/steps';
+import { NEW_STEPS, copyFrom, h24Help, h24Label, h24Range, isH24, reviewText, type StepKey, type WhenPick } from '../model/steps';
 import type { ISODate } from '../../../../shared/dates';
 import type { BlockFormState } from '../model/useBlockForm';
 import { BlockGlance } from './BlockGlance';
+import { CodeRow } from './CodeRow';
 import { FromField } from './FromField';
 import { boxHints, fixedHours, hkColRow, nameRow, shapePreview } from './BlockForm';
 import { UnarmedField } from './UnarmedField';
@@ -104,6 +105,7 @@ export function BlockSteps({ form, id, step, onStep, others, phaseLabel, when, o
       <section hidden={step !== 'name'} className="block-steps__step">
         {copyRow(form, others, state.settings.lists)}
         {nameRow(form, id)}
+        <CodeRow form={form} id={id} />
         {shapePreview(form, info)}
         {boxHints(form, info)}
         <WhoField form={form} id={id} />
@@ -112,7 +114,13 @@ export function BlockSteps({ form, id, step, onStep, others, phaseLabel, when, o
         <HoursField
           id={id}
           mode={f.mode}
-          setMode={(mode: HoursMode) => set({ mode })}
+          setMode={(mode: HoursMode) => set(mode === 'fixed' && isH24(f, start) ? { mode, hrs: [''] } : { mode })}
+          h24={{
+            on: isH24(f, start),
+            label: h24Label(start),
+            help: h24Help(start),
+            pick: () => set({ mode: 'fixed', hrs: [h24Range(start)] }),
+          }}
           sh={f.sh}
           setSh={(sh: ShiftForm) => set({ sh })}
           labels={labels}

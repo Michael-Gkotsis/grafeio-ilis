@@ -125,18 +125,18 @@ function dutyMaxField({ x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'i
         id={id + '-dm'}
         className="ui-input"
         type="number"
-        min="1"
+        min="0"
         max="999"
         style={{ maxWidth: '120px' }}
         placeholder={rulesMax ? 'όπως οι κανόνες: ' + rulesMax : 'χωρίς όριο'}
         value={x.dutyMax ?? ''}
         onChange={(e: ChangeEvent<HTMLInputElement>) =>
-          setX({ ...x, dutyMax: e.target.value ? Math.max(1, Math.floor(+e.target.value) || 1) : undefined })
+          setX({ ...x, dutyMax: e.target.value ? Math.max(0, Math.floor(+e.target.value) || 0) : undefined })
         }
       />
       <span className="field__help">
         Προαιρετικό: υπερισχύει του ορίου των κανόνων υπηρεσιών (Υπηρεσίες › Κανόνες). Όποιος το φτάσει δεν μπαίνει από
-        την αυτόματη συμπλήρωση όσο υπάρχουν άλλοι· με το χέρι ζητά επιβεβαίωση. Κενό = ισχύουν οι κανόνες.
+        την αυτόματη συμπλήρωση όσο υπάρχουν άλλοι· με το χέρι ζητά επιβεβαίωση. Κενό = ισχύουν οι κανόνες. 0 = «Καμία υπηρεσία».
       </span>
     </div>
   );

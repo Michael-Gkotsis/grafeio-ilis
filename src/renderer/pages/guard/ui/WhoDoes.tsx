@@ -22,7 +22,7 @@ import {
 import { SkipManyDialog } from '../../../features/skip-many';
 import { rkShort } from '../../../entities/person';
 import { NONE_KEY } from '../../../../shared/rules';
-import { colTip, DAY2, FILTERS } from '../model/whoView';
+import { colTip, DAY2, FILTERS, othersWord } from '../model/whoView';
 import { useWhoDoes, type WhoModel } from '../model/useWhoDoes';
 import { WhoRow } from './WhoRow';
 
@@ -126,6 +126,17 @@ function filters(w: WhoModel) {
         ]}
         onClear={clear}
       />
+      {w.hidden > 0 && (
+        <Button
+          size="sm"
+          variant="link"
+          aria-pressed={w.allSets}
+          onClick={() => w.setAllSets(!w.allSets)}
+          data-tip="Οι υπηρεσίες που έχει μόνο το άλλο σετ υπηρεσιών. Οι απαντήσεις τους μένουν αποθηκευμένες."
+        >
+          {othersWord(w.hidden, w.allSets)}
+        </Button>
+      )}
       <span className="toolbar__count">
         {rows.length} {rows.length === 1 ? 'άτομο' : 'άτομα'}
       </span>

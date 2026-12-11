@@ -74,7 +74,7 @@ function restBlock(s: AppState, date: ISODate, pid: number, k: string | null | u
     for (let i = r.restDays > 0 ? 2 : 1; i <= 9; i++)
       for (const d of [addDays(date, -i), addDays(date, i)])
         if (ds.has(d) && isHol(s.settings, d) && !stayLink(s, k, date, d, pid))
-          return 'Έκανε αργία ' + holName(s.settings, d) + ' ' + dm(d);
+          return (d > date ? 'Θα κάνει αργία ' : 'Έκανε αργία ') + holName(s.settings, d) + ' ' + dm(d); // P-159 a: a later day has not happened yet
   return k ? numBlock(s, date, pid, k, ds) : null;
 }
 

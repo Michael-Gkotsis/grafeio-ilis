@@ -13,7 +13,9 @@
 //   test/rules.test.ts, test/duty-fuzz*.test.ts.
 import { dm, dow } from '../../lib/dates';
 import type { BlockDef } from '../../model/duty';
-import { blocksOf, phaseBase, phaseList, phaseName, withBlocks } from '../../model/settingsAccess';
+import { shortName } from '../../model/person';
+import { codeKey } from '../../model/codes';
+import { blocksOf, everyBlock, phaseBase, phaseList, phaseName, withBlocks } from '../../model/settingsAccess';
 import { blockGroups, blockShape, MAX_NUMS, MAX_PER, reshapeBlock, shiftGroups } from '../../model/blocks';
 import { hasShift } from '../../model/shifts';
 import type { AppState } from '../../model/state';
@@ -86,6 +88,14 @@ export function handleRenamePhase(s: AppState, c: CommandOf<'renamePhase'>): Res
     files: [],
   };
 }
+/** P-016: the codes the user saw go to the posts in order, but only the ones no other post has (the rest get the next free). */
+function withNewCodes(s: AppState, b: BlockDef, codes?: string[]): BlockDef {
+  if (!codes?.length) return b;
+  const used = new Set(everyBlock(s.settings).flatMap((x) => x.posts.flatMap((p) => (p.code ? [codeKey(p.code)] : []))));
+  const fresh = codes.map((x) => x.trim()).filter((x) => x && !used.has(codeKey(x)));
+  if (fresh.length !== codes.length) return b;
+  return { ...b, posts: b.posts.map((p, i) => (codes[i] ? { ...p, code: codes[i].trim() } : p)) };
+}
 /** Handler of the command `addBlock`. */
 export function handleAddBlock(s: AppState, c: CommandOf<'addBlock'>, ctx: Ctx): Result {
   const name = c.name.trim();
@@ -123,7 +133,11 @@ export function handleAddBlock(s: AppState, c: CommandOf<'addBlock'>, ctx: Ctx):
   return {
     state: {
       ...s,
-      settings: fillCodes(withBlocks(s.settings, c.phase, [...blocksOf(s.settings, c.phase), b]), c.phase, id),
+      settings: fillCodes(
+        withBlocks(s.settings, c.phase, [...blocksOf(s.settings, c.phase), withNewCodes(s, b, c.codes)]),
+        c.phase,
+        id,
+      ),
     },
     text:
       'Νέα υπηρεσία στη ΦΡΟΥΡΑ ' +
@@ -210,7 +224,7 @@ export function handleEditBlock(s: AppState, c: CommandOf<'editBlock'>, ctx: Ctx
   // fewer people (Michael): hidden posts cannot stay filled from tomorrow (they would count unseen); as in setBlock,
   // today's stays and only in the form in force
   const nowHidden = new Set(posts.filter((p) => p.hidden && !b.posts.find((o) => o.k === p.k)?.hidden).map((p) => p.k));
-  const { guards, gone } = dropEdited(s, ctx, c.phase, b, nb, nowHidden);
+  const { guards, gone, who } = dropEdited(s, ctx, c.phase, b, nb, nowHidden);
   return {
     state: { ...s, guards, settings },
     text:
@@ -219,10 +233,24 @@ export function handleEditBlock(s: AppState, c: CommandOf<'editBlock'>, ctx: Ctx
       ', ' +
       name +
       ': άλλαξαν τα στοιχεία' +
-      (gone ? ', βγήκαν ' + gone + (gone === 1 ? ' υπηρεσία' : ' υπηρεσίες') + ' από αύριο και μετά' : '') +
+      goneText(s, gone, who) +
       newStayNote(s, b, nb, ctx),
     files: [],
   };
+}
+/** «, βγήκαν 7 υπηρεσίες από αύριο και μετά (ΑΒΓ, … και 2 ακόμα)»; '' when nothing left. */
+function goneText(s: AppState, gone: number, who: number[]): string {
+  if (!gone) return '';
+  return ', βγήκαν ' + gone + (gone === 1 ? ' υπηρεσία' : ' υπηρεσίες') + ' από αύριο και μετά' + leftNames(s, who);
+}
+/** P-143: « (ΑΒΓ, ΔΕΖ και 3 ακόμα» = the men who left the seats (up to 5), like the text of `refillBroken`. '' = nobody. */
+function leftNames(s: AppState, who: number[]): string {
+  const names = who.flatMap((id) => {
+    const p = s.people.find((x) => x.id === id);
+    return p ? [shortName(p)] : [];
+  });
+  if (!names.length) return '';
+  return ' (' + names.slice(0, 5).join(', ') + (names.length > 5 ? ' και ' + (names.length - 5) + ' ακόμα' : '') + ')';
 }
 /**
  * P-196 (a): «Ίδια άτομα» turned on or changed on a service whose days from today already have names. Nothing changes:

@@ -211,11 +211,11 @@ export function dropEdited(
   b: BlockDef,
   nb: BlockDef,
   hidden: Set<string>,
-): { guards: AppState['guards']; gone: number } {
+): { guards: AppState['guards']; gone: number; who: number[] } {
   if (nb.hidden && !b.hidden) for (const p of b.posts) hidden.add(p.k);
   const r = dropFutureGuards(s, ctx, phase, hidden);
   if ((nb.from === b.from && nb.to === b.to) || !(nb.from || nb.to)) return r;
   const keys = new Set(nb.posts.map((p) => p.k));
   const o = dropFutureGuards({ ...s, guards: r.guards }, ctx, phase, keys, (d) => !blockOn(nb, d));
-  return { guards: o.guards, gone: r.gone + o.gone };
+  return { guards: o.guards, gone: r.gone + o.gone, who: [...new Set([...r.who, ...o.who])] };
 }

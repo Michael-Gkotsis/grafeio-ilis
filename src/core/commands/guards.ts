@@ -23,15 +23,17 @@ export function dropFutureGuards(
   phase: Phase,
   keys: Set<string>,
   outside?: (d: ISODate) => boolean,
-): { guards: AppState['guards']; gone: number } {
+): { guards: AppState['guards']; gone: number; who: number[] } {
   let guards = s.guards,
     gone = 0;
+  const who = new Set<number>();
   if (keys.size && phase === (s.settings.phase || 'sven')) {
     guards = { ...s.guards };
     for (const d in guards)
       if (d > ctx.today && (!outside || outside(d))) {
         const g = guards[d];
         const left = Object.fromEntries(Object.entries(g).filter(([k]) => !keys.has(k)));
+        for (const [k, pid] of Object.entries(g)) if (keys.has(k) && pid) who.add(pid);
         const n = Object.keys(g).length - Object.keys(left).length;
         if (n) {
           gone += n;
@@ -41,7 +43,7 @@ export function dropFutureGuards(
       }
     if (!gone) guards = s.guards;
   }
-  return { guards, gone };
+  return { guards, gone, who: gone ? [...who] : [] };
 }
 /** Sets post `k` of `date` in the guard table, or clears it when `pid` is null. Returns the new state. */
 export const setGuard = (s: AppState, date: ISODate, k: string, pid: number | null): AppState => {

@@ -12,7 +12,7 @@ import { UNIT } from '../../../../shared/unit';
 import { rkShort } from '../../../entities/person';
 import type { useStore } from '../../../shared/model';
 import type { useToast } from '../../../shared/ui';
-import type { Filt } from './whoView';
+import { colWord, type Filt } from './whoView';
 
 type Store = ReturnType<typeof useStore>;
 
@@ -132,7 +132,7 @@ export function useWhoActions(
   const setCap = async (p: Person, col: CapCol, v: 'on' | 'off' | 'clear', txt: string) =>
     done(await run({ t: 'setCap', pid: p.id, key: col.key, v }, false), rkShort(p) + ': ' + txt);
   const onCell = (p: Person, col: CapCol, c: CapCell) => {
-    const what = col.label.toLowerCase();
+    const what = colWord(col);
     if (c.src === 'force')
       return setCap(
         p,

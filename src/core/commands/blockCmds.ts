@@ -31,6 +31,8 @@ export type AddBlockCmd = {
   only?: 'unarmed';
   /** First day the service is in force (P-177); missing = always, as before. Old undo entries do not have it. */
   from?: ISODate;
+  /** The codes of the posts, in order (P-016, the code the clerk saw in the dialog); missing = the next free ones (Υ1…). */
+  codes?: string[];
 };
 
 // nums/per (Michael, 4/11): numbers and people per number; the old n = nums. armed/hidden/armWeapon change from here

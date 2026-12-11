@@ -22,10 +22,13 @@ export interface WhoCell {
   v: StatCell;
 }
 
-/** The quick buttons: every duty «Ναι», every armed duty «Όχι». «Όπως τα έφερε η εφαρμογή» is the old reset. */
-export type WhoBulk = 'yes' | 'armedNo';
+/** The quick buttons: every duty «Ναι», every armed duty «Όχι», every duty «Όχι» (P-031). «Όπως τα έφερε η εφαρμογή» is the old reset. */
+export type WhoBulk = 'yes' | 'armedNo' | 'allNo';
 
 const NAMES_SHOWN = 4;
+
+/** The words and the quick buttons speak only about the duties of the form in force; the grid keeps the others (P-026). */
+const ownForm = (c: DutyCol) => !c.inPhase;
 
 /** `Α, Β, Γ και άλλες 2`, at most four names. */
 function nameList(cells: WhoCell[]): string {
@@ -45,6 +48,8 @@ export function whoSentence(cells: WhoCell[]): { all: boolean; text: string } {
   const no = cells.filter((c) => c.v === 'no');
   if (!cells.length) return { all: true, text: 'Δεν υπάρχει υπηρεσία ακόμα.' };
   if (yes.length === cells.length) return { all: true, text: 'Μπαίνει σε όλες τις υπηρεσίες (' + cells.length + ').' };
+  if (yes.length === 1 && !last.length && no.length === cells.length - 1)
+    return { all: false, text: 'Μπαίνει μόνο στη ' + yes[0].name + '.' };
   const parts = ['Μπαίνει σε ' + yes.length + ' από ' + cells.length + ' υπηρεσίες.'];
   if (last.length) parts.push('Αν δεν υπάρχει άλλος: ' + nameList(last) + '.');
   if (no.length) parts.push('Δεν μπαίνει: ' + nameList(no) + '.');
@@ -54,12 +59,13 @@ export function whoSentence(cells: WhoCell[]): { all: boolean; text: string } {
 /** The value each quick button gives to each duty; a duty it leaves as it is is not in the map. */
 export function bulkTargets(cells: WhoCell[], mode: WhoBulk): Map<string, StatCell> {
   if (mode === 'yes') return new Map(cells.map((c) => [c.id, 'yes' as StatCell]));
+  if (mode === 'allNo') return new Map(cells.map((c) => [c.id, 'no' as StatCell]));
   return new Map(cells.filter((c) => c.armed).map((c) => [c.id, 'no' as StatCell]));
 }
 
 /** The cells of a Σ.I. row, from the lists (the same `siCellOf` the grid reads). */
 export function siCells(lists: UserLists, label: string, cat: string, cols: DutyCol[]): WhoCell[] {
-  return cols.map((b) => ({
+  return cols.filter(ownForm).map((b) => ({
     id: b.id,
     name: b.name,
     armed: b.armed,
@@ -69,7 +75,7 @@ export function siCells(lists: UserLists, label: string, cat: string, cols: Duty
 
 /** The cells of a status row, from the lists (the same `statCellOf` the grid reads). */
 export function statCells(lists: UserLists, type: TypeKey, own: string, cols: DutyCol[]): WhoCell[] {
-  return cols.map((b) => ({
+  return cols.filter(ownForm).map((b) => ({
     id: b.id,
     name: b.name,
     armed: b.armed,

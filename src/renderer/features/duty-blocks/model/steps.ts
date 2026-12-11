@@ -64,3 +64,16 @@ export function fromDayOf(w: WhenPick, today: ISODate, tomorrow: ISODate): ISODa
 export const fromWhy = (w: WhenPick): string => (w.mode === 'other' && !w.day ? 'Λείπει: Ημέρα «Από»' : '');
 
 export { fromWords };
+
+/** The hours a «24ωρη από την ώρα αλλαγής» service stores: the duty change hour to the same hour («13:00-13:00»). */
+export const h24Range = (start: string): string => start + '-' + start;
+
+/** Is the form on «24ωρη από την ώρα αλλαγής» (P-015)? */
+export const isH24 = (f: BlockF, start: string): boolean => f.mode === 'fixed' && (f.hrs[0] || '').trim() === h24Range(start);
+
+/** The words of the choice: the real hour of the unit is in the label. */
+export const h24Label = (start: string): string => '24ωρη από την ώρα αλλαγής (' + start + '–' + start + ')';
+
+/** The help under the choice. */
+export const h24Help = (start: string): string =>
+  'Η υπηρεσία γράφεται ' + start + '–' + start + ' της επόμενης, όπως η μέρα υπηρεσίας. Την ώρα αλλαγής την αλλάζεις στους Κανόνες › Ώρες.';

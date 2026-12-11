@@ -51,6 +51,8 @@ export interface BlockF {
   sh: ShiftForm;
   hrs: string[];
   codes: Record<string, string>;
+  /** «Κωδικός» of a NEW service (P-016): `''` = the proposal from the name. Not used when a service is edited. */
+  code: string;
   /** The post keys that are unarmed seats of an armed duty (main #431, `PostDef.unarmed`). */
   unarmed: string[];
   /** «Πότε ισχύει» (Michael 1/12, main #433): always, or from/to (yyyy-mm-dd, '' = open). */
@@ -98,6 +100,7 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists, today = 
       sh: shiftForm(),
       hrs: [''],
       codes: {},
+      code: '',
       unarmed: [],
       when: 'always',
       from: '',
@@ -127,6 +130,7 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists, today = 
     sh: shiftForm(b),
     hrs,
     codes: Object.fromEntries(b.posts.map((x) => [x.k, x.code || ''])),
+    code: '',
     unarmed: b.posts.filter((x) => x.unarmed).map((x) => x.k),
     when: b.from || b.to ? 'dates' : 'always',
     from: b.from || '',
@@ -219,7 +223,13 @@ const stayCmd = (f: BlockF) => {
 const onlyCmd = (f: BlockF) => (f.only && !f.armed && f.who !== 'cadre' ? ('unarmed' as const) : null);
 
 /** The command a save runs: «editBlock» for an existing block, «addBlock» for a new one. */
-export function blockCommand(b: BlockDef | undefined, phase: Phase, f: BlockF, rotating: boolean): Command {
+export function blockCommand(
+  b: BlockDef | undefined,
+  phase: Phase,
+  f: BlockF,
+  rotating: boolean,
+  newCodes?: string[],
+): Command {
   if (!b) {
     return {
       t: 'addBlock',
@@ -235,6 +245,7 @@ export function blockCommand(b: BlockDef | undefined, phase: Phase, f: BlockF, r
       armWeapon: f.weapon,
       ...(onlyCmd(f) ? { only: 'unarmed' as const } : {}),
       ...(f.hkCol ? { hkCol: f.hkCol } : {}),
+      ...(newCodes?.length ? { codes: newCodes } : {}),
       ...(f.who === 'cadre' ? cadreCmd(f) : {}),
     };
   }

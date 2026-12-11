@@ -62,6 +62,8 @@ export interface Settings {
   // holidays the user added (the official ones come by themselves every year, rules.ts)
   holidays: Record<ISODate, string>;
   holidaysOff?: ISODate[]; // official holidays the user removed
+  // own holidays that repeat every year (P-029): the dates of `holidays` as 'MM-DD'; an older version reads them as one-day holidays
+  holidaysYearly?: string[];
   cadre: Record<string, number>; // cadre per rank for the «ΗΚΑΙ»
   signers: { sergeant: string; commander: string };
   // the user's own Word template for the «Ημερήσια Διαταγή» (file in the templates folder)

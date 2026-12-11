@@ -36,11 +36,12 @@ export function useRulesDialog(onClose: () => void) {
   const badT = !normTime(r.hkTime) || !normTime(ds) || !!wkBad;
   const badTxt = wkBad || 'Μια ώρα δεν είναι σωστή (π.χ. 16:00): δες την καρτέλα Ώρες';
   const [r0] = useState(() => JSON.stringify([r, ds, wk]));
+  const [init] = useState(() => ({ r, ds, wk }));
   const dirty = JSON.stringify([r, ds, wk]) !== r0;
   // `undefined` = the default: it is not saved.
   const set = (k: string, v: unknown) => setR((x) => withRule(x, k, v));
   const txt = (x: RulesDraft) => RULE_TXT({ ...x, armBefore: x.before, armAfter: x.after }, st);
-  const save = saveRules({ run, toast, st, r, ds, wk, onClose });
+  const save = saveRules({ run, toast, st, r, ds, wk, onClose, init });
   // A. Which numbers have «ξανά στο ίδιο νούμερο» (at least one).
   const rots: number[] = r.numRots ?? DEFAULT_NUM_ROTS;
   const togRot = (n: number) => {
