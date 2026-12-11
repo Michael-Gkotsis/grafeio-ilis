@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { apply, type Command } from '../src/shared/commands';
 import { NONE_KEY, capCols } from '../src/shared/rules';
 import { blocksOf, type AppState } from '../src/shared/domain';
-import { colWord, shownCols } from '../src/renderer/pages/guard/model/whoView';
+import { colWord, hiddenCount, othersWord, shownCols } from '../src/renderer/pages/guard/model/whoView';
 import { bulkTargets, siCells, whoSentence, type WhoCell } from '../src/renderer/pages/settings/model/whoWords';
 import type { DutyCol } from '../src/renderer/pages/settings/model/dutyCols';
 import { fillHolidays } from '../src/renderer/pages/guard/model/fillHolidays';
@@ -30,6 +30,17 @@ describe('P-026: only the duties of the unit', () => {
     expect(shown.length).toBeLessThan(all.length);
     expect(shown.every((c) => c.phases.includes(s.settings.phase || 'sven'))).toBe(true);
     expect(shown.some((c) => c.label === 'ΠΥΛΗ')).toBe(true);
+  });
+  it('the switch shows every column again and counts the hidden ones', () => {
+    const s = ownBlock(fakeState(5), 'ΠΥΛΗ');
+    const all = capCols(s.settings);
+    const phase = s.settings.phase || 'sven';
+    const n = hiddenCount(all, phase);
+    expect(n).toBeGreaterThan(0);
+    expect(shownCols(all, phase, true)).toHaveLength(all.length);
+    expect(shownCols(all, phase).length + n).toBe(all.length);
+    expect(othersWord(n, false)).toBe('Δείξε και τις υπηρεσίες των άλλων σετ (' + n + ')');
+    expect(othersWord(n, true)).toBe('Μόνο το σετ που ισχύει');
   });
   it('the Σ.Ι. sentence counts only the duties of the form in force', () => {
     const cols = [

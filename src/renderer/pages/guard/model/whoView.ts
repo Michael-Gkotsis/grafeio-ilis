@@ -53,12 +53,20 @@ export const colWord = (col: CapCol): string => (col.block ? col.label : col.lab
 
 /**
  * The columns of «Ποιος κάνει τι» the unit has: those of the form in force (P-026). The built-in duties that only the
- * other form has («Οπλοφ.», «Σκοπιά», «ΤΑΕ» in a ΣΒΕΝ unit) do not show; their stored answers stay.
+ * other form has («Οπλοφ.», «Σκοπιά», «ΤΑΕ» in a ΣΒΕΝ unit) do not show unless `all`; their stored answers stay.
  */
-export const shownCols = (cols: CapCol[], phase: string): CapCol[] => {
+export const shownCols = (cols: CapCol[], phase: string, all = false): CapCol[] => {
+  if (all) return cols;
   const mine = cols.filter((c) => c.phases.includes(phase));
   return mine.length ? mine : cols;
 };
+
+/** How many columns {@link shownCols} hides for the form in force (0 = no switch is needed). */
+export const hiddenCount = (cols: CapCol[], phase: string): number => cols.length - shownCols(cols, phase).length;
+
+/** The words of the switch that shows the duties of the other forms (P-026 review: no answer is out of reach). */
+export const othersWord = (n: number, on: boolean): string =>
+  on ? 'Μόνο το σετ που ισχύει' : 'Δείξε και τις υπηρεσίες των άλλων σετ (' + n + ')';
 
 /**
  * A cell: ✓ does it · ✕ does not (sergeant) · — not, from Σ.Ι./post · ✓! does it despite the Σ.Ι./post.
