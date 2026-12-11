@@ -16,7 +16,7 @@ export const load = async (g: UnitRoster) => { const wb = await Workbook.open(g.
 export const ctx = () => { let n = 0; return { today: TODAY, newId: () => 'x' + ++n }; };
 export const stat = { fuzz: 0, people: 0, cadre: 0, soldier: 0, asks: 0, sureCols: 0, wrongSure: 0, words: 0, wordSure: 0, writes: 0, outside: 0, refused: 0, news: 0 };
 
-// το προφίλ που θα έφτιαχνε ο χρήστης: σειρά ονόματος, απαντήσεις βαθμών, ΙΛΗ → Λόχοι/Ίλες, λέξεις
+// the profile a user would make: name order, answers for ranks, ΙΛΗ → Λόχοι/Ίλες, words
 export function userProfile(g: UnitRoster): RosterProfile {
   const ros = emptyRos(g.master); if (g.mode === 'one') ros.order = 'last-first';
   for (const p of g.people) if (/ΔΝΕΑΣ/.test(p.rank) || /ΛΧΙΑΣ/.test(p.rank)) ros.ranks[p.rank.replace(/\(.*\)/, '').replace(/[^Α-Ω ]/g, ' ').replace(/\s+/g, ' ').trim()] = p.kind;

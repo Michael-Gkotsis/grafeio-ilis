@@ -29,8 +29,8 @@ describe('Π1: η αναίρεση γυρίζει πίσω και τις δύο 
   });
 });
 
-// Michael 25/11: «με ελάχιστα άτομα και υπηρεσίες περισσότερες από άτομα»: κανένας ή ελάχιστοι στρατιώτες, κανένα ή ένα στέλεχος, όλοι σε άδεια.
-// Η αυτόματη δεν σκάει, δεν βάζει κανέναν δύο φορές (εκτός από 2 υπηρεσίες/μέρα της μονάδας), αφήνει κενές θέσεις και το λέει
+// Michael 25/11: "with very few people and more services than people": no or very few soldiers, no or one cadre, everyone on leave.
+// Autofill does not crash, never places anyone twice (except the unit's 2 services/day), leaves seats empty and says so
 describe('Π1: ακραίες περιπτώσεις (λίγα άτομα, περισσότερες θέσεις από άτομα)', () => {
   const cases: [string, Ext][] = [['0 στρατιώτες, 0 στελέχη', { n: 0, nc: 0 }], ['1 στρατιώτης, 1 στέλεχος', { n: 1, nc: 1 }], ['2 στρατιώτες, 2 στελέχη', { n: 2, nc: 2 }],
     ['3 στρατιώτες', { n: 3 }], ['5 στρατιώτες', { n: 5 }], ['8 στρατιώτες, 1 στέλεχος', { n: 8, nc: 1 }], ['12 στρατιώτες (λίγο κάτω από τις θέσεις)', { n: 12 }],
@@ -39,11 +39,11 @@ describe('Π1: ακραίες περιπτώσεις (λίγα άτομα, πε�
     const { s, errs, empty, text } = simulate(seed, true, x);
     expect(errs.slice(0, 15)).toEqual([]);
     const seats = postsOf(s.settings).length;
-    if ((x.n || 0) < seats) expect(empty).toBeGreaterThan(0);                       // δεν φτάνουν: μένουν κενές και το λέει
+    if ((x.n || 0) < seats) expect(empty).toBeGreaterThan(0);                       // not enough people: seats stay empty and it says so
     expect(text.every(t => !/undefined|NaN|\?\?/.test(t))).toBe(true);
   });
 });
 
-// ίδιος σπόρος, ίδιο αποτέλεσμα (για να ξανατρέχει ένα σφάλμα)
+// same seed, same result (so a failure can be run again)
 it('Π1: επαναλήψιμο από τον σπόρο', () => { expect(norm2(simulate(5, false).s)).toBe(norm2(simulate(5, false).s)); });
 const norm2 = (s: AppState) => JSON.stringify([s.guards, (s.cadreDuties || []).map(x => [x.date, x.svc, x.cid, x.via])]);

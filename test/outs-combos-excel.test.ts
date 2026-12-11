@@ -1,9 +1,9 @@
 // biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
-// Εξοδούχοι / Παραμένοντες σε όλους τους συνδυασμούς (Michael, 30/10: «να δοκιμάσεις όσους περισσότερους συνδυασμούς γίνεται… να
-// βεβαιωθούμε ότι πάντα βγαίνουν σωστά»). Τυχαίες αλλά επαναλήψιμες δύο εβδομάδες (με την αργία της 28/10 και δύο ΣΚ): υπηρεσίες,
-// έξοδοι, ΔΝ, ΔΝ ΣΚ, άδειες με και χωρίς ώρες, χωρίς λήξη, νοσοκομείο, ΣΤΕΠ, κωλυόμενοι, ποινές (και στέρηση εξόδου), ιατρικά,
-// αλλαγές μιας μέρας (ώρες, εκπαίδευση), διορθώσεις επιστροφής, παρατηρήσεις. Μία φορά όπως τα αφήνει η οθόνη (όποιος δεν βγαίνει
-// έξοδο δεν παίρνει έξοδο) και μία με «παρά τους κανόνες». Πάνω τους ελέγχονται οι κανόνες που πρέπει να ισχύουν πάντα. Μόνο ψεύτικα ονόματα.
+// Εξοδούχοι / Παραμένοντες in every combination (Michael, 30/10: "test as many combinations as possible… so we make sure they
+// always come out right"). Random but repeatable two weeks (with the holiday of 28/10 and two weekends): duties, outs, ΔΝ,
+// ΔΝ ΣΚ, leaves with and without hours, with no end, hospital, ΣΤΕΠ, κωλυόμενοι, penalties (also loss of outs), medical,
+// one-day changes (hours, training), return corrections, remarks. Once as the screen leaves them (whoever may not go out
+// gets no out) and once «παρά τους κανόνες» (against the rules). On them the rules that must always hold are checked. Only fake names.
 // One part of the outs-combos*.test.ts files (split so the parts run in parallel; same seeds, days and checks):
 // the Excel and the fixes of 30/10. outs-gen numbers what it generates with one counter per module: idsFrom starts it where the single file
 // had it before this part, so every generated state is the same as before the split.
@@ -46,7 +46,7 @@ describe('Εξοδούχοι σε όλους τους συνδυασμούς', (
   }, 120000);
 });
 
-// Τα λάθη που βρήκαν οι συνδυασμοί (30/10), ένα ένα
+// The bugs the combinations found (30/10), one by one
 const st = (pid: number, type: TypeKey, from: string, extra: Partial<Status> = {}): Status => ({ id: 's' + ++seq, pid, type, from, to: extra.to || from, ...extra });
 const with_ = (...ss: Status[]): AppState => ({ ...fakeState(10), statuses: ss });
 const FRI = '2026-10-23', SAT = '2026-10-24', SUN = '2026-10-25', MON = '2026-10-26', TUE = '2026-10-27';
@@ -66,9 +66,9 @@ describe('Εξοδούχοι: οι διορθώσεις της 30/10', () => {
     expect(stay.map(x => x.p.id)).not.toContain(2); expect(stay.map(x => x.p.id)).not.toContain(3);
     const o2 = outs.find(x => x.p.id === 2)!; expect(outsNote(s, SUN, 2, o2.st)).toBe('ΓΥΡΝΑ ΔΕΥΤΕΡΑ 26/10 12:00 (ΔΙΟΡΘΩΣΗ: ΕΞΕΤΑΣΕΙΣ)');
     const o3 = outs.find(x => x.p.id === 3)!; expect(outsNote(s, SUN, 3, o3.st)).toBe('ΔΝ, ΔΕΝ ΓΥΡΝΑ (ΔΙΟΡΘΩΣΗ: ΕΙΠΕ Ο ΛΟΧΑΓΟΣ)');
-    // στους 4 πίνακες των τιμών: γυρνά αύριο
+    // in the 4 value tables: returns tomorrow
     expect(outsTables(s, SUN).tomorrow.map(x => [x.p.id, x.when, x.why])).toEqual([[2, 'αύριο 12:00', 'Εξοδούχος, διόρθωση: ΕΞΕΤΑΣΕΙΣ']]);
-    // με υπηρεσία εκείνη τη μέρα είναι μέσα: παραμένων με την υπηρεσία του
+    // with a duty that day he is inside: παραμένων (staying) with his duty
     const s2 = run(s, { t: 'assign', date: SUN, k: 'ly', pid: 3, force: 'x' });
     expect(outsAndStay(s2, SUN).stay.find(x => x.p.id === 3)?.note).toBe('Λ/Υ');
   });

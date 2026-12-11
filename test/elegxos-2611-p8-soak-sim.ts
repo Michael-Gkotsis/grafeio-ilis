@@ -1,10 +1,11 @@
 // biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
-// Έλεγχος 26/11, πακέτο Π8 (τελικός έλεγχος όλων μαζί): «μια μέρα στο γραφείο» × 90 μέρες με τυχαίες ρυθμίσεις (κέντρο/μονάδα, λίγοι ή
-// πολλοί στρατιώτες, στελέχη με πρόγραμμα υπηρεσιών, «Μόνο στελέχη», μόνιμοι, όριο, όπλα και υλικό) και τυχαίες ενέργειες όπως του λοχία
-// (άδειες, ΣΤΕΠ, ποινές, έξοδοι, κινήσεις δύναμης, νέοι και φεύγοντες, αυτόματη συμπλήρωση, χρεώσεις όπλων, άδειες στελεχών, αναίρεση).
-// Κάθε μέρα: (α) Σήμερα = Δύναμη = ΗΚΑΙ = ΔΥΝΑΜΗ, (β) η αυτόματη δεν βάζει άτομο σε άδεια ή δύο φορές, (γ) κάθε όπλο έναν κάτοχο, (δ) η αναίρεση
-// γυρίζει την αρχική κατάσταση, (στ) καμία εξαίρεση εκτός από τα μηνύματα κανόνων. Κάθε 15 μέρες βγαίνουν και τα Excel (κεφαλαία, χωρίς ISO ημερομηνίες).
-// SOAK_SEEDS=220, SOAK_DAYS=90, SOAK_EXCEL=5 (Excel κάθε 5 μέρες), SOAK_STATS=1 (στατιστικά) για μεγαλύτερο τρέξιμο. Μόνο ψεύτικα ονόματα.
+// Check of 26/11, package Π8 (final check of everything together): "a day at the office" × 90 days with random settings (centre/unit,
+// few or many soldiers, cadre with a duty schedule, «Μόνο στελέχη», permanent people, limit, weapons and equipment) and random actions
+// like the sergeant's (leaves, ΣΤΕΠ, penalties, outs, strength moves, newcomers and leavers, autofill, weapon issues, cadre leaves, undo).
+// Every day: (α) Σήμερα = Δύναμη = ΗΚΑΙ = ΔΥΝΑΜΗ, (β) autofill never puts a person on leave or twice, (γ) every weapon has one holder,
+// (δ) undo brings back the starting state, (στ) no exception except the rule messages. Every 15 days the Excel files are produced too
+// (capitals, no ISO dates). SOAK_SEEDS=220, SOAK_DAYS=90, SOAK_EXCEL=5 (Excel every 5 days), SOAK_STATS=1 (statistics) for a longer
+// run. Only fake names.
 // The simulation; the seeds run in elegxos-2611-p8-soak-{a,b,c}.test.ts (soakPart: seed − 1 mod 3), so the three parts
 // run in parallel and SOAK_SEEDS=220 still runs all 220 (`npx vitest run elegxos-2611-p8-soak`). Default 14 seeds,
 // measured 10/12 alone on a loaded host: one file 372 s, parts a/b/c 85/52/54 s.
@@ -39,8 +40,8 @@ let seq = 0;
 const ctx = (today: ISODate = D0) => ({ today, newId: () => 'z' + ++seq });
 const pick = <T,>(r: () => number, a: T[]): T => a[Math.floor(r() * a.length)];
 
-// ---------- η ρύθμιση ----------
-// τα ίδια κλειδιά KV με το db.ts (δεν εξάγονται)
+// ---------- the setup ----------
+// the same KV keys as db.ts (they are not exported)
 const ORD = /(?<![\p{L}\d])(\d+)(ος|ου|ης|οι|ες|ων|ο|η)(?![\p{L}\d])/gu;   // ordinal number: its ending stays lower case (1ο, 2η, 3ος)
 const KV_KEYS = ['rules', 'settings', 'printed', 'baseline', 'hkaiManual', 'cadreList', 'cadreAbs', 'cadreGrants', 'cadreNoDuty', 'cadreDuties', 'cadreDutyOf', 'assets', 'assetLog', 'dutyLog', 'nightTraining', 'weaponLog', 'dutyFix', 'notes', 'outNotes', 'imer', 'hd', 'dayPlan', 'backFix', 'lastExpire', 'dutyOnce'];
 const SIZES = [0, 1, 2, 3, 5, 8, 14, 25, 40, 70, 120];
@@ -74,14 +75,14 @@ function world(seed: number): { s: AppState; cfg: Cfg; r: () => number } {
   return { s, cfg, r };
 }
 
-// ---------- θέσεις «Μόνο στελέχη» ↔ πρόγραμμα υπηρεσιών στελεχών, σύνολα Έλεγχου υπηρεσιών (όπως Π1, εδώ μέσα στο χάος όλων των ενεργειών) ----------
+// ---------- «Μόνο στελέχη» seats ↔ cadre duty schedule, totals of Έλεγχος υπηρεσιών (as Π1, here amid the chaos of all the actions) ----------
 function linkErrors(s: AppState, d: ISODate, err: string[]) {
   const co = cadreOnlyAll(s.settings); const list = s.cadreDuties || [];
   for (const day of Object.keys(s.guards)) for (const k of co.keys()) {
     const pid = s.guards[day][k]; if (pid == null || pid > 0) { if (pid != null && pid > 0) err.push(d + ' ' + day + ' ' + k + ': στρατιώτης σε θέση στελεχών'); continue; }
     const c = cadreOf(s, pid); const v = linkedSvc(s.settings, k); if (!c || !v) { err.push(d + ' ' + day + ' ' + k + ': άγνωστο στέλεχος ή υπηρεσία'); continue; }
     const hit = list.filter(x => x.date === day && x.via === k);
-    if (!hit.length && [...co.keys()].some(q => q !== k && s.guards[day][q] === pid && linkedSvc(s.settings, q)?.id === v.id && list.some(x => x.date === day && x.via === q))) continue;   // γνωστό (Π1): ίδιο στέλεχος σε 2 θέσεις της ίδιας υπηρεσίας
+    if (!hit.length && [...co.keys()].some(q => q !== k && s.guards[day][q] === pid && linkedSvc(s.settings, q)?.id === v.id && list.some(x => x.date === day && x.via === q))) continue;   // known (Π1): the same cadre on 2 seats of the same service
     if (hit.length !== 1 || hit[0].cid !== c.id || hit[0].svc !== v.id) err.push(d + ' ' + day + ' ' + k + ': ' + hit.length + ' εγγραφές στο πρόγραμμα στελεχών για το στέλεχος της θέσης');
   }
   for (const x of list) if (x.via) { const pid = s.guards[x.date]?.[x.via]; const c = pid != null ? cadreOf(s, pid) : undefined; if (!co.has(x.via) || c?.id !== x.cid) err.push(d + ' ' + x.date + ' ' + x.svc + ' via ' + x.via + ': η θέση δεν έχει αυτό το στέλεχος'); }
@@ -90,10 +91,10 @@ function linkErrors(s: AppState, d: ISODate, err: string[]) {
   for (const [pid, st] of dutyStats(s)) if ((cnt.get(pid) || 0) !== st.total) err.push(d + ' Έλεγχος υπηρεσιών: σύνολο ' + pid + ' ' + st.total + ' αντί ' + (cnt.get(pid) || 0));
 }
 
-// ---------- έλεγχος των Excel ----------
+// ---------- check of the Excel files ----------
 const LOWER = /[a-zα-ωά-ώ]/;
-const SEAT = /^([Α-Ω]+\d*[α-ω]|\d+ο)$/;          // κωδικοί θέσεων, π.χ. Θ1α, και τα νούμερα «1ο» της ΦΡΟΥΡΑΣ: ακριβώς όπως είναι
-// Γνωστό (Π8, ερώτηση στον Michael): η σημείωση κάτω από τον Έλεγχο υπηρεσιών είναι με πεζά από το #362· περιμένει απάντηση πριν αλλάξει η έξοδος
+const SEAT = /^([Α-Ω]+\d*[α-ω]|\d+ο)$/;          // seat codes, e.g. Θ1α, and the shift numbers «1ο» of the ΦΡΟΥΡΑ: exactly as they are
+// Known (Π8, question to Michael): the note under Έλεγχος υπηρεσιών is in lower case since #362; it waits for an answer before the output changes
 const KNOWN_LOWER = /^Θ1α… θαλαμοφύλακας/;
 async function scan(tag: string, buf: Buffer, tpl?: Buffer): Promise<string[]> {
   const e: string[] = []; const wb = await Workbook.open(buf); const tw = tpl ? await Workbook.open(tpl) : null;
@@ -103,7 +104,7 @@ async function scan(tag: string, buf: Buffer, tpl?: Buffer): Promise<string[]> {
     rows.forEach((row, ri) => row.forEach((v, ci) => {
       if (typeof v !== 'string' || !v) return;
       if (KNOWN_LOWER.test(v)) return;
-      if (tr && tr[ri]?.[ci] === v) return;          // όπως στο πρότυπο: δεν το έγραψε η εφαρμογή
+      if (tr && tr[ri]?.[ci] === v) return;          // as in the template: the app did not write it
       const where = tag + ' ' + n + '!' + String.fromCharCode(65 + (ci % 26)) + (ri + 1) + ' «' + v.slice(0, 40) + '»';
       if (/\b\d{4}-\d{2}-\d{2}\b/.test(v)) e.push(where + ' ημερομηνία ISO');
       if (/undefined|NaN|\[object|#REF|#VALUE|#DIV|#N\/A/.test(v)) e.push(where + ' σκουπίδια');
@@ -125,7 +126,7 @@ async function excelOf(s: AppState, d: ISODate, forms: boolean, errs: string[]) 
     try { const r = await f(); const w = r.warnings?.filter(x => /undefined|NaN|\[object/.test(x)) || []; errs.push(...w.map(x => d + ' ' + name + ' προειδοποίηση ' + x)); errs.push(...(await scan(d + ' ' + name, r.data, tpl)).slice(0, 5)); }
     catch (e: any) { errs.push(d + ' ' + name + ' ΣΦΑΛΜΑ ' + (e?.message || e)); }
   }
-  // Ημερήσια Διαταγή (Word) και κάθε έτοιμο έντυπο των Εντύπων, με όλους τους ενεργούς
+  // Ημερήσια Διαταγή (Word) and every ready form of Έντυπα, with all the active people
   if (forms) {
     try {
       const g = sigsOf(s, 'hd', null); const tags = hdTags(s.settings, d, { aydm: '', dn: '', ilxos: '', ax: [], op: [], t2: '', t3: '' }, g.sigs ?? g.def);
@@ -144,17 +145,17 @@ async function excelOf(s: AppState, d: ISODate, forms: boolean, errs: string[]) 
   }
 }
 
-// ---------- μία μέρα στο γραφείο ----------
+// ---------- one day at the office ----------
 const ST: TypeKey[] = ['LEAVE', 'LEAVE', 'SICK', 'STEP', 'NOS', 'HON', 'PUN', 'EY'];
 const BUG = (e: unknown) => e instanceof TypeError || e instanceof ReferenceError || e instanceof RangeError;
-const COV: Record<string, [number, number]> = {};   // εντολή → [πέρασαν, απορρίφθηκαν με μήνυμα κανόνα], μόνο για SOAK_STATS
+const COV: Record<string, [number, number]> = {};   // command → [applied, refused with a rule message], only for SOAK_STATS
 interface Run { s: AppState; errs: string[]; undoBad: string[]; thrown: number; cmds: number; undos: number; fills: number; empty: number; excel: number }
 async function simulate(seed: number): Promise<Run> {
   const { s: s0, cfg, r } = world(seed);
   const out: Run = { s: s0, errs: [], undoBad: [], thrown: 0, cmds: 0, undos: 0, fills: 0, empty: 0, excel: 0 };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'p8-')); const st = new Store(dir, WASM); await st.open(); st.commit(s0);
   const canon = (x: unknown): string => JSON.stringify(x, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
-  // λίστες KV: χωρίς σειρά (η αναίρεση ξαναβάζει τη γραμμή στο τέλος), και «λείπει» = κενό
+  // KV lists: order ignored (undo puts the row back at the end), and «missing» = empty
   const empt = (v: any): string => (v == null || (Array.isArray(v) ? !v.length : typeof v === 'object' && !Object.keys(v).length) ? 'κενό' : canon(Array.isArray(v) ? v.map(canon).sort() : v));
   const parts = (a: AppState): Record<string, string> => ({ people: canon(a.people), statuses: canon([...a.statuses].sort((x, y) => (x.id < y.id ? -1 : 1))), guards: canon(a.guards), caps: canon(a.caps), requests: canon([...a.requests].sort((x, y) => (x.id < y.id ? -1 : 1))), ...Object.fromEntries(KV_KEYS.map(k => [k, empt((a as any)[k])])) });
   const norm = (a: AppState) => canon(parts(a));
@@ -172,27 +173,27 @@ async function simulate(seed: number): Promise<Run> {
   const people = () => cur().people.filter(p => p.active);
   for (let i = 0; i < DAYS; i++) {
     const d = addDays(D0, i); const ppl = people();
-    // άδειες, ΣΤΕΠ, ποινές, νοσοκομείο
+    // leaves, ΣΤΕΠ, penalties, hospital
     if (ppl.length && r() < 0.5) { const type = pick(r, ST); const pids = [...new Set([pick(r, ppl).id, pick(r, ppl).id])]; const from = addDays(d, Math.floor(r() * 3)); act({ t: 'declare', cmd: { type, pids, from, to: addDays(from, Math.floor(r() * 6)), ...(type === 'LEAVE' ? { kind: 'Κανονική' } : {}), ...(type === 'PUN' ? { kind: 'Κράτηση', by: 'ΔΟΚΙΜΗ', reason: 'δοκιμή' } : {}), ...(type === 'STEP' && r() < 0.3 ? { open: true } : {}) } }, d); }
     if (r() < 0.12) { const o = cur().statuses.filter(x => x.from <= d && x.to >= d); if (o.length) act({ t: 'endStatus', id: pick(r, o).id }, d); }
     if (r() < 0.12) { const o = cur().statuses.filter(x => x.type === 'LEAVE' && x.from <= d && x.to >= d); if (o.length) act({ t: 'endLeave', id: pick(r, o).id, date: d, time: '12:00' }, d); }
-    // έξοδοι
+    // outs
     if (ppl.length && r() < 0.3) act({ t: 'outs', date: d, changes: ppl.filter(() => r() < 0.3).map(p => ({ pid: p.id, from: null, to: 'OUT' as const })) }, d);
-    // νέος στρατιώτης, φεύγων (μονάδα: κίνηση δύναμης), σβήσιμο από τη δύναμη
+    // new soldier, leaver (unit: strength move), removal from the strength
     if (r() < 0.06) { const p = fakePeople(1)[0]; const { id: _i, active: _a, ...np } = { ...p, last: 'ΝΕΟΣ' + i, asm: String(800000 + i) } as Person; void _i; void _a; act({ t: 'addPerson', person: np as any }, d); }
     if (cfg.unit && ppl.length > 1 && r() < 0.05) act({ t: 'addMove', pid: pick(r, ppl).id, dir: 'out', why: 'Μετάθεση', on: addDays(d, Math.floor(r() * 4)) }, d);
     if (cfg.unit) act({ t: 'applyMoves' }, d);
     if (ppl.length > 3 && r() < 0.03) act({ t: 'updatePerson', person: { ...pick(r, ppl), active: false } }, d);
-    // στελέχη
+    // cadre
     const cl = cur().cadreList.filter(c => c.active);
     if (cl.length && r() < 0.2) { const f = addDays(d, Math.floor(r() * 10)); act({ t: 'addCadreAbs', abs: { cid: pick(r, cl).id, kind: pick(r, ['ka', 'amd', 'apal', 'yp', 'nos']), from: f, to: addDays(f, Math.floor(r() * 6)) }, replace: false }, d); }
     if (cl.length && r() < 0.15) act({ t: 'saveCadreDuty', duty: { date: addDays(d, Math.floor(r() * 3)), svc: pick(r, ['a', 'b', 'c']), cid: pick(r, cl).id } }, d);
-    // όπλα και υλικό
+    // weapons and equipment
     const as = cur().assets || [];
     if (as.length && r() < 0.3) { const a = pick(r, as); const q = r(); act({ t: 'assetHolder', id: a.id, holder: q < 0.5 && ppl.length ? { k: 'person', pid: pick(r, ppl).id } : q < 0.7 && cl.length ? { k: 'cadre', cid: pick(r, cl).id } : q < 0.8 ? { k: 'unit', name: 'ΑΛΛΗ ΙΛΗ' } : null, date: d }, d); }
     if (cfg.weapons && ppl.length && r() < 0.1) act({ t: 'weaponOut', pids: [pick(r, ppl).id], reason: 'ΔΟΚΙΜΗ', day: d, time: '10:00' }, d);
     if (r() < 0.1) { const o = cur().weaponLog.filter(x => !x.inDay); if (o.length) act({ t: 'weaponIn', ids: [pick(r, o).id], day: d, time: '15:00' }, d); }
-    // αιτήσεις, οχήματα, αλλαγές ώρας, αλλαγή λειτουργίας, ανταλλαγή θέσεων, σβήσιμο κατάστασης
+    // requests, vehicles, time changes, mode change, seat swap, status deletion
     if (ppl.length && r() < 0.1) act({ t: 'addRequest', req: { pid: pick(r, ppl).id, date: d, text: 'ΔΟΚΙΜΗ', ...(r() < 0.6 ? { leave: { type: 'LEAVE', kind: 'Κανονική', from: addDays(d, 2), to: addDays(d, 2 + Math.floor(r() * 5)) } } : {}) } }, d);
     if (r() < 0.1) { const w = cur().requests.filter(x => !x.decision); if (w.length) act({ t: 'decideRequest', id: pick(r, w).id, ok: r() < 0.7 }, d); }
     const veh = (cur().assets || []).filter(a => a.cat === 'troxofora');
@@ -203,7 +204,7 @@ async function simulate(seed: number): Promise<Run> {
     if (r() < 0.04) act({ t: 'clearDay', date: addDays(d, 1 + Math.floor(r() * 3)) }, d);
     if (r() < 0.05) { const o = cur().statuses; if (o.length) act({ t: 'deleteStatus', id: pick(r, o).id }, d); }
     if (r() < 0.03) act({ t: 'setPhase', phase: r() < 0.5 ? 'sven' : 'spen' }, d);
-    // υπηρεσίες: η αυτόματη συμπλήρωση της μέρας (και λίγο μπροστά)
+    // duties: the autofill of the day (and a little ahead)
     const before = cur().guards[d] || {}; const res = act({ t: 'autofill', date: d }, d);
     if (res) {
       out.fills++; const m = /(\d+) έμειναν κενές/.exec(res.text); if (m) out.empty += +m[1];
@@ -213,7 +214,7 @@ async function simulate(seed: number): Promise<Run> {
         if (!valid.has(k)) out.errs.push(d + ' ' + k + ': γέμισε θέση που δεν υπάρχει');
         if (g[k] > 0) {
           if (guardUnavailable({ ...s, guards: { ...s.guards, [d]: { ...g, [k]: undefined as any } } }, d, g[k], k) && !/πάνω από|Μόνιμος|ΠΡΟΣΟΧΗ|Χωρίς άλλη επιλογή|κενές/.test(res.text)) out.errs.push(d + ' ' + k + ': η αυτόματη έβαλε τον ' + g[k] + ' που δεν μπορεί (' + String(guardUnavailable({ ...s, guards: { ...s.guards, [d]: { ...g, [k]: undefined as any } } }, d, g[k], k)) + '), χωρίς ειδοποίηση · ' + res.text.slice(0, 300));
-          // ανεξάρτητα από τους κανόνες της εφαρμογής: ολόκληρη μέρα σε άδεια, αναρρωτική, νοσοκομείο ή ΣΤΕΠ → όχι σε υπηρεσία, εκτός μόνιμου ή ειδοποίησης
+          // independent of the app's rules: a whole day on leave, sick leave, hospital or ΣΤΕΠ → not on duty, except a permanent person or a warning
           const gone = s.statuses.find(x => x.pid === g[k] && ['LEAVE', 'SICK', 'NOS', 'HON'].includes(x.type) && x.from < d && d < x.to);
           if (gone && !/Χωρίς άλλη επιλογή|ΠΡΟΣΟΧΗ|Μόνιμος/.test(res.text) && !(s.settings.fixed && Object.values(s.settings.fixed).includes(g[k]))) out.errs.push(d + ' ' + k + ': ' + g[k] + ' σε ' + gone.type + ' ' + gone.from + '–' + gone.to + ' βγήκε σε υπηρεσία');
           if (twoMode(s) === 'never' && (times.get(g[k]) || 0) > 1) out.errs.push(d + ' ' + k + ': ' + g[k] + ' σε δύο θέσεις');
@@ -223,7 +224,7 @@ async function simulate(seed: number): Promise<Run> {
     }
     if (r() < 0.07) act({ t: 'autofillRange', dates: [addDays(d, 1), addDays(d, 2)] }, d);
     if (r() < 0.05) { const t = cur().guards[d]; if (t) { const who = Object.values(t)[0]; if (who != null) act({ t: 'setDutyOnce', date: d, who: who > 0 ? String(who) : 'c:' + who, once: r() < 0.5 }, d); } }
-    // κάθε μέρα: οι δυνάμεις συμφωνούν, τα όπλα έχουν έναν κάτοχο
+    // every day: the strengths agree, the weapons have one holder
     for (const x of [d, addDays(d, 1)]) out.errs.push(...check(cur(), x).map(e => e));
     linkErrors(cur(), d, out.errs);
     const rg = registry(cur()).filter(x => x.cat?.kind === 'weapon'); const seen = new Set<string>(); const prim = new Set<string>(); const dup = new Set<string>();

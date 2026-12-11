@@ -1,6 +1,6 @@
 // biome-ignore-all format: dense test code, kept line for line as in main
-// Δυναμολόγιο ΑΛΛΗΣ μονάδας (phase 4), εγγραφή πίσω: μόνο αντιστοιχισμένες στήλες/γραμμές, τύποι και σύνοψη άθικτα, κανένα σβήσιμο, κύκλος
-// εγγραφής-ανάγνωσης. Χωριστά από την ανάγνωση (test/roster-unit.test.ts) μόνο για να τρέχουν παράλληλα. FUZZ_N όπως εκεί (προεπιλογή 30, εδώ ως 20).
+// Δυναμολόγιο of ANOTHER unit (phase 4), writing back: only mapped columns/rows, formulas and summary untouched, nothing deleted, a
+// write-read round trip. Apart from the reading (test/roster-unit.test.ts) only so they run in parallel. FUZZ_N as there (default 30, here up to 20).
 import { describe, it, expect, afterAll } from 'vitest';
 import { Workbook } from '../src/main/xlsx';
 import { safeWrite } from '../src/main/safeWrite';
@@ -30,12 +30,12 @@ describe('εγγραφή πίσω', () => {
       state = apply(state, { t: 'importPeople', rows: rd.rows, source: 'x', deactivateMissing: false }, ctx()).state;
       const snap = ownSnap(master, b, state.people);
       expect(Object.keys(snap).length).toBe(state.people.length);
-      // αλλαγές στην εφαρμογή: ΙΛΗ και βαθμός ενός, νέος στρατιώτης, και ένας που άλλαξε το κελί του ο ίδιος ο χρήστης
+      // changes in the app: ΙΛΗ and rank of one, a new soldier, and one whose cell the user changed himself
       const [a, c] = state.people; const present = [...new Set(g.people.map(p => p.code))]; const mine = g.people.find(p => p.last === a.last)!.code;
       const alt = present.find(x => x !== mine); if (!alt) continue; const other = 'ΙΛΗ ' + alt.replace(/[^Α-Ω0-9]/g, '');
       const edited = { ...a, sub: other, rank: a.rank === 'ΣΤΡ' ? 'ΔΝΕΑΣ' : 'ΣΤΡ' };
       const fresh = { id: 900, rank: 'ΣΤΡ', spec: 'ΠΖ', last: 'ΝΕΟΣΥΝΤΑΧΘΕΙΣ', first: 'ΚΩΣΤΑΣ', father: '', asm: '', phone: '', room: null, si: '', post: null, role: null, essos: '', attached: false, active: true, notes: '', added: '2026-11-10', sub: other } as never;
-      const tr = master.rows[g.people.find(p => p.last === c.last)!.r]; // ο χρήστης έγραψε δικό του κείμενο στο κελί βαθμού του c
+      const tr = master.rows[g.people.find(p => p.last === c.last)!.r]; // the user wrote his own text in the rank cell of c
       void tr;
       const mod = master.rows.map(r => [...(r || [])]); const cr = g.people.find(p => p.last === c.last)!.r; mod[cr][b.cols.rank] = 'ΔΙΚΟ ΜΟΥ ΚΕΙΜΕΝΟ';
       const sheet2: RawSheet = { ...master, rows: mod };
@@ -47,22 +47,22 @@ describe('εγγραφή πίσω', () => {
       expect(plan.sets.some(x => x.r === cr && x.c === b.cols.rank), 'δικό σου κείμενο μένει').toBe(false);
       expect(plan.conflicts!.length).toBeGreaterThan(0);
       stat.refused += rep.refused.length;
-      // νέος: στην πρώτη κενή αριθμημένη γραμμή μετά τους ανθρώπους
+      // new one: in the first empty numbered row after the people
       const nr = plan.sets.filter(x => x.c === b.cols.last || x.c === b.cols.first || x.c === b.cols.name); expect(nr.length).toBeGreaterThan(0); stat.news++;
       const lastP = Math.max(...g.people.map(p => p.r)); expect(Math.min(...nr.map(x => x.r))).toBe(lastP + 1);
       const out = await Workbook.open(await wb.save()); const after = await out.values(g.master, 2000, 200);
-      // τίποτα εκτός σχεδίου δεν άλλαξε· καμία γραμμή δεν χάθηκε
+      // nothing outside the plan changed; no row was lost
       const planned = new Set(plan.sets.map(x => x.r + ':' + x.c));
       for (let r = 0; r < master.rows.length; r++) for (let cc = 0; cc < (master.rows[r] || []).length; cc++) if (!planned.has(r + ':' + cc)) expect(cellText(after[r]?.[cc]), 'seed ' + seed + ' ' + r + ':' + cc).toBe(cellText(master.rows[r][cc]));
       expect(g.people.every(p => cellText(after[p.r]?.[b.cols.aa]) !== '' )).toBe(true);
-      // σύνοψη: ο τύπος μένει
+      // summary: the formula stays
       const sm = out.sheetNames().includes(g.summary); expect(sm).toBe(true);
       for (const ref of g.formulaCells) expect((await out.sheet(g.summary)).hasFormula(ref), ref).toBe(true);
       expect(plan.other!.length).toBe(0);
-      // κύκλος: διαβάζοντας ξανά βρίσκουμε τα ίδια πρόσωπα με τις αλλαγές
+      // round trip: reading again finds the same people with the changes
       const rd2 = readOwnRoster({ name: g.master, rows: after }, { settings: state.settings, people: state.people, ros });
       const back = rd2.rows.find(r => r.last === a.last)!; expect(back.sub).toBe(other); expect(rd2.rows.some(r => r.last === 'ΝΕΟΣΥΝΤΑΧΘΕΙΣ')).toBe(true);
-      // ό,τι έγραψε η εφαρμογή είναι με κεφαλαία
+      // whatever the app wrote is in capitals
       for (const w of rep.written) if (typeof w.value === 'string') expect(w.value).toBe(w.value.toUpperCase());
       void personVals; did++;
     }

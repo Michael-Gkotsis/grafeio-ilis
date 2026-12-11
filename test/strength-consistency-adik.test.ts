@@ -1,7 +1,8 @@
 // biome-ignore-all format: ported from main as it is (dense lines); the checks are the same
-// Οι «δυνάμεις» να συμφωνούν μεταξύ τους (Michael, 2/11: «δεν χρειάζεται να δείχνουν τα ίδια… αλλά να είναι consistent μεταξύ τους»).
-// Κάθε οθόνη μετρά στη δική της στιγμή (Σήμερα/Δύναμη: τώρα· ΗΚΑΙ: 08:00· ΔΥΝΑΜΗ του Excel: η ώρα εξόδου), αλλά στην ίδια στιγμή
-// λένε το ίδιο, κάθε άτομο μία φορά. Τυχαίες επαναλήψιμες δύο εβδομάδες (outs-gen), πολλές ώρες της μέρας. Μόνο ψεύτικα ονόματα.
+// The «δυνάμεις» (strength counts) agree with each other (Michael, 2/11: "they don't need to show the same… but they must be
+// consistent with each other"). Each screen counts at its own moment (Σήμερα/Δύναμη: now; ΗΚΑΙ: 08:00; the Excel ΔΥΝΑΜΗ: the
+// out time), but at the same moment they say the same, each person once. Random repeatable two weeks (outs-gen), many hours of
+// the day. Only fake names.
 // One case of the strength-consistency*.test.ts files (one file per case, so the cases run in parallel; same seeds,
 // days and checks). outs-gen numbers what it generates with one counter per module: idsFrom starts it where the single
 // file had it before this case, so every generated state is the same as before the split.
@@ -12,8 +13,8 @@ import type { AppState, TypeKey } from '../src/shared/domain';
 
 beforeAll(() => idsFrom(18090));
 
-// Άγνοια / Λιποταξία / Αδικαιολόγητη απουσία (Michael, 17/11): απόντες που μετρούν στη στήλη «Αγνοούμενοι / Αδικαιολογήτως Απών» της ΗΚΑΙ.
-// Κάθε τρίτη άδεια ή νοσοκομείο των τυχαίων δεδομένων γίνεται, με τη σειρά, μία από τις τρεις· οι αριθμοί των οθονών συμφωνούν και με αυτές.
+// Άγνοια / Λιποταξία / Αδικαιολόγητη απουσία (Michael, 17/11): absentees counted in the ΗΚΑΙ column «Αγνοούμενοι / Αδικαιολογήτως Απών».
+// Every third leave or hospital stay of the random data becomes, in turn, one of the three; the screens' numbers agree with these too.
 const ADIK: TypeKey[] = ['AGN', 'LIP', 'ADK'];
 const withAdik = (s: AppState): AppState => {
   let i = 0, n = 0;

@@ -1,7 +1,8 @@
 // biome-ignore-all format: moved from test/perf.test.ts as it is (dense lines); the checks are the same
-// Φύλακας απόδοσης, οι νέες λειτουργίες (έλεγχος 25/11, Π7): ίδια όρια και ίδιες μετρήσεις με το test/perf.test.ts, σε δικό τους
-// αρχείο ώστε το χτίσιμο της κατάστασης (bench/state.ts full, το μεγαλύτερο μέρος του χρόνου) να τρέχει παράλληλα με τα υπόλοιπα.
-// Τα όρια είναι πολύ πάνω από τους σημερινούς χρόνους: πιάνουν μόνο πραγματική χειροτέρευση. Λεπτομέρειες: npm run bench:full.
+// Performance guard, the new features (check of 25/11, Π7): the same limits and the same measurements as test/perf.test.ts, in
+// their own file, split off so that building the state (bench/state.ts full, most of the time) ran in parallel with the rest
+// (the `perf` project now runs its files one at a time).
+// The limits are far above today's times: they catch only a real regression. Details: npm run bench:full.
 import { describe, it, expect } from 'vitest';
 import { apply } from '../src/shared/commands';
 import { addDays } from '../src/shared/dates';
@@ -14,8 +15,8 @@ const ms = (f: () => unknown) => { const a = performance.now(); f(); return perf
 
 describe('απόδοση με ρεαλιστικά δεδομένα', () => {
   const ctx = { today: END, newId: (() => { let i = 0; return () => 'p' + ++i; })() };
-  // έλεγχος 25/11 (Π7): και ό,τι μπήκε 13/11–24/11 (bench/state.ts full): 30 υπηρεσίες ως 10 άτομα/νούμερο, «Μόνο στελέχη», μόνιμα,
-  // όριο, 60 στελέχη με πρόγραμμα, 620 εγγραφές μητρώου. Σημερινοί χρόνοι: ~10 ms η καθεμία, η αυτόματη στρατιωτών ~100 θέσεων ~200 ms
+  // check of 25/11 (Π7): also what came in 13/11–24/11 (bench/state.ts full): 30 services of up to 10 people/shift, «Μόνο στελέχη»,
+  // permanent ones, limit, 60 cadre with a schedule, 620 register entries. Today's times: ~10 ms each, the soldiers' autofill of ~100 seats ~200 ms
   it('νέες λειτουργίες (στελέχη, μητρώο, πολλές υπηρεσίες) μένουν γρήγορες', () => {
     const f = benchState({ n: 180, days: 35, end: END, full: true });
     expect(f.assets!.length).toBeGreaterThan(600); expect(f.cadreDuties!.length).toBeGreaterThan(50);
