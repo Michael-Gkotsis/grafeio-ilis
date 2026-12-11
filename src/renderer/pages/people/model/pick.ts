@@ -6,7 +6,6 @@
 // Owner layer: renderer/pages/people. Why: 120 transfers need «Όλος ο θάλαμος» and «Όλη η ΕΣΣΟ», not 120 clicks.
 // Covering test: test/pr21-leave-view.test.ts.
 import { useCallback, useState } from 'react';
-import { useReadOnly } from '../../../shared/model';
 import { essoKeyOf } from '../../../../core/people/unitMode';
 import type { Person } from '../../../../core/model/person';
 
@@ -41,7 +40,5 @@ export function usePick() {
     setPicking(false);
     setPicked(new Set());
   }, []);
-  // a read-only office ticks nobody (the bar only writes), also when the mode was on before the office changed
-  const ro = useReadOnly();
-  return { picking: picking && !ro, setPicking, picked, toggle, add, stop, clear: () => setPicked(new Set()) };
+  return { picking, setPicking, picked, toggle, add, stop, clear: () => setPicked(new Set()) };
 }

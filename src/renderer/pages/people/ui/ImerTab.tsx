@@ -11,7 +11,7 @@ import type { Person } from '../../../../shared/domain';
 import type { ImerPart } from '../../../../shared/imer';
 import { rankTxt } from '../../../../shared/ranks';
 import { cx } from '../../../shared/lib/cx';
-import { useReadOnly, Writable } from '../../../shared/model';
+import { Writable } from '../../../shared/model';
 import { Button, Icon, PageHeader, Segmented } from '../../../shared/ui';
 import { SigsMenu } from '../../../widgets/export';
 import { useImer } from '../model/useImer';
@@ -145,11 +145,10 @@ function toolbar(m: ImerModel) {
   );
 }
 
-// One day cell: its code, colour and the click or key that opens the cell dialog.
+// One day cell: its code, colour and the click or key that opens the cell dialog (`ro`: a plain cell, no focus, no press).
 function dayCell(m: ImerModel, p: Person, c: ImerModel['sections'][number]['cells'][number][number], d: ISODate) {
-  const { today, setPick } = m;
+  const { today, setPick, ro } = m;
   return (
-    // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a td with role="button" as before
     <td
       key={d}
       className={cx(
@@ -159,18 +158,21 @@ function dayCell(m: ImerModel, p: Person, c: ImerModel['sections'][number]['cell
         d > today && !c.code && 'is-future',
         d === today && 'is-today',
       )}
-      tabIndex={0}
-      // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: frozen DOM, as before
-      role="button"
+      tabIndex={ro ? undefined : 0}
+      role={ro ? undefined : 'button'}
       aria-label={p.last + ' ' + p.first + ' ' + dm(d) + (c.code ? ': ' + c.code : ': κενό')}
       data-tip={c.hand ? 'Με το χέρι' + (c.auto ? ' (αυτόματα: ' + c.auto + ')' : '') : undefined}
-      onClick={() => setPick({ p, d })}
-      onKeyDown={(e: KeyboardEvent<HTMLTableCellElement>) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          setPick({ p, d });
-        }
-      }}
+      onClick={ro ? undefined : () => setPick({ p, d })}
+      onKeyDown={
+        ro
+          ? undefined
+          : (e: KeyboardEvent<HTMLTableCellElement>) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setPick({ p, d });
+              }
+            }
+      }
     >
       {c.code}
     </td>
@@ -265,8 +267,7 @@ function gridTable(m: ImerModel) {
 /** The «Ημερολόγιο κωλυομένων» tab. */
 export function ImerTab() {
   const m = useImer();
-  const { n, grid, pick, setPick, codes, setCodes, run, undoMark, toast, go } = m;
-  const ro = useReadOnly(); // a cell of a read-only office opens nothing: its dialog saves
+  const { n, grid, pick, setPick, codes, setCodes, run, undoMark, toast, go, ro } = m;
   return (
     <div>
       {header(m, ro)}

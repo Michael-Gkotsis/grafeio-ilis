@@ -8,14 +8,14 @@
 import { DOW_INI, DOW_ORDER } from '../../../../shared/cadreDuty';
 import { rankTxt } from '../../../../shared/ranks';
 import type { Cadre } from '../../../../shared/domain';
-import { Writable } from '../../../shared/model';
+import { useReadOnly, Writable } from '../../../shared/model';
 import { Alert, Button, DateField, Dialog, Select, Why, type ValueEvent } from '../../../shared/ui';
 import { useDutyPersonForm, type DutyPersonDraft } from '../model/useDutyPersonForm';
 
 /** The weekday names, Sunday first (the same order as `weekday()`). */
 export const DOW_FULL = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
 
-type Draft = ReturnType<typeof useDutyPersonForm>;
+type Draft = ReturnType<typeof useDutyPersonForm> & { ro: boolean };
 
 /** A date box that is grey until its check box is on. */
 function UntilDate({
@@ -43,7 +43,7 @@ function UntilDate({
 
 /** The three restrictions with their dates. */
 function Restrictions({ d }: { d: Draft }) {
-  const { f, set, cfg } = d;
+  const { f, set, cfg, ro } = d;
   const all = cfg.groups.flatMap((g) => g.services);
   const toggle = (id: string) =>
     set('onlySvc', f.onlySvc.includes(id) ? f.onlySvc.filter((x) => x !== id) : [...f.onlySvc, id]);
@@ -51,18 +51,18 @@ function Restrictions({ d }: { d: Draft }) {
     <div className="field">
       <span className="field__label">Περιορισμοί</span>
       <label className="check duty__row">
-        <input type="checkbox" checked={f.none} onChange={(e) => set('none', e.target.checked)} />
+        <input type="checkbox" disabled={ro} checked={f.none} onChange={(e) => set('none', e.target.checked)} />
         <span>
           Ελαφράς υπηρεσίας: <b>καμία υπηρεσία</b>
         </span>{' '}
-        ως <UntilDate id="dp-n" value={f.noneUntil} on={(v) => set('noneUntil', v)} disabled={!f.none} />
+        ως <UntilDate id="dp-n" value={f.noneUntil} on={(v) => set('noneUntil', v)} disabled={ro || !f.none} />
       </label>
       <label className="check duty__row">
-        <input type="checkbox" checked={f.only} onChange={(e) => set('only', e.target.checked)} />
+        <input type="checkbox" disabled={ro} checked={f.only} onChange={(e) => set('only', e.target.checked)} />
         <span>
           Ελαφράς υπηρεσίας: <b>μόνο</b>
         </span>{' '}
-        ως <UntilDate id="dp-o" value={f.onlyUntil} on={(v) => set('onlyUntil', v)} disabled={!f.only} />
+        ως <UntilDate id="dp-o" value={f.onlyUntil} on={(v) => set('onlyUntil', v)} disabled={ro || !f.only} />
       </label>
       {f.only && (
         <div className="duty__chips">
@@ -72,6 +72,7 @@ function Restrictions({ d }: { d: Draft }) {
                 key={v.id}
                 type="button"
                 className="ui-chip"
+                disabled={ro}
                 aria-pressed={f.onlySvc.includes(v.id)}
                 onClick={() => toggle(v.id)}
               >
@@ -84,16 +85,17 @@ function Restrictions({ d }: { d: Draft }) {
         </div>
       )}
       <label className="check duty__row">
-        <input type="checkbox" checked={f.no24} onChange={(e) => set('no24', e.target.checked)} />
+        <input type="checkbox" disabled={ro} checked={f.no24} onChange={(e) => set('no24', e.target.checked)} />
         <span>
           <b>Όχι 24ωρες</b> (π.χ. μητέρα) ως
         </span>{' '}
-        <UntilDate id="dp-24" value={f.no24Until} on={(v) => set('no24Until', v)} disabled={!f.no24} />
+        <UntilDate id="dp-24" value={f.no24Until} on={(v) => set('no24Until', v)} disabled={ro || !f.no24} />
       </label>
       {f.no24 && (
         <input
           className="ui-input"
           aria-label="Αιτία"
+          disabled={ro}
           placeholder="π.χ. μητέρα: η μέρα που το παιδί κλείνει την ηλικία του κανόνα"
           value={f.no24Why}
           onChange={(e) => set('no24Why', e.target.value)}
@@ -106,7 +108,7 @@ function Restrictions({ d }: { d: Draft }) {
 
 /** The group and the own limit. */
 function GroupLimit({ c, d }: { c: Cadre; d: Draft }) {
-  const { f, set, cfg, lim } = d;
+  const { f, set, cfg, lim, ro } = d;
   return (
     <>
       <div className="field">
@@ -116,6 +118,7 @@ function GroupLimit({ c, d }: { c: Cadre; d: Draft }) {
         <Select
           id="dp-g"
           className="ui-input"
+          disabled={ro}
           value={f.group}
           onChange={(e: ValueEvent) => set('group', e.target.value)}
         >
@@ -133,6 +136,7 @@ function GroupLimit({ c, d }: { c: Cadre; d: Draft }) {
           <Select
             className="ui-input"
             aria-label="Όριο τον μήνα"
+            disabled={ro}
             style={{ maxWidth: '280px' }}
             value={f.own ? 'own' : 'all'}
             onChange={(e: ValueEvent) => set('own', e.target.value === 'own')}
@@ -147,6 +151,7 @@ function GroupLimit({ c, d }: { c: Cadre; d: Draft }) {
             <input
               className="ui-input"
               aria-label="Δικός του αριθμός"
+              disabled={ro}
               type="number"
               min="0"
               max="31"
@@ -162,7 +167,7 @@ function GroupLimit({ c, d }: { c: Cadre; d: Draft }) {
 }
 
 /** The weekday buttons. */
-function Weekdays({ f, set }: { f: DutyPersonDraft; set: Draft['set'] }) {
+function Weekdays({ f, set, ro }: { f: DutyPersonDraft; set: Draft['set']; ro: boolean }) {
   return (
     <div className="field">
       <span className="field__label">Μέρες της εβδομάδας που δεν θέλει</span>
@@ -172,6 +177,7 @@ function Weekdays({ f, set }: { f: DutyPersonDraft; set: Draft['set'] }) {
             key={d}
             type="button"
             className="ui-chip duty__dow"
+            disabled={ro}
             aria-pressed={f.noDow.includes(d)}
             aria-label={DOW_FULL[d]}
             onClick={() => set('noDow', f.noDow.includes(d) ? f.noDow.filter((x) => x !== d) : [...f.noDow, d])}
@@ -193,20 +199,20 @@ export interface DutyPersonDialogProps {
 
 /** The dialog. */
 export function DutyPersonDialog({ c, onClose }: DutyPersonDialogProps) {
-  const d = useDutyPersonForm(c, onClose);
-  const { f, set, dirty, bad, save } = d;
+  // opened from a read-only office it only shows (Office levels 1.7): every field is disabled, nothing to lose on close
+  const d = { ...useDutyPersonForm(c, onClose), ro: useReadOnly() };
+  const { f, set, dirty, bad, save, ro } = d;
   return (
     <Dialog
       title={'Στοιχεία υπηρεσιών · ' + rankTxt(c) + ' ' + c.last + ' ' + c.first}
       onClose={onClose}
-      dirty={dirty && 'Δεν αποθηκεύτηκαν οι αλλαγές. Αν κλείσεις, χάνονται.'}
+      dirty={!ro && dirty && 'Δεν αποθηκεύτηκαν οι αλλαγές. Αν κλείσεις, χάνονται.'}
       footer={
         <>
           <Why text={bad && 'Έλεγξε το όριο και τις υπηρεσίες'} />
           <Button variant="outline" onClick={onClose}>
             Άκυρο
           </Button>
-          {/* opened from a read-only office it only shows (Office levels 1.7) */}
           <Writable>
             <Button disabled={bad} why="Έλεγξε το όριο και τις υπηρεσίες" onClick={save}>
               Αποθήκευση
@@ -217,7 +223,7 @@ export function DutyPersonDialog({ c, onClose }: DutyPersonDialogProps) {
     >
       <GroupLimit c={c} d={d} />
       <Restrictions d={d} />
-      <Weekdays f={f} set={set} />
+      <Weekdays f={f} set={set} ro={ro} />
       <Alert tone="info">
         <span>
           Ο ακριβής κανόνας της Ταξιαρχίας για ελαφράς υπηρεσίας και μητέρες (ηλικία παιδιού, ποιες υπηρεσίες) είναι

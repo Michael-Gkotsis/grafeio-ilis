@@ -262,25 +262,23 @@ describe('«Δυναμολόγιο» in a read-only office: the last write gestu
     check((s) => tab(s, 'cal'), ['Σύρε πάνω στις μέρες ενός στρατιώτη'], ['Υπόμνημα']);
     check((s) => tab(s, 'imer'), ['Πάτα ένα κελί'], ['Γεμίζει μόνο του από άδειες, ιατρικά, υπηρεσίες και πόστα.']);
   });
-  it('the «Επιλογή» bar turned on in the own office is gone when the office turns read-only, back after', () => {
-    let scope: ScopeName = 'own';
-    const session = startSession(() => tab(scope, 'list'));
-    type Row = { key: string; onClick?: () => void };
-    try {
-      session.render();
-      const menu = session.elements().find((r) => Array.isArray(r.props.sections));
-      const rows = (menu!.props.sections as { rows: Row[] }[]).flatMap((x) => x.rows);
-      rows.find((r) => r.key === 'pick')?.onClick?.();
-      const BAR = 'aria-label="Επιλογή στρατιωτών"';
-      expect(session.render()).toContain(BAR);
-      for (const s of RO) {
-        scope = s;
-        expect(session.render(), s).not.toContain(BAR);
+  it('no «Επιλογή» to turn on in a read-only office, so no bar; the own office turns it on', () => {
+    const EVENT = { preventDefault() {}, stopPropagation() {}, target: {}, currentTarget: {} };
+    for (const s of [...RO, 'own'] as ScopeName[]) {
+      const session = startSession(() => tab(s, 'list'));
+      try {
+        session.render();
+        // only what is drawn can be pressed: the «⋯» of the list, then its «Επιλογή…»
+        const press = (label: RegExp) => {
+          for (const r of session.handlers('onClick', label)) (r.props.onClick as (e: object) => void)(EVENT);
+          session.render();
+        };
+        press(/Περισσότερα/);
+        press(/^Επιλογή…/);
+        expect(session.render().includes('aria-label="Επιλογή στρατιωτών"'), s).toBe(s === 'own');
+      } finally {
+        session.stop();
       }
-      scope = 'own';
-      expect(session.render()).toContain(BAR);
-    } finally {
-      session.stop();
     }
   });
 });
