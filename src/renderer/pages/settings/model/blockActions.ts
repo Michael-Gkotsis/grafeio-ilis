@@ -26,7 +26,7 @@ type ToastFn = ReturnType<typeof useToast>;
  *   services of the shown form `goneList`
  */
 export function blockActions(settings: Settings, run: Run, toast: ToastFn, setPick: (p: Phase) => void, phase: Phase) {
-  // ΣΒΕΝ/ΣΠΕΝ are not deleted: «Κρύψε» (they stay as the base of the own forms); the «Κρυμμένα έντυπα» line shows them again
+  // ΣΒΕΝ/ΣΠΕΝ are not deleted: «Κρύψε» (they stay as the base of the own forms); the «Κρυμμένα σετ υπηρεσιών» line shows them again
   const hide = async (id: 'sven' | 'spen', on: boolean) => {
     if (await run({ t: 'hidePhase', id, hide: on }, false)) {
       if (on) setPick(settings.phase || 'sven');

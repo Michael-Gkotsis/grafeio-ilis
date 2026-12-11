@@ -3,7 +3,7 @@
  *
  * Purpose: the look of ui/sections/BlocksCard.tsx and BlockExtras.tsx: one line per service and per Λ/Υ and Δ/Υ
  *   (number, name with badges, grey line, «Ενεργή», «Επεξεργασία», «⋯»; main #531), the forms as tabs, the «Κρύψε»
- *   bar of ΣΒΕΝ/ΣΠΕΝ and the «Διαγραμμένες» / «Κρυμμένα έντυπα» line.
+ *   bar of ΣΒΕΝ/ΣΠΕΝ and the «Διαγραμμένες» / «Κρυμμένα σετ υπηρεσιών» line.
  * Does NOT: style the shared Button, Badge, chip or checkbox.
  * Owner layer: renderer/pages/settings. Imported by pages/pages.css into layer(pages).
  * Why: port of main #430 (Michael 1/12) and #531 (Michael 3/12). Own classes, because legacy.css is the last layer. Tokens only, no nesting,

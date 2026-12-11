@@ -59,7 +59,7 @@ export function handleDelPhase(s: AppState, c: CommandOf<'delPhase'>, ctx: Ctx):
   if (!used)
     return {
       state: { ...s, settings: { ...s.settings, phases: s.settings.phases!.filter((x) => x.id !== c.id) } },
-      text: 'Διαγράφηκε το έντυπο υπηρεσιών ΦΡΟΥΡΑ ' + f.name,
+      text: 'Διαγράφηκε το σετ υπηρεσιών ΦΡΟΥΡΑ ' + f.name,
       files: [],
     };
   const { guards, gone } = dropFrom(s, ctx, mine);
@@ -68,7 +68,7 @@ export function handleDelPhase(s: AppState, c: CommandOf<'delPhase'>, ctx: Ctx):
   );
   return {
     state: { ...s, guards, settings: { ...s.settings, phases } },
-    text: 'Διαγράφηκε το έντυπο υπηρεσιών ΦΡΟΥΡΑ ' + f.name + ' (μένει κρυμμένο για το ιστορικό' + goneTxt(gone) + ')',
+    text: 'Διαγράφηκε το σετ υπηρεσιών ΦΡΟΥΡΑ ' + f.name + ' (μένει κρυμμένο για το ιστορικό' + goneTxt(gone) + ')',
     files: [],
   };
 }
@@ -78,7 +78,7 @@ export function handleHidePhase(s: AppState, c: CommandOf<'hidePhase'>): Result 
   if (c.hide === cur.includes(c.id)) return { state: s, text: '', files: [] };
   if (c.hide && (s.settings.phase || 'sven') === c.id)
     throw new Error('Ισχύει τώρα: διάλεξε πρώτα άλλο έντυπο στις Θέσεις');
-  if (c.hide && phaseList(s.settings).length < 2) throw new Error('Πρέπει να μείνει τουλάχιστον ένα έντυπο υπηρεσιών');
+  if (c.hide && phaseList(s.settings).length < 2) throw new Error('Πρέπει να μείνει τουλάχιστον ένα σετ υπηρεσιών');
   const list = c.hide ? [...cur, c.id] : cur.filter((x) => x !== c.id);
   const settings = { ...s.settings };
   if (list.length) settings.phasesOff = list;

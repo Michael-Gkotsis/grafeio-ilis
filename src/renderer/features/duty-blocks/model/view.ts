@@ -1,4 +1,4 @@
-// Pure rules of the service-block dialogs («Νέα υπηρεσία», «Επεξεργασία», «Νέο έντυπο υπηρεσιών»).
+// Pure rules of the service-block dialogs («Νέα υπηρεσία», «Επεξεργασία», «Νέο σετ υπηρεσιών»).
 // Purpose: the starting form, number labels, validation message, shape preview facts, the saved command and the phase
 //   naming, as plain functions that a test can call without React.
 // Does NOT: read the store, render, or run commands (the hook `useBlockForm` and the dialogs do).
@@ -276,7 +276,7 @@ export function addedToastText(f: BlockF, inCurrentPhase: boolean, phaseLabel: s
   return 'Προστέθηκε: ' + f.name + (from ? ', ' + fromWords(from) : '') + tail;
 }
 
-/** Value of the last option of the phase list: «+ Νέο έντυπο υπηρεσιών…». */
+/** Value of the last option of the phase list: «+ Νέο σετ υπηρεσιών…». */
 export const NEW_PHASE = '__new';
 
 /** Tip of the ΦΡΟΥΡΑ built-ins, shown on the phase select. */
@@ -288,7 +288,7 @@ export const PHASE_TIP: Record<string, string> = {
 /** Tip of the phase select: a custom form says which template it uses, a built-in has its own text. */
 export const phaseTip = (cur: { id: Phase; custom: boolean; base: BasePhase }, baseName: Record<BasePhase, string>) =>
   cur.custom
-    ? 'Δικό σου έντυπο υπηρεσιών, βγαίνει στο Excel με το έντυπο της ' + baseName[cur.base]
+    ? 'Δικό σου σετ υπηρεσιών, βγαίνει στο Excel με το έντυπο της ' + baseName[cur.base]
     : PHASE_TIP[cur.id];
 
 /** Why «Προσθήκη» / «Αποθήκευση» of a phase is off ('' = on): the name is empty. */

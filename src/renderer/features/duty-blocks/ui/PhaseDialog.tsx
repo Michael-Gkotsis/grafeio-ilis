@@ -65,7 +65,7 @@ function copyField(settings: Settings, list: ReturnType<typeof phaseList>, src: 
   );
 }
 
-/** «Νέο έντυπο υπηρεσιών» (a copy of another form), or the rename of the user's own (`edit` = its id). */
+/** «Νέο σετ υπηρεσιών» (a copy of another set), or the rename of the user's own (`edit` = its id). */
 export function PhaseDialog({ from, edit, onClose }: PhaseDialogProps) {
   const { state, run } = useStore();
   const toast = useToast();
@@ -93,7 +93,7 @@ export function PhaseDialog({ from, edit, onClose }: PhaseDialogProps) {
   const why = phaseWhy(name);
   return (
     <Dialog
-      title={edit ? 'Όνομα: ΦΡΟΥΡΑ ' + mine!.name : 'Νέο έντυπο υπηρεσιών'}
+      title={edit ? 'Όνομα: ΦΡΟΥΡΑ ' + mine!.name : 'Νέο σετ υπηρεσιών'}
       description={
         edit
           ? 'Γράφεται στο όνομα του Excel και στη λίστα.'

@@ -497,7 +497,7 @@ const childOffice = {
 
 // S3 of the «Ρυθμίσεις» move: the service-block dialogs (features/duty-blocks), opened from «Υπηρεσίες» and from
 // Ρυθμίσεις › Υπηρεσίες και αργίες › Υπηρεσίες: «Νέα υπηρεσία», «Επεξεργασία», «Νέο έντυπο υπηρεσιών», «Όνομα»
-const PHASE_SELECT = 'button[aria-label="Έντυπο υπηρεσιών"]';
+const PHASE_SELECT = 'button[aria-label="Σετ υπηρεσιών"]';
 const pickPhase = async (S, label) => {
   await S.page.locator(PHASE_SELECT).first().click();
   await S.page.locator('[role=option]').filter({ hasText: label }).first().click();
@@ -524,8 +524,8 @@ const dutyBlocks = {
     await S.dialog('guard: new block (30 x 10, over the template boxes)', async () => {
       await S.click(NEW_BLOCK); await fillIn(S, '#nb-n', 'Μεγάλη'); await fillIn(S, '#nb-c', '99'); await fillIn(S, '#nb-p', '99');
     });
-    await S.dialog('guard: new phase', () => pickPhase(S, 'Νέο έντυπο υπηρεσιών'));
-    await S.dialog('guard: new phase (typed)', async () => { await pickPhase(S, 'Νέο έντυπο υπηρεσιών'); await fillIn(S, '#ph-n', 'ΑΣΚΗΣΗ'); });
+    await S.dialog('guard: new phase', () => pickPhase(S, 'Νέο σετ υπηρεσιών'));
+    await S.dialog('guard: new phase (typed)', async () => { await pickPhase(S, 'Νέο σετ υπηρεσιών'); await fillIn(S, '#ph-n', 'ΑΣΚΗΣΗ'); });
     // «Συμπλήρωση μήνα…» (main #427): the choice view; «Δικό μου διάστημα» shows the two date fields
     await S.dialog('guard: month fill', () => S.click(/Συμπλήρωση μήνα…|Συμπλήρωσε τον μήνα…/));
     // PR 2.4: the line «Μόνο από θαλάμους…» of the choice view, and its rooms window
@@ -553,9 +553,9 @@ const dutyBlocks = {
       await fillIn(S, '#eb-n', 'Άλλο όνομα'); await fillIn(S, '#eb-c', '2');
     });
     // the forms are tabs here (main #531): «+ Νέο έντυπο…» opens the dialog
-    await S.dialog('settings: new phase', () => S.click('+ Νέο έντυπο…'));
+    await S.dialog('settings: new phase', () => S.click('+ Νέο σετ υπηρεσιών…'));
     await S.state('settings: own phase added', async () => {
-      await S.click('+ Νέο έντυπο…'); await fillIn(S, '#ph-n', 'ΑΣΚΗΣΗ');
+      await S.click('+ Νέο σετ υπηρεσιών…'); await fillIn(S, '#ph-n', 'ΑΣΚΗΣΗ');
       await S.click('Προσθήκη', '.ui-dialog'); await S.quiet();
     }, { close: false });
     await S.dialog('settings: rename phase', () => S.click('Μετονομασία…'));

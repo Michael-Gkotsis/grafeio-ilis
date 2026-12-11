@@ -64,7 +64,7 @@ export function baseFormBar(m: BlocksModel) {
   return (
     <div className="svc-bar">
       <span className="svc-bar__text">
-        Η ΦΡΟΥΡΑ {cur.name} δεν διαγράφεται· κρύβεται από τις λίστες και μένει ως βάση των δικών σου εντύπων
+        Η ΦΡΟΥΡΑ {cur.name} δεν διαγράφεται· κρύβεται από τις λίστες και μένει ως βάση των δικών σου σετ υπηρεσιών
       </span>
       <Button
         size="sm"
@@ -79,7 +79,7 @@ export function baseFormBar(m: BlocksModel) {
   );
 }
 
-/** «Διαγραμμένες: … · Επαναφορά» and «Κρυμμένα έντυπα: … · Επαναφορά»; nothing when both are empty. */
+/** «Διαγραμμένες: … · Επαναφορά» and «Κρυμμένα σετ: … · Επαναφορά»; nothing when both are empty. */
 export function goneLine(m: BlocksModel) {
   const { goneList, hiddenPh, restore, hide } = m;
   if (!goneList.length && !hiddenPh.length) return null;
@@ -101,7 +101,7 @@ export function goneLine(m: BlocksModel) {
       )}
       {hiddenPh.length > 0 && (
         <p className="svc-gone__line">
-          Κρυμμένα έντυπα:{' '}
+          Κρυμμένα σετ υπηρεσιών:{' '}
           {hiddenPh.map((id) => (
             <span key={id} className="svc-gone__item">
               ΦΡΟΥΡΑ {PHASE_NAME[id]}{' '}
@@ -130,6 +130,35 @@ export function DelBlockDialog({ m }: { m: BlocksModel }) {
       role="alertdialog"
       title={'Διαγραφή: ' + dl.name}
       description={DEL_TEXT}
+      onClose={close}
+      footer={
+        <>
+          <Button variant="outline" data-autofocus="" onClick={close}>
+            Άκυρο
+          </Button>
+          <Button variant="destructive" onClick={go}>
+            Διαγραφή
+          </Button>
+        </>
+      }
+    />
+  );
+}
+
+/** «Διαγραφή: ΦΡΟΥΡΑ …»: asks before an own set of services is deleted (P-198 a). */
+export function DelPhaseDialog({ m }: { m: BlocksModel }) {
+  const { askDel, setAskDel, del, cur } = m;
+  if (!askDel) return null;
+  const close = () => setAskDel(false);
+  const go = () => {
+    close();
+    return del();
+  };
+  return (
+    <Dialog
+      role="alertdialog"
+      title={'Διαγραφή: ΦΡΟΥΡΑ ' + cur.name}
+      description="Θα διαγραφεί το σετ υπηρεσιών και οι θέσεις του. Αν κάποια θέση του έχει υπηρεσίες από μέρες που πέρασαν, το σετ μένει κρυμμένο για το ιστορικό."
       onClose={close}
       footer={
         <>

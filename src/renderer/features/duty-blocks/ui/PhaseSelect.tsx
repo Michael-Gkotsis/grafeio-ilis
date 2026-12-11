@@ -1,4 +1,4 @@
-// The ΦΡΟΥΡΑ select: pick a service form, or open «Νέο έντυπο υπηρεσιών…».
+// The ΦΡΟΥΡΑ select: pick a service form, or open «Νέο σετ υπηρεσιών…».
 // Purpose: `PhaseSelect` lists the built-in forms (ΣΒΕΝ, ΣΠΕΝ) and the user's own, and the «+ Νέο…» option.
 // Does NOT: change the phase (the caller's `onChange` does) or create the form (`PhaseDialog` does).
 // Owner layer: renderer/features/duty-blocks. Why: «Υπηρεσίες» (the bar) and Ρυθμίσεις (the card) both show it.
@@ -19,8 +19,8 @@ export interface PhaseSelectProps {
   id?: string;
 }
 
-// Έντυπο υπηρεσιών (Michael, 22/10): the list has ΣΒΕΝ, ΣΠΕΝ, the user's own and «Νέο έντυπο υπηρεσιών…» last.
-/** The ΦΡΟΥΡΑ select. «+ Νέο έντυπο υπηρεσιών…» opens `PhaseDialog` and switches to the new form. */
+// Έντυπο υπηρεσιών (Michael, 22/10): the list has ΣΒΕΝ, ΣΠΕΝ, the user's own and «Νέο σετ υπηρεσιών…» last.
+/** The ΦΡΟΥΡΑ select. «+ Νέο σετ υπηρεσιών…» opens `PhaseDialog` and switches to the new form. */
 export function PhaseSelect({ value, onChange, prefix = '', id }: PhaseSelectProps) {
   const { state } = useStore();
   const [add, setAdd] = useState(false);
@@ -29,10 +29,11 @@ export function PhaseSelect({ value, onChange, prefix = '', id }: PhaseSelectPro
   const tip = phaseTip(cur, PHASE_NAME);
   return (
     <>
+      <small className="muted">Σετ υπηρεσιών</small>
       <Select
         id={id}
         className="ui-select"
-        aria-label="Έντυπο υπηρεσιών"
+        aria-label="Σετ υπηρεσιών"
         data-tip={tip}
         value={cur.id}
         onChange={(e: ValueEvent) => (e.target.value === NEW_PHASE ? setAdd(true) : onChange(e.target.value))}
@@ -43,7 +44,7 @@ export function PhaseSelect({ value, onChange, prefix = '', id }: PhaseSelectPro
           </option>
         ))}
         <option value={NEW_PHASE} data-keep>
-          + Νέο έντυπο υπηρεσιών…
+          + Νέο σετ υπηρεσιών…
         </option>
       </Select>
       {add && (
