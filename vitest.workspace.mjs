@@ -18,7 +18,7 @@ export const SLOW = [
   'test/duty-limit-seeds.test.ts', // seeded 60-day autofill hashes (duty-limit.test.ts = examples, fast)
   'test/duty-unit-grid.test.ts', // FUZZ_N
   'test/hkai-title-date-random{,-*}.test.ts', // seeds × variants
-  'test/tpl-map{,-fuzz*}.test.ts', // FUZZ_N (not tpl-map-screen)
+  'test/tpl-map-fuzz*.test.ts', // FUZZ_N (tpl-map.test.ts = examples, fast)
   'test/template-fuzz{,-*}.test.ts', // FUZZ_N
   'test/outs-combos{,-*}.test.ts', // 300 seeds
   'test/outs-all.test.ts', // random states
