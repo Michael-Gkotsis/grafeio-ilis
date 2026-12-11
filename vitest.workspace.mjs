@@ -1,13 +1,14 @@
+import fs from 'node:fs';
 import { configDefaults, defineWorkspace } from 'vitest/config';
 
-// Test tiers. `npm test` = fast (every file but SLOW and PERF, with the screens project), `npm run test:slow` = slow
-// (SLOW) and then perf (PERF), `npm run test:all` = fast + screens + slow and then perf; CI runs fast and slow + perf on
-// every PR. A file belongs in SLOW when most of its time goes to loops over many seeds / random states (fuzz, soak,
-// property sweeps), or it takes more than ~8 s alone. Deterministic example tests stay fast even when slow-ish.
-// A test that asserts a wall-clock limit goes in PERF, as its own `<feature>-perf.test.ts` (the rest of the feature file
-// stays in its tier): the perf project runs one file at a time and the scripts run it in a separate `vitest run`
-// after the others, so nothing else uses the CPU while it measures. `{,-*}` keeps a split file (name-part.test.ts) in
-// its tier. `npx vitest run test/<name>.test.ts` runs a file of any tier.
+// Test tiers. `npm test` = the fast tier (every file but SLOW and PERF: projects fast, fast-shared and screens),
+// `npm run test:slow` = slow (SLOW) and then perf (PERF), `npm run test:all` = the fast tier + slow and then perf; CI
+// runs fast and slow + perf on every PR. A file belongs in SLOW when most of its time goes to loops over many seeds /
+// random states (fuzz, soak, property sweeps), or it takes more than ~8 s alone. Deterministic example tests stay fast
+// even when slow-ish. A test that asserts a wall-clock limit goes in PERF, as its own `<feature>-perf.test.ts` (the
+// rest of the feature file stays in its tier): the perf project runs one file at a time and the scripts run it in a
+// separate `vitest run` after the others, so nothing else uses the CPU while it measures. `{,-*}` keeps a split file
+// (name-part.test.ts) in its tier. `npx vitest run test/<name>.test.ts` runs a file of any tier.
 export const SLOW = [
   'test/strength-consistency{,-*}.test.ts', // 25 seeds × days
   'test/elegxos-2611-p8-soak{,-*}.test.ts', // SOAK_SEEDS
@@ -42,13 +43,50 @@ export const PERF = ['test/perf{,-*}.test.ts', 'test/*-perf.test.ts'];
 
 const SCREENS = 'test/screens-*.test.ts';
 
+// The fast tier is split in two. `fast-shared` runs its files one after another in each worker thread with ONE
+// module graph: a file no longer re-imports ExcelJS, React, sql.js and src, which was most of the tier's time. `fast`
+// runs every other fast file in a fresh thread, as before. vitest 1.6 reads the pool's isolation from the root config
+// only, and turning it off there also reuses the threads (and processes) of every other project, where state that stays
+// in externals between files broke tests (JSZip in the cell-map screens, a frozen Date). So `npm test` runs fast-shared
+// in a second `vitest run` with `--poolOptions.threads.isolate=false`; without that flag it runs isolated, only slower.
+// A fast file is isolated when its text matches one of ISOLATE_IF, because sharing would leak its state into the next
+// file of the same thread: mocks, spies, stubs and fake timers; a jsdom environment; process.env or global writes;
+// the screens harness (ambient state); a setter of src module state (main/app/state.ts, images dir, sample sizes,
+// caches, the ambient setters); or a helper with a module-level id counter (outs-gen, duty-sim, the sweep fill, the
+// fuzz/soak sims). A new file is classified by this rule, with no list to update. When a shared file fails only after
+// another file (a shuffled run, `--sequence.shuffle`), add the cause here. The ambient clock, namesakes and unit kind
+// that code under test sets are reset before every shared file (test/support/shared-reset.ts).
+const ISOLATE_IF = [
+  /\bvi\.(mock|doMock|unmock|stubGlobal|stubEnv|spyOn|useFakeTimers|setSystemTime|resetModules|importActual)\b/,
+  /@vitest-environment/,
+  /process\.env(\.\w+|\[[^\]]+\])\s*(=(?!=)|\?\?=|\|\|=)|delete process\.env/,
+  /\b(globalThis|global|window|self)(\s+as\s[^)]+\))?(\.\w+|\[[^\]]+\])\s*=(?!=)|Object\.defineProperty\((globalThis|global|window)/,
+  /\b(loadWorld|makeWorld|applyAmbient)\b/,
+  /\b(setClock|clockOf|setUnitKind|noteNamesakes|setRankNamesOn|setSample|setImageDir|setBookReader|setStore|setWin|setFormsDirty|setFormsHold|setRepDirty|setAutoBusy|setAutoTimer|setSeenUntil|setSessionStart|setEssoBusy|setUpd|resetXlsCacheState|resetPrefetch)\b/,
+  /from '\.\/(outs-gen|duty-sim|sweep-2026-11-24-fill|[\w-]+-sim)'/,
+];
+// Every test file whose text matches ISOLATE_IF (slow, perf and screens files are excluded from both fast projects).
+const TEST_DIR = new URL('test/', import.meta.url);
+const ISOLATED = fs
+  .readdirSync(TEST_DIR, { recursive: true })
+  .map((f) => String(f).replaceAll('\\', '/'))
+  .filter(
+    (f) => f.endsWith('.test.ts') && ISOLATE_IF.some((re) => re.test(fs.readFileSync(new URL(f, TEST_DIR), 'utf8'))),
+  )
+  .map((f) => 'test/' + f);
+const NOT_FAST = [...configDefaults.exclude, ...SLOW, ...PERF, SCREENS];
+
 export default defineWorkspace([
+  { extends: './vitest.config.mjs', test: { name: 'fast', include: ISOLATED, exclude: NOT_FAST } },
   {
     extends: './vitest.config.mjs',
     test: {
-      name: 'fast',
+      name: 'fast-shared',
       include: ['test/**/*.test.ts'],
-      exclude: [...configDefaults.exclude, ...SLOW, ...PERF, SCREENS],
+      exclude: [...NOT_FAST, ...ISOLATED],
+      setupFiles: ['test/support/shared-reset.ts'],
+      // With the CLI flag above (`npm test`), the worker keeps the modules from file to file.
+      poolOptions: { threads: { isolate: false } },
     },
   },
   // Part of the fast tier. Workspace projects ignore poolMatchGlobs (vitest 1.6), so the screen snapshots get their own

@@ -11,7 +11,9 @@ All user-facing texts (screens, Excel, Word, guide) are Greek. Code, identifiers
 - `npm test`: fast tier, vitest over `test/**/*.test.ts` minus the slow and perf lists; includes the golden output hashes,
   screen HTML snapshots and the architecture ratchet. Must pass. `npm run test:slow`: slow tier (seeded fuzz/soak/property
   sweeps), then the perf tier in a second `vitest run`. `npm run test:all`: all of them (release packaging runs this).
-  All must pass.
+  All must pass. The fast tier is two runs: projects `fast` + `screens` isolated, then `fast-shared` with
+  `--poolOptions.threads.isolate=false` (one module graph per thread): the files with no mocks, stubs, fake timers, jsdom,
+  env/global writes or module-state setters, by the rule `ISOLATE_IF` in `vitest.workspace.mjs` (new files too).
 - Slow list = `SLOW` in `vitest.workspace.mjs`: add a file only when most of its time is loops over many seeds/random
   states or it takes > ~8 s alone; deterministic example tests stay fast.
 - Perf list = `PERF` (project `perf`: one file at a time, run alone after the other tiers): every test that asserts a
