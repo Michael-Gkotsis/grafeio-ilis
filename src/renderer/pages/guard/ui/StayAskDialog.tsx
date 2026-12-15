@@ -18,7 +18,7 @@ export function stayAskDialog(G: Guard) {
   const answer = async (toEnd: boolean) => {
     const a = stayAsk;
     setStayAsk(null);
-    await assign(a.k, a.pid, a.instead, a.reason, a.move, toEnd);
+    await assign(a.k, a.pid, a.instead, a.reason, a.move, toEnd, a.dropOut);
   };
   // P-196: «Ως το τέλος» puts him on every day, so first the user sees who goes out
   if (stayAsk.confirm && post)

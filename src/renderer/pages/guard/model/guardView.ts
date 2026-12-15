@@ -7,6 +7,7 @@
 // Covering test: test/guard-page-view.test.ts.
 import type { ISODate } from '../../../../shared/dates';
 import { parseD, pskDays } from '../../../../shared/dates';
+import { seatName } from './seatNames';
 import {
   blocksOf,
   shortName,
@@ -126,9 +127,14 @@ export const skipCount = (people: Person[], today: ISODate): number =>
   people.reduce((n, p) => n + (p.skips?.filter((k) => k.to >= today).length || 0), 0);
 
 /** The names of those placed in a block, for the closed block: «Α, Β, Γ». */
-export const blockNames = (ps: Post[], g: Record<string, number | null | undefined>, pm: Map<number, Person>): string =>
+export const blockNames = (
+  ps: Post[],
+  g: Record<string, number | null | undefined>,
+  pm: Map<number, Person>,
+  twins?: ReadonlySet<string>,
+): string =>
   ps
-    .map((x) => (g[x.k] ? shortName(pm.get(g[x.k] as number)!) : null))
+    .map((x) => (g[x.k] ? (twins ? seatName(pm.get(g[x.k] as number)!, twins) : shortName(pm.get(g[x.k] as number)!)) : null))
     .filter(Boolean)
     .join(', ');
 

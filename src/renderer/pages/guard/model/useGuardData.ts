@@ -8,6 +8,7 @@ import { useCallback, useMemo } from 'react';
 import type { Person } from '../../../../shared/domain';
 import { activePeople, monthTxt, whyAll } from '../../../../shared/rules';
 import { excludedOn } from './guardView';
+import { twinShorts } from './seatNames';
 import type { GuardBase } from './useGuardBase';
 import { useDutyMonth } from './useDutyMonth';
 
@@ -20,6 +21,7 @@ export function useGuardData(b: GuardBase) {
   const mon = useDutyMonth();
   const st = mon.st;
   const people = activePeople(state);
+  const twins = useMemo(() => twinShorts(people), [state.people]); // PR 2.19: short names two men share
   const excluded = useMemo(
     () => excludedOn(state, date, people),
     [state.statuses, state.caps, state.people, state.cadreList, state.settings, date],
@@ -43,7 +45,7 @@ export function useGuardData(b: GuardBase) {
       date,
     ],
   );
-  return { mon, st, people, excluded, epopHint, why };
+  return { mon, st, people, twins, excluded, epopHint, why };
 }
 
 /** What {@link useGuardData} returns. */

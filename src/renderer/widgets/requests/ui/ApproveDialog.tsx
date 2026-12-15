@@ -13,6 +13,7 @@ import { HK } from '../../../../shared/unit';
 import { RkName, rkShort } from '../../../entities/person';
 import { ChangePlanList, OverlapPick, daysRange, newOldOpts } from '../../../entities/status';
 import { isAbsence } from '../../../../core/statuses/overlap';
+import { normTime } from '../../../../core/lib/time';
 import { useStore } from '../../../shared/model';
 import { Alert, Button, Dialog } from '../../../shared/ui';
 
@@ -22,11 +23,15 @@ export interface ApproveDialogProps {
   r: PersonRequest;
   plan: StatusPlan;
   onClose: () => void;
-  /** «Έγκριση παρ' όλα αυτά»; `top`: the new leave shows in the grids where it overlaps another. */
-  onGo: (top: boolean) => void;
+  /** «Έγκριση παρ' όλα αυτά»; `top`: the new leave shows in the grids where it overlaps another; `fromTime`: the departure hour asked (Q1). */
+  onGo: (top: boolean, fromTime?: string) => void;
+  /** PR 2.19 (Q1, P-117): the request has no departure hour; this is the usual one, written in the field. Missing = not asked. */
+  hour?: string;
+  /** The plan has something to confirm (overlap, empty seats, days in the past): the button says «Έγκριση παρ' όλα αυτά». */
+  needsOk?: boolean;
 }
 
-export function ApproveDialog({ r, plan, onClose, onGo }: ApproveDialogProps) {
+export function ApproveDialog({ r, plan, onClose, onGo, hour, needsOk = true }: ApproveDialogProps) {
   const { state } = useStore();
   const pm = personMap(state.people);
   const lv = r.leave!;
@@ -34,6 +39,8 @@ export function ApproveDialog({ r, plan, onClose, onGo }: ApproveDialogProps) {
   // overlap with another leave: which one the grids show (Michael, 28/11), the new one by default
   const ov = plan.overlaps.filter((o) => isAbsence(o.status));
   const [topNew, setTopNew] = useState(true);
+  const [hh, setHh] = useState(hour || '');
+  const hhOk = !hour || !hh.trim() || !!normTime(hh);
   const mine = lv.type === 'HON' ? 'Τιμητική' : lv.kind || 'Κανονική';
   const oFrom = ov.map((o) => (o.status.from > lv.from ? o.status.from : lv.from)).sort()[0];
   const oTo = ov.map((o) => (o.status.to < lv.to ? o.status.to : lv.to)).sort().reverse()[0];
@@ -52,10 +59,13 @@ export function ApproveDialog({ r, plan, onClose, onGo }: ApproveDialogProps) {
           <Button variant="outline" data-autofocus="" onClick={onClose}>
             Άκυρο
           </Button>
-          <Button onClick={() => onGo(ov.length > 0 && topNew)}>Έγκριση παρ' όλα αυτά</Button>
+          <Button disabled={!hhOk} why="Η ώρα δεν διαβάζεται" onClick={() => onGo(ov.length > 0 && topNew, hour ? normTime(hh) || undefined : undefined)}>
+            {needsOk ? "Έγκριση παρ' όλα αυτά" : 'Έγκριση'}
+          </Button>
         </>
       }
     >
+      {hour != null && <HourField value={hh} onChange={setHh} />}
       {plan.overlaps.length > 0 && (
         <Alert tone="warn">
           <span>
@@ -87,5 +97,20 @@ export function ApproveDialog({ r, plan, onClose, onGo }: ApproveDialogProps) {
       {files.length > 0 && <ChangePlanList plan={{ files }} />}
       <span className="note">Με την έγκριση γίνεται άδεια· στην {HK()} μένει μόνο η αίτηση.</span>
     </Dialog>
+  );
+}
+
+/** «Ώρα αναχώρησης» of the approval (PR 2.19, Q1): the usual hour is written in; empty = no hour. */
+function HourField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="field">
+      <label className="field__label" htmlFor="ap-hour">
+        Ώρα αναχώρησης
+      </label>
+      <input id="ap-hour" className="ui-input" value={value} placeholder="π.χ. 14:00" onChange={(e) => onChange(e.target.value)} />
+      <span className="note">
+        Χωρίς ώρα, ο έλεγχος «όχι υπηρεσία πριν από άδεια» δεν δουλεύει. Άφησέ την κενή μόνο αν δεν ξέρεις πότε φεύγει.
+      </span>
+    </div>
   );
 }

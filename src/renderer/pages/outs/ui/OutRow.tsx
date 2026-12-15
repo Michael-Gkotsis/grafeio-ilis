@@ -24,6 +24,8 @@ export interface OutRowProps {
   style: CSSProperties;
   /** Why the rules keep the person in (`null`: nothing). Such a person can still be picked, with a warning. */
   reason: string | null | undefined;
+  /** PR 2.19 (Q9): «Μόνιμος Λ/Υ: έχει θέση αυτή τη μέρα», a warning only (`null`: nothing). */
+  perm?: string | null;
   /** Leave or hospital at the time of going out, and its sentence. */
   away: Status | undefined;
   awayTxt: string | undefined;
@@ -47,7 +49,7 @@ export interface OutRowProps {
 
 /** The line of one person. */
 export const OutRow = memo(function OutRow(props: OutRowProps) {
-  const { p, unit, style, reason, auto, away, awayTxt, value, changed, onSet, onOpen, noDn, sat, sun, wkNote, note, onNote } =
+  const { p, unit, style, reason, perm, auto, away, awayTxt, value, changed, onSet, onOpen, noDn, sat, sun, wkNote, note, onNote } =
     props;
   // «+ Παρατήρηση»: the field shows when the person has a note, or after the click (UX v2 step 3)
   const [noting, setNoting] = useState(false);
@@ -84,6 +86,14 @@ export const OutRow = memo(function OutRow(props: OutRowProps) {
                 </span>
               </>
             )
+          )}
+          {perm && !away && !reason && (
+            <>
+              {' · '}
+              <span className="orow__warn" data-tip="Η μόνιμη θέση ισχύει και αυτή τη μέρα. Μπορεί να βγει έξοδο, αλλά η θέση του μένει.">
+                ⚠ {perm}
+              </span>
+            </>
           )}
           {value === 'DNSK' && sun && (
             <>
