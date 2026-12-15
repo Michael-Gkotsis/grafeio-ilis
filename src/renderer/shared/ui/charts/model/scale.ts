@@ -39,6 +39,18 @@ export function niceTicks(top: number, count = 4, min = 0): Ticks {
   return { ticks, min, max: ticks[n] };
 }
 
+/**
+ * The y domain of a line, ONE rule for the big `LineChart` and the small pictures of the gallery, so the same
+ * numbers never look different in two places. A percent unit is 0–100 (higher only when a value is above 100); anything else runs from `min` to the
+ * nice top above the biggest value.
+ * @param values - every value the line shows (a reference line counts too)
+ * @param unit - the text after a number; '%' selects the 0–100 domain
+ * @param min - bottom of the axis, default 0
+ */
+export function lineDomain(values: number[], unit = '', min = 0): Ticks {
+  return niceTicks(unit === '%' ? Math.max(100, ...values) : Math.max(...values, min), 4, min);
+}
+
 /** Where a band (the slot of one category) starts and where its middle is, on an axis of `length` px. */
 export interface Band {
   slot: number;
