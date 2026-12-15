@@ -176,7 +176,10 @@ function copyMissing(from: string, to: string, ok: RegExp, changed: boolean): nu
     try {
       if (!fs.statSync(src).isFile()) continue;
       const buf = fs.readFileSync(src);
-      if (fs.existsSync(dst) && (!changed || (fs.statSync(dst).size === buf.length && fs.readFileSync(dst).equals(buf))))
+      if (
+        fs.existsSync(dst) &&
+        (!changed || (fs.statSync(dst).size === buf.length && fs.readFileSync(dst).equals(buf)))
+      )
         continue;
       if (!made) {
         fs.mkdirSync(to, { recursive: true });

@@ -56,7 +56,13 @@ function NowLine({ refId, p, s }: { refId: string; p: HkCellPanelProps; s: CellP
   const backProp = slotAt(p.bk?.props || [], refId);
   const rule = (x: { row: RowRule; col: ColRule }) => rowText(x.row, p.settings) + ' · ' + colText(x.col, p.settings);
   const has = (x: MapSlot) =>
-    x.t === 'count' ? rule(x) : x.t === 'text' ? 'Κείμενο: ' + x.text : x.t === 'back' ? backSlotLabel(x, p.bk?.all) : '';
+    x.t === 'count'
+      ? rule(x)
+      : x.t === 'text'
+        ? 'Κείμενο: ' + x.text
+        : x.t === 'back'
+          ? backSlotLabel(x, p.bk?.all)
+          : '';
   return (
     <li>
       <b>{refId}</b>{' '}

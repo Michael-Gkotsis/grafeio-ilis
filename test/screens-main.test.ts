@@ -36,11 +36,17 @@ import { WhoDoes } from '../src/renderer/screens/whodoes';
 import { FORM_PARAM } from '../src/shared/repPage';
 import { NOTE_FILTERS } from '../src/shared/notes';
 
-vi.mock('react', async orig => (await import('./support/ssr-shims')).mockReact(orig));
-vi.mock('react-dom', async orig => (await import('./support/ssr-shims')).mockReactDom(orig));
+vi.mock('react', async (orig) => (await import('./support/ssr-shims')).mockReact(orig));
+vi.mock('react-dom', async (orig) => (await import('./support/ssr-shims')).mockReactDom(orig));
 
 type Params = Record<string, unknown>;
-interface Case { name: string; view: string; comp: ComponentType<never>; params?: Params; props?: object }
+interface Case {
+  name: string;
+  view: string;
+  comp: ComponentType<never>;
+  params?: Params;
+  props?: object;
+}
 
 // Settings sections and Guide topics are in test/screens-settings-guide.test.ts.
 const SCREENS: Case[] = [
@@ -67,8 +73,8 @@ const SCREENS: Case[] = [
 type Comp = ComponentType<never>;
 /** One case per value of a nav param: `name--value`. */
 const byParam = (name: string, view: string, comp: Comp, key: string, values: string[], extra: Params = {}): Case[] =>
-  values.map(value => ({ name: name + '--' + value, view, comp, params: { ...extra, [key]: value } }));
-const NOTE_KEYS = NOTE_FILTERS.map(([filter]) => filter).filter(filter => filter !== 'all');
+  values.map((value) => ({ name: name + '--' + value, view, comp, params: { ...extra, [key]: value } }));
+const NOTE_KEYS = NOTE_FILTERS.map(([filter]) => filter).filter((filter) => filter !== 'all');
 
 const TABS: Case[] = [
   { name: 'people--imer', view: 'people', comp: PeopleScreen, params: { ptab: 'imer' } },
@@ -104,7 +110,7 @@ const render = (c: Case) =>
   H.renderIn(world, c.view, c.params ?? {}, createElement(c.comp as ComponentType<object>, c.props ?? {}));
 
 describe('screen HTML snapshots', () => {
-  it.each(SCREENS)('screen $name', async c => {
+  it.each(SCREENS)('screen $name', async (c) => {
     await expect(render(c)).toMatchFileSnapshot(H.snapPath('screen', c.name));
   });
 });
@@ -119,7 +125,7 @@ describe('app shell HTML snapshots (menu, top bar, bottom bar; Home inside)', ()
 });
 
 describe('tab HTML snapshots (selected by nav params)', () => {
-  it.each(TABS)('tab $name', async c => {
+  it.each(TABS)('tab $name', async (c) => {
     await expect(render(c)).toMatchFileSnapshot(H.snapPath('tab', c.name));
   });
 

@@ -1,0 +1,353 @@
+/*
+ * «Αναλύσεις» L25.12 (BEM block `an`): «Τα μεγέθη μου» (the cards) and the page of one measure.
+ *
+ * Purpose: the look of ui/MeasureHome.tsx, MeasureCard.tsx, CardChart.tsx, MeasureList.tsx, MeasureBar.tsx,
+ *   MeasureMain.tsx, MeasureSide.tsx, DeltaBars.tsx and MeasurePage.tsx.
+ * Does NOT: style the chart kit (shared/ui/charts), Select, Segmented, Button or Card (shared/ui).
+ * Owner layer: renderer/pages/analyses. Imported by pages/pages.css into layer(pages).
+ * Why: tokens only (palette `--chart-*`, `--ok`, `--bad`), no nesting, no !important; `style=` only sets `--s`.
+ *   The cards are a grid with auto columns: 3 at 1366 px, 2 at 1024 px.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.an--home {
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+.an__msearch {
+  width: 100%;
+  padding: var(--gap-2) var(--gap-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--t-sm);
+}
+.an__mgroup-title {
+  margin: var(--gap-2) 0 var(--gap-1);
+  color: var(--muted-fg);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.an__mrow {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-1);
+}
+.an__mrow .an__kept-item {
+  flex: 1;
+  min-width: 0;
+}
+.an__star {
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--muted-fg);
+  font-size: var(--t-lg);
+  cursor: pointer;
+}
+.an__star.is-on {
+  color: var(--primary);
+}
+.an__periods {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-3);
+}
+.an__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+}
+.an__periods-note {
+  margin: 0;
+}
+.an__mcards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--gap-3);
+}
+.an__mcard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1);
+  min-width: 0;
+  padding: var(--gap-3) var(--gap-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.an__mcard:hover {
+  border-color: var(--primary);
+}
+.an__mcard-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--gap-2);
+}
+.an__mcard-name {
+  font-size: var(--t-card);
+  font-weight: 700;
+}
+.an__mcard-unit {
+  max-width: 45%;
+  color: var(--muted-fg);
+  font-size: var(--t-xs);
+  text-align: right;
+}
+.an__mcard-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--gap-2);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.an__mcard-change {
+  font-size: var(--t-sm);
+  font-weight: 700;
+  color: var(--muted-fg);
+}
+.an__mcard-change.is-ok {
+  color: var(--ok);
+}
+.an__mcard-change.is-bad {
+  color: var(--bad);
+}
+.an__mcard-ctx {
+  min-height: 2.6em;
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+/* the small chart: a fixed box, so an answer that arrives moves no card */
+.an__spark {
+  display: block;
+  width: 100%;
+  height: 120px;
+}
+.an__spark--wait {
+  border-radius: var(--radius);
+  background: var(--muted);
+}
+.an__spark--none {
+  display: flex;
+  align-items: center;
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.an__spark-grid {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+.an__spark-line {
+  stroke: var(--chart-1);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.an__spark-dot,
+.an__spark-col {
+  fill: var(--chart-1);
+}
+.an__spark-limit {
+  stroke: var(--muted-fg);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+.an__spark-tick,
+.an__spark-last,
+.an__spark-val {
+  fill: var(--muted-fg);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.an__spark-last,
+.an__spark-val {
+  fill: var(--foreground);
+  font-weight: 600;
+}
+/* bars: a name, a bar scaled by --s (0–1), the value */
+.an__sbars {
+  /* inside a card button Chromium 108 sizes the list to its content, so the 1fr bar track got no width */
+  width: 100%;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1);
+}
+.an__sbar {
+  display: grid;
+  grid-template-columns: minmax(0, 5.5em) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--gap-2);
+  font-size: var(--t-sm);
+}
+.an__sbar-lab {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.an__sbar-fill {
+  /* Chromium 108 in a card button: a % width of a grid item resolved to nothing; the bar fills its track and is
+     scaled instead */
+  display: block;
+  justify-self: stretch;
+  transform: scaleX(var(--s, 0));
+  transform-origin: left center;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--chart-1);
+}
+.an__sbar-fill.is-low {
+  background: var(--chart-3);
+}
+.an__sbar-val {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* the page of one measure */
+.an__crumb {
+  margin-bottom: calc(-1 * var(--gap-2));
+}
+.an__follow {
+  margin-left: var(--gap-3);
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.an__mactions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--gap-2);
+}
+.an__mbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-4);
+}
+.an__mbar-item {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.an__mgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+  gap: var(--gap-3);
+  align-items: start;
+}
+.an__mgrid-main,
+.an__mgrid-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+  min-width: 0;
+}
+.an__big {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--gap-3);
+}
+.an__big-num {
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.an__big-day {
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.an__info {
+  margin: var(--gap-3) 0;
+  padding: var(--gap-3);
+  border-radius: var(--radius);
+  background: var(--info-bg);
+  color: var(--info);
+  font-size: var(--t-md);
+}
+.an__sub {
+  margin: var(--gap-3) 0 0;
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.an__delta {
+  display: block;
+  width: 100%;
+  max-width: 620px;
+  height: auto;
+}
+.an__delta-zero {
+  stroke: var(--chart-axis);
+  stroke-width: 1;
+}
+.an__delta-bar {
+  fill: var(--chart-1);
+}
+.an__delta-bar.is-ok {
+  fill: var(--ok);
+}
+.an__delta-bar.is-bad {
+  fill: var(--chart-3);
+}
+.an__why {
+  list-style: none;
+  margin: 0 0 var(--gap-2);
+  padding: 0;
+}
+.an__why li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--gap-3);
+  padding: var(--gap-1) 0;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--t-md);
+}
+.an__why-total {
+  border-bottom: 0;
+  font-weight: 700;
+}
+.an__sbars--big .an__sbar {
+  grid-template-columns: minmax(0, 6em) minmax(0, 1fr) 3.5em;
+}
+@media (max-width: 1100px) {
+  .an__mgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.an__mcard-value.is-empty {
+  font-size: var(--t-md);
+  font-weight: 600;
+  color: var(--muted-fg);
+}
+.an__mmain {
+  min-width: 0;
+  padding: var(--gap-3) var(--gap-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.an__mmain .chart {
+  padding: 0;
+  border: 0;
+}

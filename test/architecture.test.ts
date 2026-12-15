@@ -25,16 +25,29 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  FILE_LINE_LIMIT, MIN_SCANNED_FILES, type ArchFile, type ArchImport, type Baseline, type ImportKind,
+  FILE_LINE_LIMIT,
+  MIN_SCANNED_FILES,
+  type ArchFile,
+  type ArchImport,
+  type Baseline,
+  type ImportKind,
 } from './support/arch-model';
 import { REPO_ROOT, listSourcePaths, resolveImports, scanSource, scanTree } from './support/arch-scan';
 import {
-  FILE_TEXT, FUNCTION_TEXT, checkBoundaries, checkBoundaryBaseline, checkCounts, checkCycles, checkFsd,
-  findCycles, oversizeFiles, oversizeFunctions, perFileCounts, styleText,
+  FILE_TEXT,
+  FUNCTION_TEXT,
+  checkBoundaries,
+  checkBoundaryBaseline,
+  checkCounts,
+  checkCycles,
+  checkFsd,
+  findCycles,
+  oversizeFiles,
+  oversizeFunctions,
+  perFileCounts,
+  styleText,
 } from './support/arch-rules';
-import {
-  README, currentState, loadBaseline, planUpdate, writeBaseline,
-} from './support/arch-baseline';
+import { README, currentState, loadBaseline, planUpdate, writeBaseline } from './support/arch-baseline';
 
 const files = scanTree();
 
@@ -48,18 +61,26 @@ if (process.env.ARCH_UPDATE) {
 const baseline = loadBaseline();
 const need = (): Baseline => {
   if (!baseline) {
-    throw new Error('test/architecture/baseline.json is missing. Create it: ARCH_UPDATE=1 npx vitest run ' +
-      'test/architecture.test.ts');
+    throw new Error(
+      'test/architecture/baseline.json is missing. Create it: ARCH_UPDATE=1 npx vitest run ' +
+        'test/architecture.test.ts',
+    );
   }
   return baseline;
 };
-const expectClean = (problems: string[]): void => { expect(problems, `\n${problems.join('\n')}\n`).toEqual([]); };
+const expectClean = (problems: string[]): void => {
+  expect(problems, `\n${problems.join('\n')}\n`).toEqual([]);
+};
 
 // Where each ambient setter may be called. Defining file + src/core/ambient.ts; core/duty/indexes.ts keeps its own
 // noteNamesakes call in personMap (the people index must stay right for any caller, including the worker). Test files
 // are not scanned.
-const AMBIENT_DEFINERS = { clockOf: 'src/core/lib/dates.ts', setClock: 'src/core/lib/dates.ts',
-  noteNamesakes: 'src/core/model/person.ts', setUnitKind: 'src/core/model/unit.ts' } as const;
+const AMBIENT_DEFINERS = {
+  clockOf: 'src/core/lib/dates.ts',
+  setClock: 'src/core/lib/dates.ts',
+  noteNamesakes: 'src/core/model/person.ts',
+  setUnitKind: 'src/core/model/unit.ts',
+} as const;
 const AMBIENT_ALLOWED: Record<keyof typeof AMBIENT_DEFINERS, string[]> = {
   clockOf: [AMBIENT_DEFINERS.clockOf, 'src/core/ambient.ts'],
   setClock: [AMBIENT_DEFINERS.setClock],
@@ -69,19 +90,22 @@ const AMBIENT_ALLOWED: Record<keyof typeof AMBIENT_DEFINERS, string[]> = {
 /** Every `setter(` call (comments removed) in src/, as setter + repo-relative file. */
 function ambientCallers(): { setter: keyof typeof AMBIENT_DEFINERS; file: string }[] {
   const setters = Object.keys(AMBIENT_DEFINERS) as (keyof typeof AMBIENT_DEFINERS)[];
-  return listSourcePaths().flatMap(file => {
-    const code = fs.readFileSync(path.join(REPO_ROOT, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-    return setters.filter(setter => new RegExp(`\\b${setter}\\(`).test(code)).map(setter => ({ setter, file }));
+  return listSourcePaths().flatMap((file) => {
+    const code = fs
+      .readFileSync(path.join(REPO_ROOT, file), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+    return setters.filter((setter) => new RegExp(`\\b${setter}\\(`).test(code)).map((setter) => ({ setter, file }));
   });
 }
 
 describe('architecture: the real src/ tree', () => {
   it('scans enough files (a broken glob must not pass vacuously)', () => {
     expect(files.length).toBeGreaterThanOrEqual(MIN_SCANNED_FILES);
-    expect(files.filter(file => file.path.startsWith('src/shared/')).length).toBeGreaterThan(20);
-    expect(files.filter(file => file.path.startsWith('src/renderer/')).length).toBeGreaterThan(20);
-    expect(files.filter(file => file.path.startsWith('src/main/')).length).toBeGreaterThan(10);
-    expect(files.flatMap(file => file.imports).filter(imp => imp.target).length).toBeGreaterThan(300);
+    expect(files.filter((file) => file.path.startsWith('src/shared/')).length).toBeGreaterThan(20);
+    expect(files.filter((file) => file.path.startsWith('src/renderer/')).length).toBeGreaterThan(20);
+    expect(files.filter((file) => file.path.startsWith('src/main/')).length).toBeGreaterThan(10);
+    expect(files.flatMap((file) => file.imports).filter((imp) => imp.target).length).toBeGreaterThan(300);
   });
 
   it('rule 1: no new import cycle over runtime imports, none grows, none stays after it is fixed', () => {
@@ -97,7 +121,7 @@ describe('architecture: the real src/ tree', () => {
   });
 
   it('rule 3: FSD layering under src/renderer (quiet until the layer folders exist)', () => {
-    expectClean(checkFsd(files).map(violation => violation.message));
+    expectClean(checkFsd(files).map((violation) => violation.message));
   });
 
   it('rule 4: file size (400 lines) only shrinks', () => {
@@ -109,20 +133,35 @@ describe('architecture: the real src/ tree', () => {
   });
 
   it('rule 5: .forEach( calls only go down; new files have none', () => {
-    expectClean(checkCounts(perFileCounts(files, file => file.forEach), need().forEach, styleText('forEach')));
+    expectClean(
+      checkCounts(
+        perFileCounts(files, (file) => file.forEach),
+        need().forEach,
+        styleText('forEach'),
+      ),
+    );
   });
 
   it("rule 5: 'any' type annotations only go down; new files have none", () => {
-    expectClean(checkCounts(perFileCounts(files, file => file.anyCount), need().any, styleText('any')));
+    expectClean(
+      checkCounts(
+        perFileCounts(files, (file) => file.anyCount),
+        need().any,
+        styleText('any'),
+      ),
+    );
   });
 
   it('ambient setters (clockOf, setClock, noteNamesakes, setUnitKind) are called only where the allowlist says', () => {
-    expectClean(ambientCallers().filter(hit => !AMBIENT_ALLOWED[hit.setter].includes(hit.file)).map(hit =>
-      `${hit.file} calls ${hit.setter}(; go through applyAmbient() from src/core/ambient.ts instead`));
+    expectClean(
+      ambientCallers()
+        .filter((hit) => !AMBIENT_ALLOWED[hit.setter].includes(hit.file))
+        .map((hit) => `${hit.file} calls ${hit.setter}(; go through applyAmbient() from src/core/ambient.ts instead`),
+    );
   });
 
   it('ambient allowlist: the scan really sees the defining files and ambient.ts', () => {
-    const seen = ambientCallers().map(hit => `${hit.setter}@${hit.file}`);
+    const seen = ambientCallers().map((hit) => `${hit.setter}@${hit.file}`);
     expect(seen).toContain('noteNamesakes@src/core/ambient.ts');
     expect(seen).toContain('noteNamesakes@src/core/duty/indexes.ts');
     expect(seen).toContain('setClock@src/core/lib/dates.ts');
@@ -134,13 +173,28 @@ describe('architecture: the real src/ tree', () => {
 // ---------------------------------------------------------------------------------------------------------------
 
 const imp = (
-  spec: string, kind: ImportKind = 'value', target: string | null = null, external: string | null = null,
+  spec: string,
+  kind: ImportKind = 'value',
+  target: string | null = null,
+  external: string | null = null,
 ): ArchImport => ({ spec, kind, line: 1, target, external });
-const node = (path: string, imports: ArchImport[] = [], extra: Partial<ArchFile> = {}): ArchFile =>
-  ({ path, lines: 10, imports, functions: [], forEach: 0, anyCount: 0, ...extra });
+const node = (path: string, imports: ArchImport[] = [], extra: Partial<ArchFile> = {}): ArchFile => ({
+  path,
+  lines: 10,
+  imports,
+  functions: [],
+  forEach: 0,
+  anyCount: 0,
+  ...extra,
+});
 /** Build a graph from `{ file: [targets...] }`; the specifier is written as a relative path. */
 const graph = (edges: Record<string, string[]>, kind: ImportKind = 'value'): ArchFile[] =>
-  Object.entries(edges).map(([path, targets]) => node(path, targets.map(target => imp(`./${target}`, kind, target))));
+  Object.entries(edges).map(([path, targets]) =>
+    node(
+      path,
+      targets.map((target) => imp(`./${target}`, kind, target)),
+    ),
+  );
 
 describe('architecture rules bite: import cycles', () => {
   const a = 'src/shared/a.ts';
@@ -176,13 +230,22 @@ describe('architecture rules bite: process boundaries', () => {
     checkBoundaries([node(path, [imp('../x', 'value', target)])]);
   it('src/shared and src/core stay free of Node, Electron, React, htm and process folders', () => {
     const forbidden = [
-      'fs', 'node:path', 'os', 'child_process', 'worker_threads', 'electron', 'react', 'react-dom/client', 'htm',
+      'fs',
+      'node:path',
+      'os',
+      'child_process',
+      'worker_threads',
+      'electron',
+      'react',
+      'react-dom/client',
+      'htm',
     ];
-    expect(forbidden.map(spec => external('src/shared/x.ts', spec).length)).toEqual(forbidden.map(() => 1));
-    expect(external('src/core/duty/x.ts', 'fs')[0].message)
-      .toMatch(/src\/core\/duty\/x\.ts:1 imports 'fs'.*shared-pure.*Fix:/);
+    expect(forbidden.map((spec) => external('src/shared/x.ts', spec).length)).toEqual(forbidden.map(() => 1));
+    expect(external('src/core/duty/x.ts', 'fs')[0].message).toMatch(
+      /src\/core\/duty\/x\.ts:1 imports 'fs'.*shared-pure.*Fix:/,
+    );
     const processFiles = ['src/main/db.ts', 'src/renderer/app.ts', 'src/preload/preload.ts'];
-    expect(processFiles.map(target => internal('src/shared/x.ts', target).length)).toEqual([1, 1, 1]);
+    expect(processFiles.map((target) => internal('src/shared/x.ts', target).length)).toEqual([1, 1, 1]);
     expect(internal('src/shared/x.ts', 'src/shared/y.ts')).toEqual([]);
     expect(external('src/shared/x.ts', 'exceljs')).toEqual([]);
   });
@@ -213,7 +276,7 @@ describe('architecture rules bite: process boundaries', () => {
 describe('architecture rules bite: FSD layering (in-memory file graph)', () => {
   const R = 'src/renderer';
   const between = (from: string, spec: string, target: string, kind: ImportKind = 'value'): string[] =>
-    checkFsd([node(from, [imp(spec, kind, target)]), node(target)]).map(violation => violation.message);
+    checkFsd([node(from, [imp(spec, kind, target)]), node(target)]).map((violation) => violation.message);
   it('allows downward imports through the public API, and anything inside one slice', () => {
     expect(between(`${R}/pages/a/ui/A.tsx`, '../../../widgets/w', `${R}/widgets/w/index.ts`)).toEqual([]);
     expect(between(`${R}/pages/a/ui/A.tsx`, '../../../shared/ui/Button', `${R}/shared/ui/Button.tsx`)).toEqual([]);
@@ -269,28 +332,48 @@ describe('architecture rules bite: size and style ratchets', () => {
   });
   it('the scanner reads multi-line, type-only, re-export, dynamic and import-type edges', () => {
     const text = [
-      "import type { A } from './a';", "import { type B } from './b';", "import { c,\n  d } from './c';",
-      "export * from './e';", "export type { F } from './f';", "const lazy = () => import('./g');",
+      "import type { A } from './a';",
+      "import { type B } from './b';",
+      "import { c,\n  d } from './c';",
+      "export * from './e';",
+      "export type { F } from './f';",
+      "const lazy = () => import('./g');",
       "type H = import('./h').H;",
-      "import fs from 'node:fs/promises';", "import x from '@scope/pkg/deep';",
+      "import fs from 'node:fs/promises';",
+      "import x from '@scope/pkg/deep';",
     ].join('\n');
     const scanned = resolveImports([scanSource('src/shared/s.ts', text)])[0];
-    const kinds = scanned.imports.map(i => `${i.spec}:${i.kind}:${i.external ?? ''}`);
-    expect(kinds).toEqual(['./a:type:', './b:type:', './c:value:', './e:value:', './f:type:', './g:dynamic:',
+    const kinds = scanned.imports.map((i) => `${i.spec}:${i.kind}:${i.external ?? ''}`);
+    expect(kinds).toEqual([
+      './a:type:',
+      './b:type:',
+      './c:value:',
+      './e:value:',
+      './f:type:',
+      './g:dynamic:',
       './h:type:',
-      'node:fs/promises:value:fs', '@scope/pkg/deep:value:@scope/pkg']);
+      'node:fs/promises:value:fs',
+      '@scope/pkg/deep:value:@scope/pkg',
+    ]);
   });
   it('a new file with a forEach or any fails; a bigger count fails', () => {
-    expect(checkCounts({ 'src/n.ts': 1 }, {}, styleText('forEach'))[0])
-      .toMatch(/src\/n\.ts has 1 forEach\(.*New code must have 0/);
+    expect(checkCounts({ 'src/n.ts': 1 }, {}, styleText('forEach'))[0]).toMatch(
+      /src\/n\.ts has 1 forEach\(.*New code must have 0/,
+    );
     expect(checkCounts({ 'src/n.ts': 4 }, { 'src/n.ts': 3 }, styleText('any'))[0]).toMatch(/went from 3 to 4/);
   });
 });
 
 describe('architecture baseline update guard', () => {
   const base = (over: Partial<Baseline> = {}): Baseline => ({
-    _readme: README, cycles: { value: [], withTypes: [] }, boundaries: [], oversizeFiles: { 'src/a.ts': 500 },
-    oversizeFunctions: {}, forEach: { 'src/a.ts': 3 }, any: {}, ...over,
+    _readme: README,
+    cycles: { value: [], withTypes: [] },
+    boundaries: [],
+    oversizeFiles: { 'src/a.ts': 500 },
+    oversizeFunctions: {},
+    forEach: { 'src/a.ts': 3 },
+    any: {},
+    ...over,
   });
   it('refuses on CI, accepts improvements and a pure rename, refuses growth and unpaid new entries', () => {
     expect(planUpdate(base(), base(), { CI: 'true' }).ok).toBe(false);

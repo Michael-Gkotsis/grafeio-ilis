@@ -14,13 +14,28 @@ import { TemplatesScreen } from '../src/renderer/screens/settings';
 import { GuideScreen } from '../src/renderer/screens/guide';
 import { GUIDE } from '../src/renderer/guideText';
 
-vi.mock('react', async orig => (await import('./support/ssr-shims')).mockReact(orig));
-vi.mock('react-dom', async orig => (await import('./support/ssr-shims')).mockReactDom(orig));
+vi.mock('react', async (orig) => (await import('./support/ssr-shims')).mockReact(orig));
+vi.mock('react-dom', async (orig) => (await import('./support/ssr-shims')).mockReactDom(orig));
 
 // Same keys as SET_SECTIONS in pages/settings/model/screenView.ts (U11a added brand, sigs, hkrows) plus 'home', the overview (U11c).
 const SECTIONS = [
-  'home', 'unit', 'rooms', 'duty', 'lists', 'import', 'files', 'templates', 'excel', 'look', 'clock', 'esso', 'backup',
-  'update', 'brand', 'sigs', 'hkrows',
+  'home',
+  'unit',
+  'rooms',
+  'duty',
+  'lists',
+  'import',
+  'files',
+  'templates',
+  'excel',
+  'look',
+  'clock',
+  'esso',
+  'backup',
+  'update',
+  'brand',
+  'sigs',
+  'hkrows',
 ];
 
 let world: H.World;
@@ -35,14 +50,16 @@ const settings = (params: Record<string, unknown>) =>
   H.renderIn(world, 'templates', params, createElement(TemplatesScreen as ComponentType<object>));
 
 describe('Ρυθμίσεις sections', () => {
-  it.each(SECTIONS)('section %s', async tab => {
+  it.each(SECTIONS)('section %s', async (tab) => {
     await expect(settings({ tab })).toMatchFileSnapshot(H.snapPath('tab', 'settings--' + tab));
   });
 });
 
 describe('Οδηγός topics', () => {
-  it('the guide has topics', () => { expect(GUIDE.length).toBeGreaterThan(20); });
-  it.each(GUIDE.map(t => t.id))('topic %s', async topic => {
+  it('the guide has topics', () => {
+    expect(GUIDE.length).toBeGreaterThan(20);
+  });
+  it.each(GUIDE.map((t) => t.id))('topic %s', async (topic) => {
     const out = H.renderIn(world, 'guide', { topic }, createElement(GuideScreen as ComponentType<object>));
     await expect(out).toMatchFileSnapshot(H.snapPath('tab', 'guide--' + topic));
   });

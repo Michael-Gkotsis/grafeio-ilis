@@ -31,8 +31,8 @@ function HeldAlert({ pids }: { pids: number[] }) {
   return (
     <Alert tone="warn">
       <div>
-        Έχουν χρεωμένα στο Μητρώο {held.length} {held.length === 1 ? 'άτομο' : 'άτομα'}: θα μείνουν χρεωμένα σε άτομα εκτός
-        δύναμης (δεν ξεχρεώνονται μόνα τους).
+        Έχουν χρεωμένα στο Μητρώο {held.length} {held.length === 1 ? 'άτομο' : 'άτομα'}: θα μείνουν χρεωμένα σε άτομα
+        εκτός δύναμης (δεν ξεχρεώνονται μόνα τους).
         <ul style={{ margin: '4px 0 0', paddingLeft: '18px', maxHeight: '110px', overflow: 'auto' }}>
           {held.map((x) => (
             <li key={x.pid}>

@@ -54,17 +54,17 @@ function quickAddTop(d: QuickAdd) {
       {unit ? (
         quickAddUnitFields(d)
       ) : (
-      <div style={{ width: '170px', flex: 'none' }}>
-        <ChoiceField
-          id="qa-essos"
-          label="ΕΣΣΟ για όλους"
-          value={essos}
-          options={withCurrent(d.uni.choices, essos)}
-          placeholder="π.χ. 2026 Γ΄"
-          otherLabel="+ Άλλη ΕΣΣΟ…"
-          onChange={setEssos}
-        />
-      </div>
+        <div style={{ width: '170px', flex: 'none' }}>
+          <ChoiceField
+            id="qa-essos"
+            label="ΕΣΣΟ για όλους"
+            value={essos}
+            options={withCurrent(d.uni.choices, essos)}
+            placeholder="π.χ. 2026 Γ΄"
+            otherLabel="+ Άλλη ΕΣΣΟ…"
+            onChange={setEssos}
+          />
+        </div>
       )}
       <ul className="qa__keys">
         <li>

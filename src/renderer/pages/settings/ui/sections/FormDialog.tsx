@@ -30,7 +30,8 @@ const badCell = (v: string): boolean => !!v && !/^[A-Z]+[1-9]\d*$/.test(v);
 
 /** The map has a value that the export would refuse. */
 const badMapOf = (map: HkaiMap | null): boolean =>
-  !!map && (badCell(map.title) || badCell(map.date) || Object.values(map.cols).some((v) => !!v && !/^[A-Z]{1,3}$/.test(v)));
+  !!map &&
+  (badCell(map.title) || badCell(map.date) || Object.values(map.cols).some((v) => !!v && !/^[A-Z]{1,3}$/.test(v)));
 
 /** The ΗΚΑΙ cell map: a row per rank, the title and date cells and a column per kind. */
 function hkaiMapFields(hk: HkInfo, map: HkaiMap, setMap: (m: HkaiMap) => void) {
@@ -207,7 +208,10 @@ export function FormDialog({ form, info: i, current, onClose, onSave, onMap }: F
           όπως στο έντυπο της μονάδας.
         </p>
       ) : null}
-      {form === 'hkai' && i.custom && i.adapt && adaptNote(i.adapt, () => onMap?.({ ...current, file: i.file, sheet, sheet2 }))}
+      {form === 'hkai' &&
+        i.custom &&
+        i.adapt &&
+        adaptNote(i.adapt, () => onMap?.({ ...current, file: i.file, sheet, sheet2 }))}
       {form === 'hkai' && hk && map && hkaiMapFields(hk, map, setMap)}
     </Dialog>
   );

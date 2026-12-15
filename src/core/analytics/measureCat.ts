@@ -36,7 +36,7 @@ type Spec = [
   good: 'up' | 'down' | 'mid',
   meaning: string,
   base: BaseQuery,
-  more?: { partOf?: BaseQuery; splits?: string[] },
+  more?: { partOf?: BaseQuery; splits?: string[]; why?: string },
 ];
 const SPECS: Spec[] = [
   // Δύναμη
@@ -137,7 +137,7 @@ const SPECS: Spec[] = [
     'mid',
     'Πόσες μέρες άδειας είχαν οι στρατιώτες μέσα στο διάστημα.',
     base('status', sum('days'), [is('cat', 'Άδειες')]),
-    { splits: ROOM_RANK },
+    { splits: ROOM_RANK, why: 'label' },
   ],
   [
     'medical-days',
@@ -147,7 +147,7 @@ const SPECS: Spec[] = [
     'down',
     'Πόσες μέρες με ιατρικό (νοσοκομείο, ρεπό, ΕΥ…) είχαν οι στρατιώτες μέσα στο διάστημα.',
     base('status', sum('days'), [is('cat', 'Ιατρικά')]),
-    { splits: ROOM_RANK },
+    { splits: ROOM_RANK, why: 'label' },
   ],
   [
     'absent-days',
@@ -157,7 +157,7 @@ const SPECS: Spec[] = [
     'down',
     'Πόσες μέρες απουσίας (όχι έξοδοι) είχαν οι στρατιώτες μέσα στο διάστημα.',
     base('status', sum('days'), notExit),
-    { splits: ROOM_RANK },
+    { splits: ROOM_RANK, why: 'type' },
   ],
   [
     'penalties',
@@ -167,7 +167,7 @@ const SPECS: Spec[] = [
     'down',
     'Πόσες ποινές ίσχυαν μέσα στο διάστημα.',
     base('status', count, [is('cat', 'Ποινές')]),
-    { splits: ROOM_RANK },
+    { splits: ROOM_RANK, why: 'label' },
   ],
   [
     'requests-wait',
@@ -196,7 +196,7 @@ const SPECS: Spec[] = [
     'mid',
     'Πόσοι βγήκαν έξω κάθε μέρα (εξοδούχοι και ΔΝ).',
     base('exits'),
-    { splits: ROOM_RANK },
+    { splits: ROOM_RANK, why: 'type' },
   ],
   [
     'exits-dn',
@@ -227,7 +227,7 @@ const SPECS: Spec[] = [
     'down',
     'Πόσα όπλα βγήκαν από τον οπλοβαστό μέσα στο διάστημα και δεν έχουν γυρίσει.',
     base('weaponMoves', count, [is('open', true)]),
-    { splits: ROOM_RANK },
+    { splits: ROOM_RANK, why: 'reason' },
   ],
   [
     'weapon-moves',
@@ -237,7 +237,7 @@ const SPECS: Spec[] = [
     'mid',
     'Πόσες φορές βγήκε όπλο από τον οπλοβαστό μέσα στο διάστημα.',
     base('weaponMoves'),
-    { splits: ROOM_RANK },
+    { splits: ROOM_RANK, why: 'reason' },
   ],
   [
     'vehicle-km',
@@ -300,4 +300,5 @@ export const MEASURES: MeasureDef[] = SPECS.map(([slug, group, name, per, good, 
   ...(more?.partOf ? { partOf: more.partOf } : {}),
   good,
   ...(more?.splits ? { splits: more.splits } : {}),
+  ...(more?.why ? { why: more.why } : {}),
 }));

@@ -86,14 +86,7 @@ export function personSets(
     let ch = false;
     for (const k of fields) {
       if ((c[k] || '') === (o[k] || '') || taken.has(r + ':' + b.cols[k])) continue;
-      const val: WVal =
-        k === 'rank'
-          ? rankCell(p, b)
-          : c[k] === ''
-            ? null
-            : k === 'room'
-              ? Number(c.room)
-              : c[k]; // ΑΣΜ and phone as text (PR 2.3)
+      const val: WVal = k === 'rank' ? rankCell(p, b) : c[k] === '' ? null : k === 'room' ? Number(c.room) : c[k]; // ΑΣΜ and phone as text (PR 2.3)
       if (!same(v[k], val)) {
         out.sets.push({ r, c: b.cols[k], v: val });
         ch = true;
@@ -144,7 +137,12 @@ export function planSource(
     return { ...plan, psnap: {} };
   }
   if (kind === 'people') {
-    const outName = others && outSheetOf(others.map((x) => x.name), b.sheet);
+    const outName =
+      others &&
+      outSheetOf(
+        others.map((x) => x.name),
+        b.sheet,
+      );
     const p = planPeopleWrite(sh, b, s, meta?.snap || snapFromSheet(sh, b, s.people), meta?.keys, {
       outSheet: others ? !!outName : undefined,
     });

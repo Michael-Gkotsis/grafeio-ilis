@@ -79,7 +79,8 @@ export function registerReportPreviewIpc() {
 function previewArg(f: MadeKind, date: ISODate, s: AppState): MadeArg | undefined {
   if (f === 'cadreLeave') return { year: +date.slice(0, 4) };
   if (f === 'cadrePlan' || f === 'cadreDuty' || f === 'monthCal') return { ym: date.slice(0, 7) };
-  if (f === 'assets') return { rows: assetView(s, { filter: 'all', q: '' }, date, registry(s, { day: date, hm: nowHM() })) };
+  if (f === 'assets')
+    return { rows: assetView(s, { filter: 'all', q: '' }, date, registry(s, { day: date, hm: nowHM() })) };
   return undefined;
 }
 
@@ -149,5 +150,6 @@ export function registerLayoutPreviewIpc() {
     } catch (e) {
       return { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
-  });  registerFormPreviewIpc();
+  });
+  registerFormPreviewIpc();
 }

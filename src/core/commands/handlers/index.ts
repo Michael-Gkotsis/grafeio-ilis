@@ -255,6 +255,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   saveDef: handleAnaDef,
   deleteDef: handleAnaDef,
   moveDef: handleAnaDef,
+  setFollow: handleAnaDef,
   addPerson: handleAddPerson,
   addPeople: handleAddPeople,
   setBaseline: handleSetBaseline,

@@ -38,7 +38,7 @@ const MAX_CADRE = 4;
 export function usePaletteItems(dq: string, ctx: PaletteContext) {
   const { state } = ctx;
   const n = norm(dq.trim());
-  const acts = paletteActions(ctx).filter((a) => !n || a.k.includes(n) || norm(a.t).includes(n));
+  const acts = paletteActions(ctx).filter((a) => actionMatches(a, n));
   // P-249 i: a rifle number finds its holder (exact number, only when the text has a digit, so a name never pays for it)
   const wk = /\d/.test(n) ? weaponKey(dq) : '';
   const byWeapon = wk.length >= 3 ? state.people.filter((p) => weaponKey(p.weapon) === wk) : [];
@@ -67,6 +67,19 @@ export function usePaletteItems(dq: string, ctx: PaletteContext) {
     ...nts.map((x): PaletteItem => ({ kind: 'note', x })),
   ];
   return { recent, acts, ppl, cad, nts, items };
+}
+
+/**
+ * A command matches when every word of the query is in its keywords or its title (P-267 c: «επιστροφη αναρρωτικης»
+ * has two words that sit in different places). Before, the whole text had to sit in one of them; that still matches.
+ * @param a - the command
+ * @param n - the query after `norm` (capitals, no accents), '' = everything
+ */
+export function actionMatches(a: Pick<PaletteAction, 't' | 'k'>, n: string): boolean {
+  if (!n) return true;
+  const text = a.k + ' ' + norm(a.t);
+  // a long word may also lose its last letter, so a genitive («αναρρωτικης») finds the keyword «ΑΝΑΡΡΩΤΙΚΗ»
+  return n.split(/\s+/).every((w) => text.includes(w) || (w.length >= 6 && text.includes(w.slice(0, -1))));
 }
 
 /**

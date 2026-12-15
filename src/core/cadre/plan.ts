@@ -107,7 +107,8 @@ export function planCode(kind: string, settings: Pick<Settings, 'lists' | 'cadre
   const k = cadreAbsOf(kind, settings.lists);
   const base = k?.[0] || '';
   const name = k?.[1] || kind;
-  const code = (k && codeMap(settings.lists).get(k[0])) || planCodeSet(settings.lists, base) || SHORT[base] || shortOf(name);
+  const code =
+    (k && codeMap(settings.lists).get(k[0])) || planCodeSet(settings.lists, base) || SHORT[base] || shortOf(name);
   const fam: PlanFam =
     base === 'ka'
       ? 'ka'

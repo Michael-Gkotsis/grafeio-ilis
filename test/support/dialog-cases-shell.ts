@@ -36,116 +36,166 @@ export interface DialogCase {
 
 const noop = () => {};
 const essoInfo: EssoInfo = {
-  people: 12, files: [{ label: 'Δυναμολόγιο', file: 'C:\\Ίλη\\ΔΥΝΑΜΟΛΟΓΙΟ.xlsx', exists: true }],
-  outDirs: ['C:\\Ίλη\\Έντυπα'], archiveRoot: 'C:\\Ίλη\\Αρχείο', newRoot: 'C:\\Ίλη',
+  people: 12,
+  files: [{ label: 'Δυναμολόγιο', file: 'C:\\Ίλη\\ΔΥΝΑΜΟΛΟΓΙΟ.xlsx', exists: true }],
+  outDirs: ['C:\\Ίλη\\Έντυπα'],
+  archiveRoot: 'C:\\Ίλη\\Αρχείο',
+  newRoot: 'C:\\Ίλη',
   archives: [{ dir: 'C:\\Ίλη\\Αρχείο\\2026 Β', name: '2026 Β ΕΣΣΟ', at: '2026-05-01 10:00', people: 120, files: 4 }],
 };
 
 export const SHELL_CASES: DialogCase[] = [
   { name: 'common-LegendDialog', sites: ['common.ts:462'], build: () => el(LegendDialog, { onClose: noop }) },
   {
-    name: 'common-UnsavedDialog', sites: ['common.ts:478'],
-    build: () => el(UnsavedDialog, {
-      title: 'Να φύγεις;', children: 'Έχεις αλλαγές που δεν αποθηκεύτηκαν.', saveLabel: 'Αποθήκευση και έξοδος',
-      canSave: true, onSave: noop, discardLabel: 'Έξοδος χωρίς αποθήκευση', onDiscard: noop, onBack: noop,
-    }),
+    name: 'common-UnsavedDialog',
+    sites: ['common.ts:478'],
+    build: () =>
+      el(UnsavedDialog, {
+        title: 'Να φύγεις;',
+        children: 'Έχεις αλλαγές που δεν αποθηκεύτηκαν.',
+        saveLabel: 'Αποθήκευση και έξοδος',
+        canSave: true,
+        onSave: noop,
+        discardLabel: 'Έξοδος χωρίς αποθήκευση',
+        onDiscard: noop,
+        onBack: noop,
+      }),
   },
   {
-    name: 'ui-DiscardAsk', sites: ['ui.ts:138'],
+    name: 'ui-DiscardAsk',
+    sites: ['ui.ts:138'],
     build: () => el(DiscardAsk, { text: 'Η σημείωση δεν αποθηκεύτηκε.', onStay: noop, onLeave: noop }),
   },
   {
-    name: 'layout-LayoutDialog', sites: ['layout.ts:99'],
-    build: () => el(LayoutDialog, {
-      title: 'ΦΡΟΥΡΑ', req: (): LayoutReq => ({ form: 'froura', date: TOMORROW }), onSave: noop, onClose: noop,
-    }),
+    name: 'layout-LayoutDialog',
+    sites: ['layout.ts:99'],
+    build: () =>
+      el(LayoutDialog, {
+        title: 'ΦΡΟΥΡΑ',
+        req: (): LayoutReq => ({ form: 'froura', date: TOMORROW }),
+        onSave: noop,
+        onClose: noop,
+      }),
   },
   {
-    name: 'sigs-SigsDialog', sites: ['sigs.ts:36'],
-    build: () => el(SigsDialog, {
-      title: 'ΦΡΟΥΡΑ',
-      initial: [{ art: 'Ο', title: 'ΑΡΧΙΛΟΧΙΑΣ', name: 'ΠΑΡΑΔΕΙΓΜΑΤΑΣ ΚΩΣΤΑΣ' }, { art: 'Ο', title: 'ΙΛΑΡΧΟΣ' }],
-      keepText: 'Να μείνουν για τα επόμενα', onGo: noop, onClose: noop, onLayout: noop,
-    }),
+    name: 'sigs-SigsDialog',
+    sites: ['sigs.ts:36'],
+    build: () =>
+      el(SigsDialog, {
+        title: 'ΦΡΟΥΡΑ',
+        initial: [
+          { art: 'Ο', title: 'ΑΡΧΙΛΟΧΙΑΣ', name: 'ΠΑΡΑΔΕΙΓΜΑΤΑΣ ΚΩΣΤΑΣ' },
+          { art: 'Ο', title: 'ΙΛΑΡΧΟΣ' },
+        ],
+        keepText: 'Να μείνουν για τα επόμενα',
+        onGo: noop,
+        onClose: noop,
+        onLayout: noop,
+      }),
   },
   {
-    name: 'update-ready', sites: ['update.ts:43'],
+    name: 'update-ready',
+    sites: ['update.ts:43'],
     build: () => el(UpdateDialog, { u: updInfo({ phase: 'ready', readyVersion: '0.1.240' }), onClose: noop }),
   },
   {
-    name: 'update-working', sites: ['update.ts:52'],
-    build: () => el(UpdateDialog, {
-      u: updInfo({
-        phase: 'working', step: 2, got: 5242880, total: 17825792, backup: 'ilh_2026-11-09_1.db',
+    name: 'update-working',
+    sites: ['update.ts:52'],
+    build: () =>
+      el(UpdateDialog, {
+        u: updInfo({
+          phase: 'working',
+          step: 2,
+          got: 5242880,
+          total: 17825792,
+          backup: 'ilh_2026-11-09_1.db',
+        }),
+        onClose: noop,
       }),
-      onClose: noop,
-    }),
   },
   {
-    name: 'update-none', sites: ['update.ts:59'],
+    name: 'update-none',
+    sites: ['update.ts:59'],
     build: () => el(UpdateDialog, { u: updInfo({ avail: null, offer: false }), onClose: noop }),
   },
   {
-    name: 'update-available', sites: ['update.ts:62'],
+    name: 'update-available',
+    sites: ['update.ts:62'],
     build: () => el(UpdateDialog, { u: updInfo({}), onClose: noop }),
   },
   {
-    name: 'cadre-CadreSheet', sites: ['cadre.ts:118'],
+    name: 'cadre-CadreSheet',
+    sites: ['cadre.ts:118'],
     build: (_w, r) => el(CadreSheet, { cid: r.cadre.id, onMove: noop, onClose: noop }),
   },
   {
-    name: 'cadre-CadreDialog-edit', sites: ['cadre.ts:156'],
+    name: 'cadre-CadreDialog-edit',
+    sites: ['cadre.ts:156'],
     build: (_w, r) => el(CadreDialog, { c: r.cadre, onClose: noop }),
   },
   {
-    name: 'cadre-CadreDialog-new', sites: ['cadre.ts:156'],
+    name: 'cadre-CadreDialog-new',
+    sites: ['cadre.ts:156'],
     build: () => el(CadreDialog, { c: { id: '', rank: 'ΛΧΙΑΣ', hk: 'Λοχίες', last: '', first: '' }, onClose: noop }),
   },
   {
-    name: 'cadre-StatusDialog', sites: ['cadre.ts:192'],
+    name: 'cadre-StatusDialog',
+    sites: ['cadre.ts:192'],
     build: (_w, r) => el(StatusDialog, { c: r.cadre, onClose: noop }),
   },
   { name: 'dayForms-DayFormsDialog', sites: ['dayForms.ts:65'], build: () => el(DayFormsDialog, { onClose: noop }) },
   {
-    name: 'esso-NewEssoWizard', sites: ['esso.ts:90'],
+    name: 'esso-NewEssoWizard',
+    sites: ['esso.ts:90'],
     build: () => el(NewEssoWizard, { info: essoInfo, onClose: noop, onDone: noop }),
   },
   {
-    name: 'esso-EssoDone', sites: ['esso.ts:136'],
-    build: () => el(EssoDone, {
-      r: {
-        ok: true, archive: 'C:\\Ίλη\\Αρχείο\\2026 Β', dir: 'C:\\Ίλη\\2027 Α',
-        files: ['C:\\Ίλη\\2027 Α\\ΔΥΝΑΜΟΛΟΓΙΟ.xlsx'], warnings: ['Δεν φτιάχτηκε το ΗΚΑΙ'],
-      },
-      onClose: noop,
-    }),
+    name: 'esso-EssoDone',
+    sites: ['esso.ts:136'],
+    build: () =>
+      el(EssoDone, {
+        r: {
+          ok: true,
+          archive: 'C:\\Ίλη\\Αρχείο\\2026 Β',
+          dir: 'C:\\Ίλη\\2027 Α',
+          files: ['C:\\Ίλη\\2027 Α\\ΔΥΝΑΜΟΛΟΓΙΟ.xlsx'],
+          warnings: ['Δεν φτιάχτηκε το ΗΚΑΙ'],
+        },
+        onClose: noop,
+      }),
   },
   {
-    name: 'esso-RestoreDialog', sites: ['esso.ts:150'],
+    name: 'esso-RestoreDialog',
+    sites: ['esso.ts:150'],
     build: () => el(RestoreDialog, { a: essoInfo.archives[0], onClose: noop }),
   },
   {
-    name: 'guard-RulesDialog', sites: ['guard.ts:255'],
+    name: 'guard-RulesDialog',
+    sites: ['guard.ts:255'],
     build: () => el(RulesDialog, { onClose: noop, onTab: noop, onFixed: noop }),
   },
   { name: 'guard-FixedDialog', sites: ['guard.ts:496'], build: () => el(FixedDialog, { onClose: noop, block: 'ly' }) },
   { name: 'guard-PhaseDialog-new', sites: ['guard.ts:526'], build: () => el(PhaseDialog, { onClose: noop }) },
   {
-    name: 'guard-PhaseDialog-rename', sites: ['guard.ts:526'],
+    name: 'guard-PhaseDialog-rename',
+    sites: ['guard.ts:526'],
     build: () => el(PhaseDialog, { edit: 'sven', onClose: noop }),
   },
   { name: 'guard-AddBlockDialog', sites: ['guard.ts:540'], build: () => el(AddBlockDialog, { onClose: noop }) },
   { name: 'notes-NoteDialog', sites: ['notes.ts:118'], build: () => el(NoteDialog, { start: {}, onClose: noop }) },
   {
-    name: 'notes-EditDialog', sites: ['notes.ts:166'],
+    name: 'notes-EditDialog',
+    sites: ['notes.ts:166'],
     build: (_w, r) => el(EditDialog, { note: r.note, onClose: noop }),
   },
   {
-    name: 'other-PunTextDialog', sites: ['other.ts:236'],
+    name: 'other-PunTextDialog',
+    sites: ['other.ts:236'],
     build: (_w, r) => el(PunTextDialog, { st: r.punishment, onClose: noop }),
   },
   {
-    name: 'other-ApproveDialog', sites: ['other.ts:518'],
+    name: 'other-ApproveDialog',
+    sites: ['other.ts:518'],
     build: (w, r) => {
       const leave = { type: 'LEAVE' as const, kind: 'Κανονική', from: TOMORROW, to: TOMORROW };
       const req = { id: 'rq1', pid: r.person.id, date: TODAY, text: 'ΓΙΑ ΛΟΓΟΥΣ ΥΓΕΙΑΣ', leave };
@@ -155,21 +205,28 @@ export const SHELL_CASES: DialogCase[] = [
     },
   },
   {
-    name: 'other-RequestDialog-new', sites: ['other.ts:548'],
+    name: 'other-RequestDialog-new',
+    sites: ['other.ts:548'],
     build: () => el(RequestDialog, { req: { date: TODAY }, onClose: noop }),
   },
   {
-    name: 'other-RequestDialog-leave', sites: ['other.ts:548'],
-    build: (_w, r) => el(RequestDialog, {
-      req: {
-        id: 'rq2', pid: r.person.id, date: TODAY, text: '',
-        leave: { type: 'LEAVE', kind: 'Κανονική', from: TOMORROW, to: TOMORROW },
-      },
-      onClose: noop,
-    }),
+    name: 'other-RequestDialog-leave',
+    sites: ['other.ts:548'],
+    build: (_w, r) =>
+      el(RequestDialog, {
+        req: {
+          id: 'rq2',
+          pid: r.person.id,
+          date: TODAY,
+          text: '',
+          leave: { type: 'LEAVE', kind: 'Κανονική', from: TOMORROW, to: TOMORROW },
+        },
+        onClose: noop,
+      }),
   },
   {
-    name: 'outsPlan-BackFixDialog', sites: ['outsPlan.ts:69'],
+    name: 'outsPlan-BackFixDialog',
+    sites: ['outsPlan.ts:69'],
     build: (_w, r) => el(BackFixDialog, { b: r.back, date: TODAY, onClose: noop }),
   },
 ];

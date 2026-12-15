@@ -9,10 +9,10 @@ import { cx } from '../../../shared/lib/cx';
 import type { AnalysisModel } from '../model/useAnalysis';
 import type { KeptModel } from '../model/useKept';
 
-/** The list of kept analyses. */
-export function KeptList({ m, k }: { m: AnalysisModel; k: KeptModel }) {
+/** The title, the button and the kept analyses (also the end of the left column of «Τα μεγέθη μου»). */
+export function KeptBlock({ m, k }: { m: AnalysisModel; k: KeptModel }) {
   return (
-    <nav className="an__kept" aria-label="Οι αναλύσεις μου">
+    <>
       <h2 className="an__kept-title">Οι αναλύσεις μου</h2>
       <Button variant="outline" size="sm" onClick={m.fresh}>
         + Νέα ανάλυση
@@ -35,6 +35,15 @@ export function KeptList({ m, k }: { m: AnalysisModel; k: KeptModel }) {
           ))}
         </ul>
       )}
+    </>
+  );
+}
+
+/** The list of kept analyses. */
+export function KeptList({ m, k }: { m: AnalysisModel; k: KeptModel }) {
+  return (
+    <nav className="an__kept" aria-label="Οι αναλύσεις μου">
+      <KeptBlock m={m} k={k} />
     </nav>
   );
 }

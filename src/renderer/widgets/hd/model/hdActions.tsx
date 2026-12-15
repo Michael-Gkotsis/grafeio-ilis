@@ -49,7 +49,9 @@ export function hdActions({ date, doc, saved, run, undoMark, toast, setEdit, set
       else if (!print) {
         // the name of the file and the folder it went to, with «Φάκελος» like the Excel messages (P-087, P-061)
         toast({
-          ...(r.warnings.length ? { tone: 'warn' as const, title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings } : {}),
+          ...(r.warnings.length
+            ? { tone: 'warn' as const, title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings }
+            : {}),
           text: 'Βγήκε ' + fileWhere(r.file),
           actions: [{ label: 'Φάκελος', fn: () => window.api.openFolder('output') }],
         });
@@ -84,13 +86,22 @@ export function hdActions({ date, doc, saved, run, undoMark, toast, setEdit, set
     ) {
       const list = (w: string[]) => w.map((x) => '{' + x + '}').join(', ');
       if (!r.known.length)
-        toast({ tone: 'warn', title: 'Πρότυπο: ' + r.name, text: 'Δεν βρέθηκε καμία λέξη που συμπληρώνει η εφαρμογή.' });
+        toast({
+          tone: 'warn',
+          title: 'Πρότυπο: ' + r.name,
+          text: 'Δεν βρέθηκε καμία λέξη που συμπληρώνει η εφαρμογή.',
+        });
       else if (r.unknown.length)
         toast({
           tone: 'warn',
           title: 'Πρότυπο: ' + r.name,
           text:
-            'Συμπληρώνει: ' + list(r.known.slice(0, 3)) + '… (' + r.known.length + '). Δεν ξέρει: ' + list(r.unknown) +
+            'Συμπληρώνει: ' +
+            list(r.known.slice(0, 3)) +
+            '… (' +
+            r.known.length +
+            '). Δεν ξέρει: ' +
+            list(r.unknown) +
             '. Αυτή η λέξη θα μείνει όπως είναι στο χαρτί.',
         });
       else toast({ text: 'Πρότυπο: ' + r.name });

@@ -82,7 +82,11 @@ function doneToast(
 ): ToastIn {
   return {
     ...(warnings.length
-      ? { tone: 'warn' as const, title: `${verbFor(label, 'Βγήκε', 'Βγήκαν')} ${label}, με ${warnN(warnings.length)}`, items: warnings }
+      ? {
+          tone: 'warn' as const,
+          title: `${verbFor(label, 'Βγήκε', 'Βγήκαν')} ${label}, με ${warnN(warnings.length)}`,
+          items: warnings,
+        }
       : { title: `${verbFor(label, 'Βγήκε', 'Βγήκαν')} ${label}` }),
     text: fileWhere(file),
     actions: [
@@ -172,7 +176,18 @@ async function exportOnce(
       return new Promise<boolean>((resolve) =>
         c.setGate((g) => {
           g?.resolve(false);
-          return { kind, date, label, print, sigs, headId, checks: r.checks!, ...(tpl ? { tpl, ack } : {}), ...(r.ownForm ? { own: r.ownForm } : {}), resolve };
+          return {
+            kind,
+            date,
+            label,
+            print,
+            sigs,
+            headId,
+            checks: r.checks!,
+            ...(tpl ? { tpl, ack } : {}),
+            ...(r.ownForm ? { own: r.ownForm } : {}),
+            resolve,
+          };
         }),
       );
     c.toast({
