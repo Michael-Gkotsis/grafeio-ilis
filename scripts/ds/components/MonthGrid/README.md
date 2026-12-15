@@ -7,6 +7,8 @@ The month grid (`shared/ui/MonthGrid.tsx`, look in `legacy.css`): rows × the da
 - `days`: number, weekday, weekend, holiday name (the tip of the day head). `rows`: a head (the person), one cell per day (`text`, `cls`, `tip`, `mark`), and tail columns (`tailLabel`, totals).
 - `menu(sel, close)`: what to do with the picked days. With `dock` the menu is a bar stuck to the bottom of the screen (`.mg-dock`) in place of a floating menu. With no `menu` (a read-only office) the days cannot be picked.
 - `onPick(row, day)`: a plain click on one cell.
+- `focus` (day index, optional): when the grid opens, or the value changes, it scrolls so that this day is next to the name column. «Υπηρεσίες στελεχών» passes the Monday of the week of today.
+- Shift+click makes a range from the last picked day of the same row, also after the menu closed.
 
 ## Look
 

@@ -210,6 +210,8 @@ function useMonthPick(onPick?: (row: string, i: number) => void) {
   const menuRef = useRef<HTMLDivElement>(null);
   const selRef = useRef(sel);
   selRef.current = sel;
+  // PR 2.18 (P-265 f): the last picked day stays after the menu closes, so Shift+click makes a range from it
+  const lastRef = useRef<{ row: string; i: number } | null>(null);
   const close = useCallback(() => {
     setAt(null);
     setSel(null);
@@ -224,7 +226,9 @@ function useMonthPick(onPick?: (row: string, i: number) => void) {
     if (onPick) return onPick(c.row, c.i);
     const cur = selRef.current;
     // Shift+click extends from the day picked before, in the same row
-    const a = e.shiftKey && cur && cur.row === c.row ? cur.a : c.i;
+    const last = lastRef.current;
+    const a = e.shiftKey && cur && cur.row === c.row ? cur.a : e.shiftKey && last?.row === c.row ? last.i : c.i;
+    lastRef.current = { row: c.row, i: a };
     drag.current = true;
     setSel({ row: c.row, a, from: Math.min(a, c.i), to: Math.max(a, c.i) });
   };
@@ -261,6 +265,19 @@ function useMonthPick(onPick?: (row: string, i: number) => void) {
   return { sel, at, boxRef, menuRef, down, over, close };
 }
 
+/** Scrolls the grid so that day `focus` is the first one next to the sticky name column (no layout = nothing happens). */
+function useFocusDay(boxRef: RefObject<HTMLDivElement>, focus: number | undefined): void {
+  useEffect(() => {
+    const box = boxRef.current;
+    if (focus == null || focus < 1 || !box) return;
+    const scroll = box.querySelector<HTMLElement>('.mg__scroll');
+    const th = box.querySelector<HTMLElement>(`thead th:nth-child(${focus + 2})`);
+    const name = box.querySelector<HTMLElement>('thead .mg-name');
+    if (!scroll || !th || !name || scroll.scrollWidth <= scroll.clientWidth) return;
+    scroll.scrollLeft += th.getBoundingClientRect().left - scroll.getBoundingClientRect().left - name.offsetWidth;
+  }, [boxRef, focus]);
+}
+
 /** Props of `MonthGrid`. */
 export interface MonthGridProps {
   days: GridDay[];
@@ -280,13 +297,30 @@ export interface MonthGridProps {
    * and «Κλείσε») in place of the small menu that floats next to the days. The same content, the same dismiss.
    */
   dock?: boolean;
+  /**
+   * PR 2.18 (P-255 h): the day index (0 = the 1st) that the grid scrolls to when it opens or when this value changes: its
+   * column comes next to the sticky name column. Left out = no scroll.
+   */
+  focus?: number;
   /** «Ανταλλαγή» (main #436): when given, a click on a cell goes here and starts no range pick and no menu. */
   onPick?: (row: string, i: number) => void;
 }
 
 /** The grid with its pick. The menu is drawn only after the mouse is released over a day. */
-export function MonthGrid({ days, rows, headLabel, tailLabel, tailLabels, label, menu, dock, onPick }: MonthGridProps) {
+export function MonthGrid({
+  days,
+  rows,
+  headLabel,
+  tailLabel,
+  tailLabels,
+  label,
+  menu,
+  dock,
+  focus,
+  onPick,
+}: MonthGridProps) {
   const { sel, at, boxRef, menuRef, down, over, close } = useMonthPick(onPick);
+  useFocusDay(boxRef, focus);
   return (
     <>
       <div className={onPick ? 'mg mg--pick' : 'mg'} ref={boxRef}>

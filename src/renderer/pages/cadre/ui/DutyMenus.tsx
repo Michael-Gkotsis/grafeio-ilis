@@ -15,14 +15,15 @@ import { daysLabel, rangeReasons, reasonTip } from '../model/dutyReasons';
 
 const dayText = (days: ISODate[]) => daysLabel(days, { one: dmy, short: dm });
 
-/** The ⚠ mark next to an item; strong (red) when the limit and the extra are over. */
+/** The ⚠ mark next to an item; strong (red) when the limit and the extra are over. Its reasons are the title (P-119 b). */
 function Warn({ reasons }: { reasons: Reason[] }) {
   if (!reasons.length) return null;
   return (
     <b
       className={'mg-menu__warn' + (reasons.some((r) => r.strong) ? ' is-strong' : '')}
       role="img"
-      aria-label="Προειδοποίηση"
+      aria-label={'Προειδοποίηση: ' + reasons.map((r) => r.text).join(' · ')}
+      title={reasonTip(reasons)}
     >
       ⚠
     </b>
@@ -117,6 +118,18 @@ export function PersonMenu({ c, days, onPick, onRemove, onInfo }: PersonMenuProp
             ))}
           </div>
         ))}
+        {list.flatMap(({ items }) => items).some((x) => x.reasons.length) && (
+          <div className="mg-menu__note" data-why-list="">
+            {list
+              .flatMap(({ items }) => items)
+              .filter((x) => x.reasons.length)
+              .map(({ v, reasons }) => (
+                <div key={v.id}>
+                  ⚠ {v.short}: {reasons.map((r) => r.text).join(' · ')}
+                </div>
+              ))}
+          </div>
+        )}
         {mine && (
           <button type="button" role="menuitem" className="mg-menu__it" onClick={() => setAll(!all)}>
             <span className="muted">{all ? 'Μόνο της ομάδας του' : 'Όλες οι υπηρεσίες…'}</span>
@@ -218,6 +231,11 @@ export function SvcMenu({ svc, days, onPick, onRemove }: SvcMenuProps) {
             <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {rankTxt(c)} {c.last}
             </span>
+            {reasons.length > 0 && (
+              <small className="muted mg-menu__why" data-why="">
+                {reasons.map((r) => r.text).join(' · ')}
+              </small>
+            )}
             <small className="muted">
               {lim.done}/{lim.effBase}
               {lim.extra ? '+' + lim.extra : ''}

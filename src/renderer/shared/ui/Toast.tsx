@@ -1,4 +1,4 @@
-// The small messages at the bottom of the screen («Αποθηκεύτηκε», «Δεν έγινε.», a file with warnings), each with a ✕.
+// The small messages at the top left of the screen, next to the side menu («Αποθηκεύτηκε», «Δεν έγινε.», a file with warnings), each with a ✕.
 // Purpose: `ToastProvider` shows at most `TOAST_MAX` toasts; `useToast()` returns the function that adds one;
 //   `useToastPrune()` removes the undo buttons that are no longer valid.
 // Does NOT: decide what can be undone (the caller passes `undoId`) or keep toasts across a reload.

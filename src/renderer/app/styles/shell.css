@@ -26,6 +26,11 @@
   z-index: 40;
 }
 
+/* PR 2.18 (Michael 10/12): the top bar is a stacking context, so a menu open in it draws above the toasts (80) only when the bar does */
+.topbar:has(.more__menu, .topmore__menu) {
+  z-index: 82;
+}
+
 .topbar :focus-visible {
   outline-color: var(--gold);
 }
