@@ -183,7 +183,7 @@
 }
 .strength__line {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 8em;
   gap: 0 10px;
   align-items: center;
   min-height: 30px;
@@ -193,6 +193,10 @@
 }
 .strength__line:first-child {
   border-top: 0;
+}
+.strength__line > * {
+  /* why: .strength__name / .strength__what carry the grid areas of the soldiers' rows; here they go in order */
+  grid-area: auto;
 }
 .strength__line .strength__what {
   text-align: left;

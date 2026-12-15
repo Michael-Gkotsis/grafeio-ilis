@@ -58,7 +58,7 @@ export function CadreSide({ away, kol, duty }: CadreSideProps) {
             ))}
           </p>
         ) : (
-          <p className="empty">Κανένα στέλεχος με υπηρεσία.</p>
+          <p className="empty">Κανένα στέλεχος στο πρόγραμμα υπηρεσιών στελεχών σήμερα.</p>
         )}
       </section>
     </Card>
