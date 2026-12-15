@@ -102,7 +102,7 @@
 }
 .an__mini--none {
   color: var(--muted-fg);
-  font-size: var(--t-lg);
+  font-size: var(--t-sm);
 }
 .an__mini--num {
   color: var(--primary);
@@ -118,6 +118,34 @@
   stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
+}
+.an__mini-base {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+.an__mini-day {
+  fill: none;
+  stroke: var(--chart-grid);
+}
+.an__mini-day--s1 {
+  fill: var(--chart-seq-1);
+  stroke: none;
+}
+.an__mini-day--s2 {
+  fill: var(--chart-seq-2);
+  stroke: none;
+}
+.an__mini-day--s3 {
+  fill: var(--chart-seq-3);
+  stroke: none;
+}
+.an__mini-day--s4 {
+  fill: var(--chart-seq-4);
+  stroke: none;
+}
+.an__mini-day--s5 {
+  fill: var(--chart-seq-5);
+  stroke: none;
 }
 .an__mini-lab,
 .an__mini-val {

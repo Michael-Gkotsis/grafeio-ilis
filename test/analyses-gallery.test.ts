@@ -89,7 +89,10 @@ describe('the small picture of a card', () => {
     expect(pts).toHaveLength(4);
     expect(pts.every(([x, y]) => x >= 0 && x <= 240 && y >= 0 && y <= 72)).toBe(true);
     expect(pts[1][1]).toBeLessThan(pts[0][1]); // the bigger value is higher (smaller y)
-    expect(linePoints([5, 5]).end.y).toBe(36);
+    // a flat line is no longer drawn in the middle: it sits where 5 is on the 0..6 scale of the big chart
+    const flat = linePoints([5, 5]);
+    expect(flat.end.y).toBeLessThan(36);
+    expect(flat.end.y).toBeLessThan(flat.base);
   });
   it('an error or an empty answer is «none»; no group is one number', () => {
     const q = byId('force-rank');

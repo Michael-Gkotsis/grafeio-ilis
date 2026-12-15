@@ -94,20 +94,20 @@
   width: 100%;
   border-collapse: collapse;
 }
-.meas__tbl th,
-.meas__tbl td {
+/* classes, never a rule that ends in a bare th / td: it would be checked for every cell of every table on the screen */
+.meas__c {
   padding: 6px 8px;
   border-top: 1px solid var(--border);
   text-align: left;
 }
-.meas__tbl th {
+.meas__h {
   color: var(--muted-fg);
   font-weight: 600;
 }
 .meas__row--ended {
   color: var(--muted-fg);
 }
-.meas__tbl td {
+td.meas__c {
   vertical-align: top;
   overflow-wrap: anywhere;
 }
