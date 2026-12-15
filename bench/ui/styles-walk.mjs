@@ -286,7 +286,16 @@ const medical = {
   }
 };
 
-const strength = screen('Δύναμη', segments);
+// PA.3: «Δύναμη» has the switch Στρατιώτες / Στελέχη / Όλοι (route param svWho). `segments` presses every other button once and
+// comes back, so the two new views are walked here by name: the picture of each, then its own filters (counters, sex, platoons).
+const strength = screen('Δύναμη', async S => {
+  await segments(S);
+  for (const view of ['Στελέχη', 'Όλοι']) {
+    await S.state('view ' + view, () => S.click(view, '.strength__who'), { close: false });
+    await segments(S, 'filter ' + view);
+    await S.click('Στρατιώτες', '.strength__who');
+  }
+});
 
 const hkai = {
   name: 'ΗΚΑΙ',

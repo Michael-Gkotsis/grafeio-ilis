@@ -40,13 +40,18 @@ export function guardMore(G: Guard) {
           key: 'fill',
           title: 'Συμπλήρωση',
           rows: [
-            {
-              key: 'rooms',
-              label: 'Συμπλήρωσε μόνο από θαλάμους…',
-              value: fr.onlyRooms.length ? fr.lbl : undefined,
-              tip: ROOMS_TIP,
-              onClick: () => fr.open(),
-            },
+            // with 0 rooms there is nothing to choose (PR 2.29)
+            ...(fr.rooms
+              ? [
+                  {
+                    key: 'rooms',
+                    label: 'Συμπλήρωσε μόνο από θαλάμους…',
+                    value: fr.onlyRooms.length ? fr.lbl : undefined,
+                    tip: ROOMS_TIP,
+                    onClick: () => fr.open(),
+                  },
+                ]
+              : []),
             {
               key: 'strict',
               label: 'Αυστηρά Άοπλοι',

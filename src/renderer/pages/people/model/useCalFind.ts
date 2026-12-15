@@ -34,11 +34,11 @@ export function useCalFind(model: CalModel) {
   const facts = useMemo(() => dayFacts(state.statuses, refDate), [state.statuses, refDate]);
   const rows = useMemo(() => filterCalRows(model.rows, applied, ref, facts), [model.rows, applied, ref, facts]);
   const counts = useMemo(() => stateCounts(model.rows, applied, ref, facts), [model.rows, applied, ref, facts]);
-  const rooms = useMemo(() => roomChoices(model.rows), [model.rows]);
+  const rooms = useMemo(() => roomChoices(model.rows, state.settings), [model.rows, state.settings]);
   const ranks = useMemo(() => rankChoices(model.rows), [model.rows]);
   const set = (patch: Partial<CalFind>) =>
     nav.set(Object.fromEntries(Object.entries(patch).map(([k, v]) => ['cal' + k, v || undefined])));
-  return { find, rows, counts, rooms, ranks, refDate, set, clear: () => set({ q: '', room: '', rank: '', st: '' }) };
+  return { find, rows, counts, rooms, ranks, refDate, set, settings: state.settings, clear: () => set({ q: '', room: '', rank: '', st: '' }) };
 }
 
 /** What {@link useCalFind} returns. */

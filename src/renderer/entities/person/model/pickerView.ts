@@ -4,7 +4,7 @@
 // Owner layer: renderer/entities/person. Why: view logic lives in `model/`, the component only draws.
 // Covering test: test/screens-main.test.ts (pickers in dialogs), test/ux-names.test.ts (search by Greek/Latin text).
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import type { Person } from '../../../../shared/domain';
+import type { Person, RoomsIn } from '../../../../shared/domain';
 import { useFloat } from '../../../shared/ui';
 import { useStore } from '../../../shared/model/store';
 import { roomChips } from './rooms';
@@ -48,7 +48,7 @@ export function usePersonPicker(input: PickerInput) {
   const dq = useDeferredValue(q);
   const all: Person[] = people || state.people;
   const pm = useMemo(() => new Map(all.map((p) => [p.id, p])), [all]);
-  const items = usePickerRows(all, dq, chosen, unavailable);
+  const items = usePickerRows(all, dq, chosen, unavailable, state.settings);
   useEffect(() => {
     const i = items.findIndex((x) => !x.na);
     setSel(i < 0 ? 0 : i);
@@ -83,7 +83,7 @@ export function usePersonPicker(input: PickerInput) {
       onPickOne(x.p.id);
     }
   };
-  const rooms = useRoomChips(bulk && multiple, all, dq, chosen, unavailable);
+  const rooms = useRoomChips(bulk && multiple, all, dq, chosen, unavailable, state.settings);
   /** A whole room at once: the text goes, because the room chip used it up. */
   const pickRoom = (ids: number[]) => {
     onPickMany([...chosen, ...ids]);
@@ -157,19 +157,26 @@ function useRoomChips(
   text: string,
   chosen: number[],
   unavailable: PickerInput['unavailable'],
+  st: RoomsIn,
 ) {
   return useMemo(
-    () => (on ? roomChips(all, text, chosen, unavailable) : []),
+    () => (on ? roomChips(all, text, chosen, unavailable, st) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [on, text, chosen.join(','), unavailable, all],
+    [on, text, chosen.join(','), unavailable, all, st],
   );
 }
 
 // Everyone who matches, not only the first 8 (@decision Michael 17/10: «να τους βγάζεις όλους στο search»); the
 // list scrolls. Cadre members (when the list has any) come last, in their own group.
-function usePickerRows(all: Person[], text: string, chosen: number[], unavailable: PickerInput['unavailable']) {
+function usePickerRows(
+  all: Person[],
+  text: string,
+  chosen: number[],
+  unavailable: PickerInput['unavailable'],
+  st: RoomsIn,
+) {
   return useMemo(() => {
-    const l: PickerRow[] = searchPeople(all, text)
+    const l: PickerRow[] = searchPeople(all, text, st)
       .filter((p) => !chosen.includes(p.id))
       .map((p) => ({ p, na: unavailable ? unavailable(p) : null }));
     return l.some((x) => x.p.cid) ? [...l.filter((x) => !x.p.cid), ...l.filter((x) => x.p.cid)] : l;

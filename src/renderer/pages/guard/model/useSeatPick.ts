@@ -6,7 +6,7 @@
 //   once for the whole list, not once for each row.
 // Covering test: test/pr219-seat-pick.test.ts.
 import { useMemo, useState } from 'react';
-import type { Person } from '../../../../shared/domain';
+import { roomsOn, type Person } from '../../../../shared/domain';
 import { guardUnavailable, orderFor, pickPeople } from '../../../../shared/rules';
 import { dutyIndexOf } from '../../../../core/duty/dutyIndex';
 import { orderWhy } from '../../../../core/duty/orderWhy';
@@ -28,7 +28,8 @@ export function useSeatPick(G: Guard, k: string) {
   const [q, setQ] = useState('');
   const [room, setRoom] = useState<number | null>(null);
   const people = useMemo(() => pickPeople(state), [state]);
-  const rooms = useMemo(() => roomsOfPeople(people), [people]);
+  // with 0 rooms the room choice is not offered (PR 2.29)
+  const rooms = useMemo(() => (roomsOn(state.settings) ? roomsOfPeople(people) : []), [people, state.settings]);
   const order = useMemo(() => orderFor(state, date, k), [state, date, k]);
   const whyOf = useMemo(() => {
     const idx = dutyIndexOf(state);
@@ -60,8 +61,9 @@ export function useSeatPick(G: Guard, k: string) {
         exitOnly: (p) => exitMen.has(p.id),
         orderExit,
         room,
+        settings: state.settings,
       }),
-    [people, order, holder, whyOf, q, exitMen, orderExit, room],
+    [people, order, holder, whyOf, q, exitMen, orderExit, room, state.settings],
   );
   // «Γιατί πρώτος» for the people who can and who have an exit: the ones the sergeant may choose
   const lead = useMemo(

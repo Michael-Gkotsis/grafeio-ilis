@@ -11,7 +11,7 @@ import { UNIT } from '../../../../shared/unit';
 import { cadreSeats } from '../../../../shared/rules';
 import { listOf } from '../../../../shared/ranks';
 import type { Asset } from '../../../../core/model/assets';
-import { platoonShort, platoonsOf, type Person } from '../../../../shared/domain';
+import { platoonShort, platoonsOf, roomNums, type Person } from '../../../../shared/domain';
 import {
   canOut,
   awayPeople,
@@ -68,7 +68,7 @@ export function useWeaponList(base: WeaponBase, selection: WeaponSelection) {
       ...platoonsOf(state.settings).map((u) => ({
         value: platoonShort(u.name),
         label: platoonShort(u.name),
-        tip: u.rooms.length ? 'Θάλαμοι ' + u.rooms.join(', ') : 'Χωρίς θαλάμους',
+        tip: u.rooms.length ? 'Θάλαμοι ' + roomNums(state.settings, u.rooms) : 'Χωρίς θαλάμους',
       })),
     ],
     [state.settings.rooms],
@@ -83,7 +83,7 @@ export function useWeaponList(base: WeaponBase, selection: WeaponSelection) {
   const rooms = useMemo(() => roomCounts(state.people), [state.people]);
   const onlyS = onlySel && sel.size > 0;
   const rows = useMemo(
-    () => weaponRows({ people: state.people, place, filter, info, dq, reasonF, onlySel: onlyS, sel, sort, seconds }),
+    () => weaponRows({ people: state.people, place, filter, info, dq, reasonF, onlySel: onlyS, sel, sort, seconds, settings: state.settings }),
     [state.people, info, filter, dq, unit, room, sort, state.settings.rooms, onlyS, onlyS && sel, reasonF, seconds],
   );
   const { items, secN } = useSecondLines(rows, seconds, filter, info, onlyS, state.people);

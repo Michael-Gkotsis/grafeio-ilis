@@ -99,27 +99,38 @@ export interface HkClass {
 }
 
 /**
+ * The cadre half of `hkaiClassify`: every active member with his ΗΚΑΙ row and column on `date` (`col` null = counts in no
+ * column = present). Split out so a screen can count the cadre of many days without classifying the soldiers (PA.3).
+ * @param onDuty `dutyColsOn(s, date)`
+ * @see test/pa3-cadre-strength.test.ts
+ */
+export function cadreClassify(s: AppState, date: ISODate, onDuty: Map<number, DutyCol>): HkWho[] {
+  const lists = s.settings.lists;
+  const known = new Set(hkRowList(lists));
+  // status of a cadre member = a ΗΚΑΙ column: in the κωλυόμενοι (duty, ΕΥ…) or in the absent (leaves…)
+  return (s.cadreList || [])
+    .filter((c) => c.active)
+    .map((c): HkWho => {
+      const hk = known.has(c.hk) ? c.hk : guessHk(c.rank, lists, c.origin);
+      const row = known.has(hk) ? hk : 'Λοχίες';
+      const col = cadreColumn(s, c, date, onDuty);
+      return { kind: 'cadre', c, row, col: col ? hkColOk(col, lists) : null, attached: false, origin: c.origin || '', rank: c.rank };
+    });
+}
+
+/**
  * Who is in which row and which column of the ΗΚΑΙ at the ΗΚΑΙ time: ONE classification, shared by `hkaiCounts` (the
  * numbers of the bundled form) and the adaptive rule engine (core/excel-in/hkRules.ts).
  * @see test/hkai.test.ts
  */
 export function hkaiClassify(s: AppState, date: ISODate): HkClass {
   const onDuty = dutyColsOn(s, date);
-  // cadre: from the list with names if there is one, otherwise the numbers of the Ρυθμίσεις
   const cl = (s.cadreList || []).filter((c) => c.active);
   const lists = s.settings.lists;
   const rows = hkRowList(lists);
-  const known = new Set(rows);
   const fixed: Record<string, number> = {};
   for (const r of rows) fixed[r] = cl.length ? 0 : s.settings.cadre[r] || 0;
-  const who: HkWho[] = [];
-  // status of a cadre member = a ΗΚΑΙ column: in the κωλυόμενοι (duty, ΕΥ…) or in the absent (leaves…)
-  for (const c of cl) {
-    const hk = known.has(c.hk) ? c.hk : guessHk(c.rank, lists, c.origin);
-    const row = known.has(hk) ? hk : 'Λοχίες';
-    const col = cadreColumn(s, c, date, onDuty);
-    who.push({ kind: 'cadre', c, row, col: col ? hkColOk(col, lists) : null, attached: false, origin: c.origin || '', rank: c.rank });
-  }
+  const who: HkWho[] = cadreClassify(s, date, onDuty);
   const at = hkMin(s.rules);
   const noCol: { p: Person; kind: string }[] = [];
   const nc: Status[] = [];

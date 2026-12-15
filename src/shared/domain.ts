@@ -1,6 +1,7 @@
 // Deprecated path, re-exports src/core/...; imports are migrated in later PRs.
 export * from '../core/model/person';
 export * from '../core/model/rooms';
+export * from '../core/model/roomNames';
 export * from '../core/model/kol';
 export * from '../core/model/cadreRecord';
 export * from '../core/model/status';

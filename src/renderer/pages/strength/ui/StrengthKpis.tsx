@@ -16,10 +16,12 @@ export interface StrengthKpisProps {
   /** The pressed counter, `''` = none (all). */
   cat: SvCat | '';
   onPick: (c: SvCat | '') => void;
+  /** No «Έλεγχος» cell: a column of the view «Όλοι» (PA.3). */
+  plain?: boolean;
 }
 
 /** The four counters (buttons with `aria-pressed`, same tooltips as always) and the sum check. */
-export function StrengthKpis({ v, cat, onPick }: StrengthKpisProps) {
+export function StrengthKpis({ v, cat, onPick, plain }: StrengthKpisProps) {
   const cell = (c: SvCat | '', label: string, value: number, tip: string, tint: 'dyn' | 'ok' | 'warn' | 'bad') => ({
     key: c || 'all',
     label,
@@ -55,23 +57,27 @@ export function StrengthKpis({ v, cat, onPick }: StrengthKpisProps) {
         ),
         cell('away', 'Απόντες', v.absent, 'Άδειες, νοσοκομείο, έξοδος και ΔΝ· κάθε άτομο μία φορά', 'bad'),
       ]}
-      check={{
-        label: 'Έλεγχος',
-        children: (
-          <>
-            <b>{v.present}</b> + <b>{v.kol}</b> + <b>{v.absent}</b> = <b>{v.total}</b>{' '}
-            {isBalanced(v) ? (
-              <span className="ui-kpis__ok" role="img" aria-label="βγαίνει">
-                ✓
-              </span>
-            ) : (
-              <span className="ui-kpis__bad" role="img" aria-label="δεν βγαίνει">
-                ≠
-              </span>
-            )}
-          </>
-        ),
-      }}
+      check={
+        plain
+          ? undefined
+          : {
+              label: 'Έλεγχος',
+              children: (
+                <>
+                  <b>{v.present}</b> + <b>{v.kol}</b> + <b>{v.absent}</b> = <b>{v.total}</b>{' '}
+                  {isBalanced(v) ? (
+                    <span className="ui-kpis__ok" role="img" aria-label="βγαίνει">
+                      ✓
+                    </span>
+                  ) : (
+                    <span className="ui-kpis__bad" role="img" aria-label="δεν βγαίνει">
+                      ≠
+                    </span>
+                  )}
+                </>
+              ),
+            }
+      }
     />
   );
 }

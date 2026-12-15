@@ -12,6 +12,7 @@ import { platoonShort, platoonsOf } from '../../../../shared/domain';
 import { strengthAt } from '../../../../shared/rules';
 import { strengthView, type SvCat } from '../../../../shared/strengthView';
 import { filterStrength, isCatOpen, visibleCats, visibleIds } from './view';
+import { whoOf } from './useCadreStrength';
 
 /**
  * Everything the screen reads and calls.
@@ -34,10 +35,11 @@ export function useStrength() {
   const [q, setQ] = useState('');
   const dq = useDeferredValue(q);
   const [unit, setUnit] = useState('');
+  const [sex, setSex] = useState<'' | 'Α' | 'Θ'>('');
   const [open, setOpen] = useState<Partial<Record<SvCat, boolean>>>({});
   const units = useMemo(() => platoonsOf(state.settings).map((u) => platoonShort(u.name)), [state.settings]);
   const found = useMemo(
-    () => (dq.trim() ? new Set(searchPeople(state.people, dq).map((p) => p.id)) : null),
+    () => (dq.trim() ? new Set(searchPeople(state.people, dq, state.settings).map((p) => p.id)) : null),
     [state.people, dq],
   );
   const filtering = !!found || !!unit;
@@ -58,8 +60,13 @@ export function useStrength() {
     setCat('');
     setQ('');
     setUnit('');
+    setSex('');
   };
+  const who = whoOf(nav.params.svWho);
   return {
+    who,
+    sex,
+    setSex,
     v,
     date,
     today,

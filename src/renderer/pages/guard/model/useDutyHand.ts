@@ -59,6 +59,7 @@ export function useDutyHand(ym0: string, onClose: () => void) {
       searchPeople(
         rows.map((r) => r.p),
         q,
+        state.settings,
       ).map((p) => p.id),
     );
     return rows.filter((r) => ids.has(r.p.id));

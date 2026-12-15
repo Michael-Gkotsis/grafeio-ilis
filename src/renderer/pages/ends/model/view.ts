@@ -9,6 +9,7 @@ import { addDays, dayName, dm, dow, type ISODate } from '../../../../core/lib/da
 import { END_KIND_ROW, END_KIND_WORD, END_KINDS, daysBefore } from '../../../../core/ends/endDays';
 import type { EndRow } from '../../../../core/ends/types';
 import type { EndKind } from '../../../../core/model/endDays';
+import { roomName, type RoomsIn } from '../../../../core/model/roomNames';
 
 /** Who the page shows: soldiers, cadre or both. */
 export type EndScope = 'sol' | 'cad' | 'all';
@@ -36,8 +37,11 @@ export const dayText = (day: ISODate): string => dow(day) + ' ' + dm(day);
 export const warnText = (r: Pick<EndRow, 'late' | 'warnDays'>): string =>
   r.late ? 'Θέλει απάντηση' : daysBefore(r.warnDays);
 
-/** The «Ποιος» column: the names (or the series of a ΕΣΣΟ row) and a small second line (room, «στέλεχος»). */
-export function whoCell(r: Pick<EndRow, 'who' | 'whoText'>): { text: string; sub: string } {
+/**
+ * The «Ποιος» column: the names (or the series of a ΕΣΣΟ row) and a small second line (room, «στέλεχος»).
+ * @param st - the room settings: the room is «Θ3» or its own name (PR 2.29)
+ */
+export function whoCell(r: Pick<EndRow, 'who' | 'whoText'>, st?: RoomsIn): { text: string; sub: string } {
   if (r.whoText) return { text: r.whoText, sub: '' };
   const text = r.who.map((w) => w.name).join(', ');
   const one = r.who.length === 1 ? r.who[0] : null;
@@ -46,7 +50,7 @@ export function whoCell(r: Pick<EndRow, 'who' | 'whoText'>): { text: string; sub
       ? 'στέλεχος'
       : one.room == null
         ? ''
-        : 'Θ' + one.room
+        : roomName(st, one.room)
     : r.who.every((w) => w.cadre)
       ? 'στελέχη'
       : '';

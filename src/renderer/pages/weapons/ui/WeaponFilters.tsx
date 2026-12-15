@@ -10,6 +10,7 @@ import { Key, reasonLbl } from '../../../features/weapon-move';
 import { cx } from '../../../shared/lib/cx';
 import { ActiveFilter, Button, Strip } from '../../../shared/ui';
 import { dm } from '../../../../shared/dates';
+import { roomLong } from '../../../../shared/domain';
 import { AUTO_KEY, WEAPON_FILTERS, skipTxt } from '../../../../shared/weapons';
 import type { WeaponsApi } from '../model/useWeapons';
 
@@ -70,7 +71,7 @@ export function filtersBar(s: WeaponsApi) {
         parts={[
           onlyS && 'Επιλεγμένοι',
           unit !== 'all' && unit,
-          room != null && 'Θάλαμος ' + room,
+          room != null && roomLong(s.state.settings, room),
           filter !== 'all' && fLabel,
           reasonF && 'Λόγος ' + reasonLbl(reasonF),
           dq.trim() && '«' + dq.trim() + '»',

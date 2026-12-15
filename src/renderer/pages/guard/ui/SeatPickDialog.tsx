@@ -108,6 +108,7 @@ export function SeatPickDialog({ G, k }: SeatPickDialogProps) {
                     note={noteOf(p)}
                     order={P.orderLine.get(p.id)}
                     marks={markOf(p)}
+                    rooms={state.settings.rooms}
                     warn={strictHit(state, date, p, x) ? STRICT_ROW_TXT : undefined}
                     turn={i === 0 && !typed}
                     onPut={(m) => put(m)}
@@ -129,6 +130,7 @@ export function SeatPickDialog({ G, k }: SeatPickDialogProps) {
                     note={noteOf(p)}
                     order={P.orderLine.get(p.id)}
                     marks={markOf(p)}
+                    rooms={state.settings.rooms}
                     warn={strictHit(state, date, p, x) ? STRICT_ROW_TXT : undefined}
                     turn={false}
                     onPut={(m) => put(m, true)}

@@ -24,6 +24,7 @@ export const outsList = (o: Outs) => (
             key={p.id}
             p={p}
             unit={unitOf(p, o.state.settings)}
+            rooms={o.state.settings.rooms}
             style={style}
             reason={o.reasons[p.id]}
             perm={o.perms[p.id]}

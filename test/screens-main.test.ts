@@ -80,6 +80,7 @@ const TABS: Case[] = [
   { name: 'guard--whodoes', view: 'guard', comp: WhoDoes as Comp, props: { date: H.TOMORROW } },
   ...byParam('records', 'records', StatusesPage, 'recTab', ['changes', 'expired', 'notes']),
   ...byParam('strength', 'strength', StrengthScreen, 'svCat', ['present', 'kol', 'away']),
+  ...byParam('strength', 'strength', StrengthScreen, 'svWho', ['cadre', 'all']),
   ...byParam('records', 'records', StatusesPage, 'stTab', ['pun', 'leave', 'req']),
   ...byParam('records--pun', 'records', StatusesPage, 'punTab', ['expired', 'allpun'], { stTab: 'pun' }),
   { name: 'records--leave--back', view: 'records', comp: StatusesPage, params: { stTab: 'leave', leaveTab: 'back' } },

@@ -8,7 +8,7 @@
 //   test/people-page-view.test.ts.
 import { Writable } from '../../../shared/model';
 import type { ChangeEvent } from 'react';
-import type { Person, SavedView } from '../../../../shared/domain';
+import { roomLong, roomsOn, type Person, type SavedView } from '../../../../shared/domain';
 import type { Sig } from '../../../../shared/sigs';
 import { HK } from '../../../../shared/unit';
 import { LeaveDialog } from '../../../features/leave-strength';
@@ -136,7 +136,7 @@ function toolbar(m: PeopleModel) {
         onChange={(e: ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
       />
       {officeButtons(m)}{allFilters(m.all).platoons && <Segmented small={true} value={unit} onChange={setUnit} items={UNITS} />}
-      {allFilters(m.all).rooms && (
+      {allFilters(m.all).rooms && roomsOn(m.state.settings) && (
       <Select
         className="ui-select"
         aria-label="Θάλαμος"
@@ -146,7 +146,7 @@ function toolbar(m: PeopleModel) {
         <option value="">Όλοι οι θάλαμοι</option>
         {rooms.map(([r, n]) => (
           <option key={r} value={String(r)}>
-            Θάλαμος {r} · {n}
+            {roomLong(m.state.settings, r)} · {n}
           </option>
         ))}
       </Select>
@@ -242,7 +242,7 @@ function filters(m: PeopleModel) {
             ? ['★ ' + curView.name]
             : [
                 unit !== 'all' && unit,
-                room != null && 'Θάλαμος ' + room,
+                room != null && roomLong(m.state.settings, room),
                 filter !== 'all' && fLabel,
                 withSt && dateLbl,
                 dq.trim() && '«' + dq.trim() + '»',
@@ -308,7 +308,7 @@ function cards(m: PeopleModel) {
         rowHeight={68}
         height={height}
         renderRow={(p: Person, _i, style) => (
-          <PersonCard key={p.id} p={p} style={style} unit={unitMode} day={date} st={stOf(p)} lists={lists} onOpen={open} />
+          <PersonCard key={p.id} p={p} style={style} unit={unitMode} day={date} st={stOf(p)} lists={lists} rooms={m.state.settings.rooms} onOpen={open} />
         )}
       />
     </div>

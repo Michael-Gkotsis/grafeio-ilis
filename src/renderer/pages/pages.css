@@ -37,6 +37,7 @@
 @import url("../features/cadre-duty-set/ui/cadreService.css");
 @import url("./statuses/ui/statuses.css");
 @import url("./strength/ui/strength.css");
+@import url("./strength/ui/strengthCadre.css");
 @import url("./reports/ui/reportsList.css");
 @import url("./reports/ui/reportPage.css");
 @import url("./reports/ui/reportPick.css");
@@ -46,6 +47,7 @@
 @import url("./reports/ui/reportMap.css");
 @import url("./people/ui/pickBar.css");
 @import url("./settings/ui/sections/essoStay.css");
+@import url("./settings/ui/sections/roomNames.css");
 @import url("./settings/ui/sections/sizeRows.css");
 @import url("./analyses/ui/analyses.css");
 @import url("./analyses/ui/gallery.css");
