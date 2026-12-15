@@ -63,6 +63,8 @@ export interface DayPlan {
   backOut?: string;
   backDn?: string;
   train?: boolean;
+  /** PR 2.21: the rooms that go out on this day, instead of the rule of the weekday («Άλλοι θάλαμοι αυτό το ΣΚ…»). */
+  rooms?: number[];
 }
 /**
  * Correction of one person's return (Michael, 24/10), when something changed by word of mouth: day = the day of his

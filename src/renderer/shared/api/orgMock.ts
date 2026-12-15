@@ -36,6 +36,7 @@ export const orgMock: Pick<
   | 'orgMirror'
   | 'orgRows'
   | 'orgMerged'
+  | 'exportUnitSum'
 > = {
   orgRead: async () => ({ ok: true, org }),
   orgSet: async (p) => {
@@ -105,6 +106,7 @@ export const orgMock: Pick<
       };
     }),
   }),
+  exportUnitSum: async (date) => ({ ok: true, file: '(δοκιμή) ΣΥΓΚΕΝΤΡΩΤΙΚΗ ΔΥΝΑΜΗ ' + date + '.xlsx', warnings: [] }),
   orgMerged: async () => NO_FILES, // mockApi.ts replaces it with `mockMerged` (it needs the state of the page)
 };
 

@@ -95,6 +95,24 @@
 .hand__head > :first-child {
   background: var(--muted);
 }
+/* the total stays in view at 1024 px, however many duties there are (P-052: it was cut at the right) */
+.hand__head > :last-child,
+.hand__row > :last-child {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  box-shadow: -1px 0 0 var(--border);
+}
+.hand__head > :last-child {
+  background: var(--muted);
+}
+.hand__row > :last-child {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  background: var(--card);
+}
 .hand__row > :first-child {
   display: flex;
   align-items: center;

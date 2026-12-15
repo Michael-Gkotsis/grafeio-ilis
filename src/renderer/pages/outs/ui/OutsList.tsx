@@ -35,6 +35,7 @@ export const outsList = (o: Outs) => (
             onSet={o.set}
             onOpen={o.open}
             noDn={o.dnSet && !p.dn}
+            nextDuty={o.dnDuty[p.id]}
             sat={o.sat}
             sun={o.draft[p.id] === 'DNSK' ? o.sunWhy(p.id) : null}
             wkNote={o.wkSun.has(p.id)}

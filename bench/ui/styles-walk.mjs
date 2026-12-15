@@ -236,15 +236,16 @@ const outsMore = {
   name: 'Εξοδούχοι (φίλτρα, ώρες, επιστροφές)',
   run: async S => {
     await S.nav('Εξοδούχοι');
-    // UX v2 step 3: the room and the sort are selects (before: chips and a segmented switch)
+    // UX v2 step 3: the sort is a select (before: a segmented switch); PR 2.21: the room is one chip per room
+    const roomChip = S.page.getByRole('group', { name: 'Θάλαμος' });
     const pickSel = async (n, value, chip) => {
       const sel = S.page.locator('.main .outs__sel select').nth(n);
       if (await sel.count()) await sel.selectOption(value);
       else await S.click(chip);
     };
     await S.state('filter Δεν μπορούν, sort by name', async () => { await S.click('Δεν μπορούν'); await pickSel(1, 'name', 'Αλφαβητικά'); }, { close: false });
-    await S.state('room Θ1', async () => { await S.click('Όλοι'); await pickSel(0, '1', 'Θ1'); }, { close: false });
-    await S.state('row choices', async () => { await pickSel(0, '', 'Όλοι οι θάλαμοι'); await S.page.locator('.main .orow .ui-seg button').filter({ hasText: /^Έξοδος/ }).first().click(); }, { close: false });
+    await S.state('room Θ1', async () => { await S.click('Όλοι'); await roomChip.getByRole('button', { name: /^Θάλαμος 1:/ }).click(); }, { close: false });
+    await S.state('row choices', async () => { await roomChip.getByRole('button', { name: 'Όλοι' }).click(); await S.page.locator('.main .orow .ui-seg button').filter({ hasText: /^Έξοδος/ }).first().click(); }, { close: false });
     await S.state('day bar edited', async () => {
       const open = S.page.getByRole('button', { name: 'Άλλαξε ώρες' });
       if (await open.count()) await open.click();

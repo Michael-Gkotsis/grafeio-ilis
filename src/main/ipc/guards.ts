@@ -72,6 +72,7 @@ export const GUARDS: { readonly [M in InvokeMethod]?: Guard<M> } = {
   exportRoster: (date) => firstFail(need(isIsoDate, date, BAD_DATE)),
   exportWeapons: (date) => firstFail(need(isIsoDate, date, BAD_DATE)),
   exportHd: (req) => firstFail(need(isIsoDate, req?.date, BAD_DATE)),
+  exportUnitSum: (date) => firstFail(need(isIsoDate, date, BAD_DATE)),
   exportImer: (req) => firstFail(need(isIsoDate, req?.to, BAD_DATE)),
   restoreBackup: (name) => firstFail(need((x) => typeof x === 'string' && x !== '', name, 'Άγνωστο αντίγραφο')),
   srcPick: (kind) => firstFail(need((x) => x === null || isListKind(x), kind, BAD_LIST)),

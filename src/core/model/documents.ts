@@ -37,6 +37,7 @@ export type SigForm =
   | 'cadrePlan'
   | 'cadreDuty'
   | 'monthCal'
+  | 'unitSum'
   | 'assets'
   | 'vehicles'
   | 'reports';

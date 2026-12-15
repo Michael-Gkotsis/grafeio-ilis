@@ -16,6 +16,6 @@ export function ScreenSlot({ view }: { view: ScreenId }) {
   const kind = all ? allScreen(view) : null;
   const Screen = SCREENS[view].component;
   if (kind === 'today') return <UnitToday />;
-  if (kind === 'pick') return <PickOffice name={screenName(view)} />;
+  if (kind === 'pick') return <PickOffice name={screenName(view)} sum={view === 'strength'} />;
   return <Screen />;
 }

@@ -159,7 +159,7 @@ export function phaseDialog(G: Guard) {
 export function weekendStrip(G: Guard) {
   const { state, today, psk, people, unlocked, xb, ex, fr, hpPf, hpPo } = G;
   if (!psk) return null;
-  const pskEmpty = (d: string) => emptyOn(state, G.posts, d);
+  const pskEmpty = (d: string) => emptyOn(state, d);
   const outsAll = isOutsAll(state.settings);
   const noneEmpty = psk.every((d) => !pskEmpty(d));
   return (

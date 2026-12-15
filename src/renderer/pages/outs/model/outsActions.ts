@@ -10,7 +10,7 @@ import { dayWord, dm, type ISODate } from '../../../../shared/dates';
 import { shortName, type AppState, type Person } from '../../../../shared/domain';
 import { isDeprivation } from '../../../../shared/punish';
 import { dutyEndsAfterOut } from '../../../../core/outs/autoOut';
-import { hhmm } from '../../../../core/outs/strengthView';
+import { canLeft, leftOutText, withEndNotes } from './outsPress';
 import { roomsTxt, type AwayMap, type OutDraft, type OutVal, type toChanges } from './view';
 
 /** What the actions read and call. */
@@ -64,6 +64,8 @@ export function makeByRooms(a: ActionsIn) {
         .map((p) => [p.id, draft[p.id] === 'DN' || draft[p.id] === 'DNSK' ? draft[p.id] : 'OUT']),
     );
     setDraft(n);
+    // Q6: a man whose duty is still running when the exit starts gets the remark with the hour his exit starts
+    a.setNotes?.((nn) => withEndNotes(nn, Object.keys(n).map(Number), dutyEndsAfterOut(a.state, a.date)));
     const kept = people.filter(
       (p) => p.room != null && rooms.includes(p.room) && reasons[p.id] && !aways.has(p.id),
     ).length;
@@ -84,23 +86,19 @@ export function makeByRooms(a: ActionsIn) {
  * «Όλοι όσοι μπορούν: έξοδος»: «Έξοδος» for everybody allowed who has no choice yet (in the picked room, if any).
  * A man whose duty of yesterday ends after the exit start (the guard changes at 13:00 on a holiday, the exit starts at
  * 09:00) gets the remark «Βγαίνει 13:00 (τέλος υπηρεσίας)»: his exit starts when his duty ends (P-155 a, Michael Q6).
+ * On a past day the toast names the men a seat or a status of that day left out (P-259 b).
  */
 export function makeAllCan(a: ActionsIn) {
-  const { state, date, people, reasons, aways, room, setDraft, setNotes } = a;
+  const { state, date, today, people, reasons, aways, room, draft, setDraft, setNotes, toast } = a;
   return () => {
-    const go = (d: OutDraft) =>
-      people.filter((p) => !reasons[p.id] && !aways.has(p.id) && !d[p.id] && (room == null || p.room === room));
-    setDraft((d) => ({ ...d, ...Object.fromEntries(go(d).map((p) => [p.id, 'OUT' as OutVal])) }));
-    if (!setNotes) return;
-    const ends = dutyEndsAfterOut(state, date);
-    setNotes((n) => ({
-      ...n,
-      ...Object.fromEntries(
-        go(a.draft)
-          .filter((p) => ends.has(p.id) && !n[p.id])
-          .map((p) => [p.id, 'Βγαίνει ' + hhmm(ends.get(p.id)!) + ' (τέλος υπηρεσίας)']),
-      ),
-    }));
+    const go = canLeft(people, reasons, aways, draft, room);
+    setDraft((d) => ({ ...d, ...Object.fromEntries(canLeft(people, reasons, aways, d, room).map((p) => [p.id, 'OUT' as OutVal])) }));
+    setNotes?.((n) => withEndNotes(n, go.map((p) => p.id), dutyEndsAfterOut(state, date)));
+    if (!(date < today)) return;
+    const left = people
+      .filter((p) => reasons[p.id] && !aways.has(p.id) && !draft[p.id] && (room == null || p.room === room))
+      .map((p) => ({ p, why: reasons[p.id] as string }));
+    if (left.length) toast({ text: leftOutText(date, left) });
   };
 }
 

@@ -9,7 +9,6 @@ import { ExportDock, PrintButton } from '../../../widgets/export';
 import type { HeadPickState } from '../../../entities/doc-head';
 import { RealPreview } from '../../../widgets/real-preview';
 import { dm, dow } from '../../../../shared/dates';
-import { isOutsAll } from '../../../../shared/domain';
 import type { Outs } from '../model/useOuts';
 import { OutsFmtSelect } from './OutsFmtSelect';
 
@@ -32,7 +31,7 @@ export function OutsDock({ o, pick, onView }: { o: Outs; pick: HeadPickState; on
     <ExportDock
       kind="outs"
       date={o.date}
-      label={isOutsAll(o.state.settings) ? 'η δύναμη (όλη)' : 'οι εξοδούχοι και παραμένοντες'}
+      label="οι Εξοδούχοι" // P-067 c: the paper is «Εξοδούχοι» in both formats
       title={
         <>
           ΕΞΟΔΟΥΧΟΙ {dow(o.date)} {dm(o.date)}
@@ -62,7 +61,7 @@ export function OutsPreview({ o, pick, onClose }: { o: Outs; pick: HeadPickState
           <Button variant="outline" onClick={onClose}>
             Κλείσε
           </Button>
-          <PrintButton kind="outs" date={o.date} label="οι εξοδούχοι" variant="outline" take={pick.take} />
+          <PrintButton kind="outs" date={o.date} label="οι Εξοδούχοι" variant="outline" take={pick.take} />
         </>
       }
     >

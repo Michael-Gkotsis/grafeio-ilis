@@ -5,7 +5,7 @@
 // Owner layer: renderer/widgets/person-sheet. Why: moved verbatim from screens/people.ts (Phase 5.3c).
 // Covering test: test/people.test.ts.
 import type { ISODate } from '../../../../shared/dates';
-import { blocksOf, type AppState, type Person } from '../../../../shared/domain';
+import { blocksOf, everyBlock, type AppState, type Person } from '../../../../shared/domain';
 import { backBy } from '../../../../shared/hours';
 import { personGroups, remLine } from '../../../../shared/notes';
 import { live } from '../../../../shared/ranks';
@@ -67,6 +67,8 @@ export function personSheetView(state: AppState, p: Person, pid: number, today: 
       d: e.d,
       x: e.k ? posts.find((q) => q.k === e.k) || postBy(state, e.k) : undefined,
       kind: e.kind,
+      // an old duty from Excel that went to an own service of the unit: its name instead of «Άλλη υπηρεσία» (PR 2.20)
+      svc: e.t ? everyBlock(state.settings).find((b) => 'b:' + b.id === e.t)?.name : undefined,
       h: e.h,
       twice: (perDay.get(e.d) || 0) > 1 && a[i - 1]?.d !== e.d ? perDay.get(e.d)! : 0,
     }));

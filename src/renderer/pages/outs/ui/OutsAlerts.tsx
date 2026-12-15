@@ -58,21 +58,42 @@ export const autoAlerts = (o: Outs) =>
     </Alert>
   ) : null;
 
-/** Saturday and Sunday: the rooms that go out (Κ-16) and the button that proposes them. */
-export const roomsAlert = (o: Outs) =>
-  o.rooms ? (
+/**
+ * Saturday and Sunday: the rooms that go out and the button that proposes them, with «Άλλοι θάλαμοι αυτό το ΣΚ…» (PR 2.21).
+ * A day with no rule still has the button, so the sergeant can say the rooms of the weekend.
+ */
+export const roomsAlert = (o: Outs, onOther: () => void) => {
+  if (!o.sat && parseD(o.date).getDay() !== 0) return null;
+  const day = o.sat ? 'Σάββατο' : 'Κυριακή';
+  const other = (
+    <Button size="sm" variant="outline" onClick={onOther}>
+      Άλλοι θάλαμοι αυτό το ΣΚ…
+    </Button>
+  );
+  if (!o.rooms)
+    return (
+      <Alert tone="info">
+        <span>
+          {day}: δεν υπάρχει περιορισμός θαλάμων. {other}
+        </span>
+      </Alert>
+    );
+  return (
     <Alert tone="info">
       <span>
-        {parseD(o.date).getDay() === 6 ? 'Σάββατο' : 'Κυριακή'}
+        {day}
         {': βγαίνουν οι '}
         <b>θάλαμοι {roomsTxt(o.rooms)}</b>
-        {', μένουν οι υπόλοιποι (Κ-16). '}
+        {o.ownRooms ? ' (διάλεξες άλλους γι’ αυτό το ΣΚ)' : ', μένουν οι υπόλοιποι (όπως στους Κανόνες υπηρεσιών)'}
+        {'. '}
         <Button size="sm" variant="secondary" onClick={o.byRooms}>
           Πρότεινε θαλάμους {roomsTxt(o.rooms)}
-        </Button>
+        </Button>{' '}
+        {other}
       </span>
     </Alert>
-  ) : null;
+  );
+};
 
 /** «Ποιοι γυρίζουν και πότε»: the folded list of who is away and when they come back. */
 export const backsBox = (o: Outs) => (

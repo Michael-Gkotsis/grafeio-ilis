@@ -21,6 +21,7 @@ import { monthOf } from '../../../../core/excel-in/sheetMonth';
 import { addDays } from '../../../../shared/dates';
 import { KIND_NAME, type AppState, type DutyKind, type Settings } from '../../../../shared/domain';
 import { postBy } from '../../../../shared/rules';
+import { aliasWords } from './aliasChoices';
 import { base } from '../../../widgets/sources-alert';
 
 /** Kinds that are also read together with the people (from the same Δυναμολόγιο), besides having their own preview. */
@@ -155,7 +156,9 @@ export function aliasText(state: AppState, raw: string, v: string): string {
       ? '«δεν είναι υπηρεσία»'
       : v.startsWith('kind:')
         ? KIND_NAME[v.slice(5) as DutyKind].toLowerCase() + ' χωρίς θέση'
-        : postBy(state, v)?.label || v)
+        : v.startsWith('svc:')
+          ? aliasWords(state, v)
+          : postBy(state, v)?.label || v)
   );
 }
 
