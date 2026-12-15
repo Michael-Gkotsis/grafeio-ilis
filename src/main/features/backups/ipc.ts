@@ -17,7 +17,7 @@ import { app, dialog } from 'electron';
 import { listBackups, lossAfter } from '../../shared/db';
 import { copyDurable } from '../../files';
 import { BACKUPS, DATA } from '../../app/paths';
-import { readMeta, writeMeta } from '../../app/meta';
+import { markDbSwap, readMeta, writeMeta } from '../../app/meta';
 import { store } from '../../app/state';
 import { nowParts, today } from '../../../shared/dates';
 import { restoreMark, usbDayAfter } from './restoreMark';
@@ -90,6 +90,7 @@ export function registerBackupsIpc() {
       }
       return fail('Δεν έγινε η επαναφορά, η βάση έμεινε όπως ήταν: ' + (e instanceof Error ? e.message : String(e)));
     }
+    markDbSwap();
     holdAll(HOLD_RESTORE);
     // the next start does not write the papers of today again from the old data (P-222), and the daily copy rule knows
     // the data changed (P-232); a copy from a USB or a file also tells the USB task its day (P-225)
