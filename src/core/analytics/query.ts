@@ -179,15 +179,22 @@ const rangeError = (q: Query): string | null =>
  * @see test/analytics-query.test.ts
  */
 export function runQuery(state: AppState, q: Query): Result {
-  const err = rangeError(q);
+  const err = early(q);
   if (err) return fail(err);
-  if (!(SOURCE_IDS as readonly string[]).includes(q.source)) return fail('Άγνωστη πηγή «' + String(q.source) + '».');
-  if ((q.by || []).length > 2) return fail('Το πολύ δύο ομάδες.');
-  const src = SOURCES[q.source];
-  const early = src.check?.(q);
-  if (early) return fail(early);
-  const built = src.build(makeCtx(state, q.range), q);
-  const p = plan(q, built.rows, built.extra);
+  const built = SOURCES[q.source].build(makeCtx(state, q.range), q);
+  return tableOf(q, built.rows, built.extra);
+}
+/** The checks of a question that need no rows (range, source, number of groups, `Source.check`); the Greek error or null. */
+export function early(q: Query): string | null {
+  const err = rangeError(q);
+  if (err) return err;
+  if (!(SOURCE_IDS as readonly string[]).includes(q.source)) return 'Άγνωστη πηγή «' + String(q.source) + '».';
+  if ((q.by || []).length > 2) return 'Το πολύ δύο ομάδες.';
+  return SOURCES[q.source].check?.(q) ?? null;
+}
+/** The table of question `q` from the built rows: filters, groups, measure, totals. Shared by `runQuery` and `runQueryEach`. */
+export function tableOf(q: Query, rows: FactRow[], extra: FieldDef[] | undefined): Result {
+  const p = plan(q, rows, extra);
   if (typeof p === 'string') return fail(p);
   const { rk, ck, grid } = gridOf(p.rows, p.dims);
   const f = figures(q.measure, grid);

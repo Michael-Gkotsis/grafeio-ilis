@@ -11,6 +11,9 @@ import { INVOKE } from '../src/shared/ipc/contract';
 import { GUARD } from '../src/shared/ipc/guard';
 import { cachedBy, forgetStates, runAnalysis } from '../src/main/shared/db/analysis';
 import { off, useWorker, workerUp } from '../src/main/offload';
+import { Store } from '../src/main/db';
+import { KEEP_ALL } from '../src/main/shared/db/analysisAll';
+import { benchState } from '../bench/state';
 import { fakeState } from './fixtures';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ilh-analysis-'));
@@ -59,7 +62,7 @@ describe('analysisRun', () => {
     const evil = await runAnalysis('../x', env, s, Q);
     expect(evil.ok).toBe(false);
     const all = await runAnalysis('ALL', env, s, Q);
-    expect(all.ok).toBe(false);
+    expect(all).toEqual({ ok: false, error: 'Δεν έχει έρθει ακόμα πακέτο από κανένα γραφείο.' });
     const broken = await runAnalysis('own', env, s, { ...Q, by: 5 as never });
     expect(broken.ok).toBe(false);
   });
@@ -89,4 +92,77 @@ describe('cachedBy', () => {
     expect(loads).toBe(7);
     expect(await cachedBy('none', 's', null, async () => null)).toBeNull();
   });
+});
+
+const WASM = path.resolve('node_modules/sql.js/dist/sql-wasm.wasm');
+const RANGE = { from: '2026-11-20', to: '2026-12-10' };
+const DUTIES: Query = {
+  source: 'duties',
+  range: RANGE,
+  by: [{ field: 'office' }],
+  filters: [{ op: 'is', field: 'filled', value: true }],
+  measure: { kind: 'count' },
+};
+
+/** `count` offices whose copies are on disk (company i % 2 of two fake ones), as the folders of `orgs/<id>/ilh.db`. */
+async function copiesOf(
+  count: number,
+): Promise<{ env: { dir: string; wasm: string; children: never[] | unknown[] }; own: ReturnType<typeof fakeState> }> {
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), 'ilh-analysis-all-'));
+  const bytes = await Promise.all(
+    [24, 18].map(async (n, k) => {
+      const tmp = path.join(data, 'make-' + k);
+      fs.mkdirSync(tmp, { recursive: true });
+      const st = new Store(tmp, WASM);
+      await st.open();
+      st.commit(benchState({ n, days: 30, fut: 0, end: '2026-12-10', full: true }));
+      st.flush();
+      st.close();
+      return fs.readFileSync(path.join(tmp, 'ilh.db'));
+    }),
+  );
+  const children = Array.from({ length: count }, (_, i) => ({
+    id: 'off-' + i,
+    level: 'company' as const,
+    name: 'Λόχος ' + i,
+  }));
+  children.forEach((c, i) => {
+    fs.mkdirSync(path.join(data, 'orgs', c.id), { recursive: true });
+    fs.writeFileSync(path.join(data, 'orgs', c.id, 'ilh.db'), bytes[i % 2]);
+  });
+  return { env: { dir: data, wasm: WASM, children }, own: fakeState(3) };
+}
+
+describe('runAnalysis in «Όλη η Μονάδα»', () => {
+  it.each([3, KEEP_ALL + 2])(
+    '%i offices: duties come from every copy, and a new group on the same source answers again',
+    async (count) => {
+      forgetStates();
+      const { env, own } = await copiesOf(count);
+      const first = await runAnalysis('ALL', env as never, own, DUTIES);
+      if (!first.ok) throw new Error(first.error);
+      expect(first.rows).toHaveLength(count);
+      expect(first.total).toBeGreaterThan(0);
+      // one office alone gives the same number as its row
+      const one = await runAnalysis('off-1', env as never, own, { ...DUTIES, by: [] });
+      if (!one.ok) throw new Error(one.error);
+      const row = first.rows.findIndex((r) => r.label === 'Λόχος 1');
+      expect(first.cells[row][0]).toBe(one.total);
+      // another group, same rows (with more than KEEP_ALL offices they come from the kept rows)
+      const again = await runAnalysis('ALL', env as never, own, {
+        ...DUTIES,
+        by: [{ field: 'office' }, { field: 'kind' }],
+      });
+      expect(again.ok && again.total).toBe(first.total);
+      // a copy that changed (a new package) is read again, whether the states were kept or not
+      const orgs = path.join(env.dir, 'orgs');
+      fs.copyFileSync(path.join(orgs, 'off-1', 'ilh.db'), path.join(orgs, 'off-0', 'ilh.db'));
+      const changed = await runAnalysis('ALL', env as never, own, DUTIES);
+      if (!changed.ok) throw new Error(changed.error);
+      const at = (t: typeof changed, label: string) => t.cells[t.rows.findIndex((r) => r.label === label)][0];
+      expect(at(changed, 'Λόχος 0')).toBe(at(changed, 'Λόχος 1'));
+      expect(at(changed, 'Λόχος 0')).not.toBe(at(first, 'Λόχος 0'));
+    },
+    120_000,
+  );
 });
