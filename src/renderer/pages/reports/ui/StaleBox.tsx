@@ -30,9 +30,11 @@ export function StaleBox() {
     const r = await window.api.exportFile(f.kind, f.date, { again: true, ack: true });
     setBusy('');
     sync();
-    toast({ text: r.ok ? 'Ξαναγράφτηκε το ' + fileWhere(r.file) + '.' : 'Δεν ξαναγράφτηκε: ' + r.error,
-      ...(r.ok ? { actions: [folderAction()] } : {}),
-    });
+    toast(
+      r.ok
+        ? { text: 'Ξαναγράφτηκε το ' + fileWhere(r.file) + '.', actions: [folderAction()] }
+        : { text: 'Δεν ξαναγράφτηκε: ' + r.error },
+    );
   };
   return (
     <ul className="replist-box" aria-label="Χαρτιά που γράφτηκαν με παλιές ρυθμίσεις">

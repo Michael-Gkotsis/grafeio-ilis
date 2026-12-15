@@ -37,7 +37,10 @@ export function useLeaveCols(withOffice = false) {
       const r = await window.api.exportCadreLeave(year);
       toast(
         r.ok
-          ? { text: 'Βγήκε ' + fileWhere(r.file) + ': άδειες και απαλλαγές στελεχών ' + year + '.', actions: [folderAction()] }
+          ? {
+              text: 'Βγήκε ' + fileWhere(r.file) + ': άδειες και απαλλαγές στελεχών ' + year + '.',
+              actions: [folderAction()],
+            }
           : { tone: 'bad', title: 'Δεν βγήκε.', text: r.error },
       );
     } finally {
