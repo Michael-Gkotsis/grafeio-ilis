@@ -9,13 +9,13 @@ import type { AnalysisModel } from '../model/useAnalysis';
 import { filterText } from '../model/words';
 import { FilterDialog } from './FilterDialog';
 
-/** The filters of the question. */
-export function SentenceOnly({ m }: { m: AnalysisModel }) {
+/** The filters of the question; `bare` = no word «μόνο» before the chips (the shelves of the list of data). */
+export function SentenceOnly({ m, bare }: { m: AnalysisModel; bare?: boolean }) {
   const [adding, setAdding] = useState(false);
   const filters = m.q.filters ?? [];
   return (
     <>
-      {filters.length > 0 && ', μόνο'}{' '}
+      {filters.length > 0 && !bare && ', μόνο'}{' '}
       {filters.map((f, i) => (
         <span key={f.field} className="an__chip">
           {filterText(m.q.source, f)}

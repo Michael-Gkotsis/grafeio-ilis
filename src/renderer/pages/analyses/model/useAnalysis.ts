@@ -1,18 +1,23 @@
 // The state of the screen «Αναλύσεις»: the question, the chart the user asked for, and the answer of the worker.
 //
 // Purpose: `useAnalysis()` holds the question (`q`), the chart (`chart`), the answer (`table` or `error`), the cell the
-//   user pressed (`pick`) and runs the question through `window.api.analysisRun` whenever it changes.
+//   user pressed (`pick`) and runs the question through `window.api.analysisRun` whenever it changes and the editor is
+//   open (the gallery asks for its own pictures: useGallery.ts). The page and the ways in are useStarts.ts.
 // Does NOT: keep the list of kept analyses (useKept.ts), draw (ui/) or compute the engine (the worker does).
 // Owner layer: renderer/pages/analyses. Why: ONE question runs at a time in effect: a newer request makes the answer
 //   of an older one useless (`seq`); the old answer stays on the screen with the note «Υπολογισμός…» (no spinner that
 //   moves the layout).
 // Covering test: test/analyses-screen.test.ts.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { ReadyQuestion } from '../../../../core/analytics/questions';
 import type { ChartKind, Query, SavedAnalysis, Table } from '../../../../core/analytics/types';
 import type { AnalysisScope } from '../../../../shared/ipc/analysis';
 import { useScope, useStore } from '../../../shared/model';
 import { newQuery } from './edit';
+import { useStarts, type How, type Page } from './useStarts';
 import type { Cell } from './view';
+
+export type { How, Page };
 
 /** What `useAnalysis()` gives. */
 export interface AnalysisModel {
@@ -31,8 +36,16 @@ export interface AnalysisModel {
   /** The cell pressed on the chart, for «Ποιοι είναι». */
   pick: Cell | null;
   setPick: (c: Cell | null) => void;
-  /** Starts again with «Νέα ανάλυση». */
+  /** The page: the gallery of ready questions until the user opens one, a kept analysis or «Από την αρχή…». */
+  page: Page;
+  how: How;
+  setHow: (h: How) => void;
+  /** «Νέα ανάλυση» and «‹ Ερωτήσεις»: back to the gallery (the question being edited stays until another is opened). */
   fresh: () => void;
+  /** «Από την αρχή…»: the empty sentence (the default question). */
+  blank: () => void;
+  /** A press on a card: the ready question in the sentence. */
+  startFrom: (r: ReadyQuestion) => void;
   /** Opens a kept analysis in the sentence. */
   open: (a: SavedAnalysis) => void;
   /** The kept analysis in the sentence, or null for a new one. */
@@ -54,6 +67,7 @@ export function useAnalysis(): AnalysisModel {
   const [q, setQ] = useState<Query>(() => newQuery(today));
   const [chart, setChart] = useState<ChartKind>('auto');
   const [openId, setOpenId] = useState<string | null>(null);
+  const { page, how, setHow, fresh, blank, startFrom, open } = useStarts(today, { setQ, setChart, setOpenId });
   const [pick, setPick] = useState<Cell | null>(null);
   const [ans, setAns] = useState<Answer>({ table: null, answered: null, error: null });
   const [busy, setBusy] = useState(true);
@@ -61,6 +75,8 @@ export function useAnalysis(): AnalysisModel {
   const key = JSON.stringify(q);
   useEffect(() => {
     const n = ++seq.current;
+    // the gallery asks for its own pictures: the question of the editor waits until the editor opens
+    if (page === 'gallery') return;
     setBusy(true);
     const go = async () => {
       const r = await window.api.analysisRun(scope, q);
@@ -71,23 +87,13 @@ export function useAnalysis(): AnalysisModel {
     };
     void go();
     // `q` is read through `key` (its text): a new object with the same words must not ask again
-  }, [scope, key, state]);
+  }, [scope, key, state, page]);
   useEffect(
     () => () => {
       seq.current += 1;
     },
     [],
   );
-  const fresh = useCallback(() => {
-    setQ(newQuery(today));
-    setChart('auto');
-    setOpenId(null);
-  }, [today]);
-  const open = useCallback((a: SavedAnalysis) => {
-    setQ(a.query);
-    setChart(a.chart);
-    setOpenId(a.id);
-  }, []);
   return {
     scope,
     all: all !== null,
@@ -101,7 +107,12 @@ export function useAnalysis(): AnalysisModel {
     busy,
     pick,
     setPick,
+    page,
+    how,
+    setHow,
     fresh,
+    blank,
+    startFrom,
     open,
     openId,
     setOpenId,

@@ -8,16 +8,24 @@ import { useState } from 'react';
 import type { FieldDef, Filter } from '../../../../core/analytics/types';
 import { norm } from '../../../../shared/text';
 import { Button, Dialog } from '../../../shared/ui';
+import { TYPE_MARK } from '../model/dataList';
 import { withFilter } from '../model/edit';
 import type { AnalysisModel } from '../model/useAnalysis';
 import { filterFields } from '../model/words';
 import { FilterValue } from './FilterValue';
 
-const TYPE_MARK: Record<FieldDef['type'], string> = { cat: 'Αα', num: '#', date: '📅', bool: '✓' };
-
 /** The picker. */
-export function FilterDialog({ m, onClose }: { m: AnalysisModel; onClose: () => void }) {
-  const [def, setDef] = useState<FieldDef | null>(null);
+export function FilterDialog({
+  m,
+  onClose,
+  start,
+}: {
+  m: AnalysisModel;
+  onClose: () => void;
+  /** Opens on the value of this field (a press in the list of data). */
+  start?: FieldDef;
+}) {
+  const [def, setDef] = useState<FieldDef | null>(start ?? null);
   const [text, setText] = useState('');
   const fields = filterFields(m.q.source, m.all).filter((f) => norm(f.label).includes(norm(text)));
   const done = (f: Filter) => {
