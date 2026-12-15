@@ -323,6 +323,11 @@ const hkai = {
     await S.dialog('punishment fix: delete step', () => S.click(/Διαγραφή \(μπήκε λάθος\)|Σβήσε \(μπήκε λάθος\)/, '.ui-dialog'));
     await statusTab(S, 'Άδειες', { n: 3 });
     await statusTab(S, 'Αιτήσεις', { n: 4 });
+    // PR 2.32: the tab «Κινήσεις» and its three filters (Τώρα / Μελλοντικές / Έληξαν); an older build has no such tab
+    if (await S.page.locator('.main [role=tab]').filter({ hasText: /^Κινήσεις/ }).count()) {
+      await statusTab(S, 'Κινήσεις', { n: '4b', flags: { close: false } });
+      await segments(S, 'moves filter');
+    }
     if (await S.page.locator('.main [role=tab]').filter({ hasText: /^Ημερήσια Διαταγή/ }).count()) {
       await S.state('tab 5 Ημερήσια Διαταγή', () => S.tab('Ημερήσια Διαταγή'), { close: false });
     } else {
