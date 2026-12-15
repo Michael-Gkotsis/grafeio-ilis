@@ -10,7 +10,7 @@ import type { Outs } from '../model/useOuts';
 
 /** The banner. */
 export const outsNext = (o: Outs) => {
-    if (o.nChanges)
+  if (o.nChanges)
     return (
       <NextStep
         tone="warn"
