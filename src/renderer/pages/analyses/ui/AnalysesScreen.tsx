@@ -13,6 +13,7 @@ import { useKept, type KeptModel } from '../model/useKept';
 import { useMeasures, type MeasuresModel } from '../model/useMeasures';
 import { AnswerPage } from './AnswerPage';
 import { Asks } from './Asks';
+import { FieldPage } from './FieldPage';
 import { MeasureHome } from './MeasureHome';
 import { MeasureList } from './MeasureList';
 import { MeasurePage } from './MeasurePage';
@@ -34,6 +35,8 @@ function Page({ m, k }: { m: AnalysisModel; k: KeptModel }) {
       return <StepsPage m={m} />;
     case 'answer':
       return <AnswerPage m={m} k={k} />;
+    case 'field':
+      return <FieldPage m={m} />;
     default:
       return <ReadyPage m={m} />;
   }

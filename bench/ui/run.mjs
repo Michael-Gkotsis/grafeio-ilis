@@ -286,7 +286,7 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
 // απάντηση» the answer page, «‹ Οι ερωτήσεις μου» goes back. The answers run in the worker and are not timed here.
 {
   const an = navIdx('Αναλύσεις');
-  const xs = { kind: [], steps: [], answer: [], back: [], ready: [], measure: [], measureBack: [], start: [] };
+  const xs = { kind: [], steps: [], answer: [], back: [], ready: [], measure: [], measureBack: [], start: [], field: [], fieldBack: [] };
   const timeText = (sel, text) => page.evaluate(async ([sel, text]) => { const b = [...document.querySelectorAll(sel)].find(e => e.textContent.includes(text)); if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }, [sel, text]);
   for (let r = 0; r < REPS; r++) {
     await clickMs('nav:1'); await clickMs(`nav:${an}`);
@@ -296,6 +296,11 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
     xs.start.push(await timeText('.an__home button', 'Νέα ερώτηση'));
     await page.waitForSelector('.an__kind6', { timeout: 4000 }).catch(() => {});
     xs.kind.push(await clickMs('.an__kind6'));
+    await page.waitForSelector('.an__qs', { timeout: 4000 }).catch(() => {});
+    // L25.13b: step 1 opens «Δικό μου πεδίο» and «Άκυρο» comes back to the steps
+    xs.field.push(await timeText('button', '+ Υπολόγισε κάτι νέο'));
+    await page.waitForSelector('.an__field-page', { timeout: 4000 }).catch(() => {});
+    xs.fieldBack.push(await timeText('button', 'Άκυρο'));
     await page.waitForSelector('.an__qs', { timeout: 4000 }).catch(() => {});
     xs.steps.push(await timeText('.an__step', 'Πώς φαίνεται'));
     xs.answer.push(await timeText('button', 'Δες την απάντηση'));
@@ -310,7 +315,7 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
     }));
     await page.evaluate(() => [...document.querySelectorAll('button')].find(e => e.textContent.includes('‹ Οι ερωτήσεις μου'))?.click());
   }
-  R['Αναλύσεις › άνοιγμα μεγέθους'] = med(xs.measure); R['Αναλύσεις › πίσω στα μεγέθη μου'] = med(xs.measureBack); R['Αναλύσεις › Νέα ερώτηση… (αρχική σελίδα)'] = med(xs.start); R['Αναλύσεις › άνοιγμα βημάτων από είδος'] = med(xs.kind); R['Αναλύσεις › βήμα «Πώς φαίνεται»'] = med(xs.steps); R['Αναλύσεις › σελίδα απάντησης'] = med(xs.answer); R['Αναλύσεις › πίσω στις ερωτήσεις'] = med(xs.back); R['Αναλύσεις › έτοιμη ανάλυση'] = med(xs.ready);
+  R['Αναλύσεις › άνοιγμα μεγέθους'] = med(xs.measure); R['Αναλύσεις › πίσω στα μεγέθη μου'] = med(xs.measureBack); R['Αναλύσεις › Νέα ερώτηση… (αρχική σελίδα)'] = med(xs.start); R['Αναλύσεις › άνοιγμα βημάτων από είδος'] = med(xs.kind); R['Αναλύσεις › βήμα «Πώς φαίνεται»'] = med(xs.steps); R['Αναλύσεις › σελίδα απάντησης'] = med(xs.answer); R['Αναλύσεις › πίσω στις ερωτήσεις'] = med(xs.back); R['Αναλύσεις › έτοιμη ανάλυση'] = med(xs.ready); R['Αναλύσεις › Δικό μου πεδίο (από το βήμα 1)'] = med(xs.field); R['Αναλύσεις › Δικό μου πεδίο: Άκυρο'] = med(xs.fieldBack);
 }
 // L25.12b: the strip of tiles on «Τα μεγέθη μου»: the editor opens (and «Άκυρο» closes it), then a tile that shows the people is made
 // with the editor and pressed: the time to the panel «Πάτημα στο …». The answers of the tiles run in the worker and are not timed here.
