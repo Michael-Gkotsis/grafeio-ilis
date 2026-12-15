@@ -200,6 +200,20 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
   () => page.evaluate(() => [...document.querySelectorAll('.main .daybtn')].find(e => e.textContent.includes('αύριο'))?.click()),
   () => page.evaluate(() => { if (!document.querySelector('.main .post .post__acts button')) document.querySelector('.main .gblock__hd [aria-expanded="false"]')?.click(); }),
   async () => { if (!(await page.evaluate(() => { const b = document.querySelector('.main .post .post__acts button'); b?.click(); return !!b; }))) throw new Error('Δεν βρέθηκε θέση'); }]);
+// L25.4b: «Αναλύσεις» opens on the gallery of ready questions (the nav time above). Then: a card opened in the sentence,
+// the switch to the list of data, and back to the gallery. The pictures of the cards run in the worker, one at a time, and are not timed here.
+{
+  const an = navIdx('Αναλύσεις');
+  const xs = { card: [], list: [], back: [] };
+  for (let r = 0; r < REPS; r++) {
+    await clickMs('nav:1'); await clickMs(`nav:${an}`);
+    await page.waitForSelector('.an__card-open', { timeout: 4000 }).catch(() => {});
+    xs.card.push(await clickMs('.an__card-open')); await page.waitForSelector('.an__sentence', { timeout: 4000 }).catch(() => {});
+    xs.list.push(await page.evaluate(async () => { const b = [...document.querySelectorAll('.an__bar .ui-seg button')].find(e => e.textContent === 'Λίστα δεδομένων'); if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }));
+    xs.back.push(await page.evaluate(async () => { const b = [...document.querySelectorAll('.an__bar button')].find(e => e.textContent.includes('Ερωτήσεις')); if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }));
+  }
+  R['Αναλύσεις › άνοιγμα ερώτησης από την γκαλερί'] = med(xs.card); R['Αναλύσεις › Λίστα δεδομένων'] = med(xs.list); R['Αναλύσεις › πίσω στις ερωτήσεις'] = med(xs.back);
+}
 R['σφάλματα σελίδας'] = errors.length;
 const heap = await page.evaluate(() => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1);
 R['μνήμη JS (MB)'] = heap;
