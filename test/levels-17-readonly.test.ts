@@ -301,7 +301,7 @@ describe('«Προσωπικά» in a read-only office', () => {
     expect(own).not.toMatch(/readonly|disabled/);
     for (const s of RO) {
       const out = personal(s);
-      expect(out.match(/readonly=""/g)?.length, s).toBe(5); // IBAN, ΑΜΚΑ, ΑΦΜ, e-mail, relative's e-mail
+      expect(out.match(/readonly=""/g)?.length, s).toBe(9); // IBAN, ΑΜΚΑ, ΑΦΜ, e-mail, relative's e-mail + the four family fields (PR 2.31)
       expect(out, s).toContain('disabled=""');
       expect(out.replace(/ (readonly|disabled)=""/g, ''), s).toBe(own);
     }

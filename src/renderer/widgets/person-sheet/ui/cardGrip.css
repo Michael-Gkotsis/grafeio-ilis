@@ -1,0 +1,31 @@
+/*
+ * The size of the soldier card (PR 2.31, M-12): up to the side menu, or the width the user dragged (`--card-w`, px).
+ * Does NOT: touch the phone layout (below 768 px the card stays a bottom sheet) or the cadre card.
+ * Owner layer: renderer/widgets/person-sheet. Imported by widgets.css into layer(widgets), after layer(shared-ui) that sets `.ui-sheet`.
+ * Why: `data-card` is set on <html> only while the soldier card is open, so no other sheet changes.
+ * Covering test: test/pr231-card-size.test.ts, bench:styles.
+ */
+@media (min-width: 768px) {
+  :root[data-card] .ui-sheet {
+    width: min(var(--card-w, calc(100vw - var(--side-w))), 100%);
+    min-width: min(520px, 100%);
+  }
+}
+.card-grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  width: 8px;
+  cursor: ew-resize;
+  z-index: 1;
+  touch-action: none;
+}
+.card-grip:hover {
+  background: var(--border);
+}
+@media (max-width: 767px) {
+  .card-grip {
+    display: none;
+  }
+}

@@ -75,6 +75,10 @@ const ROSTER_FIELDS: [keyof ImportRow, string][] = [
   ['email', 'e-mail'],
   ['relEmail', 'e-mail συγγενή'],
   ['blood', 'ομάδα αίματος'],
+  ['matro', 'μητρώνυμο'],
+  ['resid', 'κατοικία διαμονής'],
+  ['momPhone', 'τηλέφωνο μητέρας'],
+  ['dadPhone', 'τηλέφωνο πατέρα'],
 ];
 const rv = (v: unknown) => (v == null || v === '' ? '—' : v === true ? 'ναι' : v === false ? 'όχι' : String(v));
 // unit mode: ΕΣΣΟ, date of entry and Λόχος/Ίλη from the Δυναμολόγιο (only in unit mode, so the preview of a

@@ -18,7 +18,7 @@ const indexCache = new WeakMap<Person[], Indexed[]>();
 function indexOf(people: Person[]): Indexed[] {
   const cached = indexCache.get(people);
   if (cached) return cached;
-  // Rank, role, post, specialty and ESSO are searchable too: «θαλαμαρχ», «ΚΨΜ», «2026 Γ» (for the saved lists).
+  // Family fields (PR 2.31: mother's name, residence, parents' phones) too. Rank, role, post, specialty and ESSO are searchable too: «θαλαμαρχ», «ΚΨΜ», «2026 Γ» (for the saved lists).
   const index = people
     .filter((p) => p.active)
     .map((p) => ({
@@ -37,6 +37,10 @@ function indexOf(people: Person[]): Indexed[] {
           p.spec,
           p.essos,
           p.sub,
+          p.matro,
+          p.resid,
+          p.momPhone,
+          p.dadPhone,
         ]
           .filter(Boolean)
           .join(' '),

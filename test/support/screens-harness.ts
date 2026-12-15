@@ -51,7 +51,7 @@ export function installBrowserStubs(seed: Record<string, string> = {}): void {
     removeItem: (k: string) => { data.delete(k); }, clear: () => data.clear(),
   };
   const noop = () => {};
-  const root = { style: {}, setAttribute: noop, removeAttribute: noop, classList: { add: noop, remove: noop, toggle: noop } };
+  const root = { style: { setProperty: noop, removeProperty: noop }, setAttribute: noop, removeAttribute: noop, classList: { add: noop, remove: noop, toggle: noop } };
   const doc = {
     documentElement: root, body: { ...root, appendChild: noop }, title: '', activeElement: null,
     addEventListener: noop, removeEventListener: noop, querySelector: () => null, querySelectorAll: () => [],
