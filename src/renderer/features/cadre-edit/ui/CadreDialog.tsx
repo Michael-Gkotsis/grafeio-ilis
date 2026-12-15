@@ -8,7 +8,8 @@ import { withCurrent } from '../../../../core/people/fieldLists';
 import { HK, UNIT, hkRowLabel } from '../../../../shared/unit';
 import { guessHk, hkCadreRows, itemKey } from '../../../../shared/ranks';
 import type { Cadre, CadreSex } from '../../../../shared/domain';
-import { Button, ChoiceField, Dialog, GoLink, Select, Why, type ValueEvent } from '../../../shared/ui';
+import { useCapsInput, type CapsInput } from '../../../shared/model';
+import { Button, CapsBadge, ChoiceField, Dialog, GoLink, Select, Why, type ValueEvent } from '../../../shared/ui';
 import { type CadreFormModel, useCadreForm } from '../model/useCadreForm';
 
 /** Props of `CadreDialog`. */
@@ -21,25 +22,26 @@ export interface CadreDialogProps {
 type TextKey = 'last' | 'first' | 'am' | 'phone' | 'role' | 'weapon' | 'rack' | 'wpos';
 
 /** One text field of the form (`fld` in `CadreDialog`). */
-function textField({ f, setF }: CadreFormModel, k: TextKey, label: string, ph = '') {
+function textField({ f, setF }: CadreFormModel, k: TextKey, label: string, ph = '', caps?: CapsInput) {
   return (
     <div className="field">
       <label className="field__label" htmlFor={'cd-' + k}>
         {label}
+        <CapsBadge on={!!caps?.on} />
       </label>
       <input
         id={'cd-' + k}
         className="ui-input"
         placeholder={ph}
         value={f[k]}
-        onChange={(e: ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value })}
+        onChange={(e: ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: caps ? caps.text(e) : e.target.value })}
       />
     </div>
   );
 }
 
 /** The row with rank, origin and Ο/Σ; rank and origin guess the ΗΚΑΙ row until it is touched. */
-function rankRow(m: CadreFormModel) {
+function rankRow(m: CadreFormModel, caps: boolean) {
   const { f, setF, lists, ranks, origins, specs, hkTouched } = m;
   return (
     <div className="field-row">
@@ -49,6 +51,7 @@ function rankRow(m: CadreFormModel) {
         value={f.rank}
         options={ranks}
         placeholder="π.χ. ΛΧΙΑΣ"
+        caps={caps}
         autoFocus
         onChange={(v: string) => setF({ ...f, rank: v, ...(!hkTouched ? { hk: guessHk(v, lists, f.origin) } : {}) })}
       />
@@ -58,6 +61,7 @@ function rankRow(m: CadreFormModel) {
         value={f.origin}
         options={origins}
         placeholder="π.χ. ΣΜΥ"
+        caps={caps}
         otherLabel="+ Νέα προέλευση…"
         otherHelp="Μένει στη λίστα των προελεύσεων για την επόμενη φορά (Ρυθμίσεις › Λίστες)."
         onChange={(v: string) => setF({ ...f, origin: v, ...(!hkTouched ? { hk: guessHk(f.rank, lists, v) } : {}) })}
@@ -68,6 +72,7 @@ function rankRow(m: CadreFormModel) {
         value={f.spec}
         options={specs}
         placeholder="π.χ. ΤΘ"
+        caps={caps}
         onChange={(v: string) => setF({ ...f, spec: v })}
       />
     </div>
@@ -129,7 +134,7 @@ function eidRow({ f, setF, eids }: CadreFormModel) {
 }
 
 /** The row with the role and the ΗΚΑΙ row. */
-function roleRow(m: CadreFormModel) {
+function roleRow(m: CadreFormModel, caps: boolean) {
   const { f, setF, lists, setHkTouched } = m;
   return (
     <div className="field-row">
@@ -140,6 +145,7 @@ function roleRow(m: CadreFormModel) {
         options={withCurrent(m.roles, f.role)}
         placeholder={'π.χ. Διοικητής ' + UNIT().gen}
         otherLabel="+ Νέα θέση…"
+        caps={caps}
         otherHelp="Μένει στη λίστα για την επόμενη φορά."
         onChange={(v: string) => setF({ ...f, role: v })}
       />
@@ -253,8 +259,10 @@ function activeSwitch({ f, setF }: CadreFormModel) {
 
 export function CadreDialog({ c, onClose }: CadreDialogProps) {
   const m = useCadreForm(c, onClose);
+  const caps = useCapsInput();
   const { f, dirty, duty, save } = m;
   const fld = (k: TextKey, label: string, ph = '') => textField(m, k, label, ph);
+  const name = (k: TextKey, label: string) => textField(m, k, label, '', caps);
   return (
     <Dialog
       title={c.id ? 'Στοιχεία στελέχους' : 'Νέο στέλεχος'}
@@ -272,10 +280,10 @@ export function CadreDialog({ c, onClose }: CadreDialogProps) {
         </>
       }
     >
-      {rankRow(m)}
+      {rankRow(m, caps.on)}
       <div className="field-row">
-        {fld('last', 'Επώνυμο *')}
-        {fld('first', 'Όνομα')}
+        {name('last', 'Επώνυμο *')}
+        {name('first', 'Όνομα')}
       </div>
       <div className="field-row">
         {fld('am', 'ΑΜ', 'αριθμός μητρώου')}
@@ -283,7 +291,7 @@ export function CadreDialog({ c, onClose }: CadreDialogProps) {
       </div>
       {eidRow(m)}
       {sexField(m)}
-      {roleRow(m)}
+      {roleRow(m, caps.on)}
       {duty && monthMaxField(m)}
       {weaponBlock(m)}
       {c.id && activeSwitch(m)}

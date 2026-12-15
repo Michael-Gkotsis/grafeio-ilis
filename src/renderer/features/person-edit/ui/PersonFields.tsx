@@ -10,8 +10,8 @@ import { listOf, optionsOf } from '../../../../shared/ranks';
 import { isEpop } from '../../../../shared/rules';
 import { isUnit } from '../../../../shared/mode';
 import type { Cadre, Person } from '../../../../shared/domain';
-import { useStore } from '../../../shared/model';
-import { ChoiceField } from '../../../shared/ui';
+import { useCapsInput, useStore, type CapsInput } from '../../../shared/model';
+import { CapsBadge, ChoiceField } from '../../../shared/ui';
 import { RoomField } from './RoomField';
 import { SiField } from './SiField';
 import { UnitFields } from './UnitFields';
@@ -32,6 +32,8 @@ interface FieldOpts {
   focus?: boolean;
   num?: boolean;
   nullable?: boolean;
+  /** A name-like field: capitals when «Γράφε μόνο κεφαλαία» is on (PE.4). */
+  caps?: CapsInput;
 }
 
 /** One text field of the form (`F` in `PersonFields`). */
@@ -45,6 +47,7 @@ function textField(
     <div className="field">
       <label className="field__label" htmlFor={id + '-' + k}>
         {label}
+        <CapsBadge on={!!opts.caps?.on} />
       </label>
       <input
         id={id + '-' + k}
@@ -53,18 +56,10 @@ function textField(
         value={(x as unknown as Record<string, string | number | null | undefined>)[k] ?? ''}
         placeholder={opts.placeholder || ''}
         data-autofocus={opts.focus ? '' : undefined}
-        onChange={(e: ChangeEvent<HTMLInputElement>) =>
-          setX({
-            ...x,
-            [k]: opts.num
-              ? e.target.value
-                ? Number(e.target.value)
-                : null
-              : opts.nullable
-                ? e.target.value || null
-                : e.target.value,
-          })
-        }
+        onChange={(e: ChangeEvent<HTMLInputElement>) => {
+          const typed = opts.caps ? opts.caps.text(e) : e.target.value;
+          setX({ ...x, [k]: opts.num ? (typed ? Number(typed) : null) : opts.nullable ? typed || null : typed });
+        }}
       />
     </div>
   );
@@ -75,6 +70,7 @@ function listField(
   { x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>,
   k: 'post' | 'role' | 'essos',
   { label, other, ph, options }: { label: string; other: string; ph: string; options: string[] },
+  caps = false,
 ) {
   const value = x[k] || '';
   return (
@@ -86,6 +82,7 @@ function listField(
       placeholder={ph}
       otherLabel={other}
       otherHelp="Μένει στη λίστα για την επόμενη φορά."
+      caps={caps}
       onChange={(v: string) => setX({ ...x, [k]: k === 'essos' ? v : v || null })}
     />
   );
@@ -99,7 +96,7 @@ interface RankLists {
 }
 
 /** The row with rank, origin and Ο/Σ. */
-function rankRow({ x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>, { ranks, origins, specs }: RankLists) {
+function rankRow({ x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>, { ranks, origins, specs }: RankLists, caps: boolean) {
   return (
     <div className="field-row">
       <ChoiceField
@@ -110,6 +107,7 @@ function rankRow({ x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>, 
         placeholder="π.χ. ΥΔΝΕΑΣ"
         otherLabel="+ Νέος βαθμός…"
         otherHelp="Μένει στη λίστα των βαθμών για την επόμενη φορά (Ρυθμίσεις › Λίστες)."
+        caps={caps}
         onChange={(v: string) => setX({ ...x, rank: v })}
       />
       <ChoiceField
@@ -120,6 +118,7 @@ function rankRow({ x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>, 
         placeholder="π.χ. ΕΠΟΠ"
         otherLabel="+ Νέα προέλευση…"
         otherHelp="Μένει στη λίστα των προελεύσεων για την επόμενη φορά (Ρυθμίσεις › Λίστες)."
+        caps={caps}
         onChange={(v: string) => setX({ ...x, origin: v || undefined })}
       />
       <ChoiceField
@@ -130,6 +129,7 @@ function rankRow({ x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>, 
         placeholder="π.χ. ΠΖ"
         otherLabel="+ Νέο Ο/Σ…"
         otherHelp="Μένει στη λίστα για την επόμενη φορά."
+        caps={caps}
         onChange={(v: string) => setX({ ...x, spec: v })}
       />
     </div>
@@ -234,6 +234,7 @@ function flagRules({ x, setX }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>, is
 
 export function PersonFields({ x, setX, id, isNew }: PersonFieldsProps) {
   const { state } = useStore();
+  const caps = useCapsInput();
   const unit = isUnit(state.settings);
   const ranks = useMemo(
     () =>
@@ -270,11 +271,11 @@ export function PersonFields({ x, setX, id, isNew }: PersonFieldsProps) {
   const F = (k: keyof Person, label: string, opts: FieldOpts = {}) => textField({ x, setX, id }, k, label, opts);
   return (
     <>
-      {rankRow({ x, setX, id }, { ranks, origins, specs })}
+      {rankRow({ x, setX, id }, { ranks, origins, specs }, caps.on)}
       <div className="field-row">
-        {F('last', isNew ? 'Επώνυμο *' : 'Επώνυμο', { focus: isNew })}
-        {F('first', isNew ? 'Όνομα *' : 'Όνομα')}
-        {F('father', 'Πατρώνυμο')}
+        {F('last', isNew ? 'Επώνυμο *' : 'Επώνυμο', { focus: isNew, caps })}
+        {F('first', isNew ? 'Όνομα *' : 'Όνομα', { caps })}
+        {F('father', 'Πατρώνυμο', { caps })}
       </div>
       <div className="field-row">
         {F('asm', 'ΑΣΜ')}
@@ -289,10 +290,10 @@ export function PersonFields({ x, setX, id, isNew }: PersonFieldsProps) {
           cat={x.siCat || ''}
           onChange={(v: string, c: string) => setX({ ...x, si: v, siCat: c || undefined })}
         />
-        {listField({ x, setX, id }, 'post', { label: 'Πόστο', other: '+ Νέο πόστο…', ph: 'π.χ. ΚΨΜ', options: opts.posts })}
+        {listField({ x, setX, id }, 'post', { label: 'Πόστο', other: '+ Νέο πόστο…', ph: 'π.χ. ΚΨΜ', options: opts.posts }, caps.on)}
       </div>
       <div className="field-row">
-        {listField({ x, setX, id }, 'role', { label: 'Ρόλος', other: '+ Νέος ρόλος…', ph: 'π.χ. ΓΡΑΦΕΑΣ', options: opts.roles })}
+        {listField({ x, setX, id }, 'role', { label: 'Ρόλος', other: '+ Νέος ρόλος…', ph: 'π.χ. ΓΡΑΦΕΑΣ', options: opts.roles }, caps.on)}
         {isNew && !unit && listField({ x, setX, id }, 'essos', { label: 'ΕΣΣΟ', other: '+ Άλλη ΕΣΣΟ…', ph: 'π.χ. 2026 Γ΄', options: opts.essos })}
         {F('weapon', 'Αριθμός όπλου')}
       </div>

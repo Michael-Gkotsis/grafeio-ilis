@@ -224,6 +224,12 @@ const SETTING_ROWS: SettingEntry[] = [
     where: at('look'),
     home: 'pc',
   },
+  {
+    label: 'Γράφε μόνο κεφαλαία: ό,τι γράφεις στις φόρμες γίνεται κεφαλαία',
+    words: 'κεφαλαία γράμματα πεζά ΑΒΓ φόρμες ονόματα επώνυμο',
+    where: at('look'),
+    home: 'pc',
+  },
   { label: 'Ώρα και ζώνη ώρας', words: 'ρολόι ώρα του PC', where: at('clock'), home: 'pc' },
   { label: 'Αντίγραφα ασφαλείας, USB, επαναφορά', words: 'backup', where: at('backup'), home: 'pc' },
   { label: 'Ενημερώσεις', words: 'νέα έκδοση update', where: at('update'), home: 'pc' },
