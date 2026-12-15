@@ -33,6 +33,8 @@ export function infoTab(
         <dd>{c.spec || '—'}</dd>
         <dt>Φύλο</dt>
         <dd>{c.sex === 'Α' ? 'Α (άνδρας)' : c.sex === 'Θ' ? 'Θ (γυναίκα)' : '—'}</dd>
+        {c.si && <dt>Σ.Ι.</dt>}
+        {c.si && <dd>{c.si}</dd>}
         <dt>Επίθετο</dt>
         <dd>{c.last || '—'}</dd>
         <dt>Όνομα</dt>

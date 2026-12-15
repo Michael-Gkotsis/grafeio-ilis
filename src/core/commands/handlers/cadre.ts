@@ -47,6 +47,12 @@ function setWeaponFields(x: Cadre, c0: CommandOf<'saveCadre'>['cadre']): void {
   }
 }
 
+/** «Σ.Ι.» (PA.6a): a row label of the soldiers' Σ.Ι. table. Not sent (an import) = as before; '' = cleared. */
+function keepSi(x: Cadre, sent: string | undefined, old: string | undefined): void {
+  const si = (sent === undefined ? old : sent)?.trim();
+  if (si) x.si = si;
+}
+
 /** Handler of the command `saveCadre`. */
 export function handleSaveCadre(s: AppState, c: CommandOf<'saveCadre'>, ctx: Ctx): Result {
   const c0 = c.cadre;
@@ -72,9 +78,9 @@ export function handleSaveCadre(s: AppState, c: CommandOf<'saveCadre'>, ctx: Ctx
   if (c0.phone?.trim()) x.phone = c0.phone.trim();
   if (c0.role?.trim()) x.role = c0.role.trim();
   if (old?.pos != null) x.pos = old.pos;
-  // «Φύλο» (PR 2.35): Α or Θ; not sent (an import) = as before; '' = cleared; never guessed
-  const sex = c0.sex === undefined ? old?.sex : c0.sex;
+  const sex = c0.sex === undefined ? old?.sex : c0.sex; // «Φύλο» (PR 2.35): not sent = as before; '' = cleared; never guessed
   if (sex === 'Α' || sex === 'Θ') x.sex = sex;
+  keepSi(x, c0.si, old?.si);
   // specialty (Δυναμολόγιο-Παρουσιολόγιο of the cadre)
   if (c0.eid?.trim()) x.eid = upper(c0.eid.trim().replace(/\s+/g, ' '));
   // extra data: they change only from their tab (setPersonal)
