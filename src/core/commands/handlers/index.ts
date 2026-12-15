@@ -121,6 +121,7 @@ import {
 import { handleAssetFuel, handleAssetKm, handleAssetDriver } from './assetsVeh';
 import { handleImportWeapons } from './assetsImport';
 import { handleNote } from './notes';
+import { handleBackDutyWeapons } from './backDutyWeapons';
 import { handleAnalysis } from './analyses';
 import { handleAnaDef } from './anaDefs';
 import {
@@ -240,6 +241,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   setWeapons: handleSetWeapons,
   weaponOut: handleWeaponOut,
   weaponIn: handleWeaponIn,
+  backDutyWeapons: handleBackDutyWeapons,
   editWeaponMove: handleEditWeaponMove,
   editWeaponMoves: handleEditWeaponMoves,
   deleteWeaponMove: handleDeleteWeaponMove,
