@@ -6,10 +6,10 @@
 // Owner layer: renderer/pages/people. Why: ported from main #434 in the rewrite design: the same grid and bar as the
 //   «Πρόγραμμα αδειών» of the cadre, BEM classes in monthCal.css.
 // Covering test: test/month-cal-7a.test.ts.
+import { useMemo } from 'react';
 import { monthLabel } from '../../../../core/cadre/plan';
 import { CAL_DN, CAL_OUT } from '../../../../core/cadre/monthCal';
 import { seriesNote } from '../../../../core/esso/seriesNote';
-import { UNIT } from '../../../../core/model/unit';
 import { isUnit } from '../../../../core/model/mode';
 import { autoOn } from '../../../../core/outs/autoOut';
 import { TYPES, type Status } from '../../../../core/model/status';
@@ -18,8 +18,9 @@ import { calSeats } from '../../../../core/cadre/monthCal';
 import { StatusFixDialog } from '../../../features/fix-status';
 import { MoveDialog } from '../../../features/unit-moves';
 import { useNav, useReadOnly, useStore, Writable } from '../../../shared/model';
-import { Button, MonthGrid, Strip, type GridSel } from '../../../shared/ui';
+import { Button, MonthGrid, todayNOf, type GridSel } from '../../../shared/ui';
 import { useCalRows } from '../model/useCalRows';
+import { useCalFind } from '../model/useCalFind';
 import { useCalSwap, type CalSwap } from '../model/useCalSwap';
 import { DUTY_OPS, useCalDuty } from '../model/useCalDuty';
 import { useCalWarns } from '../model/useCalWarns';
@@ -29,6 +30,7 @@ import { CalWarnList } from './CalWarnList';
 import { useMonthCal, type MonthCal } from '../model/useMonthCal';
 import { CalAskDialog } from './CalAskDialog';
 import { CalMenu } from './CalMenu';
+import { CalFindBar, calTitle } from './CalFindBar';
 
 const LEGEND = [
   ['mg-duty', 'Υπηρεσία (κωδικός θέσης)'],
@@ -61,19 +63,6 @@ function CalBar({ C, sw }: { C: MonthCal; sw: CalSwap }) {
           </Button>
         )}
       </div>
-      <Strip role="group" aria-label="Ουλαμός">
-        {[...C.base.units, { id: 'all', label: UNIT().all }].map((u) => (
-          <button
-            key={u.id}
-            type="button"
-            className="ui-chip"
-            aria-pressed={C.unit === u.id}
-            onClick={() => nav.set({ calUnit: u.id })}
-          >
-            {u.label}
-          </button>
-        ))}
-      </Strip>
       {/* the swap writes; so do the two papers below (Office levels 1.7) */}
       <Writable>
         <button
@@ -149,12 +138,16 @@ function CalLegend({ ym }: { ym: string }) {
 
 /** The tab «Ημερολόγιο μήνα» of the soldiers. */
 export function MonthCalView() {
-  const { state } = useStore();
+  const { state, today } = useStore();
+  const nav = useNav();
   const C = useMonthCal();
   const sw = useCalSwap(C.model);
   const cd = useCalDuty();
   const W = useCalWarns(C.base, C.model);
-  const rows = useCalRows(C.model, sw.first, W.warns);
+  const F = useCalFind(C.model);
+  // the rows that match; the menu, the swap and the ⚠ still read the whole model (a hidden row is only not drawn)
+  const shown = useMemo(() => ({ ...C.model, rows: F.rows }), [C.model, F.rows]);
+  const rows = useCalRows(shown, sw.first, W.warns);
   const ro = useReadOnly(); // every row of the day menu writes: a read-only office picks no days
   const menu = (sel: GridSel, close: () => void) => {
     const r = C.model.rows.find((x) => String(x.p.id) === sel.row);
@@ -208,6 +201,9 @@ export function MonthCalView() {
   return (
     <div className="plan" data-month-cal="" ref={W.rootRef}>
       <CalBar C={C} sw={sw} />
+      {C.base.rows.length > 0 && (
+        <CalFindBar F={F} units={C.base.units} unit={C.unit} onUnit={(id) => nav.set({ calUnit: id })} />
+      )}
       {C.model.rows.length > 0 && <CalWarnBar W={W} mm={C.ym.slice(5, 7)} />}
       {autoOn(state) && (
         // biome-ignore lint/a11y/useSemanticElements: a fieldset would add border and legend styling to the legend
@@ -228,17 +224,30 @@ export function MonthCalView() {
       )}
       {!C.model.rows.length ? (
         <div className="ui-card empty">Κανείς σε αυτόν τον ουλαμό τον μήνα αυτό.</div>
+      ) : !rows.length ? (
+        <div className="ui-card empty">
+          Κανείς δεν ταιριάζει.{' '}
+          <Button variant="link" onClick={F.clear}>
+            Βγάλε τα φίλτρα
+          </Button>
+        </div>
       ) : (
         <MonthGrid
           days={C.model.days}
           rows={rows}
-          headLabel="Στρατιώτης"
+          headLabel={calTitle(F.find, rows.length)}
+          todayN={todayNOf(C.ym, today)}
           tailLabel="Υπ."
           label={'Ημερολόγιο μήνα ' + monthLabel(C.ym)}
           menu={ro ? undefined : menu}
           dock
           onPick={ro ? undefined : sw.pick}
         />
+      )}
+      {C.model.rows.length > 0 && (
+        <p className="note mg-count">
+          {rows.length + ' από ' + C.base.rows.length}
+        </p>
       )}
       <CalLegend ym={C.ym} />
       {C.ask && (
