@@ -40,12 +40,20 @@
     </span>
   </div>
   <div class="op__kpis" role="group" aria-label="Μετρήσεις">
-    <button type="button" class="op__kpi" aria-pressed="false" data-tip="Όλα τα οχήματα του μητρώου">
+    <button type="button" class="op__kpi" aria-pressed="false">
       <span class="op__kpi-n">
         0
       </span>
       <span class="op__kpi-l">
-        Σύνολο
+        Προς επισκευή
+      </span>
+    </button>
+    <button type="button" class="op__kpi" aria-pressed="false" data-tip="Επόμενη συντήρηση σε 30 μέρες ή στα χιλιόμετρα, και όσα έχουν περάσει το όριο">
+      <span class="op__kpi-n">
+        0
+      </span>
+      <span class="op__kpi-l">
+        Συντήρηση σε ≤30 μέρες
       </span>
     </button>
     <button type="button" class="op__kpi" aria-pressed="false" data-tip="Λειτουργικά, όχι σε ακινησία ή επισκευή">
@@ -64,50 +72,18 @@
         Σε ακινησία
       </span>
     </button>
-    <button type="button" class="op__kpi" aria-pressed="false">
+    <button type="button" class="op__kpi" aria-pressed="false" data-tip="Όλα τα οχήματα του μητρώου">
       <span class="op__kpi-n">
         0
       </span>
       <span class="op__kpi-l">
-        Προς επισκευή
-      </span>
-    </button>
-    <button type="button" class="op__kpi" aria-pressed="false" data-tip="Επόμενη συντήρηση σε 30 μέρες ή στα χιλιόμετρα, και όσα έχουν περάσει το όριο">
-      <span class="op__kpi-n">
-        0
-      </span>
-      <span class="op__kpi-l">
-        Συντήρηση σε ≤30 μέρες
+        Σύνολο
       </span>
     </button>
   </div>
   <div class="op__tools">
     <input type="search" class="ui-input op__search" aria-label="Αναζήτηση οχημάτων" placeholder="Πινακίδα, τύπος, οδηγός (χωρίς τόνους)" value=""/>
-    <div class="op__chips" role="group" aria-label="Κατηγορίες οχημάτων">
-      <button type="button" class="ui-chip ui-chip--sm" aria-pressed="true">
-        Όλα
-        <span class="cnt">
-          0
-        </span>
-      </button>
-      <button type="button" class="ui-chip ui-chip--sm" aria-pressed="false">
-        Τροχοφόρα
-        <span class="cnt">
-          0
-        </span>
-      </button>
-      <button type="button" class="ui-chip ui-chip--sm" aria-pressed="false">
-        Ερπυστριοφόρα
-        <span class="cnt">
-          0
-        </span>
-      </button>
-      <button type="button" class="ui-chip ui-chip--sm" aria-pressed="false">
-        Πολιτικού τύπου
-        <span class="cnt">
-          0
-        </span>
-      </button>
+    <div class="op__chips" role="group" aria-label="Φίλτρα οχημάτων">
       <span class="op__menu">
         <button type="button" class="ui-btn ui-btn--outline ui-btn--sm" aria-haspopup="true" aria-expanded="false" aria-pressed="false">
           Κατάσταση ▾
@@ -118,12 +94,8 @@
       0 οχήματα
     </span>
   </div>
-  <div class="op__grid op__grid--solo">
-    <div class="op__main">
-      <div class="ui-card empty">
-        Δεν υπάρχει ακόμα όχημα. Πάτα «+ Νέο όχημα».
-      </div>
-    </div>
+  <div class="ui-card empty">
+    Δεν υπάρχει ακόμα όχημα. Πάτα «+ Νέο όχημα».
   </div>
 </div>
 <div class="ui-toasts" aria-live="polite">
