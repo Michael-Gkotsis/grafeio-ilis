@@ -1,6 +1,7 @@
 // Room words: the ONE place that turns a room number into the word people read («Θ4» or the unit's own name).
 //
-// Purpose: `roomName`, `roomWord`, `roomsOn`, `roomSearch`, `roomList`, `roomCell`, `roomNamesFor`, `beyondRooms`.
+// Purpose: `roomName`, `roomWord`, `roomsOn`, `roomSearch`, `roomList`, `roomCell`, `roomNamesFor`, `beyondRooms`, and (PB.1a, moved here from
+//   pages/settings/model/roomsView.ts, which re-exports them) the list edits `fitNames`, `cleanName`, `namesProblem`.
 // Does NOT: change `Person.room` (it stays a number, null = no room) or read anything but the room settings.
 // Owner layer: core/model (no fs, no Electron, no React). Imports only rooms.ts, so person.ts can use it.
 // Why (PR 2.29, Michael M-24): a unit may have 0 rooms, or rooms with own names («ΘΑΛΑΜΟΣ Α»). No screen or paper
@@ -73,3 +74,19 @@ export const roomNamesFor = (st: RoomsIn): string[] =>
 /** People in service whose room is above the room count (or any room, with 0 rooms): they keep it in the data. */
 export const beyondRooms = <P extends { active: boolean; room: number | null }>(people: P[], n: number): P[] =>
   people.filter((p) => p.active && p.room != null && p.room > n);
+
+/** The names list for `n` rooms: kept names, '' for new rooms, cut for removed ones. */
+export const fitNames = (names: string[], n: number): string[] => Array.from({ length: n }, (_, i) => names[i] ?? '');
+
+/** One name as it is stored: trimmed, inner blanks collapsed. */
+export const cleanName = (x: string): string => x.trim().replace(/\s+/g, ' ');
+
+/** Why the names cannot be saved (two rooms with the same name, or a name that is another room's «Θ3»), or `null`. */
+export function namesProblem(names: string[]): string | null {
+  const own = names.map(cleanName);
+  const key = (x: string) => x.toLocaleUpperCase('el');
+  const dup = own.find((x, i) => x && own.findIndex((y) => key(y) === key(x)) !== i);
+  if (dup) return 'Δύο θάλαμοι λέγονται «' + dup + '».';
+  const clash = own.find((x, i) => x && /^Θ\d+$/i.test(x) && key(x) !== 'Θ' + (i + 1));
+  return clash ? 'Το όνομα «' + clash + '» είναι το όνομα άλλου θαλάμου.' : null;
+}

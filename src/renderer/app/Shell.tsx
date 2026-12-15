@@ -13,6 +13,7 @@ import { ExportProvider } from '../common';
 import { PrefsCtx } from '../prefs';
 import { cx } from '../ui';
 import { useUpd, useUpdDialog } from '../update';
+import { FirstStartProvider } from './FirstStartProvider';
 import { MapOpenProvider } from './MapOpenProvider';
 import { Overlays } from './Overlays';
 import { PendingBar } from './PendingBar';
@@ -69,6 +70,7 @@ export function Shell() {
     <PrefsCtx.Provider value={prefsV}>
       <NavCtx.Provider value={nav}>
         <MapOpenProvider>
+          <FirstStartProvider>
           <ExportProvider>
             <div className={cx('shell', rail && 'is-rail')}>
               <TopBar
@@ -108,6 +110,7 @@ export function Shell() {
               setUpdOpen={setUpdOpen}
             />
           </ExportProvider>
+          </FirstStartProvider>
         </MapOpenProvider>
       </NavCtx.Provider>
     </PrefsCtx.Provider>
