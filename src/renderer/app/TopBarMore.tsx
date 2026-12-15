@@ -5,6 +5,7 @@
 // Covering test: test/shell-nav.test.ts (items, disabled Back, update dot, keys), test/guide.test.ts (reaches History).
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 import { cx, Icon, Kbd } from '../ui';
+import { useOpenMark } from '../shared/ui';
 import { focusTarget, menuRows, type MenuRow, type TopBarMoreProps } from './topBarMoreView';
 
 /** Closes the menu on a click outside `wrap` while it is open. */
@@ -58,6 +59,7 @@ export function TopBarMore(p: TopBarMoreProps) {
   // Why a route key: a click on a screen button elsewhere changes the route without touching this menu.
   useEffect(() => setOpen(false), [p.routeKey]);
   useCloseOutside(open, wrap, () => setOpen(false));
+  useOpenMark(open);
 
   const onButtonKey = (e: KeyboardEvent) => {
     if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'ArrowDown') return;
