@@ -1,7 +1,7 @@
 // State of the «Λίστες» card: the chosen list, the «Νέο» form, who has what, and the buttons of the rows.
-// Purpose: `useLists`, the hooks of `ListsCard`, in the order the card always called them.
-// Does NOT: draw anything (ui/sections/) or hold the rules (model/listsView.ts and model/listsPlans.ts).
-// Owner layer: renderer/pages/settings. Why: moved verbatim from screens/lists.ts (Phase 6); hook order is unchanged.
+// Purpose: `useLists`, the hooks of `ListEditor` (was `ListsCard`), in the order the card always called them.
+// Does NOT: draw anything (ui/) or hold the rules (model/listsView.ts and model/listsPlans.ts).
+// Owner layer: renderer/features/list-edit (moved from pages/settings by PA.1). Why: moved verbatim from screens/lists.ts (Phase 6); hook order is unchanged.
 // Covering test: test/settings-lists-view.test.ts, test/screens-settings-guide.test.ts, test/lists.test.ts.
 import { useMemo, useState } from 'react';
 import {
@@ -13,7 +13,6 @@ import {
   type UserLists,
 } from '../../../../shared/ranks';
 import { HK } from '../../../../shared/unit';
-import { isUnit } from '../../../../shared/mode';
 import { useNav, useStore } from '../../../shared/model';
 import { requestLeave } from '../../../shared/lib/pending';
 import { useToast } from '../../../shared/ui';
@@ -33,7 +32,7 @@ import {
   warnChange,
   type ListChange,
 } from './listsPlans';
-import { IDS, current, keyOf, pickOf, usedBy, withDerived } from './listsView';
+import { current, keyOf, offeredIds, pickOf, usedBy, withDerived } from './listsView';
 
 /** The boxes of the «Νέο» form and the error line. */
 function useAddForm() {
@@ -157,24 +156,22 @@ function rowActions(
 }
 
 /**
- * Everything `ListsCard` and its rows read and call.
+ * Everything `ListEditor` and its rows read and call.
+ * @param only - the lists this editor offers (a fixed page); missing = all of them
  * @returns the chosen list `id` and the drop-down `ids`, `rows`, `pick`, `lists`, `used` (who has what), `who` (the
  *   open «ποιοι το έχουν»), the form (`form.values`, setters, `err`), `n`, `curChoice`, the helpers `key`, `usedN`,
  *   `isUsed`, and the handlers `select`, `add`, `toDuty` and those of the rows
  */
-export function useLists() {
+export function useLists(only?: readonly ListId[]) {
   const { state, run } = useStore();
   const toast = useToast();
   const nav = useNav();
-  const [id, setId] = useState<ListId>(() => (IDS.includes(nav.params.list) ? nav.params.list : 'soldierRanks'));
-  const [ren, setRen] = useState<Rename>(null);
-  // The list «Σ.Ι. άοπλων» became the Σ.Ι. table: it shows only for whoever already changed something there.
-  const ids = IDS.filter(
-    (v) =>
-      (v !== 'subUnits' || isUnit(state.settings)) &&
-      (v !== 'siUnarmed' ||
-        !!(state.settings.lists?.siUnarmed?.add?.length || state.settings.lists?.siUnarmed?.hide?.length)),
+  // `only` = the lists of one page (PA.1: «Καταστάσεις › Λίστες»); missing = every list, as in Ρυθμίσεις before
+  const ids = offeredIds(only, state.settings);
+  const [id, setId] = useState<ListId>(() =>
+    ids.includes(nav.params.list) ? nav.params.list : only ? ids[0] : 'soldierRanks',
   );
+  const [ren, setRen] = useState<Rename>(null);
   const form = useAddForm();
   const lists: UserLists = state.settings.lists || {};
   const rows = withDerived(state, id, lists);

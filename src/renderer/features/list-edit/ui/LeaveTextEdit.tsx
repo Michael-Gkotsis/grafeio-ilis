@@ -2,14 +2,14 @@
 // Purpose: `LeaveTextEdit` (Michael, 1/11): the text and the «Κατεύθυνση στο κείμενο» tick;
 //   saved when you leave the box.
 // Does NOT: save by itself (`save` is given) or know the list.
-// Owner layer: renderer/pages/settings. Why: moved verbatim from screens/lists.ts (Phase 6); a component because the
+// Owner layer: renderer/features/list-edit (moved from pages/settings by PA.1). Why: moved verbatim from screens/lists.ts (Phase 6); a component because the
 //   typed text is its own state, as before.
 // Covering test: test/screens-settings-guide.test.ts, test/leave-text.test.ts.
 import { useState, type ChangeEvent, type KeyboardEvent } from 'react';
-import { cadreLeaveHk, hkRange, leaveDest, leaveHk } from '../../../../../shared/hkaiText';
-import type { LeaveText, UserLists } from '../../../../../shared/ranks';
-import { upperOrd } from '../../../../../shared/text';
-import { HK } from '../../../../../shared/unit';
+import { cadreLeaveHk, hkRange, leaveDest, leaveHk } from '../../../../shared/hkaiText';
+import type { LeaveText, UserLists } from '../../../../shared/ranks';
+import { upperOrd } from '../../../../shared/text';
+import { HK } from '../../../../shared/unit';
 
 // The sample line of the 5. ΑΙΤΗΣΕΙΣ (Michael, 1/11), with the text that is typed now.
 const SAMPLE = { from: '2026-11-04', to: '2026-11-04' };

@@ -33,6 +33,22 @@ beforeAll(async () => {
 });
 
 const hub = (params: Record<string, unknown> = {}) => H.renderIn(world, 'records', params, createElement(StatusesPage));
+/** The same hub on a phone: `useMedia('(max-width: 767px)')` matches, so «Καταστάσεις» keeps its row of tabs (PA.1). */
+const phoneHub = (params: Record<string, unknown> = {}) => {
+  const g = globalThis as unknown as { matchMedia: unknown };
+  const saved = g.matchMedia;
+  g.matchMedia = (query: string) => ({
+    matches: query === '(max-width: 767px)',
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  });
+  try {
+    return hub(params);
+  } finally {
+    g.matchMedia = saved;
+  }
+};
 const tabLabels = (markup: string) =>
   [...markup.matchAll(/role="tab" aria-selected="(true|false)">\s*([^<]*?)\s*<\/button>/g)].map((m) => [m[1], m[2]]);
 
@@ -72,7 +88,7 @@ describe('«Καταστάσεις» hub', () => {
     const { state, store } = world;
     const counts = statusCounts(state, personMap(state.people), store.today, 9 * 60);
     expect(statusTabItems(counts).map((t) => t.value)).toEqual(['med', 'pun', 'leave', 'req', 'kin']);
-    const labels = tabLabels(hub());
+    const labels = tabLabels(phoneHub()); // PA.1: the row of tabs is drawn on a phone only (the desktop menu has a row for each)
     expect(labels.map((l) => l[1].replace(/ \(\d+\)$/, ''))).toEqual(['Ιατρικά', 'Ποινές', 'Άδειες', 'Αιτήσεις', 'Κινήσεις']);
     expect(labels.map((l) => l[0])).toEqual(['true', 'false', 'false', 'false', 'false']);
     // the snapshot data has 4 people on leave and 1 waiting request (same numbers the old ΗΚΑΙ tabs showed)
@@ -91,8 +107,17 @@ describe('«Καταστάσεις» hub', () => {
     expect(statusTab(undefined)).toBe('med');
     expect(statusTab('req')).toBe('req');
   });
+  it('PA.1: on a desktop the page has the title of its kind and no row of tabs; the phone keeps «Καταστάσεις» and the tabs', () => {
+    for (const [stTab, title] of [['med', 'Ιατρικά'], ['pun', 'Ποινές'], ['leave', 'Άδειες'], ['req', 'Αιτήσεις'], ['kin', 'Κινήσεις']]) {
+      const out = hub({ stTab });
+      expect(out, stTab).toMatch(new RegExp('<h1>\\s*' + title + '\\s*</h1>'));
+      expect(out, stTab).not.toMatch(/<h1>\s*Καταστάσεις\s*<\/h1>/);
+      expect(tabLabels(out), stTab).toEqual([]);
+    }
+    expect(phoneHub()).toMatch(/<h1>\s*Καταστάσεις\s*<\/h1>/);
+  });
   it('has the title and each tab shows its widget', () => {
-    expect(hub()).toContain('Καταστάσεις');
+    expect(phoneHub()).toContain('Καταστάσεις');
     expect(hub()).toContain('Ισχύουν τώρα (');
     expect(hub({ stTab: 'med', recTab: 'changes' })).toContain('Αλλαγές της μέρας');
     expect(hub({ stTab: 'pun' })).toContain('Ποινές');
@@ -113,13 +138,13 @@ describe('menu: «Καταστάσεις», «Ημερήσια Διαταγή»,
   it('names the entries and puts the Ημερήσια Διαταγή after Έντυπα', () => {
     expect(screenName('records')).toBe('Καταστάσεις');
     expect(screenName('hd')).toBe('Ημερήσια Διαταγή');
-    expect(NAV_GROUPS[2].items).toEqual(['reports', 'analyses', 'hd', 'weapons', 'vehicles', 'exchange']);
+    expect(NAV_GROUPS[3].items).toEqual(['reports', 'analyses', 'hd', 'weapons', 'vehicles', 'exchange']); // PA.1: the group «Καταστάσεις» is the third
     expect(MENU_TAB).toMatchObject({ records: 'stTab' });
     expect(MENU_TAB.hkai).toBeUndefined();
   });
-  it('the requests badge is on Καταστάσεις and not on ΗΚΑΙ', () => {
+  it('the requests badge is on the row «Αιτήσεις» of the group «Καταστάσεις» (PA.1; it was on the one row «Καταστάσεις») and not on ΗΚΑΙ', () => {
     const html = side();
-    expect(button(html, 'Καταστάσεις')).toMatch(/ui-badge--warn[^>]*>2</);
+    expect(button(html, 'Αιτήσεις')).toMatch(/ui-badge--warn[^>]*>2</);
     expect(button(html, 'ΗΚΑΙ')).not.toContain('ui-badge');
     expect(button(html, 'Ημερήσια Διαταγή')).not.toContain('ui-badge');
   });

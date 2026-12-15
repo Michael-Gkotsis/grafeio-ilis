@@ -1,14 +1,14 @@
 // The line under an own row of the «Λόγοι κίνησης» list: what the reason does and its code in the grids.
 // Purpose: `moveWhyLine`, a plain function the list row calls (like `subUnitTools`).
 // Does NOT: save anything itself (model/useLists.ts `setCodeOf`; the «Μετρά ως» choice is the row's Select).
-// Owner layer: renderer/pages/settings. Why: @decision Michael 1/12 (main #428): a move reason chooses how the soldier
+// Owner layer: renderer/features/list-edit (moved from pages/settings by PA.1). Why: @decision Michael 1/12 (main #428): a move reason chooses how the soldier
 //   counts while away and has a code in the Ημερολόγιο κωλυομένων and the Έλεγχος υπηρεσιών; kept out of ListRow.tsx
 //   for its size.
 // Covering test: test/kinisi-logoi-kodikoi.test.ts (the rules); the look: rewrite-port/screens/428.
 import type { FocusEvent, KeyboardEvent } from 'react';
-import { MOVE_CODE_MAX, moveCodeDefault, moveEffect, type ListRow } from '../../../../../shared/ranks';
-import { HK } from '../../../../../shared/unit';
-import type { useLists } from '../../model/useLists';
+import { MOVE_CODE_MAX, moveCodeDefault, moveEffect, type ListRow } from '../../../../shared/ranks';
+import { HK } from '../../../../shared/unit';
+import type { useLists } from '../model/useLists';
 
 type ListsModel = ReturnType<typeof useLists>;
 

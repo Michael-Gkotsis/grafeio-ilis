@@ -72,7 +72,15 @@ export function bindingForPick(kind: ListKind, r: SourceBook, today?: string): S
   const best = kind === 'duties' ? pickDuties(thisMonthFirst(r.sheets, today)) : bestFor(kind, r.sheets);
   const unit = !!(best && 'unit' in best && best.unit); // the file of another unit: its own grid and codes
   return best
-    ? { file: r.file, sheet: best.sheet, header: best.header, cols: best.cols, write: true, scope: 'active', ...(unit ? { unit } : {}) }
+    ? {
+        file: r.file,
+        sheet: best.sheet,
+        header: best.header,
+        cols: best.cols,
+        write: true,
+        scope: 'active',
+        ...(unit ? { unit } : {}),
+      }
     : defaultBinding(kind, r.file, r.sheets[0]?.name);
 }
 

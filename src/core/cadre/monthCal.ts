@@ -131,8 +131,7 @@ function cellOf(s: AppState, ls: Status[], p: Person, d: ISODate, duty: string, 
     };
   const o = outs.find((t) => coversDay(t, d));
   if (o) return { text: o.type === 'DN' ? CAL_DN : CAL_OUT, kind: 'out', ...(skip ? { skip: true as const } : {}) };
-  if (ad?.outs.has(p.id))
-    return { text: CAL_OUT, kind: 'out', auto: true, ...(skip ? { skip: true as const } : {}) };
+  if (ad?.outs.has(p.id)) return { text: CAL_OUT, kind: 'out', auto: true, ...(skip ? { skip: true as const } : {}) };
   const stay = ad?.marked.has(p.id) ? { stay: true as const } : {};
   const why = ad?.state === 'on' ? autoOutWhy(s, d, p.id) : '';
   const extra = { ...stay, ...(why ? { tip: why } : {}) };
@@ -198,7 +197,9 @@ export function calMoveInit(
   to: ISODate,
 ): { on: ISODate; back: ISODate; why?: string } {
   const lists = s.settings.lists;
-  const why = listRows(lists, 'moveWhys').find((r) => !r.builtin && !r.ready && !r.hidden && moveStays(r.name, lists))?.name;
+  const why = listRows(lists, 'moveWhys').find(
+    (r) => !r.builtin && !r.ready && !r.hidden && moveStays(r.name, lists),
+  )?.name;
   return { on: from, back: addDays(to, 1), ...(why ? { why } : {}) };
 }
 

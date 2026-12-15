@@ -7,7 +7,15 @@
 // Covering test: test/guard-page-view.test.ts, test/elegxos-plegma-kodikoi.test.ts.
 import type { ISODate } from '../../../../shared/dates';
 import { daysBetween, MONTHS } from '../../../../shared/dates';
-import { blocksOf, everyBlock, KIND_LBL, rootOf, type AppState, type DutyKind, type Person } from '../../../../shared/domain';
+import {
+  blocksOf,
+  everyBlock,
+  KIND_LBL,
+  rootOf,
+  type AppState,
+  type DutyKind,
+  type Person,
+} from '../../../../shared/domain';
 import { fairKey, postsOf, emptyStat, type DutyStat } from '../../../../shared/rules';
 import { collator } from '../../../../shared/text';
 import { limVal, type LimitInfo } from './limit';

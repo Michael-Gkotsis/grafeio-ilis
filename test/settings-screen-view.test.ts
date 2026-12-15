@@ -33,7 +33,9 @@ describe('Ρυθμίσεις screen view', () => {
     const keys = SET_SECTIONS.map(([key]) => key);
     expect(keys.filter((key) => oldKeys.includes(key))).toHaveLength(13);
     // `screens`: «Οθόνες και καρτέλες» (port of main #421)
-    expect([...keys].sort()).toEqual([...oldKeys, 'assets', 'brand', 'cadreDuty', 'heads', 'hkrows', 'sigs', 'names', 'screens'].sort());
+    expect([...keys].sort()).toEqual(
+      [...oldKeys, 'assets', 'brand', 'cadreDuty', 'heads', 'hkrows', 'sigs', 'names', 'screens'].sort(),
+    );
   });
 
   it('has the seven groups and their sections in the menu order', () => {
@@ -78,12 +80,12 @@ describe('Ρυθμίσεις screen view', () => {
     expect(SET_GROUPS.some((g) => g.sections.includes('home'))).toBe(false);
   });
 
-  it('has a one-line summary and a count for each group, the counts add up to the 45 settings', () => {
+  it('has a one-line summary and a count for each group, the counts add up to the 46 settings (45 of checklist §16 + PA.1 «Λίστες των καταστάσεων»)', () => {
     for (const g of SET_GROUPS) {
       expect(groupSummary(g.key).length, g.key).toBeGreaterThan(20);
       expect(groupCount(g.key), g.key).toBeGreaterThan(0);
     }
-    expect(SET_GROUPS.reduce((n, g) => n + groupCount(g.key), 0)).toBe(45);
+    expect(SET_GROUPS.reduce((n, g) => n + groupCount(g.key), 0)).toBe(46);
     expect(groupSummary('zzz')).toBe('');
     expect(groupCount('zzz')).toBe(0);
   });

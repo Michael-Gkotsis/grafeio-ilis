@@ -38,7 +38,14 @@ async function printPage(
   warnings?: string[],
 ): Promise<Omit<PrintJob, 'file'>> {
   const book = await openBook(await fs.promises.readFile(file));
-  const { key, base, opts, want } = await printSetup(book, file, readMeta().printPrefs?.[printKey(file)], sheets, fix, rep);
+  const { key, base, opts, want } = await printSetup(
+    book,
+    file,
+    readMeta().printPrefs?.[printKey(file)],
+    sheets,
+    fix,
+    rep,
+  );
   const remember = true;
   const doc = await renderOpen(book, { file: path.basename(file), sheets: want, layout: opts });
   const tmp = path.join(app.getPath('temp'), 'grafeio-print-' + crypto.randomUUID() + '.html');

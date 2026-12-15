@@ -82,9 +82,18 @@ export interface WorkerFns {
   /** The trial fill of the mapping screen on an .xlsx file: `[file, d, req]`. */
   tplTry: (file: string, d: ISODate, req: Parameters<typeof tryFill>[4]) => ReturnType<typeof tryFill>;
   /** The model of the list mapping of another unit (the file path as it is: `listModelOf` converts an .xls): `[file, form, sheet?]`. */
-  listModel: (file: string, form: 'froura' | 'outs', sheet?: string) => Promise<Awaited<ReturnType<typeof listModelOf>>['model']>;
+  listModel: (
+    file: string,
+    form: 'froura' | 'outs',
+    sheet?: string,
+  ) => Promise<Awaited<ReturnType<typeof listModelOf>>['model']>;
   /** The trial fill of the list mapping: `[file, form, d, req]`. */
-  listTry: (file: string, form: 'froura' | 'outs', d: ISODate, req: Parameters<typeof listTry>[6]) => ReturnType<typeof listTry>;
+  listTry: (
+    file: string,
+    form: 'froura' | 'outs',
+    d: ISODate,
+    req: Parameters<typeof listTry>[6],
+  ) => ReturnType<typeof listTry>;
   /**
    * The model of the screen «Χάρτης…» with the bytes of the file (`mapModelOf` converts an .xls):
    * `[file, phase, sheet?, ops?, keepDir?, moveTo?, kind?]`. `keepDir` = the folder «Πρότυπα εντύπων» (the kept copies

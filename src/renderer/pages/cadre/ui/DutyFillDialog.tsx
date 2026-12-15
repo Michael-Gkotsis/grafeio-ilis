@@ -47,13 +47,15 @@ function SeatNotes({ fill }: { fill: AutoFillResult }) {
     <>
       {seats.length > 0 && (
         <p className="note" style={{ margin: '0 0 8px' }}>
-          Από αυτές {seats.length} στις υπηρεσίες «Μόνο στελέχη» του εντύπου ({[...new Set(seats.map((x) => label(x.k)))].join(', ')}).
+          Από αυτές {seats.length} στις υπηρεσίες «Μόνο στελέχη» του εντύπου (
+          {[...new Set(seats.map((x) => label(x.k)))].join(', ')}).
         </p>
       )}
       {extra.length > 0 && (
         <Alert tone="warn">
           <span>
-            <b>«+1» στις θέσεις του εντύπου:</b> {extra.map((e) => nameOf(names.get(e.cid)) + ' ' + dm(e.date)).join(', ')}
+            <b>«+1» στις θέσεις του εντύπου:</b>{' '}
+            {extra.map((e) => nameOf(names.get(e.cid)) + ' ' + dm(e.date)).join(', ')}
           </span>
         </Alert>
       )}

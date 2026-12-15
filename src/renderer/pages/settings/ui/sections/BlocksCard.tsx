@@ -78,7 +78,8 @@ function rowMenu(m: BlocksModel, b: BlockDef) {
 function blockRow(m: BlocksModel, b: BlockDef, n: number) {
   const { run, phase, list, setEd } = m;
   const line = rowLine(b);
-  const move = (x: BlockDef, d: number) => run({ t: 'editBlock', phase, id: x.id, name: x.name, n: 0, hrs: {}, move: d });
+  const move = (x: BlockDef, d: number) =>
+    run({ t: 'editBlock', phase, id: x.id, name: x.name, n: 0, hrs: {}, move: d });
   return (
     <div key={b.id} className={'svc-row' + (b.hidden ? ' svc-row--dim' : '')}>
       <span className="svc-row__n">{n + 1}</span>
@@ -183,7 +184,8 @@ function formTabs(m: BlocksModel) {
 /** «Υπηρεσίες». */
 export function BlocksCard() {
   const m = useBlocks();
-  const { cur, phase, list, bad, setPick, add, setAdd, ed, setEd, ren, setRen, ver, setVer, newPh, setNewPh, setDl } = m;
+  const { cur, phase, list, bad, setPick, add, setAdd, ed, setEd, ren, setRen, ver, setVer, newPh, setNewPh, setDl } =
+    m;
   return (
     <Card title="Υπηρεσίες">
       {formTabs(m)}
@@ -204,8 +206,8 @@ export function BlocksCard() {
         </Alert>
       )}
       <p className="note" style={{ marginTop: 0 }}>
-        Διάλεξε πάνω ποιου σετ τις υπηρεσίες βλέπεις (η ΦΡΟΥΡΑ που ισχύει αλλάζει από τις Θέσεις). Σε ένοπλη θέση
-        δεν μπαίνει όποιος έχει ΕΑ, ΕΥ, ΕΟ, ΝΟΣ ή ΣΤΕΠ.
+        Διάλεξε πάνω ποιου σετ τις υπηρεσίες βλέπεις (η ΦΡΟΥΡΑ που ισχύει αλλάζει από τις Θέσεις). Σε ένοπλη θέση δεν
+        μπαίνει όποιος έχει ΕΑ, ΕΥ, ΕΟ, ΝΟΣ ή ΣΤΕΠ.
       </p>
       {cur.custom && ownFormBar(m)}
       {!cur.custom && baseFormBar(m)}

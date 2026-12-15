@@ -60,7 +60,10 @@ export const phaseName = (st: Settings, ph: Phase = st.phase): string =>
  * @decision Michael 1/12: delete own forms, hide ΣΒΕΝ/ΣΠΕΝ.
  * @see test/delete-service.test.ts
  */
-export const phaseList = (st: Settings, all = false): { id: Phase; name: string; base: BasePhase; custom: boolean }[] => {
+export const phaseList = (
+  st: Settings,
+  all = false,
+): { id: Phase; name: string; base: BasePhase; custom: boolean }[] => {
   const off = (id: Phase) => !all && id !== st.phase && !!st.phasesOff?.includes(id as BasePhase);
   return [
     ...((st.mode === 'unit' && st.phase !== 'sven') || off('sven')

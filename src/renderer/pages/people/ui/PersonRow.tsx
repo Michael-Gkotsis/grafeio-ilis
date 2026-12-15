@@ -94,12 +94,19 @@ export const PersonRow = memo(function PersonRow({
       tabIndex={0}
       onClick={() => (pick && onTick ? onTick(p.id) : onOpen(p.id))}
       onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
-        if (e.key === 'Enter') (pick && onTick ? onTick(p.id) : onOpen(p.id));
+        if (e.key === 'Enter') pick && onTick ? onTick(p.id) : onOpen(p.id);
       }}
     >
       {pick ? (
         <span className="num muted ptable__tick">
-          <input type="checkbox" className="ui-check" aria-label="Επιλογή" checked={!!ticked} onChange={() => onTick?.(p.id)} onClick={(e) => e.stopPropagation()} />
+          <input
+            type="checkbox"
+            className="ui-check"
+            aria-label="Επιλογή"
+            checked={!!ticked}
+            onChange={() => onTick?.(p.id)}
+            onClick={(e) => e.stopPropagation()}
+          />
           {n}
         </span>
       ) : (
@@ -110,7 +117,12 @@ export const PersonRow = memo(function PersonRow({
       <span data-tip={p.last + ' ' + p.first}>
         <b>{p.last}</b>
         {nm && <NoteDot m={nm} />}
-        {eke && <> <Badge tone={eke.now ? 'info' : undefined}>{eke.text}</Badge></>}
+        {eke && (
+          <>
+            {' '}
+            <Badge tone={eke.now ? 'info' : undefined}>{eke.text}</Badge>
+          </>
+        )}
         {p.active && day && notYet(p, day) && (
           <>
             {' '}

@@ -146,10 +146,11 @@ function stayToEnd(
   if (!stayPos(post.stay, c.date)) return null;
   const r = stayPut(next, post, c.date, pid);
   const done = r.put.length ? 'άλλαξαν ' + daysTxt(r.put.map((x) => x.date)) : '';
-  const left = r.skip.length
-    ? 'δεν άλλαξαν ' + r.skip.map((x) => dm(x.date) + ' (' + x.why + ')').join(', ')
-    : '';
-  return { next: r.next, txt: done || left ? ' και ως το τέλος της περιόδου: ' + [done, left].filter(Boolean).join(' · ') : '' };
+  const left = r.skip.length ? 'δεν άλλαξαν ' + r.skip.map((x) => dm(x.date) + ' (' + x.why + ')').join(', ') : '';
+  return {
+    next: r.next,
+    txt: done || left ? ' και ως το τέλος της περιόδου: ' + [done, left].filter(Boolean).join(' · ') : '',
+  };
 }
 /** Handler of the command `swapPosts`. */
 export function handleSwapPosts(s: AppState, c: CommandOf<'swapPosts'>, _ctx: Ctx, pm: SeatMap): Result {

@@ -82,7 +82,16 @@ type Item = { p: Person; ri: number; a?: Asset };
 function weaponLine(s: WeaponsApi, it: Person | Item, k: number, style: CSSProperties) {
   const { items, info, state } = s;
   if (items && (it as Item).a)
-    return <XRow key={(it as Item).p.id + ':' + (it as Item).a!.id} p={(it as Item).p} a={(it as Item).a!} info={info} style={style} onOpen={s.openP} />;
+    return (
+      <XRow
+        key={(it as Item).p.id + ':' + (it as Item).a!.id}
+        p={(it as Item).p}
+        a={(it as Item).a!}
+        info={info}
+        style={style}
+        onOpen={s.openP}
+      />
+    );
   const p: Person = items ? (it as Item).p : (it as Person);
   const i: number = items ? (it as Item).ri : k;
   return (

@@ -61,6 +61,8 @@ export const ROUTES = {
     part: 'Υπηρεσίες στελεχών › Ομάδες και Όρια',
   },
   diag: { view: 'diag', screen: 'Διάγνωση', part: 'Μνήμη και ταχύτητα' },
+  // PA.1: the five lists of the statuses are the tab «Λίστες» of each page of «Καταστάσεις» (Ιατρικά opens first)
+  statusLists: { view: 'records', params: { stTab: 'med', recTab: 'lists' }, screen: 'Καταστάσεις', part: 'Ιατρικά › Λίστες' },
 } satisfies Record<string, ScreenWhere>;
 
 const at = (tab: string, dsub?: string): TabWhere => (dsub ? { tab, dsub } : { tab });
@@ -143,7 +145,7 @@ const SETTING_ROWS: SettingEntry[] = [
   },
   {
     label: 'Γραμμές (βαθμοί) της ΗΚΑΙ',
-    words: 'Μονάδα και έντυπα Γραμμές και ονόματα Αυτόματοι εξοδούχοι',
+    words: 'Μονάδα και έντυπα Γραμμές και ονόματα Αυτόματοι εξοδούχοι Δικές μου στήλες στήλες ΗΚΑΙ νέα στήλη',
     where: at('hkrows'),
     home: 'outs',
   },
@@ -155,9 +157,15 @@ const SETTING_ROWS: SettingEntry[] = [
     home: 'outs',
   },
   {
-    label: 'Λίστες: βαθμοί, Ο/Σ, είδη άδειας, ιατρικών και ποινών, κείμενο στην ΗΚΑΙ',
+    label: 'Λίστες: βαθμοί, Ο/Σ, ειδικότητες, θρησκείες, κείμενο στην ΗΚΑΙ',
     words: 'Λίστες στήλη ΗΚΑΙ μόνο σημείωση',
     where: at('lists'),
+    home: 'lists',
+  },
+  {
+    label: 'Λίστες των καταστάσεων: ιατρικά, είδη ποινής, είδη άδειας, καταστάσεις στελεχών, λόγοι κίνησης',
+    words: 'Καταστάσεις Λίστες Ιατρικά Ποινές Άδειες Κινήσεις στήλη ΗΚΑΙ μόνο σημείωση',
+    where: ROUTES.statusLists,
     home: 'lists',
   },
   {
@@ -175,7 +183,7 @@ const SETTING_ROWS: SettingEntry[] = [
   {
     label: 'Αρχεία Excel ανά είδος: φύλλο, στήλες, εγγραφή',
     // PR 2.28: «στελέχη excel» (the cadre import) and «Νέος μήνας» (a new sheet of the duty check) are found here
-    words: 'πηγές διαβάζει γράφει στελέχη Excel φέρε στελέχη από Excel Νέος μήνας νέο φύλλο έλεγχος υπηρεσιών',
+    words: 'πηγές διαβάζει γράφει στελέχη Excel φέρε στελέχη από Excel Νέος μήνας νέο φύλλο έλεγχος υπηρεσιών Χάρτης Χάρτης… χάρτη εντύπου της μονάδας κελιά πού γράφει',
     where: at('files'),
     home: 'files',
   },
@@ -226,7 +234,7 @@ const SETTING_ROWS: SettingEntry[] = [
     home: 'pc',
   },
   { label: 'Ώρα και ζώνη ώρας', words: 'ρολόι ώρα του PC', where: at('clock'), home: 'pc' },
-  { label: 'Αντίγραφα ασφαλείας, USB, επαναφορά', words: 'backup', where: at('backup'), home: 'pc' },
+  { label: 'Αντίγραφα ασφαλείας, USB, επαναφορά', words: 'backup στικάκι φλασάκι', where: at('backup'), home: 'pc' },
   { label: 'Ενημερώσεις', words: 'νέα έκδοση update', where: at('update'), home: 'pc' },
   { label: 'Διάγνωση', words: 'Ctrl+Shift+D μνήμη ταχύτητα', where: ROUTES.diag, home: 'pc' },
 ];

@@ -10,8 +10,10 @@ import type { Person, Status } from '../../../../shared/domain';
 import { isUnit } from '../../../../shared/mode';
 import { RkName, rkShort } from '../../../entities/person';
 import { StatusFixDialog } from '../../../features/fix-status';
+import { KIND_LISTS, LISTS_TAB, ListEditor } from '../../../features/list-edit';
 import { MoveDialog } from '../../../features/unit-moves';
 import { useNav, useStore, Writable } from '../../../shared/model';
+import type { ListExtras } from '../../../shared/lib/listExtras';
 import { Button, PageHeader, Segmented } from '../../../shared/ui';
 import { EndMoveDialog, NewMoveDialog } from './MoveDialogs';
 import { PHASES, emptyText, inPhase, moveItems, phaseCounts, type MoveItem, type MovePhase } from '../model/view';
@@ -66,8 +68,14 @@ function moveRow(x: MoveItem, p: Person, open: (b: Back) => void, openPerson: (p
   );
 }
 
+/** Props of `MovesTab`. */
+export interface MovesTabProps {
+  /** PA.2: what the status page adds around the list (tiles, cadre rows, a kind filter); none = as before. */
+  extras?: ListExtras;
+}
+
 /** The tab. The filter is the route param `movePhase` (missing = «Τώρα»). */
-export function MovesTab() {
+export function MovesTab({ extras }: MovesTabProps = {}) {
   const { state, today } = useStore();
   const nav = useNav();
   const [back, setBack] = useState<Back>(null);
@@ -76,7 +84,10 @@ export function MovesTab() {
   const counts = phaseCounts(items);
   const param = nav.params.movePhase;
   const phase: MovePhase = PHASES.some((f) => f.value === param) ? param : 'now';
-  const rows = inPhase(items, phase);
+  // PA.1: the last inner tab «Λίστες» (the move reasons) is one more value of the same param
+  const listsTab = param === LISTS_TAB;
+  const kindRows = inPhase(items, phase);
+  const rows = extras?.kind && phase === 'now' ? kindRows.filter((x) => x.word === extras.kind) : kindRows;
   const people = new Map(state.people.map((p) => [p.id, p]));
   const statuses = new Map(state.statuses.map((st) => [st.id, st]));
   // a company has no move window (`addMove` is unit mode only): a secondment is declared as before
@@ -90,22 +101,30 @@ export function MovesTab() {
       </PageHeader>
       <div className="moves__phases">
         <Segmented
-          value={phase}
+          value={listsTab ? LISTS_TAB : phase}
           onChange={(v: string) => nav.set({ movePhase: v })}
-          items={PHASES.map((f) => ({ value: f.value, label: f.label + ' (' + counts[f.value] + ')' }))}
+          items={[
+            ...PHASES.map((f) => ({ value: f.value, label: f.label + ' (' + counts[f.value] + ')' })),
+            { value: LISTS_TAB, label: 'Λίστες', tip: 'Οι λόγοι κίνησης που έχεις φτιάξει' },
+          ]}
         />
       </div>
-      <div className="ui-card">
-        {rows.length ? (
-          <ul className="rec">
-            {rows.map((x) =>
-              moveRow(x, people.get(x.pid)!, setBack, nav.openPerson, x.sid ? statuses.get(x.sid) : undefined),
-            )}
-          </ul>
-        ) : (
-          <div className="empty">{emptyText(phase)}</div>
-        )}
-      </div>
+      {listsTab && <ListEditor ids={KIND_LISTS.kin} />}
+      {!listsTab && extras?.top}
+      {!listsTab && !extras?.hideList && (
+        <div className="ui-card">
+          {rows.length ? (
+            <ul className="rec">
+              {rows.map((x) =>
+                moveRow(x, people.get(x.pid)!, setBack, nav.openPerson, x.sid ? statuses.get(x.sid) : undefined),
+              )}
+            </ul>
+          ) : (
+            <div className="empty">{emptyText(phase)}</div>
+          )}
+        </div>
+      )}
+      {!listsTab && extras?.below}
       {back?.kind === 'move' && <MoveDialog p={back.p} onClose={() => setBack(null)} />}
       {back?.kind === 'end' && (
         <EndMoveDialog name={rkShort(people.get(back.item.pid)!)} item={back.item} onClose={() => setBack(null)} />

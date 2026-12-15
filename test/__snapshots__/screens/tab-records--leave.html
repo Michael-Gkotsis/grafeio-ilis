@@ -2,30 +2,21 @@
   <div class="page-head">
     <div>
       <h1>
-        Καταστάσεις
+        Άδειες
       </h1>
-      <p class="page-head__sub">
-        Ιατρικά, ποινές, άδειες και αιτήσεις όλων, σε ένα μέρος
-      </p>
     </div>
-  </div>
-  <div class="statuses__tabs">
-    <div class="ui-tabs" role="tablist">
-      <button type="button" role="tab" aria-selected="false">
-        Ιατρικά (3)
-      </button>
-      <button type="button" role="tab" aria-selected="false">
-        Ποινές
-      </button>
-      <button type="button" role="tab" aria-selected="true">
-        Άδειες (4)
-      </button>
-      <button type="button" role="tab" aria-selected="false">
-        Αιτήσεις (1)
-      </button>
-      <button type="button" role="tab" aria-selected="false">
-        Κινήσεις
-      </button>
+    <div class="page-head__acts">
+      <div class="strip stwho__seg" role="group" aria-label="Ποιοι">
+        <button type="button" class="stwho__segbtn" aria-pressed="true">
+          Στρατιώτες
+        </button>
+        <button type="button" class="stwho__segbtn" aria-pressed="false">
+          Στελέχη
+        </button>
+        <button type="button" class="stwho__segbtn" aria-pressed="false">
+          Όλοι
+        </button>
+      </div>
     </div>
   </div>
   <div>
@@ -53,8 +44,18 @@
         <button type="button" aria-pressed="false" data-tip="Όσοι γύρισαν τις τελευταίες 14 μέρες">
           Έχουν λήξει
         </button>
+        <button type="button" aria-pressed="false" data-tip="Τα είδη άδειας και οι καταστάσεις στελεχών">
+          Λίστες
+        </button>
       </div>
     </div>
+    <section class="stwho__tiles" aria-label="Ενεργές τώρα" aria-busy="true">
+      <h3 class="stwho__cap">
+        Ενεργές τώρα
+      </h3>
+      <div class="stwho__row stwho__row--wait">
+      </div>
+    </section>
     <div class="toolbar">
       <input type="search" class="ui-input" aria-label="Αναζήτηση" placeholder="Γράψε επώνυμο…" value=""/>
     </div>

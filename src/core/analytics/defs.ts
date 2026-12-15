@@ -39,6 +39,8 @@ export interface MeasureDef {
   limit?: { value: number; side: 'min' | 'max' };
   /** Field keys the measure may be split by (checked with `fieldIn`). */
   splits?: string[];
+  /** L25.12: a field of the SAME base source that gives a REASON for a change («Γιατί άλλαξε»); missing = «Πού άλλαξε» by the first split. */
+  why?: string;
 }
 /** The colours of a tile; 'limit' = ok inside the limit, bad outside. */
 export type TileColour = 'dark' | 'ok' | 'warn' | 'bad' | 'white' | 'limit';
@@ -56,6 +58,10 @@ export interface TileDef {
   /** Only 'analyses' is used now; the others are for a later PR. */
   where: ('analyses' | 'today' | 'strength')[];
   order: number;
+  /** L25.12: true = the user FOLLOWS the measure (a card on «Τα μεγέθη μου»); a tile with no `big` is the older small tile. */
+  big?: true;
+  /** L25.12: the limit of a followed measure (stored here, because only a followed measure keeps a limit). */
+  limit?: { value: number; side: 'min' | 'max' };
 }
 /**
  * An own field (L25.11): a formula the user keeps. `per` 'total' = the number of a GROUP (it becomes the measure of a
@@ -116,6 +122,7 @@ function readMeasure(e: Record<string, unknown>): MeasureDef | null {
   if (isObj(l) && typeof l.value === 'number' && Number.isFinite(l.value) && (l.side === 'min' || l.side === 'max'))
     m.limit = { value: l.value, side: l.side };
   if (Array.isArray(e.splits)) m.splits = e.splits.filter((k): k is string => text(k));
+  if (text(e.why)) m.why = e.why;
   return m;
 }
 
@@ -132,6 +139,10 @@ function readTile(e: Record<string, unknown>): TileDef | null {
     order: typeof e.order === 'number' && Number.isFinite(e.order) ? e.order : 0,
   };
   if (typeof e.title === 'string' && e.title.trim()) t.title = e.title;
+  if (e.big === true) t.big = true;
+  const l = e.limit;
+  if (isObj(l) && typeof l.value === 'number' && Number.isFinite(l.value) && (l.side === 'min' || l.side === 'max'))
+    t.limit = { value: l.value, side: l.side };
   return t;
 }
 

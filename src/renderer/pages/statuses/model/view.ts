@@ -54,6 +54,18 @@ export function statusCounts(state: AppState, pm: Map<number, Person>, today: st
   };
 }
 
+/**
+ * The title of the page for each kind (PA.1): on a desktop the menu row names the page, so the header says «Ιατρικά», not
+ * «Καταστάσεις». The phone keeps «Καταστάσεις» and its tab row.
+ */
+export const STATUS_TITLE: Record<StatusTab, string> = {
+  med: 'Ιατρικά',
+  pun: 'Ποινές',
+  leave: 'Άδειες',
+  req: 'Αιτήσεις',
+  kin: 'Κινήσεις',
+};
+
 const withCount = (label: string, count: number) => (count ? label + ' (' + count + ')' : label);
 
 /**
