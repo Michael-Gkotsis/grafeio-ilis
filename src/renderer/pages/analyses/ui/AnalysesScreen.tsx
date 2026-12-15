@@ -18,6 +18,7 @@ import { EditBar } from './EditBar';
 import { Gallery } from './Gallery';
 import { KeptList } from './KeptList';
 import { NameDialog } from './NameDialog';
+import { ReadyPage } from './ReadyPage';
 import { Result } from './Result';
 import { Sentence } from './Sentence';
 import { Shelves } from './Shelves';
@@ -115,6 +116,8 @@ export function AnalysesScreen() {
           <ChartPick m={m} />
           <Result m={m} />
         </div>
+      ) : m.page === 'ready' ? (
+        <ReadyPage m={m} />
       ) : (
         <Start m={m} g={g} />
       )}
