@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import { EPOP_ROWS, isEpop } from '../../../../shared/rules';
 import { listOf, optionsOf, rankTxt } from '../../../../shared/ranks';
 import type { Cadre, CadreSex } from '../../../../shared/domain';
+import { fieldOptions } from '../../../../core/people/fieldLists';
 import { useStore } from '../../../shared/model';
 import { useDirty, useToast } from '../../../shared/ui';
 
@@ -33,6 +34,8 @@ export function useCadreForm(c: Partial<Cadre>, onClose: () => void) {
   );
   // specialty: only from Settings › Λίστες › Ειδικότητες (Michael 24/11)
   const eids = useMemo(() => listOf(lists, 'eids'), [lists]);
+  // PF.2: the list «Θέσεις στελεχών» and the positions the cadre already have
+  const roles = useMemo(() => fieldOptions(state, 'cadreRoles', lists), [state.cadreList, lists]);
   const wtypes = useMemo(() => optionsOf(listOf(lists, 'weaponTypes'), [c.wtype || '']), [lists, c.wtype]);
   const origins = useMemo(
     () =>
@@ -78,7 +81,7 @@ export function useCadreForm(c: Partial<Cadre>, onClose: () => void) {
       });
     }
   };
-  return { lists, ranks, specs, eids, wtypes, origins, f, setF, duty, hkTouched, setHkTouched, dirty, save };
+  return { lists, ranks, specs, eids, roles, wtypes, origins, f, setF, duty, hkTouched, setHkTouched, dirty, save };
 }
 
 /** What `useCadreForm` returns. */

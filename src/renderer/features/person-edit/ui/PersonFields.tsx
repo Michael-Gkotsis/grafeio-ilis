@@ -4,6 +4,7 @@
 // Owner layer: renderer/features/person-edit. Why: moved verbatim from screens/people.ts (Phase 5.3c).
 // Covering test: test/ux-names.test.ts (texts), test/status-fix.test.ts.
 import { useMemo, type ChangeEvent } from 'react';
+import { fieldOptions, withCurrent } from '../../../../core/people/fieldLists';
 import { HK } from '../../../../shared/unit';
 import { listOf, optionsOf } from '../../../../shared/ranks';
 import { isEpop } from '../../../../shared/rules';
@@ -66,6 +67,27 @@ function textField(
         }
       />
     </div>
+  );
+}
+
+/** One text field of a soldier that is chosen from a list (PF.2: ΕΣΣΟ, post, role); a new value can be typed. */
+function listField(
+  { x, setX, id }: Pick<PersonFieldsProps, 'x' | 'setX' | 'id'>,
+  k: 'post' | 'role' | 'essos',
+  { label, other, ph, options }: { label: string; other: string; ph: string; options: string[] },
+) {
+  const value = x[k] || '';
+  return (
+    <ChoiceField
+      id={id + '-' + k}
+      label={label}
+      value={value}
+      options={withCurrent(options, value)}
+      placeholder={ph}
+      otherLabel={other}
+      otherHelp="Μένει στη λίστα για την επόμενη φορά."
+      onChange={(v: string) => setX({ ...x, [k]: k === 'essos' ? v : v || null })}
+    />
   );
 }
 
@@ -237,6 +259,14 @@ export function PersonFields({ x, setX, id, isNew }: PersonFieldsProps) {
       ]),
     [state.people, state.cadreList, state.settings.lists],
   );
+  const opts = useMemo(
+    () => ({
+      posts: fieldOptions(state, 'posts', state.settings.lists),
+      roles: fieldOptions(state, 'roles', state.settings.lists),
+      essos: fieldOptions(state, 'essos', state.settings.lists),
+    }),
+    [state.people, state.cadreList, state.settings.lists],
+  );
   const F = (k: keyof Person, label: string, opts: FieldOpts = {}) => textField({ x, setX, id }, k, label, opts);
   return (
     <>
@@ -259,11 +289,11 @@ export function PersonFields({ x, setX, id, isNew }: PersonFieldsProps) {
           cat={x.siCat || ''}
           onChange={(v: string, c: string) => setX({ ...x, si: v, siCat: c || undefined })}
         />
-        {F('post', 'Πόστο', { nullable: true })}
+        {listField({ x, setX, id }, 'post', { label: 'Πόστο', other: '+ Νέο πόστο…', ph: 'π.χ. ΚΨΜ', options: opts.posts })}
       </div>
       <div className="field-row">
-        {F('role', 'Ρόλος', { nullable: true })}
-        {isNew && !unit && F('essos', 'ΕΣΣΟ', { placeholder: 'π.χ. 2026 Γ΄' })}
+        {listField({ x, setX, id }, 'role', { label: 'Ρόλος', other: '+ Νέος ρόλος…', ph: 'π.χ. ΓΡΑΦΕΑΣ', options: opts.roles })}
+        {isNew && !unit && listField({ x, setX, id }, 'essos', { label: 'ΕΣΣΟ', other: '+ Άλλη ΕΣΣΟ…', ph: 'π.χ. 2026 Γ΄', options: opts.essos })}
         {F('weapon', 'Αριθμός όπλου (γράφεται μόνο όταν είναι Λ/Υ ή Δ/Υ)')}
       </div>
       {isEpop(x, state.settings.lists) ? monthMaxField({ x, setX, id }) : dutyMaxField({ x, setX, id }, state.rules.dutyMax)}
