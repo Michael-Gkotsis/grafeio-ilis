@@ -10,8 +10,8 @@ The card around a chart (`shared/ui/charts/ChartFrame.tsx`, look in `ChartFrame.
 
 ## States
 
-| State            | Look                                                         |
-| ---------------- | ------------------------------------------------------------ |
+| State            | Look                                                           |
+| ---------------- | -------------------------------------------------------------- |
 | Switch pressed   | fill `selected`, the label says «Γράφημα»                      |
 | Mark hover/focus | tooltip with a swatch per series; focus ring 2 px `ring`       |
 | Print            | switch and tooltip hidden, colours kept (`print-color-adjust`) |
