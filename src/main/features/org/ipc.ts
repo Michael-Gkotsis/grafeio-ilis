@@ -1,7 +1,7 @@
 // The IPC handlers of the office levels: org file, invitations, packages and the read-only copies.
 //
 // Purpose: `registerOrgIpc` registers `orgRead`, `orgSet`, `orgPickFolder`, `orgInvite`, `orgOpenInvite`, `orgSend`, `orgTake`,
-//   `orgAnswer` (L2.7), `orgMirror`, `orgRows`, `orgMerged`.
+//   `orgAnswer` (L2.7), `orgNext` (L2.8), `orgMirror`, `orgRows`, `orgMerged`.
 // Does NOT: decide the rules (orgDisk.ts, invite.ts, packs.ts, service.ts) or open a copy here (the worker does:
 //   shared/db/mirror.ts).
 // Owner layer: main (architecture), `features/org`. Imports app/*, `shared/db`, `shared/worker`, `files`.
@@ -13,7 +13,7 @@ import fs from 'fs';
 import path from 'path';
 import { app, dialog } from 'electron';
 import { nowParts, today } from '../../../shared/dates';
-import { NAME_FIRST, type OrgFile } from '../../../core/org';
+import { NAME_FIRST, markAnswered, type OrgFile } from '../../../core/org';
 import type { PackPlace } from '../../../shared/ipc/org';
 import { DATA } from '../../app/paths';
 import { readMeta, writeMeta } from '../../app/meta';
@@ -33,6 +33,7 @@ import { ANSWER_EXT, PACK_EXT, SWAP_DIR } from './names';
 import { packFilesIn, takeFilesAsync } from './service';
 import { answerFilesIn, writeAnswer, type AnswerEnv } from './receipts';
 import { sendPackage } from './sendPack';
+import { nextPack } from './nextPack';
 import type { ApplyJob, TakeEnv } from './packs';
 import { peekJournal } from '../../shared/db/journalPeek';
 import { applyChangesFile } from '../../shared/db/applyChanges';
@@ -146,6 +147,7 @@ export function registerOrgIpc() {
   registerListsIpc();
   registerOrgFileIpc();
   registerOrgPackIpc();
+  registerOrgNextIpc();
 }
 
 /** The org file and the invitations. */
@@ -215,6 +217,22 @@ function registerOrgFileIpc() {
   });
 }
 
+/** L2.8: what the next `orgSend` writes (the card of «Σήμερα» and the note of «Ανταλλαγή» read it). */
+function registerOrgNextIpc() {
+  handle('orgNext', async () => {
+    try {
+      const org = loadOrg(DATA);
+      if (!org.parent) return { ok: true as const, next: null };
+      // no flush: every action already wrote the file, and «Σήμερα» must not write 2 MB each time it opens
+      const file = path.join(DATA, 'ilh.db');
+      const peek = await off('journalPeek', [WASM(), file, org.acked], () => peekJournal(WASM(), file, org.acked));
+      return { ok: true as const, next: nextPack(org, peek, fs.statSync(file).size) };
+    } catch (e) {
+      return fail('Δεν διαβάστηκε το επόμενο πακέτο: ' + msg(e));
+    }
+  });
+}
+
 /** Packages and the read-only copies. */
 function registerOrgPackIpc() {
   handle('orgSend', async (_e, place: PackPlace) => {
@@ -229,8 +247,16 @@ function registerOrgPackIpc() {
       const org = loadOrg(DATA);
       const dir = await answerDir(place);
       if (!dir) return null;
-      const r = writeAnswer(dir, org, childId, stamp(), app.getVersion());
-      return r.ok ? { ok: true as const, file: r.file } : fail(r.error);
+      const at = stamp();
+      const r = writeAnswer(dir, org, childId, at, app.getVersion());
+      if (!r.ok) return fail(r.error);
+      // L2.8: remember the answer, so «Ανταλλαγή» says what the child still waits for; a failed save must not hide a written file
+      try {
+        saveOrg(DATA, markAnswered(org, childId, place, at));
+      } catch (e) {
+        console.error('org: answered', e);
+      }
+      return { ok: true as const, file: r.file };
     } catch (e) {
       return fail('Δεν γράφτηκε η απάντηση: ' + msg(e));
     }

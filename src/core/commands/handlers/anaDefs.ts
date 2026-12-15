@@ -51,10 +51,11 @@ const WORD = { measure: 'μεγέθους ', tile: 'πλακιδίου ', field:
  * Handler of the three definition commands. A new tile with `order` 0 goes last. Deleting a measure also deletes the
  * tiles that show it, and says how many.
  */
-export function handleAnaDef(s: AppState, c: CommandOf<'saveDef' | 'deleteDef' | 'moveDef' | 'setFollow'>): Result {
+export function handleAnaDef(s: AppState, c: CommandOf<'saveDef' | 'deleteDef' | 'moveDef' | 'setFollow' | 'setTile'>): Result {
   const list = s.anaDefs || [];
   const put = (anaDefs: AnaDef[], text: string): Result => ({ state: { ...s, anaDefs }, text, files: [] });
   if (c.t === 'setFollow') return setFollow(s, list, c.tiles, c.note);
+  if (c.t === 'setTile') return setTile(s, list, c.tiles, c.note);
   if (c.t === 'saveDef') {
     const d = checked(c.def, list);
     const old = list.find((x) => x.id === d.id);
@@ -113,5 +114,24 @@ function setFollow(s: AppState, list: AnaDef[], tiles: TileDef[], note: string):
   const ids = new Set<string>();
   const unique = clean.filter((t) => !ids.has(t.id) && ids.add(t.id));
   const rest = list.filter((d) => !isFollowed(d) && !ids.has(d.id));
+  return { state: { ...s, anaDefs: [...rest, ...unique] }, text: note, files: [] };
+}
+
+const isSmallTile = (d: AnaDef): boolean => d.kind === 'tile' && d.big !== true && d.where.includes('analyses');
+/**
+ * `setTile`: the small tiles of «Αναλύσεις» (no `big`) become exactly `tiles` (cleaned by `readDefs`, `big` taken off, a
+ * tile of a measure that does not exist refused); every other definition stays. One command = one undo, also the first
+ * one, which writes the default row together with the change.
+ */
+function setTile(s: AppState, list: AnaDef[], tiles: TileDef[], note: string): Result {
+  const clean = tiles
+    .map((t) => {
+      const { big: _big, ...rest } = t;
+      return checked({ ...rest, where: ['analyses'] }, list);
+    })
+    .filter((d): d is TileDef => isTile(d));
+  const ids = new Set<string>();
+  const unique = clean.filter((t) => !ids.has(t.id) && ids.add(t.id));
+  const rest = list.filter((d) => !isSmallTile(d) && !ids.has(d.id));
   return { state: { ...s, anaDefs: [...rest, ...unique] }, text: note, files: [] };
 }

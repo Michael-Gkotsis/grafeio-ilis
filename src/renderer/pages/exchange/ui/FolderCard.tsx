@@ -4,9 +4,20 @@
 // Owner layer: renderer/pages/exchange. Why: Phase 1 keeps the folder as text in `org.json`, chosen with the system dialog.
 // Covering test: test/levels-org.test.ts (the channel), test/ipc-contract.test.ts.
 import { Button, Card } from '../../../shared/ui';
+import { folderNote } from '../model/cells';
 
 /** The card; `onPick` opens the dialog, `onClear` removes the folder. */
-export function FolderCard({ folder, onPick, onClear }: { folder?: string; onPick: () => void; onClear: () => void }) {
+export function FolderCard({
+  folder,
+  hasChildren,
+  onPick,
+  onClear,
+}: {
+  folder?: string;
+  hasChildren: boolean;
+  onPick: () => void;
+  onClear: () => void;
+}) {
   return (
     <Card
       title="Κοινός φάκελος"
@@ -23,7 +34,15 @@ export function FolderCard({ folder, onPick, onClear }: { folder?: string; onPic
         </>
       }
     >
-      <p className="ex-folder">{folder ? <b className="num">{folder}</b> : 'Δεν έχει οριστεί'}</p>
+      <p className="ex-folder">
+        {folder ? (
+          <>
+            <b className="num">{folder}</b> · {folderNote(hasChildren)}
+          </>
+        ) : (
+          'Δεν έχει οριστεί'
+        )}
+      </p>
       <span className="field__help">Με κοινό φάκελο το πακέτο γράφεται εκεί και ο άλλος το παίρνει, χωρίς USB.</span>
     </Card>
   );

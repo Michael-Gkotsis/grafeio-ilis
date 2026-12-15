@@ -1,0 +1,67 @@
+// State of the wizard «Πρώτο άνοιγμα»: the step, the draft, «Επόμενο» / «Πίσω» and «Τέλος».
+//
+// Purpose: `useWizard`, the hooks of `FirstStartDialog`.
+// Does NOT: draw anything (ui/) or hold the rules (model/draft.ts, plan.ts). Nothing is written before «Τέλος».
+// Owner layer: renderer/features/first-start. Why: PB.1a. «Τέλος» runs ONE command (`firstSetup`, one undo), then writes
+//   the office level through `orgSet` (the same call the card «Επίπεδο γραφείου» uses) only when it changed.
+// Covering test: test/pb1-first-start.test.ts, test/pb1-first-start-ui.test.ts.
+import { useState } from 'react';
+import { useOrg, useStore } from '../../../shared/model';
+import { useToast } from '../../../shared/ui';
+import { draftOf, LAST_STEP, STEPS, stepProblem, withKind, type FirstDraft } from './draft';
+import { levelChange, setupCommand } from './plan';
+import { setHasRooms } from './rooms';
+import type { UnitKind } from '../../../../core/model/unit';
+
+/** What the dialog reads and calls. */
+export function useWizard() {
+  const { state, run, today, undoMark } = useStore();
+  const { org, setOrg } = useOrg();
+  const toast = useToast();
+  const [step, setStep] = useState(0);
+  const [d, setD] = useState<FirstDraft>(() => draftOf(state.settings, org?.self.level ?? 'company'));
+  const [done, setDone] = useState(false);
+  const id = STEPS[step].id;
+  const problem = stepProblem(id, d, org);
+  const set = (patch: Partial<FirstDraft>) => setD((x) => ({ ...x, ...patch }));
+  const finish = async () => {
+    const ok = await run(setupCommand(d, today), false);
+    const level = ok ? levelChange(d, org) : null;
+    if (level) {
+      const r = await window.api.orgSet({ level });
+      if (r.ok) setOrg(r.org);
+      else toast({ tone: 'bad', text: r.error });
+    }
+    if (!ok) return;
+    toast({ text: 'Η εφαρμογή στήθηκε', actions: [undoMark()] });
+    setDone(true);
+  };
+  return {
+    step,
+    id,
+    d,
+    set,
+    problem,
+    done,
+    org,
+    setOrg,
+    last: step === LAST_STEP,
+    goTo: (i: number) => setStep(Math.max(0, Math.min(LAST_STEP, i))),
+    next: () => !problem && setStep((i) => Math.min(LAST_STEP, i + 1)),
+    back: () => setStep((i) => Math.max(0, i - 1)),
+    setKind: (k: UnitKind) => setD((x) => (x.kind === k ? x : withKind(x, k))),
+    setRooms: (on: boolean) => setD((x) => setHasRooms(x, on)),
+    skipHeads: () => {
+      set({ heads: 'today' });
+      setStep((i) => i + 1);
+    },
+    skipRooms: () => {
+      setD((x) => setHasRooms(x, false));
+      setStep((i) => i + 1);
+    },
+    finish,
+  };
+}
+
+/** What `useWizard` returns. */
+export type WizardModel = ReturnType<typeof useWizard>;

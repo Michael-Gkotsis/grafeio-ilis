@@ -139,6 +139,7 @@ import { handleAddMove, handleApplyMoves, handleCancelMove, handleDischargeEsso,
 import { handleLeaveCadre, handleLeaveStrength, handleSaveCadreKeepOut } from './leaveStrength';
 import { handleRenameEid } from './renameEid';
 import { handleSwitchUnitKind } from './unitKind';
+import { handleFirstSetup } from './firstSetup';
 
 /**
  * Every command type and the function that runs it. The mapped type makes a missing or misspelled key a compile error.
@@ -235,6 +236,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   updatePerson: handleUpdatePerson,
   renameEid: handleRenameEid,
   switchUnitKind: handleSwitchUnitKind,
+  firstSetup: handleFirstSetup,
   renameSub: handleRenameSub,
   setPersonal: handleSetPersonal,
   setEke: handleSetEke,
@@ -258,6 +260,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   deleteDef: handleAnaDef,
   moveDef: handleAnaDef,
   setFollow: handleAnaDef,
+  setTile: handleAnaDef,
   addPerson: handleAddPerson,
   addPeople: handleAddPeople,
   setBaseline: handleSetBaseline,

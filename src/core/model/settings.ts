@@ -53,6 +53,7 @@ export interface Settings {
   unit: [string, string, string]; // header of 3 lines
   unitName: string; // e.g. 4ης ΙΛΗΣ
   unitSaved?: true; // the user saved the card «Μονάδα και έντυπα» once; «Ρυθμίσεις › Αρχή» shows ✓ only then (PR 2.28); missing = not yet
+  setupDone?: string; // yyyy-mm-dd the first-start wizard «Πρώτο άνοιγμα» was finished (PB.1a); missing = never; an older version ignores it
   unitKind?: UnitKind; // Ίλη/Επιλαρχία («ΗΚΑΙ», default) or Λόχος/Τάγμα («ΗΚΑΛ»), unit.ts
   place: string; // Αυλώνας (place of the signatures)
   tz?: string; // app time zone: empty = Europe/Athens, 'system' = Windows, otherwise an IANA name (dates.ts)
