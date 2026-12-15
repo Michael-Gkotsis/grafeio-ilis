@@ -10,12 +10,12 @@ import { useMemo } from 'react';
 import { personMap } from '../../../../shared/rules';
 import { useNowMin } from '../../../shared/lib/clock';
 import { useNav, useStore } from '../../../shared/model';
-import { PageHeader, Tabs } from '../../../shared/ui';
+import { PageHeader, Tabs, useMedia } from '../../../shared/ui';
 import { pickTab, shownTabs } from '../../../shared/lib/shown';
 import { LeavesTab, RecordList } from '../../../widgets/status-lists';
 import { MovesTab } from '../../../widgets/moves-list';
 import { RequestsTab } from '../../../widgets/requests';
-import { statusCounts, statusTab, statusTabItems, type StatusTab } from '../model/view';
+import { STATUS_TITLE, statusCounts, statusTab, statusTabItems, type StatusTab } from '../model/view';
 
 /** The widget of the open tab. Each keeps its own sub-tabs in its own route param (`recTab`, `punTab`, `leaveTab`, `movePhase`). */
 function tabBody(tab: StatusTab) {
@@ -26,7 +26,11 @@ function tabBody(tab: StatusTab) {
   return <RecordList mode="med" />;
 }
 
-/** The hub. The open tab is the route param `stTab`; the menu entry opens the first tab. */
+/**
+ * The hub. The open tab is the route param `stTab`; the menu rows open it.
+ * @decision Michael 15/12 (mockups B1–B7, PA.1): on a desktop the side menu has a row for each kind, so the page shows the
+ *   title of that kind and no row of five tabs; the phone has no such menu and keeps «Καταστάσεις» with its tabs.
+ */
 export function StatusesPage() {
   const { state, today } = useStore();
   const nav = useNav();
@@ -38,16 +42,23 @@ export function StatusesPage() {
   );
   // a hidden tab (Ρυθμίσεις › Οθόνες και καρτέλες) opens the first shown one
   const tab = pickTab(state.settings, 'records', statusTab(nav.params.stTab)) as StatusTab;
+  const phone = useMedia('(max-width: 767px)');
   return (
     <div>
-      <PageHeader title="Καταστάσεις" sub="Ιατρικά, ποινές, άδειες και αιτήσεις όλων, σε ένα μέρος" />
-      <div className="statuses__tabs">
-        <Tabs
-          value={tab}
-          onChange={(v) => nav.set({ stTab: v })}
-          items={shownTabs(state.settings, 'records', statusTabItems(counts))}
-        />
-      </div>
+      {phone ? (
+        <>
+          <PageHeader title="Καταστάσεις" sub="Ιατρικά, ποινές, άδειες και αιτήσεις όλων, σε ένα μέρος" />
+          <div className="statuses__tabs">
+            <Tabs
+              value={tab}
+              onChange={(v) => nav.set({ stTab: v })}
+              items={shownTabs(state.settings, 'records', statusTabItems(counts))}
+            />
+          </div>
+        </>
+      ) : (
+        <PageHeader title={STATUS_TITLE[tab]} />
+      )}
       {tabBody(tab)}
     </div>
   );

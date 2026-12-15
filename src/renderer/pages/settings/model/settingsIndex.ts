@@ -61,6 +61,8 @@ export const ROUTES = {
     part: 'Υπηρεσίες στελεχών › Ομάδες και Όρια',
   },
   diag: { view: 'diag', screen: 'Διάγνωση', part: 'Μνήμη και ταχύτητα' },
+  // PA.1: the five lists of the statuses are the tab «Λίστες» of each page of «Καταστάσεις» (Ιατρικά opens first)
+  statusLists: { view: 'records', params: { stTab: 'med', recTab: 'lists' }, screen: 'Καταστάσεις', part: 'Ιατρικά › Λίστες' },
 } satisfies Record<string, ScreenWhere>;
 
 const at = (tab: string, dsub?: string): TabWhere => (dsub ? { tab, dsub } : { tab });
@@ -155,9 +157,15 @@ const SETTING_ROWS: SettingEntry[] = [
     home: 'outs',
   },
   {
-    label: 'Λίστες: βαθμοί, Ο/Σ, είδη άδειας, ιατρικών και ποινών, κείμενο στην ΗΚΑΙ',
+    label: 'Λίστες: βαθμοί, Ο/Σ, ειδικότητες, θρησκείες, κείμενο στην ΗΚΑΙ',
     words: 'Λίστες στήλη ΗΚΑΙ μόνο σημείωση',
     where: at('lists'),
+    home: 'lists',
+  },
+  {
+    label: 'Λίστες των καταστάσεων: ιατρικά, είδη ποινής, είδη άδειας, καταστάσεις στελεχών, λόγοι κίνησης',
+    words: 'Καταστάσεις Λίστες Ιατρικά Ποινές Άδειες Κινήσεις στήλη ΗΚΑΙ μόνο σημείωση',
+    where: ROUTES.statusLists,
     home: 'lists',
   },
   {

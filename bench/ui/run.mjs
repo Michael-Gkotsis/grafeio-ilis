@@ -87,6 +87,13 @@ if (PROF) {
   console.log('--- self\n' + top(self, 25) + '\n--- total\n' + top(tot, 45));
   await browser.close(); srv.httpServer.close(); process.exit(0);
 }
+// PA.1: the menu group «Καταστάσεις» folds on a short window. A folded group is ONE row that only opens the group, so open it first: the
+// rows Ιατρικά … Λήξεις are then timed as screens like the others, whatever the size of this window
+const openGroup = async () => {
+  const folded = await page.$('.sidenav .navbtn:not(.sidenav__toggle)[aria-expanded="false"]');
+  if (folded) { await folded.click(); await page.waitForTimeout(100); }
+};
+await openGroup();
 // Office levels: «Ανταλλαγή» is in this list when the office has a tree (the fake unit of browser mode has), so it is timed with the others
 const navs = await page.$$eval('.sidenav .navbtn:not(.sidenav__toggle)', els => els.map((e, i) => [i, e.querySelector('.navbtn__lbl')?.textContent || '']));
 for (const [i, name] of navs) {
@@ -105,26 +112,45 @@ for (const [i, name] of navs) {
     R['  ' + name + ' › ' + tabs[j].replace(/\s*\(\d+\)/, '')] = med(ys); D['  ' + name + ' › ' + tabs[j].replace(/\s*\(\d+\)/, '')] = await page.evaluate(() => document.getElementsByTagName('*').length);
   }
 }
-// PE.1: «Λήξεις» has no menu row yet (it comes with the group «Καταστάσεις», PA.1): it opens from the button «Όλες οι λήξεις» of the card «Λήγουν» on «Σήμερα»
-{
+// PA.1: the inner tab «Λίστες» (the editor of the lists of that page) of Ιατρικά, Ποινές, Άδειες and Κινήσεις: click the menu row, then the tab
+for (const kind of ['Ιατρικά', 'Ποινές', 'Άδειες', 'Κινήσεις']) {
+  const idx = (await page.$$eval('.sidenav .navbtn:not(.sidenav__toggle)', els => els.map(e => (e.querySelector('.navbtn__lbl')?.textContent || '').trim()))).indexOf(kind);
+  if (idx < 0) continue;
   const xs = [];
   for (let r = 0; r < REPS; r++) {
-    await clickMs('nav:1');
+    await clickMs(`nav:${idx + 1}`);
     xs.push(await page.evaluate(async () => {
-      const el = [...document.querySelectorAll('.main button')].find(b => b.textContent.includes('Όλες οι λήξεις')); if (!el) return -1;
+      const el = [...document.querySelectorAll('.main .ui-seg button')].find(b => b.textContent.trim() === 'Λίστες'); if (!el) return -1;
       const a = performance.now(); el.click();
       await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
       return performance.now() - a;
     }));
   }
-  if (xs.every(x => x >= 0)) { R['οθόνη Λήξεις'] = med(xs); D['οθόνη Λήξεις'] = await page.evaluate(() => document.getElementsByTagName('*').length); }
+  if (xs.every(x => x >= 0)) { R['  ' + kind + ' › Λίστες'] = med(xs); D['  ' + kind + ' › Λίστες'] = await page.evaluate(() => document.getElementsByTagName('*').length); }
   await clickMs('nav:1');
+}
+// PA.1: fold and open the group by hand (the title button, then the folded row)
+if (await page.$('.sidenav .sidenav__group--fold')) {
+  const fold = await page.evaluate(async () => {
+    const a = performance.now(); document.querySelector('.sidenav .sidenav__group--fold').click();
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+    return performance.now() - a;
+  });
+  const open = await page.evaluate(async () => {
+    const el = document.querySelector('.sidenav .navbtn:not(.sidenav__toggle)[aria-expanded="false"]'); if (!el) return -1;
+    const a = performance.now(); el.click();
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+    return performance.now() - a;
+  });
+  R['μενού: κλείσιμο ομάδας Καταστάσεις'] = Math.round(fold); R['μενού: άνοιγμα ομάδας Καταστάσεις'] = Math.round(open);
+  await openGroup();
 }
 // Office levels PR 1.4: a child office shown read only (the office switch of the top bar): its screens are timed like the own ones
 if (await page.$('.topbar__scope .more__btn')) {
   await page.click('.topbar__scope .more__btn');
   await page.locator('.more__menu [role=menuitem]').nth(2).click(); // 0 = «Όλη η Μονάδα», 1 = own office, 2 = first company
   await page.waitForSelector('.next-step--info', { timeout: 5000 }).catch(() => {});
+  await openGroup();
   const cnavs = await page.$$eval('.sidenav .navbtn:not(.sidenav__toggle)', els => els.map((e, i) => [i, e.querySelector('.navbtn__lbl')?.textContent || '']));
   for (const [i, name] of cnavs) {
     const xs = []; for (let r = 0; r < REPS; r++) { await clickMs('nav:1'); xs.push(await clickMs(`nav:${i + 1}`)); }
@@ -136,7 +162,7 @@ if (await page.$('.topbar__scope .more__btn')) {
   await page.click('.topbar__scope .more__btn');
   await page.locator('.more__menu [role=menuitem]').nth(0).click();
   await page.waitForSelector('.ut__table', { timeout: 5000 }).catch(() => {});
-  for (const [i, name] of cnavs.filter(([, n]) => ['Σήμερα', 'Στρατιώτες', 'Στελέχη', 'Καταστάσεις', 'Δύναμη', 'Αναλύσεις'].includes(n))) {
+  for (const [i, name] of cnavs.filter(([, n]) => ['Σήμερα', 'Στρατιώτες', 'Στελέχη', 'Ιατρικά', 'Δύναμη', 'Αναλύσεις'].includes(n))) {
     const xs = []; for (let r = 0; r < REPS; r++) { await clickMs('nav:1'); xs.push(await clickMs(`nav:${i + 1}`)); }
     R['όλη η μονάδα › ' + name] = med(xs); D['όλη η μονάδα › ' + name] = await page.evaluate(() => document.getElementsByTagName('*').length);
   }
@@ -145,6 +171,7 @@ if (await page.$('.topbar__scope .more__btn')) {
 }
 // μετά από μια εντολή: η οθόνη ξαναζωγραφίζεται με το νέο κομμάτι της κατάστασης (Ctrl+Z στο bench «αγγίζει» το κλειδί)
 const after = async (navIdx, key, tab, part) => {
+  await openGroup(); // PA.1: the indexes of `navs` count the OPEN group; going back to the own office draws it folded again on a short window
   await clickMs(`nav:${navIdx}`);
   if (tab) await page.evaluate(t => [...document.querySelectorAll('.main [role=tab]')].find(e => e.textContent.startsWith(t))?.click(), tab);
   // PR 2.35: Στελέχη › Υπηρεσίες has the parts Μήνας / Ομάδες / Όρια (a segmented switch under the tabs)

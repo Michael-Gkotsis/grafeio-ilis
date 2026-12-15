@@ -8,6 +8,7 @@ import { useState, type ChangeEvent, type MouseEvent } from 'react';
 import { TYPES } from '../../../../../shared/domain';
 import { statCellOf, statOutOf, statRowKey } from '../../../../../shared/stat';
 import { HK } from '../../../../../shared/unit';
+import { listsRoute } from '../../../../features/list-edit';
 import { Badge, Button, Caps, Card, Select, Switch, type ValueEvent } from '../../../../shared/ui';
 import { HK_EY, OPTS, baseName, medKey, rowName, type StatRow } from '../../model/statView';
 import { useStat } from '../../model/useStat';
@@ -277,7 +278,7 @@ export function StatCard() {
                         href="#"
                         onClick={(e: MouseEvent) => {
                           e.preventDefault();
-                          m.nav.set({ tab: 'lists' });
+                          m.nav.go('records', listsRoute('med').params);
                         }}
                       >
                         Λίστες › Ιατρικά

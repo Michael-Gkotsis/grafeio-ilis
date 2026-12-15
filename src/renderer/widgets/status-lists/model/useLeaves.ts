@@ -9,6 +9,7 @@ import { awayNow, personMap } from '../../../../shared/rules';
 import { useNowMin } from '../../../shared/lib/clock';
 import { useNav, useStore } from '../../../shared/model';
 import { overlapsOf, type Overlap } from '../../../../core/statuses/overlap';
+import { LISTS_TAB } from '../../../features/list-edit';
 import { leaveCounts, leaveRows } from './leaveView';
 
 /** All the state and derived data `LeavesTab` draws from. */
@@ -19,6 +20,8 @@ export function useLeaves() {
   const nav = useNav();
   const pm = useMemo(() => personMap(state.people), [state.people]);
   const view: string = nav.params.leaveTab === 'back' ? 'back' : 'now';
+  // PA.1: «Λίστες» is one more value of the same param
+  const listsTab = nav.params.leaveTab === LISTS_TAB;
   const [q, setQ] = useState('');
   const dq = useDeferredValue(q);
   const [times, setTimes] = useState<Status | null>(null);
@@ -45,6 +48,7 @@ export function useLeaves() {
     nav,
     pm,
     view,
+    listsTab,
     q,
     setQ,
     dq,

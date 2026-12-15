@@ -1,4 +1,4 @@
-// The pure rules of the «Λίστες» card (pages/settings/model/listsView.ts and listsPlans.ts).
+// The pure rules of the «Λίστες» card (features/list-edit/model/listsView.ts and listsPlans.ts).
 import { describe, expect, it } from 'vitest';
 import {
   backChange,
@@ -9,8 +9,8 @@ import {
   removeChange,
   toggleChange,
   type AddForm,
-} from '../src/renderer/pages/settings/model/listsPlans';
-import { IDS, codeOk, listHelp, pickOf, usedBy } from '../src/renderer/pages/settings/model/listsView';
+} from '../src/renderer/features/list-edit/model/listsPlans';
+import { IDS, codeOk, listHelp, pickOf, usedBy } from '../src/renderer/features/list-edit/model/listsView';
 import { listRows, type ListId, type UserLists } from '../src/shared/ranks';
 import { fakeState } from './fixtures';
 

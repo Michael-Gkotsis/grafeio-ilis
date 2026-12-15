@@ -57,17 +57,20 @@ describe('routes: NAV_ALL and NAV_GROUPS', () => {
       'templates',
     ]);
   });
-  it('the groups are ΗΜΕΡΑ, ΑΝΘΡΩΠΟΙ, ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ and an unlabelled Notes block', () => {
+  it('the groups are ΗΜΕΡΑ, ΑΝΘΡΩΠΟΙ, ΚΑΤΑΣΤΑΣΕΙΣ (PA.1, rows of its own), ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ and an unlabelled Notes block', () => {
     expect(NAV_GROUPS.map((g) => [g.label, [...g.items]])).toEqual([
       ['ΗΜΕΡΑ', ['home', 'guard', 'outs', 'strength', 'hkai']],
-      ['ΑΝΘΡΩΠΟΙ', ['people', 'cadre', 'records']],
+      ['ΑΝΘΡΩΠΟΙ', ['people', 'cadre']],
+      ['ΚΑΤΑΣΤΑΣΕΙΣ', []],
       ['ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ', ['reports', 'analyses', 'hd', 'weapons', 'vehicles', 'exchange']],
       ['', ['notes']],
     ]);
   });
-  it('groups + NAV_MORE hold every screen of the old menu exactly once', () => {
-    const all = [...NAV_GROUPS.flatMap((g) => g.items), ...NAV_MORE];
-    expect([...all].sort()).toEqual([...OLD_MENU].sort());
+  it('groups (with the screens of their sub rows) + NAV_MORE hold every screen of the old menu once, plus «Λήξεις»', () => {
+    // PA.1 (Michael 15/12): «Καταστάσεις» left ΑΝΘΡΩΠΟΙ for its own group of sub rows, and «Λήξεις» got its row there
+    const own = NAV_GROUPS.flatMap((g) => [...g.items, ...[...new Set((g.subs ?? []).map((sub) => sub.screen))]]);
+    const all = [...own, ...NAV_MORE];
+    expect([...all].sort()).toEqual([...OLD_MENU, 'ends'].sort());
     expect(new Set(all).size).toBe(all.length);
   });
 });
@@ -79,12 +82,14 @@ describe('SideNav', () => {
     return renderToStaticMarkup(createElement(SideNav, { menu, rail, toggleRail: () => {} }));
   };
 
-  it('renders the three headings, each naming its group, and a heading-less Notes group', () => {
+  it('renders the three headings, each naming its group, the folding title (a button) and a heading-less Notes group', () => {
     const html = render(false);
     const headings = [...html.matchAll(/<div class="sidenav__group" id="([^"]+)">([^<]*)<\/div>/g)];
     expect(headings.map((m) => m[2])).toEqual(['ΗΜΕΡΑ', 'ΑΝΘΡΩΠΟΙ', 'ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ']);
     for (const [, id] of headings) expect(html).toContain('aria-labelledby="' + id + '"');
-    expect(html.match(/role="group"/g)).toHaveLength(4);
+    // PA.1: the fourth heading is the button of the group «Καταστάσεις» (open by default when nothing was measured)
+    expect(html).toMatch(/<button[^>]*class="sidenav__group sidenav__group--fold"[^>]*aria-expanded="true"/);
+    expect(html.match(/role="group"/g)).toHaveLength(5);
   });
   it('the Alt hints are the ones of NAV_ALL, not of the visual order', () => {
     const html = render(false);

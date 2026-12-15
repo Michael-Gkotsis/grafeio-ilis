@@ -22,11 +22,11 @@ const tabOf = (q: string) => {
 };
 
 describe('settings search index', () => {
-  it('has one entry per section and 45 rows of checklist §16', () => {
+  it('has one entry per section and 46 rows (checklist §16 + PA.1 «Λίστες των καταστάσεων»)', () => {
     // PR 2.35: the section «Υπηρεσίες στελεχών» opens Στελέχη › Υπηρεσίες (ROUTES.cadreDuty), the others open their own card
     const sections = SETTINGS_INDEX.filter((e) => e.words === '' && (isTabWhere(e.where) || e.where === ROUTES.cadreDuty));
     expect(sections.map((e) => e.label)).toEqual(SET_SECTIONS.map(([, label]) => label));
-    expect(SETTINGS_INDEX).toHaveLength(SET_SECTIONS.length + 45);
+    expect(SETTINGS_INDEX).toHaveLength(SET_SECTIONS.length + 46);
   });
 
   it('points every entry at a real section, sub-tab or screen', () => {
@@ -72,7 +72,8 @@ describe('settings search index', () => {
   it('finds the card by its office words, with or without accents', () => {
     expect(tabOf('υπογραφ')).toBe('sigs');
     expect(first('υπογραφ')?.label).toBe('Υπογραφές');
-    expect(tabOf('ποιν')).toBe('lists');
+    // PA.1: the penalty kinds are the tab «Λίστες» of Καταστάσεις › Ποινές now, so «ποιν» opens that page, not Ρυθμίσεις
+    expect(first('ποιν')?.where).toBe(ROUTES.statusLists);
     expect(tabOf('ζωνη ωρας')).toBe('clock');
     expect(tabOf('ΖΩΝΗ ΩΡΑΣ')).toBe('clock');
     expect(tabOf('γραμματα')).toBe('excel');
