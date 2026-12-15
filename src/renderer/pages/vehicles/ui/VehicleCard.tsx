@@ -19,6 +19,7 @@ import { driverText, numTxt, unitTxt, vehMaint, vehName } from '../../../../core
 import { dmy } from '../../../../core/lib/dates';
 import type { Asset, AssetCat, AssetCfg, AssetEvent } from '../../../../core/model/assets';
 import { accsOf, assetRef, useAssetDo } from '../../../features/asset-edit';
+import { cx } from '../../../shared/lib/cx';
 import { useStore } from '../../../shared/model';
 import { Badge, Button, Icon } from '../../../shared/ui';
 import { MenuBtn, type MenuItem } from '../../../widgets/registry-kit';
@@ -37,6 +38,8 @@ export interface VehicleCardProps {
   onDlg: (t: VehicleDialog['t']) => void;
   onGone: () => void;
   onClose: () => void;
+  /** Drawn in the side panel of the frame «Ανά τύπο»: no «3/20», the wrapper is the sticky part. */
+  inPanel?: boolean;
 }
 
 const kv = (k: string, v: ReactNode) =>
@@ -297,7 +300,19 @@ function Actions({ row, today, onDlg, onGone }: Pick<VehicleCardProps, 'row' | '
 }
 
 /** The card. */
-export function VehicleCard({ row, cfg, today, tab, setTab, at, n, onDlg, onGone, onClose }: VehicleCardProps) {
+export function VehicleCard({
+  row,
+  cfg,
+  today,
+  tab,
+  setTab,
+  at,
+  n,
+  onDlg,
+  onGone,
+  onClose,
+  inPanel,
+}: VehicleCardProps) {
   const { state } = useStore();
   const a = row.a;
   const c = row.cat;
@@ -309,15 +324,24 @@ export function VehicleCard({ row, cfg, today, tab, setTab, at, n, onDlg, onGone
     ['hist', 'Ιστορικό (' + hist.length + ')'],
   ];
   return (
-    <aside className="ui-card op__card" aria-label="Καρτέλα οχήματος" data-asset-card="">
+    <aside
+      className={cx('ui-card op__card', inPanel && 'op__card--panel')}
+      aria-label="Καρτέλα οχήματος"
+      data-asset-card=""
+    >
       <div className="op__card-head">
         <div>
           <h3>{vehName(a) || '—'}</h3>
           <div className="muted">
-            {c?.name || 'Χωρίς κατηγορία'} ·{' '}
-            <span data-tip="Με τα βέλη ↑/↓ πας στο προηγούμενο ή στο επόμενο">
-              ↑/↓ {at + 1}/{n}
-            </span>
+            {c?.name || 'Χωρίς κατηγορία'}
+            {!inPanel && (
+              <>
+                {' · '}
+                <span data-tip="Με τα βέλη ↑/↓ πας στο προηγούμενο ή στο επόμενο">
+                  ↑/↓ {at + 1}/{n}
+                </span>
+              </>
+            )}
           </div>
         </div>
         <button type="button" className="op__x" aria-label="Κλείσιμο καρτέλας" data-tip="Κλείσιμο" onClick={onClose}>
