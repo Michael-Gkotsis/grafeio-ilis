@@ -118,7 +118,7 @@ export function GuardScreen() {
             value={date}
             onChange={setDate}
             days={[0, 1, 2, 3, 4, 5, 6].map((i) => addDays(today, i))}
-            count={(d: string) => emptyOn(state, G.posts, d)}
+            count={(d: string) => emptyOn(state, d)}
             broken={G.breakCount}
           />
           <OpenDayNote value={date} onToday={() => setDate(today)} />
