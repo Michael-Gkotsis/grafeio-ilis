@@ -16,7 +16,7 @@ import { textPx } from './textfit';
 import { upperOrd } from '../core/lib/text';
 import { loadHeadImage } from './shared/images';
 import { FREE_TAG } from '../core/forms/hd';
-import { HEAD_TAG, builtinTemplate, fillDocx } from './hdDocx';
+import { HEAD_TAG, builtinTemplate, fillDocx, zipOut } from './hdDocx';
 
 /** The text `fillDocx` puts at {ΚΕΦΑΛΙΔΑ}; `putDocxHead` then replaces its paragraph. */
 export const HEAD_MARK = '\u0001ΚΕΦΑΛΙΔΑ\u0001';
@@ -198,7 +198,7 @@ export async function putDocxHead(buf: Buffer, head: DocHead, o: DocxHeadOpts): 
   zip.file('word/document.xml', xml);
   zip.file('word/_rels/document.xml.rels', x.rels);
   zip.file('[Content_Types].xml', x.ct);
-  return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+  return zipOut(zip);
 }
 
 /** The Word of the «Ημερήσια Διαταγή»: the user's template (`own`) or the built-in one, filled, with header `hd`. */

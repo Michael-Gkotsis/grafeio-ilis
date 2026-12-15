@@ -10,13 +10,13 @@ import { withRange } from '../model/edit';
 import type { AnalysisModel } from '../model/useAnalysis';
 import { QUICK, quickOf, quickRange } from '../model/words';
 
-/** The days of the question. */
-export function SentenceDays({ q, setQ }: { q: Query; setQ: AnalysisModel['setQ'] }) {
+/** The days of the question; `bare` = no comma before «από» (the shelves of the list of data). */
+export function SentenceDays({ q, setQ, bare }: { q: Query; setQ: AnalysisModel['setQ']; bare?: boolean }) {
   const { today } = useStore();
   const { from, to } = q.range;
   return (
     <>
-      , από{' '}
+      {bare ? '' : ', '}από{' '}
       <DateField
         className="an__date"
         aria-label="Από μέρα"
