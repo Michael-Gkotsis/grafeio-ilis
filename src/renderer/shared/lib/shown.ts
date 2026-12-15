@@ -27,8 +27,8 @@ export const SCOPE_HIDE = '!';
 // biome-ignore format: one screen per line reads as the table on the settings page
 export const SCREEN_TABLE: ScreenRow[] = [
   ['home', 'Σήμερα', false, []],
-  ['people', 'Στρατιώτες', true, [['list', 'Λίστα', true], ['imer', 'Ημερολόγιο κωλυομένων'], ['cal', 'Ημερολόγιο μήνα']]],
-  ['cadre', 'Στελέχη', true, [['list', 'Λίστα', true], ['plan', 'Πρόγραμμα αδειών'], ['duty', 'Υπηρεσίες στελεχών'], ['measures', 'Ευεργετικά Μέτρα']]],
+  ['people', 'Στρατιώτες', false, [['list', 'Λίστα'], ['imer', 'Ημερολόγιο κωλυομένων'], ['cal', 'Ημερολόγιο μήνα']]],
+  ['cadre', 'Στελέχη', false, [['list', 'Λίστα'], ['plan', 'Πρόγραμμα αδειών'], ['duty', 'Υπηρεσίες στελεχών'], ['measures', 'Ευεργετικά Μέτρα']]],
   ['guard', 'Υπηρεσίες', false, [['posts', 'Θέσεις'], ['check', 'Έλεγχος υπηρεσιών'], ['who', 'Ποιος κάνει τι'], ['skips', 'Εξαιρέσεις']]],
   ['outs', 'Εξοδούχοι', false, []],
   ['strength', 'Δύναμη', false, []],
@@ -43,9 +43,9 @@ export const SCREEN_TABLE: ScreenRow[] = [
   ['notes', 'Σημειώσεις', false, []],
   ['exchange', 'Ανταλλαγή', false, []],
   ['templates', 'Ρυθμίσεις', true, []],
-  ['guide', 'Οδηγός', true, []],
-  ['history', 'Ιστορικό', true, []],
-  ['diag', 'Διάγνωση', true, []],
+  ['guide', 'Οδηγός', false, []],
+  ['history', 'Ιστορικό', false, []],
+  ['diag', 'Διάγνωση', false, []],
 ];
 const SCREEN = new Map(SCREEN_TABLE.map((s) => [s[0], s]));
 const lockedTab = (view: string, tab: string) => !!SCREEN.get(view)?.[3].find((t) => t[0] === tab)?.[2];
@@ -124,9 +124,9 @@ export function pickTab(st: Hide, view: string, tab: string): string {
 
 /** The first shown screen in menu order (the start screen when «Σήμερα» is hidden). */
 export const firstShown = <V extends string>(st: Hide, order: readonly V[]): V =>
-  order.find((v) => isShown(st, v)) ?? ('people' as V);
+  order.find((v) => isShown(st, v)) ?? ('templates' as V); // Ρυθμίσεις never hides, so the switches can open again
 
-/** Nobody hides the last shown tab of a screen: its box stays locked. */
+/** The last shown tab of a screen: hiding it hides the whole screen instead ({@link hideNext}). */
 export function lastTab(st: Hide, view: string, tab: string): boolean {
   const l = SCREEN.get(view)?.[3] || [];
   return isShown(st, view, tab) && l.filter((t) => isShown(st, view, t[0])).length <= 1;
@@ -141,6 +141,13 @@ export function hideNext(st: Hide, id: string, hidden: boolean): string[] {
   if (canHide(id)) {
     if (hidden) h.add(id);
     else h.delete(id);
+    // a screen keeps at least one tab: when the last shown tab goes, the screen is hidden instead (like `fromMain`)
+    const [v, t] = id.split('.');
+    const tabs = SCREEN.get(v)?.[3] ?? [];
+    if (hidden && t !== undefined && tabs.length && tabs.every(([x]) => h.has(v + '.' + x))) {
+      for (const [x] of tabs) h.delete(v + '.' + x);
+      h.add(v);
+    }
   }
   const ids = [...h].filter(canHide);
   return ids.length ? [HIDE_V2, ...ids] : [];

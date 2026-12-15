@@ -8,23 +8,15 @@
 //   block `scr-set` in screens.css, tokens only; each change is one `setSettings` with undo.
 // Covering test: test/shown.test.ts.
 import { HK } from '../../../../../shared/unit';
-import {
-  SCREEN_TABLE,
-  hiddenNow,
-  hideNext,
-  isShown,
-  lastTab,
-  settingShown,
-  type ScreenRow,
-} from '../../../../shared/lib/shown';
+import { SCREEN_TABLE, hiddenNow, hideNext, isShown, settingShown, type ScreenRow } from '../../../../shared/lib/shown';
 import { useStore } from '../../../../shared/model';
 import { Alert, Badge, Button, Card } from '../../../../shared/ui';
 
 type Save = (id: string, hidden: boolean, what: string) => void;
 type Settings = ReturnType<typeof useStore>['state']['settings'];
 
-// the four always-shown screens without tabs are one line at the end
-const ALWAYS = ['templates', 'guide', 'history', 'diag'];
+// the only always-shown screen is one line at the end
+const ALWAYS = ['templates'];
 const nameOf = (v: string) => (v === 'hkai' ? HK() : (SCREEN_TABLE.find((x) => x[0] === v)?.[1] ?? v));
 
 /** The boxes of the tabs of one screen; a locked or the last shown tab cannot change. */
@@ -39,7 +31,7 @@ function tabBoxes(st: Settings, [v, , , tabs]: ScreenRow, on: boolean, save: Sav
               type="checkbox"
               className="ui-check"
               checked={shown}
-              disabled={!on || !!locked || lastTab(st, v, t)}
+              disabled={!on || !!locked}
               onChange={(e) => save(v + '.' + t, !e.target.checked, 'καρτέλας «' + l + '»')}
             />
             <span className={shown ? undefined : 'scr-set__off'}>
@@ -116,7 +108,9 @@ export function ScreensCard() {
       <p className="scr-set__note">
         Κλείσε ό,τι δεν χρησιμοποιείς. Φεύγει από το μενού, τις καρτέλες, το «Σήμερα» και την αναζήτηση.{' '}
         <b>Τα στοιχεία μένουν αποθηκευμένα</b> και τα αρχεία Excel/Word βγαίνουν όπως πριν. Άνοιξέ τη ξανά και τα
-        βρίσκεις όλα. Ισχύει αμέσως, με Αναίρεση (Ctrl+Z), και είναι ίδιο σε κάθε PC που ανοίγει αυτά τα δεδομένα.
+        βρίσκεις όλα. Η οθόνη μένει πάντα με μία καρτέλα: αν κλείσεις και την τελευταία, κλείνει όλη η οθόνη. Οι
+        Ρυθμίσεις δεν κλείνουν, για να ανοίγεις πάντα αυτούς τους διακόπτες. Ισχύει αμέσως, με Αναίρεση (Ctrl+Z), και
+        είναι ίδιο σε κάθε PC που ανοίγει αυτά τα δεδομένα.
       </p>
       <div className="scr-set">
         <div>{main.slice(0, half).map((r) => screenRow(st, r, save))}</div>
@@ -126,7 +120,6 @@ export function ScreensCard() {
             <div className="scr-set__head">
               <span className="scr-set__name">Ρυθμίσεις</span>
               <Badge tone="outline">πάντα</Badge>
-              <small className="scr-set__also">και Οδηγός, Ιστορικό</small>
             </div>
           </div>
         </div>
