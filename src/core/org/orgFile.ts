@@ -6,7 +6,7 @@
 // Why: org.json, invitations and packages come from disk or from another PC: they can be junk, so nothing here throws.
 // Covering test: test/levels-core.test.ts.
 import { daysBetween, type ISODate } from '../lib/dates';
-import type { ChildOffice, Invite, Office, OrgFile, OrgLevel, PackMeta } from './types';
+import type { ChangeSeq, ChildOffice, Invite, Office, OrgFile, OrgLevel, PackMeta, Seq } from './types';
 
 const LEVELS: readonly OrgLevel[] = ['company', 'unit', 'brigade'];
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -21,13 +21,25 @@ const readOffice = (v: unknown): Office | null => {
   return { id, level, name: str(v.name) ?? '' };
 };
 
+const whole = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
+
+/** A position `{ base, n }` from unknown JSON, or undefined when it is not well formed (L2.6). */
+const readSeq = (v: unknown): Seq | undefined =>
+  isObj(v) && str(v.base) && whole(v.n) ? { base: str(v.base) as string, n: v.n } : undefined;
+
 const readChild = (v: unknown): ChildOffice | null => {
   const office = readOffice(v);
   if (!office) return null;
   const last = isObj(v) && isObj(v.last) ? v.last : null;
   const at = last && str(last.at);
   const file = last && str(last.file);
-  return at && file ? { ...office, last: { at, file } } : office;
+  const seq = isObj(v) ? readSeq(v.seq) : undefined;
+  return {
+    ...office,
+    ...(at && file && { last: { at, file } }),
+    ...(seq && { seq }),
+    ...(isObj(v) && v.needFull === true && { needFull: true as const }),
+  };
 };
 
 /**
@@ -55,7 +67,14 @@ export function readOrg(json: unknown, newId: () => string): OrgFile {
   if (str(o.folder)) out.folder = str(o.folder);
   if (str(o.inviteId)) out.inviteId = str(o.inviteId);
   const sent = isObj(o.sent) ? o.sent : null;
-  if (sent && str(sent.at) && str(sent.to)) out.sent = { at: str(sent.at) as string, to: str(sent.to) as string };
+  if (sent && str(sent.at) && str(sent.to)) {
+    const seq = readSeq(sent.seq);
+    out.sent = { at: str(sent.at) as string, to: str(sent.to) as string, ...(seq && { seq }) };
+  }
+  const full = readSeq(o.full);
+  if (full) out.full = full;
+  const acked = readSeq(o.acked);
+  if (acked) out.acked = acked;
   return out;
 }
 
@@ -66,6 +85,11 @@ export function readInvite(json: unknown): Invite | null {
   const to = readOffice(json.to);
   return from && to ? { v: 1, from, to } : null;
 }
+
+const readChangeSeq = (v: unknown): ChangeSeq | undefined =>
+  isObj(v) && str(v.base) && whole(v.from) && whole(v.to) && v.from >= 1 && v.to >= v.from - 1
+    ? { base: str(v.base) as string, from: v.from, to: v.to }
+    : undefined;
 
 /** The meta of a package from unknown JSON, or null. `schema` must be a whole number >= 1. */
 export function readPackMeta(json: unknown): PackMeta | null {
@@ -78,7 +102,22 @@ export function readPackMeta(json: unknown): PackMeta | null {
   if (!from || !to || !at || appVersion === undefined) return null;
   if (typeof schema !== 'number' || !Number.isInteger(schema) || schema < 1) return null;
   const invite = str(json.invite);
-  return { v: 1, from, to, at, schema, appVersion, ...(invite && { invite }) };
+  const changes = json.kind === 'changes';
+  const seq = changes ? readChangeSeq(json.seq) : readSeq(json.seq);
+  if (changes && !seq) return null; // a package of changes with no good position is junk
+  const desk = str(json.desk);
+  return {
+    v: 1,
+    from,
+    to,
+    at,
+    schema,
+    appVersion,
+    ...(invite && { invite }),
+    ...(changes && { kind: 'changes' as const }),
+    ...(seq && { seq }),
+    ...(changes && desk && { desk }),
+  };
 }
 
 /** The child with this id, if any. */

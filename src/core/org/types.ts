@@ -16,8 +16,18 @@ export interface Office {
   name: string;
 }
 
-/** An office below this one. `last` = its newest package: local 'YYYY-MM-DDTHH:MM:SS' and the file name of the copy. */
-export type ChildOffice = Office & { last?: { at: string; file: string } };
+/** A place in the change list of one office: the series (`base`) and the change number `n` (L2.6). */
+export interface Seq {
+  base: string;
+  n: number;
+}
+
+/**
+ * An office below this one. `last` = its newest package: local 'YYYY-MM-DDTHH:MM:SS' and the file name of the copy.
+ * `seq` = the position of the copy we hold (L2.6, additive); `needFull` = a package could not be applied (another
+ * series, a hole), so a full package is needed (L2.7 sends the ask up).
+ */
+export type ChildOffice = Office & { last?: { at: string; file: string }; seq?: Seq; needFull?: true };
 
 /** The file `data/org.json`. `remindDays` 1..30 = after how many days without a package the office is late. */
 export interface OrgFile {
@@ -28,8 +38,15 @@ export interface OrgFile {
   folder?: string;
   /** The id the office above gave this office in its invitation (`self.id` never changes; see features/org/invite.ts). */
   inviteId?: string;
-  /** The last package this office wrote for the office above: local 'YYYY-MM-DDTHH:MM:SS' and the id of that office. */
-  sent?: { at: string; to: string };
+  /**
+   * The last package this office wrote for the office above: local 'YYYY-MM-DDTHH:MM:SS' and the id of that office.
+   * `seq` = the journal position in that package, full or changes (L2.6, additive).
+   */
+  sent?: { at: string; to: string; seq?: Seq };
+  /** The position of the last FULL package sent to the office above (L2.6, additive). */
+  full?: Seq;
+  /** The last position the office above confirmed (written by L2.7; L2.6 only reads it). */
+  acked?: Seq;
 }
 
 /** An invitation (higher office -> lower office). */
@@ -49,4 +66,20 @@ export interface PackMeta {
   appVersion: string;
   /** `OrgFile.inviteId` of the sender, when it differs from `from.id`: the receiver rebinds its child with that id. */
   invite?: string;
+  /**
+   * L2.6, additive. A FULL package: `seq` = the position of the database it holds (`n` = `jnext - 1`). A package of
+   * changes: `kind: 'changes'` and `seq` = the rows `from`..`to` of series `base`; its body has `rows` and no `db`,
+   * and `desk` names the desk that wrote them. An older app reads a package of changes as «not a package» (no `db`);
+   * the sender never gives one to an office that has not answered with the new app.
+   */
+  kind?: 'changes';
+  seq?: Seq | ChangeSeq;
+  desk?: string;
+}
+
+/** The rows `from`..`to` of the change list of series `base` (the `seq` of a package of changes). */
+export interface ChangeSeq {
+  base: string;
+  from: number;
+  to: number;
 }
