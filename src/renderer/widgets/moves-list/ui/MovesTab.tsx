@@ -6,9 +6,10 @@
 // Covering test: test/pr232-moves-tab.test.ts.
 import { useMemo, useState } from 'react';
 import { dm } from '../../../../shared/dates';
-import type { Person } from '../../../../shared/domain';
+import type { Person, Status } from '../../../../shared/domain';
 import { isUnit } from '../../../../shared/mode';
 import { RkName, rkShort } from '../../../entities/person';
+import { StatusFixDialog } from '../../../features/fix-status';
 import { MoveDialog } from '../../../features/unit-moves';
 import { useNav, useStore, Writable } from '../../../shared/model';
 import { Button, PageHeader, Segmented } from '../../../shared/ui';
@@ -23,11 +24,11 @@ const span = (x: MoveItem) =>
       ? dm(x.from) + ' – ' + dm(x.to)
       : dm(x.from);
 
-/** The open dialog of a row: the move window (a return) or the question that ends a secondment. */
-type Back = { kind: 'move'; p: Person } | { kind: 'end'; item: MoveItem } | null;
+/** The open dialog of a row: the move window (a return), the question that ends a secondment, or «Άλλαξε». */
+type Back = { kind: 'move'; p: Person } | { kind: 'end'; item: MoveItem } | { kind: 'fix'; st: Status } | null;
 
-/** One row: name, the move word with where, the dates and «Επιστροφή…». */
-function moveRow(x: MoveItem, p: Person, open: (b: Back) => void, openPerson: (pid: number) => void) {
+/** One row: name, the move word with where, the dates, «Επιστροφή…» and «Άλλαξε». */
+function moveRow(x: MoveItem, p: Person, open: (b: Back) => void, openPerson: (pid: number) => void, st?: Status) {
   return (
     <li key={x.key}>
       <div>
@@ -37,15 +38,28 @@ function moveRow(x: MoveItem, p: Person, open: (b: Back) => void, openPerson: (p
         <b>{x.word}</b>
         {x.detail ? ' · ' + x.detail : ''} <small>{span(x)}</small>
       </div>
-      {x.back && (
+      {(x.back || (x.fix && st)) && (
         <Writable>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => open(x.back === 'move' ? { kind: 'move', p } : { kind: 'end', item: x })}
-          >
-            Επιστροφή…
-          </Button>
+          {x.back && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => open(x.back === 'move' ? { kind: 'move', p } : { kind: 'end', item: x })}
+            >
+              Επιστροφή…
+            </Button>
+          )}
+          {x.fix && st && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => open({ kind: 'fix', st })}
+              data-tip="Μπήκε λάθος; Άλλαξε ημερομηνίες και στοιχεία ή σβήσε το"
+              data-tip-side="left"
+            >
+              Άλλαξε
+            </Button>
+          )}
         </Writable>
       )}
     </li>
@@ -64,14 +78,15 @@ export function MovesTab() {
   const phase: MovePhase = PHASES.some((f) => f.value === param) ? param : 'now';
   const rows = inPhase(items, phase);
   const people = new Map(state.people.map((p) => [p.id, p]));
+  const statuses = new Map(state.statuses.map((st) => [st.id, st]));
+  // a company has no move window (`addMove` is unit mode only): a secondment is declared as before
+  const add = () => (isUnit(state.settings) ? setAdding(true) : nav.declare({ type: 'APS', from: today }));
   return (
     <div>
       <PageHeader level={2} title="Κινήσεις" sub="Αποσπάσεις, κινήσεις δύναμης και όσοι βγήκαν εκτός δύναμης.">
-        {isUnit(state.settings) && (
-          <Writable>
-            <Button onClick={() => setAdding(true)}>+ Νέα κίνηση</Button>
-          </Writable>
-        )}
+        <Writable>
+          <Button onClick={add}>+ Νέα κίνηση</Button>
+        </Writable>
       </PageHeader>
       <div className="moves__phases">
         <Segmented
@@ -82,7 +97,11 @@ export function MovesTab() {
       </div>
       <div className="ui-card">
         {rows.length ? (
-          <ul className="rec">{rows.map((x) => moveRow(x, people.get(x.pid)!, setBack, nav.openPerson))}</ul>
+          <ul className="rec">
+            {rows.map((x) =>
+              moveRow(x, people.get(x.pid)!, setBack, nav.openPerson, x.sid ? statuses.get(x.sid) : undefined),
+            )}
+          </ul>
         ) : (
           <div className="empty">{emptyText(phase)}</div>
         )}
@@ -91,6 +110,7 @@ export function MovesTab() {
       {back?.kind === 'end' && (
         <EndMoveDialog name={rkShort(people.get(back.item.pid)!)} item={back.item} onClose={() => setBack(null)} />
       )}
+      {back?.kind === 'fix' && <StatusFixDialog st={back.st} onClose={() => setBack(null)} />}
       {adding && <NewMoveDialog onClose={() => setAdding(false)} />}
     </div>
   );

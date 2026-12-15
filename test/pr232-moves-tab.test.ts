@@ -84,6 +84,12 @@ describe('rows of «Κινήσεις»', () => {
     expect(byKey('o3')!.back).toBeUndefined();
     expect(inPhase(items, 'past').every((x) => !x.back)).toBe(true);
   });
+  it('«Άλλαξε» for a plain secondment in every phase (as «Ιατρικά» had it), never for an own move reason', () => {
+    expect(byKey('s1')).toMatchObject({ fix: true, sid: 's1' });
+    expect(byKey('s3')).toMatchObject({ fix: true, sid: 's3' });
+    expect(byKey('s2')!.fix).toBe(false);
+    expect(byKey('o3')!.fix).toBeUndefined();
+  });
   it('an own move reason with an open move returns through the move window', () => {
     const own = person(7, {
       moves: [{ id: 'mv', dir: 'out', why: 'ΣΧΟΛΕΙΟ', on: '2026-12-01', done: true, st: 'sx' }],

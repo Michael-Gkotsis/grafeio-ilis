@@ -37,8 +37,10 @@ export interface MoveItem {
   phase: MovePhase;
   /** The status that «Επιστροφή…» ends; missing = no button. */
   back?: MoveBack;
-  /** Status id for `back`. */
+  /** The APS status of the row (`back` and «Άλλαξε»); missing for a planned move or an exit. */
   sid?: string;
+  /** «Άλλαξε» (`StatusFixDialog`): a plain secondment, as «Ιατρικά» offered it before PR 2.32; an own move reason has none (main #463). */
+  fix?: boolean;
 }
 
 const join = (xs: (string | undefined)[]) => xs.filter(Boolean).join(' · ');
@@ -61,11 +63,10 @@ const statusItem = (state: Pick<AppState, 'statuses'>, p: Person, s: Status, tod
     from: s.from,
     to: s.open ? '' : s.to,
     phase,
+    sid: s.id,
+    fix: !s.kind?.trim(),
   };
-  if (phase === 'now') {
-    item.back = openStay(state, p)?.st.id === s.id ? 'move' : 'end';
-    item.sid = s.id;
-  }
+  if (phase === 'now') item.back = openStay(state, p)?.st.id === s.id ? 'move' : 'end';
   return item;
 };
 
