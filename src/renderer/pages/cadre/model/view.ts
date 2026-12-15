@@ -16,6 +16,7 @@ import {
   type CadreStatus,
 } from '../../../../shared/cadre';
 import { dayName, dayWord, dm } from '../../../../shared/dates';
+import { tabLabel } from './measuresView';
 
 /** Status of every member by id, on one day (`undefined` = present). */
 export type StatusMap = Map<string, CadreStatus | undefined>;
@@ -47,12 +48,17 @@ export const gridLv = (nq: number) => GRID.replace(/ 172px$/, ' 58px'.repeat(nq)
  */
 export const gridAll = (nq: number) => GRID.replace(/ 172px$/, ' minmax(110px,1.4fr)' + ' 58px'.repeat(nq) + ' 62px');
 
-/** The three views of the screen (nav param `cview`): the list, the monthly leave plan and the duties of the cadre. */
+/** The views of the screen (nav param `cview`): the list, the monthly leave plan, the duties of the cadre and, from PA.4, the benefit measures. */
 export const CADRE_VIEWS = [
   { value: 'list', label: 'Λίστα' },
   { value: 'plan', label: 'Πρόγραμμα αδειών' },
   { value: 'duty', label: 'Υπηρεσίες στελεχών' },
+  { value: 'measures', label: 'Ευεργετικά Μέτρα' },
 ];
+
+/** The tabs with the number of members who have a benefit measure today on the last one («Ευεργετικά Μέτρα (5)»). */
+export const cadreTabs = (measuresN: number) =>
+  CADRE_VIEWS.map((v) => (v.value === 'measures' ? { ...v, label: tabLabel(measuresN) } : v));
 
 /** The status of every member of `all` on `date` (ISODate, local time). */
 export const cadreStatusMap = (all: Cadre[], state: AppState, date: string): StatusMap =>

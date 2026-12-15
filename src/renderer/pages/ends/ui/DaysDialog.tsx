@@ -21,13 +21,14 @@ import {
   type DaysDraft,
 } from '../model/daysDraft';
 
-/** The line of each kind: the words of B21. A kind with no data yet (the benefit measures) is not listed. */
+/** The line of each kind: the words of B21. Every kind has a line since PA.4 (the benefit measures). */
 const KIND_LINE: Partial<Record<EndKind, string>> = {
   leave: 'Άδειες στρατιωτών',
   med: 'Ιατρικά',
   pun: 'Ποινές',
   move: 'Κινήσεις',
   cadre: 'Στελέχη: άδειες και καταστάσεις',
+  measure: 'Ευεργετικά μέτρα του στελέχους',
   esso: 'Απόλυση ΕΣΣΟ',
   skip: 'Εξαιρέσεις «Χωρίς υπηρεσία ως…»',
 };

@@ -7,6 +7,7 @@
 // data.
 // Covering tests: test/cadre-duty.test.ts, test/cadre-tab.test.ts, test/hkai.test.ts.
 import type { ISODate } from '../lib/dates';
+import type { MemberMeasure } from './measures';
 
 /** The values of «Φύλο» of a cadre member. */
 export type CadreSex = 'Α' | 'Θ';
@@ -164,6 +165,8 @@ export interface CadreDutyPerson {
   only?: { services: string[]; until?: ISODate };
   no24?: { until?: ISODate; why?: string };
   noDow?: number[];
+  /** PA.4, additive: the own measures of the unit this member has (`Settings.measures`). An older version ignores them. */
+  measures?: MemberMeasure[];
 }
 /**
  * One duty of the schedule: member `cid` does service `svc` on `date`. `auto`: put by the auto-fill. `via`: the key of the

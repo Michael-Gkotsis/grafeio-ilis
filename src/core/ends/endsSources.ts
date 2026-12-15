@@ -14,6 +14,8 @@ import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { TYPES, type Status } from '../model/status';
 import { live, statusLbl } from '../people/kinds';
+import { measureItems } from '../cadre/measureList';
+import { MEASURE_WARN, readMeasures } from '../cadre/measureRead';
 import { rankTxt } from '../people/ranks';
 import type { EndRef, EndWho } from './types';
 
@@ -26,6 +28,8 @@ export interface EndCand {
   who: EndWho;
   ref: EndRef;
   late?: boolean;
+  /** The own days of warning of the thing that ends (an own measure); the user's number for the item still wins. */
+  warn?: number;
 }
 
 /** «ΣΤΡ ΖΗΤΑ Ζ.»: rank and short name of a soldier. */
@@ -170,3 +174,32 @@ export function cadreEnds(state: AppState, today: ISODate, last: ISODate): EndCa
   );
   return [...own, ...leaving];
 }
+
+/**
+ * The ends of the benefit measures (PA.4): the last day of an own measure of an active member, and the `until` of the three
+ * built-in measures that have one (`none`, `only`, `no24`). The days of warning of an own measure are its own (`warn`, 14 when
+ * it has none); a built-in one uses the number of the kind. A day inside [today, `last`] is a row; an ended one is not.
+ */
+export function measureEnds(state: AppState, today: ISODate, last: ISODate): EndCand[] {
+  const byId = new Map((state.cadreList || []).map((c) => [c.id, c]));
+  const own = new Map(readMeasures(state.settings.measures).map((m) => [m.id, m]));
+  return measureItems(state, today).flatMap((it) =>
+    it.members.flatMap((m): EndCand[] => {
+      const c = byId.get(m.cid);
+      if (!c || !m.to || m.state === 'ended' || m.to < today || m.to > last) return [];
+      const warn = own.has(it.id) ? (own.get(it.id)?.warn ?? MEASURE_WARN) : undefined;
+      return [
+        {
+          day: m.to,
+          kind: 'measure',
+          item: it.name,
+          what: it.name,
+          who: cadreWho(c),
+          ref: { t: 'measure', cid: m.cid, mid: it.id },
+          ...(warn !== undefined ? { warn } : {}),
+        },
+      ];
+    }),
+  );
+}
+
