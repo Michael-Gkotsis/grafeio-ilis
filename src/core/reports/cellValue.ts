@@ -12,6 +12,7 @@ import type { AppState } from '../model/state';
 import { dutyOfficers } from '../cadre/cadre';
 import { currentEsso, essoName } from '../esso/esso';
 import type { Report } from '../model/reportTypes';
+import { unitNominative } from './unitNom';
 
 const shortDate = (d: ISODate) => {
   const x = parseD(d);
@@ -42,6 +43,8 @@ export function cellValue(
       return st.unit[2] || '';
     case 'unitName':
       return st.unitName;
+    case 'unitNom':
+      return unitNominative(st.unitName);
     case 'place':
       return st.place;
     case 'placeDate':

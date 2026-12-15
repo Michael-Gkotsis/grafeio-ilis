@@ -31,6 +31,7 @@ export type RunReport = (
   force?: boolean,
   again?: boolean,
   headId?: string,
+  dup?: 'replace' | 'new',
 ) => Promise<boolean>;
 
 // why the form cannot start: its template is gone, or nobody passes its filters
@@ -48,6 +49,7 @@ function doneToast(
   res: RunOk,
   ids: Ids,
   print: boolean,
+  dup?: 'replace' | 'new',
 ) {
   const file = res.file;
   const n = noPeople(r) ? 'πίνακες με αριθμούς' : ids.length + ' ' + rowNoun(r.kind);
@@ -85,6 +87,11 @@ function doneToast(
     });
     return;
   }
+  // «Μόνο εκτύπωση»: the file is a temp one that goes when the window closes, so no «Φάκελος» (P-161)
+  if (print && r.out === 'print') {
+    toast({ ...wn, text: <span>{'Στην εκτύπωση: '}<b>{fileName(file)}</b>{' ('}{n})</span> });
+    return;
+  }
   toast({
     ...wn,
     text: (
@@ -93,6 +100,7 @@ function doneToast(
         <b>{fileName(file)}</b>
         {' ('}
         {n})
+        {dup === 'replace' && ' Το παλιό αρχείο έμεινε στον φάκελο «_προηγούμενα».'}
       </span>
     ),
     actions: [
@@ -117,7 +125,7 @@ export function useRunReport(): RunReport {
   const printFile = usePrintFile();
   const busy = useRef(false);
   const go: RunReport = useCallback(
-    async (s, r, ids, d, print, force = false, again = false, headId) => {
+    async (s, r, ids, d, print, force = false, again = false, headId, dup) => {
       const tpl = tplsOf(s).find((t) => t.id === r.tpl);
       const stop = stopText(s, r, ids, d);
       if (!tpl || stop) {
@@ -128,14 +136,14 @@ export function useRunReport(): RunReport {
       busy.current = true;
       let res: RunRes;
       try {
-        res = await window.api.repRun(r, tpl.file, ids, d, print, force, { again, ...(headId ? { headId } : {}) });
+        res = await window.api.repRun(r, tpl.file, ids, d, print, force, { again, ...(headId ? { headId } : {}), ...(dup ? { dup } : {}) });
       } catch (e) {
         res = { ok: false, error: String(e) };
       } finally {
         busy.current = false;
       }
       if (res.ok) {
-        doneToast(toast, printFile, r, res, ids, print);
+        doneToast(toast, printFile, r, res, ids, print, dup);
         return true;
       }
       // a sheet with the same name that the form did not make: it is written over only when the user says so
@@ -151,6 +159,19 @@ export function useRunReport(): RunReport {
                 go(s, r, ids, d, print, true, again, headId);
               },
             },
+          ],
+        });
+        return false;
+      }
+      // the file of this form and day is already there (P-140): replace it (the old one is kept) or make a second one
+      if (res.exists) {
+        toast({
+          tone: 'warn',
+          title: `Το «${r.name}» βγήκε ήδη σήμερα.`,
+          text: `${res.error} «Αντικατάσταση»: το παλιό αρχείο μένει στον φάκελο «_προηγούμενα». «Νέο αρχείο (2)»: μένουν και τα δύο.`,
+          actions: [
+            { label: 'Αντικατάσταση', fn: () => void go(s, r, ids, d, print, force, again, headId, 'replace') },
+            { label: 'Νέο αρχείο (2)', fn: () => void go(s, r, ids, d, print, force, again, headId, 'new') },
           ],
         });
         return false;
