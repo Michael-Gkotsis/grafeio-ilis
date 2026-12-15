@@ -11,6 +11,7 @@ import { useToast, type ToastIn } from '../../../shared/ui';
 import { knownSay } from '../../../../core/excel-in/cellMapKnown';
 import { formSaveText, pickedBinding } from './formsView';
 import { formList } from './sourcesView';
+import { useFolderAsk } from './useFolderAsk';
 
 /**
  * Everything `FormsCard` reads and calls.
@@ -65,10 +66,7 @@ export function useForms() {
     }
     setDlg({ form: f, info: r });
   };
-  const pickDir = async (f: FormKind) => {
-    const d = await window.api.formDir(f);
-    if (d) await save(f, { ...(forms[f] || {}), dir: d }, 'Το έντυπο θα βγαίνει στο ' + d);
-  };
+  const { pickDir, ask, answerAsk } = useFolderAsk(save);
   // a unit's own ΗΚΑΙ/ΗΚΑΛ the engine did not understand fully: the mapping screen opens by itself after the save
   const saveTemplate = async (form: FormKind, b: FormBinding) => {
     if (!(await save(form, b, formSaveText(formList(state.settings).find((x) => x[0] === form)![1], b)))) return;
@@ -93,6 +91,8 @@ export function useForms() {
     pickTpl,
     editTpl,
     pickDir,
+    ask,
+    answerAsk,
     saveTemplate,
   };
 }

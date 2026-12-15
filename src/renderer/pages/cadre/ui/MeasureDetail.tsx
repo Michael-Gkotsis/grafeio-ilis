@@ -1,0 +1,144 @@
+// The open measure at the right of Στελέχη › «Ευεργετικά Μέτρα» (B13): the sentence, what it stops, the members.
+// Purpose: `MeasureDetail` draws the title with «Άλλαξε…» / «Απόκρυψη» (own measures only), the sentence, the chips of
+//   «Τι σταματά», the table of members (Στέλεχος / Από / Έως / Αιτία / «σε N μέρες»), «+ Βάλε στέλεχος» and «Έληξαν: n · Δες τα».
+// Does NOT: hold state or write anything itself (the callbacks do) or hold a rule (model/measuresView.ts).
+// Owner layer: renderer/pages/cadre. Why: PA.4 (Michael 15/12, B13). A read-only office gets no button that writes.
+// Covering test: test/pa4-measures-screen.test.ts.
+import type { ISODate } from '../../../../core/lib/dates';
+import type { MeasureItem, MeasureMember } from '../../../../core/cadre/measureList';
+import type { Cadre } from '../../../../core/model/cadreRecord';
+import { rankTxt } from '../../../../core/people/ranks';
+import { Button } from '../../../shared/ui';
+import { Writable } from '../../../shared/model';
+import { itemChips, itemSentence, memberText, splitEnded, type SvcNames } from '../model/measuresView';
+
+/** Props of `MeasureDetail`. */
+export interface MeasureDetailProps {
+  item: MeasureItem;
+  today: ISODate;
+  people: Map<string, Cadre>;
+  names: SvcNames;
+  kindWarn: number | null;
+  showEnded: boolean;
+  canAdd: boolean;
+  onShowEnded: (on: boolean) => void;
+  onChange: () => void;
+  onHide: () => void;
+  onAdd: () => void;
+  onEdit: (cid: string) => void;
+  onTake: (cid: string) => void;
+}
+
+/** One row of the table of members. */
+function MemberRow({
+  m,
+  p,
+  today,
+  names,
+  onEdit,
+  onTake,
+}: { m: MeasureMember; p?: Cadre; today: ISODate; names: SvcNames } & Pick<MeasureDetailProps, 'onEdit' | 'onTake'>) {
+  const t = memberText(m, today, names);
+  return (
+    <tr className={'meas__row meas__row--' + m.state}>
+      <td>
+        <b>{p ? rankTxt(p) + ' ' + p.last : m.cid}</b>
+      </td>
+      <td>
+        {t.span}
+        {t.left && <div className="meas__left">{t.left}</div>}
+      </td>
+      <td>{t.why}</td>
+      <td>
+        {/* a flex box inside the cell: a cell that is itself flex leaves the table layout */}
+        <div className="meas__acts">
+          <Writable>
+            <Button size="sm" variant="outline" onClick={() => onEdit(m.cid)}>
+              Άλλαξε…
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => onTake(m.cid)}>
+              Βγάλ’ το
+            </Button>
+          </Writable>
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+/** The open measure. */
+export function MeasureDetail(p: MeasureDetailProps) {
+  const { item, today, people, names, kindWarn, showEnded } = p;
+  const { shown, ended } = splitEnded(item);
+  const rows = showEnded ? [...shown, ...ended] : shown;
+  return (
+    <div className="meas__open">
+      <div className="meas__head">
+        <h3>{item.name}</h3>
+        {!item.basic && (
+          <Writable>
+            <Button size="sm" variant="outline" onClick={p.onChange}>
+              Άλλαξε…
+            </Button>
+            <Button size="sm" variant="ghost" onClick={p.onHide}>
+              {item.hidden ? 'Εμφάνιση' : 'Απόκρυψη'}
+            </Button>
+          </Writable>
+        )}
+      </div>
+      <p className="meas__sentence">{itemSentence(item, names, kindWarn)}</p>
+      <div className="meas__stops">
+        <span className="meas__stops-label">Τι σταματά:</span>
+        {itemChips(item, names).map((c) => (
+          <span key={c} className="meas__chip">
+            {c}
+          </span>
+        ))}
+      </div>
+      {rows.length === 0 ? (
+        <p className="note">Κανένα στέλεχος δεν έχει αυτό το μέτρο.</p>
+      ) : (
+        <table className="meas__tbl">
+          <thead>
+            <tr>
+              <th>Στέλεχος</th>
+              <th>Από – Έως</th>
+              <th>Αιτία</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((m) => (
+              <MemberRow
+                key={m.cid}
+                m={m}
+                p={people.get(m.cid)}
+                today={today}
+                names={names}
+                onEdit={p.onEdit}
+                onTake={p.onTake}
+              />
+            ))}
+          </tbody>
+        </table>
+      )}
+      <div className="meas__foot">
+        <Writable>
+          <Button variant="outline" disabled={!p.canAdd} why="Όλα τα στελέχη το έχουν ήδη" onClick={p.onAdd}>
+            + Βάλε στέλεχος
+          </Button>
+        </Writable>
+        {ended.length > 0 && (
+          <button
+            type="button"
+            className="ui-btn ui-btn--link"
+            aria-pressed={showEnded}
+            onClick={() => p.onShowEnded(!showEnded)}
+          >
+            Έληξαν: {ended.length} · {showEnded ? 'Κρύψε τα' : 'Δες τα'}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -24,7 +24,8 @@ export type EndRef =
   | { t: 'cadreAbs'; id: string }
   | { t: 'move'; pid: number; id: string }
   | { t: 'cadreOut'; cid: string }
-  | { t: 'skip'; pid: number; id: string };
+  | { t: 'skip'; pid: number; id: string }
+  | { t: 'measure'; cid: string; mid: string };
 
 /** One end: one day, one kind, one item, one or more people. */
 export interface EndRow {

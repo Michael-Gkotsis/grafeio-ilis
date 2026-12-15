@@ -15,6 +15,7 @@ import { dutyCfgOf, groupsOf, isOff, svcLimitOf, live, personOf, runsOn, service
 import { monthOf } from './plan';
 import { inText } from '../lib/text';
 import { overText, svcOver } from './svcLimit';
+import { measureBlocks } from './measures';
 
 /** The kind of a reason. */
 export type ReasonCode =
@@ -26,6 +27,7 @@ export type ReasonCode =
   | 'none'
   | 'only'
   | 'no24'
+  | 'measure'
   | 'offonly'
   | 'days'
   | 'rest'
@@ -50,6 +52,7 @@ export const RESTRICTION_CODES: ReasonCode[] = [
   'none',
   'only',
   'no24',
+  'measure',
   'offonly',
   'days',
 ];
@@ -116,6 +119,8 @@ function personReasons(s: AppState, c: Cadre, date: ISODate, svc?: CadreService)
       text:
         'Όχι 24ωρες' + (p.no24.why ? ' (' + p.no24.why + ')' : '') + (p.no24.until ? ' ως ' + dmy(p.no24.until) : ''),
     });
+  // PA.4: the own measures of the unit, after the four built-in ones (each keeps its own rule above)
+  out.push(...measureBlocks(s, c.id, svc, date).map((h): Reason => ({ code: 'measure', text: h.text })));
   return out;
 }
 // Rest and a second duty on the same day: from the index (the schedule and the posts of the soldiers together).
