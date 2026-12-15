@@ -9,7 +9,7 @@
 // Why: Michael 15/12: the ΕΣΣΟ, post, role and cadre position are lists, so every form offers the same words, and the
 //   old free texts are kept: nothing migrates, `Settings.lists` only gets the optional keys `essos`, `posts`, `roles`,
 //   `cadreRoles` (an older version ignores them).
-// @decision Michael 15/12: «Στρατολογία» and «ΣΤΡΑΤΟΛΟΓΙΑ» are ONE proposal (`itemKey`), shown as the spelling most people use.
+// «Στρατολογία» and «ΣΤΡΑΤΟΛΟΓΙΑ» are ONE proposal (`itemKey`, as in every other list), shown as the spelling most people use.
 // Covering test: test/pf2-lists.test.ts.
 import { collator } from '../lib/text';
 import type { AppState } from '../model/state';
