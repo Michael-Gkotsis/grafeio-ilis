@@ -10,7 +10,7 @@ import type { AssetRow } from '../../../../core/assets/assets';
 import { activeType, drawnRows, rackGroups, typeStats, type RackGroup, type TypeStat } from './typeRegister';
 
 /** Rows of a rack drawn at first; «Δείξε κι άλλα» adds the same number. */
-export const CHUNK = 60;
+export const CHUNK = 25;
 
 /** The view state of «Ανά τύπο». */
 export interface TypeRegister {
