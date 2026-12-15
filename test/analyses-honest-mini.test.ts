@@ -29,13 +29,13 @@ const table = (labels: string[], totals: number[]) => ({
 describe('the line of the answer', () => {
   it('names the biggest and the smallest group and the mean of the groups', () => {
     expect(answerSay(table(['Θ7', 'Θ1', 'Θ5'], [42, 36, 33]))).toBe(
-      'Το μεγαλύτερο: Θ7 (42). Το μικρότερο: Θ5 (33). Μέσος όρος των ομάδων: 37.',
+      'Το μεγαλύτερο: Θ7 (42). Το μικρότερο: Θ5 (33). Μέσος όρος: 37.',
     );
   });
   it('says the total for one row, nothing for no row, and «ίδιο» when every group is equal', () => {
     expect(answerSay(table(['Σύνολο'], [16]))).toBe('Σύνολο: 16.');
     expect(answerSay(table([], []))).toBe('');
-    expect(answerSay(table(['a', 'b'], [4, 4]))).toBe('Όλες οι ομάδες έχουν 4.');
+    expect(answerSay(table(['a', 'b'], [4, 4]))).toBe('Όσες έχουν τιμή (2) έχουν όλες 4.');
   });
   it('every ready question gives a line with no NaN', () => {
     for (const q of READY) {

@@ -210,14 +210,12 @@ describe('which charts fit', () => {
     expect(pie).toMatchObject({ off: true, on: false, tip: 'Πίτα: δεν είναι έτοιμη ακόμα' });
   });
   it('the title and the unit follow the question', () => {
-    expect(titleOf(byRoom)).toBe('Στρατιώτες ανά Θάλαμος');
-    expect(titleOf(Q({ source: 'hkai', measure: { kind: 'mean', field: 'avail' } }))).toBe(
-      'ΗΚΑΙ ανά μέρα · Μέσος όρος Διαθέσιμοι',
-    );
+    expect(titleOf(byRoom)).toBe('Πόσοι στρατιώτες, ανά «Θάλαμος»');
+    expect(titleOf(Q({ source: 'hkai', measure: { kind: 'mean', field: 'avail' } }))).toBe('Διαθέσιμοι (μέσος όρος)');
     expect(unitOf(byRoom)).toBe('στρατιώτες');
     expect(unitOf({ ...byRoom, measure: { kind: 'shareTotal' } })).toBe('%');
     expect(sentenceText(withFilter(byRoom, { op: 'is', field: 'hasWeapon', value: true }))).toBe(
-      'Μέτρα Στρατιώτες ανά Θάλαμος, από 01/10/2026 ως 15/10/2026, μόνο Έχει όπλο: Ναι',
+      'Πόσοι στρατιώτες, ανά «Θάλαμος», από 01/10 ως 15/10, μόνο Έχει όπλο: Ναι',
     );
   });
 });

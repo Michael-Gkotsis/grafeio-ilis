@@ -18,7 +18,9 @@ export function answerSay(t: Table): string {
   const big = at.reduce((a, i) => (totals[i] > totals[a] ? i : a), 0);
   const small = at.reduce((a, i) => (totals[i] < totals[a] ? i : a), 0);
   const mean = totals.reduce((a, b) => a + b, 0) / totals.length;
-  if (totals[big] === totals[small]) return 'Όλες οι ομάδες έχουν ' + fmtNum(totals[big]) + '.';
+  // only the groups with a value are rows: «all have 1» read as if every day had 1 (real-app check 16/12, «Πότε…»)
+  if (totals[big] === totals[small])
+    return 'Όσες έχουν τιμή (' + t.rows.length + ') έχουν όλες ' + fmtNum(totals[big]) + '.';
   return (
     'Το μεγαλύτερο: ' +
     t.rows[big].label +
@@ -30,7 +32,7 @@ export function answerSay(t: Table): string {
     ' (' +
     fmtNum(totals[small]) +
     '). ' +
-    'Μέσος όρος των ομάδων: ' +
+    'Μέσος όρος: ' +
     fmtNum(mean) +
     '.'
   );

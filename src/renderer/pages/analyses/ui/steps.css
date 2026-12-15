@@ -199,6 +199,11 @@
   flex-direction: column;
   gap: var(--gap-2);
 }
+.an__opts--two {
+  /* the 16 sources in two columns, so «Τι θα υπολογίσω;» stays in view */
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
 .an__opt {
   display: flex;
   align-items: center;
@@ -299,6 +304,10 @@
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: var(--gap-3);
   align-items: start;
+}
+.an__answer-grid--one {
+  /* no mark pressed: the chart takes the row (real-app check 16/12: half the page stayed empty) */
+  grid-template-columns: minmax(0, 1fr);
 }
 .an__dock {
   position: sticky;

@@ -152,7 +152,7 @@ describe('the screen «Αναλύσεις»', () => {
   it('a kind opens the steps: the sentence, five chips, the first step and the live answer with its line and note', async () => {
     const wire = await show();
     await kind('who');
-    expect(host?.querySelector('.an__qs')?.textContent).toContain('Μέτρα Στρατιώτες');
+    expect(host?.querySelector('.an__qs')?.textContent).toContain('Πόσοι στρατιώτες');
     expect([...host!.querySelectorAll('.an__step')].map((b) => b.textContent?.replace(/^[\d✓]/, '').split(':')[0])).toEqual([
       'Τι μετράς',
       'Ποιες / Ποιοι',
@@ -207,7 +207,7 @@ describe('the screen «Αναλύσεις»', () => {
   it('a part of the sentence opens its step, and a step that was opened shows ✓', async () => {
     await show();
     await kind('who');
-    await press(byText('.an__qs-part', 'από 01/10/2026'));
+    await press(byText('.an__qs-part', 'από 01/10'));
     expect(text()).toContain('4. Για πότε');
     expect(host?.querySelector('.an__step.is-on')?.textContent).toContain('Για πότε');
     expect(host?.querySelector('.an__step.is-done')?.textContent).toContain('✓');
@@ -238,7 +238,7 @@ describe('the screen «Αναλύσεις»', () => {
     expect(byText('button', 'Μετονομασία')).toBeUndefined();
     await press(exact('Αποθήκευση'));
     const input = document.body.querySelector('input[aria-label="Όνομα της ανάλυσης"]') as HTMLInputElement;
-    expect(input.value).toBe('Στρατιώτες');
+    expect(input.value).toBe('Πόσοι στρατιώτες');
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, 'Η δύναμη μου');
       input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -331,7 +331,7 @@ describe('the screen «Αναλύσεις»', () => {
     expect(last.source).toBe('duties');
     expect(last.by).toEqual([{ field: 'service' }]);
     expect(last.range).toEqual({ from: '2026-10-01', to: TODAY });
-    expect(host?.querySelector('h1')?.textContent).toBe('Υπηρεσίες ανά Υπηρεσία');
+    expect(host?.querySelector('h1')?.textContent).toBe('Πόσες υπηρεσίες, ανά «Υπηρεσία»');
     await press(byText('button', '‹ Οι ερωτήσεις μου'));
     expect(host?.querySelector('.an__kind6')).not.toBeNull();
   });
@@ -358,7 +358,7 @@ describe('the screen «Αναλύσεις»', () => {
     const wire = await show();
     await press(row('ανά βαθμό'));
     await press(byText('button', 'Άλλαξε την ερώτηση'));
-    expect(host?.querySelector('.an__qs')?.textContent).toContain('ανά Βαθμός');
+    expect(host?.querySelector('.an__qs')?.textContent).toContain('ανά «Βαθμός»');
     expect(wire.asked[wire.asked.length - 1].q.by).toEqual([{ field: 'rank' }]);
   });
   it('«Επόμενο ›» and «‹ Πίσω» move between the steps; the last step says «Δες την απάντηση»; the first one goes back to the start page', async () => {

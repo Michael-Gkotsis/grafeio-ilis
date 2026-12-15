@@ -16,14 +16,17 @@ export function StepRows({
   rows,
   onPick,
   children,
+  two,
 }: {
+  /** Two columns (a long list such as the 16 sources of «Τι μετράς»). */
+  two?: boolean;
   label: string;
   rows: Choice[];
   onPick: (key: string) => void;
   children?: ReactNode;
 }) {
   return (
-    <div className="an__opts" role="radiogroup" aria-label={label}>
+    <div className={cx('an__opts', two && 'an__opts--two')} role="radiogroup" aria-label={label}>
       {rows.map((r) => (
         // biome-ignore lint/a11y/useSemanticElements: a radio input cannot hold the count and the reason of a row; the row is a button with role radio
         <button

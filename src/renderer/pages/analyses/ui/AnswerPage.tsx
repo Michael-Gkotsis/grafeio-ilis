@@ -14,6 +14,7 @@ import { answerSay, honestNote } from '../model/say';
 import type { AnalysisModel } from '../model/useAnalysis';
 import { useAnswerSave } from '../model/useAnswerSave';
 import type { KeptModel } from '../model/useKept';
+import { cx } from '../../../shared/lib/cx';
 import { sentenceText, shownKind, titleOf, type BarOrder } from '../model/view';
 import { AnswerDock } from './AnswerDock';
 import { AnswerKinds, OrderPick } from './AnswerBar';
@@ -78,7 +79,7 @@ export function AnswerPage({ m, k }: { m: AnalysisModel; k: KeptModel }) {
         </p>
       )}
       {got && kind && (
-        <div className="an__answer-grid">
+        <div className={cx('an__answer-grid', !m.pick && 'an__answer-grid--one')}>
           <Card>
             {answerSay(got.t) && <p className="an__say">{answerSay(got.t)}</p>}
             <PartResult

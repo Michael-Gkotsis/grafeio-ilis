@@ -172,7 +172,7 @@ describe('the ready analyses on the screen', () => {
     await pics();
     await press(byText('[data-part="strength-rank"] button', 'Άνοιξε στην επεξεργασία'));
     expect(host?.querySelector('.an__qs')).not.toBeNull();
-    expect(host?.querySelector('.an__qs')?.textContent).toContain('ανά Βαθμός');
+    expect(host?.querySelector('.an__qs')?.textContent).toContain('ανά «Βαθμός»');
   });
   it('«Αποθήκευση σε Excel» sends one sheet for each part with the heads and rows', async () => {
     const wire = await show();

@@ -27,7 +27,7 @@ export function StepWhat({ m }: { m: AnalysisModel }) {
   return (
     <>
       <h2 className="an__step-title">1. Τι μετράς</h2>
-      <StepRows label="Τι μετράς" rows={whatChoices(q)} onPick={pick} />
+      <StepRows label="Τι μετράς" rows={whatChoices(q)} onPick={pick} two />
       {note && (
         <p className="an__note" role="status">
           {note}

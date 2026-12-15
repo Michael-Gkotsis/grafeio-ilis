@@ -67,13 +67,25 @@ describe('the sentence and the chips', () => {
     const parts = sentenceParts(q);
     expect(parts.map((p) => p.step)).toEqual([0, 2, 3, 1]);
     expect(parts.map((p) => p.text)).toEqual([
-      'Μέτρα Υπηρεσίες',
-      'ανά Θάλαμος',
-      'από 01/10/2026 ως 15/10/2026',
+      'Πόσες υπηρεσίες',
+      'ανά «Θάλαμος»',
+      'από 01/10 ως 15/10',
       'μόνο Ένοπλη: Ναι',
     ]);
     expect(sentenceParts(base)[1].text).toBe('χωρίς χώρισμα');
     expect(sentenceParts(base)[3].text).toBe('όλα');
+  });
+  it('the question reads as a person asks it (Michael 15/12: no engine words)', () => {
+    const hk: Query = { ...base, source: 'hkai', measure: { kind: 'sum', field: 'avail' }, by: [{ field: 'day' }] };
+    const parts = sentenceParts(hk).map((p) => p.text);
+    expect(parts[0]).not.toMatch(/Μέτρα|Άθροισμα/);
+    expect(parts[1]).toBe('ανά μέρα');
+    expect(sentenceParts({ ...base, range: { from: '2026-12-20', to: '2027-01-05' } })[2].text).toBe(
+      'από 20/12/2026 ως 05/01/2027',
+    );
+    expect(sentenceParts({ ...base, measure: { kind: 'shareTotal' } })[0].text).toBe(
+      'Πόσοι στρατιώτες (% του συνόλου)',
+    );
   });
   it('five steps; the chip says the short answer; a step that was opened is marked once', () => {
     expect(STEPS.map((s) => s.name)).toEqual([

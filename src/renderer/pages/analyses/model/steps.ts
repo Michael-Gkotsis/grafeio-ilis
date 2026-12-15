@@ -10,21 +10,10 @@
 import { dayOrd, daysBetween, type ISODate } from '../../../../core/lib/dates';
 import { SOURCES } from '../../../../core/analytics/sources';
 import type { ChartKind, DateBy, Query } from '../../../../core/analytics/types';
+import { byAsk, rangeAsk, whatAsk } from './askWords';
 import { withDim, withDimBy } from './edit';
 import { kindButtons, kindOfButton, noFit, shownKind, type KindId } from './view';
-import {
-  BY_ORDER,
-  BY_WORDS,
-  dimText,
-  filterText,
-  groupFields,
-  opLabel,
-  opsFor,
-  QUICK,
-  quickOf,
-  rangeText,
-  sourceChoices,
-} from './words';
+import { BY_ORDER, BY_WORDS, dimText, filterText, groupFields, opsFor, QUICK, quickOf, sourceChoices } from './words';
 
 /** The five steps, in the order of the page. */
 export const STEPS = [
@@ -56,16 +45,13 @@ export interface SentencePart {
   step: StepAt;
   text: string;
 }
-/** The question as parts: «Μέτρα Υπηρεσίες», «ανά Θάλαμος», «από … ως …», «μόνο …». */
+/** The question as parts: «Πόσες υπηρεσίες», «ανά «Θάλαμος»», «από 01/12 ως 15/12», «μόνο …» (words of askWords.ts). */
 export function sentenceParts(q: Query): SentencePart[] {
-  const src = SOURCES[q.source].label;
-  const op = q.measure.kind === 'count' ? '' : ' (' + opLabel(q.measure.kind) + ')';
-  const by = (q.by ?? []).map((d, i) => (i ? 'και ανά ' : 'ανά ') + dimText(q.source, d)).join(' ');
   const only = (q.filters ?? []).map((f) => filterText(q.source, f));
   return [
-    { step: 0, text: 'Μέτρα ' + src + op },
-    { step: 2, text: by || 'χωρίς χώρισμα' },
-    { step: 3, text: rangeText(q.range) },
+    { step: 0, text: whatAsk(q) },
+    { step: 2, text: byAsk(q) || 'χωρίς χώρισμα' },
+    { step: 3, text: rangeAsk(q.range) },
     { step: 1, text: only.length ? 'μόνο ' + only.join(', ') : 'όλα' },
   ];
 }
@@ -160,8 +146,11 @@ export function splitChoices(q: Query, slot: 0 | 1, all: boolean, facts: Facts):
     const noOffice = f.key === 'office' && !all ? 'μόνο στην «Όλη η Μονάδα»' : undefined;
     const cuts: (DateBy | null)[] = f.type === 'date' ? BY_ORDER : [null];
     return cuts.map((cut) => {
+      // a yes/no field splits in two: «Ανά Με δικές του ώρες» read badly (real-app check 16/12)
       const label =
-        'Ανά ' + (cut === null ? f.label : f.key === 'day' ? BY_WORDS[cut] : f.label + ' (' + BY_WORDS[cut] + ')');
+        f.type === 'bool'
+          ? f.label + ': ναι ή όχι'
+          : 'Ανά ' + (cut === null ? f.label : f.key === 'day' ? BY_WORDS[cut] : f.label + ' (' + BY_WORDS[cut] + ')');
       const same = other?.field === f.key && (cut === null || (other.by ?? 'day') === cut);
       const off = noOffice ?? (lonely ? 'διάλεξε πρώτα το πρώτο χώρισμα' : same ? 'το έχεις ήδη διαλέξει' : undefined);
       return {
