@@ -101,5 +101,15 @@
   "chart-fg-hi": "Number inside a month-map cell on steps 4-5 (4.5:1 on them).",
   "chart-grid": "Grid lines of a chart: quiet, never competes with the marks.",
   "chart-axis": "Baseline and axis line of a chart, and the crosshair.",
-  "chart-quiet": "Sparkline of a stat tile, the «Άλλα» group and any series that is only context."
+  "chart-quiet": "Sparkline of a stat tile, the «Άλλα» group and any series that is only context.",
+  "end-1": "«Λήξεις» and the jobs of «Σήμερα»: row tint of an end, step 1 of 5 (1 = first day of the warning, 5 = the last day; orange family, text stays foreground).",
+  "end-line-1": "«Λήξεις» and «Σήμερα»: the stripe on the left of an end row, step 1 of 5, stronger as the end comes closer.",
+  "end-2": "«Λήξεις» and the jobs of «Σήμερα»: row tint of an end, step 2 of 5 (1 = first day of the warning, 5 = the last day; orange family, text stays foreground).",
+  "end-line-2": "«Λήξεις» and «Σήμερα»: the stripe on the left of an end row, step 2 of 5, stronger as the end comes closer.",
+  "end-3": "«Λήξεις» and the jobs of «Σήμερα»: row tint of an end, step 3 of 5 (1 = first day of the warning, 5 = the last day; orange family, text stays foreground).",
+  "end-line-3": "«Λήξεις» and «Σήμερα»: the stripe on the left of an end row, step 3 of 5, stronger as the end comes closer.",
+  "end-4": "«Λήξεις» and the jobs of «Σήμερα»: row tint of an end, step 4 of 5 (1 = first day of the warning, 5 = the last day; orange family, text stays foreground).",
+  "end-line-4": "«Λήξεις» and «Σήμερα»: the stripe on the left of an end row, step 4 of 5, stronger as the end comes closer.",
+  "end-5": "«Λήξεις» and the jobs of «Σήμερα»: row tint of an end, step 5 of 5 (1 = first day of the warning, 5 = the last day; orange family, text stays foreground).",
+  "end-line-5": "«Λήξεις» and «Σήμερα»: the stripe on the left of an end row, step 5 of 5, stronger as the end comes closer."
 }

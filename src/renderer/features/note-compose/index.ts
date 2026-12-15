@@ -8,3 +8,4 @@ export { NoteCard, type NoteCardProps } from './ui/NoteCard';
 export { NoteGroup, type NoteGroupProps } from './ui/NoteGroup';
 export { NotesTab, type NotesTabProps } from './ui/NotesTab';
 export { useOpenWho } from './model/useOpenWho';
+export { RemPick, type RemPickProps } from './ui/RemPick';

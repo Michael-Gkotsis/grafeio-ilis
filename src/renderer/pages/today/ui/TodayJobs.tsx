@@ -17,6 +17,10 @@ export interface TodayJobsProps {
   today: ISODate;
 }
 
+/** The tint and stripe of a job that is an end (PE.1): its colour step, red for what ended and wants an answer. */
+const endClass = (t: TodayTask): string | undefined =>
+  t.key === 'endsLate' ? 'tasks__end tasks__end--late' : t.step ? 'tasks__end tasks__end--s' + t.step : undefined;
+
 /** The card «Οι δουλειές της μέρας». */
 export function TodayJobs({ tasks, done, today }: TodayJobsProps) {
   const open = sortJobs(tasks, today);
@@ -29,7 +33,7 @@ export function TodayJobs({ tasks, done, today }: TodayJobsProps) {
       {open.length || done.length ? (
         <ol className="tasks">
           {open.map((t, i) => (
-            <li key={t.key}>
+            <li key={t.key} className={endClass(t)}>
               <span className={'tasks__at' + (dueLabel(t.due, today) ? '' : ' tasks__at--now')}>
                 {dueLabel(t.due, today) || 'Τώρα'}
               </span>

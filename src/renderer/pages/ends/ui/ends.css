@@ -1,0 +1,189 @@
+/*
+ * «Λήξεις» page (BEM block `ends`): the chips, the colour line, the list of ends and the two windows.
+ *
+ * Purpose: the look of pages/ends/ui/*.tsx. A row has a tint and a stripe on the left from five palette steps
+ *   (`--end-1…5`, `--end-line-1…5`): the closer the end, the stronger the step. A red row ended and wants an answer.
+ * Does NOT: style the shared Button, Dialog, Segmented, Switch or PageHeader.
+ * Owner layer: renderer/pages/ends. Imported by pages/pages.css into layer(pages).
+ * Why: tokens only (test/contrast.test.ts), no nesting, no !important, no colour literals, no `style=`.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.ends {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+  min-width: 0;
+}
+.ends__chips,
+.ends__ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+  align-items: center;
+}
+.ends__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+  align-items: center;
+  margin: 0;
+  color: var(--muted-fg);
+  font-size: 13px;
+}
+.ends__ramp {
+  display: inline-flex;
+  gap: 2px;
+}
+.ends__swatch {
+  display: inline-block;
+  width: 22px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+}
+.ends__swatch--s1 {
+  background: var(--end-1);
+  box-shadow: inset 4px 0 0 var(--end-line-1);
+}
+.ends__swatch--s2 {
+  background: var(--end-2);
+  box-shadow: inset 4px 0 0 var(--end-line-2);
+}
+.ends__swatch--s3 {
+  background: var(--end-3);
+  box-shadow: inset 4px 0 0 var(--end-line-3);
+}
+.ends__swatch--s4 {
+  background: var(--end-4);
+  box-shadow: inset 4px 0 0 var(--end-line-4);
+}
+.ends__swatch--s5 {
+  background: var(--end-5);
+  box-shadow: inset 4px 0 0 var(--end-line-5);
+}
+.ends__swatch--late {
+  background: var(--bad-bg);
+  box-shadow: inset 4px 0 0 var(--bad-line);
+}
+
+/* the list: one grid for the head and for every row */
+.ends__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ends__head,
+.ends__row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1.3fr) minmax(0, 1.4fr) 124px auto;
+  gap: var(--gap-3);
+  align-items: center;
+  padding: 8px 12px;
+}
+.ends__head {
+  color: var(--muted-fg);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ends__row {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.ends__row--s1 {
+  background: var(--end-1);
+  box-shadow: inset 4px 0 0 var(--end-line-1);
+}
+.ends__row--s2 {
+  background: var(--end-2);
+  box-shadow: inset 4px 0 0 var(--end-line-2);
+}
+.ends__row--s3 {
+  background: var(--end-3);
+  box-shadow: inset 4px 0 0 var(--end-line-3);
+}
+.ends__row--s4 {
+  background: var(--end-4);
+  box-shadow: inset 4px 0 0 var(--end-line-4);
+}
+.ends__row--s5 {
+  background: var(--end-5);
+  box-shadow: inset 4px 0 0 var(--end-line-5);
+}
+.ends__row--late {
+  background: var(--bad-bg);
+  box-shadow: inset 4px 0 0 var(--bad-line);
+}
+.ends__when,
+.ends__who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ends__when small,
+.ends__who small {
+  color: var(--muted-fg);
+}
+.ends__warn--late {
+  color: var(--bad);
+  font-weight: 700;
+}
+.ends__acts {
+  display: flex;
+  gap: var(--gap-2);
+  justify-content: flex-end;
+}
+
+/* «Θύμισέ μου» */
+.ends__remind {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+}
+
+/* «Μέρες ειδοποίησης» */
+.ends__kinds {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+}
+.ends__kindhead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-3);
+  align-items: center;
+}
+.ends__kindhead b {
+  min-width: 220px;
+}
+.ends__days {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.ends__num {
+  width: 72px;
+}
+.ends__items ul {
+  list-style: none;
+  margin: var(--gap-2) 0 0;
+  padding: 0 0 0 var(--gap-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+.ends__items li {
+  display: flex;
+  gap: var(--gap-3);
+  align-items: center;
+}
+.ends__items li span:first-child {
+  min-width: 160px;
+}

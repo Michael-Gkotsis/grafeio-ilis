@@ -47,6 +47,7 @@ const FAMILY = {
   blue: 'information, links',
   violet: 'Ε.Υ.',
   teal: 'ΔΝ',
+  ember: 'the five steps of an end that comes closer, Λήξεις',
   paper: 'the soft sheet of a file preview in the dark theme',
   slate: 'the grey behind a page preview',
   xl: 'the Excel look of a preview',

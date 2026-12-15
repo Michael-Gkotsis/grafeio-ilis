@@ -105,6 +105,21 @@ for (const [i, name] of navs) {
     R['  ' + name + ' › ' + tabs[j].replace(/\s*\(\d+\)/, '')] = med(ys); D['  ' + name + ' › ' + tabs[j].replace(/\s*\(\d+\)/, '')] = await page.evaluate(() => document.getElementsByTagName('*').length);
   }
 }
+// PE.1: «Λήξεις» has no menu row yet (it comes with the group «Καταστάσεις», PA.1): it opens from the button «Όλες οι λήξεις» of the card «Λήγουν» on «Σήμερα»
+{
+  const xs = [];
+  for (let r = 0; r < REPS; r++) {
+    await clickMs('nav:1');
+    xs.push(await page.evaluate(async () => {
+      const el = [...document.querySelectorAll('.main button')].find(b => b.textContent.includes('Όλες οι λήξεις')); if (!el) return -1;
+      const a = performance.now(); el.click();
+      await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+      return performance.now() - a;
+    }));
+  }
+  if (xs.every(x => x >= 0)) { R['οθόνη Λήξεις'] = med(xs); D['οθόνη Λήξεις'] = await page.evaluate(() => document.getElementsByTagName('*').length); }
+  await clickMs('nav:1');
+}
 // Office levels PR 1.4: a child office shown read only (the office switch of the top bar): its screens are timed like the own ones
 if (await page.$('.topbar__scope .more__btn')) {
   await page.click('.topbar__scope .more__btn');

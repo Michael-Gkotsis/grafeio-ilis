@@ -56,6 +56,8 @@ const TABLE: Record<ScreenId, Omit<ScreenEntry, 'id'>> = {
   hd: { name: 'Ημερήσια Διαταγή', icon: Icon.notes, component: HdTab },
   notes: { name: 'Σημειώσεις', icon: Icon.notes, component: NotesScreen },
   analyses: { name: 'Αναλύσεις', icon: Icon.strength, component: lazyScreen('analyses') },
+  // no menu row yet: it comes with the group «Καταστάσεις» (PA.1); today it opens from «Σήμερα» and Ctrl+K
+  ends: { name: 'Λήξεις', icon: Icon.history, component: lazyScreen('ends') },
   // in the menus only when the office has a parent or children (Shell.tsx)
   exchange: { name: 'Ανταλλαγή', icon: Icon.file, component: lazyScreen('exchange') },
   history: { name: 'Ιστορικό', icon: Icon.history, component: HistoryScreen },
