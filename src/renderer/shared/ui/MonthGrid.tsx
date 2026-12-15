@@ -73,7 +73,8 @@ const Row = memo(function Row({ row, days, lo, hi, wide, todayN }: RowProps) {
     return (
       <tr className={cx('mg-band', row.cls)} data-band={row.id}>
         <th colSpan={wide} scope="colgroup">
-          {row.band}
+          {/* the cell is as wide as the table, so only an inner box can stay at the left while the days scroll */}
+          <span className="mg-band__t">{row.band}</span>
         </th>
       </tr>
     );
