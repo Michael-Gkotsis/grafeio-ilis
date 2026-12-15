@@ -71,6 +71,10 @@ function timesFields(d: Declare) {
   );
 }
 
+/** Where an open record ends: a secondment in «Κινήσεις» (PR 2.32), the rest in «Ιατρικά». */
+const untilText = (type: string) =>
+  'Ισχύει μέχρι να πατήσεις ' + (type === 'APS' ? '«Επιστροφή…» στις Κινήσεις.' : '«Τελειώνει νωρίτερα» στα Ιατρικά.');
+
 /** The date range, «Χωρίς λήξη», the times and the direction of a leave. */
 function datesFields(d: Declare) {
   const { state, cmd, set, t, open } = d;
@@ -87,7 +91,7 @@ function datesFields(d: Declare) {
           />
           <span>
             <b>Χωρίς λήξη</b>
-            <small>Ισχύει μέχρι να πατήσεις «Τελειώνει νωρίτερα» στα Ιατρικά. Στο Excel το «έως» μένει κενό.</small>
+            <small>{untilText(cmd.type)} Στο Excel το «έως» μένει κενό.</small>
           </span>
         </label>
       )}
