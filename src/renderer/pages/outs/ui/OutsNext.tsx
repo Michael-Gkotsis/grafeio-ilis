@@ -5,12 +5,12 @@
 // Owner layer: renderer/pages/outs. Why: it replaces the counters bar; the counters moved to the dock «Το χαρτί».
 // Covering test: test/screens-main.test.ts, test/outs-page-view.test.ts.
 import { Button, NextStep } from '../../../shared/ui';
+import { canLeft } from '../model/outsPress';
 import type { Outs } from '../model/useOuts';
 
 /** The banner. */
 export const outsNext = (o: Outs) => {
-  const can = o.people.length - o.cantN;
-  if (o.nChanges)
+    if (o.nChanges)
     return (
       <NextStep
         tone="warn"
@@ -43,12 +43,22 @@ export const outsNext = (o: Outs) => {
       </NextStep>
     );
   const all = o.room == null;
+  // P-067 b: after a save the banner counts again: «N ακόμα μπορούν», the ones that already have a choice are not counted
+  const allowed = o.people.length - o.cantN;
+  const left = canLeft(o.people, o.reasons, o.aways, o.draft, null).length;
+  const leftHere = all ? left : canLeft(o.people, o.reasons, o.aways, o.draft, o.room).length;
   return (
     <NextStep
       tone="info"
-      title={can + ' μπορούν να βγουν, ' + o.cantN + ' δεν μπορούν'}
+      title={
+        left === allowed
+          ? allowed + ' μπορούν να βγουν, ' + o.cantN + ' δεν μπορούν'
+          : left
+            ? left + ' ακόμα μπορούν να βγουν (' + (allowed - left) + ' έχουν ήδη επιλογή), ' + o.cantN + ' δεν μπορούν'
+            : 'Όλοι όσοι μπορούν έχουν ήδη επιλογή (' + allowed + '), ' + o.cantN + ' δεν μπορούν'
+      }
       actions={
-        o.autoDay === 'on' ? null : (
+        o.autoDay === 'on' || !leftHere ? null : (
           <Button onClick={o.allCan} data-tip="Βάζει «Έξοδος» σε όλους όσοι επιτρέπεται και δεν έχουν ήδη επιλογή">
             {all ? 'Βγάλε όλους όσοι μπορούν' : 'Θάλαμος ' + o.room + ': βγάλε όσους μπορούν'}
           </Button>
