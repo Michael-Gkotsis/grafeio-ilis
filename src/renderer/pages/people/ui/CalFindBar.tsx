@@ -7,6 +7,7 @@
 import { dm } from '../../../../core/lib/dates';
 import type { CalUnit } from '../../../../core/cadre/monthCal';
 import { UNIT } from '../../../../core/model/unit';
+import { roomName, type RoomsIn } from '../../../../shared/domain';
 import { FindBar, type FindChip, type FindOption } from '../../../shared/ui';
 import { findOn, STATE_WORDS, type CalFind } from '../model/calFind';
 import type { CalFinder } from '../model/useCalFind';
@@ -14,9 +15,9 @@ import type { CalFinder } from '../model/useCalFind';
 const ALL = (word: string): FindOption => ({ value: '', label: word });
 
 /** The first heading of the table: «Στρατιώτης», or with a filter on «Θ3 · 11 στρατιώτες». */
-export function calTitle(find: CalFind, shown: number): string {
+export function calTitle(find: CalFind, shown: number, st?: RoomsIn): string {
   if (!findOn(find)) return 'Στρατιώτης';
-  return (find.room ? 'Θ' + find.room + ' · ' : '') + shown + ' στρατιώτες';
+  return (find.room ? roomName(st, Number(find.room)) + ' · ' : '') + shown + ' στρατιώτες';
 }
 
 /** Props of `CalFindBar`. */
@@ -32,7 +33,7 @@ export function CalFindBar({ F, units, unit, onUnit }: CalFindBarProps) {
   const { find, rooms, ranks, counts, refDate, set } = F;
   const stateWord = (st: string) => STATE_WORDS.find((x) => x[0] === st)?.[1] ?? '';
   const chips: FindChip[] = [
-    find.room && { key: 'room', text: 'Θάλαμος: Θ' + find.room, onClear: () => set({ room: '' }) },
+    find.room && { key: 'room', text: 'Θάλαμος: ' + roomName(F.settings, Number(find.room)), onClear: () => set({ room: '' }) },
     find.rank && { key: 'rank', text: 'Βαθμός: ' + find.rank, onClear: () => set({ rank: '' }) },
     find.st && { key: 'st', text: 'Κατάσταση: ' + stateWord(find.st), onClear: () => set({ st: '' }) },
   ].filter((c): c is FindChip => !!c);

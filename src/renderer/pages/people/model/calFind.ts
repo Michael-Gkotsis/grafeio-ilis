@@ -12,6 +12,7 @@ import { normGreek } from '../../../../core/lib/text';
 import { coversDay, TYPES, type Status } from '../../../../core/model/status';
 import { moveStatus } from '../../../../core/people/kinds';
 import type { FindOption } from '../../../shared/ui';
+import { roomName, type RoomsIn } from '../../../../shared/domain';
 
 /** The choices of «Κατάσταση»; '' = Όλοι. */
 export type CalState = '' | 'present' | 'leave' | 'med' | 'skip' | 'noduty' | 'duty';
@@ -133,9 +134,9 @@ export function stateCounts(rows: CalRow[], f: CalFind, ref: number, facts: DayF
 }
 
 /** The rooms of the soldiers in `rows`, in room order; empty when nobody has a room (the select is then not drawn). */
-export function roomChoices(rows: CalRow[]): FindOption[] {
+export function roomChoices(rows: CalRow[], st?: RoomsIn): FindOption[] {
   const rooms = [...new Set(rows.map((r) => r.p.room).filter((x): x is number => x != null))].sort((a, b) => a - b);
-  return rooms.map((n) => ({ value: String(n), label: 'Θ' + n }));
+  return rooms.map((n) => ({ value: String(n), label: roomName(st, n) }));
 }
 
 /** The ranks of the soldiers in `rows`, in the order they first appear (the rows are in room and name order). */

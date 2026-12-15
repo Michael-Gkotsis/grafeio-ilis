@@ -4,7 +4,7 @@
 // Does NOT: place anybody, decide who is allowed (`unavailable` and `order` come in) or draw (ui/SeatPickDialog.tsx).
 // Owner layer: renderer/pages/guard. Why: the split is pure, so a test checks it with no screen.
 // Covering test: test/ux-seat-pick.test.ts.
-import type { AppState, Person } from '../../../../shared/domain';
+import type { AppState, Person, RoomsIn } from '../../../../shared/domain';
 import type { ISODate } from '../../../../shared/dates';
 import { strictOnly } from '../../../../shared/rules';
 import { searchPeople } from '../../../entities/person';
@@ -39,15 +39,17 @@ export interface SeatPickInput {
   orderExit?: number[];
   /** Only the people of this room (a cadre member has none). Missing = everybody. */
   room?: number | null;
+  /** The settings: a room is found by its own name too (PR 2.29). */
+  settings?: RoomsIn;
 }
 
 /**
  * @returns `exit`: only the exit is in the way (PR 2.19, in the order of `orderExit`); `can`: the allowed people, first the ones in `order` (as it is), then any other allowed person in the
  * order of the search; `cannot`: everyone else, with the reason.
  */
-export function seatPickRows({ people, order, holder, unavailable, q, exitOnly, orderExit, room }: SeatPickInput): SeatRows {
+export function seatPickRows({ people, order, holder, unavailable, q, exitOnly, orderExit, room, settings }: SeatPickInput): SeatRows {
   const rank = new Map(order.map((id, i) => [id, i]));
-  const all = searchPeople(people, q).filter((p) => p.id !== holder && (room == null || p.room === room));
+  const all = searchPeople(people, q, settings).filter((p) => p.id !== holder && (room == null || p.room === room));
   const rows = all.map((p) => ({ p, why: unavailable(p) }));
   const can = rows
     .filter((x) => !x.why)

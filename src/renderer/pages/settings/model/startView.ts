@@ -58,7 +58,9 @@ export function startSteps(
       title: 'Θάλαμοι και ουλαμοί',
       text: 'Από αυτούς βγαίνουν οι εξοδούχοι και οι υπηρεσίες ανά θάλαμο.',
       done: roomsDone,
-      now: `${rooms.n} θάλαμοι · ${platoons} ${platoons === 1 ? 'ουλαμός' : 'ουλαμοί'}`,
+      now:
+        (rooms.n === 0 ? 'Χωρίς θαλάμους' : `${rooms.n} θάλαμοι`) +
+        ` · ${platoons} ${platoons === 1 ? 'ουλαμός' : 'ουλαμοί'}`,
       ...(roomsDone ? {} : { example: true }),
       tab: 'rooms',
     },

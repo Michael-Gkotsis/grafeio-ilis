@@ -4,6 +4,7 @@
 // Does NOT: hold state (model/useOuts.ts) or save anything itself (`o.setConfirm` opens the old confirm dialog).
 // Owner layer: renderer/pages/outs. Why: it replaces the counters bar; the counters moved to the dock «Το χαρτί».
 // Covering test: test/screens-main.test.ts, test/outs-page-view.test.ts.
+import { roomLong } from '../../../../shared/domain';
 import { Button, NextStep } from '../../../shared/ui';
 import { canLeft } from '../model/outsPress';
 import type { Outs } from '../model/useOuts';
@@ -23,7 +24,7 @@ export const outsNext = (o: Outs) => {
                 onClick={o.allCan}
                 data-tip="Βάζει «Έξοδος» σε όσους επιτρέπεται και δεν έχουν ήδη επιλογή"
               >
-                {o.room == null ? 'Βγάλε όλους όσοι μπορούν' : 'Θάλαμος ' + o.room + ': βγάλε όσους μπορούν'}
+                {o.room == null ? 'Βγάλε όλους όσοι μπορούν' : roomLong(o.settings, o.room) + ': βγάλε όσους μπορούν'}
               </Button>
             )}
             <Button
@@ -60,7 +61,7 @@ export const outsNext = (o: Outs) => {
       actions={
         o.autoDay === 'on' || !leftHere ? null : (
           <Button onClick={o.allCan} data-tip="Βάζει «Έξοδος» σε όλους όσοι επιτρέπεται και δεν έχουν ήδη επιλογή">
-            {all ? 'Βγάλε όλους όσοι μπορούν' : 'Θάλαμος ' + o.room + ': βγάλε όσους μπορούν'}
+            {all ? 'Βγάλε όλους όσοι μπορούν' : roomLong(o.settings, o.room!) + ': βγάλε όσους μπορούν'}
           </Button>
         )
       }

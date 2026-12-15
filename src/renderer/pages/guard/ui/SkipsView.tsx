@@ -8,7 +8,7 @@
 // Covering test: test/screens-main.test.ts, test/guard-page-view.test.ts.
 import type { ChangeEvent, KeyboardEvent } from 'react';
 import { dayName, daysBetween, dm } from '../../../../shared/dates';
-import { shortName } from '../../../../shared/domain';
+import { roomWord, shortName } from '../../../../shared/domain';
 import { statOf } from '../../../../shared/rules';
 import { PersonPicker, RkName, rkShort } from '../../../entities/person';
 import { cx } from '../../../shared/lib/cx';
@@ -39,7 +39,7 @@ function skipRow(m: SkipsModel, x: SkipItem, tone: string, onPerson: SkipsViewPr
           </b>
         </button>
         <small>
-          {x.p.room != null ? 'Θ' + x.p.room : ''}
+          {x.p.room != null ? roomWord(m.state.settings, x.p.room) : ''}
           {last ? (x.p.room != null ? ' · ' : '') + 'τελευταία υπηρεσία ' + dm(last) : ''}
         </small>
       </span>

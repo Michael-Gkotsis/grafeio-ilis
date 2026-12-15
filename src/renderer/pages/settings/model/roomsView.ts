@@ -5,7 +5,7 @@
 //   without a render.
 // Covering test: test/settings-rooms-view.test.ts.
 import type { AppState, Person, Platoon, RoomSettings } from '../../../../shared/domain';
-import { makePlatoons, platoonsOf, roomCfg } from '../../../../shared/domain';
+import { makePlatoons, platoonsOf, roomCfg, roomNamesFor } from '../../../../shared/domain';
 
 /** The two weekend days that have their own out-rooms: 6 = Saturday, 0 = Sunday (JS weekday numbers). */
 export type OutDay = 6 | 0;
@@ -17,6 +17,8 @@ export interface RoomsForm {
   per: number;
   pl: Platoon[];
   out: OutRooms;
+  /** Own room names, one per room 1..n ('' = «Θ4» as always; PR 2.29). */
+  names: string[];
 }
 
 /** Most rooms the number box accepts. */
@@ -29,6 +31,21 @@ export const same = (a: Platoon[], b: Platoon[]) => JSON.stringify(a) === JSON.s
 export const roomsTxt = (r: number[]) => (r.length ? r.join(', ') : 'κανένας');
 /** A number box value as a whole number in 1..max (empty or invalid = 1). */
 export const num = (v: string, max: number) => Math.min(max, Math.max(1, Math.floor(+v || 1)));
+/** The number of rooms: a whole number in 0..max (empty or invalid = 0: the unit has no rooms; PR 2.29). */
+export const numRooms = (v: string, max: number) => Math.min(max, Math.max(0, Math.floor(+v || 0)));
+/** The names list for `n` rooms: kept names, '' for new rooms, cut for removed ones. */
+export const fitNames = (names: string[], n: number): string[] => Array.from({ length: n }, (_, i) => names[i] ?? '');
+/** One name as it is stored: trimmed, inner blanks collapsed. */
+export const cleanName = (x: string) => x.trim().replace(/\s+/g, ' ');
+/** Why the names cannot be saved (two rooms with the same name, or a name that is another room's «Θ3»), or `null`. */
+export function namesProblem(names: string[]): string | null {
+  const own = names.map(cleanName);
+  const key = (x: string) => x.toLocaleUpperCase('el');
+  const dup = own.find((x, i) => x && own.findIndex((y) => key(y) === key(x)) !== i);
+  if (dup) return 'Δύο θάλαμοι λέγονται «' + dup + '».';
+  const clash = own.find((x, i) => x && /^Θ\d+$/i.test(x) && key(x) !== 'Θ' + (i + 1));
+  return clash ? 'Το όνομα «' + clash + '» είναι το όνομα άλλου θαλάμου.' : null;
+}
 
 /**
  * Click on a room chip of platoon `i`: the room goes to that platoon (leaving whichever had it); a room that already
@@ -95,6 +112,7 @@ export const storedRooms = (settings: AppState['settings'], rules: AppState['rul
     per: cfg.per,
     pl: platoonsOf(settings),
     out: outRoomsOf(rules),
+    names: roomNamesFor(settings),
   };
 };
 /** The form differs from what is stored. */
@@ -109,9 +127,22 @@ export const cleanPlatoons = (pl: Platoon[]): Platoon[] =>
 export function roomsSave(form: RoomsForm): { rooms: RoomSettings; text: string } {
   const { n, per, pl } = form;
   const clean = cleanPlatoons(pl);
-  const rooms: RoomSettings = { n, per, ...(same(clean, makePlatoons(n, per)) ? {} : { platoons: clean }) };
+  // the names are kept only when a room has one (an unnamed unit stores exactly what it stored before)
+  const names = fitNames(form.names, n).map(cleanName);
+  const named = names.some(Boolean);
+  const rooms: RoomSettings = {
+    n,
+    per,
+    ...(same(clean, makePlatoons(n, per)) ? {} : { platoons: clean }),
+    ...(named ? { names } : {}),
+  };
   return {
     rooms,
-    text: 'θάλαμοι ' + n + ', ουλαμοί ' + clean.map((u) => u.name + ' (' + roomsTxt(u.rooms) + ')').join(', '),
+    text:
+      'θάλαμοι ' +
+      n +
+      (named ? ' (' + names.map((x, i) => x || 'Θ' + (i + 1)).join(', ') + ')' : '') +
+      ', ουλαμοί ' +
+      clean.map((u) => u.name + ' (' + roomsTxt(u.rooms) + ')').join(', '),
   };
 }

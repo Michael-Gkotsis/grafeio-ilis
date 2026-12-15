@@ -39,7 +39,7 @@ export function toDays(s: Pick<AppState, 'rules'>, draft: RoomsDraft): { date: I
 export const dayTitle = (d: ISODate): string => DOW_FULL[weekday(d)] + ' ' + dm(d);
 
 /** What the rule of «Κανόνες υπηρεσιών» says for a day: «θάλαμοι 1–4» or «κανένας περιορισμός». */
-export function ruleLine(s: Pick<AppState, 'rules'>, d: ISODate): string {
+export function ruleLine(s: Pick<AppState, 'rules' | 'settings'>, d: ISODate): string {
   const rule = outRoomsOn(s.rules, d);
-  return rule?.length ? 'θάλαμοι ' + roomsTxt(rule) : 'κανένας περιορισμός';
+  return rule?.length ? 'θάλαμοι ' + roomsTxt(rule, s.settings) : 'κανένας περιορισμός';
 }

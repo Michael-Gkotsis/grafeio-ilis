@@ -6,7 +6,7 @@
 // Covering tests: test/imer.test.ts, test/prp150-imer-month.test.ts.
 import { MONTHS, today, type ISODate } from '../shared/dates';
 import { upperOrd } from '../shared/text';
-import { roomTxt, type AppState, type DutyKind, type Person } from '../shared/domain';
+import { roomPaperWord, type AppState, type DutyKind, type Person, type Settings } from '../shared/domain';
 import { rankTxt } from '../shared/ranks';
 import { colName, fitBook, sheetSafe } from './xlsx';
 import { fileNameOf } from '../shared/fileNames';
@@ -39,8 +39,8 @@ const border = { top: thin, left: thin, bottom: thin, right: thin };
 const gray = { type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb: 'FFD9D9D9' } };
 const light = { type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb: 'FFF2F2F2' } };
 
-/** The room as the app writes it («Θ4»); empty for a person with no room. */
-const roomCell = (p: Person): string => (p.room == null ? '' : roomTxt(p));
+/** The room as the app writes it («Θ4», the own name in capitals, empty with 0 rooms); empty for a person with no room. */
+const roomCell = (p: Person, st: Settings): string => roomPaperWord(st, p.room);
 
 /** The legend: the codes of the table «Κωδικοί…», then the duty codes. */
 function legendOf(s: AppState): [string, string][] {
@@ -129,7 +129,7 @@ function headBlock(
 }
 
 /** The heading row, one row per soldier and the Π / Α totals under the days. */
-function bodyRows(ws: Ws, x: Sheet, days: ISODate[], head: number, look: Look): void {
+function bodyRows(ws: Ws, x: Sheet, days: ISODate[], head: number, look: Look, st: Settings): void {
   const { al, FT } = look;
   const heads = ['Α/Α', 'ΒΑΘΜΟΣ', 'Ο-Σ', 'ΕΠΙΘΕΤΟ', 'ΟΝΟΜΑ', 'ΠΑΤΡΩΝΥΜΟ', 'ΘΑΛ.', ...days.map((d) => +d.slice(8, 10))];
   for (const [i, h] of heads.entries()) {
@@ -142,7 +142,7 @@ function bodyRows(ws: Ws, x: Sheet, days: ISODate[], head: number, look: Look): 
   }
   for (const [i, p] of x.g.rows.entries()) {
     const row = ws.getRow(head + 1 + i);
-    const fixed = [i + 1, rankTxt(p), p.spec, p.last, p.first, p.father || '', roomCell(p)];
+    const fixed = [i + 1, rankTxt(p), p.spec, p.last, p.first, p.father || '', roomCell(p, st)];
     for (const [k, v] of fixed.entries()) {
       const c = row.getCell(k + 1);
       c.value = typeof v === 'string' ? upperOrd(v) : v;
@@ -198,7 +198,7 @@ function legendRows(ws: Ws, legend: [string, string][], from: number, look: Look
 }
 
 /** Column widths and the frozen pane. */
-function widths(ws: Ws, x: Sheet, legend: [string, string][], look: Look): void {
+function widths(ws: Ws, x: Sheet, legend: [string, string][], look: Look, st: Settings): void {
   const { fitWidth } = look;
   const rows = x.g.rows;
   ws.getColumn(1).width = fitWidth(4, [rows.length]);
@@ -225,7 +225,7 @@ function widths(ws: Ws, x: Sheet, legend: [string, string][], look: Look): void 
   );
   ws.getColumn(7).width = fitWidth(
     5,
-    rows.map((p) => roomCell(p)),
+    rows.map((p) => roomCell(p, st)),
     8,
   );
   for (let i = 0; i < x.tot.length; i++) {
@@ -269,9 +269,9 @@ export async function imerBook(s: AppState, o: ImerReq): Promise<Made> {
       },
     });
     const { unitHead, c0 } = headBlock(ws, s, x, days, title, look);
-    bodyRows(ws, x, days, HEAD, look);
+    bodyRows(ws, x, days, HEAD, look, s.settings);
     const foot = legendRows(ws, legend, HEAD + x.g.rows.length + 4, look);
-    widths(ws, x, legend, look);
+    widths(ws, x, legend, look, s.settings);
     ws.views = [{ state: 'frozen', xSplit: FIXED, ySplit: HEAD }];
     ws.pageSetup.printTitlesRow = HEAD + ':' + HEAD;
     marks.push({
