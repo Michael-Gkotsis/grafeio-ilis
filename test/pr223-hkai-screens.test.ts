@@ -12,7 +12,7 @@ import { isLeavesClosedWarning, leavesClosedText } from '../src/core/hkai/hkaiTe
 import { vehSwitchShown } from '../src/renderer/features/hk-veh-switch';
 import { eachOnce } from '../src/renderer/features/hk-rows/model/useHkRows';
 import { ROUTES, searchSettings, isTabWhere } from '../src/renderer/pages/settings/model/settingsIndex';
-import { kindRenamed, retireFile, retireRenamed } from '../src/main/features/exports/renamedKind';
+import { followRename, kindRenamed, retireFile, retireRenamed } from '../src/main/features/exports/renamedKind';
 import type { OutRec } from '../src/main/app/types';
 import { fakeState } from './fixtures';
 
@@ -105,6 +105,26 @@ describe('ΗΚΑΙ → ΗΚΑΛ: το παλιό αρχείο της μέρας 
     const prev = fs.readdirSync(path.join(dir, '_προηγούμενα'));
     expect(prev).toHaveLength(1);
     expect(prev[0]).toMatch(/^ΗΚΑΙ 18-01-2027 @ \d{4}-\d{2}-\d{2} \d{6}\.xlsx$/);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  it('followRename: η αυτόματη ενημέρωση γράφει με το νέο όνομα, και όταν το παλιό αρχείο λείπει', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pr223-'));
+    const old = path.join(dir, 'ΗΚΑΙ 18-01-2027.xlsx');
+    fs.writeFileSync(old, 'x');
+    const o = { kind: 'hkai', date: '2027-01-18', file: old, printedAt: '07:35' } as unknown as OutRec;
+    followRename(o, 'ΗΚΑΛ 18-01-2027.xlsx');
+    expect(o.file).toBe(path.join(dir, 'ΗΚΑΛ 18-01-2027.xlsx'));
+    expect(o.printedAt).toBeUndefined();
+    expect(fs.existsSync(old)).toBe(false);
+    expect(fs.readdirSync(path.join(dir, '_προηγούμενα'))).toHaveLength(1);
+    // the user deleted the old file: no error, the record still follows the new name
+    const gone = {
+      kind: 'hkai',
+      date: '2027-01-18',
+      file: path.join(dir, 'ΗΚΑΙ 19-01-2027.xlsx'),
+    } as unknown as OutRec;
+    expect(() => followRename(gone, 'ΗΚΑΛ 19-01-2027.xlsx')).not.toThrow();
+    expect(path.basename(gone.file)).toBe('ΗΚΑΛ 19-01-2027.xlsx');
     fs.rmSync(dir, { recursive: true, force: true });
   });
   it('retireFile throws for a missing file (retireRenamed then keeps that record)', () => {

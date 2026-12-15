@@ -64,7 +64,8 @@ export function retireRenamed(all: OutRec[], made: Pick<OutRec, 'file' | 'kind' 
  */
 export function followRename(o: OutRec, newName: string): void {
   if (!kindRenamed(path.basename(o.file), newName)) return;
-  retireFile(o.file);
+  // a file the user already moved or deleted has nothing to retire; the record still follows the new name
+  if (fs.existsSync(o.file)) retireFile(o.file);
   o.file = path.join(path.dirname(o.file), newName);
   o.printedAt = o.printedDay = o.printedHash = o.printedSeats = undefined;
 }
