@@ -187,3 +187,6 @@ export function AssetTableRow(p: AssetTableRowProps) {
     </div>
   );
 }
+
+/** The «Χρεωμένο σε» cell, also used by the rows of the view «Ανά τύπο» (WeaponLine.tsx). */
+export { HolderCell };
