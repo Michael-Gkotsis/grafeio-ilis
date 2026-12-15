@@ -198,6 +198,20 @@ describe('journal: on', () => {
     same(replay(base, rowsOf(st)), model(st.state));
     st.close();
   });
+  it('a list of records whose order changed is ONE row with the whole list (a receiver adds new entries at the end)', async () => {
+    const st = await open(tmp());
+    const [a, b, c] = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]; // the same objects: only the order and the list change
+    st.commit({ ...st.state, notes: [a, b] as never });
+    const n0 = journalHead(dbOf(st)).next - 1;
+    st.commit({ ...st.state, notes: [b, a] as never });
+    st.commit({ ...st.state, notes: [b, a, c] as never });
+    st.commit({ ...st.state, notes: [a, c] as never });
+    const rows = rowsOf(st, n0);
+    expect(rows.map((r) => r.key)).toEqual(['notes', 'notes|c', 'notes|b']);
+    expect(JSON.parse(rows[0].data ?? '')).toEqual([{ id: 'b' }, { id: 'a' }]);
+    expect(rows[2].data).toBeNull();
+    st.close();
+  });
   it('the rows are in the file: close, reopen, the numbers go on', async () => {
     const dir = tmp();
     let st = await open(dir);

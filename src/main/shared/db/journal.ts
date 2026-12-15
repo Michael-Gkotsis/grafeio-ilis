@@ -95,11 +95,27 @@ export class Changes {
     }
     const b = entriesOf(k, before);
     const a = entriesOf(k, after);
+    // a list of records keeps its order on the copy only when the kept ones stay in order and the new ones come last
+    // (a receiver adds a new entry at the end); else ONE row with the whole list
+    if (KV_ENTRIES[k] === 'ids' && !sameOrder([...b.keys()], [...a.keys()])) {
+      this.rows.push({ area, tbl: 'kv', key: k, data: whole });
+      return;
+    }
     const d = diffMap(b, a);
     for (const e of [...d.changed, ...d.added])
       this.rows.push({ area, tbl: 'kv', key: `${k}|${e}`, data: JSON.stringify(a.get(e)) ?? null });
     for (const e of d.removed) this.rows.push({ area, tbl: 'kv', key: `${k}|${e}`, data: null });
   }
+}
+
+/** True when `after` = the keys of `before` that stay, in the same order, then the new keys. */
+function sameOrder(before: string[], after: string[]): boolean {
+  const kept = new Set(after);
+  const stay = before.filter((x) => kept.has(x));
+  const old = new Set(before);
+  const added = after.filter((x) => !old.has(x));
+  const want = [...stay, ...added];
+  return want.length === after.length && want.every((x, i) => x === after[i]);
 }
 
 const getMeta = (db: Database, key: string): string | null => {
