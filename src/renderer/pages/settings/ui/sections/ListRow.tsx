@@ -342,7 +342,13 @@ export function listRow(m: ListsModel, r: ListRow) {
   return (
     <li key={r.name} className={r.hidden ? 'muted' : ''}>
       <b style={r.hidden ? { textDecoration: 'line-through' } : undefined}>{r.name}</b>
-      {r.builtin ? <Badge tone="outline">βασικό</Badge> : <Badge tone="info">δικό σου</Badge>}
+      {r.builtin ? (
+        <Badge tone="outline">βασικό</Badge>
+      ) : r.derived ? (
+        <Badge tone="outline">από τους υπάρχοντες</Badge>
+      ) : (
+        <Badge tone="info">δικό σου</Badge>
+      )}
       {rowEditor(m, r)}
       {(id === 'subUnits' || id === 'eids') && !r.builtin && subUnitTools(m, r)}
       {planCodeInput(m, r)}

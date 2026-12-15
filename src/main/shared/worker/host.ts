@@ -21,6 +21,7 @@ import { listModelOf, listTry } from '../../tplLists';
 import { hkModelOf, mapModelOf, mapTry, sideModelOf } from '../../cellMapModel';
 import { mapSource } from '../../cellMapCarry';
 import { loadMirror, mergedOf, officeRowsOf } from '../db/mirror';
+import { makeFacts, staleFacts } from '../facts';
 import { buildTemplate, fillReport, placeSheets, previewReport, previewTemplate } from '../../reports';
 import type { AppState } from '../../../shared/domain';
 import { xlLook } from '../../../shared/xlLook';
@@ -92,6 +93,8 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
   mirrorState: (dir, wasm, id) => keepAmbient(loadMirror(dir, wasm, id)),
   officeRows: (dir, wasm, children, date, remindDays) =>
     keepAmbient(officeRowsOf(dir, wasm, children, date, remindDays)),
+  makeFacts: (dir, wasm, id, today) => keepAmbient(makeFacts(dir, wasm, id, today)),
+  staleFacts: async (dir, children, today) => staleFacts(dir, children, today),
   mergedState: (dir, wasm, children) => keepAmbient(mergedOf(dir, wasm, children, state.settings)),
 };
 
