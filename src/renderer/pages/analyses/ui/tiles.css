@@ -1,0 +1,286 @@
+/*
+ * «Αναλύσεις» L25.12b (BEM block `an`): the strip of small tiles, the editor of a tile and the people panel.
+ *
+ * Purpose: the look of ui/TileStrip.tsx, TileEditor.tsx and PressPanel.tsx.
+ * Does NOT: style the cards (measures.css), Select, Button or Card (shared/ui).
+ * Owner layer: renderer/pages/analyses. Imported by pages/pages.css into layer(pages).
+ * Why: the tints are the ones of «Η Ίλη τώρα» (today.css: bar, ok, warn, bad, card), palette tokens only. The row is a grid
+ *   with at most 6 columns (each column is at least a sixth of the row) that wraps on a narrow window. A grid child inside
+ *   a button gets no width in Chromium 108, so the lists of the tile are plain blocks and the svg has `width: 100%`.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.an__tiles {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-2);
+}
+.an__tilerow {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(112px, calc((100% - 5 * var(--gap-3)) / 6)), 1fr));
+  gap: var(--gap-3);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.an__tilewrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.an__tile {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  min-height: 92px;
+  padding: var(--gap-3) var(--gap-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.an__tile:focus-visible,
+.an__tile-edit:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.an__tile.is-on {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.an__tile:hover {
+  filter: brightness(0.97);
+}
+.an__tile--dark {
+  background: var(--bar);
+  color: var(--bar-fg);
+  border-color: var(--bar);
+}
+.an__tile--ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+  border-color: var(--ok);
+}
+.an__tile--warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-color: var(--warn);
+}
+.an__tile--bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+  border-color: var(--bad);
+}
+.an__tile--white {
+  background: var(--card);
+  color: var(--foreground);
+}
+.an__tile-n {
+  /* the text font, as in the mockup: the mono font of «Η Ίλη τώρα» puts a wide gap after the comma of «95,2%» */
+  display: block;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.an__tile-n.is-empty {
+  font-family: inherit;
+  font-size: var(--t-md);
+}
+.an__tile-l {
+  display: block;
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.an__tile-u {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--t-xs);
+  opacity: 0.9;
+}
+.an__tspark {
+  display: block;
+  width: 100%;
+  height: 26px;
+  margin-top: var(--gap-1);
+}
+.an__tspark-line {
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.an__tspark-dot {
+  fill: currentcolor;
+}
+.an__tspark-limit {
+  stroke: currentcolor;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.6;
+}
+.an__tile-edit {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font-size: var(--t-sm);
+  line-height: 1.6;
+  cursor: pointer;
+  opacity: 0.7;
+}
+.an__tilewrap--dark {
+  color: var(--bar-fg);
+}
+.an__tilewrap--ok {
+  color: var(--ok);
+}
+.an__tilewrap--warn {
+  color: var(--warn);
+}
+.an__tilewrap--bad {
+  color: var(--bad);
+}
+.an__tilewrap--white {
+  color: var(--foreground);
+}
+.an__tilewrap:hover .an__tile-edit,
+.an__tile-edit:focus-visible {
+  opacity: 1;
+}
+
+/* the editor and the people panel side by side when they fit, else one under the other */
+.an__tpanels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: var(--gap-3);
+  align-items: start;
+}
+.an__ted {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: var(--gap-3) var(--gap-4);
+  align-items: start;
+}
+.an__ted-l {
+  padding-top: 6px;
+  color: var(--muted-fg);
+  font-weight: 600;
+}
+.an__ted-f {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  min-width: 0;
+}
+.an__tcolours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+}
+.an__tcolour {
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.an__tcolour.is-on {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.an__tcolour--dark {
+  background: var(--bar);
+  color: var(--bar-fg);
+  border-color: var(--bar);
+}
+.an__tcolour--ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+  border-color: var(--ok);
+}
+.an__tcolour--warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-color: var(--warn);
+}
+.an__tcolour--bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+  border-color: var(--bad);
+}
+.an__tcolour--white,
+.an__tcolour--limit {
+  background: var(--card);
+  color: var(--foreground);
+}
+.an__tlimit {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.an__tlimit-n {
+  width: 90px;
+}
+.an__tchecks {
+  gap: var(--gap-1);
+}
+.an__terr {
+  color: var(--bad);
+}
+.an__tfoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+  margin-top: var(--gap-4);
+}
+.an__press {
+  max-height: 340px;
+  overflow-y: auto;
+}
+.an__pgroup {
+  padding-bottom: var(--gap-2);
+  border-bottom: 1px solid var(--border);
+}
+.an__pgroup:last-child {
+  border-bottom: 0;
+}
+.an__pgroup-head {
+  display: flex;
+  justify-content: space-between;
+  margin: var(--gap-2) 0 var(--gap-1);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.an__press .an__who {
+  columns: 1;
+  max-height: none;
+  margin: 0;
+}
+.an__pname {
+  padding: 0;
+  text-align: left;
+  text-decoration: none;
+  color: var(--foreground);
+}
+.an__pname:hover {
+  text-decoration: underline;
+}
+.an__pbar {
+  display: flex;
+  gap: var(--gap-2);
+  margin-top: var(--gap-3);
+}

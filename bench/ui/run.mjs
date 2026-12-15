@@ -278,6 +278,28 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
   }
   R['Αναλύσεις › άνοιγμα μεγέθους'] = med(xs.measure); R['Αναλύσεις › πίσω στα μεγέθη μου'] = med(xs.measureBack); R['Αναλύσεις › Νέα ερώτηση… (γκαλερί)'] = med(xs.gallery); R['Αναλύσεις › άνοιγμα ερώτησης από την γκαλερί'] = med(xs.card); R['Αναλύσεις › Λίστα δεδομένων'] = med(xs.list); R['Αναλύσεις › πίσω στις ερωτήσεις'] = med(xs.back); R['Αναλύσεις › έτοιμη ανάλυση'] = med(xs.ready);
 }
+// L25.12b: the strip of tiles on «Τα μεγέθη μου»: the editor opens (and «Άκυρο» closes it), then a tile that shows the people is made
+// with the editor and pressed: the time to the panel «Πάτημα στο …». The answers of the tiles run in the worker and are not timed here.
+{
+  const an = navIdx('Αναλύσεις');
+  await clickMs('nav:1'); await clickMs(`nav:${an}`);
+  await page.waitForSelector('.an__tile', { timeout: 4000 }).catch(() => {});
+  const timeTo = (click, sel) => page.evaluate(async ([click, sel]) => {
+    const b = [...document.querySelectorAll('button')].find(e => e.textContent.trim() === click); if (!b) return -1;
+    const a = performance.now(); b.click();
+    for (let i = 0; i < 300 && !document.querySelector(sel); i++) await new Promise(r => setTimeout(r, 10));
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a;
+  }, [click, sel]);
+  R['Αναλύσεις › πλακίδια: άνοιγμα editor'] = Math.round(await timeTo('+ Πλακίδιο', '.an__ted'));
+  await page.evaluate(async () => { document.querySelector('#tile-press')?.click(); await new Promise(r => setTimeout(r, 100)); [...document.querySelectorAll('[role="option"]')].find(e => e.textContent.includes('Τα άτομα'))?.click(); await new Promise(r => setTimeout(r, 100)); [...document.querySelectorAll('button')].find(e => e.textContent.trim() === 'Αποθήκευση')?.click(); });
+  await page.waitForFunction(() => document.querySelectorAll('.an__tile').length > 4, null, { timeout: 4000 }).catch(() => {});
+  R['Αναλύσεις › πλακίδια: πάτημα (άτομα)'] = Math.round(await page.evaluate(async () => {
+    const t = [...document.querySelectorAll('.an__tile')].pop(); if (!t) return -1;
+    const a = performance.now(); t.click();
+    for (let i = 0; i < 300 && !document.querySelector('.an__tpanels'); i++) await new Promise(r => setTimeout(r, 10));
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a;
+  }));
+}
 R['σφάλματα σελίδας'] = errors.length;
 const heap = await page.evaluate(() => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1);
 R['μνήμη JS (MB)'] = heap;

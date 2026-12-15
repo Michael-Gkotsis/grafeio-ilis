@@ -527,6 +527,12 @@ const analyses = {
     await S.nav('Αναλύσεις'); await S.page.waitForTimeout(1500); await S.snap('measures home');
     await S.page.locator('.an__mcard').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(1500); await S.snap('measure page');
     await S.page.locator('.an__crumb button').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
+    // L25.12b: the strip of tiles: the editor of a tile, then a tile that shows the people and its press panel
+    await S.page.getByRole('button', { name: '+ Πλακίδιο' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('tiles, editor');
+    await S.page.locator('#tile-press').click({ timeout: 4000 }).catch(() => {}); await S.page.getByRole('option', { name: 'Τα άτομα, χωρισμένα ανά λόγο' }).click({ timeout: 4000 }).catch(() => {});
+    await S.page.getByRole('button', { name: 'Αποθήκευση' }).last().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(500);
+    await S.page.locator('.an__tile').last().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(800); await S.snap('tiles, press panel');
+    await S.page.getByRole('button', { name: 'Κλείσε' }).last().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(200);
     await S.page.getByRole('button', { name: 'Νέα ερώτηση…' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600); await S.snap('gallery');
     await S.page.locator('.an__gchip').nth(2).click().catch(() => {}); await S.page.waitForTimeout(400); await S.snap('gallery, one group');
     await S.page.locator('.an__rcard .an__card-open').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(1500); await S.snap('ready analysis open');
