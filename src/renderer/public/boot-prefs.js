@@ -4,14 +4,15 @@
  * Does NOT: write storage (the key grafeio.prefs is a frozen contract, prefs.ts owns every write), run any app code
  *   or throw. Any problem leaves the defaults, the same as prefs.ts does.
  * Why a plain file: CSP is script-src 'self', so no inline script; plain ES2017 (no bundler) runs before the CSS.
- * Mirrors: prefs.ts (loadPrefs/applyPrefs: data-theme, data-density, data-letters (sizePrefs.ts `lettersOf`: missing = 'l'), old key grafeio.nav) and app.ts
+ * Mirrors: prefs.ts (loadPrefs/applyPrefs: data-theme, data-density, data-letters (sizePrefs.ts `lettersOf`: missing = 'l'), data-dock (dockPrefs.ts `dockOf`: missing = 'wide'), old key grafeio.nav) and app.ts
  *   (usePrefsState: nav 'auto' is the rail below 1024 px). Covering test: test/boot-skeleton.test.ts.
  */
 (() => {
   let theme = 'auto',
     density = 'normal',
     nav = 'auto',
-    letters = 'l';
+    letters = 'l',
+    dock = 'wide';
   try {
     const raw = localStorage.getItem('grafeio.prefs');
     const p = raw ? JSON.parse(raw) : null;
@@ -20,6 +21,7 @@
       if ('density' in p) density = p.density;
       if ('nav' in p) nav = p.nav;
       if (p.letters === 'n' || p.letters === 'xl') letters = p.letters;
+      if (p.dock === 'narrow') dock = 'narrow';
     }
     // old menu key, read only (prefs.ts moves it into the prefs on mount)
     const old = localStorage.getItem('grafeio.nav');
@@ -31,6 +33,7 @@
   if (theme !== 'auto') root.setAttribute('data-theme', theme);
   root.setAttribute('data-density', density);
   root.setAttribute('data-letters', letters);
+  root.setAttribute('data-dock', dock);
   const rail = nav === 'auto' ? window.innerWidth < 1024 : nav === 'rail';
   if (rail) root.setAttribute('data-boot-nav', 'rail');
 })();

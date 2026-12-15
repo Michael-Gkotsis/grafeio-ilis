@@ -359,7 +359,7 @@
   --h-row: 46px; /* row of a table or a list */
   --h-nav: 38px; /* button of the side menu */
   --h-menu: 40px; /* item of a pop-up menu */
-  --dock-w: 420px;
+  --dock-w: 560px; /* PE.6 «Πλάτος πλαϊνών παραθύρων»: Φαρδύ; base.css sets 420px for «Στενό» */
   --chip-h: 22px;
   --target-min: 24px;
 }

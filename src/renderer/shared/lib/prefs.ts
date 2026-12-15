@@ -7,6 +7,7 @@
 // FROZEN: the keys `grafeio.prefs`, `grafeio.nav` (old menu key, migrated once) and `grafeio.recent`, and the JSON
 //   format they are written in (CLAUDE.md hard rule 3).
 import { createContext, useContext } from 'react';
+import { dockOf } from './dockPrefs';
 import { lettersOf, zoomOf } from './sizePrefs';
 
 export interface Prefs {
@@ -25,6 +26,8 @@ export interface Prefs {
   letters?: 'n' | 'l' | 'xl';
   /** The one-time note «Τα γράμματα μεγάλωσαν» was shown or is not needed (PE.3, optional). */
   sizeSeen?: boolean;
+  /** Width of the side windows (PE.6, optional; missing = 'wide' = Φαρδύ). See dockPrefs.ts. */
+  dock?: 'narrow' | 'wide';
 }
 export const DEFAULT_PREFS: Prefs = { theme: 'auto', density: 'normal', nav: 'auto', xlZoom: 'fit', rankNames: true, calWarn: true };
 const KEY = 'grafeio.prefs';
@@ -78,6 +81,7 @@ export function applyPrefs(p: Prefs) {
   else r.setAttribute('data-theme', p.theme);
   r.setAttribute('data-density', p.density);
   r.setAttribute('data-letters', lettersOf(p));
+  r.setAttribute('data-dock', dockOf(p));
   // the same factor again is harmless; with no api yet (browser mode before the mock is made) the next call sets it
   globalThis.window?.api?.setZoom?.(zoomOf(p) / 100); // globalThis.window: also runs in tests with no window
 }

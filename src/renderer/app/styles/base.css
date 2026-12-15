@@ -53,3 +53,8 @@ h3 {
 :root[data-letters="xl"] {
   --ls: 2px;
 }
+
+/* PE.6 «Πλάτος πλαϊνών παραθύρων»: Φαρδύ is the token (560px); Στενό = the 420px of before. Value: dockPrefs.ts. */
+:root[data-dock="narrow"] {
+  --dock-w: 420px;
+}

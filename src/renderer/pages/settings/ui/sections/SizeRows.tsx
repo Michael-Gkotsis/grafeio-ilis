@@ -1,4 +1,4 @@
-// «Μέγεθος όλης της εφαρμογής» and «Μέγεθος γραμμάτων» of Ρυθμίσεις › Εμφάνιση (PE.3), with the sample box.
+// «Μέγεθος όλης της εφαρμογής» and «Μέγεθος γραμμάτων» of Ρυθμίσεις › Εμφάνιση (PE.3), with the sample box; «Πλάτος πλαϊνών παραθύρων» (PE.6).
 // Purpose: the two rows, the 1024×768 warning, the sample («Δείγμα · 110% · Μεγάλα γράμματα») and the line «Μόνο για αυτόν τον υπολογιστή…».
 // Does NOT: apply the values (`applyPrefs` does, when the pref changes) or hold the rules (shared/lib/sizePrefs.ts).
 // Owner layer: renderer/pages/settings. Why: AppearanceCard stays short; the rows use the same `.pref` look as the others.
@@ -13,6 +13,7 @@ import {
   zoomWarning,
   type Letters,
 } from '../../../../shared/lib/sizePrefs';
+import { DOCK_LABEL, dockOf, type Dock } from '../../../../shared/lib/dockPrefs';
 import { Segmented } from '../../../../shared/ui';
 
 const LETTERS: Letters[] = ['n', 'l', 'xl'];
@@ -53,6 +54,25 @@ export function SizeRows() {
         />
       </div>
     </>
+  );
+}
+
+/** «Πλάτος πλαϊνών παραθύρων» (PE.6): after «Βαθμός και όπλο πριν το όνομα». `applyPrefs` puts it on the root as `data-dock`. */
+export function DockRow() {
+  const { prefs, set } = usePrefs();
+  return (
+    <div className="pref">
+      <div>
+        <b>Πλάτος πλαϊνών παραθύρων</b>
+        <small>Η καρτέλα στρατιώτη, στελέχους, όπλου.</small>
+      </div>
+      <Segmented
+        small={true}
+        value={dockOf(prefs)}
+        onChange={(v: Dock) => set('dock', v)}
+        items={(['narrow', 'wide'] as Dock[]).map((d) => ({ value: d, label: DOCK_LABEL[d] }))}
+      />
+    </div>
   );
 }
 
