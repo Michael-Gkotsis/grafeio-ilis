@@ -138,13 +138,16 @@ class Office {
       this.app = null;
     }
   }
-  nav(label) {
+  async nav(label) {
     if (process.env.E2E_LOG) console.log('   ..', this.name, 'nav', label);
-    return this.page
-      .locator('.sidenav .navbtn', { hasText: label })
-      .first()
-      .click()
-      .then(() => wait(700));
+    // PA.1: «Καταστάσεις» is a group of rows now; its first row («Ιατρικά») opens the screen
+    const row = this.page.locator('.sidenav .navbtn', { hasText: label });
+    const target =
+      label === 'Καταστάσεις' && !(await row.count())
+        ? this.page.locator('.sidenav .navbtn', { hasText: 'Ιατρικά' })
+        : row;
+    await target.first().click();
+    await wait(700);
   }
   btn(name, root = this.page) {
     return root.getByRole('button', { name }).first();
@@ -785,8 +788,10 @@ try {
         cmd: {
           type: 'LEAVE',
           pids: [5],
-          from: new Date().toISOString().slice(0, 10),
-          to: new Date().toISOString().slice(0, 10),
+          // a leave that started yesterday: absent at the 08:00 count whatever the hour of the run (a leave that starts today
+          // may start after 08:00, and then the ΗΚΑΙ of today counts him present)
+          from: new Date(Date.now() - 864e5).toISOString().slice(0, 10),
+          to: new Date(Date.now() + 864e5).toISOString().slice(0, 10),
         },
       }),
     );
