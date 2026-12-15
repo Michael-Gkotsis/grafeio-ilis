@@ -13,8 +13,8 @@
 // Covering tests: test/roster-sync.test.ts, test/column-heads.test.ts, test/origin.test.ts, test/esso.test.ts,
 //   test/personal-excel.test.ts.
 import { norm, normGreek, upperKey } from '../lib/text';
+import { greekLook, needsGreekLook } from '../lib/latinNames';
 import { parseDmy, type ISODate } from '../lib/dates';
-import { essoPersonTxt, parseEsso } from '../esso/esso';
 import { OUT_NOTE } from '../model/person';
 import type { ImportRow } from '../model/importRow';
 import { withOrigin, type UserLists } from '../people/ranks';
@@ -22,7 +22,7 @@ import { PKEYS, personalFromCell, type PKey } from '../people/personal';
 import { matchOutRow } from '../people/matchOut';
 import { personalWarnings } from './rosterPersonal';
 import type { CellValue } from '../model/cells';
-import { DN_WORD, HEADERS, essosOf, isDnYes, isPersonRow, stripDn, type Field } from './rosterColumns';
+import { DN_WORD, HEADERS, essoCell, essosOf, fixedCount, isDnYes, isPersonRow, stripDn, type Field } from './rosterColumns';
 
 export type { CellValue };
 export { DN_HEAD, DN_WORD, HEADERS, essosOf, isDnYes, isPersonRow, stripDn } from './rosterColumns';
@@ -47,6 +47,7 @@ export interface RosterResult {
   declared: number | null; // the «ΣΥΝΟΛΟ» that the sheet itself states
   found: number; // people found in the main sheet
   suspicious: string[]; // passed, but have no ΑΣΜ, no phone and no room
+  fixedNames?: number; // people whose surname, name or father's name had Latin look-alike letters, now Greek (P-006)
 }
 
 const txt = (v: CellValue): string => {
@@ -121,6 +122,8 @@ type Rec = {
   essosCol: string;
   inOn: ISODate | '';
   subCol: string;
+  /** A Latin look-alike letter in a name was written in Greek (P-006): counted for the window. */
+  fixed: boolean;
 } & { [K in PKey]: string | null };
 function records(sheet: RawSheet, skipped: string[] = []): Rec[] {
   const h = headerOf(sheet);
@@ -144,9 +147,10 @@ function records(sheet: RawSheet, skipped: string[] = []): Rec[] {
       rank: normGreek(get(row, 'rank')),
       origin: h.cols.origin == null ? null : normGreek(get(row, 'origin')),
       spec: normGreek(get(row, 'spec')),
-      last: upperKey(last).trim(),
-      first: upperKey(first).trim(),
-      father: upperKey(get(row, 'father')).trim(),
+      last: greekLook(upperKey(last).trim()),
+      first: greekLook(upperKey(first).trim()),
+      father: greekLook(upperKey(get(row, 'father')).trim()),
+      fixed: [last, first, get(row, 'father')].some((x) => needsGreekLook(upperKey(x).trim())),
       asm: intText(get(row, 'asm')),
       phone: intText(get(row, 'phone')),
       room: Number.isFinite(roomN) && roomN > 0 ? roomN : null,
@@ -164,11 +168,6 @@ function records(sheet: RawSheet, skipped: string[] = []): Rec[] {
   }
   return out;
 }
-/** The ΕΣΣΟ of a row's own column as «2026 Γ΄»; '' without the column or with text that is not an ΕΣΣΟ. */
-const essoCell = (raw: string, hasCol: boolean) => {
-  const e = hasCol ? parseEsso(raw) : null;
-  return e ? essoPersonTxt(e) : '';
-};
 /**
  * Unit mode: the row's own ΕΣΣΟ wins over the title's, and the date of entry and «Λόχος / Ίλη» come in when present.
  * A training centre keeps the ΕΣΣΟ of the title only.
@@ -374,7 +373,7 @@ function parse(sheets: RawSheet[], ov: RosterOverrides, lists?: UserLists, unit 
   const suspicious = rows
     .filter((r) => r.active !== false && !r.asm && !r.phone && r.room == null)
     .map((r) => r.last + ' ' + r.first);
-  return { rows, warnings, main: main.name, essos, skipped, declared, found, suspicious };
+  return { rows, warnings, main: main.name, essos, skipped, declared, found, suspicious, ...fixedCount(all) };
 }
 /**
  * Is this sheet a list of people with the ΔΝ right? A sheet with the columns ΑΠΟ/ΕΩΣ/ΗΜΕΡΟΜΗΝΙΑ is not: its dates are

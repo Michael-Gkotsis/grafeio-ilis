@@ -232,9 +232,9 @@ describe('«Στελέχη» in a read-only office: the last write gestures', ()
     expect(moves('child')).toBe(0);
     expect(moves('all')).toBe(0);
   });
-  it('an empty list: no «Πέρασε το πρώτο»; the sentence stays', () => {
+  it('an empty list: no «Φέρε τα στελέχη από Excel…» button (it replaced «Πέρασε το πρώτο», PR 2.28); the sentence stays', () => {
     const empty = withState(world, { ...world.state, cadreList: [] });
-    check((s) => roster(s, empty), ['Πέρασε το πρώτο'], ['Δεν έχουν μπει στελέχη']);
+    check((s) => roster(s, empty), ['Φέρε τα στελέχη από Excel…'], ['Δεν έχουν μπει στελέχη']);
   });
   it('the drag hint of «Πρόγραμμα αδειών» and the click hint of «Υπηρεσίες στελεχών» are gone; the legend stays', () => {
     const view = (s: ScopeName, cview: string, w = world) => roster(s, w, { cview });

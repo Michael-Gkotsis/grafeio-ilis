@@ -17,7 +17,7 @@ describe('η Αρχή των Ρυθμίσεων', () => {
   it('λείπει η μονάδα όταν δεν έχει όνομα ή τόπο', () => {
     const st = { ...fakeState(3).settings, unitName: '', place: 'Αυλώνας' };
     expect(startSteps(st).find((x) => x.key === 'unit')).toMatchObject({ done: false });
-    expect(startSteps({ ...st, unitName: '4ης ΙΛΗΣ' }).find((x) => x.key === 'unit')).toMatchObject({ done: true, now: '4ης ΙΛΗΣ · Αυλώνας' });
+    expect(startSteps({ ...st, unitName: '4ης ΙΛΗΣ', unitSaved: true }).find((x) => x.key === 'unit')).toMatchObject({ done: true, now: '4ης ΙΛΗΣ · Αυλώνας' }); // PR 2.28: ✓ only after the user saved the card
   });
   it('οι 4 ρυθμίσεις που αλλάζουν συχνά ανοίγουν μέρος που υπάρχει', () => {
     expect(OFTEN).toHaveLength(5);

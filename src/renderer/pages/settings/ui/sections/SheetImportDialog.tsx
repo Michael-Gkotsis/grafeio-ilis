@@ -12,6 +12,7 @@ import { Alert, Button, Dialog, MonthField, type ValueEvent } from '../../../../
 import { useSheetImport } from '../../model/useSheetImport';
 import { DutyAliases } from './DutyAliases';
 import { DutyDays } from './DutyDays';
+import { RankAsk } from './RankAsk';
 import { List, Tiles, Unmatched } from './SheetBits';
 
 export interface SheetImportDialogProps {
@@ -53,7 +54,7 @@ function removedBlock(removed: string[] | undefined, del: boolean, setDel: (on: 
 
 /** The dialog; it shows a message instead when the sheet of the binding is not in the file. */
 export function SheetImportDialog({ list, book, b, onClose }: SheetImportDialogProps) {
-  const { choices, setChoices, busy, month, setMonth, del, setDel, sheet, res, go } = useSheetImport(
+  const { choices, setChoices, busy, month, setMonth, del, setDel, sheet, res, go, rankRows, setRankRows } = useSheetImport(
     list,
     book,
     b,
@@ -80,7 +81,7 @@ export function SheetImportDialog({ list, book, b, onClose }: SheetImportDialogP
           <Button variant="outline" onClick={onClose}>
             Άκυρο
           </Button>
-          <Button data-autofocus="" disabled={busy} onClick={go}>
+          <Button data-autofocus="" disabled={busy || !!res.blocked} why={res.blocked} onClick={go}>
             {res.n ? 'Πέρασε ' + res.n + (res.n === 1 ? ' αλλαγή' : ' αλλαγές') : 'Εντάξει'}
           </Button>
         </>
@@ -103,6 +104,14 @@ export function SheetImportDialog({ list, book, b, onClose }: SheetImportDialogP
         <Alert tone="ok">
           <span>✓ Η εφαρμογή έχει ήδη ό,τι γράφει αυτό το φύλλο.</span>
         </Alert>
+      )}
+      {res.askRanks && res.rowChoices && (
+        <RankAsk
+          ranks={res.askRanks}
+          rows={res.rowChoices}
+          chosen={rankRows}
+          onChoose={(rank, row) => setRankRows({ ...rankRows, [rank]: row })}
+        />
       )}
       <Unmatched rows={res.sp.unmatched} choices={choices} setChoices={setChoices} />
       {res.duties && (

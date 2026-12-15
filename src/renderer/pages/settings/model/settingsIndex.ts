@@ -174,7 +174,8 @@ const SETTING_ROWS: SettingEntry[] = [
   },
   {
     label: 'Αρχεία Excel ανά είδος: φύλλο, στήλες, εγγραφή',
-    words: 'πηγές διαβάζει γράφει',
+    // PR 2.28: «στελέχη excel» (the cadre import) and «Νέος μήνας» (a new sheet of the duty check) are found here
+    words: 'πηγές διαβάζει γράφει στελέχη Excel φέρε στελέχη από Excel Νέος μήνας νέο φύλλο έλεγχος υπηρεσιών',
     where: at('files'),
     home: 'files',
   },
