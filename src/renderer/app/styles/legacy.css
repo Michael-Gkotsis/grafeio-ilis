@@ -1356,9 +1356,9 @@ thead .mg-tail--n{font-size:11px}
 /* PE.2 (Michael 15/12): the month tables sit in a box of fixed height (the window minus the bars); only the table scrolls, the day row (thead) and the name column stay. No rule ends in a bare th/td: the big grids have thousands of cells */
 .mg--fit{display:flex;flex-direction:column}
 .mg-count{margin:0}
-.mg--fit .mg__scroll{overflow:auto;min-height:220px;max-height:calc(100vh - 340px)}
-.duty .mg--fit .mg__scroll{max-height:calc(100vh - 400px)}
-.mg--fit thead{position:sticky;top:0;z-index:5}   /* the whole day row stays; its own stacking context lifts it over the sticky name cells of the body */
+.mg--fit .mg__scroll{overflow:auto;max-height:var(--mg-max,none)}   /* --mg-max = the room the window has left (useFitBox) */
+.mg--fit thead .mg-d,.mg--fit thead .mg-tail{position:sticky;top:-1px;z-index:3}   /* the day row stays: sticky cells, not a sticky thead (a sticky thead of a collapsed table lets the rows show through its top edge in Chromium 108) */
+.mg--fit thead .mg-name{top:-1px;z-index:4}
 .mg--fit thead .mg-d,.mg--fit thead .mg-tail--n{box-shadow:inset 0 -1px 0 var(--border)}
 .mg--fit > .mg-dock{position:static;margin:0;border:0;border-top:1px solid var(--border);border-radius:0;box-shadow:none}
 .mg-d.is-today{box-shadow:inset 0 2px 0 var(--primary),inset 2px 0 0 var(--primary),inset -2px 0 0 var(--primary)}

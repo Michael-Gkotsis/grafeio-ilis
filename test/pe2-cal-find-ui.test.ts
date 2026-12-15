@@ -49,3 +49,10 @@ describe('το πλέγμα μήνα', () => {
     expect(grid()).not.toContain('is-today');
   });
 });
+
+describe('το ύψος του κουτιού του πίνακα (useFitBox)', () => {
+  it('παίρνει όσο χώρο αφήνει το παράθυρο, ποτέ κάτω από FIT_MIN', async () => {
+    const { fitHeight, FIT_MIN } = await import('../src/renderer/shared/ui/useFitBox');
+    expect(fitHeight(600, 920, 768)).toBe(448); expect(fitHeight(300, 768, 768)).toBe(300); expect(fitHeight(250, 1400, 768)).toBe(FIT_MIN);
+  });
+});
