@@ -25,9 +25,15 @@ function checked(def: AnaDef, list: AnaDef[]): AnaDef {
     if (bad) throw new Error(bad.replace('την ανάλυση', 'το μέγεθος'));
     if (def.id.startsWith(CAT_PREFIX)) throw new Error('Το μέγεθος της εφαρμογής δεν αλλάζει');
   }
-  const clean = readDefs([def.kind === 'measure' ? { ...def, name: def.name.trim() } : def])[0];
+  if (def.kind === 'field') {
+    const bad = nameProblem(def.name);
+    if (bad) throw new Error(bad.replace('την ανάλυση', 'το πεδίο'));
+  }
+  const clean = readDefs([def.kind === 'tile' ? def : { ...def, name: def.name.trim() }])[0];
   if (!clean)
-    throw new Error(def.kind === 'tile' ? 'Το πλακίδιο δεν είναι σωστό' : 'Το μέγεθος δεν έχει σωστή ερώτηση');
+    throw new Error(
+      def.kind === 'tile' ? 'Το πλακίδιο δεν είναι σωστό' : def.kind === 'field' ? 'Ο τύπος του πεδίου δεν είναι σωστός' : 'Το μέγεθος δεν έχει σωστή ερώτηση',
+    );
   if (
     clean.kind === 'tile' &&
     !clean.measure.startsWith(CAT_PREFIX) &&
@@ -38,7 +44,8 @@ function checked(def: AnaDef, list: AnaDef[]): AnaDef {
 }
 
 /** The title a history line shows for a definition: the name of a measure, the title of a tile or the measure's id. */
-const titleOf = (d: AnaDef): string => (d.kind === 'measure' ? d.name : d.title || d.measure);
+const titleOf = (d: AnaDef): string => (d.kind === 'tile' ? d.title || d.measure : d.name);
+const WORD = { measure: 'μεγέθους ', tile: 'πλακιδίου ', field: 'πεδίου ' } as const;
 
 /**
  * Handler of the three definition commands. A new tile with `order` 0 goes last. Deleting a measure also deletes the
@@ -51,7 +58,7 @@ export function handleAnaDef(s: AppState, c: CommandOf<'saveDef' | 'deleteDef' |
     const d = checked(c.def, list);
     const old = list.find((x) => x.id === d.id);
     if (old && old.kind !== d.kind) throw new Error('Ο κωδικός το έχει άλλο είδος');
-    const text = (d.kind === 'measure' ? 'Αποθήκευση μεγέθους ' : 'Αποθήκευση πλακιδίου ') + quote(titleOf(d));
+    const text = 'Αποθήκευση ' + WORD[d.kind] + quote(titleOf(d));
     const tilesN = list.filter(isTile).length;
     const next = d.kind === 'tile' && !old ? { ...d, order: d.order || tilesN + 1 } : d;
     return put(old ? list.map((x) => (x === old ? next : x)) : [...list, next], text);
@@ -66,7 +73,7 @@ export function handleAnaDef(s: AppState, c: CommandOf<'saveDef' | 'deleteDef' |
     const n = list.filter((x) => x !== old && gone(x)).length;
     return put(
       list.filter((x) => !gone(x)),
-      (old.kind === 'measure' ? 'Διαγραφή μεγέθους ' : 'Διαγραφή πλακιδίου ') +
+      'Διαγραφή ' + WORD[old.kind] +
         quote(titleOf(old)) +
         (n ? ' και ' + n + (n === 1 ? ' πλακίδιο' : ' πλακίδια') : ''),
     );

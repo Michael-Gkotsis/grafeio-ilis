@@ -1,18 +1,19 @@
 // The definitions of «Αναλύσεις» version A «Μεγέθη»: a measure (a number the user follows) and a tile (a measure shown).
 //
-// Purpose: `MeasureDef`, `TileDef`, `AnaDef` (the shapes) and `readDefs` (the reader of kv «anaDefs»: never throws,
+// Purpose: `MeasureDef`, `TileDef`, `OwnFieldDef` (an own formula, L25.11), `AnaDef` (the shapes) and `readDefs` (the reader of kv «anaDefs»: never throws,
 //   drops what it cannot use and every unknown property).
 // Does NOT: run a query or know the catalogue (measureCat.ts, measureUse.ts), change the list (commands/handlers/
 //   anaDefs.ts) or draw (a later PR). It imports only `saved.ts` and the types: the commands that read the stored list
 //   run in the renderer's first chunk (the engine would add ~17 KB gzip to it, see handlers/analyses.ts).
 // Owner layer: core/analytics (pure: no fs, no Electron, no React).
 // Why: users upgrade in place and an older or damaged `ilh.db` must never stop the start. Only the kinds 'measure' and
-//   'tile' exist now; a later PR adds the kind 'field': until then the reader drops every other kind, so the entry of
-//   a newer version is left out here and never written back wrong.
+//   'tile' and (L25.11) 'field' exist: the reader drops every other kind, so the entry of a newer version is left out
+//   here and never written back wrong.
 // Covering test: test/analytics-defs.test.ts.
 import type { QGroupId } from './questions';
+import { readTerm } from './formulaShape';
 import { readQuery } from './saved';
-import type { Query } from './types';
+import type { FormulaMeasure, OwnField, Query, Term } from './types';
 
 /** A question without its days and groups: the screen gives the days (and a split) when it asks. */
 export type BaseQuery = Omit<Query, 'range' | 'by'>;
@@ -56,8 +57,21 @@ export interface TileDef {
   where: ('analyses' | 'today' | 'strength')[];
   order: number;
 }
+/**
+ * An own field (L25.11): a formula the user keeps. `per` 'total' = the number of a GROUP (it becomes the measure of a
+ * question); 'person' = a number for each person (it becomes an own field of a question).
+ */
+export interface OwnFieldDef {
+  id: string;
+  kind: 'field';
+  /** Greek, 1 to 80 characters. */
+  name: string;
+  per: 'person' | 'total';
+  expr: Term;
+  order?: number;
+}
 /** What `state.anaDefs` holds. */
-export type AnaDef = MeasureDef | TileDef;
+export type AnaDef = MeasureDef | TileDef | OwnFieldDef;
 
 const COLOURS: TileColour[] = ['dark', 'ok', 'warn', 'bad', 'white', 'limit'];
 const UNDER = ['change', 'limit', 'spark'] as const;
@@ -121,9 +135,26 @@ function readTile(e: Record<string, unknown>): TileDef | null {
   return t;
 }
 
+function readField(e: Record<string, unknown>): OwnFieldDef | null {
+  const expr = readTerm(e.expr);
+  if (!expr || !text(e.id) || !text(e.name) || e.id.startsWith(CAT_PREFIX)) return null;
+  if (e.per !== 'person' && e.per !== 'total') return null;
+  const f: OwnFieldDef = { id: e.id, kind: 'field', name: e.name, per: e.per, expr };
+  if (typeof e.order === 'number' && Number.isFinite(e.order)) f.order = e.order;
+  return f;
+}
+/** The own-field key a definition gets: 'f:' + its id as a-z, 0-9 and '-' (at most 40; an id with none of them gives 'f:x'). */
+export const ownKeyOf = (id: string): string => 'f:' + (id.toLowerCase().replace(/[^a-z0-9-]/g, '-').slice(0, 40) || 'x');
+/** The formula measure of a definition with `per` 'total', else null. */
+export const formulaOf = (d: OwnFieldDef): FormulaMeasure | null =>
+  d.per === 'total' ? { kind: 'formula', expr: d.expr, label: d.name } : null;
+/** The own field of a definition with `per` 'person', else null. */
+export const ownFieldOf = (d: OwnFieldDef): OwnField | null =>
+  d.per === 'person' ? { key: ownKeyOf(d.id), label: d.name, expr: d.expr } : null;
+
 /**
  * The definitions from a stored value of any shape. Never throws: what is not an object, has no text id, has a kind
- * other than 'measure' or 'tile' (a later PR adds 'field'), or misses a required part is left out; unknown properties
+ * other than 'measure', 'tile' or 'field', or misses a required part is left out; unknown properties
  * are dropped. A measure with a catalogue id ('cat:…') is left out: the catalogue is code, never stored. A tile with a
  * bad colour reads as 'dark', with a bad press as 'measure', with no `where` as 'analyses'.
  */
@@ -131,7 +162,7 @@ export function readDefs(x: unknown): AnaDef[] {
   if (!Array.isArray(x)) return [];
   return x.flatMap((e): AnaDef[] => {
     if (!isObj(e) || !text(e.id)) return [];
-    const d = e.kind === 'measure' ? readMeasure(e) : e.kind === 'tile' ? readTile(e) : null;
+    const d = e.kind === 'measure' ? readMeasure(e) : e.kind === 'tile' ? readTile(e) : e.kind === 'field' ? readField(e) : null;
     return d ? [d] : [];
   });
 }

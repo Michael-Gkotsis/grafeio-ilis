@@ -37,6 +37,7 @@ export const SLOW = [
   'test/back-adaptive.test.ts', // FUZZ_N
   'test/service-hkcol.test.ts', // random states
   'test/analytics-property.test.ts', // 500 seeds of random states and questions
+  'test/analytics-formula-property.test.ts', // 300 seeds of random formulas
 ];
 
 // Wall-clock thresholds: perf.test.ts, perf-full.test.ts and the `-perf` part of a feature's tests.
