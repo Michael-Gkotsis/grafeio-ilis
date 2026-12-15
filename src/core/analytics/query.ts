@@ -15,7 +15,10 @@ import type { AppState } from '../model/state';
 import type { RoomsIn } from '../model/roomNames';
 import { compileFilter } from './filters';
 import { byOrder, EMPTY_KEY, groupOf, type Group } from './group';
+import { formulaEarly } from './formulaCheck';
+import { cached, runFormula, type Provider } from './formulaRun';
 import { baseOf, checkMeasure, evalBase, round1 } from './measures';
+import { applyOwn, checkOwn, ownDefs } from './ownFields';
 import { SOURCES, fieldIn } from './sources';
 import { makeCtx } from './srcCommon';
 import {
@@ -182,8 +185,20 @@ const rangeError = (q: Query): string | null =>
 export function runQuery(state: AppState, q: Query): Result {
   const err = early(q);
   if (err) return fail(err);
-  const built = SOURCES[q.source].build(makeCtx(state, q.range), q);
-  return tableOf(q, built.rows, built.extra, state.settings);
+  const c = makeCtx(state, q.range);
+  return answer(q, cached((source, sq) => SOURCES[source].build(c, sq)), state.settings);
+}
+/**
+ * The table of a question from a provider of rows: a formula over the rows of each leaf's source, else the rows of the
+ * question's source with the own fields added. Shared by `runQuery`, `runQueryEach` and the main process (a question
+ * that has passed `early`).
+ * @param provider the rows of a source for a question; every source is asked once per distinct `buildKey` if wrapped in `cached`
+ */
+export function answer(q: Query, provider: Provider, st?: RoomsIn): Result {
+  if (q.measure.kind === 'formula') return runFormula(q, provider, st);
+  const built = applyOwn(q, provider(q.source, q), provider);
+  if (typeof built === 'string') return fail(built);
+  return tableOf(q, built.rows, built.extra, st);
 }
 /** The checks of a question that need no rows (range, source, number of groups, `Source.check`); the Greek error or null. */
 export function early(q: Query): string | null {
@@ -191,7 +206,8 @@ export function early(q: Query): string | null {
   if (err) return err;
   if (!(SOURCE_IDS as readonly string[]).includes(q.source)) return 'Άγνωστη πηγή «' + String(q.source) + '».';
   if ((q.by || []).length > 2) return 'Το πολύ δύο ομάδες.';
-  return SOURCES[q.source].check?.(q) ?? null;
+  if (q.measure.kind === 'formula') return formulaEarly(q);
+  return checkOwn(q) ?? SOURCES[q.source].check?.(q) ?? null;
 }
 /**
  * The table of question `q` from the built rows: filters, groups, measure, totals. Shared by `runQuery` and `runQueryEach`.
@@ -226,12 +242,14 @@ export function checkQuery(q: Query): string | null {
   if (err) return err;
   if (!(SOURCE_IDS as readonly string[]).includes(q.source)) return 'Άγνωστη πηγή «' + String(q.source) + '».';
   if ((q.by || []).length > 2) return 'Το πολύ δύο ομάδες.';
+  if (q.measure.kind === 'formula') return formulaEarly(q);
   const src = SOURCES[q.source];
-  const early = src.check?.(q);
+  const early = checkOwn(q) ?? src.check?.(q);
   if (early) return early;
+  const own = ownDefs(q.own);
   const parts = checkParts(q, (key) => {
     if (typeof key !== 'string') return undefined;
-    const def = fieldIn(src, key);
+    const def = fieldIn(src, key, own);
     return def || (q.source === 'hkai' && CELL_KEY.test(key) ? { key, label: key, type: 'num' as const } : undefined);
   });
   return typeof parts === 'string' ? parts : null;
