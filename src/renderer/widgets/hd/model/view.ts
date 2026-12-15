@@ -43,7 +43,11 @@ export function fromWords(value: string, auto: string, source: HdSource | undefi
 /** The last three folders of the file, as «Έγγραφα › Γραφείο Ίλης › 2026-12» (where the Word went, P-087). */
 export function folderTail(file: string): string {
   const parts = file.split(/[\\/]/).filter(Boolean);
-  return parts.slice(Math.max(0, parts.length - 4), -1).join(' › ');
+  // Windows keeps the English name on disk; Explorer shows it as «Έγγραφα»
+  return parts
+    .slice(Math.max(0, parts.length - 4), -1)
+    .map((x) => (x === 'Documents' ? 'Έγγραφα' : x))
+    .join(' › ');
 }
 
 /**

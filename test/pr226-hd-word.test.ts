@@ -141,6 +141,10 @@ describe('the Word message and the red words of a bad file (P-087, P-088 c)', ()
     expect(folderTail('C:\\Users\\x\\Έγγραφα\\Γραφείο Ίλης\\2026-12\\ΔΙΑΤΑΓΗ.docx')).toBe(
       'Έγγραφα › Γραφείο Ίλης › 2026-12',
     );
+    // Windows keeps «Documents» on disk
+    expect(folderTail('C:\\Users\\x\\Documents\\Γραφείο Ίλης\\2026-12\\ΔΙΑΤΑΓΗ.docx')).toBe(
+      'Έγγραφα › Γραφείο Ίλης › 2026-12',
+    );
   });
   const deps = () => {
     const toast = vi.fn();
