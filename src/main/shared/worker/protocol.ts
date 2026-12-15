@@ -27,7 +27,9 @@ import type { modelOfFile, tryFill } from '../../tplAdapt';
 import type { listModelOf, listTry } from '../../tplLists';
 import type { hkModelOf, mapModelOf, mapTry, sideModelOf } from '../../cellMapModel';
 import type { mapSource } from '../../cellMapCarry';
-import type { ChildOffice } from '../../../core/org';
+import type { ChangeRow, ChildOffice, Seq } from '../../../core/org';
+import type { applyChangesFile } from '../db/applyChanges';
+import type { peekJournal } from '../db/journalPeek';
 import type { loadMirror, officeRowsOf } from '../db/mirror';
 import type { makeFacts, staleFacts } from '../facts';
 import type { runAnalysis } from '../db/analysis';
@@ -126,6 +128,10 @@ export interface WorkerFns {
   dutyCheck: (ym: Parameters<typeof dutyCheck>[1]) => ReturnType<typeof dutyCheck>;
   /** The state of the copy of office `id` in `<dir>/orgs`; never written (db/mirror.ts): `[dir, wasm, id]`. */
   mirrorState: (dir: string, wasm: string, id: string) => ReturnType<typeof loadMirror>;
+  /** The journal head and rows of a database file for a package: `[wasm, file, ack?]` (L2.6). */
+  journalPeek: (wasm: string, file: string, ack?: Seq) => ReturnType<typeof peekJournal>;
+  /** Puts the rows of a package of changes into the copy file: `[wasm, file, rows]`; null = done, else the reason (L2.6). */
+  applyChanges: (wasm: string, live: string, rows: ChangeRow[]) => ReturnType<typeof applyChangesFile>;
   /** One line per child office for a day: `[dir, wasm, children, date, remindDays]`. */
   officeRows: (
     dir: string,

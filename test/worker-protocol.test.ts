@@ -132,6 +132,8 @@ describe('the host table', () => {
     writeGroup: true,
     dutyCheck: true,
     mirrorState: true,
+    applyChanges: true,
+    journalPeek: true,
     officeRows: true,
     makeFacts: true,
     staleFacts: true,
