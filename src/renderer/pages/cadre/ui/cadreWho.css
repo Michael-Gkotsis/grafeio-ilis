@@ -33,22 +33,23 @@
   border-spacing: 0;
   width: 100%;
 }
-.cwho__table th,
-.cwho__table td {
+/* why classes and no rule that ends in a bare th / td: such a rule is checked for every cell of every table on the screen
+   (bench:ui: «Δύναμη › Στελέχη» opened 25 ms slower) */
+.cwho__c {
   padding: 3px 6px;
   border-bottom: 1px solid var(--border);
   text-align: center;
   vertical-align: middle;
   white-space: nowrap;
 }
-.cwho__table thead th {
+.cwho__h {
   position: sticky;
   top: 0;
   z-index: 2;
   background: var(--thead);
   font-weight: 600;
 }
-.cwho__table .cwho__name {
+.cwho__name {
   position: sticky;
   left: 0;
   z-index: 1;
@@ -61,17 +62,17 @@
   background: var(--card);
   font-weight: 400;
 }
-.cwho__table thead .cwho__name {
+.cwho__h.cwho__name {
   z-index: 3;
   background: var(--thead);
   font-weight: 600;
 }
-.cwho__table .cwho__meas {
+.cwho__meas {
   text-align: left;
   white-space: normal;
   min-width: 150px;
 }
-.cwho__band th {
+.cwho__bandc {
   text-align: left;
   background: var(--hover);
   font-weight: 600;
@@ -121,7 +122,7 @@ button.cwho__cell--no {
   background: var(--warn-bg);
   color: var(--warn);
 }
-.cwho__lim small {
+.cwho__own {
   color: var(--muted-fg);
 }
 .cwho__days {

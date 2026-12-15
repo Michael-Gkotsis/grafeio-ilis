@@ -41,15 +41,15 @@ function MemberRow({
   const t = memberText(m, today, names);
   return (
     <tr className={'meas__row meas__row--' + m.state}>
-      <td>
+      <td className="meas__c">
         <b>{p ? rankTxt(p) + ' ' + p.last : m.cid}</b>
       </td>
-      <td>
+      <td className="meas__c">
         {t.span}
         {t.left && <div className="meas__left">{t.left}</div>}
       </td>
-      <td>{t.why}</td>
-      <td>
+      <td className="meas__c">{t.why}</td>
+      <td className="meas__c">
         {/* a flex box inside the cell: a cell that is itself flex leaves the table layout */}
         <div className="meas__acts">
           <Writable>
@@ -101,10 +101,10 @@ export function MeasureDetail(p: MeasureDetailProps) {
         <table className="meas__tbl">
           <thead>
             <tr>
-              <th>Στέλεχος</th>
-              <th>Από – Έως</th>
-              <th>Αιτία</th>
-              <th />
+              <th className="meas__c meas__h">Στέλεχος</th>
+              <th className="meas__c meas__h">Από – Έως</th>
+              <th className="meas__c meas__h">Αιτία</th>
+              <th className="meas__c meas__h" />
             </tr>
           </thead>
           <tbody>

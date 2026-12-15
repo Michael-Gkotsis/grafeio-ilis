@@ -25,11 +25,11 @@ export function WhoRow({ m, services, canWrite, onFlip, onNone, onDay, onMeasure
   return (
     <tr className="cwho__row">
       {/* a long name is cut with «…»: the tip gives it whole */}
-      <th scope="row" className="cwho__name" data-tip={rankTxt(m.c) + ' ' + m.c.last + ' ' + (m.c.first || '')}>
+      <th scope="row" className="cwho__c cwho__name" data-tip={rankTxt(m.c) + ' ' + m.c.last + ' ' + (m.c.first || '')}>
         {rankTxt(m.c)} {m.c.last}
         {m.c.first ? ' ' + m.c.first.slice(0, 1) + '.' : ''}
       </th>
-      <td className="cwho__none">
+      <td className="cwho__c cwho__none">
         <Switch
           checked={m.none}
           disabled={!canWrite}
@@ -38,7 +38,7 @@ export function WhoRow({ m, services, canWrite, onFlip, onNone, onDay, onMeasure
           onChange={onNone}
         />
       </td>
-      <td className="cwho__meas">
+      <td className="cwho__c cwho__meas">
         {m.chips.map((x) => (
           <button key={x.mid} type="button" className="cwho__chip" onClick={() => onMeasure(x.mid)}>
             {x.text}
@@ -51,7 +51,7 @@ export function WhoRow({ m, services, canWrite, onFlip, onNone, onDay, onMeasure
         const tip = cellTip(cell, canWrite);
         const cls = 'cwho__cell cwho__cell--' + cell.kind;
         return (
-          <td key={v.id} className="cwho__svc">
+          <td key={v.id} className="cwho__c cwho__svc">
             {flips || cell.kind === 'measure' ? (
               <button
                 type="button"
@@ -69,11 +69,11 @@ export function WhoRow({ m, services, canWrite, onFlip, onNone, onDay, onMeasure
           </td>
         );
       })}
-      <td className="cwho__lim">
+      <td className="cwho__c cwho__lim">
         <b>{m.limit}</b>
-        {m.ownLimit && <small> δικό</small>}
+        {m.ownLimit && <small className="cwho__own"> δικό</small>}
       </td>
-      <td>
+      <td className="cwho__c">
         {/* a flex box inside the cell: a cell that is itself flex leaves the table layout (its borders break) */}
         <div className="cwho__days">
           {DOW_ORDER.map((d) => {

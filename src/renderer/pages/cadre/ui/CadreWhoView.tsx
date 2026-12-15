@@ -48,24 +48,26 @@ export function CadreWhoView() {
         <table className="cwho__table">
           <thead>
             <tr>
-              <th className="cwho__name">Στέλεχος</th>
-              <th>Καμία</th>
-              <th className="cwho__meas">Ευεργετικά μέτρα</th>
+              <th className="cwho__c cwho__h cwho__name">Στέλεχος</th>
+              <th className="cwho__c cwho__h">Καμία</th>
+              <th className="cwho__c cwho__h cwho__meas">Ευεργετικά μέτρα</th>
               {table.services.map((v) => (
-                <th key={v.id} data-tip={v.name}>
+                <th key={v.id} className="cwho__c cwho__h" data-tip={v.name}>
                   {v.short}
                   {v.h24 && <small className="cwho__h24">24ω</small>}
                 </th>
               ))}
-              <th>Όριο</th>
-              <th>Μέρες</th>
+              <th className="cwho__c cwho__h">Όριο</th>
+              <th className="cwho__c cwho__h">Μέρες</th>
             </tr>
           </thead>
           <tbody>
             {table.sections.map((sec) => (
               <Fragment key={sec.id}>
                 <tr className="cwho__band">
-                  <th colSpan={cols}>{sectionTitle(sec)}</th>
+                  <th colSpan={cols} className="cwho__c cwho__bandc">
+                    {sectionTitle(sec)}
+                  </th>
                 </tr>
                 {sec.members.map((m) => (
                   <WhoRow
