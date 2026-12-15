@@ -1,0 +1,33 @@
+/*
+ * The question of the switch Ίλη ↔ Λόχος: the list «old → new».
+ *
+ * Purpose: the look of features/unit-kind/ui/UnitKindDialog.tsx.
+ * Does NOT: style the dialog frame or the buttons (shared/ui).
+ * Owner layer: renderer/features/unit-kind. Imported by features/features.css into layer(features).
+ * Why: PR 2.24; tokens only.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+.ukind__list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  max-height: 45vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.ukind__row {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.ukind__row:last-child {
+  border-bottom: 0;
+}
+.ukind__where {
+  display: block;
+  font-size: 0.85em;
+  color: var(--muted-fg);
+}
+.ukind__old {
+  text-decoration: line-through;
+}

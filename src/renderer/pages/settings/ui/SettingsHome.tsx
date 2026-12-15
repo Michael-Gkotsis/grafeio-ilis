@@ -5,7 +5,7 @@
 // Covering test: test/screens-settings-guide.test.ts (render), test/settings-screen-view.test.ts (summary, counts).
 import { useStore } from '../../../shared/model';
 import { NextStep, SettingList, SettingRow } from '../../../shared/ui';
-import { SET_GROUPS, groupSummary } from '../model/screenView';
+import { SET_GROUPS, groupLabel, groupSummary } from '../model/screenView';
 import { groupCount } from '../model/settingsIndex';
 import { OFTEN, startSteps } from '../model/startView';
 
@@ -59,7 +59,7 @@ export function SettingsHome({ open }: { open: (section: string, dsub?: string) 
         {SET_GROUPS.map((group) => (
           <li key={group.key}>
             <button type="button" className="ui-card settings__card" onClick={() => open(group.sections[0] as string)}>
-              <span className="settings__card-title">{group.label}</span>
+              <span className="settings__card-title">{groupLabel(group)}</span>
               <span className="settings__card-text">{groupSummary(group.key)}</span>
               <span className="settings__card-link">{countText(groupCount(group.key))} ›</span>
             </button>

@@ -23,7 +23,7 @@ import type { Asset, AssetHolder } from '../model/assets';
 import type { Cadre, CadreAbs, CadreDuty, CadreDutyPerson, CadreGrant } from '../model/cadreRecord';
 import type { NotePatch, PersonRequest, WeaponMove } from '../model/records';
 import type { HkaiManual } from '../model/hkaiSettings';
-import type { Settings } from '../model/settings';
+import type { Settings, UnitKind } from '../model/settings';
 import type { DutyCell } from '../excel-in/dutyCheckIn';
 import type { AbsNew } from '../excel-in/cadreAbsRead';
 import type { CadreNew } from '../excel-in/cadreRead';
@@ -204,6 +204,7 @@ export type Command =
       text: string;
     }
   | { t: 'setSettings'; settings: Partial<Settings>; text: string }
+  | { t: 'switchUnitKind'; kind: UnitKind; all: boolean; settings?: Partial<Settings> }
   // ΗΚΑΙ rows you added: the cadre with a rank that a row collects go to it (and leave when it is deleted)
   | SetCadreRankRowCmd
   | { t: 'setHkRows'; rows: HkRowDef[]; names?: Record<string, string>; text: string }
