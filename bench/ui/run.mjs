@@ -94,7 +94,7 @@ for (const [i, name] of navs) {
   const xs = [];
   for (let r = 0; r < REPS; r++) { await clickMs('nav:1'); xs.push(await clickMs(sel)); }
   R['οθόνη ' + name] = med(xs); D['οθόνη ' + name] = await page.evaluate(() => document.getElementsByTagName('*').length);
-  // καρτέλες της οθόνης
+  // καρτέλες της οθόνης (PR 2.32: this loop also times «Καταστάσεις › Κινήσεις», it clicks every tab of the screen)
   // «Ρυθμίσεις» lands on its overview (no tabs, U11c): open the first group so its section tabs are measured as before
   const groupBtn = await page.$('.main .settings__navitem:nth-of-type(2)');
   if (groupBtn && !(await page.$('.main [role=tab]'))) { await groupBtn.click(); await page.waitForTimeout(100); }
