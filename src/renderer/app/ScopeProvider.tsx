@@ -13,7 +13,7 @@ import { applyAmbient } from '../../core/ambient';
 import { childById } from '../../core/org';
 import { ScopeCtx, StoreCtx, useOrg, useStore, type ScopeValue } from '../shared/model';
 import { useToast } from '../ui';
-import { ALL, OWN, READ_ONLY, missingText } from './scopeModel';
+import { ALL, OWN, READ_ONLY, missingText, shownCopy } from './scopeModel';
 import { readOnlyStore } from './scopeStore';
 import type { AppState } from '../../shared/domain';
 import type { ChildOffice } from '../../core/org';
@@ -74,7 +74,8 @@ export function ScopeProvider({ children }: { children: ReactNode }) {
     [org, leave],
   );
   const store = useMemo(
-    () => (shown ? readOnlyStore(own, shown.copy, () => toast({ text: READ_ONLY })) : own),
+    () =>
+      shown ? readOnlyStore(own, shownCopy(shown.copy, !!shown.all, own.state), () => toast({ text: READ_ONLY })) : own,
     [own, shown, toast],
   );
   applyAmbient(store.state, ['namesakes', 'unit']);

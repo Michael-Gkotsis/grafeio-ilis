@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { isUnit } from '../src/core/model/mode';
 import type { OrgFile } from '../src/core/org';
 import type { OrgRowLine } from '../src/shared/ipc/org';
-import { ALL, GUARD, allBannerText, allScreen, scopeHide, switchLabel } from '../src/renderer/app/scopeModel';
+import { ALL, GUARD, allBannerText, allScreen, scopeHide, shownCopy, switchLabel } from '../src/renderer/app/scopeModel';
 import { readOnlyStore } from '../src/renderer/app/scopeStore';
 import { scopeSections } from '../src/renderer/app/ScopeSwitch';
 import { orgMock, mockMerged } from '../src/renderer/shared/api/orgMock';
@@ -164,5 +164,14 @@ describe('the filters of Στρατιώτες in «Όλη η Μονάδα»', ()
     const sub = (wide: boolean) => gridOf(false, false, true, true, false, wide)[0].split(' ');
     expect(sub(true).join(' ')).toContain('minmax(120px,1fr)');
     expect(sub(false).join(' ')).not.toContain('minmax(120px,1fr)');
+  });
+});
+
+describe('the analyses of «Όλη η Μονάδα»', () => {
+  it('are the own kept analyses on the joined state; a child office keeps its own', () => {
+    const own = { analyses: ['own'], people: 1 };
+    const copy = { analyses: undefined as string[] | undefined, people: 2 };
+    expect(shownCopy(copy, true, own as never)).toEqual({ analyses: ['own'], people: 2 });
+    expect(shownCopy(copy, false, own as never)).toBe(copy);
   });
 });

@@ -85,3 +85,11 @@ export const ownRowLabel = (org: OrgFile): string => (org.self.name || SELF_WORD
 
 /** The switch is drawn only for an office that has offices below it. */
 export const hasChildren = (org: OrgFile | null): boolean => !!org && org.children.length > 0;
+/**
+ * The state the screens read in a scope that is not the own office: the copy of a child office as it is; for «Όλη η Μονάδα»
+ * the joined copies with the OWN kept analyses (the joined state has none), so «Αναλύσεις» and its «Πίνακας ελέγχου» (L25.6)
+ * run the higher office's analyses on the joined data.
+ * @see test/levels-all.test.ts
+ */
+export const shownCopy = <S extends { analyses?: unknown }>(copy: S, all: boolean, own: S): S =>
+  all ? { ...copy, analyses: own.analyses } : copy;
