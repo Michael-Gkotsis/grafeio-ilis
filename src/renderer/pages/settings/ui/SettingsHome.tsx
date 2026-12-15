@@ -22,7 +22,7 @@ export const settingsTotal = (): number => SET_GROUPS.reduce((sum, group) => sum
  */
 export function SettingsHome({ open }: { open: (section: string, dsub?: string) => void }) {
   const { state } = useStore();
-  const steps = startSteps(state.settings);
+  const steps = startSteps(state.settings, state.people.length > 0);
   const missing = steps.filter((x) => !x.done);
   return (
     <div className="stack">

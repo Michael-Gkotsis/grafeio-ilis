@@ -35,6 +35,13 @@ describe('P-003: «Αρχή» δείχνει ✓ μόνο μετά την απο
   it('οι θάλαμοι είναι ✓ όταν υπάρχουν αποθηκευμένοι θάλαμοι', () => {
     expect(startSteps({ ...fresh, rooms: { n: 10, per: 5 } })[1]).toMatchObject({ done: true });
   });
+  it('μια μονάδα σε χρήση (έχει στρατιώτες) με τα αρχικά κείμενα μένει ✓ χωρίς «Παράδειγμα»', () => {
+    const [unit, rooms] = startSteps(fresh, true);
+    expect(unit).toMatchObject({ done: true });
+    expect(rooms).toMatchObject({ done: true });
+    expect(unit.example).toBeUndefined();
+    expect(rooms.example).toBeUndefined();
+  });
 });
 
 describe('P-006: λατινικά γράμματα στα ονόματα', () => {

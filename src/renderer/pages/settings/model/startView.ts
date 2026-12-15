@@ -30,15 +30,18 @@ const unitChanged = (st: Pick<Settings, 'unitName' | 'place' | 'unit'>): boolean
  * The three first steps (PR 2.28, P-003: a step shows ✓ only after the user saved it, never because of the example values of
  * a new app). «Μονάδα»: the card was saved (`unitSaved`), or the texts differ from the example (an older unit that set it up
  * before this mark); «Θάλαμοι»: `settings.rooms` exists (it is written only by the card); «Δυναμολόγιο»: a bound file.
+ * @param inUse - the app already holds soldiers: an office in use counts the unit and the rooms as set up, so an update never
+ *   shows its saved values as an example (the company walk of 15/12 found this on an office that kept the example name).
  */
 export function startSteps(
   st: Pick<Settings, 'unitName' | 'place' | 'unit' | 'unitSaved' | 'rooms' | 'sources'>,
+  inUse = false,
 ): StartStep[] {
   const unit = [st.unitName, st.place].map((x) => (x || '').trim()).filter(Boolean);
-  const unitDone = unit.length === 2 && (!!st.unitSaved || unitChanged(st));
+  const unitDone = unit.length === 2 && (inUse || !!st.unitSaved || unitChanged(st));
   const rooms = roomCfg(st);
   const platoons = platoonsOf(st).length;
-  const roomsDone = !!st.rooms;
+  const roomsDone = inUse || !!st.rooms;
   const roster = st.sources?.people;
   return [
     {
