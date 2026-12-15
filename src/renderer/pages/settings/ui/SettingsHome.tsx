@@ -4,7 +4,7 @@
 // Owner layer: renderer/pages/settings. Why: U11c, a calm first page instead of «Μονάδα και έντυπα».
 // Covering test: test/screens-settings-guide.test.ts (render), test/settings-screen-view.test.ts (summary, counts).
 import { requestLeave } from '../../../shared/lib/pending';
-import { useNav, useStore } from '../../../shared/model';
+import { useFirstStart, useNav, useStore } from '../../../shared/model';
 import { NextStep, SettingList, SettingRow } from '../../../shared/ui';
 import { SET_GROUPS, groupLabel, groupSummary } from '../model/screenView';
 import { groupCount } from '../model/settingsIndex';
@@ -24,6 +24,7 @@ export const settingsTotal = (): number => SET_GROUPS.reduce((sum, group) => sum
 export function SettingsHome({ open }: { open: (section: string) => void }) {
   const { state } = useStore();
   const nav = useNav();
+  const startWizard = useFirstStart();
   const steps = startSteps(state.settings, state.people.length > 0);
   const missing = steps.filter((x) => !x.done);
   const goTo = (to: { view: string; params: Record<string, string> }) => requestLeave(() => nav.go(to.view, to.params));
@@ -58,6 +59,12 @@ export function SettingsHome({ open }: { open: (section: string) => void }) {
             onClick={() => open(x.tab)}
           />
         ))}
+        <SettingRow
+          title="Οδηγός πρώτου ανοίγματος"
+          text="Οι 7 ερωτήσεις του πρώτου ανοίγματος: λειτουργία, γραφείο, μονάδα, όνομα, επικεφαλίδες, θάλαμοι. Ξεκινά από τις τωρινές τιμές."
+          action="Άνοιξε ›"
+          onClick={startWizard}
+        />
       </SettingList>
       <h2 className="settings__sub">Αυτά αλλάζουν συχνά</h2>
       <SettingList>

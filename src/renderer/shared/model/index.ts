@@ -6,6 +6,7 @@ export type { RouteParams } from './route';
 export { ExportBusyCtx, ExportCtx, useExport, useExportBusy, type ExportFn } from './export';
 export { ExportProvider } from './ExportProvider';
 export { MapOpenCtx, useMapOpen } from './mapOpen';
+export { FirstStartCtx, firstStartDue, useFirstStart } from './firstStart';
 export { usePrintFile } from './usePrintFile';
 export { useUsbCopy } from './useUsbCopy';
 export { useLeavesAlways } from './useLeavesAlways';
