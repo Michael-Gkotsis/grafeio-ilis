@@ -1,7 +1,7 @@
-// «Έτοιμες αναλύσεις»: the row of six wide cards above the questions of the gallery.
+// «Έτοιμες αναλύσεις»: the six wide cards of the start page.
 //
 // Purpose: `ReadyCards` draws a card for each ready analysis (title, the sentence of what it answers, «Άνοιξε ›»).
-// Does NOT: ask any question (no small pictures: the gallery opens with no extra query) or open the page (the caller does).
+// Does NOT: ask any question (no small pictures: the start page opens with no extra query) or open the page (the caller does).
 // Owner layer: renderer/pages/analyses. Why: the six analyses are the first thing a new user should see.
 // Covering test: test/analyses-ready.test.ts.
 import { READY_SETS } from '../../../../core/analytics/ready';

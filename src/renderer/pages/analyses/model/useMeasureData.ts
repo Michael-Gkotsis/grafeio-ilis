@@ -2,7 +2,7 @@
 //
 // Purpose: `useMeasureData(scope)` gives `get(key)` (the table of an answer, `null` = it failed, undefined = not yet) and
 //   `ask(jobs)` (puts the questions in a queue and returns the function that stops it). The queue is `runQueue` of
-//   gallery.ts, so the screen paints first and an answer comes after another; a newer period or another page stops the
+//   queue.ts, so the screen paints first and an answer comes after another; a newer period or another page stops the
 //   queue (`stopped`), so a late answer is never kept for the wrong days (its key has the days anyway).
 // Does NOT: know what a question means (measureAsk.ts) or draw.
 // Owner layer: renderer/pages/analyses. Why: a question is a real query on a PC that is 6–10× slower than a development
@@ -10,7 +10,7 @@
 // Covering test: test/analyses-home-screen.test.ts.
 import { useCallback, useRef, useState } from 'react';
 import type { Table } from '../../../../core/analytics/types';
-import { FIRST_PIC_MS, runQueue } from './gallery';
+import { FIRST_PIC_MS, runQueue } from './queue';
 import type { Job } from './measureAsk';
 
 /** What `useMeasureData()` gives. */

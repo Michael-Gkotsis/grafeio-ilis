@@ -7,7 +7,7 @@
 //   answer with the same markup, so the look of one is the look of the other.
 // Covering test: test/analyses-screen.test.ts, test/analyses-ready.test.ts.
 import type { ChartKind, Query, Table } from '../../../../core/analytics/types';
-import type { Cell } from '../model/view';
+import type { BarOrder, Cell } from '../model/view';
 import { hasData, shownKind } from '../model/view';
 import { Chart } from './Charts';
 import { WhoList } from './WhoList';
@@ -18,10 +18,14 @@ interface Props {
   chart: ChartKind;
   pick: Cell | null;
   onPick: (c: Cell | null) => void;
+  /** The order of the bars. */
+  order?: BarOrder;
+  /** False = the people of the pressed cell are drawn by the caller (the answer page puts them at the right). */
+  who?: boolean;
 }
 
 /** The answer of one question. */
-export function PartResult({ q, t, chart, pick, onPick }: Props) {
+export function PartResult({ q, t, chart, pick, onPick, order, who = true }: Props) {
   const kind = shownKind(q, chart);
   const any = hasData(t);
   // a single number of 0 is an answer («Στρατιώτες χωρίς θάλαμο: 0»), not missing data
@@ -31,7 +35,7 @@ export function PartResult({ q, t, chart, pick, onPick }: Props) {
       {!shown && <p className="an__note">Δεν βρέθηκαν στοιχεία για αυτή την ερώτηση.</p>}
       {shown && (
         <>
-          <Chart q={q} t={t} kind={kind} onCell={onPick} />
+          <Chart q={q} t={t} kind={kind} onCell={onPick} order={order} />
           {kind === 'tiles' && any && (
             <button type="button" className="an__link" onClick={() => onPick({ i: 0, j: 0 })}>
               Ποιοι είναι
@@ -39,7 +43,7 @@ export function PartResult({ q, t, chart, pick, onPick }: Props) {
           )}
         </>
       )}
-      {pick && <WhoList q={q} t={t} cell={pick} onClose={() => onPick(null)} />}
+      {who && pick && <WhoList q={q} t={t} cell={pick} onClose={() => onPick(null)} />}
     </>
   );
 }
