@@ -14,7 +14,7 @@ import { capCell, capCols, type CapCol, noDutySet, NONE_KEY } from '../../../../
 import { useOpenFrom, useStore } from '../../../shared/model';
 import { useToast, useViewportHeight } from '../../../shared/ui';
 import { useWhoActions, useWhoCounts, useWhoFilters, useWhoLists } from './useWhoParts';
-import { colWord, dayHint, hiddenCount, kindsOf, matchesQuery, ownOf, shownCols } from './whoView';
+import { colWord, dayHint, hiddenCount, kindsOf, lyFirst, matchesQuery, noneTrick, ownOf, shownCols } from './whoView';
 
 /** What a click on an «auto» cell asks before it is done. */
 export interface WhoAsk {
@@ -40,7 +40,8 @@ export function useWhoDoes(date: ISODate, pid?: number | null) {
   const [allSets, setAllSets] = useState(false); // this visit only: nothing is stored
   const phase = state.settings.phase || 'sven';
   const allCols = useMemo(() => capCols(state.settings), [state.settings]);
-  const cols = useMemo(() => shownCols(allCols, phase, allSets), [allCols, phase, allSets]);
+  // «Λ/Υ – Δ/Υ» comes first (right after «Καμία υπηρεσία»), so it is in view at 1024 px with no sideways scroll (P-169 a)
+  const cols = useMemo(() => lyFirst(shownCols(allCols, phase, allSets)), [allCols, phase, allSets]);
   const hidden = hiddenCount(allCols, phase);
   const whodHead = cols.some((c) => c.short.length > 10) ? 86 : 60; // header height: up to 3 lines of name + «όχι Ν»
   const grid = 'minmax(190px,1.6fr) repeat(' + (cols.length + 1) + ',minmax(80px,88px)) 212px 34px';
@@ -56,7 +57,8 @@ export function useWhoDoes(date: ISODate, pid?: number | null) {
     () => (blocksOf(state.settings) || state.settings.blocks).filter((b) => !b.hidden),
     [state.settings],
   );
-  const hintOf = (p: Person) => dayHint(state, p, date, dayName(date, today), bl);
+  const hintOf = (p: Person) =>
+    dayHint(state, p, date, dayName(date, today), bl) ?? noneTrick(noDutySet(state, p.id), cells.get(p.id) ?? [], p.offDays);
   const place = (p: Person) =>
     (unit === 'all' || unitOf(p, state.settings) === unit) && (room == null || p.room === room);
   const ci = colF ? cols.findIndex((c) => c.key === colF) : -1;

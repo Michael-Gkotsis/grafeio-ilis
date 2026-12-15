@@ -6,7 +6,8 @@
 // Covering test: test/ux-seat-pick.test.ts.
 import { plainName, unitOf, type AppState, type Person } from '../../../../shared/domain';
 import { RkName } from '../../../entities/person';
-import { Badge, Button } from '../../../shared/ui';
+import { Badge, Button, Dialog } from '../../../shared/ui';
+import { STRICT_ASK_TXT } from '../model/seatPick';
 
 /** Props of {@link CanRow}. */
 export interface CanRowProps {
@@ -14,12 +15,14 @@ export interface CanRowProps {
   p: Person;
   /** The small line: duties of the month and the hint of the seat. */
   note: string;
+  /** The warning shown before the choice (an armed man on a strict unarmed seat). */
+  warn?: string;
   turn: boolean;
   onPut: (p: Person) => void;
 }
 
 /** A person who can take the seat. The first one has the turn: «Έχει σειρά» and the main button. */
-export function CanRow({ n, p, note, turn, onPut }: CanRowProps) {
+export function CanRow({ n, p, note, warn, turn, onPut }: CanRowProps) {
   return (
     <li className={turn ? 'seat-pick__row is-turn' : 'seat-pick__row'}>
       <span className="seat-pick__n" aria-hidden="true">
@@ -31,6 +34,7 @@ export function CanRow({ n, p, note, turn, onPut }: CanRowProps) {
         </b>
         {p.room != null && <span className="seat-pick__room"> · Θάλαμος {p.room}</span>}
         <small>{note}</small>
+        {warn && <span className="seat-pick__why" data-strict="">{warn}</span>}
       </span>
       {turn && <Badge tone="ok">Έχει σειρά</Badge>}
       <Button variant={turn ? 'default' : 'outline'} onClick={() => onPut(p)}>
@@ -65,5 +69,33 @@ export function NoRow({ p, why, label, state, onPut }: NoRowProps) {
         {label}
       </Button>
     </li>
+  );
+}
+
+/** Props of {@link StrictAsk}. */
+export interface StrictAskProps {
+  onNo: () => void;
+  onYes: () => void;
+}
+
+/** The question once when an armed man is put on a strict unarmed seat. */
+export function StrictAsk({ onNo, onYes }: StrictAskProps) {
+  return (
+    <Dialog
+      title="Αυστηρά άοπλη υπηρεσία"
+      onClose={onNo}
+      footer={
+        <>
+          <Button variant="outline" onClick={onNo}>
+            Άκυρο
+          </Button>
+          <Button data-autofocus="" onClick={onYes}>
+            Βάλ’ τον παρ’ όλα αυτά
+          </Button>
+        </>
+      }
+    >
+      <p style={{ margin: 0 }}>{STRICT_ASK_TXT}</p>
+    </Dialog>
   );
 }

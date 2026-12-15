@@ -548,6 +548,14 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   the columns of the form in force and writes a service as typed; `siCells` / `statCells` skip duties of other forms, `bulkTargets` `allNo`, `whoSentence` names the duty. A limit 0 in `updatePerson` sets `caps[pid].none`.
   `Settings.holidaysYearly` (optional 'MM-DD' list; `holidaysOf` repeats the own holiday from its year on; `holidaysView.ts` `pastWarning`, `nextYearly`). `editBlock` text names who left the seats (`leftNames`; `dropFutureGuards` `who`).
   Month fill: `pages/guard/model/fillHolidays.ts`; `dutyCheck.ts` says «Θα κάνει αργία» for a later day. Tests: `test/pr217-*.test.ts`.
+- «Ποιος κάνει τι» and «Υπηρεσίες στελεχών» at 1024 px (PR 2.18, Michael 10/12; P-025 P-169 P-030 P-123 P-119 P-020 P-069 P-259 e P-265 f P-255 h; screen only, no paper change): limit BY DUTY = the optional field `CadreService.limit`
+  (additive; an older version ignores it; `svcLimitOf` in `core/cadre/dutyCfg.ts` cleans it); pure `core/cadre/svcLimit.ts` (`svcMonthCount`, `svcOver`, `overText`): a service with its own limit is judged ONLY by it
+  (`eligibility` in `dutyEligible.ts`, `takePlace` in `dutyFill.ts`; the group limit stays for every other service, `monthLimit` and `monthCheck` still count all duties); the reason says «8 υπηρεσίες, όριο 6» (`overText`).
+  Groups from a list: command `setCadreGroup` (`core/commands/handlers/cadreGroup.ts`, shape in `commands/cadreDutyCmds.ts`, one undo), dialog `pages/settings/ui/sections/GroupMembers.tsx` + `model/groupMembers.ts`;
+  the delete hint of a service or group shows only when `useCadreDuty().planned` finds duties in the schedule. Cadre grid: `MonthGrid` `focus` (opens on the Monday of the week of today, `weekStartIndex` in `CadreDutyView.tsx`),
+  Shift+click from the last pick (`lastRef`), cells 44 px (`.duty` in legacy.css), the reasons of a ⚠ in `DutyMenus.tsx`. «Ποιος κάνει τι»: `lyFirst` + «Καμία υπηρεσία» right after the name, `noneTrick` (`model/whoView.ts`),
+  `.whod__body` fits the window; Θέσεις: `.guard--docked` (`guardLayout.css`); seat picker: `strictHit`, `STRICT_ROW_TXT`, `StrictAsk` (`SeatPickRows.tsx`). Menus draw above the toasts (z-index 82; toasts stay top left).
+  Tests: `test/pr218-*.test.ts`.
 - Enforced by `test/architecture.test.ts`: imports only go downwards in that renderer order; no slice-to-slice
   import within a layer; import a slice only through its `index.ts`; renderer never imports main; core and shared
   stay free of Node, Electron, React and htm; no new import cycle.

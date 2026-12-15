@@ -60,7 +60,7 @@ function content(G: Guard, cur: string) {
   const check = <DutyCheck onOpen={nav.openPerson} m={mon} onHand={() => G.setHandOpen(true)} />;
   if (mobile) return cur === 'posts' ? guardLeft(G) : cur === 'check' ? check : excelTab(G);
   return cur === 'posts' ? (
-    <div className="guard">
+    <div className="guard guard--docked">
       {guardLeft(G)}
       {guardSide(G)}
     </div>
