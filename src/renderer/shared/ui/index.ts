@@ -5,6 +5,7 @@ export { Alert, type AlertProps } from './Alert';
 export { Badge, Kbd, type BadgeProps } from './Badge';
 export { Button, Why, type ButtonProps } from './Button';
 export { Caps } from './Caps';
+export { CapsBadge } from './CapsBadge';
 export { Card, type CardProps } from './Card';
 export { MoreMenu, useOpenMark, type MoreMenuProps, type MoreRow, type MoreSection } from './MoreMenu';
 export { NextStep, type NextStepProps } from './NextStep';

@@ -11,8 +11,8 @@ import type { Person } from '../../../../shared/domain';
 import { essoChoices, essoMonthsOf } from '../../../../shared/mode';
 import { HK } from '../../../../shared/unit';
 import { SubField } from '../../../entities/person';
-import { useStore } from '../../../shared/model';
-import { Button, ChoiceField, DateField, Select, type ValueEvent } from '../../../shared/ui';
+import { useCapsInput, useStore, type CapsInput } from '../../../shared/model';
+import { Button, CapsBadge, ChoiceField, DateField, Select, type ValueEvent } from '../../../shared/ui';
 
 /** Props of `UnitFields`. */
 export interface UnitFieldsProps {
@@ -24,7 +24,7 @@ export interface UnitFieldsProps {
 }
 
 /** ΕΣΣΟ, date in and «Ήρθε από». */
-function arrivalRow({ x, setX, id }: UnitFieldsProps, choices: string[], today: string) {
+function arrivalRow({ x, setX, id }: UnitFieldsProps, choices: string[], today: string, caps: CapsInput) {
   return (
     <div className="field-row">
       <ChoiceField
@@ -52,13 +52,14 @@ function arrivalRow({ x, setX, id }: UnitFieldsProps, choices: string[], today: 
       <div className="field">
         <label className="field__label" htmlFor={id + '-came'}>
           Ήρθε από
+          <CapsBadge on={caps.on} />
         </label>
         <input
           id={id + '-came'}
           className="ui-input"
           placeholder="π.χ. ΚΕΝ ΑΥΛΩΝΑ"
           value={x.came || ''}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => setX({ ...x, came: e.target.value })}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => setX({ ...x, came: caps.text(e) })}
         />
       </div>
     </div>
@@ -122,13 +123,14 @@ function ekeBlock({ x, setX, id }: UnitFieldsProps, today: string) {
 /** The unit mode block of the soldier form. */
 export function UnitFields({ x, setX, id, isNew }: UnitFieldsProps) {
   const { state, today } = useStore();
+  const caps = useCapsInput();
   const choices = useMemo(
     () => withCurrent(essoOptions(state, state.settings.lists, essoChoices(state.people, today, essoMonthsOf(state.settings))), x.essos),
     [state.people, state.cadreList, today, state.settings.essoMonth, state.settings.lists, x.essos],
   );
   return (
     <div className="field">
-      {arrivalRow({ x, setX, id }, choices, today)}
+      {arrivalRow({ x, setX, id }, choices, today, caps)}
       <div className="field-row">
         <SubField id={id + '-sub'} value={x.sub || ''} onChange={(v: string) => setX({ ...x, sub: v || undefined })} />
         <div className="field">
