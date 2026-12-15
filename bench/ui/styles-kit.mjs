@@ -28,7 +28,11 @@ const API_HOOKS = `(() => {
 
 export async function openContext(browser, { width, height, theme }) {
   const context = await browser.newContext({
-    viewport: { width, height }, timezoneId: 'Europe/Athens', locale: 'el-GR', reducedMotion: 'reduce', colorScheme: theme
+    viewport: { width, height },
+    timezoneId: 'Europe/Athens',
+    locale: 'el-GR',
+    reducedMotion: 'reduce',
+    colorScheme: theme,
   });
   const prefs = JSON.stringify({ theme, density: 'normal', nav: 'auto', xlZoom: 'fit', rankNames: true });
   await context.addInitScript(`try { localStorage.setItem('grafeio.prefs', ${JSON.stringify(prefs)}); } catch {}`);
@@ -44,16 +48,42 @@ export class Session {
 
   async start() {
     this.page = await this.context.newPage();
-    this.page.setDefaultTimeout(4000);   // a button that is not there must fail fast, not after 30 s
-    this.page.on('pageerror', e => this.errors.push(`${this.group}: ${e}`));
+    this.page.setDefaultTimeout(4000); // a button that is not there must fail fast, not after 30 s
+    this.page.on('pageerror', (e) => this.errors.push(`${this.group}: ${e}`));
     await this.page.clock.setFixedTime(new Date(CLOCK));
     await this.page.goto(this.url);
     await this.page.waitForSelector('.main h1');
   }
 
-  async stop() { await this.page.close(); }
+  async stop() {
+    await this.page.close();
+  }
 
-  navButtons() { return this.page.locator('.sidenav .navbtn:not(.sidenav__toggle)'); }
+  navButtons() {
+    return this.page.locator('.sidenav .navbtn:not(.sidenav__toggle)');
+  }
+
+  /**
+   * PA.1: the menu group «Καταστάσεις» is ONE folded row on a short window. Opens it (a press on the folded row) so its rows are in the
+   * menu; the base build has no folded row, so nothing happens there.
+   */
+  async openGroup() {
+    const folded = this.page.locator('.sidenav .navbtn:not(.sidenav__toggle)[aria-expanded="false"]');
+    if (await folded.count()) {
+      await folded.first().click();
+      await this.quiet();
+    }
+  }
+
+  /** The side menu has a row whose label starts with `label` (the group opens first). The phone has no side menu: false. */
+  async navHas(label) {
+    if (!(await this.page.locator('.sidenav').isVisible())) return false;
+    await this.openGroup();
+    const all = await this.navButtons().evaluateAll((els) =>
+      els.map((e) => e.querySelector('.navbtn__lbl')?.textContent || ''),
+    );
+    return all.some((t) => t.startsWith(label));
+  }
 
   /**
    * Opens a screen by its label: side nav (the aria-label is the same in the narrow rail), or at phone width the
@@ -62,8 +92,11 @@ export class Session {
   async nav(label) {
     const p = this.page;
     if (await p.locator('.sidenav').isVisible()) {
-      const all = await this.navButtons().evaluateAll(els => els.map(e => e.querySelector('.navbtn__lbl')?.textContent || ''));
-      const i = all.findIndex(t => t.startsWith(label));
+      await this.openGroup(); // PA.1: a row of the group «Καταστάσεις» is not in the menu while the group is folded
+      const all = await this.navButtons().evaluateAll((els) =>
+        els.map((e) => e.querySelector('.navbtn__lbl')?.textContent || ''),
+      );
+      const i = all.findIndex((t) => t.startsWith(label));
       if (i < 0) throw new Error(`no nav entry "${label}"`);
       await this.navButtons().nth(i).click();
     } else {
@@ -90,18 +123,28 @@ export class Session {
   }
 
   async tab(text, scope = '.main') {
-    await this.page.locator(`${scope} [role=tab]`).filter({ hasText: new RegExp('^' + text) }).first().click();
+    await this.page
+      .locator(`${scope} [role=tab]`)
+      .filter({ hasText: new RegExp('^' + text) })
+      .first()
+      .click();
     await this.quiet();
   }
 
   /** Clicks the first visible button (or link/summary) of `scope` whose text contains `text`. */
   async click(text, scope = '.main') {
-    const hit = this.page.locator(`${scope} :is(button, a, summary, [role=button], [role=tab])`).filter({ hasText: text });
+    const hit = this.page
+      .locator(`${scope} :is(button, a, summary, [role=button], [role=tab])`)
+      .filter({ hasText: text });
     // UX v2 step 2: a rare control may sit in the «Περισσότερα ▾» menu of the screen; open it when the text is not on view
     const more = this.page.locator(`${scope} .more__btn`);
     if (!(await hit.count()) && (await more.count())) {
       await more.first().click({ timeout: 4000 });
-      await this.page.locator(`${scope} .more__menu [role^=menuitem]`).filter({ hasText: text }).first().click({ timeout: 4000 });
+      await this.page
+        .locator(`${scope} .more__menu [role^=menuitem]`)
+        .filter({ hasText: text })
+        .first()
+        .click({ timeout: 4000 });
     } else {
       await hit.first().click({ timeout: 4000 });
     }
@@ -146,12 +189,24 @@ export class Session {
 
   /** Waits until the page has stopped changing (no DOM mutation for 80 ms, at most 2 s), so slow machines agree. */
   async quiet() {
-    await this.page.evaluate(() => new Promise(resolve => {
-      let t = setTimeout(done, 80); const stop = setTimeout(done, 2000);
-      const mo = new MutationObserver(() => { clearTimeout(t); t = setTimeout(done, 80); });
-      mo.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
-      function done() { mo.disconnect(); clearTimeout(t); clearTimeout(stop); resolve(); }
-    }));
+    await this.page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          let t = setTimeout(done, 80);
+          const stop = setTimeout(done, 2000);
+          const mo = new MutationObserver(() => {
+            clearTimeout(t);
+            t = setTimeout(done, 80);
+          });
+          mo.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+          function done() {
+            mo.disconnect();
+            clearTimeout(t);
+            clearTimeout(stop);
+            resolve();
+          }
+        }),
+    );
   }
 
   /** Captures the current state under `label`; a repeated label is an error (labels are the keys of the diff). */
@@ -165,7 +220,8 @@ export class Session {
     await settle(this.page);
     const t1 = Date.now();
     this.out[key] = await this.page.evaluate(capturePage);
-    if (process.env.STYLES_DEBUG) console.log(`  ${key}: settle ${t1 - t} ms, capture ${Date.now() - t1} ms, ${this.out[key].els.length} elements`);
+    if (process.env.STYLES_DEBUG)
+      console.log(`  ${key}: settle ${t1 - t} ms, capture ${Date.now() - t1} ms, ${this.out[key].els.length} elements`);
   }
 
   /**
@@ -174,17 +230,25 @@ export class Session {
    */
   async state(label, steps, { close = true } = {}) {
     const key = `${this.group} › ${label}`;
-    try { await steps(); await this.snap(label); }
-    catch (e) { this.out[key] = { skipped: String(e.message || e).split('\n')[0] }; }
+    try {
+      await steps();
+      await this.snap(label);
+    } catch (e) {
+      this.out[key] = { skipped: String(e.message || e).split('\n')[0] };
+    }
     if (close) await this.closeLayers();
   }
 
   /** Like state(), for a dialog (or `sheet: true`): waits for `.ui-dialog` first, so a click that opened nothing counts as a failure. */
   async dialog(label, open, { close = true, sheet = false } = {}) {
-    await this.state(label, async () => {
-      await open();
-      await this.page.waitForSelector(sheet ? '.ui-sheet' : '.ui-dialog', { timeout: 3000 });
-      await this.quiet();
-    }, { close });
+    await this.state(
+      label,
+      async () => {
+        await open();
+        await this.page.waitForSelector(sheet ? '.ui-sheet' : '.ui-dialog', { timeout: 3000 });
+        await this.quiet();
+      },
+      { close },
+    );
   }
 }

@@ -155,9 +155,7 @@ export function dutyType(s: AppState, k: string, kind: DutyKind): string {
         .filter((b) => b.custom)
         .map((b) => b.id),
     );
-    m = new Map(
-      allPosts(s.settings).map((p) => [p.k, own.has(p.block) ? 'b:' + rootOf(s.settings, p.block) : p.kind]),
-    );
+    m = new Map(allPosts(s.settings).map((p) => [p.k, own.has(p.block) ? 'b:' + rootOf(s.settings, p.block) : p.kind]));
     typeIdx.set(s.settings, m);
   }
   return (k && m.get(k)) || kind;

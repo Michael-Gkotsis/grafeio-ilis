@@ -87,6 +87,13 @@ if (PROF) {
   console.log('--- self\n' + top(self, 25) + '\n--- total\n' + top(tot, 45));
   await browser.close(); srv.httpServer.close(); process.exit(0);
 }
+// PA.1: the menu group «Καταστάσεις» folds on a short window. A folded group is ONE row that only opens the group, so open it first: the
+// rows Ιατρικά … Λήξεις are then timed as screens like the others, whatever the size of this window
+const openGroup = async () => {
+  const folded = await page.$('.sidenav .navbtn:not(.sidenav__toggle)[aria-expanded="false"]');
+  if (folded) { await folded.click(); await page.waitForTimeout(100); }
+};
+await openGroup();
 // Office levels: «Ανταλλαγή» is in this list when the office has a tree (the fake unit of browser mode has), so it is timed with the others
 const navs = await page.$$eval('.sidenav .navbtn:not(.sidenav__toggle)', els => els.map((e, i) => [i, e.querySelector('.navbtn__lbl')?.textContent || '']));
 for (const [i, name] of navs) {
@@ -105,26 +112,70 @@ for (const [i, name] of navs) {
     R['  ' + name + ' › ' + tabs[j].replace(/\s*\(\d+\)/, '')] = med(ys); D['  ' + name + ' › ' + tabs[j].replace(/\s*\(\d+\)/, '')] = await page.evaluate(() => document.getElementsByTagName('*').length);
   }
 }
-// PE.1: «Λήξεις» has no menu row yet (it comes with the group «Καταστάσεις», PA.1): it opens from the button «Όλες οι λήξεις» of the card «Λήγουν» on «Σήμερα»
-{
+// PA.1: the inner tab «Λίστες» (the editor of the lists of that page) of Ιατρικά, Ποινές, Άδειες and Κινήσεις: click the menu row, then the tab
+for (const kind of ['Ιατρικά', 'Ποινές', 'Άδειες', 'Κινήσεις']) {
+  const idx = (await page.$$eval('.sidenav .navbtn:not(.sidenav__toggle)', els => els.map(e => (e.querySelector('.navbtn__lbl')?.textContent || '').trim()))).indexOf(kind);
+  if (idx < 0) continue;
   const xs = [];
   for (let r = 0; r < REPS; r++) {
-    await clickMs('nav:1');
+    await clickMs(`nav:${idx + 1}`);
     xs.push(await page.evaluate(async () => {
-      const el = [...document.querySelectorAll('.main button')].find(b => b.textContent.includes('Όλες οι λήξεις')); if (!el) return -1;
+      const el = [...document.querySelectorAll('.main .ui-seg button')].find(b => b.textContent.trim() === 'Λίστες'); if (!el) return -1;
       const a = performance.now(); el.click();
       await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
       return performance.now() - a;
     }));
   }
-  if (xs.every(x => x >= 0)) { R['οθόνη Λήξεις'] = med(xs); D['οθόνη Λήξεις'] = await page.evaluate(() => document.getElementsByTagName('*').length); }
+  if (xs.every(x => x >= 0)) { R['  ' + kind + ' › Λίστες'] = med(xs); D['  ' + kind + ' › Λίστες'] = await page.evaluate(() => document.getElementsByTagName('*').length); }
   await clickMs('nav:1');
+}
+// PA.2: «Ιατρικά» has the switch Στρατιώτες / Στελέχη / Όλοι (route param stWho) and the tiles «Ενεργές τώρα»: time «Στελέχη» and «Όλοι» like
+// PA.3 times «Δύναμη › Στελέχη / Όλοι», then a press on a kind tile (the filter). The menu indexes count the OPEN group (`openGroup`).
+{
+  await openGroup();
+  const idx = (await page.$$eval('.sidenav .navbtn:not(.sidenav__toggle)', els => els.map(e => (e.querySelector('.navbtn__lbl')?.textContent || '').trim()))).indexOf('Ιατρικά');
+  if (idx >= 0) {
+    await clickMs(`nav:${idx + 1}`);
+    await page.waitForTimeout(200);
+    if (await page.$('.stwho__seg')) {
+      for (const [view, nth] of [['Στελέχη', 2], ['Όλοι', 3]]) {
+        const xs = [];
+        for (let r = 0; r < REPS; r++) { await clickMs('.stwho__seg .stwho__segbtn:nth-child(1)'); xs.push(await clickMs(`.stwho__seg .stwho__segbtn:nth-child(${nth})`)); }
+        R['Ιατρικά › ' + view] = med(xs); D['Ιατρικά › ' + view] = await page.evaluate(() => document.getElementsByTagName('*').length);
+      }
+      await clickMs('.stwho__seg .stwho__segbtn:nth-child(1)');
+      if (await page.$('.stwho__tile:nth-child(2)')) {
+        const xs = [];
+        for (let r = 0; r < REPS; r++) { await clickMs('.stwho__tile:nth-child(1)'); xs.push(await clickMs('.stwho__tile:nth-child(2)')); }
+        R['Ιατρικά › kind tile'] = med(xs);
+        await clickMs('.stwho__tile:nth-child(1)');
+      }
+    }
+    await clickMs('nav:1');
+  }
+}
+// PA.1: fold and open the group by hand (the title button, then the folded row)
+if (await page.$('.sidenav .sidenav__group--fold')) {
+  const fold = await page.evaluate(async () => {
+    const a = performance.now(); document.querySelector('.sidenav .sidenav__group--fold').click();
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+    return performance.now() - a;
+  });
+  const open = await page.evaluate(async () => {
+    const el = document.querySelector('.sidenav .navbtn:not(.sidenav__toggle)[aria-expanded="false"]'); if (!el) return -1;
+    const a = performance.now(); el.click();
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+    return performance.now() - a;
+  });
+  R['μενού: κλείσιμο ομάδας Καταστάσεις'] = Math.round(fold); R['μενού: άνοιγμα ομάδας Καταστάσεις'] = Math.round(open);
+  await openGroup();
 }
 // Office levels PR 1.4: a child office shown read only (the office switch of the top bar): its screens are timed like the own ones
 if (await page.$('.topbar__scope .more__btn')) {
   await page.click('.topbar__scope .more__btn');
   await page.locator('.more__menu [role=menuitem]').nth(2).click(); // 0 = «Όλη η Μονάδα», 1 = own office, 2 = first company
   await page.waitForSelector('.next-step--info', { timeout: 5000 }).catch(() => {});
+  await openGroup();
   const cnavs = await page.$$eval('.sidenav .navbtn:not(.sidenav__toggle)', els => els.map((e, i) => [i, e.querySelector('.navbtn__lbl')?.textContent || '']));
   for (const [i, name] of cnavs) {
     const xs = []; for (let r = 0; r < REPS; r++) { await clickMs('nav:1'); xs.push(await clickMs(`nav:${i + 1}`)); }
@@ -136,7 +187,7 @@ if (await page.$('.topbar__scope .more__btn')) {
   await page.click('.topbar__scope .more__btn');
   await page.locator('.more__menu [role=menuitem]').nth(0).click();
   await page.waitForSelector('.ut__table', { timeout: 5000 }).catch(() => {});
-  for (const [i, name] of cnavs.filter(([, n]) => ['Σήμερα', 'Στρατιώτες', 'Στελέχη', 'Καταστάσεις', 'Δύναμη', 'Αναλύσεις'].includes(n))) {
+  for (const [i, name] of cnavs.filter(([, n]) => ['Σήμερα', 'Στρατιώτες', 'Στελέχη', 'Ιατρικά', 'Δύναμη', 'Αναλύσεις'].includes(n))) {
     const xs = []; for (let r = 0; r < REPS; r++) { await clickMs('nav:1'); xs.push(await clickMs(`nav:${i + 1}`)); }
     R['όλη η μονάδα › ' + name] = med(xs); D['όλη η μονάδα › ' + name] = await page.evaluate(() => document.getElementsByTagName('*').length);
   }
@@ -144,11 +195,14 @@ if (await page.$('.topbar__scope .more__btn')) {
   await page.waitForTimeout(200);
 }
 // μετά από μια εντολή: η οθόνη ξαναζωγραφίζεται με το νέο κομμάτι της κατάστασης (Ctrl+Z στο bench «αγγίζει» το κλειδί)
-const after = async (navIdx, key, tab, part) => {
+const after = async (navIdx, key, tab, part, row) => {
+  await openGroup(); // PA.1: the indexes of `navs` count the OPEN group; going back to the own office draws it folded again on a short window
   await clickMs(`nav:${navIdx}`);
   if (tab) await page.evaluate(t => [...document.querySelectorAll('.main [role=tab]')].find(e => e.textContent.startsWith(t))?.click(), tab);
   // PR 2.35: Στελέχη › Υπηρεσίες has the parts Μήνας / Ομάδες / Όρια (a segmented switch under the tabs)
   if (part) await page.evaluate(p => [...document.querySelectorAll('.main .ui-seg button')].find(e => e.textContent === p)?.click(), part);
+  // PA.6b: a row of the tab «Ρύθμιση» opens its part inside the tab (the rows have the aria-label «<now>: <title>»)
+  if (row) await page.evaluate(t => document.querySelector(`.main .set-row button[aria-label$=": ${t}"]`)?.click(), row);
   await page.waitForTimeout(300);
   const xs = [];
   for (let r = 0; r < REPS; r++) xs.push(await page.evaluate(async key => {
@@ -165,10 +219,13 @@ const after = async (navIdx, key, tab, part) => {
 // το κουμπί «Δυναμολόγιο» λέγεται πια «Στρατιώτες» (#369)· τα κλειδιά των αποτελεσμάτων μένουν όπως ήταν
 const NAV_NAME = { 'Δυναμολόγιο': 'Στρατιώτες' };
 const navIdx = name => { const i = navs.find(([, n]) => n === (NAV_NAME[name] || name))?.[0]; if (i == null) throw new Error('Δεν βρέθηκε κουμπί πλοήγησης «' + name + '»'); return i + 1; };
-for (const [scr, key, tab, part] of [['Σήμερα', 'statuses'], ['Δυναμολόγιο', 'people'], ['Υπηρεσίες', 'guards', 'Θέσεις'], ['Υπηρεσίες', 'guards', 'Έλεγχος'], ['Υπηρεσίες', 'guards', 'Ποιος'], ['Εξοδούχοι', 'statuses'], ['ΗΚΑΙ', 'statuses'], ['Οπλισμός', 'people', 'Όπλα'],
+for (const [scr, key, tab, part, row] of [['Σήμερα', 'statuses'], ['Δυναμολόγιο', 'people'], ['Υπηρεσίες', 'guards', 'Θέσεις'], ['Υπηρεσίες', 'guards', 'Έλεγχος'], ['Υπηρεσίες', 'guards', 'Ποιος'],
+  // PA.6b: the two new tabs of Υπηρεσίες and each part of «Ρύθμιση» (the rules and the hours are pages of the tab)
+  ['Υπηρεσίες', 'guards', 'Σ.Ι. και καταστάσεις'], ['Υπηρεσίες', 'guards', 'Ρύθμιση'], ['Υπηρεσίες', 'guards', 'Ρύθμιση', null, 'Οι υπηρεσίες της μονάδας'], ['Υπηρεσίες', 'guards', 'Ρύθμιση', null, 'Κανόνες υπηρεσιών'], ['Υπηρεσίες', 'guards', 'Ρύθμιση', null, 'Ώρες'], ['Υπηρεσίες', 'guards', 'Ρύθμιση', null, 'Αργίες'],
+  ['Εξοδούχοι', 'statuses'], ['ΗΚΑΙ', 'statuses'], ['Οπλισμός', 'people', 'Όπλα'],
   // νέες οθόνες (έλεγχος 25/11): στελέχη, μητρώο, υλικό, οχήματα
   ['Στελέχη', 'cadreDuties', 'Υπηρεσίες'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Ποιος κάνει τι'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Ομάδες'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Σ.Ι. και καταστάσεις'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Όρια'], ['Στελέχη', 'cadreAbs', 'Πρόγραμμα'], ['Στελέχη', 'cadreDutyOf', 'Ευεργετικά'], ['Δυναμολόγιο', 'statuses', 'Ημερολόγιο μήνα'], ['Οπλισμός', 'assets', 'Μητρώο'], ['Οπλισμός', 'assets', 'Υλικό'], ['Οχήματα', 'assets']])
-  R['μετά από εντολή (' + key + '): ' + scr + (tab ? ' › ' + tab : '') + (part ? ' › ' + part : '')] = await after(navIdx(scr), key, tab, part);
+  R['μετά από εντολή (' + key + '): ' + scr + (tab ? ' › ' + tab : '') + (part ? ' › ' + part : '') + (row ? ' › ' + row : '')] = await after(navIdx(scr), key, tab, part, row);
 // PA.3: «Δύναμη» › «Στελέχη» and «Όλοι» (the switch keeps its choice while the app is open, so each rep goes back to the soldiers first)
 await clickMs(`nav:${navIdx('Δύναμη')}`);
 await page.waitForTimeout(200);
@@ -224,13 +281,18 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
   () => page.evaluate(() => [...document.querySelectorAll('.main .daybtn')].find(e => e.textContent.includes('αύριο'))?.click()),
   () => page.evaluate(() => { if (!document.querySelector('.main .post .post__acts button')) document.querySelector('.main .gblock__hd [aria-expanded="false"]')?.click(); }),
   async () => { if (!(await page.evaluate(() => { const b = document.querySelector('.main .post .post__acts button'); b?.click(); return !!b; }))) throw new Error('Δεν βρέθηκε θέση'); }]);
-// L25.4b: «Αναλύσεις» opens on the gallery of ready questions (the nav time above). Then: a card opened in the sentence,
+// L25.12a: «Αναλύσεις» opens on «Τα μεγέθη μου» (the nav time above); the first card opens the page of its measure and «‹ Τα μεγέθη μου» returns.
+// L25.4b: the old gallery of ready questions is reached through «Νέα ερώτηση…». Then: a card opened in the sentence,
 // the switch to the list of data, and back to the gallery. The pictures of the cards run in the worker, one at a time, and are not timed here.
 {
   const an = navIdx('Αναλύσεις');
-  const xs = { card: [], list: [], back: [], ready: [] };
+  const xs = { card: [], list: [], back: [], ready: [], measure: [], measureBack: [], gallery: [] };
   for (let r = 0; r < REPS; r++) {
     await clickMs('nav:1'); await clickMs(`nav:${an}`);
+    await page.waitForSelector('.an__mcard', { timeout: 4000 }).catch(() => {});
+    xs.measure.push(await clickMs('.an__mcard'));
+    xs.measureBack.push(await page.evaluate(async () => { const b = [...document.querySelectorAll('.an__crumb button')].find(e => e.textContent.includes('Τα μεγέθη μου')); if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }));
+    xs.gallery.push(await page.evaluate(async () => { const b = [...document.querySelectorAll('.an__home button')].find(e => e.textContent.includes('Νέα ερώτηση')); if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }));
     await page.waitForSelector('.an__card-open', { timeout: 4000 }).catch(() => {});
     xs.card.push(await clickMs('.an__card .an__card-open')); await page.waitForSelector('.an__sentence', { timeout: 4000 }).catch(() => {});
     xs.list.push(await page.evaluate(async () => { const b = [...document.querySelectorAll('.an__bar .ui-seg button')].find(e => e.textContent === 'Λίστα δεδομένων'); if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }));
@@ -244,7 +306,7 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
     }));
     await page.evaluate(() => [...document.querySelectorAll('button')].find(e => e.textContent.includes('‹ Ερωτήσεις'))?.click());
   }
-  R['Αναλύσεις › άνοιγμα ερώτησης από την γκαλερί'] = med(xs.card); R['Αναλύσεις › Λίστα δεδομένων'] = med(xs.list); R['Αναλύσεις › πίσω στις ερωτήσεις'] = med(xs.back); R['Αναλύσεις › έτοιμη ανάλυση'] = med(xs.ready);
+  R['Αναλύσεις › άνοιγμα μεγέθους'] = med(xs.measure); R['Αναλύσεις › πίσω στα μεγέθη μου'] = med(xs.measureBack); R['Αναλύσεις › Νέα ερώτηση… (γκαλερί)'] = med(xs.gallery); R['Αναλύσεις › άνοιγμα ερώτησης από την γκαλερί'] = med(xs.card); R['Αναλύσεις › Λίστα δεδομένων'] = med(xs.list); R['Αναλύσεις › πίσω στις ερωτήσεις'] = med(xs.back); R['Αναλύσεις › έτοιμη ανάλυση'] = med(xs.ready);
 }
 R['σφάλματα σελίδας'] = errors.length;
 const heap = await page.evaluate(() => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1);

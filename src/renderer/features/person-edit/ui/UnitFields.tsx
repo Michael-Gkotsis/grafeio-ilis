@@ -78,7 +78,9 @@ function ekeBlock({ x, setX, id }: UnitFieldsProps, today: string) {
           type="checkbox"
           className="ui-check"
           checked={!!eke}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => setX({ ...x, eke: e.target.checked ? { from: today } : undefined })}
+          onChange={(e: ChangeEvent<HTMLInputElement>) =>
+            setX({ ...x, eke: e.target.checked ? { from: today } : undefined })
+          }
         />
         Σε ΕΚΕ (εκπαίδευση ειδικότητας)
       </label>
@@ -127,14 +129,23 @@ export function UnitFields({ x, setX, id, isNew }: UnitFieldsProps) {
   const { state, today } = useStore();
   const caps = useCapsInput();
   const choices = useMemo(
-    () => withCurrent(essoOptions(state, state.settings.lists, essoChoices(state.people, today, essoMonthsOf(state.settings))), x.essos),
+    () =>
+      withCurrent(
+        essoOptions(state, state.settings.lists, essoChoices(state.people, today, essoMonthsOf(state.settings))),
+        x.essos,
+      ),
     [state.people, state.cadreList, today, state.settings.essoMonth, state.settings.lists, x.essos],
   );
   return (
     <div className="field">
       {arrivalRow({ x, setX, id }, choices, today, caps)}
       <div className="field-row">
-        <SubField tip="person.sub" id={id + '-sub'} value={x.sub || ''} onChange={(v: string) => setX({ ...x, sub: v || undefined })} />
+        <SubField
+          tip="person.sub"
+          id={id + '-sub'}
+          value={x.sub || ''}
+          onChange={(v: string) => setX({ ...x, sub: v || undefined })}
+        />
         <div className="field">
           <label className="field__label" htmlFor={id + '-serve'} {...tipProps('person.serve')}>
             Θητεία

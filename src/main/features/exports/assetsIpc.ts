@@ -19,7 +19,10 @@ import { made } from './build';
 import { printPreview } from './service';
 
 /** Writes the book into the output folder, then opens Excel, or the print preview when `print` is set. */
-async function writeBook(build: () => Promise<{ name: string; data: Buffer; warnings: string[] }>, print: boolean | undefined) {
+async function writeBook(
+  build: () => Promise<{ name: string; data: Buffer; warnings: string[] }>,
+  print: boolean | undefined,
+) {
   try {
     const r = await build();
     const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
@@ -38,7 +41,10 @@ async function writeBook(build: () => Promise<{ name: string; data: Buffer; warn
  * What the screen shows, from the (untrusted) request of the renderer: category, filter, search and `kind` (only weapons or
  * only material: the tabs «Μητρώο όπλων» and «Υλικό»). `keys` = only the ticked rows. Without `kind` and `keys`: as before.
  */
-function viewOf(view: unknown): { query: { cat?: string; filter: AssetFilter; q: string; kinds?: ['weapon' | 'material'] }; keys: Set<string> | null } {
+function viewOf(view: unknown): {
+  query: { cat?: string; filter: AssetFilter; q: string; kinds?: ['weapon' | 'material'] };
+  keys: Set<string> | null;
+} {
   const v = (view && typeof view === 'object' ? view : {}) as {
     cat?: unknown;
     filter?: unknown;
@@ -60,18 +66,16 @@ function viewOf(view: unknown): { query: { cat?: string; filter: AssetFilter; q:
 /** Registers `exportAssets` and `exportVehicles`. */
 export function registerAssetsIpc() {
   // Register of weapons and material: a NEW file with what the screen shows (category, filter, search)
-  handle(
-    'exportAssets',
-    (_e, print?: boolean, view?: Parameters<typeof viewOf>[0], sigs?: Sig[], headId?: string) =>
-      writeBook(() => {
-        const d = today();
-        // `live`: the register shows «ΑΠΩΝ» for a weapon that is with a duty outside the camp right now
-        const all = registry(store.state, { day: d, hm: nowHM() });
-        const { query, keys } = viewOf(view);
-        const shown = assetView(store.state, query, d, all);
-        const rows = keys ? shown.filter((r) => keys.has(r.key)) : shown;
-        return made('assets', d, store.state, sigs, { rows }, headId);
-      }, print),
+  handle('exportAssets', (_e, print?: boolean, view?: Parameters<typeof viewOf>[0], sigs?: Sig[], headId?: string) =>
+    writeBook(() => {
+      const d = today();
+      // `live`: the register shows «ΑΠΩΝ» for a weapon that is with a duty outside the camp right now
+      const all = registry(store.state, { day: d, hm: nowHM() });
+      const { query, keys } = viewOf(view);
+      const shown = assetView(store.state, query, d, all);
+      const rows = keys ? shown.filter((r) => keys.has(r.key)) : shown;
+      return made('assets', d, store.state, sigs, { rows }, headId);
+    }, print),
   );
   // Vehicles: a NEW file «ΚΑΤΑΣΤΑΣΗ ΟΧΗΜΑΤΩΝ» (a sheet per category, ΚΑΥΣΙΜΑ, ΣΥΝΤΗΡΗΣΕΙΣ)
   handle('exportVehicles', (_e, print?: boolean, sigs?: Sig[], headId?: string) =>

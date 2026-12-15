@@ -98,8 +98,9 @@ function holidaySection(d: RulesModel) {
         <span>
           <b>Όχι ΣΚ ή αργία δύο συνεχόμενες εβδομάδες</b>
           <small>
-            Όποιος έκανε ΣΚ ή αργία δεν μπαίνει στο επόμενο, ούτε σε αργία δύο μέρες μετά. Με ανάπαυση «Καμία»: ούτε δύο αργίες στη σειρά (Σάββατο και Κυριακή). Αν σε αργία δεν φτάνουν οι
-            υπόλοιποι, μπαίνουν και όσοι έκαναν πρόσφατα αργία (πρώτα όποιος την έκανε πιο παλιά), με ειδοποίηση.
+            Όποιος έκανε ΣΚ ή αργία δεν μπαίνει στο επόμενο, ούτε σε αργία δύο μέρες μετά. Με ανάπαυση «Καμία»: ούτε δύο
+            αργίες στη σειρά (Σάββατο και Κυριακή). Αν σε αργία δεν φτάνουν οι υπόλοιποι, μπαίνουν και όσοι έκαναν
+            πρόσφατα αργία (πρώτα όποιος την έκανε πιο παλιά), με ειδοποίηση.
           </small>
         </span>
       </label>
@@ -241,7 +242,7 @@ function elseSection(d: RulesModel, onTab: (tab: string) => void, onFixed: () =>
           'Καταστάσεις',
           <span>
             {chg(info.stat)}{' '}
-            <GoLink view="templates" params={{ tab: 'duty', dsub: 'stat' }}>
+            <GoLink view="guard" params={{ gopen: 'sistat' }}>
               Ρυθμίσεις › Ποιος μπαίνει πού: ιατρικά και ποινές
             </GoLink>
           </span>,
@@ -251,7 +252,7 @@ function elseSection(d: RulesModel, onTab: (tab: string) => void, onFixed: () =>
           'Σ.Ι.',
           <span>
             {chg(info.si)}{' '}
-            <GoLink view="templates" params={{ tab: 'duty', dsub: 'si' }}>
+            <GoLink view="guard" params={{ gopen: 'sistat' }}>
               Ρυθμίσεις › Ποιος μπαίνει πού: Σ.Ι.
             </GoLink>
           </span>,

@@ -11,9 +11,13 @@ import { rowNoun, type Report } from '../../../../shared/reports';
 import { hasVals, noPeople } from '../../../../shared/values';
 import { usePrintFile } from '../../../shared/model';
 import { useToast, warnN, type Toast } from '../../../shared/ui';
+import { folderTail } from '../../../shared/lib/folderTail';
 import { fileName, tplsOf } from './text';
 
 type Ids = (number | string)[];
+
+/** « στο <folders>» after the file name, or nothing when the path has no folders. */
+const inFolder = (file: string): string => (folderTail(file) ? ' στο ' + folderTail(file) : '');
 type RunRes = Awaited<ReturnType<typeof window.api.repRun>>;
 type RunOk = Extract<RunRes, { ok: true }>;
 
@@ -98,6 +102,7 @@ function doneToast(
       <span>
         {'Βγήκε: '}
         <b>{fileName(file)}</b>
+        {inFolder(file)}
         {' ('}
         {n})
         {dup === 'replace' && ' Το παλιό αρχείο έμεινε στον φάκελο «_προηγούμενα».'}

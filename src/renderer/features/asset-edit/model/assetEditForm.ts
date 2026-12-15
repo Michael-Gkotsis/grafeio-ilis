@@ -56,7 +56,11 @@ export const formOf = (a0: Asset | undefined, first: string): AssetForm => ({
  * The record to save from the form (keeps the holder and the state of the old record). The accessories are written as a
  * list and the text `acc` (what the Excel writes) follows; when the user did not touch them (`accTouched` false) they stay as they were.
  */
-export function assetOf(f: AssetForm, row: AssetRow | undefined, accTouched = false): Omit<Asset, 'id'> & { id?: string } {
+export function assetOf(
+  f: AssetForm,
+  row: AssetRow | undefined,
+  accTouched = false,
+): Omit<Asset, 'id'> & { id?: string } {
   const a0 = row?.a;
   const every = Math.floor(Number(f.every));
   const maint = {

@@ -36,7 +36,11 @@ function cleanHeadSettings(changed: Partial<Settings>, settings: Settings): void
     settings.reports = settings.reports.map((r) => {
       const { hdId, images, ...rest } = r;
       const im = cleanImages(images);
-      return { ...rest, ...(hdId && (hdId === FOLLOW_DEFAULT || known.has(hdId)) ? { hdId } : {}), ...(im ? { images: im } : {}) };
+      return {
+        ...rest,
+        ...(hdId && (hdId === FOLLOW_DEFAULT || known.has(hdId)) ? { hdId } : {}),
+        ...(im ? { images: im } : {}),
+      };
     });
   }
 }

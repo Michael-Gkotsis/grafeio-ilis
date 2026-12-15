@@ -9,7 +9,7 @@ import {
   generatedHolidays,
   nextYearly,
   pastWarning,
-} from '../src/renderer/pages/settings/model/holidaysView';
+} from '../src/renderer/pages/guard/model/setup/holidaysView';
 import { fakeState } from './fixtures';
 
 const st = (x: Partial<Settings> = {}): Settings => ({ ...DEFAULT_SETTINGS, ...x });

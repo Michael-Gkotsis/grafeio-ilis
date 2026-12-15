@@ -23,13 +23,7 @@ export function stayAskDialog(G: Guard) {
   // P-196: «Ως το τέλος» puts him on every day, so first the user sees who goes out
   if (stayAsk.confirm && post)
     return (
-      <StayPutConfirm
-        x={post}
-        pid={stayAsk.pid}
-        from={date}
-        onYes={() => answer(true)}
-        onNo={() => setStayAsk(null)}
-      />
+      <StayPutConfirm x={post} pid={stayAsk.pid} from={date} onYes={() => answer(true)} onNo={() => setStayAsk(null)} />
     );
   const toEnd = () =>
     post && stayPutNeedsAsk(state, post, date, stayAsk.pid) ? setStayAsk({ ...stayAsk, confirm: true }) : answer(true);

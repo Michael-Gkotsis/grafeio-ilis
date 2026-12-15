@@ -63,7 +63,7 @@ function cycleSection(d: RulesModel) {
       </div>
       <span className="note">
         {SHIFT_LEAD}
-        <GoLink view="templates" params={{ tab: 'duty', dsub: 'blocks' }}>
+        <GoLink view="guard" params={{ gopen: 'blocks' }}>
           {LINK_BLOCKS_LONG}
         </GoLink>
         {SHIFT_TAIL}
@@ -130,7 +130,7 @@ function weaponSection(d: RulesModel) {
       <span className="note">
         Το όπλο βγαίνει {r.before}′ πριν ξεκινήσει το νούμερο και μπαίνει {r.after}
         {WEAPON_MID}
-        <GoLink view="templates" params={{ tab: 'duty', dsub: 'blocks' }}>
+        <GoLink view="guard" params={{ gopen: 'blocks' }}>
           {LINK_BLOCKS}
         </GoLink>
         .

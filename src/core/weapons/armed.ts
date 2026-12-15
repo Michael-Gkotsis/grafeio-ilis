@@ -152,7 +152,19 @@ function stepsOf(s: ArmState, day: ISODate): Step[] {
     const ln = lane(x.block, ws[0].start);
     const away = svcAbsent(svcColOk(bd?.hkCol, s.settings.lists), s.settings.lists) ? { away: bd!.name } : {};
     ws.forEach((w, n) =>
-      out.push({ ...away, k, label: x.label, block: x.block, mode, pid: g[k], n, from: w.start, to: w.end, ord, lane: ln }),
+      out.push({
+        ...away,
+        k,
+        label: x.label,
+        block: x.block,
+        mode,
+        pid: g[k],
+        n,
+        from: w.start,
+        to: w.end,
+        ord,
+        lane: ln,
+      }),
     );
     ord++;
   }

@@ -21,13 +21,7 @@ import type { Phase } from '../../../core/model/duty';
 import type { ISODate } from '../../../core/lib/dates';
 import { mapCheck, mapServices } from '../../../core/excel-in/cellMapEdit';
 import { hkCover, hkUnshown } from '../../../core/excel-in/cellMapHk';
-import {
-  cellMapFor,
-  cellMapsOf,
-  listsOver,
-  mapValues,
-  type CellMap,
-} from '../../../core/excel-in/cellMap';
+import { cellMapFor, cellMapsOf, listsOver, mapValues, type CellMap } from '../../../core/excel-in/cellMap';
 import { listRows } from '../../../core/excel-in/cellMapLists';
 import { skippedOnDay, skipWarning, unplacedWarning } from '../../../core/excel-in/cellMapSkip';
 import { Workbook, colNum } from '../excel/xlsx';

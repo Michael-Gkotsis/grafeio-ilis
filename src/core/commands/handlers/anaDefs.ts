@@ -51,9 +51,10 @@ const WORD = { measure: 'μεγέθους ', tile: 'πλακιδίου ', field:
  * Handler of the three definition commands. A new tile with `order` 0 goes last. Deleting a measure also deletes the
  * tiles that show it, and says how many.
  */
-export function handleAnaDef(s: AppState, c: CommandOf<'saveDef' | 'deleteDef' | 'moveDef'>): Result {
+export function handleAnaDef(s: AppState, c: CommandOf<'saveDef' | 'deleteDef' | 'moveDef' | 'setFollow'>): Result {
   const list = s.anaDefs || [];
   const put = (anaDefs: AnaDef[], text: string): Result => ({ state: { ...s, anaDefs }, text, files: [] });
+  if (c.t === 'setFollow') return setFollow(s, list, c.tiles, c.note);
   if (c.t === 'saveDef') {
     const d = checked(c.def, list);
     const old = list.find((x) => x.id === d.id);
@@ -99,4 +100,18 @@ function moveTile(s: AppState, old: AnaDef, dir: 'up' | 'down', list: AnaDef[]):
     isTile(x) && order.get(x) !== x.order ? { ...x, order: order.get(x) as number } : x,
   );
   return { state: { ...s, anaDefs }, text: 'Μετακίνηση πλακιδίου ' + quote(titleOf(old)), files: [] };
+}
+
+const isFollowed = (d: AnaDef): boolean => d.kind === 'tile' && d.big === true;
+/**
+ * `setFollow`: the followed tiles (`big`) become exactly `tiles` (cleaned by `readDefs`, a tile of a measure that does not
+ * exist refused); every other definition stays where it is. One command = one undo, also the first one that writes the
+ * default set.
+ */
+function setFollow(s: AppState, list: AnaDef[], tiles: TileDef[], note: string): Result {
+  const clean = tiles.map((t) => checked({ ...t, big: true }, list)).filter((d): d is TileDef => isTile(d));
+  const ids = new Set<string>();
+  const unique = clean.filter((t) => !ids.has(t.id) && ids.add(t.id));
+  const rest = list.filter((d) => !isFollowed(d) && !ids.has(d.id));
+  return { state: { ...s, anaDefs: [...rest, ...unique] }, text: note, files: [] };
 }

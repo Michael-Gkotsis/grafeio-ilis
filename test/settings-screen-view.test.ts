@@ -2,10 +2,8 @@
 // (pages/settings/model/screenView.ts).
 import { describe, expect, it } from 'vitest';
 import {
-  DUTY_SUBS,
   SET_GROUPS,
   SET_SECTIONS,
-  dutySubOf,
   groupOf,
   groupSummary,
   sectionLabel,
@@ -33,7 +31,9 @@ describe('Ρυθμίσεις screen view', () => {
     const keys = SET_SECTIONS.map(([key]) => key);
     expect(keys.filter((key) => oldKeys.includes(key))).toHaveLength(13);
     // `screens`: «Οθόνες και καρτέλες» (port of main #421)
-    expect([...keys].sort()).toEqual([...oldKeys, 'assets', 'brand', 'cadreDuty', 'heads', 'hkrows', 'sigs', 'names', 'screens'].sort());
+    expect([...keys].sort()).toEqual(
+      [...oldKeys, 'assets', 'brand', 'cadreDuty', 'heads', 'hkrows', 'sigs', 'names', 'screens'].sort(),
+    );
   });
 
   it('has the seven groups and their sections in the menu order', () => {
@@ -78,12 +78,12 @@ describe('Ρυθμίσεις screen view', () => {
     expect(SET_GROUPS.some((g) => g.sections.includes('home'))).toBe(false);
   });
 
-  it('has a one-line summary and a count for each group, the counts add up to the 45 settings', () => {
+  it('has a one-line summary and a count for each group, the counts add up to the 46 settings (45 of checklist §16 + PA.1 «Λίστες των καταστάσεων»)', () => {
     for (const g of SET_GROUPS) {
       expect(groupSummary(g.key).length, g.key).toBeGreaterThan(20);
       expect(groupCount(g.key), g.key).toBeGreaterThan(0);
     }
-    expect(SET_GROUPS.reduce((n, g) => n + groupCount(g.key), 0)).toBe(45);
+    expect(SET_GROUPS.reduce((n, g) => n + groupCount(g.key), 0)).toBe(46);
     expect(groupSummary('zzz')).toBe('');
     expect(groupCount('zzz')).toBe(0);
   });
@@ -92,10 +92,8 @@ describe('Ρυθμίσεις screen view', () => {
     expect(SET_SECTIONS.map(([key]) => sectionOf(key))).toEqual(SET_SECTIONS.map(([key]) => key));
   });
 
-  it('has the four duty sub-tabs and falls back to «Υπηρεσίες»', () => {
-    expect(DUTY_SUBS.map(([key]) => key)).toEqual(['blocks', 'si', 'stat', 'hol']);
-    expect(dutySubOf(undefined)).toBe('blocks');
-    expect(dutySubOf('zzz')).toBe('blocks');
-    expect(DUTY_SUBS.map(([key]) => dutySubOf(key))).toEqual(['blocks', 'si', 'stat', 'hol']);
+  it('keeps the section «Υπηρεσίες και αργίες» in the menu: it is the moved line since PA.6b', () => {
+    expect(SET_SECTIONS.map(([key]) => key)).toContain('duty');
+    expect(groupOf('duty').sections).toEqual(['duty', 'cadreDuty']);
   });
 });

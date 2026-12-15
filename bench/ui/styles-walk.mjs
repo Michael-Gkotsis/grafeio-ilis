@@ -276,22 +276,26 @@ const outsMore = {
 
 // U5: «Ιατρικά» became the first tab of «Καταστάσεις». The walk runs on both sides of the diff, so it opens the menu
 // entry the build has and keeps the group and state names stable.
+// PA.1: the build with the group «Καταστάσεις» has the row «Ιατρικά» (the group is opened first); the older one has only «Καταστάσεις».
 const navOneOf = async (S, labels) => {
   for (const label of labels) {
-    if (await S.navButtons().evaluateAll((els, l) => els.some(e => (e.querySelector('.navbtn__lbl')?.textContent || '').startsWith(l)), label)) return S.nav(label);
+    if (await S.navHas(label)) return S.nav(label);
   }
   return S.nav(labels[0]);
 };
 // U5: Ποινές, Άδειες, Αιτήσεις were tabs of the ΗΚΑΙ; now they are tabs of «Καταστάσεις». Click the tab where it is.
+// PA.1: in the new build the tab is a row of the menu group «Καταστάσεις» (the page has no top tabs on a desktop).
 const statusTab = async (S, label, opts) => {
-  if (!(await S.page.locator('.main [role=tab]').filter({ hasText: new RegExp('^' + label) }).count())) await S.nav('Καταστάσεις');
+  const inTabs = () => S.page.locator('.main [role=tab]').filter({ hasText: new RegExp('^' + label) }).count();
+  if (!(await inTabs()) && (await S.navHas(label))) return S.state('tab ' + opts.n + ' ' + label, () => S.nav(label), opts.flags);
+  if (!(await inTabs())) await S.nav('Καταστάσεις');
   return S.state('tab ' + opts.n + ' ' + label, () => S.tab(label), opts.flags);
 };
 
 const medical = {
   name: 'Ιατρικά',
   run: async S => {
-    await navOneOf(S, ['Καταστάσεις', 'Ιατρικά']); await S.snap('screen');
+    await navOneOf(S, ['Ιατρικά', 'Καταστάσεις']); await S.snap('screen');
     await segments(S);
     await S.state('back to Τώρα', () => S.click(/^(Τώρα|Ισχύουν τώρα)/), { close: false });
     await S.dialog('end earlier (Λήξη νωρίτερα)', () => S.click(/Λήξη νωρίτερα|Τελειώνει νωρίτερα/));
@@ -336,7 +340,7 @@ const hkai = {
     await statusTab(S, 'Άδειες', { n: 3 });
     await statusTab(S, 'Αιτήσεις', { n: 4 });
     // PR 2.32: the tab «Κινήσεις» and its three filters (Τώρα / Μελλοντικές / Έληξαν); an older build has no such tab
-    if (await S.page.locator('.main [role=tab]').filter({ hasText: /^Κινήσεις/ }).count()) {
+    if ((await S.page.locator('.main [role=tab]').filter({ hasText: /^Κινήσεις/ }).count()) || (await S.navHas('Κινήσεις'))) {
       await statusTab(S, 'Κινήσεις', { n: '4b', flags: { close: false } });
       await segments(S, 'moves filter');
     }
@@ -395,10 +399,19 @@ const openSection = async (S, section) => {
 };
 // UX v2 step 4: «Υπηρεσίες» opens on a hub of rows; a row opens its page. On the base (no hub) this does nothing.
 const dutyOpen = async (S, title) => {
-  const back = S.page.locator('.back-line__btn').filter({ hasText: /^Υπηρεσίες$/ });
+  // PA.6b: inside Υπηρεσίες › Ρύθμιση the step «Ρύθμιση» goes back to the rows (the first step «Υπηρεσίες» opens Θέσεις)
+  const back = S.page.locator('.back-line__btn').filter({ hasText: /^(Ρύθμιση|Υπηρεσίες)$/ }).last();
   if (await back.count()) { await back.click(); await S.quiet(); }
   const row = S.page.locator(`.set-row button[aria-label$=": ${title}"]`);
   if (await row.count()) { await row.first().click(); await S.quiet(); }
+};
+// PA.6b: the setup of the duties is the tabs «Ρύθμιση» and «Σ.Ι. και καταστάσεις» of Υπηρεσίες; on the base build it is
+// Ρυθμίσεις › Υπηρεσίες και αργίες. `title` = the row to open inside the tab (the old hub row).
+const dutySetupGo = async (S, tab, title) => {
+  await S.nav('Υπηρεσίες');
+  const t = S.page.locator('.main [role=tab]').filter({ hasText: new RegExp(`^${tab}$`) });
+  if (await t.count()) { await t.click({ timeout: 4000 }); await S.quiet(); } else await settingsGo(S, 'Υπηρεσίες και αργίες');
+  if (title) await dutyOpen(S, title);
 };
 const settings = {
   name: 'Ρυθμίσεις',
@@ -515,13 +528,17 @@ const exchange = {
   }
 };
 
-// L25.4: «Αναλύσεις». It opens on the gallery of ready questions (L25.4b: a group chip, a card opened in the sentence, «‹ Ερωτήσεις»); a group
+// L25.12a: «Αναλύσεις» opens on «Τα μεγέθη μου» (cards, the page of one measure); the old gallery is reached with «Νέα ερώτηση…».
+// L25.4: «Αναλύσεις». The gallery of ready questions (L25.4b: a group chip, a card opened in the sentence, «‹ Ερωτήσεις»); a group
 // and a press on a mark reach «Ποιοι είναι»; the switch «Λίστα δεδομένων» (the three groups, the shelves, a press in «ΑΝΑ…», a press in «ΜΟΝΟ…»);
 // «Από την αρχή…»; the filter and save dialogs.
 const analyses = {
   name: 'Αναλύσεις',
   run: async S => {
-    await S.nav('Αναλύσεις'); await S.page.waitForTimeout(600); await S.snap('gallery');
+    await S.nav('Αναλύσεις'); await S.page.waitForTimeout(1500); await S.snap('measures home');
+    await S.page.locator('.an__mcard').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(1500); await S.snap('measure page');
+    await S.page.locator('.an__crumb button').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
+    await S.page.getByRole('button', { name: 'Νέα ερώτηση…' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600); await S.snap('gallery');
     await S.page.locator('.an__gchip').nth(2).click().catch(() => {}); await S.page.waitForTimeout(400); await S.snap('gallery, one group');
     await S.page.locator('.an__rcard .an__card-open').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(1500); await S.snap('ready analysis open');
     await S.page.locator('[data-part="strength-table"]').scrollIntoViewIfNeeded().catch(() => {}); await S.snap('ready analysis, strength part');
@@ -547,7 +564,62 @@ const analyses = {
   }
 };
 
-// PE.1: «Λήξεις». No menu row yet (PA.1), so the page opens with Ctrl+K from «Σήμερα»; then a kind chip, the range, and its two windows.
+// PA.1: the menu group «Καταστάσεις»: folded and open, and the inner tab «Λίστες» of Ιατρικά, Ποινές, Άδειες (with its second list) and Κινήσεις.
+// A build without the group has no such rows: each state is skipped there (the walk records «skipped», not a failure).
+const statusLists = {
+  name: 'Καταστάσεις › Λίστες (μενού ομάδας)',
+  run: async S => {
+    await S.nav('Σήμερα');
+    if (await S.page.locator('.sidenav').isVisible()) {
+      await S.state('group open', async () => { await S.openGroup(); }, { close: false });
+      await S.state('group folded', async () => { await S.page.locator('.sidenav .sidenav__group--fold').click(); await S.quiet(); }, { close: false });
+      await S.openGroup();
+    }
+    for (const kind of ['Ιατρικά', 'Ποινές', 'Άδειες', 'Κινήσεις']) {
+      await S.state('Λίστες of ' + kind, async () => {
+        if (!(await S.navHas(kind))) throw new Error('no menu row ' + kind);
+        await S.nav(kind);
+        await S.click(/^Λίστες$/, '.main .ui-seg');
+      }, { close: false });
+    }
+    await S.state('Λίστες of Άδειες: Καταστάσεις στελεχών', async () => {
+      await S.nav('Άδειες'); await S.click(/^Λίστες$/, '.main .ui-seg');
+      await S.page.locator('button[aria-label="Ποια λίστα"]').click();
+      await S.page.locator('[role=option]').filter({ hasText: /^Καταστάσεις στελεχών$/ }).first().click(); await S.quiet();
+    }, { close: false });
+    await S.state('row Λήξεις', async () => { await S.nav('Λήξεις'); }, { close: false });
+    await S.nav('Σήμερα');
+  }
+};
+
+// PA.2: the switch Στρατιώτες / Στελέχη / Όλοι on Ιατρικά, Ποινές, Άδειες and Κινήσεις, with the tiles «Ενεργές τώρα» (the picture of each page, then each
+// view, a kind tile pressed, and the line the cadre get on another inner tab). A build without the switch skips each state.
+const statusWho = {
+  name: 'Καταστάσεις › Στρατιώτες / Στελέχη / Όλοι',
+  run: async S => {
+    await S.nav('Σήμερα');
+    if (await S.page.locator('.sidenav').isVisible()) await S.openGroup();
+    for (const kind of ['Ιατρικά', 'Ποινές', 'Άδειες', 'Κινήσεις']) {
+      const need = async () => { if (!(await S.navHas(kind))) throw new Error('no menu row ' + kind); await S.nav(kind); if (!(await S.page.locator('.stwho__seg').count())) throw new Error('no switch'); };
+      await S.state(kind + ' tiles (soldiers)', need, { close: false });
+      for (const view of ['Στελέχη', 'Όλοι']) {
+        await S.state(kind + ' view ' + view, async () => { await need(); await S.click(view, '.stwho__seg'); }, { close: false });
+      }
+      await S.state(kind + ' kind tile pressed', async () => {
+        await need(); await S.click('Όλοι', '.stwho__seg');
+        const second = S.page.locator('.stwho__tile').nth(1); if (!(await second.count())) throw new Error('only one tile');
+        await second.click(); await S.quiet();
+      }, { close: false });
+      await S.state(kind + ' Στελέχη on another inner tab', async () => {
+        await need(); await S.click('Στελέχη', '.stwho__seg');
+        const other = S.page.locator('.main .ui-seg button').nth(1); await other.click(); await S.quiet();
+      }, { close: false });
+    }
+    await S.nav('Σήμερα');
+  }
+};
+
+// PE.1: «Λήξεις». It opens with Ctrl+K from «Σήμερα» (in both builds; PA.1 gave it a menu row too, walked by `statusLists`); then a kind chip, the range, and its two windows.
 const ends = {
   name: 'Λήξεις',
   run: async S => {
@@ -580,7 +652,11 @@ const childOffice = {
     await S.page.locator('.more__menu [role=menuitem]').nth(2).click(); // 0 = «Όλη η Μονάδα», 1 = own office, 2 = first company
     await S.page.waitForSelector('.next-step--info', { timeout: 5000 }).catch(() => {});
     await S.snap('today of the copy');
-    for (const name of ['Δύναμη', 'Στρατιώτες', 'Στελέχη', 'Καταστάσεις', 'ΗΚΑΙ']) { await S.nav(name); await S.snap(name + ' of the copy'); }
+    for (const name of ['Δύναμη', 'Στρατιώτες', 'Στελέχη', 'Καταστάσεις', 'ΗΚΑΙ']) {
+      // PA.1: «Καταστάσεις» is the row «Ιατρικά» of the group in the new build
+      if (name === 'Καταστάσεις') await navOneOf(S, ['Ιατρικά', 'Καταστάσεις']); else await S.nav(name);
+      await S.snap(name + ' of the copy');
+    }
     await S.page.getByRole('button', { name: 'Γύρνα στο γραφείο σου' }).click();
     await S.page.waitForTimeout(200);
     // PR 1.5: «Όλη η Μονάδα»: the collective «Σήμερα», a list of the joined state (the «Λόχος / Ίλη» column) and the panel «Διάλεξε γραφείο»
@@ -631,7 +707,7 @@ const dutyBlocks = {
     // PR 2.4: the line «Μόνο από θαλάμους…» of the choice view, and its rooms window
     await S.dialog('guard: month fill (rooms)', async () => { await S.click(/Συμπλήρωση μήνα…|Συμπλήρωσε τον μήνα…/); await S.click('Μόνο από θαλάμους…'); });
     await S.dialog('guard: month fill (own range)', async () => { await S.click(/Συμπλήρωση μήνα…|Συμπλήρωσε τον μήνα…/); await S.clickOn('.ui-dialog .month-fill__opt', 2); });
-    await settingsGo(S, 'Υπηρεσίες και αργίες');
+    await dutySetupGo(S, 'Ρύθμιση', 'Οι υπηρεσίες της μονάδας');
     await S.snap('settings: services');
     await S.dialog('settings: new block', () => S.click('+ Νέα υπηρεσία στη ΦΡΟΥΡΑ'));
     await S.dialog('settings: new block (3 numbers x 2 people, armed)', async () => { await S.click('+ Νέα υπηρεσία στη ΦΡΟΥΡΑ'); await newBlockFilled(S); });
@@ -697,25 +773,35 @@ const settingsCards = {
   run: async S => {
     await settingsGo(S, 'Λίστες');
     for (const list of ['Ιατρικά', 'Είδη ποινής', 'Είδη άδειας', 'Καταστάσεις στελεχών', 'Λόγοι εξόδου όπλου']) {
+      // PA.1: five of these lists are the tab «Λίστες» of Καταστάσεις now (walked by `statusLists`); a build without them here skips the state
       await S.state(`list ${list}`, async () => {
         await S.page.locator('button[aria-label="Ποια λίστα"]').click();
-        await S.page.locator('[role=option]').filter({ hasText: new RegExp(`^${list}$`) }).first().click();
+        const option = S.page.locator('[role=option]').filter({ hasText: new RegExp(`^${list}$`) }).first();
+        if (!(await option.count())) { await S.page.keyboard.press('Escape'); throw new Error('list moved to Καταστάσεις'); }
+        await option.click();
       }, { close: false });
     }
     await settingsGo(S, 'Θάλαμοι και ουλαμοί');
     await S.snap('rooms');
+    // PA.6b: the section of Ρυθμίσεις is the moved line; the parts are walked in Υπηρεσίες (on the base: in Ρυθμίσεις)
     await settingsGo(S, 'Υπηρεσίες και αργίες');
-    await S.state('duty sub-tab Σ.Ι.', async () => { await dutyOpen(S, 'Ποιος μπαίνει πού: Σ.Ι.'); if (!(await S.page.locator('.back-line').count())) await S.click(/^(Ποιος μπαίνει πού: )?Σ\.Ι\.$/, '.main .ui-seg'); }, { close: false });
-    await S.state('duty sub-tab Καταστάσεις', async () => { await dutyOpen(S, 'Ποιος μπαίνει πού: ιατρικά και ποινές'); if (!(await S.page.locator('.back-line').count())) await S.click(/^(Καταστάσεις|Ποιος μπαίνει πού: ιατρικά και ποινές)$/, '.main .ui-seg'); }, { close: false });
-    // UX v2 step 4: the two cards show sentences first; the grid is behind «Πίνακας», the choices behind «Άλλαξε» (base: none)
-    await S.state('duty Σ.Ι. grid', async () => { await dutyOpen(S, 'Ποιος μπαίνει πού: Σ.Ι.'); await S.click(/^Πίνακας$/); }, { close: false });
-    await S.state('duty Σ.Ι. choices', async () => { await dutyOpen(S, 'Ποιος μπαίνει πού: Σ.Ι.'); await S.click(/^Άλλαξε$/); });
-    await S.state('duty Καταστάσεις grid', async () => { await dutyOpen(S, 'Ποιος μπαίνει πού: ιατρικά και ποινές'); await S.click(/^Πίνακας$/); }, { close: false });
-    await S.state('duty Καταστάσεις choices', async () => { await dutyOpen(S, 'Ποιος μπαίνει πού: ιατρικά και ποινές'); await S.click(/^Άλλαξε$/); });
-    await S.state('duty sub-tab Αργίες', () => dutyOpen(S, 'Αργίες'), { close: false });
-    await S.state('duty page Υπηρεσίες στελεχών', async () => { await dutyOpen(S, 'Υπηρεσίες στελεχών'); }, { close: false });
+    await S.snap('settings: duty moved line');
+    await S.state('duty tab Σ.Ι. και καταστάσεις', () => dutySetupGo(S, 'Σ\\.Ι\\. και καταστάσεις', 'Ποιος μπαίνει πού: Σ.Ι.'), { close: false });
+    const pivot = (nth) => S.page.locator('.main button').filter({ hasText: /^Πίνακας$/ }).nth(nth).click({ timeout: 4000 }).then(() => S.quiet());
+    const change = (nth) => S.page.locator('.main button').filter({ hasText: /^Άλλαξε$/ }).nth(nth).click({ timeout: 4000 }).then(() => S.quiet());
+    await S.state('duty Σ.Ι. grid', async () => { await dutySetupGo(S, 'Σ\\.Ι\\. και καταστάσεις', 'Ποιος μπαίνει πού: Σ.Ι.'); await pivot(0); }, { close: false });
+    await S.state('duty Σ.Ι. choices', async () => { await dutySetupGo(S, 'Σ\\.Ι\\. και καταστάσεις', 'Ποιος μπαίνει πού: Σ.Ι.'); await change(0); });
+    await S.state('duty Καταστάσεις grid', async () => { await dutySetupGo(S, 'Σ\\.Ι\\. και καταστάσεις', 'Ποιος μπαίνει πού: ιατρικά και ποινές'); await pivot(1); }, { close: false });
+    await S.state('duty Καταστάσεις choices', async () => { await dutySetupGo(S, 'Σ\\.Ι\\. και καταστάσεις', 'Ποιος μπαίνει πού: ιατρικά και ποινές'); await change(1); });
+    await S.state('duty tab Ρύθμιση: rows', () => dutySetupGo(S, 'Ρύθμιση'), { close: false });
+    await S.state('duty page Αργίες', () => dutySetupGo(S, 'Ρύθμιση', 'Αργίες'), { close: false });
+    // the rules and the hours are pages of the tab (before: dialogs); the same body, the three tabs of the dialog inside
+    await S.state('duty page Κανόνες υπηρεσιών', () => dutySetupGo(S, 'Ρύθμιση', 'Κανόνες υπηρεσιών'), { close: false });
+    await S.state('duty page Κανόνες υπηρεσιών: Πώς διαλέγει η εφαρμογή', async () => { await dutySetupGo(S, 'Ρύθμιση', 'Κανόνες υπηρεσιών'); await S.click(/^Πώς διαλέγει η εφαρμογή$/); }, { close: false });
+    await S.state('duty page Ώρες', async () => { await dutySetupGo(S, 'Ρύθμιση', 'Ώρες'); await S.click(/^Ώρες/, '.main .ui-seg'); }, { close: false });
+    await S.state('duty page Υπηρεσίες στελεχών', async () => { await dutySetupGo(S, 'Ρύθμιση', 'Υπηρεσίες στελεχών'); }, { close: false });
     // UX v2 step 4 left-over: a cadre service is a row; «Άλλαξε» opens its form (base: the form is always open)
-    await S.state('duty page Υπηρεσίες στελεχών: Άλλαξε', async () => { await dutyOpen(S, 'Υπηρεσίες στελεχών'); const sum = S.page.locator('.cdset__sum').first(); if (await sum.count()) { await sum.click({ timeout: 4000 }); await S.quiet(); } }, { close: false });
+    await S.state('duty page Υπηρεσίες στελεχών: Άλλαξε', async () => { await dutySetupGo(S, 'Ρύθμιση', 'Υπηρεσίες στελεχών'); const sum = S.page.locator('.cdset__sum').first(); if (await sum.count()) { await sum.click({ timeout: 4000 }); await S.quiet(); } }, { close: false });
     // the logo choice moved from «Εμφάνιση» to its own section «Τίτλος και λογότυπο» (U11a)
     await settingsGo(S, (await isGrouped(S)) ? 'Τίτλος και λογότυπο' : 'Εμφάνιση');
     await S.state('brand: a logo choice', () => S.page.locator('.main .ui-chip').nth(1).click(), { close: false });
@@ -769,6 +855,6 @@ const today = screen('Σήμερα', async S => {
 
 export const GROUPS = [
   today, people, cadre, guard, guardClear, guardWho, guardExport, outs, outsSave, outsMore, medical, strength,
-  hkai, weapons, vehicles, weaponsAsk, forms, notes, settings, settingsBackups, settingsUpdates, settingsFiles, settingsPending, settingsLevel, exchange, analyses, ends, childOffice, settingsCards, settingsSourcesEsso, dutyBlocks, history, guide,
+  hkai, weapons, vehicles, weaponsAsk, forms, notes, settings, settingsBackups, settingsUpdates, settingsFiles, settingsPending, settingsLevel, exchange, analyses, statusLists, statusWho, ends, childOffice, settingsCards, settingsSourcesEsso, dutyBlocks, history, guide,
   diag, more
 ];

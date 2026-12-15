@@ -274,7 +274,7 @@ function legend() {
       {' δεν κάνει (το όρισες εσύ) · '}
       <b className="whod__lg is-auto">—</b>
       {' δεν κάνει λόγω Σ.Ι. ή πόστου ('}
-      <GoLink view="templates" params={{ tab: 'duty', dsub: 'si' }}>
+      <GoLink view="guard" params={{ gopen: 'sistat' }}>
         Ρυθμίσεις › Σ.Ι.
       </GoLink>
       {') · '}

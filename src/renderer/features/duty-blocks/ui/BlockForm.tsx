@@ -32,7 +32,7 @@ type Typed = { target: { value: string } };
 // The link is a function (a fresh element per render, like the markup before) and comes before the first help
 // text on purpose: test/ux-names.test.ts reads the source text and wants a GoLink, never plain «Ρυθμίσεις › …».
 const blocksLink = () => (
-  <GoLink view="templates" params={{ tab: 'duty', dsub: 'blocks' }}>
+  <GoLink view="guard" params={{ gopen: 'blocks' }}>
     Ρυθμίσεις › Υπηρεσίες
   </GoLink>
 );
@@ -260,8 +260,8 @@ export function hkColRow({ b, f, set, own }: BlockFormState, id: string) {
         </optgroup>
       </Select>
       <span className="field__help" data-tip={HK_TIP}>
-        Με στήλη απόντων η υπηρεσία είναι εκτός στρατοπέδου: μετρούν απόντες στην ΗΚΑΙ, στη Δύναμη και στο Σήμερα, και το
-        όπλο γράφεται ΑΠΩΝ.
+        Με στήλη απόντων η υπηρεσία είναι εκτός στρατοπέδου: μετρούν απόντες στην ΗΚΑΙ, στη Δύναμη και στο Σήμερα, και
+        το όπλο γράφεται ΑΠΩΝ.
       </span>
     </div>
   );
@@ -280,7 +280,9 @@ function activeRow({ f, set }: BlockFormState) {
       <span>
         <b>Ενεργή</b>
         <small>
-          {'Ανενεργή δεν μπαίνει στις θέσεις, στην αυτόματη συμπλήρωση και στο έντυπο, ώσπου να την ενεργοποιήσεις στις '}
+          {
+            'Ανενεργή δεν μπαίνει στις θέσεις, στην αυτόματη συμπλήρωση και στο έντυπο, ώσπου να την ενεργοποιήσεις στις '
+          }
           {blocksLink()}.
         </small>
       </span>

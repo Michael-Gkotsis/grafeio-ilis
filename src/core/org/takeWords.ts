@@ -1,7 +1,7 @@
 // The lines after «Πάρε…» (L2.8): what happened to each package or answer, in Greek, with its tone.
 //
 // Purpose: `TakeFacts` (what main saw: the kind and the numbers), `lineWords` (the Greek sentence and the tone of one line),
-//   `answerHint` (the info line for USB and file: the company must press «Στείλε…»).
+//   `answerHint` (the info line for USB and file: the office below must be told: press «Στείλε…»).
 // Does NOT: read a package, call the api or draw anything. The old `text` of a line stays as main made it (tests read it); the
 //   screen uses these words when `facts` is there.
 // Owner layer: core/org (no fs, no Electron, no React).
@@ -80,6 +80,6 @@ export function answerHint(
   if (place === 'folder') return null;
   const took = lines.some((l) => l.facts && ['changes', 'full', 'needFull'].includes(l.facts.kind));
   return took && org.children.some((c) => waitingOf(c) !== 'none')
-    ? 'Για να μάθει ο λόχος ότι τα πήρες, πάτα «Στείλε…» στη γραμμή του.'
+    ? 'Για να μάθει το γραφείο που το έστειλε ότι τα πήρες, πάτα «Στείλε…» στη γραμμή του.'
     : null;
 }

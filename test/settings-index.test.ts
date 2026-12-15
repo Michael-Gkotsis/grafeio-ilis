@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { readSources } from './support/source-scan';
-import { SET_GROUPS, SET_SECTIONS, DUTY_SUBS } from '../src/renderer/pages/settings/model/screenView';
+import { SET_GROUPS, SET_SECTIONS } from '../src/renderer/pages/settings/model/screenView';
 import {
   ROUTES,
   SETTINGS_INDEX,
@@ -22,23 +22,18 @@ const tabOf = (q: string) => {
 };
 
 describe('settings search index', () => {
-  it('has one entry per section and 45 rows of checklist §16', () => {
+  it('has one entry per section and 46 rows (checklist §16 + PA.1 «Λίστες των καταστάσεων»)', () => {
     // PR 2.35: the section «Υπηρεσίες στελεχών» opens Στελέχη › Υπηρεσίες (ROUTES.cadreDuty), the others open their own card
     const sections = SETTINGS_INDEX.filter((e) => e.words === '' && (isTabWhere(e.where) || e.where === ROUTES.cadreDuty));
     expect(sections.map((e) => e.label)).toEqual(SET_SECTIONS.map(([, label]) => label));
-    expect(SETTINGS_INDEX).toHaveLength(SET_SECTIONS.length + 45);
+    expect(SETTINGS_INDEX).toHaveLength(SET_SECTIONS.length + 46);
   });
 
   it('points every entry at a real section, sub-tab or screen', () => {
     const tabs = SET_SECTIONS.map(([key]) => key);
-    const subs = DUTY_SUBS.map(([key]) => key);
     for (const e of SETTINGS_INDEX) {
       if (isTabWhere(e.where)) {
         expect(tabs).toContain(e.where.tab);
-        if (e.where.dsub) {
-          expect(e.where.tab).toBe('duty');
-          expect(subs).toContain(e.where.dsub);
-        }
       } else {
         expect(SCREEN_IDS as readonly string[]).toContain(e.where.view);
         expect(pathOf(e.where)).toMatch(/^Οθόνη /);
@@ -72,7 +67,8 @@ describe('settings search index', () => {
   it('finds the card by its office words, with or without accents', () => {
     expect(tabOf('υπογραφ')).toBe('sigs');
     expect(first('υπογραφ')?.label).toBe('Υπογραφές');
-    expect(tabOf('ποιν')).toBe('lists');
+    // PA.1: the penalty kinds are the tab «Λίστες» of Καταστάσεις › Ποινές now, so «ποιν» opens that page, not Ρυθμίσεις
+    expect(first('ποιν')?.where).toBe(ROUTES.statusLists);
     expect(tabOf('ζωνη ωρας')).toBe('clock');
     expect(tabOf('ΖΩΝΗ ΩΡΑΣ')).toBe('clock');
     expect(tabOf('γραμματα')).toBe('excel');
@@ -105,7 +101,7 @@ describe('settings search index', () => {
     expect(tabOf('ESSO')).toBe('esso');
     expect(tabOf('essο')).toBe('esso');
     expect(tabOf('EKDOSEIS')).toBeUndefined();
-    expect(searchSettings('AΡΓΙΕΣ').some((e) => isTabWhere(e.where) && e.where.dsub === 'hol')).toBe(true);
+    expect(searchSettings('AΡΓΙΕΣ').some((e) => e.where === ROUTES.holidays)).toBe(true);   // PA.6b: Υπηρεσίες › Ρύθμιση › Αργίες
   });
 
   it('needs every word, puts label hits first and returns nothing for an empty query', () => {
@@ -125,8 +121,8 @@ describe('settings search index', () => {
 
   it('names the path of a result', () => {
     expect(pathOf({ tab: 'sigs' })).toBe('Χαρτιά: υπογραφές και θέσεις › Υπογραφές');
-    expect(pathOf({ tab: 'duty', dsub: 'si' })).toBe('Υπηρεσίες › Υπηρεσίες και αργίες › Ποιος μπαίνει πού: Σ.Ι.');
-    expect(pathOf(ROUTES.rules)).toBe('Οθόνη Υπηρεσίες › Κανόνες');
+    expect(pathOf(ROUTES.sistat)).toBe('Οθόνη Υπηρεσίες › Σ.Ι. και καταστάσεις');   // PA.6b: was { tab: 'duty', dsub: 'si' }
+    expect(pathOf(ROUTES.rules)).toBe('Οθόνη Υπηρεσίες › Ρύθμιση › Κανόνες υπηρεσιών');
   });
 
   it('marks the typed words without accents and keeps the text whole', () => {

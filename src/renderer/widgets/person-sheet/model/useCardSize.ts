@@ -13,7 +13,7 @@ import { usePrefs } from '../../../shared/lib/prefs';
 export interface CardSize {
   /** Pointer down on the grip: follows the pointer, then saves the width once. */
   drag: (e: { clientX: number; preventDefault: () => void }) => void;
-  /** Double press on the grip: back to «up to the side menu». */
+  /** Double press on the grip: back to the first size (`cardDefault`). */
   reset: () => void;
 }
 

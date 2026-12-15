@@ -99,8 +99,8 @@ describe('P-018: the rules toast names what changed', () => {
     expect(savedText(undefined, { r, ds: '13:00', wk } as never, 'Χ')).toBe('Οι κανόνες άλλαξαν: Χ');
   });
   it('the hub already has «Κανόνες» and «Ώρες» rows', async () => {
-    const { HUB_ROWS } = await import('../src/renderer/pages/settings/model/dutyHub');
-    const gopens = HUB_ROWS.flatMap((x) => ('view' in x.go ? [x.go.gopen] : []));
+    const { HUB_ROWS } = await import('../src/renderer/pages/guard/model/setup/dutyHub');
+    const gopens = HUB_ROWS.flatMap((x) => ('gset' in x.go ? [x.go.gset] : []));   // PA.6b: the rows open parts of the tab «Ρύθμιση»
     expect(gopens).toEqual(expect.arrayContaining(['rules', 'hours']));
     expect(DEFAULT_SETTINGS).toBeTruthy();
   });

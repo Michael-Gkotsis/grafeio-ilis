@@ -38,7 +38,10 @@ async function outsPart(
   const dates = p.dateRef ? [p.dateRef] : [];
   const o = { key, head: p.headRefs, dates, d, sigs: sg };
   return (
-    await headPart(wb, p.ws, s, 'outs', headId, o, () => [blockOf(p.ws, 'head', p.headRefs), blockOf(p.ws, 'date', dates)])
+    await headPart(wb, p.ws, s, 'outs', headId, o, () => [
+      blockOf(p.ws, 'head', p.headRefs),
+      blockOf(p.ws, 'date', dates),
+    ])
   ).part;
 }
 

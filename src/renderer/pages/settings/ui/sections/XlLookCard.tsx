@@ -31,13 +31,14 @@ import {
   sizeAuto,
 } from '../../model/xlLookView';
 import { useXlLook } from '../../model/useXlLook';
+import { lookPapers, lookPapersText } from '../../model/xlPapers';
 import { prefRow } from './prefRow';
 
 type LookModel = ReturnType<typeof useXlLook>;
 
 /** One text node, line break and indent included as the htm text had them (the snapshot keeps them). */
 const NOTE_MID =
-  " (π.χ. Ιατρικά, Ποινές, ΘΑΛΑΜΟΙ, νέος μήνας) και τα έντυπα που φτιάχνει η εφαρμογή στα Έντυπα (εκεί το μέγεθος των " +
+  ' (π.χ. Ιατρικά, Ποινές, ΘΑΛΑΜΟΙ, νέος μήνας) και τα έντυπα που φτιάχνει η εφαρμογή στα Έντυπα (εκεί το μέγεθος των ' +
   'γραμμών το διαλέγεις στο πρότυπο).\n      Οι ';
 /** One text node: after the ΗΚΑΙ title word, up to the space before «κεφαλίδα». */
 const NOTE_END = ', ΦΡΟΥΡΑ και Εξοδούχοι κρατούν τη διάταξη του εντύπου· σε αυτά αλλάζουν μόνο η ';
@@ -231,6 +232,12 @@ export function XlLookCard() {
       )}
       <h3 style={{ fontSize: '15px', margin: '14px 0 2px' }}>Μέγεθος και μορφή ανά κομμάτι</h3>
       {XL_PARTS.map((k) => partRow(m, k))}
+      {lookPapersText(lookPapers()).map((t) => (
+        <p key={t} className="note">
+          {t}
+        </p>
+      ))}
+      <p className="note">Στο δείγμα τα ονόματα είναι παράδειγμα, δεν είναι δικά σου.</p>
       {sample(x, state.settings.unit)}
       {toolbar(m)}
     </Card>

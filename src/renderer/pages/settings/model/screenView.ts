@@ -1,6 +1,6 @@
-// Pure rules of the «Ρυθμίσεις» screen: the 7 groups, their sections, the «Υπηρεσίες και αργίες» sub-tabs, what is open.
-// Purpose: `SET_GROUPS`, `SET_SECTIONS`, `DUTY_SUBS` and the functions that read the `tab` and `dsub` route parameters.
-// Does NOT: render anything or navigate (ui/SettingsScreen.tsx and ui/sections/DutySection.tsx do).
+// Pure rules of the «Ρυθμίσεις» screen: the 7 groups, their sections, what is open.
+// Purpose: `SET_GROUPS`, `SET_SECTIONS`, and `sectionOf` (reads the `tab` route parameter).
+// Does NOT: render anything or navigate (ui/SettingsScreen.tsx does).
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/settings.ts (Phase 6, S4) so the rules are
 //   testable without a render.
 // @decision Michael 13/10: «Ρυθμίσεις σαν οθόνη»: a sub-menu on the left, one section at a time. The old `settings`
@@ -64,14 +64,6 @@ export const SET_SECTIONS: [string, string][] = SET_GROUPS.flatMap((group) =>
   group.sections.map((key): [string, string] => [key, SECTION_LABELS[key] as string]),
 );
 
-/** The four parts of «Υπηρεσίες και αργίες»: [route key, label]. The two «μπαίνει ή όχι» tables sit side by side. */
-export const DUTY_SUBS: [string, string][] = [
-  ['blocks', 'Υπηρεσίες'],
-  ['si', 'Ποιος μπαίνει πού: Σ.Ι.'],
-  ['stat', 'Ποιος μπαίνει πού: ιατρικά και ποινές'],
-  ['hol', 'Αργίες'],
-];
-
 /**
  * @param tab - the `tab` route parameter (may be missing or unknown)
  * @returns the section to show: a known key (or `home`), `unit` for the old `settings` value, and `home` (the
@@ -117,10 +109,3 @@ export const groupLabel = (group: SetGroup): string => inKind(group.label);
  */
 export const groupOf = (section: string): SetGroup =>
   SET_GROUPS.find((group) => group.sections.includes(section)) ?? (SET_GROUPS[0] as SetGroup);
-
-/**
- * @param dsub - the `dsub` route parameter (may be missing or unknown)
- * @returns the sub-tab to show: a known key, else `blocks`
- */
-export const dutySubOf = (dsub: string | undefined): string =>
-  DUTY_SUBS.some(([k]) => k === dsub) ? (dsub as string) : 'blocks';

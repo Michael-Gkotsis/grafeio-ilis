@@ -11,7 +11,17 @@ import { cx } from '../../../shared/lib/cx';
 import { Select, Switch, type ValueEvent } from '../../../shared/ui';
 import type { BlockDef } from '../../../../shared/domain';
 import { glanceOf } from '../model/glance';
-import { NEW_STEPS, copyFrom, h24Help, h24Label, h24Range, isH24, reviewText, type StepKey, type WhenPick } from '../model/steps';
+import {
+  NEW_STEPS,
+  copyFrom,
+  h24Help,
+  h24Label,
+  h24Range,
+  isH24,
+  reviewText,
+  type StepKey,
+  type WhenPick,
+} from '../model/steps';
 import type { ISODate } from '../../../../shared/dates';
 import type { BlockFormState } from '../model/useBlockForm';
 import { BlockGlance } from './BlockGlance';
@@ -95,7 +105,18 @@ function copyRow(form: BlockFormState, others: BlockDef[], lists: Parameters<typ
 }
 
 /** The 4 steps; the steps that are not open stay in the page, hidden, so nothing typed is lost. */
-export function BlockSteps({ form, id, step, onStep, others, phaseLabel, when, onWhen, from, tomorrow }: BlockStepsProps) {
+export function BlockSteps({
+  form,
+  id,
+  step,
+  onStep,
+  others,
+  phaseLabel,
+  when,
+  onWhen,
+  from,
+  tomorrow,
+}: BlockStepsProps) {
   const { state } = useStore();
   const { f, set, labels, rotB, start, shown, own } = form;
   const info = shapeInfo(undefined, f);

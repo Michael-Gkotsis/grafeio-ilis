@@ -478,8 +478,17 @@ try {
   });
 
   const SCREENS6 = ['Σήμερα', 'Δύναμη', 'Στρατιώτες', 'Στελέχη', 'Καταστάσεις', 'ΗΚΑΙ', 'Αναλύσεις']; // L25 added «Αναλύσεις» to the screens of a child office
-  const navLabels = (o) =>
-    o.page.$$eval('.sidenav .navbtn:not(.sidenav__toggle) .navbtn__lbl', (e) => e.map((x) => x.textContent.trim()));
+  // PA.1: the rows of the group «Καταστάσεις» (or its folded row) count as ONE screen, as the old single row did
+  const STATUS_ROWS = ['Ιατρικά', 'Ποινές', 'Άδειες', 'Αιτήσεις', 'Κινήσεις', 'Λήξεις'];
+  const navLabels = async (o) => {
+    const raw = await o.page.$$eval('.sidenav .navbtn:not(.sidenav__toggle) .navbtn__lbl', (e) =>
+      e.map((x) => x.textContent.trim()),
+    );
+    const one = raw.map((l) => (STATUS_ROWS.some((x) => l.startsWith(x)) ? 'Καταστάσεις' : l));
+    return one.filter(
+      (l, i) => !l.startsWith('Καταστάσεις') || one.findIndex((x) => x.startsWith('Καταστάσεις')) === i,
+    );
+  };
   let bCopy,
     bHkai,
     hkaiPlain = (t) => t.replace(/\s+/g, ' ').trim();

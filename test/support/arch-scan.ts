@@ -12,15 +12,20 @@ import path from 'path';
 import { builtinModules } from 'module';
 import ts from 'typescript';
 import {
-  ARCH_SOURCE_EXTS, FUNCTION_LINE_LIMIT, SCREEN_FUNCTION_LINE_LIMIT,
-  type ArchFile, type ArchFunction, type ArchImport, type ImportKind,
+  ARCH_SOURCE_EXTS,
+  FUNCTION_LINE_LIMIT,
+  SCREEN_FUNCTION_LINE_LIMIT,
+  type ArchFile,
+  type ArchFunction,
+  type ArchImport,
+  type ImportKind,
 } from './arch-model';
 
 export const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const BUILTINS = new Set(builtinModules.map(name => name.replace(/^node:/, '')));
+const BUILTINS = new Set(builtinModules.map((name) => name.replace(/^node:/, '')));
 
 const walk = (dir: string): string[] =>
-  fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+  fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name);
     return entry.isDirectory() ? walk(full) : [full];
   });
@@ -28,8 +33,8 @@ const walk = (dir: string): string[] =>
 /** Repo-relative POSIX paths of every parsed source file under `src/`, sorted. */
 export function listSourcePaths(root: string = REPO_ROOT): string[] {
   return walk(path.join(root, 'src'))
-    .filter(file => ARCH_SOURCE_EXTS.includes(path.extname(file)) && !file.endsWith('.d.ts'))
-    .map(file => path.relative(root, file).split(path.sep).join('/'))
+    .filter((file) => ARCH_SOURCE_EXTS.includes(path.extname(file)) && !file.endsWith('.d.ts'))
+    .map((file) => path.relative(root, file).split(path.sep).join('/'))
     .sort();
 }
 
@@ -59,8 +64,13 @@ const isTypeOnlyClause = (clause: ts.ImportClause | undefined): boolean => {
   if (!clause) return false;
   if (clause.isTypeOnly) return true;
   const named = clause.namedBindings;
-  return !clause.name && !!named && ts.isNamedImports(named) && named.elements.length > 0 &&
-    named.elements.every(el => el.isTypeOnly);
+  return (
+    !clause.name &&
+    !!named &&
+    ts.isNamedImports(named) &&
+    named.elements.length > 0 &&
+    named.elements.every((el) => el.isTypeOnly)
+  );
 };
 
 type RawImport = Pick<ArchImport, 'spec' | 'kind' | 'line'>;
@@ -72,9 +82,12 @@ const rawImportOf = (sf: ts.SourceFile, node: ts.Node): RawImport | null => {
     return at(stringArg(node.moduleSpecifier), isTypeOnlyClause(node.importClause) ? 'type' : 'value');
   }
   if (ts.isExportDeclaration(node) && node.moduleSpecifier) {
-    const exportsOnlyTypes = node.isTypeOnly ||
-      (!!node.exportClause && ts.isNamedExports(node.exportClause) && node.exportClause.elements.length > 0 &&
-        node.exportClause.elements.every(el => el.isTypeOnly));
+    const exportsOnlyTypes =
+      node.isTypeOnly ||
+      (!!node.exportClause &&
+        ts.isNamedExports(node.exportClause) &&
+        node.exportClause.elements.length > 0 &&
+        node.exportClause.elements.every((el) => el.isTypeOnly));
     return at(stringArg(node.moduleSpecifier), exportsOnlyTypes ? 'type' : 'value');
   }
   if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
@@ -93,9 +106,13 @@ const rawImportOf = (sf: ts.SourceFile, node: ts.Node): RawImport | null => {
 };
 
 const FUNCTION_LIKE = (node: ts.Node): node is ts.FunctionLikeDeclaration =>
-  ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node) || ts.isConstructorDeclaration(node) ||
-  ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node) ||
-  ts.isArrowFunction(node) || ts.isFunctionExpression(node);
+  ts.isFunctionDeclaration(node) ||
+  ts.isMethodDeclaration(node) ||
+  ts.isConstructorDeclaration(node) ||
+  ts.isGetAccessorDeclaration(node) ||
+  ts.isSetAccessorDeclaration(node) ||
+  ts.isArrowFunction(node) ||
+  ts.isFunctionExpression(node);
 
 const propertyKey = (name: ts.PropertyName | undefined, sf: ts.SourceFile): string | null => {
   if (!name) return null;
@@ -106,8 +123,14 @@ const propertyKey = (name: ts.PropertyName | undefined, sf: ts.SourceFile): stri
 /** Climb out of `(x)`, `x as T`, `x satisfies T` so `const f = (() => {}) as F` still names the function `f`. */
 const outerOf = (node: ts.Node): ts.Node => {
   let up = node;
-  while (up.parent && (ts.isParenthesizedExpression(up.parent) || ts.isAsExpression(up.parent) ||
-    ts.isSatisfiesExpression(up.parent) || ts.isNonNullExpression(up.parent))) up = up.parent;
+  while (
+    up.parent &&
+    (ts.isParenthesizedExpression(up.parent) ||
+      ts.isAsExpression(up.parent) ||
+      ts.isSatisfiesExpression(up.parent) ||
+      ts.isNonNullExpression(up.parent))
+  )
+    up = up.parent;
   return up;
 };
 
@@ -124,7 +147,7 @@ function functionName(node: ts.FunctionLikeDeclaration, sf: ts.SourceFile): stri
   }
   if (ts.isFunctionExpression(node) && node.name) return node.name.text;
   let holder = outerOf(node).parent;
-  if (holder && ts.isCallExpression(holder) && holder.arguments.some(arg => outerOf(arg) === outerOf(node))) {
+  if (holder && ts.isCallExpression(holder) && holder.arguments.some((arg) => outerOf(arg) === outerOf(node))) {
     holder = outerOf(holder).parent;
   }
   if (holder && ts.isVariableDeclaration(holder) && ts.isIdentifier(holder.name)) return holder.name.text;
@@ -140,7 +163,12 @@ const isScreenFile = (file: string): boolean => /^src\/renderer\/(screens|pages)
 const limitFor = (file: string, leafName: string): number =>
   isScreenFile(file) && /^[A-Z]/.test(leafName) ? SCREEN_FUNCTION_LINE_LIMIT : FUNCTION_LINE_LIMIT;
 
-interface Walk { imports: RawImport[]; functions: ArchFunction[]; forEach: number; anyCount: number }
+interface Walk {
+  imports: RawImport[];
+  functions: ArchFunction[];
+  forEach: number;
+  anyCount: number;
+}
 
 /**
  * Parse one file. `file` is the repo-relative POSIX path (it decides the screen limit and the script kind).
@@ -154,8 +182,12 @@ export function scanSource(file: string, text: string): ArchFile {
     const imported = rawImportOf(sf, node);
     if (imported) found.imports.push(imported);
     if (node.kind === ts.SyntaxKind.AnyKeyword) found.anyCount += 1;
-    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) &&
-      node.expression.name.text === 'forEach') found.forEach += 1;
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === 'forEach'
+    )
+      found.forEach += 1;
     let inner = scope;
     const name = FUNCTION_LIKE(node) ? functionName(node, sf) : null;
     if (name !== null && FUNCTION_LIKE(node)) {
@@ -169,13 +201,19 @@ export function scanSource(file: string, text: string): ArchFile {
       });
       inner = [...scope, name];
     }
-    ts.forEachChild(node, child => { visit(child, inner); });
+    ts.forEachChild(node, (child) => {
+      visit(child, inner);
+    });
   };
   visit(sf, []);
   const lineCount = text.length === 0 ? 0 : text.split('\n').length - (text.endsWith('\n') ? 1 : 0);
   return {
-    path: file, lines: lineCount, forEach: found.forEach, anyCount: found.anyCount, functions: found.functions,
-    imports: found.imports.map(raw => ({ ...raw, target: null, external: null })),
+    path: file,
+    lines: lineCount,
+    forEach: found.forEach,
+    anyCount: found.anyCount,
+    functions: found.functions,
+    imports: found.imports.map((raw) => ({ ...raw, target: null, external: null })),
   };
 }
 
@@ -183,20 +221,22 @@ export function scanSource(file: string, text: string): ArchFile {
 const candidates = (base: string): string[] => {
   const stripped = base.replace(/\.(js|mjs|cjs)$/, '');
   return [
-    base, ...ARCH_SOURCE_EXTS.map(ext => base + ext), ...ARCH_SOURCE_EXTS.map(ext => `${base}/index${ext}`),
-    ...ARCH_SOURCE_EXTS.map(ext => stripped + ext),
+    base,
+    ...ARCH_SOURCE_EXTS.map((ext) => base + ext),
+    ...ARCH_SOURCE_EXTS.map((ext) => `${base}/index${ext}`),
+    ...ARCH_SOURCE_EXTS.map((ext) => stripped + ext),
   ];
 };
 
 /** Fill `target` (relative specifiers that hit a scanned file) and `external` (bare ones). Pure; returns new files. */
 export function resolveImports(files: ArchFile[]): ArchFile[] {
-  const known = new Set(files.map(file => file.path));
-  return files.map(file => ({
+  const known = new Set(files.map((file) => file.path));
+  return files.map((file) => ({
     ...file,
-    imports: file.imports.map(imp => {
+    imports: file.imports.map((imp) => {
       if (imp.spec.startsWith('.')) {
         const base = path.posix.normalize(path.posix.join(path.posix.dirname(file.path), imp.spec));
-        return { ...imp, target: candidates(base).find(name => known.has(name)) ?? null, external: null };
+        return { ...imp, target: candidates(base).find((name) => known.has(name)) ?? null, external: null };
       }
       return { ...imp, target: null, external: externalName(imp.spec) };
     }),
@@ -205,6 +245,6 @@ export function resolveImports(files: ArchFile[]): ArchFile[] {
 
 /** Scan the real tree. Reads ~125 files; takes well under a second. */
 export function scanTree(root: string = REPO_ROOT): ArchFile[] {
-  const parsed = listSourcePaths(root).map(rel => scanSource(rel, fs.readFileSync(path.join(root, rel), 'utf8')));
+  const parsed = listSourcePaths(root).map((rel) => scanSource(rel, fs.readFileSync(path.join(root, rel), 'utf8')));
   return resolveImports(parsed);
 }

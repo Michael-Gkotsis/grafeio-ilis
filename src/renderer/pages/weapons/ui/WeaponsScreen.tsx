@@ -41,7 +41,8 @@ export function WeaponsScreen() {
     />
   );
   // Μητρώο όπλων και Υλικό: their own one-line head, with the tabs inside (ui/registry/)
-  if (tab === 'mitroo' || tab === 'yliko') return <RegistryView mode={tab === 'yliko' ? 'material' : 'weapon'} tabs={tabs} />;
+  if (tab === 'mitroo' || tab === 'yliko')
+    return <RegistryView mode={tab === 'yliko' ? 'material' : 'weapon'} tabs={tabs} />;
   return (
     <div>
       <PageHeader

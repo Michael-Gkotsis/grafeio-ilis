@@ -1,7 +1,7 @@
 // UX v2 step 4 (plan 4/12, section 11): «Ποιος μπαίνει πού» in words. The sentence of a row, the quick buttons and the
 // changes of many cells in ONE saved change (pages/settings/model/whoWords.ts). Made-up duties and lists only.
 import { describe, expect, it } from 'vitest';
-import type { DutyCol } from '../src/renderer/pages/settings/model/dutyCols';
+import type { DutyCol } from '../src/renderer/pages/guard/model/setup/dutyCols';
 import {
   bulkTargets,
   siCells,
@@ -10,7 +10,7 @@ import {
   statSetMany,
   whoSentence,
   type WhoCell,
-} from '../src/renderer/pages/settings/model/whoWords';
+} from '../src/renderer/pages/guard/model/setup/whoWords';
 import { statCellOf } from '../src/shared/stat';
 
 const col = (id: string, name: string, armed: boolean): DutyCol =>

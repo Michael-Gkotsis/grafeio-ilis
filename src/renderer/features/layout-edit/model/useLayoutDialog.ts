@@ -98,7 +98,9 @@ export function useLayoutDialog({ req, initial, sigs, extra }: LayoutDialogProps
         const c1 = Math.max(1, b.c1 + dc);
         const foot = end > 0 && r1 > end;
         im.setImgs((a) =>
-          a.map((x, i) => (i === +pic[1] ? { ...x, at: { rel: foot ? 'foot' : 'top', r: foot ? r1 - end : r1, c: c1 } } : x)),
+          a.map((x, i) =>
+            i === +pic[1] ? { ...x, at: { rel: foot ? 'foot' : 'top', r: foot ? r1 - end : r1, c: c1 } } : x,
+          ),
         );
         return;
       }

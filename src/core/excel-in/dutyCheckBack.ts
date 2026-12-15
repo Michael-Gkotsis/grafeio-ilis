@@ -66,7 +66,13 @@ function collectWants(
   const out: Wants = { want: new Map(), days: [], noCode: new Set(), skipped: new Set() };
   const put = (pid: number, i: number, w: Want) => addWant(out.want, pid, i, w, isUnit(s.settings));
   const code = (k: string | undefined, kind: DutyKind) =>
-    o.other ? outCode(s.settings, k, kind) : k ? (o.exact ? codeOf(s.settings, k, kind) : bareOf(k, kind)) : bareOf(undefined, kind);
+    o.other
+      ? outCode(s.settings, k, kind)
+      : k
+        ? o.exact
+          ? codeOf(s.settings, k, kind)
+          : bareOf(k, kind)
+        : bareOf(undefined, kind);
   for (let i = 0; i < o.nDays; i++) {
     const d = o.dateOf(i);
     const g = s.guards[d] || {};

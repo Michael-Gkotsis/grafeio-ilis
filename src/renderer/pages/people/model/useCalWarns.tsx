@@ -68,5 +68,17 @@ export function useCalWarns(base: CalModel, model: CalModel): CalWarnState {
   const rootRef = useRef<HTMLDivElement>(null);
   const [listOpen, setListOpen] = useState(false);
   const { at, next, pick } = useCalWarnJump(rootRef, model, on ? warns : null);
-  return { warns: on ? warns : null, list, groups, on, setOn: (v) => set('calWarn', v), next, at, pick, listOpen, setListOpen, rootRef };
+  return {
+    warns: on ? warns : null,
+    list,
+    groups,
+    on,
+    setOn: (v) => set('calWarn', v),
+    next,
+    at,
+    pick,
+    listOpen,
+    setListOpen,
+    rootRef,
+  };
 }

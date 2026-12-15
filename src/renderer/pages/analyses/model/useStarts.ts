@@ -12,8 +12,8 @@ import type { ISODate } from '../../../../core/lib/dates';
 import type { ChartKind, Query, SavedAnalysis } from '../../../../core/analytics/types';
 import { newQuery } from './edit';
 
-/** The screen shows the ready questions («Νέα ανάλυση»), the editor of one question, or the page of a ready analysis. */
-export type Page = 'gallery' | 'edit' | 'ready';
+/** The screen shows «Τα μεγέθη μου» (and the page of one measure), the ready questions («Νέα ανάλυση»), the editor of one question, or the page of a ready analysis. */
+export type Page = 'home' | 'gallery' | 'edit' | 'ready';
 /** The editor shows the question as a sentence or as the list of data. Both edit the same question. */
 export type How = 'words' | 'list';
 
@@ -29,6 +29,8 @@ export interface Starts {
   how: How;
   setHow: (h: How) => void;
   fresh: () => void;
+  /** «‹ Τα μεγέθη μου»: back to the followed measures. */
+  home: () => void;
   blank: () => void;
   startFrom: (r: ReadyQuestion) => void;
   /** «Άνοιξε στην επεξεργασία» of a part: its query in the sentence, as a new analysis. */
@@ -41,7 +43,7 @@ export interface Starts {
 
 /** The page, the way of editing, and the four ways in. */
 export function useStarts(today: ISODate, { setQ, setChart, setOpenId }: Setters): Starts {
-  const [page, setPage] = useState<Page>('gallery');
+  const [page, setPage] = useState<Page>('home');
   const [how, setHow] = useState<How>('words');
   const [readyId, setReadyId] = useState<string | null>(null);
   const enter = useCallback(
@@ -59,6 +61,11 @@ export function useStarts(today: ISODate, { setQ, setChart, setOpenId }: Setters
     setReadyId(null);
     setPage('gallery');
   }, [setOpenId]);
+  const home = useCallback(() => {
+    setOpenId(null);
+    setReadyId(null);
+    setPage('home');
+  }, [setOpenId]);
   const openReady = useCallback((id: string) => {
     setReadyId(id);
     setPage('ready');
@@ -67,5 +74,5 @@ export function useStarts(today: ISODate, { setQ, setChart, setOpenId }: Setters
   const blank = useCallback(() => enter(newQuery(today), 'auto', null), [enter, today]);
   const startFrom = useCallback((r: ReadyQuestion) => enter(questionQuery(r, today), r.chart, null), [enter, today]);
   const open = useCallback((a: SavedAnalysis) => enter(a.query, a.chart, a.id), [enter]);
-  return { page, how, setHow, fresh, blank, startFrom, startQuery, readyId, openReady, open };
+  return { page, how, setHow, fresh, home, blank, startFrom, startQuery, readyId, openReady, open };
 }

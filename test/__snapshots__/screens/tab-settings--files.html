@@ -20,6 +20,9 @@
       </button>
       <button type="button" class="settings__navitem">
         Υπηρεσίες
+        <span class="settings__moved">
+           · μεταφέρθηκαν
+        </span>
       </button>
       <button type="button" class="settings__navitem">
         Έξοδοι και ΗΚΑΙ
@@ -342,7 +345,7 @@
                  όταν αλλάξεις κάτι στην εφαρμογή.
               </p>
               <ul class="srclist">
-                <li class="srcrow">
+                <li id="frm-froura" class="srcrow">
                   <div class="srcrow__main">
                     <b>
                       ΦΡΟΥΡΑ ΣΒΕΝ
@@ -355,7 +358,7 @@
                     <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
                       Το Excel της μονάδας…
                     </button>
-                    <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm">
+                    <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-folder-btn="">
                       Φάκελος…
                     </button>
                   </div>
@@ -366,7 +369,7 @@
                     </span>
                   </label>
                 </li>
-                <li class="srcrow">
+                <li id="frm-frouraSpen" class="srcrow">
                   <div class="srcrow__main">
                     <b>
                       ΦΡΟΥΡΑ ΣΠΕΝ
@@ -379,7 +382,7 @@
                     <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
                       Το Excel της μονάδας…
                     </button>
-                    <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm">
+                    <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-folder-btn="">
                       Φάκελος…
                     </button>
                   </div>
@@ -390,7 +393,7 @@
                     </span>
                   </label>
                 </li>
-                <li class="srcrow">
+                <li id="frm-hkai" class="srcrow">
                   <div class="srcrow__main">
                     <b>
                       ΗΚΑΙ
@@ -403,7 +406,7 @@
                     <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
                       Το Excel της μονάδας…
                     </button>
-                    <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm">
+                    <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-folder-btn="">
                       Φάκελος…
                     </button>
                     <div class="more">
@@ -422,7 +425,7 @@
                     </span>
                   </label>
                 </li>
-                <li class="srcrow">
+                <li id="frm-outs" class="srcrow">
                   <div class="srcrow__main">
                     <b>
                       Εξοδούχοι / Παραμένοντες
@@ -435,7 +438,7 @@
                     <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
                       Το Excel της μονάδας…
                     </button>
-                    <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm">
+                    <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-folder-btn="">
                       Φάκελος…
                     </button>
                     <div class="more">
@@ -454,7 +457,7 @@
                     </span>
                   </label>
                 </li>
-                <li class="srcrow">
+                <li id="frm-check" class="srcrow">
                   <div class="srcrow__main">
                     <b>
                       Έλεγχος υπηρεσιών (μηνιαίο)
@@ -464,7 +467,7 @@
                     </small>
                   </div>
                   <div class="srcrow__act">
-                    <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm">
+                    <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-folder-btn="">
                       Φάκελος…
                     </button>
                   </div>
@@ -518,6 +521,9 @@
             <h4 class="folders__h">
               Έντυπα
             </h4>
+            <p class="note" style="margin-top:0">
+              Ο φάκελος κάθε εντύπου αλλάζει σε ένα μέρος: στην κάρτα «Έντυπα» πιο πάνω («Φάκελος…»). Εδώ φαίνεται μόνο.
+            </p>
             <ul class="srclist">
               <li class="srcrow">
                 <div class="srcrow__main">
@@ -533,18 +539,12 @@
                 </div>
                 <div class="srcrow__act">
                   <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
-                    Άλλαξε…
+                    Άλλαξε
                   </button>
                   <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm">
                     Άνοιξε
                   </button>
                 </div>
-                <label class="srcrow__opt">
-                  <input type="checkbox" class="ui-check" checked=""/>
-                  <span>
-                    Υποφάκελος ανά μήνα (ΕΕΕΕ-ΜΜ)
-                  </span>
-                </label>
               </li>
               <li class="srcrow">
                 <div class="srcrow__main">
@@ -560,18 +560,12 @@
                 </div>
                 <div class="srcrow__act">
                   <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
-                    Άλλαξε…
+                    Άλλαξε
                   </button>
                   <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm">
                     Άνοιξε
                   </button>
                 </div>
-                <label class="srcrow__opt">
-                  <input type="checkbox" class="ui-check" checked=""/>
-                  <span>
-                    Υποφάκελος ανά μήνα (ΕΕΕΕ-ΜΜ)
-                  </span>
-                </label>
               </li>
               <li class="srcrow">
                 <div class="srcrow__main">
@@ -587,18 +581,12 @@
                 </div>
                 <div class="srcrow__act">
                   <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
-                    Άλλαξε…
+                    Άλλαξε
                   </button>
                   <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm">
                     Άνοιξε
                   </button>
                 </div>
-                <label class="srcrow__opt">
-                  <input type="checkbox" class="ui-check" checked=""/>
-                  <span>
-                    Υποφάκελος ανά μήνα (ΕΕΕΕ-ΜΜ)
-                  </span>
-                </label>
               </li>
               <li class="srcrow">
                 <div class="srcrow__main">
@@ -614,18 +602,12 @@
                 </div>
                 <div class="srcrow__act">
                   <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
-                    Άλλαξε…
+                    Άλλαξε
                   </button>
                   <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm">
                     Άνοιξε
                   </button>
                 </div>
-                <label class="srcrow__opt">
-                  <input type="checkbox" class="ui-check" checked=""/>
-                  <span>
-                    Υποφάκελος ανά μήνα (ΕΕΕΕ-ΜΜ)
-                  </span>
-                </label>
               </li>
               <li class="srcrow">
                 <div class="srcrow__main">
@@ -641,18 +623,12 @@
                 </div>
                 <div class="srcrow__act">
                   <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
-                    Άλλαξε…
+                    Άλλαξε
                   </button>
                   <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm">
                     Άνοιξε
                   </button>
                 </div>
-                <label class="srcrow__opt">
-                  <input type="checkbox" class="ui-check" checked=""/>
-                  <span>
-                    Υποφάκελος ανά μήνα (ΕΕΕΕ-ΜΜ)
-                  </span>
-                </label>
               </li>
             </ul>
             <h4 class="folders__h">

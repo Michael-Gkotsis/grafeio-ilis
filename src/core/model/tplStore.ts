@@ -3,7 +3,16 @@
 // The engine itself (fingerprint, matching, re-locating) is in tplProfile.ts.
 export const PROFILE_VERSION = 1;
 export type ProfileKind = 'hkai' | 'hkal' | 'services' | 'roster' | 'weapons' | 'duties' | 'outs' | 'rooms';
-export const PROFILE_KINDS: ProfileKind[] = ['hkai', 'hkal', 'services', 'roster', 'weapons', 'duties', 'outs', 'rooms'];
+export const PROFILE_KINDS: ProfileKind[] = [
+  'hkai',
+  'hkal',
+  'services',
+  'roster',
+  'weapons',
+  'duties',
+  'outs',
+  'rooms',
+];
 export type RegionType = 'list' | 'matrix' | 'grid';
 // how an element was found: sure by the engine, suggested and accepted by the user, or set by the user
 export type Found = 'auto-sure' | 'auto-suggest' | 'user';
@@ -185,7 +194,8 @@ function cleanDuty(d: { codes: Record<string, unknown>; cols?: unknown }): DutyP
     if (!isObj(m) || !str(m.text)) continue;
     if (m.t === 'seat' && str(m.k)) codes[k] = { t: 'seat', k: m.k, text: m.text };
     else if (m.t === 'kind' && str(m.kind)) codes[k] = { t: 'kind', kind: m.kind, text: m.text };
-    else if (m.t === 'status' && str(m.id) && str(m.name)) codes[k] = { t: 'status', id: m.id, name: m.name, text: m.text };
+    else if (m.t === 'status' && str(m.id) && str(m.name))
+      codes[k] = { t: 'status', id: m.id, name: m.name, text: m.text };
     else if (m.t === 'ignore') codes[k] = { t: 'ignore', text: m.text };
   }
   const cols: Record<string, string> = {};
@@ -247,13 +257,21 @@ function cleanLst(x: Record<string, unknown>): ListProfile {
       ) as Record<string, number>)
     : {};
   const show = isObj(x.show)
-    ? (Object.fromEntries(Object.entries(x.show).filter(([, v]) => v === 'keep' || v === 'remove')) as Record<string, 'keep' | 'remove'>)
+    ? (Object.fromEntries(Object.entries(x.show).filter(([, v]) => v === 'keep' || v === 'remove')) as Record<
+        string,
+        'keep' | 'remove'
+      >)
     : {};
   const add: ListAdd[] = Array.isArray(x.add)
     ? x.add
         .filter(
           (a): a is Record<string, unknown> =>
-            isObj(a) && typeof a.value === 'string' && /^(blk|st):./.test(a.value) && typeof a.after === 'string' && typeof a.like === 'string' && a.like !== '',
+            isObj(a) &&
+            typeof a.value === 'string' &&
+            /^(blk|st):./.test(a.value) &&
+            typeof a.after === 'string' &&
+            typeof a.like === 'string' &&
+            a.like !== '',
         )
         .map((a) => ({ value: a.value as string, after: a.after as string, like: a.like as string }))
     : [];
@@ -301,7 +319,9 @@ export function sanitizeProfiles(x: unknown): TplProfile[] {
         ? { rules: { cols: isObj(p.rules.cols) ? p.rules.cols : {}, rows: isObj(p.rules.rows) ? p.rules.rows : {} } }
         : {}),
       ...(isObj(p.back) ? { back: cleanBack(p.back) } : {}),
-      ...(Array.isArray(p.ignoreWords) ? { ignoreWords: p.ignoreWords.filter((x): x is string => typeof x === 'string') } : {}),
+      ...(Array.isArray(p.ignoreWords)
+        ? { ignoreWords: p.ignoreWords.filter((x): x is string => typeof x === 'string') }
+        : {}),
       ...(isDuty(p.duty) ? { duty: cleanDuty(p.duty) } : {}),
       ...(isObj(p.ros) && typeof p.ros.sheet === 'string' ? { ros: cleanRos(p.ros) } : {}),
       ...(isObj(p.wpn) ? { wpn: cleanWpn(p.wpn) } : {}),

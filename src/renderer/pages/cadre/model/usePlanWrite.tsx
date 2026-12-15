@@ -16,7 +16,7 @@ import { useNav, useStore } from '../../../shared/model';
 import { useToast, warnN, type ToastIn } from '../../../shared/ui';
 import { apalAfter, type PlanOp, type PlanPick } from './planOps';
 import { inText } from '../../../../core/lib/text';
-import { fileWhere } from '../../../shared/lib/folderTail';
+import { fileWhere, folderAction } from '../../../shared/lib/folderTail';
 
 /** The question state: the range and the kind that fall on an existing status. */
 export interface PlanAsk {
@@ -104,6 +104,7 @@ export function usePlanWrite(ym: string, filter: string) {
       else if (!print)
         toast({
           text: 'Βγήκε ' + fileWhere(r.file) + ': πρόγραμμα αδειών ' + monthLabel(ym).toLowerCase() + '.',
+          actions: [folderAction()],
         });
     } finally {
       setXl('');

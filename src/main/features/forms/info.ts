@@ -22,7 +22,13 @@ import { formBinding, formTpl } from '../exports';
 async function adaptInfo(src: string, front: string): Promise<FormInfo['adapt']> {
   try {
     const r = (await modelOfFile(src, store.state, today(), front)).model;
-    return { sure: r.count.sure, suggest: r.count.suggest, unknown: r.count.unknown, needs: r.needs, saved: !!r.profileId };
+    return {
+      sure: r.count.sure,
+      suggest: r.count.suggest,
+      unknown: r.count.unknown,
+      needs: r.needs,
+      saved: !!r.profileId,
+    };
   } catch {
     return undefined;
   }
@@ -73,7 +79,16 @@ export async function formInfo(f: FormKind, file?: string): Promise<FormInfo | {
           cols: { ...d.map.cols, ...(b.cells.cols || {}) },
         };
       const adapt = custom ? await adaptInfo(src, front) : undefined;
-      return { ok: true, file: src, custom, sheets: names, sheet: front, sheet2: back, hkai: d, ...(adapt ? { adapt } : {}) };
+      return {
+        ok: true,
+        file: src,
+        custom,
+        sheets: names,
+        sheet: front,
+        sheet2: back,
+        hkai: d,
+        ...(adapt ? { adapt } : {}),
+      };
     }
     if (f === 'outs')
       return {

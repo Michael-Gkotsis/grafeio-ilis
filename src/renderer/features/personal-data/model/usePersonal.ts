@@ -46,7 +46,8 @@ const draftOf = (rec: Rec): Record<PersonalKey, string> => ({
 });
 const isX = (k: PersonalKey): k is XKey => k === 'email' || k === 'relEmail' || k === 'blood';
 const isF = (k: PersonalKey): k is FKey => (FKEYS as string[]).includes(k);
-const norm1 = (k: PersonalKey, v: unknown) => (isX(k) ? normExtra(k, v) : isF(k) ? normFamily(k, v) : normPersonal(k, v));
+const norm1 = (k: PersonalKey, v: unknown) =>
+  isX(k) ? normExtra(k, v) : isF(k) ? normFamily(k, v) : normPersonal(k, v);
 
 /** State of the tab. `rec` is the person or cadre member; the parent mounts the tab with a key per person. */
 export function usePersonal(who: PersonalWho, rec: Rec) {

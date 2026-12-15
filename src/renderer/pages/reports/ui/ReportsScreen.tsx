@@ -31,10 +31,7 @@ import { RunDialog } from './RunDialog';
 // the title of the screen and its one main button: «+ Νέο έντυπο», or «Φέρε ένα Excel που έχω…» on the tab of the files
 function header({ openForm, tab }: ReportsList) {
   return (
-    <PageHeader
-      title="Έντυπα"
-      sub={'Τα χαρτιά ' + ofUnit() + '. Τα στήνεις μία φορά και μετά βγαίνουν με ένα πάτημα.'}
-    >
+    <PageHeader title="Έντυπα" sub={'Τα χαρτιά ' + ofUnit() + '. Τα στήνεις μία φορά και μετά βγαίνουν με ένα πάτημα.'}>
       <div className="page-head__acts">
         {tab === 'tpls' ? (
           <Button

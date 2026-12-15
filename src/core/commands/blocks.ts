@@ -29,7 +29,12 @@ export const hkColFor = (kind: string, v: unknown, lists?: UserLists): string | 
   return c && c !== svcDefault(kind) ? c : undefined;
 };
 /** Edit of a block: `hidden` (null/undefined = keep) and `hkCol` (undefined = keep; invalid or default = cleared). */
-export function setHiddenAndHkCol(b: BlockDef, hidden: boolean | null | undefined, hkCol: unknown, lists?: UserLists): void {
+export function setHiddenAndHkCol(
+  b: BlockDef,
+  hidden: boolean | null | undefined,
+  hkCol: unknown,
+  lists?: UserLists,
+): void {
   if (hidden != null) {
     if (hidden) b.hidden = true;
     else delete b.hidden;
@@ -196,7 +201,8 @@ export function setBlockStay(nb: BlockDef, stay: StayDef | null | undefined): vo
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(stay.from))) throw new Error('Η μέρα έναρξης δεν είναι σωστή');
   // «Αλλαγή στις» (Michael 3/12, main #526): HH:MM, empty = as before
   const at = String(stay.at ?? '').trim();
-  if (at && !/^([01]\d|2[0-3]):[0-5]\d$/.test(at)) throw new Error('Η ώρα αλλαγής «' + at + '» δεν διαβάζεται. Γράψε π.χ. 10:00.');
+  if (at && !/^([01]\d|2[0-3]):[0-5]\d$/.test(at))
+    throw new Error('Η ώρα αλλαγής «' + at + '» δεν διαβάζεται. Γράψε π.χ. 10:00.');
   nb.stay = { days: d, from: stay.from, ...(at ? { at } : {}) };
 }
 /**

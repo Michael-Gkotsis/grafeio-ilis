@@ -120,4 +120,5 @@ export const previewKey = (
   d: string,
   raw: boolean,
   sample?: number,
-): string => JSON.stringify([src, r, ids.length, ids.slice(0, sample == null ? 120 : sample || PV_MAX), d, raw, sample]);
+): string =>
+  JSON.stringify([src, r, ids.length, ids.slice(0, sample == null ? 120 : sample || PV_MAX), d, raw, sample]);

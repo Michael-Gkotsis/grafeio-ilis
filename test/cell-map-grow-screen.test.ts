@@ -139,7 +139,7 @@ describe('το παράθυρο «Χάρτης…» της ΗΚΑΙ: νέα στ
     await act(async () => { btn(/^Όλα μένουν όπως είναι$/)?.click(); });   // τα παλιά κείμενα του εντύπου μένουν όπως είναι
     expect(btn(/^Αποθήκευση και χρήση/)!.disabled).toBe(false);
     await act(async () => { btn(/^Αποθήκευση αντιγράφου ως…$/)!.click(); }); await w.settle();
-    expect(w.copies).toEqual([['hkai', { file: 'C:\\x\\hkai.xlsx', sheet: m.sheet, ops: [op] }]]); expect(w.text()).toContain('Αποθηκεύτηκε αντίγραφο με τις αλλαγές: C:\\x\\hkai (με αλλαγές).xlsx');
+    expect(w.copies).toEqual([['hkai', { file: 'C:\\x\\hkai.xlsx', sheet: m.sheet, ops: [op] }]]); expect(w.text()).toContain('Αποθηκεύτηκε αντίγραφο με τις αλλαγές: hkai (με αλλαγές).xlsx στο C: › x');
     await act(async () => { btn(/^Αποθήκευση και χρήση/)!.click(); }); await w.settle();
     expect(w.saved).toHaveLength(1); expect(w.closed()).toBe(1); const r = w.saved[0]; expect(r.ops).toEqual([op]); expect(r.done).toBe(true);
     // οι επικεφαλίδες του χάρτη είναι πάνω στις ετικέτες του ΝΕΟΥ εντύπου: όσες ήταν δεξιά πήγαν μία στήλη δεξιά, και τα κελιά είναι οι διασταυρώσεις τους
