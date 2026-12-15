@@ -15,13 +15,13 @@ import { FORMS_CASES } from './support/dialog-cases-forms';
 
 const CASES = [...SHELL_CASES, ...FORMS_CASES];
 const snapshotsOf = (site: string): string[] =>
-  CASES.filter(c => c.sites.includes(site)).map(c => 'dialog-' + c.name + '.html');
+  CASES.filter((c) => c.sites.includes(site)).map((c) => 'dialog-' + c.name + '.html');
 
 function table(): string {
-  const covered = SITES.filter(s => snapshotsOf(s.site).length > 0);
-  const rows = SITES.map(s => {
+  const covered = SITES.filter((s) => snapshotsOf(s.site).length > 0);
+  const rows = SITES.map((s) => {
     const files = snapshotsOf(s.site);
-    const how = files.length ? files.map(f => '`' + f + '`').join(', ') : 'NOT covered: ' + NOT_COVERED[s.site];
+    const how = files.length ? files.map((f) => '`' + f + '`').join(', ') : 'NOT covered: ' + NOT_COVERED[s.site];
     const title = s.title.replace(/\|/g, '\\|');
     return '| `' + s.site + '` | `' + s.component + '` | ' + s.kind + ' | ' + title + ' | ' + how + ' |';
   });
@@ -59,19 +59,21 @@ function table(): string {
 
 describe('dialog coverage table', () => {
   it('every site is covered by a snapshot case or has a reason, never both', () => {
-    const bad = SITES.filter(s => (snapshotsOf(s.site).length > 0) === (s.site in NOT_COVERED)).map(s => s.site);
+    const bad = SITES.filter((s) => snapshotsOf(s.site).length > 0 === s.site in NOT_COVERED).map((s) => s.site);
     expect(bad).toEqual([]);
   });
-  it('the list has the 75 sites of Appendix ΣΤ', () => { expect(SITES).toHaveLength(75); });
+  it('the list has the 75 sites of Appendix ΣΤ', () => {
+    expect(SITES).toHaveLength(75);
+  });
   it('cases and reasons only name known sites; case names are unique', () => {
-    const known = new Set(SITES.map(s => s.site));
-    expect(CASES.flatMap(c => c.sites).filter(s => !known.has(s))).toEqual([]);
-    expect(Object.keys(NOT_COVERED).filter(s => !known.has(s))).toEqual([]);
-    expect(new Set(CASES.map(c => c.name)).size).toBe(CASES.length);
+    const known = new Set(SITES.map((s) => s.site));
+    expect(CASES.flatMap((c) => c.sites).filter((s) => !known.has(s))).toEqual([]);
+    expect(Object.keys(NOT_COVERED).filter((s) => !known.has(s))).toEqual([]);
+    expect(new Set(CASES.map((c) => c.name)).size).toBe(CASES.length);
   });
   it('every snapshot named by a case exists', () => {
     const dir = join(__dirname, '__snapshots__', 'screens');
-    expect(CASES.map(c => 'dialog-' + c.name + '.html').filter(f => !existsSync(join(dir, f)))).toEqual([]);
+    expect(CASES.map((c) => 'dialog-' + c.name + '.html').filter((f) => !existsSync(join(dir, f)))).toEqual([]);
   });
   it('COVERAGE.md is up to date', async () => {
     await expect(table()).toMatchFileSnapshot('./__snapshots__/screens/COVERAGE.md');

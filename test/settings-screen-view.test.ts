@@ -33,7 +33,9 @@ describe('Ρυθμίσεις screen view', () => {
     const keys = SET_SECTIONS.map(([key]) => key);
     expect(keys.filter((key) => oldKeys.includes(key))).toHaveLength(13);
     // `screens`: «Οθόνες και καρτέλες» (port of main #421)
-    expect([...keys].sort()).toEqual([...oldKeys, 'assets', 'brand', 'cadreDuty', 'heads', 'hkrows', 'sigs', 'names', 'screens'].sort());
+    expect([...keys].sort()).toEqual(
+      [...oldKeys, 'assets', 'brand', 'cadreDuty', 'heads', 'hkrows', 'sigs', 'names', 'screens'].sort(),
+    );
   });
 
   it('has the seven groups and their sections in the menu order', () => {

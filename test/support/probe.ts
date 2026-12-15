@@ -21,11 +21,15 @@ export function textOf(node: unknown): string {
 }
 
 const fakeEvent = (extra: Event = {}): Event => ({
-  preventDefault: () => {}, stopPropagation: () => {}, target: {}, currentTarget: {}, ...extra,
+  preventDefault: () => {},
+  stopPropagation: () => {},
+  target: {},
+  currentTarget: {},
+  ...extra,
 });
 
 /** Let promises and zero timers run (handlers like `onClick={async () => ...}`). */
-export const settle = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0));
+export const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 export interface Session {
   /** Render once; state set by earlier presses/effects is kept, effects and recorded elements are the new ones. */
@@ -63,29 +67,52 @@ export interface Session {
 export function startSession(renderFn: () => string): Session {
   const cleanups: (() => void)[] = [];
   const data: ProbeData = {
-    states: new Map(), inits: new Map(), refs: new Map(), effects: [], recorded: [],
-    instances: new Map(), visited: new Set(), current: null, loose: 0,
+    states: new Map(),
+    inits: new Map(),
+    refs: new Map(),
+    effects: [],
+    recorded: [],
+    instances: new Map(),
+    visited: new Set(),
+    current: null,
+    loose: 0,
   };
   (globalThis as unknown as Record<string, ProbeData>)[PROBE_KEY] = data;
-  const matches = (text: string, label: string | RegExp) => (typeof label === 'string' ? text.trim() === label : label.test(text));
-  const hostWith = (prop: string, label: string | RegExp) => data.recorded.filter(r =>
-    typeof r.type === 'string' && typeof r.props[prop] === 'function'
-    && (matches(textOf(r.props.children), label) || matches(String(r.props['aria-label'] ?? ''), label)));
-  const textFields = () => data.recorded.filter(r => (r.type === 'input' || r.type === 'textarea')
-    && typeof r.props.onChange === 'function' && !['checkbox', 'radio', 'search', 'file'].includes(String(r.props.type ?? 'text')));
+  const matches = (text: string, label: string | RegExp) =>
+    typeof label === 'string' ? text.trim() === label : label.test(text);
+  const hostWith = (prop: string, label: string | RegExp) =>
+    data.recorded.filter(
+      (r) =>
+        typeof r.type === 'string' &&
+        typeof r.props[prop] === 'function' &&
+        (matches(textOf(r.props.children), label) || matches(String(r.props['aria-label'] ?? ''), label)),
+    );
+  const textFields = () =>
+    data.recorded.filter(
+      (r) =>
+        (r.type === 'input' || r.type === 'textarea') &&
+        typeof r.props.onChange === 'function' &&
+        !['checkbox', 'radio', 'search', 'file'].includes(String(r.props.type ?? 'text')),
+    );
   return {
     render() {
-      data.effects = []; data.recorded = []; data.instances = new Map(); data.visited = new Set(); data.loose = 0;
+      data.effects = [];
+      data.recorded = [];
+      data.instances = new Map();
+      data.visited = new Set();
+      data.loose = 0;
       const out = renderFn();
       // a component that did not render this time was unmounted (a closed dialog): it starts afresh when it comes back
       for (const store of [data.states, data.inits, data.refs] as Map<string, unknown>[]) {
-        for (const key of [...store.keys()]) if (!key.startsWith('loose:') && !data.visited.has(key.slice(0, key.indexOf(':')))) store.delete(key);
+        for (const key of [...store.keys()])
+          if (!key.startsWith('loose:') && !data.visited.has(key.slice(0, key.indexOf(':')))) store.delete(key);
       }
       return out;
     },
     flushEffects() {
-      while (cleanups.length) cleanups.pop()!();   // like React: the previous effects clean up before the new ones run
-      const run = data.effects; data.effects = [];
+      while (cleanups.length) cleanups.pop()!(); // like React: the previous effects clean up before the new ones run
+      const run = data.effects;
+      data.effects = [];
       const timers = vi.spyOn(globalThis, 'setInterval').mockReturnValue(0 as never);
       const timeouts = vi.spyOn(globalThis, 'setTimeout').mockReturnValue(0 as never);
       try {
@@ -93,25 +120,35 @@ export function startSession(renderFn: () => string): Session {
           const back = e.fn();
           if (typeof back === 'function') cleanups.push(back as () => void);
         }
-      } finally { timers.mockRestore(); timeouts.mockRestore(); }
+      } finally {
+        timers.mockRestore();
+        timeouts.mockRestore();
+      }
     },
     elements: () => data.recorded,
     contextValue<T>(match: (value: Record<string, unknown>) => boolean): T {
-      const hit = data.recorded.find(r => typeof r.type === 'object' && r.props.value && typeof r.props.value === 'object' && match(r.props.value as Record<string, unknown>));
+      const hit = data.recorded.find(
+        (r) =>
+          typeof r.type === 'object' &&
+          r.props.value &&
+          typeof r.props.value === 'object' &&
+          match(r.props.value as Record<string, unknown>),
+      );
       if (!hit) throw new Error('contextValue: no provider value matches');
       return hit.props.value as T;
     },
     handlers: hostWith,
     press(label, { prop = 'onClick', event, index } = {}) {
-      const found = hostWith(prop, label).filter(r => !r.props.disabled);
-      if (index === undefined && found.length !== 1) throw new Error(`press(${String(label)}): ${found.length} enabled elements match`);
+      const found = hostWith(prop, label).filter((r) => !r.props.disabled);
+      if (index === undefined && found.length !== 1)
+        throw new Error(`press(${String(label)}): ${found.length} enabled elements match`);
       const hit = found[index ?? 0];
       if (!hit) throw new Error(`press(${String(label)}): no element at index ${index}`);
       (hit.props[prop] as (e: Event) => unknown)(fakeEvent(event));
     },
     type(value, at = 0) {
       const fields = textFields();
-      const hit = typeof at === 'number' ? fields[at] : fields.find(f => f.props['aria-label'] === at);
+      const hit = typeof at === 'number' ? fields[at] : fields.find((f) => f.props['aria-label'] === at);
       if (!hit) throw new Error(`type: no text field ${String(at)}`);
       (hit.props.onChange as (e: Event) => unknown)(fakeEvent({ target: { value } }));
     },
@@ -143,13 +180,20 @@ export function captureDocumentListeners(): DocumentKeys {
   const doc = document as unknown as { addEventListener: unknown; removeEventListener: unknown };
   const saved = { add: doc.addEventListener, remove: doc.removeEventListener };
   const listeners: [string, (e: Event) => unknown][] = [];
-  doc.addEventListener = (type: string, fn: (e: Event) => unknown) => { listeners.push([type, fn]); };
+  doc.addEventListener = (type: string, fn: (e: Event) => unknown) => {
+    listeners.push([type, fn]);
+  };
   doc.removeEventListener = (type: string, fn: (e: Event) => unknown) => {
     const at = listeners.findIndex(([t, f]) => t === type && f === fn);
     if (at >= 0) listeners.splice(at, 1);
   };
   return {
-    dispatch: (type, event) => { for (const [t, fn] of [...listeners]) if (t === type) fn(fakeEvent(event)); },
-    restore: () => { doc.addEventListener = saved.add; doc.removeEventListener = saved.remove; },
+    dispatch: (type, event) => {
+      for (const [t, fn] of [...listeners]) if (t === type) fn(fakeEvent(event));
+    },
+    restore: () => {
+      doc.addEventListener = saved.add;
+      doc.removeEventListener = saved.remove;
+    },
   };
 }

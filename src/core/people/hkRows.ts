@@ -168,8 +168,10 @@ export function hkColsOf(lists?: Pick<UserLists, 'hkCols'> | null): HkColDef[] {
   return r;
 }
 /** The own column with this key, if it is still in the settings. */
-export const hkColOwn = (key: string | undefined | null, lists?: Pick<UserLists, 'hkCols'> | null): HkColDef | undefined =>
-  key && lists?.hkCols?.length ? hkColsOf(lists).find((x) => x.key === key) : undefined;
+export const hkColOwn = (
+  key: string | undefined | null,
+  lists?: Pick<UserLists, 'hkCols'> | null,
+): HkColDef | undefined => (key && lists?.hkCols?.length ? hkColsOf(lists).find((x) => x.key === key) : undefined);
 /** Is `key` a prevented column of the ΗΚΑΙ, base or own? (`bl` is not a column.) */
 export const isKolCol = (key: string | undefined | null, lists?: Pick<UserLists, 'hkCols'> | null): boolean =>
   !!key && (HK_K.some((x) => x[0] === key && key !== 'bl') || hkColOwn(key, lists)?.grp === 'kol');
@@ -208,7 +210,8 @@ export const OWN_COL_TAG = ' (δική σου στήλη)';
  * undefined. An own column counts only while it is in the settings: if it is deleted the duty goes back to the default.
  */
 export const svcColOk = (c: unknown, lists?: Pick<UserLists, 'hkCols'> | null): string | undefined =>
-  typeof c === 'string' && (SVC_KOL_COLS.some((x) => x[0] === c) || HK_A.some((x) => x[0] === c) || !!hkColOwn(c, lists))
+  typeof c === 'string' &&
+  (SVC_KOL_COLS.some((x) => x[0] === c) || HK_A.some((x) => x[0] === c) || !!hkColOwn(c, lists))
     ? c
     : undefined;
 /** Is this column one of the absent columns (the duty is outside the camp)? */

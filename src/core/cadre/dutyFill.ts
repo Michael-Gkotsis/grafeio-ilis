@@ -323,7 +323,8 @@ export function autoFill(
       }
     }
     // a post of a group that does not exist any more stays empty
-    for (const [k, v] of co) if (!cfg.groups.some((x) => x.id === v.group) && !s.guards[d]?.[k]) seatEmpty.push({ date: d, k });
+    for (const [k, v] of co)
+      if (!cfg.groups.some((x) => x.id === v.group) && !s.guards[d]?.[k]) seatEmpty.push({ date: d, k });
   }
   return co.size ? { ...out, seats, seatEmpty, seatExtra } : out;
 }

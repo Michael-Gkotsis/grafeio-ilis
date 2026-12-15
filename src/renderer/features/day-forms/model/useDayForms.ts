@@ -16,10 +16,7 @@ export function useDayForms(onClose: () => void) {
   const { state, today, tomorrow, sync } = useStore();
   const nav = useNav();
   const items = dayItems(state, today, tomorrow);
-  const checks = useMemo(
-    () => items.map((it) => itemChecks(state, it)),
-    [state, today, tomorrow],
-  ); // eslint-disable-line react-hooks/exhaustive-deps
+  const checks = useMemo(() => items.map((it) => itemChecks(state, it)), [state, today, tomorrow]); // eslint-disable-line react-hooks/exhaustive-deps
   const bad = checks.map((cs) => cs.some((c) => c.level === 'err'));
   // με ✕ δεν βγαίνει (όπως και από το κουμπί του κάθε εντύπου)· ό,τι θέλει κάτι από εσένα ξεκινά χωρίς ✓ (P-092 a)
   const [on, setOn] = useState(() => startTicks(checks));
@@ -37,5 +34,23 @@ export function useDayForms(onClose: () => void) {
   };
   const go = (print: boolean) => exportAll({ state, items, pick, sync, setBusy, setDone, hids }, print);
   const finished = Object.keys(done).length > 0 && !busy;
-  return { today, items, checks, bad, on, setOn, busy, done, pick, nWarn, show, go, finished, hids, setHids, infoOpen, setInfoOpen };
+  return {
+    today,
+    items,
+    checks,
+    bad,
+    on,
+    setOn,
+    busy,
+    done,
+    pick,
+    nWarn,
+    show,
+    go,
+    finished,
+    hids,
+    setHids,
+    infoOpen,
+    setInfoOpen,
+  };
 }

@@ -7,10 +7,18 @@
 //   --all        also print unchanged rows (default: only changed rows beyond 1%)
 import fs from 'fs';
 
-const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
+const arg = (k, d) => {
+  const i = process.argv.indexOf('--' + k);
+  return i > 0 ? process.argv[i + 1] : d;
+};
 const newPath = process.argv.slice(2).find((a, i, all) => !a.startsWith('--') && !(all[i - 1] ?? '').startsWith('--'));
-if (!newPath) { console.error('usage: node bench/compare.mjs <new.json> [--base file] [--threshold 5] [--min-abs 2] [--all]'); process.exit(2); }
-const THRESHOLD = +arg('threshold', 5), MIN_ABS = +arg('min-abs', 2), ALL = process.argv.includes('--all');
+if (!newPath) {
+  console.error('usage: node bench/compare.mjs <new.json> [--base file] [--threshold 5] [--min-abs 2] [--all]');
+  process.exit(2);
+}
+const THRESHOLD = +arg('threshold', 5),
+  MIN_ABS = +arg('min-abs', 2),
+  ALL = process.argv.includes('--all');
 const base = JSON.parse(fs.readFileSync(arg('base', 'bench/baseline/phase0.json'), 'utf8'));
 const next = JSON.parse(fs.readFileSync(newPath, 'utf8'));
 
@@ -21,16 +29,21 @@ const rows = Object.entries(base.metrics).flatMap(([name, old]) => {
   const bad = old.kind === 'time' && pct > THRESHOLD && now.median - old.median >= MIN_ABS;
   return [{ name, unit: old.unit, old: old.median, now: now.median, pct, bad, missing: false }];
 });
-const shown = rows.filter(r => ALL || r.missing || r.bad || Math.abs(r.pct) > 1);
-const fmt = x => (x == null ? '-' : String(x)).padStart(10);
-console.log(`baseline ${base.commit.slice(0, 7)} (${base.machine.cpu}, ${base.machine.cores} cores) vs ${newPath}` +
-  ` ${next.commit.slice(0, 7)} (${next.machine.cpu}, ${next.machine.cores} cores)`);
-if (base.machine.cpu !== next.machine.cpu || base.machine.cores !== next.machine.cores) console.log('WARNING: different machine, deltas are not reliable');
+const shown = rows.filter((r) => ALL || r.missing || r.bad || Math.abs(r.pct) > 1);
+const fmt = (x) => (x == null ? '-' : String(x)).padStart(10);
+console.log(
+  `baseline ${base.commit.slice(0, 7)} (${base.machine.cpu}, ${base.machine.cores} cores) vs ${newPath}` +
+    ` ${next.commit.slice(0, 7)} (${next.machine.cpu}, ${next.machine.cores} cores)`,
+);
+if (base.machine.cpu !== next.machine.cpu || base.machine.cores !== next.machine.cores)
+  console.log('WARNING: different machine, deltas are not reliable');
 console.log(`${'metric'.padEnd(64)}${'old'.padStart(10)}${'new'.padStart(10)}${'delta %'.padStart(10)}  unit`);
 for (const r of shown) {
   const pct = r.pct == null ? 'missing' : (r.pct > 0 ? '+' : '') + r.pct.toFixed(1);
-  console.log(`${r.name.slice(0, 63).padEnd(64)}${fmt(r.old)}${fmt(r.now)}${pct.padStart(10)}  ${r.unit}${r.bad ? '  SLOWER' : ''}`);
+  console.log(
+    `${r.name.slice(0, 63).padEnd(64)}${fmt(r.old)}${fmt(r.now)}${pct.padStart(10)}  ${r.unit}${r.bad ? '  SLOWER' : ''}`,
+  );
 }
-const bad = rows.filter(r => r.bad);
+const bad = rows.filter((r) => r.bad);
 console.log(`\n${rows.length} metrics, ${bad.length} slower than ${THRESHOLD}% (and >= ${MIN_ABS} ms)`);
 process.exit(bad.length ? 1 : 0);

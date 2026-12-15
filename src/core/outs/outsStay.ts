@@ -60,7 +60,8 @@ export const awayIn = (ss: Status[], lists?: UserLists): Status | null => {
 export const awayAtOut = (s: AppState, d: ISODate, pid: number): Status | null =>
   awayIn(statusesFrom(live(s), pid, d, outMinOn(s, d)), s.settings.lists);
 /** The first button of the Εξοδούχοι for whoever is on leave: in the place of «Μένει». */
-export const awayName = (st: Pick<Status, 'type'>) => (st.type === 'NOS' ? 'Νοσοκομείο' : ADIK_IN[st.type] || 'Σε άδεια');
+export const awayName = (st: Pick<Status, 'type'>) =>
+  st.type === 'NOS' ? 'Νοσοκομείο' : ADIK_IN[st.type] || 'Σε άδεια';
 /** «Κανονική άδεια ως 05/11 · γυρνά Πέμ 06/11 πρωί»: a neutral note on his row (not a warning). */
 export function awayNote(s: AppState, d: ISODate, pid: number, st: Status): string {
   // leave: named with its kind, not «ΚΑ»

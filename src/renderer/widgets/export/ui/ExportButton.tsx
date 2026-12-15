@@ -28,7 +28,15 @@ export function ExportButton({
   return (
     <>
       {hp.node}
-      <ExcelButton kind={kind} date={date} label={label} variant={variant} size={size} disabled={disabled} take={hp.take} />
+      <ExcelButton
+        kind={kind}
+        date={date}
+        label={label}
+        variant={variant}
+        size={size}
+        disabled={disabled}
+        take={hp.take}
+      />
       <PrintButton kind={kind} date={date} label={label} size={size} disabled={disabled} take={hp.take} />
       <SigsButton
         kind={kind}

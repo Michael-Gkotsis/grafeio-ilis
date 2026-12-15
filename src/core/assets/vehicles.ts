@@ -264,7 +264,9 @@ export function vehRowOf(r: AssetRow, labels: string[], catName: string): number
     if (
       texts.some(
         (t) =>
-          t === full || t === core || (word && new RegExp('(^|[^\\p{L}\\d/])' + esc + '($|[^\\p{L}\\d/])', 'u').test(t)),
+          t === full ||
+          t === core ||
+          (word && new RegExp('(^|[^\\p{L}\\d/])' + esc + '($|[^\\p{L}\\d/])', 'u').test(t)),
       )
     )
       hits.push(i);

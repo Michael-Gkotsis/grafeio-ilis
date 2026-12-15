@@ -138,7 +138,10 @@ function rosterFindings(pv: ImportPreview) {
       )}
       {!!pv.fixedNames && (
         <Alert tone="info">
-          <span>{pv.fixedNames === 1 ? 'Διορθώθηκε 1 όνομα' : 'Διορθώθηκαν ' + pv.fixedNames + ' ονόματα'}: αγγλικά γράμματα που μοιάζουν με ελληνικά έγιναν ελληνικά.</span>
+          <span>
+            {pv.fixedNames === 1 ? 'Διορθώθηκε 1 όνομα' : 'Διορθώθηκαν ' + pv.fixedNames + ' ονόματα'}: αγγλικά γράμματα
+            που μοιάζουν με ελληνικά έγιναν ελληνικά.
+          </span>
         </Alert>
       )}
       {pv.warnings.map((w) => (
@@ -241,7 +244,9 @@ export function RosterPreview({ pv, onDone, onCancel }: RosterPreviewProps) {
           why={same ? 'Το αρχείο δεν αλλάζει τίποτα' : 'Τσέκαρε πρώτα «Το έλεγξα, συνέχισε»'}
           onClick={go}
         >
-          {same ? 'Δεν αλλάζει τίποτα' : 'Εισαγωγή ' + (pv.total - (state.people.length > 0 && onlyIn ? pv.outNew || 0 : 0)) + ' ατόμων'}
+          {same
+            ? 'Δεν αλλάζει τίποτα'
+            : 'Εισαγωγή ' + (pv.total - (state.people.length > 0 && onlyIn ? pv.outNew || 0 : 0)) + ' ατόμων'}
         </Button>
       </div>
       <span className="note">

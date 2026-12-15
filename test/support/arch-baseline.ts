@@ -8,12 +8,8 @@
 // Covering test: test/architecture.test.ts (section "baseline update guard").
 import fs from 'fs';
 import path from 'path';
-import {
-  FILE_LINE_LIMIT, type ArchFile, type Baseline, type Counts,
-} from './arch-model';
-import {
-  checkBoundaries, findCycles, oversizeFiles, oversizeFunctions, perFileCounts,
-} from './arch-rules';
+import { FILE_LINE_LIMIT, type ArchFile, type Baseline, type Counts } from './arch-model';
+import { checkBoundaries, findCycles, oversizeFiles, oversizeFunctions, perFileCounts } from './arch-rules';
 
 export const BASELINE_PATH = path.resolve(__dirname, '..', 'architecture', 'baseline.json');
 
@@ -30,11 +26,13 @@ export function currentState(files: ArchFile[]): Baseline {
   return {
     _readme: README,
     cycles: { value: findCycles(files, ['value']), withTypes: findCycles(files, ['value', 'type']) },
-    boundaries: checkBoundaries(files).map(violation => violation.key).sort(),
+    boundaries: checkBoundaries(files)
+      .map((violation) => violation.key)
+      .sort(),
     oversizeFiles: oversizeFiles(files, FILE_LINE_LIMIT),
     oversizeFunctions: oversizeFunctions(files),
-    forEach: perFileCounts(files, file => file.forEach),
-    any: perFileCounts(files, file => file.anyCount),
+    forEach: perFileCounts(files, (file) => file.forEach),
+    any: perFileCounts(files, (file) => file.anyCount),
   };
 }
 
@@ -67,11 +65,11 @@ export function writeBaseline(baseline: Baseline, file: string = BASELINE_PATH):
 /** Every category as `key -> weight`, so one rule can guard all of them. */
 export function flatten(baseline: Baseline): Record<string, Counts> {
   const cycleCounts = (cycles: string[][]): Counts =>
-    Object.fromEntries(cycles.map(cycle => [cycle.join(','), cycle.length]));
+    Object.fromEntries(cycles.map((cycle) => [cycle.join(','), cycle.length]));
   return {
     'cycles (value)': cycleCounts(baseline.cycles.value),
     'cycles (with types)': cycleCounts(baseline.cycles.withTypes),
-    boundaries: Object.fromEntries(baseline.boundaries.map(key => [key, 1])),
+    boundaries: Object.fromEntries(baseline.boundaries.map((key) => [key, 1])),
     oversizeFiles: baseline.oversizeFiles,
     oversizeFunctions: baseline.oversizeFunctions,
     forEach: baseline.forEach,
@@ -89,11 +87,14 @@ export type UpdatePlan = { ok: true } | { ok: false; errors: string[] };
  * added entries <= total weight of the removed ones). With no previous baseline anything is accepted (first run).
  */
 export function planUpdate(
-  previous: Baseline | null, next: Baseline, env: Record<string, string | undefined> = process.env,
+  previous: Baseline | null,
+  next: Baseline,
+  env: Record<string, string | undefined> = process.env,
 ): UpdatePlan {
   if (env.CI) {
     return {
-      ok: false, errors: ['ARCH_UPDATE is refused when CI is set: the baseline is updated by a person, in a PR.'],
+      ok: false,
+      errors: ['ARCH_UPDATE is refused when CI is set: the baseline is updated by a person, in a PR.'],
     };
   }
   if (!previous) return { ok: true };
@@ -101,15 +102,19 @@ export function planUpdate(
   const after = flatten(next);
   const errors = Object.entries(after).flatMap(([category, counts]) => {
     const old = before[category];
-    const grown = Object.entries(counts).filter(([key, value]) => old[key] !== undefined && value > old[key])
+    const grown = Object.entries(counts)
+      .filter(([key, value]) => old[key] !== undefined && value > old[key])
       .map(([key, value]) => `${category}: ${key} would grow from ${old[key]} to ${value}`);
     const added = Object.fromEntries(Object.entries(counts).filter(([key]) => old[key] === undefined));
     const removed = Object.fromEntries(Object.entries(old).filter(([key]) => counts[key] === undefined));
-    const unpaid = total(added) > total(removed)
-      ? [`${category}: ${Object.keys(added).length} new entr${Object.keys(added).length === 1 ? 'y' : 'ies'} ` +
-        `(weight ${total(added)}) not paid for by removed ones (weight ${total(removed)}): ` +
-        Object.keys(added).slice(0, 5).join(' | ')]
-      : [];
+    const unpaid =
+      total(added) > total(removed)
+        ? [
+            `${category}: ${Object.keys(added).length} new entr${Object.keys(added).length === 1 ? 'y' : 'ies'} ` +
+              `(weight ${total(added)}) not paid for by removed ones (weight ${total(removed)}): ` +
+              Object.keys(added).slice(0, 5).join(' | '),
+          ]
+        : [];
     return [...grown, ...unpaid];
   });
   return errors.length > 0 ? { ok: false, errors } : { ok: true };

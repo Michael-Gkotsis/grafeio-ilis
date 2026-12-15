@@ -39,7 +39,9 @@ describe('Αντίγραφα ασφαλείας view', () => {
 
   it('titles the restore question with the day, the hour and the plain label (P-222)', () => {
     expect(restoreSubtitle(backup(1))).toBe('Δευ 09/11 · αυτόματο');
-    expect(restoreSubtitle({ ...backup(1), time: '07:51', label: 'ημερήσιο' })).toBe('Δευ 09/11 07:51 · αυτόματο της μέρας');
+    expect(restoreSubtitle({ ...backup(1), time: '07:51', label: 'ημερήσιο' })).toBe(
+      'Δευ 09/11 07:51 · αυτόματο της μέρας',
+    );
   });
 
   it('keeps the exact text nodes of the first paragraph (backslash, line break and indent)', () => {

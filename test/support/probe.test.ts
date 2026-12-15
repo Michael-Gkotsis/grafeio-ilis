@@ -6,21 +6,32 @@ import { jsx } from 'react/jsx-runtime';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { captureDocumentListeners, startSession, textOf, type Session } from './probe';
 
-vi.mock('react', async orig => (await import('./ssr-shims')).mockReactProbe(orig));
-vi.mock('react/jsx-runtime', async orig => (await import('./ssr-shims')).mockJsxRuntime(orig));
+vi.mock('react', async (orig) => (await import('./ssr-shims')).mockReactProbe(orig));
+vi.mock('react/jsx-runtime', async (orig) => (await import('./ssr-shims')).mockJsxRuntime(orig));
 
-beforeAll(() => { installBrowserStubs(); });
+beforeAll(() => {
+  installBrowserStubs();
+});
 let session: Session | null = null;
-afterEach(() => { session?.stop(); session = null; });
+afterEach(() => {
+  session?.stop();
+  session = null;
+});
 
 function Counter({ log }: { log: string[] }) {
   const [n, setN] = useState(0);
   const [text] = useState('');
-  useEffect(() => { log.push('effect'); setN(5); }, []);
-  return createElement('div', null,
+  useEffect(() => {
+    log.push('effect');
+    setN(5);
+  }, []);
+  return createElement(
+    'div',
+    null,
     createElement('button', { onClick: () => setN((v: number) => v + 1) }, 'plus ', n),
     createElement('button', { disabled: true, onClick: () => log.push('disabled') }, 'off'),
-    createElement('input', { value: text, onChange: (e: { target: { value: string } }) => log.push(e.target.value) }));
+    createElement('input', { value: text, onChange: (e: { target: { value: string } }) => log.push(e.target.value) }),
+  );
 }
 
 describe('render probe', () => {
@@ -42,22 +53,29 @@ describe('render probe', () => {
   });
   it('finds a handler by aria-label and calls other handlers such as onChange', () => {
     const calls: string[] = [];
-    session = startSession(() => renderToStaticMarkup(createElement('button', { 'aria-label': 'Κλείσιμο', onClick: () => calls.push('x') })));
+    session = startSession(() =>
+      renderToStaticMarkup(createElement('button', { 'aria-label': 'Κλείσιμο', onClick: () => calls.push('x') })),
+    );
     session.render();
     session.press('Κλείσιμο');
     expect(calls).toEqual(['x']);
   });
   it('seedState overwrites the first value of a matching useState', () => {
-    function Box() { const [q] = useState(''); return createElement('p', null, 'q=' + q); }
+    function Box() {
+      const [q] = useState('');
+      return createElement('p', null, 'q=' + q);
+    }
     session = startSession(() => renderToStaticMarkup(createElement(Box)));
     expect(session.render()).toContain('q=<');
-    session.seedState(v => v === '', 'εκτ');
+    session.seedState((v) => v === '', 'εκτ');
     expect(session.render()).toContain('q=εκτ');
-    expect(() => session!.seedState(v => v === 'nope', 'x')).toThrow(/no useState/);
+    expect(() => session!.seedState((v) => v === 'nope', 'x')).toThrow(/no useState/);
   });
   it('records elements made by the TSX runtime too', () => {
     const calls: string[] = [];
-    session = startSession(() => renderToStaticMarkup(jsx('button', { onClick: () => calls.push('jsx'), children: 'go' })));
+    session = startSession(() =>
+      renderToStaticMarkup(jsx('button', { onClick: () => calls.push('jsx'), children: 'go' })),
+    );
     session.render();
     session.press('go');
     expect(calls).toEqual(['jsx']);
