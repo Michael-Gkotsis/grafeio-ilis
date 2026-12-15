@@ -40,15 +40,7 @@ export function fromWords(value: string, auto: string, source: HdSource | undefi
   return source === 'none' ? 'Κανένα προηγούμενο· γράψε το' : 'δεν βρέθηκε· γράψε το';
 }
 
-/** The last three folders of the file, as «Έγγραφα › Γραφείο Ίλης › 2026-12» (where the Word went, P-087). */
-export function folderTail(file: string): string {
-  const parts = file.split(/[\\/]/).filter(Boolean);
-  // Windows keeps the English name on disk; Explorer shows it as «Έγγραφα»
-  return parts
-    .slice(Math.max(0, parts.length - 4), -1)
-    .map((x) => (x === 'Documents' ? 'Έγγραφα' : x))
-    .join(' › ');
-}
+export { folderTail } from '../../../shared/lib/folderTail';
 
 /**
  * Brings the first empty field of the day into view and puts the cursor in it. It sits in the middle of the window so

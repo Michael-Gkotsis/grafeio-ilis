@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { unitSumStale } from '../../../../core/org';
 import type { ISODate } from '../../../../core/lib/dates';
 import { useToast, warnN } from '../../../shared/ui';
+import { fileWhere } from '../../../shared/lib/folderTail';
 
 /** @param date the day of the numbers (ISO); `open` = the dialog is shown (the lines load at that moment) */
 export function useUnitSum(date: ISODate, open: boolean) {
@@ -37,7 +38,7 @@ export function useUnitSum(date: ISODate, open: boolean) {
       if (!r.ok) toast({ tone: 'bad', title: 'Δεν βγήκε.', text: r.error });
       else if (r.warnings.length)
         toast({ tone: 'warn', title: 'Βγήκε, με ' + warnN(r.warnings.length), items: r.warnings });
-      else if (!print) toast({ text: 'Βγήκε ' + r.file.split(/[\\/]/).pop() + ': συγκεντρωτική δύναμη των γραφείων.' });
+      else if (!print) toast({ text: 'Βγήκε ' + fileWhere(r.file) + ': συγκεντρωτική δύναμη των γραφείων.' });
     } finally {
       setBusy(false);
     }

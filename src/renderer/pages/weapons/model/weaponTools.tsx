@@ -11,6 +11,7 @@ import type { WeaponList } from './useWeaponList';
 import type { WeaponSelection } from './useWeaponSelection';
 import type { SaveWeapons } from './useWeaponSave';
 import { emptyText } from './view';
+import { fileWhere } from '../../../shared/lib/folderTail';
 
 /** The small actions, built from the state of the other hooks. */
 export function weaponTools(base: WeaponBase, selection: WeaponSelection, list: WeaponList, save: SaveWeapons) {
@@ -28,7 +29,7 @@ export function weaponTools(base: WeaponBase, selection: WeaponSelection, list: 
         toast({
           text:
             'Βγήκε ' +
-            r.file.split(/[\\/]/).pop() +
+            fileWhere(r.file) +
             ': κατάσταση οπλισμού με στήλη υπογραφής, και ένα φύλλο για κάθε φίλτρο.',
         });
     } finally {
