@@ -163,7 +163,7 @@ describe('the screen «Αναλύσεις»', () => {
     // 16 people over 8 rooms: two in every room; the biggest first, so the list is the first bar's cell
     expect(people).toHaveLength(2);
     expect(label.length).toBeGreaterThan(0);
-    expect(text()).toContain('Ποιοι είναι: Θάλαμος: 1 (2)');
+    expect(text()).toContain('Ποιοι είναι: Θάλαμος: Θ1 (2)');
   });
   it('a list of the sentence changes the question at once, and «+ μόνο…» adds a filter chip', async () => {
     const wire = await show();

@@ -26,7 +26,7 @@ export function groupOf(def: FieldDef, by: DateBy, v: Val | undefined): Group {
   if (v == null || v === '') return { key: EMPTY_KEY, label: EMPTY_LABEL, sort: null };
   if (def.type === 'bool') return { key: v ? '1' : '0', label: v ? 'Ναι' : 'Όχι', sort: v ? 1 : 0 };
   if (def.type === 'date') return dateGroup(String(v), by);
-  if (typeof v === 'number') return { key: String(v), label: String(v), sort: v };
+  if (typeof v === 'number') return { key: String(v), label: (def.pre || '') + String(v), sort: v };
   return { key: String(v), label: String(v), sort: String(v) };
 }
 function dateGroup(d: ISODate, by: DateBy): Group {

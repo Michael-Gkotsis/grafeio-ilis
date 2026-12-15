@@ -58,11 +58,13 @@ const visible = (f: FieldDef, all: boolean): boolean => all || f.key !== OFFICE_
 /** The number fields of a source (for sum, mean, min, max, median). */
 export const numberFields = (src: SourceId): FieldDef[] => SOURCES[src].fields.filter((f) => f.type === 'num');
 /** What may follow «ανά»: any field that is not a number. */
+/** The fields of the source itself (service, seat, kind…) before the fields of the person (`src` set). */
+const ownFirst = (fs: FieldDef[]): FieldDef[] => [...fs.filter((f) => !f.src), ...fs.filter((f) => f.src)];
 export const groupFields = (src: SourceId, all: boolean): FieldDef[] =>
-  SOURCES[src].fields.filter((f) => f.type !== 'num' && visible(f, all));
+  ownFirst(SOURCES[src].fields.filter((f) => f.type !== 'num' && visible(f, all)));
 /** What may follow «μόνο»: every field of the source. */
 export const filterFields = (src: SourceId, all: boolean): FieldDef[] =>
-  SOURCES[src].fields.filter((f) => visible(f, all));
+  ownFirst(SOURCES[src].fields.filter((f) => visible(f, all)));
 /** The operations a source offers: the number operations only when it has a number field. */
 export const opsFor = (src: SourceId): OpDef[] => {
   const hasNum = numberFields(src).length > 0;

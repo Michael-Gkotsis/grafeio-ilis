@@ -41,6 +41,8 @@ export interface FieldDef {
   label: string;
   type: FieldType;
   src?: string;
+  /** Text before a number in a group's label (a room 7 reads «Θ7»); the group still sorts as a number. */
+  pre?: string;
 }
 /**
  * One fact: `id` is the record behind it (status id, `day|seat`…), `office` the office name ('' = own office), `who`

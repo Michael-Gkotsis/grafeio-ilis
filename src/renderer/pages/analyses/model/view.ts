@@ -7,7 +7,7 @@
 // Does NOT: run the question (the worker does), draw (ui/), hold state (useAnalysis.ts) or change the question (edit.ts).
 // Owner layer: renderer/pages/analyses. Why: every decision of the screen is testable without a render.
 // Covering test: test/analyses-view.test.ts.
-import { chartAuto } from '../../../../core/analytics/saved';
+import { chartAuto } from '../../../../core/analytics/chartAuto';
 import type { ChartKind, Query, Table } from '../../../../core/analytics/types';
 import { fullName } from '../../../../core/model/person';
 import { rankTxt } from '../../../../core/people/ranks';

@@ -9,6 +9,7 @@
 import type { Query, Table } from '../../../../core/analytics/types';
 import { fmtNum } from '../../../shared/ui/charts';
 import { cellTitle, titleOf, WHOLE_ROW, type Cell } from '../model/view';
+import { fieldOf } from '../model/words';
 
 /** The table of an answer. */
 export function ResultTable({ q, t, onCell }: { q: Query; t: Table; onCell: (c: Cell) => void }) {
@@ -24,7 +25,7 @@ export function ResultTable({ q, t, onCell }: { q: Query; t: Table; onCell: (c: 
         <table className="chart__table">
           <thead>
             <tr>
-              <th scope="col">{q.by?.length ? 'Ομάδα' : 'Αριθμός'}</th>
+              <th scope="col">{q.by?.length ? fieldOf(q.source, q.by[0].field)?.label || 'Ομάδα' : 'Αριθμός'}</th>
               {many &&
                 t.cols.map((c) => (
                   <th key={c.key} scope="col" className="chart__num">
