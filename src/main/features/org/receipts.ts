@@ -1,7 +1,7 @@
 // Answers that go down (L2.7): write one for a child office, find the answers in a folder, take one from above.
 //
 // Purpose: `writeAnswer` (a `.gila` file into a folder), `answerFilesIn`, `tidyAnswers` (only the newest answer to a child stays
-//   in a folder), `answerChildren` (the shared folder: one answer for each child that sent a package), `takeAnswerBytes` (the
+//   in a folder), `answerEach` (the shared folder: one answer for each child that sent a package), `takeAnswerBytes` (the
 //   company reads an answer: `acked` moves, the journal rows below it go).
 // Does NOT: open dialogs (ipc.ts), poll (poll.ts, service.ts `pollFolderAsync` calls these), decide what an answer means
 //   (core/org/answers.ts) or open the database (the caller gives `head` and `prune`).
@@ -22,6 +22,7 @@ import {
   takeAnswer,
   type Answer,
   type OrgFile,
+  type TakeFacts,
 } from '../../../core/org';
 import { writeDurable } from '../../files';
 import { ANSWER_EXT, freeName, packName } from './names';
@@ -109,16 +110,16 @@ export function tidyAnswers(dir: string, selfId: string, toId: string, keep: str
 /**
  * The shared folder: one answer for each child in `ids` (an office that sent no position gets none), and the older answers to
  * the same child go. A failure of one child is only logged: the others still get theirs.
- * @returns the files written.
+ * @returns the files written, each with the child it is for.
  */
-export function answerChildren(
+export function answerEach(
   dir: string,
   org: OrgFile,
   ids: readonly string[],
   at: string,
   appVersion: string,
-): string[] {
-  const out: string[] = [];
+): { id: string; file: string }[] {
+  const out: { id: string; file: string }[] = [];
   for (const id of ids) {
     if (!childById(org, id) || !answerOf(childById(org, id)!)) continue;
     const r = writeAnswer(dir, org, id, at, appVersion);
@@ -127,14 +128,14 @@ export function answerChildren(
       continue;
     }
     tidyAnswers(dir, org.self.id, id, r.file);
-    out.push(r.file);
+    out.push({ id, file: r.file });
   }
   return out;
 }
 
 /** The result of taking one answer, in the shape of `TakeResult` of packs.ts. */
 export type AnswerTaken =
-  | { ok: true; status: 'new' | 'old'; org: OrgFile; text: string }
+  | { ok: true; status: 'new' | 'old'; org: OrgFile; text: string; facts?: TakeFacts }
   | { ok: false; error: string };
 
 /**
@@ -147,5 +148,6 @@ export async function takeAnswerBytes(org: OrgFile, bytes: Uint8Array, env: Answ
   const r = takeAnswer(org, a.needFull ? { base: '', next: 0 } : await env.head(), a);
   if (!r.ok) return r;
   if (r.acked !== undefined) env.prune(r.acked);
-  return { ok: true, status: r.status, org: r.org, text: r.text };
+  const kind = a.needFull ? 'answerFull' : r.status === 'new' ? 'answer' : 'answerOld';
+  return { ok: true, status: r.status, org: r.org, text: r.text, facts: { kind, office: a.meta.from.name } };
 }

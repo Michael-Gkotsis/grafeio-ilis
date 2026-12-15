@@ -8,7 +8,7 @@
 // Covering test: test/levels-ipc.test.ts, test/ipc-contract.test.ts.
 import type { ISODate } from '../dates';
 import type { AppState } from '../domain';
-import type { ChildOffice, OfficeRow, OrgFile, OrgLevel } from '../../core/org';
+import type { ChildOffice, NextPack, OfficeRow, OrgFile, OrgLevel, TakeFacts } from '../../core/org';
 import type { Sig } from '../sigs';
 import type { Fail } from './results';
 import type { AnalysisApi } from './analysis';
@@ -30,13 +30,15 @@ export interface TakeLine {
   status: 'new' | 'old' | 'refused';
   /** A Greek sentence for the screen. */
   text: string;
+  /** L2.8, additive: what the file was and its numbers; the screen writes the words of `lineWords` from it. */
+  facts?: TakeFacts;
 }
 
 /** One office below this one for a day: its numbers (null = no copy yet) and whether its package is late. */
 export interface OrgRowLine {
   office: ChildOffice;
   row: OfficeRow | null;
-  last?: { at: string; file: string };
+  last?: ChildOffice['last'];
   fresh: { ok: true } | { ok: false; late: number };
 }
 
@@ -72,6 +74,11 @@ export interface OrgApi extends AnalysisApi {
    * folder (`usb`) or a folder the user picks (`file`). The shared folder gets its answers by itself. `null` = a dialog was closed.
    */
   orgAnswer(childId: string, place: 'usb' | 'file'): Promise<{ ok: true; file: string } | Fail | null>;
+  /**
+   * L2.8: what the next `orgSend` will write: a full package with the reason, or the changes (count, since when, size in KB).
+   * `null` = no office above. Read only: it opens the journal of the flushed file in the worker, like `orgSend`.
+   */
+  orgNext(): Promise<{ ok: true; next: NextPack | null } | Fail>;
   /** The state of the copy of one office below (read only). */
   orgMirror(id: string): Promise<{ ok: true; state: AppState } | Fail>;
   /** One line per office below, for a day. */

@@ -10,12 +10,12 @@
 // Covering test: test/levels-pack.test.ts.
 import fs from 'fs';
 import path from 'path';
-import { NAME_FIRST, type ChangeSeq, type OrgFile, type PackMeta, type Seq } from '../../../core/org';
+import { NAME_FIRST, markAnswered, type ChangeSeq, type OrgFile, type PackMeta, type Seq } from '../../../core/org';
 import type { JournalRow } from '../../shared/db/journal';
 import type { TakeLine } from '../../../shared/ipc/org';
 import { writeDurable } from '../../files';
 import { ANSWER_EXT, PACK_EXT, READ_DIR, freeName, packName } from './names';
-import { answerChildren, answerFilesIn, readAnswerBytes, takeAnswerBytes, type AnswerEnv } from './receipts';
+import { answerEach, answerFilesIn, readAnswerBytes, takeAnswerBytes, type AnswerEnv } from './receipts';
 import { makeChangePack, makePack, readAnyPack, takePack, takePackAsync, type ApplyJob, type TakeEnv } from './packs';
 
 /** The package meta of this office for the office above (`at` = 'YYYY-MM-DDTHH:MM:SS'), or the Greek reason there is none. */
@@ -118,7 +118,7 @@ async function takeOne(take: Taker, org: OrgFile, file: string): Promise<{ org: 
   try {
     const r = await take(org, fs.readFileSync(file), name);
     if (!r.ok) return { org, line: { file: name, status: 'refused', text: r.error } };
-    return { org: r.org, line: { file: name, status: r.status, text: r.text } };
+    return { org: r.org, line: { file: name, status: r.status, text: r.text, ...(r.facts && { facts: r.facts }) } };
   } catch (e) {
     return {
       org,
@@ -168,7 +168,7 @@ export function takeFiles(env: TakeEnv, org: OrgFile, files: string[]): { org: O
     try {
       const r = takePack(env, now, fs.readFileSync(file), name);
       if (r.ok) now = r.org;
-      line = r.ok ? { file: name, status: r.status, text: r.text } : { file: name, status: 'refused', text: r.error };
+      line = r.ok ? { file: name, status: r.status, text: r.text, ...(r.facts && { facts: r.facts }) } : { file: name, status: 'refused', text: r.error };
     } catch (e) {
       line = { file: name, status: 'refused', text: 'Δεν διαβάστηκε: ' + (e instanceof Error ? e.message : String(e)) };
     }
@@ -238,8 +238,11 @@ export async function pollFolderAsync(
     if (!file.toLowerCase().endsWith(ANSWER_EXT)) from.add(sender);
   }
   const ids = [...from].flatMap((id) => (now.children.some((c) => c.id === id) ? [id] : []));
-  const answered = out && ids.length ? answerChildren(folder, now, ids, out.at(), out.appVersion) : [];
-  return { org: now, lines, answered };
+  const at = out?.at();
+  const written = out && at && ids.length ? answerEach(folder, now, ids, at, out.appVersion) : [];
+  // L2.8: each office remembers the answer it wrote, so «Ανταλλαγή» can say what the child still waits for
+  if (at) now = written.reduce((o, w) => markAnswered(o, w.id, 'folder', at), now);
+  return { org: now, lines, answered: written.map((w) => w.file) };
 }
 
 /** `pollFolderAsync` for full packages only (a package of changes is refused and stays in the folder). */

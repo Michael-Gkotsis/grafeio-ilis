@@ -47,3 +47,52 @@
 .ex-folder {
   margin: 0 0 var(--gap-2);
 }
+
+/* L2.8: the five columns, the cells, the lines after a take and the note under the table */
+.ex-row {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, 1.1fr) 110px;
+}
+.ex-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-1);
+  min-width: 0;
+}
+/* a chip may wrap: at 1024 px «ζητά πλήρες πακέτο» is wider than its column */
+.ex-cell__chip {
+  max-width: 100%;
+  white-space: normal;
+}
+.ex-cell small {
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.ex-take {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1);
+  align-items: flex-start;
+}
+.ex-take__line {
+  margin: 0;
+  padding: var(--gap-2) var(--gap-3);
+  border-radius: var(--radius);
+  align-self: stretch;
+}
+.ex-take__line--ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.ex-take__line--info {
+  background: var(--info-bg);
+  color: var(--info);
+}
+.ex-take__line--warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.ex-take__line--bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+}

@@ -10,7 +10,7 @@
 //   the own office), `orgRead` (the org file), `orgMirror`, `orgRows` and `orgMerged` (copies of the offices below, never the
 //   own data: «Όλη η Μονάδα» (PR 1.5) reloads the joined copies while the guard is on; the join runs in the worker and only the
 //   own settings are passed along, nothing is written), `onBusy` (Excel busy flag), `upd*` and `onUpdate` (program update, no
-//   office data), `analysisRun` (L25.4: only reads, the own data or a copy; nothing is written), `exportAnalysis` (L25.5: writes only a NEW file from the tables the screen sends; no data of any office changes), `guard` itself. Everything else is blocked.
+//   office data), `analysisRun` (L25.4: only reads, the own data or a copy; nothing is written), `exportAnalysis` (L25.5: writes only a NEW file from the tables the screen sends; no data of any office changes), `guard` itself. Everything else is blocked. `orgNext` (L2.8) is NOT allowed: it reads the own journal (a `fail`, no card); «Ανταλλαγή» and the «Σήμερα» cards are not shown in a child scope.
 // Covering test: test/levels-scope.test.ts, test/ipc-contract.test.ts.
 import type { Api } from './types';
 
@@ -48,7 +48,7 @@ export const GUARD = Object.fromEntries([
   ...kinds('fail', 'exportWeapons exportCadre exportCadreLeave exportCadrePlan exportCadreDuty exportMonthCal'),
   ...kinds('fail', 'exportAssets exportVehicles pickImage pickRoster applyRoster backup dirChoose dirReset'),
   ...kinds('fail', 'restoreBackup restorePlan diag usbCopy importBackup orgSet orgPickFolder orgInvite'),
-  ...kinds('fail', 'orgOpenInvite orgSend orgAnswer orgTake srcPick srcRead wpnPick srcSave srcImport srcApply'),
+  ...kinds('fail', 'orgOpenInvite orgSend orgAnswer orgNext orgTake srcPick srcRead wpnPick srcSave srcImport srcApply'),
   ...kinds('fail', 'srcPeople srcPlan srcWrite srcNewFile formPick formInfo formSave tplModel tplTry tplSave'),
   ...kinds('fail', 'tplRestore listModel listTry mapModel mapTry mapSave mapCopy printFile essoInfo essoRoster'),
   ...kinds('fail', 'essoStart essoPick essoRestore repUpload repInspect repBuild repPreview layoutPreview'),

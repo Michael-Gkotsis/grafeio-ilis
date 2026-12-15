@@ -5,17 +5,25 @@
 // Owner layer: renderer/shared/api.
 // Why: the screens of «Επίπεδο γραφείου» (PR 1.3) can be seen at port 5200 without the Electron app.
 // Covering test: test/levels-ipc.test.ts, test/levels-name.test.ts.
-import { NAME_FIRST, mergeStates, nameProblem, type OrgFile } from '../../../core/org';
+import { NAME_FIRST, markAnswered, mergeStates, nameProblem, type ChildOffice, type OrgFile } from '../../../core/org';
 import type { Api } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
 import { addDays, today } from '../../../shared/dates';
 
 const NO_FILES = { ok: false as const, error: 'Στη δοκιμή στον browser δεν διαβάζονται ούτε γράφονται αρχεία.' };
-const co = (n: number, late: number) => ({
+const co = (n: number, late: number): ChildOffice => ({
   id: 'fake-co-' + n,
   level: 'company' as const,
   name: n === 2 ? 'Λόχος Διοίκησης και Υποστήριξης' : n + 'ος Λόχος',
-  last: { at: addDays(today(), -late) + 'T09:00', file: `${n}ος Λόχος προς Μονάδα.gil` },
+  last: {
+    at: addDays(today(), -late) + 'T09:00',
+    file: `${n}ος Λόχος προς Μονάδα.gil`,
+    ...(n === 2 ? { full: true as const } : { rows: 20 + n }),
+  },
+  // L2.8: the first has been answered, the second waits for an answer, the third is asking for a full package
+  seq: { base: 'fake-base-' + n, n: 100 + n },
+  ...(n === 1 && { answered: { at: addDays(today(), 0) + 'T09:30:00', place: 'folder' as const, base: 'fake-base-1', n: 101 } }),
+  ...(n === 3 && { needFull: true as const }),
 });
 let org: OrgFile = {
   self: { id: 'fake-unit', level: 'unit', name: 'Μονάδα Δοκιμής' },
@@ -34,6 +42,7 @@ export const orgMock: Pick<
   | 'orgSend'
   | 'orgTake'
   | 'orgAnswer'
+  | 'orgNext'
   | 'orgMirror'
   | 'orgRows'
   | 'orgMerged'
@@ -83,11 +92,16 @@ export const orgMock: Pick<
     org = { ...org, sent: { at: addDays(today(), 0) + 'T' + new Date().toTimeString().slice(0, 8), to: parent.id } };
     return { ok: true, file: 'Δοκιμή\\' + org.self.name + ' προς ' + parent.name + '.gil' };
   },
-  orgAnswer: async (childId) => {
+  orgAnswer: async (childId, place) => {
     const child = org.children.find((c) => c.id === childId);
     if (!child) return { ok: false, error: 'Αυτό το γραφείο δεν είναι κάτω από εσένα.' };
+    org = markAnswered(org, childId, place, addDays(today(), 0) + 'T' + new Date().toTimeString().slice(0, 8));
     return { ok: true, file: 'Δοκιμή\\' + org.self.name + ' προς ' + child.name + '.gila' };
   },
+  orgNext: async () => ({
+    ok: true,
+    next: org.parent ? { kind: 'changes', rows: 4, since: org.sent?.at ?? null, kb: 3 } : null,
+  }),
   orgTake: async () => ({
     ok: true,
     lines: [

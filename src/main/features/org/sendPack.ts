@@ -9,7 +9,7 @@
 //   the next one (every row not yet confirmed), so no hole forms. `sent.seq` and `full` are saved so a screen can say where
 //   the last package stopped.
 // Covering test: test/levels-changes.test.ts.
-import { sendPlan, type OrgFile, type Seq } from '../../../core/org';
+import { sendPlan, type OrgFile, type Seq, type SendPlan } from '../../../core/org';
 import type { JournalHead, JournalRow } from '../../shared/db/journal';
 import { writeChangePack, writePack } from './service';
 import { MAIN_DESK } from './journalCtx';
@@ -26,8 +26,20 @@ export type SentPack =
   | { ok: false; error: string };
 
 /** Size of the rows as JSON text, a little more than gzip makes of them (the rule «more than half of a full package» is rough). */
-const rowBytes = (rows: readonly JournalRow[]): number =>
+export const rowBytes = (rows: readonly JournalRow[]): number =>
   rows.reduce((n, r) => n + 40 + r.key.length + (r.data?.length ?? 0), 0);
+
+/** A package went out: the request of the office above for a full one (`askedFull`) is answered. */
+const sansAsked = (org: OrgFile): OrgFile => {
+  const { askedFull: _f, ...rest } = org;
+  return rest;
+};
+
+/** The plan `sendPackage` follows; `nextPack.ts` (the screen's «next package») calls the same function, so they never differ. */
+export function planOf(org: OrgFile, peek: Peek, fullBytes: number): SendPlan {
+  const { head, rows } = peek;
+  return sendPlan({ head, full: org.full, acked: org.acked, changeBytes: rows ? rowBytes(rows) : 0, fullBytes });
+}
 
 /**
  * Writes the package for the office above into `dir`. `db` is read only when a full package is chosen; `fullBytes` = the size
@@ -43,13 +55,7 @@ export function sendPackage(
   db: () => Uint8Array,
 ): SentPack {
   const { head, rows } = peek;
-  const plan = sendPlan({
-    head,
-    full: org.full,
-    acked: org.acked,
-    changeBytes: rows ? rowBytes(rows) : 0,
-    fullBytes,
-  });
+  const plan = planOf(org, peek, fullBytes);
   const to = org.parent?.id ?? '';
   if (plan.kind === 'changes' && rows) {
     const seq = { base: head.base, from: plan.from, to: head.next - 1 };
@@ -59,13 +65,13 @@ export function sendPackage(
       ok: true,
       file: r.file,
       kind: 'changes',
-      org: { ...org, sent: { at, to, seq: { base: seq.base, n: seq.to } } },
+      org: { ...sansAsked(org), sent: { at, to, seq: { base: seq.base, n: seq.to }, rows: rows.length } },
     };
   }
   // a file with no base (journal off) has no position: the receiver then keeps the clock rule of Phase 1
   const seq: Seq | undefined = head.base ? { base: head.base, n: head.next - 1 } : undefined;
   const r = writePack(dir, org, db(), at, env, seq);
   if (!r.ok) return r;
-  const next: OrgFile = { ...org, sent: { at, to, ...(seq && { seq }) }, ...(seq && { full: seq }) };
+  const next: OrgFile = { ...sansAsked(org), sent: { at, to, ...(seq && { seq }), full: true as const }, ...(seq && { full: seq }) };
   return { ok: true, file: r.file, kind: 'full', why: plan.kind === 'full' ? plan.why : undefined, org: next };
 }

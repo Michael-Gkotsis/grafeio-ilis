@@ -498,6 +498,8 @@ const exchange = {
     await S.state('open invitation', () => S.click('Άνοιξε πρόσκληση…'), { close: false });
     await S.nav('Σήμερα'); await S.snap('today with the card above');
     await S.nav('Ανταλλαγή'); await S.snap('screen with an office above');
+    // L2.8: «Στείλε…» on the row of a company opens the menu of the answer («Σε USB» / «Σε αρχείο…»)
+    await S.state('answer menu of a company', () => S.page.locator('.ex-row .more__btn').first().click({ timeout: 4000 }));
     await S.dialog('send', () => S.click('Στείλε…'));
   }
 };
