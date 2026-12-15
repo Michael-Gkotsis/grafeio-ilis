@@ -1,0 +1,387 @@
+<div class="strength-page">
+  <div class="page-head">
+    <div>
+      <h1>
+        Δύναμη
+      </h1>
+      <p class="page-head__sub">
+        Στελέχη · Δευτέρα 09/11/2026 στις 11:00 · ίδια νούμερα με τις γραμμές στελεχών της ΗΚΑΙ
+      </p>
+    </div>
+    <div class="page-head__acts">
+      <div class="strip strength__seg strength__who" role="group" aria-label="Ποιοι">
+        <button type="button" class="strength__segbtn" aria-pressed="false">
+          Στρατιώτες
+        </button>
+        <button type="button" class="strength__segbtn" aria-pressed="true">
+          Στελέχη
+        </button>
+        <button type="button" class="strength__segbtn" aria-pressed="false">
+          Όλοι
+        </button>
+      </div>
+      <button type="button" class="ui-btn ui-btn--default" data-tip="Κωλυόμενος: υπηρεσία εκτός δικών μας, π.χ. ΣΤΕΠ">
+        + Δήλωσε κατάσταση
+      </button>
+      <button type="button" class="ui-btn ui-btn--outline">
+        Άνοιξε την ΗΚΑΙ
+      </button>
+    </div>
+  </div>
+  <div class="strip datebar" role="group" aria-label="Ημερομηνία">
+    <span class="datebar__other">
+      <span class="datebar__lbl">
+        Άλλη μέρα
+      </span>
+      <span class="datebar__ctl">
+        <button type="button" class="datebar__prev" aria-label="Προηγούμενη μέρα" data-tip="Προηγούμενη μέρα">
+          ‹
+        </button>
+        <input aria-label="Άλλη ημερομηνία" class="ui-input datebar__pick" inputMode="numeric" placeholder="ηη/μμ/εεεε" autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value="09/11/2026"/>
+        <input type="date" class="datefld__cal" tabindex="-1" aria-hidden="true" value="2026-11-09"/>
+      </span>
+    </span>
+    <button type="button" class="daybtn" aria-pressed="true">
+      <span class="daybtn__d">
+        Δευ 09/11
+        <small>
+           σήμερα
+        </small>
+      </span>
+      <span class="daybtn__n">
+        στις 11:00
+      </span>
+    </button>
+    <button type="button" class="daybtn" aria-pressed="false">
+      <span class="daybtn__d">
+        Τρί 10/11
+        <small>
+           αύριο
+        </small>
+      </span>
+    </button>
+  </div>
+  <div class="strength__bar">
+    <input type="search" class="ui-input strength__search" aria-label="Αναζήτηση" placeholder="Επώνυμο ή όνομα (χωρίς τόνους)" value=""/>
+    <button type="button" class="strength__how-btn" aria-expanded="false" aria-controls="strength-how">
+      Πώς μετράει;
+    </button>
+  </div>
+  <div class="strength__cadre">
+    <div class="ui-kpis ui-kpis--check">
+      <button type="button" class="ui-kpi ui-kpi--dyn" aria-pressed="true" data-tip="Τα στελέχη σε δύναμη, όπως τα μετρά η ΗΚΑΙ. Πάτα για να δεις όλους">
+        <span class="ui-kpi__l">
+          Δύναμη στελεχών
+        </span>
+        <span class="ui-kpi__n">
+          6
+        </span>
+      </button>
+      <button type="button" class="ui-kpi ui-kpi--okf" aria-pressed="false" data-tip="Στελέχη χωρίς κατάσταση, και όσοι είναι ΕΥ">
+        <span class="ui-kpi__l">
+          Παρόντες
+        </span>
+        <span class="ui-kpi__n">
+          5
+        </span>
+      </button>
+      <button type="button" class="ui-kpi ui-kpi--warn" aria-pressed="false" data-tip="Στελέχη με υπηρεσία ή άλλη στήλη κωλυομένων της ΗΚΑΙ">
+        <span class="ui-kpi__l">
+          Κωλυόμενοι
+        </span>
+        <span class="ui-kpi__n">
+          0
+        </span>
+      </button>
+      <button type="button" class="ui-kpi ui-kpi--bad" aria-pressed="false" data-tip="Στελέχη σε άδεια, νοσοκομείο, απόσπαση και τα άλλα της ΗΚΑΙ">
+        <span class="ui-kpi__l">
+          Απόντες
+        </span>
+        <span class="ui-kpi__n">
+          1
+        </span>
+      </button>
+      <div class="ui-kpis__check">
+        <span class="ui-kpi__l">
+          Έλεγχος
+        </span>
+        <span class="ui-kpis__sum num">
+          <b>
+            5
+          </b>
+           + 
+          <b>
+            0
+          </b>
+           + 
+          <b>
+            1
+          </b>
+           = 
+          <b>
+            6
+          </b>
+           
+          <span class="ui-kpis__ok" role="img" aria-label="βγαίνει">
+            ✓
+          </span>
+        </span>
+      </div>
+    </div>
+    <div class="strength__two">
+      <section class="ui-card">
+        <div class="ui-card__head">
+          <h2>
+            Ανά ομάδα βαθμών (γραμμές της ΗΚΑΙ)
+          </h2>
+        </div>
+        <div class="ui-card__body">
+          <table class="strength__tbl">
+            <thead>
+              <tr>
+                <th scope="col" class="strength__tc strength__tc--head">
+                  Ομάδα
+                </th>
+                <th scope="col" class="strength__tc strength__tc--head num">
+                  Δύν.
+                </th>
+                <th scope="col" class="strength__tc strength__tc--head num">
+                  Παρ.
+                </th>
+                <th scope="col" class="strength__tc strength__tc--head num">
+                  Κωλ.
+                </th>
+                <th scope="col" class="strength__tc strength__tc--head num">
+                  Απ.
+                </th>
+                <th scope="col" class="strength__tc strength__tc--head" aria-label="Μπάρα">
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row" class="strength__tc strength__tc--row">
+                  Ίλαρχοι
+                </th>
+                <td class="strength__tc num">
+                  1
+                </td>
+                <td class="strength__tc num">
+                  0
+                </td>
+                <td class="strength__tc num">
+                  0
+                </td>
+                <td class="strength__tc num">
+                  1
+                </td>
+                <td class="strength__tc strength__tbl-bar">
+                  <div class="strength__stack" style="--w-ok:0%;--w-warn:0%;--w-bad:100%" aria-hidden="true">
+                    <i class="strength__stack-ok">
+                    </i>
+                    <i class="strength__stack-warn">
+                    </i>
+                    <i class="strength__stack-bad">
+                    </i>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row" class="strength__tc strength__tc--row">
+                  Ανθυπίλαρχοι-Ανθλγοι
+                </th>
+                <td class="strength__tc num">
+                  1
+                </td>
+                <td class="strength__tc num">
+                  1
+                </td>
+                <td class="strength__tc num">
+                  0
+                </td>
+                <td class="strength__tc num">
+                  0
+                </td>
+                <td class="strength__tc strength__tbl-bar">
+                  <div class="strength__stack" style="--w-ok:100%;--w-warn:0%;--w-bad:0%" aria-hidden="true">
+                    <i class="strength__stack-ok">
+                    </i>
+                    <i class="strength__stack-warn">
+                    </i>
+                    <i class="strength__stack-bad">
+                    </i>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row" class="strength__tc strength__tc--row">
+                  Αρχιλοχίες
+                </th>
+                <td class="strength__tc num">
+                  1
+                </td>
+                <td class="strength__tc num">
+                  1
+                </td>
+                <td class="strength__tc num">
+                  0
+                </td>
+                <td class="strength__tc num">
+                  0
+                </td>
+                <td class="strength__tc strength__tbl-bar">
+                  <div class="strength__stack" style="--w-ok:100%;--w-warn:0%;--w-bad:0%" aria-hidden="true">
+                    <i class="strength__stack-ok">
+                    </i>
+                    <i class="strength__stack-warn">
+                    </i>
+                    <i class="strength__stack-bad">
+                    </i>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row" class="strength__tc strength__tc--row">
+                  Επιλοχίες
+                </th>
+                <td class="strength__tc num">
+                  1
+                </td>
+                <td class="strength__tc num">
+                  1
+                </td>
+                <td class="strength__tc num">
+                  0
+                </td>
+                <td class="strength__tc num">
+                  0
+                </td>
+                <td class="strength__tc strength__tbl-bar">
+                  <div class="strength__stack" style="--w-ok:100%;--w-warn:0%;--w-bad:0%" aria-hidden="true">
+                    <i class="strength__stack-ok">
+                    </i>
+                    <i class="strength__stack-warn">
+                    </i>
+                    <i class="strength__stack-bad">
+                    </i>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <th scope="row" class="strength__tc strength__tc--row">
+                  Λοχίες
+                </th>
+                <td class="strength__tc num">
+                  2
+                </td>
+                <td class="strength__tc num">
+                  2
+                </td>
+                <td class="strength__tc num">
+                  0
+                </td>
+                <td class="strength__tc num">
+                  0
+                </td>
+                <td class="strength__tc strength__tbl-bar">
+                  <div class="strength__stack" style="--w-ok:100%;--w-warn:0%;--w-bad:0%" aria-hidden="true">
+                    <i class="strength__stack-ok">
+                    </i>
+                    <i class="strength__stack-warn">
+                    </i>
+                    <i class="strength__stack-bad">
+                    </i>
+                  </div>
+                </td>
+              </tr>
+              <tr class="strength__tbl-sum">
+                <th scope="row" class="strength__tc strength__tc--row">
+                  Σύνολο
+                </th>
+                <td class="strength__tc num">
+                  6
+                </td>
+                <td class="strength__tc num">
+                  5
+                </td>
+                <td class="strength__tc num">
+                  0
+                </td>
+                <td class="strength__tc num">
+                  1
+                </td>
+                <td class="strength__tc strength__tbl-bar">
+                  <div class="strength__stack" style="--w-ok:83.3%;--w-warn:0%;--w-bad:16.7%" aria-hidden="true">
+                    <i class="strength__stack-ok">
+                    </i>
+                    <i class="strength__stack-warn">
+                    </i>
+                    <i class="strength__stack-bad">
+                    </i>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="strength__legend">
+            <span class="strength__key strength__key--ok">
+              Παρόντες
+            </span>
+            <span class="strength__key strength__key--warn">
+              Κωλυόμενοι
+            </span>
+            <span class="strength__key strength__key--bad">
+              Απόντες
+            </span>
+          </p>
+        </div>
+      </section>
+      <section class="ui-card">
+        <div class="ui-card__body">
+          <section class="strength__reasons">
+            <h3>
+              Απόντες ανά λόγο · 1
+            </h3>
+            <ul>
+              <li style="--w:100%">
+                <span>
+                  Κανονική άδεια
+                </span>
+                <i class="strength__hb strength__hb--bad">
+                </i>
+                <b class="num">
+                  1
+                </b>
+              </li>
+            </ul>
+          </section>
+          <section class="strength__reasons">
+            <h3>
+              Κωλυόμενοι ανά λόγο · 0
+            </h3>
+            <p class="empty">
+              Κανείς.
+            </p>
+          </section>
+          <section class="strength__reasons">
+            <h3>
+              Σε υπηρεσία σήμερα · 0
+            </h3>
+            <p class="empty">
+              Κανένα στέλεχος στο πρόγραμμα υπηρεσιών στελεχών σήμερα.
+            </p>
+          </section>
+        </div>
+      </section>
+    </div>
+    <section class="ui-card">
+      <div class="ui-card__body">
+        <p class="empty">
+          Φορτώνει…
+        </p>
+      </div>
+    </section>
+  </div>
+</div>
+<div class="ui-toasts" aria-live="polite">
+</div>
