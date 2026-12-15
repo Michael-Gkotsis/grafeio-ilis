@@ -46,6 +46,7 @@
 @import url("./reports/ui/reportMap.css");
 @import url("./people/ui/pickBar.css");
 @import url("./settings/ui/sections/essoStay.css");
+@import url("./settings/ui/sections/sizeRows.css");
 @import url("./analyses/ui/analyses.css");
 @import url("./exchange/ui/exchange.css");
 @import url("./unit-today/ui/unitToday.css");

@@ -42,3 +42,14 @@ h3 {
   text-wrap: balance;
   letter-spacing: -0.005em;
 }
+
+/* PE.3 «Μέγεθος γραμμάτων»: only the letters. The build (scripts/postcss-letters.mjs) writes every font-size and every
+   --t-* token as calc(Npx + var(--ls, 0px)), so these two lines scale all text and no button, row or cell size.
+   «Κανονικά» (n) leaves --ls unset = 0px: the sizes of before. Values: LETTERS_SCALE in shared/lib/sizePrefs.ts. */
+:root[data-letters="l"] {
+  --ls: 1px;
+}
+
+:root[data-letters="xl"] {
+  --ls: 2px;
+}

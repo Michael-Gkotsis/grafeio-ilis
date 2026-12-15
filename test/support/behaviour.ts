@@ -59,7 +59,8 @@ export function withState(world: H.World, state: AppState, store: Partial<StoreV
  * `captureDocumentListeners()` AFTER calling this and before the first flushEffects.
  */
 export function appRenderer(world: H.World, ...siblings: ReactElement[]): () => string {
-  H.installBrowserStubs({ 'grafeio.prefs': JSON.stringify(DEFAULT_PREFS) });
+  // sizeSeen: the one-time PE.3 letters toast is not part of these tests
+  H.installBrowserStubs({ 'grafeio.prefs': JSON.stringify({ ...DEFAULT_PREFS, sizeSeen: true }) });
   return () => {
     H.primeGlobals(world.state);
     const tree = createElement(Fragment, null, ...siblings, createElement(App, { boot: world.boot }));
