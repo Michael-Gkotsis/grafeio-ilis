@@ -83,13 +83,7 @@ export function groupsOf(
  * format of Ρυθμίσεις › Ονόματα αρχείων (default dd-mm-yyyy, e.g. 19-10-2026).
  */
 export const repFileName = (r: Pick<Report, 'name'>, d: ISODate, st?: Pick<Settings, 'fileNames'>) =>
-  fileName(
-    st || {},
-    'report',
-    safeName(upper(r.name || 'ΕΝΤΥΠΟ')),
-    d,
-    'xlsx',
-  );
+  fileName(st || {}, 'report', safeName(upper(r.name || 'ΕΝΤΥΠΟ')), d, 'xlsx');
 const baseName = (f?: string) => (f || '').split(/[\\/]/).pop() || '';
 /** The word for a split in the singular and the plural, for the text of the plan. */
 export const SPLIT_NOUN: Record<RepSplit, [string, string]> = {

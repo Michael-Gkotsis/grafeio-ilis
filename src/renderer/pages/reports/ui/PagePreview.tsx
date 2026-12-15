@@ -275,7 +275,10 @@ export function previewPane(m: ReportPageModel) {
         none={src ? undefined : 'Διάλεξε από πού ξεκινάς και το χαρτί φαίνεται εδώ.'}
         picking={!!picking}
         heads={raw ? [r.head, ...(r.more || []).map((t) => t.head)] : []}
-        marks={[...(raw ? [...r.cells.map((c) => c.ref), ...(insp?.tags || []).map((t) => t.ref)] : []), ...mapMarks(m)]}
+        marks={[
+          ...(raw ? [...r.cells.map((c) => c.ref), ...(insp?.tags || []).map((t) => t.ref)] : []),
+          ...mapMarks(m),
+        ]}
         onPick={(addr) => paperPick(m, addr)}
         {...colMark(m)}
       />

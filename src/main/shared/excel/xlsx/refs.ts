@@ -95,7 +95,8 @@ export const shiftRef = (ref: string, after: number, n: number) =>
 // no sheet count too; in other sheets only those that name it. Quoted texts and function names stay as they are.
 export const REF_RE =
   /(?<![\p{L}\p{N}_.$])((?:'(?:[^']|'')+'|[\p{L}\p{N}_.]+)!)?(\$?[A-Z]{1,3}\$?\d+)(?::(\$?[A-Z]{1,3}\$?\d+))?(?![\p{L}\p{N}_(!])/gu;
-export const sheetOf = (q: string) => (q.startsWith("'") ? q.slice(1, -2).replace(/''/g, "'") : q.slice(0, -1)).toLowerCase();
+export const sheetOf = (q: string) =>
+  (q.startsWith("'") ? q.slice(1, -2).replace(/''/g, "'") : q.slice(0, -1)).toLowerCase();
 /**
  * Shifts the references in a formula that point at rows of `sheet` (own = the formula lives in that sheet).
  * Quoted texts and function names stay as they are.

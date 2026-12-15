@@ -65,7 +65,9 @@ export function handleUpdatePerson(s: AppState, c: CommandOf<'updatePerson'>, ct
     ...s,
     people: s.people.map((p) => (p.id === person.id ? person : p)),
     settings: rememberChoices(s.settings, person, old),
-    ...(noneNow ? { caps: { ...s.caps, [person.id]: { ...(s.caps[person.id] || {}), [NONE_KEY]: 'Από τον λοχία' } } } : {}),
+    ...(noneNow
+      ? { caps: { ...s.caps, [person.id]: { ...(s.caps[person.id] || {}), [NONE_KEY]: 'Από τον λοχία' } } }
+      : {}),
   };
   // went out of strength: leaves the duties from today on (the past ones stay as they were)
   const gone =
@@ -199,7 +201,10 @@ export function handleSetPersonal(s: AppState, c: CommandOf<'setPersonal'>): Res
     return q;
   };
   const same = (a: Person | Cadre, b: Person | Cadre) =>
-    keys.every((k) => a[k] === b[k]) && a.religion === b.religion && a.eid === b.eid && XKEYS.every((k) => (a as Person)[k] === (b as Person)[k]) &&
+    keys.every((k) => a[k] === b[k]) &&
+    a.religion === b.religion &&
+    a.eid === b.eid &&
+    XKEYS.every((k) => (a as Person)[k] === (b as Person)[k]) &&
     FKEYS.every((k) => (a as Person)[k] === (b as Person)[k]);
   if (c.cid) {
     const o = s.cadreList.find((x) => x.id === c.cid);
@@ -245,8 +250,14 @@ export function handleSetEke(s: AppState, c: CommandOf<'setEke'>, _ctx: Ctx, pm:
   const q: Person = { ...p };
   if (e) q.eke = e;
   else delete q.eke;
-  const when = e ? [e.from && 'από ' + dmy(e.from), e.to && 'έως ' + dmy(e.to)].filter(Boolean).join(' ') : 'βγήκε από ΕΚΕ';
-  return { state: { ...s, people: s.people.map((x) => (x === p ? q : x)) }, text: 'ΕΚΕ ' + shortName(p) + ': ' + when, files: [] };
+  const when = e
+    ? [e.from && 'από ' + dmy(e.from), e.to && 'έως ' + dmy(e.to)].filter(Boolean).join(' ')
+    : 'βγήκε από ΕΚΕ';
+  return {
+    state: { ...s, people: s.people.map((x) => (x === p ? q : x)) },
+    text: 'ΕΚΕ ' + shortName(p) + ': ' + when,
+    files: [],
+  };
 }
 /** Handler of the command `setPersonMove`. */
 export function handleSetPersonMove(s: AppState, c: CommandOf<'setPersonMove'>, _ctx: Ctx, pm: SeatMap): Result {

@@ -76,7 +76,9 @@ export function fieldValue(
               : null
             : st.kind || null;
     case 'where':
-      return st.kind || (ADIK_TYPES.includes(st.type) ? ADIK_WORD[st.type] : st.type === 'SICK' ? 'ΑΝ.ΑΔ' : 'ΝΟΣΟΚΟΜΕΙΟ');
+      return (
+        st.kind || (ADIK_TYPES.includes(st.type) ? ADIK_WORD[st.type] : st.type === 'SICK' ? 'ΑΝ.ΑΔ' : 'ΝΟΣΟΚΟΜΕΙΟ')
+      );
     case 'note':
       return st.note || null;
     case 'tout':

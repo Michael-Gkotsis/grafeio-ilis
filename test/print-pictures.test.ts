@@ -21,6 +21,7 @@ const JPG = Buffer.from(
   'base64',
 );
 
+// PR 3.3 (Q11): οι τρεις τιμές του ΦΡΟΥΡΑ άλλαξαν μόνο επειδή η επικεφαλίδα «ΑΠΌ» έγινε «ΑΠΟ».
 // Αρχεία χωρίς εικόνες: ίδιο HTML byte προς byte με πριν (τα hash πάρθηκαν από την υλοποίηση πριν τις εικόνες)
 describe('χωρίς εικόνες, τίποτα δεν αλλάζει', () => {
   const D = '2026-10-12';
@@ -36,11 +37,11 @@ describe('χωρίς εικόνες, τίποτα δεν αλλάζει', () => 
   ];
   const HASH: Record<string, string> = {
     hkai: '4af69b8ec2d22f58/4cc2d40d06a54a8f',
-    froura: '2a2f8450506f3bfa/02f31a002126917d',
-    'froura-spen': '99a6928d61607219/6b472816ee57350c',
+    froura: '705ff575ece1f4d7/79c230227b202864',
+    'froura-spen': '3c0fbdaaa2f6394f/423b0eb764eadbe3',
     exodouxoi: '557f273745515d35/88e22c25eb96a371',
     'fill-hkai': '5391405be5db939a/b12dc3d494d9db8f',
-    'fill-froura': 'ca385019f59bc6c9/7b598eb5ac3e9b1b',
+    'fill-froura': 'c1ee655e023ec750/f0456b9b83f9d4ec',
     'fill-outs': '37b41167f36daee5/5881c3cfc81bf566',
   };
   for (const [name, get] of files) {

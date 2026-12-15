@@ -148,11 +148,7 @@ export function AssignDialog({ row: one, rows, onClose, onDone, free }: RowDialo
   const weapons = list.every((r) => r.cat?.kind === 'weapon');
   const primary = !!who && weapons && !bulk && !same ? hasMainWeapon(state, who.h) : false;
   const hasOther =
-    !bulk &&
-    !!holder &&
-    !!row.link &&
-    (holder.k === 'person' || holder.k === 'cadre') &&
-    hasMainWeapon(state, holder);
+    !bulk && !!holder && !!row.link && (holder.k === 'person' || holder.k === 'cadre') && hasMainWeapon(state, holder);
   const msg = holder ? 'χρεώθηκε σε ' + holderText(state, holder) : 'αχρέωτο';
   const save = async () => {
     const cmd: Command = bulk

@@ -108,7 +108,10 @@ export const hideWhy = (settings: Settings, phase: Phase): string =>
 /** « · ισχύει από 01/01/2027 έως 31/01/2027» for a duty with «Πότε ισχύει» (main #433), else nothing. */
 export const datesText = (b: BlockDef): string =>
   b.from || b.to
-    ? ' · ισχύει ' + (b.from ? 'από ' + dmy(b.from) : '') + (b.from && b.to ? ' ' : '') + (b.to ? 'έως ' + dmy(b.to) : '')
+    ? ' · ισχύει ' +
+      (b.from ? 'από ' + dmy(b.from) : '') +
+      (b.from && b.to ? ' ' : '') +
+      (b.to ? 'έως ' + dmy(b.to) : '')
     : '';
 
 /** The tooltip of «Νέα έκδοση από…». */

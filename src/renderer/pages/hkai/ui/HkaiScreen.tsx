@@ -39,28 +39,31 @@ function HkaiMain() {
   const tabs = mobile && !ro;
   return (
     <div className="hkai">
-      <PageHeader title={HK() + ' της ' + dmy(date)} sub="Η ημερήσια αναφορά. Βγαίνει μόνη της από τη Δύναμη. Εσύ την ελέγχεις και την τυπώνεις.">
+      <PageHeader
+        title={HK() + ' της ' + dmy(date)}
+        sub="Η ημερήσια αναφορά. Βγαίνει μόνη της από τη Δύναμη. Εσύ την ελέγχεις και την τυπώνεις."
+      >
         <div className="page-head__acts">
           <Writable>
-          <MoreMenu
-            resetKey={date}
-            sections={[
-              {
-                key: 'setup',
-                rows: [
-                  {
-                    key: 'rows',
-                    label: 'Ρυθμίσεις ' + HK() + '…',
-                    tip: 'Ανοίγει τις ρυθμίσεις της ' + HK() + ' εδώ, στο τέλος της σελίδας',
-                    onClick: () => {
-                      setSide('sum');
-                      nav.set({ hkset: '1' });
+            <MoreMenu
+              resetKey={date}
+              sections={[
+                {
+                  key: 'setup',
+                  rows: [
+                    {
+                      key: 'rows',
+                      label: 'Ρυθμίσεις ' + HK() + '…',
+                      tip: 'Ανοίγει τις ρυθμίσεις της ' + HK() + ' εδώ, στο τέλος της σελίδας',
+                      onClick: () => {
+                        setSide('sum');
+                        nav.set({ hkset: '1' });
+                      },
                     },
-                  },
-                ],
-              },
-            ]}
-          />
+                  ],
+                },
+              ]}
+            />
           </Writable>
         </div>
       </PageHeader>
@@ -113,7 +116,17 @@ function HkaiMain() {
           {strip}
           {sum}
           {pv && (
-            <Dialog size="xl" title={'Το χαρτί · ' + HK() + ' ' + dm(date)} description="Είναι το ίδιο αρχείο που βγαίνει στο Excel." onClose={() => setPv(false)} footer={<Button variant="outline" onClick={() => setPv(false)}>Κλείσε</Button>}>
+            <Dialog
+              size="xl"
+              title={'Το χαρτί · ' + HK() + ' ' + dm(date)}
+              description="Είναι το ίδιο αρχείο που βγαίνει στο Excel."
+              onClose={() => setPv(false)}
+              footer={
+                <Button variant="outline" onClick={() => setPv(false)}>
+                  Κλείσε
+                </Button>
+              }
+            >
               {hkaiSheets(s)}
             </Dialog>
           )}

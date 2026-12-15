@@ -54,7 +54,11 @@ function addSubUnit(s: AppState, name: string): AppState {
 function addService(s: AppState, name: string, ctx: Ctx): AppState {
   const ph = s.settings.phase;
   if (blocksOf(s.settings, ph).some((b) => itemKey(b.name) === itemKey(name))) return s;
-  return handleAddBlock(s, { t: 'addBlock', phase: ph, name, kind: 'other', armed: false, n: 1, per: 1, hrs: '', off: true }, ctx).state;
+  return handleAddBlock(
+    s,
+    { t: 'addBlock', phase: ph, name, kind: 'other', armed: false, n: 1, per: 1, hrs: '', off: true },
+    ctx,
+  ).state;
 }
 
 /** The service list of a unit file («blk:@new:name») gets the id of the block that was just made; a service that was not made is ignored. */

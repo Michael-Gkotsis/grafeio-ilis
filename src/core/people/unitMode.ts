@@ -112,7 +112,11 @@ export function defaultEsso(people: Person[], today: ISODate, em: EssoMonths = E
  * frequent one of the people in strength.
  */
 export const newEssoOf = (settings: Settings, people: Person[], today: ISODate): string =>
-  isUnit(settings) ? defaultEsso(people, today, essoMonthsOf(settings)) : settings.essos ? essoPersonTxt(settings.essos) : currentEssos(people);
+  isUnit(settings)
+    ? defaultEsso(people, today, essoMonthsOf(settings))
+    : settings.essos
+      ? essoPersonTxt(settings.essos)
+      : currentEssos(people);
 
 /** One sub-unit (λόχος / ίλη) with how many in strength belong to it. */
 export interface SubRow {

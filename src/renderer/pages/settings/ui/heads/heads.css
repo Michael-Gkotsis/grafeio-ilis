@@ -394,8 +394,9 @@ div[style*="right"] > .hd-img {
   font-size: 13px;
   white-space: nowrap;
 }
-.hd-tbl tbody tr:last-child th,
-.hd-tbl tbody tr:last-child td {
+.hd-tbl tfoot th,
+.hd-tbl tfoot td {
+  background: var(--muted);
   border-bottom: 0;
 }
 .hd-tbl th[scope="row"] {

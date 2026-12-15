@@ -153,12 +153,23 @@ export function handleAddMove(s: AppState, c: CommandOf<'addMove'>, ctx: Ctx, pm
   // the day of the move to the day before the return (no return: no end). Old secondment moves stay as they were.
   if (c.dir === 'out' && why === APS_WHY) {
     const note = where ? { note: where } : {};
-    const r = run(s, { t: 'declare', cmd: { type: 'APS', pids: [p.id], from: c.on, to: c.back ? addDays(c.back, -1) : c.on, open: !c.back, ...note } }, ctx);
+    const r = run(
+      s,
+      {
+        t: 'declare',
+        cmd: { type: 'APS', pids: [p.id], from: c.on, to: c.back ? addDays(c.back, -1) : c.on, open: !c.back, ...note },
+      },
+      ctx,
+    );
     return {
       ...r,
       text:
-        'Απόσπαση: ' + shortName(p) + (c.on > ctx.today ? ' φεύγει σε απόσπαση στις ' + dm(c.on) : ' σε απόσπαση από ' + dm(c.on)) +
-        (where ? ' (' + where + ')' : '') + (c.back ? ', επιστρέφει ' + dm(c.back) : ', χωρίς λήξη') + ' · μένει σε δύναμη, απών',
+        'Απόσπαση: ' +
+        shortName(p) +
+        (c.on > ctx.today ? ' φεύγει σε απόσπαση στις ' + dm(c.on) : ' σε απόσπαση από ' + dm(c.on)) +
+        (where ? ' (' + where + ')' : '') +
+        (c.back ? ', επιστρέφει ' + dm(c.back) : ', χωρίς λήξη') +
+        ' · μένει σε δύναμη, απών',
     };
   }
   // a new move reason that keeps him in the strength (Ρυθμίσεις › Λίστες › Λόγοι κίνησης): like the secondment

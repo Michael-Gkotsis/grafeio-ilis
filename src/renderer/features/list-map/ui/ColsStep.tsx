@@ -83,7 +83,11 @@ export function ColsStep({ model, e, setCol, setName, setFit }: ColsStepProps) {
         <section className="ui-card">
           <div className="ui-card__body">
             <label className="tm__check">
-              <input type="checkbox" checked={e.fit ?? model.fit === true} onChange={(ev) => setFit(ev.target.checked)} />{' '}
+              <input
+                type="checkbox"
+                checked={e.fit ?? model.fit === true}
+                onChange={(ev) => setFit(ev.target.checked)}
+              />{' '}
               <b>Οι γραμμές και οι ώρες ακολουθούν την εφαρμογή</b>
             </label>
             <small className="muted">
@@ -112,7 +116,8 @@ export function ColsStep({ model, e, setCol, setName, setFit }: ColsStepProps) {
       {model.svc && (
         <p className="note">
           Νούμερα, ώρες και βάρδιες ({read.map((c) => c.label + (c.ref ? ' ' + c.ref : '')).join(' · ')}) τα διαβάζει η
-          εφαρμογή για να ξέρει ποια γραμμή είναι ποια. Δεν τα γράφει, εκτός αν ανοίξεις την επιλογή «ακολουθούν την εφαρμογή» παραπάνω.
+          εφαρμογή για να ξέρει ποια γραμμή είναι ποια. Δεν τα γράφει, εκτός αν ανοίξεις την επιλογή «ακολουθούν την
+          εφαρμογή» παραπάνω.
         </p>
       )}
     </div>

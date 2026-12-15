@@ -43,7 +43,10 @@ export function ApproveDialog({ r, plan, onClose, onGo, hour, needsOk = true }: 
   const hhOk = !hour || !hh.trim() || !!normTime(hh);
   const mine = lv.type === 'HON' ? 'Τιμητική' : lv.kind || 'Κανονική';
   const oFrom = ov.map((o) => (o.status.from > lv.from ? o.status.from : lv.from)).sort()[0];
-  const oTo = ov.map((o) => (o.status.to < lv.to ? o.status.to : lv.to)).sort().reverse()[0];
+  const oTo = ov
+    .map((o) => (o.status.to < lv.to ? o.status.to : lv.to))
+    .sort()
+    .reverse()[0];
   return (
     <Dialog
       role="alertdialog"
@@ -59,7 +62,11 @@ export function ApproveDialog({ r, plan, onClose, onGo, hour, needsOk = true }: 
           <Button variant="outline" data-autofocus="" onClick={onClose}>
             Άκυρο
           </Button>
-          <Button disabled={!hhOk} why="Η ώρα δεν διαβάζεται" onClick={() => onGo(ov.length > 0 && topNew, hour ? normTime(hh) || undefined : undefined)}>
+          <Button
+            disabled={!hhOk}
+            why="Η ώρα δεν διαβάζεται"
+            onClick={() => onGo(ov.length > 0 && topNew, hour ? normTime(hh) || undefined : undefined)}
+          >
             {needsOk ? "Έγκριση παρ' όλα αυτά" : 'Έγκριση'}
           </Button>
         </>
@@ -107,7 +114,13 @@ function HourField({ value, onChange }: { value: string; onChange: (v: string) =
       <label className="field__label" htmlFor="ap-hour">
         Ώρα αναχώρησης
       </label>
-      <input id="ap-hour" className="ui-input" value={value} placeholder="π.χ. 14:00" onChange={(e) => onChange(e.target.value)} />
+      <input
+        id="ap-hour"
+        className="ui-input"
+        value={value}
+        placeholder="π.χ. 14:00"
+        onChange={(e) => onChange(e.target.value)}
+      />
       <span className="note">
         Χωρίς ώρα, ο έλεγχος «όχι υπηρεσία πριν από άδεια» δεν δουλεύει. Άφησέ την κενή μόνο αν δεν ξέρεις πότε φεύγει.
       </span>

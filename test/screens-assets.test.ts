@@ -107,14 +107,7 @@ describe('«Οχήματα»', () => {
     const id = withAssets.state.assets!.find((a) => a.plate === 'ΕΣ 12345')!.id;
     const out = text(html(withAssets, 'vehicles', { vsel: id }, VehiclesScreen as never));
     expect(out).not.toContain('↑/↓ '); // the side panel has no «n/N»
-    for (const word of [
-      'Στοιχεία',
-      'Καύσιμα / Χιλιόμετρα',
-      'Ιστορικό',
-      '+ Γέμισμα…',
-      'Άλλαξε',
-      'Περισσότερα',
-    ])
+    for (const word of ['Στοιχεία', 'Καύσιμα / Χιλιόμετρα', 'Ιστορικό', '+ Γέμισμα…', 'Άλλαξε', 'Περισσότερα'])
       expect(out, word).toContain(word);
     expect(out).toContain('48.210');
   });
@@ -171,7 +164,14 @@ describe('«Ρυθμίσεις › Οπλισμός και υλικό»', () => 
       assets: { cats: [{ id: 'erpystr', name: 'Ερπυστριοφόρα', kind: 'vehicle', types: [], fields: [] }] },
     };
     const state = { ...withAssets.state, settings } as AppState;
-    const out = text(html({ ...withAssets, state, store: { ...withAssets.store, state } }, 'templates', { tab: 'assets' }, AssetsCard as never));
+    const out = text(
+      html(
+        { ...withAssets, state, store: { ...withAssets.store, state } },
+        'templates',
+        { tab: 'assets' },
+        AssetsCard as never,
+      ),
+    );
     expect(out).toContain('Μετρά ώρες κινητήρα');
     expect(out).toContain('Συντήρηση κάθε N χλμ');
   });

@@ -31,42 +31,42 @@ function HeldLinks({ n, nw, vehs, last }: { n: number; nw: number; vehs: HeldVeh
   const nav = useNav();
   return (
     <>
-        {n > 0 && (
+      {n > 0 && (
+        <button
+          type="button"
+          className="linkish"
+          onClick={() => nav.go('weapons', { wtab: nw > 0 ? 'mitroo' : 'yliko', aq: last })}
+          data-tip={nw > 0 ? 'Δες τα στο Μητρώο όπλων' : 'Δες τα στο Υλικό'}
+        >
+          {nw > 0 ? 'Στο Μητρώο' : 'Στο Υλικό'} ({nw > 0 ? nw : n})
+        </button>
+      )}
+      {nw > 0 && n > nw && (
+        <>
+          {' '}
           <button
             type="button"
             className="linkish"
-            onClick={() => nav.go('weapons', { wtab: nw > 0 ? 'mitroo' : 'yliko', aq: last })}
-            data-tip={nw > 0 ? 'Δες τα στο Μητρώο όπλων' : 'Δες τα στο Υλικό'}
+            onClick={() => nav.go('weapons', { wtab: 'yliko', aq: last })}
+            data-tip="Δες το υλικό στην καρτέλα Υλικό"
           >
-            {nw > 0 ? 'Στο Μητρώο' : 'Στο Υλικό'} ({nw > 0 ? nw : n})
+            Στο Υλικό ({n - nw})
           </button>
-        )}
-        {nw > 0 && n > nw && (
-          <>
-            {' '}
-            <button
-              type="button"
-              className="linkish"
-              onClick={() => nav.go('weapons', { wtab: 'yliko', aq: last })}
-              data-tip="Δες το υλικό στην καρτέλα Υλικό"
-            >
-              Στο Υλικό ({n - nw})
-            </button>
-          </>
-        )}
-        {vehs.length > 0 && (
-          <>
-            {n > 0 ? ' ' : ''}
-            <button
-              type="button"
-              className="linkish"
-              onClick={() => nav.go('vehicles', { vsel: vehs[0].r.key })}
-              data-tip="Δες τα στην οθόνη Οχήματα"
-            >
-              Στα Οχήματα ({vehs.length})
-            </button>
-          </>
-        )}
+        </>
+      )}
+      {vehs.length > 0 && (
+        <>
+          {n > 0 ? ' ' : ''}
+          <button
+            type="button"
+            className="linkish"
+            onClick={() => nav.go('vehicles', { vsel: vehs[0].r.key })}
+            data-tip="Δες τα στην οθόνη Οχήματα"
+          >
+            Στα Οχήματα ({vehs.length})
+          </button>
+        </>
+      )}
     </>
   );
 }

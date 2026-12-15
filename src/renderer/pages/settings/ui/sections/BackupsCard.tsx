@@ -8,14 +8,7 @@
 import { USB_DAYS } from '../../../../../shared/reminders';
 import { RestoreDialog, backupWhen, plainLabel } from '../../../../features/restore-backup';
 import { Button, Card } from '../../../../shared/ui';
-import {
-  AUTO_NOTE,
-  USB_LEAD,
-  lastUsbClass,
-  lastUsbText,
-  shownBackups,
-  sizeKb,
-} from '../../model/backupsView';
+import { AUTO_NOTE, USB_LEAD, lastUsbClass, lastUsbText, shownBackups, sizeKb } from '../../model/backupsView';
 import { useBackups } from '../../model/useBackups';
 
 type BackupsModel = ReturnType<typeof useBackups>;

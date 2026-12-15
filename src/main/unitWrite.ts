@@ -43,7 +43,8 @@ export async function planForKind(
 ): Promise<FullPlan> {
   const refill = kind === 'people' && b.own ? rosterProfileOf(s.settings)?.ros?.refill || [] : [];
   const others: RawSheet[] = [];
-  for (const n of refill) if (n !== b.sheet && wb.hasSheet(n)) others.push({ name: n, rows: await wb.values(n, 2000, MAX_COLS) });
+  for (const n of refill)
+    if (n !== b.sheet && wb.hasSheet(n)) others.push({ name: n, rows: await wb.values(n, 2000, MAX_COLS) });
   if (kind === 'people' && !b.own) return planSourceOwn(kind, sheet, b, s, meta, today, await sheetsOf(wb, b.sheet));
   return planSourceOwn(kind, sheet, b, s, meta, today, others);
 }
@@ -55,7 +56,9 @@ export async function planForKind(
 async function sheetsOf(wb: Workbook, main: string): Promise<RawSheet[]> {
   const names = wb.sheetNames();
   const out = outSheetOf(names, main);
-  return Promise.all(names.map(async (name) => ({ name, rows: name === out ? await wb.values(name, 2000, MAX_COLS) : [] })));
+  return Promise.all(
+    names.map(async (name) => ({ name, rows: name === out ? await wb.values(name, 2000, MAX_COLS) : [] })),
+  );
 }
 
 /**

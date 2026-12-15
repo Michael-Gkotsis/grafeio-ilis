@@ -13,8 +13,8 @@ import { FORMS_CASES } from './support/dialog-cases-forms';
 import { mockApi } from '../src/renderer/shared/api/mockApi';
 import type { SourceBook } from '../src/shared/api';
 
-vi.mock('react', async orig => (await import('./support/ssr-shims')).mockReact(orig));
-vi.mock('react-dom', async orig => (await import('./support/ssr-shims')).mockReactDom(orig));
+vi.mock('react', async (orig) => (await import('./support/ssr-shims')).mockReact(orig));
+vi.mock('react-dom', async (orig) => (await import('./support/ssr-shims')).mockReactDom(orig));
 
 let world: H.World;
 let rows: Rows;
@@ -29,7 +29,7 @@ beforeAll(async () => {
 });
 
 describe('dialog HTML snapshots: forms, Excel, weapons', () => {
-  it.each(FORMS_CASES.map(c => [c.name, c] as const))('dialog %s', async (_name, c) => {
+  it.each(FORMS_CASES.map((c) => [c.name, c] as const))('dialog %s', async (_name, c) => {
     const out = H.renderIn(world, c.view ?? 'home', c.params ?? {}, c.build(world, rows));
     await expect(out).toMatchFileSnapshot(H.snapPath('dialog', c.name));
   });
