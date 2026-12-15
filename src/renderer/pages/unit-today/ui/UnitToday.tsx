@@ -11,8 +11,9 @@ import { useEffect, useState } from 'react';
 import { Badge, Button, Card, NextStep, PageHeader } from '../../../shared/ui';
 import { useOrg, useScope, useStore } from '../../../shared/model';
 import type { OrgRowLine } from '../../../../shared/ipc/org';
-import type { OfficeRow } from '../../../../core/org';
+import { eachWord, type OfficeRow } from '../../../../core/org';
 import { UnitSumButton } from './UnitSumButton';
+import { RosterEachButton } from './RosterEachButton';
 import { lateNote, lateOffices, officeColumn, seeWord, unitRows, unitTitle, unitTotal } from '../model/view';
 
 const COLS = ['total', 'apo', 'kol', 'avail', 'guardsN'] as const;
@@ -45,6 +46,7 @@ export function UnitToday() {
     <div className="ut">
       <PageHeader title={unitTitle(org.self.level)} sub={lines ? undefined : error || 'Φορτώνει…'}>
         <UnitSumButton date={today} />
+        <RosterEachButton date={today} word={'Δυναμολόγιο ανά ' + eachWord((lines ?? []).map((l) => l.office))} />
       </PageHeader>
       {note && (
         <NextStep
