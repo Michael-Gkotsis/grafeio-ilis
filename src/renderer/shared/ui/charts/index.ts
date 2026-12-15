@@ -18,6 +18,7 @@ export {
   fmtNum,
   fmtPercent,
   fmtSigned,
+  lineDomain,
   linearMap,
   niceTicks,
   round1,
