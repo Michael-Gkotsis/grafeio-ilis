@@ -38,8 +38,8 @@ export const nameProblem = (name: unknown): string | null => {
   return t.length > NAME_MAX ? 'Το όνομα είναι πολύ μεγάλο (το πολύ ' + NAME_MAX + ' γράμματα)' : null;
 };
 
-/** A light check of the stored question; the full check is `checkQuery`. Keeps only the known properties. */
-function readQuery(x: unknown): Query | null {
+/** A light check of the stored question; the full check is `checkQuery`. Keeps only the known properties. Also used by defs.ts. */
+export function readQuery(x: unknown): Query | null {
   if (!isObj(x) || typeof x.source !== 'string' || !(SOURCE_IDS as readonly string[]).includes(x.source)) return null;
   const r = x.range;
   if (!isObj(r) || typeof r.from !== 'string' || typeof r.to !== 'string' || !ISO.test(r.from) || !ISO.test(r.to))
