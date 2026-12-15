@@ -124,6 +124,11 @@ const people = screen('Στρατιώτες', async S => {
         await S.page.locator('.mg-menu__it').filter({ hasText: 'Υπηρεσία…' }).first().click();
       });
     }
+    // PE.2: the search and the filter bar (the base build has no `.findbar`): a typed search, then the open list of «Κατάσταση»
+    if (await S.page.locator('.findbar__q').count()) {
+      await S.state('month calendar: search', async () => { await S.page.locator('.findbar__q').fill('Α'); await S.quiet(); await S.page.locator('.findbar__q').fill(''); });
+      await S.state('month calendar: Κατάσταση list', async () => { await S.page.locator('.findbar__q').fill(''); await S.page.locator('.findbar .ui-dd').last().click({ timeout: 4000 }); await S.quiet(); });
+    }
     await S.tab('Λίστα');
   }
 }, { phone: true });
@@ -146,6 +151,8 @@ const cadre = screen('Στελέχη', async S => {
   await S.state('cadre duties: Όρια, Άλλαξε', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Όρια$/, '.main .ui-seg'); const sum = S.page.locator('.cdset__sum').first(); if (await sum.count()) { await sum.click({ timeout: 4000 }); await S.quiet(); } });
   // UX v2 step 5: a picked day gives the bar «Τι κάνεις με αυτές τις μέρες» under the grid (base: a menu next to the days)
   await S.state('leave plan: picked day', async () => { await S.tab('Πρόγραμμα αδειών'); await S.page.locator('.mg-table tbody tr[data-row] td[data-i]').first().click({ timeout: 4000 }); await S.quiet(); });
+  // PE.2: the same search bar on the leave plan (a typed search narrows the rows)
+  await S.state('leave plan: search', async () => { await S.tab('Πρόγραμμα αδειών'); const q = S.page.locator('.findbar__q'); if (await q.count()) { await q.fill('Α'); await S.quiet(); await q.fill(''); } });
 });
 
 const guard = screen('Υπηρεσίες', async S => {

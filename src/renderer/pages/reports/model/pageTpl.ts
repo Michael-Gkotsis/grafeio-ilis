@@ -29,6 +29,7 @@ import {
 import type { ValueTable } from '../../../../shared/values';
 import type { StoreValue } from '../../../shared/model';
 import type { Toast } from '../../../shared/ui';
+import { carryCols, carrySay, sameTplName } from '../../../../core/reports/tplCarry';
 import { colsFrom, deep, syncMore } from './draft';
 import { LAST, STEP } from './flow';
 import type { PageProps, PageState } from './pageState';
@@ -162,23 +163,67 @@ export async function uploadTpl(c: PageCtx) {
     c.toast({ tone: 'bad', title: 'Δεν ανέβηκε.', text: x.error });
     return;
   }
-  c.setTpl(x.tpl);
+  // the same name as a saved Excel (a new version of it): ask first, so the list does not get a second row (P-188)
+  const old = sameTplName(c.tpls, x.tpl.name, c.tpl?.id);
+  if (old) {
+    c.setSame({ up: { tpl: x.tpl, insp: x.insp }, old });
+    return;
+  }
+  takeUploaded(c, x.tpl, x.insp);
+}
+
+// a file just brought becomes the template of a new form
+function takeUploaded(c: PageCtx, tpl: RepTpl, insp: TplInspect) {
+  const { r } = c;
+  c.setTpl(tpl);
   c.setMode('upload');
   c.setBuild(null);
-  c.setInsp(x.insp);
+  c.setInsp(insp);
   c.setNote('');
   c.upd({
-    sheet: x.insp.sheet,
-    head: x.insp.head,
-    cols: colsFrom(x.insp),
+    sheet: insp.sheet,
+    head: insp.head,
+    cols: colsFrom(insp),
     cells: [],
-    name: nameFor(c, x.tpl.name),
+    name: nameFor(c, tpl.name),
     more: undefined,
     ...(r.kind === 'blank' ? { kind: 'people', ...pickForKind('blank', r.pick, r.sort, 'people') } : {}),
   });
   c.setSubInsp({});
   c.setTi(0);
   c.setStep(STEP.kind, true);
+}
+
+/**
+ * The answer to the question about a file with the name of a saved one. `replace`: the form takes the new file and keeps what
+ * it can (its columns, by their headings; «Το αρχείο άλλαξε»), the old file leaves the list when the form is saved and no
+ * other form uses it. Not `replace`: a second Excel with the same name, as before.
+ */
+export async function answerSame(c: PageCtx, replace: boolean) {
+  const same = c.same;
+  c.setSame(null);
+  if (!same) return;
+  const { up, old } = same;
+  if (!replace || !c.r.cols.length) {
+    takeUploaded(c, up.tpl, up.insp);
+    return;
+  }
+  c.replaces.current = old.id;
+  const before = c.r;
+  c.setTpl(up.tpl);
+  c.setMode('upload');
+  c.setBuild(null);
+  c.setSubInsp({});
+  c.setTi(0);
+  // the sheet the form used, when the new file still has it
+  const i =
+    before.sheet && before.sheet !== up.insp.sheet && up.insp.sheets.includes(before.sheet)
+      ? await inspectTpl(c, up.tpl, before.kind, before.sheet, undefined, true)
+      : (c.setInsp(up.insp), up.insp);
+  if (!i) return;
+  const got = carryCols(before.cols, i.headers);
+  c.upd({ sheet: i.sheet, head: i.head, cols: got.cols, cells: [] });
+  c.setNote(carrySay(got, before.cells.length, before.more?.length || 0));
 }
 
 /**

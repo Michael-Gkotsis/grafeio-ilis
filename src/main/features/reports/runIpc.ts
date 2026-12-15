@@ -7,10 +7,12 @@
 // Why: moved verbatim from main.ts (Phase 4.4), same channels in the same order. Since Phase 4.5 `printPreview` is a
 //   direct import of `features/print` (it was a parameter while the print window lived in main.ts).
 // Covering test: test/ipc-contract.test.ts (channels); the Electron comparison in the PR description.
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { shell } from 'electron';
+import { app, shell } from 'electron';
 import { nowHM, today, type ISODate } from '../../../shared/dates';
+import type { AppState } from '../../../shared/domain';
 import type { Report } from '../../../shared/reports';
 import { HIST_MAX, readMeta, writeMeta, type RepHist } from '../../app/meta';
 import { outputDir } from '../../app/dirs';
@@ -28,7 +30,55 @@ import { logWrite } from '../autowrite';
 import { printPreview } from '../print';
 import { notify } from '../sources';
 import { countTimes, repTimes } from './times';
+import { nextFree } from './dupName';
+import { isPrintOnly, writeTempPrint } from './printOnly';
 import { savedSigs, writeRepSheet } from './sheet';
+
+// Fills the form into a new file, then opens it, prints it («Μόνο εκτύπωση» leaves no file) or leaves it (`quiet`).
+async function runFile(
+  r: Report,
+  file: string,
+  ids: (number | string)[],
+  date: ISODate,
+  print: boolean,
+  opts: { quiet?: boolean; headId?: string; dup?: 'replace' | 'new' } | undefined,
+  s: AppState,
+  t0: number,
+): Promise<RepOut> {
+  const buf = await tplBuf(file);
+  const rs = savedSigs(r, file);
+  const out = await off(
+    'fillReport',
+    [buf, rs, ids, date, { headId: opts?.headId }],
+    () => fillReport(buf, s, rs, ids, date, { headId: opts?.headId }),
+    s,
+  );
+  const ext = /\.xlsm$/i.test(file) ? '.xlsm' : '.xlsx';
+  const name = out.name.replace(/\.xlsx$/, ext);
+  const warnings = [...(out.warnings || [])];
+  if (isPrintOnly(r, print)) {
+    // «Μόνο εκτύπωση»: no file stays in the papers folder (P-161); the temp file goes when the window closes
+    const tmp = await writeTempPrint(app.getPath('temp'), crypto.randomUUID(), name, out.data);
+    logWrite('Έντυπο ' + r.name, t0);
+    const p = await printPreview(tmp.file, out.sheets, !!r.fixsz, true, warnings, tmp.drop);
+    if (!p.ok) warnings.push('Δεν άνοιξε η εκτύπωση: ' + p.error);
+    return { ok: true, file: tmp.file, warnings, sheets: out.sheets };
+  } else {
+    const dir = outputDir();
+    const there = (n: string) => fs.existsSync(path.join(dir, n));
+    // a second «Βγάλε» on the same day: ask first (P-140); the automatic «Τύπωσε όλα» (`quiet`) keeps its old way
+    if (!opts?.quiet && !opts?.dup && there(name))
+      return { ok: false, error: 'Υπάρχει ήδη το ' + name + '.', exists: name };
+    const own = opts?.dup === 'new' ? nextFree(name, (n) => fs.existsSync(path.join(dir, n))) : name;
+    const [f] = await serial(() => writeAll([{ dir, name: own, data: out.data }]));
+    logWrite('Έντυπο ' + r.name, t0);
+    if (print) {
+      const p = await printPreview(f, out.sheets, !!r.fixsz, true, warnings);
+      if (!p.ok) warnings.push('Δεν άνοιξε η εκτύπωση: ' + p.error);
+    } else if (!opts?.quiet) shell.openPath(f);
+    return { ok: true, file: f, warnings, sheets: out.sheets };
+  }
+}
 
 /**
  * Registers `repRun`, `repTimes` and `repHist`: produce a report (a sheet in an Excel, or a new file that is opened or
@@ -45,7 +95,7 @@ export function registerReportRunIpc() {
       date: ISODate,
       print: boolean,
       force?: boolean,
-      opts?: { quiet?: boolean; again?: boolean; headId?: string },
+      opts?: { quiet?: boolean; again?: boolean; headId?: string; dup?: 'replace' | 'new' },
     ): Promise<RepOut> => {
       try {
         const s = store.state;
@@ -58,25 +108,7 @@ export function registerReportRunIpc() {
             notify();
           }
         } else {
-          const buf = await tplBuf(file);
-          const rs = savedSigs(r, file);
-          const out = await off(
-            'fillReport',
-            [buf, rs, ids, date, { headId: opts?.headId }],
-            () => fillReport(buf, s, rs, ids, date, { headId: opts?.headId }),
-            s,
-          );
-          const ext = /\.xlsm$/i.test(file) ? '.xlsm' : '.xlsx';
-          const [f] = await serial(() =>
-            writeAll([{ dir: outputDir(), name: out.name.replace(/\.xlsx$/, ext), data: out.data }]),
-          );
-          logWrite('Έντυπο ' + r.name, t0);
-          const warnings = [...(out.warnings || [])];
-          if (print) {
-            const p = await printPreview(f, out.sheets, !!r.fixsz, true, warnings);
-            if (!p.ok) warnings.push('Δεν άνοιξε η εκτύπωση: ' + p.error);
-          } else if (!opts?.quiet) shell.openPath(f);
-          res = { ok: true, file: f, warnings, sheets: out.sheets };
+          res = await runFile(r, file, ids, date, print, opts, s, t0);
         }
         if (!res.ok) return res;
         if (r.pick.mode === 'random' && !opts?.again) countTimes(r.id, ids);

@@ -80,7 +80,7 @@ export interface RepHistEntry {
 }
 export type RepRunResult =
   | { ok: true; file: string; warnings: string[]; sheets?: string[] }
-  | { ok: false; error: string; locked?: boolean; confirm?: string[] };
+  | { ok: false; error: string; locked?: boolean; confirm?: string[]; exists?: string };
 export type UsbResult = { ok: true; file: string; day: string; warning?: string } | { ok: false; error: string } | null;
 // Auto-update (main/update.ts): main keeps the state and sends the whole UpdInfo on every change
 export interface UpdAvail {
@@ -249,7 +249,7 @@ export interface TplInspect {
   headers: { c: number; text: string; f: string | null }[];
   tags: RepCell[];
   unknown?: { ref: string; tag: string }[];
-  prepared: number;
+  sigNames?: { text: string; key: string }[]; prepared: number;
   guessed: boolean;
 }
 // counts: per table, how many rows are shown out of how many (only when a sample was requested)
@@ -376,7 +376,7 @@ export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi, OrgApi {
   ): Promise<RepPreview | Fail>;
   layoutPreview(q: LayoutReq): Promise<LayoutPv | Fail>;
   formPreview(q: FormPvReq): Promise<FormPv | Fail>; // the same file as the export, as pages (the preview on the screen)
-  // out 'sheet': writes a sheet into the Δυναμολόγιο/another Excel; confirm: same-name sheets the form did not make
+  // out 'sheet': writes a sheet into the Δυναμολόγιο/another Excel; confirm: same-name sheets the form did not make; exists: file of the day is there (opts.dup)
   repRun(
     r: Report,
     file: string,
@@ -384,7 +384,7 @@ export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi, OrgApi {
     date: ISODate,
     print?: boolean,
     force?: boolean,
-    opts?: { quiet?: boolean; again?: boolean; headId?: string },
+    opts?: { quiet?: boolean; again?: boolean; headId?: string; dup?: 'replace' | 'new' },
   ): Promise<RepRunResult>;
   repHist(id: string): Promise<RepHistEntry[]>; // history of versions: the last 10, newest first
   repTimes(id: string): Promise<Record<string, number>>; // random picks: times each came out in this ΕΣΣΟ

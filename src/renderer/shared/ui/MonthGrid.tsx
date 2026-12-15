@@ -1,6 +1,7 @@
 // The month grid: rows × days of one month with weekend and holiday shading, and a range pick inside one row.
 // Purpose: `MonthGrid` draws the table, lets the person drag over the days of ONE row (or click and Shift+click) and shows the
-//   menu the caller gives, next to the last picked day. Used by «Στελέχη › Πρόγραμμα αδειών» and «Υπηρεσίες στελεχών» (Michael 17/11).
+//   menu the caller gives, next to the last picked day. Used by «Στελέχη › Πρόγραμμα αδειών», «Υπηρεσίες στελεχών» (Michael 17/11) and the «Ημερολόγιο μήνα».
+//   PE.2 (Michael 15/12): the table scrolls in its own box (the day row and the name column stay), the dock sits at the bottom of the box, today has a frame.
 // Does NOT: know cadre members or statuses (the caller draws each cell and the menu), or save anything. The rows are `memo`:
 //   a drag redraws only the row of the pick, not the 60 × 31 cells.
 // Owner layer: renderer/shared/ui. Why: the same grid is meant to be reused by other month plans.
@@ -16,6 +17,7 @@ import {
   type RefObject,
 } from 'react';
 import { cx } from '../lib/cx';
+import { useFitBox } from './useFitBox';
 
 /** One day column: `n` day of the month, `dow` the short weekday, `we` weekend, `hol` the name of a holiday. */
 export interface GridDay {
@@ -62,9 +64,11 @@ interface RowProps {
   hi: number;
   /** Number of columns of the table (for a band row). */
   wide: number;
+  /** Day of the month (`GridDay.n`) of today, to frame its column; 0 = today is not in this month. */
+  todayN: number;
 }
 
-const Row = memo(function Row({ row, days, lo, hi, wide }: RowProps) {
+const Row = memo(function Row({ row, days, lo, hi, wide, todayN }: RowProps) {
   if (row.band !== undefined)
     return (
       <tr className={cx('mg-band', row.cls)} data-band={row.id}>
@@ -89,6 +93,7 @@ const Row = memo(function Row({ row, days, lo, hi, wide }: RowProps) {
             className={cx(
               'mg-c',
               d.hol ? 'is-hol' : d.we && 'is-we',
+              d.n === todayN && 'is-today',
               cell?.cls,
               hi >= 0 && i >= lo && i <= hi && 'is-sel',
             )}
@@ -118,15 +123,20 @@ interface HeadProps {
   headLabel: string;
   tailLabel?: string;
   tailLabels?: string[];
+  todayN: number;
 }
 
-const Head = memo(function Head({ days, headLabel, tailLabel, tailLabels }: HeadProps) {
+const Head = memo(function Head({ days, headLabel, tailLabel, tailLabels, todayN }: HeadProps) {
   return (
     <thead>
       <tr>
         <th className="mg-name">{headLabel}</th>
         {days.map((d) => (
-          <th key={d.n} data-tip={d.hol || undefined} className={cx('mg-d', d.hol ? 'is-hol' : d.we && 'is-we')}>
+          <th
+            key={d.n}
+            data-tip={d.hol || undefined}
+            className={cx('mg-d', d.hol ? 'is-hol' : d.we && 'is-we', d.n === todayN && 'is-today')}
+          >
             <b>{d.n}</b>
             <span>{d.dow}</span>
           </th>
@@ -302,6 +312,8 @@ export interface MonthGridProps {
    * column comes next to the sticky name column. Left out = no scroll.
    */
   focus?: number;
+  /** PE.2: the day of the month (1–31) of today when the month shown holds it: its column gets a frame. */
+  todayN?: number;
   /** «Ανταλλαγή» (main #436): when given, a click on a cell goes here and starts no range pick and no menu. */
   onPick?: (row: string, i: number) => void;
 }
@@ -317,42 +329,43 @@ export function MonthGrid({
   menu,
   dock,
   focus,
+  todayN = 0,
   onPick,
 }: MonthGridProps) {
   const { sel, at, boxRef, menuRef, down, over, close } = useMonthPick(onPick);
   useFocusDay(boxRef, focus);
+  useFitBox(boxRef);
   return (
-    <>
-      <div className={onPick ? 'mg mg--pick' : 'mg'} ref={boxRef}>
-        <div className="mg__scroll">
-          <table className="mg-table" aria-label={label}>
-            <Head days={days} headLabel={headLabel} tailLabel={tailLabel} tailLabels={tailLabels} />
-            {/* biome-ignore lint/a11y/useKeyWithMouseEvents: a mouse pick over the day cells; the grid has no keyboard pick (the card of a member has the statuses as a list) */}
-            <tbody onMouseDown={menu || onPick ? down : undefined} onMouseOver={over}>
-              {rows.map((r) => (
-                <Row
-                  key={r.id}
-                  row={r}
-                  days={days}
-                  wide={days.length + 1 + (tailLabel != null ? 1 : 0) + (tailLabels?.length || 0)}
-                  lo={sel && sel.row === r.id ? sel.from : -1}
-                  hi={sel && sel.row === r.id ? sel.to : -1}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {menu && sel && at && !dock && (
-          <div
-            className="mg-menu"
-            ref={menuRef}
-            style={{ left: at.x, top: at.y, transform: at.up ? 'translateY(-100%)' : undefined }}
-            role="menu"
-          >
-            {menu({ row: sel.row, from: sel.from, to: sel.to }, close)}
-          </div>
-        )}
+    <div className={cx('mg mg--fit', onPick && 'mg--pick')} ref={boxRef}>
+      <div className="mg__scroll">
+        <table className="mg-table" aria-label={label}>
+          <Head days={days} headLabel={headLabel} tailLabel={tailLabel} tailLabels={tailLabels} todayN={todayN} />
+          {/* biome-ignore lint/a11y/useKeyWithMouseEvents: a mouse pick over the day cells; the grid has no keyboard pick (the card of a member has the statuses as a list) */}
+          <tbody onMouseDown={menu || onPick ? down : undefined} onMouseOver={over}>
+            {rows.map((r) => (
+              <Row
+                key={r.id}
+                row={r}
+                days={days}
+                todayN={todayN}
+                wide={days.length + 1 + (tailLabel != null ? 1 : 0) + (tailLabels?.length || 0)}
+                lo={sel && sel.row === r.id ? sel.from : -1}
+                hi={sel && sel.row === r.id ? sel.to : -1}
+              />
+            ))}
+          </tbody>
+        </table>
       </div>
+      {menu && sel && at && !dock && (
+        <div
+          className="mg-menu"
+          ref={menuRef}
+          style={{ left: at.x, top: at.y, transform: at.up ? 'translateY(-100%)' : undefined }}
+          role="menu"
+        >
+          {menu({ row: sel.row, from: sel.from, to: sel.to }, close)}
+        </div>
+      )}
       {menu && sel && at && dock && (
         <div className="mg-dock" ref={menuRef}>
           <div className="mg-dock__body" role="menu" aria-label="Τι κάνεις με αυτές τις μέρες">
@@ -363,6 +376,9 @@ export function MonthGrid({
           </button>
         </div>
       )}
-    </>
+    </div>
   );
 }
+
+/** The day of the month of `today` ('YYYY-MM-DD') when `ym` ('YYYY-MM') is its month, else 0: the `todayN` of `MonthGrid`. */
+export const todayNOf = (ym: string, today: string): number => (today.startsWith(ym) ? Number(today.slice(8, 10)) : 0);

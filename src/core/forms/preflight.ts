@@ -49,7 +49,7 @@ import { rankTxt } from '../people/ranks';
 export interface Check {
   level: 'err' | 'warn';
   text: string;
-  go?: 'guard' | 'outs' | 'records' | 'settings' | 'people' | 'cadre';
+  go?: 'guard' | 'outs' | 'records' | 'settings' | 'people' | 'cadre' | 'hd';
   /** For information only: a rule the user passed by hand. It does not change the paper; the dialog groups these apart. */
   info?: boolean;
 }
