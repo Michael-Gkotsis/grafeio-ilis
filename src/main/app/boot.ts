@@ -57,6 +57,8 @@ import { readMeta, writeMeta } from './meta';
 import { DATA, DATA_AT, DEV, USER_TPL } from './paths';
 import { recover } from './recover';
 import { sweepAtStart } from './tmpStart';
+import { loadOrg } from '../features/org/orgDisk';
+import { syncJournal } from '../features/org/journalOn';
 import {
   dirty,
   seenUntil,
@@ -265,6 +267,7 @@ export async function startApp(t0: number): Promise<void> {
     if (runUpdaterStartup()) return;
     prepareRuntime();
     if (!(await openStore())) return;
+    syncJournal(loadOrg(DATA)); // an office with a tree writes the change list from the first save
     restoreSession();
     registerAllIpc(t0);
     showWindow();

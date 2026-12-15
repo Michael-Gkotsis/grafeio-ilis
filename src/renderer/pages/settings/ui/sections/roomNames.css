@@ -21,6 +21,11 @@
 .rooms-names th:last-child {
   text-align: right;
 }
+.rooms-names .rooms-names__n {
+  width: 48px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
 .rooms-names .ui-input {
   min-width: 260px;
 }

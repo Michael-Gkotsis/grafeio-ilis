@@ -22,7 +22,7 @@ export function WeekTable({ draft, onChange }: WeekTableProps) {
   const cell = (w: number, k: 'out' | 'backOut' | 'backDn', label: string) => {
     const bad = normTime(draft[w][k]) == null || normTime(draft[w][k]) === '';
     return (
-      <td>
+      <td className="weekt__t">
         <input
           className="ui-input weekt__in"
           inputMode="numeric"
@@ -44,10 +44,10 @@ export function WeekTable({ draft, onChange }: WeekTableProps) {
       <thead>
         <tr>
           <th>Ημέρα</th>
-          <th>Αρχή εξόδου</th>
-          <th>Επιστροφή εξοδούχων</th>
-          <th>Επιστροφή ΔΝ</th>
-          <th>Εκπαίδευση το πρωί</th>
+          <th className="weekt__t">Αρχή εξόδου</th>
+          <th className="weekt__t">Επιστροφή εξοδούχων</th>
+          <th className="weekt__t">Επιστροφή ΔΝ</th>
+          <th className="weekt__t">Εκπαίδευση το πρωί</th>
         </tr>
       </thead>
       <tbody>
@@ -57,7 +57,7 @@ export function WeekTable({ draft, onChange }: WeekTableProps) {
             {cell(w, 'out', 'Αρχή εξόδου')}
             {cell(w, 'backOut', 'Επιστροφή εξοδούχων')}
             {cell(w, 'backDn', 'Επιστροφή ΔΝ')}
-            <td>
+            <td className="weekt__t">
               <input
                 type="checkbox"
                 className="ui-check"

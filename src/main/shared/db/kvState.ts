@@ -8,6 +8,7 @@
 // Covering test: test/db.test.ts.
 import type { Database } from 'sql.js';
 import { DEFAULT_RULES, DEFAULT_SETTINGS, migrateSettings, type AppState } from '../../../shared/domain';
+import { readDefs } from '../../../core/analytics/defs';
 import { readSaved } from '../../../core/analytics/saved';
 import { normNote } from '../../../shared/notes';
 
@@ -53,6 +54,8 @@ export function applyKv(s: AppState, kv: KvValues): void {
   if (gone) s.gone = gone as AppState['gone']; // an old database has none (core/people/personDelete.ts)
   const kept = kv.get('analyses');
   if (kept) s.analyses = readSaved(kept); // an old database has none (core/analytics/saved.ts)
+  const defs = kv.get('anaDefs');
+  if (defs) s.anaDefs = readDefs(defs); // an old database has none (core/analytics/defs.ts)
   const once = kv.get('dutyOnce');
   if (once) s.dutyOnce = once as AppState['dutyOnce']; // an old database has none: every duty counts
   const stay = kv.get('outStay');
@@ -65,8 +68,14 @@ export function applyKv(s: AppState, kv: KvValues): void {
 /**
  * Writes one kv row. A value that is `undefined` has no JSON text and cannot be bound, so its row goes instead (P-243:
  * the state of a new ΕΣΣΟ once lacked `gone` and every start stopped with «tried to bind a value of an unknown type»).
+ * @returns the JSON text written (the journal reuses it), or null when the row was removed.
  */
-export function writeKv(db: Database, key: string, value: unknown): void {
-  if (value === undefined) db.run('DELETE FROM kv WHERE key = ?', [key]);
-  else db.run('INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)', [key, JSON.stringify(value)]);
+export function writeKv(db: Database, key: string, value: unknown): string | null {
+  if (value === undefined) {
+    db.run('DELETE FROM kv WHERE key = ?', [key]);
+    return null;
+  }
+  const json = JSON.stringify(value);
+  db.run('INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)', [key, json]);
+  return json;
 }

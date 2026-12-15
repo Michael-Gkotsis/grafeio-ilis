@@ -41,7 +41,7 @@ export function RoomNames({ m }: { m: RoomsModel }) {
       <table className="rooms-names">
         <thead>
           <tr>
-            <th>Αρ.</th>
+            <th className="rooms-names__n">Αρ.</th>
             <th>Όνομα (κενό = Θ1…)</th>
             <th>Άτομα</th>
           </tr>
@@ -49,7 +49,7 @@ export function RoomNames({ m }: { m: RoomsModel }) {
         <tbody>
           {range(m.n).map((r) => (
             <tr key={r}>
-              <td>{r}</td>
+              <td className="rooms-names__n">{r}</td>
               <td>
                 <input
                   className="ui-input"
