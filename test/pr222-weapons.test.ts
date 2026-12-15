@@ -4,7 +4,8 @@ import { entryPlan } from '../src/core/weapons/weaponEntry';
 import { weaponsOut, weaponInfo, awayPeople } from '../src/core/weapons/weaponInfo';
 import type { Person } from '../src/core/model/person';
 import { emptyState } from '../src/core/model/state';
-import { emptyWpn, type RawSheet } from '../src/core/excel-in/weaponUnit';
+import { emptyWpn } from '../src/core/excel-in/weaponUnit';
+import type { RawSheet } from '../src/core/excel-in/roster';
 import { resolveWeapons } from '../src/core/excel-in/weaponUnitResolve';
 import type { WeaponProfile } from '../src/core/model/tplStore';
 
