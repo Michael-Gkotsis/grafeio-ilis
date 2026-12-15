@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // «Αναλύσεις» L25.12a: «Τα μεγέθη μου» (cards, period, star, limit) and the page of one measure on the screen, with the
 // engine behind a fake `analysisRun`. Also: the questions are asked one at a time, a read-only scope has no star, and
-// «Νέα ερώτηση…» still reaches the old gallery.
+// «Νέα ερώτηση…» reaches the start page.
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -13,7 +13,7 @@ import { mockApi } from '../src/renderer/shared/api/mockApi';
 import { ScopeCtx, StoreCtx, type ScopeValue } from '../src/renderer/shared/model';
 import { ToastProvider } from '../src/renderer/shared/ui';
 import { AnalysesScreen } from '../src/renderer/pages/analyses';
-import { FIRST_PIC_MS } from '../src/renderer/pages/analyses/model/gallery';
+import { FIRST_PIC_MS } from '../src/renderer/pages/analyses/model/queue';
 import { fakeState } from './fixtures';
 import { StatefulNav } from './support/stateful-nav';
 
@@ -178,9 +178,10 @@ describe('«Τα μεγέθη μου»', () => {
     expect(host?.querySelector('.an__star')).toBeNull();
     expect(cards()).toHaveLength(6);
   });
-  it('«Νέα ερώτηση…» reaches the old gallery and «‹ Τα μεγέθη μου» comes back', async () => {
+  it('«Νέα ερώτηση…» reaches the start page and «‹ Τα μεγέθη μου» comes back', async () => {
     await show();
     await press(byText('button', 'Νέα ερώτηση…'));
+    expect(text()).toContain('Τι θέλεις να μάθεις;');
     expect(text()).toContain('Έτοιμες αναλύσεις');
     expect(cards()).toHaveLength(0);
     await press(byText('button', '‹ Τα μεγέθη μου'));

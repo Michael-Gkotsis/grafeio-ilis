@@ -15,7 +15,7 @@ import { ScopeCtx, StoreCtx, type ScopeValue } from '../src/renderer/shared/mode
 import { ToastProvider } from '../src/renderer/shared/ui';
 import { AnalysesScreen } from '../src/renderer/pages/analyses';
 import { inlineStyles, STYLE_PROPS, svgPng } from '../src/renderer/pages/analyses/model/svgPng';
-import { FIRST_PIC_MS } from '../src/renderer/pages/analyses/model/gallery';
+import { FIRST_PIC_MS } from '../src/renderer/pages/analyses/model/queue';
 import { plainOf, spanWords } from '../src/renderer/pages/analyses/model/sheetOf';
 import { fakeState } from './fixtures';
 import { StatefulNav } from './support/stateful-nav';
@@ -116,7 +116,7 @@ async function show(
     );
   });
   await flush();
-  // L25.12: the screen opens on «Τα μεγέθη μου»; these tests are about the old gallery, which «Νέα ερώτηση…» opens
+  // L25.12: the screen opens on «Τα μεγέθη μου»; these tests are about the start page, which «Νέα ερώτηση…» opens
   if (!opts.home) {
     const ask = [...document.body.querySelectorAll('button')].find((e) => e.textContent?.includes('Νέα ερώτηση…'));
     await act(async () => {
@@ -139,7 +139,7 @@ const byText = (sel: string, t: string) =>
   [...document.body.querySelectorAll(sel)].find((e) => e.textContent?.includes(t));
 
 describe('the ready analyses on the screen', () => {
-  it('the gallery shows the six cards above the questions, and asks nothing for them', async () => {
+  it('the start page shows the six cards among the questions, and asks nothing for them', async () => {
     const wire = await show();
     expect(host!.querySelectorAll('.an__rcard')).toHaveLength(6);
     expect(text()).toContain('Έτοιμες αναλύσεις');
@@ -154,7 +154,7 @@ describe('the ready analyses on the screen', () => {
     await pics();
     const set = READY_SETS[0];
     expect(host!.querySelectorAll('.an__rpart')).toHaveLength(set.parts.length);
-    expect(host?.querySelector('.an__sentence')).toBeNull();
+    expect(host?.querySelector('.an__qs')).toBeNull();
     const strength = host!.querySelector('[data-part="strength-table"]');
     const cells = [...strength!.querySelectorAll('tbody tr td')].map((c) => c.textContent);
     const row = officeRow(state, TODAY);
@@ -164,15 +164,15 @@ describe('the ready analyses on the screen', () => {
     expect(wire.asked.length).toBeGreaterThanOrEqual(3);
     expect(wire.asked.every((a) => a.scope === 'own')).toBe(true);
   });
-  it('«Άνοιξε στην επεξεργασία» opens the query of the part in the sentence', async () => {
+  it('«Άνοιξε στην επεξεργασία» opens the query of the part in the steps', async () => {
     await show();
     await press(host?.querySelector('[data-ready="strength"] .an__card-open'));
     await pics();
     await pics();
     await pics();
     await press(byText('[data-part="strength-rank"] button', 'Άνοιξε στην επεξεργασία'));
-    expect(host?.querySelector('.an__sentence')).not.toBeNull();
-    expect(host?.querySelector('[aria-label="Πρώτη ομάδα"]')?.textContent).toContain('Βαθμός');
+    expect(host?.querySelector('.an__qs')).not.toBeNull();
+    expect(host?.querySelector('.an__qs')?.textContent).toContain('ανά Βαθμός');
   });
   it('«Αποθήκευση σε Excel» sends one sheet for each part with the heads and rows', async () => {
     const wire = await show();

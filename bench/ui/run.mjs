@@ -282,21 +282,25 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
   () => page.evaluate(() => { if (!document.querySelector('.main .post .post__acts button')) document.querySelector('.main .gblock__hd [aria-expanded="false"]')?.click(); }),
   async () => { if (!(await page.evaluate(() => { const b = document.querySelector('.main .post .post__acts button'); b?.click(); return !!b; }))) throw new Error('Δεν βρέθηκε θέση'); }]);
 // L25.12a: «Αναλύσεις» opens on «Τα μεγέθη μου» (the nav time above); the first card opens the page of its measure and «‹ Τα μεγέθη μου» returns.
-// L25.4b: the old gallery of ready questions is reached through «Νέα ερώτηση…». Then: a card opened in the sentence,
-// the switch to the list of data, and back to the gallery. The pictures of the cards run in the worker, one at a time, and are not timed here.
+// L25.13a: «Νέα ερώτηση…» opens the start page «Τι θέλεις να μάθεις;»; a kind card opens the steps (with the live answer), «Δες την
+// απάντηση» the answer page, «‹ Οι ερωτήσεις μου» goes back. The answers run in the worker and are not timed here.
 {
   const an = navIdx('Αναλύσεις');
-  const xs = { card: [], list: [], back: [], ready: [], measure: [], measureBack: [], gallery: [] };
+  const xs = { kind: [], steps: [], answer: [], back: [], ready: [], measure: [], measureBack: [], start: [] };
+  const timeText = (sel, text) => page.evaluate(async ([sel, text]) => { const b = [...document.querySelectorAll(sel)].find(e => e.textContent.includes(text)); if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }, [sel, text]);
   for (let r = 0; r < REPS; r++) {
     await clickMs('nav:1'); await clickMs(`nav:${an}`);
     await page.waitForSelector('.an__mcard', { timeout: 4000 }).catch(() => {});
     xs.measure.push(await clickMs('.an__mcard'));
-    xs.measureBack.push(await page.evaluate(async () => { const b = [...document.querySelectorAll('.an__crumb button')].find(e => e.textContent.includes('Τα μεγέθη μου')); if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }));
-    xs.gallery.push(await page.evaluate(async () => { const b = [...document.querySelectorAll('.an__home button')].find(e => e.textContent.includes('Νέα ερώτηση')); if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }));
-    await page.waitForSelector('.an__card-open', { timeout: 4000 }).catch(() => {});
-    xs.card.push(await clickMs('.an__card .an__card-open')); await page.waitForSelector('.an__sentence', { timeout: 4000 }).catch(() => {});
-    xs.list.push(await page.evaluate(async () => { const b = [...document.querySelectorAll('.an__bar .ui-seg button')].find(e => e.textContent === 'Λίστα δεδομένων'); if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }));
-    xs.back.push(await page.evaluate(async () => { const b = [...document.querySelectorAll('.an__bar button')].find(e => e.textContent.includes('Ερωτήσεις')); if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }));
+    xs.measureBack.push(await timeText('.an__crumb button', 'Τα μεγέθη μου'));
+    xs.start.push(await timeText('.an__home button', 'Νέα ερώτηση'));
+    await page.waitForSelector('.an__kind6', { timeout: 4000 }).catch(() => {});
+    xs.kind.push(await clickMs('.an__kind6'));
+    await page.waitForSelector('.an__qs', { timeout: 4000 }).catch(() => {});
+    xs.steps.push(await timeText('.an__step', 'Πώς φαίνεται'));
+    xs.answer.push(await timeText('button', 'Δες την απάντηση'));
+    await page.waitForSelector('.an__answer', { timeout: 4000 }).catch(() => {});
+    xs.back.push(await timeText('button', 'Οι ερωτήσεις μου'));
     // L25.5: the first ready analysis: time to the page with its first part shown (the strength table is the first part)
     xs.ready.push(await page.evaluate(async () => {
       const b = document.querySelector('.an__rcard .an__card-open'); if (!b) return -1;
@@ -304,9 +308,9 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
       for (let i = 0; i < 200 && !document.querySelector('.an__rpart table'); i++) await new Promise(r => setTimeout(r, 10));
       await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a;
     }));
-    await page.evaluate(() => [...document.querySelectorAll('button')].find(e => e.textContent.includes('‹ Ερωτήσεις'))?.click());
+    await page.evaluate(() => [...document.querySelectorAll('button')].find(e => e.textContent.includes('‹ Οι ερωτήσεις μου'))?.click());
   }
-  R['Αναλύσεις › άνοιγμα μεγέθους'] = med(xs.measure); R['Αναλύσεις › πίσω στα μεγέθη μου'] = med(xs.measureBack); R['Αναλύσεις › Νέα ερώτηση… (γκαλερί)'] = med(xs.gallery); R['Αναλύσεις › άνοιγμα ερώτησης από την γκαλερί'] = med(xs.card); R['Αναλύσεις › Λίστα δεδομένων'] = med(xs.list); R['Αναλύσεις › πίσω στις ερωτήσεις'] = med(xs.back); R['Αναλύσεις › έτοιμη ανάλυση'] = med(xs.ready);
+  R['Αναλύσεις › άνοιγμα μεγέθους'] = med(xs.measure); R['Αναλύσεις › πίσω στα μεγέθη μου'] = med(xs.measureBack); R['Αναλύσεις › Νέα ερώτηση… (αρχική σελίδα)'] = med(xs.start); R['Αναλύσεις › άνοιγμα βημάτων από είδος'] = med(xs.kind); R['Αναλύσεις › βήμα «Πώς φαίνεται»'] = med(xs.steps); R['Αναλύσεις › σελίδα απάντησης'] = med(xs.answer); R['Αναλύσεις › πίσω στις ερωτήσεις'] = med(xs.back); R['Αναλύσεις › έτοιμη ανάλυση'] = med(xs.ready);
 }
 // L25.12b: the strip of tiles on «Τα μεγέθη μου»: the editor opens (and «Άκυρο» closes it), then a tile that shows the people is made
 // with the editor and pressed: the time to the panel «Πάτημα στο …». The answers of the tiles run in the worker and are not timed here.

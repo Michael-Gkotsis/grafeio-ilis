@@ -143,11 +143,20 @@ export function shape(t: Table): Shaped {
   }));
   return { categories: t.rows.map((r) => r.label), series, keys: series.map((s) => s.key) };
 }
-/** The rows of a ranked list: biggest first, except a date group, which keeps its order; `at[k]` = the row of the table. */
-export function barRows(q: Query, t: Table): { rows: BarRow[]; at: number[] } {
+/** The order of a ranked list: «Από τον μεγαλύτερο» (the default), «Από τον μικρότερο», «Αλφαβητικά». */
+export type BarOrder = 'desc' | 'asc' | 'name';
+const byName = new Intl.Collator('el');
+/**
+ * The rows of a ranked list: biggest first (or the order asked for), except a date group, which keeps its order of time;
+ * `at[k]` = the row of the table.
+ */
+export function barRows(q: Query, t: Table, how: BarOrder = 'desc'): { rows: BarRow[]; at: number[] } {
   const order = t.rows.map((_, i) => i);
   const def = q.by?.[0] ? fieldOf(q.source, q.by[0].field) : undefined;
-  if (def?.type !== 'date') order.sort((a, b) => t.cells[b][0] - t.cells[a][0]);
+  if (def?.type !== 'date') {
+    if (how === 'name') order.sort((a, b) => byName.compare(t.rows[a].label, t.rows[b].label));
+    else order.sort((a, b) => (how === 'asc' ? t.cells[a][0] - t.cells[b][0] : t.cells[b][0] - t.cells[a][0]));
+  }
   return {
     rows: order.map((i) => ({ key: t.rows[i].key || ALL_KEY, label: t.rows[i].label, value: t.cells[i][0] })),
     at: order,

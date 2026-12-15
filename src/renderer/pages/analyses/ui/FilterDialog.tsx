@@ -8,7 +8,7 @@ import { useState } from 'react';
 import type { FieldDef, Filter } from '../../../../core/analytics/types';
 import { norm } from '../../../../shared/text';
 import { Button, Dialog } from '../../../shared/ui';
-import { TYPE_MARK } from '../model/dataList';
+import { TYPE_MARK } from '../model/sourcePress';
 import { withFilter } from '../model/edit';
 import type { AnalysisModel } from '../model/useAnalysis';
 import { filterFields } from '../model/words';

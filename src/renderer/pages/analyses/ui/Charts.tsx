@@ -11,6 +11,7 @@ import { BarList, ColumnChart, LineChart, MonthMap, StatTile, fmtNum, type PickI
 import {
   ALL_KEY,
   barRows,
+  type BarOrder,
   cellOfPick,
   monthValues,
   shape,
@@ -27,18 +28,20 @@ interface Props {
   t: Table;
   kind: Drawn;
   onCell: (c: Cell) => void;
+  /** The order of the bars (a date group keeps the order of time). */
+  order?: BarOrder;
 }
 
 const wide = (n: number, min: number): number => Math.min(900, Math.max(min, 60 + n * 40));
 const HELP = 'πάτησε ένα σημάδι για να δεις τα άτομα · ';
 
 /** The chart for `kind`. */
-export function Chart({ q, t, kind, onCell }: Props) {
+export function Chart({ q, t, kind, onCell, order }: Props) {
   const title = titleOf(q);
   const sub = HELP + rangeText(q.range);
   const unit = unitOf(q);
   const { categories, series, keys } = shape(t);
-  const bars = kind === 'bars' ? barRows(q, t) : { rows: [], at: [] };
+  const bars = kind === 'bars' ? barRows(q, t, order) : { rows: [], at: [] };
   const pick = (info: PickInfo) => {
     const c = cellOfPick(q, t, kind, info, bars.at);
     if (c) onCell(c);
