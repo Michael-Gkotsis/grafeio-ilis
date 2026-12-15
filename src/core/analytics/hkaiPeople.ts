@@ -49,33 +49,28 @@ const isKol = (w: HkWho, s: AppState): boolean => !!w.col && isKolCol(w.col, s.s
 export function hkaiPeople(s: AppState, date: ISODate, measure: HkaiMeasure): HkaiPeople {
   const cls = hkaiClassify(s, date);
   const lists = s.settings.lists;
-  let manualKol = 0;
-  let manualApo = 0;
-  for (const r of cls.rows) {
-    for (const [k, v] of Object.entries(cls.manual[r] ?? {})) {
-      if (isKolCol(k, lists)) manualKol += v || 0;
-      else if (isAbsCol(k, lists)) manualApo += v || 0;
-    }
-  }
+  const cells = cls.rows.flatMap((r) => Object.entries(cls.manual[r] ?? {}));
+  const sumOf = (pick: (col: string) => boolean): number => cells.reduce((a, [k, v]) => a + (pick(k) ? v || 0 : 0), 0);
+  const manualKol = sumOf((k) => isKolCol(k, lists));
+  const manualApo = sumOf((k) => !isKolCol(k, lists) && isAbsCol(k, lists));
   const fixed = Object.values(cls.fixed).reduce((a, n) => a + n, 0);
-  const groups = new Map<string, HkaiGroup>();
-  const put = (key: string, label: string, w: HkWho) => {
-    const g = groups.get(key) ?? { key, label: upper(label), keys: [] };
-    g.keys.push(keyOf(w));
-    groups.set(key, g);
-  };
   const kind = (w: HkWho): 'present' | 'kol' | 'apo' => (!w.col ? 'present' : isKol(w, s) ? 'kol' : 'apo');
-  const byCol = (w: HkWho) => put(w.col!, hkColLabel(w.col!, lists), w);
-  for (const w of cls.who) {
+  const WORD = { present: 'Παρόντες', kol: 'Κωλυόμενοι', apo: 'Απόντες' };
+  /** The group of `w` for this measure as [key, label], or null when `w` is not in the number. */
+  const groupOf = (w: HkWho): [string, string] | null => {
     const k = kind(w);
-    if (measure === 'total') put(k, k === 'present' ? 'Παρόντες' : k === 'kol' ? 'Κωλυόμενοι' : 'Απόντες', w);
-    else if (measure === 'kol' && k === 'kol') byCol(w);
-    else if (measure === 'apo' && k === 'apo') byCol(w);
-    else if (measure === 'avail' && k !== 'apo') {
-      if (k === 'present') put('present', 'Παρόντες', w);
-      else byCol(w);
-    }
-  }
+    if (measure === 'total') return [k, WORD[k]];
+    if (k === 'present') return measure === 'avail' ? [k, WORD[k]] : null;
+    const inIt = measure === k || (measure === 'avail' && k === 'kol');
+    return inIt ? [w.col!, hkColLabel(w.col!, lists)] : null;
+  };
+  const groups = cls.who.reduce((m, w) => {
+    const at = groupOf(w);
+    if (!at) return m;
+    const g = m.get(at[0]) ?? { key: at[0], label: upper(at[1]), keys: [] };
+    g.keys.push(keyOf(w));
+    return m.set(at[0], g);
+  }, new Map<string, HkaiGroup>());
   const hand = { total: fixed, avail: fixed - manualApo, kol: manualKol, apo: manualApo }[measure];
   return { groups: [...groups.values()].sort((a, b) => b.keys.length - a.keys.length), hand };
 }
