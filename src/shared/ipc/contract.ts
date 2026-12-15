@@ -101,6 +101,7 @@ export const INVOKE = {
   orgRows: { channel: 'org:rows', n: 1 },
   orgMerged: { channel: 'org:merged', n: 0 },
   analysisRun: { channel: 'analysis:run', n: 2 },
+  exportAnalysis: { channel: 'export:analysis', n: 3 },
   srcPick: { channel: 'src:pick', n: 1 },
   srcRead: { channel: 'src:read', n: 1 },
   wpnPick: { channel: 'wpn:pick', n: 0 },

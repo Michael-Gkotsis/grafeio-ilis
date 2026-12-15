@@ -14,11 +14,13 @@ import { runAnalysis } from '../../shared/db/analysis';
 import { off } from '../../shared/worker';
 import { loadOrg } from '../org/orgDisk';
 import { fail } from '../commands';
+import { registerAnalysisExportIpc } from './exportIpc';
 
 const WASM = () => path.join(__dirname, 'sql-wasm.wasm');
 
-/** Registers `analysisRun`. */
+/** Registers `analysisRun` and `exportAnalysis`. */
 export function registerAnalysisIpc() {
+  registerAnalysisExportIpc();
   handle('analysisRun', async (_e, scope, query) => {
     try {
       const { children } = loadOrg(DATA);

@@ -504,7 +504,10 @@ const analyses = {
   run: async S => {
     await S.nav('Αναλύσεις'); await S.page.waitForTimeout(600); await S.snap('gallery');
     await S.page.locator('.an__gchip').nth(2).click().catch(() => {}); await S.page.waitForTimeout(400); await S.snap('gallery, one group');
-    await S.page.locator('.an__card-open').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(500); await S.snap('a ready question opened');
+    await S.page.locator('.an__rcard .an__card-open').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(1500); await S.snap('ready analysis open');
+    await S.page.locator('[data-part="strength-table"]').scrollIntoViewIfNeeded().catch(() => {}); await S.snap('ready analysis, strength part');
+    await S.page.getByRole('button', { name: '‹ Ερωτήσεις' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
+    await S.page.locator('.an__card .an__card-open').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(500); await S.snap('a ready question opened');
     await S.page.locator('.an__bar .ui-seg button').nth(1).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('list of data');
     await S.page.locator('.an__dg[aria-label="ΑΝΑ…"] .an__f').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(500); await S.snap('list of data, a group added');
     await S.dialog('list of data: filter on a field', () => S.page.locator('.an__dg[aria-label="ΜΟΝΟ…"] .an__f').first().click());
