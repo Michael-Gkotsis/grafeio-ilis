@@ -18,6 +18,7 @@ import { inlineStyles, STYLE_PROPS, svgPng } from '../src/renderer/pages/analyse
 import { FIRST_PIC_MS } from '../src/renderer/pages/analyses/model/gallery';
 import { plainOf, spanWords } from '../src/renderer/pages/analyses/model/sheetOf';
 import { fakeState } from './fixtures';
+import { StatefulNav } from './support/stateful-nav';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const TODAY = '2026-10-15';
@@ -62,7 +63,7 @@ const pics = async () => {
   await flush();
 };
 async function show(
-  opts: { scope?: Partial<ScopeValue>; answer?: (scope: string, q: Query) => Promise<Result> } = {},
+  opts: { scope?: Partial<ScopeValue>; answer?: (scope: string, q: Query) => Promise<Result>; home?: boolean } = {},
 ): Promise<Wire> {
   const wire: Wire = { asked: [], runs: [], exported: [] };
   const api = mockApi();
@@ -109,12 +110,20 @@ async function show(
         React.createElement(
           StoreCtx.Provider,
           { value: store as never },
-          React.createElement(ToastProvider, null, React.createElement(AnalysesScreen)),
+          React.createElement(StatefulNav, null, React.createElement(ToastProvider, null, React.createElement(AnalysesScreen))),
         ),
       ),
     );
   });
   await flush();
+  // L25.12: the screen opens on «Τα μεγέθη μου»; these tests are about the old gallery, which «Νέα ερώτηση…» opens
+  if (!opts.home) {
+    const ask = [...document.body.querySelectorAll('button')].find((e) => e.textContent?.includes('Νέα ερώτηση…'));
+    await act(async () => {
+      ask?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    await flush();
+  }
   return wire;
 }
 const text = () => host?.textContent ?? '';

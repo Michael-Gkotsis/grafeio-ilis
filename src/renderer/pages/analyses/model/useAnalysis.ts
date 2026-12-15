@@ -36,12 +36,14 @@ export interface AnalysisModel {
   /** The cell pressed on the chart, for «Ποιοι είναι». */
   pick: Cell | null;
   setPick: (c: Cell | null) => void;
-  /** The page: the gallery of ready questions until the user opens one, a kept analysis or «Από την αρχή…». */
+  /** The page: «Τα μεγέθη μου» until the user opens «Νέα ερώτηση…», a kept analysis or «Από την αρχή…». */
   page: Page;
   how: How;
   setHow: (h: How) => void;
   /** «Νέα ανάλυση» and «‹ Ερωτήσεις»: back to the gallery (the question being edited stays until another is opened). */
   fresh: () => void;
+  /** «‹ Τα μεγέθη μου»: the home of the screen. */
+  home: () => void;
   /** «Από την αρχή…»: the empty sentence (the default question). */
   blank: () => void;
   /** A press on a card: the ready question in the sentence. */
@@ -72,7 +74,7 @@ export function useAnalysis(): AnalysisModel {
   const [q, setQ] = useState<Query>(() => newQuery(today));
   const [chart, setChart] = useState<ChartKind>('auto');
   const [openId, setOpenId] = useState<string | null>(null);
-  const { page, how, setHow, fresh, blank, startFrom, startQuery, readyId, openReady, open } = useStarts(today, { setQ, setChart, setOpenId });
+  const { page, how, setHow, fresh, home, blank, startFrom, startQuery, readyId, openReady, open } = useStarts(today, { setQ, setChart, setOpenId });
   const [pick, setPick] = useState<Cell | null>(null);
   const [ans, setAns] = useState<Answer>({ table: null, answered: null, error: null });
   const [busy, setBusy] = useState(true);
@@ -116,6 +118,7 @@ export function useAnalysis(): AnalysisModel {
     how,
     setHow,
     fresh,
+    home,
     blank,
     startFrom,
     startQuery,

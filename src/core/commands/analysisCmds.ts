@@ -6,7 +6,7 @@
 // Owner layer: core/commands (pure: no fs, no Electron, no React).
 // Why: new and additive; the union and the other `t` values are unchanged.
 // Covering test: test/analytics-saved.test.ts.
-import type { AnaDef } from '../analytics/defs';
+import type { AnaDef, TileDef } from '../analytics/defs';
 import type { SavedAnalysis } from '../analytics/types';
 
 /** Save (add, or replace the one with the same id), delete, rename, or copy another office's analysis as own. */
@@ -18,4 +18,7 @@ export type AnalysisCmd =
   // L25.10: own measures and tiles. `moveDef` moves a tile one place up or down among the tiles (`order`).
   | { t: 'saveDef'; def: AnaDef }
   | { t: 'deleteDef'; id: string }
-  | { t: 'moveDef'; id: string; dir: 'up' | 'down' };
+  | { t: 'moveDef'; id: string; dir: 'up' | 'down' }
+  // L25.12: the followed measures of «Τα μεγέθη μου» as ONE change: `tiles` is the WHOLE new list of tiles with `big`
+  // (in order); `note` is the Greek line of the history («Παρακολούθηση: Διαθέσιμοι»).
+  | { t: 'setFollow'; tiles: TileDef[]; note: string };
