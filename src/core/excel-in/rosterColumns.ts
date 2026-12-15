@@ -9,6 +9,7 @@
 // Covering tests: test/roster-sync.test.ts, test/column-heads.test.ts, test/esso.test.ts.
 import { norm, normGreek } from '../lib/text';
 import type { PKey } from '../people/personal';
+import { essoPersonTxt, parseEsso } from '../esso/esso';
 
 /**
  * ΔΝ right: a column «ΔΝ» (ΝΑΙ, Χ, ✓…), the word ΔΝ in the remarks, or a sheet «ΔΝ» with a list of names.
@@ -106,3 +107,14 @@ export function essosOf(title: string): string {
   const m = /([Α-Δ])\s*['΄’`]?\s*ΕΣΣΟ\s*(\d{4})/.exec(norm(title));
   return m ? m[2] + ' ' + m[1] + '΄' : '';
 }
+
+/** The ΕΣΣΟ of a row's own column as «2026 Γ΄»; '' without the column or with text that is not an ΕΣΣΟ. */
+export const essoCell = (raw: string, hasCol: boolean) => {
+  const e = hasCol ? parseEsso(raw) : null;
+  return e ? essoPersonTxt(e) : '';
+};
+/** `{ fixedNames: n }` for the rows whose name had Latin look-alike letters (P-006), else nothing (the window says it only then). */
+export const fixedCount = (rows: { fixed: boolean }[]): { fixedNames?: number } => {
+  const fixedNames = rows.filter((r) => r.fixed).length;
+  return fixedNames ? { fixedNames } : {};
+};

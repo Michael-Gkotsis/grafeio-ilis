@@ -134,6 +134,7 @@ export async function rosterPreview(
       declared: r.declared,
       found: r.found,
       suspicious: r.suspicious,
+      ...(r.fixedNames ? { fixedNames: r.fixedNames } : {}),
       ...rosterChanges(store.state, r.rows),
     };
   } catch (e) {

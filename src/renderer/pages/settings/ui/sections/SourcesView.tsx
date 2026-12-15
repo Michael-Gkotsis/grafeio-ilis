@@ -10,6 +10,7 @@ import { KINDS, sheetHost } from '../../../../../shared/sources';
 import { DutyMapDialog } from '../../../../features/duty-map';
 import { RosterMapDialog } from '../../../../features/roster-map';
 import { Button, Card, Dialog } from '../../../../shared/ui';
+import { orderedKinds, newSheetFile } from '../../model/sourcesView';
 import { useSources } from '../../model/useSources';
 import { FormsCard } from './FormsCard';
 import { ImportDialog } from './ImportDialog';
@@ -18,6 +19,7 @@ import { MatchDialog } from './MatchDialog';
 import { NewNameDialog } from './NewNameDialog';
 import { RosterPreview } from './RosterPreview';
 import { SheetImportDialog } from './SheetImportDialog';
+import { UnlinkDialog } from './UnlinkDialog';
 import { SourceRow } from './SourceRow';
 import { WriteDialog } from './WriteDialog';
 
@@ -79,11 +81,20 @@ function layerDialogs(m: ReturnType<typeof useSources>) {
         <NewNameDialog
           kind={layer.list}
           st={m.settings}
+          sheetIn={newSheetFile(layer.list, m.sources[layer.list])}
           onClose={close}
           onGo={(n: string) => {
             close();
             m.makeFile(layer.list, n);
           }}
+        />
+      )}
+      {layer?.kind === 'unlink' && (
+        <UnlinkDialog
+          list={layer.list}
+          file={m.sources[layer.list]?.file || ''}
+          onClose={close}
+          onGo={() => m.unlink(layer.list)}
         />
       )}
       {layer?.kind === 'write' && <WriteDialog list={layer.list} onClose={close} />}
@@ -111,25 +122,25 @@ export function SourcesView() {
           αρχείου μένει στο <b>_προηγούμενα</b> δίπλα του.
         </p>
         <ul className="srclist">
-          {KINDS.map((k) => (
+          {orderedKinds(KINDS).map((id) => (
             <SourceRow
-              key={k.id}
-              kind={k.id}
-              b={sources[k.id]}
-              st={st.sources.find((x) => x.kind === k.id)}
-              busy={busy === k.id}
+              key={id}
+              kind={id}
+              b={sources[id]}
+              st={st.sources.find((x) => x.kind === id)}
+              busy={busy === id}
               saving={!!saving}
-              onPick={() => pick(k.id)}
-              onEdit={() => edit(k.id)}
+              onPick={() => pick(id)}
+              onEdit={() => edit(id)}
               onDutyMap={m.mapDuties}
               onRosterMap={m.mapRoster}
-              onRead={() => read(k.id)}
-              onWrite={() => setLayer({ kind: 'write', list: k.id })}
-              onNew={() => newFile(k.id)}
-              host={!!(sheetHost(k.id) && sources[sheetHost(k.id)!])}
-              onRemove={() => remove(k.id)}
-              onToggle={(on: boolean) => toggle(k.id, { write: on })}
-              onAuto={(on: boolean) => toggle(k.id, { autoRead: on })}
+              onRead={() => read(id)}
+              onWrite={() => setLayer({ kind: 'write', list: id })}
+              onNew={() => newFile(id)}
+              host={!!(sheetHost(id) && sources[sheetHost(id)!])}
+              onRemove={() => remove(id)}
+              onToggle={(on: boolean) => toggle(id, { write: on })}
+              onAuto={(on: boolean) => toggle(id, { autoRead: on })}
             />
           ))}
         </ul>

@@ -113,6 +113,15 @@ function workActions({ nav, today, tomorrow }: PaletteContext): PaletteAction[] 
     to('Φέρε Δυναμολόγιο από Excel…', 'ΕΙΣΑΓΩΓΗ ΕΙΣΑΓΩΓΗ ΔΥΝΑΜΟΛΟΓΙΟΥ ΔΥΝΑΜΟΛΟΓΙΟ ΕΣΣΟ EXCEL ΦΕΡΕ', 'templates', {
       tab: 'import',
     }),
+    // PR 2.28 (P-004, P-163 a): the cadre import and «Νέος μήνας» are found by their own words
+    to('Φέρε τα στελέχη από Excel…', 'ΣΤΕΛΕΧΗ ΣΤΕΛΕΧΩΝ ΕΙΣΑΓΩΓΗ ΦΕΡΕ ΑΠΟ EXCEL ΑΞΙΩΜΑΤΙΚΟΙ', 'templates', {
+      tab: 'files',
+      srcGo: 'cadres',
+    }),
+    to('Νέος μήνας στον έλεγχο υπηρεσιών (νέο φύλλο)', 'ΝΕΟΣ ΜΗΝΑΣ ΝΕΟ ΦΥΛΛΟ ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ EXCEL', 'templates', {
+      tab: 'files',
+      srcGo: 'month',
+    }),
     to('Αρχεία Excel (από πού διαβάζει, πού γράφει)', 'ΑΡΧΕΙΑ EXCEL ΦΥΛΛΟ ΣΤΗΛΕΣ ΑΝΤΙΣΤΟΙΧΙΣΗ ΠΗΓΕΣ', 'templates', {
       tab: 'files',
     }),
