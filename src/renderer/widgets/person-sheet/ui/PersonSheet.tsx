@@ -24,17 +24,21 @@ import { PersonalTab } from '../../../features/personal-data';
 import { MoveDialog, MovesHistory } from '../../../features/unit-moves';
 import { Badge, Button, Sheet, SheetNav, Tabs } from '../../../shared/ui';
 import { type PersonSheetModel, type PersonSheetProps, usePersonSheet } from '../model/usePersonSheet';
+import { useCardSize } from '../model/useCardSize';
 import { personSheetView } from '../model/view';
+import { AdminTab } from './AdminTab';
+import { CardGrip } from './CardGrip';
 import { dutyTab } from './DutyTab';
 import { histTab } from './HistTab';
 import { infoTab } from './InfoTab';
 
 const SHEET_TABS = [
   { value: 'info', label: 'Στοιχεία' },
+  { value: 'admin', label: 'Διοικητικά' },
+  { value: 'pers', label: 'Προσωπικά' },
   { value: 'duty', label: 'Υπηρεσίες' },
   { value: 'hist', label: 'Ιστορικό' },
   { value: 'notes', label: 'Σημειώσεις' },
-  { value: 'pers', label: 'Προσωπικά' },
 ];
 
 /** Unit mode: « · λόχος · ΕΣΣΟ … · ήρθε dd/mm/yyyy από …» after the platoon; else ''. */
@@ -100,6 +104,7 @@ function deleteDialog(m: PersonSheetModel, p: Person, pid: number, onClose: () =
 export function PersonSheet(props: PersonSheetProps) {
   const { pid, onClose } = props;
   const m = usePersonSheet(props);
+  const card = useCardSize();
   const { state, today, nav, p, tab, setTab, edit, setEdit, mv, setMv, fix, setFix, times, setTimes, end, setEnd } = m;
   const { nowM, at, total, move } = m;
   if (!p) return null;
@@ -134,6 +139,7 @@ export function PersonSheet(props: PersonSheetProps) {
         </>
       }
     >
+      <CardGrip size={card} />
       <TodayAlert rules={rules} rem={rem} onRem={() => setTab('notes')} />
       {hn.length > 0 && (
         <div className="healthnote">
@@ -158,10 +164,11 @@ export function PersonSheet(props: PersonSheetProps) {
       />
       {tab === 'info' && infoTab(m, view)}
       {tab === 'info' && isUnit(state.settings) && <MovesHistory p={p} />}
+      {tab === 'admin' && <AdminTab p={p} settings={state.settings} />}
       {tab === 'duty' && dutyTab(m, view, pid)}
       {tab === 'hist' && histTab(m, view)}
       {tab === 'notes' && <NotesTab key={pid} who={{ pid }} />}
-      {tab === 'pers' && <PersonalTab key={pid} who={{ pid }} rec={p} />}
+      {tab === 'pers' && <PersonalTab key={pid} who={{ pid }} rec={p} part="personal" />}
       {edit && <EditPersonDialog p={p} onClose={() => setEdit(false)} />}
       {mv && <MoveDialog p={p} onClose={() => setMv(false)} />}
       {m.delP && deleteDialog(m, p, pid, onClose)}

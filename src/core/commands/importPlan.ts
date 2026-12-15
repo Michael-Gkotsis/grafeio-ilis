@@ -9,7 +9,7 @@
 import { OUT_NOTE, type Person } from '../model/person';
 import type { ImportRow } from '../model/importRow';
 import type { AppState } from '../model/state';
-import { PKEYS, XKEYS } from '../people/personal';
+import { FKEYS, PKEYS, XKEYS } from '../people/personal';
 import { matchOutRow } from '../people/matchOut';
 import { personKey } from '../people/personKey';
 
@@ -27,14 +27,14 @@ export function mergeRow(ex: Person, row: ImportRow): Person {
   delete next.added;
   if (!next.origin) delete next.origin;
   // an empty IBAN/ΑΜΚΑ/ΑΦΜ cell (or e-mail, blood group) in the file = none.
-  for (const k of [...PKEYS, ...XKEYS]) if (!next[k]) delete next[k];
+  for (const k of [...PKEYS, ...XKEYS, ...FKEYS]) if (!next[k]) delete next[k];
   if (active && r.notes === undefined && auto) next.notes = '';
   return next;
 }
 export const newPerson = ({ outRow: _flag, ...r }: ImportRow, id: number): Person => {
   const p: Person = { post: null, attached: false, notes: '', ...r, id, active: r.active ?? true };
   if (!p.origin) delete p.origin;
-  for (const k of [...PKEYS, ...XKEYS]) if (!p[k]) delete p[k];
+  for (const k of [...PKEYS, ...XKEYS, ...FKEYS]) if (!p[k]) delete p[k];
   return p;
 };
 

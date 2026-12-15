@@ -5,14 +5,18 @@
 // Owner layer: renderer/features/personal-data. Why: moved verbatim from screens/personal.ts (Phase 5.3c); both sheets use it.
 // Covering test: test/personal.test.ts, test/levels-17-readonly.test.ts.
 import type { ChangeEvent, KeyboardEvent } from 'react';
-import { Button, DateField, GoLink, Select, type ValueEvent } from '../../../shared/ui';
+import { tipProps, type TipId } from '../../../shared/lib/fieldTips';
+import { useCapsInput, type CapsInput } from '../../../shared/model';
+import { Button, CapsBadge, DateField, GoLink, Select, type ValueEvent } from '../../../shared/ui';
 import {
   BLOOD_GROUPS,
+  FFIELDS,
   PFIELDS,
   showPersonal,
   warnPersonal,
   XFIELDS,
   type Extras,
+  type Family,
   type Personal,
 } from '../../../../shared/personal';
 import { usePersonal, type Personal_, type PersonalWho } from '../model/usePersonal';
@@ -21,7 +25,12 @@ import { usePersonal, type Personal_, type PersonalWho } from '../model/usePerso
 export interface PersonalTabProps {
   who: PersonalWho;
   /** The person or the cadre member (mount with a key per person, so it starts again for each). */
-  rec: Personal & Extras & { religion?: string; eid?: string; eke?: { from?: string; to?: string } };
+  rec: Personal & Extras & Family & { religion?: string; eid?: string; eke?: { from?: string; to?: string } };
+  /**
+   * Which fields show (PR 2.31): `admin` = IBAN, ΑΜΚΑ, ΑΦΜ, specialty and ΕΚΕ (the soldier's tab «Διοικητικά»), `personal` = the rest
+   * (tab «Προσωπικά»), `all` = both (the cadre card; the default).
+   */
+  part?: 'all' | 'admin' | 'personal';
 }
 
 /** The link «Ρυθμίσεις › Λίστες › <name>» under a list field (one place for the text, before any hint that uses it). */
@@ -280,24 +289,78 @@ function personalExtra(d: Personal_, who: PersonalWho) {
   );
 }
 
+/** The tip of each family field (PR 2.31). */
+const FAMILY_TIP: Record<(typeof FFIELDS)[number]['k'], TipId> = {
+  matro: 'person.matro',
+  resid: 'person.resid',
+  momPhone: 'person.momPhone',
+  dadPhone: 'person.dadPhone',
+};
+
+/** The family fields of a soldier (PR 2.31): mother's name, where he lives now, the phones of his mother and father. Saved when the field loses the focus. */
+function personalFamily(d: Personal_, caps: CapsInput) {
+  const { f, setF, saved, setSaved, save } = d;
+  return (
+    <div data-family="" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+      {FFIELDS.map((x) => (
+        <div className="field" key={x.k}>
+          <label className="field__label" htmlFor={'pr-' + x.k} {...tipProps(FAMILY_TIP[x.k])}>
+            {x.label}
+            {!x.phone && <CapsBadge on={caps.on} />}
+          </label>
+          <input
+            id={'pr-' + x.k}
+            className={x.phone ? 'ui-input num' : 'ui-input'}
+            type="text"
+            inputMode={x.phone ? 'tel' : undefined}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={x.ph}
+            value={f[x.k]}
+            readOnly={d.ro}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => {
+              setSaved(null);
+              setF({ ...f, [x.k]: x.phone ? e.target.value : caps.text(e) });
+            }}
+            onBlur={() => {
+              setF((c) => ({ ...c, [x.k]: c[x.k].trim() }));
+              void save(x.k);
+            }}
+            onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+            }}
+          />
+          {saved === x.k ? <span className="field__help">Αποθηκεύτηκε</span> : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Tab «Προσωπικά» στην καρτέλα οπλίτη και στελέχους. who: { pid } ή { cid }, rec: το άτομο ή το στέλεχος. */
-export function PersonalTab({ who, rec }: PersonalTabProps) {
+export function PersonalTab({ who, rec, part = 'all' }: PersonalTabProps) {
   const d = usePersonal(who, rec);
+  const caps = useCapsInput();
   const { soldier } = d;
+  const admin = part !== 'personal';
+  const pers = part !== 'admin';
   return (
     <div
       data-personal=""
       style={{ display: 'flex', flexDirection: 'column', gap: '14px', maxWidth: soldier ? '560px' : '440px' }}
     >
-      {personalBasic(d)}
-      {soldier && personalExtra(d, who)}
-      {personalEid(d, who)}
-      {d.eke && personalEke(d, rec)}
-      {personalReligion(d, who)}
+      {admin && personalBasic(d)}
+      {pers && soldier && personalExtra(d, who)}
+      {pers && soldier && personalFamily(d, caps)}
+      {admin && personalEid(d, who)}
+      {admin && d.eke && personalEke(d, rec)}
+      {pers && personalReligion(d, who)}
       <p className="note" style={{ margin: 0 }}>
         {who.cid != null
           ? 'Γράφονται στο δικό τους Excel των στελεχών (Ρυθμίσεις › Αρχεία Excel › Στελέχη), στις στήλες IBAN, ΑΜΚΑ, ΑΦΜ που μπαίνουν μόνες τους στο τέλος του πίνακα. Δεν μπαίνουν σε εκτυπώσεις και δεν εμφανίζονται σε άλλη οθόνη.'
-          : 'IBAN, ΑΜΚΑ, ΑΦΜ: μόνο στο Excel του Δυναμολογίου (στήλες που μπαίνουν μόνες τους στο τέλος του πίνακα), όχι σε εκτυπώσεις. E-mail, e-mail συγγενή και ομάδα αίματος: και στο φύλλο ΘΑΛΑΜΟΙ, και στα Έντυπα ως στήλες.'}
+          : part === 'admin'
+            ? 'IBAN, ΑΜΚΑ, ΑΦΜ: μόνο στο Excel του Δυναμολογίου (στήλες που μπαίνουν μόνες τους στο τέλος του πίνακα), όχι σε εκτυπώσεις.'
+            : 'E-mail, e-mail συγγενή και ομάδα αίματος: και στο φύλλο ΘΑΛΑΜΟΙ, και στα Έντυπα ως στήλες. Μητρώνυμο, κατοικία διαμονής και τηλέφωνα γονιών: μόνο στην εφαρμογή και ως στήλες στα Έντυπα· δεν γράφονται σε κανένα χαρτί από μόνα τους.'}
       </p>
     </div>
   );

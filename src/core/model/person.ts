@@ -93,6 +93,12 @@ export interface Person {
   email?: string;
   relEmail?: string;
   blood?: string; // Α+, Α-, Β+, Β-, ΑΒ+, ΑΒ-, 0+, 0- (or text as it came from the Excel)
+  // Family fields (PR 2.31, shared/personal.ts `FKEYS`; additive, an older version ignores them): mother's name, where he
+  // lives now, his mother's and father's phone. On the card, in the search, the quick table and as Έντυπα columns; in no paper.
+  matro?: string;
+  resid?: string;
+  momPhone?: string;
+  dadPhone?: string;
 }
 
 /**

@@ -9,20 +9,25 @@ import { isUnit } from '../../../../shared/mode';
 import { itemKey, listOf } from '../../../../shared/ranks';
 import { useReadOnly, useStore } from '../../../shared/model';
 import {
+  FFIELDS,
+  FKEYS,
   normExtra,
+  normFamily,
   normPersonal,
   PFIELDS,
   showPersonal,
   XFIELDS,
   type Extras,
+  type Family,
+  type FKey,
   type Personal,
   type PKey,
   type XKey,
 } from '../../../../shared/personal';
 
-/** Field key: personal (IBAN, ΑΜΚΑ, ΑΦΜ) or extra (soldiers only). */
-export type PersonalKey = PKey | XKey;
-type Rec = Personal & Extras & { religion?: string; eid?: string; eke?: { from?: string; to?: string } };
+/** Field key: personal (IBAN, ΑΜΚΑ, ΑΦΜ), extra or family (soldiers only). */
+export type PersonalKey = PKey | XKey | FKey;
+type Rec = Personal & Extras & Family & { religion?: string; eid?: string; eke?: { from?: string; to?: string } };
 
 /** Who the data belongs to: a soldier or a cadre member. */
 export type PersonalWho = { pid: number; cid?: undefined } | { cid: string; pid?: undefined };
@@ -34,9 +39,14 @@ const draftOf = (rec: Rec): Record<PersonalKey, string> => ({
   email: rec.email || '',
   relEmail: rec.relEmail || '',
   blood: rec.blood || '',
+  matro: rec.matro || '',
+  resid: rec.resid || '',
+  momPhone: rec.momPhone || '',
+  dadPhone: rec.dadPhone || '',
 });
 const isX = (k: PersonalKey): k is XKey => k === 'email' || k === 'relEmail' || k === 'blood';
-const norm1 = (k: PersonalKey, v: unknown) => (isX(k) ? normExtra(k, v) : normPersonal(k, v));
+const isF = (k: PersonalKey): k is FKey => (FKEYS as string[]).includes(k);
+const norm1 = (k: PersonalKey, v: unknown) => (isX(k) ? normExtra(k, v) : isF(k) ? normFamily(k, v) : normPersonal(k, v));
 
 /** State of the tab. `rec` is the person or cadre member; the parent mounts the tab with a key per person. */
 export function usePersonal(who: PersonalWho, rec: Rec) {
@@ -76,7 +86,7 @@ export function usePersonal(who: PersonalWho, rec: Rec) {
       const { f: cur, rec: r, who: w, run: go } = live.current;
       if (live.current.ro) return;
       const patch: Rec = {};
-      for (const x of [...PFIELDS, ...(w.pid != null ? XFIELDS : [])]) {
+      for (const x of [...PFIELDS, ...(w.pid != null ? [...XFIELDS, ...FFIELDS] : [])]) {
         const v = norm1(x.k, cur[x.k]);
         if (v !== ((r as Record<string, unknown>)[x.k] || '')) (patch as Record<string, unknown>)[x.k] = v;
       }

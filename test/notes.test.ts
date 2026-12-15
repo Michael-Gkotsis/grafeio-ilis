@@ -388,7 +388,7 @@ describe('σύνδεση στην εφαρμογή', () => {
   it('κάρτες ατόμου: 4η καρτέλα Σημειώσεις στον στρατιώτη, 3 καρτέλες στο στέλεχος, πλαϊνό φύλλο πάνω από κάθε οθόνη, χωρίς αυτόματο focus', () => {
     const tabsOf = (out: string) => [...flat(out).matchAll(/role="tab" aria-selected="[a-z]+">(.*?)<\/button>/g)].map(m => m[1].replace(/<[^>]*>/g, '').replace(/ \(.*$/, ''));
     const soldier = H.renderIn(bw.world, 'people', {}, createElement(PersonSheet as never, { pid: personOf(0).id, onClose: () => {}, onMove: () => {} }));
-    expect(tabsOf(soldier)).toEqual(['Στοιχεία', 'Υπηρεσίες', 'Ιστορικό', 'Σημειώσεις', 'Προσωπικά']);   // the 4th is the notes
+    expect(tabsOf(soldier)).toEqual(['Στοιχεία', 'Διοικητικά', 'Προσωπικά', 'Υπηρεσίες', 'Ιστορικό', 'Σημειώσεις']);   // PR 2.31: «Διοικητικά» and «Προσωπικά» follow «Στοιχεία»
     const cadreHtml = renderCaseOf(bw, 'cadre-CadreSheet');
     expect(tabsOf(cadreHtml)).toEqual(['Καταστάσεις', 'Άδειες και απαλλαγές', 'Στοιχεία', 'Σημειώσεις', 'Προσωπικά']);
     // a side sheet (not the large dialog), over any screen: the app opens it on top of whatever is shown
