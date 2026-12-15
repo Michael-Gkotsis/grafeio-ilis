@@ -11,7 +11,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { dialog, shell } from 'electron';
+import { app, dialog, shell } from 'electron';
 import { LockedError, writeAll } from '../../files';
 import { today, type ISODate } from '../../../shared/dates';
 import type { ExportKind } from '../../../shared/api';
@@ -32,6 +32,7 @@ import { fail } from '../commands';
 import { excel, made } from './build';
 import { exportGuarded, printPreview } from './service';
 import { fileNameOf } from '../../../shared/fileNames';
+import { writeTempPrint } from '../reports/printOnly';
 
 /**
  * A month book of the cadre (plan, duties): a NEW file for the month `ym` (this month when `ym` is not YYYY-MM). With
@@ -150,9 +151,11 @@ export function registerHdIpc() {
         // the same print preview as the Excel files (Michael, 4/11): the page becomes an Excel and opens there
         const r = await excel().hdBook(s, req.date, tags, HD_SECTIONS);
         const hdata = await designMade(r.data, s, 'hd', r.marks, req.headId, hdHeadDate(s.settings, req.date));
-        const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: hdata }]));
-        const p = await printPreview(out);
-        return p.ok ? { ok: true, file: out, warnings: [] } : { ok: false, error: 'Δεν άνοιξε η εκτύπωση: ' + p.error };
+        // no .xlsx stays in the papers folder (P-061): the temp file goes when the print window closes
+        const tmp = await writeTempPrint(app.getPath('temp'), crypto.randomUUID(), r.name, hdata);
+        const p = await printPreview(tmp.file, undefined, tmp.drop);
+        if (!p.ok) tmp.drop();
+        return p.ok ? { ok: true, file: tmp.file, warnings: [] } : { ok: false, error: 'Δεν άνοιξε η εκτύπωση: ' + p.error };
       }
       const own = s.settings.hdTpl?.file;
       let buf: Buffer | null = null;

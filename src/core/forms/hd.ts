@@ -102,6 +102,24 @@ export function hdRosterOn(
   return out;
 }
 
+/** Where the value of ΑΥΔΜ and ΙΛΧΟΣ comes from in `hdAuto`: today's cadre services, an earlier order, or nothing. */
+export type HdSource = 'roster' | 'prev' | 'none';
+/**
+ * The same choice `hdAuto` makes for `aydm` and `ilxos`, as words for the screen (P-115 a, P-255 f). Never changes what
+ * `hdAuto` writes.
+ */
+export function hdSources(s: AppState, d: ISODate): { aydm: HdSource; ilxos: HdSource } {
+  const prev = before(s, d);
+  const last = prev.length ? s.hd![prev[prev.length - 1]] : undefined;
+  const wk = prev.filter((x) => mondayOf(x) === mondayOf(d));
+  const lastWk = wk.length ? s.hd![wk[wk.length - 1]] : undefined;
+  const ro = hdRosterOn(s, d);
+  return {
+    aydm: ro.aydm ? 'roster' : last?.aydm ? 'prev' : 'none',
+    ilxos: ro.ilxos ? 'roster' : lastWk?.ilxos ? 'prev' : 'none',
+  };
+}
+
 /** The order of day `d` filled from the data; `aydm`, `t2`, `t3` carry over from the previous order. */
 export function hdAuto(s: AppState, d: ISODate): HdDoc {
   const prev = before(s, d);
@@ -146,7 +164,12 @@ const clean = (t: unknown) =>
     .slice(0, 4000);
 const cleanLines = (x: unknown): string[] => (Array.isArray(x) ? x : []).map(clean).filter(Boolean).slice(0, 60);
 /** The order cleaned for saving: CAPITALS, no empty lines, always 5 sections, bounded lengths. */
-export const cleanHd = (d: HdDoc): HdDoc => ({
+export const cleanHd = (d: HdDoc): HdDoc => {
+  const free = clean(d.free).slice(0, 400);
+  // the key exists only when filled: an order with no free line keeps its saved shape and its golden hashes
+  return { ...cleanBase(d), ...(free ? { free } : {}) };
+};
+const cleanBase = (d: HdDoc): HdDoc => ({
   aydm: clean(d.aydm).slice(0, 160),
   dn: clean(d.dn).slice(0, 160),
   ilxos: clean(d.ilxos).slice(0, 160),
@@ -166,6 +189,11 @@ export const cleanHd = (d: HdDoc): HdDoc => ({
     .slice(0, 4000),
 });
 
+/**
+ * The word of the free line of the commander in an own Word. No space in it: the reader of `{…}` words stops at spaces.
+ * @decision Michael (PR 2.26): the line is written on the paper only when filled.
+ */
+export const FREE_TAG = 'ΕΛΕΥΘΕΡΗ_ΓΡΑΜΜΗ';
 /** The {…} tags of the Word template; several lines are joined with \n and become paragraphs. */
 export const HD_TAGS = [
   'ΜΟΝΑΔΑ',
@@ -188,6 +216,8 @@ export const HD_TAGS = [
   'ΤΜΗΜΑ3',
   'ΥΠΟΓΡΑΦΗ',
 ];
+/** The words an own Word may hold, as «{ΗΜΕΡΟΜΗΝΙΑ}, {ΑΥΔΜ}, …»: the tags of `HD_TAGS`, the header place and the free line. */
+export const hdWordsList = (): string => [...HD_TAGS, 'ΚΕΦΑΛΙΔΑ', FREE_TAG].map((w) => '{' + w + '}').join(', ');
 const or0 = (t: string) => t.trim() || 'Ø';
 /** The signature lines: «- Ο -», post, name (whatever is set in Settings › Υπογραφές). */
 export const hdSigLines = (st: Pick<Settings, 'unitKind'>, sigs: Sig[]): string[] =>
@@ -216,6 +246,7 @@ export function hdTags(
     ΤΜΗΜΑ3: or0(x.t3),
     ΥΠΟΓΡΑΦΗ: hdSigLines(st, sigs).join('\n'),
   };
+  if (x.free) t[FREE_TAG] = x.free; // only when filled: the other orders keep the same tags
   // for an own Word template: the place of the header; a designed header replaces it
   t['ΚΕΦΑΛΙΔΑ'] = t['ΜΟΝΑΔΑ'];
   x.ax.forEach((ls, i) => {
@@ -252,7 +283,7 @@ export function hdPageHtml(t: Record<string, string>, fs: number, head?: HdHeadV
 <tr class="h"><td class="l" style="width:12%;border-bottom:1px solid #000">ΣΥΝΟΠΤΙΚΗ ΠΕΡΙΓΡΑΦΗ</td><td colspan="3" style="border-bottom:1px solid #000">ΑΝΑΛΥΤΙΚΗ ΠΕΡΙΓΡΑΦΗ</td></tr>
 ${mid('ΤΜΗΜΑ 1°', 'u')}${mid('1° ΓΡΑΦΕΙΟ - ΣΤΡΑΤΟΛΟΓΙΑ', 'u')}${mid('ΟΡΓΑΝΑ ΥΠΗΡΕΣΙΑΣ', 'ul')}
 ${row('ΑΥΔΜ', t['ΑΥΔΜ'])}${row('Δ/Ν ' + esc(t['ΙΛΗΣ']), t['ΔΝ'])}${row('ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ', t['ΙΛΧΟΣ'])}${gap}
-${mid('ΜΕΤΑΒΟΛΕΣ ΑΞΙΩΜΑΤΙΚΩΝ', 'ul')}${sec('ΑΞ')}${gap}${mid('ΜΕΤΑΒΟΛΕΣ ΟΠΛΙΤΩΝ', 'ul')}${sec('ΟΠ')}${gap}
+${mid('ΜΕΤΑΒΟΛΕΣ ΑΞΙΩΜΑΤΙΚΩΝ', 'ul')}${sec('ΑΞ')}${gap}${mid('ΜΕΤΑΒΟΛΕΣ ΟΠΛΙΤΩΝ', 'ul')}${sec('ΟΠ')}${t[FREE_TAG] ? mid(ml(t[FREE_TAG])) : ''}${gap}
 ${mid('ΤΜΗΜΑ 2°', 'u')}${mid('4° ΓΡΑΦΕΙΟ', 'u')}${mid('ΚΑΤΑΛΟΓΙΣΜΟΣ ΔΗΜΟΣΙΟΥ ΥΛΙΚΟΥ ΣΕ ΒΑΡΟΣ ΟΠΛΙΤΩΝ', 'u')}${mid(ml(t['ΤΜΗΜΑ2']))}${gap}
 ${mid('ΤΜΗΜΑ 3°', 'u')}${mid('ΔΙΟΙΚΗΤΙΚΗ ΜΕΡΙΜΝΑ – ΤΡΟΦΟΔΟΣΙΑ', 'u')}${mid('ΜΙΣΘΟΔΟΣΙΑ:', 'ul')}${mid(ml(t['ΤΜΗΜΑ3']))}${gap}
 <tr><td class="l"></td><td colspan="3" class="m sig">${ml(t['ΥΠΟΓΡΑΦΗ'])}</td></tr></table></div>`;

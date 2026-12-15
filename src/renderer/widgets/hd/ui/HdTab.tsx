@@ -10,7 +10,7 @@
 import { lowerOrd } from '../../../../shared/text';
 import type { ChangeEvent } from 'react';
 import { dayName, dm } from '../../../../shared/dates';
-import { HD_SECTIONS, hdGaps, hdPageHtml } from '../../../../shared/hd';
+import { HD_SECTIONS, hdGaps, hdPageHtml, type HdSource } from '../../../../shared/hd';
 import { sigsText, type Sig } from '../../../../shared/sigs';
 import { HK } from '../../../../shared/unit';
 import { SigsDialog } from '../../../features/sigs-edit';
@@ -30,18 +30,16 @@ import {
   type ValueEvent,
 } from '../../../shared/ui';
 import { useHd, type HdModel } from '../model/useHd';
-import { KEEP_SIGS_TEXT, hdUpper } from '../model/view';
+import { KEEP_SIGS_TEXT, focusFirstMissing, fromWords, hdUpper, missingWord } from '../model/view';
 import { Lines } from './Lines';
+import { OwnWordNote } from './OwnWordNote';
 import { Preview } from './Preview';
+import { FreeLineCard, TemplateCard } from './TemplateCard';
 
 type ComboEvent = ChangeEvent<HTMLInputElement> | ValueEvent;
 
 /** The fields the app could not fill and the user must write: the three organs of the service. */
 const missingOf = (m: HdModel): string[] => hdGaps(m.doc);
-
-/** Where the value of a field came from, in words. */
-const fromTxt = (v: string, auto: string, src: string) =>
-  v ? (auto && v === auto ? 'από ' + src : 'το έγραψες εσύ') : 'δεν βρέθηκε· γράψε το';
 
 /** Title, the day bar and the two notices («κρατιέται όπως βγήκε» / «αλλαγές που δεν έχουν βγει»). */
 function hdHead(m: HdModel) {
@@ -62,7 +60,7 @@ function hdHead(m: HdModel) {
             nav.set({ hdDate: d === m.open.day ? undefined : d });
           }}
           days={days}
-          note={(d: string) => (d === date && gaps.length ? 'λείπουν ' + gaps.length + (gaps.length === 1 ? ' πεδίο' : ' πεδία') : null)}
+          note={(d: string) => (d === date && gaps.length ? missingWord(gaps.length).toLowerCase() : null)}
         />
         <span className="muted">{dayName(date, today)} · μεταβολές της μέρας</span>
       </div>
@@ -89,12 +87,13 @@ function hdHead(m: HdModel) {
 
 /** «Όργανα υπηρεσίας»: ΑΥΔΜ, Δ/Ν and ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ, each a field that says where its value came from. */
 function organsCard(m: HdModel) {
-  const { state, names, doc, auto, set } = m;
+  const { state, names, doc, auto, sources, set } = m;
   const unit = state.settings.unitName ? ' ' + lowerOrd(state.settings.unitName.toUpperCase()) : '';
-  const rows: { key: 'aydm' | 'dn' | 'ilxos'; name: string; src: string; ph?: string }[] = [
-    { key: 'aydm', name: 'ΑΥΔΜ', src: 'το προηγούμενο έγγραφο', ph: 'π.χ. από άλλη μονάδα' },
-    { key: 'dn', name: 'Δ/Ν' + unit, src: 'τις Υπηρεσίες στελεχών' },
-    { key: 'ilxos', name: 'ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ', src: 'το προηγούμενο έγγραφο' },
+  // the words follow what `hdAuto` really read: today's «Υπηρεσίες στελεχών», or an earlier order (P-115 a)
+  const rows: { key: 'aydm' | 'dn' | 'ilxos'; name: string; ph?: string; src: HdSource | undefined; prev: string }[] = [
+    { key: 'aydm', name: 'ΑΥΔΜ', ph: 'π.χ. από άλλη μονάδα', src: sources.aydm, prev: 'το προηγούμενο έγγραφο' },
+    { key: 'dn', name: 'Δ/Ν' + unit, src: 'roster', prev: '' },
+    { key: 'ilxos', name: 'ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ', src: sources.ilxos, prev: 'την προηγούμενη διαταγή της εβδομάδας' },
   ];
   return (
     <Card title="Όργανα υπηρεσίας">
@@ -102,7 +101,7 @@ function organsCard(m: HdModel) {
         // biome-ignore lint/a11y/noLabelWithoutControl: the Combo input is inside the label
         <label key={r.key} className={cx('hd__f', !doc[r.key]?.trim() && 'is-missing')}>
           <span>
-            {r.name} <small>· {fromTxt(doc[r.key], auto[r.key], r.src)}</small>
+            {r.name} <small>· {fromWords(doc[r.key], auto[r.key], r.src, 'τις Υπηρεσίες στελεχών', r.prev)}</small>
           </span>
           <Combo
             className="ui-input"
@@ -124,11 +123,9 @@ function missingBanner(m: HdModel) {
   return (
     <NextStep
       tone="warn"
-      title={'Λείπουν ' + gaps.length + (gaps.length === 1 ? ' πεδίο' : ' πεδία') + ' που γράφεις εσύ'}
+      title={missingWord(gaps.length) + ' που γράφεις εσύ'}
       actions={
-        <Button onClick={() => document.querySelector<HTMLElement>('.hd__f.is-missing input')?.focus()}>
-          Πήγαινε στο πρώτο
-        </Button>
+        <Button onClick={() => focusFirstMissing()}>Πήγαινε στο πρώτο</Button>
       }
     >
       {gaps.join(', ')}. Όλα τα άλλα μπήκαν μόνα τους.
@@ -143,7 +140,7 @@ function hdDock(m: HdModel) {
   return (
     <PaperDock
       title={'ΔΙΑΤΑΓΗ ' + dm(date)}
-      status={gaps.length ? 'Λείπουν ' + gaps.length + (gaps.length === 1 ? ' πεδίο' : ' πεδία') : 'Έτοιμη'}
+      status={gaps.length ? missingWord(gaps.length) : 'Έτοιμη'}
       tone={gaps.length ? 'bad' : 'ok'}
     >
       {hp.node}
@@ -238,42 +235,6 @@ function sectionCards(m: HdModel) {
   );
 }
 
-/** «Πρότυπο Word»: the ready template of the app or your own .docx with tags. */
-function templateCard(m: HdModel) {
-  const { tpl, pickTpl, run } = m;
-  return (
-    <Card title="Πρότυπο Word">
-      <p className="note" style={{ marginTop: 0 }}>
-        {tpl ? (
-          <>
-            Δικό σου πρότυπο: <b>{tpl.name}</b>.
-          </>
-        ) : (
-          'Χρησιμοποιείται το έτοιμο πρότυπο της εφαρμογής (όπως το έγγραφό σου).'
-        )}{' '}
-        Δικό σου .docx με ετικέτες, π.χ. <code>{'{ΗΜΕΡΟΜΗΝΙΑ}'}</code>, <code>{'{ΟΠ3}'}</code>: δες τη λίστα στον Οδηγό.
-      </p>
-      <Button variant="outline" size="sm" onClick={pickTpl}>
-        Δικό μου πρότυπο Word…
-      </Button>{' '}
-      {tpl && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() =>
-            run(
-              { t: 'setSettings', settings: { hdTpl: undefined }, text: 'πρότυπο Ημερήσιας Διαταγής: πίσω στο έτοιμο' },
-              false,
-            )
-          }
-        >
-          Πίσω στο έτοιμο
-        </Button>
-      )}
-    </Card>
-  );
-}
-
 /** «Υπογραφές στο χαρτί…»: saves the signatures for the next times when asked, then comes out. */
 function sigsDialog(m: HdModel) {
   const { state, run, sigList, setSigs, go, hp } = m;
@@ -305,6 +266,8 @@ export function HdTab() {
   const m = useHd();
   const { narrow, tags, prev, setPrev, sigs, view } = m;
   const pageHtml = (fs: number) => hdPageHtml(tags, fs, view);
+  // with the unit's own Word the picture is still the form of the app: say so, and offer the real file (P-087)
+  const ownNote = m.tpl ? <OwnWordNote name={m.tpl.name} busy={m.busy} onOpen={() => m.go(false)} /> : null;
   return (
     <div>
       {hdHead(m)}
@@ -312,12 +275,14 @@ export function HdTab() {
       <div className={cx('hd', !narrow && 'hd--wide')}>
         <div className="hd__left">
           {organsCard(m)}
+          <TemplateCard m={m} />
           {changeCards(m)}
+          <FreeLineCard m={m} />
           {sectionCards(m)}
-          {templateCard(m)}
         </div>
         {!narrow && (
           <div className="hd__right">
+            {ownNote}
             <button type="button" className="hd__zoom" data-tip="Μεγάλη προεπισκόπηση" onClick={() => setPrev(true)}>
               <Preview html={pageHtml(9)} />
             </button>
@@ -326,6 +291,7 @@ export function HdTab() {
       </div>
       {prev && (
         <Dialog size="lg" title="Το χαρτί" onClose={() => setPrev(false)}>
+          {ownNote}
           <Preview html={pageHtml(12)} />
         </Dialog>
       )}

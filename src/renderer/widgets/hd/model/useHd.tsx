@@ -7,7 +7,7 @@
 // Covering test: test/screens-main.test.ts, test/hd.test.ts.
 import { useMemo, useState } from 'react';
 import type { ISODate } from '../../../../shared/dates';
-import { hdAuto, hdCadreNames, hdTags, type HdDoc } from '../../../../shared/hd';
+import { hdAuto, hdCadreNames, hdSources, hdTags, type HdDoc } from '../../../../shared/hd';
 import { sigsSaved } from '../../../../shared/sigs';
 import { useHeadPick } from '../../../entities/doc-head';
 import { useNav, useOpenDay, useStore } from '../../../shared/model';
@@ -30,6 +30,7 @@ export function useHd() {
   const [busy, setBusy] = useState(false);
   const [prev, setPrev] = useState(false);
   const [sigs, setSigs] = useState(false);
+  const [tplErr, setTplErr] = useState('');
   const hp = useHeadPick('hd');
   const saved = state.hd?.[date];
   const auto = useMemo(
@@ -49,11 +50,12 @@ export function useHd() {
   const doc: HdDoc = edit && edit.date === date ? edit.doc : saved || auto;
   const set = (p: Partial<HdDoc>) => setEdit({ date, doc: { ...doc, ...p } });
   const setSec = (k: 'ax' | 'op', i: number, l: string[]) => set({ [k]: doc[k].map((x, j) => (j === i ? l : x)) });
+  const sources = useMemo(() => hdSources(state, date), [state.cadreDuties, state.cadreList, state.settings, state.hd, date]);
   const names = useMemo(() => hdCadreNames(state), [state.cadreList]);
   const sigList = sigsSaved(state.settings, 'hd');
   const tags = hdTags(state.settings, date, doc, sigList);
   const days = hdDays(today, date);
-  const { go, again, pickTpl } = hdActions({ date, doc, saved, run, undoMark, toast, setEdit, setBusy, hp });
+  const { go, again, pickTpl } = hdActions({ date, doc, saved, run, undoMark, toast, setEdit, setBusy, setTplErr, hp });
   // a designed header: the screen shows what will be printed («Όπως σήμερα»: the page as always)
   const view = useHeadView(state.settings, date, hp.headId);
   const dirty = !!edit && edit.date === date;
@@ -75,6 +77,8 @@ export function useHd() {
     view,
     saved,
     auto,
+    sources,
+    tplErr,
     doc,
     set,
     setSec,

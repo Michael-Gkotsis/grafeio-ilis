@@ -111,7 +111,7 @@ describe('Word', () => {
   });
   it('πρότυπο χωρίς ετικέτες ή όχι Word δεν γίνεται δεκτό', async () => {
     const z = new JSZip(); z.file('word/document.xml', '<w:document><w:body><w:p><w:r><w:t>τίποτα</w:t></w:r></w:p></w:body></w:document>');
-    expect(await checkTemplate(await z.generateAsync({ type: 'nodebuffer' }))).toMatch(/ετικέτα/);
+    expect(await checkTemplate(await z.generateAsync({ type: 'nodebuffer' }))).toMatch(/λέξη που συμπληρώνει η εφαρμογή/);
     expect(await checkTemplate(Buffer.from('όχι zip'))).toMatch(/Word/);
   });
 });

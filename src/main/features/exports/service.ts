@@ -29,7 +29,7 @@ import { readOuts, rememberOut, sameOnDisk } from './outs';
 
 /** What the print preview answers: opened, or the reason it did not. */
 type PreviewResult = { ok: true } | { ok: false; error: string };
-type PreviewHook = (file: string, warnings?: string[]) => Promise<PreviewResult>;
+type PreviewHook = (file: string, warnings?: string[], onClosed?: () => void) => Promise<PreviewResult>;
 let preview: PreviewHook = () => {
   throw new Error('onPrintPreview was not installed'); // loud on purpose: a silent skip would drop the printing
 };
@@ -48,8 +48,9 @@ export function onPrintPreview(fn: PreviewHook): void {
 /**
  * Opens the print preview of `file` (the hook above).
  * @param warnings the warnings of the export: the window shows them before «Εκτύπωση» (P-128)
+ * @param onClosed called once when the window is gone (a temp file can go then, PR 2.26)
  */
-export const printPreview: PreviewHook = (file, warnings) => preview(file, warnings);
+export const printPreview: PreviewHook = (file, warnings, onClosed) => preview(file, warnings, onClosed);
 
 // One export at a time, and never an endless wait: if something hangs (slow disk, antivirus), after EXPORT_MAX
 // the button unlocks with a message instead of staying on «Δημιουργία…»
