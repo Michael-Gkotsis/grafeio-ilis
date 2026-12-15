@@ -15,6 +15,7 @@ import type { Person } from '../../model/person';
 import { CAP_ACC, KIND_NAME, type DutyKind } from '../../model/duty';
 import type { AppState } from '../../model/state';
 import { mergeDuties } from '../../excel-in/dutyCheckIn';
+import { readSheetsText } from '../../excel-in/dutyMonths';
 import { capCols } from '../../duty/whoDoes';
 import { postBy } from '../../duty/posts';
 import { isDeprivation, servedDays } from '../../statuses/punish';
@@ -149,16 +150,17 @@ export function handleImportDuties(s: AppState, c: CommandOf<'importDuties'>, ct
   if (!n) return { state: s, text: '', files: [] };
   return {
     state: { ...s, guards, dutyLog },
-    text:
-      'Από Excel (' +
-      c.source +
-      '), έλεγχος υπηρεσιών: ' +
-      n +
-      (n === 1 ? ' υπηρεσία' : ' υπηρεσίες') +
-      ' σε ' +
-      days +
-      (days === 1 ? ' μέρα' : ' μέρες'),
+    text: dutiesText(c, n, days),
     files: ['Έλεγχος υπηρεσιών'],
     source: 'excel',
   };
+}
+/** The text of an import of the duty check: one sheet as always; with several month sheets it names them (PR 2.20b). */
+function dutiesText(c: CommandOf<'importDuties'>, n: number, days: number): string {
+  const head = 'Από Excel (' + c.source + '), έλεγχος υπηρεσιών';
+  const sheets = c.sheets || [];
+  const skipped = c.skipped || [];
+  if (sheets.length < 2 && !skipped.length)
+    return head + ': ' + n + (n === 1 ? ' υπηρεσία' : ' υπηρεσίες') + ' σε ' + days + (days === 1 ? ' μέρα' : ' μέρες');
+  return head + '. ' + (readSheetsText(sheets, skipped, n) || n + (n === 1 ? ' υπηρεσία.' : ' υπηρεσίες.'));
 }

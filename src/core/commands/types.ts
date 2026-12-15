@@ -280,7 +280,7 @@ export type Command =
       what: string;
     }
   | { t: 'importCaps'; changes: { pid: number; kind: CapKey; reason: string | null }[]; source: string }
-  | { t: 'importDuties'; days: Record<ISODate, DutyCell[]>; source: string }
+  | { t: 'importDuties'; days: Record<ISODate, DutyCell[]>; source: string; sheets?: string[]; skipped?: { name: string; why: 'layout' | 'same' }[] } // sheets, skipped: PR 2.20b, only for the text of the result
   | { t: 'expire' }
   // Strength moves (unit mode): leaves (why: Μετάθεση, Απόσπαση, Απόλυση…) or re-enters the strength on day `on` (may be
   // in the future); back = when he returns
