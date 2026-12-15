@@ -50,6 +50,12 @@ export interface Cadre {
    * version ignores it. Soldiers have no such field.
    */
   sex?: CadreSex;
+  /**
+   * PA.6a, additive: the Σ.Ι. of the member as a row label of the soldiers' Σ.Ι. table («Ι1», «Ι3 ΧΩΡΙΣ ΟΠΛΟ»). Missing or
+   * '' = no Σ.Ι. = no limits (as before). Read by `core/cadre/cadreWhoRules.ts`; never written in an Excel. An older version
+   * ignores it.
+   */
+  si?: string;
   // «Εκτός δύναμης…» of PR 2.1 (all optional; an older version ignores them): the day he leaves, the reason and the new unit.
   // `outOn` after today with `active` true = planned: `applyMoves` makes him inactive on that day.
   outOn?: ISODate;
@@ -211,3 +217,14 @@ export const CADRE_ABS: [string, string, string][] = [
   ['allh', 'Απόσπαση σε άλλη μονάδα', 'allh'],
   ['other', 'Άλλο (μόνο στη λίστα)', ''],
 ];
+
+/**
+ * PA.6a, additive: «Σ.Ι. και καταστάσεις» of the cadre (`Settings.cadreWho`). `si[Σ.Ι. label][service id]` and
+ * `st[status kind][service id]` keep ONLY the cells that differ from the default (Σ.Ι.: true; status: true only for the ΗΚΑΙ
+ * column 'yp'). Missing = the rules as before. An older version ignores it.
+ * @see src/core/cadre/cadreWhoRules.ts
+ */
+export interface CadreWho {
+  si?: Record<string, Record<string, boolean>>;
+  st?: Record<string, Record<string, boolean>>;
+}

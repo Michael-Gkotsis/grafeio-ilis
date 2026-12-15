@@ -15,13 +15,15 @@ import { dutyCfgOf, inGroup, personOf, serviceOf } from './dutyCfg';
 import { personReasons } from './dutyEligible';
 import { monthLimit } from './dutyCount';
 import { measureItems } from './measureList';
+import { siBlock } from './cadreWhoRules';
 import { measureBlocks } from './measures';
 import { monthOf } from './plan';
 
-/** One cell: `none` = «—» (not in his groups), `measure` = a measure stops him (open it with `mid`), `no` / `yes` = «Ναι / Όχι». */
+/** One cell: `none` = «—» (not in his groups), `measure` = a measure stops him (open it with `mid`), `si` = his Σ.Ι. stops him (PA.6a), `no` / `yes` = «Ναι / Όχι». */
 export type ServiceCell =
   | { kind: 'none' }
   | { kind: 'measure'; mid: string; text: string }
+  | { kind: 'si'; text: string }
   | { kind: 'no' }
   | { kind: 'yes' };
 
@@ -38,6 +40,8 @@ export function serviceCell(s: AppState, c: Cadre, svc: CadreService, today: ISO
   if (!group || !inGroup(p, group.id)) return { kind: 'none' };
   const builtin = personReasons(s, c, today, svc).find((r) => BUILTIN_BY_CODE[r.code]);
   if (builtin) return { kind: 'measure', mid: BUILTIN_BY_CODE[builtin.code], text: builtin.text };
+  const si = siBlock(s, c, svc); // PA.6a: his Σ.Ι. says «Όχι» for this service
+  if (si) return { kind: 'si', text: 'Σ.Ι. ' + c.si + ': δεν κάνει ' + svc.short + ' (Σ.Ι. και καταστάσεις)' };
   const own = measureBlocks(s, c.id, svc, today, true)[0];
   if (own) return { kind: 'measure', mid: own.mid, text: own.text };
   return p.skip?.includes(svc.id) ? { kind: 'no' } : { kind: 'yes' };

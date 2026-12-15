@@ -16,6 +16,7 @@ import { monthOf } from './plan';
 import { inText } from '../lib/text';
 import { overText, svcOver } from './svcLimit';
 import { measureBlocks } from './measures';
+import { siBlock, stDoes } from './cadreWhoRules';
 
 /** The kind of a reason. */
 export type ReasonCode =
@@ -29,6 +30,7 @@ export type ReasonCode =
   | 'no24'
   | 'measure'
   | 'skip'
+  | 'si'
   | 'offonly'
   | 'days'
   | 'rest'
@@ -55,6 +57,7 @@ export const RESTRICTION_CODES: ReasonCode[] = [
   'no24',
   'measure',
   'skip',
+  'si',
   'offonly',
   'days',
 ];
@@ -99,7 +102,8 @@ export function personReasons(s: AppState, c: Cadre, date: ISODate, svc?: CadreS
   const p = personOf(s, c.id);
   const out: Reason[] = [];
   const st = cadreStatusOn(s, c.id, date);
-  if (st && st.col !== 'yp')
+  // PA.6a: «Σ.Ι. και καταστάσεις» can say «Ναι» for this service; with no `svc` the status always counts, as before
+  if (st && st.col !== 'yp' && !(svc && stDoes(s, st.abs.kind, st.col, svc.id)))
     out.push({
       code: 'state',
       text: 'Έχει ' + inText(st.label) + ' ' + dm(st.abs.from) + (st.abs.to !== st.abs.from ? '–' + dm(st.abs.to) : ''),
@@ -127,6 +131,9 @@ export function personReasons(s: AppState, c: Cadre, date: ISODate, svc?: CadreS
   // PA.5: «Ποιος κάνει τι»: a service he never does (no measure, no end)
   if (svc && p.skip?.includes(svc.id))
     out.push({ code: 'skip', text: 'Δεν κάνει ' + svc.short + ' (Ποιος κάνει τι)' });
+  // PA.6a: the Σ.Ι. of the member (optional): «Σ.Ι. και καταστάσεις»
+  const siText = svc ? siBlock(s, c, svc) : null;
+  if (siText) out.push({ code: 'si', text: siText });
   // PA.4: the own measures of the unit, after the four built-in ones (each keeps its own rule above)
   out.push(...measureBlocks(s, c.id, svc, date).map((h): Reason => ({ code: 'measure', text: h.text })));
   return out;

@@ -1,0 +1,109 @@
+/*
+ * Στελέχη › Υπηρεσίες στελεχών › «Σ.Ι. και καταστάσεις» (PA.6a, mockup B15; BEM block `csi`).
+ *
+ * Purpose: the look of ui/{CadreSiView,CadreSiTable}.tsx: two tables rows × services, in a box each, and the sentences.
+ * Does NOT: restyle Segmented, Button or the other tables, or hold a colour value (palette tokens only).
+ * Owner layer: renderer/pages/cadre. Imported by pages/pages.css into layer(pages).
+ * Why: plain CSS (no nesting: Chromium 108); cells have classes, no rule ends in a bare th / td. The box scrolls inside itself.
+ * Covering test: bench:styles (group «Στελέχη»), test/css.test.ts, test/contrast.test.ts.
+ */
+
+.csi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  min-width: 0;
+}
+.csi__sec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-1);
+  min-width: 0;
+}
+.csi__title {
+  margin: 0;
+  font-size: var(--t-md);
+}
+.csi__line,
+.csi__note,
+.csi__empty {
+  margin: 0;
+  color: var(--muted-fg);
+}
+.csi__box {
+  overflow: auto;
+  max-height: max(260px, calc(100vh - 380px));
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.csi__table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+}
+.csi__c {
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.csi__h {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--thead);
+  font-weight: 600;
+}
+.csi__name {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 150px;
+  background: var(--card);
+  text-align: left;
+}
+.csi__h.csi__name {
+  z-index: 3;
+  background: var(--thead);
+}
+.csi__count {
+  display: block;
+  color: var(--muted-fg);
+  font-weight: 400;
+}
+.csi__cell {
+  display: inline-block;
+  min-width: 44px;
+  padding: 1px 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--foreground);
+  font: inherit;
+}
+button.csi__cell {
+  cursor: pointer;
+  border-color: var(--border);
+}
+.csi__cell--no {
+  background: var(--bad-bg);
+  color: var(--bad);
+  font-weight: 600;
+}
+button.csi__cell--no {
+  border-color: var(--bad-line);
+}
+.csi__btns {
+  display: flex;
+  gap: var(--gap-1);
+  flex-wrap: wrap;
+}
+.csi__words {
+  margin: 0;
+  padding-left: 18px;
+}
+.csi__word {
+  margin: 2px 0;
+}

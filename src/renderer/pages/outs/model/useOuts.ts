@@ -14,8 +14,8 @@ import { useMedia, useToast, useViewportHeight } from '../../../shared/ui';
 import { addDays } from '../../../../shared/dates';
 import { mins } from '../../../../shared/hours';
 import { activePeople, personMap, strengthOf } from '../../../../shared/rules';
-import { dayTimes, returnsOn } from '../../../../shared/returns';
-import { shortName } from '../../../../shared/domain';
+import { dayTimes } from '../../../../shared/returns';
+import { useBacks } from './useBacks';
 import { autoDayState, autoOn, autoOutsOn, withAutoOuts } from '../../../../core/outs/autoOut';
 import { outRoomsDay, hasOwnRooms } from '../../../../core/outs/dayRooms';
 import { isSat } from '../../../../shared/weekend';
@@ -24,7 +24,7 @@ import { useOutsDraft } from './useOutsDraft';
 import { useOutsFilter, useOutsRows } from './useOutsRows';
 import { leaveSave, leaveWords } from './leaveWords';
 import { useOutsChoice } from './useOutsChoice';
-import { countAuto, countOf, outCounts, outDaysOf, pendingDays, saveFacts, sunWhyOf } from './view';
+import { countAuto, countOf, outCounts, outDaysOf, saveFacts, sunWhyOf } from './view';
 
 /**
  * Everything the screen reads and calls.
@@ -56,9 +56,7 @@ export function useOuts() {
   const view = useMemo(() => withAutoOuts(state, date), [state, date]);
   const autoDay = autoDayState(state, date);
   const autoIds = useMemo(() => autoOutsOn(state, date).outs, [state, date]);
-  const backs = useMemo(() => returnsOn(view, date), [view, date]);
-  // «ΔΝ» people whose return we do not know: the next day is not declared (and has no training).
-  const pendDays = useMemo(() => pendingDays(backs, shortName), [backs]);
+  const { backs, pendDays } = useBacks(view, date);
   const counts = outCounts(state, date, people, reasons, aways, draft);
   const autoN = countAuto(draft, autoIds);
   const { set, dnDuty } = useOutsChoice(state, date, people, draft, setDraft, setNotes);
@@ -106,8 +104,8 @@ export function useOuts() {
     autoDay,
     autoIds,
     autoN,
-    backN: backs.length,
-    backEarly: backs.some((b) => b.r.duty),
+    backs,
+    outView: view,
     night: !!state.nightTraining?.[date],
     cnt: (t: string) => countOf(draft, t),
   };
