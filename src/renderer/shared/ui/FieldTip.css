@@ -1,0 +1,31 @@
+/*
+ * The «?» after a field label that has a tip (label[data-ftip], PE.5) and its mouse cursor.
+ * Does NOT: show the tip itself (shared/ui/tips.ts, the `.tip` box in legacy.css) or re-render anything:
+ *   the choice «Βοήθεια στα πεδία» is the root attribute `data-tips` (q / hover / off), set by prefs.ts and boot-prefs.js.
+ * Owner layer: renderer/shared/ui. Imported by ui.css into layer(shared-ui) from app/styles/index.css.
+ * Why: drawing the «?» with ::after keeps the markup small and makes the three modes a pure CSS switch. Tokens only.
+ * Covering test: test/pe5-tips.test.ts, bench:styles, test/contrast.test.ts.
+ */
+
+:root[data-tips="q"] [data-ftip],
+:root[data-tips="hover"] [data-ftip] {
+  cursor: help;
+}
+
+:root[data-tips="q"] [data-ftip]::after {
+  content: "?";
+  display: inline-block;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  margin-left: 6px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  vertical-align: 1px;
+  background: var(--muted);
+  color: var(--muted-fg);
+}

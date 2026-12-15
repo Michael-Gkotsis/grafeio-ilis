@@ -11,6 +11,7 @@ import type { Person } from '../../../../shared/domain';
 import { essoChoices, essoMonthsOf } from '../../../../shared/mode';
 import { HK } from '../../../../shared/unit';
 import { SubField } from '../../../entities/person';
+import { tipProps } from '../../../shared/lib/fieldTips';
 import { useCapsInput, useStore, type CapsInput } from '../../../shared/model';
 import { Button, CapsBadge, ChoiceField, DateField, Select, type ValueEvent } from '../../../shared/ui';
 
@@ -30,6 +31,7 @@ function arrivalRow({ x, setX, id }: UnitFieldsProps, choices: string[], today: 
       <ChoiceField
         id={id + '-essos'}
         label="ΕΣΣΟ *"
+        tip="person.essos"
         value={x.essos || ''}
         options={choices}
         placeholder="π.χ. 2026 Γ΄"
@@ -38,7 +40,7 @@ function arrivalRow({ x, setX, id }: UnitFieldsProps, choices: string[], today: 
         onChange={(v: string) => setX({ ...x, essos: v })}
       />
       <div className="field">
-        <label className="field__label" htmlFor={id + '-inon'}>
+        <label className="field__label" htmlFor={id + '-inon'} {...tipProps('person.inOn')}>
           Ημερομηνία εισαγωγής *
         </label>
         <DateField
@@ -50,7 +52,7 @@ function arrivalRow({ x, setX, id }: UnitFieldsProps, choices: string[], today: 
         />
       </div>
       <div className="field">
-        <label className="field__label" htmlFor={id + '-came'}>
+        <label className="field__label" htmlFor={id + '-came'} {...tipProps('person.came')}>
           Ήρθε από
           <CapsBadge on={caps.on} />
         </label>
@@ -132,9 +134,9 @@ export function UnitFields({ x, setX, id, isNew }: UnitFieldsProps) {
     <div className="field">
       {arrivalRow({ x, setX, id }, choices, today, caps)}
       <div className="field-row">
-        <SubField id={id + '-sub'} value={x.sub || ''} onChange={(v: string) => setX({ ...x, sub: v || undefined })} />
+        <SubField tip="person.sub" id={id + '-sub'} value={x.sub || ''} onChange={(v: string) => setX({ ...x, sub: v || undefined })} />
         <div className="field">
-          <label className="field__label" htmlFor={id + '-serve'}>
+          <label className="field__label" htmlFor={id + '-serve'} {...tipProps('person.serve')}>
             Θητεία
           </label>
           <Select

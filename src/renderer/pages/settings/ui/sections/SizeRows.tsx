@@ -1,8 +1,8 @@
-// «Μέγεθος όλης της εφαρμογής» and «Μέγεθος γραμμάτων» of Ρυθμίσεις › Εμφάνιση (PE.3), with the sample box; «Πλάτος πλαϊνών παραθύρων» (PE.6) and «Γράφε μόνο κεφαλαία» (PE.4).
+// «Μέγεθος όλης της εφαρμογής» and «Μέγεθος γραμμάτων» of Ρυθμίσεις › Εμφάνιση (PE.3), with the sample box; «Πλάτος πλαϊνών παραθύρων» (PE.6), «Βοήθεια στα πεδία» (PE.5) and «Γράφε μόνο κεφαλαία» (PE.4).
 // Purpose: the two rows, the 1024×768 warning, the sample («Δείγμα · 110% · Μεγάλα γράμματα») and the line «Μόνο για αυτόν τον υπολογιστή…».
 // Does NOT: apply the values (`applyPrefs` does, when the pref changes) or hold the rules (shared/lib/sizePrefs.ts).
 // Owner layer: renderer/pages/settings. Why: AppearanceCard stays short; the rows use the same `.pref` look as the others.
-// Covering test: test/pe3-size.test.ts, test/pe4-caps.test.ts, test/screens-settings-guide.test.ts.
+// Covering test: test/pe3-size.test.ts, test/pe4-caps.test.ts, test/pe5-tips.test.ts, test/screens-settings-guide.test.ts.
 import { usePrefs } from '../../../../shared/lib/prefs';
 import {
   LETTERS_LABEL,
@@ -14,6 +14,7 @@ import {
   type Letters,
 } from '../../../../shared/lib/sizePrefs';
 import { DOCK_LABEL, dockOf, type Dock } from '../../../../shared/lib/dockPrefs';
+import { TIPS_LABEL, TIPS_ROW, tipsOf, type Tips } from '../../../../shared/lib/tipsPrefs';
 import { CAPS_ROW, capsOn } from '../../../../shared/lib/capsInput';
 import { useStore } from '../../../../shared/model';
 import { Segmented, Switch } from '../../../../shared/ui';
@@ -73,6 +74,25 @@ export function DockRow() {
         value={dockOf(prefs)}
         onChange={(v: Dock) => set('dock', v)}
         items={(['narrow', 'wide'] as Dock[]).map((d) => ({ value: d, label: DOCK_LABEL[d] }))}
+      />
+    </div>
+  );
+}
+
+/** «Βοήθεια στα πεδία» (PE.5): after the width row. `applyPrefs` puts it on the root as `data-tips`; the field labels do not re-render. */
+export function TipsRow() {
+  const { prefs, set } = usePrefs();
+  return (
+    <div className="pref">
+      <div>
+        <b>{TIPS_ROW.title}</b>
+        <small>{TIPS_ROW.help}</small>
+      </div>
+      <Segmented
+        small={true}
+        value={tipsOf(prefs)}
+        onChange={(v: Tips) => set('tips', v)}
+        items={(['q', 'hover', 'off'] as Tips[]).map((t) => ({ value: t, label: TIPS_LABEL[t] }))}
       />
     </div>
   );

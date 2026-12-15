@@ -11,6 +11,7 @@ import { HK, hkRowLabel } from '../../../../../shared/unit';
 import { HkHeadFields, HkRowsButton, UnitKindField } from '../../../../features/hk-rows';
 import { UnitKindDialog } from '../../../../features/unit-kind';
 import { Button, Card, Segmented } from '../../../../shared/ui';
+import { tipProps } from '../../../../shared/lib/fieldTips';
 import { useUnit } from '../../model/useUnit';
 
 type UnitModel = ReturnType<typeof useUnit>;
@@ -29,7 +30,9 @@ const MODES = [
 function modeField(m: UnitModel) {
   return (
     <div className="field">
-      <span className="field__label">Λειτουργία</span>
+      <span className="field__label" {...tipProps('unit.mode')}>
+        Λειτουργία
+      </span>
       <Segmented value={m.mode} onChange={m.setMode} items={MODES} />
       <span className="field__help">
         <b>Κέντρο:</b> όπως σήμερα, μία ΕΣΣΟ τη φορά και «Νέα ΕΣΣΟ» όταν έρχεται η επόμενη σειρά. <b>Μονάδα:</b> σταθερό
@@ -44,7 +47,9 @@ function modeField(m: UnitModel) {
 function headerLines(m: UnitModel) {
   return (
     <div className="field">
-      <span className="field__label">Κεφαλίδα εντύπων (3 γραμμές)</span>
+      <span className="field__label" {...tipProps('unit.head')}>
+        Κεφαλίδα εντύπων (3 γραμμές)
+      </span>
       <div className="field-row">
         {[0, 1, 2].map((i) => (
           <input
@@ -69,7 +74,11 @@ function cadreCounts(m: UnitModel) {
   const { s, setS, state } = m;
   return (
     <div className="field">
-      <span className="field__label" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+      <span
+        className="field__label"
+        style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}
+        {...tipProps('unit.cadre')}
+      >
         Στελέχη ανά βαθμό ({HK()}, στήλη «Τοποθετημένοι») <HkRowsButton />
       </span>
       <div className="settings-grid">

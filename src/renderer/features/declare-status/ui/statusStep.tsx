@@ -7,6 +7,7 @@ import type { ChangeEvent, KeyboardEvent } from 'react';
 import { TYPES } from '../../../../shared/domain';
 import { cx } from '../../../shared/lib/cx';
 import { Alert, Badge, Button, Dialog } from '../../../shared/ui';
+import { tipProps } from '../../../shared/lib/fieldTips';
 import { CATS, CAT_NAME } from '../model/statusPicks';
 import type { Declare } from '../model/useDeclare';
 import { StatusTiles } from './StatusTiles';
@@ -47,7 +48,7 @@ function statusSearch(d: Declare) {
   const { q, setQ, catF, setCatF, medPicks, shown, choose, toDates } = d;
   return (
     <div className="field">
-      <label className="field__label" htmlFor="dsq">
+      <label className="field__label" htmlFor="dsq" {...tipProps('declare.status')}>
         Ποια κατάσταση δηλώνεις;
       </label>
       <input
