@@ -5,6 +5,7 @@
 // Does NOT: change the choice of one day (`setHkaiLv`) or draw anything.
 // Owner layer: renderer/shared/model. Why: two screens need the same action, and features may not import pages.
 // Covering test: test/hkai-leaves-closed.test.ts.
+import { dm } from '../../../shared/dates';
 import { hkToggle } from '../../../shared/domain';
 import { HK } from '../../../shared/unit';
 import { useToast } from '../ui';
@@ -24,4 +25,19 @@ export function useLeavesAlways() {
     return !!ok;
   };
   return { always };
+}
+
+/**
+ * «Γράψε τις σήμερα» from the export result: the leaves of ONE day go on the back page (`setHkaiLv`, one undo, as the
+ * switch above the preview of the ΗΚΑΙ). The made file is refreshed by the automatic rewrite.
+ * @returns the function `(date) => saved`
+ */
+export function useLeavesToday() {
+  const { run } = useStore();
+  const toast = useToast();
+  return async (date: string): Promise<boolean> => {
+    const ok = await run({ t: 'setHkaiLv', date, on: true }, false);
+    if (ok) toast({ text: 'Οι άδειες γράφονται στο «3. Άδειες» της ' + dm(date) });
+    return !!ok;
+  };
 }

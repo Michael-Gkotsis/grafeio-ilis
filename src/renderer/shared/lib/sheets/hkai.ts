@@ -22,6 +22,7 @@ import {
 } from '../../../../shared/hkaiText';
 import { hkOffText } from '../../../../shared/cadre';
 import { hkaiVeh } from '../../../../core/assets/vehicles';
+import { dutyNcos } from '../../../../core/cadre/dutyNcos';
 import { E, type Cell, type SheetModel } from './model';
 import { sigRows } from './sigRows';
 
@@ -74,8 +75,13 @@ function hkaiFrontCounts(s: AppState, h: Hkai, rows: (Cell | null)[][]) {
   );
   x = sum(R.nco);
   rows.push(line('ΣΥΝΟΛΟ ΟΠΛΙΤΩΝ', x.n, x.att, x.c, true, pvOf(R.nco)));
-  x = sum([...R.off, ...R.nco]);
-  rows.push(line('ΓΕΝΙΚΟ ΣΥΝΟΛΟ', x.n, x.att, x.c, true, pvOf([...R.off, ...R.nco])));
+  // civilians (own rows of the group `civ`): after «ΣΥΝΟΛΟ ΟΠΛΙΤΩΝ», inside only «ΓΕΝΙΚΟ ΣΥΝΟΛΟ»
+  rows.push(
+    ...R.civ.map((r) => line(hkRowLabel(r, s.settings), h.rank[r].n, h.rank[r].attached, h.rank[r].c, false, pv[r])),
+  );
+  const all = [...R.off, ...R.nco, ...R.civ];
+  x = sum(all);
+  rows.push(line('ΓΕΝΙΚΟ ΣΥΝΟΛΟ', x.n, x.att, x.c, true, pvOf(all)));
 }
 
 // ΗΚΑΙ μπροστινό (δείγμα 15)
@@ -207,7 +213,7 @@ function hkaiBackOrgans({ s, date, L, name, og, tx, egr, dia, leaves, puns, reqs
     [E('Υπαξιωματικοί:', '', 6), ...L(3, 'ΑΔΕΙΕΣ', leaves)],
     [E(og.ly ? 'Λ/Υ: ' + name(og.ly) : '', 'w', 6), ...L(4, 'ΠΟΙΝΕΣ', puns)],
     [E(og.dy ? 'Δ/Υ: ' + name(og.dy) : '', 'w', 6), ...L(5, 'ΑΙΤΗΣΕΙΣ', reqs)],
-    [E('', '', 6), ...L(6, 'ΛΟΙΠΑ', tx.loi || '')],
+    [E(dutyNcos(s, date), 'w', 6), ...L(6, 'ΛΟΙΠΑ', tx.loi || '')],
   ];
 }
 

@@ -9,8 +9,8 @@ import { useEffect, useState } from 'react';
 import { HK_COLS_MAX, hkColsOf } from '../../../../shared/ranks';
 import { HK_COL_NAME_MAX, HK_COL_SHORT_MAX, type HkColInput } from '../../../../shared/hkCols';
 import { HK } from '../../../../shared/unit';
-import { usePending } from '../../../shared/lib/pending';
-import { useStore } from '../../../shared/model';
+import { requestLeave, usePending } from '../../../shared/lib/pending';
+import { useNav, useStore } from '../../../shared/model';
 import { Alert, Button, Card, Segmented, useToast } from '../../../shared/ui';
 
 const GRP: ['kol' | 'abs', string][] = [
@@ -48,6 +48,7 @@ function colRow(
   i: number,
   set: (i: number, patch: Partial<HkColInput>) => void,
   drop: (i: number) => void,
+  onLeave: () => void,
 ) {
   return (
     <div key={x.key || 'n' + i} className="field-row" style={{ alignItems: 'flex-end' }}>
@@ -85,6 +86,11 @@ function colRow(
           onChange={(e) => set(i, { short: e.target.value })}
         />
       </div>
+      {x.key && x.grp === 'abs' && (
+        <Button size="sm" variant="outline" onClick={() => onLeave()}>
+          Είδος άδειας για αυτή τη στήλη…
+        </Button>
+      )}
       <Button size="sm" variant="ghost" onClick={() => drop(i)}>
         Σβήσε
       </Button>
@@ -97,6 +103,9 @@ export function HkColsCard() {
   const { rows, setRows, saved, dirty, save } = useHkColsState();
   const set = (i: number, patch: Partial<HkColInput>) =>
     setRows(rows.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const nav = useNav();
+  // P-044: the leave kind that counts in an own column is made in «Είδη άδειας»; the row opens that list straight
+  const toLeaveKinds = () => requestLeave(() => nav.set({ tab: 'lists', list: 'leaveKinds' }));
   const gone = saved.filter((x) => !rows.some((r) => r.key === x.key));
   return (
     <Card title="Δικές μου στήλες">
@@ -105,7 +114,7 @@ export function HkColsCard() {
         τύπος του συνόλου και οι «Διαθέσιμοι» τη μετράνε.
       </p>
       {rows.length === 0 && <p className="muted">Δεν έχεις δικές σου στήλες. Η {HK()} βγαίνει όπως το έντυπο.</p>}
-      {rows.map((x, i) => colRow(x, i, set, (k) => setRows(rows.filter((_, j) => j !== k))))}
+      {rows.map((x, i) => colRow(x, i, set, (k) => setRows(rows.filter((_, j) => j !== k)), toLeaveKinds))}
       {gone.length > 0 && (
         <Alert tone="warn">
           <span>

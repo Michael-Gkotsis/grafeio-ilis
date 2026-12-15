@@ -5,9 +5,9 @@
 // Does NOT: save anything (the inner cards do) or remember the fold (local state: each visit starts again).
 // Owner layer: renderer/pages/hkai. Why: U13, so the work of the day is not pushed down by cards that stay the same.
 // Covering test: test/screens-main.test.ts, test/hkai-view.test.ts.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { HkHeadCard } from '../../../features/hk-rows';
-import { useStore } from '../../../shared/model';
+import { useNav, useStore } from '../../../shared/model';
 import { Card } from '../../../shared/ui';
 import { HK } from '../../../../shared/unit';
 import { cadreRankText, hkHeadText, hkSectionsCount } from '../model/view';
@@ -17,9 +17,19 @@ import { HkaiSectionsCard } from './HkaiSectionsCard';
 /** The card; `warn` = no cadre entered yet (starts open, and `CadreCard` shows its warning). */
 export function HkaiSettingsCard({ warn }: { warn: boolean }) {
   const { state } = useStore();
-  const [open, setOpen] = useState(warn);
+  const nav = useNav();
+  const [open, setOpen] = useState(warn || !!nav.params.hkset);
+  const top = useRef<HTMLDivElement>(null);
+  // «Ρυθμίσεις ΗΚΑΙ…» of the menu and the settings search open this card here (P-065); the mark is taken off at once
+  useEffect(() => {
+    if (!nav.params.hkset) return;
+    nav.set({ hkset: undefined });
+    setOpen(true);
+    top.current?.scrollIntoView?.({ block: 'start' });
+  }, [nav.params.hkset]); // eslint-disable-line react-hooks/exhaustive-deps
   const [on, all] = hkSectionsCount(state.settings);
   return (
+    <div ref={top}>
     <Card
       title={'Ρυθμίσεις της ' + HK()}
       open={open}
@@ -45,5 +55,6 @@ export function HkaiSettingsCard({ warn }: { warn: boolean }) {
         <HkaiSectionsCard />
       </div>
     </Card>
+    </div>
   );
 }

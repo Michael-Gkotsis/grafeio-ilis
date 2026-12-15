@@ -14,7 +14,7 @@ import { SourcesAlert, useSourceStatus } from '../../../widgets/sources-alert';
 import { Alert, PageHeader } from '../../../shared/ui';
 import { dutyStartOf } from '../../../../shared/domain';
 import { isShown } from '../../../shared/lib/shown';
-import { useOrg, useReadOnly } from '../../../shared/model';
+import { useHkaiGap, useOrg, useReadOnly } from '../../../shared/model';
 import { childDone, childTasks } from '../model/readOnly';
 import { useToday } from '../model/useToday';
 import { todayDone, usbWhen } from '../model/done';
@@ -42,6 +42,7 @@ export function TodayScreen() {
   const org = ro ? null : ownOrg;
   const [sending, setSending] = useState(false);
   const { state, today, tomorrow, boot, nav, usb, forms, setForms, due, pm, c, empty, kol, wOut, scan } = t;
+  const hkGap = useHkaiGap(state, today);
   const status = useSourceStatus();
   const made = status.forms;
   if (!c.total && !ro) return onboarding(state, nav); // its buttons fill the own office: never a copy
@@ -86,7 +87,7 @@ export function TodayScreen() {
           usbWhen: usbWhen(boot.lastUsb, today),
           readOnly: ro,
         })}
-        {lochosNow(boxes)}
+        {lochosNow(boxes, hkGap)}
       </div>
       {!ro && <SourcesAlert />}
       <TodayJobs tasks={tasks} done={done} today={today} />

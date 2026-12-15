@@ -4,7 +4,7 @@
 // Owner layer: renderer/pages/strength. Why: moved from screens/other.ts (Phase 6); htm became TSX with the same
 //   text nodes, keys and hook order; U12 gave it its own `strength__*` look.
 // Covering test: test/screens-main.test.ts, test/strength-page-view.test.ts.
-import { Writable } from '../../../shared/model';
+import { Writable, useHkaiGap, useStore } from '../../../shared/model';
 import { useState } from 'react';
 import { ActiveFilter, Button, Card, DateBar, PageHeader, Strip } from '../../../shared/ui';
 import { DOW_FULL, dmy, parseD } from '../../../../shared/dates';
@@ -16,8 +16,10 @@ import { SvRows } from './SvRows';
 /** The «Δύναμη» page: counters, the sum line, search and platoon filter, and the cards with their groups. */
 export function StrengthScreen() {
   const s = useStrength();
+  const { state } = useStore();
   const { v, date, today, tomorrow, cat, q, setQ, dq, unit, setUnit, units, filtering, nav } = s;
   const [how, setHow] = useState(false);
+  const hkGap = useHkaiGap(state, date);
   return (
     <div className="strength-page">
       <PageHeader
@@ -52,6 +54,7 @@ export function StrengthScreen() {
         note={(d: string) => (d === date ? 'στις ' + v.time : null)}
       />
       <StrengthKpis v={v} cat={cat} onPick={s.pick} />
+      {hkGap && <p className="note strength__hkgap">{hkGap}</p>}
       <div className="strength__bar">
         <input
           type="search"

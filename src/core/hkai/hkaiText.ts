@@ -280,9 +280,12 @@ export const hkaiLeavesClosed = (s: AppState, d: ISODate): number => {
   return cadre.length + soldiers.length;
 };
 /** The sentence of the warning for `n` leaves that are not on the back page (check of the export, ΗΚΑΙ screen). */
-export const leavesClosedText = (n: number): string =>
-  (n === 1 ? '1 άδεια ξεκινά' : n + ' άδειες ξεκινούν') +
+const LEAVES_CLOSED_TAIL =
   ' σήμερα, αλλά δεν γράφονται στις «ΑΔΕΙΕΣ» της πίσω σελίδας: ο διακόπτης «Άδειες στο 3. Άδειες» είναι κλειστός.';
+export const leavesClosedText = (n: number): string =>
+  (n === 1 ? '1 άδεια ξεκινά' : n + ' άδειες ξεκινούν') + LEAVES_CLOSED_TAIL;
+/** True for the warning made by `leavesClosedText`: the export result then offers «Γράψε τις σήμερα» / «Γράφε τις πάντα» (P-219). */
+export const isLeavesClosedWarning = (w: string): boolean => w.endsWith(LEAVES_CLOSED_TAIL);
 /**
  * Warnings of the export result of an ΗΚΑΙ of day `d` (not blocking, no confirmation): the sentence of
  * `leavesClosedText` when leaves start that day and the switch is off; empty otherwise.

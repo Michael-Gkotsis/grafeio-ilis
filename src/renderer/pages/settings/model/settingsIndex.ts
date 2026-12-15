@@ -12,6 +12,8 @@ import { SET_SECTIONS, dutySubOf, groupOf, sectionLabel } from './screenView';
 export interface TabWhere {
   tab: string;
   dsub?: string;
+  /** The form the card opens on (`sform` route parameter), e.g. the signatures of the «outs» form (P-045). */
+  form?: string;
 }
 
 /** A setting that lives inside another screen: the route to open it and how the path names it. */
@@ -45,7 +47,7 @@ export const ROUTES = {
   order: { view: 'guard', params: { gopen: 'order' }, screen: 'Υπηρεσίες', part: 'Κανόνες › Πώς διαλέγει η εφαρμογή' },
   hours: { view: 'guard', params: { gopen: 'hours' }, screen: 'Υπηρεσίες', part: 'Κανόνες › Ώρες' },
   fixed: { view: 'guard', screen: 'Υπηρεσίες', part: 'Μόνιμοι Λ/Υ' },
-  hkai: { view: 'hkai', screen: 'ΗΚΑΙ', part: 'Ενότητες' },
+  hkai: { view: 'hkai', params: { hkset: '1' }, screen: 'ΗΚΑΙ', part: 'Ρυθμίσεις της ΗΚΑΙ › Ενότητες' },
   outs: { view: 'outs', screen: 'Εξοδούχοι', part: 'Μορφή' },
   codes: { view: 'people', params: { ptab: 'imer' }, screen: 'Δυναμολόγιο', part: 'Ημερολόγιο › Κωδικοί' },
   layout: { view: 'guard', screen: 'Υπηρεσίες', part: 'Θέσεις στο χαρτί…' },
@@ -128,8 +130,8 @@ const SETTING_ROWS: SettingEntry[] = [
   },
   { label: 'Ώρα ΗΚΑΙ', words: 'Κανόνες Ώρες 08:00', where: ROUTES.hours, home: 'outs' },
   {
-    label: 'Ενότητες ΗΚΑΙ, οχήματα, «Προβλέπονται», κεφαλίδα',
-    words: 'Ενότητες',
+    label: 'Ενότητες ΗΚΑΙ, οχήματα, «Άδειες στο 3. Άδειες», «Προβλέπονται», κεφαλίδα',
+    words: 'Ενότητες Τα οχήματα δεν μπαίνουν στην ΗΚΑΙ Από το μητρώο οχημάτων άδειες 3. Άδειες διακόπτης',
     where: ROUTES.hkai,
     home: 'outs',
   },
@@ -143,7 +145,7 @@ const SETTING_ROWS: SettingEntry[] = [
   {
     label: 'Υπογραφές στη σελίδα 2 των Εξοδούχων',
     words: 'Μονάδα και έντυπα Υπογραφές Εξοδούχοι',
-    where: at('sigs'),
+    where: { tab: 'sigs', form: 'outs' },
     home: 'outs',
   },
   {

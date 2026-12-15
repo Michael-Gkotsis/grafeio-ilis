@@ -94,12 +94,13 @@ export interface HkColDef {
   grp: 'kol' | 'abs';
   short?: string;
 }
-// name: name (and key) of the row · grp: officers or enlisted · after: below which row (empty = at the end of the
+// name: name (and key) of the row · grp: officers, enlisted or civilians (`civ`, additive: an older version reads it as
+// enlisted; the rows come after «ΣΥΝΟΛΟ ΟΠΛΙΤΩΝ» and count only in «ΓΕΝΙΚΟ ΣΥΝΟΛΟ») · after: below which row (empty = at the end of the
 // group)
 // ranks: ranks that count in it (cadre and soldiers), instead of the row they would get
 export interface HkRowDef {
   name: string;
-  grp: 'off' | 'nco';
+  grp: 'off' | 'nco' | 'civ';
   after?: string;
   ranks?: string[];
 }

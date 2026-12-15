@@ -230,13 +230,13 @@ describe('ΗΚΑΙ «Κατάσταση οχημάτων» από το μητρ�
     const b = (await fillHkai(T('hkai.xlsx'), withReg, D)).data;
     expect(Buffer.compare(Buffer.from(a as any), Buffer.from(b as any))).toBe(0);
     expect(await cells(withReg)).toEqual(['1/4 ΤΟΝΩΝ', '2', '1', '0', '1']);
-    // ανοιχτή, με χειρόγραφο μόνο το είδος: το υπόλοιπο από το μητρώο
+    // ανοιχτή: μία γραμμή για κάθε είδος οχήματος με δικούς της αριθμούς, το χειρόγραφο «Είδος» δεν μπαίνει (PR 2.23)
     const on = run(reg(), {
       t: 'setSettings',
       settings: { hkai: { vehReg: true, veh: { type: '1/4 τόνων' } } },
       text: 'x',
     });
-    expect(await cells(on)).toEqual(['1/4 ΤΟΝΩΝ', '5', '2', '2', '1']);
+    expect(await cells(on)).toEqual(['ΤΡΟΧΟΦΟΡΑ', '3', '1', '2', '0']);
     // κλειστή η ενότητα «Όχημα»: κανένας αριθμός, ούτε από το μητρώο
     const off = run(reg(), { t: 'setSettings', settings: { hkai: { vehReg: true, off: ['veh'] } }, text: 'x' });
     expect(await cells(off)).toEqual(['1/4 τόνων', null, null, null, null]); // το είδος είναι το κείμενο του εντύπου

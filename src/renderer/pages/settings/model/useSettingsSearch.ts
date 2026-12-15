@@ -60,7 +60,7 @@ export function useSettingsSearch(section: string, dsub: string | undefined): Se
       scroll.current = true;
       setQ('');
       const where = entry.where;
-      if (isTabWhere(where)) nav.set({ tab: where.tab, dsub: where.dsub });
+      if (isTabWhere(where)) nav.set({ tab: where.tab, dsub: where.dsub, sform: where.form });
       else nav.go(where.view, where.params);
     });
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {

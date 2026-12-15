@@ -297,6 +297,8 @@ export interface HkBack {
   off?: string;
   ly?: string;
   dy?: string;
+  /** the line under Δ/Υ: the cadre NCO of the day (PR 2.23) */
+  nco?: string;
   date?: string;
   night?: string;
   day24?: string;
@@ -346,6 +348,7 @@ export function mapHkBack(rows: XlValue[][], merges: Rect[], place: string): HkB
   out.off = below(/^(ΑΞΙΩΜΑΤΙΚΟΙ\s*:?|ΑΞΚΟΙ\s*:)$/);
   out.ly = below(UPX);
   out.dy = below(UPX, 2);
+  out.nco = below(UPX, 3);
   const pl = tnorm(place).replace(/[^Α-ΩA-Z]/g, '');
   const d = pl
     ? cs.filter((x) => x.t.replace(/[^Α-ΩA-Z,]/g, '').startsWith(pl + ',')).sort((a, b) => b.r - a.r)[0]

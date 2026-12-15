@@ -9,6 +9,7 @@ export { MapOpenCtx, useMapOpen } from './mapOpen';
 export { usePrintFile } from './usePrintFile';
 export { useUsbCopy } from './useUsbCopy';
 export { useLeavesAlways } from './useLeavesAlways';
+export { useHkaiGap } from './useHkaiGap';
 export { useOpenDay, useShownDay } from './useOpenDay';
 export { OrgCtx, useOrg, type OrgValue } from './org';
 export { ScopeCtx, useScope, type ScopeValue } from './scope';
