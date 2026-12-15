@@ -116,4 +116,11 @@ describe('PE.3 build step', () => {
     expect(out).toContain('font-size:var(--t-sm)');
     expect(out).toContain('font-size:1.2em');
   });
+  it('the size of a font shorthand follows --ls, the line height stays', async () => {
+    const css = '.m{font:600 11px/1 var(--f-mono)}.n{font:12px var(--f-body)}.o{font:inherit}';
+    const out = (await postcss([lettersScale()]).process(css, { from: undefined })).css;
+    expect(out).toContain('font:600 calc(11px * var(--ls, 1))/1 var(--f-mono)');
+    expect(out).toContain('font:calc(12px * var(--ls, 1)) var(--f-body)');
+    expect(out).toContain('font:inherit');
+  });
 });
