@@ -19,6 +19,7 @@ import { applyChangesFile } from '../src/main/shared/db/applyChanges';
 import { peekJournal } from '../src/main/shared/db/journalPeek';
 import { takePackAsync } from '../src/main/features/org/packs';
 import { sendPackage } from '../src/main/features/org/sendPack';
+import { takeAnswerBytes, writeAnswer } from '../src/main/features/org/receipts';
 import type { OrgFile } from '../src/core/org';
 import { benchState } from '../bench/state';
 
@@ -98,4 +99,31 @@ describe('package of changes: one day of a company', () => {
     expect(made).toBeLessThanOrEqual(50);
     expect(took).toBeLessThanOrEqual(50);
   }, 120000);
+});
+
+describe('an answer', () => {
+  it('write <= 10 ms, read <= 10 ms (L2.7; the rows are pruned in memory here: the prune itself is one DELETE)', async () => {
+    const company = { id: 'co', level: 'company' as const, name: 'Λόχος' };
+    const unit = { id: 'un', level: 'unit' as const, name: 'Μονάδα' };
+    const orgU: OrgFile = { self: unit, children: [{ ...company, seq: { base: 'b', n: 500 } }], remindDays: 1 };
+    const orgC: OrgFile = { self: company, parent: unit, children: [], remindDays: 1 };
+    const dir = tmp();
+    const env = { head: async () => ({ base: 'b', next: 10000 }), prune: () => {} };
+    const w: number[] = [];
+    const r: number[] = [];
+    for (let i = 0; i < 15; i++) {
+      const t0 = performance.now();
+      const res = writeAnswer(dir, orgU, 'co', `2026-12-15T10:00:${String(i).padStart(2, '0')}`, 't');
+      w.push(performance.now() - t0);
+      if (!res.ok) throw new Error(res.error);
+      const bytes = fs.readFileSync(res.file);
+      const t1 = performance.now();
+      const taken = await takeAnswerBytes({ ...orgC, acked: { base: 'b', n: i } }, bytes, env);
+      r.push(performance.now() - t1);
+      expect(taken.ok && taken.status).toBe('new');
+    }
+    console.log(`l27 perf: answer write ${median(w).toFixed(1)} ms, read ${median(r).toFixed(1)} ms`);
+    expect(median(w)).toBeLessThanOrEqual(10);
+    expect(median(r)).toBeLessThanOrEqual(10);
+  });
 });

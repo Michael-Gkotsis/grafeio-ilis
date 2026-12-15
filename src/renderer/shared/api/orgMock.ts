@@ -33,6 +33,7 @@ export const orgMock: Pick<
   | 'orgOpenInvite'
   | 'orgSend'
   | 'orgTake'
+  | 'orgAnswer'
   | 'orgMirror'
   | 'orgRows'
   | 'orgMerged'
@@ -81,6 +82,11 @@ export const orgMock: Pick<
     if (place === 'folder' && !org.folder) return { ok: false, error: 'Δεν έχεις βάλει κοινό φάκελο.' };
     org = { ...org, sent: { at: addDays(today(), 0) + 'T' + new Date().toTimeString().slice(0, 8), to: parent.id } };
     return { ok: true, file: 'Δοκιμή\\' + org.self.name + ' προς ' + parent.name + '.gil' };
+  },
+  orgAnswer: async (childId) => {
+    const child = org.children.find((c) => c.id === childId);
+    if (!child) return { ok: false, error: 'Αυτό το γραφείο δεν είναι κάτω από εσένα.' };
+    return { ok: true, file: 'Δοκιμή\\' + org.self.name + ' προς ' + child.name + '.gila' };
   },
   orgTake: async () => ({
     ok: true,

@@ -1,7 +1,8 @@
 // Writing and reading the packages of the office exchange, for a folder or a list of files.
 //
 // Purpose: `writePack` (a package into a folder), `packFilesIn`, `takeFiles` (the packages the user picked or a USB
-//   holds), `pollFolder` (the shared folder: only packages addressed to this office, read ones move to `Διαβάστηκαν`).
+//   holds), `pollFolder` (the shared folder: only packages addressed to this office, read ones move to `Διαβάστηκαν`);
+//   L2.7: the same functions read answers `.gila` from above (`AnswerEnv`), and `pollFolderAsync` writes the answers down.
 // Does NOT: open dialogs (ipc.ts), flush the database, or decide when to poll (poll.ts).
 // Owner layer: main (architecture), `features/org`. Takes `TakeEnv` and the org file; returns the new org file, the
 //   caller saves it.
@@ -13,7 +14,8 @@ import { NAME_FIRST, type ChangeSeq, type OrgFile, type PackMeta, type Seq } fro
 import type { JournalRow } from '../../shared/db/journal';
 import type { TakeLine } from '../../../shared/ipc/org';
 import { writeDurable } from '../../files';
-import { PACK_EXT, READ_DIR, freeName, packName } from './names';
+import { ANSWER_EXT, PACK_EXT, READ_DIR, freeName, packName } from './names';
+import { answerChildren, answerFilesIn, readAnswerBytes, takeAnswerBytes, type AnswerEnv } from './receipts';
 import { makeChangePack, makePack, readAnyPack, takePack, takePackAsync, type ApplyJob, type TakeEnv } from './packs';
 
 /** The package meta of this office for the office above (`at` = 'YYYY-MM-DDTHH:MM:SS'), or the Greek reason there is none. */
@@ -125,11 +127,15 @@ async function takeOne(take: Taker, org: OrgFile, file: string): Promise<{ org: 
   }
 }
 
-/** The taker of the app: a package of changes goes into the copy through `apply` (the worker). */
+/** The taker of the app: a package of changes goes into the copy through `apply` (the worker); an answer (`.gila`) through `ans`. */
 const takerOf =
-  (env: TakeEnv, apply: (job: ApplyJob) => Promise<string | null>): Taker =>
+  (env: TakeEnv, apply: (job: ApplyJob) => Promise<string | null>, ans?: AnswerEnv): Taker =>
   (org, bytes, name) =>
-    takePackAsync(env, org, bytes, name, apply);
+    name.toLowerCase().endsWith(ANSWER_EXT)
+      ? ans
+        ? takeAnswerBytes(org, bytes, ans)
+        : { ok: false, error: 'Οι απαντήσεις δεν διαβάζονται εδώ.' }
+      : takePackAsync(env, org, bytes, name, apply);
 
 /**
  * Takes the packages in the given files, one after the other. Every file gets a line. A package of changes is put into the
@@ -140,11 +146,12 @@ export async function takeFilesAsync(
   org: OrgFile,
   files: string[],
   apply: (job: ApplyJob) => Promise<string | null>,
+  ans?: AnswerEnv,
 ): Promise<{ org: OrgFile; lines: TakeLine[] }> {
   const lines: TakeLine[] = [];
   let now = org;
   for (const file of files) {
-    const r = await takeOne(takerOf(env, apply), now, file);
+    const r = await takeOne(takerOf(env, apply, ans), now, file);
     now = r.org;
     lines.push(r.line);
   }
@@ -170,13 +177,18 @@ export function takeFiles(env: TakeEnv, org: OrgFile, files: string[]): { org: O
   return { org: now, lines };
 }
 
-/** Is the file a package addressed to this office? A file still being copied is «not yet». */
-function isMine(file: string, selfId: string): boolean {
+/** Who sent the file, when it is a package or an answer addressed to this office; null otherwise. A file still being copied is «not yet». */
+function senderIfMine(file: string, selfId: string): string | null {
   try {
-    const p = readAnyPack(fs.readFileSync(file));
-    return p.ok && p.meta.to.id === selfId;
+    const bytes = fs.readFileSync(file);
+    if (file.toLowerCase().endsWith(ANSWER_EXT)) {
+      const a = readAnswerBytes(bytes);
+      return a && a.meta.to.id === selfId ? a.meta.from.id : null;
+    }
+    const p = readAnyPack(bytes);
+    return p.ok && p.meta.to.id === selfId ? p.meta.from.id : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -191,27 +203,43 @@ function moveRead(folder: string, file: string, name: string): void {
   }
 }
 
+/** What the unit writes after the poll took packages: the time and the app version of the answer. */
+export interface AnswerOut {
+  at: () => string;
+  appVersion: string;
+}
+
 /**
  * The shared folder: packages addressed to this office are taken; one that was taken (new or not newer) moves into
  * `Διαβάστηκαν`. A package for another office stays; a refused one stays too (the user can update the app and try again).
- * A package of changes is put into the copy by `apply` (the worker job `applyChanges`).
+ * A package of changes is put into the copy by `apply` (the worker job `applyChanges`). L2.7: answers (`.gila`) from the
+ * office above are read with `ans`; with `out`, an answer for each child that sent a package goes into the same folder
+ * (`result.answered` = the files written).
  */
 export async function pollFolderAsync(
   env: TakeEnv,
   org: OrgFile,
   folder: string,
   apply: (job: ApplyJob) => Promise<string | null>,
-): Promise<{ org: OrgFile; lines: TakeLine[] }> {
+  ans?: AnswerEnv,
+  out?: AnswerOut,
+): Promise<{ org: OrgFile; lines: TakeLine[]; answered: string[] }> {
   const lines: TakeLine[] = [];
+  const from = new Set<string>(); // the children whose package was taken (new, old or a ask for a full one)
   let now = org;
-  for (const file of packFilesIn(folder)) {
-    if (!isMine(file, now.self.id)) continue;
-    const r = await takeOne(takerOf(env, apply), now, file);
+  for (const file of [...packFilesIn(folder), ...answerFilesIn(folder)]) {
+    const sender = senderIfMine(file, now.self.id);
+    if (sender === null) continue;
+    const r = await takeOne(takerOf(env, apply, ans), now, file);
     now = r.org;
     lines.push(r.line);
-    if (r.line.status !== 'refused') moveRead(folder, file, r.line.file);
+    if (r.line.status === 'refused') continue;
+    moveRead(folder, file, r.line.file);
+    if (!file.toLowerCase().endsWith(ANSWER_EXT)) from.add(sender);
   }
-  return { org: now, lines };
+  const ids = [...from].flatMap((id) => (now.children.some((c) => c.id === id) ? [id] : []));
+  const answered = out && ids.length ? answerChildren(folder, now, ids, out.at(), out.appVersion) : [];
+  return { org: now, lines, answered };
 }
 
 /** `pollFolderAsync` for full packages only (a package of changes is refused and stays in the folder). */
@@ -219,7 +247,7 @@ export function pollFolder(env: TakeEnv, org: OrgFile, folder: string): { org: O
   const lines: TakeLine[] = [];
   let now = org;
   for (const file of packFilesIn(folder)) {
-    if (!isMine(file, now.self.id)) continue;
+    if (senderIfMine(file, now.self.id) === null) continue;
     const r = takeFiles(env, now, [file]);
     now = r.org;
     lines.push(...r.lines);

@@ -1,5 +1,6 @@
-// L2.6 (slow tier): three companies change data for 60 days; packages come late, twice, out of order, some are lost, the
-// journal base is renewed once (a restore), and at the end every copy equals its owner. Seeds 1..20 (`SEEDS=n` for more).
+// L2.6 + L2.7 (slow tier): three companies change data for 60 days; packages come late, twice, out of order, some are lost, the
+// journal base is renewed once (a restore), the answers (real `.gila` files, written by the unit code and read by the company code)
+// come late, twice, out of order or never, and at the end every copy equals its owner and no journal has a row up to its `acked`. Seeds 1..20 (`SEEDS=n` for more).
 import { describe, it, expect, beforeAll } from 'vitest';
 import fs from 'fs';
 import os from 'os';
@@ -12,6 +13,7 @@ import { applyChangesFile } from '../src/main/shared/db/applyChanges';
 import { peekJournal } from '../src/main/shared/db/journalPeek';
 import { takePackAsync } from '../src/main/features/org/packs';
 import { sendPackage } from '../src/main/features/org/sendPack';
+import { takeAnswerBytes, writeAnswer, type AnswerEnv } from '../src/main/features/org/receipts';
 import type { OrgFile } from '../src/core/org';
 import type { AppState } from '../src/shared/domain';
 import { fakePeople } from './fixtures';
@@ -36,7 +38,7 @@ function rng(seed: number) {
 }
 type Rng = ReturnType<typeof rng>;
 
-const tally = { full: 0, changes: 0, old: 0, needFull: 0 };
+const tally = { full: 0, changes: 0, old: 0, needFull: 0, answers: 0 };
 let SQL: SqlJsStatic;
 beforeAll(async () => {
   SQL = await initSqlJs({ locateFile: () => WASM });
@@ -104,12 +106,14 @@ interface Desk {
   out: string;
   org: OrgFile;
   restored: boolean;
+  ans: AnswerEnv;
 }
 
 function runSeed(seed: number) {
   return async () => {
     const r = rng(seed);
     const data = tmp();
+    const adir = tmp();
     const tenvOf = (st: Store) => ({ dataDir: data, schema: SCHEMA_VERSION, validate: (f: string) => st.validate(f) });
     let orgU: OrgFile = { self: unit, children: [], remindDays: 1 };
     const desks: Desk[] = [];
@@ -119,6 +123,13 @@ function runSeed(seed: number) {
       const st = new Store(dir, WASM);
       await st.open();
       st.setJournal({ office: self.id, desk: 'main' });
+      const ans: AnswerEnv = {
+        head: async () => {
+          st.flush();
+          return (await peekJournal(WASM, path.join(dir, 'ilh.db'))).head;
+        },
+        prune: (n) => st.pruneJournal(n),
+      };
       desks.push({
         id: self.id,
         st,
@@ -126,11 +137,16 @@ function runSeed(seed: number) {
         out: tmp(),
         org: { self, parent: unit, children: [], remindDays: 1 },
         restored: false,
+        ans,
       });
       orgU = { ...orgU, children: [...orgU.children, self] };
     }
     const env = { schema: SCHEMA_VERSION, appVersion: 't' };
     const queue: { due: number; desk: Desk; file: string }[] = [];
+    const answers: { due: number; desk: Desk; file: string }[] = [];
+    let clock = 0;
+    let curDay = 0;
+    let settling = false;
     const sendFrom = async (dk: Desk, at: string) => {
       dk.st.flush();
       const file = path.join(dk.dir, 'ilh.db');
@@ -151,9 +167,23 @@ function runSeed(seed: number) {
         if (res.org.children.find((c) => c.id === dk.id)?.needFull) tally.needFull++;
         orgU = res.org;
       }
-      // the office above answers at random (L2.7 will do it): the sender then knows the position of the copy
-      const child = orgU.children.find((c) => c.id === dk.id);
-      if (r.chance(0.6) && child) dk.org = { ...dk.org, acked: child.seq };
+      // the office above answers (a real file): the answer may be lost, late, twice or out of order
+      const stamp = `2026-12-01T10:${String(Math.floor(clock / 60) % 60).padStart(2, '0')}:${String(clock++ % 60).padStart(2, '0')}`;
+      const w = writeAnswer(adir, orgU, dk.id, stamp, 't');
+      if (!w.ok) return; // the unit holds no position yet (a full package with no base)
+      tally.answers++;
+      if (!settling && r.chance(0.3)) return; // lost
+      for (let c = 0, n = !settling && r.chance(0.2) ? 2 : 1; c < n; c++)
+        answers.push({ due: settling ? 0 : curDay + r.int(4), desk: dk, file: w.file });
+    };
+    const readAnswers = async (due: number) => {
+      const ready = answers.filter((q) => q.due <= due);
+      for (const q of ready) answers.splice(answers.indexOf(q), 1);
+      for (const q of [...ready].sort(() => r.next() - 0.5)) {
+        const res = await takeAnswerBytes(q.desk.org, fs.readFileSync(q.file), q.desk.ans);
+        expect(res.ok).toBe(true);
+        if (res.ok) q.desk.org = res.org;
+      }
     };
     const take = async (due: number) => {
       const ready = queue.filter((q) => q.due <= due);
@@ -161,6 +191,7 @@ function runSeed(seed: number) {
       for (const q of [...ready].sort(() => r.next() - 0.5)) await deliver(q.desk, q.file);
     };
     for (let d = 0; d < DAYS; d++) {
+      curDay = d;
       for (const dk of desks) for (let i = 0, n = r.int(4); i < n; i++) mutate(dk.st, r, d);
       const rest = desks.find((x) => !x.restored && r.chance(0.02));
       if (rest) {
@@ -176,17 +207,22 @@ function runSeed(seed: number) {
         for (let c = 0; c < copies; c++) queue.push({ due: d + r.int(4), desk: dk, file });
       }
       await take(d);
+      await readAnswers(d);
     }
     await take(Infinity);
+    await readAnswers(Infinity);
+    settling = true;
     // settle: a normal send; when a copy needs a full package, the ask goes up (the sender forgets the answer)
     for (const dk of desks) {
       for (let round = 0; round < 3; round++) {
-        const child = orgU.children.find((c) => c.id === dk.id);
-        dk.org = { ...dk.org, acked: child?.needFull ? undefined : child?.seq };
         await deliver(dk, await sendFrom(dk, `2027-01-01T10:00:0${round}`));
+        await readAnswers(Infinity); // the answer of this round (never lost here)
         if (!orgU.children.find((c) => c.id === dk.id)?.needFull) break;
       }
       dk.st.flush();
+      const acked = dk.org.acked;
+      const head = (await peekJournal(WASM, path.join(dk.dir, 'ilh.db'))).head;
+      if (acked && acked.base === head.base) expect(head.first).toBeGreaterThan(acked.n); // confirmed rows are gone
       expect(stateOf(path.join(data, 'orgs', dk.id, 'ilh.db'))).toEqual(stateOf(path.join(dk.dir, 'ilh.db')));
     }
   };
@@ -201,6 +237,6 @@ describe('the runs were not trivial', () => {
     expect(tally.changes).toBeGreaterThan(SEEDS);
     expect(tally.old).toBeGreaterThan(0);
     expect(tally.full).toBeGreaterThan(SEEDS);
-    console.log('l26 slow tally', JSON.stringify(tally));
+    console.log('l27 slow tally', JSON.stringify(tally));
   });
 });
