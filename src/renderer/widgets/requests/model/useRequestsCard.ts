@@ -10,6 +10,7 @@ import { rkShort } from '../../../entities/person';
 import { useNav, useStore } from '../../../shared/model';
 import { useToast } from '../../../shared/ui';
 import { seatLosses } from './duties';
+import { needsHour, usualHour } from './hourAsk';
 import { useManyApprove } from './useManyApprove';
 import { decisionToast, sortedRequests } from './view';
 
@@ -46,15 +47,15 @@ export function useRequestsCard(date: string) {
   const waitN = other.filter(isWaiting).length;
   // the answers of many at once («Έγκριση επιλεγμένων»); its rows stay where they are too
   const bulk = useManyApprove([...list, ...other], (ids) => setAnswered((a) => new Set([...a, ...ids])));
-  const [ask, setAsk] = useState<{ r: PersonRequest; plan: StatusPlan } | null>(null);
+  const [ask, setAsk] = useState<{ r: PersonRequest; plan: StatusPlan; hour?: string } | null>(null);
   const del = async (r: PersonRequest) => {
     if (await run({ t: 'deleteRequest', id: r.id }, false))
       toast({ text: 'Διαγράφηκε η αίτηση του ' + rkShort(pm.get(r.pid)!), actions: [undoMark()] });
   };
   // top: the new leave shows in the grids where it overlaps another (Michael, 28/11)
-  const decide = async (r: PersonRequest, ok: boolean | null, top?: boolean) => {
+  const decide = async (r: PersonRequest, ok: boolean | null, top?: boolean, fromTime?: string) => {
     const losses = ok ? seatLosses(state, r, today) : [];
-    if (!(await run({ t: 'decideRequest', id: r.id, ok, ...(top ? { top: true } : {}) }, false))) return;
+    if (!(await run({ t: 'decideRequest', id: r.id, ok, ...(top ? { top: true } : {}), ...(fromTime ? { fromTime } : {}) }, false))) return;
     setAnswered((a) => new Set(a).add(r.id));
     bulk.untick(r.id);
     if (losses.length) bulk.addLost(losses);
@@ -64,7 +65,9 @@ export function useRequestsCard(date: string) {
   // duties that become empty or days in the past ask first
   const approve = (r: PersonRequest) => {
     const plan = approvalPlan(state, r, today);
-    if (plan && planNeedsOk(plan)) setAsk({ r, plan });
+    // Q1 (P-117): a leave with no departure hour asks for it, with the usual hour (the first exit of that day) written in
+    const hour = needsHour(r) ? usualHour(state, r) : undefined;
+    if (plan && (hour || planNeedsOk(plan))) setAsk({ r, plan, hour });
     else decide(r, true);
   };
   return { ...bulk, state, today, nav, edit, setEdit, pm, list, other, waitN, ask, setAsk, del, decide, approve };

@@ -14,7 +14,7 @@ import type { RequestsCardModel } from '../model/useRequestsCard';
 
 /** Tick all the waiting requests, and approve the ticked ones with one press. */
 export function ManyBar({ m }: { m: RequestsCardModel }) {
-  const { waiting, many, tickAll, approveMany } = m;
+  const { waiting, many, tickAll, approveMany, hourFor, hourText, setHourText, badHour } = m;
   if (waiting.length < 2) return null;
   const all = many.length === waiting.length;
   return (
@@ -24,12 +24,24 @@ export function ManyBar({ m }: { m: RequestsCardModel }) {
       </Button>
       <Button
         size="sm"
-        disabled={!many.length}
+        disabled={!many.length || badHour}
         data-tip="Διάλεξε πρώτα τις αιτήσεις με το τικ δίπλα στο όνομα"
         onClick={approveMany}
       >
         {'Έγκριση επιλεγμένων' + (many.length ? ' (' + many.length + ')' : '')}
       </Button>
+      {hourFor && (
+        <label className="req-many__hour" data-tip="Η ώρα που φεύγουν όσοι δεν έχουν ώρα αναχώρησης. Χωρίς ώρα δεν δουλεύει ο έλεγχος πριν από άδεια.">
+          Ώρα αναχώρησης{' '}
+          <input
+            className="ui-input"
+            size={6}
+            aria-label="Ώρα αναχώρησης"
+            value={hourText ?? hourFor}
+            onChange={(e) => setHourText(e.target.value)}
+          />
+        </label>
+      )}
     </div>
   );
 }

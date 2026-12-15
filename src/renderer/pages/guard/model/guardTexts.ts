@@ -137,3 +137,6 @@ export async function fillWeekend(
   const t = fillWarnToast(plain, state, ns, psk, cmdText, setRules);
   toast({ ...t, actions: [undoMark(), ...t.link] });
 }
+
+/** PR 2.19 (Q7, P-205): why a second duty on one day in a training centre needs a written reason. */
+export const TWO_RULE_TXT = 'Σε αυτή τη μονάδα δεν επιτρέπονται δύο υπηρεσίες την ίδια μέρα. Γράψε αιτία για να μπει και στις δύο.';

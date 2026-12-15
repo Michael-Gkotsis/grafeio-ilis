@@ -73,6 +73,7 @@ export interface Settings {
   layout?: Partial<Record<LayoutForm, Layout>>; // where the user moved signatures, header, date on the paper, layout.ts
   outputDir: string; // folder for the Excel files (empty = default)
   fixed: Partial<Record<string, number>>; // a permanent person per post (post key: 'ly', 'dy', 'Θ1α'…): goes in by himself every day, out of turn (Michael 24/11: every service)
+  fixedNoWk?: Partial<Record<string, true>>; // PR 2.19 (Q9): posts whose permanent person does NOT come on a weekend or a holiday («Και ΣΚ / αργίες» off); missing = on = as before (core/duty/fixedWeekend.ts)
   rev: number; // settings revision, for changes of defaults (migrate.ts)
   views?: SavedView[]; // saved lists in «Προσωπικό» (e.g. «Θαλαμάρχες»)
   sources?: Partial<Record<ListKind, SourceBinding>>; // which Excel/sheet/table each kind reads from and writes to

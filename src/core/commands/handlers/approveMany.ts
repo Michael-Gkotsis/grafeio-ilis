@@ -28,7 +28,7 @@ export function handleApproveMany(s: AppState, c: CommandOf<'approveMany'>, ctx:
   let firstError = '';
   for (const id of ids) {
     try {
-      const r = run(state, { t: 'decideRequest', id, ok: true, ...(c.top ? { top: true } : {}) }, ctx);
+      const r = run(state, { t: 'decideRequest', id, ok: true, ...(c.top ? { top: true } : {}), ...(c.fromTime ? { fromTime: c.fromTime } : {}) }, ctx);
       state = r.state;
       for (const f of r.files) files.add(f);
       done++;

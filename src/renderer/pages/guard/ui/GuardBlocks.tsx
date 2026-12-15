@@ -14,6 +14,8 @@ import { noWeaponWarn } from '../../../../core/duty/weaponWarn';
 import { cx } from '../../../shared/lib/cx';
 import { Caps, Icon } from '../../../shared/ui';
 import { blockNames } from '../model/guardView';
+import { seatMeta } from '../model/seatMeta';
+import { dutyIndexOf } from '../../../../core/duty/dutyIndex';
 import type { Guard } from '../model/useGuard';
 import { FixedLine } from './FixedLine';
 import { PostRow } from './PostRow';
@@ -27,6 +29,7 @@ const STRICT_TIP =
 // The seats of one block.
 function seats(G: Guard, ps: Post[]) {
   const { state, nav, g, pm, date, st, why, locked, setPickK } = G;
+  const idx = dutyIndexOf(state);
   return (
     <ul className="posts">
       {ps.map((x: Post) => {
@@ -57,6 +60,7 @@ function seats(G: Guard, ps: Post[]) {
                 : null
             }
             why={pid ? why[x.k] || '' : ''}
+            meta={pid && pm.get(pid) ? seatMeta(state, date, pm.get(pid)!, idx) : ''}
             locked={locked}
             onPick={setPickK}
           />
@@ -84,7 +88,7 @@ function section(G: Guard, b: BlockDef) {
   const emp = ps.filter((x) => !g[x.k]).length;
   const brk = G.locked ? 0 : G.dayBreaks.filter((r) => ps.some((x) => x.k === r.key)).length; // full, but against a rule
   const open = fold[b.id] ?? emp > 0;
-  const names = blockNames(ps, g, pm);
+  const names = blockNames(ps, g, pm, G.twins);
   const strict = b.only === 'unarmed' && !b.armed && b.who !== 'cadre';
   return (
     <section key={b.id} className={cx('gblock', !open && 'is-closed')}>

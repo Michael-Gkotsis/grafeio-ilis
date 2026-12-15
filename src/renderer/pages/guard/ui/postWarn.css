@@ -48,3 +48,11 @@
 .post__wr.is-bad > i {
   border-color: var(--bad-line);
 }
+
+/* PR 2.19: Σ.Ι. and the duties of the month under the name of a seat (the picker shows the same words) */
+.post__meta {
+  display: block;
+  font-size: 13px;
+  color: var(--muted-fg);
+  line-height: 1.35;
+}
