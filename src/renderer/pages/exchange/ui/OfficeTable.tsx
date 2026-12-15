@@ -14,7 +14,11 @@ function Cell({ cell, cls }: { cell: ExCell; cls: string }) {
   return (
     <span className={cls}>
       {cell.main && <span>{cell.main}</span>}
-      {cell.chip && <Badge tone={cell.chip.tone} className="ex-cell__chip">{cell.chip.text}</Badge>}
+      {cell.chip && (
+        <Badge tone={cell.chip.tone} className="ex-cell__chip">
+          {cell.chip.text}
+        </Badge>
+      )}
       {cell.small && <small>{cell.small}</small>}
     </span>
   );

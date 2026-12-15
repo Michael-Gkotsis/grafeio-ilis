@@ -112,7 +112,10 @@ export function markAnswered(org: OrgFile, childId: string, place: AnsweredMark[
       const said = c.id === childId ? answerOf(c) : null;
       if (!said) return c;
       const { seq, needFull } = said;
-      return { ...c, answered: { at, place, ...(seq && { base: seq.base, n: seq.n }), ...(needFull && { needFull: true as const }) } };
+      return {
+        ...c,
+        answered: { at, place, ...(seq && { base: seq.base, n: seq.n }), ...(needFull && { needFull: true as const }) },
+      };
     }),
   };
 }
@@ -128,5 +131,7 @@ export function waitingOf(child: ChildOffice): Waiting {
   if (child.needFull) return 'full';
   const { seq, answered } = child;
   if (!seq) return 'none';
-  return answered && !answered.needFull && answered.base === seq.base && (answered.n ?? -1) >= seq.n ? 'none' : 'answer';
+  return answered && !answered.needFull && answered.base === seq.base && (answered.n ?? -1) >= seq.n
+    ? 'none'
+    : 'answer';
 }
