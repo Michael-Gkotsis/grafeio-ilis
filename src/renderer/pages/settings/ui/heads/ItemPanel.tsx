@@ -294,7 +294,7 @@ export function ItemPanel({ head, edit }: { head: DocHead; edit: HeadEdit }) {
       <b className="hd-panel__t">{itemTitle(item)}</b>
       {!item ? (
         <p className="note" style={{ margin: 0 }}>
-          Πάτα ένα κομμάτι για να το αλλάξεις εδώ. Σύρε τα κομμάτια από κουτί σε κουτί ή πάνω-κάτω.
+          Πάτα ένα κομμάτι για να το αλλάξεις εδώ. Μετά το μετακινείς με τα βελάκια «Μετακίνηση» ή το σέρνεις.
         </p>
       ) : item.k === 'text' ? (
         <TextPanel item={item} head={head} edit={edit} />

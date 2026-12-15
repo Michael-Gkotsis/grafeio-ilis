@@ -31,6 +31,7 @@ import {
   sizeAuto,
 } from '../../model/xlLookView';
 import { useXlLook } from '../../model/useXlLook';
+import { lookPapers, lookPapersText } from '../../model/xlPapers';
 import { prefRow } from './prefRow';
 
 type LookModel = ReturnType<typeof useXlLook>;
@@ -231,6 +232,12 @@ export function XlLookCard() {
       )}
       <h3 style={{ fontSize: '15px', margin: '14px 0 2px' }}>Μέγεθος και μορφή ανά κομμάτι</h3>
       {XL_PARTS.map((k) => partRow(m, k))}
+      {lookPapersText(lookPapers()).map((t) => (
+        <p key={t} className="note">
+          {t}
+        </p>
+      ))}
+      <p className="note">Στο δείγμα τα ονόματα είναι παράδειγμα, δεν είναι δικά σου.</p>
       {sample(x, state.settings.unit)}
       {toolbar(m)}
     </Card>

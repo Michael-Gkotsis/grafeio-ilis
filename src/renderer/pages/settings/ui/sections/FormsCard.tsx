@@ -9,7 +9,7 @@ import type { FormOut } from '../../../../../shared/api';
 import type { FormKind } from '../../../../../shared/sources';
 import { Badge, Button, Card, MoreMenu, type MoreRow, type MoreSection } from '../../../../shared/ui';
 import { base } from '../../../../widgets/sources-alert';
-import { defaultBinding, defaultText } from '../../model/formsView';
+import { defaultBinding, defaultText, formRowId } from '../../model/formsView';
 import { formList } from '../../model/sourcesView';
 import { useForms } from '../../model/useForms';
 import { ListMapDialog } from '../../../../features/list-map';
@@ -98,7 +98,7 @@ function formActions(m: FormsModel, f: FormKind, label: string, b: FormBinding) 
           Το Excel της μονάδας…
         </Button>
       )}
-      <Button size="sm" variant="ghost" onClick={() => pickDir(f)}>
+      <Button size="sm" variant="ghost" data-folder-btn="" onClick={() => pickDir(f)}>
         Φάκελος…
       </Button>
       {sections.length > 0 && <MoreMenu small sections={sections} name={'Περισσότερα: ' + label} />}
@@ -111,7 +111,7 @@ function formRow(m: FormsModel, outs: FormOut[], f: FormKind, label: string) {
   const b = forms[f] || {};
   const out = outs.filter((o) => o.form === f);
   return (
-    <li key={f} className="srcrow">
+    <li key={f} id={formRowId(f)} className="srcrow">
       <div className="srcrow__main">
         <b>{label}</b>
         {b.file && (
