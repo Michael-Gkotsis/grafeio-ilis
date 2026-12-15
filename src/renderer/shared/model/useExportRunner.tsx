@@ -187,8 +187,11 @@ export function useExportRunner() {
   const { sync } = useStore();
   const printFile = usePrintFile();
   const openMap = useMapOpen();
-  const { always: leavesAlways } = useLeavesAlways();
-  const leavesToday = useLeavesToday();
+  // the two leaves answers change with every state; a ref keeps `exec` (and the export context) the same object, so a
+  // command does not render every screen that uses the export again (bench: «μετά από εντολή (statuses)»)
+  const now = { always: useLeavesAlways().always, today: useLeavesToday() };
+  const leaves = useRef(now);
+  leaves.current = now;
   const [gate, setGate] = useState<Gate | null>(null);
   // Ποιο έντυπο βγαίνει τώρα: τα κουμπιά δείχνουν «Δημιουργία…» και δεύτερο κλικ δεν ξεκινά δεύτερη εξαγωγή
   const [busy, setBusy] = useState<ExportKind | null>(null);
@@ -205,7 +208,17 @@ export function useExportRunner() {
       appTpl = false,
     ) =>
       exportOnce(
-        { toast, sync, printFile, busyRef, setBusy, setGate, openMap, leavesToday, leavesAlways },
+        {
+          toast,
+          sync,
+          printFile,
+          busyRef,
+          setBusy,
+          setGate,
+          openMap,
+          leavesToday: (d) => leaves.current.today(d),
+          leavesAlways: () => leaves.current.always(),
+        },
         exec,
         kind,
         date,
@@ -216,7 +229,7 @@ export function useExportRunner() {
         headId,
         appTpl,
       ),
-    [toast, sync, printFile, openMap, leavesToday, leavesAlways],
+    [toast, sync, printFile, openMap],
   );
   const start = useCallback(
     (kind: ExportKind, date: ISODate, label: string, print?: boolean, sigs?: Sig[], headId?: string) =>
