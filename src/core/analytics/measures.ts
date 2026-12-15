@@ -23,12 +23,15 @@ export function baseOf(m: Measure): BaseMeasure {
     case 'shareTotal':
     case 'diffMean':
       return m.of ?? { kind: 'count' };
+    case 'formula':
+      return { kind: 'count' }; // a formula has several bases: it never goes through `baseOf` (formulaRun.ts)
     default:
       return m;
   }
 }
 /** The error of a measure, or null: the field must exist; sum/mean/min/max/median need a number field; shares need an additive base. */
 export function checkMeasure(m: Measure, find: (key: string) => FieldDef | undefined): string | null {
+  if (m.kind === 'formula') return 'Ο τύπος ελέγχεται μαζί με τις πηγές του.';
   const b = baseOf(m);
   if (b.kind !== 'count') {
     if (typeof b.field !== 'string') return 'Το μέγεθος «' + b.kind + '» θέλει πεδίο.';
@@ -75,4 +78,12 @@ export function evalBase(m: BaseMeasure, rows: FactRow[]): number {
       return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
     }
   }
+}
+/**
+ * Like `evalBase`, but «no value» is null: a mean, min, max or median over rows with no number (L25.11, a formula must
+ * not turn «nothing to measure» into 0). Count, distinct and sum over no rows are 0.
+ */
+export function evalBaseOrNull(m: BaseMeasure, rows: FactRow[]): number | null {
+  if (m.kind === 'count' || m.kind === 'distinct' || m.kind === 'sum') return evalBase(m, rows);
+  return numbers(rows, m.field).length ? evalBase(m, rows) : null;
 }

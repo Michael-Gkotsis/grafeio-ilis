@@ -38,6 +38,7 @@ export const SLOW = [
   'test/service-hkcol.test.ts', // random states
   'test/analytics-property.test.ts', // 500 seeds of random states and questions
   'test/levels-changes-slow.test.ts', // L2.6: 20 seeds of 3 companies × 60 days, packages in any order
+  'test/analytics-formula-property.test.ts', // 300 seeds of random formulas
 ];
 
 // Wall-clock thresholds: perf.test.ts, perf-full.test.ts and the `-perf` part of a feature's tests.
