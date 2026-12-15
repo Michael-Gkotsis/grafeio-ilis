@@ -17,6 +17,7 @@ import { leaveTimesTxt, preText } from '../../../entities/status';
 import { StatusFixDialog } from '../../../features/fix-status';
 import { LeaveEndDialog, LeaveTimesDialog, leaveStarted } from '../../../features/leave-end';
 import { KIND_LISTS, LISTS_TAB, ListEditor } from '../../../features/list-edit';
+import type { ListExtras } from '../../../shared/lib/listExtras';
 import { Badge, Button, PageHeader, Segmented } from '../../../shared/ui';
 import { isShown } from '../../../shared/lib/shown';
 import { useLeaves, type LeavesModel } from '../model/useLeaves';
@@ -162,8 +163,14 @@ function leavesSearch(m: LeavesModel) {
   );
 }
 
-export function LeavesTab() {
-  const m = useLeaves();
+/** Props of `LeavesTab`. */
+export interface LeavesTabProps {
+  /** PA.2: what the status page adds around the list (tiles, cadre rows, a kind filter); none = as before. */
+  extras?: ListExtras;
+}
+
+export function LeavesTab({ extras }: LeavesTabProps = {}) {
+  const m = useLeaves(extras?.kind);
   const { view, list, times, setTimes, fix, setFix, end, setEnd, ovDlg, setOvDlg, listsTab } = m;
   // PA.1: the last inner tab is the editor of the leave lists (leave kinds and cadre absences)
   if (listsTab)
@@ -176,18 +183,24 @@ export function LeavesTab() {
   return (
     <div>
       {leavesHead(m)}
-      {leavesSearch(m)}
-      <div className="ui-card">
-        {list.length ? (
-          <ul className="rec">{list.map((s) => leaveItem(m, s))}</ul>
-        ) : (
-          <div className="empty">
-            {view === 'now'
-              ? 'Κανείς σε άδεια τώρα ή στις επόμενες μέρες.'
-              : 'Κανείς δεν γύρισε από άδεια τις τελευταίες 14 μέρες.'}
+      {extras?.top}
+      {!extras?.hideList && (
+        <>
+          {leavesSearch(m)}
+          <div className="ui-card">
+            {list.length ? (
+              <ul className="rec">{list.map((s) => leaveItem(m, s))}</ul>
+            ) : (
+              <div className="empty">
+                {view === 'now'
+                  ? 'Κανείς σε άδεια τώρα ή στις επόμενες μέρες.'
+                  : 'Κανείς δεν γύρισε από άδεια τις τελευταίες 14 μέρες.'}
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </>
+      )}
+      {extras?.below}
       {times && <LeaveTimesDialog st={times} onClose={() => setTimes(null)} />}
       {fix && <StatusFixDialog st={fix} onClose={() => setFix(null)} />}
       {ovDlg && <OverlapDialog ov={ovDlg} onClose={() => setOvDlg(null)} />}
