@@ -56,7 +56,7 @@ export function useOuts() {
   const view = useMemo(() => withAutoOuts(state, date), [state, date]);
   const autoDay = autoDayState(state, date);
   const autoIds = useMemo(() => autoOutsOn(state, date).outs, [state, date]);
-  const { backs, backAt, pendDays } = useBacks(view, date, today); // P-133: list and count drop who came back
+  const { backs, pendDays } = useBacks(view, date);
   const counts = outCounts(state, date, people, reasons, aways, draft);
   const autoN = countAuto(draft, autoIds);
   const { set, dnDuty } = useOutsChoice(state, date, people, draft, setDraft, setNotes);
@@ -104,9 +104,8 @@ export function useOuts() {
     autoDay,
     autoIds,
     autoN,
-    backN: backs.length,
-    backAt,
-    backEarly: backs.some((b) => b.r.duty),
+    backs,
+    outView: view,
     night: !!state.nightTraining?.[date],
     cnt: (t: string) => countOf(draft, t),
   };
