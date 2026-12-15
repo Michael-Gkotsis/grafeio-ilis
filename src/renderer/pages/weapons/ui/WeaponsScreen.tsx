@@ -27,7 +27,7 @@ import { shownTabs } from '../../../shared/lib/shown';
 export function WeaponsScreen() {
   const s = useWeapons();
   const { nav, date, today, tomorrow, xl, exportXl, tab, armedN, secN, total, outN, awayN, info, pm, hp } = s;
-  const { outFor, setOutFor, outReason, setLastReason, setSel, setOnlySel, inFor, setInFor } = s;
+  const { outFor, setOutFor, outReason, outHint, setOutHint, setLastReason, setSel, setOnlySel, inFor, setInFor } = s;
   const tabs = (
     <Tabs
       value={tab}
@@ -104,7 +104,11 @@ export function WeaponsScreen() {
         <WeaponOutDialog
           pids={outFor}
           reason={outReason}
-          onClose={() => setOutFor(null)}
+          hint={outHint}
+          onClose={() => {
+            setOutFor(null);
+            setOutHint('');
+          }}
           onDone={(r: string) => {
             if (r) setLastReason(r);
             setSel(new Set());
