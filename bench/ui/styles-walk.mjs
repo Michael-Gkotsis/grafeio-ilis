@@ -481,12 +481,20 @@ const exchange = {
   }
 };
 
-// L25.4: «Αναλύσεις». A new analysis opens on the tile; a group and a press on a mark reach «Ποιοι είναι»; the filter and save dialogs.
+// L25.4: «Αναλύσεις». It opens on the gallery of ready questions (L25.4b: a group chip, a card opened in the sentence, «‹ Ερωτήσεις»); a group
+// and a press on a mark reach «Ποιοι είναι»; the switch «Λίστα δεδομένων» (the three groups, the shelves, a press in «ΑΝΑ…», a press in «ΜΟΝΟ…»);
+// «Από την αρχή…»; the filter and save dialogs.
 const analyses = {
   name: 'Αναλύσεις',
   run: async S => {
-    await S.nav('Αναλύσεις'); await S.snap('screen');
-    await S.page.waitForTimeout(400);
+    await S.nav('Αναλύσεις'); await S.page.waitForTimeout(600); await S.snap('gallery');
+    await S.page.locator('.an__gchip').nth(2).click().catch(() => {}); await S.page.waitForTimeout(400); await S.snap('gallery, one group');
+    await S.page.locator('.an__card-open').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(500); await S.snap('a ready question opened');
+    await S.page.locator('.an__bar .ui-seg button').nth(1).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('list of data');
+    await S.page.locator('.an__dg[aria-label="ΑΝΑ…"] .an__f').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(500); await S.snap('list of data, a group added');
+    await S.dialog('list of data: filter on a field', () => S.page.locator('.an__dg[aria-label="ΜΟΝΟ…"] .an__f').first().click());
+    await S.page.locator('.an__bar button', { hasText: 'Ερωτήσεις' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
+    await S.page.getByRole('button', { name: 'Από την αρχή…' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(500); await S.snap('screen');
     const by = S.page.locator('[aria-label="Πρώτη ομάδα"]');
     if (await by.count()) {
       // the app's own drop-down (role combobox), not a <select>: open it and pick the first field
