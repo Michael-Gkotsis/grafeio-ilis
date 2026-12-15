@@ -21,6 +21,8 @@ export interface Prefs {
   calWarn: boolean;
   /** The alert of the Excel files that the user closed on «Σήμερα» (PR 2.9, optional): its words; a different alert shows again. */
   srcSeen?: string;
+  /** «Τέλος άδειας σήμερα» of «Σήμερα»: the day and the ids of the leaves the user said came back (PR 3.1, optional): «ΕΕΕΕ-ΜΜ-ΗΗ:id,id». */
+  endSeen?: string;
   /** Zoom of the whole window in percent (PE.3, optional; missing = 100). Steps: `ZOOM_STEPS` in sizePrefs.ts. */
   zoom?: number;
   /** Size of the letters (PE.3, optional; missing = 'l' = Μεγάλα). */

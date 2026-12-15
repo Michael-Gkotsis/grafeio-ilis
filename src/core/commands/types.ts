@@ -150,7 +150,7 @@ export type Command =
   // Leave (regular, honorary, sick): cancel = all of it goes (he did not leave, or it was entered wrongly); end = he
   // came back earlier, on the day and time you say
   | { t: 'cancelLeave'; id: string }
-  | { t: 'endLeave'; id: string; date: ISODate; time: string }
+  | import('./leaveCmds').EndLeaveCmd
   | { t: 'approvePun'; id: string }
   // cid: cadre member (gets a pid when he first enters a post); toEnd: «Ως το τέλος της περιόδου» («Ίδια άτομα», main #435)
   | {

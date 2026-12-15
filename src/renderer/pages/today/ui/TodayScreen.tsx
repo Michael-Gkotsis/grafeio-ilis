@@ -32,6 +32,7 @@ import { doNowTiles } from './TodayTiles';
 import { ToParentCard } from './ToParentCard';
 import { awayCard, endsCard, kolCard, onboarding, returnsCard } from './TodayCards';
 import { TodayJobs } from './TodayJobs';
+import { EndedToday } from './EndedToday';
 import { lochosNow, type NowBox } from './LochosNow';
 
 /** The «Σήμερα» page. */
@@ -94,6 +95,7 @@ export function TodayScreen() {
       </div>
       {!ro && <SourcesAlert />}
       <TodayJobs tasks={tasks} done={done} today={today} />
+      {!ro && <EndedToday />}
       <div className="cols cols--b">
         {awayCard(t)}
         {kol.man.length > 0 && kolCard(t)}
