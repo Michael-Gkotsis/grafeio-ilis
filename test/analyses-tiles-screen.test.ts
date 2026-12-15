@@ -179,9 +179,17 @@ describe('the strip of tiles', () => {
     expect(wire.asked[0].q.range.from).toBe('2026-09-16');
   });
   it('a press on a tile of the page kind opens the page of its measure', async () => {
+    await show({ state: { ...state, anaDefs: [own({ measure: 'cat:absent', press: 'measure' })] } });
+    await press(tiles()[0]);
+    expect(host?.querySelector('h1')?.textContent).toContain('Απόντες');
+  });
+
+  it('a press on the default «ΑΠΟΝΤΕΣ» tile lists its people (L25.12c)', async () => {
     await show();
     await press(tiles()[3]);
-    expect(host?.querySelector('h1')?.textContent).toContain('Απόντες');
+    const panel = host?.querySelector('.an__tpanels')?.textContent ?? '';
+    expect(panel).toMatch(/σήμερα/);
+    expect(panel).not.toContain('δεν έχει άτομα');
   });
 });
 
