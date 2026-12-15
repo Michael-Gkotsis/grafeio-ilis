@@ -137,7 +137,7 @@ function toolbar(m: ImerModel) {
       <Button
         variant="outline"
         aria-pressed={month}
-        onClick={() => nav.set({ imMonth: !month, imFrom: month ? nav.params.imFrom : from })}
+        onClick={() => nav.set({ imMonth: !month })}
         data-tip="Όλος ο μήνας: από την 1η ως την τελευταία μέρα του μήνα"
       >
         Όλος ο μήνας

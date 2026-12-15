@@ -60,7 +60,8 @@ export function useImer() {
   // P-150: «Όλος ο μήνας» lives only in the route params (screen state), never saved
   const month: boolean = !!nav.params.imMonth;
   const base = imerRange(today, nav.params.imFrom);
-  const { from, to } = month ? monthRange(base.from) : base;
+  // the month of today until the user moves (on the 3rd of a month the 14 days start in the month before)
+  const { from, to } = month ? monthRange(nav.params.imFrom ? base.from : today) : base;
   const units = platoonsOf(state.settings).map((u) => platoonShort(u.name));
   const unit: string = units.includes(nav.params.imUnit) ? nav.params.imUnit : 'all';
   const st = state;
