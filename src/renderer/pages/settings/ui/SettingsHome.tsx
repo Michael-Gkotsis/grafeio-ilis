@@ -44,8 +44,7 @@ export function SettingsHome({ open }: { open: (section: string, dsub?: string) 
             text={
               x.example ? (
                 <>
-                  {x.text}{' '}
-                  <span className="settings__example">Παράδειγμα: {x.now} (δεν το έχεις αποθηκεύσει)</span>
+                  {x.text} <span className="settings__example">Παράδειγμα: {x.now} (δεν το έχεις αποθηκεύσει)</span>
                 </>
               ) : (
                 x.text
