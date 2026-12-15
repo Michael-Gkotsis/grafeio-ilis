@@ -15,6 +15,7 @@ import { isOutsAll, type AppState } from '../../../shared/domain';
 import { fileNameOf, frouraName } from '../../../shared/fileNames';
 import type { AssetRow } from '../../../core/assets/assets';
 import type { ImerReq } from '../../../shared/imer';
+import type { UnitSumLine } from '../../../core/org';
 import type { LayoutSheet } from '../../../shared/layout';
 import type { Sig } from '../../../shared/sigs';
 import type { ExportKind } from '../../../shared/api';
@@ -102,8 +103,13 @@ export async function made(
   );
   return { name: m.name, ...r };
 }
-// What an Excel needs besides the date: Ημερολόγιο (ImerReq), Άδειες (year, member), Πρόγραμμα αδειών (month, filter), Μητρώο οπλισμού (the rows of the screen)
-export type MadeArg = ImerReq | { year: number; cid?: string } | { ym: string; filter?: string } | { rows: AssetRow[] };
+// What an Excel needs besides the date: Συγκεντρωτική δύναμη (the lines of the offices below), Ημερολόγιο (ImerReq), Άδειες (year, member), Πρόγραμμα αδειών (month, filter), Μητρώο οπλισμού (the rows of the screen)
+export type MadeArg =
+  | ImerReq
+  | { year: number; cid?: string }
+  | { ym: string; filter?: string }
+  | { rows: AssetRow[] }
+  | { lines: UnitSumLine[] };
 // The Excel module of the app's own books, before the signatures
 async function makeBook(what: MadeKind, date: ISODate, s: AppState, arg?: MadeArg) {
   const x = excel();
@@ -128,6 +134,8 @@ async function makeBook(what: MadeKind, date: ISODate, s: AppState, arg?: MadeAr
       return x.cadreDutyBook(s, (arg as { ym: string }).ym, date);
     case 'monthCal':
       return x.monthCalBook(s, (arg as { ym: string }).ym, date);
+    case 'unitSum':
+      return x.unitSumBook(s, (arg as { lines: UnitSumLine[] }).lines, date);
     case 'assets':
       return x.assetBook(s, (arg as { rows: AssetRow[] }).rows, date);
     case 'vehicles':

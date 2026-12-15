@@ -12,6 +12,7 @@ import { Badge, Button, Card, NextStep, PageHeader } from '../../../shared/ui';
 import { useOrg, useScope, useStore } from '../../../shared/model';
 import type { OrgRowLine } from '../../../../shared/ipc/org';
 import type { OfficeRow } from '../../../../core/org';
+import { UnitSumButton } from './UnitSumButton';
 import { lateNote, lateOffices, officeColumn, seeWord, unitRows, unitTitle, unitTotal } from '../model/view';
 
 const COLS = ['total', 'apo', 'kol', 'avail', 'guardsN'] as const;
@@ -42,7 +43,9 @@ export function UnitToday() {
   const total = unitTotal(rows);
   return (
     <div className="ut">
-      <PageHeader title={unitTitle(org.self.level)} sub={lines ? undefined : error || 'Φορτώνει…'} />
+      <PageHeader title={unitTitle(org.self.level)} sub={lines ? undefined : error || 'Φορτώνει…'}>
+        <UnitSumButton date={today} />
+      </PageHeader>
       {note && (
         <NextStep
           tone="warn"

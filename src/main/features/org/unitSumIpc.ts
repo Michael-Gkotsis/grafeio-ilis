@@ -1,0 +1,46 @@
+// The IPC handler of the paper «ΣΥΓΚΕΝΤΡΩΤΙΚΗ ΔΥΝΑΜΗ» (office levels, L2.3).
+//
+// Purpose: `registerUnitSumIpc` registers `exportUnitSum`: reads the numbers of the offices below (the worker job
+//   `officeRows`, the same as `orgRows`), makes the signed book, writes it into the output folder and opens it.
+// Does NOT: build the sheet (main/excelUnitSum.ts), decide the cells (core/org/unitSum.ts) or change any data of any office.
+// Owner layer: main (architecture), `features/org`. Imports app/*, `shared/db`, `shared/worker`, and the exports feature
+//   only through its index.
+// Why: the numbers must be the ones of the ΗΚΑΙ of each office (`officeRow`), so the rows come from the same job as the
+//   screen «Όλη η Μονάδα». The stale sentences go in the warnings of the result: the export window shows them.
+// Covering test: test/levels-paper.test.ts, test/ipc-contract.test.ts (channel).
+import path from 'path';
+import { shell } from 'electron';
+import type { Sig } from '../../../shared/sigs';
+import { unitSumStale } from '../../../core/org';
+import type { ISODate } from '../../../shared/dates';
+import { DATA } from '../../app/paths';
+import { outputDir } from '../../app/dirs';
+import { serial } from '../../app/serial';
+import { store } from '../../app/state';
+import { LockedError, writeAll } from '../../files';
+import { officeRowsOf } from '../../shared/db/mirror';
+import { off } from '../../shared/worker';
+import { handle } from '../../ipc/handle';
+import { fail } from '../commands';
+import { made } from '../exports';
+import { loadOrg } from './orgDisk';
+
+const WASM = () => path.join(__dirname, 'sql-wasm.wasm');
+
+/** Registers `exportUnitSum(date, sigs?, headId?)`: a NEW file «ΣΥΓΚΕΝΤΡΩΤΙΚΗ ΔΥΝΑΜΗ dd-mm-yyyy.xlsx», opened in Excel. */
+export function registerUnitSumIpc() {
+  handle('exportUnitSum', async (_e, date: ISODate, sigs?: Sig[], headId?: string) => {
+    try {
+      const { children, remindDays } = loadOrg(DATA);
+      const lines = await off('officeRows', [DATA, WASM(), children, date, remindDays], () =>
+        officeRowsOf(DATA, WASM(), children, date, remindDays),
+      );
+      const r = await made('unitSum', date, store.state, sigs, { lines }, headId);
+      const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
+      shell.openPath(out);
+      return { ok: true as const, file: out, warnings: [...unitSumStale(lines, date), ...r.warnings] };
+    } catch (e) {
+      return e instanceof LockedError ? { ok: false as const, error: e.message, locked: true } : fail(e);
+    }
+  });
+}
