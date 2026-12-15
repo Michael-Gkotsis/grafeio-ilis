@@ -15,6 +15,7 @@ import { CM_PX } from '../core/forms/headLayout';
 import { textPx } from './textfit';
 import { upperOrd } from '../core/lib/text';
 import { loadHeadImage } from './shared/images';
+import { FREE_TAG } from '../core/forms/hd';
 import { HEAD_TAG, builtinTemplate, fillDocx } from './hdDocx';
 
 /** The text `fillDocx` puts at {ΚΕΦΑΛΙΔΑ}; `putDocxHead` then replaces its paragraph. */
@@ -207,6 +208,11 @@ export async function makeHdDocx(
   hd: DocHead | null,
   o: DocxHeadOpts,
 ): Promise<Buffer> {
-  const data = await fillDocx(own || (await builtinTemplate(!!hd)), hd ? { ...tags, [HEAD_TAG]: HEAD_MARK } : tags);
+  // an own Word that has the free-line word and an empty line: the word goes out empty, not as «{…}» on the paper
+  const filled = own ? { [FREE_TAG]: '', ...tags } : tags;
+  const data = await fillDocx(
+    own || (await builtinTemplate(!!hd, FREE_TAG in tags)),
+    hd ? { ...filled, [HEAD_TAG]: HEAD_MARK } : filled,
+  );
   return hd ? putDocxHead(data, hd, o) : data;
 }

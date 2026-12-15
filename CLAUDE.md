@@ -423,6 +423,11 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   only every `PREV_EVERY`. Screens: `widgets/sources-alert` `usePaper`, `PaperNote` (Υπηρεσίες, ΗΚΑΙ; orange + «Τύπωσε ξανά»), `pages/reports/model/dayPapers.ts` (badge per row),
   `pages/today/model/paperTasks.ts` (task «Το χαρτί της ΦΡΟΥΡΑΣ που τύπωσες 07:35 άλλαξε»; the done line «Υπηρεσίες αύριο» reads `donePaper`, not `state.printed`).
   «Ιστορικό»: `groupAudit` (`pages/history/model/view.ts`) shows equal lines of one minute once with «×N». Tests: `test/pr28-*.test.ts`.
+- Ημερήσια Διαταγή with your own Word (PR 2.26, Michael 15/12; P-087 P-061 P-088 P-115 P-070 b P-255 f; the one paper change: a free line, only when filled): `HdDoc.free` (optional, additive; `cleanHd` keeps the key only when filled) is written after the last numbered section of the
+  soldiers' changes in the HTML page, the app's Excel (`hdBook`) and the app's own .docx (`builtinTemplate(designed, free)`), and as the word `{ΕΛΕΥΘΕΡΗ_ΓΡΑΜΜΗ}` (`FREE_TAG`; no space, the reader of `{…}` stops at spaces) of an own Word (`makeHdDocx` fills it empty when the order has none). «Εκτύπωση» writes the page
+  through `writeTempPrint` (`features/reports/printOnly.ts`; `printPreview` hook got `onClosed`): no .xlsx in the papers folder. With an own Word `ui/OwnWordNote.tsx` says «Δείχνει το έντυπο της εφαρμογής» and «Άνοιξε το Word για εκτύπωση» (`go(false)`);
+  the Word message names the folder (`folderTail`) with «Φάκελος». `ui/TemplateCard.tsx` («Πρότυπο Word», higher; the red words of a refused file are in the card and go after a good file; `noWordsText` / `hdWordsList` list the words) and `FreeLineCard`.
+  `hdSources` (`core/forms/hd.ts`) tells where ΑΥΔΜ / ΙΛΧΟΣ really came from (`fromWords`: «Κανένα προηγούμενο»); `missingWord`, `focusFirstMissing` in `widgets/hd/model/view.ts`. Test: `test/pr226-hd-word.test.ts`.
 - «Μετρά για 1» (a person with 2+ duties on one day counts 1 when the user says so; state.dutyOnce, kv «dutyOnce»): keys and
   counting `core/duty/dutyOnce.ts`, whom to ask `core/cadre/dutyOnceAsk.ts`, dialog and 1/2 switch `renderer/features/duty-once`.
   The «Έλεγχος υπηρεσιών» Excel is `main/excelCheck.ts`; its rows (and the screen grid's) come from `core/cadre/checkRoster.ts`.
