@@ -10,6 +10,7 @@ import type { Cadre, Person } from '../../shared/domain';
 import { personMap } from '../../shared/rules';
 import { noteSearch } from '../../shared/notes';
 import { norm, normGreek } from '../../shared/text';
+import { weaponKey } from '../../shared/weapons';
 import { recentPeople } from '../prefs';
 import { searchPeople } from '../entities/person';
 import { isShown } from '../shared/lib/shown';
@@ -38,7 +39,12 @@ export function usePaletteItems(dq: string, ctx: PaletteContext) {
   const { state } = ctx;
   const n = norm(dq.trim());
   const acts = paletteActions(ctx).filter((a) => !n || a.k.includes(n) || norm(a.t).includes(n));
-  const ppl = n ? searchPeople(state.people, dq).slice(0, MAX_PEOPLE) : [];
+  // P-249 i: a rifle number finds its holder (exact number, only when the text has a digit, so a name never pays for it)
+  const wk = /\d/.test(n) ? weaponKey(dq) : '';
+  const byWeapon = wk.length >= 3 ? state.people.filter((p) => weaponKey(p.weapon) === wk) : [];
+  const ppl = n
+    ? [...byWeapon, ...searchPeople(state.people, dq).filter((p) => !byWeapon.includes(p))].slice(0, MAX_PEOPLE)
+    : [];
   // Cadre members by surname, first name or ΑΜ, without accents, like soldiers (full test 4/12: they were never found).
   const cad = n && isShown(state.settings, 'cadre') ? findCadre(state.cadreList, n).slice(0, MAX_CADRE) : [];
   const nts =

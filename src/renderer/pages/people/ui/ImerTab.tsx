@@ -10,6 +10,7 @@ import { dm, dow, type ISODate } from '../../../../shared/dates';
 import type { Person } from '../../../../shared/domain';
 import type { ImerPart } from '../../../../shared/imer';
 import { rankTxt } from '../../../../shared/ranks';
+import { UNIT } from '../../../../shared/unit';
 import { cx } from '../../../shared/lib/cx';
 import { Writable } from '../../../shared/model';
 import { Button, Icon, PageHeader, Segmented } from '../../../shared/ui';
@@ -146,7 +147,7 @@ function toolbar(m: ImerModel) {
         small={true}
         value={unit}
         onChange={(u: string) => nav.set({ imUnit: u })}
-        items={[{ value: 'all', label: 'Όλη η Ίλη' }, ...units.map((u) => ({ value: u, label: u }))]}
+        items={[{ value: 'all', label: UNIT().all }, ...units.map((u) => ({ value: u, label: u }))]}
       />
       <span className="toolbar__count">{n} άτομα</span>
     </div>

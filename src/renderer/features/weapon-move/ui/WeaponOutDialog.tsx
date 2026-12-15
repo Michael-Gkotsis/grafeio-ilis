@@ -72,7 +72,7 @@ function weaponOutWhen(d: WeaponOut) {
 
 /** Έξοδος όπλων για όσους διάλεξες: μόνο όσοι έχουν αριθμό όπλου και είναι εντός. */
 export function WeaponOutDialog(props: WeaponOutDialogProps) {
-  const { onClose, reason: r0 = '' } = props;
+  const { onClose, reason: r0 = '', hint } = props;
   const d = useWeaponOut(props);
   const { lists, reasons, reason, setReason, go, noW, already, names } = d;
   return (
@@ -104,6 +104,7 @@ export function WeaponOutDialog(props: WeaponOutDialogProps) {
           Όταν μπει πάλι: <b>{weaponBack(reason, lists)}</b>
         </p>
       )}
+      {hint && <p className="note">{hint}</p>}
       {weaponOutWhen(d)}
       {(noW.length > 0 || already.length > 0) && (
         <Alert tone="warn">

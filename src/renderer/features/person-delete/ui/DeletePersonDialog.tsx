@@ -8,6 +8,7 @@
 //   and the cadre card both open it. Rewrite look: two lists side by side, BEM classes in personDelete.css.
 // Covering test: test/person-delete.test.ts.
 import { useState } from 'react';
+import { HK } from '../../../../core/model/unit';
 import { deleteImpact, type DeleteImpact, type DelRef } from '../../../../core/people/personDelete';
 import { useStore } from '../../../shared/model';
 import { Alert, Button, Dialog } from '../../../shared/ui';
@@ -77,7 +78,11 @@ export function DeletePersonDialog({ who, last, onClose, onDone }: DeletePersonD
     <Dialog
       role="alertdialog"
       title={'Διαγραφή: ' + im.name + ';'}
-      description="Φεύγει από την εφαρμογή. Δεν γράφεται στις ΔΙΑΓΡΑΦΕΣ της ΗΚΑΙ· αν απλώς έφυγε από τη μονάδα, βάλ' τον «εκτός δύναμης» από τα «Στοιχεία»."
+      description={
+        'Φεύγει από την εφαρμογή. Δεν γράφεται στις ΔΙΑΓΡΑΦΕΣ της ' +
+        HK() +
+        "· αν απλώς έφυγε από τη μονάδα, βάλ' τον «εκτός δύναμης» από τα «Στοιχεία»."
+      }
       onClose={onClose}
       footer={
         <>

@@ -35,7 +35,7 @@ function askFooter(s: WeaponsApi) {
           });
         }}
       >
-        Κράτα και στους δύο
+        Και οι δύο το έχουν
       </Button>
       <Button
         data-autofocus=""
@@ -96,9 +96,9 @@ export function askDialog(s: WeaponsApi) {
       footer={askFooter(s)}
     >
       <p className="muted" style={{ margin: 0 }}>
-        {'Με τη μεταφορά σβήνεται από '}
+        {'«Μεταφορά»: το όπλο βγαίνει από '}
         {ask.others.length === 1 ? 'τον άλλον' : 'τους άλλους'}
-        {'. Αναιρείται με Ctrl+Z.'}
+        {' και μπαίνει σε αυτόν. «Και οι δύο το έχουν»: το όπλο μένει και στους δύο και η γραμμή δείχνει προειδοποίηση. Μετά την αλλαγή μπορείς να πατήσεις «Αναίρεση».'}
       </p>
     </Dialog>
   );

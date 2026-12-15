@@ -48,7 +48,7 @@ function movesHead(s: MovesApi) {
 
 /** The toolbar: the three views, the search and «Είσοδος όλων». */
 function movesToolbar(s: MovesApi) {
-  const { nav, view, outN, dayLbl, log, q, setQ, inAll, reasonF, setInFor, rows } = s;
+  const { nav, view, openN, dayLbl, log, q, setQ, inAll, reasonF, setInFor, rows } = s;
   return (
     <div className="toolbar">
       <Segmented
@@ -58,15 +58,15 @@ function movesToolbar(s: MovesApi) {
         items={[
           {
             value: 'open',
-            label: 'Εκτός τώρα (' + outN + ')',
-            tip: 'Κινήσεις που δεν έχουν είσοδο και ένοπλες υπηρεσίες που τρέχουν: όσους μετράει και ο τίτλος της σελίδας',
+            label: 'Εκτός τώρα (' + openN + (openN === 1 ? ' όπλο' : ' όπλα') + ')',
+            tip: 'Όπλα που δεν έχουν μπει: κινήσεις χωρίς είσοδο και ένοπλες υπηρεσίες που τρέχουν, ένα όπλο μία φορά. Ο τίτλος της σελίδας μετράει και όσα είναι σε επισκευή',
           },
           {
             value: 'day',
             label: dayLbl,
             tip: 'Όσα βγήκαν ή μπήκαν τη μέρα, όσα ήταν εκτός, και τα νούμερα των ένοπλων υπηρεσιών',
           },
-          { value: 'all', label: 'Όλες (' + log.length + ')' },
+          { value: 'all', label: 'Όλες οι κινήσεις (' + log.length + ')' },
         ]}
       />
       <input
@@ -96,7 +96,7 @@ function movesToolbar(s: MovesApi) {
         </Button>
       )}
       <span className="toolbar__count">
-        {rows.length} {rows.length === 1 ? 'κίνηση' : 'κινήσεις'}
+        {rows.length} {view === 'open' ? (rows.length === 1 ? 'όπλο' : 'όπλα') : rows.length === 1 ? 'κίνηση' : 'κινήσεις'}
       </span>
     </div>
   );

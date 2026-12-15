@@ -10,7 +10,7 @@ import type { Command } from '../../../../core/commands/types';
 import type { AssetHolder } from '../../../../core/model/assets';
 import { weaponKey } from '../../../../core/weapons/weaponKeys';
 import { useStore } from '../../../shared/model';
-import { Button, DateField, Dialog, Select, type ValueEvent } from '../../../shared/ui';
+import { Button, DateField, Dialog, Segmented } from '../../../shared/ui';
 import { HOLDER_KINDS, onDateRequired } from '../model/assetForm';
 import { assetRef, useAssetDo } from '../model/useAssetDo';
 import { listOf, plural, type RowDialogProps } from './MaintDialog';
@@ -88,21 +88,16 @@ function AssignFields(p: AssignFieldsProps) {
         <label className="field__label" htmlFor="ag-k">
           Σε ποιον
         </label>
-        <Select
-          id="ag-k"
-          className="ui-input"
+        <Segmented
+          small={true}
+          label="Σε ποιον"
           value={kind}
-          onChange={(e: ValueEvent) => {
-            p.setKind(e.target.value);
+          onChange={(k: string) => {
+            p.setKind(k);
             p.setWho(null);
           }}
-        >
-          {HOLDER_KINDS.map(([k, l]) => (
-            <option key={k} value={k}>
-              {l}
-            </option>
-          ))}
-        </Select>
+          items={HOLDER_KINDS.map(([value, label]) => ({ value, label }))}
+        />
       </div>
       {(kind === 'soldier' || kind === 'cadre') && <PickWho kind={kind} id="ag-p" who={who} onPick={p.setWho} />}
       {(kind === 'unit' || kind === 'ext') && (

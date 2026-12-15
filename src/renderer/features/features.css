@@ -12,6 +12,7 @@
 @import url("./cadre-duty-set/ui/groupsBoard.css");
 @import url("./duty-once/ui/dutyOnce.css");
 @import url("./person-delete/ui/personDelete.css");
+@import url("./unit-kind/ui/unitKind.css");
 @import url("./duty-blocks/ui/unarmed.css");
 @import url("./duty-blocks/ui/when.css");
 @import url("./duty-blocks/ui/stay.css");
@@ -22,3 +23,4 @@
 @import url("./day-forms/ui/dayForms.css");
 @import url("./leave-strength/ui/leaveStrength.css");
 @import url("./org-send/ui/orgSend.css");
+@import url("./weapon-entry/ui/weaponEntry.css");

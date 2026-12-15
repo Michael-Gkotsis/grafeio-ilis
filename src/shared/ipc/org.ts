@@ -69,6 +69,11 @@ export interface OrgApi {
    * say which office has numbers of an older day. `sigs`, `headId`: signatures and header for this time only.
    */
   exportUnitSum(date: ISODate, print?: boolean, sigs?: Sig[], headId?: string): Promise<{ ok: true; file: string; warnings: string[] } | (Fail & { locked?: boolean })>;
+  /**
+   * The «Δυναμολόγιο» of each office below, from its copy: the same book the office makes, one new Excel for each id in `ids` (in order). The output folder opens once.
+   * An office with no copy or with an error adds a warning and the others go on; with no file at all the result is a failure.
+   */
+  exportRosterEach(date: ISODate, ids: string[]): Promise<{ ok: true; files: string[]; warnings: string[] } | Fail>;
   /** One state that joins this office and all copies, for the collective lists. */
   orgMerged(): Promise<{ ok: true; state: AppState } | Fail>;
 }
