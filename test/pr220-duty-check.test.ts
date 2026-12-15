@@ -101,4 +101,3 @@ describe('P-118: the columns add up to ΣΥΝ.', () => {
     expect(kinds).toContain('sk');
   });
 });
-
