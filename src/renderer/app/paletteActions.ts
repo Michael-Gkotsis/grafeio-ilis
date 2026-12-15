@@ -139,6 +139,11 @@ function outputActions({ nav, state, usb }: PaletteContext): PaletteAction[] {
       'ΕΝΤΥΠΑ ΕΝΤΥΠΟ ΔΙΚΑ ΣΟΥ EXCEL ΠΡΟΤΥΠΑ ΤΑ EXCEL ΠΟΥ ΕΦΕΡΑ ΠΡΟΤΥΠΟ ΚΑΤΑΣΤΑΣΗ ΟΝΟΜΑΣΤΙΚΗ ΠΑΡΟΥΣΙΟΛΟΓΙΟ ΤΥΧΑΙΑ ΑΓΓΑΡΕΙΑ EXCEL',
       'reports',
     ),
+    to(
+      'Αναλύσεις (μέτρα κάτι με λόγια, γράφημα, ποιοι είναι πίσω από τον αριθμό)',
+      'ΑΝΑΛΥΣΕΙΣ ΑΝΑΛΥΣΗ ΓΡΑΦΗΜΑ ΣΤΑΤΙΣΤΙΚΑ ΜΕΤΡΑ ΑΡΙΘΜΟΙ ΣΥΓΚΡΙΣΗ ΠΙΤΑ ΣΤΗΛΕΣ ΓΡΑΜΜΕΣ',
+      'analyses',
+    ),
     ...(state.settings.reports || []).map((r) =>
       writes(act('Βγάλε: ' + r.name, 'ΕΝΤΥΠΟ ΕΝΤΥΠΑ ΒΓΑΛΕ ' + norm(r.name), () => nav.go('reports', { repRun: r.id }))),
     ),

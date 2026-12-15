@@ -117,7 +117,7 @@ describe('groups and totals', () => {
   });
   it('splits by one field; numbers as numbers, the empty group «—» last', () => {
     const t = run({ source: 'people', by: [{ field: 'room' }] });
-    expect(labels(t)).toEqual(['1', '2', '—']);
+    expect(labels(t)).toEqual(['Θ1', 'Θ2', '—']);
     expect(col(t)).toEqual([2, 2, 1]);
     expect(t.total).toBe(5);
   });

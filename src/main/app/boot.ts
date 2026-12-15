@@ -31,6 +31,7 @@ import { registerImagesIpc } from '../features/images';
 import { registerDirsIpc } from '../features/dirs';
 import { registerEssoIpc } from '../features/esso';
 import { registerOrgIpc, startOrgPoll } from '../features/org';
+import { registerAnalysisIpc } from '../features/analysis';
 import {
   registerAssetsIpc,
   registerExportsIpc,
@@ -198,6 +199,7 @@ function registerAllIpc(t0: number): void {
   registerDirsIpc();
   registerEssoIpc();
   registerOrgIpc();
+  registerAnalysisIpc();
   startOrgPoll();
   registerUpdate();
 }
