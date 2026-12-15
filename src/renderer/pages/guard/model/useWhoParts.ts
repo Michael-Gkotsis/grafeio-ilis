@@ -6,7 +6,7 @@
 // Covering test: test/screens-main.test.ts, test/perf.test.ts, test/guard-page-view.test.ts.
 import { useDeferredValue, useMemo, useRef, useState } from 'react';
 import { DOW_FULL } from '../../../../shared/dates';
-import { platoonShort, platoonsOf, type Person, type Settings } from '../../../../shared/domain';
+import { platoonShort, platoonsOf, roomNums, type Person, type Settings } from '../../../../shared/domain';
 import { NONE_KEY, type CapCell, type CapCol } from '../../../../shared/rules';
 import { UNIT } from '../../../../shared/unit';
 import { rkShort } from '../../../entities/person';
@@ -81,7 +81,7 @@ export function useWhoLists(settings: Settings, people: Person[]) {
       ...platoonsOf(settings).map((u) => ({
         value: platoonShort(u.name),
         label: platoonShort(u.name),
-        tip: u.rooms.length ? 'Θάλαμοι ' + u.rooms.join(', ') : 'Χωρίς θαλάμους',
+        tip: u.rooms.length ? 'Θάλαμοι ' + roomNums(settings, u.rooms) : 'Χωρίς θαλάμους',
       })),
     ],
     [settings.rooms],

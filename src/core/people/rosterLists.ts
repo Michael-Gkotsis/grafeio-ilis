@@ -12,6 +12,7 @@ import { dmy, type ISODate } from '../lib/dates';
 import { TYPES, coversDay, type Status } from '../model/status';
 import type { AppState } from '../model/state';
 import type { Person } from '../model/person';
+import { roomCell, type RoomsIn } from '../model/roomNames';
 import { siOf } from './si';
 import { live, statusLbl, leavePhrase } from './kinds';
 import { itemKey, rankTxt } from './ranks';
@@ -75,7 +76,7 @@ export function rosterMatch(f: RosterFilter, p: Person, on: Status[], day?: ISOD
 export const statusKind = (s: Status, lists?: AppState['settings']['lists']) =>
   s.type === 'PUN' ? statusLbl(s, lists) : s.type === 'LEAVE' ? leavePhrase(s) : TYPES[s.type].long;
 /** The cells of a person after the Α/Α, in the order of `ROSTER_COLS`. */
-export const rosterCells = (p: Person, lists?: AppState['settings']['lists']): (string | number)[] => [
+export const rosterCells = (p: Person, lists?: AppState['settings']['lists'], st?: RoomsIn): (string | number)[] => [
   rankTxt(p),
   p.spec,
   p.last,
@@ -83,7 +84,7 @@ export const rosterCells = (p: Person, lists?: AppState['settings']['lists']): (
   p.father,
   p.asm,
   p.phone,
-  p.room ?? '',
+  roomCell(st, p.room),
   p.post || '',
   p.role || '',
   p.si ? siOf(p, lists).text : '',
@@ -115,13 +116,13 @@ export function rosterSheets(s: AppState, d: ISODate, at?: number): RosterSheet[
       if (p.active && notYet(p, d)) continue; // not arrived on day `d` (Michael 4/12)
       if (!rosterMatch(f, p, on)) continue;
       if (!withStatus) {
-        rows.push([rows.length + 1, ...rosterCells(p, lists)]);
+        rows.push([rows.length + 1, ...rosterCells(p, lists, s.settings)]);
         continue;
       }
       for (const x of on.filter(f === 'leave' ? isLeave : isPun))
         rows.push([
           rows.length + 1,
-          ...rosterCells(p, lists),
+          ...rosterCells(p, lists, s.settings),
           statusKind(x, lists),
           dmy(x.from),
           x.open ? '' : dmy(x.to),

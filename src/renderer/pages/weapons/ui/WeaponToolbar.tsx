@@ -9,7 +9,7 @@ import type { ChangeEvent, KeyboardEvent } from 'react';
 import { cx } from '../../../shared/lib/cx';
 import { Segmented, Select } from '../../../shared/ui';
 import { dm, dow } from '../../../../shared/dates';
-import { unitOf } from '../../../../shared/domain';
+import { roomLong, roomsOn, unitOf } from '../../../../shared/domain';
 import type { WeaponsApi } from '../model/useWeapons';
 import { PickMenu } from './PickMenu';
 import { WeaponTools } from './WeaponTools';
@@ -38,6 +38,7 @@ export function weaponToolbar(s: WeaponsApi) {
         }
         items={UNITS}
       />
+      {roomsOn(state.settings) && (
       <Select
         className="ui-select"
         aria-label="Θάλαμος"
@@ -53,10 +54,11 @@ export function weaponToolbar(s: WeaponsApi) {
         <option value="">Όλοι οι θάλαμοι</option>
         {rooms.map(([r, n]) => (
           <option key={r} value={String(r)}>
-            Θάλαμος {r} · {n}
+            {roomLong(state.settings, r)} · {n}
           </option>
         ))}
       </Select>
+      )}
       {noType.length > 0 && (
         <Select
           className="ui-select"

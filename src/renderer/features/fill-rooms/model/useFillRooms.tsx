@@ -4,20 +4,25 @@
 // Owner layer: renderer/features/fill-rooms. Why: Michael 13/11; kept out of screens/guard.ts for its size.
 // Covering test: test/fill-rooms.test.ts.
 import { useState } from 'react';
+import { roomList, roomsOn } from '../../../../shared/domain';
+import { useStore } from '../../../shared/model';
 import { RoomsDialog } from '../ui/RoomsDialog';
 
 /**
  * @returns `onlyRooms` (ascending; [] = all), `open` (shows the dialog), `lbl` («Θ3, Θ4»), `tag` (« · Θ3, Θ4» for a
  *   button), `from` (« (μόνο Θ3, Θ4)» for a toast), `arg` (`{ rooms }` for the `autofill` command, or {}), `reset`
- *   and `dialog` (the open dialog, or null)
+ *   `rooms` (the unit has rooms) and `dialog` (the open dialog, or null)
  */
 export function useFillRooms() {
+  const { state } = useStore();
   const [onlyRooms, setOnlyRooms] = useState<number[]>([]);
   const [roomsOpen, setRoomsOpen] = useState(false);
-  const lbl = onlyRooms.map((n) => 'Θ' + n).join(', ');
+  const lbl = roomList(state.settings, onlyRooms);
   const some = onlyRooms.length > 0;
   return {
     onlyRooms,
+    /** False with 0 rooms: the buttons «μόνο από θαλάμους» do not show (PR 2.29). */
+    rooms: roomsOn(state.settings),
     lbl,
     tag: some ? ' · ' + lbl : '',
     from: some ? ' (μόνο ' + lbl + ')' : '',

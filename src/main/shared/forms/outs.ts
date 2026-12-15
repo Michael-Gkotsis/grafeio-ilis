@@ -12,7 +12,7 @@
 // Covering test: test/outs-snapshot.test.ts, test/outs-combos*.test.ts, test/outs-fmt.test.ts and the golden hashes of
 //   `npm run bench:golden`.
 import { dmy, type ISODate } from '../../../shared/dates';
-import { isOutsAll, fatherTxt, fullName, type AppState, type Person } from '../../../shared/domain';
+import { isOutsAll, roomCell, fatherTxt, fullName, type AppState, type Person } from '../../../shared/domain';
 import { rankTxt } from '../../../shared/ranks';
 import { Workbook, unesc, type Sheet } from '../excel/xlsx';
 import { outsAndStay } from '../../../shared/outsStay';
@@ -138,7 +138,7 @@ export async function fillOuts(
       set('father', p.father);
       set('name', fullName(p));
       set('who', who(p));
-      set('room', p.room ?? '');
+      set('room', roomCell(s.settings, p.room));
       set('phone', p.phone);
       set('asm', p.asm);
       set('si', p.si);

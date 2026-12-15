@@ -69,7 +69,7 @@ export function useMention(text: string, setText: (t: string) => void, pick: (x:
   }, [q]);
   const items = useMemo(() => {
     if (!q) return [];
-    const ppl = searchPeople(state.people, q)
+    const ppl = searchPeople(state.people, q, state.settings)
       .slice(0, 5)
       .map((p) => ({ kind: 'sol' as const, id: p.id, label: p.last + ' ' + p.first, sub: rankTxt(p) || 'Στρατιώτης' }));
     const cad = orderedCadre(state.cadreList)

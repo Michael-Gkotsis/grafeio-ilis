@@ -5,6 +5,7 @@
 // Owner layer: renderer/pages/settings. Why: the rules of the ticks are tested without a render.
 // Covering test: test/pr22-esso-stay.test.ts.
 import type { Person } from '../../../../core/model/person';
+import { roomName, roomSearch, type RoomsIn } from '../../../../core/model/roomNames';
 import { normGreek as norm } from '../../../../core/lib/text';
 
 /** One room of the list: all its soldiers (`ids`) and those that match the search (`shown`). */
@@ -17,15 +18,16 @@ export interface StayRoom {
 }
 
 /** The name of a room in the list. */
-export const roomLabel = (room: number | null): string => (room == null ? 'Χωρίς θάλαμο' : 'Θ' + room);
+export const roomLabel = (room: number | null, st?: RoomsIn): string =>
+  room == null ? 'Χωρίς θάλαμο' : roomName(st, room);
 
-const fullName = (p: Person) => norm([p.last, p.first, p.father, p.asm, roomLabel(p.room)].join(' '));
+const fullName = (p: Person, st?: RoomsIn) => norm([p.last, p.first, p.father, p.asm, roomSearch(st, p.room)].join(' '));
 
 /**
  * The soldiers in strength by room (rooms in number order, «Χωρίς θάλαμο» last, men by name).
  * @param query the search; empty = everybody; it matches the name, the father's name, the ΑΣΜ and the room
  */
-export function stayRooms(people: Person[], query: string): StayRoom[] {
+export function stayRooms(people: Person[], query: string, st?: RoomsIn): StayRoom[] {
   const q = norm(query);
   const byRoom = new Map<number | null, Person[]>();
   for (const p of people.filter((x) => x.active)) byRoom.set(p.room, [...(byRoom.get(p.room) || []), p]);
@@ -35,9 +37,9 @@ export function stayRooms(people: Person[], query: string): StayRoom[] {
       const sorted = [...list].sort((a, b) => (a.last + a.first).localeCompare(b.last + b.first, 'el'));
       return {
         room,
-        label: roomLabel(room),
+        label: roomLabel(room, st),
         ids: sorted.map((p) => p.id),
-        shown: q ? sorted.filter((p) => fullName(p).includes(q)) : sorted,
+        shown: q ? sorted.filter((p) => fullName(p, st).includes(q)) : sorted,
       };
     })
     .filter((r) => r.shown.length);

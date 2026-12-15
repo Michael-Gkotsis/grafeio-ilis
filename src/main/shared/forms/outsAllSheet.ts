@@ -12,7 +12,7 @@ import { dmy, type ISODate } from '../../../shared/dates';
 import { retNote, retTxt } from '../../../shared/returns';
 import { outNoteOf, withNote } from '../../../shared/weekend';
 import { norm } from '../../../shared/text';
-import { fatherTxt, fullName, type AppState } from '../../../shared/domain';
+import { fatherTxt, fullName, roomCell, type AppState } from '../../../shared/domain';
 import { live, rankTxt, statusLbl } from '../../../shared/ranks';
 import { outMinOn, statusesFrom } from '../../../shared/rules';
 import type { DayRow } from '../../../shared/outsDay';
@@ -245,7 +245,7 @@ export async function allSheet(
       set('father', p.father);
       set('name', fullName(p));
       set('who', who(p));
-      set('room', p.room ?? '');
+      set('room', roomCell(s.settings, p.room));
       set('phone', p.phone);
       set('asm', p.asm);
       set('si', p.si);

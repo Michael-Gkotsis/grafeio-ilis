@@ -12,6 +12,7 @@
 // Covering tests: test/analytics-query.test.ts, test/analytics-property.test.ts, test/analytics-perf.test.ts.
 import { daysBetween } from '../lib/dates';
 import type { AppState } from '../model/state';
+import type { RoomsIn } from '../model/roomNames';
 import { compileFilter } from './filters';
 import { byOrder, EMPTY_KEY, groupOf, type Group } from './group';
 import { baseOf, checkMeasure, evalBase, round1 } from './measures';
@@ -80,17 +81,17 @@ function plan(q: Query, all: FactRow[], extra: FieldDef[] | undefined): Plan | s
   const rows = tests.length ? all.filter((r) => tests.every((t) => t.test(valOf(r, t.key)))) : all;
   return { dims, rows };
 }
-const keyOf = (r: FactRow, d: Plan['dims'][number] | undefined): Group =>
-  d ? groupOf(d.def, d.by, valOf(r, d.def.key)) : { key: EMPTY_KEY, label: ALL.label, sort: null };
+const keyOf = (r: FactRow, d: Plan['dims'][number] | undefined, st?: RoomsIn): Group =>
+  d ? groupOf(d.def, d.by, valOf(r, d.def.key), st) : { key: EMPTY_KEY, label: ALL.label, sort: null };
 
 /** The rows of each cell: `grid[i][j]`, with the sorted keys of rows and columns. */
-function gridOf(rows: FactRow[], dims: Plan['dims']): { rk: Group[]; ck: Group[]; grid: FactRow[][][] } {
+function gridOf(rows: FactRow[], dims: Plan['dims'], st?: RoomsIn): { rk: Group[]; ck: Group[]; grid: FactRow[][][] } {
   const rm = new Map<string, Group>();
   const cm = new Map<string, Group>();
   const at = new Map<string, FactRow[]>();
   for (const r of rows) {
-    const a = keyOf(r, dims[0]);
-    const b = keyOf(r, dims[1]);
+    const a = keyOf(r, dims[0], st);
+    const b = keyOf(r, dims[1], st);
     if (!rm.has(a.key)) rm.set(a.key, a);
     if (!cm.has(b.key)) cm.set(b.key, b);
     const k = a.key + '\u0000' + b.key;
@@ -182,7 +183,7 @@ export function runQuery(state: AppState, q: Query): Result {
   const err = early(q);
   if (err) return fail(err);
   const built = SOURCES[q.source].build(makeCtx(state, q.range), q);
-  return tableOf(q, built.rows, built.extra);
+  return tableOf(q, built.rows, built.extra, state.settings);
 }
 /** The checks of a question that need no rows (range, source, number of groups, `Source.check`); the Greek error or null. */
 export function early(q: Query): string | null {
@@ -192,11 +193,14 @@ export function early(q: Query): string | null {
   if ((q.by || []).length > 2) return 'Το πολύ δύο ομάδες.';
   return SOURCES[q.source].check?.(q) ?? null;
 }
-/** The table of question `q` from the built rows: filters, groups, measure, totals. Shared by `runQuery` and `runQueryEach`. */
-export function tableOf(q: Query, rows: FactRow[], extra: FieldDef[] | undefined): Result {
+/**
+ * The table of question `q` from the built rows: filters, groups, measure, totals. Shared by `runQuery` and `runQueryEach`.
+ * @param st the room names of the office (`settings`); none = the default room words («Θ7»), as in «Όλη η Μονάδα», where each office has its own names
+ */
+export function tableOf(q: Query, rows: FactRow[], extra: FieldDef[] | undefined, st?: RoomsIn): Result {
   const p = plan(q, rows, extra);
   if (typeof p === 'string') return fail(p);
-  const { rk, ck, grid } = gridOf(p.rows, p.dims);
+  const { rk, ck, grid } = gridOf(p.rows, p.dims, st);
   const f = figures(q.measure, grid);
   return {
     ok: true,

@@ -50,7 +50,7 @@ export function useMovesList({ date, info, pm }: MovesProps) {
     return log;
   }, [log, today, view, date, info, state.people, state.guards, state.dutyLog, state.settings, state.rules, state.dutyFix]);
   const reasons = useMemo(() => (view === 'open' ? moveReasons(all) : []), [all, view]);
-  const rows = useMemo(() => moveFilter(all, pm, reasonF, dq).sort(byOut).reverse(), [all, pm, reasonF, dq]);
+  const rows = useMemo(() => moveFilter(all, pm, reasonF, dq, state.settings).sort(byOut).reverse(), [all, pm, reasonF, dq]);
   // The ticks are for what is shown; change view, chip or search and they start again (nothing hidden).
   useEffect(() => {
     setSel(new Set());

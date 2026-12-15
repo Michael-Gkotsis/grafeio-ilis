@@ -4,7 +4,7 @@
 // Owner layer: renderer/features/fill-rooms. Why: Michael 13/11, «γέμισε μόνο από τους θαλάμους 3 και 4».
 // Covering test: test/fill-rooms.test.ts.
 import { useMemo, useState } from 'react';
-import { roomCfg } from '../../../../shared/domain';
+import { roomCfg, roomName } from '../../../../shared/domain';
 import { dutyPool } from '../../../../shared/rules';
 import { roomNumbers } from '../model/roomList';
 import { useStore } from '../../../shared/model';
@@ -56,7 +56,7 @@ export function RoomsDialog({ value, onSave, onClose }: RoomsDialogProps) {
       <div className="rooms-pick">
         {rooms.map((r) => (
           <label key={r} className="ui-checkrow">
-            <input type="checkbox" className="ui-check" checked={on.includes(r)} onChange={() => flip(r)} />Θ{r}{' '}
+            <input type="checkbox" className="ui-check" checked={on.includes(r)} onChange={() => flip(r)} />{roomName(state.settings, r)}{' '}
             <span className="muted">({count.get(r) || 0})</span>
           </label>
         ))}

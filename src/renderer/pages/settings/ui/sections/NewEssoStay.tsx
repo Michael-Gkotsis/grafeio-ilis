@@ -14,7 +14,7 @@ import type { WizardModel } from './NewEssoSteps';
 /** The step «Ποιοι μένουν;». */
 export function StayStep({ m }: { m: WizardModel }) {
   const { state, today, stay, setStay, query, setQuery } = m;
-  const rooms = stayRooms(state.people, query);
+  const rooms = stayRooms(state.people, query, state.settings);
   return (
     <>
       <div className="field">

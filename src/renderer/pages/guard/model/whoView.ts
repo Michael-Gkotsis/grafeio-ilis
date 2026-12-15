@@ -6,7 +6,7 @@
 //   render. «Ποιος κάνει τι» (Michael, 18/10): one row per soldier, one column per duty, and the weekdays.
 // Covering test: test/guard-page-view.test.ts, test/screens-main.test.ts.
 import { dm, DOW, type ISODate } from '../../../../shared/dates';
-import { phaseList, phaseName, type BlockDef, type Person, type Settings } from '../../../../shared/domain';
+import { phaseList, phaseName, roomSearch, type BlockDef, type Person, type RoomsIn, type Settings } from '../../../../shared/domain';
 import { live as liveSts, statusLbl } from '../../../../shared/ranks';
 import { statusesOn, type CapCell, type CapCol } from '../../../../shared/rules';
 import { statIsUnarmed, statNoDuty } from '../../../../shared/stat';
@@ -156,11 +156,11 @@ export function dayHint(state: AppState, p: Person, date: ISODate, when: string,
 }
 
 /** Search: every word is in name, ASM, room, Σ.Ι. or post (accents ignored), or the Latin spelling matches. */
-export function matchesQuery(p: Person, dq: string): boolean {
+export function matchesQuery(p: Person, dq: string, st?: RoomsIn): boolean {
   const n = normGreek(dq.trim());
   if (!n) return true;
   const key = normGreek(
-    [p.last, p.first, p.father, p.asm, p.room != null ? 'Θ' + p.room : '', p.si, p.post].filter(Boolean).join(' '),
+    [p.last, p.first, p.father, p.asm, roomSearch(st, p.room), p.si, p.post].filter(Boolean).join(' '),
   );
   return n.split(/\s+/).every((t) => key.includes(t)) || translit(p.last + ' ' + p.first).includes(norm(dq.trim()));
 }

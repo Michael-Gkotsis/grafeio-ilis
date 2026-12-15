@@ -4,7 +4,7 @@
 // Owner layer: renderer/entities/person. Why: it is the person entity's search; pure, so it needs no store or nav.
 // Covering test: test/ux-names.test.ts and test/notes.test.ts (Ctrl+K search), test/screens-main.test.ts (pickers).
 import { normGreek, translit, collator, norm } from '../../../../shared/text';
-import type { Person } from '../../../../shared/domain';
+import { roomSearch, type Person, type RoomsIn } from '../../../../shared/domain';
 
 interface Indexed {
   p: Person;
@@ -13,11 +13,13 @@ interface Indexed {
 }
 
 // WeakMap: the index dies with the people array, and an unchanged array (same reference after a sync) reuses it.
-const indexCache = new WeakMap<Person[], Indexed[]>();
+// The own room names are in the index (PR 2.29), so it is rebuilt when they change (`sig`).
+const indexCache = new WeakMap<Person[], { sig: string; index: Indexed[] }>();
 
-function indexOf(people: Person[]): Indexed[] {
+function indexOf(people: Person[], st?: RoomsIn): Indexed[] {
+  const sig = JSON.stringify(st?.rooms?.names ?? '');
   const cached = indexCache.get(people);
-  if (cached) return cached;
+  if (cached && cached.sig === sig) return cached.index;
   // Rank, role, post, specialty and ESSO are searchable too: «θαλαμαρχ», «ΚΨΜ», «2026 Γ» (for the saved lists).
   const index = people
     .filter((p) => p.active)
@@ -29,7 +31,7 @@ function indexOf(people: Person[]): Indexed[] {
           p.first,
           p.father,
           p.asm,
-          p.room != null ? 'Θ' + p.room : '',
+          roomSearch(st, p.room),
           p.rank,
           p.origin,
           p.role,
@@ -44,7 +46,7 @@ function indexOf(people: Person[]): Indexed[] {
       lat: translit(p.last + ' ' + p.first),
     }));
   index.sort((a, b) => collator.compare(a.p.last, b.p.last) || collator.compare(a.p.first, b.p.first));
-  indexCache.set(people, index);
+  indexCache.set(people, { sig, index });
   return index;
 }
 
@@ -53,10 +55,11 @@ function indexOf(people: Person[]): Indexed[] {
  * Names that start with the first word come first. An empty query returns everyone, sorted by name.
  * @param people - `state.people`; the same array reference reuses the cached index
  * @param q - what the user typed, any case, Greek or Latin
+ * @param st - the settings: a room is found by «Θ4» and by its own name (optional)
  * @see test/ux-names.test.ts
  */
-export function searchPeople(people: Person[], q: string): Person[] {
-  const idx = indexOf(people);
+export function searchPeople(people: Person[], q: string, st?: RoomsIn): Person[] {
+  const idx = indexOf(people, st);
   const raw = norm(q.trim());
   const n = normGreek(q.trim());
   if (!n) return idx.map((x) => x.p);
