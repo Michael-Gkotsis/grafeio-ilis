@@ -10,7 +10,7 @@
 // Covering test: test/reports-page-step.test.ts, test/report-titles.test.ts.
 import type { ReactNode } from 'react';
 import type { Settings } from '../../../../../shared/domain';
-import type { BuildOpts } from '../../../../../shared/reports';
+import { splitOk, type BuildOpts } from '../../../../../shared/reports';
 import type { Sig } from '../../../../../shared/sigs';
 import { cx } from '../../../../shared/lib/cx';
 import { Button, Segmented, Switch } from '../../../../shared/ui';
@@ -237,6 +237,11 @@ export function pageRows(c: BuildCtx, { st, base, custom }: PageRowsIn) {
         {moreRow(c)}
         {where && openRow(c, PAGE_ROW.where, 'Πού κάθεται κάθε πίνακας', where.say, () => where.ed)}
       </ul>
+      {splitOk(r.kind) && (
+        <p className="note">
+          Θέλεις ένα φύλλο για κάθε θάλαμο; Διάλεξε «Ανά θάλαμο» στο βήμα «Πού βγαίνει», στο «Ένα χαρτί ή πολλά».
+        </p>
+      )}
       {moreBox(c, st)}
     </>
   );

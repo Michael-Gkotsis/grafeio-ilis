@@ -65,6 +65,9 @@ export function lastWords(at: string | undefined, today: ISODate): string {
   return 'Βγήκε τελευταία φορά ' + when + (time ? ' ' + time : '');
 }
 
+/** The files of the tab «Τα Excel που έφερα»: only the ones the user brought, not the ones the app made for a form (P-141 a). */
+export const broughtTpls = (tpls: RepTpl[]): RepTpl[] => tpls.filter((t) => !t.built);
+
 /** A file of the tab «Τα Excel που έφερα» in one sentence: where it came from and the forms that use it. */
 export function tplWords(t: RepTpl, used: Report[]): string {
   const from = t.built ? 'Το έφτιαξε η εφαρμογή για ένα έντυπό σου' : 'Το έφερες εσύ';

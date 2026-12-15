@@ -23,6 +23,8 @@ import { RepSigs, SignerFields } from '../RepSigs';
 import { DayField, NoHead } from '../TableParts';
 import { ColMap } from './ColMap';
 import { MapCells } from './MapCells';
+import { OldSigBox } from './OldSigBox';
+import { oldSigRows } from '../../model/oldSig';
 
 /** Props of `Mapping`. */
 export interface MappingProps {
@@ -263,6 +265,7 @@ function sigsPart({ r, upd, insp, signers, setSigners, onLayout, st }: MapCtx) {
   return (
     <div className="stack repmap">
       <RepSigs r={r} upd={upd} upload={true} bare />
+      <OldSigBox rows={oldSigRows(insp, r, st, signers)} r={r} upd={upd} />
       {(keys.has('sgtName') || keys.has('cmdName')) && (
         <SignerFields signers={signers} setSigners={setSigners} both={keys.has('cmdName')} />
       )}

@@ -113,6 +113,10 @@ export async function saveForm(c: PageCtx, andRun: boolean, ids: (number | strin
       const tpl = c.tpl;
       if (!list.some((x) => x.id === tpl.id)) list.push(tpl);
       rr = { ...rr, tpl: tpl.id };
+      // the file brought in place of an older one with the same name (P-188): the old row goes, unless another form uses it
+      const gone = c.replaces.current;
+      if (gone && gone !== tpl.id && !repsOf(c.state).some((x) => x.id !== rr.id && x.tpl === gone))
+        list = list.filter((x) => x.id !== gone);
     }
     const next = await writeForm(c, rr, list);
     if (!next) return false;

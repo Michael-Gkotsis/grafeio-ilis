@@ -7,13 +7,14 @@
 import type { ExportKind } from '../../../../shared/api';
 import type { ISODate } from '../../../../shared/dates';
 import type { AppState } from '../../../../shared/domain';
-import type { Check } from '../../../../shared/preflight';
+import { preflight, type Check } from '../../../../shared/preflight';
+import { hdDefaultDay, hdDocOf, hdGaps } from '../../../../shared/hd';
 import { dailyOk, repDate, rowNoun, rowsOf, type Report } from '../../../../shared/reports';
 import { HK } from '../../../../shared/unit';
 import { hasVals } from '../../../../shared/values';
 
 /** One line of the dialog. `rep` is set for the user's own forms. */
-export type Item = { kind: ExportKind | 'rep'; date: ISODate; name: string; label: string; rep?: Report };
+export type Item = { kind: ExportKind | 'rep' | 'hd'; date: ISODate; name: string; label: string; rep?: Report };
 
 /** What happened to one line: 'run' while it is being made, else the result and the file. */
 export type Done = { ok: boolean; text: string; file?: string };
@@ -23,6 +24,7 @@ export function dayItems(state: AppState, today: ISODate, tomorrow: ISODate): It
   return [
     { kind: 'froura', date: tomorrow, name: 'ΦΡΟΥΡΑ', label: 'η κατάσταση υπηρεσιών' },
     { kind: 'hkai', date: today, name: HK(), label: 'η ' + HK() },
+    { kind: 'hd', date: hdDefaultDay(today), name: 'Ημερήσια Διαταγή', label: 'η Ημερήσια Διαταγή' },
     { kind: 'outs', date: today, name: 'Εξοδούχοι και παραμένοντες', label: 'οι εξοδούχοι' },
     ...(state.settings.reports || [])
       .filter((r) => r.daily && dailyOk(r))
@@ -38,3 +40,20 @@ export function repCheck(state: AppState, r: Report, d: ISODate): Check[] {
     ? []
     : [{ level: 'warn', text: 'Κανείς δεν περνά τους όρους του (0 ' + rowNoun(r.kind) + ').' } as Check];
 }
+
+/** Ημερήσια Διαταγή: every field the user writes and is empty is a point to see (P-092 b). */
+export const hdCheck = (state: AppState, d: ISODate): Check[] =>
+  hdGaps(hdDocOf(state, d)).map((g) => ({ level: 'warn' as const, text: 'Λείπει: ' + g + '.', go: 'hd' as const }));
+
+/** All checks of one line of the dialog. */
+export const itemChecks = (state: AppState, it: Item): Check[] =>
+  it.rep ? repCheck(state, it.rep, it.date) : it.kind === 'hd' ? hdCheck(state, it.date) : preflightOf(it, state);
+
+/**
+ * Which lines start ticked: only the papers that are ready. A paper with a ✕, or with a point the user must see (not
+ * «Για ενημέρωση»), starts not ticked (P-092 a); the user can tick it.
+ */
+export const startTicks = (checks: Check[][]): boolean[] =>
+  checks.map((cs) => !cs.some((c) => c.level === 'err' || !c.info));
+
+const preflightOf = (it: Item, state: AppState): Check[] => preflight(it.kind as ExportKind, state, it.date);
