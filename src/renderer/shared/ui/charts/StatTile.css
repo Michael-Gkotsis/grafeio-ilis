@@ -1,0 +1,65 @@
+/*
+ * Stat tile (BEM block `stile`): label, big number, change line, tiny sparkline.
+ *
+ * Purpose: the look of StatTile.tsx.
+ * Does NOT: colour the number: only the change line takes a status tone, and it always starts with ✓ or ⚠.
+ * Owner layer: renderer/shared/ui/charts. Imported by charts.css.
+ * Why: the sparkline is context, so it is quiet; its end marker is the one series colour.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.stile {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--gap-3) 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+}
+.stile__label {
+  font-size: var(--t-xs);
+  color: var(--muted-fg);
+}
+.stile__value {
+  font-size: 28px;
+  font-weight: 650;
+  line-height: 1.15;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+.stile__change {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--muted-fg);
+}
+.stile__change--ok {
+  color: var(--ok);
+}
+.stile__change--warn {
+  color: var(--warn);
+}
+.stile__change--bad {
+  color: var(--bad);
+}
+.stile__note {
+  font-size: var(--t-xs);
+  color: var(--muted-fg);
+}
+.stile__spark {
+  width: 120px;
+  max-width: 100%;
+  height: 34px;
+  margin-top: 4px;
+}
+.stile__spark-line {
+  fill: none;
+  stroke: var(--chart-quiet);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.stile__spark-end {
+  fill: var(--chart-1);
+  stroke: var(--card);
+  stroke-width: 2;
+}

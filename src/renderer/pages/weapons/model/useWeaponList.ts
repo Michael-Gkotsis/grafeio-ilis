@@ -15,7 +15,7 @@ import { platoonShort, platoonsOf, type Person } from '../../../../shared/domain
 import {
   canOut,
   awayPeople,
-  outPeople,
+  weaponsOut,
   outReasons as byReason,
   outSplit,
   secondShown,
@@ -92,7 +92,7 @@ export function useWeaponList(base: WeaponBase, selection: WeaponSelection) {
   const total = state.people.filter((p) => p.active).length;
   // The header, the «Εκτός οπλοβαστού» chip and the «Κινήσεις» tab count the same people: moves and armed duties, once each.
   const armPpl = useMemo(() => [...state.people, ...cadreSeats(state)], [state.people, state.cadreList]); // out now: also cadre in an armed duty
-  const outN = useMemo(() => outPeople(armPpl, info).length, [armPpl, info]);
+  const outN = useMemo(() => weaponsOut(armPpl, info).length, [armPpl, info]);
   const awayN = useMemo(() => awayPeople(armPpl, info).length, [armPpl, info]); // a duty outside the camp: «ΑΠΩΝ», a part of outN
   const reasons = useMemo(() => byReason(armPpl, info), [armPpl, info]);
   const selP = state.people.filter((p) => sel.has(p.id));

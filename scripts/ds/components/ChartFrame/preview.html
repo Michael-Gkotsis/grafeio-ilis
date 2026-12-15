@@ -1,0 +1,11 @@
+<!-- @dsCard group="Γραφήματα" height=300 subtitle="ChartFrame: the card of a chart, with the «Πίνακας» switch" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'dsc' },
+      h(U.ChartFrame, {
+        title: 'Υπηρεσίες ανά μέρα', sub: 'Δεκέμβριος 2026 · αριθμός υπηρεσιών',
+        table: { head: ['Μέρα', 'Τιμή'], rows: [['01/12', '12'], ['02/12', '9'], ['03/12', '14']] },
+      }, h('p', { className: 'dsc__lbl' }, 'Here goes the chart. Press «Πίνακας» to see the same numbers as a table.'))));
+</script>

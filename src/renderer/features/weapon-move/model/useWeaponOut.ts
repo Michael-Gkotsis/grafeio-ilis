@@ -24,6 +24,8 @@ export interface WeaponOutDialogProps {
   pids: number[];
   /** A reason chosen beforehand (the bulk bar buttons); empty = the dialog asks. */
   reason?: string;
+  /** A line under the reason (why the window opened); empty = none. */
+  hint?: string;
   onClose: () => void;
   /** Called with the saved reason in CAPITALS, before `onClose`. */
   onDone?: (reason: string) => void;

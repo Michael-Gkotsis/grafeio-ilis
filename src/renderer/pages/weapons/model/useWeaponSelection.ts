@@ -23,6 +23,7 @@ export function useWeaponSelection({ lists, nav, state }: WeaponBase) {
   const [sel, setSel] = useState(() => new Set<number>());
   const [outFor, setOutFor] = useState<number[] | null>(null);
   const [outReason, setOutReason] = useState('');
+  const [outHint, setOutHint] = useState(''); // a line for the exit window (set by «Από υπηρεσία»)
   const outReasons = useMemo(() => listOf(lists, 'weaponOut'), [lists]);
   const [inFor, setInFor] = useState<string[] | null>(null);
   // a hidden tab (Ρυθμίσεις › Οθόνες και καρτέλες) opens the first shown one
@@ -59,6 +60,8 @@ export function useWeaponSelection({ lists, nav, state }: WeaponBase) {
     setOutFor,
     outReason,
     setOutReason,
+    outHint,
+    setOutHint,
     outReasons,
     inFor,
     setInFor,

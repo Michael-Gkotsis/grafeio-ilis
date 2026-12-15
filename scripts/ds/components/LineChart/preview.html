@@ -1,0 +1,10 @@
+<!-- @dsCard group="Γραφήματα" height=320 subtitle="LineChart: lines over days with end names and a crosshair" -->
+<div id="root"></div>
+<script>
+  const h = React.createElement, U = window.GrafeioLochia;
+  const days = Array.from({ length: 14 }, (_, i) => String(i + 1).padStart(2, '0') + '/12');
+  const mk = (key, name, base) => ({ key, name, values: days.map((_, i) => base + ((i * 7 + key.charCodeAt(0)) % 9) - 4) });
+  const rooms = [mk('a', 'Θ1', 90), mk('b', 'Θ2', 86), mk('c', 'Θ3', 83)];
+  ReactDOM.createRoot(document.getElementById('root')).render(
+    h('div', { className: 'dsc' }, h(U.LineChart, { title: 'Παρουσία ανά θάλαμο', sub: '1-14 Δεκεμβρίου · % των ατόμων', labels: days, series: rooms, unit: '%', yMin: 70, yMax: 100, reference: { value: 90, label: 'Στόχος 90%' }, onPick: () => {} })));
+</script>

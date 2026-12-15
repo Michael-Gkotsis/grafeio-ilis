@@ -1,0 +1,28 @@
+/*
+ * The table «Νέα όπλα» (PR 2.22): block `wentry`.
+ *
+ * Purpose: the look of features/weapon-entry/ui/WeaponEntryDialog.tsx.
+ * Does NOT: style the dialog frame, the buttons or the fields (shared/ui).
+ * Owner layer: renderer/features/weapon-entry. Imported by features/features.css into layer(features).
+ * Why: a long table of inputs must scroll inside the window, with its heading kept in view.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+.wentry {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.wentry__scroll {
+  max-height: 50vh;
+  overflow: auto;
+}
+
+.wentry__head {
+  text-align: left;
+  font-weight: 600;
+  padding: 4px 6px;
+}
+
+.wentry .wentry__cell {
+  padding: 2px 6px;
+}

@@ -183,5 +183,69 @@
   "ActiveFilter": [["Chip text", "foreground", "warn-bg", 4.5], ["GoLink", "info", "card", 4.5]],
   "Icon": [["Icon in a text colour", "foreground", "card", 3], ["Icon in a quiet colour", "muted-fg", "card", 3]],
   "LegendDialog": [["Text", "foreground", "card", 4.5], ["Second text", "muted-fg", "card", 4.5]],
-  "Caps": [["Text", "foreground", "card", 4.5]]
+  "Caps": [["Text", "foreground", "card", 4.5]],
+  "StatTile": [
+    ["Label", "muted-fg", "card", 4.5],
+    ["Number", "foreground", "card", 4.5],
+    ["Change line ✓ ok", "ok", "card", 4.5],
+    ["Change line ⚠ warn", "warn", "card", 4.5],
+    ["Change line ⚠ bad", "bad", "card", 4.5],
+    ["Sparkline end marker", "chart-1", "card", 3]
+  ],
+  "ChartFrame": [
+    ["Title", "foreground", "card", 4.5],
+    ["Sub line", "muted-fg", "card", 4.5],
+    ["Axis and grid text", "muted-fg", "card", 4.5],
+    ["Axis line", "chart-axis", "card", 1.45],
+    ["Grid line", "chart-grid", "card", 1.1],
+    ["«Πίνακας» switch pressed", "foreground", "selected", 4.5],
+    ["Tooltip text", "foreground", "card", 4.5],
+    ["Focus ring", "ring", "card", 3]
+  ],
+  "BarList": [
+    ["Series 1 mark", "chart-1", "card", 3],
+    ["Name and value text", "foreground", "card", 4.5],
+    ["Average line", "muted-fg", "card", 3]
+  ],
+  "ColumnChart": [
+    ["Series 1 mark", "chart-1", "card", 3],
+    ["Series 2 mark", "chart-2", "card", 3],
+    ["Series 3 mark", "chart-3", "card", 3],
+    ["Series 4 mark", "chart-4", "card", 3],
+    ["Total on top", "foreground", "card", 4.5],
+    ["Quiet «Άλλα»", "chart-quiet", "card", 1.45]
+  ],
+  "LineChart": [
+    ["Series 1 mark", "chart-1", "card", 3],
+    ["Series 2 mark", "chart-2", "card", 3],
+    ["Series 3 mark", "chart-3", "card", 3],
+    ["Series 4 mark", "chart-4", "card", 3],
+    ["End name and value", "foreground", "card", 4.5],
+    ["Crosshair", "chart-axis", "card", 1.45]
+  ],
+  "MonthMap": [
+    ["Day number on step 1", "chart-fg-lo", "chart-seq-1", 4.5],
+    ["Day number on step 2", "chart-fg-lo", "chart-seq-2", 4.5],
+    ["Day number on step 3", "chart-fg-lo", "chart-seq-3", 4.5],
+    ["Day number on step 4", "chart-fg-hi", "chart-seq-4", 4.5],
+    ["Day number on step 5", "chart-fg-hi", "chart-seq-5", 4.5],
+    ["Step 4 on the card", "chart-seq-4", "card", 3],
+    ["Day with no data: number", "muted-fg", "card", 4.5]
+  ],
+  "BarTable": [
+    ["Name", "foreground", "card", 4.5],
+    ["Heading", "muted-fg", "card", 4.5],
+    ["Bar", "chart-1", "card", 3],
+    ["Status ✓", "ok", "card", 4.5],
+    ["Status ⚠ warn", "warn", "card", 4.5],
+    ["Status ⚠ bad", "bad", "card", 4.5],
+    ["Name button", "info", "card", 4.5]
+  ],
+  "SmallMultiples": [
+    ["Series 1 mark", "chart-1", "card", 3],
+    ["Series 2 mark", "chart-2", "card", 3],
+    ["Series 3 mark", "chart-3", "card", 3],
+    ["Series 4 mark", "chart-4", "card", 3],
+    ["Title and end value", "foreground", "card", 4.5]
+  ]
 }

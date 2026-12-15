@@ -109,6 +109,22 @@
   --shadow-sm: 0 1px 2px var(--p-soot-a06);
   --sb-thumb: var(--p-soot-a20);
   --sb-thumb-hover: var(--p-soot-a42);
+  /* charts (shared/ui/charts): the four series colours in FIXED order (colour-blindness checked on the card), a sequential ramp
+     for the month map, and the quiet lines; text on a mark is --chart-fg-lo (on the pale steps) or --chart-fg-hi */
+  --chart-1: var(--p-olive-600);
+  --chart-2: var(--p-blue-500);
+  --chart-3: var(--p-orange-600);
+  --chart-4: var(--p-violet-500);
+  --chart-seq-1: var(--p-olive-100);
+  --chart-seq-2: var(--p-olive-250);
+  --chart-seq-3: var(--p-olive-400);
+  --chart-seq-4: var(--p-olive-600);
+  --chart-seq-5: var(--p-olive-800);
+  --chart-fg-lo: var(--p-neutral-950);
+  --chart-fg-hi: var(--p-white);
+  --chart-grid: var(--p-neutral-150);
+  --chart-axis: var(--p-neutral-300);
+  --chart-quiet: var(--p-neutral-300);
 }
 /* tone of the paper of an Excel/Word preview: the sheet, its text, the strip of column letters, a grey header cell,
    the grid. On :root only (the dark blocks below override it, a paper does not declare it again), so a sheet takes
@@ -202,6 +218,17 @@
     --shadow-sm: 0 1px 2px var(--p-black-a30);
     --sb-thumb: var(--p-snow-a26);
     --sb-thumb-hover: var(--p-snow-a50);
+    --chart-1: var(--p-olive-500);
+    --chart-seq-1: var(--p-olive-850);
+    --chart-seq-2: var(--p-olive-750);
+    --chart-seq-3: var(--p-olive-600);
+    --chart-seq-4: var(--p-olive-400);
+    --chart-seq-5: var(--p-olive-250);
+    --chart-fg-lo: var(--p-neutral-25);
+    --chart-fg-hi: var(--p-neutral-950);
+    --chart-grid: var(--p-neutral-850);
+    --chart-axis: var(--p-neutral-700);
+    --chart-quiet: var(--p-neutral-650);
     color-scheme: dark;
   }
 }
@@ -279,6 +306,17 @@
   --shadow-sm: 0 1px 2px var(--p-black-a30);
   --sb-thumb: var(--p-snow-a26);
   --sb-thumb-hover: var(--p-snow-a50);
+  --chart-1: var(--p-olive-500);
+  --chart-seq-1: var(--p-olive-850);
+  --chart-seq-2: var(--p-olive-750);
+  --chart-seq-3: var(--p-olive-600);
+  --chart-seq-4: var(--p-olive-400);
+  --chart-seq-5: var(--p-olive-250);
+  --chart-fg-lo: var(--p-neutral-25);
+  --chart-fg-hi: var(--p-neutral-950);
+  --chart-grid: var(--p-neutral-850);
+  --chart-axis: var(--p-neutral-700);
+  --chart-quiet: var(--p-neutral-650);
   color-scheme: dark;
 }
 /* sizes and fonts (not part of a theme).

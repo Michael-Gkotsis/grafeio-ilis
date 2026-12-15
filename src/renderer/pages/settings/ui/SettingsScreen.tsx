@@ -13,7 +13,7 @@ import { requestLeave } from '../../../shared/lib/pending';
 import { useNav, useStore } from '../../../shared/model';
 import { BackLine, PageHeader, Tabs } from '../../../shared/ui';
 import { isUnit } from '../../../../shared/mode';
-import { HOME_SECTION, SET_GROUPS, groupOf, sectionLabel, sectionOf } from '../model/screenView';
+import { HOME_SECTION, SET_GROUPS, groupLabel, groupOf, sectionLabel, sectionOf } from '../model/screenView';
 import { useSettingsSearch } from '../model/useSettingsSearch';
 import { AppearanceCard } from './sections/AppearanceCard';
 import { OfficeLevelCard } from './sections/OfficeLevelCard';
@@ -151,7 +151,7 @@ export function TemplatesScreen() {
                   : search.setQ('')
               }
             >
-              {g.label}
+              {groupLabel(g)}
             </button>
           ))}
         </nav>
