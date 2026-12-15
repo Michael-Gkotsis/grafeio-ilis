@@ -16,6 +16,7 @@ import { ListMapDialog } from '../../../../features/list-map';
 import { CellMapDialog, HkMapDialog } from '../../../../features/cell-map';
 import { TplMapDialog } from '../../../../features/tpl-map';
 import { FormDialog } from './FormDialog';
+import { FolderAsk } from './FolderAsk';
 import { monthDir } from '../../model/essoView';
 
 type FormsModel = ReturnType<typeof useForms>;
@@ -171,6 +172,7 @@ function formRow(m: FormsModel, outs: FormOut[], f: FormKind, label: string) {
 export function FormsCard({ outs }: { outs: FormOut[] }) {
   const m = useForms();
   const { state, forms, dlg, setDlg, mapDlg, setMapDlg, listDlg, setListDlg, cellDlg, setCellDlg, saveTemplate } = m;
+  const { ask, answerAsk } = m;
   return (
     <Card title="Έντυπα: το Excel της μονάδας και ο φάκελος">
       <p className="note" style={{ marginTop: 0 }}>
@@ -178,6 +180,7 @@ export function FormsCard({ outs }: { outs: FormOut[] }) {
         βγει για σήμερα ή επόμενη μέρα <b>ενημερώνεται μόνο του</b> όταν αλλάξεις κάτι στην εφαρμογή.
       </p>
       <ul className="srclist">{formList(state.settings).map(([f, label]) => formRow(m, outs, f, label))}</ul>
+      {ask && <FolderAsk papers={ask.papers} onAnswer={answerAsk} />}
       {dlg && (
         <FormDialog
           form={dlg.form}
