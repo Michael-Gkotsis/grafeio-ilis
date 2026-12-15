@@ -27,6 +27,7 @@ import {
   type OrgFile,
   type PackMeta,
   type Seq,
+  type TakeFacts,
 } from '../../../core/org';
 import type { JournalRow } from '../../shared/db/journal';
 import { copyDurable, writeDurable } from '../../files';
@@ -93,7 +94,9 @@ export function readAnyPack(
 }
 
 /** The result of taking one package: the org file to save (changed for status `new`, and for `old` when a full package is needed). */
-export type TakeResult = { ok: true; status: 'new' | 'old'; org: OrgFile; text: string } | { ok: false; error: string };
+export type TakeResult =
+  | { ok: true; status: 'new' | 'old'; org: OrgFile; text: string; facts?: TakeFacts }
+  | { ok: false; error: string };
 
 /** What the worker does with a copy: the file and the rows to put into it. */
 export interface ApplyJob {
@@ -129,8 +132,14 @@ function resolve(env: TakeEnv, org: OrgFile, meta: PackMeta): { org: OrgFile; ch
   return { org, child };
 }
 
-const seen = (child: ChildOffice, org: OrgFile, text: string): Prepared => ({
-  done: { ok: true, status: 'old', org, text: text.replace('{name}', child.name) },
+const seen = (child: ChildOffice, org: OrgFile, text: string, kind: 'seen' | 'needFull' = 'seen'): Prepared => ({
+  done: {
+    ok: true,
+    status: 'old',
+    org,
+    text: text.replace('{name}', child.name),
+    facts: { kind, office: child.name, ...(child.last && { copyAt: child.last.at }) },
+  },
 });
 
 /** A package of changes: apply (a job for the worker), already had, or a full package is needed. */
@@ -143,7 +152,7 @@ function prepareChanges(org: OrgFile, child: ChildOffice, meta: PackMeta, rows: 
   if (what === 'old') return seen(child, org, 'Το πακέτο του «{name}» το έχεις ήδη.');
   if (what === 'needFull') {
     const next = withChild(org, child.id, (c) => ({ ...c, needFull: true }));
-    return seen(child, next, 'Χρειάζεται πλήρες πακέτο από «{name}».');
+    return seen(child, next, 'Χρειάζεται πλήρες πακέτο από «{name}».', 'needFull');
   }
   const have = child.seq?.n ?? 0;
   const take = rows.filter((r) => r.n > have);
@@ -153,9 +162,10 @@ function prepareChanges(org: OrgFile, child: ChildOffice, meta: PackMeta, rows: 
       if (error) return { ok: false, error: 'Οι αλλαγές δεν μπήκαν στο αντίγραφο: ' + error };
       const next = withChild(org, child.id, (c) => {
         const { needFull: _n, ...rest } = c;
-        return { ...rest, seq: { base: got.base, n: got.to }, last: { at: meta.at, file: fileName } };
+        return { ...rest, seq: { base: got.base, n: got.to }, last: { at: meta.at, file: fileName, rows: take.length } };
       });
-      return { ok: true, status: 'new', org: next, text: `Οι αλλαγές του «${child.name}» διαβάστηκαν (${take.length} αλλαγές).` };
+      const text = `Οι αλλαγές του «${child.name}» διαβάστηκαν (${take.length} αλλαγές).`;
+      return { ok: true, status: 'new', org: next, text, facts: { kind: 'changes', office: child.name, rows: take.length, at: meta.at } };
     },
   };
 }
@@ -181,8 +191,13 @@ function prepareFull(env: TakeEnv, org: OrgFile, child: ChildOffice, meta: PackM
   }
   // a full package with no position leaves the copy at an unknown place: the next package of changes asks for a full one
   const seq = meta.seq && !isChangeSeq(meta.seq) ? meta.seq : undefined;
-  const next = withChild(org, child.id, (c) => ({ ...noSeq(c), last: { at: meta.at, file: fileName }, ...(seq && { seq }) }));
-  return { done: { ok: true, status: 'new', org: next, text: `Το πακέτο του «${child.name}» διαβάστηκε.` } };
+  const next = withChild(org, child.id, (c) => ({
+    ...noSeq(c),
+    last: { at: meta.at, file: fileName, full: true as const },
+    ...(seq && { seq }),
+  }));
+  const facts: TakeFacts = { kind: 'full', office: child.name, at: meta.at };
+  return { done: { ok: true, status: 'new', org: next, text: `Το πακέτο του «${child.name}» διαβάστηκε.`, facts } };
 }
 
 function prepare(env: TakeEnv, org: OrgFile, bytes: Uint8Array, fileName: string): Prepared {

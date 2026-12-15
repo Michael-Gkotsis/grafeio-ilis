@@ -6,7 +6,7 @@
 // Why: org.json, invitations and packages come from disk or from another PC: they can be junk, so nothing here throws.
 // Covering test: test/levels-core.test.ts.
 import { daysBetween, type ISODate } from '../lib/dates';
-import type { ChangeSeq, ChildOffice, Invite, Office, OrgFile, OrgLevel, PackMeta, Seq } from './types';
+import type { AnsweredMark, ChangeSeq, ChildOffice, Invite, Office, OrgFile, OrgLevel, PackMeta, Seq } from './types';
 
 const LEVELS: readonly OrgLevel[] = ['company', 'unit', 'brigade'];
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -27,17 +27,40 @@ const whole = (v: unknown): v is number => typeof v === 'number' && Number.isInt
 export const readSeq = (v: unknown): Seq | undefined =>
   isObj(v) && str(v.base) && whole(v.n) ? { base: str(v.base) as string, n: v.n } : undefined;
 
+const PLACES = ['folder', 'usb', 'file'] as const;
+
+/** The mark of the last answer written down (L2.8) from unknown JSON; a bad part is dropped, a mark with no good `at` or `place` is dropped whole. */
+const readAnswered = (v: unknown): AnsweredMark | undefined => {
+  if (!isObj(v)) return undefined;
+  const at = str(v.at);
+  const place = PLACES.find((p) => p === v.place);
+  if (!at || !place) return undefined;
+  const base = str(v.base);
+  return {
+    at,
+    place,
+    ...(base && whole(v.n) && { base, n: v.n }),
+    ...(v.needFull === true && { needFull: true as const }),
+  };
+};
+
 const readChild = (v: unknown): ChildOffice | null => {
   const office = readOffice(v);
   if (!office) return null;
   const last = isObj(v) && isObj(v.last) ? v.last : null;
   const at = last && str(last.at);
   const file = last && str(last.file);
+  const rows = last && whole(last.rows) ? last.rows : undefined;
   const seq = isObj(v) ? readSeq(v.seq) : undefined;
+  const answered = isObj(v) ? readAnswered(v.answered) : undefined;
   return {
     ...office,
-    ...(at && file && { last: { at, file } }),
+    ...(at &&
+      file && {
+        last: { at, file, ...(rows !== undefined && { rows }), ...(last.full === true && { full: true as const }) },
+      }),
     ...(seq && { seq }),
+    ...(answered && { answered }),
     ...(isObj(v) && v.needFull === true && { needFull: true as const }),
   };
 };
@@ -69,12 +92,20 @@ export function readOrg(json: unknown, newId: () => string): OrgFile {
   const sent = isObj(o.sent) ? o.sent : null;
   if (sent && str(sent.at) && str(sent.to)) {
     const seq = readSeq(sent.seq);
-    out.sent = { at: str(sent.at) as string, to: str(sent.to) as string, ...(seq && { seq }) };
+    out.sent = {
+      at: str(sent.at) as string,
+      to: str(sent.to) as string,
+      ...(seq && { seq }),
+      ...(whole(sent.rows) && { rows: sent.rows }),
+      ...(sent.full === true && { full: true as const }),
+    };
   }
   const full = readSeq(o.full);
   if (full) out.full = full;
   const acked = readSeq(o.acked);
   if (acked) out.acked = acked;
+  if (str(o.ackedAt)) out.ackedAt = str(o.ackedAt);
+  if (o.askedFull === true) out.askedFull = true;
   return out;
 }
 

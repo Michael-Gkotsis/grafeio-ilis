@@ -98,6 +98,7 @@ export const INVOKE = {
   orgSend: { channel: 'org:send', n: 1 },
   orgTake: { channel: 'org:take', n: 1 },
   orgAnswer: { channel: 'org:answer', n: 2 },
+  orgNext: { channel: 'org:next', n: 0 },
   orgMirror: { channel: 'org:mirror', n: 1 },
   orgRows: { channel: 'org:rows', n: 1 },
   orgMerged: { channel: 'org:merged', n: 0 },
