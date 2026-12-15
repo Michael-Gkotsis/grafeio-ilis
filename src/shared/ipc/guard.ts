@@ -10,7 +10,7 @@
 //   the own office), `orgRead` (the org file), `orgMirror`, `orgRows` and `orgMerged` (copies of the offices below, never the
 //   own data: «Όλη η Μονάδα» (PR 1.5) reloads the joined copies while the guard is on; the join runs in the worker and only the
 //   own settings are passed along, nothing is written), `onBusy` (Excel busy flag), `upd*` and `onUpdate` (program update, no
-//   office data), `analysisRun` (L25.4: only reads, the own data or a copy; nothing is written), `guard` itself. Everything else is blocked.
+//   office data), `analysisRun` (L25.4: only reads, the own data or a copy; nothing is written), `exportAnalysis` (L25.5: writes only a NEW file from the tables the screen sends; no data of any office changes), `guard` itself. Everything else is blocked.
 // Covering test: test/levels-scope.test.ts, test/ipc-contract.test.ts.
 import type { Api } from './types';
 
@@ -33,7 +33,7 @@ export const GUARD = Object.fromEntries([
   // reads the org file or the copies of the offices below (never the own data), the program update (no office data)
   ...kinds(
     'pass',
-    'guard orgRead orgMirror orgRows orgMerged exportUnitSum exportRosterEach analysisRun onBusy onUpdate updInfo updCheck updAuto updStart updCancel updSeen',
+    'guard orgRead orgMirror orgRows orgMerged exportUnitSum exportRosterEach analysisRun exportAnalysis onBusy onUpdate updInfo updCheck updAuto updStart updCancel updSeen',
   ),
   ...kinds('pass', 'updSkip updRestart updFile updRollback updOpenReleases'),
   ...kinds('void', 'openFolder openPath essoOpen repOpenTpl restoreSeen setGpu'),

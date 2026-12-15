@@ -46,6 +46,11 @@ export interface AnalysisModel {
   blank: () => void;
   /** A press on a card: the ready question in the sentence. */
   startFrom: (r: ReadyQuestion) => void;
+  /** «Άνοιξε στην επεξεργασία» of a part of a ready analysis. */
+  startQuery: (q: Query, chart: ChartKind) => void;
+  /** The ready analysis open on page 'ready', and the way to open one. */
+  readyId: string | null;
+  openReady: (id: string) => void;
   /** Opens a kept analysis in the sentence. */
   open: (a: SavedAnalysis) => void;
   /** The kept analysis in the sentence, or null for a new one. */
@@ -67,7 +72,7 @@ export function useAnalysis(): AnalysisModel {
   const [q, setQ] = useState<Query>(() => newQuery(today));
   const [chart, setChart] = useState<ChartKind>('auto');
   const [openId, setOpenId] = useState<string | null>(null);
-  const { page, how, setHow, fresh, blank, startFrom, open } = useStarts(today, { setQ, setChart, setOpenId });
+  const { page, how, setHow, fresh, blank, startFrom, startQuery, readyId, openReady, open } = useStarts(today, { setQ, setChart, setOpenId });
   const [pick, setPick] = useState<Cell | null>(null);
   const [ans, setAns] = useState<Answer>({ table: null, answered: null, error: null });
   const [busy, setBusy] = useState(true);
@@ -75,8 +80,8 @@ export function useAnalysis(): AnalysisModel {
   const key = JSON.stringify(q);
   useEffect(() => {
     const n = ++seq.current;
-    // the gallery asks for its own pictures: the question of the editor waits until the editor opens
-    if (page === 'gallery') return;
+    // the gallery and the ready page ask for their own answers: the question of the editor waits until the editor opens
+    if (page !== 'edit') return;
     setBusy(true);
     const go = async () => {
       const r = await window.api.analysisRun(scope, q);
@@ -113,6 +118,9 @@ export function useAnalysis(): AnalysisModel {
     fresh,
     blank,
     startFrom,
+    startQuery,
+    readyId,
+    openReady,
     open,
     openId,
     setOpenId,
