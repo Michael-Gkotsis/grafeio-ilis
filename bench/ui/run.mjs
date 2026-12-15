@@ -169,6 +169,15 @@ for (const [scr, key, tab, part] of [['Σήμερα', 'statuses'], ['Δυναμ�
   // νέες οθόνες (έλεγχος 25/11): στελέχη, μητρώο, υλικό, οχήματα
   ['Στελέχη', 'cadreDuties', 'Υπηρεσίες'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Ομάδες'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Όρια'], ['Στελέχη', 'cadreAbs', 'Πρόγραμμα'], ['Δυναμολόγιο', 'statuses', 'Ημερολόγιο μήνα'], ['Οπλισμός', 'assets', 'Μητρώο'], ['Οπλισμός', 'assets', 'Υλικό'], ['Οχήματα', 'assets']])
   R['μετά από εντολή (' + key + '): ' + scr + (tab ? ' › ' + tab : '') + (part ? ' › ' + part : '')] = await after(navIdx(scr), key, tab, part);
+// PA.3: «Δύναμη» › «Στελέχη» and «Όλοι» (the switch keeps its choice while the app is open, so each rep goes back to the soldiers first)
+await clickMs(`nav:${navIdx('Δύναμη')}`);
+await page.waitForTimeout(200);
+for (const [view, nth] of [['Στελέχη', 2], ['Όλοι', 3]]) {
+  const xs = [];
+  for (let r = 0; r < REPS; r++) { await clickMs('.strength__who .strength__segbtn:nth-child(1)'); xs.push(await clickMs(`.strength__who .strength__segbtn:nth-child(${nth})`)); }
+  R['Δύναμη › ' + view] = med(xs); D['Δύναμη › ' + view] = await page.evaluate(() => document.getElementsByTagName('*').length);
+}
+await clickMs('.strength__who .strength__segbtn:nth-child(1)');
 // αναζήτηση στο Δυναμολόγιο: ένα γράμμα· πρώτα η καρτέλα «Λίστα» (η οθόνη θυμάται την τελευταία καρτέλα, το Ημερολόγιο, χωρίς αναζήτηση: έβγαινε -1)
 await clickMs('nav:2');
 await page.evaluate(() => [...document.querySelectorAll('.main [role=tab]')].find(e => e.textContent.startsWith('Λίστα'))?.click());
