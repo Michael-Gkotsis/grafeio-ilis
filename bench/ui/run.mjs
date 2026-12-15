@@ -4,6 +4,7 @@
 // --full: και τα δεδομένα των νέων λειτουργιών (bench/state.ts full: στελέχη με πρόγραμμα, μητρώο, οχήματα, 30 υπηρεσίες…) · --unit: λειτουργία μονάδας
 import { build, preview } from 'vite';
 import react from '@vitejs/plugin-react';
+import lettersScale from '../../scripts/postcss-letters.mjs';   // PE.3: the same font-size step as vite.config.mjs
 import { createRequire } from 'module';
 import { build as esbuild } from 'esbuild';
 import fs from 'fs';
@@ -14,7 +15,7 @@ try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const CPU = +arg('cpu', 4), N = +arg('n', 180), DAYS = +arg('days', 120), REPS = +arg('reps', 3), PROF = arg('profile', '');
-const cfg = { root: 'bench/ui', base: './', publicDir: path.resolve('src/renderer/public'), plugins: [react()], logLevel: 'warn', build: { outDir: '../../dist/bench-ui', emptyOutDir: true, target: 'chrome108', minify: !PROF }, preview: { port: 4179 } };
+const cfg = { root: 'bench/ui', base: './', publicDir: path.resolve('src/renderer/public'), plugins: [react()], css: { postcss: { plugins: [lettersScale()] } }, logLevel: 'warn', build: { outDir: '../../dist/bench-ui', emptyOutDir: true, target: 'chrome108', minify: !PROF }, preview: { port: 4179 } };
 await build(cfg);
 // τα δεδομένα χτίζονται εδώ (node), όχι στη σελίδα: η μέτρηση είναι μόνο το UI
 await esbuild({ entryPoints: ['bench/state.ts'], bundle: true, platform: 'node', format: 'cjs', outfile: 'dist/bench-state.cjs', logLevel: 'warning' });

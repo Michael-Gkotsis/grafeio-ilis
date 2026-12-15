@@ -98,8 +98,8 @@ export function HeldBlock({ pid, cid }: HeldBlockProps) {
   const nw = groups.reduce((a, g) => a + g[1].filter((r) => r.cat?.kind !== 'material').length, 0);
   return (
     <>
-      <dt>Χρεωμένα</dt>
-      <dd data-held="">
+      <dt className="kv__full">Χρεωμένα</dt>
+      <dd className="kv__full" data-held="">
         {groups.map(([name, l]) => (
           <div key={name}>
             <span className="muted">{name}:</span>{' '}

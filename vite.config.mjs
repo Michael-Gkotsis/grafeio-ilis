@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import lettersScale from './scripts/postcss-letters.mjs';
 
 // A lazy screen loads from pages/<screen>/index.ts: name its chunk after the folder (diag-*.js, not index-*.js), so the
 // files in dist/renderer/assets stay recognisable in bench reports and in a support call.
@@ -14,6 +15,8 @@ export default defineConfig({
   root: 'src/renderer',
   base: './',
   plugins: [react()],
+  // PE.3: font sizes follow `--ls` (the «Μέγεθος γραμμάτων» setting)
+  css: { postcss: { plugins: [lettersScale()] } },
   build: {
     outDir: '../../dist/renderer',
     emptyOutDir: true,

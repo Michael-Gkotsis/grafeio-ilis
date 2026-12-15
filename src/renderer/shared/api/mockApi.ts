@@ -179,10 +179,15 @@ const mapMock: Pick<Api, 'mapModel' | 'mapTry' | 'mapSave' | 'mapCopy'> = {
 const pvRef = (k: number, ci: number, row: number) => String.fromCharCode(65 + ci) + (k * 500 + 7 + row);
 
 /** The same guard as the preload (shared/ipc/guard.ts), so browser mode behaves like Electron. */
-function withGuard(raw: Omit<Api, 'guard'>): Api {
+function withGuard(raw: Omit<Api, 'guard' | 'setZoom'>): Api {
   let guarded = false;
   const methods = guardApi(raw as unknown as Record<string, (...a: never[]) => unknown>, () => guarded);
-  return { ...methods, guard: (on: boolean) => { guarded = !!on; } } as unknown as Api;
+  return {
+    ...methods,
+    guard: (on: boolean) => { guarded = !!on; },
+    // browser mode has no webFrame: CSS zoom on the root is the nearest thing (ds:local, screen tests)
+    setZoom: (factor: number) => { document.documentElement.style?.setProperty?.('zoom', String(factor)); },
+  } as unknown as Api;
 }
 
 export function mockApi(): Api {

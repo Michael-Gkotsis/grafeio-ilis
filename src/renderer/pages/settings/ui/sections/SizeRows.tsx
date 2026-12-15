@@ -1,0 +1,106 @@
+// «Μέγεθος όλης της εφαρμογής» and «Μέγεθος γραμμάτων» of Ρυθμίσεις › Εμφάνιση (PE.3), with the sample box; «Πλάτος πλαϊνών παραθύρων» (PE.6).
+// Purpose: the two rows, the 1024×768 warning, the sample («Δείγμα · 110% · Μεγάλα γράμματα») and the line «Μόνο για αυτόν τον υπολογιστή…».
+// Does NOT: apply the values (`applyPrefs` does, when the pref changes) or hold the rules (shared/lib/sizePrefs.ts).
+// Owner layer: renderer/pages/settings. Why: AppearanceCard stays short; the rows use the same `.pref` look as the others.
+// Covering test: test/pe3-size.test.ts, test/screens-settings-guide.test.ts.
+import { usePrefs } from '../../../../shared/lib/prefs';
+import {
+  LETTERS_LABEL,
+  ZOOM_STEPS,
+  lettersOf,
+  sampleTitle,
+  zoomOf,
+  zoomWarning,
+  type Letters,
+} from '../../../../shared/lib/sizePrefs';
+import { DOCK_LABEL, dockOf, type Dock } from '../../../../shared/lib/dockPrefs';
+import { Segmented } from '../../../../shared/ui';
+
+const LETTERS: Letters[] = ['n', 'l', 'xl'];
+/** The scale of each letter size for the three small lines of the sample (the same numbers as base.css). */
+const SCALE: Record<Letters, string> = { n: '1', l: '1.08', xl: '1.16' };
+
+/** The two rows at the top of the card. */
+export function SizeRows() {
+  const { prefs, set } = usePrefs();
+  const zoom = zoomOf(prefs);
+  const screen = window.screen;
+  const warn = screen ? zoomWarning(zoom, screen.width, screen.height) : null;
+  return (
+    <>
+      <div className="pref">
+        <div>
+          <b>Μέγεθος όλης της εφαρμογής</b>
+          <small>Μεγαλώνει ό,τι βλέπεις. Και με Ctrl + και Ctrl −· Ctrl 0 = 100%.</small>
+        </div>
+        <Segmented
+          small={true}
+          value={zoom}
+          onChange={(v: number) => set('zoom', v)}
+          items={ZOOM_STEPS.map((z) => ({ value: z, label: `${z}%` }))}
+        />
+      </div>
+      {warn && <div className="sizerow__warn">{warn}</div>}
+      <div className="pref">
+        <div>
+          <b>Μέγεθος γραμμάτων</b>
+          <small>Μόνο τα γράμματα. Τα κουμπιά και οι γραμμές μένουν ίδια.</small>
+        </div>
+        <Segmented
+          small={true}
+          value={lettersOf(prefs)}
+          onChange={(v: Letters) => set('letters', v)}
+          items={LETTERS.map((l) => ({ value: l, label: LETTERS_LABEL[l] }))}
+        />
+      </div>
+    </>
+  );
+}
+
+/** «Πλάτος πλαϊνών παραθύρων» (PE.6): after «Βαθμός και όπλο πριν το όνομα». `applyPrefs` puts it on the root as `data-dock`. */
+export function DockRow() {
+  const { prefs, set } = usePrefs();
+  return (
+    <div className="pref">
+      <div>
+        <b>Πλάτος πλαϊνών παραθύρων</b>
+        <small>Η καρτέλα στρατιώτη, στελέχους, όπλου.</small>
+      </div>
+      <Segmented
+        small={true}
+        value={dockOf(prefs)}
+        onChange={(v: Dock) => set('dock', v)}
+        items={(['narrow', 'wide'] as Dock[]).map((d) => ({ value: d, label: DOCK_LABEL[d] }))}
+      />
+    </div>
+  );
+}
+
+/** The sample box and the closing line, at the bottom of the card. */
+export function SizeSample() {
+  const { prefs } = usePrefs();
+  const letters = lettersOf(prefs);
+  return (
+    <>
+      <div className="sizesample">
+        <div className="sizesample__title">{sampleTitle(zoomOf(prefs), letters)}</div>
+        <div className="sizesample__seat">
+          <div>
+            <b>ΣΚΟΠΟΣ ΠΥΛΗΣ · 1ος 13:00-15:00</b>
+            <div className="sizesample__who">ΣΤΡ (ΠΖ) ΑΛΦΑ Α.</div>
+            <small>Θάλαμος 3 · τελευταία υπηρεσία Σαβ 12/12</small>
+          </div>
+          <span className="sizesample__btn">Άλλαξε</span>
+        </div>
+        <div className="sizesample__all">
+          {LETTERS.map((l) => (
+            <div key={l} className="sizesample__line" style={{ '--ls': SCALE[l] } as React.CSSProperties}>
+              {LETTERS_LABEL[l]}: ΣΤΡ ΑΛΦΑ Α. · 15/12
+            </div>
+          ))}
+        </div>
+      </div>
+      <small className="sizerow__only">Μόνο για αυτόν τον υπολογιστή. Τα χαρτιά (Excel, Word) δεν αλλάζουν.</small>
+    </>
+  );
+}
