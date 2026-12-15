@@ -59,7 +59,7 @@ export function EndMoveDialog({ name, item, onClose }: { name: string; item: Mov
         </>
       }
     >
-      <p style={{ margin: 0 }}>Αν πατήσεις «Ναι», η απόσπαση σταματά τώρα και ξαναμπαίνει σε υπηρεσίες.</p>
+      <p className="moves__say">Αν πατήσεις «Ναι», η κίνηση σταματά τώρα και ξαναμπαίνει σε υπηρεσίες.</p>
     </Dialog>
   );
 }

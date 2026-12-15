@@ -73,7 +73,7 @@ export function MovesTab() {
           </Writable>
         )}
       </PageHeader>
-      <div style={{ marginBottom: '12px' }}>
+      <div className="moves__phases">
         <Segmented
           value={phase}
           onChange={(v: string) => nav.set({ movePhase: v })}
