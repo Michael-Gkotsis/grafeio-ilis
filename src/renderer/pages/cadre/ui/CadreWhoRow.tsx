@@ -24,7 +24,8 @@ export interface WhoRowProps {
 export function WhoRow({ m, services, canWrite, onFlip, onNone, onDay, onMeasure }: WhoRowProps) {
   return (
     <tr className="cwho__row">
-      <th scope="row" className="cwho__name">
+      {/* a long name is cut with «…»: the tip gives it whole */}
+      <th scope="row" className="cwho__name" data-tip={rankTxt(m.c) + ' ' + m.c.last + ' ' + (m.c.first || '')}>
         {rankTxt(m.c)} {m.c.last}
         {m.c.first ? ' ' + m.c.first.slice(0, 1) + '.' : ''}
       </th>
@@ -72,21 +73,24 @@ export function WhoRow({ m, services, canWrite, onFlip, onNone, onDay, onMeasure
         <b>{m.limit}</b>
         {m.ownLimit && <small> δικό</small>}
       </td>
-      <td className="cwho__days">
-        {DOW_ORDER.map((d) => {
-          const off = m.days.includes(d);
-          const cls = 'cwho__day' + (off ? ' is-off' : '');
-          const tip = off ? 'Δεν θέλει αυτή τη μέρα' : undefined;
-          return canWrite ? (
-            <button key={d} type="button" className={cls} aria-pressed={off} data-tip={tip} onClick={() => onDay(d)}>
-              {DOW_INI[d]}
-            </button>
-          ) : (
-            <span key={d} className={cls} data-tip={tip}>
-              {DOW_INI[d]}
-            </span>
-          );
-        })}
+      <td>
+        {/* a flex box inside the cell: a cell that is itself flex leaves the table layout (its borders break) */}
+        <div className="cwho__days">
+          {DOW_ORDER.map((d) => {
+            const off = m.days.includes(d);
+            const cls = 'cwho__day' + (off ? ' is-off' : '');
+            const tip = off ? 'Δεν θέλει αυτή τη μέρα' : undefined;
+            return canWrite ? (
+              <button key={d} type="button" className={cls} aria-pressed={off} data-tip={tip} onClick={() => onDay(d)}>
+                {DOW_INI[d]}
+              </button>
+            ) : (
+              <span key={d} className={cls} data-tip={tip}>
+                {DOW_INI[d]}
+              </span>
+            );
+          })}
+        </div>
       </td>
     </tr>
   );

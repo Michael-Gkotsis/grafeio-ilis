@@ -118,8 +118,8 @@ export function measureBlocks(
     const m = own.find((x) => x.id === mm.mid);
     if (!m) continue;
     const end = memberEnd(m, mm);
-    if (!measureHolds(end, mm.from, d) || !stopsOn(s.settings, serviceOnly ? { ...m.stops, dows: undefined, holidays: undefined } : m.stops, svc, d))
-      continue;
+    const stops = serviceOnly ? { ...m.stops, dows: undefined, holidays: undefined } : m.stops;
+    if (!measureHolds(end, mm.from, d) || !stopsOn(s.settings, stops, svc, d)) continue;
     hits.push({
       mid: m.id,
       name: m.name,

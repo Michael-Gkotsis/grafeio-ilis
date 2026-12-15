@@ -90,8 +90,10 @@ function serviceReasons(s: AppState, c: Cadre, date: ISODate, svc: CadreService)
     });
   return out;
 }
-/** The reasons from the member (status, «Δεν θέλει υπηρεσία», days, light duties, measures, «Ποιος κάνει τι»). Exported for PA.5 (the cadre «Ποιος κάνει τι»). */
-// The reasons from the member: status, «Δεν θέλει υπηρεσία», days he does not want, light duties.
+/**
+ * The reasons from the member: status, «Δεν θέλει υπηρεσία», days he does not want, light duties, measures and «Ποιος κάνει τι».
+ * Exported for PA.5 (the cell «μέτρο» of the cadre «Ποιος κάνει τι» reads the same rules).
+ */
 export function personReasons(s: AppState, c: Cadre, date: ISODate, svc?: CadreService): Reason[] {
   const cfg = dutyCfgOf(s.settings);
   const p = personOf(s, c.id);

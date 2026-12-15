@@ -53,6 +53,10 @@
   left: 0;
   z-index: 1;
   min-width: 150px;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   text-align: left;
   background: var(--card);
   font-weight: 400;
@@ -106,7 +110,12 @@ button.cwho__cell {
   color: var(--muted-fg);
 }
 .cwho__cell--no {
+  background: var(--bad-bg);
+  color: var(--bad);
   font-weight: 600;
+}
+button.cwho__cell--no {
+  border-color: var(--bad-line);
 }
 .cwho__cell--measure {
   background: var(--warn-bg);
@@ -134,9 +143,10 @@ button.cwho__day {
   cursor: pointer;
 }
 .cwho__day.is-off {
-  color: var(--muted-fg);
+  color: var(--bad);
   text-decoration: line-through;
-  background: var(--hover);
+  background: var(--bad-bg);
+  border-color: var(--bad-line);
 }
 .cwho__empty,
 .cwho__note {
