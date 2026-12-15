@@ -338,11 +338,14 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  overflow-wrap: anywhere;
 }
+/* a small paper is a picture of the places: a line stays one line (cut with «…»), never a letter per line */
 .fs-mini__piece {
   display: block;
   line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .fs-mini__piece.is-edit {
   outline: 2px solid var(--warn);
@@ -379,6 +382,12 @@
 }
 .fs-mini__txt {
   width: 80%;
+}
+/* below 1280 px the three papers go under the designer, each wide enough to read */
+@media (max-width: 1279px) {
+  .fs-heads {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (max-width: 900px) {
   .fs-heads,
