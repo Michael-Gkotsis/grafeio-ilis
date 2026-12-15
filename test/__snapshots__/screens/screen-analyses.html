@@ -17,107 +17,619 @@
           Νέα ανάλυση
         </h1>
         <p class="page-head__sub">
-          Γράψε την ερώτηση με λόγια και διάλεξε πώς θα φαίνεται.
+          Διάλεξε μια ερώτηση. Μετά την αλλάζεις όπως θέλεις.
         </p>
       </div>
-      <button type="button" class="ui-btn ui-btn--default">
-        Αποθήκευση
+      <button type="button" class="ui-btn ui-btn--ghost">
+        Από την αρχή…
       </button>
     </div>
-    <section class="an__sentence" aria-label="Η ερώτηση">
-      Μέτρα 
-      <button aria-label="Τι μετράς" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select an__pill">
-        <span class="ui-dd__v">
-          Στρατιώτες
-        </span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-          <path d="M6 9l6 6 6-6"/>
-        </svg>
-      </button>
-       
-      <button aria-label="Πράξη" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select an__pill">
-        <span class="ui-dd__v">
-          Πλήθος
-        </span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-          <path d="M6 9l6 6 6-6"/>
-        </svg>
-      </button>
-       ανά 
-      <button aria-label="Πρώτη ομάδα" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select an__pill">
-        <span class="ui-dd__v">
-          —
-        </span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-          <path d="M6 9l6 6 6-6"/>
-        </svg>
-      </button>
-      , από 
-      <input aria-label="Από μέρα" class="an__date" inputMode="numeric" placeholder="ηη/μμ/εεεε" autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value="01/11/2026"/>
-      <input type="date" class="datefld__cal" tabindex="-1" aria-hidden="true" max="2026-11-09" value="2026-11-01"/>
-       ως 
-      <input aria-label="Ως μέρα" class="an__date" inputMode="numeric" placeholder="ηη/μμ/εεεε" autoComplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value="09/11/2026"/>
-      <input type="date" class="datefld__cal" tabindex="-1" aria-hidden="true" min="2026-11-01" value="2026-11-09"/>
-       
-      <button aria-label="Γρήγορη επιλογή ημερών" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-select an__pill">
-        <span class="ui-dd__v">
-          Αυτός ο μήνας
-        </span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
-          <path d="M6 9l6 6 6-6"/>
-        </svg>
-      </button>
-        
-      <button type="button" class="an__add">
-        + μόνο…
-      </button>
+    <section class="an__gallery" aria-label="Έτοιμες ερωτήσεις">
+      <div class="an__gchips" role="group" aria-label="Ομάδες ερωτήσεων">
+        <button type="button" class="an__gchip is-on" aria-pressed="true">
+          Όλες (36)
+        </button>
+        <button type="button" class="an__gchip" aria-pressed="false">
+          Δύναμη
+        </button>
+        <button type="button" class="an__gchip" aria-pressed="false">
+          Υπηρεσίες
+        </button>
+        <button type="button" class="an__gchip" aria-pressed="false">
+          Καταστάσεις
+        </button>
+        <button type="button" class="an__gchip" aria-pressed="false">
+          Έξοδοι
+        </button>
+        <button type="button" class="an__gchip" aria-pressed="false">
+          Οπλισμός
+        </button>
+        <button type="button" class="an__gchip" aria-pressed="false">
+          Στελέχη
+        </button>
+        <button type="button" class="an__gchip" aria-pressed="false">
+          ΗΚΑΙ
+        </button>
+      </div>
+      <div class="an__cards">
+        <article class="an__card" data-question="force-rank">
+          <span class="an__card-group">
+            Δύναμη
+          </span>
+          <h3 class="an__card-title">
+            Πόσους στρατιώτες έχουμε ανά βαθμό;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · σήμερα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Πόσους στρατιώτες έχουμε ανά βαθμό;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="force-room">
+          <span class="an__card-group">
+            Δύναμη
+          </span>
+          <h3 class="an__card-title">
+            Πόσους στρατιώτες έχει κάθε θάλαμος;
+          </h3>
+          <p class="an__card-line">
+            Στήλες · σήμερα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Πόσους στρατιώτες έχει κάθε θάλαμος;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="force-unit">
+          <span class="an__card-group">
+            Δύναμη
+          </span>
+          <h3 class="an__card-title">
+            Πόσοι είναι σε κάθε ουλαμό;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · σήμερα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Πόσοι είναι σε κάθε ουλαμό;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="force-esso">
+          <span class="an__card-group">
+            Δύναμη
+          </span>
+          <h3 class="an__card-title">
+            Πόσοι είναι από κάθε ΕΣΣΟ;
+          </h3>
+          <p class="an__card-line">
+            Στήλες · σήμερα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Πόσοι είναι από κάθε ΕΣΣΟ;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="force-noweapon">
+          <span class="an__card-group">
+            Δύναμη
+          </span>
+          <h3 class="an__card-title">
+            Σε ποιους θαλάμους υπάρχουν στρατιώτες χωρίς όπλο;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · σήμερα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Σε ποιους θαλάμους υπάρχουν στρατιώτες χωρίς όπλο;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="force-avail">
+          <span class="an__card-group">
+            Δύναμη
+          </span>
+          <h3 class="an__card-title">
+            Πόσοι είναι διαθέσιμοι κάθε μέρα;
+          </h3>
+          <p class="an__card-line">
+            Γραμμή · αυτόν τον μήνα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Πόσοι είναι διαθέσιμοι κάθε μέρα;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="force-absent">
+          <span class="an__card-group">
+            Δύναμη
+          </span>
+          <h3 class="an__card-title">
+            Πόσοι είναι απόντες κάθε μέρα;
+          </h3>
+          <p class="an__card-line">
+            Γραμμή · αυτόν τον μήνα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Πόσοι είναι απόντες κάθε μέρα;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="force-kol">
+          <span class="an__card-group">
+            Δύναμη
+          </span>
+          <h3 class="an__card-title">
+            Πόσοι είναι κωλυόμενοι κάθε μέρα;
+          </h3>
+          <p class="an__card-line">
+            Γραμμή · αυτόν τον μήνα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Πόσοι είναι κωλυόμενοι κάθε μέρα;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="duty-room">
+          <span class="an__card-group">
+            Υπηρεσίες
+          </span>
+          <h3 class="an__card-title">
+            Πόσες υπηρεσίες έκανε κάθε θάλαμος;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · αυτόν τον μήνα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Πόσες υπηρεσίες έκανε κάθε θάλαμος;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="duty-rank">
+          <span class="an__card-group">
+            Υπηρεσίες
+          </span>
+          <h3 class="an__card-title">
+            Πόσες υπηρεσίες έκανε κάθε βαθμός;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · αυτόν τον μήνα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Πόσες υπηρεσίες έκανε κάθε βαθμός;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="duty-service">
+          <span class="an__card-group">
+            Υπηρεσίες
+          </span>
+          <h3 class="an__card-title">
+            Πόσες φορές έγινε κάθε υπηρεσία;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · αυτόν τον μήνα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Πόσες φορές έγινε κάθε υπηρεσία;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="duty-weekday">
+          <span class="an__card-group">
+            Υπηρεσίες
+          </span>
+          <h3 class="an__card-title">
+            Ποιες μέρες της εβδομάδας έχουμε περισσότερες υπηρεσίες;
+          </h3>
+          <p class="an__card-line">
+            Στήλες · τελευταίοι 3 μήνες
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Ποιες μέρες της εβδομάδας έχουμε περισσότερες υπηρεσίες;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="duty-armed">
+          <span class="an__card-group">
+            Υπηρεσίες
+          </span>
+          <h3 class="an__card-title">
+            Πόσες υπηρεσίες ήταν ένοπλες και πόσες άοπλες;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · αυτόν τον μήνα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Πόσες υπηρεσίες ήταν ένοπλες και πόσες άοπλες;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="duty-empty">
+          <span class="an__card-group">
+            Υπηρεσίες
+          </span>
+          <h3 class="an__card-title">
+            Ποιες μέρες έμειναν κενές θέσεις;
+          </h3>
+          <p class="an__card-line">
+            Χάρτης μήνα · αυτόν τον μήνα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Ποιες μέρες έμειναν κενές θέσεις;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="duty-holiday-room">
+          <span class="an__card-group">
+            Υπηρεσίες
+          </span>
+          <h3 class="an__card-title">
+            Ποιοι θάλαμοι έκαναν υπηρεσίες σε ΣΚ ή αργίες;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · τελευταίοι 3 μήνες
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Ποιοι θάλαμοι έκαναν υπηρεσίες σε ΣΚ ή αργίες;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="status-month">
+          <span class="an__card-group">
+            Καταστάσεις
+          </span>
+          <h3 class="an__card-title">
+            Πόσες άδειες και ιατρικά έχουμε κάθε μήνα;
+          </h3>
+          <p class="an__card-line">
+            Σε σωρούς · τελευταίοι 3 μήνες
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Πόσες άδειες και ιατρικά έχουμε κάθε μήνα;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="status-today">
+          <span class="an__card-group">
+            Καταστάσεις
+          </span>
+          <h3 class="an__card-title">
+            Ποιοι είναι απόντες σήμερα, ανά είδος;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · σήμερα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Ποιοι είναι απόντες σήμερα, ανά είδος;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="status-pun">
+          <span class="an__card-group">
+            Καταστάσεις
+          </span>
+          <h3 class="an__card-title">
+            Τι ποινές δόθηκαν φέτος;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · φέτος
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Τι ποινές δόθηκαν φέτος;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="status-days-room">
+          <span class="an__card-group">
+            Καταστάσεις
+          </span>
+          <h3 class="an__card-title">
+            Πόσες μέρες απουσίας είχε κάθε θάλαμος;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · αυτόν τον μήνα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Πόσες μέρες απουσίας είχε κάθε θάλαμος;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="request-type">
+          <span class="an__card-group">
+            Καταστάσεις
+          </span>
+          <h3 class="an__card-title">
+            Τι άδειες ζητήθηκαν φέτος;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · φέτος
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Τι άδειες ζητήθηκαν φέτος;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="request-answer">
+          <span class="an__card-group">
+            Καταστάσεις
+          </span>
+          <h3 class="an__card-title">
+            Πώς απαντήθηκαν οι αιτήσεις;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · τελευταίοι 3 μήνες
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Πώς απαντήθηκαν οι αιτήσεις;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="exit-type">
+          <span class="an__card-group">
+            Έξοδοι
+          </span>
+          <h3 class="an__card-title">
+            Τι είδους έξοδοι έγιναν;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · αυτόν τον μήνα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Τι είδους έξοδοι έγιναν;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="exit-weekday">
+          <span class="an__card-group">
+            Έξοδοι
+          </span>
+          <h3 class="an__card-title">
+            Ποιες μέρες της εβδομάδας βγαίνουν περισσότεροι;
+          </h3>
+          <p class="an__card-line">
+            Στήλες · τελευταίοι 3 μήνες
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Ποιες μέρες της εβδομάδας βγαίνουν περισσότεροι;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="exit-day">
+          <span class="an__card-group">
+            Έξοδοι
+          </span>
+          <h3 class="an__card-title">
+            Πόσοι βγήκαν κάθε μέρα;
+          </h3>
+          <p class="an__card-line">
+            Γραμμή · αυτόν τον μήνα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Πόσοι βγήκαν κάθε μέρα;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="exit-dn-room">
+          <span class="an__card-group">
+            Έξοδοι
+          </span>
+          <h3 class="an__card-title">
+            Ποιοι θάλαμοι έχουν τις περισσότερες ΔΝ;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · τελευταίοι 3 μήνες
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Ποιοι θάλαμοι έχουν τις περισσότερες ΔΝ;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="arms-state">
+          <span class="an__card-group">
+            Οπλισμός
+          </span>
+          <h3 class="an__card-title">
+            Σε ποια κατάσταση είναι ο οπλισμός;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · σήμερα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Σε ποια κατάσταση είναι ο οπλισμός;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="arms-cat">
+          <span class="an__card-group">
+            Οπλισμός
+          </span>
+          <h3 class="an__card-title">
+            Πόσα είδη έχουμε σε κάθε κατηγορία του μητρώου;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · σήμερα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Πόσα είδη έχουμε σε κάθε κατηγορία του μητρώου;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="arms-moves">
+          <span class="an__card-group">
+            Οπλισμός
+          </span>
+          <h3 class="an__card-title">
+            Γιατί βγήκαν όπλα αυτόν τον μήνα;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · αυτόν τον μήνα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Γιατί βγήκαν όπλα αυτόν τον μήνα;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="arms-km">
+          <span class="an__card-group">
+            Οπλισμός
+          </span>
+          <h3 class="an__card-title">
+            Πόσα χιλιόμετρα έχει κάθε τύπος οχήματος;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · σήμερα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Πόσα χιλιόμετρα έχει κάθε τύπος οχήματος;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="cadre-rank">
+          <span class="an__card-group">
+            Στελέχη
+          </span>
+          <h3 class="an__card-title">
+            Πόσα στελέχη έχουμε ανά βαθμό;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · σήμερα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Πόσα στελέχη έχουμε ανά βαθμό;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="cadre-abs">
+          <span class="an__card-group">
+            Στελέχη
+          </span>
+          <h3 class="an__card-title">
+            Τι απουσίες είχαν τα στελέχη;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · τελευταίοι 3 μήνες
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Τι απουσίες είχαν τα στελέχη;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="cadre-duty">
+          <span class="an__card-group">
+            Στελέχη
+          </span>
+          <h3 class="an__card-title">
+            Πόσες φορές έγινε κάθε υπηρεσία στελεχών;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · αυτόν τον μήνα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Πόσες φορές έγινε κάθε υπηρεσία στελεχών;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="hkai-total">
+          <span class="an__card-group">
+            ΗΚΑΙ
+          </span>
+          <h3 class="an__card-title">
+            Πόση ήταν η δύναμη κάθε μέρα;
+          </h3>
+          <p class="an__card-line">
+            Γραμμή · αυτόν τον μήνα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Πόση ήταν η δύναμη κάθε μέρα;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="hkai-map">
+          <span class="an__card-group">
+            ΗΚΑΙ
+          </span>
+          <h3 class="an__card-title">
+            Ποιες μέρες είχαμε τους λιγότερους διαθέσιμους;
+          </h3>
+          <p class="an__card-line">
+            Χάρτης μήνα · αυτόν τον μήνα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Ποιες μέρες είχαμε τους λιγότερους διαθέσιμους;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="hkai-guards">
+          <span class="an__card-group">
+            ΗΚΑΙ
+          </span>
+          <h3 class="an__card-title">
+            Πόσα άτομα ήταν σε υπηρεσία κάθε μέρα;
+          </h3>
+          <p class="an__card-line">
+            Γραμμή · αυτόν τον μήνα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Πόσα άτομα ήταν σε υπηρεσία κάθε μέρα;">
+            Άνοιξε ›
+          </button>
+        </article>
+        <article class="an__card" data-question="hkai-papers">
+          <span class="an__card-group">
+            ΗΚΑΙ
+          </span>
+          <h3 class="an__card-title">
+            Ποια χαρτιά βγήκαν και πόσες φορές;
+          </h3>
+          <p class="an__card-line">
+            Ράβδοι · αυτόν τον μήνα
+          </p>
+          <div class="an__mini an__mini--wait" aria-hidden="true">
+          </div>
+          <button type="button" class="an__card-open" aria-label="Άνοιξε: Ποια χαρτιά βγήκαν και πόσες φορές;">
+            Άνοιξε ›
+          </button>
+        </article>
+      </div>
     </section>
-    <div class="an__kinds" role="toolbar" aria-label="Γράφημα">
-      <span class="an__kinds-title">
-        Γράφημα:
-      </span>
-      <button type="button" class="an__kind is-off" aria-pressed="false" aria-disabled="true" data-tip="Στήλες: διάλεξε μια ομάδα (ανά …)">
-        <span aria-hidden="true">
-          ▮▮
-        </span>
-         Στήλες
-      </button>
-      <button type="button" class="an__kind is-off" aria-pressed="false" aria-disabled="true" data-tip="Σε σωρούς: χρειάζεται δεύτερη ομάδα">
-        <span aria-hidden="true">
-          ▮
-        </span>
-         Σε σωρούς
-      </button>
-      <button type="button" class="an__kind is-off" aria-pressed="false" aria-disabled="true" data-tip="Γραμμές: ανά μέρα, εβδομάδα ή μήνα">
-        <span aria-hidden="true">
-          ╱
-        </span>
-         Γραμμές
-      </button>
-      <button type="button" class="an__kind is-off" aria-pressed="false" aria-disabled="true" data-tip="Χάρτης: μια ομάδα ανά μέρα, μέσα σε έναν μήνα">
-        <span aria-hidden="true">
-          ▦
-        </span>
-         Χάρτης
-      </button>
-      <button type="button" class="an__kind" aria-pressed="false">
-        <span aria-hidden="true">
-          ☰
-        </span>
-         Πίνακας
-      </button>
-      <button type="button" class="an__kind is-off" aria-pressed="false" aria-disabled="true" data-tip="Πίτα: δεν είναι έτοιμη ακόμα">
-        <span aria-hidden="true">
-          ◔
-        </span>
-         Πίτα
-      </button>
-    </div>
-    <div class="an__result">
-      <p class="an__busy" role="status">
-        Υπολογισμός…
-      </p>
-    </div>
   </div>
 </div>
 <div class="ui-toasts" aria-live="polite">

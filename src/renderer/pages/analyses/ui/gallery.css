@@ -1,0 +1,206 @@
+/*
+ * «Αναλύσεις» part 2 (BEM block `an`): the gallery of ready questions, the small pictures, the list of data and the shelves.
+ *
+ * Purpose: the look of ui/Gallery.tsx, MiniPic.tsx, EditBar.tsx, DataList.tsx and Shelves.tsx.
+ * Does NOT: style the sentence, the chart row or the result (analyses.css) or the shared Select, Segmented, Button.
+ * Owner layer: renderer/pages/analyses. Imported by pages/pages.css into layer(pages).
+ * Why: tokens only (`--chart-*` for the small pictures), no nesting, no !important, no colour literals, no `style=`.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+/* «Νέα ανάλυση»: the chips of the groups and the cards of the ready questions */
+.an__gallery {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-3);
+  min-width: 0;
+}
+.an__gchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-2);
+}
+.an__gchip {
+  padding: var(--gap-1) var(--gap-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--t-sm);
+  cursor: pointer;
+}
+.an__gchip:hover {
+  background: var(--hover);
+}
+.an__gchip.is-on {
+  background: var(--selected);
+  border-color: var(--primary);
+  font-weight: 600;
+}
+.an__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--gap-3);
+}
+.an__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  min-width: 0;
+  padding: var(--gap-3) var(--gap-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.an__card-group {
+  align-self: flex-start;
+  padding: 0 var(--gap-2);
+  border-radius: var(--radius);
+  background: var(--secondary);
+  color: var(--secondary-fg);
+  font-size: var(--t-sm);
+}
+.an__card-title {
+  margin: 0;
+  font-size: var(--t-md);
+  font-weight: 700;
+  color: var(--h2);
+}
+.an__card-line {
+  margin: 0;
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.an__card-open {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.an__card-open:hover {
+  text-decoration: underline;
+}
+/* the small picture: its box has a fixed height, so a picture that arrives moves nothing */
+.an__mini {
+  display: block;
+  width: 100%;
+  height: 72px;
+}
+.an__mini--wait {
+  border-radius: var(--radius);
+  background: var(--muted);
+}
+.an__mini--none,
+.an__mini--num {
+  display: flex;
+  align-items: center;
+}
+.an__mini--none {
+  color: var(--muted-fg);
+  font-size: var(--t-lg);
+}
+.an__mini--num {
+  color: var(--primary);
+  font-size: 40px;
+  font-weight: 700;
+}
+.an__mini-bar,
+.an__mini-dot {
+  fill: var(--chart-1);
+}
+.an__mini-line {
+  stroke: var(--chart-1);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.an__mini-lab,
+.an__mini-val {
+  fill: var(--foreground);
+  font-size: 11px;
+}
+.an__mini-lab {
+  fill: var(--muted-fg);
+}
+/* the editor: the top row and the list of data */
+.an__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-3);
+}
+.an__data {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  min-width: 0;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+}
+.an__dg {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.an__dg-title {
+  margin: var(--gap-2) 0 var(--gap-1);
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.an__f {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+  width: 100%;
+  text-align: left;
+  padding: var(--gap-1) var(--gap-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--t-md);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.an__f:hover {
+  background: var(--hover);
+}
+.an__f.is-on {
+  background: var(--selected);
+  font-weight: 600;
+}
+/* the shelves: the same question as rows of chips */
+.an__shelves {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  padding: var(--gap-3) var(--gap-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.an__shelf {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-3);
+}
+.an__shelf-title {
+  flex: none;
+  width: 56px;
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.an__shelf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-2);
+}
