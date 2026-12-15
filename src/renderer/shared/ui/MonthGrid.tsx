@@ -334,8 +334,7 @@ export function MonthGrid({
 }: MonthGridProps) {
   const { sel, at, boxRef, menuRef, down, over, close } = useMonthPick(onPick);
   useFocusDay(boxRef, focus);
-  // why: the dock of a pick sits in the box, so its showing must measure again too
-  useFitBox(boxRef, rows.length * 2 + (menu && sel && at && dock ? 1 : 0));
+  useFitBox(boxRef);
   return (
     <div className={cx('mg mg--fit', onPick && 'mg--pick')} ref={boxRef}>
       <div className="mg__scroll">
