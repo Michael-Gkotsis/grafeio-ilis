@@ -55,6 +55,16 @@ export function fillParagraph(p: string, tags: Record<string, string>): string {
   const lines = sub(text).split('\n');
   return para(lines.map((l, i) => (i ? `<w:r>${rpr}<w:br/></w:r>` : '') + mk(l)).join(''));
 }
+/** The date of every part of a Word the app writes: a fixed one, so the same order always gives the same bytes. */
+const PART_DATE = new Date(Date.UTC(2020, 0, 1));
+/**
+ * Writes the zip with the same date on every part. JSZip puts the time of the call on each part it writes, so two runs a
+ * second apart gave different bytes (a flaky test, and `sameOnDisk` never saw an equal Word).
+ */
+export function zipOut(zip: JSZip): Promise<Buffer> {
+  for (const f of Object.values(zip.files)) f.date = PART_DATE;
+  return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+}
 export async function fillDocx(buf: Buffer, tags: Record<string, string>): Promise<Buffer> {
   const zip = await JSZip.loadAsync(buf);
   for (const name of Object.keys(zip.files)) {
@@ -65,7 +75,7 @@ export async function fillDocx(buf: Buffer, tags: Record<string, string>): Promi
       xml.replace(P_RE, (p) => fillParagraph(p, tags)),
     );
   }
-  return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+  return zipOut(zip);
 }
 /** What to tell the user when his Word has none of the words: what to add and the words (P-088 b). */
 export const noWordsText = (): string =>
@@ -182,5 +192,5 @@ export async function builtinTemplate(designed = false, free = false): Promise<B
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
   );
   zip.file('word/document.xml', doc);
-  return zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+  return zipOut(zip);
 }
