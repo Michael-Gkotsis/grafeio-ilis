@@ -8,7 +8,17 @@
 // Covering test: test/analyses-screen.test.ts.
 import type { Query, Table } from '../../../../core/analytics/types';
 import { BarList, ColumnChart, LineChart, MonthMap, StatTile, fmtNum, type PickInfo } from '../../../shared/ui/charts';
-import { barRows, cellOfPick, monthValues, shape, titleOf, unitOf, type Cell, type Drawn } from '../model/view';
+import {
+  ALL_KEY,
+  barRows,
+  cellOfPick,
+  monthValues,
+  shape,
+  titleOf,
+  unitOf,
+  type Cell,
+  type Drawn,
+} from '../model/view';
 import { rangeText } from '../model/words';
 import { ResultTable } from './ResultTable';
 
@@ -46,6 +56,7 @@ export function Chart({ q, t, kind, onCell }: Props) {
         sub={sub}
         unit={unit === '%' ? '%' : ''}
         onPick={pick}
+        endDay={series.length === 1 && series[0].key === ALL_KEY}
         width={wide(categories.length, 560)}
       />
     );
