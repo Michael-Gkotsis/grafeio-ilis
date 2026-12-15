@@ -15,6 +15,38 @@ import { useFillRooms } from '../../../features/fill-rooms';
 import { useDutyOnce } from '../../../features/duty-once';
 import { usePaper } from '../../../widgets/sources-alert';
 
+/** Ctrl+K and link values of `gopen` that open a part of the tab «Ρύθμιση» (the value is the route parameter `gset`). */
+const SETUP_GOPEN: Record<string, string | undefined> = {
+  rules: 'rules',
+  order: 'order',
+  hours: 'hours',
+  blocks: 'blocks',
+  hol: 'hol',
+};
+
+/**
+ * Ctrl+K and the links: opens a tab straight away, a part of the tab «Ρύθμιση» (the rules, the hours, the services, the
+ * holidays: PA.6b), or the duties by hand (on the check tab). The route parameter is consumed at once, so Back does not
+ * reopen it.
+ */
+function useGopen(
+  nav: ReturnType<typeof useNav>,
+  setTab: (tab: string) => void,
+  setHandOpen: (open: boolean) => void,
+) {
+  useEffect(() => {
+    const o = nav.params.gopen;
+    if (!o) return;
+    const part = SETUP_GOPEN[o];
+    nav.set(part ? { gopen: undefined, gset: part } : { gopen: undefined });
+    if (part) setTab('setup');
+    else if (o === 'hand') {
+      setTab('check');
+      setHandOpen(true);
+    } else setTab(o === 'si' || o === 'stat' ? 'sistat' : o);
+  }, [nav.params.gopen]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 /**
  * Store, navigation, the day and the small state of the screen.
  * @returns the context (`once`, `state`, `run`, `today`, `undoMark`, `toast`, `nav`, `mobile`, `ex`, `xb`), the day (`date`,
@@ -40,17 +72,7 @@ export function useGuardBase() {
   const [rules, setRules] = useState(false);
   const fr = useFillRooms();
   const [handOpen, setHandOpen] = useState(false); // «Υπηρεσίες του μήνα με το χέρι» (main #420)
-  // From Ctrl+K: opens a tab straight away, or the rules, or the duties by hand (on the check tab).
-  useEffect(() => {
-    const o = nav.params.gopen;
-    if (!o) return;
-    nav.set({ gopen: undefined });
-    if (o === 'rules') setRules(true);
-    else if (o === 'hand') {
-      setTab('check');
-      setHandOpen(true);
-    } else setTab(o);
-  }, [nav.params.gopen]); // eslint-disable-line react-hooks/exhaustive-deps
+  useGopen(nav, setTab, setHandOpen);
   // «Ποιος κάνει τι»: the tab, with only the soldier when you come from a name (the key starts it again).
   const [who, setWho] = useState<{ pid: number | null; n: number }>({ pid: null, n: 0 });
   const setProf = (pid: number) => {

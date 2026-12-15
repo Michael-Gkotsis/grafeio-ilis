@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { badSections, glanceOf } from '../src/renderer/features/duty-blocks/model/glance';
 import { initialForm, type BlockF } from '../src/renderer/features/duty-blocks/model/view';
-import { moveOf, rowBadges, rowLine } from '../src/renderer/pages/settings/model/blocksView';
+import { moveOf, rowBadges, rowLine } from '../src/renderer/pages/guard/model/setup/blocksView';
 import type { BlockDef } from '../src/shared/domain';
 
 const lists = {} as Parameters<typeof initialForm>[1];

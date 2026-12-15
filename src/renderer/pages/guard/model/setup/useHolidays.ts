@@ -5,7 +5,7 @@
 //   unchanged.
 // Covering test: test/settings-holidays-view.test.ts, test/screens-settings-guide.test.ts.
 import { useState } from 'react';
-import { useStore } from '../../../shared/model';
+import { useStore } from '../../../../shared/model';
 import {
   addChange,
   allHolidays,

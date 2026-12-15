@@ -171,5 +171,8 @@ export function guardTabs(nEmpty: number, skipN: number, mobile: boolean) {
     { value: 'check', label: mobile ? 'Έλεγχος' : 'Έλεγχος υπηρεσιών' },
     { value: 'who', label: 'Ποιος κάνει τι' },
     { value: 'skips', label: 'Εξαιρέσεις' + (skipN ? ' (' + skipN + ')' : '') },
+    // PA.6b: the setup of the duties moved here from Ρυθμίσεις › Υπηρεσίες
+    { value: 'sistat', label: 'Σ.Ι. και καταστάσεις' },
+    { value: 'setup', label: 'Ρύθμιση' },
   ].concat(mobile ? [{ value: 'xl', label: 'Excel' }] : []);
 }

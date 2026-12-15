@@ -170,12 +170,14 @@ if (await page.$('.topbar__scope .more__btn')) {
   await page.waitForTimeout(200);
 }
 // μετά από μια εντολή: η οθόνη ξαναζωγραφίζεται με το νέο κομμάτι της κατάστασης (Ctrl+Z στο bench «αγγίζει» το κλειδί)
-const after = async (navIdx, key, tab, part) => {
+const after = async (navIdx, key, tab, part, row) => {
   await openGroup(); // PA.1: the indexes of `navs` count the OPEN group; going back to the own office draws it folded again on a short window
   await clickMs(`nav:${navIdx}`);
   if (tab) await page.evaluate(t => [...document.querySelectorAll('.main [role=tab]')].find(e => e.textContent.startsWith(t))?.click(), tab);
   // PR 2.35: Στελέχη › Υπηρεσίες has the parts Μήνας / Ομάδες / Όρια (a segmented switch under the tabs)
   if (part) await page.evaluate(p => [...document.querySelectorAll('.main .ui-seg button')].find(e => e.textContent === p)?.click(), part);
+  // PA.6b: a row of the tab «Ρύθμιση» opens its part inside the tab (the rows have the aria-label «<now>: <title>»)
+  if (row) await page.evaluate(t => document.querySelector(`.main .set-row button[aria-label$=": ${t}"]`)?.click(), row);
   await page.waitForTimeout(300);
   const xs = [];
   for (let r = 0; r < REPS; r++) xs.push(await page.evaluate(async key => {
@@ -192,10 +194,13 @@ const after = async (navIdx, key, tab, part) => {
 // το κουμπί «Δυναμολόγιο» λέγεται πια «Στρατιώτες» (#369)· τα κλειδιά των αποτελεσμάτων μένουν όπως ήταν
 const NAV_NAME = { 'Δυναμολόγιο': 'Στρατιώτες' };
 const navIdx = name => { const i = navs.find(([, n]) => n === (NAV_NAME[name] || name))?.[0]; if (i == null) throw new Error('Δεν βρέθηκε κουμπί πλοήγησης «' + name + '»'); return i + 1; };
-for (const [scr, key, tab, part] of [['Σήμερα', 'statuses'], ['Δυναμολόγιο', 'people'], ['Υπηρεσίες', 'guards', 'Θέσεις'], ['Υπηρεσίες', 'guards', 'Έλεγχος'], ['Υπηρεσίες', 'guards', 'Ποιος'], ['Εξοδούχοι', 'statuses'], ['ΗΚΑΙ', 'statuses'], ['Οπλισμός', 'people', 'Όπλα'],
+for (const [scr, key, tab, part, row] of [['Σήμερα', 'statuses'], ['Δυναμολόγιο', 'people'], ['Υπηρεσίες', 'guards', 'Θέσεις'], ['Υπηρεσίες', 'guards', 'Έλεγχος'], ['Υπηρεσίες', 'guards', 'Ποιος'],
+  // PA.6b: the two new tabs of Υπηρεσίες and each part of «Ρύθμιση» (the rules and the hours are pages of the tab)
+  ['Υπηρεσίες', 'guards', 'Σ.Ι. και καταστάσεις'], ['Υπηρεσίες', 'guards', 'Ρύθμιση'], ['Υπηρεσίες', 'guards', 'Ρύθμιση', null, 'Οι υπηρεσίες της μονάδας'], ['Υπηρεσίες', 'guards', 'Ρύθμιση', null, 'Κανόνες υπηρεσιών'], ['Υπηρεσίες', 'guards', 'Ρύθμιση', null, 'Ώρες'], ['Υπηρεσίες', 'guards', 'Ρύθμιση', null, 'Αργίες'],
+  ['Εξοδούχοι', 'statuses'], ['ΗΚΑΙ', 'statuses'], ['Οπλισμός', 'people', 'Όπλα'],
   // νέες οθόνες (έλεγχος 25/11): στελέχη, μητρώο, υλικό, οχήματα
   ['Στελέχη', 'cadreDuties', 'Υπηρεσίες'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Ποιος κάνει τι'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Ομάδες'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Σ.Ι. και καταστάσεις'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Όρια'], ['Στελέχη', 'cadreAbs', 'Πρόγραμμα'], ['Στελέχη', 'cadreDutyOf', 'Ευεργετικά'], ['Δυναμολόγιο', 'statuses', 'Ημερολόγιο μήνα'], ['Οπλισμός', 'assets', 'Μητρώο'], ['Οπλισμός', 'assets', 'Υλικό'], ['Οχήματα', 'assets']])
-  R['μετά από εντολή (' + key + '): ' + scr + (tab ? ' › ' + tab : '') + (part ? ' › ' + part : '')] = await after(navIdx(scr), key, tab, part);
+  R['μετά από εντολή (' + key + '): ' + scr + (tab ? ' › ' + tab : '') + (part ? ' › ' + part : '') + (row ? ' › ' + row : '')] = await after(navIdx(scr), key, tab, part, row);
 // PA.3: «Δύναμη» › «Στελέχη» and «Όλοι» (the switch keeps its choice while the app is open, so each rep goes back to the soldiers first)
 await clickMs(`nav:${navIdx('Δύναμη')}`);
 await page.waitForTimeout(200);

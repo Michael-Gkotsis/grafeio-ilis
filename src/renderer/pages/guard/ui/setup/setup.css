@@ -1,0 +1,15 @@
+/*
+ * The setup tabs of «Υπηρεσίες» (PA.6b): «Ρύθμιση» and «Σ.Ι. και καταστάσεις».
+ *
+ * Purpose: the few rules the moved cards do not bring with them (the bar of the rules page, the notes of the tabs).
+ * Does NOT: restyle a moved card (blocks.css, holidays.css and whoWords.css come with their components).
+ * Owner layer: renderer/pages/guard. Why: no `style=` for a fixed value (CLAUDE.md rule 6).
+ * Covering test: test/pa6b-guard-setup.test.ts, bench:styles.
+ */
+.rulespage__foot {
+  margin-top: 12px;
+}
+
+.guardsetup__note {
+  margin: 0;
+}

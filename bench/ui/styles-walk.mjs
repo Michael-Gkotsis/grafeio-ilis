@@ -399,10 +399,19 @@ const openSection = async (S, section) => {
 };
 // UX v2 step 4: «Υπηρεσίες» opens on a hub of rows; a row opens its page. On the base (no hub) this does nothing.
 const dutyOpen = async (S, title) => {
-  const back = S.page.locator('.back-line__btn').filter({ hasText: /^Υπηρεσίες$/ });
+  // PA.6b: inside Υπηρεσίες › Ρύθμιση the step «Ρύθμιση» goes back to the rows (the first step «Υπηρεσίες» opens Θέσεις)
+  const back = S.page.locator('.back-line__btn').filter({ hasText: /^(Ρύθμιση|Υπηρεσίες)$/ }).last();
   if (await back.count()) { await back.click(); await S.quiet(); }
   const row = S.page.locator(`.set-row button[aria-label$=": ${title}"]`);
   if (await row.count()) { await row.first().click(); await S.quiet(); }
+};
+// PA.6b: the setup of the duties is the tabs «Ρύθμιση» and «Σ.Ι. και καταστάσεις» of Υπηρεσίες; on the base build it is
+// Ρυθμίσεις › Υπηρεσίες και αργίες. `title` = the row to open inside the tab (the old hub row).
+const dutySetupGo = async (S, tab, title) => {
+  await S.nav('Υπηρεσίες');
+  const t = S.page.locator('.main [role=tab]').filter({ hasText: new RegExp(`^${tab}$`) });
+  if (await t.count()) { await t.click({ timeout: 4000 }); await S.quiet(); } else await settingsGo(S, 'Υπηρεσίες και αργίες');
+  if (title) await dutyOpen(S, title);
 };
 const settings = {
   name: 'Ρυθμίσεις',
@@ -665,7 +674,7 @@ const dutyBlocks = {
     // PR 2.4: the line «Μόνο από θαλάμους…» of the choice view, and its rooms window
     await S.dialog('guard: month fill (rooms)', async () => { await S.click(/Συμπλήρωση μήνα…|Συμπλήρωσε τον μήνα…/); await S.click('Μόνο από θαλάμους…'); });
     await S.dialog('guard: month fill (own range)', async () => { await S.click(/Συμπλήρωση μήνα…|Συμπλήρωσε τον μήνα…/); await S.clickOn('.ui-dialog .month-fill__opt', 2); });
-    await settingsGo(S, 'Υπηρεσίες και αργίες');
+    await dutySetupGo(S, 'Ρύθμιση', 'Οι υπηρεσίες της μονάδας');
     await S.snap('settings: services');
     await S.dialog('settings: new block', () => S.click('+ Νέα υπηρεσία στη ΦΡΟΥΡΑ'));
     await S.dialog('settings: new block (3 numbers x 2 people, armed)', async () => { await S.click('+ Νέα υπηρεσία στη ΦΡΟΥΡΑ'); await newBlockFilled(S); });
@@ -741,18 +750,25 @@ const settingsCards = {
     }
     await settingsGo(S, 'Θάλαμοι και ουλαμοί');
     await S.snap('rooms');
+    // PA.6b: the section of Ρυθμίσεις is the moved line; the parts are walked in Υπηρεσίες (on the base: in Ρυθμίσεις)
     await settingsGo(S, 'Υπηρεσίες και αργίες');
-    await S.state('duty sub-tab Σ.Ι.', async () => { await dutyOpen(S, 'Ποιος μπαίνει πού: Σ.Ι.'); if (!(await S.page.locator('.back-line').count())) await S.click(/^(Ποιος μπαίνει πού: )?Σ\.Ι\.$/, '.main .ui-seg'); }, { close: false });
-    await S.state('duty sub-tab Καταστάσεις', async () => { await dutyOpen(S, 'Ποιος μπαίνει πού: ιατρικά και ποινές'); if (!(await S.page.locator('.back-line').count())) await S.click(/^(Καταστάσεις|Ποιος μπαίνει πού: ιατρικά και ποινές)$/, '.main .ui-seg'); }, { close: false });
-    // UX v2 step 4: the two cards show sentences first; the grid is behind «Πίνακας», the choices behind «Άλλαξε» (base: none)
-    await S.state('duty Σ.Ι. grid', async () => { await dutyOpen(S, 'Ποιος μπαίνει πού: Σ.Ι.'); await S.click(/^Πίνακας$/); }, { close: false });
-    await S.state('duty Σ.Ι. choices', async () => { await dutyOpen(S, 'Ποιος μπαίνει πού: Σ.Ι.'); await S.click(/^Άλλαξε$/); });
-    await S.state('duty Καταστάσεις grid', async () => { await dutyOpen(S, 'Ποιος μπαίνει πού: ιατρικά και ποινές'); await S.click(/^Πίνακας$/); }, { close: false });
-    await S.state('duty Καταστάσεις choices', async () => { await dutyOpen(S, 'Ποιος μπαίνει πού: ιατρικά και ποινές'); await S.click(/^Άλλαξε$/); });
-    await S.state('duty sub-tab Αργίες', () => dutyOpen(S, 'Αργίες'), { close: false });
-    await S.state('duty page Υπηρεσίες στελεχών', async () => { await dutyOpen(S, 'Υπηρεσίες στελεχών'); }, { close: false });
+    await S.snap('settings: duty moved line');
+    await S.state('duty tab Σ.Ι. και καταστάσεις', () => dutySetupGo(S, 'Σ\\.Ι\\. και καταστάσεις', 'Ποιος μπαίνει πού: Σ.Ι.'), { close: false });
+    const pivot = (nth) => S.page.locator('.main button').filter({ hasText: /^Πίνακας$/ }).nth(nth).click({ timeout: 4000 }).then(() => S.quiet());
+    const change = (nth) => S.page.locator('.main button').filter({ hasText: /^Άλλαξε$/ }).nth(nth).click({ timeout: 4000 }).then(() => S.quiet());
+    await S.state('duty Σ.Ι. grid', async () => { await dutySetupGo(S, 'Σ\\.Ι\\. και καταστάσεις', 'Ποιος μπαίνει πού: Σ.Ι.'); await pivot(0); }, { close: false });
+    await S.state('duty Σ.Ι. choices', async () => { await dutySetupGo(S, 'Σ\\.Ι\\. και καταστάσεις', 'Ποιος μπαίνει πού: Σ.Ι.'); await change(0); });
+    await S.state('duty Καταστάσεις grid', async () => { await dutySetupGo(S, 'Σ\\.Ι\\. και καταστάσεις', 'Ποιος μπαίνει πού: ιατρικά και ποινές'); await pivot(1); }, { close: false });
+    await S.state('duty Καταστάσεις choices', async () => { await dutySetupGo(S, 'Σ\\.Ι\\. και καταστάσεις', 'Ποιος μπαίνει πού: ιατρικά και ποινές'); await change(1); });
+    await S.state('duty tab Ρύθμιση: rows', () => dutySetupGo(S, 'Ρύθμιση'), { close: false });
+    await S.state('duty page Αργίες', () => dutySetupGo(S, 'Ρύθμιση', 'Αργίες'), { close: false });
+    // the rules and the hours are pages of the tab (before: dialogs); the same body, the three tabs of the dialog inside
+    await S.state('duty page Κανόνες υπηρεσιών', () => dutySetupGo(S, 'Ρύθμιση', 'Κανόνες υπηρεσιών'), { close: false });
+    await S.state('duty page Κανόνες υπηρεσιών: Πώς διαλέγει η εφαρμογή', async () => { await dutySetupGo(S, 'Ρύθμιση', 'Κανόνες υπηρεσιών'); await S.click(/^Πώς διαλέγει η εφαρμογή$/); }, { close: false });
+    await S.state('duty page Ώρες', async () => { await dutySetupGo(S, 'Ρύθμιση', 'Ώρες'); await S.click(/^Ώρες/, '.main .ui-seg'); }, { close: false });
+    await S.state('duty page Υπηρεσίες στελεχών', async () => { await dutySetupGo(S, 'Ρύθμιση', 'Υπηρεσίες στελεχών'); }, { close: false });
     // UX v2 step 4 left-over: a cadre service is a row; «Άλλαξε» opens its form (base: the form is always open)
-    await S.state('duty page Υπηρεσίες στελεχών: Άλλαξε', async () => { await dutyOpen(S, 'Υπηρεσίες στελεχών'); const sum = S.page.locator('.cdset__sum').first(); if (await sum.count()) { await sum.click({ timeout: 4000 }); await S.quiet(); } }, { close: false });
+    await S.state('duty page Υπηρεσίες στελεχών: Άλλαξε', async () => { await dutySetupGo(S, 'Ρύθμιση', 'Υπηρεσίες στελεχών'); const sum = S.page.locator('.cdset__sum').first(); if (await sum.count()) { await sum.click({ timeout: 4000 }); await S.quiet(); } }, { close: false });
     // the logo choice moved from «Εμφάνιση» to its own section «Τίτλος και λογότυπο» (U11a)
     await settingsGo(S, (await isGrouped(S)) ? 'Τίτλος και λογότυπο' : 'Εμφάνιση');
     await S.state('brand: a logo choice', () => S.page.locator('.main .ui-chip').nth(1).click(), { close: false });

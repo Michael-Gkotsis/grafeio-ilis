@@ -6,8 +6,8 @@
 // @decision Michael 20/10: a service is active or not; Michael 22/10: services per form (ΣΒΕΝ, ΣΠΕΝ, own forms from a
 //   list); Κ-Υ1: armed or unarmed.
 // Covering test: test/settings-blocks-view.test.ts.
-import { addDays, dmy, type ISODate } from '../../../../shared/dates';
-import { blockShape, phaseList, type BlockDef, type Phase, type Settings } from '../../../../shared/domain';
+import { addDays, dmy, type ISODate } from '../../../../../shared/dates';
+import { blockShape, phaseList, type BlockDef, type Phase, type Settings } from '../../../../../shared/domain';
 
 /** The form the card shows: the picked one, or the first when the picked one was deleted. */
 export function currentPhase(settings: Settings, pick: Phase) {

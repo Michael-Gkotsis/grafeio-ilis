@@ -7,6 +7,7 @@ import { renderToString } from 'react-dom/server';
 import React from 'react';
 import { HIDE_V2, SCREEN_TABLE, firstShown, fromMain, hiddenNow, hideNext, isShown, lastTab, pickTab, settingShown, shownTabs } from '../src/renderer/shared/lib/shown';
 import { TemplatesScreen } from '../src/renderer/pages/settings';
+import { SetupTab } from '../src/renderer/pages/guard/ui/setup/SetupTab';
 import { NavCtx, StoreCtx } from '../src/renderer/shared/model';
 import { NAV_MAIN } from '../src/renderer/app/routes';
 import { SideNav } from '../src/renderer/app/SideNav';
@@ -92,6 +93,13 @@ const page = (hide: string[], tab = 'screens') => {
   const nav = { view: 'templates', params: { tab }, go() {}, set() {}, declare() {}, note() {}, openPerson() {}, openCadre() {}, guard: (f: () => void) => f(), setDirty() {} };
   return renderToString(React.createElement(StoreCtx.Provider, { value: store as never }, React.createElement(NavCtx.Provider, { value: nav as never }, React.createElement(TemplatesScreen))));
 };
+// PA.6b: the rows of the old hub of Ρυθμίσεις › Υπηρεσίες are the tab «Ρύθμιση» of Υπηρεσίες now
+const setupPage = (hide: string[]) => {
+  const state = fakeState(3); state.settings = { ...state.settings, hide };
+  const store = { state, audit: [], boot: { templates: [] }, today: '2026-11-27', tomorrow: '2026-11-28', run: async () => null, undo: async () => {}, undoMark: () => ({ label: '', fn() {} }), refresh: async () => {}, sync: async () => {} };
+  const nav = { view: 'guard', params: {}, go() {}, set() {}, declare() {}, note() {}, openPerson() {}, openCadre() {}, guard: (f: () => void) => f(), setDirty() {} };
+  return renderToString(React.createElement(StoreCtx.Provider, { value: store as never }, React.createElement(NavCtx.Provider, { value: nav as never }, React.createElement(SetupTab, { onTab() {}, onFixed() {} }))));
+};
 const tabsOf = (out: string) => out.slice(out.indexOf('class="settings__tabs"'), out.indexOf('</div>', out.indexOf('class="settings__tabs"')));
 
 describe('shown: the settings page', () => {
@@ -105,9 +113,9 @@ describe('shown: the settings page', () => {
     expect(settingShown({ hide: [HIDE_V2, 'weapons'] }, 'assets')).toBe(false);
     expect(tabsOf(out)).toContain('Οθόνες και καρτέλες');
     // the section of a hidden part does not open: the overview of «Ρυθμίσεις» opens instead, and the group lists it no more
-    // (UX v2 step 4: the hub of «Υπηρεσίες» lists the part as a row; hidden, the row goes and the page does not open)
-    expect(page([], 'duty')).toContain('Υπηρεσίες στελεχών');
-    expect(page([HIDE_V2, 'cadre.duty'], 'duty')).not.toContain('Υπηρεσίες στελεχών');
+    // (UX v2 step 4: the hub of «Υπηρεσίες» (PA.6b: the tab «Ρύθμιση» of Υπηρεσίες) lists the part as a row; hidden, the row goes and the page does not open)
+    expect(setupPage([])).toContain('Υπηρεσίες στελεχών');
+    expect(setupPage([HIDE_V2, 'cadre.duty'])).not.toContain('Υπηρεσίες στελεχών');   // the row and the link under the rows
     expect(page([HIDE_V2, 'cadre.duty'], 'cadreDuty')).not.toContain('class="back-line"');
   });
 });

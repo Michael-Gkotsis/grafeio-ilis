@@ -21,7 +21,7 @@ import { AutoOutCard } from './sections/AutoOutCard';
 import { BackupsCard } from './sections/BackupsCard';
 import { BrandCard } from './sections/BrandCard';
 import { ClockCard } from './sections/ClockCard';
-import { DutySection } from './sections/DutySection';
+import { DutyMoved } from './sections/DutyMoved';
 import { EssoCards } from './sections/EssoCards';
 import { FileNamesCard } from './sections/FileNamesCard';
 import { FoldersCard } from './sections/FoldersCard';
@@ -66,7 +66,7 @@ function sectionBody(tab: string, templates: ReactNode) {
   ) : tab === 'rooms' ? (
     <RoomsCard />
   ) : tab === 'duty' ? (
-    <DutySection />
+    <DutyMoved />
   ) : tab === 'cadreDuty' ? (
     <CadreDutyMoved />
   ) : tab === 'assets' ? (
@@ -113,11 +113,11 @@ export function TemplatesScreen() {
   const sections = group.sections.filter((k) => settingShown(state.settings, k));
   // built on every render, used or not, exactly as before (the elements are only created, never mounted)
   const templates = templatesTab(boot);
-  const search = useSettingsSearch(tab, nav.params.dsub);
-  const open = (section: string, dsub?: string) =>
+  const search = useSettingsSearch(tab);
+  const open = (section: string) =>
     requestLeave(() => {
       search.setQ('');
-      nav.set({ tab: section, dsub });
+      nav.set({ tab: section });
     });
   return (
     <div>
@@ -144,14 +144,10 @@ export function TemplatesScreen() {
               type="button"
               className="settings__navitem"
               aria-current={!home && group.key === g.key ? 'page' : undefined}
-              // a click on the open group «Υπηρεσίες» also leaves a page of its hub (UX v2 full test: it stayed on «Αργίες»)
-              onClick={() =>
-                home || group.key !== g.key || (g.key === 'duty' && nav.params.dsub)
-                  ? open(g.sections[0] as string)
-                  : search.setQ('')
-              }
+              onClick={() => (home || group.key !== g.key ? open(g.sections[0] as string) : search.setQ(''))}
             >
               {groupLabel(g)}
+              {g.key === 'duty' && <span className="settings__moved"> · μεταφέρθηκαν</span>}
             </button>
           ))}
         </nav>

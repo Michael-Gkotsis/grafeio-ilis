@@ -7,7 +7,7 @@
 import { useState, type ReactNode } from 'react';
 import { Badge, Button, Dialog, Segmented, SettingList, SettingRow } from '../../../../shared/ui';
 import type { StatCell } from '../../../../../shared/stat';
-import { whoSentence, type WhoBulk, type WhoCell } from '../../model/whoWords';
+import { whoSentence, type WhoBulk, type WhoCell } from '../../model/setup/whoWords';
 
 /** The choices of a duty: «Ναι» · «Αν δεν υπάρχει άλλος» · «Όχι» (a Σ.Ι. has only the first and the last). */
 export const WHO_CHOICES: [StatCell, string][] = [

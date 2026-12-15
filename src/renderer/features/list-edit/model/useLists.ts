@@ -184,7 +184,7 @@ export function useLists(only?: readonly ListId[]) {
   const [who, setWho] = useState<string | null>(null);
   const save = (c: ListChange) =>
     run({ t: 'setSettings', settings: { lists: c.next }, text: 'λίστα ' + LIST_NAME[id] + ': ' + c.text }, false);
-  const toDuty = () => requestLeave(() => nav.set({ tab: 'duty', dsub: 'stat' }));
+  const toDuty = () => requestLeave(() => nav.go('guard', { gopen: 'sistat' }));
   const n = itemName(form.values.name, id);
   const curChoice = pick
     ? (form.values.choice ?? (pick.f === 'hk' ? current(id, { name: n }, lists) : pick.opts[0][0]))

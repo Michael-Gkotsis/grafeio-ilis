@@ -22,8 +22,8 @@ import {
   phaseTip,
   rowBadges,
   rowLine,
-} from '../../model/blocksView';
-import { useBlocks } from '../../model/useBlocks';
+} from '../../model/setup/blocksView';
+import { useBlocks } from '../../model/setup/useBlocks';
 import { DelBlockDialog, DelPhaseDialog, baseFormBar, goneLine, lyRow } from './BlockExtras';
 import { VersionDialog } from './VersionDialog';
 
