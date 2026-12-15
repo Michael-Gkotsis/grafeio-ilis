@@ -18,7 +18,7 @@ import type { PackPlace } from '../../../shared/ipc/org';
 import { DATA } from '../../app/paths';
 import { readMeta, writeMeta } from '../../app/meta';
 import { store, win } from '../../app/state';
-import { SCHEMA_VERSION } from '../../shared/db/schema';
+import { READ_SCHEMA, SCHEMA_VERSION } from '../../shared/db/schema';
 import { off } from '../../shared/worker';
 import { handle } from '../../ipc/handle';
 import { loadMirror, mergedOf, officeRowsOf } from '../../shared/db/mirror';
@@ -26,6 +26,7 @@ import { fail } from '../commands';
 import { registerUnitSumIpc } from './unitSumIpc';
 import { registerListsIpc } from './listsIpc';
 import { loadOrg, patchOrg, saveOrg } from './orgDisk';
+import { syncJournal } from './journalOn';
 import { refreshFacts } from './facts';
 import { inviteName, makeInvite, openInvite } from './invite';
 import { PACK_EXT, SWAP_DIR } from './names';
@@ -56,7 +57,7 @@ async function pickUsb(): Promise<string | null> {
 }
 
 async function send(org: OrgFile, place: PackPlace) {
-  const env = { schema: SCHEMA_VERSION, appVersion: app.getVersion() };
+  const env = { schema: READ_SCHEMA, appVersion: app.getVersion() }; // the lowest app that opens it (old card 8)
   if (!org.parent) return fail('Δεν έχεις γραφείο πάνω από εσένα. Άνοιξε πρώτα μια πρόσκληση.');
   if (!org.self.name) return fail(NAME_FIRST);
   let dir: string;
@@ -121,6 +122,7 @@ function registerOrgFileIpc() {
     if (!r.ok) return fail(r.error);
     try {
       saveOrg(DATA, r.org);
+      syncJournal(r.org);
       return r;
     } catch (e) {
       return fail('Δεν γράφτηκε το αρχείο του γραφείου: ' + msg(e));
@@ -154,6 +156,7 @@ function registerOrgFileIpc() {
     try {
       fs.writeFileSync(pick.filePath, JSON.stringify(r.invite));
       saveOrg(DATA, r.org);
+      syncJournal(r.org);
       return { ok: true, org: r.org, file: pick.filePath };
     } catch (e) {
       return fail('Δεν γράφτηκε η πρόσκληση: ' + msg(e));
@@ -170,6 +173,7 @@ function registerOrgFileIpc() {
       const r = openInvite(loadOrg(DATA), fs.readFileSync(pick.filePaths[0], 'utf8'));
       if (!r.ok) return fail(r.error);
       saveOrg(DATA, r.org);
+      syncJournal(r.org);
       return r;
     } catch (e) {
       return fail('Δεν ανοίχτηκε η πρόσκληση: ' + msg(e));
@@ -195,6 +199,7 @@ function registerOrgPackIpc() {
       const r = takeFiles(takeEnv(), org, files);
       if (r.lines.some((l) => l.status === 'new')) {
         saveOrg(DATA, r.org);
+        syncJournal(r.org);
         void refreshFacts();
       }
       return { ok: true, lines: r.lines, org: r.org };
