@@ -179,7 +179,7 @@ describe('βάση: αιτήσεις και αναίρεση', () => {
     st.close();
     // όπως θα ήταν με την προηγούμενη έκδοση: χωρίς πίνακα αιτήσεων, έκδοση σχήματος 1, και patch χωρίς request/kvd
     const SQL = await initSqlJs({ locateFile: () => WASM }); const db = new SQL.Database(fs.readFileSync(path.join(dir, 'ilh.db')));
-    db.run('DROP TABLE request'); db.run("UPDATE meta SET value = '1' WHERE key = 'schema'");
+    db.run('DROP TABLE journal'); db.run('DROP TABLE request'); db.run("UPDATE meta SET value = '1' WHERE key = 'schema'");
     const old = JSON.stringify({ person: { put: [], del: [] }, status: { put: [], del: [] }, guard: { put: [], del: ['2026-10-12'] }, cap: { put: [], del: [] }, kv: { put: [['hkaiManual', {}]], del: [] } });
     db.run("INSERT INTO kv VALUES ('hkaiManual', ?)", [JSON.stringify({ [D]: { cells: {}, text: { loi: 'Χ' } } })]);
     db.run("INSERT INTO guard VALUES ('2026-10-12', ?)", [JSON.stringify({ mg1: 2 })]);

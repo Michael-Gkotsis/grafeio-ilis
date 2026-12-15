@@ -37,8 +37,8 @@ function essoRow(
       <td className="nw">
         <b>{r.txt}</b>
       </td>
-      <td>{r.active}</td>
-      <td>{r.inactive}</td>
+      <td className="legend__n">{r.active}</td>
+      <td className="legend__n">{r.inactive}</td>
       <td>
         {dischargeLabel(d)}
         {n >= 0 && n <= 30 && (
@@ -105,8 +105,8 @@ export function UnitEssoTable() {
           <thead>
             <tr>
               <th>ΕΣΣΟ</th>
-              <th>Σε δύναμη</th>
-              <th>Εκτός δύναμης</th>
+              <th className="legend__n">Σε δύναμη</th>
+              <th className="legend__n">Εκτός δύναμης</th>
               <th>Απόλυση περίπου</th>
               <th></th>
             </tr>

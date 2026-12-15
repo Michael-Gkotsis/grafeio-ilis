@@ -9,7 +9,15 @@
 // Covering test: test/db.test.ts.
 
 /** The version of the schema this build writes. `MIGRATIONS[v]` upgrades a file from version `v` to `v + 1`. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
+
+/**
+ * The lowest schema version whose app can open a file of `SCHEMA_VERSION` (a full package says it in `PackMeta.schema`).
+ * Step 3 only adds the table `journal`, which an older app never reads, so an app of step 2 still opens it: a company
+ * with the new app keeps sending full packages that a unit with the old app takes (Michael 15/12, old card 8, option 0).
+ * Raise it only with a step an older app cannot open.
+ */
+export const READ_SCHEMA = 2;
 
 /** How many of the newest audit rows with a patch can be undone. Older rows lose their patch. */
 export const UNDO_KEEP = 50;
@@ -26,4 +34,11 @@ export const MIGRATIONS: string[] = [
    CREATE INDEX audit_day ON audit(day);`,
   // 2: soldiers' requests (ΗΚΑΙ, 5. ΑΙΤΗΣΕΙΣ); the old version of the app simply does not read this table
   `CREATE TABLE request (id TEXT PRIMARY KEY, data TEXT NOT NULL);`,
+  // 3: the change list «journal» (L2.5): one row per changed record, written only when the office has an office above,
+  // offices below or other desks (shared/db/journal.ts). `n` = the change number of the desk (never reused; the next
+  // number is in `meta` key `jnext`); `data` NULL = the record was deleted. An older app opening a step-3 file skips this
+  // loop (its version is not above the file's) and never reads the table; its own saves write no rows, which the check of
+  // `meta.jaudit` finds at the next open (the base is then renewed and the next package is full).
+  `CREATE TABLE journal (n INTEGER PRIMARY KEY, office TEXT NOT NULL, desk TEXT NOT NULL, area TEXT NOT NULL,
+                         tbl TEXT NOT NULL, key TEXT NOT NULL, data TEXT);`,
 ];

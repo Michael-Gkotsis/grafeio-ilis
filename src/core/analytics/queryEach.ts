@@ -15,7 +15,8 @@
 // Covering test: test/analytics-each.test.ts.
 import type { AppState } from '../model/state';
 import { remapPid } from '../org/merge';
-import { early, tableOf } from './query';
+import { answer, early } from './query';
+import { cached } from './formulaRun';
 import { SOURCES, fieldIn } from './sources';
 import { makeCtx, type Built } from './srcCommon';
 import { valOf, type FactRow, type FieldDef, type Query, type Result, type SourceId, type Val } from './types';
@@ -104,9 +105,13 @@ export function joinBuilt(source: SourceId, builts: Built[]): Built {
 export function runQueryEach(parts: EachPart[], q: Query): Result {
   const err = early(q);
   if (err) return { ok: false, error: err };
-  const b = joinBuilt(
-    q.source,
-    parts.map((p) => officeBuilt(p, q)),
+  return answer(
+    q,
+    cached((source, sq) =>
+      joinBuilt(
+        source,
+        parts.map((p) => officeBuilt(p, sq)),
+      ),
+    ),
   );
-  return tableOf(q, b.rows, b.extra);
 }

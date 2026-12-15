@@ -88,8 +88,33 @@ export type BaseMeasure =
   | { kind: 'count' }
   | { kind: 'distinct'; field: string }
   | { kind: 'sum' | 'mean' | 'min' | 'max' | 'median'; field: string };
-/** A base measure, or a derived one: share (percent, one decimal) of the row, column or total, or difference from the mean of the cells. */
-export type Measure = BaseMeasure | { kind: 'shareRow' | 'shareCol' | 'shareTotal' | 'diffMean'; of?: BaseMeasure };
+/**
+ * A term of an own formula (L25.11): a number from its own source, the days of the range, a constant, a calculation of two
+ * terms, or the mean of a term over the row groups. `pctOf` = a ÷ b × 100, `diffFrom` = a − b.
+ */
+export type Term =
+  | { t: 'leaf'; source: SourceId; measure: BaseMeasure; only?: Filter[] }
+  | { t: 'days' }
+  | { t: 'num'; v: number }
+  | { t: 'op'; op: 'plus' | 'minus' | 'times' | 'div' | 'pctOf' | 'diffFrom'; a: Term; b: Term }
+  | { t: 'avg'; of: Term };
+/** A formula as the measure of a question: the number of a GROUP, every leaf over its own source and the same groups. */
+export interface FormulaMeasure {
+  kind: 'formula';
+  expr: Term;
+  label?: string;
+}
+/** An own field: a number for EACH PERSON, from a formula; `key` is 'f:' + 1 to 40 of a-z, 0-9, '-'. */
+export interface OwnField {
+  key: string;
+  label: string;
+  expr: Term;
+}
+/** A base measure, or a derived one: share (percent, one decimal) of the row, column or total, or difference from the mean of the cells; or a formula. */
+export type Measure =
+  | BaseMeasure
+  | { kind: 'shareRow' | 'shareCol' | 'shareTotal' | 'diffMean'; of?: BaseMeasure }
+  | FormulaMeasure;
 
 /** The question. `by` has 0, 1 (rows) or 2 (rows, columns) things. */
 export interface Query {
@@ -98,6 +123,8 @@ export interface Query {
   filters?: Filter[];
   by?: Dim[];
   measure: Measure;
+  /** Own fields (L25.11, at most 6): numbers for each person, offered as `num` fields of the rows that have a `who`. */
+  own?: OwnField[];
 }
 /** A group: `key` is stable (for the drill and the saved question), `label` is the Greek text. */
 export interface Key {
@@ -116,6 +143,8 @@ export interface Table {
   total: number;
   /** Offices that have no value for the asked field (later: the facts rows of a child office). */
   missing: string[];
+  /** Only a formula sets it: true = «no value» (a division by 0 or an empty mean); the number stored there is 0. */
+  none?: { cells: boolean[][]; rowTotals: boolean[]; colTotals: boolean[]; total: boolean };
 }
 /** `{ ok: true, … } | { ok: false, error }`; the error is a Greek sentence. */
 export type Result = ({ ok: true } & Table) | { ok: false; error: string };

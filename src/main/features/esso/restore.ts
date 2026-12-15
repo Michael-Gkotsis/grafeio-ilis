@@ -22,12 +22,22 @@ import { DATA } from '../../app/paths';
 import { srcMeta } from '../../app/bindings';
 import { msgOf } from '../../app/errors';
 import { store } from '../../app/state';
+import { markDbSwap } from '../../app/meta';
 import { fail } from '../commands';
 import { writeOuts } from '../exports';
 import { holdAll, holdEsso } from '../autowrite';
 import { settleAuto } from './archive';
 import { keepRunning, markRunning } from './runMark';
 import { essoBusy, knownArchives, okEssoDir, sameDir, setEssoBusy } from './guard';
+
+/**
+ * Copies the archived database next to `ilh.db` and marks the swap for the change list (L2.5, `markDbSwap`). Marked
+ * before the rename: when the rename then fails, the next open only starts a new series of numbers (one full package).
+ */
+const copyMarked = (from: string, to: string): void => {
+  copyDurable(from, to);
+  markDbSwap();
+};
 
 /**
  * Restores the ΕΣΣΟ series archived in `dir`. First the running series is archived too (so the user can go back to
@@ -55,7 +65,7 @@ export async function restoreEsso(dir: string): Promise<{ ok: true } | { ok: fal
     const db = path.join(DATA, 'ilh.db'),
       tmp = db + '.restore.tmp';
     try {
-      copyDurable(a.db, tmp);
+      copyMarked(a.db, tmp);
       const b2 = store.validate(tmp);
       if (b2) throw new Error(b2);
     } catch (err) {
