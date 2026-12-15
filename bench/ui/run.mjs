@@ -204,15 +204,23 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
 // the switch to the list of data, and back to the gallery. The pictures of the cards run in the worker, one at a time, and are not timed here.
 {
   const an = navIdx('Αναλύσεις');
-  const xs = { card: [], list: [], back: [] };
+  const xs = { card: [], list: [], back: [], ready: [] };
   for (let r = 0; r < REPS; r++) {
     await clickMs('nav:1'); await clickMs(`nav:${an}`);
     await page.waitForSelector('.an__card-open', { timeout: 4000 }).catch(() => {});
-    xs.card.push(await clickMs('.an__card-open')); await page.waitForSelector('.an__sentence', { timeout: 4000 }).catch(() => {});
+    xs.card.push(await clickMs('.an__card .an__card-open')); await page.waitForSelector('.an__sentence', { timeout: 4000 }).catch(() => {});
     xs.list.push(await page.evaluate(async () => { const b = [...document.querySelectorAll('.an__bar .ui-seg button')].find(e => e.textContent === 'Λίστα δεδομένων'); if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }));
     xs.back.push(await page.evaluate(async () => { const b = [...document.querySelectorAll('.an__bar button')].find(e => e.textContent.includes('Ερωτήσεις')); if (!b) return -1; const a = performance.now(); b.click(); await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a; }));
+    // L25.5: the first ready analysis: time to the page with its first part shown (the strength table is the first part)
+    xs.ready.push(await page.evaluate(async () => {
+      const b = document.querySelector('.an__rcard .an__card-open'); if (!b) return -1;
+      const a = performance.now(); b.click();
+      for (let i = 0; i < 200 && !document.querySelector('.an__rpart table'); i++) await new Promise(r => setTimeout(r, 10));
+      await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a;
+    }));
+    await page.evaluate(() => [...document.querySelectorAll('button')].find(e => e.textContent.includes('‹ Ερωτήσεις'))?.click());
   }
-  R['Αναλύσεις › άνοιγμα ερώτησης από την γκαλερί'] = med(xs.card); R['Αναλύσεις › Λίστα δεδομένων'] = med(xs.list); R['Αναλύσεις › πίσω στις ερωτήσεις'] = med(xs.back);
+  R['Αναλύσεις › άνοιγμα ερώτησης από την γκαλερί'] = med(xs.card); R['Αναλύσεις › Λίστα δεδομένων'] = med(xs.list); R['Αναλύσεις › πίσω στις ερωτήσεις'] = med(xs.back); R['Αναλύσεις › έτοιμη ανάλυση'] = med(xs.ready);
 }
 R['σφάλματα σελίδας'] = errors.length;
 const heap = await page.evaluate(() => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : -1);
