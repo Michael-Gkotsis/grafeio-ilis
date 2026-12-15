@@ -34,5 +34,11 @@ export type SetMemberMeasureCmd = {
   days?: number[];
 };
 
-/** Both commands of the measures. */
-export type MeasureCmd = SaveMeasureCmd | SetMemberMeasureCmd;
+/**
+ * Command `setCadreSkip` (PA.5, «Ποιος κάνει τι» of the cadre): member `cid` does NOT do service `svc` (`on: true`) or does it
+ * again (`on: false`). Writes `CadreDutyPerson.skip`. One undo. @see test/pa5-who-core.test.ts
+ */
+export type SetCadreSkipCmd = { t: 'setCadreSkip'; cid: string; svc: string; on: boolean };
+
+/** The commands of the measures and of the cadre «Ποιος κάνει τι». */
+export type MeasureCmd = SaveMeasureCmd | SetMemberMeasureCmd | SetCadreSkipCmd;

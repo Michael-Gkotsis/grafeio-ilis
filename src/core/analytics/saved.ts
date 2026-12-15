@@ -8,6 +8,7 @@
 //   the entries that have the shape of this version. `share` and `pin` are stored now; nothing reads them yet
 //   (L25.6 and the levels read them).
 // Covering test: test/analytics-saved.test.ts.
+import { readFormula, readOwn } from './formulaShape';
 import { SOURCE_IDS, type ChartKind, type Query, type SavedAnalysis } from './types';
 
 export type { ChartKind, SavedAnalysis };
@@ -38,17 +39,21 @@ export const nameProblem = (name: unknown): string | null => {
   return t.length > NAME_MAX ? 'Το όνομα είναι πολύ μεγάλο (το πολύ ' + NAME_MAX + ' γράμματα)' : null;
 };
 
-/** A light check of the stored question; the full check is `checkQuery`. Keeps only the known properties. */
-function readQuery(x: unknown): Query | null {
+/** A light check of the stored question; the full check is `checkQuery`. Keeps only the known properties. Also used by defs.ts. */
+export function readQuery(x: unknown): Query | null {
   if (!isObj(x) || typeof x.source !== 'string' || !(SOURCE_IDS as readonly string[]).includes(x.source)) return null;
   const r = x.range;
   if (!isObj(r) || typeof r.from !== 'string' || typeof r.to !== 'string' || !ISO.test(r.from) || !ISO.test(r.to))
     return null;
   const m = x.measure;
-  if (!isObj(m) || typeof m.kind !== 'string' || !MEASURES.includes(m.kind)) return null;
+  const formula = isObj(m) && m.kind === 'formula' ? readFormula(m) : null;
+  if (!isObj(m) || typeof m.kind !== 'string' || (m.kind === 'formula' ? !formula : !MEASURES.includes(m.kind))) return null;
+  const own = readOwn(x.own);
+  if (!own) return null;
   if (x.filters !== undefined && !Array.isArray(x.filters)) return null;
   if (x.by !== undefined && !Array.isArray(x.by)) return null;
-  const q = { source: x.source, range: { from: r.from, to: r.to }, measure: m } as unknown as Query;
+  const q = { source: x.source, range: { from: r.from, to: r.to }, measure: formula ?? m } as unknown as Query;
+  if (own.length) q.own = own;
   if (x.filters) q.filters = x.filters as Query['filters'];
   if (x.by) q.by = x.by as Query['by'];
   return q;

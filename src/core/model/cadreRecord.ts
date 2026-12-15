@@ -167,6 +167,8 @@ export interface CadreDutyPerson {
   noDow?: number[];
   /** PA.4, additive: the own measures of the unit this member has (`Settings.measures`). An older version ignores them. */
   measures?: MemberMeasure[];
+  /** PA.5, additive: ids of the services this member never does («Ποιος κάνει τι», no measure and no end). An older version ignores it. */
+  skip?: string[];
 }
 /**
  * One duty of the schedule: member `cid` does service `svc` on `date`. `auto`: put by the auto-fill. `via`: the key of the
