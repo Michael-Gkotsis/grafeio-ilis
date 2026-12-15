@@ -91,8 +91,12 @@ export function useDutyPersonForm(c: Cadre, onClose: () => void) {
   const set = <K extends keyof DutyPersonDraft>(k: K, v: DutyPersonDraft[K]) => setF((x) => ({ ...x, [k]: v }));
   const save = async () => {
     // the own measures of the unit (PA.4) are edited in Στελέχη › Ευεργετικά Μέτρα: saving this card keeps them
-    const kept = personOf(state, c.id).measures;
-    const person = { ...personOfDraft(f), ...(kept?.length ? { measures: kept } : {}) };
+    const keep = personOf(state, c.id);
+    const person = {
+      ...personOfDraft(f),
+      ...(keep.measures?.length ? { measures: keep.measures } : {}),
+      ...(keep.skip?.length ? { skip: keep.skip } : {}), // PA.5: «Ποιος κάνει τι» is edited in Στελέχη › Υπηρεσίες
+    };
     if (await run({ t: 'setCadreDutyOf', cid: c.id, person: Object.keys(person).length ? person : null }, false)) {
       onClose();
       toast({ text: rankTxt(c) + ' ' + c.last + ': αποθηκεύτηκαν τα στοιχεία υπηρεσιών' });

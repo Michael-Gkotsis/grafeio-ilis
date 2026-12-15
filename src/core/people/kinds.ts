@@ -190,12 +190,13 @@ export const apsMoveCol = (st: Pick<Status, 'type' | 'kind'>, lists?: UserLists)
 export const moveStatus = (st: Pick<Status, 'type' | 'kind'>): boolean => st.type === 'APS' && !!st.kind?.trim();
 /**
  * A record of the «Ιατρικά» screen: the medical ones and the «Άλλα» (ΣΤΕΠ, νοσοκομείο…), without the «μόνο σημείωση»
- * ones and without the move reasons.
+ * ones and without any APS status (the secondment and every own move reason, with or without `kind`, also in old data).
  * @decision Michael 2/12 (main #463): an own move reason is not a medical record.
+ * @decision Michael 15/12 (PR 2.32, M-15): the secondment is not medical either; both live in the tab «Κινήσεις».
  * @see test/move-reason-calendar.test.ts
  */
 export const medRecord = (st: Pick<Status, 'type' | 'kind'>, lists?: UserLists): boolean =>
-  (TYPES[st.type].cat === 'med' || TYPES[st.type].cat === 'other') && !medNote(st, lists) && !moveStatus(st);
+  (TYPES[st.type].cat === 'med' || TYPES[st.type].cat === 'other') && !medNote(st, lists) && st.type !== 'APS';
 /** The options «Μετρά ως / Στήλη ΗΚΑΙ» of a move reason, the default first. */
 export function moveColOpts(lists?: Pick<UserLists, 'hkCols'> | null, hk = 'ΗΚΑΙ'): [string, string][] {
   const own = hkColsOf(lists).filter((x) => x.grp === 'abs');
