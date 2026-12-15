@@ -32,7 +32,7 @@ type Typed = { target: { value: string } };
 // The link is a function (a fresh element per render, like the markup before) and comes before the first help
 // text on purpose: test/ux-names.test.ts reads the source text and wants a GoLink, never plain «Ρυθμίσεις › …».
 const blocksLink = () => (
-  <GoLink view="templates" params={{ tab: 'duty', dsub: 'blocks' }}>
+  <GoLink view="guard" params={{ gopen: 'blocks' }}>
     Ρυθμίσεις › Υπηρεσίες
   </GoLink>
 );

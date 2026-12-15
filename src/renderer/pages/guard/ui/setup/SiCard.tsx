@@ -7,9 +7,9 @@
 import { useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import { parseSi, siCats, siCellOf, siRowKey } from '../../../../../shared/si';
 import { Alert, Badge, Button, Card, Select, type ValueEvent } from '../../../../shared/ui';
-import { catRowChoices, hasLegacyUnarmed, isOwnBase, isUsedCat, ownCategories, type SiRow } from '../../model/siView';
-import { useSi } from '../../model/useSi';
-import { bulkTargets, siCells } from '../../model/whoWords';
+import { catRowChoices, hasLegacyUnarmed, isOwnBase, isUsedCat, ownCategories, type SiRow } from '../../model/setup/siView';
+import { useSi } from '../../model/setup/useSi';
+import { bulkTargets, siCells } from '../../model/setup/whoWords';
 import { colHead } from './colHead';
 import { WHO_CHOICES, WhoViewSwitch, WhoWords, type WhoActions, type WhoGroup, type WhoRowView } from './WhoWords';
 

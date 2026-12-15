@@ -9,8 +9,8 @@ import type { ChangeEvent } from 'react';
 import { dmy, dow } from '../../../../../shared/dates';
 import { missingOf } from '../../../../shared/lib/missingOf';
 import { Badge, Button, Card, DateField, Switch, type ValueEvent } from '../../../../shared/ui';
-import type { HolidayRow } from '../../model/holidaysView';
-import { useHolidays } from '../../model/useHolidays';
+import type { HolidayRow } from '../../model/setup/holidaysView';
+import { useHolidays } from '../../model/setup/useHolidays';
 
 type HolidaysModel = ReturnType<typeof useHolidays>;
 

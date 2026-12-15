@@ -10,8 +10,8 @@ import { PHASE_NAME, type BlockDef } from '../../../../../shared/domain';
 import { dmy } from '../../../../../shared/dates';
 import { Button, Dialog, Switch } from '../../../../shared/ui';
 import { MenuBtn } from '../../../../widgets/registry-kit';
-import { DEL_TEXT, hideWhy, lyActiveTip } from '../../model/blocksView';
-import type { useBlocks } from '../../model/useBlocks';
+import { DEL_TEXT, hideWhy, lyActiveTip } from '../../model/setup/blocksView';
+import type { useBlocks } from '../../model/setup/useBlocks';
 
 type BlocksModel = ReturnType<typeof useBlocks>;
 

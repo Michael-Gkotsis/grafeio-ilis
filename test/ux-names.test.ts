@@ -115,9 +115,11 @@ describe('Ctrl+K βρίσκει οθόνες, ενέργειες, Ρυθμίσε
       expect(selectedTab(r.after)?.startsWith(tab), gopen).toBe(true);
       expect(r.sets, gopen).toContainEqual({ gopen: undefined });   // the param is consumed, so Back does not reopen it
     }
+    // PA.6b: the rules are a page of the tab «Ρύθμιση» now (part `rules` in the route parameter `gset`), no longer a dialog
     const rules = open('guard', GuardScreen, { gopen: 'rules' });
-    expect(textsIn(rules.before, 'h2')).not.toContain('Κανόνες υπηρεσιών');
-    expect(textsIn(rules.after, 'h2')).toContain('Κανόνες υπηρεσιών');
+    expect(selectedTab(rules.before)?.startsWith('Θέσεις')).toBe(true);
+    expect(selectedTab(rules.after)).toBe('Ρύθμιση');
+    expect(rules.sets).toContainEqual({ gopen: undefined, gset: 'rules' });
     const titleOf = (name: string) => textsIn(renderCase(name), 'h2')[0];
     const one = open('people', PeopleScreen, { quickAdd: 'one' }), many = open('people', PeopleScreen, { quickAdd: 'many' });
     expect(textsIn(one.before, 'h2')).not.toContain(titleOf('people-NewPersonDialog'));
@@ -200,7 +202,7 @@ describe('«πήγαινε στο…» είναι σύνδεσμοι (Χ5)', () 
     const link = buttonLabelled(hours, 'Ρυθμίσεις › Υπηρεσίες και αργίες › Υπηρεσίες');
     expect(link.attrs.class).toContain('golink');   // a link, not a plain sentence
     session.press('Ρυθμίσεις › Υπηρεσίες και αργίες › Υπηρεσίες');
-    expect(go).toHaveBeenCalledWith('templates', { tab: 'duty', dsub: 'blocks' });
+    expect(go).toHaveBeenCalledWith('guard', { gopen: 'blocks' });   // PA.6b: the services are the tab «Ρύθμιση» of Υπηρεσίες
     expect(onClose.mock.invocationCallOrder[0]).toBeLessThan(go.mock.invocationCallOrder[0]);   // the dialog closes first
   });
   it('Ρυθμίσεις › Μονάδα: η κεφαλίδα των άλλων εντύπων είναι «τα τρία πεδία πιο πάνω»', () => {

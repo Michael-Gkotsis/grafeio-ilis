@@ -19,15 +19,16 @@ import { weekDraft, weekIssue, type WeekDraft } from './weekRules';
 /**
  * Everything the dialog reads and calls.
  * @param onClose closes the dialog (also after a successful save)
+ * @param first the tab it opens on: `rules` (always, in the dialog), or the one the page «Υπηρεσίες › Ρύθμιση» was opened for
  * @returns the three tabs' state (`tab`, `r`, `ds`, `wk` with setters), what is wrong (`badT`, `badTxt`), `dirty`,
  *   `save`, the numbers (`rots`, `togRot`), the order editor (`order`, `spare`, `nameOf`, `move`, `setOrder`, `editOrd`)
  *   and `info`
  */
-export function useRulesDialog(onClose: () => void) {
+export function useRulesDialog(onClose: () => void, first = 'rules') {
   const { state, run, today } = useStore();
   const toast = useToast();
   const st = state.settings;
-  const [tab, setTab] = useState('rules');
+  const [tab, setTab] = useState(first);
   const [r, setR] = useState<RulesDraft>(() => draftOf(state.rules));
   const [ds, setDs] = useState(dutyStartOf(st));
   // Out/return hours and morning training per weekday (Michael, 24/10), saved with `setWeekRules`.

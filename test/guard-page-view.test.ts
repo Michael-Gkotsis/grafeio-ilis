@@ -104,10 +104,12 @@ describe('pages/guard view: the screen', () => {
       'Έλεγχος υπηρεσιών',
       'Ποιος κάνει τι',
       'Εξαιρέσεις',
+      'Σ.Ι. και καταστάσεις',   // PA.6b: the setup of the duties
+      'Ρύθμιση',
     ]);
     const m = guardTabs(3, 2, true);
-    expect(m.map((t) => t.label)).toEqual(['Θέσεις (3)', 'Έλεγχος', 'Ποιος κάνει τι', 'Εξαιρέσεις (2)', 'Excel']);
-    expect(m[4].value).toBe('xl');
+    expect(m.map((t) => t.label)).toEqual(['Θέσεις (3)', 'Έλεγχος', 'Ποιος κάνει τι', 'Εξαιρέσεις (2)', 'Σ.Ι. και καταστάσεις', 'Ρύθμιση', 'Excel']);
+    expect(m[6].value).toBe('xl');
   });
 
   it('explains the grey auto-fill button', () => {

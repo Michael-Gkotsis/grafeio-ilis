@@ -80,7 +80,8 @@ export interface OftenRow {
   key: string;
   title: string;
   text: string;
-  go: { tab: string; dsub?: string };
+  /** A section of this screen, or (PA.6b) a place inside another screen: the duty setup lives in Υπηρεσίες now. */
+  go: { tab: string } | { view: string; params: Record<string, string> };
 }
 
 /** The settings people change most, and «ΕΣΣΟ» (a new series starts there). */
@@ -89,13 +90,13 @@ export const OFTEN: OftenRow[] = [
     key: 'hol',
     title: 'Αργίες',
     text: 'Ποιες μέρες μετρούν ως αργία για τη μονάδα.',
-    go: { tab: 'duty', dsub: 'hol' },
+    go: { view: 'guard', params: { gopen: 'hol' } },
   },
   {
     key: 'blocks',
     title: 'Οι υπηρεσίες της μονάδας',
     text: 'Ποιες υπηρεσίες υπάρχουν και πόσες θέσεις έχουν.',
-    go: { tab: 'duty', dsub: 'blocks' },
+    go: { view: 'guard', params: { gopen: 'blocks' } },
   },
   { key: 'look', title: 'Εμφάνιση', text: 'Χρώματα, μέγεθος οθόνης και μενού.', go: { tab: 'look' } },
   {

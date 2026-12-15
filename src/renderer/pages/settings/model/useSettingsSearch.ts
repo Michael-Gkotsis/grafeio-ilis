@@ -28,9 +28,8 @@ export interface SettingsSearch {
 
 /**
  * @param section - the open section key, so the page scrolls to the card once the result has opened it
- * @param dsub - the open «Υπηρεσίες και αργίες» part, for the same reason
  */
-export function useSettingsSearch(section: string, dsub: string | undefined): SettingsSearch {
+export function useSettingsSearch(section: string): SettingsSearch {
   const nav = useNav();
   const { settings } = useStore().state;
   const [q, setQuery] = useState('');
@@ -54,13 +53,13 @@ export function useSettingsSearch(section: string, dsub: string | undefined): Se
     if (!scroll.current) return;
     scroll.current = false;
     bodyRef.current?.scrollIntoView?.({ block: 'start' });
-  }, [section, dsub, q]);
+  }, [section, q]);
   const open = (entry: SettingEntry) =>
     requestLeave(() => {
       scroll.current = true;
       setQ('');
       const where = entry.where;
-      if (isTabWhere(where)) nav.set({ tab: where.tab, dsub: where.dsub, sform: where.form });
+      if (isTabWhere(where)) nav.set({ tab: where.tab, sform: where.form });
       else nav.go(where.view, where.params);
     });
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {

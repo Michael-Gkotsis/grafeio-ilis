@@ -1,15 +1,19 @@
-// Pure texts of the hub «Ρυθμίσεις › Υπηρεσίες»: the 7 rows and what is set now in each (UX v2 plan section 9).
+// Pure texts of the rows of «Υπηρεσίες › Ρύθμιση» (the old hub of Ρυθμίσεις › Υπηρεσίες): the 7 rows and what is set now.
 // Purpose: `HUB_ROWS` (what each row opens) and `hubNow` (the «Τώρα: …» sentence of a row, from the state).
-// Does NOT: render anything, navigate or write a setting (ui/sections/DutyHub.tsx does the first two; nothing writes).
-// Owner layer: renderer/pages/settings. Why: rule R12, each setting shows its value; testable without a render.
+// Does NOT: render anything, navigate or write a setting (ui/setup/SetupTab.tsx does the first two; nothing writes).
+// Owner layer: renderer/pages/guard (moved from pages/settings by PA.6b). Why: rule R12, each setting shows its value;
+//   testable without a render.
 // Covering test: test/ux-duty-hub.test.ts.
-import { DEFAULT_HK_TIME } from '../../../../shared/rules';
-import { dutyCfgOf } from '../../../../shared/cadreDuty';
-import { blocksOf, type AppState } from '../../../../shared/domain';
+import { DEFAULT_HK_TIME } from '../../../../../shared/rules';
+import { dutyCfgOf } from '../../../../../shared/cadreDuty';
+import { blocksOf, type AppState } from '../../../../../shared/domain';
 import { postsWord, shownPosts } from './blocksView';
 
-/** Where a row goes: a part of this screen (`tab` and `dsub`), or a dialog of «Υπηρεσίες» (`gopen`). */
-export type HubGo = { tab: string; dsub?: string } | { view: 'guard'; gopen: string };
+/**
+ * Where a row goes (PA.6b): a part inside the tab «Ρύθμιση» (`gset`), the other tab «Σ.Ι. και καταστάσεις» (`gtab`),
+ * or the cadre page.
+ */
+export type HubGo = { gset: string } | { gtab: 'sistat' } | { view: 'cadre'; params: Record<string, string> };
 
 /** One row of the hub. */
 export interface HubRow {
@@ -25,43 +29,43 @@ export const HUB_ROWS: HubRow[] = [
     key: 'blocks',
     title: 'Οι υπηρεσίες της μονάδας',
     text: 'Ποιες υπηρεσίες υπάρχουν, πόσες θέσεις έχουν, ώρες, όπλο και κωδικοί.',
-    go: { tab: 'duty', dsub: 'blocks' },
+    go: { gset: 'blocks' },
   },
   {
     key: 'rules',
     title: 'Κανόνες υπηρεσιών',
     text: 'Ανάπαυση, όριο υπηρεσιών και πώς διαλέγει η εφαρμογή ποιος μπαίνει.',
-    go: { view: 'guard', gopen: 'rules' },
+    go: { gset: 'rules' },
   },
   {
     key: 'hours',
     title: 'Ώρες',
     text: 'Ο κύκλος των υπηρεσιών, η ώρα της ΗΚΑΙ, οι ώρες εξόδου και πότε βγαίνει το όπλο.',
-    go: { view: 'guard', gopen: 'hours' },
+    go: { gset: 'hours' },
   },
   {
     key: 'si',
     title: 'Ποιος μπαίνει πού: Σ.Ι.',
     text: 'Ποιες υπηρεσίες δεν κάνει όποιος έχει Σ.Ι.',
-    go: { tab: 'duty', dsub: 'si' },
+    go: { gtab: 'sistat' },
   },
   {
     key: 'stat',
     title: 'Ποιος μπαίνει πού: ιατρικά και ποινές',
     text: 'Ποιες υπηρεσίες δεν κάνει όποιος έχει κάποια κατάσταση, ιατρικό ή ποινή.',
-    go: { tab: 'duty', dsub: 'stat' },
+    go: { gtab: 'sistat' },
   },
   {
     key: 'hol',
     title: 'Αργίες',
     text: 'Οι επίσημες αργίες και οι δικές σας.',
-    go: { tab: 'duty', dsub: 'hol' },
+    go: { gset: 'hol' },
   },
   {
     key: 'cadre',
     title: 'Υπηρεσίες στελεχών',
     text: 'Ομάδες και υπηρεσίες των στελεχών και τα όριά τους.',
-    go: { tab: 'cadreDuty' },
+    go: { view: 'cadre', params: { cview: 'duty', cpart: 'groups' } },
   },
 ];
 

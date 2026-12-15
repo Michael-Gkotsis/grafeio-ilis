@@ -4,11 +4,11 @@
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/si.ts (Phase 6); both cards use it.
 // Covering test: test/settings-si-view.test.ts.
 import { useMemo } from 'react';
-import type { BlockDef, Settings } from '../../../../shared/domain';
-import { blocksOf, phaseList } from '../../../../shared/domain';
-import { capCols, LY_LABEL, lyBlk } from '../../../../shared/rules';
-import type { Blk } from '../../../../shared/si';
-import { useStore } from '../../../shared/model';
+import type { BlockDef, Settings } from '../../../../../shared/domain';
+import { blocksOf, phaseList } from '../../../../../shared/domain';
+import { capCols, LY_LABEL, lyBlk } from '../../../../../shared/rules';
+import type { Blk } from '../../../../../shared/si';
+import { useStore } from '../../../../shared/model';
 
 /**
  * A duty column; `inPhase` names the form (phase) that has it when it is not the one in force (main #527 renamed it from

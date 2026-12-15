@@ -4,12 +4,12 @@
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/si.ts (Phase 6); hook order is unchanged.
 // Covering test: test/settings-si-view.test.ts, test/screens-settings-guide.test.ts.
 import { useMemo, useState } from 'react';
-import type { UserLists } from '../../../../shared/ranks';
-import type { Blk, SiConfig } from '../../../../shared/si';
-import type { BlockDef } from '../../../../shared/domain';
-import type { StatCell } from '../../../../shared/stat';
-import { useStore } from '../../../shared/model';
-import { useToast } from '../../../shared/ui';
+import type { UserLists } from '../../../../../shared/ranks';
+import type { Blk, SiConfig } from '../../../../../shared/si';
+import type { BlockDef } from '../../../../../shared/domain';
+import type { StatCell } from '../../../../../shared/stat';
+import { useStore } from '../../../../shared/model';
+import { useToast } from '../../../../shared/ui';
 import { lyColOf, useDutyCols } from './dutyCols';
 import { siSetMany } from './whoWords';
 import {

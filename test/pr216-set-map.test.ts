@@ -8,10 +8,10 @@ import { apply, type Ctx } from '../src/core/commands';
 import { cellMapFor, type CellMap } from '../src/core/excel-in/cellMap';
 import { mapsForCopy } from '../src/core/commands/phaseMaps';
 import type { AppState } from '../src/core/model/state';
-import { BlocksCard } from '../src/renderer/pages/settings/ui/sections/BlocksCard';
+import { BlocksCard } from '../src/renderer/pages/guard/ui/setup/BlocksCard';
 import { StoreCtx } from '../src/renderer/shared/model';
 import { ToastProvider } from '../src/renderer/shared/ui';
-import { phaseTip } from '../src/renderer/pages/settings/model/blocksView';
+import { phaseTip } from '../src/renderer/pages/guard/model/setup/blocksView';
 import { fakeState } from './fixtures';
 import { waitUntil } from './support/wait';
 

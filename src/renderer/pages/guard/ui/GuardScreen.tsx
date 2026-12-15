@@ -1,6 +1,6 @@
 // Screen «Υπηρεσίες»: who is on duty each day: the seats of the form, the check, «Ποιος κάνει τι» and the exceptions.
-// Purpose: `GuardScreen`, route `guard`. Tabs Θέσεις · Έλεγχος υπηρεσιών · Ποιος κάνει τι · Εξαιρέσεις (and Excel on a
-//   narrow screen).
+// Purpose: `GuardScreen`, route `guard`. Tabs Θέσεις · Έλεγχος υπηρεσιών · Ποιος κάνει τι · Εξαιρέσεις · Σ.Ι. και καταστάσεις · Ρύθμιση
+//   (PA.6b; and Excel on a narrow screen).
 // Does NOT: hold state (model/useGuard.ts), the rules (model/guardView.ts) or the markup of the parts (the other files
 //   of ui/, plain functions called as `{part(G)}` so the render count is the one the screen always had).
 // Owner layer: renderer/pages/guard. Why: moved from screens/guard.ts (Phase 6); htm became TSX with the same markup,
@@ -17,6 +17,8 @@ import { emptyOn, guardTabs } from '../model/guardView';
 import type { Guard } from '../model/useGuard';
 import { useGuard } from '../model/useGuard';
 import { DutyCheck } from './DutyCheck';
+import { SetupTab } from './setup/SetupTab';
+import { SistatTab } from './setup/SistatTab';
 import { DutyHandDialog } from './DutyHandDialog';
 import { FixedDialog } from './FixedDialog';
 import { forceDialog, previewDialog, sheet } from './GuardDialogs';
@@ -57,6 +59,17 @@ function content(G: Guard, cur: string) {
   const { nav, mon, who, date, mobile, setProf } = G;
   if (cur === 'skips') return <SkipsView onPerson={setProf} />;
   if (cur === 'who') return <WhoDoes key={who.n} date={date} pid={who.pid} />;
+  if (cur === 'sistat') return <SistatTab />;
+  if (cur === 'setup')
+    return (
+      <SetupTab
+        onTab={G.setTab}
+        onFixed={() => {
+          G.setTab('posts');
+          G.setFixedOpen('ly');
+        }}
+      />
+    );
   const check = <DutyCheck onOpen={nav.openPerson} m={mon} onHand={() => G.setHandOpen(true)} />;
   if (mobile) return cur === 'posts' ? guardLeft(G) : cur === 'check' ? check : excelTab(G);
   return cur === 'posts' ? (

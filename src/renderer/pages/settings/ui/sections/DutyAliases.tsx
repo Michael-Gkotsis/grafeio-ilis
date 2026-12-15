@@ -119,7 +119,7 @@ export function DutyAliases({ codes }: { codes: string[] }) {
       <span className="field__help">
         Η επιλογή κρατιέται για τις επόμενες αναγνώσεις. Αν ο ίδιος κωδικός γράφεται για δύο θέσεις της ίδιας υπηρεσίας
         (π.χ. «ΠΛ» για την πύλη), διάλεξε την υπηρεσία, όχι μία θέση. Οι κωδικοί των θέσεων αλλάζουν στις{' '}
-        <GoLink view="templates" params={{ tab: 'duty', dsub: 'blocks' }}>
+        <GoLink view="guard" params={{ gopen: 'blocks' }}>
           {DUTY_SETTINGS}
         </GoLink>
         .

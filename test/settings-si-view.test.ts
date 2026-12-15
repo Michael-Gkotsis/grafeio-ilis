@@ -1,6 +1,6 @@
 // The pure rules of the «Σ.Ι.» card and the duty columns (pages/settings/model/siView.ts, dutyCols.ts).
 import { describe, expect, it } from 'vitest';
-import { dutyColsOf } from '../src/renderer/pages/settings/model/dutyCols';
+import { dutyColsOf } from '../src/renderer/pages/guard/model/setup/dutyCols';
 import {
   addBase,
   addCatRow,
@@ -13,7 +13,7 @@ import {
   siCounts,
   siRows,
   toggleCell,
-} from '../src/renderer/pages/settings/model/siView';
+} from '../src/renderer/pages/guard/model/setup/siView';
 import { fakeState } from './fixtures';
 
 const block = { id: 'tae', name: 'ΤΑΕ' } as Parameters<typeof toggleCell>[4];
