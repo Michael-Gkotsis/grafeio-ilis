@@ -44,19 +44,23 @@ function MemberRow({
       <td>
         <b>{p ? rankTxt(p) + ' ' + p.last : m.cid}</b>
       </td>
-      <td>{t.from}</td>
-      <td>{t.to}</td>
+      <td>
+        {t.span}
+        {t.left && <div className="meas__left">{t.left}</div>}
+      </td>
       <td>{t.why}</td>
-      <td className="meas__left">{t.left}</td>
-      <td className="meas__acts">
-        <Writable>
-          <Button size="sm" variant="outline" onClick={() => onEdit(m.cid)}>
-            Άλλαξε…
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => onTake(m.cid)}>
-            Βγάλ’ το
-          </Button>
-        </Writable>
+      <td>
+        {/* a flex box inside the cell: a cell that is itself flex leaves the table layout */}
+        <div className="meas__acts">
+          <Writable>
+            <Button size="sm" variant="outline" onClick={() => onEdit(m.cid)}>
+              Άλλαξε…
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => onTake(m.cid)}>
+              Βγάλ’ το
+            </Button>
+          </Writable>
+        </div>
       </td>
     </tr>
   );
@@ -98,10 +102,8 @@ export function MeasureDetail(p: MeasureDetailProps) {
           <thead>
             <tr>
               <th>Στέλεχος</th>
-              <th>Από</th>
-              <th>Έως</th>
+              <th>Από – Έως</th>
               <th>Αιτία</th>
-              <th />
               <th />
             </tr>
           </thead>

@@ -127,11 +127,19 @@ export interface MemberText {
   to: string;
   why: string;
   left: string;
+  /** One cell for both days: «01/11/2026 – 14/02/2027», «ως 31/12/2026» (no start), «από 01/11/2026» (no end). */
+  span: string;
 }
 /** The cells of a member row. A built-in measure has no start day («—») and may have services or days instead of a reason. */
 export function memberText(m: MeasureMember, today: ISODate, names: SvcNames): MemberText {
   const detail = m.services ? names(m.services) : m.days ? daysShort(m.days) : '';
+  const span = m.from
+    ? (m.to ? '' : 'από ') + dmy(m.from) + (m.to ? ' – ' + dmy(m.to) : '')
+    : m.to
+      ? 'ως ' + dmy(m.to)
+      : '—';
   return {
+    span,
     from: m.from ? dmy(m.from) : '—',
     to: m.to ? dmy(m.to) : 'χωρίς λήξη',
     why: [detail, m.why].filter(Boolean).join(' · '),

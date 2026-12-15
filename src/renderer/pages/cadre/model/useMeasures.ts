@@ -6,7 +6,7 @@
 // Owner layer: renderer/pages/cadre. Why: PA.4 (Michael 15/12): one scan of the cadre per change, no hook per row.
 // Covering test: test/pa4-measures-screen.test.ts.
 import { useEffect, useMemo, useState } from 'react';
-import { dutyCfgOf } from '../../../../core/cadre/dutyCfg';
+import { dutyCfgOf, newDutyId } from '../../../../core/cadre/dutyCfg';
 import { measureItems, type MeasureItem, type MeasureMember } from '../../../../core/cadre/measureList';
 import { readEndDays, warnDaysFor } from '../../../../core/ends/endDays';
 import type { MeasureIn, SetMemberMeasureCmd } from '../../../../core/commands/measureCmds';
@@ -47,7 +47,18 @@ export function useMeasures() {
     }
   }, [pointed, open?.id]);
   const select = (id: string) => nav.set({ mid: id, mcid: undefined });
-  const saveMeasure = async (measure: MeasureIn) => !!(await run({ t: 'saveMeasure', measure }));
+  // a new measure opens after it is saved: its id is the one the handler gives (`newDutyId` over the stored ids)
+  const saveMeasure = async (measure: MeasureIn) => {
+    const id =
+      measure.id ??
+      newDutyId(
+        (state.settings.measures || []).map((m) => String(m?.id)),
+        'm',
+      );
+    const ok = !!(await run({ t: 'saveMeasure', measure }));
+    if (ok && !measure.id) select(id);
+    return ok;
+  };
   const setMember = async (c: Omit<SetMemberMeasureCmd, 't' | 'mid'>) =>
     !!(await run({ t: 'setMemberMeasure', mid: open.id, ...c }));
   const free = (item: MeasureItem): Cadre[] => {

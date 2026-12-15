@@ -119,6 +119,7 @@ describe('the words', () => {
     expect(
       memberText({ cid: 'c', from: '2026-03-01', to: '2027-02-14', why: 'παιδί', state: 'live' }, T, names),
     ).toEqual({
+      span: '01/03/2026 – 14/02/2027',
       from: '01/03/2026',
       to: '14/02/2027',
       why: 'παιδί',
@@ -126,7 +127,10 @@ describe('the words', () => {
     });
     expect(
       memberText({ cid: 'c', from: '', to: '', why: '', state: 'live', services: ['sa', 'sb'] }, T, names),
-    ).toMatchObject({ from: '—', to: 'χωρίς λήξη', why: 'Α24, ΗΜ' });
+    ).toMatchObject({ span: '—', from: '—', to: 'χωρίς λήξη', why: 'Α24, ΗΜ' });
+    expect(memberText({ cid: 'c', from: '2026-03-01', to: '', why: '', state: 'live' }, T, names).span).toBe(
+      'από 01/03/2026',
+    );
     expect(memberText({ cid: 'c', from: '', to: '', why: 'x', state: 'live', days: [6, 0] }, T, names).why).toBe(
       'Σάββατο, Κυριακή · x',
     );

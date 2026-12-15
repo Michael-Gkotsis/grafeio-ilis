@@ -98,7 +98,7 @@ describe('Στελέχη › Ευεργετικά Μέτρα (nav param cview=me
       '<span class="meas__chip">24ωρες υπηρεσίες</span><span class="meas__chip">Σάββατο, Κυριακή</span>',
     );
     expect(out).toContain(
-      '<td>01/11/2026</td><td>14/02/2027</td><td>παιδί γεν. 14/02/2025</td><td class="meas__left">σε 97 μέρες</td>',
+      '<td>01/11/2026 – 14/02/2027<div class="meas__left">σε 97 μέρες</div></td><td>παιδί γεν. 14/02/2025</td>',
     );
     expect(out).toContain('+ Βάλε στέλεχος');
     expect(out).toContain('Απόκρυψη');
@@ -107,7 +107,7 @@ describe('Στελέχη › Ευεργετικά Μέτρα (nav param cview=me
   it('a built-in measure shows its members from the old fields, and has no «Άλλαξε…» / «Απόκρυψη» of its own', () => {
     const out = render(withMeasures, { cview: 'measures', mid: 'b:no24' });
     expect(out).toContain('<h3>Όχι 24ωρες</h3>');
-    expect(out).toContain('<td>—</td><td>31/12/2026</td>');
+    expect(out).toContain('<td>ως 31/12/2026<div class="meas__left">');
     expect(out).not.toContain('Απόκρυψη');
   });
   it('a measure at the end of the list with no member says so', () => {
