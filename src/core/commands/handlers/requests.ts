@@ -16,7 +16,7 @@ import { shortName } from '../../model/person';
 import type { AppState } from '../../model/state';
 import type { PersonRequest } from '../../model/records';
 import { leaveCmdOf, sameLeave } from '../../duty/planBatch';
-import { rangeHm } from '../../statuses/hours';
+import { hasTimes, rangeHm } from '../../statuses/hours';
 import type { CommandOf, Ctx, SeatMap, Result } from '../types';
 import { reqText, cleanDest } from '../requests';
 import { checkPre, checkTimes } from '../times';
@@ -105,10 +105,13 @@ export function handleDeleteRequest(s: AppState, c: CommandOf<'deleteRequest'>, 
 export function handleDecideRequest(s: AppState, c: CommandOf<'decideRequest'>, ctx: Ctx, pm: SeatMap): Result {
   // every request is approved or rejected (1/11); a leave request also becomes a leave, the other keeps only the
   // decision and its date
-  const r = s.requests.find((x) => x.id === c.id);
-  if (!r) throw new Error('Δεν βρέθηκε η αίτηση');
-  const p = pm.get(r.pid);
+  const r0 = s.requests.find((x) => x.id === c.id);
+  if (!r0) throw new Error('Δεν βρέθηκε η αίτηση');
+  const p = pm.get(r0.pid);
   if (!p) throw new Error('Δεν βρέθηκε το άτομο');
+  // Q1 (P-117): the hour he leaves, asked at the approval; only for a leave that has none, and only when it takes a time
+  const hour = c.ok && r0.leave && !r0.leave.fromTime && /^\d{2}:\d{2}$/.test(c.fromTime || '') && hasTimes(r0.leave.type) ? c.fromTime! : '';
+  const r: PersonRequest = hour ? { ...r0, leave: { ...r0.leave!, fromTime: hour } } : r0;
   const lv = r.leave;
   const what = lv ? 'άδειας ' : '';
   const of = shortName(p) + (lv ? ' (' + range(lv.from, lv.to) + ')' : ': ' + r.text);
@@ -141,7 +144,7 @@ export function handleDecideRequest(s: AppState, c: CommandOf<'decideRequest'>, 
   const decided = r.date > ctx.today ? r.date : ctx.today;
   const decide = (extra: Partial<PersonRequest> = {}) =>
     s.requests.map((x) =>
-      x === r ? { ...r, decision: c.ok ? ('ok' as const) : ('no' as const), decided, ...extra } : x,
+      x === r0 ? { ...r, decision: c.ok ? ('ok' as const) : ('no' as const), decided, ...extra } : x,
     );
   if (!c.ok || !lv)
     return {

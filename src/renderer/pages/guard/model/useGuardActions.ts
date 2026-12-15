@@ -9,14 +9,14 @@
 //   with a reason. Already in another seat: swap if the seat has someone, else move (or both, with a reason).
 // Covering test: test/screens-main.test.ts, test/status-fix.test.ts, test/guard-page-view.test.ts.
 import { useCallback } from 'react';
-import { postTxt, type Person, type Post } from '../../../../shared/domain';
+import { postTxt, type AppState, type Person, type Post } from '../../../../shared/domain';
 import type { ISODate } from '../../../../shared/dates';
 import { nextFor, pickPeople, postOf, swapCheck } from '../../../../shared/rules';
 import { rkShort } from '../../../entities/person';
 import { onceKeyOfCadre, onceKeyOfPid } from '../../../../core/duty/dutyOnce';
 import { stayPos } from '../../../../core/duty/stay';
 import { stayEndText } from '../../../features/stay-put';
-import { autofillDay, swapText } from './guardTexts';
+import { autofillDay, swapText, TWO_RULE_TXT } from './guardTexts';
 import type { GuardBase } from './useGuardBase';
 import type { GuardState, StayAsk } from './useGuardState';
 
@@ -29,6 +29,17 @@ function stayAskOf(x: Post, date: ISODate, cur: number | undefined, a: Omit<Stay
   return ps && ps.n < ps.days && cur !== a.pid ? { ...a, left: ps.days - ps.n } : null;
 }
 
+/** The toast after a seat was changed: who went in (instead of whom), where, how far, and the notes. */
+function assignText(s: AppState, x: Post, date: ISODate, pid: number | null, who: Person | undefined, was: Person | undefined, toEnd: boolean, printed: unknown, dropOut: boolean): string {
+  return (
+    (pid ? rkShort(who!) + (was ? ' αντί για ' + rkShort(was) : '') + ' σε ' : 'Κενή η θέση ') +
+    postTxt(x) +
+    (toEnd && pid ? stayEndText(s, x, date, pid) : '') +
+    (dropOut && pid ? ' · Η έξοδός του ακυρώθηκε' : '') +
+    (printed ? ' · Είχε βγει Excel: χρειάζεται νέα εκτύπωση' : '')
+  );
+}
+
 /**
  * @param b the base hooks of the screen
  * @param s the small state of the screen
@@ -38,31 +49,26 @@ export function useGuardActions(b: GuardBase, s: GuardState) {
   const { state, run, undoMark, toast, date, g, posts, pm, printed, once } = b;
   const { skipped, setSkipped, setForce, setStayAsk } = s;
   const assign = useCallback(
-    async (k: string, pid: number | null, instead?: number, reason?: string, move?: string, toEnd?: boolean) => {
+    async (k: string, pid: number | null, instead?: number, reason?: string, move?: string, toEnd?: boolean, dropOut?: boolean) => {
       const x = posts.find((q) => q.k === k)!;
-      const ask = pid && toEnd === undefined ? stayAskOf(x, date, g[k], { k, pid, instead, reason, move }) : null;
+      const ask = pid && toEnd === undefined ? stayAskOf(x, date, g[k], { k, pid, instead, reason, move, dropOut }) : null;
       if (ask) return setStayAsk(ask);
       const who = pid ? pm.get(pid) || pickPeople(state).find((q) => q.id === pid) : undefined; // a cadre member with no seat number yet: assign gives it
-      const ns = await run({ t: 'assign', date, k, pid, force: reason, move, ...(toEnd ? { toEnd: true } : {}), ...(who?.cid ? { cid: who.cid } : {}) }, false);
+      const ns = await run({ t: 'assign', date, k, pid, force: reason, move, ...(toEnd ? { toEnd: true } : {}), ...(dropOut ? { dropOut: true } : {}), ...(who?.cid ? { cid: who.cid } : {}) }, false);
       // a 2nd duty on the same day: asks how many count (main #414)
       if (ns && pid) once.ask(state, ns, [date], [who?.cid ? onceKeyOfCadre(who.cid) : onceKeyOfPid(pid)]);
-      if (ns)
-        toast({
-          text:
-            (pid
-              ? rkShort(who!) + (instead ? ' αντί για ' + rkShort(pm.get(instead)!) : '') + ' σε '
-              : 'Κενή η θέση ') +
-            postTxt(x) +
-            (toEnd && pid ? stayEndText(state, x, date, pid) : '') +
-            (printed ? ' · Είχε βγει Excel: χρειάζεται νέα εκτύπωση' : ''),
-          actions: [undoMark()],
-        });
+      if (ns) toast({ text: assignText(state, x, date, pid, who, pm.get(instead ?? 0), !!toEnd, printed, !!dropOut), actions: [undoMark()] });
     },
     [date, printed, state],
   );
   const blocked = useCallback(
-    (k: string, p: Person, why: string) => {
+    (k: string, p: Person, why: string, both?: boolean) => {
       const other = postOf(state, date, p.id, k);
+      // Q7 (P-205): a second duty on the same day in a training centre: by hand, with a reason, he stays in both
+      if (both && other) {
+        setForce({ k, p, why: 'Έχει ήδη ' + postTxt(other) + '. ' + TWO_RULE_TXT, reason: '' });
+        return;
+      }
       if (other && g[k]) {
         const chk = swapCheck(state, date, k, other.k);
         if (chk.hard) {

@@ -9,6 +9,7 @@ import type { ISODate } from '../../../../shared/dates';
 import type { AppState, Person } from '../../../../shared/domain';
 import { awayAtOut, awayNote } from '../../../../shared/outsStay';
 import { outBlock } from '../../../../shared/rules';
+import { fixedExitWarn } from '../../../../core/duty/fixedWeekend';
 import { filterOutRows, noteChangesOf, outDiffs, roomsOf, toChanges, type AwayMap, type OutDraft } from './view';
 
 /** Filter chip, search text (and its deferred copy), the confirm dialog flag, the picked room and the sort. */
@@ -49,6 +50,11 @@ export function useOutsRows(a: RowsIn) {
     () => Object.fromEntries(people.map((p) => [p.id, outBlock(state, date, p.id)])) as Record<number, string | null>,
     [state, date],
   );
+  // PR 2.19 (Q9): a permanent person whose post applies today: «Μόνιμος Λ/Υ: έχει θέση…» next to his name, a warning only
+  const perms = useMemo(
+    () => Object.fromEntries(people.map((p) => [p.id, fixedExitWarn(state, date, p.id)])) as Record<number, string | null>,
+    [state.settings, state.statuses, state.guards, date, people],
+  );
   // On leave or in hospital at the time of going out: the status and the sentence
   // «Κανονική άδεια ως 05/11 · γυρνά Πέμ 06/11 πρωί».
   const aways = useMemo<AwayMap>(
@@ -68,5 +74,5 @@ export function useOutsRows(a: RowsIn) {
   const diffs = useMemo(() => outDiffs(people, saved, draft), [saved, draft, people]);
   const noteChanges = useMemo(() => noteChangesOf(notes, savedNotes), [notes, savedNotes]);
   const changes = useMemo(() => toChanges(diffs), [diffs]);
-  return { roomList, dnSet, reasons, aways, rows, diffs, noteChanges, changes };
+  return { roomList, dnSet, reasons, perms, aways, rows, diffs, noteChanges, changes };
 }

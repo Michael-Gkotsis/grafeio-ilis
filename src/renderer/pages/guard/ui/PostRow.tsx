@@ -26,6 +26,8 @@ export interface PostRowProps {
   duty: string;
   ruleWarn: string | null | undefined | false;
   why: string;
+  /** PR 2.19: «Σ.Ι. Ι3 · 3 υπηρεσίες τον μήνα» (`seatMeta`), the same count as in the picker. */
+  meta?: string;
   /** «Βάλε άτομο» / «Άλλαξε»: opens the picker «Ποιος μπαίνει στη θέση;» for the seat `k`. */
   onPick: (k: string) => void;
   pm: Map<number, Person>;
@@ -121,7 +123,7 @@ function lockedRow(
 
 /** The line. */
 export function PostRow(props: PostRowProps) {
-  const { x, same, pid, date, statuses, lists, duty, ruleWarn, why, onPick } = props;
+  const { x, same, pid, date, statuses, lists, duty, ruleWarn, why, meta, onPick } = props;
   const { pm, locked, onOpen } = props;
   const p = pid && pm.get(pid);
   const r = pid && (dutyBlock(statuses, date, pid, x, lists) || ruleWarn);
@@ -159,6 +161,7 @@ export function PostRow(props: PostRowProps) {
             <RkName p={p} fn={fullName} />
           </button>
         </span>
+        {meta && <small className="post__meta">{meta}</small>}
         {r && wrLine(r, false, 'Πέρασε παρά τον κανόνα')}
         {why && (
           <small className="post__why" data-tip="Γιατί αυτός; Η σειρά δικαιοσύνης είναι στο κουμπί «Κανόνες»">

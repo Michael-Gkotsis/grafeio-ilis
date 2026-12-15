@@ -11,6 +11,7 @@ import { type CadreOnlyResult, fillCadreOnly } from './autofillCadre';
 import { fillOverLimit, limitPlan, type OverMap, withoutOver } from './autofillLimit';
 import { type CadreFiller, soldierPosts } from './cadreOnly';
 import { alreadyOn, guardUnavailable } from './dutyCheck';
+import { fixedOnDay } from './fixedWeekend';
 import { dutyIndexOf, monthBlock, seatlessOn } from './dutyIndex';
 import { emptyWhy } from './emptyWhy';
 import { fixedOverLimit, withLimitGate, withoutLimit } from './dutyLimit';
@@ -180,7 +181,7 @@ function placeFixed(
   const pm0 = personMap(s.people);
   for (const x of postsOn(s.settings, date)) {
     const f = s.settings.fixed?.[x.k];
-    if (g[x.k] || !f || (only && !only.has(x.k)) || !all.some((p) => p.id === f)) continue;
+    if (g[x.k] || !f || !fixedOnDay(s, date, x.k) || (only && !only.has(x.k)) || !all.some((p) => p.id === f)) continue;
     const who = 'Μόνιμος ' + x.label + ' ' + shortName(pm0.get(f)!);
     // «Already in another post» is judged on its own: another reason must not hide it, or he would enter twice
     const st =

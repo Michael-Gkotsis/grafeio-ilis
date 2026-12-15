@@ -30,6 +30,8 @@ export interface StayAsk {
   instead?: number;
   reason?: string;
   move?: string;
+  /** PR 2.19: the man has an exit that day, taken away with the choice. */
+  dropOut?: boolean;
   left: number;
   /** «Ως το τέλος» was pressed and the question about the names that go out is open (features/stay-put). */
   confirm?: boolean;

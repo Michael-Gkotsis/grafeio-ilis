@@ -32,6 +32,8 @@ import { rosterSameDay } from '../../duty/cadreSeat';
 import { secondDuty, twoMode } from '../../duty/twoPerDay';
 import type { CommandOf, Result, Ctx, SeatMap } from '../types';
 import { setGuard } from '../guards';
+import { exitsOn } from '../../duty/pickExit';
+import { run } from '../run';
 import { range } from '../statusText';
 
 /** Auto-fill from some rooms only: whole numbers, no doubles, in order (empty or nothing = all). */
@@ -43,8 +45,21 @@ const roomsOnly = (r?: number[]) => {
 const roomsTxt = (r: number[] | null) =>
   r ? ' μόνο από ' + (r.length === 1 ? 'τον θάλαμο ' : 'τους θαλάμους ') + r.map((n) => 'Θ' + n).join(', ') : '';
 
-/** Handler of the command `assign`. */
-export function handleAssign(s: AppState, c: CommandOf<'assign'>): Result {
+/**
+ * Handler of the command `assign`. `dropOut` (PR 2.19, P-156): the man has an exit or ΔΝ that day; it is taken away in
+ * this same command, so the choice and the exit go back with ONE undo.
+ * @see test/pr219-exit-pick.test.ts
+ */
+export function handleAssign(s0: AppState, c: CommandOf<'assign'>, ctx: Ctx): Result {
+  const exits = c.dropOut && c.pid ? exitsOn(s0, c.date, c.pid) : [];
+  if (!exits.length) return assignOne(s0, c);
+  const changes = exits.map((x) => ({ pid: c.pid!, from: x.type, to: null }));
+  const dropped = run(s0, { t: 'outs', date: c.date, changes }, ctx);
+  const r = assignOne(dropped.state, c);
+  return { ...r, text: r.text + ' (η έξοδος ακυρώθηκε)', files: [...new Set([...r.files, ...dropped.files])] };
+}
+
+function assignOne(s: AppState, c: CommandOf<'assign'>): Result {
   const post = postBy(s, c.k);
   if (!post) throw new Error('Άγνωστη θέση');
   // Nothing is fully forbidden (Michael, 17/10): status (ΕΥ, leave…), rest, weekend, capability and «already in another
