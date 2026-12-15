@@ -36,7 +36,14 @@ export interface Prefs {
   /** Width in px of the soldier card, as the user dragged it (PR 2.31, optional; missing = up to the side menu). See cardPrefs.ts. */
   cardW?: number;
 }
-export const DEFAULT_PREFS: Prefs = { theme: 'auto', density: 'normal', nav: 'auto', xlZoom: 'fit', rankNames: true, calWarn: true };
+export const DEFAULT_PREFS: Prefs = {
+  theme: 'auto',
+  density: 'normal',
+  nav: 'auto',
+  xlZoom: 'fit',
+  rankNames: true,
+  calWarn: true,
+};
 const KEY = 'grafeio.prefs';
 
 /**

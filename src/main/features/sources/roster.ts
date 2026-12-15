@@ -127,7 +127,11 @@ export async function rosterPreview(
       notRoster,
       outNew: dropNewOut(store.state, r.rows).dropped.length,
       ...rowGaps(r.rows),
-      cols: det ? fieldsOf('people').filter((f) => det.cols[f.k] != null).map((f) => f.label) : [],
+      cols: det
+        ? fieldsOf('people')
+            .filter((f) => det.cols[f.k] != null)
+            .map((f) => f.label)
+        : [],
       warnings: r.warnings,
       essos: r.essos,
       skipped: r.skipped,

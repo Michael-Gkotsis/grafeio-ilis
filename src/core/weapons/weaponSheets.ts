@@ -94,7 +94,16 @@ function sheetRows(
 function lineMaker(s: AppState, info: WeaponInfo): LineOf {
   const lists = s.settings.lists;
   const made = new Map<Person | Asset, (string | number)[]>();
-  const who = (p: Person) => [rankTxt(p), p.spec, p.last, p.first, p.father, p.asm, roomCell(s.settings, p.room), p.si ? siOf(p, lists).text : ''];
+  const who = (p: Person) => [
+    rankTxt(p),
+    p.spec,
+    p.last,
+    p.first,
+    p.father,
+    p.asm,
+    roomCell(s.settings, p.room),
+    p.si ? siOf(p, lists).text : '',
+  ];
   const make = (p: Person, a?: Asset) =>
     a
       ? [...who(p), a.type || '', normWeapon(a.no), normRack(a.rack), normPos(a.wpos), secondText(p, a, info)]
@@ -120,25 +129,27 @@ export function weaponSheets(s: AppState, d: ISODate): WeaponSheet[] {
   const sec = secondWeapons(s);
   const filters = WEAPON_FILTERS.filter(([f]) => f !== 'away' || people.some((p) => weaponMatchX(f, p, info, sec)));
   const line = lineMaker(s, info);
-  return filters.map(([f, , name, note], i) => {
-    const { rows, persons } = sheetRows(f, people, info, line, sec);
-    // the key of each row once, not twice per comparison
-    const key = f === 'dup' ? new Map(rows.map((r) => [r, weaponKey(r[W_NUM])])) : null;
-    if (key)
-      rows
-        .sort((a, b) => key.get(a)!.localeCompare(key.get(b)!) || 0)
-        .forEach((r, j) => {
-          r[0] = j + 1;
-        });
-    return {
-      name,
-      title: name + ' ' + dmy(d),
-      head: i === 0 ? [...WEAPON_COLS, 'ΥΠΟΓΡΑΦΗ'] : WEAPON_COLS,
-      rows: i === 0 ? rows.map((r) => [...r, '']) : rows,
-      note,
-      ...(persons != null ? { people: persons } : {}),
-    };
-  }).concat([moveSheet(s, d)]);
+  return filters
+    .map(([f, , name, note], i) => {
+      const { rows, persons } = sheetRows(f, people, info, line, sec);
+      // the key of each row once, not twice per comparison
+      const key = f === 'dup' ? new Map(rows.map((r) => [r, weaponKey(r[W_NUM])])) : null;
+      if (key)
+        rows
+          .sort((a, b) => key.get(a)!.localeCompare(key.get(b)!) || 0)
+          .forEach((r, j) => {
+            r[0] = j + 1;
+          });
+      return {
+        name,
+        title: name + ' ' + dmy(d),
+        head: i === 0 ? [...WEAPON_COLS, 'ΥΠΟΓΡΑΦΗ'] : WEAPON_COLS,
+        rows: i === 0 ? rows.map((r) => [...r, '']) : rows,
+        note,
+        ...(persons != null ? { people: persons } : {}),
+      };
+    })
+    .concat([moveSheet(s, d)]);
 }
 /** The columns of the moves of the day: weapons out or in that day, and those out before and still out. */
 export const MOVE_COLS = [

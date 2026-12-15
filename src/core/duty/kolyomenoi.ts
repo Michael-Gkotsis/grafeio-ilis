@@ -72,7 +72,11 @@ export function kolView(s: AppState, date: ISODate, at = hkMin(s.rules)): KolVie
       man.push({
         p,
         st: k,
-        col: sp ? stepColOf(s.settings.lists, STEP_COL) || '' : k.type === 'LEAVE' ? leaveCol(k.kind, s.settings.lists) : kolColOf(k, s.settings.lists),
+        col: sp
+          ? stepColOf(s.settings.lists, STEP_COL) || ''
+          : k.type === 'LEAVE'
+            ? leaveCol(k.kind, s.settings.lists)
+            : kolColOf(k, s.settings.lists),
         minus: !!(k.minus || sp || k.type === 'LEAVE'),
       });
   }

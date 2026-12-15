@@ -80,7 +80,11 @@ export function filtersBar(s: WeaponsApi) {
       />
       <span className="toolbar__count">
         {rows.length} {rows.length === 1 ? 'άτομο' : 'άτομα'}
-        {items ? ' · ' + (items.length - rows.length) + (items.length - rows.length === 1 ? ' δεύτερο όπλο' : ' δεύτερα όπλα') : ''}
+        {items
+          ? ' · ' +
+            (items.length - rows.length) +
+            (items.length - rows.length === 1 ? ' δεύτερο όπλο' : ' δεύτερα όπλα')
+          : ''}
       </span>
     </div>
   );

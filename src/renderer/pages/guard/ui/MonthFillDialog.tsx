@@ -150,7 +150,10 @@ function pickView(F: MonthFill, onClose: () => void) {
           {cur.error}
         </p>
       ) : (
-        <NextStep tone="info" title={'Θα γεμίσουν ' + seats + ' κενές θέσεις σε ' + plural(cur.dates.length, 'μέρα', 'μέρες')}>
+        <NextStep
+          tone="info"
+          title={'Θα γεμίσουν ' + seats + ' κενές θέσεις σε ' + plural(cur.dates.length, 'μέρα', 'μέρες')}
+        >
           Όσες έχεις βάλει με το χέρι μένουν και οι περασμένες μέρες δεν αλλάζουν.
         </NextStep>
       )}
@@ -201,7 +204,10 @@ function summaryBoxes(F: MonthFill, emp: FillDone[], warnN: number, weaponN: num
         </div>
       )}
       {F.stopped && <p className="month-fill__p">Οι υπόλοιπες μέρες έμειναν όπως ήταν.</p>}
-      {fillHolidays(F.state.settings, F.done.map((x) => x.date)) && (
+      {fillHolidays(
+        F.state.settings,
+        F.done.map((x) => x.date),
+      ) && (
         <p className="note month-fill__p">
           {fillHolidays(
             F.state.settings,
@@ -324,7 +330,8 @@ function runView(F: MonthFill, onClose: () => void, onRules?: () => void) {
     : stopped
       ? 'Σταμάτησε στις ' + done.length + ' από ' + total + ' μέρες'
       : 'Γέμισαν ' + n + ' από τις ' + (n + emptyN) + ' θέσεις';
-  const desc = !running && last ? span({ from: done[0].date, to: last.date, dates: done.map((x) => x.date) }, '') : undefined;
+  const desc =
+    !running && last ? span({ from: done[0].date, to: last.date, dates: done.map((x) => x.date) }, '') : undefined;
   return (
     <Dialog
       title={title}

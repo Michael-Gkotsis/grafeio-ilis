@@ -133,10 +133,16 @@ export async function fillWeekend(
   if (!ns) return;
   fr.reset();
   const plain =
-    'Συμπληρώθηκε το ΠΣΚ ' + dm(psk[0]) + '–' + dm(psk[2]) + fr.from + ', μία μέρα μετά την άλλη, με τους κανόνες και ανάμεσά τους.';
+    'Συμπληρώθηκε το ΠΣΚ ' +
+    dm(psk[0]) +
+    '–' +
+    dm(psk[2]) +
+    fr.from +
+    ', μία μέρα μετά την άλλη, με τους κανόνες και ανάμεσά τους.';
   const t = fillWarnToast(plain, state, ns, psk, cmdText, setRules);
   toast({ ...t, actions: [undoMark(), ...t.link] });
 }
 
 /** PR 2.19 (Q7, P-205): why a second duty on one day in a training centre needs a written reason. */
-export const TWO_RULE_TXT = 'Σε αυτή τη μονάδα δεν επιτρέπονται δύο υπηρεσίες την ίδια μέρα. Γράψε αιτία για να μπει και στις δύο.';
+export const TWO_RULE_TXT =
+  'Σε αυτή τη μονάδα δεν επιτρέπονται δύο υπηρεσίες την ίδια μέρα. Γράψε αιτία για να μπει και στις δύο.';

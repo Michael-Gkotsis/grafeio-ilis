@@ -33,7 +33,12 @@ export function Sheet({ title, subtitle, actions, onClose, wide, children }: She
     <>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: a press on the overlay closes; frozen DOM */}
       <div className="ui-sheet-overlay" onMouseDown={onClose}></div>
-      <aside className={cx('ui-sheet', wide && 'ui-sheet--wide')} role="dialog" aria-modal="true" aria-label="Λεπτομέρειες">
+      <aside
+        className={cx('ui-sheet', wide && 'ui-sheet--wide')}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Λεπτομέρειες"
+      >
         <div className="ui-sheet__head">
           <div>
             {title}

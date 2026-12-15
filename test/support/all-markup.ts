@@ -25,16 +25,31 @@ import { ReportsScreen } from '../../src/renderer/screens/reports';
 import { WeaponsScreen } from '../../src/renderer/screens/weapons';
 
 const SCREENS: [string, ComponentType<never>][] = [
-  ['home', TodayScreen], ['people', PeopleScreen], ['cadre', CadreScreen], ['guard', GuardScreen], ['outs', OutsScreen],
-  ['records', StatusesPage], ['strength', StrengthScreen], ['hkai', HkaiScreen], ['hd', HdTab], ['weapons', WeaponsScreen],
-  ['reports', ReportsScreen], ['notes', NotesScreen], ['history', HistoryScreen], ['diag', DiagScreen],
+  ['home', TodayScreen],
+  ['people', PeopleScreen],
+  ['cadre', CadreScreen],
+  ['guard', GuardScreen],
+  ['outs', OutsScreen],
+  ['records', StatusesPage],
+  ['strength', StrengthScreen],
+  ['hkai', HkaiScreen],
+  ['hd', HdTab],
+  ['weapons', WeaponsScreen],
+  ['reports', ReportsScreen],
+  ['notes', NotesScreen],
+  ['history', HistoryScreen],
+  ['diag', DiagScreen],
 ];
 
 /** `screen:<view>` and `case:<name>` with the first-render HTML. Fails when fewer than expected were rendered. */
 export function renderEverything(bw: BehaviourWorld): { name: string; html: string }[] {
-  const screens = SCREENS.map(([view, comp]) => ({ name: 'screen:' + view, html: H.renderIn(bw.world, view, {}, createElement(comp)) }));
-  const cases = [...SHELL_CASES, ...FORMS_CASES].map(c => ({ name: 'case:' + c.name, html: renderCase(bw, c.name) }));
+  const screens = SCREENS.map(([view, comp]) => ({
+    name: 'screen:' + view,
+    html: H.renderIn(bw.world, view, {}, createElement(comp)),
+  }));
+  const cases = [...SHELL_CASES, ...FORMS_CASES].map((c) => ({ name: 'case:' + c.name, html: renderCase(bw, c.name) }));
   const all = [...screens, ...cases];
-  if (screens.length < 13 || cases.length < 50) throw new Error(`renderEverything: only ${screens.length} screens, ${cases.length} cases`);
+  if (screens.length < 13 || cases.length < 50)
+    throw new Error(`renderEverything: only ${screens.length} screens, ${cases.length} cases`);
   return all;
 }

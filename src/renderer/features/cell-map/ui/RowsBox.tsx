@@ -137,13 +137,7 @@ export function RowsBox({ refs, rows, outs }: { refs: string[]; rows: RowsProps;
         <Button size="sm" variant="outline" disabled={rows.busy || !!full} why={why} onClick={() => rows.onClip(cur)}>
           Αντίγραψε {rowsText(cur)}
         </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={rows.busy || !!full}
-          why={why}
-          onClick={askFirst}
-        >
+        <Button size="sm" variant="outline" disabled={rows.busy || !!full} why={why} onClick={askFirst}>
           Σβήσε {rowsText(cur)}
         </Button>
       </div>

@@ -90,7 +90,8 @@ export class Lexicon {
     // the unit's own columns of the ΗΚΑΙ (Ρυθμίσεις › Δικές μου στήλες): a template column with that name counts that state (the short name is only a guess)
     for (const o of hkColsOf(opts.lists)) {
       add('hkcol:' + o.key, [o.name]);
-      if (o.short && phraseKey(o.short).length >= 3 && phraseKey(o.short) !== phraseKey(o.name)) add('hkcol:' + o.key, [o.short], true);
+      if (o.short && phraseKey(o.short).length >= 3 && phraseKey(o.short) !== phraseKey(o.name))
+        add('hkcol:' + o.key, [o.short], true);
     }
     for (const n of opts.services || []) add('service:' + phraseKey(n), [n]);
     for (const n of opts.posts || []) add('post:' + phraseKey(n), [n]);

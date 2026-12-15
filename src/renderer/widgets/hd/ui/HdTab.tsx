@@ -50,8 +50,7 @@ function hdHead(m: HdModel) {
       <PageHeader
         title={'Ημερήσια Διαταγή της ' + dm(date) + '/' + date.slice(0, 4)}
         sub="Γεμίζει μόνη της από τις υπηρεσίες και τις μεταβολές της μέρας. Γράφεις μόνο ό,τι δεν ξέρει η εφαρμογή."
-      >
-      </PageHeader>
+      ></PageHeader>
       <div className="toolbar">
         <DateBar
           value={date}
@@ -124,9 +123,7 @@ function missingBanner(m: HdModel) {
     <NextStep
       tone="warn"
       title={missingWord(gaps.length) + ' που γράφεις εσύ'}
-      actions={
-        <Button onClick={() => focusFirstMissing()}>Πήγαινε στο πρώτο</Button>
-      }
+      actions={<Button onClick={() => focusFirstMissing()}>Πήγαινε στο πρώτο</Button>}
     >
       {gaps.join(', ')}. Όλα τα άλλα μπήκαν μόνα τους.
     </NextStep>
