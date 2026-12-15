@@ -28,7 +28,7 @@ const kidB: ChildOffice = { id: 'kid-b', level: 'company', name: '2ος Λόχο
 
 let original: AppState; // the company's own state, as the Store keeps it
 let copy: AppState; // the unit's copy of company A
-let copyB: AppState;
+let ownB: AppState; // company B's own state
 let dataDir: string;
 let handDays: ISODate[];
 let handRow: string;
@@ -42,10 +42,11 @@ async function company(n: number, hand: boolean): Promise<{ db: Buffer; state: A
   if (hand) {
     handRow = hkaiClassify(s, END).rows[0];
     handDays = [addDays(FROM, 10), addDays(FROM, 200), END];
-    handDays.forEach((date, i) => {
+    s = handDays.reduce((acc, date, i) => {
       const cells = { [handRow]: { os: 3 + i, sid: 2, ab: 1 + i } };
-      s = apply(s, { t: 'setHkaiManual', date, manual: { cells, text: {} } }, { today: date, newId: () => 'x' }).state;
-    });
+      return apply(acc, { t: 'setHkaiManual', date, manual: { cells, text: {} } }, { today: date, newId: () => 'x' })
+        .state;
+    }, s);
   }
   st.commit(s);
   st.flush();
@@ -58,6 +59,7 @@ beforeAll(async () => {
   const a = await company(24, true);
   const b = await company(14, false);
   original = a.state;
+  ownB = b.state;
   dataDir = tmp();
   const st = new Store(tmp(), WASM);
   await st.open();
@@ -80,7 +82,6 @@ beforeAll(async () => {
     org = r.org;
   }
   copy = (await loadMirror(dataDir, WASM, 'kid-a'))!;
-  copyB = (await loadMirror(dataDir, WASM, 'kid-b'))!;
 }, 120_000);
 
 /** Every number and every id of a count; the person records of `cols` may differ in how a file stores them. */
@@ -100,11 +101,12 @@ describe('unit numbers = company numbers', () => {
   });
 
   it('the test sees real data: hand cells show, someone is absent, guards exist', () => {
-    handDays.forEach((d, i) => {
-      const c = hkaiCounts(copy, d).rank[handRow].c;
-      expect(c.os).toBe(3 + i);
-      expect(c.sid).toBe(2);
-    });
+    const hand = handDays.map((d) => hkaiCounts(copy, d).rank[handRow].c);
+    expect(hand.map((c) => [c.os, c.sid])).toEqual([
+      [3, 2],
+      [4, 2],
+      [5, 2],
+    ]);
     expect(HK_MANUAL.some(([k]) => k === 'os')).toBe(true);
     const rows = daySums(copy, FROM, END).map((x) => x.row);
     expect(rows.some((r) => r.apo > 0)).toBe(true);
@@ -122,7 +124,7 @@ describe('unit numbers = company numbers', () => {
     for (const d of [FROM, '2026-07-01', END] as ISODate[]) {
       const lines = await officeRowsOf(dataDir, WASM, [kidA, kidB], d, 1);
       const rows = lines.map((l) => l.row!);
-      expect(sumRows(rows)).toEqual(sumRows([officeRow(original, d), officeRow(copyB, d)]));
+      expect(sumRows(rows)).toEqual(sumRows([officeRow(original, d), officeRow(ownB, d)]));
     }
   });
 
