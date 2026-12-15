@@ -9,7 +9,7 @@ import { DOW_FULL } from '../../../../shared/dates';
 import { fullName, WEEK, type Person, type Settings } from '../../../../shared/domain';
 import { siOf } from '../../../../shared/si';
 import { cx } from '../../../shared/lib/cx';
-import { RkName, rkFull, rkShort } from '../../../entities/person';
+import { rkFull, rkPrefix, rkShort } from '../../../entities/person';
 import type { CapCell, CapCol } from '../../../../shared/rules';
 import { cellView, DAY2 } from '../model/whoView';
 
@@ -57,12 +57,11 @@ export const WhoRow = memo(function Row(props: WhoRowProps) {
           onClick={() => onOpen(p.id)}
           data-tip={rkFull(p) + ' · καρτέλα οπλίτη'}
         >
-          <b>
-            <RkName p={p} fn={fullName} />
-          </b>
+          {/* the whole name on the first line, the rank on the small line: at 1024 px the column fits the name (P-169 a) */}
+          <b>{fullName(p)}</b>
         </button>
         <small>
-          {[p.room != null && 'Θ' + p.room, p.si && 'Σ.Ι. ' + siOf(p, lists).text, p.post && 'πόστο ' + p.post]
+          {[rkPrefix(p, false), p.room != null && 'Θ' + p.room, p.si && 'Σ.Ι. ' + siOf(p, lists).text, p.post && 'πόστο ' + p.post]
             .filter(Boolean)
             .join(' · ')}
           {hint && (
