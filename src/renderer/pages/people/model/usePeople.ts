@@ -7,7 +7,7 @@
 // Covering test: test/screens-main.test.ts, test/perf.test.ts, test/people-page-view.test.ts.
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { addDays } from '../../../../shared/dates';
-import { platoonShort, platoonsOf, unitOf, type Person } from '../../../../shared/domain';
+import { platoonShort, platoonsOf, roomNums, unitOf, type Person } from '../../../../shared/domain';
 import { SUB_CHIPS_MAX, essoRows, isUnit, subRows } from '../../../../shared/mode';
 import { noteIndex } from '../../../../shared/notes';
 import { strengthAt } from '../../../../shared/rules';
@@ -93,7 +93,7 @@ function useRoster(b: ReturnType<typeof usePeopleBase>) {
       ...platoonsOf(state.settings).map((u) => ({
         value: platoonShort(u.name),
         label: platoonShort(u.name),
-        tip: u.rooms.length ? `Θάλαμοι ${u.rooms.join(', ')}` : 'Χωρίς θαλάμους',
+        tip: u.rooms.length ? `Θάλαμοι ${roomNums(state.settings, u.rooms)}` : 'Χωρίς θαλάμους',
       })),
     ],
     [state.settings.rooms],
@@ -117,7 +117,7 @@ function useRoster(b: ReturnType<typeof usePeopleBase>) {
     (f: Filt, text: string) =>
       (f.filter === 'inactive'
         ? state.people.filter((p) => !p.active).sort((a, c) => collator.compare(a.last, c.last))
-        : searchPeople(state.people, text)
+        : searchPeople(state.people, text, state.settings)
       ).filter((p) => matches(p, f)),
     [state.people, matches],
   );

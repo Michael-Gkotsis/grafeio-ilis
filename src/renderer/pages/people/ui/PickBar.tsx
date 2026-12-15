@@ -4,6 +4,8 @@
 // Owner layer: renderer/pages/people. Why: PR 2.1.
 // Covering test: test/pr21-leave-view.test.ts.
 import type { Person } from '../../../../core/model/person';
+import { roomLong, roomsOn } from '../../../../core/model/roomNames';
+import { useStore } from '../../../shared/model';
 import { Button, Select, type ValueEvent } from '../../../shared/ui';
 import { essoPids, pickSay, roomPids } from '../model/pick';
 import type { usePick } from '../model/pick';
@@ -24,9 +26,11 @@ export interface PickBarProps {
 
 /** The bar. */
 export function PickBar({ pick, people, rooms, essos, shown, onLeave, onSkip }: PickBarProps) {
+  const { state } = useStore();
   return (
     <div className="pickbar" role="toolbar" aria-label="Επιλογή στρατιωτών">
       <b>{pickSay(pick.picked.size)}</b>
+      {roomsOn(state.settings) && (
       <Select
         className="ui-select"
         aria-label="Όλος ο θάλαμος"
@@ -36,10 +40,11 @@ export function PickBar({ pick, people, rooms, essos, shown, onLeave, onSkip }: 
         <option value="">Όλος ο θάλαμος…</option>
         {rooms.map(([r, n]) => (
           <option key={r} value={String(r)}>
-            Θάλαμος {r} · {n}
+            {roomLong(state.settings, r)} · {n}
           </option>
         ))}
       </Select>
+      )}
       {essos.length > 0 && (
         <Select
           className="ui-select"

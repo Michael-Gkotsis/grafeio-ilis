@@ -13,6 +13,7 @@
 import { withAutoOuts } from '../outs/autoOut';
 import { dm, dow, pskDays, type ISODate } from '../lib/dates';
 import { KIND_NAME } from '../model/duty';
+import { roomName, roomNums } from '../model/roomNames';
 import { TYPES, type TypeKey } from '../model/status';
 import { postTxt } from '../model/blocks';
 import { shortName } from '../model/person';
@@ -292,9 +293,9 @@ export function outsChecks(state: AppState, date: ISODate): Check[] {
         level: 'warn',
         text:
           'Βγαίνουν από θαλάμους που αυτή τη μέρα μένουν (βγαίνουν οι θάλαμοι ' +
-          rooms.join(', ') +
+          roomNums(s.settings, rooms) +
           '). Άλλοι θάλαμοι αυτό το ΣΚ; Πάτα «Άλλοι θάλαμοι αυτό το ΣΚ…» στους Εξοδούχους: ' +
-          wrong.map((x) => shortName(x.p) + ' Θ' + x.p.room).join(', '),
+          wrong.map((x) => shortName(x.p) + ' ' + roomName(s.settings, x.p.room!)).join(', '),
         go: 'outs',
       });
   }

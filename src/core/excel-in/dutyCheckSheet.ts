@@ -16,6 +16,7 @@ import { codeKey } from '../model/codes';
 import { everyBlock } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import type { Settings } from '../model/settings';
+import { roomCell } from '../model/roomNames';
 import { isBareCode } from '../duty/dutyCodes';
 import type { CellValue } from './roster';
 import { isHol } from '../duty/holidays';
@@ -182,7 +183,7 @@ export function planDutiesNew(
     const r = 2 + i,
       R = r + 1;
     const row = L(d1) + R + ':' + L(last) + R;
-    const vals: WVal[] = [i + 1, rankTxt(p) || null, p.spec || null, p.last, p.first, p.room ?? null];
+    const vals: WVal[] = [i + 1, rankTxt(p) || null, p.spec || null, p.last, p.first, roomCell(s.settings, p.room) || null];
     vals.forEach((v, c) => cells.push({ r, c, v, st: 'data' }));
     raw.push(vals.map((v) => (v != null && typeof v === 'object' ? null : v)));
     cells.push({

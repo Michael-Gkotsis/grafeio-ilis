@@ -4,6 +4,7 @@
 // Does NOT: hold state (model/useOuts.ts) or decide anything (model/view.ts).
 // Owner layer: renderer/pages/outs. Why: moved verbatim from screens/guard.ts (Phase 6).
 // Covering test: test/screens-main.test.ts, test/outs-page-view.test.ts.
+import { roomsOn } from '../../../../shared/domain';
 import { Alert, Badge, Button } from '../../../shared/ui';
 import { ReturnsList } from '../../../widgets/returns-list';
 import { dayNameIn, dm, dow, parseD } from '../../../../shared/dates';
@@ -64,6 +65,8 @@ export const autoAlerts = (o: Outs) =>
  */
 export const roomsAlert = (o: Outs, onOther: () => void) => {
   if (!o.sat && parseD(o.date).getDay() !== 0) return null;
+  // 0 rooms: no rooms of the weekend to choose (PR 2.29)
+  if (!roomsOn(o.settings)) return null;
   const day = o.sat ? 'Σάββατο' : 'Κυριακή';
   const other = (
     <Button size="sm" variant="outline" onClick={onOther}>
@@ -83,11 +86,11 @@ export const roomsAlert = (o: Outs, onOther: () => void) => {
       <span>
         {day}
         {': βγαίνουν οι '}
-        <b>θάλαμοι {roomsTxt(o.rooms)}</b>
+        <b>θάλαμοι {roomsTxt(o.rooms, o.settings)}</b>
         {o.ownRooms ? ' (διάλεξες άλλους γι’ αυτό το ΣΚ)' : ', μένουν οι υπόλοιποι (όπως στους Κανόνες υπηρεσιών)'}
         {'. '}
         <Button size="sm" variant="secondary" onClick={o.byRooms}>
-          Πρότεινε θαλάμους {roomsTxt(o.rooms)}
+          Πρότεινε θαλάμους {roomsTxt(o.rooms, o.settings)}
         </Button>{' '}
         {other}
       </span>

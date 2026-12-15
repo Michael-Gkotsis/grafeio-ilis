@@ -6,6 +6,7 @@
 // Owner layer: renderer/pages/reports. Why: Έντυπα redesign step D (plan `designs/entypa-ux-2026-12-05/sxedio.md`
 //   section 4.3): from 59 controls on the step to the ones in use.
 // Covering test: test/reports-pick-step.test.ts.
+import { roomName } from '../../../../../shared/domain';
 import { roomList, setGroupCond } from '../../../../../shared/reports';
 import { siCombos } from '../../../../../shared/si';
 import { Button, Segmented } from '../../../../shared/ui';
@@ -69,7 +70,7 @@ function roomChips({ state, pk, set }: StepPickModel) {
             aria-pressed={!!pk.rooms?.includes(n)}
             onClick={() => set({ rooms: toggle(pk.rooms, n) })}
           >
-            Θ{n}
+            {roomName(state.settings, n)}
           </button>
         ))}
       </div>

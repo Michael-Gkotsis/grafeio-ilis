@@ -8,8 +8,10 @@ import type { ChangeEvent } from 'react';
 import type { Platoon } from '../../../../../shared/domain';
 import { makePlatoons } from '../../../../../shared/domain';
 import { Alert, Button, Card } from '../../../../shared/ui';
-import { MAX_ROOMS, num, range, same, type OutDay } from '../../model/roomsView';
+import { MAX_ROOMS, num, numRooms, range, same, type OutDay } from '../../model/roomsView';
 import { useRooms } from '../../model/useRooms';
+import { RoomsBeyond } from './RoomsBeyond';
+import { NoRooms, RoomNames, formRoomWord } from './RoomNames';
 
 type RoomsModel = ReturnType<typeof useRooms>;
 
@@ -30,7 +32,7 @@ function chip(m: RoomsModel, r: number, on: boolean, fn: () => void, label: stri
       data-tip={m.perRoom.get(r) ? m.perRoom.get(r) + ' στρατιώτες' : 'Κανένας στρατιώτης ακόμα'}
       onClick={fn}
     >
-      Θ{r}
+      {formRoomWord(m.names, r)}
     </button>
   );
 }
@@ -48,10 +50,10 @@ function counts(m: RoomsModel) {
           id="rm-n"
           className="ui-input"
           type="number"
-          min="1"
+          min="0"
           max={MAX_ROOMS}
           value={n}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => renum(num(e.target.value, MAX_ROOMS), per)}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => renum(numRooms(e.target.value, MAX_ROOMS), per)}
         />
         <span className="field__help">Γίνεται η λίστα του πεδίου «Θάλαμος» όταν βάζεις ή διορθώνεις στρατιώτη.</span>
       </div>
@@ -132,7 +134,7 @@ function platoons(m: RoomsModel) {
       </div>
       {free.length > 0 && (
         <span className="field__help" style={{ color: 'var(--warn)' }}>
-          Χωρίς ουλαμό: {free.map((r) => 'Θ' + r).join(', ')}
+          Χωρίς ουλαμό: {free.map((r) => formRoomWord(m.names, r)).join(', ')}
         </span>
       )}
     </div>
@@ -162,22 +164,15 @@ function weekendOut(m: RoomsModel) {
 /** The «Θάλαμοι και ουλαμοί» card of «Ρυθμίσεις». */
 export function RoomsCard() {
   const m = useRooms();
-  const { n, beyond, bad } = m;
+  const { n, bad } = m;
   return (
     <Card title="Θάλαμοι και ουλαμοί">
       {counts(m)}
-      {beyond.length > 0 && (
-        <Alert tone="warn">
-          <span>
-            {beyond.length === 1 ? '1 στρατιώτης είναι' : beyond.length + ' στρατιώτες είναι'}
-            {' σε θάλαμο μεγαλύτερο από '}
-            {n} ({[...new Set(beyond.map((p) => 'Θ' + p.room))].join(', ')}). Δεν ανήκουν σε ουλαμό μέχρι να τους
-            αλλάξεις θάλαμο ή να αυξήσεις τους θαλάμους.
-          </span>
-        </Alert>
-      )}
+      <NoRooms m={m} restoreN={m.savedN} />
+      <RoomNames m={m} />
+      <RoomsBeyond m={m} />
       {platoons(m)}
-      {weekendOut(m)}
+      {n > 0 && weekendOut(m)}
       {bad && <Alert tone="bad">{bad}</Alert>}
       <div>
         <Button disabled={!!bad} why={bad || undefined} onClick={m.save}>

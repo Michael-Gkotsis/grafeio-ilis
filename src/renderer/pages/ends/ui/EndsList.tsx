@@ -6,6 +6,8 @@
 // Covering test: test/pe1-ends-screen.test.ts.
 import type { ISODate } from '../../../../core/lib/dates';
 import type { EndRow } from '../../../../core/ends/types';
+import type { Settings } from '../../../../core/model/settings';
+import { useStore } from '../../../shared/model';
 import { Button } from '../../../shared/ui';
 import { dayText, dayWord, rowAction, warnText, whatText, whoCell } from '../model/view';
 
@@ -26,8 +28,9 @@ function EndLine({
   onRemind,
   onOpen,
   onCard,
-}: { r: EndRow; today: ISODate } & Pick<EndsListProps, 'onRemind' | 'onOpen' | 'onCard'>) {
-  const who = whoCell(r);
+  rooms,
+}: { r: EndRow; today: ISODate; rooms: Settings['rooms'] } & Pick<EndsListProps, 'onRemind' | 'onOpen' | 'onCard'>) {
+  const who = whoCell(r, { rooms });
   const act = rowAction(r);
   return (
     <li className={'ends__row ends__row--s' + r.step + (r.late ? ' ends__row--late' : '')} data-step={r.step}>
@@ -63,6 +66,7 @@ function EndLine({
 
 /** The ends, in the order the rows came in (late first, then by day). */
 export function EndsList({ rows, today, onRemind, onOpen, onCard }: EndsListProps) {
+  const rooms = useStore().state.settings.rooms;
   return (
     <ul className="ends__list">
       <li className="ends__head" aria-hidden="true">
@@ -73,7 +77,7 @@ export function EndsList({ rows, today, onRemind, onOpen, onCard }: EndsListProp
         <span />
       </li>
       {rows.map((r) => (
-        <EndLine key={r.key} r={r} today={today} onRemind={onRemind} onOpen={onOpen} onCard={onCard} />
+        <EndLine key={r.key} r={r} today={today} rooms={rooms} onRemind={onRemind} onOpen={onOpen} onCard={onCard} />
       ))}
     </ul>
   );

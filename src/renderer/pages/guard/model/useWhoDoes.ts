@@ -63,7 +63,7 @@ export function useWhoDoes(date: ISODate, pid?: number | null) {
     (unit === 'all' || unitOf(p, state.settings) === unit) && (room == null || p.room === room);
   const ci = colF ? cols.findIndex((c) => c.key === colF) : -1;
   const base = useMemo(
-    () => people.filter((p) => (only == null || p.id === only) && place(p) && matchesQuery(p, dq)),
+    () => people.filter((p) => (only == null || p.id === only) && place(p) && matchesQuery(p, dq, state.settings)),
     [people, unit, room, dq, only, state.settings.rooms],
   );
   const { counts, colN } = useWhoCounts(base, cells, cols, kindOf);
@@ -82,6 +82,7 @@ export function useWhoDoes(date: ISODate, pid?: number | null) {
     ask,
     setAsk,
     lists,
+    roomCfgOf: state.settings.rooms,
     cols,
     hidden,
     allSets,

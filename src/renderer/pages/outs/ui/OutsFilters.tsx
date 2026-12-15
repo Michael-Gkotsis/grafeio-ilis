@@ -3,10 +3,43 @@
 // Does NOT: hold state (model/useOuts.ts) or filter the rows (model/view.ts `filterOutRows`).
 // Owner layer: renderer/pages/outs. Why: moved verbatim from screens/guard.ts (Phase 6).
 // Covering test: test/screens-main.test.ts, test/outs-page-view.test.ts.
+import { ownRoomName, roomLong } from '../../../../shared/domain';
 import { ActiveFilter, Select, Strip } from '../../../shared/ui';
 import type { Outs } from '../model/useOuts';
 
 const FILTER_NAMES: Record<string, string> = { can: 'Μπορούν να βγουν', cant: 'Δεν μπορούν', sel: 'Διαλεγμένοι' };
+
+/** PR 2.21 (P-098, P-265 g): every room is a chip, so room 9 and 10 are not hidden at the end of a drop-down list.
+ * With 0 rooms (PR 2.29) nothing shows. */
+function roomChips(o: Outs) {
+  if (!o.roomList.length) return null;
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a div with role="group", like the filter chips next to it
+    <div className="outs__rooms" role="group" aria-label="Θάλαμος">
+      <span className="outs__rooms-label">Θάλαμος:</span>
+      <button type="button" className="ui-chip" aria-pressed={o.room == null} onClick={() => o.setRoom(null)}>
+        Όλοι
+      </button>
+      {o.roomList.map((r) => {
+        const n = o.people.filter((p) => p.room === r);
+        const out = n.filter((p) => o.draft[p.id]).length;
+        return (
+          <button
+            key={r}
+            type="button"
+            className="ui-chip"
+            aria-pressed={o.room === r}
+            aria-label={roomLong(o.settings, r) + ': ' + out + ' από ' + n.length + ' βγαίνουν'}
+            data-tip={roomLong(o.settings, r) + ' · ' + out + '/' + n.length + ' βγαίνουν'}
+            onClick={() => o.setRoom(o.room === r ? null : r)}
+          >
+            {ownRoomName(o.settings, r) || r}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 /** The search box, the four filter chips, the active-filter line and the count of people shown. */
 export const findBar = (o: Outs) => {
@@ -26,31 +59,7 @@ export const findBar = (o: Outs) => {
         value={o.q}
         onChange={(e) => o.setQ(e.target.value)}
       />
-      {/* PR 2.21 (P-098, P-265 g): every room is a chip, so room 9 and 10 are not hidden at the end of a drop-down list */}
-      {/* biome-ignore lint/a11y/useSemanticElements: a div with role="group", like the filter chips next to it */}
-      <div className="outs__rooms" role="group" aria-label="Θάλαμος">
-        <span className="outs__rooms-label">Θάλαμος:</span>
-        <button type="button" className="ui-chip" aria-pressed={o.room == null} onClick={() => o.setRoom(null)}>
-          Όλοι
-        </button>
-        {o.roomList.map((r) => {
-          const n = o.people.filter((p) => p.room === r);
-          const out = n.filter((p) => o.draft[p.id]).length;
-          return (
-            <button
-              key={r}
-              type="button"
-              className="ui-chip"
-              aria-pressed={o.room === r}
-              aria-label={'Θάλαμος ' + r + ': ' + out + ' από ' + n.length + ' βγαίνουν'}
-              data-tip={'Θάλαμος ' + r + ' · ' + out + '/' + n.length + ' βγαίνουν'}
-              onClick={() => o.setRoom(o.room === r ? null : r)}
-            >
-              {r}
-            </button>
-          );
-        })}
-      </div>
+      {roomChips(o)}
       <span className="outs__sel">
         Σειρά:
         <Select aria-label="Σειρά" className="ui-input" value={o.sort} onChange={(e) => o.setSort(e.target.value)}>
@@ -74,7 +83,7 @@ export const findBar = (o: Outs) => {
       </Strip>
       <ActiveFilter
         parts={[
-          o.room != null && 'Θάλαμος ' + o.room,
+          o.room != null && roomLong(o.settings, o.room),
           o.filter !== 'all' && FILTER_NAMES[o.filter],
           o.dq && '«' + o.dq + '»',
         ]}

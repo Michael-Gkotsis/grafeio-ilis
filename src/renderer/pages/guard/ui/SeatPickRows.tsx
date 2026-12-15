@@ -5,7 +5,7 @@
 // Does NOT: place anybody (the callbacks do) or decide who can (model/seatPick.ts).
 // Owner layer: renderer/pages/guard. Why: SeatPickDialog stays under the size limit.
 // Covering test: test/ux-seat-pick.test.ts.
-import { fullName, unitOf, type AppState, type Person } from '../../../../shared/domain';
+import { fullName, roomLong, unitOf, type AppState, type Person, type Settings } from '../../../../shared/domain';
 import { RkName } from '../../../entities/person';
 import { Badge, Button, Dialog } from '../../../shared/ui';
 import { STRICT_ASK_TXT } from '../model/seatPick';
@@ -24,10 +24,12 @@ export interface CanRowProps {
   order?: string;
   /** PR 2.19: a mark under the name, e.g. «χωρίς αρ. όπλου» or «διαλέγοντάς τον φεύγει η έξοδος». */
   marks?: string[];
+  /** The room settings, for the own room names (PR 2.29). */
+  rooms?: Settings['rooms'];
 }
 
 /** A person who can take the seat. The first one has the turn: «Έχει σειρά» and the main button. */
-export function CanRow({ n, p, note, warn, turn, onPut, order, marks }: CanRowProps) {
+export function CanRow({ n, p, note, warn, turn, onPut, order, marks, rooms }: CanRowProps) {
   return (
     <li className={turn ? 'seat-pick__row is-turn' : 'seat-pick__row'}>
       <span className="seat-pick__n" aria-hidden="true">
@@ -37,7 +39,7 @@ export function CanRow({ n, p, note, warn, turn, onPut, order, marks }: CanRowPr
         <b>
           <RkName p={p} fn={fullName} keep={true} />
         </b>
-        {p.room != null && <span className="seat-pick__room"> · Θάλαμος {p.room}</span>}
+        {p.room != null && <span className="seat-pick__room"> · {roomLong({ rooms }, p.room)}</span>}
         <small>{note}</small>
         {order && <small className="seat-pick__order">{order}</small>}
         {marks?.map((m) => (
@@ -79,7 +81,7 @@ export function NoRow({ p, why, label, state, onPut, meta, both }: NoRowProps) {
         <b>
           <RkName p={p} fn={fullName} keep={true} />
         </b>
-        {p.room != null && <span className="seat-pick__room"> · Θάλαμος {p.room}</span>}
+        {p.room != null && <span className="seat-pick__room"> · {roomLong(state.settings, p.room)}</span>}
         <small>{[p.cid ? 'Στέλεχος' : unitOf(p, state.settings), meta].filter(Boolean).join(' · ') || ' '}</small>
         <span className="seat-pick__why">{why}</span>
       </span>

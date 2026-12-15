@@ -77,6 +77,7 @@ import { handleBlockVersion } from './blockVersion';
 import { handleStayNext } from './stayNext';
 import { handleRefillBroken } from './refillBroken';
 import { handleSkipMany } from './skipMany';
+import { handleMoveRoom } from './moveRoom';
 import { handleApproveMany } from './approveMany';
 import {
   handleSetNightTraining,
@@ -281,6 +282,7 @@ export const HANDLERS: { [T in Command['t']]: Handler<T> } = {
   dischargeEsso: handleDischargeEsso,
   applyMoves: handleApplyMoves,
   skipMany: handleSkipMany,
+  moveRoom: handleMoveRoom,
   leaveStrength: handleLeaveStrength,
   leaveCadre: handleLeaveCadre,
 };

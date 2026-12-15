@@ -5,14 +5,17 @@
 // Covering test: test/settings-rooms-view.test.ts, test/screens-settings-guide.test.ts.
 import { useMemo, useState } from 'react';
 import type { Platoon } from '../../../../shared/domain';
-import { makePlatoons, platoonsOf, roomCfg } from '../../../../shared/domain';
+import { makePlatoons, platoonsOf, roomCfg, roomName, roomNamesFor } from '../../../../shared/domain';
 import { useStore } from '../../../shared/model';
 import { usePending } from '../../../shared/lib/pending';
 import { useToast } from '../../../shared/ui';
 import {
   addPlatoon,
+  cleanName,
   cleanPlatoons,
+  fitNames,
   freeRooms,
+  namesProblem,
   outRoomsOf,
   peoplePerRoom,
   platoonProblem,
@@ -38,20 +41,25 @@ function useRoomsForm() {
   const [per, setPer] = useState(cfg.per);
   const [pl, setPl] = useState<Platoon[]>(() => platoonsOf(state.settings));
   const [out, setOut] = useState<OutRooms>(() => outRoomsOf(state.rules));
+  const [names, setNames] = useState<string[]>(() => roomNamesFor(state.settings));
   // A new room count or rooms per platoon: the platoons are built again from the start.
   const renum = (nn: number, pp: number) => {
     setN(nn);
     setPer(pp);
     setPl(makePlatoons(nn, pp));
     setOut((o) => trimOutRooms(o, nn));
+    setNames((x) => fitNames(x, nn));
   };
   return {
     n,
     per,
     pl,
     out,
+    names,
     setPl,
     renum,
+    cleanNames: () => setNames((x) => x.map(cleanName)),
+    setName: (i: number, name: string) => setNames((x) => x.map((y, j) => (j === i ? name : y))),
     toggle: (i: number, r: number) => setPl(toggleRoom(pl, i, r)),
     rename: (i: number, name: string) => setPl(renamePlatoon(pl, i, name)),
     addPl: () => setPl(addPlatoon(pl)),
@@ -63,6 +71,7 @@ function useRoomsForm() {
       setPer(x.per);
       setPl(x.pl);
       setOut(x.out);
+      setNames(x.names);
     },
   };
 }
@@ -76,15 +85,19 @@ export function useRooms() {
   const { state, run } = useStore();
   const toast = useToast();
   const f = useRoomsForm();
-  const { n, per, pl, out } = f;
+  const { n, per, pl, out, names } = f;
   const free = freeRooms(n, pl);
-  const bad = platoonProblem(pl);
+  const bad = platoonProblem(pl) || namesProblem(names);
   const beyond = useMemo(() => roomsBeyond(state.people, n), [state.people, n]);
+  // who is in a room that does not exist in what is SAVED (the move needs a saved room; `moveRoom` checks it)
+  const savedN = roomCfg(state.settings).n;
+  const lost = useMemo(() => roomsBeyond(state.people, savedN), [state.people, savedN]);
+  const moveTo = (room: number | null) => run({ t: 'moveRoom', pids: lost.map((p) => p.id), room }, false);
   const perRoom = useMemo(() => peoplePerRoom(state.people), [state.people]);
-  const dirty = roomsDirty({ n, per, pl, out }, storedRooms(state.settings, state.rules));
+  const dirty = roomsDirty({ n, per, pl, out, names }, storedRooms(state.settings, state.rules));
   const save = async () => {
     if (bad) return false;
-    const { rooms, text } = roomsSave({ n, per, pl, out });
+    const { rooms, text } = roomsSave({ n, per, pl, out, names });
     const ok = await run({ t: 'setSettings', settings: { rooms }, text }, false);
     const nr = { ...state.rules, outRooms: { ...state.rules.outRooms, 6: out[6], 0: out[0] } };
     if (ok && JSON.stringify(nr.outRooms) !== JSON.stringify(state.rules.outRooms))
@@ -95,10 +108,12 @@ export function useRooms() {
     // The names show what was stored (no blanks), or the «Δεν αποθηκεύτηκαν» bar stays.
     if (ok) {
       f.setPl(cleanPlatoons(pl));
+      f.cleanNames();
       toast({ text: 'Αποθηκεύτηκαν οι θάλαμοι και οι ουλαμοί' });
     }
     return ok;
   };
   usePending(dirty, { label: 'Θάλαμοι και ουλαμοί', save, discard: f.restore });
-  return { ...f, free, bad, beyond, perRoom, save };
+  const savedWord = (r: number) => roomName(state.settings, r);
+  return { ...f, free, bad, beyond, lost, savedN, savedWord, moveTo, perRoom, save };
 }

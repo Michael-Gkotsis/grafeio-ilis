@@ -1,0 +1,26 @@
+/*
+ * The table of room names in «Θάλαμοι και ουλαμοί» (BEM block `rooms-names`): number, own name, people.
+ *
+ * Purpose: the look of ui/sections/RoomNames.tsx.
+ * Does NOT: style the card (shared/ui Card) or the platoon rows.
+ * Owner layer: renderer/pages/settings. Imported by pages/pages.css into layer(pages) from app/styles/index.css.
+ * Why: PR 2.29 (M-24). Tokens only, no nesting, no !important, no colour literals.
+ * Covering test: bench:styles, test/contrast.test.ts.
+ */
+
+.rooms-names {
+  border-collapse: collapse;
+  margin-top: 8px;
+}
+.rooms-names th,
+.rooms-names td {
+  padding: 4px 10px 4px 0;
+  text-align: left;
+}
+.rooms-names td:last-child,
+.rooms-names th:last-child {
+  text-align: right;
+}
+.rooms-names .ui-input {
+  min-width: 260px;
+}

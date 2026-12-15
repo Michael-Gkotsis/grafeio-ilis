@@ -7,11 +7,11 @@
 import { RkName } from '../../../entities/person';
 import { cx } from '../../../shared/lib/cx';
 import { Badge } from '../../../shared/ui';
-import { roomTxt } from '../../../../shared/domain';
+import { roomTxt, type Settings } from '../../../../shared/domain';
 import type { SvGroup } from '../../../../shared/strengthView';
 
 /** The rows of one `SvGroup` (a reason, e.g. one kind of leave); `onOpen` gets the person id. */
-export function SvRows({ g, onOpen }: { g: SvGroup; onOpen: (id: number) => void }) {
+export function SvRows({ g, onOpen, settings }: { g: SvGroup; onOpen: (id: number) => void; settings?: Settings }) {
   return (
     <div className="strength__sub">
       <div className="strength__subhead" data-tip={g.tip}>
@@ -24,7 +24,7 @@ export function SvRows({ g, onOpen }: { g: SvGroup; onOpen: (id: number) => void
             <button type="button" className="linkish strength__name" onClick={() => onOpen(r.p.id)}>
               <RkName p={r.p} />
             </button>
-            <span className="strength__room">{roomTxt(r.p)}</span>
+            <span className="strength__room">{roomTxt(r.p, settings)}</span>
             <span className="strength__what">
               {r.what && (
                 <Badge tone={r.tone} data-tip={r.what}>

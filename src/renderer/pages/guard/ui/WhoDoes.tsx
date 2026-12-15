@@ -5,7 +5,7 @@
 //   shows it. Nothing is forbidden: by hand a person is always placed, with a confirmation.
 // Covering test: test/screens-main.test.ts, test/perf.test.ts, test/guard-page-view.test.ts.
 import { useState, type ChangeEvent, type CSSProperties } from 'react';
-import { dutyStartOf, shortName, unitOf, WEEK, type Person } from '../../../../shared/domain';
+import { dutyStartOf, roomLong, roomsOn, shortName, unitOf, WEEK, type Person } from '../../../../shared/domain';
 import type { ISODate } from '../../../../shared/dates';
 import { cx } from '../../../shared/lib/cx';
 import {
@@ -65,6 +65,7 @@ function toolbar(w: WhoModel, onSkip: () => void) {
         }}
         items={UNITS}
       />
+      {roomsOn(state.settings) && (
       <Select
         className="ui-select"
         aria-label="Θάλαμος"
@@ -78,10 +79,11 @@ function toolbar(w: WhoModel, onSkip: () => void) {
         <option value="">Όλοι οι θάλαμοι</option>
         {rooms.map(([r, n]) => (
           <option key={r} value={String(r)}>
-            Θάλαμος {r} · {n}
+            {roomLong(state.settings, r)} · {n}
           </option>
         ))}
       </Select>
+      )}
       {room != null && (
         <Button
           size="sm"
@@ -119,7 +121,7 @@ function filters(w: WhoModel) {
         parts={[
           onlyP && shortName(onlyP),
           unit !== 'all' && unit,
-          room != null && 'Θάλαμος ' + room,
+          room != null && roomLong(w.state.settings, room),
           filter !== 'all' && FILTERS.find((f) => f[0] === filter)![1],
           colLbl,
           dq.trim() && '«' + dq.trim() + '»',
@@ -227,6 +229,7 @@ function table(w: WhoModel) {
               hintTip={h?.tip}
               hintBad={h?.bad}
               lists={lists}
+              rooms={w.roomCfgOf}
               onCell={act.cell}
               onDay={act.day}
               onReset={act.reset}

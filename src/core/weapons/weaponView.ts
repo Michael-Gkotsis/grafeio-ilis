@@ -15,6 +15,7 @@ import { TYPES, type Status } from '../model/status';
 import type { AppState } from '../model/state';
 import type { Cadre } from '../model/cadreRecord';
 import type { Person } from '../model/person';
+import { roomSearch, type RoomsIn } from '../model/roomNames';
 import type { WeaponMove } from '../model/records';
 import { armedLive, armedRows, calDay, hmOf, type ArmRow, type ArmState } from './armed';
 import { isAway, noDutyOf, statusLbl } from '../people/kinds';
@@ -80,7 +81,7 @@ export function moveReasons(list: WeaponMove[]): [string, number][] {
 
 // ---------- Search ----------
 /** Name, ΑΣΜ, weapon number, room, type, seat (without accents, each word apart). */
-export function personMatch(p: Person, q: string): boolean {
+export function personMatch(p: Person, q: string, st?: RoomsIn): boolean {
   const n = normGreek(q.trim());
   if (!n) return true;
   const key = normGreek(
@@ -92,7 +93,7 @@ export function personMatch(p: Person, q: string): boolean {
       p.rank,
       p.origin || '',
       p.spec,
-      p.room != null ? 'Θ' + p.room : '',
+      roomSearch(st, p.room),
       p.wtype || '',
       p.rack || '',
       p.wpos || '',
@@ -118,7 +119,7 @@ export const seatMatch = (p: Pick<Person, 'rack' | 'wpos'>, q: string) => {
  * One move matches: the holder or the owner of the weapon («of the post» weapon) by name/ΑΣΜ, the weapon number of the
  * move, or the seat of the owner.
  */
-export function moveMatch(m: WeaponMove, pm: Map<number, Person>, q: string): boolean {
+export function moveMatch(m: WeaponMove, pm: Map<number, Person>, q: string, st?: RoomsIn): boolean {
   if (!q.trim()) return true;
   const holder = pm.get(m.pid),
     owner = isAuto(m) ? pm.get(m.row.owner) : holder;
@@ -130,14 +131,14 @@ export function moveMatch(m: WeaponMove, pm: Map<number, Person>, q: string): bo
       (!!wk && weaponKey(m.weapon).includes(wk))
     );
   return (
-    (!!holder && personMatch(holder, q)) ||
-    (!!owner && owner !== holder && personMatch(owner, q)) ||
+    (!!holder && personMatch(holder, q, st)) ||
+    (!!owner && owner !== holder && personMatch(owner, q, st)) ||
     (!!wk && weaponKey(m.weapon).includes(wk))
   );
 }
 /** The list as shown: reason (empty = all) and search. */
-export const moveFilter = (list: WeaponMove[], pm: Map<number, Person>, reason: string, q: string) =>
-  list.filter((m) => (!reason || moveKey(m) === reason) && moveMatch(m, pm, q));
+export const moveFilter = (list: WeaponMove[], pm: Map<number, Person>, reason: string, q: string, st?: RoomsIn) =>
+  list.filter((m) => (!reason || moveKey(m) === reason) && moveMatch(m, pm, q, st));
 /** Which lines can go in together (manual ones without an entry). */
 export const inIds = (list: WeaponMove[]) => list.filter((m) => !isAuto(m) && !m.inDay).map((m) => m.id);
 /** Which lines are corrected together (all the manual ones). */

@@ -7,7 +7,7 @@
 //   words of the new page («όροι» there are the conditions of who goes in, so a line here is a «μέτρηση»).
 // Covering test: test/reports-val-step.test.ts, test/values.test.ts.
 import { useMemo, useState } from 'react';
-import type { AppState } from '../../../../../shared/domain';
+import { roomLong, roomsOn, type AppState } from '../../../../../shared/domain';
 import {
   filterChoices,
   filterText,
@@ -92,6 +92,7 @@ function FilterEditor({ s, f, set }: FilterEditorProps) {
           </option>
         ))}
       </Select>
+      {roomsOn(s.settings) && (
       <Select
         className="ui-select"
         aria-label="Θάλαμος"
@@ -101,11 +102,11 @@ function FilterEditor({ s, f, set }: FilterEditorProps) {
         <option value="">Όλοι οι θάλαμοι</option>
         {ch.rooms.map((n) => (
           <option key={n} value={String(n)}>
-            {'Θάλαμος '}
-            {n}
+            {roomLong(s.settings, n)}
           </option>
         ))}
       </Select>
+      )}
       <Select
         className="ui-select"
         aria-label="Βαθμός"

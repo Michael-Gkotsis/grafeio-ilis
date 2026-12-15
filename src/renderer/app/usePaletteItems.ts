@@ -43,7 +43,7 @@ export function usePaletteItems(dq: string, ctx: PaletteContext) {
   const wk = /\d/.test(n) ? weaponKey(dq) : '';
   const byWeapon = wk.length >= 3 ? state.people.filter((p) => weaponKey(p.weapon) === wk) : [];
   const ppl = n
-    ? [...byWeapon, ...searchPeople(state.people, dq).filter((p) => !byWeapon.includes(p))].slice(0, MAX_PEOPLE)
+    ? [...byWeapon, ...searchPeople(state.people, dq, state.settings).filter((p) => !byWeapon.includes(p))].slice(0, MAX_PEOPLE)
     : [];
   // Cadre members by surname, first name or ΑΜ, without accents, like soldiers (full test 4/12: they were never found).
   const cad = n && isShown(state.settings, 'cadre') ? findCadre(state.cadreList, n).slice(0, MAX_CADRE) : [];
