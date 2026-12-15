@@ -9,7 +9,9 @@
 //   the loaded state stays in memory while the size and time of the copy file (and of the other copies for «Όλη η
 //   Μονάδα») stay the same. Only the last few states stay (2 GB RAM).
 // Covering test: test/analysis-ipc.test.ts.
-import { early, runQuery, tableOf } from '../../../core/analytics/query';
+import { answer, early, runQuery } from '../../../core/analytics/query';
+import { buildKey, needs } from '../../../core/analytics/formulaRun';
+import type { Built } from '../../../core/analytics/srcCommon';
 import type { Query, Result } from '../../../core/analytics/types';
 import type { AppState } from '../../../shared/domain';
 import type { AnalysisScope } from '../../../shared/ipc/analysis';
@@ -92,8 +94,14 @@ async function runAll(env: AnalysisEnv, q: Query): Promise<Result> {
   try {
     const err = early(q);
     if (err) return { ok: false, error: err };
-    const built = await allBuilt(env, q);
-    return built ? tableOf(q, built.rows, built.extra) : { ok: false, error: 'Δεν έγιναν οι συγκεντρωτικές λίστες.' };
+    // a formula or an own field reads more than one source: each is built from the copies once, then the table is made
+    const builts = new Map<string, Built>();
+    for (const n of needs(q)) {
+      const b = await allBuilt(env, n.q);
+      if (!b) return { ok: false, error: 'Δεν έγιναν οι συγκεντρωτικές λίστες.' };
+      builts.set(buildKey(n.source, n.q), b);
+    }
+    return answer(q, (source, sq) => builts.get(buildKey(source, sq)) as Built);
   } catch {
     return { ok: false, error: 'Η ερώτηση δεν έχει σωστή μορφή.' };
   }
