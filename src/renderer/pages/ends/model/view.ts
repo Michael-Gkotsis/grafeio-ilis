@@ -114,7 +114,7 @@ export type RowAction =
   | { t: 'extend'; id: string; label: 'Παράταση…' }
   | { t: 'person'; id: number; label: 'Άνοιξε' }
   | { t: 'cadre'; id: string; label: 'Άνοιξε' }
-  | { t: 'go'; view: string; params: Record<string, string>; label: 'Άνοιξε' };
+  | { t: 'go'; view: string; params: Record<string, string>; label: 'Άνοιξε' | 'Παράταση…' };
 
 /**
  * The button of a row. A record of ONE soldier (a leave, a medical record, a penalty, a secondment) has the existing
@@ -125,6 +125,15 @@ export function rowAction(r: EndRow): RowAction {
   if (one?.t === 'status') return { t: 'extend', id: one.id, label: 'Παράταση…' };
   if (one?.t === 'cadreOut') return { t: 'cadre', id: one.cid, label: 'Άνοιξε' };
   if (one?.t === 'skip') return { t: 'person', id: one.pid, label: 'Άνοιξε' };
+  // a benefit measure (PA.4): «Παράταση…» opens the member's measure in Στελέχη › Ευεργετικά Μέτρα (route params `mid`, `mcid`)
+  const meas = r.refs.find((x) => x.t === 'measure');
+  if (meas?.t === 'measure')
+    return {
+      t: 'go',
+      view: 'cadre',
+      params: { cview: 'measures', mid: meas.mid, ...(one ? { mcid: meas.cid } : {}) },
+      label: 'Παράταση…',
+    };
   if (r.kind === 'cadre') return { t: 'go', view: 'cadre', params: { cview: 'plan' }, label: 'Άνοιξε' };
   if (r.kind === 'esso' || r.kind === 'move')
     return { t: 'go', view: 'templates', params: { tab: 'esso' }, label: 'Άνοιξε' };

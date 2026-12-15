@@ -29,7 +29,7 @@ export function useEnds() {
   const all = useMemo(
     () => endsOf(state, today, 30),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state.statuses, state.people, state.cadreList, state.cadreAbs, state.settings, today],
+    [state.statuses, state.people, state.cadreList, state.cadreAbs, state.cadreDutyOf, state.settings, today],
   );
   const scoped = useMemo(() => scopeRows(all, scope), [all, scope]);
   const inRange = useMemo(() => endsWithin(scoped, range), [scoped, range]);

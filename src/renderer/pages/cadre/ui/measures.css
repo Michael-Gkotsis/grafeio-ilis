@@ -1,0 +1,132 @@
+/*
+ * Στελέχη › «Ευεργετικά Μέτρα» (PA.4, B13 and B14): the list at the left, the open measure at the right (BEM block `meas`).
+ *
+ * Purpose: the look of ui/{MeasuresTab,MeasureList,MeasureDetail,MeasureDialog,MeasureStopsFields}.tsx.
+ * Does NOT: restyle Button, Dialog, the chips or the tables of the other pages, or hold a colour value (palette tokens only).
+ * Owner layer: renderer/pages/cadre. Imported by pages/pages.css into layer(pages).
+ * Why: plain CSS (no nesting: Chromium 108). The list and the open measure sit side by side from 900 px and one under the
+ *   other below it, so nothing is cut at 1024 x 768.
+ * Covering test: bench:styles (group «Στελέχη»), test/css.test.ts, test/contrast.test.ts.
+ */
+
+.meas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-3);
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .meas {
+    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  }
+}
+
+.meas__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+.meas__items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.meas__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--foreground);
+  cursor: pointer;
+}
+.meas__item small {
+  color: var(--muted-fg);
+}
+.meas__item[aria-current="true"] {
+  border-color: var(--foreground);
+  background: var(--hover);
+}
+
+.meas__open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  min-width: 0;
+}
+.meas__head {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.meas__head h3 {
+  margin: 0;
+  margin-right: auto;
+}
+.meas__sentence {
+  margin: 0;
+}
+.meas__stops {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.meas__stops-label {
+  color: var(--muted-fg);
+}
+.meas__chip {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.meas__tbl {
+  width: 100%;
+  border-collapse: collapse;
+}
+.meas__tbl th,
+.meas__tbl td {
+  padding: 6px 8px;
+  border-top: 1px solid var(--border);
+  text-align: left;
+}
+.meas__tbl th {
+  color: var(--muted-fg);
+  font-weight: 600;
+}
+.meas__row--ended {
+  color: var(--muted-fg);
+}
+.meas__left {
+  white-space: nowrap;
+}
+.meas__acts {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.meas__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-2);
+}
+
+.meas__tick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.meas__num {
+  width: 80px;
+}

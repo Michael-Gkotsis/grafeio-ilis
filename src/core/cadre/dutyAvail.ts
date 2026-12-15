@@ -12,6 +12,7 @@ import type { Cadre } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
 import { cadreStatusOn } from './cadre';
 import { dutyCfgOf, inGroup, isOff, live, personOf, runsOn } from './dutyCfg';
+import { measureBlocks } from './measures';
 import { monthIndex, type MonthIndex } from './plan';
 
 interface AvailEntry {
@@ -69,7 +70,8 @@ export function availShare(s: AppState, c: Cadre, ym: string): number {
         runsOn(v, d) &&
         !(v.offOnly && !off) &&
         !(p.only && live(p.only, d) && !p.only.services.includes(v.id)) &&
-        !(p.no24 && live(p.no24, d) && v.h24),
+        !(p.no24 && live(p.no24, d) && v.h24) &&
+        !measureBlocks(s, c.id, v, d).length,
       ),
     );
   };

@@ -12,6 +12,7 @@ import { CadreDutyCard, GroupsBoard } from '../../../features/cadre-duty-set';
 import { PageHeader, Segmented } from '../../../shared/ui';
 import { CadreDutyView } from './CadreDutyView';
 import { CadrePlanView } from './CadrePlanView';
+import { MeasuresTab } from './MeasuresTab';
 
 /** The three parts of Στελέχη › Υπηρεσίες (nav param `cpart`; missing = the month). */
 export const DUTY_PARTS = [
@@ -34,6 +35,17 @@ export function CadreAltView({ view, tabs }: CadreAltViewProps) {
   const [dutyFor, setDutyFor] = useState<Cadre | null>(null);
   const part = dutyPartOf(nav.params.cpart);
   const ro = useReadOnly(); // the drag writes: a read-only office gets no drag hint (Office levels 1.7)
+  if (view === 'measures')
+    return (
+      <div>
+        <PageHeader
+          title="Στελέχη"
+          sub="Ευεργετικά μέτρα: ποιος δεν μπαίνει σε ποιες υπηρεσίες, από πότε και ως πότε. Τα 4 πρώτα είναι τα βασικά, τα άλλα τα γράφεις εσύ."
+        />
+        {tabs}
+        <MeasuresTab />
+      </div>
+    );
   if (view === 'duty')
     return (
       <div>

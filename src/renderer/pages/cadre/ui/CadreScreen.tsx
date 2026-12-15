@@ -15,8 +15,9 @@ import { ActiveFilter, Button, MoreMenu, PageHeader, Select, Strip, Tabs, type V
 import { SigsMenu } from '../../../widgets/export';
 import { pickTab, shownTabs } from '../../../shared/lib/shown';
 import { useStore, Writable } from '../../../shared/model';
-import { CADRE_VIEWS } from '../model/view';
+import { cadreTabs } from '../model/view';
 import { useCadre } from '../model/useCadre';
+import { useMeasuresCount } from '../model/useMeasuresCount';
 import { cadreRow } from './CadreRow';
 import { CadreEmpty } from './CadreEmpty';
 import { CadreAltView } from './CadreAltView';
@@ -67,16 +68,19 @@ export function CadreScreen() {
   // three views (Michael 17/11): the list, the monthly leave plan and the duties of the cadre; the choice stays like the
   // other screens (nav param `cview`); a hidden tab opens the first shown one (main #421)
   const st = useStore().state.settings;
+  const measuresN = useMeasuresCount(); // the number in the last tab (PA.4)
   const view: string = pickTab(
     st,
     'cadre',
-    nav.params.cview === 'plan' ? 'plan' : nav.params.cview === 'duty' ? 'duty' : 'list',
+    nav.params.cview === 'plan' || nav.params.cview === 'duty' || nav.params.cview === 'measures'
+      ? nav.params.cview
+      : 'list',
   );
   const tabs = (
     <Tabs
       value={view}
       onChange={(v: string) => nav.set({ cview: v === 'list' ? undefined : v })}
-      items={shownTabs(st, 'cadre', CADRE_VIEWS)}
+      items={shownTabs(st, 'cadre', cadreTabs(measuresN))}
     />
   );
   if (view !== 'list') return <CadreAltView view={view} tabs={tabs} />;
