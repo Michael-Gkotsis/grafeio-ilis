@@ -12,6 +12,7 @@ import { Writable } from '../../../shared/model';
 import { useAnalysis, type AnalysisModel } from '../model/useAnalysis';
 import { useGallery, type GalleryModel } from '../model/useGallery';
 import { useKept, type KeptModel } from '../model/useKept';
+import { Board } from './Board';
 import { ChartPick } from './ChartPick';
 import { DataList } from './DataList';
 import { EditBar } from './EditBar';
@@ -116,6 +117,8 @@ export function AnalysesScreen() {
           <ChartPick m={m} />
           <Result m={m} />
         </div>
+      ) : m.page === 'board' ? (
+        <Board m={m} />
       ) : m.page === 'ready' ? (
         <ReadyPage m={m} />
       ) : (

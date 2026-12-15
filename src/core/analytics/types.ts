@@ -136,4 +136,6 @@ export interface SavedAnalysis {
   changed?: ISODate;
   /** Place on the «Πίνακας ελέγχου» (L25.6). */
   pin?: number;
+  /** The card takes two columns on the board (L25.6). Only `true` is stored. */
+  wide?: true;
 }

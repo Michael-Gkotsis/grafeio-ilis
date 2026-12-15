@@ -53,6 +53,8 @@ export interface AnalysisModel {
   openReady: (id: string) => void;
   /** Opens a kept analysis in the sentence. */
   open: (a: SavedAnalysis) => void;
+  /** «Πίνακας ελέγχου». */
+  openBoard: () => void;
   /** The kept analysis in the sentence, or null for a new one. */
   openId: string | null;
   setOpenId: (id: string | null) => void;
@@ -72,7 +74,12 @@ export function useAnalysis(): AnalysisModel {
   const [q, setQ] = useState<Query>(() => newQuery(today));
   const [chart, setChart] = useState<ChartKind>('auto');
   const [openId, setOpenId] = useState<string | null>(null);
-  const { page, how, setHow, fresh, blank, startFrom, startQuery, readyId, openReady, open } = useStarts(today, { setQ, setChart, setOpenId });
+  const pinned = (state.analyses ?? []).some((a) => a.pin !== undefined);
+  const { page, how, setHow, fresh, blank, startFrom, startQuery, readyId, openReady, open, openBoard } = useStarts(
+    today,
+    { setQ, setChart, setOpenId },
+    pinned,
+  );
   const [pick, setPick] = useState<Cell | null>(null);
   const [ans, setAns] = useState<Answer>({ table: null, answered: null, error: null });
   const [busy, setBusy] = useState(true);
@@ -122,6 +129,7 @@ export function useAnalysis(): AnalysisModel {
     readyId,
     openReady,
     open,
+    openBoard,
     openId,
     setOpenId,
   };

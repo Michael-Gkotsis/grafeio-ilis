@@ -1,0 +1,141 @@
+/*
+ * «Αναλύσεις» part 4 (BEM block `an`): the «Πίνακας ελέγχου»: key numbers, the grid of cards and the window of the cards.
+ *
+ * Purpose: the look of ui/Board.tsx, BoardKpis.tsx, BoardCards.tsx, BoardDialog.tsx and BoardAdd.tsx.
+ * Does NOT: style the chart, the result or the shared Button, Select, Switch and Dialog (shared/ui).
+ * Owner layer: renderer/pages/analyses. Imported by pages/pages.css into layer(pages), after ready.css.
+ * Why: tokens only, no nesting, no !important, no colour literals, no `style=`; no `:has()` and no bare element rule.
+ *   The grid has two columns; a media rule on the window width gives one
+ *   column under 1100 px, and a wide card takes the whole row then too.
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.an__board {
+  gap: var(--gap-4);
+}
+.an__board-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap-3);
+}
+.an__bk {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--gap-3) var(--gap-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.an__bk:hover {
+  background: var(--hover);
+}
+.an__bk-label {
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+.an__bk-num {
+  font-size: var(--t-xl);
+  font-weight: 700;
+  color: var(--h2);
+  font-variant-numeric: tabular-nums;
+}
+.an__bk-sub {
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+  overflow-wrap: anywhere;
+}
+.an__bk.is-ok {
+  border-left: 4px solid var(--ok);
+}
+.an__bk.is-warn {
+  border-left: 4px solid var(--warn);
+}
+.an__bk.is-bad {
+  border-left: 4px solid var(--bad);
+}
+.an__bgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap-3);
+}
+.an__bcard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+  min-width: 0;
+  padding: var(--gap-3) var(--gap-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.an__bcard--wide {
+  grid-column: span 2;
+}
+.an__kept-board {
+  font-weight: 700;
+}
+.an__kept-pin {
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+}
+
+/* the window «Άλλαξε τις κάρτες» */
+.an__bdlg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap-4);
+}
+.an__brows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-2);
+}
+.an__brow {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+  padding: var(--gap-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.an__brow-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.an__badd {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  max-height: 50vh;
+  overflow-y: auto;
+  margin-top: var(--gap-2);
+}
+.an__badd-group {
+  margin: var(--gap-2) 0 2px;
+  color: var(--muted-fg);
+  font-size: var(--t-sm);
+  font-weight: 700;
+}
+
+@media (max-width: 1099px) {
+  .an__bgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .an__bcard--wide {
+    grid-column: auto;
+  }
+  .an__board-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

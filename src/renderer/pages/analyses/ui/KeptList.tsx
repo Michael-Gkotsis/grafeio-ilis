@@ -17,6 +17,14 @@ export function KeptList({ m, k }: { m: AnalysisModel; k: KeptModel }) {
       <Button variant="outline" size="sm" onClick={m.fresh}>
         + Νέα ανάλυση
       </Button>
+      <button
+        type="button"
+        className={cx('an__kept-item', 'an__kept-board', m.page === 'board' && 'is-on')}
+        aria-current={m.page === 'board' || undefined}
+        onClick={m.openBoard}
+      >
+        Πίνακας ελέγχου
+      </button>
       {k.kept.length === 0 ? (
         <p className="an__note">Δεν έχεις κρατήσει καμία ακόμα.</p>
       ) : (
@@ -25,11 +33,17 @@ export function KeptList({ m, k }: { m: AnalysisModel; k: KeptModel }) {
             <li key={a.id}>
               <button
                 type="button"
-                className={cx('an__kept-item', a.id === m.openId && 'is-on')}
-                aria-current={a.id === m.openId || undefined}
+                className={cx('an__kept-item', m.page === 'edit' && a.id === m.openId && 'is-on')}
+                aria-current={(m.page === 'edit' && a.id === m.openId) || undefined}
                 onClick={() => m.open(a)}
               >
                 {a.name}
+                {a.pin !== undefined && (
+                  <span className="an__kept-pin" data-tip="Στον πίνακα ελέγχου" role="img" aria-label="Στον πίνακα ελέγχου">
+                    {' '}
+                    ◆
+                  </span>
+                )}
               </button>
             </li>
           ))}

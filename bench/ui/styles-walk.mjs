@@ -498,6 +498,15 @@ const analyses = {
     await S.page.locator('.an__rcard .an__card-open').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(1500); await S.snap('ready analysis open');
     await S.page.locator('[data-part="strength-table"]').scrollIntoViewIfNeeded().catch(() => {}); await S.snap('ready analysis, strength part');
     await S.page.getByRole('button', { name: '‹ Ερωτήσεις' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
+    // L25.6: the board: empty, then 4 ready questions added through the window, saved, and undone (Ctrl+Z) so the next states are as before
+    await S.page.locator('.an__kept-board').click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(600); await S.snap('board, no cards');
+    await S.dialog('board dialog', async () => {
+      await S.page.getByRole('button', { name: 'Άλλαξε τις κάρτες' }).click({ timeout: 4000 });
+      for (let i = 0; i < 4; i++) { await S.page.locator('[data-ready-add]').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(80); }
+    }, { close: false });
+    await S.page.getByRole('button', { name: 'Αποθήκευση' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(2500); await S.snap('board');
+    await S.page.keyboard.press('Control+z').catch(() => {}); await S.page.waitForTimeout(400);
+    await S.page.getByRole('button', { name: '‹ Ερωτήσεις' }).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(300);
     await S.page.locator('.an__card .an__card-open').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(500); await S.snap('a ready question opened');
     await S.page.locator('.an__bar .ui-seg button').nth(1).click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(400); await S.snap('list of data');
     await S.page.locator('.an__dg[aria-label="ΑΝΑ…"] .an__f').first().click({ timeout: 4000 }).catch(() => {}); await S.page.waitForTimeout(500); await S.snap('list of data, a group added');

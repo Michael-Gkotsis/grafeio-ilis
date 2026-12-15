@@ -5,13 +5,15 @@
 // Does NOT: run the question (query.ts), change the list (commands/handlers/analyses.ts) or draw (L25.4).
 // Owner layer: core/analytics (pure: no fs, no Electron, no React).
 // Why: users upgrade in place and an older or damaged `ilh.db` must never stop the start: the reader keeps only
-//   the entries that have the shape of this version. `share` and `pin` are stored now; nothing reads them yet
-//   (L25.6 and the levels read them).
+//   the entries that have the shape of this version. `share` and `pin` (the place on the board) and `wide` (L25.6)
+//   are stored; the levels read `share`.
 // Covering test: test/analytics-saved.test.ts.
 import { SOURCE_IDS, type ChartKind, type Query, type SavedAnalysis } from './types';
 
 export type { ChartKind, SavedAnalysis };
 
+/** The most cards on the «Πίνακας ελέγχου» (L25.6). */
+export const BOARD_MAX = 8;
 /** The longest name. */
 export const NAME_MAX = 80;
 const CHARTS: ChartKind[] = ['auto', 'bars', 'columns', 'stacked', 'line', 'map', 'tiles', 'table'];
@@ -74,6 +76,7 @@ export function readSaved(x: unknown): SavedAnalysis[] {
     if (e.share === 'mine' || e.share === 'above') a.share = e.share;
     if (typeof e.changed === 'string' && ISO.test(e.changed)) a.changed = e.changed;
     if (typeof e.pin === 'number' && Number.isFinite(e.pin)) a.pin = e.pin;
+    if (e.wide === true) a.wide = true;
     return [a];
   });
 }

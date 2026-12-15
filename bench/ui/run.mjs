@@ -235,6 +235,23 @@ R['παράθυρο: Θέσεις › Ποιος μπαίνει στη θέση;
     }));
     await page.evaluate(() => [...document.querySelectorAll('button')].find(e => e.textContent.includes('‹ Ερωτήσεις'))?.click());
   }
+  // L25.6: the board: open it from the list, add 4 ready questions through «Άλλαξε τις κάρτες», save, and time to the first card; then undo (Ctrl+Z)
+  // so the later rows see the same state
+  xs.board = [];
+  for (let r = 0; r < REPS; r++) {
+    await page.evaluate(() => document.querySelector('.an__kept-board')?.click()); await page.waitForTimeout(300);
+    await page.evaluate(() => [...document.querySelectorAll('button')].find(e => e.textContent.includes('Άλλαξε τις κάρτες'))?.click()); await page.waitForTimeout(200);
+    await page.evaluate(async () => { for (let i = 0; i < 4; i++) { document.querySelector('[data-ready-add]')?.click(); await new Promise(r => setTimeout(r, 30)); } });
+    xs.board.push(await page.evaluate(async () => {
+      const b = [...document.querySelectorAll('.ui-dialog button')].find(e => e.textContent === 'Αποθήκευση'); if (!b) return -1;
+      const a = performance.now(); b.click();
+      for (let i = 0; i < 300 && !document.querySelector('.an__bcard .an__busy, .an__bcard svg, .an__bcard .an__note'); i++) await new Promise(r => setTimeout(r, 10));
+      await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))); return performance.now() - a;
+    }));
+    await page.keyboard.press('Control+z'); await page.waitForTimeout(300);
+    await page.evaluate(() => [...document.querySelectorAll('button')].find(e => e.textContent.includes('‹ Ερωτήσεις'))?.click()); await page.waitForTimeout(200);
+  }
+  R['Αναλύσεις › πίνακας ελέγχου'] = med(xs.board);
   R['Αναλύσεις › άνοιγμα ερώτησης από την γκαλερί'] = med(xs.card); R['Αναλύσεις › Λίστα δεδομένων'] = med(xs.list); R['Αναλύσεις › πίσω στις ερωτήσεις'] = med(xs.back); R['Αναλύσεις › έτοιμη ανάλυση'] = med(xs.ready);
 }
 R['σφάλματα σελίδας'] = errors.length;
