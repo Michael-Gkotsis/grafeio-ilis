@@ -1,5 +1,6 @@
 /*
- * The size of the soldier card (PR 2.31, M-12): up to the side menu, or the width the user dragged (`--card-w`, px).
+ * The size of the soldier card (PR 2.31, M-12): 40% of the window (at least 620 px), or the width the user dragged
+ *   (`--card-w`, px). Michael 15/12 21:29: the card up to the side menu was too big and left the space empty.
  * Does NOT: touch the phone layout (below 768 px the card stays a bottom sheet) or the cadre card.
  * Owner layer: renderer/widgets/person-sheet. Imported by widgets.css into layer(widgets), after layer(shared-ui) that sets `.ui-sheet`.
  * Why: `data-card` is set on <html> only while the soldier card is open, so no other sheet changes.
@@ -7,8 +8,8 @@
  */
 @media (min-width: 768px) {
   :root[data-card] .ui-sheet {
-    width: min(var(--card-w, calc(100vw - var(--side-w))), 100%);
-    min-width: min(520px, 100%);
+    width: min(var(--card-w, max(40vw, 620px)), 100%); /* CARD_SHARE and CARD_MIN in shared/lib/cardPrefs.ts */
+    min-width: min(620px, 100%);
   }
 }
 .card-grip {

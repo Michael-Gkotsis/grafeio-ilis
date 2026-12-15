@@ -587,6 +587,33 @@ const statusLists = {
   }
 };
 
+// PA.2: the switch Στρατιώτες / Στελέχη / Όλοι on Ιατρικά, Ποινές, Άδειες and Κινήσεις, with the tiles «Ενεργές τώρα» (the picture of each page, then each
+// view, a kind tile pressed, and the line the cadre get on another inner tab). A build without the switch skips each state.
+const statusWho = {
+  name: 'Καταστάσεις › Στρατιώτες / Στελέχη / Όλοι',
+  run: async S => {
+    await S.nav('Σήμερα');
+    if (await S.page.locator('.sidenav').isVisible()) await S.openGroup();
+    for (const kind of ['Ιατρικά', 'Ποινές', 'Άδειες', 'Κινήσεις']) {
+      const need = async () => { if (!(await S.navHas(kind))) throw new Error('no menu row ' + kind); await S.nav(kind); if (!(await S.page.locator('.stwho__seg').count())) throw new Error('no switch'); };
+      await S.state(kind + ' tiles (soldiers)', need, { close: false });
+      for (const view of ['Στελέχη', 'Όλοι']) {
+        await S.state(kind + ' view ' + view, async () => { await need(); await S.click(view, '.stwho__seg'); }, { close: false });
+      }
+      await S.state(kind + ' kind tile pressed', async () => {
+        await need(); await S.click('Όλοι', '.stwho__seg');
+        const second = S.page.locator('.stwho__tile').nth(1); if (!(await second.count())) throw new Error('only one tile');
+        await second.click(); await S.quiet();
+      }, { close: false });
+      await S.state(kind + ' Στελέχη on another inner tab', async () => {
+        await need(); await S.click('Στελέχη', '.stwho__seg');
+        const other = S.page.locator('.main .ui-seg button').nth(1); await other.click(); await S.quiet();
+      }, { close: false });
+    }
+    await S.nav('Σήμερα');
+  }
+};
+
 // PE.1: «Λήξεις». It opens with Ctrl+K from «Σήμερα» (in both builds; PA.1 gave it a menu row too, walked by `statusLists`); then a kind chip, the range, and its two windows.
 const ends = {
   name: 'Λήξεις',
@@ -816,6 +843,6 @@ const today = screen('Σήμερα', async S => {
 
 export const GROUPS = [
   today, people, cadre, guard, guardClear, guardWho, guardExport, outs, outsSave, outsMore, medical, strength,
-  hkai, weapons, vehicles, weaponsAsk, forms, notes, settings, settingsBackups, settingsUpdates, settingsFiles, settingsPending, settingsLevel, exchange, analyses, statusLists, ends, childOffice, settingsCards, settingsSourcesEsso, dutyBlocks, history, guide,
+  hkai, weapons, vehicles, weaponsAsk, forms, notes, settings, settingsBackups, settingsUpdates, settingsFiles, settingsPending, settingsLevel, exchange, analyses, statusLists, statusWho, ends, childOffice, settingsCards, settingsSourcesEsso, dutyBlocks, history, guide,
   diag, more
 ];

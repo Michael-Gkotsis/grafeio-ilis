@@ -17,6 +17,7 @@ import { RkName, rkShort } from '../../../entities/person';
 import { StatusFixDialog } from '../../../features/fix-status';
 import { LeaveEndDialog } from '../../../features/leave-end';
 import { KIND_LISTS, LISTS_TAB, ListEditor } from '../../../features/list-edit';
+import type { ListExtras } from '../../../shared/lib/listExtras';
 import { Badge, Button, DateBar, Dialog, PageHeader, Segmented, Strip } from '../../../shared/ui';
 import { detailTxt, emptyTxt, punByTxt, skipTxt } from '../model/view';
 import { useRecordList, type RecordListModel } from '../model/useRecordList';
@@ -26,6 +27,8 @@ import { PunTextDialog } from './PunTextDialog';
 export interface RecordListProps {
   /** 'med' is the «Ιατρικά» screen, 'pun' the «Ποινές» tab of the ΗΚΑΙ. */
   mode: 'med' | 'pun';
+  /** PA.2: what the status page adds around the list (tiles, cadre rows, a kind filter); none = as before. */
+  extras?: ListExtras;
 }
 
 /** Header, tab switch and (for «Μεταβολές ημέρας») the day bar. */
@@ -273,8 +276,8 @@ function stopDialog(m: RecordListModel, stop: Status) {
   );
 }
 
-export function RecordList({ mode }: RecordListProps) {
-  const m = useRecordList(mode);
+export function RecordList({ mode, extras }: RecordListProps) {
+  const m = useRecordList(mode, extras?.kind);
   const { list, tab, today, chDay, stop, txt, setTxt, end, setEnd, fix, setFix, listsTab } = m;
   // PA.1: the last inner tab is the editor of this page's lists (the same card as Ρυθμίσεις › Λίστες)
   if (listsTab)
@@ -287,20 +290,26 @@ export function RecordList({ mode }: RecordListProps) {
   return (
     <div>
       {recordHead(m)}
-      {recordSearch(m)}
-      {medFilters(m)}
-      <div className="ui-card">
-        {list.length ? (
-          <ul className="rec">{list.map((s) => recordItem(m, s))}</ul>
-        ) : (
-          <div className="empty">{emptyTxt(mode, tab, today, chDay)}</div>
-        )}
-      </div>
+      {extras?.top}
+      {!extras?.hideList && (
+        <>
+          {recordSearch(m)}
+          {!extras?.top && medFilters(m)}
+          <div className="ui-card">
+            {list.length ? (
+              <ul className="rec">{list.map((s) => recordItem(m, s))}</ul>
+            ) : (
+              <div className="empty">{emptyTxt(mode, tab, today, chDay)}</div>
+            )}
+          </div>
+        </>
+      )}
+      {extras?.below}
       {stop && stopDialog(m, stop)}
       {txt && <PunTextDialog st={txt} onClose={() => setTxt(null)} />}
       {end && <LeaveEndDialog st={end} onClose={() => setEnd(null)} />}
       {fix && <StatusFixDialog st={fix} onClose={() => setFix(null)} />}
-      {tab === 'med' && (
+      {tab === 'med' && !extras?.hideList && (
         <p className="note" style={{ marginTop: '8px' }}>
           ΕΟ = ελεύθερος ορθοστασίας, ΕΑ = ελεύθερος ασκήσεων, ΕΥ = ελεύθερος υπηρεσίας. ΣΤΕΠ = εισαγωγή ΣΤΕΠ.
         </p>
