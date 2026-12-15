@@ -9,6 +9,7 @@
 import { DATA } from '../../app/paths';
 import { loadOrg, saveOrg } from './orgDisk';
 import { takeEnv } from './ipc';
+import { refreshFacts } from './facts';
 import { pollFolder } from './service';
 
 const EVERY = 5 * 60 * 1000;
@@ -19,7 +20,10 @@ export function pollOnce(): void {
     const org = loadOrg(DATA);
     if (!org.folder) return;
     const r = pollFolder(takeEnv(), org, org.folder);
-    if (r.lines.some((l) => l.status === 'new')) saveOrg(DATA, r.org);
+    if (r.lines.some((l) => l.status === 'new')) {
+      saveOrg(DATA, r.org);
+      void refreshFacts();
+    }
   } catch (e) {
     console.error('org: κοινός φάκελος', e);
   }
@@ -28,5 +32,6 @@ export function pollOnce(): void {
 /** Starts the polling: one round now, then every 5 minutes. */
 export function startOrgPoll(): void {
   pollOnce();
+  void refreshFacts();
   setInterval(pollOnce, EVERY).unref();
 }

@@ -2,7 +2,7 @@
 //
 // Purpose: `loadMirror` (a copy as an `AppState`), `officeRowsOf`, `mergedOf`; run by the worker (`mirrorState`,
 //   `officeRows`, `mergedState`).
-// Does NOT: write the copy file. It reads the bytes, puts them in a TEMP folder and opens that with `Store`
+// Does NOT: write the copy file (`officeRowsOf` reads the facts copy first: shared/facts). It reads the bytes, puts them in a TEMP folder and opens that with `Store`
 //   (migrations and the flushes of `open` write only there); the temp folder is removed at once.
 // Owner layer: main (architecture), `shared/db`. No Electron.
 // Why: a copy of another office must never change (CLAUDE.md levels brief): the next package is compared with it, and
@@ -16,6 +16,8 @@ import type { Settings } from '../../../core/model/settings';
 import type { AppState } from '../../../shared/domain';
 import type { ISODate } from '../../../shared/dates';
 import type { OrgRowLine } from '../../../shared/ipc/org';
+import { readFacts } from '../facts/facts';
+import { seriesRow } from '../../../core/facts';
 import { Store } from './store';
 
 const copyFile = (dataDir: string, id: string): string => path.join(dataDir, 'orgs', id, 'ilh.db');
@@ -48,10 +50,13 @@ export async function officeRowsOf(
 ): Promise<OrgRowLine[]> {
   const lines: OrgRowLine[] = [];
   for (const office of children) {
-    const state = await loadMirror(dataDir, wasm, office.id);
+    // the facts copy (shared/facts) holds the same numbers as `officeRow`; no database is opened when it covers the day
+    const fact = readFacts(dataDir, office.id);
+    const quick = fact ? seriesRow(fact.series, date) : null;
+    const state = quick ? null : await loadMirror(dataDir, wasm, office.id);
     lines.push({
       office,
-      row: state ? officeRow(state, date) : null,
+      row: quick ?? (state ? officeRow(state, date) : null),
       last: office.last,
       fresh: freshness(office.last?.at, date, remindDays),
     });
