@@ -7,7 +7,7 @@
 // Covering test: test/screens-settings-guide.test.ts, test/settings-clock-view.test.ts.
 import { DOW_FULL, FIX_MAX, dmy, durLabel, utcLabel, weekday } from '../../../../../shared/dates';
 import { Alert, Button, Card, Segmented, Select, type ValueEvent } from '../../../../shared/ui';
-import { fixAfter, fixText, fixTxt, hm } from '../../model/clockView';
+import { DATE_FIX, fixAfter, fixText, fixTxt, hm, stepLabel, type FixStep } from '../../model/clockView';
 import { useClock } from '../../model/useClock';
 import { prefRow } from './prefRow';
 
@@ -44,7 +44,7 @@ function clockCard(m: ClockModel) {
           <span>
             Η ώρα των Windows διαφέρει {durLabel(vs)} από την ώρα της εφαρμογής. Η εφαρμογή μετρά με {zname}
             {fix ? ' και διόρθωση ' + fixTxt(fix) : ''}. Αν η ώρα πάνω είναι λάθος, διάλεξε «Όπως τα Windows» ή βάλε
-            διόρθωση.
+            διόρθωση. {DATE_FIX}
           </span>
         </Alert>
       )}
@@ -53,7 +53,7 @@ function clockCard(m: ClockModel) {
 }
 
 /** One correction button: its label, the delta and whether the limit disables it. */
-function fixButton(m: ClockModel, label: string, delta: -60 | -1 | 1 | 60) {
+function fixButton(m: ClockModel, delta: FixStep) {
   const { fix, save } = m;
   const next = fixAfter(fix, delta);
   return (
@@ -62,27 +62,31 @@ function fixButton(m: ClockModel, label: string, delta: -60 | -1 | 1 | 60) {
       variant="outline"
       disabled={delta < 0 ? fix <= -FIX_MAX : fix >= FIX_MAX}
       why="Όριο ±12 ώρες"
-      onClick={() => save({ clockFix: next }, fixText(next))}
+      onClick={() => save({ clockFix: next }, fixText(next), true)}
     >
-      {label}
+      {stepLabel(delta)}
     </Button>
   );
 }
 
-/** The correction control: −60′, −1′, the value, +1′, +60′ and «Μηδένισε». */
+/** The correction control: −6 ώρες … −1′, the value, +1′ … +6 ώρες and «Μηδένισε». */
 function fixControl(m: ClockModel) {
   const { fix, save } = m;
   return (
     <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
-      {fixButton(m, '−60′', -60)}
-      {fixButton(m, '−1′', -1)}
+      {fixButton(m, -360)}
+      {fixButton(m, -60)}
+      {fixButton(m, -10)}
+      {fixButton(m, -1)}
       <b className="mono-lg" style={{ minWidth: '70px', textAlign: 'center' }}>
         {fixTxt(fix)}
       </b>
-      {fixButton(m, '+1′', 1)}
-      {fixButton(m, '+60′', 60)}
+      {fixButton(m, 1)}
+      {fixButton(m, 10)}
+      {fixButton(m, 60)}
+      {fixButton(m, 360)}
       {fix !== 0 && (
-        <Button size="sm" variant="ghost" onClick={() => save({ clockFix: 0 }, 'Διόρθωση ώρας: καμία')}>
+        <Button size="sm" variant="ghost" onClick={() => save({ clockFix: 0 }, 'Διόρθωση ώρας: καμία', true)}>
           Μηδένισε
         </Button>
       )}
@@ -131,7 +135,8 @@ function settingsCard(m: ClockModel) {
       {prefRow(
         'Διόρθωση ώρας',
         'Αν το ρολόι του PC πάει μπροστά ή πίσω και δεν μπορείς να το αλλάξεις (χωρίς δικαιώματα διαχειριστή). ' +
-          '0 = χωρίς διόρθωση.',
+          '0 = χωρίς διόρθωση. ' +
+          DATE_FIX,
         fixControl(m),
       )}
     </Card>

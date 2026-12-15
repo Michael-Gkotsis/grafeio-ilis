@@ -8,6 +8,7 @@ import { useState } from 'react';
 import type { AssetFilter } from '../../../../core/assets/assets';
 import { useToast, warnN } from '../../../shared/ui';
 import type { RegistryMode } from './useRegistryRows';
+import { fileWhere } from '../../../shared/lib/folderTail';
 
 /** What the export needs to know about the screen. */
 export interface ExportView {
@@ -41,7 +42,7 @@ export function useRegistryExport(v: ExportView) {
         toast({
           text:
             'Βγήκε ' +
-            r.file.split(/[\\/]/).pop() +
+            fileWhere(r.file) +
             ': ένα φύλλο ανά τύπο όπλου, ένα ανά κατηγορία υλικού και ΣΥΝΟΛΑ (όπως φαίνεται το φίλτρο).',
         });
     } finally {

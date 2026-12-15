@@ -23,8 +23,9 @@ export function useClock() {
   const fix = state.settings.clockFix || 0;
   const mode = clockMode(tz, pickOther);
   const zones = useMemo(zoneList, []);
-  const save = (patch: { tz?: string; clockFix?: number }, text: string) =>
-    run({ t: 'setSettings', settings: patch, text }, text);
+  // `quiet`: no toast (the correction buttons: the value is on the card, and a toast would stack over the buttons, P-226)
+  const save = (patch: { tz?: string; clockFix?: number }, text: string, quiet = false) =>
+    run({ t: 'setSettings', settings: patch, text }, quiet ? false : text);
   const now = nowParts();
   const os = osParts();
   const vs = appVsOs();

@@ -9,6 +9,7 @@ import type { AppState } from '../../../../shared/domain';
 import { hdDocOf } from '../../../../shared/hd';
 import { rowsOf } from '../../../../shared/reports';
 import type { Done, Item } from './items';
+import { fileWhere } from '../../../shared/lib/folderTail';
 
 /** What `exportAll` needs from the dialog. `sync` re-reads the state after the files are made. */
 export interface ExportAllCtx {
@@ -72,7 +73,7 @@ export async function exportAll(c: ExportAllCtx, print: boolean) {
           ok: true,
           text:
             (printNow(it, print) ? 'Στην εκτύπωση: ' : 'Βγήκε: ') +
-            r.file.split(/[\\/]/).pop() +
+            (printNow(it, print) ? r.file.split(/[\\/]/).pop() : fileWhere(r.file)) +
             (r.ok && r.warnings.length ? ' · ⚠ ' + r.warnings.join(' · ') : ''),
           file: r.file,
         },
