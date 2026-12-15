@@ -145,9 +145,8 @@ describe('PR 2.20b: a write goes to the sheet of its month', () => {
     const wb = await Workbook.blank('ΝΟΕΜΒΡΙΟΣ');
     for (const sh of sheets) {
       const ws = sh.name === 'ΝΟΕΜΒΡΙΟΣ' ? await wb.sheet(sh.name) : await wb.addSheet(sh.name);
-      sh.rows.forEach((row, r) =>
-        row.forEach((v, c) => v != null && ws.set(colName(c + 1) + (r + 1), v as string | number)),
-      );
+      for (const [r, row] of sh.rows.entries())
+        for (const [c, v] of row.entries()) if (v != null) ws.set(colName(c + 1) + (r + 1), v as string | number);
     }
     fs.writeFileSync(file, await wb.save());
     const b: SourceBinding = { ...bindOf(sheets[0]), file };
