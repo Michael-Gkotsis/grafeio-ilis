@@ -13,7 +13,7 @@ import { checkSheet } from '../../../shared/lib/sheets/check';
 import { useStore } from '../../../shared/model';
 import { checkColsOf } from '../../../../core/duty/checkCols';
 import { cadreTotals, checkKinds, checkRows, colsPatch, idleDays, type CheckSort } from './checkView';
-import { limitInfo } from './limit';
+import { limitDay, limitInfo } from './limit';
 import type { DutyMonth } from './useDutyMonth';
 
 /**
@@ -53,7 +53,7 @@ export function useDutyCheck(m: DutyMonth) {
         (pid) => idleDays(allSt, pid, today),
         hol,
         sk,
-        (p) => limitInfo(state, today, p),
+        (p) => limitInfo(state, limitDay(today, ym, allM), p),
         cadreTotals(state, ym, allM),
       ),
     [

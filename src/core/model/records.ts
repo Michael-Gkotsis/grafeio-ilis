@@ -74,6 +74,11 @@ export interface DutyFix {
 export interface SeatlessDuty {
   pid: number;
   kind: DutyKind;
+  /**
+   * The own service the old duty belongs to (`b:<id>`, the fairness key of `dutyType`): it counts in the column of
+   * that service. Optional and additive (PR 2.20, P-036): an older version reads the duty as `kind` only.
+   */
+  t?: string;
 }
 /** Seatless duties per day. */
 export type DutyLog = Record<ISODate, SeatlessDuty[]>;

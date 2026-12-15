@@ -44,12 +44,12 @@ export function dutyTab(m: PersonSheetModel, view: PersonSheetView, pid: number)
         </h3>
         {duties.length ? (
           <ul className="hist">
-            {duties.map(({ d, x, kind, h, twice }) => (
+            {duties.map(({ d, x, kind, svc, h, twice }) => (
               <li key={d + (x?.k || kind)}>
                 <span className="num">
                   {dow(d)} {dm(d)}
                 </span>
-                {x ? x.label : KIND_NAME[kind] + ' χωρίς θέση (από Excel)'}
+                {x ? x.label : (svc || KIND_NAME[kind]) + ' χωρίς θέση (από Excel)'}
                 {h && (
                   <>
                     {' '}

@@ -727,7 +727,7 @@ async function applyKind(
         ws.setNumber(at, toSerial(v.date, wb.date1904), await wb.dateStyle(ws.style(at) ?? plain ?? null));
         return;
       }
-      ws.set(at, v);
+      ws.set(at, v, kind === 'duties'); // seat codes of the duty check stay exact, «Θ1β» (rule 2, PR 2.20 Q10)
       if (plain != null && ws.style(at) == null) ws.setStyle(at, plain);
     };
     if (!had && !create) return { error: 'Δεν υπάρχει φύλλο «' + b.sheet + '» στο ' + path.basename(b.file) };

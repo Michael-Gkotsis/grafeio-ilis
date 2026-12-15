@@ -23,6 +23,7 @@ import {
   dutyMin,
   isEpop,
   offDayBlock,
+  postsOn,
   seatPeople,
   statusesFrom,
   type CapCol,
@@ -110,10 +111,14 @@ export const afWhyOf = (locked: boolean, nPeople: number, nEmpty: number): strin
 export const pskOf = (date: ISODate): ISODate[] | null =>
   [5, 6, 0].includes(parseD(date).getDay()) ? pskDays(date) : null;
 
-/** Number of empty seats on a day. */
-export const emptyOn = (state: AppState, posts: Post[], d: ISODate): number => {
+/**
+ * Number of empty seats on a day.
+ * @decision PR 2.20 (P-142): the seats are those OF THAT DAY (`postsOn`), not of the open day: a service that starts or
+ *   ends between the days of the strip must not give a full day «5 κενές».
+ */
+export const emptyOn = (state: AppState, d: ISODate): number => {
   const gd = state.guards[d] || {};
-  return posts.filter((x) => !gd[x.k]).length;
+  return postsOn(state.settings, d).filter((x) => !gd[x.k]).length;
 };
 
 /** Exceptions («Εξαιρέσεις») that are in force today or come. */
