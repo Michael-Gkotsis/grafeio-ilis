@@ -4,7 +4,7 @@
 // Does NOT: write a name on a paper: the duty list, ΦΡΟΥΡΑ and the other Excel and Word files keep `shortName`.
 // Owner layer: renderer/pages/guard. Why: with 30 men on leave the sergeant saw «ΑΡΒΑΝΙΤΗΣ Α.» in two seats and thought a man
 //   on leave was on duty: they were ΑΠΟΣΤΟΛΟΣ and ΑΝΔΡΕΑΣ. `fullName` adds «του <πατρώνυμο>» for the same last AND first name.
-// Covering test: test/pr219-names.test.ts.
+// Covering test: test/pr219-rules.test.ts.
 import { fullName, shortName, type Person } from '../../../../shared/domain';
 
 /** The short name without the father's name: the key two men can share. */

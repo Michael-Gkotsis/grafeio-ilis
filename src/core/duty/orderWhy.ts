@@ -7,7 +7,7 @@
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: ΔΕΛΗΣ was first one day after his ΕΥ and the sergeant could not tell why. The numbers are the ones `whyText` and
 //   the order use (`fairMap`), read once for the whole list, not once for each person.
-// Covering test: test/pr219-order-why.test.ts.
+// Covering test: test/pr219-rules.test.ts.
 import { addDays, daysBetween, dm, type ISODate } from '../lib/dates';
 import type { AppState } from '../model/state';
 import { type Status, TYPES } from '../model/status';
@@ -73,8 +73,9 @@ export function orderWhy(
 ): Map<number, string> {
   const out = new Map<number, string>();
   if (!ids.length) return out;
-  const pool = new Set(dutyPool(s).map((p) => p.id));
-  const fair = fairMap(s, dutyPool(s), date, planFor(s, date));
+  const people = dutyPool(s);
+  const pool = new Set(people.map((p) => p.id));
+  const fair = fairMap(s, people, date, planFor(s, date));
   const key = isHol(s.settings, date) ? (f: Fair) => f.hol : (f: Fair) => f.total;
   const inPool = ref.filter((id) => pool.has(id) && fair.has(id));
   const least = inPool.length ? Math.min(...inPool.map((id) => key(fair.get(id)!))) : 0;

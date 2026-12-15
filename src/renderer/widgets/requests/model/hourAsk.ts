@@ -3,7 +3,7 @@
 // Does NOT: approve anything (the command `decideRequest` / `approveMany` with `fromTime` does) or check the hour (`normTime`).
 // Owner layer: renderer/widgets/requests. Why: a leave from a request has no departure hour, so the rule «no duty that ends
 //   after he leaves» had nothing to check, and a man was offered a 24-hour duty that ends on the morning of his leave.
-// Covering test: test/pr219-leave-hour.test.ts.
+// Covering test: test/pr219-rules.test.ts.
 import { dayTimes } from '../../../../core/outs/dayTimes';
 import { hasTimes } from '../../../../core/statuses/hours';
 import type { AppState, PersonRequest } from '../../../../shared/domain';

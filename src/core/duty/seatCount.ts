@@ -6,7 +6,7 @@
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: the seat said «3 υπηρεσίες» (all months), the picker «0 υπηρεσίες τον μήνα» on the 1st day of the month: two
 //   functions, two numbers. Now both screens call this one.
-// Covering test: test/pr219-seat-count.test.ts.
+// Covering test: test/pr219-rules.test.ts.
 import type { ISODate } from '../lib/dates';
 import type { AppState } from '../model/state';
 import type { dutyIndexOf } from './dutyIndex';

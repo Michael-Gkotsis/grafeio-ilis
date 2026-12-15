@@ -6,7 +6,7 @@
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: the app wrote the permanent men on every Saturday, Sunday and holiday and let the same men go out with no word.
 //   `settings.fixedNoWk[k]` (optional; missing = on = as before) turns the weekend and holidays off for one post.
-// Covering test: test/pr219-fixed-weekend.test.ts.
+// Covering test: test/pr219-rules.test.ts.
 import type { ISODate } from '../lib/dates';
 import type { AppState } from '../model/state';
 import { isHol } from './holidays';

@@ -4,7 +4,7 @@
 // Does NOT: judge a rule or draw (ui/PostRow.tsx and ui/SeatPickRows.tsx do).
 // Owner layer: renderer/pages/guard. Why: the sergeant checks at a glance that no Ι4 has a duty, and saw three different
 //   counts for one man in one window.
-// Covering test: test/pr219-seat-count.test.ts.
+// Covering test: test/pr219-rules.test.ts.
 import type { ISODate } from '../../../../shared/dates';
 import type { AppState, Person } from '../../../../shared/domain';
 import type { dutyIndexOf } from '../../../../core/duty/dutyIndex';
