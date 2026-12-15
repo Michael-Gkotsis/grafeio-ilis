@@ -235,7 +235,7 @@ export function MonthCalView() {
         <MonthGrid
           days={C.model.days}
           rows={rows}
-          headLabel={calTitle(F.find, rows.length)}
+          headLabel={calTitle(F.find, rows.length, F.settings)}
           todayN={todayNOf(C.ym, today)}
           tailLabel="Υπ."
           label={'Ημερολόγιο μήνα ' + monthLabel(C.ym)}

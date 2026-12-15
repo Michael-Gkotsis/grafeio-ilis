@@ -8,10 +8,11 @@
 // Covering test: test/reports-pick-step.test.ts, test/rep-page.test.ts, test/screens-dialogs-forms.test.ts.
 import { memo, useCallback, useMemo, useRef, type CSSProperties } from 'react';
 import { dm } from '../../../../shared/dates';
-import type { Person, Status } from '../../../../shared/domain';
+import { roomWord, type Person, type Status } from '../../../../shared/domain';
 import { rankTxt, statusLbl } from '../../../../shared/ranks';
 import { rowNoun, type RepKind, type Row } from '../../../../shared/reports';
 import { PersonPicker } from '../../../entities/person';
+import { useStore } from '../../../shared/model';
 import { Button, VirtualList, useViewportHeight } from '../../../shared/ui';
 import { nameOf } from '../model/text';
 import type { PickModel } from '../model/usePick';
@@ -45,11 +46,12 @@ interface PickRowProps {
 
 const PickRow = memo(function PickRow({ x: row, i, kind, onSwap, onX, onNever, times, style, grp }: PickRowProps) {
   const x = row as RowView;
+  const { state } = useStore();
   const t = times ? times[x.id] || 0 : -1;
   const nm = nameOf(row);
   const info = [
     rankTxt(x),
-    kind !== 'cadre' && x.room != null ? 'Θ' + x.room : '',
+    kind !== 'cadre' && x.room != null ? roomWord(state.settings, x.room) : '',
     kind === 'status' && x.st ? statusLbl(x.st) + ' ' + dm(x.st.from) + '–' + (x.st.open ? '…' : dm(x.st.to)) : '',
     kind === 'duty' && x.seat ? x.seat.label : '',
     kind === 'weapon' ? x.weapon || '' : '',

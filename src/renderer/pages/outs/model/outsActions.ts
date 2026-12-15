@@ -72,7 +72,7 @@ export function makeByRooms(a: ActionsIn) {
     toast({
       text:
         'Πρόταση: θάλαμοι ' +
-        roomsTxt(rooms) +
+        roomsTxt(rooms, a.state.settings) +
         ' έξω (' +
         Object.keys(n).length +
         '). ' +

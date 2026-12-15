@@ -66,7 +66,7 @@ export function PersonPicker(props: PersonPickerProps) {
         <div className="picker__rooms">
           {v.rooms.map((r) => (
             <button key={r.room} type="button" className="picker__room" onClick={() => v.pickRoom(r.ids)}>
-              + Όλος ο Θ{r.room} ({r.ids.length})
+              + Όλος ο {r.label} ({r.ids.length})
             </button>
           ))}
         </div>

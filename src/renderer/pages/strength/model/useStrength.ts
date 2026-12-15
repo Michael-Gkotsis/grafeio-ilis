@@ -37,7 +37,7 @@ export function useStrength() {
   const [open, setOpen] = useState<Partial<Record<SvCat, boolean>>>({});
   const units = useMemo(() => platoonsOf(state.settings).map((u) => platoonShort(u.name)), [state.settings]);
   const found = useMemo(
-    () => (dq.trim() ? new Set(searchPeople(state.people, dq).map((p) => p.id)) : null),
+    () => (dq.trim() ? new Set(searchPeople(state.people, dq, state.settings).map((p) => p.id)) : null),
     [state.people, dq],
   );
   const filtering = !!found || !!unit;

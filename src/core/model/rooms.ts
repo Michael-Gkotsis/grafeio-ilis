@@ -14,11 +14,15 @@ export interface Platoon {
   name: string;
   rooms: number[];
 }
-/** n rooms, per rooms in each platoon; platoons: the user's own list (overrides the derived one). */
+/**
+ * n rooms (0 = the unit has no rooms), per rooms in each platoon; platoons: the user's own list (overrides the derived
+ * one); names: PR 2.29, additive, the own name of room i + 1 at index i ('' = «Θ4» as always; an older version ignores it).
+ */
 export interface RoomSettings {
   n: number;
   per: number;
   platoons?: Platoon[];
+  names?: string[];
 }
 export const DEFAULT_ROOMS: RoomSettings = { n: 8, per: 4 };
 /** Platoons from the two numbers: rooms 1..n in groups of `per` (at least 1), named «1ος Ουλαμός», «2ος Ουλαμός»… */

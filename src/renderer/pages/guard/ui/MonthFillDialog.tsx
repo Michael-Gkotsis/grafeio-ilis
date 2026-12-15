@@ -132,16 +132,18 @@ function pickView(F: MonthFill, onClose: () => void) {
         {option(F, 'own', 'Δικό μου διάστημα', 'από – έως, ως ' + MONTH_MAX + ' μέρες')}
       </div>
       {F.kind === 'own' && ownFields(F)}
-      <div className="month-fill__rooms">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={F.fr.open}
-          data-tip="Γεμίζει όλες τις μέρες μόνο από τους θαλάμους που θα διαλέξεις"
-        >
-          Μόνο από θαλάμους…{F.fr.tag}
-        </Button>
-      </div>
+      {F.fr.rooms && (
+        <div className="month-fill__rooms">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={F.fr.open}
+            data-tip="Γεμίζει όλες τις μέρες μόνο από τους θαλάμους που θα διαλέξεις"
+          >
+            Μόνο από θαλάμους…{F.fr.tag}
+          </Button>
+        </div>
+      )}
       {F.fr.dialog}
       {cur.error ? (
         <p className="note is-warn" role="status">

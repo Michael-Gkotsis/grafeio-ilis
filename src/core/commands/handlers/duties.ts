@@ -35,6 +35,7 @@ import { setGuard } from '../guards';
 import { exitsOn } from '../../duty/pickExit';
 import { run } from '../run';
 import { range } from '../statusText';
+import { roomList, type RoomsIn } from '../../model/roomNames';
 
 /** Auto-fill from some rooms only: whole numbers, no doubles, in order (empty or nothing = all). */
 const roomsOnly = (r?: number[]) => {
@@ -42,8 +43,8 @@ const roomsOnly = (r?: number[]) => {
   return v.length ? v : null;
 };
 /** « μόνο από τον θάλαμο Θ3» / « μόνο από τους θαλάμους Θ1, Θ2» for the history text; '' = all rooms. */
-const roomsTxt = (r: number[] | null) =>
-  r ? ' μόνο από ' + (r.length === 1 ? 'τον θάλαμο ' : 'τους θαλάμους ') + r.map((n) => 'Θ' + n).join(', ') : '';
+const roomsTxt = (r: number[] | null, st: RoomsIn) =>
+  r ? ' μόνο από ' + (r.length === 1 ? 'τον θάλαμο ' : 'τους θαλάμους ') + roomList(st, r) : '';
 
 /**
  * Handler of the command `assign`. `dropOut` (PR 2.19, P-156): the man has an exit or ΔΝ that day; it is taken away in
@@ -200,7 +201,7 @@ export function handleAutofillRange(s: AppState, c: CommandOf<'autofillRange'>, 
       'Υπηρεσίες ΠΣΚ ' +
       range(c.dates[0], c.dates[c.dates.length - 1]) +
       ': αυτόματη συμπλήρωση' +
-      roomsTxt(rm) +
+      roomsTxt(rm, s.settings) +
       ' (' +
       parts.join(', ') +
       ')' +
@@ -272,7 +273,7 @@ export function handleAutofill(s: AppState, c: CommandOf<'autofill'>): Result {
       ': αυτόματη συμπλήρωση ' +
       r.n +
       ' θέσεων' +
-      roomsTxt(rm) +
+      roomsTxt(rm, s.settings) +
       (r.empty.length ? ', ' + r.empty.length + ' έμειναν κενές (κανείς δεν επιτρέπεται)' : '') +
       (r.warn.length ? '. Χωρίς άλλη επιλογή: ' + r.warn.join('· ') : ''),
     files: ['Υπηρεσίες ' + dm(c.date), 'Έλεγχος υπηρεσιών'],

@@ -10,7 +10,7 @@
 import { rkShort } from '../../../entities/person';
 import { dm, dmy } from '../../../../shared/dates';
 import type { Asset } from '../../../../core/model/assets';
-import type { Person, Settings } from '../../../../shared/domain';
+import type { Person, RoomsIn, Settings } from '../../../../shared/domain';
 import { shortName, unitOf } from '../../../../shared/domain';
 import type { WeaponChange } from '../../../../shared/commands';
 import { byRoomName } from '../../../../shared/rosterLists';
@@ -198,6 +198,8 @@ export interface WeaponRowsQuery {
   onlySel: boolean;
   sel: Set<number>;
   sort: WeaponSort;
+  /** The room settings: a room is found by its own name too (PR 2.29). */
+  settings?: RoomsIn;
   /** The second weapons of the register: a person shows also when only one of them fits the filter. */
   seconds?: Map<number, Asset[]>;
 }
@@ -211,7 +213,7 @@ export function weaponRows(q: WeaponRowsQuery): Person[] {
         (p) =>
           place(p) &&
           weaponMatchX(filter, p, info, seconds) &&
-          personMatch(p, dq) &&
+          personMatch(p, dq, q.settings) &&
           (!reasonF || (p.active && isOut(info, p.id) && outReasonOf(info, p.id) === reasonF)),
       );
   const cmp = rowSorter(sort);

@@ -6,7 +6,7 @@
 // Covering test: test/screens-main.test.ts, test/perf.test.ts.
 import { memo, type CSSProperties } from 'react';
 import { DOW_FULL } from '../../../../shared/dates';
-import { fullName, WEEK, type Person, type Settings } from '../../../../shared/domain';
+import { fullName, roomWord, WEEK, type Person, type Settings } from '../../../../shared/domain';
 import { siOf } from '../../../../shared/si';
 import { cx } from '../../../shared/lib/cx';
 import { rkFull, rkPrefix, rkShort } from '../../../entities/person';
@@ -28,6 +28,8 @@ export interface WhoRowProps {
   hintTip?: string;
   hintBad?: boolean;
   lists: Settings['lists'];
+  /** The room settings, for the own room names (PR 2.29). */
+  rooms?: Settings['rooms'];
   style: CSSProperties;
   onCell: (p: Person, col: CapCol, c: CapCell) => void;
   onDay: (p: Person, d: number) => void;
@@ -38,7 +40,7 @@ export interface WhoRowProps {
 
 /** The line. The function keeps the name `Row` the render-count scripts know it by. */
 export const WhoRow = memo(function Row(props: WhoRowProps) {
-  const { p, own, cols, cells, none, odd, grid, hintTxt, hintTip, hintBad, lists, style } = props;
+  const { p, own, cols, cells, none, odd, grid, hintTxt, hintTip, hintBad, lists, rooms, style } = props;
   const { onCell, onDay, onReset, onNone, onOpen } = props;
   const hint = hintTxt ? { txt: hintTxt, tip: hintTip, bad: hintBad } : null;
   const days: number[] = p.offDays || [];
@@ -61,7 +63,7 @@ export const WhoRow = memo(function Row(props: WhoRowProps) {
           <b>{fullName(p)}</b>
         </button>
         <small>
-          {[rkPrefix(p, false), p.room != null && 'Θ' + p.room, p.si && 'Σ.Ι. ' + siOf(p, lists).text, p.post && 'πόστο ' + p.post]
+          {[rkPrefix(p, false), p.room != null && roomWord({ rooms }, p.room), p.si && 'Σ.Ι. ' + siOf(p, lists).text, p.post && 'πόστο ' + p.post]
             .filter(Boolean)
             .join(' · ')}
           {hint && (

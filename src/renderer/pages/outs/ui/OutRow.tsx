@@ -8,7 +8,7 @@ import { memo, useState, type CSSProperties } from 'react';
 import { RkName, rkFull } from '../../../entities/person';
 import { cx } from '../../../shared/lib/cx';
 import { Badge, Button } from '../../../shared/ui';
-import { TYPES, fullName, roomTxt, type Person, type Status } from '../../../../shared/domain';
+import { TYPES, fullName, roomTxt, type Person, type Settings, type Status } from '../../../../shared/domain';
 import { awayName } from '../../../../shared/outsStay';
 import { buttonWarn, pressNotes } from '../model/outsPress';
 import { OUT_OPTS, OUT_OPTS_SAT, type OutVal, type SunWhy } from '../model/view';
@@ -22,6 +22,8 @@ export const AWAY_TIP = 'Σε άδεια: δεν είναι ούτε εξοδο�
 export interface OutRowProps {
   p: Person;
   unit: string;
+  /** The room settings, for the own room names (PR 2.29). */
+  rooms?: Settings['rooms'];
   style: CSSProperties;
   /** Why the rules keep the person in (`null`: nothing). Such a person can still be picked, with a warning. */
   reason: string | null | undefined;
@@ -52,7 +54,7 @@ export interface OutRowProps {
 
 /** The line of one person. */
 export const OutRow = memo(function OutRow(props: OutRowProps) {
-  const { p, unit, style, reason, perm, auto, away, awayTxt, value, changed, onSet, onOpen, noDn, nextDuty, sat, sun, wkNote, note, onNote } =
+  const { p, unit, rooms, style, reason, perm, auto, away, awayTxt, value, changed, onSet, onOpen, noDn, nextDuty, sat, sun, wkNote, note, onNote } =
     props;
   // «+ Παρατήρηση»: the field shows when the person has a note, or after the click (UX v2 step 3)
   const [noting, setNoting] = useState(false);
@@ -65,7 +67,7 @@ export const OutRow = memo(function OutRow(props: OutRowProps) {
           </b>
         </button>
         <small>
-          {roomTxt(p)} · {unit}
+          {[roomTxt(p, { rooms }), unit].filter(Boolean).join(' · ')}
           {p.dn ? ' · δικαίωμα ΔΝ' : ''}
           {wkNote && ' · από ΔΝ ΣΚ'}
           {away ? (

@@ -7,6 +7,7 @@
 // Covering test: test/pr221-rooms.test.ts.
 import { useState } from 'react';
 import { useStore } from '../../../shared/model';
+import { ownRoomName } from '../../../../shared/domain';
 import { Button, Dialog, useToast } from '../../../shared/ui';
 import type { ISODate } from '../../../../shared/dates';
 import { dayTitle, ruleLine, startRooms, toDays, toggleRoom } from '../model/roomsDraft';
@@ -61,7 +62,7 @@ export function OutRoomsDialog({ days, rooms, onClose }: OutRoomsDialogProps) {
                 aria-pressed={draft[d].includes(r)}
                 onClick={() => setDraft((x) => toggleRoom(x, d, r))}
               >
-                {r}
+                {ownRoomName(state.settings, r) || r}
               </button>
             ))}
           </div>

@@ -113,7 +113,7 @@ export function StrengthScreen() {
               summary={g.groups.length ? g.groups.map((x) => x.label + ' ' + x.rows.length).join(' · ') : 'Κανείς'}
             >
               {g.groups.length ? (
-                g.groups.map((x) => <SvRows key={x.key} g={x} onOpen={(id: number) => nav.openPerson(id, s.ids())} />)
+                g.groups.map((x) => <SvRows key={x.key} g={x} settings={state.settings} onOpen={(id: number) => nav.openPerson(id, s.ids())} />)
               ) : (
                 <div className="empty">{filtering ? 'Κανείς με αυτά τα φίλτρα.' : 'Κανείς.'}</div>
               )}

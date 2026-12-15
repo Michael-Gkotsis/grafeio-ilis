@@ -9,6 +9,7 @@
 // Covering tests: test/values.test.ts.
 import type { VFilter } from '../model/reportTypes';
 import { unitOf } from '../model/settingsAccess';
+import { roomName, type RoomsIn } from '../model/roomNames';
 import type { AppState } from '../model/state';
 import { normGreek } from '../lib/text';
 import { type VCtx, type VSet, memo, unarmedSet } from './valueCtx';
@@ -75,11 +76,11 @@ export function filterChoices(s: AppState): { units: string[]; rooms: number[]; 
   };
 }
 /** The filter as text, for the list. */
-export function filterText(f?: VFilter): string {
+export function filterText(f?: VFilter, st?: RoomsIn): string {
   if (!hasFilter(f)) return '';
   return [
     f.unit,
-    f.room != null && 'Θ' + f.room,
+    f.room != null && roomName(st, f.room),
     f.rank,
     f.arm === 'armed' ? 'ένοπλοι' : f.arm === 'unarmed' ? 'άοπλοι' : '',
     f.who === 'soldiers' ? 'στρατιώτες' : f.who === 'cadre' ? 'στελέχη' : '',

@@ -175,6 +175,8 @@ export type Command =
   // one-off exemption from duties from–to (id: change an existing one); delSkip: delete
   | { t: 'setSkip'; pid: number; id?: string; from: ISODate; to: ISODate; why?: string }
   // «Χωρίς υπηρεσία ως…» (PR 2.4): many soldiers, from today to `to`, all duties or only the armed seats (`armed`), one undo
+  // «Βάλ' τους σε θάλαμο…» (PR 2.29): many soldiers get one room (null = none), one undo
+  | { t: 'moveRoom'; pids: number[]; room: number | null }
   | { t: 'skipMany'; pids: number[]; to: ISODate; armed?: boolean; why?: string }
   | { t: 'delSkip'; pid: number; id: string }
   // «Ημερολόγιο μήνα» (core/cadre/monthCal.ts): Έξοδος/ΔΝ (as the Εξοδούχοι: the command outs per day), exception from
