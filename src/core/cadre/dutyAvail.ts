@@ -13,11 +13,13 @@ import type { AppState } from '../model/state';
 import { cadreStatusOn } from './cadre';
 import { dutyCfgOf, inGroup, isOff, live, personOf, runsOn } from './dutyCfg';
 import { measureBlocks } from './measures';
+import { siBlock, stDoes } from './cadreWhoRules';
 import { monthIndex, type MonthIndex } from './plan';
 
 interface AvailEntry {
   nd: unknown;
   of: unknown;
+  cl: unknown;
   st: unknown;
   idx: Map<string, MonthIndex>;
   m: Map<string, number>;
@@ -29,8 +31,8 @@ const availCache = new WeakMap<object, AvailEntry>();
 function entryOf(s: AppState): AvailEntry {
   const key = s.cadreAbs || NO_ABS;
   let e = availCache.get(key);
-  if (!e || e.nd !== s.cadreNoDuty || e.of !== s.cadreDutyOf || e.st !== s.settings) {
-    e = { nd: s.cadreNoDuty, of: s.cadreDutyOf, st: s.settings, idx: new Map(), m: new Map() };
+  if (!e || e.nd !== s.cadreNoDuty || e.of !== s.cadreDutyOf || e.cl !== s.cadreList || e.st !== s.settings) {
+    e = { nd: s.cadreNoDuty, of: s.cadreDutyOf, cl: s.cadreList, st: s.settings, idx: new Map(), m: new Map() };
     availCache.set(key, e);
   }
   return e;
@@ -61,13 +63,14 @@ export function availShare(s: AppState, c: Cadre, ym: string): number {
   const free = (i: number): boolean => {
     const d = days[i].d;
     if (nd?.[i] || p.noDow?.includes(weekday(d)) || (p.none && live(p.none, d))) return false;
-    if (cells?.[i]) {
-      const sa = cadreStatusOn(s, c.id, d);
-      if (sa && sa.col !== 'yp') return false;
-    }
+    const sa = cells?.[i] ? cadreStatusOn(s, c.id, d) : undefined;
+    // PA.6a: a status counts per service, because «Σ.Ι. και καταστάσεις» can say «Ναι» for some of them
+    const stopped = !!sa && sa.col !== 'yp';
     return gs.some((g) =>
       g.services.some((v) =>
         runsOn(v, d) &&
+        !(stopped && sa && !stDoes(s, sa.abs.kind, sa.col, v.id)) &&
+        !siBlock(s, c, v) &&
         !(v.offOnly && !off) &&
         !(p.only && live(p.only, d) && !p.only.services.includes(v.id)) &&
         !(p.no24 && live(p.no24, d) && v.h24) &&

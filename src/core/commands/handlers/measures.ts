@@ -12,6 +12,7 @@ import { normGreek } from '../../lib/text';
 import { BUILTIN_MEASURES, builtinOf, measureItems } from '../../cadre/measureList';
 import { MEASURE_NAME_MAX, MEASURE_WARN_MAX, cleanStops, okDay, readMeasures } from '../../cadre/measureRead';
 import { cleanPerson, dutyCfgOf, newDutyId, personOf, serviceOf } from '../../cadre/dutyCfg';
+import { readCadreWho } from '../../cadre/cadreWhoRules';
 import type { CadreDutyPerson } from '../../model/cadreRecord';
 import type { Measure } from '../../model/measures';
 import type { AppState } from '../../model/state';
@@ -152,6 +153,17 @@ export function handleSetCadreSkip(s: AppState, c: CommandOf<'setCadreSkip'>, _c
   return {
     state: { ...s, cadreDutyOf: others },
     text: 'Ποιος κάνει τι: ' + rankTxt(x) + ' ' + x.last + ', ' + found.svc.short + ': ' + (c.on ? 'Όχι' : 'Ναι'),
+    files: [],
+  };
+}
+
+/** Handler of the command `setCadreWho`: stores the cleaned `settings.cadreWho` (no key when nothing differs from the default). */
+export function handleSetCadreWho(s: AppState, c: CommandOf<'setCadreWho'>, _ctx: Ctx): Result {
+  const { cadreWho: _old, ...rest } = s.settings;
+  const next = readCadreWho(c.cadreWho);
+  return {
+    state: { ...s, settings: { ...rest, ...(next ? { cadreWho: next } : {}) } },
+    text: c.text || 'Σ.Ι. και καταστάσεις στελεχών: αλλαγή',
     files: [],
   };
 }

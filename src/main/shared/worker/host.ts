@@ -21,6 +21,8 @@ import { listModelOf, listTry } from '../../tplLists';
 import { hkModelOf, mapModelOf, mapTry, sideModelOf } from '../../cellMapModel';
 import { mapSource } from '../../cellMapCarry';
 import { loadMirror, mergedOf, officeRowsOf } from '../db/mirror';
+import { applyChangesFile } from '../db/applyChanges';
+import { peekJournal } from '../db/journalPeek';
 import { runAnalysis } from '../db/analysis';
 import { makeFacts, staleFacts } from '../facts';
 import { buildTemplate, fillReport, placeSheets, previewReport, previewTemplate } from '../../reports';
@@ -92,6 +94,8 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
     (nodeRequire(path.join(__dirname, 'excel.js')) as typeof import('../../excel')).dutyCheck(state, ym),
   // office levels: copies of the offices below are read, never written
   mirrorState: (dir, wasm, id) => keepAmbient(loadMirror(dir, wasm, id)),
+  journalPeek: (wasm, file, ack) => peekJournal(wasm, file, ack),
+  applyChanges: (wasm, live, rows) => applyChangesFile(wasm, live, rows),
   officeRows: (dir, wasm, children, date, remindDays) =>
     keepAmbient(officeRowsOf(dir, wasm, children, date, remindDays)),
   makeFacts: (dir, wasm, id, today) => keepAmbient(makeFacts(dir, wasm, id, today)),

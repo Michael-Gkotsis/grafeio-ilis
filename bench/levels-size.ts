@@ -14,6 +14,10 @@ import { Store } from '../src/main/db';
 import { SCHEMA_VERSION } from '../src/main/shared/db/schema';
 import { loadMirror, mergedOf, officeRowsOf } from '../src/main/shared/db/mirror';
 import { makePack, readPack, takePack, type TakeEnv } from '../src/main/features/org/packs';
+import { makeChangePack, readAnyPack } from '../src/main/features/org/packs';
+import { applyChangesFile } from '../src/main/shared/db/applyChanges';
+import { peekJournal } from '../src/main/shared/db/journalPeek';
+import { apply } from '../src/shared/commands';
 import { daySeries, factsWindow } from '../src/core/facts';
 import { factsFile, makeFacts, readFacts } from '../src/main/shared/facts';
 import type { ChildOffice, OrgFile, PackMeta } from '../src/core/org';
@@ -89,6 +93,55 @@ async function onePack(bytes: Buffer, validate: TakeEnv['validate'], tmp: string
     if (!r.ok) throw new Error(r.error);
     return r;
   });
+}
+
+/** L2.6: one day of a company as a package of changes (autofill of tomorrow + 3 leaves): size, make, read, take (rows into a copy). */
+async function changePack(state: AppState, tmp: string): Promise<void> {
+  const dir = path.join(tmp, 'db-journal');
+  fs.mkdirSync(dir);
+  const store = new Store(dir, WASM);
+  await store.open();
+  store.commit(state);
+  store.setJournal({ office: 'off-0', desk: 'main' });
+  store.flush();
+  const file = path.join(dir, 'ilh.db');
+  const ack = (await peekJournal(WASM, file)).head;
+  const copy = path.join(tmp, 'change-copy.db');
+  const base = path.join(tmp, 'change-base.db'); // the copy the office above holds before the day
+  fs.copyFileSync(file, base);
+  const ctx = { today: END, newId: () => 'b' + Math.random().toString(36).slice(2) };
+  let day = apply(state, { t: 'autofill', date: addDays(END, 1) }, ctx).state;
+  for (const p of [5, 6, 7])
+    day = apply(day, { t: 'declare', cmd: { type: 'LEAVE', kind: 'Κανονική', pids: [p], from: END, to: addDays(END, 2) } }, ctx).state;
+  store.commit(day);
+  store.flush();
+  const peek = await peekJournal(WASM, file, { base: ack.base, n: ack.next - 1 });
+  const rows = peek.rows ?? [];
+  const kid = childOf(0);
+  const meta: PackMeta = {
+    v: 1,
+    from: kid,
+    to: self,
+    at: '2026-12-09T10:00',
+    schema: SCHEMA_VERSION,
+    appVersion: 'bench',
+    kind: 'changes',
+    seq: { base: ack.base, from: ack.next, to: peek.head.next - 1 },
+    desk: 'main',
+  };
+  const pack = await med('makeChangePack (1 day)', () => makeChangePack(meta, rows));
+  put('change package rows', rows.length);
+  put('change package KB', pack.length / 1024);
+  await med('readAnyPack (changes)', () => readAnyPack(pack));
+  const parsed = readAnyPack(pack);
+  if (!parsed.ok || !parsed.rows) throw new Error('change package not read');
+  const body = parsed.rows;
+  await med('take change package (rows into a copy, check, rename)', async () => {
+    fs.copyFileSync(base, copy);
+    const err = await applyChangesFile(WASM, copy, body);
+    if (err) throw new Error(err);
+  });
+  store.close();
 }
 
 async function mirrors(tmp: string, ownSettings: AppState['settings']): Promise<void> {
@@ -173,6 +226,7 @@ function hkaiBaseline(state: AppState): void {
     put('N / DAYS', `${N} / ${DAYS} (companies ${sizes.join(', ')})`);
     put('company db KB', main.bytes.length / 1024);
     await onePack(main.bytes, main.validate, tmp);
+    await changePack(main.state, tmp);
     await mirrors(tmp, main.state.settings);
     hkaiBaseline(main.state);
     await factsBaseline(main.state, tmp);

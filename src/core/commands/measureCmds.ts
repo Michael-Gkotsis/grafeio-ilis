@@ -8,6 +8,7 @@
 //   shape of an older command, so the undo patches of the previous version keep working.
 // Covering test: test/pa4-measures-core.test.ts (type-checked through `npm run typecheck`).
 import type { ISODate } from '../lib/dates';
+import type { CadreWho } from '../model/cadreRecord';
 import type { Measure } from '../model/measures';
 
 /** The measure of `saveMeasure`: no `id` = a new measure; `hidden` true hides it (refused while a member still has it). */
@@ -40,5 +41,12 @@ export type SetMemberMeasureCmd = {
  */
 export type SetCadreSkipCmd = { t: 'setCadreSkip'; cid: string; svc: string; on: boolean };
 
-/** The commands of the measures and of the cadre «Ποιος κάνει τι». */
-export type MeasureCmd = SaveMeasureCmd | SetMemberMeasureCmd | SetCadreSkipCmd;
+/**
+ * Command `setCadreWho` (PA.6a, «Σ.Ι. και καταστάσεις» of the cadre): `settings.cadreWho` becomes `cadreWho` (already cleaned of
+ * default cells by `core/cadre/cadreWhoRules.ts`; `undefined` = nothing stored). The only thing it writes. One undo.
+ * @see test/pa6-cadre-si-core.test.ts
+ */
+export type SetCadreWhoCmd = { t: 'setCadreWho'; cadreWho: CadreWho | undefined; text?: string };
+
+/** The commands of the measures and of the cadre «Ποιος κάνει τι» and «Σ.Ι. και καταστάσεις». */
+export type MeasureCmd = SaveMeasureCmd | SetMemberMeasureCmd | SetCadreSkipCmd | SetCadreWhoCmd;

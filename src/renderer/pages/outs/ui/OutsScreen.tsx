@@ -14,7 +14,7 @@ import { isSat } from '../../../../shared/weekend';
 import { weekendOf } from '../../../../core/outs/dayRooms';
 import { useOuts } from '../model/useOuts';
 import { savedOuts } from '../model/view';
-import { autoAlerts, backsBox, pendAlerts, roomsAlert } from './OutsAlerts';
+import { autoAlerts, BacksBox, pendAlerts, roomsAlert } from './OutsAlerts';
 import { confirmDialog } from './OutsConfirm';
 import { OutsDock, OutsPreview } from './OutsDock';
 import { useOutsFmt } from './OutsFmtSelect';
@@ -76,7 +76,7 @@ export function OutsScreen() {
       {pendAlerts(o)}
       {autoAlerts(o)}
       {roomsAlert(o, () => setRooms(true))}
-      {backsBox(o)}
+      <BacksBox o={o} />
       {outsNext(o)}
       {findBar(o)}
       {outsList(o)}

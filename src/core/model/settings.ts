@@ -23,7 +23,7 @@ import type { RoomSettings } from './rooms';
 import type { XlLook } from './xlLook';
 import type { FileNames } from './fileNames';
 import type { DocHead, HeadUse } from './docHead';
-import type { CadreDutyCfg, CadreLeaveCfg } from './cadreRecord';
+import type { CadreDutyCfg, CadreLeaveCfg, CadreWho } from './cadreRecord';
 import type { AssetCfg } from './assets';
 import type { TplProfile } from './tplStore';
 import type { StoredCellMap } from './cellMapStore';
@@ -46,6 +46,7 @@ export const isOutsAll = (st: { outsFmt?: OutsFmt | 'tab4' }) => st.outsFmt === 
 export interface Settings {
   assets?: Partial<AssetCfg>; // register of weapons, material and vehicles: categories, place words, warning days; missing = defaults of core/assets/assets.ts
   cadreDuty?: Partial<CadreDutyCfg>; // duties of the cadre: groups, services, limits (Settings › Υπηρεσίες στελεχών); missing = defaults of core/cadre/duty.ts
+  cadreWho?: CadreWho; // PA.6a: «Σ.Ι. και καταστάσεις» of the cadre: only the cells that differ from the default; missing = as before (core/cadre/cadreWhoRules.ts)
   cadreLeave?: Partial<CadreLeaveCfg>; // cadre leave and exemptions (Settings › Μονάδα και έντυπα); missing = defaults of core/cadre/balance.ts
   checkCols?: { onlyUsed?: boolean; forms?: 'active' | 'all' }; // «Έλεγχος υπηρεσιών»: «Μόνο όσες έχουν υπηρεσίες τον μήνα» and «Έντυπο» for the duty columns (list, grid, Excel); missing = as before (core/duty/checkCols.ts)
   fileNames?: FileNames; // file names: name, separator and date format (fileNames.ts)

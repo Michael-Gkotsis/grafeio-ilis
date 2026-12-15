@@ -1,0 +1,103 @@
+// Answers that go down (L2.7): the shape of an answer, and what the office above does with one.
+//
+// Purpose: `readAnswer` (from unknown JSON, never throws), `answerOf` (what a unit says about the copy of one child),
+//   `answerJson` (the object a file keeps) and `takeAnswer` (the org file after an answer: `acked`, or no `acked`).
+// Does NOT: gzip, read or write files (main/features/org/receipts.ts), open the journal (the caller gives its head and prunes
+//   the rows when `acked` moved), or read a clock.
+// Owner layer: core/org (no fs, no Electron, no React).
+// Why (the plan, Michael 15/12): an answer goes down after each package the unit takes; the company then sends only the rows
+//   above the answer and deletes the rows below it. An answer has its OWN file extension `.gila`, so an older app (that lists
+//   only `.gil`) never sees it. A missing number asks for a full package (`needFull`). The PC clock decides nothing: an answer
+//   that came late has a number below the one we have, and is ignored.
+// Covering test: test/levels-answers.test.ts.
+import { readOffice, readSeq } from './orgFile';
+import type { ChildOffice, Office, OrgFile, Seq } from './types';
+
+/** The meta of an answer file. `at` = local 'YYYY-MM-DDTHH:MM:SS'. */
+export interface AnswerMeta {
+  v: 1;
+  kind: 'answer';
+  from: Office;
+  to: Office;
+  at: string;
+  appVersion: string;
+}
+
+/** An answer: where the copy of the receiver stands (`seq`, null = unknown) and whether it needs a full package. */
+export interface Answer {
+  meta: AnswerMeta;
+  seq: Seq | null;
+  needFull: boolean;
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** An answer from unknown JSON, or null when it is not one. Only well-formed fields are kept. */
+export function readAnswer(json: unknown): Answer | null {
+  if (!isObj(json) || !isObj(json.meta)) return null;
+  const m = json.meta;
+  const from = readOffice(m.from);
+  const to = readOffice(m.to);
+  if (m.v !== 1 || m.kind !== 'answer' || !from || !to) return null;
+  if (typeof m.at !== 'string' || !m.at || typeof m.appVersion !== 'string') return null;
+  return {
+    meta: { v: 1, kind: 'answer', from, to, at: m.at, appVersion: m.appVersion },
+    seq: readSeq(json.seq) ?? null,
+    needFull: json.needFull === true,
+  };
+}
+
+/**
+ * What a unit says about its copy of `child`: the position, and whether a full package is needed. null = the last package of
+ * that child carried no position (an older app above... below): it gets no answer.
+ */
+export function answerOf(child: ChildOffice): { seq: Seq | null; needFull: boolean } | null {
+  if (!child.seq && !child.needFull) return null;
+  return { seq: child.seq ?? null, needFull: !!child.needFull };
+}
+
+/** The object an answer file keeps (the caller gzips it). */
+export const answerJson = (meta: AnswerMeta, a: { seq: Seq | null; needFull: boolean }): Answer => ({
+  meta,
+  seq: a.seq,
+  needFull: a.needFull,
+});
+
+/** What `takeAnswer` did: the new org file, `acked` = the number to prune the journal to (only when it moved), and a Greek sentence. */
+export type TakenAnswer =
+  | { ok: true; org: OrgFile; status: 'new' | 'old'; acked?: number; text: string }
+  | { ok: false; error: string };
+
+const OLD = 'Η απάντηση είναι παλιά: δεν άλλαξε κάτι.';
+
+/**
+ * An answer from the office above. Refused when it is not from the parent or not for this office. `needFull` removes `acked`
+ * (the next send is a full package). A position of another series than `head.base`, above the last number written
+ * (`head.next - 1`), or below the `acked` we hold of the same series, changes nothing. Else `acked` is the position.
+ * `head` = the head of the journal of this office, read by the caller.
+ */
+export function takeAnswer(org: OrgFile, head: { base: string; next: number }, a: Answer): TakenAnswer {
+  const { from, to } = a.meta;
+  if (!org.parent || from.id !== org.parent.id || to.id !== org.self.id)
+    return { ok: false, error: 'Αυτή η απάντηση δεν είναι από το γραφείο πάνω από εσένα.' };
+  const name = org.parent.name || from.name || 'Γραφείο';
+  if (a.needFull) {
+    const { acked: _a, ...rest } = org;
+    return {
+      ok: true,
+      org: rest,
+      status: 'new',
+      text: `Η «${name}» ζήτησε πλήρες πακέτο: θα φύγει με την επόμενη αποστολή.`,
+    };
+  }
+  const s = a.seq;
+  const old = !s || s.base !== head.base || s.n > head.next - 1 || (org.acked?.base === s.base && s.n <= org.acked.n);
+  if (old || !s) return { ok: true, org, status: 'old', text: OLD };
+  return {
+    ok: true,
+    org: { ...org, acked: s },
+    status: 'new',
+    acked: s.n,
+    text: `Η «${name}» πήρε τα στοιχεία σου ως την αλλαγή ${s.n}.`,
+  };
+}
