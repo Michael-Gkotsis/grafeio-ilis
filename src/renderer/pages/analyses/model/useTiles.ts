@@ -7,13 +7,13 @@
 // Owner layer: renderer/pages/analyses. Why: in a read-only scope (another office, «Όλη η Μονάδα») the row of the copy is shown,
 //   with the values of that scope, and no editing is offered (`readOnly`); a press still shows the people.
 // Covering test: test/analyses-tiles-screen.test.ts.
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { MeasureDef, TileDef } from '../../../../core/analytics/defs';
 import { measureById } from '../../../../core/analytics/measureUse';
 import { smallTiles } from '../../../../core/analytics/tiles';
-import { useNav, useStore } from '../../../shared/model';
+import { useNav, useScope, useStore } from '../../../shared/model';
 import { answersOf, type Job } from './measureAsk';
-import { pressJob, pressView, type PressView } from './tilePress';
+import { hkaiPressView, isHkaiPress, pressJob, pressView, type PressView } from './tilePress';
 import { tileJobs, tileRange, tileShown, type TileShown } from './tileView';
 import type { AnalysisModel } from './useAnalysis';
 import type { MeasuresModel } from './useMeasures';
@@ -54,6 +54,7 @@ export function useTiles(m: AnalysisModel, ms: MeasuresModel): TilesModel {
   const { state, run } = useStore();
   const nav = useNav();
   const { today, readOnly } = ms;
+  const { all } = useScope();
   const defs = state.anaDefs ?? [];
   const [pressedId, setPressedId] = useState<string | null>(null);
   const { get, ask } = ms.data;
@@ -72,7 +73,13 @@ export function useTiles(m: AnalysisModel, ms: MeasuresModel): TilesModel {
     () => setPressedId(null),
   );
   const pressed = items.find((i) => i.tile.id === pressedId) ?? null;
-  const pj = pressed ? pressJob(pressed.def, today) : null;
+  // a ΗΚΑΙ number is answered from the classification of today (own office, one child office); «Όλη η Μονάδα» has no duties
+  const fromHkai = !!pressed && !all && isHkaiPress(pressed.def);
+  const hkView = useMemo(
+    () => (fromHkai && pressed ? hkaiPressView(pressed.def, state, today) : null),
+    [fromHkai, pressed?.def.id, state, today],
+  );
+  const pj = pressed && !fromHkai ? pressJob(pressed.def, today) : null;
   const pkey = pj?.key ?? '';
   useEffect(() => (pj ? ask([pj], 0) : undefined), [ask, pkey]);
   return {
@@ -89,7 +96,9 @@ export function useTiles(m: AnalysisModel, ms: MeasuresModel): TilesModel {
       setPressedId(id === pressedId ? null : id);
     },
     closePress: () => setPressedId(null),
-    view: pressed ? pressView(pressed.def, pj ? get(pj.key) : undefined, state, numberOf(pressed.shown.value)) : null,
+    view:
+      hkView ??
+      (pressed ? pressView(pressed.def, pj ? get(pj.key) : undefined, state, numberOf(pressed.shown.value)) : null),
     canOpen: !readOnly,
     openPerson: (key) => {
       if (key.startsWith('p:')) nav.openPerson(+key.slice(2));

@@ -30,7 +30,8 @@ const defaultTile = (x: (typeof DEFAULT_TILES)[number], i: number): TileDef => (
   measure: x.measure,
   colour: x.colour,
   under: ['change'],
-  press: 'measure',
+  // L25.12c: the four ΗΚΑΙ numbers list their people on a press, like the boxes of «Η Ίλη τώρα»
+  press: 'people',
   where: ['analyses'],
   order: i + 1,
 });
