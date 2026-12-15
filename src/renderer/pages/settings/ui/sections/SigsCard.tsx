@@ -12,6 +12,7 @@ import { SIG_FORMS, sigDefaults, sigsClean, sigsCustom, sigsText, type SigForm }
 import { LayoutDialog } from '../../../../features/layout-edit';
 import { SigEditor } from '../../../../features/sigs-edit';
 import { Button, Card, Select, type ValueEvent } from '../../../../shared/ui';
+import { hdSideNote } from '../../model/hdSideNote';
 import { formOptionText, movedAny, sigLabelOf, sigsNoteTail } from '../../model/sigsView';
 import { useSigs } from '../../model/useSigs';
 import { OutsAdik } from './OutsAdik';
@@ -32,29 +33,33 @@ const HD_LEFT_LABEL = ' Κεφαλίδα πάνω δεξιά, ημερομηνί
 
 /** The header side checkbox: the date on the left and the unit on the right, or the old layout. */
 function headerSide(m: SigsModel) {
-  const { state, run } = m;
+  const { state, run, form } = m;
+  const note = hdSideNote(state.settings, form);
   return (
-    <label className="ui-checkrow" style={{ marginTop: '10px' }} data-tip={HD_LEFT_TIP}>
-      <input
-        type="checkbox"
-        className="ui-check"
-        aria-label="Κεφαλίδα πάνω δεξιά, ημερομηνία πάνω αριστερά"
-        checked={!state.settings.hdLeft}
-        onChange={(e: ChangeEvent<HTMLInputElement>) =>
-          run(
-            {
-              t: 'setSettings',
-              settings: { hdLeft: e.target.checked ? undefined : true },
-              text:
-                'κεφαλίδα και ημερομηνία: ' +
-                (e.target.checked ? 'ημερομηνία αριστερά, κεφαλίδα δεξιά' : 'παλιά διάταξη'),
-            },
-            false,
-          )
-        }
-      />
-      {HD_LEFT_LABEL}
-    </label>
+    <>
+      <label className="ui-checkrow" style={{ marginTop: '10px' }} data-tip={HD_LEFT_TIP}>
+        <input
+          type="checkbox"
+          className="ui-check"
+          aria-label="Κεφαλίδα πάνω δεξιά, ημερομηνία πάνω αριστερά"
+          checked={!state.settings.hdLeft}
+          onChange={(e: ChangeEvent<HTMLInputElement>) =>
+            run(
+              {
+                t: 'setSettings',
+                settings: { hdLeft: e.target.checked ? undefined : true },
+                text:
+                  'κεφαλίδα και ημερομηνία: ' +
+                  (e.target.checked ? 'ημερομηνία αριστερά, κεφαλίδα δεξιά' : 'παλιά διάταξη'),
+              },
+              false,
+            )
+          }
+        />
+        {HD_LEFT_LABEL}
+      </label>
+      {note && <p className="note">{note}</p>}
+    </>
   );
 }
 
