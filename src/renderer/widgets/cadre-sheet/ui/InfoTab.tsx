@@ -45,11 +45,11 @@ export function infoTab(
         <dd>{c.role || '—'}</dd>
         <dt>Γραμμή {HK()}</dt>
         <dd>{hkRowLabel(c.hk)}</dd>
-        {c.monthMax != null && <dt>Υπηρεσίες τον μήνα</dt>}
-        {c.monthMax != null && <dd>το πολύ {c.monthMax}</dd>}
-        {lim && <dt>Όριο σε θέσεις στρατιωτών</dt>}
+        {c.monthMax != null && <dt className="kv__full">Υπηρεσίες τον μήνα</dt>}
+        {c.monthMax != null && <dd className="kv__full">το πολύ {c.monthMax}</dd>}
+        {lim && <dt className="kv__full">Όριο σε θέσεις στρατιωτών</dt>}
         {lim && (
-          <dd data-cadre-limit="">
+          <dd className="kv__full" data-cadre-limit="">
             <span className={lim.over ? 'lim is-over' : 'lim'}>{lim.txt} τον μήνα</span>{' '}
             <span className="muted" style={{ fontSize: '12px' }}>
               ({lim.own ? 'δικό του όριο' : 'όριο κατηγορίας, όπως στο πρόγραμμα στελεχών'}
@@ -62,8 +62,12 @@ export function infoTab(
         <dt>Σε δύναμη</dt>
         <dd>{c.active ? 'Ναι' : 'Όχι'}</dd>
         <HeldBlock cid={c.id} />
-        {dutyOf && <dt>Υπηρεσίες στελεχών</dt>}
-        {dutyOf && <dd data-cadre-dutyof="">{dutyOf}</dd>}
+        {dutyOf && <dt className="kv__full">Υπηρεσίες στελεχών</dt>}
+        {dutyOf && (
+          <dd className="kv__full" data-cadre-dutyof="">
+            {dutyOf}
+          </dd>
+        )}
       </dl>
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
         <Button

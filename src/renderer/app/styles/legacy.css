@@ -644,6 +644,11 @@ table.legend td { padding: 6px; border-bottom: 1px solid var(--border); vertical
 dl.kv dt.kv__sub{padding-left:14px;font-size:13px}
 dl.kv dt.kv__sub::before{content:"└ ";color:var(--border)}
 .kv__check{display:inline-flex;gap:8px;align-items:center;cursor:pointer}
+/* PE.6 «Φαρδύ»: the fields of «Στοιχεία» in a soldier or cadre card go in two columns (label, value, label, value); a long row (kv__full) takes the whole line */
+:root[data-dock="wide"] .ui-sheet dl.kv{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);column-gap:14px}
+:root[data-dock="wide"] .ui-sheet dl.kv > dt.kv__full{grid-column:1}
+:root[data-dock="wide"] .ui-sheet dl.kv > dd.kv__full{grid-column:2 / -1}
+@media (max-width:767px){:root[data-dock="wide"] .ui-sheet dl.kv{grid-template-columns:auto 1fr}:root[data-dock="wide"] .ui-sheet dl.kv > dd.kv__full{grid-column:2}}
 /* ΕΣΣΟ πάνω δεξιά, δίπλα στην αναζήτηση */
 /* Εξοδούχοι: όποιος δεν βγαίνει κατά τους κανόνες επιλέγεται με ⚠ */
 .orow__warn{color:var(--warn);font-weight:600}
@@ -1227,7 +1232,7 @@ button.lists__n{text-decoration:underline dotted;text-underline-offset:3px;color
 .lvset{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
 .lvset__q{border:1px solid var(--border);border-radius:var(--radius-lg);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .lvset__kinds{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.lvset__row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.ui-sheet--wide{width:min(580px,100%)}
+.ui-sheet--wide{width:min(max(580px,calc(var(--dock-w) + 80px)),100%)}   /* PE.6: 580px with «Στενό», 640px with «Φαρδύ» */
 
 /* Στελέχη › Πρόγραμμα αδειών (17/11): πλέγμα μήνα (monthGrid.ts), μενού επιλογής, υπόμνημα */
 .plan{display:flex;flex-direction:column;gap:12px;margin-top:12px;overflow:clip}   /* clip, not hidden: a hidden box is a scroll container and the sticky bar «Τι κάνεις με αυτές τις μέρες» (.mg-dock) would not stick */
@@ -1418,7 +1423,7 @@ thead .mg-tail--n{font-size:11px}
 .op__bulk .ui-btn--outline:hover:not(:disabled){background:var(--primary-fg);color:var(--primary)}
 .op__bulk-x{margin-left:auto;display:inline-grid;place-items:center;width:28px;height:28px;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
 .op__bulk-x:hover{background:var(--primary-fg);color:var(--primary)}
-.op__grid{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:12px;align-items:start}
+.op__grid{display:grid;grid-template-columns:minmax(0,1fr) min(var(--dock-w),40vw);gap:12px;align-items:start}
 .op__grid--solo{grid-template-columns:minmax(0,1fr)}
 .op__main{min-width:0}
 .op__table{overflow:hidden}

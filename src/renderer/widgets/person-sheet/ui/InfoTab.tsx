@@ -22,8 +22,8 @@ function dischargeRow(settings: Settings, p: Person) {
   if (!d) return null;
   return (
     <>
-      <dt>Απόλυση περίπου</dt>
-      <dd>
+      <dt className="kv__full">Απόλυση περίπου</dt>
+      <dd className="kv__full">
         {dischargeLabel(d)}{' '}
         <span className="muted" style={{ fontSize: '12px' }}>
           ({p.serve === 9 ? '9' : '12'} μήνες θητεία)
@@ -38,8 +38,8 @@ function limitRow(lim: LimitInfo | null) {
   if (!lim) return null;
   return (
     <>
-      <dt>Όριο υπηρεσιών</dt>
-      <dd>
+      <dt className="kv__full">Όριο υπηρεσιών</dt>
+      <dd className="kv__full">
         <span className={lim.over ? 'lim is-over' : 'lim'}>
           {lim.txt}
           {lim.per === 'month' ? ' τον μήνα' : ''}
@@ -59,8 +59,8 @@ function noDutyRow({ state, run, toast, ...m }: PersonSheetModel) {
   const on = noDutySet(state, p.id);
   return (
     <>
-      <dt>Καμία υπηρεσία</dt>
-      <dd>
+      <dt className="kv__full">Καμία υπηρεσία</dt>
+      <dd className="kv__full">
         <label className="kv__check">
           <Writable>
             <input
@@ -92,8 +92,8 @@ function groupSkipRow(p: PersonSheetModel['p'], today: string) {
   if (!ks.length) return null;
   return (
     <>
-      <dt>Εξαίρεση</dt>
-      <dd>{ks.map((k) => skipTxt(k)).join(' · ')}</dd>
+      <dt className="kv__full">Εξαίρεση</dt>
+      <dd className="kv__full">{ks.map((k) => skipTxt(k)).join(' · ')}</dd>
     </>
   );
 }
@@ -148,8 +148,8 @@ export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
       <dd className="num">{p.asm || '—'}</dd>
       <dt>Τηλέφωνο</dt>
       <dd className="num">{p.phone || '—'}</dd>
-      <dt>Θάλαμος</dt>
-      <dd>
+      <dt className="kv__full">Θάλαμος</dt>
+      <dd className="kv__full">
         {roomTxt(p)}{' '}
         <span className="muted" style={{ fontSize: '12px' }}>
           ({unitOf(p, state.settings)})
@@ -159,14 +159,14 @@ export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
       <dd>{p.post || '—'}</dd>
       <dt>Ρόλος</dt>
       <dd>{p.role || '—'}</dd>
-      <dt>
+      <dt className="kv__full">
         <abbr data-tip="Σωματική ικανότητα (από το Δυναμολόγιο)">Σ.Ι.</abbr>
       </dt>
-      <dd>{siLine(si)}</dd>
+      <dd className="kv__full">{siLine(si)}</dd>
       {isEpop(p, lists) && (
         <>
-          <dt>Υπηρεσίες τον μήνα</dt>
-          <dd>
+          <dt className="kv__full">Υπηρεσίες τον μήνα</dt>
+          <dd className="kv__full">
             {monthTxt(state, today, p, true)}{' '}
             <span className="muted" style={{ fontSize: '12px' }}>
               (ΕΠΟΠ/ΟΒΑ: μόνο με το χέρι)
@@ -179,15 +179,15 @@ export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
       {dnRow(m)}
       {p.notes && (
         <>
-          <dt>Σημ. Δυναμολογίου</dt>
-          <dd>{p.notes}</dd>
+          <dt className="kv__full">Σημ. Δυναμολογίου</dt>
+          <dd className="kv__full">{p.notes}</dd>
         </>
       )}
       <HeldBlock pid={p.id} />
       {p.active && !p.weapon && (
         <>
-          <dt>Όπλο</dt>
-          <dd>
+          <dt className="kv__full">Όπλο</dt>
+          <dd className="kv__full">
             <NewWeaponButton pid={p.id} />
           </dd>
         </>

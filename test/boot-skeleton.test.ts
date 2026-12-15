@@ -137,14 +137,14 @@ describe('boot-prefs.js', () => {
     for (const raw of [undefined, '{broken', 'null', '5', '"x"', '[]', '{}']) {
       const store: Store = raw === undefined ? {} : { 'grafeio.prefs': raw };
       const env = fakePage(store, 900, SCRIPT);
-      expect(env.attrs).toEqual({ 'data-density': 'normal', 'data-letters': 'l', 'data-boot-nav': 'rail' });
+      expect(env.attrs).toEqual({ 'data-density': 'normal', 'data-letters': 'l', 'data-dock': 'wide', 'data-boot-nav': 'rail' });
       expect(env.attrs).toEqual(reactAttrs(store, 900));
       expect(env.writes).toEqual([]);
     }
   });
   it('does not throw and falls back to defaults when storage throws', () => {
     const env = fakePage('throws', 1920, SCRIPT);
-    expect(env.attrs).toEqual({ 'data-density': 'normal', 'data-letters': 'l' });
+    expect(env.attrs).toEqual({ 'data-density': 'normal', 'data-letters': 'l', 'data-dock': 'wide' });
     expect(env.writes).toEqual([]);
   });
   it('follows the old grafeio.nav key only while nav is auto, and never removes it', () => {
