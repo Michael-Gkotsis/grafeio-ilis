@@ -127,7 +127,11 @@ export function handleSetCadreDuties(s: AppState, c: CommandOf<'setCadreDuties'>
     ...(s.cadreDuties || []).filter((y) => dels.has(y.id)).map((y) => y.svc),
   ].some((id) => serviceOf(cfg, id)?.svc.hkCol);
   return {
-    state: { ...s, cadreDuties: [...list, ...adds], ...(sd.days.size ? { guards: sd.guards, cadreList: sd.cadreList } : {}) },
+    state: {
+      ...s,
+      cadreDuties: [...list, ...adds],
+      ...(sd.days.size ? { guards: sd.guards, cadreList: sd.cadreList } : {}),
+    },
     text: 'Υπηρεσίες στελεχών: ' + c.text,
     files: [...(hk || sd.days.size ? [HK()] : []), ...[...sd.days].sort().map((d) => 'Υπηρεσίες ' + dm(d))],
   };

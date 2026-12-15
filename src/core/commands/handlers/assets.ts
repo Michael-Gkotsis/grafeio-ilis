@@ -28,7 +28,10 @@ import { renameWeaponTypeList } from './typeLists';
 
 /** Handler of `renameAssetType`: the type in the category and in every record that has it (a main weapon too), one undo. */
 export function handleRenameAssetType(s: AppState, c: CommandOf<'renameAssetType'>): Result {
-  const one = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim();
+  const one = (v: unknown) =>
+    String(v ?? '')
+      .replace(/\s+/g, ' ')
+      .trim();
   const to = one(c.to);
   const from = one(c.from);
   if (!to) throw new Error('Γράψε το νέο όνομα του τύπου');
@@ -55,12 +58,24 @@ export function handleRenameAssetType(s: AppState, c: CommandOf<'renameAssetType
   return {
     state: {
       ...s,
-      settings: { ...s.settings, ...(lists !== s.settings.lists ? { lists } : {}), assets: { ...s.settings.assets, cats } },
+      settings: {
+        ...s.settings,
+        ...(lists !== s.settings.lists ? { lists } : {}),
+        assets: { ...s.settings.assets, cats },
+      },
       assets: s.assets ? assets : s.assets,
       people,
       cadreList,
     },
-    text: 'Μητρώο: ο τύπος «' + from + '» της κατηγορίας ' + cat.name + ' έγινε «' + to + '»' + (n ? ' (' + n + ' εγγραφές)' : ''),
+    text:
+      'Μητρώο: ο τύπος «' +
+      from +
+      '» της κατηγορίας ' +
+      cat.name +
+      ' έγινε «' +
+      to +
+      '»' +
+      (n ? ' (' + n + ' εγγραφές)' : ''),
     files: [],
   };
 }
@@ -95,7 +110,8 @@ function syncPrimary(s: AppState, x: Asset, ctx: Ctx): AppState {
     ...((x.wpos || '') !== pr.wpos ? { wpos: x.wpos || '' } : {}),
   };
   if (!Object.keys(ch).length) return s;
-  if (pr.h.k === 'person') return run(s, { t: 'setWeapons', changes: [{ pid: pr.h.pid, ...ch }], what: 'μητρώο' }, ctx).state;
+  if (pr.h.k === 'person')
+    return run(s, { t: 'setWeapons', changes: [{ pid: pr.h.pid, ...ch }], what: 'μητρώο' }, ctx).state;
   const cid = pr.h.cid;
   const put = (q: AppState['cadreList'][number]) => {
     const n = { ...q };

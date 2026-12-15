@@ -206,7 +206,11 @@ function afterWrite(kind: ListKind, b: SourceBinding, r: WriteOutcome): SyncOut 
     const missing = kind === 'duties' ? noRowNames(r.notFound) : [];
     return {
       ok: true,
-      text: 'Το ' + path.basename(r.file) + ' είχε ήδη τα ίδια' + (missing.length ? '. ' + noRowText(missing, b.sheet) : ''),
+      text:
+        'Το ' +
+        path.basename(r.file) +
+        ' είχε ήδη τα ίδια' +
+        (missing.length ? '. ' + noRowText(missing, b.sheet) : ''),
       file: r.file,
       unchanged: true,
     };

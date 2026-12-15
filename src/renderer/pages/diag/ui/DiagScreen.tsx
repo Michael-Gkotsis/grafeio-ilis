@@ -136,9 +136,7 @@ function speedCard({ step, startSpeed }: DiagModel) {
       </Button>
       {lastRun && (
         <table className="diag__runs">
-          <caption className="muted diag__caption">
-            Μέτρηση στις {lastRun.at} (κάτω από 0,4 δευτ. είναι καλά)
-          </caption>
+          <caption className="muted diag__caption">Μέτρηση στις {lastRun.at} (κάτω από 0,4 δευτ. είναι καλά)</caption>
           <tbody>
             {lastRun.rows.map((r) => (
               <tr key={r.name}>

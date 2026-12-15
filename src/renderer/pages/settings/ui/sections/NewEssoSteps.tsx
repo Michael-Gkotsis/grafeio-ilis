@@ -174,8 +174,8 @@ export function stepThree(m: WizardModel, info: EssoInfo) {
           )}
         </div>
         <span className="field__help">
-          Γίνεται ο φάκελος των αρχείων: εκεί πηγαίνουν από τώρα και τα έντυπα που βγάζεις, όχι πια στον φάκελο ή στο USB
-          της προηγούμενης ΕΣΣΟ.
+          Γίνεται ο φάκελος των αρχείων: εκεί πηγαίνουν από τώρα και τα έντυπα που βγάζεις, όχι πια στον φάκελο ή στο
+          USB της προηγούμενης ΕΣΣΟ.
         </span>
       </div>
       <div className="field">
@@ -237,7 +237,9 @@ export function stepThree(m: WizardModel, info: EssoInfo) {
 /** The sentence of the «Κατάλαβα» box: how many soldiers go. */
 function goText(m: WizardModel): string {
   const n = leavePlan(m.state, m.stay, m.today).going;
-  return n === 0 ? 'Κατάλαβα: δεν φεύγει κανένας στρατιώτης' : 'Κατάλαβα: φεύγουν ' + n + ' στρατιώτες της τωρινής ΕΣΣΟ';
+  return n === 0
+    ? 'Κατάλαβα: δεν φεύγει κανένας στρατιώτης'
+    : 'Κατάλαβα: φεύγουν ' + n + ' στρατιώτες της τωρινής ΕΣΣΟ';
 }
 
 /** Step 5 «Επιβεβαίωση»: the summary and the «Κατάλαβα» box that unlocks the start button. */

@@ -29,7 +29,9 @@ export function lookOf(s: AppState) {
         max,
         Math.max(
           (min * L.sz) / 10,
-          ...vals.map((v) => (v == null || v === '' ? 0 : widthChars(upperOrd(String(v)), { name: L.font, sz: L.sz, b }))),
+          ...vals.map((v) =>
+            v == null || v === '' ? 0 : widthChars(upperOrd(String(v)), { name: L.font, sz: L.sz, b }),
+          ),
         ),
       ) * 10,
     ) / 10;

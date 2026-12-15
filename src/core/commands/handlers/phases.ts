@@ -23,7 +23,17 @@ import { codeErrors } from '../../duty/dutyCodes';
 import { namedRange } from '../../duty/stayPut';
 import type { CommandOf, Result, Ctx } from '../types';
 import { phaseNameOk } from '../phases';
-import { blockShift, cadreOnlyFor, dropEdited, editPosts, hkColFor, setBlockFlags, usedKeys, fillCodes, shapeTxt } from '../blocks';
+import {
+  blockShift,
+  cadreOnlyFor,
+  dropEdited,
+  editPosts,
+  hkColFor,
+  setBlockFlags,
+  usedKeys,
+  fillCodes,
+  shapeTxt,
+} from '../blocks';
 import { dropFutureGuards } from '../guards';
 import { mapsForCopy } from '../phaseMaps';
 
@@ -91,7 +101,9 @@ export function handleRenamePhase(s: AppState, c: CommandOf<'renamePhase'>): Res
 /** P-016: the codes the user saw go to the posts in order, but only the ones no other post has (the rest get the next free). */
 function withNewCodes(s: AppState, b: BlockDef, codes?: string[]): BlockDef {
   if (!codes?.length) return b;
-  const used = new Set(everyBlock(s.settings).flatMap((x) => x.posts.flatMap((p) => (p.code ? [codeKey(p.code)] : []))));
+  const used = new Set(
+    everyBlock(s.settings).flatMap((x) => x.posts.flatMap((p) => (p.code ? [codeKey(p.code)] : []))),
+  );
   const fresh = codes.map((x) => x.trim()).filter((x) => x && !used.has(codeKey(x)));
   if (fresh.length !== codes.length) return b;
   return { ...b, posts: b.posts.map((p, i) => (codes[i] ? { ...p, code: codes[i].trim() } : p)) };
@@ -119,7 +131,9 @@ export function handleAddBlock(s: AppState, c: CommandOf<'addBlock'>, ctx: Ctx):
     custom: true,
     ...(c.armed && c.armWeapon === 'post' ? { armWeapon: 'post' as const } : {}),
     ...(!c.armed && c.only === 'unarmed' && c.kind !== 'ly' && c.who !== 'cadre' ? { only: 'unarmed' as const } : {}),
-    ...(hkColFor(c.kind || 'other', c.hkCol, s.settings.lists) ? { hkCol: hkColFor(c.kind || 'other', c.hkCol, s.settings.lists) } : {}),
+    ...(hkColFor(c.kind || 'other', c.hkCol, s.settings.lists)
+      ? { hkCol: hkColFor(c.kind || 'other', c.hkCol, s.settings.lists) }
+      : {}),
     posts: [{ k: id + '_1', label: name, short: name, hrs: c.hrs.trim() || 'ημέρα' }],
   };
   const b: BlockDef = {
@@ -293,19 +307,19 @@ export function handleSetBlock(s: AppState, c: CommandOf<'setBlock'>, ctx: Ctx):
         ? 'ανενεργή, μένει στο έντυπο'
         : 'ανενεργή, φεύγει από το έντυπο'
       : c.patch.hidden != null
-      ? c.patch.hidden
-        ? 'ανενεργή' +
-          (gone ? ', βγήκαν ' + gone + (gone === 1 ? ' υπηρεσία' : ' υπηρεσίες') + ' από αύριο και μετά' : '')
-        : 'ενεργή'
-      : c.patch.armed != null
-        ? c.patch.armed
-          ? 'ένοπλη'
-          : 'άοπλη'
-        : c.patch.armWeapon != null
-          ? c.patch.armWeapon === 'post'
-            ? 'το όπλο είναι της θέσης (περνά από χέρι σε χέρι)'
-            : 'το κάθε άτομο βγάζει το δικό του όπλο'
-          : 'άλλαξε';
+        ? c.patch.hidden
+          ? 'ανενεργή' +
+            (gone ? ', βγήκαν ' + gone + (gone === 1 ? ' υπηρεσία' : ' υπηρεσίες') + ' από αύριο και μετά' : '')
+          : 'ενεργή'
+        : c.patch.armed != null
+          ? c.patch.armed
+            ? 'ένοπλη'
+            : 'άοπλη'
+          : c.patch.armWeapon != null
+            ? c.patch.armWeapon === 'post'
+              ? 'το όπλο είναι της θέσης (περνά από χέρι σε χέρι)'
+              : 'το κάθε άτομο βγάζει το δικό του όπλο'
+            : 'άλλαξε';
   // «own» is the default: it is not written in the settings
   const nb = (x: BlockDef): BlockDef => {
     const y = { ...x, ...c.patch };

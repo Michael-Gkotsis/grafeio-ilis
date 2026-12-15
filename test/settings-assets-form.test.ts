@@ -45,7 +45,10 @@ describe('category form', () => {
   });
   it('keeps a renamed field under its id and drops a field with an empty name', () => {
     const f = catToForm(CAT);
-    const fields = [{ id: 'f1', name: ' Κάνη  νέα ' }, { id: 'f4', name: ' ' }];
+    const fields = [
+      { id: 'f1', name: ' Κάνη  νέα ' },
+      { id: 'f4', name: ' ' },
+    ];
     expect(formToCat({ ...f, fields }).fields).toEqual([{ id: 'f1', name: 'Κάνη νέα' }]);
   });
   it('writes the accessories with a quantity only above 1, without doubles, and none when the list is empty', () => {

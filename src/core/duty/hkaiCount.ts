@@ -69,11 +69,7 @@ export interface Hkai {
 function cadreColumn(s: AppState, c: Cadre, date: ISODate, onDuty: Map<number, DutyCol>): string | undefined {
   const a = cadreAbsOn(s, c.id, date);
   const dk = c.pid != null ? onDuty.get(c.pid) : undefined;
-  return (
-    (a && cadreAbsOf(a.kind, s.settings.lists)?.[2]) ||
-    rosterCol(s, c.id, date) ||
-    dk?.col
-  );
+  return (a && cadreAbsOf(a.kind, s.settings.lists)?.[2]) || rosterCol(s, c.id, date) || dk?.col;
 }
 
 /** One person of the ΗΚΑΙ: the row and the column he counts in (`col` null = nowhere). */
@@ -114,7 +110,15 @@ export function cadreClassify(s: AppState, date: ISODate, onDuty: Map<number, Du
       const hk = known.has(c.hk) ? c.hk : guessHk(c.rank, lists, c.origin);
       const row = known.has(hk) ? hk : 'Λοχίες';
       const col = cadreColumn(s, c, date, onDuty);
-      return { kind: 'cadre', c, row, col: col ? hkColOk(col, lists) : null, attached: false, origin: c.origin || '', rank: c.rank };
+      return {
+        kind: 'cadre',
+        c,
+        row,
+        col: col ? hkColOk(col, lists) : null,
+        attached: false,
+        origin: c.origin || '',
+        rank: c.rank,
+      };
     });
 }
 
@@ -137,13 +141,22 @@ export function hkaiClassify(s: AppState, date: ISODate): HkClass {
   // PR 2.1: a man who left after the ΗΚΑΙ time still counts on the day he left (`hkOutDay`)
   const hkTime = s.rules?.hkTime || DEFAULT_HK_TIME;
   const counted = s.people.filter(
-    (p) => (p.active && !notYet(p, date)) || (!p.active && !!p.outAt && (hkOutDay(p, hkTime) ?? '') > date && !notYet(p, date)),
+    (p) =>
+      (p.active && !notYet(p, date)) ||
+      (!p.active && !!p.outAt && (hkOutDay(p, hkTime) ?? '') > date && !notYet(p, date)),
   );
   for (const p of counted) {
     const row = hkRankOf(p.rank, s.settings.lists, p.origin);
     // returned by the ΗΚΑΙ time: present (Michael, 18/10); leaves after it: present until he leaves (Michael, 1/11)
     nc.length = 0;
-    const col = soldierCol(s, notLeftYet(statusesFrom(live(s), p.id, date, at), date, at), onDuty.get(p.id), date, at, nc);
+    const col = soldierCol(
+      s,
+      notLeftYet(statusesFrom(live(s), p.id, date, at), date, at),
+      onDuty.get(p.id),
+      date,
+      at,
+      nc,
+    );
     if (nc.length) noCol.push({ p, kind: upper(nc[0].kind || '') });
     who.push({ kind: 'soldier', p, row, col, attached: !!p.attached, origin: p.origin || '', rank: p.rank });
   }

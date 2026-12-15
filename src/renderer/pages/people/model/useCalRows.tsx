@@ -17,7 +17,10 @@ import { warnTip } from './calDutyView';
 
 /** The classes of a cell: its kind, the move-reason line and the stripes of an exception. */
 export const calCls = (c: CalCell) =>
-  (c.kind ? 'mg-' + c.kind : '') + (c.move ? ' mg-mv' : '') + (c.skip && c.kind !== 'skip' ? ' mg-skip' : '') + (c.auto ? ' mg-auto' : '');
+  (c.kind ? 'mg-' + c.kind : '') +
+  (c.move ? ' mg-mv' : '') +
+  (c.skip && c.kind !== 'skip' ? ' mg-skip' : '') +
+  (c.auto ? ' mg-auto' : '');
 const AUTO_TXT =
   'Δεν έχει υπηρεσία ούτε κατάσταση που τον κρατά μέσα. Αλλάζει με «Μένει μέσα» ή «ΔΝ» από το μενού ή στους Εξοδούχους.';
 /**
@@ -31,7 +34,9 @@ export function calTip(c: CalCell, d: ISODate): string {
   const skLine = c.skip ? '\n' + sk : '';
   if (c.auto) return day + ' · Έξοδος (αυτόματα)' + sk + '\n' + AUTO_TXT;
   if (!c.text && c.stay)
-    return day + ' · μένει μέσα\nΤο όρισες με «Μένει μέσα» ή στους Εξοδούχους. Το «Σβήσε» τον γυρίζει στο αυτόματο.' + skLine;
+    return (
+      day + ' · μένει μέσα\nΤο όρισες με «Μένει μέσα» ή στους Εξοδούχους. Το «Σβήσε» τον γυρίζει στο αυτόματο.' + skLine
+    );
   if (!c.text && c.tip) {
     const away = c.tip.startsWith('Σε άδεια');
     const m = c.tip.match(/^Μένει μέσα · (.*)$/);
@@ -51,7 +56,16 @@ const sigOf = (r: CalRow, pick: string, over: string, wk: string[]) =>
     r.p.rank,
     r.total,
     r.cells
-      .map((c) => c.text + c.kind + (c.move ? 'm' : '') + (c.skip ? 's' : '') + (c.auto ? 'a' : '') + (c.stay ? 'y' : '') + (c.tip || ''))
+      .map(
+        (c) =>
+          c.text +
+          c.kind +
+          (c.move ? 'm' : '') +
+          (c.skip ? 's' : '') +
+          (c.auto ? 'a' : '') +
+          (c.stay ? 'y' : '') +
+          (c.tip || ''),
+      )
       .join('|'),
   ].join('~');
 

@@ -29,7 +29,9 @@ function absLine(m: CadreSheetModel, lists: CadreSheetView['lists'], a: CadreAbs
           {dow(a.from)} {absRange(a)}
         </b>
         <small>
-          {st.group === 'list' ? 'Δεν μετρά στην ' + HK() : GROUP_NAME[st.group] + ', στήλη «' + colShort(st.col, lists) + '»'}
+          {st.group === 'list'
+            ? 'Δεν μετρά στην ' + HK()
+            : GROUP_NAME[st.group] + ', στήλη «' + colShort(st.col, lists) + '»'}
           {a.note ? ' · ' + a.note : ''}
         </small>
       </div>

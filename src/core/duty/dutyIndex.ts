@@ -55,7 +55,8 @@ export function monthDuties(
   // a cadre member: the duties of the cadre schedule count too (Michael 17/11: «μετρούν μαζί»), as in cadre/dutyRoster monthCount
   const c = pid < 0 ? cadreOf(s, pid) : undefined;
   if (c && s.cadreDuties)
-    for (const x of s.cadreDuties) if (x.cid === c.id && !x.via && (withDay || x.date !== date) && x.date.slice(0, 7) === ym) n++;
+    for (const x of s.cadreDuties)
+      if (x.cid === c.id && !x.via && (withDay || x.date !== date) && x.date.slice(0, 7) === ym) n++;
   if (s.dutyOnce) n -= onceCut(s, date, pid, c, ds, multi, withDay);
   return n + handMonth(s, ym, pid); // duties of the month written by hand (no date, main #420)
 }

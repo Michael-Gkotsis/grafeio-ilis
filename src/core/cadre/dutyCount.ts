@@ -31,7 +31,10 @@ export interface DayDuty {
   seat: { k: string; label: string; svc?: CadreService }[];
 }
 type DutyIdx = Map<string, Map<ISODate, DayDuty>>;
-const idxCache = new WeakMap<Map<number, DutyStat>, { duties?: CadreDuty[]; cl: Cadre[]; set: Settings; idx: DutyIdx }>();
+const idxCache = new WeakMap<
+  Map<number, DutyStat>,
+  { duties?: CadreDuty[]; cl: Cadre[]; set: Settings; idx: DutyIdx }
+>();
 const NO_DUTIES: CadreDuty[] = [];
 /** Index cid → day → duties. Rebuilt only when the duty log, the schedule or the list changes. */
 export function dutyIndex(s: AppState): DutyIdx {
@@ -151,6 +154,7 @@ export function monthLimit(s: AppState, c: Cadre, ym: string, exclude?: string):
       if (inPlan(s, c, pm, prev.roster)) carry = carryOf(s, c, pm, base, prev.done);
     }
   }
-  const nextCarry = cfg.carry && planned.has(ym) && inPlan(s, c, ym, cnt.roster) ? carryOf(s, c, ym, base, cnt.done) : 0;
+  const nextCarry =
+    cfg.carry && planned.has(ym) && inPlan(s, c, ym, cnt.roster) ? carryOf(s, c, ym, base, cnt.done) : 0;
   return { ...cnt, cat: catOf(s, c), base, effBase: Math.max(0, base + carry), extra, carry, nextCarry };
 }

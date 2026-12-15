@@ -171,16 +171,18 @@ export function TopBar(p: TopBarProps) {
         </span>
       ) : (
         p.essos && (
-        <span
-          className="essochip"
-          data-tip={
-            state.settings.essos ? 'Η τωρινή ΕΣΣΟ (Ρυθμίσεις › ΕΣΣΟ)' : 'ΕΣΣΟ όσων είναι σε δύναμη (από το Δυναμολόγιο)'
-          }
-          data-tip-side="bottom"
-        >
-          <small>ΕΣΣΟ</small>
-          <b>{p.essos}</b>
-        </span>
+          <span
+            className="essochip"
+            data-tip={
+              state.settings.essos
+                ? 'Η τωρινή ΕΣΣΟ (Ρυθμίσεις › ΕΣΣΟ)'
+                : 'ΕΣΣΟ όσων είναι σε δύναμη (από το Δυναμολόγιο)'
+            }
+            data-tip-side="bottom"
+          >
+            <small>ΕΣΣΟ</small>
+            <b>{p.essos}</b>
+          </span>
         )
       )}
       <TopBarTools {...p} />

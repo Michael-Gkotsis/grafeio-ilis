@@ -47,7 +47,14 @@ function checkLines(s: AppState, days: ISODate[], hol: boolean[]): { lines: Line
   ];
   const lines = people.map((p) => ({ p, row: checkRow(s, p, days, hol, per.get(p.id), roster) }));
   // the duty columns at the end: Θ, Μ, ΛΥ and the own duties, by settings.checkCols (@decision Michael 1/12)
-  return { lines, cols: checkDutyCols(s.settings, 'excel', lines.map((l) => l.row)) };
+  return {
+    lines,
+    cols: checkDutyCols(
+      s.settings,
+      'excel',
+      lines.map((l) => l.row),
+    ),
+  };
 }
 
 type Vals = { vals: (string | number)[]; mv: Set<number>; ab: Set<number> };

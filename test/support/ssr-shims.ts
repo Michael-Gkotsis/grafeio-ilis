@@ -12,7 +12,8 @@ export async function mockReact(orig: Original): Promise<Dict> {
     (real.useSyncExternalStore as Function)(subscribe, get, getServer ?? get);
   const def = real.default as Dict | undefined;
   return {
-    ...real, useSyncExternalStore,
+    ...real,
+    useSyncExternalStore,
     ...(def ? { default: { ...def, useSyncExternalStore } } : {}),
   };
 }
@@ -40,9 +41,15 @@ export async function mockReactDom(orig: Original): Promise<Dict> {
 export const PROBE_KEY = '__grafeioProbe';
 
 /** One element created during the last render pass (host element or component), with the props it got. */
-export interface Recorded { type: unknown; props: Record<string, unknown> }
+export interface Recorded {
+  type: unknown;
+  props: Record<string, unknown>;
+}
 /** An effect registered during the last render pass. */
-export interface RecordedEffect { fn: () => unknown; deps: unknown[] | undefined }
+export interface RecordedEffect {
+  fn: () => unknown;
+  deps: unknown[] | undefined;
+}
 /** Hook state of the active probe. */
 export interface ProbeData {
   /** useState values by key `typeId#instance:hook`. */
@@ -51,7 +58,8 @@ export interface ProbeData {
   refs: Map<string, { current: unknown }>;
   /** The first value each hook was created with, same keys, in creation order (used by seedState). */
   inits: Map<string, unknown>;
-  effects: RecordedEffect[]; recorded: Recorded[];
+  effects: RecordedEffect[];
+  recorded: Recorded[];
   /** `typeId#instance` of every component that rendered in this pass: the rest were unmounted and lose their state. */
   visited: Set<string>;
   /** Instances of each component type rendered so far in this pass. */
@@ -63,8 +71,10 @@ export interface ProbeData {
 }
 const active = (): ProbeData | undefined => (globalThis as unknown as Record<string, ProbeData | undefined>)[PROBE_KEY];
 
-const withChildren = (props: Record<string, unknown> | null, kids: unknown[]): Record<string, unknown> =>
-  ({ ...(props ?? {}), ...(kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}) });
+const withChildren = (props: Record<string, unknown> | null, kids: unknown[]): Record<string, unknown> => ({
+  ...(props ?? {}),
+  ...(kids.length ? { children: kids.length === 1 ? kids[0] : kids } : {}),
+});
 
 type Fn = (...a: unknown[]) => unknown;
 // Shared by every session of the test file: htm caches the elements it builds, so an element made in one test can be
@@ -74,7 +84,11 @@ const wrappers = new WeakMap<object, unknown>();
 
 /** Function components get a wrapper that tells the active probe which component is running (class components: as is). */
 function wrapType(type: unknown): unknown {
-  if (typeof type !== 'function' || (type as { prototype?: { isReactComponent?: unknown } }).prototype?.isReactComponent) return type;
+  if (
+    typeof type !== 'function' ||
+    (type as { prototype?: { isReactComponent?: unknown } }).prototype?.isReactComponent
+  )
+    return type;
   const cached = wrappers.get(type as object);
   if (cached) return cached;
   if (!typeIds.has(type)) typeIds.set(type, typeIds.size + 1);
@@ -86,11 +100,15 @@ function wrapType(type: unknown): unknown {
     probe.instances.set(id, instance + 1);
     probe.visited.add(`${id}#${instance}`);
     probe.current = { id, instance, hook: 0 };
-    try { return (type as Fn).apply(this, args); } finally { probe.current = null; }
+    try {
+      return (type as Fn).apply(this, args);
+    } finally {
+      probe.current = null;
+    }
   };
   Object.defineProperty(wrapper, 'name', { value: (type as { name: string }).name });
   wrappers.set(type as object, wrapper);
-  wrappers.set(wrapper, wrapper);   // an element that already carries a wrapper is not wrapped twice
+  wrappers.set(wrapper, wrapper); // an element that already carries a wrapper is not wrapped twice
   return wrapper;
 }
 
@@ -110,14 +128,19 @@ export async function mockReactProbe(orig: Original): Promise<Dict> {
   const useState = (init: unknown) => {
     const probe = active();
     if (!probe) return baseState(init);
-    const key = probe.current ? `${probe.current.id}#${probe.current.instance}:${probe.current.hook++}` : `loose:${probe.loose++}`;
+    const key = probe.current
+      ? `${probe.current.id}#${probe.current.instance}:${probe.current.hook++}`
+      : `loose:${probe.loose++}`;
     if (!probe.states.has(key)) {
       const start = typeof init === 'function' ? (init as () => unknown)() : init;
       probe.states.set(key, start);
       probe.inits.set(key, start);
     }
     const set = (next: unknown) => {
-      probe.states.set(key, typeof next === 'function' ? (next as (v: unknown) => unknown)(probe.states.get(key)) : next);
+      probe.states.set(
+        key,
+        typeof next === 'function' ? (next as (v: unknown) => unknown)(probe.states.get(key)) : next,
+      );
     };
     return [probe.states.get(key), set];
   };
@@ -125,7 +148,9 @@ export async function mockReactProbe(orig: Original): Promise<Dict> {
   const useRef = (init: unknown) => {
     const probe = active();
     if (!probe) return baseRef(init);
-    const key = probe.current ? `${probe.current.id}#${probe.current.instance}:${probe.current.hook++}` : `loose:${probe.loose++}`;
+    const key = probe.current
+      ? `${probe.current.id}#${probe.current.instance}:${probe.current.hook++}`
+      : `loose:${probe.loose++}`;
     if (!probe.refs.has(key)) probe.refs.set(key, { current: init });
     return probe.refs.get(key);
   };
@@ -143,11 +168,13 @@ export async function mockReactProbe(orig: Original): Promise<Dict> {
 /** react/jsx-runtime and react/jsx-dev-runtime shim: records the elements TSX screens create (htm screens do not use it). */
 export async function mockJsxRuntime(orig: Original): Promise<Dict> {
   const real = await orig();
-  const record = (name: string) => (type: unknown, props: Record<string, unknown>, ...rest: unknown[]) => {
-    const probe = active();
-    if (!probe) return (real[name] as Fn)(type, props, ...rest);
-    probe.recorded.push({ type, props });
-    return (real[name] as Fn)(wrapType(type), props, ...rest);
-  };
+  const record =
+    (name: string) =>
+    (type: unknown, props: Record<string, unknown>, ...rest: unknown[]) => {
+      const probe = active();
+      if (!probe) return (real[name] as Fn)(type, props, ...rest);
+      probe.recorded.push({ type, props });
+      return (real[name] as Fn)(wrapType(type), props, ...rest);
+    };
   return { ...real, jsx: record('jsx'), jsxs: record('jsxs'), ...(real.jsxDEV ? { jsxDEV: record('jsxDEV') } : {}) };
 }
