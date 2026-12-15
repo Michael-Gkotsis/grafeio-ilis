@@ -192,11 +192,13 @@ describe('Στελέχη: όπλο και ένοπλη υπηρεσία', () => 
     // η θέση έχει κάποιον: η αυτόματη δεν την αγγίζει
     expect(fillDay(s, D).guards[D].sk3a).toBe(pid);
   });
-  it('χωρίς αριθμό όπλου: «Ένοπλη χωρίς όπλο» στον έλεγχο της ΦΡΟΥΡΑΣ και κίνηση χωρίς αριθμό', () => {
+  it('χωρίς αριθμό όπλου: «Ένοπλη χωρίς όπλο» στον έλεγχο της ΦΡΟΥΡΑΣ, όχι όπλο εκτός (PR 2.22, P-112 a)', () => {
     let s = armed(); s = run(s, { t: 'saveCadre', cadre: { ...s.cadreList[1], weapon: '' } });
     s = put(s, 'ΛΟΧΙΑΔΗΣ', D, 'sk3a');
     expect(frouraChecks(s, D).map(c => c.text).join(' ')).toMatch(/ΛΟΧΙΑΔΗΣ.*Ένοπλη χωρίς όπλο/);
-    expect(openMoveList(s, weaponInfo(s, D, '18:30')).map(m => m.weapon)).toEqual(['']);
+    // PR 2.22 (P-112 a, Michael 8/12): a man with no weapon number is not a weapon out; the check of the ΦΡΟΥΡΑ says it
+    expect(openMoveList(s, weaponInfo(s, D, '18:30')).map(m => m.weapon)).toEqual([]);
+    expect(outCountOn(s, D, '18:30')).toBe(0);
   });
   it('άοπλη θέση ή χωρίς στελέχη: καμία αλλαγή στον οπλισμό', () => {
     const a = armed(); const info = weaponInfo(a, D, '18:30');

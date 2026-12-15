@@ -9,6 +9,7 @@ import { dischargeLabel, essoMonthsOf, isUnit, personDischarge } from '../../../
 import { dutyLimitInfo, type LimitInfo } from '../../../../core/duty/dutyLimit';
 import { isEpop, monthTxt, noDutySet, NONE_KEY, skipTxt } from '../../../../shared/rules';
 import { HeldBlock } from '../../../entities/asset';
+import { NewWeaponButton } from '../../../features/weapon-entry';
 import { rkShort } from '../../../entities/person';
 import { Writable } from '../../../shared/model';
 import { siLine } from '../model/siLine';
@@ -183,6 +184,14 @@ export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
         </>
       )}
       <HeldBlock pid={p.id} />
+      {p.active && !p.weapon && (
+        <>
+          <dt>Όπλο</dt>
+          <dd>
+            <NewWeaponButton pid={p.id} />
+          </dd>
+        </>
+      )}
       {dischargeRow(state.settings, p)}
     </dl>
   );

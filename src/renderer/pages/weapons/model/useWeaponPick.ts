@@ -6,16 +6,20 @@
 // Owner layer: renderer/pages/weapons. Why: moved verbatim from screens/weapons.ts (Phase 6).
 // Covering test: test/screens-main.test.ts, test/weapons.test.ts.
 import { useEffect, useMemo, useRef } from 'react';
+import { upper } from '../../../../shared/text';
 import { rkShort } from '../../../entities/person';
 import { type Person, shortName } from '../../../../shared/domain';
 import { dutyPicks, outSplit, redoGroups, scanFind, skipTxt } from '../../../../shared/weapons';
 import type { WeaponBase } from './useWeaponBase';
 import type { WeaponSelection } from './useWeaponSelection';
 
+/** Said in the exit window opened by «Από υπηρεσία»: the armed duties go out alone at their hours. */
+const DUTY_HINT = 'Οι ένοπλες υπηρεσίες βγαίνουν και μόνες τους στις ώρες τους. Γράψε εδώ ώρα μόνο αν βγαίνουν αλλιώς.';
+
 /** The pick bar. */
 export function useWeaponPick(base: WeaponBase, selection: WeaponSelection) {
   const { state, nav, info, date } = base;
-  const { sel, setSel, scan, setScan, setPickMsg, tab } = selection;
+  const { sel, setSel, scan, setScan, setPickMsg, tab, setOutFor, setOutReason, setOutHint } = selection;
   // Ticks those of a group who can go out, and says how many and why not the rest.
   const tick = (ps: Person[], label: string) => {
     const x = outSplit(ps, info);
@@ -32,6 +36,15 @@ export function useWeaponPick(base: WeaponBase, selection: WeaponSelection) {
         (have ? ' (' + have + ' ήδη επιλεγμένοι)' : '') +
         (skipTxt(x) ? ' · ' + skipTxt(x) : ''),
     });
+  };
+  // «Από υπηρεσία» (P-110): ticks the people, then ASKS (the exit window: who, reason, hour) before anything is written.
+  const dutyOut = (ps: Person[], label: string) => {
+    tick(ps, label);
+    const go = outSplit(ps, info).go;
+    if (!go.length) return;
+    setOutReason(upper(label));
+    setOutHint(DUTY_HINT);
+    setOutFor(go.map((p) => p.id));
   };
   const byIds = (ids: number[]) => {
     const byId = new Map(state.people.map((p) => [p.id, p]));
@@ -74,5 +87,5 @@ export function useWeaponPick(base: WeaponBase, selection: WeaponSelection) {
   }, [nav.params.wfocus, tab]);
   const redo = useMemo(() => redoGroups(state.weaponLog), [state.weaponLog]);
   const duties = useMemo(() => dutyPicks(state, date), [state.guards, state.dutyLog, state.settings, date]);
-  return { tick, byIds, doScan, scanRef, redo, duties };
+  return { tick, dutyOut, byIds, doScan, scanRef, redo, duties };
 }

@@ -32,10 +32,10 @@ export const WEAPON_PROFILE_ID = 'weapons-1';
 export const weaponProfileOf = (settings: Pick<Settings, 'tplProfiles'> | undefined): TplProfile | null => profilesOf(settings).find(p => p.kind === 'weapons') ?? null;
 export const emptyWpn = (): WeaponProfile => ({ roles: {}, cats: {}, cols: {}, ignore: [], types: {}, places: {}, holders: {} });
 
-export type WRole = 'aa' | 'rank' | 'name' | 'first' | 'type' | 'no' | 'place' | 'barrel' | 'spare' | 'note';
-export const WROLES: WRole[] = ['aa', 'rank', 'name', 'first', 'type', 'no', 'place', 'barrel', 'spare', 'note'];
+export type WRole = 'aa' | 'rank' | 'name' | 'first' | 'type' | 'no' | 'place' | 'pos' | 'room' | 'barrel' | 'spare' | 'note';
+export const WROLES: WRole[] = ['aa', 'rank', 'name', 'first', 'type', 'no', 'place', 'pos', 'room', 'barrel', 'spare', 'note'];
 export const WROLE_LABEL: Record<WRole, string> = {
-  aa: 'Α/Α', rank: 'Βαθμός κατόχου', name: 'Ονοματεπώνυμο κατόχου', first: 'Όνομα κατόχου (όταν το επώνυμο είναι σε άλλη στήλη)', type: 'Τύπος όπλου', no: 'Αριθμός όπλου', place: 'Θέση (οπλοβαστός, κιβώτιο, Α.Ο…)',
+  aa: 'Α/Α', rank: 'Βαθμός κατόχου', name: 'Ονοματεπώνυμο κατόχου', first: 'Όνομα κατόχου (όταν το επώνυμο είναι σε άλλη στήλη)', type: 'Τύπος όπλου', no: 'Αριθμός όπλου', place: 'Θέση (οπλοβαστός, κιβώτιο, Α.Ο…)', pos: 'Θέση μέσα στον οπλοβαστό (όταν ο οπλοβαστός είναι σε άλλη στήλη)', room: 'Θάλαμος κατόχου (ξεχωρίζει όσους έχουν το ίδιο όνομα)',
   barrel: 'Αριθμός κάνης (πεδίο της κατηγορίας)', spare: 'Αριθμός εφεδρικής κάνης (πεδίο της κατηγορίας)', note: 'Παρατηρήσεις (σημείωση της εγγραφής)'
 };
 const CONCEPT_ROLE: Record<string, WRole> = { 'person:aa': 'aa', 'person:rank': 'rank', 'person:name': 'name', 'person:last': 'name', 'person:first': 'first', 'weapon:type': 'type', 'weapon:number': 'no', 'weapon:slot': 'place', 'weapon:barrel': 'barrel', 'weapon:spareBarrel': 'spare', 'person:remarks': 'note' };
@@ -72,7 +72,7 @@ export const MEANS_SET = new Set(PLACE_MEANS.map(x => x[0]));
 export const meansLabel = (m: string) => PLACE_MEANS.find(x => x[0] === m)?.[1] || m;
 
 // ------------------------------------------------------------------ the sheets: what was read
-export interface RawItem { sheet: string; r: number; no: string; type: string; rank: string; name: string; place: string; note: string; barrel: string; spare: string }
+export interface RawItem { sheet: string; r: number; no: string; type: string; rank: string; name: string; place: string; pos: string; room: string; note: string; barrel: string; spare: string }
 export interface WColView { key: string; text: string; role: WRole | null; state: State; why: string; sheets: number }
 export interface WSheetView { name: string; role: WeaponSheetRole; auto: boolean; items: number; rows: number; formulas: number; title: string; cat: string; catState: State; catWhy: string; hint: string }
 export interface WeaponRead { sheets: WSheetView[]; cols: WColView[]; items: RawItem[]; skippedRows: number; formulaRows: number; warnings: string[] }
@@ -103,6 +103,8 @@ export function readWeaponBook(sheets: RawSheet[], o: { prof: WeaponProfile; lex
           if (mine.has(hk)) { role = mine.get(hk)!; state = 'mine'; }
           else if (ign.has(hk)) state = 'ignored';
           else if (c.match.concept && c.match.confidence !== 'unknown' && CONCEPT_ROLE[c.match.concept]) { role = CONCEPT_ROLE[c.match.concept]; state = c.match.confidence === 'sure' ? 'sure' : 'suggest'; }
+          // P-048: ΟΠΛΟΒΑΣΤΟΣ and ΘΕΣΗ are two columns: the second «Θέση» is the seat inside the rack (fields «Οπλοβαστός» / «Θέση οπλοβαστού»)
+          if (role === 'place' && 'place' in byRole && !('pos' in byRole) && state !== 'mine') { role = 'pos'; state = 'suggest'; why = 'δεύτερη στήλη θέσης: η θέση μέσα στον οπλοβαστό'; }
           if (role && role in byRole) { role = null; state = 'unknown'; why = 'ο ρόλος υπάρχει ήδη σε άλλη στήλη'; }
           if (role) byRole[role] = c.c;
           colViews.push({ key: hk, text: c.leaf || c.text, role, state, why, sheets: 1 });
@@ -133,7 +135,7 @@ export function readWeaponBook(sheets: RawSheet[], o: { prof: WeaponProfile; lex
         blankRun = 0;
         if (g.byRole.no != null && fx.has(r + ':' + g.byRole.no)) { out.formulaRows++; continue; }
         if (!DIGIT.test(no)) { out.skippedRows++; continue; }
-        out.items.push({ sheet: sh.name, r, no, type: cell(r, 'type'), rank: cell(r, 'rank'), name: fullName(cell(r, 'name'), cell(r, 'first')), place: cell(r, 'place'), note: cell(r, 'note'), barrel: cell(r, 'barrel'), spare: cell(r, 'spare') });
+        out.items.push({ sheet: sh.name, r, no, type: cell(r, 'type'), rank: cell(r, 'rank'), name: fullName(cell(r, 'name'), cell(r, 'first')), place: cell(r, 'place'), pos: cell(r, 'pos'), room: cell(r, 'room'), note: cell(r, 'note'), barrel: cell(r, 'barrel'), spare: cell(r, 'spare') });
         view.items++;
       }
     }

@@ -7,11 +7,11 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useNav, useStore } from '../../../shared/model';
 import { useViewportHeight } from '../../../shared/ui';
-import { armedRows, type ArmRow } from '../../../../shared/armed';
-import { dm } from '../../../../shared/dates';
+import type { ArmRow } from '../../../../shared/armed';
+import { dm, nowHM } from '../../../../shared/dates';
 import type { Person, WeaponMove } from '../../../../shared/domain';
-import { byOut, dutyMove, idRange, movesOn, type WeaponInfo } from '../../../../shared/weapons';
-import { fixIds, inIds, moveFilter, moveReasons, openMoveList } from '../../../../shared/weaponView';
+import { byOut, idRange, type WeaponInfo } from '../../../../shared/weapons';
+import { dayMoveList, fixIds, inIds, moveFilter, moveReasons, openMoveList } from '../../../../shared/weaponView';
 
 /** What the tab gets from the screen. */
 export interface MovesProps {
@@ -46,9 +46,9 @@ export function useMovesList({ date, info, pm }: MovesProps) {
   const lists = state.settings.lists;
   const all = useMemo(() => {
     if (view === 'open') return openMoveList(state, info);
-    const auto: WeaponMove[] = view === 'day' ? armedRows(state, date).map((r: ArmRow) => dutyMove(state, r)) : [];
-    return [...(view === 'day' ? movesOn(log, date) : log), ...auto];
-  }, [log, view, date, info, state.people, state.guards, state.dutyLog, state.settings, state.rules, state.dutyFix]);
+    if (view === 'day') return dayMoveList(state, date, today, nowHM());
+    return log;
+  }, [log, today, view, date, info, state.people, state.guards, state.dutyLog, state.settings, state.rules, state.dutyFix]);
   const reasons = useMemo(() => (view === 'open' ? moveReasons(all) : []), [all, view]);
   const rows = useMemo(() => moveFilter(all, pm, reasonF, dq).sort(byOut).reverse(), [all, pm, reasonF, dq]);
   // The ticks are for what is shown; change view, chip or search and they start again (nothing hidden).
@@ -90,6 +90,8 @@ export type MovesList = ReturnType<typeof useMovesList>;
 export function useMoves(props: MovesProps) {
   const { date, outN, pm } = props;
   const list = useMovesList(props);
+  // «Εκτός τώρα (N)»: the whole open list, the same lines the tab shows with no filter
+  const openN = useMemo(() => openMoveList(list.state, props.info).length, [list.state, props.info]);
   const { nav, today, view, reasonF, setQ, setSel, sel, anchor, reasons, rows } = list;
   const ticks = useMemo(() => fixIds(rows), [rows]);
   const selRows = rows.filter((m) => sel.has(m.id));
@@ -135,7 +137,7 @@ export function useMoves(props: MovesProps) {
       nav.set({ wfocus: null });
     }
   }, [nav.params.wfocus, inAll.length]);
-  return { ...list, outN, pm, ticks, selRows, selIn, selFix, allSel, toggle, openP, inAll, dayLbl, clear, height };
+  return { ...list, outN, openN, pm, ticks, selRows, selIn, selFix, allSel, toggle, openP, inAll, dayLbl, clear, height };
 }
 
 /** Everything `useMoves` returns. */
