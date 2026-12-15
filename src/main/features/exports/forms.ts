@@ -29,6 +29,7 @@ import { USER_TPL, tplPath } from '../../app/paths';
 import { store } from '../../app/state';
 import { FORM_FILE, TPL } from '../../app/tables';
 import { outDirFor } from './keptTpl';
+import { folderWarn, isRemovable } from './dirProblem';
 
 /**
  * Forms: which template and which folder (Αρχεία Excel). Without a choice: the app's own templates.
@@ -142,7 +143,9 @@ export function formDirChecked(f: FormKind, date: ISODate): { dir: string; warn?
   const b = formBinding(f);
   const month = (dir: string) => (b.monthly === false ? dir : path.join(dir, date.slice(0, 7)));
   const base = b.dir || outputDir();
-  return outDirFor(month(base), month(defaultOutputDir()), base);
+  const r = outDirFor(month(base), month(defaultOutputDir()), base);
+  // a stick that is out: «Το USB δεν είναι στη θέση του», and where the paper went instead (P-173)
+  return r.warn ? { ...r, warn: folderWarn(base, isRemovable(base), r.dir, r.warn) } : r;
 }
 /** The template list shown in Settings: the app's own or the chosen file per form, plus the generated check grid. */
 export const templates = (): TemplateInfo[] => [

@@ -1,0 +1,19 @@
+/*
+ * The «ΑΒΓ» mark beside a field label (.caps-badge, drawn by CapsBadge.tsx).
+ * Does NOT: style the field itself.
+ * Owner layer: renderer/shared/ui. Imported by ui.css into layer(shared-ui) from app/styles/index.css.
+ * Why: PE.4 shows which fields turn to capitals. Tokens only.
+ * Covering test: bench:styles, test/contrast.test.ts.
+ */
+
+.caps-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: var(--muted);
+  color: var(--muted-fg);
+}

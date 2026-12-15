@@ -56,6 +56,7 @@ import { lockdown } from './lockdown';
 import { readMeta, writeMeta } from './meta';
 import { DATA, DATA_AT, DEV, USER_TPL } from './paths';
 import { recover } from './recover';
+import { sweepAtStart } from './tmpStart';
 import {
   dirty,
   seenUntil,
@@ -219,6 +220,7 @@ function showWindow(): void {
   // is written, and only where the table did not change in the meantime, as in every automatic write.
   setTimeout(warmWorker, 2500);
   setTimeout(() => {
+    sweepAtStart();
     for (const k of KINDS) if (bindingOf(k.id)) dirty.add(k.id);
     const meta = readMeta();
     if (meta.restoredFrom && heldAtStart(meta)) {

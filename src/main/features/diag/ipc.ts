@@ -19,6 +19,7 @@ import { copyImages, copyTemplates } from '../../shared/images';
 import { copyDurable, writeJson } from '../../files';
 import { ORG_FILE } from '../org/orgDisk';
 import { workerUp } from '../../offload';
+import { usbToDelete } from './usbKeep';
 import { nowHM, today } from '../../../shared/dates';
 import type { Diag } from '../../../shared/api';
 import { BACKUPS, DATA, USB_DIR, USB_KEEP } from '../../app/paths';
@@ -107,7 +108,9 @@ export function registerDiagIpc({ startupMs }: DiagDeps) {
         fs.rmSync(file, { force: true });
         return { ok: false, error: 'Το αντίγραφο δεν γράφτηκε σωστά (' + bad + '). Δοκίμασε άλλο USB.' };
       }
-      for (const b of listBackups(dir).slice(USB_KEEP)) fs.rmSync(path.join(dir, b.name), { force: true });
+      // only the app's own `_usb.db` copies, beyond the newest USB_KEEP (P-223 b)
+      const gone = usbToDelete(fs.readdirSync(dir), USB_KEEP);
+      for (const n of gone) fs.rmSync(path.join(dir, n), { force: true });
       copyExtras(dir);
       const day = today();
       writeMeta({ lastUsb: day, usbDir: chosen });
@@ -121,6 +124,8 @@ export function registerDiagIpc({ startupMs }: DiagDeps) {
         ok: true,
         file,
         day,
+        dir,
+        kept: USB_KEEP,
         warning: same
           ? 'Ο φάκελος είναι στον ίδιο δίσκο με την εφαρμογή. Αν χαλάσει ο δίσκος, χάνεται και το αντίγραφο. Προτίμησε USB.'
           : undefined,

@@ -7,7 +7,7 @@
 // Covering test: test/screens-settings-guide.test.ts, test/prefs.test.ts.
 import { usePrefs, type Prefs } from '../../../../shared/lib/prefs';
 import { Card, Segmented } from '../../../../shared/ui';
-import { DockRow, SizeRows, SizeSample } from './SizeRows';
+import { CapsRow, DockRow, SizeRows, SizeSample } from './SizeRows';
 
 /** One preference row: label, help and the segmented choice. */
 function prefRow<K extends 'theme' | 'density' | 'nav' | 'xlZoom'>(
@@ -76,6 +76,7 @@ export function AppearanceCard() {
       </div>
       <DockRow />
       <SizeSample />
+      <CapsRow />
     </Card>
   );
 }

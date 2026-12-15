@@ -35,5 +35,13 @@ export interface LostPath {
   what: 'form' | 'dir';
   path: string;
 }
-/** A failed call: the Greek text to show, `locked` when the file is open elsewhere, `tplStop` as above. */
-export type Fail = { ok: false; error: string; locked?: boolean; tplStop?: TplStop };
+/**
+ * A paper that could not be written because its folder is not there (P-173): the screen offers «Ξαναδοκίμασε» and
+ * «Γράψε σε άλλο φάκελο…» (this time only). `usb` = the folder looks like a stick.
+ */
+export interface DirStop {
+  dir: string;
+  usb: boolean;
+}
+/** A failed call: the Greek text to show, `locked` when the file is open elsewhere, `tplStop` and `dirStop` as above. */
+export type Fail = { ok: false; error: string; locked?: boolean; tplStop?: TplStop; dirStop?: DirStop };
