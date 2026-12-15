@@ -128,9 +128,11 @@ if (await page.$('.topbar__scope .more__btn')) {
   await page.waitForTimeout(200);
 }
 // μετά από μια εντολή: η οθόνη ξαναζωγραφίζεται με το νέο κομμάτι της κατάστασης (Ctrl+Z στο bench «αγγίζει» το κλειδί)
-const after = async (navIdx, key, tab) => {
+const after = async (navIdx, key, tab, part) => {
   await clickMs(`nav:${navIdx}`);
   if (tab) await page.evaluate(t => [...document.querySelectorAll('.main [role=tab]')].find(e => e.textContent.startsWith(t))?.click(), tab);
+  // PR 2.35: Στελέχη › Υπηρεσίες has the parts Μήνας / Ομάδες / Όρια (a segmented switch under the tabs)
+  if (part) await page.evaluate(p => [...document.querySelectorAll('.main .ui-seg button')].find(e => e.textContent === p)?.click(), part);
   await page.waitForTimeout(300);
   const xs = [];
   for (let r = 0; r < REPS; r++) xs.push(await page.evaluate(async key => {
@@ -147,10 +149,10 @@ const after = async (navIdx, key, tab) => {
 // το κουμπί «Δυναμολόγιο» λέγεται πια «Στρατιώτες» (#369)· τα κλειδιά των αποτελεσμάτων μένουν όπως ήταν
 const NAV_NAME = { 'Δυναμολόγιο': 'Στρατιώτες' };
 const navIdx = name => { const i = navs.find(([, n]) => n === (NAV_NAME[name] || name))?.[0]; if (i == null) throw new Error('Δεν βρέθηκε κουμπί πλοήγησης «' + name + '»'); return i + 1; };
-for (const [scr, key, tab] of [['Σήμερα', 'statuses'], ['Δυναμολόγιο', 'people'], ['Υπηρεσίες', 'guards', 'Θέσεις'], ['Υπηρεσίες', 'guards', 'Έλεγχος'], ['Υπηρεσίες', 'guards', 'Ποιος'], ['Εξοδούχοι', 'statuses'], ['ΗΚΑΙ', 'statuses'], ['Οπλισμός', 'people', 'Όπλα'],
+for (const [scr, key, tab, part] of [['Σήμερα', 'statuses'], ['Δυναμολόγιο', 'people'], ['Υπηρεσίες', 'guards', 'Θέσεις'], ['Υπηρεσίες', 'guards', 'Έλεγχος'], ['Υπηρεσίες', 'guards', 'Ποιος'], ['Εξοδούχοι', 'statuses'], ['ΗΚΑΙ', 'statuses'], ['Οπλισμός', 'people', 'Όπλα'],
   // νέες οθόνες (έλεγχος 25/11): στελέχη, μητρώο, υλικό, οχήματα
-  ['Στελέχη', 'cadreDuties', 'Υπηρεσίες'], ['Στελέχη', 'cadreAbs', 'Πρόγραμμα'], ['Δυναμολόγιο', 'statuses', 'Ημερολόγιο μήνα'], ['Οπλισμός', 'assets', 'Μητρώο'], ['Οπλισμός', 'assets', 'Υλικό'], ['Οχήματα', 'assets']])
-  R['μετά από εντολή (' + key + '): ' + scr + (tab ? ' › ' + tab : '')] = await after(navIdx(scr), key, tab);
+  ['Στελέχη', 'cadreDuties', 'Υπηρεσίες'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Ομάδες'], ['Στελέχη', 'cadreDuties', 'Υπηρεσίες', 'Όρια'], ['Στελέχη', 'cadreAbs', 'Πρόγραμμα'], ['Δυναμολόγιο', 'statuses', 'Ημερολόγιο μήνα'], ['Οπλισμός', 'assets', 'Μητρώο'], ['Οπλισμός', 'assets', 'Υλικό'], ['Οχήματα', 'assets']])
+  R['μετά από εντολή (' + key + '): ' + scr + (tab ? ' › ' + tab : '') + (part ? ' › ' + part : '')] = await after(navIdx(scr), key, tab, part);
 // αναζήτηση στο Δυναμολόγιο: ένα γράμμα· πρώτα η καρτέλα «Λίστα» (η οθόνη θυμάται την τελευταία καρτέλα, το Ημερολόγιο, χωρίς αναζήτηση: έβγαινε -1)
 await clickMs('nav:2');
 await page.evaluate(() => [...document.querySelectorAll('.main [role=tab]')].find(e => e.textContent.startsWith('Λίστα'))?.click());

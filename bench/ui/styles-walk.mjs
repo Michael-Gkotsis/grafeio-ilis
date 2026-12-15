@@ -138,6 +138,12 @@ const cadre = screen('Στελέχη', async S => {
   await S.closeLayers();
   // main #341/#342: the leave plan view (month grid) next to the list; the «Άδειες και απαλλαγές» sheet tab is walked by tabs() above
   await S.state('leave plan view', () => S.tab('Πρόγραμμα αδειών'));
+  // PR 2.35: the cadre duties live in the tab «Υπηρεσίες στελεχών» with three parts: Μήνας (the grid), Ομάδες (the board), Όρια (the old settings card)
+  await S.state('cadre duties: Μήνας', () => S.tab('Υπηρεσίες στελεχών'));
+  await S.state('cadre duties: Ομάδες', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Ομάδες$/, '.main .ui-seg'); });
+  await S.state('cadre duties: Ομάδες, menu «Βάλ\' τον στην ομάδα…»', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Ομάδες$/, '.main .ui-seg'); const b = S.page.locator('.cdboard__col--all .more button').first(); if (await b.count()) { await b.click({ timeout: 4000 }); await S.quiet(); } });
+  await S.state('cadre duties: Όρια', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Όρια$/, '.main .ui-seg'); });
+  await S.state('cadre duties: Όρια, Άλλαξε', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Όρια$/, '.main .ui-seg'); const sum = S.page.locator('.cdset__sum').first(); if (await sum.count()) { await sum.click({ timeout: 4000 }); await S.quiet(); } });
   // UX v2 step 5: a picked day gives the bar «Τι κάνεις με αυτές τις μέρες» under the grid (base: a menu next to the days)
   await S.state('leave plan: picked day', async () => { await S.tab('Πρόγραμμα αδειών'); await S.page.locator('.mg-table tbody tr[data-row] td[data-i]').first().click({ timeout: 4000 }); await S.quiet(); });
 });

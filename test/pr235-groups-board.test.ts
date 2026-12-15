@@ -127,7 +127,7 @@ describe('the screen «Ομάδες»', () => {
     expect(cmds).toHaveLength(1);
     const c = cmds[0];
     if (c.t !== 'setSettings') throw new Error('not setSettings');
-    expect(c.settings.cadreDuty?.groups.map((g) => g.name)).toEqual(['ΑΥΔΜ', 'ΕΕΑΣ', 'ΠΥΛΗ']);
+    expect(c.settings.cadreDuty?.groups?.map((g) => g.name)).toEqual(['ΑΥΔΜ', 'ΕΕΑΣ', 'ΠΥΛΗ']);
   });
 });
 
