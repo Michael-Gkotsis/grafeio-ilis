@@ -42,7 +42,8 @@ async function makeOne(c: ExportAllCtx, it: Item, i: number, print: boolean) {
         // «Μόνο εκτύπωση» keeps no file (P-161): its window opens straight from the run
         printNow(it, print),
         false,
-        { quiet: print, ...head },
+        // «Αποθήκευση όλων»: a file of the same day is replaced as before (the old one goes to «_προηγούμενα»), no question
+        { quiet: print, dup: 'replace', ...head },
       );
     } else if (it.kind === 'hd')
       r = await window.api.exportHd({ date: it.date, doc: hdDocOf(state, it.date), print, ...head });
