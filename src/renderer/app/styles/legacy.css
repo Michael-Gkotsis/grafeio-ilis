@@ -1445,6 +1445,8 @@ thead .mg-tail--n{font-size:11px}
 .wmenu__item.is-on{font-weight:700}.wmenu__item:disabled{opacity:.5;cursor:not-allowed}
 .op__sep{height:1px;margin:4px 0;background:var(--border)}
 @media (max-width:1100px){.op__grid{grid-template-columns:minmax(0,1fr)}.op__card{position:static;max-height:max(320px,calc(100vh - 220px))}}   /* card under the table: scrolls inside itself, the table keeps its height (320px at least) */
+.op__card--panel{position:static}   /* in the frame «Ανά τύπο» (widgets/registry-kit TypeSplit) the panel wrapper is the sticky part */
+@media (max-width:1359px){.op__card--panel{flex:1 1 auto;min-height:0;max-height:none}}   /* drawer: as tall as the wrapper */
 .op__form{display:flex;flex-direction:column;gap:18px}
 .op__sec{display:flex;flex-direction:column;gap:10px}
 .op__sech{margin:0;padding-bottom:4px;border-bottom:1px solid var(--border);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--primary)}

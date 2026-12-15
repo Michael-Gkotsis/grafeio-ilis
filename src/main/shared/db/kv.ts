@@ -39,6 +39,7 @@ export const KV_KEYS = [
   'dutyOnce',
   'dutyHand',
   'outStay',
+  'analyses',
 ] as const;
 
 /**
@@ -71,6 +72,7 @@ export const KV_ENTRIES: Partial<Record<string, 'obj' | 'ids'>> = {
   gone: 'ids', // deleted people (main #429): one entry per person, so undo keeps only the one added
   dutyOnce: 'obj',
   dutyHand: 'obj',
+  analyses: 'ids', // kept analyses (core/analytics/saved.ts): one entry per analysis, so undo keeps only the one changed
   outStay: 'obj', // «Μένει» of the automatic exit holders (core/outs/autoOut.ts): per day, so undo keeps only the day that changed
 };
 

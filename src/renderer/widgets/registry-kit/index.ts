@@ -4,3 +4,4 @@
 export { HelpPop, type HelpPopProps } from './ui/HelpPop';
 export { MenuBtn, type MenuBtnProps, type MenuItem } from './ui/MenuBtn';
 export { useArrowNav } from './model/useArrowNav';
+export { TypeSplit, type SplitGroup, type SplitType, type TypeSplitProps } from './ui/TypeSplit';

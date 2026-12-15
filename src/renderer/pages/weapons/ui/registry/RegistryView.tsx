@@ -13,6 +13,7 @@ import { cx } from '../../../../shared/lib/cx';
 import { useRegistry, type RegistryModel } from '../../model/useRegistry';
 import type { RegistryMode } from '../../model/useRegistryRows';
 import { AssetCard } from './AssetCard';
+import { WeaponRegister } from './WeaponRegister';
 import { RegistryTable } from './RegistryTable';
 import { RegistryTools } from './RegistryTools';
 import { RegistryTop } from './RegistryTop';
@@ -38,7 +39,7 @@ function Dialogs({ m }: { m: RegistryModel }) {
   if (!dlg.row && !dlg.rows) return null;
   const rp = { row: dlg.row, rows: dlg.rows, onClose: close, onDone: done };
   if (dlg.t === 'maint') return <MaintDialog {...rp} />;
-  if (dlg.t === 'assign') return <AssignDialog {...rp} />;
+  if (dlg.t === 'assign' || dlg.t === 'free') return <AssignDialog {...rp} free={dlg.t === 'free'} />;
   return <StateDialog {...rp} mode={dlg.t} />;
 }
 
@@ -51,26 +52,30 @@ export function RegistryView({ mode, tabs }: { mode: RegistryMode; tabs: ReactNo
     <div className="op" data-mitroo={weapon ? '' : undefined} data-yliko={weapon ? undefined : ''}>
       <RegistryTop m={m} tabs={tabs} />
       <RegistryTools m={m} />
-      <div className={cx('op__grid', !cur && 'op__grid--solo')}>
-        <div className="op__main">
-          <RegistryTable m={m} />
+      {weapon ? (
+        <WeaponRegister m={m} />
+      ) : (
+        <div className={cx('op__grid', !cur && 'op__grid--solo')}>
+          <div className="op__main">
+            <RegistryTable m={m} />
+          </div>
+          {cur && (
+            <AssetCard
+              key={cur.key}
+              row={cur}
+              all={m.all}
+              cfg={cfg}
+              today={today}
+              tab={m.ptab}
+              setTab={m.setPtab}
+              at={m.curIn}
+              n={m.rows.length}
+              onDlg={(t) => m.setDlg({ t, row: cur })}
+              onClose={() => m.setSel(null)}
+            />
+          )}
         </div>
-        {cur && (
-          <AssetCard
-            key={cur.key}
-            row={cur}
-            all={m.all}
-            cfg={cfg}
-            today={today}
-            tab={m.ptab}
-            setTab={m.setPtab}
-            at={m.curIn}
-            n={m.rows.length}
-            onDlg={(t) => m.setDlg({ t, row: cur })}
-            onClose={() => m.setSel(null)}
-          />
-        )}
-      </div>
+      )}
       <Dialogs m={m} />
     </div>
   );
