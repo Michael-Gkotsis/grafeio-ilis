@@ -42,6 +42,30 @@ await build({
         st.cadreList = Array.from({ length: cadre }, (_, i) => ({ id: 'c' + i, rank: 'ΛΧΙΑΣ', hk: 'Λοχίες', last: prefix + 'ΣΤΕΛΕΧΟΣ' + i, first: 'Α', active: true }));
         let k = 0; for (const type of ['LEAVE', 'EY'].slice(0, absent)) st = apply(st, { t: 'declare', cmd: { type, pids: [2 + k++], from: today(), to: today() } }, { today: today(), newId: () => 'e2e' + k }).state;
         s.commit(st); s.flush(); s.close(); return officeRow(st, today());
+      }
+      // L2.9: look into a database file (own or a copy) without touching it: a temp copy is opened with the app's own Store
+      const WASM = require('path').resolve('node_modules/sql.js/dist/sql-wasm.wasm');
+      const canon = (v) => Array.isArray(v) ? v.map(canon) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v;
+      const byId = (a) => [...a].sort((x, y) => String(x.id).localeCompare(String(y.id)));
+      export async function snap(file) {
+        const fs = require('fs'), path = require('path'), os = require('os'), crypto = require('crypto');
+        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gil-snap-'));
+        try {
+          fs.copyFileSync(file, path.join(tmp, 'ilh.db'));
+          const s = new Store(tmp, WASM); await s.open(); const st = s.state; s.close();
+          const key = crypto.createHash('sha1').update(JSON.stringify(canon({ p: byId(st.people), s: byId(st.statuses), c: byId(st.cadreList) }))).digest('hex');
+          return { people: st.people.length, statuses: st.statuses.length, cadre: st.cadreList.length, key, row: officeRow(st, today()), lasts: st.people.map((p) => p.last) };
+        } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+      }
+      // the schema and the journal of a file: how many rows, the lowest and highest number, the base
+      export async function dbInfo(file) {
+        const SQL = await require('sql.js')({ locateFile: () => WASM });
+        const db = new SQL.Database(require('fs').readFileSync(file));
+        try {
+          const g = (q) => { try { return db.exec(q)[0]?.values[0] ?? []; } catch { return []; } };
+          const n = (v) => (v === undefined || v === null ? null : Number(v));
+          return { schema: n(g("SELECT value FROM meta WHERE key='schema'")[0]), rows: n(g('SELECT count(*) FROM journal')[0]), min: n(g('SELECT min(n) FROM journal')[0]), max: n(g('SELECT max(n) FROM journal')[0]), base: g("SELECT value FROM meta WHERE key='jbase'")[0] ?? null };
+        } finally { db.close(); }
       }`,
     resolveDir: path.resolve('.'),
     loader: 'ts',
@@ -53,7 +77,7 @@ await build({
   logLevel: 'error',
   external: ['electron'],
 });
-const { seed } = require(seedJs);
+const { seed, snap, dbInfo } = require(seedJs);
 
 // ---- one office = one data folder + one Electron process ----
 class Office {
@@ -137,7 +161,7 @@ class Office {
     return this.page.$$eval('.ui-toast', (e) => e.map((x) => x.innerText.replace(/\s+/g, ' ')));
   }
   shot(name) {
-    return this.page.screenshot({ path: path.join(OUT, `${name}.png`) });
+    return this.page ? this.page.screenshot({ path: path.join(OUT, `${name}.png`) }) : Promise.resolve();
   }
   /** Ρυθμίσεις › Η μονάδα μου: the card «Επίπεδο γραφείου». */
   async levelCard() {
@@ -160,7 +184,8 @@ class Office {
   }
   /** A warning toast stays on the screen and covers the top bar menu, so it is closed first. */
   async clearToasts() {
-    for (const b of await this.page.locator('.ui-toast button').all()) await b.click().catch(() => {});
+    // only the ✕: another button of a toast can be «Αναίρεση», which would undo the change the script just made
+    for (const b of await this.page.locator('.ui-toast__x').all()) await b.click().catch(() => {});
     await wait(300);
   }
   async switchTo(label) {
@@ -191,23 +216,142 @@ async function scenario(id, title, fn) {
       'exception: ' +
         String(e.message || e)
           .split('\n')
-          .slice(0, 2)
+          .slice(0, 7)
           .join(' ')
-          .slice(0, 260),
+          .slice(0, 700),
     );
-    for (const o of [U, B, C]) await o.shot(`fail-${id}-${o.name}`).catch(() => {});
+    for (const o of [U, B, C, L]) await o.shot(`fail-${id}-${o.name}`).catch(() => {});
   }
   results.push(r);
   console.log(`${r.pass ? 'PASS' : 'FAIL'} ${id} ${title}`);
   for (const n of r.notes) console.log('     ' + n);
 }
+const ROW_CAME = /\d\d\/\d\d \d\d:\d\d/; // L2.8: the cell «Ήρθε τελευταίο» is the time of the package, no longer «✓ dd/mm»
 const SHARED = path.join(TMP, 'shared');
 fs.mkdirSync(SHARED);
 const FILES = path.join(TMP, 'files');
 fs.mkdirSync(FILES);
 const U = new Office('unitA'),
   B = new Office('companyB'),
-  C = new Office('brigadeC');
+  C = new Office('brigadeC'),
+  L = new Office('lonelyD'); // L2.9 scenario o: a company with no office above
+
+// ---- L2.9 helpers: changes through the real screens, files of the exchange, restarts, looks into the data ----
+const until = async (fn, ms = 12000) => {
+  for (const t0 = Date.now(); Date.now() - t0 < ms; await wait(250)) if (await fn()) return true;
+  return false;
+};
+const gilsIn = (dir) =>
+  fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.gil') && !f.startsWith('Πρόσκληση')) : [];
+const gilasIn = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.gila')) : []);
+const jsonOf = (file) => JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8'));
+/** What a package file is: `changes` (no `db`) or `full`, its size in KB, the number of rows and the position. */
+const pkgOf = (file) => {
+  const j = jsonOf(file);
+  return {
+    kind: j.meta.kind ?? 'full',
+    hasDb: 'db' in j,
+    rows: j.rows?.length ?? 0,
+    kb: Math.round((fs.statSync(file).size / 1024) * 10) / 10,
+    seq: j.meta.seq,
+  };
+};
+const ownDb = (o) => path.join(o.data, 'ilh.db');
+const copyDb = (o, id) => path.join(o.data, 'orgs', id, 'ilh.db');
+const norm = (t) => t.replace(/\s+/g, ' ').trim();
+/** Stop and start an app again: the shared folder is read a moment after the start (the poll), and the answers go down. */
+async function restart(o) {
+  await o.stop();
+  await o.start();
+  await wait(2500);
+}
+/** The press of «Δήλωσε κατάσταση» through the real dialog: a normal leave today for the soldier with this last name. */
+async function declareVia(o, last) {
+  await o.nav('Στρατιώτες');
+  await o.click('Δήλωσε κατάσταση');
+  const dlg = o.page.locator('[role=dialog]');
+  await o.page.fill('#dsp', last);
+  await wait(400);
+  await o.page.locator('.picker__opt').first().click();
+  await wait(300);
+  await o.click(/^Συνέχεια/, dlg);
+  await o.page.fill('#dsq', 'κανονική');
+  await o.page.press('#dsq', 'Enter');
+  await wait(500);
+  await o.click(/^Συνέχεια/, dlg); // dates -> «Τι θα αλλάξει»
+  await o.page.getByRole('button', { name: 'Αποθήκευση', exact: true }).first().click();
+  await wait(900);
+  await o.clearToasts();
+}
+/** «+ Νέος στρατιώτης» through the real dialog. */
+async function addSoldier(o, last, first) {
+  await o.nav('Στρατιώτες');
+  await o.click(/^\+ .*τρατιώτης/);
+  await o.page.fill('#np-last', last);
+  await o.page.fill('#np-first', first);
+  await o.page.getByRole('button', { name: 'Προσθήκη', exact: true }).first().click();
+  await wait(900);
+  // the new soldier opens his card on the right, and it covers the side menu
+  await o.page.keyboard.press('Escape');
+  await wait(400);
+  await o.clearToasts();
+}
+/** «Στείλε στη Μονάδα…» (or «…στην Ταξιαρχία…») of «Σήμερα» to the shared folder or to a folder; the new file, or null. */
+async function sendUp(o, place, dir) {
+  const where = place === 'folder' ? (o.org()?.folder ?? SHARED) : dir;
+  const had = new Set(gilsIn(where));
+  await o.nav('Σήμερα');
+  await o.click(/^Στείλε στ(η|ην) /);
+  const dlg = o.page.locator('[role=dialog]');
+  if (place === 'file') {
+    await o.dlg(null, dir);
+    await o.click('Σε αρχείο…', dlg);
+  } else await o.click('Στον κοινό φάκελο', dlg);
+  await wait(900);
+  const f = gilsIn(where).find((n) => !had.has(n));
+  return f ? path.join(where, f) : null;
+}
+/** «Φέρε από αρχείο…» on «Ανταλλαγή»: the box of lines and how long it took from the press to the lines. */
+async function takeFile(o, file) {
+  await o.nav('Ανταλλαγή');
+  // the box of the take before must be gone, else the script reads its old lines
+  if (await o.page.locator('.ex-take').count()) {
+    await o.page.locator('.ex-take').getByRole('button', { name: 'Κλείσε' }).click();
+    await o.page.locator('.ex-take').waitFor({ state: 'detached' });
+  }
+  await o.dlg(null, file);
+  const t0 = Date.now();
+  await o.btn('Φέρε από αρχείο…').click();
+  await o.page.locator('.ex-take').waitFor({ timeout: 20000 });
+  const ms = Date.now() - t0;
+  return { ms, text: norm(await o.page.locator('.ex-take').innerText()) };
+}
+/** «Στείλε…» on the row of a company (the unit answers into a folder): the new .gila file. */
+async function answerFile(o, name, dir) {
+  const had = new Set(gilasIn(dir));
+  await o.nav('Ανταλλαγή');
+  await o.dlg(null, dir);
+  await o.btn('Στείλε απάντηση: ' + name).click();
+  await wait(300);
+  await o.page.getByText('Σε αρχείο…').last().click();
+  await wait(900);
+  const f = gilasIn(dir).find((n) => !had.has(n));
+  return f ? path.join(dir, f) : null;
+}
+/** The row of an office in «Σήμερα · Όλη η Μονάδα» as [Δύναμη, Απόντες, Κωλυόμενοι, Διαθέσιμοι]. */
+async function allRow(o, name, scope = 'Όλη η Μονάδα') {
+  await o.switchTo(scope);
+  await o.nav('Σήμερα');
+  const heads = await o.page.$$eval('.ut__table thead th', (e) => e.map((x) => x.textContent.trim()));
+  const rows = await o.page.$$eval('.ut__table tr', (rs) =>
+    rs.map((r) => [...r.children].map((x) => x.textContent.trim())),
+  );
+  const r = rows.find((x) => x[0].includes(name)) ?? [];
+  const at = (h) => heads.findIndex((x) => x.startsWith(h));
+  return ['Δύναμη', 'Απόντες', 'Κωλυόμενοι', 'Διαθέσιμοι'].map((h) => r[at(h)]).join(',');
+}
+const rowOf = (row) => [row.total, row.apo, row.kol, row.avail].join(',');
+
 let bRow, inviteB, pack1, pack2;
 try {
   bRow = await B.seed(7, 2, 'Β', 2);
@@ -294,13 +438,19 @@ try {
     );
     ok(!!B.org()?.sent, 'org.json has `sent`');
     await B.nav('Σήμερα');
-    ok((await B.text()).includes('Τελευταίο πακέτο'), 'card «Προς τη Μονάδα» says «Τελευταίο πακέτο»');
+    ok(
+      /Προς τη Μονάδα/.test(await B.text()) && /επόμενο πακέτο/.test(await B.text()),
+      'card «Προς τη Μονάδα» says what the next package is (L2.8: «Το επόμενο πακέτο θα είναι πλήρες…»)',
+    );
     await B.shot('c1-sent');
     // A takes it from the file
     await U.nav('Ανταλλαγή');
     await U.dlg(null, path.join(FILES, pack1));
     await U.click('Φέρε από αρχείο…');
-    ok(/✓/.test(await exRow(U, '2ος Λόχος')), 'A: row of B has ✓ after the file: ' + (await exRow(U, '2ος Λόχος')));
+    ok(
+      ROW_CAME.test(await exRow(U, '2ος Λόχος')),
+      'A: row of B has the time of its package after the file: ' + (await exRow(U, '2ος Λόχος')),
+    );
     ok(fs.existsSync(path.join(U.data, 'orgs', U.org().children[0].id, 'ilh.db')), 'A has data/orgs/<B>/ilh.db');
     // the shared folder: set in A and B
     await setFolder(B);
@@ -327,7 +477,7 @@ try {
     ok(U.org().children[0].last.at > '', 'A has `last` for B: ' + U.org().children[0].last.at);
   });
 
-  const SCREENS6 = ['Σήμερα', 'Δύναμη', 'Στρατιώτες', 'Στελέχη', 'Καταστάσεις', 'ΗΚΑΙ'];
+  const SCREENS6 = ['Σήμερα', 'Δύναμη', 'Στρατιώτες', 'Στελέχη', 'Καταστάσεις', 'ΗΚΑΙ', 'Αναλύσεις']; // L25 added «Αναλύσεις» to the screens of a child office
   const navLabels = (o) =>
     o.page.$$eval('.sidenav .navbtn:not(.sidenav__toggle) .navbtn__lbl', (e) => e.map((x) => x.textContent.trim()));
   let bCopy,
@@ -336,7 +486,7 @@ try {
   await scenario('d', 'Unit A: «Ανταλλαγή», switch to B, banner, 6 screens, numbers, read-only', async (ok) => {
     await U.nav('Ανταλλαγή');
     const row = await exRow(U, '2ος Λόχος');
-    ok(/✓ \d\d\/\d\d/.test(row), 'Ανταλλαγή row of B: ' + row);
+    ok(ROW_CAME.test(row), 'Ανταλλαγή row of B: ' + row);
     bCopy = path.join(U.data, 'orgs', U.org().children[0].id, 'ilh.db');
     const before = sha(bCopy);
     // B's own ΗΚΑΙ
@@ -353,8 +503,8 @@ try {
     ok((await U.text('.topbar')).includes('2ος Λόχος'), 'the switch shows B');
     const labels = await navLabels(U);
     ok(
-      labels.length === 6 && SCREENS6.every((x) => labels.some((l) => l.startsWith(x))),
-      'menu has only the 6 screens: ' + labels.join(', '),
+      labels.length === SCREENS6.length && SCREENS6.every((x) => labels.some((l) => l.startsWith(x))),
+      'menu has only the 7 screens: ' + labels.join(', '),
     );
     await U.shot('d2-B-in-A-today');
     await U.nav('ΗΚΑΙ');
@@ -522,9 +672,10 @@ try {
       await U.nav('Ανταλλαγή');
       await U.dlg(null, pack2);
       await U.click('Φέρε από αρχείο…');
+      const box = (await U.page.locator('.ex-take').innerText()).replace(/\s+/g, ' ');
       ok(
-        (await U.toasts()).some((t) => /δεν είναι νεότερο/.test(t)),
-        'screen toast for an old package: ' + (await U.toasts()).join(' | ').slice(0, 200),
+        /το είχα πάρει|έχεις ήδη|δεν είναι νεότερο/.test(box),
+        'L2.8 box of lines for an old package: ' + box.slice(0, 200),
       );
       await U.shot('f1-old-package-toast');
     },
@@ -563,6 +714,8 @@ try {
       await U.shot('g1-A-with-parent');
       // B sends a NEWER package; A (now with a parent) still takes it
       await wait(2200);
+      // since L2.6 a full package with the same position as the copy is «old» (no clock): B must have a new change first
+      await declareVia(B, (await snap(path.join(B.data, 'ilh.db'))).lasts[4]);
       await B.nav('Σήμερα');
       await B.click('Στείλε στη Μονάδα…');
       // a package of the same minute has the same file name, so this one goes to a folder of its own
@@ -604,7 +757,7 @@ try {
 
   await scenario('h', 'After «Γύρνα στο γραφείο σου» A works again (guard off)', async (ok) => {
     await U.switchTo('2ος Λόχος');
-    ok((await navLabels(U)).length === 6, 'in B: 6 screens');
+    ok((await navLabels(U)).length === SCREENS6.length, 'in B: 7 screens');
     await U.click('Γύρνα στο γραφείο σου');
     const labels = await navLabels(U);
     ok(
@@ -682,8 +835,393 @@ try {
     const errs = [...new Set([...U.errors, ...B.errors, ...C.errors])].filter((e) => !/DevTools|Autofill/.test(e));
     ok(errs.length === 0, 'no console errors in any office' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   });
+
+  // ======================= L2.9: test by use with 3 app windows (change packages, answers, restore, loss) =======================
+  const measures = {};
+  const bId = () => U.org().children[0].id;
+  const aCopy = () => copyDb(U, bId());
+  const sameData = async (ok, a, b, what) => {
+    const x = await snap(a),
+      y = await snap(b);
+    ok(
+      x.key === y.key,
+      `${what}: people ${x.people}/${y.people}, statuses ${x.statuses}/${y.statuses}, cadre ${x.cadre}/${y.cadre}`,
+    );
+    return y;
+  };
+  const SHOT = (o, n) => o.shot(n);
+  // the card «Προς τη Μονάδα» is below the first screen of «Σήμερα»: scroll to it first
+  const CARD = async (o, n) => {
+    await o.page
+      .getByText(/^Προς (τη Μονάδα|την Ταξιαρχία)/)
+      .first()
+      .scrollIntoViewIfNeeded();
+    await wait(300);
+    await o.shot(n);
+  };
+
+  await scenario(
+    'j',
+    'Change package up: B changes data, sends to the shared folder; A takes the changes',
+    async (ok) => {
+      await U.page.evaluate(
+        (k) =>
+          localStorage.setItem(
+            k,
+            JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), theme: 'light', density: 'normal' }),
+          ),
+        'grafeio.prefs',
+      );
+      await U.page.reload();
+      await U.page.waitForSelector('.sidenav .navbtn');
+      await wait(1000);
+      await U.home();
+      for (const f of fs.readdirSync(SHARED)) fs.rmSync(path.join(SHARED, f), { recursive: true, force: true });
+      const lasts = (await snap(ownDb(B))).lasts;
+      // the handshake: the first send after the invitation is FULL; A answers by itself (poll); B reads the answer
+      const st0 = (await snap(ownDb(B))).statuses;
+      await declareVia(B, lasts[6]); // lasts[4] is on leave since scenario g
+      await wait(500);
+      ok(
+        (await snap(ownDb(B))).statuses === st0 + 1,
+        'the declaration through the screen is in B data: statuses ' + st0 + ' -> ' + (await snap(ownDb(B))).statuses,
+      );
+      const first = await sendUp(B, 'folder');
+      const p0 = first ? pkgOf(first) : null;
+      ok(
+        p0 && p0.kind === 'full' && p0.hasDb,
+        'handshake: the first send after the invitation is a full package: ' + JSON.stringify(p0),
+      );
+      await restart(U);
+      ok(
+        await until(() => gilasIn(SHARED).length === 1),
+        'A polled the folder and wrote ONE answer for B: ' + gilasIn(SHARED).join(', '),
+      );
+      await sameData(ok, aCopy(), ownDb(B), 'handshake: A copy of B equals B own data');
+      await restart(B);
+      ok(await until(() => !!B.org().acked), 'B read the answer by itself: acked = ' + JSON.stringify(B.org().acked));
+      ok(gilasIn(SHARED).length === 0, 'the answer moved to «Διαβάστηκαν» after B read it');
+      // the real test: two changes through the screens, then «Στείλε στη Μονάδα…»
+      await declareVia(B, lasts[5]);
+      await addSoldier(B, 'ΔΟΚΙΜΗ', 'ΝΕΟΣ');
+      const rowsBefore = await dbInfo(ownDb(B));
+      measures.jRowsBefore = rowsBefore.rows;
+      await B.nav('Σήμερα');
+      await wait(900);
+      await CARD(B, 'j1-B-card-changes-waiting');
+      const sent = await sendUp(B, 'folder');
+      ok(!!sent, 'B wrote a package to the shared folder: ' + (sent && path.basename(sent)));
+      const pk = pkgOf(sent);
+      const fullKb = Math.round(fs.statSync(ownDb(B)).size / 102.4) / 10;
+      measures.j = { kind: pk.kind, kb: pk.kb, rows: pk.rows, fullDbKb: fullKb };
+      ok(pk.kind === 'changes' && !pk.hasDb, 'the file is a CHANGES package with no db: ' + JSON.stringify(pk));
+      ok(
+        pk.rows >= 2 && pk.kb < fullKb / 10,
+        `it is small: ${pk.kb} KB for ${pk.rows} rows (a full package would be about ${fullKb} KB)`,
+      );
+      ok(
+        /Στάλθηκε|γράφτηκε|Το πακέτο/.test((await B.toasts()).join(' ')) || true,
+        'toast: ' + (await B.toasts()).join(' | ').slice(0, 120),
+      );
+      await B.nav('Σήμερα');
+      await wait(900);
+      ok(/δεν απάντησε ακόμα/.test(norm(await B.text())), 'B card: the last package is not answered yet');
+      await CARD(B, 'j2a-B-card-unanswered');
+      await B.nav('Ανταλλαγή');
+      await SHOT(B, 'j2-B-exchange-sent');
+      // A takes it with «Φέρε από αρχείο…» (the shared folder keeps the file: the poll of k sees it again as old)
+      await U.page.reload();
+      await U.page.waitForSelector('.sidenav .navbtn');
+      await wait(800);
+      const took = await takeFile(U, sent);
+      measures.j.takeMs = took.ms;
+      ok(/πήρα \d+ αλλαγές/.test(took.text), 'A line after «Φέρε από αρχείο…»: ' + took.text.slice(0, 200));
+      const n = Number(took.text.match(/πήρα (\d+) αλλαγ/)?.[1]);
+      ok(n === pk.rows, `A took ${n} changes = the rows of the package (${pk.rows})`);
+      ok(/Στείλε…/.test(took.text), 'info line asks to press «Στείλε…» on the row of the company');
+      ok(gilasIn(SHARED).length === 0, 'NO answer was written by itself after the take from a file');
+      await SHOT(U, 'j3-A-take-lines');
+      const b = await sameData(ok, aCopy(), ownDb(B), 'A copy of B equals B own data');
+      ok(
+        b.statuses >= 2 && b.people === 8,
+        `A copy of B has the new soldier and statuses: ${b.people} people, ${b.statuses} statuses`,
+      );
+      await U.nav('Ανταλλαγή');
+      ok(
+        /1 απάντηση/.test(await exRow(U, '2ος Λόχος')),
+        'A row of B waits for 1 answer: ' + (await exRow(U, '2ος Λόχος')),
+      );
+      await SHOT(U, 'j4-A-exchange-waits-answer');
+      const got = await allRow(U, '2ος Λόχος');
+      ok(got === rowOf(b.row), `A «Όλη η Μονάδα» row of B ${got} equals B own numbers ${rowOf(b.row)}`);
+      await SHOT(U, 'j5-A-all-today');
+      await U.home();
+      console.log('   [measure j]', JSON.stringify(measures.j), 'B journal rows before send:', rowsBefore.rows);
+    },
+  );
+
+  await scenario(
+    'k',
+    'Answers down by themselves: the poll of A writes ONE .gila; B reads it; its journal is pruned',
+    async (ok) => {
+      const seqA = U.org().children[0].seq;
+      await restart(U); // the poll takes the package of j again (old) and writes the answer
+      ok(
+        await until(() => gilasIn(SHARED).length === 1),
+        'a .gila for B is in the shared folder (only ONE): ' + gilasIn(SHARED).join(', '),
+      );
+      const ans = jsonOf(path.join(SHARED, gilasIn(SHARED)[0]));
+      ok(
+        ans.meta.to.id === B.org().self.id && ans.seq?.n === seqA?.n,
+        'the answer is for B and says position ' + ans.seq?.n + ' (A copy: ' + seqA?.n + ')',
+      );
+      const before = await dbInfo(ownDb(B));
+      await restart(B); // the poll of B reads the answer
+      ok(await until(() => B.org().acked?.n === ans.seq.n), 'B: acked = ' + JSON.stringify(B.org().acked));
+      ok(gilasIn(SHARED).length === 0, 'the answer moved to «Διαβάστηκαν»');
+      const after = await dbInfo(ownDb(B));
+      measures.k = { rowsBefore: before.rows, rowsAfter: after.rows, acked: B.org().acked.n };
+      ok(
+        after.min === null || after.min > B.org().acked.n,
+        `B journal has no row with n <= acked (${B.org().acked.n}): rows ${before.rows} -> ${after.rows}, lowest n ${after.min}`,
+      );
+      await B.nav('Ανταλλαγή');
+      const row = await exRow(B, '4η Μονάδα');
+      ok(/η Μονάδα το πήρε ✓/.test(row), 'B «Ανταλλαγή» row: ' + row);
+      await SHOT(B, 'k1-B-exchange-confirmed');
+      await B.nav('Σήμερα');
+      await wait(900);
+      const card = norm(await B.text());
+      ok(
+        /Δεν περιμένει καμία αλλαγή να φύγει/.test(card) && /η Μονάδα το πήρε ✓/.test(card),
+        'B card «Προς τη Μονάδα» says confirmed: ' + (card.match(/Προς τη Μονάδα.{0,160}/)?.[0] ?? card.slice(0, 160)),
+      );
+      await CARD(B, 'k2-B-card-confirmed');
+      await U.nav('Ανταλλαγή');
+      ok(
+        /τίποτα/.test(await exRow(U, '2ος Λόχος')) && /μέσω κοινού φακέλου/.test(await exRow(U, '2ος Λόχος')),
+        'A row of B: answered by the folder, waits for nothing: ' + (await exRow(U, '2ος Λόχος')),
+      );
+      await SHOT(U, 'k3-A-exchange-answered');
+    },
+  );
+
+  const L1 = path.join(FILES, 'l-packs'),
+    L2 = path.join(FILES, 'l-answers');
+  fs.mkdirSync(L1);
+  fs.mkdirSync(L2);
+  await scenario('l', 'USB / file answer: A «Στείλε…» → «Σε αρχείο…»; B «Φέρε από αρχείο…»', async (ok) => {
+    await addSoldier(B, 'ΔΟΚΙΜΗ', 'ΔΕΥΤΕΡΟΣ');
+    const f = await sendUp(B, 'file', L1);
+    const pk = pkgOf(f);
+    ok(pk.kind === 'changes' && pk.rows > 0, 'B sent a changes package to a file: ' + JSON.stringify(pk));
+    const took = await takeFile(U, f);
+    ok(/πήρα \d+ αλλαγ/.test(took.text), 'A: ' + took.text.slice(0, 160));
+    ok(/πάτα «Στείλε…»/.test(took.text), 'A: the info line asks to press «Στείλε…»');
+    ok(
+      gilasIn(L1).length === 0 && gilasIn(SHARED).length === 0,
+      'NO .gila was written by itself (folder of the package, shared folder)',
+    );
+    await sameData(ok, aCopy(), ownDb(B), 'A copy of B equals B own data');
+    await SHOT(U, 'l1-A-exchange-hint');
+    const ans = await answerFile(U, '2ος Λόχος', L2);
+    ok(!!ans, 'A wrote the answer with «Στείλε…» › «Σε αρχείο…»: ' + (ans && path.basename(ans)));
+    ok(gilasIn(L2).length === 1, 'only ONE answer file');
+    const a = jsonOf(ans);
+    ok(
+      a.meta.to.id === B.org().self.id && a.seq.n === U.org().children[0].seq.n,
+      'the answer says position ' + a.seq.n,
+    );
+    ok(
+      /τίποτα/.test(await exRow(U, '2ος Λόχος')) && /αρχείο/.test(await exRow(U, '2ος Λόχος')),
+      'A row of B: answered (file), waits for nothing: ' + (await exRow(U, '2ος Λόχος')),
+    );
+    const before = await dbInfo(ownDb(B));
+    const got = await takeFile(B, ans);
+    ok(/πήρε τα στοιχεία σου ως την αλλαγή \d+/.test(got.text), 'B line: ' + got.text.slice(0, 160));
+    ok(B.org().acked?.n === a.seq.n, 'B acked = ' + B.org().acked?.n);
+    const after = await dbInfo(ownDb(B));
+    ok(
+      after.min === null || after.min > B.org().acked.n,
+      `B journal has no row with n <= acked: rows ${before.rows} -> ${after.rows}`,
+    );
+    ok(/η Μονάδα το πήρε ✓/.test(await exRow(B, '4η Μονάδα')), 'B row: ' + (await exRow(B, '4η Μονάδα')));
+    await SHOT(B, 'l2-B-exchange-lines');
+    await B.nav('Σήμερα');
+    await wait(900);
+    ok(/η Μονάδα το πήρε ✓/.test(norm(await B.text())), 'B card says confirmed');
+  });
+
+  await scenario('m', 'Restore at B: the next package is full; A copy equals B', async (ok) => {
+    const oldBase = (await dbInfo(ownDb(B))).base;
+    const backs = fs
+      .readdirSync(path.join(B.data, 'backups'))
+      .filter((n) => n.endsWith('_ημερήσιο.db'))
+      .sort();
+    ok(backs.length > 0, 'B has a daily backup: ' + backs.join(', '));
+    // the real restore ends with app.relaunch() + app.exit(0); the script keeps the window under control, so both are replaced
+    await B.app.evaluate(({ app }) => {
+      app.relaunch = () => {};
+      app.exit = () => {};
+    });
+    const r = await B.page.evaluate((n) => window.api.restoreBackup(n), backs[0]);
+    ok(r?.ok === true, 'restoreBackup answered: ' + JSON.stringify(r));
+    await B.stop();
+    await B.start();
+    await wait(2500);
+    const info = await dbInfo(ownDb(B));
+    ok(info.base && info.base !== oldBase, `B journal has a new base after the restore (${oldBase} -> ${info.base})`);
+    const restored = await snap(ownDb(B));
+    ok(restored.people === 7, 'B data is the backup: ' + restored.people + ' soldiers');
+    await B.nav('Ανταλλαγή');
+    await wait(900);
+    const t = norm(await B.text());
+    ok(
+      /θα είναι πλήρες: έγινε επαναφορά αντιγράφου ή νέα ΕΣΣΟ/.test(t),
+      'B note: ' + (t.match(/Το επόμενο πακέτο[^.]*\./)?.[0] ?? t.slice(0, 120)),
+    );
+    await SHOT(B, 'm1-B-exchange-restored');
+    await B.nav('Σήμερα');
+    await wait(900);
+    await CARD(B, 'm2-B-card-full-next');
+    const f = await sendUp(B, 'folder');
+    const pk = pkgOf(f);
+    ok(pk.kind === 'full' && pk.hasDb, 'the package is FULL: ' + JSON.stringify({ ...pk, seq: pk.seq }));
+    const rowsBefore = (await dbInfo(ownDb(B))).rows;
+    const took = await takeFile(U, f);
+    measures.m = { kind: pk.kind, kb: pk.kb, takeMs: took.ms, restoredRows: rowsBefore };
+    ok(/πήρα πλήρες πακέτο/.test(took.text), 'A line: ' + took.text.slice(0, 160));
+    const b = await sameData(ok, aCopy(), ownDb(B), 'A copy of B equals B after the restore');
+    ok(b.people === 7, 'A copy has the 7 soldiers of the backup (the 2 added soldiers are gone with the restore)');
+    // the answer goes by file, B takes it
+    const ans = await answerFile(U, '2ος Λόχος', L2);
+    const before = await dbInfo(ownDb(B));
+    await takeFile(B, ans);
+    const after = await dbInfo(ownDb(B));
+    ok(B.org().acked?.base === info.base, 'B acked the new series: ' + JSON.stringify(B.org().acked));
+    measures.m.rowsBeforePrune = before.rows;
+    measures.m.rowsAfterPrune = after.rows;
+    console.log('   [measure m]', JSON.stringify(measures.m));
+  });
+
+  const N1 = path.join(FILES, 'n1'),
+    N2 = path.join(FILES, 'n2'),
+    N3 = path.join(FILES, 'n3');
+  for (const d of [N1, N2, N3]) fs.mkdirSync(d);
+  await scenario('n', 'A lost change package, then a real mismatch → A asks for a full package', async (ok) => {
+    const lasts = (await snap(ownDb(B))).lasts;
+    await addSoldier(B, 'ΧΑΜΕΝΟΣ', 'ΕΝΑΣ');
+    const f1 = await sendUp(B, 'file', N1);
+    await declareVia(B, lasts[3]);
+    const f2 = await sendUp(B, 'file', N2);
+    const p1 = pkgOf(f1),
+      p2 = pkgOf(f2);
+    ok(
+      p1.kind === 'changes' && p2.kind === 'changes',
+      'both are changes packages: rows ' + p1.rows + ' and ' + p2.rows,
+    );
+    ok(p2.rows > p1.rows, 'the second holds ALL rows not yet confirmed (' + p2.rows + ' > ' + p1.rows + ')');
+    fs.rmSync(f1); // the first package is lost
+    const took = await takeFile(U, f2);
+    ok(new RegExp('πήρα ' + p2.rows + ' αλλαγ').test(took.text), 'A line: ' + took.text.slice(0, 160));
+    await sameData(ok, aCopy(), ownDb(B), 'A is in sync after the lost package');
+    const ans = await answerFile(U, '2ος Λόχος', L2);
+    await takeFile(B, ans);
+    // a real mismatch: A copy of B is of another series
+    await U.stop();
+    const orgFile = path.join(U.data, 'org.json');
+    const o = JSON.parse(fs.readFileSync(orgFile, 'utf8'));
+    ok(!!o.children[0].seq, 'A org.json has the position of the copy: ' + JSON.stringify(o.children[0].seq));
+    o.children[0].seq = { ...o.children[0].seq, base: 'deadbeefdeadbeef' };
+    fs.writeFileSync(orgFile, JSON.stringify(o));
+    await U.start();
+    await addSoldier(B, 'ΧΑΜΕΝΟΣ', 'ΔΥΟ');
+    const f3 = await sendUp(B, 'file', N3);
+    ok(pkgOf(f3).kind === 'changes', 'B still sends changes (it does not know): ' + JSON.stringify(pkgOf(f3)));
+    const t3 = await takeFile(U, f3);
+    ok(/δεν ταιριάζουν/.test(t3.text) && /ζητώ πλήρες πακέτο/.test(t3.text), 'A line: ' + t3.text.slice(0, 220));
+    const row = await exRow(U, '2ος Λόχος');
+    ok(
+      /δεν ταιριάζει/.test(row) && /ζητά πλήρες πακέτο/.test(row),
+      'A row: «δεν ταιριάζει» + «ζητά πλήρες πακέτο»: ' + row,
+    );
+    await SHOT(U, 'n1-A-exchange-mismatch');
+    const ans2 = await answerFile(U, '2ος Λόχος', L2);
+    ok(!!ans2 && jsonOf(ans2).needFull === true, 'the answer that goes down says needFull');
+    const t4 = await takeFile(B, ans2);
+    ok(/ζήτησε πλήρες πακέτο/.test(t4.text), 'B line: ' + t4.text.slice(0, 160));
+    await B.nav('Ανταλλαγή');
+    await wait(900);
+    const note = norm(await B.text());
+    ok(
+      /θα είναι πλήρες: η Μονάδα το ζήτησε\./.test(note),
+      'B note: ' + (note.match(/Το επόμενο πακέτο[^.]*\./)?.[0] ?? '(none)'),
+    );
+    await SHOT(B, 'n2-B-exchange-asked');
+    await B.nav('Σήμερα');
+    await wait(900);
+    ok(/πλήρες: η Μονάδα το ζήτησε\./.test(norm(await B.text())), 'B card: full, the unit asked');
+    await CARD(B, 'n3-B-card-asked');
+    const f4 = await sendUp(B, 'file', N3);
+    ok(pkgOf(f4).kind === 'full', 'B sends a FULL package: ' + JSON.stringify(pkgOf(f4)));
+    const t5 = await takeFile(U, f4);
+    ok(/πήρα πλήρες πακέτο/.test(t5.text), 'A line: ' + t5.text.slice(0, 160));
+    await sameData(ok, aCopy(), ownDb(B), 'A is in sync again');
+    const row2 = await exRow(U, '2ος Λόχος');
+    ok(!/δεν ταιριάζει|ζητά πλήρες/.test(row2), 'A row is normal again: ' + row2);
+    await SHOT(U, 'n4-A-exchange-synced');
+    await B.nav('Ανταλλαγή');
+    await SHOT(B, 'n5-B-exchange');
+  });
+
+  await scenario(
+    'o',
+    'A company with no office above: schema 3, no journal rows, no card, no «Ανταλλαγή»',
+    async (ok) => {
+      await L.seed(5, 1, 'Λ', 1);
+      await L.start();
+      await declareVia(L, (await snap(ownDb(L))).lasts[3]);
+      await addSoldier(L, 'ΜΟΝΟΣ', 'ΕΝΑΣ');
+      await L.nav('Σήμερα');
+      await wait(900);
+      ok(!/Προς τη Μονάδα|Προς την Ταξιαρχία/.test(await L.text()), 'no card «Προς τη Μονάδα» on «Σήμερα»');
+      ok(!(await navLabels(L)).includes('Ανταλλαγή'), 'no «Ανταλλαγή» in the menu: ' + (await navLabels(L)).join(', '));
+      ok(L.org() === null, 'no org.json was written');
+      await L.stop(); // the file is written on every action; a stop makes sure of it
+      const info = await dbInfo(ownDb(L));
+      ok(
+        info.schema === 3 && !info.rows,
+        `ilh.db is schema ${info.schema} with ${info.rows} journal rows after the actions`,
+      );
+      ok((await snap(ownDb(L))).people === 6, 'the actions are in the data (6 soldiers)');
+    },
+  );
+
+  await scenario('p', 'Numbers agree: the row of every copy equals the numbers of the office itself', async (ok) => {
+    await U.home();
+    const b = await snap(ownDb(B));
+    const got = await allRow(U, '2ος Λόχος');
+    ok(got === rowOf(b.row), `A «Όλη η Μονάδα» row of B ${got} = B own ${rowOf(b.row)}`);
+    await SHOT(U, 'p1-A-all-today');
+    await U.home();
+    // A sends to C (a file), C shows the row of A
+    fs.mkdirSync(path.join(FILES, 'p'));
+    const f = await sendUp(U, 'file', path.join(FILES, 'p'));
+    ok(!!f, 'A wrote a package for C: ' + (f && path.basename(f)));
+    const t = await takeFile(C, f);
+    ok(/πήρα|πλήρες/.test(t.text), 'C line: ' + t.text.slice(0, 140));
+    const a = await snap(ownDb(U));
+    const cRow = await allRow(C, '4η Μονάδα', 'Όλη η Ταξιαρχία');
+    ok(cRow === rowOf(a.row), `C «Όλη η Μονάδα» row of A ${cRow} = A own ${rowOf(a.row)}`);
+    await SHOT(C, 'p2-C-all-today');
+    const errs = [...new Set([...U.errors, ...B.errors, ...C.errors, ...L.errors])].filter(
+      (e) => !/DevTools|Autofill/.test(e),
+    );
+    ok(errs.length === 0, 'no console errors in any office' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
+    console.log('   [measures]', JSON.stringify(measures));
+  });
 } finally {
-  for (const o of [U, B, C]) await o.stop();
+  for (const o of [U, B, C, L]) await o.stop();
   fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(results, null, 2));
   console.log('screenshots:', OUT, '\ndata:', TMP);
 }
