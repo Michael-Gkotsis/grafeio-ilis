@@ -20,19 +20,25 @@ export interface StrengthKpisProps {
 
 /** The four counters (buttons with `aria-pressed`, same tooltips as always) and the sum check. */
 export function StrengthKpis({ v, cat, onPick }: StrengthKpisProps) {
-  const cell = (c: SvCat | '', label: string, value: number, tip: string, tone?: 'ok') => ({
+  const cell = (c: SvCat | '', label: string, value: number, tip: string, tint: 'dyn' | 'ok' | 'warn' | 'bad') => ({
     key: c || 'all',
     label,
     value,
     tip,
-    tone,
+    tint,
     pressed: cat === c,
     onPick: () => onPick(c),
   });
   return (
     <KpiStrip
       cells={[
-        cell('', 'Δύναμη', v.total, 'Στρατιώτες σε δύναμη. Η ' + HK() + ' μετρά και τα στελέχη. Πάτα για να δεις όλους'),
+        cell(
+          '',
+          'Δύναμη',
+          v.total,
+          'Στρατιώτες σε δύναμη. Η ' + HK() + ' μετρά και τα στελέχη. Πάτα για να δεις όλους',
+          'dyn',
+        ),
         cell(
           'present',
           'Παρόντες',
@@ -45,8 +51,9 @@ export function StrengthKpis({ v, cat, onPick }: StrengthKpisProps) {
           'Κωλυόμενοι',
           v.kol,
           'Δηλωμένοι κωλυόμενοι (π.χ. υπηρεσία ΣΤΕΠ) και εισαγωγές ΣΤΕΠ, που αφαιρούνται από τους παρόντες',
+          'warn',
         ),
-        cell('away', 'Απόντες', v.absent, 'Άδειες, νοσοκομείο, έξοδος και ΔΝ· κάθε άτομο μία φορά'),
+        cell('away', 'Απόντες', v.absent, 'Άδειες, νοσοκομείο, έξοδος και ΔΝ· κάθε άτομο μία φορά', 'bad'),
       ]}
       check={{
         label: 'Έλεγχος',

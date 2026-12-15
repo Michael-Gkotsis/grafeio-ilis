@@ -1,15 +1,18 @@
-<!-- @dsCard group="Πίνακες" height=260 subtitle="KpiStrip and Strip" -->
+<!-- @dsCard group="Πίνακες" height=340 subtitle="KpiStrip and Strip" -->
 <div id="root"></div>
 <script>
   const h = React.createElement, U = window.GrafeioLochia;
   function Demo() {
     const [pick, setPick] = React.useState('in');
-    const cell = (key, label, value, tone) => ({ key, label, value, tone, pressed: pick === key, onPick: () => setPick(key) });
+    const cell = (key, label, value, tone, tint) => ({ key, label, value, tone, tint, pressed: pick === key, onPick: () => setPick(key) });
     const months = ['Ιαν', 'Φεβ', 'Μαρ', 'Απρ', 'Μαΐ', 'Ιουν', 'Ιουλ', 'Αυγ', 'Σεπ', 'Οκτ', 'Νοε', 'Δεκ'];
     return h('div', { className: 'dsc' },
       h(U.KpiStrip, {
         cells: [cell('all', 'Δύναμη', 119), cell('in', 'Παρόντες', 109, 'ok'), cell('out', 'Έξοδος', 9), cell('abs', 'Απόντες', 1)],
         check: { label: 'Έλεγχος', children: h('span', null, '119 = 109 + 9 + 1 ', h('b', { className: 'ui-kpis__ok' }, '✓')) },
+      }),
+      h(U.KpiStrip, {
+        cells: [cell('t1', 'Δύναμη', 119, undefined, 'dyn'), cell('t2', 'Παρόντες', 109, undefined, 'ok'), cell('t3', 'Κωλυόμενοι', 9, undefined, 'warn'), cell('t4', 'Απόντες', 1, undefined, 'bad')],
       }),
       h(U.Strip, { className: 'filters' }, months.map((m) => h(U.Button, { key: m, size: 'sm', variant: m === 'Δεκ' ? 'default' : 'outline' }, m))));
   }

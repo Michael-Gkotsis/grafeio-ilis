@@ -169,7 +169,11 @@
     ["Number ok", "ok", "card", 4.5],
     ["Hover", "foreground", "hover", 4.5],
     ["Pressed", "foreground", "selected", 4.5],
-    ["Check: wrong sum", "bad", "card", 4.5]
+    ["Check: wrong sum", "bad", "card", 4.5],
+    ["Tint dyn", "bar-fg", "bar", 7],
+    ["Tint ok", "ok", "ok-bg", 7],
+    ["Tint warn", "warn", "warn-bg", 7],
+    ["Tint bad", "bad", "bad-bg", 7]
   ],
   "Sheet": [
     ["Title", "foreground", "card", 4.5],

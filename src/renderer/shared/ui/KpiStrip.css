@@ -63,6 +63,42 @@ button.ui-kpi:hover {
 .ui-kpi--ok .ui-kpi__n {
   color: var(--ok);
 }
+.ui-kpi.ui-kpi--dyn,
+button.ui-kpi.ui-kpi--dyn:hover {
+  background: var(--bar);
+  color: var(--bar-fg);
+}
+.ui-kpi.ui-kpi--okf,
+button.ui-kpi.ui-kpi--okf:hover {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.ui-kpi.ui-kpi--warn,
+button.ui-kpi.ui-kpi--warn:hover {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.ui-kpi.ui-kpi--bad,
+button.ui-kpi.ui-kpi--bad:hover {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.ui-kpi--dyn .ui-kpi__l,
+.ui-kpi--okf .ui-kpi__l,
+.ui-kpi--warn .ui-kpi__l,
+.ui-kpi--bad .ui-kpi__l {
+  color: inherit;
+}
+.ui-kpi--okf .ui-kpi__n {
+  color: inherit;
+}
+/* A filled cell cannot show the pressed state by its background: draw a ring in the text colour. */
+.ui-kpi.ui-kpi--dyn[aria-pressed="true"],
+.ui-kpi.ui-kpi--okf[aria-pressed="true"],
+.ui-kpi.ui-kpi--warn[aria-pressed="true"],
+.ui-kpi.ui-kpi--bad[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 3px currentColor;
+}
 .ui-kpis__sum {
   font-size: 16px;
   line-height: 1.5;
