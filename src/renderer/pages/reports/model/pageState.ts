@@ -48,6 +48,12 @@ export interface PageProps {
 export const firstReport = (initial?: Report): Report =>
   initial ? { ...initial } : { ...blankReport(), hdId: FOLLOW_DEFAULT };
 
+/** A file the user brought that has the name of a saved Excel: the new file and the old one. */
+export interface SameFile {
+  up: { tpl: RepTpl; insp: TplInspect };
+  old: RepTpl;
+}
+
 /** The state of the form page. A value and its setter have the names the old `ReportPage` used. */
 export function usePageState(state: AppState, { r: initial, start }: PageProps) {
   // a saved form opens on «Έλεγχος» (the form in words); a new one on «Αρχή». `top` = the last step the user reached
@@ -96,6 +102,10 @@ export function usePageState(state: AppState, { r: initial, start }: PageProps) 
   const startName = useRef('');
   const [headAsk, setHeadAsk] = useState(false); // «Επικεφαλίδα αυτή τη φορά…» is open
   const [big, setBig] = useState(false); // «Μεγάλωσε το χαρτί» is open
+  // a file just brought has the name of a saved Excel (P-188): the question «Αντικατάσταση» / «Ξεχωριστό αρχείο» is open
+  const [same, setSame] = useState<SameFile | null>(null);
+  // the saved Excel that the file brought replaces: it leaves the list when the form is saved (and no other form uses it)
+  const replaces = useRef<string | null>(null);
   // the paper pane on «Ποιοι μπαίνουν»: the paper, or the list of the people of the open table
   const [pvTab, setPvTab] = useState<'paper' | 'who'>('paper');
   const form = { r, setR, upd, mode, setMode, tpl, setTpl, build, setBuild, insp, setInsp, subInsp, setSubInsp };
@@ -103,7 +113,7 @@ export function usePageState(state: AppState, { r: initial, start }: PageProps) 
   const sigs = { signers, setSigners, lay, setLay, sigN, layN, runHead, setRunHead };
   const tabs = { ti, setTi, vi, setVi, folds, setFolds };
   const pv = { sample, setSampleS, page, setPage, pvG, setPvG, pvTab, setPvTab };
-  return { ...form, ...flow, ...sigs, ...tabs, ...pv, ready, setReady, base, setBase, leaving, setLeaving, startName, headAsk, setHeadAsk, big, setBig };
+  return { ...form, ...flow, ...sigs, ...tabs, ...pv, ready, setReady, base, setBase, leaving, setLeaving, startName, headAsk, setHeadAsk, big, setBig, same, setSame, replaces };
 }
 
 /** Everything `usePageState` gives. */

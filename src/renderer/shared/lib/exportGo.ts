@@ -14,4 +14,5 @@ export const GO: Record<string, (d: ISODate) => [string, Record<string, unknown>
   settings: () => ['templates', { tab: 'settings' }],
   people: () => ['people', {}],
   cadre: () => ['cadre', {}],
+  hd: (d) => ['hd', { hdDate: d }],
 };

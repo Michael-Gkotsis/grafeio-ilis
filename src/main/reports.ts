@@ -8,7 +8,7 @@ import { TemplateError, unitWords } from './exports';
 import { signReport } from './shared/forms/reportHead';
 import type { LayoutSheet } from '../shared/layout';
 import { preparedRows } from './reportRows'; import { clearStaleOf } from './reportStale';
-import { SIG_TAG } from './sigs';
+import { SIG_TAG } from './sigs'; import { saveClean, sigNamesOf } from './reportOldSig';
 import { renderBook, type PrintOpts } from './print';
 import { renderReportPage } from './features/print/formPreview';
 import { cutSample, type PvCount } from '../shared/repPage';
@@ -230,7 +230,7 @@ export async function inspectTemplate(
     data,
     headers,
     tags: tagsOf(rows, data),
-    unknown: unknownTags(rows, data),
+    unknown: unknownTags(rows, data), sigNames: sigNamesOf(rows),
     prepared: preparedRows(
       ws,
       data,
@@ -416,7 +416,7 @@ export async function fillReport(
   const name = repFileName(r, d, s.settings);
   return {
     name,
-    data: await wb.save({ lowerOrd: true }),
+    data: await saveClean(wb, names, r, s, warnings),
     warnings: [...new Set(warnings)],
     sheets: names,
     groups: split ? groups.map(({ key, label, short }) => ({ key, label, short })) : [],

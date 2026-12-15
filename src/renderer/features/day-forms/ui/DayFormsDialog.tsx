@@ -127,7 +127,7 @@ function dayFormsItem(d: Day, it: Item, i: number) {
       </label>
       <HeadPick
         box="dayforms__pick"
-        form={it.rep ? 'reports' : sigFormOf(it.kind as ExportKind)}
+        form={it.rep ? 'reports' : it.kind === 'hd' ? 'hd' : sigFormOf(it.kind as ExportKind)}
         own={it.rep?.hdId}
         value={hids[i]}
         onChange={(v) => setHids((h) => ({ ...h, [i]: v }))}

@@ -56,6 +56,7 @@ let previewGate: Promise<void> = Promise.resolve();
  * @param fix see `printPage`
  * @param rep see `printPage`
  * @param warnings see `printPage`
+ * @param onClosed called once when the window is gone, or when it did not open (a temp file can be removed then)
  * @returns `{ ok: true }` once the window is loading, or `{ ok: false, error }`; never throws.
  */
 export async function printPreview(
@@ -64,6 +65,7 @@ export async function printPreview(
   fix?: boolean,
   rep?: boolean,
   warnings?: string[],
+  onClosed?: () => void,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const prev = previewGate;
   let free = () => {};
@@ -103,6 +105,7 @@ export async function printPreview(
       if (j) fs.rmSync(j.tmp, { force: true });
       printJobs.delete(id);
       free();
+      onClosed?.();
     });
     try {
       await pw.loadFile(p.tmp);
@@ -113,6 +116,7 @@ export async function printPreview(
     return { ok: true };
   } catch (e) {
     free();
+    onClosed?.();
     return fail(e);
   }
 }
