@@ -55,6 +55,7 @@ const TABLE: Record<ScreenId, Omit<ScreenEntry, 'id'>> = {
   reports: { name: 'Έντυπα', icon: Icon.print, component: lazyScreen('reports') },
   hd: { name: 'Ημερήσια Διαταγή', icon: Icon.notes, component: HdTab },
   notes: { name: 'Σημειώσεις', icon: Icon.notes, component: NotesScreen },
+  analyses: { name: 'Αναλύσεις', icon: Icon.strength, component: lazyScreen('analyses') },
   // in the menus only when the office has a parent or children (Shell.tsx)
   exchange: { name: 'Ανταλλαγή', icon: Icon.file, component: lazyScreen('exchange') },
   history: { name: 'Ιστορικό', icon: Icon.history, component: HistoryScreen },
@@ -136,6 +137,7 @@ export const MOBILE_MORE: readonly ScreenId[] = [
   'weapons',
   'vehicles',
   'reports',
+  'analyses',
   'hd',
   'exchange',
   'notes',

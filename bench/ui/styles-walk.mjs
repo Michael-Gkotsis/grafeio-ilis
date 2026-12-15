@@ -474,6 +474,25 @@ const exchange = {
   }
 };
 
+// L25.4: «Αναλύσεις». A new analysis opens on the tile; a group and a press on a mark reach «Ποιοι είναι»; the filter and save dialogs.
+const analyses = {
+  name: 'Αναλύσεις',
+  run: async S => {
+    await S.nav('Αναλύσεις'); await S.snap('screen');
+    await S.page.waitForTimeout(400);
+    const by = S.page.locator('[aria-label="Πρώτη ομάδα"]');
+    if (await by.count()) {
+      await by.selectOption({ index: 1 }).catch(() => {});
+      await S.page.waitForTimeout(500);
+      await S.snap('with a group');
+      const mark = S.page.locator('.an svg [role=button]').first();
+      if (await mark.count()) { await mark.click().catch(() => {}); await S.page.waitForTimeout(300); await S.snap('who is behind the number'); }
+    }
+    await S.dialog('filter', () => S.click('+ μόνο…'));
+    await S.dialog('save name', () => S.click('Αποθήκευση'));
+  }
+};
+
 // Office levels PR 1.4: a child office shown read only. The switch is in the top bar only when the office has children (the fake unit has
 // three companies); a build without it stops at the check. The banner stays under the top bar on every screen of the copy.
 const scopeSwitch = S => S.page.locator('.topbar__scope .more__btn');
@@ -676,6 +695,6 @@ const today = screen('Σήμερα', async S => {
 
 export const GROUPS = [
   today, people, cadre, guard, guardClear, guardWho, guardExport, outs, outsSave, outsMore, medical, strength,
-  hkai, weapons, vehicles, weaponsAsk, forms, notes, settings, settingsBackups, settingsUpdates, settingsFiles, settingsPending, settingsLevel, exchange, childOffice, settingsCards, settingsSourcesEsso, dutyBlocks, history, guide,
+  hkai, weapons, vehicles, weaponsAsk, forms, notes, settings, settingsBackups, settingsUpdates, settingsFiles, settingsPending, settingsLevel, exchange, analyses, childOffice, settingsCards, settingsSourcesEsso, dutyBlocks, history, guide,
   diag, more
 ];
