@@ -28,6 +28,7 @@ import type { DutyCell } from '../excel-in/dutyCheckIn';
 import type { AbsNew } from '../excel-in/cadreAbsRead';
 import type { CadreNew } from '../excel-in/cadreRead';
 import type { AddBlockCmd, EditBlockCmd } from './blockCmds';
+import type { AnalysisCmd } from './analysisCmds';
 import type { SaveCadreIn, SetCadreDutiesCmd, SetCadreGroupCmd, SetCadreMemberCmd, SetCadreRankRowCmd } from './cadreDutyCmds';
 import type { StatusCmd } from '../duty/planChange';
 import type { HkRowDef } from '../model/lists';
@@ -138,13 +139,10 @@ export type Command =
   // notes of the office (shared/notes.ts): who without pids/cids = general; one note is tied to many people; rem '' =
   // no reminder
   | { t: 'addNote'; note: { text: string; pids?: number[]; cids?: string[]; rem?: ISODate; remAt?: string; star?: boolean } }
-  | {
-      t: 'editNote';
-      id: string;
-      patch: NotePatch;
-    }
+  | { t: 'editNote'; id: string; patch: NotePatch }
   | { t: 'doneNote'; id: string; done: boolean }
   | { t: 'deleteNote'; id: string }
+  | AnalysisCmd
   // correction of a medical/penalty entered wrongly: the old one goes and the declaration is made again (same checks),
   // one undo
   // `word`: what the history says in place of «Διόρθωση» (PR 2.5, P-137: «Παράταση» for a leave that goes on)

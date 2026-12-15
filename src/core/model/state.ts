@@ -7,6 +7,7 @@
 // Why: AppState is the one shape that main, worker and renderer exchange; every field is a frozen data contract.
 // Covering tests: test/rules.test.ts, test/requests-approve.test.ts, test/hkai.test.ts.
 import type { ISODate } from '../lib/dates';
+import type { SavedAnalysis } from '../analytics/types';
 import type { HdDoc } from './documents';
 import type { BackFix, Caps, DayPlan, Guards, Rules } from './dutyRules';
 import { DEFAULT_RULES } from './dutyRules';
@@ -45,6 +46,8 @@ export interface AppState {
   // deleted people (kv «gone», core/people/personDelete.ts): only names for old duties and numbers never given again;
   // hidden everywhere else. Soldier: id = his number; cadre member: id = his negative seat number (cid = his record id)
   gone?: Person[];
+  // kept analyses of «Αναλύσεις» (kv «analyses», core/analytics/saved.ts); an old database has none
+  analyses?: SavedAnalysis[];
   statuses: Status[];
   guards: Guards;
   caps: Caps;
