@@ -23,7 +23,8 @@ const tabOf = (q: string) => {
 
 describe('settings search index', () => {
   it('has one entry per section and 45 rows of checklist §16', () => {
-    const sections = SETTINGS_INDEX.filter((e) => e.words === '' && isTabWhere(e.where));
+    // PR 2.35: the section «Υπηρεσίες στελεχών» opens Στελέχη › Υπηρεσίες (ROUTES.cadreDuty), the others open their own card
+    const sections = SETTINGS_INDEX.filter((e) => e.words === '' && (isTabWhere(e.where) || e.where === ROUTES.cadreDuty));
     expect(sections.map((e) => e.label)).toEqual(SET_SECTIONS.map(([, label]) => label));
     expect(SETTINGS_INDEX).toHaveLength(SET_SECTIONS.length + 45);
   });

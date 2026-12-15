@@ -30,6 +30,11 @@ import type { GridCell, GridRow } from '../../../shared/ui';
 
 const sizeClass = (code: string) => (code.length > 3 ? 'mg-s4' : code.length === 3 ? 'mg-s3' : 'mg-s2');
 
+/** Separates a member id from the section id in the row id of a member who is in 2+ groups (PR 2.35). */
+export const ROW_SEP = '@';
+/** The member id of a grid row id: `s12@g2` and `s12` are both member `s12`. */
+export const rowCid = (rowId: string): string => rowId.split(ROW_SEP)[0];
+
 /**
  * The cell of a member on a day: a duty of the schedule (filled), a duty on the soldiers' posts (outlined «Σ»), a status
  * (faint) or «δεν θέλει» (✕).
@@ -161,9 +166,9 @@ function personParts(state: AppState, c: Cadre, index: MonthIndex, ym: string, s
   ].join('~');
   return { cells, lim, lt, sig };
 }
-function personRow(c: Cadre, p: PersonParts, ym: string, onInfo: (c: Cadre) => void): GridRow {
+function personRow(c: Cadre, p: PersonParts, ym: string, onInfo: (c: Cadre) => void, id: string): GridRow {
   return {
-    id: c.id,
+    id,
     head: (
       <button
         type="button"
@@ -202,16 +207,20 @@ export function usePersonRows(
     const old = cache.current;
     const next = new Map<string, CachedRow>();
     const out: GridRow[] = [];
+    // a member in 2+ groups has a row in each section; the later rows get `id@section` (the menu strips it, `rowCid`)
+    const shown = new Set<string>();
     for (const sec of visibleSecs) {
       out.push({ id: 'band:' + sec.id, head: null, cells: [], band: bandOf(sec, cfg, state.settings.lists) });
       for (const c of sec.people) {
         const key = c.id + '|' + sec.id;
+        const rid = shown.has(c.id) ? c.id + ROW_SEP + sec.id : c.id;
+        shown.add(c.id);
         const parts = personParts(state, c, index, ym, sec.id);
         const hit = old.get(key);
         const use =
-          hit && hit.sig === parts.sig
+          hit && hit.sig === parts.sig && hit.row.id === rid
             ? hit
-            : { sig: parts.sig, row: personRow(c, parts, ym, (x) => infoRef.current(x)) };
+            : { sig: parts.sig, row: personRow(c, parts, ym, (x) => infoRef.current(x), rid) };
         next.set(key, use);
         out.push(use.row);
       }

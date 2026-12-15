@@ -8,6 +8,8 @@
 // Covering tests: test/cadre-duty.test.ts, test/cadre-tab.test.ts, test/hkai.test.ts.
 import type { ISODate } from '../lib/dates';
 
+/** The values of «Φύλο» of a cadre member. */
+export type CadreSex = 'Α' | 'Θ';
 /**
  * A cadre member (tab «Στελέχη»): names, post and the «ΗΚΑΙ» statuses; it also feeds the «ΗΚΑΙ».
  * origin: origin (ΕΠΟΠ, ΟΒΑ, ΣΜΥ, ΣΣΕ…) · spec: Ο/Σ · am: registry number · pos: the order set by the user (hierarchy;
@@ -42,6 +44,11 @@ export interface Cadre {
   amka?: string;
   afm?: string;
   religion?: string;
+  /**
+   * PR 2.35, additive: «Φύλο» of the member, 'Α' (άνδρας) or 'Θ' (γυναίκα). Missing = unknown (never guessed). An older
+   * version ignores it. Soldiers have no such field.
+   */
+  sex?: CadreSex;
   // «Εκτός δύναμης…» of PR 2.1 (all optional; an older version ignores them): the day he leaves, the reason and the new unit.
   // `outOn` after today with `active` true = planned: `applyMoves` makes him inactive on that day.
   outOn?: ISODate;
@@ -145,7 +152,13 @@ export interface CadreDutyCfg {
  * until = up to which day (empty = no end) · noDow = weekdays the member does not want (0 = Sunday).
  */
 export interface CadreDutyPerson {
+  /** His FIRST group (an older version reads only this one). */
   group?: string;
+  /**
+   * PR 2.35, additive: the other groups of a member who is in many groups (`group` stays the first). Use `groupsOf` /
+   * `inGroup` in core/cadre/dutyCfg.ts, never read this field alone.
+   */
+  more?: string[];
   limit?: number;
   none?: { until?: ISODate };
   only?: { services: string[]; until?: ISODate };

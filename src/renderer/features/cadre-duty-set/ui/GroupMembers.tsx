@@ -2,12 +2,12 @@
 // Purpose: `GroupMembers` shows the members in the strength with a tick box, ticked when in the group, and saves ALL the
 //   changes with ONE command (`setCadreGroup`, one undo).
 // Does NOT: define the group (the card does) or change any other option of a member.
-// Owner layer: renderer/pages/settings. Why: a member joined a group only from his own card (5 presses each, 13 people).
+// Owner layer: renderer/features/cadre-duty-set. Why: a member joined a group only from his own card (5 presses each, 13 people).
 // Covering test: test/pr218-cadre-group.test.ts.
 import { useMemo, useState } from 'react';
-import { useStore } from '../../../../shared/model';
-import { Button, Dialog, useToast } from '../../../../shared/ui';
-import { memberIds, memberLine, memberRows } from '../../model/groupMembers';
+import { useStore } from '../../../shared/model';
+import { Button, Dialog, useToast } from '../../../shared/ui';
+import { memberIds, memberLine, memberRows } from '../model/groupMembers';
 
 /** Props of `GroupMembers`. */
 export interface GroupMembersProps {
@@ -34,7 +34,7 @@ export function GroupMembers({ gid, name, onClose }: GroupMembersProps) {
   return (
     <Dialog
       title={'Ποιοι είναι στην ομάδα «' + name + '»;'}
-      description="Βάλε τικ στα στελέχη που ανήκουν στην ομάδα. Όποιος είναι σε άλλη ομάδα, περνά σε αυτήν."
+      description="Βάλε τικ στα στελέχη που ανήκουν στην ομάδα. Όποιος είναι σε άλλη ομάδα, περνά σε αυτήν· για να μείνει και στην άλλη, χρησιμοποίησε το μέρος «Ομάδες»."
       onClose={onClose}
       dirty={changed && 'Δεν αποθηκεύτηκε η ομάδα. Αν κλείσεις, χάνονται οι αλλαγές.'}
       footer={

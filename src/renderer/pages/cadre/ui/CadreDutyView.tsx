@@ -14,7 +14,7 @@ import type { Cadre, CadreService } from '../../../../shared/domain';
 import { serviceOf, type Reason } from '../../../../shared/cadreDuty';
 import { useNav, useReadOnly, useStore, Writable } from '../../../shared/model';
 import { Button, GoLink, MonthGrid, Segmented, Strip, type GridSel } from '../../../shared/ui';
-import { usePersonRows, useSvcRows } from '../model/dutyRows';
+import { rowCid, usePersonRows, useSvcRows } from '../model/dutyRows';
 import { useDutyData } from '../model/useDutyData';
 import { useDutyFill } from '../model/useDutyFill';
 import { useDutyWrite } from '../model/useDutyWrite';
@@ -212,7 +212,7 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
   const menu = (sel: GridSel, close: () => void): ReactNode => {
     const ds = days.slice(sel.from, sel.to + 1);
     if (mode === 'person') {
-      const c = state.cadreList.find((x) => x.id === sel.row);
+      const c = state.cadreList.find((x) => x.id === rowCid(sel.row));
       if (!c) return null;
       const remove = () => {
         close();
@@ -256,9 +256,9 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
       <DutyBar d={d} w={w} f={f} none={none} />
       {none ? (
         <div className="ui-card empty">
-          Δεν έχουν οριστεί υπηρεσίες στελεχών. Φτιάξε ομάδες και υπηρεσίες (π.χ. ΑΥΔΜ, Πύλη) στις Ρυθμίσεις.{' '}
-          <GoLink view="templates" params={{ tab: 'cadreDuty' }}>
-            Άνοιξε τις Ρυθμίσεις
+          Δεν έχουν οριστεί υπηρεσίες στελεχών. Φτιάξε ομάδες και υπηρεσίες (π.χ. ΑΥΔΜ, Πύλη) στα «Όρια».{' '}
+          <GoLink view="cadre" params={{ cview: 'duty', cpart: 'limits' }}>
+            Άνοιξε τα Όρια
           </GoLink>
         </div>
       ) : (
@@ -273,8 +273,7 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
             </Writable>
             {nobody ? (
               <div className="ui-card empty">
-                Δεν υπάρχουν στελέχη στις ομάδες. Βάλε στελέχη σε ομάδα από τα «Στοιχεία υπηρεσιών» (κλικ στο όνομα, ή
-                στην καρτέλα του στελέχους).
+                Δεν υπάρχουν στελέχη στις ομάδες. Βάλε στελέχη σε ομάδα από το μέρος «Ομάδες», ή από τα «Στοιχεία υπηρεσιών» (κλικ στο όνομα).
               </div>
             ) : (
               <MonthGrid

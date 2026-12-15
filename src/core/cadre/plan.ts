@@ -21,6 +21,7 @@ import { holOf } from '../duty/holidays';
 import { orderedCadre } from './cadre';
 import { leaveCfgOf, quotaBalances, usesQuota, type QuotaBal } from './balance';
 import { upper, upperKey } from '../lib/text';
+import { inGroup } from './groupsOf';
 
 // ---- κωδικοί και χρώματα ----
 // οικογένεια: ΚΑ (μπλε), ΑΜΔ (πράσινο), άλλο είδος άδειας με υπόλοιπο (τιρκουάζ), απαλλαγή (πορτοκαλί), οτιδήποτε άλλο (ουδέτερο)
@@ -223,7 +224,7 @@ export function planFilters(settings?: Pick<Settings, 'cadreDuty'>): PlanFilter[
       (g): PlanFilter => ({
         id: 'g:' + g.id,
         label: g.name || g.id,
-        match: (c, x) => x.s.cadreDutyOf?.[c.id]?.group === g.id,
+        match: (c, x) => inGroup(x.s.cadreDutyOf?.[c.id] || {}, g.id),
       }),
     );
   return [

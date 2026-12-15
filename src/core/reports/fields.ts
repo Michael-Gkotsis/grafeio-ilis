@@ -81,6 +81,8 @@ const CADREF = [
   F('cduty', 'Υπηρεσία της μέρας (πρόγραμμα στελεχών)', 'ΥΠΗΡΕΣΙΑ', 16, 'left'),
   F('cleave', 'Υπόλοιπο άδειας (μέρες)', 'ΥΠΟΛΟΙΠΟ ΑΔΕΙΑΣ', 12),
   F('capal', 'Υπόλοιπο απαλλαγών', 'ΑΠΑΛΛΑΓΕΣ', 11),
+  // «Φύλο» (PR 2.35): Α or Θ as set on the card; empty when not set
+  F('csex', 'Φύλο (Α ή Θ, όπως στην καρτέλα)', 'ΦΥΛΟ', 7),
 ];
 // the soldier's details in the kinds with one row per status, post or weapon
 const SOLDIER = [

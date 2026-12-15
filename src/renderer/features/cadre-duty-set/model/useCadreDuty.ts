@@ -2,11 +2,11 @@
 // Purpose: `useCadreDuty` holds the unsaved form of the groups, the services, the limits, the rest and the carry, and saves
 //   it as the `cadreDuty` setting.
 // Does NOT: draw anything (ui/sections/CadreDutyCard.tsx) or count duties (core/cadre/dutyCount.ts).
-// Owner layer: renderer/pages/settings. Why: ported from main (screens/cadreDutySet.ts, #344, 17/11).
+// Owner layer: renderer/features/cadre-duty-set. Why: ported from main (screens/cadreDutySet.ts, #344, 17/11).
 // Covering test: test/cadre-duty-screens.test.ts.
 import { useMemo, useState } from 'react';
 import { colShort } from '../../../../shared/cadre';
-import { dutyCfgOf } from '../../../../shared/cadreDuty';
+import { dutyCfgOf, inGroup } from '../../../../shared/cadreDuty';
 import { OWN_COL_TAG, cadreAbsKinds, hkColShortOf, hkColsOf } from '../../../../shared/ranks';
 import type { CadreDutyCfg, CadreDutyGroup, CadreService } from '../../../../shared/domain';
 import { usePending } from '../../../shared/lib/pending';
@@ -66,7 +66,7 @@ export function useCadreDuty() {
       if (!seen.has(o.key)) seen.set(o.key, hkColShortOf(o.key, state.settings.lists) + OWN_COL_TAG);
     return [...seen];
   }, [state.settings.lists]);
-  const members = (id: string) => Object.values(state.cadreDutyOf || {}).filter((p) => p.group === id).length;
+  const members = (id: string) => Object.values(state.cadreDutyOf || {}).filter((p) => inGroup(p, id)).length;
   // how many duties of these services are already in the schedule (a delete hides them, it does not remove them)
   const planned = (sids: string[]) => (state.cadreDuties || []).filter((x) => sids.includes(x.svc)).length;
   const ids = (k: 'g' | 's') => f.groups.flatMap((g) => (k === 'g' ? [g.id] : g.services.map((v) => v.id)));

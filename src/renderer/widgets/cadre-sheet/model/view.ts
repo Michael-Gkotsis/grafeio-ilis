@@ -9,7 +9,7 @@ import type { AppState, Cadre } from '../../../../shared/domain';
 import { personGroups, remLine } from '../../../../shared/notes';
 import { noDutyOf } from '../../../../shared/cadrePlan';
 import { cadreSeat, dutyStats, monthTxt } from '../../../../shared/rules';
-import { dutyCfgOf, monthLimit, personOf } from '../../../../shared/cadreDuty';
+import { dutyCfgOf, inGroup, monthLimit, personOf } from '../../../../shared/cadreDuty';
 import { seatTxt } from '../../../../shared/weapons';
 import { dutyLimitInfo } from '../../../../core/duty/dutyLimit';
 import { dutyIndex } from '../../../../core/cadre/dutyCount';
@@ -53,7 +53,10 @@ export function cadreSheetView(state: AppState, c: Cadre, today: ISODate, lvYear
   const dutyCfg = dutyCfgOf(state.settings);
   const dp = personOf(state, c.id);
   const dutyOfText = [
-    dutyCfg.groups.find((g) => g.id === dp.group)?.name,
+    dutyCfg.groups
+      .filter((g) => inGroup(dp, g.id))
+      .map((g) => g.name)
+      .join(', '),
     dp.limit != null && 'όριο ' + dp.limit,
     dp.none && 'ελαφράς: καμία',
     dp.only && 'ελαφράς: μόνο',

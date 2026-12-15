@@ -125,18 +125,22 @@ export const cadreClash = (
 ) => (s.cadreAbs || []).filter((a) => a.id !== abs.id && a.cid === abs.cid && a.from <= abs.to && abs.from <= a.to);
 
 /** The filters of the screen. */
-export type CadreFilter = 'all' | 'kol' | 'apo' | 'inactive';
+export type CadreFilter = 'all' | 'kol' | 'apo' | 'men' | 'women' | 'inactive';
 /** The filters of the screen with their labels. */
 export const CADRE_FILTERS: [CadreFilter, string][] = [
   ['all', 'Όλοι'],
   ['kol', 'Κωλυόμενοι'],
   ['apo', 'Απόντες'],
+  // «Φύλο» (PR 2.35): members who have not said it are in neither of the two
+  ['men', 'Άνδρες'],
+  ['women', 'Γυναίκες'],
   ['inactive', 'Εκτός δύναμης'],
 ];
 /** Does the member `c` (with the status `st` of the day) pass the filter `f`? */
 export function cadreMatch(f: CadreFilter, c: Cadre, st: CadreStatus | undefined): boolean {
   if (f === 'inactive') return !c.active;
   if (!c.active) return false;
+  if (f === 'men' || f === 'women') return c.sex === (f === 'men' ? 'Α' : 'Θ');
   return f === 'all' || st?.group === f;
 }
 /**

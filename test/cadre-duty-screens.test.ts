@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { createElement, type ComponentType } from 'react';
 import * as H from './support/screens-harness';
 import { CadreScreen } from '../src/renderer/pages/cadre';
-import { CadreDutyCard } from '../src/renderer/pages/settings/ui/sections/CadreDutyCard';
+import { CadreDutyCard } from '../src/renderer/features/cadre-duty-set/ui/CadreDutyCard';
 import { DutyPersonDialog } from '../src/renderer/features/cadre-edit';
 import { MonthGrid, type GridRow } from '../src/renderer/shared/ui';
 import { planDays } from '../src/shared/cadrePlan';
@@ -48,11 +48,11 @@ const render = (
 const flat = (html: string) => html.replace(/\s*\n\s*/g, '');
 
 describe('Στελέχη › Υπηρεσίες στελεχών (nav param cview=duty)', () => {
-  it('without services it says so and links to the settings', () => {
+  it('without services it says so and links to the limits', () => {
     const out = flat(render(world, 'cadre', { cview: 'duty' }, CadreScreen));
     expect(out).toContain('data-cadre-duty');
     expect(out).toContain('Δεν έχουν οριστεί υπηρεσίες στελεχών');
-    expect(out).toContain('Άνοιξε τις Ρυθμίσεις');
+    expect(out).toContain('Άνοιξε τα Όρια');
   });
   it('with a group: the band, the member row, the duty code, the tails and the side cards', () => {
     const out = flat(render(withGroups, 'cadre', { cview: 'duty' }, CadreScreen));

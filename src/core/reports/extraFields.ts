@@ -17,7 +17,7 @@ import { dutyCfgOf, serviceOf } from '../cadre/dutyCfg';
 import { dischargeLabel, personDischarge } from '../people/unitMode';
 import type { Row } from './rowTypes';
 
-/** The field `f` of a soldier (`sub`, `inOn`, `disch`) or of a cadre member (`cduty`, `cleave`, `capal`) on day `d`; `null` for any other. */
+/** The field `f` of a soldier (`sub`, `inOn`, `disch`) or of a cadre member (`cduty`, `cleave`, `capal`, `csex`) on day `d`; `null` for any other. */
 export function extraField(s: AppState, isCadre: boolean, x: Row, f: string, d: ISODate): string | number | null {
   if (isCadre) {
     const c = x as Cadre;
@@ -32,6 +32,8 @@ export function extraField(s: AppState, isCadre: boolean, x: Row, f: string, d: 
         return quotaBalances(s, c.id, +d.slice(0, 4)).reduce((a, b) => a + b.left, 0);
       case 'capal':
         return apalLeft(s, c, +d.slice(0, 4), d);
+      case 'csex':
+        return c.sex || '';
     }
     return null;
   }

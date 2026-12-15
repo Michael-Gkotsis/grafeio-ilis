@@ -6,9 +6,9 @@ import * as H from './support/screens-harness';
 import { apply, type Command } from '../src/shared/commands';
 import type { AppState, CadreDutyCfg } from '../src/shared/domain';
 import { dutyCfgOf, personOf } from '../src/shared/cadreDuty';
-import { memberIds, memberLine, memberRows } from '../src/renderer/pages/settings/model/groupMembers';
-import { serviceSentence } from '../src/renderer/pages/settings/model/cadreDutyView';
-import { CadreDutyCard } from '../src/renderer/pages/settings/ui/sections/CadreDutyCard';
+import { memberIds, memberLine, memberRows } from '../src/renderer/features/cadre-duty-set/model/groupMembers';
+import { serviceSentence } from '../src/renderer/features/cadre-duty-set/model/cadreDutyView';
+import { CadreDutyCard } from '../src/renderer/features/cadre-duty-set/ui/CadreDutyCard';
 import { fakeState } from './fixtures';
 
 vi.mock('react', async (orig) => (await import('./support/ssr-shims')).mockReact(orig));

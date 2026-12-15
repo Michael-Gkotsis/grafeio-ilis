@@ -14,6 +14,8 @@ import { useDirty, useToast } from '../../../shared/ui';
 /** The draft. Dates are '' while empty; `limit` stays text until it is saved. */
 export interface DutyPersonDraft {
   group: string;
+  /** The other groups of a member in many groups (PR 2.35); edited in Στελέχη › Υπηρεσίες › Ομάδες, kept here. */
+  more: string[];
   own: boolean;
   limit: string;
   none: boolean;
@@ -31,6 +33,7 @@ export interface DutyPersonDraft {
 export function draftOf(p: CadreDutyPerson, groupIds: string[]): DutyPersonDraft {
   return {
     group: p.group && groupIds.includes(p.group) ? p.group : '',
+    more: (p.more || []).filter((g) => groupIds.includes(g)),
     own: p.limit != null,
     limit: p.limit != null ? String(p.limit) : '',
     none: !!p.none,
@@ -50,6 +53,7 @@ export function personOfDraft(f: DutyPersonDraft): CadreDutyPerson {
   const limit = Number(f.limit);
   return {
     ...(f.group ? { group: f.group } : {}),
+    ...(f.group && f.more.some((g) => g !== f.group) ? { more: f.more.filter((g) => g !== f.group) } : {}),
     ...(f.own ? { limit: Math.floor(limit) } : {}),
     ...(f.none ? { none: f.noneUntil ? { until: f.noneUntil } : {} } : {}),
     ...(f.only ? { only: { services: f.onlySvc, ...(f.onlyUntil ? { until: f.onlyUntil } : {}) } } : {}),

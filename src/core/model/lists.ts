@@ -76,6 +76,12 @@ export type UserLists = Partial<Record<ListId, UserList>> & {
   hkRows?: HkRowDef[];
   hkCols?: HkColDef[];
   hkNames?: Record<string, string>;
+  /**
+   * PR 2.35, additive: the ΗΚΑΙ row the user chose for a BUILT-IN cadre rank (key = `itemKey(rank)`, value = a row of
+   * `hkCadreRows`). Missing = the row the rank goes to without it (`guessHk`), so nothing changes until the user picks one.
+   * An older version ignores it.
+   */
+  cadreRow?: Record<string, string>;
   leaveText?: Record<string, LeaveText>;
   /** «Κωδικός» in the Πρόγραμμα αδειών per cadre status (key = the status code, or the name of your own); missing = default. */
   planCodes?: Record<string, string>;

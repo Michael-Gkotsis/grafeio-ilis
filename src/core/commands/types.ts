@@ -28,7 +28,7 @@ import type { DutyCell } from '../excel-in/dutyCheckIn';
 import type { AbsNew } from '../excel-in/cadreAbsRead';
 import type { CadreNew } from '../excel-in/cadreRead';
 import type { AddBlockCmd, EditBlockCmd } from './blockCmds';
-import type { SetCadreDutiesCmd, SetCadreGroupCmd } from './cadreDutyCmds';
+import type { SaveCadreIn, SetCadreDutiesCmd, SetCadreGroupCmd, SetCadreMemberCmd, SetCadreRankRowCmd } from './cadreDutyCmds';
 import type { StatusCmd } from '../duty/planChange';
 import type { HkRowDef } from '../model/lists';
 import type { HkColInput } from '../people/hkCols';
@@ -58,7 +58,7 @@ export type Command =
       auto?: true;
     }
   | { t: 'endStatus'; id: string }
-  | { t: 'saveCadre'; cadre: Omit<Cadre, 'id' | 'active'> & { id?: string; active?: boolean } }
+  | { t: 'saveCadre'; cadre: SaveCadreIn }
   | { t: 'deleteCadre'; id: string }
   | { t: 'deletePerson'; pid: number } // «Διαγραφή…» of a soldier (core/people/personDelete.ts): not «Εκτός δύναμης»
   | { t: 'orderCadre'; ids: string[] } // the order of the cadre, all ids in the new order
@@ -78,6 +78,7 @@ export type Command =
   | SetCadreDutiesCmd
   | { t: 'setCadreDutyOf'; cid: string; person: CadreDutyPerson | null }
   | SetCadreGroupCmd
+  | SetCadreMemberCmd
   // Register of weapons and material (core/assets): id = a real record, or base = the virtual row (from the people list) that becomes a record with the first change
   | {
       t: 'saveAsset';
@@ -203,6 +204,7 @@ export type Command =
     }
   | { t: 'setSettings'; settings: Partial<Settings>; text: string }
   // ΗΚΑΙ rows you added: the cadre with a rank that a row collects go to it (and leave when it is deleted)
+  | SetCadreRankRowCmd
   | { t: 'setHkRows'; rows: HkRowDef[]; names?: Record<string, string>; text: string }
   // the unit's own ΗΚΑΙ columns (people/hkCols.ts): the whole list; no key = new, whatever is missing is deleted (and what used it goes back to the default)
   | { t: 'setHkCols'; cols: HkColInput[] }

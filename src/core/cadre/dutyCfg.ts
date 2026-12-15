@@ -13,6 +13,9 @@ import type { AppState } from '../model/state';
 import type { Settings } from '../model/settings';
 import { hkRowsOf } from '../people/hkRows';
 import { daysOfMonth } from './plan';
+import { groupsOf } from './groupsOf';
+
+export { groupsOf, inGroup, withGroups } from './groupsOf';
 
 /** Defaults: no group, 3 (+1) duties a month for officers, 4 (+1) for the others, 1 day of rest, carry and holiday fairness on. */
 export const DEFAULT_DUTY: CadreDutyCfg = {
@@ -116,7 +119,9 @@ export const live = (u: { until?: ISODate }, d: ISODate): boolean => !u.until ||
 /** The options of a member without empty parts; null when nothing is left. */
 export function cleanPerson(p: CadreDutyPerson): CadreDutyPerson | null {
   const o: CadreDutyPerson = {};
-  if (p.group) o.group = p.group;
+  const gs = groupsOf(p);
+  if (gs.length) o.group = gs[0];
+  if (gs.length > 1) o.more = gs.slice(1);
   if (typeof p.limit === 'number' && Number.isFinite(p.limit) && p.limit >= 0) o.limit = Math.floor(p.limit);
   if (p.none) o.none = p.none.until ? { until: p.none.until } : {};
   if (p.only?.services?.length)

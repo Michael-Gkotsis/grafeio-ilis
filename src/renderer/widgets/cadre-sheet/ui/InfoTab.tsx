@@ -31,6 +31,8 @@ export function infoTab(
         <dd>{c.origin || '—'}</dd>
         <dt>Ο/Σ</dt>
         <dd>{c.spec || '—'}</dd>
+        <dt>Φύλο</dt>
+        <dd>{c.sex === 'Α' ? 'Α (άνδρας)' : c.sex === 'Θ' ? 'Θ (γυναίκα)' : '—'}</dd>
         <dt>Επίθετο</dt>
         <dd>{c.last || '—'}</dd>
         <dt>Όνομα</dt>

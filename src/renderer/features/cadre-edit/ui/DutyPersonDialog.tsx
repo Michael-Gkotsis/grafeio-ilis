@@ -130,6 +130,12 @@ function GroupLimit({ c, d }: { c: Cadre; d: Draft }) {
           ))}
         </Select>
       </div>
+      {f.group && f.more.length > 0 && (
+        <p className="note" data-more-groups="">
+          Είναι και στις ομάδες: {f.more.map((id) => cfg.groups.find((g) => g.id === id)?.name || id).join(', ')}. Αλλάζουν
+          στη σελίδα Στελέχη › Υπηρεσίες › Ομάδες.
+        </p>
+      )}
       <div className="field">
         <span className="field__label">Όριο τον μήνα</span>
         <div className="duty__row">

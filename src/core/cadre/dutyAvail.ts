@@ -11,7 +11,7 @@ import { weekday } from '../lib/dates';
 import type { Cadre } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
 import { cadreStatusOn } from './cadre';
-import { dutyCfgOf, isOff, live, personOf, runsOn } from './dutyCfg';
+import { dutyCfgOf, inGroup, isOff, live, personOf, runsOn } from './dutyCfg';
 import { monthIndex, type MonthIndex } from './plan';
 
 interface AvailEntry {
@@ -52,7 +52,7 @@ export function availShare(s: AppState, c: Cadre, ym: string): number {
   }
   const cfg = dutyCfgOf(s.settings);
   const p = personOf(s, c.id);
-  const g = cfg.groups.find((x) => x.id === p.group);
+  const gs = cfg.groups.filter((x) => inGroup(p, x.id));
   const cells = index.cells.get(c.id);
   const nd = index.noDuty.get(c.id);
   const off = isOff(s, c);
@@ -64,12 +64,13 @@ export function availShare(s: AppState, c: Cadre, ym: string): number {
       const sa = cadreStatusOn(s, c.id, d);
       if (sa && sa.col !== 'yp') return false;
     }
-    return !!g?.services.some(
-      (v) =>
+    return gs.some((g) =>
+      g.services.some((v) =>
         runsOn(v, d) &&
         !(v.offOnly && !off) &&
         !(p.only && live(p.only, d) && !p.only.services.includes(v.id)) &&
         !(p.no24 && live(p.no24, d) && v.h24),
+      ),
     );
   };
   const n = days.reduce((a, _, i) => a + (free(i) ? 1 : 0), 0);
