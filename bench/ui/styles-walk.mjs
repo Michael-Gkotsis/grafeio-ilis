@@ -410,6 +410,12 @@ const settings = {
         await S.quiet();
       }, { close: false });
     }
+    // PR 2.28 (P-229): «✕» of a source row of «Αρχεία Excel» asks first (the dialog «Αφαίρεση του αρχείου»)
+    if (await isGrouped(S)) {
+      await openSection(S, 'Αρχεία Excel');
+      const unlink = S.page.locator('.srcrow__act button[aria-label^="Αφαίρεση"]').first();
+      if (await unlink.count()) await S.dialog('source unlink dialog', async () => { await unlink.click({ timeout: 4000 }); await S.quiet(); });
+    }
     // U11c: the overview page («Όλες οι ρυθμίσεις», «Αρχή» after UX v2 step 7) and a group opened by clicking its card (current tree only)
     const homeItem = S.page.locator('.settings__navitem').filter({ hasText: /^(Όλες οι ρυθμίσεις|Αρχή)$/ });
     if (await homeItem.count()) {
@@ -419,7 +425,7 @@ const settings = {
     // U11b: the search box (only the current tree has it): results with marks, and the «nothing found» line
     const search = S.page.locator('.settings__search');
     if (await search.count()) {
-      for (const word of ['υπογραφ', 'κανον', 'ψψψψ']) {
+      for (const word of ['υπογραφ', 'κανον', 'στελεχη excel', 'ψψψψ']) {
         await S.state(`search ${word}`, async () => { await search.fill(word); await S.quiet(); }, { close: false });
       }
       await search.fill('');

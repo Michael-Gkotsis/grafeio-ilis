@@ -9,7 +9,7 @@
 // Covering tests: test/cadre-excel.test.ts, test/stelexi.test.ts.
 import type { AppState } from '../model/state';
 import type { Cadre } from '../model/cadreRecord';
-import { guessHk } from '../people/hkRows';
+import { guessHk, guessHkKnown } from '../people/hkRows';
 import { PKEYS, personalFromCell, type PKey } from '../people/personal';
 import type { SourceBinding } from '../model/bindings';
 import type { CellValue, RawSheet } from './roster';
@@ -26,7 +26,8 @@ export type CadreNew = Omit<Cadre, 'id' | 'active'> & { active?: boolean };
  * `warn` messages.
  */
 export interface CadresRead {
-  adds: { r: number; who: string; cadre: CadreNew }[];
+  /** `ask`: the rank (capitals) the app does not know, so the ΗΚΑΙ row was NOT chosen by the file: the dialog asks (P-013). */
+  adds: { r: number; who: string; cadre: CadreNew; ask?: string }[];
   updates: { id: string; r: number; who: string; patch: Partial<Cadre>; what: string[]; conflict: boolean }[];
   same: number;
   listed: number;
@@ -83,13 +84,13 @@ export function planCadres(sheet: RawSheet, b: SourceBinding, s: AppState, meta?
         }
         o[k] = pv.value;
       }
+      const ask = o.hk == null ? unknownRank(String(o.rank || ''), o.origin as string | undefined, s.settings.lists) : undefined;
       if (o.hk == null) {
-        const g = guessHk(String(o.rank || ''), s.settings.lists, o.origin as string | undefined);
-        o.hk = g;
+        o.hk = guessHk(String(o.rank || ''), s.settings.lists, o.origin as string | undefined);
         if (b.cols.hk != null && cellText(v.hk).trim()) hkBad.add(cellText(v.hk).trim());
       }
       if (o.rank == null) o.rank = '';
-      out.adds.push({ r, who, cadre: o as unknown as CadreNew });
+      out.adds.push({ r, who, cadre: o as unknown as CadreNew, ...(ask ? { ask } : {}) });
       continue;
     }
     if (seen.has(m.id)) {
@@ -159,3 +160,7 @@ function readVal(
   if (PKEYS.includes(k as PKey)) return { skip: false, value: personalFromCell(k as PKey, raw) };
   return { skip: false, value: t };
 }
+
+/** P-013: the rank (capitals) when the app does not know it («ΜΥ»), so its ΗΚΑΙ row is asked, not guessed as «Λοχίες». */
+const unknownRank = (rank: string, origin: string | undefined, lists: Parameters<typeof guessHk>[1]): string | undefined =>
+  rank.trim() && guessHkKnown(rank, lists, origin) == null ? rank.trim().toUpperCase() : undefined;

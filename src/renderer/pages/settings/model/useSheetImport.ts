@@ -39,6 +39,8 @@ export function useSheetImport(list: ListKind, book: SourceBook, b: SourceBindin
   const [meta, setMeta] = useState<Keys>({ keys: [], base: {} });
   // Cadres: statuses removed from the Excel are removed from the app too.
   const [del, setDel] = useState(true);
+  // P-013: the ΗΚΑΙ row chosen for each unknown cadre rank
+  const [rankRows, setRankRows] = useState<Record<string, string>>({});
   useEffect(() => {
     const load = async () => {
       const x = await window.api.srcKeys(list);
@@ -48,11 +50,11 @@ export function useSheetImport(list: ListKind, book: SourceBook, b: SourceBindin
     if ((list === 'duties' || list === 'cadres' || list === 'cadreAbs') && sameTable) load();
   }, [list, sameTable]);
   const res = useMemo(
-    () => sheetPlan(list, sheet, { b, state, choices, month, today, bookName: book.name, synced, meta, del }),
-    [sheet, list, b, state, choices, month, today, book.name, synced, meta, del],
+    () => sheetPlan(list, sheet, { b, state, choices, month, today, bookName: book.name, synced, meta, del, rankRows }),
+    [sheet, list, b, state, choices, month, today, book.name, synced, meta, del, rankRows],
   );
   const go = async () => {
-    if (!sheet || !res) return;
+    if (!sheet || !res || res.blocked) return;
     setBusy(true);
     try {
       const r = await window.api.srcApply(
@@ -72,5 +74,5 @@ export function useSheetImport(list: ListKind, book: SourceBook, b: SourceBindin
       setBusy(false);
     }
   };
-  return { choices, setChoices, busy, month, setMonth, del, setDel, sheet, res, go };
+  return { choices, setChoices, busy, month, setMonth, del, setDel, sheet, res, go, rankRows, setRankRows };
 }

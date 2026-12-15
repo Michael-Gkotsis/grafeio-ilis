@@ -18,9 +18,13 @@ import { useStore, Writable } from '../../../shared/model';
 import { CADRE_VIEWS } from '../model/view';
 import { useCadre } from '../model/useCadre';
 import { cadreRow } from './CadreRow';
+import { CadreEmpty } from './CadreEmpty';
 import { CadreAltView } from './CadreAltView';
 
 type CadreModel = ReturnType<typeof useCadre>;
+
+/** «Φέρε τα στελέχη από Excel…»: Ρυθμίσεις › Αρχεία Excel starts the import of the cadre file (the one reader, `srcGo`). */
+const bringCadre = (nav: CadreModel['nav']) => nav.go('templates', { tab: 'files', srcGo: 'cadres' });
 
 /** The header row of the roster table: the shown day (`dateLbl`, empty for today), the leave columns of `year` and, in «Όλη η Μονάδα», «Λόχος/Ίλη». */
 function rosterHead(m: CadreModel) {
@@ -93,6 +97,18 @@ export function CadreScreen() {
         />
         <MoreMenu
           sections={[
+            {
+              key: 'bring',
+              title: 'Φέρε άτομα',
+              rows: [
+                {
+                  key: 'import',
+                  label: 'Φέρε τα στελέχη από Excel…',
+                  tip: 'Από το Excel των στελεχών: οι στήλες βρίσκονται από τις επικεφαλίδες τους (Ρυθμίσεις › Αρχεία Excel › Στελέχη)',
+                  onClick: () => bringCadre(nav),
+                },
+              ],
+            },
             {
               key: 'paper',
               title: 'Τα χαρτιά των στελεχών',
@@ -169,26 +185,7 @@ export function CadreScreen() {
         </span>
       </div>
       {rows.length === 0 ? (
-        <div className="ui-card empty">
-          {!all.length ? (
-            <>
-              Δεν έχουν μπει στελέχη. Αν δεν τα περάσεις, η {HK()} παίρνει τους αριθμούς ανά βαθμό που γράφεις στην
-              οθόνη της.{' '}
-              <Writable>
-                <Button variant="link" onClick={() => setEdit({ hk: 'Λοχίες' })}>
-                  Πέρασε το πρώτο
-                </Button>
-              </Writable>
-            </>
-          ) : (
-            <>
-              Κανείς δεν ταιριάζει.{' '}
-              <Button variant="link" onClick={clear}>
-                Καθάρισε αναζήτηση και φίλτρα
-              </Button>
-            </>
-          )}
-        </div>
+        <CadreEmpty none={!all.length} clear={clear} bring={() => bringCadre(nav)} onNew={() => setEdit({ hk: 'Λοχίες' })} />
       ) : (
         // biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="table" as before
         <div className="ptable ptable--roster" role="table" aria-rowcount={rows.length}>

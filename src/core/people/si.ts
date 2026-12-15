@@ -131,11 +131,14 @@ export interface SiOf {
 const ofIdx = new WeakMap<object, Map<string, SiOf>>();
 const NO_LISTS = {};
 /**
- * Short form for narrow columns: «Ι3 ΧΩΡΙΣ ΟΠΛΟ» → «Ι3 άοπλος», «Ι3 ΜΕ ΟΠΛΟ» → «Ι3 ένοπλος» (the full text goes in
- * the tooltip).
+ * The Σ.Ι. as the SCREENS say it (PR 2.28, P-007: one word for an unarmed soldier): «Ι3 ΧΩΡΙΣ ΟΠΛΟ» → «Ι3 Άοπλος»,
+ * «Ι3 ΜΕ ΟΠΛΟ» → «Ι3 Ένοπλος». Screens only: the stored value and every Excel and Word keep the table words.
+ * @see test/pr228-names-texts.test.ts
  */
 export const siShort = (text: string) =>
-  text.replace(/ ΧΩΡΙΣ ΟΠΛΟ(?=$|\s)/, ' άοπλος').replace(/ ΜΕ ΟΠΛΟ(?=$|\s)/, ' ένοπλος');
+  text.replace(/ ΧΩΡΙΣ ΟΠΛΟ(?=$|\s)/, ' Άοπλος').replace(/ ΜΕ ΟΠΛΟ(?=$|\s)/, ' Ένοπλος');
+/** One sub-kind of the Σ.Ι. as a screen option: «ΧΩΡΙΣ ΟΠΛΟ» → «Άοπλος», «ΜΕ ΟΠΛΟ» → «Ένοπλος»; others as they are. */
+export const siSubShown = (sub: string): string => (sub === 'ΧΩΡΙΣ ΟΠΛΟ' ? 'Άοπλος' : sub === 'ΜΕ ΟΠΛΟ' ? 'Ένοπλος' : sub);
 /** The person's Σ.Ι. as table row and category; cached per Λίστες, Σ.Ι. and category. */
 export function siOf(p: { si?: string; siCat?: string }, lists?: UserLists): SiOf {
   let m = ofIdx.get(lists || NO_LISTS);
