@@ -169,7 +169,12 @@ function itemPlace(rx: Rx, it: RawItem) {
   const pp = placeParts(it.place); let word = pp.word || '';
   // P-048: rack in one column, seat in another («ΟΠΛΟΒΑΣΤΟΣ» 6 and «ΘΕΣΗ» 12): both go to the fields «Οπλοβαστός» / «Θέση οπλοβαστού»
   const pos = it.pos.trim();
-  if (pos && !blankWord(pos) && !word) { const rk = it.place.trim(); if (!blankWord(rk) && /^[Α-ΩA-Za-zα-ω0-9]{1,3}$/.test(rk)) pp.seat = { rack: normRack(rk), wpos: normPos(pos) }; else if (blankWord(rk)) pp.seat = { rack: '', wpos: normPos(pos) }; } let note = blankWord(it.note) ? '' : it.note;
+  if (pos && !blankWord(pos) && !word) {
+    const rk = it.place.trim();
+    if (blankWord(rk)) pp.seat = { rack: '', wpos: normPos(pos) };
+    else if (/^[Α-ΩA-Za-zα-ω0-9]{1,3}$/.test(rk)) pp.seat = { rack: normRack(rk), wpos: normPos(pos) };
+  }
+  let note = blankWord(it.note) ? '' : it.note;
   // the remarks column may hold the place word (when the place is only a number or empty)
   if (!word && note && !STATUS_WORD.has(phraseKey(note)) && (placeWord(rx.cfg, note) || rx.prof.places[placeKey(note)] !== undefined)) { word = note; note = ''; }
   const status = phraseKey(note); const stWord = STATUS_WORD.has(status); if (stWord) note = '';
