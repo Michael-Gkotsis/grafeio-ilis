@@ -131,14 +131,15 @@ function AssignFields(p: AssignFieldsProps) {
 }
 
 /** The dialog. */
-export function AssignDialog({ row: one, rows, onClose, onDone }: RowDialogProps) {
+/** `free`: the dialog opens on «Κανείς (αχρέωτο)», for the button «Ξεχρέωσε» (the same command and checks). */
+export function AssignDialog({ row: one, rows, onClose, onDone, free }: RowDialogProps & { free?: boolean }) {
   const { state, today } = useStore();
   const doIt = useAssetDo();
   const list = listOf(one, rows);
   const bulk = list.length > 1;
   const row = list[0];
   const nm = plural(list);
-  const [kind, setKind] = useState('soldier');
+  const [kind, setKind] = useState(free ? 'none' : 'soldier');
   const [who, setWho] = useState<Picked | null>(null);
   const [name, setName] = useState('');
   const [date, setDate] = useState<string>(today);

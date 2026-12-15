@@ -19,6 +19,7 @@ import {
   type AssetRow,
 } from '../../../../../core/assets/assets';
 import { dmy } from '../../../../../core/lib/dates';
+import { cx } from '../../../../shared/lib/cx';
 import type { AssetCfg } from '../../../../../core/model/assets';
 import { accsOf } from '../../../../features/asset-edit';
 import { useStore } from '../../../../shared/model';
@@ -42,6 +43,8 @@ export interface AssetCardProps {
   n: number;
   onDlg: (t: RegistryDialog['t']) => void;
   onClose: () => void;
+  /** In the frame «Ανά τύπο» the card fills the panel: no own sticky place, no «3/20» (the list is in groups). */
+  inPanel?: boolean;
 }
 
 /** One «name / value» pair; nothing when the value is empty. */
@@ -170,8 +173,10 @@ function Actions({ row, onDlg }: Pick<AssetCardProps, 'row' | 'onDlg'>) {
   const a = row.a;
   const weapon = row.cat ? row.cat.kind === 'weapon' : true;
   const back = a.state === 'repair' || a.state === 'immobile';
+  const repairItem = { label: back ? 'Επέστρεψε από επισκευή' : 'Προς επισκευή…', fn: () => onDlg('repair') };
   const more: MenuItem[] = [
-    { label: back ? 'Επέστρεψε από επισκευή' : 'Προς επισκευή…', fn: () => onDlg('repair') },
+    // a weapon has «Για επισκευή» as a button (PR 2.33), so the menu starts with the write-off
+    ...(weapon ? [] : [repairItem]),
     { label: a.state === 'writeoff' ? 'Όχι πια προς διαγραφή' : 'Προς διαγραφή…', fn: () => onDlg('writeoff') },
     ...(a.state === 'writeoff'
       ? [{ label: 'Διαγράφηκε οριστικά…', fn: () => onDlg('gone'), tip: 'Φεύγει από το μητρώο (μένει το ιστορικό)' }]
@@ -191,6 +196,16 @@ function Actions({ row, onDlg }: Pick<AssetCardProps, 'row' | 'onDlg'>) {
     <div className="op__acts">
       {weapon ? maint : assign}
       {weapon ? assign : maint}
+      {weapon && a.holder && (
+        <Button size="sm" variant="outline" onClick={() => onDlg('free')}>
+          Ξεχρέωσε
+        </Button>
+      )}
+      {weapon && (
+        <Button size="sm" variant="outline" onClick={() => onDlg('repair')}>
+          {back ? 'Επέστρεψε από επισκευή' : 'Για επισκευή…'}
+        </Button>
+      )}
       <Button size="sm" variant="outline" onClick={() => onDlg('edit')}>
         Άλλαξε
       </Button>
@@ -208,7 +223,7 @@ const TABS: [CardTab, string][] = [
 /** The card. */
 export function AssetCard(p: AssetCardProps) {
   const { state } = useStore();
-  const { row, tab, setTab, at, n, onClose } = p;
+  const { row, tab, setTab, at, n, onClose, inPanel } = p;
   const a = row.a;
   const hist = useMemo(() => assetHistory(state.assetLog, row.key), [state.assetLog, row.key]);
   const accN = accsOf(a).length;
@@ -217,15 +232,20 @@ export function AssetCard(p: AssetCardProps) {
     .join(' · ');
   const count = (k: CardTab) => (k === 'acc' ? ' (' + accN + ')' : k === 'hist' ? ' (' + hist.length + ')' : '');
   return (
-    <aside className="ui-card op__card" aria-label="Καρτέλα" data-asset-card="">
+    <aside className={cx('ui-card op__card', inPanel && 'op__card--panel')} aria-label="Καρτέλα" data-asset-card="">
       <div className="op__card-head">
         <div>
           <h3>{[a.type, a.no].filter(Boolean).join(' ') || '—'}</h3>
           <div className="muted">
-            {sub} ·{' '}
-            <span data-tip="Με τα βέλη ↑/↓ πας στο προηγούμενο ή στο επόμενο">
-              ↑/↓ {at + 1}/{n}
-            </span>
+            {sub}
+            {!inPanel && (
+              <>
+                {' · '}
+                <span data-tip="Με τα βέλη ↑/↓ πας στο προηγούμενο ή στο επόμενο">
+                  ↑/↓ {at + 1}/{n}
+                </span>
+              </>
+            )}
           </div>
         </div>
         <button type="button" className="op__x" aria-label="Κλείσιμο καρτέλας" data-tip="Κλείσιμο" onClick={onClose}>
