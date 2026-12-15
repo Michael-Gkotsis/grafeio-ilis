@@ -6,7 +6,7 @@
 //   without a render.
 // Covering test: test/people-page-view.test.ts, test/perf.test.ts (the row count).
 import { isAway, live, type UserLists } from '../../../../shared/ranks';
-import { TYPES, roomTxt, type AppState, type DutyKind, type Person, type Status } from '../../../../shared/domain';
+import { TYPES, roomTxt, type RoomsIn, type AppState, type DutyKind, type Person, type Status } from '../../../../shared/domain';
 import { dm, type ISODate } from '../../../../shared/dates';
 import { autoCell, type ImerCell } from '../../../../shared/imer';
 import { ROSTER_FILTERS, rosterMatch, statusKind, type RosterFilter } from '../../../../shared/rosterLists';
@@ -320,11 +320,11 @@ export const chipTip = (k: string, dateLbl: string): string | undefined =>
     : undefined;
 
 /** The one line under a soldier's name on the phone card. */
-export const cardLine = (p: Person, lists?: UserLists): string =>
+export const cardLine = (p: Person, lists?: UserLists, st?: RoomsIn): string =>
   [
     p.father && `του ${p.father}`,
     !rkOn() && p.spec,
-    roomTxt(p),
+    roomTxt(p, st),
     p.phone,
     p.si && siOf(p, lists).text,
     p.post && `πόστο ${p.post}`,

@@ -3,7 +3,7 @@
 // Does NOT: save anything; the form that holds it does.
 // Owner layer: renderer/features/person-edit. Why: moved verbatim from screens/units.ts (Phase 5.3c); only the person form uses it.
 // Covering test: test/units.test.ts.
-import { platoonsOf, roomCfg } from '../../../../shared/domain';
+import { platoonsOf, roomCfg, roomLong, roomsOn } from '../../../../shared/domain';
 import { tipProps } from '../../../shared/lib/fieldTips';
 import { useStore } from '../../../shared/model';
 import { Select, type ValueEvent } from '../../../shared/ui';
@@ -33,6 +33,8 @@ export function RoomField({ id, value, onChange }: RoomFieldProps) {
   const rooms = roomsShown(roomCfg(state.settings).n, state.people);
   if (value != null && !rooms.includes(value)) rooms.push(value);
   const unit = (r: number) => pl.find((u) => u.rooms.includes(r))?.name;
+  // 0 rooms: no field (a man who still has a room keeps it, so he can be moved out of it)
+  if (!roomsOn(state.settings) && value == null) return null;
   return (
     <div className="field">
       <label className="field__label" htmlFor={id} {...tipProps('person.room')}>
@@ -47,7 +49,7 @@ export function RoomField({ id, value, onChange }: RoomFieldProps) {
         <option value="">—</option>
         {rooms.map((r) => (
           <option key={r} value={String(r)}>
-            Θάλαμος {r}
+            {roomLong(state.settings, r)}
             {unit(r) ? ' · ' + unit(r) : ''}
           </option>
         ))}

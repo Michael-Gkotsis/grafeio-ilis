@@ -131,7 +131,7 @@ export function infoTab(m: PersonSheetModel, view: PersonSheetView) {
       <dd className="num">{p.phone || '—'}</dd>
       <dt className="kv__full">Θάλαμος</dt>
       <dd className="kv__full">
-        {roomTxt(p)}{' '}
+        {roomTxt(p, state.settings)}{' '}
         <span className="muted" style={{ fontSize: '12px' }}>
           ({unitOf(p, state.settings)})
         </span>

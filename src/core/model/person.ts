@@ -8,6 +8,7 @@
 // Covering tests: test/namesakes.test.ts, test/personal.test.ts.
 import type { ISODate } from '../lib/dates';
 import { normGreek } from '../lib/text';
+import { roomWord, roomsOn, type RoomsIn } from './roomNames';
 
 /**
  * One-off exclusion of a person from duties: from–to (both days count), optional reason.
@@ -156,5 +157,5 @@ export const fullName = (p: Person) => plainName(p) + fatherTxt(p);
 export const shortName = (p: Person) => p.last + ' ' + (p.first ? p.first.charAt(0) + '.' : '') + fatherTxt(p);
 /** Order of the weekdays on the card: Monday first (0 = Sunday). */
 export const WEEK: number[] = [1, 2, 3, 4, 5, 6, 0];
-/** «Θ4» for room 4, «—» for a person without a room. */
-export const roomTxt = (p: Person) => (p.room == null ? '—' : 'Θ' + p.room);
+/** «Θ4» for room 4 (the own name with the settings `st`, PR 2.29), «—» for a person without a room. */
+export const roomTxt = (p: Person, st?: RoomsIn) => roomWord(st, p.room, st && !roomsOn(st) ? '' : '—');

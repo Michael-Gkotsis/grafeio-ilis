@@ -18,6 +18,7 @@ import { upper } from '../lib/text';
 import type { Person } from '../model/person';
 import type { Settings } from '../model/settings';
 import { roomCfg } from '../model/settingsAccess';
+import { roomLong } from '../model/roomNames';
 import type { AppState } from '../model/state';
 import { strengthOn } from '../duty/indexes';
 import { byName } from '../hkai/hkaiText';
@@ -69,7 +70,7 @@ export function listGroups(
   settings: Pick<Settings, 'rooms'>,
 ): { label: string; items: { value: string; label: string }[] }[] {
   const count = Math.max(0, Math.min(99, roomCfg(settings).n));
-  const rooms = Array.from({ length: count }, (_, i) => ({ value: 'room:' + (i + 1), label: 'Θάλαμος ' + (i + 1) }));
+  const rooms = Array.from({ length: count }, (_, i) => ({ value: 'room:' + (i + 1), label: roomLong(settings, i + 1) }));
   return [
     { label: 'Εξοδούχοι', items: [...OUT_LISTS] },
     { label: 'Καταστάσεις', items: STATE_TARGETS.map((target) => ({ value: target.value, label: target.label })) },

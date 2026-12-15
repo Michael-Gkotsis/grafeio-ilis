@@ -8,10 +8,11 @@
 // Covering test: test/reports-pick-step.test.ts, test/rep-page.test.ts, test/screens-dialogs-forms.test.ts.
 import { memo, useCallback, useMemo, useRef, type CSSProperties } from 'react';
 import { dm } from '../../../../shared/dates';
-import type { Person, Status } from '../../../../shared/domain';
+import { roomWord, type Person, type Settings, type Status } from '../../../../shared/domain';
 import { rankTxt, statusLbl } from '../../../../shared/ranks';
 import { rowNoun, type RepKind, type Row } from '../../../../shared/reports';
 import { PersonPicker } from '../../../entities/person';
+import { useStore } from '../../../shared/model';
 import { Button, VirtualList, useViewportHeight } from '../../../shared/ui';
 import { nameOf } from '../model/text';
 import type { PickModel } from '../model/usePick';
@@ -41,15 +42,17 @@ interface PickRowProps {
   style: CSSProperties;
   /** The filter group the person passes (from 0), when the form has groups. */
   grp?: number | null;
+  /** The room settings (own room names, PR 2.29); a prop, so a command does not draw every row again. */
+  rooms?: Settings['rooms'];
 }
 
-const PickRow = memo(function PickRow({ x: row, i, kind, onSwap, onX, onNever, times, style, grp }: PickRowProps) {
+const PickRow = memo(function PickRow({ x: row, i, kind, onSwap, onX, onNever, times, style, grp, rooms }: PickRowProps) {
   const x = row as RowView;
   const t = times ? times[x.id] || 0 : -1;
   const nm = nameOf(row);
   const info = [
     rankTxt(x),
-    kind !== 'cadre' && x.room != null ? 'Θ' + x.room : '',
+    kind !== 'cadre' && x.room != null ? roomWord({ rooms }, x.room) : '',
     kind === 'status' && x.st ? statusLbl(x.st) + ' ' + dm(x.st.from) + '–' + (x.st.open ? '…' : dm(x.st.to)) : '',
     kind === 'duty' && x.seat ? x.seat.label : '',
     kind === 'weapon' ? x.weapon || '' : '',
@@ -131,6 +134,7 @@ const PAGE_REST = 392;
 /** The list «Μπαίνουν»: how many, from how many, the rows, «⟳ Τράβηξε ξανά» and the field that adds one by name. */
 export function PickList({ p, kind, onNever, fill }: PickListProps) {
   const who = rowNoun(kind);
+  const rooms = useStore().state.settings.rooms;
   const inList = useMemo(() => new Set<Id>(p.rows.map((x) => x.id)), [p.rows]);
   const na = useCallback((x: Person) => (inList.has(x.id) ? 'Είναι ήδη μέσα' : null), [inList]);
   // the same button functions for every row: when a filter changes, only the rows that changed are drawn again
@@ -170,6 +174,7 @@ export function PickList({ p, kind, onNever, fill }: PickListProps) {
                 x={x}
                 i={i}
                 kind={kind}
+                rooms={rooms}
                 times={p.times}
                 style={style}
                 grp={p.gm ? p.gm.get(x.id) : null}

@@ -15,6 +15,7 @@ import { dm, dmy, type ISODate } from '../lib/dates';
 import type { AppState } from '../model/state';
 import type { Cadre } from '../model/cadreRecord';
 import type { Person } from '../model/person';
+import { roomCell } from '../model/roomNames';
 import type { WeaponMove } from '../model/records';
 import type { Asset } from '../model/assets';
 import { ARM_BACK, armedRows, calDay, hmOf, rowById, type ArmRow } from './armed';
@@ -93,7 +94,7 @@ function sheetRows(
 function lineMaker(s: AppState, info: WeaponInfo): LineOf {
   const lists = s.settings.lists;
   const made = new Map<Person | Asset, (string | number)[]>();
-  const who = (p: Person) => [rankTxt(p), p.spec, p.last, p.first, p.father, p.asm, p.room ?? '', p.si ? siOf(p, lists).text : ''];
+  const who = (p: Person) => [rankTxt(p), p.spec, p.last, p.first, p.father, p.asm, roomCell(s.settings, p.room), p.si ? siOf(p, lists).text : ''];
   const make = (p: Person, a?: Asset) =>
     a
       ? [...who(p), a.type || '', normWeapon(a.no), normRack(a.rack), normPos(a.wpos), secondText(p, a, info)]

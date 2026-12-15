@@ -15,6 +15,7 @@ import { absenceOfCadre, absenceOfPerson } from '../statuses/absence';
 import { daysBetween, dmy, type ISODate } from '../lib/dates';
 import { upper } from '../lib/text';
 import { unitOf } from '../model/settingsAccess';
+import { roomCell } from '../model/roomNames';
 import { fullName, type Person } from '../model/person';
 import type { AppState } from '../model/state';
 import type { Cadre } from '../model/cadreRecord';
@@ -201,7 +202,7 @@ export function fieldValue(
     case 'phone':
       return p.phone;
     case 'room':
-      return p.room;
+      return roomCell(s.settings, p.room) || null; // the number, the own name in capitals, nothing with 0 rooms (PR 2.29)
     case 'unit': {
       const u = unitOf(p, s.settings);
       return u === '—' ? '' : u;

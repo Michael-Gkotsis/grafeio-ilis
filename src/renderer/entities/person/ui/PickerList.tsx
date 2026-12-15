@@ -7,7 +7,7 @@
 import type { RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import type { ISODate } from '../../../../shared/dates';
-import { plainName, shortName, unitOf, type AppState, type Person } from '../../../../shared/domain';
+import { plainName, shortName, roomWord, unitOf, type AppState, type Person } from '../../../../shared/domain';
 import { rankTxt } from '../../../../shared/ranks';
 import { cx } from '../../../shared/lib/cx';
 import { Badge, type FloatPos } from '../../../shared/ui';
@@ -63,7 +63,7 @@ const who = (p: Person, settings: AppState['settings']) =>
   p.cid
     ? 'Στέλεχος' + (rkOn() ? '' : ' · ' + rankTxt(p))
     : 'του ' + (p.father || '—') + ' · ' + (rkOn() ? '' : rankTxt(p) + ' · ') + unitOf(p, settings);
-const room = (p: Person) => (p.room != null ? ' · Θ' + p.room : '');
+const room = (p: Person, settings: AppState['settings']) => (p.room != null ? ' · ' + roomWord(settings, p.room) : '');
 const note = (p: Person, hint: PickerListProps['hint']) => (hint && hint(p) ? ' · ' + hint(p) : '');
 
 /** Props of `PickerList`. */
@@ -126,7 +126,7 @@ export function PickerList({ items, sel, pos, listRef, state, date, hint, onPick
               </b>
               <small>
                 {who(x.p, state.settings)}
-                {room(x.p)}
+                {room(x.p, state.settings)}
                 {note(x.p, hint)}
               </small>
             </div>

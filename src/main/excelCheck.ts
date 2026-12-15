@@ -15,7 +15,7 @@
 import ExcelJS from 'exceljs';
 import { MONTHS, parseD, type ISODate } from '../shared/dates';
 import { norm, collator, upperOrd } from '../shared/text';
-import { fatherTxt, type AppState, type Person, type Status } from '../shared/domain';
+import { fatherTxt, roomCell, type AppState, type Person, type Status } from '../shared/domain';
 import { live, rankTxt } from '../shared/ranks';
 import { isHol } from '../shared/rules';
 import { fitBook } from './xlsx';
@@ -67,7 +67,7 @@ function rowValues(s: AppState, ls: Status[], { p, row }: Line, i: number, days:
   }
   const c = row.byKind;
   vals.push(
-    p.room ?? '',
+    roomCell(s.settings, p.room),
     row.total,
     row.hol,
     ...cols.base.map(([, k]) => c[k] || ''),

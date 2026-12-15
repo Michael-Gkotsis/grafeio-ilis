@@ -6,7 +6,7 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { searchPeople } from '../../../entities/person';
 import type { ISODate } from '../../../../shared/dates';
-import type { AppState, Person } from '../../../../shared/domain';
+import { roomsOn, type AppState, type Person } from '../../../../shared/domain';
 import { awayAtOut, awayNote } from '../../../../shared/outsStay';
 import { outBlock } from '../../../../shared/rules';
 import { fixedExitWarn } from '../../../../core/duty/fixedWeekend';
@@ -44,7 +44,8 @@ export interface RowsIn {
  */
 export function useOutsRows(a: RowsIn) {
   const { state, date, people, saved, draft, notes, savedNotes, filter, room, sort, dq } = a;
-  const roomList = useMemo(() => roomsOf(people), [people]);
+  // with 0 rooms the room chips and the room buttons do not show (PR 2.29)
+  const roomList = useMemo(() => (roomsOn(state.settings) ? roomsOf(people) : []), [people, state.settings]);
   const dnSet = people.some((p) => p.dn); // once anybody has the right, only those can get ΔΝ
   const reasons = useMemo(
     () => Object.fromEntries(people.map((p) => [p.id, outBlock(state, date, p.id)])) as Record<number, string | null>,
@@ -68,11 +69,11 @@ export function useOutsRows(a: RowsIn) {
     [state, date, people],
   );
   const rows = useMemo(
-    () => filterOutRows(searchPeople(state.people, dq), { filter, room, sort, dq, reasons, aways, draft }),
+    () => filterOutRows(searchPeople(state.people, dq, state.settings), { filter, room, sort, dq, reasons, aways, draft }),
     [dq, filter, reasons, aways, draft, state.people, room, sort],
   );
   const diffs = useMemo(() => outDiffs(people, saved, draft), [saved, draft, people]);
   const noteChanges = useMemo(() => noteChangesOf(notes, savedNotes), [notes, savedNotes]);
   const changes = useMemo(() => toChanges(diffs), [diffs]);
-  return { roomList, dnSet, reasons, perms, aways, rows, diffs, noteChanges, changes };
+  return { settings: state.settings, roomList, dnSet, reasons, perms, aways, rows, diffs, noteChanges, changes };
 }

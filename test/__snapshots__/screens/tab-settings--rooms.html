@@ -72,7 +72,7 @@
               <label class="field__label" for="rm-n">
                 Αριθμός θαλάμων
               </label>
-              <input id="rm-n" class="ui-input" type="number" min="1" max="40" value="8"/>
+              <input id="rm-n" class="ui-input" type="number" min="0" max="40" value="8"/>
               <span class="field__help">
                 Γίνεται η λίστα του πεδίου «Θάλαμος» όταν βάζεις ή διορθώνεις στρατιώτη.
               </span>
@@ -87,9 +87,129 @@
               </span>
             </div>
           </div>
+          <label class="ui-checkrow">
+            <input type="checkbox" class="ui-check"/>
+            Η μονάδα δεν έχει θαλάμους (0)
+          </label>
+          <div class="field">
+            <span class="field__label">
+              Ονόματα θαλάμων
+            </span>
+            <span class="field__help">
+              Γράψε όνομα μόνο αν θες κάτι άλλο από «Θ1», «Θ2»… Το όνομα φαίνεται στις λίστες, στα φίλτρα και στα χαρτιά, με κεφαλαία.
+            </span>
+            <table class="rooms-names">
+              <thead>
+                <tr>
+                  <th>
+                    Αρ.
+                  </th>
+                  <th>
+                    Όνομα (κενό = Θ1…)
+                  </th>
+                  <th>
+                    Άτομα
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    1
+                  </td>
+                  <td>
+                    <input class="ui-input" aria-label="Όνομα θαλάμου 1" placeholder="Θ1" value=""/>
+                  </td>
+                  <td class="num">
+                    2
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    2
+                  </td>
+                  <td>
+                    <input class="ui-input" aria-label="Όνομα θαλάμου 2" placeholder="Θ2" value=""/>
+                  </td>
+                  <td class="num">
+                    2
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    3
+                  </td>
+                  <td>
+                    <input class="ui-input" aria-label="Όνομα θαλάμου 3" placeholder="Θ3" value=""/>
+                  </td>
+                  <td class="num">
+                    1
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    4
+                  </td>
+                  <td>
+                    <input class="ui-input" aria-label="Όνομα θαλάμου 4" placeholder="Θ4" value=""/>
+                  </td>
+                  <td class="num">
+                    1
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    5
+                  </td>
+                  <td>
+                    <input class="ui-input" aria-label="Όνομα θαλάμου 5" placeholder="Θ5" value=""/>
+                  </td>
+                  <td class="num">
+                    1
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    6
+                  </td>
+                  <td>
+                    <input class="ui-input" aria-label="Όνομα θαλάμου 6" placeholder="Θ6" value=""/>
+                  </td>
+                  <td class="num">
+                    1
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    7
+                  </td>
+                  <td>
+                    <input class="ui-input" aria-label="Όνομα θαλάμου 7" placeholder="Θ7" value=""/>
+                  </td>
+                  <td class="num">
+                    1
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    8
+                  </td>
+                  <td>
+                    <input class="ui-input" aria-label="Όνομα θαλάμου 8" placeholder="Θ8" value=""/>
+                  </td>
+                  <td class="num">
+                    1
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           <div class="ui-alert ui-alert--warn">
             <span>
-              2 στρατιώτες είναι σε θάλαμο μεγαλύτερο από 8 (Θ9, Θ10). Δεν ανήκουν σε ουλαμό μέχρι να τους αλλάξεις θάλαμο ή να αυξήσεις τους θαλάμους.
+              2 άτομα σε θάλαμο που δεν υπάρχει (Θ9, Θ10). 
+              <button type="button" class="ui-btn ui-btn--outline ui-btn--sm">
+                Βάλ&#x27; τους σε θάλαμο…
+              </button>
             </span>
           </div>
           <div class="field">

@@ -5,6 +5,8 @@
 //   the window does not grow when «Δείξε» is pressed, and «Δείξε» sits at the same place in each box.
 // Covering test: test/pr219-seat-pick.test.ts.
 import type { ReactNode } from 'react';
+import { roomLong } from '../../../../shared/domain';
+import { useStore } from '../../../shared/model';
 import { Button, Select } from '../../../shared/ui';
 
 /** Props of {@link PickBox}. */
@@ -51,6 +53,7 @@ export interface SeatPickBarProps {
 
 /** The search box and the room filter above the boxes. */
 export function SeatPickBar({ q, onQ, rooms, room, onRoom }: SeatPickBarProps) {
+  const { state } = useStore();
   return (
     <div className="seat-pick__bar">
       <input
@@ -70,7 +73,7 @@ export function SeatPickBar({ q, onQ, rooms, room, onRoom }: SeatPickBarProps) {
           <option value="">Θάλαμος: όλοι</option>
           {rooms.map((r) => (
             <option key={r} value={r}>
-              {'Θάλαμος ' + r}
+              {roomLong(state.settings, r)}
             </option>
           ))}
         </Select>

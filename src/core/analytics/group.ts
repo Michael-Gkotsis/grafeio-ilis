@@ -7,6 +7,7 @@
 //   by `localeCompare('el')`, and the empty group «—» always last.
 // Covering test: test/analytics-query.test.ts.
 import { addDays, dmy, DOW_FULL, MON_MIL, weekday, type ISODate } from '../lib/dates';
+import { roomName, type RoomsIn } from '../model/roomNames';
 import type { DateBy, FieldDef, Key, Val } from './types';
 
 /** The key of the group of an empty value. */
@@ -22,10 +23,11 @@ export interface Group extends Key {
 const mondayOf = (d: ISODate): ISODate => addDays(d, -((weekday(d) + 6) % 7));
 
 /** The group of value `v` of field `def`; `by` cuts a date. */
-export function groupOf(def: FieldDef, by: DateBy, v: Val | undefined): Group {
+export function groupOf(def: FieldDef, by: DateBy, v: Val | undefined, st?: RoomsIn): Group {
   if (v == null || v === '') return { key: EMPTY_KEY, label: EMPTY_LABEL, sort: null };
   if (def.type === 'bool') return { key: v ? '1' : '0', label: v ? 'Ναι' : 'Όχι', sort: v ? 1 : 0 };
   if (def.type === 'date') return dateGroup(String(v), by);
+  if (def.key === 'room' && typeof v === 'number') return { key: String(v), label: roomName(st, v), sort: v };
   if (typeof v === 'number') return { key: String(v), label: (def.pre || '') + String(v), sort: v };
   return { key: String(v), label: String(v), sort: String(v) };
 }

@@ -8,7 +8,7 @@
 import type { ISODate } from '../../../../shared/dates';
 import { addDays, parseD } from '../../../../shared/dates';
 import type { AppState, Person, Status, TypeKey } from '../../../../shared/domain';
-import { TYPES } from '../../../../shared/domain';
+import { TYPES, ownRoomName, roomList, type RoomsIn } from '../../../../shared/domain';
 import { awayIn, awayName } from '../../../../shared/outsStay';
 import { live, statusLbl } from '../../../../shared/ranks';
 import { outBlock, outMinOn, statusesFrom } from '../../../../shared/rules';
@@ -63,9 +63,13 @@ export const valLbl = (v: OutVal | null | undefined, away?: Status | null) =>
 /** Badge tone of a choice («ΔΝ ΣΚ» looks like ΔΝ). */
 export const valTone = (v: OutVal) => TYPES[v === 'DNSK' ? 'DN' : v].tone;
 
-/** `1–4` when the rooms are consecutive, else `1, 3, 5` (Ρυθμίσεις › Θάλαμοι και ουλαμοί). */
-export const roomsTxt = (rs: number[]) =>
-  rs.length > 2 && rs[rs.length - 1] - rs[0] === rs.length - 1 ? rs[0] + '–' + rs[rs.length - 1] : rs.join(', ');
+/** `1–4` when the rooms are consecutive, else `1, 3, 5`; with own room names the names (PR 2.29). */
+export const roomsTxt = (rs: number[], st?: RoomsIn) =>
+  rs.some((r) => ownRoomName(st, r))
+    ? roomList(st, rs)
+    : rs.length > 2 && rs[rs.length - 1] - rs[0] === rs.length - 1
+      ? rs[0] + '–' + rs[rs.length - 1]
+      : rs.join(', ');
 
 /** The first day from `today` on (within 7 days) that falls on weekday `w` (0 = Sunday); `today` if none. */
 export const nextDow = (today: ISODate, w: number): ISODate => {
