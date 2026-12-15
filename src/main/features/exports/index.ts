@@ -9,7 +9,7 @@
 export { X, excel, made, mapName, produce, type MadeArg } from './build';
 export { MissingTplError, formBinding, formDir, formDirChecked, formOf, formTpl, mapButton, mapOpenOf, templates, tplStopOf } from './forms';
 export { lastDay, markPrinted, readOuts, regenForms, writeOuts } from './outs';
-export { onPrintPreview } from './service';
+export { onPrintPreview, printPreview } from './service';
 export { registerExportsIpc, registerHdIpc, registerImerIpc } from './ipc';
 export { registerAssetsIpc } from './assetsIpc';
 export { lostPaths } from './lostPaths';

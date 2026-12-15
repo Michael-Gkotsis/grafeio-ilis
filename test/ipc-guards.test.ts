@@ -68,7 +68,7 @@ describe('GUARDS', () => {
     exportWeapons: [day, false],
     exportHd: [{ date: day, doc: {} }],
     exportImer: [{ to: day }, true],
-    exportUnitSum: [day],
+    exportUnitSum: [day, true],
     restoreBackup: ['ilh_2026-11-10_x.db'],
     srcPick: [null],
     srcSave: ['people', null],

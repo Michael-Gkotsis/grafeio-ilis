@@ -1,6 +1,6 @@
 // The IPC handler of the paper «ΣΥΓΚΕΝΤΡΩΤΙΚΗ ΔΥΝΑΜΗ» (office levels, L2.3).
 //
-// Purpose: `registerUnitSumIpc` registers `exportUnitSum`: reads the numbers of the offices below (the worker job
+// Purpose: `registerUnitSumIpc` registers `exportUnitSum` (print or Excel): reads the numbers of the offices below (the worker job
 //   `officeRows`, the same as `orgRows`), makes the signed book, writes it into the output folder and opens it.
 // Does NOT: build the sheet (main/excelUnitSum.ts), decide the cells (core/org/unitSum.ts) or change any data of any office.
 // Owner layer: main (architecture), `features/org`. Imports app/*, `shared/db`, `shared/worker`, and the exports feature
@@ -22,14 +22,14 @@ import { officeRowsOf } from '../../shared/db/mirror';
 import { off } from '../../shared/worker';
 import { handle } from '../../ipc/handle';
 import { fail } from '../commands';
-import { made } from '../exports';
+import { made, printPreview } from '../exports';
 import { loadOrg } from './orgDisk';
 
 const WASM = () => path.join(__dirname, 'sql-wasm.wasm');
 
-/** Registers `exportUnitSum(date, sigs?, headId?)`: a NEW file «ΣΥΓΚΕΝΤΡΩΤΙΚΗ ΔΥΝΑΜΗ dd-mm-yyyy.xlsx», opened in Excel. */
+/** Registers `exportUnitSum(date, print?, sigs?, headId?)`: a NEW file «ΣΥΓΚΕΝΤΡΩΤΙΚΗ ΔΥΝΑΜΗ dd-mm-yyyy.xlsx», opened in Excel or, with `print`, in the print preview. */
 export function registerUnitSumIpc() {
-  handle('exportUnitSum', async (_e, date: ISODate, sigs?: Sig[], headId?: string) => {
+  handle('exportUnitSum', async (_e, date: ISODate, print?: boolean, sigs?: Sig[], headId?: string) => {
     try {
       const { children, remindDays } = loadOrg(DATA);
       const lines = await off('officeRows', [DATA, WASM(), children, date, remindDays], () =>
@@ -37,8 +37,12 @@ export function registerUnitSumIpc() {
       );
       const r = await made('unitSum', date, store.state, sigs, { lines }, headId);
       const [out] = await serial(() => writeAll([{ dir: outputDir(), name: r.name, data: r.data }]));
-      shell.openPath(out);
-      return { ok: true as const, file: out, warnings: [...unitSumStale(lines, date), ...r.warnings] };
+      const warnings = [...unitSumStale(lines, date), ...r.warnings];
+      if (print) {
+        const p = await printPreview(out, warnings);
+        if (!p.ok) warnings.push('Δεν άνοιξε η εκτύπωση: ' + p.error);
+      } else shell.openPath(out);
+      return { ok: true as const, file: out, warnings };
     } catch (e) {
       return e instanceof LockedError ? { ok: false as const, error: e.message, locked: true } : fail(e);
     }
