@@ -15,10 +15,11 @@ export interface SeatNo {
   why: string;
 }
 
-/** The two groups of the picker. */
+/** The groups of the picker. `exit` = «Έχουν έξοδο» (PR 2.19): only his exit is in the way, choosing him takes it away. */
 export interface SeatRows {
   can: Person[];
   cannot: SeatNo[];
+  exit: Person[];
 }
 
 /** What {@link seatPickRows} reads. */
@@ -32,15 +33,21 @@ export interface SeatPickInput {
   unavailable: (p: Person) => string | null | undefined;
   /** Text of the search box (surname, name or ΑΣΜ; accents and Latin letters ignored). */
   q: string;
+  /** PR 2.19: his exit is the only reason he cannot take the seat (`exitOnly`). Missing = nobody. */
+  exitOnly?: (p: Person) => boolean;
+  /** The order of the fairness as if the exits were not there: the order of «Έχουν έξοδο». Missing = the list order. */
+  orderExit?: number[];
+  /** Only the people of this room (a cadre member has none). Missing = everybody. */
+  room?: number | null;
 }
 
 /**
- * @returns `can`: the allowed people, first the ones in `order` (as it is), then any other allowed person in the
+ * @returns `exit`: only the exit is in the way (PR 2.19, in the order of `orderExit`); `can`: the allowed people, first the ones in `order` (as it is), then any other allowed person in the
  * order of the search; `cannot`: everyone else, with the reason.
  */
-export function seatPickRows({ people, order, holder, unavailable, q }: SeatPickInput): SeatRows {
+export function seatPickRows({ people, order, holder, unavailable, q, exitOnly, orderExit, room }: SeatPickInput): SeatRows {
   const rank = new Map(order.map((id, i) => [id, i]));
-  const all = searchPeople(people, q).filter((p) => p.id !== holder);
+  const all = searchPeople(people, q).filter((p) => p.id !== holder && (room == null || p.room === room));
   const rows = all.map((p) => ({ p, why: unavailable(p) }));
   const can = rows
     .filter((x) => !x.why)
@@ -48,8 +55,15 @@ export function seatPickRows({ people, order, holder, unavailable, q }: SeatPick
     .map((p, i) => ({ p, i }))
     .sort((a, b) => (rank.get(a.p.id) ?? Infinity) - (rank.get(b.p.id) ?? Infinity) || a.i - b.i)
     .map((x) => x.p);
-  const cannot = rows.flatMap((x) => (x.why ? [{ p: x.p, why: x.why }] : []));
-  return { can, cannot };
+  const exitIds = new Set(rows.filter((x) => x.why && exitOnly?.(x.p)).map((x) => x.p.id));
+  const xr = new Map((orderExit || []).map((id, i) => [id, i]));
+  const exit = rows
+    .filter((x) => exitIds.has(x.p.id))
+    .map((x, i) => ({ p: x.p, i }))
+    .sort((a, b) => (xr.get(a.p.id) ?? Infinity) - (xr.get(b.p.id) ?? Infinity) || a.i - b.i)
+    .map((x) => x.p);
+  const cannot = rows.flatMap((x) => (x.why && !exitIds.has(x.p.id) ? [{ p: x.p, why: x.why }] : []));
+  return { can, cannot, exit };
 }
 
 /** The warning in the row of an armed man on a «Αυστηρά άοπλη» seat, shown BEFORE the choice (P-069). */

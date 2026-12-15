@@ -6,6 +6,7 @@
 // Covering test: test/screens-main.test.ts, test/requests.test.ts.
 import { addDays, dm } from '../../../../shared/dates';
 import type { PersonRequest } from '../../../../shared/domain';
+import { planNeedsOk } from '../../../../shared/rules';
 import { reqWhat } from '../../../../shared/hkaiText';
 import { upperOrd } from '../../../../shared/text';
 import { HK } from '../../../../shared/unit';
@@ -221,10 +222,12 @@ export function RequestsCard({ date }: RequestsCardProps) {
           r={ask.r}
           plan={ask.plan}
           onClose={() => setAsk(null)}
-          onGo={(top: boolean) => {
+          hour={ask.hour}
+          needsOk={planNeedsOk(ask.plan)}
+          onGo={(top: boolean, fromTime?: string) => {
             const r = ask.r;
             setAsk(null);
-            decide(r, true, top);
+            decide(r, true, top, fromTime);
           }}
         />
       )}

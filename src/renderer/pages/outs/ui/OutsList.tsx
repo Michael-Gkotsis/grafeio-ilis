@@ -26,6 +26,7 @@ export const outsList = (o: Outs) => (
             unit={unitOf(p, o.state.settings)}
             style={style}
             reason={o.reasons[p.id]}
+            perm={o.perms[p.id]}
             away={o.aways.get(p.id)?.st}
             awayTxt={o.aways.get(p.id)?.note}
             auto={o.autoIds.has(p.id)}

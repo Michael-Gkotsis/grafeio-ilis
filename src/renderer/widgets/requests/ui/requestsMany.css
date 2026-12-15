@@ -39,3 +39,15 @@
   justify-content: space-between;
   padding: 2px 0;
 }
+
+/* PR 2.19 (Q1): the departure hour of the leaves that have none, next to «Έγκριση επιλεγμένων» */
+.req-many__hour {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted-fg);
+}
+.req-many__hour input {
+  width: 84px;
+}
