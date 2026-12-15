@@ -40,7 +40,7 @@ export const AREA_OF_TABLE: Record<JournalTable, AreaId> = {
  * Area of each `kv` key. The unclear ones:
  * - `baseline` (duties before the app, from the duty check): people, as the brief says (it belongs to a soldier's card).
  * - `printed` (when a paper was printed) and `hd` (Ημερήσια Διαταγή texts): hkai, the papers of the day.
- * - `cadreGrants`, `analyses`, `lastExpire`: settings (set on settings or analysis screens, never on a day screen).
+ * - `cadreGrants`, `analyses`, `anaDefs`, `lastExpire`: settings (set on settings or analysis screens, never on a day screen).
  * - `cadreAbs`, `outNotes`, `backFix`, `outStay`, `imer`: status (they change who is away or out on a day).
  * - `cadreList`: people (the cadre members themselves); `cadreNoDuty`, `cadreDuties`, `cadreDutyOf`: duty.
  * - `gone`: people (a deleted person).
@@ -75,6 +75,7 @@ export const AREA_OF_KV = {
   dutyHand: 'duty',
   outStay: 'status',
   analyses: 'settings',
+  anaDefs: 'settings',
 } as const satisfies Record<string, AreaId>;
 
 /** A `kv` key that has an area. */
