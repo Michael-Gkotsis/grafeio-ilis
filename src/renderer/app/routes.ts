@@ -88,11 +88,12 @@ export interface NavGroup {
 /**
  * Side menu, top block, in the order they are drawn. The visual order is NOT the Alt+digit order ({@link NAV_ALL}).
  * @decision Michael 9/11: groups ΗΜΕΡΑ · ΑΝΘΡΩΠΟΙ · ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ, then Notes alone (direction B).
+ * @decision Michael 15/12 (card): «Αναλύσεις» has its own row after Έντυπα; in a short window the rows are 31 px (tokens.css).
  */
 export const NAV_GROUPS: readonly NavGroup[] = [
   { label: 'ΗΜΕΡΑ', items: ['home', 'guard', 'outs', 'strength', 'hkai'] },
   { label: 'ΑΝΘΡΩΠΟΙ', items: ['people', 'cadre', 'records'] },
-  { label: 'ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ', items: ['reports', 'hd', 'weapons', 'vehicles', 'exchange'] },
+  { label: 'ΧΑΡΤΙΑ ΚΑΙ ΥΛΙΚΟ', items: ['reports', 'analyses', 'hd', 'weapons', 'vehicles', 'exchange'] },
   { label: '', items: ['notes'] },
 ];
 /** Every screen of the top block of the side menu, flat. */
