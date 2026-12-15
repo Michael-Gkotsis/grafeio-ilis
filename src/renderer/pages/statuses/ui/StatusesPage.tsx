@@ -12,19 +12,17 @@ import { useNowMin } from '../../../shared/lib/clock';
 import { useNav, useStore } from '../../../shared/model';
 import { PageHeader, Tabs, useMedia } from '../../../shared/ui';
 import { pickTab, shownTabs } from '../../../shared/lib/shown';
-import { LeavesTab, RecordList } from '../../../widgets/status-lists';
-import { MovesTab } from '../../../widgets/moves-list';
 import { RequestsTab } from '../../../widgets/requests';
 import { STATUS_TITLE, statusCounts, statusTab, statusTabItems, type StatusTab } from '../model/view';
+import { whoOf } from '../model/whoView';
+import { WhoBody } from './WhoBody';
+import { WhoSwitch } from './WhoSwitch';
 
-/** The widget of the open tab. Each keeps its own sub-tabs in its own route param (`recTab`, `punTab`, `leaveTab`, `movePhase`). */
-function tabBody(tab: StatusTab) {
-  if (tab === 'pun') return <RecordList mode="pun" />;
-  if (tab === 'leave') return <LeavesTab />;
-  if (tab === 'req') return <RequestsTab />;
-  if (tab === 'kin') return <MovesTab />;
-  return <RecordList mode="med" />;
-}
+/**
+ * The widget of the open tab. Each keeps its own sub-tabs in its own route param (`recTab`, `punTab`, `leaveTab`,
+ * `movePhase`). Every tab but «Αιτήσεις» (the cadre have no requests) goes through `WhoBody`, which adds the tiles and the cadre.
+ */
+const tabBody = (tab: StatusTab) => (tab === 'req' ? <RequestsTab /> : <WhoBody page={tab} />);
 
 /**
  * The hub. The open tab is the route param `stTab`; the menu rows open it.
@@ -43,11 +41,19 @@ export function StatusesPage() {
   // a hidden tab (Ρυθμίσεις › Οθόνες και καρτέλες) opens the first shown one
   const tab = pickTab(state.settings, 'records', statusTab(nav.params.stTab)) as StatusTab;
   const phone = useMedia('(max-width: 767px)');
+  // PA.2: «Στρατιώτες / Στελέχη / Όλοι» at the top right of the head (route param `stWho`, nothing saved)
+  const who =
+    tab === 'req' ? null : (
+      <div className="page-head__acts">
+        <WhoSwitch who={whoOf(nav.params.stWho)} onPick={(w) => nav.set({ stWho: w === 's' ? undefined : w })} />
+      </div>
+    );
   return (
     <div>
       {phone ? (
         <>
           <PageHeader title="Καταστάσεις" sub="Ιατρικά, ποινές, άδειες και αιτήσεις όλων, σε ένα μέρος" />
+          {who && <div className="stwho__phone">{who}</div>}
           <div className="statuses__tabs">
             <Tabs
               value={tab}
@@ -57,7 +63,7 @@ export function StatusesPage() {
           </div>
         </>
       ) : (
-        <PageHeader title={STATUS_TITLE[tab]} />
+        <PageHeader title={STATUS_TITLE[tab]}>{who}</PageHeader>
       )}
       {tabBody(tab)}
     </div>
