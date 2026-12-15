@@ -2,8 +2,8 @@
 //
 // Purpose: `endsOf` (the rows of `today` … `today + days` and the late ones, grouped and sorted) and `endCounts` (a count per
 //   kind). Kinds: leaves, medical records, penalties, moves (secondment, school, a planned «Εκτός δύναμης»), cadre states,
-//   the planned ΕΣΣΟ discharge and the exceptions «Χωρίς υπηρεσία ως…» (off by default). Benefit measures: a slot only, the
-//   app has no such data yet.
+//   the planned ΕΣΣΟ discharge, the exceptions «Χωρίς υπηρεσία ως…» (off by default) and, from PA.4, the benefit measures of
+//   the cadre (`measureEnds`).
 // Does NOT: write anything, draw anything, or change what «Σήμερα» looks back at (`scanRecords` stays as it is).
 // Owner layer: core/ends (no fs, no Electron, no React).
 // Why: PE.1 (Michael 15/12, Q13, Q14): one page for what ends, one colour family, the strength says how close the end is.
@@ -16,7 +16,8 @@ import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
 import { essoKeyOf, pendingMoves } from '../people/unitMode';
 import { personMap } from '../duty/indexes';
-import { cadreEnds, lateSecondments, soldierWho, statusEnds, type EndCand } from './endsSources';
+import { cadreEnds, lateSecondments, measureEnds, soldierWho, statusEnds, type EndCand } from './endsSources';
+import { itemKey } from '../people/ranks';
 import { readEndDays, warnDaysFor } from './endDays';
 import { daysLeftOf, endStep } from './step';
 import type { EndRow } from './types';
@@ -66,6 +67,12 @@ function skipEnds(pm: ReadonlyMap<number, Person>, today: ISODate, last: ISODate
 const groupKey = (c: EndCand): string =>
   c.day + '|' + c.kind + '|' + (c.kind === 'pun' ? '' : c.kind === 'esso' ? c.item : c.what) + (c.late ? '|late' : '');
 
+/** The days of warning of one candidate: an own measure's own number wins over the number of its kind, not over one the user wrote for the item. */
+function warnOf(cfg: EndDays, c: EndCand): number | null {
+  const base = warnDaysFor(cfg, c.kind, c.item);
+  return base !== null && c.warn !== undefined && cfg.items?.[c.kind]?.[itemKey(c.item)] === undefined ? c.warn : base;
+}
+
 function toRows(cands: EndCand[], cfg: EndDays, today: ISODate): EndRow[] {
   const groups = new Map<string, EndCand[]>();
   for (const c of cands) {
@@ -75,7 +82,7 @@ function toRows(cands: EndCand[], cfg: EndDays, today: ISODate): EndRow[] {
     else groups.set(k, [c]);
   }
   return [...groups.entries()].flatMap(([key, g]): EndRow[] => {
-    const days = g.map((c) => warnDaysFor(cfg, c.kind, c.item)).filter((n): n is number => n !== null);
+    const days = g.map((c) => warnOf(cfg, c)).filter((n): n is number => n !== null);
     if (!days.length) return [];
     const first = g[0];
     const warnDays = Math.max(...days);
@@ -118,6 +125,7 @@ export function endsOf(state: AppState, today: ISODate, days: number): EndRow[] 
     ...statusEnds(state, pm, today, last),
     ...lateSecondments(state, pm, today, LATE_BACK),
     ...cadreEnds(state, today, last),
+    ...measureEnds(state, today, last),
     ...plannedEnds(state, pm, today, last),
     ...(warnDaysFor(cfg, 'skip') === null ? [] : skipEnds(pm, today, last)),
   ];

@@ -28,7 +28,7 @@ export const SCOPE_HIDE = '!';
 export const SCREEN_TABLE: ScreenRow[] = [
   ['home', 'Σήμερα', false, []],
   ['people', 'Στρατιώτες', true, [['list', 'Λίστα', true], ['imer', 'Ημερολόγιο κωλυομένων'], ['cal', 'Ημερολόγιο μήνα']]],
-  ['cadre', 'Στελέχη', true, [['list', 'Λίστα', true], ['plan', 'Πρόγραμμα αδειών'], ['duty', 'Υπηρεσίες στελεχών']]],
+  ['cadre', 'Στελέχη', true, [['list', 'Λίστα', true], ['plan', 'Πρόγραμμα αδειών'], ['duty', 'Υπηρεσίες στελεχών'], ['measures', 'Ευεργετικά Μέτρα']]],
   ['guard', 'Υπηρεσίες', false, [['posts', 'Θέσεις'], ['check', 'Έλεγχος υπηρεσιών'], ['who', 'Ποιος κάνει τι'], ['skips', 'Εξαιρέσεις']]],
   ['outs', 'Εξοδούχοι', false, []],
   ['strength', 'Δύναμη', false, []],

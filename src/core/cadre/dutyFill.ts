@@ -20,6 +20,7 @@ import { isHol } from '../duty/holidays';
 import { cadreStatusOn, orderedCadre } from './cadre';
 import { dutyCfgOf, groupsOf, isOff, live, personOf, runsOn, svcLimitOf } from './dutyCfg';
 import { svcOver } from './svcLimit';
+import { measureBlocks } from './measures';
 import { dutyIndex, monthLimit } from './dutyCount';
 import { duByDay } from './dutyView';
 import { daysOfMonth, monthIndex, shiftMonth, type MonthIndex } from './plan';
@@ -186,7 +187,7 @@ function takePlace(r: FillRun, mem: Cadre[], v: CadreService, d: ISODate, i: num
   const ok = mem
     .filter((c) => !(v.offOnly && !isOff(r.s, c)))
     .map((c) => memberOf(r, c))
-    .filter((x) => !restricted(x.p, v, d) && free(r, x, d, i));
+    .filter((x) => !restricted(x.p, v, d) && !measureBlocks(r.s, x.c.id, v, d).length && free(r, x, d, i));
   // a service with its own limit («Λ/Υ ως 6») is limited only by it: no group limit, no «+1»
   if (svcLimitOf(v) != null) {
     const fits = ok.filter((m) => !svcOver(r.s, m.c.id, v, d, { extra: r.svcTaken.get(m.c.id + '|' + v.id) ?? 0 }));

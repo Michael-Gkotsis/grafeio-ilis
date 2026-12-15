@@ -150,6 +150,12 @@ const cadre = screen('Στελέχη', async S => {
   await S.state('cadre duties: Όρια', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Όρια$/, '.main .ui-seg'); });
   await S.state('cadre duties: Όρια, Άλλαξε', async () => { await S.tab('Υπηρεσίες στελεχών'); await S.click(/^Όρια$/, '.main .ui-seg'); const sum = S.page.locator('.cdset__sum').first(); if (await sum.count()) { await sum.click({ timeout: 4000 }); await S.quiet(); } });
   // UX v2 step 5: a picked day gives the bar «Τι κάνεις με αυτές τις μέρες» under the grid (base: a menu next to the days)
+  // PA.4: Στελέχη › «Ευεργετικά Μέτρα» (the list of measures, the open measure with its members, the two windows)
+  await S.state('cadre measures tab', () => S.tab('Ευεργετικά Μέτρα'));
+  await S.dialog('cadre measures: new measure dialog', async () => { await S.tab('Ευεργετικά Μέτρα'); await S.click('+ Νέο μέτρο', '.main'); });
+  await S.closeLayers();
+  await S.dialog('cadre measures: add member dialog', async () => { await S.tab('Ευεργετικά Μέτρα'); await S.click('+ Βάλε στέλεχος', '.main'); });
+  await S.closeLayers();
   await S.state('leave plan: picked day', async () => { await S.tab('Πρόγραμμα αδειών'); await S.page.locator('.mg-table tbody tr[data-row] td[data-i]').first().click({ timeout: 4000 }); await S.quiet(); });
   // PE.2: the same search bar on the leave plan (a typed search narrows the rows)
   await S.state('leave plan: search', async () => { await S.tab('Πρόγραμμα αδειών'); const q = S.page.locator('.findbar__q'); if (await q.count()) { await q.fill('Α'); await S.quiet(); await q.fill(''); } });

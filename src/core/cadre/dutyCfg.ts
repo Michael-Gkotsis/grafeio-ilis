@@ -14,6 +14,7 @@ import type { Settings } from '../model/settings';
 import { hkRowsOf } from '../people/hkRows';
 import { daysOfMonth } from './plan';
 import { groupsOf } from './groupsOf';
+import { readMemberMeasures } from './measureRead';
 
 export { groupsOf, inGroup, withGroups } from './groupsOf';
 
@@ -133,6 +134,8 @@ export function cleanPerson(p: CadreDutyPerson): CadreDutyPerson | null {
     };
   const dw = cleanDays(p.noDow);
   if (dw) o.noDow = dw;
+  const ms = readMemberMeasures(p.measures); // PA.4: the own measures of the unit stay when the card is saved
+  if (ms.length) o.measures = [...ms];
   return Object.keys(o).length ? o : null;
 }
 /** Is there a restriction that holds on some day of the month `ym`? */
