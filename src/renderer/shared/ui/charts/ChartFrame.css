@@ -1,0 +1,245 @@
+/*
+ * Chart kit, shared look (BEM block `chart`): the frame, the SVG parts every chart uses, the tooltip, the legend, the table view.
+ *
+ * Purpose: the look of ChartFrame.tsx, ChartTip.tsx and the marks of ColumnChart, LineChart, BarList, MonthMap, SmallMultiples.
+ * Does NOT: hold a colour value: colours are the tokens --chart-1..4, --chart-quiet, --chart-grid, --chart-axis; the colour
+ *   of a series reaches a mark through `--mark`, set by the class `chart-c1`…`chart-c4` / `chart-cx` (the key order, never inline).
+ * Owner layer: renderer/shared/ui/charts. Imported by charts.css, which ui.css pulls into layer(shared-ui).
+ * Why: thin marks, 2 px lines, quiet grid and axes, text in text tokens (never in the series colour), nothing hover-only
+ *   (the tooltip hides in print, the table view and the aria-labels carry the numbers).
+ * Covering test: test/contrast.test.ts, bench:styles.
+ */
+
+.chart-c1 {
+  --mark: var(--chart-1);
+}
+.chart-c2 {
+  --mark: var(--chart-2);
+}
+.chart-c3 {
+  --mark: var(--chart-3);
+}
+.chart-c4 {
+  --mark: var(--chart-4);
+}
+.chart-cx {
+  --mark: var(--chart-quiet);
+}
+
+.chart {
+  min-width: 0;
+  padding: var(--gap-3) var(--gap-4);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+}
+.chart__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--gap-3);
+  margin-bottom: var(--gap-2);
+}
+.chart__title {
+  margin: 0 0 2px;
+  font-size: var(--t-md);
+  color: var(--foreground);
+}
+.chart__sub {
+  margin: 0;
+  font-size: var(--t-xs);
+  color: var(--muted-fg);
+}
+.chart__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-2);
+}
+.chart__switch {
+  min-height: var(--target-min);
+  padding: 2px 10px;
+  font: inherit;
+  font-size: var(--t-xs);
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--input);
+  border-radius: var(--r-ctl);
+  cursor: pointer;
+}
+.chart__switch:hover {
+  background: var(--hover);
+}
+.chart__switch[aria-pressed="true"] {
+  background: var(--selected);
+}
+.chart__switch:focus-visible,
+.chart__mark:focus-visible,
+.chart__hit--plot:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.chart__plot {
+  position: relative;
+  min-width: 0;
+}
+.chart__svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: inherit;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.chart__grid {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+.chart__axis {
+  stroke: var(--chart-axis);
+  stroke-width: 1;
+}
+.chart__cross {
+  stroke: var(--chart-axis);
+  stroke-width: 1;
+}
+.chart__ref {
+  stroke: var(--muted-fg);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+.chart__tick {
+  font-size: 11px;
+  fill: var(--muted-fg);
+  font-variant-numeric: tabular-nums;
+}
+.chart__lab {
+  font-size: 12px;
+  fill: var(--foreground);
+}
+.chart__val {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+.chart__strong {
+  font-weight: 700;
+}
+.chart__fill {
+  fill: var(--mark);
+}
+.chart__line {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.chart__dot {
+  fill: var(--mark);
+  stroke: var(--card);
+  stroke-width: 2;
+}
+.chart__hit {
+  fill: transparent;
+}
+.chart__mark {
+  cursor: default;
+}
+.chart__mark[role="button"],
+.chart__hit--plot[role="button"] {
+  cursor: pointer;
+}
+
+.chart__tip {
+  position: absolute;
+  z-index: 5;
+  left: var(--tx);
+  top: var(--ty);
+  max-width: 280px;
+  padding: 6px 10px;
+  font-size: var(--t-xs);
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  transform: translate(14px, 14px);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.chart__tip--left {
+  transform: translate(calc(-100% - 14px), 14px);
+}
+.chart__tip-title {
+  display: block;
+  margin-bottom: 2px;
+}
+.chart__tip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-3) var(--gap-4);
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-xs);
+  color: var(--muted-fg);
+}
+.chart__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.chart__swatch {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--mark);
+}
+
+.chart__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-sm);
+  color: var(--foreground);
+}
+.chart__table th,
+.chart__table td {
+  padding: 6px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--chart-grid);
+  font-variant-numeric: tabular-nums;
+}
+.chart__table thead th {
+  font-size: var(--t-xs);
+  color: var(--muted-fg);
+  border-bottom-color: var(--chart-axis);
+}
+.chart__table tbody th {
+  font-weight: 400;
+}
+.chart__table .chart__num {
+  text-align: right;
+}
+
+@media print {
+  .chart__tip,
+  .chart__switch {
+    display: none;
+  }
+  .chart {
+    break-inside: avoid;
+  }
+}
