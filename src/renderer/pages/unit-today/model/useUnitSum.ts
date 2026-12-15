@@ -20,10 +20,11 @@ export function useUnitSum(date: ISODate, open: boolean) {
     if (!open) return;
     let live = true;
     setStale(null);
-    window.api.orgRows(date).then((r) => {
+    (async () => {
+      const r = await window.api.orgRows(date);
       // a failed read shows no sentence: main says the same in the warnings of the export
       if (live) setStale(r.ok ? unitSumStale(r.rows, date) : []);
-    });
+    })();
     return () => {
       live = false;
     };
