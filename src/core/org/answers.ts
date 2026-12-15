@@ -11,7 +11,7 @@
 //   that came late has a number below the one we have, and is ignored.
 // Covering test: test/levels-answers.test.ts.
 import { readOffice, readSeq } from './orgFile';
-import type { ChildOffice, Office, OrgFile, Seq } from './types';
+import type { AnsweredMark, ChildOffice, Office, OrgFile, Seq } from './types';
 
 /** The meta of an answer file. `at` = local 'YYYY-MM-DDTHH:MM:SS'. */
 export interface AnswerMeta {
@@ -71,7 +71,8 @@ export type TakenAnswer =
 const OLD = 'Η απάντηση είναι παλιά: δεν άλλαξε κάτι.';
 
 /**
- * An answer from the office above. Refused when it is not from the parent or not for this office. `needFull` removes `acked`
+ * An answer from the office above. `ackedAt` = the time written in the answer (no clock is read here); `needFull` also sets
+ * `askedFull` (kept until the next full package is sent, so a screen can say «η Μονάδα το ζήτησε»), a new position clears it. Refused when it is not from the parent or not for this office. `needFull` removes `acked`
  * (the next send is a full package). A position of another series than `head.base`, above the last number written
  * (`head.next - 1`), or below the `acked` we hold of the same series, changes nothing. Else `acked` is the position.
  * `head` = the head of the journal of this office, read by the caller.
@@ -85,7 +86,7 @@ export function takeAnswer(org: OrgFile, head: { base: string; next: number }, a
     const { acked: _a, ...rest } = org;
     return {
       ok: true,
-      org: rest,
+      org: { ...rest, ackedAt: a.meta.at, askedFull: true },
       status: 'new',
       text: `Η «${name}» ζήτησε πλήρες πακέτο: θα φύγει με την επόμενη αποστολή.`,
     };
@@ -93,11 +94,44 @@ export function takeAnswer(org: OrgFile, head: { base: string; next: number }, a
   const s = a.seq;
   const old = !s || s.base !== head.base || s.n > head.next - 1 || (org.acked?.base === s.base && s.n <= org.acked.n);
   if (old || !s) return { ok: true, org, status: 'old', text: OLD };
+  const { askedFull: _f, ...kept } = org; // a new position means the office above has a copy again
   return {
     ok: true,
-    org: { ...org, acked: s },
+    org: { ...kept, acked: s, ackedAt: a.meta.at },
     status: 'new',
     acked: s.n,
     text: `Η «${name}» πήρε τα στοιχεία σου ως την αλλαγή ${s.n}.`,
   };
+}
+
+/** The org file with the mark of an answer just written for `childId` (L2.8): the place, the time and the position it said. */
+export function markAnswered(org: OrgFile, childId: string, place: AnsweredMark['place'], at: string): OrgFile {
+  return {
+    ...org,
+    children: org.children.map((c) => {
+      const said = c.id === childId ? answerOf(c) : null;
+      if (!said) return c;
+      const { seq, needFull } = said;
+      return {
+        ...c,
+        answered: { at, place, ...(seq && { base: seq.base, n: seq.n }), ...(needFull && { needFull: true as const }) },
+      };
+    }),
+  };
+}
+
+/** What a child is waiting for from this office: its copy needs a full package, one answer, or nothing (L2.8). */
+export type Waiting = 'full' | 'answer' | 'none';
+
+/**
+ * «Περιμένουν» of a unit row. 'full' = the child's last package did not fit the copy. 'answer' = the copy stands at a position
+ * the last answer did not say (never answered, another series, a bigger number). 'none' = no position yet, or the answer is current.
+ */
+export function waitingOf(child: ChildOffice): Waiting {
+  if (child.needFull) return 'full';
+  const { seq, answered } = child;
+  if (!seq) return 'none';
+  return answered && !answered.needFull && answered.base === seq.base && (answered.n ?? -1) >= seq.n
+    ? 'none'
+    : 'answer';
 }

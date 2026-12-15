@@ -53,7 +53,7 @@ describe('package', () => {
     const dir = tmp();
     const r = takePack(env(dir), orgOf(), bytes, 'a.gil');
     expect(r.ok && r.status).toBe('new');
-    expect(r.ok && r.org.children[0].last).toEqual({ at: '2026-12-09T10:00', file: 'a.gil' });
+    expect(r.ok && r.org.children[0].last).toEqual({ at: '2026-12-09T10:00', file: 'a.gil', full: true });
     expect(fs.readFileSync(path.join(dir, 'orgs', 'kid-1', 'ilh.db')).equals(dbBytes)).toBe(true);
   });
   it('junk is refused', () => {

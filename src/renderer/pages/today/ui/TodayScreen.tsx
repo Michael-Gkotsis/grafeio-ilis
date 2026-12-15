@@ -23,6 +23,7 @@ import { dayJobs } from '../model/dayJobs';
 import { donePaper, paperTasks } from '../model/paperTasks';
 import { brokenTask } from '../model/brokenTask';
 import { orgTask } from '../model/orgTask';
+import { useOrgNext } from '../model/useOrgNext';
 import { nowBoxes } from '../model/nowBoxes';
 import { endJobs } from '../model/endJobs';
 import { endRows, todaySub, todayTasks } from '../model/view';
@@ -43,6 +44,7 @@ export function TodayScreen() {
   const ro = useReadOnly();
   const org = ro ? null : ownOrg;
   const [sending, setSending] = useState(false);
+  const orgNext = useOrgNext(!!org?.parent, sentAt);
   const { state, today, tomorrow, boot, nav, usb, forms, setForms, due, pm, c, empty, kol, wOut, scan } = t;
   const hkGap = useHkaiGap(state, today);
   const status = useSourceStatus();
@@ -100,7 +102,7 @@ export function TodayScreen() {
         {awayCard(t)}
         {kol.man.length > 0 && kolCard(t)}
         {t.away.length > 0 && returnsCard(t)}
-        {org?.parent && <ToParentCard org={org} sentAt={sentAt} today={today} onSend={() => setSending(true)} />}
+        {org?.parent && <ToParentCard org={org} sentAt={sentAt} today={today} next={orgNext} onSend={() => setSending(true)} />}
         {isUnit(t.state.settings) && <TodayMoves />}
         {(ends.length > 0 || endsIn7 > 0) && endsCard(t, ends, endsIn7)}
       </div>
