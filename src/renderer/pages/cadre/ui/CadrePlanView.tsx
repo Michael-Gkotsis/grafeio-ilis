@@ -9,9 +9,12 @@ import { useMemo } from 'react';
 import { monthIndex, monthLabel, planFilters, planRows, shiftMonth } from '../../../../shared/cadrePlan';
 import { HK } from '../../../../shared/unit';
 import { useNav, useReadOnly, useStore, Writable } from '../../../shared/model';
-import { Button, MonthGrid, Select, type GridSel, type ValueEvent } from '../../../shared/ui';
+import { Button, MonthGrid, Select, todayNOf, type GridSel, type ValueEvent } from '../../../shared/ui';
 import { FAM_NAME, type PlanOp } from '../model/planOps';
 import { usePlanRows } from '../model/usePlanRows';
+import { filterCadre, groupChoices, sexChoices } from '../model/cadreFind';
+import { useCadreFind } from '../model/useCadreFind';
+import { CadreFindBar, cadreTitle } from './CadreFindBar';
 import { usePlanWrite } from '../model/usePlanWrite';
 import { FreeDialog } from '../../../features/cadre-edit';
 import { PlanAskDialog } from './PlanAskDialog';
@@ -47,11 +50,34 @@ function usePlanData() {
   return { ym, filter, index, filters, all, counts, people };
 }
 
+/** «Δείξε»: the old row filter of the leave plan (all, officers, NCOs, with a leave, a duty group). */
+function ShowSelect({ d }: { d: ReturnType<typeof usePlanData> }) {
+  const nav = useNav();
+  const { filter, filters, counts } = d;
+  return (
+    <span className="plan__show">
+      <span className="plan__show-label">Δείξε:</span>
+      <Select
+        className="ui-input"
+        aria-label="Δείξε"
+        value={filters.some((x) => x.id === filter) ? filter : 'all'}
+        onChange={(e: ValueEvent) => nav.set({ cpf: e.target.value === 'all' ? undefined : e.target.value })}
+      >
+        {filters.map((f) => (
+          <option key={f.id} value={f.id}>
+            {f.label + ' (' + (counts[f.id] || 0) + ')'}
+          </option>
+        ))}
+      </Select>
+    </span>
+  );
+}
+
 /** The bar: month arrows, the row filters and the two exports. */
 function PlanBar({ d, w }: { d: ReturnType<typeof usePlanData>; w: ReturnType<typeof usePlanWrite> }) {
   const { today } = useStore();
   const nav = useNav();
-  const { ym, filter, filters, counts, people } = d;
+  const { ym, people } = d;
   const go = (n: number) =>
     nav.set({ cmonth: shiftMonth(ym, n) === today.slice(0, 7) ? undefined : shiftMonth(ym, n) });
   const noRows = people.length ? undefined : 'Δεν υπάρχουν στελέχη';
@@ -71,21 +97,6 @@ function PlanBar({ d, w }: { d: ReturnType<typeof usePlanData>; w: ReturnType<ty
           </Button>
         )}
       </div>
-      <span className="plan__show">
-        <span className="plan__show-label">Δείξε:</span>
-        <Select
-          className="ui-input"
-          aria-label="Δείξε"
-          value={filters.some((x) => x.id === filter) ? filter : 'all'}
-          onChange={(e: ValueEvent) => nav.set({ cpf: e.target.value === 'all' ? undefined : e.target.value })}
-        >
-          {filters.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.label + ' (' + (counts[f.id] || 0) + ')'}
-            </option>
-          ))}
-        </Select>
-      </span>
       <span style={{ flex: 1 }} />
       {/* the two papers: none in a read-only office (Office levels 1.7) */}
       <Writable>
@@ -154,7 +165,11 @@ export function CadrePlanView({ onOpen }: CadrePlanViewProps) {
   const d = usePlanData();
   const { ym, index, people, all } = d;
   const w = usePlanWrite(ym, d.filter);
-  const rows = usePlanRows(people, index, Number(ym.slice(0, 4)), onOpen);
+  const { state, today } = useStore();
+  const F = useCadreFind();
+  // the rows that match the search and the filters; the menu still looks in `people`, and the Excel and the print write all
+  const shown = useMemo(() => filterCadre(people, F.applied, state), [people, F.applied, state.cadreDutyOf, state.settings]);
+  const rows = usePlanRows(shown, index, Number(ym.slice(0, 4)), onOpen);
   const ro = useReadOnly(); // every row of the day menu writes: a read-only office picks no days
   const menu = (sel: GridSel, close: () => void) => {
     const c = people.find((x) => x.id === sel.row);
@@ -177,6 +192,20 @@ export function CadrePlanView({ onOpen }: CadrePlanViewProps) {
   return (
     <div className="plan" data-cadre-plan="">
       <PlanBar d={d} w={w} />
+      {all.length > 0 && (
+        <CadreFindBar
+          find={F.find}
+          onQ={(q) => F.set({ q })}
+          onRank={(rank) => F.set({ rank })}
+          onSex={(sex) => F.set({ sex })}
+          grp={F.find.grp}
+          groups={groupChoices(state.settings)}
+          onGrp={(grp) => F.set({ grp })}
+          sexes={sexChoices(all)}
+        >
+          <ShowSelect d={d} />
+        </CadreFindBar>
+      )}
       {!all.length ? (
         <div className="ui-card empty">Δεν υπάρχουν ενεργά στελέχη. Πέρασέ τα από τη «Λίστα».</div>
       ) : !people.length ? (
@@ -186,16 +215,27 @@ export function CadrePlanView({ onOpen }: CadrePlanViewProps) {
             Δες όλους
           </Button>
         </div>
+      ) : !shown.length ? (
+        <div className="ui-card empty">
+          Κανείς δεν ταιριάζει στην αναζήτηση.{' '}
+          <Button variant="link" onClick={F.clear}>
+            Βγάλε τα φίλτρα
+          </Button>
+        </div>
       ) : (
         <MonthGrid
           dock
           days={index.days}
           rows={rows}
-          headLabel="Στελέχη"
+          todayN={todayNOf(ym, today)}
+          headLabel={cadreTitle('Στελέχη', F.applied, shown.length, all.length)}
           tailLabel={'Μένουν ' + ym.slice(0, 4)}
           label={'Πρόγραμμα αδειών ' + monthLabel(ym)}
           menu={ro ? undefined : menu}
         />
+      )}
+      {shown.length > 0 && (
+        <p className="note mg-count">{shown.length + ' από ' + all.length}</p>
       )}
       <PlanLegend />
       {w.ask && (

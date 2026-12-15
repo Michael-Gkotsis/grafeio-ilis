@@ -53,7 +53,8 @@ function sample(): AppState {
 describe('καρτέλες Μητρώο όπλων και Υλικό', () => {
   it('Μητρώο όπλων: μόνο όπλα (και το κύριο όπλο του ατόμου), κανένα υλικό και καμία στήλη υλικού', () => {
     const h = page(sample(), 'weapon');
-    expect(h).toContain('ΤΥΦ-100'); expect(h).toContain('ΤΥΦ-101'); expect(h).toContain('ΚΥΡ-200');
+    // PR 2.33 «Ανά τύπο»: the rows of the first type are drawn; the other type (with ΤΥΦ-101) is a line at the left
+    expect(h).toContain('ΤΥΦ-100'); expect(h).toContain('G3A4'); expect(h).toContain('ΚΥΡ-200');
     expect(h).not.toContain('DN-1182'); expect(h).not.toContain('RF13-0457'); expect(h).not.toContain('Διόπτρα νυκτός');
     expect(h).toContain('+ Νέο όπλο'); expect(h).toContain('ΚΑΡΤΕΛΕΣ'); expect(h).toContain('Επόμ. συντ.');
     expect(h).not.toContain('Σειριακός'); expect(h).toContain('3 όπλα');
