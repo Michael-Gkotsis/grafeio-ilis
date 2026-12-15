@@ -11,7 +11,7 @@ import { addDays, dmy } from '../../../../../shared/dates';
 import type { BlockDef, Phase } from '../../../../../shared/domain';
 import { useStore } from '../../../../shared/model';
 import { Button, DateField, Dialog, useToast, Why, type ValueEvent } from '../../../../shared/ui';
-import { versionStart, versionWhy } from '../../model/blocksView';
+import { versionStart, versionWhy } from '../../model/setup/blocksView';
 
 /** Props of `VersionDialog`. */
 export interface VersionDialogProps {

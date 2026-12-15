@@ -16,7 +16,7 @@ import {
   shapeText,
   shownPosts,
   stateWord,
-} from '../src/renderer/pages/settings/model/blocksView';
+} from '../src/renderer/pages/guard/model/setup/blocksView';
 import { blocksOf } from '../src/shared/domain';
 import { fakeState } from './fixtures';
 

@@ -25,7 +25,7 @@ const WEAPON_TIP =
 // A function (a fresh element per render) that comes before the first help text on purpose: test/ux-names.test.ts
 // reads the source text and wants a GoLink, never plain «Ρυθμίσεις › …».
 const siLink = () => (
-  <GoLink view="templates" params={{ tab: 'duty', dsub: 'si' }}>
+  <GoLink view="guard" params={{ gopen: 'sistat' }}>
     Ρυθμίσεις › Σ.Ι.
   </GoLink>
 );

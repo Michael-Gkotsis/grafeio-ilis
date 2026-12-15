@@ -33,9 +33,10 @@
 @import url("./cadre/ui/measures.css");
 @import url("./cadre/ui/cadreWho.css");
 @import url("./cadre/ui/cadreSi.css");
-@import url("./settings/ui/sections/blocks.css");
-@import url("./settings/ui/sections/holidays.css");
-@import url("./settings/ui/sections/whoWords.css");
+@import url("./guard/ui/setup/blocks.css");
+@import url("./guard/ui/setup/setup.css");
+@import url("./guard/ui/setup/holidays.css");
+@import url("./guard/ui/setup/whoWords.css");
 @import url("./guard/ui/weekSentences.css");
 @import url("../features/cadre-duty-set/ui/cadreService.css");
 @import url("./statuses/ui/statuses.css");

@@ -7,8 +7,8 @@
 //   movable ones from Easter); here the unit removes the ones that do not apply and adds its own.
 // @decision UX Μ4: the past holidays are hidden; only from today on, with «Δείξε και τις παλιές».
 // Covering test: test/settings-holidays-view.test.ts.
-import type { Settings } from '../../../../shared/domain';
-import { dmy, greekHolidays, type ISODate } from '../../../../shared/dates';
+import type { Settings } from '../../../../../shared/domain';
+import { dmy, greekHolidays, type ISODate } from '../../../../../shared/dates';
 
 /** One holiday of the list: ISODate `k`, its name `v`, and `gen` for an official one (generated, not typed in). */
 export interface HolidayRow {

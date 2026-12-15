@@ -3,12 +3,8 @@
 // Import from here only (the architecture test rejects deep imports from other layers).
 export { TemplatesScreen } from './ui/SettingsScreen';
 export { ListsCard } from './ui/sections/ListsCard';
-export { SiCard } from './ui/sections/SiCard';
-export { StatCard } from './ui/sections/StatCard';
 export { BrandCard } from './ui/sections/BrandCard';
 export { RoomsCard } from './ui/sections/RoomsCard';
-export { colHead } from './ui/sections/colHead';
-export { dutyColsOf, useDutyCols, type DutyCol } from './model/dutyCols';
 export { EssoCards } from './ui/sections/EssoCards';
 export { EssoDone } from './ui/sections/EssoDone';
 export { NewEssoWizard } from './ui/sections/NewEssoWizard';

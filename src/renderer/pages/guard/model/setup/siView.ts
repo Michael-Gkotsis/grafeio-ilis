@@ -5,8 +5,8 @@
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/si.ts (Phase 6) so the rules are testable
 //   without a render.
 // Covering test: test/settings-si-view.test.ts.
-import type { BlockDef, Person } from '../../../../shared/domain';
-import type { UserLists } from '../../../../shared/ranks';
+import type { BlockDef, Person } from '../../../../../shared/domain';
+import type { UserLists } from '../../../../../shared/ranks';
 import {
   SI_BASES,
   SI_CATS,
@@ -21,7 +21,7 @@ import {
   siRowKey,
   type Blk,
   type SiConfig,
-} from '../../../../shared/si';
+} from '../../../../../shared/si';
 
 /** Between the Σ.Ι. and the condition category in a row key («Ι3 ΧΩΡΙΣ ΟΠΛΟ · ΟΡΘΟΠΑΙΔΙΚΟ»). */
 export const CAT_SEP = ' · ';

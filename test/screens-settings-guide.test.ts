@@ -37,8 +37,6 @@ const SECTIONS = [
   'sigs',
   'hkrows',
 ];
-// DUTY_SUBS in pages/settings/model/screenView.ts; 'blocks' is the default sub-tab (the `duty` snapshot).
-const DUTY_SUBS = ['si', 'stat', 'hol'];
 
 let world: H.World;
 beforeAll(async () => {
@@ -54,9 +52,6 @@ const settings = (params: Record<string, unknown>) =>
 describe('Ρυθμίσεις sections', () => {
   it.each(SECTIONS)('section %s', async (tab) => {
     await expect(settings({ tab })).toMatchFileSnapshot(H.snapPath('tab', 'settings--' + tab));
-  });
-  it.each(DUTY_SUBS)('Υπηρεσίες και αργίες sub-tab %s', async (dsub) => {
-    await expect(settings({ tab: 'duty', dsub })).toMatchFileSnapshot(H.snapPath('tab', 'settings--duty-' + dsub));
   });
 });
 

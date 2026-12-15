@@ -1,16 +1,16 @@
 // biome-ignore-all format: dense test code, one line per check
-// UX v2 step 4 (plan section 9): «Ρυθμίσεις › Υπηρεσίες» opens on a hub of 7 rows, each with «Τώρα: …».
+// UX v2 step 4 (plan section 9): «Υπηρεσίες › Ρύθμιση» (before PA.6b: Ρυθμίσεις › Υπηρεσίες) opens on a hub of 7 rows, each with «Τώρα: …».
 import { describe, expect, it } from 'vitest';
-import { HUB_ROWS, hubNow } from '../src/renderer/pages/settings/model/dutyHub';
+import { HUB_ROWS, hubNow } from '../src/renderer/pages/guard/model/setup/dutyHub';
 import { fakeState } from './fixtures';
 
 describe('το κέντρο «Υπηρεσίες» των Ρυθμίσεων', () => {
   it('έχει 7 γραμμές, μία για κάθε μέρος, με μοναδικό κλειδί', () => {
     expect(HUB_ROWS).toHaveLength(7);
     expect(new Set(HUB_ROWS.map((r) => r.key)).size).toBe(7);
-    // κάθε γραμμή ανοίγει μέρος που υπάρχει ή παράθυρο της οθόνης «Υπηρεσίες»
-    const tabs = HUB_ROWS.flatMap((r) => ('tab' in r.go ? [r.go.tab + '/' + (r.go.dsub ?? '')] : []));
-    expect(tabs).toEqual(['duty/blocks', 'duty/si', 'duty/stat', 'duty/hol', 'cadreDuty/']);
+    // κάθε γραμμή ανοίγει μέρος της καρτέλας «Ρύθμιση», την καρτέλα «Σ.Ι. και καταστάσεις» ή τα Στελέχη (PA.6b)
+    const parts = HUB_ROWS.map((r) => ('gset' in r.go ? r.go.gset : 'gtab' in r.go ? r.go.gtab : r.go.view));
+    expect(parts).toEqual(['blocks', 'rules', 'hours', 'sistat', 'sistat', 'hol', 'cadre']);
   });
   it('κάθε γραμμή λέει τι ισχύει τώρα', () => {
     const s = fakeState(5);

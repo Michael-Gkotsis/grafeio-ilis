@@ -11,7 +11,7 @@ import {
   rowName,
   statSections,
   usedMedicals,
-} from '../src/renderer/pages/settings/model/statView';
+} from '../src/renderer/pages/guard/model/setup/statView';
 import type { UserLists } from '../src/shared/ranks';
 
 const duty = { id: 'tae', name: 'ΤΑΕ' } as Parameters<typeof cellChange>[3];

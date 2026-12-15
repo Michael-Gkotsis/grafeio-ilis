@@ -4,7 +4,7 @@
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/si.ts (Phase 6); a plain function, not a
 //   component, so the table renders as before.
 // Covering test: test/screens-settings-guide.test.ts.
-import type { DutyCol } from '../../model/dutyCols';
+import type { DutyCol } from '../../model/setup/dutyCols';
 
 /** `<th>` with the duty name and the «ένοπλη» / «αυστηρά άοπλη» / «μόνο …» tags. */
 export const colHead = (b: DutyCol) => (

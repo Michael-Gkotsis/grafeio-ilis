@@ -19,6 +19,14 @@
   flex: 1;
   min-width: 0;
 }
+/* PA.6b: six tabs do not fit next to the menu at 1024 px; a label stays on one line and the last tabs go to a
+   second row (no label in three lines, no tab out of view). */
+.guard__tabs > .ui-tabs {
+  flex-wrap: wrap;
+}
+.guard__tabs > .ui-tabs > button {
+  white-space: nowrap;
+}
 .guard__note {
   display: flex;
   flex-wrap: wrap;
