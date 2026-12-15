@@ -19,7 +19,8 @@ import { isUnit } from '../model/mode';
 import { outCell } from '../statuses/imer';
 import { live, statusLbl } from '../people/kinds';
 import { activePeople } from '../duty/indexes';
-import { outBlock, outRoomsOn } from '../duty/dutyCheck';
+import { outBlock } from '../duty/dutyCheck';
+import { outRoomsDay } from './dayRooms';
 import { outMinOn } from '../duty/presence';
 import { postBy, postOf, postSpan } from '../duty/posts';
 import { dutyMin, statusesFrom } from '../duty/statuses';
@@ -91,7 +92,7 @@ const ctxOf = (s: AppState, d: ISODate): Ctx => ({
   s,
   d,
   keeps: dutyKeeps(s, d),
-  rooms: outRoomsOn(s.rules, d),
+  rooms: outRoomsDay(s, d),
   out: outMinOn(s, d),
 });
 // The saved exit/ΔΝ of the person or an exit he is still on from an older day (null = none).

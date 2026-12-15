@@ -69,7 +69,14 @@ function codeIdx(settings: Settings): CodeIdx {
   return x;
 }
 /** What a duty-check cell stands for: a kind, and the post when the cell had a post code. */
-export type CellDuty = { k?: string; kind: DutyKind };
+export type CellDuty = { k?: string; kind: DutyKind; t?: string };
+
+/** The own service (`b:<id>`) a saved choice `svc:b:<id>` names, with the kind of its block; null when it is gone. */
+function serviceOf(settings: Settings, v: string): { t: string; kind: DutyKind } | null {
+  if (!v.startsWith('svc:b:')) return null;
+  const b = everyBlock(settings).find((x) => x.custom && !x.gone && 'b:' + x.id === v.slice(4));
+  return b ? { t: 'b:' + b.id, kind: b.kind } : null;
+}
 /**
  * A duty-check cell as a duty: first a post code, then a bare letter. 'abs' = an absence code, 'unknown' = not
  * recognised, null = empty or a number. What the user said about an unknown code while reading
@@ -95,6 +102,8 @@ export function readDuty(raw: string, settings: Settings): CellDuty | 'abs' | 'u
   if (al === 'ignore') return null;
   if (al && al.startsWith('kind:') && KIND_CODE[al.slice(5) as DutyKind]) return { kind: al.slice(5) as DutyKind };
   if (al && x.kinds.has(al)) return { k: al, kind: x.kinds.get(al)! };
+  const svc = al ? serviceOf(settings, al) : null;
+  if (svc) return svc;
   const b = dutyCode(t);
   if (b) return b.pref ? { k: b.pref, kind: 'ly' } : { kind: b.kind };
   return isAbsCode(t) ? 'abs' : 'unknown';

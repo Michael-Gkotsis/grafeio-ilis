@@ -10,6 +10,7 @@ import { cx } from '../../../shared/lib/cx';
 import { Badge, Button } from '../../../shared/ui';
 import { TYPES, fullName, roomTxt, type Person, type Status } from '../../../../shared/domain';
 import { awayName } from '../../../../shared/outsStay';
+import { buttonWarn, pressNotes } from '../model/outsPress';
 import { OUT_OPTS, OUT_OPTS_SAT, type OutVal, type SunWhy } from '../model/view';
 
 const DNSK_TIP =
@@ -35,6 +36,8 @@ export interface OutRowProps {
   onOpen: (pid: number) => void;
   /** ΔΝ rights are set for somebody, and not for this person. */
   noDn: boolean;
+  /** PR 2.21: the duty of the next day of a man with «Διανυκτέρευση» («Θ3α 14:00»). */
+  nextDuty?: string | null;
   sat: boolean;
   /** «ΔΝ ΣΚ»: what keeps the person in on Sunday, or that a leave starts then. */
   sun: SunWhy | null;
@@ -49,7 +52,7 @@ export interface OutRowProps {
 
 /** The line of one person. */
 export const OutRow = memo(function OutRow(props: OutRowProps) {
-  const { p, unit, style, reason, perm, auto, away, awayTxt, value, changed, onSet, onOpen, noDn, sat, sun, wkNote, note, onNote } =
+  const { p, unit, style, reason, perm, auto, away, awayTxt, value, changed, onSet, onOpen, noDn, nextDuty, sat, sun, wkNote, note, onNote } =
     props;
   // «+ Παρατήρηση»: the field shows when the person has a note, or after the click (UX v2 step 3)
   const [noting, setNoting] = useState(false);
@@ -114,6 +117,14 @@ export const OutRow = memo(function OutRow(props: OutRowProps) {
               </span>
             </>
           )}
+          {pressNotes({ value, reason, noDn, nextDuty }).map((n) => (
+            <span key={n.text}>
+              {' · '}
+              <span className="orow__warn" data-tip={n.tip}>
+                ⚠ {n.text}
+              </span>
+            </span>
+          ))}
         </small>
       </div>
       {noting || note ? (
@@ -150,12 +161,7 @@ export const OutRow = memo(function OutRow(props: OutRowProps) {
       {/* biome-ignore lint/a11y/useSemanticElements: frozen DOM, a div with role="group" as before */}
       <div className="ui-seg ui-seg--sm" role="group" aria-label={'Έξοδος ' + rkFull(p)}>
         {(sat ? OUT_OPTS_SAT : OUT_OPTS).map((o) => {
-          const warn =
-            o.value && reason
-              ? 'Δεν βγαίνει έξοδο (' + reason + '): θα ζητηθεί επιβεβαίωση'
-              : (o.value === 'DN' || o.value === 'DNSK') && noDn
-                ? 'Δεν έχει δικαίωμα ΔΝ: θα ζητηθεί επιβεβαίωση'
-                : undefined;
+          const warn = buttonWarn(o.value, { reason, noDn, nextDuty });
           const aw: Status | null = o.value ? null : away || null;
           return (
             <button
@@ -163,6 +169,7 @@ export const OutRow = memo(function OutRow(props: OutRowProps) {
               type="button"
               className={aw ? 'is-away is-away--' + TYPES[aw.type].tone : warn ? 'is-warn' : 'is-nowarn'}
               data-tip={aw ? AWAY_TIP : warn || (o.value === 'DNSK' ? DNSK_TIP : undefined)}
+              aria-label={warn ? o.label + ': ' + warn : undefined}
               aria-pressed={(value || '') === o.value}
               onClick={() => onSet(p.id, o.value || null)}
             >

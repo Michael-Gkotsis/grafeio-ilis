@@ -26,25 +26,31 @@ export const findBar = (o: Outs) => {
         value={o.q}
         onChange={(e) => o.setQ(e.target.value)}
       />
-      <span className="outs__sel">
-        Θάλαμος:
-        <Select
-          aria-label="Θάλαμος"
-          className="ui-input"
-          value={o.room == null ? '' : String(o.room)}
-          onChange={(e) => o.setRoom(e.target.value === '' ? null : Number(e.target.value))}
-        >
-          <option value="">Όλοι</option>
-          {o.roomList.map((r) => {
-            const n = o.people.filter((p) => p.room === r);
-            return (
-              <option key={r} value={String(r)}>
-                Θάλαμος {r} · {n.filter((p) => o.draft[p.id]).length}/{n.length} βγαίνουν
-              </option>
-            );
-          })}
-        </Select>
-      </span>
+      {/* PR 2.21 (P-098, P-265 g): every room is a chip, so room 9 and 10 are not hidden at the end of a drop-down list */}
+      {/* biome-ignore lint/a11y/useSemanticElements: a div with role="group", like the filter chips next to it */}
+      <div className="outs__rooms" role="group" aria-label="Θάλαμος">
+        <span className="outs__rooms-label">Θάλαμος:</span>
+        <button type="button" className="ui-chip" aria-pressed={o.room == null} onClick={() => o.setRoom(null)}>
+          Όλοι
+        </button>
+        {o.roomList.map((r) => {
+          const n = o.people.filter((p) => p.room === r);
+          const out = n.filter((p) => o.draft[p.id]).length;
+          return (
+            <button
+              key={r}
+              type="button"
+              className="ui-chip"
+              aria-pressed={o.room === r}
+              aria-label={'Θάλαμος ' + r + ': ' + out + ' από ' + n.length + ' βγαίνουν'}
+              data-tip={'Θάλαμος ' + r + ' · ' + out + '/' + n.length + ' βγαίνουν'}
+              onClick={() => o.setRoom(o.room === r ? null : r)}
+            >
+              {r}
+            </button>
+          );
+        })}
+      </div>
       <span className="outs__sel">
         Σειρά:
         <Select aria-label="Σειρά" className="ui-input" value={o.sort} onChange={(e) => o.setSort(e.target.value)}>

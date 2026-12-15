@@ -11,12 +11,14 @@ import { useHeadPick } from '../../../entities/doc-head';
 import { DateBar, MoreMenu, PageHeader } from '../../../shared/ui';
 import { TemplateNote } from '../../../widgets/export';
 import { isSat } from '../../../../shared/weekend';
+import { weekendOf } from '../../../../core/outs/dayRooms';
 import { useOuts } from '../model/useOuts';
 import { savedOuts } from '../model/view';
 import { autoAlerts, backsBox, pendAlerts, roomsAlert } from './OutsAlerts';
 import { confirmDialog } from './OutsConfirm';
 import { OutsDock, OutsPreview } from './OutsDock';
 import { useOutsFmt } from './OutsFmtSelect';
+import { OutRoomsDialog } from './OutRoomsDialog';
 import { OutsHours } from './OutsHours';
 import { findBar } from './OutsFilters';
 import { outsList } from './OutsList';
@@ -32,6 +34,8 @@ export function OutsScreen() {
   const fmt = useOutsFmt();
   const { date, nav, state } = o;
   const [pv, setPv] = useState(false);
+  const [rooms, setRooms] = useState(false);
+  const weekend = weekendOf(date);
   const hp = useHeadPick(sigFormOf('outs'));
   // the state of a day in words: the chosen day counts the draft, the others what is saved
   const note = (d: string) => {
@@ -71,7 +75,7 @@ export function OutsScreen() {
       <OutsHours date={date} />
       {pendAlerts(o)}
       {autoAlerts(o)}
-      {roomsAlert(o)}
+      {roomsAlert(o, () => setRooms(true))}
       {backsBox(o)}
       {outsNext(o)}
       {findBar(o)}
@@ -82,6 +86,7 @@ export function OutsScreen() {
       <OutsDock o={o} pick={hp} onView={() => setPv(true)} />
       {pv && <OutsPreview o={o} pick={hp} onClose={() => setPv(false)} />}
       {o.confirm && confirmDialog(o)}
+      {rooms && weekend && <OutRoomsDialog days={weekend} rooms={o.roomList} onClose={() => setRooms(false)} />}
     </div>
   );
 }

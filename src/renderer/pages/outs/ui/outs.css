@@ -44,3 +44,42 @@
   width: 170px;
   justify-content: flex-start;
 }
+
+/* PR 2.21: the room chips (all rooms show) and the room choice of a weekend (`outrooms`) */
+.outs__rooms {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.outs__rooms-label {
+  color: var(--muted-fg);
+  white-space: nowrap;
+}
+.outrooms {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.outrooms__day {
+  padding: 0 6px;
+  font-weight: 600;
+}
+.outrooms__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.outrooms__rule {
+  margin: 8px 0 0;
+}
+
+/* PR 2.21 (P-207 f, P-253 d): the open list «Ποιοι γυρίζουν» has its own height and scrolls, so it never pushes the room line
+   and the rows out of the screen */
+.backs-box > .backs {
+  max-height: 220px;
+  overflow: auto;
+  margin: 6px 0 0;
+}
