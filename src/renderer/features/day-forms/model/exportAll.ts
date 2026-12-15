@@ -6,6 +6,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { ExportKind, ExportResult } from '../../../../shared/api';
 import type { AppState } from '../../../../shared/domain';
+import { hdDocOf } from '../../../../shared/hd';
 import { rowsOf } from '../../../../shared/reports';
 import type { Done, Item } from './items';
 
@@ -21,6 +22,9 @@ export interface ExportAllCtx {
   hids: Record<number, string | undefined>;
 }
 
+// a form of «Μόνο εκτύπωση» in «Τύπωσε όλα»: main opens its print window itself and leaves no file
+const printNow = (it: Item, print: boolean): boolean => print && (it.rep?.out === 'print' || it.kind === 'hd');
+
 /** Makes one line's file. A failure becomes `{ ok: false, error }`, never a throw. */
 async function makeOne(c: ExportAllCtx, it: Item, i: number, print: boolean) {
   const { state, hids } = c;
@@ -35,11 +39,15 @@ async function makeOne(c: ExportAllCtx, it: Item, i: number, print: boolean) {
         tpl.file,
         rowsOf(state, it.rep, it.date).map((x) => x.id),
         it.date,
+        // «Μόνο εκτύπωση» keeps no file (P-161): its window opens straight from the run
+        printNow(it, print),
         false,
-        false,
-        { quiet: print, ...head },
+        // «Αποθήκευση όλων»: a file of the same day is replaced as before (the old one goes to «_προηγούμενα»), no question
+        { quiet: print, dup: 'replace', ...head },
       );
-    } else r = await window.api.exportFile(it.kind as ExportKind, it.date, { open: !print, ack: true, ...head });
+    } else if (it.kind === 'hd')
+      r = await window.api.exportHd({ date: it.date, doc: hdDocOf(state, it.date), print, ...head });
+    else r = await window.api.exportFile(it.kind as ExportKind, it.date, { open: !print, ack: true, ...head });
   } catch (e) {
     r = { ok: false, error: String(e) };
   }
@@ -57,13 +65,13 @@ export async function exportAll(c: ExportAllCtx, print: boolean) {
     setDone((d) => ({ ...d, [i]: 'run' }));
     const r = await makeOne(c, it, i, print);
     if (r.ok) {
-      files.push([i, r.file, r.sheets]);
+      if (!printNow(it, print)) files.push([i, r.file, r.sheets]);
       setDone((d) => ({
         ...d,
         [i]: {
           ok: true,
           text:
-            'Βγήκε: ' +
+            (printNow(it, print) ? 'Στην εκτύπωση: ' : 'Βγήκε: ') +
             r.file.split(/[\\/]/).pop() +
             (r.ok && r.warnings.length ? ' · ⚠ ' + r.warnings.join(' · ') : ''),
           file: r.file,

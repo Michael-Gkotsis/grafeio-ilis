@@ -6,7 +6,7 @@
           Τα χαρτιά της μέρας
         </h2>
         <div class="ui-dialog__desc">
-          Η εφαρμογή τα ελέγχει πριν βγουν. Βγάζεις όσα έχουν ✓. Αν συνεχίσεις, οι προειδοποιήσεις γράφονται στο Ιστορικό.
+          Η εφαρμογή τα ελέγχει πριν βγουν. Βγάζεις όσα έχουν ✓. 
         </div>
       </div>
       <button type="button" class="ui-btn ui-btn--ghost ui-btn--icon" aria-label="Κλείσιμο" data-tip="Κλείσιμο (Esc)" data-tip-side="left">
@@ -17,9 +17,9 @@
     </div>
     <div class="ui-dialog__body">
       <div class="dayforms">
-        <section class="dayforms__item">
+        <section class="dayforms__item is-off">
           <label class="dayforms__head">
-            <input type="checkbox" class="ui-check" checked=""/>
+            <input type="checkbox" class="ui-check"/>
             <b>
               ΦΡΟΥΡΑ
             </b>
@@ -67,6 +67,62 @@
             </span>
           </label>
         </section>
+        <section class="dayforms__item is-off">
+          <label class="dayforms__head">
+            <input type="checkbox" class="ui-check"/>
+            <b>
+              Ημερήσια Διαταγή
+            </b>
+            <span class="muted">
+              Αύριο 10/11/2026
+            </span>
+            <span class="dayforms__st">
+              <span class="ui-badge ui-badge--warn">
+                3 πρέπει να δεις
+              </span>
+            </span>
+          </label>
+          <div class="dayforms__grp is-must">
+            <p class="dayforms__ghd">
+              Πρέπει να δεις πριν βγει · 3
+            </p>
+            <ul class="preflight">
+              <li class="is-warn">
+                <span class="preflight__ic">
+                  ⚠
+                </span>
+                <span>
+                  Λείπει: ΑΥΔΜ.
+                </span>
+                <button type="button" class="ui-btn ui-btn--link ui-btn--sm">
+                  Πήγαινε εκεί
+                </button>
+              </li>
+              <li class="is-warn">
+                <span class="preflight__ic">
+                  ⚠
+                </span>
+                <span>
+                  Λείπει: Δ/Ν.
+                </span>
+                <button type="button" class="ui-btn ui-btn--link ui-btn--sm">
+                  Πήγαινε εκεί
+                </button>
+              </li>
+              <li class="is-warn">
+                <span class="preflight__ic">
+                  ⚠
+                </span>
+                <span>
+                  Λείπει: ΙΛΧΟΣ ΕΒΔΟΜΑΔΟΣ.
+                </span>
+                <button type="button" class="ui-btn ui-btn--link ui-btn--sm">
+                  Πήγαινε εκεί
+                </button>
+              </li>
+            </ul>
+          </div>
+        </section>
         <section class="dayforms__item">
           <label class="dayforms__head">
             <input type="checkbox" class="ui-check" checked=""/>
@@ -98,7 +154,7 @@
         Τύπωσε όλα
       </button>
       <button type="button" class="ui-btn ui-btn--default" data-autofocus="">
-        Αποθήκευση όλων σε Excel
+        Αποθήκευση 2 σε Excel
       </button>
     </div>
   </div>

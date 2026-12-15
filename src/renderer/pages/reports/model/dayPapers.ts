@@ -106,7 +106,9 @@ export function dayPapers(
   tomorrow: ISODate,
   made: (PaperRec & { file?: string })[] = [],
 ): DayPaper[] {
-  const rows: DayPaper[] = dayItems(state, today, tomorrow).map((it) => {
+  const rows: DayPaper[] = dayItems(state, today, tomorrow)
+    .filter((it) => it.kind !== 'hd') // its own row comes below, with the `go` of its screen
+    .map((it) => {
     if (it.rep) {
       const st = checkState(repCheck(state, it.rep, it.date));
       return {
