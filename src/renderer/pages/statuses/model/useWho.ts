@@ -57,8 +57,15 @@ export function useWho(page: WhoPage, atOnce = false): WhoModel {
   const shownKey = page + '|' + who;
   const [readyKey, setReadyKey] = useState('');
   useEffect(() => {
-    const t = setTimeout(() => setReadyKey(shownKey), 0);
-    return () => clearTimeout(t);
+    // after the next frame: a plain timeout can run before the browser paints the list
+    let t = 0;
+    const f = requestAnimationFrame(() => {
+      t = window.setTimeout(() => setReadyKey(shownKey), 0);
+    });
+    return () => {
+      cancelAnimationFrame(f);
+      clearTimeout(t);
+    };
   }, [shownKey]);
   const ready = atOnce || readyKey === shownKey;
   const items = useMemo(
