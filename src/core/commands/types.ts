@@ -298,6 +298,7 @@ export type Command =
   | { t: 'applyMoves' }
   | { t: 'extendOpen' }
   | { t: 'setNightTraining'; date: ISODate; on: boolean }
+  | { t: 'setOutRooms'; days: { date: ISODate; rooms: number[] | null }[] } // PR 2.21: rooms of given days
   // 2 duties on one day (Michael, 26/11): once = the day counts as ONE; false = every duty again (the default). who:
   // String(pid) or 'c:' + cadre id (core/duty/dutyOnce.ts)
   | { t: 'setDutyOnce'; date: ISODate; who: string; once: boolean }
