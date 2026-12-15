@@ -6,7 +6,15 @@
 //   without a render.
 // Covering test: test/people-page-view.test.ts, test/perf.test.ts (the row count).
 import { isAway, live, type UserLists } from '../../../../shared/ranks';
-import { TYPES, roomTxt, type RoomsIn, type AppState, type DutyKind, type Person, type Status } from '../../../../shared/domain';
+import {
+  TYPES,
+  roomTxt,
+  type RoomsIn,
+  type AppState,
+  type DutyKind,
+  type Person,
+  type Status,
+} from '../../../../shared/domain';
 import { dm, type ISODate } from '../../../../shared/dates';
 import { autoCell, type ImerCell } from '../../../../shared/imer';
 import { ROSTER_FILTERS, rosterMatch, statusKind, type RosterFilter } from '../../../../shared/rosterLists';
@@ -100,7 +108,9 @@ const SUB_WIDE: [string, number] = ['minmax(120px,1fr)', 120];
  * room dropdown mean the own office only, so they are left out; the offices are the «Λόχος / Ίλη» buttons, counted from
  * the people (not from the own list of names).
  */
-export const allFilters = (all: boolean): { platoons: boolean; rooms: boolean; subNamesFromList: boolean; officeButtons: boolean } => ({
+export const allFilters = (
+  all: boolean,
+): { platoons: boolean; rooms: boolean; subNamesFromList: boolean; officeButtons: boolean } => ({
   platoons: !all,
   rooms: !all,
   subNamesFromList: !all,
@@ -150,7 +160,9 @@ export function gridOf(
   const tail = ks.filter((k) => !HEAD_KEYS.includes(k));
   const w = (k: string): [string, number] =>
     (wideSub && k === 'sub' && SUB_WIDE) ||
-    ((narrow || (unit && noPR && k === 'room')) && (COL_WN[k] || UNIT_WN[k])) || COL_W[k] || UNIT_W[k];
+    ((narrow || (unit && noPR && k === 'room')) && (COL_WN[k] || UNIT_WN[k])) ||
+    COL_W[k] ||
+    UNIT_W[k];
   const aa = narrow ? 38 : 44;
   const cols = [
     `${aa}px`,
@@ -306,10 +318,13 @@ export const filterLabel = (
   eidList: RelRow[] = [],
 ): string => {
   if (filter === 'eke') return 'Σε ΕΚΕ';
-  if (filter.startsWith('sub:')) return subList.find((r) => itemKey(r.name) === filter.slice(4))?.name || filter.slice(4);
+  if (filter.startsWith('sub:'))
+    return subList.find((r) => itemKey(r.name) === filter.slice(4))?.name || filter.slice(4);
   if (filter.startsWith('esso:')) return 'ΕΣΣΟ ' + filter.slice(5);
-  if (filter.startsWith('eid:')) return 'Ειδικότητα: ' + (eidList.find((r) => r.key === filter.slice(4))?.name || filter.slice(4));
-  if (filter.startsWith('rel:')) return 'Θρήσκευμα: ' + (relList.find((r) => r.key === filter.slice(4))?.name || filter.slice(4));
+  if (filter.startsWith('eid:'))
+    return 'Ειδικότητα: ' + (eidList.find((r) => r.key === filter.slice(4))?.name || filter.slice(4));
+  if (filter.startsWith('rel:'))
+    return 'Θρήσκευμα: ' + (relList.find((r) => r.key === filter.slice(4))?.name || filter.slice(4));
   return ROSTER_FILTERS.find(([k]) => k === filter)?.[1] ?? filter;
 };
 

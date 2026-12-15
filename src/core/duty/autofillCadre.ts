@@ -65,24 +65,24 @@ export function fillCadreOnly(
     ...r.extra
       .filter((y) => co.has(y.k))
       .map(
-      (x) =>
-        dm(date) +
-        ': ' +
-        co.get(x.k)!.label +
-        ': ' +
-        nm(x.cid) +
-        ' μπήκε πάνω από το όριο (μέσα στο έξτρα «αν χρειαστεί»)',
-    ),
+        (x) =>
+          dm(date) +
+          ': ' +
+          co.get(x.k)!.label +
+          ': ' +
+          nm(x.cid) +
+          ' μπήκε πάνω από το όριο (μέσα στο έξτρα «αν χρειαστεί»)',
+      ),
     ...r.empty
       .filter((y) => co.has(y.k))
       .map(
-      (x) =>
-        dm(date) +
-        ': ' +
-        co.get(x.k)!.label +
-        ': κανένα στέλεχος ' +
-        (x.group ? 'της ομάδας δεν μπορεί' : 'δεν έχει οριστεί ομάδα'),
-    ),
+        (x) =>
+          dm(date) +
+          ': ' +
+          co.get(x.k)!.label +
+          ': κανένα στέλεχος ' +
+          (x.group ? 'της ομάδας δεν μπορεί' : 'δεν έχει οριστεί ομάδα'),
+      ),
   ];
   return { n, empty: r.empty.filter((y) => co.has(y.k)).map((x) => x.k), warn, ...(changed ? { cadreList: cl } : {}) };
 }

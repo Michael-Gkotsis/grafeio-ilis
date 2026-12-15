@@ -52,7 +52,13 @@ const unarmedOf = (s: AppState, d: ISODate): Set<number> => {
   return u;
 };
 const RANK = (st: Status): number =>
-  TYPES[st.type].cat === 'abs' || st.type === 'NOS' || ADIK_APS_TYPES.includes(st.type) ? 0 : st.type === 'STEP' ? 1 : TYPES[st.type].cat === 'med' ? 2 : 9;
+  TYPES[st.type].cat === 'abs' || st.type === 'NOS' || ADIK_APS_TYPES.includes(st.type)
+    ? 0
+    : st.type === 'STEP'
+      ? 1
+      : TYPES[st.type].cat === 'med'
+        ? 2
+        : 9;
 /**
  * The status that wins on day `d` (leave/hospital, ΣΤΕΠ, medical) or undefined. The Ημερολόγιο κωλυομένων (imer.ts)
  * uses it without the ΑΟΠΛΟΣ.

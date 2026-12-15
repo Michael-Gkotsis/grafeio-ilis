@@ -20,7 +20,10 @@ import { FORMS_CASES } from './dialog-cases-forms';
 import type { StoreValue } from '../../src/renderer/store';
 import type { AppState } from '../../src/shared/domain';
 
-export interface BehaviourWorld { world: H.World; rows: Rows }
+export interface BehaviourWorld {
+  world: H.World;
+  rows: Rows;
+}
 
 /** Build the world once per test file (beforeAll). Browser stubs and the frozen clock are set here. */
 export async function loadWorld(): Promise<BehaviourWorld> {
@@ -34,7 +37,7 @@ export async function loadWorld(): Promise<BehaviourWorld> {
 
 /** The 0.3a render case with this snapshot name (a dialog or sheet in its open state). */
 export function caseNamed(name: string) {
-  const hit = [...SHELL_CASES, ...FORMS_CASES].find(c => c.name === name);
+  const hit = [...SHELL_CASES, ...FORMS_CASES].find((c) => c.name === name);
   if (!hit) throw new Error('no render case ' + name);
   return hit;
 }
@@ -76,7 +79,13 @@ export function appRenderer(world: H.World, ...siblings: ReactElement[]): () => 
 export function pendingFixtures() {
   const discard = vi.fn();
   const seen: { asking: (() => void) | null } = { asking: null };
-  const PendingCard = () => { usePending(true, { label: 'Δοκιμή', save: () => true, discard }); return null; };
-  const Asker = () => { seen.asking = useLeaveAsk(); return null; };
+  const PendingCard = () => {
+    usePending(true, { label: 'Δοκιμή', save: () => true, discard });
+    return null;
+  };
+  const Asker = () => {
+    seen.asking = useLeaveAsk();
+    return null;
+  };
   return { PendingCard, Asker, discard, asking: () => seen.asking };
 }

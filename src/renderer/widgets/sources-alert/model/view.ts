@@ -61,8 +61,11 @@ export function sourceAlertLines(st: SourcesState, today: ISODate): string[] {
   for (const x of st.lost || [])
     lines.push(
       x.what === 'form'
-        ? base(x.path) + ': το έντυπο της μονάδας δεν βρέθηκε σε αυτόν τον υπολογιστή (διάλεξέ το ξανά στα «Αρχεία Excel»)'
-        : 'Ο φάκελος ' + x.path + ' δεν υπάρχει σε αυτόν τον υπολογιστή (τα αρχεία γράφονται στο Έγγραφα\\Γραφείο Ίλης)',
+        ? base(x.path) +
+            ': το έντυπο της μονάδας δεν βρέθηκε σε αυτόν τον υπολογιστή (διάλεξέ το ξανά στα «Αρχεία Excel»)'
+        : 'Ο φάκελος ' +
+            x.path +
+            ' δεν υπάρχει σε αυτόν τον υπολογιστή (τα αρχεία γράφονται στο Έγγραφα\\Γραφείο Ίλης)',
     );
   // έλεγχος υπηρεσιών: από την 1η του μήνα, αν το φύλλο είναι ακόμα του προηγούμενου
   const duties = st.sources.find((x) => x.kind === 'duties');
@@ -93,4 +96,5 @@ export const UNSET_SIG = 'unset';
  * What makes one alert different from another: the lines and the details of the failed writes. `''` when nothing is
  * wrong. The user's «Κλείσε» is remembered with this text (`Prefs.srcSeen`); a new line or a new reason shows it again.
  */
-export const alertSig = (lines: string[], details: string[]): string => (lines.length ? [...lines, ...details].join('\n') : '');
+export const alertSig = (lines: string[], details: string[]): string =>
+  lines.length ? [...lines, ...details].join('\n') : '';

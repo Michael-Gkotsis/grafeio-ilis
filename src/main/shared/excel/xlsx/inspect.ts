@@ -81,7 +81,10 @@ export function cellStyleOf(sh: Sheet, ref: string): number | null | undefined {
 }
 
 /** The private fields of `Workbook` that the comment reader needs. */
-type BookParts = { names: { name: string; path: string }[]; zip: { file(p: string): { async(t: 'string'): Promise<string> } | null } };
+type BookParts = {
+  names: { name: string; path: string }[];
+  zip: { file(p: string): { async(t: 'string'): Promise<string> } | null };
+};
 
 /** The relative target of a relationship as a package path («../x» and «./x» resolved against `dir`). */
 const partPath = (dir: string, target: string): string =>

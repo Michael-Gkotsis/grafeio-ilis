@@ -78,7 +78,11 @@ function listSaves({ store, toast, reports, tpls, save, openForm }: ListBase) {
   const staleReset = async (list: Report[]) => {
     const ids = new Set(list.map((x) => x.id));
     if (await save({ reports: resetStale(reports, ids) }, 'Υπογραφές και επικεφαλίδα ' + list.length + ' εντύπων'))
-      toast({ text: list.length + (list.length === 1 ? ' έντυπο παίρνει' : ' έντυπα παίρνουν') + ' ξανά τα τωρινά των Ρυθμίσεων.', actions: [undoMark()] });
+      toast({
+        text:
+          list.length + (list.length === 1 ? ' έντυπο παίρνει' : ' έντυπα παίρνουν') + ' ξανά τα τωρινά των Ρυθμίσεων.',
+        actions: [undoMark()],
+      });
   };
   return { del, copy, delTpl, layoutSave, sigsReset, staleReset };
 }

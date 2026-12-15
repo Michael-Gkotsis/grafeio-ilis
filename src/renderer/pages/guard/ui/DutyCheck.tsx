@@ -12,7 +12,16 @@ import { norm } from '../../../../shared/text';
 import { RkName, rkFull } from '../../../entities/person';
 import { ExcelSheet } from '../../../widgets/excel-preview';
 import { ExportButton } from '../../../widgets/export';
-import { ActiveFilter, Badge, Button, Card, MonthField, Segmented, VirtualList, type ValueEvent } from '../../../shared/ui';
+import {
+  ActiveFilter,
+  Badge,
+  Button,
+  Card,
+  MonthField,
+  Segmented,
+  VirtualList,
+  type ValueEvent,
+} from '../../../shared/ui';
 import { checkLayout, handCell, kindLabel, monLbl, type CheckRow } from '../model/checkView';
 import { LIM_TIP } from '../model/limit';
 import { useDutyCheck, type DutyCheckModel } from '../model/useDutyCheck';
@@ -255,11 +264,11 @@ export function DutyCheck({ onOpen, m, onHand }: DutyCheckProps) {
             ✎ Γράψε με το χέρι…
           </Button>
           <Badge
-          tone="ok"
-          data-tip="Βγαίνει από το ημερολόγιο υπηρεσιών (ποιος, ποια μέρα, ποια θέση) (Κ-03)"
-          data-tip-side="left"
-        >
-          Ενημερώνεται αυτόματα
+            tone="ok"
+            data-tip="Βγαίνει από το ημερολόγιο υπηρεσιών (ποιος, ποια μέρα, ποια θέση) (Κ-03)"
+            data-tip-side="left"
+          >
+            Ενημερώνεται αυτόματα
           </Badge>
         </>
       }

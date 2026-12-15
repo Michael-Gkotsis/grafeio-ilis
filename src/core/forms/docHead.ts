@@ -140,7 +140,10 @@ export function setDefault(st: WithUse, form: SigForm, id: string): Settings['he
  *   (same result)
  */
 export function headFor(st: WithUse & Unit, form: SigForm, headId?: string | null): DocHead | null {
-  const id = headId && headId !== FOLLOW_DEFAULT && (headId === TODAY || st.heads?.some((h) => h.id === headId)) ? headId : headUseOf(st, form).def;
+  const id =
+    headId && headId !== FOLLOW_DEFAULT && (headId === TODAY || st.heads?.some((h) => h.id === headId))
+      ? headId
+      : headUseOf(st, form).def;
   const h = id === TODAY ? undefined : st.heads?.find((x) => x.id === id);
   return !h || JSON.stringify(h.z) === JSON.stringify(presetZones('today', st)) ? null : h;
 }

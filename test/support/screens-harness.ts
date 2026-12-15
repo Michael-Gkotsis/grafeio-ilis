@@ -47,24 +47,58 @@ type Params = Record<string, unknown>;
 export function installBrowserStubs(seed: Record<string, string> = {}): void {
   const data = new Map<string, string>(Object.entries(seed));
   const storage = {
-    getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, String(v)); },
-    removeItem: (k: string) => { data.delete(k); }, clear: () => data.clear(),
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      data.set(k, String(v));
+    },
+    removeItem: (k: string) => {
+      data.delete(k);
+    },
+    clear: () => data.clear(),
   };
   const noop = () => {};
-  const root = { style: { setProperty: noop, removeProperty: noop }, setAttribute: noop, removeAttribute: noop, classList: { add: noop, remove: noop, toggle: noop } };
+  const root = {
+    style: { setProperty: noop, removeProperty: noop },
+    setAttribute: noop,
+    removeAttribute: noop,
+    classList: { add: noop, remove: noop, toggle: noop },
+  };
   const doc = {
-    documentElement: root, body: { ...root, appendChild: noop }, title: '', activeElement: null,
-    addEventListener: noop, removeEventListener: noop, querySelector: () => null, querySelectorAll: () => [],
+    documentElement: root,
+    body: { ...root, appendChild: noop },
+    title: '',
+    activeElement: null,
+    addEventListener: noop,
+    removeEventListener: noop,
+    querySelector: () => null,
+    querySelectorAll: () => [],
     getElementById: () => null,
   };
-  const media = (query: string) =>
-    ({ matches: false, media: query, addEventListener: noop, removeEventListener: noop });
+  const media = (query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: noop,
+    removeEventListener: noop,
+  });
   Object.assign(globalThis, {
-    window: globalThis, document: doc, localStorage: storage,
-    matchMedia: media, innerWidth: 1600, innerHeight: 900, scrollTo: noop,
-    addEventListener: noop, removeEventListener: noop,
-    ResizeObserver: class { observe() {} disconnect() {} },
-    IntersectionObserver: class { observe() {} disconnect() {} unobserve() {} },
+    window: globalThis,
+    document: doc,
+    localStorage: storage,
+    matchMedia: media,
+    innerWidth: 1600,
+    innerHeight: 900,
+    scrollTo: noop,
+    addEventListener: noop,
+    removeEventListener: noop,
+    ResizeObserver: class {
+      observe() {}
+      disconnect() {}
+    },
+    IntersectionObserver: class {
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    },
   });
 }
 
@@ -90,13 +124,30 @@ export function snapshotState(): AppState {
   const doneId = noted.notes[noted.notes.length - 1].id;
   const done = apply(noted, { t: 'doneNote', id: doneId, done: true }, ctx).state;
   const health: Status = {
-    id: 'health1', pid: 4, type: 'EY', kind: 'ΕΛ. ΞΥΡΙΣΜΑΤΟΣ', from: addDays(TODAY, -10), to: addDays(TODAY, 20),
+    id: 'health1',
+    pid: 4,
+    type: 'EY',
+    kind: 'ΕΛ. ΞΥΡΙΣΜΑΤΟΣ',
+    from: addDays(TODAY, -10),
+    to: addDays(TODAY, 20),
   };
   // one template and one form of the Έντυπα screen (people list), so the list/edit/run views have rows
   const report: Report = {
-    id: 'rep1', name: 'ΛΙΣΤΑ ΔΟΚΙΜΗΣ', tpl: 'tpl1', kind: 'people', sheet: 'Φύλλο1', head: 1,
-    cols: [{ c: 1, f: 'last' }, { c: 2, f: 'first' }], cells: [], pick: { from: 'all', mode: 'all' }, sort: 'name',
-    day: 'today', out: 'file',
+    id: 'rep1',
+    name: 'ΛΙΣΤΑ ΔΟΚΙΜΗΣ',
+    tpl: 'tpl1',
+    kind: 'people',
+    sheet: 'Φύλλο1',
+    head: 1,
+    cols: [
+      { c: 1, f: 'last' },
+      { c: 2, f: 'first' },
+    ],
+    cells: [],
+    pick: { from: 'all', mode: 'all' },
+    sort: 'name',
+    day: 'today',
+    out: 'file',
   };
   const reportTpls = [{ id: 'tpl1', name: 'ΛΙΣΤΑ ΔΟΚΙΜΗΣ', file: 'lista-dokimis.xlsx' }];
   const settings = { ...done.settings, reportTpls, reports: [report] };
@@ -108,13 +159,23 @@ export const AUDIT: AuditEntry[] = [
   { id: 3, at: '10:40', day: TODAY, text: 'Δήλωση: άδεια', files: [], source: 'app', undoable: true, undone: false },
   { id: 2, at: '09:15', day: TODAY, text: 'Έξοδος όπλων', files: [], source: 'app', undoable: true, undone: false },
   {
-    id: 1, at: '18:02', day: addDays(TODAY, -1), text: 'Νέα σημείωση', files: [], source: 'app',
-    undoable: false, undone: false,
+    id: 1,
+    at: '18:02',
+    day: addDays(TODAY, -1),
+    text: 'Νέα σημείωση',
+    files: [],
+    source: 'app',
+    undoable: false,
+    undone: false,
   },
 ];
 
 /** Everything a rendered tree needs; build once per test file (the state build is the slow part). */
-export interface World { state: AppState; boot: Boot; store: StoreValue }
+export interface World {
+  state: AppState;
+  boot: Boot;
+  store: StoreValue;
+}
 
 export async function makeWorld(): Promise<World> {
   const api = mockApi();
@@ -124,8 +185,15 @@ export async function makeWorld(): Promise<World> {
   const boot: Boot = { ...base, state, audit: AUDIT, sessionStart: 3 };
   const asyncNo = async () => {};
   const store: StoreValue = {
-    state, audit: AUDIT, boot, today: TODAY, tomorrow: TOMORROW,
-    run: async () => null, undo: asyncNo, refresh: asyncNo, sync: asyncNo,
+    state,
+    audit: AUDIT,
+    boot,
+    today: TODAY,
+    tomorrow: TOMORROW,
+    run: async () => null,
+    undo: asyncNo,
+    refresh: asyncNo,
+    sync: asyncNo,
     undoMark: () => ({ label: 'Αναίρεση', fn: () => {}, undoId: 3 }),
   };
   return { state, boot, store };
@@ -142,8 +210,16 @@ const noop = () => {};
 /** Nav as the shell gives it: `params` is what selects a tab; every callback is a no-op (nothing is clicked). */
 export function navOf(view: string, params: Params = {}): Nav {
   return {
-    view, params, go: noop, set: noop, declare: noop, note: noop, openPerson: noop, openCadre: noop,
-    guard: (go: () => void) => go(), setDirty: noop,
+    view,
+    params,
+    go: noop,
+    set: noop,
+    declare: noop,
+    note: noop,
+    openPerson: noop,
+    openCadre: noop,
+    guard: (go: () => void) => go(),
+    setDirty: noop,
   };
 }
 
@@ -152,16 +228,32 @@ export function navOf(view: string, params: Params = {}): Nav {
  * no-op Nav (behaviour tests pass spies, e.g. `{ go: spy }`).
  */
 export function renderIn(
-  world: World, view: string, params: Params, element: ReactElement, prefs: Partial<Prefs> = {},
+  world: World,
+  view: string,
+  params: Params,
+  element: ReactElement,
+  prefs: Partial<Prefs> = {},
   nav: Partial<Nav> = {},
 ): string {
   primeGlobals(world.state);
   const p = { ...DEFAULT_PREFS, ...prefs };
-  const tree = createElement(ToastProvider, null,
-    createElement(StoreCtx.Provider, { value: world.store },
-      createElement(PrefsCtx.Provider, { value: { prefs: p, set: noop, rail: p.nav === 'rail' } },
-        createElement(NavCtx.Provider, { value: { ...navOf(view, params), ...nav } },
-          createElement(ExportProvider, null, element)))));
+  const tree = createElement(
+    ToastProvider,
+    null,
+    createElement(
+      StoreCtx.Provider,
+      { value: world.store },
+      createElement(
+        PrefsCtx.Provider,
+        { value: { prefs: p, set: noop, rail: p.nav === 'rail' } },
+        createElement(
+          NavCtx.Provider,
+          { value: { ...navOf(view, params), ...nav } },
+          createElement(ExportProvider, null, element),
+        ),
+      ),
+    ),
+  );
   return prettyHtml(renderToStaticMarkup(tree));
 }
 
@@ -176,9 +268,12 @@ export function renderApp(world: World, prefs: Partial<Prefs> = {}): string {
 
 /** Convenience: render a component by reference. */
 export const renderComponent = (
-  world: World, view: string, params: Params, Comp: ComponentType<never>, props: object = {},
-): string =>
-  renderIn(world, view, params, createElement(Comp as ComponentType<object>, props));
+  world: World,
+  view: string,
+  params: Params,
+  Comp: ComponentType<never>,
+  props: object = {},
+): string => renderIn(world, view, params, createElement(Comp as ComponentType<object>, props));
 
 const VOID = new Set(['input', 'br', 'hr', 'img', 'meta', 'link', 'col', 'path', 'circle', 'rect', 'line', 'polyline']);
 
@@ -191,7 +286,10 @@ export function prettyHtml(markup: string): string {
   const lines: string[] = [];
   let depth = 0;
   for (const token of tokens) {
-    if (!token.startsWith('<')) { lines.push('  '.repeat(depth) + token); continue; }
+    if (!token.startsWith('<')) {
+      lines.push('  '.repeat(depth) + token);
+      continue;
+    }
     const closing = token.startsWith('</');
     const name = (token.match(/^<\/?([a-zA-Z0-9-]+)/)?.[1] ?? '').toLowerCase();
     if (closing) depth = Math.max(0, depth - 1);
@@ -212,10 +310,15 @@ export function freezeClock(): void {
 /** Silence React's known SSR-only warnings (htm keys, useLayoutEffect, `stroke-width`); real errors still print. */
 export function quietKnownWarnings(): void {
   const original = console.error.bind(console);
-  const known = new RegExp([
-    'Each child in a list', 'useLayoutEffect does nothing', 'Invalid DOM property', 'Invalid value for prop',
-    'React does not recognize',
-  ].join('|'));
+  const known = new RegExp(
+    [
+      'Each child in a list',
+      'useLayoutEffect does nothing',
+      'Invalid DOM property',
+      'Invalid value for prop',
+      'React does not recognize',
+    ].join('|'),
+  );
   vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
     if (typeof args[0] === 'string' && known.test(args[0])) return;
     original(...args);

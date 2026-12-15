@@ -145,7 +145,8 @@ export const AWAY_KEY = '@away';
 export const REPAIR_KEY = 'ΠΡΟΣ ΕΠΙΣΚΕΥΗ';
 /** The reason of `pid`: the manual one, `AUTO_KEY` for an armed duty, or empty when the weapon is in. */
 export const outReasonOf = (info: WeaponInfo, pid: number) =>
-  info.moves.get(pid)?.reason ?? (info.repair.has(pid) ? REPAIR_KEY : info.away.has(pid) ? AWAY_KEY : info.out.has(pid) ? AUTO_KEY : '');
+  info.moves.get(pid)?.reason ??
+  (info.repair.has(pid) ? REPAIR_KEY : info.away.has(pid) ? AWAY_KEY : info.out.has(pid) ? AUTO_KEY : '');
 /** The reasons with a count: by count (most first), `AUTO_KEY` last. */
 export function outReasons(people: Person[], info: WeaponInfo): [string, number][] {
   const n = new Map<string, number>();
@@ -168,7 +169,8 @@ export function armTxt(rows: ArmRow[]): string {
 export const armHours = (rows: ArmRow[]): string =>
   rows[0].mode === 'post' ? armWhen({ out: rows[0].out, in: rows[rows.length - 1].in }) : rows.map(armWhen).join(', ');
 /** «ΥΠΗΡΕΣΙΑ ΦΥΛΑΚΙΟ ΠΟΤΑΜΟΥ 14:00–14:00»: the name of the duty (not of the post), same hours as «ΕΚΤΟΣ». */
-export const awayTxt = (rows: ArmRow[]): string => 'ΥΠΗΡΕΣΙΑ ' + upper(rows[0].away || rows[0].label) + ' ' + armHours(rows);
+export const awayTxt = (rows: ArmRow[]): string =>
+  'ΥΠΗΡΕΣΙΑ ' + upper(rows[0].away || rows[0].label) + ' ' + armHours(rows);
 // Armed duties: with now («ΩΩ:ΛΛ», d is today) those out at this moment; without, those with a number on day d
 function armInfo(st: ArmState, d: ISODate, now?: string): ArmInfo {
   if (now) return { live: true, ...armedLive(st, d, now) };

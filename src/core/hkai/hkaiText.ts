@@ -117,7 +117,9 @@ export function hkaiAdikLines(s: AppState, d: ISODate): Line[] {
           t: upper(
             hkWho(p) +
               ': ' +
-              (back ? 'ΕΠΕΣΤΡΕΨΕ ΤΗΝ ' + hkDate(d) + ' ΑΠΟ ' + word(st) : 'ΣΕ ' + word(st) + ' ΤΗΝ ' + hkDate(d) + note(st)) +
+              (back
+                ? 'ΕΠΕΣΤΡΕΨΕ ΤΗΝ ' + hkDate(d) + ' ΑΠΟ ' + word(st)
+                : 'ΣΕ ' + word(st) + ' ΤΗΝ ' + hkDate(d) + note(st)) +
               '.',
           ),
         },
@@ -385,7 +387,11 @@ export function hkOrgans(s: AppState, d: ISODate): { ly?: number; dy?: number } 
     }
     const f = s.settings.fixed?.[k];
     const post = postBy(s, k);
-    const id = g[k] ?? (f && fixedOnDay(s, d, k) && pm.get(f)?.active && !dutyBlock(live(s), d, f, post, s.settings.lists) ? f : undefined);
+    const id =
+      g[k] ??
+      (f && fixedOnDay(s, d, k) && pm.get(f)?.active && !dutyBlock(live(s), d, f, post, s.settings.lists)
+        ? f
+        : undefined);
     if (id != null) out[k] = id;
   }
   return out;

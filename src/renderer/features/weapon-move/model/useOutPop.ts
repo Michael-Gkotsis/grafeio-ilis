@@ -41,7 +41,14 @@ export function useOutPop({ p, onClose }: OutPopProps) {
     if (!reason.trim() || !t) return;
     if (!(await run({ t: 'weaponOut', pids: [p.id], reason, day, time: t, note }, false))) return;
     toast({
-      text: rkShort(p) + ': όπλο ' + p.weapon + ' ΕΚΤΟΣ (' + lowerOrd(reason.trim().toUpperCase()) + ') ' + when(day, t, today),
+      text:
+        rkShort(p) +
+        ': όπλο ' +
+        p.weapon +
+        ' ΕΚΤΟΣ (' +
+        lowerOrd(reason.trim().toUpperCase()) +
+        ') ' +
+        when(day, t, today),
       actions: [undoMark()],
     });
     onClose();

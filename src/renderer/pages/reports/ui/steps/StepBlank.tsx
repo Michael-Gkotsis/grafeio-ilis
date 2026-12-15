@@ -60,8 +60,8 @@ function subNote({ t, n }: OpenPick, r: Report) {
       {n}
       {t.title ? ' «' + t.title + '»' : ''}
       {' ('}
-      {kindLbl(t.kind).toLowerCase()}): για την ίδια μέρα με τον πρώτο. Μπαίνουν όλοι όσοι περνούν τους όρους ή οι πρώτοι
-      Ν· τυχαίοι μόνο στον πρώτο πίνακα.
+      {kindLbl(t.kind).toLowerCase()}): για την ίδια μέρα με τον πρώτο. Μπαίνουν όλοι όσοι περνούν τους όρους ή οι
+      πρώτοι Ν· τυχαίοι μόνο στον πρώτο πίνακα.
       {r.split && r.split !== 'none' && splitOk(t.kind)
         ? ' Με χωριστά φύλλα ανά ομάδα, ο καθένας μπαίνει στο φύλλο της ομάδας του.'
         : ''}
@@ -108,9 +108,7 @@ export function PickTable({ r, upd, open, onDraw }: PickTableProps) {
       {first && dayRow(r, upd)}
       {mode === 'src' && srcNote(open, r)}
       {mode === 'sub' && subNote(open, r)}
-      {mode !== 'none' && p && (
-        <StepPick key={tr.id} r={tr} upd={open.upd} p={p} sub={true} bsrc={mode === 'src'} />
-      )}
+      {mode !== 'none' && p && <StepPick key={tr.id} r={tr} upd={open.upd} p={p} sub={true} bsrc={mode === 'src'} />}
     </div>
   );
 }

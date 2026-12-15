@@ -172,7 +172,15 @@ export async function planOut(kind: ListKind): Promise<WritePreview | { ok: fals
         ...tc1.head.map((h) => ({ ...h, why: 'για όσους δεν κάνουν αυτή την υπηρεσία' })),
       ],
     };
-    const plan = planSourceOwn(kind, had ? sheet : null, b, store.state, srcMeta.get(kind), today(), book ? book.sheets : []);
+    const plan = planSourceOwn(
+      kind,
+      had ? sheet : null,
+      b,
+      store.state,
+      srcMeta.get(kind),
+      today(),
+      book ? book.sheets : [],
+    );
     const meta = srcMeta.get(kind);
     const failedBefore = meta?.pending && meta.error ? meta.error : '';
     const steps = plan.inserts || [],

@@ -15,7 +15,17 @@ import { dmy, type ISODate } from '../lib/dates';
 import type { AppState } from '../model/state';
 import type { Cadre, CadreAbs } from '../model/cadreRecord';
 import { cadreAbsOf } from '../people/kinds';
-import { hkColOwn, hkColShortOf, hkRowsOf, HK_A, HK_K, HK_NCO, HK_OFFICERS, isAbsCol, isKolCol } from '../people/hkRows';
+import {
+  hkColOwn,
+  hkColShortOf,
+  hkRowsOf,
+  HK_A,
+  HK_K,
+  HK_NCO,
+  HK_OFFICERS,
+  isAbsCol,
+  isKolCol,
+} from '../people/hkRows';
 import { rankTxt } from '../people/ranks';
 import type { UserLists } from '../model/lists';
 import { cadreAbsOn, cadreRosterCol, rosterCol } from '../duty/indexes';
@@ -161,8 +171,7 @@ export function dutyOfficers(
 export const hkOffText = (
   s: Pick<AppState, 'cadreList' | 'cadreAbs' | 'settings' | 'hkaiManual' | 'cadreDuties'>,
   d: ISODate,
-) =>
-  s.hkaiManual?.[d]?.text?.off?.trim() || dutyOfficers(s, d);
+) => s.hkaiManual?.[d]?.text?.off?.trim() || dutyOfficers(s, d);
 /** Search without accents: rank, Ο/Σ, name, ΑΜ, role, phone. */
 export const cadreSearch = (c: Cadre, q: string) => {
   const k = normGreek(q).trim();
@@ -193,7 +202,9 @@ export function cadreSheets(s: AppState, d: ISODate): RosterSheet[] {
     hkRowLabel(c.hk, s.settings),
   ];
   const where = (st: CadreStatus) =>
-    st.group === 'list' ? 'ΜΟΝΟ ΣΤΗ ΛΙΣΤΑ' : (st.group === 'kol' ? 'ΚΩΛΥΟΜΕΝΟΙ' : 'ΑΠΟΝΤΕΣ') + ' · ' + colShort(st.col, lists);
+    st.group === 'list'
+      ? 'ΜΟΝΟ ΣΤΗ ΛΙΣΤΑ'
+      : (st.group === 'kol' ? 'ΚΩΛΥΟΜΕΝΟΙ' : 'ΑΠΟΝΤΕΣ') + ' · ' + colShort(st.col, lists);
   const active = all.filter((c) => c.active);
   const now = active.map((c, i) => {
     const st = cadreStateOn(s, c.id, d);
