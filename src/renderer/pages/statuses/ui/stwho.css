@@ -1,0 +1,127 @@
+/*
+ * «Στρατιώτες / Στελέχη / Όλοι» on the status pages (PA.2, BEM block `stwho`): the switch, the tiles «Ενεργές τώρα» and the
+ * cadre rows.
+ *
+ * Purpose: the look of ui/{WhoSwitch,ActiveTiles,CadreRows}.tsx and of the line for the cadre on the other inner tabs.
+ * Does NOT: restyle StatTile, Card or the list rows `.rec` (shared parts), or hold colour values (palette tokens only).
+ * Owner layer: renderer/pages/statuses. Imported by pages/pages.css into layer(pages).
+ * Why: @decision Michael 15/12 (PA.2, mockups B1, B2, B5). Plain CSS, no nesting (Chromium 108). The tiles sit in a grid
+ *   that wraps, so nothing is cut at 1024 x 768.
+ * Covering test: bench:styles (group «Καταστάσεις»), test/css.test.ts, test/contrast.test.ts.
+ */
+
+/* The switch: the same look as the one of «Δύναμη». */
+.stwho__seg {
+  display: inline-flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  background: var(--card);
+}
+.stwho__segbtn {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-left: 1px solid var(--input);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  color: inherit;
+  cursor: pointer;
+}
+.stwho__segbtn:first-child {
+  border-left: 0;
+}
+.stwho__segbtn:hover {
+  background: var(--hover);
+}
+.stwho__segbtn[aria-pressed="true"] {
+  background: var(--selected);
+  font-weight: 600;
+}
+.stwho__segbtn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* The tiles. */
+.stwho__tiles {
+  margin-bottom: 12px;
+}
+.stwho__cap {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted-fg);
+}
+.stwho__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.stwho__row--wait {
+  /* the height of one row of tiles, so the list does not move when the tiles come (PA.2) */
+  min-height: 141px;
+}
+.stwho__tile {
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.stwho__tile > .stile {
+  height: 100%;
+}
+.stwho__tile:hover > .stile {
+  background: var(--hover);
+}
+.stwho__tile:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: var(--r-card);
+}
+.stwho__tile.is-on > .stile {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+  background: var(--selected);
+}
+
+/* The cadre rows. */
+.stwho__cadre {
+  margin-top: 12px;
+}
+.stwho__band {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted-fg);
+}
+.stwho__mark {
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--muted-fg);
+}
+.stwho__kind {
+  font-size: 13px;
+}
+.stwho__plan {
+  margin: 8px 0 0;
+}
+.stwho__only {
+  margin-top: 8px;
+}
+
+/* On a phone the switch has its own line under the title. */
+.stwho__phone {
+  margin-bottom: var(--gap-3);
+}

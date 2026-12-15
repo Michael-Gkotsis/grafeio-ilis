@@ -126,7 +126,7 @@ export function recordCounts(state: AppState, pm: Map<number, Person>, today: st
 }
 
 /** How long a record still lasts, or since when it ended. */
-export function leftTxt(s: Status, today: string): string {
+export function leftTxt(s: Pick<Status, 'from' | 'to' | 'open'>, today: string): string {
   if (s.to < today) {
     const d = daysBetween(s.to, today) - 1;
     return d === 1 ? 'έληξε χθες' : 'έληξε πριν από ' + d + ' ημ.';

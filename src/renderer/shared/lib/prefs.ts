@@ -33,7 +33,7 @@ export interface Prefs {
   dock?: 'narrow' | 'wide';
   /** Help on the fields (PE.5, optional; missing = 'q' = with «?»). See tipsPrefs.ts. */
   tips?: 'q' | 'hover' | 'off';
-  /** Width in px of the soldier card, as the user dragged it (PR 2.31, optional; missing = up to the side menu). See cardPrefs.ts. */
+  /** Width in px of the soldier card, as the user dragged it (PR 2.31, optional; missing = 40% of the window). See cardPrefs.ts. */
   cardW?: number;
 }
 export const DEFAULT_PREFS: Prefs = {
