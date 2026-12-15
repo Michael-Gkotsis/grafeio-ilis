@@ -171,6 +171,7 @@ if (await page.$('.topbar__scope .more__btn')) {
 }
 // μετά από μια εντολή: η οθόνη ξαναζωγραφίζεται με το νέο κομμάτι της κατάστασης (Ctrl+Z στο bench «αγγίζει» το κλειδί)
 const after = async (navIdx, key, tab, part) => {
+  await openGroup(); // PA.1: the indexes of `navs` count the OPEN group; going back to the own office draws it folded again on a short window
   await clickMs(`nav:${navIdx}`);
   if (tab) await page.evaluate(t => [...document.querySelectorAll('.main [role=tab]')].find(e => e.textContent.startsWith(t))?.click(), tab);
   // PR 2.35: Στελέχη › Υπηρεσίες has the parts Μήνας / Ομάδες / Όρια (a segmented switch under the tabs)
