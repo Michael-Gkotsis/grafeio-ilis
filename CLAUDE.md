@@ -554,7 +554,7 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   Groups from a list: command `setCadreGroup` (`core/commands/handlers/cadreGroup.ts`, shape in `commands/cadreDutyCmds.ts`, one undo), dialog `pages/settings/ui/sections/GroupMembers.tsx` + `model/groupMembers.ts`;
   the delete hint of a service or group shows only when `useCadreDuty().planned` finds duties in the schedule. Cadre grid: `MonthGrid` `focus` (opens on the Monday of the week of today, `weekStartIndex` in `CadreDutyView.tsx`),
   Shift+click from the last pick (`lastRef`), cells 44 px (`.duty` in legacy.css), the reasons of a ⚠ in `DutyMenus.tsx`. «Ποιος κάνει τι»: `lyFirst` + «Καμία υπηρεσία» right after the name, `noneTrick` (`model/whoView.ts`),
-  `.whod__body` fits the window; Θέσεις: `.guard--docked` (`guardLayout.css`); seat picker: `strictHit`, `STRICT_ROW_TXT`, `StrictAsk` (`SeatPickRows.tsx`). Menus draw above the toasts (z-index 82; toasts stay top left).
+  `.whod__body` fits the window; Θέσεις: `.guard--docked` (`guardLayout.css`); seat picker: `strictHit`, `STRICT_ROW_TXT`, `StrictAsk` (`SeatPickRows.tsx`). Menus draw above the toasts (z-index 82; toasts stay top left; while a menu is open the root has `data-menu` (`useOpenMark` in `shared/ui/MoreMenu.tsx`), which lifts the top bar; no `:has` and no bare `td` rule: both slowed the screens in bench:ui).
   Tests: `test/pr218-*.test.ts`.
 - Enforced by `test/architecture.test.ts`: imports only go downwards in that renderer order; no slice-to-slice
   import within a layer; import a slice only through its `index.ts`; renderer never imports main; core and shared
