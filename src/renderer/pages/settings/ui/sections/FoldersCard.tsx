@@ -5,11 +5,12 @@
 // Owner layer: renderer/pages/settings. Why: moved verbatim from screens/sources.ts (Phase 6); the markup, keys and
 //   text nodes are exactly what the htm version rendered.
 // Covering test: test/screens-settings-guide.test.ts.
-import type { ChangeEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { DirTarget } from '../../../../../shared/api';
 import { KIND, NEW_KINDS } from '../../../../../shared/sources';
 import { Badge, Button, Card } from '../../../../shared/ui';
 import { monthDir } from '../../model/essoView';
+import { formRowId } from '../../model/formsView';
 import { formList } from '../../model/sourcesView';
 import { useFolders } from '../../model/useFolders';
 
@@ -66,27 +67,42 @@ function folderRow(
   );
 }
 
-/** The «Έντυπα» rows: one folder per form with the month-subfolder box. */
+/** Goes to the row of the form in the card «Έντυπα» and puts the cursor on its «Φάκελος…» button. */
+function showFormRow(f: string): void {
+  const row = document.getElementById(formRowId(f));
+  row?.scrollIntoView?.({ block: 'center' });
+  row?.querySelector<HTMLButtonElement>('[data-folder-btn]')?.focus();
+}
+
+/**
+ * The «Έντυπα» rows: the folder of each paper as text only. It is set in the card «Έντυπα» above (P-041: one place);
+ * «Άλλαξε» leads there.
+ */
 function formRows(m: FoldersModel) {
-  const { state, forms, monthly } = m;
+  const { state, forms, general } = m;
   return formList(state.settings).map(([f, label]) => {
     const b = forms[f] || {};
-    return folderRow(
-      m,
-      f,
-      { form: f },
-      label,
-      b.dir,
-      <label className="srcrow__opt">
-        <input
-          type="checkbox"
-          className="ui-check"
-          checked={b.monthly !== false}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => monthly(f, e.target.checked)}
-        />
-        <span>Υποφάκελος ανά μήνα (ΕΕΕΕ-ΜΜ)</span>
-      </label>,
-      b.monthly === false ? '' : 'ΕΕΕΕ-ΜΜ',
+    const dir = b.dir || general;
+    return (
+      <li key={f} className="srcrow">
+        <div className="srcrow__main">
+          <b>{label}</b>
+          <small>
+            <span className="plan__fn" title={dir}>
+              {b.monthly === false ? dir : monthDir(dir)}
+            </span>
+            {b.dir ? '' : ' (ο γενικός)'}
+          </small>
+        </div>
+        <div className="srcrow__act">
+          <Button size="sm" variant="outline" onClick={() => showFormRow(f)}>
+            Άλλαξε
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => window.api.dirOpen({ form: f })}>
+            Άνοιξε
+          </Button>
+        </div>
+      </li>
     );
   });
 }
@@ -126,6 +142,9 @@ export function FoldersCard() {
       </p>
       <ul className="srclist">{folderRow(m, 'output', 'output', 'Γενικός φάκελος', st.outputDir || undefined)}</ul>
       <h4 className="folders__h">Έντυπα</h4>
+      <p className="note" style={{ marginTop: 0 }}>
+        Ο φάκελος κάθε εντύπου αλλάζει σε ένα μέρος: στην κάρτα «Έντυπα» πιο πάνω («Φάκελος…»). Εδώ φαίνεται μόνο.
+      </p>
       <ul className="srclist">{formRows(m)}</ul>
       <h4 className="folders__h">Νέα Excel ανά είδος</h4>
       <p className="note" style={{ marginTop: 0 }}>

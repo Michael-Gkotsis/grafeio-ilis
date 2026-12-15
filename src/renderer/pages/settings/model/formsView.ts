@@ -79,3 +79,6 @@ export function pickedBinding(form: FormKind, i: FormInfo, current: FormBinding)
   const b = formBindingOf(form, i, current, i.sheet, i.sheet2 || '', null);
   return same ? b : { ...b, cells: undefined };
 }
+
+/** The id of a form row of the card «Έντυπα» (FormsCard.tsx), the one place where the folder of a paper is set (P-041). */
+export const formRowId = (f: string): string => 'frm-' + f;
