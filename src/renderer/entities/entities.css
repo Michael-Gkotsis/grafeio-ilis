@@ -9,6 +9,7 @@
  * Covering test: test/contrast.test.ts, bench:styles.
  */
 @import url("./doc-head/ui/headPick.css");
+@import url("./doc-head/ui/heads.css");
 @import url("./status/ui/PreField.css");
 @import url("./status/ui/OverlapPick.css");
 @import url("./fill-warn/ui/fillWarn.css");

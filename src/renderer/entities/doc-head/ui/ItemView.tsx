@@ -1,13 +1,13 @@
 // One piece of a header on the paper of the designer: a text line, a picture, the place/date line or a gap.
 // Purpose: `ItemView` draws the piece as it will look; a selected text line becomes a field you type in.
 // Does NOT: select, drag or save (HeadPaper.tsx and the edit hook do).
-// Owner layer: renderer/pages/settings. Why: ported from main (screens/docHeads.ts ItemView).
+// Owner layer: renderer/entities/doc-head. Why: ported from main (screens/docHeads.ts ItemView).
 // Covering test: test/screens-settings-guide.test.ts.
 import type { CSSProperties } from 'react';
-import { dmy } from '../../../../../shared/dates';
-import type { HeadAl, HeadItem } from '../../../../../shared/docHead';
-import { useStore } from '../../../../shared/model';
-import { useHeadImg } from '../../model/useHeadImg';
+import { dmy } from '../../../../core/lib/dates';
+import type { HeadAl, HeadItem } from '../../../../core/forms/docHead';
+import { useStore } from '../../../shared/model';
+import { useHeadImg } from '../model/useHeadImg';
 import { Commit } from './Commit';
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
@@ -45,16 +45,18 @@ export interface ItemViewProps {
   it: HeadItem;
   sel?: boolean;
   onText?: (t: string) => void;
+  /** The place of the «Τόπος και ημερομηνία» line; missing = the saved `settings.place` (the wizard passes the typed one). */
+  place?: string;
 }
 
 /** The piece. */
-export function ItemView({ it, sel, onText }: ItemViewProps) {
+export function ItemView({ it, sel, onText, place }: ItemViewProps) {
   const { state, today } = useStore();
   if (it.k === 'gap') return <div className="hd-gap" aria-hidden="true" />;
   if (it.k === 'date')
     return (
       <div className="hd-t">
-        {state.settings.place || 'Τόπος'}, {dmy(today)}
+        {(place ?? state.settings.place) || 'Τόπος'}, {dmy(today)}
       </div>
     );
   if (it.k === 'img') return <PictureView it={it} />;

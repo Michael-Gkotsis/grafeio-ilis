@@ -1,4 +1,4 @@
-// The pure rules of «Ρυθμίσεις › Επικεφαλίδες εγγράφων» (pages/settings/model/headsView.ts).
+// The pure rules of «Ρυθμίσεις › Επικεφαλίδες εγγράφων» (entities/doc-head/model/headsView.ts).
 import { describe, expect, it } from 'vitest';
 import { IMG_H } from '../src/shared/docHead';
 import { SIG_FORMS } from '../src/shared/sigs';
@@ -10,7 +10,7 @@ import {
   itemTitle,
   roundHeight,
   usedBy,
-} from '../src/renderer/pages/settings/model/headsView';
+} from '../src/renderer/entities/doc-head/model/headsView';
 
 describe('Επικεφαλίδες εγγράφων: view rules', () => {
   it('lists every form with a header once, the official forms first', () => {

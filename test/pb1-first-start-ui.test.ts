@@ -65,7 +65,8 @@ describe('«Πρώτο άνοιγμα»: τα 7 βήματα', () => {
     expect(text()).toContain('Έτσι βγαίνει το χαρτί');
     await click('Επόμενο');
     expect(text()).toContain('Πώς θέλεις την επικεφαλίδα στα χαρτιά;');
-    expect(text()).toContain('σε επόμενη έκδοση');
+    expect(text()).toContain('Όπως σήμερα');
+    expect(document.querySelectorAll('.fs-mini')).toHaveLength(3);
     await click('Παράλειψη (μένει');
     expect(text()).toContain('Έχετε θαλάμους;');
     await click('Όχι');
@@ -119,6 +120,43 @@ describe('«Πρώτο άνοιγμα»: τα 7 βήματα', () => {
     await act(async () => { setVal(names()[0], 'Α'); setVal(names()[1], 'α'); });
     expect(text()).toContain('Δύο θάλαμοι λέγονται');
     expect(btn('Επόμενο')!.disabled).toBe(true);
+  });
+  it('βήμα 5 «Δική μου»: τρία κουτιά, πλαίσιο κομματιού, τικ «Πού μπαίνει», τρία ζωντανά χαρτιά· το «+ κείμενο» αλλάζει τα χαρτιά· «Τέλος» στέλνει την κεφαλίδα', async () => {
+    const { runs, gos } = await show();
+    for (let i = 0; i < 4; i++) await click('Επόμενο');
+    expect(document.querySelector('.hd-zone')).toBeNull();
+    await click('Δική μου επικεφαλίδα');
+    expect(document.querySelectorAll('.hd-zone')).toHaveLength(3);
+    expect(document.querySelector('.hd-panel')).toBeTruthy();
+    expect(text()).toContain('Πού μπαίνει');
+    const ticks = () => [...document.querySelectorAll<HTMLInputElement>('.fs-where__item input')];
+    expect(ticks().map((x) => x.checked)).toEqual([true, true, true, true]);
+    expect(text()).toMatch(/\+ \d+ ακόμα/);
+    expect(btn('+ κείμενο')).toBeTruthy();
+    expect(btn('+ εικόνα')).toBeTruthy();
+    expect(btn('+ κενή γραμμή')).toBeTruthy();
+    const pieces = () => document.querySelectorAll('.fs-mini__piece').length;
+    const before = pieces();
+    // unchanged «Δική μου» = still «not made»: the check line and the links of A9 say so in the other tests
+    await click('+ κείμενο');
+    expect(pieces()).toBe(before + 3);
+    expect(document.querySelectorAll('.fs-mini__piece.is-edit')).toHaveLength(3);
+    await click('+ κενή γραμμή');
+    expect(pieces()).toBe(before + 6);
+    await act(async () => { ticks()[1].click(); }); // ΦΡΟΥΡΑ off: its paper goes back to «Όπως σήμερα»
+    expect(document.querySelectorAll('.fs-mini[data-own="true"]')).toHaveLength(2);
+    expect(pieces()).toBe(before + 4);
+    await click('Επόμενο');
+    await click('Όχι');
+    await click('Επόμενο');
+    expect(text()).toContain('Δική σου · σε 3 χαρτιά, τα άλλα «Όπως σήμερα»');
+    await click('Τέλος');
+    const head = (runs[0] as { head?: { name: string; z: unknown[][]; forms: string[] } }).head!;
+    expect(runs).toHaveLength(1);
+    expect(head.forms).toEqual(['hkai', 'outs', 'hd']);
+    expect(head.z[0].map((x: any) => x.k)).toEqual(['date', 'text', 'gap']);
+    expect(text()).not.toContain('Φτιάξε την επικεφαλίδα σου');
+    expect(gos).toHaveLength(0);
   });
   it('«×» κλείνει χωρίς να στείλει εντολή', async () => {
     const { runs, closed } = await show();

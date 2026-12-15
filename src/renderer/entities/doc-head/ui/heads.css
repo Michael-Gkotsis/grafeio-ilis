@@ -1,10 +1,10 @@
 /*
  * «Ρυθμίσεις › Επικεφαλίδες εγγράφων»: the list of headers, the paper of the designer, its side panel and the table «Πού μπαίνει».
  *
- * Purpose: the look of pages/settings/ui/heads/*. The paper takes the tone of the theme (`--paper`, `--paper-fg`,
+ * Purpose: the look of entities/doc-head/ui/* and pages/settings/ui/heads/*. The paper takes the tone of the theme (`--paper`, `--paper-fg`,
  *   `--paper-grid`) like the previews of Excel files, so it is a soft sheet in the dark theme.
  * Does NOT: style the shared buttons, selects or tabs it holds.
- * Owner layer: renderer/pages/settings. Imported by pages/pages.css into layer(pages).
+ * Owner layer: renderer/entities/doc-head (moved from pages/settings/ui/heads by PB.1b; the table and the list of the settings stay in these rules). Imported by entities/entities.css into layer(entities).
  * Why: ported from main's legacy rules (13/11, hex colours there); here tokens only, no nesting, no !important.
  * Covering test: test/contrast.test.ts, bench:styles.
  */

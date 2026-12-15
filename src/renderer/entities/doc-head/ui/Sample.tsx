@@ -1,10 +1,10 @@
 // The faded sample under a header: how it sits above a form (only a picture; nothing is written).
 // Purpose: `Sample` draws the title of a form and a small table.
 // Does NOT: read data.
-// Owner layer: renderer/pages/settings. Why: ported from main (screens/docHeads.ts Sample).
+// Owner layer: renderer/entities/doc-head. Why: ported from main (screens/docHeads.ts Sample).
 // Covering test: test/screens-settings-guide.test.ts.
-import type { SigForm } from '../../../../../shared/sigs';
-import { formLabel } from '../../model/headsView';
+import type { SigForm } from '../../../../core/forms/sigs';
+import { formLabel } from '../model/headsView';
 
 /** The sample for `form`. */
 export function Sample({ form }: { form: SigForm }) {

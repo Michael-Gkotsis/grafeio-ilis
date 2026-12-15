@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { TODAY, headUseOf, type DocHead } from '../src/core/forms/docHead';
 import type { Settings } from '../src/core/model/settings';
 import { SIG_FORMS } from '../src/core/forms/sigs';
-import { allState, starAll, tickAll } from '../src/renderer/pages/settings/model/headsAll';
+import { allState, starAll, tickAll } from '../src/core/forms/headsAll';
 import { hdSideNote } from '../src/renderer/pages/settings/model/hdSideNote';
 
 const head: DocHead = { id: 'h1', name: 'Με εικόνα', z: [[], [], []] };
