@@ -12,9 +12,11 @@ import type { CadreDutyGroup, CadreService } from '../../../../../shared/domain'
 import { HK } from '../../../../../shared/unit';
 import { Button, Select, type ValueEvent } from '../../../../shared/ui';
 import { serviceSentence } from '../../model/cadreDutyView';
-import type { useCadreDuty } from '../../model/useCadreDuty';
+import { nz, type useCadreDuty } from '../../model/useCadreDuty';
 
 type DutyModel = ReturnType<typeof useCadreDuty>;
+/** Shown only when the delete really hides duties that are already in the schedule (P-030). */
+export const HIDDEN_TIP = 'Οι υπηρεσίες που έχουν ήδη μπει στο πρόγραμμα δεν σβήνονται, αλλά δεν θα φαίνονται';
 const DOW_FULL = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
 
 /** A blank service, with the ids in use taken out. */
@@ -82,6 +84,7 @@ function ServiceFields({ v, g, m }: { v: CadreService; g: CadreDutyGroup; m: Dut
           value={v.short}
           onChange={(e) => setS(g.id, v.id, { short: e.target.value })}
         />
+        <span className="field__help">Τα γράμματα που γράφονται στο κελί του προγράμματος (π.χ. ΑΥΔΜ).</span>
       </div>
       <div className="field">
         <label className="field__label" htmlFor={'sv-p-' + v.id}>
@@ -116,6 +119,25 @@ function ServiceFields({ v, g, m }: { v: CadreService; g: CadreDutyGroup; m: Dut
           ))}
         </Select>
       </div>
+      <div className="field">
+        <label className="field__label" htmlFor={'sv-l-' + v.id}>
+          Όριο τον μήνα για αυτή την υπηρεσία
+        </label>
+        <input
+          id={'sv-l-' + v.id}
+          className="ui-input"
+          type="number"
+          min="0"
+          style={{ maxWidth: '80px' }}
+          placeholder="όπως η ομάδα"
+          value={v.limit ?? ''}
+          onChange={(e) => setS(g.id, v.id, { limit: e.target.value === '' ? undefined : nz(e.target.value, 0) })}
+        />
+        <span className="field__help">
+          Π.χ. «Λ/Υ ως 6 τον μήνα». Μετρά μόνο τις υπηρεσίες του στελέχους σε αυτή την υπηρεσία. Αν το αφήσεις κενό,
+          ισχύει το όριο των αξιωματικών ή των υπαξιωματικών.
+        </span>
+      </div>
     </div>
   );
 }
@@ -148,7 +170,7 @@ export function ServiceBox({ v, g, m }: { v: CadreService; g: CadreDutyGroup; m:
           size="sm"
           variant="ghost"
           onClick={() => setG(g.id, { services: g.services.filter((x) => x.id !== v.id) })}
-          data-tip="Οι υπηρεσίες που έχουν ήδη μπει στο πρόγραμμα δεν σβήνονται, αλλά δεν θα φαίνονται"
+          data-tip={m.planned([v.id]) ? HIDDEN_TIP : undefined}
         >
           Διαγραφή υπηρεσίας
         </Button>

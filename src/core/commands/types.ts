@@ -82,6 +82,8 @@ export type Command =
       seats?: { date: ISODate; k: string; cid: string }[];
     }
   | { t: 'setCadreDutyOf'; cid: string; person: CadreDutyPerson | null }
+  // PR 2.18: the exact members of one group of the cadre duties, from one list (one undo)
+  | { t: 'setCadreGroup'; gid: string; cids: string[] }
   // Register of weapons and material (core/assets): id = a real record, or base = the virtual row (from the people list) that becomes a record with the first change
   | {
       t: 'saveAsset';

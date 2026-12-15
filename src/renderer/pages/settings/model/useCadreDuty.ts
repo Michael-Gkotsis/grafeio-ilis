@@ -47,7 +47,7 @@ export const nz = (v: string, d: number): number => {
 
 /**
  * Everything the card reads and calls.
- * @returns `f` and `setF` (the form), `dirty`, `bad` (a name, a code or a number is wrong), `cols` (the «ΗΚΑΙ» columns the
+ * @returns `f` and `setF` (the form), `dirty`, `bad` (a name, a code or a number is wrong), `planned` (duties of the given services already in the schedule), `cols` (the «ΗΚΑΙ» columns the
  *   statuses of the cadre use: [id, short name]), `members` (how many members a group has), `ids` (the ids in use),
  *   `setG` and `setS` (change a group or a service), `save`
  */
@@ -67,6 +67,8 @@ export function useCadreDuty() {
     return [...seen];
   }, [state.settings.lists]);
   const members = (id: string) => Object.values(state.cadreDutyOf || {}).filter((p) => p.group === id).length;
+  // how many duties of these services are already in the schedule (a delete hides them, it does not remove them)
+  const planned = (sids: string[]) => (state.cadreDuties || []).filter((x) => sids.includes(x.svc)).length;
   const ids = (k: 'g' | 's') => f.groups.flatMap((g) => (k === 'g' ? [g.id] : g.services.map((v) => v.id)));
   const bad =
     f.groups.some(
@@ -112,5 +114,5 @@ export function useCadreDuty() {
     return ok;
   };
   usePending(dirty, { label: 'Υπηρεσίες στελεχών', save, discard: () => setF(formOf(dutyCfgOf(state.settings))) });
-  return { f, setF, dirty, bad, cols, members, ids, setG, setS, save };
+  return { f, setF, dirty, bad, cols, members, planned, ids, setG, setS, save };
 }

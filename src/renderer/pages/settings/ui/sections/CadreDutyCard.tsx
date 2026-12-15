@@ -5,12 +5,14 @@
 // Owner layer: renderer/pages/settings. Why: ported from main (screens/cadreDutySet.ts, #344). The rules of the Brigade are
 //   data the user writes, not code.
 // Covering test: test/cadre-duty-screens.test.ts.
-import type { ReactNode } from 'react';
-import { newDutyId } from '../../../../../shared/cadreDuty';
+import { useState, type ReactNode } from 'react';
+import { dutyCfgOf, newDutyId } from '../../../../../shared/cadreDuty';
 import type { CadreDutyGroup } from '../../../../../shared/domain';
 import { Alert, Badge, Button, Card, GoLink, Segmented } from '../../../../shared/ui';
+import { useStore } from '../../../../shared/model';
 import { useCadreDuty } from '../../model/useCadreDuty';
-import { newService, ServiceRow } from './CadreService';
+import { HIDDEN_TIP, newService, ServiceRow } from './CadreService';
+import { GroupMembers } from './GroupMembers';
 
 type DutyModel = ReturnType<typeof useCadreDuty>;
 const YES_NO = [
@@ -27,6 +29,10 @@ const UNIT_LINK = (
 /** One group with its services. */
 function GroupBox({ g, m }: { g: CadreDutyGroup; m: DutyModel }) {
   const { f, setF, setG, members } = m;
+  const { state } = useStore();
+  const [pick, setPick] = useState(false);
+  // the list writes members to a group that exists in the saved settings
+  const saved = dutyCfgOf(state.settings).groups.some((x) => x.id === g.id);
   return (
     <Card
       title={
@@ -39,7 +45,14 @@ function GroupBox({ g, m }: { g: CadreDutyGroup; m: DutyModel }) {
           size="sm"
           variant="ghost"
           onClick={() => setF({ ...f, groups: f.groups.filter((x) => x.id !== g.id) })}
-          data-tip={members(g.id) ? 'Έχει μέλη: μένουν χωρίς ομάδα' : undefined}
+          data-tip={
+            [
+              members(g.id) ? 'Έχει μέλη: μένουν χωρίς ομάδα' : '',
+              m.planned(g.services.map((v) => v.id)) ? HIDDEN_TIP : '',
+            ]
+              .filter(Boolean)
+              .join('\n') || undefined
+          }
         >
           Διαγραφή ομάδας
         </Button>
@@ -58,6 +71,18 @@ function GroupBox({ g, m }: { g: CadreDutyGroup; m: DutyModel }) {
           onChange={(e) => setG(g.id, { name: e.target.value })}
         />
       </div>
+      <div>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={!saved}
+          why="Πρώτα πάτα «Αποθήκευση» για να υπάρχει η ομάδα"
+          onClick={() => setPick(true)}
+        >
+          Ποιοι είναι στην ομάδα…
+        </Button>
+      </div>
+      {pick && <GroupMembers gid={g.id} name={g.name} onClose={() => setPick(false)} />}
       {g.services.map((v) => (
         <ServiceRow key={v.id} v={v} g={g} m={m} />
       ))}
@@ -141,7 +166,7 @@ function LimitsCard({ m }: { m: DutyModel }) {
     >
       <PrefLine
         title="Αξιωματικοί, τον μήνα"
-        help="Βασικό όριο + έξτρα όταν δεν φτάνουν. Αξιωματικοί είναι οι γραμμές «αξιωματικών» της ΗΚΑΙ."
+        help="Βασικό όριο: πόσες υπηρεσίες τον μήνα κανονικά. Έξτρα: πόσες ακόμα μπαίνουν μόνο όταν δεν φτάνουν οι άλλοι. Αξιωματικοί είναι οι γραμμές «αξιωματικών» της ΗΚΑΙ."
       >
         <LimitBoxes
           name="Αξιωματικοί"
@@ -153,7 +178,7 @@ function LimitsCard({ m }: { m: DutyModel }) {
       </PrefLine>
       <PrefLine
         title="Υπαξιωματικοί, τον μήνα"
-        help="Όλοι οι άλλοι. Οι ΕΠΟΠ/ΟΒΑ κρατούν το δικό τους όριο από τα «Στοιχεία». Δικό του όριο ανά άτομο: «Στοιχεία υπηρεσιών»."
+        help="Όλοι οι άλλοι (βασικό όριο + έξτρα, όπως παραπάνω). Οι ΕΠΟΠ/ΟΒΑ κρατούν το δικό τους όριο από τα «Στοιχεία». Δικό του όριο ανά άτομο: «Στοιχεία υπηρεσιών»."
       >
         <LimitBoxes
           name="Υπαξιωματικοί"
@@ -222,7 +247,7 @@ export function CadreDutyCard() {
     <div className="stack" data-cadre-duty-set="">
       <p className="note" style={{ margin: 0 }}>
         Ομάδες υπηρεσιών και υπηρεσίες των στελεχών, όρια και περιορισμοί. Δεν αγγίζει τις υπηρεσίες των στρατιωτών. Τα
-        στελέχη μπαίνουν σε ομάδα ένα-ένα, από τα «Στοιχεία υπηρεσιών» στην καρτέλα τους.
+        στελέχη μπαίνουν σε ομάδα με «Ποιοι είναι στην ομάδα…» (τικ σε μια λίστα) ή από τα «Στοιχεία υπηρεσιών» στην καρτέλα τους.
       </p>
       {f.groups.map((g) => (
         <GroupBox key={g.id} g={g} m={m} />
